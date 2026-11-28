@@ -1,0 +1,69 @@
+/* ============================================================
+ * 檔名    : 177_fumu.js
+ * Version : r3.256.0  (2026-11-29)　新增。封務眾（道摩的家臣：玄朔、鐵藏、朱鷺）
+ * 內容    : ・三人：玄朔（冷靜寡言、用符）、鐵藏（大嗓門、扛旗持槍）、朱鷺（女，身手快、嘴巴毒）。
+ *           ・寶珠被奪：改由該章負責的家臣衝進來搶玉、轉身逃走（取代黑紙鶴）；第一次見到某人時白丸／小雪會介紹。
+ *           ・追回：道摩軍事件最後一波由「拿著那顆玉的家臣」帶隊，打完他丟下玉逃走。
+ *           ・道摩抓捕妖怪第 2 波、妖怪村外敵來襲第 3 波：菁英換成家臣（附出場與撤退台詞）。
+ * 存檔    : flags.fumuSeen（{gensaku:1,…} 見過誰）；flags.jw[c].who（玉在誰手上，由 173 寫入）。
+ * 依賴    : 173_jewels（G.JW）、22_event（G.EV.H.wave 的 onE）、12_anim、88_rune（G.AFX）。
+ * ============================================================ */
+(function () {
+  'use strict';
+  const F = () => G.SAVE.data.flags, SC = G.SC, ctx = G.ctx, say = (who, text) => ({ who, text }), nar = t => say('', t), rnd = a => a[Math.floor(Math.random() * a.length)];
+  const KEYS = ['gensaku', 'tetsuzo', 'toki'];
+  const R = {
+    gensaku: { n: '玄朔', intro: [['白丸', '戴烏帽的那個……是道摩的家臣。封務眾的玄朔。'], ['小雪', '（護符裡傳來小雪的聲音）他身上的符，全是封東西用的。……小心，他從不多說一句話。']],
+      sn: j => '（一個戴烏帽的男人無聲地走近。一張黑符貼上' + j + '，玉光一暗，就落進了他的袖子裡。）', s: ['……收。'], run: ['……（他轉身，像影子一樣退進了人群。）'],
+      app: ['……結陣。', '……封。', '……上次的符，還你。'], lose: ['……今日，到此。', '……退。'], give: '……玉，還你。今日，到此。',
+      drop: j => '（玄朔袖中的黑符燒成了灰，' + j + '滾了出來。抬頭時，他已經不在了。）', again: ['白丸', '又是玄朔。……那傢伙連腳步聲都沒有。'] },
+    tetsuzo: { n: '鐵藏', intro: [['白丸', '扛旗的那個大個子——道摩的家臣，封務眾的鐵藏。'], ['小雪', '（護符裡傳來小雪的聲音）封務眾……專門替道摩搶東西、抓妖怪的人。']],
+      sn: j => '（一個扛著軍旗的壯漢踏地衝來，一把抓起了' + j + '。）', s: ['哈哈哈！' + '到手了！封務眾鐵藏，給我記住這個名字！'], run: ['想搶回去？去立約殿找我啊！'],
+      app: ['封務眾鐵藏在此！誰敢擋路！', '小妖一隻也不許放！', '上回的帳，今天在這村子一起算！'], lose: ['痛痛痛……！好、好啊，你給我記著！', '撤、撤退！下次絕對不會輸！'], give: '拿去拿去！這破玉老子不要了！……你給我記著！',
+      drop: j => '（鐵藏把' + j + '往地上一丟，扛起軍旗就跑。）', again: ['白丸', '又是那個大嗓門。……耳朵好痛。'] },
+    toki: { n: '朱鷺', intro: [['白丸', '那道紅影是人！……道摩的家臣，封務眾的朱鷺。'], ['小雪', '（護符裡傳來小雪的聲音）朱鷺……我聽過這個名字。她跑得比風還快。']],
+      sn: j => '（一道紅影從高處掠下，刀背一挑，' + j + '就落進了她的手心。）', s: ['借走了。……反正你們也守不住。'], run: ['追得上就來啊，慢吞吞的巫女護衛。'],
+      app: ['道摩大人要的東西，我來收。', '這隻小妖，我先訂了。', '上次被你追著跑，這次換我。'], lose: ['……嘖。今天算你運氣好。', '別得意，下次換我追你。'], give: '……嘖。這顆就還你，下次我連你的刀一起拿。',
+      drop: j => '（朱鷺甩下' + j + '，翻身躍上屋頂，不見了。）', again: ['白丸', '朱鷺……又是她。'] } };
+  /* 每章被奪時負責搶玉的人（第 1 章黑衣人早就偷走、第 9 章道摩親自帶走：只記帳，不演出） */
+  const BY = { 1: 'toki', 2: 'gensaku', 3: 'tetsuzo', 4: 'toki', 5: 'tetsuzo', 6: 'gensaku', 7: 'gensaku', 8: 'tetsuzo', 9: 'toki', 10: 'gensaku', 11: 'gensaku' };
+  const seen = () => F().fumuSeen || (F().fumuSeen = {}), mark = () => { G.SAVE.markDirty && G.SAVE.markDirty(); };
+  const ok = k => !!(G.ENEMY_IDX && G.ENEMY_IDX[k]);
+  function pre() { if (!G.ASSET || !G.ASSET.enemies || !G.ENEMY_IDX) return setTimeout(pre, 400); G.ASSET.enemies(KEYS.filter(ok)); }
+  pre();
+  const holder = c => { const s = G.JW && G.JW.get(c); return (s && s.who) || BY[c] || 'toki'; };
+  /* 第一次見到：介紹；之後：白丸一句 */
+  function meet(k) { const r = R[k], L = []; if (!seen()[k]) { seen()[k] = 1; mark(); for (const l of r.intro) L.push(say(l[0], l[1])); } else if (Math.random() < 0.5) L.push(say(r.again[0], r.again[1])); return L; }
+  /* ---------- 寶珠被奪：家臣衝進來搶玉、轉身逃走 ---------- */
+  let CN = null;
+  function steal(c, col) { const k = holder(c), u = G.ANIM.get('e_' + k); if (!u) { pre(); return false; }
+    CN = { k, u, t0: G.t, col, f: G.H.face || 1, x0: G.H.x, y0: G.H.y, map: SC.id }; return true; }
+  function stealLines(c, jn) { const k = holder(c), r = R[k]; return [nar(r.sn(jn)), say(r.n, r.s[0]), ...meet(k), say(r.n, r.run[0])]; }
+  const T1 = 26, T2 = 40, T3 = 76;   /* 衝進來／搶／逃走（173 在第 80 格開對話） */
+  function drawCine() { const c = CN; if (!c) return; const t = G.t - c.t0; if (t > T3 || SC.id !== c.map) { CN = null; return; }
+    const u = c.u, X = u.act, d = SC.depth(c.y0), k = G.HERO_H * d, sc = G.HERO_H * d / (u.vm || u.refH || 140), f = c.f;
+    const xa = c.x0 + f * k * 4.6, xb = c.x0 + f * k * 0.75; let x, face, rec, ms, al = 1, ghost = 0;
+    if (t < T1) { const p = t / T1, e = 1 - (1 - p) * (1 - p); x = xa + (xb - xa) * e; face = -f; rec = X.walk; ms = t * 50; ghost = 1; al = Math.min(1, t / 6); }
+    else if (t < T2) { x = xb; face = -f; rec = X.attack || X.idle || X.walk; ms = (t - T1) * 40; }
+    else { const p = (t - T2) / (T3 - T2); x = xb + f * k * 5.2 * p * p; face = f; rec = X.walk; ms = t * 55; ghost = 1; al = 1 - Math.max(0, (t - (T3 - 14)) / 14); }
+    const fr = G.ANIM.frameAt(rec, ms);
+    if (ghost) for (let g = 2; g >= 1; g--) G.ANIM.draw(u, fr, x - face * k * 0.28 * g, c.y0, sc, face < 0, 0.18 * al / g);
+    ctx.save(); ctx.globalAlpha = 0.3 * al; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, c.y0, 22 * d, 6 * d, 0, 0, 7); ctx.fill(); ctx.restore();
+    G.ANIM.draw(u, fr, x, c.y0, sc, face < 0, al);
+    /* 玉：先浮在主角面前，被抓走後跟著手 */
+    const A = G.AFX; if (!A) return; const hx = c.x0 + f * k * 0.35, hy = c.y0 - k * 0.9 + Math.sin(t * 0.2) * 3;
+    const q = t < T1 + 4 ? 0 : Math.min(1, (t - T1 - 4) / 8), mx = t < T2 ? hx + (x - face * k * 0.25 - hx) * q : x + face * k * 0.22, my = t < T2 ? hy + (c.y0 - k * 0.62 - hy) * q : c.y0 - k * 0.62;
+    A.fr('x2_ling', 'fx_magatama', 0, mx, my, { size: k * 0.3, tint: c.col, a: al, add: 1 }); }
+  const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawCine(); } catch (e) { console.warn('fumu', e); CN = null; } return r; };
+  /* ---------- 追回：家臣丟下玉 ---------- */
+  function recLines(c, jn, L) { const k = holder(c), r = R[k]; const rest = (L || []).filter((l, i) => !(i === 0 && !l.who && /灰|燼/.test(l.text)));
+    return [say(r.n, r.give), nar(r.drop(jn)), ...rest]; }
+  /* ---------- 事件用：菁英換成家臣 ---------- */
+  const name = k => '封務眾・' + R[k].n;
+  function boss(k, kind) { return { elite: ok(k) ? k : 'doma_ritualist', onE: e => { if (!ok(k)) return; e.nmE = name(k); e.fumu = k; const r = R[k], a = r.app[kind] || r.app[0];
+    G.UI.banner(name(k), '「' + a + '」'); const L = meet(k); if (L.length && G.DLG && !G.DLG.active()) G.DLG.start([say(r.n, a), ...L]); } }; }
+  const loseLine = k => say(R[k].n, rnd(R[k].lose));
+  /* 道摩軍：最後一波＝拿著下一顆可追回寶珠的家臣（沒有就隨機一人） */
+  function armyKey() { const J = G.JW; if (J && J.nextRec) { const c = J.nextRec(); if (c) return holder(c); } return rnd(KEYS); }
+  G.FUMU = { R, BY, KEYS, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet };
+})();

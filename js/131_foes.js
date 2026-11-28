@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.252.0  (2026-11-28)　r3.252.0：遠程敵人的箭縮到約半個身高、光痕跟著縮；箭的角度改成實際飛行方向
+ * Version : r3.256.0  (2026-11-29)　r3.256.0：新敵人分類（陰陽大將、黑符陰陽師、道摩兵、朱鷺、玄朔）
+ * 舊版    : r3.252.0  (2026-11-28)　r3.252.0：遠程敵人的箭縮到約半個身高、光痕跟著縮；箭的角度改成實際飛行方向
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：遠程單發出手放慢
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：遠程敵人的箭放大並拖手繪光痕
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：遠程敵人的箭改手繪箭矢
@@ -45,14 +46,14 @@
     ranged: { '突': 1.25, '射': 1.25 }, spirit: { '斬': 0.75, '打': 0.75, '射': 0.75 }, giant: { '突': 1.25, '射': 1.25, '斬': 0.75 } };
   const LST = {
     swarm: 'chochin akachochin onichochin kitsunebi kogumo kodama gaki itsumade enemy_karasu karasugun shirokarasu skel ittan karakasa kinkasa bamboo',
-    assault: 'ninja kunoichi akashinobi kageshinobi kagemusha enemy_raiju muraiju inugami hihi kasha nue wani tengu aotengu kintengu kengo bushi nekomata',
-    armor: 'doma_shield_soldier doma_spear_soldier sohei taisho murataisho yaribushi yariron akazonae tetsuzo komaishi ushioni bandit_leader skelred kurooni aooni kioni midorioni shirooni yoioni',
+    assault: 'ninja kunoichi toki doma_soldier akashinobi kageshinobi kagemusha enemy_raiju muraiju inugami hihi kasha nue wani tengu aotengu kintengu kengo bushi nekomata',
+    armor: 'doma_shield_soldier doma_spear_soldier doma_general sohei taisho murataisho yaribushi yariron akazonae tetsuzo komaishi ushioni bandit_leader skelred kurooni aooni kioni midorioni shirooni yoioni',
     ranged: 'bandit_archer ashiyumi ashigun doma_archer kageyumi skelgun yomigun',
-    spirit: 'onryo aoonryo chionryo doma_ritualist kuroonmyo onimiko kagemiko shikigami yukionna jorogumo hannya akahannya kijo amanojaku gensaku yokyubi fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi yamauba',
+    spirit: 'onryo aoonryo chionryo doma_ritualist kurofu kuroonmyo onimiko kagemiko shikigami yukionna jorogumo hannya akahannya kijo amanojaku gensaku yokyubi fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi yamauba',
     giant: 'umibozu oumibozu nurikabe wanyudo mizuchi kanakuma hoshikuma torakuma kumadoji' };
   const ELS = { fire: 'akachochin onichochin kitsunebi yokyubi kasha akaoni akahannya akazonae wanyudo kijo', ice: 'aokappa akakappa isoonna umibozu oumibozu mizuchi wani enemy_ningyo yukionna aooni',
     thunder: 'enemy_raiju muraiju nue kioni fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi', wind: 'tengu aotengu kintengu karasugun enemy_karasu shirokarasu itsumade ittan midorioni',
-    holy: 'shirooni komaishi shikigami onimiko kodama', dark: 'onryo aoonryo chionryo gaki skel skelred skelgun yomigun shikome fuhai kurooni jorogumo kogumo kumohei kuroonmyo doma_ritualist kagemiko hannya yamauba rokuro amanojaku' };
+    holy: 'shirooni komaishi shikigami onimiko kodama', dark: 'onryo aoonryo chionryo gaki skel skelred skelgun yomigun shikome fuhai kurooni jorogumo kogumo kumohei kuroonmyo doma_ritualist kurofu gensaku kagemiko hannya yamauba rokuro amanojaku' };
   const CL = {}, EL = {}; for (const c in LST) for (const t of LST[c].split(' ')) CL[t] = c; for (const k in ELS) for (const t of ELS[k].split(' ')) EL[t] = k;
   const BEL = { kama: 'wind', kappa: 'ice', kyubi: 'fire', raiju: 'thunder', oni: 'fire', orochi: 'dark', osakabe: 'dark', shuten: 'fire', tsuchigumo: 'dark', watatsumi: 'ice', izanami: 'dark', omagatsuhi: 'dark',
     ibaraki: 'fire', doma: 'dark', yoshitsune: 'wind', susanoo: 'thunder', seimei: 'holy', ezo: 'ice', gojo_benkei: '', takemikazuchi: 'thunder', owl: 'wind', yorimitsu: 'holy', enno: 'wind', katashiro: 'dark', chigaeshi: 'dark', komakin: 'holy', kinhannya: 'dark', akaorochi: 'fire' };

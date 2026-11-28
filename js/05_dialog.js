@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.255.1  (2026-11-28)　r3.255.1：半身像網址加版本號（換圖後不會一直顯示舊的快取圖）
+ * Version : r3.256.0  (2026-11-29)　r3.256.0：封務眾三人（玄朔、鐵藏、朱鷺）的半身像
+ * 舊版    : r3.255.1  (2026-11-28)　r3.255.1：半身像網址加版本號（換圖後不會一直顯示舊的快取圖）
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：新增半身像：嵐丸、澪、阿澄；阿菊換成農家少女的圖
  * 舊版    : r3.207.0  (2026-11-28)　r3.207.0：選項改排在對話框內下方（對話框、半身像、上一句台詞都留著；不再另開一個畫面、不畫長外框）
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：選項上方已有台詞時不再顯示「你要怎麼做？」
@@ -37,7 +38,7 @@
     '傘妖': 'kasaobake', '鬼族的母親': 'oni_mother', '織娘之女': 'weaver_girl', '葦穗村的長老': 'ashiho_elder', '士兵隊長': 'guard_captain', '道摩兵': 'doma_soldier', '道摩的副將': 'doma_general',
     '鬼族的孩子': 'oni_child', '鬼族的大叔': 'oni_uncle', '人類的攤販': 'vendor_human', '鬼族的攤販': 'vendor_oni', '老人': 'old_man', '陰陽頭': 'onmyo_head', '漁婦': 'fishwife', '掌櫃': 'innkeeper', '老闆娘': 'landlady',
     '老爺爺': 'grandpa', '放牛的孩子': 'cowherd', '前鬼': 'zenki', '後鬼': 'goki', '被綁住的小妖': 'bound_imp', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '玄符': 'kurofu', '仙鶴': 'crane', '人類代表': 'rep_human', '鬼族代表': 'rep_oni',
-    '村婦': 'village_woman', '小河童': 'kappa_child', '鬼族的長老': 'oni_elder', '使者': 'messenger', '宿場的老闆': 'post_owner', '農婦': 'farm_wife' };
+    '村婦': 'village_woman', '小河童': 'kappa_child', '鬼族的長老': 'oni_elder', '使者': 'messenger', '宿場的老闆': 'post_owner', '農婦': 'farm_wife', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki' };
   const BREQ = {};
   function bustKey(n) { const b = BN[n]; if (!b) return null; const k = 'bust_' + b; if (G.IMG[k]) return k;
     if (!BREQ[k]) { BREQ[k] = 1; G.ASSET.img(k, 'a/bust/' + k + '.webp?v=' + G.VER).catch(() => { BREQ[k] = 2; }); }   /* 還沒有圖的角色：記下失敗，之後不再等 */ return null; }

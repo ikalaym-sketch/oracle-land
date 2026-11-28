@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.250.0  (2026-11-28)　r3.250.0：行商名字跟外觀對上（男性外觀＝吉次／與平，女性外觀＝小鈴）
+ * Version : r3.256.0  (2026-11-29)　r3.256.0：菁英可帶名字（nmE）與出場掛勾 onE；道摩軍最後一波由封務眾帶隊、打完當場追回；道摩兵加入新兵種
+ * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：行商名字跟外觀對上（男性外觀＝吉次／與平，女性外觀＝小鈴）
  * 舊版    : r3.196.0  (2026-11-28)　可互動物件地光改柔邊光暈＋上升光點
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：精英血條縮短（頭目不變）、詞綴圖示與護盾移到血條旁；世界事件長條改到右上面板
  * 舊版    : r3.153.0  (2026-11-27)　r3.153.0：世界事件提醒移到小地圖下方
@@ -47,7 +48,7 @@
   /* 一波：types 隨機，count 隻，圍在 (cx,cy) */
   function wave(c, types, count, o) { o = o || {}; types = types.filter(has); if (!types.length) types = foesOf(SC.def); if (!types.length) types = ['akaoni'];
     const out = []; for (let i = 0; i < count; i++) { const p = spot(o.r0 || 170, o.r1 || 320, o.cx, o.cy), e = G.spawnOni(p[0], p[1], 20 + i * 22, c.lv + (o.lvUp || 0), rnd(types)); e.ev = 1; out.push(e); }
-    if (o.elite) { const p = spot(150, 260, o.cx, o.cy), e = elite(G.spawnOni(p[0], p[1], 40, c.lv + 2, o.elite), o.ek || 4); e.ev = 1; e.boss = !!o.boss; out.push(e); c.bossE = e; }
+    if (o.elite) { const p = spot(150, 260, o.cx, o.cy), e = elite(G.spawnOni(p[0], p[1], 40, c.lv + 2, o.elite), o.ek || 4); e.ev = 1; e.boss = !!o.boss; out.push(e); c.bossE = e; if (o.onE) try { o.onE(e); } catch (x) { console.warn(x); } }
     return out; }
   const alive = () => G.E.filter(e => e.ev && e.st !== 'dead').length;
   function load(types) { return G.ASSET.enemies(types.filter(has)); }
@@ -77,7 +78,7 @@
     4: ['雷獸出沒', ['muraiju', 'enemy_raiju'], 'naruikazuchi'], 5: ['爐火妖', ['onichochin', 'chochin', 'akachochin'], 'kasha'], 6: ['八岐的眷屬', ['nozuchi', 'mizuchi'], 'wani'],
     7: ['紙妖亂舞', ['karakasa', 'ittan', 'kinkasa'], 'nurikabe'], 8: ['山中鬼宴', ['kurooni', 'midorioni', 'yoioni'], 'ushioni'], 9: ['蛛網蔓延', ['kogumo', 'kumohei'], 'jorogumo'],
     10: ['海坊主浮現', ['isoonna', 'umibozu'], 'oumibozu'], 11: ['黃泉軍', ['yomigun', 'skel', 'skelgun', 'gaki'], 'skelred'], 12: ['道摩親衛', ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer'], 'doma_ritualist'] };
-  const BANDIT = ['bandit_knife', 'bandit_axe', 'bandit_archer', 'sanzoku'], RONIN = ['nobushi', 'yariron', 'kengo'], DOMA = ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer'];
+  const BANDIT = ['bandit_knife', 'bandit_axe', 'bandit_archer', 'sanzoku'], RONIN = ['nobushi', 'yariron', 'kengo'], DOMA = ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer', 'doma_soldier'];
   /* 多波推進：W＝[[types,count,opt]...] */
   function waves(c, W, onDone) { c.W = W; c.wi = -1; c.next = () => { c.wi++; if (c.wi >= W.length) return onDone(); const [t, n, o] = W[c.wi]; wave(c, t, n, o); if (c.wi > 0) G.UI.toast('第 ' + (c.wi + 1) + '／' + W.length + ' 波'); };
     c.wstep = () => { if (c.wi >= 0 && c.wi < W.length && c.spawned && alive() === 0) c.next(); };
@@ -142,9 +143,9 @@
     ronins: { n: '浪人團', d: m => '一群浪人盤據在「' + nm(m) + '」', start(c) { EV.fort(spot(240, 360), 'ronin');
       waves(c, [[RONIN, 5], [RONIN, 6], [RONIN, 3, { elite: 'kengo', ek: 8 }]], () => { reward(c, 4, 2, 3); finish(c, '擊敗浪人團', '妖玉 +3'); });
       c.obj = () => '浪人團（第 ' + (c.wi + 1) + '／3 波）'; } },
-    doma: { n: '道摩軍', p: 4, d: m => '道摩的軍隊出現在「' + nm(m) + '」', start(c) { const p = spot(300, 440); EV.fort(p, 'doma', c);
+    doma: { n: '道摩軍', p: 4, d: m => '道摩的軍隊出現在「' + nm(m) + '」', start(c) { const p = spot(300, 440); EV.fort(p, 'doma', c); c.fk = G.FUMU ? G.FUMU.armyKey() : null;   /* r3.256.0：最後一波由封務眾帶隊 */
       const q = [Math.max(120, Math.min(SC.def.w - 120, SC.def.w - p[0])), p[1]];   // r3.56.0：人數加倍＋第三波援軍從另一側
-      waves(c, [[DOMA, 10, { cx: p[0], cy: p[1] }], [DOMA, 14, { cx: p[0], cy: p[1] }], [DOMA, 12, { cx: q[0], cy: q[1] }], [DOMA, 8, { cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 9 }]], () => { reward(c, 4.5, 3, 4); finish(c, '擊退道摩軍', '妖玉 +4'); });
+      waves(c, [[DOMA, 10, { cx: p[0], cy: p[1] }], [DOMA, 14, { cx: p[0], cy: p[1] }], [DOMA, 12, { cx: q[0], cy: q[1] }], [DOMA, 8, Object.assign({ cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 9 }, c.fk ? G.FUMU.boss(c.fk, 0) : {})]], () => { reward(c, 4.5, 3, 4); finish(c, '擊退道摩軍', '妖玉 +4'); if (c.fk && G.JW && !c._jw) { c._jw = 1; if (!G.JW.armyWin()) G.STORY.later(40, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(c.fk)]); }); } });   /* 打完當場追回（家臣丟下玉）；102 換圖時看到 _jw 就不再追回 */
       c.obj = () => '道摩軍（第 ' + (c.wi + 1) + '／3 波）'; } },
     hunt: { n: '討伐委託', d: m => '「' + nm(m) + '」的村民請求：打倒 15 隻妖怪', start(c) { c.kill = 0; c.keepSpawn = 1; c.obj = () => '討伐委託：' + c.kill + '／15'; c.onKill = () => { if (++c.kill >= 15) { reward(c, 3.5, 2, 2); finish(c, '討伐委託　完成', '妖玉 +2'); } }; } }
   };
@@ -262,7 +263,7 @@
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0(); if (EV.fog) { const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.25, G.LW / 2, G.LH / 2, G.LW * 0.6); g.addColorStop(0, 'rgba(210,214,222,0.08)'); g.addColorStop(1, 'rgba(200,204,214,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); } };
   const onScr = e => { const p = SC.toScreen ? SC.toScreen(e.x, e.y) : null; return !p || (p.x > -20 && p.x < G.LW + 20 && p.y > -20 && p.y < G.LH + 20); };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0 && (e.boss || onScr(e))); if (!b || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;   // r3.146.0：菁英只在畫面內才顯示；頭目戰時讓頭目血條
-    const w = b.boss || b.wb ? Math.min(360, G.LW * 0.42) : Math.min(220, G.LW * 0.25), x = (G.LW - w) / 2, y = G.SAFE.t + (G.HUD2 ? 30 : 56), name = b.wb || (b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '菁英') + '　Lv ' + b.lv;
+    const w = b.boss || b.wb ? Math.min(360, G.LW * 0.42) : Math.min(220, G.LW * 0.25), x = (G.LW - w) / 2, y = G.SAFE.t + (G.HUD2 ? 30 : 56), name = b.wb || (b.nmE || (b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '菁英')) + '　Lv ' + b.lv;
     ctx.fillStyle = 'rgba(12,8,10,.72)'; G.rr(x - 8, y - 18, w + 16, 30, 8); ctx.fill(); G.txt(name, x, y - 8, 11, b.wb ? '#9fe0ef' : b.boss ? '#f0ad52' : '#e3c27a', 'left', G.FONT_S, 900);
     ctx.fillStyle = 'rgba(60,20,20,.9)'; ctx.fillRect(x, y + 1, w, 6); ctx.fillStyle = b.wb ? '#5fb8d8' : '#d84a3a'; ctx.fillRect(x, y + 1, w * Math.max(0, b.hp) / b.hpMax, 6);
     if (b._sh > 0) { ctx.fillStyle = 'rgba(150,210,255,.95)'; ctx.fillRect(x, y - 1, w * Math.min(1, b._sh / b.hpMax), 2); }   // r3.168.0：詞綴圖示＋護盾畫在血條旁（不再畫在畫面下方）

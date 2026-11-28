@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.238.0  (2026-11-28)　r3.238.0：頭目託付的失物改名（風玉→鐮刀磨石、寶皿→相撲腰繩、狐珠→尾鈴、雷核→雷紋石、潮珠→珊瑚笛），避免和寶珠之玉撞名
+ * Version : r3.256.0  (2026-11-29)　r3.256.0：妖怪村外敵來襲第 3 波由封務眾帶隊
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：頭目託付的失物改名（風玉→鐮刀磨石、寶皿→相撲腰繩、狐珠→尾鈴、雷核→雷紋石、潮珠→珊瑚笛），避免和寶珠之玉撞名
  * 舊版    : r3.161.0  (2026-11-27)　r3.161.0：頭目失控抽到已搬進兩岸城的頭目（鎌鼬、河童大將）時，從城裡趕過來
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：友軍頭目改用頭目引擎原本招式（26 B.allyStart）；友軍不畫預警；血條移到左側夥伴下方（頭像＝頭目待機圖頭部）
  * 舊版    : r3.116.0  (2026-11-26)　r3.116.0：匯出 spawnAlly（143 好感助戰用，可設停留時間）
@@ -104,7 +105,7 @@
     Promise.resolve(G.ANIM.load(r[4])).then(() => B.load(r[2])).then(() => { if (CUR !== c || SC.id !== VIL) return; ally(r, p0[0], p0[1]);
       G.DLG.start([say('天狗長者', '不好了！道摩的兵和赤鬼從谷口殺進來了！'), ...lines(r[0], 'raid')], () => { if (CUR !== c) return; EV.cur = c; const f = X.DOMA.concat(['akaoni']);
         c.obj = () => '外敵來襲：守住妖怪村（第 ' + (c.wi + 1) + '／3 波）' + (c.ctl ? '　友軍被控制了！' : '');
-        X.waves(c, [[f, 6], [f, 8], [f, 6, { elite: 'doma_ritualist', ek: 6 }]], () => endRaid(c)); }); }).catch(() => { showAll(); CUR = null; });
+        c.fk = G.FUMU ? rnd(G.FUMU.KEYS) : null; X.waves(c, [[f, 6], [f, 8], [f, 6, Object.assign({ elite: 'doma_ritualist', ek: 6 }, c.fk ? G.FUMU.boss(c.fk, 2) : {})]], () => endRaid(c));   /* r3.256.0：第 3 波由封務眾帶隊 */ }); }).catch(() => { showAll(); CUR = null; });
     c.step = () => { for (const e of G.E) if (e.ev && !e._y15 && e.st !== 'dead') { e._y15 = 1; e.hp = e.hpMax = Math.round(e.hpMax * 1.5); }
       if (A && !c.ctlDone && A.hp < A.hpMax * 0.5) control(c); };
     return true; }
@@ -112,7 +113,7 @@
     G.DLG.start(lines(a.n, 'ctl'), () => bossFight(a.r, a.x, a.y, { sub: '被妖氣控制', tag: '（失控）', hp: 1, atk: 1.3 }, () => { c.ctl = 0;
       G.DLG.start(lines(a.n, 'rec')); ally(a.r, a.x, a.y, 0.5); })); }
   function endRaid(c) { if (c.done) return; X.reward({ lv: c.lv }, 3.5, 2, 4); aff(c.r[0]); const n = A ? A.n : c.r[0];
-    G.DLG.start([say('天狗長者', '退了……全退了！'), say(n, A ? '村子還在。這就夠了。' : '……我也該好好鍛鍊了。')], () => { dropAlly(); showAll(); });
+    G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('天狗長者', '退了……全退了！'), say(n, A ? '村子還在。這就夠了。' : '……我也該好好鍛鍊了。')], () => { dropAlly(); showAll(); });
     X.finish(c, '守住了妖怪村', '妖玉 +4'); CUR = null; }
   /* 2. 頭目失控 */
   function ramp() { const rs = residents().filter(r => cdOk('ramp_' + r[0])); if (!rs.length) return false; const r = rnd(rs), np = resNpc(r[0]) || (G.HWR && G.HWR.visitor(r)); if (!np) return false;   // r3.161.0：搬進兩岸城的頭目從城裡趕來
