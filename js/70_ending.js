@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 70_ending.js
- * Version : r3.242.1  (2026-11-28)　r3.242.1：打碎寶珠的結局圖改成「雨後天亮」＋「神社櫻花」（原本的暴雨圖看起來像大家都被打敗）
+ * Version : r3.247.0  (2026-11-28)　r3.247.0：r3.247.0：換上新結局圖 12 張；打碎寶珠用 break_01～03；道摩被吞時真結局首張換 true_01b；道摩沒被吞時每個結局最後加 doma_01
+ * 舊版    : r3.242.1  (2026-11-28)　r3.242.1：打碎寶珠的結局圖改成「雨後天亮」＋「神社櫻花」（原本的暴雨圖看起來像大家都被打敗）
  * 舊版    : r3.242.0  (2026-11-28)　r3.242.0：結局圖每張加一句旁白；選「打碎寶珠」用自己的圖組（暴雨→雨停）與標題「雨停之後」
  * 舊版    : r3.32.0  (2026-11-17)　r3.32.0：等 09_main 載入完成才掛勾（修正偶發錯誤）
  * 舊版    : r3.31.0  (2026-11-17)
@@ -18,14 +19,17 @@
   const SET = { true: ['true_01', 'true_02', 'true_03'], storm: ['storm_01', 'storm_02'], nameless: ['nameless_01', 'nameless_02'] };
   const TITLE = { true: '真結局・第三條路', storm: '結局・暴雨歸來', nameless: '結局・無名的守護者' };
   /* r3.242.0：每張結局圖加一句旁白；選「打碎寶珠」改用自己的圖組與標題 */
-  const SETB = ['nameless_01', 'true_02'], CAP = { true_01: '大禍津日倒下的那天，人、妖、神，站在同一片天空下。', true_02: '神社的櫻花開了。這一次，守珠巫女不是一個人。', true_03: '祭典的夜裡，大家坐在一起吃飯——就像出發前說好的那樣。',
-    storm_01: '封印守住了。可是雨，一直沒有停。', storm_02: '他回到神社。門口的燈還亮著，卻沒有人應門。', nameless_01: '天亮了。大家都回到了自己的地方。', nameless_02: '日子一天天過去。神社裡，有一位大家叫不出名字的守護者。' },
-    CAPB = { nameless_01: '寶珠碎成光點，散進了天地。雨下了七天，第八天早上，雲裂開了。', true_02: '雨停了。這一次，沒有人被忘記。' };
+  const SETB = ['break_01', 'break_02', 'break_03'], CAP = { true_01: '大禍津日倒下的那天，人、妖、神，站在同一片天空下。', true_02: '神社的櫻花開了。這一次，守珠巫女不是一個人。', true_03: '祭典的夜裡，大家坐在一起吃飯——就像出發前說好的那樣。',
+    true_01b: '大禍津日倒下的那天，大家站在同一片天空下。……只有一隻黑色的紙鶴，飛向了遠方。', doma_01: '後來，有人在共岸的河邊，看見一個穿黑衣的人替孩子們看病，不收錢。',
+    storm_01: '大禍津日倒下了。寶珠完好如初——可是小雪留在了光裡，雨一直沒有停。', storm_02: '他回到神社。門口的燈還亮著，卻沒有人應門。', nameless_01: '天亮了。大家都回到了自己的地方。', nameless_02: '日子一天天過去。神社裡，有一位大家叫不出名字的守護者。' },
+    CAPB = { break_01: '寶珠碎了。光點飛向山、河、海——大禍津日的力量，也一起散進了風裡。', break_02: '雨下了七天。第八天早上，屋簷終於不再滴水。', break_03: '小雪想去各地走走，把那些力量散去的地方，一個一個記下來。', doma_01: CAP.doma_01 };
+  /* r3.247.0：依道摩結局換圖——被吞：真結局首張換 true_01b（黑紙鶴）；沒被吞：最後加 doma_01（共岸河邊） */
+  const setOf = k => { const mj = !!F().domaMajinEnd; let s = (F().endBreak ? SETB : SET[k]).slice(); if (k === 'true' && !F().endBreak && mj) s[0] = 'true_01b'; if (!mj) s.push('doma_01'); return s; };
   const CRED = ['神諭之地', '', '— 劇情 —', '蒼真・小雪・白丸', '颯・葛葉・茨木童子・汐音', '源賴光・建御雷・役小角', '', '— 守護這片土地的妖怪們 —', '鎌鼬・河童・九尾・雷獸', '須佐之男・長壁姬・酒吞童子・綿津見', '', '— 以及所有記得名字的人 —', '', '感謝遊玩'];
   const SL = 360, FD = 60;   // 每張 6 秒、淡入淡出各 1 秒
   const E = G.ENDING = { on: false, k: null, i: 0, t: 0, ph: 'img', cy: 0 };
   const key = n => 'end_' + n;
-  function play(k) { k = SET[k] ? k : 'nameless'; Object.assign(E, { on: true, k, i: 0, t: 0, ph: 'img', cy: 0, set: F().endBreak ? SETB : SET[k], cap: F().endBreak ? CAPB : CAP, title: F().endBreak ? '結局・雨停之後' : TITLE[k] }); G.mode = 'ending'; G.DLG.list = null; G.MENU.open = false;
+  function play(k) { k = SET[k] ? k : 'nameless'; Object.assign(E, { on: true, k, i: 0, t: 0, ph: 'img', cy: 0, set: setOf(k), cap: F().endBreak ? CAPB : CAP, title: F().endBreak ? '結局・雨停之後' : TITLE[k] }); G.mode = 'ending'; G.DLG.list = null; G.MENU.open = false;
     for (const n of E.set) if (!G.IMG[key(n)]) G.ASSET.img(key(n), 'a/end/' + n + '.webp?v=' + G.VER); }
   function finish() { const k = E.k; E.on = false; F()['endSeen_' + k] = 1; F().gameClear = 1; G.SAVE.markDirty(); G.SAVE.flush();
     G.mode = 'play'; G.playT = 0; G.SC.trans = { t: 0, to: 'hub_shrine' }; G.UI.banner('旅途仍在繼續', '可以回到各地，或挑戰後山的試煉'); }
