@@ -752,23 +752,59 @@
       "lines": [
         {
           "who": "",
-          "text": "（被打倒的道摩抬起頭，望著高台上方。）"
+          "text": "（立約殿飄出來的黑煙，跟著風，一路散到高台下。）",
+          "cond": {
+            "flag": "domaMajinEnd"
+          }
         },
         {
-          "who": "道摩",
-          "text": "……原來，你們真的能做到。我輸了。"
+          "who": "小雪",
+          "text": "道滿……你想跟雪說的話，我會替你帶到。",
+          "cond": {
+            "flag": "domaMajinEnd"
+          }
         },
         {
           "who": "蒼真",
-          "text": "小雪還站在這裡。我也沒把她交給誰。"
+          "text": "他最後記起自己的名字了。……夠了。",
+          "cond": {
+            "flag": "domaMajinEnd"
+          }
+        },
+        {
+          "who": "",
+          "text": "（道摩拖著身子跟到了高台下，靠著石柱坐下，抬頭望著上方。）",
+          "cond": {
+            "noflag": "domaMajinEnd"
+          }
         },
         {
           "who": "道摩",
-          "text": "大禍津日已經醒了。去吧，替我跟雪說聲對不起。"
+          "text": "……原來，你們真的能做到。我輸了。",
+          "cond": {
+            "noflag": "domaMajinEnd"
+          }
         },
         {
           "who": "蒼真",
-          "text": "這話我聽見了。但眼前的人，還在等我。"
+          "text": "小雪還站在這裡。我也沒把她交給誰。",
+          "cond": {
+            "noflag": "domaMajinEnd"
+          }
+        },
+        {
+          "who": "道摩",
+          "text": "大禍津日已經醒了。去吧，替我跟雪說聲對不起。",
+          "cond": {
+            "noflag": "domaMajinEnd"
+          }
+        },
+        {
+          "who": "蒼真",
+          "text": "這話我聽見了。但眼前的人，還在等我。",
+          "cond": {
+            "noflag": "domaMajinEnd"
+          }
         },
         {
           "who": "",
@@ -786,7 +822,8 @@
           "who": "白丸",
           "text": "……道歉先留著。眼前這個還等著我們打。",
           "cond": {
-            "party": "shiro"
+            "party": "shiro",
+            "noflag": "domaMajinEnd"
           }
         },
         {
@@ -800,7 +837,8 @@
           "who": "葛葉",
           "text": "他肯認輸，不等於剩下的路就好走。",
           "cond": {
-            "party": "kuzuha"
+            "party": "kuzuha",
+            "noflag": "domaMajinEnd"
           }
         },
         {
@@ -815,6 +853,22 @@
           "text": "還有一個擋著。蒼真，先把這一仗打完。",
           "cond": {
             "party": "ibaraki"
+          }
+        },
+        {
+          "who": "白丸",
+          "text": "……他記起來了。剩下的，換我們打。",
+          "cond": {
+            "party": "shiro",
+            "flag": "domaMajinEnd"
+          }
+        },
+        {
+          "who": "葛葉",
+          "text": "吞了那麼多玉的人都撐不住……上面那個，只會更重。",
+          "cond": {
+            "party": "kuzuha",
+            "flag": "domaMajinEnd"
           }
         }
       ]
