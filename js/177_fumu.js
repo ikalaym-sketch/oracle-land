@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 177_fumu.js
- * Version : r3.257.0  (2026-11-29)　r3.257.0：道摩軍帶隊喊話、合戰／城內爭奪用的 tag、告示牌懸賞
+ * Version : r3.258.0  (2026-11-29)　r3.258.0：第 12 章立約殿門前由封務眾守門（被奪越多守門越多）；真結局後日談加三人下落
+ * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍帶隊喊話、合戰／城內爭奪用的 tag、告示牌懸賞
  * 舊版    : r3.256.0  (2026-11-29)　新增。封務眾（道摩的家臣：玄朔、鐵藏、朱鷺）
  * 內容    : ・三人：玄朔（冷靜寡言、用符）、鐵藏（大嗓門、扛旗持槍）、朱鷺（女，身手快、嘴巴毒）。
  *           ・寶珠被奪：改由該章負責的家臣衝進來搶玉、轉身逃走（取代黑紙鶴）；第一次見到某人時白丸／小雪會介紹。
@@ -76,5 +77,51 @@
   function bountyDone(k) { bst()[k] = Date.now(); mark(); }
   /* 道摩軍：最後一波＝拿著下一顆可追回寶珠的家臣（沒有就隨機一人） */
   function armyKey() { const J = G.JW; if (J && J.nextRec) { const c = J.nextRec(); if (c) return holder(c); } return rnd(KEYS); }
-  G.FUMU = { R, BY, KEYS, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet, tag, armyIntro, armyWave, bountyOffer, bountyDone, ok };
+  /* ---------- 第 12 章：立約殿門前（被奪的玉越多，守門的家臣越多） ---------- */
+  const GATE = {
+    tetsuzo: { hi: [['鐵藏', '站住！主上在裡面辦正事，誰都不許過！'], ['鐵藏', '……你就是一路追著我們跑的那個劍士？好！今天老子不跑了！']], ans: '忘記？主上救過我們的命，老子死都不會忘！',
+      bye: [['鐵藏', '……可惡……手、手不聽使喚了……'], ['鐵藏', '喂，劍士。主上要是哭了，你、你別笑他。']],
+      off: [['', '（門前插著一面倒下的軍旗，旁邊放著一壺沒開封的酒。）'], ['白丸', '大嗓門不在。……他大概是去找能讓道摩回頭的人了。']] },
+    toki: { hi: [['朱鷺', '又是你們。……一路上被你搶回去的玉，我都記著帳。'], ['朱鷺', '主上說，今晚就結束了。在那之前，這道門我守。']], ans: '……知道。所以才守在這裡。',
+      bye: [['朱鷺', '……嘖。進去吧。'], ['朱鷺', '要是主上回不來，我不會原諒你們。……一輩子都不會。']],
+      off: [['朱鷺', '（屋簷上傳來聲音）玉大多在你們手上……主上贏不了的。我才不守一扇會輸的門。'], ['', '（紅影一閃，不見了。屋簷上留著一片朱鷺的羽毛。）']] },
+    gensaku: { hi: [['玄朔', '……'], ['玄朔', '主上吩咐：門，不開。']], ans: '……知道。',
+      bye: [['玄朔', '（他把手裡的符一張一張收進袖子，跪了下來）……主上，就拜託了。']],
+      off: [['', '（門柱上貼著一張黑符，墨跡還沒乾：「玉少，主上尚是道滿。我不擋。——玄朔」）']] } };
+  const GORD = ['tetsuzo', 'toki', 'gensaku'];
+  function gateWho() { const J = G.JW, z = J ? J.count() : { stolen: 0, majin: 0 }, n = z.majin || z.stolen >= 4 ? 3 : z.stolen >= 2 ? 2 : 1, hold = [];
+    if (J) for (let c = 1; c <= 11; c++) { const s = J.get(c); if (s && s.s === 'stolen' && !s.rec) { const k = s.who || BY[c]; if (k && !hold.includes(k)) hold.push(k); } }
+    const L = hold.concat(GORD.filter(k => !hold.includes(k))).slice(0, n); return { on: GORD.filter(k => L.includes(k)), off: GORD.filter(k => !L.includes(k)), majin: !!z.majin, n }; }
+  const gatePending = () => { const sv = G.SAVE.data.qs && G.SAVE.data.qs.c12_m4; return !!(sv && !sv.done && sv.s === 0 && !F().fumuGate); };
+  function gateRun(q, done) { if (F().fumuGate) return done(); const g = gateWho(), L = [nar('（立約殿的石階下，站著' + (['', '一個', '兩個', '三個'][g.on.length]) + '熟悉的身影。）')];
+    for (const k of g.off) L.push(...GATE[k].off.map(l => say(l[0], l[1])));
+    for (const k of g.on) L.push(...GATE[k].hi.map(l => say(l[0], l[1])));
+    for (const k of g.on) if (!seen()[k]) { seen()[k] = 1; L.push(say('白丸', '那是道摩的家臣——封務眾的' + R[k].n + '。')); }
+    if (g.majin) L.push(say('白丸', '他們身上……也有黑氣。道摩把玉的力量分給了手下。'));
+    else if (g.n === 1) L.push(say('白丸', '只剩' + R[g.on[0]].n + '一個。……玉大多在我們手上，他的人也散了。'));
+    L.push(say('小雪', '你們知道道摩想做什麼嗎？他會被所有人忘記的！'), say(R[g.on[0]].n, GATE[g.on[0]].ans), say('蒼真', '那就讓開。我們是去救他的。'));
+    mark(); G.DLG.start(L, () => gateFight(g, done)); }
+  function gateFight(g, done) { const id = SC.id, sol = ['doma_soldier', 'doma_spear_soldier', 'doma_shield_soldier'].filter(ok); G.QST.load(g.on.concat(sol)).then(() => { if (SC.id !== id) return;
+      const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 260, G.H.y], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1)) + 2, out = [];
+      g.on.forEach((k, i) => { const e = G.spawnOni(c[0] + 150 + i * 70, c[1] + (i - 1) * 46, 20 + i * 20, lv + 1, k); if (!e) return; e.qid = 'c12_m4'; e.hp = e.hpMax = Math.round(e.hpMax * (g.majin ? 7 : 5.5)); e.atk = Math.round(e.atk * 1.4); e.ratio *= 1.12; e.elite = name(k); e.nmE = name(k); e.fumu = k; out.push(e); });
+      for (let i = 0; i < 2 + g.on.length * 2 && sol.length; i++) { const e = G.spawnOni(c[0] + 60 + (i % 3) * 60, c[1] + ((i / 3 | 0) - 1) * 60, 40 + i * 14, lv - 1, sol[i % sol.length]); if (e) e.qid = 'c12_m4'; }
+      G.UI.banner('立約殿・門前', '封務眾 ' + g.on.map(k => R[k].n).join('、'));
+      const chk = () => { if (SC.id !== id) return; if (out.some(e => e.st !== 'dead' && G.E.includes(e))) return G.STORY.later(20, chk);
+        F().fumuGate = 1; for (const k of g.on) F()['fumuG_' + k] = 1; mark(); const B = []; for (const k of g.on) B.push(...GATE[k].bye.map(l => say(l[0], l[1])));
+        B.push(say('白丸', (g.on.length > 1 ? '他們' : '他') + '不是壞人。……只是跟了一個太會一個人扛的人。'), nar('（石階上方，立約殿的門開了一條縫。）'));
+        G.STORY.later(40, () => G.DLG.start(B, () => { for (const e of G.E) if (e.qid === 'c12_m4' && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; } done(); })); };
+      G.STORY.later(60, chk); }); }
+  /* 不插新步驟（a/text 的 c12_m4:s0、173 的由來段都綁在第 1 步）：門前還沒打完時，第 1 步暫時當成自訂步驟（fn），打完再照原本的「前往」播台詞 */
+  (function hookGate(n) { n = n || 0; const q = G.QST && G.QST.by && G.QST.by.c12_m4; if (!q || !G.BOSS || !G.BOSS.mapStart) { if (n < 300) setTimeout(() => hookGate(n + 1), 100); return; } if (q._fumu) return; q._fumu = 1;
+    const st = q.steps[0], t0 = st.t; Object.defineProperty(st, 't', { get: () => gatePending() ? 'fn' : t0, set: v => {}, configurable: true });
+    st.run = (qq, done) => gateRun(qq, () => { if (G.QST.build) G.QST.build(); });
+    const ms0 = G.BOSS.mapStart; G.BOSS.mapStart = function (id, d, o) { if (id === 'W_R12_04' && gatePending()) { let k = 0; const tryGo = () => { if (SC.id !== id || ++k > 4000) return; if (gatePending() || G.DLG.active()) return G.STORY.later(30, tryGo); ms0.call(G.BOSS, id, d, o); }; G.STORY.later(30, tryGo); return true; } return ms0.apply(this, arguments); }; })();
+  /* ---------- 真結局：回神社的後日談，三人後來的下落 ---------- */
+  const EPI = [['白丸', '對了。道摩的那三個家臣，後來……'],
+    ['蒼真', '鐵藏在兩岸城當起了守門的足輕。景綱說他嗓門大，喊開門最好用。', 0], ['蒼真', '朱鷺在各地送信。跑得比誰都快，嘴巴還是一樣毒。', 0], ['蒼真', '玄朔留在立約殿，每天把門前的落葉掃乾淨。……好像在等誰回來。', 0], ['小雪', '……他們都在等道滿吧。', 0],
+    ['蒼真', '鐵藏把軍旗插在立約殿前，再也沒有拔起來。', 1], ['蒼真', '朱鷺不見了。有人說，在黃泉比良坂看過一道紅影。', 1], ['蒼真', '玄朔在共岸的河邊立了一塊沒有字的碑。他說，名字他記著，不用刻。', 1], ['小雪', '……那我們也記著。道滿的，還有他們的。', 1]];
+  (function hookEpi(n) { n = n || 0; const Tx = G.TEXT, sl = Tx && Tx.slots && Tx.slots['xue_end:ch12']; if (!sl || !sl._c12) { if (n < 600) setTimeout(() => hookEpi(n + 1), 250); return; } if (sl._fumu) return; sl._fumu = 1;
+    const add = EPI.map(l => ({ who: l[0], text: l[1], cond: l[2] === 1 ? { ending: 'true', flag: 'domaMajinEnd' } : l[2] === 0 ? { ending: 'true', noflag: 'domaMajinEnd' } : { ending: 'true' } }));
+    let i = -1; sl.lines.forEach((l, j) => { if (l.cond && l.cond.ending === 'true' && /道滿/.test(l.text || '')) i = j; }); sl.lines.splice(i >= 0 ? i + 1 : sl.lines.length, 0, ...add); })();
+  G.FUMU = { R, BY, KEYS, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet, tag, armyIntro, armyWave, bountyOffer, bountyDone, ok, gateWho };
 })();
