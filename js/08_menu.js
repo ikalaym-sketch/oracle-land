@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.260.0  (2026-11-29)　r3.260.0：裝備需求顯示改用 reqOf
+ * Version : r3.261.0  (2026-11-29)　r3.261.0：武器技能升級不跳提示
+ * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求顯示改用 reqOf
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能顯示 Lv／10，升級不再顯示巔峰點數；說明列出 Lv3、5、7、10 與 Lv6～10
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：技能說明多顯示 Lv7、Lv10 的追加效果（有寫的招式才顯示）
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：設定新增「按鍵位置」
@@ -200,7 +201,7 @@
       if (cur.k === 'sk') { const s = o, lv = W.lv(s.id), bw = (cw - 44) / 3, can = W.canLearn(s);
         G.txt(s.t + '　' + (s.t === '奧義' ? '需滿格「氣」' : '冷卻 ' + Math.round(W.cd(s) * 10) / 10 + ' 秒') + '　倍率 ×' + (Math.round(W.mult(s, Math.max(1, lv)) * 100) / 100), cx + 16, y + 52, 12, C.gold, 'left', G.FONT, 700);
         para(s.d, C.ink); para('Lv3：' + s.d3, lv >= 3 ? '#8fd38f' : C.sub); para('Lv5：' + s.d5, lv >= 5 ? '#f3d98a' : C.sub); if (s.d7) { para('Lv7：' + s.d7, lv >= 7 ? '#f3d98a' : C.sub); para('Lv10：' + s.d10, lv >= 10 ? '#f3d98a' : C.sub); para('Lv6～10：每級傷害 +10%；Lv10 冷卻 −15%', lv >= 6 ? '#e3c27a' : C.sub); } else para('Lv6～10：每級傷害 +10%；Lv10：範圍 +20%、多 1 段、冷卻 −15%', lv >= 6 ? '#e3c27a' : C.sub);
-        button(cx + 14, by, bw, 30, lv ? (lv >= 10 ? '已滿' : '升級') : '學習', () => { if (W.learn(s)) G.UI.toast(s.n + '　Lv ' + W.lv(s.id)); }, can ? 'main' : 'off');
+        button(cx + 14, by, bw, 30, lv ? (lv >= 10 ? '已滿' : '升級') : '學習', () => { W.learn(s); }   /* r3.261.0：升級不跳提示（擋畫面），等級直接看技能頁 */, can ? 'main' : 'off');
         if (s.t !== '奧義') { button(cx + 22 + bw, by, bw, 30, '設為技A', () => W.setSlot('A', s.id), lv ? '' : 'off'); button(cx + 30 + bw * 2, by, bw, 30, '設為技B', () => W.setSlot('B', s.id), lv ? '' : 'off'); } }
       else if (cur.k === 'mv') { const ok = W.mvOk(o), bw = (cw - 44) / 3;
         G.txt('招式（組合技）　冷卻 ' + Math.round(o.cd / 6) / 10 + ' 秒', cx + 16, y + 52, 12, C.gold, 'left', G.FONT, 700);

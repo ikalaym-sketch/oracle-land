@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 180_train10.js
- * Version : r3.260.0  (2026-11-29)　新增。修練 Lv10「極」：基礎／進階／身法各一個特殊被動（原本只有效果翻倍）
+ * Version : r3.261.0  (2026-11-29)　r3.261.0：拿掉「閃」鍵上方次數顯示；輔助類加 Lv10 極
+ * 舊版    : r3.260.0  (2026-11-29)　新增。修練 Lv10「極」：基礎／進階／身法各一個特殊被動（原本只有效果翻倍）
  * 內容    : ・身法：可儲存次數的特殊能力（每 N 秒獲得 1 次，最多存 M 次），技能鍵「閃」上方顯示剩餘次數。
  *             閃避強化＝見切（必定完美閃避）、衝刺＝疾風（穿過的敵人 150%＋硬直）、誘敵分身＝替身（抵銷一次傷害）、
  *             疾走＝勢（移動累積，滿了下一個武技 +40%）、身輕＝輕身（閃避後冷卻最長的武技 −50%）、踏跳＝飛燕（後跳時往前飛出兩道刃 120%）。
@@ -8,7 +9,8 @@
  *             滿溢（氣滿時，命中轉成護盾）、吐納（擊殺回 3% 生命）、看破（同一目標第 6 擊 +100%）、不壞（每 30 秒抵銷 1 次重擊）。
  *           ・進階：終擊（連段最後一擊衝擊波 150%）、殘心（完美閃避後 3 秒傷害 +25%）、氣刃（氣滿施放武技多一道氣斬 200%）、
  *             崩勢（擊倒硬直／破綻中的敵人，周圍敵人硬直 1 秒）、連環（連續 4 個不同武技：全部武技冷卻 −30%）、餘韻（奧義後 5 秒武技冷卻 −50%）。
- *           ・輔助類不加極（照舊翻倍）。
+ *           ・輔助：妙藥（用藥多回 15%＋5 秒回血）、連心（擊倒時同伴回 5%）、慧眼（精英／頭目 15% 多掉勾玉）、溫故（精英／頭目職業點 ×2）、財運（10% 錢 ×3）、再起（低血無敵 3 秒＋回 15%，60 秒一次）。
+ *           ・r3.261.0：拿掉「閃」鍵上方的次數顯示（畫面放不下）；觸發時頭上跳字。
  * 依賴    : 16_growth（GR.TRAIN／effects／F／st／taken／dmgMul／onHit／onSkill／onKill／onDodge）、126_peak（Lv10）、109_katana（G.BODY.perfect）、168_wfx（WFX.arc）。
  * ============================================================ */
 (function () {
@@ -36,7 +38,13 @@
     burst: ['x_kijin', '氣刃：氣力滿時施放武技，多一道氣斬 200%（6 秒一次）', null],
     breach: ['x_hosei', '崩勢：擊倒硬直或破綻中的敵人時，周圍敵人硬直 1 秒', null],
     chain: ['x_renkan', '連環：連續使出 4 個不同武技時，全部武技冷卻 −30%（10 秒一次）', null],
-    ultup: ['x_yoin', '餘韻：施放奧義後 5 秒內，武技冷卻 −50%', null] };
+    ultup: ['x_yoin', '餘韻：施放奧義後 5 秒內，武技冷卻 −50%', null],
+    potion: ['x_myoyaku', '妙藥：用藥時多回復 15% 生命，之後 5 秒每秒再回 2%', null],
+    ally: ['x_renshin', '連心：你擊倒敵人時，同伴回復 5% 生命', null],
+    treasure: ['x_keigan', '慧眼：擊倒精英或頭目時，15% 機率多掉一顆勾玉', null],
+    study: ['x_onko', '溫故：擊倒精英或頭目時，職業點額外 ×2', null],
+    fortune: ['x_zaiun', '財運：擊倒敵人時，10% 機率掉落的錢 ×3', null],
+    revive: ['x_saiki', '再起：生命低於 25% 時，無敵 3 秒並回復 15%（每 60 秒一次）', null] };
   for (const id in X) { const t = GR.TB[id]; if (t) { t.lv10 = X[id][0]; t.d10 = X[id][1]; } }
   const ef0 = GR.effects.bind(GR); GR.effects = function () { const E = ef0(); try { const tr = rd().train || {}; for (const id in X) if ((tr[id] || 0) >= 10) E.push({ rt: X[id][0] }); } catch (x) {} return E; };
   /* ---------- 儲存次數 ---------- */
@@ -94,11 +102,19 @@
       if (on('x_tonou') && ST.ton <= 0) { ST.ton = 60; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.03); }
       if (on('x_hosei') && e && ((e.stun || 0) > 0 || (e.open || 0) > 0)) { const k = HH(); for (const o of G.E) if (o !== e && o.st !== 'dead' && !o.ally && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < k * 2.5) o.stun = Math.max(o.stun || 0, o.boss || o.bb ? 20 : 60); }
     } catch (x) { console.warn(x); } };
-  /* ---------- 介面：「閃」鍵上方顯示可用次數 ---------- */
-  const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { if (G.mode !== 'play') return; const B = G.UI.B, b = B && (B.m1 || B.m2); if (!b) return; const tr = rd().train || {}, L = [];
-      for (const id in X) { const c = X[id][2]; if (c && (tr[id] || 0) >= 10) L.push(c.n[0] + '●'.repeat(chOf(id).n) + '○'.repeat(c.m - chOf(id).n)); }
-      if (on('x_ikioi')) L.push('勢' + Math.floor(ST.mv / 3) + '%');
-      const rows = []; for (let i = 0; i < L.length && rows.length < 3; i += 2) rows.push(L.slice(i, i + 2).join('　'));   /* 「閃」鍵正上方，兩個一行（每個只取第一個字） */
-      rows.forEach((t, i) => G.txt(t, b.x, b.y - b.r - 6 - i * 11 * G.FS(), 9, '#cfe8ff', 'center', G.FONT, 700)); } catch (x) {} };
+  /* ---------- 輔助 Lv10 ---------- */
+  const PY = () => (G.PARTY && G.PARTY.list) || [];
+  const ok1 = GR.onKill.bind(GR); GR.onKill = function (e) { ok1(e); try {
+      if (on('x_renshin')) for (const P of PY()) if (P && P.hp > 0 && P.hpMax) P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.05);
+      if (on('x_keigan') && e && (e.elite || e.boss) && Math.random() < 0.15 && G.MAGA && G.MAGA.rollGem && G.MAGA.give) G.MAGA.give(G.MAGA.rollGem(e.lv || rd().lv, { elite: 1 }));
+      if (on('x_onko') && e && (e.elite || e.boss)) GR.gainJxp((e.boss ? 30 : 5) * 2);
+      if (on('x_zaiun') && Math.random() < 0.1) for (let i = G.LOOT.length - 1; i >= Math.max(0, G.LOOT.length - 6); i--) { const L = G.LOOT[i]; if (L && L.kind === 'gold' && !L._z) { L._z = 1; L.v *= 3; G.NUMS.push({ x: L.x, y: L.y - 20, v: '財運 ×3', t: 0, col: '#ffd76a' }); break; } }
+    } catch (x) { console.warn(x); } };
+  (function hq(n) { n = n || 0; const S = G.SHOP; if (!S || !S.quick) { if (n < 200) setTimeout(() => hq(n + 1), 80); return; } const q0 = S.quick; S.quick = function () { const h0 = H.hp, r = q0.apply(this, arguments);
+      try { if (on('x_myoyaku') && H.hp > h0) { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.15); ST.potT = sec(5); } } catch (x) {} return r; }; })();
+  (function reg() { const st = (function step() { try { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
+      if (ST.potT > 0) { ST.potT--; if (ST.potT % 60 === 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.02); }
+      if (ST.saiki > 0) ST.saiki--; else if (on('x_saiki') && H.hp > 0 && H.hp < H.hpMax * 0.25) { ST.saiki = sec(60); H.inv = Math.max(H.inv, 180); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.15); G.UI.toast('再起：無敵 3 秒並回復 15%'); }
+    } catch (x) {} }); const hs = G.heroStep; if (!hs || !(G.BODY && G.BODY.perfect)) return setTimeout(reg, 120); G.heroStep = function () { const r = hs.apply(this, arguments); st(); return r; }; })();
   G.TRAIN10 = { X, CH, ST };
 })();

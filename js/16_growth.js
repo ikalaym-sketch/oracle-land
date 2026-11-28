@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.260.0  (2026-11-29)　r3.260.0：身法每級效果加強（衝刺／疾走／身輕／踏跳）；修練說明加 Lv10 極
+ * Version : r3.261.0  (2026-11-29)　r3.261.0：修練等級燈：1～5 黃、6～10 藍；6～10 級改用技能點
+ * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：身法每級效果加強（衝刺／疾走／身輕／踏跳）；修練說明加 Lv10 極
  * 舊版    : r3.206.0  (2026-11-28)　r3.206.0：設定新增「鏡頭微調」
  * 舊版    : r3.203.0  (2026-11-28)　r3.203.0：設定頁改版（分區、選項攤開）；職業頁右側改版（固定名牌＋能力／外掛能力兩頁、等級牌與類型色標）
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：設定新增「按鍵位置」
@@ -385,7 +386,7 @@
     get: () => M.filter + 1, set: j => { M.filter = j - 1; M.scroll.bag = 0; } };
   /* r3.147.0：修練頁改版——左邊兩欄卡片（名稱、等級圓點、每級效果、Lv5 效果），右邊說明＋升級按鈕；鎖住的變暗排後面 */
   const cut = (t, mw, px) => { ctx.font = `500 ${px * fs()}px ${G.FONT}`; if (ctx.measureText(t).width <= mw) return t; let s = t; while (s.length > 1 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; };
-  const pips = (x, y, n, mx, r) => { for (let i = 0; i < mx; i++) { ctx.beginPath(); ctx.arc(x + i * (r * 2 + 3) + r, y, r, 0, 6.283); ctx.fillStyle = i < n ? (i >= 5 ? '#f0ad52' : '#f3d98a') : 'rgba(255,255,255,.14)'; ctx.fill(); } };
+  const pips = (x, y, n, mx, r) => { for (let i = 0; i < mx; i++) { ctx.beginPath(); ctx.arc(x + i * (r * 2 + 3) + r, y, r, 0, 6.283); ctx.fillStyle = i < n ? (i >= 5 ? '#6fb0f0' : '#f3d98a') : (i >= 5 ? 'rgba(111,176,240,.16)' : 'rgba(255,255,255,.14)');   /* r3.261.0：1～5 黃燈、6～10 藍燈 */ ctx.fill(); } };
   M.PAGE['修練'] = function (x, y, w, h) {
     const { box, button, scrollArea, clip, hit } = ui(), r = d(), cat = TCAT[M.sel.tcat || 0][0], mx = GR.tMax ? GR.tMax() : 5;
     const L = TRAIN.filter(q => q.cat === cat).slice().sort((a, b) => (r.lv < a.req) - (r.lv < b.req) || a.req - b.req);
@@ -401,15 +402,15 @@
       if (lock) G.txt('需 Lv' + t.req, cx + cw - 10, cy + 14 * fs(), 10, C.dim, 'right', G.FONT, 700); else pips(cx + cw - 10 - mx * 9, cy + 14 * fs(), lv, mx, 3);
       G.txt(cut('每級 ' + t.d1, cw - 20, 11), cx + 10, cy + 34 * fs(), 11, dim ? C.dim : C.sub, 'left', G.FONT, 500);
       G.txt(cut('Lv5 ' + t.d5, cw - 20, 11), cx + 10, cy + 52 * fs(), 11, dim ? C.dim : lv >= 5 ? '#f3d98a' : '#b9a57a', 'left', G.FONT, 500);
-      const can = !lock && !t.na && lv < mx && (lv >= 5 ? (r.pp || 0) >= 2 : r.sp > 0); if (can) { ctx.fillStyle = '#8fd38f'; ctx.beginPath(); ctx.arc(cx + cw - 6, cy + 6, 3.5, 0, 6.283); ctx.fill(); }   // 可升級小點
+      const can = !lock && !t.na && lv < mx && (lv >= 5 ? r.sp >= 2 : r.sp > 0); if (can) { ctx.fillStyle = '#8fd38f'; ctx.beginPath(); ctx.arc(cx + cw - 6, cy + 6, 3.5, 0, 6.283); ctx.fill(); }   // 可升級小點
       hit(cx, Math.max(cy, y + 34), cw, CH, () => { M.sel.tal = t.id; }); });
     ctx.restore();
     /* 右邊：說明＋升級 */
     box(rx, y, rw, h); if (!T) return; const lv = GR.tLv(T.id), lock = r.lv < T.req, pk = lv >= 5; let yy = y + 20;
     G.txt(T.n, rx + 14, yy, 16, C.gold, 'left', G.FONT_S, 900); yy += 22 * fs(); pips(rx + 15, yy, lv, mx, 4); G.txt('Lv ' + lv + '／' + mx, rx + 22 + mx * 11, yy + 1, 11, C.sub, 'left', G.FONT, 700); yy += 22 * fs();
     ctx.font = `500 ${12 * fs()}px ${G.FONT}`; const para = (t, col) => { G.wrap(t, rw - 28).forEach(l => { G.txt(l, rx + 14, yy, 12, col, 'left', G.FONT, 500); yy += 18 * fs(); }); yy += 6; };
-    para('每級：' + T.d1, C.ink); para('Lv5：' + T.d5, pk ? '#f3d98a' : '#b9a57a'); if (mx > 5) para('Lv6～10 用巔峰點數（每級 2 點），效果減半，Lv10 翻倍', C.sub); if (T.d10) para('Lv10 極：' + T.d10, lv >= 10 ? '#ffb070' : '#a08a6a');
-    const can = !lock && !T.na && lv < mx && (pk ? (r.pp || 0) >= 2 : r.sp > 0), lab = lock ? '角色 Lv' + T.req + ' 解鎖' : lv >= mx ? '已滿級' : pk ? '升級（巔峰 2 點）' : '升級（1 點）';
+    para('每級：' + T.d1, C.ink); para('Lv5：' + T.d5, pk ? '#f3d98a' : '#b9a57a'); if (mx > 5) para('Lv6～10 每級 2 個技能點，每級效果為前 5 級的一半；Lv10 效果翻倍並獲得「極」', C.sub); if (T.d10) para('Lv10 極：' + T.d10, lv >= 10 ? '#ffb070' : '#a08a6a');
+    const can = !lock && !T.na && lv < mx && (pk ? r.sp >= 2 : r.sp > 0), lab = lock ? '角色 Lv' + T.req + ' 解鎖' : lv >= mx ? '已滿級' : pk ? '升級（2 點）' : '升級（1 點）';
     button(rx + 14, y + h - 46, rw - 28, 34, lab, can ? () => GR.tLearn(T.id) : null, can ? 'main' : 'off');
   };
   /* 地圖：據點（神社・城鎮）不屬章節；每章只能傳送到該章第一張地圖 */
