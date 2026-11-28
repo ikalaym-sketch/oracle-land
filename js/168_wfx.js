@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 168_wfx.js
- * Version : r3.237.0  (2026-11-28)　r3.237.0：大車輪等轉一圈的招式改用手繪火環（nd_ring）；野太刀刀光前緣推到判定距離
+ * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：秘傳、奧義（四把近戰；櫻花亂舞除外）的刀光／突刺改用普攻的新畫法（原本的描邊月牙、白色細線）
+ * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：大車輪等轉一圈的招式改用手繪火環（nd_ring）；野太刀刀光前緣推到判定距離
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：野太刀普攻改用手繪火焰月牙刀光＋火舌＋火焰命中；長槍突刺／橫掃改用手繪雷光＋槍身纏雷＋雷擊命中（圖集 x2_wn）
  * 舊版    : r3.236.0  (2026-11-28)　r3.236.0：薙刀普攻：刀光較深的綠、葉片沿刀弧甩出、收刀時刀尖留一團旋轉的葉子
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀水突刺（低探用）；長槍招式也用普攻的突刺與槍擺；邊移動邊揮的招式也換新軌跡；薙刀普攻葉片放大
@@ -143,8 +144,10 @@ G.WFX = (function () {
   const norm = () => { const A = G.H.act; return !!(A && A.mvx && A.mvx.norm && WP[wid()]); };
   /* r3.232.0：招式（12 招）也用普攻的新軌跡（秘傳不變）——主角正在出的動作不是普攻、也不是技／特技／奧義，且是打刀／野太刀／薙刀 */
   const isMv = () => { const A = G.H.act, w = wid(); if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w]) return false; const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
-  const mvy = () => wid() === 'yari' && isMv();   /* r3.235.0：長槍的招式也用普攻的突刺與槍擺 */
-  const mv = o => { const A = G.H.act, w = wid(); if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w] || w === 'yari') return false; if (o && !o.follow && Math.abs((o.x || 0) - G.H.x) > K(G.H.y) * 1.2) return false;   /* 秘傳維持原樣；r3.235.0：邊移動邊揮的招式（反旋）也算 */ const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
+  /* r3.249.0：秘傳與奧義（櫻花亂舞除外）的刀光也改用普攻畫法 */
+  const hdx = () => { const A = G.H.act; return !!(A && A.mvx && (A.mvx.hd || A.kind === 'ult') && WP[wid()] && !/sakura/.test(A.name || '')); };
+  const mvy = () => wid() === 'yari' && (isMv() || hdx());   /* r3.235.0：長槍的招式也用普攻的突刺與槍擺 */
+  const mv = o => { const A = G.H.act, w = wid(); if (hdx()) return w !== 'yari'; if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w] || w === 'yari') return false; if (o && !o.follow && Math.abs((o.x || 0) - G.H.x) > K(G.H.y) * 1.2) return false;   /* 秘傳維持原樣；r3.235.0：邊移動邊揮的招式（反旋）也算 */ const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
   const msmear = o => arc(Object.assign({}, o, { free: 1, dur: Math.max(3, Math.min(8, o.dur || 4)), sq: o.sq === undefined ? 0.6 : o.sq }), o.r || 1.2);
   /* r3.235.0：打刀的水突刺（低探）：細長、前尖後細的水刃，外層一圈晃動的水膜，刀尖噴出水珠、點出一圈水紋 */
   function wstab(o) { const w = WP.katana, f = o.f || o.face || 1, y = o.y, k = K(y), reach = (o.len || 1.6) * k * 1.05, hx = o.x + f * 0.15 * k, hy = y - (o.cy === undefined ? 0.5 : o.cy) * k, life = 18, sd = Math.random() * 1e3;
@@ -157,5 +160,5 @@ G.WFX = (function () {
         ctx.strokeStyle = 'rgba(246,252,255,' + 0.85 * a + ')'; ctx.lineWidth = Math.max(0.8, k * 0.012); ctx.beginPath(); ctx.moveTo(hx + f * L * 0.35, hy - wid0 * 0.3); ctx.quadraticCurveTo(hx + f * L * 0.8, hy - wid0 * 0.35, tx, hy); ctx.stroke(); }
       if (u >= 2 && u < 16) { const q = (u - 2) / 14; ctx.save(); ctx.translate(hx + f * reach, hy); ctx.scale(0.45, 1); ctx.strokeStyle = 'rgba(200,232,252,' + 0.8 * (1 - q) + ')'; ctx.lineWidth = Math.max(1, k * 0.03 * (1 - q)); ctx.beginPath(); ctx.arc(0, 0, k * (0.1 + 0.3 * q), 0, TAU); ctx.stroke(); ctx.restore(); }
       for (const d of DR) { const v = u - d.t0; if (v < 0 || v > d.life) continue; const al = 1 - v / d.life, l = { s: d.s, tv: [f, 0], ov: [0, -1], vx: d.vx, out: -d.vy, k: 'drop' }; part(ctx, l, hx + f * reach + f * d.vx * v * 1.6, hy + d.vy * v + 0.05 * v * v, v, al, k, f); } }); }
-  return { norm, mv, mvy, wstab, msmear, hit, WP, arc, smear: o => arc(o, o.r || 1.2), swing: o => arc(Object.assign({}, o, { sq: o.sq || 1 }), o.R || 1.7), spear: thrust, stab: o => thrust(Object.assign({ len: (o.len || o.r || 1.3) }, o)) };
+  return { norm, mv, mvy, hdx, wstab, msmear, hit, WP, arc, smear: o => arc(o, o.r || 1.2), swing: o => arc(Object.assign({}, o, { sq: o.sq || 1 }), o.R || 1.7), spear: thrust, stab: o => thrust(Object.assign({ len: (o.len || o.r || 1.3) }, o)) };
 })();

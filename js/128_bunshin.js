@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 128_bunshin.js
- * Version : r3.101.0  (2026-11-26)
+ * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
+ * 舊版    : r3.101.0  (2026-11-26)
  * 變更    : r3.101.0 新增。身法「分身」（所有武器）。
  *           ・後跳：每次距離 1.0～1.6 倍、往後上或後下隨機偏移（不會每次落在同一點）。
  *           ・落地時留下 2 個分身：一個在落點上方約一個人高、一個在下方約一個人高，左右也錯開（不排成直線）。
@@ -27,7 +28,7 @@
     const pts = [[H.x + up * rnd(0.35, 0.75) * HH() * s, H.y - rnd(0.85, 1.15) * HH() * s], [H.x - up * rnd(0.35, 0.75) * HH() * s, H.y + rnd(0.85, 1.15) * HH() * s]];
     for (const c of CL.slice()) kill(c);
     for (const [x0, y0] of pts) { const q = (SC.snap && SC.snap(x0, y0, 'walk', 60)) || [x0, y0];
-      const c = { bunshin: 1, st: 'decoy', x: q[0], y: q[1], face: H.face, t: 0, life: 180, u: pend && pend.u, fr: (G.heroFrame && G.heroFrame()) || (pend && pend.fr), hp: 1, hpMax: 1 };
+      const c = { bunshin: 1, st: 'decoy', x: q[0], y: q[1], face: H.face, t: 0, life: 180, u: pend && pend.u, fr: (G.heroFrame && G.heroFrame()) || (pend && pend.fr), hp: 1, hpMax: 1, sk: G.SKIN2 && G.SKIN2.pose() };
       CL.push(c); G.NPC.push(c); } }
   /* 每格：後跳中的上下位移、落地放分身、分身計時 */
   const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
@@ -40,10 +41,10 @@
   if (PY && PY.targetOf) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => { let b = null, bd = 300; for (const c of CL) { const d = Math.hypot(e.x - c.x, e.y - c.y); if (d < bd) { bd = d; b = c; } } return b || tg0(e); };
     const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, ...r) { if (P && P.bunshin) { kill(P); return true; } return hu0(P, ...r); }; }
   /* 畫分身：主角落地姿勢的半透明殘影（淡青） */
-  const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.bunshin) return dN.apply(this, arguments); const u = n.u && A.get(n.u); if (!u || !n.fr) return;
+  const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.bunshin) return dN.apply(this, arguments); const u = n.sk ? n.sk.u : n.u && A.get(n.u); if (!u || !n.fr) return;
     const s = S(n.y), k = Math.min(1, n.t / 8) * (n.life - n.t < 30 ? (n.life - n.t) / 30 : 1), ctx = G.ctx;
     ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.18)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, HH() * s * 0.22, HH() * s * 0.06, 0, 0, 6.283); ctx.fill(); ctx.restore();
-    A.draw(u, n.fr, n.x, n.y, HH() * s * W.actK(H.act && H.act.name) / (u.refH || 130), n.face < 0, 0.55 * k); };
+    if (n.sk) { A.draw(u, n.sk.fr, n.x, n.y, HH() * s * n.sk.k, n.face < 0, 0.55 * k); return; } A.draw(u, n.fr, n.x, n.y, HH() * s * W.actK(H.act && H.act.name) / (u.refH || 130), n.face < 0, 0.55 * k); };
   /* 換地圖清空 */
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { CL.length = 0; pend = null; return en0(id); };
   G.BUNSHIN = { CL };

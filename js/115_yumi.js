@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.194.0  (2026-11-28)　r3.194.0：普攻箭光縮小；換步藏弓、標瞄、穩神、凝神追點補表現；穿點離弦、滿弦、追射做出區分
+ * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
+ * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：普攻箭光縮小；換步藏弓、標瞄、穩神、凝神追點補表現；穿點離弦、滿弦、追射做出區分
  * 舊版    : r3.190.0  (2026-11-28)　r3.190.0：箭的飛行重做（更快、光帶、離弦氣環）；五招秘傳加演出層；月影整招重做（消失→滿月→月上剪影→一箭→地裂粉塵）
  * 舊版    : r3.81.0  (2026-11-25)
  * 變更    : r3.81.0 神聖大範圍清怪：追魂矢 Lv1/3/5 = 1/3/5 支（扇形散開再各追一隻，追蹤箭留轉彎軌跡）；凝神追點剩餘箭數改金羽浮在頭上；
@@ -191,8 +192,8 @@
       ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }); }
   /* 月上的主角剪影（拉弓，朝下瞄準） */
   function moonHero(get, life, face) { const u0 = W.unit && W.unit(), tint = G.KT && G.KT.tintOf; if (!u0 || !tint) return;
-    KF().add(life, 'g', (ctx, u) => { const fr = G.heroFrame && G.heroFrame(); if (!fr) return; const [x, y, R, a] = get(u); if (a <= 0.01) return; let im; try { im = tint(u0, fr, '20,16,34'); } catch (e) { return; }
-      const sc = R * 1.55 / (u0.refH || 130) * W.actK(H.act && H.act.name); ctx.save(); ctx.translate(x - face * R * 0.1, y + R * 0.62); ctx.scale(face, 1); ctx.rotate(0.42); ctx.globalAlpha = a; ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
+    KF().add(life, 'g', (ctx, u) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u0, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; const [x, y, R, a] = get(u); if (a <= 0.01) return; let im; try { im = tint(uu, fr, '20,16,34'); } catch (e) { return; }
+      const sc = R * 1.55 * (p2 ? p2.k : W.actK(H.act && H.act.name) / (u0.refH || 130)); ctx.save(); ctx.translate(x - face * R * 0.1, y + R * 0.62); ctx.scale(face, 1); ctx.rotate(0.42); ctx.globalAlpha = a; ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
   /* 天上射下來的光箭：dur 格飛到，之後光痕留幾格 */
   function skyArrow(x0, y0, x1, y1, dur, w, hold) { hold = hold || 6; KF().add(dur + hold, 'o', (ctx, u) => { const k = HH() * S(y1), q = Math.min(1, u / dur), e = q * q, hx = x0 + (x1 - x0) * e, hy = y0 + (y1 - y0) * e, a = u <= dur ? 1 : 1 - (u - dur) / hold, t0 = Math.max(0, e - (u <= dur ? 0.55 : 1)), tx = x0 + (x1 - x0) * t0, ty = y0 + (y1 - y0) * t0; ctx.lineCap = 'round';
       for (const [ww, col, al] of [[w * 2.2, ADK, 0.3], [w * 1.3, AGD, 0.9], [w * 0.45, AWH, 1]]) { const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'); ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, ww * k); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); }

@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * Version : r3.248.0  (2026-11-29)　r3.248.0：新增。外觀「斯特恩」「蒙特」（只換外觀，招式／特效／判定照目前武器）
+ * Version : r3.249.0  (2026-11-29)　r3.249.0：殘影、分身（身法分身、誘敵分身、秘傳分身、風神／月上剪影）也換成選擇的外觀
+ * 舊版    : r3.248.0  (2026-11-29)　r3.248.0：新增。外觀「斯特恩」「蒙特」（只換外觀，招式／特效／判定照目前武器）
  * 內容    : ・角色 › 職業 清單（里歐上面）多兩格；任一難度通關一次後解鎖（同里歐）。右側：預覽＋「換此外觀」。
  *           ・選用後任何武器都顯示這個外觀；職業不變。換回其他職業外觀／開里歐＝自動關掉。
  *           ・圖集 a/p/sk_sterne、sk_mont（原圖 0.75 倍、腳底定位點對齊）；refH＝站立身高；畫出來站立身高＝主角實際身高（HERO_H×0.87，實測主角待機頭頂），所有動作同一倍率，不逐格縮放。
@@ -52,7 +53,14 @@
     shadow(H.x, H.y, 15 * s);
     A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (u.refH || 130) * HK, H.face < 0, blink ? 0.45 : 1); };
   /* 殘影／分身用的主角圖（有的話也換） */
-  G.SKIN2 = { on, cur, IDS, frame() { const u = on(); if (!u) return null; const c = clipOf(u); return { u, fr: A.frameAt(c[0] || u.act.idle, c[1], c[2] || undefined), sc: G.HERO_H / (u.refH || 130) * HK }; } };
+  /* 殘影／分身／剪影用：pose()＝此刻的外觀格；pose(主角動作名, 進度 0～1)＝指定動作（普攻 1／2 段→attack_1／2，其他→attack_3）。k＝畫面倍率（乘 HERO_H×深度） */
+  function pose(clip, q) { const u = on(); if (!u) return null; let fr;
+    if (clip) { const r = /normal_1$/.test(clip) ? u.act.attack_1 : /normal_2$/.test(clip) ? u.act.attack_2 : u.act.attack_3, n = r.f.length; fr = r.f[Math.max(0, Math.min(n - 1, Math.round((q === undefined || q === null ? 0.55 : q) * (n - 1))))]; }
+    else { const c = clipOf(u); fr = A.frameAt(c[0] || u.act.idle, c[1], c[2] || undefined); }
+    return { u, fr, k: HK / (u.refH || 130) }; }
+  G.SKIN2 = { on, cur, IDS, pose };
+  /* 殘影（G.FX ghost）、誘敵分身（58）都走 G.LEON.ghost：有選外觀時回傳外觀的格 */
+  if (G.LEON && G.LEON.ghost) { const lg0 = G.LEON.ghost; G.LEON.ghost = function (f) { const p = pose(); if (p) return { u: p.u, fr: p.fr, k: G.HERO_H * SC.depth(f ? f.y : H.y) * p.k, flip: (f ? f.face : H.face) < 0 }; return lg0.apply(this, arguments); }; }
 
   /* ---------- 頭像：沒有專屬頭像，用主角原本的 ---------- */
   const pt0 = GR.portrait; GR.portrait = function () { if (cur()) { if (G.IMG.face_soma0) G.IMG.face_soma = G.IMG.face_soma0; return; } return pt0.apply(this, arguments); };

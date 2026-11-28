@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 113_naginata.js
- * Version : r3.197.0  (2026-11-28)　r3.197.0：颶燕的龍捲風改成手繪龍捲
+ * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
+ * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：颶燕的龍捲風改成手繪龍捲
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：立架拒拿掉梭形光（像一片大葉子），只留直立風條；立架截飛補風牆
  * 舊版    : r3.183.0  (2026-11-28)　r3.183.0：五招秘傳演出重做（龍捲風、滿天葉刃、風神降臨、雙月合攏、烏雲落雷）＋運鏡；千鳥加鳥形風刃、旋風薙加旋風、立架拒風牆改實色、翼架加展翼
  * 舊版    : r3.76.0  (2026-11-24)
@@ -129,8 +130,8 @@
     g.globalCompositeOperation = 'destination-out'; g.drawImage(rim, P, P); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.34; g.drawImage(body, P, P); g.globalAlpha = 1;
     g.globalCompositeOperation = 'destination-in'; const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.9)'); gr.addColorStop(1, 'rgba(0,0,0,0.12)'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); if (GOD.size > 40) GOD.clear(); GOD.set(key, cv); return cv; }
   function windGod(c, life, sc) { const u = G.WPN.unit && G.WPN.unit(), tint = G.KT && G.KT.tintOf; if (!u || !tint) return; const f = c.f;
-    KF().add(life, 'g', (ctx, tu) => { const fr = G.heroFrame && G.heroFrame(); if (!fr) return; let im; try { im = godImg(u, fr, tint); } catch (x) { return; }
-      const k = HH() * S(H.y), s = k * G.WPN.actK(H.act && H.act.name) / (u.refH || 130) * sc, a = Math.min(1, tu / 8) * Math.min(1, (life - tu) / 8), x = H.x - f * 0.7 * k, y = H.y + 0.5 * k; ctx.save(); if (f < 0) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
+    KF().add(life, 'g', (ctx, tu) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; let im; try { im = godImg(uu, fr, tint); } catch (x) { return; }
+      const k = HH() * S(H.y), s = k * (p2 ? p2.k : G.WPN.actK(H.act && H.act.name) / (u.refH || 130)) * sc, a = Math.min(1, tu / 8) * Math.min(1, (life - tu) / 8), x = H.x - f * 0.7 * k, y = H.y + 0.5 * k; ctx.save(); if (f < 0) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.gale.T.gm, x, y - 2.4 * k, 7 * k, 6 * k, 0.22 * a);
       ctx.globalAlpha = a; ctx.drawImage(im, x - (fr[4] + 6) * s, y - (fr[5] + 6) * s, im.width * s, im.height * s); ctx.restore(); }); }
   /* 弦月：會旋轉、可移動的青色月牙 */

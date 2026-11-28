@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 170_wskill.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：說明與冷卻不論在哪個畫面都寫回
+ * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：一閃（及其他用到斬痕的招）：路徑白線、敵人身上白色斬痕改成普攻的刀光
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：說明與冷卻不論在哪個畫面都寫回
  * 舊版    : r3.230.0  (2026-11-28)　r3.230.0：新增。打刀（水）、野太刀（火）、薙刀（風／葉）的技與特技重新設計；野太刀「月輪」改名「地走」
  * 內容    : 三把武器共 23 招（千本櫻、櫻花亂舞與各奧義不動）：
  *           ・每招分「起手 → 主攻 → 停頓 → 收招」，時間單位 1/60 秒；Lv1／3／5／7／10 各有畫面看得到的加強。
@@ -89,7 +90,9 @@ G.WSK = (function () {
   const cut = (c, a, h) => { arc(c, a); return h ? c.hit(Object.assign({ shape: 'sector', kind: 'cut', lv: 'mid', arc: 2.3 }, h)) : []; };
   const near = (c, R, any) => { const k = K(H.y); let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e)) continue; const d = Math.hypot(e.x - H.x, (e.y - H.y) * 2); if (d > R * k || (!any && (e.x - H.x) * c.f < -0.3 * k)) continue; if (d < bd) { bd = d; b = e; } } return b; };
   const blink = (c, e, kk) => { const dir = Math.sign(e.x - H.x) || c.f, nx = e.x + dir * 0.95 * kk; c.ghost(12); if (G.SC.walkable(nx, e.y)) { H.x = nx; H.y = e.y; } H.face = -dir; c.a.face0 = H.face; c.inv(10); };
-  const marks = (e, kk, n, col) => { const L = []; for (let i = 0; i < n; i++) L.push({ a: rnd(-1.2, 1.2), l: rnd(0.5, 0.9), oy: rnd(-0.25, 0.25), d: i * 2 }); add(n * 2 + 14, 'o', (ctx, u) => { if (!alive(e)) return; const x = e.x, y = e.y - 0.55 * kk * (e.ratio || 1); for (const m of L) { const v = u - m.d; if (v < 0 || v > 12) continue; const g = Math.min(1, v / 2), a = v < 5 ? 1 : 1 - (v - 5) / 7, dx = Math.cos(m.a) * m.l * kk * g, dy = Math.sin(m.a) * m.l * kk * g; ctx.strokeStyle = 'rgba(' + (col || '236,248,255') + ',' + a + ')'; ctx.lineWidth = Math.max(1, kk * 0.035 * (1 - v / 14)); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - dx, y + m.oy * kk - dy); ctx.lineTo(x + dx, y + m.oy * kk + dy); ctx.stroke(); } }); };
+  /* r3.249.0：斬痕改用普攻的刀光（原本是白色細線）：敵人身上交錯幾道短刀弧，顏色／粒子照目前武器 */
+  const marks = (e, kk, n) => { const f = H.face || 1; for (let i = 0; i < n; i++) { const go = () => { if (!alive(e)) return; const up = i % 2 === 0, a0 = up ? rnd(-2.5, -1.9) : rnd(0.7, 1.2), a1 = up ? rnd(0.5, 0.9) : rnd(-2.2, -1.7), R = Math.max(rnd(0.62, 0.78) * (e.ratio || 1), ((G.WFX.WP[G.WPN.curId()] || {}).R || 1.3) * 0.8);   /* 普攻刀光最小半徑＝武器距離 ×0.8 */
+      G.WFX.arc({ x: e.x - f * R * 0.6 * kk, y: e.y, f, free: 1, a0, a1, sq: rnd(0.45, 0.9), rot: rnd(-0.45, 0.45), r: R, dur: 3 }, R); }; if (i === 0) go(); else G.STORY.later(i * 3, go); } };
   /* ---------- 地面：地裂、地面爆炸、揚塵、燃燒帶（都是現成素材） ---------- */
   const GR = {
     crack(x, y, k, sc, life) { sc = sc || 1; const cl = sc >= 1.4 ? 'l' : sc >= 0.9 ? 'm' : 's', fl = Math.random() < 0.5, o = { by: 'w', layer: 'g', flip: fl }; sp('x2_core', 'fx_crack_' + cl, x, y, k * 2.6 * sc, Object.assign({ tpf: life || 100, fade: 26 }, o)); sp('x2_core', 'fx_crack_glow_' + cl, x, y, k * 2.6 * sc, Object.assign({ tpf: 30, fade: 22, add: 1 }, o)); },
@@ -114,7 +117,7 @@ G.WSK = (function () {
     /* 一閃：蓄力 → 瞬移穿過 → 收刀停一拍 → 被穿過的敵人身上斬痕同時爆開。升級：穿過去再穿回來 */
     issen(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx, pass = lv >= 10 ? 3 : lv >= 7 ? 2 : 1, tb = 22 + pass * 12 + 12;
       if (t === 1) { c.a.T = tb + 22; pts('drop', c.x, c.y - 0.5 * kk, kk, 8, { orb: 0.9, inward: 1, up: 0.5, life: 22, stag: 14 }); m.sk = []; m.n = new Map(); }
-      for (let p = 0; p < pass; p++) { const t0 = 22 + p * 12; if (t === t0) { if (p) { H.face = -H.face; c.a.face0 = H.face; } const x0 = c.x, y0 = c.y, f = c.f; add(tb - t0 + 8, 'o', (ctx, u) => { const a = u < tb - t0 ? 1 : 1 - (u - tb + t0) / 8; ctx.strokeStyle = 'rgba(232,246,255,' + a + ')'; ctx.lineWidth = Math.max(1, kk * 0.02); ctx.beginPath(); ctx.moveTo(x0, y0 - (0.5 + p * 0.08) * kk); ctx.lineTo(x0 + f * Math.min(3.2 * kk, u * 0.7 * kk), y0 - (0.5 + p * 0.08) * kk); ctx.stroke(); }); }
+      for (let p = 0; p < pass; p++) { const t0 = 22 + p * 12; if (t === t0) { if (p) { H.face = -H.face; c.a.face0 = H.face; } const x0 = c.x, y0 = c.y, f = c.f; G.STORY.later(4, () => G.WFX.arc({ x: x0 + f * 1.6 * kk, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: 1.7, dur: 4 }, 1.7));   /* r3.249.0：穿過的軌跡＝普攻的扁平水刀光（原本白色細線） */ }
         if (t > t0 && t <= t0 + 5) { c.move(3.2 / 5, 0); c.ghost(12); c.inv(12); for (const e of G.E) if (alive(e) && Math.abs(e.x - H.x) < 0.6 * kk && Math.abs(e.y - H.y) < 0.5 * kk && (m.n.get(e) || 0) <= p) { m.n.set(e, p + 1); if (!m.sk.includes(e)) m.sk.push(e); e.stun = Math.max(e.stun || 0, 60); } } }
       if (t === tb) { stop(10); shake(6); for (const e of m.sk) { if (!alive(e)) continue; const k2 = m.n.get(e) || 1; marks(e, kk, 3 + k2 * 2); G.damageOni(e, 2.6 * c.mul, true, lv >= 5); for (let j = 1; j < k2; j++) c.later(j * 5, () => { if (alive(e)) G.damageOni(e, 1.0 * c.mul, true, false); }); pts('drop', e.x, e.y - 0.5 * kk, kk, 6 + k2 * 2, { sp: 3.4, up: 1.2, life: 28 }); c.a.mvx.hit = 1; }
         if (lv >= 3 && H.cd) for (const q in H.cd) if (/^m:/.test(q)) H.cd[q] = 0; } },

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 111_katana_fx.js
- * Version : r3.235.0  (2026-11-28)　r3.235.0：打刀招式的突刺改走水突刺、不出冰晶
+ * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：秘傳／奧義的直線刀氣（一閃・朧的十字、月下分身的穿刺線等）改成普攻刀光
+ * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀招式的突刺改走水突刺、不出冰晶
  * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式的刀光改走 168_wfx 的新軌跡（秘傳不變）
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：普攻的刀光、突刺光、命中碎光改走 168_wfx
  * 舊版    : r3.194.0  (2026-11-28)　和弓普攻命中光效縮小（妖怪不再整隻染金）
@@ -113,7 +114,13 @@
         spr(ctx, C.T.mote, p[0], p[1] - m.up * k * q, s * 2, s * 2, 0.9 * (1 - ei2(q))); } });
     if (tier > 0 || o.lit) light(o.x, y, (o.r || 1) * 0.9, dur + 12, 0.28 + tier * 0.1, o.cy === undefined ? 0.55 : o.cy); }
   /* ---------- 直線劍氣（雙尖菱形，由中心往兩端長出） ---------- */
-  function qi(o) { const C = cur, x3 = X3(); if (x3) o = Object.assign({}, o, { w: (o.w || 0.12) * 1.35 }); const y = o.y, k = K(y), dur = o.dur || 3, life = o.life || 14, L = o.len * k / 2, Wd = (o.w || 0.12) * k, ca = Math.cos(o.ang), sa = Math.sin(o.ang);
+  /* r3.249.0：秘傳／奧義的直線刀氣改成一串普攻刀光（沿線排開、依序出現）；長槍水平的改成普攻突刺 */
+  function qiArc(o) { const W = G.WFX, wd = G.WPN.curId(), w = W.WP[wd], R = (w && w.R) || 1.3, ang = o.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang), k = K(o.y), z = o.z === undefined ? 0.55 : o.z;
+    if (wd === 'yari' && Math.abs(Math.sin(ang)) < 0.3) { const f = ca >= 0 ? 1 : -1; W.spear({ x: o.x - f * o.len * 0.5 * k, y: o.y, f, cy: z, len: o.len, ns: 1 }); return {}; }
+    const n = Math.max(1, Math.round(o.len / (R * 1.5))), seg = o.len / n;
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n - 0.5, go = () => W.arc({ x: o.x + ca * u * o.len * k, y: o.y + sa * u * o.len * k, cy: z, f: 1, free: 1, a0: -2.85, a1: -0.3, sq: 0.28, rot: ang, r: seg / 2, dur: 3 }, seg / 2); if (i && G.STORY && G.STORY.later) G.STORY.later(i, go); else go(); }
+    if (o.motes) motes(o.x, o.y, z, Math.min(8, o.motes), { sp: 0.8, life: 20, rx: o.len * 0.3 }); return {}; }
+  function qi(o) { if (G.WFX && G.WFX.hdx && G.WFX.hdx()) return qiArc(o); const C = cur, x3 = X3(); if (x3) o = Object.assign({}, o, { w: (o.w || 0.12) * 1.35 }); const y = o.y, k = K(y), dur = o.dur || 3, life = o.life || 14, L = o.len * k / 2, Wd = (o.w || 0.12) * k, ca = Math.cos(o.ang), sa = Math.sin(o.ang);
     add(life + 20, 'o', (ctx, u) => { const g = eo5(cl(u / dur, 0, 1)), fade = u <= dur ? 1 : cl(1 - (u - dur) / (life - dur), 0, 1), cx = o.x, cy = y - (o.z || 0.55) * k, hl = L * g, w = Wd * (0.25 + 0.75 * fade) * (o.pulse ? 0.85 + 0.15 * Math.sin(u * 0.6) : 1);
       if (fade > 0 && hl > 1) { ctx.translate(cx, cy); ctx.rotate(o.ang); ctx.globalCompositeOperation = 'screen'; for (const t of [-0.6, -0.2, 0.2, 0.6]) spr(ctx, C.T.gd, t * hl, 0, w * 5, w * 5, 0.35 * fade);
         ctx.globalCompositeOperation = 'source-over'; const lens = (hw, col, al) => { ctx.fillStyle = 'rgba(' + col + ',' + al.toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(-hl, 0); ctx.quadraticCurveTo(0, -hw * 2, hl, 0); ctx.quadraticCurveTo(0, hw * 2, -hl, 0); ctx.closePath(); ctx.fill(); };
