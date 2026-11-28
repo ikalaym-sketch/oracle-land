@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.196.0  (2026-11-28)　可互動物件地光改柔邊光暈＋上升光點
+ * Version : r3.250.0  (2026-11-28)　r3.250.0：行商名字跟外觀對上（男性外觀＝吉次／與平，女性外觀＝小鈴）
+ * 舊版    : r3.196.0  (2026-11-28)　可互動物件地光改柔邊光暈＋上升光點
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：精英血條縮短（頭目不變）、詞綴圖示與護盾移到血條旁；世界事件長條改到右上面板
  * 舊版    : r3.153.0  (2026-11-27)　r3.153.0：世界事件提醒移到小地圖下方
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：菁英／章節頭目血條移到上方中央，菁英在畫面外不顯示
@@ -82,7 +83,7 @@
     c.wstep = () => { if (c.wi >= 0 && c.wi < W.length && c.spawned && alive() === 0) c.next(); };
     load([].concat(...W.map(w => w[0].concat(w[2] && w[2].elite ? [w[2].elite] : [])))).then(() => { if (EV.cur !== c) return; c.spawned = true; c.next(); }); }
   const RAND = [
-    { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); AM.add(rnd(['n_suzuo', 'n_sagitsune', 'n_hoan']), p[0], p[1], { name: '行商・' + rnd(['阿與', '吉次', '小鈴']), shop: 'peddler_' + Date.now(), hold: 1 })
+    { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); const pu = rnd(['n_suzuo', 'n_sagitsune', 'n_hoan']); AM.add(pu, p[0], p[1], { name: '行商・' + ({ n_suzuo: '小鈴', n_sagitsune: '吉次', n_hoan: '與平' })[pu], shop: 'peddler_' + Date.now(), hold: 1 })
       .then(n => { if (n) { c.npc = n; AM.bubble(n, '走過路過別錯過！', 140); } }); c.obj = () => '行商人在附近：可以買特殊貨品'; G.UI.banner('行商路過', '附近有走商人，貨品城裡買不到'); } },
     { k: 'child', n: '迷路小孩', w: 7, quiet: 1, start(c) { const p = spot(150, 300); AM.add(rnd(['n_renta', 'n_yuzukichi']), p[0], p[1], { hold: 1, onTalk: n => {
         G.DLG.start([{ who: n.name, text: '嗚……我找不到回村子的路了……' }, { who: '蒼真', text: '別哭。我帶妳去最近的村子。' }, { who: n.name, text: '真的嗎？你不會丟下我吧？' }], () => {

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 126_peak.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：武器技能 Lv6～10 改用一般技能點（不再用巔峰點數），洗點不再動武器技能
+ * Version : r3.250.0  (2026-11-28)　r3.250.0：天命頁移到 角色 › 修練 的分類「天命」
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能 Lv6～10 改用一般技能點（不再用巔峰點數），洗點不再動武器技能
  * 舊版    : r3.148.0  (2026-11-27)　r3.148.0：天命「統御」極效果改成大連攜集氣 +15% 並實裝
  * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：抗魔／破陣／斬妖 10 級極效果生效（131_foes）
  * 舊版    : r3.103.0  (2026-11-26)　r3.103.0：天命頁加圖示（巔峰、8 種天命）
@@ -109,10 +110,14 @@
   /* r3.148.0：統御 Lv10＝大連攜集氣 +15%（夥伴集氣條增加時多加 15%） */
   (function lk() { if (!G.lootStep) return setTimeout(lk, 100); const ls0 = G.lootStep; G.lootStep = function () { const r = ls0.apply(this, arguments), L = (G.PARTY && G.PARTY.list) || [], on = fl('command') >= 10;   /* 每格比對集氣量，增加的部分多加 15% */
       for (const P of L) { if (on && P._lk != null && P.link > P._lk && P.link < 100) P.link = Math.min(100, P.link + (P.link - P._lk) * 0.15); P._lk = P.link; } return r; }; })();
+  /* r3.250.0：修練分類加「天命」：選到時右邊整頁換成天命頁 */
+  (function hookTrain() { const O = M && M.OPTS && M.OPTS['修練'], P0 = M && M.PAGE && M.PAGE['修練']; if (!O || !P0 || !M.PAGE['天命']) return setTimeout(hookTrain, 200); if (O._pk) return; O._pk = 1;
+    const l0 = O.list; O.list = () => l0().concat([['天命', '#c095f0']]); const isPk = () => (M.sel.tcat || 0) >= l0().length;
+    M.PAGE['修練'] = function (x, y, w, h) { if (isPk()) return M.PAGE['天命'](x, y, w, h); return P0.apply(this, arguments); }; })();
   G.PEAK = { FATE, fl, fLearn, ppReset, spentPP, ppResetCost };
 
   /* ---------- 天命頁（角色 › 天命） ---------- */
-  if (M && M.GROUPS && M.PAGE) { const g = M.GROUPS.find(q => q[0] === '角色'); if (g && !g[1].some(q => q[1] === '天命')) g[1].push(['天命', '天命']);
+  if (M && M.GROUPS && M.PAGE) {   /* r3.250.0：天命改放在 修練 的分類最後一格（不再是角色的子分頁） */
     M.PAGE['天命'] = function (x, y, w, h) { const U = M.ui, r = d(), RH = 58 * fs(), on = (r.pk || 0) > 0;
       U.box(x, y, w, h); const pk = G.ICO && G.ICO.drawC('ico_peak', x + 24, y + 18, 26) ? 26 : 0; G.txt('巔峰點數 ' + pp() + '　（巔峰 ' + (r.pk || 0) + '・已用 ' + spentPP() + '）', x + 14 + pk, y + 18, 13, pp() ? '#8fd38f' : C.sub, 'left', G.FONT_S, 900);
       G.txt(on ? '每級 3 點・最多 10 級・重置找神社小雪' : '角色 Lv100 後升巔峰等級才會得到巔峰點數', x + w - 14, y + 18, 10, C.dim, 'right', G.FONT, 500);
