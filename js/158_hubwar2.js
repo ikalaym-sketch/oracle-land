@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.196.0  (2026-11-28)　玄符氣場拿掉紫色實線橢圓外框
+ * Version : r3.257.0  (2026-11-29)　r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊
+ * 舊版    : r3.196.0  (2026-11-28)　玄符氣場拿掉紫色實線橢圓外框
  * 舊版    : r3.163.0  (2026-11-27)　r3.163.0：東面援軍過場：鬼族友好時孫六承認第 5 章「鬼族盜火」文書是自己寫錯的
  * 舊版    : r3.162.0  (2026-11-27)　r3.162.0：難度提高——出兵 14 秒一隊、一隊 4～6（每 3 隊 1 精英）、上限 28；兵糧開局 300、每秒 +2、擊倒 +5／精英 +20、攻下 +200；東方妖穴血量 ×2.7、援軍打據點減半、每掉 25% 噴一波精英
  * 舊版    : r3.161.0  (2026-11-27)　r3.161.0：援軍也會打 W8 的波次敵人；援軍講話者同名（對話不另生一個）；匯出援軍介面給 W8
@@ -73,7 +74,8 @@
   const CAP = 28;
   function elite(e) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = '精英'; }
   function spawnSquad(f, o) { o = o || {}; if (foes().length >= CAP && !o.force) return; const L = FOES[f], p = FORT[f].spawn, n = o.n || 4 + Math.floor(Math.random() * 3), ne = o.el !== undefined ? o.el : (W.sq = (W.sq || 0) + 1) % 3 === 0 ? 1 : 0;   /* 一隊 4～6；每第 3 隊帶 1 隻精英 */
-    Q.load(L).then(() => { if (!W.on) return; for (let i = 0; i < n; i++) { const e = G.spawnOni(p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 34, 10 + i * 16, lv(), L[Math.floor(Math.random() * L.length)]); if (e) { Object.assign(e, { hw7: 1, kz: 1, route: f, ri: 0 }); if (i < ne) elite(e); } } }); }
+    const fk = ne && f === 's' && G.FUMU ? G.FUMU.KEYS[(W.fkI = ((W.fkI == null ? -1 : W.fkI) + 1)) % 3] : null;   /* r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊 */
+    Q.load(fk ? L.concat([fk]) : L).then(() => { if (!W.on) return; for (let i = 0; i < n; i++) { const e = G.spawnOni(p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 34, 10 + i * 16, lv(), fk && i === 0 && G.FUMU.ok(fk) ? fk : L[Math.floor(Math.random() * L.length)]); if (e) { Object.assign(e, { hw7: 1, kz: 1, route: f, ri: 0 }); if (i < ne) { elite(e); if (fk && i === 0 && e.type === fk) { e.elite = G.FUMU.name(fk); G.FUMU.tag(e, fk, 0, 1); } } } } }); }
   function heroT(e) { return { x: H.x, y: H.y, hero: 1, hurt: d => G.hurtHero(d, e.x), alive: () => H.hp > 0 }; }
   function unitT(u) { return { x: u.x, y: u.y, r: 6, hurt: d => hurtUnit(u, d), alive: () => u.hp > 0 }; }
   const baseT = { x: BASE.x + 40, y: BASE.y, r: 40, base: 1, hurt: d => { W.dur -= d; W.bflash = 12; }, alive: () => W.dur > 0 };

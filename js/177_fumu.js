@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 177_fumu.js
- * Version : r3.256.0  (2026-11-29)　新增。封務眾（道摩的家臣：玄朔、鐵藏、朱鷺）
+ * Version : r3.257.0  (2026-11-29)　r3.257.0：道摩軍帶隊喊話、合戰／城內爭奪用的 tag、告示牌懸賞
+ * 舊版    : r3.256.0  (2026-11-29)　新增。封務眾（道摩的家臣：玄朔、鐵藏、朱鷺）
  * 內容    : ・三人：玄朔（冷靜寡言、用符）、鐵藏（大嗓門、扛旗持槍）、朱鷺（女，身手快、嘴巴毒）。
  *           ・寶珠被奪：改由該章負責的家臣衝進來搶玉、轉身逃走（取代黑紙鶴）；第一次見到某人時白丸／小雪會介紹。
  *           ・追回：道摩軍事件最後一波由「拿著那顆玉的家臣」帶隊，打完他丟下玉逃走。
@@ -60,10 +61,20 @@
     return [say(r.n, r.give), nar(r.drop(jn)), ...rest]; }
   /* ---------- 事件用：菁英換成家臣 ---------- */
   const name = k => '封務眾・' + R[k].n;
-  function boss(k, kind) { return { elite: ok(k) ? k : 'doma_ritualist', onE: e => { if (!ok(k)) return; e.nmE = name(k); e.fumu = k; const r = R[k], a = r.app[kind] || r.app[0];
-    G.UI.banner(name(k), '「' + a + '」'); const L = meet(k); if (L.length && G.DLG && !G.DLG.active()) G.DLG.start([say(r.n, a), ...L]); } }; }
+  function boss(k, kind, quiet) { return { elite: ok(k) ? k : 'doma_ritualist', onE: e => { if (!ok(k)) return; e.nmE = name(k); e.fumu = k; const r = R[k], a = r.app[kind] || r.app[0];
+    if (quiet) G.UI.toast(name(k) + '：「' + a + '」'); else G.UI.banner(name(k), '「' + a + '」');   /* 合戰、城內爭奪畫面上方有血條，改用小提示 */ const L = meet(k); if (L.length && G.DLG && !G.DLG.active()) G.DLG.start([say(r.n, a), ...L]); } }; }
   const loseLine = k => say(R[k].n, rnd(R[k].lose));
+  const tag = (e, k, kind, quiet) => boss(k, kind, quiet).onE(e);
+  /* 道摩軍開場：帶隊的家臣先喊一句（之後每波換一句） */
+  const ARMY = { gensaku: ['……前隊，進。', '……左翼，包。', '……結陣。'], tetsuzo: ['給我衝！一個都別放過！', '第二隊跟上！慢吞吞的晚飯沒得吃！', '老子親自上！'], toki: ['散開，從兩邊咬。', '別發呆，後面的跟上。', '……我自己來。'] };
+  function armyIntro(k) { const r = R[k]; G.UI.banner('道摩軍・帶隊：' + name(k), '「' + ARMY[k][0] + '」'); }
+  function armyWave(k, i) { const a = ARMY[k][Math.min(i, 2)]; if (a) G.UI.banner(name(k), '「' + a + '」'); }
+  /* ---------- 懸賞（95 告示牌）：見過的家臣才貼；打倒後 20 小時再貼 ---------- */
+  const BCD = 20 * 3600e3, bst = () => F().fumuB || (F().fumuB = {});
+  function bountyOffer(map, lv) { const s = seen(), L = KEYS.filter(k => s[k] && ok(k) && Date.now() - (bst()[k] || 0) > BCD); if (!L.length || !map) return null; const k = rnd(L), r = R[k];
+    return { id: 'fb' + k + Date.now().toString(36), t: 'elite', fk: k, map, lv, k: 0, n: 1, title: '懸賞：' + name(k), desc: '奉行所懸賞。道摩的家臣' + r.n + '在「' + ((G.D.scenes[map] || {}).name || map) + '」出沒，帶著手下搶東西。' }; }
+  function bountyDone(k) { bst()[k] = Date.now(); mark(); }
   /* 道摩軍：最後一波＝拿著下一顆可追回寶珠的家臣（沒有就隨機一人） */
   function armyKey() { const J = G.JW; if (J && J.nextRec) { const c = J.nextRec(); if (c) return holder(c); } return rnd(KEYS); }
-  G.FUMU = { R, BY, KEYS, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet };
+  G.FUMU = { R, BY, KEYS, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet, tag, armyIntro, armyWave, bountyOffer, bountyDone, ok };
 })();

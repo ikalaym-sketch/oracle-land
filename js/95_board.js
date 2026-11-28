@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：採買委託改成跟店家說話時直接買，買到就完成（不再在地上放圈、也不用回告示牌交付）；第一章不出採買；舊存檔自動轉換
+ * Version : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：採買委託改成跟店家說話時直接買，買到就完成（不再在地上放圈、也不用回告示牌交付）；第一章不出採買；舊存檔自動轉換
  * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：送東西的委託改成「到店舖買，帶回告示牌」
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：告示牌換新圖（去背手繪）；兩岸城的委託合併到城南告示牌
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：G.BOARD.act 給右上任務面板
@@ -43,7 +44,7 @@
       o.to = null; o.buy = 2; o.n = 1; o.cost = 10 + o.lv * 2; o.item = rnd(['藥包', '針線', '茶碗', '一束草藥', '護符', '鹽', '燈油']); o.title = '採買：' + o.item; o.desc = '到' + nm(town) + '的藥舖、雜貨店或茶屋，跟店家買「' + o.item + '」（' + o.cost + ' 文），買到就完成'; }   /* r3.220.0：送東西改成「買了帶回告示牌」（原本交給居民，常和居民自己的對話搶位置而交不了） */
     return o; }
   function refresh(force) { const b = BD(), P = HUB.cur(); if (!force && b.offer.length && Date.now() - b.gen < LIFE && b.P === P) return; b.gen = Date.now(); b.P = P; b.offer = [];
-    for (let i = 0; i < 8 && b.offer.length < 3; i++) { const o = make(); if (o && !b.offer.some(x => x.map === o.map && x.t === o.t)) b.offer.push(o); } named(b); G.SAVE.markDirty(); }
+    for (let i = 0; i < 8 && b.offer.length < 3; i++) { const o = make(); if (o && !b.offer.some(x => x.map === o.map && x.t === o.t)) b.offer.push(o); } named(b); try { if (G.FUMU && !b.act.some(x => x.fk)) { const L = pool(); const m = L.length ? rnd(L) : null, fo = m && G.FUMU.bountyOffer(m, lvOf(m)); if (fo) b.offer.unshift(fo); } } catch (x) { console.warn(x); } G.SAVE.markDirty(); }   /* r3.257.0：懸賞封務眾 */
   /* r3.133.0：指名委託——原本各章的「探索區討伐」支線（104_side s2_a）改貼在公告板上，完成前一直都在（最多 2 張） */
   function named(b) { const S = G.SIDE2 && G.SIDE2.SIDE, F = G.SAVE.data.flags, P = Math.min(12, HUB.cur()); if (!S) return; let n = 0;
     const seen = G.SAVE.data.seen || {}, reached = c => c <= 1 || (G.WORLD.chapters[c] || []).some(id => seen[id]); b.offer = b.offer.filter(x => !x.s2a || reached(x.s2a));   // r3.167.0：走進過該章地圖才貼（原本打完上一章頭目就提早出現）
@@ -58,7 +59,7 @@
     let tx = '經驗 +' + exp + '　錢 +' + gold + '　' + R.MATS[m].n;
     if (o.t === 'elite' || (o.t === 'gather' && Math.random() < 0.5) || Math.random() < 0.2) { let it = null; for (let i = 0; i < 120; i++) { it = R.roll(lv, (G.D.scenes[o.map] || {}).region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (o.t === 'elite' && it.q < 3) it.q = 3; if (R.addItem(it)) tx += '　' + R.QUAL[it.q].n + '・' + R.name(it); }
     G.SAVE.markDirty(); return tx; }
-  function done(o) { const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o));
+  function done(o) { const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
     if (o.s2a) { G.SAVE.data.flags['s2a_' + o.s2a] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start([say(o.who, o.reply), say(o.who, '（' + o.who + '託人送來了謝禮。）')]); }); } }
   function prog(o) { o.k++; G.SAVE.markDirty(); if (o.k >= o.n) done(o); else G.UI.toast(o.title + '　' + o.k + '／' + o.n); }
   /* 擊殺計數 */
@@ -69,6 +70,10 @@
       if (o.t === 'gather') { const got = o.got || 0; for (let i = 0; i < o.n; i++) { if (got & (1 << i)) continue; const key = 'bq:' + o.id + ':' + i; if (HUB.marks.some(m => m.id === key)) continue;
           const c = (SC.def.nodes && SC.def.nodes.center) || [SC.def.w / 2, SC.def.h * 0.6], a = (i + 0.5) / o.n, p = (SC.snap && SC.snap(c[0] + (a - 0.5) * SC.def.w * 0.8, c[1] + Math.sin(i * 2.3) * 60, 'open', 220)) || c;
           HUB.marks.push({ id: key, bq: o.id, glow: 1, x: p[0], y: p[1], label: o.kind[0], kind: 'look', main: false, run: () => { o.got = (o.got || 0) | (1 << i); HUB.marks = HUB.marks.filter(m => m.id !== key); prog(o); } }); } }
+      if (o.t === 'elite' && o.fk && !o._sp && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) { o._sp = id; const k = o.fk, es = ['doma_soldier', 'doma_spear_soldier', 'doma_archer'].filter(t => G.ENEMY_IDX && G.ENEMY_IDX[t]);   /* r3.257.0：懸賞＝家臣本人＋3 名手下 */
+        Q.load([k].concat(es)).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
+          const e = G.spawnOni(p[0], p[1], 30, o.lv + 3, k); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = G.FUMU.name(k); e.hp = e.hpMax = Math.round(e.hpMax * 6); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.15; G.FUMU.tag(e, k, 0);
+          for (let i = 0; i < 3 && es.length; i++) G.spawnOni(p[0] + (i - 1) * 50, p[1] + 40, 50 + i * 15, o.lv + 1, rnd(es)); }); continue; }
       if (o.t === 'elite' && !o._sp && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) { o._sp = id; const foes = (SC.def.foes || []).filter(Boolean); if (!foes.length) continue; const t = rnd(foes);
         Q.load([t]).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
           const e = G.spawnOni(p[0], p[1], 30, o.lv + 2, t); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = '凶暴的精英'; e.hp = e.hpMax = Math.round(e.hpMax * 5); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.2; G.UI.banner('精英討伐', '凶暴的精英出現了'); }); }
@@ -103,7 +108,7 @@
     const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, PAPER); g.addColorStop(1, PAPER2); ctx.fillStyle = g; G.rr(0, 0, w, h, 3); ctx.fill();
     ctx.strokeStyle = nm2 ? SHU : 'rgba(107,74,44,.5)'; ctx.lineWidth = nm2 ? 2 : 1; G.rr(.5, .5, w - 1, h - 1, 3); ctx.stroke();
     ctx.fillStyle = '#7a1e18'; ctx.beginPath(); ctx.arc(w / 2, 7, 4, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(w / 2 - 1.2, 5.8, 1.3, 0, 6.283); ctx.fill();
-    const p = 10; ctx.fillStyle = SHU; G.rr(p, 16, 24, 24, 4); ctx.fill(); G.txt(nm2 ? '指' : SEAL[o.t], p + 12, 29, 14, '#fbf0dc', 'center', G.FONT_S, 900);
+    const p = 10; ctx.fillStyle = SHU; G.rr(p, 16, 24, 24, 4); ctx.fill(); G.txt(nm2 ? '指' : o.fk ? '賞' : SEAL[o.t], p + 12, 29, 14, '#fbf0dc', 'center', G.FONT_S, 900);
     G.txt('Lv ' + o.lv, w - p, 28, 10, INK2, 'right', G.FONT, 800);
     let yy = 52; for (const l of lines(o.title.replace(/^[^：]*：/, ''), w - p * 2, 13, 2)) { G.txt(l, p, yy, 13, INK, 'left', G.FONT_S, 900); yy += 17; }
     if (nm2) { G.txt('委託人　' + o.who, p, yy + 2, 10, SHU, 'left', G.FONT, 800); yy += 16; }
@@ -129,7 +134,7 @@
     /* 進行中 */
     if (ah) { const y = B - ah; G.txt('進行中 ' + b.act.length + '／' + MAX, L + 4, y + ah / 2, 12, GOLD, 'left', G.FONT_S, 900); const cx0 = L + 84, cw = (Rt - cx0 - 8 * (MAX - 1)) / MAX;
       b.act.forEach((o, i) => { const x = cx0 + i * (cw + 8); ctx.fillStyle = 'rgba(40,28,22,.95)'; G.rr(x, y, cw, ah, 6); ctx.fill(); ctx.strokeStyle = o.s2a ? SHU : 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, cw - 1, ah - 1, 6); ctx.stroke();
-        ctx.fillStyle = SHU; G.rr(x + 8, y + 8, 18, 18, 3); ctx.fill(); G.txt(o.s2a ? '指' : SEAL[o.t], x + 17, y + 17.5, 11, '#fbf0dc', 'center', G.FONT_S, 900);
+        ctx.fillStyle = SHU; G.rr(x + 8, y + 8, 18, 18, 3); ctx.fill(); G.txt(o.s2a ? '指' : o.fk ? '賞' : SEAL[o.t], x + 17, y + 17.5, 11, '#fbf0dc', 'center', G.FONT_S, 900);
         const tl = lines(o.title.replace(/^[^：]*：/, ''), cw - 100, 12, 1)[0]; G.txt(tl, x + 32, y + 17, 12, C.ink, 'left', G.FONT_S, 900);
         const pw = cw - 100, py = y + 38; ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(x + 10, py, pw, 6, 3); ctx.fill(); ctx.fillStyle = GOLD; G.rr(x + 10, py, Math.max(6, pw * o.k / o.n), 6, 3); ctx.fill();
         G.txt(o.k + '／' + o.n + '　' + nm(o.map), x + 10, py + 14, 9, C.sub, 'left', G.FONT, 700);

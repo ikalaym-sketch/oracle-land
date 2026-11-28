@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：道摩方總大將改用陰陽大將新圖
+ * Version : r3.257.0  (2026-11-29)　r3.257.0：月夜城精英由封務眾帶隊（第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護大將）
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩方總大將改用陰陽大將新圖
  * 舊版    : r3.98.0  (2026-11-26)　r3.98.0：軍奉行軍備（兵種／防禦物／本陣）改成左清單＋右詳情，說明分行換行，費用與升級鍵固定在下方；面板加大
  * 舊版    : r3.70.0  (2026-11-24)　r3.70.0：梯子打壞時牆上忍者跳下來；物見櫓、本陣弓手、弓／鐵砲兵打得到爬梯忍者；結算剩下的兵糧換成錢　r3.69.0：r3.69.0：每波敵人更多、出得更密（紅葉河原敵人血量 ×1.3）；攻城器具改成隔波、一波最多一種；每波軍功 30＋波數×8　r3.68.0：r3.68.0：結算後自動回城（獎勵自動收）、每波清地面、軍功約 2～2.5 倍、兵種／防禦物依定位成長（修正兵種加成重複計算）、本陣升級 Lv3／Lv5 效果、建造點重排（每圖 22 個）　r3.67.0：r3.67.0：休息／布陣 60 秒（提早開打每秒換 1 兵糧）、兵糧收入提高、防禦物永久 10 級（Lv3／6／10 特性）＋戰中強化 5 級、兵種戰中 Lv10／20／30 里程碑、軍奉行升級當場套用　r3.62.0：r3.62.0：物見櫓駐軍（派 3 名弓／鐵砲進櫓，最多 2 隊）　r3.60.0：r3.60.0：操作面板移到左下（指揮／出兵／戰中強化／軍令／道具）；兵力上限 30～80、一隊 4～6 人；戰中強化 30 級（血攻防一起）；兵種特性 10 級（Lv3／6／10 特性）；本陣永久升級 8 項；軍令（全修／箭雨／鼓舞／援軍）；合戰道具 6 種；無限守家；打怪不給經驗與裝備　r3.59.0：r3.59.0：建築攻擊看得見（櫓上弓手拉弓、箭加粗拖尾、大筒後座與煙、拒馬反傷火花、篝火回血光點）　r3.57.0：r3.57.0：指揮系統、戰中兵糧、每波人數、建築強化　r3.56.0：結算可關閉　r3.55.0：軍奉行移到城門前廣場
  * 舊版    : r3.52.0  (2026-11-23)　r3.52.0：建造點每張圖 8 → 14 個；布陣／休息時多一個「軍備」鍵（升級、家紋、合戰商店），不用回城找軍奉行
@@ -205,8 +206,8 @@
     const pool = M.human.concat(w >= 3 ? M.yokai : []).concat(w >= 5 && M.night ? [] : w >= 4 ? ['ninja'] : []);
     for (let k = 0; k < n; k++) Q.push({ t: rnd(pool), r: w >= 5 && k % 2 ? M.routes[(k >> 1) % M.routes.length] : pickRoute(M, w) });   // 第 5 波起分路同時進攻
     if (ex) for (const q of Q) { q.lvUp = Math.floor(ex / 2); q.hpK = 1 + 0.12 * ex; }
-    if (w === 3 || w === 6 || (ex && w % 3 === 0)) for (let k = 0; k < 1 + Math.floor(ex / 6); k++) Q.splice(Math.floor(n / 2), 0, { t: rnd(M.human.concat(M.yokai)), r: pickRoute(M, w), elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex });
-    if (w % 8 === 0) Q.push({ t: M.boss, r: M.routes[0], boss: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex });
+    if (w === 3 || w === 6 || (ex && w % 3 === 0)) for (let k = 0; k < 1 + Math.floor(ex / 6); k++) Q.splice(Math.floor(n / 2), 0, Object.assign({ t: rnd(M.human.concat(M.yokai)), r: pickRoute(M, w), elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }, fumuQ(M, w)));
+    if (w % 8 === 0) { const fq = fumuQ(M, w); if (fq.fk) Q.push(Object.assign({ r: M.routes[1] || M.routes[0], elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }, fq)); Q.push({ t: M.boss, r: M.routes[0], boss: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }); }
     c.qT = 0; G.UI.banner(c.endless ? '第 ' + w + ' 波' + (ex ? '（敵人強化 +' + Math.round(ex * 12) + '%）' : '') : '第 ' + w + '／8 波', w % 8 === 0 ? M.bossN + '出陣！' : w === 4 && !M.gate ? '敵人從下方石頭缺口繞後！' : w === 5 && M.ladders ? '忍者搭梯子爬牆！' : '');
     /* 攻城兵器 */
     /* r3.69.0：攻城器具隔波出現、一波最多一種（月夜城：3 槌・5 梯・7 槌；紅葉河原：3 車・5 砲・7 車；無限每 3 波輪替） */
@@ -222,10 +223,13 @@
   function jumpDown(L) { for (const e of G.E) { if (e.fromL !== L || e.st === 'dead') continue; let y = e.y + 80; for (let k = 0; k < 12 && !SC.walkable(e.x, y); k++) y += 20; if (!SC.walkable(e.x, y)) continue;
       e.y = y; e.fromL = null; e.stun = Math.max(e.stun || 0, 40); e.alpha = 1; G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 22 }); } }
   const wallN = e => !!(e.fromL);   // 爬梯上牆的忍者：遠程（物見櫓、本陣弓手、弓／鐵砲兵）不受黑夜影響也打得到
+  /* r3.257.0：月夜城（道摩軍）的精英由封務眾帶隊：第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護著大將（無限模式輪流） */
+  function fumuQ(M, w) { const FU = G.FUMU; if (!FU || M.boss !== 'doma_general') return {}; const k = w === 3 ? 'toki' : w === 6 ? 'tetsuzo' : w === 8 ? 'gensaku' : FU.KEYS[(w / 3 | 0) % 3]; if (!FU.ok(k)) return {}; G.ASSET.enemies([k]); return { t: k, fk: k }; }
   function pickRoute(M, w) { const L = M.routes.filter(r => (r.w || 1) <= w); return rnd(L); }
   const rpt = r => [Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y];
-  function spawnFoe(c, t, x, y, o) { o = o || {}; const e = G.spawnOni(x, y, 10, c.lv + (o.lvUp || 0), t); if (!e) return null; e.kz = 1; e.ev = 1; e.kzh = !/oni$|shikigami/.test(t); e.cd = 40 + Math.random() * 60;
-    if (o.elite) { c.h.elite(e, 4); e.elite = '精英'; }
+  function spawnFoe(c, t, x, y, o) { o = o || {}; if (o.fk && !G.enemyUnit(o.fk) && (o.fw = (o.fw || 0) + 1) < 20) { G.ASSET.enemies([o.fk]); c.spawnQ.push(o); return null; }   /* 封務眾的圖還沒載好：排回隊尾 */
+    const e = G.spawnOni(x, y, 10, c.lv + (o.lvUp || 0), t); if (!e) return null; e.kz = 1; e.ev = 1; e.kzh = !/oni$|shikigami/.test(t); e.cd = 40 + Math.random() * 60;
+    if (o.elite) { c.h.elite(e, 4); e.elite = '精英'; if (o.fk && G.FUMU) { e.elite = G.FUMU.name(o.fk); G.FUMU.tag(e, o.fk, 0, 1); } }
     if (c.M.foeK) { e.hp = e.hpMax = Math.round(e.hpMax * c.M.foeK); }
     if (o.hpK) { e.hp = e.hpMax = Math.round(e.hpMax * o.hpK); e.atk = Math.round(e.atk * (1 + (o.hpK - 1) * 0.5)); }
     if (o.boss) { c.h.elite(e, 14); e.boss = true; e.elite = c.M.bossN; e.ratio = e.ratio / 1.15 * 1.4; e.kzBoss = 1; e.sumT = 300; c.bossE = e; }

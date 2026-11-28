@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：菁英可帶名字（nmE）與出場掛勾 onE；道摩軍最後一波由封務眾帶隊、打完當場追回；道摩兵加入新兵種
+ * Version : r3.257.0  (2026-11-29)　r3.257.0：道摩軍開場由封務眾帶隊、每波喊話；波數顯示改成 4
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：菁英可帶名字（nmE）與出場掛勾 onE；道摩軍最後一波由封務眾帶隊、打完當場追回；道摩兵加入新兵種
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：行商名字跟外觀對上（男性外觀＝吉次／與平，女性外觀＝小鈴）
  * 舊版    : r3.196.0  (2026-11-28)　可互動物件地光改柔邊光暈＋上升光點
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：精英血條縮短（頭目不變）、詞綴圖示與護盾移到血條旁；世界事件長條改到右上面板
@@ -146,7 +147,7 @@
     doma: { n: '道摩軍', p: 4, d: m => '道摩的軍隊出現在「' + nm(m) + '」', start(c) { const p = spot(300, 440); EV.fort(p, 'doma', c); c.fk = G.FUMU ? G.FUMU.armyKey() : null;   /* r3.256.0：最後一波由封務眾帶隊 */
       const q = [Math.max(120, Math.min(SC.def.w - 120, SC.def.w - p[0])), p[1]];   // r3.56.0：人數加倍＋第三波援軍從另一側
       waves(c, [[DOMA, 10, { cx: p[0], cy: p[1] }], [DOMA, 14, { cx: p[0], cy: p[1] }], [DOMA, 12, { cx: q[0], cy: q[1] }], [DOMA, 8, Object.assign({ cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 9 }, c.fk ? G.FUMU.boss(c.fk, 0) : {})]], () => { reward(c, 4.5, 3, 4); finish(c, '擊退道摩軍', '妖玉 +4'); if (c.fk && G.JW && !c._jw) { c._jw = 1; if (!G.JW.armyWin()) G.STORY.later(40, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(c.fk)]); }); } });   /* 打完當場追回（家臣丟下玉）；102 換圖時看到 _jw 就不再追回 */
-      c.obj = () => '道摩軍（第 ' + (c.wi + 1) + '／3 波）'; } },
+      c.obj = () => '道摩軍（第 ' + (c.wi + 1) + '／4 波）' + (c.fk ? '　帶隊：' + G.FUMU.R[c.fk].n : ''); if (c.fk) { G.FUMU.armyIntro(c.fk); const nx = c.next; c.next = () => { nx(); if (c.wi > 0 && c.wi < 3 && !c.done) G.STORY.later(50, () => G.FUMU.armyWave(c.fk, c.wi)); }; } } },
     hunt: { n: '討伐委託', d: m => '「' + nm(m) + '」的村民請求：打倒 15 隻妖怪', start(c) { c.kill = 0; c.keepSpawn = 1; c.obj = () => '討伐委託：' + c.kill + '／15'; c.onKill = () => { if (++c.kill >= 15) { reward(c, 3.5, 2, 2); finish(c, '討伐委託　完成', '妖玉 +2'); } }; } }
   };
   EV.WEV = WEV;
