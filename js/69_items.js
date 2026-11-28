@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 69_items.js
- * Version : r3.83.0  (2026-11-25)　r3.83.0：套裝依章節（不再一律風切）　r3.31.0  (2026-11-17)
+ * Version : r3.260.0  (2026-11-29)　r3.260.0：自動換武器改用 reqOf
+ * 舊版    : r3.83.0  (2026-11-25)　r3.83.0：套裝依章節（不再一律風切）　r3.31.0  (2026-11-17)
  * 變更    : r3.31.0 新增。武器只留 6 種＋武器道具分種類＋套裝／三神器掉落。
  *           ・武器：打刀、野太刀、薙刀、槍、和弓、鐵砲。金棒、斧、鎖鎌、錫杖移除；舊存檔用到的換成打刀（熟練度取較高者）。
  *           ・武器道具加 wk（種類）：名稱、圖示依種類；裝備哪一把就換成那種武器。選單「換上某武器」＝裝上背包裡最強的那一類。
@@ -40,7 +41,7 @@
   let inner = 0;
   const eq0 = R.equip.bind(R); R.equip = function (i) { const it = R.d().bag[i], r = eq0(i); if (r && isW(it)) { const k = it.wk || 'katana'; if (k !== W.curId()) { inner++; try { W.equip(k); } finally { inner--; } } } return r; };
   const we0 = W.equip.bind(W); W.equip = function (id) { if (inner || !KEEP.includes(id)) return KEEP.includes(id) || inner ? we0(id) : undefined;
-    const d = R.d(), cur = d && d.eq && d.eq.weapon; if (cur && (cur.wk || 'katana') !== id) { let bi = -1, bp = -1; d.bag.forEach((it, i) => { if (isW(it) && (it.wk || 'katana') === id && T[it.t].req <= d.lv) { const p = R.power(it); if (p > bp) { bp = p; bi = i; } } });
+    const d = R.d(), cur = d && d.eq && d.eq.weapon; if (cur && (cur.wk || 'katana') !== id) { let bi = -1, bp = -1; d.bag.forEach((it, i) => { if (isW(it) && (it.wk || 'katana') === id && R.reqOf(it) <= d.lv) { const p = R.power(it); if (p > bp) { bp = p; bi = i; } } });
       if (bi < 0) { G.UI.toast('背包裡沒有可用的' + KN(id)); return; } inner++; try { eq0(bi); } finally { inner--; } }
     return we0(id); };
   /* ---------- 存檔轉換（只做一次） ---------- */

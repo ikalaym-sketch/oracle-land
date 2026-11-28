@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 126_peak.js
- * Version : r3.250.0  (2026-11-28)　r3.250.0：天命頁移到 角色 › 修練 的分類「天命」
+ * Version : r3.260.0  (2026-11-29)　r3.260.0：Lv10 提示加極名稱
+ * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：天命頁移到 角色 › 修練 的分類「天命」
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能 Lv6～10 改用一般技能點（不再用巔峰點數），洗點不再動武器技能
  * 舊版    : r3.148.0  (2026-11-27)　r3.148.0：天命「統御」極效果改成大連攜集氣 +15% 並實裝
  * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：抗魔／破陣／斬妖 10 級極效果生效（131_foes）
@@ -41,7 +42,7 @@
   const tl0 = GR.tLearn.bind(GR);
   GR.tLearn = function (id) { const lv = GR.tLv(id); if (lv < 5) return tl0(id); if (lv >= 10) return; if (GR.tMax() < 10) { G.UI.toast('達到巔峰等級後可用巔峰點數繼續升級'); return; }
     const r = d(); if (pp() < 2 && !free()) { G.UI.toast('巔峰點數不足（需要 2）'); return; } if (!free()) r.pp -= 2; r.train[id] = lv + 1; R.recalc(); dirty();
-    if (lv + 1 === 10) G.UI.toast(GR.TB[id].n + ' Lv10 極：效果翻倍'); };
+    if (lv + 1 === 10) G.UI.toast(GR.TB[id].n + ' Lv10 極：效果翻倍' + (GR.TB[id].d10 ? '，獲得「' + GR.TB[id].d10.split('：')[0] + '」' : '')); };
   const tr0 = GR.tReset.bind(GR);
   GR.tReset = function () { const r = d(); let back = 0; for (const k in r.train) if (r.train[k] > 5) { back += 2 * (r.train[k] - 5); r.train[k] = 5; }
     if (back) { r.pp = pp() + back; G.UI.toast('巔峰點數退回 ' + back); } return tr0(); };

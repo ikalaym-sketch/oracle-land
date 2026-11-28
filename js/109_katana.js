@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 109_katana.js
- * Version : r3.174.0  (2026-11-28)　r3.174.0：招式傷害分級調高（起約 1.2 倍普攻、連 1.5 倍、收 2.2 倍）；落斬收勢擊暈 1→0.5 秒並可砸落空中敵人；開架改「見切」；納刀退氣 +10→+5；一息截隙打斷回饋加強
+ * Version : r3.260.0  (2026-11-29)　r3.260.0：匯出 BODY.perfect（修練 Lv10 見切）
+ * 舊版    : r3.174.0  (2026-11-28)　r3.174.0：招式傷害分級調高（起約 1.2 倍普攻、連 1.5 倍、收 2.2 倍）；落斬收勢擊暈 1→0.5 秒並可砸落空中敵人；開架改「見切」；納刀退氣 +10→+5；一息截隙打斷回饋加強
  * 舊版    : r3.171.0  (2026-11-27)　r3.171.0：普攻第 4 段（迴旋收尾）補上殘月藍刀光（原本漏改，還是白色月牙）
  * 舊版    : r3.143.0  (2026-11-27)　r3.143.0：完美閃避記時間（H._pfT），打刀特性「反擊 +30%」用
  * 舊版    : r3.74.0  (2026-11-24)
@@ -166,7 +167,7 @@
   regMv(); regN(); const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { regMv(); regU(); regN(); } catch (e) { console.warn('katana', e); } return r; });
   /* ---------- 身法：閃身／後跳分化＋完美閃避（全武器） ---------- */
   const BOD = G.BODY = { pf: 0 };
-  (function hook() { if (!G.heroStep || !G.heroStartAct) return setTimeout(hook, 30);
+  (function hook() { if (!G.heroStep || !G.heroStartAct) return setTimeout(hook, 30); BOD.perfect = () => perfect();   /* r3.260.0：給修練「閃避強化」Lv10 用 */
     const hs0 = G.heroStep; G.heroStep = function () { const a0 = H.act, cd0 = H.cd['m:dodge'] || 0, cb0 = H.cd['m:backstep'] || 0; const r = hs0.apply(this, arguments); const a = H.act;
       if (a && a !== a0 && (a.kind === 'dodge')) { const by = (H.cd['m:backstep'] || 0) > cb0 ? 'backstep' : (H.cd['m:dodge'] || 0) > cd0 ? 'dodge' : 'other'; a.bd = by; a.t0 = G.t;
         if (by === 'dodge' && a.name === 'backstep' && Math.hypot(G.IN.mx || 0, G.IN.my || 0) < 0.2) { a.dm = 0; a.side = (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); H.inv = Math.max(H.inv, 18); }   // 不推搖桿：原地側閃

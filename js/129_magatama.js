@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.147.0  (2026-11-27)　r3.147.0：提示文字改成玩家用語
+ * Version : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
+ * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字改成玩家用語
  * 舊版    : r3.106.0  (2026-11-26)　r3.106.0：難度素材接入：淬鍊 Lv4／5、升品傳說以上、7～9 階勾玉操作；新配方穿玉錐（無間之核 2）
  * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：元素勾玉屬性傷害依妖怪屬性相剋（131_foes elK：對立 ×1.5、同屬 ×0.5）
  * 舊版    : r3.103.0  (2026-11-26)　r3.103.0：勾玉、道具、未淨化勾玉改用 Gemini 圖（130_icons；圖沒載好時照舊程式畫）；燃燒／冰凍／落雷／映鏡／鬼哭冥殺觸發加特效零件
@@ -36,7 +37,7 @@
     shitsu: ['b', '疾', '#6fd0d8', 'aspd', 0.12], jin: ['b', '迅', '#9fe08a', 'spd', 0.15], gen: ['b', '玄', '#5a6ad0', 'cdr', 0.1], kyu: ['b', '吸', '#b03a72', 'ls', 0.05], fuku: ['b', '福', '#e8c050', 'mf', 0.8],
     fire: ['e', '火', '#f0603a', 'el', 0.25], thunder: ['e', '雷', '#9a7af0', 'el', 0.25], ice: ['e', '冰', '#8fd8f8', 'el', 0.25], wind: ['e', '風', '#5fd0a0', 'el', 0.25], holy: ['e', '聖', '#f3e08a', 'el', 0.25], dark: ['e', '冥', '#8a5ab0', 'el', 0.25],
     kikoku: ['h', '鬼哭', '#4a3038'], raimei: ['h', '雷鳴', '#8a6ae0'], fukutsu: ['h', '不屈', '#efe6d0'], haji: ['h', '破陣', '#4aa0a0'], zanyo: ['h', '斬妖', '#d0403a'], ryumyaku: ['h', '龍脈', '#3a9a6a'],
-    kitsunebi: ['h', '狐火', '#f0a040'], kaishun: ['h', '回春', '#f0a0c0'], jouka: ['h', '淨化', '#f0e0a0'], kenrei: ['h', '堅靈', '#8aa0b0'], kagami: ['h', '映鏡', '#d0d8e0'], yoroi: ['h', '護身', '#d05a4a'] };
+    kitsunebi: ['h', '狐火', '#f0a040'], kaishun: ['h', '回春', '#f0a0c0'], jouka: ['h', '淨化', '#f0e0a0'], kenrei: ['h', '堅靈', '#8aa0b0'], kagami: ['h', '映鏡', '#d0d8e0'], yoroi: ['h', '護身', '#d05a4a'], seicho: ['h', '長生', '#7ae0b0'] };
   const KS = Object.keys(K), SER = { b: '基礎', e: '元素', h: '秘法' }, ofS = s => KS.filter(k => K[k][0] === s);
   const PALLOW = ['gou', 'ken', 'mei', 'ei', 'retsu'].concat(ofS('e'));   // 夥伴可鑲
   /* 秘法：[基準, 每階, 說明] */
@@ -45,7 +46,7 @@
     fukutsu: [8, 1.5, v => '生命低於 35% 時受到的傷害 −' + v + '%'], haji: [4, 1.2, v => '對精英 +' + v + '%'], zanyo: [3, 1, v => '對頭目 +' + v + '%'],
     ryumyaku: [0.6, 0.15, v => '戰鬥中每 5 秒回復 ' + v + '% 生命'], kitsunebi: [30, 5, v => '出手 8% 機率狐火追擊 ' + v + '% 傷害'],
     kaishun: [0.5, 0.12, v => '擊殺回復 ' + v + '% 生命'], jouka: [4, 1.2, v => '全抗 +' + v + '%（控制時間縮短）'], kenrei: [3, 0.8, v => '頭目招式減傷 +' + v + '%'],
-    kagami: [60, 10, v => '受擊 20% 機率反射 ' + v + '% 傷害給附近敵人'], yoroi: [4, 0.8, v => '每 20 秒護盾，吸收 ' + v + '% 最大生命'] };
+    kagami: [60, 10, v => '受擊 20% 機率反射 ' + v + '% 傷害給附近敵人'], yoroi: [4, 0.8, v => '每 20 秒護盾，吸收 ' + v + '% 最大生命'], seicho: [0, 0, () => '鑲嵌的裝備隨主角等級成長'] };   /* r3.260.0：長生勾玉（不會隨機掉落） */
   /* 屬性名（套用到角色的） */
   const SN = { atkP: '攻擊%', defP: '防禦%', hpP: '生命%', crit: '會心率', critD: '會心傷害', aspd: '出手速度', spd: '移動速度', cdr: '冷卻縮減', ls: '吸血', mf: '寶物發現', gf: '金錢加成',
     res: '全抗', el: '屬性傷害', gdmg: '增傷', gboss: '對頭目', gelite: '對精英', gdr: '減傷', gsdr: '招式減傷', dmgP: '增傷', allyDmg: '夥伴傷害' };
@@ -103,7 +104,7 @@
   function mergeCap() { const c = G.GDIFF && G.GDIFF.cleared; return c && c(4) ? 9 : c && c(3) ? 8 : c && c(2) ? 7 : 6; }
   function rollGem(lv, o) { o = o || {}; const i = di(), cap = tierCap();
     const t = Math.max(1, Math.min(cap, 1 + Math.floor((lv || 1) / 14) + (Math.random() < 0.35 ? 1 : 0) + (o.boss ? 1 : 0)));
-    const r = Math.random(), s = r < (o.boss ? 0.22 : 0.07) ? 'h' : r < 0.32 ? 'e' : 'b', k = pick(ofS(s));
+    const r = Math.random(), s = r < (o.boss ? 0.22 : 0.07) ? 'h' : r < 0.32 ? 'e' : 'b', k = pick(ofS(s).filter(x => x !== 'seicho'));
     const W = [40, 30, 17, 9, 3.5, 0.5].map((w, q) => q >= 2 ? w * (1 + 0.15 * Math.max(0, i - 1)) * (1 + 0.12 * fateL('treasure')) * (o.boss ? 2 : o.elite ? 1.4 : 1) : w);
     let x = Math.random() * W.reduce((a, b) => a + b), q = 0; while (q < 5 && (x -= W[q]) > 0) q++;
     if (o.boss) q = Math.max(1, q);
@@ -150,7 +151,7 @@
       if (g.m && INSB[g.m] && !(ins[g.m] >= g.t)) ins[g.m] = g.t; }
     const fk = m.spec, fL = fateL('resonance'); if (fk && fL >= 10 && cnt[fk]) cnt[fk]++;
     for (const k in cnt) { const mul = k === fk ? 1 + 0.03 * fL : 1; RS[k].forEach((o, i) => { if (cnt[k] >= (i + 1) * 2) for (const q in o) add(q, o[q] * (q === 'save' || q === 'thun2' ? 1 : mul)); }); }
-    const HM = { kikoku: 'kik', raimei: 'rai', fukutsu: 'fuk', haji: 'gelite', zanyo: 'gboss', ryumyaku: 'regen', kitsunebi: 'kit', kaishun: 'killHeal', jouka: 'res', kenrei: 'gsdr', kagami: 'kag', yoroi: 'yor' };
+    const HM = { kikoku: 'kik', raimei: 'rai', fukutsu: 'fuk', haji: 'gelite', zanyo: 'gboss', ryumyaku: 'regen', kitsunebi: 'kit', kaishun: 'killHeal', jouka: 'res', kenrei: 'gsdr', kagami: 'kag', yoroi: 'yor', seicho: 'grow' };
     for (const k in hi) add(HM[k], hi[k]);
     for (const k in ins) { const q = INSB[k]; add(q[3], q[4] + q[5] * ins[k]); }
     E.el = st.el || 0; AG = { st, cnt, hi, ins, E }; return AG; }

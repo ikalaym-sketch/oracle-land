@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：武器技能顯示 Lv／10，升級不再顯示巔峰點數；說明列出 Lv3、5、7、10 與 Lv6～10
+ * Version : r3.260.0  (2026-11-29)　r3.260.0：裝備需求顯示改用 reqOf
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能顯示 Lv／10，升級不再顯示巔峰點數；說明列出 Lv3、5、7、10 與 Lv6～10
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：技能說明多顯示 Lv7、Lv10 的追加效果（有寫的招式才顯示）
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：設定新增「按鍵位置」
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：狀態頁拿掉寶珠碎片（移到結局走向）
@@ -62,7 +63,7 @@
     const Rr = R(), t = Rr.TPL[it.t], q = Rr.QUAL[it.q], st = Rr.itemStats(it), L = 18 * fs(); let yy = y + 22;
     tile(x + 14, y + 12, 44 * fs(), it);
     G.txt(Rr.name(it), x + 24 + 44 * fs(), yy, 15, q.c, 'left', G.FONT_S, 900); yy += L;
-    G.txt(q.n + '・' + Rr.SLOTN[t.slot] + '・Lv ' + it.lv + '　需求 Lv ' + t.req, x + 24 + 44 * fs(), yy, 11, t.req > Rr.d().lv ? C.red : C.sub, 'left', G.FONT, 500); yy = y + 22 + 44 * fs();
+    G.txt(q.n + '・' + Rr.SLOTN[t.slot] + '・Lv ' + it.lv + '　需求 Lv ' + Rr.reqOf(it), x + 24 + 44 * fs(), yy, 11, Rr.reqOf(it) > Rr.d().lv ? C.red : C.sub, 'left', G.FONT, 500); yy = y + 22 + 44 * fs();
     /* r3.57.0：說明區可上下滑動；套裝、靈紋／招式改成點標題展開（▶／▼），按鈕固定在底部 */
     const top0 = yy - L * 0.6, bh = Math.max(40, y + h - 62 - top0), key = 'card:' + (it.u || 0), off = scrollArea(key, x, top0, w, bh, (M.cardTot && M.cardTot[key]) || 0);
     clip(x, top0, w, bh); yy += off; const y00 = yy, vis = yy2 => yy2 > top0 - 4 && yy2 < top0 + bh + 4, FO = M.fold = M.fold || {};

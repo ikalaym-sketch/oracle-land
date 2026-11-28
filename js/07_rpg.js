@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.147.0  (2026-11-27)　r3.147.0：一鍵分解跳過鎖定的裝備
+ * Version : r3.260.0  (2026-11-29)　r3.260.0：裝備需求改看取得時的主角等級（reqOf）
+ * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：一鍵分解跳過鎖定的裝備
  * 舊版    : r3.105.0  (2026-11-26)　r3.105.0：裝備基礎屬性 100 級以後每級 +1.2%（原本 +4%）
  * 舊版    : r3.101.0  (2026-11-26)　r3.101.0：屬性初始值加新詞條（減傷、招式減傷、增傷、對頭目、對精英）
  * 舊版    : r3.99.0  (2026-11-26)　r3.99.0：巔峰升級改給巔峰點數 d.pp
@@ -111,9 +112,10 @@
     },
     addItem(it) { const d = R.d(); if (d.bag.length >= d.bagMax) { const g = R.value(it); d.gold += g; G.UI.toast('背包已滿，自動分解　錢 +' + g); return false; }
       d.bag.push(it); d.uid = uid; G.SAVE.markDirty(); return true; },
+    reqOf(it) { const t = TPL[it.t] || {}; return it && it.rq != null ? Math.min(it.rq, t.req || 1) : (t.req || 1); },
     value(it) { return Math.round((4 + it.lv * 2) * (1 + it.q * it.q * 0.8)); },
     equip(i) { const d = R.d(), it = d.bag[i]; if (!it) return; const t = TPL[it.t];
-      if (t.req > d.lv) { G.UI.toast('需要等級 ' + t.req); return false; }
+      const rq = R.reqOf(it); if (rq > d.lv) { G.UI.toast('需要等級 ' + rq); return false; }   /* r3.260.0：需求＝取得時的主角等級（it.rq），不超過款式需求 */
       d.bag.splice(i, 1); if (d.eq[t.slot]) d.bag.push(d.eq[t.slot]); d.eq[t.slot] = it; R.recalc(); G.SAVE.markDirty(); return true; },
     unequip(slot) { const d = R.d(); if (!d.eq[slot] || slot === 'weapon') return; if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } d.bag.push(d.eq[slot]); d.eq[slot] = null; R.recalc(); G.SAVE.markDirty(); },
     salvage(i) { const d = R.d(), it = d.bag[i]; if (!it) return 0; const g = R.value(it); d.bag.splice(i, 1); d.gold += g; G.SAVE.markDirty(); return g; },
