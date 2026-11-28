@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.214.0  (2026-11-28)　r3.214.0：遠程單發出手放慢
+ * Version : r3.252.0  (2026-11-28)　r3.252.0：遠程敵人的箭縮到約半個身高、光痕跟著縮；箭的角度改成實際飛行方向
+ * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：遠程單發出手放慢
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：遠程敵人的箭放大並拖手繪光痕
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：遠程敵人的箭改手繪箭矢
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：畫面下方詞綴列停用（改畫在上方精英血條旁）
@@ -107,7 +108,8 @@
     return true; }
   function shoot(e, tx, ty) { const VX = G.VX; if (!VX || !VX.custom) return; const s = S(e.y), k = HH() * s, gun = /gun/.test(e.type), z = 0.55 * k, ang = Math.atan2(ty - e.y, tx - e.x), sp = (gun ? 9 : 6) * Math.max(0.6, s), atk = e.atk * (gun ? 1 : 0.8);
     let x = e.x + e.face * 0.3 * k, y = e.y, dist = 0;
-    VX.custom((q, c) => { if (!gun && G.AFX) { const lf = Math.cos(ang) < 0; const ag = lf ? Math.PI - ang : ang; G.AFX.fr('b_mb_ise', 'ise_yoshimori_arrow_trail', 1 + Math.floor(G.t / 4) % 2, x - Math.cos(ang) * k * 0.95, y - z - Math.sin(ang) * k * 0.95, { size: k * 1.9, by: 'w', ang: ag, flip: lf, a: 0.9 });   /* r3.200.0：箭後面拖一道手繪的光痕、箭放大，飛行中看得清楚 */ if (G.AFX.fr('fx_common', 'projectile_arrow_a', Math.floor(G.t / 4) % 4, x, y - z, { size: k * 1.2, by: 'w', ang: ag, flip: lf })) return; }   /* r3.199.0：遠程敵人的箭＝手繪箭矢 */ c.save(); c.translate(x, y - z); c.rotate(ang); if (VX.arrow2) VX.arrow2(c, k * (gun ? 0.3 : 0.62), '', false); c.restore(); }, 200, 'o',
+    const va = Math.atan2(Math.sin(ang) * 0.6, Math.cos(ang));   /* r3.252.0：畫的角度＝實際飛行方向（上下位移有壓 0.6，原本用沒壓的角度，看起來斜得怪） */
+    VX.custom((q, c) => { if (!gun && G.AFX) { const lf = Math.cos(va) < 0; const ag = lf ? Math.PI - va : va; G.AFX.fr('b_mb_ise', 'ise_yoshimori_arrow_trail', 1 + Math.floor(G.t / 4) % 2, x - Math.cos(va) * k * 0.42, y - z - Math.sin(va) * k * 0.42, { size: k * 0.85, by: 'w', ang: ag, flip: lf, a: 0.75 });   /* r3.200.0：箭後面拖一道手繪的光痕、箭放大，飛行中看得清楚 */ if (G.AFX.fr('fx_common', 'projectile_arrow_a', Math.floor(G.t / 4) % 4, x, y - z, { size: k * 0.5, by: 'w', ang: ag, flip: lf })) return; }   /* r3.252.0：箭長約半個身高（原本 1.2 個身高太大） */   /* r3.199.0：遠程敵人的箭＝手繪箭矢 */ c.save(); c.translate(x, y - z); c.rotate(va); if (VX.arrow2) VX.arrow2(c, k * (gun ? 0.3 : 0.5), '', false); c.restore(); }, 200, 'o',
       { step: q => { x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * 0.6; dist += sp; if (Math.abs(H.x - x) < 0.25 * k && Math.abs(H.y - y) < 18) { const hp0 = H.hp; G.hurtHero(atk, e.x); if (e._af && H.hp < hp0) heroHit(e, hp0 - H.hp, true); q.t = q.life; } else if (dist > 9 * k) q.t = q.life; } }); }
   /* 每格：只跑有詞綴的精英 */
   (function hk() { if (!G.heroStep) return setTimeout(hk, 50); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
