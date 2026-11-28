@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.109.0  (2026-11-26)　r3.109.0：物件對應先問 G.OBJX（137_props：封印門、地區告示牌）；門 1.3／告示牌 0.85 個主角高；紙燈籠先畫熄燈；物件消失時呼叫 G.OBJGONE
+ * Version : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
+ * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：物件對應先問 G.OBJX（137_props：封印門、地區告示牌）；門 1.3／告示牌 0.85 個主角高；紙燈籠先畫熄燈；物件消失時呼叫 G.OBJGONE
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：修正調查物件一直重新淡入（看起來一直閃）：標記重建時用 id 配對；拿掉物件上方閃爍亮點
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：精英頭上的冠標拿掉；護盾精英的氣焰改藍色由 131 切換 e._pal
  * 舊版    : r3.103.0  (2026-11-26)　r3.103.0：探索區入口改用 obj_explore_sign（Gemini 第 2 批）
@@ -31,9 +32,12 @@
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   Promise.all([load('a/p/aura_back.webp?v=' + G.VER), load('a/p/aura_wisp.webp?v=' + G.VER)]).then(([bk, ws]) => { for (const k in PAL) { AU.back[k] = tint(bk, PAL[k]); AU.wisp[k] = tint(ws, PAL[k]); AU.mark[k] = marker(PAL[k]); } AU.ok = true; }, e => console.warn('aura', e));
   /* x＝腳底中心、y＝腳底；w／h＝角色身形；a＝透明度；front＝順便畫前流 */
-  AU.back1 = (c, x, y, w, h, pal, a) => { if (!AU.ok) return; const t = G.t / 60, cyc = Math.sin(t * 0.9 * 6.283 + x * 0.01), sc = 1 + cyc * 0.025, W = w * 1.42 * sc, Hh = h * 1.17 * sc;
+  /* r3.237.0：手繪氣焰（圖集 x2_st：身後實心火焰團＋身前火焰紗，8 格循環，依顏色染色）；還沒載好時用原本的兩道煙 */
+  const RGB = h => [1, 3, 5].map(i => parseInt(PAL[h].slice(i, i + 2), 16)).join(','), ST = 'x2_st', aOK = () => G.AFX && G.AFX.ok(ST, 'aura_b') && G.AFX.ok(ST, 'aura_f');
+  const aFr = (lay, c, x, y, h, pal, a) => { const fi = Math.floor((G.t + x * 0.37) / 4) % 8; return G.AFX.fr(ST, lay, fi, x, y + h * 0.04, { size: h * (lay === 'aura_b' ? 1.32 : 1.22), by: 'h', anc: 'b', a, tint: RGB(PAL[pal] ? pal : 'crimson'), add: lay === 'aura_f' }); };
+  AU.back1 = (c, x, y, w, h, pal, a) => { if (!AU.ok) return; if (aOK() && aFr('aura_b', c, x, y, h, pal, Math.min(1, a * 0.62))) return; const t = G.t / 60, cyc = Math.sin(t * 0.9 * 6.283 + x * 0.01), sc = 1 + cyc * 0.025, W = w * 1.42 * sc, Hh = h * 1.17 * sc;
     c.save(); c.globalAlpha *= Math.max(0, Math.min(1, a * 0.58 * (1 + cyc * 0.08))); c.drawImage(AU.back[pal] || AU.back.crimson, x - W / 2, y + h * 0.025 - Hh, W, Hh); c.restore(); };
-  AU.front1 = (c, x, y, w, h, pal, a) => { if (!AU.ok) return; const t = G.t / 60, ww = w * 0.2, wh = h * 0.4, img = AU.wisp[pal] || AU.wisp.crimson;
+  AU.front1 = (c, x, y, w, h, pal, a) => { if (!AU.ok) return; if (aOK() && aFr('aura_f', c, x, y, h, pal, Math.min(1, a * 0.55))) return; const t = G.t / 60, ww = w * 0.2, wh = h * 0.4, img = AU.wisp[pal] || AU.wisp.crimson;
     c.save(); for (let i = 0; i < 2; i++) { const ph = (t * 0.58 + i * 0.49 + x * 0.003) % 1, side = i % 2 ? 1 : -1, px = x + w * side * (0.28 + Math.sin(ph * Math.PI) * 0.06), py = y - h * (0.08 + ph * 0.45) - wh;
       c.globalAlpha = Math.max(0, Math.min(1, a * 0.27 * Math.sin(ph * Math.PI))); c.drawImage(img, px - ww / 2, py, ww, wh); } c.restore(); };
   AU.draw = (c, x, y, w, h, pal, a, front) => { AU.back1(c, x, y, w, h, pal, a); if (front) AU.front1(c, x, y, w, h, pal, a); };

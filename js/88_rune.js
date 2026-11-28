@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：素材圖集被回收後會重新載入（風切套裝的風球原本會變成白色光球）；拿掉白色光球的備用畫法
+ * Version : r3.237.0  (2026-11-28)　r3.237.0：冰凍／冰霜改由 172 畫手繪素材（素材未載好時維持原畫法）；染色快取 80→200
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：素材圖集被回收後會重新載入（風切套裝的風球原本會變成白色光球）；拿掉白色光球的備用畫法
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：素材播放器支援染色；風球、冰緩冰晶放大
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：破甲標記、風球（軌道有變化）、怒氣結束震波、冰緩冰晶改播手繪素材
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：靈紋／套裝／神器改播手繪素材（風刃、叢雲、斬月、震地、落雷、感電、潮浪、狐火、鬼火、穿雲、鏡返、日鏡、勾玉光線、凍結）；新增手繪素材播放器 G.AFX
@@ -119,7 +120,7 @@
   function statusStep() { for (const e of G.E) { const s = e.st2; if (!s) continue; if (e.st === 'dead') { e.st2 = null; continue; }
       if (s.bnT > 0) { s.bnT--; if (s.bnT % 60 === 0) dmg(e, 0.2 * s.bn * LVM[lvOf('en') || 1]); if (!s.bnT) s.bn = 0; }
       if (s.frT > 0 && --s.frT === 0) s.fr = 0;
-      if (s.frz > 0) { s.frz--; if (!s.frz) s2('fx_ice_shell_break', { x: e.x, y: e.y - HH() * S(e.y) * 0.6, k: Math.max(0.8, (e.ratio || 1) * 0.9), life: 20 }); }
+      if (s.frz > 0) { s.frz--; if (!s.frz && !(G.STFX && G.STFX.on())) s2('fx_ice_shell_break', { x: e.x, y: e.y - HH() * S(e.y) * 0.6, k: Math.max(0.8, (e.ratio || 1) * 0.9), life: 20 }); }
       if (s.sk > 0) s.sk--; if (s.ha > 0) s.ha--; } }
   // 冰凍：一般敵人停住；頭目變慢 40%（跳過 40% 的格）
   const os0 = G.oniStep; G.oniStep = function (e) { const s = e.st2; if (s && s.frz > 0) { if (!s.frBig) { if (e.flash > 0) e.flash--; return; } s.acc = (s.acc || 0) + 0.6; if (s.acc < 1) return; s.acc -= 1; } return os0(e); };
@@ -186,7 +187,7 @@
       ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1); if (o.ang) ctx.rotate(o.ang); if (o.sy) ctx.scale(1, o.sy); if (o.a !== undefined) ctx.globalAlpha *= Math.max(0, Math.min(1, o.a)); if (o.add) ctx.globalCompositeOperation = 'lighter';
       try { if (o.tint) { const t = tinted(u, f, im, o.tint); ctx.drawImage(t, 0, 0, f[2], f[3], (-f[4] * s8 - ax) * sc, (-f[5] * s8 - ay) * sc, f[2] * s8 * sc, f[3] * s8 * sc); } else ctx.drawImage(im, f[0], f[1], f[2], f[3], (-f[4] * s8 - ax) * sc, (-f[5] * s8 - ay) * sc, f[2] * s8 * sc, f[3] * s8 * sc); } catch (e) {} ctx.restore(); return true; }
     /* r3.200.0：染色（tint＝'r,g,b'）——把素材乘上指定顏色（例：米白新月→金色），每格只做一次、最多留 80 格 */
-    const TC = new Map(); function tinted(u, f, im, col) { const key = u.key + ':' + (f[7] || 0) + ':' + f[0] + ',' + f[1] + ':' + col; let c = TC.get(key); if (c) return c; c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, f[2], f[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); if (TC.size >= 80) TC.delete(TC.keys().next().value); TC.set(key, c); return c; }
+    const TC = new Map(); function tinted(u, f, im, col) { const key = u.key + ':' + (f[7] || 0) + ':' + f[0] + ',' + f[1] + ':' + col; let c = TC.get(key); if (c) return c; c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, f[2], f[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); if (TC.size >= 200) TC.delete(TC.keys().next().value); TC.set(key, c); return c; }
     function play(k, c, o) { o = o || {}; const R2 = rec(k, c); if (!R2 || !G.KF || !G.KF.add) { if (o.fb) try { o.fb(); } catch (e) {} return false; }
       const r = R2[1], i0 = o.fr ? o.fr[0] : 0, i1 = o.fr ? o.fr[1] : r.f.length - 1, n = i1 - i0 + 1, tpf = o.tpf || 4, loop = o.loop || 1, hold = o.hold || 0, life = n * tpf * loop + hold, dl = o.delay || 0, fade = o.fade === undefined ? Math.min(6, tpf) : o.fade;
       G.KF.add(life + dl, o.layer || 'o', (c2, u) => { u -= dl; if (u < 0) return; const p = o.at ? o.at(u) : null; if (o.at && !p) return; const fi = u >= n * tpf * loop ? i1 : i0 + Math.floor(u / tpf) % n, a = (o.a === undefined ? 1 : o.a) * Math.min(1, (life - u) / Math.max(1, fade)) * (o.fin ? Math.min(1, (u + 1) / o.fin) : 1);
@@ -198,7 +199,7 @@
 
   function statusDraw() { for (const e of G.E) { const s = e.st2; if (!s || e.st === 'dead') continue; const k = Math.max(0.7, (e.ratio || 1) * 0.85), z = (e.ratio || 1) * 0.1;
       if (s.bnT > 0) (G.FLAMES || flames)(e, 1 + s.bn);   // r3.82.0：可由 117 換掉身上火苗   // r3.59.0：原本借用地面火圈圖（整圈火焰）→ 改成身上竄出的小火苗
-      if (s.frz > 0) VX.draw2 && VX.draw2(ctx, 'fx_ice_shell', 0, e.x, e.y - HH() * S(e.y) * k * 0.62, k, { a: 0.85 });
+      if (G.STFX && G.STFX.on()) { /* r3.237.0：冰凍／冰霜改由 172 畫手繪素材 */ } else if (s.frz > 0) VX.draw2 && VX.draw2(ctx, 'fx_ice_shell', 0, e.x, e.y - HH() * S(e.y) * k * 0.62, k, { a: 0.85 });
       else if (s.fr > 0) frostMotes(e, k, s.fr);   // r3.166.0：原本整片白色橢圓 → 改成身邊飄的冰晶＋腳下霜圈
       if (s.sk > 0) { const hh = HH() * (e.ratio || 1) * S(e.y); if (!AFX.fr('b_raiju', 'raijuo_electric_burst', 1 + Math.floor((G.t + e.x) / 4) % 3, e.x, e.y - hh * 0.5, { size: hh * 1.15, a: 0.9 })) arcs(ctx, e); }   /* r3.197.0：感電＝雷獸的手繪電光 */   /* r3.196.0：感電＝身上爬的電弧（原本一條閃爍的紫色折線） */
       if (s.ha > 0) { const px = e.x, py = e.y - HH() * (e.ratio || 1) * S(e.y) * 1.06 + Math.sin(G.t * 0.1 + e.x) * 2; if (!AFX.fr('b_oni', 'oniking_club_shards', 0, px, py, { size: Math.max(26, HH() * S(e.y) * 0.5), a: Math.min(1, s.ha / 12) })) brokenPlate(ctx, e.x, e.y - HH() * (e.ratio || 1) * S(e.y) * 1.2, Math.max(6, HH() * S(e.y) * 0.075), G.t); } } }   /* r3.199.0：破甲標記＝手繪的碎片 */   /* 破甲＝裂開剝落的甲片（原本一道紅折線＋圓圈） */

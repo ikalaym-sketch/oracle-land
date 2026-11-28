@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 168_wfx.js
- * Version : r3.237.0  (2026-11-28)　r3.237.0：野太刀普攻改用手繪火焰月牙刀光＋火舌＋火焰命中；長槍突刺／橫掃改用手繪雷光＋槍身纏雷＋雷擊命中（圖集 x2_wn）
+ * Version : r3.237.0  (2026-11-28)　r3.237.0：大車輪等轉一圈的招式改用手繪火環（nd_ring）；野太刀刀光前緣推到判定距離
+ * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：野太刀普攻改用手繪火焰月牙刀光＋火舌＋火焰命中；長槍突刺／橫掃改用手繪雷光＋槍身纏雷＋雷擊命中（圖集 x2_wn）
  * 舊版    : r3.236.0  (2026-11-28)　r3.236.0：薙刀普攻：刀光較深的綠、葉片沿刀弧甩出、收刀時刀尖留一團旋轉的葉子
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀水突刺（低探用）；長槍招式也用普攻的突刺與槍擺；邊移動邊揮的招式也換新軌跡；薙刀普攻葉片放大
  * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式（12 招）的揮砍軌跡也改用普攻的新畫法（打刀／野太刀／薙刀；秘傳不變）
@@ -76,6 +77,9 @@ G.WFX = (function () {
       if (ice) { for (let i = 0; i < 9; i++) L.push({ q: 0.12 + i / 9 * 0.86 + rnd(-0.03, 0.03), rr: 1, vx: 0, vy: 0, s: rnd(0.16, 0.34), tilt: rnd(-0.35, 0.35), k: 'spike', life: rnd(18, 26), stay: 1 }); for (let i = 0; i < 6; i++) L.push({ q: rnd(0.3, 1), rr: rnd(0.85, 1), vx: rnd(0.3, 1.2), vy: rnd(-0.9, -0.1), s: rnd(0.05, 0.085), r0: rnd(0, TAU), sp: rnd(-0.35, 0.35), k: 'ice', life: rnd(18, 26), late: 8 }); } }
     if (wk === 'yari') for (let i = 0; i < 3; i++) L.push({ q: rnd(0.4, 1), rr: rnd(0.8, 1.05), vx: 0, vy: 0, s: rnd(0.16, 0.3), seed: Math.random() * 1e3, k: 'bolt', life: rnd(5, 8) });
     const spr = wk === 'nodachi' ? Math.abs(span) < 3.5 && wn('nd_slash') : wk === 'yari' ? wn('yr_bolt2') : false;
+    const ring = wk === 'nodachi' && !spr && Math.abs(span) >= 3.5 && wn('nd_ring');   /* r3.237.0：大車輪等轉一圈的招式＝手繪火環 */
+    if (ring) { const R = Rk * k, at = u2 => [o.follow ? G.H.x : o.x, y - (o.cy === undefined ? 0.55 : o.cy) * k, 0], tp = Math.max(1, Math.round(dur / 6));
+      wp('nd_ring', { at, size: R * 2.15, by: 'w', fr: [0, 5], tpf: tp, flip: span * f < 0, fade: 1 }); wp('nd_ring', { at: u2 => at(u2 + 6 * tp), size: R * 2.15, by: 'w', fr: [6, 7], tpf: 3, delay: 6 * tp, flip: span * f < 0 }); }
     if (spr) { const R = Rk * k, cy0 = y - (o.cy === undefined ? 0.55 : o.cy) * k, sg = Math.sign(span) || 1, P0 = (a, r) => { const lx = Math.cos(a) * r, ly = Math.sin(a) * r * sq; return [o.x + (lx * cs - ly * sn) * f, cy0 + (lx * sn + ly * cs)]; };
       const tan = (a, r) => { const e1 = P0(a - 0.08 * sg, r), e2 = P0(a + 0.08 * sg, r); return [e2[0] - e1[0], e2[1] - e1[1]]; };
       for (let i = L.length - 1; i >= 0; i--) if (L[i].k === (wk === 'nodachi' ? 'flame' : 'bolt')) L.splice(i, 1);
@@ -90,7 +94,7 @@ G.WFX = (function () {
     add(dur + 40, 'o', (ctx, u) => { const cx = o.follow ? G.H.x : o.x, cy = y - (o.cy === undefined ? 0.55 : o.cy) * k, R = Rk * k;
       const P = (a, r) => { const lx = Math.cos(a) * r, ly = Math.sin(a) * r * sq; return [cx + (lx * cs - ly * sn) * f, cy + (lx * sn + ly * cs)]; };
       const hq = ease(u / dur), h = a0 + span * hq, fade = u > dur ? Math.max(0, 1 - (u - dur) / 9) : 1, tt = u > dur ? h - tl * fade : h - tl * Math.min(1, hq * 1.5), t = span > 0 ? Math.max(a0, tt) : Math.min(a0, tt);
-      if (fade > 0) { const iceK = false; if (!(spr && wk === 'nodachi')) band(ctx, P, h, t, R * w.in, R, iceK ? '208,236,252' : w.c, w.hi, w.A * (0.3 + 0.7 * fade));
+      if (fade > 0) { const iceK = false; if (!(spr && wk === 'nodachi') && !ring) band(ctx, P, h, t, R * w.in, R, iceK ? '208,236,252' : w.c, w.hi, w.A * (0.3 + 0.7 * fade));
         if (wk === 'katana' && !iceK) { const N = 26, sp2 = h - t; ctx.fillStyle = 'rgba(150,200,240,' + 0.55 * fade + ')'; ctx.beginPath(); for (let i2 = 0; i2 <= N; i2++) { const q = i2 / N, aa = t + sp2 * q, wv = 1 + (0.035 + 0.05 * q) * Math.sin(q * 17 + u * 0.9) + 0.03 * Math.sin(q * 41 - u * 1.3), p2 = P(aa, R * (1.0 + 0.07 * q) * wv); i2 ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1]); } for (let i2 = N; i2 >= 0; i2--) { const q = i2 / N, p2 = P(t + sp2 * q, R * 0.97); ctx.lineTo(p2[0], p2[1]); } ctx.closePath(); ctx.fill();
           ctx.strokeStyle = 'rgba(244,252,255,' + 0.8 * fade + ')'; ctx.lineWidth = Math.max(0.8, k * 0.014); ctx.beginPath(); for (let i2 = Math.floor(N * 0.45); i2 <= N; i2++) { const q = i2 / N, aa = t + sp2 * q, wv = 1 + (0.035 + 0.05 * q) * Math.sin(q * 17 + u * 0.9) + 0.03 * Math.sin(q * 41 - u * 1.3), p2 = P(aa, R * (1.0 + 0.07 * q) * wv); i2 > Math.floor(N * 0.45) ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1]); } ctx.stroke(); }
         if (w.pole) { const P2 = (a, r) => P(a + Math.PI, r * 0.38); band(ctx, P2, h, span > 0 ? Math.max(a0, h - tl * 0.5) : Math.min(a0, h - tl * 0.5), R * 0.86, R, w.c, w.hi, w.A * 0.3 * fade);
