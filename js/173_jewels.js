@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.239.0  (2026-11-29)　r3.239.0：守住／被奪／追回改用 174 的完整對話（含夥伴插話）；追回後要把玉交還給看守者（妖怪村）或小雪（神社）
+ * Version : r3.240.0  (2026-11-28)　r3.240.0：章末封印檢查插入玉的台詞（依旗標）
+ * 舊版    : r3.239.0  (2026-11-29)　r3.239.0：守住／被奪／追回改用 174 的完整對話（含夥伴插話）；追回後要把玉交還給看守者（妖怪村）或小雪（神社）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：新增。寶珠之玉（取代原本只有一行橫幅的寶珠碎片）
  * 內容    : ・11 顆玉（風、水、狐火、雷、火、約、言、鬼、絲、潮、魂）＋第 12 格＝小雪。每章頭目倒下時結算一次並記下（之後不再變）：
  *             第 1 章固定被奪；第 2～8 章看抉擇；第 9 章看谷底多快救回小雪；第 10 章獻給海神＝獻、拒絕＝守住；第 11 章看有沒有找到上一代巫女的遺物。
@@ -140,6 +141,15 @@
   (function hookOrigin(n) { n = n || 0; const q = Q.by && Q.by.c12_m4, T = G.TEXT; if (!q || !G.ORIGIN12 || !T || !(T.loaded || []).includes(12)) { if (n < 400) setTimeout(() => hookOrigin(n + 1), 150); else if (q && G.ORIGIN12) hookOrigin2(q); return; } hookOrigin2(q); })();
   function hookOrigin2(q) { const st = q.steps[0]; if (st._jw) return; st._jw = 1; const l0 = st.lines;
     st.lines = function () { const L = typeof l0 === 'function' ? l0.apply(this, arguments) : (l0 || []); return L.some(l => l && l.text && l.text.indexOf('立約殿的門前') >= 0) ? L : G.ORIGIN12().concat(L); }; }
+  /* ---------- 章末封印檢查：依玉的去向插入台詞（a/text 的 xue_end 用 flag 條件判斷，這裡同步旗標） ---------- */
+  function syncFlags() { const f = F(); for (let c = 1; c <= 11; c++) { const s = state(c); f['jw' + c + 'h'] = s === 'safe' ? 1 : 0; f['jw' + c + 'l'] = s === 'stolen' ? 1 : 0; } const z = count(); f.jwMany = z.stolen >= TH - 1 ? 1 : 0; f.jwMaj = z.majin ? 1 : 0; }
+  (function hookSeal(n) { n = n || 0; const T = G.TEXT, W = G.JWT && G.JWT.seal; if (!T || !W || !T.slots) { if (n < 400) setTimeout(() => hookSeal(n + 1), 150); return; }
+    let left = 0; for (const c in W) { const k = 'xue_end:ch' + String(c).padStart(2, '0'), sl = T.slots[k]; if (!sl) { left++; continue; } if (sl._jw) continue; sl._jw = 1;
+      const add = []; for (const [w, t] of W[c].h || []) add.push({ who: w, text: t, cond: { flag: 'jw' + c + 'h' } }); for (const [w, t] of W[c].l || []) add.push({ who: w, text: t, cond: { flag: 'jw' + c + 'l' } });
+      add.push({ who: '白丸', text: '……祭壇上空的位置，越來越多了。', cond: { flag: 'jwMany', noflag: 'jwMaj' } }, { who: '小雪', text: '道摩身上……現在有好多顆玉。他還記得自己是誰嗎？', cond: { flag: 'jwMaj' } });
+      sl.lines.splice(Math.min(4, sl.lines.length), 0, ...add); }
+    if (left && n < 400) setTimeout(() => hookSeal(n + 1), 300); })();
+  setInterval(() => { try { if (G.SAVE && G.SAVE.data && G.SAVE.data.flags) syncFlags(); } catch (e) {} }, 1000);   /* 旗標每秒同步一次（只寫 24 個布林，不存檔） */
   /* ---------- 對外 ---------- */
   const show = () => !!get(1);
   G.JW = { JW, TH, get, state, count, settle, recover, army, armyWin, rule, pending, giveBack, inVil };
