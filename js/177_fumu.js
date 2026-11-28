@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 177_fumu.js
- * Version : r3.258.0  (2026-11-29)　r3.258.0：第 12 章立約殿門前由封務眾守門（被奪越多守門越多）；真結局後日談加三人下落
+ * Version : r3.259.0  (2026-11-29)　r3.259.0：門前守門停用（改由 178 單挑＋道摩戰亂入）
+ * 舊版    : r3.258.0  (2026-11-29)　r3.258.0：第 12 章立約殿門前由封務眾守門（被奪越多守門越多）；真結局後日談加三人下落
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍帶隊喊話、合戰／城內爭奪用的 tag、告示牌懸賞
  * 舊版    : r3.256.0  (2026-11-29)　新增。封務眾（道摩的家臣：玄朔、鐵藏、朱鷺）
  * 內容    : ・三人：玄朔（冷靜寡言、用符）、鐵藏（大嗓門、扛旗持槍）、朱鷺（女，身手快、嘴巴毒）。
@@ -92,7 +93,7 @@
   function gateWho() { const J = G.JW, z = J ? J.count() : { stolen: 0, majin: 0 }, n = z.majin || z.stolen >= 4 ? 3 : z.stolen >= 2 ? 2 : 1, hold = [];
     if (J) for (let c = 1; c <= 11; c++) { const s = J.get(c); if (s && s.s === 'stolen' && !s.rec) { const k = s.who || BY[c]; if (k && !hold.includes(k)) hold.push(k); } }
     const L = hold.concat(GORD.filter(k => !hold.includes(k))).slice(0, n); return { on: GORD.filter(k => L.includes(k)), off: GORD.filter(k => !L.includes(k)), majin: !!z.majin, n }; }
-  const gatePending = () => { const sv = G.SAVE.data.qs && G.SAVE.data.qs.c12_m4; return !!(sv && !sv.done && sv.s === 0 && !F().fumuGate); };
+  const gatePending = () => false && (() => { const sv = G.SAVE.data.qs && G.SAVE.data.qs.c12_m4; return !!(sv && !sv.done && sv.s === 0 && !F().fumuGate); })();   /* r3.259.0：門前守門停用，改成 178 的單挑＋道摩戰亂入 */
   function gateRun(q, done) { if (F().fumuGate) return done(); const g = gateWho(), L = [nar('（立約殿的石階下，站著' + (['', '一個', '兩個', '三個'][g.on.length]) + '熟悉的身影。）')];
     for (const k of g.off) L.push(...GATE[k].off.map(l => say(l[0], l[1])));
     for (const k of g.on) L.push(...GATE[k].hi.map(l => say(l[0], l[1])));
