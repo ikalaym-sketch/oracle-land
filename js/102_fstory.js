@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.244.0  (2026-11-28)　r3.244.0：r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
+ * Version : r3.246.0  (2026-11-28)　r3.246.0：r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
+ * 舊版    : r3.244.0  (2026-11-28)　r3.244.0：r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
  * 舊版    : r3.125.0  (2026-11-26)　r3.125.0：潮汐也套用第 10 章新插入的 B 段地圖（W_R10_03B／06B）
  * 舊版    : r3.62.0  (2026-11-24)
@@ -51,7 +52,7 @@
   doma();
   /* 結局：魔化路線讓真結局更難（羈絆 −2 計算） */
   (function endHook() { const q = Q.by && Q.by.c12_end; if (!q) return setTimeout(endHook, 100); if (q._f) return; q._f = 1; const st = q.steps[0], l0 = st.lines;
-    st.lines = function () { const b0 = Q.bond, mj = majin(); if (mj) Q.bond = () => b0.call(Q) - 2; let L; try { L = typeof l0 === 'function' ? l0.apply(this, arguments) : l0; } finally { Q.bond = b0; }
+    st.lines = function () { const b0 = Q.bond, mj = majin(), fv = Q.choice ? Q.choice('c12_final') : null; if (mj && fv !== 'seal' && fv !== 'break') Q.bond = () => b0.call(Q) - 2; let L; try { L = typeof l0 === 'function' ? l0.apply(this, arguments) : l0; } finally { Q.bond = b0; }
       if (mj) L = [{ who: '道摩', text: '（倒下的道摩身上，黑色的碎片一片片剝落。）……我奪走的，你們替我還回去吧。' }].concat(L); return L; }; })();
   /* ---------- 進場：第 11 章吸收黃泉、第 10 章潮汐 ---------- */
   const TIDE = { on: false, t: 0, seat: [], gift: null, ph: -1 };
