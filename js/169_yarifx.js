@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 169_yarifx.js
- * Version : r3.229.0  (2026-11-28)　r3.229.0：貼地的特效改畫在地面層（'g'）；原本用的 'u' 圖層不存在，預兆圈、雷痕、吸引圈、電痕都沒畫出來
+ * Version : r3.237.0  (2026-11-28)　r3.237.0：長槍招式的電光全部改用普攻同一套手繪雷光（yr_bolt／yr_bolt2），程式電光只在圖集還沒載好時頂替
+ * 舊版    : r3.229.0  (2026-11-28)　r3.229.0：貼地的特效改畫在地面層（'g'）；原本用的 'u' 圖層不存在，預兆圈、雷痕、吸引圈、電痕都沒畫出來
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：新增。長槍四個技、四個特技重新設計（試作頁第三版定案＋不動構改成引雷）
  * 內容    : 長槍的技／特技／招式特效與八招的打法：
  *           ・電光（tb）：根粗尖細，折點間距不等；每道長度、粗細、分岔數都不同，分岔上可再分岔。
@@ -20,7 +21,12 @@ G.YFX = (function () {
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4), hs = (s, i) => { const t = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return t - Math.floor(t); };
   const AF = () => G.AFX, alive = e => e && e.st !== 'dead', shake = v => { G.SC.shake = Math.max(G.SC.shake || 0, v); };
   /* 電光：根部粗、尖端細；折點間距不等；分岔的長度與粗細各自不同，分岔上還可能再分岔 */
-  function tb(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(3, Math.round(L / (10 + hs(seed, 1) * 10))), P = []; if (amp === undefined) amp = L * 0.12;
+  /* r3.237.0：所有電光改用手繪雷光（x2_wn 的 yr_bolt／yr_bolt2，跟普攻同一套）：雷頭在起點、往終點拖尾；每 3 格換一張。圖集還沒載好時用原本的程式電光 */
+  function tb(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const F = AF(), L = Math.hypot(x1 - x0, y1 - y0);
+    if (L > 10 && a > 0.02 && F && F.ok('x2_wn', 'yr_bolt')) { const head = hs(seed, 3) < 0.6, nm = head ? 'yr_bolt' : 'yr_bolt2', fi = Math.floor(hs(seed, 5) * 2.99);
+      if (F.fr('x2_wn', nm, fi, x0, y0, { size: L * (head ? 1.08 : 1.15), by: 'w', anc: head ? [0.04, 0.5] : [0.02, 0.5], ang: Math.atan2(y1 - y0, x1 - x0), sy: (hs(seed, 7) < 0.5 ? -1 : 1) * Math.max(0.6, Math.min(1.6, w * 9 / Math.max(1, L * 0.35))), a: Math.min(1, a), add: 1 })) return; }
+    return tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep); }
+  function tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(3, Math.round(L / (10 + hs(seed, 1) * 10))), P = []; if (amp === undefined) amp = L * 0.12;
     for (let i = 0; i <= n; i++) { const q = Math.min(1, i / n + (i > 0 && i < n ? (hs(seed, i + 50) - 0.5) * 0.55 / n : 0)), o = i === 0 ? 0 : (hs(seed, i) - 0.5) * 2 * amp * (i === n ? 0.4 : 1); P.push([x0 + dx * q + nx * o, y0 + dy * q + ny * o, q]); }
     const wd = q => w * (1 - 0.88 * Math.pow(q, 0.75));
     for (const [m, col] of [[2.9, 'rgba(126,86,236,' + a * 0.2 + ')'], [1.5, 'rgba(' + AC + ',' + a * 0.9 + ')'], [0.55, 'rgba(' + HI + ',' + a + ')']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); i ? ctx.lineTo(p[0] + nx * h, p[1] + ny * h) : ctx.moveTo(p[0] + nx * h, p[1] + ny * h); } for (let i = n; i >= 0; i--) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); ctx.lineTo(p[0] - nx * h, p[1] - ny * h); } ctx.closePath(); ctx.fill(); }
