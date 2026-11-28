@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 161_hud2.js
- * Version : r3.172.0  (2026-11-28)　r3.172.0：秘傳／奧義演出時面板淡出
+ * Version : r3.254.0  (2026-11-28)　r3.254.0：沒有世界事件、只有世界頭目時，事件頁也會列出世界頭目（點一下前往）
+ * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：秘傳／奧義演出時面板淡出
  * 舊版    : r3.168.0  (2026-11-27)
  * 變更    : r3.168.0 新增。右上整合面板（取代右上「視角／選單」鈕、上方主線橫幅、世界事件長條、畫面邊緣出口箭頭）。
  *           ・標題列四個分頁：地圖／事件／主線／任務（有內容就亮燈，事件新出現時閃）＋右端鏡頭鍵（近／中／遠）。
@@ -32,7 +33,8 @@
   function qEntry(q, c) { const o = stepOf(q); return { c, q, lv: lvOf(o.map), title: q.title, sub: o.t, map: o.map }; }
   function lists() { const L = { ev: [], main: [], task: [] }, EV = G.EV;
     if (EV && EV.world) { const w = EV.world(); if (w && w.k && !w.done && EV.worldText) for (const part of EV.worldText().split('　｜　')) { const m = /^(.*?)\s*(剩 \d+ 分)/.exec(part);
-        L.ev.push({ c: 'ev', title: m ? m[1] : part, sub: (m ? m[2] + '・' : '') + '點一下前往', go: () => EV.goWorld && EV.goWorld() }); } }
+        L.ev.push({ c: 'ev', title: m ? m[1] : part, sub: (m ? m[2] + '・' : '') + '點一下前往', go: () => EV.goWorld && EV.goWorld() }); }
+      else if (G.WB2 && G.WB2.now) { const b = G.WB2.now(); if (b) L.ev.push({ c: 'ev', title: '世界頭目：' + b.n, sub: '剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分・點一下前往', go: () => G.WB2.goBoss() }); } }   /* r3.254.0：沒有世界事件時也列出世界頭目 */
     if (Q) for (const q of Q.L) { if (!Q.active(q.id)) continue; if (q.main) L.main.push(qEntry(q, 'main')); else L.task.push(qEntry(q, q.boss ? 'boss' : 'side')); }
     if (!L.main.length && G.STORY.objective) { const o = G.STORY.objective(); if (o) L.main.push({ c: 'main', title: '主線', sub: o.replace(/^【主線】/, '') }); }
     if (G.BOARD) for (const o of G.BOARD.act()) L.task.push({ c: 'board', lv: o.lv, title: o.title, sub: o.k + '／' + o.n + '　' + nm(o.map) });

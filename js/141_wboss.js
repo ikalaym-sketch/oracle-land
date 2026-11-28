@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 141_wboss.js
- * Version : r3.115.0  (2026-11-26)　r3.115.0：鎌鼬幻影可出現在第 1 章地圖（第 1 章地圖不檢查自動生怪）
+ * Version : r3.254.0  (2026-11-28)　r3.254.0：世界頭目提醒不再另畫紅條（會疊在夥伴頭像上、換地圖也不消失），改由小地圖「事件」頁顯示與點擊前往
+ * 舊版    : r3.115.0  (2026-11-26)　r3.115.0：鎌鼬幻影可出現在第 1 章地圖（第 1 章地圖不檢查自動生怪）
  * 舊版    : r3.114.0  (2026-11-26)
  * 變更    : r3.114.0 新增。世界頭目重做（舊版 22_event 是放大的一般妖怪、開放旗標從未打開，整套停用）。
  *           ・改用頭目引擎的真頭目（有專屬招式／預警）：
@@ -59,7 +60,7 @@
   const go0 = EV.goWorld; EV.goWorld = function () { const b = now(), w = EV.world && EV.world(), we = w && w.k && !w.done; if (!b) return go0 && go0.call(EV); if (!we) return goBoss();
     G.DLG.start([{ who: '', text: '要前往哪一個？' }, { choice: [{ label: '世界事件', then: [{ do: () => go0.call(EV) }] }, { label: '世界頭目・' + b.n, then: [{ do: goBoss }] }, { label: '取消', then: [] }] }]); };
   /* 世界事件已完成／沒有時，右上改顯示世界頭目提醒（同位置、紅色） */
-  const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const Bt = G.UI.B, b = now(); if (Bt.wev || !b || G.mode !== 'play' || !Bt.menu) return; const ctx = G.ctx;
+  const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const Bt = G.UI.B, b = now(); if (Bt.wev || !b || G.mode !== 'play' || !Bt.menu || G.HUD2) return;   /* r3.254.0：小地圖的「事件」頁已列出世界頭目，不再另畫（選單鈕移到左上後，這條會跑到夥伴頭像上） */ const ctx = G.ctx;
     const t = '世界頭目：' + b.n + '・' + nm(b.map) + '　剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分（點擊前往）'; ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`;
     const tw = Math.min(G.LW * 0.46, ctx.measureText(t).width + 22), x = Bt.menu.x + Bt.menu.w - tw, y = Bt.menu.y + Bt.menu.h + 8, h = 24;
     ctx.fillStyle = 'rgba(110,24,20,.8)'; G.rr(x, y, tw, h, 12); ctx.fill(); G.txt(t, x + tw / 2, y + h / 2 + 1, 11, '#ffd2b0', 'center', G.FONT, 700); Bt.wev = { x, y, w: tw, h }; };
