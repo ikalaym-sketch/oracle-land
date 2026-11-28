@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 74_endui.js
- * Version : r3.166.0  (2026-11-27)　r3.166.0：結局走向改成行旅繪圖同款和紙面板：天候卡（只有圖示＋晴／雨／霧）、寶珠碎片 12 章、
+ * Version : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改「寶珠之玉」：每格畫手繪勾玉（依玉的顏色）、被奪貼黑符、追回金框，下方標玉名
+ * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：結局走向改成行旅繪圖同款和紙面板：天候卡（只有圖示＋晴／雨／霧）、寶珠碎片 12 章、
  *           羈絆三卡（小雪好感／人妖羈絆／心結，下方只用章數小牌提示）、妖怪之友（8 位頭目好感 Lv＋鬼族）；選單位置改到「角色 › 結局走向」，行旅繪圖也能切過來。
  * 舊版    : r3.32.0  (2026-11-17)
  * 變更    : r3.32.0 新增。選單「地圖 › 結局走向」頁＋頭目委託計入人妖羈絆。
@@ -63,13 +64,14 @@
     ctx.fillStyle = sky; G.rr(X + 1, yy + 1, cw - 2, ch - 2, 6); ctx.fill(); weather(X + cw * 0.36, yy + ch * 0.48, 34 * fs, s.end);
     G.txt(WN[s.end], X + cw * 0.74, yy + ch * 0.46, 34, INK, 'center', G.FONT_S, 900); G.txt('天　候', X + cw * 0.74, yy + ch * 0.78, 10, INK2, 'center', G.FONT_S, 900);
     ctx.fillStyle = SHU; G.rr(X + cw - 22, yy + 8, 14, 14, 3); ctx.fill();
-    if (G.SHARD) { const sx = X + cw + 12, sw = W - cw - 12; card(sx, yy, sw, ch); G.txt('寶珠碎片', sx + 12, yy + 18 * fs, 13, INK, 'left', G.FONT_S, 900);
+    if (G.SHARD) { const sx = X + cw + 12, sw = W - cw - 12; card(sx, yy, sw, ch); G.txt('寶珠之玉', sx + 12, yy + 18 * fs, 13, INK, 'left', G.FONT_S, 900);
       const z = G.SHARD.count(); G.txt('守 ' + z.safe + '　獻 ' + z.given + '　奪 ' + z.stolen, sx + sw - 12, yy + 18 * fs, 11, z.majin ? SHU : INK2, 'right', G.FONT, 800);
       const n = 12, gap = 5, pw = Math.min(40 * fs, (sw - 24 - gap * (n - 1)) / n), py = yy + 40 * fs;
       for (let i = 1; i <= n; i++) { const k = G.SHARD.shardOf(i), px = sx + 12 + (i - 1) * (pw + gap), cx = px + pw / 2, cy = py + pw * 0.55, r = pw * 0.36;
-        ctx.fillStyle = k === 'safe' ? '#4a86c0' : k === 'given' ? '#c99a3a' : k === 'stolen' ? SHU : 'rgba(91,70,54,.14)'; ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.25); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r * 1.25); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.fill();
-        if (k) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.05); ctx.lineTo(cx + r * 0.4, cy - r * 0.2); ctx.lineTo(cx, cy); ctx.closePath(); ctx.fill(); }
-        G.txt(NUM[i], cx, py + pw * 1.35 + 6, 9, i <= c ? INK2 : 'rgba(91,70,54,.4)', 'center', G.FONT_S, 900); }
+        const J = G.SHARD.JW && G.SHARD.JW[i], AFX = G.AFX, rc = G.JW && G.JW.get(i), drawn = J && AFX && (k === 'stolen' ? AFX.fr('x2_obj', 'obj_talisman_black', 0, cx, cy, { size: r * 2.7, by: 'w', ang: -Math.PI / 2 }) : AFX.fr('x2_ling', 'fx_magatama', 0, cx, cy, { size: r * 2.4, tint: k === 'given' ? '90,130,220' : k ? J.col : '150,140,130', a: k ? 1 : 0.3 }));   /* r3.238.0：手繪勾玉／黑符 */
+        if (!drawn) { ctx.fillStyle = k === 'safe' ? '#4a86c0' : k === 'given' ? '#c99a3a' : k === 'stolen' ? SHU : 'rgba(91,70,54,.14)'; ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.25); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r * 1.25); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.fill(); }
+        if (rc && rc.rec) { ctx.strokeStyle = '#c99a3a'; ctx.lineWidth = 1.5; G.rr(px + 1, cy - r * 1.4, pw - 2, r * 2.8, 4); ctx.stroke(); }
+        G.txt(J ? J.k : NUM[i], cx, py + pw * 1.35 + 6, 9, i <= c ? INK2 : 'rgba(91,70,54,.4)', 'center', G.FONT_S, 900); }
       const by2 = yy + ch - 22 * fs, bw2 = sw - 24; bar(sx + 12, by2, bw2, Math.min(G.SHARD.TH, z.stolen), 0, G.SHARD.TH + 1, [[G.SHARD.TH, SHU]]); }
     yy += ch + 18;
     /* 三條好感 */

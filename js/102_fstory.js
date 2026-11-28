@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.125.0  (2026-11-26)　r3.125.0：潮汐也套用第 10 章新插入的 B 段地圖（W_R10_03B／06B）
+ * Version : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
+ * 舊版    : r3.125.0  (2026-11-26)　r3.125.0：潮汐也套用第 10 章新插入的 B 段地圖（W_R10_03B／06B）
  * 舊版    : r3.62.0  (2026-11-24)
  * 變更    : r3.62.0 新增。F 項目第一批：
  *           1. 寶珠碎片：每章一片。章節頭目打倒時結算——壞抉擇（頭目變強的那一邊）＝被道摩奪走；第 10 章獻給海神＝獻；其他＝守住。
@@ -24,19 +25,23 @@
     const ck = CK[c]; if (!ck || !C(ck)) return 'safe';   // 沒做抉擇的章節不算被奪
     const f = Q.bossMod[map]; let m = null; try { m = f && f(); } catch (e) {} if (m && ((m.hp || 1) > 1 || (m.atk || 1) > 1)) return 'stolen'; return 'safe'; }
   function count() { const z = { safe: 0, given: 0, stolen: 0 }; for (let c = 1; c <= 12; c++) { const s = shardOf(c); if (s) z[s]++; } z.stolen += Math.min(3, F().domaLost || 0); z.majin = z.stolen >= TH; return z; }
-  const majin = () => count().majin;
+  const majin = () => (G.JW ? G.JW.count() : count()).majin;   /* r3.238.0：改由 173 的寶珠之玉計算 */
   G.SHARD = { TH, count, shardOf, majin, show: () => !!(F().ch6 || count().stolen) };
   if (G.BOSS) { const oe0 = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { oe0 && oe0(enc); try { const id = SC.id; for (let c = 1; c <= 12; c++) { if ((HUB.bossOf ? HUB.bossOf(c) : '') !== id) continue;
+      if (G.JW) { G.JW.settle(c, true); continue; }   /* r3.238.0：交給 173（玉的演出） */
       G.STORY.later(240, () => { const s = shardOf(c); if (!s || F()['shard_' + c]) return; F()['shard_' + c] = 1; G.SAVE.markDirty(); const z = count();
         G.UI.banner('寶珠碎片（第 ' + c + ' 章）', s === 'safe' ? '守住了。小雪把它收進了護符裡' : s === 'given' ? '獻給了海神，道摩拿不走' : '被道摩的式神奪走了……（被奪 ' + z.stolen + '／' + TH + '）');
         if (z.majin && !F().majinSeen) { F().majinSeen = 1; G.STORY.later(300, () => G.UI.banner('道摩的魔化開始了', '被奪走的碎片太多了……他正在變成別的東西')); } }); } } catch (e) { console.warn('shard', e); } }; }
   /* 道摩軍世界事件沒打完就離開 → 多被奪一片 */
   let lastEv = null; const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const ev = G.EV && G.EV.cur;
-    if (ev && !ev.done && (ev.k === 'doma' || ev.wk === 'doma' || /道摩/.test(ev.n || '')) && !ev.war) { F().domaLost = Math.min(3, (F().domaLost || 0) + 1); G.SAVE.markDirty(); G.STORY.later(60, () => G.UI.toast('道摩軍帶著一片寶珠碎片離開了（被奪 ' + count().stolen + '／' + TH + '）')); }
+    const isD = ev && (ev.k === 'doma' || ev.wk === 'doma' || /道摩/.test(ev.n || '')) && !ev.war;
+    if (G.JW && isD) { if (!ev.done) G.JW.army(); else if (!ev._jw) { ev._jw = 1; G.JW.armyWin(); } }   /* r3.238.0：沒打完＝帶走一顆玉；打完＝追回一顆（每章 1 次） */
+    else if (ev && !ev.done && (ev.k === 'doma' || ev.wk === 'doma' || /道摩/.test(ev.n || '')) && !ev.war) { F().domaLost = Math.min(3, (F().domaLost || 0) + 1); G.SAVE.markDirty(); G.STORY.later(60, () => G.UI.toast('道摩軍帶著一片寶珠碎片離開了（被奪 ' + count().stolen + '／' + TH + '）')); }
     en0(id); try { onEnter(id); } catch (e) { console.warn('fstory', e); } };
   /* ---------- 2. 魔化道摩 ---------- */
   function doma() { const D = G.BOSS && G.BOSS.DEF && G.BOSS.DEF.doma; if (!D) return setTimeout(doma, 100); if (D._f) return; D._f = 1;
-    const in0 = D.init; D.init = function (enc) { in0.apply(this, arguments); enc.majin = majin(); if (enc.majin) { for (const u of enc.units || []) { u.hp = u.hpMax = Math.round(u.hpMax * 1.3); } G.STORY.later(80, () => G.UI.banner('道摩', '寶珠的碎片……在我體內燒著')); } };
+    const in0 = D.init; D.init = function (enc) { in0.apply(this, arguments); enc.majin = majin(); { const ns = G.JW ? G.JW.count().stolen : 0; if (ns) for (const u of enc.units || []) { u.hp = u.hpMax = Math.round(u.hpMax * (1 + 0.06 * ns)); } }   /* r3.238.0：每顆被奪的玉，道摩血量 +6% */
+      if (enc.majin) { for (const u of enc.units || []) { u.hp = u.hpMax = Math.round(u.hpMax * 1.3); } G.STORY.later(80, () => G.UI.banner('道摩', '寶珠的碎片……在我體內燒著')); } };
     const dir0 = D.director; D.director = function (enc) { const v = enc.v, e = (enc.units || [])[0];
       if (!enc.majin && e && e.st !== 'dead' && v && !v.cor) { if (v.yield) { if (G.t - v.yield >= 150) { v.cor = 1; e.inv = 0; e.hp = 0; e.st = 'dead'; e.t = 0; } return; }
         if (e.hp < e.hpMax * 0.5) { v.yield = G.t; v.corT = 1; e.inv = 999; e.mv = null; for (const k of v.kids || []) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } if (G.BOSS.tg) G.BOSS.tg.length = 0;

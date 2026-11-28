@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.225.0  (2026-11-28)　r3.225.0：任務經驗改成升級所需的 70%／30%
+ * Version : r3.238.0  (2026-11-28)　r3.238.0：抉擇選項可加 ok() 條件（不符合就不顯示）
+ * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：任務經驗改成升級所需的 70%／30%
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：匯出 Q.avail
  * 舊版    : r3.131.0  (2026-11-27)　r3.131.0：新增 fn 自訂步驟（進圖執行一次）
  * 舊版    : r3.130.0  (2026-11-27)　r3.130.0：任務步驟支援 skip()（跨章抉擇可省略步驟）
@@ -132,7 +133,7 @@
   }
   Q.build = build;
   function talk(q, step) { const lines = typeof step.lines === 'function' ? step.lines() : (step.lines || []);
-    if (step.t === 'choice') { const ch = step.opts.map(o => ({ label: o.label, then: (typeof o.lines === 'function' ? o.lines() : (o.lines || [])).concat([act(() => { qc()[step.key] = o.v; G.SAVE.markDirty(); o.on && o.on(); })]) }));
+    if (step.t === 'choice') { const ch = step.opts.filter(o => !o.ok || o.ok()).map(o =>   /* r3.238.0：選項可加 ok() 條件 */ ({ label: o.label, then: (typeof o.lines === 'function' ? o.lines() : (o.lines || [])).concat([act(() => { qc()[step.key] = o.v; G.SAVE.markDirty(); o.on && o.on(); })]) }));
       G.DLG.start(lines.concat([{ choice: ch }]), () => next(q)); return; }
     G.DLG.start(lines, () => next(q)); }
   /* 護送：跟隨 NPC 在步驟所在地圖之間持續出現 */
