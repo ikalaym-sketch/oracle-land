@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 168_wfx.js
- * Version : r3.236.0  (2026-11-28)　r3.236.0：薙刀普攻：刀光較深的綠、葉片沿刀弧甩出、收刀時刀尖留一團旋轉的葉子
+ * Version : r3.237.0  (2026-11-28)　r3.237.0：野太刀普攻改用手繪火焰月牙刀光＋火舌＋火焰命中；長槍突刺／橫掃改用手繪雷光＋槍身纏雷＋雷擊命中（圖集 x2_wn）
+ * 舊版    : r3.236.0  (2026-11-28)　r3.236.0：薙刀普攻：刀光較深的綠、葉片沿刀弧甩出、收刀時刀尖留一團旋轉的葉子
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀水突刺（低探用）；長槍招式也用普攻的突刺與槍擺；邊移動邊揮的招式也換新軌跡；薙刀普攻葉片放大
  * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式（12 招）的揮砍軌跡也改用普攻的新畫法（打刀／野太刀／薙刀；秘傳不變）
  * 舊版    : r3.230.0  (2026-11-28)　r3.230.0：弧線可給技／特技用（o.free），匯出 arc
@@ -23,6 +24,8 @@ G.WFX = (function () {
     nodachi: { c: '196,104,62', hi: '250,206,130', in: 0.38, R: 1.85, A: 0.72, dur: 5, seq: [[-2.25, 0.95, 0.95, -0.1], [-2.85, 0.5, 0.4, 0], [1.05, -2.0, 0.9, 0.1], [-2.5, 1.15, 1, -0.05]] },
     naginata: { c: '112,188,132', hi: '222,248,214', in: 0.7, R: 2.05, A: 0.9, dur: 5, pole: 1, seq: [[-2.6, 0.6, 0.42, 0], [0.85, -2.45, 0.42, 0], [-2.05, 0.95, 0.9, -0.1], [-3.7, 2.2, 0.4, 0]] },
     yari: { c: '198,182,236', hi: '240,232,255', ac: '146,108,232', in: 0.82, R: 2.0, A: 0.85, dur: 4, seq: [] } };
+  /* r3.237.0：野太刀／長槍的手繪普攻素材（圖集 x2_wn，第一次揮刀才下載；還沒載好那一下用原本的程式畫法） */
+  const W2 = 'x2_wn', AF = () => G.AFX, wn = c => { const F = AF(); return !!(F && F.ok(W2, c)); }, wp = (c, o) => { const F = AF(); return !!(F && F.play(W2, c, o)); };
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4);
   const stepOf = () => { const n = (G.H.act && G.H.act.name) || ''; const m = /(\d)\D*$/.exec(n); return /finisher_2/.test(n) && wid() === 'naginata' ? 2 : /finish|fin/.test(n) ? 3 : m ? Math.min(2, Math.max(0, +m[1] - 1)) : -1; };
   function band(ctx, P, h, t, Rin, Rout, col, hi, A) { const N = 20, sp = h - t; if (Math.abs(sp) < 0.03) return;
@@ -72,10 +75,21 @@ G.WFX = (function () {
     if (wk === 'katana') { const ice = false; for (let i = 0; i < (ice ? 5 : 10); i++) { const big = Math.random(); L.push({ q: rnd(0.25, 1), rr: rnd(0.8, 1.02), vx: rnd(0.6, 2.4), vy: rnd(-1.3, 0.2), s: 0.045 + 0.13 * big * big, k: 'drop', life: rnd(14, 24), out: rnd(0.3, 1.4) }); }
       if (ice) { for (let i = 0; i < 9; i++) L.push({ q: 0.12 + i / 9 * 0.86 + rnd(-0.03, 0.03), rr: 1, vx: 0, vy: 0, s: rnd(0.16, 0.34), tilt: rnd(-0.35, 0.35), k: 'spike', life: rnd(18, 26), stay: 1 }); for (let i = 0; i < 6; i++) L.push({ q: rnd(0.3, 1), rr: rnd(0.85, 1), vx: rnd(0.3, 1.2), vy: rnd(-0.9, -0.1), s: rnd(0.05, 0.085), r0: rnd(0, TAU), sp: rnd(-0.35, 0.35), k: 'ice', life: rnd(18, 26), late: 8 }); } }
     if (wk === 'yari') for (let i = 0; i < 3; i++) L.push({ q: rnd(0.4, 1), rr: rnd(0.8, 1.05), vx: 0, vy: 0, s: rnd(0.16, 0.3), seed: Math.random() * 1e3, k: 'bolt', life: rnd(5, 8) });
+    const spr = wk === 'nodachi' ? wn('nd_slash') : wk === 'yari' ? wn('yr_bolt2') : false;
+    if (spr) { const R = Rk * k, cy0 = y - (o.cy === undefined ? 0.55 : o.cy) * k, sg = Math.sign(span) || 1, P0 = (a, r) => { const lx = Math.cos(a) * r, ly = Math.sin(a) * r * sq; return [o.x + (lx * cs - ly * sn) * f, cy0 + (lx * sn + ly * cs)]; };
+      const tan = (a, r) => { const e1 = P0(a - 0.08 * sg, r), e2 = P0(a + 0.08 * sg, r); return [e2[0] - e1[0], e2[1] - e1[1]]; };
+      for (let i = L.length - 1; i >= 0; i--) if (L[i].k === (wk === 'nodachi' ? 'flame' : 'bolt')) L.splice(i, 1);
+      if (wk === 'nodachi') { const heavy = st === 3 || !!o.heavy, rr = R * 0.72, s2 = Math.min(Math.abs(span), 2.6), E0 = P0(a1 - sg * s2, rr), E1 = P0(a1, rr), Mid = P0(a1 - sg * s2 / 2, rr), M = [(E0[0] + E1[0]) / 2 * 0.65 + Mid[0] * 0.35, (E0[1] + E1[1]) / 2 * 0.65 + Mid[1] * 0.35], T = [E1[0] - E0[0], E1[1] - E0[1]], cr = T[0] * (Mid[1] - M[1]) - T[1] * (Mid[0] - M[0]), ch = Math.hypot(T[0], T[1]);
+        wp(heavy ? 'nd_slash2' : 'nd_slash', { x: M[0], y: M[1], size: Math.max(1.35 * k, Math.min(2.2 * k, ch * 1.2)), by: 'w', ang: (() => { const hx = Math.sign(T[0]) || f, ar = Math.max(-0.75, Math.min(0.75, Math.atan2(T[1], Math.abs(T[0])))); return hx > 0 ? ar : Math.PI - ar; })(), sy: cr < 0 ? -1 : 1, tpf: 4, hold: 2 });   /* 角度限制在水平上下 43° 內，避免變成一條直線 */   /* 月牙刀光：前緣白金、尾端燒成火邊 */
+        const n = heavy ? 4 : st === 1 ? 2 : 3, wide = heavy || st === 1;
+        for (let i = 0; i < n; i++) { const q = 0.3 + 0.6 * i / Math.max(1, n - 1), b = heavy ? [o.x + f * k * (0.55 + 0.32 * i), y] : P0(a0 + span * q, R * rnd(0.6, 0.9));
+          wp(wide ? 'fl_wide' : 'fl_tongue', { x: b[0], y: b[1], size: k * (wide ? 0.6 : 0.42), by: wide ? 'w' : 'h', anc: 'b', tpf: 3, delay: Math.round(dur * q * 0.8) + 2, flip: Math.random() < 0.5 }); } }   /* 火舌（第四段：地面竄起一排寬火） */
+      else for (const q of [0.45, 0.75, 1]) { const b = P0(a0 + span * q, R * 0.95), T = tan(a0 + span * q, R);
+        wp('yr_bolt2', { x: b[0], y: b[1], size: k * 0.75, by: 'w', ang: Math.atan2(T[1], T[0]), sy: Math.random() < 0.5 ? -1 : 1, tpf: 2, delay: Math.round(dur * q * 0.8) }); } }   /* 長槍橫掃：沿槍尖弧線貼短雷光 */
     add(dur + 40, 'o', (ctx, u) => { const cx = o.follow ? G.H.x : o.x, cy = y - (o.cy === undefined ? 0.55 : o.cy) * k, R = Rk * k;
       const P = (a, r) => { const lx = Math.cos(a) * r, ly = Math.sin(a) * r * sq; return [cx + (lx * cs - ly * sn) * f, cy + (lx * sn + ly * cs)]; };
       const hq = ease(u / dur), h = a0 + span * hq, fade = u > dur ? Math.max(0, 1 - (u - dur) / 9) : 1, tt = u > dur ? h - tl * fade : h - tl * Math.min(1, hq * 1.5), t = span > 0 ? Math.max(a0, tt) : Math.min(a0, tt);
-      if (fade > 0) { const iceK = false; band(ctx, P, h, t, R * w.in, R, iceK ? '208,236,252' : w.c, w.hi, w.A * (0.3 + 0.7 * fade));
+      if (fade > 0) { const iceK = false; if (!(spr && wk === 'nodachi')) band(ctx, P, h, t, R * w.in, R, iceK ? '208,236,252' : w.c, w.hi, w.A * (0.3 + 0.7 * fade));
         if (wk === 'katana' && !iceK) { const N = 26, sp2 = h - t; ctx.fillStyle = 'rgba(150,200,240,' + 0.55 * fade + ')'; ctx.beginPath(); for (let i2 = 0; i2 <= N; i2++) { const q = i2 / N, aa = t + sp2 * q, wv = 1 + (0.035 + 0.05 * q) * Math.sin(q * 17 + u * 0.9) + 0.03 * Math.sin(q * 41 - u * 1.3), p2 = P(aa, R * (1.0 + 0.07 * q) * wv); i2 ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1]); } for (let i2 = N; i2 >= 0; i2--) { const q = i2 / N, p2 = P(t + sp2 * q, R * 0.97); ctx.lineTo(p2[0], p2[1]); } ctx.closePath(); ctx.fill();
           ctx.strokeStyle = 'rgba(244,252,255,' + 0.8 * fade + ')'; ctx.lineWidth = Math.max(0.8, k * 0.014); ctx.beginPath(); for (let i2 = Math.floor(N * 0.45); i2 <= N; i2++) { const q = i2 / N, aa = t + sp2 * q, wv = 1 + (0.035 + 0.05 * q) * Math.sin(q * 17 + u * 0.9) + 0.03 * Math.sin(q * 41 - u * 1.3), p2 = P(aa, R * (1.0 + 0.07 * q) * wv); i2 > Math.floor(N * 0.45) ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1]); } ctx.stroke(); }
         if (w.pole) { const P2 = (a, r) => P(a + Math.PI, r * 0.38); band(ctx, P2, h, span > 0 ? Math.max(a0, h - tl * 0.5) : Math.min(a0, h - tl * 0.5), R * 0.86, R, w.c, w.hi, w.A * 0.3 * fade);
@@ -97,13 +111,16 @@ G.WFX = (function () {
     const WL = [], nW = 3 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < nW; i++) WL.push({ t0: i * 1.1, p0: rnd(0.02, 0.28), len: rnd(0.55, 0.95) * k, sp: rnd(0.2, 0.32) * k, dy: rnd(-0.16, 0.16) * k, bend: rnd(0.05, 0.13) * k * (Math.random() < 0.5 ? -1 : 1), w: rnd(0.022, 0.034) * k, life: rnd(8, 11) });
     const BL = []; for (let i = 0; i < 4; i++) BL.push({ t0: 1 + i * 0.8, p: rnd(0.75, 1.04), dy: rnd(-0.1, 0.1) * k, s: rnd(0.16, 0.3) * k, seed: Math.random() * 1e3, life: rnd(6, 10) }); const SB = Math.random() * 1e3;
     const D = []; for (let i = 0; i < 4; i++) D.push({ vx: rnd(0.5, 1.6), vy: rnd(-0.8, -0.2), s: rnd(0.03, 0.05) });
+    const spr = wn('yr_bolt'); if (spr) { WL.length = 0; BL.length = 0;   /* r3.237.0：手繪雷光取代程式畫的折線 */
+      wp('yr_coil', { x: hx + f * reach * 0.3, y: hy, size: reach * 0.7, by: 'w', flip: f < 0, tpf: 2, a: 0.85 });
+      wp('yr_bolt', { x: hx + f * reach, y: hy, size: reach * 1.05, by: 'w', anc: [0.04, 0.5], flip: f > 0, tpf: 2, hold: 1, delay: 1 }); }
     add(20, 'o', (ctx, u) => { const ex = ease(u / 2), tx = hx + f * reach * ex, a = u < 4 ? 1 : Math.max(0, 1 - (u - 4) / 6);
       for (const d of D) { const al = Math.max(0, 1 - u / 16) * 0.4; ctx.fillStyle = 'rgba(190,172,150,' + al + ')'; ctx.beginPath(); ctx.arc(o.x - f * d.vx * u * 1.2, y + d.vy * u * 0.6, d.s * k * (1 + u / 10), 0, TAU); ctx.fill(); }
       for (const s2 of SL) { const v = u - s2.t0; if (v < 0 || v > 6) continue; const al = (1 - v / 6) * 0.6, x1 = hx - f * (s2.x0 + s2.sp * v), x2 = x1 - f * s2.len, g = ctx.createLinearGradient(x1, 0, x2, 0); g.addColorStop(0, 'rgba(' + w.c + ',' + al + ')'); g.addColorStop(1, 'rgba(' + w.c + ',0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x1, x2), hy + s2.dy, Math.abs(x2 - x1), Math.max(1.2, k * 0.02)); }
       for (const l of WL) { const v = u - l.t0; if (v < 0 || v > l.life) continue; const al = Math.sin(Math.PI * Math.min(1, v / l.life)) * 0.8; streak(ctx, hx + f * (reach * l.p0 + l.sp * v), hy + l.dy, l.len, l.bend * (1 - v / l.life * 0.4), l.w, w.c, al, f); }
       if (a > 0) { const g = ctx.createLinearGradient(tx - f * 1.3 * k, 0, tx, 0); g.addColorStop(0, 'rgba(' + w.ac + ',0)'); g.addColorStop(0.6, 'rgba(' + w.c + ',' + 0.7 * a + ')'); g.addColorStop(1, 'rgba(' + w.hi + ',' + 0.95 * a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx - f * 1.3 * k, hy); ctx.lineTo(tx - f * 0.2 * k, hy - 0.045 * k); ctx.lineTo(tx, hy); ctx.lineTo(tx - f * 0.2 * k, hy + 0.045 * k); ctx.closePath(); ctx.fill();
         if (u >= 1 && u < 6) { const s3 = k * 0.26 * (1 - Math.abs(u - 3) / 3.2); ctx.fillStyle = 'rgb(' + w.hi + ')'; ctx.beginPath(); ctx.moveTo(tx - s3, hy); ctx.quadraticCurveTo(tx, hy, tx, hy - s3 * 0.5); ctx.quadraticCurveTo(tx, hy, tx + s3, hy); ctx.quadraticCurveTo(tx, hy, tx, hy + s3 * 0.5); ctx.quadraticCurveTo(tx, hy, tx - s3, hy); ctx.fill(); } }
-      if (u >= 1 && u < 4) bolt(ctx, hx + f * reach * 0.55, hy, reach * 0.42, SB + Math.floor(u / 2) * 3.1, (1 - (u - 1) / 3) * 0.8, f > 0 ? 0 : Math.PI);
+      if (!spr && u >= 1 && u < 4) bolt(ctx, hx + f * reach * 0.55, hy, reach * 0.42, SB + Math.floor(u / 2) * 3.1, (1 - (u - 1) / 3) * 0.8, f > 0 ? 0 : Math.PI);
       for (const b of BL) { const v = u - b.t0; if (v < 0 || v > b.life) continue; bolt(ctx, hx + f * reach * b.p, hy + b.dy, b.s, b.seed + Math.floor(v / 2) * 7.3, 1 - v / b.life); } }); }
   /* 命中：各武器主題的小碎光（取代原本整片的冰晶狀爆開） */
   function hit(e, z, pw) { const wk = wid(), w = WP[wk]; if (!w || !e) return false; const k = K(e.y), x = e.x, y = e.y - z * k - (e.lz || 0), f = G.H.face, n = Math.min(7, 3 + Math.round(pw * 1.5)), L = [];
@@ -112,6 +129,8 @@ G.WFX = (function () {
       else if (wk === 'katana') L.push({ k: 'drop', s: rnd(0.04, 0.1), vx: 1, out: 0, tv: [Math.cos(a) * sp * 0.66, Math.sin(a) * sp * 0.66 - 0.5], ov: [0, 0], life: rnd(12, 18) });
       else if (wk === 'yari') L.push(i < 3 ? { k: 'bolt', s: rnd(0.16, 0.3), seed: Math.random() * 1e3, vx: 0, vy: 0, life: rnd(5, 8), dx: rnd(-0.15, 0.25) * k * f, dy: rnd(-0.2, 0.2) * k } : { k: 'dot', s: rnd(0.014, 0.024), c: Math.random() < 0.5 ? '#e8dcff' : '#a886f6', vx: Math.cos(a) * sp * 1.3, vy: Math.sin(a) * sp, life: 12 });
       else L.push({ s: rnd(0.045, 0.075), c: Math.random() < 0.3 ? '#e3d38c' : '#a9cf9e', r0: rnd(0, TAU), sp: rnd(-0.3, 0.3), vx: Math.cos(a) * sp * 0.8, vy: Math.sin(a) * sp * 0.6 - 0.5, life: rnd(18, 28) }); }
+    const hs = wk === 'nodachi' ? 'fire_hit' : wk === 'yari' ? 'yr_hit' : null;   /* r3.237.0：野太刀／長槍命中改用手繪爆光 */
+    if (hs && G.t - (hit.t || -9) > 3) hit.n = 0; if (hs && hit.n < 2 && wn(hs) && wp(hs, { x, y, size: k * (wk === 'nodachi' ? 0.5 : 0.45) * (0.85 + 0.15 * Math.min(2, pw)), tpf: 2, ang: rnd(-0.4, 0.4) }) && (hit.n++, hit.t = G.t, 1)) for (let i = L.length - 1; i >= 0; i--) if (L[i].k === 'flame' || L[i].k === 'bolt') L.splice(i, 1);
     add(30, 'o', (ctx, u) => { for (const l of L) { const a = Math.max(0, 1 - u / l.life); if (a <= 0) continue;
         if (l.k === 'drop') part(ctx, l, x + l.tv[0] * 1.5 * u, y + l.tv[1] * 1.5 * u + 0.04 * u * u, u, a, k, f);
         else if (l.k === 'bolt') part(ctx, l, x + l.dx, y + l.dy, u, a, k, f);
