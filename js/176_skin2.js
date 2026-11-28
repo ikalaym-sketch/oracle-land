@@ -1,0 +1,91 @@
+/* ============================================================
+ * 檔名    : 176_skin2.js
+ * Version : r3.248.0  (2026-11-29)　r3.248.0：新增。外觀「斯特恩」「蒙特」（只換外觀，招式／特效／判定照目前武器）
+ * 內容    : ・角色 › 職業 清單（里歐上面）多兩格；任一難度通關一次後解鎖（同里歐）。右側：預覽＋「換此外觀」。
+ *           ・選用後任何武器都顯示這個外觀；職業不變。換回其他職業外觀／開里歐＝自動關掉。
+ *           ・圖集 a/p/sk_sterne、sk_mont（原圖 0.75 倍、腳底定位點對齊）；refH＝站立身高；畫出來站立身高＝主角實際身高（HERO_H×0.87，實測主角待機頭頂），所有動作同一倍率，不逐格縮放。
+ *           ・動作對應：待機／走／跑；普攻 1～3 段＝attack_1～3；招式依類型（突進類＝attack_3、範圍揮掃＝attack_2、架式／施放＝cast、射擊＝attack_1）；
+ *             受擊＝hurt；閃身＝jump_start；空中＝air；對話中站著＝talk。動作長度跟著招式本身時間播完（不改招式節奏）。
+ * 依賴    : 03_actors（drawHero）、12_anim（G.ANIM）、16_growth（GROW.jd／setSkin／portrait）、08_menu（M.PAGE['職業']）、145_leon（職業頁包裝）。
+ * ============================================================ */
+(function () {
+  'use strict';
+  const ctx = G.ctx, H = G.H, SC = G.SC, A = G.ANIM, TK = 1000 / 60, M = G.MENU, GR = G.GROW;
+  if (!GR || !M) return;
+  const IDS = { sterne: { n: '斯特恩', key: 'sk_sterne', fac: '長劍', desc: '紅披風的劍士。換上後，任何武器都會顯示這個外觀（招式與特效不變）。' },
+    mont: { n: '蒙特', key: 'sk_mont', fac: '龍首槍', desc: '白毛披肩的槍兵。換上後，任何武器都會顯示這個外觀（招式與特效不變）。' } };
+  const F = () => G.SAVE.data.flags || {};
+  let clT = -1e9, clV = false;
+  const unlocked = () => { if (Math.abs(G.t - clT) >= 120) { clT = G.t; const f = F(); clV = !!f.gameClear || Object.keys(f).some(k => /^clear_/.test(k) && f[k]); } return clV || !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock); };
+  const cur = () => { const s = GR.jd().skin; return IDS[s] ? s : null; };
+  const leonOn = () => !!(G.LEON && G.LEON.on && G.LEON.on());
+  const unit = id => { const k = IDS[id].key, u = A.get(k); if (!u) A.load(k).catch(() => {}); return u; };
+  const on = () => { const id = cur(); return id && unlocked() && !leonOn() ? unit(id) : null; };
+
+  /* ---------- 動作對應 ---------- */
+  const B3 = /^(dash|charge|behind|blink|leap|line|pierce|back|side|cross|lunge|thrust)$/, B2 = /^(spin|sweep|multi|frenzy|orbit|wave|storm|turn|nova|tenchi)$/,
+    BC = /^(stance|buff|zone|seal|rain|thunder|trap|mark|qi|sun|hold|pull|bomb|shard|sk|summon)$/;
+  function clipOf(u) { const a = H.act, ac = u.act;
+    if ((H.hop || 0) > 2) return [ac.air, H.ms, 0];
+    if (a) { const k = a.kind, dur = Math.max(1, a.T * TK), t = H.t * TK;
+      if (k === 'hurt') return [ac.hurt, t, dur];
+      if (k === 'dodge') return [ac.jump_start, t, dur];
+      if (k === 'dash') return [ac.run, H.t * TK, 0];
+      if (k === 'atk') return [ac['attack_' + ((((H.combo || 0) % 3) + 3) % 3 + 1)] || ac.attack_1, t, dur];
+      const b = typeof a.beh === 'string' ? a.beh : '', wid = G.WPN.curId();
+      const r = B3.test(b) ? ac.attack_3 : B2.test(b) ? ac.attack_2 : BC.test(b) ? ac.cast : b === 'shot' || b === 'throw' || wid === 'teppo' || wid === 'yumi' ? ac.attack_1 : k === 'ult' ? ac.attack_3 : ac.attack_1;
+      if (a.beh && a.T * TK > A.dur(r) * 1.4) return [r, t % A.dur(r), 0];   /* 長時間招式：原速播完一輪後停在原地循環 */
+      return [r, t, dur]; }
+    if (H.recov > 0 && H._skLast) return H._skLast;
+    if (H.st === 'walk') return [H.run ? ac.run : ac.walk, H.ms, 0];
+    if (G.DLG && G.DLG.active && G.DLG.active()) return [ac.talk, H.ms, 0];
+    return [ac.idle, H.ms, 0]; }
+
+  function shadow(x, y, w) { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); }
+  /* 主角原本的圖：頭頂實際約在 HERO_H 的 0.87（打刀 54／長槍 56／野太刀 57，HERO_H 64）；新外觀站立身高對齊到同一高度 */
+  const HK = 0.87;
+  const dh0 = G.drawHero;
+  G.drawHero = function () { const u = on(); if (!u) return dh0.apply(this, arguments);
+    const s = SC.depth(H.y), c = clipOf(u), r = c[0] || u.act.idle, fr = A.frameAt(r, c[1], c[2] || undefined);
+    if (H.act) H._skLast = [r, r.loop ? c[1] : 1e9, 0];
+    const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0, blink = H.inv > 0 && H.st === 'hurt' && (G.t >> 2) % 2;
+    shadow(H.x, H.y, 15 * s);
+    A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (u.refH || 130) * HK, H.face < 0, blink ? 0.45 : 1); };
+  /* 殘影／分身用的主角圖（有的話也換） */
+  G.SKIN2 = { on, cur, IDS, frame() { const u = on(); if (!u) return null; const c = clipOf(u); return { u, fr: A.frameAt(c[0] || u.act.idle, c[1], c[2] || undefined), sc: G.HERO_H / (u.refH || 130) * HK }; } };
+
+  /* ---------- 頭像：沒有專屬頭像，用主角原本的 ---------- */
+  const pt0 = GR.portrait; GR.portrait = function () { if (cur()) { if (G.IMG.face_soma0) G.IMG.face_soma = G.IMG.face_soma0; return; } return pt0.apply(this, arguments); };
+  /* 換外觀：選這兩個時不去下載職業外觀圖；開里歐時關掉 */
+  const ss0 = GR.setSkin; GR.setSkin = function (id) { const r = ss0.apply(this, arguments); if (IDS[id]) { unit(id); G.UI.toast('外觀：' + IDS[id].n); } return r; };
+
+  /* ---------- 選單：角色 › 職業 清單（里歐上面兩格） ---------- */
+  const T = (s, x, y, sz, c, al, w) => G.txt(s, x, y, sz, c || G.C.ink, al || 'left', G.FONT, w || 600);
+  function panel(id, x, y, w, h) { const U = M.ui, C = G.C, d = IDS[id]; ctx.fillStyle = '#16100f'; ctx.fillRect(x, y, w, h); U.box(x, y, w, h); U.hit(x, y, w, h, () => {});
+    if (!unlocked()) { T('？？？', x + w / 2, y + h * 0.35, 18, C.gold, 'center', 900); T('任一難度通關一次後解鎖', x + w / 2, y + h * 0.35 + 34, 12, C.sub, 'center'); return; }
+    let yy = y + 20; T(d.n + '（外觀）', x + 14, yy, 16, C.gold, 'left', 900);
+    const used = cur() === id && !leonOn(), bw = Math.round(104 * Math.max(1, G.FS()));
+    U.button(x + w - bw - 10, yy - 12, bw, 26, used ? '外觀使用中' : '換此外觀', used ? null : () => { if (leonOn() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin(id); }, used ? 'main' : '');
+    yy += 24; ctx.font = `600 ${11 * G.FS()}px ${G.FONT}`; for (const l of G.wrap(d.desc, w - 28)) { T(l, x + 14, yy, 11, C.ink, 'left', 600); yy += 17 * G.FS(); }
+    if (used) { yy += 4; U.button(x + 14, yy, bw + 20, 26, '換回原本外觀', () => GR.setSkin('samurai'), ''); yy += 34; }
+    /* 預覽：待機＋三段普攻輪播 */
+    const u = unit(id), py = y + h - 16, ph = Math.min(h - (yy - y) - 30, 170); if (!u || ph < 60) { if (!u) T('載入中…', x + w / 2, py - 40, 11, C.sub, 'center'); return; }
+    const seq = ['idle', 'attack_1', 'attack_2', 'attack_3', 'cast'], tt = performance.now(), per = 1600, n = Math.floor(tt / per) % seq.length, rec = u.act[seq[n]];
+    const fr = A.frameAt(rec, rec.loop ? tt % per : (tt % per) * 1.2), sc = ph * 0.78 / u.refH;
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 2, yy, w - 4, py - yy + 8); ctx.clip(); shadow(x + w * 0.42, py, 22); A.draw(u, fr, x + w * 0.42, py, sc, false, 1); ctx.restore(); }
+  const pj0 = M.PAGE['職業'];
+  if (pj0) M.PAGE['職業'] = function (x, y, w, h) { const ul = unlocked(), j = GR.jd(), sel = IDS[M.sel.job] ? M.sel.job : null, add = [];
+    for (const id in IDS) { const fk = { id, n: ul ? IDS[id].n : '？？？', fac: '外觀' + id, max: 0, req: ul ? null : [id, 1, 1], ab: [], trait: ['—', ''] }; GR.JOBS.push(fk); GR.JB[id] = fk; add.push(id); }
+    const lv0 = {}; for (const id of add) { lv0[id] = j.lv[id]; j.lv[id] = 0; }   /* 0 級：不算進職業總等級 */
+    /* 清單文字：「外觀xx系・Lv 0／0」→ 外觀說明；緊接的狀態「已滿級」→ 使用中／可換 */
+    const tx0 = G.txt; let rowId = null; G.txt = function (t) { if (typeof t === 'string') { const m = /^外觀(\w+)系・Lv 0／0$/.exec(t);
+        if (m && IDS[m[1]]) { rowId = m[1]; arguments[0] = '外觀（' + IDS[m[1]].fac + '）・只換外觀'; }
+        else if (rowId && t === '已滿級') { arguments[0] = cur() === rowId && !leonOn() ? '使用中' : '可換'; rowId = null; } } return tx0.apply(this, arguments); };
+    const rq0 = GR.reqText; GR.reqText = function (job) { return job && IDS[job.id] ? '任一難度通關' : rq0.call(GR, job); };
+    const ro0 = GR.reqOk; if (ro0) GR.reqOk = function (job) { return job && IDS[job.id] ? ul : ro0.call(GR, job); };
+    try { pj0.apply(this, arguments); }
+    finally { G.txt = tx0; for (const id of add) { const i = GR.JOBS.findIndex(q => q.id === id); if (i >= 0) GR.JOBS.splice(i, 1); delete GR.JB[id]; if (lv0[id] === undefined) delete j.lv[id]; else j.lv[id] = lv0[id]; } GR.reqText = rq0; if (ro0) GR.reqOk = ro0; }
+    if (sel) { const lw = Math.min(280, w * 0.44); if (M.area) M.area = M.area.filter(a => a.key !== 'job'); panel(sel, x + lw + 10, y, w - lw - 10, h); } };
+  /* 換職業不影響外觀；開里歐時（里歐的 setSkin 包裝）不會碰到這裡 */
+  setInterval(() => { try { if (G.SAVE.data && cur() && unlocked()) unit(cur()); } catch (e) { } }, 5000);   /* 存檔載入後預先下載 */
+})();
