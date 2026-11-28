@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 111_katana_fx.js
- * Version : r3.232.0  (2026-11-28)　r3.232.0：招式的刀光改走 168_wfx 的新軌跡（秘傳不變）
+ * Version : r3.235.0  (2026-11-28)　r3.235.0：打刀招式的突刺改走水突刺、不出冰晶
+ * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式的刀光改走 168_wfx 的新軌跡（秘傳不變）
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：普攻的刀光、突刺光、命中碎光改走 168_wfx
  * 舊版    : r3.194.0  (2026-11-28)　和弓普攻命中光效縮小（妖怪不再整隻染金）
  * 舊版    : r3.190.0  (2026-11-28)　和弓命中改用射穿表現（KF.pierce 金色）
@@ -121,7 +122,7 @@
     if (o.motes !== 0) c_mLine(o.x, y, o.z || 0.55, o.ang, o.len, o.motes || 8, dur + (life - dur) * 0.5); }
   function c_mLine(x, y, z, ang, len, n, delay) { const k = K(y); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5; motes(x + Math.cos(ang) * t * len * k, y, z - Math.sin(ang) * t * len, 1, { sp: 0.6, life: 22, stag: delay }); } }
   /* ---------- 突刺光：尖錐由身前射出 ---------- */
-  function stab(o) { if (G.WFX && G.WFX.norm()) return G.WFX.stab(o); const C = cur, x3 = X3(); if (x3) o = Object.assign({}, o, { w: (o.w || 0.12) * 1.7, life: Math.round((o.life || 12) * 1.3) });   /* r3.172.0：突刺光加粗（踏步引刃、一息截隙原本只剩一條細線） */ const y = o.y, k = K(y), dur = o.dur || 3, life = o.life || 12;
+  function stab(o) { if (G.WFX && G.WFX.norm()) return G.WFX.stab(o); if (G.WFX && G.WFX.mv && G.WFX.mv() && G.WPN.curId() === 'katana') return G.WFX.wstab(o);   /* r3.235.0：打刀招式的突刺（低探）改成水突刺 */ const C = cur, x3 = X3(); if (x3) o = Object.assign({}, o, { w: (o.w || 0.12) * 1.7, life: Math.round((o.life || 12) * 1.3) });   /* r3.172.0：突刺光加粗（踏步引刃、一息截隙原本只剩一條細線） */ const y = o.y, k = K(y), dur = o.dur || 3, life = o.life || 12;
     add(life + 4, 'o', (ctx, u) => { const ext = eo5(cl(u / dur, 0, 1)), fade = u <= dur ? 1 : cl(1 - (u - dur) / (life - dur), 0, 1), L = o.len * k * (0.25 + 0.75 * ext), b = L * 0.85 * ei2(1 - fade), w = (o.w || 0.12) * k * (0.4 + 0.6 * fade);
       if (fade <= 0) return; ctx.translate(o.x + o.f * 0.25 * k, y - (o.cy || 0.45) * k); ctx.scale(o.f, 1); ctx.rotate(o.ang || 0);
       ctx.globalCompositeOperation = 'screen'; for (const t of [0.35, 0.65, 0.92]) spr(ctx, C.T.gd, L * t, 0, w * 5, w * 4, 0.35 * fade);
@@ -164,7 +165,7 @@
       G.txt && G.txt('架', H.x, H.y - 1.28 * k, 11, 'rgba(' + (x3 ? C.hot : C.lite) + ',' + e + ')', 'center', G.FONT_S, 900); });
     add(life, 'g', (ctx, u) => { const k = K(H.y), e = Math.min(1, u / 5) * Math.min(1, (life - u) / 6); ctx.globalCompositeOperation = 'screen'; spr(ctx, C.T.gm, H.x, H.y, k * 1.3, k * 0.4, 0.35 * e); }); }
   /* ---------- 緩速：敵人腳下冰霧＋冰晶光點上飄（跟著敵人） ---------- */
-  function frost(e, life) { const C = cur; add(life, 'o', (ctx, u) => { if (!e || e.st === 'dead' || !G.E.includes(e)) return; const k = K(e.y), a = Math.min(1, u / 4) * Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen'; spr(ctx, C.T.gd, e.x, e.y - 0.1 * k, k * 0.9, k * 0.3, 0.35 * a);
+  function frost(e, life) { if (G.WFX && G.WFX.mv && G.WFX.mv() && G.WPN.curId() === 'katana') return;   /* r3.235.0：打刀招式不再出冰晶 */ const C = cur; add(life, 'o', (ctx, u) => { if (!e || e.st === 'dead' || !G.E.includes(e)) return; const k = K(e.y), a = Math.min(1, u / 4) * Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen'; spr(ctx, C.T.gd, e.x, e.y - 0.1 * k, k * 0.9, k * 0.3, 0.35 * a);
       for (let i = 0; i < 7; i++) { const ph = ((u * 0.025 + i / 7) % 1); spr(ctx, C.T.mote, e.x + Math.sin(i * 2.4) * 0.3 * k, e.y - ph * 0.9 * k, k * 0.07 * (1 - ph), 0, a * (1 - ph)); } }); }
   /* ---------- 雷：鋸齒漸細＋外暈；每 2 格重抖 ---------- */
   function bolt(x0, y0, x1, y1, life, w, br) { const C = cur, x3 = X3(); if (x3) w = (w || 3) * 1.8;   /* r3.173.0：雷光加粗＋墨邊＋白熱芯（原本細到看不見） */ const segs = 9, len = Math.hypot(x1 - x0, y1 - y0); let pts = null, seed = -1;

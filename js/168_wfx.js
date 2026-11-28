@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 168_wfx.js
- * Version : r3.232.0  (2026-11-28)　r3.232.0：招式（12 招）的揮砍軌跡也改用普攻的新畫法（打刀／野太刀／薙刀；秘傳不變）
+ * Version : r3.235.0  (2026-11-28)　r3.235.0：打刀水突刺（低探用）；長槍招式也用普攻的突刺與槍擺；邊移動邊揮的招式也換新軌跡；薙刀普攻葉片放大
+ * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式（12 招）的揮砍軌跡也改用普攻的新畫法（打刀／野太刀／薙刀；秘傳不變）
  * 舊版    : r3.230.0  (2026-11-28)　r3.230.0：弧線可給技／特技用（o.free），匯出 arc
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：新增。四把近戰武器的普攻新畫法（試作頁第五版定案）
  * 內容    : 打刀／野太刀／薙刀／長槍的普攻特效：
@@ -63,7 +64,7 @@ G.WFX = (function () {
   function arc(o, Rk0) { const w = WP[wid()] || WP.katana, st = o.free ? -1 : stepOf(), pre = st >= 0 && w.seq[st] ? w.seq[st] : null,   /* r3.230.0：o.free＝技／特技用，不套普攻的弧，可自訂 dur */ y = o.y, k = K(y), f = o.f || o.face || 1;
     const a0 = pre ? pre[0] : o.a0, a1 = pre ? pre[1] : o.a1, sq = pre ? pre[2] : (o.sq === undefined ? 0.6 : o.sq), rot = pre ? pre[3] : (o.rot || 0), Rk = pre ? w.R * (st === 3 ? 1.08 : 1) : Math.max(Rk0, w.R * 0.8), dur = o.free && o.dur ? o.dur : w.dur + (st === 3 ? 1 : 0), cs = Math.cos(rot), sn = Math.sin(rot);
     const span = a1 - a0, tl = Math.min(Math.abs(span), 2.3) * Math.sign(span), L = [], wk = wid();
-    if (wk === 'naginata') for (let i = 0; i < 7; i++) L.push({ q: rnd(0.2, 1), vx: rnd(0.4, 1.4), vy: rnd(-0.9, -0.2), sp: rnd(-0.3, 0.3), r0: rnd(0, TAU), s: rnd(0.05, 0.08), c: Math.random() < 0.3 ? '#e3d38c' : '#a9cf9e' });
+    if (wk === 'naginata') for (let i = 0; i < 8; i++) L.push({ q: rnd(0.2, 1), vx: rnd(0.4, 1.4), vy: rnd(-0.9, -0.2), sp: rnd(-0.3, 0.3), r0: rnd(0, TAU), s: Math.random() < 0.3 ? rnd(0.1, 0.13) : rnd(0.07, 0.095),   /* r3.235.0：葉片放大約 1.4 倍、多一片 */ c: Math.random() < 0.3 ? '#e3d38c' : '#a9cf9e' });
     if (wk === 'nodachi') { for (let i = 0; i < 8; i++) { const big = Math.random(); L.push({ q: 0.18 + i / 8 * 0.8 + rnd(-0.04, 0.04), rr: rnd(0.5, 1), vx: rnd(0.0, 0.25), vy: rnd(-0.5, -0.15), s: 0.14 + 0.24 * big, wd: rnd(0.5, 1.25), ht: rnd(0.75, 1.7), ph: rnd(0, TAU), sw: rnd(0.25, 0.75), fq: rnd(0.45, 1.2), wl: rnd(1.6, 3.4), lean: rnd(0.5, 1.4), k: 'flame', life: rnd(14, 26) }); }
       for (let i = 0; i < 4; i++) L.push({ q: rnd(0.5, 1), rr: rnd(0.7, 1), vx: rnd(0.8, 2.0), vy: rnd(-1.2, 0.2), s: rnd(0.016, 0.03), c: Math.random() < 0.5 ? '#ffd28a' : '#ff9a4a', k: 'dot', life: 16 }); }
     if (wk === 'katana') { const ice = false; for (let i = 0; i < (ice ? 5 : 10); i++) { const big = Math.random(); L.push({ q: rnd(0.25, 1), rr: rnd(0.8, 1.02), vx: rnd(0.6, 2.4), vy: rnd(-1.3, 0.2), s: 0.045 + 0.13 * big * big, k: 'drop', life: rnd(14, 24), out: rnd(0.3, 1.4) }); }
@@ -87,7 +88,7 @@ G.WFX = (function () {
   const slide = (f, k, n, d) => { let sl = n; const go = () => { if (sl-- > 0) { const nx = G.H.x + f * d * k; if (G.SC.walkable(nx, G.H.y)) G.H.x = nx; G.STORY.later(1, go); } }; go(); };
   const head = (ctx, x, y, f, L, Wd, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = 'rgb(' + col + ')'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - f * L * 0.35, y - Wd); ctx.lineTo(x - f * L, y); ctx.lineTo(x - f * L * 0.35, y + Wd); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; };
   function thrust(o) { const w = WP.yari, f = o.face || o.f || 1, y = o.y, k = K(y), reach = Math.max(o.len || 1.8, w.R) * k, hx = o.x + f * 0.1 * k, hy = y - (o.cy || 0.55) * k;
-    ghost(); slide(f, k, 3, 0.08);
+    if (!o.ns) { ghost(); slide(f, k, 3, 0.08); }   /* r3.235.0：招式呼叫時不額外往前滑（招式自己有位移） */
     const SL = []; for (let i = 0; i < 4; i++) SL.push({ dy: rnd(-0.6, 0.3) * k, x0: rnd(-0.3, 0.5) * k, len: rnd(0.4, 0.9) * k, sp: rnd(0.18, 0.3) * k, t0: i * 0.8 });
     const WL = [], nW = 3 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < nW; i++) WL.push({ t0: i * 1.1, p0: rnd(0.02, 0.28), len: rnd(0.55, 0.95) * k, sp: rnd(0.2, 0.32) * k, dy: rnd(-0.16, 0.16) * k, bend: rnd(0.05, 0.13) * k * (Math.random() < 0.5 ? -1 : 1), w: rnd(0.022, 0.034) * k, life: rnd(8, 11) });
     const BL = []; for (let i = 0; i < 4; i++) BL.push({ t0: 1 + i * 0.8, p: rnd(0.75, 1.04), dy: rnd(-0.1, 0.1) * k, s: rnd(0.16, 0.3) * k, seed: Math.random() * 1e3, life: rnd(6, 10) }); const SB = Math.random() * 1e3;
@@ -113,7 +114,20 @@ G.WFX = (function () {
         else part(ctx, l, x + (l.k === 'flame' ? l.vx * u : l.vx * u * 1.2), y + l.vy * u + (l.k === 'flame' ? 0 : 0.04 * u * u), u, a, k, f); } }); return true; }
   const norm = () => { const A = G.H.act; return !!(A && A.mvx && A.mvx.norm && WP[wid()]); };
   /* r3.232.0：招式（12 招）也用普攻的新軌跡（秘傳不變）——主角正在出的動作不是普攻、也不是技／特技／奧義，且是打刀／野太刀／薙刀 */
-  const mv = o => { const A = G.H.act, w = wid(); if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w] || w === 'yari') return false;   /* 秘傳維持原樣 */ if (o && !o.follow && Math.abs((o.x || 0) - G.H.x) > 4) return false; const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
+  const isMv = () => { const A = G.H.act, w = wid(); if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w]) return false; const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
+  const mvy = () => wid() === 'yari' && isMv();   /* r3.235.0：長槍的招式也用普攻的突刺與槍擺 */
+  const mv = o => { const A = G.H.act, w = wid(); if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w] || w === 'yari') return false; if (o && !o.follow && Math.abs((o.x || 0) - G.H.x) > K(G.H.y) * 1.2) return false;   /* 秘傳維持原樣；r3.235.0：邊移動邊揮的招式（反旋）也算 */ const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
   const msmear = o => arc(Object.assign({}, o, { free: 1, dur: Math.max(3, Math.min(8, o.dur || 4)), sq: o.sq === undefined ? 0.6 : o.sq }), o.r || 1.2);
-  return { norm, mv, msmear, hit, WP, arc, smear: o => arc(o, o.r || 1.2), swing: o => arc(Object.assign({}, o, { sq: o.sq || 1 }), o.R || 1.7), spear: thrust, stab: o => thrust(Object.assign({ len: (o.len || o.r || 1.3) }, o)) };
+  /* r3.235.0：打刀的水突刺（低探）：細長、前尖後細的水刃，外層一圈晃動的水膜，刀尖噴出水珠、點出一圈水紋 */
+  function wstab(o) { const w = WP.katana, f = o.f || o.face || 1, y = o.y, k = K(y), reach = (o.len || 1.6) * k * 1.05, hx = o.x + f * 0.15 * k, hy = y - (o.cy === undefined ? 0.5 : o.cy) * k, life = 18, sd = Math.random() * 1e3;
+    const DR = []; for (let i = 0; i < 9; i++) { const big = Math.random(); DR.push({ t0: rnd(1, 4), vx: rnd(0.8, 2.6), vy: rnd(-1.2, 0.2), s: 0.04 + 0.08 * big * big, life: rnd(12, 20) }); }
+    add(life + 20, 'o', (ctx, u) => { const ex = ease(u / 2.2), L = reach * ex, a = u < 6 ? 1 : Math.max(0, 1 - (u - 6) / (life - 6)), tx = hx + f * L;
+      if (a > 0) { const N = 22, wid0 = 0.075 * k, wob = q => 1 + (0.08 + 0.12 * q) * Math.sin(q * 13 + u * 1.1 + sd) + 0.05 * Math.sin(q * 31 - u * 1.5);
+        ctx.fillStyle = 'rgba(150,200,240,' + 0.5 * a + ')'; ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = i / N, x = hx + f * L * q, h = wid0 * 1.7 * (1 - q * 0.85) * wob(q); i ? ctx.lineTo(x, hy - h) : ctx.moveTo(x, hy - h); } for (let i = N; i >= 0; i--) { const q = i / N, x = hx + f * L * q, h = wid0 * 1.5 * (1 - q * 0.85) * wob(q + 0.3); ctx.lineTo(x, hy + h); } ctx.closePath(); ctx.fill();
+        const g = ctx.createLinearGradient(hx, 0, tx, 0); g.addColorStop(0, 'rgba(' + w.c + ',0)'); g.addColorStop(0.45, 'rgba(' + w.c + ',' + 0.8 * a + ')'); g.addColorStop(1, 'rgba(' + w.hi + ',' + a + ')'); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(hx, hy - wid0 * 0.55); ctx.quadraticCurveTo(hx + f * L * 0.7, hy - wid0 * 0.75, tx, hy); ctx.quadraticCurveTo(hx + f * L * 0.7, hy + wid0 * 0.7, hx, hy + wid0 * 0.5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(246,252,255,' + 0.85 * a + ')'; ctx.lineWidth = Math.max(0.8, k * 0.012); ctx.beginPath(); ctx.moveTo(hx + f * L * 0.35, hy - wid0 * 0.3); ctx.quadraticCurveTo(hx + f * L * 0.8, hy - wid0 * 0.35, tx, hy); ctx.stroke(); }
+      if (u >= 2 && u < 16) { const q = (u - 2) / 14; ctx.save(); ctx.translate(hx + f * reach, hy); ctx.scale(0.45, 1); ctx.strokeStyle = 'rgba(200,232,252,' + 0.8 * (1 - q) + ')'; ctx.lineWidth = Math.max(1, k * 0.03 * (1 - q)); ctx.beginPath(); ctx.arc(0, 0, k * (0.1 + 0.3 * q), 0, TAU); ctx.stroke(); ctx.restore(); }
+      for (const d of DR) { const v = u - d.t0; if (v < 0 || v > d.life) continue; const al = 1 - v / d.life, l = { s: d.s, tv: [f, 0], ov: [0, -1], vx: d.vx, out: -d.vy, k: 'drop' }; part(ctx, l, hx + f * reach + f * d.vx * v * 1.6, hy + d.vy * v + 0.05 * v * v, v, al, k, f); } }); }
+  return { norm, mv, mvy, wstab, msmear, hit, WP, arc, smear: o => arc(o, o.r || 1.2), swing: o => arc(Object.assign({}, o, { sq: o.sq || 1 }), o.R || 1.7), spear: thrust, stab: o => thrust(Object.assign({ len: (o.len || o.r || 1.3) }, o)) };
 })();
