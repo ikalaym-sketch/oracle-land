@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 45_boss_mini.js
- * Version : r3.36.1  （r3.36.1：天空四聖獸放大 2.2～2.6 倍、招式範圍 ×1.5；r3.20.3：小頭目／隱藏王預兆延長 35%）
+ * Version : r3.251.0  (2026-11-28)　r3.251.0：小頭目（三兄弟等）待機調站位：起步／停下遲滯、面向主角、轉身延遲 0.2 秒（不再原地左右掉頭）
+ * 舊版    : r3.36.1  （r3.36.1：天空四聖獸放大 2.2～2.6 倍、招式範圍 ×1.5；r3.20.3：小頭目／隱藏王預兆延長 35%）
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。副本小頭目共用招式模板＋10 隻小頭目（兩兩一組）＋晴明召喚用的頭目分身。
@@ -86,7 +87,10 @@
     if (e.mcd > 0) e.mcd--;
     if (e.mcd <= 0 && !mates.some(u => u.mv) && d < want * 1.6) { const L = (md.pick ? md.pick(e) : md.moves).filter(s => s.t !== 'shift' || d < HH() * 1.5); if (L.length) { const s = L[Math.floor(Math.random() * L.length)]; begin(e, 'mini', { s }); if (md.onPick) md.onPick(e, s); e.mcd = S(rnd(1.4, 2.2) * (md.cdK || 1)); return true; } }
     const side = (e.idx % 2 ? 1 : -1) * 30;
-    if (Math.abs(d - want) > HH() * 0.5) { const wn = walkN(e); if (e.an !== wn) play(e, wn, true); walkTo(e, H.x - sgn(H.x - e.x) * want, H.y + side, md.spd || 1.8); } else { const iN = idleN(e); if (e.an !== iN) play(e, iN, true); toward(e); }
+    const off = Math.abs(d - want); if (e._mv ? off > HH() * 0.15 : off > HH() * 0.7) {   /* r3.251.0：遲滯＋調站位時面向主角（原本走一步停一步、原地左右掉頭） */
+      e._mv = 1; const wn = walkN(e); if (e.an !== wn) play(e, wn, true); const f0 = e.face, far = Math.abs(H.x - e.x) > HH() * 3.5; if (walkTo(e, H.x - sgn(H.x - e.x) * want, H.y + side, md.spd || 1.8)) e._mv = 0; if (!far) e.face = f0; }
+    else { e._mv = 0; const iN = idleN(e); if (e.an !== iN) play(e, iN, true); }
+    { const tw = Math.abs(H.x - e.x) > 12 ? sgn(H.x - e.x) : e.face; if (tw !== e.face && !(e._mv && Math.abs(H.x - e.x) > HH() * 3.5)) { if ((e._ft = (e._ft || 0) + 1) > 12) { e.face = tw; e._ft = 0; } } else e._ft = 0; }
     return true; }
   function director(enc) { const v = enc.v; v.t = (v.t || 0) + 1;
     if (v.bindT > 0) { v.bindT--; if (v.px !== undefined) { H.x = v.px; H.y = v.py; } } v.px = H.x; v.py = H.y; for (const s of v.mshots || []) s.t++; v.mshots = (v.mshots || []).filter(s => s.t < s.life);

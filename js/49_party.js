@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.223.0  (2026-11-28)　r3.223.0：汐音移動改用滑行／衝刺動作
+ * Version : r3.251.0  (2026-11-28)　r3.251.0：夥伴戰鬥中調位置不再原地左右掉頭（面向敵人、左右差很小不轉、轉身延遲 0.2 秒）
+ * 舊版    : r3.223.0  (2026-11-28)　r3.223.0：汐音移動改用滑行／衝刺動作
  * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：夥伴跟隨主角裝備 60%、升階改 Lv25／50 並加能力
  * 舊版    : r3.144.0  (2026-11-27)　r3.144.0：夥伴放招的名字改成左邊頭像血條旁的泡泡（統一字色、無符號；大連攜外框閃一下），頭上的字拿掉
  * 舊版    : r3.59.0  （r3.59.0：招式 noFit 不壓縮事件時點）　r3.58.0：出招名字依定位上色、大連攜字級 18
@@ -142,9 +143,11 @@
       // 自主技：情境符合就放
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       const want = def.ranged ? def.keep : def.reach * 0.8, dx = e.x - P.x, d = dist(e, P);
-      if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -H.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); }
-      else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); }
-      else { P.face = Math.sign(dx) || P.face; if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = def.atkCd; return; } }
+      const f0 = P.face, near = Math.abs(dx) < want * 2.2 + 40;   /* r3.251.0：戰鬥中小幅調位置時面向敵人（不跟著走路方向轉）；左右差很小時不轉身、要維持 0.2 秒才轉 */
+      if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -H.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); if (near) P.face = f0; }
+      else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); P.face = f0; }
+      if (near) { const tw = Math.abs(dx) > 12 ? Math.sign(dx) : P.face; if (tw !== P.face) { if ((P._ft = (P._ft || 0) + 1) > 12) { P.face = tw; P._ft = 0; } } else P._ft = 0; }
+      if (!(d > want + 30 || Math.abs(e.y - P.y) > 26) && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = def.atkCd; return; } }
     } else {
       if (!(P.cd.auto > 0) && def.autoIdle && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       // 換邊延遲：主角持續朝新方向 24 格（0.4 秒）才換到另一側，避免急轉時穿身亂竄

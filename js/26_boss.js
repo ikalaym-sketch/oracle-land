@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.146.0  (2026-11-27)　r3.146.0：頭目血條移到畫面上方中央
+ * Version : r3.251.0  (2026-11-28)　r3.251.0：頭目沒出招時不再原地左右掉頭：起步／停下遲滯、調站位面向主角、轉身延遲 0.2 秒
+ * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：頭目血條移到畫面上方中央
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：預警調淡（底色約減半、圖示平常 30%，出手前才亮）
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：友軍頭目模式：B.allyStart／allyEnd，用原本招式打敵人（目標＝最近敵人、傷害依主角攻擊、對頭目減半），友軍不畫預警、不推主角、召喚招式不生怪；敵方頭目範圍招也會打到友軍；九尾分身類招式友軍不用
  * 舊版    : r3.96.0  (2026-11-26)　r3.96.0：出招間隔倍率 enc.ck 小於 1 也生效（狂暴、第二型態）
@@ -229,8 +230,9 @@
     const enc = e.enc, L = alive(enc), i = L.indexOf(e), side = e.x >= H.x ? 1 : -1;
     const tx = H.x + side * HH() * (2.4 + 0.9 * i), ty = H.y + [0, -34, 34][i % 3];   // 各自站位，不疊在一起
     const d = Math.hypot(tx - e.x, (ty - e.y) * 1.4);
-    if (d > 24) { if (e.an !== 'run') play(e, 'run', true); walkTo(e, tx, ty, 2.2); } else if (e.an !== 'idle') play(e, 'idle', true);
-    if (e.an === 'idle' && Math.abs(H.x - e.x) > 4) e.face = sgn(H.x - e.x);
+    /* r3.251.0：起步／停下加遲滯（離站位 > 40 才走、< 8 才停），調整站位時一直面向主角（倒退走）；轉身要同一方向維持 12 格才轉（原本走一步停一步、原地左右掉頭） */
+    if (e._mv ? d > 8 : d > 40) { e._mv = 1; if (e.an !== 'run') play(e, 'run', true); const f0 = e.face; if (walkTo(e, tx, ty, 2.2)) e._mv = 0; if (d < HH() * 3) e.face = f0; } else { e._mv = 0; if (e.an !== 'idle') play(e, 'idle', true); }
+    const want = Math.abs(H.x - e.x) > 12 ? sgn(H.x - e.x) : e.face; if (want !== e.face && (e._mv ? d < HH() * 3 : true)) { if ((e._ft = (e._ft || 0) + 1) > 12) { e.face = want; e._ft = 0; } } else e._ft = 0;
   }
 
   function stepUnit(e) { const a0 = ALLY; ALLY = !!e.ally; try { stepUnit0(e); } finally { ALLY = a0; } }

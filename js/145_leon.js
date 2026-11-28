@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.250.0  (2026-11-28)　r3.250.0：職業頁的里歐職業技能改成「展開／收起」
+ * Version : r3.251.0  (2026-11-28)　r3.251.0：職業頁的里歐改成兩頁：特性＋人物動畫／職業技能，右下 ◀ 1／2 ▶ 切換
+ * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：職業頁的里歐職業技能改成「展開／收起」
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：提供殘影／分身用的里歐圖
  * 舊版    : r3.150.0  (2026-11-27)　r3.150.0：修正 r3.149.0 誤刪按鍵配置常數（里歐 技能／按鍵頁報錯）；轉職＝開啟里歐（換其他職業就離開）；按鍵選招依類別分組可展開／收起
  * 舊版    : r3.149.0  (2026-11-27)　r3.149.0：里歐職業技能（特性＋Lv15～100 共 7 項）；職業頁右側改成職業格式（外觀切換、特性、職業技能）
@@ -324,11 +325,19 @@
     const d = SAV(); let yy = y + 20;
     T('里歐（雙劍・晶術）', x + 14, yy, 16, C.gold, 'left', 900);
     const cc = GR.canChange(); U.button(x + w - 104, yy - 12, 94, 26, d.on ? '目前職業' : cc ? '轉職' : '需在神社', !d.on && cc ? () => { setOn(1); G.UI.toast('轉職為「里歐」'); } : null, d.on ? 'main' : cc ? '' : 'off'); yy += 22;   // r3.150.0：轉職＝開啟里歐（外觀＋招式＋職業技能）
-    T('Lv ' + d.lv + '／' + CAP + (d.lv < CAP ? '　經驗 ' + d.exp + '／' + need(d.lv) : '') + '　招式點數 ' + d.pt, x + 14, yy, 11, C.sub); yy += 18; T('招式在 武器 › 技能／按鍵 設定', x + 14, yy, 10, C.dim); yy += 22;
-    ctx.font = `700 ${11 * fs()}px ${G.FONT}`; for (const l of G.wrap('特性【雙劍晶術】TP 回復 +20%、晶術傷害 +10%（只在此職業生效）', w - 28)) { T(l, x + 14, yy, 11, C.ink, 'left', 700); yy += 18 * fs(); } yy += 6;
-    { const n = LJ.filter(a => d.lv >= a[0]).length, op = !!ST.lj, bh = Math.round(28 * fs()); U.button(x + 14, yy - 4, w - 28, bh, '職業技能　已學會 ' + n + '／' + LJ.length + '　' + (op ? '▲ 收起' : '▼ 展開'), () => { ST.lj = !ST.lj; }, op ? 'main' : ''); yy += bh + 12; if (!op) return; }   /* r3.250.0：職業技能改成點開才顯示（原本整串太長） */
+    T('Lv ' + d.lv + '／' + CAP + (d.lv < CAP ? '　經驗 ' + d.exp + '／' + need(d.lv) : '') + '　招式點數 ' + d.pt, x + 14, yy, 11, C.sub); yy += 20;
+    /* r3.251.0：兩頁——第 1 頁＝特性＋人物動畫預覽、第 2 頁＝職業技能；右下角 ◀ 1／2 ▶ 切換（原本整串太長、展開會被擋住） */
+    const pg = ST.pg || 0, bh = Math.round(26 * fs()), bw = Math.round(34 * fs()), by = y + h - bh - 8, nL = LJ.filter(a => d.lv >= a[0]).length;
+    U.button(x + w - 10 - bw, by, bw, bh, '▶', () => { ST.pg = 1 - pg; }, ''); T((pg + 1) + '／2', x + w - 16 - bw - 18 * fs(), by + bh / 2 + 1, 12, C.sub, 'center', 700); U.button(x + w - 22 - bw * 2 - 36 * fs(), by, bw, bh, '◀', () => { ST.pg = 1 - pg; }, '');
+    T(pg ? '◀ 特性與外觀' : '職業技能（已學會 ' + nL + '／' + LJ.length + '）▶', x + 14, by + bh / 2 + 1, 11, C.dim, 'left', 600);
+    if (!pg) { T('招式在 武器 › 技能／按鍵 設定', x + 14, yy, 10, C.dim); yy += 20;
+      ctx.font = `700 ${11 * fs()}px ${G.FONT}`; for (const l of G.wrap('特性【雙劍晶術】TP 回復 +20%、晶術傷害 +10%（只在此職業生效）', w - 28)) { T(l, x + 14, yy, 11, C.ink, 'left', 700); yy += 18 * fs(); }
+      const u = A.get('lv_base'), ph = by - 10 - yy; if (!u) { T('載入中…', x + w / 2, yy + ph / 2, 11, C.sub, 'center'); return; } if (ph < 50) return;
+      const seq = ['idle', 'attack_1', 'attack_2', 'attack_3'], tt = performance.now(), per = 1600, rec = u.act[seq[Math.floor(tt / per) % seq.length]] || u.act.idle, fr = A.frameAt(rec, rec.loop ? tt % per : (tt % per) * 1.2), fx = x + w * 0.45, fy = by - 8;
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 2, yy, w - 4, by - yy); ctx.clip(); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(fx, fy, 24, 7, 0, 0, 6.283); ctx.fill(); A.draw(u, fr, fx, fy, ph * 0.86 / (REFH || 156), false, 1); ctx.restore(); return; }
+    T('職業技能　已學會 ' + nL + '／' + LJ.length, x + 14, yy, 12, C.gold, 'left', 900); yy += 22;
     for (const a of LJ) { const ok = d.lv >= a[0]; T('Lv' + a[0] + '　' + a[1], x + 14, yy, 11, ok ? C.gold : C.dim, 'left', 700);
-      ctx.font = `500 ${11 * fs()}px ${G.FONT}`; const L = G.wrap('【' + a[2] + '】' + a[3], w - 104); L.forEach((l, k) => T(l, x + 90, yy + k * 15 * fs(), 11, ok ? C.ink : C.dim, 'left', 500)); yy += Math.max(20, L.length * 15 + 5) * fs(); }
+      ctx.font = `500 ${11 * fs()}px ${G.FONT}`; const L = G.wrap('【' + a[2] + '】' + a[3], w - 104); L.forEach((l, k) => T(l, x + 90, yy + k * 15 * fs(), 11, ok ? C.ink : C.dim, 'left', 500)); yy += Math.max(19, L.length * 15 + 4) * fs(); }
   }
   const keyOf = c => { const d = SAV(), i = d.keys.findIndex(ch => ch.includes(c)); return i >= 0 ? i : d.sp[0] === c ? 3 : d.sp[1] === c ? 4 : d.ult === c ? 5 : -1; };
   /* ---------- r3.126.0：開里歐外觀時，武器 › 技能／按鍵 用與武器相同的版面 ---------- */
