@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 116_yari_fx.js
- * Version : r3.235.0  (2026-11-28)　r3.235.0：長槍招式的突刺與槍擺改用普攻的畫法
+ * Version : r3.249.1  (2026-11-28)　r3.249.1：r3.249.1：槍氣改手繪雷光（秘傳／奧義）
+ * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：秘傳／奧義的槍氣（槍陣、十字、蜻蛉翅、飛槍）改用普攻的手繪雷光
+ * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：長槍招式的突刺與槍擺改用普攻的畫法
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：技、特技與招式的畫法和八招的打法改走 169_yarifx；說明文字與冷卻更新（技 6→5 秒、特技 12→9 秒）
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：普攻突刺、槍擺改走 168_wfx
  * 舊版    : r3.190.0  (2026-11-28)　r3.190.0：KF.pierce 可指定顏色（給和弓用）
@@ -43,7 +45,8 @@
   function star(ctx, x, s, al, rot) { const C = P(); ctx.save(); ctx.translate(x, 0); ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, 0, 0, s * 2.2, s * 2.2, 0.7 * al); ctx.globalCompositeOperation = 'source-over'; ctx.rotate(rot || 0); ctx.fillStyle = rgba(C.lite, al);
     for (const [L, W] of [[s, s * 0.1], [s * 0.55, s * 0.08]]) { ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -W, L, 0); ctx.quadraticCurveTo(0, W, -L, 0); ctx.fill(); ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -W, L, 0); ctx.quadraticCurveTo(0, W, -L, 0); ctx.fill(); ctx.rotate(-Math.PI / 2); ctx.rotate(Math.PI / 4); } ctx.restore(); }
   /* ---------- 槍頭槍氣（素槍菱刃：直線刃、刃根內收、尖端銳利；後拖漸細氣尾；深金細邊壓輪廓） ---------- */
-  function tipQi(ctx, tx, al, HL, HW, TL) { if (al <= 0.01) return; const W0 = HW; HL *= 0.8; HW *= 0.58; const b = tx - HL;
+  function tipQi(ctx, tx, al, HL, HW, TL) { if (al <= 0.01) return;
+    if (G.WFX && G.WFX.hdx && G.WFX.hdx() && G.AFX && G.AFX.ok('x2_wn', 'yr_bolt')) { G.AFX.fr('x2_wn', 'yr_bolt', (G.t >> 1) % 4, tx, 0, { size: HL * 1.25, by: 'w', anc: [0.04, 0.5], flip: 1, a: al, add: 1 }); return; }   /* r3.249.0：秘傳／奧義的槍氣改用普攻的手繪雷光（原本白色槍形） */ const W0 = HW; HL *= 0.8; HW *= 0.58; const b = tx - HL;
     if (TL > 2) { spTrail(ctx, b - TL, b + HL * 0.1, W0 * 1.15, al, tx + HL * 0.2);   /* 氣尾 */
       const fl = Math.min(1, TL / HL); ctx.lineCap = 'round'; for (const [oy, l, wd] of [[-2.1, 0.95, 1], [1.8, 0.75, 0.9], [-3.6, 0.5, 0.6], [3.4, 0.4, 0.6]]) { const x1 = b + HL * 0.2, xa = x1 - TL * l; ctx.strokeStyle = rgba(DKI, 0.28 * fl * al); ctx.lineWidth = Math.max(1.2, W0 * 0.42 * wd); ctx.beginPath(); ctx.moveTo(xa, W0 * oy); ctx.lineTo(x1, W0 * oy * 0.8); ctx.stroke(); ctx.strokeStyle = rgba(WHT, 0.85 * fl * al); ctx.lineWidth = Math.max(0.8, W0 * 0.2 * wd); ctx.beginPath(); ctx.moveTo(xa, W0 * oy); ctx.lineTo(x1, W0 * oy * 0.8); ctx.stroke(); } }
     spHead(ctx, tx, al, HL, HW); }

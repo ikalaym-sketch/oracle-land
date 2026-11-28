@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 168_wfx.js
- * Version : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：秘傳、奧義（四把近戰；櫻花亂舞除外）的刀光／突刺改用普攻的新畫法（原本的描邊月牙、白色細線）
+ * Version : r3.249.1  (2026-11-28)　r3.249.1：r3.249.1：秘傳收招後 1 秒內延遲出現的斬擊也算秘傳（用普攻刀光）
+ * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：r3.249.0：秘傳、奧義（四把近戰；櫻花亂舞除外）的刀光／突刺改用普攻的新畫法（原本的描邊月牙、白色細線）
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：大車輪等轉一圈的招式改用手繪火環（nd_ring）；野太刀刀光前緣推到判定距離
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：野太刀普攻改用手繪火焰月牙刀光＋火舌＋火焰命中；長槍突刺／橫掃改用手繪雷光＋槍身纏雷＋雷擊命中（圖集 x2_wn）
  * 舊版    : r3.236.0  (2026-11-28)　r3.236.0：薙刀普攻：刀光較深的綠、葉片沿刀弧甩出、收刀時刀尖留一團旋轉的葉子
@@ -145,7 +146,7 @@ G.WFX = (function () {
   /* r3.232.0：招式（12 招）也用普攻的新軌跡（秘傳不變）——主角正在出的動作不是普攻、也不是技／特技／奧義，且是打刀／野太刀／薙刀 */
   const isMv = () => { const A = G.H.act, w = wid(); if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w]) return false; const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
   /* r3.249.0：秘傳與奧義（櫻花亂舞除外）的刀光也改用普攻畫法 */
-  const hdx = () => { const A = G.H.act; return !!(A && A.mvx && (A.mvx.hd || A.kind === 'ult') && WP[wid()] && !/sakura/.test(A.name || '')); };
+  let hdT = -1e9, hdW = null; const hdx = () => { const A = G.H.act, w = wid(); if (A && /sakura/.test(A.name || '')) { hdT = -1e9; return false; } if (A && A.mvx && (A.mvx.hd || A.kind === 'ult') && WP[w]) { hdT = G.t; hdW = w; return true; } return hdW === w && G.t - hdT < 70; };   /* 收招後延遲出現的爆發（1 秒內）也算 */
   const mvy = () => wid() === 'yari' && (isMv() || hdx());   /* r3.235.0：長槍的招式也用普攻的突刺與槍擺 */
   const mv = o => { const A = G.H.act, w = wid(); if (hdx()) return w !== 'yari'; if (!A || !A.mvx || A.mvx.norm || A.mvx.hiden || !WP[w] || w === 'yari') return false; if (o && !o.follow && Math.abs((o.x || 0) - G.H.x) > K(G.H.y) * 1.2) return false;   /* 秘傳維持原樣；r3.235.0：邊移動邊揮的招式（反旋）也算 */ const U = G.MV2 && G.MV2.U && G.MV2.U[w]; if (U) for (const k in U) if (U[k] === A.mvx.def) return false; return true; };
   const msmear = o => arc(Object.assign({}, o, { free: 1, dur: Math.max(3, Math.min(8, o.dur || 4)), sq: o.sq === undefined ? 0.6 : o.sq }), o.r || 1.2);
