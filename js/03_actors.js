@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.225.0  (2026-11-28)　r3.225.0：狒狒體型 1.35 → 1.0
+ * Version : r3.234.0  (2026-11-28)　r3.234.0：妖怪死後不再延遲很久才消失（倒地停留和攻擊停格共用同一個變數）
+ * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：狒狒體型 1.35 → 1.0
  * 舊版    : r3.221.0  (2026-11-28)　r3.221.0：敵人普攻命中停格 0.2 秒；打到主角有小擊退
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：敵人普攻起手放慢
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：里歐外型時殘影改用里歐的圖
@@ -337,7 +338,7 @@ G.ONI_RATIO = 1.38;
     if (e.delay > 0) { e.delay--; return; }
     e.t++; if (e.flash > 0) e.flash--;
     if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
-    if (e.st === 'dead') { if (e.hold === undefined) { const r = eRec(e, 'death', 'fall'); e.hold = r ? A.dur(r) / TK : 0; } e.alpha = Math.max(0, 1 - Math.max(0, e.t - e.hold) / 40); return; }
+    if (e.st === 'dead') { if (e.dHold === undefined) { const r = eRec(e, 'death', 'fall'); e.dHold = r ? Math.min(60, A.dur(r) / TK) : 0; } e.alpha = Math.max(0, 1 - Math.max(0, e.t - e.dHold) / 30); return; }   /* r3.234.0：倒地停留改用 e.dHold（原本和攻擊命中停格共用 e.hold＝200，出過手的妖怪死後要等 3 秒多才淡出）；最多停 1 秒、淡出 0.5 秒 */
     if (e.st === 'hurt') { if (e.t > 16) { e.st = 'walk'; e.t = 0; } return; }
     G.enemyDebStep && G.enemyDebStep(e);
     if (e.stun > 0) { e.stun--; return; }   // 暈眩／定身
