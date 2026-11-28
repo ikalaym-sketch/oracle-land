@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.240.0  (2026-11-28)　r3.240.0：章末封印檢查插入玉的台詞（依旗標）
+ * Version : r3.241.0  (2026-11-28)　r3.241.0：結局收尾改由 175 逐顆玉說；文也那句只在真結局出現
+ * 舊版    : r3.240.0  (2026-11-28)　r3.240.0：章末封印檢查插入玉的台詞（依旗標）
  * 舊版    : r3.239.0  (2026-11-29)　r3.239.0：守住／被奪／追回改用 174 的完整對話（含夥伴插話）；追回後要把玉交還給看守者（妖怪村）或小雪（神社）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：新增。寶珠之玉（取代原本只有一行橫幅的寶珠碎片）
  * 內容    : ・11 顆玉（風、水、狐火、雷、火、約、言、鬼、絲、潮、魂）＋第 12 格＝小雪。每章頭目倒下時結算一次並記下（之後不再變）：
@@ -132,10 +133,8 @@
     G.STORY.step = function () { st0(); try { nearReturn(); } catch (e) { console.warn('jw ret', e); } if (!ALT || SC.id !== 'hub_mountain' || (G.UI.near && !G.UI.near.amb)) return; const H = G.H; if (Math.hypot(H.x - ALT.x, (H.y - ALT.y) * 1.6) < 80) G.UI.near = { label: '寶珠祭壇', kind: 'look', run: talkAltar }; }; })();
   /* ---------- 後日談：玉回到各地 ---------- */
   (function hookEnd() { const ed = Q.by && Q.by.c12_end; if (!ed || !ed._final) return setTimeout(hookEnd, 300); if (ed._jw) return; ed._jw = 1; const st = ed.steps[0], l0 = st.lines;
-    st.lines = function () { const L = (typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []).slice(), z = count(), lost = []; for (let c = 1; c <= 11; c++) if (state(c) === 'stolen') lost.push(JW[c].n);
-      L.push(nar('（守住的 ' + z.safe + ' 顆玉，回到了各地看守者的手上。）'));
-      if (lost.length) L.push(nar('（被奪走的' + lost.join('、') + '，再也沒有回來。那些地方的風、水和火，偶爾還是會亂。）'));
-      if (C('c12_final') === 'share') L.push(say('文也', '《神諭之地記》的第一頁，我寫上了兩個名字：雪，還有小雪。……這一次，誰都不會被忘記。'));
+    st.lines = function () { const L = (typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []).slice();   /* r3.241.0：各地的收尾改由 175 依玉逐一說；這裡只留真結局的文也 */
+      if (C('c12_final') === 'share' && F().ending === 'true') L.push(say('文也', '《神諭之地記》的第一頁，我寫上了兩個名字：雪，還有小雪。……這一次，誰都不會被忘記。'));
       return L; }; })();
   /* ---------- 第 12 章由來段：對話擴寫（a/text）換掉台詞後，接回最前面 ---------- */
   (function hookOrigin(n) { n = n || 0; const q = Q.by && Q.by.c12_m4, T = G.TEXT; if (!q || !G.ORIGIN12 || !T || !(T.loaded || []).includes(12)) { if (n < 400) setTimeout(() => hookOrigin(n + 1), 150); else if (q && G.ORIGIN12) hookOrigin2(q); return; } hookOrigin2(q); })();
