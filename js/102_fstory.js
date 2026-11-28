@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
+ * Version : r3.244.0  (2026-11-28)　r3.244.0：r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
  * 舊版    : r3.125.0  (2026-11-26)　r3.125.0：潮汐也套用第 10 章新插入的 B 段地圖（W_R10_03B／06B）
  * 舊版    : r3.62.0  (2026-11-24)
  * 變更    : r3.62.0 新增。F 項目第一批：
@@ -43,7 +44,7 @@
     const in0 = D.init; D.init = function (enc) { in0.apply(this, arguments); enc.majin = majin(); { const ns = G.JW ? G.JW.count().stolen : 0; if (ns) for (const u of enc.units || []) { u.hp = u.hpMax = Math.round(u.hpMax * (1 + 0.06 * ns)); } }   /* r3.238.0：每顆被奪的玉，道摩血量 +6% */
       if (enc.majin) { for (const u of enc.units || []) { u.hp = u.hpMax = Math.round(u.hpMax * 1.3); } G.STORY.later(80, () => G.UI.banner('道摩', '寶珠的碎片……在我體內燒著')); } };
     const dir0 = D.director; D.director = function (enc) { const v = enc.v, e = (enc.units || [])[0];
-      if (!enc.majin && e && e.st !== 'dead' && v && !v.cor) { if (v.yield) { if (G.t - v.yield >= 150) { v.cor = 1; e.inv = 0; e.hp = 0; e.st = 'dead'; e.t = 0; } return; }
+      if (!enc.majin && e && e.st !== 'dead' && v && !v.cor) { if (v.yield) { if (G.t - v.yield >= 150) { v.cor = 1; e.inv = 0; e.hp = 0; e.st = 'dead'; e.t = 0; G.RPG.onKill(e); G.STORY.onKill(e); } return; }
         if (e.hp < e.hpMax * 0.5) { v.yield = G.t; v.corT = 1; e.inv = 999; e.mv = null; for (const k of v.kids || []) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } if (G.BOSS.tg) G.BOSS.tg.length = 0;
           G.UI.banner('道摩', '……夠了。碎片在你們手上，我成不了神。'); return; } }
       return dir0.apply(this, arguments); }; }
