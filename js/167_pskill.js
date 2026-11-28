@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 167_pskill.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：專長特效換成新補的手繪圖（石獅護盾、反震、嘲諷鈴、羽箭標記、遠射軌跡、狐火縛印、淨化紙符、破甲裂痕、鬼氣爆發、連鎖落雷、潮音護盾、治療水環、補刀斬光、前鬼後鬼爪）；茨木普攻第三段用新動作
+ * Version : r3.233.0  (2026-11-28)　r3.233.0：白丸護盾只用新圖（拿掉頂替用的金狛犬神鏡，原本兩個會同時出現）；縮成主角高度、80% 不透明、放主角前方並跟著轉向；放招時顯示 1 秒，之後擋下攻擊才跳出來
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：專長特效換成新補的手繪圖（石獅護盾、反震、嘲諷鈴、羽箭標記、遠射軌跡、狐火縛印、淨化紙符、破甲裂痕、鬼氣爆發、連鎖落雷、潮音護盾、治療水環、補刀斬光、前鬼後鬼爪）；茨木普攻第三段用新動作
  * 舊版    : r3.226.0  (2026-11-28)　r3.226.0：新增。夥伴專長（Lv20 第一個、Lv50 第二個）與「出招看得懂」
  * 內容    : 1. 專長（每位兩個，看夥伴等級開放；夥伴頁「屬性」分頁下方列出）：
  *              白丸　鎮守：自己受傷 −30%，主角在他身邊受傷 −10%｜反震：替主角擋下攻擊時，震回去一次
@@ -81,17 +82,18 @@
   if (PY.hurt) { const ph0 = PY.hurt; PY.hurt = function (P, atk) { if (P && P.id === 'shiro' && has('shiro', 1)) arguments[1] = atk * 0.7; return ph0.apply(this, arguments); }; }
   { const ps0 = PY.stats; PY.stats = function (id) { const s = ps0.apply(this, arguments); if (id === 'yorimitsu' && has(id, 1) && s && !s._sp) { s.crit += 15; s._sp = 1; } return s; }; }
 
-  /* ---------- 白丸的護盾（先用現有手繪圖頂著） ---------- */
-  let wardT = 0; function ward(n) { const first = wardT <= 0; wardT = Math.max(wardT, n); if (!first || !AX()) return; const A = AX();
-    if (G.ART2 && G.ART2.ok('fx_shiro_ward')) { const sz = () => HH(H.y) * 1.25, at = () => wardT > 0 ? [H.x + H.face * HH(H.y) * 0.5, H.y + HH(H.y) * 0.06, 0] : null;   /* r3.231.0：石獅護盾（先成形，再停在身前） */
-      G.ART2.fx('fx_shiro_ward', { at, size: sz, by: 'h', anc: 'b', tpf: 4, fr: [0, 2], fade: 0 }); G.ART2.fx('fx_shiro_ward', { at, size: sz, by: 'h', anc: 'b', tpf: 9, fr: [3, 4], loop: 40, delay: 12 }); return; }
-    A.play('b_mb_komakin', 'komakin_mirror_a', { at: () => wardT > 0 ? [H.x + H.face * HH(H.y) * 0.45, H.y - HH(H.y) * 0.5, 0] : null, size: () => HH(H.y) * 1.15, by: 'h', loop: 40, tpf: 5, tint: '236,206,150', a: 0.85, fb: () => { } }); }
-
+  /* ---------- 白丸的護盾（r3.233.0）：主角高度、80% 不透明、在主角前方、跟著主角轉向；放招時顯示 1 秒，之後只在擋下攻擊時跳出來 ---------- */
+  let wardT = 0;
+  function shield(mode) { if (!G.ART2 || !G.ART2.ok('fx_shiro_ward') || !G.KF) return; const life = mode === 'show' ? 60 : 22;
+    G.KF.add(life, 'o', (ctx, u) => { const k = HH(H.y), f = H.face || 1, fade = Math.min(1, (life - u) / 6);
+      const fi = mode === 'show' ? (u < 9 ? Math.floor(u / 3) : 3 + Math.floor((u - 9) / 10) % 2) : (u < 6 ? Math.floor(u / 2) : u < 14 ? 3 : 4 + Math.min(1, Math.floor((u - 14) / 4)));
+      G.ART2.fr('fx_shiro_ward', fi, H.x + f * k * 0.62, H.y + k * 0.04, { size: k, by: 'h', anc: 'b', flip: f < 0, a: 0.8 * fade }); }); }
+  function ward(n) { wardT = Math.max(wardT, n); shield(n >= 60 ? 'show' : 'hit'); }
   /* ---------- 每格 ---------- */
   let seenHg = null;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play' || SC.trans) return; try {
       if (wardT > 0) wardT--;
-      const g = PY.hg; if (g && g !== seenHg && g.P && g.P.id === 'shiro') { seenHg = g; g.t = Math.max(g.t, 360); g.n = Math.max(g.n, 2); ward(360); say(g.P.x, g.P.y - HH(g.P.y) * 1.2, '護衛', '#f3d98a'); } if (!g) { seenHg = null; if (wardT > 30) wardT = 0; }
+      const g = PY.hg; if (g && g !== seenHg && g.P && g.P.id === 'shiro') { seenHg = g; g.t = Math.max(g.t, 360); g.n = Math.max(g.n, 2); wardT = 360; shield('show'); say(g.P.x, g.P.y - HH(g.P.y) * 1.2, '護衛', '#f3d98a'); } if (!g) { seenHg = null; if (wardT > 30) wardT = 0; }
       for (const P of PY.list || []) if (P.lg > 0) { P.lg--; const t = P.tg; if (alive(t) && Math.abs(t.x - P.x) > 26) { const nx = P.x + Math.sign(t.x - P.x) * 2.4; if (SC.walkable(nx, P.y)) P.x = nx; } }
       if (G.t % 15) return; const foes = G.E.filter(alive); for (const e of G.E) if (e._pvT > 0 && (e._pvT -= 15) <= 0 && e.db) e.db.vuln = Math.max(0, (e.db.vuln || 0) - 15);
       for (const e of G.E) if (e._hmk > 0) e._hmk -= 15;
