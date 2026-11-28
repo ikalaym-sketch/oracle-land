@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 175_ch12.js
- * Version : r3.242.0  (2026-11-29)　r3.242.0：結局各地收尾改成每地一小段後續（2～4 句）；沒守住的地方改寫成有人物的缺口；打碎寶珠的神社後日談；道摩後來的下落
+ * Version : r3.243.0  (2026-11-29)　r3.243.0：結局演出：大禍津日倒下的空白→高台對話→畫面暗下標地名播各地後來→全黑接結局圖；名單後回神社自動播後日談（暴雨結局小雪不在神社）
+ * 舊版    : r3.242.0  (2026-11-29)　r3.242.0：結局各地收尾改成每地一小段後續（2～4 句）；沒守住的地方改寫成有人物的缺口；打碎寶珠的神社後日談；道摩後來的下落
  * 舊版    : r3.241.0  (2026-11-29)　r3.241.0：新增。第 12 章劇情補強
  * 內容    : ・立約殿：由來段之後，守住玉的看守者一個個趕來助陣（台詞依各章抉擇不同）；被奪的那章，那個方向沒有人來。
  *           ・打完道摩：分沒被吞掉／被寶珠吞掉兩種。沒被吞掉＝道摩把奪走的玉全部交出來（算追回，交給小雪保管）。
@@ -92,8 +93,35 @@
     if (end === 'true') out = out.filter(l => !(l && ['狐族長者', '河童長者', '天狗長者'].includes(l.who)));   /* 三位長者的收尾，改成各地看守者 */
     F().endBreak = fin === 'break' ? 1 : 0;   /* 給結局圖與神社後日談用 */
     const nm = end === 'nameless', fix = A => nm ? A.map(l => [l[0], l[1].replace(/那位小巫女——小雪/g, '神社的那位巫女').replace(/給小雪/g, '給神社的那位巫女'), l[2]]) : A;   /* 無名結局：大家已經叫不出她的名字 */
-    const add = [nar('（後來——）')]; for (let c = 1; c <= 11; c++) { const s = st(c); if ((s === 'safe' || s === 'given') && (end === 'true' || nm) && fin !== 'break') add.push(...T(fix(c === 10 && s === 'given' ? GIVEN10 : KEPT[c]))); else if (s === 'stolen') add.push(nar(LOST[c])); }
-    const ti = out.findIndex(isT); if (ti >= 0) out.splice(ti, 0, ...add); else out.push(...add); return out; }
+    /* r3.243.0：演出順序＝高台上的對話 →（畫面暗下、標出地名）各地後來 → 蒼真與小雪的後來 → 全黑 → 結局圖 */
+    const act = fn => ({ do: fn }), ti = out.findIndex(isT), main = ti >= 0 ? out.slice(0, ti) : out, tail = ti >= 0 ? out.slice(ti + 1) : [];
+    const PLACE = { 1: '杉影山', 2: '共岸', 3: '月下稻田', 4: '雷原', 5: '炭里', 6: '雲上試煉場', 7: '古都', 8: '鬼族之山', 9: '織殿', 10: '漁港', 11: '黃泉之門' };
+    const add = [act(() => OV.set(0.86, '')), nar(end === 'true' ? '（幾個月後——）' : '（後來——）')];
+    for (let c = 1; c <= 11; c++) { const s = st(c); let L2 = null;
+      if ((s === 'safe' || s === 'given') && (end === 'true' || nm) && fin !== 'break') L2 = T(fix(c === 10 && s === 'given' ? GIVEN10 : KEPT[c])); else if (s === 'stolen') L2 = [nar(LOST[c])];
+      if (L2 && L2.length) add.push(act(() => OV.set(0.86, PLACE[c])), ...L2); }
+    if (tail.length) add.push(act(() => OV.set(0.86, end === 'storm' && fin !== 'break' ? '神社' : '神社')), ...tail);
+    add.push(act(() => OV.set(1, '')));   /* 最後全黑，接結局圖 */
+    return AFTER(end, fin).concat(main, add); }
+  /* 大禍津日倒下的那一刻（對話前先給一點空白） */
+  function AFTER(end, fin) { return T([['', '（大禍津日的身體裂開了。黑色的天空，一片一片剝落下來。）'], ['', '（風停了。四周安靜得，連自己的心跳都聽得見。）'], ['白丸', '……結束了。'], ['蒼真', '小雪？'], ['小雪', '……我在。']]); }
+  /* 畫面暗幕＋地名（畫在對話框底下） */
+  const OV = { a: 0, to: 0, label: '', la: 0, set(to, label) { this.to = to; if (label !== this.label) { this.label = label; this.la = 0; } } };
+  (function hookDraw() { if (!G.DLG || !G.DLG.draw) return setTimeout(hookDraw, 100); const d0 = G.DLG.draw.bind(G.DLG);
+    G.DLG.draw = function () { if (OV.to > 0 || OV.a > 0) { OV.a += (OV.to - OV.a) * 0.06; if (Math.abs(OV.to - OV.a) < 0.01) OV.a = OV.to; const c = G.ctx; c.save(); c.fillStyle = 'rgba(8,6,10,' + OV.a.toFixed(3) + ')'; c.fillRect(0, 0, G.LW, G.LH);
+        if (OV.label) { OV.la = Math.min(1, OV.la + 0.03); c.globalAlpha = OV.la; G.txt('— ' + OV.label + ' —', G.LW / 2, G.LH * 0.24, 22, '#e8d6a8', 'center', G.FONT_S, 900); } c.restore(); }
+      return d0.apply(this, arguments); }; })();
+  (function hookUi() { if (!G.UI || !G.UI.draw) return setTimeout(hookUi, 100); const u0 = G.UI.draw.bind(G.UI);   /* 對話剛結束、還沒切到結局圖的那一下，也保持全黑 */
+    G.UI.draw = function () { const r = u0.apply(this, arguments); if (OV.a > 0.01 && !(G.DLG && G.DLG.active && G.DLG.active())) { const c = G.ctx; c.save(); c.fillStyle = 'rgba(8,6,10,' + OV.a.toFixed(3) + ')'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } return r; }; })();
+  /* 回到遊戲（結局圖播完）時清掉暗幕 */
+  (function hookEnter() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hookEnter, 100); const en0 = G.STORY.onEnter.bind(G.STORY);
+    G.STORY.onEnter = function (id) { OV.a = OV.to = 0; OV.label = ''; const r = en0.apply(this, arguments); try { postShrine(id); } catch (e) { console.warn('ch12 shrine', e); } return r; }; })();
+  /* 名單播完回到神社：直接播後日談（不用再去後山找小雪）；暴雨結局小雪不在神社 */
+  function postShrine(id) { const f = F(); if (id !== 'hub_shrine' || !f.gameClear) return;
+    if (f.ending === 'storm' && !f.endBreak) G.STORY.later(25, () => { G.NPC = G.NPC.filter(n => n.name !== '小雪'); });
+    if (f.xe_12) return; const T2 = G.TEXT, sl = T2 && T2.slots && T2.slots['xue_end:ch12']; if (!sl) return; f.xe_12 = 1; G.SAVE.markDirty();   /* 先記下，避免後山再跳「封印檢查」 */
+    const go = k => { if (G.SC.id !== 'hub_shrine') { f.xe_12 = 0; return; } if (G.DLG.list) { if (k < 200) G.STORY.later(30, () => go(k + 1)); return; } G.DLG.start(T2.pick(sl.lines)); };   /* 有別的對話先等它播完 */
+    G.STORY.later(110, () => go(0)); }
   /* ---------- 掛上去（等 104／155／173 都包好） ---------- */
   (function hook(n) { n = n || 0; const m4 = Q.by && Q.by.c12_m4, m5 = Q.by && Q.by.c12_m5, ed = Q.by && Q.by.c12_end;
     const ready = m4 && m4.steps[0]._jw && m5 && m5._final && ed && ed._final && ed._jw; if (!ready) { if (n < 600) setTimeout(() => hook(n + 1), 150); return; }
