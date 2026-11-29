@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：被奪改由封務眾搶玉（177）；道摩軍追回時家臣丟下玉；記下玉在誰手上
+ * Version : r3.264.0  (2026-11-29)　r3.264.0：寶珠祭壇換新圖（11 個玉槽＋小雪鈴槽），玉放進槽裡
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：被奪改由封務眾搶玉（177）；道摩軍追回時家臣丟下玉；記下玉在誰手上
  * 舊版    : r3.241.0  (2026-11-28)　r3.241.0：結局收尾改由 175 逐顆玉說；文也那句只在真結局出現
  * 舊版    : r3.240.0  (2026-11-28)　r3.240.0：章末封印檢查插入玉的台詞（依旗標）
  * 舊版    : r3.239.0  (2026-11-29)　r3.239.0：守住／被奪／追回改用 174 的完整對話（含夥伴插話）；追回後要把玉交還給看守者（妖怪村）或小雪（神社）
@@ -117,15 +118,16 @@
   /* ---------- 後山祭壇 ---------- */
   let ALT = null;
   function placeAltar() { ALT = null; if (SC.id !== 'hub_mountain') return; const d = SC.def, p = d && d.nodes && d.nodes.stone_stand; if (!p) return;
-    let x = p[0] + 170, y = p[1] + 40; const s = SC.snap && SC.snap(x, y, 'open', 160); if (s) { x = s[0]; y = s[1]; }
-    ALT = { objd: 'img:obj_magatama_altar', x, y, name: '', t: 0, _dec: 1, _jw: 1 }; G.NPC.push(ALT); const F2 = AF(); F2 && F2.pre && F2.pre(['x2_ling', 'x2_obj']); }
+    let x = p[0] + 170, y = p[1] + 40; const s = SC.snap && SC.snap(x, y, 'open', 160); if (s) { x = s[0]; y = s[1]; } if (G.HILL) { x = G.HILL.ALTAR[0]; y = G.HILL.ALTAR[1]; }   /* r3.264.0：新祭壇（11 槽＋鈴槽）由 182_hill 畫 */
+    ALT = { objd: G.HILL ? 'hill:altar' : 'img:obj_magatama_altar', _hill: G.HILL ? 'altar' : undefined, x, y, name: '', t: 0, _jw: 1 };   /* 不帶 _dec：137_props 重擺裝飾時會清掉 _dec，祭壇曾因此偶爾消失 */ G.NPC.push(ALT); const F2 = AF(); F2 && F2.pre && F2.pre(['x2_ling', 'x2_obj']); }
   (function hookEnter() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hookEnter, 60); const en0 = G.STORY.onEnter.bind(G.STORY);
     G.STORY.onEnter = function (id) { ALT = null; const r = en0.apply(this, arguments); G.STORY.later(20, () => { if (SC.id === id) { G.NPC = G.NPC.filter(n => !n._jw); placeAltar(); } }); return r; }; })();
   function drawAltar() { if (!ALT || SC.id !== 'hub_mountain' || !G.NPC.includes(ALT)) return; const F2 = AF(); if (!F2) return; const k = G.HERO_H * SC.depth(ALT.y), cx = ALT.x, cy = ALT.y - k * 1.3, R = k * 1.0, a0 = Math.min(1, ALT.t / 15);
-    for (let c = 1; c <= 11; c++) { const an = Math.PI * (1.08 + 0.84 * (c - 1) / 10), x = cx + Math.cos(an) * R, y = cy - Math.sin(an) * -R * 0.45 + Math.sin(G.t * 0.05 + c) * 2.5, s = state(c);
-      if (s === 'stolen') F2.fr('x2_obj', 'obj_talisman_black', 0, x, y, { size: k * 0.3, by: 'w', ang: -Math.PI / 2 + Math.sin(G.t * 0.03 + c) * 0.12, a: 0.95 * a0 });
-      else F2.fr('x2_ling', 'fx_magatama', 0, x, y, { size: k * 0.25, tint: s === 'given' ? '90,130,220' : s ? JW[c].col : '120,115,110', a: (s === 'safe' ? 1 : s === 'given' ? 0.6 : 0.25) * a0, add: s === 'safe' ? 1 : 0 }); }
-    const sx = state(12); F2.fr('x2_ling', 'fx_magatama', 0, cx, cy - R * 0.78 + Math.sin(G.t * 0.04) * 2, { size: k * 0.32, tint: JW[12].col, a: (sx ? 1 : 0.3) * a0, add: sx ? 1 : 0 }); }
+    const SL = G.HILL && G.HILL.slots(ALT), gk = SL ? 0.5 : 1;   /* r3.264.0：玉放進祭壇的槽裡 */
+    for (let c = 1; c <= 11; c++) { const an = Math.PI * (1.08 + 0.84 * (c - 1) / 10), x = SL ? SL[c - 1][0] : cx + Math.cos(an) * R, y = SL ? SL[c - 1][1] + Math.sin(G.t * 0.05 + c) * 1 : cy - Math.sin(an) * -R * 0.45 + Math.sin(G.t * 0.05 + c) * 2.5, s = state(c);
+      if (s === 'stolen') F2.fr('x2_obj', 'obj_talisman_black', 0, x, y, { size: k * 0.3 * gk, by: 'w', ang: -Math.PI / 2 + Math.sin(G.t * 0.03 + c) * 0.12, a: 0.95 * a0 });
+      else F2.fr('x2_ling', 'fx_magatama', 0, x, y, { size: k * 0.25 * gk, tint: s === 'given' ? '90,130,220' : s ? JW[c].col : '120,115,110', a: (s === 'safe' ? 1 : s === 'given' ? 0.6 : 0.25) * a0, add: s === 'safe' ? 1 : 0 }); }
+    const sx = state(12); F2.fr('x2_ling', 'fx_magatama', 0, SL ? SL[11][0] : cx, (SL ? SL[11][1] : cy - R * 0.78) + Math.sin(G.t * 0.04) * 2, { size: k * 0.32 * gk, tint: JW[12].col, a: (sx ? 1 : 0.3) * a0, add: sx ? 1 : 0 }); }
   function talkAltar() { const z = count(), L = [nar('（祭壇上方浮著發光的玉。守住 ' + z.safe + ' 顆、獻出 ' + z.given + ' 顆、被奪 ' + z.stolen + ' 顆。）')];
     for (let c = 1; c <= 11; c++) { const s = get(c); if (!s) continue; L.push(nar(JW[c].n + '：' + (s.rec ? (s.ret ? '追回並交還了' : '追回了（還沒交還給' + retTo(c) + '）') : s.s === 'safe' ? '守住' : s.s === 'given' ? '獻出' : '被奪走') + '（' + s.r + '）')); }
     L.push(say('白丸', z.majin ? '道摩身上的玉太多了……他已經不全是道滿了。' : z.stolen >= TH - 1 ? '再被拿走一顆，道摩就會被寶珠吞掉。' : '中間那一格，是小雪。……最後才會亮。')); G.DLG.start(L); }

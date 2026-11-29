@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪
+ * Version : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：訓練場四段與全遊戲難度同一套
  * 舊版    : r3.224.0  (2026-11-28)　r3.224.0：訓練場經驗下修；等級超過本章上限後經驗 25%
  * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：里歐外型時誘敵分身用里歐的圖
@@ -239,11 +240,11 @@
  * 進入 Q_field_seal_forest（舊存檔／舊流程）一律轉到 hub_mountain。 */
 (function () {
   const A = 'hub_mountain', B = 'Q_field_seal_forest';
-  const img0 = G.ASSET.img.bind(G.ASSET); G.ASSET.img = (k, src) => img0(k, k === A ? 'a/m/' + B + '.webp' : src);
+  /* r3.264.0：後山有自己的新底圖（a/m/hub_mountain.webp）與可走範圍，不再借用禁林的圖 */
   function merge() { const S = G.D.scenes, a = S[A], b = S[B], M = G.WALK && G.WALK.M; if (!a || !b || a._merged) return; a._merged = 1;
-    Object.assign(a, { name: '神社後山・封印禁林', outer: b.outer, obstacles: b.obstacles || [], start: [460, 880], nodes: Object.assign({}, b.nodes, { south_arrival: [460, 880], stone_stand: [1150, 430] }) });
+    Object.assign(a, { name: '神社後山・封印禁林', outer: b.outer, obstacles: b.obstacles || [], start: [460, 880], nodes: Object.assign({}, b.nodes, { south_arrival: [460, 880], stone_stand: [1180, 478] }) });
     if (a.portals && a.portals[0]) a.portals[0].arrival = [460, 870];
-    if (M && M[B]) { M[A] = Object.assign({}, M[B], { portals: (M[A] || {}).portals }); G.WALK.apply(A); }
+    if (M && M[B] && !M[A]) { M[A] = Object.assign({}, M[B], { portals: {} }); G.WALK.apply(A); }
     const fix = o => { if (o && o.map === B) o.map = A; };
     for (const q of (G.QST && G.QST.L) || []) { fix(q.giver); fix(q.after2); (q.steps || []).forEach(fix); }
     if (G.QST && G.QST.trip && G.QST.trip[B]) { G.QST.trip[A] = G.QST.trip[B]; delete G.QST.trip[B]; } }

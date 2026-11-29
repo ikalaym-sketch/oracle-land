@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 137_props.js
- * Version : r3.109.0  (2026-11-26)
+ * Version : r3.264.0  (2026-11-29)　r3.264.0：後山改由 182_hill 畫封印石，不再放舊試煉石碑圖
+ * 舊版    : r3.109.0  (2026-11-26)
  * 變更    : r3.109.0 新增。未使用物件上場（第 22 項討論結果）。
  *           1. 封印門：章節頭目圖的「封印門」互動點畫成該地區的封印門（pr_<地區>:door_*_seal_locked），解開後換成開門圖（本次進圖有效）。
  *           2. 告示牌：探索區入口在出雲／火山／雪國／天空地區改用該地區告示牌（村莊、神社維持 obj_explore_sign）。
@@ -33,7 +34,7 @@
   function build() { clear(); const id = SC.id, d = SC.def; if (!d) return; need('pr_' + rg());
     const L = F().lit || {}; for (const k in L) if (k.indexOf(id + '|') === 0) put(mk(L[k][2], L[k][0], L[k][1]));
     if (id === VALVE) { const c = ctr(); put(mk(vDone() ? 'img:obj_thunder_valve_off' : 'img:obj_thunder_valve_on', c[0], c[1] - 40, { valve: 1 })); }
-    if (id === 'hub_mountain') { const p = d.nodes && d.nodes.stone_stand; if (p) put(mk('img:obj_hidden_boss_seal', p[0], p[1] - 4)); }
+    if (id === 'hub_mountain' && !G.HILL) { const p = d.nodes && d.nodes.stone_stand; if (p) put(mk('img:obj_hidden_boss_seal', p[0], p[1] - 4)); }
     if (id === TORII) torii(); }
   /* ---------- 6. 假鳥居 ---------- */
   function torii() { if (DEC.some(n => n.fake !== undefined)) return; const M = ((G.QST && G.QST.marks) || []).filter(m => /^鳥居（[一二三]）$/.test(m.label || '') && m.x > -999).sort((a, b) => a.x - b.x);
