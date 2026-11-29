@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.209.0  (2026-11-28)　r3.209.0：測試頁改成選單同一套樣式；劇情頁重做（快速推進、路線、補強度、目前步驟標記）；抉擇併成「抉擇與結局」一頁
+ * Version : r3.264.1  (2026-11-29)　武器頁加「秘傳全習得」：所有武器秘傳記成已參悟、提示全拿到
+ * 舊版    : r3.209.0  (2026-11-28)　r3.209.0：測試頁改成選單同一套樣式；劇情頁重做（快速推進、路線、補強度、目前步驟標記）；抉擇併成「抉擇與結局」一頁
  * 舊版    : r3.208.0  (2026-11-28)　r3.208.0：劇情頁步驟名稱改成中文類型＋內容（不再出現 cut 等代號）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：地圖分頁加「兩岸城外觀」切換
  * 舊版    : r3.124.0  (2026-11-26)　r3.124.0：里歐：提示改到 職業 › 最下面；招式全 Lv5 時外觀 Lv 至少 95；加「TP／氣 全滿」
@@ -131,6 +132,9 @@
           u.grid(c.opts, Math.min(u.cols, c.opts.length), ([v, l], bx, by, bw) => btn(bx, by, bw, u.RH, l + (BV[c.key] ? (BV[c.key][0] === v ? '（羈絆 +1）' : BV[c.key][1] === v ? '（羈絆 −1）' : '') : ''), () => { (S0.qc = S0.qc || {})[c.key] = v; done('抉擇：' + l); }, Q().choice(c.key) === v ? 'on' : 'save', 'c' + c.key + v)); u.y += 4; } } },
     { draw(u) { const Wp = W(), cur = Wp.cur(); u.head('武器（目前：' + cur.n + '）');
         u.grid(Wp.LIST, u.cols, (wp, bx, by, bw) => btn(bx, by, bw, u.RH, wp.n, () => { const d = R().d(); if (!d.bag.some(it => R().TPL[it.t].slot === 'weapon' && (it.wk || 'katana') === wp.id) && (d.eq.weapon.wk || 'katana') !== wp.id) { const it = R().make(0, 0, 1, [], null); it.wk = wp.id; d.bag.push(it); } Wp.equip(wp.id); }, wp.id === cur.id ? 'on' : Wp.loading ? 'off' : 'test'));
+        /* r3.264.1：秘傳全部參悟（含提示），秘傳書直接看得到招式順序 */
+        const hall = Object.values((G.MV2 && G.MV2.HD) || {}).flat(), hd0 = R().d().hiden || {}, hn = hall.filter(q => hd0[q.id]).length;
+        u.grid([['秘傳全習得（' + hn + '／' + hall.length + '）', () => { const d = R().d(); d.hiden = d.hiden || {}; d.hhint = d.hhint || {}; for (const q of hall) { d.hiden[q.id] = 1; d.hhint[q.id] = 1; } done('秘傳 ' + hall.length + ' 招全部參悟'); }, hn === hall.length ? 'on' : 'save']], 1, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'hdall'));
         u.head('速度'); u.grid([[1, '×1'], [0.5, '×0.5'], [0.25, '×0.25'], [0, '暫停']], 4, ([v, n], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.ts = v; }, T.ts === v ? 'on' : 'test'));
         u.grid([['逐格（暫停時前進 1 格）', () => { T.ts = 0; T.step1 = 1; }], ['錨點：' + (T.anchor ? '開' : '關'), () => { T.anchor = !T.anchor; }], ['判定框：' + (G.VX && G.VX.showHit ? '開' : '關'), () => { G.VX.showHit = !G.VX.showHit; }]], 3, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f));
         u.text('錨點：黃＝刀刃點、紅＝槍口、青＝主角腳下。判定框（綠）＝招式實際打得到的範圍。', C.sub);
