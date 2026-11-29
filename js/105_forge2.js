@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.147.0  (2026-11-27)　r3.147.0：批次賣出／分解視窗加 ✕，點視窗外也會關閉
+ * Version : r3.262.0  (2026-11-29)　r3.262.0：賣出頁：左一鍵賣出（照設定、按兩次確認）、右設定；設定存進存檔
+ * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：批次賣出／分解視窗加 ✕，點視窗外也會關閉
  * 舊版    : r3.101.0  (2026-11-26)　r3.101.0：強化改制：+1～20 每級 +4%、+21～50 每級 +2%（只加攻防血，詞條不成長）；里程碑 +10／+30 孔、+20 極壹、+40 極貳、+50 神鍛；+21 起失敗掉級
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：極 +10% 改增傷區（G.DZ）
  * 舊版    : r3.63.0  (2026-11-24)
@@ -74,15 +75,20 @@
   const power = it => { if (!it) return 0; const s = R.itemStats(it); return (s.atk || 0) * 3 + (s.def || 0) * 2 + (s.hp || 0) * 0.3 + (s.crit || 0) * 8 + (s.critD || 0) * 2; };
   function pick() { const d = rd(), lvH = d.lv, LV = [0, 5, 10, 20][B.lv], anySl = !Object.values(B.sl).some(Boolean);
     return d.bag.filter(it => !it.lk && B.q[it.q] && (B.set || !it.set) && (B.en || !it.en) && !it.uq && (!LV || it.lv <= lvH - LV) && (anySl || B.sl[R.TPL[it.t].slot]) && (!B.weak || power(it) < power(d.eq[R.TPL[it.t].slot]))); }
-  function doBatch() { const d = rd(), L = pick(); if (!L.length) return; if (L.some(it => it.q >= 4) && !B.arm) { B.arm = 1; return G.UI.toast('裡面有傳說／神話裝備，再按一次確認'); }
+  /* r3.262.0：設定存進存檔（rd().sellCfg），一鍵賣出照設定直接處理 */
+  const CFK = ['q', 'lv', 'sl', 'weak', 'set', 'en', 'mode']; let cfS = '';
+  function cfLoad() { const c = rd().sellCfg; if (c && !B._ld) { for (const k of CFK) if (c[k] != null) B[k] = JSON.parse(JSON.stringify(c[k])); } B._ld = 1; }
+  function cfSave() { const o = {}; for (const k of CFK) o[k] = B[k]; const s = JSON.stringify(o); if (s !== cfS) { cfS = s; rd().sellCfg = JSON.parse(s); dirty(); } }
+  function doBatch(ok) { const d = rd(), L = pick(); if (!L.length) return; if (!ok && L.some(it => it.q >= 4) && !B.arm) { B.arm = 1; return G.UI.toast('裡面有傳說／神話裝備，再按一次確認'); }
     let g = 0, st = 0; F2.salvNow = B.mode === 'salv'; for (const it of L) { const i = d.bag.indexOf(it); if (i < 0) continue; if (F2.salvNow) st += stOf(it); g += R.salvage(i); }
     F2.salvNow = false; B.arm = 0; dirty(); G.UI.toast((B.mode === 'salv' ? '分解 ' : '賣出 ') + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '')); }
-  F.sellBar = function (L, y, w) { const d = rd(), n = d.bag.filter(it => it.lk).length;
-    U.act(L + 10, y - 4, w - 20, 40, '批次賣出／分解…', '依品質、等級、部位篩選' + (n ? '・鎖定 ' + n + ' 件不會被選到' : ''), () => { B.on = true; B.arm = 0; }, true, true); };
-  function drawBatch() { const { box } = M.ui, d = rd(), w = Math.min(620, G.LW - 40), h = Math.min(330, G.LH - 30), x = (G.LW - w) / 2, y = (G.LH - h) / 2, L = pick();
+  F.sellBar = function (L, y, w) { cfLoad(); const d = rd(), P = pick(), g = P.reduce((a, it) => a + (R.sellValue ? R.sellValue(it) : R.value(it)), 0), sv = B.mode === 'salv' ? '分解' : '賣出', bw = (w - 26) * 0.58, arm = B.one && G.t - B.one < 240;
+    U.act(L + 10, y - 4, bw, 40, arm ? '再按一次：' + sv + ' ' + P.length + ' 件' : '一鍵' + sv, P.length ? '符合 ' + P.length + ' 件・錢 +' + g : '沒有符合設定的裝備', () => { if (!P.length) return; if (!arm) { B.one = G.t; return; } B.one = 0; doBatch(1); }, P.length > 0, true);
+    U.act(L + 16 + bw, y - 4, w - 26 - bw, 40, '設定', '品質・等級・部位', () => { B.on = true; B.arm = 0; B.one = 0; }, true, false); };   /* r3.262.0：左＝一鍵賣出（按兩次確認）、右＝設定 */
+  function drawBatch() { cfLoad(); cfSave(); const { box } = M.ui, d = rd(), w = Math.min(620, G.LW - 40), h = Math.min(330, G.LH - 30), x = (G.LW - w) / 2, y = (G.LH - h) / 2, L = pick();
     ctx.fillStyle = 'rgba(5,3,6,.7)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits = [{ x: 0, y: 0, w: G.LW, h: G.LH, f: () => { B.on = false; } }]; box(x, y, w, h); M.hits.push({ x, y, w, h, f: () => {} });   /* r3.147.0：點視窗外關閉 */
     M.ui.button(x + w - 44, y + 8, 34, 28, '✕', () => { B.on = false; });
-    U.T('批次' + (B.mode === 'salv' ? '分解' : '賣出'), x + 16, y + 22, 16, U.GOLD, 'left', G.FONT_S);
+    U.T('一鍵' + (B.mode === 'salv' ? '分解' : '賣出') + '設定', x + 16, y + 22, 16, U.GOLD, 'left', G.FONT_S);
     U.chips(x + w - 190, y + 8, 136, [['sell', '賣錢'], ['salv', '分解']], k => B.mode === k, k => { B.mode = k; B.arm = 0; }, 28);
     const lab = (t, yy) => U.T(t, x + 16, yy + 14, 11, U.DIM); let yy = y + 44;
     lab('品質', yy); U.chips(x + 64, yy, w - 80, [0, 1, 2, 3, 4, 5].map(q => [q, R.QUAL[q].n, U.QC(q)]), q => !!B.q[q], q => { B.q[q] = !B.q[q]; B.arm = 0; }, 28); yy += 36;

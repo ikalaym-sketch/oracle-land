@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.261.0  (2026-11-29)　r3.261.0：修練等級燈：1～5 黃、6～10 藍；6～10 級改用技能點
+ * Version : r3.262.0  (2026-11-29)　r3.262.0：外掛能力改名能力傳承；改成一行摘要＋系別篩選＋每項傳承按鈕
+ * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：修練等級燈：1～5 黃、6～10 藍；6～10 級改用技能點
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：身法每級效果加強（衝刺／疾走／身輕／踏跳）；修練說明加 Lv10 極
  * 舊版    : r3.206.0  (2026-11-28)　r3.206.0：設定新增「鏡頭微調」
  * 舊版    : r3.203.0  (2026-11-28)　r3.203.0：設定頁改版（分區、選項攤開）；職業頁右側改版（固定名牌＋能力／外掛能力兩頁、等級牌與類型色標）
@@ -350,7 +351,7 @@
       ctx.fillStyle = 'rgba(150,92,36,.2)'; G.rr(cx + 10, yy, cw - 20, th, 6); ctx.fill(); ctx.fillStyle = '#e3c27a'; ctx.fillRect(cx + 10, yy + 4, 3, th - 8);
       const tw = chip('特性', cx + 22, yy + 13 * fs(), '#f3d98a', 1); G.txt(job.trait[0], cx + 28 + tw, yy + 13 * fs() + 1, 12, '#fff3d6', 'left', G.FONT_S, 900); tl.forEach((l, k) => G.txt(l, cx + 22, yy + 24 * fs() + 8 * fs() + k * 16 * fs(), 11, C.ink, 'left', G.FONT, 600)); yy += th + 8; }
     let jt = isCur ? (M.sel.jtab || 0) : 0; if (isCur) { const used = (j.ext || []).slice(0, ext).filter(k => k && GR.extList().includes(k)).length;
-      [['能力', 0], ['外掛能力 ' + used + '／' + ext, 1]].forEach(([t, k], q) => button(cx + 10 + q * (Math.round(118 * Math.max(1, fs())) + 4), yy, Math.round(118 * Math.max(1, fs())), 26, t, () => { M.sel.jtab = k; M.scroll.job = 0; }, jt === k ? 'main' : '')); yy += 34; }
+      [['能力', 0], ['能力傳承 ' + used + '／' + ext, 1]].forEach(([t, k], q) => button(cx + 10 + q * (Math.round(118 * Math.max(1, fs())) + 4), yy, Math.round(118 * Math.max(1, fs())), 26, t, () => { M.sel.jtab = k; M.scroll.job = 0; }, jt === k ? 'main' : '')); yy += 34; }
     const top = yy, vh = y + h - top - 4;
     if (jt === 0) { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; const tx = cx + 104 * fs() + 14, tw2 = cx + cw - 16 - tx, nmW = a => { ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; return ctx.measureText(a[2] + (L >= a[0] ? '' : '　未習得')).width + 12; }, rowsH = job.ab.map(a => { const nw2 = nmW(a); ctx.font = `500 ${11 * fs()}px ${G.FONT}`; return ctx.measureText(a[3]).width <= tw2 - nw2 ? 0 : Math.max(1, G.wrap(a[3], tw2).length); }), RH2 = n => (n ? 22 * fs() + n * 15 * fs() : 24 * fs()) + 6;   /* 效果放得下就跟名稱同一行（一頁看得到更多列） */
       const total2 = rowsH.reduce((q, n) => q + RH2(n), 0) + 30 * fs(), off = scrollArea('job', cx, top, cw, vh, total2); clip(cx, top, cw, vh); let ry = top + off;
@@ -359,24 +360,27 @@
           ctx.globalAlpha = lr ? 1 : 0.6; chip(a[1], cx + 22 + pw, my, col, lr); ctx.globalAlpha = 1;
           G.txt(a[2] + (lr ? '' : '　未習得'), tx, my + 1, 12, lr && !na ? '#fff3d6' : C.sub, 'left', G.FONT_S, 900);
           if (!rowsH[k]) G.txt(a[3], tx + nmW(a), my + 1, 11, lr && !na ? C.ink : C.dim, 'left', G.FONT, 500); else { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; G.wrap(a[3], tw2).forEach((l, q) => G.txt(l, tx, ry + 22 * fs() + 8 * fs() + q * 15 * fs(), 11, lr && !na ? C.ink : C.dim, 'left', G.FONT, 500)); } } ry += rh; });
-      let lx = cx + 14; const ly = ry + 12 * fs(); [['基本', '永久生效，換職也保留'], ['特殊', '本職全開，也能外掛'], ['極意', '本職限定']].forEach(([t, d2]) => { lx += chip(t, lx, ly, TYC[t], 1) + 4; G.txt(d2, lx, ly + 1, 10, C.sub, 'left', G.FONT, 500); ctx.font = `500 ${10 * fs()}px ${G.FONT}`; lx += ctx.measureText(d2).width + 12; });
+      let lx = cx + 14; const ly = ry + 12 * fs(); [['基本', '永久生效，換職也保留'], ['特殊', '本職全開，也能傳承'], ['極意', '本職限定']].forEach(([t, d2]) => { lx += chip(t, lx, ly, TYC[t], 1) + 4; G.txt(d2, lx, ly + 1, 10, C.sub, 'left', G.FONT, 500); ctx.font = `500 ${10 * fs()}px ${G.FONT}`; lx += ctx.measureText(d2).width + 12; });
       ctx.restore(); }
-    else { const list = GR.extList(), gapS = 6, sw = (cw - 20 - gapS * (ext - 1)) / ext, sh = 46 * fs(); let si = Math.min(ext - 1, M.sel.jslot || 0); yy = top;
-      G.txt('3 格同系觸發共鳴：光＝受傷 −8%／闇＝傷害 +8%' + (GR.F.reso ? '　　共鳴中：' + GR.F.reso : ''), cx + 14, yy + 6, 10, GR.F.reso ? '#f3d98a' : C.sub, 'left', G.FONT, 600); yy += 18;
-      for (let q = 0; q < ext; q++) { const k = j.ext[q] && list.includes(j.ext[q]) ? j.ext[q] : null, on = q === si, sx = cx + 10 + q * (sw + gapS), ab = k ? GR.abOf(k) : null;
-        ctx.fillStyle = on ? 'rgba(150,92,36,.55)' : 'rgba(255,255,255,.05)'; G.rr(sx, yy, sw, sh, 7); ctx.fill(); ctx.strokeStyle = on ? '#fff3cf' : 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(sx + .5, yy + .5, sw - 1, sh - 1, 7); ctx.stroke();
-        G.txt('格 ' + (q + 1), sx + 8, yy + sh * 0.26, 10, on ? '#fff3d6' : C.gold, 'left', G.FONT, 700); G.txt(ab ? ab[1][2] : '（空）', sx + 8, yy + sh * 0.68, 13, ab ? '#fff3d6' : C.dim, 'left', G.FONT_S, 900); if (ab) G.txt(ab[0].n + '・' + ab[0].fac, sx + sw - 8, yy + sh * 0.26, 10, C.sub, 'right', G.FONT, 600);
-        hit(sx, yy, sw, sh, () => { M.sel.jslot = q; }); }
-      yy += sh + 8; const curK = j.ext[si] && list.includes(j.ext[si]) ? j.ext[si] : null; G.txt('選一個能力掛到「格 ' + (si + 1) + '」', cx + 14, yy + 8, 11, C.gold, 'left', G.FONT, 700);
-      button(cx + cw - 92, yy - 4, 80, 24, '卸下', curK ? () => { j.ext[si] = null; R().recalc(); G.SAVE.markDirty(); } : null, curK ? '' : 'off'); yy += 26;
-      const vh2 = y + h - yy - 4, RH3 = 40 * fs(), off = scrollArea('job', cx, yy, cw, vh2, Math.max(1, list.length) * RH3 + 8); clip(cx, yy, cw, vh2);
-      if (!list.length) G.txt('其他職業學會「特殊」能力後，就可以掛在這裡。', cx + 14, yy + 20, 11, C.dim, 'left', G.FONT, 500);
-      list.forEach((k, q) => { const ry = yy + q * RH3 + off; if (ry + RH3 < yy || ry > y + h) return; const [jb, a] = GR.abOf(k), at = j.ext.indexOf(k), mine = k === curK, used = at >= 0 && at < ext && !mine;
-        ctx.fillStyle = mine ? 'rgba(150,92,36,.45)' : 'rgba(255,255,255,.04)'; G.rr(cx + 10, ry, cw - 20, RH3 - 4, 6); ctx.fill();
-        G.txt(a[2], cx + 20, ry + RH3 * 0.3, 12, used ? C.sub : '#fff3d6', 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; chip(jb.n + '・' + jb.fac + '系', cx + 28 + ctx.measureText(a[2]).width, ry + RH3 * 0.3, '#e3c27a');
-        ctx.font = `500 ${10 * fs()}px ${G.FONT}`; G.txt(cut(a[3], cw - 130, 10), cx + 20, ry + RH3 * 0.68, 10, used ? C.dim : C.ink, 'left', G.FONT, 500);
-        G.txt(mine ? '已掛在此格' : used ? '已掛在格 ' + (at + 1) : '點一下掛上', cx + cw - 20, ry + RH3 * 0.3, 10, mine ? '#f3d98a' : used ? C.dim : '#86cf8f', 'right', G.FONT, 700);
-        if (!used && !mine && ry + RH3 > yy) hit(cx + 10, Math.max(ry, yy), cw - 20, RH3 - 4, () => { j.ext[si] = k; R().recalc(); G.SAVE.markDirty(); }); });
+    else { /* r3.262.0：能力傳承——上方一行摘要（點 ✕ 卸下）、系別篩選；清單每項一個「傳承」按鈕（自動放進空位），不用先選格子 */
+      const all = GR.extList(), slot = () => { for (let q = 0; q < ext; q++) if (!j.ext[q] || !all.includes(j.ext[q])) return q; return -1; }, put = k => { const q = slot(); if (q < 0) return; j.ext[q] = k; R().recalc(); G.SAVE.markDirty(); },
+        off1 = q => { j.ext[q] = null; R().recalc(); G.SAVE.markDirty(); }; yy = top;
+      const used = (j.ext || []).slice(0, ext).filter(k => k && all.includes(k)).length; G.txt('傳承 ' + used + '／' + ext, cx + 14, yy + 12, 12, C.gold, 'left', G.FONT, 800);
+      ctx.font = `800 ${12 * fs()}px ${G.FONT}`; let sx = cx + 22 + ctx.measureText('傳承 ' + used + '／' + ext).width;
+      for (let q = 0; q < ext; q++) { const k = j.ext[q] && all.includes(j.ext[q]) ? j.ext[q] : null, ab = k ? GR.abOf(k) : null, t = ab ? ab[1][2] + ' ✕' : '（空）'; ctx.font = `800 ${11 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 16, bh = 22 * fs();
+        ctx.fillStyle = ab ? 'rgba(150,92,36,.5)' : 'rgba(255,255,255,.05)'; G.rr(sx, yy + 1, tw, bh, 6); ctx.fill(); G.txt(t, sx + tw / 2, yy + 1 + bh / 2, 11, ab ? '#fff3d6' : C.dim, 'center', G.FONT, 800); if (ab) hit(sx, yy, tw, bh + 2, () => off1(q)); sx += tw + 5; }
+      yy += 28 * fs(); const RS = GR.F.reso; G.txt(RS ? '共鳴中：' + RS : '3 格同系：光 受傷−8%／闇 傷害+8%', cx + cw - 14, yy + 11 * fs(), 10, RS ? '#f3d98a' : C.sub, 'right', G.FONT, 600);
+      const FL = [['', '全部'], ['光', '光'], ['中', '中'], ['闇', '闇']], fsel = M.sel.jfac || ''; FL.forEach(([k, t], q) => { const bw = 38 * fs(), bx = cx + 12 + q * (bw + 4), on = fsel === k;
+        ctx.fillStyle = on ? 'rgba(150,92,36,.7)' : 'rgba(255,255,255,.06)'; G.rr(bx, yy, bw, 22 * fs(), 6); ctx.fill(); G.txt(t, bx + bw / 2, yy + 11 * fs(), 11, on ? '#fff3d6' : C.sub, 'center', G.FONT, 800); hit(bx, yy, bw, 22 * fs(), () => { M.sel.jfac = k; }); });
+      yy += 28 * fs(); const list = all.filter(k => !fsel || GR.abOf(k)[0].fac === fsel), full = slot() < 0;
+      const vh2 = y + h - yy - 4, RH3 = 44 * fs(), off = scrollArea('job', cx, yy, cw, vh2, Math.max(1, list.length) * RH3 + 8); clip(cx, yy, cw, vh2);
+      if (!list.length) G.txt(all.length ? '這一系還沒有可傳承的能力。' : '其他職業學會「特殊」能力後，就可以傳承到這裡。', cx + 14, yy + 20, 11, C.dim, 'left', G.FONT, 500);
+      list.forEach((k, q) => { const ry = yy + q * RH3 + off; if (ry + RH3 < yy || ry > y + h) return; const [jb, a] = GR.abOf(k), at = j.ext.indexOf(k), on = at >= 0 && at < ext;
+        ctx.fillStyle = on ? 'rgba(150,92,36,.4)' : 'rgba(255,255,255,.04)'; G.rr(cx + 10, ry, cw - 20, RH3 - 4, 6); ctx.fill();
+        G.txt(a[2], cx + 20, ry + RH3 * 0.28, 12, '#fff3d6', 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; chip(jb.n + '・' + jb.fac + '系', cx + 28 + ctx.measureText(a[2]).width, ry + RH3 * 0.28, '#e3c27a');
+        G.txt(cut(a[3], cw - 120 * fs(), 10), cx + 20, ry + RH3 * 0.68, 10, C.ink, 'left', G.FONT, 500);
+        const bw = 76 * fs(), bx = cx + cw - 18 - bw, by = ry + (RH3 - 4) / 2 - 12 * fs();
+        button(bx, by, bw, 24 * fs(), on ? '✓ 已傳承' : full ? '已滿' : '傳承', ry + RH3 > yy ? (on ? () => off1(at) : full ? null : () => put(k)) : null, on ? 'main' : full ? 'off' : ''); });
       ctx.restore(); }
   };
   M.OPTS = M.OPTS || {};
