@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
+ * Version : r3.263.0  (2026-11-29)　r3.263.0：「第X章 完」改在封印檢查之後、不帶副標
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
  * 舊版    : r3.165.0  (2026-11-27)　r3.165.0：終章援軍加鎌鼬（全境動員到城東請過）；兩岸城打幻影時不叫終章援軍
  * 舊版    : r3.143.0  (2026-11-27)　r3.143.0：G.ALLY.cameo：支援角色「暫時出場」——走到敵人側邊用自己的招式打一下再退場；pet＝跟在主角身邊、G.ALLY.strike 時原地出招（小雷獸）
  * 舊版    : r3.41.0  (2026-11-18)  r3.41.0：汐音加入改成站在河岸下游等你過去（不再接在五平對話後直接演）；進圖有劇情對話時，對話結束 30 秒後才生怪
@@ -151,11 +152,11 @@
 
   /* ======================= 3. 「第X章 完」 ======================= */
   let init = false, ck = 0;
-  const done = c => G.HUB && G.HUB.done(c) && Q.mainDone(c);
+  const done = c => G.HUB && G.HUB.done(c) && Q.mainDone(c) && !(G.XE && G.XE.need(c));   // r3.263.0：封印檢查做完才算這章完
   const st1 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st1(); if (++ck % 60 || !G.SAVE.data || !G.HUB) return;
     if (!init) { init = true; for (let c = 1; c <= 11; c++) if (done(c)) F()['chEnd' + c] = 1; return; }
-    if (G.mode !== 'play' || G.DLG.active()) return;
-    for (let c = 1; c <= 11; c++) if (!F()['chEnd' + c] && done(c)) { F()['chEnd' + c] = 1; G.SAVE.markDirty(); G.STORY.later(150, () => G.UI.banner(G.HUB.chName(c) + '　完', '回兩岸城，下一段旅程在等你')); break; } };
+    if (G.mode !== 'play' || G.DLG.active() || (G.XE && G.XE.busy && G.XE.busy())) return;   // 封印檢查演出中（鏡頭先看石頭）不出「完」
+    for (let c = 1; c <= 11; c++) if (!F()['chEnd' + c] && done(c)) { F()['chEnd' + c] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.UI.banner(G.HUB.chName(c) + '　完', '')); break; } };
 
   /* ======================= 4. 劇情援軍 ======================= */
   const AL = {

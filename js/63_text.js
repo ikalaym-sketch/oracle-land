@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.164.0  (2026-11-27)　r3.164.0：修正——站在城裡路人旁邊時，劇情過場被換成那個路人的一句閒聊（過場裡的旗標也沒寫入）
+ * Version : r3.263.0  (2026-11-29)　r3.263.0：後日談報告完小雪邀去後山（淡出、自動開始）；第 11 章在神社說話；G.XE
+ * 舊版    : r3.164.0  (2026-11-27)　r3.164.0：修正——站在城裡路人旁邊時，劇情過場被換成那個路人的一句閒聊（過場裡的旗標也沒寫入）
  * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：封印檢查改成找封印石旁的小雪說話、對話時鏡頭移到封印石　r3.53.0：章末封印檢查改在後山封印石前觸發（回神社只提示、加指引）　r3.27.7：party 條件改為「在出戰位上」；還沒加入的角色才看畫面上有沒有同名 NPC（劇情登場）　r3.27.6：條件新增 joined／notjoined（夥伴已／未加入）、ending（true／storm／nameless）；原台詞函式先執行（結局計算與旗標寫入在前）再挑新台詞　r3.27.4：條件新增 gte／lt（數值：xue 小雪好感、bond 人妖羈絆）　r3.27.2：條件新增 notchoice、done、notdone　r3.27.0：保留原台詞裡的指令（夥伴加入等）　r3.26.1：選項結果台詞忽略自身抉擇條件；記錄未套用的 slot
  * 變更    : r3.26.0 新增。對話擴寫匯入（a/text/chNN.json，格式見交接包 00 說明）。
  *           ・任務 slot（qid:giver／:sN／:sN:optM／:sN:spotM／:after、doma:qid）→ 開機時直接換掉任務資料的台詞（函式，播放當下才判斷條件）。
@@ -82,24 +83,39 @@
   const xeSpot = () => { const n = xeStand(); if (!n) return null; return (G.SC.snap && G.SC.snap(n[0] - 110, n[1] - 30, 'open', 120)) || [n[0] - 110, n[1] - 30]; };
   function xePlace() { if (G.SC.id !== 'hub_mountain' || !xePend() || busyQ('hub_mountain')) return; const p = xeSpot(); if (!p) return;
     if (!xeN || !G.NPC.includes(xeN)) { xeN = { npc: 'xue', xe: 1, name: '小雪', x: p[0], y: p[1], face: 1, keep: 1 }; G.NPC.push(xeN); }
-    if (!G.HUB.marks.some(m => m.id === 'xue_end')) G.HUB.marks.push({ id: 'xue_end', n: xeN, x: xeN.x, y: xeN.y, label: '小雪・封印檢查', kind: 'talk', main: true, run: xeRun }); }
-  function xeRun() { const p = xePend(); if (!p || G.DLG.list) return; F()['xe_' + p.c] = 1; G.SAVE.markDirty(); const X = G.XUE, sn = xeStand();
+    if (!G.HUB.marks.some(m => m.id === 'xue_end')) G.HUB.marks.push({ id: 'xue_end', n: xeN, x: xeN.x, y: xeN.y, label: xePend().c >= 11 ? '小雪・說說話' : '小雪・封印檢查', kind: 'talk', main: true, run: xeRun }); }
+  let XB = 0;
+  function xeRun() { const p = xePend(); if (!p || G.DLG.list) return; F()['xe_' + p.c] = 1; G.SAVE.markDirty(); XB = 1; const X = G.XUE, sn = xeStand();
     if (sn) G.CAMLOOK = { x: sn[0], y: sn[1] - 160 }; if (xeN) { G.H.x = xeN.x + 90; G.H.y = xeN.y + 6; G.H.face = -1; }   // 主角站到小雪旁
     if (xeN) xeN.face = 1; if (X && X.act) { X.act('lantern', 2.5); G.STORY.later(150, () => X.act('cast', 8)); }
-    G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xue_end'); G.UI.banner('封印石', '裂痕又變深了……');
+    G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xue_end'); if (p.c < 11) G.UI.banner('封印石', '裂痕又變深了……');
     G.STORY.later(140, () => { if (xeN) G.CAMLOOK = { x: xeN.x + 45, y: xeN.y - 40 };   // 先看封印石 2.3 秒，再拉回兩人開始對話
-    G.DLG.start(pick(p.s.lines), () => { G.CAMLOOK = null; if (X) X.pose = null; G.STORY.later(120, () => { if (xeN) { G.NPC = G.NPC.filter(n => n !== xeN); xeN = null; } }); }); }); }
+    G.DLG.start(pick(p.s.lines), () => { XB = 0; G.CAMLOOK = null; if (X) X.pose = null; G.STORY.later(120, () => { if (xeN) { G.NPC = G.NPC.filter(n => n !== xeN); xeN = null; } }); }); }); }
+  /* r3.263.0：後日談回神社報告完，小雪直接邀你去後山（淡出到封印石前、自動開始）；第 11 章封印石已碎，就在神社說話；封印檢查做完才出「第X章 完」與下一章開場 */
+  let XA = 0;
+  function xeInvite() { const p = xePend(); if (!p || G.DLG.list || busyQ('hub_shrine') || (G.HUB.pending && G.HUB.pending(p.c + 1) && false)) return;
+    if (p.c >= 11) { G.STORY.later(30, () => { if (G.SC.id === 'hub_shrine' && xePend()) xeRun(); }); return; }
+    G.DLG.start([{ who: '小雪', text: '……封印石那邊，我想去看看。陪我一起去吧。' }], () => { XA = p.c; G.SC.trans = { t: 0, to: 'hub_mountain', at: null }; }); }
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); G.CAMLOOK = null; xeN = null; if (id !== 'hub_shrine' && id !== 'hub_mountain') return;
-    G.STORY.later(80, () => { if (G.SC.id !== id || !xePend()) return;
-      if (id === 'hub_shrine') { if (!busyQ('hub_shrine')) G.UI.banner('封印檢查', '小雪在後山的封印石前等你'); return; } xePlace(); }); };
+    G.STORY.later(80, () => { if (G.SC.id !== id || !xePend()) { XA = 0; return; }
+      if (id === 'hub_shrine') { xeInvite(); return; } xePlace(); if (XA) { XA = 0; G.STORY.later(30, () => { if (G.SC.id === 'hub_mountain' && xePend() && !G.DLG.list) xeRun(); }); } }); };
+  let xiT = 0; (function hkInv() { if (!G.STORY || !G.STORY.step) return setTimeout(hkInv, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (G.SC.id === 'hub_shrine' && ++xiT % 45 === 0 && !G.DLG.list && G.mode === 'play' && xePend() && !G.SC.trans) { const p = xePend(); if (!F()['xi_' + p.c]) { F()['xi_' + p.c] = 1; xeInvite(); } } }; })();   /* 在神社報告完（同一張圖）時也邀一次 */
+  G.XE = { pend: xePend, run: () => xeRun(), npc: () => xeN, busy: () => !!XB,
+    need: c => { const s = T.slots['xue_end:ch' + String(c).padStart(2, '0')]; return !!(s && c >= 1 && c <= 11 && !F()['xe_' + c]); },
+    guide() { const p = xePend(); if (!p) return null; const lab = p.c >= 11 ? '和小雪說說話' : '封印檢查', id = G.SC.id, H = G.HUB, pt = to => { const q = ((G.SC.def || {}).portals || []).find(k => k.to === to); return q && H.portalXY ? H.portalXY(q) : null; };
+      if (p.c >= 11) { if (id === 'hub_shrine') return { text: lab + '：在神社找小雪' }; const a = id === 'hub_city' && pt('hub_shrine'); return a ? { text: lab + '：回神社', x: a[0], y: a[1], label: '神社' } : { text: lab + '：回神社找小雪' }; }
+      if (id === 'hub_mountain') return xeN ? { text: lab + '：和封印石前的小雪說話', x: xeN.x, y: xeN.y, label: '小雪' } : { text: lab + '：到後山的封印石前' };
+      if (id === 'hub_shrine') { const a = pt('hub_mountain'); return a ? { text: lab + '：到後山找小雪', x: a[0], y: a[1], label: '後山' } : { text: lab + '：到後山找小雪' }; }
+      if (id === 'hub_city') { const a = pt('hub_shrine'); return a ? { text: lab + '：回神社後山找小雪', x: a[0], y: a[1], label: '神社' } : { text: lab + '：回神社後山找小雪' }; }
+      const st = G.NAV && G.NAV.list && G.NAV.list.find(o => o.save); return st ? { text: lab + '：回神社後山找小雪（先在祈願石回城）', x: st.x, y: st.y, label: '祈願石' } : { text: lab + '：回神社後山找小雪' }; } };
   const sp0 = G.STORY.step.bind(G.STORY); let xeT = 0;
   G.STORY.step = function () { sp0(); if (G.SC.id === 'hub_mountain' && ++xeT % 30 === 0 && !G.DLG.list) xePlace(); };
   /* 鏡頭看向指定點（封印石） */
   const ct0 = G.SC.camTarget.bind(G.SC); G.SC.camTarget = function () { const L = G.CAMLOOK, d = this.def; if (!L || !d) return ct0(); const { vw, vh } = this.view();
     return { x: Math.max(vw / 2, Math.min(d.w - vw / 2, L.x)), y: Math.max(vh / 2, Math.min(d.h - vh / 2, L.y)) }; };
   const gd0 = Q.guide.bind(Q); Q.guide = function () { const g = gd0(); if (g && g.text) return g; if (!xePend()) return g;   // 主線做完、還沒封印檢查：指引去後山
-    const n = G.SC.id === 'hub_mountain' && xeN; return n ? { text: '封印檢查：和封印石前的小雪說話', x: n.x, y: n.y, label: '小雪' } : { text: '封印檢查：回神社後山，和小雪一起看封印石' }; };
+    return G.XE.guide(); };
   /* ---------- 夥伴閒聊泡泡 ---------- */
   let bch = 0; const base = {};
   function banterSync() { const c = Math.min(12, G.HUB.cur()), B = G.BANTER; if (!B || !B.LINES || c === bch) return; bch = c;

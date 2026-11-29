@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
+ * Version : r3.263.0  (2026-11-29)　r3.263.0：章末封印檢查優先指引；封印檢查做完才開下一章；後山不再提示回第一章
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：互動標籤高度跟著場景人物比例
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：新兩岸城圖：時雨渡口座標
  * 舊版    : r3.128.3  (2026-11-27)　r3.128.3：時雨（渡口）移到西邊往神社傳點下方
@@ -41,7 +42,7 @@
   HUB.done = c => c === 1 ? !!F().nest : !!(F()['clear' + c] || (bossOf(c) && F()['boss_' + bossOf(c)]));
   HUB.open = c => c === 1 ? !!F().prologue : !!(F()['ch' + c] || F()['op' + c]);
   HUB.cur = () => { for (let c = 1; c <= 12; c++) if (!HUB.done(c)) return c; return 13; };   // 目前主線章節
-  HUB.pending = c => c <= 12 && !!OP[c] && !F()['op' + c] && !F()['ch' + c] && (c === 1 ? !F().matsu : HUB.done(c - 1) && (!G.QST || G.QST.mainDone(c - 1)));   // 這一章的開場還沒演；上一章後日談（回報等）都結束才開演
+  HUB.pending = c => c <= 12 && !!OP[c] && !F()['op' + c] && !F()['ch' + c] && (c === 1 ? !F().matsu : HUB.done(c - 1) && (!G.QST || G.QST.mainDone(c - 1)) && !(G.XE && G.XE.need(c - 1)));   // r3.263.0：上一章的封印檢查也做完才開演   // 這一章的開場還沒演；上一章後日談（回報等）都結束才開演
   HUB.chName = c => (WD.CH ? WD.CH[c] : '第' + c + '章') + '　' + NAMES[c];
 
   /* ---------- 1. 地圖拓撲（開機一次，資料合併完成後） ---------- */
@@ -224,9 +225,11 @@
     const p = SC.def.portals.find(q => q.to === id); return p ? { p, steps: steps + 1 } : null; }
   function portalXY(p) { if (p.rect) return [(p.rect[0] + p.rect[2]) / 2, p.rect[1] - 16]; const x = p.line[0][0] + (p.id === 'west' ? 60 : -60), y = (p.line[0][1] + p.line[1][1]) / 2; return [x, y]; }
   function goal() {
-    const id = SC.id, c = HUB.cur(), key = id + '|' + c + '|' + (F()['op' + c] ? 1 : 0) + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0);
+    const xp = G.XE && G.XE.pend(), id = SC.id, c = HUB.cur(), key = id + '|' + c + '|' + (F()['op' + c] ? 1 : 0) + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + (xp ? xp.c : 0);
     if (key === gKey) return gCache; gKey = key; gCache = null;
     if (c > 12 || !F().prologue) return null;
+    if (xp) return (gCache = G.XE.guide());   /* r3.263.0：章末封印檢查優先（不再出現「回到第一章的第一站」） */
+    if (id === 'hub_mountain') return null;
     const here = chOf(id), stone = HUB.stoneHere(id) && G.NAV && G.NAV.list.find(o => o.save);
     const toCity = () => stone ? { text: '到祈願石回兩岸城', x: stone.x, y: stone.y, label: '祈願石' } : null;
     if (id === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_city'); const [x, y] = p ? portalXY(p) : [0, 0];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.250.0  (2026-11-28)　r3.250.0：NPC 頭上的任務符號高度跟著地圖遠近比例（兩岸城符號不再飄很高）
+ * Version : r3.263.0  (2026-11-29)　r3.263.0：後日談結束不跳「主線完成」
+ * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：NPC 頭上的任務符號高度跟著地圖遠近比例（兩岸城符號不再飄很高）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：抉擇選項可加 ok() 條件（不符合就不顯示）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：任務經驗改成升級所需的 70%／30%
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：匯出 Q.avail
@@ -58,7 +59,7 @@
     if (r.mat) for (const k in r.mat) { d.mats[k] = (d.mats[k] || 0) + r.mat[k]; }
     if (r.mat) out.push('素材'); return out.join('　'); }
   function finish(q) { const s = st(q.id); s.done = 1; s.t = Date.now(); G.SAVE.markDirty(); G.SAVE.flush();
-    const rw = reward(q); G.UI.banner((q.main ? '主線完成　' : '任務完成　') + q.title, rw); q.done && q.done(); refresh(); }
+    const rw = reward(q); if (q.silent && q.postBoss) { if (rw) G.UI.toast(rw); } else G.UI.banner((q.main ? '主線完成　' : '任務完成　') + q.title, rw); q.done && q.done(); refresh(); }   // r3.263.0：後日談結束不跳「主線完成」（接著是封印檢查與「第X章 完」）
   function next(q) { const s = st(q.id); s.s++; while (s.s < q.steps.length && q.steps[s.s].skip && q.steps[s.s].skip()) s.s++; s.k = 0;   // r3.130.0：步驟可設 skip()（跨章抉擇省略）
     G.SAVE.markDirty(); if (s.s >= q.steps.length) finish(q); else { enterStep(q); refresh(); } }
   Q.next = id => { const q = Q.by[id]; if (q && Q.active(id)) next(q); };

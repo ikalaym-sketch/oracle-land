@@ -1,0 +1,66 @@
+/* ============================================================
+ * 檔名    : 181_ch3fox.js
+ * Version : r3.263.0  (2026-11-29)　新增。第三章狐嫁：畫面上補出迎親隊與新娘、揭穿／跟蹤的實際演出與去向
+ * 內容    : ・迎親隊（狐族長者＋4 隻提燈狐＋新娘）：紅葉狐徑、稻架農家、婚列迎賓廳，第 3 章主線進行到那裡時站在畫面上。
+ *           ・假新娘：腳下幾乎沒有影子、身體微微浮著（臨時圖：女性路人換白色，正式圖到了再換）。
+ *           ・當場揭穿：新娘碎成紙片，三隻式神（一隻精英）在迎賓廳現形開打；提示「式神逃往狐社前庭」。
+ *           ・將計就計：選完新娘往東走出迎賓廳；到狐社前庭先演她獨自走進鳥居、點符，再接原本的台詞，最後化成紙片飛走。
+ *           ・後日談（迎賓廳）：真新娘（白無垢、有影子）回到迎親隊。
+ *           ・選項文字寫出後果與去向；狐社那一步的目標寫出要去哪。
+ * 依賴    : 53_quest（Q.by／build／choice）、20_npc／67_cast（G.AMB.add）、54_story_a／b（c3_m1～c3_after）。
+ * 臨時素材: 新娘＝n_umeno 換白色（ctx.filter）；正式圖：狐嫁新娘（白無垢＋綿帽子）idle／walk 各 6 格，到了改 BRIDE_U。
+ * ============================================================ */
+(function () {
+  'use strict';
+  const Q = G.QST, SC = G.SC, F = () => G.SAVE.data.flags, ctx = G.ctx; if (!Q) return;
+  const BRIDE_U = 'n_umeno', say = (who, text) => ({ who, text }), nar = t => say('', t);
+  const sv = id => (G.SAVE.data.qs || {})[id], at = (id, s) => { const v = sv(id); return !!(v && !v.done && v.s === s); }, done = id => Q.isDone(id), C = k => Q.choice(k);
+  const node = k => { const n = SC.def && SC.def.nodes; return (n && n[k]) || [SC.def ? SC.def.w / 2 : 800, 600]; };
+  let MINE = [], PAP = [];
+  const tag = n => { if (n) { n._c3 = 1; MINE.push(n); } return n; };
+  function clear() { G.NPC = G.NPC.filter(n => !n._c3 || n._walk); if (G.AMB) G.AMB.list = G.AMB.list.filter(n => !n._c3 || n._walk); MINE = MINE.filter(n => n._walk); }
+  function add(u, x, y, o) { const p = (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y]; return G.AMB.add(u, p[0], p[1], Object.assign({ hold: 1 }, o || {})).then(n => { if (n) { n.hold = true; n.st = 'idle'; n.pace = 0; } return tag(n); }); }
+  function bride(x, y, fake) { return add(BRIDE_U, x, y, { name: fake ? '新娘' : '狐嫁新娘' }).then(n => { if (!n) return n; n._bride = 1; n._fake = !!fake; n.face = -1; if (fake) n.fly = 0.001; n.onTalk = () => G.DLG.start(fake ? [nar('（新娘低著頭，一動也不動。綿帽子底下，看不見她的眼睛。）')] : [say('狐嫁新娘', '……謝謝你們，把我找回來。')]); return n; }); }
+  function foxes(x, y, n, dir) { const L = []; for (let i = 0; i < n; i++) L.push(add('n_a_fox', x - dir * (40 + i * 46), y + (i % 2 ? 26 : -18), {}).then(f => { if (f) f.face = dir; return f; })); return Promise.all(L); }
+  /* ---------- 紙片特效 ---------- */
+  function paper(x, y, n) { for (let i = 0; i < (n || 26); i++) PAP.push({ x, y: y - 40 - Math.random() * 60, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 4 - 1, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, t: 0, life: 60 + Math.random() * 30, s: 4 + Math.random() * 5 }); }
+  const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawPapW(); } catch (x) { PAP = []; } return r; };
+  function drawPapW() { if (!PAP.length) return; ctx.save(); for (const p of PAP) { p.t++; p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.98; p.r += p.vr; const a = Math.max(0, 1 - p.t / p.life);
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.t % 20 < 10 ? '#f4efe2' : '#d9d2c0'; ctx.fillRect(-p.s / 2, -p.s * 0.7, p.s, p.s * 1.4); ctx.fillStyle = 'rgba(30,20,20,.8)'; ctx.fillRect(-p.s * 0.2, -p.s * 0.3, p.s * 0.4, p.s * 0.15); ctx.restore(); }
+    ctx.restore(); PAP = PAP.filter(p => p.t < p.life); }
+  /* 新娘：白色（臨時圖） */
+  const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n._bride || BRIDE_U !== 'n_umeno') return dn0.apply(this, arguments); ctx.save(); try { ctx.filter = n._fake ? 'grayscale(1) brightness(1.7) contrast(0.9)' : 'grayscale(0.85) brightness(1.6)'; return dn0.apply(this, arguments); } finally { ctx.filter = 'none'; ctx.restore(); } };
+  /* ---------- 依進度擺迎親隊 ---------- */
+  function stage(id) { clear(); if (!G.AMB || !G.AMB.add) return;
+    if (id === 'W_R03_01' && at('c3_m1', 0)) { const c = node('center'); bride(c[0] + 150, c[1] + 10, 1); foxes(c[0] + 150, c[1] + 10, 4, -1); }
+    else if (id === 'W_R03_03' && at('c3_m1', 1)) { const c = node('west_arrival'); bride(c[0] + 230, c[1], 1); foxes(c[0] + 230, c[1], 4, 1); }
+    else if (id === 'W_R03_04' && (at('c3_m1', 2) || (sv('c3_m2') && !done('c3_m2')))) { const c = node('center'); bride(c[0] + 80, c[1] - 40, 1); foxes(c[0] + 80, c[1] - 40, 4, 1); }
+    else if (id === 'W_R03_04' && at('c3_after', 0)) { const c = node('center'); bride(c[0] + 60, c[1], 0); foxes(c[0] + 60, c[1], 4, 1); }
+    else if (id === 'W_R03_05' && at('c3_m3', 0) && C('c3_bride') === 'follow' && !F().c3walk) { /* 由 fn 步驟演出 */ } }
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); PAP = []; MINE = []; G.STORY.later(40, () => { if (SC.id === id) try { stage(id); } catch (x) { console.warn('c3', x); } }); return r; };
+  /* ---------- 選項：揭穿／跟蹤 ---------- */
+  function reveal() { const b = MINE.find(n => n._bride); const x = b ? b.x : G.H.x + 120, y = b ? b.y : G.H.y; if (b) { paper(x, y, 34); G.NPC = G.NPC.filter(n => n !== b); G.AMB.list = G.AMB.list.filter(n => n !== b); }
+    G.UI.banner('假新娘現形', '紙做的式神！'); const lv = Math.max(SC.def.lv || 1, 1);
+    G.ASSET.enemies(['shikigami']).then(() => { if (SC.id !== 'W_R03_04') return; for (let i = 0; i < 3; i++) { const e = G.spawnOni(x + (i - 1) * 70, y + (i % 2 ? 30 : -20), 20 + i * 15, lv + (i ? 0 : 2), 'shikigami'); if (e && !i && G.EV && G.EV.H && G.EV.H.elite) G.EV.H.elite(e, 3); } });
+    G.STORY.later(240, () => G.UI.toast('其中一隻式神往「狐社前庭」逃了')); }
+  function follow() { const b = MINE.find(n => n._bride); if (!b) return; const ex = node('east_arrival'); b.hold = false; b.st = 'walk'; b.tx = ex[0] + 120; b.ty = ex[1]; b.spd = 0.9; b.face = 1;
+    G.STORY.later(30, () => G.UI.toast('新娘一個人往東邊走了……身上的狐火記號還亮著')); G.STORY.later(220, () => { G.NPC = G.NPC.filter(n => n !== b); G.AMB.list = G.AMB.list.filter(n => n !== b); }); }
+  (function hk(n) { n = n || 0; const q2 = Q.by && Q.by.c3_m2, q3 = Q.by && Q.by.c3_m3; if (!q2 || !q3) { if (n < 200) setTimeout(() => hk(n + 1), 100); return; } if (q2._fox) return; q2._fox = 1;
+    const ch = q2.steps[1]; if (ch && ch.opts) { const [o1, o2] = ch.opts; if (o1) { o1.label = '當場揭穿（在這裡打倒式神）'; const on1 = o1.on; o1.on = () => { on1 && on1(); G.STORY.later(20, reveal); }; }
+      if (o2) { o2.label = '將計就計（今晚跟蹤她到狐社前庭）'; const on2 = o2.on; o2.on = () => { on2 && on2(); G.STORY.later(20, follow); }; } }
+    /* 狐社前庭：目標寫清楚；跟蹤路線先演新娘獨自走進鳥居、點符，再接原本台詞 */
+    const s0 = q3.steps[0]; Object.defineProperty(s0, 'text', { get: () => C('c3_bride') === 'follow' ? '入夜後，跟著狐火記號到「狐社前庭」' : '追逃走的式神到「狐社前庭」', configurable: true });
+    const t0 = s0.t; Object.defineProperty(s0, 't', { get: () => (C('c3_bride') === 'follow' && !F().c3walk && SC.id === 'W_R03_05') ? 'fn' : t0, set: () => {}, configurable: true });
+    s0.run = () => walk(); })();
+  function walk() { if (walk.on) return; walk.on = 1; const w = node('west_arrival'), c = node('center'); G.H.x = w[0] + 40; G.H.y = w[1]; G.H.face = 1;
+    bride(w[0] + 200, w[1], 1).then(b => { if (!b) { walk.on = 0; F().c3walk = 1; return Q.build(); } b.face = 1; b._walk = 1;
+      G.DLG.start([nar('（天黑了。新娘一個人走進狐社前庭，袖口上的狐火記號一閃一閃。）'), say('葛葉', '……別靠太近。她回頭的時候，就站著別動。')], () => {
+        b.hold = false; b.st = 'walk'; b.tx = c[0] + 160; b.ty = c[1] - 20; b.spd = 0.7;
+        const chk = (k) => { if (SC.id !== 'W_R03_05') { walk.on = 0; return; } if (Math.hypot(b.x - b.tx, b.y - b.ty) > 14 && k < 600) { if (G.H.x > b.x - 90) G.H.x = b.x - 90; return G.STORY.later(5, () => chk(k + 1)); }
+          b.hold = true; b.st = 'idle'; b.face = -1; G.FX.push({ k: 'spark', x: b.x + 10, y: b.y - 60, t: 0, life: 40 });
+          const s0 = Q.by.c3_m3.steps[0], L0 = typeof s0.lines === 'function' ? s0.lines() : (s0.lines || []);
+          G.DLG.start([nar('（她在鳥居後停下，從袖子裡抽出一張符，點上了火。）')].concat(L0), () => { F().c3walk = 1; G.SAVE.markDirty(); walk.on = 0; Q.next('c3_m3');   /* 直接接原本的台詞，再推進到下一步 */
+            G.STORY.later(30, () => { if (!G.NPC.includes(b)) return; paper(b.x, b.y, 30); G.NPC = G.NPC.filter(n => n !== b); G.AMB.list = G.AMB.list.filter(n => n !== b); G.UI.toast('式神化成紙片，往月下金稻田飛去了'); }); }); };
+        chk(0); }); }); }
+  G.C3FOX = { stage, reveal, follow, walk };
+})();
