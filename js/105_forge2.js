@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.262.0  (2026-11-29)　r3.262.0：賣出頁：左一鍵賣出（照設定、按兩次確認）、右設定；設定存進存檔
+ * Version : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出按鈕，改成「完成」
+ * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：賣出頁：左一鍵賣出（照設定、按兩次確認）、右設定；設定存進存檔
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：批次賣出／分解視窗加 ✕，點視窗外也會關閉
  * 舊版    : r3.101.0  (2026-11-26)　r3.101.0：強化改制：+1～20 每級 +4%、+21～50 每級 +2%（只加攻防血，詞條不成長）；里程碑 +10／+30 孔、+20 極壹、+40 極貳、+50 神鍛；+21 起失敗掉級
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：極 +10% 改增傷區（G.DZ）
@@ -99,8 +100,7 @@
     const g = L.reduce((a, it) => a + (R.sellValue ? R.sellValue(it) : R.value(it)), 0), st = L.reduce((a, it) => a + stOf(it), 0), hi = L.filter(it => it.q >= 4).length;
     U.T('符合 ' + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '') + (hi ? '　（含傳說／神話 ' + hi + ' 件）' : ''), x + 16, yy + 6, 12, hi ? U.BAD : U.INK); yy += 18;
     U.T('鎖定的裝備、名物不會被選到。分解＝賣錢＋精煉石（精品 1、稀品 2、傳說 4、神話 8，強化每 5 級 +1）。', x + 16, yy + 6, 10, U.DIM);
-    const bw = (w - 44) / 2; U.act(x + 16, y + h - 50, bw, 38, '取消', '', () => { B.on = false; }, true, false);
-    U.act(x + 28 + bw, y + h - 50, bw, 38, B.arm ? '再按一次確認' : (B.mode === 'salv' ? '分解 ' : '賣出 ') + L.length + ' 件', '', doBatch, L.length > 0, true); }
+    U.act(x + 16, y + h - 50, w - 32, 38, '完成', '設定已記住，回賣出頁按「一鍵' + (B.mode === 'salv' ? '分解' : '賣出') + '」', () => { B.on = false; }, true, true); }   /* r3.262.1：設定視窗不再直接賣出 */
   const md0 = M.draw; M.draw = function () { const r = md0.apply(this, arguments); if (B.on) { if (!M.shop) B.on = false; else drawBatch(); } return r; };
   /* 背包滿自動賣普通／良品 */
   const ai0 = R.addItem.bind(R); R.addItem = function (it) { const d = rd(); if (d.autoSell && d.bag.length >= d.bagMax) { const i = d.bag.findIndex(x => x.q <= 1 && !x.lk && !x.set && !x.en); if (i >= 0) R.salvage(i); } return ai0(it); };
