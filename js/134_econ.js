@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 134_econ.js
- * Version : r3.147.0  (2026-11-27)　r3.147.0：素材頁改版（三類卡片、數量 0 變暗、點卡片看用途與取得方式）
+ * Version : r3.277.3  (2026-12-01)　素材格只放名字
+ * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：素材頁改版（三類卡片、數量 0 變暗、點卡片看用途與取得方式）
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：掉落裝備只有稀品以上顯示名字
  * 舊版    : r3.106.0  (2026-11-26)
  * 變更    : r3.106.0 新增。平衡第 10 步（經濟）＋掉落物改圖。
@@ -108,8 +109,7 @@
         L.forEach((q, i) => { const [k, ic, nm, n, col] = q, bx = x + 12 + (i % cols) * (cw + 8), by = yy + Math.floor(i / cols) * (RH + 6), on = k === M.sel.mat, z = n <= 0;
           ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.045)'; G.rr(bx, by, cw, RH, 8); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(243,217,138,.8)'; ctx.lineWidth = 1.2; G.rr(bx + .5, by + .5, cw - 1, RH - 1, 8); ctx.stroke(); }
           const iw = icon(ic, bx + 22, by + RH / 2, 32, z ? 0.4 : 1) ? 40 : 8;
-          T(nm, bx + 6 + iw, by + 16, 12, z ? C.dim : (col || C.ink), 'left', G.FONT_S, 900); T('× ' + n, bx + cw - 10, by + 16, 12, z ? C.dim : C.ink, 'right', G.FONT, 700);
-          T(INFO[k] ? INFO[k][0].split('、')[0] + (INFO[k][0].includes('、') ? '…' : '') : '', bx + 6 + iw, by + 35, 10, C.dim, 'left', G.FONT, 500);
+          { const [t, s] = G.UIV2 && G.UIV2.fit ? G.UIV2.fit(nm, cw - iw - 14, 13, 900) : [nm, 13]; T(t, bx + 6 + iw, by + RH / 2 + 1, s, z ? C.dim : (col || C.ink), 'left', G.FONT_S, 900); }   /* r3.277.3：左邊只放名字（數量、用途看右邊） */
           if (by + RH > y + 4 && by < y + h - 4) U.hit(bx, Math.max(by, y + 4), cw, RH, () => { M.sel.mat = k; }); });
         yy += Math.ceil(L.length / cols) * (RH + 6) + 4; }
       ctx.restore();
