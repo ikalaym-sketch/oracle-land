@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.274.1  (2026-12-01)　UI v2：上方選項固定中字
+ * Version : r3.277.1  (2026-12-01)　沒有地點的任務不顯示「｜地名」
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：上方選項固定中字
  * 舊版    : r3.266.0  (2026-11-30)　步驟記住原本位置（_si），插入新步驟後台詞仍對回原步驟；任務記號依角色實際身高（r3.265.0）
  * 舊版    : r3.265.0  (2026-11-30)　任務記號（！／？）依角色實際身高放到頭上
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談結束不跳「主線完成」
@@ -258,8 +259,8 @@
         U.hit(x + 8, Math.max(hy, top), w - 16, RH * 1.3, () => { fold[g.k] = !fold[g.k]; G.SAVE.markDirty(); }); yy += RH * 2.1; if (fold[g.k]) continue;
         for (const q of g.L) { const s = st(q.id), dn = s.done, step = q.steps[s.s], tr = d.track === q.id;
           G.txt((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title + (dn ? '　（完成）' : ''), x + 22, yy, 13, dn ? C.dim : q.main ? C.gold : C.ink, 'left', G.FONT_S, 900);
-          G.txt(dn ? (q.desc || '') : '▶ ' + stepText(q, step, s) + '　｜' + nm(step.map), x + 36, yy + RH, 11, dn ? C.dim : C.sub, 'left', G.FONT_S, 700);
-          if (!dn) { const bx = x + w - 84; c.fillStyle = tr ? 'rgba(120,80,30,.6)' : 'rgba(30,22,26,.92)'; G.rr(bx, yy - 10, 70, 24, 4); c.fill(); c.strokeStyle = tr ? C.gold : 'rgba(227,194,122,.3)'; G.rr(bx + .5, yy - 9.5, 69, 23, 4); c.stroke();
+          G.txt(dn ? (q.desc || '') : '▶ ' + stepText(q, step, s) + (G.D.scenes[step.map] ? '　｜' + nm(step.map) : ''), x + 36, yy + RH, 11, dn ? C.dim : C.sub, 'left', G.FONT_S, 700);
+          if (!dn && q.id !== 'story_main') { const bx = x + w - 84; c.fillStyle = tr ? 'rgba(120,80,30,.6)' : 'rgba(30,22,26,.92)'; G.rr(bx, yy - 10, 70, 24, 4); c.fill(); c.strokeStyle = tr ? C.gold : 'rgba(227,194,122,.3)'; G.rr(bx + .5, yy - 9.5, 69, 23, 4); c.stroke();
             G.txt(tr ? '追蹤中' : '追蹤', bx + 35, yy + 2, 11, tr ? C.ink : C.sub, 'center', G.FONT_S, 900); U.hit(bx, Math.max(yy - 10, top), 70, 24, () => { d.track = tr ? null : q.id; G.SAVE.markDirty(); }); }
           yy += RH * 2.2; } }
       c.restore(); };

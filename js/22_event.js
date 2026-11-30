@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
+ * Version : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
+ * 舊版    : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
  * 舊版    : r3.265.0  (2026-11-30)　事件頭目血條比例夾 0～1
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍開場由封務眾帶隊、每波喊話；波數顯示改成 4
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：菁英可帶名字（nmE）與出場掛勾 onE；道摩軍最後一波由封務眾帶隊、打完當場追回；道摩兵加入新兵種
@@ -250,10 +251,10 @@
     e.hp = e.hpMax = Math.round(e.hpMax * m.hp); e.atk = Math.round(e.atk * m.atk); } return e; };
   /* 目標文字 */
   const ob0 = G.STORY.objective.bind(G.STORY);
-  G.STORY.objective = function () { const c = EV.cur; if (c && !c.done && c.obj) { const t = c.obj(); if (t) return t; } return ob0(); };
+  G.STORY.objective = function () { const c = EV.cur; if (!G._mainOnly && c && !c.done && c.obj) {   /* r3.277.1：只問主線時略過路邊事件 */ const t = c.obj(); if (t) return t; } return ob0(); };
   /* 道具點擊 */
   const st0 = G.STORY.step.bind(G.STORY);
-  G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 60, pick = null;
+  G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 46 * G.SC.depth(G.H.y), pick = null;
     for (const n of EV.props) { if (!n.run || n.opened) continue; const d = Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6); if (d < best) { best = d; pick = n; } }
     if (pick) G.UI.near = { label: pick.label || '調查', kind: 'look', run: () => pick.run() }; };
   /* 地圖頁：最下方顯示目前的世界事件 */

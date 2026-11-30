@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.265.0  (2026-11-30)　互動名牌依角色實際身高放到頭上（弁慶、須佐之男等）
+ * Version : r3.277.1  (2026-12-01)　互動範圍 70 → 54×景深
+ * 舊版    : r3.265.0  (2026-11-30)　互動名牌依角色實際身高放到頭上（弁慶、須佐之男等）
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：章末封印檢查優先指引；封印檢查做完才開下一章；後山不再提示回第一章
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：互動標籤高度跟著場景人物比例
@@ -261,8 +262,8 @@
   let lastDone = null;
   G.STORY.step = function () { st0();
     const ch = chOf(SC.id); if (ch) { const dn = HUB.done(ch); if (dn !== lastDone) { lastDone = dn; buildMarks(SC.id); gKey = ''; } }   // 頭目剛擊敗：補上歸城石
-    if (G.DLG.active() || HUB.card) return; const cur = G.UI.near; if (cur && HUB.marks.includes(cur)) return; let best = 70, pick = null;
-    const Q = G.QST; for (const m of HUB.marks) { if (m.hide || (Q && m.q && Q.shadowed && Q.shadowed(m))) continue; const d = Math.hypot(G.H.x - m.x, (G.H.y - m.y) * 1.6); if (d >= 70) continue;
+    if (G.DLG.active() || HUB.card) return; const cur = G.UI.near; if (cur && HUB.marks.includes(cur)) return; const R0 = 54 * SC.depth(G.H.y); let best = R0, pick = null;   /* r3.277.1：互動範圍 70 → 54×景深 */
+    const Q = G.QST; for (const m of HUB.marks) { if (m.hide || (Q && m.q && Q.shadowed && Q.shadowed(m))) continue; const d = Math.hypot(G.H.x - m.x, (G.H.y - m.y) * 1.6); if (d >= R0) continue;
       const sc = d - (m.q && Q.pri ? Q.pri(m) * 10 + 15 : 0); if (sc < best) { best = sc; pick = m; } }   // 範圍內：任務點（主線＞對話目標＞委託）優先，其次距離
     if (pick && (!cur || cur.amb || pick.q || pick.main)) G.UI.near = pick; };   // 任務點一律優先；其他 HUB 點只蓋過路人
   const it0 = G.STORY.interact.bind(G.STORY);

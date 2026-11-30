@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.275.1  (2026-12-01)　軍奉行軍備改和紙、漆木鈕；改在所有 HUD 之後畫
+ * Version : r3.277.1  (2026-12-01)　只問主線時略過合戰事件
+ * 舊版    : r3.275.1  (2026-12-01)　軍奉行軍備改和紙、漆木鈕；改在所有 HUD 之後畫
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：月夜城精英由封務眾帶隊（第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護大將）
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩方總大將改用陰陽大將新圖
  * 舊版    : r3.98.0  (2026-11-26)　r3.98.0：軍奉行軍備（兵種／防禦物／本陣）改成左清單＋右詳情，說明分行換行，費用與升級鍵固定在下方；面板加大
@@ -508,7 +509,7 @@
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { hud(); } catch (x) { console.warn('kz', x); } };
     const ok0 = G.RPG.onKill; G.RPG.onKill = function (e) { if (e && e.kz && K.c) return; return ok0.apply(this, arguments); };   // r3.60.0：合戰裡打怪沒有經驗、不掉裝備素材（只掉兵糧和合戰道具）
     const st0 = G.STORY.step; G.STORY.step = function () { st0.apply(this, arguments); nearSlot(); };
-    const ob0 = G.STORY.objective; G.STORY.objective = function () { const c = K.c; if (c && !c.done && SC.id === c.id) return objText(c); const w = G.EV && G.EV.cur; if (w && w.war && !w.done && w.obj) { const t = w.obj(); if (t) return t; } return ob0.apply(this, arguments); };
+    const ob0 = G.STORY.objective; G.STORY.objective = function () { const c = K.c; if (c && !c.done && SC.id === c.id) return objText(c); const w = !G._mainOnly && G.EV && G.EV.cur; if (w && w.war && !w.done && w.obj) { const t = w.obj(); if (t) return t; } return ob0.apply(this, arguments); };
     const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { if (K.c && K.c.id !== id) { K.c = null; K.on = false; K.menu = null; } en0.call(this, id); if (id === 'hub_city') bugyoNpc(); };
   })();
 

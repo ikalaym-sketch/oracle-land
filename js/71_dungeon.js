@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 71_dungeon.js
- * Version : r3.33.0  (2026-11-17)　r3.33.0：副本地圖可走範圍改沿圖上道路（a/walk.json），出生點／抵達點跟著出入口
+ * Version : r3.277.1  (2026-12-01)　只問主線時略過副本目標
+ * 舊版    : r3.33.0  (2026-11-17)　r3.33.0：副本地圖可走範圍改沿圖上道路（a/walk.json），出生點／抵達點跟著出入口
  * 舊版    : r3.31.0  (2026-11-17)
  * 變更    : r3.31.0 新增。副本頭目：每次進圖都會重生，頭目出現前先擊退精英波次。
  *           ・副本（D_）有頭目的圖：第 2 張 3 波、第 3 張 4 波、第 4 張 5 波；每波 3 隻一般＋1 隻精英（生命 ×3、攻擊 ×1.3）。
@@ -40,5 +41,5 @@
     return en0(id); };
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20) return; const w = DW.on; if (!w) return; if (SC.id !== w.id) { const o = G.D.scenes[w.id]; if (o && !o.boss) o.boss = w.boss; DW.on = null; return; }
     if (!w.spawned || G.DLG.active()) return; if (G.E.some(e => e.dw && alive(e))) return; if (++w.i >= w.n) done(); else { w.spawned = 0; G.STORY.later(60, wave); } };
-  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const w = DW.on; if (w && SC.id === w.id) return '副本・擊退精英波次　' + Math.min(w.n, w.i + 1) + '／' + w.n; return ob0(); };
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const w = DW.on; if (!G._mainOnly && w && SC.id === w.id) return '副本・擊退精英波次　' + Math.min(w.n, w.i + 1) + '／' + w.n; return ob0(); };
 })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.266.1  (2026-11-30)　夥伴圖集當路人用時大小跟出戰一樣
+ * Version : r3.277.1  (2026-12-01)　NPC 對話範圍縮小、跟著景深
+ * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集當路人用時大小跟出戰一樣
  * 舊版    : r3.265.0  (2026-11-30)　記錄 NPC 實際頭頂（n._top）＋G.markTop：名牌、任務記號依角色實際身高往上放
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：路人圖被記憶體回收後自動重新載入（任務 NPC 只剩名牌的問題）
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：店家對話改成先閒聊，店的功能（鍛冶、買藥…）放在對話選項裡；G.SHOPTALK 給其他店家共用
@@ -189,7 +190,7 @@
   }
   /* 主角附近可互動的路人：接在劇情互動點之後（劇情優先） */
   const st0 = G.STORY.step.bind(G.STORY);
-  G.STORY.step = function () { st0(); if (G.UI.near || !AM.list.length) return; let best = 64, pick = null;
+  G.STORY.step = function () { st0(); if (G.UI.near || !AM.list.length) return; let best = 44 * G.SC.depth(G.H.y), pick = null;   /* r3.277.1：對話範圍縮小、跟著景深（城裡人變小，範圍也變小） */
     for (const n of AM.list) { if (n.alpha < 0.5) continue; const d = Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6); if (d < best) { best = d; pick = n; } }
     if (pick) G.UI.near = { label: pick.shop && G.SHOP ? pick.name + '（' + D.SHOPN[G.SHOP.type(pick.shop)] + '）' : pick.name, kind: pick.an ? 'look' : 'talk', run: () => interact(pick), amb: pick }; };
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (!G.MENU.open) AM.step(); };

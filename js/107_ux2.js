@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.274.1  (2026-12-01)　UI v2：任務分類改下拉選單、上方列固定中字
+ * Version : r3.277.1  (2026-12-01)　劇情章節的主線也列進任務（任務頁、右上面板）
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：任務分類改下拉選單、上方列固定中字
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：任務頁加「可接」分頁（心事排最前；內容在 163_heart）
  * 舊版    : r3.65.0  (2026-11-24)
  * 變更    : r3.65.0 新增。試玩回饋第二批：
@@ -45,4 +46,20 @@
     const bx0 = x + 216, tw = Math.min(118, (w - 228 - 24) / 5), ty = y + 8;   /* 分頁放在「自動追蹤／關閉指引」右邊同一列 */
     const labs = TABS.map(([k, n, f]) => n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length)), ci = TABS.indexOf(tab);   /* r3.274.1：分類改下拉選單（介面上不攤開一排） */
     if (G.UIV2) G.UIV2.dropdown('qtab', bx0, ty, Math.min(170, w - 228), TH, '分類', labs, ci, i => { d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); }); };
+})();
+/* ---------- r3.277.1：劇情章節（第 1 章等用劇情腳本推進、沒有任務資料）的主線也列進任務 ----------
+ * 沒有其他進行中的主線、且劇情有目標時，掛一筆「主線」任務（story_main）：任務頁、右上面板都看得到；不會算進已完成。
+ * 主線目標只問劇情本身（G._mainOnly：路邊事件、副本、合戰事件的目標不算）。 */
+(function () {
+  const Q = G.QST; if (!Q || !Q.add) return; const ID = 'story_main';
+  const mainObj = () => { G._mainOnly = 1; try { return (G.STORY.objective && G.STORY.objective()) || ''; } catch (e) { return ''; } finally { G._mainOnly = 0; } };
+  const cur = () => (G.HUB && G.HUB.cur ? G.HUB.cur() : 1);
+  const st = { t: 'fn', map: '__story', run: () => {} }; Object.defineProperty(st, 'text', { get: () => mainObj().replace(/^【主線】/, '') || '繼續前進' });
+  const q = Q.add({ id: ID, main: true, title: '主線', desc: '', need: () => false, steps: [st] });
+  Object.defineProperty(q, 'ch', { get: cur }); Object.defineProperty(q, 'title', { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(cur()) : '主線') });
+  /* 導引不追這一筆（它本身就是劇情目標，追它會繞回自己） */
+  const p0 = Q.pinned; Q.pinned = function () { const qs = G.SAVE.data.qs, keep = qs && qs[ID]; if (keep) delete qs[ID]; try { return p0.apply(this, arguments); } finally { if (keep) qs[ID] = keep; } };
+  let tk = 0; (function hk() { if (!G.NPCLIFE || !G.NPCLIFE.step) return setTimeout(hk, 80); const l0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = l0.apply(this, arguments);
+    if (++tk % 30 || G.mode !== 'play') return r; try { const s = G.SAVE.data, qs = s.qs = s.qs || {}, other = Q.L.some(x => x !== q && x.main && Q.active(x.id)), want = !other && !!mainObj();
+      if (want && !qs[ID]) qs[ID] = { s: 0 }; else if (!want && qs[ID]) delete qs[ID]; } catch (e) {} return r; }; })();
 })();

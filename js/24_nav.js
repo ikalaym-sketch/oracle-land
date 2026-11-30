@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.202.0  (2026-11-28)　r3.202.0：場景可標記不放祈願石
+ * Version : r3.277.1  (2026-12-01)　調查範圍縮小、跟著景深
+ * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：場景可標記不放祈願石
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：兩岸城不畫舊像素立牌
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：畫面邊緣出口箭頭改由右上面板的出口列顯示
  * 舊版    : r3.108.0  (2026-11-26)　r3.108.0：雜物打破時呼叫 G.BRKFX（特殊效果）；探索區最多 3 個
@@ -148,7 +149,7 @@
   G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;   /* r3.169.0：兩岸城新圖不畫舊像素立牌（城南告示牌換新圖） */ const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
     if (n.save && hh) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07), y = n.y - hh * 0.92; ctx.fillStyle = `rgba(255,230,160,${a})`; ctx.beginPath(); ctx.arc(n.x, y, 3 + a * 2, 0, 6.283); ctx.fill(); } };
   const st0 = G.STORY.step.bind(G.STORY);
-  G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 56, pick = null;
+  G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 44 * G.SC.depth(G.H.y), pick = null;
     for (const o of N.list) { if (o.broken || o.deco) continue; const d = Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6); if (d < best) { best = d; pick = o; } }
     if (pick) G.UI.near = { label: pick.label, kind: 'look', run: () => pick.run() }; };
   /* 開機先載常用地區包 */
