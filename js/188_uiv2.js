@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
+ * Version : r3.275.1  (2026-12-01)　軍備視窗最後畫
+ * 舊版    : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
  * 舊版    : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
  * 舊版    : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
  * 舊版    : r3.273.0  (2026-12-01)　新增。選單 UI v2 共用外觀：和紙卡、漆木按鈕／牌子、內容區自動換成深字
@@ -213,3 +214,5 @@
     const top = T + SH + 10; UV.begin(); try { UV.rawRun(() => o.draw(L, top, Rt - L, B - top)); } catch (e) { console.warn('uiv2 npc', e); } finally { UV.end(); } };
   const cl = M.close; M.close = function () { const o = UV.npc; if (o) UV.npc = null; const r = cl.apply(this, arguments); if (o && o.onClose) try { o.onClose(); } catch (e) {} return r; };
 })();
+/* r3.275.1：軍奉行軍備視窗最後畫（蓋過小地圖等 HUD） */
+(function () { const u0 = G.UI && G.UI.draw; if (!u0) return; G.UI.draw = function () { const r = u0.apply(this, arguments); try { if (G.KASSEN && G.KASSEN.late) G.KASSEN.late(); } catch (e) { console.warn('kz late', e); } return r; }; })();

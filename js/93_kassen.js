@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.257.0  (2026-11-29)　r3.257.0：月夜城精英由封務眾帶隊（第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護大將）
+ * Version : r3.275.1  (2026-12-01)　軍奉行軍備改和紙、漆木鈕；改在所有 HUD 之後畫
+ * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：月夜城精英由封務眾帶隊（第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護大將）
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩方總大將改用陰陽大將新圖
  * 舊版    : r3.98.0  (2026-11-26)　r3.98.0：軍奉行軍備（兵種／防禦物／本陣）改成左清單＋右詳情，說明分行換行，費用與升級鍵固定在下方；面板加大
  * 舊版    : r3.70.0  (2026-11-24)　r3.70.0：梯子打壞時牆上忍者跳下來；物見櫓、本陣弓手、弓／鐵砲兵打得到爬梯忍者；結算剩下的兵糧換成錢　r3.69.0：r3.69.0：每波敵人更多、出得更密（紅葉河原敵人血量 ×1.3）；攻城器具改成隔波、一波最多一種；每波軍功 30＋波數×8　r3.68.0：r3.68.0：結算後自動回城（獎勵自動收）、每波清地面、軍功約 2～2.5 倍、兵種／防禦物依定位成長（修正兵種加成重複計算）、本陣升級 Lv3／Lv5 效果、建造點重排（每圖 22 個）　r3.67.0：r3.67.0：休息／布陣 60 秒（提早開打每秒換 1 兵糧）、兵糧收入提高、防禦物永久 10 級（Lv3／6／10 特性）＋戰中強化 5 級、兵種戰中 Lv10／20／30 里程碑、軍奉行升級當場套用　r3.62.0：r3.62.0：物見櫓駐軍（派 3 名弓／鐵砲進櫓，最多 2 隊）　r3.60.0：r3.60.0：操作面板移到左下（指揮／出兵／戰中強化／軍令／道具）；兵力上限 30～80、一隊 4～6 人；戰中強化 30 級（血攻防一起）；兵種特性 10 級（Lv3／6／10 特性）；本陣永久升級 8 項；軍令（全修／箭雨／鼓舞／援軍）；合戰道具 6 種；無限守家；打怪不給經驗與裝備　r3.59.0：r3.59.0：建築攻擊看得見（櫓上弓手拉弓、箭加粗拖尾、大筒後座與煙、拒馬反傷火花、篝火回血光點）　r3.57.0：r3.57.0：指揮系統、戰中兵糧、每波人數、建築強化　r3.56.0：結算可關閉　r3.55.0：軍奉行移到城門前廣場
@@ -520,11 +521,11 @@
   /* ---------- HUD ---------- */
   const BT = []; let lastHud = 0;
   function btn(x, y, w, h, f, o) { BT.push({ x, y, w, h, f, o }); }
-  function panel(x, y, w, h) { ctx.fillStyle = 'rgba(14,10,12,.86)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
-  function button(x, y, w, h, label, f, on, off) { ctx.fillStyle = off ? 'rgba(40,34,36,.85)' : on ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = off ? 'rgba(227,194,122,.2)' : 'rgba(227,194,122,.6)'; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke();
+  function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); ctx.fillStyle = 'rgba(14,10,12,.86)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
+  function button(x, y, w, h, label, f, on, off) { if (G.UIV2 && G.UIV2.on) { G.UIV2.button(x, y, w, h, label, null, off ? 'off' : on ? 'main' : ''); if (f && !off) btn(x, y, w, h, f); return; } ctx.fillStyle = off ? 'rgba(40,34,36,.85)' : on ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = off ? 'rgba(227,194,122,.2)' : 'rgba(227,194,122,.6)'; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke();
     G.txt(label, x + w / 2, y + h / 2 + 1, 12, off ? '#8a7f74' : '#f3e8d2', 'center', G.FONT, 800); if (f && !off) btn(x, y, w, h, f); }
   function hud() { BT.length = 0; const c = K.c;
-    if (K.menu && K.menu.k === 'bugyo') return bugyoMenu();
+    if (K.menu && K.menu.k === 'bugyo') { if (G.UIV2) { K._late = 1; return; } return bugyoMenu(); }   /* r3.275.1：軍備視窗改在所有 HUD（小地圖等）之後畫，188 呼叫 K.late() */
     if (!c || SC.id !== c.id) return;
     if (c.res && c.done && c.res.t > 0) return result(c);   // r3.56.0：按 ✕ 或 7 秒後關閉（原本一直畫）
     const fs = G.FS(), cx = G.LW / 2, top = 46 + G.SAFE.t, bw = 200;
@@ -702,8 +703,10 @@
     G.txt('費用　錢 ' + it.g + '・軍功 ' + it.m, cx + 14, bot - 22, 12, poor ? '#e07a6a' : '#f3d98a', 'left', G.FONT, 800);
     button(cx + cw - 14 - Math.min(110, bw), bot - 38, Math.min(110, bw), 32, '升級', () => { if (!it.ok) return G.UI.toast('尚未開放：' + it.lock); if (d.gold < it.g || (s.gk || 0) < it.m) return G.UI.toast('錢或軍功不足');
       d.gold -= it.g; s.gk -= it.m; const msg = it.up(); G.SAVE.markDirty(); G.UI.toast(msg); }, false, !it.ok || poor); }
+  K.late = () => { if (!K._late) return; K._late = 0; if (K.menu && K.menu.k === 'bugyo') bugyoMenu(); };
   function bugyoMenu() { const s = KS(), d = G.RPG.d(), w = Math.min(760, G.LW - 30), h = Math.min(420, G.LH - 24), x = (G.LW - w) / 2, y = (G.LH - h) / 2, tab = K.menu.tab | 0;
-    ctx.fillStyle = 'rgba(8,6,8,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); panel(x, y, w, h); btn(0, 0, G.LW, G.LH, () => {});
+    ctx.fillStyle = 'rgba(8,6,8,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); const UV = G.UIV2; if (UV) UV.begin(); try { bugyoBody(s, d, w, h, x, y, tab); } finally { if (UV) UV.end(); } }   /* r3.275.1：軍備改和紙（188 反色） */
+  function bugyoBody(s, d, w, h, x, y, tab) { panel(x, y, w, h); btn(0, 0, G.LW, G.LH, () => {});
     G.txt('軍奉行　軍備', x + 16, y + 22, 16, '#e3c27a', 'left', G.FONT_S, 900); G.txt('軍功 ' + (s.gk || 0) + '　錢 ' + d.gold, x + 150, y + 22, 12, '#f3d98a', 'left', G.FONT, 800);
     button(x + w - 56, y + 8, 46, 26, '✕', () => { K.menu = null; });
     ['兵種', '防禦物', '家紋', '合戰商店', '本陣'].forEach((t, i) => button(x + 16 + i * 84, y + 42, 78, 28, t, () => { K.menu.tab = i; K.menu.pg = 0; }, i === tab));
@@ -712,8 +715,8 @@
     else if (tab === 3) shopTab(x, y, w, h, top);
     else if (tab === 2) { G.txt('我方家紋（旗、陣幕、背旗都會用到）', x + 16, top + 4, 12, '#f3e8d2', 'left', G.FONT, 700);
       KAMON.forEach((n, i) => { const col = i % 4, row = Math.floor(i / 4), bx = x + 20 + col * ((w - 40) / 4), by = top + 20 + row * Math.min(110, (y + h - top - 24) / 2), on = s.kamon === i, im = kamonImg(i, BLUE);
-        ctx.fillStyle = on ? 'rgba(150,92,36,.5)' : 'rgba(240,232,214,.9)'; G.rr(bx, by, 80, 80, 8); ctx.fill(); if (on) { ctx.strokeStyle = '#e3c27a'; ctx.lineWidth = 2; G.rr(bx, by, 80, 80, 8); ctx.stroke(); }
-        if (im) { if (on) { ctx.fillStyle = 'rgba(240,232,214,.95)'; ctx.beginPath(); ctx.arc(bx + 40, by + 40, 34, 0, 6.283); ctx.fill(); } ctx.drawImage(im, bx + 8, by + 8, 64, 64); }
+        const rr = f => (G.UIV2 ? G.UIV2.rawRun(f) : f()); rr(() => { ctx.fillStyle = on ? 'rgba(201,162,78,.45)' : 'rgba(255,250,240,.9)'; G.rr(bx, by, 80, 80, 8); ctx.fill(); }); if (on) { ctx.strokeStyle = '#e3c27a'; ctx.lineWidth = 2; G.rr(bx, by, 80, 80, 8); ctx.stroke(); }
+        if (im) rr(() => { if (on) { ctx.fillStyle = 'rgba(255,250,240,.95)'; ctx.beginPath(); ctx.arc(bx + 40, by + 40, 34, 0, 6.283); ctx.fill(); } ctx.drawImage(im, bx + 8, by + 8, 64, 64); });
         G.txt(n, bx + 40, by + 92, 11, on ? '#e3c27a' : '#cfc4b0', 'center', G.FONT, 800); btn(bx, by, 80, 100, () => { s.kamon = i; G.SAVE.markDirty(); }); }); } }
   /* r3.56.0：竹束也保護主角（身後受傷減半） */
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const c = K.c; if (c && !c.done && c.st) for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0 && Math.abs(H.x - b.x) < (DL('bamboo', 3) ? 120 : 75) && Math.abs(H.y - b.y) < 40) { atk *= Math.max(0.25, 0.5 - 0.04 * bgN('bamboo', b.up)); break; }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.266.0  (2026-11-30)　台詞可用 pid 直接指定半身像（角色 ID），同名不同人不再拿錯圖（第 7 章搬運工阿吉拿到河童阿吉的半身像）
+ * Version : r3.275.1  (2026-12-01)　對話記錄改和紙、斑馬條、✕ 返回
+ * 舊版    : r3.266.0  (2026-11-30)　台詞可用 pid 直接指定半身像（角色 ID），同名不同人不再拿錯圖（第 7 章搬運工阿吉拿到河童阿吉的半身像）
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：封務眾三人（玄朔、鐵藏、朱鷺）的半身像
  * 舊版    : r3.255.1  (2026-11-28)　r3.255.1：半身像網址加版本號（換圖後不會一直顯示舊的快取圖）
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：新增半身像：嵐丸、澪、阿澄；阿菊換成農家少女的圖
@@ -135,7 +136,18 @@
     for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === (L.pid ? '#' + L.pid : L.who), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
       ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 18 - by + 4); ctx.clip();
       if (s === 'R') { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); } ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
-  function drawLog() {
+  /* r3.275.1：對話記錄改和紙卷：漆木牌標題、斑馬條、名字深色粗體；點任意處或 ✕ 返回 */
+  function drawLog() { const UV = G.UIV2; if (!UV || !UV.card) return drawLog0();
+    G.veil(0.7); const fs = G.FS(), W = Math.min(720, G.LW - 24 - G.SAFE.l - G.SAFE.r), x = (G.LW - W) / 2, y = 12 + G.SAFE.t, H = G.LH - 24 - G.SAFE.t - G.SAFE.b;
+    UV.card(x, y, W, H); UV.plaque('對話記錄', x + 14, y + 12, 13);
+    ctx.fillStyle = 'rgba(90,60,30,.12)'; ctx.beginPath(); ctx.arc(x + W - 26, y + 24, 17, 0, 6.283); ctx.fill(); G.txt('✕', x + W - 26, y + 25, 15, '#2a1d10', 'center', G.FONT, 800);
+    const top = y + 22 * fs + 20, bot = y + H - 10, nx = x + 14, tx = x + 14 + 84 * fs, tw = x + W - 22 - tx, LH = 19 * fs;
+    ctx.font = `500 ${13 * fs}px ${G.FONT}`; const rows = []; let hgt = 0;
+    for (const [who, t] of G.SAVE.data.log.slice().reverse()) { const ln = G.wrap(t, tw), hh = ln.length * LH + 10; if (hgt + hh > bot - top) break; rows.unshift([who, ln, hh]); hgt += hh; }
+    let yy = top; rows.forEach(([who, ln, hh], i) => { const ch = who === '▶'; UV.zebra(i, x + 8, yy, W - 16, hh - 2);
+      if (ch) G.txt('選擇', nx + 4, yy + 5 + LH / 2, 11, '#8a765e', 'left', G.FONT, 700); else { const [nt, ns] = UV.fit(who, 78 * fs, 13, 900); G.txt(nt, nx + 4, yy + 5 + LH / 2, ns, '#5a3220', 'left', G.FONT_S, 900); }
+      ln.forEach((s, j) => G.txt(s, tx, yy + 5 + LH / 2 + j * LH, 13, ch ? '#b8442f' : '#2a1d10', 'left', G.FONT, ch ? 700 : 500)); yy += hh; }); }
+  function drawLog0() {
     G.veil(0.86); const x = Math.max(40, (G.LW - 700) / 2), top = 60 + G.SAFE.t, bot = G.LH - 34 - G.SAFE.b;
     G.txt('對話記錄', G.LW / 2, 28 + G.SAFE.t, 16, G.C.gold, 'center', G.FONT_S, 900);
     ctx.font = `500 ${13 * G.FS()}px ${G.FONT}`;
