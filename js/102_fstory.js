@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.246.0  (2026-11-28)　r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
+ * Version : r3.278.1  (2026-12-01)　道摩橫幅改「連替她撐一夜都不夠」
+ * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
  * 舊版    : r3.244.0  (2026-11-28)　r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
  * 舊版    : r3.125.0  (2026-11-26)　r3.125.0：潮汐也套用第 10 章新插入的 B 段地圖（W_R10_03B／06B）
@@ -47,7 +48,7 @@
     const dir0 = D.director; D.director = function (enc) { const v = enc.v, e = (enc.units || [])[0];
       if (!enc.majin && e && e.st !== 'dead' && v && !v.cor) { if (v.yield) { if (G.t - v.yield >= 150) { v.cor = 1; e.inv = 0; e.hp = 0; e.st = 'dead'; e.t = 0; G.RPG.onKill(e); G.STORY.onKill(e); } return; }
         if (e.hp < e.hpMax * 0.5) { v.yield = G.t; v.corT = 1; e.inv = 999; e.mv = null; for (const k of v.kids || []) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } if (G.BOSS.tg) G.BOSS.tg.length = 0;
-          G.UI.banner('道摩', '……夠了。碎片在你們手上，我成不了神。'); return; } }
+          G.UI.banner('道摩', '……夠了。憑我手裡這幾顆，連替她撐一夜都不夠。'); return; } }
       return dir0.apply(this, arguments); }; }
   doma();
   /* 結局：魔化路線讓真結局更難（羈絆 −2 計算） */
