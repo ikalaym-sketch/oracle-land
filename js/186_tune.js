@@ -1,0 +1,40 @@
+/* ============================================================
+ * 檔名    : 186_tune.js
+ * Version : r3.268.1  (2026-11-30)　新增。困難／修羅／無間手感：會心傷害隱藏上限、主角防禦常數看有效等級、敵人血量與攻擊階梯倍率
+ * 內容    : ・會心傷害隱藏上限 200%（主角與夥伴；畫面上的數值也會停在 200%）。
+ *           ・主角承傷的防禦常數改看有效等級（本級＋巔峰）：60＋9×（有效等級−1）。
+ *           ・敵人倍率（只在困難／修羅／無間）：巔峰 300 以下用基準值，之後每 50 巔峰一階往上加。
+ *               血量　一般 0.3／0.27／0.2（每階 +0.1）　精英 2.6／3.5／3.5（每階 +0.33）　頭目 2.7／3／3.6（每階 +0.08）　（實測校正）
+ *               攻擊　一般 ×2（每階 +0.1）　精英 ×3（每階 +0.15）　頭目 ×3（每階 +0.15）
+ *             目標（巔峰 300 滿配）：困難 3 刀／30 秒／1.5 分，修羅 4 刀／1 分／2.5 分，無間 5 刀／2 分／約 5 分。
+ * 依賴    : 07_rpg（recalc／S）、03_actors（DEFK、oniStep）、73_diff（e._gd、精英）、26_boss（B.start）、118_progress（R.effLv）。
+ * ============================================================ */
+(function () {
+  'use strict';
+  const R = G.RPG, CAP = 200;
+  const gi = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1), pk = () => (R.d() && R.d().pk) || 0, eff = () => (R.effLv ? R.effLv() : (R.d().lv || 1));
+  /* 困難 2、修羅 3、無間 4 */
+  const HP = { n: [0.3, 0.27, 0.2, 0.1], e: [2.6, 3.5, 3.5, 0.33], b: [2.7, 3, 3.6, 0.08] }, AT = { n: [2, 2, 2, 0.1], e: [3, 3, 3, 0.15], b: [3, 3, 3, 0.15] };
+  const step = () => Math.max(0, Math.floor((pk() - 300) / 50));
+  const mul = (T, k) => { const i = gi(); if (i < 2) return 1; const r = T[k]; return r[i - 2] + r[3] * step(); };
+  G.TUNE = { CAP, mul: (k, w) => mul(w === 'atk' ? AT : HP, k) };
+  /* ---------- 會心傷害上限 ---------- */
+  (function hkR(n) { n = n || 0; if (!R.recalc || !R.effLv) { if (n < 400) setTimeout(() => hkR(n + 1), 50); return; }
+    const rc0 = R.recalc; R.recalc = function () { const r = rc0.apply(this, arguments); const S = R.S; if (S && S.critD > CAP) { S.critD0 = S.critD; S.critD = CAP; } return r; };
+    try { R.recalc(); } catch (x) {} })();
+  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 50); const d0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) {
+      if (opt && opt.party && opt.critD > CAP) arguments[4] = Object.assign({}, opt, { critD: CAP });   /* 夥伴 */
+      const BF = G.BUFF, S = R.S; if (!(opt && opt.party) && S && BF && BF.get && BF.get('critD') && S.critD + BF.get('critD') > CAP) { const c0 = S.critD; S.critD = CAP - BF.get('critD'); try { return d0.apply(this, arguments); } finally { S.critD = c0; } }
+      return d0.apply(this, arguments); }; })();
+  /* ---------- 主角防禦常數 ---------- */
+  G.DEFK = () => 60 + 9 * (eff() - 1);
+  /* ---------- 敵人倍率 ---------- */
+  const skip = e => !e || e.hwObj || e.kz || e.train || e.ally || e.wo === 'hw';
+  function tune(e, kind) { if (e._t4 || skip(e)) return; e._t4 = 1; if (gi() < 2) return;
+    const h = mul(HP, kind), a = mul(AT, kind), r = e.hpMax > 0 ? e.hp / e.hpMax : 1;
+    e.hpMax = Math.max(1, Math.round(e.hpMax * h)); e.hp = Math.max(1, Math.round(e.hpMax * r)); e.atk = Math.max(1, Math.round(e.atk * a)); e._tk = kind; }
+  const kindOf = e => e.bb || e.boss || e.wb ? 'b' : e.elite ? 'e' : 'n';
+  (function hkO() { if (!G.oniStep) return setTimeout(hkO, 50); const os0 = G.oniStep; G.oniStep = function (e) { if (e && !e._t4 && (e._gd || e.bb || e.boss) && e.st !== 'dead') tune(e, kindOf(e)); return os0.apply(this, arguments); }; })();
+  (function hkB(n) { n = n || 0; const B = G.BOSS; if (!B || !B.start) { if (n < 400) setTimeout(() => hkB(n + 1), 50); return; }
+    const bs0 = B.start; B.start = function () { const enc = bs0.apply(this, arguments); try { if (enc && enc.units) enc.units.forEach(u => tune(u, 'b')); } catch (x) { console.warn('tune', x); } return enc; }; })();
+})();
