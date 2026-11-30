@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 187_norm2.js
- * Version : r3.270.0  (2026-11-30)　普攻 A／B 套用到全部章節頭目、其他頭目與封務眾；新增衝撞、直線光束、召喚部下（鐵藏火槍兵）、咬中纏住（土蜘蛛）；大禍津日神依型態換招
+ * Version : r3.270.1  (2026-11-30)　震地的地裂改用該頭目自己的圖集（酒吞、大禍津日神原本找不到圖）
+ * 舊版    : r3.270.0  (2026-11-30)　普攻 A／B 套用到全部章節頭目、其他頭目與封務眾；新增衝撞、直線光束、召喚部下（鐵藏火槍兵）、咬中纏住（土蜘蛛）；大禍津日神依型態換招
  * 舊版    : r3.269.0  (2026-11-30)　新增。普攻 A／B 與二連（樣板：鎌鼬三兄弟、鬼王、河童大將）、頭目強制出招、一般怪二連
  * 內容    : ・四種出招：近身（X 斬）、飛出去（飛行物）、落下（預警圈→從上方落下→裂地碎石）、震地（腳下預警→地裂擴散→碎石噴飛）。
  *           ・二連：基本 40%，生命低於 50% 再 +30%；每下照單招傷害。
@@ -64,7 +65,7 @@
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = k * (0.025 + Math.random() * 0.035), vx = Math.cos(a) * sp, vy = Math.sin(a) * sp * 0.4, v0 = k * (0.05 + Math.random() * 0.05), g = k * 0.0035, fi = i % 4, sz = k * (0.12 + Math.random() * 0.12), rot = (Math.random() - 0.5) * 0.3, life = 46;
       G.KF.add(life, 'o', (c, u) => { let z = v0 * u - g * u * u / 2, bx = 0; const tl = 2 * v0 / g; if (u > tl) { const u2 = u - tl; z = Math.max(0, v0 * 0.3 * u2 - g * u2 * u2 / 2); bx = 1; }
         const px = x + vx * Math.min(u, tl * 1.3), py = y + vy * Math.min(u, tl * 1.3) - z; F.fr('x2_core', 'fx_debris', fi, px, py, { size: sz, ang: rot * Math.min(u, tl) * (bx ? 0.3 : 1), a: Math.min(1, (life - u) / 10) }); }); } }
-  function crack(x, y, k, s) { if (AF()) AF().play('x2_core', s || 'fx_crack_m', { x, y, size: k, by: 'w', sy: 0.55, tpf: 5, hold: 20, layer: 'g' }); }
+  function crack(x, y, k, s, u) { if (AF()) AF().play(u || 'x2_core', s || 'fx_crack_m', { x, y, size: k, by: 'w', sy: 0.55, tpf: 5, hold: 20, layer: 'g' }); }
   G.NORM2.debris = (...a) => debris(...a); G.NORM2.crack = (...a) => crack(...a);
   /* ---------- 每一下的實際效果 ---------- */
   function meleeHit(e, d, second) { const k = big(e), x = e.x + e.face * k * 0.85, y = e.y - k * 0.45;
@@ -75,7 +76,7 @@
     if (AF()) AF().play(d.fx[0], d.fx[1], { x, y: y + k * 0.05, size: k * 1.9, by: 'h', anc: 'b', tpf: 3 });
     crack(x, y, k * 1.6); debris(x, y, k, 8); G.SC.shake = Math.max(G.SC.shake || 0, 5); if (A.inCircle(x, y, k * 0.9)) A.hit(e, 1.2); }
   function quakeAt(e, d, x, y) { const k = big(e);
-    crack(x, y, k * 2.6, d.fx[1]); setTimeout(() => crack(x + e.face * k * 0.6, y, k * 1.6, 'fx_crack_glow_m'), 120);   /* 地裂往外擴散 */
+    crack(x, y, k * 2.6, d.fx[1], d.fx[0]); setTimeout(() => crack(x + e.face * k * 0.6, y, k * 1.6, 'fx_crack_glow_m'), 120);   /* 地裂往外擴散 */
     debris(x, y, k, 16); G.SC.shake = Math.max(G.SC.shake || 0, 8); if (A.inCircle(x, y, k * 1.7)) A.hit(e, 1.25); }
   function projFrom(e, d) { const k = big(e), sx = e.x + e.face * k * 0.6, sy = e.y - k * 0.5, tx = H.x, ty = H.y - hk(H.y) * 0.45, L = Math.hypot(tx - sx, ty - sy) || 1, sp = hk(H.y) * 0.16, life = Math.max(12, Math.min(90, Math.round(L / sp) + 8));
     const ux = (tx - sx) / L, uy = (ty - sy) / L, p = { e, x: sx, y: sy, t: 0, life, hit: 0 };
