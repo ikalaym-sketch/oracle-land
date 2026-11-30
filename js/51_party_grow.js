@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 51_party_grow.js
- * Version : r3.274.0  (2026-12-01)　UI v2：夥伴頁照設計稿重排（清單圓形頭像＋出戰牌、資料頁三數值＋招式牌＋出戰位＋詳細；分頁移到頂列；切磋／重置移到技能樹）
+ * Version : r3.275.2  (2026-12-01)　心事分頁的夥伴清單只放名字
+ * 舊版    : r3.274.0  (2026-12-01)　UI v2：夥伴頁照設計稿重排（清單圓形頭像＋出戰牌、資料頁三數值＋招式牌＋出戰位＋詳細；分頁移到頂列；切磋／重置移到技能樹）
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：標籤改漆木小牌、「招式」改看板、選中的夥伴加朱紅細條
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：資料頁右下加「詳細」（詳細視窗）
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：分頁標籤固定為「心事」
@@ -137,7 +138,8 @@
       const fim = j && G.IMG[def.face], ps = RH - 14, pcx = x + 16 + ps / 2, pcy = yy + RH / 2; if (j && !fim && !G.IMG['_req_' + def.face]) { G.IMG['_req_' + def.face] = 1; G.ASSET.img(def.face, 'a/' + def.face + '.webp').catch(() => {}); }
       const face = () => { ctx.save(); ctx.beginPath(); ctx.arc(pcx, pcy, ps / 2, 0, 6.283); ctx.fillStyle = '#d9c9aa'; ctx.fill(); if (fim) { ctx.clip(); ctx.drawImage(fim, pcx - ps / 2, pcy - ps / 2, ps, ps); } ctx.restore(); ctx.beginPath(); ctx.arc(pcx, pcy, ps / 2, 0, 6.283); ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 1; ctx.stroke(); };
       if (UV && UV.on) UV.rawRun(face); else face();
-      const tx = x + 24 + ps; G.txt(j ? def.name : '？？？', tx, yy + RH * 0.36, 14, j ? C.ink : C.dim, 'left', G.FONT_S, 900);
+      const tx = x + 24 + ps; if (M.sel.ptab === 4) { G.txt(j ? def.name : '？？？', tx, pcy + 1, 14, j ? C.ink : C.dim, 'left', G.FONT_S, 900); U.hit(x + 6, Math.max(yy, y + 6), lw - 12, RH - 4, () => { M.sel.pt = i; }); return; }   /* r3.275.2：心事分頁只放名字 */
+      G.txt(j ? def.name : '？？？', tx, yy + RH * 0.36, 14, j ? C.ink : C.dim, 'left', G.FONT_S, 900);
       G.txt(j ? 'Lv ' + PY.data(id).lv + '・' + def.role : '尚未加入', tx, yy + RH * 0.70, 11, C.sub, 'left', G.FONT, 600);
       if (j && G.HEART && G.HEART.mark(id)) { ctx.font = `900 ${14 * fs()}px ${G.FONT_S}`; G.txt('心事…', tx + 6 + ctx.measureText(def.name).width, yy + RH * 0.36, 10, '#ffd65a', 'left', G.FONT_S, 900); }
       if (j && si >= 0) { const t = '出戰 ' + (si + 1); ctx.font = `700 ${11 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, th = 17 * fs(); if (UV && UV.on) { UV.lacquer(x + lw - 14 - tw, pcy - th / 2, tw, th, 3); UV.rawRun(() => G.txt(t, x + lw - 14 - tw / 2, pcy + 1, 11, '#f3e3c0', 'center', G.FONT, 700)); } else G.txt(t, x + lw - 14, pcy, 11, '#7fd36b', 'right', G.FONT, 800); }

@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.275.1  (2026-12-01)　軍備視窗最後畫
+ * Version : r3.275.2  (2026-12-01)　分段鈕字固定中字
+ * 舊版    : r3.275.1  (2026-12-01)　軍備視窗最後畫
  * 舊版    : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
  * 舊版    : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
  * 舊版    : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
@@ -126,7 +127,7 @@
     M.hits.push({ x: x + W - 44, y: y + 2, w: 42, h: 42, f: () => { UV.pop = null; } });
     const RH = 26 * fs(), row2 = (i, a, b) => { UV.zebra(i, rx, yy, rw, RH - 2); const half = (rw - 18) / 2;
       [a, b].forEach((q, j) => { if (!q) return; const qx = rx + 8 + j * (half + 18); raw(() => { G.txt(q[0], qx, yy + RH / 2, 12, SUB, 'left', G.FONT, 500); G.txt(q[1], qx + half - 4, yy + RH / 2, 13, INK, 'right', G.FONT, 800); }); }); yy += RH; };
-    if (P.kind === 'hero') { const tab = P.tab || 0; UV.seg(rx, yy, Math.min(240 * fs(), rw - 44), 26 * fs(), ['能力', '詞條', '套裝'].map(t => ({ t })), tab, i => { P.tab = i; M.scroll.pop = 0; }); yy += 32 * fs();   /* r3.275.0：詞條、套裝併入詳細 */
+    if (P.kind === 'hero') { const tab = P.tab || 0; UV.seg(rx, yy, Math.min(240, rw - 44), 30, ['能力', '詞條', '套裝'].map(t => ({ t })), tab, i => { P.tab = i; M.scroll.pop = 0; }); yy += 36;   /* r3.275.0：詞條、套裝併入詳細 */
       if (tab) { const top = yy, vh = y + H - 8 - top, SU = G.STATUI, R = G.RPG, L = [];
         if (tab === 1) { const A = SU ? SU.affix() : { ks: [], sum: {}, gem: {} }; L.push(['p', '詞條']); if (!A.ks.length) L.push(['t', '目前沒有詞條（良品以上的裝備才有）']);
           for (const k of A.ks) L.push(['r', R.STATN[k] || k, '+' + SU.num(k, A.sum[k].v), A.sum[k].n + ' 條']);
@@ -192,12 +193,12 @@
   UV.openNpc = o => { M.shop = null; M.show(); UV.npc = o; UV.dd = null; UV.pop = null; M.scroll.npcL = 0; M.scroll.npcR = 0; };
   /* 小元件 */
   UV.check = (x, y, s, on) => UV.rawRun(() => { if (on) { UV.lacquer(x, y, s, s, 3); G.txt('✓', x + s / 2, y + s / 2 + 1, 11, '#f3e3c0', 'center', G.FONT, 700); } else { G.rr(x + .5, y + .5, s - 1, s - 1, 3); ctx.strokeStyle = DIM; ctx.lineWidth = 1; ctx.stroke(); } });
-  UV.seg = function (x, y, w, h, items, cur, set) { const n = items.length, iw = w / n; UV.rawRun(() => {
+  UV.seg = function (x, y, w, h, items, cur, set) { const n = items.length, iw = w / n, F0 = G.FS; G.FS = () => 1; try { UV.rawRun(() => {   /* r3.275.2：分段鈕字固定中字（同按鈕） */
       G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.strokeStyle = 'rgba(90,60,30,.35)'; ctx.lineWidth = 1; ctx.stroke();
       items.forEach((it, i) => { const ix = x + i * iw, on = i === cur; if (on) { ctx.save(); G.rr(x, y, w, h, 6); ctx.clip(); UV.lacquer(ix, y, iw, h, 0); ctx.restore(); }
         else if (i) { ctx.fillStyle = 'rgba(90,60,30,.25)'; ctx.fillRect(ix, y + 4, 1, h - 8); }
         const [tt, ts] = UV.fit(it.t, iw - 8, 13); G.txt(tt, ix + iw / 2, y + h / 2 + 1, ts, on ? '#f3e3c0' : it.off ? '#b9a88f' : SUB, 'center', G.FONT, 700);
-        if (!it.off && !on) M.hits.push({ x: ix, y, w: iw, h, f: () => set(i) }); }); }); };
+        if (!it.off && !on) M.hits.push({ x: ix, y, w: iw, h, f: () => set(i) }); }); }); } finally { G.FS = F0; } };
   /* 放得下才用原字級；太長先縮字（最小 9），再不行截斷加… */
   UV.fit = function (t, max, s, wt) { t = String(t); const f = fs(); ctx.font = `${wt || 700} ${s * f}px ${G.FONT}`; let w = ctx.measureText(t).width; if (w <= max) return [t, s];
     const s2 = Math.max(9, s * max / w); ctx.font = `${wt || 700} ${s2 * f}px ${G.FONT}`; while (t.length > 1 && ctx.measureText(t).width > max) t = t.slice(0, -2) + '…'; return [t, s2]; };

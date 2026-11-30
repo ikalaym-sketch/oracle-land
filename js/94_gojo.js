@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.275.0  (2026-12-01)　弁慶再戰：對話選「挑選對手」打開再戰頁
+ * Version : r3.275.2  (2026-12-01)　再戰難度＝普通／困難／修羅／無間，數值照遊戲難度；打完換回
+ * 舊版    : r3.275.0  (2026-12-01)　弁慶再戰：對話選「挑選對手」打開再戰頁
  * 舊版    : r3.86.0  (2026-11-25)　r3.86.0：弁慶、牛若丸改站兩岸城朱橋上（原本在中央廣場兩側）；五條月夜離開兩岸城再回來／讀檔後，牛若丸會補回橋上（原本只在事件開始那一刻放一次）
  * 舊版    : r3.54.0  (2026-11-23)
  * 變更    : r3.54.0 新增。第 7 章大型支線「五條大橋」重做＋單挑模式＋弁慶再戰＋世界事件「五條月夜」。
@@ -92,7 +93,8 @@
       if (L.length > i + 5) P.push({ label: '下一頁…', then: [act(() => G.STORY.later(2, () => G.DLG.start([{ choice: page(i + 5) }])))] }); return P.concat([{ label: '不了', then: [] }]); };
     G.DLG.start([say('弁慶', '想跟誰再打一場？我在橋上替你擺好陣勢。'), { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '不了', then: [] }] }]); }
   /* r3.275.0：再戰頁（對話選「挑選對手」打開）：左已擊敗的頭目、右難度與獎勵、右下出戰 */
-  let RS = 0, RT = 0; const TW = ['錢、經驗、妖玉 +2、稀品以上裝備', '錢、經驗、妖玉 +3、稀品以上裝備', '錢、經驗、妖玉 +5、傳說以上裝備'];
+  let RS = 0, RT = 0;   /* r3.275.2：再戰難度＝遊戲難度（普通／困難／修羅／無間，數值照 73_diff），獎勵倍率＝該難度的錢倍率 */
+  const RDI = [1, 2, 3, 4], RK = i => ((G.GDIFF || [])[i] || {}).gold || 1, ROPEN = i => !G.GDIFF || !G.GDIFF.open || G.GDIFF.open(i);
   DU.rpage = () => rpage();
   function rpage() { const UV = G.UIV2, L = beaten(); if (!UV || !UV.openNpc || !L.length) return;
     UV.openNpc({ glyph: '橋', title: '弁慶・橋上再戰', right: () => '再戰勝場 ' + (F().gojoWins || 0), draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui;
@@ -104,18 +106,21 @@
         const pw = UV.plaque(tag, rx0 + 10, yy + (RH - 19 * fs) / 2, 11); G.txt(n, rx0 + 18 + pw, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, 700);
         M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: RH, f: () => { RS = i; } }); });
       ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
-      const [id, n, tag, solo] = L[RS], [tn, up, k] = TIER[RT], RH2 = Math.max(26, 26 * fs); let yy = y + P;
+      if (!ROPEN(RDI[RT])) RT = 0; const [id, n, tag, solo] = L[RS], di = RDI[RT], k = RK(di), RH2 = Math.max(26, 26 * fs); let yy = y + P;
       G.txt(n, rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); yy += 28 * fs;
       UV.plaque('難度', rx + P, yy); yy += 20 * fs + 6;
-      UV.seg(rx + P, yy, rw - 2 * P, 32 * fs, TIER.map(t => ({ t: t[0] })), RT, i => { RT = i; }); yy += 32 * fs + 10;
-      [['敵人等級', 'Lv ' + ((G.RPG.d().lv || 1) + up) + (up ? '（+' + up + '）' : ''), up ? C.RED : C.INK], ['獎勵', TW[RT], C.INK], ['出戰方式', solo ? '單挑（只有主角）' : '主角與夥伴', C.INK]]
+      UV.seg(rx + P, yy, rw - 2 * P, 34, RDI.map(i => ({ t: G.GDIFF[i].n, off: !ROPEN(i) })), RT, i => { RT = i; }); yy += 44;
+      [['敵人', '生命 ×' + G.GDIFF[di].hp + '・攻擊 ×' + G.GDIFF[di].atk + '・防禦 ×' + G.GDIFF[di].def, di > 1 ? C.RED : C.INK], ['獎勵', '錢與經驗 ×' + k, C.INK], ['另外', '妖玉 +' + Math.round(2 * k) + '、' + (k >= 2.5 ? '傳說' : '稀品') + '以上裝備', C.INK], ['出戰方式', solo ? '單挑（只有主角）' : '主角與夥伴', C.INK]]
         .forEach(([l, t, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t, c); yy += RH2 + 2; });
-      const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '出戰', () => { M.close(); go(id, n, up, k, solo); }, 'main'); } }); }
-  function go(id, name, up, k, solo) { DU.pend = { id, name, up, k, solo }; G.SAVE.data.qret = SC.id; HUB.travel(0, '弁慶領著你們走上月下的五條大橋……', [], MAP); }
+      const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '出戰', () => { M.close(); go(id, n, 0, k, solo, di); }, 'main'); } }); }
+  function go(id, name, up, k, solo, d) { DU.pend = { id, name, up, k, solo, d }; G.SAVE.data.qret = SC.id; HUB.travel(0, '弁慶領著你們走上月下的五條大橋……', [], MAP); }
   /* 進五條大橋：再戰／世界事件決鬥開打 */
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); end();
-    if (id === MAP && DU.pend) { const p = DU.pend; DU.pend = null; G.STORY.later(70, () => { if (SC.id !== MAP) return; const lv = G.RPG.d().lv + p.up;
-        fight({ boss: p.id, name: p.name, sub: p.ev ? '五條月夜' : '五條大橋・再戰', solo: p.solo, map: MAP, lv, hpK: p.id === 'yoshitsune' ? 0.7 : 1, onWin: () => { reward(lv, p.k, p.name); if (p.ev) { const w = G.EV && G.EV.world(); if (w && w.k === 'gojo') { w.done = 1; G.SAVE.markDirty(); } } } }); }); }
+  /* 再戰時暫時換成選的難度；打贏或離開五條大橋就換回（存在 save.gdRe，關遊戲再開也會換回） */
+  const gdBack = () => { const s = G.SAVE.data; if (s.gdRe === undefined) return; s.gdiff = s.gdRe; delete s.gdRe; G.SAVE.markDirty(); };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (id !== MAP || !DU.pend) gdBack(); en0(id); end();
+    if (id === MAP && DU.pend) { const p = DU.pend; DU.pend = null; if (p.d !== undefined) { const s = G.SAVE.data; if (s.gdRe === undefined) s.gdRe = s.gdiff === undefined ? 1 : s.gdiff; s.gdiff = p.d; G.SAVE.markDirty(); }
+      G.STORY.later(70, () => { if (SC.id !== MAP) return gdBack(); const lv = G.RPG.d().lv + p.up;
+        fight({ boss: p.id, name: p.name, sub: p.ev ? '五條月夜' : '五條大橋・再戰', solo: p.solo, map: MAP, lv, hpK: p.id === 'yoshitsune' ? 0.7 : 1, onWin: () => { gdBack(); reward(lv, p.k, p.name); if (p.ev) { const w = G.EV && G.EV.world(); if (w && w.k === 'gojo') { w.done = 1; G.SAVE.markDirty(); } } } }); }); }
     if (id === 'hub_city') G.STORY.later(40, place); };
   /* 弁慶站在兩岸城橋上 */
   let BU = null, npc = null;
