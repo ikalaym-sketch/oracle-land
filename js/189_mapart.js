@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.276.0  (2026-12-01)　新增。MAP_PROMPT_v7 第一批美術接入（地圖 3 張、物件 22 件、阿澄、阿吉）
+ * Version : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
+ * 舊版    : r3.276.0  (2026-12-01)　新增。MAP_PROMPT_v7 第一批美術接入（地圖 3 張、物件 22 件、阿澄、阿吉）
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
  *           ・擺設（不能調查）：狐宴廳客席、礦坑口擔架、押運橋便當盒。
@@ -59,7 +60,7 @@
   let gk = '', tk = 0;
   const key = () => { const c = c7(); return SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY);
-    G.STORY.onEnter = function (id) { const r = en0(id); gk = ''; G.STORY.later(6, () => { try { gk = key(); build(); refuge(); npcs(); } catch (e) { console.warn('mapart', e); } }); return r; };
+    G.STORY.onEnter = function (id) { try { if (id === 'hub_shrine') maskSet(refugeNow()); } catch (e) {} const r = en0(id); gk = ''; G.STORY.later(6, () => { try { gk = key(); build(); refuge(); npcs(); } catch (e) { console.warn('mapart', e); } }); return r; };
     const tick = () => { if (++tk % 20) return; try { const k = key(); if (k !== gk) { gk = k; build(); } for (const n of DEC) if (!G.NPC.includes(n)) G.NPC.push(n); if (tk % 40 === 0) npcs(); } catch (e) {} };
     (function hkL() { if (!G.NPCLIFE || !G.NPCLIFE.step) return setTimeout(hkL, 60); const l0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = l0.apply(this, arguments); tick(); return r; }; })(); })();   /* 過場中也會跑（09_main） */
 
@@ -72,7 +73,8 @@
   /* ---------- 5. 神社收容版 ---------- */
   let RF = null, rfOn = 0;
   const refugeNow = () => { const H = G.HW; if (!H || !H.phase) return false; const p = H.phase(); return (p === 'sealed' || p === 'w6' || p === 'base' || p === 'battle') && !!(Q() && Q().isDone && Q().isDone('hw1')); };
-  function refuge() { rfOn = 0; if (SC.id !== 'hub_shrine' || !refugeNow()) return;
+  const maskSet = on => { const M = G.WALK && G.WALK.M, d = SC.def; if (!M || !d || SC.id !== 'hub_shrine') return; const k = on && M.hub_shrine_refuge ? M.hub_shrine_refuge : M.hub_shrine; if (k) d.mask = k; };   /* 收容版：帳篷、登記桌、醫護區、物資不可走 */
+  function refuge() { rfOn = 0; maskSet(false); if (SC.id !== 'hub_shrine' || !refugeNow()) return; maskSet(true);
     const go = im => { if (SC.id !== 'hub_shrine') return; SC.img = im; rfOn = 1; if (G.MMAP) G.MMAP.id = null; };
     if (RF) return go(RF); G.ASSET.img('hub_shrine_refuge', 'a/hub_shrine_refuge.webp').then(im => { RF = im; go(im); }).catch(() => {}); }
   const dN2 = G.drawNpc; G.drawNpc = function (n) { if (rfOn && n && n.hwimg && /^camp_/.test(n.hwimg)) return; return dN2.apply(this, arguments); };   /* 收容區已畫在底圖上 */
@@ -86,7 +88,7 @@
   if (G.NPCD && G.NPCD.UNIT) { G.NPCD.UNIT.n_sumi = G.NPCD.UNIT.n_sumi || ['阿澄', 'woman']; G.NPCD.UNIT.n_porter_akichi = G.NPCD.UNIT.n_porter_akichi || ['阿吉', 'porter']; }
   /* 避難期間砂狐也搬到神社（勾玉研究不中斷） */
   (function hkA() { const A = G.AMB; if (!A || !A.enter || !G.NPCD || !G.NPCD.CAST) return setTimeout(hkA, 80); const e0 = A.enter;
-    A.enter = function (id) { const C = G.NPCD.CAST, keep = C[id]; if (id !== 'hub_shrine' || !refugeNow() || !keep) return e0.apply(this, arguments);
+    A.enter = function (id) { try { if (id === 'hub_shrine' && SC.id === id) maskSet(refugeNow()); } catch (e) {} const C = G.NPCD.CAST, keep = C[id]; if (id !== 'hub_shrine' || !refugeNow() || !keep) return e0.apply(this, arguments);
       if (G.PLACE && G.PLACE.hub_shrine && G.PLACE.hub_shrine.shops && !G.PLACE.hub_shrine.shops.curio_city) G.PLACE.hub_shrine.shops.curio_city = [1180, 700];
       C[id] = Object.assign({}, keep, { s: (keep.s || []).concat([['n_sagitsune', 'curio_city']]) }); try { return e0.apply(this, arguments); } finally { C[id] = keep; } }; })();
   G.MAPART = { build, refuge, refugeNow, npcs, POS, tk: () => tk };
