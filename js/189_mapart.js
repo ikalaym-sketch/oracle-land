@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
+ * Version : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
+ * 舊版    : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
  * 舊版    : r3.276.0  (2026-12-01)　新增。MAP_PROMPT_v7 第一批美術接入（地圖 3 張、物件 22 件、阿澄、阿吉）
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
@@ -19,9 +20,12 @@
   const MAPX = {
     W_R03_04: { '燈籠下': 'obj_banquet_lantern', '茶杯': 'obj_banquet_cup_table', '喜帕': 'obj_banquet_veil' },
     W_R04_03: { '倒塌的棚子': 'obj_mine_timber', '木箱下': 'obj_mine_crates', '燒焦的門': 'obj_mine_door', '水桶後': 'obj_mine_bucket' },
-    hub_city: { '倉道的門縫': 'obj_carrier_door', '渡口的船頭': 'obj_carrier_boat', '雨廊的屋簷': 'obj_paper_doll_on', '撈金魚': 'obj_fest_goldfish' } };
+    hub_city: { '倉道的門縫': 'obj_carrier_door', '渡口的船頭': 'obj_carrier_boat', '雨廊的屋簷': 'obj_paper_doll_on', '撈金魚': 'obj_fest_goldfish',
+      '米埠的米袋': 'obj_carrier_rice', '布街的黑布': 'obj_carrier_cloth', '鬼族的烤魚攤': 'obj_fest_fish', '蘋果糖': 'obj_fest_apple', '橋上的燈籠': 'obj_fest_lantern' },
+    W_R03_07: { '鳥居（一）': 'obj_torii_true', '鳥居（二）': 'obj_torii_true', '鳥居（三）': 'obj_torii_true' } };
   const ANYX = { '白色的紙鶴': 'obj_paper_crane', '鳥居上的護符': 'obj_ofuda', '門前的紙堆': 'obj_paper_pile', '倒下的書架': 'obj_fallen_shelf',
-    '橋墩下的木柄': 'obj_relic_shaft', '押運橋的刀身': 'obj_relic_blade', '宿場的石突': 'obj_relic_butt', '倒下的門': 'obj_fallen_gate' };
+    '橋墩下的木柄': 'obj_relic_shaft', '押運橋的刀身': 'obj_relic_blade', '宿場的石突': 'obj_relic_butt', '倒下的門': 'obj_fallen_gate',
+    '舊記憶的殘頁': 'obj_doma_page', '立測量樁': 'obj_survey_stake', '草裡的酒甕': 'obj_sake_jar', '雪地裡的熊靈': 'obj_bear_spirit', '古約碑': 'obj_old_stele', '握刀的身影': 'obj_sword_shadow', '「地」之架': 'obj_shelf_earth' };
   /* 離地高度（人高）：護符釘在鳥居柱上、屋簷紙人貼在簷下 */
   const LIFT = { '鳥居上的護符': 0.85, '雨廊的屋簷': 1.35 };
   (function hk(n) { n = n || 0; if (!G.OBJX) { if (n < 400) setTimeout(() => hk(n + 1), 50); return; } const ox = G.OBJX;
@@ -31,7 +35,9 @@
   const DOLL = { '米埠的米袋': [0, 0.45], '布街的黑布': [0.05, 0.75], '倉道的門縫': [-0.08, 0.7], '渡口的船頭': [0.1, 0.55] };   /* [x 偏移, 高度]（人高） */
   const c7 = () => { const q = Q() && Q().by && Q().by.c7_m2, s = st('c7_m2'); if (!q || !s || s.done) return null; const i = q.steps.findIndex(x => x.t === 'gather' && x.map === 'hub_city'); return i >= 0 && s.s === i ? { q, s, step: q.steps[i] } : null; };
   const IM = {}; const img = k => { let i = IM[k]; if (!i) { i = IM[k] = new Image(); i.src = 'a/p/objs/' + k + '.webp?v=' + G.VER; } return i.complete && i.naturalWidth ? i : null; };
-  function drawAt(k, x, y, hp, alpha) { const i = img(k); if (!i) return; const s = HH() * Sd(y) / 256, w = i.naturalWidth * s, h = i.naturalHeight * s, c = G.ctx; c.save(); c.globalAlpha = alpha == null ? 1 : alpha; c.drawImage(i, x - w / 2, y - hp * HH() * Sd(y) - h / 2, w, h); c.restore(); }
+  function drawAt(k, x, y, hp, alpha) { const i = img(k); if (!i) return; const s = HH() * Sd(y) / 256, w = i.naturalWidth * s, h = i.naturalHeight * s, c = G.ctx; c.save(); c.globalAlpha = alpha == null ? 1 : alpha; c.drawImage(i, x - w / 2, y - hp * HH() * Sd(y) - h / 2, w, h);
+    if (k === 'obj_paper_doll_ash') { const t = G.t || 0; c.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) { const u = ((t / 40 + q * 0.33) % 1), px = x + Math.sin(q * 2.3 + t / 30) * w * 0.3, py = y - hp * HH() * Sd(y) - u * h * 0.8; const g = c.createRadialGradient(px, py, 0, px, py, 3 * Sd(y)); g.addColorStop(0, `rgba(255,140,40,${0.9 * (1 - u)})`); g.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, 3 * Sd(y), 0, 6.283); c.fill(); } }
+    c.restore(); }
   /* 畫的位置偏移（調查點不動）：渡口的船頭畫在橋下的水面上 */
   const OFF = { '渡口的船頭': [-6, 122] };
   const dN = G.drawNpc; G.drawNpc = function (n) { const L = n && n.m && n.m.label;
@@ -49,10 +55,12 @@
   const clear = () => { G.NPC = G.NPC.filter(n => !n._ma); DEC = []; };
   const put = n => { DEC.push(n); G.NPC.push(n); return n; };
   /* 狐宴廳客席：走道兩側各兩排（證據三件另外擺，可以調查） */
-  const GUEST = [[300, 480], [460, 480], [300, 580], [460, 580], [620, 580], [1050, 480], [1210, 480], [1370, 480], [1050, 580], [1210, 580], [1370, 580]];   /* 兩區客席，中間留走道；茶杯（證據）在左區第一排 */
-  const DOLLAT = { '米埠的米袋': [1430, 812, 'pr:pr_deco:rice_cargo_static'], '布街的黑布': [300, 612, 'pr:pr_deco:goods_cloth_static'], '倉道的門縫': [1500, 322, 'img:obj_carrier_door'], '渡口的船頭': [1236, 640, 'img:obj_carrier_boat'], '雨廊的屋簷': [1078, 470, null] };
+  const GUEST = [];   /* r3.276.2：客席＝膳桌＋坐墊，左右兩區各 3 排 2 桌；酒器放在桌間；高腳供盤在高台前走道兩側 */
+  for (const [x0, x1] of [[290, 450], [1222, 1382]]) for (const y of [500, 610, 720]) for (const x of [x0, x1]) { GUEST.push(['obj_banquet_guest_table', x, y]); GUEST.push(['obj_banquet_cushion', x + 78, y + 8]); }
+  GUEST.push(['obj_banquet_sake_set', 370, 668], ['obj_banquet_sake_set', 1302, 558], ['obj_banquet_food_tray', 572, 462], ['obj_banquet_food_tray', 1100, 462]);   /* 兩區客席，中間留走道；茶杯（證據）在左區第一排 */
+  const DOLLAT = { '米埠的米袋': [1430, 812, 'img:obj_carrier_rice'], '布街的黑布': [300, 612, 'img:obj_carrier_cloth'], '倉道的門縫': [1500, 322, 'img:obj_carrier_door'], '渡口的船頭': [1236, 640, 'img:obj_carrier_boat'], '雨廊的屋簷': [1078, 470, null] };
   function build() { clear(); const id = SC.id;
-    if (id === 'W_R03_04') for (const [x, y] of GUEST) put(mk('obj_banquet_cup_table', x, y));
+    if (id === 'W_R03_04') for (const [k, x, y] of GUEST) put(mk(k, x, y));
     if (id === 'W_R04_03' && (act('c4_m1') || (st('c4_m1') && st('c4_m1').done && !st('c4_m2')))) put(mk('obj_mine_stretcher', 430, 560));
     if (id === 'W_R06_02' && act('pt_enno')) { const d = SC.def || {}, p = (d.nodes || {}).west_arrival || d.start || [150, 600]; put(mk('obj_bento_box', p[0] + 150, p[1] + 20)); }
     if (id === 'hub_city') { const c = c7(); if (c) c.step.spots.forEach((sp, i) => { if (!((c.s.got || 0) & (1 << i))) return; const D = DOLLAT[sp.label]; if (!D) return;
@@ -65,7 +73,7 @@
     (function hkL() { if (!G.NPCLIFE || !G.NPCLIFE.step) return setTimeout(hkL, 60); const l0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = l0.apply(this, arguments); tick(); return r; }; })(); })();   /* 過場中也會跑（09_main） */
 
   /* ---------- 4. 調查點照新地圖重排 ---------- */
-  const POS = { c3_m2: { '燈籠下': [1000, 690], '茶杯': [610, 520], '喜帕': [1240, 600] },
+  const POS = { c3_m2: { '燈籠下': [1000, 690], '茶杯': [760, 632], '喜帕': [640, 722] },   /* 三證在中央走道（新娘走過的路），離上緣 200px 以上不會被移到路邊 */
     c4_m1: { '倒塌的棚子': [300, 452], '木箱下': [560, 456], '燒焦的門': [745, 446], '水桶後': [1180, 458] } };
   (function hkQ(n) { n = n || 0; const by = Q() && Q().by; if (!by || !by.c3_m2 || !by.c4_m1) { if (n < 400) setTimeout(() => hkQ(n + 1), 50); return; }
     for (const qid in POS) for (const s of by[qid].steps) for (const sp of s.spots || []) { const p = POS[qid][sp.label]; if (p) { sp.at = p; delete sp.dx; delete sp.dy; } } })();
@@ -86,6 +94,33 @@
   function npcs() { const A = G.AMB; if (!A || !A.add) return; for (const p of NPCS) { if (SC.id !== p.map || !p.when() || A.list.some(n => n._ma2 === p.u)) continue; const xy = p.at();
       A.add(p.u, xy[0], xy[1], { name: p.name, hold: 1, _ma2: p.u }).then(n => { if (n) n.face = -1; }).catch(() => {}); } }
   if (G.NPCD && G.NPCD.UNIT) { G.NPCD.UNIT.n_sumi = G.NPCD.UNIT.n_sumi || ['阿澄', 'woman']; G.NPCD.UNIT.n_porter_akichi = G.NPCD.UNIT.n_porter_akichi || ['阿吉', 'porter']; }
+  /* ---------- 7. r3.276.2：物件效果（圖上不畫，程式加） ----------
+   * 殘頁：暗紫光＋浮動；測量樁：布條擺動（整根輕晃）；燈籠：暖光；紙人灰燼：火星；熊靈 55%＋淡藍光＋雪花；身影 60%＋黑煙；
+   * 真鳥居：右下月影；假鳥居（137 的 obj_torii_small_b，在 W_R03_07 換成新圖）：橫樑淡藍狐火。 */
+  const FX = { obj_doma_page: { float: 1, glow: '150,90,220' }, obj_survey_stake: { sway: 1 }, obj_banquet_lantern: { lamp: 0.76 }, obj_fest_lantern: { lamp: 0.84 },
+    obj_paper_doll_ash: { ember: 1 }, obj_bear_spirit: { a: 0.55, glow: '160,210,255', snow: 1 }, obj_sword_shadow: { a: 0.6, smoke: 1 }, obj_torii_true: { moon: 1 }, obj_torii_fake: { fox: 1 } };
+  const SIL = {}; function sil(i, k) { if (SIL[k]) return SIL[k]; const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0a0c18'; x.fillRect(0, 0, c.width, c.height); return SIL[k] = c; }
+  const glowAt = (c, x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill(); };
+  function drawFx(n, k, o) { const i = img(k); if (!i) return; const c = G.ctx, s = HH() * Sd(n.y) / 256, w = i.naturalWidth * s, h = i.naturalHeight * s, t = G.t || 0, fade = Math.min(1, (n.t || 0) / 15);
+    let x = n.x, y = n.y; const fl = o.float ? (6 + Math.sin(t / 22) * 4) * Sd(n.y) : 0;
+    c.save();
+    if (!o.a && !o.float) { c.fillStyle = 'rgba(20,14,8,.22)'; c.beginPath(); c.ellipse(x, y, w * 0.42, HH() * Sd(y) * 0.07, 0, 0, 6.283); c.fill(); }
+    if (o.moon) { c.globalAlpha = 0.26 * fade; c.translate(x, y); c.transform(1, 0, -1.1, -0.32, 0, 0); c.drawImage(sil(i, k), -w / 2, -h, w, h); c.setTransform(1, 0, 0, 1, 0, 0); c.restore(); c.save(); x = n.x; }   /* 月影往右下斜倒 */
+    if (o.glow) { c.globalCompositeOperation = 'lighter'; glowAt(c, x, y - fl - h * 0.5, Math.max(w, h) * 0.75, o.glow, (o.a ? 0.18 : 0.32) * fade * (0.85 + 0.15 * Math.sin(t / 18))); c.globalCompositeOperation = 'source-over'; }
+    c.globalAlpha = (o.a || 1) * fade;
+    if (o.sway) { c.translate(x, y); c.transform(1, 0, Math.sin(t / 26) * 0.025, 1, 0, 0); c.drawImage(i, -w / 2, -h, w, h); c.setTransform(1, 0, 0, 1, 0, 0); }
+    else c.drawImage(i, x - w / 2, y - fl - h, w, h);
+    c.globalAlpha = fade;
+    if (o.lamp) { c.globalCompositeOperation = 'lighter'; glowAt(c, x, y - h * o.lamp, HH() * Sd(y) * 0.9, '255,190,110', 0.42 * (0.9 + 0.1 * Math.sin(t / 9))); c.globalCompositeOperation = 'source-over'; }
+    if (o.fox) { c.globalCompositeOperation = 'lighter'; for (let q = 0; q < 6; q++) { const px = x - w * 0.4 + (q + 0.5) * w * 0.8 / 6 + Math.sin(t / 13 + q) * 3, py = y - h * 0.97 - Math.abs(Math.sin(t / 17 + q * 1.7)) * h * 0.05; glowAt(c, px, py, h * 0.05, '140,210,255', 0.55); } c.globalCompositeOperation = 'source-over'; }
+    if (o.ember) { c.globalCompositeOperation = 'lighter'; for (let q = 0; q < 4; q++) { const u = ((t / 40 + q * 0.27) % 1), px = x + Math.sin(q * 2.3 + t / 30) * w * 0.3, py = y - h * 0.3 - u * h * 0.9; glowAt(c, px, py, 3 * Sd(y), '255,140,40', 0.9 * (1 - u)); } c.globalCompositeOperation = 'source-over'; }
+    if (o.snow) { for (let q = 0; q < 7; q++) { const u = ((t / 160 + q / 7) % 1), px = x + Math.sin(q * 1.9) * w * 0.55 + Math.sin(t / 40 + q) * 6, py = y - h * 1.05 + u * h; c.fillStyle = `rgba(255,255,255,${0.8 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(px, py, 1.8 * Sd(y), 0, 6.283); c.fill(); } }
+    if (o.smoke) { for (let q = 0; q < 6; q++) { const u = ((t / 90 + q / 6) % 1), px = x + Math.sin(q * 2.1) * w * 0.35, py = y - h * (0.15 + u * 0.9); c.fillStyle = `rgba(20,18,24,${0.28 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(px, py, (6 + u * 12) * Sd(y), 0, 6.283); c.fill(); } }
+    c.restore(); }
+  const dN3 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n.objd || n.objd.slice(0, 4) !== 'img:') return dN3.apply(this, arguments);
+    let k = n.objd.slice(4); if (k === 'obj_torii_small_b' && SC.id === 'W_R03_07') k = 'obj_torii_fake'; const o = FX[k];
+    if (!o) return dN3.apply(this, arguments); n.t = (n.t || 0) + 1; const L = n.m && n.m.label, lf = L && LIFT[L] ? LIFT[L] * HH() * Sd(n.y) : 0;
+    if (lf) { G.ctx.save(); G.ctx.translate(0, -lf); } try { drawFx(n, k, o); } finally { if (lf) G.ctx.restore(); } };
   /* 避難期間砂狐也搬到神社（勾玉研究不中斷） */
   (function hkA() { const A = G.AMB; if (!A || !A.enter || !G.NPCD || !G.NPCD.CAST) return setTimeout(hkA, 80); const e0 = A.enter;
     A.enter = function (id) { try { if (id === 'hub_shrine' && SC.id === id) maskSet(refugeNow()); } catch (e) {} const C = G.NPCD.CAST, keep = C[id]; if (id !== 'hub_shrine' || !refugeNow() || !keep) return e0.apply(this, arguments);
