@@ -1,6 +1,7 @@
 /* =====================================================================
  * 153_side3.js
- * 版本    : r3.238.0  (2026-11-28)　r3.238.0：放走道摩的舊式神＝追回一顆被奪的玉
+ * 版本    : r3.266.0  (2026-11-30)　共用頭目戰：圖集未載好或開戰失敗時隔一下重試（役小角雙鬼戰卡住）
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：放走道摩的舊式神＝追回一顆被奪的玉
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：跟隨的小雷獸改用新圖
  * 舊版    : r3.219.0  (2026-11-28)　r3.219.0：匯出 G.SIDE3.fight
  * 舊版    : r3.154.0  (2026-11-27)　r3.154.0：建御雷「……」併入動作描述
@@ -28,10 +29,11 @@
 
   /* 共用：在目前地圖開一場頭目戰；stop＝打到剩多少比例就收手 */
   let FT = null;
-  function fight(id, map, o, done) { const Df = B.DEF[id]; Promise.all([B.load(id), G.ASSET.enemies((Df && Df.foes) || [])]).then(() => { if (SC.id !== map) return;
+  function fight(id, map, o, done, tries) { tries = tries || 0; const Df = B.DEF[id], again = () => { if (SC.id === map && tries < 6) G.STORY.later(40, () => fight(id, map, o, done, tries + 1)); };   /* r3.266.0：頭目圖集還沒好、開戰失敗 → 隔一下重試（原本直接沒事發生，任務卡住） */
+    Promise.all([B.load(id), G.ASSET.enemies((Df && Df.foes) || [])]).then(() => { if (SC.id !== map) return; if (B.enc) return again();
     const p = SC.snap(H.x + 240, H.y, 'open', 300) || [H.x + 200, H.y];
     const enc = B.start(id, { x: p[0], y: p[1], lv: (SC.def.lv || 1) + (o.lv || 2), sub: o.sub, onWin: () => later(10, done) });
-    if (enc) { if (o.name) enc.name = o.name; for (const u of enc.units) u.hp = Math.round(u.hpMax * (o.hp || 1)); if (o.stop) { enc._thr = enc.units[0].hpMax * o.stop; FT = { enc, msg: o.msg }; } } }); }
+    if (!enc) return again(); if (o.name) enc.name = o.name; for (const u of enc.units) u.hp = Math.round(u.hpMax * (o.hp || 1)); if (o.stop) { enc._thr = enc.units[0].hpMax * o.stop; FT = { enc, msg: o.msg }; } }, again); }
   G.SIDE3 = { fight };   /* r3.219.0：給 166_heart4 用 */
   function ftStep() { const f = FT, enc = f.enc; if (!enc || B.enc !== enc) { FT = null; return; } if (enc.done) return; const u = enc.units[0];
     if (u && u.hp <= enc._thr) { for (const x of enc.units) x.hp = Math.max(x.hp, 1); enc.done = true; enc.winT = 0; B.tg.length = 0; B.zones.length = 0; B.proj.length = 0; G.UI.banner(f.msg[0], f.msg[1]); FT = null; } }

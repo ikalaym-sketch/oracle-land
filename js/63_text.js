@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.263.0  (2026-11-29)　r3.263.0：後日談報告完小雪邀去後山（淡出、自動開始）；第 11 章在神社說話；G.XE
+ * Version : r3.266.0  (2026-11-30)　任務台詞依步驟原本位置套用：第 5 章判案、第 7 章海崖名單與渡口、第 8 章宴席、第 9 章本尊戰後、第 10 章開箱不再掛錯步驟
+ * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談報告完小雪邀去後山（淡出、自動開始）；第 11 章在神社說話；G.XE
  * 舊版    : r3.164.0  (2026-11-27)　r3.164.0：修正——站在城裡路人旁邊時，劇情過場被換成那個路人的一句閒聊（過場裡的旗標也沒寫入）
  * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：封印檢查改成找封印石旁的小雪說話、對話時鏡頭移到封印石　r3.53.0：章末封印檢查改在後山封印石前觸發（回神社只提示、加指引）　r3.27.7：party 條件改為「在出戰位上」；還沒加入的角色才看畫面上有沒有同名 NPC（劇情登場）　r3.27.6：條件新增 joined／notjoined（夥伴已／未加入）、ending（true／storm／nameless）；原台詞函式先執行（結局計算與旗標寫入在前）再挑新台詞　r3.27.4：條件新增 gte／lt（數值：xue 小雪好感、bond 人妖羈絆）　r3.27.2：條件新增 notchoice、done、notdone　r3.27.0：保留原台詞裡的指令（夥伴加入等）　r3.26.1：選項結果台詞忽略自身抉擇條件；記錄未套用的 slot
  * 變更    : r3.26.0 新增。對話擴寫匯入（a/text/chNN.json，格式見交接包 00 說明）。
@@ -29,7 +30,7 @@
     if (c.gte) for (const k in c.gte) if (!((Q[k] ? Q[k]() : 0) >= c.gte[k])) return false;   /* r3.27.4：數值 ≥ */
     if (c.lt) for (const k in c.lt) if (!((Q[k] ? Q[k]() : 0) < c.lt[k])) return false;   /* r3.27.4：數值 < */
     return true; }
-  const pick = L => L.filter(l => ok(l.cond)).map(l => ({ who: l.who || '', text: l.text }));
+  const pick = L => L.filter(l => ok(l.cond)).map(l => (l.pid ? { who: l.who || '', text: l.text, pid: l.pid } : { who: l.who || '', text: l.text }));   /* r3.266.0：保留 pid（指定半身像） */
   T.ok = ok; T.pick = pick;
   /* ---------- 任務 slot 套用 ---------- */
   /* r3.27.0：保留原本台詞裡的指令（加入夥伴、設定旗標等），接在新台詞後面 */
@@ -39,7 +40,7 @@
     const q = Q.by[p[0]]; if (!q) return false;
     if (p[1] === 'giver' && q.giver) { const o0 = q.giver.lines; q.giver.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; }
     if (p[1] === 'after' && q.after2) { const o0 = q.after2.lines; q.after2.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; }
-    const m = /^s(\d+)$/.exec(p[1] || ''), st = m && q.steps[+m[1]]; if (!st) return false;
+    const m = /^s(\d+)$/.exec(p[1] || ''), st = m && (q.steps.some(s => s && s._si !== undefined) ? q.steps.find(s => s && s._si === +m[1]) : q.steps[+m[1]]); if (!st) return false;   /* r3.266.0：依步驟原本位置（_si）對台詞；插入的步驟不會吃到別人的台詞（第 5、7、8、9、10 章掛錯） */
     if (!p[2]) { const o0 = st.lines; st.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; }
     const o = /^opt(\d+)$/.exec(p[2]), sp = /^spot(\d+)$/.exec(p[2]);
     if (o && st.opts && st.opts[+o[1]]) { const k = st.key, v = st.opts[+o[1]].v;   /* 選項結果：抉擇值在台詞播完才寫入，所以本身這個抉擇的條件視為成立 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.265.0  (2026-11-30)　任務記號（！／？）依角色實際身高放到頭上
+ * Version : r3.266.0  (2026-11-30)　步驟記住原本位置（_si），插入新步驟後台詞仍對回原步驟；任務記號依角色實際身高（r3.265.0）
+ * 舊版    : r3.265.0  (2026-11-30)　任務記號（！／？）依角色實際身高放到頭上
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談結束不跳「主線完成」
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：NPC 頭上的任務符號高度跟著地圖遠近比例（兩岸城符號不再飄很高）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：抉擇選項可加 ok() 條件（不符合就不顯示）
@@ -41,7 +42,7 @@
   Q.choice = k => qc()[k];
   Q.say = say; Q.act = act;
   const nm = id => (G.D.scenes[id] || {}).name || id;
-  Q.add = function (q) { q.steps = q.steps || []; Q.L.push(q); Q.by[q.id] = q; return q; };
+  Q.add = function (q) { q.steps = q.steps || []; q.steps.forEach((s, i) => { if (s && s._si === undefined) s._si = i; }); Q.L.push(q); Q.by[q.id] = q; return q; };   /* r3.266.0：_si＝步驟原本的位置。之後各模組插入新步驟（試刀、推理、護送…）時，a/text 的 cN_mM:sK 台詞仍對回原本那一步，不會掛到插進來的步驟上 */
   Q.state = id => st(id);
   Q.isDone = id => !!(st(id) && st(id).done);
   Q.active = id => { const s = st(id); return !!(s && !s.done); };
@@ -167,7 +168,7 @@
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
     if (Q.hold && Q.hold.q === q) return { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' };
     const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length;
-    if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) { gv.x = m.n.x; gv.y = m.n.y; } } return gv; } gk = key; gv = guide0(q, s, step); return gv; };
+    if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) { gv.x = m.n.x; gv.y = m.n.y; } else if (m.x > -999) { gv.x = m.x; gv.y = m.y; } } return gv; }   /* r3.266.0：標記被移到路邊、換位後，指引跟著最終位置（原本停在移動前的點，偏 36～156） */ gk = key; gv = guide0(q, s, step); return gv; };
   function guide0(q, s, step) {
     const tag = q.main ? '【主線】' : q.boss ? '【委託】' : '【支線】', text = tag + stepText(q, step, s);
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 59_stage.js
- * Version : r3.141.0  (2026-11-27)　r3.141.0：說話的人到位才出對話框（最多 2 秒）；頭目角色在別張圖講話用 1.0 大小；本圖頭目已打倒後，說完話照常退場（原本一直留著＝同圖兩個須佐之男）；亡魂半透明（原 156_castfix 併入）
+ * Version : r3.266.0  (2026-11-30)　名稱比對不再把「道摩兵、道摩的使者、副將」當成道摩本人（部下擋掉本人、錯圖）
+ * 舊版    : r3.141.0  (2026-11-27)　r3.141.0：說話的人到位才出對話框（最多 2 秒）；頭目角色在別張圖講話用 1.0 大小；本圖頭目已打倒後，說完話照常退場（原本一直留著＝同圖兩個須佐之男）；亡魂半透明（原 156_castfix 併入）
  * 舊版    : r3.58.0  (2026-11-24)　r3.58.0：修正 r3.56.0 註解吞掉 idle／mv 宣告（劇情登場角色報錯）
  * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：夥伴登場大小與戰鬥一致　r3.41.0：對話中路人不會走（AM.step 停）→ 畫面外的同名路人與新生成的路人直接站到說話位置（不透明）；
  *           只有「本圖的頭目」說完話才留在原地，其他頭目圖（如第 2 章的道摩）對話後照常退場；走位不再用 tryMove（擠住時來回抖），最多 1.5 秒到位
@@ -26,9 +27,11 @@
     const BD = G.BOSS && G.BOSS.DEF || {}; for (const id in BD) { const d = BD[id]; for (const a of d.actors || []) if (a.name && a.unit) put(a.name, { k: 'an', key: () => a.unit, hk: Math.min(1.3, a.size || 1.15), boss: id });
       if (d.name && d.unit) for (const n of String(d.name).split(/[・（(]/)) put(n.trim(), { k: 'an', key: () => d.unit, hk: Math.min(1.3, d.size || 1.2), boss: id }); }
     for (const n of Object.keys(IDX)) { const m = n.match(/^(.+?)(童子|大將|長兄|王)$/); if (m && m[1].length >= 2) put(m[1], IDX[n]); } }
-  const find = n => { if (!IDX) build(); if (IDX[n]) return IDX[n]; for (const k in IDX) if (k.length >= 2 && n.length >= 2 && (k.startsWith(n) || n.startsWith(k) || k.endsWith(n) || n.endsWith(k))) return IDX[k]; return null; };
+  /* r3.266.0：名稱部分相符只認稱號差（大人、童子、東村・…），不認「部下、兵、使者、副將」——原本「道摩兵／道摩的使者」會被當成道摩本人登場 */
+  const SUB = /兵|軍|使|副將|部下|手下|家臣|眾|的|之/, near = (a, b) => { if (a === b) return true; if (a.length < 2 || b.length < 2) return false; const [s, l] = a.length < b.length ? [a, b] : [b, a]; if (!(l.startsWith(s) || l.endsWith(s))) return false; return !SUB.test(l.startsWith(s) ? l.slice(s.length) : l.slice(0, l.length - s.length)); };
+  const find = n => { if (!IDX) build(); if (IDX[n]) return IDX[n]; for (const k in IDX) if (near(k, n)) return IDX[k]; return null; };
   /* 本圖的頭目：說話者名稱對上頭目（或其 actors）就用頭目圖集站在出場點 */
-  function bossHere(n) { const B = G.BOSS, id = B && B.MAP && B.MAP[SC.id], d = id && B.DEF[id]; if (!d) return null; const hit = s => s && (s === n || s.startsWith(n) || n.startsWith(s));
+  function bossHere(n) { const B = G.BOSS, id = B && B.MAP && B.MAP[SC.id], d = id && B.DEF[id]; if (!d) return null; const hit = s => s && near(s, n);
     for (const a of d.actors || []) if (hit(a.name) && a.unit) return { k: 'an', key: () => a.unit, hk: Math.min(1.3, a.size || 1.15), boss: id };
     if (String(d.name || '').split(/[・（(]/).some(x => hit(x.trim())) && d.unit) return { k: 'an', key: () => d.unit, hk: Math.min(1.3, d.size || 1.2), boss: id }; return null; }
   const nm = o => o && (o.name || o.label || '');

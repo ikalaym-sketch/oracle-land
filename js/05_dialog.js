@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：封務眾三人（玄朔、鐵藏、朱鷺）的半身像
+ * Version : r3.266.0  (2026-11-30)　台詞可用 pid 直接指定半身像（角色 ID），同名不同人不再拿錯圖（第 7 章搬運工阿吉拿到河童阿吉的半身像）
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：封務眾三人（玄朔、鐵藏、朱鷺）的半身像
  * 舊版    : r3.255.1  (2026-11-28)　r3.255.1：半身像網址加版本號（換圖後不會一直顯示舊的快取圖）
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：新增半身像：嵐丸、澪、阿澄；阿菊換成農家少女的圖
  * 舊版    : r3.207.0  (2026-11-28)　r3.207.0：選項改排在對話框內下方（對話框、半身像、上一句台詞都留著；不再另開一個畫面、不畫長外框）
@@ -40,13 +41,13 @@
     '老爺爺': 'grandpa', '放牛的孩子': 'cowherd', '前鬼': 'zenki', '後鬼': 'goki', '被綁住的小妖': 'bound_imp', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '玄符': 'kurofu', '仙鶴': 'crane', '人類代表': 'rep_human', '鬼族代表': 'rep_oni',
     '村婦': 'village_woman', '小河童': 'kappa_child', '鬼族的長老': 'oni_elder', '使者': 'messenger', '宿場的老闆': 'post_owner', '農婦': 'farm_wife', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki' };
   const BREQ = {};
-  function bustKey(n) { const b = BN[n]; if (!b) return null; const k = 'bust_' + b; if (G.IMG[k]) return k;
+  function bustKey(n) { const b = n && n[0] === '#' ? n.slice(1) : BN[n]; if (!b) return null;   /* r3.266.0：'#角色ID'＝直接指定半身像（同名不同人，例：搬運工阿吉 vs 河童阿吉） */ const k = 'bust_' + b; if (G.IMG[k]) return k;
     if (!BREQ[k]) { BREQ[k] = 1; G.ASSET.img(k, 'a/bust/' + k + '.webp?v=' + G.VER).catch(() => { BREQ[k] = 2; }); }   /* 還沒有圖的角色：記下失敗，之後不再等 */ return null; }
   const D = G.DLG = { list: null, i: 0, shown: 0, done: null, choice: null, log: false, skip: false, B: {},
     active() { return !!this.list; },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
-    start(list, done) { const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.who && BN[L.who]) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
-      for (const n of need) bustKey(n); for (const n of [...need]) if (G.IMG['bust_' + BN[n]] || BREQ['bust_' + BN[n]] === 2) need.delete(n); this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
+    start(list, done) { const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && BN[L.who]) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
+      for (const n of need) bustKey(n); for (const n of [...need]) { const b = n[0] === '#' ? n.slice(1) : BN[n]; if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; this.prep(); },
     prep() {
       while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; f(); }
@@ -82,7 +83,7 @@
     ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const L = G.wrap(t, maxW), s2 = L.length > 2 ? 11 : 12, lh = Math.min(17, (b.h - 6) / Math.min(2, L.length));
     if (L.length > 2) { ctx.font = `900 ${11 * fs}px ${G.FONT_S}`; const L2 = G.wrap(t, maxW); L.length = 0; L.push(...L2.slice(0, 2)); if (L2.length > 2) L[1] = L[1].slice(0, -1) + '…'; }
     L.slice(0, 2).forEach((l, i) => G.txt(l, cx, cy + (i - (Math.min(2, L.length) - 1) / 2) * lh, s2, G.C.ink, 'center', G.FONT_S, 900)); }
-  D.draw = function () { const hd = this.hold; if (hd) { if (G.t - hd.t > 36 || hd.names.every(n => G.IMG['bust_' + BN[n]] || BREQ['bust_' + BN[n]] === 2)) this.hold = null; else return; }
+  D.draw = function () { const hd = this.hold; if (hd) { if (G.t - hd.t > 36 || hd.names.every(n => G.IMG['bust_' + (n[0] === '#' ? n.slice(1) : BN[n])] || BREQ['bust_' + (n[0] === '#' ? n.slice(1) : BN[n])] === 2)) this.hold = null; else return; }
     const L = this.list && this.list[this.i]; if (!L) return;
     if (this.log) return drawLog();
     /* r3.207.0：選項不再另開畫面——對話框維持原樣（半身像、名字牌、上一句台詞都留著），選項排在框內下方；
@@ -126,12 +127,12 @@
       for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; a[i] = (a[i] * 0.6 + l * 0.4) * 0.45; a[i + 1] = (a[i + 1] * 0.6 + l * 0.4) * 0.45; a[i + 2] = (a[i + 2] * 0.6 + l * 0.4) * 0.45; } x.putImageData(d, 0, 0); dc = cv; } catch (e) {}
     BUST[k] = { src: im, c, d: dc }; return dim ? dc : c; }
   const bustP = () => Math.round(Math.min(G.LH * 0.6, 300));
-  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = L.who, f = faceOf(n); if (!n || !f) return null;
+  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = L.pid ? '#' + L.pid : L.who, f = faceOf(n); if (!n || !f) return null;
     for (const s of ['L', 'R']) if (cast[s] && cast[s].n === n) { cast[s].t = G.t; cast[s].f = f; return s; }   /* 半身像載好後換掉暫用的舊頭像 */
     const pf = n === '蒼真' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
     cast[s] = { n, f, t: G.t }; return s; }
   function busts(D, L, x, y, w) { const P = bustP(), narr = !L.who || L.text[0] === '（';
-    for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === L.who, im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
+    for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === (L.pid ? '#' + L.pid : L.who), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
       ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 18 - by + 4); ctx.clip();
       if (s === 'R') { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); } ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
   function drawLog() {

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
+ * Version : r3.266.0  (2026-11-30)　調查物件圖片載入失敗時重試（舊灶等首次失敗後一直空白）；灶類載入中先畫灶形替代
+ * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
  * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：物件對應先問 G.OBJX（137_props：封印門、地區告示牌）；門 1.3／告示牌 0.85 個主角高；紙燈籠先畫熄燈；物件消失時呼叫 G.OBJGONE
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：修正調查物件一直重新淡入（看起來一直閃）：標記重建時用 id 配對；拿掉物件上方閃爍亮點
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：精英頭上的冠標拿掉；護盾精英的氣焰改藍色由 131 切換 e._pal
@@ -92,7 +93,8 @@
     ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.22)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, f[2] * sc * 0.45, HH() * s * 0.07, 0, 0, 6.283); ctx.fill(); ctx.restore();
     G.ANIM.draw(U, f, n.x, n.y, sc, false, Math.min(1, n.t / 15)); }
   const IMGS = {};
-  function drawImg(n) { const k = n.objd.slice(4); let im = IMGS[k]; if (!im) { im = IMGS[k] = new Image(); im.src = 'a/p/objs/' + k + '.webp?v=' + G.VER; } if (!im.complete || !im.naturalWidth) return;
+  function drawImg(n) { const k = n.objd.slice(4); let im = IMGS[k]; if (!im) { im = IMGS[k] = new Image(); im._try = (im._try || 0) + 1; im.onerror = () => { const t = im._try; if (t < 4) setTimeout(() => { if (IMGS[k] === im) { delete IMGS[k]; IMGS['_t' + k] = t; } }, 1500 * t); }; im.src = 'a/p/objs/' + k + '.webp?v=' + G.VER + (IMGS['_t' + k] ? '&r=' + IMGS['_t' + k] : ''); if (IMGS['_t' + k]) im._try = IMGS['_t' + k] + 1; }   /* r3.266.0：第一次載入失敗會隔一下重試（最多 3 次），原本失敗後永遠空白 */
+    if (!im.complete || !im.naturalWidth) { if (n.objd && /hearth|stove|灶/.test(k)) { ctx.save(); ctx.fillStyle = 'rgba(60,44,34,.85)'; const s = HH() * S(n.y) * 0.5; G.rr(n.x - s * 0.6, n.y - s, s * 1.2, s, 4); ctx.fill(); ctx.restore(); } return; }
     const sc = HH() * S(n.y) / 256, w = im.naturalWidth * sc, h = im.naturalHeight * sc;
     ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.22)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, w * 0.42, HH() * S(n.y) * 0.07, 0, 0, 6.283); ctx.fill();
     ctx.globalAlpha = Math.min(1, n.t / 15); ctx.drawImage(im, n.x - w / 2, n.y - h, w, h); ctx.restore(); }

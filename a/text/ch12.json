@@ -94,14 +94,14 @@
           "who": "白丸",
           "text": "我一開始就說了，風的味道不對。",
           "cond": {
-            "party": "shiro"
+            "joined": "shiro"
           }
         },
         {
           "who": "白丸",
           "text": "……現在也不對。可是我不怕了。",
           "cond": {
-            "party": "shiro"
+            "joined": "shiro"
           }
         }
       ]
@@ -126,23 +126,23 @@
           "who": "葛葉",
           "text": "狐族的燈，借你照路。",
           "cond": {
-            "party": "kuzuha"
+            "joined": "kuzuha"
           }
         },
         {
           "who": "颯",
           "text": "師父沒救成的人，我替他救。這回不只傳話。",
           "cond": {
-            "party": "hayate",
-            "done": "c9_s_hayate"
+            "done": "c9_s_hayate",
+            "joined": "hayate"
           }
         },
         {
           "who": "颯",
           "text": "前頭的路我看著。你們回來時，也要叫我。",
           "cond": {
-            "party": "hayate",
-            "notdone": "c9_s_hayate"
+            "notdone": "c9_s_hayate",
+            "joined": "hayate"
           }
         }
       ]
@@ -167,23 +167,22 @@
           "who": "汐音",
           "text": "娘說過她在海裡等。我想回去唱給她聽，說我也做到了。",
           "cond": {
-            "party": "shion",
-            "done": "c10_s_shion"
+            "done": "c10_s_shion",
+            "joined": "shion"
           }
         },
         {
           "who": "汐音",
           "text": "我會守住小雪。蒼真，我也想跟大家回去。",
           "cond": {
-            "party": "shion",
-            "notdone": "c10_s_shion"
+            "notdone": "c10_s_shion",
+            "joined": "shion"
           }
         },
         {
           "who": "茨木童子",
           "text": "道摩的帳，今天算清。",
           "cond": {
-            "party": "ibaraki",
             "joined": "ibaraki"
           }
         },

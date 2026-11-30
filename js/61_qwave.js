@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 61_qwave.js
- * Version : r3.152.1  (2026-11-27)　r3.152.1：有居民的任務安全區，打完波次才算安全區、居民才出現
+ * Version : r3.266.0  (2026-11-30)　承載物：調查點的「人／物」改看點的名稱與明確指定（sp.carrier），不再只看第一句說話者；說話的人站在物件旁（不搬標記、不把物件換成人）
+ * 舊版    : r3.152.1  (2026-11-27)　r3.152.1：有居民的任務安全區，打完波次才算安全區、居民才出現
  * 舊版    : r3.52.1  (2026-11-23)　r3.52.1：一般對話標記沒有人也補人（傘妖、無名武士用妖怪圖，仙鶴這類非人用靈光）
  * 舊版    : r3.52.0  (2026-11-23)　r3.52.0：調查點站位的人標記 qp（事件期間不退場）；站位的人被合併掉時重新找人
  * 舊版    : r3.30.0  (2026-11-16)　r3.30.0：調查點借用村民改走委託選單，不再藏起同一人的其他委託；名字以別名比對
@@ -28,9 +29,27 @@
   function speaker(m) { if (m.q && m.kind === 'talk' && !/:g\d+$/.test(m.id) && !m.near && m.x > -999 && !(W.on && W.on.q === m.q)) {   /* r3.52.0：對話標記上沒有人（沒指定人物圖、或人物載入失敗）→ 等 3 秒後補一個人站上去 */
       if (m.n || m.st || (m.sts && m.sts.length) || (m.ns && m.ns.length)) return null; m.t0 = m.t0 || G.t; if (G.t - m.t0 < 180) return null; const w = m.label; return w && w !== '蒼真' ? w : null; }
     if (!m.q || !/:g\d+$/.test(m.id)) return null; const step = cur(m.q); if (!step || step.t !== 'gather') return null;
-    const sp = (step.spots || [])[+m.id.split(':g')[1]], L = sp && lines(sp.lines); const w = L && L[0] && L[0].who; return w && w !== '蒼真' && w === (sp.label || w) ? w : (w && w !== '蒼真' ? w : null); }
+    const sp = (step.spots || [])[+m.id.split(':g')[1]], L = sp && lines(sp.lines); const w = L && L[0] && L[0].who;
+    /* r3.266.0：承載物——調查點是「人」還是「物」不再只看第一句是誰說的。
+       ・sp.carrier 明確指定：{ who: 站在點上的人（null＝沒有人）, side: 站在旁邊說話的人 }
+       ・沒指定：點的名稱就是那個人（甚藏、梅乃婆婆的帳篷…）才站人；名稱是東西（布街的黑布、渡口的船頭、「地」之架…）→ 留在原地當物件，
+         說話的人若不是隊友，就站在物件旁邊（m.side），不再把物件換成人、也不搬走標記 */
+    if (sp && sp.carrier) { const c = sp.carrier; m.side = c.side || null; m.cast = c.cast || null; return c.who || null; }
+    if (!w || w === '蒼真') return null; const lab = (sp && sp.label) || '';
+    if (w === lab || lab.indexOf(w) >= 0 || (lab && w.indexOf(lab) >= 0)) return w;
+    if (!PARTY.test(w)) m.side = w; return null; }
+  const PARTY = /^(小雪|白丸|葛葉|颯|汐音|茨木|晴明|里歐|蒼真|建御雷|役小角|源賴光)$/;
+  /* r3.266.0：站在物件旁邊說話的人（不搬標記；點他或點物件都一樣） */
+  function placeSide(m) { const L = [].concat(m.side || [], (typeof m.cast === 'function' ? m.cast() : m.cast) || []), OFF = [[64, 6], [-64, 6], [110, -14], [-110, -14]];
+    L.forEach((who, i) => { const k = 'side:' + m.id + ':' + who; if (PEO[k]) { const o = PEO[k]; if (o.a && o.a.amb && !(G.AMB && G.AMB.list.includes(o.a))) delete PEO[k]; else return; }
+      const sid = SC.id, o = PEO[k] = { sid }, f = G.STAGE && G.STAGE.find(who), x = m.x + OFF[i % 4][0], y = m.y + OFF[i % 4][1], talk = () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } };
+      if (f && (f.k === 'an' || f.k === 'npc' || f.k === 'pa')) { const key = f.k !== 'npc' && f.key && f.key(); if (f.k !== 'npc' && !key) return; const a = o.a = f.k === 'npc' ? { npc: f.npc, name: who, x, y, face: -1 } : { anim: key, hk: f.hk || 1, nat: f.nat || 1, name: who, x, y, face: -1 }; a.onTalk = talk; G.NPC.push(a);
+        if (a.anim) Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); } const c = Object.keys(u.act).filter(n => /idle|stand/.test(n) && !/arm|fx|shadow/.test(n)).sort((p, q) => p.length - q.length)[0] || Object.keys(u.act)[0]; a.clip = u.act[c]; }, () => 0); return; }
+      if (!G.AMB) return; G.AMB.add(f && f.k === 'amb' ? f.u : genU(who), x, y, { name: who, hold: true, noMerge: 1, onTalk: talk }).then(a => { if (!a) return; if (SC.id !== sid || PEO[k] !== o) { G.AMB.remove(a); return; } o.a = a;
+        if (!a.qnew) { o.reuse = 1; if (a.shop || /clerk|smith|merchant|shop|doctor/.test(a.role || '')) { o.a = null; return; } a.x = x; a.y = y; a.st = 'idle'; }   /* 同圖本來就有這個人（67_cast 借用）→ 請他走到物件旁；店家、服務人員不搬 */
+        a.qp = 1; a.evOff = 0; a.face = -1; a.hold = true; }); }); }
   function placePeople() { const sid = SC.id;
-    for (const m of Q.marks) { const who = speaker(m); if (!who) continue; m.kind = 'talk'; m.label = who; if (PEO[m.id]) { const o = PEO[m.id];
+    for (const m of Q.marks) { const who = speaker(m); if (m.side || m.cast) placeSide(m); if (!who) continue; m.kind = 'talk'; m.label = who; if (PEO[m.id]) { const o = PEO[m.id];
         if (o.a && o.a.amb && !o.a.wisp && !(G.AMB && G.AMB.list.includes(o.a))) { delete PEO[m.id]; }   /* r3.52.0：站位的人被合併／移除了 → 重新找人站上去（原本標記跟著已移除的人，只剩地上的框） */
         else { if (o.a && o.a.x !== undefined) { m.x = o.a.x; m.y = o.a.y; if (o.a.amb) { o.a.qp = 1; o.a.evOff = 0; } } continue; } }
       const o = PEO[m.id] = { sid }; if (who === '回聲' || (NONHUMAN.test(who) && !(G.STAGE && G.STAGE.find(who)))) { o.a = { name: who, x: m.x, y: m.y, wisp: 1 }; G.NPC.push(o.a); continue; }
@@ -45,7 +64,7 @@
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.wisp) return dn0(n); const c = G.ctx, s = SC.depth(n.y), a = 0.45 + 0.25 * Math.sin(G.t * 0.09), y = n.y - 40 * s + Math.sin(G.t * 0.05) * 4;
     const g = c.createRadialGradient(n.x, y, 2, n.x, y, 26 * s); g.addColorStop(0, `rgba(220,240,255,${a})`); g.addColorStop(1, 'rgba(120,170,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(n.x, y, 26 * s, 0, 6.283); c.fill(); };
   /* ---------- 支線波次 ---------- */
-  const W = G.QWAVE = { on: null, N: 3 };
+  const W = G.QWAVE = { on: null, N: 3, PEO };
   const needWave = q => { const step = cur(q); if (!step || step.map !== SC.id || !/^(Q_|D_)/.test(SC.id) || !/talk|look|gather|choice/.test(step.t)) return false;
     const s = qs()[q.id]; return s.wv !== s.s; };
   /* r3.152.1：任務安全區（有居民的 Q_ 圖）要打波次時，先不算安全區、居民不出來；清完才變安全區、居民才出現 */
