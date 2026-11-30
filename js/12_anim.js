@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.9.1  (2026-11-13)
+ * Version : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
+ * 舊版    : r3.9.1  (2026-11-13)
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
  *           第一次用到才下載該包、之後瀏覽器快取（包名含內容雜湊，沒改的包改版也不重抓）；圖片以 blob 切片解碼，用到哪張才解哪張。
@@ -41,7 +42,7 @@
       const p = (json ? Promise.resolve(json) : fetch(BASE + key + '.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error(key + '.json ' + r.status); return r.json(); }))
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j);
           return Promise.all(u.pages.map((src, i) => new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { u.imgs[i] = im; ok(); }; im.onerror = () => ng(new Error('載入失敗：' + src)); PK.src(BASE + src).then(s => { im.src = s; }, ng); })))
+            im.onload = () => { const fin = () => { u.imgs[i] = im; ok(); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡 */ im.onerror = () => ng(new Error('載入失敗：' + src)); PK.src(BASE + src).then(s => { im.src = s; }, ng); })))
             .then(() => { u.ready = true; delete A.wait[key]; return u; }); })
         .catch(e => { delete A.wait[key]; throw e; });
       return (A.wait[key] = p);

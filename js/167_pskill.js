@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 167_pskill.js
- * Version : r3.265.0  (2026-11-30)　狐火結界的藍色六角：圖的對齊點原本在環的後緣，整圈畫到敵人腳前（看起來偏離、貼在腳下）→ 改成環中心對腳底（x2_pt.json），大小跟著敵人體型
+ * Version : r3.267.1  (2026-11-30)　進圖不再預載頭目圖集（備用特效改成用到才載）
+ * 舊版    : r3.265.0  (2026-11-30)　狐火結界的藍色六角：圖的對齊點原本在環的後緣，整圈畫到敵人腳前（看起來偏離、貼在腳下）→ 改成環中心對腳底（x2_pt.json），大小跟著敵人體型
  * 舊版    : r3.233.0  (2026-11-28)　r3.233.0：白丸護盾只用新圖（拿掉頂替用的金狛犬神鏡，原本兩個會同時出現）；縮成主角高度、80% 不透明、放主角前方並跟著轉向；放招時顯示 1 秒，之後擋下攻擊才跳出來
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：專長特效換成新補的手繪圖（石獅護盾、反震、嘲諷鈴、羽箭標記、遠射軌跡、狐火縛印、淨化紙符、破甲裂痕、鬼氣爆發、連鎖落雷、潮音護盾、治療水環、補刀斬光、前鬼後鬼爪）；茨木普攻第三段用新動作
  * 舊版    : r3.226.0  (2026-11-28)　r3.226.0：新增。夥伴專長（Lv20 第一個、Lv50 第二個）與「出招看得懂」
@@ -109,7 +110,7 @@
         if (has('shion', 1) && H.hp > 0 && H.hp < hm * 0.4 && ready('aid', 1200)) { const v = Math.round(hm * 0.15); H.hp = Math.min(hm, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - HH(H.y) - 10, v: '+' + v, t: 0, pop: G.t, col: '#8fe89a', txt: 1 }); nfx('fx_shion_heal', { size: HH(H.y) * 1.5, by: 'h', tpf: 5, at: () => [H.x, H.y - HH(H.y) * 0.5, 0] }, () => fx('p_shion_fx', 'heal_main', { x: H.x, y: H.y - HH(H.y) * 0.5, size: HH(H.y) * 1.6, by: 'h', tpf: 4 })); say(so.x, so.y - HH(so.y) * 1.3, '急救', '#8fe89a'); }
         if (has('shion', 2) && veil <= 0 && ready('veil', 1080)) { veil = 2; nfx('fx_shion_veil', { size: HH(H.y) * 1.5, by: 'h', anc: 'b', tpf: 6, fr: [0, 3], hold: 20, at: () => [H.x, H.y + HH(H.y) * 0.08, 0] }, () => fx('p_shion_fx', 'heal_main', { x: H.x, y: H.y - HH(H.y) * 0.5, size: HH(H.y) * 1.3, by: 'h', tpf: 4, tint: '150,230,225' })); say(so.x, so.y - HH(so.y) * 1.3, '潮音護', '#9fe8e0'); } }
     } catch (x) { console.warn('pskill', x); } };
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { veil = 0; wardT = 0; if (AX()) AX().pre(['fx_common', 'b_ibaraki', 'b_izanami', 'b_mb_zenki', 'p_shion_fx', 'p_hayate_fx', 'b_kyubi', 'b_mb_komakin'].filter((u, i) => i < 2 || true)); return en0(id); };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { veil = 0; wardT = 0; if (AX()) AX().pre(['fx_common'])   /* r3.267.1：不再每張圖預載 5 張頭目圖集（約 44MB，只是新特效沒載好時的備用），手機記憶體吃緊會一直重新解碼而卡頓 */; return en0(id); };
 
   /* ---------- 夥伴頁「屬性」分頁下方：專長 ---------- */
   const M = G.MENU; if (M && M.PAGE && M.PAGE['夥伴']) { const pg0 = M.PAGE['夥伴']; M.PAGE['夥伴'] = function (x, y, w, h) { pg0.call(this, x, y, w, h);

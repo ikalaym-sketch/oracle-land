@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.266.1  (2026-11-30)　一般敵人爪痕、斬光改成八方向（照出招時鎖定的方向畫，不再只左右翻面）
+ * Version : r3.267.1  (2026-11-30)　爪痕／斬光方向：一般攻擊改看當下朝向；原本沿用上一個招式記下的角度，會往反方向揮
+ * 舊版    : r3.266.1  (2026-11-30)　一般敵人爪痕、斬光改成八方向（照出招時鎖定的方向畫，不再只左右翻面）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：第 1 章敵人清單由小到大
  * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：困難以上敵人等級加成下修
  * 舊版    : r3.221.0  (2026-11-28)　r3.221.0：招式命中停格 0.2 秒；被打依招式擊退（主角、夥伴）；夥伴出手命中也停格
@@ -170,7 +171,7 @@
   const AX = () => G.AFX, CLAW = /raiju|inugami|hihi|kasha|nue|wani|neko|kumo|okami|gaki|kappa|kodama|karasu|kitsune|itsumade|ningyo|mizuchi|kuma|ushioni/;
   /* 近戰揮擊：獸類＝爪痕；其餘＝橫掃弧光。big＝重甲橫掃 */
   /* r3.266.1：爪痕／斬光改成八方向——用出招時鎖定的方向（命中判定同一個向量）算位置與角度；畫面上下被壓扁 0.6，角度限制在 ±50° 內 */
-  function meleeFx(e, big, x, y) { const A2 = AX(); if (!A2) return; const k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1), a = e._atkA !== undefined ? e._atkA : (e.face < 0 ? Math.PI : 0), ca = Math.cos(a), sa = Math.sin(a);
+  function meleeFx(e, big, x, y) { const A2 = AX(); if (!A2) return; const k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1), a = e.mv && e._atkA !== undefined && Math.sign(Math.cos(e._atkA)) === (e.face < 0 ? -1 : 1) ? e._atkA : Math.atan2((H.y - e.y) * 0.5, e.face < 0 ? -Math.abs(H.x - e.x) - 1 : Math.abs(H.x - e.x) + 1), ca = Math.cos(a), sa = Math.sin(a);
     const v = Math.atan2(sa * 0.6, Math.abs(ca)), vv = Math.max(-0.87, Math.min(0.87, v)), fl = ca < 0, ang = vv;
     const px = x === undefined ? e.x + ca * k * 0.55 : x, py = (y === undefined ? e.y + sa * k * 0.33 : y) - k * 0.5;
     if (CLAW.test(e.type || '') && !big) A2.play('fx_common', 'weapon_claw_a', { x: px, y: py, size: k * 1.1, flip: fl, ang, tpf: 3, hold: 1 });
