@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.204.0  (2026-11-28)　r3.204.0：普攻鍵上方不再顯示段數
+ * Version : r3.265.0  (2026-11-30)　軍備浮層開著時觸控只給浮層，不點穿到底下的按鈕
+ * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：普攻鍵上方不再顯示段數
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：右下角按鍵位置可調（五段，越後面越密、越靠角落）
  * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：戰鬥中的橫幅縮成上方小牌
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：右上視角／選單鈕與上方主線橫幅交給 161_hud2；點主角頭像開選單（頭像右上小☰）；畫面外目標只留箭頭
@@ -85,6 +86,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (G.DLG.active()) { G.DLG.tap(p); return; }
     if (G.mode !== 'play') return;
     if (G.MENU.open) { G.MENU.down(p); return; }
+    if (G.KASSEN && G.KASSEN.menu && G.PARTY) { IN.stick = null; G.PARTY.tap(p); return; }   /* r3.265.0：軍備浮層開著時，觸控只給浮層（原本選單鍵、小地圖、任務列會先接到＝點穿） */
     if (B.toast && UI.tst && UI.tst.act && hit(p, B.toast)) { const a = UI.tst.act; UI.tst = null; IN.stick = null; a(); return; }   // r3.146.0
     if (G.HUD2 && G.HUD2.tap && G.HUD2.tap(p)) { IN.stick = null; return; }   // r3.168.0：右上面板
     if (hit(p, B.menu)) { G.MENU.show(); IN.stick = null; return; }

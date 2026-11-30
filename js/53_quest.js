@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.263.0  (2026-11-29)　r3.263.0：後日談結束不跳「主線完成」
+ * Version : r3.265.0  (2026-11-30)　任務記號（！／？）依角色實際身高放到頭上
+ * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談結束不跳「主線完成」
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：NPC 頭上的任務符號高度跟著地圖遠近比例（兩岸城符號不再飄很高）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：抉擇選項可加 ok() 條件（不符合就不顯示）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：任務經驗改成升級所需的 70%／30%
@@ -223,7 +224,7 @@
     if (G.t % 60 === 0 && !building && !SC.trans && !G.DLG.active() && Q.L.some(q => !st(q.id) && avail(q) && (!q.giver || (q.giver.map === SC.id && (!q.giver.need || q.giver.need()) && !Q.marks.some(m => m.id === q.id + ':giver'))))) build(); };   // 記號／互動點跟著 NPC
   // 任務 NPC 的頭上記號
   const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.call(G.STORY); const ctx = G.ctx, Z = SC.zoom();
-    for (const m of Q.marks) { if (!m.qmark || m.x < -999 || Q.shadowed(m)) continue; const x = m.n ? m.n.x : m.x, y0 = m.n ? m.n.y : m.y, y = y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1) - Math.sin(G.t * 0.1) * 3;   /* r3.250.0：高度乘地圖遠近比例（兩岸城縮小後符號飄太高） */
+    for (const m of Q.marks) { if (!m.qmark || m.x < -999 || Q.shadowed(m)) continue; const x = m.n ? m.n.x : m.x, y0 = m.n ? m.n.y : m.y, y = (G.markTop ? G.markTop(x, y0, y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1)) : y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1)) - Math.sin(G.t * 0.1) * 3;   /* r3.250.0：高度乘地圖遠近比例（兩岸城縮小後符號飄太高） */
       ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
       ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.restore(); } };
   /* 同一位置（30px 內）多個任務：主線＞對話目標＞委託；被蓋過的不畫也不選 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 23_warp.js
- * Version : r3.107.0  (2026-11-26)　r3.107.0：副本、合戰難度改疊等級：困難 +12、地獄 +28、無間 +45（取代血量／攻擊倍率）
+ * Version : r3.265.0  (2026-11-30)　副本／合戰難度改成一顆下拉選擇器（窄螢幕不再裁掉高難度）
+ * 舊版    : r3.107.0  (2026-11-26)　r3.107.0：副本、合戰難度改疊等級：困難 +12、地獄 +28、無間 +45（取代血量／攻擊倍率）
  * 舊版    : r3.98.0  (2026-11-26)　r3.98.0：難度選項改成與分頁同色系（難度只用小色點區分）；右側說明依行數排版並可捲動，按鈕固定在下方
  * 舊版    : r3.60.0  (2026-11-24)　r3.60.0：合戰一開始就開放　r3.52.0：r3.52.0：合戰頁加「軍備（升級・商店）」鍵
  * 舊版    : r3.49.0  (2026-11-18)　r3.49.0：合戰改版——守城戰換成「守家」（93_kassen），三種模式都改用兩張合戰專屬地圖（紅葉河原第 4 章後、月夜城第 8 章後）
@@ -43,10 +44,10 @@
       G.txt(n, tx + 46, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, T, 92, SH, () => { W.tab = i; W.sel = 0; }); tx += 100; });
     /* 難度：子選項色塊 */
     tx += 14; ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(tx - 8, T + 6, 1, SH - 12);
-    DIFF.forEach((df, i) => { const on = i === W.diff, w = 64 * Math.max(1, fs() * 0.9), oy = T + 2, oh = SH - 4; if (tx + w > Rt - 96) return;
-      ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.92)'; G.rr(tx, oy, w, oh, oh / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1; G.rr(tx + .5, oy + .5, w - 1, oh - 1, oh / 2); ctx.stroke();   // r3.98.0：與分頁同色系，難度只用小點區分
-      ctx.fillStyle = df.c; ctx.beginPath(); ctx.arc(tx + 12, oy + oh / 2, 3.5, 0, 6.283); ctx.fill();
-      G.txt(df.n, tx + w / 2 + 5, oy + oh / 2 + 1, 12, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, oy, w, oh, () => { W.diff = i; }); tx += w + 6; });
+    /* r3.265.0：難度改成一顆下拉選擇器（原本四顆橫排，窄螢幕會把後兩顆裁掉、回不去高難度） */
+    { const w = Math.min(150 * fs(), Rt - 96 - tx), oy = T + 2, oh = SH - 4, df0 = DIFF[W.diff]; ctx.fillStyle = 'rgba(30,22,26,.92)'; G.rr(tx, oy, w, oh, oh / 2); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; G.rr(tx + .5, oy + .5, w - 1, oh - 1, oh / 2); ctx.stroke();
+      ctx.fillStyle = df0.c; ctx.beginPath(); ctx.arc(tx + 14, oy + oh / 2, 4, 0, 6.283); ctx.fill();
+      G.txt('難度　' + df0.n + '　▾', tx + w / 2 + 6, oy + oh / 2 + 1, 12, C.ink, 'center', G.FONT_S, 900); hit(tx, oy, w, oh, () => { W.dd = !W.dd; }); W.ddX = tx; W.ddY = oy + oh + 4; W.ddW = Math.max(w, 150); }
     const top = T + SH + 12, h = B - top, lw = Math.min(330, (Rt - L) * 0.45), cx = L + lw + 10, cw = Rt - cx, RH = 52 * fs(), df = DIFF[W.diff];
     const rows = W.tab === 0 ? DUNG : MODE; box(L, top, lw, h); clip(L, top + 4, lw, h - 8);
     rows.forEach(([k, n], i) => { const yy = top + 6 + i * (RH + 6), on = i === W.sel; ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, yy, lw - 12, RH, 6); ctx.fill();
@@ -71,6 +72,11 @@
       const m = WMAP[W.wm], map = ok(m) && G.D.scenes[m[0]] ? m[0] : null; if (!map) G.txt('第 4 章後開放合戰', cx + 16, yy + 66 * fs(), 12, '#e07a6a', 'left', G.FONT, 700); ctx.restore();
       button(cx + 16 + Math.min(220, cw - 32) + 10, top + h - 50, 150, 36, '軍備（升級・商店）', G.KASSEN ? () => { M.close(); G.KASSEN.menu = { k: 'bugyo', tab: 0 }; } : null, G.KASSEN ? null : 'off');
       button(cx + 16, top + h - 50, Math.min(220, cw - 32), 36, '出陣 → ' + r[1], map ? () => W.go(map, { war: { mode: r[0], ch: 0, map, diff: Object.assign({ off: df.off, i: W.diff }, df) } }) : null, map ? 'main' : 'off'); }
+    /* r3.265.0：難度下拉清單（最後畫、最後登記點擊＝最上層；點清單外收起） */
+    if (W.dd) { hit(0, 0, G.LW, G.LH, () => { W.dd = false; }); const RH2 = 36 * fs(), x = W.ddX, w = W.ddW, y = W.ddY; ctx.fillStyle = 'rgba(16,11,14,.97)'; G.rr(x, y, w, RH2 * DIFF.length + 8, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; G.rr(x + .5, y + .5, w - 1, RH2 * DIFF.length + 7, 8); ctx.stroke();
+      DIFF.forEach((d2, i) => { const yy = y + 4 + i * RH2, on = i === W.diff; if (on) { ctx.fillStyle = 'rgba(150,92,36,.55)'; G.rr(x + 4, yy, w - 8, RH2 - 2, 6); ctx.fill(); }
+        ctx.fillStyle = d2.c; ctx.beginPath(); ctx.arc(x + 18, yy + RH2 / 2, 4, 0, 6.283); ctx.fill(); G.txt(d2.n, x + 32, yy + RH2 / 2, 13, on ? C.ink : C.sub, 'left', G.FONT_S, 900);
+        hit(x, yy, w, RH2, () => { W.diff = i; W.dd = false; }); }); }
   };
   /* ---------- 合戰本體（由 22_event 進場時呼叫） ---------- */
   W.battle = function (w, h) {

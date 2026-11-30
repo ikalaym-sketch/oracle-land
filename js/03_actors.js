@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.234.0  (2026-11-28)　r3.234.0：妖怪死後不再延遲很久才消失（倒地停留和攻擊停格共用同一個變數）
+ * Version : r3.265.0  (2026-11-30)　妖怪頭上血條比例夾 0～1；拿掉塗壁、僧兵等手動動作倍率（出手、受擊時突然變大）；精英放大只算一次（上限原體型 ×1.35）
+ * 舊版    : r3.234.0  (2026-11-28)　r3.234.0：妖怪死後不再延遲很久才消失（倒地停留和攻擊停格共用同一個變數）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：狒狒體型 1.35 → 1.0
  * 舊版    : r3.221.0  (2026-11-28)　r3.221.0：敵人普攻命中停格 0.2 秒；打到主角有小擊退
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：敵人普攻起手放慢
@@ -285,7 +286,7 @@ G.ONI_RATIO = 1.38;
   G.EHP = 2.5;   /* r3.51.0：一般妖怪血量 ×2.5（同等級普攻約 7～12 下） */
   G.enemyCls = cls;
   /* r3.49.0：圖集內個別動作畫得比走路小／大（實測身形比例），出手、受擊時大小不跳 */
-  const KFIX = { nurikabe: { attack: 1.4 }, sohei: { attack: 1.4, hit: 1.3, death: 1.3 }, ninja: { hit: 1.2, death: 1.15 }, kageyumi: { attack: 0.78 }, nekomata: { attack: 0.82 } };
+  const KFIX = { kageyumi: { attack: 0.78 } };   /* r3.265.0：拿掉塗壁、僧兵、忍者、貓又的手動倍率——出手／受擊時會突然變大（塗壁 ×1.4、僧兵受擊 ×1.3）。改由 90_fix 依各動作實際身形自動對齊；只留影弓（自動判不到） */
   G.enemyUnit = type => { const u = A.get('e_' + type); if (u && !u._kf && u.act) { u._kf = 1; const F = KFIX[type]; if (F) for (const n in F) if (u.act[n]) u.act[n].k = (u.act[n].k || 1) * F[n]; } return u; };
   /* r3.49.0：身體超出一般人形的半寬（像素）。依走路圖實際寬度×體型；一般人形＝0，塗壁／海坊主等巨大妖怪才有值 */
   G.bodyX = e => { if (!e || e.bb) return 0; const u = G.enemyUnit(e.type); let hw = 0.42;
@@ -295,7 +296,7 @@ G.ONI_RATIO = 1.38;
     if (!type) { const Lf = (G.SC.def.foes || []).filter(t => G.enemyUnit(t)); type = Lf.length && Math.random() < (G.SC.def.ch ? 1 : 0.7) ? Lf[Math.floor(Math.random() * Lf.length)] : 'akaoni'; }
     if (!G.enemyUnit(type)) type = 'akaoni';
     const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round((70 + 30 * (lv - 1)) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1));
-    const e = { type, ratio: r, sm, x, y, lv, atk: Math.round((10 + 4 * (lv - 1)) * (sm ? 0.75 : 1)), def: 2 * lv, face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
+    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round((10 + 4 * (lv - 1)) * (sm ? 0.75 : 1)), def: 2 * lv, face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
     G.E.push(e); return e; };
   /* r3.94.0：傷害乘區登記。增傷（inc，上限 +300%）、易傷破甲（vul，上限 +60%）由各模組 add／vuln，本體算一次後歸零。
      觸發閘 PROC(key, cd, e)：同一次出手（H.act）同一 key 只觸發 1 次；cd＝內部冷卻（格），給 e＝每個目標各自計。 */
@@ -335,6 +336,7 @@ G.ONI_RATIO = 1.38;
     G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; return true;
   };
   G.oniStep = function (e) {
+    if (e.r0 && e.ratio > e.r0 * 1.35) e.ratio = e.r0 * 1.35;   /* r3.265.0：精英放大只算一次（各處精英化各乘 1.12～1.3，疊在同一隻上會越變越大）→ 上限＝原本體型 ×1.35 */
     if (e.delay > 0) { e.delay--; return; }
     e.t++; if (e.flash > 0) e.flash--;
     if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
@@ -378,7 +380,7 @@ G.ONI_RATIO = 1.38;
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }
     if (e.st !== 'dead' && e.hp < e.hpMax && !(G.VX && G.VX.dimT > 0 && H.act && H.act.mvx && H.act.mvx.hd)) { const w = 44 * s,   /* r3.196.0：秘傳演出時不顯示妖怪血條 */ y = e.y - G.HERO_H * e.ratio * s - 4; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
-      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); }
+      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); }
     if (!G.FOEAI && e.st === 'atk' && e.t * TK < e.atkMs * 0.48) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.6), rr = e.ratio / 1.38, bx = G.bodyX(e); { const wx = e.x + e.face * 30, rx = 40 * (e.ratio || 1); ctx.save(); ctx.translate(wx, e.y); ctx.scale(1, 0.32); const gw = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); gw.addColorStop(0, `rgba(255,90,60,0)`); gw.addColorStop(0.75, `rgba(255,90,60,${a * 0.7})`); gw.addColorStop(1, `rgba(255,90,60,0)`); ctx.fillStyle = gw; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   /* r3.196.0：舊版預警改無外框的紅色柔光 */ ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x + e.face * (56 * Math.min(rr, 1.05) * s + bx), e.y, Math.max(24, 46 * rr) * s, 14 * s, 0, 0, 6.283); ctx.stroke(); }
   };
 

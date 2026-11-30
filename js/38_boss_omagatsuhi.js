@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 38_boss_omagatsuhi.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.265.0  (2026-11-30)　第一段不死改用 26_boss 階段鎖血（幻影、終章本體打不死的主因）
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十二章頭目「大禍津日神」（第十二章頭目地圖 W_R12_06），P3 原圖（面向右），三形態、兩段血量。
  *           ‧ 血量：第一段（面具→八手）＋第二段真身（＝第一段的 55%）。第一段打完不會死，改為褪殼變真身（清掉護盾、小怪與場上攻擊）。
@@ -209,7 +210,8 @@
     finish(enc) { const v = enc.v; for (const k of v.kids) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.dark = null; v.orbs = []; v.beams = []; v.shards = null; v.ecl = null; v.ghost = null; },
     preDamage(e) { if (e.hide) return true; const v = e.enc.v;
       if (e.guard && e.mv && e.mv.k === 'stance') { e.mv.cnt = 1; e.guard = 0; G.UI.toast('被看穿了——反擊！'); return true; }
-      if (v.form !== 'magaz') { e.hp += 1e9; v.buf = 1; } return false; },   // 第一段不會被打死：先墊高，受傷後扣回，由 director 轉真身
-    onDamage(e) { const v = e.enc.v; if (v.buf) { v.buf = 0; e.hp -= 1e9; }
+      return false; },
+    floor(e) { const v = e.enc.v; return v.form !== 'magaz' ? Math.max(1, v.H2) : null; },   // r3.265.0：第一段不會被打死——改用 26_boss 的階段鎖血（原本墊十億，連鎖命中時會殘留→打不死）；見底由 director 轉真身（幻影 H2＝負值→鎖在 1，由 159 的 4% 判定倒下）
+    onDamage(e) { const v = e.enc.v;
       if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
 })();

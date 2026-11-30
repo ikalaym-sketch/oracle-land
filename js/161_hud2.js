@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 161_hud2.js
- * Version : r3.254.0  (2026-11-28)　r3.254.0：沒有世界事件、只有世界頭目時，事件頁也會列出世界頭目（點一下前往）
+ * Version : r3.265.0  (2026-11-30)　浮層（軍備等）開著時任務列不接觸控
+ * 舊版    : r3.254.0  (2026-11-28)　r3.254.0：沒有世界事件、只有世界頭目時，事件頁也會列出世界頭目（點一下前往）
  * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：秘傳／奧義演出時面板淡出
  * 舊版    : r3.168.0  (2026-11-27)
  * 變更    : r3.168.0 新增。右上整合面板（取代右上「視角／選單」鈕、上方主線橫幅、世界事件長條、畫面邊緣出口箭頭）。
@@ -87,7 +88,7 @@
       if (ex.L) otxt(fit('◀ ' + ex.L.n + ' ' + ex.L.dist + 'm', ex.R ? half : W - 16, 10, 700), X + 8, y, 10, '#f3d98a', 'left');
       if (ex.R) otxt(fit(ex.R.n + ' ' + ex.R.dist + 'm ▶', ex.L ? half : W - 16, 10, 700), X + W - 8, y, 10, '#f3d98a', 'right'); }
     st.box = { x: X, y: T, w: W, h: TH + BH + 4 + EH }; ctx.restore(); }
-  HD.tap = function (p) { if (!st.box || !MM.show()) return false; for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); return true; }
+  HD.tap = function (p) { if (!st.box || !MM.show() || G.modalOn()) return false;   /* r3.265.0：軍備等浮層開著時，右上任務列不接觸控（原本按關閉會點穿到任務列） */ for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); return true; }
     if (MM.box && p.x >= MM.box.x && p.x <= MM.box.x + MM.box.w && p.y >= MM.box.y && p.y <= MM.box.y + MM.box.h) return false;   // 小地圖：交給 04_ui 開行旅繪圖
     const b = st.box; return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { draw(); } catch (e) { console.warn('hud2', e); } };

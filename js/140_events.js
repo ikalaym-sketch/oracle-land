@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 140_events.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：道摩抓捕妖怪第 2 波由封務眾帶隊
+ * Version : r3.265.0  (2026-11-30)　世界事件「五條月夜」補分類「挑戰」；沒有分類的事件不再顯示【undefined】
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩抓捕妖怪第 2 波由封務眾帶隊
  * 舊版    : r3.127.2  (2026-11-27)　r3.127.2：救援事件：4 名士兵各自生成（原本同名被合併成 1 個）；士兵圍住精英跟著移動、輪流攻擊（每次精英最大血量 1%）
  * 舊版    : r3.113.0  (2026-11-26)
  * 變更    : r3.113.0 新增。世界事件改版＋2 種新世界事件。
@@ -59,17 +60,18 @@
       c.step = () => { if (c.done) return; if (--c.T > 0) return; if (c.cap) AM.remove(c.cap); for (const e of G.E) if (e.ev && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; }
         G.DLG.start([c.fk && c.wi > 0 ? say(G.FUMU.R[c.fk].n, '撤。貨到手了。') : say('道摩兵', '撤！貨到手了！'), say('蒼真', '（……慢了一步。）')]); X.fail(c, '小妖被帶走了'); }; } };
   /* ---------- 類型、輪替、10 分鐘 ---------- */
-  const TY = { invade: '防衛', camp: '剿滅', ronins: '剿滅', doma: '剿滅', hunt: '討伐' }; for (const k in TY) if (WEV[k] && !WEV[k].T) WEV[k].T = TY[k];
+  const TY = { invade: '防衛', camp: '剿滅', ronins: '剿滅', doma: '剿滅', hunt: '討伐', gojo: '挑戰' };   /* r3.265.0：五條月夜沒有分類 → 畫面出現【undefined】 */
+  const tag = k => (WEV[k] && WEV[k].T ? '【' + WEV[k].T + '】' : ''); for (const k in TY) if (WEV[k] && !WEV[k].T) WEV[k].T = TY[k];
   const w0 = EV.world; EV.world = function () { const s = S(), now = Date.now(), had = s.wev; if (had && had.until > now) return had;
     const L = Object.keys(WEV), lastT = had && had.k && WEV[had.k] ? WEV[had.k].T : s.wevT; let w = null;
     /* 用原本的挑選（地圖與條件）最多試 6 次，挑到不同類型為止 */
     const bn = G.UI.banner; G.UI.banner = () => {}; try { for (let i = 0; i < 6; i++) { s.wev = null; w = w0.call(EV); if (!w.k || !lastT || WEV[w.k].T !== lastT) break; } } finally { G.UI.banner = bn; }
-    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件【' + WEV[w.k].T + '】' + WEV[w.k].n, WEV[w.k].d(w.map) + '　點右上提醒可直接前往'); } return w; };
-  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? '【' + WEV[w.k].T + '】' + t + '　（點擊前往）' : t; };
+    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件' + (tag(w.k) || '：') + WEV[w.k].n, WEV[w.k].d(w.map) + '　點右上提醒可直接前往'); } return w; };
+  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? tag(w.k) + t + '　（點擊前往）' : t; };
   /* ---------- 點提醒直接前往 ---------- */
   EV.goWorld = function () { const w = EV.world(); if (!w || !w.k) return G.UI.toast('目前沒有世界事件'); if (w.done) return G.UI.toast('這一輪的世界事件已完成');
     const lk = EV.bossLock && EV.bossLock(); if (lk) return G.UI.toast(typeof lk === 'string' ? lk : '頭目戰中，不能離開'); if (EV.cur && !EV.cur.done && !EV.cur.quiet) return G.UI.toast('目前的事件還沒結束');
     if (SC.id === w.map) { if (EV.tryWorld) EV.tryWorld(); return; }
-    G.HUB.travel(0, '你們趕往「' + nm(w.map) + '」……（' + WEV[w.k].T + '・' + WEV[w.k].n + '）', [], w.map); };
+    G.HUB.travel(0, '你們趕往「' + nm(w.map) + '」……（' + (WEV[w.k].T ? WEV[w.k].T + '・' : '') + WEV[w.k].n + '）', [], w.map); };
   G.EVX = { WEV, TY };
 })();

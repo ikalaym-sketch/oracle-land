@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.263.0  (2026-11-29)　r3.263.0：路人圖被記憶體回收後自動重新載入（任務 NPC 只剩名牌的問題）
+ * Version : r3.265.0  (2026-11-30)　記錄 NPC 實際頭頂（n._top）＋G.markTop：名牌、任務記號依角色實際身高往上放
+ * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：路人圖被記憶體回收後自動重新載入（任務 NPC 只剩名牌的問題）
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：店家對話改成先閒聊，店的功能（鍛冶、買藥…）放在對話選項裡；G.SHOPTALK 給其他店家共用
  * 舊版    : r3.153.1  (2026-11-27)　r3.153.1：店家身上有任務時只顯示任務名牌，不再兩個名牌疊在一起
  * 舊版    : r3.151.2  (2026-11-27)　r3.151.2：說話動作當待機時放慢到每格約 0.6 秒
@@ -218,4 +219,8 @@
     ctx.fillStyle = n.an ? 'rgba(236,244,236,.94)' : 'rgba(250,244,230,.94)'; G.rr(-w / 2, -h - 7, w, h, 8); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-5, -7.5); ctx.lineTo(5, -7.5); ctx.lineTo(0, 0); ctx.fill();
     ctx.fillStyle = '#2a1c20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; lines.forEach((l, i) => ctx.fillText(l, 0, -h - 7 + 5 + fs * 0.7 + i * fs * 1.4)); ctx.restore(); }
+  /* r3.265.0：記下每個 NPC 這一幀實際畫出的頭頂（n._top），名牌／任務記號依它往上放——弁慶、須佐之男等大型角色的名牌原本固定一個人高，會掉到腰下、腳邊 */
+  let curN = null; const dwT = G.drawNpc; G.drawNpc = function (n) { const p = curN; curN = n; if (n) n._top = undefined; try { return dwT.apply(this, arguments); } finally { curN = p; } };
+  const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };
+  G.markTop = (x, y, def) => { let best = def; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46 && n._top - 6 < best) best = n._top - 6; return best; };
 })();

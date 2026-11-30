@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.264.0  (2026-11-29)　r3.264.0：寶珠祭壇換新圖（11 個玉槽＋小雪鈴槽），玉放進槽裡
+ * Version : r3.265.0  (2026-11-30)　祭壇調查：白丸不再提早說出中間那格是小雪，只描述外觀
+ * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：寶珠祭壇換新圖（11 個玉槽＋小雪鈴槽），玉放進槽裡
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：被奪改由封務眾搶玉（177）；道摩軍追回時家臣丟下玉；記下玉在誰手上
  * 舊版    : r3.241.0  (2026-11-28)　r3.241.0：結局收尾改由 175 逐顆玉說；文也那句只在真結局出現
  * 舊版    : r3.240.0  (2026-11-28)　r3.240.0：章末封印檢查插入玉的台詞（依旗標）
@@ -130,7 +131,7 @@
     const sx = state(12); F2.fr('x2_ling', 'fx_magatama', 0, SL ? SL[11][0] : cx, (SL ? SL[11][1] : cy - R * 0.78) + Math.sin(G.t * 0.04) * 2, { size: k * 0.32 * gk, tint: JW[12].col, a: (sx ? 1 : 0.3) * a0, add: sx ? 1 : 0 }); }
   function talkAltar() { const z = count(), L = [nar('（祭壇上方浮著發光的玉。守住 ' + z.safe + ' 顆、獻出 ' + z.given + ' 顆、被奪 ' + z.stolen + ' 顆。）')];
     for (let c = 1; c <= 11; c++) { const s = get(c); if (!s) continue; L.push(nar(JW[c].n + '：' + (s.rec ? (s.ret ? '追回並交還了' : '追回了（還沒交還給' + retTo(c) + '）') : s.s === 'safe' ? '守住' : s.s === 'given' ? '獻出' : '被奪走') + '（' + s.r + '）')); }
-    L.push(say('白丸', z.majin ? '道摩身上的玉太多了……他已經不全是道滿了。' : z.stolen >= TH - 1 ? '再被拿走一顆，道摩就會被寶珠吞掉。' : '中間那一格，是小雪。……最後才會亮。')); G.DLG.start(L); }
+    L.push(say('白丸', z.majin ? '道摩身上的玉太多了……他已經不全是道滿了。' : z.stolen >= TH - 1 ? '再被拿走一顆，道摩就會被寶珠吞掉。' : '中間那一格……比其他的淺，邊上被磨得發亮。一直都是空的。')); G.DLG.start(L); }
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawAltar(); } catch (x) { console.warn('jw altar', x); } return r; };
   (function hookStep() { if (!G.STORY || !G.STORY.step) return setTimeout(hookStep, 60); const st0 = G.STORY.step.bind(G.STORY);
     G.STORY.step = function () { st0(); try { nearReturn(); } catch (e) { console.warn('jw ret', e); } if (!ALT || SC.id !== 'hub_mountain' || (G.UI.near && !G.UI.near.amb)) return; const H = G.H; if (Math.hypot(H.x - ALT.x, (H.y - ALT.y) * 1.6) < 80) G.UI.near = { label: '寶珠祭壇', kind: 'look', run: talkAltar }; }; })();

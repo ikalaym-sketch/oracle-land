@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.264.1  (2026-11-29)　測試頁加「秘傳全習得」
+ * Version : r3.265.0  (2026-11-30)　G.hpR 血條比例；G.SAVE.backup（從頭開始前備份）
+ * 舊版    : r3.264.1  (2026-11-29)　測試頁加「秘傳全習得」
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山重做（新圖、封印石各階段、祭壇、燈籠、木札牆）、第三章迎親隊正式素材
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：章末順序、NPC 消失、第三章狐嫁演出
  * 舊版    : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出
@@ -218,7 +219,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.264.1',
+  VER: 'r3.265.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 222 }]   /* r3.168.0：近再拉近約 13%（255→222） */,   // r3.19.2：三段再拉近 15%
@@ -244,6 +245,8 @@ window.G = {
   G.rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
   G.FS = () => [0.9, 1, 1.18][(G.SAVE.data && G.SAVE.data.font !== undefined) ? G.SAVE.data.font : 1] * (G.MENU && G.MENU.open ? 1.2 : 1);   // 選單內字體 ×1.2
   G.txt = (t, x, y, s, col, al, font, w) => { ctx.font = `${w || 700} ${s * G.FS()}px ${font || G.FONT}`; ctx.textAlign = al || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); };
+  G.modalOn = () => !!((G.KASSEN && G.KASSEN.menu) || G.MENU && G.MENU.open);   /* r3.265.0：有浮層時，底下的 HUD 不接觸控 */
+  G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
   G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };
   G.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -255,6 +258,7 @@ window.G = {
     data: null, dirty: false,
     fresh() { return { v: SV, scene: 'hub_shrine', x: 0, y: 0, hp: 120, flags: {}, cleared: {}, zoom: 1, textSpeed: 1, font: 1, log: [], rpg: null }; },
     has() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } },
+    backup() { try { const s = localStorage.getItem(KEY); if (s) localStorage.setItem(KEY + '_bak', s); return true; } catch (e) { return false; } },   /* r3.265.0：從頭開始覆寫前的備份 */
     load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
       this.data = Object.assign(this.fresh(), d && d.v === SV ? d : {}); return !!d; },
     newGame() { const o = this.data || {}; this.data = this.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx']) if (o[k] !== undefined) this.data[k] = o[k]; this.dirty = true; this.flush(); },

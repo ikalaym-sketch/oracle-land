@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 40_boss_doma.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十二章章中頭目「道摩 → 魔化道摩」（立約殿 W_R12_04），一場兩形態，P3 原圖（面向右）。
  *           ‧ 道摩（血量 100–50%）：敕札裁路（三道札鋒直線）／量罪踏印（落印圈，之後 2 秒印場）／紙身換位（被貼身時後撤）／
@@ -134,7 +135,8 @@
     init(enc) { enc.v = { ph: 1, cor: 0, corT: 0, cd: { summon: S(5) }, kids: [], blades: [], fields: [], anchors: null, tals: null, wheel: null, dom: null, bind: 0, waves: 0, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v, e = R(enc); for (const k of v.kids) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.blades = []; v.fields = []; v.anchors = null; v.tals = null; v.wheel = null; v.dom = null; v.bind = 0;
       if (e) { fx(e, 'domac_purification_fx', e.x, e.y - HH() * 0.8, { s: HH() * 2.4 / 202 }); G.UI.toast('魔化淨化了'); } },
-    preDamage(e) { if (e.hide) return true; const v = e.enc.v; if (!v.cor) { e.hp += 1e9; v.buf = 1; } return false; },   // 魔化前不會被打死
-    onDamage(e) { const v = e.enc.v; if (v.buf) { v.buf = 0; e.hp -= 1e9; if (!v.cor && e.hp < e.hpMax * 0.45) e.hp = Math.round(e.hpMax * 0.45); }
+    preDamage(e) { if (e.hide) return true; return false; },
+    floor(e) { return e.enc.v.cor ? null : Math.round(e.hpMax * 0.45); },   // r3.265.0：魔化前不會被打死——改用 26_boss 的階段鎖血（原本墊十億，連鎖命中時殘留）
+    onDamage(e) { const v = e.enc.v;
       if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
 })();

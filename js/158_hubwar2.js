@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.257.0  (2026-11-29)　r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊
+ * Version : r3.265.0  (2026-11-30)　攻東卡住：東方核心破掉後要等 40 格才播勝利，這段時間本陣耐久歸零會同時跑失敗流程（重開戰鬥）與勝利流程（結束戰鬥），任務不推進。改成 W.res 先成立者鎖定：勝利成立後本陣不再扣耐久、失敗不觸發；失敗成立後勝利不播
+ * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊
  * 舊版    : r3.196.0  (2026-11-28)　玄符氣場拿掉紫色實線橢圓外框
  * 舊版    : r3.163.0  (2026-11-27)　r3.163.0：東面援軍過場：鬼族友好時孫六承認第 5 章「鬼族盜火」文書是自己寫錯的
  * 舊版    : r3.162.0  (2026-11-27)　r3.162.0：難度提高——出兵 14 秒一隊、一隊 4～6（每 3 隊 1 精英）、上限 28；兵糧開局 300、每秒 +2、擊倒 +5／精英 +20、攻下 +200；東方妖穴血量 ×2.7、援軍打據點減半、每掉 25% 噴一波精英
@@ -78,7 +79,7 @@
     Q.load(fk ? L.concat([fk]) : L).then(() => { if (!W.on) return; for (let i = 0; i < n; i++) { const e = G.spawnOni(p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 34, 10 + i * 16, lv(), fk && i === 0 && G.FUMU.ok(fk) ? fk : L[Math.floor(Math.random() * L.length)]); if (e) { Object.assign(e, { hw7: 1, kz: 1, route: f, ri: 0 }); if (i < ne) { elite(e); if (fk && i === 0 && e.type === fk) { e.elite = G.FUMU.name(fk); G.FUMU.tag(e, fk, 0, 1); } } } } }); }
   function heroT(e) { return { x: H.x, y: H.y, hero: 1, hurt: d => G.hurtHero(d, e.x), alive: () => H.hp > 0 }; }
   function unitT(u) { return { x: u.x, y: u.y, r: 6, hurt: d => hurtUnit(u, d), alive: () => u.hp > 0 }; }
-  const baseT = { x: BASE.x + 40, y: BASE.y, r: 40, base: 1, hurt: d => { W.dur -= d; W.bflash = 12; }, alive: () => W.dur > 0 };
+  const baseT = { x: BASE.x + 40, y: BASE.y, r: 40, base: 1, hurt: d => { if (W.res) return; W.dur -= d; W.bflash = 12; }, alive: () => W.dur > 0 };
   function pick(e) { const rg = RANGED.has(e.type), dh = dist(H, e);
     if (H.hp > 0 && dh < (rg ? 250 : 200)) return rg ? heroT(e) : null;
     if (G.PARTY && G.PARTY.list.some(p => p.hp > 0 && p.st !== 'down' && dist(p, e) < 150)) return null;
@@ -219,11 +220,11 @@
     stepUnits(); stepAllies(); hazards(); if (W.boss) bossStep(W.boss); if (W.bflash > 0) W.bflash--;
     /* 南方核心倒下 → 玄符 */
     const cs = W.objs.find(o => o.hwObj === 'core' && o.fort === 's'); if (cs && cs.st === 'dead' && !W.boss && !W.bossDone && !W.bossT) { W.bossT = 1; W.sOff = 1; G.DLG.start(bossLines(), spawnBoss); }
-    if (W.boss && !live(W.boss)) { W.boss = null; W.bossDone = 1; W.bolts = []; W.warns = []; G.STORY.later(50, () => G.DLG.start(bossEnd(), () => { capture('s'); const d = W.done; W.done = null; end(false); d && d(); })); }
-    const ce = W.objs.find(o => o.hwObj === 'core' && o.fort === 'e'); if (ce && ce.st === 'dead' && !W.eT) { W.eT = 1; G.STORY.later(40, () => G.DLG.start(eastEnd(), () => { capture('e'); const d = W.done; W.done = null; end(true); d && d(); })); }
-    if (W.dur <= 0 && !W.fail) { W.fail = 1; const again = W.again; end(true); G.DLG.start([nar('（本陣的旗倒了。拒馬被衝開，傷兵往神社的方向退。）'), say('孫六', '……退！全員退到西口外面！'), say('孫六', '（喘著氣）神社的劍士，再來一次。這一次，本陣我親自守。')], () => { H.x = 180; H.y = 612; H.face = 1; again && G.STORY.later(30, again); }); } }
+    if (W.boss && !live(W.boss) && !W.fail) { W.res = 'win'; W.boss = null; W.bossDone = 1; W.bolts = []; W.warns = []; G.STORY.later(50, () => G.DLG.start(bossEnd(), () => { capture('s'); const d = W.done; W.done = null; end(false); d && d(); })); }
+    const ce = W.objs.find(o => o.hwObj === 'core' && o.fort === 'e'); if (ce && ce.st === 'dead' && !W.eT && !W.fail) { W.eT = 1; W.res = 'win'; G.STORY.later(40, () => W.res === 'win' && G.DLG.start(eastEnd(), () => { capture('e'); const d = W.done; W.done = null; end(true); d && d(); })); }
+    if (W.dur <= 0 && !W.fail && !W.res) { W.fail = 1; W.res = 'fail'; const again = W.again; end(true); G.DLG.start([nar('（本陣的旗倒了。拒馬被衝開，傷兵往神社的方向退。）'), say('孫六', '……退！全員退到西口外面！'), say('孫六', '（喘著氣）神社的劍士，再來一次。這一次，本陣我親自守。')], () => { H.x = 180; H.y = 612; H.face = 1; again && G.STORY.later(30, again); }); } }
   function end(keepAllies) { W.on = false; G.E = G.E.filter(e => !e.hw7); W.units = []; W.objs = []; W.bolts = []; W.warns = []; W.boss = null; if (!keepAllies) { for (const a of W.allies) if (a.amb && G.AMB) G.AMB.remove(a.amb); G.NPC = G.NPC.filter(n => !n.hwA); W.allies = []; } safeOn(); }
-  function start(ph, done, again, keepA) { reset(keepA); W.on = true; W.ph = ph; W.done = done; W.again = again; W.rice = ph === 2 ? 360 : 300; W.eq = 0; W.sq = 0; W.dur = 100; W.t = 0; W.sp = { s: 360, e: ph === 2 ? 240 : 900 }; W.sOff = 0; W.bossT = 0; W.bossDone = 0; W.eT = 0; W.fail = 0; W.resp = []; W.ord = 'hold';
+  function start(ph, done, again, keepA) { reset(keepA); W.on = true; W.ph = ph; W.done = done; W.again = again; W.rice = ph === 2 ? 360 : 300; W.eq = 0; W.sq = 0; W.dur = 100; W.t = 0; W.sp = { s: 360, e: ph === 2 ? 240 : 900 }; W.sOff = 0; W.bossT = 0; W.bossDone = 0; W.eT = 0; W.fail = 0; W.res = 0; W.resp = []; W.ord = 'hold';
     safeOff(); Q.load(['yaribushi', 'ashiyumi', 'ashigun', 'yomigun'].concat(ph === 1 ? FOES.s : FOES.e)).then(() => { if (!W.on) return; defenders(); forts(); }); }
 
   /* ======================= 八、畫面 ======================= */

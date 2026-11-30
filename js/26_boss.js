@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.251.0  (2026-11-28)　r3.251.0：頭目沒出招時不再原地左右掉頭：起步／停下遲滯、調站位面向主角、轉身延遲 0.2 秒
+ * Version : r3.265.0  (2026-11-30)　階段鎖血 D.floor（取代各王墊十億的寫法，連鎖命中不再殘留→打不死）；頭目血條比例夾 0～1
+ * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：頭目沒出招時不再原地左右掉頭：起步／停下遲滯、調站位面向主角、轉身延遲 0.2 秒
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：頭目血條移到畫面上方中央
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：預警調淡（底色約減半、圖示平常 30%，出手前才亮）
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：友軍頭目模式：B.allyStart／allyEnd，用原本招式打敵人（目標＝最近敵人、傷害依主角攻擊、對頭目減半），友軍不畫預警、不推主角、召喚招式不生怪；敵方頭目範圍招也會打到友軍；九尾分身類招式友軍不用
@@ -313,12 +314,16 @@
   const so0 = G.spawnOni; G.spawnOni = function () { if (ALLY) return null; return so0.apply(this, arguments); };   /* 友軍頭目的召喚招式＝不召喚 */
   const hh0 = G.hurtHero; G.hurtHero = function () { if (ALLY) return false; return hh0.apply(this, arguments); };
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.allyU) return drawUnit(n); return dn0.apply(this, arguments); };
-  const dmg0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
+  const dmg0 = G.damageOni, PAD = 1e12; G.damageOni = function (e, mult, big, fc, opt) {
     if (!e.bb) return dmg0(e, mult, big, fc, opt); if (e.st === 'dead' || !B.enc || e.inv > 0) return;
     if (e.D.preDamage && e.D.preDamage(e, big)) return;                                  // 命中前攔截（分身等）
     if (e.shield) mult *= 1 - e.shield;                                                  // 護盾減傷
     if (e.open > 0) G.DZ.vuln(0.5);                                                         // 破綻中傷害 +50%
-    const st = e.st, hp = e.hp; dmg0(e, mult, big, fc, opt); const d = hp - Math.max(0, e.hp);
+    /* r3.265.0：階段鎖血（D.floor(e) 回傳本段最低血量）。取代各王「preDamage 加十億、onDamage 扣回」：連鎖命中（會心再斬、反擊等）在傷害裡再呼叫傷害時，
+       舊做法只扣回一次、殘留十億 → 打不死。改用計數：最外層才墊、最外層才扣回並夾在下限 */
+    const fl = e.D.floor ? e.D.floor(e) : null, h0 = e.hp; let top = false; if (fl != null) { e._pad = (e._pad || 0) + 1; if (e._pad === 1) { e.hp += PAD; top = true; } }
+    const st = e.st, hp = e.hp; try { dmg0(e, mult, big, fc, opt); } finally { if (fl != null && --e._pad === 0) { e.hp -= PAD; if (e.hp < fl) e.hp = fl; } }
+    const d = top ? Math.max(0, h0 - e.hp) : hp - Math.max(0, e.hp);
     if (e.D.onDamage && e.st !== 'dead' && e.D.onDamage(e, d, big)) return;
     if (e.dizzy) { e.brk += d; }
     if (e.st === 'dead') { if (e.mv) end(e); e.st = 'dead'; e.t = 0; play(e, 'down'); return; }
@@ -346,7 +351,7 @@
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * s, e.y - (e.lift || 0) - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
     if (e.st !== 'dead' && !e.nobar) { const w = 46 * sd, y = e.y - fr[5] * s - 6; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
-      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); }
+      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); }
   }
   /* r3.38.0：第二代預警素材（x2_boss）。依 t.col 上色（保留亮度、換色相），每種顏色快取一張 */
   const TINT = {};
@@ -406,7 +411,7 @@
     const w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2, y = G.SAFE.t + 58 * G.FS(); G.txt(enc.name, G.LW / 2, y - 10 * G.FS(), 13, '#f3d98a', 'center');   // r3.146.0：移到上方中央（任務列下方），不擋右下按鈕
     const n = enc.units.length, gap = 6, sw = (w - gap * (n - 1)) / n;
     enc.units.forEach((e, i) => { const sx = x + i * (sw + gap); ctx.fillStyle = 'rgba(10,6,6,.8)'; ctx.fillRect(sx - 1, y - 1, sw + 2, 8);
-      ctx.fillStyle = e.st === 'dead' ? '#555' : G.C.red; ctx.fillRect(sx, y, sw * Math.max(0, e.hp) / e.hpMax, 6);
+      ctx.fillStyle = e.st === 'dead' ? '#555' : G.C.red; ctx.fillRect(sx, y, sw * G.hpR(e), 6);   /* r3.265.0：比例夾在 0～1，血條不超框 */
       G.txt(e.name + (e.broken ? '（破鎌）' : ''), sx + sw / 2, y + 8 + 9 * G.FS(), 10, e.st === 'dead' ? '#888' : '#eadfc8', 'center'); });
     if (enc.stock < 3) G.txt('藥 ×' + enc.stock, x + w + 26, y + 3, 10, '#c9e7a8', 'center');
   }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.250.0  (2026-11-28)　r3.250.0：角色拿掉「結局走向」（小地圖有）與「天命」（移到修練裡），修練的分類按鈕不再擠在一起
+ * Version : r3.265.0  (2026-11-30)　測試頁預設隱藏：test.html 照常顯示；正式版 3 秒內連點左欄「系統」5 下才出現（只在這次開啟有效）
+ * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：角色拿掉「結局走向」（小地圖有）與「天命」（移到修練裡），修練的分類按鈕不再擠在一起
  * 舊版    : r3.166.0  （r3.166.0：拿掉「地圖」分組→改「任務」；結局走向移到「角色」）
  * 舊版    : r3.34.0  （r3.34.0：公開 M.GROUPS；武器分組加「秘傳書」）
  * 舊版    : r3.32.0  （r3.32.0：地圖分組加「結局走向」頁）
@@ -28,8 +29,11 @@
     ctx.strokeStyle = on ? 'rgba(243,217,138,.55)' : 'rgba(227,194,122,.22)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, s - 1, s - 1, 5); ctx.stroke(); }
   M.iconBox = iconBox;
   const groups = () => { const used = new Set(); GROUPS.forEach(g => g[1].forEach(s => used.add(s[1])));
-    const sys = GROUPS[5][1].slice(); for (const t of M.TABS) if (!used.has(t) && M.PAGE[t] && t !== '地圖' && t !== '結局走向' && t !== '天命') sys.push([t, t]);   // r3.166.0：地圖改由小地圖→行旅繪圖
+    const sys = GROUPS[5][1].slice(); for (const t of M.TABS) if (!used.has(t) && M.PAGE[t] && t !== '地圖' && t !== '結局走向' && t !== '天命' && (t !== '測試' || dev())) sys.push([t, t]);   // r3.166.0：地圖改由小地圖→行旅繪圖
     return GROUPS.slice(0, 5).concat([['系統', sys]]); };
+  /* r3.265.0：測試頁預設隱藏——test.html 一律顯示；正式版連點左欄「系統」5 下（3 秒內）開啟，只在這次開啟有效 */
+  let devOn = false, devTap = []; const dev = () => devOn || /test\.html$/.test(location.pathname);
+  function sysTap() { const t = performance.now(); devTap = devTap.filter(x => t - x < 3000).concat(t); if (!dev() && devTap.length >= 5) { devOn = true; devTap = []; G.UI.toast('已開啟測試頁（系統 › 測試）'); } }
   M.grp = 0; M.sub = {}; M.OPTS = M.OPTS || {};
   const show0 = M.show; M.show = function (tab) { show0.call(this); if (typeof tab === 'number') { const n = M.TABS[tab]; groups().forEach((g, i) => g[1].forEach((s, j) => { if (s[1] === n) { M.grp = i; M.sub[i] = j; } })); } };
   M.goto = function (page) { groups().forEach((g, i) => g[1].forEach((s, j) => { if (s[1] === page) { M.grp = i; M.sub[i] = j; } })); };
@@ -43,7 +47,7 @@
     GS.forEach(([n], i) => { const y = T + i * (th + 8), on = i === M.grp;
       ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(L, y, tw, th, 9); ctx.fill(); if (on) { ctx.fillStyle = C.gold; ctx.fillRect(L, y + 9, 3, th - 18); }
       const is = Math.min(26, th - 14); iconBox(n, L + 10, y + (th - is) / 2, is, on);
-      G.txt(n, L + 16 + is + (tw - 22 - is) / 2, y + th / 2 + 1, 14, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(L, y, tw, th, () => { M.grp = i; }); });
+      G.txt(n, L + 16 + is + (tw - 22 - is) / 2, y + th / 2 + 1, 14, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(L, y, tw, th, () => { M.grp = i; if (n === '系統') sysTap(); }); });
     const x = L + tw + 14, w = Rt - x, [gn, subs] = GS[M.grp], si = Math.min(M.sub[M.grp] || 0, subs.length - 1), SH = 34 * fs();
     button(Rt - 84, T, 84, SH, '✕ 返回', () => M.close());
     if (subs.length > 1) { let sx = x; subs.forEach(([lab], j) => { const on = j === si, sw = Math.max(92, 34 + lab.length * 15 * fs());   // 子分頁：上方一排
