@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.262.0  (2026-11-29)　r3.262.0：外掛能力改名能力傳承；改成一行摘要＋系別篩選＋每項傳承按鈕
+ * Version : r3.273.0  (2026-12-01)　UI v2：設定頁改風琴（畫面／聲音／遊戲一次展開一區，收起時列出目前選擇）；存檔／回標題移到右下
+ * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：外掛能力改名能力傳承；改成一行摘要＋系別篩選＋每項傳承按鈕
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：修練等級燈：1～5 黃、6～10 藍；6～10 級改用技能點
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：身法每級效果加強（衝刺／疾走／身輕／踏跳）；修練說明加 Lv10 極
  * 舊版    : r3.206.0  (2026-11-28)　r3.206.0：設定新增「鏡頭微調」
@@ -465,24 +466,31 @@
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); })];
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
     for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
-    const touch = 'ontouchstart' in window, gap = 12, cols = w >= 560 ? 2 : 1, cw = (w - gap * (cols - 1)) / cols, FH = Math.min(38 * fs(), 40), foot = FH + (touch ? 6 : 24);
-    const COL = cols === 2 ? [[['畫面', SCR], ['聲音', SND]], [['遊戲', GAME]]] : [[['畫面', SCR], ['聲音', SND], ['遊戲', GAME]]];
-    const need = c => c.reduce((a, g) => a + 24 + g[1].length, 0), most = Math.max(...COL.map(c => c.reduce((a, g) => a + g[1].length, 0))), heads = Math.max(...COL.map(c => c.length));
-    const RH = Math.max(24, Math.min(34 * fs(), (h - foot - heads * 26 - 8) / most)), HH2 = 26;
-    COL.forEach((col, ci) => { const cx = x + ci * (cw + gap); let yy = y; box(cx, y, cw, h - foot - 6);
-      for (const [title, rows] of col) { G.txt(title, cx + 14, yy + HH2 / 2 + 2, 12, C.gold, 'left', G.FONT_S, 900); ctx.fillStyle = 'rgba(227,194,122,.28)'; ctx.fillRect(cx + 14 + 34 * fs(), yy + HH2 / 2 + 2, cw - 28 - 34 * fs(), 1); yy += HH2;
-        for (const r of rows) { const my = yy + RH / 2, bh = Math.min(RH - 6, 26 * fs());
+    /* r3.273.0：UI v2——畫面／聲音／遊戲改成風琴（一次展開一區；收起時列出目前的選擇） */
+    const U = G.UIV2, touch = 'ontouchstart' in window, FH = Math.min(36 * fs(), 40), foot = FH + 8, GR3 = [['畫面', SCR], ['聲音', SND], ['遊戲', GAME]];
+    const open = M.sel.setAcc === undefined ? 0 : M.sel.setAcc, HB = 28 * fs(), cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(26 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
+    box(x, y, w, h - foot - 4); const tot = GR3.length * (HB + 4) + (GR3[open] ? GR3[open][1].length * RH + 6 : 0);
+    const off = M.ui.scrollArea('setAcc', x, y + 6, w, vh, tot); M.ui.clip(x, y + 6, w, vh); let yy = y + 6 + off; const H = (a, b, c, d, f) => { if (b + d > y && b < y + 6 + vh) hit(a, Math.max(b, y + 6), c, Math.min(d, y + 6 + vh - b), f); };
+    const val = r => r.opts ? r.opts[r.cur] : r.v, lac = (a, b, c, d) => U ? U.lacquer(a, b, c, d, 5) : box(a, b, c, d), raw = f => U ? U.rawRun(f) : f();
+    GR3.forEach(([title, rows], gi) => { const on = gi === open; lac(cx, yy, cw, HB);
+      raw(() => { G.txt((on ? '▾　' : '▸　') + title, cx + 12, yy + HB / 2 + 1, 13, '#f3e3c0', 'left', G.FONT, 800);
+        if (!on) { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; let t = rows.map(r => r.n + ' ' + val(r)).join('・'); while (t.length > 2 && ctx.measureText(t).width > cw - 110 * fs()) t = t.slice(0, -2) + '…'; G.txt(t, cx + cw - 12, yy + HB / 2 + 1, 11, '#d8c49a', 'right', G.FONT, 500); } });
+      H(cx, yy, cw, HB, () => { M.sel.setAcc = on ? -1 : gi; M.scroll.setAcc = 0; }); yy += HB + 4;
+      if (on) { rows.forEach((r, ri) => { if (U) U.zebra(ri, cx + 4, yy, cw - 8, RH - 2); const my = yy + RH / 2 - 1, bh = Math.min(RH - 8, 26 * fs());
           const iw = r.ic && G.ICO && G.ICO.drawC(r.ic, cx + 14 + bh / 2, my, bh) ? bh + 4 : 0; G.txt(r.n, cx + 14 + iw, my + 1, 13, C.ink, 'left', G.FONT, 700);
-          if (r.opts) { const n = r.opts.length, bw = Math.min(54 * fs(), (cw - 28 - 104 * fs()) / n - 4), x0 = cx + cw - 12 - n * (bw + 4) + 4;
-            r.opts.forEach((o, k) => { const on = k === r.cur, bx = x0 + k * (bw + 4); ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(255,255,255,.05)'; G.rr(bx, my - bh / 2, bw, bh, 6); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(255,238,200,.7)'; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, bw - 1, bh - 1, 6); ctx.stroke(); }
-              G.txt(o, bx + bw / 2, my + 1, 12, on ? '#fff3d6' : C.sub, 'center', G.FONT, on ? 800 : 600); hit(bx, my - RH / 2, bw, RH, () => r.set(k)); }); }
+          if (r.opts) { const n = r.opts.length, bw = Math.min(56 * fs(), (cw - 28 - 104 * fs()) / n - 4), x0 = cx + cw - 12 - n * (bw + 4) + 4;
+            r.opts.forEach((o, k) => { const sel = k === r.cur, bx = x0 + k * (bw + 4);
+              if (sel) { lac(bx, my - bh / 2, bw, bh); raw(() => G.txt(o, bx + bw / 2, my + 1, 12, '#fff3d6', 'center', G.FONT, 800)); }
+              else { ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(bx, my - bh / 2, bw, bh, 5); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, bw - 1, bh - 1, 5); ctx.stroke(); G.txt(o, bx + bw / 2, my + 1, 12, C.sub, 'center', G.FONT, 600); }
+              H(bx, my - RH / 2, bw, RH, () => r.set(k)); }); }
           else { ctx.font = `700 ${12 * fs()}px ${G.FONT}`; const tw = Math.min(cw - 40 - iw - 90 * fs(), ctx.measureText(r.v + '　›').width + 22), bx = cx + cw - 12 - tw; ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(bx, my - bh / 2, tw, bh, 6); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 6); ctx.stroke();
-            G.txt(r.v + '　›', bx + tw / 2, my + 1, 12, C.gold, 'center', G.FONT, 700); hit(cx + 8, my - RH / 2, cw - 16, RH, r.f); }
-          yy += RH; } yy += 2; } });
-    const by = y + h - foot, bw2 = (w - gap) / 2;
-    [['立即存檔', () => { D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); G.UI.toast(G.SAVE.flush() ? '已存檔' : '存檔失敗（瀏覽器不允許儲存）'); }], ['回到標題', () => { M.close(); G.toTitle(); }]]
-      .forEach(([n, f], i) => { const bx = x + i * (bw2 + gap); box(bx, by, bw2, FH); G.txt(n, bx + bw2 / 2, by + FH / 2 + 1, 13, C.gold, 'center', G.FONT_S, 900); hit(bx, by, bw2, FH, f); });
-    if (!touch) G.txt('鍵盤：WASD 移動・J 斬・1 2 3 招式・U I 技・K L 身法・O 奧義・E 互動・Esc 選單', x, y + h - 8, 10, C.dim, 'left', G.FONT, 500); };
+            G.txt(r.v + '　›', bx + tw / 2, my + 1, 12, C.gold, 'center', G.FONT, 700); H(cx + 8, my - RH / 2, cw - 16, RH, r.f); }
+          yy += RH; }); yy += 6; } });
+    ctx.restore(); if (U && tot > vh && (M.scroll.setAcc || 0) < tot - vh - 2) U.more(x + 1, y + 6 + vh, w - 2);   /* 下面還有內容 */
+    const by = y + h - FH, bw2 = Math.min(150 * fs(), (w - 10) / 2);
+    M.ui.button(x + w - bw2 * 2 - 8, by, bw2, FH, '回到標題', () => { M.close(); G.toTitle(); });
+    M.ui.button(x + w - bw2, by, bw2, FH, '立即存檔', () => { D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); G.UI.toast(G.SAVE.flush() ? '已存檔' : '存檔失敗（瀏覽器不允許儲存）'); }, 'main');
+    if (!touch) { let t = '鍵盤：WASD 移動・J 斬・1 2 3 招式・U I 技・K L 身法・O 奧義・E 互動・Esc 選單'; ctx.font = `500 ${10 * fs()}px ${G.FONT}`; const room = w - bw2 * 2 - 20; while (t.length > 4 && ctx.measureText(t).width > room) t = t.slice(0, -2) + '…'; raw(() => G.txt(t, x + 2, by + FH / 2 + 1, 10, '#8a7a68', 'left', G.FONT, 500)); } };
   const init0 = G.RPG.init; G.RPG.init = function () { init0(); GR.init(); R().recalc(); };
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
   GR.init = function () { jd(); if ((jd().skin || 'samurai') !== 'samurai') GR.setSkin(jd().skin); else GR.portrait(); };

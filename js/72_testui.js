@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.264.1  (2026-11-29)　武器頁加「秘傳全習得」：所有武器秘傳記成已參悟、提示全拿到
+ * Version : r3.273.0  (2026-12-01)　UI v2：測試頁改風琴（同設定頁）
+ * 舊版    : r3.264.1  (2026-11-29)　武器頁加「秘傳全習得」：所有武器秘傳記成已參悟、提示全拿到
  * 舊版    : r3.209.0  (2026-11-28)　r3.209.0：測試頁改成選單同一套樣式；劇情頁重做（快速推進、路線、補強度、目前步驟標記）；抉擇併成「抉擇與結局」一頁
  * 舊版    : r3.208.0  (2026-11-28)　r3.208.0：劇情頁步驟名稱改成中文類型＋內容（不再出現 cut 等代號）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：地圖分頁加「兩岸城外觀」切換
@@ -89,15 +90,17 @@
       const hs = G.SC.toScreen(G.H.x, G.H.y); ctx.strokeStyle = '#7fd6e6'; ctx.beginPath(); ctx.arc(hs.x, hs.y, 5, 0, 6.283); ctx.stroke(); }; }
   (function wait() { if (G.step && G.UI && G.UI.draw) install(); else setTimeout(wait, 20); })();
   /* ---------- 頁面 ---------- */
-  M.PAGE['測試'] = function (x, y, w, h) { const fs = G.FS(), RH = Math.round(Math.max(32, 32 * fs)), gap = 6, lw = Math.min(132, w * 0.22), px = x + lw + 10, pw = w - lw - 10, cx = px + 12, cw = pw - 24, cols = cw > 480 ? 3 : 2;
-    M.ui.box(x, y, lw, h); const th = Math.min(34 * fs, (h - 12) / TABS.length);   /* 左側：直排清單（同職業頁） */
-    TABS.forEach((t, i) => { const ty = y + 6 + i * th, on = T.tab === i; if (on) { ctx.fillStyle = 'rgba(150,92,36,.55)'; G.rr(x + 5, ty, lw - 10, th - 3, 6); ctx.fill(); ctx.fillStyle = '#e3c27a'; ctx.fillRect(x + 5, ty + 4, 3, th - 11); }
-      G.txt(t, x + 18, ty + (th - 3) / 2 + 1, 13, on ? '#fff3d6' : C.sub, 'left', G.FONT_S, 900); M.ui.hit(x, ty, lw, th, () => { T.tab = i; M.scroll.tui = 0; }); });
-    M.ui.box(px, y, pw, h); T.hh = T.hh || {}; const body = PAGES[T.tab], H0 = T.hh[T.tab] || 900, off = M.ui.scrollArea('tui', px, y + 4, pw, h - 8, H0); M.ui.clip(px, y + 4, pw, h - 8); VIS = [y + 4, y + h - 4];
-    let yy = y + 12 + off; const head = t => { if (yy > y + 16 + off) yy += 6; G.txt(t, cx, yy + 9, 12, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(227,194,122,.25)'; ctx.fillRect(cx + tw + 10, yy + 9, Math.max(0, cw - tw - 10), 1); yy += 24; };
+  M.PAGE['測試'] = function (x, y, w, h) { const fs = G.FS(), RH = Math.round(Math.max(32, 32 * fs)), gap = 6, cx = x + 22, cw = w - 44, cols = cw > 480 ? 3 : 2, U = G.UIV2, HB = 32 * fs;   /* r3.273.0：改成風琴（同設定頁，一次展開一區） */
+    if (T.tab === undefined) T.tab = 0; M.ui.box(x, y, w, h); T.hh = T.hh || {}; const open = T.tab;
+    const H0 = TABS.length * (HB + 4) + (open >= 0 ? (T.hh[open] || 900) + 8 : 0) + 8, off = M.ui.scrollArea('tui', x, y + 4, w, h - 8, H0); M.ui.clip(x, y + 4, w, h - 8); VIS = [y + 4, y + h - 4];
+    let yy = y + 8 + off; const head = t => { yy += 6; G.txt(t, cx, yy + 9, 12, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(227,194,122,.25)'; ctx.fillRect(cx + tw + 10, yy + 9, Math.max(0, cw - tw - 10), 1); yy += 24; };
     const grid = (list, n, f) => { const bw = (cw - (n - 1) * gap) / n; list.forEach((it, i) => f(it, cx + (i % n) * (bw + gap), yy + Math.floor(i / n) * (RH + gap), bw)); yy += Math.ceil(list.length / n) * (RH + gap) + 4; };
     const text = (t, col) => { ctx.font = `500 ${11 * fs}px ${G.FONT}`; for (const l of G.wrap(String(t), cw - 4)) { G.txt(l, cx + 2, yy + 9, 11, col || C.sub, 'left', G.FONT, 500); yy += 17 * fs; } yy += 3; };
-    body.draw({ cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[T.tab] = yy - (y + off) + 20; ctx.restore(); VIS = null; };   // 內容高度留到下一格用
+    TABS.forEach((t, i) => { const on = i === open; if (U) U.lacquer(x + 10, yy, w - 20, HB, 5); else M.ui.box(x + 10, yy, w - 20, HB);
+      const lab = () => G.txt((on ? '▾　' : '▸　') + t, x + 22, yy + HB / 2 + 1, 13, '#f3e3c0', 'left', G.FONT, 800); if (U) U.rawRun(lab); else lab();
+      if (yy + HB > y + 4 && yy < y + h - 4) M.ui.hit(x + 10, Math.max(yy, y + 4), w - 20, Math.min(HB, y + h - 4 - Math.max(yy, y + 4)), () => { T.tab = on ? -1 : i; M.scroll.tui = 0; }); yy += HB + 4;
+      if (on) { const y0 = yy; PAGES[i].draw({ cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0; yy += 8; } });
+    ctx.restore(); VIS = null; };
   const PAGES = [
     { draw(u) { u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));

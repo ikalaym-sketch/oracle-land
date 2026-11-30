@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.265.0  (2026-11-30)　測試頁預設隱藏：test.html 照常顯示；正式版 3 秒內連點左欄「系統」5 下才出現（只在這次開啟有效）
+ * Version : r3.273.0  (2026-12-01)　UI v2 外框：左欄圖示列、頂列膠囊分頁、內容區換和紙
+ * 舊版    : r3.265.0  (2026-11-30)　測試頁預設隱藏：test.html 照常顯示；正式版 3 秒內連點左欄「系統」5 下才出現（只在這次開啟有效）
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：角色拿掉「結局走向」（小地圖有）與「天命」（移到修練裡），修練的分類按鈕不再擠在一起
  * 舊版    : r3.166.0  （r3.166.0：拿掉「地圖」分組→改「任務」；結局走向移到「角色」）
  * 舊版    : r3.34.0  （r3.34.0：公開 M.GROUPS；武器分組加「秘傳書」）
@@ -40,23 +41,26 @@
 
   M.draw = function () {
     const { button, hit } = M.ui; M.hits = []; M.area = [];
-    ctx.fillStyle = 'rgba(10,7,9,.92)'; ctx.fillRect(0, 0, G.LW, G.LH);
-    const L = 10 + Math.min(G.SAFE.l, 6), T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, tw = Math.round(116 * Math.max(1, fs() * 0.92)), GS = groups();
+    /* r3.273.0：UI v2 外框——左欄圖示列（墨色）、頂列分頁、✕ 返回；內容區交給頁面（和紙卡） */
+    ctx.fillStyle = 'rgba(16,11,10,.97)'; ctx.fillRect(0, 0, G.LW, G.LH);
+    const T = 8 + G.SAFE.t, B = G.LH - 8 - G.SAFE.b, Rt = G.LW - 10 - G.SAFE.r, GS = groups(), NW = Math.round(62 * Math.min(1.2, Math.max(1, fs()))), L = Math.min(G.SAFE.l, 24);
     if (M.grp >= GS.length) M.grp = 0;
-    const th = Math.min(48 * fs(), (B - T - 8 * (GS.length - 1)) / GS.length);
-    GS.forEach(([n], i) => { const y = T + i * (th + 8), on = i === M.grp;
-      ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(L, y, tw, th, 9); ctx.fill(); if (on) { ctx.fillStyle = C.gold; ctx.fillRect(L, y + 9, 3, th - 18); }
-      const is = Math.min(26, th - 14); iconBox(n, L + 10, y + (th - is) / 2, is, on);
-      G.txt(n, L + 16 + is + (tw - 22 - is) / 2, y + th / 2 + 1, 14, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(L, y, tw, th, () => { M.grp = i; if (n === '系統') sysTap(); }); });
-    const x = L + tw + 14, w = Rt - x, [gn, subs] = GS[M.grp], si = Math.min(M.sub[M.grp] || 0, subs.length - 1), SH = 34 * fs();
+    ctx.fillStyle = '#1d1512'; ctx.fillRect(0, 0, L + NW, G.LH); ctx.fillStyle = 'rgba(227,194,122,.18)'; ctx.fillRect(L + NW, 0, 1, G.LH);
+    const th = Math.min(60 * fs(), (B - T - 4 * (GS.length - 1)) / GS.length);
+    GS.forEach(([n], i) => { const y = T + i * (th + 4), on = i === M.grp, is = Math.max(16, Math.min(28, th - 24 * fs())), lh = 13 * fs(), iy = y + (th - is - lh) / 2;
+      if (on) { ctx.fillStyle = 'rgba(156,106,44,.30)'; ctx.fillRect(L, y, NW, th); ctx.fillStyle = C.gold; ctx.fillRect(L, y, 3, th); }
+      iconBox(n, L + (NW - is) / 2, iy, is, on);
+      G.txt(n, L + NW / 2, iy + is + lh / 2 + 1, 11, on ? '#f3d98a' : C.sub, 'center', G.FONT, on ? 800 : 600); hit(L, y, NW, th, () => { M.grp = i; if (n === '系統') sysTap(); }); });
+    const x = L + NW + 10, w = Rt - x, [gn, subs] = GS[M.grp], si = Math.min(M.sub[M.grp] || 0, subs.length - 1), SH = 32 * fs();
     button(Rt - 84, T, 84, SH, '✕ 返回', () => M.close());
-    if (subs.length > 1) { let sx = x; subs.forEach(([lab], j) => { const on = j === si, sw = Math.max(92, 34 + lab.length * 15 * fs());   // 子分頁：上方一排
-        ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(sx + .5, T + .5, sw - 1, SH - 1, SH / 2); ctx.stroke();
-        iconBox(gn + '/' + lab, sx + 9, T + (SH - 18) / 2, 18, on); G.txt(lab, sx + 34 + (sw - 44) / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900);
-        hit(sx, T, sw, SH, () => { M.sub[M.grp] = j; }); sx += sw + 8; }); }
-    else G.txt(gn, x, T + SH / 2, 18, C.gold, 'left', G.FONT_S, 900);
+    if (subs.length > 1) { let sx = x; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; subs.forEach(([lab], j) => { const on = j === si, sw = ctx.measureText(lab).width + 30;   // 子分頁：膠囊
+        if (on) { ctx.fillStyle = '#9c6a2c'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); }
+        G.txt(lab, sx + sw / 2, T + SH / 2 + 1, 13, on ? '#fff3d6' : C.sub, 'center', G.FONT, on ? 800 : 600); ctx.font = `800 ${13 * fs()}px ${G.FONT}`;
+        hit(sx, T, sw, SH, () => { M.sub[M.grp] = j; }); sx += sw + 4; }); }
+    else G.txt(gn, x + 4, T + SH / 2 + 1, 16, '#f3d98a', 'left', G.FONT_S, 900);
+    ctx.fillStyle = 'rgba(227,194,122,.18)'; ctx.fillRect(x - 10, T + SH + 4, Rt - x + 20, 1);
     const page = subs[si][1], OP = M.OPTS[page];
-    if (OP) { let ox = subs.length > 1 ? x : x + 70; if (subs.length > 1) subs.forEach(([lab]) => { ox += Math.max(92, 34 + lab.length * 15 * fs()) + 8; });
+    if (OP) { let ox = subs.length > 1 ? x : x + 70; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; if (subs.length > 1) subs.forEach(([lab]) => { ox += ctx.measureText(lab).width + 34; });
       ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(ox + 2, T + 6, 1, SH - 12); ox += 12;   // 分隔線
       const L2 = OP.list(), cur = OP.get(), room = Rt - 96 - ox, oh = SH - 4; ctx.font = `900 ${12 * fs()}px ${G.FONT}`;
       let ws = L2.map(([lab]) => ctx.measureText(lab).width + 22); const gap = (L2.length - 1) * 6, tot = ws.reduce((a, b) => a + b, 0) + gap; if (tot > room) { const k = (room - gap) / (tot - gap); ws = ws.map(v => v * k); }
@@ -64,7 +68,7 @@
         ctx.fillStyle = on ? 'rgba(120,80,30,.55)' : 'rgba(30,22,26,.92)'; G.rr(ox, oy, ow, oh, 4); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; ctx.lineWidth = on ? 1.6 : 1; G.rr(ox + .5, oy + .5, ow - 1, oh - 1, 4); ctx.stroke();   // r3.19.1：子選項統一方框樣式（不再用不同顏色）
         if (on) { ctx.fillStyle = C.gold; ctx.fillRect(ox + 6, oy + oh - 4, ow - 12, 2); }
         G.txt(lab, ox + ow / 2, oy + oh / 2 + 1, 12, on ? C.ink : C.sub, 'center', G.FONT, 900); hit(ox, oy, ow, oh, () => OP.set(j)); ox += ow + 6; }); }
-    const top = T + SH + 12; M.PAGE[page](x, top, w, B - top);
+    const top = T + SH + 10, U = G.UIV2; if (U) U.run(() => M.PAGE[page](x, top, w, B - top)); else M.PAGE[page](x, top, w, B - top);
   };
 
   /* ---------- 按鍵配置 ---------- */

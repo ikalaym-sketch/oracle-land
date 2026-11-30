@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.261.0  (2026-11-29)　r3.261.0：武器技能升級不跳提示
+ * Version : r3.273.0  (2026-12-01)　UI v2：內容區 box／button 改和紙卡、漆木按鈕；裝備格維持深底
+ * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：武器技能升級不跳提示
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求顯示改用 reqOf
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能顯示 Lv／10，升級不再顯示巔峰點數；說明列出 Lv3、5、7、10 與 Lv6～10
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：技能說明多顯示 Lv7、Lv10 的追加效果（有寫的招式才顯示）
@@ -36,14 +37,16 @@
   const R = () => G.RPG, fs = () => G.FS();
   const hit = (x, y, w, h, f) => M.hits.push({ x, y, w, h, f });
   const C = G.C;
-  function box(x, y, w, h, fill, line) { ctx.fillStyle = fill || 'rgba(22,15,19,.94)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = line || 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
+  function box(x, y, w, h, fill, line) { const U = G.UIV2; if (U && U.on && !fill) return U.card(x, y, w, h); ctx.fillStyle = fill || 'rgba(22,15,19,.94)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = line || 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
   function button(x, y, w, h, label, f, kind) {
+    const U = G.UIV2; if (U && U.on) return U.button(x, y, w, h, label, f, kind);   // r3.273.0：UI v2（和紙內容區）
     const on = kind === 'main', off = kind === 'off';
     ctx.fillStyle = on ? 'rgba(150,92,36,.92)' : off ? 'rgba(40,32,36,.7)' : 'rgba(40,28,34,.95)'; G.rr(x, y, w, h, 7); ctx.fill();
     ctx.strokeStyle = off ? 'rgba(227,194,122,.2)' : 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 7); ctx.stroke();
     G.txt(label, x + w / 2, y + h / 2 + 1, 13, off ? C.dim : C.ink, 'center', G.FONT, 700); if (!off && f) hit(x, y, w, h, f);
   }
-  function tile(x, y, s, it, selected) {   // 裝備小圖示：部位字＋品質色
+  function tile(...a) { const U = G.UIV2; return U && U.on ? U.rawRun(() => tile0(...a)) : tile0(...a); }   // r3.273.0：裝備格維持深底
+  function tile0(x, y, s, it, selected) {   // 裝備小圖示：部位字＋品質色
     const q = it ? R().QUAL[it.q] : null;
     ctx.fillStyle = it ? 'rgba(30,22,26,.95)' : 'rgba(30,22,26,.5)'; G.rr(x, y, s, s, 6); ctx.fill();
     ctx.strokeStyle = selected ? '#fff3cf' : q ? q.c : 'rgba(227,194,122,.2)'; ctx.lineWidth = selected ? 2.2 : 1.2; G.rr(x + 1, y + 1, s - 2, s - 2, 6); ctx.stroke();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.145.0  (2026-11-27)　r3.145.0：鍛冶鋪、行商最多賣到精品（藍）
+ * Version : r3.273.0  (2026-12-01)　UI v2：店舖內容區改和紙卡
+ * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：鍛冶鋪、行商最多賣到精品（藍）
  * 舊版    : r3.108.1  (2026-11-26)　r3.108.1：殺價後價格取整數（不再出現小數點）
  * 舊版    : r3.93.0  （r3.93.0：藥水冷卻 1.5 秒→5 秒（S.QCD），冷卻圈依 S.QCD 畫）
  * 舊版    : r3.63.0  （r3.63.0：鍛冶舖改賣精品～傳說、行商可到傳說、價格乘 S.disc）　r3.61.0：（r3.61.0：茶屋改由 S.teaList 提供、商品列表可加 S.xrows、名物價格 ×3）　r3.24.0：（r3.24.0：頁籤依空間縮寬不壓錢數；茶食攤升級頁修正；賣價加成；藥鍵數量移到上方）
@@ -88,6 +89,7 @@
     tabs.forEach((n, i) => { const on = i === S.tab, tw = tW; ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(tx, T, tw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(tx + .5, T + .5, tw - 1, SH - 1, SH / 2); ctx.stroke();
       G.txt(n, tx + tw / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, T, tw, SH, () => { S.tab = i; S.sel = 0; M.scroll.shopL = 0; }); tx += tw + (tabs.length > 3 ? 6 : 8); });
     if (G.drawIcon) G.drawIcon(ty === 'yg' ? 'item_key_jade_light' : 'ui_icon_coin', Rt - 84 - 130, T + 4, SH - 8); G.txt(ty === 'yg' ? '妖玉 ' + (d.yg || 0) : '錢 ' + d.gold, Rt - 84 - 100, T + SH / 2 + 1, 14, ty === 'yg' ? '#9fe0ef' : '#f3d98a', 'left', G.FONT, 900);
+    if (G.UIV2) G.UIV2.begin();   // r3.273.0：店舖內容區改和紙（188_uiv2 收尾）
     const top = T + SH + 12, h = B - top, lw = Math.min(380, (Rt - L) * 0.5), cx = L + lw + 10, cw = Rt - cx;
     const rows = list(ty, id), RH = 50 * fs();
     const xb = ty === 'tea' || ty === 'yg' ? 1 : 2;   /* r3.24.0：茶食攤／妖玉沒有賣出頁，第 2 個頁籤是升級（原本誤開賣出頁） */
