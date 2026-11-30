@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 124_statui.js
- * Version : r3.273.0  (2026-12-01)　UI v2：總覽右下加「詳細」（詳細視窗）
+ * Version : r3.275.0  (2026-12-01)　狀態只留總覽（其他移到詳細）
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2：總覽右下加「詳細」（詳細視窗）
  * 舊版    : r3.203.0  (2026-11-28)　r3.203.0：夥伴屬性頁改成有欄名的表格
  * 舊版    : r3.102.0  (2026-11-26)　r3.102.0：角色頁可由其他模組加分頁（M.CTABX：共鳴、玉銘）；詞條頁勾玉改顯示新勾玉合計
  * 舊版    : r3.97.0  (2026-11-26)
@@ -44,7 +45,9 @@
   /* ---------- 角色頁分頁 ---------- */
   const TABS = ['總覽', '屬性', '輸出與防護', '詞條', '套裝'];
   const page0 = M.PAGE['角色'];
-  M.PAGE['角色'] = function (x, y, w, h) { const tab = M.sel.ctab || 0;
+  /* r3.275.0：狀態只留總覽；屬性／輸出與防護拿掉，詞條、套裝、受傷減免、全抗移到「詳細」視窗（188），共鳴／玉銘在 裝備›勾玉 */
+  M.PAGE['角色'] = function (x, y, w, h) { if (G.UIV2) { const r = page0.call(this, x, y, w, h); U.button(x + w - 110, y + h - 40, 96, 30, '詳細', () => G.UIV2.openPop('hero'), 'main'); return r; }
+    const tab = M.sel.ctab || 0;
     const TB = TABS.concat((M.CTABX || []).map(t => t[0])); chips(x, y, w, TB, tab, i => { M.sel.ctab = i; M.scroll.ctab = 0; });   // r3.102.0：其他模組加分頁（129 共鳴／玉銘）
     const y1 = y + 36, h1 = h - 36;
     if (tab === 0) { const r = page0.call(this, x, y1, w, h1); if (G.UIV2) U.button(x + w - 110, y1 + h1 - 40, 96, 30, '詳細', () => G.UIV2.openPop('hero'), 'main'); return r; }   // r3.273.0：詳細視窗
@@ -79,6 +82,13 @@
       yy += 6; }
     ctx.restore(); }
 
+  function affixData() { const d = R.d(), F2 = G.FORGE2, F = G.FORGE, sum = {}, gem = {};
+    for (const s of R.SLOT) { const it = d.eq[s]; if (!it) continue; const p = F2 && F2.pct ? F2.pct(it.en || 0) : 1;
+      for (const [k, v] of (it.aff || []).concat(it.affX ? [it.affX] : [])) { const o = sum[k] || (sum[k] = { v: 0, n: 0 }); o.v += v * p; o.n++; }
+      if (!G.MAGA) for (const g of it.sock || []) if (g && F && F.GEMS) { const [ty, t] = String(g).split(':'); const G0 = F.GEMS[ty]; if (!G0) continue; const o = gem[ty] || (gem[ty] = { v: 0, n: 0, nm: G0[0] }); o.v += G0[1] * +t; o.n++; } }
+    if (G.MAGA && G.MAGA.sumGem) Object.assign(gem, G.MAGA.sumGem());
+    return { sum, gem, ks: Object.keys(sum).sort((a, b) => sum[b].v - sum[a].v) }; }
+  G.STATUI = { affix: affixData, num, split: () => split() };
   function affix(x, y, w, h) { const d = R.d(), F2 = G.FORGE2, F = G.FORGE, sum = {}, gem = {};
     for (const s of R.SLOT) { const it = d.eq[s]; if (!it) continue; const p = F2 && F2.pct ? F2.pct(it.en || 0) : 1;
       for (const [k, v] of (it.aff || []).concat(it.affX ? [it.affX] : [])) { const o = sum[k] || (sum[k] = { v: 0, n: 0 }); o.v += v * p; o.n++; }

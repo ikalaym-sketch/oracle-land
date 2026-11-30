@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
+ * Version : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
+ * 舊版    : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
  * 舊版    : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
  * 舊版    : r3.273.0  (2026-12-01)　新增。選單 UI v2 共用外觀：和紙卡、漆木按鈕／牌子、內容區自動換成深字
  * 內容    : ・內容區（選單分頁、店舖內容）開啟 UIV2.begin()～end() 時：
@@ -97,7 +98,7 @@
   UV.pop = null; UV.openPop = (kind, id) => { UV.pop = { kind, id }; M.scroll.pop = 0; img('ui_scroll'); img(kind === 'hero' ? 'bust_soma' : 'bust_' + id); };
   const cl0 = M.close; M.close = function () { if (UV.pop) { UV.pop = null; return; } return cl0.apply(this, arguments); };
   const raw = UV.rawRun, INK = '#2a1d10', SUB = '#4a3726';
-  const KN = { hp: '生命', atk: '攻擊', def: '防禦', crit: '會心率', critD: '會心傷害', spd: '移動速度', cdr: '冷卻縮減', ls: '吸血', mf: '寶物發現', gf: '金錢加成' }, PCT = { crit: 1, critD: 1, spd: 1, cdr: 1, ls: 1, mf: 1, gf: 1 };
+  const KN = { hp: '生命', atk: '攻擊', def: '防禦', crit: '會心率', critD: '會心傷害', spd: '移動速度', cdr: '冷卻縮減', ls: '吸血', mf: '寶物發現', gf: '金錢加成', dr: '受傷減免', res: '全抗' }, PCT = { crit: 1, critD: 1, spd: 1, cdr: 1, ls: 1, mf: 1, gf: 1, dr: 1, res: 1 };
   let SP = null; function split() { const R = G.RPG, S = R.S; if (SP && SP.S === S) return SP; const d = R.d(), H = G.H, hp = H.hp, eq = d.eq; let base = {};
     try { d.eq = {}; R.recalc(); base = Object.assign({}, R.S); } catch (x) {} finally { d.eq = eq; R.recalc(); H.hp = Math.min(H.hpMax, hp); } SP = { S: R.S, base, tot: R.S }; return SP; }
   const fmt = (k, v) => (PCT[k] ? (+v).toFixed(v % 1 ? 1 : 0) + '%' : String(Math.round(v)));
@@ -124,8 +125,22 @@
     M.hits.push({ x: x + W - 44, y: y + 2, w: 42, h: 42, f: () => { UV.pop = null; } });
     const RH = 26 * fs(), row2 = (i, a, b) => { UV.zebra(i, rx, yy, rw, RH - 2); const half = (rw - 18) / 2;
       [a, b].forEach((q, j) => { if (!q) return; const qx = rx + 8 + j * (half + 18); raw(() => { G.txt(q[0], qx, yy + RH / 2, 12, SUB, 'left', G.FONT, 500); G.txt(q[1], qx + half - 4, yy + RH / 2, 13, INK, 'right', G.FONT, 800); }); }); yy += RH; };
-    if (P.kind === 'hero') { const sp = split(), K = Object.keys(KN), cols = [rx + 8, rx + rw * 0.52, rx + rw * 0.72, rx + rw - 8];
-      UV.plaque('能力', rx, yy, 12); yy += 26 * fs();
+    if (P.kind === 'hero') { const tab = P.tab || 0; UV.seg(rx, yy, Math.min(240 * fs(), rw - 44), 26 * fs(), ['能力', '詞條', '套裝'].map(t => ({ t })), tab, i => { P.tab = i; M.scroll.pop = 0; }); yy += 32 * fs();   /* r3.275.0：詞條、套裝併入詳細 */
+      if (tab) { const top = yy, vh = y + H - 8 - top, SU = G.STATUI, R = G.RPG, L = [];
+        if (tab === 1) { const A = SU ? SU.affix() : { ks: [], sum: {}, gem: {} }; L.push(['p', '詞條']); if (!A.ks.length) L.push(['t', '目前沒有詞條（良品以上的裝備才有）']);
+          for (const k of A.ks) L.push(['r', R.STATN[k] || k, '+' + SU.num(k, A.sum[k].v), A.sum[k].n + ' 條']);
+          L.push(['p', '勾玉']); const gk = Object.keys(A.gem); if (!gk.length) L.push(['t', '沒有鑲嵌勾玉']); for (const k of gk) L.push(['r', A.gem[k].nm || k, '+' + Math.round(A.gem[k].v * 10) / 10, A.gem[k].n !== '' && A.gem[k].n !== undefined ? A.gem[k].n + ' 顆' : '']); }
+        else { const cnt = (R.S && R.S.setCount) || {}, ks = Object.keys(R.SETS || {}).sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0)); for (const k of ks) L.push(['s', R.SETS[k], cnt[k] || 0]); }
+        const hOf = q => q[0] === 'p' ? 26 * fs() : q[0] === 's' ? RH * 2 : RH, tot = L.reduce((a, q) => a + hOf(q), 0), off = M.ui.scrollArea('pop', rx, top, rw, vh, tot); ctx.save(); ctx.beginPath(); ctx.rect(rx - 2, top, rw + 4, vh); ctx.clip(); yy += off; let zi = 0;
+        for (const q of L) { const hh = hOf(q);
+          if (q[0] === 'p') { UV.plaque(q[1], rx, yy + 2, 12); zi = 0; }
+          else if (q[0] === 't') raw(() => G.txt(q[1], rx + 8, yy + RH / 2, 11, '#8a765e', 'left', G.FONT, 500));
+          else if (q[0] === 'r') { UV.zebra(zi++, rx, yy, rw, RH - 2); raw(() => { G.txt(q[1], rx + 8, yy + RH / 2, 12, SUB, 'left', G.FONT, 500); G.txt(q[2], rx + rw * 0.72, yy + RH / 2, 13, '#2f6b36', 'right', G.FONT, 800); G.txt(q[3], rx + rw - 8, yy + RH / 2, 11, SUB, 'right', G.FONT, 500); }); }
+          else { const s = q[1], n = q[2]; UV.zebra(zi++, rx, yy, rw, hh - 2); raw(() => { G.txt(s.n, rx + 8, yy + RH * 0.5, 13, n ? INK : '#8a765e', 'left', G.FONT_S, 900); G.txt(n + '／6', rx + rw - 8, yy + RH * 0.5, 12, n ? INK : '#8a765e', 'right', G.FONT, 700);
+              const hw = (rw - 24) / 2; [[2, s.d2], [4, s.d4]].forEach(([c, d], j) => { const on = n >= c, [t, ts] = UV.fit(c + ' 件：' + d, hw, 11, on ? 700 : 500); G.txt(t, rx + 8 + j * (hw + 8), yy + RH * 1.4, ts, on ? '#2f6b36' : '#8a765e', 'left', G.FONT, on ? 700 : 500); }); }); }
+          yy += hh; }
+        ctx.restore(); if (tot > vh && (M.scroll.pop || 0) < tot - vh - 2) UV.more(x + LWc + 2, y + H - 4, W - LWc - 4); return; }
+      const sp = split(), K = Object.keys(KN), cols = [rx + 8, rx + rw * 0.52, rx + rw * 0.72, rx + rw - 8];
       raw(() => { [['本身', 1], ['裝備', 2], ['合計', 3]].forEach(([t, c]) => G.txt(t, cols[c], yy + 9, 11, SUB, 'right', G.FONT, 700)); }); yy += 18 * fs();
       const top = yy, vh = y + H - 8 - top, tot = K.length * RH, off = M.ui.scrollArea('pop', rx, top, rw, vh, tot); ctx.save(); ctx.beginPath(); ctx.rect(rx - 2, top, rw + 4, vh); ctx.clip(); yy += off;
       K.forEach((k, i) => { UV.zebra(i, rx, yy, rw, RH - 2); const b = sp.base[k] || 0, t = sp.tot[k] || 0, g = t - b;
@@ -165,4 +180,36 @@
   const md = M.draw; M.draw = function () { const r = md.apply(this, arguments); if (UV.dd && M.open && !UV.pop) { try { draw(); } catch (e) { console.warn('uiv2 dd', e); UV.dd = null; } } return r; };
   const sh = M.show; M.show = function () { UV.dd = null; UV.pop = null; return sh.apply(this, arguments); };
   const cl = M.close; M.close = function () { if (UV.dd) { UV.dd = null; return; } return cl.apply(this, arguments); };
+})();
+/* ---------- r3.275.0：NPC 頁（對話選項打開：轉生、村長好感、橋上再戰） ----------
+ * UV.openNpc({ glyph, title, right(), draw(x,y,w,h), onClose })：頂列同店舖（固定中字、✕ 離開），內容區和紙。
+ * draw 內一律畫「真色」（rawRun），不經反色。 */
+(function () {
+  const ctx = G.ctx, M = G.MENU, UV = G.UIV2; if (!M || !UV) return; const fs = () => G.FS();
+  const INK = '#2a1d10', SUB = '#4a3726', DIM = '#8a765e', RED = '#b8442f';
+  UV.npc = null;
+  UV.openNpc = o => { M.shop = null; M.show(); UV.npc = o; UV.dd = null; UV.pop = null; M.scroll.npcL = 0; M.scroll.npcR = 0; };
+  /* 小元件 */
+  UV.check = (x, y, s, on) => UV.rawRun(() => { if (on) { UV.lacquer(x, y, s, s, 3); G.txt('✓', x + s / 2, y + s / 2 + 1, 11, '#f3e3c0', 'center', G.FONT, 700); } else { G.rr(x + .5, y + .5, s - 1, s - 1, 3); ctx.strokeStyle = DIM; ctx.lineWidth = 1; ctx.stroke(); } });
+  UV.seg = function (x, y, w, h, items, cur, set) { const n = items.length, iw = w / n; UV.rawRun(() => {
+      G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.strokeStyle = 'rgba(90,60,30,.35)'; ctx.lineWidth = 1; ctx.stroke();
+      items.forEach((it, i) => { const ix = x + i * iw, on = i === cur; if (on) { ctx.save(); G.rr(x, y, w, h, 6); ctx.clip(); UV.lacquer(ix, y, iw, h, 0); ctx.restore(); }
+        else if (i) { ctx.fillStyle = 'rgba(90,60,30,.25)'; ctx.fillRect(ix, y + 4, 1, h - 8); }
+        const [tt, ts] = UV.fit(it.t, iw - 8, 13); G.txt(tt, ix + iw / 2, y + h / 2 + 1, ts, on ? '#f3e3c0' : it.off ? '#b9a88f' : SUB, 'center', G.FONT, 700);
+        if (!it.off && !on) M.hits.push({ x: ix, y, w: iw, h, f: () => set(i) }); }); }); };
+  /* 放得下才用原字級；太長先縮字（最小 9），再不行截斷加… */
+  UV.fit = function (t, max, s, wt) { t = String(t); const f = fs(); ctx.font = `${wt || 700} ${s * f}px ${G.FONT}`; let w = ctx.measureText(t).width; if (w <= max) return [t, s];
+    const s2 = Math.max(9, s * max / w); ctx.font = `${wt || 700} ${s2 * f}px ${G.FONT}`; while (t.length > 1 && ctx.measureText(t).width > max) t = t.slice(0, -2) + '…'; return [t, s2]; };
+  UV.row = function (i, x, y, w, h, l, v, vc) { UV.zebra(i, x, y, w, h); UV.rawRun(() => { G.txt(l, x + 8, y + h / 2 + 1, 12, SUB, 'left', G.FONT, 500); if (v === undefined) return; ctx.font = `500 ${12 * fs()}px ${G.FONT}`;
+    const [t, s] = UV.fit(v, w - 28 - ctx.measureText(l).width, 13); G.txt(t, x + w - 8, y + h / 2 + 1, s, vc || INK, 'right', G.FONT, 700); }); };
+  UV.C = { INK, SUB, DIM, RED, UP: '#2f6b36' };
+  const md = M.draw; M.draw = function () { const o = UV.npc; if (!o) return md.apply(this, arguments); if (!M.open) { UV.npc = null; return md.apply(this, arguments); }
+    const U = M.ui; M.hits = []; M.area = []; ctx.fillStyle = 'rgba(10,7,9,.92)'; ctx.fillRect(0, 0, G.LW, G.LH);
+    const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34, FS0 = G.FS; G.FS = () => 1;
+    try { U.button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());
+      const r = SH / 2, cx = L + r, cy = T + r; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); const g = ctx.createLinearGradient(0, T, 0, T + SH); g.addColorStop(0, '#6a3a1e'); g.addColorStop(1, '#3e2112'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#c9a24e'; ctx.lineWidth = 1; ctx.stroke();
+      G.txt(o.glyph || '話', cx, cy + 1, 15, '#f3e3c0', 'center', G.FONT_S, 900); G.txt(o.title || '', L + SH + 8, cy + 1, 17, '#e3c27a', 'left', G.FONT_S, 900);
+      const rt = o.right && o.right(); if (rt) G.txt(rt, Rt - 84 - 14, cy + 1, 14, '#f3d98a', 'right', G.FONT, 900); } finally { G.FS = FS0; }
+    const top = T + SH + 10; UV.begin(); try { UV.rawRun(() => o.draw(L, top, Rt - L, B - top)); } catch (e) { console.warn('uiv2 npc', e); } finally { UV.end(); } };
+  const cl = M.close; M.close = function () { const o = UV.npc; if (o) UV.npc = null; const r = cl.apply(this, arguments); if (o && o.onClose) try { o.onClose(); } catch (e) {} return r; };
 })();

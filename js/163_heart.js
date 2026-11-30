@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：夥伴頭上的「…」改用手繪的和紙泡泡圖
+ * Version : r3.275.0  (2026-12-01)　任務›心事 分頁；狀態改漆木牌；按鈕移右下
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：夥伴頭上的「…」改用手繪的和紙泡泡圖
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：配合 51 分頁標籤固定為「心事」
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：新增。夥伴心事的提示與入口
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
@@ -72,7 +73,8 @@
     if (!hh) { G.txt('這位夥伴目前沒有心事。', x + w / 2, y + 40, 13, C.sub, 'center', G.FONT_S, 700); return; }
     const st = HT.state(pid), q = hh.q, fim = G.IMG[def.face], PW = 64; if (fim) { ctx.save(); G.rr(x + w - PW - 14, y + 2, PW, PW, 8); ctx.clip(); ctx.drawImage(fim, x + w - PW - 14, y + 2, PW, PW); ctx.restore(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(x + w - PW - 13.5, y + 2.5, PW - 1, PW - 1, 8); ctx.stroke(); }
     G.txt(st >= 2 ? q.title : hh.name, x + 14, y + 12, 16, '#fff3d6', 'left', G.FONT_S, 900);
-    { ctx.font = `800 ${10 * fs}px ${G.FONT}`; const t = SN[st], tw = ctx.measureText(t).width + 14, bh = 17 * fs; ctx.fillStyle = SCOL[st]; G.rr(x + 14, y + 26, tw, bh, 4); ctx.fill(); G.txt(t, x + 14 + tw / 2, y + 26 + bh / 2 + 1, 10, '#1c1410', 'center', G.FONT, 800); }
+    if (G.UIV2 && G.UIV2.on) G.UIV2.plaque(SN[st], x + 14, y + 26, 10);   /* r3.275.0：狀態改漆木牌 */
+    else { ctx.font = `800 ${10 * fs}px ${G.FONT}`; const t = SN[st], tw = ctx.measureText(t).width + 14, bh = 17 * fs; ctx.fillStyle = SCOL[st]; G.rr(x + 14, y + 26, tw, bh, 4); ctx.fill(); G.txt(t, x + 14 + tw / 2, y + 26 + bh / 2 + 1, 10, '#1c1410', 'center', G.FONT, 800); }
     const bx = x + 14, bw = w - 28, by = y + PW + 14, bh = Math.min(h - PW - 60, 150 * fs); ctx.fillStyle = 'rgba(0,0,0,.32)'; G.rr(bx, by, bw, bh, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.25)'; G.rr(bx + .5, by + .5, bw - 1, bh - 1, 8); ctx.stroke();
     const lines = []; const put = (t, col, sz, wt) => { ctx.font = `${wt || 500} ${(sz || 12) * fs}px ${G.FONT}`; for (const l of G.wrap(t, bw - 28)) lines.push([l, col || C.ink, sz || 12, wt || 500]); };
     if (st === 0) { put(hh.who + '好像有話放在心裡，只是還沒到開口的時候。', C.ink); put('大約在第 ' + q.ch + ' 章的旅程走到一半之後，他會自己找你說。', C.sub, 11); }
@@ -81,8 +83,8 @@
     else { put(q.desc || '', C.sub, 11); put('這件事，你陪他走完了。', C.ink); put('效果：' + hh.eff, '#86cf8f', 12, 700); }
     let ly = by + 14 + 6 * fs; for (const [l, col, sz, wt] of lines) { if (ly > by + bh - 8) break; G.txt(l, bx + 14, ly, sz, col, 'left', G.FONT, wt); ly += (sz + 7) * fs; }
     const byb = by + bh + 8, bwid = Math.max(110, 96 * fs);
-    if (st === 1 && safe()) U.button(bx, byb, bwid, 30, '聽' + hh.who + '說', () => { M.close(); HT.talk(pid); }, 'main');
-    if (st === 2) { const d = G.RPG.d(), tr = d.track === hh.qid; U.button(bx, byb, bwid, 30, tr ? '追蹤中 ✓' : '追蹤這件事', () => { d.track = tr ? null : hh.qid; G.SAVE.markDirty(); }, tr ? 'main' : ''); } };
+    if (st === 1 && safe()) U.button(x + w - 14 - bwid, byb, bwid, 32, '聽' + hh.who + '說', () => { M.close(); HT.talk(pid); }, 'main');
+    if (st === 2) { const d = G.RPG.d(), tr = d.track === hh.qid; U.button(x + w - 14 - bwid, byb, bwid, 32, tr ? '追蹤中 ✓' : '追蹤這件事', () => { d.track = tr ? null : hh.qid; G.SAVE.markDirty(); }, tr ? 'main' : ''); } };
   /* 任務頁「可接」：心事排最前，其餘是地圖上有人在等的委託 */
   HT.openRows = function () { const R = [];
     for (const h of L) if (HT.state(h.pid) === 1) R.push({ k: '心事', t: h.name, d: h.who + '有話想跟你說　｜回神社或城鎮時他會開口，或到 夥伴›心事', heart: h.pid });
@@ -97,4 +99,20 @@
       yy += RH * 2.2; }
     ctx.restore(); };
   HT.openCount = () => HT.openRows().length;
+  /* r3.275.0：任務›心事 分頁：所有夥伴的心事一覽（左清單、右內容同夥伴頁） */
+  (function hkM() { const M = G.MENU; if (!M || !M.GROUPS || !M.PAGE) return setTimeout(hkM, 100); const g = M.GROUPS.find(q => q[0] === '任務'); if (!g || g[1].some(s => s[1] === '心事')) return; g[1].push(['心事', '心事']);
+    M.PAGE['心事'] = function (x, y, w, h) { const UV = G.UIV2, U = M.ui, fs = G.FS(), ids = L.map(q => q.pid).filter(p => HT.state(p) >= 0);
+      if (!ids.length) { U.box(x, y, w, h); G.txt('還沒有夥伴的心事。', x + w / 2, y + 40, 13, G.C.sub, 'center', G.FONT_S, 700); return; }
+      let si = Math.max(0, ids.indexOf(M.sel.hpid)); const pid = ids[si]; M.sel.hpid = pid;
+      const lw = Math.floor(w * 0.36), RH = Math.max(46, 46 * fs), cx = x + lw + 8, cw = w - lw - 8; U.box(x, y, lw, h); U.box(cx, y, cw, h);
+      const top = y + 6, lh = h - 12, tot = ids.length * (RH + 2), off = U.scrollArea('hlist', x, top, lw, lh, tot); U.clip(x + 2, top, lw - 4, lh);
+      ids.forEach((p, i) => { const yy = top + off + i * (RH + 2), on = i === si, hh = HT.by[p], def = PY.DEF[p], st = HT.state(p), rx = x + 6, rw = lw - 12, R = (RH - 12) / 2;
+        UV.rawRun(() => { if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx, yy, rw, RH, 4); ctx.fill(); ctx.fillStyle = '#b8442f'; ctx.fillRect(rx, yy + 3, 3, RH - 6); } else UV.zebra(i, rx, yy, rw, RH);
+          const fim = G.IMG[def.face], fx = rx + 10 + R; if (!fim && !G.IMG['_req_' + def.face]) { G.IMG['_req_' + def.face] = 1; G.ASSET.img(def.face, 'a/' + def.face + '.webp').catch(() => {}); } const _ = 0, fy = yy + RH / 2; ctx.save(); ctx.beginPath(); ctx.arc(fx, fy, R, 0, 6.283); ctx.clip(); if (fim) ctx.drawImage(fim, fx - R, fy - R, R * 2, R * 2); else { ctx.fillStyle = '#ddd1b9'; ctx.fill(); } ctx.restore();
+          ctx.beginPath(); ctx.arc(fx, fy, R, 0, 6.283); ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 1; ctx.stroke();
+          const tx = fx + R + 10, [nt, ns] = UV.fit(hh.name, rw - (tx - rx) - 8, 13); G.txt(nt, tx, yy + RH * 0.32, ns, '#2a1d10', 'left', G.FONT, 700);
+          UV.plaque(SN[st], tx, yy + RH * 0.52, 10); if (st === 1) { ctx.beginPath(); ctx.arc(rx + rw - 14, yy + RH / 2, 5, 0, 6.283); ctx.fillStyle = '#b8442f'; ctx.fill(); } });
+        M.hits.push({ x: rx, y: Math.max(yy, top), w: rw, h: RH, f: () => { M.sel.hpid = p; } }); });
+      ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
+      HT.page(pid, cx, y + 10, cw, h - 14); }; })();
 })();

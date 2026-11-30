@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 143_yaff.js
- * Version : r3.117.0  (2026-11-26)　r3.117.0：助戰頭目改用原本招式（先載入整組頭目圖）
+ * Version : r3.275.0  (2026-12-01)　天狗長者：對話選「送禮與好感」打開好感頁
+ * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：助戰頭目改用原本招式（先載入整組頭目圖）
  * 舊版    : r3.116.0  (2026-11-26)
  * 變更    : r3.116.0 新增。妖怪村頭目好感。
  *           ・好感來源：村內事件完成 +1（142）、送禮 +3。等級：Lv1＝5、Lv2＝15、Lv3＝30。
@@ -37,12 +38,35 @@
   /* ---------- 村長 ---------- */
   const MN = { iron: '鐵砂', bone: '妖骨', cloth: '靈布', jade: '勾玉原石', ember: '鬼火炭' };
   function chief() { const rs = res(); if (!rs.length) return G.DLG.start([say('天狗長者', '村子還沒什麼住民呢。')]);
-    const g = gifts(), held = rs.filter(r => g[r[0]] > 0), info = rs.map(r => r[0] + ' Lv' + lvOf(aff(r[0])) + '（' + aff(r[0]) + '）').join('、');
-    G.DLG.start([say('天狗長者', '想跟住民們打好關係？送點他們喜歡的東西吧。'), say('', '好感：' + info), { choice: [
-      { label: '送禮', then: held.length ? [{ choice: held.slice(0, 4).map(r => ({ label: r[0] + '・' + GIFT[r[0]] + ' ×' + g[r[0]], then: [{ do: () => give(r) }] })).concat([{ label: '取消', then: [] }]) }] : [say('天狗長者', '你身上沒有適合的禮物。打怪會掉，也可以在我這裡換。')] },
-      { label: '兌換禮物', then: [{ choice: rs.slice(0, 4).map(r => ({ label: GIFT[r[0]] + '（' + r[0] + '）', then: [{ do: () => trade(r) }] })).concat(rs.length > 4 ? [{ label: '下一頁', then: [{ choice: rs.slice(4).map(r => ({ label: GIFT[r[0]] + '（' + r[0] + '）', then: [{ do: () => trade(r) }] })).concat([{ label: '取消', then: [] }]) }] }] : [{ label: '取消', then: [] }]) }] },
-      { label: '離開', then: [] }] }]); }
-  function give(r) { const g = gifts(); if (!(g[r[0]] > 0)) return; g[r[0]]--; addAff(r[0], 3); G.DLG.start([say('蒼真', '這是給你的，' + GIFT[r[0]] + '。'), say(r[0], THX[r[0]])]); }
+    G.DLG.start([say('天狗長者', '想跟住民們打好關係？送點他們喜歡的東西吧。'), { choice: [{ label: '送禮與好感', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '離開', then: [] }] }]); }
+  /* r3.275.0：村長頁（對話選「送禮與好感」打開）：左住民清單、右好感與禮物 */
+  const NEED = [5, 15, 30], EFF = ['戰鬥中有機會出手相助', '收到專屬勾玉，助戰機率提高', '助戰機率再提高'];
+  let SEL = 0;
+  function page() { const UV = G.UIV2; if (!UV || !UV.openNpc) return;
+    UV.openNpc({ glyph: '天', title: '天狗長者・送禮與好感', right: () => '錢 ' + (rd().gold || 0), draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui, rs = res(), g = gifts(); if (!rs.length) return;
+      SEL = Math.min(SEL, rs.length - 1); const lw = Math.floor((w - 8) * 0.4), rx = x + lw + 8, rw = w - lw - 8, P = 12, RH = Math.max(34, 34 * fs), RH2 = Math.max(20, Math.min(26 * fs, (h - 2 * P - 46 * fs - 12 - 44) / 7 - 2));
+      UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
+      /* 左：住民 */
+      const top = y + 8, lh = h - 16, off = U.scrollArea('npcL', x, top, lw, lh, rs.length * (RH + 2)); U.clip(x + 2, top, lw - 4, lh);
+      rs.forEach((r, i) => { const yy = top + off + i * (RH + 2), on = i === SEL, lv = lvOf(aff(r[0])), n = g[r[0]] || 0, rx0 = x + 8, rw0 = lw - 16;
+        if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
+        G.txt(r[0], rx0 + 12, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, 700);
+        ctx.font = `700 ${11 * fs}px ${G.FONT}`; const t = 'Lv ' + lv, tw = ctx.measureText(t).width + 12, th = 18 * fs, tx = rx0 + rw0 - 8 - tw; UV.lacquer(tx, yy + (RH - th) / 2, tw, th, 3); G.txt(t, tx + tw / 2, yy + RH / 2 + 1, 11, '#f3e3c0', 'center', G.FONT, 700);
+        if (n) G.txt('禮物 ×' + n, tx - 8, yy + RH / 2 + 1, 11, C.SUB, 'right', G.FONT, 500);
+        M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: RH, f: () => { SEL = i; } }); });
+      ctx.restore(); if (-off + lh < rs.length * (RH + 2) - 4) UV.more(x + 2, y + h - 2, lw - 4);
+      /* 右：選中的住民 */
+      const r = rs[SEL], v = aff(r[0]), lv = lvOf(v), n = g[r[0]] || 0; let yy = y + P;
+      G.txt(r[0], rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); ctx.font = `900 ${17 * fs}px ${G.FONT_S}`; G.txt('好感 Lv ' + lv, rx + P + ctx.measureText(r[0]).width + 12, yy + 11 * fs, 13, C.SUB, 'left', G.FONT, 700); yy += 26 * fs;
+      [['好感', lv >= 3 ? v + '（最高）' : v + '　下一級還差 ' + (NEED[lv] - v), C.INK], ['喜歡的東西', GIFT[r[0]], C.INK], ['身上的禮物', '×' + n, n ? C.UP : C.DIM], ['兌換一份', '錢 ' + (rd().lv || 1) * 20 + '＋同一種素材 ×5', C.INK]].forEach(([l, t, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t, c); yy += RH2 + 2; });
+      yy += 6; UV.plaque('好感效果', rx + P, yy); yy += 20 * fs + 6;
+      EFF.forEach((t, i) => { const ok = lv > i; UV.zebra(i, rx + P, yy, rw - 2 * P, RH2); G.txt('Lv ' + (i + 1), rx + P + 8, yy + RH2 / 2 + 1, 12, ok ? C.SUB : C.DIM, 'left', G.FONT, 500); { const [tt, ts] = UV.fit(t, rw - 2 * P - 54 * fs - 70 * fs, 12, ok ? 700 : 500); G.txt(tt, rx + P + 54 * fs, yy + RH2 / 2 + 1, ts, ok ? C.INK : C.DIM, 'left', G.FONT, ok ? 700 : 500); }
+        if (ok) { ctx.font = `700 ${11 * fs}px ${G.FONT}`; const tw = ctx.measureText('已達成').width + 12, th = 18 * fs, tx = rx + rw - P - 8 - tw; UV.lacquer(tx, yy + (RH2 - th) / 2, tw, th, 3); G.txt('已達成', tx + tw / 2, yy + RH2 / 2 + 1, 11, '#f3e3c0', 'center', G.FONT, 700); }
+        yy += RH2 + 2; });
+      const bh = 36, bw = 92, by = y + h - P - bh;
+      UV.button(rx + rw - P - bw, by, bw, bh, '送禮', () => { M.close(); G.STORY.later(1, () => give(r, () => G.STORY.later(1, page))); }, n ? 'main' : 'off');
+      UV.button(rx + rw - P - bw * 2 - 8, by, bw, bh, '兌換禮物', () => trade(r)); } }); }
+  function give(r, cb) { const g = gifts(); if (!(g[r[0]] > 0)) return cb && cb(); g[r[0]]--; addAff(r[0], 3); G.DLG.start([say('蒼真', '這是給你的，' + GIFT[r[0]] + '。'), say(r[0], THX[r[0]])], cb); }
   function trade(r) { const d = rd(), cost = (d.lv || 1) * 20, k = Object.keys(MN).find(q => (d.mats[q] || 0) >= 5);
     if (!k) return G.UI.toast('需要同一種素材 ×5（鐵砂／妖骨／靈布／勾玉原石／鬼火炭）'); if ((d.gold || 0) < cost) return G.UI.toast('錢不夠（需要 ' + cost + '）');
     d.mats[k] -= 5; d.gold -= cost; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('用 ' + MN[k] + ' ×5＋錢 ' + cost + ' 換到 ' + GIFT[r[0]]); }
@@ -57,5 +81,5 @@
   (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 80); const bs0 = B.start; B.start = function () { const enc = bs0.apply(this, arguments); if (enc && !enc.wb2 && !(enc.name || '').includes('失控')) G.STORY.later(120, () => { if (B.enc === enc && !(enc.name || '').includes('失控')) tryAssist(1); }); return enc; }; })();
   (function hkS() { if (!G.STORY || !G.STORY.step) return setTimeout(hkS, 80); const st0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { st0(); if (++tk % 60) return;
       chiefMark(); if (G.mode !== 'play' || (SC.def && SC.def.safe)) return; const n = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.train && Math.hypot(e.x - H.x, e.y - H.y) < 420).length; if (n >= 4) tryAssist(0); }; })();
-  G.YAFF = { aff, lvOf, addAff, GIFT, gem, chief, tryAssist, gifts };
+  G.YAFF = { aff, lvOf, addAff, GIFT, gem, chief, tryAssist, gifts, page };
 })();

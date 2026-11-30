@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.274.2  (2026-12-01)　UI v2：未開啟的圖與字往下
+ * Version : r3.275.0  (2026-12-01)　共鳴／玉銘只留在勾玉頁；分頁改頂列下拉
+ * 舊版    : r3.274.2  (2026-12-01)　UI v2：未開啟的圖與字往下
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：勾玉未解封只顯示「未開啟」
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字改成玩家用語
@@ -456,12 +457,13 @@
   /* 頁面 */
   const TABS = ['玉匣', '精煉', '製作', '共鳴', '玉銘', '夥伴'], PAGES = [boxTab, refineTab, craftTab, resoTab, insTab, partyTab];
   M.PAGE['勾玉'] = function (x, y, w, h) { data(); const s = S(); s.ro = 0; if (!data().on) return lockedPage(x, y, w, h);
-    const n = TABS.length, cw = Math.min(86, (w - 140 - 6 * (n - 1)) / n); TABS.forEach((t, i) => U.button(x + i * (cw + 6), y, cw, 28, t, () => { s.tab = i; }, i === s.tab ? 'main' : ''));
+    if (!G.UIV2) { const n = TABS.length, cw = Math.min(86, (w - 140 - 6 * (n - 1)) / n); TABS.forEach((t, i) => U.button(x + i * (cw + 6), y, cw, 28, t, () => { s.tab = i; }, i === s.tab ? 'main' : '')); }   /* r3.275.0：分頁改頂列下拉（M.OPTS） */
     TF('玉屑 ' + data().dust + (data().un.length ? '・未淨化 ' + data().un.length : ''), x + w - 4, y + 14, 130, 11, C.sub, 'right', 700);
     PAGES[s.tab](x, y + 36, w, h - 36); };
   if (M.GROUPS) { const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(q => q[1] === '勾玉')) g[1].push(['勾玉', '勾玉']); }
   /* 角色 › 狀態：共鳴、玉銘分頁（124_statui） */
-  (M.CTABX = M.CTABX || []).push(['共鳴', (x, y, w, h) => { S().ro = 1; resoTab(x, y, w, h); }], ['玉銘', (x, y, w, h) => insTab(x, y, w, h)]);
+  /* r3.275.0：共鳴、玉銘只留在 裝備›勾玉（狀態頁不再重複）；分頁改頂列下拉 */
+  if (M.OPTS) { const OP = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => S().tab || 0, set: j => { S().tab = j; } }; Object.defineProperty(M.OPTS, '勾玉', { configurable: true, enumerable: true, get: () => (data().on ? OP : null) }); }
   /* 鍛冶舖：鑲嵌勾玉彈窗 */
   function pickPop(it, close) { const m = data(), W2 = Math.min(560, G.LW - 60), H2 = Math.min(G.LH - 40, 340 * fs()), x = (G.LW - W2) / 2, y = (G.LH - H2) / 2, i = (it.sock || []).indexOf(null);
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits.length = 0; M.area.length = 0; U.hit(0, 0, G.LW, G.LH, close); U.box(x, y, W2, H2); U.hit(x, y, W2, H2, () => {});

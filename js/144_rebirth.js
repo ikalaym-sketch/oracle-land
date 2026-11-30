@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.205.0  (2026-11-28)　r3.205.0：內殿伊邪那美恢復待機動畫、面向主角；對話時不再多走出一個
+ * Version : r3.275.0  (2026-12-01)　轉生改成頁面：對話選「轉生」打開，保留項目勾選、難度、下一輪變化
+ * 舊版    : r3.205.0  (2026-11-28)　r3.205.0：內殿伊邪那美恢復待機動畫、面向主角；對話時不再多走出一個
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：伊邪那美的名字標籤移到頭上
  * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：內殿拿掉祈願石；伊邪那美縮小、固定站姿不再抖
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：內殿人物放大約 2 倍、鏡頭拉近
@@ -24,7 +25,7 @@
   const SC = G.SC, H = G.H, S = () => G.SAVE.data, F = () => G.SAVE.data.flags, say = (who, text) => ({ who, text }), act = fn => ({ do: fn });
   const ID = 'hub_shrine_inner', HIDDEN = ['yorimitsu', 'takemikazuchi', 'enno'], RBB = [0, 20, 50, 75, 100];
   const rbN = () => (S().rb && S().rb.n) || 0;
-  G.REBIRTH = { bonus: () => RBB[Math.min(4, rbN())], n: rbN };
+  G.REBIRTH = { bonus: () => RBB[Math.min(4, rbN())], n: rbN, page: () => page() };
   const cleared = () => !!F().gameClear || [0, 1, 2, 3, 4].some(i => G.GDIFF && G.GDIFF.cleared && G.GDIFF.cleared(i));
   /* ---------- 夥伴額外技能點 ---------- */
   (function hkP() { const PY = G.PARTY; if (!PY || !PY.earned) return setTimeout(hkP, 80); const e0 = PY.earned; PY.earned = id => e0(id) + (((S().rb || {}).pb || {})[id] || 0); })();
@@ -61,7 +62,29 @@
     G.DLG.start([say('伊邪那美', n ? '你又來了。第 ' + (n + 1) + ' 次的輪迴……還不夠嗎？' : '生與死的界線，我守了很久。你想再走一次這條路？'),
       say('伊邪那美', '轉生之後，一切從頭開始。你結下的緣、走過的路，都會歸於塵土。'),
       say('伊邪那美', '但你可以帶走一些東西——名物、隱藏夥伴、妖怪們的心意，還有夥伴們磨練出的技藝。'),
-      say('伊邪那美', '其餘的，你最多能選 ' + quota() + ' 項帶走。下一輪，敵人會更強（等級 +' + RBB[Math.min(4, n + 1)] + '，且不低於你）。')], pick); }
+      say('伊邪那美', '其餘的，你最多能選 ' + quota() + ' 項帶走。下一輪，敵人會更強（等級 +' + RBB[Math.min(4, n + 1)] + '，且不低於你）。'),
+      { choice: [{ label: '轉生', then: [act(() => G.STORY.later(1, page))] }, { label: '先不轉生', then: [] }] }]); }
+  /* r3.275.0：轉生頁（對話選「轉生」打開；按「轉生」再進最後確認對話） */
+  const KEEP = ['通關紀錄、轉生次數、設定', '名物裝備（放進背包）', '隱藏夥伴、妖怪的好感與禮物', '夥伴的技能點（下一輪變成額外點數）'];
+  function page() { const UV = G.UIV2; if (!SEL) { SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff; } if (!UV || !UV.openNpc) return pick();
+    UV.openNpc({ glyph: '殿', title: '內殿・轉生', right: () => '第 ' + (rbN() + 1) + ' 次轉生', draw(x, y, w, h) { const fs = G.FS(), C = UV.C, q = quota(), dn = DN(), cur = S().gdiff === undefined ? 1 : S().gdiff;
+      const lw = Math.floor((w - 8) * 0.48), rx = x + lw + 8, rw = w - lw - 8, P = 12, ph = 20 * fs, RH = Math.max(20, Math.min(26 * fs, (h - 2 * P - 2 * (ph + 6) - 8) / 8 - 2)), CK = Math.min(16 * fs, RH - 6);
+      UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
+      /* 左：保留 */
+      let yy = y + P; UV.plaque('保留', x + P, yy); yy += ph + 6;
+      KEEP.forEach((t, i) => { UV.row(i, x + P, yy, lw - 2 * P, RH, t); yy += RH + 2; }); yy += 8;
+      UV.plaque('保留項目', x + P, yy); G.txt('已選 ' + SEL.size + '／' + q, x + lw - P, yy + ph / 2 + 1, 12, SEL.size >= q ? C.RED : C.SUB, 'right', G.FONT, 700); yy += ph + 6;
+      CAT.forEach(([k, nm], i) => { const on = SEL.has(k); UV.zebra(i, x + P, yy, lw - 2 * P, RH); UV.check(x + P + 8, yy + (RH - CK) / 2, CK, on); G.txt(nm, x + P + 16 + CK, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, on ? 700 : 500);
+        G.MENU.hits.push({ x: x + P, y: yy, w: lw - 2 * P, h: RH, f: () => { if (SEL.has(k)) SEL.delete(k); else if (SEL.size < q) SEL.add(k); else G.UI.toast('最多選 ' + q + ' 項'); } }); yy += RH + 2; });
+      /* 右：下一輪 */
+      yy = y + P; UV.plaque('下一輪的難度', rx + P, yy); yy += ph + 6;
+      const items = dn.slice(0, 5).map((t, i) => { const off = i < cur || (i !== cur && !(G.GDIFF && G.GDIFF.open && G.GDIFF.open(i))); return { t, off }; });
+      UV.seg(rx + P, yy, rw - 2 * P, 32 * fs, items, DIF, i => { DIF = i; }); yy += 32 * fs + 4;
+      G.txt('只能選和這一輪一樣或更難的', rx + P, yy + 8 * fs, 11, C.SUB, 'left', G.FONT, 500); yy += 20 * fs;
+      UV.plaque('下一輪會變成', rx + P, yy); yy += ph + 6;
+      const lose = ['一般裝備'].concat(CAT.filter(([k]) => !SEL.has(k)).map(c => c[1]));
+      [['從哪裡開始', '序章', C.INK], ['敵人等級', '+' + RBB[Math.min(4, rbN() + 1)], C.RED], ['會失去', lose.join('、'), C.INK]].forEach(([l, v, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH, l, v, c); yy += RH + 2; });
+      const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '轉生', () => { G.MENU.close(); G.STORY.later(1, confirm2); }, 'main'); } }); }
   function pick() { const q = quota(), left = q - SEL.size;
     G.DLG.start([say('伊邪那美', '要帶走什麼？（還能選 ' + left + ' 項）'), { choice: CAT.map(([k, nm]) => ({ label: (SEL.has(k) ? '☑ ' : '☐ ') + nm, then: [act(() => { if (SEL.has(k)) SEL.delete(k); else if (SEL.size < q) SEL.add(k); else G.UI.toast('最多選 ' + q + ' 項'); G.STORY.later(1, pick); })] }))
       .concat([{ label: '下一步：選難度', then: [act(() => G.STORY.later(1, diff))] }, { label: '先不轉生', then: [] }]) }]); }
@@ -72,7 +95,7 @@
       say('', '【失去】主線與支線進度、章節、頭目紀錄、一般裝備、入住頭目' + (lose.length ? '、' + lose.join('、') : '') + '。'),
       say('', '難度：' + dn[DIF] + '　敵人等級 +' + RBB[Math.min(4, rbN() + 1)]),
       { choice: [{ label: '轉生', then: [act(() => G.STORY.later(1, confirm2))] }, { label: '重新選擇', then: [act(() => G.STORY.later(1, pick))] }, { label: '先不轉生', then: [] }] }]); }
-  function confirm2() { G.DLG.start([say('伊邪那美', '……最後一次。踏進黃泉之門，就回不了頭了。'), { choice: [{ label: '我確定', then: [act(doRebirth)] }, { label: '再想想', then: [] }] }]); }
+  function confirm2() { G.DLG.start([say('伊邪那美', '……最後一次。踏進黃泉之門，就回不了頭了。'), { choice: [{ label: '我確定', then: [act(doRebirth)] }, { label: '再想想', then: [act(() => G.STORY.later(1, page))] }] }]); }
   /* ---------- 執行 ---------- */
   function doRebirth() { const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
     for (const id in (od.comp || {})) { if (HIDDEN.includes(id)) continue; try { pb[id] = PY && PY.earned ? PY.earned(id) : 0; } catch (e) {} }
