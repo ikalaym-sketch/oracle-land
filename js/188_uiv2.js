@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.275.2  (2026-12-01)　分段鈕字固定中字
+ * Version : r3.277.2  (2026-12-01)　夥伴詳細視窗加「專長」分頁
+ * 舊版    : r3.275.2  (2026-12-01)　分段鈕字固定中字
  * 舊版    : r3.275.1  (2026-12-01)　軍備視窗最後畫
  * 舊版    : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
  * 舊版    : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
@@ -149,7 +150,13 @@
         raw(() => { G.txt(KN[k], cols[0], yy + RH / 2, 12, SUB, 'left', G.FONT, 500); G.txt(fmt(k, b), cols[1], yy + RH / 2, 13, INK, 'right', G.FONT, 600);
           G.txt(Math.abs(g) < 0.05 ? '—' : (g > 0 ? '+' : '') + fmt(k, g), cols[2], yy + RH / 2, 13, Math.abs(g) < 0.05 ? '#8a765e' : '#2f6b36', 'right', G.FONT, 700); G.txt(fmt(k, t), cols[3], yy + RH / 2, 13, INK, 'right', G.FONT, 800); }); yy += RH; });
       ctx.restore(); if (tot > vh && (M.scroll.pop || 0) < tot - vh - 2) UV.more(x + LWc + 2, y + H - 4, W - LWc - 4); }
-    else { const PY = G.PARTY, s = PY.stats(P.id);
+    else { const PY = G.PARTY, s = PY.stats(P.id), SPC = PY.SPEC && PY.SPEC[P.id];
+      if (SPC) { UV.seg(rx, yy, Math.min(200, rw - 44), 30, ['資料', '專長'].map(t => ({ t })), P.tab || 0, i => { P.tab = i; }); yy += 36; }   /* r3.277.2：專長從屬性頁移到這裡 */
+      if (SPC && P.tab === 1) { const lv = (PY.data(P.id) || {}).lv || 1;
+        SPC.forEach((q, i) => { const need = i ? 50 : 20, on = lv >= need; UV.plaque((i ? '專長二' : '專長一') + '　' + q[0], rx, yy, 12);
+          raw(() => { if (!on) G.txt('Lv ' + need + ' 開啟', rx + rw - 8, yy + 10 * fs(), 11, '#8a765e', 'right', G.FONT, 700); ctx.font = `500 ${12 * fs()}px ${G.FONT}`; let ly = yy + 34 * fs();
+            for (const l of G.wrap(q[1], rw - 16)) { G.txt(l, rx + 8, ly, 12, on ? INK : '#8a765e', 'left', G.FONT, on ? 600 : 500); ly += 18 * fs(); } yy = ly + 8; }); });
+        return; }
       UV.plaque('能力', rx, yy, 12); yy += 26 * fs();
       row2(0, ['生命', String(Math.round(s.hp))], ['攻擊', String(Math.round(s.atk))]); row2(1, ['防禦', String(Math.round(s.def))], ['會心率', (s.crit || 0).toFixed(0) + '%']);
       yy += 6; UV.plaque('招式', rx, yy, 12); yy += 26 * fs();

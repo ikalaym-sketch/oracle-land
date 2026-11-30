@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 187_norm2.js
- * Version : r3.272.0  (2026-11-30)　受擊三級：輕受擊不打斷第二下；重擊取消還沒出的第二下；破韌／倒地整招中斷
+ * Version : r3.277.2  (2026-12-01)　頭目飛行物打中、飛完或戰鬥結束就消失
+ * 舊版    : r3.272.0  (2026-11-30)　受擊三級：輕受擊不打斷第二下；重擊取消還沒出的第二下；破韌／倒地整招中斷
  * 舊版    : r3.270.1  (2026-11-30)　震地的地裂改用該頭目自己的圖集（酒吞、大禍津日神原本找不到圖）
  * 舊版    : r3.270.0  (2026-11-30)　普攻 A／B 套用到全部章節頭目、其他頭目與封務眾；新增衝撞、直線光束、召喚部下（鐵藏火槍兵）、咬中纏住（土蜘蛛）；大禍津日神依型態換招
  * 舊版    : r3.269.0  (2026-11-30)　新增。普攻 A／B 與二連（樣板：鎌鼬三兄弟、鬼王、河童大將）、頭目強制出招、一般怪二連
@@ -81,7 +82,7 @@
     debris(x, y, k, 16); G.SC.shake = Math.max(G.SC.shake || 0, 8); if (A.inCircle(x, y, k * 1.7)) A.hit(e, 1.25); }
   function projFrom(e, d) { const k = big(e), sx = e.x + e.face * k * 0.6, sy = e.y - k * 0.5, tx = H.x, ty = H.y - hk(H.y) * 0.45, L = Math.hypot(tx - sx, ty - sy) || 1, sp = hk(H.y) * 0.16, life = Math.max(12, Math.min(90, Math.round(L / sp) + 8));
     const ux = (tx - sx) / L, uy = (ty - sy) / L, p = { e, x: sx, y: sy, t: 0, life, hit: 0 };
-    if (AF()) AF().play(d.fx[0], d.fx[1], { at: u => { const q = Math.min(u, life); return [sx + ux * sp * q, sy + uy * sp * q, 0]; }, size: k * 0.9, by: 'w', flip: ux < 0, tpf: 3, loop: 99, fade: 4 });
+    if (AF()) AF().play(d.fx[0], d.fx[1], { at: u => { if (u > life || p.hit || p.gone) return null; return [sx + ux * sp * u, sy + uy * sp * u, 0]; }   /* r3.277.2：打中、飛完或戰鬥結束就消失（原本 loop 99 次停在終點） */, size: k * 0.9, by: 'w', flip: ux < 0, tpf: 3, loop: 99, fade: 4 });
     J.push({ k: 'proj', p, ux, uy, sp }); }
   function beamWarn(e, m) { const k = big(e), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 6; m.bx = e.x + Math.cos(a) * L; m.by = e.y + Math.sin(a) * L * 0.6; A.lane(e.x, e.y, m.bx, m.by, k * 0.6, m.W || S(0.6)); }
   function beamFire(e, d, m) { const k = big(e), ang = Math.atan2(m.by - e.y, m.bx - e.x), mx = (e.x + m.bx) / 2, my = (e.y + m.by) / 2 - k * 0.4;
@@ -121,7 +122,7 @@
   /* 延後第二下與飛行物（每格） */
   function tick() { const B = G.BOSS; for (const j of J) { j.t--;
       const e = j.e || (j.p && j.p.e), live = e && e.st !== 'dead' && B.enc && !B.enc.done;
-      if (!live) { j.dead = 1; continue; }
+      if (!live) { j.dead = 1; if (j.p) j.p.gone = 1; continue; }
       if (j.k === 'proj') { const p = j.p; p.t++; p.x += j.ux * j.sp; p.y += j.uy * j.sp; if (!p.hit && A.inCircle(p.x, p.y + hk(H.y) * 0.45, hk(H.y) * 0.5)) { p.hit = 1; A.hit(e, 1.0); } if (p.t >= p.life) j.dead = 1; continue; }
       if (j.k === 'beam') { if (j.t === j.warn) { j.m = {}; beamWarn(e, j.m); } if (j.t <= 0) { j.dead = 1; beamFire(e, j.d, j.m); } continue; }
       if (j.k === 'again') { const d = j.d;

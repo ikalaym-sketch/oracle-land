@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 51_party_grow.js
- * Version : r3.275.2  (2026-12-01)　心事分頁的夥伴清單只放名字
+ * Version : r3.277.2  (2026-12-01)　技能樹：拿掉「使用中」、說明只留一行；按鈕改「學習」「重置」
+ * 舊版    : r3.275.2  (2026-12-01)　心事分頁的夥伴清單只放名字
  * 舊版    : r3.274.0  (2026-12-01)　UI v2：夥伴頁照設計稿重排（清單圓形頭像＋出戰牌、資料頁三數值＋招式牌＋出戰位＋詳細；分頁移到頂列；切磋／重置移到技能樹）
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：標籤改漆木小牌、「招式」改看板、選中的夥伴加朱紅細條
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：資料頁右下加「詳細」（詳細視窗）
@@ -177,22 +178,20 @@
       if (on) U.button(cx + cw - 110, by, 96, 30, '詳細', () => UV.openPop('partner', id), 'main');
       G.FS = F0;
     } else if (tab === 1) {
-      const tr = T[id], colW = (cw - 30) / 2, seln = M.sel.pnode, nh = Math.max(22, Math.min(40, (y + h - 58 - (y0 + 16)) / 6 - 3));
-      G.txt('可用技能點 ' + PY.free(id), cx + cw - 14, y0 + 6, 12, PY.free(id) > 0 ? '#ffd65a' : C.sub, 'right', G.FONT_S, 900);
-      ['A', 'B'].forEach((p, pi) => { const bx = cx + 10 + pi * (colW + 10); G.txt(String(tr[p]).replace(/・/g, '　'), bx + 4, y0 + 6, 12, C.gold, 'left', G.FONT_S, 900);
+      const tr = T[id], colW = (cw - 30) / 2, seln = M.sel.pnode, DH = Math.max(54, 50 * fs()), nh = Math.max(22, Math.min(40, (y + h - DH - 4 - (y0 + 16)) / 6 - 3)), UVf = G.UIV2 && G.UIV2.fit;
+      { const t = '技能點 ' + PY.free(id); G.txt(t, cx + cw - 14, y0 + 6, 12, PY.free(id) > 0 ? '#ffd65a' : C.sub, 'right', G.FONT_S, 900); }
+      ['A', 'B'].forEach((p, pi) => { const bx = cx + 10 + pi * (colW + 10); G.txt(String(tr[p]).split('・')[0], bx + 4, y0 + 6, 12, C.gold, 'left', G.FONT_S, 900);   /* r3.277.2：路線名只留前兩字，不擠到技能點 */
         for (let i = 1; i <= 6; i++) { const k = p + i, nd = tr.n[k], L = PY.nodeLv(id, k), mx = maxOf(id, k), by = y0 + 14 + (i - 1) * (nh + 3), ok = !PY.canLearn(id, k) || L > 0, eq = nd.ch !== 'p' && c.sel[nd.ch] === k;
           U.box(bx, by, colW, nh, k === seln ? 'rgba(120,80,30,.55)' : L ? 'rgba(40,60,40,.8)' : 'rgba(22,15,19,.9)', eq ? '#ffd65a' : ok ? 'rgba(227,194,122,.5)' : 'rgba(120,120,120,.3)');
-          { const cwid = chip(nd.ch === 'p' ? '被動' : CHN[nd.ch] || '招式', bx + 6, by + nh / 2, nd.ch === 'p' ? '#b9ad98' : CHC[nd.ch] || '#6fb0f0', L > 0); G.txt(nd.n, bx + 12 + cwid, by + nh / 2 + 1, 12, L ? '#fff3d6' : ok ? C.sub : C.dim, 'left', G.FONT_S, 900);
-            const pr = 3 * fs(), px0 = bx + colW - 8 - mx * (pr * 2 + 3); for (let q = 0; q < mx; q++) { ctx.beginPath(); ctx.arc(px0 + q * (pr * 2 + 3) + pr, by + nh / 2, pr, 0, 6.283); ctx.fillStyle = q < L ? '#7fd36b' : 'rgba(255,255,255,.16)'; ctx.fill(); }
-            if (eq) G.txt('使用中', px0 - 6, by + nh / 2 + 1, 10, '#ffd65a', 'right', G.FONT, 800); }
+          { const cwid = chip(nd.ch === 'p' ? '被動' : CHN[nd.ch] || '招式', bx + 6, by + nh / 2, nd.ch === 'p' ? '#b9ad98' : CHC[nd.ch] || '#6fb0f0', L > 0); const pr = 2.6, px0 = bx + colW - 8 - mx * (pr * 2 + 2); { const [nt, ns] = UVf ? UVf(nd.n, px0 - 6 - (bx + 12 + cwid), 12, 900) : [nd.n, 12]; G.txt(nt, bx + 12 + cwid, by + nh / 2 + 1, ns, L ? '#fff3d6' : ok ? C.sub : C.dim, 'left', G.FONT_S, 900); } for (let q = 0; q < mx; q++) { ctx.beginPath(); ctx.arc(px0 + q * (pr * 2 + 2) + pr, by + nh / 2, pr, 0, 6.283); ctx.fillStyle = q < L ? '#7fd36b' : 'rgba(255,255,255,.16)'; ctx.fill(); }
+            void eq; }   /* r3.277.2：裝配中只用金框表示，不寫「使用中」 */
           U.hit(bx, by, colW, nh, () => { M.sel.pnode = k; }); } });
-      if (seln && tr.n[seln]) { const nd = tr.n[seln], L = PY.nodeLv(id, seln), why = PY.canLearn(id, seln), by = y + h - 54;
-        U.box(cx + 8, by - 4, cw - 16, 54, 'rgba(10,8,10,.96)'); G.txt(nd.n + '（' + (nd.ch === 'p' ? '被動' : { autonomous: '自主', command: '指令', smallCombo: '小連攜', grandCombo: '大連攜' }[nd.ch]) + '）', cx + 16, by + 10, 12, C.gold, 'left', G.FONT_S, 900);
+      if (seln && tr.n[seln]) { const nd = tr.n[seln], L = PY.nodeLv(id, seln), why = PY.canLearn(id, seln), by = y + h - DH;
+        U.box(cx + 8, by - 4, cw - 16, DH, 'rgba(10,8,10,.96)'); G.txt(nd.n + '（' + (nd.ch === 'p' ? '被動' : { autonomous: '自主', command: '指令', smallCombo: '小連攜', grandCombo: '大連攜' }[nd.ch]) + '）', cx + 16, by + 10, 12, C.gold, 'left', G.FONT_S, 900);
         const tw = cw - 216, dt = PY.nodeText ? PY.nodeText(id, seln) : [nd.d, nd.d5 || ''], fit = t => { ctx.font = `500 ${10 * G.FS()}px ${G.FONT}`; if (ctx.measureText(t).width <= tw) return t; while (t.length > 4 && ctx.measureText(t + '…').width > tw) t = t.slice(0, -1); return t + '…'; };   // r3.59.0：說明由招式資料算出（目前／滿級兩行）
-        G.txt(fit(dt[0]), cx + 16, by + 26, 10, C.ink, 'left', G.FONT, 500); if (dt[1]) G.txt(fit(dt[1]), cx + 16, by + 40, 10, L >= 5 ? '#f3d98a' : C.sub, 'left', G.FONT, 500);
-        if (why && why !== '已滿級') { const nw = ctx.measureText(nd.n).width; G.txt(why, cx + 120 + nw, by + 10, 10, '#e88', 'left'); }
-        U.button(cx + cw - 186, by + 6, 80, 36, why ? (why === '已滿級' ? '已滿級' : '無法學習') : '學習 +1', () => PY.learn(id, seln), why ? '' : 'main');
-        if (nd.ch !== 'p' && L > 0) U.button(cx + cw - 100, by + 6, 86, 36, c.sel[nd.ch] === seln ? '改回基礎' : '裝配', () => { c.sel[nd.ch] = c.sel[nd.ch] === seln ? null : seln; G.SAVE.markDirty(); }); }
+        if (why && why !== '已滿級') G.txt(fit(why), cx + 16, by + 14 + 18 * fs(), 11, '#e07a5a', 'left', G.FONT, 700); else G.txt(fit(dt[0]), cx + 16, by + 14 + 18 * fs(), 11, C.ink, 'left', G.FONT, 500);   /* r3.277.2：只留一行：學不了寫原因，其他寫目前效果 */
+        U.button(cx + cw - 186, by + (DH - 44) / 2, 80, 36, why ? (why === '已滿級' ? '已滿級' : '無法學習') : '學習', () => PY.learn(id, seln), why ? '' : 'main');
+        if (nd.ch !== 'p' && L > 0) U.button(cx + cw - 100, by + (DH - 44) / 2, 86, 36, c.sel[nd.ch] === seln ? '重置' : '裝配', () => { c.sel[nd.ch] = c.sel[nd.ch] === seln ? null : seln; G.SAVE.markDirty(); }); }
       if (!seln) { const safe = G.SC.def && (G.SC.def.safe || /^hub_|^T_/.test(G.SC.id));   /* r3.274.0：切磋、重置移到技能樹 */
         U.button(cx + 14, y + h - 38, 176, 30, c.prac ? '切磋（任一素材 ×10）' : '首次切磋（技能點 +1）', () => { if (!safe) { G.UI.toast('在神社或城鎮才能切磋'); return; }
           if (!c.prac) { c.prac = 1; G.SAVE.markDirty(); G.UI.toast(def.name + '：切磋完成，技能點 +1'); return; }

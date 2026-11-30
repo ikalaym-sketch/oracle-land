@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.266.1  (2026-11-30)　夥伴圖集的站位跟出戰同一身高基準（任務站位原本大 38～52%）
+ * Version : r3.277.2  (2026-12-01)　一般妖怪打中後無敵 0.67→0.23 秒；同一格被圍攻最多算 3 下；普攻擊退加大
+ * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集的站位跟出戰同一身高基準（任務站位原本大 38～52%）
  * 舊版    : r3.265.0  (2026-11-30)　妖怪頭上血條比例夾 0～1；拿掉塗壁、僧兵等手動動作倍率（出手、受擊時突然變大）；精英放大只算一次（上限原體型 ×1.35）
  * 舊版    : r3.234.0  (2026-11-28)　r3.234.0：妖怪死後不再延遲很久才消失（倒地停留和攻擊停格共用同一個變數）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：狒狒體型 1.35 → 1.0
@@ -327,11 +328,13 @@ G.ONI_RATIO = 1.38;
   function eRec(e, a, b, c, d) { const u = G.enemyUnit(e.type); if (!u) return null; const X = u.act; return X[a] || (b && X[b]) || (c && X[c]) || (d && X[d]) || null; }
   /* 頭目等外部招式打到主角：atk＝攻擊力（已乘倍率）；回傳是否命中 */
   G.DEFK = () => 60 + 9 * ((G.RPG && G.RPG.d().lv || 1) - 1);   // r3.53.0：防禦常數隨主角等級成長（原固定 60，後期幾乎不掉血）
+  /* r3.277.2：同一格被幾隻同時打中，最多算 3 下（原本第一下之後全被無敵擋掉，圍攻只掉一下） */
+  const iOK = () => H.inv <= 0 || (H._iT === G.t && (H._iN || 0) < 3), iMark = () => { if (H._iT === G.t) H._iN = (H._iN || 0) + 1; else { H._iT = G.t; H._iN = 1; } };
   G.hurtHero = function (atk, srcX) {
-    if (H.inv > 0 || H.hp <= 0 || cheat('god')) return false;
+    if (!iOK() || H.hp <= 0 || cheat('god')) return false; iMark();
     const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, fr = Math.sign(srcX - H.x) === H.face, gd = H.guard && fr;
     let d = Math.max(1, Math.round(atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (gd ? 0.3 : 1)));
-    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } H.hp = Math.max(0, H.hp - d); H.inv = 40; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
+    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } H.hp = Math.max(0, H.hp - d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
     if (gd) G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4);
     else if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = Math.sign(srcX - H.x) || H.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }
     G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; return true;
@@ -361,10 +364,10 @@ G.ONI_RATIO = 1.38;
         if (T !== H) { const px = (T.x - e.x) * e.face; if (px > -10 && px < reach && Math.abs(T.y - e.y) < 30) G.PARTY.hurt(T, e.atk, e.x, e); }
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard) {   // 架勢中：格擋＋反擊
           if (G.GROW) G.GROW.onGuard(e); if (!(G.SKB && G.SKB.counter(e))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4); G.damageOni(e, 2.2, true); e.stun = 40; G.hitstop = 6; SC.shake = 6; } }
-        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.inv <= 0 && !cheat('god')) {
-          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2))), d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = 40; if (G.GROW) G.GROW.onHurt(d, e); G.AU && G.AU.sfx('hurt');
+        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god')) { iMark();
+          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2))), d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
-          G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.55 : 0.28); } } }
+          G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 70 + Math.random() * 70; }
     }
   };

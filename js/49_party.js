@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.251.0  (2026-11-28)　r3.251.0：夥伴戰鬥中調位置不再原地左右掉頭（面向敵人、左右差很小不轉、轉身延遲 0.2 秒）
+ * Version : r3.277.2  (2026-12-01)　沒有夥伴出戰時清掉夥伴留下的擋格、霸體、護陣（原本一直不掉血、不會被擊退）
+ * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：夥伴戰鬥中調位置不再原地左右掉頭（面向敵人、左右差很小不轉、轉身延遲 0.2 秒）
  * 舊版    : r3.223.0  (2026-11-28)　r3.223.0：汐音移動改用滑行／衝刺動作
  * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：夥伴跟隨主角裝備 60%、升階改 Lv25／50 並加能力
  * 舊版    : r3.144.0  (2026-11-27)　r3.144.0：夥伴放招的名字改成左邊頭像血條旁的泡泡（統一字色、無符號；大連攜外框閃一下），頭上的字拿掉
@@ -53,6 +54,7 @@
       let P = PY.list.find(q => q.id === id); if (!P) { P = make(id, H.x - H.face * (40 + i * 30), H.y + 6 + i * 10); PY.load(id); }
       P.slot = i; keep.push(P); }
     PY.list = keep; for (const P of PY.list) if (!P.r) play(P, 'idle', true);
+    if (PY.hg && PY.hg.P && !keep.includes(PY.hg.P)) PY.hg = null; PY.zones = PY.zones.filter(Z => !Z.P || keep.includes(Z.P));
   };
   PY.load = id => { const def = PY.DEF[id]; if (!def) return Promise.resolve(); const P = PY.list.find(q => q.id === id);
     return Promise.all([A.load(def.unit(P || { id })), def.fx ? A.load(def.fx).catch(() => {}) : 0]).catch(e => err('load ' + id, e)); };
@@ -172,7 +174,7 @@
     if ((P.clip === 'walk' || P.clip === 'run') && P.mvT > 0) { P.mvT--; P.ms += TK * 0.7; return; }
     if (P.clip !== 'idle') { play(P, 'idle', true); P.clipT = 0; } P.ms += TK; }
   let hx0 = null, hy0 = 0; PY.hv = 0;
-  PY.step = function () { if (!PY.list.length) return; tick++;
+  PY.step = function () { if (!PY.list.length) { PY.hg = null; PY.armorT = 0; PY.healWin = 0; if (PY.zones.length) PY.zones.length = 0; return; } tick++;   /* r3.277.2：沒有夥伴出戰時，夥伴留下的擋格、霸體、護陣立刻清掉（原本不會倒數，主角一直不掉血） */
     const hv = hx0 === null ? 0 : Math.hypot(H.x - hx0, H.y - hy0); hx0 = H.x; hy0 = H.y; PY.hv = hv > 40 ? 0 : PY.hv * 0.7 + hv * 0.3;   // 主角實際移速（平滑；換場瞬移不算）
     for (const P of PY.list) { try { step(P); } catch (x) { err('step ' + P.id, x); } }
     for (let i = PY.pend.length - 1; i >= 0; i--) { const q = PY.pend[i]; if (--q.n > 0) continue; PY.pend.splice(i, 1); if (q.P.st !== 'down' && PY.list.includes(q.P)) try { G.PEV.run(q.P, q.ev, q.c); } catch (x) { err('pend', x); } }
