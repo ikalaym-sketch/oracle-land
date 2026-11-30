@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.272.0  (2026-11-30)　過場走位：換地圖後舊過場作廢；主角被擋住 0.5 秒沒移動就算到位（原本最多卡 7 秒，期間全場停住）
+ * Version : r3.277.0  (2026-12-01)　小雪開場白改成自然的問候
+ * 舊版    : r3.272.0  (2026-11-30)　過場走位：換地圖後舊過場作廢；主角被擋住 0.5 秒沒移動就算到位（原本最多卡 7 秒，期間全場停住）
  * 舊版    : r3.265.0  (2026-11-30)　跳過序章：白丸還沒登場就演變身會卡住（取空值座標）→ 變身前先補上白丸；互動名牌依角色實際身高放到頭上
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：阿松、勘婆、鐵心的閒話依章節更換
  * 舊版    : r3.212.0  (2026-11-28)　r3.212.0：權爺的閒話依章節更換（第 2～12 章各三句）
@@ -260,7 +261,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         const xue = npc('xue', '小雪', 'xue_stand', -1); G.NPC.push(xue, npc('gen', '權爺', 'archive_stand', 1, 60));
         if (!F().prologue) prologue(xue);
         marks = [
-          { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([{ who: '小雪', text: '神社的事交給我。要奉納嗎？' }, { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
+          { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([{ who: '小雪', text: '蒼真。……今天也平安回來了呢。' }, { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
           { id: 'gen', node: 'archive_stand', dx: 60, label: '權爺', when: () => F().prologue, run: () => F().gen ? again('權爺') : G.DLG.start(T.gen, () => { F().gen = true; gift(80, 1, 1); }) },
           { id: 'archive', node: 'archive_stand', dx: -40, label: '尋人告示', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.archive, () => { F().archive = true; }) },
           { id: 'hall', node: 'hall_stand', label: '拜殿', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.hall, () => { G.H.hp = G.H.hpMax; }) }

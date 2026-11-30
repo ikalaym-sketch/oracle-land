@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 126_peak.js
- * Version : r3.261.0  (2026-11-29)　r3.261.0：修練一律可升到 10 級（6～10 級每級 2 個技能點）；重置時分開退技能點／巔峰點數
+ * Version : r3.277.0  (2026-12-01)　拿掉小雪的巔峰點數重置（G01）
+ * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：修練一律可升到 10 級（6～10 級每級 2 個技能點）；重置時分開退技能點／巔峰點數
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：Lv10 提示加極名稱
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：天命頁移到 角色 › 修練 的分類「天命」
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能 Lv6～10 改用一般技能點（不再用巔峰點數），洗點不再動武器技能
@@ -108,7 +109,7 @@
     r.gold -= c; if (!c) r.ppWeek = week(); r.fate = {}; for (const k in r.train || {}) if (r.train[k] > 5) r.train[k] = 5;
     r.pp = pp() + n; R.recalc(); dirty(); G.UI.toast('巔峰點數已重置，退回 ' + n + ' 點' + (c ? '（花費 ' + c + '）' : '（本週免費）')); }
   (function sh() { const F = G.FORGE; if (!F || !F.shrineCh) return setTimeout(sh, 50); const s0 = F.shrineCh.bind(F);
-    F.shrineCh = function () { const L = s0.apply(this, arguments) || []; if ((d().pk || 0) > 0) { const c = ppResetCost(); L.push({ label: '巔峰點數重置（' + (c ? c + ' 錢' : '本週免費') + '）', then: [{ do: ppReset }] }); } return L; }; })();
+    F.shrineCh = function () { return s0.apply(this, arguments) || []; }; void ppReset; void ppResetCost; })();   /* r3.277.0：G01 取消巔峰重置（小雪不再提供） */
   /* r3.148.0：統御 Lv10＝大連攜集氣 +15%（夥伴集氣條增加時多加 15%） */
   (function lk() { if (!G.lootStep) return setTimeout(lk, 100); const ls0 = G.lootStep; G.lootStep = function () { const r = ls0.apply(this, arguments), L = (G.PARTY && G.PARTY.list) || [], on = fl('command') >= 10;   /* 每格比對集氣量，增加的部分多加 15% */
       for (const P of L) { if (on && P._lk != null && P.link > P._lk && P.link < 100) P.link = Math.min(100, P.link + (P.link - P._lk) * 0.15); P._lk = P.link; } return r; }; })();
@@ -122,7 +123,7 @@
   if (M && M.GROUPS && M.PAGE) {   /* r3.250.0：天命改放在 修練 的分類最後一格（不再是角色的子分頁） */
     M.PAGE['天命'] = function (x, y, w, h) { const U = M.ui, r = d(), RH = 58 * fs(), on = (r.pk || 0) > 0;
       U.box(x, y, w, h); const pk = G.ICO && G.ICO.drawC('ico_peak', x + 24, y + 18, 26) ? 26 : 0; G.txt('巔峰點數 ' + pp() + '　（巔峰 ' + (r.pk || 0) + '・已用 ' + spentPP() + '）', x + 14 + pk, y + 18, 13, pp() ? '#8fd38f' : C.sub, 'left', G.FONT_S, 900);
-      G.txt(on ? '每級 3 點・最多 10 級・重置找神社小雪' : '角色 Lv100 後升巔峰等級才會得到巔峰點數', x + w - 14, y + 18, 10, C.dim, 'right', G.FONT, 500);
+      G.txt(on ? '每級 3 點・最多 10 級' : '角色 Lv100 後升巔峰等級才會得到巔峰點數', x + w - 14, y + 18, 10, C.dim, 'right', G.FONT, 500);
       const off = U.scrollArea('fate', x, y + 34, w, h - 38, FATE.length * RH + 8); U.clip(x, y + 34, w, h - 38); let yy = y + 38 + off;
       for (const f of FATE) { const L = fl(f[0]), mx = L >= 10;
         ctx.fillStyle = 'rgba(255,255,255,.03)'; G.rr(x + 8, yy, w - 16, RH - 6, 6); ctx.fill();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.275.2  (2026-12-01)　難度鈕固定中字
+ * Version : r3.277.0  (2026-12-01)　伊邪那美台詞重寫（跟寶珠、被忘記的故事接上），拿掉第幾次轉生
+ * 舊版    : r3.275.2  (2026-12-01)　難度鈕固定中字
  * 舊版    : r3.275.0  (2026-12-01)　轉生改成頁面：對話選「轉生」打開，保留項目勾選、難度、下一輪變化
  * 舊版    : r3.205.0  (2026-11-28)　r3.205.0：內殿伊邪那美恢復待機動畫、面向主角；對話時不再多走出一個
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：伊邪那美的名字標籤移到頭上
@@ -58,17 +59,20 @@
   const DN = () => (G.GDIFF || []).map ? G.GDIFF.map(x => x.n) : ['輕鬆', '普通', '困難', '修羅', '無間'];
   let SEL = null, DIF = 1;
   function ritual() {
-    if (!cleared()) return G.DLG.start([say('伊邪那美', '……你的這一輪，還沒有走到盡頭。'), say('伊邪那美', '等你立下最後的約定，再來找我。')]);
-    const n = rbN(); SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff;
-    G.DLG.start([say('伊邪那美', n ? '你又來了。第 ' + (n + 1) + ' 次的輪迴……還不夠嗎？' : '生與死的界線，我守了很久。你想再走一次這條路？'),
-      say('伊邪那美', '轉生之後，一切從頭開始。你結下的緣、走過的路，都會歸於塵土。'),
-      say('伊邪那美', '但你可以帶走一些東西——名物、隱藏夥伴、妖怪們的心意，還有夥伴們磨練出的技藝。'),
-      say('伊邪那美', '其餘的，你最多能選 ' + quota() + ' 項帶走。下一輪，敵人會更強（等級 +' + RBB[Math.min(4, n + 1)] + '，且不低於你）。'),
-      { choice: [{ label: '轉生', then: [act(() => G.STORY.later(1, page))] }, { label: '先不轉生', then: [] }] }]); }
+    /* r3.277.0：台詞重寫（伊邪那美＝第一個守珠巫女；轉生＝把時間的線捲回去，世界會忘記這一趟） */
+    if (!cleared()) return G.DLG.start([say('伊邪那美', '……寶珠還在哭。你的路，還沒走到盡頭。'), say('伊邪那美', '等這一場約定有了結果，再來找我。')]);
+    const met = rbN() > 0; SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff;
+    G.DLG.start([say('伊邪那美', met ? '……是你。黃泉很少有人記得回來的路。' : '你走進來了。這裡很久沒有活人的腳步聲。'),
+      say('伊邪那美', '寶珠安靜下來了。可是被忘記的東西，從來不會真的消失——它們只是沉進了黃泉，沉在我身邊。'),
+      say('伊邪那美', '我可以把時間的線捲回去，讓你回到旅途開始的那一天。'),
+      say('伊邪那美', '回去以後，你結下的緣、走過的路，這個世界都會忘記。……就像當年，它忘記了我。'),
+      say('伊邪那美', '但我記得。你想帶走的東西，我替你收著，放回你的手心。'),
+      say('伊邪那美', '只是，大禍津日也會記得你。這一次，它會醒得更早，下手也更重。'),
+      { choice: [{ label: '請把線捲回去', then: [act(() => G.STORY.later(1, page))] }, { label: '我還想留在這裡', then: [say('伊邪那美', '……那就去吧。被記得的日子，要好好過。')] }] }]); }
   /* r3.275.0：轉生頁（對話選「轉生」打開；按「轉生」再進最後確認對話） */
-  const KEEP = ['通關紀錄、轉生次數、設定', '名物裝備（放進背包）', '隱藏夥伴、妖怪的好感與禮物', '夥伴的技能點（下一輪變成額外點數）'];
+  const KEEP = ['走過的結局、設定', '名物裝備（放進背包）', '隱藏夥伴、妖怪的好感與禮物', '夥伴的技能點（下一輪變成額外點數）'];
   function page() { const UV = G.UIV2; if (!SEL) { SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff; } if (!UV || !UV.openNpc) return pick();
-    UV.openNpc({ glyph: '殿', title: '內殿・轉生', right: () => '第 ' + (rbN() + 1) + ' 次轉生', draw(x, y, w, h) { const fs = G.FS(), C = UV.C, q = quota(), dn = DN(), cur = S().gdiff === undefined ? 1 : S().gdiff;
+    UV.openNpc({ glyph: '殿', title: '內殿・轉生', draw(x, y, w, h) { const fs = G.FS(), C = UV.C, q = quota(), dn = DN(), cur = S().gdiff === undefined ? 1 : S().gdiff;
       const lw = Math.floor((w - 8) * 0.48), rx = x + lw + 8, rw = w - lw - 8, P = 12, ph = 20 * fs, RH = Math.max(20, Math.min(26 * fs, (h - 2 * P - 2 * (ph + 6) - 8) / 8 - 2)), CK = Math.min(16 * fs, RH - 6);
       UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
       /* 左：保留 */
@@ -96,7 +100,7 @@
       say('', '【失去】主線與支線進度、章節、頭目紀錄、一般裝備、入住頭目' + (lose.length ? '、' + lose.join('、') : '') + '。'),
       say('', '難度：' + dn[DIF] + '　敵人等級 +' + RBB[Math.min(4, rbN() + 1)]),
       { choice: [{ label: '轉生', then: [act(() => G.STORY.later(1, confirm2))] }, { label: '重新選擇', then: [act(() => G.STORY.later(1, pick))] }, { label: '先不轉生', then: [] }] }]); }
-  function confirm2() { G.DLG.start([say('伊邪那美', '……最後一次。踏進黃泉之門，就回不了頭了。'), { choice: [{ label: '我確定', then: [act(doRebirth)] }, { label: '再想想', then: [act(() => G.STORY.later(1, page))] }] }]); }
+  function confirm2() { G.DLG.start([say('伊邪那美', '線一旦捲回去，就解不開了。'), say('伊邪那美', '……閉上眼睛。醒來的時候，你會聽見神社的鈴聲。'), { choice: [{ label: '閉上眼睛', then: [act(doRebirth)] }, { label: '再想一想', then: [act(() => G.STORY.later(1, page))] }] }]); }
   /* ---------- 執行 ---------- */
   function doRebirth() { const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
     for (const id in (od.comp || {})) { if (HIDDEN.includes(id)) continue; try { pb[id] = PY && PY.earned ? PY.earned(id) : 0; } catch (e) {} }
@@ -112,7 +116,7 @@
     if (SEL.has('money')) for (const k of ['gold', 'mats', 'dm', 'yg', 'cons']) if (od[k] !== undefined) d[k] = od[k];
     /* 第二輪起勾玉直接開放：129 canOpen 讀 flags.gameClear（已保留） */
     d.uid = Math.max(d.uid || 2, od.uid || 2); G.SAVE.dirty = true; G.SAVE.flush();
-    G.UI.banner('轉生', '第 ' + (s.rb.n + 1) + ' 輪・' + DN()[DIF]); setTimeout(() => { try { location.reload(); } catch (e) { G.toTitle && G.toTitle(); } }, 1600); }
+    G.UI.banner('時間的線捲回去了', DN()[DIF]); setTimeout(() => { try { location.reload(); } catch (e) { G.toTitle && G.toTitle(); } }, 1600); }
   /* r3.119.1：內殿鏡頭拉遠（可視高度至少 75% 房間）並往上偏，祭壇與伊邪那美入鏡 */
   (function hkC() { if (!SC.camTarget || !SC.view || !SC.zoom) return setTimeout(hkC, 60); const z0 = SC.zoom; SC.zoom = function () { const z = z0.apply(this, arguments); return SC.id === ID && SC.def ? Math.min(z, G.LH / (SC.def.h * 0.62)) : z; }; const ct0 = SC.camTarget.bind(SC); SC.camTarget = function () { const t = ct0(); if (SC.id !== ID || !SC.def) return t; const { vh } = SC.view();
       return { x: t.x, y: Math.max(vh / 2, Math.min(SC.def.h - vh / 2, t.y - vh * 0.28)) }; }; })();

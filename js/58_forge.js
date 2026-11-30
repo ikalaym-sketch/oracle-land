@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.274.2  (2026-12-01)　UI v2：強化等動作格改漆木框
+ * Version : r3.277.0  (2026-12-01)　小雪奉納選項只寫「奉納」，不顯示等級、費用、效果
+ * 舊版    : r3.274.2  (2026-12-01)　UI v2：強化等動作格改漆木框
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：動作格改和紙格；鎖定說明「不會被賣出」
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪
@@ -103,12 +104,14 @@
       const nu = R.roll(lv, set); while (it.aff.length < R.QUAL[it.q].aff && nu.aff.length) it.aff.push(nu.aff.pop()); it.aff = it.aff.slice(0, R.QUAL[it.q].aff);
       R.addItem(it); G.UI.toast('打造完成：' + R.name(it) + '（' + R.QUAL[it.q].n + '）'); dirty(); },
     upShop(ty) { const d = rd(), n = shopLv(ty), c = shopCost(n); if (n >= 10) return; if (!pay(c.g, 0, c.m)) return; (d.shopLv = d.shopLv || {})[ty] = n + 1; G.UI.toast('店舖升到 Lv ' + (n + 1)); },
-    upShrine() { const d = rd(), n = shrineLv(), c = shrCost(n); if (n >= 20) return; if (!pay(c.g, 0, c.m)) return; d.shrine = n + 1; R.recalc(); const ms = F.SHRMS[n + 1]; G.UI.banner('神社　Lv ' + (n + 1), ms ? '解鎖：' + ms : '攻擊、生命、防禦、招式威力 +' + (1.5 * n).toFixed(1) + '%'); },
+    upShrine() { const d = rd(), n = shrineLv(), c = shrCost(n); if (n >= 20) return; if (!pay(c.g, 0, c.m)) return; d.shrine = n + 1; R.recalc(); const ms = F.SHRMS[n + 1]; void ms; G.UI.banner('奉納', '神社的守護變得更強了'); },
     SHRMS: { 5: '經驗 +10%', 10: '寶物發現 +20、金錢 +20', 15: '受到傷害 -8%', 20: '夥伴傷害 +20%、冷卻 -8%' },
     stoneCh() { return []; },   // r3.18.2：神社升級改找小雪（06_story_ch1）
     shrineCh() { const n = shrineLv();
       const nx = Object.keys(F.SHRMS).map(Number).find(k => k > n);
-      return [{ label: n >= 20 ? '神社已滿級（Lv 20）' : '奉納升級神社（Lv ' + n + '→' + (n + 1) + '，' + costTxt(shrCost(n)) + '）' + (nx ? '　Lv' + nx + '：' + F.SHRMS[nx] : ''), then: [{ do: () => F.upShrine() }] }]; },
+      void nx; if (n >= 20) return [];   /* r3.277.0：選項只寫「奉納」，不顯示等級、費用、效果 */
+      const c = shrCost(n), d = rd(), ok = d.gold >= c.g && Object.keys(c.m || {}).every(k => (d.mats[k] || 0) >= c.m[k]);
+      return [{ label: '奉納', then: ok ? [{ do: () => F.upShrine() }, { who: '小雪', text: '……謝謝。神社的空氣，好像又乾淨了一點。' }] : [{ who: '小雪', text: '心意我收到了。……不過，等你準備好再來吧，不用勉強。' }] }]; },
     sellQ(q) { const d = rd(); let g = 0, n = 0; d.bag = d.bag.filter(it => { if (it.q <= q && !it.set && !it.lk) { g += R.value(it); n++; return false; } return true; }); d.gold += g; dirty(); G.UI.toast(n ? '賣出 ' + n + ' 件　錢 +' + g : '沒有可賣的'); }
   };
   /* ---------- 商店分頁（r3.19.0 介面重做） ---------- */
