@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：黑符陰陽師、道摩的副將、道摩兵、封務眾改用新角色圖
+ * Version : r3.267.0  (2026-11-30)　戰鬥類事件期間，店家與傳送役也退場；事件生出的人物（士兵等）照常留下
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：黑符陰陽師、道摩的副將、道摩兵、封務眾改用新角色圖
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：店家身上有委託時也走 G.SHOPTALK（先聊天，選項：店的功能／委託／再聊聊／離開）
  * 舊版    : r3.159.0  (2026-11-27)　r3.159.0：兩岸城攻防篇講話者圖（冬馬、孫六、甚藏、真穗、鬼女、被綁住的小妖、玄符）
  * 舊版    : r3.151.3  (2026-11-27)　r3.151.3：借用同名路人當任務 NPC 時也開啟原地小走動（阿德這類後續對話 NPC 原本聊完就站著）
@@ -95,7 +96,7 @@
   /* ---------- 6. r3.30.2：世界事件（妖怪入侵等）進行中，城裡的人與動物暫時退場，事件結束再回來 ---------- */
   const FIGHT = /入侵|據點|浪人團|道摩軍|討伐|奪還|捕|伏擊|攔路|斥候|精英/;   /* r3.127.4：戰鬥類事件在任何有村民的地圖（村莊在章節地圖裡）也退場 */
   const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || D.CAST[SC.id] || FIGHT.test(G.EV.cur.n || '')));
-  function evSync() { const on = evOn(); for (const n of AM.list) { if (n.shop || n.fer || n.qnew || n.qp || marksOf(n).length) { if (n.evOff) { n.evOff = 0; n.hold = n.hold0 || n.hold; } continue; }   // r3.41.0：店家與傳送役時雨不退場；r3.52.0：任務要找的人（任務生成、調查點站位、身上有任務標記）也不退場
+  function evSync() { const on = evOn(), fight = on && FIGHT.test(G.EV.cur.n || ''); for (const n of AM.list) { if (n.qnew || n.qp || n._evc || n.st === 'ev' || marksOf(n).length || ((n.shop || n.fer) && !fight)) {   /* r3.267.0：戰鬥事件時店家、傳送役也退場；事件自己的人（_evc／st ev）留下 */ if (n.evOff) { n.evOff = 0; n.hold = n.hold0 || n.hold; } continue; }   // r3.41.0：店家與傳送役時雨不退場；r3.52.0：任務要找的人（任務生成、調查點站位、身上有任務標記）也不退場
     if (on && !n.evOff) { n.evOff = 1; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } else if (!on && n.evOff) { n.evOff = 0; n.hold = n.hold0; n.alpha = 0; } }
     for (const m of Q.marks) if (m.n && m.n.evOff && m.x > -999) { m.evX = 1; m.x = -9999; } else if (m.evX && m.n && !m.n.evOff) { m.evX = 0; m.x = m.n.x; m.y = m.n.y; } }   // 退場者的任務標記也先收起
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n.evOff) return; return dn0(n); };

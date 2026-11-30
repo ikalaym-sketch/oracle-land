@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 175_ch12.js
- * Version : r3.246.0  (2026-11-28)　r3.246.0：無名結局的伊邪那美台詞改成「名字被忘了，人也還在」（原本說「謝謝你們記得她」，跟無名矛盾）
+ * Version : r3.267.0  (2026-11-30)　後日談暗幕改成全黑（不再透出擊倒後的戰場）；終擊後先收掉殘敵與彈幕
+ * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：無名結局的伊邪那美台詞改成「名字被忘了，人也還在」（原本說「謝謝你們記得她」，跟無名矛盾）
  * 舊版    : r3.243.0  (2026-11-29)　r3.243.0：結局演出：大禍津日倒下的空白→高台對話→畫面暗下標地名播各地後來→全黑接結局圖；名單後回神社自動播後日談（暴雨結局小雪不在神社）
  * 舊版    : r3.242.0  (2026-11-29)　r3.242.0：結局各地收尾改成每地一小段後續（2～4 句）；沒守住的地方改寫成有人物的缺口；打碎寶珠的神社後日談；道摩後來的下落
  * 舊版    : r3.241.0  (2026-11-29)　r3.241.0：新增。第 12 章劇情補強
@@ -97,13 +98,14 @@
     /* r3.243.0：演出順序＝高台上的對話 →（畫面暗下、標出地名）各地後來 → 蒼真與小雪的後來 → 全黑 → 結局圖 */
     const act = fn => ({ do: fn }), ti = out.findIndex(isT), main = ti >= 0 ? out.slice(0, ti) : out, tail = ti >= 0 ? out.slice(ti + 1) : [];
     const PLACE = { 1: '杉影山', 2: '共岸', 3: '月下稻田', 4: '雷原', 5: '炭里', 6: '雲上試煉場', 7: '古都', 8: '鬼族之山', 9: '織殿', 10: '漁港', 11: '黃泉之門' };
-    const add = [act(() => OV.set(0.86, '')), nar(end === 'true' ? '（幾個月後——）' : '（後來——）')];
+    const add = [act(() => OV.set(1, '')), nar(end === 'true' ? '（幾個月後——）' : '（後來——）')];
     for (let c = 1; c <= 11; c++) { const s = st(c); let L2 = null;
       if ((s === 'safe' || s === 'given') && (end === 'true' || nm) && fin !== 'break') L2 = T(fix(c === 10 && s === 'given' ? GIVEN10 : KEPT[c])); else if (s === 'stolen') L2 = [nar(LOST[c])];
-      if (L2 && L2.length) add.push(act(() => OV.set(0.86, PLACE[c])), ...L2); }
-    if (tail.length) add.push(act(() => OV.set(0.86, end === 'storm' && fin !== 'break' ? '神社' : '神社')), ...tail);
+      if (L2 && L2.length) add.push(act(() => OV.set(1, PLACE[c])), ...L2); }
+    if (tail.length) add.push(act(() => OV.set(1, end === 'storm' && fin !== 'break' ? '神社' : '神社')), ...tail);
     add.push(act(() => OV.set(1, '')));   /* 最後全黑，接結局圖 */
-    return AFTER(end, fin).concat(main, add); }
+    const clr = act(() => { for (const e of G.E) if (e.st !== 'dead') { e.hp = 0; e.st = 'dead'; } G.PROJ = []; G.FIELDS = []; G.ZONES = []; });   /* r3.267.0：終擊後先收掉殘敵與彈幕 */
+    return [clr].concat(AFTER(end, fin), main, add); }
   /* 大禍津日倒下的那一刻（對話前先給一點空白） */
   function AFTER(end, fin) { return T([['', '（大禍津日的身體裂開了。黑色的天空，一片一片剝落下來。）'], ['', '（風停了。四周安靜得，連自己的心跳都聽得見。）'], ['白丸', '……結束了。'], ['蒼真', '小雪？'], ['小雪', '……我在。']]); }
   /* 畫面暗幕＋地名（畫在對話框底下） */

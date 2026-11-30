@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.161.0  (2026-11-27)　r3.161.0：舊存檔（已進第 12 章）一併標記重建完成、妖怪頭目已搬進城
+ * Version : r3.267.0  (2026-11-30)　淪陷演出：戰損背景從第一批亡者上岸，改到守軍撤退、結界合起時才換
+ * 舊版    : r3.161.0  (2026-11-27)　r3.161.0：舊存檔（已進第 12 章）一併標記重建完成、妖怪頭目已搬進城
  * 舊版    : r3.160.0  (2026-11-27)　r3.160.0：舊存檔（已進第 12 章）一併標記南、東據點已攻下
  * 舊版    : r3.159.0  (2026-11-27)
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
@@ -145,7 +146,7 @@
       { wait: 90, tick: t => { HW.ink = Math.min(0.75, t / 110); SC.shake = t % 30 === 0 ? 2 : SC.shake; } },
       { say: () => [nar('（運河的水停了。接著，水面像墨汁一樣一層層變黑，往上游——往後山的方向——倒灌。）'),
           雪('第十章的時候，這條河往山上流……原來不是海神在拉它。是後山。是封印石在吸。'), 雪('（臉色發白）它吸不住了。現在……要吐出來了。'), nar('（黑水翻起。第一隻手從水裡伸出來，抓住了石岸。）')] },
-      { wait: 70, fn: () => { if (RUIN.img) { SC.img = RUIN.img; if (G.MMAP) G.MMAP.id = null; } SC.shake = 8;
+      { wait: 70, fn: () => { SC.shake = 8;   /* r3.267.0：戰損背景改到守軍撤退、結界合起之後才換 */
           for (const [t, x, y] of [['yomigun', 1090, 600], ['yomigun', 1085, 640], ['skel', 1095, 560], ['yomigun', 1300, 600], ['skel', 1290, 640], ['yomigun', 1080, 470]]) { const e = HW.foe(t, x, y, { face: -1 }); if (e) { foes.push(e); HW.go(e, x - 120 - Math.random() * 60, y, 0.9); } }
           for (const [t, x, y] of [['shikome', 790, 300], ['shikome', 840, 310], ['akaoni', 812, 280]]) { const e = HW.foe(t, x, y, { face: 1 }); if (e) { foes.push(e); HW.go(e, x, y + 150, 1.1); } } },
         tick: t => { HW.fire = Math.min(1, t / 50); } },
@@ -167,7 +168,7 @@
       { say: () => [蒼('（衝進去砍倒赤鬼，回頭）孫六！夠了，撤！'), say('孫六', '……（看了一眼倒在地上的部下）……哼。被死人逼退，傳出去要被笑一輩子。'), say('孫六', '——全員，往西口撤！把傷兵扛走！一個都不准留！'),
           nar('（孫六最後一個退。轉身時，一隻黃泉軍的矛刺進了他的肩膀。冬馬把他拖走。）')] },
       { wait: 110, fn: () => { for (const e of sol) if (e.st !== 'dead') HW.go(e, 40, e.y, 2.6); for (const n of G.NPC.filter(o => o.amb && /孫六|冬馬|景綱/.test(o.name || ''))) HW.npcGo(n, 25, 615, 2.4, true); },
-        tick: t => { if (t === 60) { SC.shake = 12; HW.broke = 1; } HW.dome = Math.min(1, t / 100); } },
+        tick: t => { if (t === 60) { SC.shake = 12; HW.broke = 1; } if (t === 100 && RUIN.img) { SC.img = RUIN.img; if (G.MMAP) G.MMAP.id = null; G.flash = 10; } HW.dome = Math.min(1, t / 100); } },
       { say: () => [nar('（下方的木橋被黑水裡伸出的巨大手臂抓住，從中間折斷。）'), nar('（城的上空，紫黑色的霧慢慢合起來，像一隻倒扣的碗。）'), 雪('（在西口回頭）……城，被關起來了。'), 丸('小雪，走。現在回頭，什麼都救不了。'),
           ...P('shion', '汐音', '……河是城的血脈。現在流的，是毒。'), ...P('ibaraki', '茨木', '這不是鬼族會做的事。這股味道……是陰陽師的術。')] }
     ], () => { HW.clear(); HW.ink = 0; HW.fire = 0; HW.dome = 0; if (AMB) AMB.chatT = 400; if (G.BANTER) G.BANTER.cd = 600; F().hw1_seen = 1; G.SAVE.markDirty(); done();
