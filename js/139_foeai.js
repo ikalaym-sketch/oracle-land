@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.269.0  (2026-11-30)　箭雨：三支箭的預警合成一個範圍（判定也用同一範圍）
+ * Version : r3.270.0  (2026-11-30)　各類型新招（二連斬、撲咬、回身斬）＋菁英加招（重劈、連撲、三連突、震地、三連射、法陣、連踩）；菁英出招前搖 ×0.7
+ * 舊版    : r3.269.0  (2026-11-30)　箭雨：三支箭的預警合成一個範圍（判定也用同一範圍）
  * 舊版    : r3.268.0  (2026-11-30)　敵人等級改看有效等級（本級＋巔峰）
  * 舊版    : r3.267.1  (2026-11-30)　爪痕／斬光方向：一般攻擊改看當下朝向；原本沿用上一個招式記下的角度，會往反方向揮
  * 舊版    : r3.266.1  (2026-11-30)　一般敵人爪痕、斬光改成八方向（照出招時鎖定的方向畫，不再只左右翻面）
@@ -99,7 +100,7 @@
 
   /* ======================= 4. 招式 ======================= */
   const dist = e => Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) / (HH() * S(e.y));
-  const el = e => !!e.elite, wk = (e, f) => Math.round(f * (el(e) ? 0.8 : 1)), cd2 = (e, f) => Math.round(f * (el(e) ? 0.5 : 1));
+  const el = e => !!e.elite, wk = (e, f) => Math.round(f * (el(e) ? 0.7 : 1)), cd2 = (e, f) => Math.round(f * (el(e) ? 0.5 : 1));
   const inLane = (x0, y0, x1, y1, w) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((H.x - x0) * dx + (H.y - y0) * dy) / L2)), px = x0 + dx * u, py = y0 + dy * u; return Math.abs(H.x - px) < w * 0.5 && Math.abs(H.y - py) < Math.max(18, w * 0.35); };
   const inCirc = (x, y, r) => Math.hypot(H.x - x, (H.y - y) / 0.42) < r;
   /* r3.221.0：kb＝擊退（身高倍數）；ox,oy＝從哪裡推開（預設敵人位置）；dir＝固定方向（衝刺） */
@@ -156,7 +157,7 @@
         return m.t > m.W + n + 20; } },
     /* 巨體：重踩（自身大圈＋震波） */
     stomp: { ok: (e, d) => d < 2.2, start(e) { const k = HH() * S(e.y), Wf = wk(e, 60); begin(e, 'quake', Wf, { x: e.x, y: e.y, r: k * 1.5 }); circ(e, e.x, e.y, k * 1.5, Wf, HEV); e._m1 = G.t + 300; } },
-    quake: { step(e, m) { if (m.t === m.W) { shock(m.x, m.y, m.r); if (inCirc(m.x, m.y, m.r)) hurt(e, 1.5, 1.0, m.x, m.y); } return m.t > m.W + 30; } },
+    quake: { step(e, m) { if (m.t === m.W) { shock(m.x, m.y, m.r); { const N2 = G.NORM2, kk = HH() * S(m.y) * Math.min(1.8, e.ratio || 1); if (N2 && N2.crack) { N2.crack(m.x, m.y, kk * 2.4, 'fx_crack_l'); N2.debris(m.x, m.y, kk, 12); } }   /* r3.270.0：踩地加地裂＋碎石噴飛 */ if (inCirc(m.x, m.y, m.r)) hurt(e, 1.5, 1.0, m.x, m.y); } return m.t > m.W + 30; } },
     /* 巨體：衝撞（撞牆暈 1 秒） */
     ram: { ok: (e, d) => d > 2 && d < 6, start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.min(k * 5, dist(e) * k + k), x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 54);
         begin(e, 'charge', Wf, { sx: e.x, sy: e.y, x1, y1, n: NF(Math.hypot(x1 - e.x, y1 - e.y), e.y, 1.3) }); lane(e, e.x, e.y, x1, y1, k * 0.9, Wf, HEV); e._m2 = G.t + cd2(e, 480); } },
@@ -164,8 +165,53 @@
         if (!m.wall && !walkTo(e, m.sx + (m.x1 - m.sx) * q, m.sy + (m.y1 - m.sy) * q)) { m.wall = 1; shock(e.x, e.y, k * 0.8); e.stun = 60; G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) * (e.ratio || 1) - 18, v: '撞牆・暈', t: 0, col: '#ffd08a' }); return true; }
         if (!m.hit && Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < k * 0.8) { m.hit = 1; hurt(e, 1.6, 1.2); }
         if (m.t === m.W + n) dust(e.x, e.y); return m.t > m.W + n + 18; } } };
+  /* ======================= r3.270.0：各類型新招＋菁英加招 ======================= */
+  const PX = (u, n, o) => G.AFX && G.AFX.play(u, n, o), NM2 = () => G.NORM2 || {};
+  function swing(e, n, second, mul) { const k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1), ang = second ? -0.75 : 0.55;
+    PX('fx_common', n, { x: e.x + e.face * k * 0.55, y: e.y - k * 0.45, size: k * 1.4 * (mul || 1), by: 'w', flip: e.face < 0, ang: e.face < 0 ? -ang : ang, tpf: 3 }); }
+  Object.assign(MV, {
+    /* 雜兵：二連斬（X 字） */
+    x2cut: { ok: (e, d) => d < 1.5, start(e) { const k = HH() * S(e.y), Wf = wk(e, 40); begin(e, 'x2cutS', Wf); const cx = e.x + e.face * k * 0.7; e.mv.cx = cx; circ(e, cx, e.y, k * 0.6, Wf); e._m1 = G.t + cd2(e, 330); } },
+    x2cutS: { step(e, m) { const k = HH() * S(e.y); if (m.t === m.W + 12) { if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); e.t = 0; e.hm = 30 * TK; m.cx = e.x + e.face * k * 0.7; }
+        if (m.t === m.W || m.t === m.W + 42) { swing(e, 'weapon_cut_b', m.t > m.W); if (inCirc(m.cx, e.y, k * 0.6)) hurt(e, 0.9, 0.2); } return m.t > m.W + 60; } },
+    /* 雜兵菁英：重劈 */
+    heavy: { ok: (e, d) => d < 1.7, start(e) { const k = HH() * S(e.y), Wf = wk(e, 52); begin(e, 'heavyS', Wf); e.mv.cx = e.x + e.face * k * 0.8; circ(e, e.mv.cx, e.y, k * 0.85, Wf); } },
+    heavyS: { step(e, m) { const k = HH() * S(e.y); if (m.t === m.W) { swing(e, 'weapon_blunt_a', 0, 1.5); dust(m.cx, e.y); G.SC.shake = Math.max(G.SC.shake || 0, 5); if (inCirc(m.cx, e.y, k * 0.85)) hurt(e, 1.5, 0.6); } return m.t > m.W + 26; } },
+    /* 群聚：撲咬（菁英：連撲＝再撲一次） */
+    pounce: { ok: (e, d) => d > 1.1 && d < 3, start(e, rep) { const k = HH() * S(e.y), Wf = wk(e, 36); begin(e, 'pounceS', Wf, { rep: rep ? 1 : 0 }); aimP(e, e.mv, k); e._m1 = G.t + cd2(e, 300); } },
+    pounce2: { ok: (e, d) => d > 1.1 && d < 3, start(e) { MV.pounce.start(e, 1); e._m3 = G.t + 540; } },
+    pounceS: { step(e, m) { const k = HH() * S(e.y);
+        if (m.t > m.W && m.t <= m.W + 12) { const q = (m.t - m.W) / 12; walkTo(e, m.sx + (m.x1 - m.sx) * q, m.sy + (m.y1 - m.sy) * q); }
+        if (m.t === m.W + 12) { swing(e, 'weapon_claw_b', m.rep === 2); if (inCirc(e.x, e.y, k * 0.7)) hurt(e, 1.0, 0.3); }
+        if (m.rep === 1 && m.t === m.W + 40) { m.rep = 2; aimP(e, m, k); m.W = m.t + 18; e.t = 0; }
+        return m.t > m.W + 30 && m.rep !== 1; } },
+    /* 突擊：回身斬（菁英：三連突） */
+    turncut: { ok: (e, d) => d < 1.3, start(e) { const k = HH() * S(e.y), Wf = wk(e, 34); begin(e, 'turnS', Wf); circ(e, e.x, e.y, k * 0.85, Wf); e._m2 = G.t + cd2(e, 300); } },
+    turnS: { step(e, m) { const k = HH() * S(e.y); if (m.t === m.W) { e.face = -e.face; swing(e, 'weapon_cut_a', 0, 1.3); e.face = -e.face; swing(e, 'weapon_cut_a', 1, 1.3); if (inCirc(e.x, e.y, k * 0.85)) hurt(e, 1.0, 0.3); } return m.t > m.W + 22; } },
+    tri: { ok: (e, d) => d < 2.6, start(e) { const k = HH() * S(e.y), Wf = wk(e, 40), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 2.2; begin(e, 'triS', Wf, { x1: e.x + Math.cos(a) * L, y1: e.y + Math.sin(a) * L * 0.6, a }); lane(e, e.x, e.y, e.mv.x1, e.mv.y1, k * 0.6, Wf); e._m3 = G.t + 540; } },
+    triS: { step(e, m) { const k = HH() * S(e.y); for (const t of [m.W, m.W + 30, m.W + 60]) if (m.t === t) { if (t > m.W) { e.t = 0; e.hm = 10 * TK; }
+          PX('fx_common', 'weapon_thrust_b', { x: (e.x + m.x1) / 2, y: (e.y + m.y1) / 2 - k * 0.45, size: k * 2.2, by: 'w', ang: Math.atan2((m.y1 - e.y), m.x1 - e.x) * (e.face < 0 ? -1 : 1), flip: e.face < 0, tpf: 2 }); if (inLane(e.x, e.y, m.x1, m.y1, k * 0.6)) hurt(e, 0.7, 0.15); }
+        return m.t > m.W + 76; } },
+    /* 重甲菁英：震地（碎石噴飛） */
+    equake: { ok: (e, d) => d < 1.8, start(e) { const k = HH() * S(e.y), Wf = wk(e, 50); begin(e, 'equakeS', Wf); circ(e, e.x, e.y, k * 1.4, Wf); e._m3 = G.t + 600; } },
+    equakeS: { step(e, m) { const k = HH() * S(e.y) * Math.min(1.6, e.ratio || 1); if (m.t === m.W) { if (NM2().crack) NM2().crack(e.x, e.y, k * 2.2, 'fx_crack_m'); if (NM2().debris) NM2().debris(e.x, e.y, k, 12); G.SC.shake = Math.max(G.SC.shake || 0, 6); if (inCirc(e.x, e.y, HH() * S(e.y) * 1.4)) hurt(e, 1.3, 0.5); } return m.t > m.W + 26; } },
+    /* 遠程菁英：三連射（扇形三箭） */
+    tri3: { ok: (e, d) => d > 2 && d < 7, start(e) { const k = HH() * S(e.y), Wf = wk(e, 46), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 6, P = [-0.25, 0, 0.25].map(o => [e.x + Math.cos(a + o) * L, e.y + Math.sin(a + o) * L * 0.6]);
+        begin(e, 'tri3S', Wf, { P }); for (const q of P) lane(e, e.x, e.y, q[0], q[1], k * 0.25, Wf); e._m3 = G.t + 540; } },
+    tri3S: { step(e, m) { const k = HH() * S(e.y); if (m.t === m.W) { let hit = 0; for (const q of m.P) { const sx = e.x, sy = e.y - k * 0.5, dx = q[0] - sx, dy = q[1] - k * 0.5 - sy, an = Math.atan2(dy, dx);
+            PX('x2_core', 'fx_arrow_f', { at: u => u > 16 ? null : [sx + dx * u / 16, sy + dy * u / 16, an], size: k * 0.8, by: 'w', tpf: 4, loop: 6 }); if (!hit && inLane(e.x, e.y, q[0], q[1], k * 0.35)) { hit = 1; hurt(e, 0.8); } } } return m.t > m.W + 20; } },
+    /* 術士菁英：法陣（指定地點落下） */
+    sigil: { ok: (e, d) => d < 7, start(e) { const k = HH() * S(H.y), Wf = wk(e, 54); begin(e, 'sigilS', Wf, { tx: H.x, ty: H.y }); circ(e, H.x, H.y, k * 0.9, Wf); e._m3 = G.t + 600; } },
+    sigilS: { step(e, m) { const k = HH() * S(m.ty); if (m.t === m.W) { PX('x2_core', 'fx_sigil_onmyo', { x: m.tx, y: m.ty, size: k * 2, by: 'w', sy: 0.45, tpf: 4, layer: 'g' }); PX('fx_common', 'skill_dark_strike_a', { x: m.tx, y: m.ty, size: k * 1.4, by: 'h', anc: 'b', tpf: 3 }); if (inCirc(m.tx, m.ty, k * 0.9)) hurt(e, 1.2); } return m.t > m.W + 20; } },
+    /* 巨體菁英：連踩（震地兩次） */
+    stomp2: { ok: (e, d) => d < 2.4, start(e) { const k = HH() * S(e.y), Wf = wk(e, 54); begin(e, 'stomp2S', Wf); circ(e, e.x, e.y, k * 1.6, Wf); e._m3 = G.t + 600; } },
+    stomp2S: { step(e, m) { const k = HH() * S(e.y), kk = k * Math.min(1.8, e.ratio || 1); if (m.t === m.W + 18) circ(e, e.x, e.y, k * 1.6, 30);
+        if (m.t === m.W || m.t === m.W + 48) { if (m.t > m.W) { e.t = 0; } if (NM2().crack) NM2().crack(e.x, e.y, kk * 2.4, 'fx_crack_glow_l'); if (NM2().debris) NM2().debris(e.x, e.y, kk, 14); G.SC.shake = Math.max(G.SC.shake || 0, 7); if (inCirc(e.x, e.y, k * 1.6)) hurt(e, 1.2, 0.5); }
+        return m.t > m.W + 70; } } });
+  function aimP(e, m, k) { m.sx = e.x; m.sy = e.y; const a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.max(0, Math.hypot(H.x - e.x, H.y - e.y) - k * 0.4); m.x1 = e.x + Math.cos(a) * L; m.y1 = e.y + Math.sin(a) * L; if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); lane(e, e.x, e.y, m.x1, m.y1, k * 0.5, 30); }
+  const KIT3 = { grunt: 'heavy', swarm: 'pounce2', assault: 'tri', armor: 'equake', ranged: 'tri3', spirit: 'sigil', giant: 'stomp2' };
   /* 每類：[招式 1, 招式 2]；null＝原本近戰 */
-  const KIT = { swarm: [null, 'pack'], grunt: [null, 'stepcut'], assault: ['dash', null], ranged: [null, 'lob'], spirit: ['orb', 'burst'], armor: ['sweep', 'bash'], giant: ['stomp', 'ram'] };
+  const KIT = { swarm: ['pounce', 'pack'], grunt: ['x2cut', 'stepcut'], assault: ['dash', 'turncut'], ranged: [null, 'lob'], spirit: ['orb', 'burst'], armor: ['sweep', 'bash'], giant: ['stomp', 'ram'] };
   /* r3.112.0：重甲正面受傷 −30%、輕攻擊不硬直；巨體完全不硬直 */
   (function hkDm() { if (!G.damageOni) return setTimeout(hkDm, 50); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (!e || skip(e) || (e._fc !== 'armor' && e._fc !== 'giant')) return d0.apply(this, arguments);
       const st = e.st, t = e.t, src = (opt && opt.party && opt.party.x !== undefined) ? opt.party : H; let m = mult; if (e._fc === 'armor' && Math.sign(src.x - e.x) === e.face) m *= 0.7;
@@ -178,7 +224,9 @@
     const v = Math.atan2(sa * 0.6, Math.abs(ca)), vv = Math.max(-0.87, Math.min(0.87, v)), fl = ca < 0, ang = vv;
     const px = x === undefined ? e.x + ca * k * 0.55 : x, py = (y === undefined ? e.y + sa * k * 0.33 : y) - k * 0.5;
     if (CLAW.test(e.type || '') && !big) A2.play('fx_common', 'weapon_claw_a', { x: px, y: py, size: k * 1.1, flip: fl, ang, tpf: 3, hold: 1 });
+    else if (!big && CFX[e._fc]) A2.play('fx_common', CFX[e._fc], { x: px, y: py, size: k * 1.4, by: 'w', flip: fl, ang, tpf: 3, hold: 1 });   /* r3.270.0：依類型用選定的普攻特效 */
     else A2.play('b_mb_benkei', 'benkei_sweep_arc', { x: px, y: py + k * 0.1, size: k * (big ? 2.5 : 1.7), by: 'w', flip: fl, ang, tpf: 3, hold: 1 }); }
+  const CFX = { grunt: 'weapon_cut_a', swarm: 'weapon_claw_a', assault: 'weapon_thrust_a', armor: 'weapon_blunt_a' };
   function shock(x, y, r) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 7); dust(x - r * 0.4, y); dust(x + r * 0.4, y); if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_rock_chip', 6, { z: 0.2 });
     if (AX() && AX().play('b_ibaraki', 'ibaraki_shock_wave', { x, y, size: u => r * (1.9 + u * 0.05), by: 'w', layer: 'g', tpf: 4 })) return;   /* 重踩震波＝茨木的手繪衝擊波 */
     if (VX && VX.custom) VX.custom((q, c) => { const u = q.t / q.life, R = r * (0.3 + u * 0.9), a = (1 - u) * 0.8; c.save(); c.translate(x, y); c.scale(1, 0.42);
@@ -186,6 +234,7 @@
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 6.283); c.fill(); c.restore(); }, 24, 'o'); }
   function tryMove(e) { const kit = KIT[e._fc]; if (!kit || H.hp <= 0) return false; const d = dist(e);
     const k2 = kit[1], k1 = kit[0];
+    const k3 = el(e) && KIT3[e._fc]; if (k3 && G.t >= (e._m3 || e._m2i || 0) && MV[k3].ok(e, d)) { MV[k3].start(e); return true; }   /* r3.270.0：菁英加招 */
     if (k2 && G.t >= (e._m2 || e._m2i || 0) && MV[k2].ok(e, d)) { MV[k2].start(e); return true; }
     if (k1 && G.t >= (e._m1 || 0) && MV[k1].ok(e, d)) { MV[k1].start(e); return true; }
     return false; }
