@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.225.0  (2026-11-28)　r3.225.0：第 1 章敵人清單由小到大
+ * Version : r3.266.1  (2026-11-30)　一般敵人爪痕、斬光改成八方向（照出招時鎖定的方向畫，不再只左右翻面）
+ * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：第 1 章敵人清單由小到大
  * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：困難以上敵人等級加成下修
  * 舊版    : r3.221.0  (2026-11-28)　r3.221.0：招式命中停格 0.2 秒；被打依招式擊退（主角、夥伴）；夥伴出手命中也停格
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：敵人衝刺起手與速度放慢
@@ -101,7 +102,7 @@
   /* r3.221.0：kb＝擊退（身高倍數）；ox,oy＝從哪裡推開（預設敵人位置）；dir＝固定方向（衝刺） */
   const hurt = (e, m, kb, ox, oy, dir) => { if (H.hp <= 0) return; const hp0 = H.hp; G.hurtHero(e.atk * m, e.x); if (kb && H.hp < hp0 && G.knockHero) G.knockHero(ox === undefined ? e.x : ox, oy === undefined ? e.y : oy, kb, dir); };
   const dust = (x, y) => G.FX.push({ k: 'dust', x, y, t: 0, life: 20 });
-  function begin(e, k, Wf, o) { e.mv = Object.assign({ k, t: 0, W: Wf }, o || {}); e.st = 'atk'; e.t = 0; e.atkHit = true; e.hm = Wf * TK; e.hold = 200; e.atkMs = Math.max(500, Wf * TK / 0.48); if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); }
+  function begin(e, k, Wf, o) { e.mv = Object.assign({ k, t: 0, W: Wf }, o || {}); e.st = 'atk'; e.t = 0; e.atkHit = true; e.hm = Wf * TK; e.hold = 200; e.atkMs = Math.max(500, Wf * TK / 0.48); if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); e._atkA = Math.atan2(H.y - e.y, H.x - e.x); }   /* r3.266.1：出招當下鎖定方向，特效照這個方向畫 */
   function finish(e) { const m = e.mv; e.mv = null; for (const t of W) if (t.e === e) t.t = t.life; if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } e.cd = 50 + Math.random() * 40; return m; }
   const walkTo = (e, x, y) => { if (SC.walkable(x, y)) { e.x = x; e.y = y; return true; } return false; };
   /* 招式表：pick(e,d) 回傳是否開始 */
@@ -168,9 +169,12 @@
   /* r3.197.0：敵人招式改用手繪素材（原本近戰沒有特效、法球／地爆／震波是漸層色塊）。素材第一次用到才下載；沒載好的那一次維持舊畫法 */
   const AX = () => G.AFX, CLAW = /raiju|inugami|hihi|kasha|nue|wani|neko|kumo|okami|gaki|kappa|kodama|karasu|kitsune|itsumade|ningyo|mizuchi|kuma|ushioni/;
   /* 近戰揮擊：獸類＝爪痕；其餘＝橫掃弧光。big＝重甲橫掃 */
-  function meleeFx(e, big, x, y) { const A2 = AX(); if (!A2) return; const k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1), px = x === undefined ? e.x + e.face * k * 0.55 : x, py = (y === undefined ? e.y : y) - k * 0.5;
-    if (CLAW.test(e.type || '') && !big) A2.play('fx_common', 'weapon_claw_a', { x: px, y: py, size: k * 1.1, flip: e.face < 0, tpf: 3, hold: 1 });
-    else A2.play('b_mb_benkei', 'benkei_sweep_arc', { x: px, y: py + k * 0.1, size: k * (big ? 2.5 : 1.7), by: 'w', flip: e.face < 0, tpf: 3, hold: 1 }); }
+  /* r3.266.1：爪痕／斬光改成八方向——用出招時鎖定的方向（命中判定同一個向量）算位置與角度；畫面上下被壓扁 0.6，角度限制在 ±50° 內 */
+  function meleeFx(e, big, x, y) { const A2 = AX(); if (!A2) return; const k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1), a = e._atkA !== undefined ? e._atkA : (e.face < 0 ? Math.PI : 0), ca = Math.cos(a), sa = Math.sin(a);
+    const v = Math.atan2(sa * 0.6, Math.abs(ca)), vv = Math.max(-0.87, Math.min(0.87, v)), fl = ca < 0, ang = vv;
+    const px = x === undefined ? e.x + ca * k * 0.55 : x, py = (y === undefined ? e.y + sa * k * 0.33 : y) - k * 0.5;
+    if (CLAW.test(e.type || '') && !big) A2.play('fx_common', 'weapon_claw_a', { x: px, y: py, size: k * 1.1, flip: fl, ang, tpf: 3, hold: 1 });
+    else A2.play('b_mb_benkei', 'benkei_sweep_arc', { x: px, y: py + k * 0.1, size: k * (big ? 2.5 : 1.7), by: 'w', flip: fl, ang, tpf: 3, hold: 1 }); }
   function shock(x, y, r) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 7); dust(x - r * 0.4, y); dust(x + r * 0.4, y); if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_rock_chip', 6, { z: 0.2 });
     if (AX() && AX().play('b_ibaraki', 'ibaraki_shock_wave', { x, y, size: u => r * (1.9 + u * 0.05), by: 'w', layer: 'g', tpf: 4 })) return;   /* 重踩震波＝茨木的手繪衝擊波 */
     if (VX && VX.custom) VX.custom((q, c) => { const u = q.t / q.life, R = r * (0.3 + u * 0.9), a = (1 - u) * 0.8; c.save(); c.translate(x, y); c.scale(1, 0.42);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 61_qwave.js
- * Version : r3.266.0  (2026-11-30)　承載物：調查點的「人／物」改看點的名稱與明確指定（sp.carrier），不再只看第一句說話者；說話的人站在物件旁（不搬標記、不把物件換成人）
+ * Version : r3.266.1  (2026-11-30)　夥伴站位用自己的圖（不再補成路人）；同圖已有的人走到物件旁
+ * 舊版    : r3.266.0  (2026-11-30)　承載物：調查點的「人／物」改看點的名稱與明確指定（sp.carrier），不再只看第一句說話者；說話的人站在物件旁（不搬標記、不把物件換成人）
  * 舊版    : r3.152.1  (2026-11-27)　r3.152.1：有居民的任務安全區，打完波次才算安全區、居民才出現
  * 舊版    : r3.52.1  (2026-11-23)　r3.52.1：一般對話標記沒有人也補人（傘妖、無名武士用妖怪圖，仙鶴這類非人用靈光）
  * 舊版    : r3.52.0  (2026-11-23)　r3.52.0：調查點站位的人標記 qp（事件期間不退場）；站位的人被合併掉時重新找人
@@ -56,7 +57,7 @@
       const ex = G.AMB && G.AMB.list.find(n => (G.CAST ? G.CAST.same(n.name, who) : n.name === who) && !Object.values(PEO).some(x => x.a === n));   // 村裡本來就有這個人：叫他站到調查點
       if (ex) { o.a = ex; o.reuse = 1; Object.assign(ex, { x: m.x, y: m.y, hold: true, st: 'idle', qp: 1, evOff: 0, onTalk: () => G.CAST ? G.CAST.talk(ex) : (Q.marks.includes(m) && (G.UI.near = null, m.run())) }); continue; }   /* r3.30.0：同一人有多件委託 → 選單（不再藏起其他委託） */
       const f = G.STAGE && G.STAGE.find(who);
-      if (f && (f.k === 'an' || f.k === 'npc')) { const key = f.k === 'an' && f.key(); const a = o.a = f.k === 'npc' ? { npc: f.npc, name: who, x: m.x, y: m.y, face: 1 } : { anim: key, hk: f.hk || 1, nat: f.nat || 1, name: who, x: m.x, y: m.y, face: -1 }; G.NPC.push(a);
+      if (f && (f.k === 'an' || f.k === 'npc' || f.k === 'pa')) { const key = f.k !== 'npc' && f.key && f.key(); const a = o.a = f.k === 'npc' ?   /* r3.266.1：夥伴（pa）用自己的圖，不再補成路人 */ { npc: f.npc, name: who, x: m.x, y: m.y, face: 1 } : { anim: key, hk: f.hk || 1, nat: f.nat || 1, name: who, x: m.x, y: m.y, face: -1 }; G.NPC.push(a);
         if (a.anim) Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; a.u = u; const k = Object.keys(u.act).filter(n => /idle|stand/.test(n) && !/arm|fx|shadow/.test(n)).sort((x, y) => x.length - y.length)[0] || Object.keys(u.act)[0]; a.clip = u.act[k]; }, () => 0); continue; }
       if (G.AMB) G.AMB.add(f && f.k === 'amb' ? f.u : genU(who), m.x, m.y, { name: who, hold: true, onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } } }).then(a => { if (!a) return; if (SC.id !== sid || PEO[m.id] !== o) { G.AMB.remove(a); return; } o.a = a; a.face = H.x < a.x ? -1 : 1; }); } }
   function clearPeople() { for (const k in PEO) { const o = PEO[k]; if (o.a && !o.reuse) { if (o.a.amb && G.AMB) G.AMB.remove(o.a); else G.NPC = G.NPC.filter(x => x !== o.a); } delete PEO[k]; } }

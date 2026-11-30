@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.266.0  (2026-11-30)　批次 2a：調查點承載物、台詞依原步驟套用、第 12 章順序
+ * Version : r3.266.1  (2026-11-30)　G.partyScale：夥伴圖集在非戰鬥入口用出戰同一身高基準
+ * 舊版    : r3.266.0  (2026-11-30)　批次 2a：調查點承載物、台詞依原步驟套用、第 12 章順序
  * 舊版    : r3.265.0  (2026-11-30)　G.hpR 血條比例；G.SAVE.backup（從頭開始前備份）
  * 舊版    : r3.264.1  (2026-11-29)　測試頁加「秘傳全習得」
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山重做（新圖、封印石各階段、祭壇、燈籠、木札牆）、第三章迎親隊正式素材
@@ -220,7 +221,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.266.0',
+  VER: 'r3.266.1',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 222 }]   /* r3.168.0：近再拉近約 13%（255→222） */,   // r3.19.2：三段再拉近 15%
@@ -247,6 +248,8 @@ window.G = {
   G.FS = () => [0.9, 1, 1.18][(G.SAVE.data && G.SAVE.data.font !== undefined) ? G.SAVE.data.font : 1] * (G.MENU && G.MENU.open ? 1.2 : 1);   // 選單內字體 ×1.2
   G.txt = (t, x, y, s, col, al, font, w) => { ctx.font = `${w || 700} ${s * G.FS()}px ${font || G.FONT}`; ctx.textAlign = al || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); };
   G.modalOn = () => !!((G.KASSEN && G.KASSEN.menu) || G.MENU && G.MENU.open);   /* r3.265.0：有浮層時，底下的 HUD 不接觸控 */
+  /* r3.266.1：夥伴圖集（p_<id>_<階段>）在任何非戰鬥入口都用出戰時的身高基準 */
+  G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
   G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };

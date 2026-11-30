@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.263.0  (2026-11-29)　r3.263.0：「第X章 完」改在封印檢查之後、不帶副標
+ * Version : r3.266.1  (2026-11-30)　鎌鼬三兄弟巢邊體型與村裡、城裡一致
+ * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：「第X章 完」改在封印檢查之後、不帶副標
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
  * 舊版    : r3.165.0  (2026-11-27)　r3.165.0：終章援軍加鎌鼬（全境動員到城東請過）；兩岸城打幻影時不叫終章援軍
  * 舊版    : r3.143.0  (2026-11-27)　r3.143.0：G.ALLY.cameo：支援角色「暫時出場」——走到敵人側邊用自己的招式打一下再退場；pet＝跟在主角身邊、G.ALLY.strike 時原地出招（小雷獸）
@@ -81,7 +82,7 @@
   const T1 = () => (G.STORY_T1 && G.STORY_T1.kamaWin) || [say('白丸', '先把孩子帶回家。')];
   const POST = [
     { ch: 1, map: 'W_R01_07', need: () => F().kamaBeat && !F().nest, name: '鎌鼬三兄弟', next: '帶小太回藥路水車聚落找阿松',
-      near: { at: 'alcove_forecourt', who: null, label: '巢邊的鎌鼬', with: [{ anim: 'b_kama', clip: 'kama1_idle_left3q', hk: 0.62, nat: -1, name: '鎌鼬長兄' }, { anim: 'b_kama', clip: 'kama2_idle_left3q', hk: 0.56, nat: -1, name: '鎌鼬次兄', dx: 64, dy: 14 }, { anim: 'b_kama', clip: 'kama3_idle_left3q', hk: 0.5, nat: -1, name: '鎌鼬三弟', dx: 124, dy: -6 }, { who: '小太', dx: -70, dy: 8 }] },
+      near: { at: 'alcove_forecourt', who: null, label: '巢邊的鎌鼬', with: [{ anim: 'b_kama', clip: 'kama1_idle_left3q', hk: 1.1, nat: -1, name: '鎌鼬長兄' }, { anim: 'b_kama', clip: 'kama2_idle_left3q', hk: 1.0, nat: -1, name: '鎌鼬次兄', dx: 64, dy: 14 }, { anim: 'b_kama', clip: 'kama3_idle_left3q', hk: 0.95, nat: -1, name: '鎌鼬三弟', dx: 124, dy: -6 }, { who: '小太', dx: -70, dy: 8 }] },
       lines: () => T1(), done() { F().nest = true; G.HUB && G.HUB.chapterClear(1); } },
     { ch: 2, map: 'W_R02_06', boss: 'boss_W_R02_06', name: '河童大將', next: '回共岸河堤，告訴兩村的人', near: { at: 'center', dx: 140, dy: -20, who: '河童大將' },
       lines: () => [say('河童大將', '（大將背上的黑符化成灰，眼裡的紅光一點一點退去。）……咕……頭好痛。'), say('河童大將', '人類？……是你把那張符撕下來的？'), say('蒼真', '是誰貼的？'),
@@ -233,7 +234,7 @@
   { const st3 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st3(); if (!CAM.length) return; for (const o of CAM.slice()) { if (o.sid !== SC.id) { camDel(o); continue; } if (G.mode === 'play' && !G.DLG.active()) camStep(o); } }; }
 
   /* ======================= 5. 鎌鼬三兄弟留在風口護巢灘 ======================= */
-  const KM = [['鎌鼬長兄', 'kama1_idle_left3q', 0.62, 0, 0], ['鎌鼬次兄', 'kama2_idle_left3q', 0.56, 64, 14], ['鎌鼬三弟', 'kama3_idle_left3q', 0.5, 124, -6]];
+  const KM = [['鎌鼬長兄', 'kama1_idle_left3q', 1.1, 0, 0], ['鎌鼬次兄', 'kama2_idle_left3q', 1.0, 64, 14], ['鎌鼬三弟', 'kama3_idle_left3q', 0.95, 124, -6]];   /* r3.266.1：巢邊和村裡、城裡同一個體型（原本巢邊小 44%，搬到村裡突然變大） */
   let km = [], kt = 0;
   const st3 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st3(); if (++kt % 30) return;
     const want = SC.id === 'W_R01_07' && F().nest && !Q.isDone('c1_b_patrol');

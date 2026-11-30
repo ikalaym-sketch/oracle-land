@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 59_stage.js
- * Version : r3.266.0  (2026-11-30)　名稱比對不再把「道摩兵、道摩的使者、副將」當成道摩本人（部下擋掉本人、錯圖）
+ * Version : r3.266.1  (2026-11-30)　頭目非戰鬥體型統一（戰後、對話、村裡同一數值）；名稱比對不把道摩部下當本人（r3.266.0）
+ * 舊版    : r3.266.0  (2026-11-30)　名稱比對不再把「道摩兵、道摩的使者、副將」當成道摩本人（部下擋掉本人、錯圖）
  * 舊版    : r3.141.0  (2026-11-27)　r3.141.0：說話的人到位才出對話框（最多 2 秒）；頭目角色在別張圖講話用 1.0 大小；本圖頭目已打倒後，說完話照常退場（原本一直留著＝同圖兩個須佐之男）；亡魂半透明（原 156_castfix 併入）
  * 舊版    : r3.58.0  (2026-11-24)　r3.58.0：修正 r3.56.0 註解吞掉 idle／mv 宣告（劇情登場角色報錯）
  * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：夥伴登場大小與戰鬥一致　r3.41.0：對話中路人不會走（AM.step 停）→ 畫面外的同名路人與新生成的路人直接站到說話位置（不透明）；
@@ -24,16 +25,18 @@
     const PD = G.PARTY && G.PARTY.DEF || {}; for (const id in PD) { const D = PD[id]; if (D && D.name && D.unit) put(D.name, { k: 'pa', id, hk: D.ratio || 1, key: () => D.unit({ id }) }); }
     const S = G.QST && G.QST.STAT || {}; for (const n in S) { const [k, hk, cn, nat] = S[n]; put(n, { k: 'an', key: typeof k === 'function' ? k : () => k, hk, cn, nat }); }
     for (const q of (G.QST && G.QST.L) || []) for (const s of [q.giver, q.after2, ...(q.steps || [])]) if (s && s.u && s.name) put(s.name, { k: 'amb', u: s.u });
-    const BD = G.BOSS && G.BOSS.DEF || {}; for (const id in BD) { const d = BD[id]; for (const a of d.actors || []) if (a.name && a.unit) put(a.name, { k: 'an', key: () => a.unit, hk: Math.min(1.3, a.size || 1.15), boss: id });
-      if (d.name && d.unit) for (const n of String(d.name).split(/[・（(]/)) put(n.trim(), { k: 'an', key: () => d.unit, hk: Math.min(1.3, d.size || 1.2), boss: id }); }
+    const BD = G.BOSS && G.BOSS.DEF || {}; for (const id in BD) { const d = BD[id]; for (const a of d.actors || []) if (a.name && a.unit) put(a.name, { k: 'an', key: () => a.unit, hk: HK(a.name, Math.min(1.3, a.size || 1.15)), boss: id });
+      if (d.name && d.unit) for (const n of String(d.name).split(/[・（(]/)) put(n.trim(), { k: 'an', key: () => d.unit, hk: HK(n.trim(), Math.min(1.3, d.size || 1.2)), boss: id }); }
     for (const n of Object.keys(IDX)) { const m = n.match(/^(.+?)(童子|大將|長兄|王)$/); if (m && m[1].length >= 2) put(m[1], IDX[n]); } }
+  /* r3.266.1：頭目非戰鬥時的體型統一（戰後、對話、委託、妖怪村同一個數值，取妖怪村居民的設定）；原本戰後 1.20、村裡 1.10、一般對話 1.00 */
+  const CANON = { '鎌鼬長兄': 1.1, '鎌鼬次兄': 1.0, '鎌鼬三弟': 0.95, '河童大將': 1.1, '九尾': 1.1, '雷獸': 1.0, '須佐之男': 1.15, '長壁姬': 1.05, '酒吞童子': 1.15, '綿津見': 1.15, '鬼王': 1.1, '道摩': 1.0 }, HK = (n, v) => CANON[n] || v;
   /* r3.266.0：名稱部分相符只認稱號差（大人、童子、東村・…），不認「部下、兵、使者、副將」——原本「道摩兵／道摩的使者」會被當成道摩本人登場 */
   const SUB = /兵|軍|使|副將|部下|手下|家臣|眾|的|之/, near = (a, b) => { if (a === b) return true; if (a.length < 2 || b.length < 2) return false; const [s, l] = a.length < b.length ? [a, b] : [b, a]; if (!(l.startsWith(s) || l.endsWith(s))) return false; return !SUB.test(l.startsWith(s) ? l.slice(s.length) : l.slice(0, l.length - s.length)); };
   const find = n => { if (!IDX) build(); if (IDX[n]) return IDX[n]; for (const k in IDX) if (near(k, n)) return IDX[k]; return null; };
   /* 本圖的頭目：說話者名稱對上頭目（或其 actors）就用頭目圖集站在出場點 */
   function bossHere(n) { const B = G.BOSS, id = B && B.MAP && B.MAP[SC.id], d = id && B.DEF[id]; if (!d) return null; const hit = s => s && near(s, n);
-    for (const a of d.actors || []) if (hit(a.name) && a.unit) return { k: 'an', key: () => a.unit, hk: Math.min(1.3, a.size || 1.15), boss: id };
-    if (String(d.name || '').split(/[・（(]/).some(x => hit(x.trim())) && d.unit) return { k: 'an', key: () => d.unit, hk: Math.min(1.3, d.size || 1.2), boss: id }; return null; }
+    for (const a of d.actors || []) if (hit(a.name) && a.unit) return { k: 'an', key: () => a.unit, hk: HK(a.name, Math.min(1.3, a.size || 1.15)), boss: id };
+    if (String(d.name || '').split(/[・（(]/).some(x => hit(x.trim())) && d.unit) return { k: 'an', key: () => d.unit, hk: HK(n, Math.min(1.3, d.size || 1.2)), boss: id }; return null; }
   const nm = o => o && (o.name || o.label || '');
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;   /* r3.30.0：別名視為同一人（五平＝東村・五平） */
   function visible(n) { const { vw } = SC.view ? SC.view() : { vw: 900 }, H = G.H, inV = o => o && Math.abs(o.x - H.x) < vw * 0.6;

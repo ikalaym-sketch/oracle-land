@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.265.0  (2026-11-30)　妖怪頭上血條比例夾 0～1；拿掉塗壁、僧兵等手動動作倍率（出手、受擊時突然變大）；精英放大只算一次（上限原體型 ×1.35）
+ * Version : r3.266.1  (2026-11-30)　夥伴圖集的站位跟出戰同一身高基準（任務站位原本大 38～52%）
+ * 舊版    : r3.265.0  (2026-11-30)　妖怪頭上血條比例夾 0～1；拿掉塗壁、僧兵等手動動作倍率（出手、受擊時突然變大）；精英放大只算一次（上限原體型 ×1.35）
  * 舊版    : r3.234.0  (2026-11-28)　r3.234.0：妖怪死後不再延遲很久才消失（倒地停留和攻擊停格共用同一個變數）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：狒狒體型 1.35 → 1.0
  * 舊版    : r3.221.0  (2026-11-28)　r3.221.0：敵人普攻命中停格 0.2 秒；打到主角有小擊退
@@ -386,7 +387,7 @@ G.ONI_RATIO = 1.38;
 
   /* ---------- NPC（白丸：單張立繪＋呼吸起伏） ---------- */
   G.drawNpc = function (n) {
-    if (n.anim) { if (!n.u || !n.clip) return; const s = SC.depth(n.y), sc = G.HERO_H * n.hk * s / (n.u.refH || 130); if (Math.abs(G.H.x - n.x) > 6) n.face = Math.sign(G.H.x - n.x); shadow(n.x, n.y, 16 * s * n.hk); A.draw(n.u, A.frameAt(n.clip, G.t * 16.7), n.x, n.y, sc, n.face * (n.nat || 1) < 0, 1); return; }   // r3.18.3：頭目／夥伴委託人
+    if (n.anim) { if (!n.u || !n.clip) return; const s = SC.depth(n.y), sc = (G.partyScale && G.partyScale(n.anim, s)) || G.HERO_H * n.hk * s / (n.u.refH || 130);   /* r3.266.1：夥伴圖集的站位跟出戰同一個身高基準（原本任務站位大 38～52%） */ if (Math.abs(G.H.x - n.x) > 6) n.face = Math.sign(G.H.x - n.x); shadow(n.x, n.y, 16 * s * n.hk); A.draw(n.u, A.frameAt(n.clip, G.t * 16.7), n.x, n.y, sc, n.face * (n.nat || 1) < 0, 1); return; }   // r3.18.3：頭目／夥伴委託人
     if (n.npc) {   // 圖集 NPC：f[0]＝待機、f[1]＝說話；母稿面向右
       const d = G.D.npc[n.npc], s = SC.depth(n.y), f = d.f[G.DLG.who === n.name || n.speaking ? 1 : 0], sc = G.HERO_H * d.ratio * s / d.h;
       if (n.talkTo) { if (Math.abs(n.talkTo.x - n.x) > 4) n.face = Math.sign(n.talkTo.x - n.x); }

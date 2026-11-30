@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.265.0  (2026-11-30)　記錄 NPC 實際頭頂（n._top）＋G.markTop：名牌、任務記號依角色實際身高往上放
+ * Version : r3.266.1  (2026-11-30)　夥伴圖集當路人用時大小跟出戰一樣
+ * 舊版    : r3.265.0  (2026-11-30)　記錄 NPC 實際頭頂（n._top）＋G.markTop：名牌、任務記號依角色實際身高往上放
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：路人圖被記憶體回收後自動重新載入（任務 NPC 只剩名牌的問題）
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：店家對話改成先閒聊，店的功能（鍛冶、買藥…）放在對話選項裡；G.SHOPTALK 給其他店家共用
  * 舊版    : r3.153.1  (2026-11-27)　r3.153.1：店家身上有任務時只顯示任務名牌，不再兩個名牌疊在一起
@@ -198,7 +199,7 @@
   const drawNpc0 = G.drawNpc;
   G.drawNpc = function (n) { if (!n.amb) return drawNpc0(n);
     if (n.u && A.U[n.u] !== n.un) { const u2 = A.U[n.u]; if (u2 && u2.ready) n.un = u2; else { if (!n._rl) { n._rl = 1; A.load(n.u).then(u => { n._rl = 0; if (u) n.un = u; }, () => { n._rl = 0; }); } return; } }   /* r3.263.0：57_mem 換圖後會釋放沒畫到的路人圖（只剩名牌、人不見）：發現被釋放就重新載入 */
-    const s = SC.depth(n.y), sc = G.HERO_H * n.r * s / n.un.refH, fr = frame(n), lift = n.fly ? n.fly * s + Math.sin((G.t + n.hx) * 0.05) * 6 : 0;
+    const s = SC.depth(n.y), sc = (G.partyScale && G.partyScale(n.u, s)) || G.HERO_H * n.r * s / n.un.refH, fr = frame(n),   /* r3.266.1：夥伴圖集當路人用（任務站位）時，大小跟出戰一樣 */ lift = n.fly ? n.fly * s + Math.sin((G.t + n.hx) * 0.05) * 6 : 0;
     ctx.fillStyle = 'rgba(30,20,10,.28)'; const sw = Math.max(5, (n.an ? 0.36 : 0.24) * n.un.refH * sc * (n.fly ? 0.3 : 1)); ctx.beginPath(); ctx.ellipse(n.x, n.y, sw, sw * 0.32, 0, 0, 6.283); ctx.fill();
     if (!n.un.act[n.act] && !n.an) { const b = 1 + Math.sin((G.t + n.hx) * 0.06) * 0.028, sw = Math.sin((G.t + n.hx) * 0.031) * 0.025; ctx.save(); ctx.translate(n.x, n.y - lift); ctx.rotate(sw * 0.4); ctx.scale(1 + (b - 1) * 0.4, b);   /* r3.151.0：呼吸加大＋輕微左右晃（原本 1.2% 看起來像定格） */ A.draw(n.un, fr, 0, 0, sc, n.face < 0, n.alpha); ctx.restore(); }   // r3.41.0：沒有待機圖的 NPC 輕微呼吸
     else A.draw(n.un, fr, n.x, n.y - lift, sc, n.face < 0, n.alpha);
