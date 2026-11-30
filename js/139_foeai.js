@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.268.0  (2026-11-30)　敵人等級改看有效等級（本級＋巔峰）
+ * Version : r3.269.0  (2026-11-30)　箭雨：三支箭的預警合成一個範圍（判定也用同一範圍）
+ * 舊版    : r3.268.0  (2026-11-30)　敵人等級改看有效等級（本級＋巔峰）
  * 舊版    : r3.267.1  (2026-11-30)　爪痕／斬光方向：一般攻擊改看當下朝向；原本沿用上一個招式記下的角度，會往反方向揮
  * 舊版    : r3.266.1  (2026-11-30)　一般敵人爪痕、斬光改成八方向（照出招時鎖定的方向畫，不再只左右翻面）
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：第 1 章敵人清單由小到大
@@ -130,10 +131,11 @@
         if (m.t > m.W + n + 6) { if (!m.turn && H.hp > 0 && (el(e) || Math.random() < 0.25) && G.t >= (e._m2 || 0)) { e._m2 = G.t + cd2(e, 420); e.mv = null; MV.dash.start(e, 1); return false; } return true; } return false; } },
     /* 遠程：拋射 */
     lob: { ok: (e, d) => d > 2.5 && d < 6.5, start(e) { const k = HH() * S(H.y), Wf = wk(e, 60), P = [];
-        for (let i = 0; i < 3; i++) { const a = i * 2.094 + rnd(0, 1), r = i ? k * 0.55 : 0, x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r * 0.42; P.push([x, y]); circ(e, x, y, k * 0.4, Wf); }
-        begin(e, 'rain', Wf, { P }); e._m2 = G.t + cd2(e, 420); } },
+        for (let i = 0; i < 3; i++) { const a = i * 2.094 + rnd(0, 1), r = i ? k * 0.55 : 0, x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r * 0.42; P.push([x, y]); }
+        const C = [P.reduce((s, p) => s + p[0], 0) / 3, P.reduce((s, p) => s + p[1], 0) / 3]; circ(e, C[0], C[1], k * 1.0, Wf);   /* r3.269.0：三支箭合成一個預警範圍 */
+        begin(e, 'rain', Wf, { P, C }); e._m2 = G.t + cd2(e, 420); } },
     rain: { step(e, m) { const k = HH() * S(H.y); if (m.t === Math.max(1, m.W - 14)) for (const p of m.P) fall(p[0], p[1], 14, k);
-        if (m.t === m.W) { let hit = 0; for (const p of m.P) { dust(p[0], p[1]); if (G.AFX) for (let i = 0; i < 3; i++) G.AFX.play('x2_core', 'fx_arrow_s', { x: p[0] + rnd(-0.22, 0.22) * k, y: p[1] - k * 0.4 + rnd(-0.06, 0.06) * k, size: k * 0.95, by: 'w', ang: 1.5708 + rnd(-0.22, 0.22), tpf: 34, fade: 12, layer: 'o' });   /* r3.200.0：落地後箭插在地上半秒 */ if (!hit && inCirc(p[0], p[1], k * 0.4)) { hit = 1; hurt(e, 0.7); } } } return m.t > m.W + 20; } },
+        if (m.t === m.W) { let hit = 0; for (const p of m.P) { dust(p[0], p[1]); if (G.AFX) for (let i = 0; i < 3; i++) G.AFX.play('x2_core', 'fx_arrow_s', { x: p[0] + rnd(-0.22, 0.22) * k, y: p[1] - k * 0.4 + rnd(-0.06, 0.06) * k, size: k * 0.95, by: 'w', ang: 1.5708 + rnd(-0.22, 0.22), tpf: 34, fade: 12, layer: 'o' });   /* r3.200.0：落地後箭插在地上半秒 */ if (!hit && (m.C ? inCirc(m.C[0], m.C[1], k * 1.0) : inCirc(p[0], p[1], k * 0.4))) { hit = 1; hurt(e, 0.7); } } } return m.t > m.W + 20; } },
     /* 術士：法球 */
     orb: { ok: (e, d) => d > 1.6 && d < 7, start(e) { const k = HH() * S(e.y), Wf = wk(e, 48), a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x), L = Math.max(Math.min(dist(e), 6) * k, Math.hypot(H.x - e.x, (H.y - e.y) / 0.6));   /* r3.213.0：法球直飛後，瞄準線要真的通過主角起手時的位置（上下方向原本只走六成，靠追蹤補回來） */
         begin(e, 'cast', Wf, { a }); lane(e, e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L * 0.6, k * 0.3, Wf, MAG); e._m1 = G.t + 200; } },
