@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 103_title.js
- * Version : r3.274.1  (2026-12-01)　UI v2：稱號清單內容區改和紙
+ * Version : r3.274.2  (2026-12-01)　UI v2：配戴鈕右下
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：稱號清單內容區改和紙
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：稱號攻擊% 改同區相加（R.addAtkP）
  * 舊版    : r3.62.0  (2026-11-24)
  * 變更    : r3.62.0 新增。稱號系統：18 個稱號，達成條件就解鎖；角色頁點稱號可更換，同時只能戴一個，各有小加成。
@@ -67,5 +68,5 @@
     G.txt('條件：' + t[2], cx + 16, top + 62, 12, C.ink, 'left', G.FONT, 500); G.txt('加成：' + t[5], cx + 16, top + 86, 12, ok ? '#86cf8f' : C.sub, 'left', G.FONT, 600);
     if (t[0] === 'oni100' || t[0] === 'k1000' || t[0] === 'k5000') G.txt('目前：擊殺 ' + tt().k + '・鬼族 ' + tt().oni, cx + 16, top + 110, 11, C.sub, 'left', G.FONT, 500);
     if (t[0] === 'explore') G.txt('目前：' + Object.keys(tt().ex).length + '／12', cx + 16, top + 110, 11, C.sub, 'left', G.FONT, 500);
-    const isCur = cur() === t[0]; button(cx + 16, top + h - 50, Math.min(200, cw - 32), 36, isCur ? '配戴中' : ok ? '配戴這個稱號' : '尚未解鎖', ok && !isCur ? () => { D.title = t[0]; R.recalc(); G.SAVE.markDirty(); G.UI.toast('稱號：「' + t[1] + '」'); } : null, ok && !isCur ? 'main' : 'off'); };
+    const isCur = cur() === t[0]; button(cx + cw - 16 - Math.min(170, cw - 32), top + h - 48, Math.min(170, cw - 32), 34, isCur ? '配戴中' : ok ? '配戴這個稱號' : '尚未解鎖', ok && !isCur ? () => { D.title = t[0]; R.recalc(); G.SAVE.markDirty(); G.UI.toast('稱號：「' + t[1] + '」'); } : null, ok && !isCur ? 'main' : 'off'); };
 })();

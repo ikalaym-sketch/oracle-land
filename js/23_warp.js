@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 23_warp.js
- * Version : r3.265.0  (2026-11-30)　副本／合戰難度改成一顆下拉選擇器（窄螢幕不再裁掉高難度）
+ * Version : r3.274.2  (2026-12-01)　UI v2：出發／出陣鈕右下
+ * 舊版    : r3.265.0  (2026-11-30)　副本／合戰難度改成一顆下拉選擇器（窄螢幕不再裁掉高難度）
  * 舊版    : r3.107.0  (2026-11-26)　r3.107.0：副本、合戰難度改疊等級：困難 +12、地獄 +28、無間 +45（取代血量／攻擊倍率）
  * 舊版    : r3.98.0  (2026-11-26)　r3.98.0：難度選項改成與分頁同色系（難度只用小色點區分）；右側說明依行數排版並可捲動，按鈕固定在下方
  * 舊版    : r3.60.0  (2026-11-24)　r3.60.0：合戰一開始就開放　r3.52.0：r3.52.0：合戰頁加「軍備（升級・商店）」鍵
@@ -63,7 +64,7 @@
     G.txt('難度：' + df.t, cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
     G.txt('掉寶：' + df.dt, cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 28 * fs();
     if (W.tab === 0) { const ok = lv >= 40 || cheat; if (!ok) G.txt('角色 Lv 40 才能進入副本', cx + 16, yy, 12, '#e07a6a', 'left', G.FONT, 700); ctx.restore();
-      button(cx + 16, top + h - 50, Math.min(220, cw - 32), 36, '出發 → ' + r[1], ok ? () => W.go('D_' + r[0] + '_01', { diff: Object.assign({ off: df.off, i: W.diff }, df) }) : null, ok ? 'main' : 'off'); }
+      button(cx + cw - 16 - Math.min(220, cw - 32), top + h - 50, Math.min(220, cw - 32), 36, '出發 → ' + r[1], ok ? () => W.go('D_' + r[0] + '_01', { diff: Object.assign({ off: df.off, i: W.diff }, df) }) : null, ok ? 'main' : 'off'); }
     else { const p = P(), ok = m => p >= m[2] || cheat; G.txt('戰場', cx + 16, yy, 12, C.gold, 'left', G.FONT_S, 900); yy += 12;
       if (!ok(WMAP[W.wm])) W.wm = 0; let bx = cx + 16;
       WMAP.forEach((m, j) => { const on = j === W.wm, o = ok(m), bw = 116 * fs(); ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(bx, yy + 6, bw, 40 * fs(), 6); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.4)'; G.rr(bx + .5, yy + 6.5, bw - 1, 40 * fs() - 1, 6); ctx.stroke();
@@ -71,7 +72,7 @@
         if (o) hit(bx, yy + 6, bw, 40 * fs(), () => { W.wm = j; }); bx += bw + 8; });
       const m = WMAP[W.wm], map = ok(m) && G.D.scenes[m[0]] ? m[0] : null; if (!map) G.txt('第 4 章後開放合戰', cx + 16, yy + 66 * fs(), 12, '#e07a6a', 'left', G.FONT, 700); ctx.restore();
       button(cx + 16 + Math.min(220, cw - 32) + 10, top + h - 50, 150, 36, '軍備（升級・商店）', G.KASSEN ? () => { M.close(); G.KASSEN.menu = { k: 'bugyo', tab: 0 }; } : null, G.KASSEN ? null : 'off');
-      button(cx + 16, top + h - 50, Math.min(220, cw - 32), 36, '出陣 → ' + r[1], map ? () => W.go(map, { war: { mode: r[0], ch: 0, map, diff: Object.assign({ off: df.off, i: W.diff }, df) } }) : null, map ? 'main' : 'off'); }
+      button(cx + cw - 16 - Math.min(220, cw - 32), top + h - 50, Math.min(220, cw - 32), 36, '出陣 → ' + r[1], map ? () => W.go(map, { war: { mode: r[0], ch: 0, map, diff: Object.assign({ off: df.off, i: W.diff }, df) } }) : null, map ? 'main' : 'off'); }
     /* r3.265.0：難度下拉清單（最後畫、最後登記點擊＝最上層；點清單外收起） */
     if (W.dd) { hit(0, 0, G.LW, G.LH, () => { W.dd = false; }); const RH2 = 36 * fs(), x = W.ddX, w = W.ddW, y = W.ddY; ctx.fillStyle = 'rgba(16,11,14,.97)'; G.rr(x, y, w, RH2 * DIFF.length + 8, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; G.rr(x + .5, y + .5, w - 1, RH2 * DIFF.length + 7, 8); ctx.stroke();
       DIFF.forEach((d2, i) => { const yy = y + 4 + i * RH2, on = i === W.diff; if (on) { ctx.fillStyle = 'rgba(150,92,36,.55)'; G.rr(x + 4, yy, w - 8, RH2 - 2, 6); ctx.fill(); }

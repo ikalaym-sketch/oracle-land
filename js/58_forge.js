@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.274.1  (2026-12-01)　UI v2：動作格改和紙格；鎖定說明「不會被賣出」
+ * Version : r3.274.2  (2026-12-01)　UI v2：強化等動作格改漆木框
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：動作格改和紙格；鎖定說明「不會被賣出」
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：訓練場四段與全遊戲難度同一套
@@ -117,7 +118,9 @@
   const panel = (x, y, w, h, on, col) => { const UV = G.UIV2; if (UV && UV.on) { UV.card(x, y, w, h); if (on) UV.rawRun(() => { ctx.fillStyle = 'rgba(201,162,78,.30)'; G.rr(x + 1, y + 1, w - 2, h - 2, 7); ctx.fill(); ctx.strokeStyle = '#b8442f'; ctx.lineWidth = 1.4; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }); return; }   /* r3.274.1：和紙格（放在深底也看得清楚） */
     ctx.fillStyle = on ? 'rgba(120,80,30,.42)' : 'rgba(255,255,255,.045)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = col || (on ? GOLD : 'rgba(227,194,122,.28)'); ctx.lineWidth = on ? 1.6 : 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); };
   /* 雙行動作格：標題＋費用 */
-  function act(x, y, w, h, title, cost, f, ok, main) { panel(x, y, w, h, main, main ? GOLD : null); if (ok === false) { ctx.fillStyle = 'rgba(8,5,8,.45)'; G.rr(x, y, w, h, 8); ctx.fill(); }
+  function act(x, y, w, h, title, cost, f, ok, main) { const UV = G.UIV2; if (UV && UV.on) { UV.rawRun(() => { ctx.save(); if (ok === false) ctx.globalAlpha = 0.45; UV.lacquer(x, y, w, h, 7);   /* r3.274.2：動作格一律漆木框 */
+      G.txt(title, x + w / 2, y + h * (cost ? 0.38 : 0.5), 14, '#f3e3c0', 'center', G.FONT_S, 800); if (cost) G.txt(cost, x + w / 2, y + h * 0.74, 10, ok === false ? '#f0a08a' : '#d8c49a', 'center', G.FONT, 600); ctx.restore(); }); M.ui.hit(x, y, w, h, () => { if (ok !== false) f(); }); return; }
+    panel(x, y, w, h, main, main ? GOLD : null); if (ok === false) { ctx.fillStyle = 'rgba(8,5,8,.45)'; G.rr(x, y, w, h, 8); ctx.fill(); }
     T(title, x + w / 2, y + h * 0.38, 14, ok === false ? DIM : main ? '#f7e3b0' : INK, 'center', G.FONT_S); if (cost) T(cost, x + w / 2, y + h * 0.74, 10, ok === false ? BAD : DIM, 'center');
     M.ui.hit(x, y, w, h, () => { if (ok !== false) f(); }); }
   function chips(x, y, w, list, cur, pick, hh) { hh = hh || 28; const cw = Math.min(64, (w - (list.length - 1) * 4) / list.length); list.forEach(([k, n, col], i) => { const xx = x + i * (cw + 4), on = cur(k); panel(xx, y, cw, hh, on, col && on ? col : null); T(n, xx + cw / 2, y + hh / 2 + 1, 12, on ? (col || GOLD) : DIM, 'center', G.FONT_S); M.ui.hit(xx, y, cw, hh, () => pick(k)); }); return y + hh + 6; }

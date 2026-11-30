@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.273.1  (2026-12-01)　UI v2：勾玉未解封只顯示「未開啟」
+ * Version : r3.274.2  (2026-12-01)　UI v2：未開啟的圖與字往下
+ * 舊版    : r3.273.1  (2026-12-01)　UI v2：勾玉未解封只顯示「未開啟」
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字改成玩家用語
  * 舊版    : r3.106.0  (2026-11-26)　r3.106.0：難度素材接入：淬鍊 Lv4／5、升品傳說以上、7～9 階勾玉操作；新配方穿玉錐（無間之核 2）
@@ -450,8 +451,8 @@
     if (!list.length) T('玉匣沒有夥伴可用的勾玉', rx + rw / 2, t0 + 50, 11, C.dim, 'center');
     grid('mgPG', rx, t0 + 24, rw, h - (t0 + 24 - y) - 6, list, () => false, g => { pIn(id, s.ps, g); }); }
   /* 未解封 */
-  function lockedPage(x, y, w, h) { const m = data(); U.box(x, y, w, h); if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + w / 2, y + h * 0.3, 104 * fs()))) mag(x + w / 2, y + h * 0.3, 40 * fs(), '#5a5560', false, true);
-    T('未開啟', x + w / 2, y + h * 0.3 + 64 * fs(), 18, GOLD, 'center', G.FONT_S, 900); }   /* r3.273.1：只寫未開啟（說明拿掉） */
+  function lockedPage(x, y, w, h) { const m = data(); U.box(x, y, w, h); const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + w / 2, cy0, 104 * fs()))) mag(x + w / 2, cy0, 40 * fs(), '#5a5560', false, true);   /* r3.274.2：圖和字一起往下，置中偏下 */
+    T('未開啟', x + w / 2, cy0 + 70 * fs(), 18, GOLD, 'center', G.FONT_S, 900); }   /* r3.273.1：只寫未開啟（說明拿掉） */
   /* 頁面 */
   const TABS = ['玉匣', '精煉', '製作', '共鳴', '玉銘', '夥伴'], PAGES = [boxTab, refineTab, craftTab, resoTab, insTab, partyTab];
   M.PAGE['勾玉'] = function (x, y, w, h) { data(); const s = S(); s.ro = 0; if (!data().on) return lockedPage(x, y, w, h);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.274.1  (2026-12-01)　UI v2：賣出頁（這次會賣掉清單可取消＋目前條件＋條件設定／賣出）；強化列箭頭置中、里程碑寫「勾玉孔+1　+10」
+ * Version : r3.274.2  (2026-12-01)　UI v2：賣出條件視窗拿掉說明、「完成」改右下小漆木鈕
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：賣出頁（這次會賣掉清單可取消＋目前條件＋條件設定／賣出）；強化列箭頭置中、里程碑寫「勾玉孔+1　+10」
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：「一鍵賣出」改「賣出」、「設定」改「條件設定」
  * 舊版    : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出按鈕，改成「完成」
  * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：賣出頁：左一鍵賣出（照設定、按兩次確認）、右設定；設定存進存檔
@@ -119,8 +120,7 @@
       U.panel(cx2, yy, cw, 28, on); U.T((on ? '☑ ' : '☐ ') + t, cx2 + cw / 2, yy + 15, 11, on ? U.GOLD : U.DIM, 'center'); M.ui.hit(cx2, yy, cw, 28, () => { if (k === 'auto') { d.autoSell = !d.autoSell; dirty(); } else B[k] = !B[k]; B.arm = 0; }); cx2 += cw + 4; }); yy += 40;
     const g = L.reduce((a, it) => a + (R.sellValue ? R.sellValue(it) : R.value(it)), 0), st = L.reduce((a, it) => a + stOf(it), 0), hi = L.filter(it => it.q >= 4).length;
     U.T('符合 ' + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '') + (hi ? '　（含傳說／神話 ' + hi + ' 件）' : ''), x + 16, yy + 6, 12, hi ? U.BAD : U.INK); yy += 18;
-    U.T('鎖定的裝備、名物不會被選到。分解＝賣錢＋精煉石（精品 1、稀品 2、傳說 4、神話 8，強化每 5 級 +1）。', x + 16, yy + 6, 10, U.DIM);
-    U.act(x + 16, y + h - 50, w - 32, 38, '完成', '', () => { B.on = false; }, true, true); }   /* r3.262.1：設定視窗不再直接賣出 */
+    M.ui.button(x + w - 116, y + h - 44, 100, 32, '完成', () => { B.on = false; }, 'main'); }   /* r3.274.2：完成＝右下小漆木鈕 */   /* r3.262.1：設定視窗不再直接賣出 */
   const md0 = M.draw; M.draw = function () { const r = md0.apply(this, arguments); if (B.on) { if (!M.shop) B.on = false; else drawBatch(); } return r; };
   /* 背包滿自動賣普通／良品 */
   const ai0 = R.addItem.bind(R); R.addItem = function (it) { const d = rd(); if (d.autoSell && d.bag.length >= d.bagMax) { const i = d.bag.findIndex(x => x.q <= 1 && !x.lk && !x.set && !x.en); if (i >= 0) R.salvage(i); } return ai0(it); };

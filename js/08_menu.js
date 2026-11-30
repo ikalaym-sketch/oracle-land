@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.274.1  (2026-12-01)　UI v2：狀態總覽照設計稿（半身像卡＋等級／經驗／錢／稱號；三個重點數值＋身上）；背包比較改三欄、▲▼ 對齊
+ * Version : r3.274.2  (2026-12-01)　UI v2：裝備卡決定鈕一律右下（漆木）；狀態總覽拿掉套裝列；武器換上鈕右下
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：狀態總覽照設計稿（半身像卡＋等級／經驗／錢／稱號；三個重點數值＋身上）；背包比較改三欄、▲▼ 對齊
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：背包排序改下拉；武器技能頁拿掉「設為技A／技B／招1～3／身法」（一律到按鍵頁裝），學習鈕移到右下
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：內容區 box／button 改和紙卡、漆木按鈕；裝備格維持深底
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：武器技能升級不跳提示
@@ -95,8 +96,10 @@
     ctx.restore(); (M.cardTot = M.cardTot || {})[key] = yy - y00 + L;
     if ((M.cardTot[key] || 0) > bh) { const sb = bh * bh / M.cardTot[key], sy = top0 + (-off) / (M.cardTot[key] - bh) * (bh - sb); ctx.fillStyle = 'rgba(227,194,122,.35)'; G.rr(x + w - 6, sy, 3, sb, 2); ctx.fill(); }
     G.txt('分解可得　錢 ' + Rr.value(it), x + 16, y + h - 54, 11, C.dim, 'left', G.FONT, 500);
-    let bx = x + 14; const bw = (w - 28 - (actions.length - 1) * 8) / Math.max(1, actions.length);
-    for (const [label, f, kind] of actions) { button(bx, y + h - 40, bw, 30, label, f, kind); bx += bw + 8; }
+    if (G.UIV2 && G.UIV2.on) { const A = actions.filter(q => q[2] !== 'main').concat(actions.filter(q => q[2] === 'main')), n = A.length, bw = Math.min(n > 2 ? 104 : 120, (w - 28 - (n - 1) * 8) / Math.max(1, n));   /* r3.274.2：決定鈕（漆木）一律在最右下 */
+      let bx = x + w - 14 - n * bw - (n - 1) * 8; for (const [label, f, kind] of A) { button(bx, y + h - 40, bw, 30, label, f, kind); bx += bw + 8; } }
+    else { let bx = x + 14; const bw = (w - 28 - (actions.length - 1) * 8) / Math.max(1, actions.length);
+    for (const [label, f, kind] of actions) { button(bx, y + h - 40, bw, 30, label, f, kind); bx += bw + 8; } }
   }
 
   /* ---------- 各分頁 ---------- */
@@ -116,8 +119,8 @@
         const cx = x + lw + 8, cw = w - lw - 8; box(cx, y, cw, h); let ry = y + 10; UV.plaque('能力', cx + 12, ry, 12); ry += 26 * fs();
         const th = Math.min(46 * fs(), 50), tw3 = (cw - 24 - 12) / 3; [['生命', Math.round(S.hp)], ['攻擊', Math.round(S.atk)], ['防禦', Math.round(S.def)]].forEach(([k, v], q) => { const tx = cx + 12 + q * (tw3 + 6); ctx.fillStyle = 'rgba(255,255,255,.06)'; G.rr(tx, ry, tw3, th, 6); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.2)'; ctx.lineWidth = 1; G.rr(tx + .5, ry + .5, tw3 - 1, th - 1, 6); ctx.stroke();
           G.txt(k, tx + 10, ry + th * 0.3, 11, C.sub, 'left', G.FONT, 600); G.txt(String(v), tx + tw3 - 10, ry + th * 0.68, 16, C.ink, 'right', G.FONT, 800); });
-        ry += th + 10; UV.plaque('身上', cx + 12, ry, 12); ry += 26 * fs(); const pop = () => UV.openPop('hero'), RW2 = Math.max(20, Math.min(RW, (y + h - 46 - ry) / 3));   /* 下面留給「詳細」 */
-        [['全部屬性', '會心率 ' + S.crit + '%・會心傷害 ' + S.critD + '%'], ['套裝', S.sets.length ? S.sets.length + ' 組' : '還沒湊齊'], ['技能點', String(d.sp), d.sp ? C.red : null]].forEach(([k, v, col], i) => {
+        ry += th + 10; UV.plaque('身上', cx + 12, ry, 12); ry += 26 * fs(); const pop = () => UV.openPop('hero'), RW2 = Math.max(20, Math.min(RW, (y + h - 46 - ry) / 2));   /* 下面留給「詳細」 */
+        [['全部屬性', '會心率 ' + S.crit + '%・會心傷害 ' + S.critD + '%'], ['技能點', String(d.sp), d.sp ? C.red : null]].forEach(([k, v, col], i) => {
           UV.zebra(i, cx + 8, ry, cw - 16, RW2 - 2); G.txt(k, cx + 16, ry + RW2 / 2, 12, C.sub, 'left', G.FONT, 600); G.txt(v + '　›', cx + cw - 16, ry + RW2 / 2, 12, col || C.ink, 'right', G.FONT, 700); hit(cx + 8, ry, cw - 16, RW2, pop); ry += RW2; });
         return; }
       const Rr = R(), d = Rr.d(), S = Rr.S, lw = Math.min(300, w * 0.48);
@@ -205,7 +208,7 @@
       for (const s of wp.sk) { if (yy > y + h - 56) break; const ok = p.lv >= s.u; G.txt((ok ? '・' : '－') + s.n + '（' + s.t + '）', cx + 18, yy, 11, ok ? C.ink : C.dim, 'left', G.FONT, 500);
         G.txt(ok ? 'Lv ' + W.lv(s.id, wp.id) : '熟練 ' + s.u, cx + cw - 18, yy, 10, ok ? C.gold : C.dim, 'right', G.FONT, 700); yy += 17 * fs(); }
       const use = wp.id === W.curId();
-      button(cx + 14, y + h - 40, cw - 28, 30, use ? '使用中' : W.loading === wp.id ? '載入中…' : '換上' + wp.n, () => W.equip(wp.id), use || W.loading ? 'off' : 'main');
+      button(cx + cw - 134, y + h - 40, 120, 30, use ? '使用中' : W.loading === wp.id ? '載入中…' : '換上' + wp.n, () => W.equip(wp.id), use || W.loading ? 'off' : 'main');
     },
     技能(x, y, w, h) {
       const W = G.WPN, wp = W.cur(), d = R().d(), lw = Math.min(320, w * 0.5), RH = 36 * fs(), sl = W.slots();
