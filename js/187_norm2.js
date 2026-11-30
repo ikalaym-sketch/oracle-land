@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 187_norm2.js
- * Version : r3.270.1  (2026-11-30)　震地的地裂改用該頭目自己的圖集（酒吞、大禍津日神原本找不到圖）
+ * Version : r3.272.0  (2026-11-30)　受擊三級：輕受擊不打斷第二下；重擊取消還沒出的第二下；破韌／倒地整招中斷
+ * 舊版    : r3.270.1  (2026-11-30)　震地的地裂改用該頭目自己的圖集（酒吞、大禍津日神原本找不到圖）
  * 舊版    : r3.270.0  (2026-11-30)　普攻 A／B 套用到全部章節頭目、其他頭目與封務眾；新增衝撞、直線光束、召喚部下（鐵藏火槍兵）、咬中纏住（土蜘蛛）；大禍津日神依型態換招
  * 舊版    : r3.269.0  (2026-11-30)　新增。普攻 A／B 與二連（樣板：鎌鼬三兄弟、鬼王、河童大將）、頭目強制出招、一般怪二連
  * 內容    : ・四種出招：近身（X 斬）、飛出去（飛行物）、落下（預警圈→從上方落下→裂地碎石）、震地（腳下預警→地裂擴散→碎石噴飛）。
@@ -144,6 +145,17 @@
       catch (x) { console.warn('norm2', x); } return enc; };
     const ob0 = B.onBegin; B.onBegin = function (e, m) { if (e) e._idle = 0; return ob0 && ob0.apply(this, arguments); };
     const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); try { if (J.length) tick(); force(); } catch (x) { console.warn('norm2 tick', x); } }; })();
+  /* ======================= 受擊三級（D02） ======================= */
+  /* 輕受擊：不打斷（一般怪的第二下照樣砍出來）；重擊（大招、big）：取消還沒出的第二下；破韌／倒地：整招中斷 */
+  const drop = e => { for (const j of J) if (j.e === e && j.k !== 'proj') j.dead = 1; };
+  (function hkDm() { if (!G.damageOni || !A) return setTimeout(hkDm, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big) {
+      if (!e || e.st === 'dead') return d0.apply(this, arguments);
+      const brk0 = e._brkT, mob2 = !e.bb && e._x2 && e.st === 'atk' ? { t: e.t, h: e.atkHit, ms: e.atkMs, hold: e.hold } : null;
+      const r = d0.apply(this, arguments);
+      if (e.bb) { const m = e.mv; if (m && m._d) { if (e._brkT !== brk0 || e.st === 'dead') { drop(e); if (e.st !== 'dead') A.end(e); } else if (big) { m.two = false; drop(e); } } else if (big || e._brkT !== brk0) drop(e); }
+      else if (mob2) { if (!big && e.st === 'hurt' && e.hp > 0) { e.st = 'atk'; e.t = mob2.t; e.atkHit = mob2.h; e.atkMs = mob2.ms; e.hold = mob2.hold; }   /* 輕受擊：第二下不被打斷 */
+        else if (e.st !== 'atk') e._x2 = 0; }
+      return r; }; })();
   /* ======================= 一般怪：普攻二連（交叉成 X） ======================= */
   (function hkO() { if (!G.oniStep || !G.FOEAI || !G.FOEAI.meleeFx) return setTimeout(hkO, 60);
     const os0 = G.oniStep; G.oniStep = function (e) { const was = e && e.st === 'atk' && !e.mv && !e.bb && !e.boss; const r = os0.apply(this, arguments);

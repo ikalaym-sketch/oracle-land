@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.265.0  (2026-11-30)　跳過序章：白丸還沒登場就演變身會卡住（取空值座標）→ 變身前先補上白丸；互動名牌依角色實際身高放到頭上
+ * Version : r3.272.0  (2026-11-30)　過場走位：換地圖後舊過場作廢；主角被擋住 0.5 秒沒移動就算到位（原本最多卡 7 秒，期間全場停住）
+ * 舊版    : r3.265.0  (2026-11-30)　跳過序章：白丸還沒登場就演變身會卡住（取空值座標）→ 變身前先補上白丸；互動名牌依角色實際身高放到頭上
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：阿松、勘婆、鐵心的閒話依章節更換
  * 舊版    : r3.212.0  (2026-11-28)　r3.212.0：權爺的閒話依章節更換（第 2～12 章各三句）
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：互動標籤高度跟著場景人物比例
@@ -328,7 +329,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
             mover(xue, xs[0], xs[1], -1); G.UI.banner('第一章　風切之巢', '尋找失蹤的小太'); }))))));
   }
   let cut = null; const movers = [];
-  function walk(L, done) { cut = { L: L.map(o => Object.assign({}, o)), t: 0, wait: 0, done }; }
+  function walk(L, done) { cut = { L: L.map(o => Object.assign({}, o)), t: 0, wait: 0, done, sid: G.SC.id }; }
   const ensureShiro = () => { if (!shiro) { shiro = { img: 'shiro', x: STATUE[0], y: STATUE[1], face: 1, ratio: 0.62, follow: false, stone: 1 }; } if (!G.NPC.includes(shiro)) G.NPC.push(shiro); return shiro; };   /* r3.265.0：跳過對話時白丸可能還沒登場（空值）→ 先補上再演變身 */
   function reveal(done) { const n = ensureShiro(), x = n.x, y = n.y;
     cut = { L: [], t: 0, wait: 76, done, tick(t) {
@@ -343,7 +344,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     if (d < 4) { e.x = o.x; e.y = o.y; e.walking = false; if (o.face) e.face = o.face; return true; }
     const sp = Math.min(d, o.sp || 1.9); e.x += dx / d * sp; e.y += dy / d * sp; e.walking = true; if (Math.abs(dx) > 1) e.face = Math.sign(dx); return false; }
   const ACT = ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult'];
-  function cutStep() { if (!cut) return false; const IN = G.IN, H = G.H; cut.t++; let all = cut.t >= cut.wait;
+  function cutStep() { if (!cut) return false; const IN = G.IN, H = G.H; if (cut.sid && cut.sid !== G.SC.id) { cut = null; return false; }   /* r3.272.0：換了地圖，舊過場作廢（不然新地圖全場停住、主角一直往舊座標走） */ cut.t++; let all = cut.t >= cut.wait;
     for (const k of ACT) IN[k] = false; IN.mx = 0; IN.my = 0;
     if (cut.tick) cut.tick(cut.t);
     for (const o of cut.L) { if (o.ok) continue;
@@ -351,6 +352,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       if (o.ent !== 'hero') { if (moveStep(o, o.ent)) o.ok = true; else all = false; continue; }
       const dx = o.x - H.x, dy = o.y - H.y, d = Math.hypot(dx, dy);
       if (d < 7) { o.ok = true; if (o.face) H.face = o.face; continue; }
+      if (o.px !== undefined && Math.hypot(H.x - o.px, H.y - o.py) < 0.4) { if (++o.stk > 30) { o.ok = true; if (o.face) H.face = o.face; continue; } } else o.stk = 0; o.px = H.x; o.py = H.y;   /* r3.272.0：主角被擋住走不到（0.5 秒沒移動）＝直接算到位，不再整整卡 7 秒（期間敵人、頭目全部停住） */
       all = false; const k = d < 24 ? 0.55 : 1; IN.mx = dx / d * k; IN.my = dy / d * k; }
     G.heroStep();
     if (all) { const f = cut.done; cut = null; IN.mx = IN.my = 0; H.st = 'idle'; f && f(); }
