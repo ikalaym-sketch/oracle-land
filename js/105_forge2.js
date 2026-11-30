@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.273.1  (2026-12-01)　UI v2：「一鍵賣出」改「賣出」、「設定」改「條件設定」
+ * Version : r3.274.1  (2026-12-01)　UI v2：賣出頁（這次會賣掉清單可取消＋目前條件＋條件設定／賣出）；強化列箭頭置中、里程碑寫「勾玉孔+1　+10」
+ * 舊版    : r3.273.1  (2026-12-01)　UI v2：「一鍵賣出」改「賣出」、「設定」改「條件設定」
  * 舊版    : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出按鈕，改成「完成」
  * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：賣出頁：左一鍵賣出（照設定、按兩次確認）、右設定；設定存進存檔
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：批次賣出／分解視窗加 ✕，點視窗外也會關閉
@@ -52,11 +53,11 @@
         else G.UI.toast('強化失敗（下次成功率提高）'); }
       R.recalc(); dirty(); },
     info(it, x, y, w, h) { const en = it.en || 0, n = en + 1, cap = en >= F.enCap(), sl = R.TPL[it.t].slot, k = sl === 'weapon' ? 'atk' : 'def', b = R.itemStats(it)[k] || 0;
-      const nx = R.itemStats(Object.assign({}, it, { en: Math.min(n, 50) }))[k] || 0, f = fm(), MS = { 10: '多一個孔', 20: '極壹（靈紋 +1）', 30: '多一個孔', 40: '極貳', 50: '神鍛' };
+      const nx = R.itemStats(Object.assign({}, it, { en: Math.min(n, 50) }))[k] || 0, f = fm(), MS = { 10: '勾玉孔+1', 20: '極壹・靈紋+1', 30: '勾玉孔+1', 40: '極貳', 50: '神鍛' };   /* r3.274.1：多一個 xxx 一律寫 xxx+1 */
       const nextM = [10, 20, 30, 40, 50].find(q => q > en);
       const bw = 84, tw = w - bw * 2 - 30; U.panel(x, y, w, h, false); ctx.save(); ctx.beginPath(); ctx.rect(x, y, tw + 10, h); ctx.clip();
-      U.T(cap ? '已達強化上限 +' + F.enCap() : R.STATN[k] + ' ' + Math.round(b) + ' → ' + Math.round(nx) + '　×' + mulOf(n).toFixed(2), x + 10, y + 12, 12, U.GOLD);
-      U.T((nextM ? '+' + nextM + '：' + MS[nextM] : '已全部覺醒') + (n > 10 ? '・精煉石 ' + f.stone : ''), x + 10, y + h - 10, 10, U.DIM);
+      if (cap) U.T('已達強化上限 +' + F.enCap(), x + 10, y + 12, 12, U.GOLD); else { const ax = x + 10 + 54 * G.FS() + 56; U.T(R.STATN[k], x + 10, y + 12, 12, U.DIM); U.T(String(Math.round(b)), ax - 10, y + 12, 12, U.INK, 'right'); U.T('→', ax, y + 12, 12, U.DIM, 'center'); U.T(String(Math.round(nx)), ax + 10, y + 12, 12, U.GOLD, 'left'); }   /* 箭頭在兩個數字正中間 */
+      U.T((nextM ? '下一個里程碑：' + MS[nextM] + '　+' + nextM : '已全部覺醒') + (n > 10 ? '・精煉石 ' + f.stone : ''), x + 10, y + h - 10, 10, U.DIM);
       if (n > 20 && !cap) U.T('失敗掉 1 級', x + tw + 4, y + h - 10, 10, U.BAD, 'right'); ctx.restore();
       const bx = x + w - bw * 2 - 12; [['G', '保護符', f.guard], ['L', '幸運符', f.luck]].forEach(([q, t, c], i) => { const on = q === 'G' ? F2.useG : F2.useL, xx = bx + i * (bw + 6);
         U.panel(xx, y + 3, bw, h - 6, on && c > 0); U.T((on && c > 0 ? '☑ ' : '☐ ') + t + ' ' + c, xx + bw / 2, y + h / 2, 11, c ? (on ? U.GOLD : U.INK) : U.DIM, 'center');
@@ -81,12 +82,30 @@
   const CFK = ['q', 'lv', 'sl', 'weak', 'set', 'en', 'mode']; let cfS = '';
   function cfLoad() { const c = rd().sellCfg; if (c && !B._ld) { for (const k of CFK) if (c[k] != null) B[k] = JSON.parse(JSON.stringify(c[k])); } B._ld = 1; }
   function cfSave() { const o = {}; for (const k of CFK) o[k] = B[k]; const s = JSON.stringify(o); if (s !== cfS) { cfS = s; rd().sellCfg = JSON.parse(s); dirty(); } }
-  function doBatch(ok) { const d = rd(), L = pick(); if (!L.length) return; if (!ok && L.some(it => it.q >= 4) && !B.arm) { B.arm = 1; return G.UI.toast('裡面有傳說／神話裝備，再按一次確認'); }
+  function doBatch(ok) { const d = rd(), L = F2.only || pick(); if (!L.length) return; if (!ok && L.some(it => it.q >= 4) && !B.arm) { B.arm = 1; return G.UI.toast('裡面有傳說／神話裝備，再按一次確認'); }
     let g = 0, st = 0; F2.salvNow = B.mode === 'salv'; for (const it of L) { const i = d.bag.indexOf(it); if (i < 0) continue; if (F2.salvNow) st += stOf(it); g += R.salvage(i); }
     F2.salvNow = false; B.arm = 0; dirty(); G.UI.toast((B.mode === 'salv' ? '分解 ' : '賣出 ') + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '')); }
   F.sellBar = function (L, y, w) { cfLoad(); const d = rd(), P = pick(), g = P.reduce((a, it) => a + (R.sellValue ? R.sellValue(it) : R.value(it)), 0), sv = B.mode === 'salv' ? '分解' : '賣出', bw = (w - 26) * 0.58, arm = B.one && G.t - B.one < 240;
     U.act(L + 10, y - 4, bw, 40, arm ? '再按一次：' + sv + ' ' + P.length + ' 件' : sv, P.length ? '符合 ' + P.length + ' 件・錢 +' + g : '沒有符合設定的裝備', () => { if (!P.length) return; if (!arm) { B.one = G.t; return; } B.one = 0; doBatch(1); }, P.length > 0, true);
     U.act(L + 16 + bw, y - 4, w - 26 - bw, 40, '條件設定', '品質・等級・部位', () => { B.on = true; B.arm = 0; B.one = 0; }, true, false); };   /* r3.262.0：左＝一鍵賣出（按兩次確認）、右＝設定 */
+  /* r3.274.1：UI v2 賣出頁——左：這次會賣掉（照條件挑出，點一下可取消）；右：目前的條件、可以拿到多少、條件設定／賣出 */
+  F.sellPage2 = function (L, top, lw, h, cx, cw) { cfLoad(); const UV = G.UIV2, U2 = M.ui, d = rd(), C = G.C, fs = G.FS(), ex = B.ex = B.ex || {}, P = pick(), sel = P.filter(it => !ex[it.u]);
+    const val = it => B.mode === 'salv' ? (R.sellValue ? R.sellValue(it) : R.value(it)) : (R.sellValue ? R.sellValue(it) : R.value(it)), g = sel.reduce((a, it) => a + val(it), 0), st = sel.reduce((a, it) => a + stOf(it), 0), RW = 30 * fs;
+    U2.box(L, top, lw, h); let yy = top + 10; const pw = UV.plaque('這次會' + (B.mode === 'salv' ? '分解' : '賣掉'), L + 12, yy, 12); G.txt(sel.length + ' 件', L + lw - 16, yy + 10 * fs, 13, C.ink, 'right', G.FONT, 800); G.txt('點一下可取消', L + 20 + pw, yy + 10 * fs, 11, C.sub, 'left', G.FONT, 600); yy += 28 * fs;
+    const vh = top + h - 8 - yy, off = U2.scrollArea('sell2', L, yy, lw, vh, P.length * RW); U2.clip(L, yy, lw, vh); const y0 = yy + off;
+    if (!P.length) G.txt('沒有符合條件的裝備', L + lw / 2, yy + 30, 12, C.dim, 'center', G.FONT, 600);
+    P.forEach((it, i) => { const ry = y0 + i * RW; if (ry > top + h || ry + RW < yy) return; const on = !ex[it.u], q = R.QUAL[it.q]; UV.zebra(i, L + 8, ry, lw - 16, RW - 2);
+      UV.rawRun(() => { const bx = L + 16, by = ry + RW / 2 - 8; G.rr(bx, by, 16, 16, 3); if (on) { const gg = ctx.createLinearGradient(0, by, 0, by + 16); gg.addColorStop(0, '#5a3220'); gg.addColorStop(1, '#341c12'); ctx.fillStyle = gg; ctx.fill(); G.txt('✓', bx + 8, by + 9, 11, '#f3e3c0', 'center', G.FONT, 800); } else { ctx.strokeStyle = '#8a765e'; ctx.lineWidth = 1; ctx.stroke(); } });
+      G.txt(R.name(it), L + 40, ry + RW / 2, 13, on ? q.c : C.dim, 'left', G.FONT_S, 800); G.txt('Lv ' + it.lv, L + lw - 96 * fs, ry + RW / 2, 11, C.sub, 'right', G.FONT, 600); G.txt(val(it) + ' 錢', L + lw - 16, ry + RW / 2, 12, on ? C.ink : C.dim, 'right', G.FONT, 800);
+      U2.hit(L + 8, Math.max(ry, yy), lw - 16, RW, () => { if (ex[it.u]) delete ex[it.u]; else ex[it.u] = 1; B.arm = 0; }); }); ctx.restore();
+    if (P.length * RW > vh && (M.scroll.sell2 || 0) < P.length * RW - vh - 2) UV.more(L + 1, top + h - 4, lw - 2);
+    U2.box(cx, top, cw, h); let ry = top + 10; UV.plaque('目前的條件', cx + 12, ry, 12); ry += 28 * fs; const qn = [0, 1, 2, 3, 4, 5].filter(q => B.q[q]).map(q => R.QUAL[q].n).join('、') || '沒有選';
+    [['品質', qn], ['等級', ['全部', '比我低 5 級以上', '比我低 10 級以上', '比我低 20 級以上'][B.lv]], ['只選比身上弱的', B.weak ? '是' : '否'], ['換成', B.mode === 'salv' ? '精煉石（分解）' : '錢']].forEach(([k, v], i) => {
+      UV.zebra(i, cx + 8, ry, cw - 16, 26 * fs - 2); G.txt(k, cx + 16, ry + 13 * fs, 12, C.sub, 'left', G.FONT, 600); G.txt(v, cx + cw - 16, ry + 13 * fs, 12, C.ink, 'right', G.FONT, 800); ry += 26 * fs; });
+    ry += 6; UV.zebra(0, cx + 8, ry, cw - 16, 28 * fs - 2); G.txt('可以拿到', cx + 16, ry + 14 * fs, 12, C.sub, 'left', G.FONT, 600); G.txt(g + ' 錢' + (B.mode === 'salv' ? '・精煉石 ' + st : ''), cx + cw - 16, ry + 14 * fs, 13, C.ink, 'right', G.FONT, 800);
+    const by = top + h - 42, arm = B.one && G.t - B.one < 240, sv = B.mode === 'salv' ? '分解' : '賣出';
+    U2.button(cx + 14, by, 110, 32, '條件設定', () => { B.on = true; B.arm = 0; B.one = 0; });
+    U2.button(cx + cw - 134, by, 120, 32, arm ? '再按一次' : sv, () => { if (!sel.length) return; if (!arm) { B.one = G.t; return; } B.one = 0; const keep = B.ex; F2.only = sel; try { doBatch(1); } finally { F2.only = null; } B.ex = {}; }, sel.length ? 'main' : 'off'); };
   function drawBatch() { cfLoad(); cfSave(); const { box } = M.ui, d = rd(), w = Math.min(620, G.LW - 40), h = Math.min(330, G.LH - 30), x = (G.LW - w) / 2, y = (G.LH - h) / 2, L = pick();
     ctx.fillStyle = 'rgba(5,3,6,.7)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits = [{ x: 0, y: 0, w: G.LW, h: G.LH, f: () => { B.on = false; } }]; box(x, y, w, h); M.hits.push({ x, y, w, h, f: () => {} });   /* r3.147.0：點視窗外關閉 */
     M.ui.button(x + w - 44, y + 8, 34, 28, '✕', () => { B.on = false; });
@@ -101,7 +120,7 @@
     const g = L.reduce((a, it) => a + (R.sellValue ? R.sellValue(it) : R.value(it)), 0), st = L.reduce((a, it) => a + stOf(it), 0), hi = L.filter(it => it.q >= 4).length;
     U.T('符合 ' + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '') + (hi ? '　（含傳說／神話 ' + hi + ' 件）' : ''), x + 16, yy + 6, 12, hi ? U.BAD : U.INK); yy += 18;
     U.T('鎖定的裝備、名物不會被選到。分解＝賣錢＋精煉石（精品 1、稀品 2、傳說 4、神話 8，強化每 5 級 +1）。', x + 16, yy + 6, 10, U.DIM);
-    U.act(x + 16, y + h - 50, w - 32, 38, '完成', '設定已記住，回賣出頁按「一鍵' + (B.mode === 'salv' ? '分解' : '賣出') + '」', () => { B.on = false; }, true, true); }   /* r3.262.1：設定視窗不再直接賣出 */
+    U.act(x + 16, y + h - 50, w - 32, 38, '完成', '', () => { B.on = false; }, true, true); }   /* r3.262.1：設定視窗不再直接賣出 */
   const md0 = M.draw; M.draw = function () { const r = md0.apply(this, arguments); if (B.on) { if (!M.shop) B.on = false; else drawBatch(); } return r; };
   /* 背包滿自動賣普通／良品 */
   const ai0 = R.addItem.bind(R); R.addItem = function (it) { const d = rd(); if (d.autoSell && d.bag.length >= d.bagMax) { const i = d.bag.findIndex(x => x.q <= 1 && !x.lk && !x.set && !x.en); if (i >= 0) R.salvage(i); } return ai0(it); };

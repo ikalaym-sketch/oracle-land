@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.274.0  (2026-12-01)　UI v2：頂列固定中字；頁面分頁可放頂列（M.HTABS）
+ * Version : r3.274.1  (2026-12-01)　UI v2：按鍵頁漆木圓鍵、選中金漆放大、標題「打刀按鍵配置」、拿掉操作說明
+ * 舊版    : r3.274.0  (2026-12-01)　UI v2：頂列固定中字；頁面分頁可放頂列（M.HTABS）
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：頂列子選項（背包部位、修練類別）改下拉選單
  * 舊版    : r3.273.0  (2026-12-01)　UI v2 外框：左欄圖示列、頂列膠囊分頁、內容區換和紙
  * 舊版    : r3.265.0  (2026-11-30)　測試頁預設隱藏：test.html 照常顯示；正式版 3 秒內連點左欄「系統」5 下才出現（只在這次開啟有效）
@@ -86,15 +87,22 @@
   M.PAGE['按鍵'] = function (x, y, w, h) {
     const { box, button, scrollArea, clip, hit } = M.ui, W = G.WPN, wp = W.cur(), sl = W.slots(), sel = M.sel.key || 'c1';
     const lw = Math.min(330, w * 0.44); box(x, y, lw, h);
-    G.txt(wp.n + '　按鍵配置', x + 14, y + 18, 13, C.gold, 'left', G.FONT_S, 900); G.txt('點一顆鍵，右邊選要放的招', x + 14, y + 38, 10, C.dim, 'left', G.FONT, 500);
+    if (G.UIV2 && G.UIV2.on) G.UIV2.plaque(wp.n + '按鍵配置', x + 12, y + 8, 12); else G.txt(wp.n + '按鍵配置', x + 14, y + 18, 13, C.gold, 'left', G.FONT_S, 900);   /* r3.274.1：標題「打刀按鍵配置」、拿掉操作說明 */
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k in POS) { const [an, d, r] = POS[k], px = Math.cos(an * Math.PI / 180) * d, py = -Math.sin(an * Math.PI / 180) * d; x0 = Math.min(x0, px - r * 1.15); x1 = Math.max(x1, px + r * 1.15); y0 = Math.min(y0, py - r * 1.15); y1 = Math.max(y1, py + r * 1.15 + 8 + (k === 'atk' ? 16 : 0)); x1 = Math.max(x1, px + r * 1.15 + (k === 'atk' ? 16 : 0)); }
     const aw = lw - 24, ah = h - 62, sc = Math.min(aw / (x1 - x0), ah / (y1 - y0)), cx = x + 12 + (aw - (x1 - x0) * sc) / 2 - x0 * sc, cy = y + 52 + (ah - (y1 - y0) * sc) / 2 - y0 * sc;   // 與戰鬥畫面同配置，縮放到框內
     for (const k in POS) { const [an, d, r] = POS[k], bx = cx + Math.cos(an * Math.PI / 180) * d * sc + (k === 'atk' ? 16 * sc : 0), by = cy - Math.sin(an * Math.PI / 180) * d * sc + (k === 'atk' ? 16 * sc : 0),   /* r3.19.2：斬往右下，不壓到招式點點 */ rr = r * sc * 1.15, on = k === sel, nm = keyName(k);
+      const UV = G.UIV2; if (UV && UV.on) UV.rawRun(() => { const R2 = on ? rr * 1.1 : rr, g = ctx.createLinearGradient(0, by - R2, 0, by + R2);   /* r3.274.1：漆木圓鍵；選中＝金漆＋朱紅外圈＋稍微放大 */
+          g.addColorStop(0, on ? '#a8762f' : '#4e2c1a'); g.addColorStop(1, on ? '#6a4318' : '#2a170e'); if (on) { ctx.beginPath(); ctx.arc(bx, by, R2 + 4, 0, 6.283); ctx.fillStyle = 'rgba(184,68,47,.35)'; ctx.fill(); }
+          ctx.beginPath(); ctx.arc(bx, by, R2, 0, 6.283); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = on ? '#f3d98a' : '#b08a4a'; ctx.lineWidth = on ? 2 : 1; ctx.stroke();
+          G.txt(KEYDEF[k][0], bx, by - (k === 'atk' ? 0 : 5 * sc), k === 'atk' ? 16 : 11, on ? '#fff6dc' : '#f3e3c0', 'center', G.FONT_S, 900);
+          if (k !== 'atk') G.txt(short(nm), bx, by + 8 * sc, 9, nm ? (on ? '#fff0c8' : '#d8c49a') : '#9a8670', 'center', G.FONT, 700);
+          if (k[0] === 'c') { const ch = W.chain(+k[1] - 1); for (let j = 0; j < 3; j++) { ctx.fillStyle = ch[j] ? '#b07a2a' : 'rgba(90,60,30,.25)'; ctx.beginPath(); ctx.arc(bx - 7 + j * 7, by + R2 + 7, 2.3, 0, 6.283); ctx.fill(); } } });
+      else {
       ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(30,22,26,.95)'; ctx.beginPath(); ctx.arc(bx, by, rr, 0, 6.283); ctx.fill();
       ctx.strokeStyle = on ? '#fff3cf' : nm ? 'rgba(227,194,122,.7)' : 'rgba(227,194,122,.25)'; ctx.lineWidth = on ? 2.2 : 1; ctx.beginPath(); ctx.arc(bx, by, rr, 0, 6.283); ctx.stroke();
       G.txt(KEYDEF[k][0], bx, by - (k === 'atk' ? 0 : 5 * sc), k === 'atk' ? 16 : 11, on ? C.ink : C.gold, 'center', G.FONT_S, 900);
       if (k !== 'atk') G.txt(short(nm), bx, by + 8 * sc, 9, nm ? C.ink : C.dim, 'center', G.FONT, 700);
-      if (k[0] === 'c') { const ch = W.chain(+k[1] - 1); for (let j = 0; j < 3; j++) { ctx.fillStyle = ch[j] ? '#f3d98a' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(bx - 7 + j * 7, by + rr + 6, 2.3, 0, 6.283); ctx.fill(); } }
+      if (k[0] === 'c') { const ch = W.chain(+k[1] - 1); for (let j = 0; j < 3; j++) { ctx.fillStyle = ch[j] ? '#f3d98a' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(bx - 7 + j * 7, by + rr + 6, 2.3, 0, 6.283); ctx.fill(); } } }
       hit(bx - rr, by - rr, rr * 2, rr * 2, () => { M.sel.key = k; M.sel.seg = 0; }); }
     /* 右側 */
     const rx = x + lw + 10, rw = w - lw - 10; box(rx, y, rw, h);
@@ -108,7 +116,7 @@
         if (!it.lock) hit(rx + 8, Math.max(top, yy + 3), rw - 16, RH - 6, () => pick(it)); });
       ctx.restore(); };
     if (sel[0] === 'c') { const ci = +sel[1] - 1, ch = W.chain(ci), seg = M.sel.seg || 0;
-      G.txt('連按依序出 3 段；起手→連接 ×1.1、連接→收尾 ×1.3；照秘傳順序打中，再按一下出秘傳', rx + 14, y + 42, 10, C.sub, 'left', G.FONT, 500);
+      G.txt('連按依序出 3 段', rx + 14, y + 42, 11, C.sub, 'left', G.FONT, 600);
       const sw = (rw - 28 - 16) / 3; for (let j = 0; j < 3; j++) { const mv = wp.MV[ch[j]], on = j === seg, sx = rx + 14 + j * (sw + 8), sy = y + 54, sh = 46 * fs();
         ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.95)'; G.rr(sx, sy, sw, sh, 8); ctx.fill(); ctx.strokeStyle = on ? '#fff3cf' : 'rgba(227,194,122,.4)'; G.rr(sx + .5, sy + .5, sw - 1, sh - 1, 8); ctx.stroke();
         G.txt('第 ' + (j + 1) + ' 段', sx + sw / 2, sy + sh * 0.32, 10, on ? C.ink : C.gold, 'center', G.FONT, 700); G.txt(mv ? mv.n : '（空）', sx + sw / 2, sy + sh * 0.7, 12, mv ? C.ink : C.dim, 'center', G.FONT_S, 900);

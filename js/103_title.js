@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 103_title.js
- * Version : r3.94.0  (2026-11-26)　r3.94.0：稱號攻擊% 改同區相加（R.addAtkP）
+ * Version : r3.274.1  (2026-12-01)　UI v2：稱號清單內容區改和紙
+ * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：稱號攻擊% 改同區相加（R.addAtkP）
  * 舊版    : r3.62.0  (2026-11-24)
  * 變更    : r3.62.0 新增。稱號系統：18 個稱號，達成條件就解鎖；角色頁點稱號可更換，同時只能戴一個，各有小加成。
  *           ・計數：擊殺總數、鬼族擊殺、到過的探索區（rpg.tt）。擊殺時只加數字，不即時檢查；開稱號頁與進場時才檢查解鎖（避免每格判斷）。
@@ -54,6 +55,7 @@
     ctx.fillStyle = 'rgba(10,7,9,.94)'; ctx.fillRect(0, 0, G.LW, G.LH); const L = 12 + G.SAFE.l, Tp = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * G.FS(), D = d(), own = D.titles || {};
     button(Rt - 84, Tp, 84, SH, '✕ 返回', () => { M.title = 0; }); G.txt('稱號', L + 6, Tp + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
     G.txt('已解鎖 ' + T.filter(t => own[t[0]]).length + '／' + T.length + '　目前：「' + TL.name() + '」', L + 70, Tp + SH / 2 + 1, 11, C.sub, 'left', G.FONT, 600);
+    if (G.UIV2) G.UIV2.begin();   /* r3.274.1：內容區改和紙（188 收尾） */
     const top = Tp + SH + 10, h = B - top, lw = Math.min(330, (Rt - L) * 0.46), RH = 40 * G.FS(), tot = T.length * (RH + 4) + 8;
     box(L, top, lw, h); const off = scrollArea('title', L, top + 4, lw, h - 8, tot); clip(L, top + 4, lw, h - 8);
     T.forEach((t, i) => { const yy = top + 6 + i * (RH + 4) + off, ok = own[t[0]], on = i === TL.sel; if (yy + RH < top || yy > top + h) return;

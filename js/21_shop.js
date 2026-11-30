@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.274.0  (2026-12-01)　UI v2：店舖頂列固定中字
+ * Version : r3.274.1  (2026-12-01)　UI v2：購入頁（單價／要付／付完剩＋購買數量－n＋＋購入）；賣出頁改新版
+ * 舊版    : r3.274.0  (2026-12-01)　UI v2：店舖頂列固定中字
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：購買鈕改「購入」
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：店舖內容區改和紙卡
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：鍛冶鋪、行商最多賣到精品（藍）
@@ -90,7 +91,7 @@
     if (G.drawIcon) G.drawIcon('ui_icon_map_shop', L, T + 1, SH - 2); G.txt((S.npc ? S.npc.name + '・' : '') + D.SHOPN[ty], L + SH + 6, T + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
     const tabs = (ty === 'tea' || ty === 'yg' ? ['購買'] : ['購買', '賣出']).concat(S.xtabs ? S.xtabs(ty) : []); let tx = L + (tabs.length > 3 ? 150 : 220) * fs(); const tEnd = Rt - 84 - 140, gp = tabs.length > 3 ? 6 : 8, tW = Math.min(tabs.length > 3 ? 62 : 92, (tEnd - tx - gp * (tabs.length - 1)) / tabs.length);   /* r3.24.0：頁籤寬度依空間縮，不壓到錢數 */
     tabs.forEach((n, i) => { const on = i === S.tab, tw = tW; ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(tx, T, tw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(tx + .5, T + .5, tw - 1, SH - 1, SH / 2); ctx.stroke();
-      G.txt(n, tx + tw / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, T, tw, SH, () => { S.tab = i; S.sel = 0; M.scroll.shopL = 0; }); tx += tw + (tabs.length > 3 ? 6 : 8); });
+      G.txt(n, tx + tw / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, T, tw, SH, () => { S.tab = i; S.sel = 0; S.qty = 1; M.scroll.shopL = 0; }); tx += tw + (tabs.length > 3 ? 6 : 8); });
     if (G.drawIcon) G.drawIcon(ty === 'yg' ? 'item_key_jade_light' : 'ui_icon_coin', Rt - 84 - 130, T + 4, SH - 8); G.txt(ty === 'yg' ? '妖玉 ' + (d.yg || 0) : '錢 ' + d.gold, Rt - 84 - 100, T + SH / 2 + 1, 14, ty === 'yg' ? '#9fe0ef' : '#f3d98a', 'left', G.FONT, 900);
     G.FS = FS0;
     if (G.UIV2) G.UIV2.begin();   // r3.273.0：店舖內容區改和紙（188_uiv2 收尾）
@@ -105,15 +106,22 @@
       const isz = RH - 10; if (r.it) tile(L + 11, yy + 5, isz, r.it); else if (!(G.drawIcon && G.drawIcon(r.ic, L + 11, yy + 5, isz))) { ctx.strokeStyle = 'rgba(227,194,122,.25)'; G.rr(L + 11, yy + 5, isz, isz, 5); ctx.stroke(); }
       G.txt(r.n, L + 18 + isz, yy + RH * 0.34, 13, r.c || C.ink, 'left', G.FONT_S, 900); G.txt(r.sub || '', L + 18 + isz, yy + RH * 0.72, 10, C.sub, 'left', G.FONT, 500);
       G.txt(r.sold ? '售完' : r.p + ' ' + CUR(ty), L + lw - 16, yy + RH / 2, 12, r.sold ? C.dim : (ty === 'yg' ? d.yg || 0 : d.gold) >= r.p ? '#f3d98a' : '#e07a6a', 'right', G.FONT, 900);
-      hit(L + 6, Math.max(yy, top + 4), lw - 12, RH, () => { S.sel = i; }); });
+      hit(L + 6, Math.max(yy, top + 4), lw - 12, RH, () => { if (S.sel !== i) S.qty = 1; S.sel = i; }); });
     if (!rows.length) G.txt('今天沒有貨了，明天再來。', L + lw / 2, top + 40, 12, C.dim, 'center');
     ctx.restore();
     const r = rows[Math.min(S.sel, rows.length - 1)]; if (!r) { box(cx, top, cw, h); return; }
     if (r.it) { itemCard(cx, top, cw, h, r.it, d.eq[R().TPL[r.it.t].slot], r.sold ? [] : [['購入　' + r.p + ' ' + CUR(ty), () => r.buy(), 'main']]); return; }
     box(cx, top, cw, h); G.txt(r.n, cx + 16, top + 26, 17, C.gold, 'left', G.FONT_S, 900); G.txt(r.d, cx + 16, top + 54, 12, C.ink, 'left', G.FONT, 500);
     if (r.have !== undefined) G.txt('持有　' + r.have + (r.max ? '／' + r.max : ''), cx + 16, top + 80, 12, C.sub, 'left', G.FONT, 700);
-    const bw = Math.min(160, (cw - 40) / 2); button(cx + 16, top + h - 48, bw, 34, '購入 1　' + r.p + ' 錢', () => r.buy(1), d.gold >= r.p ? 'main' : 'off');
-    if (r.multi) button(cx + 24 + bw, top + h - 48, bw, 34, '購入 5　' + r.p * 5 + ' 錢', () => r.buy(5), d.gold >= r.p * 5 ? '' : 'off');
+    const UV = G.UIV2; if (UV && UV.on) {   /* r3.274.1：UI v2 購入——單價／要付／付完剩＋最下面一列「購買數量 − n ＋」與「購入」 */
+      const cur = CUR(ty), have = ty === 'yg' ? (d.yg || 0) : d.gold, mxQ = r.multi ? Math.max(1, Math.min(99, Math.floor(have / Math.max(1, r.p)))) : 1; S.qty = Math.max(1, Math.min(mxQ, S.qty || 1)); const q = r.multi ? S.qty : 1, RW = 28 * fs(); let yy = top + 104 * fs();
+      [['單價', r.p + ' ' + cur], ['要付', r.p * q + ' ' + cur], ['付完剩', (have - r.p * q) + ' ' + cur]].forEach(([k, v], i) => { UV.zebra(i, cx + 8, yy, cw - 16, RW - 2); G.txt(k, cx + 16, yy + RW / 2, 12, C.sub, 'left', G.FONT, 600); G.txt(v, cx + cw - 16, yy + RW / 2, 13, i === 2 && have - r.p * q < 0 ? C.red : C.ink, 'right', G.FONT, 800); yy += RW; });
+      const by = top + h - 44, F0 = G.FS; G.FS = () => 1; try { if (r.multi) { G.txt('購買數量', cx + 16, by + 16, 12, C.sub, 'left', G.FONT, 700); const sx = cx + 84, bw2 = 34;
+          button(sx, by, bw2, 32, '−', () => { S.qty = Math.max(1, (S.qty || 1) - 1); }, q > 1 ? '' : 'off'); UV.rawRun(() => { ctx.fillStyle = '#efe5d0'; ctx.fillRect(sx + bw2 + 2, by, 44, 32); ctx.strokeStyle = 'rgba(90,60,30,.42)'; ctx.strokeRect(sx + bw2 + 2.5, by + .5, 43, 31); G.txt(String(q), sx + bw2 + 24, by + 17, 15, '#2a1d10', 'center', G.FONT, 800); });
+          button(sx + bw2 + 48, by, bw2, 32, '＋', () => { S.qty = Math.min(mxQ, (S.qty || 1) + 1); }, q < mxQ ? '' : 'off'); }
+        button(cx + cw - 120, by, 104, 32, '購入', () => { r.buy(q); S.qty = 1; }, have >= r.p * q ? 'main' : 'off'); } finally { G.FS = F0; } }
+    else { const bw = Math.min(160, (cw - 40) / 2); button(cx + 16, top + h - 48, bw, 34, '購入 1　' + r.p + ' 錢', () => r.buy(1), d.gold >= r.p ? 'main' : 'off');
+    if (r.multi) button(cx + 24 + bw, top + h - 48, bw, 34, '購入 5　' + r.p * 5 + ' 錢', () => r.buy(5), d.gold >= r.p * 5 ? '' : 'off'); }
   };
   function list(ty, id) { const d = rd(), c = S.cons();
     if (ty === 'med') return MED.map(m => ({ n: m.n, d: m.d, ic: m.ic, p: m.p(), have: m.k === 'qi' ? undefined : c[m.k] || 0, max: 20, multi: m.k !== 'qi', sub: m.k === 'qi' ? '立即服用' : '持有 ' + (c[m.k] || 0),
@@ -133,7 +141,8 @@
     return st.items.map((it, i) => it ? { it, n: R().name(it), c: R().QUAL[it.q].c, sub: R().QUAL[it.q].n + '・' + R().SLOTN[R().TPL[it.t].slot] + '・Lv ' + it.lv, p: price(it, ty),
       buy: () => { if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } if (!pay(price(it, ty), CUR(ty))) return; st.items[i] = null; R().addItem(it); G.UI.toast('買到 ' + R().name(it)); } } : null).filter(Boolean).concat(extra).concat(S.xrows ? S.xrows(ty, id, pay) : []);   // r3.61.0：xrows＝珍品屋刷新／特殊道具
   }
-  function sellPage(L, top, lw, h, cx, cw) { const { box, hit, scrollArea, clip, itemCard, tile } = M.ui, d = rd(), ts = 44 * fs(), gap = 6, cols = Math.max(3, Math.floor((lw - 20 + gap) / (ts + gap)));
+  function sellPage(L, top, lw, h, cx, cw) { if (G.UIV2 && G.UIV2.on && G.FORGE && G.FORGE.sellPage2) return G.FORGE.sellPage2(L, top, lw, h, cx, cw);   /* r3.274.1：UI v2 賣出頁 */
+    const { box, hit, scrollArea, clip, itemCard, tile } = M.ui, d = rd(), ts = 44 * fs(), gap = 6, cols = Math.max(3, Math.floor((lw - 20 + gap) / (ts + gap)));
     box(L, top, lw, h); const rows = Math.ceil(d.bag.length / cols), gy = top + 10, gh = h - 62, off = scrollArea('shopS', L, gy, lw, gh, rows * (ts + gap)); clip(L, gy, lw, gh);
     d.bag.forEach((it, k) => { const tx = L + 10 + (k % cols) * (ts + gap), ty = gy + Math.floor(k / cols) * (ts + gap) + off; if (ty > gy + gh || ty + ts < gy) return;
       tile(tx, ty, ts, it, S.sel === it.u); hit(tx, Math.max(ty, gy), ts, ts, () => { S.sel = it.u; }); });

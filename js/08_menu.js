@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.273.1  (2026-12-01)　UI v2：背包排序改下拉；武器技能頁拿掉「設為技A／技B／招1～3／身法」（一律到按鍵頁裝），學習鈕移到右下
+ * Version : r3.274.1  (2026-12-01)　UI v2：狀態總覽照設計稿（半身像卡＋等級／經驗／錢／稱號；三個重點數值＋身上）；背包比較改三欄、▲▼ 對齊
+ * 舊版    : r3.273.1  (2026-12-01)　UI v2：背包排序改下拉；武器技能頁拿掉「設為技A／技B／招1～3／身法」（一律到按鍵頁裝），學習鈕移到右下
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：內容區 box／button 改和紙卡、漆木按鈕；裝備格維持深底
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：武器技能升級不跳提示
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求顯示改用 reqOf
@@ -73,10 +74,18 @@
     const top0 = yy - L * 0.6, bh = Math.max(40, y + h - 62 - top0), key = 'card:' + (it.u || 0), off = scrollArea(key, x, top0, w, bh, (M.cardTot && M.cardTot[key]) || 0);
     clip(x, top0, w, bh); yy += off; const y00 = yy, vis = yy2 => yy2 > top0 - 4 && yy2 < top0 + bh + 4, FO = M.fold = M.fold || {};
     const cst = cmp && cmp !== it ? Rr.itemStats(cmp) : null;
+    const UV = G.UIV2; if (UV && UV.on && cst) {   /* r3.274.1：UI v2 比較——這件／裝備中／屬性差異三欄，▲▼ 在差異後面自成一欄（上下對齊） */
+      const sf = (k, v) => { const a = R().AFF[k]; return v === undefined ? '—' : '+' + (Math.round(v * 10) / 10) + (a ? a[2] : ''); }, rA = x + w - 16, cA = rA - 7, cD = rA - 18, cE = cD - 86, cT = cE - 80, RW = Math.max(L, 24 * fs());
+      G.txt('這件', cT, yy - 2, 11, C.sub, 'right', G.FONT, 700); G.txt('裝備中', cE, yy - 2, 11, C.sub, 'right', G.FONT, 700); G.txt('屬性差異', rA, yy - 2, 11, C.sub, 'right', G.FONT, 700); yy += RW * 0.8;
+      const keys = Object.keys(st).concat(Object.keys(cst).filter(k => st[k] === undefined)); keys.forEach((k, i) => { UV.zebra(i, x + 8, yy - RW / 2, w - 16, RW - 2); const a = st[k], b = cst[k], dv = Math.round(((a || 0) - (b || 0)) * 10) / 10;
+        G.txt(R().STATN[k] || k, x + 16, yy, 12, C.sub, 'left', G.FONT, 600); G.txt(sf(k, a), cT, yy, 13, C.ink, 'right', G.FONT, 800); G.txt(sf(k, b), cE, yy, 13, C.sub, 'right', G.FONT, 600);
+        if (dv) { const col = dv > 0 ? '#8fd38f' : '#e07a6a', aa = R().AFF[k]; G.txt(Math.abs(dv) + (aa ? aa[2] : ''), cD, yy, 13, col, 'right', G.FONT, 800); G.txt(dv > 0 ? '▲' : '▼', cA, yy, 10, col, 'center', G.FONT, 800); } else G.txt('—', cD, yy, 13, C.dim, 'right', G.FONT, 600);
+        yy += RW; }); }
+    else {
     for (const k of Object.keys(st)) { G.txt(statLine(k, st[k]), x + 16, yy, 12, C.ink, 'left', G.FONT, 500);
       if (cst) { const dv = Math.round((st[k] - (cst[k] || 0)) * 10) / 10; if (dv) G.txt((dv > 0 ? '▲' : '▼') + Math.abs(dv), x + w - 16, yy, 12, dv > 0 ? '#8fd38f' : '#e07a6a', 'right', G.FONT, 700); }
       yy += L; }
-    if (cst) for (const k of Object.keys(cst)) if (st[k] === undefined) { G.txt((R().STATN[k] || k) + '　▼' + cst[k], x + 16, yy, 12, '#e07a6a', 'left', G.FONT, 500); yy += L; }
+    if (cst) for (const k of Object.keys(cst)) if (st[k] === undefined) { G.txt((R().STATN[k] || k) + '　▼' + cst[k], x + 16, yy, 12, '#e07a6a', 'left', G.FONT, 500); yy += L; } }
     const fold = (id, label, col, body) => { const op = !!FO[id]; yy += 4; G.txt((op ? '▼ ' : '▶ ') + label, x + 16, yy, 12, col, 'left', G.FONT, 700); if (vis(yy)) hit(x + 8, yy - L * 0.6, w - 16, L * 1.2, () => { FO[id] = !op; }); yy += L; if (op) body(); };
     const wr = (t, col) => { for (const l of G.wrap(t, w - 44)) { G.txt(l, x + 22, yy, 11, col, 'left', G.FONT, 500); yy += L * 0.95; } };
     if (it.set) { const S2 = Rr.SETS[it.set], n = (Rr.S.setCount || {})[it.set] || 0;
@@ -93,6 +102,24 @@
   /* ---------- 各分頁 ---------- */
   const PAGE = {
     角色(x, y, w, h) {
+      const UV = G.UIV2; if (UV && UV.on) {   /* r3.274.1：UI v2 狀態總覽——左：半身像＋名字＋等級／經驗／錢／稱號；右：三個重點數值＋身上（點了開詳細） */
+        const Rr = R(), d = Rr.d(), S = Rr.S, lw = Math.round(w * 0.38), raw = UV.rawRun, need = Rr.needNow(); box(x, y, lw, h);
+        const RW0 = 26 * fs(), ph = Math.max(70, Math.min(190 * fs(), h - 22 - (G.TITLE ? 4 : 3) * RW0)), px = x + 8, pw = lw - 16, py = y + 8; let bust = G.IMG.bust_soma; if (!bust && !G.IMG._req_bust_soma) { G.IMG._req_bust_soma = 1; G.ASSET.img('bust_soma', 'a/bust/bust_soma.webp?v=' + G.VER).catch(() => {}); }
+        raw(() => { ctx.save(); G.rr(px, py, pw, ph, 6); ctx.clip(); const g = ctx.createRadialGradient(px + pw / 2, py + ph * 0.36, 4, px + pw / 2, py + ph * 0.36, pw * 0.7); g.addColorStop(0, 'rgba(214,96,70,.30)'); g.addColorStop(1, 'rgba(214,96,70,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph);
+          const im = bust || G.IMG.face_soma, bs = Math.min(pw * 1.05, ph * 1.12); ctx.drawImage(im, px + (pw - bs) / 2, py - 4, bs, bs * im.height / im.width);
+          const f = ctx.createLinearGradient(0, py + ph - 46, 0, py + ph - 10); f.addColorStop(0, 'rgba(239,229,208,0)'); f.addColorStop(1, 'rgba(239,229,208,1)'); ctx.fillStyle = f; ctx.fillRect(px, py + ph - 46, pw, 46); ctx.restore();
+          G.txt('蒼真', px + pw / 2, py + ph - 12, 17, '#2a1d10', 'center', G.FONT_S, 900); });
+        const RW = RW0; let yy = py + ph + 6; const row = (i, k, v, f, col) => { UV.zebra(i, x + 8, yy, lw - 16, RW - 2); G.txt(k, x + 16, yy + RW / 2, 12, C.sub, 'left', G.FONT, 600); if (v !== null) G.txt(v, x + lw - 16, yy + RW / 2, 13, col || C.ink, 'right', G.FONT, 800); if (f) hit(x + 8, yy, lw - 16, RW, f); yy += RW; };
+        row(0, '等級', 'Lv ' + d.lv + (d.pk ? '・巔峰 ' + d.pk : ''));
+        UV.zebra(1, x + 8, yy, lw - 16, RW - 2); G.txt('經驗', x + 16, yy + RW / 2, 12, C.sub, 'left', G.FONT, 600); { const bx = x + 16 + 40 * fs(), bw = lw - 32 - 40 * fs() - 44 * fs(); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(bx, yy + RW / 2 - 2, bw, 4, 2); ctx.fill(); ctx.fillStyle = C.gold; G.rr(bx, yy + RW / 2 - 2, Math.max(2, bw * Math.min(1, d.exp / need)), 4, 2); ctx.fill(); G.txt(Math.floor(100 * Math.min(1, d.exp / need)) + '%', x + lw - 16, yy + RW / 2, 12, C.ink, 'right', G.FONT, 800); } yy += RW;
+        row(2, '錢', String(d.gold)); if (G.TITLE) row(3, '稱號', '「' + G.TITLE.name() + '」 ›', () => G.TITLE.open());
+        const cx = x + lw + 8, cw = w - lw - 8; box(cx, y, cw, h); let ry = y + 10; UV.plaque('能力', cx + 12, ry, 12); ry += 26 * fs();
+        const th = Math.min(46 * fs(), 50), tw3 = (cw - 24 - 12) / 3; [['生命', Math.round(S.hp)], ['攻擊', Math.round(S.atk)], ['防禦', Math.round(S.def)]].forEach(([k, v], q) => { const tx = cx + 12 + q * (tw3 + 6); ctx.fillStyle = 'rgba(255,255,255,.06)'; G.rr(tx, ry, tw3, th, 6); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.2)'; ctx.lineWidth = 1; G.rr(tx + .5, ry + .5, tw3 - 1, th - 1, 6); ctx.stroke();
+          G.txt(k, tx + 10, ry + th * 0.3, 11, C.sub, 'left', G.FONT, 600); G.txt(String(v), tx + tw3 - 10, ry + th * 0.68, 16, C.ink, 'right', G.FONT, 800); });
+        ry += th + 10; UV.plaque('身上', cx + 12, ry, 12); ry += 26 * fs(); const pop = () => UV.openPop('hero'), RW2 = Math.max(20, Math.min(RW, (y + h - 46 - ry) / 3));   /* 下面留給「詳細」 */
+        [['全部屬性', '會心率 ' + S.crit + '%・會心傷害 ' + S.critD + '%'], ['套裝', S.sets.length ? S.sets.length + ' 組' : '還沒湊齊'], ['技能點', String(d.sp), d.sp ? C.red : null]].forEach(([k, v, col], i) => {
+          UV.zebra(i, cx + 8, ry, cw - 16, RW2 - 2); G.txt(k, cx + 16, ry + RW2 / 2, 12, C.sub, 'left', G.FONT, 600); G.txt(v + '　›', cx + cw - 16, ry + RW2 / 2, 12, col || C.ink, 'right', G.FONT, 700); hit(cx + 8, ry, cw - 16, RW2, pop); ry += RW2; });
+        return; }
       const Rr = R(), d = Rr.d(), S = Rr.S, lw = Math.min(300, w * 0.48);
       box(x, y, lw, h); ctx.save(); G.rr(x + 14, y + 14, 92, 92, 8); ctx.clip(); ctx.fillStyle = '#231a1e'; ctx.fillRect(x + 14, y + 14, 92, 92); ctx.drawImage(G.IMG.face_soma, x + 14, y + 14, 92, 92); ctx.restore();
       G.txt('蒼真', x + 116, y + 30, 18, C.ink, 'left', G.FONT_S, 900); G.txt((G.TITLE ? '「' + G.TITLE.name() + '」 ▸' : '流浪劍客'), x + 116, y + 52, 11, G.TITLE ? '#e3c27a' : C.sub, 'left', G.FONT, 700); if (G.TITLE) hit(x + 112, y + 40, lw - 120, 24, () => G.TITLE.open());   // r3.62.0：稱號（點擊更換）

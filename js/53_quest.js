@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.266.0  (2026-11-30)　步驟記住原本位置（_si），插入新步驟後台詞仍對回原步驟；任務記號依角色實際身高（r3.265.0）
+ * Version : r3.274.1  (2026-12-01)　UI v2：上方選項固定中字
+ * 舊版    : r3.266.0  (2026-11-30)　步驟記住原本位置（_si），插入新步驟後台詞仍對回原步驟；任務記號依角色實際身高（r3.265.0）
  * 舊版    : r3.265.0  (2026-11-30)　任務記號（！／？）依角色實際身高放到頭上
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談結束不跳「主線完成」
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：NPC 頭上的任務符號高度跟著地圖遠近比例（兩岸城符號不再飄很高）
@@ -242,11 +243,11 @@
   const M = G.MENU; if (M && M.TABS) { if (!M.TABS.includes('任務')) M.TABS.push('任務'); const C = G.C;
     M.PAGE['任務'] = function (x, y, w, h) { const U = M.ui, fs = G.FS(), RH = 22 * fs, d = G.RPG.d(), fold = d.qfold = d.qfold || {}, c = G.ctx;
       const L = Q.L.filter(q => st(q.id)).sort((a, b) => (a.ch || 99) - (b.ch || 99) || (Q.isDone(a.id) - Q.isDone(b.id)) || (b.main - a.main));
-      U.box(x, y, w, h); const TH = 30 * fs, ty = y + 8;   // 上方：追蹤模式
+      U.box(x, y, w, h); const TH = 30, ty = y + 8, F0 = G.FS; G.FS = () => 1;   /* r3.274.1：上方選項固定中字 */   // 上方：追蹤模式
       [['自動追蹤', null], ['關閉指引', 'off']].forEach(([n, v], i) => { const bx = x + 12 + i * 100, on = (d.track || null) === v || (v === null && d.track && d.track !== 'off' && !Q.active(d.track));
         c.fillStyle = on ? 'rgba(120,80,30,.55)' : 'rgba(30,22,26,.92)'; G.rr(bx, ty, 92, TH, 4); c.fill(); c.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(bx + .5, ty + .5, 91, TH - 1, 4); c.stroke();
         G.txt(n, bx + 46, ty + TH / 2 + 1, 12, on ? C.ink : C.sub, 'center', G.FONT_S, 900); U.hit(bx, ty, 92, TH, () => { d.track = v; G.SAVE.markDirty(); }); });
-      G.txt('點任務右側「追蹤」可指定畫面上的指引', x + 220, ty + TH / 2 + 1, 11, C.dim, 'left', G.FONT, 700);
+      G.FS = F0; G.txt('點任務右側「追蹤」可指定畫面上的指引', x + 220, ty + TH / 2 + 1, 11, C.dim, 'left', G.FONT, 700);
       const groups = []; for (const q of L) { const k = q.ch || 0; let g = groups.find(o => o.k === k); if (!g) groups.push(g = { k, L: [] }); g.L.push(q); }
       let hh = 0; for (const g of groups) { hh += RH * 2.1; if (!fold[g.k]) hh += g.L.length * RH * 2.2; }
       const top = ty + TH + 8, off = U.scrollArea('qst', x, top, w, y + h - top - 6, hh + 20); U.clip(x, top, w, y + h - top - 6); let yy = top + 6 + off;

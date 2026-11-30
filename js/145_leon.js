@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.251.0  (2026-11-28)　r3.251.0：職業頁的里歐改成兩頁：特性＋人物動畫／職業技能，右下 ◀ 1／2 ▶ 切換
+ * Version : r3.274.1  (2026-12-01)　UI v2：里歐按鍵配置標題
+ * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：職業頁的里歐改成兩頁：特性＋人物動畫／職業技能，右下 ◀ 1／2 ▶ 切換
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：職業頁的里歐職業技能改成「展開／收起」
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：提供殘影／分身用的里歐圖
  * 舊版    : r3.150.0  (2026-11-27)　r3.150.0：修正 r3.149.0 誤刪按鍵配置常數（里歐 技能／按鍵頁報錯）；轉職＝開啟里歐（換其他職業就離開）；按鍵選招依類別分組可展開／收起
@@ -368,7 +369,7 @@
     ctx.restore(); }
   function keyPage(x, y, w, h) { const U = M.ui, C = G.C, d = SAV(), wp = W.cur(), sel = M.sel.lvk || 'c1'; boot(); if (!META || !UIU) { U.box(x, y, w, h); G.txt('載入中…', x + w / 2, y + h / 2, 13, C.sub, 'center'); return; }
     const lw = Math.min(330, w * 0.44); U.box(x, y, lw, h);
-    G.txt('里歐　按鍵配置', x + 14, y + 18, 13, C.gold, 'left', G.FONT_S, 900); G.txt('點一顆鍵，右邊選要放的招', x + 14, y + 38, 10, C.dim, 'left', G.FONT, 500);
+    if (G.UIV2 && G.UIV2.on) G.UIV2.plaque('里歐按鍵配置', x + 12, y + 8, 12); else G.txt('里歐按鍵配置', x + 14, y + 18, 13, C.gold, 'left', G.FONT_S, 900);   /* r3.274.1：開里歐外觀時標題換成里歐 */
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k in KP) { const [an, dd, r] = KP[k], px = Math.cos(an * Math.PI / 180) * dd, py = -Math.sin(an * Math.PI / 180) * dd;
       x0 = Math.min(x0, px - r * 1.15); x1 = Math.max(x1, px + r * 1.15 + (k === 'atk' ? 16 : 0)); y0 = Math.min(y0, py - r * 1.15); y1 = Math.max(y1, py + r * 1.15 + 8 + (k === 'atk' ? 16 : 0)); }
     const aw = lw - 24, ah = h - 62, sc = Math.min(aw / (x1 - x0), ah / (y1 - y0)), cx = x + 12 + (aw - (x1 - x0) * sc) / 2 - x0 * sc, cy = y + 52 + (ah - (y1 - y0) * sc) / 2 - y0 * sc;

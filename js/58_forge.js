@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
+ * Version : r3.274.1  (2026-12-01)　UI v2：動作格改和紙格；鎖定說明「不會被賣出」
+ * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：訓練場四段與全遊戲難度同一套
  * 舊版    : r3.224.0  (2026-11-28)　r3.224.0：訓練場經驗下修；等級超過本章上限後經驗 25%
@@ -113,7 +114,8 @@
   const S = G.SHOP, M = G.MENU, ctx = G.ctx, GOLD = '#e3c27a', INK = '#efe4cc', DIM = '#a39783', BAD = '#e07a6a', OK = '#8fd38f';
   const QC = q => R.QUAL[q].c, T = (s, x, y, sz, c, al, f) => G.txt(s, x, y, sz || 12, c || INK, al || 'left', f || G.FONT, 700);
   S.xtabs = ty => ty === 'smith' ? (G.MAGA ? ['強化', '打造', '升級'] : ['強化', '勾玉', '打造', '升級']) : ['goods', 'med', 'tea', 'curio', 'peddler'].includes(ty) ? ['升級'] : [];   // r3.24.0：行商也可升級
-  const panel = (x, y, w, h, on, col) => { ctx.fillStyle = on ? 'rgba(120,80,30,.42)' : 'rgba(255,255,255,.045)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = col || (on ? GOLD : 'rgba(227,194,122,.28)'); ctx.lineWidth = on ? 1.6 : 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); };
+  const panel = (x, y, w, h, on, col) => { const UV = G.UIV2; if (UV && UV.on) { UV.card(x, y, w, h); if (on) UV.rawRun(() => { ctx.fillStyle = 'rgba(201,162,78,.30)'; G.rr(x + 1, y + 1, w - 2, h - 2, 7); ctx.fill(); ctx.strokeStyle = '#b8442f'; ctx.lineWidth = 1.4; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }); return; }   /* r3.274.1：和紙格（放在深底也看得清楚） */
+    ctx.fillStyle = on ? 'rgba(120,80,30,.42)' : 'rgba(255,255,255,.045)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = col || (on ? GOLD : 'rgba(227,194,122,.28)'); ctx.lineWidth = on ? 1.6 : 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); };
   /* 雙行動作格：標題＋費用 */
   function act(x, y, w, h, title, cost, f, ok, main) { panel(x, y, w, h, main, main ? GOLD : null); if (ok === false) { ctx.fillStyle = 'rgba(8,5,8,.45)'; G.rr(x, y, w, h, 8); ctx.fill(); }
     T(title, x + w / 2, y + h * 0.38, 14, ok === false ? DIM : main ? '#f7e3b0' : INK, 'center', G.FONT_S); if (cost) T(cost, x + w / 2, y + h * 0.74, 10, ok === false ? BAD : DIM, 'center');
@@ -183,7 +185,7 @@
       ['鑲嵌勾玉', emp ? '選擇勾玉' : '沒有空孔', () => { F.pick = 1; }, emp],
       ['銘刻', it.aff.length ? '重抽未鎖詞綴・' + Math.round(120 * (1 + it.lv / 10)) + ' 錢' : '沒有詞綴', () => F.reroll(it), !!it.aff.length],
       ['詞綴移轉', '妖玉 3', () => { F.mode = 'xfer'; F.src = null; F.slot = 'all'; }, !!it.aff.length],
-      [it.lk ? '解除鎖定' : '鎖定裝備', it.lk ? '可被一鍵賣出' : '不會被一鍵賣出', () => { it.lk = !it.lk; dirty(); }]];
+      [it.lk ? '解除鎖定' : '鎖定裝備', it.lk ? '可以被賣出' : '不會被賣出', () => { it.lk = !it.lk; dirty(); }]];
     A2.forEach(([t, cs, f, ok, mn], i) => act(cx + (i % 3) * (aw + 6), ay + Math.floor(i / 3) * (AH + 6), aw, AH, t, cs, f, ok, mn));
     if (F.pick) { if (G.MAGA && G.MAGA.pickPop) G.MAGA.pickPop(it, () => { F.pick = 0; }); else gemPick(it); } };
   /* ---------- 打造頁 ---------- */
