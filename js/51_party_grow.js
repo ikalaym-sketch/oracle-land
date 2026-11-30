@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 51_party_grow.js
- * Version : r3.216.0  (2026-11-28)　r3.216.0：分頁標籤固定為「心事」
+ * Version : r3.273.0  (2026-12-01)　UI v2：資料頁右下加「詳細」（詳細視窗）
+ * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：分頁標籤固定為「心事」
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：夥伴頁加「心事」分頁與名單記號（內容在 163_heart）
  * 舊版    : r3.203.0  (2026-11-28)　r3.203.0：夥伴資料／技能樹／裝備三頁改版
  * 舊版    : r3.97.0  (2026-11-26)　r3.97.0：夥伴頁加「屬性」分頁（124_statui）
@@ -169,6 +170,7 @@
         if (!c.prac) { c.prac = 1; G.SAVE.markDirty(); G.UI.toast(def.name + '：切磋完成，技能點 +1'); return; }
         const m = D().mats, k = Object.keys(m).find(q => m[q] >= 10); if (!k) { G.UI.toast('需要任一素材 ×10'); return; } m[k] -= 10; c.exp += G.RPG.need(c.lv) * 0.5; G.SAVE.markDirty(); G.UI.toast('切磋：獲得經驗'); });
       U.button(cx + 198, y + h - 36, 104, 28, '重置技能樹', () => PY.reset(id));
+      if (G.UIV2) U.button(cx + cw - 110, y + h - 36, 96, 28, '詳細', () => G.UIV2.openPop('partner', id), 'main');   // r3.273.0：詳細視窗
     } else if (tab === 1) {
       const tr = T[id], colW = (cw - 30) / 2, seln = M.sel.pnode, nh = Math.max(22, Math.min(40, (y + h - 58 - (y0 + 16)) / 6 - 3));
       G.txt('可用技能點 ' + PY.free(id), cx + cw - 14, y0 + 6, 12, PY.free(id) > 0 ? '#ffd65a' : C.sub, 'right', G.FONT_S, 900);

@@ -88,3 +88,57 @@
 })();
 /* 店舖等頁面中途開啟換色時，畫完一定收掉 */
 (function () { const M = G.MENU, UV = G.UIV2; if (!M || !UV) return; const md = M.draw; M.draw = function () { const n0 = UV.on; try { return md.apply(this, arguments); } finally { while (UV.on > n0) UV.end(); } }; })();
+/* ---------- 詳細視窗：左邊卷軸頭像，右邊和紙資料；✕／點外面／返回鍵關閉 ---------- */
+(function () {
+  const ctx = G.ctx, M = G.MENU, UV = G.UIV2; if (!M || !UV) return;
+  const fs = () => G.FS(), img = k => { if (G.IMG[k]) return G.IMG[k]; if (!G.IMG['_req_' + k]) { G.IMG['_req_' + k] = 1; G.ASSET.img(k, (k === 'ui_scroll' ? 'a/ui/scroll_frame.webp' : 'a/bust/' + k + '.webp') + '?v=' + G.VER).catch(() => {}); } return null; };
+  UV.pop = null; UV.openPop = (kind, id) => { UV.pop = { kind, id }; M.scroll.pop = 0; img('ui_scroll'); img(kind === 'hero' ? 'bust_soma' : 'bust_' + id); };
+  const cl0 = M.close; M.close = function () { if (UV.pop) { UV.pop = null; return; } return cl0.apply(this, arguments); };
+  const raw = UV.rawRun, INK = '#2a1d10', SUB = '#4a3726';
+  const KN = { hp: '生命', atk: '攻擊', def: '防禦', crit: '會心率', critD: '會心傷害', spd: '移動速度', cdr: '冷卻縮減', ls: '吸血', mf: '寶物發現', gf: '金錢加成' }, PCT = { crit: 1, critD: 1, spd: 1, cdr: 1, ls: 1, mf: 1, gf: 1 };
+  let SP = null; function split() { const R = G.RPG, S = R.S; if (SP && SP.S === S) return SP; const d = R.d(), H = G.H, hp = H.hp, eq = d.eq; let base = {};
+    try { d.eq = {}; R.recalc(); base = Object.assign({}, R.S); } catch (x) {} finally { d.eq = eq; R.recalc(); H.hp = Math.min(H.hpMax, hp); } SP = { S: R.S, base, tot: R.S }; return SP; }
+  const fmt = (k, v) => (PCT[k] ? (+v).toFixed(v % 1 ? 1 : 0) + '%' : String(Math.round(v)));
+  function draw() { const P = UV.pop, LW = G.LW, LH = G.LH; M.hits = []; M.area = [];
+    raw(() => { ctx.fillStyle = 'rgba(6,4,3,.62)'; ctx.fillRect(0, 0, LW, LH); });
+    const W = Math.min(620 * Math.min(1.15, fs()), LW - 24), H = Math.min(320 * Math.min(1.15, fs()), LH - 24), x = (LW - W) / 2, y = (LH - H) / 2;
+    M.hits.push({ x: 0, y: 0, w: LW, h: LH, f: () => { UV.pop = null; } }); M.hits.push({ x, y, w: W, h: H, f: () => {} });   // 點外面關閉；點視窗本身不關
+    UV.card(x, y, W, H);
+    /* 左：卷軸＋頭像＋名字 */
+    const sc = G.IMG.ui_scroll, sh = H - 10, sw = sh * 512 / 896, sx = x + 8, sy = y + 5, LWc = sw + 16;
+    let name = '', l1 = '', l2 = '', bust = null;
+    if (P.kind === 'hero') { const d = G.RPG.d(); name = '蒼真'; l1 = 'Lv ' + d.lv; try { l2 = G.TITLE ? '「' + G.TITLE.name() + '」' : ''; } catch (e) { l2 = ''; } bust = G.IMG.bust_soma || G.IMG.face_soma; }
+    else { const PY = G.PARTY, def = PY.DEF[P.id]; name = def.name; l1 = 'Lv ' + PY.data(P.id).lv + '・第 ' + PY.stage(P.id) + ' 階'; bust = G.IMG['bust_' + P.id] || G.IMG[def.face]; }
+    raw(() => { if (sc) ctx.drawImage(sc, sx, sy, sw, sh); else { ctx.fillStyle = '#efe5d0'; ctx.fillRect(sx + sw * .15, sy + sh * .2, sw * .7, sh * .67); }
+      const px = sx + sw * 0.149, py = sy + sh * 0.203, pw = sw * 0.697, ph = sh * 0.671; ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+      if (bust) { const bs = pw * 1.45; ctx.drawImage(bust, px + (pw - bs) / 2, py - 4, bs, bs * bust.height / bust.width);
+        const g = ctx.createLinearGradient(0, py + ph - 70 * fs(), 0, py + ph - 26 * fs()); g.addColorStop(0, 'rgba(239,229,208,0)'); g.addColorStop(1, 'rgba(239,229,208,1)'); ctx.fillStyle = g; ctx.fillRect(px, py + ph - 70 * fs(), pw, 70 * fs()); }
+      ctx.restore(); const ny = py + ph - (l2 ? 40 : 30) * fs();
+      G.txt(name, px + pw / 2, ny, 15, INK, 'center', G.FONT_S, 900); G.txt(l1, px + pw / 2, ny + 16 * fs(), 11, SUB, 'center', G.FONT, 600); if (l2) G.txt(l2, px + pw / 2, ny + 30 * fs(), 11, SUB, 'center', G.FONT, 600);
+      ctx.fillStyle = 'rgba(90,60,30,.2)'; ctx.fillRect(x + LWc, y + 10, 1, H - 20); });
+    /* 右：資料 */
+    const rx = x + LWc + 14, rw = W - LWc - 28; let yy = y + 12;
+    raw(() => { const bx = x + W - 42, by = y + 6; ctx.fillStyle = 'rgba(90,60,30,.12)'; ctx.beginPath(); ctx.arc(bx + 18, by + 18, 17, 0, 6.283); ctx.fill(); G.txt('✕', bx + 18, by + 19, 15, INK, 'center', G.FONT, 800); });
+    M.hits.push({ x: x + W - 44, y: y + 2, w: 42, h: 42, f: () => { UV.pop = null; } });
+    const RH = 26 * fs(), row2 = (i, a, b) => { UV.zebra(i, rx, yy, rw, RH - 2); const half = (rw - 18) / 2;
+      [a, b].forEach((q, j) => { if (!q) return; const qx = rx + 8 + j * (half + 18); raw(() => { G.txt(q[0], qx, yy + RH / 2, 12, SUB, 'left', G.FONT, 500); G.txt(q[1], qx + half - 4, yy + RH / 2, 13, INK, 'right', G.FONT, 800); }); }); yy += RH; };
+    if (P.kind === 'hero') { const sp = split(), K = Object.keys(KN), cols = [rx + 8, rx + rw * 0.52, rx + rw * 0.72, rx + rw - 8];
+      UV.plaque('能力', rx, yy, 12); yy += 26 * fs();
+      raw(() => { [['本身', 1], ['裝備', 2], ['合計', 3]].forEach(([t, c]) => G.txt(t, cols[c], yy + 9, 11, SUB, 'right', G.FONT, 700)); }); yy += 18 * fs();
+      const top = yy, vh = y + H - 8 - top, tot = K.length * RH, off = M.ui.scrollArea('pop', rx, top, rw, vh, tot); ctx.save(); ctx.beginPath(); ctx.rect(rx - 2, top, rw + 4, vh); ctx.clip(); yy += off;
+      K.forEach((k, i) => { UV.zebra(i, rx, yy, rw, RH - 2); const b = sp.base[k] || 0, t = sp.tot[k] || 0, g = t - b;
+        raw(() => { G.txt(KN[k], cols[0], yy + RH / 2, 12, SUB, 'left', G.FONT, 500); G.txt(fmt(k, b), cols[1], yy + RH / 2, 13, INK, 'right', G.FONT, 600);
+          G.txt(Math.abs(g) < 0.05 ? '—' : (g > 0 ? '+' : '') + fmt(k, g), cols[2], yy + RH / 2, 13, Math.abs(g) < 0.05 ? '#8a765e' : '#2f6b36', 'right', G.FONT, 700); G.txt(fmt(k, t), cols[3], yy + RH / 2, 13, INK, 'right', G.FONT, 800); }); yy += RH; });
+      ctx.restore(); if (tot > vh && (M.scroll.pop || 0) < tot - vh - 2) UV.more(x + LWc + 2, y + H - 4, W - LWc - 4); }
+    else { const PY = G.PARTY, s = PY.stats(P.id);
+      UV.plaque('能力', rx, yy, 12); yy += 26 * fs();
+      row2(0, ['生命', String(Math.round(s.hp))], ['攻擊', String(Math.round(s.atk))]); row2(1, ['防禦', String(Math.round(s.def))], ['會心率', (s.crit || 0).toFixed(0) + '%']);
+      yy += 6; UV.plaque('招式', rx, yy, 12); yy += 26 * fs();
+      const CHN = { ordinary: '普攻', autonomous: '自主', command: '指令', smallCombo: '小連攜', grandCombo: '大連攜' }; let i = 0;
+      for (const ch of Object.keys(CHN)) { if (yy + RH > y + H - 8) { UV.more(x + LWc, y + H - 4, W - LWc); break; } const k = PY.variant(P.id, ch), sk = G.PKIT[P.id] && G.PKIT[P.id][k]; if (!sk) continue;
+        UV.zebra(i++, rx, yy, rw, RH - 2); raw(() => { ctx.font = `700 ${11 * fs()}px ${G.FONT}`; const tw = ctx.measureText(CHN[ch]).width + 12, th = 17 * fs(), ty = yy + (RH - 2 - th) / 2;
+          UV.lacquer(rx + 6, ty, tw, th, 3); G.txt(CHN[ch], rx + 6 + tw / 2, ty + th / 2 + 1, 11, '#f3e3c0', 'center', G.FONT, 700);
+          ctx.font = `800 ${12 * fs()}px ${G.FONT}`; const nx = rx + 14 + tw; G.txt(sk.name, nx, yy + RH / 2, 12, INK, 'left', G.FONT, 800); const dx = nx + ctx.measureText(sk.name).width + 10;
+          let t = String((PY.moveText && PY.moveText(P.id, ch)) || '').replace(/\n/g, '　').replace(/^[^：]*：/, ''); ctx.font = `500 ${11 * fs()}px ${G.FONT}`; while (t.length > 2 && ctx.measureText(t).width > rx + rw - 8 - dx) t = t.slice(0, -2) + '…'; G.txt(t, dx, yy + RH / 2, 11, '#3a2a1c', 'left', G.FONT, 500); }); yy += RH; } } }
+  const md = M.draw; M.draw = function () { const r = md.apply(this, arguments); if (UV.pop && M.open && !M.shop) { UV.begin(); try { draw(); } catch (e) { console.warn('uiv2 pop', e); UV.pop = null; } finally { UV.end(); } } return r; };
+})();
