@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 51_party_grow.js
- * Version : r3.273.0  (2026-12-01)　UI v2：資料頁右下加「詳細」（詳細視窗）
+ * Version : r3.273.1  (2026-12-01)　UI v2：標籤改漆木小牌、「招式」改看板、選中的夥伴加朱紅細條
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2：資料頁右下加「詳細」（詳細視窗）
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：分頁標籤固定為「心事」
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：夥伴頁加「心事」分頁與名單記號（內容在 163_heart）
  * 舊版    : r3.203.0  (2026-11-28)　r3.203.0：夥伴資料／技能樹／裝備三頁改版
@@ -130,7 +131,7 @@
     const ids = Object.keys(PY.DEF), lw = Math.min(200, w * 0.32), RH = 44 * fs(), sel = Math.min(ids.length - 1, M.sel.pt || 0), slots = PY.slots();
     U.box(x, y, lw, h); const off = U.scrollArea('pt', x, y + 6, lw, h - 12, ids.length * RH); U.clip(x, y + 6, lw, h - 12);
     ids.forEach((id, i) => { const yy = y + 6 + i * RH + off, def = PY.DEF[id], j = PY.joined(id), on = i === sel, si = slots.indexOf(id);
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'transparent'; ctx.fillRect(x + 6, yy + 2, lw - 12, RH - 4);
+      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'transparent'; ctx.fillRect(x + 6, yy + 2, lw - 12, RH - 4); if (on && G.UIV2 && G.UIV2.on) G.UIV2.rawRun(() => { ctx.fillStyle = '#b8442f'; ctx.fillRect(x + 6, yy + 2, 3, RH - 4); });
       G.txt(j ? def.name : '？？？', x + 14, yy + RH * 0.38, 14, j ? C.ink : C.dim, 'left', G.FONT_S, 900);
       G.txt(j ? 'Lv ' + PY.data(id).lv + (PY.free(id) > 0 ? '　點數 ' + PY.free(id) : '') : '尚未加入', x + 14, yy + RH * 0.74, 10, PY.free(id) > 0 && j ? '#ffd65a' : C.sub, 'left', G.FONT, 500);
       if (j && G.HEART && G.HEART.mark(id)) { ctx.font = `900 ${14 * fs()}px ${G.FONT_S}`; G.txt('心事…', x + 20 + ctx.measureText(def.name).width, yy + RH * 0.38, 10, '#ffd65a', 'left', G.FONT_S, 900); }
@@ -147,7 +148,7 @@
     [0, 1].forEach(i => { const on = slots[i] === id; U.button(cx + cw - 10 - (2 - i) * 74, y + 8, 68, 28, on ? '出戰' + (i + 1) + '✓' : '設出戰' + (i + 1), () => { PY.setSlot(i, on ? null : id); }, on ? 'main' : ''); });
     const y0 = y + 46;
     /* r3.203.0：夥伴各分頁改版——資料＝名牌＋數值小卡＋招式卡（點招式，下方直接顯示說明，不再跳提示）；技能樹＝被動／招式色標＋等級圓點；裝備＝部位卡＋「全部裝最強」；說明用語改成玩家看得懂的話。 */
-    const chip = (t, bx, my, col, fill) => { ctx.font = `800 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, bh = 16 * fs(); ctx.fillStyle = fill ? col : 'rgba(0,0,0,.35)'; G.rr(bx, my - bh / 2, tw, bh, 4); ctx.fill(); if (!fill) { ctx.strokeStyle = col; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 4); ctx.stroke(); } G.txt(t, bx + tw / 2, my + 1, 10, fill ? '#1c1410' : col, 'center', G.FONT, 800); return tw; };
+    const chip = (t, bx, my, col, fill) => { ctx.font = `800 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, bh = 16 * fs(); const UV = G.UIV2; if (UV && UV.on) { UV.lacquer(bx, my - bh / 2, tw, bh, 3); UV.rawRun(() => G.txt(t, bx + tw / 2, my + 1, 10, '#f3e3c0', 'center', G.FONT, 800)); return tw; }   /* r3.273.1：標籤一律漆木小牌 */ ctx.fillStyle = fill ? col : 'rgba(0,0,0,.35)'; G.rr(bx, my - bh / 2, tw, bh, 4); ctx.fill(); if (!fill) { ctx.strokeStyle = col; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 4); ctx.stroke(); } G.txt(t, bx + tw / 2, my + 1, 10, fill ? '#1c1410' : col, 'center', G.FONT, 800); return tw; };
     const CHN = { ordinary: '普攻', autonomous: '自主', command: '指令', smallCombo: '小連攜', grandCombo: '大連攜' }, CHC = { ordinary: '#cfc8bb', autonomous: '#86cf8f', command: '#6fb0f0', smallCombo: '#e0c068', grandCombo: '#f0ad52' };
     if (tab === 4) { if (HT) HT.page(id, cx, y0, cw, y + h - y0); }
     else if (tab === 0) {
@@ -158,7 +159,7 @@
       { const need = G.RPG.need(c.lv); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(cx + 14, y0 + 27, lw2 - 90 * fs(), 5, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(cx + 14, y0 + 27, Math.max(3, (lw2 - 90 * fs()) * Math.min(1, c.exp / need)), 5, 3); ctx.fill(); G.txt('經驗 ' + Math.floor(c.exp) + '／' + need, cx + 14 + lw2 - 82 * fs(), y0 + 30, 10, C.sub, 'left', G.FONT, 600); }
       const fr = PY.free(id), tiles = [['生命', Math.round(s.hp)], ['攻擊', Math.round(s.atk)], ['防禦', Math.round(s.def)], ['暴擊', s.crit.toFixed(0) + '%'], ['技能點', fr + '／' + PY.earned(id)]], ty = y0 + 40, th = 34 * fs(), tw3 = (lw2 - 4 * 5) / 5;
       tiles.forEach(([k, v], q) => { const tx = cx + 14 + q * (tw3 + 5), hot = q === 4 && fr > 0; ctx.fillStyle = hot ? 'rgba(150,92,36,.4)' : 'rgba(255,255,255,.05)'; G.rr(tx, ty, tw3, th, 6); ctx.fill(); G.txt(k, tx + 8, ty + th * 0.28, 10, C.sub, 'left', G.FONT, 600); G.txt(String(v), tx + 8, ty + th * 0.7, 14, hot ? '#ffd65a' : '#fff3d6', 'left', G.FONT_S, 900); });
-      const my0 = Math.max(ty + th + 8, y0 + PW + 10); G.txt('招式（點一下看說明）', cx + 14, my0 + 6, 11, C.gold, 'left', G.FONT_S, 900);
+      const my0 = Math.max(ty + th + 8, y0 + PW + 10); if (G.UIV2) G.UIV2.plaque('招式', cx + 14, my0 - 4, 11); else G.txt('招式', cx + 14, my0 + 6, 11, C.gold, 'left', G.FONT_S, 900);
       const chs = ['ordinary', 'autonomous', 'command', 'smallCombo', 'grandCombo'], selM = chs.includes(M.sel.pmove) ? M.sel.pmove : 'ordinary', half = (cw - 28 - 6) / 2, botY = y + h - 40, dH = Math.min(38 * fs(), 42), mh = Math.max(20, Math.min(30 * fs(), (botY - dH - 8 - (my0 + 16)) / 3 - 4));
       chs.forEach((ch, q) => { const k = PY.variant(id, ch), sk = G.PKIT[id][k], xx = cx + 14 + (q % 2) * (half + 6), yy = my0 + 16 + Math.floor(q / 2) * (mh + 4), on = ch === selM;
         ctx.fillStyle = on ? 'rgba(150,92,36,.5)' : 'rgba(255,255,255,.05)'; G.rr(xx, yy, half, mh, 6); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(255,238,200,.7)'; ctx.lineWidth = 1; G.rr(xx + .5, yy + .5, half - 1, mh - 1, 6); ctx.stroke(); }

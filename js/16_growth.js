@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.273.0  (2026-12-01)　UI v2：設定頁改風琴（畫面／聲音／遊戲一次展開一區，收起時列出目前選擇）；存檔／回標題移到右下
+ * Version : r3.273.1  (2026-12-01)　UI v2：設定頁風琴標題不再列目前選擇；修練圓點 1～5 綠、6～10 金，說明只列 Lv5／Lv10 巔峰效果；職業不顯示陣營
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2：設定頁改風琴（畫面／聲音／遊戲一次展開一區，收起時列出目前選擇）；存檔／回標題移到右下
  * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：外掛能力改名能力傳承；改成一行摘要＋系別篩選＋每項傳承按鈕
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：修練等級燈：1～5 黃、6～10 藍；6～10 級改用技能點
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：身法每級效果加強（衝刺／疾走／身輕／踏跳）；修練說明加 Lv10 極
@@ -334,16 +335,16 @@
     JOBS.forEach((job, i) => { const yy = y + 30 + i * RH + offL; if (yy > y + h || yy + RH < y + 28) return; const ok = reqOk(job), on = job.id === selId; ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.03)'; ctx.fillRect(x + 6, yy + 2, lw - 12, RH - 4);
       /* r3.203.0：未解鎖的字改亮一點（原本太暗看不清），右邊加狀態：目前／可轉職／未解鎖 */
       G.txt(job.n, x + 14, yy + RH * 0.36, 13, ok ? C.ink : '#a89c88', 'left', G.FONT_S, 900);
-      G.txt(ok ? job.fac + '系・Lv ' + (jlv(job.id) || 0) + '／' + job.max : '解鎖：' + GR.reqText(job), x + 14, yy + RH * 0.72, 10, ok ? C.sub : '#8f8576', 'left', G.FONT, 500);
+      G.txt(ok ? 'Lv ' + (jlv(job.id) || 0) + '／' + job.max : '解鎖：' + GR.reqText(job), x + 14, yy + RH * 0.72, 10, ok ? C.sub : '#8f8576', 'left', G.FONT, 500);
       G.txt(job.id === j.cur ? '目前' : ok ? ((jlv(job.id) || 0) >= job.max ? '已滿級' : '可轉職') : '未解鎖', x + lw - 14, yy + RH * 0.36, 10, job.id === j.cur ? '#f3d98a' : ok ? '#86cf8f' : '#8f8576', 'right', G.FONT, 700);
       hit(x + 6, Math.max(yy + 2, y + 28), lw - 12, RH - 4, () => { M.sel.job = job.id; }); }); ctx.restore();
     /* r3.203.0：右側改版——上方固定：職業名、等級條、轉職／外觀按鈕、特性卡；下方分兩頁「能力」「外掛能力」（目前職業才有），不用捲到最底才找得到外掛。
      * 能力＝一列一項：等級牌（達成＝金底）＋類型色標＋名稱＋效果（太長自動換行）；外掛＝上排格子、下排可掛的能力清單，點格子再點能力就換好。 */
     const job = JB[selId], cx = x + lw + 10, cw = w - lw - 10; box(cx, y, cw, h);
     const ok = reqOk(job), L = jlv(job.id) || 0, isCur = job.id === j.cur, ext = isCur ? GR.extSlots() : 0, xp = j.xp[job.id] || 0, TYC = { 基本: '#86cf8f', 特殊: '#6fb0f0', 極意: '#f0ad52', 覺醒: '#c095f0' };
-    const chip = (t, bx, my, col, fill) => { ctx.font = `800 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, bh = 16 * fs(); ctx.fillStyle = fill ? col : 'rgba(0,0,0,.35)'; G.rr(bx, my - bh / 2, tw, bh, 4); ctx.fill(); if (!fill) { ctx.strokeStyle = col; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 4); ctx.stroke(); } G.txt(t, bx + tw / 2, my + 1, 10, fill ? '#1c1410' : col, 'center', G.FONT, 800); return tw; };
+    const chip = (t, bx, my, col, fill) => { ctx.font = `800 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, bh = 16 * fs(); const UV = G.UIV2; if (UV && UV.on) { UV.lacquer(bx, my - bh / 2, tw, bh, 3); UV.rawRun(() => G.txt(t, bx + tw / 2, my + 1, 10, '#f3e3c0', 'center', G.FONT, 800)); return tw; }   /* r3.273.1：標籤一律漆木小牌 */ ctx.fillStyle = fill ? col : 'rgba(0,0,0,.35)'; G.rr(bx, my - bh / 2, tw, bh, 4); ctx.fill(); if (!fill) { ctx.strokeStyle = col; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 4); ctx.stroke(); } G.txt(t, bx + tw / 2, my + 1, 10, fill ? '#1c1410' : col, 'center', G.FONT, 800); return tw; };
     const bw = Math.round(92 * Math.max(1, fs())), bxR = cx + cw - bw - 12; let yy = y + 20;
-    G.txt(job.n, cx + 14, yy, 17, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; const nw = ctx.measureText(job.n).width; let hx = cx + 22 + nw; hx += chip(job.fac + '系', hx, yy, '#e3c27a') + 6; if (isCur) { hx += chip('目前職業', hx, yy, '#f3d98a', 1) + 6; if (hx + 70 * fs() < bxR) chip('招式 Lv ' + GR.mvLv(), hx, yy, '#b9ad98'); }
+    G.txt(job.n, cx + 14, yy, 17, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; const nw = ctx.measureText(job.n).width; let hx = cx + 22 + nw; /* r3.273.1：陣營（光／闇／中）是隱藏設定，不顯示 */ if (isCur) { hx += chip('目前職業', hx, yy, '#f3d98a', 1) + 6; if (hx + 70 * fs() < bxR) chip('招式 Lv ' + GR.mvLv(), hx, yy, '#b9ad98'); }
     yy += 24; G.txt('Lv ' + L + '／' + job.max, cx + 14, yy, 12, C.ink, 'left', G.FONT, 700);
     if (L && L < job.max) { const bx = cx + 14 + 74 * fs(), bwid = Math.max(60, Math.min(170, bxR - bx - 110 * fs())); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(bx, yy - 3, bwid, 6, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(bx, yy - 3, Math.max(4, bwid * Math.min(1, xp / need(L))), 6, 3); ctx.fill(); G.txt(Math.floor(xp) + '／' + need(L), bx + bwid + 8, yy, 10, C.sub, 'left', G.FONT, 600); }
     if (!isCur) button(bxR, y + 8, bw, 28, ok ? (GR.canChange() ? '轉職' : '需在神社') : '未解鎖', ok && GR.canChange() ? () => GR.change(job.id) : null, ok && GR.canChange() ? 'main' : 'off');
@@ -378,7 +379,7 @@
       if (!list.length) G.txt(all.length ? '這一系還沒有可傳承的能力。' : '其他職業學會「特殊」能力後，就可以傳承到這裡。', cx + 14, yy + 20, 11, C.dim, 'left', G.FONT, 500);
       list.forEach((k, q) => { const ry = yy + q * RH3 + off; if (ry + RH3 < yy || ry > y + h) return; const [jb, a] = GR.abOf(k), at = j.ext.indexOf(k), on = at >= 0 && at < ext;
         ctx.fillStyle = on ? 'rgba(150,92,36,.4)' : 'rgba(255,255,255,.04)'; G.rr(cx + 10, ry, cw - 20, RH3 - 4, 6); ctx.fill();
-        G.txt(a[2], cx + 20, ry + RH3 * 0.28, 12, '#fff3d6', 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; chip(jb.n + '・' + jb.fac + '系', cx + 28 + ctx.measureText(a[2]).width, ry + RH3 * 0.28, '#e3c27a');
+        G.txt(a[2], cx + 20, ry + RH3 * 0.28, 12, '#fff3d6', 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; chip(jb.n, cx + 28 + ctx.measureText(a[2]).width, ry + RH3 * 0.28, '#e3c27a');
         G.txt(cut(a[3], cw - 120 * fs(), 10), cx + 20, ry + RH3 * 0.68, 10, C.ink, 'left', G.FONT, 500);
         const bw = 76 * fs(), bx = cx + cw - 18 - bw, by = ry + (RH3 - 4) / 2 - 12 * fs();
         button(bx, by, bw, 24 * fs(), on ? '✓ 已傳承' : full ? '已滿' : '傳承', ry + RH3 > yy ? (on ? () => off1(at) : full ? null : () => put(k)) : null, on ? 'main' : full ? 'off' : ''); });
@@ -391,7 +392,9 @@
     get: () => M.filter + 1, set: j => { M.filter = j - 1; M.scroll.bag = 0; } };
   /* r3.147.0：修練頁改版——左邊兩欄卡片（名稱、等級圓點、每級效果、Lv5 效果），右邊說明＋升級按鈕；鎖住的變暗排後面 */
   const cut = (t, mw, px) => { ctx.font = `500 ${px * fs()}px ${G.FONT}`; if (ctx.measureText(t).width <= mw) return t; let s = t; while (s.length > 1 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; };
-  const pips = (x, y, n, mx, r) => { for (let i = 0; i < mx; i++) { ctx.beginPath(); ctx.arc(x + i * (r * 2 + 3) + r, y, r, 0, 6.283); ctx.fillStyle = i < n ? (i >= 5 ? '#6fb0f0' : '#f3d98a') : (i >= 5 ? 'rgba(111,176,240,.16)' : 'rgba(255,255,255,.14)');   /* r3.261.0：1～5 黃燈、6～10 藍燈 */ ctx.fill(); } };
+  const pips = (x, y, n, mx, r) => { const U = G.UIV2, raw = U && U.on; if (raw) U.raw++; try { for (let i = 0; i < mx; i++) { const cx = x + i * (r * 2 + 3) + r + (i >= 5 ? 3 : 0); ctx.beginPath(); ctx.arc(cx, y, r, 0, 6.283);   /* r3.273.1：1～5 綠、6～10 金（和紙上），6 前留一點空隙分組 */
+    if (raw) { ctx.fillStyle = i < n ? (i >= 5 ? '#c9a24e' : '#3d7a45') : 'rgba(255,255,255,0)'; ctx.fill(); ctx.strokeStyle = i < n ? (i >= 5 ? '#a8812f' : '#2f6b36') : (i >= 5 ? '#b08a4a' : '#8a765e'); ctx.lineWidth = 1; ctx.stroke(); }
+    else { ctx.fillStyle = i < n ? (i >= 5 ? '#6fb0f0' : '#f3d98a') : (i >= 5 ? 'rgba(111,176,240,.16)' : 'rgba(255,255,255,.14)'); ctx.fill(); } } } finally { if (raw) U.raw--; } };
   M.PAGE['修練'] = function (x, y, w, h) {
     const { box, button, scrollArea, clip, hit } = ui(), r = d(), cat = TCAT[M.sel.tcat || 0][0], mx = GR.tMax ? GR.tMax() : 5;
     const L = TRAIN.filter(q => q.cat === cat).slice().sort((a, b) => (r.lv < a.req) - (r.lv < b.req) || a.req - b.req);
@@ -414,7 +417,12 @@
     box(rx, y, rw, h); if (!T) return; const lv = GR.tLv(T.id), lock = r.lv < T.req, pk = lv >= 5; let yy = y + 20;
     G.txt(T.n, rx + 14, yy, 16, C.gold, 'left', G.FONT_S, 900); yy += 22 * fs(); pips(rx + 15, yy, lv, mx, 4); G.txt('Lv ' + lv + '／' + mx, rx + 22 + mx * 11, yy + 1, 11, C.sub, 'left', G.FONT, 700); yy += 22 * fs();
     ctx.font = `500 ${12 * fs()}px ${G.FONT}`; const para = (t, col) => { G.wrap(t, rw - 28).forEach(l => { G.txt(l, rx + 14, yy, 12, col, 'left', G.FONT, 500); yy += 18 * fs(); }); yy += 6; };
-    para('每級：' + T.d1, C.ink); para('Lv5：' + T.d5, pk ? '#f3d98a' : '#b9a57a'); if (mx > 5) para('Lv6～10 每級 2 個技能點，每級效果為前 5 級的一半；Lv10 效果翻倍並獲得「極」', C.sub); if (T.d10) para('Lv10 極：' + T.d10, lv >= 10 ? '#ffb070' : '#a08a6a');
+    para('每級：' + T.d1, C.ink);   /* r3.273.1：只列有特殊效果的等級；巔峰才開的掛「巔峰開啟」 */
+    const U = G.UIV2, LH2 = 17 * fs(), srow = (i, lab, txt, tag) => { ctx.font = `700 ${11 * fs()}px ${G.FONT}`; const ls = G.wrap(String(txt), rw - 36), bh = LH2 * (ls.length + 1) + 6;   /* 標題一行＋說明換行，不截斷 */
+      if (U) U.zebra(i, rx + 8, yy - LH2 / 2 - 3, rw - 16, bh); G.txt(lab, rx + 14, yy, 11, C.sub, 'left', G.FONT, 700);
+      if (tag && U) { ctx.font = `700 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(tag).width + 12, th = 16 * fs(); U.lacquer(rx + rw - 14 - tw, yy - th / 2, tw, th, 3); U.rawRun(() => G.txt(tag, rx + rw - 14 - tw / 2, yy + 1, 10, '#f3e3c0', 'center', G.FONT, 700)); }
+      ls.forEach((l, k) => G.txt(l, rx + 14, yy + LH2 * (k + 1), 11, C.ink, 'left', G.FONT, 700)); yy += bh + 2; };
+    yy += 4; srow(0, 'Lv 5', T.d5); srow(1, 'Lv 10 巔峰效果', T.d10 || '效果翻倍', mx > 5 ? null : '巔峰開啟');
     const can = !lock && !T.na && lv < mx && (pk ? r.sp >= 2 : r.sp > 0), lab = lock ? '角色 Lv' + T.req + ' 解鎖' : lv >= mx ? '已滿級' : pk ? '升級（2 點）' : '升級（1 點）';
     button(rx + 14, y + h - 46, rw - 28, 34, lab, can ? () => GR.tLearn(T.id) : null, can ? 'main' : 'off');
   };
@@ -468,13 +476,13 @@
     for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
     /* r3.273.0：UI v2——畫面／聲音／遊戲改成風琴（一次展開一區；收起時列出目前的選擇） */
     const U = G.UIV2, touch = 'ontouchstart' in window, FH = Math.min(36 * fs(), 40), foot = FH + 8, GR3 = [['畫面', SCR], ['聲音', SND], ['遊戲', GAME]];
-    const open = M.sel.setAcc === undefined ? 0 : M.sel.setAcc, HB = 28 * fs(), cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(26 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
+    const open = M.sel.setAcc === undefined ? 0 : M.sel.setAcc, HB = 26 * fs(), cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(24 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
     box(x, y, w, h - foot - 4); const tot = GR3.length * (HB + 4) + (GR3[open] ? GR3[open][1].length * RH + 6 : 0);
     const off = M.ui.scrollArea('setAcc', x, y + 6, w, vh, tot); M.ui.clip(x, y + 6, w, vh); let yy = y + 6 + off; const H = (a, b, c, d, f) => { if (b + d > y && b < y + 6 + vh) hit(a, Math.max(b, y + 6), c, Math.min(d, y + 6 + vh - b), f); };
     const val = r => r.opts ? r.opts[r.cur] : r.v, lac = (a, b, c, d) => U ? U.lacquer(a, b, c, d, 5) : box(a, b, c, d), raw = f => U ? U.rawRun(f) : f();
     GR3.forEach(([title, rows], gi) => { const on = gi === open; lac(cx, yy, cw, HB);
       raw(() => { G.txt((on ? '▾　' : '▸　') + title, cx + 12, yy + HB / 2 + 1, 13, '#f3e3c0', 'left', G.FONT, 800);
-        if (!on) { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; let t = rows.map(r => r.n + ' ' + val(r)).join('・'); while (t.length > 2 && ctx.measureText(t).width > cw - 110 * fs()) t = t.slice(0, -2) + '…'; G.txt(t, cx + cw - 12, yy + HB / 2 + 1, 11, '#d8c49a', 'right', G.FONT, 500); } });
+ });
       H(cx, yy, cw, HB, () => { M.sel.setAcc = on ? -1 : gi; M.scroll.setAcc = 0; }); yy += HB + 4;
       if (on) { rows.forEach((r, ri) => { if (U) U.zebra(ri, cx + 4, yy, cw - 8, RH - 2); const my = yy + RH / 2 - 1, bh = Math.min(RH - 8, 26 * fs());
           const iw = r.ic && G.ICO && G.ICO.drawC(r.ic, cx + 14 + bh / 2, my, bh) ? bh + 4 : 0; G.txt(r.n, cx + 14 + iw, my + 1, 13, C.ink, 'left', G.FONT, 700);

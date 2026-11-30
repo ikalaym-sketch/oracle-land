@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.273.0  (2026-12-01)　UI v2 外框：左欄圖示列、頂列膠囊分頁、內容區換和紙
+ * Version : r3.273.1  (2026-12-01)　UI v2：頂列子選項（背包部位、修練類別）改下拉選單
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2 外框：左欄圖示列、頂列膠囊分頁、內容區換和紙
  * 舊版    : r3.265.0  (2026-11-30)　測試頁預設隱藏：test.html 照常顯示；正式版 3 秒內連點左欄「系統」5 下才出現（只在這次開啟有效）
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：角色拿掉「結局走向」（小地圖有）與「天命」（移到修練裡），修練的分類按鈕不再擠在一起
  * 舊版    : r3.166.0  （r3.166.0：拿掉「地圖」分組→改「任務」；結局走向移到「角色」）
@@ -62,12 +63,8 @@
     const page = subs[si][1], OP = M.OPTS[page];
     if (OP) { let ox = subs.length > 1 ? x : x + 70; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; if (subs.length > 1) subs.forEach(([lab]) => { ox += ctx.measureText(lab).width + 34; });
       ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(ox + 2, T + 6, 1, SH - 12); ox += 12;   // 分隔線
-      const L2 = OP.list(), cur = OP.get(), room = Rt - 96 - ox, oh = SH - 4; ctx.font = `900 ${12 * fs()}px ${G.FONT}`;
-      let ws = L2.map(([lab]) => ctx.measureText(lab).width + 22); const gap = (L2.length - 1) * 6, tot = ws.reduce((a, b) => a + b, 0) + gap; if (tot > room) { const k = (room - gap) / (tot - gap); ws = ws.map(v => v * k); }
-      L2.forEach(([lab, col], j) => { const on = j === cur, ow = ws[j], oy = T + 2;   // 子選項：選中＝實心色塊，未選＝色框
-        ctx.fillStyle = on ? 'rgba(120,80,30,.55)' : 'rgba(30,22,26,.92)'; G.rr(ox, oy, ow, oh, 4); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; ctx.lineWidth = on ? 1.6 : 1; G.rr(ox + .5, oy + .5, ow - 1, oh - 1, 4); ctx.stroke();   // r3.19.1：子選項統一方框樣式（不再用不同顏色）
-        if (on) { ctx.fillStyle = C.gold; ctx.fillRect(ox + 6, oy + oh - 4, ow - 12, 2); }
-        G.txt(lab, ox + ow / 2, oy + oh / 2 + 1, 12, on ? C.ink : C.sub, 'center', G.FONT, 900); hit(ox, oy, ow, oh, () => OP.set(j)); ox += ow + 6; }); }
+      const L2 = OP.list(), cur = OP.get(), dw = Math.max(90, Math.min(150 * fs(), Rt - 96 - ox));   /* r3.273.1：子選項改成下拉選單（介面上不攤開一排） */
+      if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
     const top = T + SH + 10, U = G.UIV2; if (U) U.run(() => M.PAGE[page](x, top, w, B - top)); else M.PAGE[page](x, top, w, B - top);
   };
 

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出按鈕，改成「完成」
+ * Version : r3.273.1  (2026-12-01)　UI v2：「一鍵賣出」改「賣出」、「設定」改「條件設定」
+ * 舊版    : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出按鈕，改成「完成」
  * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：賣出頁：左一鍵賣出（照設定、按兩次確認）、右設定；設定存進存檔
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：批次賣出／分解視窗加 ✕，點視窗外也會關閉
  * 舊版    : r3.101.0  (2026-11-26)　r3.101.0：強化改制：+1～20 每級 +4%、+21～50 每級 +2%（只加攻防血，詞條不成長）；里程碑 +10／+30 孔、+20 極壹、+40 極貳、+50 神鍛；+21 起失敗掉級
@@ -84,12 +85,12 @@
     let g = 0, st = 0; F2.salvNow = B.mode === 'salv'; for (const it of L) { const i = d.bag.indexOf(it); if (i < 0) continue; if (F2.salvNow) st += stOf(it); g += R.salvage(i); }
     F2.salvNow = false; B.arm = 0; dirty(); G.UI.toast((B.mode === 'salv' ? '分解 ' : '賣出 ') + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '')); }
   F.sellBar = function (L, y, w) { cfLoad(); const d = rd(), P = pick(), g = P.reduce((a, it) => a + (R.sellValue ? R.sellValue(it) : R.value(it)), 0), sv = B.mode === 'salv' ? '分解' : '賣出', bw = (w - 26) * 0.58, arm = B.one && G.t - B.one < 240;
-    U.act(L + 10, y - 4, bw, 40, arm ? '再按一次：' + sv + ' ' + P.length + ' 件' : '一鍵' + sv, P.length ? '符合 ' + P.length + ' 件・錢 +' + g : '沒有符合設定的裝備', () => { if (!P.length) return; if (!arm) { B.one = G.t; return; } B.one = 0; doBatch(1); }, P.length > 0, true);
-    U.act(L + 16 + bw, y - 4, w - 26 - bw, 40, '設定', '品質・等級・部位', () => { B.on = true; B.arm = 0; B.one = 0; }, true, false); };   /* r3.262.0：左＝一鍵賣出（按兩次確認）、右＝設定 */
+    U.act(L + 10, y - 4, bw, 40, arm ? '再按一次：' + sv + ' ' + P.length + ' 件' : sv, P.length ? '符合 ' + P.length + ' 件・錢 +' + g : '沒有符合設定的裝備', () => { if (!P.length) return; if (!arm) { B.one = G.t; return; } B.one = 0; doBatch(1); }, P.length > 0, true);
+    U.act(L + 16 + bw, y - 4, w - 26 - bw, 40, '條件設定', '品質・等級・部位', () => { B.on = true; B.arm = 0; B.one = 0; }, true, false); };   /* r3.262.0：左＝一鍵賣出（按兩次確認）、右＝設定 */
   function drawBatch() { cfLoad(); cfSave(); const { box } = M.ui, d = rd(), w = Math.min(620, G.LW - 40), h = Math.min(330, G.LH - 30), x = (G.LW - w) / 2, y = (G.LH - h) / 2, L = pick();
     ctx.fillStyle = 'rgba(5,3,6,.7)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits = [{ x: 0, y: 0, w: G.LW, h: G.LH, f: () => { B.on = false; } }]; box(x, y, w, h); M.hits.push({ x, y, w, h, f: () => {} });   /* r3.147.0：點視窗外關閉 */
     M.ui.button(x + w - 44, y + 8, 34, 28, '✕', () => { B.on = false; });
-    U.T('一鍵' + (B.mode === 'salv' ? '分解' : '賣出') + '設定', x + 16, y + 22, 16, U.GOLD, 'left', G.FONT_S);
+    U.T((B.mode === 'salv' ? '分解' : '賣出') + '條件', x + 16, y + 22, 16, U.GOLD, 'left', G.FONT_S);
     U.chips(x + w - 190, y + 8, 136, [['sell', '賣錢'], ['salv', '分解']], k => B.mode === k, k => { B.mode = k; B.arm = 0; }, 28);
     const lab = (t, yy) => U.T(t, x + 16, yy + 14, 11, U.DIM); let yy = y + 44;
     lab('品質', yy); U.chips(x + 64, yy, w - 80, [0, 1, 2, 3, 4, 5].map(q => [q, R.QUAL[q].n, U.QC(q)]), q => !!B.q[q], q => { B.q[q] = !B.q[q]; B.arm = 0; }, 28); yy += 36;

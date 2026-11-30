@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
+ * Version : r3.273.1  (2026-12-01)　UI v2：勾玉未解封只顯示「未開啟」
+ * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字改成玩家用語
  * 舊版    : r3.106.0  (2026-11-26)　r3.106.0：難度素材接入：淬鍊 Lv4／5、升品傳說以上、7～9 階勾玉操作；新配方穿玉錐（無間之核 2）
  * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：元素勾玉屬性傷害依妖怪屬性相剋（131_foes elK：對立 ×1.5、同屬 ×0.5）
@@ -450,9 +451,7 @@
     grid('mgPG', rx, t0 + 24, rw, h - (t0 + 24 - y) - 6, list, () => false, g => { pIn(id, s.ps, g); }); }
   /* 未解封 */
   function lockedPage(x, y, w, h) { const m = data(); U.box(x, y, w, h); if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + w / 2, y + h * 0.3, 104 * fs()))) mag(x + w / 2, y + h * 0.3, 40 * fs(), '#5a5560', false, true);
-    T('勾玉尚未解封', x + w / 2, y + h * 0.3 + 60 * fs(), 18, GOLD, 'center', G.FONT_S, 900);
-    const L = ['未淨化勾玉 ' + m.un.length + ' 顆（打怪掉落，精英、頭目機率高）', '解封：第一輪完成第 8 章後，到環谷神社找小雪（第二輪起直接開放）', '目前：第 8 章 ' + (canOpen() ? '已完成 — 可以去找小雪了' : '未完成')];
-    L.forEach((t, i) => TF(t, x + w / 2, y + h * 0.3 + (92 + i * 24) * fs(), w - 40, 12, i === 2 && canOpen() ? GREEN : C.sub, 'center', 600)); }
+    T('未開啟', x + w / 2, y + h * 0.3 + 64 * fs(), 18, GOLD, 'center', G.FONT_S, 900); }   /* r3.273.1：只寫未開啟（說明拿掉） */
   /* 頁面 */
   const TABS = ['玉匣', '精煉', '製作', '共鳴', '玉銘', '夥伴'], PAGES = [boxTab, refineTab, craftTab, resoTab, insTab, partyTab];
   M.PAGE['勾玉'] = function (x, y, w, h) { data(); const s = S(); s.ro = 0; if (!data().on) return lockedPage(x, y, w, h);
@@ -466,7 +465,7 @@
   function pickPop(it, close) { const m = data(), W2 = Math.min(560, G.LW - 60), H2 = Math.min(G.LH - 40, 340 * fs()), x = (G.LW - W2) / 2, y = (G.LH - H2) / 2, i = (it.sock || []).indexOf(null);
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits.length = 0; M.area.length = 0; U.hit(0, 0, G.LW, G.LH, close); U.box(x, y, W2, H2); U.hit(x, y, W2, H2, () => {});
     T('選擇要鑲嵌的勾玉', x + 16, y + 22, 14, GOLD, 'left', G.FONT_S, 900); U.button(x + W2 - 70, y + 8, 58, 26, '關閉', close);
-    if (!m.on) { TF('勾玉尚未解封（第 8 章後找神社小雪）', x + 16, y + 60, W2 - 32, 12, C.sub); return; }
+    if (!m.on) { TF('未開啟', x + 16, y + 60, W2 - 32, 12, C.sub); return; }
     const list = sorted(m.inv.filter(g => !canItem(it, i, g)), 0); if (!list.length) T('玉匣沒有可鑲的勾玉', x + W2 / 2, y + 80, 12, C.dim, 'center');
     TF('詳細比較、拆下、共鳴：選單 › 裝備 › 勾玉', x + 16, y + 44, W2 - 32, 10, C.dim);
     const cols = W2 > 480 ? 2 : 1, cw = (W2 - 28 - (cols - 1) * 8) / cols, RH = Math.round(46 * fs()), t0 = y + 56, ch = H2 - 62, off = SA('mgPop', x, t0, W2, ch, Math.ceil(list.length / cols) * RH + 6); U.clip(x, t0, W2 - 8, ch);

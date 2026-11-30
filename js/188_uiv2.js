@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.273.0  (2026-12-01)　新增。選單 UI v2 共用外觀：和紙卡、漆木按鈕／牌子、內容區自動換成深字
+ * Version : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
+ * 舊版    : r3.273.0  (2026-12-01)　新增。選單 UI v2 共用外觀：和紙卡、漆木按鈕／牌子、內容區自動換成深字
  * 內容    : ・內容區（選單分頁、店舖內容）開啟 UIV2.begin()～end() 時：
  *             1. 沒指定底色的 box() → 和紙卡（米白底＋紙紋＋淡金框）。
  *             2. button() → 主按鈕＝漆木金框；一般＝淡框深字；不能按＝淡色。
@@ -141,4 +142,26 @@
           ctx.font = `800 ${12 * fs()}px ${G.FONT}`; const nx = rx + 14 + tw; G.txt(sk.name, nx, yy + RH / 2, 12, INK, 'left', G.FONT, 800); const dx = nx + ctx.measureText(sk.name).width + 10;
           let t = String((PY.moveText && PY.moveText(P.id, ch)) || '').replace(/\n/g, '　').replace(/^[^：]*：/, ''); ctx.font = `500 ${11 * fs()}px ${G.FONT}`; while (t.length > 2 && ctx.measureText(t).width > rx + rw - 8 - dx) t = t.slice(0, -2) + '…'; G.txt(t, dx, yy + RH / 2, 11, '#3a2a1c', 'left', G.FONT, 500); }); yy += RH; } } }
   const md = M.draw; M.draw = function () { const r = md.apply(this, arguments); if (UV.pop && M.open && !M.shop) { UV.begin(); try { draw(); } catch (e) { console.warn('uiv2 pop', e); UV.pop = null; } finally { UV.end(); } } return r; };
+})();
+/* ---------- 下拉選單：按鈕顯示目前選擇，點開才列出選項（介面上不攤開一排選項） ---------- */
+(function () {
+  const ctx = G.ctx, M = G.MENU, UV = G.UIV2; if (!M || !UV) return; const fs = () => G.FS(), INK = '#2a1d10';
+  UV.dd = null;
+  UV.dropdown = function (key, x, y, w, h, prefix, items, cur, set) { const open = UV.dd && UV.dd.key === key;
+    UV.rawRun(() => { G.rr(x, y, w, h, 6); ctx.fillStyle = open ? '#f3e9d4' : '#eadfc7'; ctx.fill(); ctx.strokeStyle = open ? '#b8442f' : 'rgba(90,60,30,.42)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke();
+      ctx.font = `700 ${12 * fs()}px ${G.FONT}`; let t = (prefix ? prefix + '：' : '') + (items[cur] || ''); while (t.length > 2 && ctx.measureText(t).width > w - 30) t = t.slice(0, -2) + '…';
+      G.txt(t, x + 10, y + h / 2 + 1, 12, INK, 'left', G.FONT, 700); G.txt(open ? '▴' : '▾', x + w - 12, y + h / 2 + 1, 12, '#4a3726', 'center', G.FONT, 700); });
+    M.hits.push({ x, y, w, h, f: () => { UV.dd = open ? null : { key, x, y, w, h, items, cur, set }; } }); };
+  function draw() { const D = UV.dd, IH = 30 * fs(), n = D.items.length, ph = n * IH + 8, LH = G.LH, w = Math.max(D.w, 120 * fs());
+    let py = D.y + D.h + 3; if (py + ph > LH - 6) py = Math.max(6, D.y - ph - 3); const px = Math.min(D.x, G.LW - w - 6);
+    M.hits = [{ x: 0, y: 0, w: G.LW, h: LH, f: () => { UV.dd = null; } }]; M.area = [];
+    UV.rawRun(() => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; G.rr(px, py, w, ph, 8); ctx.fillStyle = '#efe5d0'; ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(176,138,74,.8)'; ctx.lineWidth = 1; G.rr(px + .5, py + .5, w - 1, ph - 1, 8); ctx.stroke(); });
+    D.items.forEach((t, i) => { const iy = py + 4 + i * IH, on = i === D.cur;
+      if (on) UV.lacquer(px + 4, iy, w - 8, IH - 2, 5); else UV.zebra(i + 1, px + 4, iy, w - 8, IH - 2);
+      UV.rawRun(() => G.txt(t, px + 14, iy + IH / 2, 13, on ? '#fff3d6' : INK, 'left', G.FONT, on ? 800 : 600));
+      M.hits.push({ x: px, y: iy, w, h: IH, f: () => { UV.dd = null; D.set(i); } }); }); }
+  const md = M.draw; M.draw = function () { const r = md.apply(this, arguments); if (UV.dd && M.open && !UV.pop) { try { draw(); } catch (e) { console.warn('uiv2 dd', e); UV.dd = null; } } return r; };
+  const sh = M.show; M.show = function () { UV.dd = null; UV.pop = null; return sh.apply(this, arguments); };
+  const cl = M.close; M.close = function () { if (UV.dd) { UV.dd = null; return; } return cl.apply(this, arguments); };
 })();

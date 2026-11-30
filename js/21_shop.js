@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.273.0  (2026-12-01)　UI v2：店舖內容區改和紙卡
+ * Version : r3.273.1  (2026-12-01)　UI v2：購買鈕改「購入」
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2：店舖內容區改和紙卡
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：鍛冶鋪、行商最多賣到精品（藍）
  * 舊版    : r3.108.1  (2026-11-26)　r3.108.1：殺價後價格取整數（不再出現小數點）
  * 舊版    : r3.93.0  （r3.93.0：藥水冷卻 1.5 秒→5 秒（S.QCD），冷卻圈依 S.QCD 畫）
@@ -105,11 +106,11 @@
     if (!rows.length) G.txt('今天沒有貨了，明天再來。', L + lw / 2, top + 40, 12, C.dim, 'center');
     ctx.restore();
     const r = rows[Math.min(S.sel, rows.length - 1)]; if (!r) { box(cx, top, cw, h); return; }
-    if (r.it) { itemCard(cx, top, cw, h, r.it, d.eq[R().TPL[r.it.t].slot], r.sold ? [] : [['購買　' + r.p + ' ' + CUR(ty), () => r.buy(), 'main']]); return; }
+    if (r.it) { itemCard(cx, top, cw, h, r.it, d.eq[R().TPL[r.it.t].slot], r.sold ? [] : [['購入　' + r.p + ' ' + CUR(ty), () => r.buy(), 'main']]); return; }
     box(cx, top, cw, h); G.txt(r.n, cx + 16, top + 26, 17, C.gold, 'left', G.FONT_S, 900); G.txt(r.d, cx + 16, top + 54, 12, C.ink, 'left', G.FONT, 500);
     if (r.have !== undefined) G.txt('持有　' + r.have + (r.max ? '／' + r.max : ''), cx + 16, top + 80, 12, C.sub, 'left', G.FONT, 700);
-    const bw = Math.min(160, (cw - 40) / 2); button(cx + 16, top + h - 48, bw, 34, '買 1　' + r.p + ' 錢', () => r.buy(1), d.gold >= r.p ? 'main' : 'off');
-    if (r.multi) button(cx + 24 + bw, top + h - 48, bw, 34, '買 5　' + r.p * 5 + ' 錢', () => r.buy(5), d.gold >= r.p * 5 ? '' : 'off');
+    const bw = Math.min(160, (cw - 40) / 2); button(cx + 16, top + h - 48, bw, 34, '購入 1　' + r.p + ' 錢', () => r.buy(1), d.gold >= r.p ? 'main' : 'off');
+    if (r.multi) button(cx + 24 + bw, top + h - 48, bw, 34, '購入 5　' + r.p * 5 + ' 錢', () => r.buy(5), d.gold >= r.p * 5 ? '' : 'off');
   };
   function list(ty, id) { const d = rd(), c = S.cons();
     if (ty === 'med') return MED.map(m => ({ n: m.n, d: m.d, ic: m.ic, p: m.p(), have: m.k === 'qi' ? undefined : c[m.k] || 0, max: 20, multi: m.k !== 'qi', sub: m.k === 'qi' ? '立即服用' : '持有 ' + (c[m.k] || 0),

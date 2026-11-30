@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.273.0  (2026-12-01)　UI v2：內容區 box／button 改和紙卡、漆木按鈕；裝備格維持深底
+ * Version : r3.273.1  (2026-12-01)　UI v2：背包排序改下拉；武器技能頁拿掉「設為技A／技B／招1～3／身法」（一律到按鍵頁裝），學習鈕移到右下
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2：內容區 box／button 改和紙卡、漆木按鈕；裝備格維持深底
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：武器技能升級不跳提示
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求顯示改用 reqOf
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：武器技能顯示 Lv／10，升級不再顯示巔峰點數；說明列出 Lv3、5、7、10 與 Lv6～10
@@ -136,8 +137,7 @@
       const Rr = R(), d = Rr.d(), lw = Math.min(390, w * 0.58), ts = 46 * fs(), gap = 6, cols = Math.max(3, Math.floor((lw - 20 + gap) / (ts + gap)));
       box(x, y, lw, h);
       const SO = [['q', '品質'], ['lv', '等級'], ['sl', '部位'], ['new', '最新']], so = M.sel.bagSort || 'q';
-      let sx = x + 10; G.txt('排序', sx, y + 17, 11, C.sub, 'left', G.FONT, 700); sx += 32;
-      for (const [k, n] of SO) { const bw = 44; button(sx, y + 5, bw, 24, n, () => { M.sel.bagSort = k; M.scroll.bag = 0; }, so === k ? 'main' : ''); sx += bw + 4; }
+      if (G.UIV2) G.UIV2.dropdown('bagSort', x + 10, y + 5, Math.min(140 * fs(), lw - 20), 26, '排序', SO.map(q => q[1]), Math.max(0, SO.findIndex(q => q[0] === so)), i => { M.sel.bagSort = SO[i][0]; M.scroll.bag = 0; });   // r3.273.1：排序改下拉
       const pw = it => Rr.power(it), eqP = sl => d.eq[sl] ? pw(d.eq[sl]) : 0, SI = Rr.SLOT;
       const list = d.bag.map((it, i) => [it, i]).filter(([it]) => M.filter < 0 || Rr.TPL[it.t].slot === Rr.SLOT[M.filter]);
       list.sort((a, b) => so === 'lv' ? b[0].lv - a[0].lv || b[0].q - a[0].q : so === 'sl' ? SI.indexOf(Rr.TPL[a[0].t].slot) - SI.indexOf(Rr.TPL[b[0].t].slot) || b[0].q - a[0].q : so === 'new' ? b[1] - a[1] : b[0].q - a[0].q || b[0].lv - a[0].lv);
@@ -204,18 +204,18 @@
       if (cur.k === 'sk') { const s = o, lv = W.lv(s.id), bw = (cw - 44) / 3, can = W.canLearn(s);
         G.txt(s.t + '　' + (s.t === '奧義' ? '需滿格「氣」' : '冷卻 ' + Math.round(W.cd(s) * 10) / 10 + ' 秒') + '　倍率 ×' + (Math.round(W.mult(s, Math.max(1, lv)) * 100) / 100), cx + 16, y + 52, 12, C.gold, 'left', G.FONT, 700);
         para(s.d, C.ink); para('Lv3：' + s.d3, lv >= 3 ? '#8fd38f' : C.sub); para('Lv5：' + s.d5, lv >= 5 ? '#f3d98a' : C.sub); if (s.d7) { para('Lv7：' + s.d7, lv >= 7 ? '#f3d98a' : C.sub); para('Lv10：' + s.d10, lv >= 10 ? '#f3d98a' : C.sub); para('Lv6～10：每級傷害 +10%；Lv10 冷卻 −15%', lv >= 6 ? '#e3c27a' : C.sub); } else para('Lv6～10：每級傷害 +10%；Lv10：範圍 +20%、多 1 段、冷卻 −15%', lv >= 6 ? '#e3c27a' : C.sub);
-        button(cx + 14, by, bw, 30, lv ? (lv >= 10 ? '已滿' : '升級') : '學習', () => { W.learn(s); }   /* r3.261.0：升級不跳提示（擋畫面），等級直接看技能頁 */, can ? 'main' : 'off');
-        if (s.t !== '奧義') { button(cx + 22 + bw, by, bw, 30, '設為技A', () => W.setSlot('A', s.id), lv ? '' : 'off'); button(cx + 30 + bw * 2, by, bw, 30, '設為技B', () => W.setSlot('B', s.id), lv ? '' : 'off'); } }
+        button(cx + cw - 134, by, 120, 30, lv ? (lv >= 10 ? '已滿' : '升級') : '學習', () => { W.learn(s); }   /* r3.261.0：升級不跳提示（擋畫面），等級直接看技能頁 */, can ? 'main' : 'off');
+        /* r3.273.1：裝到按鍵一律在「按鍵」頁 */ }
       else if (cur.k === 'mv') { const ok = W.mvOk(o), bw = (cw - 44) / 3;
         G.txt('招式（組合技）　冷卻 ' + Math.round(o.cd / 6) / 10 + ' 秒', cx + 16, y + 52, 12, C.gold, 'left', G.FONT, 700);
         para(o.k === 'guard' ? '架勢型：出招期間被打中會自動格擋並反擊。' : '攻擊型招式，可接在普攻之後。', C.ink);
         para('學會：武器熟練度 ' + o.u + '（同類武器永久共用）', ok ? '#8fd38f' : C.sub); para('招式等級跟著職業等級提升，威力隨等級提高。', C.sub);
-        [0, 1, 2].forEach(i => button(cx + 14 + i * (bw + 8), by, bw, 30, '設為招' + (i + 1), () => W.setC(i, o.id), ok ? (sl.C[i] === o.id ? 'main' : '') : 'off')); }
+      }
       else { const bw = (cw - 36) / 2;
         G.txt('身法　冷卻 ' + Math.round(o.cd / 6) / 10 + ' 秒', cx + 16, y + 52, 12, C.gold, 'left', G.FONT, 700);
         para({ dodge: '閃身：推搖桿＝往該方向閃身，不推＝後跳。短暫無敵。', backstep: '後跳：往後拉開距離，短暫無敵。', shunpo: '瞬步：高速前衝，穿過敵人時造成傷害。', slide: '滑行：長距離低姿滑步。', utsu: '空蟬：留下替身瞬間離位，長時間無敵。' }[o.id] || '', C.ink);
         para('身法強化請到「角色 › 修練 › 身法」加點。', C.sub);
-        [0, 1].forEach(i => button(cx + 14 + i * (bw + 8), by, bw, 30, '設為身法' + (i + 1), () => W.setM(i, o.id), sl.M[i] === o.id ? 'main' : '')); }
+      }
     },
     夥伴(x, y, w, h) {
       const Rr = R(), d = Rr.d(), lw = Math.min(300, w * 0.48), RH = 40 * fs(), sel = M.sel.cp || 0, joined = id => id === 'shiro' ? G.SAVE.data.flags.shiroJoin : !!G.SAVE.data.flags['join_' + id] && !!d.comp[id];
