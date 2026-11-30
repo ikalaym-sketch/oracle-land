@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
+ * Version : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
+ * 舊版    : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
  * 舊版    : r3.273.0  (2026-12-01)　新增。選單 UI v2 共用外觀：和紙卡、漆木按鈕／牌子、內容區自動換成深字
  * 內容    : ・內容區（選單分頁、店舖內容）開啟 UIV2.begin()～end() 時：
  *             1. 沒指定底色的 box() → 和紙卡（米白底＋紙紋＋淡金框）。
@@ -75,7 +76,7 @@
   UV.button = function (x, y, w, h, label, f, kind) { const main = kind === 'main', off = kind === 'off';
     UV.rawRun(() => { if (main) lacquer(x, y, w, h, 6);
       else { G.rr(x, y, w, h, 6); ctx.fillStyle = off ? '#ddd1b9' : '#eadfc7'; ctx.fill(); /* 不透明：深底或和紙上都看得清楚 */ ctx.strokeStyle = off ? 'rgba(90,60,30,.18)' : 'rgba(90,60,30,.42)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke(); }
-      G.txt(label, x + w / 2, y + h / 2 + 1, 13, main ? '#fff3d6' : off ? '#a8977f' : UV.INK, 'center', G.FONT, 700); });
+      const F0 = G.FS; G.FS = () => 1; try { ctx.font = `700 13px ${G.FONT}`; let t = String(label); while (t.length > 1 && ctx.measureText(t).width > w - 8) t = t.slice(0, -1); G.txt(t, x + w / 2, y + h / 2 + 1, 13, main ? '#fff3d6' : off ? '#a8977f' : UV.INK, 'center', G.FONT, 700); } finally { G.FS = F0; } });   /* 按鈕字固定中字，太長就縮短，不擠出框 */
     if (!off && f) M.hits.push({ x, y, w, h, f }); };
   UV.plaque = function (t, x, y, size) { size = size || 12; const fs = G.FS(); ctx.font = `700 ${size * fs}px ${G.FONT}`; const w = ctx.measureText(t).width + 22, h = (size + 8) * fs;
     UV.rawRun(() => { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#4e2c1a'); g.addColorStop(1, '#2e1a10'); G.rr(x, y, w, h, 3); ctx.fillStyle = g; ctx.fill();
@@ -88,7 +89,7 @@
     ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 1; ctx.stroke(); G.txt('▼', cx, cy + 1, 9, '#f3e3c0', 'center', G.FONT, 700); }); };
 })();
 /* 店舖等頁面中途開啟換色時，畫完一定收掉 */
-(function () { const M = G.MENU, UV = G.UIV2; if (!M || !UV) return; const md = M.draw; M.draw = function () { const n0 = UV.on; try { return md.apply(this, arguments); } finally { while (UV.on > n0) UV.end(); } }; })();
+(function () { const M = G.MENU, UV = G.UIV2; if (!M || !UV) return; const md = M.draw; M.draw = function () { const n0 = UV.on, FS0 = G.FS; try { return md.apply(this, arguments); } finally { while (UV.on > n0) UV.end(); G.FS = FS0; } };   /* 頂列暫時固定字級：出錯也一定還原 */ })();
 /* ---------- 詳細視窗：左邊卷軸頭像，右邊和紙資料；✕／點外面／返回鍵關閉 ---------- */
 (function () {
   const ctx = G.ctx, M = G.MENU, UV = G.UIV2; if (!M || !UV) return;

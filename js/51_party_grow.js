@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 51_party_grow.js
- * Version : r3.273.1  (2026-12-01)　UI v2：標籤改漆木小牌、「招式」改看板、選中的夥伴加朱紅細條
+ * Version : r3.274.0  (2026-12-01)　UI v2：夥伴頁照設計稿重排（清單圓形頭像＋出戰牌、資料頁三數值＋招式牌＋出戰位＋詳細；分頁移到頂列；切磋／重置移到技能樹）
+ * 舊版    : r3.273.1  (2026-12-01)　UI v2：標籤改漆木小牌、「招式」改看板、選中的夥伴加朱紅細條
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：資料頁右下加「詳細」（詳細視窗）
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：分頁標籤固定為「心事」
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：夥伴頁加「心事」分頁與名單記號（內容在 163_heart）
@@ -128,15 +129,19 @@
   const M = G.MENU, U = M.ui, C = G.C, fs = () => G.FS();
   const ROLE = { 坦: '#6a7a9a', 遠: '#4a8c5c', 控: '#9a5a8a', 破: '#a5623a', 癒: '#3f8c8c', 近: '#9a6a3a' };
   M.PAGE['夥伴'] = function (x, y, w, h) {
-    const ids = Object.keys(PY.DEF), lw = Math.min(200, w * 0.32), RH = 44 * fs(), sel = Math.min(ids.length - 1, M.sel.pt || 0), slots = PY.slots();
+    /* r3.274.0：UI v2 夥伴清單——圓形頭像＋名字＋Lv・定位，右邊出戰牌／技能點；選中＝淡金底＋朱紅細條 */
+    const ids = Object.keys(PY.DEF), UV = G.UIV2, lw = Math.min(300, w * 0.38), RH = 50 * fs(), sel = Math.min(ids.length - 1, M.sel.pt || 0), slots = PY.slots();
     U.box(x, y, lw, h); const off = U.scrollArea('pt', x, y + 6, lw, h - 12, ids.length * RH); U.clip(x, y + 6, lw, h - 12);
-    ids.forEach((id, i) => { const yy = y + 6 + i * RH + off, def = PY.DEF[id], j = PY.joined(id), on = i === sel, si = slots.indexOf(id);
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'transparent'; ctx.fillRect(x + 6, yy + 2, lw - 12, RH - 4); if (on && G.UIV2 && G.UIV2.on) G.UIV2.rawRun(() => { ctx.fillStyle = '#b8442f'; ctx.fillRect(x + 6, yy + 2, 3, RH - 4); });
-      G.txt(j ? def.name : '？？？', x + 14, yy + RH * 0.38, 14, j ? C.ink : C.dim, 'left', G.FONT_S, 900);
-      G.txt(j ? 'Lv ' + PY.data(id).lv + (PY.free(id) > 0 ? '　點數 ' + PY.free(id) : '') : '尚未加入', x + 14, yy + RH * 0.74, 10, PY.free(id) > 0 && j ? '#ffd65a' : C.sub, 'left', G.FONT, 500);
-      if (j && G.HEART && G.HEART.mark(id)) { ctx.font = `900 ${14 * fs()}px ${G.FONT_S}`; G.txt('心事…', x + 20 + ctx.measureText(def.name).width, yy + RH * 0.38, 10, '#ffd65a', 'left', G.FONT_S, 900); }
-      if (si >= 0) G.txt('出戰' + (si + 1), x + lw - 14, yy + RH * 0.38, 10, '#7fd36b', 'right', G.FONT_S, 900);
-      G.txt(def.role, x + lw - 14, yy + RH * 0.74, 10, ROLE[def.role] || C.sub, 'right', G.FONT_S, 900);
+    ids.forEach((id, i) => { const yy = y + 6 + i * RH + off, def = PY.DEF[id], j = PY.joined(id), on = i === sel, si = slots.indexOf(id); if (yy > y + h || yy + RH < y) return;
+      if (on) { ctx.fillStyle = 'rgba(120,80,30,.45)'; G.rr(x + 6, yy + 2, lw - 12, RH - 4, 6); ctx.fill(); if (UV && UV.on) UV.rawRun(() => { ctx.fillStyle = '#b8442f'; ctx.fillRect(x + 6, yy + 2, 3, RH - 4); }); }
+      const fim = j && G.IMG[def.face], ps = RH - 14, pcx = x + 16 + ps / 2, pcy = yy + RH / 2; if (j && !fim && !G.IMG['_req_' + def.face]) { G.IMG['_req_' + def.face] = 1; G.ASSET.img(def.face, 'a/' + def.face + '.webp').catch(() => {}); }
+      const face = () => { ctx.save(); ctx.beginPath(); ctx.arc(pcx, pcy, ps / 2, 0, 6.283); ctx.fillStyle = '#d9c9aa'; ctx.fill(); if (fim) { ctx.clip(); ctx.drawImage(fim, pcx - ps / 2, pcy - ps / 2, ps, ps); } ctx.restore(); ctx.beginPath(); ctx.arc(pcx, pcy, ps / 2, 0, 6.283); ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 1; ctx.stroke(); };
+      if (UV && UV.on) UV.rawRun(face); else face();
+      const tx = x + 24 + ps; G.txt(j ? def.name : '？？？', tx, yy + RH * 0.36, 14, j ? C.ink : C.dim, 'left', G.FONT_S, 900);
+      G.txt(j ? 'Lv ' + PY.data(id).lv + '・' + def.role : '尚未加入', tx, yy + RH * 0.70, 11, C.sub, 'left', G.FONT, 600);
+      if (j && G.HEART && G.HEART.mark(id)) { ctx.font = `900 ${14 * fs()}px ${G.FONT_S}`; G.txt('心事…', tx + 6 + ctx.measureText(def.name).width, yy + RH * 0.36, 10, '#ffd65a', 'left', G.FONT_S, 900); }
+      if (j && si >= 0) { const t = '出戰 ' + (si + 1); ctx.font = `700 ${11 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, th = 17 * fs(); if (UV && UV.on) { UV.lacquer(x + lw - 14 - tw, pcy - th / 2, tw, th, 3); UV.rawRun(() => G.txt(t, x + lw - 14 - tw / 2, pcy + 1, 11, '#f3e3c0', 'center', G.FONT, 700)); } else G.txt(t, x + lw - 14, pcy, 11, '#7fd36b', 'right', G.FONT, 800); }
+      else if (j && PY.free(id) > 0 && (ctx.font = `900 ${14 * fs()}px ${G.FONT_S}`, tx + ctx.measureText(def.name).width + 70 * fs() < x + lw - 14)) G.txt('技能點 ' + PY.free(id), x + lw - 14, pcy, 11, UV && UV.on ? '#e07a5a' : '#ffd65a', 'right', G.FONT, 800);
       U.hit(x + 6, Math.max(yy, y + 6), lw - 12, RH - 4, () => { M.sel.pt = i; }); });
     ctx.restore();
     const id = ids[sel], def = PY.DEF[id], cx = x + lw + 8, cw = w - lw - 8; U.box(cx, y, cw, h);
@@ -144,34 +149,31 @@
       if (c && c.hidden) { ctx.font = `500 ${12 * fs()}px ${G.FONT}`; G.wrap('加入方式：' + c.hidden, cw - 40).forEach((l, i) => G.txt(l, cx + cw / 2, y + 92 + i * 20 * fs(), 12, C.sub, 'center', G.FONT, 500)); }
       else G.txt('劇情中加入', cx + cw / 2, y + 90, 12, C.sub, 'center'); return; }
     const c = PY.data(id), s = PY.stats(id), HT = G.HEART, tabs = ['資料', '技能樹', '裝備', '屬性', '心事'], tab = M.sel.ptab || 0, tw = Math.max(40, Math.min(64, (cw - 172) / 5 - 6));   /* r3.215.0：加「心事」分頁 */
-    tabs.forEach((t, i) => U.button(cx + 10 + i * (tw + 6), y + 8, tw, 28, t, () => { M.sel.ptab = i; }, i === tab ? 'main' : ''));
-    [0, 1].forEach(i => { const on = slots[i] === id; U.button(cx + cw - 10 - (2 - i) * 74, y + 8, 68, 28, on ? '出戰' + (i + 1) + '✓' : '設出戰' + (i + 1), () => { PY.setSlot(i, on ? null : id); }, on ? 'main' : ''); });
-    const y0 = y + 46;
+    const y0 = y + 12;   /* r3.274.0：分頁移到頂列（17_menu2 M.HTABS）；出戰改到資料頁的「出戰位」 */
     /* r3.203.0：夥伴各分頁改版——資料＝名牌＋數值小卡＋招式卡（點招式，下方直接顯示說明，不再跳提示）；技能樹＝被動／招式色標＋等級圓點；裝備＝部位卡＋「全部裝最強」；說明用語改成玩家看得懂的話。 */
     const chip = (t, bx, my, col, fill) => { ctx.font = `800 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, bh = 16 * fs(); const UV = G.UIV2; if (UV && UV.on) { UV.lacquer(bx, my - bh / 2, tw, bh, 3); UV.rawRun(() => G.txt(t, bx + tw / 2, my + 1, 10, '#f3e3c0', 'center', G.FONT, 800)); return tw; }   /* r3.273.1：標籤一律漆木小牌 */ ctx.fillStyle = fill ? col : 'rgba(0,0,0,.35)'; G.rr(bx, my - bh / 2, tw, bh, 4); ctx.fill(); if (!fill) { ctx.strokeStyle = col; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 4); ctx.stroke(); } G.txt(t, bx + tw / 2, my + 1, 10, fill ? '#1c1410' : col, 'center', G.FONT, 800); return tw; };
     const CHN = { ordinary: '普攻', autonomous: '自主', command: '指令', smallCombo: '小連攜', grandCombo: '大連攜' }, CHC = { ordinary: '#cfc8bb', autonomous: '#86cf8f', command: '#6fb0f0', smallCombo: '#e0c068', grandCombo: '#f0ad52' };
     if (tab === 4) { if (HT) HT.page(id, cx, y0, cw, y + h - y0); }
-    else if (tab === 0) {
-      const fim = G.IMG[def.face]; if (!fim && !G.IMG['_req_' + def.face]) { G.IMG['_req_' + def.face] = 1; G.ASSET.img(def.face, 'a/' + def.face + '.webp').catch(() => {}); }
-      const PW = 64; if (fim) { ctx.save(); G.rr(cx + cw - PW - 14, y0 + 2, PW, PW, 8); ctx.clip(); ctx.drawImage(fim, cx + cw - PW - 14, y0 + 2, PW, PW); ctx.restore(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(cx + cw - PW - 13.5, y0 + 2.5, PW - 1, PW - 1, 8); ctx.stroke(); }
-      const lw2 = cw - PW - 40; G.txt(def.name, cx + 14, y0 + 12, 17, '#fff3d6', 'left', G.FONT_S, 900); ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; let hx = cx + 24 + ctx.measureText(def.name).width;
-      hx += chip('Lv ' + c.lv, hx, y0 + 12, '#f3d98a', 1) + 5; hx += chip('第 ' + PY.stage(id) + ' 階', hx, y0 + 12, '#e3c27a') + 5; chip(def.role, hx, y0 + 12, ROLE[def.role] || '#e3c27a', 1);
-      { const need = G.RPG.need(c.lv); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(cx + 14, y0 + 27, lw2 - 90 * fs(), 5, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(cx + 14, y0 + 27, Math.max(3, (lw2 - 90 * fs()) * Math.min(1, c.exp / need)), 5, 3); ctx.fill(); G.txt('經驗 ' + Math.floor(c.exp) + '／' + need, cx + 14 + lw2 - 82 * fs(), y0 + 30, 10, C.sub, 'left', G.FONT, 600); }
-      const fr = PY.free(id), tiles = [['生命', Math.round(s.hp)], ['攻擊', Math.round(s.atk)], ['防禦', Math.round(s.def)], ['暴擊', s.crit.toFixed(0) + '%'], ['技能點', fr + '／' + PY.earned(id)]], ty = y0 + 40, th = 34 * fs(), tw3 = (lw2 - 4 * 5) / 5;
-      tiles.forEach(([k, v], q) => { const tx = cx + 14 + q * (tw3 + 5), hot = q === 4 && fr > 0; ctx.fillStyle = hot ? 'rgba(150,92,36,.4)' : 'rgba(255,255,255,.05)'; G.rr(tx, ty, tw3, th, 6); ctx.fill(); G.txt(k, tx + 8, ty + th * 0.28, 10, C.sub, 'left', G.FONT, 600); G.txt(String(v), tx + 8, ty + th * 0.7, 14, hot ? '#ffd65a' : '#fff3d6', 'left', G.FONT_S, 900); });
-      const my0 = Math.max(ty + th + 8, y0 + PW + 10); if (G.UIV2) G.UIV2.plaque('招式', cx + 14, my0 - 4, 11); else G.txt('招式', cx + 14, my0 + 6, 11, C.gold, 'left', G.FONT_S, 900);
-      const chs = ['ordinary', 'autonomous', 'command', 'smallCombo', 'grandCombo'], selM = chs.includes(M.sel.pmove) ? M.sel.pmove : 'ordinary', half = (cw - 28 - 6) / 2, botY = y + h - 40, dH = Math.min(38 * fs(), 42), mh = Math.max(20, Math.min(30 * fs(), (botY - dH - 8 - (my0 + 16)) / 3 - 4));
-      chs.forEach((ch, q) => { const k = PY.variant(id, ch), sk = G.PKIT[id][k], xx = cx + 14 + (q % 2) * (half + 6), yy = my0 + 16 + Math.floor(q / 2) * (mh + 4), on = ch === selM;
-        ctx.fillStyle = on ? 'rgba(150,92,36,.5)' : 'rgba(255,255,255,.05)'; G.rr(xx, yy, half, mh, 6); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(255,238,200,.7)'; ctx.lineWidth = 1; G.rr(xx + .5, yy + .5, half - 1, mh - 1, 6); ctx.stroke(); }
-        const cwid = chip(CHN[ch], xx + 6, yy + mh / 2, CHC[ch], 1); G.txt(sk.name, xx + 12 + cwid, yy + mh / 2 + 1, 12, '#fff3d6', 'left', G.FONT_S, 800); if (k !== ch) G.txt('已強化 Lv' + PY.nodeLv(id, k), xx + half - 8, yy + mh / 2 + 1, 10, '#ffd65a', 'right', G.FONT, 700);
-        U.hit(xx, yy, half, mh, () => { M.sel.pmove = ch; }); });
-      { const dy = botY - dH - 2, txt = (PY.moveText && PY.moveText(id, selM)) || ''; ctx.fillStyle = 'rgba(0,0,0,.35)'; G.rr(cx + 14, dy, cw - 28, dH, 6); ctx.fill(); ctx.font = `500 ${10.5 * fs()}px ${G.FONT}`; const ls = G.wrap(String(txt).replace(/\n/g, '　'), cw - 48).slice(0, Math.max(1, Math.floor((dH - 8) / (14 * fs())))); ls.forEach((l, q) => G.txt(l, cx + 24, dy + 6 + 7 * fs() + q * 14 * fs(), 10.5, C.ink, 'left', G.FONT, 500)); }
-      const safe = G.SC.def && (G.SC.def.safe || /^hub_|^T_/.test(G.SC.id));
-      U.button(cx + 14, y + h - 36, 176, 28, c.prac ? '切磋（任一素材 ×10）' : '首次切磋（技能點 +1）', () => { if (!safe) { G.UI.toast('在神社或城鎮才能切磋'); return; }
-        if (!c.prac) { c.prac = 1; G.SAVE.markDirty(); G.UI.toast(def.name + '：切磋完成，技能點 +1'); return; }
-        const m = D().mats, k = Object.keys(m).find(q => m[q] >= 10); if (!k) { G.UI.toast('需要任一素材 ×10'); return; } m[k] -= 10; c.exp += G.RPG.need(c.lv) * 0.5; G.SAVE.markDirty(); G.UI.toast('切磋：獲得經驗'); });
-      U.button(cx + 198, y + h - 36, 104, 28, '重置技能樹', () => PY.reset(id));
-      if (G.UIV2) U.button(cx + cw - 110, y + h - 36, 96, 28, '詳細', () => G.UIV2.openPop('partner', id), 'main');   // r3.273.0：詳細視窗
+    else if (tab === 0) {   /* r3.274.0：UI v2 資料頁——名字／Lv／經驗、三個重點數值、招式牌、出戰位、詳細 */
+      const UV = G.UIV2, on = UV && UV.on, raw = f => on ? UV.rawRun(f) : f(), need = G.RPG.need(c.lv), ix = cx + 14, iw = cw - 28; let yy = y0 + 10;
+      G.txt(def.name, ix, yy, 17, C.ink, 'left', G.FONT_S, 900); ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; let hx = ix + ctx.measureText(def.name).width + 10;
+      G.txt('Lv ' + c.lv, hx, yy + 1, 13, C.ink, 'left', G.FONT, 800); ctx.font = `800 ${13 * fs()}px ${G.FONT}`; hx += ctx.measureText('Lv ' + c.lv).width + 10; G.txt('第 ' + PY.stage(id) + ' 階・' + def.role, hx, yy + 1, 11, C.sub, 'left', G.FONT, 600);
+      yy += 20 * fs(); { const bw = iw - 90 * fs(); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(ix, yy - 2, bw, 5, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(ix, yy - 2, Math.max(3, bw * Math.min(1, c.exp / need)), 5, 3); ctx.fill(); G.txt('經驗 ' + Math.round(100 * Math.min(1, c.exp / need)) + '%', ix + iw, yy + 1, 11, C.sub, 'right', G.FONT, 600); }
+      yy += 12 * fs(); const th = 44 * fs(), tw3 = (iw - 12) / 3;
+      [['生命', Math.round(s.hp)], ['攻擊', Math.round(s.atk)], ['防禦', Math.round(s.def)]].forEach(([k, v], q) => { const tx = ix + q * (tw3 + 6); ctx.fillStyle = 'rgba(255,255,255,.06)'; G.rr(tx, yy, tw3, th, 6); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.2)'; ctx.lineWidth = 1; G.rr(tx + .5, yy + .5, tw3 - 1, th - 1, 6); ctx.stroke();
+        G.txt(k, tx + 10, yy + th * 0.3, 11, C.sub, 'left', G.FONT, 600); G.txt(String(v), tx + tw3 - 10, yy + th * 0.68, 16, C.ink, 'right', G.FONT, 800); });
+      yy += th + 10; if (on) UV.plaque('招式', ix, yy, 11); else G.txt('招式', ix, yy + 8, 12, C.gold, 'left', G.FONT_S, 900); yy += 24 * fs();
+      const chs = ['ordinary', 'autonomous', 'command', 'smallCombo', 'grandCombo'], half = (iw - 10) / 2, mh = 24 * fs();
+      chs.forEach((ch, q) => { const k = PY.variant(id, ch), sk = G.PKIT[id] && G.PKIT[id][k]; if (!sk) return; const xx = ix + (q % 2) * (half + 10), my = yy + Math.floor(q / 2) * (mh + 2) + mh / 2;
+        const cwid = chip(CHN[ch], xx, my, CHC[ch], 1); G.txt(sk.name, xx + cwid + 6, my + 1, 12, C.ink, 'left', G.FONT_S, 800); });
+      const by = y + h - 40, sl = slots.indexOf(id), cur = sl >= 0 ? sl : 2, segW = 52, F0 = G.FS; G.FS = () => 1;   /* 底列固定中字，不和「詳細」重疊 */
+      G.txt('出戰位', ix, by + 15, 11, C.sub, 'left', G.FONT, 700); const sx0 = ix + 48;
+      ['1', '2', '休息'].forEach((t, q) => { const bx = sx0 + q * segW, sel2 = q === cur;
+        if (sel2 && on) UV.lacquer(bx, by, segW - 2, 30, 5); else { ctx.fillStyle = sel2 ? 'rgba(150,92,36,.9)' : 'rgba(255,255,255,.06)'; G.rr(bx, by, segW - 2, 30, 5); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(bx + .5, by + .5, segW - 3, 29, 5); ctx.stroke(); }
+        raw(() => G.txt(t, bx + (segW - 2) / 2, by + 16, 13, sel2 ? '#fff3d6' : (on ? '#4a3726' : C.sub), 'center', G.FONT, 800));
+        U.hit(bx, by, segW - 2, 30, () => { if (q === 2) { if (sl >= 0) PY.setSlot(sl, null); } else if (sl !== q) PY.setSlot(q, id); }); });
+      if (on) U.button(cx + cw - 110, by, 96, 30, '詳細', () => UV.openPop('partner', id), 'main');
+      G.FS = F0;
     } else if (tab === 1) {
       const tr = T[id], colW = (cw - 30) / 2, seln = M.sel.pnode, nh = Math.max(22, Math.min(40, (y + h - 58 - (y0 + 16)) / 6 - 3));
       G.txt('可用技能點 ' + PY.free(id), cx + cw - 14, y0 + 6, 12, PY.free(id) > 0 ? '#ffd65a' : C.sub, 'right', G.FONT_S, 900);
@@ -189,6 +191,11 @@
         if (why && why !== '已滿級') { const nw = ctx.measureText(nd.n).width; G.txt(why, cx + 120 + nw, by + 10, 10, '#e88', 'left'); }
         U.button(cx + cw - 186, by + 6, 80, 36, why ? (why === '已滿級' ? '已滿級' : '無法學習') : '學習 +1', () => PY.learn(id, seln), why ? '' : 'main');
         if (nd.ch !== 'p' && L > 0) U.button(cx + cw - 100, by + 6, 86, 36, c.sel[nd.ch] === seln ? '改回基礎' : '裝配', () => { c.sel[nd.ch] = c.sel[nd.ch] === seln ? null : seln; G.SAVE.markDirty(); }); }
+      if (!seln) { const safe = G.SC.def && (G.SC.def.safe || /^hub_|^T_/.test(G.SC.id));   /* r3.274.0：切磋、重置移到技能樹 */
+        U.button(cx + 14, y + h - 38, 176, 30, c.prac ? '切磋（任一素材 ×10）' : '首次切磋（技能點 +1）', () => { if (!safe) { G.UI.toast('在神社或城鎮才能切磋'); return; }
+          if (!c.prac) { c.prac = 1; G.SAVE.markDirty(); G.UI.toast(def.name + '：切磋完成，技能點 +1'); return; }
+          const m = D().mats, k = Object.keys(m).find(q => m[q] >= 10); if (!k) { G.UI.toast('需要任一素材 ×10'); return; } m[k] -= 10; c.exp += G.RPG.need(c.lv) * 0.5; G.SAVE.markDirty(); G.UI.toast('切磋：獲得經驗'); });
+        U.button(cx + cw - 118, y + h - 38, 104, 30, '重置技能樹', () => PY.reset(id)); }
     } else if (tab === 3) { if (PY.attrTab) PY.attrTab(id, cx, y0, cw, y + h - y0);   // r3.97.0：屬性分頁（124_statui）
     } else {
       const Rg = G.RPG, bestBtn = 112, rh = Math.min(40, (y + h - 12 - (y0 + 34)) / 6 - 4), openEmpty = Rg.SLOT.filter(sl => PY.slotOpen(id, sl) && !c.eq[sl] && D().bag.some(it => Rg.TPL[it.t] && Rg.TPL[it.t].slot === sl));
@@ -203,4 +210,5 @@
         U.hit(cx + 10, by, cw - 20, rh, () => PY.equip(id, sl)); });
     }
   };
+  M.HTABS = M.HTABS || {}; M.HTABS['夥伴'] = { list: () => ['資料', '技能樹', '裝備', '屬性', '心事'], get: () => M.sel.ptab || 0, set: i => { M.sel.ptab = i; } };   // r3.274.0：夥伴分頁放頂列
 })();

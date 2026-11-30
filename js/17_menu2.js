@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.273.1  (2026-12-01)　UI v2：頂列子選項（背包部位、修練類別）改下拉選單
+ * Version : r3.274.0  (2026-12-01)　UI v2：頂列固定中字；頁面分頁可放頂列（M.HTABS）
+ * 舊版    : r3.273.1  (2026-12-01)　UI v2：頂列子選項（背包部位、修練類別）改下拉選單
  * 舊版    : r3.273.0  (2026-12-01)　UI v2 外框：左欄圖示列、頂列膠囊分頁、內容區換和紙
  * 舊版    : r3.265.0  (2026-11-30)　測試頁預設隱藏：test.html 照常顯示；正式版 3 秒內連點左欄「系統」5 下才出現（只在這次開啟有效）
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：角色拿掉「結局走向」（小地圖有）與「天命」（移到修練裡），修練的分類按鈕不再擠在一起
@@ -52,19 +53,24 @@
       if (on) { ctx.fillStyle = 'rgba(156,106,44,.30)'; ctx.fillRect(L, y, NW, th); ctx.fillStyle = C.gold; ctx.fillRect(L, y, 3, th); }
       iconBox(n, L + (NW - is) / 2, iy, is, on);
       G.txt(n, L + NW / 2, iy + is + lh / 2 + 1, 11, on ? '#f3d98a' : C.sub, 'center', G.FONT, on ? 800 : 600); hit(L, y, NW, th, () => { M.grp = i; if (n === '系統') sysTap(); }); });
-    const x = L + NW + 10, w = Rt - x, [gn, subs] = GS[M.grp], si = Math.min(M.sub[M.grp] || 0, subs.length - 1), SH = 32 * fs();
+    const x = L + NW + 10, w = Rt - x, [gn, subs] = GS[M.grp], si = Math.min(M.sub[M.grp] || 0, subs.length - 1), SH = 32;   /* r3.274.0：頂列（分頁、子選項、返回）固定中字，不跟著字體大小放大 */
+    const page = subs[si][1], FS0 = G.FS; G.FS = () => 1; try {
     button(Rt - 84, T, 84, SH, '✕ 返回', () => M.close());
     if (subs.length > 1) { let sx = x; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; subs.forEach(([lab], j) => { const on = j === si, sw = ctx.measureText(lab).width + 30;   // 子分頁：膠囊
         if (on) { ctx.fillStyle = '#9c6a2c'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); }
         G.txt(lab, sx + sw / 2, T + SH / 2 + 1, 13, on ? '#fff3d6' : C.sub, 'center', G.FONT, on ? 800 : 600); ctx.font = `800 ${13 * fs()}px ${G.FONT}`;
         hit(sx, T, sw, SH, () => { M.sub[M.grp] = j; }); sx += sw + 4; }); }
+    else if (M.HTABS && M.HTABS[subs[si][1]]) { const HT = M.HTABS[subs[si][1]], hl = HT.list(), hc = HT.get(); let sx = x; ctx.font = `800 13px ${G.FONT}`;   /* r3.274.0：頁面自己的分頁放頂列（夥伴） */
+      hl.forEach((lab, j) => { const on = j === hc, sw = ctx.measureText(lab).width + 30; if (on) { ctx.fillStyle = '#9c6a2c'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); }
+        G.txt(lab, sx + sw / 2, T + SH / 2 + 1, 13, on ? '#fff3d6' : C.sub, 'center', G.FONT, on ? 800 : 600); ctx.font = `800 13px ${G.FONT}`; hit(sx, T, sw, SH, () => HT.set(j)); sx += sw + 4; }); }
     else G.txt(gn, x + 4, T + SH / 2 + 1, 16, '#f3d98a', 'left', G.FONT_S, 900);
     ctx.fillStyle = 'rgba(227,194,122,.18)'; ctx.fillRect(x - 10, T + SH + 4, Rt - x + 20, 1);
-    const page = subs[si][1], OP = M.OPTS[page];
+    const OP = M.OPTS[page];
     if (OP) { let ox = subs.length > 1 ? x : x + 70; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; if (subs.length > 1) subs.forEach(([lab]) => { ox += ctx.measureText(lab).width + 34; });
       ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(ox + 2, T + 6, 1, SH - 12); ox += 12;   // 分隔線
       const L2 = OP.list(), cur = OP.get(), dw = Math.max(90, Math.min(150 * fs(), Rt - 96 - ox));   /* r3.273.1：子選項改成下拉選單（介面上不攤開一排） */
       if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
+    } finally { G.FS = FS0; }
     const top = T + SH + 10, U = G.UIV2; if (U) U.run(() => M.PAGE[page](x, top, w, B - top)); else M.PAGE[page](x, top, w, B - top);
   };
 

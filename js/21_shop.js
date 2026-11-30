@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.273.1  (2026-12-01)　UI v2：購買鈕改「購入」
+ * Version : r3.274.0  (2026-12-01)　UI v2：店舖頂列固定中字
+ * 舊版    : r3.273.1  (2026-12-01)　UI v2：購買鈕改「購入」
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：店舖內容區改和紙卡
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：鍛冶鋪、行商最多賣到精品（藍）
  * 舊版    : r3.108.1  (2026-11-26)　r3.108.1：殺價後價格取整數（不再出現小數點）
@@ -83,6 +84,7 @@
   const draw0 = M.draw;
   M.draw = function () { if (!M.shop) return draw0(); const { box, button, hit, scrollArea, clip, itemCard, tile } = M.ui; M.hits = []; M.area = [];
     ctx.fillStyle = 'rgba(10,7,9,.92)'; ctx.fillRect(0, 0, G.LW, G.LH);
+    const FS0 = G.FS; G.FS = () => 1;   /* r3.274.0：頂列（店名、分頁、錢、離開）固定中字 */
     const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * fs(), id = M.shop, ty = S.type(id), d = rd(), D = G.NPCD;
     button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());
     if (G.drawIcon) G.drawIcon('ui_icon_map_shop', L, T + 1, SH - 2); G.txt((S.npc ? S.npc.name + '・' : '') + D.SHOPN[ty], L + SH + 6, T + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
@@ -90,6 +92,7 @@
     tabs.forEach((n, i) => { const on = i === S.tab, tw = tW; ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(tx, T, tw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(tx + .5, T + .5, tw - 1, SH - 1, SH / 2); ctx.stroke();
       G.txt(n, tx + tw / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, T, tw, SH, () => { S.tab = i; S.sel = 0; M.scroll.shopL = 0; }); tx += tw + (tabs.length > 3 ? 6 : 8); });
     if (G.drawIcon) G.drawIcon(ty === 'yg' ? 'item_key_jade_light' : 'ui_icon_coin', Rt - 84 - 130, T + 4, SH - 8); G.txt(ty === 'yg' ? '妖玉 ' + (d.yg || 0) : '錢 ' + d.gold, Rt - 84 - 100, T + SH / 2 + 1, 14, ty === 'yg' ? '#9fe0ef' : '#f3d98a', 'left', G.FONT, 900);
+    G.FS = FS0;
     if (G.UIV2) G.UIV2.begin();   // r3.273.0：店舖內容區改和紙（188_uiv2 收尾）
     const top = T + SH + 12, h = B - top, lw = Math.min(380, (Rt - L) * 0.5), cx = L + lw + 10, cw = Rt - cx;
     const rows = list(ty, id), RH = 50 * fs();
