@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.275.0  (2026-12-01)　共鳴／玉銘只留在勾玉頁；分頁改頂列下拉
+ * Version : r3.276.0  (2026-12-01)　勾玉解封、淨化改到砂狐（珍品屋「勾玉研究」分頁）；小雪不再處理
+ * 舊版    : r3.275.0  (2026-12-01)　共鳴／玉銘只留在勾玉頁；分頁改頂列下拉
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：未開啟的圖與字往下
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：勾玉未解封只顯示「未開啟」
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
@@ -117,7 +118,7 @@
     for (let j = 0; j < n; j++) { const pool = (Math.random() < sp ? SPK : BASEA).filter(k => k !== main && !A.some(a => a[0] === k)); if (!pool.length) break; A.push([pick(pool), Math.round(rnd(0.8, 1.2) * 100) / 100]); }
     return A; }
   function give(g, quiet) { const m = data();
-    if (!m.on) { if (m.un.length < CAP) m.un.push(g); if (!quiet) G.UI.toast('獲得未淨化勾玉，可到神社請小雪淨化'); }
+    if (!m.on) { if (m.un.length < CAP) m.un.push(g); if (!quiet) G.UI.toast('獲得未淨化勾玉，可到兩岸城珍品屋找砂狐研究'); }
     else if (m.inv.length >= CAP) { const n = dustOf(g); m.dust += n; G.UI.toast('玉匣已滿，' + gName(g) + ' 自動分解：玉屑 +' + n); }
     else { m.inv.push(g); if (!quiet) G.UI.toast('獲得 ' + gName(g) + '（' + TN[g.t] + '階・' + R.QUAL[g.q].n + '）' + (g.m ? '・玉銘 ' + INSB[g.m][2] : '')); }
     dirty(); }
@@ -250,10 +251,28 @@
   function purify() { const m = data(); let n = 0; while (m.un.length && m.inv.length < CAP) { m.inv.push(m.un.shift()); n++; } dirty(); return n; }
   const openPage = () => G.STORY.later(2, () => { M.show(); M.goto('勾玉'); });
   const sc0 = F.shrineCh.bind(F); F.shrineCh = function () { const L = sc0.apply(this, arguments) || [], m = data();
-    if (!m.on) { if (canOpen()) L.push({ label: '解開勾玉的封印（未淨化 ' + m.un.length + ' 顆）', then: [{ do: () => { m.on = 1; const n = purify(); R.recalc(); G.UI.banner('勾玉解封', n ? '小雪淨化了 ' + n + ' 顆勾玉' : '之後掉落的勾玉可以直接使用'); openPage(); } }] });
-      else if (m.un.length) L.push({ label: '未淨化勾玉（' + m.un.length + ' 顆）', then: [{ do: () => G.UI.toast('小雪：「封印還很重……等第八章的事了結再來吧。」') }] }); }
-    else { if (m.un.length) L.push({ label: '淨化勾玉（' + m.un.length + ' 顆）', then: [{ do: () => G.UI.toast('淨化了 ' + purify() + ' 顆勾玉') }] }); L.push({ label: '打開玉匣（勾玉）', then: [{ do: openPage }] }); }
+    if (m.on) L.push({ label: '打開玉匣（勾玉）', then: [{ do: openPage }] });   /* r3.276.0：解封、淨化改到砂狐（珍品屋「勾玉研究」） */
     return L; };
+  /* ---------- r3.276.0：砂狐（珍品屋）勾玉研究：解開封印、淨化未淨化勾玉 ---------- */
+  function unseal() { const m = data(); if (m.on || !canOpen()) return; m.on = 1; const n = purify(); R.recalc(); G.UI.banner('勾玉解封', n ? '砂狐研究出了 ' + n + ' 顆勾玉' : '之後掉落的勾玉可以直接使用'); }
+  (function hkS() { const SH = G.SHOP; if (!SH || !SH.type) return setTimeout(hkS, 80);
+    const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio' && !L.includes('勾玉研究')) L.push('勾玉研究'); return L; };
+    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { if (SH.xtabs(ty)[tab - 2] !== '勾玉研究') return xp0 ? xp0.apply(this, arguments) : undefined; research(L, top, lw, h, cx, cw); }; })();
+  function research(x, y, lw, h, cx, cw) { const UV = G.UIV2, m = data(), f = fs(), on = !!m.on, ok = canOpen(), n = m.un.length, room = CAP - m.inv.length;
+    if (!UV || !UV.card) return; const C2 = UV.C;
+    UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
+      /* 左：未淨化勾玉 */
+      const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + lw / 2, cy0, 104 * f))) mag(x + lw / 2, cy0, 40 * f, '#5a5560', false, true);
+      G.txt('未淨化勾玉', x + lw / 2, cy0 + 66 * f, 14, C2.SUB, 'center', G.FONT, 700); G.txt('×' + n, x + lw / 2, cy0 + 90 * f, 20, C2.INK, 'center', G.FONT_S, 900);
+      /* 右：研究 */
+      const P = 12, RH = Math.max(26, 26 * f); let yy = y + P; UV.plaque('勾玉研究', cx + P, yy); yy += 20 * f + 8;
+      const rows = [['封印', on ? '已解開' : ok ? '可以解開' : '未開啟', on ? C2.UP : ok ? C2.RED : C2.DIM], ['研究後', '變成可以鑲嵌的勾玉', C2.INK], ['玉匣空位', room + '／' + CAP, room > 0 ? C2.INK : C2.RED]];
+      rows.forEach(([l, v, c], i) => { UV.row(i, cx + P, yy, cw - 2 * P, RH, l, v, c); yy += RH + 2; });
+      const say = !on && !ok ? '「這股封印……我還研究不透。等第八章那件事了結，再拿來給我看。」' : !on ? '「封印鬆了。把這些交給我，我幫你解開。」' : n ? '「又帶來了？放著，我一顆一顆看。」' : '「目前沒有要研究的勾玉。打怪會掉，掉了再來。」';
+      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap(say, cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; }
+      const bw = 110, bh = 36, bx = cx + cw - P - bw, by = y + h - P - bh;
+      if (!on) UV.button(bx, by, bw, bh, '解開封印', ok ? unseal : null, ok ? 'main' : 'off');
+      else UV.button(bx, by, bw, bh, '研究', n && room > 0 ? () => { const k = purify(); R.recalc(); G.UI.toast(k ? '砂狐研究出 ' + k + ' 顆勾玉，已放進玉匣' : '玉匣滿了'); } : null, n && room > 0 ? 'main' : 'off'); }); }
 
   /* ==================== 介面 ==================== */
   const T = (t, x, y, s, c, a, f, w) => G.txt(t, x, y, s, c || C.ink, a || 'left', f || G.FONT, w || 600);
