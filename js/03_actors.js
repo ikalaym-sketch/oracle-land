@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.277.2  (2026-12-01)　一般妖怪打中後無敵 0.67→0.23 秒；同一格被圍攻最多算 3 下；普攻擊退加大
+ * Version : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示
+ * 舊版    : r3.277.2  (2026-12-01)　一般妖怪打中後無敵 0.67→0.23 秒；同一格被圍攻最多算 3 下；普攻擊退加大
  * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集的站位跟出戰同一身高基準（任務站位原本大 38～52%）
  * 舊版    : r3.265.0  (2026-11-30)　妖怪頭上血條比例夾 0～1；拿掉塗壁、僧兵等手動動作倍率（出手、受擊時突然變大）；精英放大只算一次（上限原體型 ×1.35）
  * 舊版    : r3.234.0  (2026-11-28)　r3.234.0：妖怪死後不再延遲很久才消失（倒地停留和攻擊停格共用同一個變數）
@@ -384,7 +385,7 @@ G.ONI_RATIO = 1.38;
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }
     if (e.st !== 'dead' && e.hp < e.hpMax && !(G.VX && G.VX.dimT > 0 && H.act && H.act.mvx && H.act.mvx.hd)) { const w = 44 * s,   /* r3.196.0：秘傳演出時不顯示妖怪血條 */ y = e.y - G.HERO_H * e.ratio * s - 4; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
-      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); }
+      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); if (e.fel && G.ICO) G.ICO.drawC('ico_el_' + e.fel, e.x - w / 2 - 7, y + 1, 11); }
     if (!G.FOEAI && e.st === 'atk' && e.t * TK < e.atkMs * 0.48) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.6), rr = e.ratio / 1.38, bx = G.bodyX(e); { const wx = e.x + e.face * 30, rx = 40 * (e.ratio || 1); ctx.save(); ctx.translate(wx, e.y); ctx.scale(1, 0.32); const gw = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); gw.addColorStop(0, `rgba(255,90,60,0)`); gw.addColorStop(0.75, `rgba(255,90,60,${a * 0.7})`); gw.addColorStop(1, `rgba(255,90,60,0)`); ctx.fillStyle = gw; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   /* r3.196.0：舊版預警改無外框的紅色柔光 */ ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x + e.face * (56 * Math.min(rr, 1.05) * s + bx), e.y, Math.max(24, 46 * rr) * s, 14 * s, 0, 0, 6.283); ctx.stroke(); }
   };
 

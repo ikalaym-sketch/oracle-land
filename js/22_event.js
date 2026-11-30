@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
+ * Version : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
+ * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
  * 舊版    : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
  * 舊版    : r3.265.0  (2026-11-30)　事件頭目血條比例夾 0～1
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍開場由封務眾帶隊、每波喊話；波數顯示改成 4
@@ -272,7 +273,8 @@
     ctx.fillStyle = 'rgba(60,20,20,.9)'; ctx.fillRect(x, y + 1, w, 6); ctx.fillStyle = b.wb ? '#5fb8d8' : '#d84a3a'; ctx.fillRect(x, y + 1, w * G.hpR(b), 6);
     if (b._sh > 0) { ctx.fillStyle = 'rgba(150,210,255,.95)'; ctx.fillRect(x, y - 1, w * Math.min(1, b._sh / b.hpMax), 2); }   // r3.168.0：詞綴圖示＋護盾畫在血條旁（不再畫在畫面下方）
     if (b._af && G.FOES && G.FOES.AFX) { let ix = x + w; for (const k of b._af.slice().reverse()) { const t = k === 'shield' && b._sh > 0 ? String(Math.round(b._sh)) : ''; ctx.font = `700 ${9 * G.FS()}px ${G.FONT}`; const tw = t ? ctx.measureText(t).width + 3 : 0; ix -= 15 + tw;
-        if (G.ICO) G.ICO.drawC('ico_elite_' + k, ix + 7, y - 8, 13); if (t) G.txt(t, ix + 15, y - 7, 9, '#9fd8ff', 'left', G.FONT, 700); ix -= 2; } } };
+        if (G.ICO) G.ICO.drawC('ico_elite_' + k, ix + 7, y - 8, 13); if (t) G.txt(t, ix + 15, y - 7, 9, '#9fd8ff', 'left', G.FONT, 700); ix -= 2; } }
+    if (b.fel && !b.boss && G.ICO) G.ICO.drawC('ico_el_' + b.fel, x - 14, y + 4, 13); };
 })();
 /* ---------- r3.54.0：事件陣地（合戰防禦物素材 x2_war）＋道摩大筒 ----------
  * EV.fort(p, kind, c)：camp＝拒馬×2、逆茂木×2、竹束、篝火×2、敵旗×2；invade＝村民的拒馬／竹束／篝火（擋在主角與敵人之間）；

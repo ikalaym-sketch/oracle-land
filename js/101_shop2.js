@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 101_shop2.js
- * Version : r3.61.0  (2026-11-24)
+ * Version : r3.278.0  (2026-12-01)　妖玉計價的品項標明貨幣
+ * 舊版    : r3.61.0  (2026-11-24)
  * 變更    : r3.61.0 新增。茶屋與珍品屋重做。
  *           ・茶屋 12 品：食物 8 種（攻擊／會心率／會心傷害／吸血／經驗／金錢＋寶物／移速／防禦）＋飲品 4 種（冷卻／減傷／攻速／回血）。
  *             食物、飲品各可同時吃一種（同類換新會取代）；效果 10 分鐘，換地圖不消失。
@@ -65,9 +66,9 @@
   S.xrows = (ty, id, pay) => { if (ty !== 'curio') return []; const d = rd(), s = S.stock(id), left = Math.max(0, SIX - (Date.now() - s.at)), hh = Math.floor(left / 3600000), mm = Math.floor(left % 3600000 / 60000), L = lv('curio'), ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} });
     const rows = [
       { n: '立即換貨（錢）', d: '重新進一批貨（每次刷新價格會變高）。下次自動換貨：' + hh + ' 小時 ' + mm + ' 分', ic: 'ui_icon_material_bag', p: 3000 * (1 + (s.n || 0)), sub: '自動換貨 ' + hh + ':' + String(mm).padStart(2, '0'), buy: () => refresh(id, 'gold', pay) },
-      { n: '立即換貨（妖玉 5）', d: '用妖玉重新進貨（價格固定）', ic: 'ui_icon_material_bag', p: 5, sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
+      { n: '立即換貨（妖玉 5）', d: '用妖玉重新進貨（價格固定）', ic: 'ui_icon_material_bag', p: 5, cur: '妖玉', sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
       { n: '靈紋石', d: '在軍奉行的合戰商店用來重洗一條靈紋', ic: 'item_material_radiance', p: 6000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(6000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
-    if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, sub: d.uqTicket ? '已持有' : '妖玉', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
+    if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, cur: '妖玉', sub: d.uqTicket ? '已持有' : '', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
     return rows; };
   G.SHOP2 = { TEA, genCurio, eat };
 })();

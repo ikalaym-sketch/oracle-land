@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.274.1  (2026-12-01)　UI v2：購入頁（單價／要付／付完剩＋購買數量－n＋＋購入）；賣出頁改新版
+ * Version : r3.278.0  (2026-12-01)　交易顯示的貨幣跟實際扣的一致（UI40）
+ * 舊版    : r3.274.1  (2026-12-01)　UI v2：購入頁（單價／要付／付完剩＋購買數量－n＋＋購入）；賣出頁改新版
  * 舊版    : r3.274.0  (2026-12-01)　UI v2：店舖頂列固定中字
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：購買鈕改「購入」
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：店舖內容區改和紙卡
@@ -105,7 +106,7 @@
       ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, yy, lw - 12, RH, 6); ctx.fill();
       const isz = RH - 10; if (r.it) tile(L + 11, yy + 5, isz, r.it); else if (!(G.drawIcon && G.drawIcon(r.ic, L + 11, yy + 5, isz))) { ctx.strokeStyle = 'rgba(227,194,122,.25)'; G.rr(L + 11, yy + 5, isz, isz, 5); ctx.stroke(); }
       G.txt(r.n, L + 18 + isz, yy + RH * 0.34, 13, r.c || C.ink, 'left', G.FONT_S, 900); G.txt(r.sub || '', L + 18 + isz, yy + RH * 0.72, 10, C.sub, 'left', G.FONT, 500);
-      G.txt(r.sold ? '售完' : r.p + ' ' + CUR(ty), L + lw - 16, yy + RH / 2, 12, r.sold ? C.dim : (ty === 'yg' ? d.yg || 0 : d.gold) >= r.p ? '#f3d98a' : '#e07a6a', 'right', G.FONT, 900);
+      G.txt(r.sold ? '售完' : r.p + ' ' + (r.cur || CUR(ty)), L + lw - 16, yy + RH / 2, 12, r.sold ? C.dim : ((r.cur || CUR(ty)) === '妖玉' ? d.yg || 0 : d.gold) >= r.p ? '#f3d98a' : '#e07a6a', 'right', G.FONT, 900);
       hit(L + 6, Math.max(yy, top + 4), lw - 12, RH, () => { if (S.sel !== i) S.qty = 1; S.sel = i; }); });
     if (!rows.length) G.txt('今天沒有貨了，明天再來。', L + lw / 2, top + 40, 12, C.dim, 'center');
     ctx.restore();
@@ -114,7 +115,7 @@
     box(cx, top, cw, h); G.txt(r.n, cx + 16, top + 26, 17, C.gold, 'left', G.FONT_S, 900); G.txt(r.d, cx + 16, top + 54, 12, C.ink, 'left', G.FONT, 500);
     if (r.have !== undefined) G.txt('持有　' + r.have + (r.max ? '／' + r.max : ''), cx + 16, top + 80, 12, C.sub, 'left', G.FONT, 700);
     const UV = G.UIV2; if (UV && UV.on) {   /* r3.274.1：UI v2 購入——單價／要付／付完剩＋最下面一列「購買數量 − n ＋」與「購入」 */
-      const cur = CUR(ty), have = ty === 'yg' ? (d.yg || 0) : d.gold, mxQ = r.multi ? Math.max(1, Math.min(99, Math.floor(have / Math.max(1, r.p)))) : 1; S.qty = Math.max(1, Math.min(mxQ, S.qty || 1)); const q = r.multi ? S.qty : 1, RW = 28 * fs(); let yy = top + 104 * fs();
+      const cur = r.cur || CUR(ty), have = cur === '妖玉' ? (d.yg || 0) : d.gold,   /* r3.278.0：UI40 幣別看商品（r.cur），不看店型 */ mxQ = r.multi ? Math.max(1, Math.min(99, Math.floor(have / Math.max(1, r.p)))) : 1; S.qty = Math.max(1, Math.min(mxQ, S.qty || 1)); const q = r.multi ? S.qty : 1, RW = 28 * fs(); let yy = top + 104 * fs();
       [['單價', r.p + ' ' + cur], ['要付', r.p * q + ' ' + cur], ['付完剩', (have - r.p * q) + ' ' + cur]].forEach(([k, v], i) => { UV.zebra(i, cx + 8, yy, cw - 16, RW - 2); G.txt(k, cx + 16, yy + RW / 2, 12, C.sub, 'left', G.FONT, 600); G.txt(v, cx + cw - 16, yy + RW / 2, 13, i === 2 && have - r.p * q < 0 ? C.red : C.ink, 'right', G.FONT, 800); yy += RW; });
       const by = top + h - 44, F0 = G.FS; G.FS = () => 1; try { if (r.multi) { G.txt('購買數量', cx + 16, by + 16, 12, C.sub, 'left', G.FONT, 700); const sx = cx + 84, bw2 = 34;
           button(sx, by, bw2, 32, '−', () => { S.qty = Math.max(1, (S.qty || 1) - 1); }, q > 1 ? '' : 'off'); UV.rawRun(() => { ctx.fillStyle = '#efe5d0'; ctx.fillRect(sx + bw2 + 2, by, 44, 32); ctx.strokeStyle = 'rgba(90,60,30,.42)'; ctx.strokeRect(sx + bw2 + 2.5, by + .5, 43, 31); G.txt(String(q), sx + bw2 + 24, by + 17, 15, '#2a1d10', 'center', G.FONT, 800); });

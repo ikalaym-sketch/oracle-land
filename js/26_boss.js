@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.265.0  (2026-11-30)　階段鎖血 D.floor（取代各王墊十億的寫法，連鎖命中不再殘留→打不死）；頭目血條比例夾 0～1
+ * Version : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示（圖集繪製）
+ * 舊版    : r3.265.0  (2026-11-30)　階段鎖血 D.floor（取代各王墊十億的寫法，連鎖命中不再殘留→打不死）；頭目血條比例夾 0～1
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：頭目沒出招時不再原地左右掉頭：起步／停下遲滯、調站位面向主角、轉身延遲 0.2 秒
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：頭目血條移到畫面上方中央
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：預警調淡（底色約減半、圖示平常 30%，出手前才亮）
@@ -351,7 +352,7 @@
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * s, e.y - (e.lift || 0) - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
     if (e.st !== 'dead' && !e.nobar) { const w = 46 * sd, y = e.y - fr[5] * s - 6; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
-      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); }
+      ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); if (e.fel && !e.boss && G.ICO) G.ICO.drawC('ico_el_' + e.fel, e.x - w / 2 - 7, y + 1, 11); }
   }
   /* r3.38.0：第二代預警素材（x2_boss）。依 t.col 上色（保留亮度、換色相），每種顏色快取一張 */
   const TINT = {};

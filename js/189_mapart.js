@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
+ * Version : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
+ * 舊版    : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
  * 舊版    : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
  * 舊版    : r3.276.0  (2026-12-01)　新增。MAP_PROMPT_v7 第一批美術接入（地圖 3 張、物件 22 件、阿澄、阿吉）
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
@@ -126,5 +127,12 @@
     A.enter = function (id) { try { if (id === 'hub_shrine' && SC.id === id) maskSet(refugeNow()); } catch (e) {} const C = G.NPCD.CAST, keep = C[id]; if (id !== 'hub_shrine' || !refugeNow() || !keep) return e0.apply(this, arguments);
       if (G.PLACE && G.PLACE.hub_shrine && G.PLACE.hub_shrine.shops && !G.PLACE.hub_shrine.shops.curio_city) G.PLACE.hub_shrine.shops.curio_city = [1180, 700];
       C[id] = Object.assign({}, keep, { s: (keep.s || []).concat([['n_sagitsune', 'curio_city']]) }); try { return e0.apply(this, arguments); } finally { C[id] = keep; } }; })();
+  /* r3.278.0：A05／A11 互動對象分開站——會走動的路人／委託人離店家、互動點、彼此太近時往外讓開（每 6 格一次，最多 2px） */
+  (function hkSep() { if (!G.NPCLIFE || !G.NPCLIFE.step || !G.AMB) return setTimeout(hkSep, 80); const l0 = G.NPCLIFE.step; let t = 0;
+    G.NPCLIFE.step = function () { const r = l0.apply(this, arguments); if (++t % 3 || G.mode !== 'play') return r;
+      try { const A = G.AMB.list.filter(n => !n.an && !n.fly && n.alpha > 0.3), marks = (G.HUB && G.HUB.marks || []).filter(m => m.x > -999 && !m.hide), fixed = A.filter(n => n.shop || n.hold).map(n => [n.x, n.y, n]).concat(marks.map(m => [m.x, m.y, m]));
+        for (const n of A) { if (n.shop || n.hold || n.follow || n.tk) continue; const R2 = 2 * 44 * SC.depth(n.y);
+          for (const [x, y, o] of fixed.concat(A.filter(q => q !== n && !q.shop && !q.hold).map(q => [q.x, q.y, q]))) { if (o === n || o.n === n) continue; const dx = n.x - x, dy = (n.y - y) * 1.6, d = Math.hypot(dx, dy); if (d >= R2 || d < 0.01) continue;
+            const k = Math.min(3, R2 - d), nx = n.x + dx / d * k, ny = n.y + dy / d * k / 1.6; if (SC.walkable(nx, ny)) { n.x = nx; n.y = ny; } } } } catch (e) {} return r; }; })();
   G.MAPART = { build, refuge, refugeNow, npcs, POS, tk: () => tk };
 })();

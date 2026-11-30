@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.277.0  (2026-12-01)　勾玉解封改成支線「砂狐的研究」（經過砂狐身邊會叫住你、交 100 顆未淨化勾玉）；拿到未淨化勾玉不提示去找誰；小雪不處理勾玉
+ * Version : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
+ * 舊版    : r3.277.0  (2026-12-01)　勾玉解封改成支線「砂狐的研究」（經過砂狐身邊會叫住你、交 100 顆未淨化勾玉）；拿到未淨化勾玉不提示去找誰；小雪不處理勾玉
  * 舊版    : r3.276.0  (2026-12-01)　勾玉解封、淨化改到砂狐（珍品屋「勾玉研究」分頁）；小雪不再處理
  * 舊版    : r3.275.0  (2026-12-01)　共鳴／玉銘只留在勾玉頁；分頁改頂列下拉
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：未開啟的圖與字往下
@@ -459,14 +460,14 @@
   /* 玉銘（也給角色頁用） */
   function insTab(x, y, w, h) { const m = data(); U.box(x, y, w, h); const own = {};
     m.inv.forEach(g => { if (g.m) own[g.m] = Math.max(own[g.m] || 0, g.t); }); heroItems().forEach(it => (it.sock || []).forEach(g => { if (g && g.m) own[g.m] = Math.max(own[g.m] || 0, g.t); }));
-    TF('玉銘：擊敗頭目時掉落的勾玉附帶（輕鬆 3%・普通 5%・困難 8%・修羅 12%・無間 18%，隱藏頭目 ×1.5）', x + 14, y + 16, w - 28, 11, C.sub);
-    TF('同名玉銘只取最高 1 條；可用「轉銘印」轉到別顆勾玉（精煉）', x + 14, y + 34, w - 28, 11, C.dim);
-    const cols = w > 720 ? 2 : 1, cw = (w - 24 - (cols - 1) * 8) / cols, RH = Math.round(50 * fs()), t0 = y + 46, ch = h - 50, rows = Math.ceil(INS.length / cols);
+    TF('點一下玉銘看取得方式', x + 14, y + 16, w - 28, 11, C.dim);   /* r3.278.0：說明改成點卡片才顯示 */
+    const cols = w > 720 ? 2 : 1, cw = (w - 24 - (cols - 1) * 8) / cols, RH = Math.round(50 * fs()), t0 = y + 30, ch = h - 34, rows = Math.ceil(INS.length / cols);
     const off = SA('mgI', x, t0, w, ch, rows * RH + 8); U.clip(x, t0, w - 8, ch);
     INS.forEach((q, i) => { const xx = x + 10 + (i % cols) * (cw + 8), yy = t0 + 4 + Math.floor(i / cols) * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const L = AG.ins[q[0]], o = own[q[0]];
       ctx.fillStyle = L ? 'rgba(120,80,30,.3)' : 'rgba(255,255,255,.03)'; G.rr(xx, yy, cw - 6, RH - 6, 6); ctx.fill();
+      if (yy >= t0 - 4) U.hit(xx, yy, cw - 6, RH - 6, () => G.UI.toast('玉銘・' + q[2] + '：擊敗' + q[1] + '時，掉落的勾玉有機會帶著它。同名只算最高的一條，可用轉銘印移到別顆。'));
       T('玉銘・' + q[2], xx + 10, yy + 14 * fs(), 13, L ? '#f3c44a' : o ? C.ink : C.dim, 'left', G.FONT_S, 900); TF(q[1], xx + cw - 16, yy + 14 * fs(), cw * 0.4, 10, C.dim, 'right');
-      TF(L ? '生效 ' + TN[L] + '階：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * L) + unit(q[3]) : o ? '持有（' + TN[o] + '階）未鑲：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * o) + unit(q[3]) : '未取得・' + SN[q[3]] + ' +(' + q[4] + '＋' + q[5] + '×階)' + unit(q[3]),
+      TF(L ? '生效 ' + TN[L] + '階：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * L) + unit(q[3]) : o ? '持有（' + TN[o] + '階）未鑲：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * o) + unit(q[3]) : '未取得・' + SN[q[3]] + ' +' + fmt(q[4] + q[5]) + unit(q[3]) + ' 起',
         xx + 10, yy + 32 * fs(), cw - 26, 11, L ? GREEN : o ? C.sub : C.dim, 'left', 600); });
     ctx.restore(); }
   /* 夥伴 */
