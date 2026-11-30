@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 179_eqgrow.js
- * Version : r3.260.0  (2026-11-29)　新增。裝備需求等級＝取得時主角等級；名物與「長生勾玉」裝備隨主角等級成長
+ * Version : r3.268.0  (2026-11-30)　名物／長生裝備成長改看有效等級（本級＋巔峰）
+ * 舊版    : r3.260.0  (2026-11-29)　新增。裝備需求等級＝取得時主角等級；名物與「長生勾玉」裝備隨主角等級成長
  * 內容    : ・需求等級：掉落等級與數值算法不變；放進背包時記下 it.rq＝當下主角等級（不超過款式原本需求）。舊存檔背包、身上的裝備一次補記。
  *           ・名物：主角等級＋難度加成（同掉落）高於物品等級時自動成長（詞條等比例放大、款式換到該等級的階級）；靈紋、強化、鑲嵌、鎖定都保留。
  *           ・長生勾玉（秘法）：鑲在哪件裝備，那件就隨主角等級成長（上限＝主角等級）。不會隨機掉落：隱藏王第一次擊敗必得，之後 5%。
@@ -23,7 +24,7 @@
     const top = Math.max(...L.map(x => x.tier)); if (top === t0.tier) return it.t; const C = L.filter(x => x.tier === top); const par = it.uq ? 1 : it.t % 2; return (C.find(x => x.id % 2 === par) || C[0]).id; }
   function grow(it, lv) { if (!it || lv <= (it.lv || 1)) return false; const k = f(lv) / f(it.lv || 1);
     it.aff = (it.aff || []).map(a => [a[0], Math.round(a[1] * k * 10) / 10]); it.t = tplFor(it, lv); it.lv = lv; it.rq = Math.min(T[it.t].req || 1, d().lv || 1); return true; }
-  function pass() { const r = d(); if (!r || !r.bag) return; const L = r.lv || 1, eq = R.SLOT.map(s => r.eq && r.eq[s]).filter(Boolean); let ch = 0, eqc = 0;
+  function pass() { const r = d(); if (!r || !r.bag) return; const L = R.effLv ? R.effLv() : (r.lv || 1),   /* r3.268.0：名物成長看有效等級 */ eq = R.SLOT.map(s => r.eq && r.eq[s]).filter(Boolean); let ch = 0, eqc = 0;
     for (const it of eq.concat(r.bag)) { const tgt = it.uq ? L + off() : hasSeicho(it) ? L : 0; if (tgt && grow(it, tgt)) { ch++; if (eq.includes(it)) eqc++; } }
     if (ch) { if (eqc) R.recalc(); G.SAVE.markDirty(); if (pass.lv && L > pass.lv) G.UI.toast('名物／長生裝備隨等級成長了（' + ch + ' 件）'); } pass.lv = L; }
   setInterval(() => { try { if (G.mode === 'play' && G.SAVE && G.SAVE.data) { migrate(); pass(); } } catch (x) { console.warn('eqgrow', x); } }, 1500);

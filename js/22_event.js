@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.265.0  (2026-11-30)　事件頭目血條比例夾 0～1
+ * Version : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
+ * 舊版    : r3.265.0  (2026-11-30)　事件頭目血條比例夾 0～1
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍開場由封務眾帶隊、每波喊話；波數顯示改成 4
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：菁英可帶名字（nmE）與出場掛勾 onE；道摩軍最後一波由封務眾帶隊、打完當場追回；道摩兵加入新兵種
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：行商名字跟外觀對上（男性外觀＝吉次／與平，女性外觀＝小鈴）
@@ -39,7 +40,7 @@
   let PR = null; G.ANIM.load('pr_ev').then(u => { PR = u; }).catch(e => console.warn(e));
 
   /* ---------- 共用 ---------- */
-  const heroLv = () => rd().lv;
+  const heroLv = () => G.RPG.effLv ? G.RPG.effLv() : rd().lv;   /* r3.268.0：事件與世界頭目看有效等級 */
   function spot(minD, maxD, cx, cy) { cx = cx === undefined ? G.H.x : cx; cy = cy === undefined ? G.H.y : cy;
     for (let k = 0; k < 80; k++) { const a = Math.random() * 6.283, r = minD + Math.random() * (maxD - minD), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5;
       if (x > 60 && x < SC.def.w - 60 && SC.room(x, y) >= 3) return [x, y]; }

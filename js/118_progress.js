@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 118_progress.js
- * Version : r3.83.0  (2026-11-25)
+ * Version : r3.268.0  (2026-11-30)　新增 R.effLv（本級＋全部巔峰），掉落等級改用它
+ * 舊版    : r3.83.0  (2026-11-25)
  * 變更    : r3.83.0 新增。掉落與進度（待辦 D1～D3）：
  *           D2 掉落等級：敵人／頭目掉的裝備等級＝max（地圖等級，主角等級＋巔峰等級）＋全遊戲難度加成（困難 +5、修羅 +12、無間 +20）。
  *              副本、合戰、名物原本的加成不動（它們自己傳入較高的等級時取較高者）。
@@ -37,7 +38,8 @@
   /* ---------- D2：掉落等級 ---------- */
   const DB = [0, 0, 5, 12, 20];   // 輕鬆／普通／困難／修羅／無間
   let inDrop = 0;
-  function dropLv(lv) { const d = R.d(), hero = (d.lv || 1) + (d.pk || 0), gi = G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1; return Math.max(lv, hero) + (DB[gi] || 0); }
+  R.effLv = () => { const d = R.d() || {}; return (d.lv || 1) + (d.pk || 0); };   /* r3.268.0：有效等級＝本級＋全部巔峰（敵人、掉落、名物成長、事件共用） */
+  function dropLv(lv) { const hero = R.effLv(), gi = G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1; return Math.max(lv, hero) + (DB[gi] || 0); }
   const ok0 = R.onKill.bind(R); R.onKill = function () { inDrop++; try { return ok0.apply(this, arguments); } finally { inDrop--; } };
   (function be() { if (!G.BOSS || !G.BOSS.onEnd) return setTimeout(be, 100); const oe = G.BOSS.onEnd; G.BOSS.onEnd = function () { inDrop++; try { return oe.apply(this, arguments); } finally { inDrop--; } }; })();
   R.dropLv = dropLv;
