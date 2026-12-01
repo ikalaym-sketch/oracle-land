@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.286.0  (2026-12-01)　砂狐分頁改叫「神器喚醒」只留一句話；條件到了出雲飛來紙鶴（役小角／白丸）
+ * Version : r3.287.0  (2026-12-01)　第 2 段：十一位看守者交玉（站在各章頭目圖、進圖不開打不刷怪、菁英 3／5／7 波）、取玉期間妖怪全菁英（血量 ×2、攻擊 ×1.5）、後山道摩與命玉珠心（7 波）
+ * 舊版    : r3.286.0  (2026-12-01)　砂狐分頁改叫「神器喚醒」只留一句話；條件到了出雲飛來紙鶴（役小角／白丸）
  * 舊版    : r3.285.0  (2026-12-01)　新增。第二輪隱藏故事「雪的歸來」第 1 段：開啟、晴明的請託、兩處祕境的強化頭目、砂狐升級真・三神器
  * 內容    : ・開啟：轉生紀錄有「聽過伊邪那美的提示」（144 rb.hint）＋這一輪擊敗大禍津日神 → 出雲大社最深處晴明站在殿前（不開打）。
  *             真結局且道摩存活、役小角在隊上、8 位夥伴心事全完成 → 晴明說出古冊的辦法，接下任務；缺哪一項就說哪一句提示。
@@ -72,7 +73,9 @@
   Object.defineProperty(st0, 'text', { get: () => '取回天之脈、地之脈的力量，準備真・三神器（天之脈 ' + (F().ng2_ten ? '已取得' : '未取得') + '・地之脈 ' + (F().ng2_chi ? '已取得' : '未取得') + '・真・三神器 ' + NG2.shinN() + '／3）' });
   const st1 = { t: 'fn', map: '__ng2b', text: '回出雲大社最深處，找安倍晴明', run: () => {} };
   const st2 = { t: 'fn', map: '__ng2c', run: () => {} }; Object.defineProperty(st2, 'text', { get: () => '從看守者手上借回十一顆玉　' + ((qs() && qs().jw) || 0) + '／11' });
-  Q.add({ id: QID, title: '雪的歸來', desc: '晴明說，有一個辦法，能讓禍津日永遠不再醒來。', need: () => false, steps: [st0, st1, st2] });
+  const st3 = { t: 'fn', map: '__ng2d', text: '到神社後山，取回命玉和珠心', run: () => {} };
+  const st4 = { t: 'fn', map: '__ng2e', text: '回出雲大社最深處，把寶珠交給晴明', run: () => {} };
+  Q.add({ id: QID, title: '雪的歸來', desc: '晴明說，有一個辦法，能讓禍津日永遠不再醒來。', need: () => false, steps: [st0, st1, st2, st3, st4] });
 
   /* ---------- 台詞 ---------- */
   const OPEN = () => [nar('（陣中央，晴明背對著入口，抬頭看著天空。）'), say('安倍晴明', '來了啊。比我算的，早了三天。'), say('蒼真', '你在等我們？'), say('安倍晴明', '等了一陣子了。……坐吧，這話不短。'),
@@ -118,7 +121,7 @@
   NG2.hold = hold;
   (function hkH() { const SF = G.STORYFIRST; if (!SF || !SF.HOLD) return setTimeout(hkH, 80); const h0 = SF.HOLD[MAP]; SF.HOLD[MAP] = () => !!((h0 && h0()) || hold()); })();
   /* 晴明在殿前等的時候，這張圖不刷野怪（對話時不會被打） */
-  (function hkA() { if (!G.STORY || !G.STORY.autoSpawnOk) return setTimeout(hkA, 80); const a0 = G.STORY.autoSpawnOk; G.STORY.autoSpawnOk = id => (id === MAP && hold()) ? false : a0(id); })();
+  (function hkA() { if (!G.STORY || !G.STORY.autoSpawnOk) return setTimeout(hkA, 80); const a0 = G.STORY.autoSpawnOk; G.STORY.autoSpawnOk = id => ((id === MAP && hold()) || (NG2.gHold && NG2.gHold(id))) ? false : a0(id); })();
   /* 劇情優先的頭目地圖：這一趟也不跑副本的精英波次（71 看 d.boss 決定要不要開波次，進圖這一刻先拿掉、進完再放回） */
   (function hkW() { const WD = G.WORLD, SF = G.STORYFIRST; if (!WD || !WD.onEnter || !SF) return setTimeout(hkW, 80); const e0 = WD.onEnter.bind(WD);
     WD.onEnter = function (id) { const d = G.D.scenes[id]; if (!d || !d.dungeon || !d.boss || !SF.held(id)) return e0(id); const b = d.boss; d.boss = null; try { return e0(id); } finally { d.boss = b; } }; })();
@@ -162,4 +165,81 @@
           ctx.save(); ctx.fillStyle = `rgba(${enc.ng2[3]},.75)`; for (let i = 0; i < 6; i++) { const ph = (G.t * 0.7 + i * 37) % 90, px = e.x + Math.cos(i * 1.7) * A.HH() * 0.7; ctx.globalAlpha = 1 - ph / 90; ctx.beginPath(); ctx.arc(px, e.y - ph * 1.4, 2.5, 0, 6.283); ctx.fill(); } ctx.restore(); } }
         return du0 && du0.call(this, enc); }; } })();
   function gain(k, name) { F()['ng2_' + k] = 1; dirty(); G.STORY.later(60, () => G.DLG.start(POST[k](), () => G.UI.banner('取得　' + name, '雪的歸來'))); }
+  /* ================= r3.287.0　第 2 段：借回十一顆玉、後山的命玉與珠心 =================
+   * ・看守者站在各章頭目圖（頭目圖集待機站像；八絃用路人圖），進圖不開打（193 HOLD），走近對話 → 菁英波次（第 1～4 顆 3 波、5～8 顆 5 波、9～11 顆 7 波）→ 交玉。
+   * ・任務第 3、4 步期間：所有生成的妖怪都是菁英，血量 ×2、攻擊 ×1.5（照原本難度算完之後；不加數量）。
+   * ・後山：道摩坐在封印石前等，對話 → 7 波 → 取出命玉和珠心 → 回出雲。 */
+  const PN = { shion: '汐音', kuzuha: '葛葉', hayate: '颯', ibaraki: '茨木童子', yorimitsu: '源賴光', takemikazuchi: '建御雷', enno: '役小角' };
+  const GD = [
+    [1, '風玉', '鎌鼬長兄', null, ['要借？可以。風會想回家的，記得還。'], '弟弟們，風口站好！', '……拿去。風，等你們。'],
+    [2, '水玉', '河童大將', null, ['河底空一天，魚就慌一天。快去快回！'], '河裡的東西被吵醒了！小心腳下！', '拿著。別弄丟了，那可是我們的河。'],
+    [3, '狐火玉', '九尾', null, ['妾身信你。……第二次了。'], '狐火，點起來。', '去吧。燈，妾身會先替你們亮著。'],
+    [4, '雷玉', '雷獸', null, ['（雷獸低吼一聲，用鼻子把玉推了過來。）'], '（雷獸仰頭長嚎，雲裡劈下一道雷。）', '（雷獸用額頭輕輕頂了一下蒼真的手。）'],
+    [5, '火玉', '溫羅', '鬼王', ['共灶的火今晚得靠柴撐了。別讓我們等太久。'], '鬼族的，抄傢伙！', '火給你了。回來的時候，飯也給你留著。'],
+    [6, '約玉', '須佐之男', null, ['八岐會醒一下。我顧著。'], '哼，正好活動筋骨。', '約，你們拿去綁緊一點。'],
+    [7, '言玉', '長壁姬', null, ['這顆玉會說話。它說，它想看那東西消失。'], '紙人們，擋在前面。', '去吧。妾身會記得今天。'],
+    [8, '鬼玉', '酒吞童子', null, ['拿去。……不過得先打一架。'], '哈！來得好！', '拿去。打完回來喝。'],
+    [9, '絲玉', '八絃', null, ['我把它織進一條帶子裡了，比較好帶。'], '孩子們，把網張開！', '帶子別解開。它會一直連著我們。'],
+    [10, '潮玉', '綿津見', null, ['潮會亂三天。我替那位巫女守過一次，這次換你們。'], '海底的東西來了。站穩。', '……這次，別再讓任何人沉下去。'],
+    [11, '魂玉', '伊邪那美', null, ['……我等這一天，比三百年還久。'], '黃泉的東西，聞到玉的味道了。', '去吧。替我看看，門真正關上的樣子。']];
+  const PC = [['shion', '還剩 N 顆。……海邊的風，好像也安靜了一點。'], ['kuzuha', '每拿一顆，背上的東西就重一點。不是玉，是大家的心意吧。'], ['hayate', '下一個！快快快！'],
+    ['ibaraki', '鬼族的那顆，我會盯著還回去。'], ['yorimitsu', '精英越來越多了。別大意。'], ['takemikazuchi', '雷玉在叫。它也想回家。'], ['enno', '再撐一下。陣那邊，晴明已經在等了。']];
+  const mapOf = c => G.HUB && G.HUB.bossOf ? G.HUB.bossOf(c) : null;
+  const took = () => F().ng2_jw || (F().ng2_jw = {});
+  const nTook = () => Object.keys(took()).length;
+  const fieldOn = () => stepIs(2) || stepIs(3);
+  NG2.gHold = id => (stepIs(2) && GD.some(g => mapOf(g[0]) === id && !took()[g[0]])) || (stepIs(3) && id === 'hub_mountain');   /* 看守者在等的時候，這張圖不刷野怪 */
+  NG2.GD = GD; NG2.mapOf = mapOf;
+  /* 進圖不開打：看守者所在的頭目圖（還沒借到玉時） */
+  (function hkH2() { const SF = G.STORYFIRST; if (!SF || !SF.HOLD || !G.HUB || !G.HUB.bossOf) return setTimeout(hkH2, 80);
+    for (const g of GD) { const m = mapOf(g[0]); if (!m) continue; const h0 = SF.HOLD[m]; SF.HOLD[m] = () => !!((h0 && h0()) || (stepIs(2) && !took()[g[0]])); }
+    const h1 = SF.HOLD.hub_mountain; SF.HOLD.hub_mountain = () => !!((h1 && h1()) || stepIs(3)); })();
+  /* 取玉期間：野外妖怪全是精英，血量 ×2、攻擊 ×1.5 */
+  (function hkO() { if (!G.spawnOni) return setTimeout(hkO, 80); const so0 = G.spawnOni; let told = 0;
+    G.spawnOni = function () { const e = so0.apply(this, arguments); try { if (e && fieldOn() && !e.bb && !e.boss && !e.ally && !e._ng2) { e._ng2 = 1; e.hp = e.hpMax = Math.round(e.hpMax * 2); e.atk = Math.round(e.atk * 1.5); if (!e.elite) { e.elite = '精英'; e.ratio = (e.ratio || 1) * 1.08; } } } catch (x) {} return e; };
+    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (fieldOn() && !told && !(G.D.scenes[id] || {}).safe) { told = 1; G.STORY.later(60, () => G.UI.toast('玉離開了地脈……這一帶的妖怪變兇了')); } return r; }; })();
+  /* 站像：頭目圖集待機（看守者）、路人圖（八絃） */
+  const placed = {};
+  function stand(name, look, x, y) { if (G.NPC.some(o => o.name === name && o.x > -999)) return; const ST = G.STAGE, f = ST && ST.find && ST.find(look || name); if (!f) { console.warn('ng2 stand: no sprite', name); return; }
+    const p = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
+    if (f.k === 'amb' && G.AMB) { G.AMB.add(f.u, p[0], p[1], { name, hold: true, pace: 1, px: p[0], py: p[1] }).then(n => { if (n) { n.face = G.H.x < n.x ? -1 : 1; n._ng2 = 1; } }); return; }
+    const key = f.key && f.key(); if (!key) return; const o = { anim: key, hk: f.hk || 1.1, nat: f.nat || 1, name, x: p[0], y: p[1], face: G.H.x < p[0] ? -1 : 1, _ng2: 1 }; G.NPC.push(o);
+    Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; const ks = Object.keys(u.act), c = (f.cn && u.act[f.cn] && f.cn) || ks.filter(k => /idle/.test(k) && !/arm|fx|shadow|tail|_to_|sustain|aura/.test(k)).sort((a, b) => a.length - b.length)[0] || ks[0]; o.clip = u.act[c]; o.u = u; }, () => 0); }
+  NG2.stand = stand;
+  const gAt = () => { const d = SC.def, n = d.nodes || {}; return n.center || n.engagement_floor || d.start || [d.w / 2, d.h / 2]; };
+  const gHere = () => stepIs(2) ? GD.find(g => mapOf(g[0]) === SC.id) : null;
+  function putG() { const g = gHere(); if (!g) return; const c = gAt(); stand(g[2], g[3], c[0] + 120, c[1]); }
+  const busy = () => G.DLG.active() || (G.HW && G.HW.fight) || SC.trans || (G.MENU && G.MENU.open);
+  const sayP = (pid, t) => say(PN[pid], t.replace('N', String(11 - nTook())));
+  function pc() { const L = G.PARTY && G.PARTY.slots ? G.PARTY.slots() : [], i = nTook(); if (i >= 11) return [say('白丸', '……雪那時候，要是也有這麼多人就好了。')];
+    const cand = PC.filter(([id]) => (L || []).includes(id)); if (!cand.length) return []; const [id, t] = cand[i % cand.length]; return [sayP(id, t)]; }
+  function wavesN() { const k = nTook() + 1; return k <= 4 ? 3 : k <= 8 ? 5 : 7; }
+  function foes() { const m = (G.WORLD && G.WORLD.meta && G.WORLD.meta[SC.id]) || {}, L = (m.foes || SC.def.foes || []).filter(t => !G.ENEMY_IDX || G.ENEMY_IDX[t]); return L.length ? L : ['akaoni']; }
+  function fight(title, n, from, onWin) { const F0 = foes(), W = []; for (let i = 0; i < n; i++) W.push({ t: F0, n: 4 + Math.min(2, Math.floor(i / 2)), elite: '精英', eliteT: F0[i % F0.length], eliteK: 2 });
+    G.HW.startFight({ map: SC.id, title, sub: '擊退 ' + n + ' 波精英', from, waves: W, onWin }); }
+  function talkG(g) { if (busy()) return; const [ch, jn, who] = g; if (took()[ch]) return G.DLG.start([say(who, g[6])]);
+    G.DLG.start([...g[4].map(t => /^（/.test(t) ? nar(t) : say(who, t)), /^（/.test(g[5]) ? nar(g[5]) : say(who, g[5]), nar('（' + jn + '離開地脈的那一刻，四周的妖氣一下子濃了起來。）')], () => {
+      const c = gAt(), H = G.H, from = [[c[0] - 260, c[1] + 30], [c[0] + 380, c[1] - 20], [H.x - 300, H.y + 40], [H.x + 300, H.y - 30]].map(p => (SC.snap && SC.snap(p[0], p[1], 'walk', 200)) || p);
+      fight('借回' + jn, wavesN(), from, () => { took()[ch] = 1; const x = qs(); if (x) x.jw = nTook(); dirty();
+        G.DLG.start([/^（/.test(g[6]) ? nar(g[6]) : say(who, g[6]), nar('（取得「' + jn + '」。）'), ...pc()], () => { G.UI.banner('取得　' + jn, '十一顆玉　' + nTook() + '／11');
+          if (nTook() >= 11) G.STORY.later(30, () => G.DLG.start([say('小雪', '十一顆……都在這裡了。'), say('白丸', '最後一顆，在後山。'), say('蒼真', '走吧。')], () => { if (stepIs(2)) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '到神社後山，取回命玉和珠心'); } })); }); }); }); }
+  /* 後山：道摩、命玉與珠心 */
+  const MT = () => { const n = (SC.def.nodes || {}); return n.center || [1000, 420]; };
+  function putD() { if (SC.id !== 'hub_mountain' || !stepIs(3)) return; const c = MT(); stand('道摩', null, c[0] - 90, c[1] + 40); }
+  function talkD() { if (busy()) return;
+    G.DLG.start([nar('（後山的祭壇前，道摩坐在石階上，命玉放在他身旁。）'), say('道摩', '我就知道，你們會來拿它。'), say('道摩', '這顆玉讓我活了三百年。……也該讓它做點像樣的事了。'),
+      say('小雪', '你……要跟我們一起去嗎？'), say('道摩', '我欠這座山一個交代。也欠她。'), say('白丸', '道滿。'), say('道摩', '……很久沒人這樣叫我了。'), say('白丸', '拿珠心的時候，門會開一道縫。你撐得住嗎？'),
+      say('道摩', '撐不住，也得撐。'), nar('（蒼真把手放在封印石上。石頭裡，珠心的光慢慢浮了上來。）'), nar('（天色一下子暗了。山的那一頭，傳來門板被推動的聲音。）')], () => {
+      const c = MT(), from = [[c[0] - 420, c[1] + 300], [c[0] + 200, c[1] + 420], [c[0] - 200, c[1] + 120]].map(p => (SC.snap && SC.snap(p[0], p[1], 'walk', 220)) || p);
+      const keep = SC.def.foes; SC.def.foes = ['yomigun', 'shikome', 'skel']; fight('守住封印石', 7, from, () => { SC.def.foes = keep; F().ng2_core = 1; dirty();
+        G.DLG.start([nar('（命玉和珠心，同時落進小雪手裡。）'), say('小雪', '好燙……'), say('道摩', '門開了一道縫。牠醒了。'), say('道摩', '快回出雲。我隨後就到。'), say('蒼真', '你呢？'),
+          say('道摩', '我在這裡多撐一下。……放心，這次我會趕上的。')], () => { if (stepIs(3)) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '回出雲大社最深處，把寶珠交給晴明'); } }); });
+      SC.def.foes = keep; }); }
+  NG2.talkG = talkG; NG2.talkD = talkD;
+  (function hkE2() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step || !G.HW) return setTimeout(hkE2, 80);
+    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); G.STORY.later(40, () => { if (SC.id === id) { putG(); putD(); } }); G.STORY.later(120, () => { if (SC.id === id) { putG(); putD(); } }); return r; };
+    const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); ++tk; if (G.mode !== 'play') return; if (tk % 60 === 0) { putG(); putD(); }
+      const near = (nm, f) => { const n = G.NPC.find(o => o.name === nm && o.x > -999); if (n && Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6) < 120 && !(G.UI.near && G.UI.near.label === nm)) G.UI.near = { label: nm, kind: 'talk', run: f }; };
+      const g = gHere(); if (g && !(G.HW && G.HW.fight)) near(g[2], () => talkG(g));
+      if (SC.id === 'hub_mountain' && stepIs(3) && !(G.HW && G.HW.fight)) near('道摩', talkD); }; })();
 })();
