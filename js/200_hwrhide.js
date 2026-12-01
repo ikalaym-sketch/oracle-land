@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/200_hwrhide.js
- * 版本    : r3.304.0  (2026-12-02)
+ * 版本    : r3.304.1  (2026-12-01)　名牌與對話：雪、道滿、封務眾；道滿沒解雪的歸來時站在葦穗村橋上；雪的委託改在神社接
+ * 舊版    : r3.304.0  (2026-12-02)
  * 說明    : 兩岸城復興・小雪（依結局 4 種）、雪（雪的歸來完成）、道摩（沒被寶珠吞掉）＋封務眾三家臣。
  *           家臣任務做完後常駐：玄朔＝兩岸城私塾旁、鐵藏＝兩岸城城門口、朱鷺＝水車村。
  *           道摩被吞掉：沒有任務，落成祭有黑紙鶴。
@@ -16,7 +17,7 @@
   const gift = m => () => { const d = G.RPG.d(); d.mats = d.mats || {}; for (const k in m) d.mats[k] = (d.mats[k] || 0) + m[k]; G.SAVE.markDirty(); };
   const FEST = {};
   const add = (o, need, fest, count) => { if (count !== false) R3.SIDE.push(o.id); FEST[o.id] = fest; o.ch = 12; o.reward = o.reward || { exp: 800, gold: 0 };
-    o.giver.map = o.giver.map || ID; o.giver.need = () => open() && need(); o.steps.forEach(s => { s.map = s.map || ID; }); Q.add(o); };
+    if (!('map' in o.giver)) o.giver.map = ID; o.giver.need = () => open() && need(); o.steps.forEach(s => { s.map = s.map || ID; }); Q.add(o); };
 
   /* ---------- 站著的人（不在一般 NPC 名冊裡的：雪、道滿、封務眾） ---------- */
   const STANDS = [];
@@ -26,7 +27,16 @@
   const pos = (map, at) => { if (Array.isArray(at)) return at; const n = (SC.def && SC.def.nodes) || {}; const c = n.center || [836, 700]; return [c[0] + (at || 0), c[1]]; };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { const r = en0(id); G.STORY.later(45, () => { if (SC.id !== id) return;
-      for (const s of STANDS) if (s.map === id && s.when()) { const p = pos(id, s.at); stand(s.name, s.key, s.hk, p[0], p[1], s.face); } }); return r; };
+      for (const s of STANDS) if (s.map === id && s.when()) { const p = pos(id, s.at); const o = stand(s.name, s.key, s.hk, p[0], p[1], s.face); if (s.talk) tagOf(o, s.talk); }
+      if (id === 'hub_shrine' && F().ng2_done && G.NG2 && G.NG2.chat) for (const nm of ['雪', '道滿']) { const o = G.NPC.find(n => n.name === nm && n._ng2); if (o) tagOf(o, () => G.NG2.chat()); } });
+    G.STORY.later(160, () => { if (SC.id !== id || !G.NG2 || !F().ng2_done || id !== 'hub_shrine') return; for (const nm of ['雪', '道滿']) { const o = G.NPC.find(n => n.name === nm && n._ng2); if (o) tagOf(o, () => G.NG2.chat()); } }); return r; };
+  /* 名牌＝可對話的點：跟著人物；同一個人身上已有任務標記時不重複 */
+  let ti = {};
+  function tagOf(o, talk) { const H = G.HUB; if (!H || !o) return; const id = 'hwrs:' + o.name; H.marks = H.marks.filter(m => m.id !== id);
+    if ((Q.marks || []).some(m => Math.hypot(m.x - o.x, m.y - o.y) < 60) || H.marks.some(m => m.q && m.id.indexOf('hwrs:') && Math.hypot(m.x - o.x, m.y - o.y) < 60)) return;
+    H.marks.push({ id, q: 1, n: o, x: o.x, y: o.y, label: o.name, kind: 'talk', main: false, run: () => { const L = talk(); if (!Array.isArray(L) || !L.length) return;
+      const k = ti[o.name] = ((ti[o.name] || 0) + 1) % L.length; G.DLG.start(L[k]); } }); }
+  const sg = () => R3.stage() >= 2 ? 2 : 1;
   const atQ = (qid, n) => () => Q.active(qid) && !DN(qid) && (n == null || (G.SAVE.data.qs[qid] || {}).s === n);
 
   /* ================= 小雪（依結局） ================= */
@@ -99,9 +109,9 @@
     () => endK() === 'storm', 蒼('……門口的燈，我換新的了。'));
 
   /* ================= 雪（雪的歸來完成） ================= */
-  STANDS.push({ map: ID, name: '雪', key: 'n_yuki', hk: 0.88, at: [1300, 760], face: 1, when: () => !!F().ng2_done && open() });
   add({ id: 'hwx_yuki', title: '復興・三百年後的城', desc: '雪站在運河邊，看著這座城。', done: gift({ jade: 8 }),
-    giver: { at: [1300, 760], name: '雪', lines: () => [
+    giver: { map: 'hub_shrine', at: 'hall_stand', dx: -150, dy: 70, name: '雪', lines: () => [
+      nar('（神社。雪坐在台階上，看著兩岸城的方向。）'),
       say('雪', '……蒼真。'), say('雪', '我走進寶珠的時候，這裡只有一艘渡船。'),
       say('雪', '河這邊三戶人家，那邊兩戶。船夫是個獨眼的老人，渡一次收一把米。'),
       say('雪', '三百年。……原來，大家把日子過成了一座城。'), 蒼('你在找什麼？'),
@@ -121,7 +131,11 @@
     () => !!F().ng2_done, say('雪', '這一次，我會記得每一個名字。'));
 
   /* ================= 道摩（沒被寶珠吞掉） ================= */
-  STANDS.push({ map: ID, name: '道滿', key: 'n_doman', hk: 0.95, at: [1540, 820], face: -1, when: () => doma() && open() && (Q.active('hwd_doman') || DN('hwd_doman')) });
+  STANDS.push({ map: ID, name: '道滿', key: 'n_doman', hk: 0.95, at: [1540, 820], face: -1, when: atQ('hwd_doman', 0) });
+  STANDS.push({ map: 'T_ashihomura', name: '道滿', key: 'n_doman', hk: 0.95, at: [1340, 560], face: -1, when: () => doma() && !F().ng2_done, talk: () => [
+    [say('道滿', '這座橋，以前我替村裡的人擔保過一次。'), say('道滿', '……他們不記得了。也好。')],
+    [say('道滿', '我在這裡替人看病。不收錢，收米。'), say('道滿', '米收多了，就分給橋下那戶孩子多的。')],
+    DN('hwd_toki') ? [say('道滿', '那三個人，聽說都回去了。'), say('道滿', '……謝謝你。')] : [say('道滿', '兩岸城，蓋得怎麼樣了？'), say('道滿', '……我不去。去了，有人會想起不好的事。')]] });
   add({ id: 'hwd_doman', title: '復興・河邊的醫者', desc: '有人說，夜裡有個穿黑衣的人來替傷兵換藥，不收錢。', done: gift({ bone: 8, cloth: 6 }),
     giver: { at: [620, 560], u: 'n_t_human_guard', name: '巡檢孫六', lines: () => [
       say('孫六', '劍士，有件事我想請你去看看。'), say('孫六', '救護棚那邊的傷兵說，夜裡有個穿黑衣的人來換藥。'),
@@ -147,9 +161,11 @@
 
   /* ---- 封務眾：玄朔 ---- */
   STANDS.push({ map: 'W_R12_03', name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: 120, face: -1, when: atQ('hwd_gensaku', 0) });
-  STANDS.push({ map: ID, name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => DN('hwd_gensaku') });
+  STANDS.push({ map: ID, name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => DN('hwd_gensaku'), talk: () => sg() < 2 ? [
+    [say('玄朔', '護宅符，今天又寫了十二張。')], [say('玄朔', '墨是新的。……手還不習慣。')], [say('玄朔', '文也問我，符上的字為什麼要寫這麼慢。'), say('玄朔', '……因為寫快了，像在趕人走。')]] : [
+    [say('玄朔', '文也的字，比我的難看。'), say('玄朔', '……可是比我的有力。')], [say('玄朔', '私塾的門樑，那張「守」還在。'), say('玄朔', '風吹不掉。我寫得很用力。')]] });
   add({ id: 'hwd_gensaku', title: '復興・封符的另一種用法', desc: '道滿說，玄朔在鎮災社群替亡者封靈。', done: gift({ jade: 6, ember: 4 }),
-    giver: { at: [1540, 820], name: '道滿', lines: () => [
+    giver: { get map() { return F().ng2_done ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return F().ng2_done ? 'hall_stand' : [1340, 560]; }, get dx() { return F().ng2_done ? -230 : 0; }, get dy() { return F().ng2_done ? 90 : 0; }, name: '道滿', lines: () => [
       say('道滿', '玄朔在鎮災社群。仗打完以後，他一個人留在那裡，替死在那裡的人封靈。'),
       say('道滿', '他話少，符用得比我好。……你跟他說，城裡需要符。'), 蒼('城裡需要符？'), say('道滿', '他會懂的。')] },
     steps: [
@@ -174,9 +190,11 @@
 
   /* ---- 封務眾：鐵藏 ---- */
   STANDS.push({ map: 'W_R12_01', name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: 160, face: -1, when: atQ('hwd_tetsuzo') });
-  STANDS.push({ map: ID, name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => DN('hwd_tetsuzo') });
+  STANDS.push({ map: ID, name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => DN('hwd_tetsuzo'), talk: () => sg() < 2 ? [
+    [say('鐵藏', '冬馬那傢伙，又站歪了！')], [say('鐵藏', '旗子？收在營房。'), say('鐵藏', '竿子在鷹架上，你抬頭就看得到。')], [say('鐵藏', '鐵藏隊今天扛了四十根木頭！'), say('鐵藏', '……吃了三鍋飯。')]] : [
+    [say('鐵藏', '吃飯了沒？我們隊一天三頓！')], [say('鐵藏', '冬馬說要教我站崗。'), say('鐵藏', '我說我站得比他直。……還在比。')]] });
   add({ id: 'hwd_tetsuzo', title: '復興・旗竿與鷹架', desc: '斷權鳥居一帶，有一群浪人在搶米。帶頭的扛著一根大旗竿。', done: gift({ iron: 12, bone: 6 }),
-    giver: { at: [1540, 820], name: '道滿', lines: () => [
+    giver: { get map() { return F().ng2_done ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return F().ng2_done ? 'hall_stand' : [1340, 560]; }, get dx() { return F().ng2_done ? -230 : 0; }, get dy() { return F().ng2_done ? 90 : 0; }, name: '道滿', lines: () => [
       say('道滿', '鐵藏在斷權鳥居。聽說他帶著一群沒地方去的浪人，在山裡搶米。'),
       say('道滿', '……他不會傷人。他只是不知道，仗打完了要做什麼。'), say('道滿', '他嗓門大，脾氣直。先打一場，他才肯聽。')] },
     steps: [
@@ -199,9 +217,10 @@
 
   /* ---- 封務眾：朱鷺 ---- */
   STANDS.push({ map: ID, name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: [1470, 420], face: -1, when: atQ('hwd_toki') });
-  STANDS.push({ map: 'W_R01_01', name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: -260, face: 1, when: () => DN('hwd_toki') });
+  STANDS.push({ map: 'W_R01_01', name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: -260, face: 1, when: () => DN('hwd_toki'), talk: () => [
+    [say('朱鷺', '……看什麼。渡口很閒。')], [say('朱鷺', '小貓？……長大了一點。'), say('朱鷺', '才沒有特地回去看。')], [say('朱鷺', '梅乃婆婆的味噌湯……'), say('朱鷺', '普通而已。……普通好喝。')]] });
   add({ id: 'hwd_toki', title: '復興・屋頂上的貓', desc: '道滿說，朱鷺一直在城東的屋頂上看著。', done: gift({ cloth: 8, bone: 6 }),
-    giver: { at: [1540, 820], name: '道滿', lines: () => [
+    giver: { get map() { return F().ng2_done ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return F().ng2_done ? 'hall_stand' : [1340, 560]; }, get dx() { return F().ng2_done ? -230 : 0; }, get dy() { return F().ng2_done ? 90 : 0; }, name: '道滿', lines: () => [
       say('道滿', '朱鷺不用找。她一直都在。'), say('道滿', '城東的屋頂上。從城開始清理那天，她就在那裡看。'),
       say('道滿', '……嘴巴很壞。別當真。')] },
     steps: [
