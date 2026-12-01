@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播、鐵砲冷卻時播裝填（三段擊跟著變快）
+ * Version : r3.298.1  (2026-12-01)　合戰：我方與敵方弓、鐵砲從放箭點、槍口射出，出手時間對齊放箭格
+ * 舊版    : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播、鐵砲冷卻時播裝填（三段擊跟著變快）
  * 舊版    : r3.297.1  (2026-12-01)　出兵欄第 4 格只留 ⇄ 圖示，拿掉下方文字
  * 舊版    : r3.297.0  (2026-12-01)　出兵欄一次 3 種＋「下一批」切換（槍盾弓／鐵砲忍者武者），未解鎖顯示鎖頭、點了提示解鎖方式；拿掉「編成」
  * 舊版    : r3.296.0  (2026-12-01)　軍備成長說明改白話（每升一級：…／每 3 級開戰多強化一次：…）
@@ -279,7 +280,7 @@
       if (dd <= reach) { if (e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const r = e.u0 || (e.u0 = G.enemyUnit(e.type)), rec = r && (r.act.attack || r.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.6; } }
       else { const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(dx) > 4 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0); } }
     else if (e.st === 'atk') { const ms = e.t * TK;
-      if (!e.atkHit && ms >= e.atkMs * 0.48) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const sm = e.smoke > 0 ? 0 : 1; if (rg) tracer(e.x, e.y - HH() * 0.55 * S(e.y), T.x, T.y - 18, e.type === 'ashigun' ? 'gun' : 'arrow');
+      if (!e.atkHit && ms >= e.atkMs * (rg ? sT(e.type, 0.48) : 0.48)) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const sm = e.smoke > 0 ? 0 : 1; if (rg) { const o = sxy(e.type, e, e.ratio); tracer(o[0], o[1], T.x, T.y - 18, e.type === 'ashigun' ? 'gun' : 'arrow'); }
           T.hurt(e.atk * sm * (T.base || T.hero ? 1 : 1.2), e); if (!rg) G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 60 + Math.random() * 60; } }
     if (e.smoke > 0) e.smoke--; }
@@ -358,7 +359,7 @@
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
         else { u.mv = 1; const sp = U.sp; G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 5 ? Math.sign(dy) * sp * 0.6 : 0); } }
       else if (u.st === 'atk') { const ms = u.t * TK;
-        if (!u.hit && ms >= u.atkMs * 0.45) { u.hit = true; if (e && e.st !== 'dead') unitHit(c, u, e); }
+        if (!u.hit && ms >= u.atkMs * (u.U.rg ? sT(u.U.u, 0.45) : 0.45)) { u.hit = true; if (e && e.st !== 'dead') unitHit(c, u, e); }
         if (ms >= u.atkMs) { u.st = 'walk'; u.t = 0; u.cd = cdOf(c, u); u.rl = u.cd; } } }
     if (G.t % 120 === 0) c.units = c.units.filter(u => u.hp > 0 || u.alpha > 0);
     for (const k in c.cdU) if (c.cdU[k] > 0) c.cdU[k]--; }
@@ -372,16 +373,19 @@
     if (bra) m *= DL('brazier', 6) ? 1.4 : 1.25; if (K.drumT > 0 && Math.hypot(u.x - H.x, u.y - H.y) < 260) m *= 1.15; if (c.units.some(s => s.k === 'samurai' && s.hp > 0 && lvU('samurai') >= 3 && s !== u && Math.hypot(s.x - u.x, s.y - u.y) < 160)) m *= 1.25;
     if (u.k === 'spear' && lvU('spear') >= 3 && e.st === 'walk' && Math.sign(e.face) === -u.face) m *= 2;
     const opt = hitOpt(c, e, m, u.face, u); m = 1;
-    if (u.U.rg) { tracer(u.x, u.y - HH() * 0.55 * S(u.y), e.x, e.y - HH() * 0.5 * S(e.y) * (e.ratio || 1), u.k === 'gun' ? 'gun' : lvU('bow') >= 3 ? 'fire' : 'arrow'); }
+    if (u.U.rg) { const o = sxy(u.U.u, u, 1); tracer(o[0], o[1], e.x, e.y - HH() * 0.5 * S(e.y) * (e.ratio || 1), u.k === 'gun' ? 'gun' : lvU('bow') >= 3 ? 'fire' : 'arrow'); }
     else G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 10 });
     G.damageOni(e, m, false, false, opt);
     const near = (r, skip) => G.E.filter(q => q.kz && q.st !== 'dead' && !q.wo && !skip.includes(q) && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < r);
     if (u.k === 'spear' && L >= 6) { const b = near(70, [e])[0]; if (b) G.damageOni(b, 1, false, false, hitOpt(c, b, opt.atk / refHp(c) * 0.6 * Math.max(0.05, 1 - (b.def || 0) / ((b.def || 0) + 80)), u.face, u)); }
     if (u.k === 'bow' && L >= 10 && Math.random() < 0.5) { const b = near(90, [e])[0]; if (b) { tracer(e.x, e.y - 20, b.x, b.y - 20, 'arrow'); G.damageOni(b, 1, false, false, hitOpt(c, b, u.atkK * 0.8, u.face, u)); } }
-    if (u.k === 'bow' && L >= 6 && Math.random() < 0.3 && e.st !== 'dead') { tracer(u.x, u.y - HH() * 0.55 * S(u.y), e.x, e.y - 20, 'arrow'); G.damageOni(e, 1, false, false, hitOpt(c, e, u.atkK, u.face, u)); }
+    if (u.k === 'bow' && L >= 6 && Math.random() < 0.3 && e.st !== 'dead') { { const o = sxy(u.U.u, u, 1); tracer(o[0], o[1], e.x, e.y - 20, 'arrow'); } G.damageOni(e, 1, false, false, hitOpt(c, e, u.atkK, u.face, u)); }
     if (u.k === 'gun' && L >= 10 && Math.random() < 0.4) for (const b of near(80, [e]).slice(0, 2)) G.damageOni(b, 1, false, false, hitOpt(c, b, u.atkK * 0.6, u.face, u));
     if (u.k === 'bow' && lvU('bow') >= 3 && e.st !== 'dead' && !e.wo) e.kzBurn = 240;
     if (u.k === 'ninja' && lvU('ninja') >= 3 && (!u.smT || G.t - u.smT > 720)) { u.smT = G.t; VX.s2('fx_smoke', { x: e.x, y: e.y, k: 1.6, life: 50 }); for (const q of G.E) if (q.kz && q.st !== 'dead' && Math.hypot(q.x - e.x, q.y - e.y) < 110) q.smoke = 120; } }
+  /* r3.298.1：我方士兵／敵兵的放箭點、槍口（新版圖有標；舊圖照原本胸口高度） */
+  const sxy = (type, o, ratio) => { const q = G.shotXY && G.shotXY(type, o.x, o.y, o.face, ratio); return q || [o.x, o.y - HH() * 0.55 * S(o.y)]; };
+  const sT = (type, def) => { const u = G.enemyUnit(type); return u && u.shot ? u.shot.t : def; };
   function tracer(x0, y0, x1, y1, k) { const life = k === 'gun' ? 7 : 12;
     VX.custom((o, g) => { const a = 1 - o.t / o.life, p = Math.min(1, o.t / (life * 0.7)); g.save();
       if (k === 'gun') { g.strokeStyle = 'rgba(255,200,120,' + 0.8 * a + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p); g.stroke(); }
@@ -603,7 +607,7 @@
       if (k === 'spear') for (const u of L) { hitArea(c, u.x, u.y, 95, 0.6); VX.ring && VX.ring({ x: u.x, y: u.y, r1: 1.1, life: 16, col: '255,220,150', lw: 0.06 }); }
       else if (k === 'shield') { c.buf.dr = 300; for (const u of L) VX.ring && VX.ring({ x: u.x, y: u.y, r1: 0.9, life: 20, col: '160,200,255', lw: 0.08 }); }
       else if (k === 'bow') { const e = densest(c, 120); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { hitArea(c, x, y, 130, 0.9, true); VX.s2('fx_blast', { x, y, k: 1.2, life: 24 }); } }); } }
-      else if (k === 'gun') for (const u of L) { const e = foes(520)(u.x, u.y).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0]; if (e) { tracer(u.x, u.y - HH() * 0.55 * S(u.y), e.x, e.y - 20, 'gun'); G.damageOni(e, 1, true, false, hitOpt(c, e, 1.5, u.face, u)); } }
+      else if (k === 'gun') for (const u of L) { const e = foes(520)(u.x, u.y).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0]; if (e) { const o = sxy(u.U.u, u, 1); tracer(o[0], o[1], e.x, e.y - 20, 'gun'); G.damageOni(e, 1, true, false, hitOpt(c, e, 1.5, u.face, u)); } }
       else if (k === 'ninja') for (const u of L) for (const e of foes(150)(u.x, u.y)) e.stun = Math.max(e.stun || 0, e.boss ? 40 : 90);
       else if (k === 'samurai') c.buf.atk = 300;
       G.NUMS.push({ x: L[0].x, y: L[0].y - HH() * S(L[0].y) - 24, v: '名隊・' + NSN[k], t: 0 }); } }

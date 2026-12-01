@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播
+ * Version : r3.298.1  (2026-12-01)　兩岸城之戰：弓、鐵砲從放箭點、槍口射出，出手時間對齊放箭格
+ * 舊版    : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.265.0  (2026-11-30)　攻東卡住：東方核心破掉後要等 40 格才播勝利，這段時間本陣耐久歸零會同時跑失敗流程（重開戰鬥）與勝利流程（結束戰鬥），任務不推進。改成 W.res 先成立者鎖定：勝利成立後本陣不再扣耐久、失敗不觸發；失敗成立後勝利不播
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊
@@ -104,7 +105,7 @@
       if (dd <= reach) { if (e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const r = G.enemyUnit(e.type), rec = r && (r.act.attack || r.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.6; } }
       else G.tryMove(e, Math.abs(dx) > 4 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0); }
     else if (e.st === 'atk') { const ms = e.t * TK;
-      if (!e.atkHit && ms >= e.atkMs * 0.48) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { if (rg) tracer(e.x, e.y - HH() * 0.55 * S(e.y), T.x, T.y - 18, e.type === 'skelgun' ? 'gun' : 'arrow', 0);
+      if (!e.atkHit && ms >= e.atkMs * (rg ? sT(e.type, 0.48) : 0.48)) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { if (rg) tracer(...sxy(e.type, e, e.ratio), T.x, T.y - 18, e.type === 'skelgun' ? 'gun' : 'arrow', 0);
           T.hurt(T.base ? (e.elite ? 4 : 1.6) : e.atk * (T.hero ? 1 : 1.2)); if (!rg) G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 60 + Math.random() * 60; } } }
   G.oniStep = function (e) { if (e && e.hwObj) { e.kb = 0; if (e.flash > 0) e.flash--; e.t++; if (e.st === 'hurt') e.st = 'walk'; return; }
@@ -142,7 +143,7 @@
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 30 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = rec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
         else { u.mv = 1; G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * U.sp : 0, Math.abs(dy) > 5 ? Math.sign(dy) * U.sp * 0.6 : 0); } }
       else if (u.st === 'atk') { const ms = u.t * TK;
-        if (!u.hit && ms >= u.atkMs * 0.45) { u.hit = true; if (e && live(e)) { if (rg) tracer(u.x, u.y - HH() * 0.55 * S(u.y), e.x, e.y - HH() * 0.5 * S(e.y), u.k === 'gun' ? 'gun' : 'arrow', 0); else G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 10 });
+        if (!u.hit && ms >= u.atkMs * (rg ? sT(u.U.u, 0.45) : 0.45)) { u.hit = true; if (e && live(e)) { if (rg) tracer(...sxy(u.U.u, u, 1), e.x, e.y - HH() * 0.5 * S(e.y), u.k === 'gun' ? 'gun' : 'arrow', 0); else G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 10 });
             G.damageOni(e, 1, false, false, opt(e, U.atk * 1.15, u.face)); } }
         if (ms >= u.atkMs) { u.st = 'walk'; u.t = 0; u.cd = u.k === 'gun' ? 120 : u.k === 'bow' ? 70 : 46; } } }
     if (G.t % 120 === 0) W.units = W.units.filter(u => u.hp > 0 || u.alpha > 0);
@@ -154,6 +155,8 @@
     if (u.hp > 0 && VX()) VX().draw2(ctx, 'fx_ally_circle', 0, u.x, u.y, 0.3, { sy: 0.32, a: 0.55 * u.alpha });
     A.draw(un, fr, u.x, u.y, base * (r.k || 1), u.face < 0, u.alpha);
     if (u.hp > 0 && u.hp < u.hpMax) { const w = 26 * s, y = u.y - HH() * s - 4; ctx.fillStyle = 'rgba(10,8,12,.7)'; ctx.fillRect(u.x - w / 2 - 1, y - 1, w + 2, 4); ctx.fillStyle = '#5aa0e8'; ctx.fillRect(u.x - w / 2, y, w * u.hp / u.hpMax, 2); } }
+  const sxy = (type, o, ratio) => { const q = G.shotXY && G.shotXY(type, o.x, o.y, o.face, ratio); return q || [o.x, o.y - HH() * 0.55 * S(o.y)]; };   /* r3.298.1：放箭點／槍口 */
+  const sT = (type, def) => { const u = G.enemyUnit(type); return u && u.shot ? u.shot.t : def; };
   function tracer(x0, y0, x1, y1, k, col) { if (!VX() || !VX().custom) return; const life = k === 'gun' ? 7 : k === 'orb' ? 22 : 12;
     VX().custom((o, g) => { const a = 1 - o.t / o.life, p = Math.min(1, o.t / (life * 0.7)), x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p - (k === 'arrow' ? Math.sin(p * Math.PI) * 22 : 0); g.save();
       if (k === 'gun') { g.strokeStyle = 'rgba(255,200,120,' + 0.8 * a + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); }

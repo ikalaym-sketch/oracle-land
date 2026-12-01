@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.298.0  (2026-12-01)　新版人類士兵圖（30 種，enemies.json v2）：不再套舊的手動倍率；站著不動時播待機
+ * Version : r3.298.1  (2026-12-01)　新增 G.shotXY：新版士兵的放箭點、槍口換算成世界座標
+ * 舊版    : r3.298.0  (2026-12-01)　新版人類士兵圖（30 種，enemies.json v2）：不再套舊的手動倍率；站著不動時播待機
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.286.0  (2026-12-01)　走路速度乘上場景 moveK（神社內殿人物放大後步幅跟著放大）
  * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示
@@ -293,6 +294,8 @@ G.ONI_RATIO = 1.38;
   G.enemyCls = cls;
   /* r3.49.0：圖集內個別動作畫得比走路小／大（實測身形比例），出手、受擊時大小不跳 */
   const KFIX = { kageyumi: { attack: 0.78 } };   /* r3.265.0：拿掉塗壁、僧兵、忍者、貓又的手動倍率——出手／受擊時會突然變大（塗壁 ×1.4、僧兵受擊 ×1.3）。改由 90_fix 依各動作實際身形自動對齊；只留影弓（自動判不到） */
+  /* r3.298.1：新版士兵的放箭點／槍口（enemies.json shot：相對腳底的位移與出手時間比例）→ 世界座標 [x, y, 離地高, 時間比例] */
+  G.shotXY = (type, x, y, face, ratio) => { const u = G.enemyUnit(type), sh = u && u.shot; if (!sh) return null; const sc = G.HERO_H * (ratio || 1) * SC.depth(y) / (u.vm || u.refE || 140); return [x + (face < 0 ? -1 : 1) * sh.dx * sc, y - sh.dy * sc, sh.dy * sc, sh.t]; };
   G.enemyUnit = type => { const u = A.get('e_' + type); if (u && !u._kf && u.act) { u._kf = 1; const F = u.v2 ? null : KFIX[type]; if (F) for (const n in F) if (u.act[n]) u.act[n].k = (u.act[n].k || 1) * F[n]; } return u; };
   /* r3.49.0：身體超出一般人形的半寬（像素）。依走路圖實際寬度×體型；一般人形＝0，塗壁／海坊主等巨大妖怪才有值 */
   G.bodyX = e => { if (!e || e.bb) return 0; const u = G.enemyUnit(e.type); let hw = 0.42;
