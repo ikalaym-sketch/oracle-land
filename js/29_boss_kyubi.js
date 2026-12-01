@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
+ * Version : r3.294.0  (2026-12-01)　人形改用自己的法術特效：狐火彈（扇尖聚火、二階三發）、地湧狐火（腳下法陣→火柱＋震波，二階三處接連）、大型狐火龍捲（二階，追人＋吸力）、狐火護盾（二階，擋三下）；分身與玉藻前九重人形版跟著換；尾巴維持原本人形圖
+ * 舊版    : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.4 新增。第三章頭目「白九尾」（第三章頭目地圖 W_R03_07；原設定 W_R03_05 非本作頭目圖），P3 原圖（面向右，四足狐身）。
@@ -20,6 +21,11 @@
   const tails = e => e.enc.v.tails;
   const real = enc => enc.units[0];
   const smoke = (e, x, y) => fx(e, N + '_clone_smoke', x, y, { s: sc(e) * 1.1, nat: 1 });
+  /* r3.294.0 人形法術：特效片段在 b_kyubi_h（kh_*，已縮 0.42，與人物同比例 → 畫的倍率＝sc(e)） */
+  const HU = () => A.get('b_kyubi_h');
+  const tip = e => [e.x + e.face * 117 * sc(e), 129 * sc(e)];   // 揮扇第 13 格扇尖（相對腳底）
+  const seg = (r, a, ms) => { let t = ms; for (let i = a; i < a + 4; i++) { t -= r.f[i][6]; if (t < 0) return r.f[i]; } return r.f[a + 3]; };   // 起／收段（各 4 格）
+  const segD = (r, a) => r.f.slice(a, a + 4).reduce((s, f) => s + f[6], 0);
   const ffire = (e, x, y, vx, vy, o) => e.enc.v.proj.push(Object.assign({ e, x, y, vx, vy, t: 0, life: S(1.6), hit: 0, fake: !!(o && o.fake) }, o || {}));
 
   /* ---------- 招式 ---------- */
@@ -73,12 +79,42 @@
       stop(e) { const v = e.enc.v; v.stone = null; v.stakes = []; v.mist = null; } },
     /* 無間・玉藻前九重（四階）：沒有分身就先叫 2 隻 → 狐火 → 鞭 → 天狐光 → 全部分身＋本體同時光束（只有本體是真的） */
     tamamo: { go(e, m) { m.i = 0; const v = e.enc.v; if (!v.clones.length) spawnClones(e.enc, 2, S(20)); v.tama = 1; m.sub = null; G.UI.banner('玉藻前・九重', '真身只有一隻——看倒影'); },
-      step(e, m) { const v = e.enc.v, seq = ['fire', 'whip', 'beam', 'cb'];
+      step(e, m) { const v = e.enc.v, seq = v.human ? ['hbolt', 'pillar', 'hbolt', 'cp'] : ['fire', 'whip', 'beam', 'cb'];
         if (!m.sub) { const k = seq[m.i]; if (!k) { v.tama = 0; return true; } m.sub = { t: 0, k };
           if (k === 'cb') { m.sub.tl = 0.8; for (const c of v.clones) if (c.st !== 'dead') { if (c.mv) end(c); begin(c, 'beam', { tl: 0.8, len: 7.8, dur: 0.6, fake: 1, after: 0.2 }); } Object.assign(m.sub, { tl: 0.8, len: 7.8, dur: 0.6, after: 1.4 }); MV.beam.go(e, m.sub); }
+          else if (k === 'cp') { for (const c of v.clones) if (c.st !== 'dead') { if (c.mv) end(c); begin(c, 'pillar', { fake: 1 }); } MV.pillar.go(e, m.sub); }
           else { if (k === 'beam') Object.assign(m.sub, { tl: 0.7 }); if (k !== 'beam') m.sub.tl = 0.55; MV[k].go(e, m.sub); } return false; }
-        m.sub.t++; if ((m.sub.k === 'cb' ? MV.beam : MV[m.sub.k]).step(e, m.sub)) { m.sub = null; m.i++; } return false; },
+        m.sub.t++; if ((m.sub.k === 'cb' ? MV.beam : m.sub.k === 'cp' ? MV.pillar : MV[m.sub.k]).step(e, m.sub)) { m.sub = null; m.i++; } return false; },
       stop(e) { e.enc.v.tama = 0; } },
+    /* r3.294.0 狐火彈（人形）：扇尖聚火、預兆 0.6s（直線）→ 出手射出（二階起三發扇形）；命中播爆炸 */
+    hbolt: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'cast'); m.n = e.clone ? 1 : tails(e) <= 6 ? 3 : 1;
+        const [tx] = tip(e); m.ang = Math.atan2((H.y - e.y) * 1.6, H.x - tx); if (Math.cos(m.ang) * e.face < 0.4) m.ang = e.face > 0 ? Math.max(-1.16, Math.min(1.16, m.ang)) : (m.ang > 0 ? Math.max(1.98, m.ang) : Math.min(-1.98, m.ang));
+        for (let i = 0; i < m.n; i++) { const a = m.ang + (i - (m.n - 1) / 2) * 0.24, L = HH() * 7; lane(tx, e.y, tx + Math.cos(a) * L, e.y + Math.sin(a) * L / 1.6, HH() * 0.3, S(0.6), '255,150,90'); } },
+      step(e, m) { const T = S(0.6);
+        if (m.t === S(0.22)) { const [tx, th] = tip(e); fx(e, 'kh_charge', tx, e.y - th); }
+        if (m.t < T) { e.at = Math.min(e.at, 300); return false; }
+        if (m.t === T + 5) { const [tx, th] = tip(e), v = 1950 * 0.42 * sc(e) / 60;
+          for (let i = 0; i < m.n; i++) { const a = m.ang + (i - (m.n - 1) / 2) * 0.24; ffire(e, tx, e.y, Math.cos(a) * v, Math.sin(a) * v / 1.6, { hb: 1, h: th, fake: e.clone && e.enc.v.tama }); } }
+        return m.t > T + S(0.55); } },
+    /* r3.294.0 地湧狐火（人形）：目標腳下法陣＋紅圈 0.8s → 火柱＋貼地震波（判定一次）；二階起三處接連噴發 */
+    pillar: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'cast'); const n = !m.fake && tails(e) <= 6 ? 3 : 1, o = m.fake ? rnd(-1.6, 1.6) * HH() : 0;
+        m.p = []; for (let i = 0; i < n; i++) { const dx = i === 0 ? o : (i === 1 ? -1 : 1) * HH() * 1.5, p = (SC.snap && SC.snap(H.x + dx, H.y, 'open', 120)) || [H.x + dx, H.y]; m.p.push({ x: p[0], y: p[1], d: i * S(0.22) }); } },
+      step(e, m) { const W = S(0.8);
+        for (const p of m.p) { const t = m.t - p.d;
+          if (t === 0) { circle(p.x, p.y, HH() * 0.85, W, '255,150,90'); fx(e, 'kh_sigil', p.x, p.y, { life: W }); }
+          if (t === W) fx(e, 'kh_pillar', p.x, p.y);
+          if (t === W + 4) { fx(e, 'kh_burst', p.x, p.y); SC.shake = Math.max(SC.shake || 0, 3); }
+          if (t === W + 5 && !m.fake && inCircle(p.x, p.y, HH() * 0.85)) hit(e, 1.4); }
+        if (m.t < S(0.45)) e.at = Math.min(e.at, 300);
+        return m.t > m.p[m.p.length - 1].d + W + S(0.55); } },
+    /* r3.294.0 大型狐火龍捲（人形二階）：落點紅圈 0.6s → 龍捲 4.5s 緩慢追人、每 0.6s 捲一次、外緣火刃，靠近會被吸 */
+    vortex: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'cast'); const p = (SC.snap && SC.snap(H.x, H.y, 'open', 160)) || [H.x, H.y]; m.x = p[0]; m.y = p[1]; circle(m.x, m.y, HH() * 0.8, S(0.6), '255,150,90'); },
+      step(e, m) { if (m.t < S(0.36)) e.at = Math.min(e.at, 300);
+        if (m.t === S(0.6)) e.enc.v.vort = { e, x: m.x, y: m.y, t: 0, life: S(4.5), hitT: S(0.3), shT: 0 };
+        return m.t > S(1.0); } },
+    /* r3.294.0 狐火護盾（人形二階）：0.19s 由腳往上包覆 → 擋 3 下或 6 秒後消散 */
+    shield: { go(e, m) { play(e, 'cast'); },
+      step(e, m) { if (m.t === S(0.19)) { e.enc.v.sh = { t: 0, life: S(6), hp: 3, rel: -1 }; G.UI.toast('狐火護盾——打三下就會碎'); } return m.t > S(0.86); } },
     /* r3.292.0 召喚狐靈（人形）：揮扇 → 0.31s 開召喚門 → 0.63s 狐靈現身（2 隻；只剩三尾時 3 隻） */
     summon: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'cast'); const n = tails(e) <= 3 ? 3 : 2; m.sp = [];
         for (let i = 0; i < n; i++) { const x = e.x + e.face * HH() * (1.1 + 0.4 * i), y = e.y + (i - (n - 1) / 2) * HH() * 0.9; m.sp.push((SC.snap && SC.snap(x, y, 'open', 200)) || [x, y]); } },
@@ -117,7 +153,7 @@
     if (e.an !== 'walk') play(e, 'walk', true); walkTo(e, want, H.y, 2.4); e.face = sgn(dx) || e.face; return true; }
   /* 變成人形（血量 50%）：煙霧一起，換人形圖集；血量不回 */
   function human(enc) { const e = real(enc), v = enc.v, u = A.get('b_kyubi_h'); if (!u) return false; killClones(enc, true); smoke(e, e.x, e.y);
-    v.human = 1; e.unit = 'b_kyubi_h'; e.actor = 'kyubih'; e.vh = med(u.act.kyubih_idle_right3q.f.map(f => f[5])); e.inv = S(2); play(e, 'howl');
+    v.ring = null; v.beams = []; v.proj = []; v.human = 1; e.unit = 'b_kyubi_h'; e.actor = 'kyubih'; e.vh = med(u.act.kyubih_idle_right3q.f.map(f => f[5])); e.inv = S(2); play(e, 'howl');
     G.UI.banner('白九尾', '現出人形——狐靈要來了'); enc.cd = S(2); v.cd.summon = S(2.5); return true; }
 
   /* ---------- 指揮 ---------- */
@@ -138,11 +174,11 @@
     let k;
     if (v.ph >= 4 && !(v.cd.tama > 0)) { k = 'tamamo'; v.cd.tama = S(22); }
     else if (v.ph >= 3 && !(v.cd.ult > 0)) { k = 'ult'; v.cd.ult = S(26); }
-    else { const near = Math.abs(H.x - e.x) < HH() * 2.6 && Math.abs(H.y - e.y) < 40, L = near ? ['whip', 'whip', 'fire', 'beam'] : ['fire', 'beam', 'fire'];
+    else { const near = Math.abs(H.x - e.x) < HH() * 2.6 && Math.abs(H.y - e.y) < 40, L = v.human ? (near ? ['hbolt', 'hbolt', 'pillar'] : ['hbolt', 'pillar', 'pillar']) : near ? ['whip', 'whip', 'fire', 'beam'] : ['fire', 'beam', 'fire'];
       if (!v.clones.length && !(v.cd.clone > 0)) L.push('clone', 'clone');
       if (v.human && !v.foxes.length && !(v.cd.summon > 0)) L.push('summon', 'summon', 'summon');
-      if (v.ph >= 2) { L.push(near ? 'whip3' : 'ring', 'ring'); if (!(v.cd.charm > 0)) L.push('charm'); }
-      k = L[Math.floor(Math.random() * L.length)]; if (k === 'clone') v.cd.clone = S(24); if (k === 'charm') v.cd.charm = S(14); if (k === 'summon') v.cd.summon = S(12); }
+      if (v.ph >= 2) { if (v.human) { if (!v.vort) L.push('vortex', 'vortex'); if (!v.sh && !(v.cd.shield > 0)) L.push('shield'); } else L.push(near ? 'whip3' : 'ring', 'ring'); if (!(v.cd.charm > 0)) L.push('charm'); }
+      k = L[Math.floor(Math.random() * L.length)]; if (k === 'shield') v.cd.shield = S(16); if (k === 'clone') v.cd.clone = S(24); if (k === 'charm') v.cd.charm = S(14); if (k === 'summon') v.cd.summon = S(12); }
     begin(e, k); enc.cd = S(v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.6, 1.1));
   }
   function keep(e) { const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), want = HH() * 3;   // 保持中距離繞行
@@ -150,17 +186,24 @@
     else if (e.an !== 'idle') { play(e, 'idle', true); } if (e.an === 'idle') e.face = sgn(H.x - e.x); }
   /* 分身待機：每 1.6s 放狐火（玉藻前期間由本體指揮） */
   function idle(e) { if (e.sfox) return foxIdle(e); if (!e.clone) return false; const v = e.enc.v; if (e.an !== 'idle') play(e, 'idle', true); e.face = sgn(H.x - e.x);
-    if (!v.tama && --e.fireT <= 0) { e.fireT = S(1.6); begin(e, 'fire'); } return true; }
+    if (!v.tama && --e.fireT <= 0) { e.fireT = S(1.6); begin(e, v.human ? 'hbolt' : 'fire'); } return true; }
 
   /* ---------- 投射物、光束、結界、毒霧 ---------- */
   function stepFx(enc) { const v = enc.v, e = real(enc);
     for (const p of v.proj) { p.t++; p.x += p.vx; p.y += p.vy;   // 狐火會飛越障礙
-      if (!p.fake && !p.hit && Math.abs(H.x - p.x) < HH() * 0.35 && Math.abs(H.y - p.y) < 20) p.hit = hit(e, 0.9) ? 1 : 0; }
+      if (!p.fake && !p.hit && Math.abs(H.x - p.x) < HH() * 0.35 && Math.abs(H.y - p.y) < 20) { p.hit = hit(e, p.hb ? 1.0 : 0.9) ? 1 : 0; if (p.hb) { fx(e, 'kh_impact', p.x, p.y - p.h); p.t = p.life; } } }
     v.proj = v.proj.filter(p => p.t < p.life);
     for (const b of v.beams) b.t++; v.beams = v.beams.filter(b => b.t < b.life);
     const r = v.ring; if (r) { r.t++; r.hitT--; const R = HH() * (0.6 + Math.min(2.3, r.t / 60 * 0.78));
       for (let i = 0; i < 8; i++) { const a = r.t * 0.05 + i * Math.PI / 4, x = r.e.x + Math.cos(a) * R, y = r.e.y + Math.sin(a) * R * 0.45; if (r.hitT <= 0 && Math.abs(H.x - x) < HH() * 0.35 && Math.abs(H.y - y) < 18 && hit(e, 0.7)) r.hitT = 30; }
       if (r.t > r.life) v.ring = null; }
+    const w = v.vort; if (w) { w.t++; w.hitT--; const d = Math.hypot(H.x - w.x, (H.y - w.y) * 1.6), on = w.t < w.life;
+      if (on) { const k = 0.7 / (d || 1); if (d > 2) { const nx = w.x + (H.x - w.x) * k, ny = w.y + (H.y - w.y) * k * 0.6; if (!SC.walkable || SC.walkable(nx, ny)) { w.x = nx; w.y = ny; } }
+        if (d < HH() * 2.2 && d > HH() * 0.3 && !H.act) { H.x += (w.x - H.x) * 0.012; H.y += (w.y - H.y) * 0.012; }   // 吸力
+        if (w.hitT <= 0 && inCircle(w.x, w.y, HH() * 0.75)) { if (hit(e, 0.6)) w.hitT = S(0.6); }
+        if (++w.shT >= S(0.224)) { w.shT = 0; const u = HU(); if (u) fx(e, 'kh_shear', w.x + rnd(-8, 8), w.y - u.act.kh_vortex.f[0][5] * sc(e) * rnd(0.25, 0.7)); } }
+      const u = HU(); if (!u || w.t > w.life + segD(u.act.kh_vlife, 4) / TK) v.vort = null; }
+    const sh = v.sh; if (sh) { sh.t++; if (sh.rel < 0 && sh.t > sh.life) sh.rel = 0; if (sh.rel >= 0 && ++sh.rel > 40) v.sh = null; }
     if (v.mist) { v.mist.t++; if (v.mist.t > v.mist.life) v.mist = null; }
     if (v.stone) v.stone.t++; for (const s of v.stakes) s.t++;
   }
@@ -181,7 +224,16 @@
       ctx.beginPath(); ctx.ellipse(s.x, s.y, HH() * 0.9, HH() * 0.9 * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); A.draw(u, u.act[N + '_stake'].f[0], s.x, s.y, sc(e) * 0.8, false, 1); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = real(enc); if (!u || !e) return;
     const fr0 = u.act[N + '_fox_fire'];
-    for (const p of v.proj) { const f = A.frameAt(Object.assign({}, fr0, { loop: true }), 135 + (p.t * TK) % 270), ang = Math.atan2(p.vy * 1.6, p.vx), k = sc(e) * 0.55;
+    const hu = HU();
+    if (hu) { const k = sc(e);
+      const dr = (f, a) => { ctx.globalAlpha = a; ctx.drawImage(hu.imgs[f[7]], f[0], f[1], f[2], f[3], -f[4] * k, -f[5] * k, f[2] * k, f[3] * k); };
+      for (const p of v.proj) if (p.hb) { const ang = Math.atan2(p.vy * 1.6, p.vx), a = Math.min(1, (p.life - p.t) / 10);
+        ctx.save(); ctx.translate(p.x, p.y - p.h); ctx.rotate(ang); dr(A.frameAt(Object.assign({}, hu.act.kh_jet, { loop: true }), p.t * TK), a * 0.9); dr(A.frameAt(hu.act.kh_bolt, p.t * TK), a); ctx.restore(); }
+      const w = v.vort; if (w) { const L = hu.act.kh_vlife, ms = w.t * TK, f0 = segD(L, 0), fr = ms < f0 ? seg(L, 0, ms) : w.t < w.life ? A.frameAt(hu.act.kh_vortex, ms - f0) : seg(L, 4, (w.t - w.life) * TK);
+        A.draw(hu, fr, w.x, w.y, k, false, 1); }
+      const sh = v.sh; if (sh && e.st !== 'dead') { const L = hu.act.kh_slife, ms = sh.t * TK, f0 = segD(L, 0), fr = sh.rel >= 0 ? seg(L, 4, sh.rel * TK) : ms < f0 ? seg(L, 0, ms) : A.frameAt(hu.act.kh_shield, ms - f0);
+        A.draw(hu, fr, e.x, e.y, k, e.face < 0, sh.flash > 0 ? (sh.flash--, 1) : 0.95); } }
+    for (const p of v.proj) { if (p.hb) continue; const f = A.frameAt(Object.assign({}, fr0, { loop: true }), 135 + (p.t * TK) % 270), ang = Math.atan2(p.vy * 1.6, p.vx), k = sc(e) * 0.55;
       ctx.save(); ctx.translate(p.x, p.y - HH() * 0.45); ctx.rotate(ang); ctx.globalAlpha = Math.min(1, (p.life - p.t) / 10); ctx.drawImage(u.imgs[f[7]], f[0], f[1], f[2], f[3], -f[2] * k * 0.8, -f[3] * k / 2, f[2] * k, f[3] * k); ctx.restore(); }
     const br = u.act[N + '_celestial_beam'];
     for (const b of v.beams) { const f = A.frameAt(Object.assign({}, br, { loop: true }), 135 + (b.t * TK) % 270), L = Math.hypot(b.x1 - b.x, b.y1 - b.y), h = HH() * 0.9, a = Math.min(1, (b.life - b.t) / 8, b.t / 3);
@@ -198,10 +250,11 @@
   const DK = { name: '白九尾', sub: '狐路的主人', unit: 'b_kyubi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R03_07'], extra: ['b_kyubi_h'],
     actors: [{ id: N, name: '白九尾', size: 1.25, moves: [] }], mv: MV, director, idle, underBody, drawUnder, drawOver,
     init(enc) { enc.v = { ph: 1, tails: 9, cd: { clone: S(6) }, proj: [], beams: [], clones: [], foxes: [], boom: [], stakes: [], stone: null, mist: null, ring: null, charm: 0, t: 0 }; enc.cd = S(1.2); A.load('b_kyubi_h'); A.load('b_kyubi'); },
-    finish(enc) { killClones(enc, true); const v = enc.v; for (const f of (v.foxes || []).slice()) killFox(enc, f, true); v.proj = []; v.beams = []; v.ring = null; v.mist = null; v.stone = null; v.stakes = []; },
+    finish(enc) { killClones(enc, true); const v = enc.v; for (const f of (v.foxes || []).slice()) killFox(enc, f, true); v.proj = []; v.beams = []; v.ring = null; v.mist = null; v.vort = null; v.sh = null; v.stone = null; v.stakes = []; },
     preDamage(e, big) { const enc = e.enc, v = enc.v; if (e.sfox) { killFox(enc, e); return true; }
       if (e.clone) { if (e.st === 'dead') return true; e.st = 'dead'; e.alpha = 0; v.clones = v.clones.filter(c => c !== e); smoke(real(enc), e.x, e.y); v.boom.push({ x: e.x, y: e.y, t: 0 }); circle(e.x, e.y, HH() * 1.4, S(0.25)); G.UI.toast('是分身！'); if (!v.clones.length) real(enc).nobar = 0; return true; }
       if (v.clones.length && !v.tama) { killClones(enc); G.UI.toast('識破真身！'); }
+      const sh = v.sh, u = HU(); if (sh && sh.rel < 0 && u && sh.t * TK > segD(u.act.kh_slife, 0) * 0.6) { sh.flash = 6; if (--sh.hp <= 0) { sh.rel = 0; G.UI.toast('狐火護盾碎了！'); } return true; }   // r3.294.0 護盾擋下
       return false; } };
   DK.stage = { names: ['九尾', '白九尾'], unit: 'b_kyubi_h', cn: 'kyubih_idle_right3q', hk: 1.1, after: () => !!G.SAVE.data.flags.boss_W_R03_07 };
   B.reg('kyubi', DK);
