@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.297.0  (2026-12-01)　出兵欄一次 3 種＋「下一批」切換（槍盾弓／鐵砲忍者武者），未解鎖顯示鎖頭、點了提示解鎖方式；拿掉「編成」
+ * Version : r3.297.1  (2026-12-01)　出兵欄第 4 格只留 ⇄ 圖示，拿掉下方文字
+ * 舊版    : r3.297.0  (2026-12-01)　出兵欄一次 3 種＋「下一批」切換（槍盾弓／鐵砲忍者武者），未解鎖顯示鎖頭、點了提示解鎖方式；拿掉「編成」
  * 舊版    : r3.296.0  (2026-12-01)　軍備成長說明改白話（每升一級：…／每 3 級開戰多強化一次：…）
  * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過合戰事件
  * 舊版    : r3.275.1  (2026-12-01)　軍奉行軍備改和紙、漆木鈕；改在所有 HUD 之後畫
@@ -554,7 +555,7 @@
     const sz = 42, y = py + 36;
     c.edit = false;
     { const x = px + 8 + 3 * 52, n = Math.ceil(UK.length / 3); ctx.fillStyle = 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
-      G.txt('⇄', x + sz / 2, y + sz / 2 + 1, 18, '#f3d98a', 'center', G.FONT_S, 900); G.txt('下一批 ' + (K.pg + 1) + '/' + n, x + sz / 2, y + sz + 7, 10, '#f3d98a', 'center', G.FONT, 800); btn(x, y, sz, sz, () => { K.pg = (K.pg + 1) % n; }); }
+      G.txt('⇄', x + sz / 2, y + sz / 2 + 1, 18, '#f3d98a', 'center', G.FONT_S, 900); btn(x, y, sz, sz, () => { K.pg = (K.pg + 1) % n; }); }
     L.forEach((k, j) => { const U = UNIT[k], x = px + 8 + j * 52, cd = c.cdU[k] || 0, ul = ulv(c, k), uc = uCost(ul), lk = !unlocked(k), ok = !lk && (up ? (ul < UMAX && c.rice >= uc) : (c.rice >= U.cost && cd <= 0));
       ctx.fillStyle = c.edit ? 'rgba(120,80,30,.9)' : up ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2 - 3, 0, 6.283); ctx.clip(); icon(U.ico, x + 3, y + 3, sz - 6, sz - 6, ok ? 1 : lk ? 0.25 : 0.4); if (lk) G.txt('🔒', x + sz / 2, y + sz / 2 + 1, 16, '#f3e8d2', 'center');
