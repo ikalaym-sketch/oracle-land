@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.267.0  (2026-11-30)　淪陷演出：戰損背景從第一批亡者上岸，改到守軍撤退、結界合起時才換
+ * Version : r3.284.0  (2026-12-01)　出雲最深處見晴明改成劇情優先：不必先打倒晴明
+ * 舊版    : r3.267.0  (2026-11-30)　淪陷演出：戰損背景從第一批亡者上岸，改到守軍撤退、結界合起時才換
  * 舊版    : r3.161.0  (2026-11-27)　r3.161.0：舊存檔（已進第 12 章）一併標記重建完成、妖怪頭目已搬進城
  * 舊版    : r3.160.0  (2026-11-27)　r3.160.0：舊存檔（已進第 12 章）一併標記南、東據點已攻下
  * 舊版    : r3.159.0  (2026-11-27)
@@ -253,7 +254,12 @@
       say('安倍晴明', '（遞出一張符）正九字。貼在牆的正中央，我寫的字會把他的字一個一個翻回來。'), say('安倍晴明', '……巫女，你的手。'), 雪('（把手藏到身後）……沒事。'),
       say('安倍晴明', '你撐不了多久。快去。'), act(() => { F().hw_ofuda = 1; G.SAVE.markDirty(); G.UI.banner('獲得　晴明的破邪符', '貼在兩岸城的妖氣牆上'); })], done);
   function w5b(q, done) { seimei(done); }
-  function w5c(q, done) { const go = () => { if (SC.id !== 'D_IZUMO_04') return; if (!IZ() || G.E.some(e => e.bb && e.hp > 0) || G.DLG.active()) return G.STORY.later(60, go); seimei(done); }; go(); }
+  function w5c(q, done) { let st = null;   /* r3.284.0：劇情優先——不必先打倒晴明；晴明站在殿前直接對話（193 擋下這一趟的頭目） */
+    const put = () => { const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2], p = (SC.snap && SC.snap(c[0] + 120, c[1], 'open', 160)) || [c[0] + 120, c[1]];
+      st = { anim: 'b_seimei', hk: 1.0, nat: 1, name: '安倍晴明', x: p[0], y: p[1], face: -1, _jw: 1 }; G.NPC.push(st); };
+    const go = () => { if (SC.id !== 'D_IZUMO_04') return; if (G.E.some(e => e.bb && e.hp > 0) || G.DLG.active()) return G.STORY.later(60, go); if (!st && !IZ()) put();
+      const first = IZ() ? [] : [say('安倍晴明', '（轉過身）不用拔刀。今天，你們不是來跟我比試的。'), say('安倍晴明', '比試，等這件事了結再說。')];
+      if (first.length) G.DLG.start(first, () => seimei(done)); else seimei(done); }; if (G.BOSS && G.BOSS.load) Promise.resolve(G.BOSS.load('seimei')).catch(() => 0); go(); }
 
   /* ======================= 十一、W6　反擊開始 ======================= */
   function w6a(q, done) { H.x = 812; H.y = 890; H.face = -1; G.DLG.start([

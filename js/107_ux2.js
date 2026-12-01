@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.283.0  (2026-12-01)　任務頁新增「古約」分頁
+ * Version : r3.284.0  (2026-12-01)　拿掉任務頁的古約分頁（改成文也的對話選項）
+ * 舊版    : r3.283.0  (2026-12-01)　任務頁新增「古約」分頁
  * 舊版    : r3.277.1  (2026-12-01)　劇情章節的主線也列進任務（任務頁、右上面板）
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：任務分類改下拉選單、上方列固定中字
  * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：任務頁加「可接」分頁（心事排最前；內容在 163_heart）
@@ -35,18 +36,17 @@
   /* ---------- 2. 任務頁分頁 ---------- */
   if (!M || !M.PAGE || !M.PAGE['任務'] || !Q) return;
   const started = q => !!((G.SAVE.data.qs || {})[q.id]), done = q => Q.isDone(q.id), cur = () => (G.HUB && G.HUB.cur ? G.HUB.cur() : 1);
-  const TABS = [['ch', '本章', q => !done(q) && q.ch === cur()], ['main', '主線', q => q.main && !done(q)], ['side', '支線・委託', q => !q.main && !done(q)], ['done', '已完成', q => done(q)], ['open', '可接', q => false], ['kobun', '古約', q => false]];   /* r3.283.0：古約分頁（192） */   /* r3.215.0：加「可接」 */
+  const TABS = [['ch', '本章', q => !done(q) && q.ch === cur()], ['main', '主線', q => q.main && !done(q)], ['side', '支線・委託', q => !q.main && !done(q)], ['done', '已完成', q => done(q)], ['open', '可接', q => false]];   /* r3.215.0：加「可接」 */
   const ty0 = (y, TH) => y + 8 + TH + 8;
   const pg0 = M.PAGE['任務']; M.PAGE['任務'] = function (x, y, w, h) { const d = G.RPG.d(), tab = TABS.find(t => t[0] === d.qtab) || TABS[0], fs = G.FS(), TH = 30, c = G.ctx, C = G.C, U = M.ui;
     const all = Q.L.filter(started), L0 = Q.L, fold = d.qfold = d.qfold || {}, f0 = Object.assign({}, fold), tx0 = G.txt;
     Q.L = L0.filter(tab[2]); if (tab[0] === 'ch') for (const k in fold) fold[k] = false;   // 本章：不收合
-    const EMP = { ch: '這一章的任務都完成了，看看「主線」或「支線・委託」。', main: '主線都完成了。', side: '目前沒有進行中的支線或委託。', done: '還沒有完成的任務。', open: '', kobun: '' };
-    G.txt = function (t) { if (typeof t === 'string') { if (t.indexOf('點任務右側') === 0) return; if (t.indexOf('目前沒有任務') === 0 && (all.length || tab[0] === 'open' || tab[0] === 'kobun')) { arguments[0] = EMP[tab[0]]; } } return tx0.apply(this, arguments); };   // 原本的說明文字讓位給分頁
+    const EMP = { ch: '這一章的任務都完成了，看看「主線」或「支線・委託」。', main: '主線都完成了。', side: '目前沒有進行中的支線或委託。', done: '還沒有完成的任務。', open: '' };
+    G.txt = function (t) { if (typeof t === 'string') { if (t.indexOf('點任務右側') === 0) return; if (t.indexOf('目前沒有任務') === 0 && (all.length || tab[0] === 'open')) { arguments[0] = EMP[tab[0]]; } } return tx0.apply(this, arguments); };   // 原本的說明文字讓位給分頁
     try { pg0.call(this, x, y, w, h); } finally { G.txt = tx0; Q.L = L0; if (tab[0] === 'ch') { for (const k in fold) delete fold[k]; Object.assign(fold, f0); } }
     if (tab[0] === 'open' && G.HEART) { const top = ty0(y, TH); G.HEART.openPage(x, top, w, y + h - top - 6); }
-    if (tab[0] === 'kobun' && G.KOBUN) { const top = ty0(y, TH); G.KOBUN.page(x, top, w, y + h - top - 6); }
     const bx0 = x + 216, tw = Math.min(118, (w - 228 - 24) / 5), ty = y + 8;   /* 分頁放在「自動追蹤／關閉指引」右邊同一列 */
-    const labs = TABS.map(([k, n, f]) => n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : k === 'kobun' ? (G.KOBUN ? G.KOBUN.count() : 0) : all.filter(f).length)), ci = TABS.indexOf(tab);   /* r3.274.1：分類改下拉選單（介面上不攤開一排） */
+    const labs = TABS.map(([k, n, f]) => n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length)), ci = TABS.indexOf(tab);   /* r3.274.1：分類改下拉選單（介面上不攤開一排） */
     if (G.UIV2) G.UIV2.dropdown('qtab', bx0, ty, Math.min(170, w - 228), TH, '分類', labs, ci, i => { d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); }); };
 })();
 /* ---------- r3.277.1：劇情章節（第 1 章等用劇情腳本推進、沒有任務資料）的主線也列進任務 ----------
