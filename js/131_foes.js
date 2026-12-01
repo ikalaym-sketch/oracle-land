@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * Version : r3.296.0  (2026-12-01)　頭目血條左上不再顯示分級文字（中頭目／隱藏頭目…），只留屬性圖示
+ * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：新敵人分類（陰陽大將、黑符陰陽師、道摩兵、朱鷺、玄朔）
  * 舊版    : r3.252.0  (2026-11-28)　r3.252.0：遠程敵人的箭縮到約半個身高、光痕跟著縮；箭的角度改成實際飛行方向
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：遠程單發出手放慢
@@ -175,6 +176,6 @@
   const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); const enc = B && B.enc; if (!enc || enc.done || G.mode !== 'play' || !enc.units) return; const c = G.ctx;
     const w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2, y = G.SAFE.t + 58 * G.FS(), n = enc.units.length,   /* r3.146.0：跟著頭目血條移到上方 */ gap = 6, sw = (w - gap * (n - 1)) / n;
     enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = x + i * (sw + gap); c.fillStyle = 'rgba(10,6,6,.8)'; c.fillRect(sx - 1, y + 6, sw + 2, 4); c.fillStyle = G.t < (e._brkT || 0) ? '#fff2b0' : '#e3b84a'; c.fillRect(sx, y + 7, sw * Math.max(0, e._tg) / e._tgm, 2); });
-    const tl = TIER[enc.tier] || '', ic = enc.fel && G.ICO && G.ICO.drawC('ico_el_' + enc.fel, x + 7, y - 10 * G.FS(), 15) ? 17 : 0; if (tl) G.txt(tl + (enc.fel ? '・' + ELN[enc.fel] : ''), x + ic, y - 10 * G.FS(), 10, '#cdbfa6', 'left'); };
+    const tl = TIER[enc.tier] || '', ic = enc.fel && G.ICO && G.ICO.drawC('ico_el_' + enc.fel, x + 7, y - 10 * G.FS(), 15) ? 17 : 0; /* r3.296.0：不再顯示頭目分級文字（中頭目／隱藏頭目…），只留屬性圖示 */ void tl; };
   G.FOES = { WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
 })();

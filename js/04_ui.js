@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.265.0  (2026-11-30)　軍備浮層開著時觸控只給浮層，不點穿到底下的按鈕
+ * Version : r3.296.0  (2026-12-01)　左上區域標籤：副本只顯示一個難度（不再普通＋普通）、合戰不顯示（有自己的戰況列）、頭目戰中不顯示安全區
+ * 舊版    : r3.265.0  (2026-11-30)　軍備浮層開著時觸控只給浮層，不點穿到底下的按鈕
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：普攻鍵上方不再顯示段數
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：右下角按鍵位置可調（五段，越後面越密、越靠角落）
  * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：戰鬥中的橫幅縮成上方小牌
@@ -165,8 +166,11 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     bar(x0 + 52, y0 + 31, bw, 3, rd.exp / G.RPG.needNow(), '#a88a3a', '#f0d27a');
     bar(x0 + 52, y0 + 38, bw * 0.6, 4, rd.qi / 100, '#c06a8a', '#ffc0d6'); if (rd.qi >= 100) G.txt('氣滿', x0 + 58 + bw * 0.6, y0 + 40, 9, '#ffc0d6', 'left', G.FONT, 900);
     { const d = G.SC.def || {}, df = G.SAVE.data.diff, safe = (d.safe || d.town) && !(G.TRAIN && G.TRAIN.on);   // r3.19.1：地圖等級與難度
-      const gd = G.GDIFF ? G.GDIFF.cur() : null, tag = G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? '安全區' : '區域 Lv ' + (G.FOEAI ? G.FOEAI.lvOf() : (d.lv || 1)) + '　難度 ' + (gd ? gd.n : '普通') + (df ? '＋' + df.n : '');   /* r3.146.0：原「敵 Lv・普通」看不懂 */   /* r3.32.0：全遊戲難度＋副本難度 */ ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const tw2 = ctx.measureText(tag).width + 14;
-      ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(x0 + 52, y0 + 46, tw2, 16, 8); ctx.fill(); G.txt(tag, x0 + 59, y0 + 54.5, 10, safe ? '#8fd38f' : gd && gd.n !== '普通' ? gd.c : df ? df.c : C.sub, 'left', G.FONT, 700); }
+      /* r3.296.0：合戰有自己的上方戰況列，不再顯示區域等級；副本難度蓋過全遊戲難度（不再「普通＋普通」）；頭目戰中不顯示「安全區」 */
+      const gd = G.GDIFF ? G.GDIFF.cur() : null, war = G.EV && G.EV.cur && G.EV.cur.war ? G.EV.cur : null, inBoss = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done), dn = df ? df : gd,
+        tag = war ? '' : G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? (inBoss ? '' : '安全區') : '區域 Lv ' + (war && war.lv ? war.lv : G.FOEAI ? G.FOEAI.lvOf() : (d.lv || 1)) + '　難度 ' + (dn ? dn.n : '普通');
+      if (tag) {   /* r3.146.0：原「敵 Lv・普通」看不懂 */   /* r3.32.0：全遊戲難度＋副本難度 */ ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const tw2 = ctx.measureText(tag).width + 14;
+      ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(x0 + 52, y0 + 46, tw2, 16, 8); ctx.fill(); G.txt(tag, x0 + 59, y0 + 54.5, 10, safe ? '#8fd38f' : df ? df.c : gd && gd.n !== '普通' ? gd.c : C.sub, 'left', G.FONT, 700); } }
     const obj = G.HUD2 ? null : G.STORY.objective();   // r3.168.0：任務改在右上面板
     if (obj) { ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`; const mw = B.zoom.x - 8 - (x0 + 250) - 30; let ob = obj; while (ob.length > 6 && ctx.measureText(ob).width > mw) ob = ob.slice(0, -2) + '…';   /* r3.21.0：太長截斷，不壓血條 */
       const obj2 = ob, ow = ctx.measureText(ob).width + 30, ox = Math.min(B.zoom.x - ow - 8, Math.max((G.LW - ow) / 2, x0 + 250));

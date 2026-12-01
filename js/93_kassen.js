@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.277.1  (2026-12-01)　只問主線時略過合戰事件
+ * Version : r3.296.0  (2026-12-01)　軍備成長說明改白話（每升一級：…／每 3 級開戰多強化一次：…）
+ * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過合戰事件
  * 舊版    : r3.275.1  (2026-12-01)　軍奉行軍備改和紙、漆木鈕；改在所有 HUD 之後畫
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：月夜城精英由封務眾帶隊（第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護大將）
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩方總大將改用陰陽大將新圖
@@ -675,9 +676,9 @@
   function wrapT(t, x, y, mw, sz, col, wt, lh) { ctx.font = `${wt || 500} ${sz * G.FS()}px ${G.FONT}`; const L = G.wrap(t, mw); L.forEach((l, i) => G.txt(l, x, y + i * lh, sz, col, 'left', G.FONT, wt || 500)); return y + L.length * lh; }
   function itemsOf(tab, s) {
     if (tab === 0) return UK.map(k => { const U = UNIT[k], L = lvU(k), ok = unlocked(k); return { k, n: U.n, L, max: 10, ok, ico: U.ico, lock: '第 ' + U.p + ' 章後或兵種書',
-      role: ugOf(k).r + '・一隊 ' + (4 + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)) + ' 人', grow: '每級 ×2：' + ugTxt(k), tr: TRAIT[k].map((t, i) => [TL[i], t]), g: 2000 * L, m: 50 * L,
+      role: ugOf(k).r + '・一隊 ' + (4 + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)) + ' 人', grow: '每升一級：' + ugTxt(k).replace(/(\d+)%/g, (m, n) => (n * 2) + '%'), tr: TRAIT[k].map((t, i) => [TL[i], t]), g: 2000 * L, m: 50 * L,
       up: () => { s.lv[k] = L + 1; const ti = TL.indexOf(L + 1); return U.n + ' 升到 Lv' + (L + 1) + (ti >= 0 ? '：學會「' + TRAIT[k][ti].split('：')[0] + '」' : ''); } }; });
-    if (tab === 1) return DK.map(k => { const D = DEF[k], L = lvD(k); return { k, n: D.n, L, max: 10, ok: true, role: BG[k].r, grow: '每 3 級＝戰中強化 1 級：' + bgTxt(k), tr: FEAT[k].map((t, i) => [FL[i], t]), g: 1500 * L, m: 40 * L,
+    if (tab === 1) return DK.map(k => { const D = DEF[k], L = lvD(k); return { k, n: D.n, L, max: 10, ok: true, role: BG[k].r, grow: '每 3 級開戰多強化一次：' + bgTxt(k), tr: FEAT[k].map((t, i) => [FL[i], t]), g: 1500 * L, m: 40 * L,
       up: () => { s.dl[k] = L + 1; const ti = FL.indexOf(L + 1); return D.n + ' 升到 Lv' + (L + 1) + (ti >= 0 ? '：' + FEAT[k][ti] : ''); } }; });
     s.up = s.up || {}; return GK.map(k => { const D = GU[k], L = gu(k); return { k, n: D.n, L, max: GMAX, ok: true, role: '本陣永久強化', grow: '每級：' + D.d, tr: GUF[k].map((t, i) => [[3, 5][i], t]), g: 2500 * (L + 1), m: 60 * (L + 1),
       up: () => { s.up[k] = L + 1; return D.n + ' 升到 Lv' + (L + 1); } }; }); }

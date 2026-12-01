@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示（圖集繪製）
+ * Version : r3.296.0  (2026-12-01)　頭目血條：只有一隻且同名時不再重複顯示名字
+ * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示（圖集繪製）
  * 舊版    : r3.265.0  (2026-11-30)　階段鎖血 D.floor（取代各王墊十億的寫法，連鎖命中不再殘留→打不死）；頭目血條比例夾 0～1
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：頭目沒出招時不再原地左右掉頭：起步／停下遲滯、調站位面向主角、轉身延遲 0.2 秒
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：頭目血條移到畫面上方中央
@@ -413,7 +414,7 @@
     const n = enc.units.length, gap = 6, sw = (w - gap * (n - 1)) / n;
     enc.units.forEach((e, i) => { const sx = x + i * (sw + gap); ctx.fillStyle = 'rgba(10,6,6,.8)'; ctx.fillRect(sx - 1, y - 1, sw + 2, 8);
       ctx.fillStyle = e.st === 'dead' ? '#555' : G.C.red; ctx.fillRect(sx, y, sw * G.hpR(e), 6);   /* r3.265.0：比例夾在 0～1，血條不超框 */
-      G.txt(e.name + (e.broken ? '（破鎌）' : ''), sx + sw / 2, y + 8 + 9 * G.FS(), 10, e.st === 'dead' ? '#888' : '#eadfc8', 'center'); });
+      if (n > 1 || e.name !== enc.name || e.broken) G.txt(e.name + (e.broken ? '（破鎌）' : ''), sx + sw / 2, y + 8 + 9 * G.FS(), 10, e.st === 'dead' ? '#888' : '#eadfc8', 'center'); });
     if (enc.stock < 3) G.txt('藥 ×' + enc.stock, x + w + 26, y + 3, 10, '#c9e7a8', 'center');
   }
 })();
