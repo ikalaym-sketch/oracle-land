@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.278.1  (2026-12-01)　劇情批次 A：用詞與知情範圍修正
+ * Version : r3.279.0  (2026-12-01)　劇情批次 B：動機與地理銜接、演出補強、玉的去向、結局最後一幕；換行時標點不放行首
+ * 舊版    : r3.278.1  (2026-12-01)　劇情批次 A：用詞與知情範圍修正
  * 舊版    : r3.278.0  (2026-12-01)　屬性圖示、UI40、兩岸城站位、玉銘
  * 舊版    : r3.277.3  (2026-12-01)　素材格只放名字
  * 舊版    : r3.277.2  (2026-12-01)　戰鬥受傷、夥伴頁整理
@@ -247,7 +248,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.278.1',
+  VER: 'r3.279.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 222 }]   /* r3.168.0：近再拉近約 13%（255→222） */,   // r3.19.2：三段再拉近 15%
@@ -278,7 +279,7 @@ window.G = {
   G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
-  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };
+  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { if (line.length > 1 && '，。、！？；：）」』…—'.includes(ch)) { out.push(line.slice(0, -1)); line = line.slice(-1) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去 */ if (line) out.push(line); return out; };
   G.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   G.backdrop = (img, dark) => { const s = Math.max(G.LW / img.width, G.LH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, (G.LW - w) / 2, (G.LH - h) / 2, w, h); if (dark) G.veil(dark); };
 
