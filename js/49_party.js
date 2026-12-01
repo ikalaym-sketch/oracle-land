@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.296.0  (2026-12-01)　夥伴倒下的「扶起 %」只在主角靠近或正在扶時顯示
+ * Version : r3.301.0  (2026-12-01)　夥伴自動回血：附近沒敵人 3 秒後每秒 2%，城鎮／安全區每秒 10%
+ * 舊版    : r3.296.0  (2026-12-01)　夥伴倒下的「扶起 %」只在主角靠近或正在扶時顯示
  * 舊版    : r3.289.0  (2026-12-01)　嘲諷中的夥伴在旁邊，一般妖怪馬上換目標（原本鎖定主角要等 3 秒）
  * 舊版    : r3.277.2  (2026-12-01)　沒有夥伴出戰時清掉夥伴留下的擋格、霸體、護陣（原本一直不掉血、不會被擊退）
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：夥伴戰鬥中調位置不再原地左右掉頭（面向敵人、左右差很小不轉、轉身延遲 0.2 秒）
@@ -180,6 +181,10 @@
   PY.step = function () { if (!PY.list.length) { PY.hg = null; PY.armorT = 0; PY.healWin = 0; if (PY.zones.length) PY.zones.length = 0; return; } tick++;   /* r3.277.2：沒有夥伴出戰時，夥伴留下的擋格、霸體、護陣立刻清掉（原本不會倒數，主角一直不掉血） */
     const hv = hx0 === null ? 0 : Math.hypot(H.x - hx0, H.y - hy0); hx0 = H.x; hy0 = H.y; PY.hv = hv > 40 ? 0 : PY.hv * 0.7 + hv * 0.3;   // 主角實際移速（平滑；換場瞬移不算）
     for (const P of PY.list) { try { step(P); } catch (x) { err('step ' + P.id, x); } }
+    /* r3.301.0：夥伴自動回血——附近 420 內沒有敵人超過 3 秒：每秒 2%；城鎮／安全區：每秒 10% */
+    if (tick % 60 === 0) { const d = G.SC.def || {}, safe = !!(d.safe || d.town); for (const P of PY.list) { if (P.st === 'down' || P.hp >= P.hpMax) continue;
+        const calm = !G.E.some(e => alive(e) && !e.wo && dist(e, P) < 420); P._calm = calm ? (P._calm || 0) + 1 : 0;
+        if (safe || P._calm >= 3) P.hp = Math.min(P.hpMax, P.hp + P.hpMax * (safe ? 0.10 : 0.02)); } }
     for (let i = PY.pend.length - 1; i >= 0; i--) { const q = PY.pend[i]; if (--q.n > 0) continue; PY.pend.splice(i, 1); if (q.P.st !== 'down' && PY.list.includes(q.P)) try { G.PEV.run(q.P, q.ev, q.c); } catch (x) { err('pend', x); } }
     try { G.PEV.stepWorld(); } catch (x) { err('world', x); } };
 

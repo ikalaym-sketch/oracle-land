@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.299.0  (2026-12-01)　左下面板重排放大（資訊列＋指揮＋出兵平均分布＋軍令道具，最多 1.12 倍）；士兵走位自然化（G.troopWalk）；本陣大旗家徽對準白圈
+ * Version : r3.301.0  (2026-12-01)　篝火也替主角、夥伴回血；突擊時附近沒敵兵就往敵方建築推進（大砲等）；敵方大砲射程 700
+ * 舊版    : r3.299.0  (2026-12-01)　左下面板重排放大（資訊列＋指揮＋出兵平均分布＋軍令道具，最多 1.12 倍）；士兵走位自然化（G.troopWalk）；本陣大旗家徽對準白圈
  * 舊版    : r3.298.2  (2026-12-01)　我方「武者」改用一般武士圖（原本用影武者，和敵方赤備武者大將同一張）
  * 舊版    : r3.298.1  (2026-12-01)　合戰：我方與敵方弓、鐵砲從放箭點、槍口射出，出手時間對齊放箭格
  * 舊版    : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播、鐵砲冷卻時播裝填（三段擊跟著變快）
@@ -306,7 +307,7 @@
       else { e.mv = 0; if (pushers && (e.hitT = (e.hitT || 0) + 1) % 120 === 0) { B.hurt(c.bhpMax * 0.04 * (1 + c.diff * 0.15), e); SC.shake = 3; G.FX.push({ k: 'dust', x: B.x, y: B.y + 10, t: 0, life: 20 }); } } }
     else if (e.wo === 'cart') { const dx = B.x - e.x, dy = B.y - e.y, d = Math.hypot(dx, dy); e.face = Math.sign(dx) || 1; if (d > 260) { e.x += dx / d * 0.38; e.y += dy / d * 0.38; e.mv = 1; } else e.mv = 0;
       for (const q of G.E) if (q.cart === e && q.st === 'walk' && !(q.kt && q.kt === null)) { /* 鐵砲兵跟在車後 */ if (d > 260 && Math.hypot(q.x - e.x, q.y - e.y) > 50) { q.x += (e.x - e.face * 55 - q.x) * 0.08; q.y += (e.y + (q.y > e.y ? 18 : -18) - q.y) * 0.08; } } }
-    else if (e.wo === 'ecannon') { e.face = -1; if ((e.fT = (e.fT || 200) - 1) <= 0) { e.fT = 360 - c.diff * 40; const L = [H].concat(c.units.filter(u => u.hp > 0), c.st.filter(b => b.hp > 0)); const t = Math.random() < 0.55 ? H : rnd(L);
+    else if (e.wo === 'ecannon') { e.face = -1; if ((e.fT = (e.fT || 200) - 1) <= 0) { e.fT = 360 - c.diff * 40; const inR = o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 700, L = [H].concat(c.units.filter(u => u.hp > 0), c.st.filter(b => b.hp > 0)).filter(inR); if (!L.length) { e.fT = 60; return; } const t = inR(H) && Math.random() < 0.55 ? H : rnd(L);   /* r3.301.0：射程 700 */
         const tx = t.x + R(-30, 30), ty = t.y + R(-12, 12); c.fx.push({ k: 'warn', x: tx, y: ty, t: 0, life: 75, done: () => blast(c, tx, ty, e) }); VX.s2('fx_muzzle_big', { x: e.x - 50, y: e.y - 30, k: 0.9, life: 16 }); } } }
   function blast(c, x, y, src) { VX.s2('fx_blast', { x, y, k: 1.4, life: 30 }); SC.shake = Math.max(SC.shake || 0, 2); const r = 75;
     if (Math.hypot(H.x - x, (H.y - y) * 1.5) < r) G.hurtHero(refAtk(c) * 2.2, x);
@@ -341,7 +342,10 @@
   function targetFor(c, u) { let best = null, bd = 1e9; const ninjaPri = u.k === 'ninja';
     for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.delay > 0 || (e.type === 'ninja' && !revealed(c, e) && !(wallN(e) && u.U.rg)) || (wallN(e) && !u.U.rg)) continue; let d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4);
       if (ninjaPri && e.wo && e.wo !== 'ecannon') d -= 600; if (e.wo === 'ladder' && !ninjaPri) d += 300; if (d < bd) { bd = d; best = e; } }
-    return bd < 650 ? best : null; }
+    if (bd < 650) return best;
+    /* r3.301.0：「突擊」時附近沒有敵兵 → 往敵方建築推進（大砲、破城槌、雲梯…；之後的箭樓、城門同規則） */
+    if ((u.sq && u.sq.ord || 'atk') === 'atk') { let bo = null, bod = 1e9; for (const e of G.E) { if (!e.kz || !e.wo || e.st === 'dead' || e.wo === 'ladder' && !u.U.rg && wallN(e)) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d < bod) { bod = d; bo = e; } } if (bo) return bo; }
+    return null; }
   function stepUnits(c) { const done = c.done;
     for (const u of c.units) { u.t++; if (u.fl > 0) u.fl--; if (u.inv > 0) u.inv--; if (u.alpha < 1 && u.hp > 0) u.alpha = Math.min(1, u.alpha + 0.06);
       if (u.st === 'dead') { u.alpha = Math.max(0, 1 - u.t / 50); continue; }
@@ -437,6 +441,8 @@
     if (c.t % 60 === 0) for (const b of c.st) if (b.k === 'brazier' && b.hp > 0) { const r = braR(b), k = adj(b) * bgK('brazier', 'heal', b.up);
       if (DL('brazier', 10)) for (const e of G.E) if (e.kz && e.st !== 'dead' && !e.wo && !e.boss && Math.hypot(e.x - b.x, e.y - b.y) < r * 0.8 && Math.random() < 0.5) e.stun = Math.max(e.stun || 0, 45);   // r3.56.0：篝火每秒回血
       for (const u of c.units) if (u.hp > 0 && Math.hypot(u.x - b.x, u.y - b.y) < r) { if (u.hp < u.hpMax) healMote(u.x, u.y); u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.01 * k); }
+      if (H.hp > 0 && H.hp < H.hpMax && Math.hypot(H.x - b.x, H.y - b.y) < r) { healMote(H.x, H.y); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * k); }   /* r3.301.0：主角、夥伴也回血 */
+      if (G.PARTY) for (const P of G.PARTY.list) if (P.st !== 'down' && P.hp < P.hpMax && Math.hypot(P.x - b.x, P.y - b.y) < r) { healMote(P.x, P.y); P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.01 * k); }
       if (Math.hypot(H.x - b.x, H.y - b.y) < r) { if (H.hp < H.hpMax) healMote(H.x, H.y); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.005 * k); } }
     if (c.t % 60 === 30 && DL('bamboo', 10)) for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0) for (const u of c.units) if (u.hp > 0 && u.hp < u.hpMax && Math.abs(u.x - b.x) < 120 && Math.abs(u.y - b.y) < 40) { healMote(u.x, u.y); u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.01 * bgK('bamboo', 'hp', b.up)); } }
   function stepBags(c) { for (const b of c.bags) { b.t++; if (!b.got && Math.hypot(H.x - b.x, (H.y - b.y) * 1.5) < 42) { if (b.it) { if (c.items.length >= 3) { if (b.t % 90 === 1) G.UI.toast('合戰道具已滿（最多 3 個）'); continue; } b.got = 1; c.items.push(b.it); G.NUMS.push({ x: b.x, y: b.y - 30, v: ITEM[b.it].n, t: 0 }); continue; }
@@ -733,6 +739,7 @@
     G.txt('費用　錢 ' + it.g + '・軍功 ' + it.m, cx + 14, bot - 22, 12, poor ? '#e07a6a' : '#f3d98a', 'left', G.FONT, 800);
     button(cx + cw - 14 - Math.min(110, bw), bot - 38, Math.min(110, bw), 32, '升級', () => { if (!it.ok) return G.UI.toast('尚未開放：' + it.lock); if (d.gold < it.g || (s.gk || 0) < it.m) return G.UI.toast('錢或軍功不足');
       d.gold -= it.g; s.gk -= it.m; const msg = it.up(); G.SAVE.markDirty(); G.UI.toast(msg); }, false, !it.ok || poor); }
+  K.dbg = { early: c => early(c), spawnObj: (c, k, x, y, hp) => spawnObj(c, k, x, y, hp) };   /* 測試用 */
   K.late = () => { if (!K._late) return; K._late = 0; if (K.menu && K.menu.k === 'bugyo') bugyoMenu(); };
   function bugyoMenu() { const s = KS(), d = G.RPG.d(), w = Math.min(760, G.LW - 30), h = Math.min(420, G.LH - 24), x = (G.LW - w) / 2, y = (G.LH - h) / 2, tab = K.menu.tab | 0;
     ctx.fillStyle = 'rgba(8,6,8,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); const UV = G.UIV2; if (UV) UV.begin(); try { bugyoBody(s, d, w, h, x, y, tab); } finally { if (UV) UV.end(); } }   /* r3.275.1：軍備改和紙（188 反色） */

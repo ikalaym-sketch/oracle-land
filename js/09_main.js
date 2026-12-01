@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.300.0  (2026-12-01)　首頁按鈕移到右側由上到下（膠囊、主要按鈕金色），標題移左；全破後多「冒險模式」（準備中）與「回憶」（結局圖鑑、神諭之地記）
+ * Version : r3.301.0  (2026-12-01)　首頁按鈕改細長方形（高 40、寬 220、小圓角）
+ * 舊版    : r3.300.0  (2026-12-01)　首頁按鈕移到右側由上到下（膠囊、主要按鈕金色），標題移左；全破後多「冒險模式」（準備中）與「回憶」（結局圖鑑、神諭之地記）
  * 舊版    : r3.265.0  (2026-11-30)　標題「從頭開始」移到上方、「繼續旅程」在下，兩鍵同選單配色；有存檔時從頭開始先跳確認框（列章節、等級），覆寫前備份舊存檔
  * 舊版    : r3.138.0  (2026-11-27)　r3.138.0：首頁背景改富士山頂（title_bg）、標語改寫
  * 舊版    : r3.19.1  （r3.19.1：開始畫面按鈕同字級、副標改故事大綱）
@@ -32,7 +33,7 @@
   };
   /* r3.300.0：按鈕改右側由上到下（左邊留給首頁圖）；全破後多「冒險模式」（準備中）與「回憶」 */
   const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
-  function layoutTitle() { const w = Math.min(250, G.LW * 0.3), h = 46, gap = 12, x = G.LW - G.SAFE.r - 28 - w;
+  function layoutTitle() { const w = Math.min(220, G.LW * 0.27), h = 40, gap = 10, x = G.LW - G.SAFE.r - 28 - w;
     const L = hasSave ? [{ n: '繼續旅程', f: cont, main: 1 }, { n: '從頭開始', f: ask }] : [{ n: '開始旅程', f: fresh, main: 1 }];
     if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '回憶', f: openMemo });
     const y0 = Math.max(56 + G.SAFE.t, (G.LH - (L.length * h + (L.length - 1) * gap)) / 2 + 16);
@@ -87,7 +88,7 @@
     G.backdrop(G.IMG.title_bg || G.IMG.W_R01_04, 0.35);   // r3.138.0：首頁背景改富士山頂
     const g = ctx.createLinearGradient(0, G.LH * 0.4, 0, G.LH); g.addColorStop(0, 'rgba(8,5,8,0)'); g.addColorStop(1, 'rgba(8,5,8,.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH);
     if (memo) return drawMemo();
-    const lx = (G.LW - Math.min(250, G.LW * 0.3) - 40) / 2;   /* r3.300.0：標題放左側（右側是按鈕） */
+    const lx = (G.LW - Math.min(220, G.LW * 0.27) - 40) / 2;   /* r3.300.0：標題放左側（右側是按鈕） */
     { const g2 = ctx.createLinearGradient(G.LW * 0.55, 0, G.LW, 0); g2.addColorStop(0, 'rgba(8,5,8,0)'); g2.addColorStop(1, 'rgba(8,5,8,.55)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, G.LW, G.LH); }
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, G.LH * 0.40, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
     G.txt('寶珠碎裂，封印將盡——人與妖，還能再站在一起嗎？', lx, G.LH * 0.40 + 46, 13, G.C.gold, 'center', G.FONT_S, 600);   // r3.19.1：改為故事大綱
@@ -96,7 +97,7 @@
       G.txt('目前：' + (conf.c > 12 ? '全章完成' : '第 ' + conf.c + ' 章') + '　Lv ' + conf.lv + (conf.pk ? '　巔峰 ' + conf.pk : ''), G.LW / 2, y + 66, 13, G.C.gold, 'center', G.FONT, 700);
       G.txt('舊進度會另存一份備份', G.LW / 2, y + 90, 11, G.C.dim, 'center', G.FONT, 500); }
     for (const b of titleB) { if (b.pill) { G.UI.pill(b, b.n); continue; }
-      const r = conf ? 8 : b.h / 2; ctx.fillStyle = b.main ? 'rgba(150,92,36,.95)' : 'rgba(40,28,34,.92)'; G.rr(b.x, b.y, b.w, b.h, r); ctx.fill();   /* r3.300.0：膠囊按鈕，主要按鈕金色 */
+      const r = 6; ctx.fillStyle = b.main ? 'rgba(150,92,36,.95)' : 'rgba(40,28,34,.92)'; G.rr(b.x, b.y, b.w, b.h, r); ctx.fill();   /* r3.300.0：膠囊按鈕，主要按鈕金色 */
       ctx.strokeStyle = b.warn ? 'rgba(224,122,106,.85)' : 'rgba(227,194,122,.75)'; ctx.lineWidth = 1; G.rr(b.x + .5, b.y + .5, b.w - 1, b.h - 1, r); ctx.stroke();
       if (b.sub) { G.txt(b.n, b.x + b.w / 2, b.y + b.h * 0.4, 16, G.C.ink, 'center', G.FONT_S, 900); G.txt(b.sub, b.x + b.w / 2, b.y + b.h * 0.76, 10, G.C.dim, 'center', G.FONT, 600); }
       else G.txt(b.n, b.x + b.w / 2, b.y + b.h / 2 + 1, 16, G.C.ink, 'center', G.FONT_S, 900); }   // r3.19.1：兩顆按鈕同字級
