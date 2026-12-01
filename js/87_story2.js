@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.292.0  (2026-12-01)　狐族出陣的九尾改用人形
+ * Version : r3.293.5  (2026-12-01)　頭目友軍（好感助陣等）交給頭目繪製：原本整隻不畫，只看得到招式
+ * 舊版    : r3.292.0  (2026-12-01)　狐族出陣的九尾改用人形
  * 舊版    : r3.282.0  (2026-12-01)　長壁姬看出偽古文是假的、白丸懷疑三百年前的陰陽師；綿津見補一句
  * 舊版    : r3.278.1  (2026-12-01)　九尾戰後依路線分台詞（不再直說「器」）；長壁姬戰後改去找景綱
  * 舊版    : r3.266.1  (2026-11-30)　鎌鼬三兄弟巢邊體型與村裡、城裡一致
@@ -201,7 +202,7 @@
   const st2 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st2(); if (!ALLY.list.length) return;
     const enc = B && B.enc; if (!enc || enc.done || SC.id !== ALLY.list[0].sid) { for (const o of ALLY.list) o.alpha -= 0.04; if (ALLY.list.every(o => o.alpha <= 0) || SC.id !== ALLY.list[0].sid) clear(); return; }
     if (G.mode !== 'play' || G.DLG.active()) return; for (const o of ALLY.list) allyStep(o); };
-  const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.ally) return dn0(n); if (!n.u || !n.clip || n.alpha <= 0) return;
+  const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.ally || n.allyU) return dn0(n);   /* r3.293.5：頭目友軍（allyU）交給頭目繪製；原本被這裡攔下又沒有 n.u／n.clip，整隻不畫，只看得到招式 */ if (!n.u || !n.clip || n.alpha <= 0) return;
     const s = SC.depth(n.y), sc = HH() * n.hk * s / (n.vh || 200), ms = n.st === 'atk' ? Math.min((G.t - n.t0) * 16.7, (A.dur(n.clip) || 700) - 1) : (G.t - (n.t0 || 0)) * 16.7, fr = A.frameAt(n.st === 'atk' ? n.clip : Object.assign({}, n.clip, { loop: true }), ms), c = G.ctx;
     c.save(); c.globalAlpha = 0.3 * n.alpha; c.fillStyle = '#1e140a'; c.beginPath(); c.ellipse(n.x, n.y, HH() * n.hk * 0.42 * s, HH() * n.hk * 0.11 * s, 0, 0, 6.283); c.fill(); c.restore();
     A.draw(n.u, fr, n.x, n.y, sc, n.face * (n.nat || 1) < 0, n.alpha);

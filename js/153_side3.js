@@ -1,6 +1,7 @@
 /* =====================================================================
  * 153_side3.js
- * 版本    : r3.266.0  (2026-11-30)　共用頭目戰：圖集未載好或開戰失敗時隔一下重試（役小角雙鬼戰卡住）
+ * 版本    : r3.293.5  (2026-12-01)　小雷獸改成呼叫型：戰鬥中每 8 秒從主角身後衝出去撲向最近的敵人落雷，打完就走；平常不跟
+ * 舊版    : r3.266.0  (2026-11-30)　共用頭目戰：圖集未載好或開戰失敗時隔一下重試（役小角雙鬼戰卡住）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：放走道摩的舊式神＝追回一顆被奪的玉
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：跟隨的小雷獸改用新圖
  * 舊版    : r3.219.0  (2026-11-28)　r3.219.0：匯出 G.SIDE3.fight
@@ -153,9 +154,13 @@
   function fxStep() { const enc = B.enc;
     if (F().yakumo && enc && !enc.done && !enc._yk) { const u = enc.units[0]; if (u && u.hp < u.hpMax * 0.5) { enc._yk = 1; G.UI.banner('八雲斬', '八道斬擊劈開了雲'); slashes(u); let i = 0; const go = () => { if (i++ >= 8) return; hitAll(0.01, '200,230,255'); SC.shake = 5; later(8, go); }; go(); } }
     if (F().gourd && inParty('yorimitsu') && enc && !enc.done) { if (++gd >= 5400) { gd = 0; if (G.ALLY && G.ALLY.cameo) G.ALLY.cameo(SHUTEN, { onHit: () => { hitAll(0.03, '255,140,90'); SC.shake = 7; } }); else { G.UI.toast('酒吞：「喝了我的酒，就得讓我砍一刀！」'); hitAll(0.03, '255,140,90'); SC.shake = 7; } } } else gd = Math.min(gd, 4800);
-    if (F().raiPet && G.ALLY && G.ALLY.cameo && (!rp || !G.ALLY.cam.includes(rp)) && G.mode === 'play' && !SC.trans) rp = G.ALLY.cameo(RAIJU, { pet: 1, onHit: (o, e) => { if (!e) return; G.damageOni(e, 1.2, false, false, { rune: 1 }); ring(e.x, e.y, '170,210,255'); if (G.VX && G.VX.spr) G.VX.spr({ u: 'b_raiju', n: 'raijuo_bolt', x: e.x, y: e.y, z: 0, w: 1.2, add: 1, life: 16 }); } });   /* r3.143.0：小雷獸跟在身邊 */
-    if (F().raiPet && G.E.length && ++pet >= 480) { let b = null, bd = 400; for (const e of G.E) { if (e.st === 'dead' || e.ally) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; b = e; } }
-      if (b) { pet = 0; if (rp && rp.u && G.ALLY.cam.includes(rp)) G.ALLY.strike(rp, b); else { G.damageOni(b, 1.2, false, false, { rune: 1 }); ring(b.x, b.y, '170,210,255'); } } } }
+    /* r3.293.5：小雷獸改成「叫出來才出現」：平常不跟在身邊；戰鬥中每 8 秒從旁邊衝出來，撲向最近的敵人落一道雷，打完就走 */
+    if (rp && G.ALLY && G.ALLY.cam && G.ALLY.cam.includes(rp) && rp.pet) { rp.out = 1; rp = null; }   /* 舊存檔：原本跟在身邊的那隻收回去 */
+    if (F().raiPet && G.t % 120 === 0 && G.ANIM && !G.ANIM.get('b_raiju') && !(G.ANIM.wait && G.ANIM.wait.b_raiju)) G.ANIM.load('b_raiju').catch(() => {});   /* 落雷圖先備好 */
+    if (F().raiPet && G.mode === 'play' && !SC.trans && !(G.DLG && G.DLG.active()) && ++pet >= 480) { let b = null, bd = 420; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.ally || e.train) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; b = e; } }
+      if (b) { pet = 0; const hit = (o, e) => { e = e || b; if (!e || e.st === 'dead') return; G.damageOni(e, 1.2, false, false, { rune: 1 }); ring(e.x, e.y, '170,210,255'); SC.shake = Math.max(SC.shake || 0, 3); if (G.VX && G.VX.spr) G.VX.spr({ u: 'b_raiju', n: 'raijuo_bolt', x: e.x, y: e.y, z: 0, w: 1.2, add: 1, life: 16 }); };
+        if (G.ALLY && G.ALLY.cameo) { rp = G.ALLY.cameo(RAIJU, { onHit: hit }); if (rp) { const sd = b.x > H.x ? -1 : 1, q = (SC.snap && SC.snap(H.x + sd * HH() * 1.6, H.y + 14, 'walk', 200)) || [H.x + sd * HH() * 1.6, H.y + 14]; rp.x = q[0]; rp.y = q[1]; rp.t = 0; } }   /* 從主角身後衝出去，看得到牠跑到敵人身邊再落雷 */
+        else hit(null, b); } else pet = Math.min(pet, 470); } }
 
   /* ================= 夥伴同行副本對話 ================= */
   const TALK = {
