@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
+ * Version : r3.305.0  (2026-12-01)　匯出地圖隨機事件清單 EV.RAND（給 201_majin）
+ * 舊版    : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
  * 舊版    : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
  * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
  * 舊版    : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
@@ -155,7 +156,7 @@
       c.obj = () => '道摩軍（第 ' + (c.wi + 1) + '／4 波）' + (c.fk ? '　帶隊：' + G.FUMU.R[c.fk].n : ''); if (c.fk) { G.FUMU.armyIntro(c.fk); const nx = c.next; c.next = () => { nx(); if (c.wi > 0 && c.wi < 3 && !c.done) G.STORY.later(50, () => G.FUMU.armyWave(c.fk, c.wi)); }; } } },
     hunt: { n: '討伐委託', d: m => '「' + nm(m) + '」的村民請求：打倒 15 隻妖怪', start(c) { c.kill = 0; c.keepSpawn = 1; c.obj = () => '討伐委託：' + c.kill + '／15'; c.onKill = () => { if (++c.kill >= 15) { reward(c, 3.5, 2, 2); finish(c, '討伐委託　完成', '妖玉 +2'); } }; } }
   };
-  EV.WEV = WEV;
+  EV.WEV = WEV; EV.RAND = RAND;   /* r3.305.0：給 201_majin 加地圖事件 */
   EV.H = { reward, finish, fail, waves, wave, alive, spot, elite, load, foesOf, has, rnd, prop, unprop, begin: (d, x) => begin(d, x), DOMA, BANDIT, RONIN };   /* r3.113.0：給 140_events 用 */
   const nm = id => (G.D.scenes[id] || {}).name || id;
   /* 世界頭目：章節 → 地圖、妖怪、名字；擊敗後 1 小時復活 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/200_hwrhide.js
- * 版本    : r3.304.1  (2026-12-01)　名牌與對話：雪、道滿、封務眾；道滿沒解雪的歸來時站在葦穗村橋上；雪的委託改在神社接
+ * 版本    : r3.305.0  (2026-12-01)　封務眾清醒後（魔化路線）也住進兩岸城／水車村
+ * 舊版    : r3.304.1  (2026-12-01)　名牌與對話：雪、道滿、封務眾；道滿沒解雪的歸來時站在葦穗村橋上；雪的委託改在神社接
  * 舊版    : r3.304.0  (2026-12-02)
  * 說明    : 兩岸城復興・小雪（依結局 4 種）、雪（雪的歸來完成）、道摩（沒被寶珠吞掉）＋封務眾三家臣。
  *           家臣任務做完後常駐：玄朔＝兩岸城私塾旁、鐵藏＝兩岸城城門口、朱鷺＝水車村。
@@ -161,7 +162,7 @@
 
   /* ---- 封務眾：玄朔 ---- */
   STANDS.push({ map: 'W_R12_03', name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: 120, face: -1, when: atQ('hwd_gensaku', 0) });
-  STANDS.push({ map: ID, name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => DN('hwd_gensaku'), talk: () => sg() < 2 ? [
+  STANDS.push({ map: ID, name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => DN('hwd_gensaku') || !!F().fumuWake, talk: () => sg() < 2 ? [
     [say('玄朔', '護宅符，今天又寫了十二張。')], [say('玄朔', '墨是新的。……手還不習慣。')], [say('玄朔', '文也問我，符上的字為什麼要寫這麼慢。'), say('玄朔', '……因為寫快了，像在趕人走。')]] : [
     [say('玄朔', '文也的字，比我的難看。'), say('玄朔', '……可是比我的有力。')], [say('玄朔', '私塾的門樑，那張「守」還在。'), say('玄朔', '風吹不掉。我寫得很用力。')]] });
   add({ id: 'hwd_gensaku', title: '復興・封符的另一種用法', desc: '道滿說，玄朔在鎮災社群替亡者封靈。', done: gift({ jade: 6, ember: 4 }),
@@ -190,7 +191,7 @@
 
   /* ---- 封務眾：鐵藏 ---- */
   STANDS.push({ map: 'W_R12_01', name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: 160, face: -1, when: atQ('hwd_tetsuzo') });
-  STANDS.push({ map: ID, name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => DN('hwd_tetsuzo'), talk: () => sg() < 2 ? [
+  STANDS.push({ map: ID, name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => DN('hwd_tetsuzo') || !!F().fumuWake, talk: () => sg() < 2 ? [
     [say('鐵藏', '冬馬那傢伙，又站歪了！')], [say('鐵藏', '旗子？收在營房。'), say('鐵藏', '竿子在鷹架上，你抬頭就看得到。')], [say('鐵藏', '鐵藏隊今天扛了四十根木頭！'), say('鐵藏', '……吃了三鍋飯。')]] : [
     [say('鐵藏', '吃飯了沒？我們隊一天三頓！')], [say('鐵藏', '冬馬說要教我站崗。'), say('鐵藏', '我說我站得比他直。……還在比。')]] });
   add({ id: 'hwd_tetsuzo', title: '復興・旗竿與鷹架', desc: '斷權鳥居一帶，有一群浪人在搶米。帶頭的扛著一根大旗竿。', done: gift({ iron: 12, bone: 6 }),
@@ -217,7 +218,7 @@
 
   /* ---- 封務眾：朱鷺 ---- */
   STANDS.push({ map: ID, name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: [1470, 420], face: -1, when: atQ('hwd_toki') });
-  STANDS.push({ map: 'W_R01_01', name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: -260, face: 1, when: () => DN('hwd_toki'), talk: () => [
+  STANDS.push({ map: 'W_R01_01', name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: -260, face: 1, when: () => DN('hwd_toki') || !!F().fumuWake, talk: () => [
     [say('朱鷺', '……看什麼。渡口很閒。')], [say('朱鷺', '小貓？……長大了一點。'), say('朱鷺', '才沒有特地回去看。')], [say('朱鷺', '梅乃婆婆的味噌湯……'), say('朱鷺', '普通而已。……普通好喝。')]] });
   add({ id: 'hwd_toki', title: '復興・屋頂上的貓', desc: '道滿說，朱鷺一直在城東的屋頂上看著。', done: gift({ cloth: 8, bone: 6 }),
     giver: { get map() { return F().ng2_done ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return F().ng2_done ? 'hall_stand' : [1340, 560]; }, get dx() { return F().ng2_done ? -230 : 0; }, get dy() { return F().ng2_done ? 90 : 0; }, name: '道滿', lines: () => [
