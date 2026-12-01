@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.293.1  (2026-12-01)　職業頁大字：頁籤不超出、同系提示不壓到篩選、末行不只剩括號、空清單提示換行
+ * Version : r3.293.2  (2026-12-01)　職業解鎖的章節條件改看目前章節（原本固定第 1 章，月讀、天照解不開）
+ * 舊版    : r3.293.1  (2026-12-01)　職業頁大字：頁籤不超出、同系提示不壓到篩選、末行不只剩括號、空清單提示換行
  * 舊版    : r3.286.0  (2026-12-01)　設定頁改成分頁（頂列「分頁」下拉：畫面／聲音／遊戲），不再用風琴
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：修練升級鈕右下
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：設定頁風琴標題不再列目前選擇；修練圓點 1～5 綠、6～10 金，說明只列 Lv5／Lv10 巔峰效果；職業不顯示陣營
@@ -138,7 +139,7 @@
 
   const GR = G.GROW = { JOBS, JB, TRAIN, TB, F: {}, st: { kamaeT: 0, kamae: false, fukutsuCd: 0, iwatoCd: 0, shieldT: 0, shield: 0, stacks: 0, stackT: 0, rage: 0, berserk: 0, berserkCd: 0,
       wpnT: 0, wpnId: null, dodgeN: 0, chain: [], chainT: 0, toukiT: 0, combatT: 0, regenAcc: 0, as: 0, tsuigeki: null, auraT: 0, slowT: 0 },
-    jd, jlv, total, need, chapter: () => 1,
+    jd, jlv, total, need, chapter: () => (G.SAVE && G.SAVE.data && G.SAVE.data.flags && G.SAVE.data.flags.tJobAll) ? 99 : ((G.HUB && G.HUB.cur && G.HUB.cur()) || 1),   /* r3.293.2：原本固定回 1，月讀（第 4 章）、天照（第 8 章）永遠解不開；改成目前章節。測試「職業全滿」時不看章節 */
     cur() { return JB[jd().cur] || JOBS[0]; },
     /* 外掛特殊能力：其他職業已學會的「特殊」 */
     extList() { const out = []; for (const j of JOBS) if (j.id !== jd().cur) j.ab.forEach((a, i) => { if (a[1] === '特殊' && learned(j, a)) out.push(j.id + ':' + i); }); return out; },

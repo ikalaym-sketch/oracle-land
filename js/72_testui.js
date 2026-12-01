@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.293.1  (2026-12-01)　跳章時前面章節的後山封印檢查一起標成看過
+ * Version : r3.293.2  (2026-12-01)　道具：職業全部升滿
+ * 舊版    : r3.293.1  (2026-12-01)　跳章時前面章節的後山封印檢查一起標成看過
  * 舊版    : r3.291.1  (2026-12-01)　神諭之地記位置說明更新
  * 舊版    : r3.291.0  (2026-12-01)　最近更新：神諭之地記（用目前進度寫一冊、清掉）
  * 舊版    : r3.288.0  (2026-12-01)　最近更新：任務跳到借玉／後山／決戰、快樂結局
@@ -163,7 +164,8 @@
           ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n)); } },
     { draw(u) { const d = R().d(); u.head('角色（會改存檔）');
         const L = [['等級 +10', () => { for (let i = 0; i < 10 && d.lv < 100; i++) { d.lv++; d.sp += 2; } d.exp = 0; R().recalc(); G.H.hp = G.H.hpMax; done('Lv ' + d.lv); }], ['等級 100', () => { d.sp += (100 - d.lv) * 2; d.lv = 100; d.exp = 0; R().recalc(); done('Lv 100'); }], ['技能點 +20', () => { d.sp += 20; done('技能點 ' + d.sp); }],
-          ['錢 +100 萬', () => { d.gold += 1000000; done('錢 ' + G.fmtN(d.gold)); }], ['素材各 +50', () => { for (const k in R().MATS) d.mats[k] = (d.mats[k] || 0) + 50; done('素材各 +50'); }], ['此武器熟練滿', () => { const p = W().prof(); p.lv = W().PROF_MAX; p.exp = 0; done('熟練度滿'); }]];
+          ['錢 +100 萬', () => { d.gold += 1000000; done('錢 ' + G.fmtN(d.gold)); }], ['素材各 +50', () => { for (const k in R().MATS) d.mats[k] = (d.mats[k] || 0) + 50; done('素材各 +50'); }], ['此武器熟練滿', () => { const p = W().prof(); p.lv = W().PROF_MAX; p.exp = 0; done('熟練度滿'); }],
+          ['職業全部升滿', () => { const GR = G.GROW, j = GR.jd(); for (const jb of GR.JOBS) { j.lv[jb.id] = jb.max; j.xp[jb.id] = 0; } G.SAVE.data.flags.tJobAll = 1; R().recalc(); G.SAVE.markDirty(); done('七個職業全部滿級（不看章節，都能轉職）'); }]];
         u.grid(L, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'i' + n));
         /* r3.122.0：新系統的道具 */
         const MG = G.MAGA, Y = G.YAFF, ME = G.MEIBUTSU, L2 = [['妖玉 +1000', () => { d.yg = (d.yg || 0) + 1000; done('妖玉 ' + d.yg); }],
