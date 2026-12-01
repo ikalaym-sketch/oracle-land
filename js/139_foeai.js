@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.289.0  (2026-12-01)　妖怪要先發現主角（6 個身高內／被打到）才追；突進招要追 1.5 秒後、每 0.5 秒 35% 才出、全場同時 1 隻；突進速度改主角跑速 ×0.8（撲擊原本 12 格衝完）、移動改逐格走（不再瞬間跳回路線）；進圖 1.5 秒不出招；被嘲諷時招式與法球改打夥伴
+ * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * 舊版    : r3.289.0  (2026-12-01)　妖怪要先發現主角（6 個身高內／被打到）才追；突進招要追 1.5 秒後、每 0.5 秒 35% 才出、全場同時 1 隻；突進速度改主角跑速 ×0.8（撲擊原本 12 格衝完）、移動改逐格走（不再瞬間跳回路線）；進圖 1.5 秒不出招；被嘲諷時招式與法球改打夥伴
  * 舊版    : r3.270.0  (2026-11-30)　各類型新招（二連斬、撲咬、回身斬）＋菁英加招（重劈、連撲、三連突、震地、三連射、法陣、連踩）；菁英出招前搖 ×0.7
  * 舊版    : r3.269.0  (2026-11-30)　箭雨：三支箭的預警合成一個範圍（判定也用同一範圍）
  * 舊版    : r3.268.0  (2026-11-30)　敵人等級改看有效等級（本級＋巔峰）
@@ -271,7 +272,7 @@
   /* ---------- 術士保持距離（不瞬移） ---------- */
   function kite(e) { if (e.st !== 'walk' || e.delay > 0 || e.stun > 0 || H.hp <= 0) return false; const d = dist(e); if (d < 1.3 || d > 8) return false;
     e.t++; if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; } if (G.enemyDebStep) G.enemyDebStep(e);
-    const dx = H.x - e.x, dy = H.y - e.y, sp = (e._csp || 1) * (e.db && e.db.slow ? 0.5 : 1); if (Math.abs(dx) > 4) e.face = Math.sign(dx);
+    const dx = H.x - e.x, dy = H.y - e.y, sp = (e._csp || 1) /* r3.295.0 緩速改由 197_slow 整體放慢 */; if (Math.abs(dx) > 4) e.face = Math.sign(dx);
     if (d < 2.8) { const nx = e.x - Math.sign(dx || 1) * 0.9 * sp; if (SC.walkable(nx, e.y)) e.x = nx; } else if (d > 5.5) { const nx = e.x + Math.sign(dx) * 0.9 * sp; if (SC.walkable(nx, e.y)) e.x = nx; }
     if (Math.abs(dy) > 10) { const ny = e.y + Math.sign(dy) * 0.45 * sp; if (SC.walkable(e.x, ny)) e.y = ny; } return true; }
   /* ---------- 接上 oniStep ---------- */

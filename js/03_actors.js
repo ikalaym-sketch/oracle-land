@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.286.0  (2026-12-01)　走路速度乘上場景 moveK（神社內殿人物放大後步幅跟著放大）
+ * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * 舊版    : r3.286.0  (2026-12-01)　走路速度乘上場景 moveK（神社內殿人物放大後步幅跟著放大）
  * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示
  * 舊版    : r3.277.2  (2026-12-01)　一般妖怪打中後無敵 0.67→0.23 秒；同一格被圍攻最多算 3 下；普攻擊退加大
  * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集的站位跟出戰同一身高基準（任務站位原本大 38～52%）
@@ -357,7 +358,7 @@ G.ONI_RATIO = 1.38;
       if (Math.abs(dx) > 4) e.face = Math.sign(dx);
       e.cd--;
       if (Math.abs(dx) < reach - 14 && Math.abs(dy) < 26 && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; e.hold = 0; const r = eRec(e, 'attack', 'atk'); e.atkMs = (r ? Math.max(600, A.dur(r)) : 966) * 2.1; return; }   /* r3.214.0：普攻起手再放慢（1.6 → 2.1 倍，最短約 0.6 秒才判定）；地面預警拿掉後，原本的時間來不及看動作閃 */   // r3.20.3：出手放慢 1.6 倍（預警後約 0.5～0.8 秒才判定，可閃避）
-      const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1); tryMove(e, Math.abs(dx) > reach * 0.68 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0);
+      const sp = (e.sm ? 1.25 : 1.05) /* r3.295.0 緩速改由 197_slow 整體放慢 */; tryMove(e, Math.abs(dx) > reach * 0.68 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0);
     } else if (e.st === 'atk') {
       const ms = e.t * TK, hitMs = e.atkMs * 0.48;
       if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; e.hold = 200; e.atkMs += 200;   /* r3.221.0：命中那一格停 0.2 秒再收招 */ SC.shake = 3 + 2 * rr; if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);   /* r3.197.0：普通近戰出手時有爪痕／揮擊弧光 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：新敵人分類（陰陽大將、黑符陰陽師、道摩兵、朱鷺、玄朔）
+ * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：新敵人分類（陰陽大將、黑符陰陽師、道摩兵、朱鷺、玄朔）
  * 舊版    : r3.252.0  (2026-11-28)　r3.252.0：遠程敵人的箭縮到約半個身高、光痕跟著縮；箭的角度改成實際飛行方向
  * 舊版    : r3.214.0  (2026-11-28)　r3.214.0：遠程單發出手放慢
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：遠程敵人的箭放大並拖手繪光痕
@@ -103,7 +104,7 @@
     if (d > 6 && e.st !== 'atk') return false;
     e.t++; if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; } if (G.enemyDebStep) G.enemyDebStep(e);
     if (e.st === 'atk') { if (e.t * TK >= e.atkMs) { e.st = 'walk'; e.t = 0; } return true; }
-    if (Math.abs(dx) > 4) e.face = Math.sign(dx); const sp = (e._csp || 1) * (e.db && e.db.slow ? 0.5 : 1);
+    if (Math.abs(dx) > 4) e.face = Math.sign(dx); const sp = (e._csp || 1) /* r3.295.0 緩速改由 197_slow 整體放慢 */;
     if (d < 2.4) { const nx = e.x - Math.sign(dx || 1) * 1.0 * sp; if (SC.walkable(nx, e.y)) e.x = nx; } else if (Math.abs(dy) > 10) { const ny = e.y + Math.sign(dy) * 0.5 * sp; if (SC.walkable(e.x, ny)) e.y = ny; }
     if (G.t >= (e._fireT || 0) && d > 1.2) { e._fireT = G.t + 150 + Math.random() * 90; e.st = 'atk'; e.t = 0; e.atkHit = true; e.atkMs = 900; e.atkMs = 1200; const tx = H.x, ty = H.y; G.STORY.later(38, () => {   /* r3.214.0：遠程單發從舉弓到放箭 0.43 → 0.63 秒 */ if (e.st !== 'dead' && e.hp > 0) shoot(e, tx, ty); }); }
     return true; }

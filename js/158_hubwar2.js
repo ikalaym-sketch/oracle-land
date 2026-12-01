@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.265.0  (2026-11-30)　攻東卡住：東方核心破掉後要等 40 格才播勝利，這段時間本陣耐久歸零會同時跑失敗流程（重開戰鬥）與勝利流程（結束戰鬥），任務不推進。改成 W.res 先成立者鎖定：勝利成立後本陣不再扣耐久、失敗不觸發；失敗成立後勝利不播
+ * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * 舊版    : r3.265.0  (2026-11-30)　攻東卡住：東方核心破掉後要等 40 格才播勝利，這段時間本陣耐久歸零會同時跑失敗流程（重開戰鬥）與勝利流程（結束戰鬥），任務不推進。改成 W.res 先成立者鎖定：勝利成立後本陣不再扣耐久、失敗不觸發；失敗成立後勝利不播
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊
  * 舊版    : r3.196.0  (2026-11-28)　玄符氣場拿掉紫色實線橢圓外框
  * 舊版    : r3.163.0  (2026-11-27)　r3.163.0：東面援軍過場：鬼族友好時孫六承認第 5 章「鬼族盜火」文書是自己寫錯的
@@ -92,7 +93,7 @@
     const T = e.kt; if (!T) return os0(e);
     e.t++; if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     G.enemyDebStep && G.enemyDebStep(e);
-    const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1);
+    const sp = (e.sm ? 1.25 : 1.05) /* r3.295.0 緩速改由 197_slow 整體放慢 */;
     if (T.march) { const R = ROUTE[e.route] || ROUTE.s, q = R[Math.min(e.ri, R.length - 1)], dx = q[0] - e.x, dy = q[1] - e.y;
       if (Math.hypot(dx, dy) < 26) { if (e.ri < R.length - 1) e.ri++; else e.kt = baseT; return; }
       if (Math.abs(dx) > 3) e.face = Math.sign(dx); const ox = e.x, oy = e.y; G.tryMove(e, Math.abs(dx) > 4 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.7 : 0);
