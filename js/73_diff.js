@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 73_diff.js
- * Version : r3.225.0  (2026-11-28)　r3.225.0：隨機精英 5／15／30／50% → 2／8／15／25%，第 1 章不出
+ * Version : r3.289.0  (2026-12-01)　突進移動中不套難度加速
+ * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：隨機精英 5／15／30／50% → 2／8／15／25%，第 1 章不出
  * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：困難／修羅／無間 敵人血量 1.6／2.5／4 → 1.3／1.8／2.6、防禦 1.2／1.4／1.6 → 1.1／1.2／1.3
  * 舊版    : r3.103.0  (2026-11-26)　r3.103.0：設定頁難度格加家紋圖示
  * 舊版    : r3.96.0  (2026-11-26)　r3.96.0：難度數值改企劃 9-4（血／攻／防、精英比例、經驗與錢、掉落等級）；修羅頭目 30% 狂暴、無間 50% 第二型態＋狂暴（取代「怒氣爆發回滿」）；本輪最低難度判定通關；無間回復 −15%
@@ -58,7 +59,7 @@
     if (d.rage && !e._rage && e.hp < e.hpMax * 0.3) { e._rage = 1; e.atk = Math.round(e.atk * 1.25); if (e.enc) e.enc._rage = 1; G.UI.banner(nm + '　狂暴', '攻擊提高、動作加快'); G.SC.shake = 8; }
     const enc = e.enc; if (enc && enc.tk !== undefined) { if (enc.ck0 === undefined) enc.ck0 = enc.ck; enc.ck = enc.ck0 * (enc._rage ? 0.7 : 1) * (enc._f2 ? 0.85 : 1); } }
   G.GDIFF.spOf = e => cur().sp * (e && e._rage ? 1.15 : 1);
-  const st0 = G.oniStep; G.oniStep = function (e) { const d = cur(); if (d.rage) phase(e, d); const sp = G.GDIFF.spOf(e); if (sp === 1) return st0(e);
+  const st0 = G.oniStep; G.oniStep = function (e) { const d = cur(); if (d.rage) phase(e, d); const sp = G.GDIFF.spOf(e); if (sp === 1 || (e.mv && e.mv.t >= (e.mv.W || 0) && G.FOEAI && G.FOEAI.GAPM && G.FOEAI.GAPM.has(e.mv.k))) return st0(e);   /* r3.289.0：突進移動中不套難度加速 */
     e._sp = (e._sp || 0) + sp; let n = 0; while (e._sp >= 1 && n < 2) { e._sp -= 1; n++; st0(e); } };
   /* ---------- 經驗、稀品以上掉率 ---------- */
   const k0 = R.onKill.bind(R); R.onKill = function (e) { const n0 = G.LOOT.length; k0(e); const d = cur();

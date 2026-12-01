@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 167_pskill.js
- * Version : r3.277.2  (2026-12-01)　專長移到詳細視窗
+ * Version : r3.289.0  (2026-12-01)　嘲諷鈴只畫在真的被白丸引走的一般妖怪頭上（頭目不畫）
+ * 舊版    : r3.277.2  (2026-12-01)　專長移到詳細視窗
  * 舊版    : r3.267.1  (2026-11-30)　進圖不再預載頭目圖集（備用特效改成用到才載）
  * 舊版    : r3.265.0  (2026-11-30)　狐火結界的藍色六角：圖的對齊點原本在環的後緣，整圈畫到敵人腳前（看起來偏離、貼在腳下）→ 改成環中心對腳底（x2_pt.json），大小跟著敵人體型
  * 舊版    : r3.233.0  (2026-11-28)　r3.233.0：白丸護盾只用新圖（拿掉頂替用的金狛犬神鏡，原本兩個會同時出現）；縮成主角高度、80% 不透明、放主角前方並跟著轉向；放招時顯示 1 秒，之後擋下攻擊才跳出來
@@ -101,7 +102,7 @@
       if (G.t % 15) return; const foes = G.E.filter(alive); for (const e of G.E) if (e._pvT > 0 && (e._pvT -= 15) <= 0 && e.db) e.db.vuln = Math.max(0, (e.db.vuln || 0) - 15);
       for (const e of G.E) if (e._hmk > 0) e._hmk -= 15;
       { const ib = find('ibaraki'); if (rageT > 0) rageT -= 15; if (ib && has('ibaraki', 2) && ib.hpMax && ib.hp > 0 && ib.hp < ib.hpMax * 0.5 && foes.length && rageT <= 0) { rageT = 900; nfx('fx_ibaraki_rage', { size: HH(ib.y) * 1.6, by: 'h', anc: 'b', tpf: 4, at: () => [ib.x, ib.y + HH(ib.y) * 0.08, 0] }); say(ib.x, ib.y - HH(ib.y) * 1.3, '逆境', '#ff8a7a'); }   /* r3.231.0：茨木血量過半以下，鬼氣爆發 */
-        const sh = find('shiro'); if (sh && sh.taunt > 0 && G.t % 60 === 0) for (const e of foes) if (dist(e, sh) < 230) { const k = HH(e.y) * (e.ratio || 1); nfx('mark_taunt', { tpf: 58, size: HH(e.y) * 0.32, by: 'h', at: () => alive(e) ? [e.x, e.y - k * 1.12, 0] : null }); } }   /* 被白丸引走的敵人頭上掛鈴 */
+        const sh = find('shiro'); if (sh && sh.taunt > 0 && G.t % 60 === 0) for (const e of foes) if (e.tgO === sh && e.tgT > 0 && !e.bb && !e.boss) { const k = HH(e.y) * (e.ratio || 1); nfx('mark_taunt', { tpf: 58, size: HH(e.y) * 0.32, by: 'h', at: () => alive(e) ? [e.x, e.y - k * 1.12, 0] : null }); } }   /* 被白丸引走的敵人頭上掛鈴 */
       if (!foes.length) return;
       const hy = find('hayate'); if (hy && has('hayate', 2) && alive(hy.tg) && ready('mark', 720)) { const e = hy.tg, k = HH(e.y); e._hmk = 600; nfx('fx_hayate_mark', { tpf: 8, loop: 18, size: k * 0.55, by: 'h', anc: 'b', at: () => alive(e) && e._hmk > 0 ? [e.x, e.y - k * (e.ratio || 1) * 1.05, 0] : null }, () => fx('p_hayate_fx', 'read_mark', { tpf: 3, size: k * (e.ratio || 1) * 1.7, at: () => alive(e) ? [e.x, e.y - k * (e.ratio || 1) * 0.5, 0] : null, hold: 30 })); say(hy.x, hy.y - HH(hy.y) * 1.3, '看破', '#bfe8ff'); }
       const kz = find('kuzuha'); if (kz && has('kuzuha', 2) && foes.some(e => dist(e, H) < 190) && ready('kzfield', 900)) { for (const e of foes) if (dist(e, H) < 190) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, 240); nfx('fx_kuzuha_bind', { size: HH(e.y) * 1.25 * Math.min(1.6, e.ratio || 1), by: 'w', tpf: 6, loop: 6, layer: 'g', fin: 6, fade: 12, at: () => alive(e) ? [e.x, e.y, 0] : null }, () => fx('b_kyubi', 'kyubi_fox_fire', { x: e.x, y: e.y - HH(e.y) * 0.3, size: HH(e.y) * 0.9, by: 'h', tpf: 4, loop: 2 })); } nfx('fx_kuzuha_cleanse', { size: HH(H.y) * 1.5, by: 'h', tpf: 4, at: () => [H.x, H.y - HH(H.y) * 0.55, 0] }); say(kz.x, kz.y - HH(kz.y) * 1.3, '狐火結界', '#9fd8ff'); }

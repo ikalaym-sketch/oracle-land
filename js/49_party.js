@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.277.2  (2026-12-01)　沒有夥伴出戰時清掉夥伴留下的擋格、霸體、護陣（原本一直不掉血、不會被擊退）
+ * Version : r3.289.0  (2026-12-01)　嘲諷中的夥伴在旁邊，一般妖怪馬上換目標（原本鎖定主角要等 3 秒）
+ * 舊版    : r3.277.2  (2026-12-01)　沒有夥伴出戰時清掉夥伴留下的擋格、霸體、護陣（原本一直不掉血、不會被擊退）
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：夥伴戰鬥中調位置不再原地左右掉頭（面向敵人、左右差很小不轉、轉身延遲 0.2 秒）
  * 舊版    : r3.223.0  (2026-11-28)　r3.223.0：汐音移動改用滑行／衝刺動作
  * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：夥伴跟隨主角裝備 60%、升階改 Lv25／50 並加能力
@@ -65,6 +66,7 @@
   PY.threat = (e, who, v) => { const t = TH(e); t[who] = (t[who] || 0) + v; };
   PY.targetOf = function (e) {   // 回傳 G.H 或夥伴實體
     if (!PY.list.length) return H;
+    if (!e.bb && !e.boss) { const tp = PY.list.find(P => P.st !== 'down' && P.taunt > 0 && dist(e, P) < 260); if (tp && e.tgO !== tp) { e.tgO = tp; e.tgT = Math.max(e.tgT || 0, tp.taunt); } }   /* r3.289.0：嘲諷中的夥伴在旁邊 → 一般妖怪馬上換目標（原本鎖定主角的要等 3 秒才換） */
     if (e.tgT > 0 && e.tgO && (e.tgO === H || (e.tgO.st !== 'down' && PY.list.includes(e.tgO)))) { e.tgT--; return e.tgO; }
     const t = TH(e); let best = H, bs = (t.hero || 0) + 400 / (dist(e, H) + 60) * 10;
     for (const P of PY.list) { if (P.st === 'down') continue; const s = (t[P.id] || 0) + 400 / (dist(e, P) + 60) * 10 + (P.taunt > 0 && dist(e, P) < 260 ? 1e4 : 0);
