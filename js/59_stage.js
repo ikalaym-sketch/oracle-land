@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 59_stage.js
- * Version : r3.266.1  (2026-11-30)　頭目非戰鬥體型統一（戰後、對話、村裡同一數值）；名稱比對不把道摩部下當本人（r3.266.0）
+ * Version : r3.292.0  (2026-12-01)　頭目打完後在本圖說話可指定外觀（D.stage）
+ * 舊版    : r3.266.1  (2026-11-30)　頭目非戰鬥體型統一（戰後、對話、村裡同一數值）；名稱比對不把道摩部下當本人（r3.266.0）
  * 舊版    : r3.266.0  (2026-11-30)　名稱比對不再把「道摩兵、道摩的使者、副將」當成道摩本人（部下擋掉本人、錯圖）
  * 舊版    : r3.141.0  (2026-11-27)　r3.141.0：說話的人到位才出對話框（最多 2 秒）；頭目角色在別張圖講話用 1.0 大小；本圖頭目已打倒後，說完話照常退場（原本一直留著＝同圖兩個須佐之男）；亡魂半透明（原 156_castfix 併入）
  * 舊版    : r3.58.0  (2026-11-24)　r3.58.0：修正 r3.56.0 註解吞掉 idle／mv 宣告（劇情登場角色報錯）
@@ -35,6 +36,7 @@
   const find = n => { if (!IDX) build(); if (IDX[n]) return IDX[n]; for (const k in IDX) if (near(k, n)) return IDX[k]; return null; };
   /* 本圖的頭目：說話者名稱對上頭目（或其 actors）就用頭目圖集站在出場點 */
   function bossHere(n) { const B = G.BOSS, id = B && B.MAP && B.MAP[SC.id], d = id && B.DEF[id]; if (!d) return null; const hit = s => s && near(s, n);
+    const sg = d.stage; if (sg && (!sg.after || sg.after()) && sg.names.some(hit)) return { k: 'an', key: () => sg.unit, hk: sg.hk || 1, cn: sg.cn, nat: 1, boss: id };   /* r3.292.0：頭目打完後在本圖說話時改用指定外觀（九尾＝人形） */
     for (const a of d.actors || []) if (hit(a.name) && a.unit) return { k: 'an', key: () => a.unit, hk: HK(a.name, Math.min(1.3, a.size || 1.15)), boss: id };
     if (String(d.name || '').split(/[・（(]/).some(x => hit(x.trim())) && d.unit) return { k: 'an', key: () => d.unit, hk: HK(n, Math.min(1.3, d.size || 1.2)), boss: id }; return null; }
   const nm = o => o && (o.name || o.label || '');

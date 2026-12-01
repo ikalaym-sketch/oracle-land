@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.282.0  (2026-12-01)　第 10 章妖怪村告急進行中，不觸發村內事件
+ * Version : r3.292.0  (2026-12-01)　妖怪來訪的九尾改用人形
+ * 舊版    : r3.282.0  (2026-12-01)　第 10 章妖怪村告急進行中，不觸發村內事件
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：妖怪村外敵來襲第 3 波由封務眾帶隊
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：頭目託付的失物改名（風玉→鐮刀磨石、寶皿→相撲腰繩、狐珠→尾鈴、雷核→雷紋石、潮珠→珊瑚笛），避免和寶珠之玉撞名
  * 舊版    : r3.161.0  (2026-11-27)　r3.161.0：頭目失控抽到已搬進兩岸城的頭目（鎌鼬、河童大將）時，從城裡趕過來
@@ -25,7 +26,7 @@
   const YV = () => (S().yev = S().yev || { cd: {} }), MIN = 60000, VIL = 'T_yokai';
   /* 頭目資料：[住民名, 旗標任務, 頭目代號, 章, 圖集, 待機, 自然朝向, 大小, 物品] */
   const R = [['鎌鼬長兄', 'c1_b_patrol', 'kama', 1, 'b_kama', 'kama1_idle_left3q', -1, 1.1, '鐮刀磨石'], ['河童大將', 'c2_b_mud', 'kappa', 2, 'b_kappa', 'kappataisho_idle_right3q', 1, 1.1, '相撲腰繩'],
-    ['九尾', 'c3_b_gift', 'kyubi', 3, 'b_kyubi', 'kyubi_idle_right3q', 1, 1.1, '尾鈴'], ['雷獸', 'c4_b_guard', 'raiju', 4, 'b_raiju', 'raijuo_idle_right3q', 1, 1.0, '雷紋石'],
+    ['九尾', 'c3_b_gift', 'kyubi', 3, 'b_kyubi_h', 'kyubih_idle_right3q', 1, 1.1, '尾鈴'], ['雷獸', 'c4_b_guard', 'raiju', 4, 'b_raiju', 'raijuo_idle_right3q', 1, 1.0, '雷紋石'],
     ['須佐之男', 'c6_b_sword', 'susanoo', 6, 'b_susanoo', 'susanoo_p1_idle', 1, 1.15, '劍鍔'], ['長壁姬', 'c7_b_pages', 'osakabe', 7, 'b_osakabe', 'osakabe_idle_right3q', 1, 1.05, '古書頁'],
     ['酒吞童子', 'c8_b_sake', 'shuten', 8, 'b_shuten', 'shuten_idle_right3q', 1, 1.15, '酒瓢'], ['綿津見', 'c10_b_fest', 'watatsumi', 10, 'b_watatsumi', 'watatsumi_idle_right3q', 1, 1.15, '珊瑚笛']];
   const byN = n => R.find(r => r[0] === n);

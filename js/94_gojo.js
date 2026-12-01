@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.291.0  (2026-12-01)　和義經比劍前，先播第 12 章文字檔的開場台詞
+ * Version : r3.292.0  (2026-12-01)　橋上再戰可選人形九尾；世界事件「狐火月夜」
+ * 舊版    : r3.291.0  (2026-12-01)　和義經比劍前，先播第 12 章文字檔的開場台詞
  * 舊版    : r3.275.2  (2026-12-01)　再戰難度＝普通／困難／修羅／無間，數值照遊戲難度；打完換回
  * 舊版    : r3.275.0  (2026-12-01)　弁慶再戰：對話選「挑選對手」打開再戰頁
  * 舊版    : r3.86.0  (2026-11-25)　r3.86.0：弁慶、牛若丸改站兩岸城朱橋上（原本在中央廣場兩側）；五條月夜離開兩岸城再回來／讀檔後，牛若丸會補回橋上（原本只在事件開始那一刻放一次）
@@ -86,7 +87,9 @@
   /* ---------- 5. 兩岸城橋上的弁慶：再戰 ---------- */
   const TIER = [['普通', 0, 1], ['困難', 6, 1.6], ['地獄', 14, 2.6]];
   function beaten() { const out = [], seen = {}; for (const m in B.MAP) { const id = B.MAP[m], D = B.DEF[id]; if (!D || seen[id] || id === 'gojo_benkei') continue; const ch = HUB.chOf && HUB.chOf(m); if (F()['boss_' + m] || (ch && F()['clear' + ch])) { seen[id] = 1; out.push([id, D.name, D.dungeon || /^D_/.test(m) ? '副本' : '章節']); } }
-    if (F().gojoDone && !seen.yoshitsune) out.push(['yoshitsune', '牛若丸（單挑）', '五條', 1]); return out; }
+    if (F().gojoDone && !seen.yoshitsune) out.push(['yoshitsune', '牛若丸（單挑）', '五條', 1]);
+    if (seen.kyubi && B.DEF.kyubi_h) out.push(['kyubi_h', '白九尾・人形', '五條']);   /* r3.292.0：打過九尾就能在橋上挑戰她的人形 */
+    return out; }
   function reward(lv, k, name) { const R = G.RPG, d = R.d(); R.gainExp(Math.round((10 + lv * 6) * 12 * k)); d.gold += Math.round((40 + lv * 9) * 6 * k); d.yg = (d.yg || 0) + Math.round(2 * k);
     let it = null; for (let i = 0; i < 160; i++) { it = R.roll(lv, SC.def.region || 'wind'); if (it.q >= (k >= 2.5 ? 4 : 3)) break; } if (it.q < 3) it.q = 3; R.addItem(it); G.SAVE.markDirty();
     F().gojoWins = (F().gojoWins || 0) + 1; G.UI.banner('再戰勝利　' + name, '錢・妖玉 +' + Math.round(2 * k) + '・' + R.QUAL[it.q].n + '裝備'); }
@@ -122,7 +125,7 @@
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (id !== MAP || !DU.pend) gdBack(); en0(id); end();
     if (id === MAP && DU.pend) { const p = DU.pend; DU.pend = null; if (p.d !== undefined) { const s = G.SAVE.data; if (s.gdRe === undefined) s.gdRe = s.gdiff === undefined ? 1 : s.gdiff; s.gdiff = p.d; G.SAVE.markDirty(); }
       G.STORY.later(70, () => { if (SC.id !== MAP) return gdBack(); const lv = G.RPG.d().lv + p.up;
-        fight({ boss: p.id, name: p.name, sub: p.ev ? '五條月夜' : '五條大橋・再戰', solo: p.solo, map: MAP, lv, hpK: p.id === 'yoshitsune' ? 0.7 : 1, onWin: () => { gdBack(); reward(lv, p.k, p.name); if (p.ev) { const w = G.EV && G.EV.world(); if (w && w.k === 'gojo') { w.done = 1; G.SAVE.markDirty(); } } } }); }); }
+        fight({ boss: p.id, name: p.name, sub: p.ev ? (p.evn || '五條月夜') : '五條大橋・再戰', solo: p.solo, map: MAP, lv, hpK: p.id === 'yoshitsune' ? 0.7 : 1, onWin: () => { gdBack(); reward(lv, p.k, p.name); if (p.ev) { const w = G.EV && G.EV.world(); if (w && w.k === (p.evk || 'gojo')) { w.done = 1; G.SAVE.markDirty(); } } } }); }); }
     if (id === 'hub_city') G.STORY.later(40, place); };
   /* 弁慶站在兩岸城橋上 */
   let BU = null, npc = null;
@@ -133,7 +136,8 @@
       HUB.marks = HUB.marks.filter(m => m.id !== 'gojo'); HUB.marks.push({ id: 'gojo', x: p[0], y: p[1], label: '弁慶・橋上再戰', kind: 'look', main: false, run: rematch }); }, () => 0); }
   let tk = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls1(); if (++tk % 30) return; duelMarks();
     if (SC.id === 'hub_city' && F().gojoDone && HUB.marks && !HUB.marks.some(m => m.id === 'gojo') && G.ANIM.get('b_mb_benkei')) place();
-    if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'gojo_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'gojo' && !w.done && w.map === 'hub_city' && F().gojoDone) yoshi(); } };   // r3.86.0：離開再回來／讀檔後牛若丸補回橋上
+    if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'gojo_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'gojo' && !w.done && w.map === 'hub_city' && F().gojoDone) yoshi(); }
+    if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'kit_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'kitsune' && !w.done) kit(); } };   // r3.86.0：離開再回來／讀檔後牛若丸補回橋上
   /* ---------- 6. 世界事件：五條月夜 ---------- */
   (function wait() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait, 50);
     EV.WEV.gojo = { n: '五條月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone, d: () => '牛若丸在兩岸城的橋上等你月下比劍',
@@ -146,4 +150,17 @@
           G.NPC.push({ anim: 1, gojo: 'y', u, clip: u.act.yoshitsune_p1_idle_right3q, hk: 1.0, x: p[0], y: p[1], face: -1, name: '牛若丸' });
           HUB.marks.push({ id: 'gojo_ev', x: p[0], y: p[1], label: '牛若丸・月下比劍', kind: 'look', main: true, run: () => G.DLG.start([say('牛若丸', '今晚的月亮，適合比劍。'), say('牛若丸', '到五條大橋來——一對一。'),
             { choice: [{ label: '應戰（單挑）', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '五條月夜' ? G.EV.cur : null); if (cc) cc.done = true; DU.pend = { id: 'yoshitsune', name: '牛若丸', up: 4, k: 2, solo: 1, ev: 1 }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '你們跟著笛聲走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { yLoad = 0; }); }
+  /* ---------- 7. r3.292.0 世界事件：狐火月夜（九尾以人形邀戰；打過九尾、完成五條大橋） ---------- */
+  (function wait2() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait2, 50);
+    EV.WEV.kitsune = { n: '狐火月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !!F().boss_W_R03_07, d: () => '九尾在兩岸城的橋上等你，想讓你見見她的本相',
+      start(c) { c.quiet = 1; c.obj = () => '狐火月夜：到兩岸城橋上找九尾'; kit(c); } }; })();
+  let kLoad = 0;
+  function kit(c) { if (kLoad) return; kLoad = 1;
+    G.ANIM.load('b_kyubi_h').then(u => { kLoad = 0; const w = G.EV.world(); if (SC.id !== 'hub_city' || (c && c.done) || !w || w.k !== 'kitsune' || w.done) return; const p = onBridge(70);
+      G.NPC = G.NPC.filter(n => n.gojo !== 'k'); HUB.marks = HUB.marks.filter(m => m.id !== 'kit_ev');
+      G.NPC.push({ anim: 1, gojo: 'k', u, clip: u.act.kyubih_idle_right3q, hk: 1.1, x: p[0], y: p[1], face: -1, name: '九尾' });
+      HUB.marks.push({ id: 'kit_ev', x: p[0], y: p[1], label: '九尾・狐火月夜', kind: 'look', main: true, run: () => G.DLG.start([say('九尾', '上次你見到的，是妾身的狐身。'), say('九尾', '今晚月色好，讓你見見妾身的本相。'),
+        say('九尾', '到五條大橋來。……夥伴一起來也無妨，狐靈不會只咬一個人。'),
+        { choice: [{ label: '應戰', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '狐火月夜' ? G.EV.cur : null); if (cc) cc.done = true;
+          DU.pend = { id: 'kyubi_h', name: '白九尾・人形', up: 4, k: 2, solo: 0, ev: 1, evk: 'kitsune', evn: '狐火月夜' }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '狐火一盞一盞亮起，領著你們走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { kLoad = 0; }); }
 })();

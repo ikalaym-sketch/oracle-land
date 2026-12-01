@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.4 新增。第三章頭目「白九尾」（第三章頭目地圖 W_R03_07；原設定 W_R03_05 非本作頭目圖），P3 原圖（面向右，四足狐身）。
  *           ‧ 尾巴是獨立圖層：九條 → 血量 <66% 剩六條 → <33% 剩三條（換階不恢復）；分身數＝尾數 ÷3。
@@ -77,7 +78,20 @@
           if (k === 'cb') { m.sub.tl = 0.8; for (const c of v.clones) if (c.st !== 'dead') { if (c.mv) end(c); begin(c, 'beam', { tl: 0.8, len: 7.8, dur: 0.6, fake: 1, after: 0.2 }); } Object.assign(m.sub, { tl: 0.8, len: 7.8, dur: 0.6, after: 1.4 }); MV.beam.go(e, m.sub); }
           else { if (k === 'beam') Object.assign(m.sub, { tl: 0.7 }); if (k !== 'beam') m.sub.tl = 0.55; MV[k].go(e, m.sub); } return false; }
         m.sub.t++; if ((m.sub.k === 'cb' ? MV.beam : MV[m.sub.k]).step(e, m.sub)) { m.sub = null; m.i++; } return false; },
-      stop(e) { e.enc.v.tama = 0; } }
+      stop(e) { e.enc.v.tama = 0; } },
+    /* r3.292.0 召喚狐靈（人形）：揮扇 → 0.31s 開召喚門 → 0.63s 狐靈現身（2 隻；只剩三尾時 3 隻） */
+    summon: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'cast'); const n = tails(e) <= 3 ? 3 : 2; m.sp = [];
+        for (let i = 0; i < n; i++) { const x = e.x + e.face * HH() * (1.1 + 0.4 * i), y = e.y + (i - (n - 1) / 2) * HH() * 0.9; m.sp.push((SC.snap && SC.snap(x, y, 'open', 200)) || [x, y]); } },
+      step(e, m) { if (m.t < S(0.31)) { e.at = Math.min(e.at, 300); return false; }
+        if (m.t === S(0.31)) { e.at = 420; for (const p of m.sp) fx(e, 'sfox_gate', p[0], p[1], { s: sc(e), nat: 1 }); }
+        if (m.t === S(0.63)) for (const p of m.sp) spawnFox(e.enc, p);
+        return m.t > S(1.1); } },
+    /* 狐靈撲咬：咬向前方，0.233s 撕咬刀光、0.347s 命中一次；收招後身體留在撲出去的位置 */
+    bite: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'bite'); m.cx = () => e.x + e.face * 160 * sc(e); },
+      step(e, m) { const y = e.y - 55 * sc(e);
+        if (m.t === S(0.233)) fx(e, 'sfox_slash', m.cx(), y, { s: sc(e) * 0.9, nat: 1 });
+        if (m.t === S(0.347) && inCircle(m.cx(), e.y, HH() * 0.75)) hit(e, 0.8);
+        if (m.t >= S(0.744)) { const nx = e.x + e.face * 71 * sc(e); if (!SC.walkable || SC.walkable(nx, e.y)) e.x = nx; return true; } return false; } }
   };
 
   /* ---------- 分身 ---------- */
@@ -90,6 +104,22 @@
     e.nobar = 1; v.cloneT = life; }
   function killClones(enc, quiet) { const v = enc.v; for (const c of v.clones) { if (!quiet) smoke(real(enc), c.x, c.y); c.alpha = 0; c.st = 'dead'; } v.clones = []; real(enc).nobar = 0; v.cloneT = 0; }
 
+  /* ---------- 狐靈（r3.292.0：人形召喚；每隻 1 下就散，最多存在 10 秒） ---------- */
+  const med = a => a.slice().sort((p, q) => p - q)[a.length >> 1];
+  function spawnFox(enc, p) { const e = real(enc), v = enc.v, u = A.get('b_kyubi_h'); if (!e || !u || e.st === 'dead') return; const r = u.act.sfox_idle_right3q;
+    const c = Object.assign({}, e, { sfox: 1, clone: 0, unit: 'b_kyubi_h', actor: 'sfox', vh: med(r.f.map(f => f[5])), size: 0.8, ratio: 0.8, x: p[0], y: p[1], hp: 1, hpMax: 1, mv: null, st: 'walk', nobar: 1, boss: false,
+      t: 0, flash: 0, kb: 0, alpha: 1, life: S(10), biteT: S(0.5), idx: 40 + v.foxes.length, atk: e.atk * 0.6 });
+    c.face = sgn(H.x - c.x) || 1; play(c, 'idle', true); v.foxes.push(c); G.E.push(c); }
+  function killFox(enc, f, quiet) { if (f.st === 'dead') return; f.st = 'dead'; f.alpha = 0; if (!quiet) smoke(real(enc), f.x, f.y); enc.v.foxes = enc.v.foxes.filter(x => x !== f); }
+  function foxIdle(e) { const dx = H.x - e.x, dy = H.y - e.y, reach = 160 * sc(e), want = H.x - sgn(dx || 1) * reach;
+    e.face = sgn(dx) || e.face;
+    if (Math.abs(e.x - want) < HH() * 0.5 && Math.abs(dy) < 26) { if (--e.biteT <= 0) { e.biteT = S(1.4); begin(e, 'bite'); return true; } if (e.an !== 'idle') play(e, 'idle', true); return true; }
+    if (e.an !== 'walk') play(e, 'walk', true); walkTo(e, want, H.y, 2.4); e.face = sgn(dx) || e.face; return true; }
+  /* 變成人形（血量 50%）：煙霧一起，換人形圖集；血量不回 */
+  function human(enc) { const e = real(enc), v = enc.v, u = A.get('b_kyubi_h'); if (!u) return false; killClones(enc, true); smoke(e, e.x, e.y);
+    v.human = 1; e.unit = 'b_kyubi_h'; e.actor = 'kyubih'; e.vh = med(u.act.kyubih_idle_right3q.f.map(f => f[5])); e.inv = S(2); play(e, 'howl');
+    G.UI.banner('白九尾', '現出人形——狐靈要來了'); enc.cd = S(2); v.cd.summon = S(2.5); return true; }
+
   /* ---------- 指揮 ---------- */
   function director(enc) {
     const e = real(enc), v = enc.v; if (!e || e.st === 'dead') return;
@@ -97,9 +127,11 @@
     if (v.charm > 0) { v.charm--; if (v.px !== undefined && !H.act) { H.x = v.px + (H.x - v.px) * 0.5; H.y = v.py + (H.y - v.py) * 0.5; } } v.px = H.x; v.py = H.y;
     stepFx(enc);
     if (v.clones.length && --v.cloneT <= 0) killClones(enc);
+    for (const f of v.foxes.slice()) if (--f.life <= 0) killFox(enc, f);
+    if (!v.human && e.hp / e.hpMax < 0.5 && !e.mv && human(enc)) return;
     for (const x of v.boom) { x.t++; if (x.t === S(0.25)) { fx(e, N + '_clone_smoke', x.x, x.y, { s: sc(e) * 1.6, nat: 1 }); if (inCircle(x.x, x.y, HH() * 1.4)) hit(e, 1.2); SC.shake = 5; } } v.boom = v.boom.filter(x => x.t <= S(0.25));
     const hp = e.hp / e.hpMax, ph = enc.diff >= 3 && hp < 0.15 ? 4 : hp < 0.33 ? 3 : hp < 0.66 ? 2 : 1;
-    if (ph > v.ph && !e.mv) { v.ph = ph; e.inv = S(2); play(e, 'howl'); v.tails = ph >= 3 ? 3 : ph >= 2 ? 6 : 9; if (ph >= 2 && v.prevTails !== v.tails) { G.UI.toast(['', '', '尾巴斷了三條——剩六條', '只剩三條尾巴了', '九重之怨　覺醒'][ph]); v.prevTails = v.tails; }
+    if (ph > v.ph && !e.mv) { v.ph = ph; e.inv = S(2); play(e, 'howl'); v.tails = ph >= 3 ? 3 : ph >= 2 ? 6 : 9; if (ph >= 2 && v.prevTails !== v.tails) { G.UI.toast(['', '', '尾巴斷了三條——剩六條', v.human ? '狐靈躁動——一次會召來三隻' : '只剩三條尾巴了', '九重之怨　覺醒'][ph]); v.prevTails = v.tails; }
       killClones(enc); if (ph === 3) v.cd.ult = S(2.4); if (ph === 4) v.cd.tama = S(2.4); enc.cd = S(2.4); return; }
     if (e.mv || e.st === 'hurt') return;
     if (enc.cd > 0) { enc.cd--; keep(e); return; }
@@ -108,15 +140,16 @@
     else if (v.ph >= 3 && !(v.cd.ult > 0)) { k = 'ult'; v.cd.ult = S(26); }
     else { const near = Math.abs(H.x - e.x) < HH() * 2.6 && Math.abs(H.y - e.y) < 40, L = near ? ['whip', 'whip', 'fire', 'beam'] : ['fire', 'beam', 'fire'];
       if (!v.clones.length && !(v.cd.clone > 0)) L.push('clone', 'clone');
+      if (v.human && !v.foxes.length && !(v.cd.summon > 0)) L.push('summon', 'summon', 'summon');
       if (v.ph >= 2) { L.push(near ? 'whip3' : 'ring', 'ring'); if (!(v.cd.charm > 0)) L.push('charm'); }
-      k = L[Math.floor(Math.random() * L.length)]; if (k === 'clone') v.cd.clone = S(24); if (k === 'charm') v.cd.charm = S(14); }
+      k = L[Math.floor(Math.random() * L.length)]; if (k === 'clone') v.cd.clone = S(24); if (k === 'charm') v.cd.charm = S(14); if (k === 'summon') v.cd.summon = S(12); }
     begin(e, k); enc.cd = S(v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.6, 1.1));
   }
   function keep(e) { const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), want = HH() * 3;   // 保持中距離繞行
     if (Math.abs(d - want) > HH() * 0.8) { if (e.an !== 'run') play(e, 'run', true); const k = d > want ? 1 : -1; walkTo(e, e.x + (H.x - e.x) / d * HH() * k, e.y + (H.y - e.y) / d * HH() * k, 2.6); }
     else if (e.an !== 'idle') { play(e, 'idle', true); } if (e.an === 'idle') e.face = sgn(H.x - e.x); }
   /* 分身待機：每 1.6s 放狐火（玉藻前期間由本體指揮） */
-  function idle(e) { if (!e.clone) return false; const v = e.enc.v; if (e.an !== 'idle') play(e, 'idle', true); e.face = sgn(H.x - e.x);
+  function idle(e) { if (e.sfox) return foxIdle(e); if (!e.clone) return false; const v = e.enc.v; if (e.an !== 'idle') play(e, 'idle', true); e.face = sgn(H.x - e.x);
     if (!v.tama && --e.fireT <= 0) { e.fireT = S(1.6); begin(e, 'fire'); } return true; }
 
   /* ---------- 投射物、光束、結界、毒霧 ---------- */
@@ -133,13 +166,15 @@
   }
 
   /* ---------- 繪製 ---------- */
-  function underBody(e, fr, s, fl, a) { const u = U(); if (!u) return; const r = u.act[N + '_tail_sway']; if (!r) return;
+  function underBody(e, fr, s, fl, a) { const u = U(); if (!u) return; const r = u.act[N + '_tail_sway']; if (!r) return; if (e.sfox) return;
+    if (e.actor !== N) { refl(e, fr, s, fl, a); return; }   /* r3.292.0：人形的尾巴已經畫在人物圖裡 */
     const n = tails(e), lx = fr[2] * 0.2, ly = fr[3] * 0.4, bx = e.x + (fl ? -1 : 1) * (lx - fr[4]) * s, by = e.y - (fr[5] - ly) * s;   // 臀部（原圖面右：左側 20%、高 40%）
     for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : i / (n - 1), ang = (-75 + t * 85) * Math.PI / 180, f2 = A.frameAt(Object.assign({}, r, { loop: true }), G.t * TK + i * 110 + e.ph);
       ctx.save(); ctx.translate(bx, by); if (fl) ctx.scale(-1, 1); ctx.rotate(ang); ctx.globalAlpha = a; const k = s * 0.62;
       ctx.drawImage(u.imgs[f2[7]], f2[0], f2[1], f2[2], f2[3], -f2[4] * k, -f2[5] * k, f2[2] * k, f2[3] * k); ctx.restore(); }
-    if (e.enc.v.clones.length && !e.clone) { ctx.save(); ctx.globalAlpha = 0.22 * a; ctx.translate(e.x, e.y); ctx.scale(fl ? -1 : 1, -0.45);   // 本體倒影
-      ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -fr[4] * s, -fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); } }
+    refl(e, fr, s, fl, a); }
+  function refl(e, fr, s, fl, a) { const u = A.get(e.unit); if (!u || !e.enc.v.clones.length || e.clone) return; ctx.save(); ctx.globalAlpha = 0.22 * a; ctx.translate(e.x, e.y); ctx.scale(fl ? -1 : 1, -0.45);   // 本體倒影
+      ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -fr[4] * s, -fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
   function drawUnder(enc) { const v = enc.v, u = U(), e = real(enc); if (!u || !e) return;
     if (v.stone) { const r = u.act[N + '_sessho']; A.draw(u, r.f[0], v.stone.x, v.stone.y, sc(e) * 1.1, false, Math.min(1, v.stone.t / 15)); }
     for (const s of v.stakes) { const g = 0.4 + 0.3 * Math.sin(s.t * 0.15); ctx.save(); ctx.fillStyle = `rgba(255,236,170,${g * 0.4})`; ctx.strokeStyle = `rgba(255,236,170,${g})`; ctx.lineWidth = 2;
@@ -160,12 +195,19 @@
     if (v.charm > 0 && G.t % 20 < 10) G.txt('魅惑', H.x, H.y - HH() * 1.2, 11, '#ff9ad5', 'center');
   }
 
-  B.reg('kyubi', { name: '白九尾', sub: '狐路的主人', unit: 'b_kyubi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R03_07'],
+  const DK = { name: '白九尾', sub: '狐路的主人', unit: 'b_kyubi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R03_07'], extra: ['b_kyubi_h'],
     actors: [{ id: N, name: '白九尾', size: 1.25, moves: [] }], mv: MV, director, idle, underBody, drawUnder, drawOver,
-    init(enc) { enc.v = { ph: 1, tails: 9, cd: { clone: S(6) }, proj: [], beams: [], clones: [], boom: [], stakes: [], stone: null, mist: null, ring: null, charm: 0, t: 0 }; enc.cd = S(1.2); },
-    finish(enc) { killClones(enc, true); const v = enc.v; v.proj = []; v.beams = []; v.ring = null; v.mist = null; v.stone = null; v.stakes = []; },
-    preDamage(e, big) { const enc = e.enc, v = enc.v;
+    init(enc) { enc.v = { ph: 1, tails: 9, cd: { clone: S(6) }, proj: [], beams: [], clones: [], foxes: [], boom: [], stakes: [], stone: null, mist: null, ring: null, charm: 0, t: 0 }; enc.cd = S(1.2); A.load('b_kyubi_h'); A.load('b_kyubi'); },
+    finish(enc) { killClones(enc, true); const v = enc.v; for (const f of (v.foxes || []).slice()) killFox(enc, f, true); v.proj = []; v.beams = []; v.ring = null; v.mist = null; v.stone = null; v.stakes = []; },
+    preDamage(e, big) { const enc = e.enc, v = enc.v; if (e.sfox) { killFox(enc, e); return true; }
       if (e.clone) { if (e.st === 'dead') return true; e.st = 'dead'; e.alpha = 0; v.clones = v.clones.filter(c => c !== e); smoke(real(enc), e.x, e.y); v.boom.push({ x: e.x, y: e.y, t: 0 }); circle(e.x, e.y, HH() * 1.4, S(0.25)); G.UI.toast('是分身！'); if (!v.clones.length) real(enc).nobar = 0; return true; }
       if (v.clones.length && !v.tama) { killClones(enc); G.UI.toast('識破真身！'); }
-      return false; } });
+      return false; } };
+  DK.stage = { names: ['九尾', '白九尾'], unit: 'b_kyubi_h', cn: 'kyubih_idle_right3q', hk: 1.1, after: () => !!G.SAVE.data.flags.boss_W_R03_07 };
+  B.reg('kyubi', DK);
+  /* r3.292.0：人形九尾（五條大橋再戰、世界事件「狐火月夜」）：一開始就是人形，會召喚狐靈 */
+  B.reg('kyubi_h', Object.assign({}, DK, { name: '白九尾・人形', sub: '五條大橋', unit: 'b_kyubi_h', hpK: 9, map: [], extra: ['b_kyubi'], actors: [{ id: 'kyubih', name: '白九尾', size: 1.25, moves: [] }],
+    init(enc) { DK.init(enc); enc.v.human = 1; enc.v.cd.summon = S(3); } }));
+  /* 非戰鬥場合（劇情、對話、任務標記）的九尾一律用人形，尾巴畫在人物圖裡 */
+  (function st() { if (!G.QST || !G.QST.STAT) return setTimeout(st, 100); for (const n of ['九尾', '白九尾']) G.QST.STAT[n] = ['b_kyubi_h', 1.1, 'kyubih_idle_right3q', 1]; })();
 })();

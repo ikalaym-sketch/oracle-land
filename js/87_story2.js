@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.282.0  (2026-12-01)　長壁姬看出偽古文是假的、白丸懷疑三百年前的陰陽師；綿津見補一句
+ * Version : r3.292.0  (2026-12-01)　狐族出陣的九尾改用人形
+ * 舊版    : r3.282.0  (2026-12-01)　長壁姬看出偽古文是假的、白丸懷疑三百年前的陰陽師；綿津見補一句
  * 舊版    : r3.278.1  (2026-12-01)　九尾戰後依路線分台詞（不再直說「器」）；長壁姬戰後改去找景綱
  * 舊版    : r3.266.1  (2026-11-30)　鎌鼬三兄弟巢邊體型與村裡、城裡一致
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：「第X章 完」改在封印檢查之後、不帶副標
@@ -168,7 +169,7 @@
     orochi: { when: () => true, list: [{ name: '須佐之男', anim: 'b_susanoo', idle: 'susanoo_p1_idle', walk: 'susanoo_p1_walk', atk: ['susanoo_p1_slash1', 'susanoo_p1_slash2', 'susanoo_p1_overhead'], hk: 1.25, nat: 1, k: 2.0, say: '這一次，跟我一起打！' }] },
     omagatsuhi: { when: () => Q.isDone('c12_m2'), list: [
       { name: '河童大將', anim: 'b_kappa', idle: 'kappataisho_idle_right3q', walk: 'kappataisho_walk_right3q', atk: ['kappataisho_push_right3q', 'kappataisho_spit_right3q'], hk: 1.2, nat: 1, k: 1.5, say: '恩人的事，就是河童的事！' },
-      { name: '九尾', anim: 'b_kyubi', idle: 'kyubi_idle_right3q', walk: 'kyubi_run_right3q', atk: ['kyubi_whip_right3q', 'kyubi_cast_right3q'], hk: 1.2, nat: 1, k: 1.5, say: '狐族全員，出陣。' },
+      { name: '九尾', anim: 'b_kyubi_h', idle: 'kyubih_idle_right3q', walk: 'kyubih_run_right3q', atk: ['kyubih_cast_right3q'], hk: 1.1, nat: 1, k: 1.5, say: '狐族全員，出陣。' },
       { name: '鎌鼬', anim: 'b_kama', idle: 'kama1_idle_left3q', walk: 'kama1_run_left3q', atk: ['kama1_spin_left3q', 'kama1_storm_left3q'], hk: 1.1, nat: -1, k: 1.5, say: '這座城的風，我們守。這片天的風，也一樣。', need: () => !!F().kama12 },
       { name: '酒吞童子', anim: 'b_shuten', idle: 'shuten_idle_right3q', walk: 'shuten_walk_right3q', atk: ['shuten_combo_right3q', 'shuten_slam_right3q'], hk: 1.25, nat: 1, k: 1.6, say: '鬼族的帳，今天一起算！', need: () => !!F().oniFriend }] }
   };
