@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.287.0  (2026-12-01)　第 2 段：十一位看守者交玉（站在各章頭目圖、進圖不開打不刷怪、菁英 3／5／7 波）、取玉期間妖怪全菁英（血量 ×2、攻擊 ×1.5）、後山道摩與命玉珠心（7 波）
+ * Version : r3.288.0  (2026-12-01)　第 3 段：出雲布陣、禍津日決戰（10 倍血、半血對話＋道摩助戰＋第二形態回滿、70／30％ 叫出兩隻影子、每 20 秒精英）、三神器光柱、泛黃回憶、雪的歸來約 40 句、結局旁白、神社常駐雪與道滿（10 組對話輪替）
+ * 舊版    : r3.287.0  (2026-12-01)　第 2 段：十一位看守者交玉（站在各章頭目圖、進圖不開打不刷怪、菁英 3／5／7 波）、取玉期間妖怪全菁英（血量 ×2、攻擊 ×1.5）、後山道摩與命玉珠心（7 波）
  * 舊版    : r3.286.0  (2026-12-01)　砂狐分頁改叫「神器喚醒」只留一句話；條件到了出雲飛來紙鶴（役小角／白丸）
  * 舊版    : r3.285.0  (2026-12-01)　新增。第二輪隱藏故事「雪的歸來」第 1 段：開啟、晴明的請託、兩處祕境的強化頭目、砂狐升級真・三神器
  * 內容    : ・開啟：轉生紀錄有「聽過伊邪那美的提示」（144 rb.hint）＋這一輪擊敗大禍津日神 → 出雲大社最深處晴明站在殿前（不開打）。
@@ -104,6 +105,8 @@
       if (a || b) miss.push(a && b ? '兩處祕境的地脈之力' : a ? '天之脈（形代御前的祕境）' : '地之脈（道反之大神的祕境）'); if (n < 3) miss.push('真・三神器（還差 ' + (3 - n) + ' 件，找砂狐）');
       return G.DLG.start([say('安倍晴明', '還差' + miss.join('，還有') + '。'), say('安倍晴明', '祕境的入口，後山的試煉石認得。')]); }
     if (x.s === 1) return G.DLG.start(REPORT(), () => { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '從看守者手上借回十一顆玉'); });
+    if (x.s === 4 && NG2.ritual) return NG2.ritual();
+    if (x.s === 3) return G.DLG.start([say('安倍晴明', '最後一顆命玉，和珠心一起，在後山。')]);
     return G.DLG.start([say('安倍晴明', '十一顆玉，交給你們了。陣這邊，我和小角顧著。')]); }
   NG2.talk = talk;
   /* r3.286.0 紙鶴：條件都到了（役小角已入隊即可，不必在隊上），回到神社或城鎮時，出雲飛來一隻紙鶴（只來一次） */
@@ -242,4 +245,105 @@
       const near = (nm, f) => { const n = G.NPC.find(o => o.name === nm && o.x > -999); if (n && Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6) < 120 && !(G.UI.near && G.UI.near.label === nm)) G.UI.near = { label: nm, kind: 'talk', run: f }; };
       const g = gHere(); if (g && !(G.HW && G.HW.fight)) near(g[2], () => talkG(g));
       if (SC.id === 'hub_mountain' && stepIs(3) && !(G.HW && G.HW.fight)) near('道摩', talkD); }; })();
+  /* ================= r3.288.0　第 3 段：出雲布陣、禍津日決戰、三神器、回憶、雪的歸來、快樂結局 =================
+   * ・決戰：大禍津日神（38）血量 ×10；第一段鎖在一半 → 半血對話、道摩以友軍加入 → 回滿血進第二段；第二段 70％／30％ 各叫出一次形代御前、荒魂的影子（血量 ×0.5）；
+   *   全程每 20 秒冒一隻精英（同時最多 2 隻）。道摩血量見底時說一句、回滿（不會死）。
+   * ・戰後：6 句 → 合珠 → 三神器光柱 → 泛黃回憶（後山，只有雪；主角、夥伴、路人都不畫）→ 回到出雲，光柱裡的雪 → 約 30 句 → 結局旁白 → 回神社。
+   * ・雪（三百年前）的圖還沒到：先用小雪的圖代替；道滿用道摩的圖。 */
+  const sayL = L => L.map(([w, t]) => w ? say(w, t) : nar(t));
+  let mem = 0, pill = 0;
+  NG2.memOn = () => mem;
+  (function hkV() { if (!G.drawHero || !G.drawNpc || !G.PARTY || !G.PARTY.draw || !G.drawWorld) return setTimeout(hkV, 80);
+    const dh0 = G.drawHero; G.drawHero = function () { if (mem) return; return dh0.apply(this, arguments); };
+    const dn0 = G.drawNpc; G.drawNpc = function (n) { if (mem && !(n && n._mem)) return; return dn0.apply(this, arguments); };
+    const pd0 = G.PARTY.draw; G.PARTY.draw = function () { if (mem) return; return pd0.apply(this, arguments); };
+    const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments), c = G.ctx;   /* 畫在世界之後、介面與對話框之前（對話中也看得到） */
+      if (pill > 0) { pill--; const a = Math.min(1, pill / 40) * 0.85, x = G.LW / 2, g = c.createLinearGradient(x - 90, 0, x + 90, 0); g.addColorStop(0, 'rgba(255,240,200,0)'); g.addColorStop(0.5, `rgba(255,246,220,${a})`); g.addColorStop(1, 'rgba(255,240,200,0)');
+        c.save(); c.fillStyle = g; c.fillRect(x - 90, 0, 180, G.LH); c.fillStyle = `rgba(255,236,190,${a * 0.25})`; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
+      if (mem) { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = 'rgba(150,110,60,.85)'; c.fillRect(0, 0, G.LW, G.LH); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(235,205,160,.55)'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
+      return r; }; })();
+  /* 換圖後再做事 */
+  function goMap(id, at, cb) { G.DLG.list = null; SC.trans = { t: 0, to: id, at: at || null }; let n = 0;   /* 換圖時 STORY.later 會被清掉，改用計時器等到了再做 */
+    const iv = setInterval(() => { if ((SC.id === id && !SC.trans && G.mode === 'play') || ++n > 300) { clearInterval(iv); G.STORY.later(40, cb); } }, 100); }
+  /* 雪（暫用小雪的圖） */
+  function yuki(x, y, extra) { G.NPC = G.NPC.filter(o => o.name !== '雪'); const p = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y]; const o = Object.assign({ npc: 'xue', name: '雪', x: p[0], y: p[1], face: -1, _ng2: 1 }, extra || {}); G.NPC.push(o); return o; }
+  /* ---------- 布陣、召喚 ---------- */
+  const RIT = () => sayL([['', '（出雲大社的地上，畫著一個比神社還大的法陣。晴明站在陣眼，役小角在陣外結印。）'], ['安倍晴明', '都拿回來了？'], ['小雪', '十二顆玉，和珠心。'],
+    ['安倍晴明', '把它們放進陣裡。天之脈、地之脈，放在兩邊。'], ['安倍晴明', '小角。'], ['役小角', '知道。'], ['', '（役小角雙手合印。十二顆玉一顆顆浮起，繞著珠心轉。）'],
+    ['安倍晴明', '天之脈、地之脈，加上寶珠……開門！'], ['役小角', '給我——開！'], ['', '（陣的正中央裂開一道黑縫，從裡面伸出一隻巨大的手。）'], ['安倍晴明', '來了。這就是牠的本體。'],
+    ['禍津日', '……是誰。是誰把我叫醒的。'], ['蒼真', '是我們。這次，你不用再回去睡了。']]);
+  NG2.ritual = function () { if (busy()) return; G.DLG.start(RIT(), boss); };
+  let FT = null;
+  function boss() { const B = G.BOSS, want = SC.id; G.UI.toast('強大的氣息逼近了……');
+    Promise.all([B.load('omagatsuhi'), B.load('doma'), B.load('h_katashiro'), B.load('h_chigaeshi'), G.ASSET.enemies(['kagemusha'].concat(foes()))]).then(() => { if (SC.id !== want) return;
+      const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2], lv = Math.max(d.lv || 1, G.RPG.effLv ? G.RPG.effLv() : (G.RPG.d().lv || 1)) + 5;
+      const enc = B.start('omagatsuhi', { x: c[0] + 180, y: c[1], lv, sub: '寶珠召來的本體', onWin: after }); if (!enc) return; enc.ng2f = { ph: 1, t: 0, sum: 0, kids: [] }; enc.name = '禍津日';
+      for (const u of enc.units) { u.hp = u.hpMax = u.hpMax * 10; u.name = '禍津日'; } enc.v.H2 = enc.units[0].hpMax * 0.55 / 1.55;
+      G.UI.banner('禍津日', '寶珠召來的本體'); FT = enc; G.STORY.later(30, () => G.DLG.start(sayL([['禍津日', '區區人類……還有一群拿著碎玉的妖怪……'], ['禍津日', '三百年前，我只差一步。這一次，我要全部吞掉。']]))); }, e => { console.warn('ng2 boss', e); G.UI.toast('載入失敗，請再和晴明說一次話'); }); }
+  (function hkF() { const B = G.BOSS; if (!B || !B.DEF || !B.DEF.omagatsuhi) return setTimeout(hkF, 100); const D = B.DEF.omagatsuhi, fl0 = D.floor;
+    D.floor = function (e) { const f = fl0 ? fl0.call(this, e) : null; const q = e.enc && e.enc.ng2f; if (q && q.ph === 1) return Math.max(f || 0, e.hpMax * 0.5); return f; }; })();
+  function half(enc) { const e = enc.units[0], q = enc.ng2f; q.ph = 1.5;
+    G.DLG.start(sayL([['禍津日', '這次我絕對不會再被封印的……'], ['', '（一道黑影從陣外衝進來，擋在蒼真前面。）'], ['道摩', '我遠遠就感到不祥的氣息……沒想到你這麼快就復活了……'], ['道摩', '不能讓雪的犧牲白費。'],
+      ['禍津日', '嘿，道摩……你們的犧牲，都只會成為我的力量，不要做夢了。'], ['', '（禍津日的身體裂開，新的形體從裡面站起來。）'], ['小雪', '牠身上那些光……是人的名字？'], ['安倍晴明', '牠吞的就是人脈之力。被忘記的東西，全都進了牠的肚子。']]), () => {
+      e.hp = e.hpMax; q.ph = 2; enc.v.H2 = e.hpMax * 0.55 / 1.55; G.UI.banner('禍津日・第二形態', '血量回滿了');
+      const a = G.BOSS.allyStart('doma', { x: G.H.x - 80, y: G.H.y, hpk: 4, name: '道摩' }); if (a) { q.ally = a; for (const u of a.units) u.name = '道摩'; } }); }
+  function summon(enc, line) { const B = G.BOSS, main = B.enc, q = enc.ng2f; G.DLG.start([say('禍津日', line), nar('（陣的兩側裂開，形代御前與荒魂的影子被拖了出來。）')], () => {
+      const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2]; [['h_katashiro', -260], ['h_chigaeshi', 260]].forEach(([id, dx]) => { const e2 = B.start(id, { x: c[0] + dx, y: c[1] + 40, lv: main.units[0].lv - 3, sub: '影' }); B.enc = main;
+        if (e2) { e2.name = (id === 'h_chigaeshi' ? '荒魂' : '形代御前') + '之影'; for (const u of e2.units) { u.hp = u.hpMax = Math.round(u.hpMax * 0.5); u.alpha = 0.85; } q.kids.push(e2); } });
+      G.UI.banner('影子出現了', '先打散形代御前和荒魂的影子'); }); }
+  /* 每格：半血、70／30％、精英、道摩不倒、影子的行動 */
+  (function hkT() { if (!G.STORY || !G.STORY.step || !G.BOSS) return setTimeout(hkT, 80); const sp0 = G.STORY.step.bind(G.STORY);
+    G.STORY.step = function () { sp0(); const enc = FT, B = G.BOSS; if (!enc || G.mode !== 'play') return; if (enc.done || B.enc !== enc) { if (enc.done) cleanup(enc); return; } const e = enc.units[0], q = enc.ng2f; if (!e || G.DLG.active()) return; q.t++;
+      if (q.ph === 1 && e.hp <= e.hpMax * 0.5 + 1) return half(enc);
+      if (q.ph === 2) { const r = e.hp / e.hpMax; if (q.sum === 0 && r < 0.7) { q.sum = 1; return summon(enc, '我不能輸……力量啊……'); } if (q.sum === 1 && r < 0.3) { q.sum = 2; return summon(enc, '毀滅……一切都毀滅吧……'); } }
+      for (const k of q.kids) { if (k.units.some(u => u.st !== 'dead' && u.hp > 0)) { try { if (k.D.director) k.D.director(k); } catch (x) {} } }
+      if (q.ally) for (const u of q.ally.units) if (u.hp < u.hpMax * 0.05) { u.hp = u.hpMax; G.UI.toast(Math.random() < 0.5 ? '道摩：……還沒完。' : '道摩：這點傷，比三百年輕多了。'); }
+      if (q.t % 1200 === 0) { const live = G.E.filter(x => x._ng2f && x.st !== 'dead' && x.hp > 0).length; if (live < 2) { const L = foes(), t = L[(q.t / 1200) % L.length | 0], c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x, G.H.y];
+          const x2 = G.spawnOni(c[0] + (Math.random() - 0.5) * 500, c[1] + (Math.random() - 0.5) * 120, 20, e.lv - 4, t); if (x2) { x2._ng2f = 1; x2.hp = x2.hpMax = Math.round(x2.hpMax * 3); x2.atk = Math.round(x2.atk * 1.3); x2.elite = '精英'; x2.ratio *= 1.12; } } } }; })();
+  function cleanup(enc) { const q = enc.ng2f; if (!q || q.clean) return; q.clean = 1; FT = null; for (const k of q.kids) for (const u of k.units) if (u.st !== 'dead') { u.st = 'dead'; u.t = 0; u.hp = 0; }
+    for (const x of G.E) if (x._ng2f && x.st !== 'dead') { x.st = 'dead'; x.t = 0; x.hp = 0; } if (q.ally) { try { G.BOSS.allyEnd(q.ally); } catch (x) {} } }
+  /* ---------- 戰後 ---------- */
+  function after() { const enc = FT; if (enc) cleanup(enc);
+    G.STORY.later(60, () => G.DLG.start(sayL([['', '（禍津日倒下的地方，浮出一團溫暖的光。）'], ['道摩', '終於結束了……可是雪回不來了……'], ['蒼真', '牠還會再復活嗎……'], ['小雪', '之前的器……犧牲真的沒有意義嗎？'],
+      ['役小角', '這是牠吞了幾百年的人之脈……被忘記的那些名字、那些心意，全在裡面。'], ['役小角', '天之脈、地之脈、人之脈……三個地脈之力就結合成一體……'], ['安倍晴明', '小雪，快拿出寶珠。'],
+      ['', '（役小角施法。十二顆玉一顆顆嵌回珠心，裂痕一條條消失。）'], ['', '（一顆完整的寶珠，浮在陣的正中央。）'], ['安倍晴明', '現在用結合三神器跟雄厚的地脈之力，徹底消滅牠……'],
+      ['', '（真・草薙劍、真・八咫鏡、真・八尺瓊勾玉從三個角浮起，繞著寶珠轉。）'], ['', '（天之脈的光從上落下，地之脈的光從下湧起，人之脈的光從四方聚來。）']]), () => { pill = 240; SC.shake = 12;
+      G.STORY.later(150, () => G.DLG.start([nar('（一道金白色的光柱，從出雲大社直直衝上夜空。）')], memory)); })); }
+  function memory() { F().ng2_mem = 1; dirty(); mem = 1; goMap('hub_mountain', null, () => { const c = MT(), y = yuki(c[0] + 40, c[1] + 60, { _mem: 1, face: 1 }); G.H.x = y.x - 40; G.H.y = y.y + 30;   /* 主角不畫，但鏡頭跟著主角：站到雪旁邊 */
+      G.STORY.later(40, () => G.DLG.start(sayL([['', '（三百年前。神社後山。）'], ['', '（封印石從上到下裂成兩半，裂縫裡透出冷冷的藍光。上一代的雪站在石前。）'], ['雪', '封印已經破裂了……沒有其他辦法了嗎？'], ['雪', '道滿……白丸……對不起……'],
+        ['', '（她雙手合十。衣袖被風吹起。）']]), () => { pill = 200; G.STORY.later(90, () => G.DLG.start(sayL([['', '（突然，一道光柱從天而降，籠罩住封印石和雪。）'], ['雪', '這是什麼……封印石被修復了……'], ['雪', '感覺牠的氣息……逐漸不見了！']]), back)); })); }); }
+  function back() { mem = 0; G.NPC = G.NPC.filter(o => !o._mem); goMap(MAP, null, () => { const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2]; pill = 160; const y = yuki(c[0] + 40, c[1] - 10, { face: -1 }); G.H.x = y.x - 150; G.H.y = y.y + 20; G.H.face = 1;
+      stand('道摩', null, c[0] - 70, c[1] + 20); G.STORY.later(80, () => G.DLG.start(sayL([['', '（光柱慢慢變細，裡面有一個人影落了下來。）'], ['雪', '這裡是哪裡……？'], ['道摩', '雪！！！']]), reunion)); }); }
+  function reunion() { const dm = G.NPC.find(o => o.name === '道摩'); if (dm) dm.name = '道滿';
+    G.DLG.start(sayL([['', '（道摩喊出聲的同時，白丸已經衝了出去。）'], ['白丸', '雪！！'], ['雪', '……白丸？你怎麼……長這麼大了？'], ['白丸', '笨蛋！三百年了！三百年啊！'], ['雪', '三百年……？'],
+      ['', '（她看了看四周。陌生的神社、陌生的人。）'], ['雪', '我……不在後山了。'], ['安倍晴明', '妳在寶珠裡，待了三百年。'], ['安倍晴明', '禍津日已經被徹底消滅了。寶珠不再需要器，所以，它放妳出來了。'],
+      ['', '（道摩站在原地，一步都動不了。）'], ['雪', '……道滿？'], ['道滿', '…………'], ['雪', '你的頭髮……怎麼長這麼長了？'], ['道滿', '……我……'], ['道滿', '我那天……沒趕上……'], ['雪', '我知道。我在珠子裡，什麼都聽得見。'],
+      ['雪', '三百年……你一直記得我？'], ['道滿', '……每天。'], ['', '（道滿跪了下來。他沒有哭出聲，肩膀一直在抖。）'], ['雪', '傻瓜。'], ['', '（雪轉頭，看見了小雪。）'], ['雪', '妳……穿著神社的衣服。'], ['雪', '下一個器……是妳？'],
+      ['小雪', '我沒有變成器。'], ['小雪', '大家一起分擔了。十二顆玉，十二個地方，每一個都有人守著。'], ['雪', '……大家？'], ['蒼真', '河童、狐族、鬼族、天狗……還有很多人。'], ['雪', '原來……還有這種辦法。'],
+      ['小雪', '可是，在妳之前的那些器……她們呢？'], ['役小角', '之前的器，早就成了地脈的一部分。'], ['役小角', '今天這道光，就是她們。'], ['', '（光柱散開，化成很多細細的光點，落向各地。）'], ['小雪', '……謝謝妳們。'],
+      ['', '（雪看了一眼蒼真腰上的刀。）'], ['雪', '那把刀……我認得。'], ['蒼真', '家裡傳下來的。家訓只有一句：「去神社，守住下一個人。」'], ['雪', '……他做到了。透過你。'], ['安倍晴明', '寶珠，已經不需要任何人去補了。'],
+      ['雪', '那……我們回神社吧。'], ['雪', '我想看看，現在的神社是什麼樣子。']]), () => G.STORY.later(30, ending)); }
+  function ending() { pill = 120; G.DLG.start(sayL([['', '（那年春天，後山的神社多了兩個人。）'], ['', '（一個總是被孩子們圍著的陰陽師，和一個常坐在拜殿台階上的巫女。）'], ['', '（神社的舊冊，有人翻到三百年前的那一頁。）'],
+      ['', '（那片空白旁邊，終於有人用很深的墨，寫上了一個字：「雪」。）']]), () => { F().ng2_done = 1; if (S().rb) S().rb.ng2 = 1; if (stepIs(4)) Q.next(QID); dirty(); G.NPC = G.NPC.filter(o => !o._ng2);
+      G.UI.banner('雪的歸來', '完成'); goMap('hub_shrine', null, () => { shrine(); }); }); }
+  /* ---------- 快樂結局後的神社：雪、道滿常駐，說話輪替 ---------- */
+  const TALK = [
+    [['道滿', '我在陰陽寮的時候，是成績最差的那一個。'], ['道滿', '符畫得歪，咒唸得慢。老師說我心太軟，當不了陰陽師。'], ['道滿', '我那時候不服氣。現在想想……他說得沒錯。'], ['道滿', '心太軟，所以三百年都放不下。']],
+    [['雪', '那天晚上，你在哪裡？'], ['道滿', '在山下。神社的人把我支開了，說是去取藥。'], ['雪', '我知道。是我讓他們支開你的。'], ['道滿', '……為什麼？'], ['雪', '因為你會擋在前面。那樣，就換你回不來了。']],
+    [['小雪', '當器的時候……妳怕嗎？'], ['雪', '怕。每天都怕。'], ['雪', '可是我更怕的是，我走了以後，下一個人也要這樣怕。'], ['小雪', '……我也是這樣想的。'], ['雪', '所以妳找到了別的路。妳比我勇敢。']],
+    [['道滿', '酒吞那傢伙，以前常說我是笨蛋。'], ['道滿', '人類要燒鬼族的山，我用自己的名字替他們擔保。'], ['道滿', '後來我的名字被人忘了，那份擔保……他倒是一直記著。'], ['道滿', '前幾天他送了一罈酒來。上面寫著：「利息」。']],
+    [['雪', '白丸剛撿回來的時候，只有這麼一點大。'], ['白丸', '別說了。'], ['雪', '他怕打雷，每次都鑽進道滿的袖子裡。'], ['道滿', '袖子被他咬破了三件。'], ['白丸', '……我說別說了！']],
+    [['小雪', '妳留給下一個器的那封信，我讀過了。'], ['雪', '……那封信，很丟臉吧。字都是抖的。'], ['小雪', '我讀的時候哭了。'], ['小雪', '可是也是那封信，讓我決定不要一個人承擔。'], ['雪', '那就好。它總算有點用了。']],
+    [['道滿', '三百年，我只學會一件事：等人很難。'], ['道滿', '比等人更難的，是等的時候，慢慢忘記自己為什麼要等。'], ['道滿', '有幾十年，我連她的名字都想不起來。'], ['道滿', '……現在，我每天早上都會叫一次。確認我還記得。']],
+    [['道滿', '這個……還給妳。'], ['', '（他拿出一支發黃的白花簪。）'], ['雪', '這是……我那天弄丟的。'], ['道滿', '在封印石旁邊撿到的。我帶了三百年。'], ['雪', '花都黃了。'], ['道滿', '……我再買一支新的。'], ['雪', '不要。我要這支。']],
+    [['雪', '妳的名字，也有一個「雪」字。'], ['小雪', '神社的人說，是照著舊冊取的。可是舊冊上明明沒有名字……'], ['雪', '也許有人記得，只是不敢寫。'], ['小雪', '那以後，我們怎麼分？'], ['雪', '妳是小雪。我呢……就當大雪吧。'], ['小雪', '……一點都不好聽。']],
+    [['蒼真', '以後，你們打算做什麼？'], ['道滿', '我想替村裡的人看病。陰陽術打不贏妖怪，治點小傷還行。'], ['雪', '我想去兩岸城的祭典。小雪說，那裡的糖很好吃。'], ['道滿', '……我陪妳去。'], ['雪', '這次可別遲到了。']]];
+  function shrine() { if (SC.id !== 'hub_shrine' || !F().ng2_done) return; const n = SC.def.nodes || {}, h = n.hall_stand || n.center || [838, 372];
+    if (!G.NPC.some(o => o.name === '雪')) yuki(h[0] - 150, h[1] + 70, { face: 1 }); stand('道滿', '道摩', h[0] - 230, h[1] + 90); }
+  function chat() { if (busy()) return; const i = (F().ng2_talk || 0) % TALK.length; F().ng2_talk = i + 1; dirty(); G.DLG.start(sayL(TALK[i])); }
+  NG2.chat = chat;
+  (function hkS2() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step) return setTimeout(hkS2, 80);
+    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (id === 'hub_shrine') { G.STORY.later(50, shrine); G.STORY.later(150, shrine); } return r; };
+    const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); if (++tk % 90 === 0) shrine(); if (SC.id !== 'hub_shrine' || !F().ng2_done || G.mode !== 'play') return;
+      for (const nm of ['雪', '道滿']) { const o = G.NPC.find(q => q.name === nm && q.x > -999); if (o && Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6) < 110 && !(G.UI.near && /^(雪|道滿)$/.test(G.UI.near.label))) { G.UI.near = { label: nm, kind: 'talk', run: chat }; break; } } }; })();
 })();
