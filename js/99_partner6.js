@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 99_partner6.js
- * Version : r3.213.0  (2026-11-28)　r3.213.0：役小角的前鬼後鬼換地圖時直接出現在身邊
+ * Version : r3.293.4  (2026-12-01)　役小角的前鬼、後鬼只在戰鬥時現身（附近有敵人），敵人清光 3 秒後收回；對話、過場不出現
+ * 舊版    : r3.213.0  (2026-11-28)　r3.213.0：役小角的前鬼後鬼換地圖時直接出現在身邊
  * 舊版    : r3.59.0  (2026-11-24)
  * 變更    : r3.59.0 新增。夥伴第二批強化：
  *           1. 裝備詞條：冷卻縮減（招式冷卻，上限 40%）、吸血（傷害量回自己）、移動速度 對夥伴生效（原本只有攻防血暴擊）。
@@ -57,8 +58,13 @@
   function sumPlay(P, clip, o) { const u = unitOf(P), r = u && u.act[clip]; if (!r) return null; const s = Object.assign({ P, u, clip, r, t: 0, dur: A.dur(r), face: P.face, a: 1 }, o || {}); SUM.push(s); return s; }
   /* 役小角：前鬼／後鬼常駐 */
   const SK = {};   // enno 的式神狀態
-  function shiki(P) { let o = SK[P.id]; if (!o) o = SK[P.id] = { aka: { x: P.x, y: P.y, st: 'manifest', t: 0 }, ao: { x: P.x, y: P.y, st: 'manifest', t: 0 } }; return o; }
+  function shiki(P) { let o = SK[P.id]; if (!o) o = SK[P.id] = { off: 1, aka: { x: P.x, y: P.y, st: 'manifest', t: 0 }, ao: { x: P.x, y: P.y, st: 'manifest', t: 0 } }; return o; }
+  /* r3.293.4：前鬼、後鬼只在戰鬥時出來：附近有敵人才現身（播現身動作），敵人清光 3 秒後收回；對話、過場時不出現 */
+  const busy = () => (G.DLG && G.DLG.active && G.DLG.active()) || !!G.SC.trans || G.mode !== 'play';
+  function fighting(P, o) { if (busy()) return false; if (G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && e.alpha !== 0 && Math.abs(e.x - P.x) < 700 && Math.abs(e.y - P.y) < 400)) o.lastF = G.t; return G.t - (o.lastF || -1e9) < 180; }
   function shikiStep(P) { const o = shiki(P), f = P.face || 1, hh = HH() * S(P.y);
+    if (!fighting(P, o)) { o.off = 1; return; }
+    if (o.off) { o.off = 0; const g0 = { aka: [P.x - f * hh * 0.55, P.y + 8], ao: [P.x - f * hh * 0.2, P.y - 4] }; for (const k of ['aka', 'ao']) { const s = o[k]; s.x = g0[k][0]; s.y = g0[k][1]; s.st = 'manifest'; s.t = 0; } }
     const goal = { aka: [P.x - f * hh * 0.55, P.y + 8], ao: [P.x - f * hh * 0.2, P.y - 4] };
     /* r3.213.0：換地圖（或被傳送拉開很遠）時，前鬼後鬼直接出現在役小角身邊，跟夥伴一樣；原本留在舊座標再慢慢滑過來，看起來像從遠處跑來 */
     const far = o.sid !== G.SC.id; o.sid = G.SC.id;
@@ -66,7 +72,7 @@
       if (s.st === 'strike' || s.st === 'away') { if (s.t > 720) { s.st = 'manifest'; s.t = 0; s.x = goal[k][0]; s.y = goal[k][1]; } continue; }
       if (s.st === 'manifest' && s.t > 720) { s.st = 'idle'; s.t = 0; }
       s.x += (goal[k][0] - s.x) * 0.12; s.y += (goal[k][1] - s.y) * 0.12; s.face = f; } }
-  function shikiDraw(P) { const u = unitOf(P); if (!u) return; const o = shiki(P), sc = scaleOf(P);
+  function shikiDraw(P) { const u = unitOf(P); if (!u) return; const o = shiki(P), sc = scaleOf(P); if (o.off !== 0 || busy()) return;   /* 還沒開打（off 未定）也不畫 */
     for (const k of ['ao', 'aka']) { const s = o[k]; if (s.st === 'away') continue;
       const clip = s.st === 'strike' ? (k === 'aka' ? 'enno_aka_strike' : 'enno_ao_wing_guard') : s.st === 'manifest' ? 'enno_' + k + '_manifest' : (k === 'aka' ? 'enno_aka_bound' : 'enno_ao_glide');
       const r = u.act[clip]; if (!r) continue; const loop = s.st === 'idle', fr = A.frameAt(Object.assign({}, r, { loop }), s.st === 'idle' ? (G.t * TK + (k === 'ao' ? 300 : 0)) : s.t);
