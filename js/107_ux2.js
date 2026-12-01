@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.291.1  (2026-12-01)　任務分類改成頂列膠囊（含神諭之地記），不用下拉
+ * Version : r3.293.1  (2026-12-01)　選單開著時操作成功的黑色提示不顯示（失敗、需要注意的照常）
+ * 舊版    : r3.291.1  (2026-12-01)　任務分類改成頂列膠囊（含神諭之地記），不用下拉
  * 舊版    : r3.291.0  (2026-12-01)　任務頁分類多「神諭之地記」（轉生過才有）
  * 舊版    : r3.284.0  (2026-12-01)　拿掉任務頁的古約分頁（改成文也的對話選項）
  * 舊版    : r3.283.0  (2026-12-01)　任務頁新增「古約」分頁
@@ -71,4 +72,11 @@
   let tk = 0; (function hk() { if (!G.NPCLIFE || !G.NPCLIFE.step) return setTimeout(hk, 80); const l0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = l0.apply(this, arguments);
     if (++tk % 30 || G.mode !== 'play') return r; try { const s = G.SAVE.data, qs = s.qs = s.qs || {}, other = Q.L.some(x => x !== q && x.main && Q.active(x.id)), want = !other && !!mainObj();
       if (want && !qs[ID]) qs[ID] = { s: 0 }; else if (!want && qs[ID]) delete qs[ID]; } catch (e) {} return r; }; })();
+})();
+/* r3.293.1：選單／店舖／NPC 頁開著的時候，操作結果（買到東西、升級、獲得○○）不再跳黑色提示——畫面上已經看得到結果。
+ * 失敗或需要注意的（錢不夠、背包已滿、需要○○、已達上限……）照常顯示；劇情、戰鬥中的提示（妖氣又變濃了）不受影響。 */
+(function () {
+  (function hk() { if (!G.UI || !G.UI.toast || !G.MENU) return setTimeout(hk, 60);
+    const KEEP = /不夠|不足|已滿|已達|需要|無法|不能|沒有|最多|失敗|尚未|請先|先完成|載入中|未解鎖|上限/;
+    const t0 = G.UI.toast.bind(G.UI); G.UI.toast = function (t, act) { if (G.MENU.open && !act && !KEEP.test(String(t || ''))) return; return t0(t, act); }; })();
 })();

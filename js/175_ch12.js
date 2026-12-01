@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 175_ch12.js
- * Version : r3.283.1  (2026-12-01)　結局共岸「一起扛著稻子」還原（搬東西的扛不改）
+ * Version : r3.293.1  (2026-12-01)　最終戰後的結局旁白在全黑畫面上播
+ * 舊版    : r3.283.1  (2026-12-01)　結局共岸「一起扛著稻子」還原（搬東西的扛不改）
  * 舊版    : r3.282.0  (2026-12-01)　立約殿戰後道摩交出命玉；「扛」改分擔
  * 舊版    : r3.279.0  (2026-12-01)　打碎寶珠後日談補最後一幕（雨後遠山異象）
  * 舊版    : r3.278.1  (2026-12-01)　殘符改字
@@ -152,4 +153,14 @@
       { who: '小雪', text: '……跟三百年前一樣。', cond: { ending: 'true', noflag: 'domaMajinEnd' } }, { who: '小雪', text: '道滿的名字，我替他記著。……他記了雪三百年，換我們記他。', cond: { ending: 'true', flag: 'domaMajinEnd' } }];
     const i = sl.lines.findIndex(l => l.cond && l.cond.ending === 'storm'); sl.lines.splice(i >= 0 ? i : sl.lines.length, 0, ...dm, ...ins); })();
   G.CH12 = { assist, domaAfter, ending };
+})();
+/* r3.293.1：最終戰打完的結局旁白（c12_end）：畫面先整個淡成黑色，旁白和對話在黑底上播；結束後再淡回來 */
+(function () {
+  let a = 0;
+  (function hk() { if (!G.drawWorld || !G.QST || !G.DLG) return setTimeout(hk, 80);
+    const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments);
+      const on = G.QST.active && G.QST.active('c12_end') && G.DLG.active && G.DLG.active();   /* 打完最終頭目才會開始（need＝boss_W_R12_06） */
+      a = on ? Math.min(1, a + 1 / 30) : Math.max(0, a - 1 / 30);
+      if (a > 0) { const c = G.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
+      return r; }; })();
 })();

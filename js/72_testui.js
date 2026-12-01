@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.291.1  (2026-12-01)　神諭之地記位置說明更新
+ * Version : r3.293.1  (2026-12-01)　跳章時前面章節的後山封印檢查一起標成看過
+ * 舊版    : r3.291.1  (2026-12-01)　神諭之地記位置說明更新
  * 舊版    : r3.291.0  (2026-12-01)　最近更新：神諭之地記（用目前進度寫一冊、清掉）
  * 舊版    : r3.288.0  (2026-12-01)　最近更新：任務跳到借玉／後山／決戰、快樂結局
  * 舊版    : r3.286.0  (2026-12-01)　測試頁改成分頁（頂列下拉），新增「最近更新」：第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿
@@ -72,7 +73,7 @@
   function jump(q, si) { const Qs = Q(), f = F(), qs = G.SAVE.data.qs = {}; let before = true; applyRoute(q.ch);
     for (const o of Qs.L) { if (o === q) before = false; if (o.ch < q.ch || (o.ch === q.ch && before && o.main)) qs[o.id] = { s: 0, done: 1 }; }
     if (si >= 0) qs[q.id] = { s: si, k: 0 };
-    f.prologue = f.matsu = 1; for (let c = 1; c <= 12; c++) { if (c <= q.ch) { f['ch' + c] = 1; f['op' + c] = 1; } else { delete f['ch' + c]; delete f['clear' + c]; } }
+    f.prologue = f.matsu = 1; for (let c = 1; c <= 12; c++) { if (c <= q.ch) { f['ch' + c] = 1; f['op' + c] = 1; } else { delete f['ch' + c]; delete f['clear' + c]; } if (c < q.ch) f['xe_' + c] = 1; else delete f['xe_' + c]; }   /* r3.293.1：後山封印檢查跟著跳章 */
     for (let c = 1; c < q.ch; c++) { f['clear' + c] = 1; const b = HUB().bossOf(c); if (b) f['boss_' + b] = 1; } if (q.ch > 1) f.nest = 1;
     for (const [k, c, id] of JOIN) { if (q.ch >= c) { if (!f[k]) { f[k] = 1; if (id && G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin(id); } } }
     const st = si >= 0 ? q.steps[si] : q.giver, map = (st && st.map) || HUB().firstOf(q.ch);

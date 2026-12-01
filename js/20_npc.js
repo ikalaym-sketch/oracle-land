@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.277.1  (2026-12-01)　NPC 對話範圍縮小、跟著景深
+ * Version : r3.293.1  (2026-12-01)　名牌只對準這個點自己的人（同名優先、其次最近），不再跳到旁邊最高的人頭上
+ * 舊版    : r3.277.1  (2026-12-01)　NPC 對話範圍縮小、跟著景深
  * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集當路人用時大小跟出戰一樣
  * 舊版    : r3.265.0  (2026-11-30)　記錄 NPC 實際頭頂（n._top）＋G.markTop：名牌、任務記號依角色實際身高往上放
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：路人圖被記憶體回收後自動重新載入（任務 NPC 只剩名牌的問題）
@@ -224,5 +225,6 @@
   /* r3.265.0：記下每個 NPC 這一幀實際畫出的頭頂（n._top），名牌／任務記號依它往上放——弁慶、須佐之男等大型角色的名牌原本固定一個人高，會掉到腰下、腳邊 */
   let curN = null; const dwT = G.drawNpc; G.drawNpc = function (n) { const p = curN; curN = n; if (n) n._top = undefined; try { return dwT.apply(this, arguments); } finally { curN = p; } };
   const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };
-  G.markTop = (x, y, def) => { let best = def; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46 && n._top - 6 < best) best = n._top - 6; return best; };
+  G.markTop = (x, y, def, nm) => { let o = null, bd = 1e9; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46) { let d = Math.hypot(n.x - x, n.y - y); if (nm && n.name && (n.name === nm || String(nm).endsWith(n.name) || String(n.name).endsWith(nm))) d -= 1000; if (d < bd) { bd = d; o = n; } }   /* r3.293.1：只看這個點自己的人（同名優先，其次最近）；原本取附近最高的人頭，人走動時名牌會在不同人頭上跳 */
+    return o ? Math.min(def, o._top - 6) : def; };
 })();
