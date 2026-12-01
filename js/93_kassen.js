@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.297.1  (2026-12-01)　出兵欄第 4 格只留 ⇄ 圖示，拿掉下方文字
+ * Version : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播、鐵砲冷卻時播裝填（三段擊跟著變快）
+ * 舊版    : r3.297.1  (2026-12-01)　出兵欄第 4 格只留 ⇄ 圖示，拿掉下方文字
  * 舊版    : r3.297.0  (2026-12-01)　出兵欄一次 3 種＋「下一批」切換（槍盾弓／鐵砲忍者武者），未解鎖顯示鎖頭、點了提示解鎖方式；拿掉「編成」
  * 舊版    : r3.296.0  (2026-12-01)　軍備成長說明改白話（每升一級：…／每 3 級開戰多強化一次：…）
  * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過合戰事件
@@ -354,11 +355,11 @@
           if (od === 'back' && Math.hypot(u.x - hx, u.y - hy) < 60) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.004);
           const dx = hx - u.x, dy = hy - u.y; if (Math.hypot(dx, dy) > 8) { G.tryMove(u, Math.sign(dx) * Math.min(Math.abs(dx), U.sp), Math.sign(dy) * Math.min(Math.abs(dy), U.sp * 0.6)); u.face = Math.sign(dx) || u.face; u.mv = 1; } else u.mv = 0; continue; }
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
-        if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = (r ? Math.max(500, A.dur(r)) : 800) * 1.25; } }
+        if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
         else { u.mv = 1; const sp = U.sp; G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 5 ? Math.sign(dy) * sp * 0.6 : 0); } }
       else if (u.st === 'atk') { const ms = u.t * TK;
         if (!u.hit && ms >= u.atkMs * 0.45) { u.hit = true; if (e && e.st !== 'dead') unitHit(c, u, e); }
-        if (ms >= u.atkMs) { u.st = 'walk'; u.t = 0; u.cd = cdOf(c, u); } } }
+        if (ms >= u.atkMs) { u.st = 'walk'; u.t = 0; u.cd = cdOf(c, u); u.rl = u.cd; } } }
     if (G.t % 120 === 0) c.units = c.units.filter(u => u.hp > 0 || u.alpha > 0);
     for (const k in c.cdU) if (c.cdU[k] > 0) c.cdU[k]--; }
   const towerNear = (c, u) => c.st.some(b => b.k === 'tower' && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) < 90);
@@ -397,7 +398,8 @@
     if (u.st === 'atk') { const r = unitRec(u, 'attack'); if (r) { rec = r; fr = A.frameAt(r, u.t * TK, u.atkMs); } }
     else if (u.st === 'hurt') { const r = unitRec(u, 'hurt'); if (r) { rec = r; fr = A.frameAt(r, u.t * TK); } }
     else if (u.st === 'dead') { const r = unitRec(u, 'dead'); if (r) { rec = r; fr = A.frameAt(r, u.t * TK); } }
-    if (!fr) fr = u.mv ? A.frameAt(rec, G.t * TK + u.ph) : rec.f[0];
+    if (!fr && u.k === 'gun' && un.act.reload && u.cd > 0 && u.rl > 0) { rec = un.act.reload; fr = A.frameAt(rec, (u.rl - u.cd) * TK, u.rl * TK); }   /* r3.298.0：鐵砲冷卻時播裝填（三段擊冷卻短，裝填也跟著快） */
+    if (!fr) { const id = !u.mv && un.act.idle; if (id) { rec = un.act.idle; fr = A.frameAt(rec, G.t * TK + u.ph); } else fr = u.mv ? A.frameAt(rec, G.t * TK + u.ph) : rec.f[0]; }   /* r3.298.0：站著播待機 */
     const a = u.alpha; if (K.c && ulv(K.c, u.k) >= 20 && u.hp > 0) { ctx.save(); ctx.globalAlpha = a * (0.55 + 0.25 * Math.sin(G.t * 0.1 + u.ph)); ctx.strokeStyle = ulv(K.c, u.k) >= 30 ? '#ffd76a' : '#e3c27a'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.ellipse(u.x, u.y + 2, 18 * s, 6 * s, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }   /* r3.67.0：精銳金環 */
     ctx.save(); ctx.globalAlpha = a; sashimono(u.x, u.y, u.face, true, s); ctx.restore();
     A.draw(un, fr, u.x, u.y, base * (rec.k || 1), u.face < 0, a);

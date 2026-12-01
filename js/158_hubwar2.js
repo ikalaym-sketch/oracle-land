@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * Version : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播
+ * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.265.0  (2026-11-30)　攻東卡住：東方核心破掉後要等 40 格才播勝利，這段時間本陣耐久歸零會同時跑失敗流程（重開戰鬥）與勝利流程（結束戰鬥），任務不推進。改成 W.res 先成立者鎖定：勝利成立後本陣不再扣耐久、失敗不觸發；失敗成立後勝利不播
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊
  * 舊版    : r3.196.0  (2026-11-28)　玄符氣場拿掉紫色實線橢圓外框
@@ -138,7 +139,7 @@
             const q = R[Math.min(u.ri - 1, R.length - 1)]; hx = q[0] + ((u.ph | 0) % 3 - 1) * 22; hy = q[1] + ((u.ph | 0) % 2 ? 14 : -10); if (Math.hypot(hx - u.x, hy - u.y) < 24 && u.ri < R.length) u.ri++; }
           const dx = hx - u.x, dy = hy - u.y; if (Math.hypot(dx, dy) > 8) { G.tryMove(u, Math.sign(dx) * Math.min(Math.abs(dx), U.sp), Math.sign(dy) * Math.min(Math.abs(dy), U.sp * 0.6)); u.face = Math.sign(dx) || u.face; u.mv = 1; } else { u.mv = 0; u.face = u.def !== undefined ? 1 : u.face; } continue; }
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
-        if (dd <= reach && Math.abs(dy) < (rg ? 400 : 30 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = rec(u, 'attack'); u.atkMs = (r ? Math.max(500, A.dur(r)) : 800) * 1.25; } }
+        if (dd <= reach && Math.abs(dy) < (rg ? 400 : 30 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = rec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
         else { u.mv = 1; G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * U.sp : 0, Math.abs(dy) > 5 ? Math.sign(dy) * U.sp * 0.6 : 0); } }
       else if (u.st === 'atk') { const ms = u.t * TK;
         if (!u.hit && ms >= u.atkMs * 0.45) { u.hit = true; if (e && live(e)) { if (rg) tracer(u.x, u.y - HH() * 0.55 * S(u.y), e.x, e.y - HH() * 0.5 * S(e.y), u.k === 'gun' ? 'gun' : 'arrow', 0); else G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 10 });
@@ -149,7 +150,7 @@
   function rec(u, n) { const un = G.enemyUnit(u.U.u); if (!un) return null; const X = un.act; return n === 'attack' ? X.attack || X.atk : n === 'hurt' ? X.hit || X.hurt : n === 'dead' ? X.death || X.fall || X.hit : X.walk || X.idle; }
   function drawUnit(u) { const un = G.enemyUnit(u.U.u); if (!un) return; const s = S(u.y), base = HH() * s / (un.vm || un.refE || 140); let r = rec(u, 'walk'), fr; if (!r) return;
     if (u.st === 'atk') { const q = rec(u, 'attack'); if (q) { r = q; fr = A.frameAt(q, u.t * TK, u.atkMs); } } else if (u.st === 'hurt') { const q = rec(u, 'hurt'); if (q) { r = q; fr = A.frameAt(q, u.t * TK); } } else if (u.st === 'dead') { const q = rec(u, 'dead'); if (q) { r = q; fr = A.frameAt(q, u.t * TK); } }
-    if (!fr) fr = u.mv ? A.frameAt(r, G.t * TK + u.ph) : r.f[0];
+    if (!fr) { const id = !u.mv && un.act.idle; if (id) { r = un.act.idle; fr = A.frameAt(r, G.t * TK + u.ph); } else fr = u.mv ? A.frameAt(r, G.t * TK + u.ph) : r.f[0]; }   /* r3.298.0：站著播待機 */
     if (u.hp > 0 && VX()) VX().draw2(ctx, 'fx_ally_circle', 0, u.x, u.y, 0.3, { sy: 0.32, a: 0.55 * u.alpha });
     A.draw(un, fr, u.x, u.y, base * (r.k || 1), u.face < 0, u.alpha);
     if (u.hp > 0 && u.hp < u.hpMax) { const w = 26 * s, y = u.y - HH() * s - 4; ctx.fillStyle = 'rgba(10,8,12,.7)'; ctx.fillRect(u.x - w / 2 - 1, y - 1, w + 2, 4); ctx.fillStyle = '#5aa0e8'; ctx.fillRect(u.x - w / 2, y, w * u.hp / u.hpMax, 2); } }
