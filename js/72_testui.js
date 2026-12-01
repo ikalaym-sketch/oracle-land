@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.273.0  (2026-12-01)　UI v2：測試頁改風琴（同設定頁）
+ * Version : r3.286.0  (2026-12-01)　測試頁改成分頁（頂列下拉），新增「最近更新」：第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿
+ * 舊版    : r3.273.0  (2026-12-01)　UI v2：測試頁改風琴（同設定頁）
  * 舊版    : r3.264.1  (2026-11-29)　武器頁加「秘傳全習得」：所有武器秘傳記成已參悟、提示全拿到
  * 舊版    : r3.209.0  (2026-11-28)　r3.209.0：測試頁改成選單同一套樣式；劇情頁重做（快速推進、路線、補強度、目前步驟標記）；抉擇併成「抉擇與結局」一頁
  * 舊版    : r3.208.0  (2026-11-28)　r3.208.0：劇情頁步驟名稱改成中文類型＋內容（不再出現 cut 等代號）
@@ -29,7 +30,7 @@
   const ctx = G.ctx, C = G.C, M = G.MENU, CH = G.CHEAT; if (!M || !CH) return;
   const R = () => G.RPG, W = () => G.WPN, Q = () => G.QST, F = () => G.SAVE.data.flags, HUB = () => G.HUB;
   const T = G.TESTUI = { tab: 0, ch: 1, q: null, mg: 0, conf: null, confT: 0, wk: null, ts: 1, step1: 0, anchor: false };
-  const TABS = ['開關', '劇情', '抉擇與結局', '武器', '夥伴', '地圖', '生成', '道具', '系統'];
+  const TABS = ['開關', '劇情', '抉擇與結局', '武器', '夥伴', '地圖', '生成', '道具', '系統', '最近更新'];
   const done = t => { G.SAVE.markDirty(); G.UI.toast(t); };
   /* ---------- 按鈕：藍＝測試、橘＝改存檔（要確認）、金＝選中 ---------- */
   let VIS = null;
@@ -90,17 +91,15 @@
       const hs = G.SC.toScreen(G.H.x, G.H.y); ctx.strokeStyle = '#7fd6e6'; ctx.beginPath(); ctx.arc(hs.x, hs.y, 5, 0, 6.283); ctx.stroke(); }; }
   (function wait() { if (G.step && G.UI && G.UI.draw) install(); else setTimeout(wait, 20); })();
   /* ---------- 頁面 ---------- */
-  M.PAGE['測試'] = function (x, y, w, h) { const fs = G.FS(), RH = Math.round(Math.max(32, 32 * fs)), gap = 6, cx = x + 22, cw = w - 44, cols = cw > 480 ? 3 : 2, U = G.UIV2, HB = 32 * fs;   /* r3.273.0：改成風琴（同設定頁，一次展開一區） */
-    if (T.tab === undefined) T.tab = 0; M.ui.box(x, y, w, h); T.hh = T.hh || {}; const open = T.tab;
-    const H0 = TABS.length * (HB + 4) + (open >= 0 ? (T.hh[open] || 900) + 8 : 0) + 8, off = M.ui.scrollArea('tui', x, y + 4, w, h - 8, H0); M.ui.clip(x, y + 4, w, h - 8); VIS = [y + 4, y + h - 4];
+  M.PAGE['測試'] = function (x, y, w, h) { const fs = G.FS(), RH = Math.round(Math.max(32, 32 * fs)), gap = 6, cx = x + 22, cw = w - 44, cols = cw > 480 ? 3 : 2;   /* r3.286.0：改成分頁（頂列「分頁」下拉選，跟勾玉、設定同一套），一次只畫一頁 */
+    if (!(T.tab >= 0 && T.tab < TABS.length)) T.tab = 0; M.ui.box(x, y, w, h); T.hh = T.hh || {}; const i = T.tab;
+    const H0 = (T.hh[i] || 900) + 16, off = M.ui.scrollArea('tui', x, y + 4, w, h - 8, H0); M.ui.clip(x, y + 4, w, h - 8); VIS = [y + 4, y + h - 4];
     let yy = y + 8 + off; const head = t => { yy += 6; G.txt(t, cx, yy + 9, 12, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(227,194,122,.25)'; ctx.fillRect(cx + tw + 10, yy + 9, Math.max(0, cw - tw - 10), 1); yy += 24; };
-    const grid = (list, n, f) => { const bw = (cw - (n - 1) * gap) / n; list.forEach((it, i) => f(it, cx + (i % n) * (bw + gap), yy + Math.floor(i / n) * (RH + gap), bw)); yy += Math.ceil(list.length / n) * (RH + gap) + 4; };
+    const grid = (list, n, f) => { const bw = (cw - (n - 1) * gap) / n; list.forEach((it, k) => f(it, cx + (k % n) * (bw + gap), yy + Math.floor(k / n) * (RH + gap), bw)); yy += Math.ceil(list.length / n) * (RH + gap) + 4; };
     const text = (t, col) => { ctx.font = `500 ${11 * fs}px ${G.FONT}`; for (const l of G.wrap(String(t), cw - 4)) { G.txt(l, cx + 2, yy + 9, 11, col || C.sub, 'left', G.FONT, 500); yy += 17 * fs; } yy += 3; };
-    TABS.forEach((t, i) => { const on = i === open; if (U) U.lacquer(x + 10, yy, w - 20, HB, 5); else M.ui.box(x + 10, yy, w - 20, HB);
-      const lab = () => G.txt((on ? '▾　' : '▸　') + t, x + 22, yy + HB / 2 + 1, 13, '#f3e3c0', 'left', G.FONT, 800); if (U) U.rawRun(lab); else lab();
-      if (yy + HB > y + 4 && yy < y + h - 4) M.ui.hit(x + 10, Math.max(yy, y + 4), w - 20, Math.min(HB, y + h - 4 - Math.max(yy, y + 4)), () => { T.tab = on ? -1 : i; M.scroll.tui = 0; }); yy += HB + 4;
-      if (on) { const y0 = yy; PAGES[i].draw({ cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0; yy += 8; } });
+    const y0 = yy; PAGES[i].draw({ cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0;
     ctx.restore(); VIS = null; };
+  (function hkO() { if (!M.OPTS) return setTimeout(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
   const PAGES = [
     { draw(u) { u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
@@ -198,6 +197,34 @@
         const EVX = G.EVX; if (EVX && EVX.WEV) { u.head('世界事件（在目前地圖觸發）');
           u.grid(Object.keys(EVX.WEV).filter(k => EVX.WEV[k] && EVX.WEV[k].n && EVX.WEV[k].T), u.cols, (k, bx, by, bw) => btn(bx, by, bw, u.RH, (EVX.WEV[k].T ? '【' + EVX.WEV[k].T + '】' : '') + EVX.WEV[k].n, () => { S0.wev = { k, map: G.SC.id, until: Date.now() + 10 * 60000, done: 0 }; M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'test')); }
         const WB = G.WB2, BD = G.BOSS && G.BOSS.DEF; if (WB && BD) { const L = WB.pool(); u.head('世界頭目（目前可出現 ' + L.length + ' 隻；點了直接前往）'); if (!L.length) u.text('第 3 章以後、打過該章頭目才會進入名單', C.sub);
-          u.grid(L, u.cols, (q, bx, by, bw) => btn(bx, by, bw, u.RH, (q.ph ? '幻影・' : '') + (BD[q.id] ? BD[q.id].name : q.id), () => { const t = Date.now(); S0.wb2 = { id: q.id, map: q.maps[0], n: (q.ph ? '幻影・' : '') + BD[q.id].name, ph: q.ph, until: t + 15 * 60000, next: t + 30 * 60000, done: 0 }; M.close(); G.DLG.list = null; WB.goBoss(); }, 'test')); } } }
+          u.grid(L, u.cols, (q, bx, by, bw) => btn(bx, by, bw, u.RH, (q.ph ? '幻影・' : '') + (BD[q.id] ? BD[q.id].name : q.id), () => { const t = Date.now(); S0.wb2 = { id: q.id, map: q.maps[0], n: (q.ph ? '幻影・' : '') + BD[q.id].name, ph: q.ph, until: t + 15 * 60000, next: t + 30 * 60000, done: 0 }; M.close(); G.DLG.list = null; WB.goBoss(); }, 'test')); } } },
+    /* r3.286.0：最近更新——第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿 */
+    { draw(u) { const f = F(), S0 = G.SAVE.data, N = G.NG2, MG = G.MAGA, Qs = Q(), go = id => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; };
+        const B = (L, n) => u.grid(L, n || u.cols, ([t, fn, k, key], bx, by, bw) => btn(bx, by, bw, u.RH, t, fn, k, key));
+        const jq = (id, si) => { const q = Qs.by[id]; if (!q) return G.UI.toast('找不到任務'); T.jump(q, si || 0); };
+        u.head('雪的歸來（第二輪隱藏線）');
+        if (N) { const c = N.cond(), x = (S0.qs || {}).ng2; u.text('聽過提示 ' + (c.hint ? '是' : '否') + '・本輪通關 ' + (c.clear ? '是' : '否') + '・真結局且道摩活著 ' + (c.trueDoma ? '是' : '否') + '・心事全完成 ' + (c.hearts ? '是' : '否') + '・役小角在隊上 ' + (c.enno ? '是' : '否'), C.ink);
+          u.text('任務：' + (x ? (x.done ? '完成' : '第 ' + (x.s + 1) + ' 步') : '未接') + '・天之脈 ' + (f.ng2_ten ? '有' : '無') + '・地之脈 ' + (f.ng2_chi ? '有' : '無') + '・真・三神器 ' + N.shinN() + '／3・未淨化勾玉 ' + N.unN()); }
+        B([['設好開啟條件', () => { S0.rb = Object.assign({ n: 1, pb: {}, hist: [] }, S0.rb || {}, { hint: 1 }); if (!S0.rb.n) S0.rb.n = 1; f.boss_W_R12_06 = 1; f.gameClear = 1; f.ending = 'true'; f.domaGave = 1;
+            if (!f.join_enno) { f.join_enno = 1; if (G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin('enno'); } S0.qs = S0.qs || {}; if (G.HEART) for (const h of G.HEART.L) S0.qs[h.qid] = { s: 99, done: 1 };
+            for (const id of ['hw1', 'hw2', 'hw3', 'hw4', 'hw5', 'hw6']) S0.qs[id] = { s: 9, done: 1 }; done('開啟條件已設好（役小角要放進隊伍）'); }, 'save', 'ng2c'],
+          ['役小角放進隊伍', () => { const P = G.PARTY; if (!f.join_enno) { f.join_enno = 1; if (P.onJoin) P.onJoin('enno'); } P.setSlot(0, 'enno'); done('役小角在隊上'); }],
+          ['紙鶴重新飛來', () => { delete f.ng2crane; if (S0.qs) delete S0.qs.ng2; done('回神社或城鎮就會飛來'); }, 'save', 'ng2r'],
+          ['傳送：出雲最深處', () => go('D_IZUMO_04')],
+          ['取得天、地兩脈之力', () => { f.ng2_ten = f.ng2_chi = 1; done('兩脈之力已取得'); }],
+          ['三神器＋未淨化勾玉 900', () => { const Rr = R(), J = Rr.TPL.findIndex(t => t.jingi === 'akaorochi'); for (const k of [0, 1, 2]) Rr.addItem(Rr.make(J + k, 5, Math.max(40, Rr.d().lv), [['atk', 10]], null));
+            const m = MG.data(); for (let k = 0; k < 900; k++) m.un.push(MG.rollGem(Math.max(1, Rr.d().lv))); done('三神器、未淨化勾玉 900'); }],
+          ['傳送：形代御前祕境', () => go('A_HID_KATASHIRO')], ['傳送：荒魂祕境', () => go('A_HID_CHIGAESHI')],
+          ['任務跳到：回報晴明', () => { S0.qs = S0.qs || {}; S0.qs.ng2 = { s: 1, k: 0 }; done('回出雲找晴明'); }, 'save', 'ng2j']]);
+        u.text('祕境頭目要從神社後山的試煉石進去才會播對話、打強化形態。');
+        u.head('勾玉（砂狐）');
+        B([['未淨化勾玉 +50', () => { const m = MG.data(); for (let k = 0; k < 50; k++) m.un.push(MG.rollGem(Math.max(1, R().d().lv))); done('未淨化勾玉 +50'); }],
+          ['開啟砂狐鑑定', () => { MG.data().on = 1; done('砂狐可以鑑定了'); }],
+          ['打開珍品屋（砂狐）', () => { M.close(); G.SHOP.open('curio_city', { name: '砂狐' }); }]]);
+        u.head('第 10～12 章新劇情');
+        B([['妖怪村防守戰', () => jq('c10_def')], ['神社防守戰', () => jq('c11_def')], ['第 12 章：道摩', () => jq('c12_m4')], ['第 12 章：大禍津日', () => jq('c12_m5')],
+          ['傳聞提示重新問', () => { f.rum = {}; done('回兩岸城或神社，夥伴會再說一次'); }]]);
+        u.head('神社內殿');
+        B([['傳送：內殿', () => go('hub_shrine_inner')], ['傳送：神社', () => go('hub_shrine')]]); } },
   ];
 })();

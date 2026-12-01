@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.275.0  (2026-12-01)　勾玉頁下拉前綴「分頁」
+ * Version : r3.286.0  (2026-12-01)　測試、設定的頂列下拉標籤叫「分頁」
+ * 舊版    : r3.275.0  (2026-12-01)　勾玉頁下拉前綴「分頁」
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：按鍵頁漆木圓鍵、選中金漆放大、標題「打刀按鍵配置」、拿掉操作說明
  * 舊版    : r3.274.0  (2026-12-01)　UI v2：頂列固定中字；頁面分頁可放頂列（M.HTABS）
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：頂列子選項（背包部位、修練類別）改下拉選單
@@ -71,7 +72,7 @@
     if (OP) { let ox = subs.length > 1 ? x : x + 70; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; if (subs.length > 1) subs.forEach(([lab]) => { ox += ctx.measureText(lab).width + 34; });
       ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(ox + 2, T + 6, 1, SH - 12); ox += 12;   // 分隔線
       const L2 = OP.list(), cur = OP.get(), dw = Math.max(90, Math.min(150 * fs(), Rt - 96 - ox));   /* r3.273.1：子選項改成下拉選單（介面上不攤開一排） */
-      if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : page === '勾玉' ? '分頁' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
+      if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : /^(勾玉|測試|設定)$/.test(page) ? '分頁' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
     } finally { G.FS = FS0; }
     const top = T + SH + 10, U = G.UIV2; if (U) U.run(() => M.PAGE[page](x, top, w, B - top)); else M.PAGE[page](x, top, w, B - top);
   };

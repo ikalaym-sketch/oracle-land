@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示
+ * Version : r3.286.0  (2026-12-01)　走路速度乘上場景 moveK（神社內殿人物放大後步幅跟著放大）
+ * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示
  * 舊版    : r3.277.2  (2026-12-01)　一般妖怪打中後無敵 0.67→0.23 秒；同一格被圍攻最多算 3 下；普攻擊退加大
  * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集的站位跟出戰同一身高基準（任務站位原本大 38～52%）
  * 舊版    : r3.265.0  (2026-11-30)　妖怪頭上血條比例夾 0～1；拿掉塗壁、僧兵等手動動作倍率（出手、受擊時突然變大）；精英放大只算一次（上限原體型 ×1.35）
@@ -156,7 +157,7 @@ G.ONI_RATIO = 1.38;
         H.ux = ux; H.uy = uy; H.mvT = (H.mvT || 0) + (m > 0.5 ? 1 : 0);
         const run = H.run ? m > 0.3 : H.mvT * TK >= RUN_MS;
         if (run !== H.run) { H.run = run; H.ms = 0; if (run) G.FX.push({ k: 'dust', x: H.x - H.face * 12, y: H.y, t: 0, life: 16 }); }
-        const base = run ? 2.75 : 1.0, k = Math.min(1, m) * base * sp0; H.dist += k; H.ms += TK * Math.max(0.5, Math.min(1.3, k / base));
+        const base = run ? 2.75 : 1.0, k = Math.min(1, m) * base * sp0 * ((SC.def && SC.def.moveK) || 1);   /* r3.286.0：場景 moveK（內殿人物放大，步幅跟著放大） */ H.dist += k; H.ms += TK * Math.max(0.5, Math.min(1.3, k / base));
         tryMove(H, mx / Math.max(m, .01) * k, my / Math.max(m, .01) * k * 0.7); }
       else { if (H.st !== 'idle') { H.st = 'idle'; H.t = 0; } H.ms += TK; H.mvT = 0; H.run = false; }
     }

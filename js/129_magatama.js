@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.285.0  (2026-12-01)　身上有三神器時，掉勾玉有 15% 另外多掉 1 顆未淨化勾玉（給砂狐升級真・三神器用）
+ * Version : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
+ * 舊版    : r3.285.0  (2026-12-01)　身上有三神器時，掉勾玉有 15% 另外多掉 1 顆未淨化勾玉（給砂狐升級真・三神器用）
  * 舊版    : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
  * 舊版    : r3.277.0  (2026-12-01)　勾玉解封改成支線「砂狐的研究」（經過砂狐身邊會叫住你、交 100 顆未淨化勾玉）；拿到未淨化勾玉不提示去找誰；小雪不處理勾玉
  * 舊版    : r3.276.0  (2026-12-01)　勾玉解封、淨化改到砂狐（珍品屋「勾玉研究」分頁）；小雪不再處理
@@ -121,8 +122,12 @@
   function rollAff(g, n) { const main = K[g.k][3], A = [], sp = [0.03, 0.05, 0.08, 0.12, 0.18][di()];
     for (let j = 0; j < n; j++) { const pool = (Math.random() < sp ? SPK : BASEA).filter(k => k !== main && !A.some(a => a[0] === k)); if (!pool.length) break; A.push([pick(pool), Math.round(rnd(0.8, 1.2) * 100) / 100]); }
     return A; }
+  /* r3.286.0：打怪、頭目掉的一律是未淨化勾玉（詞綴已經決定好，交給砂狐鑑定才看得到）；身上有三神器時多掉一顆的機率 50% */
+  const UCAP = 999;
+  function drop(g) { const m = data(); let n = 0; const put = x => { if (m.un.length < UCAP) { m.un.push(x); n++; } else m.dust += dustOf(x); };
+    put(g); if (G.NG2 && G.NG2.own && G.NG2.own() && Math.random() < 0.5) put(rollGem(Math.max(1, ((g.t || 1) - 1) * 14), { boss: !!g.m }));
+    if (n) G.UI.toast('獲得未淨化勾玉' + (n > 1 ? ' ×' + n : '')); dirty(); }
   function give(g, quiet) { const m = data();
-    if (m.on && G.NG2 && G.NG2.own() && Math.random() < 0.15) { m.unN = (m.unN || 0) + 1; if (!quiet) G.UI.toast('獲得未淨化勾玉'); }   /* r3.285.0：身上有三神器時，混著掉未淨化勾玉（給砂狐升級神器用） */
     if (!m.on) { if (m.un.length < CAP) m.un.push(g); if (!quiet) G.UI.toast('獲得未淨化勾玉'); }
     else if (m.inv.length >= CAP) { const n = dustOf(g); m.dust += n; G.UI.toast('玉匣已滿，' + gName(g) + ' 自動分解：玉屑 +' + n); }
     else { m.inv.push(g); if (!quiet) G.UI.toast('獲得 ' + gName(g) + '（' + TN[g.t] + '階・' + R.QUAL[g.q].n + '）' + (g.m ? '・玉銘 ' + INSB[g.m][2] : '')); }
@@ -199,7 +204,7 @@
     return r; };
   const k0 = R.onKill; R.onKill = function (e) { const r = k0.apply(this, arguments); try { const E = AG.E;
       if (E.kik) { kikS = G.t < kikT ? Math.min(5, kikS + 1) : 1; kikT = G.t + 300; } if ((E.kik || E.dk) && e && G.ICO) G.ICO.burst(e, 'fxp_petal_spider', 5); if (E.dk) dkT = G.t + 180; if (E.killHeal) heal(E.killHeal);
-      if (e && !e.boss && !e.bb && !(G.KASSEN && G.KASSEN.on)) { const ch = (e.elite ? 0.10 : 0.025) * (1 + (E.gemDrop || 0) / 100); if (Math.random() < ch) give(rollGem(e.lv || rd().lv, { elite: !!e.elite })); } } catch (x) { console.warn('maga kill', x); } return r; };
+      if (e && !e.boss && !e.bb && !(G.KASSEN && G.KASSEN.on)) { const ch = (e.elite ? 0.10 : 0.025) * (1 + (E.gemDrop || 0) / 100); if (Math.random() < ch) drop(rollGem(e.lv || rd().lv, { elite: !!e.elite })); } } catch (x) { console.warn('maga kill', x); } return r; };
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const E = AG.E, hp0 = H.hp; if (E.fuk && H.hp < H.hpMax * 0.35) atk *= 1 - Math.min(60, E.fuk) / 100;
     const r = hh0.call(this, atk, srcX); if (!r || H.hp >= hp0) return r;
     if (shield > 0) { const a = Math.min(shield, hp0 - H.hp); H.hp += a; shield -= a; }
@@ -217,7 +222,7 @@
   function bossDrop(enc) { if (!enc || (G.KASSEN && (G.KASSEN.c || G.KASSEN.on))) return; const id = enc.id || '', hid = /^h_/.test(id), i = di(), m = data();
     const g = rollGem(Math.max(rd().lv, enc.lv || 1), { boss: 1 }), q = INS.find(x => id.indexOf(x[0]) === 0);
     if ((q || hid) && Math.random() < INSRATE[i] * (hid ? 1.5 : 1)) g.m = q ? q[0] : pick(INS)[0];
-    give(g);
+    drop(g);
     if (hid) { m.pity = (m.pity || 0) + 1; if (m.pity >= 15 || Math.random() < AWLRATE[i]) { m.pity = 0; m.it.awl = (m.it.awl || 0) + 1; G.UI.banner('穿玉錐', '裝備可多開 1 孔（選單 › 裝備 › 勾玉）'); } dirty(); } }
 
   /* ---------- 精煉與製作 ---------- */
@@ -271,9 +276,9 @@
     say('蒼真', '（拿出路上撿到的黑色勾玉）你是說這個？'), say('砂狐', '就是它。這不是普通的石頭，是被封住的勾玉。裡面的力量還在，只是睡著了。'),
     say('砂狐', '能借我看看嗎？我們狐族有些老方法，說不定叫得醒它。'), say('砂狐', '不過一兩顆不夠我研究。……多帶一些來，大概一百顆吧。'),
     { choice: [{ label: '交給你', then: [{ do: accept }, say('砂狐', '好。之後撿到的，都拿來珍品屋給我。')] }, { label: '下次吧', then: [say('砂狐', '嘿，不急。想好了就來珍品屋找我。')] }] }];
-  function done() { const m = data(), r = rs(); if (m.on) return; r.q = 2; m.on = 1; purify(); R.recalc(); dirty(); const Q = G.QST; if (Q && Q.next && Q.active && Q.active(QID)) Q.next(QID);
+  function done() { const m = data(), r = rs(); if (m.on) return; r.q = 2; m.on = 1; R.recalc(); dirty(); const Q = G.QST; if (Q && Q.next && Q.active && Q.active(QID)) Q.next(QID);
     G.MENU.close(); G.STORY.later(2, () => G.DLG.start([say('砂狐', '……你看。'), { who: '', text: '（砂狐掌心的勾玉裂開一層黑殼，裡面透出溫溫的光。）' },
-      say('砂狐', '醒了。法子我找到了——以後你撿到的勾玉，都會是醒著的。'), say('砂狐', '剩下的那些，我也一起叫醒了。拿去用吧。')], () => G.UI.banner('勾玉', '可以鑲嵌勾玉了'))); }
+      say('砂狐', '醒了。法子我找到了。'), say('砂狐', '以後撿到的黑勾玉，都拿來珍品屋。我一顆一顆替你叫醒。')], () => G.UI.banner('勾玉', '砂狐可以鑑定未淨化勾玉了'))); }
   function hand() { const m = data(), r = rs(), k = Math.min(m.un.length, RN - r.n); if (k <= 0) return; m.un.splice(0, k); r.n += k; dirty(); if (r.n >= RN) done(); else G.UI.toast('交給砂狐 ' + k + ' 顆'); }
   /* 經過砂狐身邊：他會叫住你（身上有未淨化勾玉、還沒解封、還沒叫過） */
   (function hkN() { if (!G.NPCLIFE || !G.NPCLIFE.step || !G.AMB) return setTimeout(hkN, 80); const l0 = G.NPCLIFE.step; let tk = 0;
@@ -282,8 +287,27 @@
         const n = G.AMB.list.find(q => (q.u && (q.u.key || q.u)) === 'n_sagitsune' || q.name === '砂狐'); if (!n || Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.4) > 170) return r0;
         r.call = 1; dirty(); n.face = G.H.x < n.x ? -1 : 1; G.DLG.start(ASK()); } catch (e) {} return r0; }; })();
   (function hkS() { const SH = G.SHOP; if (!SH || !SH.type) return setTimeout(hkS, 80);
-    const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio' && !L.includes('勾玉研究')) L.push('勾玉研究'); return L; };
-    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { if (SH.xtabs(ty)[tab - 2] !== '勾玉研究') return xp0 ? xp0.apply(this, arguments) : undefined; research(L, top, lw, h, cx, cw); }; })();
+    const XT = () => data().on ? ['鑑定', '精煉', '製作'] : ['勾玉研究'];   /* r3.286.0：解封後砂狐負責鑑定、精煉、製作、分解 */
+    const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio') for (const t of XT()) if (!L.includes(t)) L.push(t); return L; };
+    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { const t = SH.xtabs(ty)[tab - 2];
+      if (t === '勾玉研究') return research(L, top, lw, h, cx, cw); if (t === '鑑定') return appraise(L, top, lw, h, cx, cw);
+      if (t === '精煉' || t === '製作') { const s = S(); s.ro = 0; return (t === '精煉' ? refineTab : craftTab)(L, top, cx + cw - L, h); }
+      return xp0 ? xp0.apply(this, arguments) : undefined; }; })();
+  /* 鑑定：未淨化勾玉 → 勾玉（詞綴在撿到時已經決定）；分解也在這裡 */
+  function reveal(n) { const m = data(); let k = 0; while (k < n && m.un.length && m.inv.length < CAP) { const g = m.un.shift(); m.inv.push(g); k++; } dirty(); R.recalc();
+    if (!k) return G.UI.toast(m.un.length ? '玉匣滿了（' + CAP + '），先分解一些' : '沒有未淨化勾玉');
+    const L = m.inv.slice(-k), best = L.reduce((a, b) => (b.q > a.q || (b.q === a.q && b.t > a.t)) ? b : a, L[0]);
+    G.UI.toast('鑑定 ' + k + ' 顆・最好的：' + gName(best) + '（' + TN[best.t] + '階・' + R.QUAL[best.q].n + '）' + (best.m ? '・玉銘' : '')); }
+  function appraise(x, y, lw, h, cx, cw) { const UV = G.UIV2, m = data(), f = fs(), n = m.un.length; if (!UV || !UV.card) return; const C2 = UV.C;
+    UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
+      const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + lw / 2, cy0, 104 * f))) mag(x + lw / 2, cy0, 40 * f, '#5a5560', false, true);
+      G.txt('未淨化勾玉', x + lw / 2, cy0 + 66 * f, 14, C2.SUB, 'center', G.FONT, 700); G.txt('×' + n, x + lw / 2, cy0 + 90 * f, 20, C2.INK, 'center', G.FONT_S, 900);
+      const P = 12, RH = Math.max(26, 26 * f); let yy = y + P; UV.plaque('鑑定', cx + P, yy); yy += 20 * f + 8;
+      [['玉匣', m.inv.length + '／' + CAP, C2.INK], ['玉屑', String(m.dust), C2.INK]].forEach(([l, v, c], i) => { UV.row(i, cx + P, yy, cw - 2 * P, RH, l, v, c); yy += RH + 2; });
+      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap(n ? '「黑殼底下是什麼，敲開才知道。」' : '「沒帶黑勾玉來？打妖怪的時候留意一下。」', cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; }
+      const bh = 34, gap = 6, bw = (cw - 2 * P - 2 * gap) / 3, by = y + h - P - bh, by2 = by - bh - gap;
+      [['鑑定 1 顆', 1], ['鑑定 10 顆', 10], ['全部鑑定', 9999]].forEach(([t, k], i) => UV.button(cx + P + i * (bw + gap), by2, bw, bh, t, n ? () => reveal(k) : null, n ? 'main' : 'off'));
+      [['分解凡品', 0], ['分解良品以下', 1], ['分解精品以下', 2]].forEach(([t, q], i) => UV.button(cx + P + i * (bw + gap), by, bw, bh, t, () => smashQ(q))); }); }
   function research(x, y, lw, h, cx, cw) { const UV = G.UIV2, m = data(), f = fs(), on = !!m.on, r = rs(), n = m.un.length;
     if (!UV || !UV.card) return; const C2 = UV.C;
     UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
@@ -367,9 +391,9 @@
     const by = y + h - bh + 2, bw = w - 24;
     if (l.w === 'inv') { const L = [];
       if (cmp && s.sk) L.push(['替換 ' + unCost(cmp) + '錢', () => { if (s.sk.w === 'eq' ? sockIn(s.sk.it, s.sk.i, g) : pIn(s.sk.id, s.sk.i, g)) s.sk = null; }, 'main']);
-      L.push([g.lk ? '解除鎖定' : '鎖定', () => { g.lk = !g.lk; dirty(); }]); L.push(['分解 +' + dustOf(g) + '屑', () => { smash(g); s.sel = null; }, g.lk ? 'off' : '']); L.push(['精煉 ›', () => { s.tab = 1; }]);
+      L.push([g.lk ? '解除鎖定' : '鎖定', () => { g.lk = !g.lk; dirty(); }]);
       btns(x + 12, by, bw, L); }
-    else btns(x + 12, by, bw, [['拆下（錢 ' + unCost(g) + '）', () => { sockOut(l); }, 'main'], ['精煉 ›', () => { s.tab = 1; }]]); }
+    else btns(x + 12, by, bw, [['拆下（錢 ' + unCost(g) + '）', () => { sockOut(l); }, 'main']]); }
 
   /* 身上裝備的孔 */
   function board(x, y, w, h) { const s = S(), m = data(), cs = Math.round(26 * fs()), two = w - 6 * (cs + 6) - 100 < 110, RH = Math.round(two ? 18 * fs() + cs + 14 : Math.max(38 * fs(), cs + 12)), d = rd(), sg = s.sel && data().inv.includes(s.sel) ? s.sel : null; U.box(x, y, w, h);
@@ -397,7 +421,7 @@
     U.box(x, y, lw, h); const fw = (lw - 20 - 16) / 5; FL.forEach((t, i) => U.button(x + 10 + i * (fw + 4), y + 8, fw, 26, t, () => { s.f = i; M.scroll.mgL = 0; }, s.f === i ? 'main' : ''));
     const list = sorted(filt(m.inv, s.f), s.so); T('玉匣 ' + m.inv.length + '／' + CAP + (s.f ? '・顯示 ' + list.length : ''), x + 12, y + 48, 11, C.sub);
     U.button(x + lw - 92, y + 38, 82, 22, '排序：' + SO[s.so], () => { s.so = (s.so + 1) % 3; });
-    if (!list.length) T(m.inv.length ? '這個分類沒有勾玉' : '玉匣是空的（打怪掉落，精英、頭目機率高）', x + lw / 2, y + 100, 11, C.dim, 'center');
+    if (!list.length) T(m.inv.length ? '這個分類沒有勾玉' : '玉匣是空的（撿到的未淨化勾玉，交給砂狐鑑定）', x + lw / 2, y + 100, 11, C.dim, 'center');
     grid('mgL', x, y + 64, lw, h - 70, list, g => g === s.sel, g => { s.sel = s.sel === g ? null : g; s.sk = null; M.scroll.mgD = 0; });
     const dh = Math.round(s.sel ? Math.max(180, Math.min(h * 0.62, 270 * fs())) : Math.max(150, Math.min(h * 0.5, 230 * fs()))); detail(rx, y, rw, dh); board(rx, y + dh + 8, rw, h - dh - 8); }
 
@@ -500,11 +524,11 @@
   function lockedPage(x, y, w, h) { const m = data(); U.box(x, y, w, h); const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + w / 2, cy0, 104 * fs()))) mag(x + w / 2, cy0, 40 * fs(), '#5a5560', false, true);   /* r3.274.2：圖和字一起往下，置中偏下 */
     T('未開啟', x + w / 2, cy0 + 70 * fs(), 18, GOLD, 'center', G.FONT_S, 900); }   /* r3.273.1：只寫未開啟（說明拿掉） */
   /* 頁面 */
-  const TABS = ['玉匣', '精煉', '製作', '共鳴', '玉銘', '夥伴'], PAGES = [boxTab, refineTab, craftTab, resoTab, insTab, partyTab];
+  const TABS = ['玉匣', '共鳴', '玉銘', '夥伴'], PAGES = [boxTab, resoTab, insTab, partyTab];   /* r3.286.0：精煉、製作、分解搬到砂狐（珍品屋）；選單只留鑲嵌與查看 */
   M.PAGE['勾玉'] = function (x, y, w, h) { data(); const s = S(); s.ro = 0; if (!data().on) return lockedPage(x, y, w, h);
     if (!G.UIV2) { const n = TABS.length, cw = Math.min(86, (w - 140 - 6 * (n - 1)) / n); TABS.forEach((t, i) => U.button(x + i * (cw + 6), y, cw, 28, t, () => { s.tab = i; }, i === s.tab ? 'main' : '')); }   /* r3.275.0：分頁改頂列下拉（M.OPTS） */
     TF('玉屑 ' + data().dust + (data().un.length ? '・未淨化 ' + data().un.length : ''), x + w - 4, y + 14, 130, 11, C.sub, 'right', 700);
-    PAGES[s.tab](x, y + 36, w, h - 36); };
+    if (!(s.tab < PAGES.length)) s.tab = 0; PAGES[s.tab](x, y + 36, w, h - 36); };
   if (M.GROUPS) { const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(q => q[1] === '勾玉')) g[1].push(['勾玉', '勾玉']); }
   /* 角色 › 狀態：共鳴、玉銘分頁（124_statui） */
   /* r3.275.0：共鳴、玉銘只留在 裝備›勾玉（狀態頁不再重複）；分頁改頂列下拉 */

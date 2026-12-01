@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.274.2  (2026-12-01)　UI v2：修練升級鈕右下
+ * Version : r3.286.0  (2026-12-01)　設定頁改成分頁（頂列「分頁」下拉：畫面／聲音／遊戲），不再用風琴
+ * 舊版    : r3.274.2  (2026-12-01)　UI v2：修練升級鈕右下
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：設定頁風琴標題不再列目前選擇；修練圓點 1～5 綠、6～10 金，說明只列 Lv5／Lv10 巔峰效果；職業不顯示陣營
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：設定頁改風琴（畫面／聲音／遊戲一次展開一區，收起時列出目前選擇）；存檔／回標題移到右下
  * 舊版    : r3.262.0  (2026-11-29)　r3.262.0：外掛能力改名能力傳承；改成一行摘要＋系別篩選＋每項傳承按鈕
@@ -388,6 +389,7 @@
   };
   M.OPTS = M.OPTS || {};
   const TCAT = [['基礎', '#e3c27a'], ['進階', '#e0866a'], ['輔助', '#86cf8f'], ['身法', '#6fb0f0']];
+  M.OPTS['設定'] = { list: () => [['畫面', '#e3c27a'], ['聲音', '#e3c27a'], ['遊戲', '#e3c27a']], get: () => M.sel.setAcc || 0, set: j => { M.sel.setAcc = j; M.scroll.setAcc = 0; } };   /* r3.286.0 */
   M.OPTS['修練'] = { list: () => TCAT, get: () => M.sel.tcat || 0, set: j => { M.sel.tcat = j; M.scroll.train = 0; } };
   M.OPTS['背包'] = { list: () => [['全部', '#e3c27a'], ['武器', '#e0866a'], ['頭', '#6fb0f0'], ['胴', '#86cf8f'], ['手', '#c095f0'], ['足', '#e0c068'], ['御守', '#7fd6e6']],
     get: () => M.filter + 1, set: j => { M.filter = j - 1; M.scroll.bag = 0; } };
@@ -477,14 +479,12 @@
     for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
     /* r3.273.0：UI v2——畫面／聲音／遊戲改成風琴（一次展開一區；收起時列出目前的選擇） */
     const U = G.UIV2, touch = 'ontouchstart' in window, FH = Math.min(36 * fs(), 40), foot = FH + 8, GR3 = [['畫面', SCR], ['聲音', SND], ['遊戲', GAME]];
-    const open = M.sel.setAcc === undefined ? 0 : M.sel.setAcc, HB = 26 * fs(), cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(24 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
-    box(x, y, w, h - foot - 4); const tot = GR3.length * (HB + 4) + (GR3[open] ? GR3[open][1].length * RH + 6 : 0);
+    if (!(M.sel.setAcc >= 0 && M.sel.setAcc < GR3.length)) M.sel.setAcc = 0;   /* r3.286.0：改成分頁（頂列「分頁」下拉選），一次只畫一頁，不再有風琴標題 */
+    const open = M.sel.setAcc, HB = 0, cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(24 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
+    box(x, y, w, h - foot - 4); const tot = (GR3[open] ? GR3[open][1].length * RH + 6 : 0);
     const off = M.ui.scrollArea('setAcc', x, y + 6, w, vh, tot); M.ui.clip(x, y + 6, w, vh); let yy = y + 6 + off; const H = (a, b, c, d, f) => { if (b + d > y && b < y + 6 + vh) hit(a, Math.max(b, y + 6), c, Math.min(d, y + 6 + vh - b), f); };
     const val = r => r.opts ? r.opts[r.cur] : r.v, lac = (a, b, c, d) => U ? U.lacquer(a, b, c, d, 5) : box(a, b, c, d), raw = f => U ? U.rawRun(f) : f();
-    GR3.forEach(([title, rows], gi) => { const on = gi === open; lac(cx, yy, cw, HB);
-      raw(() => { G.txt((on ? '▾　' : '▸　') + title, cx + 12, yy + HB / 2 + 1, 13, '#f3e3c0', 'left', G.FONT, 800);
- });
-      H(cx, yy, cw, HB, () => { M.sel.setAcc = on ? -1 : gi; M.scroll.setAcc = 0; }); yy += HB + 4;
+    GR3.forEach(([title, rows], gi) => { const on = gi === open; if (!on) return;
       if (on) { rows.forEach((r, ri) => { if (U) U.zebra(ri, cx + 4, yy, cw - 8, RH - 2); const my = yy + RH / 2 - 1, bh = Math.min(RH - 8, 26 * fs());
           const iw = r.ic && G.ICO && G.ICO.drawC(r.ic, cx + 14 + bh / 2, my, bh) ? bh + 4 : 0; G.txt(r.n, cx + 14 + iw, my + 1, 13, C.ink, 'left', G.FONT, 700);
           if (r.opts) { const n = r.opts.length, bw = Math.min(56 * fs(), (cw - 28 - 104 * fs()) / n - 4), x0 = cx + cw - 12 - n * (bw + 4) + 4;

@@ -1,14 +1,15 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.285.0  (2026-12-01)　新增。第二輪隱藏故事「雪的歸來」第 1 段：開啟、晴明的請託、兩處祕境的強化頭目、砂狐升級真・三神器
+ * Version : r3.286.0  (2026-12-01)　砂狐分頁改叫「神器喚醒」只留一句話；條件到了出雲飛來紙鶴（役小角／白丸）
+ * 舊版    : r3.285.0  (2026-12-01)　新增。第二輪隱藏故事「雪的歸來」第 1 段：開啟、晴明的請託、兩處祕境的強化頭目、砂狐升級真・三神器
  * 內容    : ・開啟：轉生紀錄有「聽過伊邪那美的提示」（144 rb.hint）＋這一輪擊敗大禍津日神 → 出雲大社最深處晴明站在殿前（不開打）。
  *             真結局且道摩存活、役小角在隊上、8 位夥伴心事全完成 → 晴明說出古冊的辦法，接下任務；缺哪一項就說哪一句提示。
  *           ・任務「雪的歸來」：
  *             1. 取回天之脈（形代御前的祕境）、地之脈（道反之大神・荒魂的祕境），準備真・三神器 3 件。
  *             2. 回出雲大社找晴明 → 說明取玉（取玉本身在下一段）。
  *           ・祕境頭目：任務進行中從試煉石進入祕境，先播對話，再打強化形態（血量 ×2.5、攻擊 ×1.4、身上一圈光、每 9 秒三處落光）。打贏取得該脈之力。
- *           ・真・三神器：砂狐（珍品屋）多一個分頁「神器升級」，身上有三神器就能用，不必接任務（砂狐的話寫在分頁裡，不另跳對話）；一件交 300 顆未淨化勾玉 → 名字加「真・」、詞綴數值 ×1.6。
- *           ・未淨化勾玉：身上有三神器時，掉勾玉有 15% 另外多掉 1 顆（129 give）。
+ *           ・真・三神器：砂狐（珍品屋）多一個分頁「神器喚醒」，身上有三神器就能用，不必接任務（砂狐的話寫在分頁裡，不另跳對話）；一件交 300 顆未淨化勾玉 → 名字加「真・」、詞綴數值 ×1.6。（r3.286.0 改叫「神器喚醒」）
+ *           ・紙鶴（r3.286.0）：條件都到了，回到神社或城鎮時出雲飛來紙鶴，役小角（不在隊上就白丸）說晴明找你們。
  * 存檔    : flags.ng2_ten／ng2_chi（兩脈之力）、qs.ng2（任務）、物品 it.shin（真・）、rpg.mg.unN（未淨化勾玉，只當材料）
  * 依賴    : 53_quest、144_rebirth（rb.hint）、163_heart（HEART.L）、49_party（slots）、26_boss（start）、46_boss_hidden、28_trial、
  *           129_magatama（MAGA.data）、69_items（三神器 jingi）、193_storyfirst（HOLD）、UIV2、SHOP（xtabs／xpage）
@@ -45,27 +46,26 @@
   function spend(n) { const m = MG(); if (!m || NG2.unN() < n) return false; const a = Math.min(n, m.unN || 0); m.unN = (m.unN || 0) - a; n -= a; if (n > 0) m.un.splice(0, n); dirty(); return true; }
   /* 升級：這一種裡還沒升級、最強的那一件 */
   function target(k) { let best = null, bp = -1; for (const it of items()) { if (jgOf(it) !== k || it.shin) continue; const p = R.power ? R.power(it) : 0; if (p > bp) { bp = p; best = it; } } return best; }
-  function upgrade(k) { const it = target(k); if (!it) return; if (!spend(COST)) { G.UI.toast('還差 ' + (COST - NG2.unN()) + ' 顆未淨化勾玉'); return; }
+  function upgrade(k) { const it = target(k); if (!it) return; if (!spend(COST)) { G.UI.toast('未淨化勾玉還差 ' + (COST - NG2.unN()) + ' 顆'); return; }
     it.shin = 1; it.aff = (it.aff || []).map(([a, v]) => [a, Math.round(v * 1.6 * 10) / 10]); R.recalc(); dirty();
     const all3 = NG2.shinN() >= 3 && Q.active && Q.active(QID);
     G.MENU.close(); G.STORY.later(2, () => G.DLG.start([nar('（神器發出一聲輕響，像剛睡醒的人吸了一口氣。）'), say('砂狐', '好了。現在它叫「真・' + JN[k] + '」。' + (k === 'akaorochi' ? '別拿去砍柴。' : '別弄丟了。')),
-      ...(all3 ? [say('砂狐', '三件都醒了？你這是要去打什麼大東西……算了，別告訴我。我膽子小。')] : [])], () => G.UI.banner('真・' + JN[k], '神器的力量醒過來了'))); }
-  /* 砂狐：珍品屋「神器升級」分頁 */
+      ...(all3 ? [say('砂狐', '三件都醒了？你這是要去打什麼大東西……算了，別告訴我。我膽子小。')] : [])], () => G.UI.banner('真・' + JN[k], '神器沉睡的力量醒過來了'))); }
+  /* 砂狐：珍品屋「神器喚醒」分頁 */
   (function hkS() { const SH = G.SHOP; if (!SH || !SH.xtabs || !SH.xpage) return setTimeout(hkS, 80);
-    const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio' && NG2.own() && !L.includes('神器升級')) L.push('神器升級'); return L; };
-    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { if (SH.xtabs(ty)[tab - 2] !== '神器升級') return xp0 ? xp0.apply(this, arguments) : undefined;
+    const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio' && NG2.own() && !L.includes('神器喚醒')) L.push('神器喚醒'); return L; };
+    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { if (SH.xtabs(ty)[tab - 2] !== '神器喚醒') return xp0 ? xp0.apply(this, arguments) : undefined;
       page(L, top, lw, h, cx, cw); }; })();
   function page(x, y, lw, h, cx, cw) { const UV = G.UIV2; if (!UV || !UV.card) return; const C2 = UV.C, f = G.FS(), n = NG2.unN(), ctx = G.ctx;
     UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
       const cy0 = y + h * 0.42; if (G.ICO && G.ICO.drawC) G.ICO.drawC('gem_unpurified', x + lw / 2, cy0, 104 * f);
       G.txt('未淨化勾玉', x + lw / 2, cy0 + 66 * f, 14, C2.SUB, 'center', G.FONT, 700); G.txt('×' + n, x + lw / 2, cy0 + 90 * f, 20, C2.INK, 'center', G.FONT_S, 900);
-      const P = 12, RH = Math.max(34, 34 * f); let yy = y + P; UV.plaque('神器升級', cx + P, yy); yy += 20 * f + 10;
+      const P = 12, RH = Math.max(34, 34 * f); let yy = y + P; UV.plaque('神器喚醒', cx + P, yy); yy += 20 * f + 10;
       JK.forEach((k, i) => { const have = items().some(it => jgOf(it) === k), done = shinSet().has(k), t = target(k), ok = !!t && n >= COST;
-        UV.row(i, cx + P, yy, cw - 2 * P, RH, (done && !t ? '真・' : '') + JN[k], have ? (done && !t ? '已升級' : '') : '沒有', have ? (done && !t ? C2.UP : C2.INK) : C2.DIM);
-        if (t) { const bw = 70, bh = RH - 8; UV.button(cx + cw - P - bw - 6, yy + 4, bw, bh, '升級', ok ? () => upgrade(k) : null, ok ? 'main' : 'off'); }
+        UV.row(i, cx + P, yy, cw - 2 * P, RH, (done && !t ? '真・' : '') + JN[k], have ? (done && !t ? '已喚醒' : '') : '沒有', have ? (done && !t ? C2.UP : C2.INK) : C2.DIM);
+        if (t) { const bw = 70, bh = RH - 8; UV.button(cx + cw - P - bw - 6, yy + 4, bw, bh, '喚醒', ok ? () => upgrade(k) : null, ok ? 'main' : 'off'); }
         yy += RH + 4; });
-      const said = n >= COST ? '「三百顆，叫醒一件。要叫醒哪一件？」' : '「三百顆叫醒一件。不夠的話，帶著神器去打妖怪。」';
-      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap(said + '升級後名字加「真・」，能力大幅提升。', cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; } }); }
+      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap('「要喚醒哪一件神器沉睡的力量？」', cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; } }); }
 
   /* ---------- 任務 ---------- */
   const st0 = { t: 'fn', map: '__ng2a', run: () => {} };
@@ -103,6 +103,15 @@
     if (x.s === 1) return G.DLG.start(REPORT(), () => { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '從看守者手上借回十一顆玉'); });
     return G.DLG.start([say('安倍晴明', '十一顆玉，交給你們了。陣這邊，我和小角顧著。')]); }
   NG2.talk = talk;
+  /* r3.286.0 紙鶴：條件都到了（役小角已入隊即可，不必在隊上），回到神社或城鎮時，出雲飛來一隻紙鶴（只來一次） */
+  function crane() { const c = NG2.cond(); return c.hint && c.clear && c.trueDoma && c.hearts && !qs() && !F().ng2crane && !!(G.PARTY && G.PARTY.joined && G.PARTY.joined('enno')); }
+  (function hkC() { if (!G.STORY || !G.STORY.step || !G.HEART) return setTimeout(hkC, 80); const sp0 = G.STORY.step.bind(G.STORY); let tk = 0;
+    G.STORY.step = function () { sp0(); if (++tk % 45 || G.mode !== 'play' || !G.HEART.safe || !G.HEART.safe() || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || !crane()) return;
+      F().ng2crane = 1; dirty(); const en = enno();
+      G.DLG.start([nar('（一隻紙鶴從西邊飛來，繞了兩圈，停在蒼真的肩上。）'),
+        ...(en ? [say('役小角', '……這是晴明的紙鶴。'), say('役小角', '晴明好像發現了什麼重要的事情。要我們過去出雲大社一趟。')]
+          : [say('白丸', '……晴明的紙鶴。'), say('白丸', '他好像發現了什麼重要的事情，要我們去出雲大社。……還說，帶役小角一起。')])],
+        () => G.UI.banner('出雲大社', '晴明在最深處等你們')); }; })();
 
   /* ---------- 出雲大社最深處：晴明站在殿前（不開打） ---------- */
   const hold = () => hint() && clearRun() && !(qs() && qs().done);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.285.0  (2026-12-01)　轉生時記下「聽過伊邪那美的提示」（第二輪隱藏線「雪的歸來」的開啟條件）
+ * Version : r3.286.0  (2026-12-01)　內殿人物放大約 25%、走路速度跟著放大；內殿入口改到拜殿正中、參拜位置上方
+ * 舊版    : r3.285.0  (2026-12-01)　轉生時記下「聽過伊邪那美的提示」（第二輪隱藏線「雪的歸來」的開啟條件）
  * 舊版    : r3.284.0  (2026-12-01)　伊邪那美依這一輪的結局說不同的話；真結局且道摩存活才提示下一輪的契機
  * 舊版    : r3.283.0  (2026-12-01)　真結局且道摩存活：伊邪那美提示下一輪的契機
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
@@ -37,7 +38,7 @@
   (function hkP() { const PY = G.PARTY; if (!PY || !PY.earned) return setTimeout(hkP, 80); const e0 = PY.earned; PY.earned = id => e0(id) + (((S().rb || {}).pb || {})[id] || 0); })();
   /* ---------- 內殿場景 ---------- */
   const OUT = [[0, 499], [1672, 499], [1672, 743], [0, 743]];   // r3.169.0：ChatGPT 新內殿圖（地板 50% 起；只取上半段）
-  function reg() { if (!G.D || !G.D.scenes || G.D.scenes[ID]) return; G.D.scenes[ID] = { name: '神社・內殿', w: 1672, h: 941, outer: OUT, obstacles: [], start: [120, 580], nodes: { west_arrival: [120, 580], center: [836, 600], altar: [836, 520] }, portals: [], safe: true, region: 'wind', lv: 1, foes: [], depth: [2.0, 2.4], noSave: true };   /* r3.201.0：內殿的圖畫得比野外大（祭壇、燭台都是近景比例），人物放大約 2 倍才對得上 */   /* r3.169.0：新圖比例同野外圖 */
+  function reg() { if (!G.D || !G.D.scenes || G.D.scenes[ID]) return; G.D.scenes[ID] = { name: '神社・內殿', w: 1672, h: 941, outer: OUT, obstacles: [], start: [120, 580], nodes: { west_arrival: [120, 580], center: [836, 600], altar: [836, 520] }, portals: [], safe: true, region: 'wind', lv: 1, foes: [], depth: [2.5, 3.0], moveK: 2.6, noSave: true };   /* r3.286.0：人物再放大約 25%（原本跟祭壇、燭台比太小）；走路速度跟著比例放大（原本畫面上走得很慢） */   /* r3.201.0：內殿的圖畫得比野外大（祭壇、燭台都是近景比例），人物放大約 2 倍才對得上 */   /* r3.169.0：新圖比例同野外圖 */
     if (G.WORLD && G.WORLD.meta) G.WORLD.meta[ID] = { safe: true, town: true, lv: 1, spawn: [0, 0], foes: [], mats: [] }; }
   const img0 = G.ASSET.img.bind(G.ASSET); G.ASSET.img = (k, src) => img0(k, k === ID ? 'a/m/N_EXSH.webp' : src);
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { try { reg(); } catch (e) { console.warn('rebirth reg', e); } return r; });
@@ -51,7 +52,7 @@
       G.ANIM.draw(u, f, n.x, n.y, sc, G.H.x < n.x, Math.min(1, n.t / 30)); }; })();
   /* ---------- 入口／出口／伊邪那美互動點 ---------- */
   function marks() { if (!G.HUB || !G.HUB.marks) return; const M = G.HUB.marks;
-    if (SC.id === 'hub_shrine' && cleared() && !M.some(m => m.id === 'rb_in')) { const d = SC.def, c = (d.nodes || {}).center || d.start || [800, 575], p = (SC.snap && SC.snap(c[0] + 140, c[1] - 30, 'open', 200)) || c;
+    if (SC.id === 'hub_shrine' && cleared() && !M.some(m => m.id === 'rb_in')) { const d = SC.def, c = (d.nodes || {}).hall_stand || (d.nodes || {}).center || d.start || [800, 575], p = (SC.snap && SC.snap(c[0], c[1] - 40, 'walk', 120)) || c;   /* r3.286.0：入口改到拜殿正中、參拜位置上方 */
       M.push({ id: 'rb_in', q: 1, x: p[0], y: p[1], label: '內殿', kind: 'look', main: false, run: () => G.HUB.travel(0, '你們推開內殿的門，空氣忽然冷了下來……', [], ID) }); }
     if (SC.id === ID) { if (!M.some(m => m.id === 'rb_out')) M.push({ id: 'rb_out', q: 1, x: 150, y: 580, label: '離開內殿', kind: 'look', main: false, run: () => G.HUB.travel(0, '', [], 'hub_shrine') });
       if (!M.some(m => m.id === 'rb_iz')) M.push({ id: 'rb_iz', q: 1, x: 836, y: 560, label: '伊邪那美', kind: 'talk', main: false, lh: 1.3, run: ritual }); } }
