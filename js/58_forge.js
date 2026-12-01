@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.277.0  (2026-12-01)　小雪奉納選項只寫「奉納」，不顯示等級、費用、效果
+ * Version : r3.286.2  (2026-12-01)　強化頁的上限說明會換行（大字時不再超出框）
+ * 舊版    : r3.277.0  (2026-12-01)　小雪奉納選項只寫「奉納」，不顯示等級、費用、效果
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：強化等動作格改漆木框
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：動作格改和紙格；鎖定說明「不會被賣出」
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
@@ -179,7 +180,7 @@
     const list = itemsOf(); if (F.sel && !list.includes(F.sel) && !allItems().includes(F.sel)) F.sel = null;
     if (F.mode === 'xfer') gridL(L, top, lw, h, list.filter(x => x !== F.sel && d.bag.includes(x) && x.aff.length), x => { F.src = x; }, x => x === F.src);
     else gridL(L, top, lw, h, list, x => { F.sel = x; F.src = null; }, x => x === F.sel);
-    const it = F.sel; if (!it) { box(cx, top, cw, h); T('從左邊選一件裝備', cx + cw / 2, top + h / 2 - 10, 14, DIM, 'center'); T('強化上限 +' + enCap() + '（依通關難度：普通 20／困難 30／修羅 40／無間 50）', cx + cw / 2, top + h / 2 + 14, 11, DIM, 'center'); return; }
+    const it = F.sel; if (!it) { box(cx, top, cw, h); T('從左邊選一件裝備', cx + cw / 2, top + h / 2 - 10, 14, DIM, 'center'); { ctx.font = `500 ${11 * G.FS()}px ${G.FONT}`; G.wrap('強化上限 +' + enCap() + '（依通關難度：普通 20／困難 30／修羅 40／無間 50）', cw - 32).forEach((l, k) => T(l, cx + cw / 2, top + h / 2 + 14 + k * 17 * G.FS(), 11, DIM, 'center')); }; return; }
     const AH = 54, rows = 2, IR = G.FORGE2 && F.mode !== 'xfer' ? 42 : 0, ch = h - rows * (AH + 6) - 4 - IR; card(cx, top, cw, ch, it); const aw = (cw - 12) / 3, ay = top + ch + 6 + IR; if (IR) G.FORGE2.info(it, cx, top + ch + 4, cw, IR - 4);   // r3.63.0：強化預覽列
     if (F.mode === 'xfer') { const s = F.src; panel(cx, ay, cw * 0.62, AH * 2 + 6, true); T('移轉：從左邊選「素材」裝備（會消耗）', cx + 12, ay + 20, 12, GOLD);
       T(s && s.aff.length ? '素材：' + R.name(s) + '　→　' + R.AFF[s.aff[0][0]][0] + ' +' + s.aff[0][1] : '素材：未選', cx + 12, ay + 46, 12, s ? INK : DIM); T('取代目標最弱的一條詞綴', cx + 12, ay + 70, 11, DIM);
