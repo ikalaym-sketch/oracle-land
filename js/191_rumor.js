@@ -1,0 +1,38 @@
+/* ============================================================
+ * 檔名    : 191_rumor.js
+ * Version : r3.283.0  (2026-12-01)　新增。真結局相關支線改由夥伴轉述傳聞（S3）
+ * 內容    : ・5 個任務（小雪的城中一日、織女的歌、上一代巫女的遺物、天狗族的叛徒、汐音的母親）可接時，
+ *             回到兩岸城或神社，帶在隊上的夥伴（依任務挑最合適的人；都沒帶就由白丸）說出聽到的消息，問要不要去看看。
+ *           ・選「去看看」＝直接接下任務，接著播委託人原本的話；選「之後再說」＝照舊去找委託人也能接。每個任務只問一次。
+ *           ・不加任何標記。
+ * 存檔    : flags.rum（{任務代號:1}）
+ * 依賴    : 53_quest（Q.avail、Q.start）、05_dialog、47_partner（PARTY.slots）
+ * ============================================================ */
+(function () {
+  'use strict';
+  const Q = G.QST, SC = G.SC, F = () => G.SAVE.data.flags; if (!Q || !SC) return;
+  const say = (who, text) => ({ who, text });
+  /* [任務, [[夥伴代號, 名字, 台詞]...], 白丸的版本] */
+  const R = [
+    ['c7_s_xue', [['kuzuha', '葛葉', '城裡在辦市集。小雪剛才一直往那邊看……你不陪她去走走？'], ['shion', '汐音', '小雪說她從沒離開過神社。……蒼真，帶她去城裡看看吧。'], ['hayate', '颯', '市集今天最熱鬧！小雪一直偷看，你看不出來嗎？']],
+      '小雪剛才一直往城裡看。……你不帶她去？'],
+    ['c9_s_song', [['shion', '汐音', '聽說谷底的八絃想織一條披肩送小雪，可是缺月下芒草的絲。'], ['kuzuha', '葛葉', '那個織布的女子想把歌織進布裡送小雪。缺材料，正發愁呢。']],
+      '谷底那個織布的，說要送小雪東西。缺材料。……要不要去看看？'],
+    ['c11_s_relic', [['kuzuha', '葛葉', '茂兵衛爺在舊冊夾層翻到一張地圖。……後山封印石底下，埋著上一代留下的東西。'], ['shion', '汐音', '茂兵衛爺說，舊冊裡夾著一張地圖。後山的封印石下面，好像埋著什麼。']],
+      '茂兵衛在舊冊夾層翻到一張地圖，說後山封印石底下埋著上一代留下的東西。……要不要去看看？'],
+    ['c9_s_hayate', [['kuzuha', '葛葉', '天狗那邊在傳，颯的師父三百年前被當成叛徒。……她嘴上不說，心裡一直在想。'], ['shion', '汐音', '颯最近常望著雷原的方向發呆。天狗長者好像知道她師父的事。']],
+      '天狗那邊在傳，颯的師父被當成叛徒。……颯一直在想這件事。'],
+    ['c10_s_shion', [['kuzuha', '葛葉', '漁港的老人說，汐音的娘被帶走那天，有人看見了。……她會想知道吧。'], ['hayate', '颯', '我在漁港聽到的！汐音她娘那天的事，有人記得！']],
+      '漁港的人說，汐音的娘被帶走那天，有人看見了。……她會想知道。']];
+  const inP = id => { const P = G.PARTY, L = P && P.slots ? P.slots() : []; return (L || []).includes(id); };
+  const busy = () => G.DLG.active() || G.MENU.open || SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.DEF && G.DEF.active && G.DEF.active());
+  function lines(r) { for (const [id, who, t] of r[1]) if (inP(id)) return [say(who, t)]; return [say('白丸', r[2])]; }
+  function ask(r) { const q = Q.by[r[0]]; F().rum = F().rum || {}; F().rum[r[0]] = 1; G.SAVE.markDirty && G.SAVE.markDirty();
+    const gl = () => { const g = q.giver; if (!g) return []; try { return (typeof g.lines === 'function' ? g.lines() : g.lines) || []; } catch (x) { return []; } };
+    G.DLG.start([...lines(r), { choice: [{ label: '去看看', then: [{ do: () => { if (Q.avail(q)) { Q.start(r[0]); G.STORY.later(10, () => { const L = gl(); if (L.length) G.DLG.start(L); G.UI.banner('接下任務', q.title); }); } } }] },
+      { label: '之後再說', then: [] }] }]); }
+  let tk = 0;
+  (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
+      if (++tk % 45 || G.mode !== 'play' || busy() || !['hub_city', 'hub_shrine'].includes(SC.id)) return;
+      const seen = F().rum || {}; for (const r of R) { const q = Q.by[r[0]]; if (!q || seen[r[0]] || !Q.avail(q)) continue; try { ask(r); } catch (x) { console.warn('rumor', x); } break; } }; })();
+})();

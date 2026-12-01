@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.282.0  (2026-12-01)　古約線：古文三卷重編、偽古文、文也解讀、道摩魔化演出、兩場防守戰（妖怪村、神社）、命玉、由來段縮短
+ * Version : r3.283.0  (2026-12-01)　S3 夥伴轉述傳聞、S4 小太、M5 全境動員、M6 長壁姬被控畫面、第 12 章頭目戰前後對話、轉生提示、古約分頁；換行時開引號不放行尾
+ * 舊版    : r3.282.0  (2026-12-01)　古約線：古文三卷重編、偽古文、文也解讀、道摩魔化演出、兩場防守戰（妖怪村、神社）、命玉、由來段縮短
  * 舊版    : r3.281.0  (2026-12-01)　探索區討伐任務文字修正
  * 舊版    : r3.280.0  (2026-12-01)　劇情批次 C：第 9 章三處剪絲各教一件事、跟隊插話精簡、章末重複的「器」併掉、第 7 章紙倉團圓
  * 舊版    : r3.279.0  (2026-12-01)　劇情批次 B：動機與地理銜接、演出補強、玉的去向、結局最後一幕；換行時標點不放行首
@@ -251,7 +252,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.282.0',
+  VER: 'r3.283.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 222 }]   /* r3.168.0：近再拉近約 13%（255→222） */,   // r3.19.2：三段再拉近 15%
@@ -282,7 +283,7 @@ window.G = {
   G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
-  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { if (line.length > 1 && '，。、！？；：）」』…—'.includes(ch)) { out.push(line.slice(0, -1)); line = line.slice(-1) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去 */ if (line) out.push(line); return out; };
+  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—'.includes(ch) ? 1 : 0; while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去；r3.283.0：開引號不放行尾 */ if (line) out.push(line); return out; };
   G.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   G.backdrop = (img, dark) => { const s = Math.max(G.LW / img.width, G.LH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, (G.LW - w) / 2, (G.LH - h) / 2, w, h); if (dark) G.veil(dark); };
 

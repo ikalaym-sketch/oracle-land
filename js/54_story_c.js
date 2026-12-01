@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.282.0  (2026-12-01)　第 12 章由來段縮短（十二顆玉、道滿追回命玉、補記）
+ * Version : r3.283.0  (2026-12-01)　全境動員：城戰打過的河童、狐族改由天狗傳話；小太任務改名「出陣前的劍」
+ * 舊版    : r3.282.0  (2026-12-01)　第 12 章由來段縮短（十二顆玉、道滿追回命玉、補記）
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 舊版    : r3.266.0  (2026-11-30)　時雨不再說「副本」（遊戲用語）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：第 12 章立約殿門前新增「由來」段（白丸說明寶珠、守珠巫女、被忘記、道摩的動機）；台詞裡的「器」改說「守珠巫女」
@@ -132,8 +133,8 @@
       { at: 'center', dx: -80, label: '葛葉・颯', lines: () => [say('葛葉', '狐族的燈，借你照路。'), D('c9_s_hayate') ? say('颯', Q.choice('hayate_end') === 'lend' ? '師父借出去的，我今天連本帶利拿回來。' : Q.choice('hayate_end') === 'live' ? '師父沒救成的人，我替他救。而且——兩個都活著回來。' : '師父沒救成的人，我替他救。') : say('颯', '……走吧。')] },
       { at: 'east_arrival', dx: -160, label: '汐音・茨木', lines: () => [D('c10_s_shion') ? say('汐音', Q.choice('shion_end') === 'angry' ? '娘，我還在氣喔。所以妳要看到最後。' : '娘在海裡等我。我要回去告訴她，我也做到了。') : say('汐音', '……我會守住小雪。'), G.PARTY && G.PARTY.joined && G.PARTY.joined('ibaraki') ? say('茨木', '道摩的帳，今天算清。') : say('蒼真', '（你想起沒有跟來的茨木。）')] }] }] });
   Q.add({ id: 'c12_m2', ch: 12, main: true, after: 'c12_m1', title: '全境動員', desc: '請各地的朋友前來助陣。', reward: { exp: 500, gold: 400 },
-    steps: [{ t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', text: '請河童長者助陣', lines: () => [F().kappaFriend ? say('河童長者', '恩人的事，就是河童的事！') : say('河童長者', '……哼。看在河的份上，幫你一次。')] },
-      { t: 'talk', map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', text: '請狐族長者助陣', lines: [say('狐族長者', '九尾大人說，狐族全員出陣。')] },
+    steps: [{ t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', text: '請河童長者助陣', skip: () => Q.isDone('hw8'), lines: () => [F().kappaFriend ? say('河童長者', '恩人的事，就是河童的事！') : say('河童長者', '……哼。看在河的份上，幫你一次。')] },
+      { t: 'talk', map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', text: '請狐族長者助陣', skip: () => Q.isDone('hw8'), lines: [say('狐族長者', '九尾大人說，狐族全員出陣。')] },
       { t: 'talk', map: 'W_R04_04', at: 'center', u: 'n_t_tengu_elder', name: '天狗長者', text: '請天狗長者助陣', lines: [say('天狗長者', '天上的風，會替你們開道。')] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', text: '請鬼鍛冶權六助陣', lines: () => [F().oniFriend ? say('鬼鍛冶權六', '鬼族的刀，磨好了。酒吞大人也在山下等你。') : say('鬼鍛冶權六', '鬼族……還在猶豫。我一個人跟你去。')] }] });
   Q.add({ id: 'c12_m3', ch: 12, main: true, after: 'c12_m2', title: '鎮災社群', desc: '收回散落的寶珠之力。', reward: { exp: 520, gold: 420 },
@@ -168,7 +169,7 @@
       if (end === 'storm') return [say('蒼真', '（大禍津日倒下了。可是天空沒有放晴，而是下起了暴雨。）'), ...雪('封印……少了妖怪們的那一份。', '我得留下來。'), say('蒼真', '小雪！'), ...雪('……謝謝你。這一路，很開心。'), say('', '—— 結局・暴雨歸來 ——')];
       return [say('蒼真', '（大禍津日倒下了。天亮了。）'), ...雪('封印……修好了。', '可是我，好像有一點點不見了。'), ...雪('沒關係。我會在神社，一直守著大家。'), say('蒼真', '（小雪留在神社，成為新的鎮守。人們漸漸忘了她的名字，只記得神社裡，有一位溫柔的守護者。）'), say('', '—— 結局・無名的守護者 ——')]; } }],
     done() { setTimeout(() => G.MAIN.end(), 1500); } });
-  Q.add({ id: 'c12_s_kota', ch: 12, title: '小太的成年禮', desc: '小太長大了。', reward: { exp: 400 },
+  Q.add({ id: 'c12_s_kota', ch: 12, title: '出陣前的劍', desc: '出陣前，小太想讓你看看他的劍。', reward: { exp: 400 },
     giver: { map: 'hub_city', at: 'gate', dx: -120, u: 'n_toma', name: '冬馬', need: () => D('c8_s_kota') && F().ch12, lines: [say('冬馬', '小太說，要在出陣前，讓你看看他的劍。')] },
     steps: [{ t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', text: '回藥路聚落看小太的劍', lines: [say('小太', '蒼真哥哥，看好了！'), say('蒼真', '（小太的劍，又直又穩。）'), say('小太', '……我要守住村子。你們，一定要回來喔。')] }] });
   Q.add({ id: 'c12_s_yoshitsune', ch: 12, title: '義經的道別', desc: '牛若丸想在決戰前和你比一場。', reward: { exp: 500, item: [13, 4] },

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.277.1  (2026-12-01)　沒有地點的任務不顯示「｜地名」
+ * Version : r3.283.0  (2026-12-01)　任務第一步也能 skip
+ * 舊版    : r3.277.1  (2026-12-01)　沒有地點的任務不顯示「｜地名」
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：上方選項固定中字
  * 舊版    : r3.266.0  (2026-11-30)　步驟記住原本位置（_si），插入新步驟後台詞仍對回原步驟；任務記號依角色實際身高（r3.265.0）
  * 舊版    : r3.265.0  (2026-11-30)　任務記號（！／？）依角色實際身高放到頭上
@@ -50,7 +51,7 @@
   Q.active = id => { const s = st(id); return !!(s && !s.done); };
   const avail = q => !st(q.id) && (!q.ch || HUB.open(q.ch) || q.ch <= HUB.cur()) && (!q.after || [].concat(q.after).every(Q.isDone)) && (!q.need || q.need());
   Q.avail = avail;   /* r3.215.0：給任務頁「可接」用 */
-  function start(q) { SV().qs[q.id] = { s: 0, k: 0 }; G.SAVE.markDirty(); if (!q.silent) G.UI.banner((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title, q.desc || ''); enterStep(q); }
+  function start(q) { let s0 = 0; while (s0 < q.steps.length - 1 && q.steps[s0].skip && q.steps[s0].skip()) s0++; SV().qs[q.id] = { s: s0, k: 0 };   /* r3.283.0：第一步也能 skip */ G.SAVE.markDirty(); if (!q.silent) G.UI.banner((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title, q.desc || ''); enterStep(q); }
   Q.start = id => { const q = Q.by[id]; if (q && !st(id)) { st(id) || (SV().qs = SV().qs || {}); start(q); } };
   function reward(q) { const r = q.reward || {}, R = G.RPG, d = R.d(); const out = [];
     /* r3.55.0：獎勵依主角等級補正——錢／經驗設下限；裝備的階級跟主角等級、品質主線≥稀品／支線≥精品、附詞綴與本區套裝 */

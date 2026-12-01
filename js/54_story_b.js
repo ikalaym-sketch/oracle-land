@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.282.0  (2026-12-01)　葛葉讀符改新符文
+ * Version : r3.283.0  (2026-12-01)　小太想學劍：說明拿掉「長大了」
+ * 舊版    : r3.282.0  (2026-12-01)　葛葉讀符改新符文
  * 舊版    : r3.278.1  (2026-12-01)　古約三卷去向說清楚；守珠者
  * 舊版    : r3.266.0  (2026-11-30)　時雨不再說「副本」（遊戲用語）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
@@ -192,7 +193,7 @@
     steps: [{ t: 'gather', map: 'W_R08_03', text: '收集木材與稻草', spots: [{ at: 'west_arrival', dx: 160, label: '木材' }, { at: 'center', label: '稻草' }, { at: 'east_arrival', dx: -160, label: '木材' }] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', text: '到城裡請工匠幫忙', lines: () => [say('岩藏', '蓋房子？交給我！'), C('c4_well') === 'seal' && D('c7_s_workers') ? say('平八', '我們也去！挖礦的手，蓋房子也行！') : say('岩藏', '我叫幾個徒弟跟你上山。')] },
       { t: 'talk', map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', text: '回報茂兵衛爺', lines: [say('茂兵衛爺', '房子蓋起來了……'), say('茂兵衛爺', '老夫活了七十年，第一次覺得，逃難也能逃出一個家。')] }] });
-  Q.add({ id: 'c8_s_kota', ch: 8, title: '小太想學劍', desc: '小太長大了，想跟蒼真學劍。', reward: { exp: 240 },
+  Q.add({ id: 'c8_s_kota', ch: 8, title: '小太想學劍', desc: '小太想跟蒼真學劍。', reward: { exp: 240 },
     giver: { map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', need: () => F().ch8, lines: [say('小太', '蒼真哥哥！我想學劍！'), say('小太', '我也想像你一樣，保護娘，保護村子。')] },
     steps: [{ t: 'talk', map: 'hub_city', at: 'gate', dx: -120, u: 'n_toma', name: '冬馬', text: '帶小太到城裡的道場', lines: [say('冬馬', '這孩子？……眼神不錯。'), say('冬馬', '好，我收了。'), say('小太', '謝謝師父！……蒼真哥哥，等我長大，換我保護你！')] }] });
   Q.add({ id: 'c8_s_legend', ch: 8, title: '源賴光的傳說', desc: '山路宿場的老人說起斬鬼武士的故事。', reward: { exp: 260, item: [9, 3] },
