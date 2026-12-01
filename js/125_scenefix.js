@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 125_scenefix.js
- * Version : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖，移除舊的店面不可走區
+ * Version : r3.292.1  (2026-12-01)　沒有可走遮罩的地圖（古都、妖怪村、各試煉等 61 張）出怪點也會校正；卡在範圍外 1.5 秒的怪拉回
+ * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖，移除舊的店面不可走區
  * 舊版    : r3.100.0  (2026-11-26)　r3.100.0：妖怪村可走範圍重畫（房屋下方小路可走）＋左入口大樹、兩棟房屋改遮擋物；松樹底線改樹幹底（從下方靠近不透視）；兩岸城攤販與店面改不可走（以十字道路為主）
  * 舊版    : r3.98.0  (2026-11-26)
  * 變更    : r3.98.0 新增。場景遮擋與可走範圍修正（沿用 48_occlude 的鳥居式透視）。
@@ -50,4 +51,16 @@
     for (const id in POLY) { const d = G.D.scenes[id]; if (d && !d._poly125) { d._poly125 = 1; d.outer = POLY[id].outer; d.obstacles = POLY[id].obstacles; } } }
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { try { apply(); } catch (x) { console.warn('scenefix', x); } return r; });
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { try { apply(); } catch (x) {} return en0(id); };   // 後註冊的場景（妖怪村）進場時補套
+})();
+/* r3.292.1：怪物出生點保護。
+ *  ・很多出怪點是「主角位置＋偏移」（隨機事件、伏擊、援軍），沒有檢查可走範圍；地圖下緣有凹角的（古都的屋頂、竹籬）就會生在外面、走不進來。
+ *  ・出生時不在可走範圍 → 拉到最近的可走點；活著的怪在範圍外連續 1.5 秒（例如被吸過去）→ 也拉回來。 */
+(function () {
+  const ok = (x, y) => { const SC = G.SC; return !SC.def || SC.walkable(x, y); };
+  const near = (x, y) => { const SC = G.SC; return (SC.snap && (SC.snap(x, y, 'walk', 260) || SC.snap(x, y, 'walk', 600))) || null; };
+  (function hk() { if (!G.spawnOni || !G.oniStep) return setTimeout(hk, 50);
+    const sp0 = G.spawnOni; G.spawnOni = function (x, y) { if (typeof x === 'number' && !ok(x, y)) { const q = near(x, y); if (q) { arguments[0] = q[0]; arguments[1] = q[1]; } } return sp0.apply(this, arguments); };
+    const os0 = G.oniStep; G.oniStep = function (e) { const r = os0.apply(this, arguments);
+      if (e && e.st !== 'dead' && e.hp > 0 && e.alpha !== 0 && !e.fly) { if (ok(e.x, e.y)) e._out = 0; else if ((e._out = (e._out || 0) + 1) > 90) { const q = near(e.x, e.y); if (q) { e.x = q[0]; e.y = q[1]; } e._out = 0; } }
+      return r; }; })();
 })();
