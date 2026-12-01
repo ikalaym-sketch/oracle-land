@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.292.0  (2026-12-01)　妖怪來訪的九尾改用人形
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.292.0  (2026-12-01)　妖怪來訪的九尾改用人形
  * 舊版    : r3.282.0  (2026-12-01)　第 10 章妖怪村告急進行中，不觸發村內事件
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：妖怪村外敵來襲第 3 波由封務眾帶隊
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：頭目託付的失物改名（風玉→鐮刀磨石、寶皿→相撲腰繩、狐珠→尾鈴、雷核→雷紋石、潮珠→珊瑚笛），避免和寶珠之玉撞名
@@ -105,7 +106,7 @@
   function raid() { const rs = residents(); if (!rs.length) return false; const r = rnd(rs), np = resNpc(r[0]), p0 = np ? [np.x, np.y] : [H.x + 80, H.y];
     const c = CUR = { k: 'raid', n: '外敵來襲', lv: lvNow() + 3, t: 0, r }; hideAll(); setCd('raid', 40); YV().last = Date.now();
     Promise.resolve(G.ANIM.load(r[4])).then(() => B.load(r[2])).then(() => { if (CUR !== c || SC.id !== VIL) return; ally(r, p0[0], p0[1]);
-      G.DLG.start([say('天狗長者', '不好了！道摩的兵和赤鬼從谷口殺進來了！'), ...lines(r[0], 'raid')], () => { if (CUR !== c) return; EV.cur = c; const f = X.DOMA.concat(['akaoni']);
+      G.DLG.start([say('tengu_elder', '不好了！道摩的兵和赤鬼從谷口殺進來了！'), ...lines(r[0], 'raid')], () => { if (CUR !== c) return; EV.cur = c; const f = X.DOMA.concat(['akaoni']);
         c.obj = () => '外敵來襲：守住妖怪村（第 ' + (c.wi + 1) + '／3 波）' + (c.ctl ? '　友軍被控制了！' : '');
         c.fk = G.FUMU ? rnd(G.FUMU.KEYS) : null; X.waves(c, [[f, 6], [f, 8], [f, 6, Object.assign({ elite: 'doma_ritualist', ek: 6 }, c.fk ? G.FUMU.boss(c.fk, 2) : {})]], () => endRaid(c));   /* r3.256.0：第 3 波由封務眾帶隊 */ }); }).catch(() => { showAll(); CUR = null; });
     c.step = () => { for (const e of G.E) if (e.ev && !e._y15 && e.st !== 'dead') { e._y15 = 1; e.hp = e.hpMax = Math.round(e.hpMax * 1.5); }
@@ -115,7 +116,7 @@
     G.DLG.start(lines(a.n, 'ctl'), () => bossFight(a.r, a.x, a.y, { sub: '被妖氣控制', tag: '（失控）', hp: 1, atk: 1.3 }, () => { c.ctl = 0;
       G.DLG.start(lines(a.n, 'rec')); ally(a.r, a.x, a.y, 0.5); })); }
   function endRaid(c) { if (c.done) return; X.reward({ lv: c.lv }, 3.5, 2, 4); aff(c.r[0]); const n = A ? A.n : c.r[0];
-    G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('天狗長者', '退了……全退了！'), say(n, A ? '村子還在。這就夠了。' : '……我也該好好鍛鍊了。')], () => { dropAlly(); showAll(); });
+    G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('tengu_elder', '退了……全退了！'), say(n, A ? '村子還在。這就夠了。' : '……我也該好好鍛鍊了。')], () => { dropAlly(); showAll(); });
     X.finish(c, '守住了妖怪村', '妖玉 +4'); CUR = null; }
   /* 2. 頭目失控 */
   function ramp() { const rs = residents().filter(r => cdOk('ramp_' + r[0])); if (!rs.length) return false; const r = rnd(rs), np = resNpc(r[0]) || (G.HWR && G.HWR.visitor(r)); if (!np) return false;   // r3.161.0：搬進兩岸城的頭目從城裡趕來
@@ -127,7 +128,7 @@
   function fieldMaps(ch) { const s = S().seen || {}, ids = (G.WORLD.chapters[ch] || (ch === 1 ? ['W_R01_03', 'W_R01_04'] : [])); return ids.filter(id => { const d = G.D.scenes[id]; return d && !d.boss && !d.safe && s[id]; }); }
   function find() { const y = YV(); if (y.find) return false; const rs = residents().filter(r => cdOk('find_' + r[0]) && fieldMaps(r[3]).length); if (!rs.length) return false; const r = rnd(rs), map = rnd(fieldMaps(r[3]));
     setCd('find_' + r[0], 30); y.last = Date.now(); y.find = { n: r[0], item: r[8], map, got: 0 }; G.SAVE.markDirty();
-    G.DLG.start(lines(r[0], 'ask').concat([say('蒼真', '我去找找看。'), say('', '（' + r[8] + '在「' + ((G.D.scenes[map] || {}).name || map) + '」）')]));
+    G.DLG.start(lines(r[0], 'ask').concat([say('soma', '我去找找看。'), say('', '（' + r[8] + '在「' + ((G.D.scenes[map] || {}).name || map) + '」）')]));
     return true; }
   function findMark() { const f = YV().find; if (!f || f.got || SC.id !== f.map || !G.HUB) return; if (G.HUB.marks.some(m => m.id === 'yfind')) return;
     const d = SC.def, c = (d.nodes || {}).center || d.start || [d.w / 2, d.h * 0.6], p = (SC.snap && SC.snap(c[0] + 220, c[1] + 40, 'open', 300)) || c;
@@ -144,7 +145,7 @@
       G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'yhunt'); G.WB2.goBoss(); } }); }
   /* ---------- 進圖 ---------- */
   function onVillage() { const y = YV(); if (G.DEF && G.DEF.pending && G.DEF.pending()) return;   /* r3.282.0：第 10 章妖怪村告急進行中，不觸發村內事件 */
-    const f = y.find; if (f && f.got) { const r = byN(f.n); y.find = null; X.reward({ lv: lvNow() }, 2, 2, 2); aff(f.n); G.DLG.start([say('蒼真', '這是你要的' + f.item + '。')].concat(lines(f.n, 'thx'))); return; }
+    const f = y.find; if (f && f.got) { const r = byN(f.n); y.find = null; X.reward({ lv: lvNow() }, 2, 2, 2); aff(f.n); G.DLG.start([say('soma', '這是你要的' + f.item + '。')].concat(lines(f.n, 'thx'))); return; }
     if (y.hwin) { const n = y.hwin; y.hwin = null; aff(n); G.DLG.start(lines(n, 'hwin')); return; }
     if (y.hunt && y.hunt.until > Date.now()) { G.STORY.later(30, () => hideOne(resNpc(y.hunt.n))); return; }
     if (CUR || !residents().length || (y.last || 0) > Date.now() - 5 * MIN || Math.random() >= 0.35) return;

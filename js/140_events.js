@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 140_events.js
- * Version : r3.265.0  (2026-11-30)　世界事件「五條月夜」補分類「挑戰」；沒有分類的事件不再顯示【undefined】
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.265.0  (2026-11-30)　世界事件「五條月夜」補分類「挑戰」；沒有分類的事件不再顯示【undefined】
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩抓捕妖怪第 2 波由封務眾帶隊
  * 舊版    : r3.127.2  (2026-11-27)　r3.127.2：救援事件：4 名士兵各自生成（原本同名被合併成 1 個）；士兵圍住精英跟著移動、輪流攻擊（每次精英最大血量 1%）
  * 舊版    : r3.113.0  (2026-11-26)
@@ -26,14 +27,14 @@
         /* r3.127.2：不帶 name 建立（避免同名合併成 1 個），建好再補名字；狀態 'ev' 由本事件控制移動與攻擊 */
         AM.add('n_t_human_guard', x, y, { hold: 1 }).then(n => { if (!n) return; s.n = n; n.name = i ? '士兵' : '士兵隊長'; n.qnew = 1; n.noMerge = 1; n.st = 'ev'; n.face = n.x < p[0] ? 1 : -1; s.a = a; s.cd = 40 + i * 18; if (!i) AM.bubble(n, '撐住！別讓牠突破！', 160); }); }
       X.load(f).then(() => { if (EV.cur !== c) return; const e = X.elite(G.spawnOni(p[0], p[1], 30, c.lv + 3, X.rnd(f.length ? f : ['akaoni'])), 5); e.ev = 1; c.e = e; c.spawned = 1;
-        G.DLG.start([say('士兵隊長', '是旅人嗎？這隻妖怪砍不倒，弟兄們快撐不住了！'), say('蒼真', '退開一點，我來牽制牠！'), say('士兵隊長', '拜託了！全員，圍住牠的後路！')]); });
+        G.DLG.start([say('guard_captain', '是旅人嗎？這隻妖怪砍不倒，弟兄們快撐不住了！'), say('soma', '退開一點，我來牽制牠！'), say('guard_captain', '拜託了！全員，圍住牠的後路！')]); });
       c.step = () => { if (c.done || !c.e) return; const e = c.e, live = c.sold.filter(s => s.hp > 0);
         if (e.st === 'dead' || !(e.hp > 0)) { const n = live.length; X.reward(c, 2 + n * 0.6, n >= 3 ? 2 : 1, n); const cap = c.sold[0].n && c.sold[0].hp > 0 ? '士兵隊長' : '士兵';
-          G.DLG.start([say(cap, n ? '倒了……真的倒了！' : '……'), say(cap, n >= 3 ? '弟兄們都還站著，這份恩情我記下了。' : '要不是你，我們全都回不去。'), say('蒼真', '先把傷員送回去吧。')]); X.finish(c, '救援成功', '存活士兵 ' + n + '／4'); return; }
+          G.DLG.start([say(cap, n ? '倒了……真的倒了！' : '……'), say(cap, n >= 3 ? '弟兄們都還站著，這份恩情我記下了。' : '要不是你，我們全都回不去。'), say('soma', '先把傷員送回去吧。')]); X.finish(c, '救援成功', '存活士兵 ' + n + '／4'); return; }
         soldiers(c, e, live);
         if (G.t % 60 === 0 && live.length) { const s = X.rnd(live); s.hp -= 14 + Math.random() * 10; if (s.n) AM.bubble(s.n, s.hp > 0 ? X.rnd(['唔！', '好重的一擊……', '還撐得住！']) : '啊——！', 90);
           if (s.hp <= 0 && s.n) { const n = s.n; setTimeout(() => AM.remove(n), 900); } }
-        if (!live.length) { e.hp = 0; e.st = 'dead'; G.UI.toast('精英帶著傷逃走了'); G.DLG.start([say('蒼真', '（士兵們都倒下了……那傢伙趁亂逃了。）')]); X.fail(c, '士兵全滅，精英逃走了'); } }; } };
+        if (!live.length) { e.hp = 0; e.st = 'dead'; G.UI.toast('精英帶著傷逃走了'); G.DLG.start([say('soma', '（士兵們都倒下了……那傢伙趁亂逃了。）')]); X.fail(c, '士兵全滅，精英逃走了'); } }; } };
   /* r3.127.2：士兵圍住精英（跟著移動）、約每 1.2 秒輪流攻擊一次，每次精英最大血量 1%（主角仍是主力） */
   function soldiers(c, e, live) { if (!(e.hp > 0) || e.st === 'dead') return; const k = G.HERO_H * SC.depth(e.y);
     for (const s of live) { const n = s.n; if (!n || n.st !== 'ev') continue; const has = a => !!(n.un && n.un.act[a]);
@@ -51,14 +52,14 @@
   WEV.capture = { n: '道摩抓捕妖怪', T: '奪還', p: 2, d: m => '道摩兵在「' + nm(m) + '」抓了小妖', start(c) {
       const p = X.spot(240, 360), u = X.rnd(['n_a_tanuki', 'n_a_fox']); c.T = 150 * 60; c.fk = G.FUMU ? X.rnd(G.FUMU.KEYS) : null;   /* r3.256.0：第 2 波由封務眾帶隊 */
       AM.add(u, p[0], p[1], { hold: 1, name: '被綁住的小妖' }).then(n => { if (n) { c.cap = n; AM.bubble(n, '放開我……！', 180); } });
-      G.DLG.start([say('道摩兵', '抓到一隻了，帶回去給大人煉成式神。'), say('蒼真', '……放開牠。'), say('道摩兵', '礙事的人類，一起收拾！')]);
+      G.DLG.start([say('doma_soldier', '抓到一隻了，帶回去給大人煉成式神。'), say('soma', '……放開牠。'), say('doma_soldier', '礙事的人類，一起收拾！')]);
       X.waves(c, [[X.DOMA, 6, { cx: p[0], cy: p[1] }], [X.DOMA, 6, Object.assign({ cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 5 }, c.fk ? G.FUMU.boss(c.fk, 1) : {})]], () => { if (c.done) return;
         rd().mats.jade = (rd().mats.jade || 0) + 2; X.reward(c, 3, 2, 3); if (c.cap) AM.bubble(c.cap, '謝謝……！', 140);
-        G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('被綁住的小妖', '繩子……斷了！'), say('被綁住的小妖', '這個給你。是我藏在樹洞裡的寶貝。'), say('蒼真', '快回山裡去吧，別再被抓到了。')], () => { if (c.cap) setTimeout(() => AM.remove(c.cap), 600); });
+        G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('bound_imp', '繩子……斷了！'), say('bound_imp', '這個給你。是我藏在樹洞裡的寶貝。'), say('soma', '快回山裡去吧，別再被抓到了。')], () => { if (c.cap) setTimeout(() => AM.remove(c.cap), 600); });
         X.finish(c, '小妖得救了', '勾玉原石 ×2、妖玉 +3'); });
       c.obj = () => '奪還：擊退道摩兵（第 ' + (c.wi + 1) + '／2 波）　剩 ' + Math.max(0, Math.ceil(c.T / 60)) + ' 秒';
       c.step = () => { if (c.done) return; if (--c.T > 0) return; if (c.cap) AM.remove(c.cap); for (const e of G.E) if (e.ev && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; }
-        G.DLG.start([c.fk && c.wi > 0 ? say(G.FUMU.R[c.fk].n, '撤。貨到手了。') : say('道摩兵', '撤！貨到手了！'), say('蒼真', '（……慢了一步。）')]); X.fail(c, '小妖被帶走了'); }; } };
+        G.DLG.start([c.fk && c.wi > 0 ? say(G.FUMU.R[c.fk].n, '撤。貨到手了。') : say('doma_soldier', '撤！貨到手了！'), say('soma', '（……慢了一步。）')]); X.fail(c, '小妖被帶走了'); }; } };
   /* ---------- 類型、輪替、10 分鐘 ---------- */
   const TY = { invade: '防衛', camp: '剿滅', ronins: '剿滅', doma: '剿滅', hunt: '討伐', gojo: '挑戰' };   /* r3.265.0：五條月夜沒有分類 → 畫面出現【undefined】 */
   const tag = k => (WEV[k] && WEV[k].T ? '【' + WEV[k].T + '】' : ''); for (const k in TY) if (WEV[k] && !WEV[k].T) WEV[k].T = TY[k];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 143_yaff.js
- * Version : r3.275.0  (2026-12-01)　天狗長者：對話選「送禮與好感」打開好感頁
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.275.0  (2026-12-01)　天狗長者：對話選「送禮與好感」打開好感頁
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：助戰頭目改用原本招式（先載入整組頭目圖）
  * 舊版    : r3.116.0  (2026-11-26)
  * 變更    : r3.116.0 新增。妖怪村頭目好感。
@@ -37,8 +38,8 @@
     const p = e.bb || e.boss ? 0.5 : e.elite ? 0.12 : 0.02; if (Math.random() >= p) return; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('獲得禮物：' + GIFT[r[0]] + '（' + r[0] + '喜歡的東西）'); }
   /* ---------- 村長 ---------- */
   const MN = { iron: '鐵砂', bone: '妖骨', cloth: '靈布', jade: '勾玉原石', ember: '鬼火炭' };
-  function chief() { const rs = res(); if (!rs.length) return G.DLG.start([say('天狗長者', '村子還沒什麼住民呢。')]);
-    G.DLG.start([say('天狗長者', '想跟住民們打好關係？送點他們喜歡的東西吧。'), { choice: [{ label: '送禮與好感', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '離開', then: [] }] }]); }
+  function chief() { const rs = res(); if (!rs.length) return G.DLG.start([say('tengu_elder', '村子還沒什麼住民呢。')]);
+    G.DLG.start([say('tengu_elder', '想跟住民們打好關係？送點他們喜歡的東西吧。'), { choice: [{ label: '送禮與好感', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '離開', then: [] }] }]); }
   /* r3.275.0：村長頁（對話選「送禮與好感」打開）：左住民清單、右好感與禮物 */
   const NEED = [5, 15, 30], EFF = ['戰鬥中有機會出手相助', '收到專屬勾玉，助戰機率提高', '助戰機率再提高'];
   let SEL = 0;
@@ -66,7 +67,7 @@
       const bh = 36, bw = 92, by = y + h - P - bh;
       UV.button(rx + rw - P - bw, by, bw, bh, '送禮', () => { M.close(); G.STORY.later(1, () => give(r, () => G.STORY.later(1, page))); }, n ? 'main' : 'off');
       UV.button(rx + rw - P - bw * 2 - 8, by, bw, bh, '兌換禮物', () => trade(r)); } }); }
-  function give(r, cb) { const g = gifts(); if (!(g[r[0]] > 0)) return cb && cb(); g[r[0]]--; addAff(r[0], 3); G.DLG.start([say('蒼真', '這是給你的，' + GIFT[r[0]] + '。'), say(r[0], THX[r[0]])], cb); }
+  function give(r, cb) { const g = gifts(); if (!(g[r[0]] > 0)) return cb && cb(); g[r[0]]--; addAff(r[0], 3); G.DLG.start([say('soma', '這是給你的，' + GIFT[r[0]] + '。'), say(r[0], THX[r[0]])], cb); }
   function trade(r) { const d = rd(), cost = (d.lv || 1) * 20, k = Object.keys(MN).find(q => (d.mats[q] || 0) >= 5);
     if (!k) return G.UI.toast('需要同一種素材 ×5（鐵砂／妖骨／靈布／勾玉原石／鬼火炭）'); if ((d.gold || 0) < cost) return G.UI.toast('錢不夠（需要 ' + cost + '）');
     d.mats[k] -= 5; d.gold -= cost; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('用 ' + MN[k] + ' ×5＋錢 ' + cost + ' 換到 ' + GIFT[r[0]]); }

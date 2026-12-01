@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 165_heart3.js
- * Version : r3.291.2  (2026-12-01)　葛葉心事改成「陪伴的溫暖」：想起那晚自己一直坐在婆婆身邊（選項與存檔鍵不變）
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.291.2  (2026-12-01)　葛葉心事改成「陪伴的溫暖」：想起那晚自己一直坐在婆婆身邊（選項與存檔鍵不變）
  * 舊版    : r3.278.1  (2026-12-01)　白狼→白丸；守珠者
  * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：暴雨結局（小雪沒回來）的白丸片段改成在鳥居下等她，不再睡在房門前
  * 舊版    : r3.218.0  (2026-11-28)　r3.218.0：補齊回響（天狗長者／汀江再訪、茨木×葛葉、鬼宴加長、大連攜喊話、結局片段）
@@ -127,7 +128,7 @@
     { id: 'h6', q: 'c9_s_hayate', ok: () => SC.id === 'W_R04_04', L: () => [say('天狗長者', '……他叫你掃墳？'), say('颯', '嗯。'), say('天狗長者', '哼。'), say('天狗長者', '那我這把老骨頭，也去一趟。……只是順路。')] },
     { id: 's6', q: 'c10_s_shion', ok: () => SC.id === 'W_R10_01', L: () => [say('汀江', '哭過了？'), say('汐音', '嗯。'), say('汀江', '那就好。眼睛腫的樣子，也像她。'), say('汐音', '……婆婆！')] },
     { id: 'i4', q: 'c11_s_ibaraki', ok: () => safe() && inP('kuzuha') && inP('ibaraki') && !D('c5_s_kuzuha'), L: () => [say('葛葉', '茨木，妳角上那朵花……'), say('茨木', '人類給的。'), say('葛葉', '……人類也會給妳東西？'), say('茨木', '很久以前。一束。'), say('茨木', '……我到現在才敢戴。')] });
-  { const q = Q.by.c8_m3, s = q && q.steps.find(x => x.t === 'choice'); if (s) { const L0 = s.lines; s.lines = () => { const L = (typeof L0 === 'function' ? L0() : L0).slice(), i = L.findIndex(x => x && x.who === '葛葉' && /鬼族的宴席上/.test(x.text || ''));   // 鬼宴：葛葉的話依抉擇加長
+  { const q = Q.by.c8_m3, s = q && q.steps.find(x => x.t === 'choice'); if (s) { const L0 = s.lines; s.lines = () => { const L = (typeof L0 === 'function' ? L0() : L0).slice(), i = L.findIndex(x => x && (G.WN ? G.WN(x) : x.who) === '葛葉' && /鬼族的宴席上/.test(x.text || ''));   // 鬼宴：葛葉的話依抉擇加長
       if (i >= 0 && C('kuzuha_end')) L.splice(i + 1, 0, C('kuzuha_end') === 'warm' ? say('葛葉', '……我、我今天可以坐裡面嗎。') : say('葛葉', '我坐你旁邊。有人灌你酒，我就用狐火把杯子冰起來。')); return L; }; } }
   { const SH = { hayate: ['c9_s_hayate', '颯：「師父，看好了——！」'], shion: ['c10_s_shion', '汐音：「水還在——！」'], shiro: ['c6_s_shiro', '白丸：「這扇門，誰都別想過！」'], kuzuha: ['c5_s_kuzuha', '葛葉：「你的火，我來擋風！」'], ibaraki: ['c11_s_ibaraki', '茨木：「阿菊，看著——！」'] };
     const c0 = PY.cast; if (c0) PY.cast = function (P, ch) { const r = c0.apply(this, arguments); try { const h = P && SH[P.id]; if (r && h && ch === 'grandCombo' && D(h[0])) G.UI.toast(h[1]); } catch (e) { } return r; }; }   // 大連攜喊話

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
  * 舊版    : r3.285.0  (2026-12-01)　身上有三神器時，掉勾玉有 15% 另外多掉 1 顆未淨化勾玉（給砂狐升級真・三神器用）
  * 舊版    : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
  * 舊版    : r3.277.0  (2026-12-01)　勾玉解封改成支線「砂狐的研究」（經過砂狐身邊會叫住你、交 100 顆未淨化勾玉）；拿到未淨化勾玉不提示去找誰；小雪不處理勾玉
@@ -272,13 +273,13 @@
     const st0 = { t: 'fn', map: '__sg', run: () => {} }; Object.defineProperty(st0, 'text', { get: () => '把未淨化勾玉交給珍品屋的砂狐　' + Math.min(RN, rs().n) + '／' + RN });
     Q.add({ id: QID, title: '砂狐的研究', desc: '砂狐說，被封住的勾玉裡，力量只是睡著了。', need: () => false, steps: [st0] }); })();
   function accept() { const r = rs(); r.q = 1; dirty(); const Q = G.QST; if (Q && Q.start) Q.start(QID); }
-  const ASK = () => [say('砂狐', '喂，那邊的劍士——等一下。'), say('砂狐', '你身上有股很悶的味道。……像是被泥封住的狐火。'),
-    say('蒼真', '（拿出路上撿到的黑色勾玉）你是說這個？'), say('砂狐', '就是它。這不是普通的石頭，是被封住的勾玉。裡面的力量還在，只是睡著了。'),
-    say('砂狐', '能借我看看嗎？我們狐族有些老方法，說不定叫得醒它。'), say('砂狐', '不過一兩顆不夠我研究。……多帶一些來，大概一百顆吧。'),
-    { choice: [{ label: '交給你', then: [{ do: accept }, say('砂狐', '好。之後撿到的，都拿來珍品屋給我。')] }, { label: '下次吧', then: [say('砂狐', '嘿，不急。想好了就來珍品屋找我。')] }] }];
+  const ASK = () => [say('sagitsune', '喂，那邊的劍士——等一下。'), say('sagitsune', '你身上有股很悶的味道。……像是被泥封住的狐火。'),
+    say('soma', '（拿出路上撿到的黑色勾玉）你是說這個？'), say('sagitsune', '就是它。這不是普通的石頭，是被封住的勾玉。裡面的力量還在，只是睡著了。'),
+    say('sagitsune', '能借我看看嗎？我們狐族有些老方法，說不定叫得醒它。'), say('sagitsune', '不過一兩顆不夠我研究。……多帶一些來，大概一百顆吧。'),
+    { choice: [{ label: '交給你', then: [{ do: accept }, say('sagitsune', '好。之後撿到的，都拿來珍品屋給我。')] }, { label: '下次吧', then: [say('sagitsune', '嘿，不急。想好了就來珍品屋找我。')] }] }];
   function done() { const m = data(), r = rs(); if (m.on) return; r.q = 2; m.on = 1; R.recalc(); dirty(); const Q = G.QST; if (Q && Q.next && Q.active && Q.active(QID)) Q.next(QID);
-    G.MENU.close(); G.STORY.later(2, () => G.DLG.start([say('砂狐', '……你看。'), { who: '', text: '（砂狐掌心的勾玉裂開一層黑殼，裡面透出溫溫的光。）' },
-      say('砂狐', '醒了。法子我找到了。'), say('砂狐', '以後撿到的黑勾玉，都拿來珍品屋。我一顆一顆替你叫醒。')], () => G.UI.banner('勾玉', '砂狐可以鑑定未淨化勾玉了'))); }
+    G.MENU.close(); G.STORY.later(2, () => G.DLG.start([say('sagitsune', '……你看。'), { who: '', text: '（砂狐掌心的勾玉裂開一層黑殼，裡面透出溫溫的光。）' },
+      say('sagitsune', '醒了。法子我找到了。'), say('sagitsune', '以後撿到的黑勾玉，都拿來珍品屋。我一顆一顆替你叫醒。')], () => G.UI.banner('勾玉', '砂狐可以鑑定未淨化勾玉了'))); }
   function hand() { const m = data(), r = rs(), k = Math.min(m.un.length, RN - r.n); if (k <= 0) return; m.un.splice(0, k); r.n += k; dirty(); if (r.n >= RN) done(); else G.UI.toast('交給砂狐 ' + k + ' 顆'); }
   /* 經過砂狐身邊：他會叫住你（身上有未淨化勾玉、還沒解封、還沒叫過） */
   (function hkN() { if (!G.NPCLIFE || !G.NPCLIFE.step || !G.AMB) return setTimeout(hkN, 80); const l0 = G.NPCLIFE.step; let tk = 0;

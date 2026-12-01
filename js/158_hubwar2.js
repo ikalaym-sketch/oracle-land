@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.299.0  (2026-12-01)　兩岸城之戰士兵走位自然化（共用 G.troopWalk、追擊速度 ±15%）
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.299.0  (2026-12-01)　兩岸城之戰士兵走位自然化（共用 G.troopWalk、追擊速度 ±15%）
  * 舊版    : r3.298.1  (2026-12-01)　兩岸城之戰：弓、鐵砲從放箭點、槍口射出，出手時間對齊放箭格
  * 舊版    : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
@@ -30,7 +31,7 @@
   const F = () => G.SAVE.data.flags, say = (who, text) => ({ who, text }), nar = t => say('', t), act = fn => ({ do: fn });
   const DN = id => Q.isDone(id), AC = id => Q.active(id), TK = 1000 / 60, HH = () => G.HERO_H, S = y => SC.depth(y), ID = 'hub_city';
   const inP = id => !!(G.PARTY && G.PARTY.list && G.PARTY.list.some(m => m.id === id)), P = (id, who, t) => inP(id) ? [say(who, t)] : [];
-  const 雪 = t => say('小雪', t), 丸 = t => say('白丸', t), 蒼 = t => say('蒼真', t);
+  const 雪 = t => say('xue', t), 丸 = t => say('shiro', t), 蒼 = t => say('soma', t);
   const S7 = () => (F().hw7s = F().hw7s || {});
   const VX = () => G.VX;
 
@@ -167,12 +168,12 @@
 
   /* ======================= 五、玄符（南方頭目） ======================= */
   function bossLines() { const k = DN('c9_s_bounty'), tide = Q.choice ? Q.choice('c10_tide') : null;
-    return [nar('（核心的帷幕被撕開。一個男人踩著碎掉的本陣幕走出來，臉——跟黑符一模一樣。）'), say('玄符', '……進來了啊。晴明那個老頭，還活著。'),
-      ...(k ? [蒼('（愣住）……黑符？你不是——'), say('玄符', '死了？對，我弟弟死了。死在共岸的河灣，被一個神社的小鬼砍死。'), say('玄符', '我們同一天出生，同一天被逐出陰陽寮。他的字寫得比我好……從小，就是我替他打架。'), say('玄符', '今天，我也替他打這一場。')]
-        : [蒼('……黑符？'), say('玄符', '認錯人了。我是他哥哥。那傢伙膽子小，到現在還在外面躲。……也好，這座城的功勞，我一個人拿。')]),
-      ...(tide === 'refuse' ? [say('玄符', '（舉起半顆發光的碎片）你們藏在奉行所的東西，我拿到了。這就是門的「鑰匙」。'), say('景綱', '（從後面追上來，臉色發白）……那是我收著的。對不起。')]
-        : [say('玄符', '碎片給了海神？……沒關係。死人夠多，門自己也長得出來。')]),
-      蒼('城裡的人，是你殺的。'), say('玄符', '是黃泉殺的。我只是……沒攔著。'), say('玄符', '（撒出一把黑符）起來吧，鬼族的孩子們。這座城，從今天起是你們的了。')]; }
+    return [nar('（核心的帷幕被撕開。一個男人踩著碎掉的本陣幕走出來，臉——跟黑符一模一樣。）'), say('kurofu', '……進來了啊。晴明那個老頭，還活著。'),
+      ...(k ? [蒼('（愣住）……黑符？你不是——'), say('kurofu', '死了？對，我弟弟死了。死在共岸的河灣，被一個神社的小鬼砍死。'), say('kurofu', '我們同一天出生，同一天被逐出陰陽寮。他的字寫得比我好……從小，就是我替他打架。'), say('kurofu', '今天，我也替他打這一場。')]
+        : [蒼('……黑符？'), say('kurofu', '認錯人了。我是他哥哥。那傢伙膽子小，到現在還在外面躲。……也好，這座城的功勞，我一個人拿。')]),
+      ...(tide === 'refuse' ? [say('kurofu', '（舉起半顆發光的碎片）你們藏在奉行所的東西，我拿到了。這就是門的「鑰匙」。'), say('kagetsuna', '（從後面追上來，臉色發白）……那是我收著的。對不起。')]
+        : [say('kurofu', '碎片給了海神？……沒關係。死人夠多，門自己也長得出來。')]),
+      蒼('城裡的人，是你殺的。'), say('kurofu', '是黃泉殺的。我只是……沒攔著。'), say('kurofu', '（撒出一把黑符）起來吧，鬼族的孩子們。這座城，從今天起是你們的了。')]; }
   function spawnBoss() { const c = FORT.s.core; Q.load(['kuroonmyo'].concat(FOES.oni)).then(() => { if (!W.on) return; const e = G.spawnOni(c[0], c[1] - 50, 0, lv() + 3, 'kuroonmyo'); if (!e) return;
       Object.assign(e, { hw7: 1, hwBoss: 1, boss: true, elite: '玄符', kz: 1 }); e.hp = e.hpMax = Math.round(e.hpMax * 16); e.atk = Math.round(e.atk * 1.4); e.ratio *= 1.2; e.sumT = 600; e.boltT = 240; e.pilT = 420; W.boss = e;
       G.UI.banner('玄符', '黑符的雙胞胎哥哥'); }); }
@@ -228,7 +229,7 @@
     const cs = W.objs.find(o => o.hwObj === 'core' && o.fort === 's'); if (cs && cs.st === 'dead' && !W.boss && !W.bossDone && !W.bossT) { W.bossT = 1; W.sOff = 1; G.DLG.start(bossLines(), spawnBoss); }
     if (W.boss && !live(W.boss) && !W.fail) { W.res = 'win'; W.boss = null; W.bossDone = 1; W.bolts = []; W.warns = []; G.STORY.later(50, () => G.DLG.start(bossEnd(), () => { capture('s'); const d = W.done; W.done = null; end(false); d && d(); })); }
     const ce = W.objs.find(o => o.hwObj === 'core' && o.fort === 'e'); if (ce && ce.st === 'dead' && !W.eT && !W.fail) { W.eT = 1; W.res = 'win'; G.STORY.later(40, () => W.res === 'win' && G.DLG.start(eastEnd(), () => { capture('e'); const d = W.done; W.done = null; end(true); d && d(); })); }
-    if (W.dur <= 0 && !W.fail && !W.res) { W.fail = 1; W.res = 'fail'; const again = W.again; end(true); G.DLG.start([nar('（本陣的旗倒了。拒馬被衝開，傷兵往神社的方向退。）'), say('孫六', '……退！全員退到西口外面！'), say('孫六', '（喘著氣）神社的劍士，再來一次。這一次，本陣我親自守。')], () => { H.x = 180; H.y = 612; H.face = 1; again && G.STORY.later(30, again); }); } }
+    if (W.dur <= 0 && !W.fail && !W.res) { W.fail = 1; W.res = 'fail'; const again = W.again; end(true); G.DLG.start([nar('（本陣的旗倒了。拒馬被衝開，傷兵往神社的方向退。）'), say('magoroku', '……退！全員退到西口外面！'), say('magoroku', '（喘著氣）神社的劍士，再來一次。這一次，本陣我親自守。')], () => { H.x = 180; H.y = 612; H.face = 1; again && G.STORY.later(30, again); }); } }
   function end(keepAllies) { W.on = false; G.E = G.E.filter(e => !e.hw7); W.units = []; W.objs = []; W.bolts = []; W.warns = []; W.boss = null; if (!keepAllies) { for (const a of W.allies) if (a.amb && G.AMB) G.AMB.remove(a.amb); G.NPC = G.NPC.filter(n => !n.hwA); W.allies = []; } safeOn(); }
   function start(ph, done, again, keepA) { reset(keepA); W.on = true; W.ph = ph; W.done = done; W.again = again; W.rice = ph === 2 ? 360 : 300; W.eq = 0; W.sq = 0; W.dur = 100; W.t = 0; W.sp = { s: 360, e: ph === 2 ? 240 : 900 }; W.sOff = 0; W.bossT = 0; W.bossDone = 0; W.eT = 0; W.fail = 0; W.res = 0; W.resp = []; W.ord = 'hold';
     safeOff(); Q.load(['yaribushi', 'ashiyumi', 'ashigun', 'yomigun'].concat(ph === 1 ? FOES.s : FOES.e)).then(() => { if (!W.on) return; defenders(); forts(); }); }
@@ -272,42 +273,42 @@
 
   /* ======================= 九、劇情 ======================= */
   const bossEnd = () => { const k = DN('c9_s_bounty'), tide = Q.choice ? Q.choice('c10_tide') : null;
-    return [nar('（玄符跪在地上。身上的符紙一張一張燒起來。）'), say('玄符', '……門……還沒開好……道摩大人……'),
-      k ? say('玄符', '……弟弟。哥哥……還是沒替你打贏。') : say('玄符', '……黑符，別回來。這座城……不是我們的。'),
-      say('玄符', '你們以為打倒我就結束了？……北邊的門，現在不靠我也活得下去。它餓了，它會自己找吃的。'), nar('（玄符化成一堆黑符，被風吹散。）'),
-      ...(tide === 'refuse' ? [nar('（碎片滾到景綱腳邊。景綱彎腰撿起來，握得很緊。）'), say('景綱', '這次，我親手交給神社。')] : []),
-      say('冬馬', '（從南大街跑上來，揮著槍）隊長！南邊……南邊的旗子倒了！'), say('孫六', '（遠遠地）把我們的旗插上去！快！')]; };
+    return [nar('（玄符跪在地上。身上的符紙一張一張燒起來。）'), say('kurofu', '……門……還沒開好……道摩大人……'),
+      k ? say('kurofu', '……弟弟。哥哥……還是沒替你打贏。') : say('kurofu', '……黑符，別回來。這座城……不是我們的。'),
+      say('kurofu', '你們以為打倒我就結束了？……北邊的門，現在不靠我也活得下去。它餓了，它會自己找吃的。'), nar('（玄符化成一堆黑符，被風吹散。）'),
+      ...(tide === 'refuse' ? [nar('（碎片滾到景綱腳邊。景綱彎腰撿起來，握得很緊。）'), say('kagetsuna', '這次，我親手交給神社。')] : []),
+      say('toma', '（從南大街跑上來，揮著槍）隊長！南邊……南邊的旗子倒了！'), say('magoroku', '（遠遠地）把我們的旗插上去！快！')]; };
   const eastEnd = () => [nar('（妖穴的核心碎了。裂口還在冒黑霧。）'), 雪('（走到裂口前，把手按在地上）……這裡不是門。是門的「根」。'),
     nar('（白光從小雪的掌心往外擴散，黑霧一層層退開。妖穴變成了一片焦土。）'), 雪('（站起來，看向北方）……還有一條根，在北邊。'),
-    say('河童大將', '（從運河裡探出頭）哈！東邊乾淨了！人類，下一個在哪？'), say('孫六', '……北面。城門前。'), say('孫六', '今晚先休息。天亮之前，我們打最後一場。')];
+    say('kappa_general', '（從運河裡探出頭）哈！東邊乾淨了！人類，下一個在哪？'), say('magoroku', '……北面。城門前。'), say('magoroku', '今晚先休息。天亮之前，我們打最後一場。')];
   function w7a(q, done) { G.DLG.start([
-      say('冬馬', '（看見你們從西口走來，愣住，然後大喊）隊長！神社的劍士回來了！他們回來了！'), say('孫六', '（從拒馬後面站起來，手臂的布換過三次了）……慢。'), say('孫六', '你們走了七天。七天，這座本陣被打了二十一次。'),
-      蒼('守住了。'), say('孫六', '（哼了一聲，嘴角卻在笑）廢話。'), 雪('後山的門關上了。……城北那一道，現在餓了。'),
-      say('景綱', '（攤開一張手畫的地圖）城北的門，玄符的人守著兩條路：南大街，還有東邊的焦土。'), say('景綱', '南大街上是道摩軍的本陣。東邊……是妖穴。黃泉之氣從地底噴出來的地方，一直有東西爬出來。'),
-      say('景綱', '先打南。玄符在南邊。打下南邊，城北的門就沒人餵了。'), ...P('ibaraki', '茨木', '（看著東邊的黑霧）……東邊那個洞，連鬼族都不想靠近。'),
-      say('文也', '（抱著帳冊，眼睛很紅）……蒼真。我把名字都問回來了。二十四個人，二十四個名字。'), say('文也', '等城回來，我要把它們刻在私塾的門柱上。')], done); }
+      say('toma', '（看見你們從西口走來，愣住，然後大喊）隊長！神社的劍士回來了！他們回來了！'), say('magoroku', '（從拒馬後面站起來，手臂的布換過三次了）……慢。'), say('magoroku', '你們走了七天。七天，這座本陣被打了二十一次。'),
+      蒼('守住了。'), say('magoroku', '（哼了一聲，嘴角卻在笑）廢話。'), 雪('後山的門關上了。……城北那一道，現在餓了。'),
+      say('kagetsuna', '（攤開一張手畫的地圖）城北的門，玄符的人守著兩條路：南大街，還有東邊的焦土。'), say('kagetsuna', '南大街上是道摩軍的本陣。東邊……是妖穴。黃泉之氣從地底噴出來的地方，一直有東西爬出來。'),
+      say('kagetsuna', '先打南。玄符在南邊。打下南邊，城北的門就沒人餵了。'), ...P('ibaraki', '茨木', '（看著東邊的黑霧）……東邊那個洞，連鬼族都不想靠近。'),
+      say('fumiya', '（抱著帳冊，眼睛很紅）……蒼真。我把名字都問回來了。二十四個人，二十四個名字。'), say('fumiya', '等城回來，我要把它們刻在私塾的門柱上。')], done); }
   function w7b(q, done) { if (S7().south) return done(); const go = () => start(1, done, () => w7b(q, done));
     if (F().hw7b_intro) return go(); G.DLG.start([
-      say('孫六', '本陣的兵，分你一半指揮。'), say('孫六', '兵糧在這裡。看到左邊的令牌了嗎——槍、弓、鐵砲。有兵糧，就能叫出一隊。'), say('孫六', '下令「攻南」，他們就沿著大街打過去；「守」，就守在拒馬後面。'),
-      say('冬馬', '篝火旁邊站一會兒，傷會好得快。……隊長說的。'), say('孫六', '我沒說過。'), say('孫六', '南方的本陣前面有三座拒馬。不先打壞，碰不到他們的幕。'),
-      say('孫六', '還有——本陣要是被衝破，就全部退回西口外面。別逞強。'), 蒼('知道了。'), act(() => { F().hw7b_intro = 1; G.SAVE.markDirty(); })], go); }
+      say('magoroku', '本陣的兵，分你一半指揮。'), say('magoroku', '兵糧在這裡。看到左邊的令牌了嗎——槍、弓、鐵砲。有兵糧，就能叫出一隊。'), say('magoroku', '下令「攻南」，他們就沿著大街打過去；「守」，就守在拒馬後面。'),
+      say('toma', '篝火旁邊站一會兒，傷會好得快。……隊長說的。'), say('magoroku', '我沒說過。'), say('magoroku', '南方的本陣前面有三座拒馬。不先打壞，碰不到他們的幕。'),
+      say('magoroku', '還有——本陣要是被衝破，就全部退回西口外面。別逞強。'), 蒼('知道了。'), act(() => { F().hw7b_intro = 1; G.SAVE.markDirty(); })], go); }
   function w7c(q, done) { if (S7().east) return done(); const go = () => { start(2, done, () => w7c(q, done)); placeAllies(); };
     if (F().hw7c_intro) return go(); reset(); W.on = false; H.x = 1000; H.y = 430; H.face = 1; G.CAMLOOK = { x: 1400, y: 540 };
     const ld = ['b_kama', 'b_kappa'].map(k => Promise.resolve(A.load && A.load(k)).catch(() => 0)); let k1, k2, k3, kp;
     Promise.all(ld).then(() => { k1 = addAlly('kama1', 1650, 540); k2 = addAlly('kama2', 1660, 590); k3 = addAlly('kama3', 1650, 640); for (const a of [k1, k2, k3]) a.clip = 'run';
       HW.run([{ wait: 30 }, { say: [nar('（東邊的焦土上，妖穴噴出的黑霧，突然被一陣風吹散。）'), nar('（風裡，三道翠綠的影子。）')] },
         { wait: 90, tick: t => { for (const [a, x, y] of [[k1, 1430, 560], [k2, 1480, 610], [k3, 1530, 650]]) { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d > 3) { a.x += dx / d * 3.2; a.y += dy / d * 3.2; a.face = -1; a.ft++; } else a.clip = 'idle'; } } },
-        { say: [say('鎌鼬', '（長兄落在東面街口，背上的藥袋晃了晃）風乾淨了。……還差一點。'), nar('（次兄沒有說話。刀光一閃，撲上來的醜女被切成兩半。）')], fn: () => { k2.clip = 'storm'; k2.ft = 0; aFx('b_kama', 'kama_storm_cuts', 1420, 600, 1.1, 34); } },
+        { say: [say('kamaitachi', '（長兄落在東面街口，背上的藥袋晃了晃）風乾淨了。……還差一點。'), nar('（次兄沒有說話。刀光一閃，撲上來的醜女被切成兩半。）')], fn: () => { k2.clip = 'storm'; k2.ft = 0; aFx('b_kama', 'kama_storm_cuts', 1420, 600, 1.1, 34); } },
         { wait: 40, fn: () => { kp = addAlly('kappa', 1300, 700); kp.clip = 'idle'; aFx('b_kappa', 'kappataisho_water_splash', 1300, 700, 1.2, 36); }, tick: t => { if (kp) { kp.y = 700 - Math.min(40, t) * 1.2; } } },
-        { say: () => [nar('（運河裡冒出一排綠色的頭。）'), say('河童大將', '喂——！人類！河是我們的地盤！誰准你們把河弄髒的！')] },
+        { say: () => [nar('（運河裡冒出一排綠色的頭。）'), say('kappa_general', '喂——！人類！河是我們的地盤！誰准你們把河弄髒的！')] },
         { wait: 60, fn: () => { addAmbAlly('n_t_fox_elder', 1600, 600, '狐族長者', 'fox'); addAmbAlly('n_sagitsune', 1630, 650, '砂狐', 'fox'); if (F().oniFriend) addAmbAlly('n_t_oni_veteran', 1560, 700, '鬼鍛冶權六', 'oni'); } },
-        { say: () => [say('狐族長者', '（砂狐扶著狐族長者，從東面入口走進來）人類守城西，我們妖怪守城東。……當年說好的。'), say('砂狐', '（對蒼真眨眼）珍品攤我暫時收了。現在賣的是狐火，一盞不收錢。'),
-          ...(F().foxFriend ? [say('狐族長者', '九尾大人說，那個巫女的城，就是狐族的城。')] : []), ...(F().kappaFriend ? [say('河童大將', '恩人的城！河童一族，一步都不退！')] : []),
-          ...(F().oniFriend ? [nar('（北面的巷子裡傳來一聲大吼：「鬼族的刀，借你們用！」權六扛著大槌殺了出來。）'), say('孫六', '（看著權六身後的鬼族，沉默了很久）……炭里那份文書，「鬼族盜火」，是我寫的。'),
-            say('孫六', '我錯了。這句話，我欠了很久。'), say('鬼鍛冶權六', '……哼。那就用槍還。今晚別讓我們的刀白跑一趟。')] : []),
-          ...(!F().foxFriend && !F().kappaFriend && !F().oniFriend ? [say('狐族長者', '……我們跟人類不熟。可是黃泉，是所有活著的東西的敵人。')] : []),
+        { say: () => [say('fox_elder', '（砂狐扶著狐族長者，從東面入口走進來）人類守城西，我們妖怪守城東。……當年說好的。'), say('sagitsune', '（對蒼真眨眼）珍品攤我暫時收了。現在賣的是狐火，一盞不收錢。'),
+          ...(F().foxFriend ? [say('fox_elder', '九尾大人說，那個巫女的城，就是狐族的城。')] : []), ...(F().kappaFriend ? [say('kappa_general', '恩人的城！河童一族，一步都不退！')] : []),
+          ...(F().oniFriend ? [nar('（北面的巷子裡傳來一聲大吼：「鬼族的刀，借你們用！」權六扛著大槌殺了出來。）'), say('magoroku', '（看著權六身後的鬼族，沉默了很久）……炭里那份文書，「鬼族盜火」，是我寫的。'),
+            say('magoroku', '我錯了。這句話，我欠了很久。'), say('gonroku', '……哼。那就用槍還。今晚別讓我們的刀白跑一趟。')] : []),
+          ...(!F().foxFriend && !F().kappaFriend && !F().oniFriend ? [say('fox_elder', '……我們跟人類不熟。可是黃泉，是所有活著的東西的敵人。')] : []),
           ...P('ibaraki', '茨木', '（看著妖怪們擺開陣勢）……人和妖，站在同一條街上。三百年了，我第一次看到。'), 雪('伊邪那美大人說的……「只要有人願意分擔」。'),
-          say('鎌鼬', '妖穴交給我們。你們顧好自己的本陣。'), act(() => { F().hw7c_intro = 1; G.SAVE.markDirty(); })] }
+          say('kamaitachi', '妖穴交給我們。你們顧好自己的本陣。'), act(() => { F().hw7c_intro = 1; G.SAVE.markDirty(); })] }
       ], () => { G.CAMLOOK = null; start(2, done, () => w7c(q, done), true); }); }); }
   function placeAllies() { if (W.allies.length) return; Promise.all(['b_kama', 'b_kappa'].map(k => Promise.resolve(A.load && A.load(k)).catch(() => 0))).then(() => { if (!W.on || W.allies.length) return;
       addAlly('kama1', 1430, 560); addAlly('kama2', 1480, 610); addAlly('kama3', 1530, 650); addAlly('kappa', 1300, 660); addAmbAlly('n_t_fox_elder', 1600, 600, '狐族長者', 'fox'); addAmbAlly('n_sagitsune', 1630, 650, '砂狐', 'fox'); if (F().oniFriend) addAmbAlly('n_t_oni_veteran', 1560, 700, '鬼鍛冶權六', 'oni'); }); }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.278.1  (2026-12-01)　道摩橫幅改「連替她撐一夜都不夠」
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.278.1  (2026-12-01)　道摩橫幅改「連替她撐一夜都不夠」
  * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
  * 舊版    : r3.244.0  (2026-11-28)　r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
@@ -54,12 +55,12 @@
   /* 結局：魔化路線讓真結局更難（羈絆 −2 計算） */
   (function endHook() { const q = Q.by && Q.by.c12_end; if (!q) return setTimeout(endHook, 100); if (q._f) return; q._f = 1; const st = q.steps[0], l0 = st.lines;
     st.lines = function () { const b0 = Q.bond, mj = majin(), fv = Q.choice ? Q.choice('c12_final') : null; if (mj && fv !== 'seal' && fv !== 'break') Q.bond = () => b0.call(Q) - 2; let L; try { L = typeof l0 === 'function' ? l0.apply(this, arguments) : l0; } finally { Q.bond = b0; }
-      if (mj) L = [{ who: '道摩', text: '（倒下的道摩身上，黑色的碎片一片片剝落。）……我奪走的，你們替我還回去吧。' }].concat(L); return L; }; })();
+      if (mj) L = [{ who: 'doma', text: '（倒下的道摩身上，黑色的碎片一片片剝落。）……我奪走的，你們替我還回去吧。' }].concat(L); return L; }; })();
   /* ---------- 進場：第 11 章吸收黃泉、第 10 章潮汐 ---------- */
   const TIDE = { on: false, t: 0, seat: [], gift: null, ph: -1 };
   function onEnter(id) { TIDE.on = /^W_R10_0[1-6]B?$/.test(id); TIDE.seat = []; TIDE.gift = null; TIDE.ph = -1;
     if (/^W_R11_/.test(id) && majin() && !F().yomiAbsorb) { F().yomiAbsorb = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.DLG.start([{ who: '', text: '（黃泉的風倒灌上來。遠方的崖上，有個身影張開了雙手。）' },
-      { who: '道摩', text: '黃泉之力……加上被你們弄丟的碎片。夠了，夠我站上立約殿了。' }, { who: '小雪', text: '……他身上的氣，已經不是人了。' }])); }
+      { who: 'doma', text: '黃泉之力……加上被你們弄丟的碎片。夠了，夠我站上立約殿了。' }, { who: 'xue', text: '……他身上的氣，已經不是人了。' }])); }
     if (TIDE.on) { const d = SC.def, n = d.nodes || {}, c = n.center || [d.w / 2, (SC.y0 + SC.y1) / 2];
       for (const dx of [-320, 300]) { const p = (SC.snap && SC.snap(c[0] + dx, SC.y0 + (SC.y1 - SC.y0) * 0.3, 'open', 240)) || [c[0] + dx, SC.y0 + 60]; TIDE.seat.push(p); } } }
   const LOW = () => SC.y1 - (SC.y1 - SC.y0) * 0.28, CYC = 5400;

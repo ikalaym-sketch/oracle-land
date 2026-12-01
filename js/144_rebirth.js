@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.291.0  (2026-12-01)　轉生時記下上一輪（神諭之地記）
+ * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 舊版    : r3.291.0  (2026-12-01)　轉生時記下上一輪（神諭之地記）
  * 舊版    : r3.286.0  (2026-12-01)　內殿人物放大約 25%、走路速度跟著放大；內殿入口改到拜殿正中、參拜位置上方
  * 舊版    : r3.285.0  (2026-12-01)　轉生時記下「聽過伊邪那美的提示」（第二輪隱藏線「雪的歸來」的開啟條件）
  * 舊版    : r3.284.0  (2026-12-01)　伊邪那美依這一輪的結局說不同的話；真結局且道摩存活才提示下一輪的契機
@@ -65,24 +66,24 @@
   const DN = () => (G.GDIFF || []).map ? G.GDIFF.map(x => x.n) : ['輕鬆', '普通', '困難', '修羅', '無間'];
   let SEL = null, DIF = 1;
   function fate() { const f = F(), e = f.ending;
-    if (f.endBreak) return [say('伊邪那美', '你把珠心毀了。門再也關不上，只能靠各地的人，一代一代守下去。'), say('伊邪那美', '……回去以後，也許能找到不必毀掉它的路。')];
-    if (e === 'storm') return [say('伊邪那美', '那天的雨，到現在還沒停。白丸每天坐在鳥居下，望著後山。'), say('伊邪那美', '……回去以後，別讓妖怪們再缺席。')];
-    if (e === 'nameless') return [say('伊邪那美', '神社裡那位溫柔的守護者，名字已經沒有人叫得出來了。……我還記得。'), say('伊邪那美', '回去以後，別再讓她一個人守。')];
-    if (e === 'true' && f.domaGave) return [say('伊邪那美', '大家都在，她的手也是暖的。……那個陰陽師，也還活著。'), say('伊邪那美', '可是三百年前那一夜，還有一個人沒有回來。'), say('伊邪那美', '回去以後，去找新的契機吧。這一回，命運也許會不一樣。')];
-    if (e === 'true') return [say('伊邪那美', '大家都在，她的手也是暖的。'), say('伊邪那美', '只是那個陰陽師，最後碎在了自己吞下的玉裡。……回去以後，也許能早一點拉住他。')];
+    if (f.endBreak) return [say('izanami', '你把珠心毀了。門再也關不上，只能靠各地的人，一代一代守下去。'), say('izanami', '……回去以後，也許能找到不必毀掉它的路。')];
+    if (e === 'storm') return [say('izanami', '那天的雨，到現在還沒停。白丸每天坐在鳥居下，望著後山。'), say('izanami', '……回去以後，別讓妖怪們再缺席。')];
+    if (e === 'nameless') return [say('izanami', '神社裡那位溫柔的守護者，名字已經沒有人叫得出來了。……我還記得。'), say('izanami', '回去以後，別再讓她一個人守。')];
+    if (e === 'true' && f.domaGave) return [say('izanami', '大家都在，她的手也是暖的。……那個陰陽師，也還活著。'), say('izanami', '可是三百年前那一夜，還有一個人沒有回來。'), say('izanami', '回去以後，去找新的契機吧。這一回，命運也許會不一樣。')];
+    if (e === 'true') return [say('izanami', '大家都在，她的手也是暖的。'), say('izanami', '只是那個陰陽師，最後碎在了自己吞下的玉裡。……回去以後，也許能早一點拉住他。')];
     return []; }
   function ritual() {
     /* r3.277.0：台詞重寫（伊邪那美＝第一個守珠者；轉生＝把時間的線捲回去，世界會忘記這一趟） */
-    if (!cleared()) return G.DLG.start([say('伊邪那美', '……寶珠還在哭。你的路，還沒走到盡頭。'), say('伊邪那美', '等這一場約定有了結果，再來找我。')]);
+    if (!cleared()) return G.DLG.start([say('izanami', '……寶珠還在哭。你的路，還沒走到盡頭。'), say('izanami', '等這一場約定有了結果，再來找我。')]);
     const met = rbN() > 0; SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff;
-    G.DLG.start([say('伊邪那美', met ? '……是你。黃泉很少有人記得回來的路。' : '你走進來了。這裡很久沒有活人的腳步聲。'),
-      say('伊邪那美', '寶珠安靜下來了。可是被忘記的東西，從來不會真的消失——它們只是沉進了黃泉，沉在我身邊。'),
+    G.DLG.start([say('izanami', met ? '……是你。黃泉很少有人記得回來的路。' : '你走進來了。這裡很久沒有活人的腳步聲。'),
+      say('izanami', '寶珠安靜下來了。可是被忘記的東西，從來不會真的消失——它們只是沉進了黃泉，沉在我身邊。'),
       ...fate(),   /* r3.284.0：依這一輪的結局，說不同的話；真結局且道摩存活才提示第二輪的契機 */
-      say('伊邪那美', '我可以把時間的線捲回去，讓你回到旅途開始的那一天。'),
-      say('伊邪那美', '回去以後，你結下的緣、走過的路，這個世界都會忘記。……就像當年，它忘記了我。'),
-      say('伊邪那美', '但我記得。你想帶走的東西，我替你收著，放回你的手心。'),
-      say('伊邪那美', '只是，大禍津日也會記得你。這一次，它會醒得更早，下手也更重。'),
-      { choice: [{ label: '請把線捲回去', then: [act(() => G.STORY.later(1, page))] }, { label: '我還想留在這裡', then: [say('伊邪那美', '……那就去吧。被記得的日子，要好好過。')] }] }]); }
+      say('izanami', '我可以把時間的線捲回去，讓你回到旅途開始的那一天。'),
+      say('izanami', '回去以後，你結下的緣、走過的路，這個世界都會忘記。……就像當年，它忘記了我。'),
+      say('izanami', '但我記得。你想帶走的東西，我替你收著，放回你的手心。'),
+      say('izanami', '只是，大禍津日也會記得你。這一次，它會醒得更早，下手也更重。'),
+      { choice: [{ label: '請把線捲回去', then: [act(() => G.STORY.later(1, page))] }, { label: '我還想留在這裡', then: [say('izanami', '……那就去吧。被記得的日子，要好好過。')] }] }]); }
   /* r3.275.0：轉生頁（對話選「轉生」打開；按「轉生」再進最後確認對話） */
   const KEEP = ['走過的結局、設定', '名物裝備（放進背包）', '隱藏夥伴、妖怪的好感與禮物', '夥伴的技能點（下一輪變成額外點數）'];
   function page() { const UV = G.UIV2; if (!SEL) { SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff; } if (!UV || !UV.openNpc) return pick();
@@ -105,16 +106,16 @@
       [['從哪裡開始', '序章', C.INK], ['敵人等級', '+' + RBB[Math.min(4, rbN() + 1)], C.RED], ['會失去', lose.join('、'), C.INK]].forEach(([l, v, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH, l, v, c); yy += RH + 2; });
       const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '轉生', () => { G.MENU.close(); G.STORY.later(1, confirm2); }, 'main'); } }); }
   function pick() { const q = quota(), left = q - SEL.size;
-    G.DLG.start([say('伊邪那美', '要帶走什麼？（還能選 ' + left + ' 項）'), { choice: CAT.map(([k, nm]) => ({ label: (SEL.has(k) ? '☑ ' : '☐ ') + nm, then: [act(() => { if (SEL.has(k)) SEL.delete(k); else if (SEL.size < q) SEL.add(k); else G.UI.toast('最多選 ' + q + ' 項'); G.STORY.later(1, pick); })] }))
+    G.DLG.start([say('izanami', '要帶走什麼？（還能選 ' + left + ' 項）'), { choice: CAT.map(([k, nm]) => ({ label: (SEL.has(k) ? '☑ ' : '☐ ') + nm, then: [act(() => { if (SEL.has(k)) SEL.delete(k); else if (SEL.size < q) SEL.add(k); else G.UI.toast('最多選 ' + q + ' 項'); G.STORY.later(1, pick); })] }))
       .concat([{ label: '下一步：選難度', then: [act(() => G.STORY.later(1, diff))] }, { label: '先不轉生', then: [] }]) }]); }
   function diff() { const dn = DN(), cur = S().gdiff === undefined ? 1 : S().gdiff, L = []; for (let i = cur; i <= 4; i++) if (i === cur || (G.GDIFF.open && G.GDIFF.open(i))) L.push(i);
-    G.DLG.start([say('伊邪那美', '下一輪的難度？（只能同級或更高）'), { choice: L.map(i => ({ label: dn[i] + (i === cur ? '（目前）' : ''), then: [act(() => { DIF = i; G.STORY.later(1, sum); })] })).concat([{ label: '返回', then: [act(() => G.STORY.later(1, pick))] }]) }]); }
+    G.DLG.start([say('izanami', '下一輪的難度？（只能同級或更高）'), { choice: L.map(i => ({ label: dn[i] + (i === cur ? '（目前）' : ''), then: [act(() => { DIF = i; G.STORY.later(1, sum); })] })).concat([{ label: '返回', then: [act(() => G.STORY.later(1, pick))] }]) }]); }
   function sum() { const dn = DN(), keep = CAT.filter(([k]) => SEL.has(k)).map(c => c[1]), lose = CAT.filter(([k]) => !SEL.has(k)).map(c => c[1]);
     G.DLG.start([say('', '【保留】名物裝備、隱藏夥伴、頭目好感與禮物、夥伴技能點（轉成額外點數）' + (keep.length ? '、' + keep.join('、') : '')),
       say('', '【失去】主線與支線進度、章節、頭目紀錄、一般裝備、入住頭目' + (lose.length ? '、' + lose.join('、') : '') + '。'),
       say('', '難度：' + dn[DIF] + '　敵人等級 +' + RBB[Math.min(4, rbN() + 1)]),
       { choice: [{ label: '轉生', then: [act(() => G.STORY.later(1, confirm2))] }, { label: '重新選擇', then: [act(() => G.STORY.later(1, pick))] }, { label: '先不轉生', then: [] }] }]); }
-  function confirm2() { G.DLG.start([say('伊邪那美', '線一旦捲回去，就解不開了。'), say('伊邪那美', '……閉上眼睛。醒來的時候，你會聽見神社的鈴聲。'), { choice: [{ label: '閉上眼睛', then: [act(doRebirth)] }, { label: '再想一想', then: [act(() => G.STORY.later(1, page))] }] }]); }
+  function confirm2() { G.DLG.start([say('izanami', '線一旦捲回去，就解不開了。'), say('izanami', '……閉上眼睛。醒來的時候，你會聽見神社的鈴聲。'), { choice: [{ label: '閉上眼睛', then: [act(doRebirth)] }, { label: '再想一想', then: [act(() => G.STORY.later(1, page))] }] }]); }
   /* ---------- 執行 ---------- */
   function doRebirth() { let last = null; try { last = G.BOOK && G.BOOK.snap ? G.BOOK.snap() : null; } catch (e) { console.warn('book snap', e); }   /* r3.291.0：神諭之地記——記下這一輪 */
     const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
