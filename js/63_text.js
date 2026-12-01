@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.280.0  (2026-12-01)　跟隊插話只留最相關的一位（連續兩句以上依專長、本章主場挑一句；鳥居送行不刪）
+ * Version : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
+ * 舊版    : r3.280.0  (2026-12-01)　跟隊插話只留最相關的一位（連續兩句以上依專長、本章主場挑一句；鳥居送行不刪）
  * 舊版    : r3.266.0  (2026-11-30)　任務台詞依步驟原本位置套用：第 5 章判案、第 7 章海崖名單與渡口、第 8 章宴席、第 9 章本尊戰後、第 10 章開箱不再掛錯步驟
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談報告完小雪邀去後山（淡出、自動開始）；第 11 章在神社說話；G.XE
  * 舊版    : r3.164.0  (2026-11-27)　r3.164.0：修正——站在城裡路人旁邊時，劇情過場被換成那個路人的一句閒聊（過場裡的旗標也沒寫入）
@@ -40,7 +41,7 @@
   function trimParty(L, ch) { const out = []; let i = 0;
     while (i < L.length) { if (!isP(L[i])) { out.push(L[i++]); continue; } let j = i; while (j < L.length && isP(L[j])) j++;
       let best = L[i], bs = -9; for (let k = i; k < j; k++) { const l = L[k], id = l.cond.party, sc = (KW[id] && KW[id].test(l.text) ? 2 : 0) + (HOST[ch] === id ? 1 : 0) - (WEAK.test(l.text) ? 1 : 0); if (sc > bs) { bs = sc; best = l; } }
-      out.push(best); i = j; }
+      for (let k = i; k < j; k++) if (L[k].cond.party === best.cond.party) out.push(L[k]); i = j; }   /* 同一位夥伴連說的句子一起保留 */
     return out; }
   const pickT = (L, ch) => pick(trimParty(L.filter(l => ok(l.cond)), ch));
   T.trimParty = trimParty;

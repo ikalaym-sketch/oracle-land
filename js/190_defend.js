@@ -1,0 +1,126 @@
+/* ============================================================
+ * 檔名    : 190_defend.js
+ * Version : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
+ * 內容    : ・G.DEF.start(o)：守護目標（有血條的角色）＋限時防守（東西兩側連續出兵）
+ *             o = { map, title, sub, guards:[{u,name,x,y}], from:[[x,y]...], types:[...], secs, every, cap, elite:{t,name,at}, onWin, onFail }
+ *             敵人優先打最近的守護目標；主角擋在面前時改打主角。任一目標倒下＝失敗。時間到＝勝利。
+ *             開戰時其他 NPC 先離場（暫存），結束後放回；地圖暫時解除安全區，結束後還原。
+ *           ・G.DEF.allies(list)：友軍士兵（自動找最近的敵人砍），G.DEF.clearAllies()。
+ *           ・G.DEF.raid(n, why)：道摩軍搶玉——先搶追回的玉，沒有就搶守住的玉；被奪達門檻時魔化只往上鎖。
+ *           ・任務：c10_def（妖怪村告急，排在 c10_m3 之前）、c11_def（神社的難民，排在 hw7 之前，戰後文也讀懂「伏脈」）。
+ * 存檔    : flags.def_c10、flags.def_c11（'win'／'lose'）、flags.jw[c].raid、flags.jwMajin（只往上）。
+ * 依賴    : 53_quest、157_hubwar（G.HW.startFight）、173_jewels（G.JW）、185_evfix（G.DECOY／PARTY.targetOf 掛勾方式）、AMB。
+ * ============================================================ */
+(function () {
+  'use strict';
+  const Q = G.QST, SC = G.SC, F = () => G.SAVE.data.flags; if (!Q || !SC) return;
+  const say = (who, text) => ({ who, text }), nar = t => say('', t), HK = y => G.HERO_H * SC.depth(y), deadE = e => !e || e.st === 'dead' || e.hp <= 0;
+  const D = { on: null, allies: [], stash: [] };
+  /* ---------- NPC 離場／回場 ---------- */
+  const keep = n => n._def || n._jw || n.objd || n.portal || n.valve || n.deco || n._dec;
+  function clearNpc() { D.stash = G.NPC.filter(n => !keep(n)); G.NPC = G.NPC.filter(keep); if (G.AMB) { D.amList = G.AMB.list; G.AMB.list = []; }   /* AMB.step 會把 AMB.list 的人補回 G.NPC：先換成空的 */
+    if (G.AMB) { G.AMB.bubs = []; } if (G.BANTER) { G.BANTER.cur = null; } }
+  function backNpc() { if (G.AMB && D.amList) { G.AMB.list = D.amList.concat(G.AMB.list.filter(n => !n._def && !D.amList.includes(n))); D.amList = null; } for (const n of D.stash) if (!G.NPC.includes(n)) G.NPC.push(n); D.stash = []; }
+  const unsafe = () => { const d = SC.def; if (!d._dfS) d._dfS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; };
+  const resafe = () => { const d = SC.def; if (d && d._dfS) { d.safe = d._dfS.safe; d.town = d._dfS.town; delete d._dfS; } };
+  /* ---------- 守護目標 ---------- */
+  function addGuard(g) { const p = (SC.snap && SC.snap(g.x, g.y, 'open', 120)) || [g.x, g.y];
+    const o = { def: 1, name: g.name, x: p[0], y: p[1], hp: 100, hpM: 100, inv: 0, fl: 0, st: 'idle', ward: 1, npc: null };
+    if (G.AMB) G.AMB.add(g.u, p[0], p[1], { name: g.name, hold: 1, noMerge: 1 }).then(n => { if (!n) return; n.name = g.name; n._def = 1; n.hold = true; o.npc = n; if (!D.on) { const i = G.NPC.indexOf(n); if (i >= 0) G.NPC.splice(i, 1); } });
+    return o; }
+  const liveG = () => D.on ? D.on.G.filter(g => g.hp > 0) : [];
+  function nearG(x, y) { let b = null, bd = 1e9; for (const g of liveG()) { const d = Math.hypot(g.x - x, (g.y - y) * 1.6); if (d < bd) { bd = d; b = g; } } return b; }
+  /* ---------- 敵人瞄準：最近的守護目標（主角擋在面前時打主角） ---------- */
+  (function hk(n) { n = n || 0; const PY = G.PARTY; if (!PY || !PY.targetOf || !PY.hurt || !G.DECOY) { if (n < 400) setTimeout(() => hk(n + 1), 60); return; }
+    const dc0 = G.DECOY; G.DECOY = () => dc0() || (D.on ? nearG(G.H.x, G.H.y) : null);
+    const tg0 = PY.targetOf; PY.targetOf = function (e) { if (D.on && e && e.dfq) { const k = HK(e.y), g = nearG(e.x, e.y);
+        if (!g || Math.hypot(G.H.x - e.x, (G.H.y - e.y) * 1.6) < k * 1.3) return PY.list.length ? tg0.apply(this, arguments) : G.H; return g; }
+      const t = tg0.apply(this, arguments); return t && t.def && !D.on ? G.H : t; };
+    const hu0 = PY.hurt; PY.hurt = function (P) { if (P && P.def) { if (!D.on || P.inv > 0 || P.hp <= 0) return true; const dmg = D.on.dmg || 2.2; P.hp = Math.max(0, P.hp - dmg); P.inv = 16; P.fl = 8;
+        G.NUMS.push({ x: P.x, y: P.y - HK(P.y) * 1.2, v: Math.round(dmg), hurt: true, t: 0 }); if (P.hp > 0 && P.hp <= 30 && !P.warn) { P.warn = 1; G.UI.toast(P.name + '快撐不住了！'); } return true; }
+      return hu0.apply(this, arguments); }; })();
+  /* ---------- 出兵 ---------- */
+  function spawn(o, n) { const lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1), live = G.E.filter(e => e.dfq && !deadE(e)).length; n = Math.min(n, (o.cap || 10) - live); if (n <= 0) return;
+    for (let i = 0; i < n; i++) { const p = o.from[(o.fi = ((o.fi || 0) + 1)) % o.from.length], t = o.types[Math.floor(Math.random() * o.types.length)];
+      const e = G.spawnOni(p[0] + (Math.random() - 0.5) * 60, p[1] + (Math.random() - 0.5) * 40, 10 + i * 12, lv, t); if (e) e.dfq = 1; } }
+  function spawnElite(o) { const E = o.elite, p = o.from[0], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1)) + 2; Q.load([E.t]).then(() => { if (!D.on) return; const e = G.spawnOni(p[0], p[1], 20, lv, E.t);
+      if (e) { e.dfq = 1; e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.3); e.ratio *= 1.12; e.elite = E.name; G.UI.banner(E.name, E.sub || '強敵出現'); } }); }
+  function finish(win) { const o = D.on; if (!o) return; D.on = null; for (const e of G.E) if (e.dfq && !deadE(e)) { e.hp = 0; e.st = 'dead'; e.t = 0; }
+    for (const g of o.G) if (g.npc) { if (G.AMB) G.AMB.remove(g.npc); else { const i = G.NPC.indexOf(g.npc); if (i >= 0) G.NPC.splice(i, 1); } }
+    resafe(); backNpc(); const cb = win ? o.onWin : o.onFail; G.STORY.later(40, () => cb && cb()); }
+  function tick() { const o = D.on; if (!o) return; if (SC.id !== o.map) { D.on = null; resafe(); D.stash = []; D.amList = null; return; }   /* 離開地圖：作廢，下次進來重打 */
+    if (G.DLG.active() || G.MENU.open) return; o.t++;
+    for (const g of o.G) { if (g.inv > 0) g.inv--; if (g.fl > 0) g.fl--; if (g.npc && !G.NPC.includes(g.npc) && g.hp > 0) G.NPC.push(g.npc); if (g.npc) { g.npc.x = g.x; g.npc.y = g.y; } }
+    if (o.G.some(g => g.hp <= 0)) return finish(false);
+    if (o.t >= o.T) return finish(true);
+    if (o.t % (o.every || 150) === 1) spawn(o, 2);
+    if (o.elite && !o.eliteOn && o.t >= (o.elite.at || o.T / 2)) { o.eliteOn = 1; spawnElite(o); } }
+  G.DEF = { _D: D, start(o) { o = Object.assign({ t: 0, T: (o.secs || 180) * 60 }, o); clearNpc(); unsafe(); Q.load(o.types); D.on = o; o.G = o.guards.map(addGuard); G.UI.banner(o.title, o.sub || ''); },
+    active: () => !!D.on,
+    allies(list) { for (const [u, x, y, name] of list) { const a = { cd: 60 + Math.random() * 90, n: null }; D.allies.push(a); if (G.AMB) G.AMB.add(u, x, y, { name: name || '', hold: 1, noMerge: 1 }).then(n => { if (n) { n._def = 1; a.n = n; } }); } },
+    clearAllies() { for (const a of D.allies) if (a.n) { if (G.AMB) G.AMB.remove(a.n); else { const i = G.NPC.indexOf(a.n); if (i >= 0) G.NPC.splice(i, 1); } } D.allies = []; } };
+  /* 友軍士兵：找最近的敵人，走過去砍 */
+  function stepAllies() { if (!D.allies.length) return; for (const a of D.allies) { const n = a.n; if (!n || !G.NPC.includes(n)) continue; if (a.cd > 0) { a.cd--; continue; }
+      let e = null, bd = 380; for (const f of G.E) { if (!(f.dfq || f.hwq) || deadE(f) || f.delay > 0) continue; const d = Math.hypot(f.x - n.x, (f.y - n.y) * 1.4); if (d < bd) { bd = d; e = f; } }
+      if (!e) continue; if (bd < 80) { a.cd = 150; G.damageOni(e, 0.6, false); G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 12 }); } else { a.cd = 2; const p = [n.x + Math.sign(e.x - n.x) * 1.8, n.y + Math.sign(e.y - n.y) * 0.9], s = SC.snap && SC.snap(p[0], p[1], 'open', 30); if (s) { n.x = s[0]; n.y = s[1]; } n.face = e.x > n.x ? 1 : -1; n.walking = true; } } }
+  (function hkS() { if (!G.STORY || !G.STORY.step) return setTimeout(hkS, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); try { tick(); stepAllies(); } catch (x) { console.warn('def', x); } }; })();
+  /* 畫面：目標頭上的血條＋上方總覽 */
+  (function hkW() { if (!G.drawWorld || !SC.toScreen) return setTimeout(hkW, 60); const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); const o = D.on; if (!o || SC.id !== o.map) return r;
+      const c = G.ctx, Z = SC.view().Z; c.save();
+      for (const g of o.G) { const k = HK(g.y), p = SC.toScreen(g.x, g.y - k * 1.6), w = Math.max(64, k * 1.0 * Z), R = g.hp / g.hpM;
+        c.fillStyle = 'rgba(20,14,18,.8)'; G.rr(p.x - w / 2 - 2, p.y - 2, w + 4, 10, 3); c.fill(); c.fillStyle = g.fl > 0 ? '#fff' : R > 0.3 ? '#7ccf7a' : '#e85a4a'; G.rr(p.x - w / 2, p.y, w * R, 6, 2); c.fill();
+        G.txt(g.name, p.x, p.y - 8, 12, '#f3e6c8', 'center', G.FONT_S, 700); }
+      const left = Math.max(0, Math.ceil((o.T - o.t) / 60)), mm = Math.floor(left / 60), ss = ('0' + (left % 60)).slice(-2);
+      G.txt(o.title + '　剩下 ' + mm + ':' + ss, G.LW / 2, 64, 14, '#f3e6c8', 'center', G.FONT_S, 700); c.restore(); return r; }; })();
+  const ob0 = G.STORY.objective && G.STORY.objective.bind(G.STORY); if (ob0) G.STORY.objective = function () { const o = D.on; if (o && SC.id === o.map) return o.title + '　守住' + o.G.map(g => g.name).join('、'); return ob0(); };
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter; G.STORY.onEnter = function () { if (D.on) { D.on = null; resafe(); D.stash = []; } if (D.amList) { D.amList = null; } D.allies = []; D.manual = 0; return en0.apply(this, arguments); }; })();
+
+  /* ---------- 道摩軍搶玉 ---------- */
+  function raid(n, why) { const J = G.JW; if (!J) return []; const got = [];
+    for (let k = 0; k < n; k++) { let c = 0; for (let i = 1; i <= 11 && !c; i++) { const s = J.get(i); if (s && s.rec) c = i; } for (let i = 11; i >= 1 && !c; i--) { const s = J.get(i); if (s && s.s === 'safe' && !s.rec) c = i; }
+      if (!c) break; const s = J.get(c); delete s.rec; delete s.ret; s.s = 'stolen'; s.r = why; s.raid = 1; got.push(c); }
+    if (got.length && J.count().stolen >= J.TH) F().jwMajin = 1;   /* 魔化只往上鎖 */
+    G.SAVE.markDirty && G.SAVE.markDirty(); return got; }
+  G.DEF.raid = raid;
+  G.DEF.pending = () => !!(Q.by.c10_def && !Q.isDone('c10_def') && Q.isDone('c10_m1') && !Q.isDone('c10_m3'));
+  const whenFree = (fn, n) => { n = n || 0; if (G.DLG.active() && n < 200) return G.STORY.later(20, () => whenFree(fn, n + 1)); fn(); };
+  const jn = c => (G.JW && G.JW.JW[c] ? G.JW.JW[c].n : '玉');
+
+  /* ---------- 第 10 章　妖怪村告急 ---------- */
+  function vilFight(q, done) { const intro = [nar('（妖怪村的鐘被敲響。住進村裡的頭目，都被道摩軍引去了別處。）'),
+      say('河童長老', '東邊、西邊都有人來了！玉在礦坑那裡，河童和狐狸守著！'), say('道摩', '（站在村口）交出拿回去的玉。這回，不跟你們商量。'),
+      say('小雪', '你以前會先說理由的。'), say('道摩', '理由，說了三百年。沒有人聽。'), nar('（道摩轉身離開，留下他的軍隊。）')];
+    const go = () => G.DEF.start({ map: 'T_yokai', title: '守住礦坑前的玉', sub: '撐過三分鐘，別讓河童和狐狸倒下', secs: 180, every: 150, cap: 10, dmg: 2,
+      guards: [{ u: 'n_t_kappa_mentor', name: '河童', x: 960, y: 375 }, { u: 'n_t_fox_elder', name: '狐狸', x: 1090, y: 380 }],   /* 村子上方的礦坑口前 */
+      from: [[200, 660], [1040, 690], [160, 600], [1060, 620]], types: ['ashigun', 'yaribushi', 'ashiyumi', 'akaoni', 'shikome'], elite: { t: 'yaribushi', name: '道摩軍的組頭', at: 5400 },
+      onWin: () => { F().def_c10 = 'win'; G.SAVE.markDirty(); G.DLG.start([say('狐族使者', '守住了……可是那個人，剛才連看都沒看我們一眼。'),
+        say('河童長老', '（盯著道摩離開的方向）那是……以前救我的那個人嗎……'), say('河童長老', '不是的……不是的……')], done); },
+      onFail: () => { const got = raid(2, '妖怪村被道摩軍攻破，搶走了'); F().def_c10 = 'lose'; G.SAVE.markDirty();
+        G.DLG.start([nar('（黑紙鶴叼著' + (got.length ? got.map(jn).join('、') : '玉') + '飛走了。）'), say('河童長老', '他把玉吞了……三百年前，他連一滴河水都不肯多拿……'), say('白丸', '……他越吞，越不像他。')],
+          () => { G.UI.banner('被奪走了：' + (got.length ? got.map(jn).join('、') : '—'), '被奪 ' + G.JW.count().stolen + '／' + G.JW.TH); done(); }); } });
+    if (F().def_c10_in) return whenFree(go); whenFree(() => G.DLG.start(intro, () => { F().def_c10_in = 1; G.SAVE.markDirty(); go(); })); }
+  Q.add({ id: 'c10_def', ch: 10, main: true, after: 'c10_m1', title: '妖怪村告急', desc: '道摩軍攻向妖怪村，要搶走已經拿回的玉。', reward: { exp: 440, gold: 320 },
+    need: () => !Q.isDone('c10_m3'), steps: [{ t: 'fn', map: 'T_yokai', text: '回妖怪村，守住礦坑前的玉', run: vilFight }] });
+  if (Q.by.c10_m3) Q.by.c10_m3.after = ['c10_m2', 'c10_def'];
+
+  /* ---------- 第 11 章　神社的難民 ---------- */
+  function shrineFight(q, done) { const intro = [nar('（神社前，躲在這裡的難民被道摩軍圍住。其他人先退進拜殿。）'), say('神社士兵', '這裡交給我們！巫女大人，退後！'),
+      say('道摩', '（站在鳥居外）讓開。立約殿就快準備好了。'), say('小雪', '伊邪那美說過，可以分擔——'), say('道摩', '三百年來，沒有人肯。')];
+    const after = [nar('（文也抱著舊冊，從拜殿裡走出來。）'), say('文也', '我讀懂了。「伏脈」，是地脈。'),
+      say('文也', '你們想想，玉放在哪裡？河底、鳥居、雷原、爐底……全是地脈經過的地方。'), say('文也', '玉留在那裡三百年，都沒事。一離開，地方就亂了。'),
+      say('文也', '古約一開始就寫了——「求諸伏脈，庶幾長闔」。只是三百年來，沒有人讀懂。'), say('小雪', '那道摩照那張假紙去做呢？'),
+      say('文也', '把十二顆聚到一個人身上……那不是關門，是開門。寫那張紙的人，想要的就是開門。'), say('蒼真', '他信的是假的。'), say('小雪', '那就去告訴他。用真的古約。')];
+    const go = () => { clearNpc(); D.manual = 1; G.DEF.allies([['n_t_human_guard', 700, 560, '神社士兵'], ['n_t_human_guard', 860, 560, '神社衛士'], ['n_t_human_guard', 780, 640, '神社守衛']]);   /* 同名會被去重，三人各取一名 */
+      const end = () => { G.DEF.clearAllies(); backNpc(); };
+      G.HW.startFight({ map: 'hub_shrine', title: '守住神社的難民', sub: '別讓道摩軍衝進帳篷', guard: { x: 780, y: 575, r: 130, name: '避難所' }, from: [[800, 880], [420, 820], [1180, 820]],
+        waves: [{ t: ['ashigun', 'yaribushi'], n: 5 }, { t: ['ashiyumi', 'akaoni', 'yaribushi'], n: 6 }, { t: ['ashigun', 'shikome'], n: 5, elite: '道摩軍的組頭', eliteT: 'yaribushi', eliteSub: '道摩親自點的兵' }],
+        onWin: () => { end(); F().def_c11 = 'win'; G.SAVE.markDirty(); G.DLG.start([say('小雪', '在鳥居外跟我道歉的那個人……去哪裡了？'), say('白丸', '他還在裡面。只是越來越小聲了。'), ...after], done); },
+        onFail: () => { end(); const got = raid(1, '道摩軍衝進神社，從祭壇搶走了'); F().def_c11 = 'lose'; G.SAVE.markDirty();
+          G.DLG.start([nar('（祭壇上的' + (got.length ? jn(got[0]) : '玉') + '被黑紙鶴叼走了。）'), say('小雪', '他連神社都……'), ...after],
+            () => { G.UI.banner('被奪走了：' + (got.length ? jn(got[0]) : '—'), '被奪 ' + G.JW.count().stolen + '／' + G.JW.TH); done(); }); } }); };
+    if (F().def_c11_in) return whenFree(go); whenFree(() => G.DLG.start(intro, () => { F().def_c11_in = 1; G.SAVE.markDirty(); go(); })); }
+  Q.add({ id: 'c11_def', ch: 11, main: true, after: 'c11_after', title: '神社的難民', desc: '道摩軍攻向躲在神社的難民。', reward: { exp: 600, gold: 420 },
+    need: () => !Q.isDone('hw7'), steps: [{ t: 'fn', map: 'hub_shrine', text: '回神社，守住避難的人', run: shrineFight }] });
+  if (Q.by.hw7) Q.by.hw7.after = 'c11_def';
+  G.DEF._run = { vilFight, shrineFight };
+})();

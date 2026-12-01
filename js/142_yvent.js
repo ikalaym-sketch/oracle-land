@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.256.0  (2026-11-29)　r3.256.0：妖怪村外敵來襲第 3 波由封務眾帶隊
+ * Version : r3.282.0  (2026-12-01)　第 10 章妖怪村告急進行中，不觸發村內事件
+ * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：妖怪村外敵來襲第 3 波由封務眾帶隊
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：頭目託付的失物改名（風玉→鐮刀磨石、寶皿→相撲腰繩、狐珠→尾鈴、雷核→雷紋石、潮珠→珊瑚笛），避免和寶珠之玉撞名
  * 舊版    : r3.161.0  (2026-11-27)　r3.161.0：頭目失控抽到已搬進兩岸城的頭目（鎌鼬、河童大將）時，從城裡趕過來
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：友軍頭目改用頭目引擎原本招式（26 B.allyStart）；友軍不畫預警；血條移到左側夥伴下方（頭像＝頭目待機圖頭部）
@@ -141,7 +142,7 @@
       S().wb2 = { id: q.id, map: rnd(q.maps), n: (q.ph ? '幻影・' : '') + B.DEF[q.id].name, ph: q.ph, until: t + 10 * MIN, next: t + 30 * MIN, done: 0, ally: h.n }; YV().hunt = null; G.SAVE.markDirty();
       G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'yhunt'); G.WB2.goBoss(); } }); }
   /* ---------- 進圖 ---------- */
-  function onVillage() { const y = YV();
+  function onVillage() { const y = YV(); if (G.DEF && G.DEF.pending && G.DEF.pending()) return;   /* r3.282.0：第 10 章妖怪村告急進行中，不觸發村內事件 */
     const f = y.find; if (f && f.got) { const r = byN(f.n); y.find = null; X.reward({ lv: lvNow() }, 2, 2, 2); aff(f.n); G.DLG.start([say('蒼真', '這是你要的' + f.item + '。')].concat(lines(f.n, 'thx'))); return; }
     if (y.hwin) { const n = y.hwin; y.hwin = null; aff(n); G.DLG.start(lines(n, 'hwin')); return; }
     if (y.hunt && y.hunt.until > Date.now()) { G.STORY.later(30, () => hideOne(resNpc(y.hunt.n))); return; }
