@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
+ * Version : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
+ * 舊版    : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
  * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
  * 舊版    : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
  * 舊版    : r3.265.0  (2026-11-30)　事件頭目血條比例夾 0～1
@@ -223,7 +224,7 @@
   EV.tryWorld = function () { const id = SC.id, d = G.D.scenes[id], w = EV.world(); if (!d || !w.k || w.done || w.map !== id || !F().prologue) return;
     const c0 = EV.cur; if (c0 && !c0.done) { if (c0.world && G.QWAVE && G.QWAVE.on) EV.cur = null; return; }   // 任務波次把事件打斷：放掉，之後重來
     if ((G.QWAVE && G.QWAVE.on) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open)) return;
-    if (!(AM.P() >= 2 || F().nest) || !(d.safe || G.STORY.autoSpawnOk(id))) return;
+    if (!w.test && (!(AM.P() >= 2 || F().nest) || !(d.safe || G.STORY.autoSpawnOk(id)))) return;   /* r3.298.3：測試選單叫出的世界事件不受「第 2 章後才開放」限制 */
     const def = WEV[w.k]; for (const e of G.E) if (!e.qid && !e.bb && !e.boss && !e.ev) { e.hp = 0; e.st = 'dead'; }
     const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, heroLv()), world: 1 }); if (c) G.UI.banner('世界事件：' + def.n, def.d(id)); };
   /* autoSpawn：事件期間暫停（keepSpawn 例外） */

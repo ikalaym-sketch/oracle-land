@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.293.2  (2026-12-01)　道具：職業全部升滿
+ * Version : r3.298.3  (2026-12-01)　世界事件測試按鈕加 test 標記
+ * 舊版    : r3.293.2  (2026-12-01)　道具：職業全部升滿
  * 舊版    : r3.293.1  (2026-12-01)　跳章時前面章節的後山封印檢查一起標成看過
  * 舊版    : r3.291.1  (2026-12-01)　神諭之地記位置說明更新
  * 舊版    : r3.291.0  (2026-12-01)　最近更新：神諭之地記（用目前進度寫一冊、清掉）
@@ -160,7 +161,7 @@
         if (G.HUBV) { u.head('兩岸城外觀（目前：' + (G.HUBV.cur || '白天') + '）'); u.grid(G.HUBV.opts, u.cols === 3 ? 5 : 4, ([n, v], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.HUBV.set(v); if (G.SC.id !== 'hub_city') G.SC.trans = { t: 0, to: 'hub_city', at: null }; }, G.HUBV.force === v ? 'on' : 'test')); } } },   // r3.129.0
     { draw(u) { const spawn = (n, el) => { const foes = (G.WORLD.meta[G.SC.id] || {}).foes || G.SC.def.foes || ['akaoni']; Promise.resolve(G.ASSET.enemies(foes)).then(() => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, x = G.H.x + Math.cos(a) * 220, y = G.H.y + Math.sin(a) * 70; if (!G.SC.walkable(x, y)) continue; const e = G.spawnOni(x, y, i * 15, null, foes[i % foes.length]); if (e && el) { e.elite = '精英'; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.atk = Math.round(e.atk * 1.3); e.ratio *= 1.15; } } G.UI.toast('生成 ' + n + (el ? ' 精英' : ' 隻')); }); M.close(); };
         u.head('生成'); u.grid([['一般怪 ×5', () => spawn(5)], ['精英 ×1', () => spawn(1, 1)], ['本圖頭目重生', () => { const id = G.SC.id; delete F()['boss_' + id]; if (G.SAVE.data.bossT) delete G.SAVE.data.bossT[id]; M.close(); G.SC.trans = { t: 0, to: id, at: null }; }, 'save'],
-          ['世界事件（本圖）', () => { G.SAVE.data.wev = { k: 'invade', map: G.SC.id, until: Date.now() + 20 * 60000, done: 0 }; M.close(); G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'save'], ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }]], u.cols,
+          ['世界事件（本圖）', () => { G.SAVE.data.wev = { k: 'invade', map: G.SC.id, until: Date.now() + 20 * 60000, done: 0, test: 1 }; M.close(); G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'save'], ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }]], u.cols,
           ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n)); } },
     { draw(u) { const d = R().d(); u.head('角色（會改存檔）');
         const L = [['等級 +10', () => { for (let i = 0; i < 10 && d.lv < 100; i++) { d.lv++; d.sp += 2; } d.exp = 0; R().recalc(); G.H.hp = G.H.hpMax; done('Lv ' + d.lv); }], ['等級 100', () => { d.sp += (100 - d.lv) * 2; d.lv = 100; d.exp = 0; R().recalc(); done('Lv 100'); }], ['技能點 +20', () => { d.sp += 20; done('技能點 ' + d.sp); }],
@@ -201,7 +202,7 @@
             ['觸發：外敵來襲', goV(YV.raid)], ['觸發：頭目失控', goV(YV.ramp)], ['觸發：頭目尋物', goV(YV.find)], ['觸發：追世界頭目', goV(YV.hunt)]],
             u.cols, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k || 'test', 'yv' + n)); }
         const EVX = G.EVX; if (EVX && EVX.WEV) { u.head('世界事件（在目前地圖觸發）');
-          u.grid(Object.keys(EVX.WEV).filter(k => EVX.WEV[k] && EVX.WEV[k].n && EVX.WEV[k].T), u.cols, (k, bx, by, bw) => btn(bx, by, bw, u.RH, (EVX.WEV[k].T ? '【' + EVX.WEV[k].T + '】' : '') + EVX.WEV[k].n, () => { S0.wev = { k, map: G.SC.id, until: Date.now() + 10 * 60000, done: 0 }; M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'test')); }
+          u.grid(Object.keys(EVX.WEV).filter(k => EVX.WEV[k] && EVX.WEV[k].n && EVX.WEV[k].T), u.cols, (k, bx, by, bw) => btn(bx, by, bw, u.RH, (EVX.WEV[k].T ? '【' + EVX.WEV[k].T + '】' : '') + EVX.WEV[k].n, () => { S0.wev = { k, map: G.SC.id, until: Date.now() + 10 * 60000, done: 0, test: 1 }; M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'test')); }
         const WB = G.WB2, BD = G.BOSS && G.BOSS.DEF; if (WB && BD) { const L = WB.pool(); u.head('世界頭目（目前可出現 ' + L.length + ' 隻；點了直接前往）'); if (!L.length) u.text('第 3 章以後、打過該章頭目才會進入名單', C.sub);
           u.grid(L, u.cols, (q, bx, by, bw) => btn(bx, by, bw, u.RH, (q.ph ? '幻影・' : '') + (BD[q.id] ? BD[q.id].name : q.id), () => { const t = Date.now(); S0.wb2 = { id: q.id, map: q.maps[0], n: (q.ph ? '幻影・' : '') + BD[q.id].name, ph: q.ph, until: t + 15 * 60000, next: t + 30 * 60000, done: 0 }; M.close(); G.DLG.list = null; WB.goBoss(); }, 'test')); } } },
     /* r3.286.0：最近更新——第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿 */
