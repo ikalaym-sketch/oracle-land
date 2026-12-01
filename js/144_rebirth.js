@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.286.0  (2026-12-01)　內殿人物放大約 25%、走路速度跟著放大；內殿入口改到拜殿正中、參拜位置上方
+ * Version : r3.291.0  (2026-12-01)　轉生時記下上一輪（神諭之地記）
+ * 舊版    : r3.286.0  (2026-12-01)　內殿人物放大約 25%、走路速度跟著放大；內殿入口改到拜殿正中、參拜位置上方
  * 舊版    : r3.285.0  (2026-12-01)　轉生時記下「聽過伊邪那美的提示」（第二輪隱藏線「雪的歸來」的開啟條件）
  * 舊版    : r3.284.0  (2026-12-01)　伊邪那美依這一輪的結局說不同的話；真結局且道摩存活才提示下一輪的契機
  * 舊版    : r3.283.0  (2026-12-01)　真結局且道摩存活：伊邪那美提示下一輪的契機
@@ -115,11 +116,12 @@
       { choice: [{ label: '轉生', then: [act(() => G.STORY.later(1, confirm2))] }, { label: '重新選擇', then: [act(() => G.STORY.later(1, pick))] }, { label: '先不轉生', then: [] }] }]); }
   function confirm2() { G.DLG.start([say('伊邪那美', '線一旦捲回去，就解不開了。'), say('伊邪那美', '……閉上眼睛。醒來的時候，你會聽見神社的鈴聲。'), { choice: [{ label: '閉上眼睛', then: [act(doRebirth)] }, { label: '再想一想', then: [act(() => G.STORY.later(1, page))] }] }]); }
   /* ---------- 執行 ---------- */
-  function doRebirth() { const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
+  function doRebirth() { let last = null; try { last = G.BOOK && G.BOOK.snap ? G.BOOK.snap() : null; } catch (e) { console.warn('book snap', e); }   /* r3.291.0：神諭之地記——記下這一輪 */
+    const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
     for (const id in (od.comp || {})) { if (HIDDEN.includes(id)) continue; try { pb[id] = PY && PY.earned ? PY.earned(id) : 0; } catch (e) {} }
     G.SAVE.newGame(); const s = S(); s.rpg = G.RPG.fresh(); const d = s.rpg, f = s.flags;
     s.rb = { n: ((old.rb && old.rb.n) || 0) + 1, pb, hist: ((old.rb && old.rb.hist) || []).concat([[Date.now(), DIF, [...SEL]]]),
-      hint: (old.rb && old.rb.hint) || (old.flags && old.flags.ending === 'true' && old.flags.domaGave) ? 1 : 0, ng2: (old.rb && old.rb.ng2) || 0 };   /* r3.285.0：聽過伊邪那美的提示（第二輪隱藏線用） */
+      hint: (old.rb && old.rb.hint) || (old.flags && old.flags.ending === 'true' && old.flags.domaGave) ? 1 : 0, ng2: (old.rb && old.rb.ng2) || 0, last: last || (old.rb && old.rb.last) || null };   /* r3.285.0：聽過伊邪那美的提示（第二輪隱藏線用） */
     s.gdiff = DIF; f.runMin = DIF; for (const k in (old.flags || {})) if (/^clear_/.test(k) || k === 'gameClear') f[k] = old.flags[k];
     for (const id of HIDDEN) if (old.flags && old.flags['join_' + id]) { f['join_' + id] = 1; if (od.comp && od.comp[id]) d.comp[id] = od.comp[id]; }
     if (old.yaff) s.yaff = old.yaff; if (old.leon) s.leon = old.leon; if (old.ygift) s.ygift = old.ygift;
