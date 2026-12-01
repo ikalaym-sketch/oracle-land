@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.292.0  (2026-12-01)　橋上再戰可選人形九尾；世界事件「狐火月夜」
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.292.0  (2026-12-01)　橋上再戰可選人形九尾；世界事件「狐火月夜」
  * 舊版    : r3.291.0  (2026-12-01)　和義經比劍前，先播第 12 章文字檔的開場台詞
  * 舊版    : r3.275.2  (2026-12-01)　再戰難度＝普通／困難／修羅／無間，數值照遊戲難度；打完換回
  * 舊版    : r3.275.0  (2026-12-01)　弁慶再戰：對話選「挑選對手」打開再戰頁
@@ -67,21 +68,21 @@
   if (qb) { qb.desc = '五條大橋上，有個巨漢僧兵每晚攔路搶刀。';
     qb.steps = [
       { t: 'cut', map: MAP, lines: [say('', '（月光鋪在五條大橋上。橋中央，一個比門還高的僧兵拄著長刀站著，背上插滿了刀。）'),
-        say('弁慶', '來者止步！我乃武藏坊弁慶。這座橋，九百九十九把刀已經過了。'), say('弁慶', '把你的刀留下——它會是第一千把。'), say('蒼真', '刀是用來守人的，不是拿來給你收藏的。'), say('弁慶', '好！那就用刀說話！')] },
+        say('benkei', '來者止步！我乃武藏坊弁慶。這座橋，九百九十九把刀已經過了。'), say('benkei', '把你的刀留下——它會是第一千把。'), say('soma', '刀是用來守人的，不是拿來給你收藏的。'), say('benkei', '好！那就用刀說話！')] },
       { t: 'duel', map: MAP, boss: 'gojo_benkei', name: '武藏坊弁慶', sub: '五條大橋・守橋', text: '在橋上擊敗弁慶', lvUp: 1,
-        pre: [say('弁慶', '這一千把刀的心願，就賭在你身上了！')] },
-      { t: 'cut', map: MAP, lines: [say('弁慶', '……我、我輸了？'), say('', '（笛聲。一個少年從橋欄上輕輕落下，木屐踩在欄杆上，竟沒有一點聲音。）'),
-        say('牛若丸', '哈哈！弁慶，你也有今天！'), say('弁慶', '你、你是剛才在欄杆上吹笛的小鬼……'), say('牛若丸', '我是牛若丸。'), say('牛若丸', '神社的劍士，你的劍很直。……直到讓人想試試看。'),
-        say('牛若丸', '跟我比一場。只有你和我——不准幫手。'), say('蒼真', '（夥伴們互看一眼，退到了橋頭。）')] },
+        pre: [say('benkei', '這一千把刀的心願，就賭在你身上了！')] },
+      { t: 'cut', map: MAP, lines: [say('benkei', '……我、我輸了？'), say('', '（笛聲。一個少年從橋欄上輕輕落下，木屐踩在欄杆上，竟沒有一點聲音。）'),
+        say('ushiwaka', '哈哈！弁慶，你也有今天！'), say('benkei', '你、你是剛才在欄杆上吹笛的小鬼……'), say('ushiwaka', '我是牛若丸。'), say('ushiwaka', '神社的劍士，你的劍很直。……直到讓人想試試看。'),
+        say('ushiwaka', '跟我比一場。只有你和我——不准幫手。'), say('soma', '（夥伴們互看一眼，退到了橋頭。）')] },
       { t: 'duel', map: MAP, boss: 'yoshitsune', name: '牛若丸', sub: '月下五條大橋・單挑', text: '月下決鬥：和牛若丸單挑', solo: 1, lvUp: 2, hpK: 0.55,
-        pre: [say('牛若丸', '月亮正好。'), say('牛若丸', '來吧——看你接不接得住！')] },
-      { t: 'cut', map: MAP, lines: [say('牛若丸', '……呼。好久沒有輸得這麼痛快了。'), say('弁慶', '少主！'), say('牛若丸', '少主？……你剛才叫我什麼？'),
-        say('弁慶', '能贏過我的人，弁慶就跟定了。從今天起，我是你的家臣！'), say('牛若丸', '那剛好。這位劍士，我還想再比——弁慶，以後幫我在橋頭顧著。'),
-        say('弁慶', '遵命！……劍士，以後想找誰再打一場，就到兩岸城的橋上找我。'), act(() => { F().ushiwaka = 1; F().gojoDone = 1; G.SAVE.markDirty(); })] }];
+        pre: [say('ushiwaka', '月亮正好。'), say('ushiwaka', '來吧——看你接不接得住！')] },
+      { t: 'cut', map: MAP, lines: [say('ushiwaka', '……呼。好久沒有輸得這麼痛快了。'), say('benkei', '少主！'), say('ushiwaka', '少主？……你剛才叫我什麼？'),
+        say('benkei', '能贏過我的人，弁慶就跟定了。從今天起，我是你的家臣！'), say('ushiwaka', '那剛好。這位劍士，我還想再比——弁慶，以後幫我在橋頭顧著。'),
+        say('benkei', '遵命！……劍士，以後想找誰再打一場，就到兩岸城的橋上找我。'), act(() => { F().ushiwaka = 1; F().gojoDone = 1; G.SAVE.markDirty(); })] }];
     const d0 = qb.done; qb.done = function () { if (d0) d0.apply(this, arguments); F().ushiwaka = 1; F().gojoDone = 1; G.STORY.later(200, () => G.UI.banner('五條大橋', '兩岸城橋上的弁慶：可再戰已擊敗的頭目')); }; }
   const qy = Q.by.c12_s_yoshitsune;
   if (qy && qy.steps[0]) { qy.steps[0] = { t: 'duel', map: MAP, boss: 'yoshitsune', name: '源義經', sub: '決戰前的比劍・單挑', text: '和義經單挑', solo: 1, lvUp: 3,
-      _si: 0, P0: [say('牛若丸', '——不，今天就用這個名字吧。源九郎義經。'), say('牛若丸', '這次我不會留手。')],
+      _si: 0, P0: [say('ushiwaka', '——不，今天就用這個名字吧。源九郎義經。'), say('ushiwaka', '這次我不會留手。')],
       get pre() { let L = []; try { L = (typeof this.lines === 'function' ? this.lines() : this.lines) || []; } catch (x) {} return L.concat(this.P0); } };   /* r3.291.0：比劍前先播 ch12 的 s0 台詞 */
     if (qy.steps[1]) delete qy.steps[1].u; }
   /* ---------- 5. 兩岸城橋上的弁慶：再戰 ---------- */
@@ -93,10 +94,10 @@
   function reward(lv, k, name) { const R = G.RPG, d = R.d(); R.gainExp(Math.round((10 + lv * 6) * 12 * k)); d.gold += Math.round((40 + lv * 9) * 6 * k); d.yg = (d.yg || 0) + Math.round(2 * k);
     let it = null; for (let i = 0; i < 160; i++) { it = R.roll(lv, SC.def.region || 'wind'); if (it.q >= (k >= 2.5 ? 4 : 3)) break; } if (it.q < 3) it.q = 3; R.addItem(it); G.SAVE.markDirty();
     F().gojoWins = (F().gojoWins || 0) + 1; G.UI.banner('再戰勝利　' + name, '錢・妖玉 +' + Math.round(2 * k) + '・' + R.QUAL[it.q].n + '裝備'); }
-  function rematch() { const L = beaten(); if (!L.length) return G.DLG.start([say('弁慶', '你還沒打倒過什麼像樣的對手吧？打倒了再來找我。')]);
-    const page = (i) => { const P = L.slice(i, i + 5).map(([id, n, tag, solo]) => ({ label: '【' + tag + '】' + n, then: [act(() => G.STORY.later(2, () => G.DLG.start([say('弁慶', '要打到什麼程度？'), { choice: TIER.map(([tn, up, k]) => ({ label: tn + (up ? '（敵 Lv+' + up + '、獎勵 ×' + k + '）' : ''), then: [act(() => go(id, n, up, k, solo))] })).concat([{ label: '算了', then: [] }]) }])))] }));
+  function rematch() { const L = beaten(); if (!L.length) return G.DLG.start([say('benkei', '你還沒打倒過什麼像樣的對手吧？打倒了再來找我。')]);
+    const page = (i) => { const P = L.slice(i, i + 5).map(([id, n, tag, solo]) => ({ label: '【' + tag + '】' + n, then: [act(() => G.STORY.later(2, () => G.DLG.start([say('benkei', '要打到什麼程度？'), { choice: TIER.map(([tn, up, k]) => ({ label: tn + (up ? '（敵 Lv+' + up + '、獎勵 ×' + k + '）' : ''), then: [act(() => go(id, n, up, k, solo))] })).concat([{ label: '算了', then: [] }]) }])))] }));
       if (L.length > i + 5) P.push({ label: '下一頁…', then: [act(() => G.STORY.later(2, () => G.DLG.start([{ choice: page(i + 5) }])))] }); return P.concat([{ label: '不了', then: [] }]); };
-    G.DLG.start([say('弁慶', '想跟誰再打一場？我在橋上替你擺好陣勢。'), { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '不了', then: [] }] }]); }
+    G.DLG.start([say('benkei', '想跟誰再打一場？我在橋上替你擺好陣勢。'), { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '不了', then: [] }] }]); }
   /* r3.275.0：再戰頁（對話選「挑選對手」打開）：左已擊敗的頭目、右難度與獎勵、右下出戰 */
   let RS = 0, RT = 0;   /* r3.275.2：再戰難度＝遊戲難度（普通／困難／修羅／無間，數值照 73_diff），獎勵倍率＝該難度的錢倍率 */
   const RDI = [1, 2, 3, 4], RK = i => ((G.GDIFF || [])[i] || {}).gold || 1, ROPEN = i => !G.GDIFF || !G.GDIFF.open || G.GDIFF.open(i);
@@ -148,7 +149,7 @@
         G.ANIM.load('b_yoshitsune').then(u => { yLoad = 0; const w = G.EV.world(); if (SC.id !== 'hub_city' || (c && c.done) || !w || w.k !== 'gojo' || w.done) return; const p = onBridge(70);
           G.NPC = G.NPC.filter(n => n.gojo !== 'y'); HUB.marks = HUB.marks.filter(m => m.id !== 'gojo_ev');
           G.NPC.push({ anim: 1, gojo: 'y', u, clip: u.act.yoshitsune_p1_idle_right3q, hk: 1.0, x: p[0], y: p[1], face: -1, name: '牛若丸' });
-          HUB.marks.push({ id: 'gojo_ev', x: p[0], y: p[1], label: '牛若丸・月下比劍', kind: 'look', main: true, run: () => G.DLG.start([say('牛若丸', '今晚的月亮，適合比劍。'), say('牛若丸', '到五條大橋來——一對一。'),
+          HUB.marks.push({ id: 'gojo_ev', x: p[0], y: p[1], label: '牛若丸・月下比劍', kind: 'look', main: true, run: () => G.DLG.start([say('ushiwaka', '今晚的月亮，適合比劍。'), say('ushiwaka', '到五條大橋來——一對一。'),
             { choice: [{ label: '應戰（單挑）', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '五條月夜' ? G.EV.cur : null); if (cc) cc.done = true; DU.pend = { id: 'yoshitsune', name: '牛若丸', up: 4, k: 2, solo: 1, ev: 1 }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '你們跟著笛聲走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { yLoad = 0; }); }
   /* ---------- 7. r3.292.0 世界事件：狐火月夜（九尾以人形邀戰；打過九尾、完成五條大橋） ---------- */
   (function wait2() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait2, 50);
@@ -159,8 +160,8 @@
     G.ANIM.load('b_kyubi_h').then(u => { kLoad = 0; const w = G.EV.world(); if (SC.id !== 'hub_city' || (c && c.done) || !w || w.k !== 'kitsune' || w.done) return; const p = onBridge(70);
       G.NPC = G.NPC.filter(n => n.gojo !== 'k'); HUB.marks = HUB.marks.filter(m => m.id !== 'kit_ev');
       G.NPC.push({ anim: 1, gojo: 'k', u, clip: u.act.kyubih_idle_right3q, hk: 1.1, x: p[0], y: p[1], face: -1, name: '九尾' });
-      HUB.marks.push({ id: 'kit_ev', x: p[0], y: p[1], label: '九尾・狐火月夜', kind: 'look', main: true, run: () => G.DLG.start([say('九尾', '上次你見到的，是妾身的狐身。'), say('九尾', '今晚月色好，讓你見見妾身的本相。'),
-        say('九尾', '到五條大橋來。……夥伴一起來也無妨，狐靈不會只咬一個人。'),
+      HUB.marks.push({ id: 'kit_ev', x: p[0], y: p[1], label: '九尾・狐火月夜', kind: 'look', main: true, run: () => G.DLG.start([say('kyubi', '上次你見到的，是妾身的狐身。'), say('kyubi', '今晚月色好，讓你見見妾身的本相。'),
+        say('kyubi', '到五條大橋來。……夥伴一起來也無妨，狐靈不會只咬一個人。'),
         { choice: [{ label: '應戰', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '狐火月夜' ? G.EV.cur : null); if (cc) cc.done = true;
           DU.pend = { id: 'kyubi_h', name: '白九尾・人形', up: 4, k: 2, solo: 0, ev: 1, evk: 'kitsune', evn: '狐火月夜' }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '狐火一盞一盞亮起，領著你們走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { kLoad = 0; }); }
 })();

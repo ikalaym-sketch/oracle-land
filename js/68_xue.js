@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 68_xue.js
- * Version : r3.211.0  (2026-11-28)　r3.211.0：拿掉小雪頭上的盾牌，改成第一次躲起來時提示一次
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.211.0  (2026-11-28)　r3.211.0：拿掉小雪頭上的盾牌，改成第一次躲起來時提示一次
  * 舊版    : r3.210.0  (2026-11-28)　r3.210.0：小雪躲起來後不再顯示盾牌
  * 舊版    : r3.191.0  (2026-11-28)　秘傳／奧義演出時不顯示夥伴頭上的小盾牌
  * 舊版    : r3.127.4  (2026-11-27)　r3.127.4：戰鬥時小雪跑回進圖的入口隱身等待（不再跟著主角跑），打完 1.5 秒回到主角身後
@@ -59,7 +60,7 @@
   /* r3.31.2：神社找小雪的「奉納」開場對話（匯入後 10 句）只在第一次完整播放，之後一句帶過直接出選單 */
   const XK = '神社的事交給我。要奉納嗎？', XS = ['要奉納，還是聊聊？', '這次要做什麼？', '材料帶來了嗎？還是先歇一會兒？'];
   const ds0 = G.DLG.start; G.DLG.start = function (list, done) { if (Array.isArray(list) && list[0] && list[0].text === XK && list.some(e => e && e.choice)) {
-      if (F().xueShrineSeen) list = [{ who: '小雪', text: XS[Math.floor(Math.random() * XS.length)] }].concat(list.slice(1)); else { F().xueShrineSeen = 1; G.SAVE.markDirty(); } }
+      if (F().xueShrineSeen) list = [{ who: 'xue', text: XS[Math.floor(Math.random() * XS.length)] }].concat(list.slice(1)); else { F().xueShrineSeen = 1; G.SAVE.markDirty(); } }
     return ds0.call(this, list, done); };
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { X.o = null; X.trail = []; X.entry = null;
     const sd = G.D.scenes.hub_shrine; if (id === 'hub_shrine' && sd && sd.nodes && F().prologue) sd.nodes.xue_stand = STAND.slice();

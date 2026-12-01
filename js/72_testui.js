@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.298.3  (2026-12-01)　世界事件測試按鈕加 test 標記
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.298.3  (2026-12-01)　世界事件測試按鈕加 test 標記
  * 舊版    : r3.293.2  (2026-12-01)　道具：職業全部升滿
  * 舊版    : r3.293.1  (2026-12-01)　跳章時前面章節的後山封印檢查一起標成看過
  * 舊版    : r3.291.1  (2026-12-01)　神諭之地記位置說明更新
@@ -36,7 +37,7 @@
   const ctx = G.ctx, C = G.C, M = G.MENU, CH = G.CHEAT; if (!M || !CH) return;
   const R = () => G.RPG, W = () => G.WPN, Q = () => G.QST, F = () => G.SAVE.data.flags, HUB = () => G.HUB;
   const T = G.TESTUI = { tab: 0, ch: 1, q: null, mg: 0, conf: null, confT: 0, wk: null, ts: 1, step1: 0, anchor: false };
-  const TABS = ['開關', '劇情', '抉擇與結局', '武器', '夥伴', '地圖', '生成', '道具', '系統', '最近更新'];
+  const TABS = ['開關', '進度', '戰鬥', '角色道具', '地圖'];   /* r3.306.0：10 頁合併成 5 頁（內容不變，只搬位置） */
   const done = t => { G.SAVE.markDirty(); G.UI.toast(t); };
   /* ---------- 按鈕：藍＝測試、橘＝改存檔（要確認）、金＝選中 ---------- */
   let VIS = null;
@@ -85,7 +86,7 @@
   T.jump = jump;
   /* r3.208.0：步驟名稱不再顯示程式用的類型代號（cut、goto…）：改成「類型中文＋內容」；沒寫說明的過場＝取第一句台詞或地點 */
   const STN = { talk: '對話', kill: '討伐', gather: '收集', cut: '過場', look: '調查', choice: '抉擇', goto: '前往', gate: '關卡', hold: '守住', idle: '等待', charm: '符咒', weapon: '武器' };
-  function stepName(p) { const ty = STN[p.t] || '步驟', mp = p.map && G.D.scenes[p.map] && G.D.scenes[p.map].name, l0 = Array.isArray(p.lines) ? p.lines.find(l => l && l.text) : null, d = p.text || p.label || (l0 ? (l0.who ? l0.who + '：' : '') + String(l0.text).slice(0, 16) + (l0.text.length > 16 ? '…' : '') : mp ? mp : ''); return '【' + ty + '】' + d + (mp && d !== mp && !p.text ? '（' + mp + '）' : ''); }
+  function stepName(p) { const ty = STN[p.t] || '步驟', mp = p.map && G.D.scenes[p.map] && G.D.scenes[p.map].name, l0 = Array.isArray(p.lines) ? p.lines.find(l => l && l.text) : null, d = p.text || p.label || (l0 ? (l0.who ? (G.WN ? G.WN(l0) : l0.who) + '：' : '') + String(l0.text).slice(0, 16) + (l0.text.length > 16 ? '…' : '') : mp ? mp : ''); return '【' + ty + '】' + d + (mp && d !== mp && !p.text ? '（' + mp + '）' : ''); }
   const CHOICES = () => { const o = []; for (const q of Q().L) for (const s of q.steps || []) if (s.t === 'choice' && s.key && !o.some(c => c.key === s.key)) o.push({ key: s.key, ch: q.ch, text: s.text || s.key, opts: s.opts.map(x => [x.v, x.label]) }); return o; };
   function endingNow() { const Qs = Q(), D = id => Qs.isDone(id), bond = Qs.bond(), xue = Qs.xue(), heart = ['c9_s_hayate', 'c10_s_shion'].filter(D).length + (Qs.choice('c6_confess') === 'confess' ? 1 : 0);
     return { bond, xue, heart, end: xue >= 6 && bond >= 2 && heart >= 2 ? 'true' : bond <= -2 ? 'storm' : 'nameless' }; }
@@ -106,7 +107,7 @@
     const y0 = yy; PAGES[i].draw({ cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0;
     ctx.restore(); VIS = null; };
   (function hkO() { if (!M.OPTS) return setTimeout(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
-  const PAGES = [
+  const OLD = [
     { draw(u) { u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
         u.grid([['回復全滿', () => { G.H.hp = G.H.hpMax; R().d().qi = 100; G.UI.toast('生命・氣 全滿'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } },
@@ -241,4 +242,8 @@
         u.head('神社內殿');
         B([['傳送：內殿', () => go('hub_shrine_inner')], ['傳送：神社', () => go('hub_shrine')]]); } },
   ];
+  /* r3.306.0：新分頁＝舊頁依序接起來；ID＝編號工具（202_ids 提供） */
+  const IDP = k => ({ draw(u) { const I = G.ID; if (I && I.page) I.page(k, u, btn); } });
+  const GROUP = [[OLD[0], IDP('tools')], [OLD[1], OLD[2], OLD[9]], [OLD[3], OLD[4], OLD[6]], [OLD[7], OLD[8]], [OLD[5], IDP('list')]];
+  const PAGES = GROUP.map(L => ({ draw(u) { for (const pg of L) pg.draw(u); } }));
 })();

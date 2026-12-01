@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.284.0  (2026-12-01)　戰鬥類世界事件在安全區：所有人直接消失（含店家、任務人物、住民），事件結束且沒有敵人 3 秒後才回來，不淡入
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.284.0  (2026-12-01)　戰鬥類世界事件在安全區：所有人直接消失（含店家、任務人物、住民），事件結束且沒有敵人 3 秒後才回來，不淡入
  * 舊版    : r3.267.0  (2026-11-30)　戰鬥類事件期間，店家與傳送役也退場；事件生出的人物（士兵等）照常留下
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：黑符陰陽師、道摩的副將、道摩兵、封務眾改用新角色圖
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：店家身上有委託時也走 G.SHOPTALK（先聊天，選項：店的功能／委託／再聊聊／離開）
@@ -45,7 +46,7 @@
   const marksOf = n => { const out = []; for (const m of Q.marks) { if (!m.q || !(m.x > -999) || !m.run) continue; if (m.n === n || (same(m.label, n.name) && Math.hypot(m.x - n.x, m.y - n.y) < 140)) if (!out.some(o => o.q === m.q)) out.push(m); } return out; };
   function chat(n) { const P = G.AMB && G.STORY && G.HUB ? Math.min(13, G.HUB.cur()) : 1, pool = ((D && D.ROLE[n.role]) || []).filter(l => P >= l[0] && P <= l[1]).map(l => l[2]);
     if (!pool.length) return [{ who: n.name, text: '……（點點頭）' }]; const t = pool[(n.li = (n.li || Math.floor(Math.random() * pool.length)) + 1) % pool.length];
-    return t.split('｜').map(s => s[0] === '>' ? { who: '蒼真', text: s.slice(1) } : { who: n.name, text: s }); }
+    return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s }); }
   function talk(n) { const ms = marksOf(n), later = f => [{ do: () => G.STORY.later(2, f) }];
     if (ms.length === 1 && !n.shop) { G.UI.near = null; ms[0].run(); return; }
     if (!ms.length && !n.shop) { G.DLG.start(chat(n)); return; }

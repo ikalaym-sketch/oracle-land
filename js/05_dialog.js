@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.290.0  (2026-12-01)　「雪」對到半身像 bust_yuki
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.290.0  (2026-12-01)　「雪」對到半身像 bust_yuki
  * 舊版    : r3.275.1  (2026-12-01)　對話記錄改和紙、斑馬條、✕ 返回
  * 舊版    : r3.266.0  (2026-11-30)　台詞可用 pid 直接指定半身像（角色 ID），同名不同人不再拿錯圖（第 7 章搬運工阿吉拿到河童阿吉的半身像）
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：封務眾三人（玄朔、鐵藏、朱鷺）的半身像
@@ -48,7 +49,7 @@
   const D = G.DLG = { list: null, i: 0, shown: 0, done: null, choice: null, log: false, skip: false, B: {},
     active() { return !!this.list; },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
-    start(list, done) { const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && BN[L.who]) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
+    start(list, done) { if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && BN[L.who]) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
       for (const n of need) bustKey(n); for (const n of [...need]) { const b = n[0] === '#' ? n.slice(1) : BN[n]; if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; this.prep(); },
     prep() {
@@ -122,6 +123,7 @@
   /* ---------- r3.145.0：半身頭像——位置在一段對話內固定（蒼真右、其他人左；第三人接替最久沒講話的一側），講話的人亮、其他人暗 ---------- */
   const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; if (FACE[n]) return FACE[n]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].name === n && PD[id].face) return PD[id].face; return null; };
   const BUST = {}; let castL = null, cast = { L: null, R: null };
+  D.BN = BN; D.castNow = () => cast;   /* r3.306.0：給 202_ids（人物總表、顯示編號）用 */
   function bustImg(k, dim) { const im = G.IMG[k]; if (!im) return null; const c0 = BUST[k]; if (c0 && c0.src === im) return dim ? c0.d : c0.c;   /* 有底色的頭像去背一次後快取 */
     let c = im; try { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
       if (a[3] > 200) { const r0 = a[0], g0 = a[1], b0 = a[2]; for (let i = 0; i < a.length; i += 4) { const dd = Math.abs(a[i] - r0) + Math.abs(a[i + 1] - g0) + Math.abs(a[i + 2] - b0); if (dd < 30) a[i + 3] = 0; else if (dd < 60) a[i + 3] = Math.round((dd - 30) / 30 * 255); } x.putImageData(d, 0, 0); c = cv; } } catch (e) {}

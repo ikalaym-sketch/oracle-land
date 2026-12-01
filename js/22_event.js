@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.305.0  (2026-12-01)　匯出地圖隨機事件清單 EV.RAND（給 201_majin）
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.305.0  (2026-12-01)　匯出地圖隨機事件清單 EV.RAND（給 201_majin）
  * 舊版    : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
  * 舊版    : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
  * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
@@ -94,7 +95,7 @@
     { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); const pu = rnd(['n_suzuo', 'n_sagitsune', 'n_hoan']); AM.add(pu, p[0], p[1], { name: '行商・' + ({ n_suzuo: '小鈴', n_sagitsune: '吉次', n_hoan: '與平' })[pu], shop: 'peddler_' + Date.now(), hold: 1 })
       .then(n => { if (n) { c.npc = n; AM.bubble(n, '走過路過別錯過！', 140); } }); c.obj = () => '行商人在附近：可以買特殊貨品'; G.UI.banner('行商路過', '附近有走商人，貨品城裡買不到'); } },
     { k: 'child', n: '迷路小孩', w: 7, quiet: 1, start(c) { const p = spot(150, 300); AM.add(rnd(['n_renta', 'n_yuzukichi']), p[0], p[1], { hold: 1, onTalk: n => {
-        G.DLG.start([{ who: n.name, text: '嗚……我找不到回村子的路了……' }, { who: '蒼真', text: '別哭。我帶妳去最近的村子。' }, { who: n.name, text: '真的嗎？你不會丟下我吧？' }], () => {
+        G.DLG.start([{ who: n.name, text: '嗚……我找不到回村子的路了……' }, { who: 'soma', text: '別哭。我帶妳去最近的村子。' }, { who: n.name, text: '真的嗎？你不會丟下我吧？' }], () => {
           n.follow = true; n.onTalk = m => AM.bubble(m, '要到村子了嗎？', 90); EV.escort = { u: n.u, name: n.name, lv: c.lv }; finish(c, '迷路小孩', '帶他到任何一個城鎮或村莊'); }); } })
       .then(n => { if (n) AM.bubble(n, '嗚嗚……', 160); }); c.obj = () => '有個孩子在哭……'; } },
     { k: 'ronin', n: '浪人挑戰', w: 8, start(c) { const t = RONIN.filter(has); if (!t.length) return c.skip = 1; load(t).then(() => { if (EV.cur !== c) return;
@@ -113,8 +114,8 @@
       c.step = () => { if (c.mim && c.spawned && !alive()) { reward(c, 2.5, 2); finish(c, '寶箱妖　擊敗'); } }; c.obj = () => ch.opened ? (c.mim && !c.done ? '寶箱妖：擊敗牠' : '') : '附近有個寶箱'; } },
     { k: 'injured', n: '受傷旅人', w: 6, quiet: 1, start(c) { const p = spot(140, 280); AM.add(rnd(['n_jinpei', 'n_chogaku', 'n_kozueha']), p[0], p[1], { hold: 1, onTalk: n => {
         const cs = G.SHOP && G.SHOP.cons(); if (c.done) return AM.bubble(n, '多虧了你，我好多了。', 100);
-        if (cs && (cs.herb > 0 || cs.herb2 > 0)) { const k = cs.herb > 0 ? 'herb' : 'herb2'; G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: '蒼真', text: '拿去，先止血。（交出 1 份藥）' }, { who: n.name, text: '謝謝……這是我身上最值錢的東西，收下吧。' }], () => { cs[k]--; reward(c, 1.8, 2); finish(c, '幫助了受傷的旅人'); }); }
-        else G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: '蒼真', text: '（身上沒有藥。城鎮的藥舖買得到。）' }]); } })
+        if (cs && (cs.herb > 0 || cs.herb2 > 0)) { const k = cs.herb > 0 ? 'herb' : 'herb2'; G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: 'soma', text: '拿去，先止血。（交出 1 份藥）' }, { who: n.name, text: '謝謝……這是我身上最值錢的東西，收下吧。' }], () => { cs[k]--; reward(c, 1.8, 2); finish(c, '幫助了受傷的旅人'); }); }
+        else G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: 'soma', text: '（身上沒有藥。城鎮的藥舖買得到。）' }]); } })
       .then(n => { if (n) AM.bubble(n, '好痛……', 160); }); c.obj = () => c.done ? '' : '有人倒在路邊'; } },
     { k: 'jizo', n: '地藏祈福', w: 6, quiet: 1, start(c) { const p = spot(140, 300), j = prop('save_shrine_village_idle', p[0], p[1], { glow: 1, label: '路邊地藏' });
       j.run = () => { if (c.done) return G.UI.toast('已經祈福過了'); G.H.hp = G.H.hpMax; G.BUFF.add('atk', 10, 18000); G.BUFF.add('crit', 5, 18000); j.glow = 0; finish(c, '地藏祈福', '生命全滿，5 分鐘內攻擊 +10%、會心 +5%'); };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.305.1  (2026-12-01)　封印門：劇情目標不算開門條件（修：主線都做完門還關著）；門標記左移；任務欄顯示還缺哪段
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.305.1  (2026-12-01)　封印門：劇情目標不算開門條件（修：主線都做完門還關著）；門標記左移；任務欄顯示還缺哪段
  * 舊版    : r3.302.0  (2026-12-01)　任務對話步驟可設條件（need／lack）
  * 舊版    : r3.283.0  (2026-12-01)　任務第一步也能 skip
  * 舊版    : r3.277.1  (2026-12-01)　沒有地點的任務不顯示「｜地名」
@@ -129,11 +130,11 @@
       if (step.t === 'goto') { if (step.lines) G.STORY.later(30, () => run(step.lines, () => next(q))); else next(q); continue; }
       if (step.t === 'fn') { const k = q.id + ':' + s.s; if (Q.spawned[k] !== id) { Q.spawned[k] = id; G.STORY.later(30, () => { if (SC.id === step.map && cur(q) === step) step.run(q, () => { if (cur(q) === step) next(q); }); }); } continue; }   // r3.131.0：自訂步驟（進圖執行一次，完成呼叫 done）
       if (step.t === 'cut' && Q.nearCut && Q.nearCut(q, step, s)) continue;   // r3.39.0：走近觸發
-      if (step.t === 'cut') { const who = step.lines && step.lines[0] && step.lines[0].who; if (RUNIN[who] && !G.SAVE.data.flags['join_' + RUNIN[who]]) { runIn(RUNIN[who], () => run(step.lines, () => { runOut(); next(q); })); continue; } G.STORY.later(30, () => run(step.lines, () => next(q))); continue; }
+      if (step.t === 'cut') { const who = step.lines && step.lines[0] && (G.WN ? G.WN(step.lines[0]) : step.lines[0].who); if (RUNIN[who] && !G.SAVE.data.flags['join_' + RUNIN[who]]) { runIn(RUNIN[who], () => run(step.lines, () => { runOut(); next(q); })); continue; } G.STORY.later(30, () => run(step.lines, () => next(q))); continue; }
       if (step.t === 'talk' || step.t === 'choice') addNpc(q, step, q.id + ':s', step.u, step.name, () => talk(q, step), step.name);
       else if (step.t === 'look') { const p = free(P(step)); Q.marks.push({ id: q.id + ':look', q, x: p[0], y: p[1], label: step.label || '調查', kind: 'look', run: () => run(step.lines, () => next(q)) }); }
       else if (step.t === 'gather') { (step.spots || []).forEach((sp, i) => { if ((s.got || 0) & (1 << i)) return; const p = free(P(sp));
-        Q.marks.push({ id: q.id + ':g' + i, q, x: p[0], y: p[1], label: sp.label || step.label || '調查', kind: 'look', run: () => run(sp.lines || [say('蒼真', '找到了。')], () => { s.got = (s.got || 0) | (1 << i); s.k = (s.k || 0) + 1; G.SAVE.markDirty(); if (s.k >= step.spots.length) next(q); else { G.UI.toast(step.text + '　' + s.k + '／' + step.spots.length); build(); } }) }); }); }
+        Q.marks.push({ id: q.id + ':g' + i, q, x: p[0], y: p[1], label: sp.label || step.label || '調查', kind: 'look', run: () => run(sp.lines || [say('soma', '找到了。')], () => { s.got = (s.got || 0) | (1 << i); s.k = (s.k || 0) + 1; G.SAVE.markDirty(); if (s.k >= step.spots.length) next(q); else { G.UI.toast(step.text + '　' + s.k + '／' + step.spots.length); build(); } }) }); }); }
       else if (step.t === 'kill') spawnFoes(q, step);
       else if (step.t === 'hold') { if (!(Q.hold && Q.hold.q === q) && Q.arm !== q.id) { Q.arm = q.id; G.STORY.later(40, () => { Q.arm = null; if (SC.id === step.map && cur(q) === step && !(Q.hold && Q.hold.q === q)) run(step.lines || [], () => holdStart(q, step)); }); } }   /* r3.21.0：進圖自動開始守點（原本要找「拜殿前」標記，玩家找不到→卡關） */
       if (step.escort) escortNpc(q, step);
@@ -209,8 +210,8 @@
   Q.gateText = () => { const g = Q.gate; if (!g || g.id !== SC.id) return ''; const L = Q.gateNeed(g.c).left; return L.length ? '封印門還關著：還缺「' + L.map(q => q.title).join('」「') + '」' : '封印門：可以打開了'; };
   function gateMark() { const g = Q.gate; if (!g || g.id !== SC.id) return; const d = SC.def, n = (d.nodes || {}).center || d.start, p = SC.snap ? SC.snap(n[0] + 40, n[1], 'open', 160) || n : n;   /* r3.305.1：往左移，避開右下技能鍵 */
     const m = { id: 'gate', x: p[0], y: p[1], label: '封印門', kind: 'look', run() { const need = Q.gateNeed(g.c);
-      if (need.left.length) G.DLG.start([say('小雪', '（封印的紋路還很亮……）這扇門，現在還打不開。'), say('蒼真', '還缺：' + need.left.map(q => q.title).join('、'))]);
-      else G.DLG.start([say('白丸', '紋路暗下去了……裡面的東西，在等我們。'), act(() => { Q.gate = null; HUB.marks = HUB.marks.filter(k => k !== m); delete G.SC.lock.east; on0.call(WD, SC.id); })]); } };
+      if (need.left.length) G.DLG.start([say('xue', '（封印的紋路還很亮……）這扇門，現在還打不開。'), say('soma', '還缺：' + need.left.map(q => q.title).join('、'))]);
+      else G.DLG.start([say('shiro', '紋路暗下去了……裡面的東西，在等我們。'), act(() => { Q.gate = null; HUB.marks = HUB.marks.filter(k => k !== m); delete G.SC.lock.east; on0.call(WD, SC.id); })]); } };
     HUB.marks = HUB.marks.filter(k => k.id !== 'gate').concat([m]); }
 
   /* ---------- 城內任務傳送點（回訪舊地圖、任務地圖） ---------- */

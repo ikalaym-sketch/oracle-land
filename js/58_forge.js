@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.292.0  (2026-12-01)　妖怪村的九尾改用人形（尾巴在圖裡）
+ * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * 舊版    : r3.292.0  (2026-12-01)　妖怪村的九尾改用人形（尾巴在圖裡）
  * 舊版    : r3.286.2  (2026-12-01)　強化頁的上限說明會換行（大字時不再超出框）
  * 舊版    : r3.277.0  (2026-12-01)　小雪奉納選項只寫「奉納」，不顯示等級、費用、效果
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：強化等動作格改漆木框
@@ -113,7 +114,7 @@
       const nx = Object.keys(F.SHRMS).map(Number).find(k => k > n);
       void nx; if (n >= 20) return [];   /* r3.277.0：選項只寫「奉納」，不顯示等級、費用、效果 */
       const c = shrCost(n), d = rd(), ok = d.gold >= c.g && Object.keys(c.m || {}).every(k => (d.mats[k] || 0) >= c.m[k]);
-      return [{ label: '奉納', then: ok ? [{ do: () => F.upShrine() }, { who: '小雪', text: '……謝謝。神社的空氣，好像又乾淨了一點。' }] : [{ who: '小雪', text: '心意我收到了。……不過，等你準備好再來吧，不用勉強。' }] }]; },
+      return [{ label: '奉納', then: ok ? [{ do: () => F.upShrine() }, { who: 'xue', text: '……謝謝。神社的空氣，好像又乾淨了一點。' }] : [{ who: 'xue', text: '心意我收到了。……不過，等你準備好再來吧，不用勉強。' }] }]; },
     sellQ(q) { const d = rd(); let g = 0, n = 0; d.bag = d.bag.filter(it => { if (it.q <= q && !it.set && !it.lk) { g += R.value(it); n++; return false; } return true; }); d.gold += g; dirty(); G.UI.toast(n ? '賣出 ' + n + ' 件　錢 +' + g : '沒有可賣的'); }
   };
   /* ---------- 商店分頁（r3.19.0 介面重做） ---------- */
@@ -378,7 +379,7 @@
     if (++chk % 60 || G.DLG.active() || (G.EV && G.EV.bossLock && G.EV.bossLock())) return;
     for (const [q, n] of VIL) if (G.QST.isDone && G.QST.isDone(q) && !F()['yv_' + q]) { F()['yv_' + q] = 1; G.SAVE.markDirty();
       const P = G.PARTY && G.PARTY.list[0], t = n + '說要搬到兩岸城東邊出口外的妖怪村住。之後可以去那裡看看。';
-      if (P && G.BANTER) G.BANTER.say(P.id, t, true); else G.DLG.start([{ who: '蒼真', text: '（' + t + '）' }]); break; } };
+      if (P && G.BANTER) G.BANTER.say(P.id, t, true); else G.DLG.start([{ who: 'soma', text: '（' + t + '）' }]); break; } };
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); LIVE.length = 0; if (id !== 'T_yokai') return;
     for (const [q, n, key, ci, cw, nat, hk, p, lines] of VIL) { if (!F()['yv_' + q]) continue; const o = { anim: key, hk, nat, name: n, x: p[0], y: p[1], hx: p[0], hy: p[1], face: p[0] > 836 ? -1 : 1, t: 0, lines }; G.NPC.push(o); LIVE.push(o);
       Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || G.SC.id !== 'T_yokai') return; o.u = u; o.ci = u.act[ci] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; o.cw = cw && u.act[cw]; o.clip = o.ci; }, () => 0); } };
