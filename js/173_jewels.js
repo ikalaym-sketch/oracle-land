@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.282.0  (2026-12-01)　祭壇第 12 格改成命玉（道摩交出才亮）
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.282.0  (2026-12-01)　祭壇第 12 格改成命玉（道摩交出才亮）
  * 舊版    : r3.279.0  (2026-12-01)　九尾被奪台詞同步
  * 舊版    : r3.265.0  (2026-11-30)　祭壇調查：白丸不再提早說出中間那格是小雪，只描述外觀
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：寶珠祭壇換新圖（11 個玉槽＋小雪鈴槽），玉放進槽裡
@@ -82,7 +83,7 @@
     if (s.s === 'safe') { vGet(c); const L = TL(TX('safe', c)); if (!L.length) L.push(j.who ? say(j.who, j.sf) : nar(j.sf)); G.STORY.later(40, () => G.DLG.start(L, () => banner('守住了：' + j.n, '小雪會把它收進護符'))); return; }   /* 對話時畫面會停，先播完動畫再開對話 */
     const quiet = c === 1 || c === 9; if (!quiet) vSteal(c);   /* 第 1 章早就被偷、第 9 章道摩在谷底已帶走：不播紙鶴 */
     const L = quiet ? [] : G.FUMU ? G.FUMU.stealLines(c, j.n) : [nar('（天上俯衝下一隻黑色的紙鶴，叼起發光的' + j.n + '，化成一陣黑煙。）')]; L.push(...TL(TX('stolen', c)));
-    if (z.stolen === TH - 1) L.push(say('小雪', '（神社的方向，傳來小雪微弱的聲音）蒼真……道摩身上的玉越來越多了。我有點害怕。'));
+    if (z.stolen === TH - 1) L.push(say('xue', '（神社的方向，傳來小雪微弱的聲音）蒼真……道摩身上的玉越來越多了。我有點害怕。'));
     G.STORY.later(quiet ? 10 : 80, () => G.DLG.start(L, () => banner('被奪走了：' + j.n, '被奪 ' + z.stolen + '／' + TH + (z.stolen >= TH ? '　道摩開始被寶珠吞噬了' : '')))); }
   function settle(c, show) { if (c < 1 || c > 11 || get(c)) return; const r = rule(c); D()[c] = { s: r[0], r: r[1] }; if (r[0] === 'stolen' && G.FUMU) D()[c].who = G.FUMU.BY[c]; mark();
     if (c === 11) { F().jwMajin = count().stolen >= TH ? 1 : 0; mark(); }   /* 魔化在第 11 章結算後鎖定 */
@@ -133,14 +134,14 @@
     const sx = state(12); F2.fr('x2_ling', 'fx_magatama', 0, SL ? SL[11][0] : cx, (SL ? SL[11][1] : cy - R * 0.78) + Math.sin(G.t * 0.04) * 2, { size: k * 0.32 * gk, tint: JW[12].col, a: (sx ? 1 : 0.3) * a0, add: sx ? 1 : 0 }); }
   function talkAltar() { const z = count(), L = [nar('（祭壇上方浮著發光的玉。守住 ' + z.safe + ' 顆、獻出 ' + z.given + ' 顆、被奪 ' + z.stolen + ' 顆。）')];
     for (let c = 1; c <= 11; c++) { const s = get(c); if (!s) continue; L.push(nar(JW[c].n + '：' + (s.rec ? (s.ret ? '追回並交還了' : '追回了（還沒交還給' + retTo(c) + '）') : s.s === 'safe' ? '守住' : s.s === 'given' ? '獻出' : '被奪走') + '（' + s.r + '）')); }
-    L.push(say('白丸', z.majin ? '道摩身上的玉太多了……他已經不全是道滿了。' : z.stolen >= TH - 1 ? '再被拿走一顆，道摩就會被寶珠吞掉。' : '中間那一格……比其他的淺，邊上被磨得發亮。一直都是空的。')); G.DLG.start(L); }
+    L.push(say('shiro', z.majin ? '道摩身上的玉太多了……他已經不全是道滿了。' : z.stolen >= TH - 1 ? '再被拿走一顆，道摩就會被寶珠吞掉。' : '中間那一格……比其他的淺，邊上被磨得發亮。一直都是空的。')); G.DLG.start(L); }
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawAltar(); } catch (x) { console.warn('jw altar', x); } return r; };
   (function hookStep() { if (!G.STORY || !G.STORY.step) return setTimeout(hookStep, 60); const st0 = G.STORY.step.bind(G.STORY);
     G.STORY.step = function () { st0(); try { nearReturn(); } catch (e) { console.warn('jw ret', e); } if (!ALT || SC.id !== 'hub_mountain' || (G.UI.near && !G.UI.near.amb)) return; const H = G.H; if (Math.hypot(H.x - ALT.x, (H.y - ALT.y) * 1.6) < 80) G.UI.near = { label: '寶珠祭壇', kind: 'look', run: talkAltar }; }; })();
   /* ---------- 後日談：玉回到各地 ---------- */
   (function hookEnd() { const ed = Q.by && Q.by.c12_end; if (!ed || !ed._final) return setTimeout(hookEnd, 300); if (ed._jw) return; ed._jw = 1; const st = ed.steps[0], l0 = st.lines;
     st.lines = function () { const L = (typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []).slice();   /* r3.241.0：各地的收尾改由 175 依玉逐一說；這裡只留真結局的文也 */
-      if (C('c12_final') === 'share' && F().ending === 'true') L.push(say('文也', '《神諭之地記》的第一頁，我寫上了兩個名字：雪，還有小雪。……這一次，誰都不會被忘記。'));
+      if (C('c12_final') === 'share' && F().ending === 'true') L.push(say('fumiya', '《神諭之地記》的第一頁，我寫上了兩個名字：雪，還有小雪。……這一次，誰都不會被忘記。'));
       return L; }; })();
   /* ---------- 第 12 章由來段：對話擴寫（a/text）換掉台詞後，接回最前面 ---------- */
   (function hookOrigin(n) { n = n || 0; const q = Q.by && Q.by.c12_m4, T = G.TEXT; if (!q || !G.ORIGIN12 || !T || !(T.loaded || []).includes(12)) { if (n < 400) setTimeout(() => hookOrigin(n + 1), 150); else if (q && G.ORIGIN12) hookOrigin2(q); return; } hookOrigin2(q); })();
@@ -151,7 +152,7 @@
   (function hookSeal(n) { n = n || 0; const T = G.TEXT, W = G.JWT && G.JWT.seal; if (!T || !W || !T.slots) { if (n < 400) setTimeout(() => hookSeal(n + 1), 150); return; }
     let left = 0; for (const c in W) { const k = 'xue_end:ch' + String(c).padStart(2, '0'), sl = T.slots[k]; if (!sl) { left++; continue; } if (sl._jw) continue; sl._jw = 1;
       const add = []; for (const [w, t] of W[c].h || []) add.push({ who: w, text: t, cond: { flag: 'jw' + c + 'h' } }); for (const [w, t] of W[c].l || []) add.push({ who: w, text: t, cond: { flag: 'jw' + c + 'l' } });
-      add.push({ who: '白丸', text: '……祭壇上空的位置，越來越多了。', cond: { flag: 'jwMany', noflag: 'jwMaj' } }, { who: '小雪', text: '道摩身上……現在有好多顆玉。他還記得自己是誰嗎？', cond: { flag: 'jwMaj' } });
+      add.push({ who: 'shiro', text: '……祭壇上空的位置，越來越多了。', cond: { flag: 'jwMany', noflag: 'jwMaj' } }, { who: 'xue', text: '道摩身上……現在有好多顆玉。他還記得自己是誰嗎？', cond: { flag: 'jwMaj' } });
       sl.lines.splice(Math.min(4, sl.lines.length), 0, ...add); }
     if (left && n < 400) setTimeout(() => hookSeal(n + 1), 300); })();
   setInterval(() => { try { if (G.SAVE && G.SAVE.data && G.SAVE.data.flags) syncFlags(); } catch (e) {} }, 1000);   /* 旗標每秒同步一次（只寫 24 個布林，不存檔） */

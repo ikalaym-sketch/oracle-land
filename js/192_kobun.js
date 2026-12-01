@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 192_kobun.js
- * Version : r3.284.0  (2026-12-01)　改成文也的常駐對話選項「古約解析」（不再放在任務頁）
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.284.0  (2026-12-01)　改成文也的常駐對話選項「古約解析」（不再放在任務頁）
  * 舊版    : r3.283.0  (2026-12-01)　新增。任務頁「古約」分頁
  * 內容    : ・第一次把古文交給文也解讀之後（水閘古箱交給他，或第 3 章他來神社解讀符文），跟文也說話多一個選項「古約解析」。
  *           ・頁面：上方分頁「天之卷／人之卷／地之卷」（拿到補記、其他文字後才多出「補記」「旁卷」）。
@@ -58,7 +59,7 @@
       ctx.restore(); if (-off2 + rh < tot - 4) UV.more(rx + 2, top + hh - 2, rw - 4); } }); }
   /* 文也：對話多一個選項 */
   function talk(n) { const chat = () => { const f = n.onTalk; delete n.onTalk; try { G.AMB.talk(n); } finally { n.onTalk = f; } };
-    G.DLG.start([say('文也', L.filter(has).length > 1 ? '又找到新的字了？拿來我看看。' : '那卷古文，我還在一個字一個字對。'), { choice: [{ label: '古約解析', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '聊天', then: [{ do: () => G.STORY.later(1, chat) }] }, { label: '離開', then: [] }] }]); }
+    G.DLG.start([say('fumiya', L.filter(has).length > 1 ? '又找到新的字了？拿來我看看。' : '那卷古文，我還在一個字一個字對。'), { choice: [{ label: '古約解析', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '聊天', then: [{ do: () => G.STORY.later(1, chat) }] }, { label: '離開', then: [] }] }]); }
   let tk = 0; (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
       if (++tk % 30 || !open()) return; for (const n of G.NPC) if (n.u === 'n_fumiya' && !n.onTalk) n.onTalk = talk; }; })();
   G.KOBUN = { page, open, count: () => L.filter(has).length };

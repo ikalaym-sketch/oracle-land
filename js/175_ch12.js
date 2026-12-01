@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 175_ch12.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.1  (2026-12-01)　最終戰後的結局旁白在全黑畫面上播
  * 舊版    : r3.283.1  (2026-12-01)　結局共岸「一起扛著稻子」還原（搬東西的扛不改）
  * 舊版    : r3.282.0  (2026-12-01)　立約殿戰後道摩交出命玉；「扛」改分擔
@@ -150,8 +151,8 @@
   (function hookShrine(n) { n = n || 0; const Tx = G.TEXT, sl = Tx && Tx.slots && Tx.slots['xue_end:ch12']; if (!sl) { if (n < 600) setTimeout(() => hookShrine(n + 1), 200); return; } if (sl._c12) return; sl._c12 = 1;
     for (const l of sl.lines) if (l.cond && l.cond.ending === 'storm' && !l.cond.flag) l.cond.noflag = 'endBreak';   /* 原本的暴雨後日談（小雪沒回來）不用在打碎寶珠 */
     const ins = SHRINE_BREAK.map(l => ({ who: l[0], text: l[1], cond: l[2] ? { ending: 'storm', flag: 'endBreak', party: l[2] } : { ending: 'storm', flag: 'endBreak' } }));
-    const dm = [{ who: '小雪', text: '道滿……現在在哪裡呢？', cond: { ending: 'true', noflag: 'domaMajinEnd' } }, { who: '蒼真', text: '有人說，在共岸的河邊，看到一個穿黑衣的人在替孩子們看病，不收錢。', cond: { ending: 'true', noflag: 'domaMajinEnd' } },
-      { who: '小雪', text: '……跟三百年前一樣。', cond: { ending: 'true', noflag: 'domaMajinEnd' } }, { who: '小雪', text: '道滿的名字，我替他記著。……他記了雪三百年，換我們記他。', cond: { ending: 'true', flag: 'domaMajinEnd' } }];
+    const dm = [{ who: 'xue', text: '道滿……現在在哪裡呢？', cond: { ending: 'true', noflag: 'domaMajinEnd' } }, { who: 'soma', text: '有人說，在共岸的河邊，看到一個穿黑衣的人在替孩子們看病，不收錢。', cond: { ending: 'true', noflag: 'domaMajinEnd' } },
+      { who: 'xue', text: '……跟三百年前一樣。', cond: { ending: 'true', noflag: 'domaMajinEnd' } }, { who: 'xue', text: '道滿的名字，我替他記著。……他記了雪三百年，換我們記他。', cond: { ending: 'true', flag: 'domaMajinEnd' } }];
     const i = sl.lines.findIndex(l => l.cond && l.cond.ending === 'storm'); sl.lines.splice(i >= 0 ? i : sl.lines.length, 0, ...dm, ...ins); })();
   G.CH12 = { assist, domaAfter, ending };
 })();

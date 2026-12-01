@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 190_defend.js
- * Version : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
  * 內容    : ・G.DEF.start(o)：守護目標（有血條的角色）＋限時防守（東西兩側連續出兵）
  *             o = { map, title, sub, guards:[{u,name,x,y}], from:[[x,y]...], types:[...], secs, every, cap, elite:{t,name,at}, onWin, onFail }
  *             敵人優先打最近的守護目標；主角擋在面前時改打主角。任一目標倒下＝失敗。時間到＝勝利。
@@ -88,15 +89,15 @@
 
   /* ---------- 第 10 章　妖怪村告急 ---------- */
   function vilFight(q, done) { const intro = [nar('（妖怪村的鐘被敲響。住進村裡的頭目，都被道摩軍引去了別處。）'),
-      say('河童長老', '東邊、西邊都有人來了！玉在礦坑那裡，河童和狐狸守著！'), say('道摩', '（站在村口）交出拿回去的玉。這回，不跟你們商量。'),
-      say('小雪', '你以前會先說理由的。'), say('道摩', '理由，說了三百年。沒有人聽。'), nar('（道摩轉身離開，留下他的軍隊。）')];
+      say('河童長老', '東邊、西邊都有人來了！玉在礦坑那裡，河童和狐狸守著！'), say('doma', '（站在村口）交出拿回去的玉。這回，不跟你們商量。'),
+      say('xue', '你以前會先說理由的。'), say('doma', '理由，說了三百年。沒有人聽。'), nar('（道摩轉身離開，留下他的軍隊。）')];
     const go = () => G.DEF.start({ map: 'T_yokai', title: '守住礦坑前的玉', sub: '撐過三分鐘，別讓河童和狐狸倒下', secs: 180, every: 150, cap: 10, dmg: 2,
       guards: [{ u: 'n_t_kappa_mentor', name: '河童', x: 960, y: 375 }, { u: 'n_t_fox_elder', name: '狐狸', x: 1090, y: 380 }],   /* 村子上方的礦坑口前 */
       from: [[200, 660], [1040, 690], [160, 600], [1060, 620]], types: ['ashigun', 'yaribushi', 'ashiyumi', 'akaoni', 'shikome'], elite: { t: 'yaribushi', name: '道摩軍的組頭', at: 5400 },
       onWin: () => { F().def_c10 = 'win'; G.SAVE.markDirty(); G.DLG.start([say('狐族使者', '守住了……可是那個人，剛才連看都沒看我們一眼。'),
         say('河童長老', '（盯著道摩離開的方向）那是……以前救我的那個人嗎……'), say('河童長老', '不是的……不是的……')], done); },
       onFail: () => { const got = raid(2, '妖怪村被道摩軍攻破，搶走了'); F().def_c10 = 'lose'; G.SAVE.markDirty();
-        G.DLG.start([nar('（黑紙鶴叼著' + (got.length ? got.map(jn).join('、') : '玉') + '飛走了。）'), say('河童長老', '他把玉吞了……三百年前，他連一滴河水都不肯多拿……'), say('白丸', '……他越吞，越不像他。')],
+        G.DLG.start([nar('（黑紙鶴叼著' + (got.length ? got.map(jn).join('、') : '玉') + '飛走了。）'), say('河童長老', '他把玉吞了……三百年前，他連一滴河水都不肯多拿……'), say('shiro', '……他越吞，越不像他。')],
           () => { G.UI.banner('被奪走了：' + (got.length ? got.map(jn).join('、') : '—'), '被奪 ' + G.JW.count().stolen + '／' + G.JW.TH); done(); }); } });
     if (F().def_c10_in) return whenFree(go); whenFree(() => G.DLG.start(intro, () => { F().def_c10_in = 1; G.SAVE.markDirty(); go(); })); }
   Q.add({ id: 'c10_def', ch: 10, main: true, after: 'c10_m1', title: '妖怪村告急', desc: '道摩軍攻向妖怪村，要搶走已經拿回的玉。', reward: { exp: 440, gold: 320 },
@@ -105,18 +106,18 @@
 
   /* ---------- 第 11 章　神社的難民 ---------- */
   function shrineFight(q, done) { const intro = [nar('（神社前，躲在這裡的難民被道摩軍圍住。其他人先退進拜殿。）'), say('神社士兵', '這裡交給我們！巫女大人，退後！'),
-      say('道摩', '（站在鳥居外）讓開。立約殿就快準備好了。'), say('小雪', '伊邪那美說過，可以分擔——'), say('道摩', '三百年來，沒有人肯。')];
-    const after = [nar('（文也抱著舊冊，從拜殿裡走出來。）'), say('文也', '我讀懂了。「伏脈」，是地脈。'),
-      say('文也', '你們想想，玉放在哪裡？河底、鳥居、雷原、爐底……全是地脈經過的地方。'), say('文也', '玉留在那裡三百年，都沒事。一離開，地方就亂了。'),
-      say('文也', '古約一開始就寫了——「求諸伏脈，庶幾長闔」。只是三百年來，沒有人讀懂。'), say('小雪', '那道摩照那張假紙去做呢？'),
-      say('文也', '把十二顆聚到一個人身上……那不是關門，是開門。寫那張紙的人，想要的就是開門。'), say('蒼真', '他信的是假的。'), say('小雪', '那就去告訴他。用真的古約。')];
+      say('doma', '（站在鳥居外）讓開。立約殿就快準備好了。'), say('xue', '伊邪那美說過，可以分擔——'), say('doma', '三百年來，沒有人肯。')];
+    const after = [nar('（文也抱著舊冊，從拜殿裡走出來。）'), say('fumiya', '我讀懂了。「伏脈」，是地脈。'),
+      say('fumiya', '你們想想，玉放在哪裡？河底、鳥居、雷原、爐底……全是地脈經過的地方。'), say('fumiya', '玉留在那裡三百年，都沒事。一離開，地方就亂了。'),
+      say('fumiya', '古約一開始就寫了——「求諸伏脈，庶幾長闔」。只是三百年來，沒有人讀懂。'), say('xue', '那道摩照那張假紙去做呢？'),
+      say('fumiya', '把十二顆聚到一個人身上……那不是關門，是開門。寫那張紙的人，想要的就是開門。'), say('soma', '他信的是假的。'), say('xue', '那就去告訴他。用真的古約。')];
     const go = () => { clearNpc(); D.manual = 1; G.DEF.allies([['n_t_human_guard', 700, 560, '神社士兵'], ['n_t_human_guard', 860, 560, '神社衛士'], ['n_t_human_guard', 780, 640, '神社守衛']]);   /* 同名會被去重，三人各取一名 */
       const end = () => { G.DEF.clearAllies(); backNpc(); };
       G.HW.startFight({ map: 'hub_shrine', title: '守住神社的難民', sub: '別讓道摩軍衝進帳篷', guard: { x: 780, y: 575, r: 130, name: '避難所' }, from: [[800, 880], [420, 820], [1180, 820]],
         waves: [{ t: ['ashigun', 'yaribushi'], n: 5 }, { t: ['ashiyumi', 'akaoni', 'yaribushi'], n: 6 }, { t: ['ashigun', 'shikome'], n: 5, elite: '道摩軍的組頭', eliteT: 'yaribushi', eliteSub: '道摩親自點的兵' }],
-        onWin: () => { end(); F().def_c11 = 'win'; G.SAVE.markDirty(); G.DLG.start([say('小雪', '在鳥居外跟我道歉的那個人……去哪裡了？'), say('白丸', '他還在裡面。只是越來越小聲了。'), ...after], done); },
+        onWin: () => { end(); F().def_c11 = 'win'; G.SAVE.markDirty(); G.DLG.start([say('xue', '在鳥居外跟我道歉的那個人……去哪裡了？'), say('shiro', '他還在裡面。只是越來越小聲了。'), ...after], done); },
         onFail: () => { end(); const got = raid(1, '道摩軍衝進神社，從祭壇搶走了'); F().def_c11 = 'lose'; G.SAVE.markDirty();
-          G.DLG.start([nar('（祭壇上的' + (got.length ? jn(got[0]) : '玉') + '被黑紙鶴叼走了。）'), say('小雪', '他連神社都……'), ...after],
+          G.DLG.start([nar('（祭壇上的' + (got.length ? jn(got[0]) : '玉') + '被黑紙鶴叼走了。）'), say('xue', '他連神社都……'), ...after],
             () => { G.UI.banner('被奪走了：' + (got.length ? jn(got[0]) : '—'), '被奪 ' + G.JW.count().stolen + '／' + G.JW.TH); done(); }); } }); };
     if (F().def_c11_in) return whenFree(go); whenFree(() => G.DLG.start(intro, () => { F().def_c11_in = 1; G.SAVE.markDirty(); go(); })); }
   Q.add({ id: 'c11_def', ch: 11, main: true, after: 'c11_after', title: '神社的難民', desc: '道摩軍攻向躲在神社的難民。', reward: { exp: 600, gold: 420 },

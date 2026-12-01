@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.291.1  (2026-12-01)　晴明召喚禍津日時：陣眼上方顯示寶珠，左右顯示天脈、地脈；主角站到陣外讓鏡頭照到
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.291.1  (2026-12-01)　晴明召喚禍津日時：陣眼上方顯示寶珠，左右顯示天脈、地脈；主角站到陣外讓鏡頭照到
  * 舊版    : r3.290.0  (2026-12-01)　接入「雪的歸來」美術：雪／道滿站像（待機、說話、祈禱）、含淚半身像、劇情插畫 4 張（點一下繼續）、全裂的封印石（回憶）、寶珠與三神器浮在陣中央
  * 舊版    : r3.288.0  (2026-12-01)　第 3 段：出雲布陣、禍津日決戰（10 倍血、半血對話＋道摩助戰＋第二形態回滿、70／30％ 叫出兩隻影子、每 20 秒精英）、三神器光柱、泛黃回憶、雪的歸來約 40 句、結局旁白、神社常駐雪與道滿（10 組對話輪替）
  * 舊版    : r3.287.0  (2026-12-01)　第 2 段：十一位看守者交玉（站在各章頭目圖、進圖不開打不刷怪、菁英 3／5／7 波）、取玉期間妖怪全菁英（血量 ×2、攻擊 ×1.5）、後山道摩與命玉珠心（7 波）
@@ -53,8 +54,8 @@
   function upgrade(k) { const it = target(k); if (!it) return; if (!spend(COST)) { G.UI.toast('未淨化勾玉還差 ' + (COST - NG2.unN()) + ' 顆'); return; }
     it.shin = 1; it.aff = (it.aff || []).map(([a, v]) => [a, Math.round(v * 1.6 * 10) / 10]); R.recalc(); dirty();
     const all3 = NG2.shinN() >= 3 && Q.active && Q.active(QID);
-    G.MENU.close(); G.STORY.later(2, () => G.DLG.start([nar('（神器發出一聲輕響，像剛睡醒的人吸了一口氣。）'), say('砂狐', '好了。現在它叫「真・' + JN[k] + '」。' + (k === 'akaorochi' ? '別拿去砍柴。' : '別弄丟了。')),
-      ...(all3 ? [say('砂狐', '三件都醒了？你這是要去打什麼大東西……算了，別告訴我。我膽子小。')] : [])], () => G.UI.banner('真・' + JN[k], '神器沉睡的力量醒過來了'))); }
+    G.MENU.close(); G.STORY.later(2, () => G.DLG.start([nar('（神器發出一聲輕響，像剛睡醒的人吸了一口氣。）'), say('sagitsune', '好了。現在它叫「真・' + JN[k] + '」。' + (k === 'akaorochi' ? '別拿去砍柴。' : '別弄丟了。')),
+      ...(all3 ? [say('sagitsune', '三件都醒了？你這是要去打什麼大東西……算了，別告訴我。我膽子小。')] : [])], () => G.UI.banner('真・' + JN[k], '神器沉睡的力量醒過來了'))); }
   /* 砂狐：珍品屋「神器喚醒」分頁 */
   (function hkS() { const SH = G.SHOP; if (!SH || !SH.xtabs || !SH.xpage) return setTimeout(hkS, 80);
     const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio' && NG2.own() && !L.includes('神器喚醒')) L.push('神器喚醒'); return L; };
@@ -81,35 +82,35 @@
   Q.add({ id: QID, title: '雪的歸來', desc: '晴明說，有一個辦法，能讓禍津日永遠不再醒來。', need: () => false, steps: [st0, st1, st2, st3, st4] });
 
   /* ---------- 台詞 ---------- */
-  const OPEN = () => [nar('（陣中央，晴明背對著入口，抬頭看著天空。）'), say('安倍晴明', '來了啊。比我算的，早了三天。'), say('蒼真', '你在等我們？'), say('安倍晴明', '等了一陣子了。……坐吧，這話不短。'),
-    say('安倍晴明', '你們在立約殿做的事，我都聽說了。大家一起守，誰都沒有被忘記。'), say('安倍晴明', '很好的結局。可是，那只是讓牠睡著了而已。'), say('小雪', '……牠還會醒來？'),
-    say('安倍晴明', '禍津日不會死。每隔幾百年，牠就會醒一次，把寶珠撐出新的裂痕。'), say('安倍晴明', '到時候守著玉的人老了、走了，下一代記不記得這個約，誰也說不準。'),
-    say('白丸', '……那就又要有人去當器。'), say('安倍晴明', '所以我翻遍了出雲的古冊。'), say('安倍晴明', '古冊上說，要徹底解決禍津日，有一個辦法。'),
-    say('安倍晴明', '先去古老的祕境，取回在那裡沉睡多年的天、地兩脈之力。'), say('安倍晴明', '再把十二顆玉和珠心帶回來。兩脈之力加上寶珠，就能把牠從門後叫出來。'),
-    say('安倍晴明', '打倒牠之後，要用能釋放真正力量的三神器，加上三脈合一的力量，才能徹底消滅牠。'), say('蒼真', '三脈？你剛才只說了兩個。'),
-    say('安倍晴明', '第三脈，在牠身上。到時候你就知道了。'), say('役小角', '叫出來、打倒、消滅。少一步，牠都會再回去睡。'), say('安倍晴明', '小角，妳果然也讀過那本。'),
-    say('役小角', '讀過。那時候沒人做得到，就收起來了。'), say('役小角', '可是現在，十二顆玉的看守者，都是會點頭的人。'), say('小雪', '蒼真……我們去吧。'), say('蒼真', '嗯。這次換我們讓它結束。'),
-    say('安倍晴明', '好。先去拿兩脈之力，再把三神器叫醒。兩樣都齊了，回來找我。'), say('安倍晴明', '祕境的入口，後山的試煉石認得。')];
-  const REPORT = () => [say('安倍晴明', '天之脈、地之脈……三神器也醒了。做得好。'), say('安倍晴明', '接下來，是最難的一步。'), say('安倍晴明', '十二顆玉，一顆一顆，從看守者手上借回來。'),
-    say('小雪', '可是，玉離開地脈，會招來妖怪……'), say('安倍晴明', '會。拿越多顆，各地的妖怪就越兇。這段時間，到處都不安全。'),
-    say('役小角', '每拿一顆，玉附近的妖物也會醒來搶。看守者會幫你們撐，但你們得先打退它們。'), say('安倍晴明', '十一顆在各地。最後一顆命玉，和珠心一起，在後山。'),
-    say('安倍晴明', '全部拿齊，帶回這裡。我和小角會先把陣布好。'), say('蒼真', '明白了。走吧。')];
+  const OPEN = () => [nar('（陣中央，晴明背對著入口，抬頭看著天空。）'), say('seimei', '來了啊。比我算的，早了三天。'), say('soma', '你在等我們？'), say('seimei', '等了一陣子了。……坐吧，這話不短。'),
+    say('seimei', '你們在立約殿做的事，我都聽說了。大家一起守，誰都沒有被忘記。'), say('seimei', '很好的結局。可是，那只是讓牠睡著了而已。'), say('xue', '……牠還會醒來？'),
+    say('seimei', '禍津日不會死。每隔幾百年，牠就會醒一次，把寶珠撐出新的裂痕。'), say('seimei', '到時候守著玉的人老了、走了，下一代記不記得這個約，誰也說不準。'),
+    say('shiro', '……那就又要有人去當器。'), say('seimei', '所以我翻遍了出雲的古冊。'), say('seimei', '古冊上說，要徹底解決禍津日，有一個辦法。'),
+    say('seimei', '先去古老的祕境，取回在那裡沉睡多年的天、地兩脈之力。'), say('seimei', '再把十二顆玉和珠心帶回來。兩脈之力加上寶珠，就能把牠從門後叫出來。'),
+    say('seimei', '打倒牠之後，要用能釋放真正力量的三神器，加上三脈合一的力量，才能徹底消滅牠。'), say('soma', '三脈？你剛才只說了兩個。'),
+    say('seimei', '第三脈，在牠身上。到時候你就知道了。'), say('enno', '叫出來、打倒、消滅。少一步，牠都會再回去睡。'), say('seimei', '小角，妳果然也讀過那本。'),
+    say('enno', '讀過。那時候沒人做得到，就收起來了。'), say('enno', '可是現在，十二顆玉的看守者，都是會點頭的人。'), say('xue', '蒼真……我們去吧。'), say('soma', '嗯。這次換我們讓它結束。'),
+    say('seimei', '好。先去拿兩脈之力，再把三神器叫醒。兩樣都齊了，回來找我。'), say('seimei', '祕境的入口，後山的試煉石認得。')];
+  const REPORT = () => [say('seimei', '天之脈、地之脈……三神器也醒了。做得好。'), say('seimei', '接下來，是最難的一步。'), say('seimei', '十二顆玉，一顆一顆，從看守者手上借回來。'),
+    say('xue', '可是，玉離開地脈，會招來妖怪……'), say('seimei', '會。拿越多顆，各地的妖怪就越兇。這段時間，到處都不安全。'),
+    say('enno', '每拿一顆，玉附近的妖物也會醒來搶。看守者會幫你們撐，但你們得先打退它們。'), say('seimei', '十一顆在各地。最後一顆命玉，和珠心一起，在後山。'),
+    say('seimei', '全部拿齊，帶回這裡。我和小角會先把陣布好。'), say('soma', '明白了。走吧。')];
   function notYet() { const c = NG2.cond();
-    if (!c.trueDoma) return [say('安倍晴明', '這一次的約，還沒立好。……等你有一天，讓所有人都站在同一邊，再來。')];
-    if (!c.enno) return [say('安倍晴明', '那本古冊，有個人比我更早讀過。帶她一起來。')];
-    if (!c.hearts) return [say('安倍晴明', '你身邊的人，心裡還壓著事。先替他們放下，再來談這件事。')];
+    if (!c.trueDoma) return [say('seimei', '這一次的約，還沒立好。……等你有一天，讓所有人都站在同一邊，再來。')];
+    if (!c.enno) return [say('seimei', '那本古冊，有個人比我更早讀過。帶她一起來。')];
+    if (!c.hearts) return [say('seimei', '你身邊的人，心裡還壓著事。先替他們放下，再來談這件事。')];
     return null; }
   function talk() { const x = qs();
     if (!x) { const no = notYet(); if (no) return G.DLG.start(no);
       return G.DLG.start(OPEN(), () => { Q.start(QID); G.RPG.d().track = QID; dirty(); G.UI.banner('接下任務', '雪的歸來'); }); }
-    if (x.done) return G.DLG.start([say('安倍晴明', '寶珠，已經不需要任何人去補了。')]);
+    if (x.done) return G.DLG.start([say('seimei', '寶珠，已經不需要任何人去補了。')]);
     if (x.s === 0) { const miss = [], a = !F().ng2_ten, b = !F().ng2_chi, n = NG2.shinN();
       if (a || b) miss.push(a && b ? '兩處祕境的地脈之力' : a ? '天之脈（形代御前的祕境）' : '地之脈（道反之大神的祕境）'); if (n < 3) miss.push('真・三神器（還差 ' + (3 - n) + ' 件，找砂狐）');
-      return G.DLG.start([say('安倍晴明', '還差' + miss.join('，還有') + '。'), say('安倍晴明', '祕境的入口，後山的試煉石認得。')]); }
+      return G.DLG.start([say('seimei', '還差' + miss.join('，還有') + '。'), say('seimei', '祕境的入口，後山的試煉石認得。')]); }
     if (x.s === 1) return G.DLG.start(REPORT(), () => { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '從看守者手上借回十一顆玉'); });
     if (x.s === 4 && NG2.ritual) return NG2.ritual();
-    if (x.s === 3) return G.DLG.start([say('安倍晴明', '最後一顆命玉，和珠心一起，在後山。')]);
-    return G.DLG.start([say('安倍晴明', '十一顆玉，交給你們了。陣這邊，我和小角顧著。')]); }
+    if (x.s === 3) return G.DLG.start([say('seimei', '最後一顆命玉，和珠心一起，在後山。')]);
+    return G.DLG.start([say('seimei', '十一顆玉，交給你們了。陣這邊，我和小角顧著。')]); }
   NG2.talk = talk;
   /* r3.286.0 紙鶴：條件都到了（役小角已入隊即可，不必在隊上），回到神社或城鎮時，出雲飛來一隻紙鶴（只來一次） */
   function crane() { const c = NG2.cond(); return c.hint && c.clear && c.trueDoma && c.hearts && !qs() && !F().ng2crane && !!(G.PARTY && G.PARTY.joined && G.PARTY.joined('enno')); }
@@ -117,8 +118,8 @@
     G.STORY.step = function () { sp0(); if (++tk % 45 || G.mode !== 'play' || !G.HEART.safe || !G.HEART.safe() || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || !crane()) return;
       F().ng2crane = 1; dirty(); const en = enno();
       G.DLG.start([nar('（一隻紙鶴從西邊飛來，繞了兩圈，停在蒼真的肩上。）'),
-        ...(en ? [say('役小角', '……這是晴明的紙鶴。'), say('役小角', '晴明好像發現了什麼重要的事情。要我們過去出雲大社一趟。')]
-          : [say('白丸', '……晴明的紙鶴。'), say('白丸', '他好像發現了什麼重要的事情，要我們去出雲大社。……還說，帶役小角一起。')])],
+        ...(en ? [say('enno', '……這是晴明的紙鶴。'), say('enno', '晴明好像發現了什麼重要的事情。要我們過去出雲大社一趟。')]
+          : [say('shiro', '……晴明的紙鶴。'), say('shiro', '他好像發現了什麼重要的事情，要我們去出雲大社。……還說，帶役小角一起。')])],
         () => G.UI.banner('出雲大社', '晴明在最深處等你們')); }; })();
 
   /* ---------- 出雲大社最深處：晴明站在殿前（不開打） ---------- */
@@ -144,13 +145,13 @@
 
   /* ---------- 祕境：強化形態 ---------- */
   const NEED = { h_katashiro: ['ten', 'A_HID_KATASHIRO', '天之地脈之力', '255,230,150'], h_chigaeshi: ['chi', 'A_HID_CHIGAESHI', '地之地脈之力', '230,120,80'] };
-  const PRE = { ten: () => [nar('（祕境裡，風停了。紙人一張一張立起來。）'), say('形代御前', '……又是活人。來找什麼？'), say('蒼真', '這裡的地脈之力。我們要借。'),
+  const PRE = { ten: () => [nar('（祕境裡，風停了。紙人一張一張立起來。）'), say('形代御前', '……又是活人。來找什麼？'), say('soma', '這裡的地脈之力。我們要借。'),
       say('形代御前', '借？這裡的力，是千年來被丟掉的心願堆起來的。'), say('形代御前', '想拿走，就讓我看看，你們的心願有多重。')],
     chi: () => [nar('（大地在低鳴。巨石上的注連繩一條條斷開。）'), say('道反之大神・荒魂', '生者，止步。這條路，通往不該開的門。'),
       nar('（一張紙鳥落在蒼真肩上，是晴明的式神。）'), say('晴明的式神', '它守了這條脈太久，已經分不清誰是敵人。打醒它。'), say('道反之大神・荒魂', '退下——！')] };
-  const POST = { ten: () => [say('形代御前', '……好重。重到我撐不住了。'), say('形代御前', '拿去吧。那些沒人記得的心願，就讓它們做最後一件事。'), nar('（取得「天之地脈之力」。）'), say('小雪', '好溫暖……像很多人一起握著手。')],
+  const POST = { ten: () => [say('形代御前', '……好重。重到我撐不住了。'), say('形代御前', '拿去吧。那些沒人記得的心願，就讓它們做最後一件事。'), nar('（取得「天之地脈之力」。）'), say('xue', '好溫暖……像很多人一起握著手。')],
     chi: () => [say('道反之大神・荒魂', '……原來是你們。立約的人。'), say('道反之大神・荒魂', '地底的力，本來就是給守約的人用的。拿去。'), say('道反之大神・荒魂', '門的那一頭很冷。別讓任何人，再一個人過去。'),
-      nar('（取得「地之地脈之力」。）'), say('白丸', '……它說的「任何人」，是在說她。')] };
+      nar('（取得「地之地脈之力」。）'), say('shiro', '……它說的「任何人」，是在說她。')] };
   const want = id => { const n = NEED[id]; return n && stepIs(0) && !F()['ng2_' + n[0]] && SC.id === n[1]; };
   (function hkB() { const B = G.BOSS; if (!B || !B.start || !B.DEF || !B.DEF.h_katashiro) return setTimeout(hkB, 100); const s0 = B.start, A = B.api;
     B.start = function (id, o) { if (!want(id)) return s0.apply(this, arguments); o = o || {}; const n = NEED[id], k = n[0];
@@ -216,7 +217,7 @@
   function putG() { const g = gHere(); if (!g) return; const c = gAt(); stand(g[2], g[3], c[0] + 120, c[1]); }
   const busy = () => G.DLG.active() || (G.HW && G.HW.fight) || SC.trans || (G.MENU && G.MENU.open);
   const sayP = (pid, t) => say(PN[pid], t.replace('N', String(11 - nTook())));
-  function pc() { const L = G.PARTY && G.PARTY.slots ? G.PARTY.slots() : [], i = nTook(); if (i >= 11) return [say('白丸', '……雪那時候，要是也有這麼多人就好了。')];
+  function pc() { const L = G.PARTY && G.PARTY.slots ? G.PARTY.slots() : [], i = nTook(); if (i >= 11) return [say('shiro', '……雪那時候，要是也有這麼多人就好了。')];
     const cand = PC.filter(([id]) => (L || []).includes(id)); if (!cand.length) return []; const [id, t] = cand[i % cand.length]; return [sayP(id, t)]; }
   function wavesN() { const k = nTook() + 1; return k <= 4 ? 3 : k <= 8 ? 5 : 7; }
   function foes() { const m = (G.WORLD && G.WORLD.meta && G.WORLD.meta[SC.id]) || {}, L = (m.foes || SC.def.foes || []).filter(t => !G.ENEMY_IDX || G.ENEMY_IDX[t]); return L.length ? L : ['akaoni']; }
@@ -227,18 +228,18 @@
       const c = gAt(), H = G.H, from = [[c[0] - 260, c[1] + 30], [c[0] + 380, c[1] - 20], [H.x - 300, H.y + 40], [H.x + 300, H.y - 30]].map(p => (SC.snap && SC.snap(p[0], p[1], 'walk', 200)) || p);
       fight('借回' + jn, wavesN(), from, () => { took()[ch] = 1; const x = qs(); if (x) x.jw = nTook(); dirty();
         G.DLG.start([/^（/.test(g[6]) ? nar(g[6]) : say(who, g[6]), nar('（取得「' + jn + '」。）'), ...pc()], () => { G.UI.banner('取得　' + jn, '十一顆玉　' + nTook() + '／11');
-          if (nTook() >= 11) G.STORY.later(30, () => G.DLG.start([say('小雪', '十一顆……都在這裡了。'), say('白丸', '最後一顆，在後山。'), say('蒼真', '走吧。')], () => { if (stepIs(2)) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '到神社後山，取回命玉和珠心'); } })); }); }); }); }
+          if (nTook() >= 11) G.STORY.later(30, () => G.DLG.start([say('xue', '十一顆……都在這裡了。'), say('shiro', '最後一顆，在後山。'), say('soma', '走吧。')], () => { if (stepIs(2)) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '到神社後山，取回命玉和珠心'); } })); }); }); }); }
   /* 後山：道摩、命玉與珠心 */
   const MT = () => { const n = (SC.def.nodes || {}); return n.center || [1000, 420]; };
   function putD() { if (SC.id !== 'hub_mountain' || !stepIs(3)) return; const c = MT(); stand('道摩', null, c[0] - 90, c[1] + 40); }
   function talkD() { if (busy()) return;
-    G.DLG.start([nar('（後山的祭壇前，道摩坐在石階上，命玉放在他身旁。）'), say('道摩', '我就知道，你們會來拿它。'), say('道摩', '這顆玉讓我活了三百年。……也該讓它做點像樣的事了。'),
-      say('小雪', '你……要跟我們一起去嗎？'), say('道摩', '我欠這座山一個交代。也欠她。'), say('白丸', '道滿。'), say('道摩', '……很久沒人這樣叫我了。'), say('白丸', '拿珠心的時候，門會開一道縫。你撐得住嗎？'),
-      say('道摩', '撐不住，也得撐。'), nar('（蒼真把手放在封印石上。石頭裡，珠心的光慢慢浮了上來。）'), nar('（天色一下子暗了。山的那一頭，傳來門板被推動的聲音。）')], () => {
+    G.DLG.start([nar('（後山的祭壇前，道摩坐在石階上，命玉放在他身旁。）'), say('doma', '我就知道，你們會來拿它。'), say('doma', '這顆玉讓我活了三百年。……也該讓它做點像樣的事了。'),
+      say('xue', '你……要跟我們一起去嗎？'), say('doma', '我欠這座山一個交代。也欠她。'), say('shiro', '道滿。'), say('doma', '……很久沒人這樣叫我了。'), say('shiro', '拿珠心的時候，門會開一道縫。你撐得住嗎？'),
+      say('doma', '撐不住，也得撐。'), nar('（蒼真把手放在封印石上。石頭裡，珠心的光慢慢浮了上來。）'), nar('（天色一下子暗了。山的那一頭，傳來門板被推動的聲音。）')], () => {
       const c = MT(), from = [[c[0] - 420, c[1] + 300], [c[0] + 200, c[1] + 420], [c[0] - 200, c[1] + 120]].map(p => (SC.snap && SC.snap(p[0], p[1], 'walk', 220)) || p);
       const keep = SC.def.foes; SC.def.foes = ['yomigun', 'shikome', 'skel']; fight('守住封印石', 7, from, () => { SC.def.foes = keep; F().ng2_core = 1; dirty();
-        G.DLG.start([nar('（命玉和珠心，同時落進小雪手裡。）'), say('小雪', '好燙……'), say('道摩', '門開了一道縫。牠醒了。'), say('道摩', '快回出雲。我隨後就到。'), say('蒼真', '你呢？'),
-          say('道摩', '我在這裡多撐一下。……放心，這次我會趕上的。')], () => { if (stepIs(3)) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '回出雲大社最深處，把寶珠交給晴明'); } }); });
+        G.DLG.start([nar('（命玉和珠心，同時落進小雪手裡。）'), say('xue', '好燙……'), say('doma', '門開了一道縫。牠醒了。'), say('doma', '快回出雲。我隨後就到。'), say('soma', '你呢？'),
+          say('doma', '我在這裡多撐一下。……放心，這次我會趕上的。')], () => { if (stepIs(3)) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '回出雲大社最深處，把寶珠交給晴明'); } }); });
       SC.def.foes = keep; }); }
   NG2.talkG = talkG; NG2.talkD = talkD;
   (function hkE2() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step || !G.HW) return setTimeout(hkE2, 80);

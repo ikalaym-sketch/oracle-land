@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 178_fumu2.js
- * Version : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 舊版    : r3.259.0  (2026-11-29)　新增。封務眾單挑（第 12 章）＋立約殿道摩半血時三人亂入
  * 內容    : ・單挑：斷權鳥居＝鐵藏（夥伴談話做完後）、五證映心殿＝朱鷺、鎮災社群＝玄朔（守點打完後）。
@@ -69,7 +70,7 @@
     for (const k in DUEL) { const d = DUEL[k]; if (d.map === id && !F()['fumuD_' + k] && d.ok()) return k; } return null; }
   function tryDuel(n) { n = n || 0; const id = SC.id, k = want(id); if (!k || busy) return; if (n > 300) return;
     if (G.DLG.active() || B.enc || storyHere(id) || (G.EV && G.EV.cur && !G.EV.cur.done) || SC.trans) return G.STORY.later(40, () => { if (SC.id === id) tryDuel(n + 1); });
-    busy = k; const d = DUEL[k], L = T(d.pre); if (majin()) L.splice(L.length - 1, 0, say('白丸', '小心。他身上……也有寶珠的黑氣。'));
+    busy = k; const d = DUEL[k], L = T(d.pre); if (majin()) L.splice(L.length - 1, 0, say('shiro', '小心。他身上……也有寶珠的黑氣。'));
     if (G.FUMU) { const s = F().fumuSeen || (F().fumuSeen = {}); s[k] = 1; }
     B.load('fumu_' + k).then(() => { if (SC.id !== id) { busy = null; return; } G.DLG.start(L, () => start(k, id)); }, () => { busy = null; }); }
   function start(k, id) { if (SC.id !== id) { busy = null; return; } const n = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 200, G.H.y], mj = majin();
@@ -94,9 +95,9 @@
       RUSH.hs.forEach(h => { h.mates = RUSH.hs; });
       const L = [nar('（立約殿的門被撞開。三道身影擋在道摩身前。）')];
       for (const h of RUSH.hs) L.push(say(h.name, F()['fumuD_' + h.fumuK] ? IN[h.fumuK].met : IN[h.fumuK].new));
-      const unseen = RUSH.hs.filter(h => !F()['fumuD_' + h.fumuK]); if (unseen.length) L.push(say('白丸', unseen.map(h => h.name).join('、') + '……路上沒交過手的，也來了。'));
-      if (mj) L.push(say('道摩', '……你們……是誰……？'), say('朱鷺', '主上……！'), say('白丸', '他連自己的家臣都不認得了……先讓他們倒下，道摩的黑氣才會散開！'));
-      else L.push(say('道摩', '退下！這是我一個人的事！'), say('鐵藏', '不退！主上的事，就是我們的事！'), say('白丸', '道摩被他們護住了——先讓他們三個倒下！'));
+      const unseen = RUSH.hs.filter(h => !F()['fumuD_' + h.fumuK]); if (unseen.length) L.push(say('shiro', unseen.map(h => h.name).join('、') + '……路上沒交過手的，也來了。'));
+      if (mj) L.push(say('doma', '……你們……是誰……？'), say('toki', '主上……！'), say('shiro', '他連自己的家臣都不認得了……先讓他們倒下，道摩的黑氣才會散開！'));
+      else L.push(say('doma', '退下！這是我一個人的事！'), say('tetsuzo', '不退！主上的事，就是我們的事！'), say('shiro', '道摩被他們護住了——先讓他們三個倒下！'));
       G.UI.banner('封務眾　亂入', '道摩無敵：先擊倒三名家臣'); G.DLG.start(L); }); }
   function step() { const enc = B.enc; if (RUSH && RUSH.enc !== enc) { for (const h of RUSH.hs) { h.st = 'dead'; h.alpha = 0; } G.E = G.E.filter(x => !RUSH.hs.includes(x)); RUSH = null; }
     if (!enc || enc.id !== 'doma' || SC.id !== 'W_R12_04' || enc.done) return; const dm = enc.units[0]; if (!dm || dm.st === 'dead') return;
@@ -104,9 +105,9 @@
     if (!RUSH || RUSH.done) return; RUSH.t++; dm.inv = 1e9; enc.cd = Math.max(enc.cd || 0, 30);   /* 家臣在場時道摩不出招，只站著 */
     for (const h of RUSH.hs) { if (h.inv > 0 && h.inv < 1e8) h.inv--; if (h.open > 0) h.open--; if (h.st === 'dead' && !h._dn) { h._dn = 1; G.UI.toast(h.name + '：「' + IN[h.fumuK].down + '」'); } if (h.st === 'dead' && h.t > 60) h.alpha = Math.max(0, h.alpha - 0.04); }
     if (RUSH.hs.length && RUSH.hs.every(h => h.st === 'dead')) { RUSH.done = 1; dm.inv = S(0.5); const mj = RUSH.mj;
-      const L = mj ? [nar('（三人倒在道摩腳邊。纏在道摩身上的黑氣，散開了一角。）'), say('道摩', '……吵……死……'), say('白丸', '黑氣散開了——現在！')]
-        : [nar('（三人倒在道摩腳邊，還是一個一個撐著站起來，擋在他前面。）'), say('道摩', '……鐵藏、朱鷺、玄朔。'), say('道摩', '夠了。……夠了。'),
-          nar('（道摩把手放在鐵藏的肩上，把他輕輕推回身後。）'), say('道摩', '我說要讓誰都不被忘記。……卻差點讓你們替我被忘記。')];
+      const L = mj ? [nar('（三人倒在道摩腳邊。纏在道摩身上的黑氣，散開了一角。）'), say('doma', '……吵……死……'), say('shiro', '黑氣散開了——現在！')]
+        : [nar('（三人倒在道摩腳邊，還是一個一個撐著站起來，擋在他前面。）'), say('doma', '……鐵藏、朱鷺、玄朔。'), say('doma', '夠了。……夠了。'),
+          nar('（道摩把手放在鐵藏的肩上，把他輕輕推回身後。）'), say('doma', '我說要讓誰都不被忘記。……卻差點讓你們替我被忘記。')];
       G.STORY.later(50, () => { G.DLG.start(L, () => { if (!mj && dm.st !== 'dead' && dm.hp >= dm.hpMax * 0.5) dm.hp = Math.round(dm.hpMax * 0.49); }); }); } }   /* 沒被吞掉：把血壓到一半以下 → 102 的收手接手 */
   /* 一刀把血打穿一半（102 會直接收手）：先卡在 55%，交給亂入 */
   const dg0 = G.damageOni; G.damageOni = function (e) { const r = dg0.apply(this, arguments); try { const enc = e && e.bb && e.enc;

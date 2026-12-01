@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 177_fumu.js
- * Version : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 舊版    : r3.259.0  (2026-11-29)　r3.259.0：門前守門停用（改由 178 單挑＋道摩戰亂入）
  * 舊版    : r3.258.0  (2026-11-29)　r3.258.0：第 12 章立約殿門前由封務眾守門（被奪越多守門越多）；真結局後日談加三人下落
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍帶隊喊話、合戰／城內爭奪用的 tag、告示牌懸賞
@@ -98,10 +99,10 @@
   function gateRun(q, done) { if (F().fumuGate) return done(); const g = gateWho(), L = [nar('（立約殿的石階下，站著' + (['', '一個', '兩個', '三個'][g.on.length]) + '熟悉的身影。）')];
     for (const k of g.off) L.push(...GATE[k].off.map(l => say(l[0], l[1])));
     for (const k of g.on) L.push(...GATE[k].hi.map(l => say(l[0], l[1])));
-    for (const k of g.on) if (!seen()[k]) { seen()[k] = 1; L.push(say('白丸', '那是道摩的家臣——封務眾的' + R[k].n + '。')); }
-    if (g.majin) L.push(say('白丸', '他們身上……也有黑氣。道摩把玉的力量分給了手下。'));
-    else if (g.n === 1) L.push(say('白丸', '只剩' + R[g.on[0]].n + '一個。……玉大多在我們手上，他的人也散了。'));
-    L.push(say('小雪', '你們知道道摩想做什麼嗎？他會被所有人忘記的！'), say(R[g.on[0]].n, GATE[g.on[0]].ans), say('蒼真', '那就讓開。我們是去救他的。'));
+    for (const k of g.on) if (!seen()[k]) { seen()[k] = 1; L.push(say('shiro', '那是道摩的家臣——封務眾的' + R[k].n + '。')); }
+    if (g.majin) L.push(say('shiro', '他們身上……也有黑氣。道摩把玉的力量分給了手下。'));
+    else if (g.n === 1) L.push(say('shiro', '只剩' + R[g.on[0]].n + '一個。……玉大多在我們手上，他的人也散了。'));
+    L.push(say('xue', '你們知道道摩想做什麼嗎？他會被所有人忘記的！'), say(R[g.on[0]].n, GATE[g.on[0]].ans), say('soma', '那就讓開。我們是去救他的。'));
     mark(); G.DLG.start(L, () => gateFight(g, done)); }
   function gateFight(g, done) { const id = SC.id, sol = ['doma_soldier', 'doma_spear_soldier', 'doma_shield_soldier'].filter(ok); G.QST.load(g.on.concat(sol)).then(() => { if (SC.id !== id) return;
       const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 260, G.H.y], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1)) + 2, out = [];
@@ -110,7 +111,7 @@
       G.UI.banner('立約殿・門前', '封務眾 ' + g.on.map(k => R[k].n).join('、'));
       const chk = () => { if (SC.id !== id) return; if (out.some(e => e.st !== 'dead' && G.E.includes(e))) return G.STORY.later(20, chk);
         F().fumuGate = 1; for (const k of g.on) F()['fumuG_' + k] = 1; mark(); const B = []; for (const k of g.on) B.push(...GATE[k].bye.map(l => say(l[0], l[1])));
-        B.push(say('白丸', (g.on.length > 1 ? '他們' : '他') + '不是壞人。……只是跟了一個太會一個人承擔的人。'), nar('（石階上方，立約殿的門開了一條縫。）'));
+        B.push(say('shiro', (g.on.length > 1 ? '他們' : '他') + '不是壞人。……只是跟了一個太會一個人承擔的人。'), nar('（石階上方，立約殿的門開了一條縫。）'));
         G.STORY.later(40, () => G.DLG.start(B, () => { for (const e of G.E) if (e.qid === 'c12_m4' && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; } done(); })); };
       G.STORY.later(60, chk); }); }
   /* 不插新步驟（a/text 的 c12_m4:s0、173 的由來段都綁在第 1 步）：門前還沒打完時，第 1 步暫時當成自訂步驟（fn），打完再照原本的「前往」播台詞 */

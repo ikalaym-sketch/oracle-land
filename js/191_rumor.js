@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 191_rumor.js
- * Version : r3.283.0  (2026-12-01)　新增。真結局相關支線改由夥伴轉述傳聞（S3）
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.283.0  (2026-12-01)　新增。真結局相關支線改由夥伴轉述傳聞（S3）
  * 內容    : ・5 個任務（小雪的城中一日、織女的歌、上一代巫女的遺物、天狗族的叛徒、汐音的母親）可接時，
  *             回到兩岸城或神社，帶在隊上的夥伴（依任務挑最合適的人；都沒帶就由白丸）說出聽到的消息，問要不要去看看。
  *           ・選「去看看」＝直接接下任務，接著播委託人原本的話；選「之後再說」＝照舊去找委託人也能接。每個任務只問一次。
@@ -26,7 +27,7 @@
       '漁港的人說，汐音的娘被帶走那天，有人看見了。……她會想知道。']];
   const inP = id => { const P = G.PARTY, L = P && P.slots ? P.slots() : []; return (L || []).includes(id); };
   const busy = () => G.DLG.active() || G.MENU.open || SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.DEF && G.DEF.active && G.DEF.active());
-  function lines(r) { for (const [id, who, t] of r[1]) if (inP(id)) return [say(who, t)]; return [say('白丸', r[2])]; }
+  function lines(r) { for (const [id, who, t] of r[1]) if (inP(id)) return [say(who, t)]; return [say('shiro', r[2])]; }
   function ask(r) { const q = Q.by[r[0]]; F().rum = F().rum || {}; F().rum[r[0]] = 1; G.SAVE.markDirty && G.SAVE.markDirty();
     const gl = () => { const g = q.giver; if (!g) return []; try { return (typeof g.lines === 'function' ? g.lines() : g.lines) || []; } catch (x) { return []; } };
     G.DLG.start([...lines(r), { choice: [{ label: '去看看', then: [{ do: () => { if (Q.avail(q)) { Q.start(r[0]); G.STORY.later(10, () => { const L = gl(); if (L.length) G.DLG.start(L); G.UI.banner('接下任務', q.title); }); } } }] },

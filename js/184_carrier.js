@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 184_carrier.js
- * Version : r3.266.0  (2026-11-30)　新增。調查點承載物（人／物指定）、暫用物件、第 12 章送行與動員順序、宴廳三證、任務名稱與台詞修正
+ * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 舊版    : r3.266.0  (2026-11-30)　新增。調查點承載物（人／物指定）、暫用物件、第 12 章送行與動員順序、宴廳三證、任務名稱與台詞修正
  * 內容    : ・承載物（給 61_qwave 的 sp.carrier）：
  *             吵架的兩個人＝兩個攤販站在點上；第 12 章斷權鳥居三點＝已加入的夥伴站在點旁（不看有沒有出戰，出戰中的人不重複生）。
  *           ・暫用物件（G.OBJX）：紙人五處、宵禁三處、夜市攤位、祭典攤位先用現有物件標出位置；正式圖（MAP_PROMPT_v7）到了再換。
@@ -34,10 +35,10 @@
     /* 第 3 章宴廳：三證查完才判定 */
     const g = by.c3_m2.steps.find(s => s.t === 'gather'); if (g && g.spots && g.spots.length === 3) {
       const done = () => { const s = (G.SAVE.data.qs || {}).c3_m2; return (s && s.k) || 0; };
-      const END = [say('小雪', '沒有影子、杯底的黑紙屑、喜帕上的墨味……三樣都對上了。是紙做的式神。'), say('蒼真', '有人讓紙做的東西，混成了新娘。'), say('小雪', '那真的新娘，一定不在這個廳裡。')];
+      const END = [say('xue', '沒有影子、杯底的黑紙屑、喜帕上的墨味……三樣都對上了。是紙做的式神。'), say('soma', '有人讓紙做的東西，混成了新娘。'), say('xue', '那真的新娘，一定不在這個廳裡。')];
       const VERDICT = /式神|混成了新娘|不在這個廳裡/;
       g.spots.forEach(sp => { const base = sp.lines; sp.lines = () => { const L0 = (typeof base === 'function' ? base() : base) || [], last = done() >= g.spots.length - 1, L = L0.filter(l => !(l && l.text && VERDICT.test(l.text)));
-          if (L.length < L0.length && !last) L.push(say('蒼真', '先記著。三樣都看過，再下結論。')); return last ? L.concat(END) : L; }; }); }
+          if (L.length < L0.length && !last) L.push(say('soma', '先記著。三樣都看過，再下結論。')); return last ? L.concat(END) : L; }; }); }
     /* 第 4 章任務名 */
     by.c4_m3.title = '守住壓雷符'; by.c4_m3.desc = '在雷鳴高原守住壓雷符，再決定封井或改道。';
     /* 頭目戰後收尾任務：不叫「討伐」 */
