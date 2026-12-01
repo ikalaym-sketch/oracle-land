@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.266.0  (2026-11-30)　任務台詞依步驟原本位置套用：第 5 章判案、第 7 章海崖名單與渡口、第 8 章宴席、第 9 章本尊戰後、第 10 章開箱不再掛錯步驟
+ * Version : r3.280.0  (2026-12-01)　跟隊插話只留最相關的一位（連續兩句以上依專長、本章主場挑一句；鳥居送行不刪）
+ * 舊版    : r3.266.0  (2026-11-30)　任務台詞依步驟原本位置套用：第 5 章判案、第 7 章海崖名單與渡口、第 8 章宴席、第 9 章本尊戰後、第 10 章開箱不再掛錯步驟
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談報告完小雪邀去後山（淡出、自動開始）；第 11 章在神社說話；G.XE
  * 舊版    : r3.164.0  (2026-11-27)　r3.164.0：修正——站在城裡路人旁邊時，劇情過場被換成那個路人的一句閒聊（過場裡的旗標也沒寫入）
  * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：封印檢查改成找封印石旁的小雪說話、對話時鏡頭移到封印石　r3.53.0：章末封印檢查改在後山封印石前觸發（回神社只提示、加指引）　r3.27.7：party 條件改為「在出戰位上」；還沒加入的角色才看畫面上有沒有同名 NPC（劇情登場）　r3.27.6：條件新增 joined／notjoined（夥伴已／未加入）、ending（true／storm／nameless）；原台詞函式先執行（結局計算與旗標寫入在前）再挑新台詞　r3.27.4：條件新增 gte／lt（數值：xue 小雪好感、bond 人妖羈絆）　r3.27.2：條件新增 notchoice、done、notdone　r3.27.0：保留原台詞裡的指令（夥伴加入等）　r3.26.1：選項結果台詞忽略自身抉擇條件；記錄未套用的 slot
@@ -32,10 +33,21 @@
     return true; }
   const pick = L => L.filter(l => ok(l.cond)).map(l => (l.pid ? { who: l.who || '', text: l.text, pid: l.pid } : { who: l.who || '', text: l.text }));   /* r3.266.0：保留 pid（指定半身像） */
   T.ok = ok; T.pick = pick;
+  /* r3.280.0：跟隊插話只留最相關的一位——連續兩句以上的夥伴插話，依專長關鍵字、本章主場挑一句 */
+  const KW = { shiro: /味|聞|鼻|嗅/, kuzuha: /符|術|式神|狐|幻|墨|紙/, hayate: /路|風|天上|方向|傳|飛|前頭|看前/, shion: /水|潮|河|海|浪|傷|喘|吃|喝|累/, ibaraki: /鬼|人類|酒/, yorimitsu: /鬼|刀/, takemikazuchi: /雷/, enno: /山|符|修行/ };
+  const HOST = { 2: 'shion', 3: 'kuzuha', 4: 'hayate', 5: 'ibaraki', 8: 'ibaraki', 10: 'shion' }, WEAK = /站穩|守後面|我守後|別走散|別分散/;
+  const isP = l => !!(l && l.cond && l.cond.party && l.who !== '小雪' && l.who !== '蒼真');
+  function trimParty(L, ch) { const out = []; let i = 0;
+    while (i < L.length) { if (!isP(L[i])) { out.push(L[i++]); continue; } let j = i; while (j < L.length && isP(L[j])) j++;
+      let best = L[i], bs = -9; for (let k = i; k < j; k++) { const l = L[k], id = l.cond.party, sc = (KW[id] && KW[id].test(l.text) ? 2 : 0) + (HOST[ch] === id ? 1 : 0) - (WEAK.test(l.text) ? 1 : 0); if (sc > bs) { bs = sc; best = l; } }
+      out.push(best); i = j; }
+    return out; }
+  const pickT = (L, ch) => pick(trimParty(L.filter(l => ok(l.cond)), ch));
+  T.trimParty = trimParty;
   /* ---------- 任務 slot 套用 ---------- */
   /* r3.27.0：保留原本台詞裡的指令（加入夥伴、設定旗標等），接在新台詞後面 */
   const keepDo = o => { const v = typeof o === 'function' ? o() : o; return (v || []).filter(e => e && e.do); };
-  function applyQuest(slot, L) { const p = slot.split(':'); let fn;
+  function applyQuest(slot, L) { const p = slot.split(':'); let fn; const cm = /^c(\d+)_/.exec(slot), chn = cm ? +cm[1] : 0, pick = slot.indexOf('c12_m1') === 0 ? T.pick : (X => pickT(X, chn));   /* r3.280.0：第 12 章鳥居送行不刪 */
     if (p[0] === 'doma') { const q = Q.by[p[1]]; const st = q && q.steps.find(s => s.slot === slot); if (st) { const o0 = st.lines; st.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; } return false; }
     const q = Q.by[p[0]]; if (!q) return false;
     if (p[1] === 'giver' && q.giver) { const o0 = q.giver.lines; q.giver.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; }
@@ -60,7 +72,7 @@
     return segs.length ? segs[idleI++ % segs.length] : null; }
   function rewrite(list) { const out = []; let i = 0;
     while (i < list.length) { const e = list[i];
-      if (e && e.text && !e.choice && !e.do) { const rep = e.text === xueKey ? idleSeg() : null, L = rep || (T.keys[e.text] ? pick(T.keys[e.text]) : null);
+      if (e && e.text && !e.choice && !e.do) { const rep = e.text === xueKey ? idleSeg() : null, L = rep || (T.keys[e.text] ? pickT(T.keys[e.text], G.HUB && G.HUB.cur ? G.HUB.cur() : 0) : null);
         if (L) { (T.hits = T.hits || {})[e.text] = 1; let j = i; while (j < list.length && list[j] && list[j].text && !list[j].choice && !list[j].do) j++; out.push(...L); i = j; continue; } }
       if (e && e.choice) out.push(Object.assign({}, e, { choice: e.choice.map(c => c.then ? Object.assign({}, c, { then: rewrite(c.then) }) : c) })); else out.push(e);
       i++; }
