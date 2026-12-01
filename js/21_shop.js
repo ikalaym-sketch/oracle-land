@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.278.0  (2026-12-01)　交易顯示的貨幣跟實際扣的一致（UI40）
+ * Version : r3.286.1  (2026-12-01)　店名長時分頁往右讓（原本蓋到店名）
+ * 舊版    : r3.278.0  (2026-12-01)　交易顯示的貨幣跟實際扣的一致（UI40）
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：購入頁（單價／要付／付完剩＋購買數量－n＋＋購入）；賣出頁改新版
  * 舊版    : r3.274.0  (2026-12-01)　UI v2：店舖頂列固定中字
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：購買鈕改「購入」
@@ -90,7 +91,7 @@
     const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * fs(), id = M.shop, ty = S.type(id), d = rd(), D = G.NPCD;
     button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());
     if (G.drawIcon) G.drawIcon('ui_icon_map_shop', L, T + 1, SH - 2); G.txt((S.npc ? S.npc.name + '・' : '') + D.SHOPN[ty], L + SH + 6, T + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
-    const tabs = (ty === 'tea' || ty === 'yg' ? ['購買'] : ['購買', '賣出']).concat(S.xtabs ? S.xtabs(ty) : []); let tx = L + (tabs.length > 3 ? 150 : 220) * fs(); const tEnd = Rt - 84 - 140, gp = tabs.length > 3 ? 6 : 8, tW = Math.min(tabs.length > 3 ? 62 : 92, (tEnd - tx - gp * (tabs.length - 1)) / tabs.length);   /* r3.24.0：頁籤寬度依空間縮，不壓到錢數 */
+    const tabs = (ty === 'tea' || ty === 'yg' ? ['購買'] : ['購買', '賣出']).concat(S.xtabs ? S.xtabs(ty) : []); ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; let tx = Math.max(L + (tabs.length > 3 ? 150 : 220) * fs(), L + SH + 6 + ctx.measureText((S.npc ? S.npc.name + '・' : '') + D.SHOPN[ty]).width + 14); const tEnd = Rt - 84 - 140, gp = tabs.length > 3 ? 6 : 8, tW = Math.min(tabs.length > 3 ? 62 : 92, (tEnd - tx - gp * (tabs.length - 1)) / tabs.length);   /* r3.24.0：頁籤寬度依空間縮，不壓到錢數 */
     tabs.forEach((n, i) => { const on = i === S.tab, tw = tW; ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(tx, T, tw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(tx + .5, T + .5, tw - 1, SH - 1, SH / 2); ctx.stroke();
       G.txt(n, tx + tw / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(tx, T, tw, SH, () => { S.tab = i; S.sel = 0; S.qty = 1; M.scroll.shopL = 0; }); tx += tw + (tabs.length > 3 ? 6 : 8); });
     if (G.drawIcon) G.drawIcon(ty === 'yg' ? 'item_key_jade_light' : 'ui_icon_coin', Rt - 84 - 130, T + 4, SH - 8); G.txt(ty === 'yg' ? '妖玉 ' + (d.yg || 0) : '錢 ' + d.gold, Rt - 84 - 100, T + SH / 2 + 1, 14, ty === 'yg' ? '#9fe0ef' : '#f3d98a', 'left', G.FONT, 900);

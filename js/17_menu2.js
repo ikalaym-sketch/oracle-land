@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.286.0  (2026-12-01)　測試、設定的頂列下拉標籤叫「分頁」
+ * Version : r3.286.1  (2026-12-01)　測試、設定的分頁改成一排膠囊（店舖同款），放不下先縮字、再用左右箭頭翻
+ * 舊版    : r3.286.0  (2026-12-01)　測試、設定的頂列下拉標籤叫「分頁」
  * 舊版    : r3.275.0  (2026-12-01)　勾玉頁下拉前綴「分頁」
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：按鍵頁漆木圓鍵、選中金漆放大、標題「打刀按鍵配置」、拿掉操作說明
  * 舊版    : r3.274.0  (2026-12-01)　UI v2：頂列固定中字；頁面分頁可放頂列（M.HTABS）
@@ -72,10 +73,27 @@
     if (OP) { let ox = subs.length > 1 ? x : x + 70; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; if (subs.length > 1) subs.forEach(([lab]) => { ox += ctx.measureText(lab).width + 34; });
       ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(ox + 2, T + 6, 1, SH - 12); ox += 12;   // 分隔線
       const L2 = OP.list(), cur = OP.get(), dw = Math.max(90, Math.min(150 * fs(), Rt - 96 - ox));   /* r3.273.1：子選項改成下拉選單（介面上不攤開一排） */
-      if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : /^(勾玉|測試|設定)$/.test(page) ? '分頁' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
+      if (/^(測試|設定)$/.test(page)) capsRow(page, L2.map(q => q[0]), cur, j => OP.set(j), ox, Rt - 96, T, SH);   /* r3.286.1：測試、設定的分頁改成跟店舖一樣的一排膠囊（不用下拉） */
+      else if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : page === '勾玉' ? '分頁' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
     } finally { G.FS = FS0; }
     const top = T + SH + 10, U = G.UIV2; if (U) U.run(() => M.PAGE[page](x, top, w, B - top)); else M.PAGE[page](x, top, w, B - top);
   };
+
+  /* r3.286.1：一排膠囊分頁（店舖同款：深底金框、選中褐底）。放不下時先縮字（最小 10），再放不下就左右箭頭翻 */
+  const CAPO = {};
+  function capsRow(key, labs, cur, set, x0, x1, T, SH) { const hit = M.ui.hit, gap = 6; let sz = 13, pad = 26, ws;
+    const meas = () => { ctx.font = `800 ${sz}px ${G.FONT}`; ws = labs.map(l => ctx.measureText(l).width + pad); return ws.reduce((a, b) => a + b, 0) + gap * (labs.length - 1); };
+    while (meas() > x1 - x0 && (sz > 10 || pad > 16)) { if (pad > 16) pad -= 2; else sz--; }
+    const over = meas() > x1 - x0, AW = 24; let st = Math.max(0, Math.min(CAPO[key] || 0, labs.length - 1));
+    if (over) { if (cur < st) st = cur; let used = 0, last = st; for (let j = st; j < labs.length; j++) { if (used + ws[j] > x1 - x0 - 2 * (AW + gap)) break; used += ws[j] + gap; last = j; } if (cur > last) { st += cur - last; } }
+    CAPO[key] = st; let sx = x0 + (over ? AW + gap : 0), xe = x1 - (over ? AW + gap : 0);
+    const arrow = (ax, t, f, on) => { ctx.fillStyle = 'rgba(30,22,26,.9)'; G.rr(ax, T + 4, AW, SH - 8, 6); ctx.fill(); G.txt(t, ax + AW / 2, T + SH / 2 + 1, 14, on ? C.gold : 'rgba(227,194,122,.3)', 'center', G.FONT, 900); if (on) hit(ax, T, AW, SH, f); };
+    if (over) { arrow(x0, '‹', () => { CAPO[key] = Math.max(0, st - 1); }, st > 0); }
+    let lastShown = st - 1; for (let j = st; j < labs.length; j++) { const sw = ws[j]; if (sx + sw > xe + 0.5) break; const on = j === cur;
+      ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1; G.rr(sx + .5, T + .5, sw - 1, SH - 1, SH / 2); ctx.stroke();
+      G.txt(labs[j], sx + sw / 2, T + SH / 2 + 1, sz, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(sx, T, sw, SH, () => set(j)); sx += sw + gap; lastShown = j; }
+    if (over) arrow(x1 - AW, '›', () => { CAPO[key] = Math.min(labs.length - 1, st + 1); }, lastShown < labs.length - 1); }
+  M.capsRow = capsRow;
 
   /* ---------- 按鍵配置 ---------- */
   const KEYDEF = { atk: ['斬', '普攻'], c1: ['招1', '招式鍵 1'], c2: ['招2', '招式鍵 2'], c3: ['招3', '招式鍵 3'], m1: ['身1', '身法 1'], m2: ['身2', '身法 2'], skA: ['技A', '技能 A'], skB: ['技B', '技能 B'], ult: ['奧', '奧義'] };
