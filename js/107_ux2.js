@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.291.0  (2026-12-01)　任務頁分類多「神諭之地記」（轉生過才有）
+ * Version : r3.291.1  (2026-12-01)　任務分類改成頂列膠囊（含神諭之地記），不用下拉
+ * 舊版    : r3.291.0  (2026-12-01)　任務頁分類多「神諭之地記」（轉生過才有）
  * 舊版    : r3.284.0  (2026-12-01)　拿掉任務頁的古約分頁（改成文也的對話選項）
  * 舊版    : r3.283.0  (2026-12-01)　任務頁新增「古約」分頁
  * 舊版    : r3.277.1  (2026-12-01)　劇情章節的主線也列進任務（任務頁、右上面板）
@@ -50,7 +51,10 @@
     if (tab[0] === 'book' && G.BOOK) { const top = ty0(y, TH); G.BOOK.page(x, top, w, y + h - top - 6); }
     const bx0 = x + 216, tw = Math.min(118, (w - 228 - 24) / 5), ty = y + 8;   /* 分頁放在「自動追蹤／關閉指引」右邊同一列 */
     const labs = TABS.map(([k, n, f]) => k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length)), ci = TABS.indexOf(tab);   /* r3.274.1：分類改下拉選單（介面上不攤開一排） */
-    if (G.UIV2) G.UIV2.dropdown('qtab', bx0, ty, Math.min(170, w - 228), TH, '分類', labs, ci, i => { d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); }); };
+    QL = labs; };   /* r3.291.1：分類改成頂列一排膠囊（M.OPTS['任務']，17 的 capsRow），不再用下拉 */
+  let QL = null;
+  M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length), '#e3c27a']); },
+    get: () => { tabsNow(); const d = G.RPG.d(), i = TABS.findIndex(t => t[0] === d.qtab); return i < 0 ? 0 : i; }, set: i => { const d = G.RPG.d(); d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); } };
 })();
 /* ---------- r3.277.1：劇情章節（第 1 章等用劇情腳本推進、沒有任務資料）的主線也列進任務 ----------
  * 沒有其他進行中的主線、且劇情有目標時，掛一筆「主線」任務（story_main）：任務頁、右上面板都看得到；不會算進已完成。

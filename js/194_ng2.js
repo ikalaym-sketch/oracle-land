@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.290.0  (2026-12-01)　接入「雪的歸來」美術：雪／道滿站像（待機、說話、祈禱）、含淚半身像、劇情插畫 4 張（點一下繼續）、全裂的封印石（回憶）、寶珠與三神器浮在陣中央
+ * Version : r3.291.1  (2026-12-01)　晴明召喚禍津日時：陣眼上方顯示寶珠，左右顯示天脈、地脈；主角站到陣外讓鏡頭照到
+ * 舊版    : r3.290.0  (2026-12-01)　接入「雪的歸來」美術：雪／道滿站像（待機、說話、祈禱）、含淚半身像、劇情插畫 4 張（點一下繼續）、全裂的封印石（回憶）、寶珠與三神器浮在陣中央
  * 舊版    : r3.288.0  (2026-12-01)　第 3 段：出雲布陣、禍津日決戰（10 倍血、半血對話＋道摩助戰＋第二形態回滿、70／30％ 叫出兩隻影子、每 20 秒精英）、三神器光柱、泛黃回憶、雪的歸來約 40 句、結局旁白、神社常駐雪與道滿（10 組對話輪替）
  * 舊版    : r3.287.0  (2026-12-01)　第 2 段：十一位看守者交玉（站在各章頭目圖、進圖不開打不刷怪、菁英 3／5／7 波）、取玉期間妖怪全菁英（血量 ×2、攻擊 ×1.5）、後山道摩與命玉珠心（7 波）
  * 舊版    : r3.286.0  (2026-12-01)　砂狐分頁改叫「神器喚醒」只留一句話；條件到了出雲飛來紙鶴（役小角／白丸）
@@ -264,7 +265,7 @@
       if (mem) { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = 'rgba(150,110,60,.85)'; c.fillRect(0, 0, G.LW, G.LH); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(235,205,160,.55)'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
       return r; }; })();
   /* r3.290.0：劇情插畫（a/end/ng2_0N.webp）：全畫面淡入、慢慢推近、下方一句旁白；點一下或 6 秒後繼續（播放時遊戲暫停） */
-  let cg = null, orbit = 0;
+  let cg = null, orbit = 0, rit = 0;
   const CGK = k => 'cg_' + k; ['ng2_01', 'ng2_02', 'ng2_03', 'ng2_04'].forEach(k => { NG2['_pre_' + k] = () => { if (!G.IMG[CGK(k)]) G.ASSET.img(CGK(k), 'a/end/' + k + '.webp?v=' + G.VER).catch(() => 0); }; });
   function showCG(k, cap, cb) { NG2['_pre_' + k](); cg = { k, cap, cb, t: 0 }; }
   NG2.showCG = showCG;
@@ -303,7 +304,18 @@
     ['安倍晴明', '把它們放進陣裡。天之脈、地之脈，放在兩邊。'], ['安倍晴明', '小角。'], ['役小角', '知道。'], ['', '（役小角雙手合印。十二顆玉一顆顆浮起，繞著珠心轉。）'],
     ['安倍晴明', '天之脈、地之脈，加上寶珠……開門！'], ['役小角', '給我——開！'], ['', '（陣的正中央裂開一道黑縫，從裡面伸出一隻巨大的手。）'], ['安倍晴明', '來了。這就是牠的本體。'],
     ['禍津日', '……是誰。是誰把我叫醒的。'], ['蒼真', '是我們。這次，你不用再回去睡了。']]);
-  NG2.ritual = function () { if (busy()) return; G.DLG.start(RIT(), boss); };
+  const sei = () => G.NPC.find(o => o.name === '安倍晴明' && o.x > -999);   /* 本圖的晴明（隱藏線的像或原本的 NPC 都算） */
+  NG2.ritual = function () { if (busy()) return; rit = 1; const sm = sei(); if (sm) { G.H.x = sm.x - G.HERO_H * SC.depth(sm.y) * 2.3; G.H.y = sm.y + 20; G.H.face = 1; }   /* 主角站到陣外，鏡頭照到法陣、天地兩脈和寶珠 */ G.DLG.start(RIT(), () => { boss(); G.STORY.later(90, () => { rit = 0; }); }); };
+  /* r3.291.1：布陣召喚時，天之脈、地之脈的力量浮在陣的兩側，寶珠（十二顆玉＋珠心）浮在中央；召出禍津日後散去 */
+  (function hkRit() { if (!G.drawLoot) return setTimeout(hkRit, 50); const dl0 = G.drawLoot; G.drawLoot = function () { dl0.apply(this, arguments); if (!rit || SC.id !== MAP) return;
+      const c = G.ctx, d = SC.def, sm = sei(), ct = sm ? [sm.x - 40, sm.y + 10] : ((d.nodes && d.nodes.center) || [d.w / 2, d.h / 2]), s = SC.depth(ct[1]), HHs = G.HERO_H * s, t = G.t, cx = ct[0] + 40, cy = ct[1] - 10 - HHs * 0.7;
+      const img = (k, x, y, sc, a) => { const im = oimg(k); if (!im.complete || !im.naturalWidth) return; const w = im.naturalWidth * sc, h = im.naturalHeight * sc; c.globalAlpha = a; c.drawImage(im, x - w / 2, y - h / 2, w, h); c.globalAlpha = 1; };
+      const glow = (x, y, r, col) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+      c.save(); c.translate(cx, ct[1] - 10); c.scale(1, 0.35); c.strokeStyle = `rgba(255,220,150,${0.35 + 0.2 * Math.sin(t * 0.08)})`; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, HHs * 2.2, 0, 6.283); c.stroke(); c.beginPath(); c.arc(0, 0, HHs * 1.6, 0, 6.283); c.stroke(); c.restore();   /* 地上的陣 */
+      c.save(); const b1 = Math.sin(t * 0.06) * HHs * 0.06, b2 = Math.sin(t * 0.06 + 2) * HHs * 0.06;
+      glow(cx - HHs * 1.4, cy + b1, HHs * 0.6, '190,225,255'); img('item_leyline_ten', cx - HHs * 1.4, cy + b1, HHs * 0.55 / 128, 1);
+      glow(cx + HHs * 1.4, cy + b2, HHs * 0.6, '255,150,90'); img('item_leyline_chi', cx + HHs * 1.4, cy + b2, HHs * 0.55 / 128, 1);
+      glow(cx, cy - HHs * 0.55, HHs * 0.8, '255,235,170'); img('obj_hoju_whole', cx, cy - HHs * 0.55 + Math.sin(t * 0.05) * HHs * 0.04, HHs / 256, 1); c.restore(); }; })();
   let FT = null;
   function boss() { const B = G.BOSS, want = SC.id; G.UI.toast('強大的氣息逼近了……');
     Promise.all([B.load('omagatsuhi'), B.load('doma'), B.load('h_katashiro'), B.load('h_chigaeshi'), G.ASSET.enemies(['kagemusha'].concat(foes()))]).then(() => { if (SC.id !== want) return;
