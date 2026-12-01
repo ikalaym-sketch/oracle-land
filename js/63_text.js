@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
+ * Version : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
+ * 舊版    : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
  * 舊版    : r3.280.0  (2026-12-01)　跟隊插話只留最相關的一位（連續兩句以上依專長、本章主場挑一句；鳥居送行不刪）
  * 舊版    : r3.266.0  (2026-11-30)　任務台詞依步驟原本位置套用：第 5 章判案、第 7 章海崖名單與渡口、第 8 章宴席、第 9 章本尊戰後、第 10 章開箱不再掛錯步驟
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：後日談報告完小雪邀去後山（淡出、自動開始）；第 11 章在神社說話；G.XE
@@ -32,12 +33,12 @@
     if (c.gte) for (const k in c.gte) if (!((Q[k] ? Q[k]() : 0) >= c.gte[k])) return false;   /* r3.27.4：數值 ≥ */
     if (c.lt) for (const k in c.lt) if (!((Q[k] ? Q[k]() : 0) < c.lt[k])) return false;   /* r3.27.4：數值 < */
     return true; }
-  const pick = L => L.filter(l => ok(l.cond)).map(l => (l.pid ? { who: l.who || '', text: l.text, pid: l.pid } : { who: l.who || '', text: l.text }));   /* r3.266.0：保留 pid（指定半身像） */
+  const pick = L => (G.ID && G.ID.norm ? G.ID.norm(L) : L).filter(l => ok(l.cond)).map(l => (l.pid ? { who: l.who || '', text: l.text, pid: l.pid } : { who: l.who || '', text: l.text }));   /* r3.266.0：保留 pid（指定半身像） */
   T.ok = ok; T.pick = pick;
   /* r3.280.0：跟隊插話只留最相關的一位——連續兩句以上的夥伴插話，依專長關鍵字、本章主場挑一句 */
   const KW = { shiro: /味|聞|鼻|嗅/, kuzuha: /符|術|式神|狐|幻|墨|紙/, hayate: /路|風|天上|方向|傳|飛|前頭|看前/, shion: /水|潮|河|海|浪|傷|喘|吃|喝|累/, ibaraki: /鬼|人類|酒/, yorimitsu: /鬼|刀/, takemikazuchi: /雷/, enno: /山|符|修行/ };
   const HOST = { 2: 'shion', 3: 'kuzuha', 4: 'hayate', 5: 'ibaraki', 8: 'ibaraki', 10: 'shion' }, WEAK = /站穩|守後面|我守後|別走散|別分散/;
-  const isP = l => !!(l && l.cond && l.cond.party && l.who !== '小雪' && l.who !== '蒼真');
+  const isP = l => { const w = G.WN ? G.WN(l) : l && l.who; return !!(l && l.cond && l.cond.party && w !== '小雪' && w !== '蒼真'); };
   function trimParty(L, ch) { const out = []; let i = 0;
     while (i < L.length) { if (!isP(L[i])) { out.push(L[i++]); continue; } let j = i; while (j < L.length && isP(L[j])) j++;
       let best = L[i], bs = -9; for (let k = i; k < j; k++) { const l = L[k], id = l.cond.party, sc = (KW[id] && KW[id].test(l.text) ? 2 : 0) + (HOST[ch] === id ? 1 : 0) - (WEAK.test(l.text) ? 1 : 0); if (sc > bs) { bs = sc; best = l; } }
@@ -61,7 +62,7 @@
       const o0 = st.opts[+o[1]].lines; st.opts[+o[1]].lines = () => { const k = keepDo(o0); return pick(L2).concat(k); }; return true; }
     if (sp && st.spots && st.spots[+sp[1]]) { const o0 = st.spots[+sp[1]].lines; st.spots[+sp[1]].lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; }
     return false; }
-  function load(d) { let a = 0, k = 0; T.miss = T.miss || []; for (const s of d.slots || []) { if (!s || !s.slot || !Array.isArray(s.lines) || !s.lines.length) continue; T.slots[s.slot] = s;
+  function load(d) { let a = 0, k = 0; T.miss = T.miss || []; for (const s of d.slots || []) { if (!s || !s.slot || !Array.isArray(s.lines) || !s.lines.length) continue; if (G.ID && G.ID.norm) G.ID.norm(s.lines); T.slots[s.slot] = s;   /* r3.306.3：台詞檔改用人物編號，載入時換回顯示名 */
       if (/^(c\d+_|doma:)/.test(s.slot)) { if (applyQuest(s.slot, s.lines)) a++; else T.miss.push(s.slot); }
       else if (/^(06_|52_|11_)/.test(s.slot) && s.key) { T.keys[s.key] = s.lines; k++; } }
     T.loaded.push(d.ch); return a + '/' + k; }
@@ -134,7 +135,7 @@
   let bch = 0; const base = {};
   function banterSync() { const c = Math.min(12, G.HUB.cur()), B = G.BANTER; if (!B || !B.LINES || c === bch) return; bch = c;
     for (const id in PN) { const Ls = B.LINES[id]; if (!Ls) continue; if (!base[id]) base[id] = (Ls.idle || []).slice(); const extra = [];
-      for (let k = 1; k <= c; k++) { const s = T.slots['party_talk:' + id + ':ch' + String(k).padStart(2, '0')]; if (s) for (const l of s.lines) if (l.who === PN[id] && l.text.length <= 30) extra.push(l.text); }
+      for (let k = 1; k <= c; k++) { const s = T.slots['party_talk:' + id + ':ch' + String(k).padStart(2, '0')]; if (s) for (const l of s.lines) if ((G.WN ? G.WN(l) : l.who) === PN[id] && l.text.length <= 30) extra.push(l.text); }
       Ls.idle = base[id].concat(extra.slice(-24)); } }
   const be0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { be0(id); try { banterSync(); } catch (e) {} };
   /* ---------- 開機載入 ---------- */
