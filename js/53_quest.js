@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.302.0  (2026-12-01)　任務對話步驟可設條件（need／lack）
+ * Version : r3.305.1  (2026-12-01)　封印門：劇情目標不算開門條件（修：主線都做完門還關著）；門標記左移；任務欄顯示還缺哪段
+ * 舊版    : r3.302.0  (2026-12-01)　任務對話步驟可設條件（need／lack）
  * 舊版    : r3.283.0  (2026-12-01)　任務第一步也能 skip
  * 舊版    : r3.277.1  (2026-12-01)　沒有地點的任務不顯示「｜地名」
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：上方選項固定中字
@@ -195,7 +196,7 @@
     return { text: text + where }; };
 
   /* ---------- 封印門 ---------- */
-  Q.gateNeed = function (c) { const L = Q.L.filter(q => q.main && q.ch === c && !q.postBoss); const left = L.filter(q => !Q.isDone(q.id)); return { all: L.length, left }; };
+  Q.gateNeed = function (c) { const L = Q.L.filter(q => q.main && q.ch === c && !q.postBoss && q.id !== 'story_main');   /* r3.305.1：劇情目標（107 的 story_main）只是顯示用、永遠不會完成，不算開門條件 */ const left = L.filter(q => !Q.isDone(q.id)); return { all: L.length, left }; };
   const on0 = WD.onEnter; WD.onEnter = function (id) { const d = G.D.scenes[id], c = HUB.chOf(id);
     if (d && d.boss && c && id === HUB.bossOf(c) && !F()['boss_' + id]) { const g = Q.gateNeed(c);
       if (g.all && g.left.length) { const b = d.boss; d.boss = null; try { on0.call(this, id); } finally { d.boss = b; }
@@ -205,7 +206,8 @@
       for (const e of G.E) if (e.boss && !e._mod) { e._mod = 1; if (m.hp) e.hp = e.hpMax = Math.round(e.hpMax * m.hp); if (m.atk) e.atk = Math.round(e.atk * m.atk); }
       if (m.msg) G.UI.toast(m.msg); }, 2600);
     return r; };
-  function gateMark() { const g = Q.gate; if (!g || g.id !== SC.id) return; const d = SC.def, n = (d.nodes || {}).center || d.start, p = SC.snap ? SC.snap(n[0] + 200, n[1], 'open', 160) || n : n;
+  Q.gateText = () => { const g = Q.gate; if (!g || g.id !== SC.id) return ''; const L = Q.gateNeed(g.c).left; return L.length ? '封印門還關著：還缺「' + L.map(q => q.title).join('」「') + '」' : '封印門：可以打開了'; };
+  function gateMark() { const g = Q.gate; if (!g || g.id !== SC.id) return; const d = SC.def, n = (d.nodes || {}).center || d.start, p = SC.snap ? SC.snap(n[0] + 40, n[1], 'open', 160) || n : n;   /* r3.305.1：往左移，避開右下技能鍵 */
     const m = { id: 'gate', x: p[0], y: p[1], label: '封印門', kind: 'look', run() { const need = Q.gateNeed(g.c);
       if (need.left.length) G.DLG.start([say('小雪', '（封印的紋路還很亮……）這扇門，現在還打不開。'), say('蒼真', '還缺：' + need.left.map(q => q.title).join('、'))]);
       else G.DLG.start([say('白丸', '紋路暗下去了……裡面的東西，在等我們。'), act(() => { Q.gate = null; HUB.marks = HUB.marks.filter(k => k !== m); delete G.SC.lock.east; on0.call(WD, SC.id); })]); } };

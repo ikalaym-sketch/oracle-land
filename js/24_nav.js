@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.277.1  (2026-12-01)　調查範圍縮小、跟著景深
+ * Version : r3.305.1  (2026-12-01)　封印門關著時，任務欄寫出還缺的主線
+ * 舊版    : r3.277.1  (2026-12-01)　調查範圍縮小、跟著景深
  * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：場景可標記不放祈願石
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：兩岸城不畫舊像素立牌
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：畫面邊緣出口箭頭改由右上面板的出口列顯示
@@ -74,7 +75,7 @@
   const tg0 = G.STORY.target.bind(G.STORY);
   G.STORY.target = function () { const t = tg0(); if (t) return t; const p = fwd(); if (!p) return null; const pt = exitPt(p); return { x: pt.x, y: pt.y, label: nm(p.to) }; };
   const ob0 = G.STORY.objective.bind(G.STORY);
-  G.STORY.objective = function () { const o = ob0(); if (o) return o; const p = fwd(); if (p) return '往東前進：' + nm(p.to); if (SC.lock.east && G.WORLD.is(SC.id)) return SC.lock.east; return ''; };
+  G.STORY.objective = function () { const o = ob0(); if (o) return o; const p = fwd(); if (p) return '往東前進：' + nm(p.to); if (SC.lock.east && G.WORLD.is(SC.id)) return (G.QST && G.QST.gateText && G.QST.gateText()) || SC.lock.east; return ''; };
   /* ---------- 物件 ---------- */
   const N = G.NAV = { list: [] };
   const BRK = { village: ['break_village_crate', 'break_village_barrel', 'break_village_jar', 'break_village_bamboo_fence'], shrine: ['break_shrine_crate', 'break_shrine_barrel', 'break_shrine_jar', 'break_shrine_bamboo_fence'],
