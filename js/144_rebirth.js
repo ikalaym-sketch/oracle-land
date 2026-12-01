@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.284.0  (2026-12-01)　伊邪那美依這一輪的結局說不同的話；真結局且道摩存活才提示下一輪的契機
+ * Version : r3.285.0  (2026-12-01)　轉生時記下「聽過伊邪那美的提示」（第二輪隱藏線「雪的歸來」的開啟條件）
+ * 舊版    : r3.284.0  (2026-12-01)　伊邪那美依這一輪的結局說不同的話；真結局且道摩存活才提示下一輪的契機
  * 舊版    : r3.283.0  (2026-12-01)　真結局且道摩存活：伊邪那美提示下一輪的契機
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 舊版    : r3.277.0  (2026-12-01)　伊邪那美台詞重寫（跟寶珠、被忘記的故事接上），拿掉第幾次轉生
@@ -116,7 +117,8 @@
   function doRebirth() { const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
     for (const id in (od.comp || {})) { if (HIDDEN.includes(id)) continue; try { pb[id] = PY && PY.earned ? PY.earned(id) : 0; } catch (e) {} }
     G.SAVE.newGame(); const s = S(); s.rpg = G.RPG.fresh(); const d = s.rpg, f = s.flags;
-    s.rb = { n: ((old.rb && old.rb.n) || 0) + 1, pb, hist: ((old.rb && old.rb.hist) || []).concat([[Date.now(), DIF, [...SEL]]]) };
+    s.rb = { n: ((old.rb && old.rb.n) || 0) + 1, pb, hist: ((old.rb && old.rb.hist) || []).concat([[Date.now(), DIF, [...SEL]]]),
+      hint: (old.rb && old.rb.hint) || (old.flags && old.flags.ending === 'true' && old.flags.domaGave) ? 1 : 0, ng2: (old.rb && old.rb.ng2) || 0 };   /* r3.285.0：聽過伊邪那美的提示（第二輪隱藏線用） */
     s.gdiff = DIF; f.runMin = DIF; for (const k in (old.flags || {})) if (/^clear_/.test(k) || k === 'gameClear') f[k] = old.flags[k];
     for (const id of HIDDEN) if (old.flags && old.flags['join_' + id]) { f['join_' + id] = 1; if (od.comp && od.comp[id]) d.comp[id] = od.comp[id]; }
     if (old.yaff) s.yaff = old.yaff; if (old.leon) s.leon = old.leon; if (old.ygift) s.ygift = old.ygift;

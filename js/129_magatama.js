@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
+ * Version : r3.285.0  (2026-12-01)　身上有三神器時，掉勾玉有 15% 另外多掉 1 顆未淨化勾玉（給砂狐升級真・三神器用）
+ * 舊版    : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
  * 舊版    : r3.277.0  (2026-12-01)　勾玉解封改成支線「砂狐的研究」（經過砂狐身邊會叫住你、交 100 顆未淨化勾玉）；拿到未淨化勾玉不提示去找誰；小雪不處理勾玉
  * 舊版    : r3.276.0  (2026-12-01)　勾玉解封、淨化改到砂狐（珍品屋「勾玉研究」分頁）；小雪不再處理
  * 舊版    : r3.275.0  (2026-12-01)　共鳴／玉銘只留在勾玉頁；分頁改頂列下拉
@@ -121,6 +122,7 @@
     for (let j = 0; j < n; j++) { const pool = (Math.random() < sp ? SPK : BASEA).filter(k => k !== main && !A.some(a => a[0] === k)); if (!pool.length) break; A.push([pick(pool), Math.round(rnd(0.8, 1.2) * 100) / 100]); }
     return A; }
   function give(g, quiet) { const m = data();
+    if (m.on && G.NG2 && G.NG2.own() && Math.random() < 0.15) { m.unN = (m.unN || 0) + 1; if (!quiet) G.UI.toast('獲得未淨化勾玉'); }   /* r3.285.0：身上有三神器時，混著掉未淨化勾玉（給砂狐升級神器用） */
     if (!m.on) { if (m.un.length < CAP) m.un.push(g); if (!quiet) G.UI.toast('獲得未淨化勾玉'); }
     else if (m.inv.length >= CAP) { const n = dustOf(g); m.dust += n; G.UI.toast('玉匣已滿，' + gName(g) + ' 自動分解：玉屑 +' + n); }
     else { m.inv.push(g); if (!quiet) G.UI.toast('獲得 ' + gName(g) + '（' + TN[g.t] + '階・' + R.QUAL[g.q].n + '）' + (g.m ? '・玉銘 ' + INSB[g.m][2] : '')); }
