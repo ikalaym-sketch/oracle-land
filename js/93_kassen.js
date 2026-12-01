@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.296.0  (2026-12-01)　軍備成長說明改白話（每升一級：…／每 3 級開戰多強化一次：…）
+ * Version : r3.297.0  (2026-12-01)　出兵欄一次 3 種＋「下一批」切換（槍盾弓／鐵砲忍者武者），未解鎖顯示鎖頭、點了提示解鎖方式；拿掉「編成」
+ * 舊版    : r3.296.0  (2026-12-01)　軍備成長說明改白話（每升一級：…／每 3 級開戰多強化一次：…）
  * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過合戰事件
  * 舊版    : r3.275.1  (2026-12-01)　軍奉行軍備改和紙、漆木鈕；改在所有 HUD 之後畫
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：月夜城精英由封務眾帶隊（第 3 波朱鷺、第 6 波鐵藏、第 8 波玄朔護大將）
@@ -116,7 +117,9 @@
   const ORD = { fix: { n: '全修', cd: 0 }, rain: { n: '箭雨', cd: 60 }, rally: { n: '鼓舞', cd: 75 }, aid: { n: '援軍', cd: 120 } };
   const unlocked = k => P() >= UNIT[k].p || !!(KS().book || {})[k] || (G.CHEAT && G.CHEAT.on.map);
   const selDefault = () => { const L = UK.filter(unlocked); return L.slice(0, 4); };
-  const sel = () => { const s = KS(); let L = (s.sel || []).filter(k => UNIT[k] && unlocked(k)); for (const k of selDefault()) if (L.length < 4 && !L.includes(k)) L.push(k); return L.slice(0, 4); };
+  /* r3.297.0：出兵欄一次 3 種，「下一批」切換（槍盾弓／鐵砲忍者武者）；未解鎖顯示鎖頭。取代「編成」換格 */
+  const sel = () => { const n = Math.ceil(UK.length / 3); K.pg = ((K.pg || 0) % n + n) % n; return UK.slice(K.pg * 3, K.pg * 3 + 3); };
+  const sel0 = () => { const s = KS(); let L = (s.sel || []).filter(k => UNIT[k] && unlocked(k)); for (const k of selDefault()) if (L.length < 4 && !L.includes(k)) L.push(k); return L.slice(0, 4); };
 
   /* ---------- 圖：x2 圖集直接畫（UI 用螢幕像素） ---------- */
   const fr2 = (atl, n, i) => { const u = VX.x2(atl); const r = u && u.fx && u.fx[n]; if (!r) return null; return [u, r.f[Math.min(r.f.length - 1, i || 0)], r.f.length]; };
@@ -549,14 +552,17 @@
         for (const q of T) { q.ord = k; if (k === 'hold') { q.hx = H.x; q.hy = H.y; } } G.UI.toast(sn + '：' + ON[k] + (k === 'hold' ? '（守住目前位置）' : k === 'back' ? '（回本陣補血）' : '')); }, cur === k)); }
     /* 中排：出兵（強化模式＝升級該兵種） */
     const sz = 42, y = py + 36;
-    L.forEach((k, j) => { const U = UNIT[k], x = px + 8 + j * 52, cd = c.cdU[k] || 0, ul = ulv(c, k), uc = uCost(ul), ok = up ? (ul < UMAX && c.rice >= uc) : (c.rice >= U.cost && cd <= 0);
+    c.edit = false;
+    { const x = px + 8 + 3 * 52, n = Math.ceil(UK.length / 3); ctx.fillStyle = 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+      G.txt('⇄', x + sz / 2, y + sz / 2 + 1, 18, '#f3d98a', 'center', G.FONT_S, 900); G.txt('下一批 ' + (K.pg + 1) + '/' + n, x + sz / 2, y + sz + 7, 10, '#f3d98a', 'center', G.FONT, 800); btn(x, y, sz, sz, () => { K.pg = (K.pg + 1) % n; }); }
+    L.forEach((k, j) => { const U = UNIT[k], x = px + 8 + j * 52, cd = c.cdU[k] || 0, ul = ulv(c, k), uc = uCost(ul), lk = !unlocked(k), ok = !lk && (up ? (ul < UMAX && c.rice >= uc) : (c.rice >= U.cost && cd <= 0));
       ctx.fillStyle = c.edit ? 'rgba(120,80,30,.9)' : up ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2 - 3, 0, 6.283); ctx.clip(); icon(U.ico, x + 3, y + 3, sz - 6, sz - 6, ok || c.edit ? 1 : 0.4);
+      ctx.save(); ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2 - 3, 0, 6.283); ctx.clip(); icon(U.ico, x + 3, y + 3, sz - 6, sz - 6, ok ? 1 : lk ? 0.25 : 0.4); if (lk) G.txt('🔒', x + sz / 2, y + sz / 2 + 1, 16, '#f3e8d2', 'center');
       if (cd > 0 && !up) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * cd / U.cd); ctx.fill(); } ctx.restore();
       ctx.strokeStyle = ok ? (up ? 'rgba(140,200,255,.9)' : 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke();
       if (ul) { ctx.fillStyle = 'rgba(30,60,110,.95)'; G.rr(x + sz - 16, y - 4, 22, 14, 7); ctx.fill(); G.txt('+' + ul, x + sz - 5, y + 3, 9, '#cfe6ff', 'center', G.FONT, 900); }
-      G.txt(c.edit ? U.n.replace('足輕', '') : up ? (ul >= UMAX ? '滿' : '▲' + uc) : U.n.replace('足輕', '') + ' ' + U.cost, x + sz / 2, y + sz + 7, 10, up ? '#9fd0ff' : c.rice >= U.cost ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800);
-      btn(x, y, sz, sz, () => { if (c.edit) { const pool = UK.filter(q => unlocked(q) && (q === k || !L.includes(q))); const nx = pool[(pool.indexOf(k) + 1) % pool.length]; const s = KS(); s.sel = L.slice(); s.sel[j] = nx; G.SAVE.markDirty(); }
+      G.txt(lk ? U.n.replace('足輕', '') : up ? (ul >= UMAX ? '滿' : '▲' + uc) : U.n.replace('足輕', '') + ' ' + U.cost, x + sz / 2, y + sz + 7, 10, up ? '#9fd0ff' : c.rice >= U.cost ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800);
+      btn(x, y, sz, sz, () => { if (lk) { G.UI.toast(U.n + '：第 ' + U.p + ' 章解鎖，或在軍備・合戰商店買兵種書'); return; } if (c.edit) { const pool = UK.filter(q => unlocked(q) && (q === k || !L.includes(q))); const nx = pool[(pool.indexOf(k) + 1) % pool.length]; const s = KS(); s.sel = L.slice(); s.sel[j] = nx; G.SAVE.markDirty(); }
         else if (up) upU(c, k); else dispatch(c, k); }); });
     const alive = c.units.filter(u => u.hp > 0).length, rx = px + 8 + 4 * 52;
     G.txt('兵 ' + alive + '/' + CAP(), rx, y + 8, 11, '#cfe0f5', 'left', G.FONT, 800); G.txt('糧 ' + c.rice, rx, y + 24, 11, '#f3d98a', 'left', G.FONT, 800);
@@ -573,7 +579,7 @@
         if (I) { G.txt(I.c, x + 13, y3 + 14, 14, I.col, 'center', G.FONT_S, 900); btn(x, y3, 26, 26, () => useItem(c, j)); } } }
     phaseBar(c, cx, top); bossBar(c); }
   function phaseBar(c, cx, top) { const y = top + 32, L = [];
-    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.edit ? '完成' : '編成', () => { c.edit = !c.edit; }, c.edit]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限守家：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般守家：守住 8 波'); }, c.endless]); }
+    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限守家：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般守家：守住 8 波'); }, c.endless]); }
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);
     if (c.ph === 'prep' || c.ph === 'rest') L.push(['軍備', () => { K.menu = { k: 'bugyo', tab: 0 }; }]);
     if (c.endless && c.wave >= 8 && c.ph === 'rest') L.push(['收兵領賞', () => finishK(c, true, '收兵・撐到第 ' + c.wave + ' 波')]);
