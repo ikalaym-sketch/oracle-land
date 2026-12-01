@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.293.1  (2026-12-01)　名牌只對準這個點自己的人（同名優先、其次最近），不再跳到旁邊最高的人頭上
+ * Version : r3.302.0  (2026-12-01)　NPC 台詞可依城的階段替換（G.NPCOVR）
+ * 舊版    : r3.293.1  (2026-12-01)　名牌只對準這個點自己的人（同名優先、其次最近），不再跳到旁邊最高的人頭上
  * 舊版    : r3.277.1  (2026-12-01)　NPC 對話範圍縮小、跟著景深
  * 舊版    : r3.266.1  (2026-11-30)　夥伴圖集當路人用時大小跟出戰一樣
  * 舊版    : r3.265.0  (2026-11-30)　記錄 NPC 實際頭頂（n._top）＋G.markTop：名牌、任務記號依角色實際身高往上放
@@ -164,6 +165,7 @@
   function endConv() { const c = AM.conv; if (!c) return; for (const n of [c.a, c.b]) { n.speaking = false; n.mate = null; if (n.st === 'talk' || n.st === 'meet') { n.st = 'idle'; n.t = 60 + Math.random() * 120; } } AM.conv = null; }
   /* ---------- 點擊對話 ---------- */
   function talkLines(n) {
+    if (G.NPCOVR) { try { const ov = G.NPCOVR(n, AM.sid); if (ov) return ov; } catch (x) {} }   /* r3.302.0：依劇情階段換的個人台詞（兩岸城復興） */
     const pool = (D.ROLE[n.role] || []).concat(D.PLACE[AM.sid] || []).filter(l => ok(l[0], l[1])).map(l => l[2]);
     if (!pool.length) return [{ who: n.name, text: '……（點點頭）' }];
     if (!n.li) n.li = 1 + Math.floor(Math.random() * pool.length); const t = pool[n.li++ % pool.length];   // 輪流出，不連續重複

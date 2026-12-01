@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.283.0  (2026-12-01)　任務第一步也能 skip
+ * Version : r3.302.0  (2026-12-01)　任務對話步驟可設條件（need／lack）
+ * 舊版    : r3.283.0  (2026-12-01)　任務第一步也能 skip
  * 舊版    : r3.277.1  (2026-12-01)　沒有地點的任務不顯示「｜地名」
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：上方選項固定中字
  * 舊版    : r3.266.0  (2026-11-30)　步驟記住原本位置（_si），插入新步驟後台詞仍對回原步驟；任務記號依角色實際身高（r3.265.0）
@@ -139,7 +140,8 @@
     if (G.HUB && HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q).concat(Q.marks);
   }
   Q.build = build;
-  function talk(q, step) { const lines = typeof step.lines === 'function' ? step.lines() : (step.lines || []);
+  function talk(q, step) { if (step.need && !step.need()) { G.DLG.start(typeof step.lack === 'function' ? step.lack() : (step.lack || []), null); return; }   /* r3.302.0：交物資等條件，不夠就只說話、不前進 */
+    const lines = typeof step.lines === 'function' ? step.lines() : (step.lines || []);
     if (step.t === 'choice') { const ch = step.opts.filter(o => !o.ok || o.ok()).map(o =>   /* r3.238.0：選項可加 ok() 條件 */ ({ label: o.label, then: (typeof o.lines === 'function' ? o.lines() : (o.lines || [])).concat([act(() => { qc()[step.key] = o.v; G.SAVE.markDirty(); o.on && o.on(); })]) }));
       G.DLG.start(lines.concat([{ choice: ch }]), () => next(q)); return; }
     G.DLG.start(lines, () => next(q)); }
