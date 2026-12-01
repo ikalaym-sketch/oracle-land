@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 196_jobskin.js
- * Version : r3.293.0  (2026-12-01)　新增。六職業（劍聖、月讀、天照、修羅、明王、羅剎）× 六武器的全套主角動作與半身像
+ * Version : r3.294.1  (2026-12-01)　修正：讀職業存檔後再換回武士（重新開始、換外觀），半身像卡在職業圖 → 武士原圖另外載入並換回
+ * 舊版    : r3.293.0  (2026-12-01)　新增。六職業（劍聖、月讀、天照、修羅、明王、羅剎）× 六武器的全套主角動作與半身像
  * 內容    : ・外觀選了六職之一、武器是打刀／野太刀／薙刀／長槍／和弓／火繩槍時，主角的所有動作（待機、走、跑、普攻、技能、奧義、受擊、閃身、跳躍衝刺）
  *             都改用 a/p/soma_{職業}_{武器}.json。動作名稱、時間、命中格跟原本武士一樣，所以只換圖，招式節奏和判定不變。
  *           ・圖集載入完成前、或某個動作在職業圖集裡沒有（例如別的模組自己塞的特殊動作），照原本的畫法。
@@ -44,7 +45,11 @@
   const req = {};
   function bust() { const I = G.IMG; if (!I) return; if (I.bust_soma && !I.bust_soma._job) I.bust_soma0 = I.bust_soma;
     const s = skin(), want = JOBS[s] && !(G.SKIN2 && G.SKIN2.cur && G.SKIN2.cur()) ? 'bust_soma_' + s : null;
-    if (!want) { if (I.bust_soma0 && I.bust_soma !== I.bust_soma0) I.bust_soma = I.bust_soma0; return; }
+    /* r3.294.1：讀職業存檔時，武士半身像是懶載入、還沒進來就先被換成職業圖 → 之後換回武士（重新開始、換外觀）找不到原圖。
+       沒有原圖時另外載一份 bust_soma0，載好前先拿掉職業圖（對話暫用頭像） */
+    if (!want) { if (I.bust_soma0) { if (I.bust_soma !== I.bust_soma0) I.bust_soma = I.bust_soma0; return; }
+      if (I.bust_soma && I.bust_soma._job) delete I.bust_soma;
+      if (!req.o && G.ASSET && G.ASSET.img) { req.o = 1; G.ASSET.img('bust_soma0', 'a/bust/bust_soma.webp?v=' + G.VER).then(im => { if (!G.IMG.bust_soma) G.IMG.bust_soma = im; }, () => { req.o = 0; }); } return; }
     const im = I[want]; if (!im) { if (!req[want] && G.ASSET && G.ASSET.img) { req[want] = 1; G.ASSET.img(want, 'a/bust/' + want + '.webp?v=' + G.VER).catch(() => {}); } return; }
     if (I.bust_soma !== im) { im._job = 1; I.bust_soma = im; } }
   setInterval(() => { try { bust(); } catch (e) {} }, 400);
