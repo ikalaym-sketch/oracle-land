@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 195_book.js
- * Version : r3.291.0  (2026-12-01)　新增。神諭之地記：轉生後，任務頁「分類」多一個「神諭之地記」，把上一輪寫成一本書
+ * Version : r3.300.0  (2026-12-01)　新增 BK.text：首頁「回憶」直接取各卷內文（沒有轉生也能看這一輪）
+ * 舊版    : r3.291.0  (2026-12-01)　新增。神諭之地記：轉生後，任務頁「分類」多一個「神諭之地記」，把上一輪寫成一本書
  * 內容    : ・轉生那一刻（144 doRebirth 前）記下上一輪：各章抉擇、十二顆玉的去向、結局、道摩的結局、加入的夥伴、完成的心事、雪的歸來。
  *           ・書的結構：序「空白的名字」、第 1～12 卷、終卷（依結局四種）、後記「文也記」；每段約 10 句，旁觀者的角度（像後人讀到的記載），不寫「你」。
  *           ・只看上一輪（rb.last）。左邊卷目、右邊內文（可捲動）。
@@ -95,6 +96,9 @@
   BK.VOL = VOL; BK.__set = i => { SEL = i; M.scroll.bookR = 0; };
   /* ---------- 頁面（任務頁「神諭之地記」） ---------- */
   let SEL = 0;
+  /* r3.300.0：首頁「回憶」用——不經過選單框架，直接取某一卷的標題與內文（rec＝上一輪紀錄或這一輪的快照） */
+  BK.text = function (i, rec) { const keep = R; R = rec; try { const v = VOL[i]; if (!v) return null; const L = (v[2]() || []).filter(Boolean), fin = v[0] === '終卷' ? (R.brk ? '結局・雨停之後' : TT[R.ending] || '終卷') : null;
+      return { vol: v[0], name: fin || v[1], title: fin || v[0] + '　' + v[1], L }; } catch (e) { console.warn('book', e); return { vol: '', name: '', title: '', L: [] }; } finally { R = keep; } };
   BK.page = function (x, y, w, h) { const UV = G.UIV2; R = S().rb && S().rb.last; if (!R || !UV) return; if (UV.rawRun) return UV.rawRun(() => page0(x, y, w, h)); page0(x, y, w, h); };   /* 和紙頁內直接畫（不經過自動換色） */
   function page0(x, y, w, h) { const UV = G.UIV2, ctx = G.ctx, fs = G.FS(), U = M.ui, C2 = UV.C;
     const lw = Math.floor(Math.min(240 * fs, (w - 8) * 0.34)), rx = x + lw + 8, rw = w - lw - 8, RH = Math.max(40, 40 * fs);

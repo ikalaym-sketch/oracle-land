@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 70_ending.js
- * Version : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
+ * Version : r3.300.0  (2026-12-01)　匯出結局圖清單與旁白給首頁「回憶」
+ * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 舊版    : r3.247.0  (2026-11-28)　r3.247.0：換上新結局圖 12 張；打碎寶珠用 break_01～03；道摩被吞時真結局首張換 true_01b；道摩沒被吞時每個結局最後加 doma_01
  * 舊版    : r3.242.1  (2026-11-28)　r3.242.1：打碎寶珠的結局圖改成「雨後天亮」＋「神社櫻花」（原本的暴雨圖看起來像大家都被打敗）
  * 舊版    : r3.242.0  (2026-11-28)　r3.242.0：結局圖每張加一句旁白；選「打碎寶珠」用自己的圖組（暴雨→雨停）與標題「雨停之後」
@@ -35,7 +36,7 @@
   function finish() { const k = E.k; E.on = false; F()['endSeen_' + k] = 1; F().gameClear = 1; G.SAVE.markDirty(); G.SAVE.flush();
     G.mode = 'play'; G.playT = 0; G.SC.trans = { t: 0, to: 'hub_shrine' }; G.UI.banner('旅途仍在繼續', '可以回到各地，或挑戰後山的試煉'); }
   function next() { if (!E.on) return; if (E.ph === 'img') { if (E.t < FD) { E.t = FD; return; } E.i++; E.t = 0; if (E.i >= E.set.length) { E.ph = 'cred'; E.t = 0; } } else E.t += 240; }
-  E.play = play; E.next = next;
+  E.play = play; E.next = next; E.CAP = Object.assign({}, CAP, CAPB); E.SET = SET; E.SETB = SETB;   /* r3.300.0：首頁「回憶」用 */
   /* 原本的結束畫面只留給沒有結局的情況 */
   function install() {   // 09_main 最後才載入，所以等全部腳本載完再掛
   const end0 = G.MAIN.end.bind(G.MAIN); G.MAIN.end = function () { const k = F().ending; if (k && SET[k]) return play(k); return end0(); };

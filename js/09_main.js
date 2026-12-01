@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.265.0  (2026-11-30)　標題「從頭開始」移到上方、「繼續旅程」在下，兩鍵同選單配色；有存檔時從頭開始先跳確認框（列章節、等級），覆寫前備份舊存檔
+ * Version : r3.300.0  (2026-12-01)　首頁按鈕移到右側由上到下（膠囊、主要按鈕金色），標題移左；全破後多「冒險模式」（準備中）與「回憶」（結局圖鑑、神諭之地記）
+ * 舊版    : r3.265.0  (2026-11-30)　標題「從頭開始」移到上方、「繼續旅程」在下，兩鍵同選單配色；有存檔時從頭開始先跳確認框（列章節、等級），覆寫前備份舊存檔
  * 舊版    : r3.138.0  (2026-11-27)　r3.138.0：首頁背景改富士山頂（title_bg）、標語改寫
  * 舊版    : r3.19.1  （r3.19.1：開始畫面按鈕同字級、副標改故事大綱）
  * 舊版    : r3.10.0  (2026-11-13)
@@ -18,18 +19,24 @@
  * ========================================================================== */
 'use strict';
 (function () {
-  const ctx = G.ctx; let hasSave = false, titleB = [], err = '', conf = null;   /* r3.265.0：conf＝「從頭開始」確認框 */
+  const ctx = G.ctx; let hasSave = false, titleB = [], err = '', conf = null, memo = null;   /* r3.300.0：memo＝首頁「回憶」 */   /* r3.265.0：conf＝「從頭開始」確認框 */
   G.MAIN = {
     tap(p) {
       if (G.mode === 'end') { G.toTitle(); return; }
       if (G.mode !== 'title') return;
+      if (memo) { if (!p) return; for (const b of memo.B) if (G.UI.hit(p, b)) return b.f(); return; }
       if (!p) return hasSave ? cont() : fresh();
       for (const b of titleB) if (G.UI.hit(p, b)) return b.f();
     },
     end() { G.mode = 'end'; G.endT = 0; G.SAVE.flush(); }
   };
-  function layoutTitle() { const w = 220, x = (G.LW - w) / 2, y = G.LH * 0.66;
-    titleB = conf ? confB() : hasSave ? [{ x, y, w, h: 40, n: '從頭開始', f: ask }, { x, y: y + 50, w, h: 40, n: '繼續旅程', f: cont }] : [{ x, y, w, h: 44, n: '開始旅程', f: fresh }];   /* r3.265.0：從頭開始在上、繼續旅程在下；有存檔時先確認 */
+  /* r3.300.0：按鈕改右側由上到下（左邊留給首頁圖）；全破後多「冒險模式」（準備中）與「回憶」 */
+  const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
+  function layoutTitle() { const w = Math.min(250, G.LW * 0.3), h = 46, gap = 12, x = G.LW - G.SAFE.r - 28 - w;
+    const L = hasSave ? [{ n: '繼續旅程', f: cont, main: 1 }, { n: '從頭開始', f: ask }] : [{ n: '開始旅程', f: fresh, main: 1 }];
+    if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '回憶', f: openMemo });
+    const y0 = Math.max(56 + G.SAFE.t, (G.LH - (L.length * h + (L.length - 1) * gap)) / 2 + 16);
+    titleB = conf ? confB() : L.map((b, i) => Object.assign({ x, y: y0 + i * (h + gap), w, h }, b));
     if (conf) return;
     titleB.push({ x: G.LW - 16 - G.SAFE.r - 70, y: 12 + G.SAFE.t, w: 70, h: 30, n: '全螢幕', f: G.UI.fullscreen, pill: true }); }
   G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); G.MENU.open = false; G.DLG.list = null; layoutTitle(); };
@@ -79,18 +86,56 @@
   function drawTitle() {
     G.backdrop(G.IMG.title_bg || G.IMG.W_R01_04, 0.35);   // r3.138.0：首頁背景改富士山頂
     const g = ctx.createLinearGradient(0, G.LH * 0.4, 0, G.LH); g.addColorStop(0, 'rgba(8,5,8,0)'); g.addColorStop(1, 'rgba(8,5,8,.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH);
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', G.LW / 2, G.LH * 0.36, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
-    G.txt('寶珠碎裂，封印將盡——人與妖，還能再站在一起嗎？', G.LW / 2, G.LH * 0.36 + 46, 14, G.C.gold, 'center', G.FONT_S, 600);   // r3.19.1：改為故事大綱
+    if (memo) return drawMemo();
+    const lx = (G.LW - Math.min(250, G.LW * 0.3) - 40) / 2;   /* r3.300.0：標題放左側（右側是按鈕） */
+    { const g2 = ctx.createLinearGradient(G.LW * 0.55, 0, G.LW, 0); g2.addColorStop(0, 'rgba(8,5,8,0)'); g2.addColorStop(1, 'rgba(8,5,8,.55)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, G.LW, G.LH); }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, G.LH * 0.40, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
+    G.txt('寶珠碎裂，封印將盡——人與妖，還能再站在一起嗎？', lx, G.LH * 0.40 + 46, 13, G.C.gold, 'center', G.FONT_S, 600);   // r3.19.1：改為故事大綱
     if (conf) { const w = 360, h = 190, x = (G.LW - w) / 2, y = (G.LH - h) / 2; G.veil(0.55); ctx.fillStyle = 'rgba(14,9,12,.96)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
       G.txt('重新開始會覆寫這份進度', G.LW / 2, y + 36, 16, G.C.ink, 'center', G.FONT_S, 900);
       G.txt('目前：' + (conf.c > 12 ? '全章完成' : '第 ' + conf.c + ' 章') + '　Lv ' + conf.lv + (conf.pk ? '　巔峰 ' + conf.pk : ''), G.LW / 2, y + 66, 13, G.C.gold, 'center', G.FONT, 700);
       G.txt('舊進度會另存一份備份', G.LW / 2, y + 90, 11, G.C.dim, 'center', G.FONT, 500); }
     for (const b of titleB) { if (b.pill) { G.UI.pill(b, b.n); continue; }
-      ctx.fillStyle = 'rgba(40,28,34,.95)'; G.rr(b.x, b.y, b.w, b.h, 8); ctx.fill();   /* r3.265.0：兩顆按鈕同色，跟選單按鈕一致 */
-      ctx.strokeStyle = b.warn ? 'rgba(224,122,106,.85)' : 'rgba(227,194,122,.75)'; ctx.lineWidth = 1; G.rr(b.x + .5, b.y + .5, b.w - 1, b.h - 1, 8); ctx.stroke();
-      G.txt(b.n, b.x + b.w / 2, b.y + b.h / 2 + 1, 16, G.C.ink, 'center', G.FONT_S, 900); }   // r3.19.1：兩顆按鈕同字級
+      const r = conf ? 8 : b.h / 2; ctx.fillStyle = b.main ? 'rgba(150,92,36,.95)' : 'rgba(40,28,34,.92)'; G.rr(b.x, b.y, b.w, b.h, r); ctx.fill();   /* r3.300.0：膠囊按鈕，主要按鈕金色 */
+      ctx.strokeStyle = b.warn ? 'rgba(224,122,106,.85)' : 'rgba(227,194,122,.75)'; ctx.lineWidth = 1; G.rr(b.x + .5, b.y + .5, b.w - 1, b.h - 1, r); ctx.stroke();
+      if (b.sub) { G.txt(b.n, b.x + b.w / 2, b.y + b.h * 0.4, 16, G.C.ink, 'center', G.FONT_S, 900); G.txt(b.sub, b.x + b.w / 2, b.y + b.h * 0.76, 10, G.C.dim, 'center', G.FONT, 600); }
+      else G.txt(b.n, b.x + b.w / 2, b.y + b.h / 2 + 1, 16, G.C.ink, 'center', G.FONT_S, 900); }   // r3.19.1：兩顆按鈕同字級
     G.txt('重製版 ' + G.VER, G.LW / 2, G.LH - 16 - G.SAFE.b, 10, G.C.dim, 'center', G.FONT, 500);
   }
+  /* ---------- r3.300.0：回憶（結局圖鑑、神諭之地記） ---------- */
+  function endList() { const f = G.SAVE.data.flags || {}, E = G.ENDING || {}, S = E.SET || {}, out = [];
+    const add = k => { if (!out.includes(k)) out.push(k); };
+    if (f.endSeen_true) (S.true || []).forEach(k => add(k === 'true_01' && f.domaMajinEnd ? 'true_01b' : k));
+    if (f.endBreak) (E.SETB || []).forEach(add);
+    if (f.endSeen_nameless) (S.nameless || []).forEach(add); if (f.endSeen_storm) (S.storm || []).forEach(add);
+    if (!f.domaMajinEnd && (f.end || f.ending)) add('doma_01');
+    if (f.ng2_done) ['ng2_01', 'ng2_02', 'ng2_03', 'ng2_04'].forEach(add);
+    return out; }
+  const NG2CAP = { ng2_01: '三神器繞著寶珠轉，地上的法陣亮了起來。', ng2_02: '三百年前，神社的後山。', ng2_03: '光柱裡，她慢慢落了下來。', ng2_04: '那年春天，後山的神社。' };
+  function openMemo() { const S = G.SAVE.data; let rec = S.rb && S.rb.last; if (!rec && G.BOOK && G.BOOK.snap) try { rec = G.BOOK.snap(); } catch (e) { rec = null; }
+    memo = { tab: 0, i: 0, vol: 0, pg: 0, list: endList(), rec, B: [] }; for (const k of memo.list) if (!G.IMG['end_' + k]) G.ASSET.img('end_' + k, 'a/end/' + k + '.webp?v=' + G.VER).catch(() => 0); }
+  function mbtn(x, y, w, h, n, f, on, off) { memo.B.push({ x, y, w, h, f: off ? () => {} : f }); ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(40,28,34,.92)'; G.rr(x, y, w, h, h / 2); ctx.fill();
+    ctx.strokeStyle = off ? 'rgba(227,194,122,.25)' : 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, h / 2); ctx.stroke(); G.txt(n, x + w / 2, y + h / 2 + 1, 13, off ? '#7a6f66' : G.C.ink, 'center', G.FONT_S, 900); }
+  function drawMemo() { const m = memo, T = 12 + G.SAFE.t, Lx = 16 + G.SAFE.l, Rx = G.LW - 16 - G.SAFE.r; m.B = []; G.veil(0.82);
+    G.txt('回憶', Lx, T + 17, 18, G.C.gold, 'left', G.FONT_S, 900);
+    mbtn(Lx + 70, T, 110, 34, '結局圖鑑', () => { m.tab = 0; }, m.tab === 0); mbtn(Lx + 188, T, 120, 34, '神諭之地記', () => { m.tab = 1; m.pg = 0; }, m.tab === 1);
+    mbtn(Rx - 90, T, 90, 34, '✕ 返回', () => { memo = null; layoutTitle(); });
+    const top = T + 48, bot = G.LH - 14 - G.SAFE.b;
+    if (m.tab === 0) { const L = m.list; if (!L.length) { G.txt('還沒有看過的結局', G.LW / 2, (top + bot) / 2, 14, G.C.dim, 'center', G.FONT, 700); return; }
+      m.i = Math.max(0, Math.min(L.length - 1, m.i)); const k = L[m.i], im = G.IMG['end_' + k], aw = Rx - Lx - 100, ah = bot - top - 50, sc = im ? Math.min(aw / im.width, ah / im.height) : 1, iw = im ? im.width * sc : aw, ih = im ? im.height * sc : ah, ix = (G.LW - iw) / 2, iy = top + (ah - ih) / 2;
+      if (im) ctx.drawImage(im, ix, iy, iw, ih); else { ctx.fillStyle = 'rgba(40,28,34,.8)'; G.rr(ix, iy, iw, ih, 8); ctx.fill(); G.txt('載入中…', G.LW / 2, iy + ih / 2, 13, G.C.dim, 'center'); }
+      const cap = ((G.ENDING && G.ENDING.CAP) || {})[k] || NG2CAP[k] || ''; G.txt(cap, G.LW / 2, bot - 30, 13, G.C.ink, 'center', G.FONT, 600); G.txt((m.i + 1) + '／' + L.length, G.LW / 2, bot - 8, 11, G.C.dim, 'center', G.FONT, 700);
+      mbtn(Lx, top + ah / 2 - 22, 44, 44, '◀', () => { m.i = (m.i - 1 + L.length) % L.length; }); mbtn(Rx - 44, top + ah / 2 - 22, 44, 44, '▶', () => { m.i = (m.i + 1) % L.length; }); return; }
+    const BK = G.BOOK; if (!BK || !BK.VOL || !m.rec) { G.txt('還沒有可以讀的紀錄', G.LW / 2, (top + bot) / 2, 14, G.C.dim, 'center', G.FONT, 700); return; }
+    const n = BK.VOL.length, lw = Math.min(200, (Rx - Lx) * 0.3), rh = Math.min(30, (bot - top) / n - 2);
+    for (let i = 0; i < n; i++) { const t = BK.text(i, m.rec); const yy = top + i * (rh + 2), on = i === m.vol; memo.B.push({ x: Lx, y: yy, w: lw, h: rh, f: () => { m.vol = i; m.pg = 0; } });
+      ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(40,28,34,.7)'; G.rr(Lx, yy, lw, rh, 5); ctx.fill(); G.txt(t.vol + '　' + t.name, Lx + 10, yy + rh / 2 + 1, 11, on ? G.C.ink : '#cfc4b0', 'left', G.FONT, 700); }
+    const px = Lx + lw + 14, pw = Rx - px, t = BK.text(m.vol, m.rec); ctx.fillStyle = 'rgba(244,236,218,.95)'; G.rr(px, top, pw, bot - top, 8); ctx.fill();
+    G.txt(t.title, px + 16, top + 22, 16, '#3a2a1c', 'left', G.FONT_S, 900); ctx.font = `500 ${13 * G.FS()}px ${G.FONT}`;
+    const lines = []; for (const s of t.L) { for (const l of G.wrap(s, pw - 32)) lines.push(l); lines.push(''); }
+    const lh = 20 * G.FS(), per = Math.max(1, Math.floor((bot - top - 80) / lh)), pages = Math.max(1, Math.ceil(lines.length / per)); m.pg = Math.min(m.pg, pages - 1);
+    lines.slice(m.pg * per, m.pg * per + per).forEach((l, j) => G.txt(l, px + 16, top + 50 + j * lh, 13, '#3a2a1c', 'left', G.FONT, 500));
+    if (pages > 1) { G.txt((m.pg + 1) + '／' + pages, px + pw / 2, bot - 18, 11, '#6a5a48', 'center', G.FONT, 700); mbtn(px + 10, bot - 36, 70, 28, '上一頁', () => { m.pg = Math.max(0, m.pg - 1); }, false, m.pg === 0); mbtn(px + pw - 80, bot - 36, 70, 28, '下一頁', () => { m.pg = Math.min(pages - 1, m.pg + 1); }, false, m.pg >= pages - 1); } }
   function drawEnd() {
     const a = Math.min(1, G.endT / 60); G.veil(0.75 * a); ctx.globalAlpha = a;
     G.txt('第一章・序　完', G.LW / 2, G.LH * 0.32, 32, G.C.ink, 'center', G.FONT_S, 900);
