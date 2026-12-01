@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 143_yaff.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.275.0  (2026-12-01)　天狗長者：對話選「送禮與好感」打開好感頁
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：助戰頭目改用原本招式（先載入整組頭目圖）
  * 舊版    : r3.116.0  (2026-11-26)
@@ -38,6 +39,7 @@
     const p = e.bb || e.boss ? 0.5 : e.elite ? 0.12 : 0.02; if (Math.random() >= p) return; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('獲得禮物：' + GIFT[r[0]] + '（' + r[0] + '喜歡的東西）'); }
   /* ---------- 村長 ---------- */
   const MN = { iron: '鐵砂', bone: '妖骨', cloth: '靈布', jade: '勾玉原石', ember: '鬼火炭' };
+  const chiefT = () => chief();
   function chief() { const rs = res(); if (!rs.length) return G.DLG.start([say('tengu_elder', '村子還沒什麼住民呢。')]);
     G.DLG.start([say('tengu_elder', '想跟住民們打好關係？送點他們喜歡的東西吧。'), { choice: [{ label: '送禮與好感', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '離開', then: [] }] }]); }
   /* r3.275.0：村長頁（對話選「送禮與好感」打開）：左住民清單、右好感與禮物 */
@@ -71,7 +73,11 @@
   function trade(r) { const d = rd(), cost = (d.lv || 1) * 20, k = Object.keys(MN).find(q => (d.mats[q] || 0) >= 5);
     if (!k) return G.UI.toast('需要同一種素材 ×5（鐵砂／妖骨／靈布／勾玉原石／鬼火炭）'); if ((d.gold || 0) < cost) return G.UI.toast('錢不夠（需要 ' + cost + '）');
     d.mats[k] -= 5; d.gold -= cost; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('用 ' + MN[k] + ' ×5＋錢 ' + cost + ' 換到 ' + GIFT[r[0]]); }
-  function chiefMark() { if (SC.id !== VIL || !G.HUB || !res().length || G.HUB.marks.some(m => m.id === 'ychief')) return; const d = SC.def, c = (d.nodes || {}).center || d.start || [836, 600];
+  /* r3.306.5：天狗長者本人就能對話（送禮與好感），不再另放地上的圈；找不到長者時才放圈 */
+  function chiefMark() { if (SC.id !== VIL || !G.HUB || !res().length) return;
+    const el = G.NPC.find(n => n.name === '天狗長者' && n.x > -900);
+    if (el) { if (el.ferTalk !== chiefT) { el.fer = 1; el.ferTalk = chiefT; el.hold = true; } if (el.onTalk !== chiefT) el.onTalk = chiefT;   /* fer＋ferTalk：67_cast 同步時不會清掉 */ if (G.HUB.marks.some(m => m.id === 'ychief')) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'ychief'); return; }
+    if (G.HUB.marks.some(m => m.id === 'ychief')) return; const d = SC.def, c = (d.nodes || {}).center || d.start || [836, 600];
     const p = (SC.snap && SC.snap(c[0] - 160, c[1] + 40, 'open', 300)) || c; G.HUB.marks.push({ id: 'ychief', q: 1, x: p[0], y: p[1], label: '村長・禮物與好感', kind: 'look', main: false, run: chief }); }
   /* ---------- 戰鬥助戰 ---------- */
   let cdT = 0;

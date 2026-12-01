@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 190_defend.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
  * 內容    : ・G.DEF.start(o)：守護目標（有血條的角色）＋限時防守（東西兩側連續出兵）
  *             o = { map, title, sub, guards:[{u,name,x,y}], from:[[x,y]...], types:[...], secs, every, cap, elite:{t,name,at}, onWin, onFail }
@@ -19,9 +20,16 @@
   const D = { on: null, allies: [], stash: [] };
   /* ---------- NPC 離場／回場 ---------- */
   const keep = n => n._def || n._jw || n.objd || n.portal || n.valve || n.deco || n._dec;
-  function clearNpc() { D.stash = G.NPC.filter(n => !keep(n)); G.NPC = G.NPC.filter(keep); if (G.AMB) { D.amList = G.AMB.list; G.AMB.list = []; }   /* AMB.step 會把 AMB.list 的人補回 G.NPC：先換成空的 */
+  /* r3.306.5：離場期間，名牌／任務記號／對話點也一起收起（原本人不見了，名牌還在、還能對話），各種泡泡也不冒 */
+  function quiet() { const H = G.HUB, on = !!D.hid; if (H && H.marks) for (const m of H.marks) {
+      if (on && !m._dh) { m._dh = 1; m._dh0 = !!m.hide; m.hide = 1; } else if (!on && m._dh) { m.hide = m._dh0 || undefined; delete m._dh; delete m._dh0; } }
+    if (G.QST && G.QST.marks) for (const m of G.QST.marks) { if (on && !m._dh) { m._dh = 1; m._dh0 = !!m.hide; m.hide = 1; } else if (!on && m._dh) { m.hide = m._dh0 || undefined; delete m._dh; delete m._dh0; } }
+    if (on) { if (G.UI && G.UI.near && (G.UI.near.amb || (H && H.marks.includes(G.UI.near)))) G.UI.near = null; if (G.AMB) G.AMB.bubs = []; if (G.NPCLIFE) { G.NPCLIFE.cur = null; G.NPCLIFE.bub = null; } } }
+  G.DEF_HID = () => !!D.hid;
+  (function hkQ() { if (!G.STORY || !G.STORY.step) return setTimeout(hkQ, 60); const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (D.hid) quiet(); }; })();
+  function clearNpc() { D.hid = 1; D.stash = G.NPC.filter(n => !keep(n)); G.NPC = G.NPC.filter(keep); if (G.AMB) { D.amList = G.AMB.list; G.AMB.list = []; }   /* AMB.step 會把 AMB.list 的人補回 G.NPC：先換成空的 */
     if (G.AMB) { G.AMB.bubs = []; } if (G.BANTER) { G.BANTER.cur = null; } }
-  function backNpc() { if (G.AMB && D.amList) { G.AMB.list = D.amList.concat(G.AMB.list.filter(n => !n._def && !D.amList.includes(n))); D.amList = null; } for (const n of D.stash) if (!G.NPC.includes(n)) G.NPC.push(n); D.stash = []; }
+  function backNpc() { D.hid = 0; quiet(); if (G.AMB && D.amList) { G.AMB.list = D.amList.concat(G.AMB.list.filter(n => !n._def && !D.amList.includes(n))); D.amList = null; } for (const n of D.stash) if (!G.NPC.includes(n)) G.NPC.push(n); D.stash = []; }
   const unsafe = () => { const d = SC.def; if (!d._dfS) d._dfS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; };
   const resafe = () => { const d = SC.def; if (d && d._dfS) { d.safe = d._dfS.safe; d.town = d._dfS.town; delete d._dfS; } };
   /* ---------- 守護目標 ---------- */

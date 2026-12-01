@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 159_hubwar3.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.302.0  (2026-12-01)　「三天後」改為兩岸城開始清理
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪；台詞裡的「器」改說「守珠巫女」
  * 舊版    : r3.165.0  (2026-11-27)　r3.165.0：汐音同行時，W8 出陣前與天亮各多一句
@@ -118,7 +119,7 @@
   function resStep() { if (SC.id !== ID) return; for (const o of LIVE) { if (!o.u) continue; o.t++; if (o.say && --o.sayT <= 0) o.say = null; if (!o.say && Math.random() < 0.0015) { o.say = o.lines[Math.floor(Math.random() * o.lines.length)]; o.sayT = 220; } } }
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { hud(); } catch (x) { console.warn('hw8hud', x); } };
   function hud() { if (SC.id !== ID) return;
-    for (const o of LIVE) { if (!o.say || !o.u || G.DLG.active()) continue; const s = S(o.y), p = SC.toScreen(o.x, o.y - HH() * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
+    for (const o of LIVE) { if (!o.say || !o.u || G.DLG.active() || !G.NPC.includes(o)) continue; const s = S(o.y), p = SC.toScreen(o.x, o.y - HH() * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
       ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const w = Math.min(G.LW * 0.4, ctx.measureText(o.say).width + 18), h = 22 * G.FS(), x = Math.max(6, Math.min(G.LW - w - 6, p.x - w / 2)), y = p.y - h - 6;
       ctx.globalAlpha = Math.min(1, o.sayT / 20); ctx.fillStyle = 'rgba(250,244,230,.94)'; G.rr(x, y, w, h, 9); ctx.fill(); G.txt(o.say, x + w / 2, y + h / 2 + 1, 11, '#3a2a1c', 'center', G.FONT, 700); ctx.globalAlpha = 1; }
     const sh = W8.shout; if (sh && !G.DLG.active()) { const t = sh.who + '：' + sh.text; ctx.font = `800 ${12 * G.FS()}px ${G.FONT}`; const w = ctx.measureText(t).width + 28, x = (G.LW - w) / 2, y = Math.round(G.LH * 0.2);

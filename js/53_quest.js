@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.305.1  (2026-12-01)　封印門：劇情目標不算開門條件（修：主線都做完門還關著）；門標記左移；任務欄顯示還缺哪段
  * 舊版    : r3.302.0  (2026-12-01)　任務對話步驟可設條件（need／lack）
  * 舊版    : r3.283.0  (2026-12-01)　任務第一步也能 skip
@@ -233,7 +234,7 @@
     if (G.t % 60 === 0 && !building && !SC.trans && !G.DLG.active() && Q.L.some(q => !st(q.id) && avail(q) && (!q.giver || (q.giver.map === SC.id && (!q.giver.need || q.giver.need()) && !Q.marks.some(m => m.id === q.id + ':giver'))))) build(); };   // 記號／互動點跟著 NPC
   // 任務 NPC 的頭上記號
   const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.call(G.STORY); const ctx = G.ctx, Z = SC.zoom();
-    for (const m of Q.marks) { if (!m.qmark || m.x < -999 || Q.shadowed(m)) continue; const x = m.n ? m.n.x : m.x, y0 = m.n ? m.n.y : m.y, y = (G.markTop ? G.markTop(x, y0, y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1)) : y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1)) - Math.sin(G.t * 0.1) * 3;   /* r3.250.0：高度乘地圖遠近比例（兩岸城縮小後符號飄太高） */
+    for (const m of Q.marks) { if (!m.qmark || m.hide || m.x < -999 || Q.shadowed(m)) continue; const x = m.n ? m.n.x : m.x, y0 = m.n ? m.n.y : m.y, y = (G.markTop ? G.markTop(x, y0, y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1)) : y0 - G.HERO_H * 1.45 * (G.SC.depth ? G.SC.depth(y0) : 1)) - Math.sin(G.t * 0.1) * 3;   /* r3.250.0：高度乘地圖遠近比例（兩岸城縮小後符號飄太高） */
       ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
       ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.restore(); } };
   /* 同一位置（30px 內）多個任務：主線＞對話目標＞委託；被蓋過的不畫也不選 */
