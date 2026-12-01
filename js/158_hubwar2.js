@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 158_hubwar2.js
- * Version : r3.298.1  (2026-12-01)　兩岸城之戰：弓、鐵砲從放箭點、槍口射出，出手時間對齊放箭格
+ * Version : r3.299.0  (2026-12-01)　兩岸城之戰士兵走位自然化（共用 G.troopWalk、追擊速度 ±15%）
+ * 舊版    : r3.298.1  (2026-12-01)　兩岸城之戰：弓、鐵砲從放箭點、槍口射出，出手時間對齊放箭格
  * 舊版    : r3.298.0  (2026-12-01)　新版士兵：站著播待機、攻擊照原速播
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.265.0  (2026-11-30)　攻東卡住：東方核心破掉後要等 40 格才播勝利，這段時間本陣耐久歸零會同時跑失敗流程（重開戰鬥）與勝利流程（結束戰鬥），任務不推進。改成 W.res 先成立者鎖定：勝利成立後本陣不再扣耐久、失敗不觸發；失敗成立後勝利不播
@@ -138,10 +139,10 @@
         if (!e) { let hx = u.hx, hy = u.hy; if (u.def === undefined && u.ord === 'hold') { const i = W.units.indexOf(u) % 12; hx = 440 + (i % 4) * 26; hy = 575 + Math.floor(i / 4) * 34; }
           else if (u.def === undefined) { const R = ROUTE[u.ord].slice().reverse(); if (!u.ri) { let bi = 0, bd = 1e9; R.forEach((q, i) => { const d = Math.hypot(q[0] - u.x, q[1] - u.y); if (d < bd) { bd = d; bi = i; } }); u.ri = bi + 1; }
             const q = R[Math.min(u.ri - 1, R.length - 1)]; hx = q[0] + ((u.ph | 0) % 3 - 1) * 22; hy = q[1] + ((u.ph | 0) % 2 ? 14 : -10); if (Math.hypot(hx - u.x, hy - u.y) < 24 && u.ri < R.length) u.ri++; }
-          const dx = hx - u.x, dy = hy - u.y; if (Math.hypot(dx, dy) > 8) { G.tryMove(u, Math.sign(dx) * Math.min(Math.abs(dx), U.sp), Math.sign(dy) * Math.min(Math.abs(dy), U.sp * 0.6)); u.face = Math.sign(dx) || u.face; u.mv = 1; } else { u.mv = 0; u.face = u.def !== undefined ? 1 : u.face; } continue; }
+          if (!(G.troopWalk ? G.troopWalk(u, hx, hy, U.sp) : 0)) u.face = u.def !== undefined ? 1 : u.face; continue; }   /* r3.299.0：走位自然化 */
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 30 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = rec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
-        else { u.mv = 1; G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * U.sp : 0, Math.abs(dy) > 5 ? Math.sign(dy) * U.sp * 0.6 : 0); } }
+        else { u.mv = 1; G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * U.sp * (u.spk || 1) : 0, Math.abs(dy) > 5 ? Math.sign(dy) * U.sp * (u.spk || 1) * 0.6 : 0); } }
       else if (u.st === 'atk') { const ms = u.t * TK;
         if (!u.hit && ms >= u.atkMs * (rg ? sT(u.U.u, 0.45) : 0.45)) { u.hit = true; if (e && live(e)) { if (rg) tracer(...sxy(u.U.u, u, 1), e.x, e.y - HH() * 0.5 * S(e.y), u.k === 'gun' ? 'gun' : 'arrow', 0); else G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 10 });
             G.damageOni(e, 1, false, false, opt(e, U.atk * 1.15, u.face)); } }
