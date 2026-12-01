@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.293.5  (2026-12-01)　版本 r3.293.5
+ * Version : r3.299.1  (2026-12-01)　視角「近」再拉近約 15%（222→190）；新遊戲預設視角改「近」
+ * 舊版    : r3.293.5  (2026-12-01)　版本 r3.293.5
  * 舊版    : r3.293.4  (2026-12-01)　版本 r3.293.4
  * 舊版    : r3.293.3  (2026-12-01)　版本 r3.293.3
  * 舊版    : r3.293.2  (2026-12-01)　版本 r3.293.2
@@ -273,10 +274,10 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.299.0',
+  VER: 'r3.299.1',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
-  ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 222 }]   /* r3.168.0：近再拉近約 13%（255→222） */,   // r3.19.2：三段再拉近 15%
+  ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
   FONT: '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',
   FONT_S: '"Noto Serif TC","Songti TC",serif',
   C: { ink: '#f3e8d2', sub: '#cdbfa6', gold: '#e3c27a', red: '#d8503c', panel: 'rgba(16,10,14,.86)', dim: 'rgba(243,232,210,.45)' },
@@ -312,7 +313,7 @@ window.G = {
   const KEY = 'shinyu_remake_save', SV = 1;
   G.SAVE = {
     data: null, dirty: false,
-    fresh() { return { v: SV, scene: 'hub_shrine', x: 0, y: 0, hp: 120, flags: {}, cleared: {}, zoom: 1, textSpeed: 1, font: 1, log: [], rpg: null }; },
+    fresh() { return { v: SV, scene: 'hub_shrine', x: 0, y: 0, hp: 120, flags: {}, cleared: {}, zoom: 2, textSpeed: 1, font: 1, log: [], rpg: null }; },
     has() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } },
     backup() { try { const s = localStorage.getItem(KEY); if (s) localStorage.setItem(KEY + '_bak', s); return true; } catch (e) { return false; } },   /* r3.265.0：從頭開始覆寫前的備份 */
     load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
