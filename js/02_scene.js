@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 02_scene.js
- * Version : r3.168.0  (2026-11-27)　r3.168.0：從出入口進圖時站到道路上方約 22% 處（城鎮、安全區除外）
+ * Version : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
+ * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：從出入口進圖時站到道路上方約 22% 處（城鎮、安全區除外）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字去掉開發用語
  * 舊版    : r3.19.1  （r3.19.1：清怪後 25 秒才再生）
  * 舊版    : r3.10.1  (2026-11-13)
@@ -52,7 +53,7 @@ G.SC = {
     for (let y = ty; y <= p[1]; y += 4) if (this.walkable(p[0], y)) return [p[0], y]; return p; },
   walkable(x, y) { const d = this.def; return G.inPoly(x, y, d.outer) && !d.obstacles.some(o => G.inPoly(x, y, o)); },
   depth(y) { const [a, b] = this.def.depth || [0.9, 1.12]; return a + (b - a) * Math.max(0, Math.min(1, (y - this.y0) / Math.max(1, this.y1 - this.y0))); },
-  zoom() { return G.LH / G.ZOOMS[G.SAVE.data.zoom].vis; },
+  zoom() { return G.LH / G.ZOOMS[G.SAVE.data.zoom].vis * (1 + ((G.JUICE && G.JUICE.zp) || 0)); },   /* r3.329.0：會心／一閃拉近（214_juice） */
   view() { const Z = this.zoom(); return { Z, vw: G.LW / Z, vh: G.LH / Z }; },
   camTarget() { const { vw, vh } = this.view(), d = this.def, H = G.H;
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, H.x)), y: vh >= d.h ? d.h / 2 : Math.max(vh / 2, Math.min(d.h - vh / 2, H.y - 40)) }; },
@@ -82,7 +83,7 @@ G.SC = {
   /* 繪製：背景只畫鏡頭內那一塊（一次 drawImage），世界座標再疊角色 */
   begin() {
     const ctx = G.ctx, { Z, vw, vh } = this.view(), k = this.shake > 0.3 ? this.shake : 0;
-    const sx = k ? (Math.random() - 0.5) * k : 0, sy = k ? (Math.random() - 0.5) * k : 0;
+    const J = G.JUICE, sx = (k ? (Math.random() - 0.5) * k : 0) + (J ? J.ox : 0), sy = (k ? (Math.random() - 0.5) * k : 0) + (J ? J.oy : 0);   /* r3.329.0：加上順打擊方向的鏡頭頂動 */
     const cx = this.cam.x - vw / 2, cy = this.cam.y - vh / 2;
     ctx.fillStyle = '#0d0b10'; ctx.fillRect(0, 0, G.LW, G.LH);
     const ix = Math.max(0, cx), iy = Math.max(0, cy), iw = Math.min(this.def.w, cx + vw) - ix, ih = Math.min(this.def.h, cy + vh) - iy;
