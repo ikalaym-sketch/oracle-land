@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * Version : r3.332.0  (2026-12-01)　音效第一版：程式合成和風音效（揮擊依武器、命中分肉／甲／靈體／器物、會心刀鳴、一閃拔刀＋重低音、連擊太鼓與極、受傷、閃身、介面琴音）、混音（同時 14 聲、左右聲道、殘響、一閃壓低背景音樂）；設定新增音效音量
+ * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.293.2  (2026-12-01)　職業解鎖的章節條件改看目前章節（原本固定第 1 章，月讀、天照解不開）
  * 舊版    : r3.293.1  (2026-12-01)　職業頁大字：頁籤不超出、同系提示不壓到篩選、末行不只剩括號、空清單提示換行
@@ -482,7 +483,7 @@
     const seg = (n, opts, cur, set) => ({ n, opts, cur, set }), cyc = (n, v, f, ic) => ({ n, v, f, ic });
     const SCR = [seg('視角', G.ZOOMS.map(z => z.n), D.zoom, i => { D.zoom = i; dirty(); }), seg('鏡頭微調', ['更遠', '遠', '標準', '近', '更近'], D.zk === undefined ? 2 : D.zk, i => { D.zk = i; dirty(); }), seg('字體大小', ['小', '中', '大'], D.font, i => { D.font = i; dirty(); G.UI.layout(); }),
       seg('畫質', ['低', '中', '高'], D.gfx === undefined ? 2 : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* r3.330.0：215 天候粒子、214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
-    const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); })];
+    const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];   /* r3.332.0：216_sfx 讀 D.sfxV */
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
     for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
     /* r3.273.0：UI v2——畫面／聲音／遊戲改成風琴（一次展開一區；收起時列出目前的選擇） */
