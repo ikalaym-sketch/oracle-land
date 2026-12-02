@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * Version : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
+ * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
  * 舊版    : r3.326.0  (2026-12-01)　首頁改版第一步：墨刷按鈕（主要大一號、從頭開始放最後）、雲霧、光點與紅葉、副標改四句加墨帶、朱印、家紋全螢幕鈕、版本移左下、進遊戲刀光轉場
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
@@ -48,7 +49,7 @@
     let y = y0; titleB = conf ? confB() : L.map((b, i) => { const o = Object.assign({ x, y, w, h: hs[i] }, b); y += hs[i] + gap; return o; });
     if (conf) return;
     titleB.push({ x: G.LW - 16 - G.SAFE.r - 36, y: 12 + G.SAFE.t, w: 36, h: 36, n: '全螢幕', f: G.UI.fullscreen, pill: true, crest: 1 }); }
-  G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); G.MENU.open = false; G.DLG.list = null; layoutTitle(); };
+  G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); G.MENU.open = false; G.DLG.list = null; layoutTitle(); if (G.HOME && G.HOME.pickMate) G.HOME.pickMate(); };   /* r3.331.0：回首頁換一組同伴動作 */
   function begin(id, at) { const H = G.H; G.RPG.init(); H.hp = Math.min(H.hpMax, G.SAVE.data.hp || H.hpMax); H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     const run = () => { G.mode = 'play'; G.playT = 0; G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
     if (G.ANIM.get('w_' + wid)) run(); else { G.mode = 'load'; G.ANIM.useWeapon(wid).then(run, e => { console.warn(e); run(); }); } }

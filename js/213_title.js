@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * 版本    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
+ * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
  * 舊版    : r3.326.0  (2026-12-02)　首頁改版第一步：墨刷按鈕、雲霧、光點與紅葉、副標墨帶、朱印、斬切轉場
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
@@ -20,6 +21,26 @@
   function spr(k, x, y, w, o) { const r = R[k], T = tint(o && o.col); if (!r || !T) return false; o = o || {}; const h = o.h || w * r[3] / r[2]; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.fx) ctx.scale(-1, 1); ctx.globalAlpha *= o.a === undefined ? 1 : Math.max(0, Math.min(1, o.a)); ctx.drawImage(T, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h); ctx.restore(); return true; }
   const now = () => performance.now() / 1000, sm = (v, a, b) => v < a ? a : v > b ? b : v;
   const TT = G.HOME = { press: null, goT: 0, goFn: null, ok: () => !!A };
+  /* r3.331.0：首頁素材（書法標題、朱印、圖示、紅葉光點、角色動作）——a/home/*.webp */
+  const HM = {}, AM = { kuzuha_fan: { w: 158, h: 201, n: 8, ax: 58.5, ay: 197 }, kuzuha_fire: { w: 170, h: 256, n: 8, ax: 90, ay: 252 }, shiro_howl: { w: 166, h: 191, n: 8, ax: 64, ay: 188, once: 1 }, shiro_rest: { w: 160, h: 129, n: 8, ax: 71, ay: 126 },
+    shiro_sit: { w: 180, h: 184, n: 8, ax: 81, ay: 182 }, soma: { w: 162, h: 266, n: 8, ax: 105.5, ay: 262.5 }, xue_pray: { w: 160, h: 252, n: 8, ax: 101, ay: 248 }, xue_turn: { w: 142, h: 252, n: 8, ax: 95.5, ay: 248 } };
+  const ICO = [[0, 0, 100, 84], [104, 0, 100, 98]];
+  function hload(k) { if (HM[k] !== undefined) return HM[k]; HM[k] = null; if (G.ASSET && G.ASSET.img) G.ASSET.img('home_' + k, 'a/home/' + k + '.webp').then(im => { HM[k] = im; }).catch(() => {}); return null; }
+  const HT = {}; const htint = (k, col) => { const im = hload(k); if (!im) return null; const key = k + col; if (HT[key]) return HT[key]; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (HT[key] = c); };
+  ['title', 'seal', 'icons', 'parts', 'soma'].forEach(k => setTimeout(() => hload(k), 0));
+  /* 同伴：小雪一開始就有；遇過白丸、葛葉才會輪到；不連續兩次同一組 */
+  let MATE = null, mateT0 = 0;
+  function pickMate() { const PY = G.PARTY, j = id => !!(PY && PY.joined && (() => { try { return PY.joined(id); } catch (x) { return false; } })());
+    const L = ['xue_pray', 'xue_turn']; if (j('shiro')) L.push('shiro_sit', 'shiro_rest', 'shiro_howl'); if (j('kuzuha')) L.push('kuzuha_fan', 'kuzuha_fire');
+    let last = null; try { last = localStorage.getItem('home_mate'); } catch (x) {} const C = L.filter(k => k !== last); MATE = C[(Math.random() * C.length) | 0] || L[0]; try { localStorage.setItem('home_mate', MATE); } catch (x) {} mateT0 = now(); hload(MATE); if (MATE === 'shiro_howl') hload('shiro_sit'); }
+  TT.pickMate = pickMate;
+  function actor(k, x, y, sc, t) { const im = hload(k), m = AM[k]; if (!im || !m) return false; let f = Math.floor(t * 8);
+    if (m.once) { if (f >= m.n) { const c = (f - m.n) % 80; if (c < 72) { return actor('shiro_sit', x, y, sc, (c) / 8); } f = c - 72; } }   /* 長嚎播完切回坐姿，約 10 秒再嚎一次 */
+    f %= m.n; ctx.drawImage(im, f * m.w, 0, m.w, m.h, x - m.ax * sc, y - m.ay * sc, m.w * sc, m.h * sc); return true; }
+  const MATEX = { xue_pray: -62, xue_turn: -60, kuzuha_fan: -78, kuzuha_fire: -64, shiro_sit: 66, shiro_rest: 70, shiro_howl: 66 };
+  function drawActors() { if (!MATE) pickMate(); const narrow = G.LW < 700, k = narrow ? 0.85 : 1, sc = 0.4 * k, hx = G.LW * (narrow ? 0.34 : 0.4), fy = G.LH * 0.83, t = now() - mateT0;
+    /* 腳下一圈淡影 */ ctx.save(); ctx.fillStyle = 'rgba(10,6,4,.35)'; for (const dx of [0, MATEX[MATE] || -60]) { ctx.beginPath(); ctx.ellipse(hx + dx * k, fy + 1, 20 * k, 5 * k, 0, 0, 6.283); ctx.fill(); } ctx.restore();
+    const mx = hx + (MATEX[MATE] || -60) * k; actor(MATE, mx, fy - 1, sc, t); actor('soma', hx, fy, sc, now()); }
   /* ---------- 雲霧、光點、紅葉（固定亂數，畫面大小變了也照比例） ---------- */
   const rs = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
   const MIST = [0, 1, 2].map(L => Array.from({ length: L === 2 ? 4 : 5 }, (_, i) => ({ x: rs(i, L + 1), y: L === 0 ? 0.5 + rs(i, 7) * 0.08 : L === 1 ? 0.6 + rs(i, 9) * 0.1 : 0.86 + rs(i, 11) * 0.08, w: (L === 2 ? 1.1 : 0.7) + rs(i, 13) * 0.4, sp: [0.006, 0.012, 0.022][L], a: [0.42, 0.34, 0.3][L], k: rs(i, 5) < 0.5 ? 'smoke_d' : 'smoke_r', fx: rs(i, 17) < 0.5 })));
@@ -30,20 +51,23 @@
   /* 背景：慢慢放大縮小（8 秒一輪、約 2%），裁切照畫面比例 */
   TT.bg = function () { const im = G.IMG.title_bg || G.IMG.W_R01_04; if (!im) return; const t = now(), z = 1 + 0.012 + Math.sin(t * Math.PI / 4) * 0.012, s = Math.max(G.LW / im.width, G.LH / im.height) * z, w = im.width * s, h = im.height * s;
     ctx.drawImage(im, (G.LW - w) / 2, (G.LH - h) / 2, w, h); G.veil && G.veil(0.3); mist(0); mist(1); };
-  TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(); mist(2); const g = glow(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const p of MOTE) { const y = ((p.y - t * p.sp) % 1 + 1) % 1, x = p.x * W + Math.sin(t * 0.6 + p.ph) * 14, a = sm(Math.sin(y * Math.PI) * (0.6 + 0.4 * Math.sin(t * 2 + p.ph)), 0, 1) * 0.75, s = p.s * 6; ctx.globalAlpha = a; ctx.drawImage(g, x - s / 2, (y * 1.1 - 0.05) * Hh - s / 2, s, s); }
+  TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(); try { drawActors(); } catch (x) {} mist(2); const g = glow(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const PT = hload('parts'); let mi = 0;
+    for (const p of MOTE) { const y = ((p.y - t * p.sp) % 1 + 1) % 1, x = p.x * W + Math.sin(t * 0.6 + p.ph) * 14, a = sm(Math.sin(y * Math.PI) * (0.6 + 0.4 * Math.sin(t * 2 + p.ph)), 0, 1) * 0.75, s = p.s * 6; ctx.globalAlpha = a;
+      if (PT) { const c = (mi++) % 4; ctx.drawImage(PT, c * 128, 128, 128, 128, x - s, (y * 1.1 - 0.05) * Hh - s, s * 2, s * 2); } else ctx.drawImage(g, x - s / 2, (y * 1.1 - 0.05) * Hh - s / 2, s, s); }
     ctx.restore(); ctx.save(); for (const l of LEAF) { const q = ((t * l.sp + l.ph) % 1.6) / 1.6, x = W * (1.05 - q * 1.2) + Math.sin(t * 1.3 + l.ph) * 20, y = Hh * (l.y * 0.4 + q * 0.8); if (q > 0.98) continue;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.7 + l.ph); ctx.scale(1, 0.55 + 0.45 * Math.sin(t * 3 + l.ph)); ctx.globalAlpha = 0.85 * sm(Math.sin(q * Math.PI) * 2, 0, 1); ctx.fillStyle = l.c; ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, -2, 0, 6); ctx.quadraticCurveTo(-5, -2, 0, -6); ctx.fill(); ctx.restore(); } ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.7 + l.ph); ctx.scale(1, 0.55 + 0.45 * Math.sin(t * 3 + l.ph)); ctx.globalAlpha = 0.85 * sm(Math.sin(q * Math.PI) * 2, 0, 1);
+      if (PT) { const c = LEAF.indexOf(l) % 4; ctx.drawImage(PT, c * 128, 0, 128, 128, -11, -11, 22, 22); } else { ctx.fillStyle = l.c; ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, -2, 0, 6); ctx.quadraticCurveTo(-5, -2, 0, -6); ctx.fill(); } ctx.restore(); } ctx.restore();
   };
   TT.over = function () { if (TT.goT) drawGo(); };
   /* ---------- 標題、朱印、副標墨帶 ---------- */
   TT.head = function (lx) { const narrow = G.LW < 700, k = narrow ? 0.8 : 1, ty = G.LH * (narrow ? 0.34 : 0.38), t = now();
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, ty, 56 * k, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
-    /* 標題字掠過一道金光（6 秒一次） */
-    const ph = (t % 6) / 1.1; if (ph < 1) { ctx.save(); ctx.font = `900 ${56 * k * G.FS()}px ${G.FONT_S}`; const tw = ctx.measureText('神諭之地').width; ctx.beginPath(); ctx.rect(lx - tw / 2, ty - 40 * k, tw, 80 * k); ctx.clip(); const gx = lx - tw / 2 + (tw + 80) * ph - 40, gr = ctx.createLinearGradient(gx - 30, 0, gx + 30, 0); gr.addColorStop(0, 'rgba(255,220,140,0)'); gr.addColorStop(0.5, 'rgba(255,232,170,.55)'); gr.addColorStop(1, 'rgba(255,220,140,0)'); G.txt('神諭之地', lx, ty, 56 * k, 'rgba(0,0,0,0)', 'center', G.FONT_S, 900); ctx.fillStyle = gr; ctx.fillText('神諭之地', lx, ty); ctx.restore(); }
-    /* 朱印（先用程式畫，書法印章素材到了再換） */
-    { ctx.font = `900 ${56 * k * G.FS()}px ${G.FONT_S}`; const tw = ctx.measureText('神諭之地').width, sx = lx + tw / 2 + 14 * k, sy = ty + 4 * k, s = 30 * k; ctx.save(); ctx.translate(sx, sy); ctx.rotate(0.05); ctx.fillStyle = 'rgba(176,36,26,.92)'; G.rr(-s / 2, -s / 2, s, s, 3); ctx.fill(); ctx.strokeStyle = 'rgba(250,236,220,.5)'; ctx.lineWidth = 1; G.rr(-s / 2 + 2.5, -s / 2 + 2.5, s - 5, s - 5, 2); ctx.stroke();
-      G.txt('神', 0, -s * 0.2, 11 * k, '#fbefe2', 'center', G.FONT_S, 900); G.txt('諭', 0, s * 0.24, 11 * k, '#fbefe2', 'center', G.FONT_S, 900); ctx.restore(); }
+    const TI = htint('title', '#f3e9d2'), TK = htint('title', '#0a0706');
+    if (TI) { const w = 270 * k, h = w * TI.height / TI.width, x0 = lx - w / 2, y0 = ty - h * 0.55;
+      ctx.save(); ctx.globalAlpha = 0.75; ctx.filter = 'blur(3px)'; ctx.drawImage(TK, x0 + 3, y0 + 4, w, h); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.drawImage(TI, x0, y0, w, h); ctx.restore();
+      /* 書法字掠過一道金光（6 秒一次）：只在字上 */ const ph = (t % 6) / 1.1; if (ph < 1) { const GD = htint('title', '#ffd98a'), bx = x0 - 60 + (w + 120) * ph; ctx.save(); ctx.beginPath(); ctx.moveTo(bx - 26, y0 - 10); ctx.lineTo(bx + 10, y0 - 10); ctx.lineTo(bx - 10, y0 + h + 10); ctx.lineTo(bx - 46, y0 + h + 10); ctx.clip(); ctx.globalAlpha = 0.7; ctx.drawImage(GD, x0, y0, w, h); ctx.restore(); }
+      const SE = htint('seal', '#b4261c'); if (SE) { const s2 = 36 * k; ctx.save(); ctx.translate(x0 + w + 4 * k, y0 + h * 0.62); ctx.rotate(0.05); ctx.globalAlpha = 0.95; ctx.drawImage(SE, -s2 / 2, -s2 / 2, s2, s2 * SE.height / SE.width); ctx.restore(); } }
+    else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, ty, 56 * k, G.C.ink, 'center', G.FONT_S, 900); ctx.restore(); }
     /* 副標：兩行、墊淡墨帶 */
     const sy0 = ty + 44 * k; for (const [i, s] of [[0, '珠碎裂，封將盡'], [1, '人與妖，果如何']]) { const y = sy0 + i * 24 * k; spr('brush_c', lx + (i ? 10 : -10), y + 2, 230 * k, { col: '#0c0908', a: 0.62, h: 26 * k, fx: !!i }); G.txt(s, lx, y, 15 * k, '#ecd7a0', 'center', G.FONT_S, 700); } };
   /* ---------- 按鈕 ---------- */
@@ -55,10 +79,10 @@
     else { spr('brush_b', cx, cy, b.w * 1.12, { col: '#100c0d', a: 0.86, h: b.h * 1.1 }); ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = 'rgba(227,194,122,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x + b.w * 0.2, b.y + b.h - 3); ctx.lineTo(b.x + b.w * 0.8, b.y + b.h - 3); ctx.stroke(); ctx.restore(); }
     if (glowA > 0) { ctx.save(); ctx.globalAlpha = glowA * 0.55; ctx.fillStyle = '#fff6e4'; G.rr(b.x, b.y, b.w, b.h, b.h / 2); ctx.fill(); ctx.restore(); for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3, r = 10 + q * 46; spr('p0' + (i % 4), cx + Math.cos(an) * r * 1.6, cy + Math.sin(an) * r * 0.6, 6 + (i % 3) * 4, { a: (1 - q) * 0.85 }); } }
     const tc = b.dim ? '#9b8e82' : b.main ? '#fff4dc' : G.C.ink, fs = b.main ? 19 : 16; let tx = cx;
-    if (b.icon === 'scroll') { tx += 10; const ix = cx - 44, iy = cy; ctx.save(); ctx.strokeStyle = tc; ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(ix - 7, iy - 5, 14, 10); ctx.stroke(); ctx.beginPath(); ctx.arc(ix - 8, iy, 2.6, 0, 6.283); ctx.arc(ix + 8, iy, 2.6, 0, 6.283); ctx.stroke(); ctx.restore(); }
+    if (b.icon === 'scroll') { tx += 10; const ix = cx - 46, iy = cy, IC = htint('icons', tc); if (IC) { const r = ICO[0], w = 24; ctx.drawImage(IC, r[0], r[1], r[2], r[3], ix - w / 2, iy - w * r[3] / r[2] / 2, w, w * r[3] / r[2]); } else { ctx.save(); ctx.strokeStyle = tc; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(ix - 7, iy - 5, 14, 10); ctx.stroke(); ctx.beginPath(); ctx.arc(ix - 8, iy, 2.6, 0, 6.283); ctx.arc(ix + 8, iy, 2.6, 0, 6.283); ctx.stroke(); ctx.restore(); } }
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4; if (b.sub) { G.txt(b.n, tx, b.y + b.h * 0.42, fs, tc, 'center', G.FONT_S, 900); G.txt(b.sub, tx, b.y + b.h * 0.8, 10, G.C.dim, 'center', G.FONT, 600); } else G.txt(b.n, tx, cy + 1, fs, tc, 'center', G.FONT_S, 900); ctx.restore(); return true; };
   /* 全螢幕：家紋圖示（四角往外的括號＋細圓） */
-  TT.icon = function (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1; ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.stroke();
+  TT.icon = function (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1, IC = htint('icons', '#e3c27a'); if (IC) { const q = ICO[1], w = r * 2.1; ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.5)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.drawImage(IC, q[0], q[1], q[2], q[3], cx - w / 2, cy - w * q[3] / q[2] / 2, w, w * q[3] / q[2]); ctx.restore(); return; } ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.stroke();
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
   TT.hit = (b) => { TT.press = { n: b.n, t: now() }; };
   /* ---------- 進遊戲：刀光斜斬，0.4 秒後進場 ---------- */
