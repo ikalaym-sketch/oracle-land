@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.284.0  (2026-12-01)　戰鬥類世界事件在安全區：所有人直接消失（含店家、任務人物、住民），事件結束且沒有敵人 3 秒後才回來，不淡入
  * 舊版    : r3.267.0  (2026-11-30)　戰鬥類事件期間，店家與傳送役也退場；事件生出的人物（士兵等）照常留下
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：黑符陰陽師、道摩的副將、道摩兵、封務眾改用新角色圖
@@ -96,20 +97,39 @@
     let n = 0; const tryGo = () => { if (SC.id !== id || ++n > 400) return; if (G.DLG.active() || talkHere(id)) { G.STORY.later(20, tryGo); return; } ms0.call(G.BOSS, id, d, Object.assign({}, o, { wait: 1 })); };
     G.STORY.later(20, tryGo); return true; }; }
   /* ---------- 6. r3.30.2：世界事件（妖怪入侵等）進行中，城裡的人與動物暫時退場，事件結束再回來 ---------- */
-  const FIGHT = /入侵|據點|浪人團|道摩軍|討伐|奪還|捕|伏擊|攔路|斥候|精英/;   /* r3.127.4：戰鬥類事件在任何有村民的地圖（村莊在章節地圖裡）也退場 */
+  const FIGHT = /入侵|據點|浪人團|道摩軍|討伐|奪還|捕|伏擊|攔路|斥候|精英|討公道/;   /* r3.127.4：戰鬥類事件在任何有村民的地圖（村莊在章節地圖裡）也退場 */
   const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || D.CAST[SC.id] || FIGHT.test(G.EV.cur.n || '')));
   /* r3.284.0：戰鬥類世界事件在安全區／城鎮：所有人（含店家、傳送役、任務要找的人、頭目住民）直接消失；事件結束、地圖上沒有敵人 3 秒後才回來，不淡入 */
   let quietT = 0; const hostile = () => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);
   const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco;
-  function evSync() { const ev = evOn(), fight0 = ev && FIGHT.test(G.EV.cur.n || ''), war = fight0 && SC.def && (SC.def.town || SC.def.safe || D.CAST[SC.id]) && !(G.HW && (G.HW.sc || G.HW.fight));
+  function evSync() { const ev = evOn(), fight0 = ev && FIGHT.test(G.EV.cur.n || ''), war = fight0 && SC.def && !(G.HW && (G.HW.sc || G.HW.fight));   /* r3.306.6：任何地圖的戰鬥事件都一樣：人物全部退場 */
     if (war || (quietT > 0 && hostile())) quietT = 180; else if (quietT > 0) quietT -= 15;
     const hideAll = quietT > 0; if (hideAll) { for (const n of G.NPC) { if (ownEv(n) || !n.name && !n.anim && !n.u) continue; if (!n.evOff) { n.evOff = 1; n.hold0 = n.hold; n.hold = true; n.st = n.st === 'walk' ? 'idle' : n.st; } } }
     else for (const n of G.NPC) if (n.evOff === 1 && !AM.list.includes(n)) { n.evOff = 0; }
     const on = ev && !hideAll ? ev : hideAll, fight = fight0; for (const n of AM.list) { if (!hideAll && (n.qnew || n.qp || n._evc || n.st === 'ev' || marksOf(n).length || ((n.shop || n.fer) && !fight))) {   /* r3.267.0：戰鬥事件時店家、傳送役也退場；事件自己的人（_evc／st ev）留下 */ if (n.evOff) { n.evOff = 0; n.hold = n.hold0 || n.hold; } continue; }   // r3.41.0：店家與傳送役時雨不退場；r3.52.0：任務要找的人（任務生成、調查點站位、身上有任務標記）也不退場
-    if (ownEv(n)) continue; if (on && !n.evOff) { n.evOff = 1; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } else if (!on && n.evOff) { n.evOff = 0; n.hold = n.hold0; n.alpha = 1; } }   /* 回來時直接出現，不半透明淡入 */
+    if (ownEv(n)) continue; if (on && !n.evOff) { n.evOff = 1; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } else if (!on && n.evOff === 1) { n.evOff = 0; n.hold = n.hold0; n.alpha = 1; } }   /* 回來時直接出現，不半透明淡入 */
     for (const m of Q.marks) if (m.n && m.n.evOff && m.x > -999) { m.evX = 1; m.x = -9999; } else if (m.evX && m.n && !m.n.evOff) { m.evX = 0; m.x = m.n.x; m.y = m.n.y; } }   // 退場者的任務標記也先收起
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n.evOff) return; return dn0(n); };
   const sy1 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sy1(); const k = G.UI.near; if (k && k.amb && k.amb.evOff) G.UI.near = null; };
-  let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); } catch (e) {} ls1(); };
+  /* r3.306.6：一致規則
+   *  1. 退場的人（evOff）：名牌、劇情點、對話點、泡泡一起收（原本只收任務記號）。
+   *  2. 野外（非安全區、非城鎮）：人類 NPC 附近 300 內有敵人就先躲開（evOff 2），附近清空 2 秒後回來——旅人、行商照常會出現，只是不會站在怪物堆裡。 */
+  const animal = n => !!(n.an || (n.u && /^n_a_/.test(n.u)));
+  const hostE = () => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);
+  function fieldSync() { const d = SC.def; if (quietT > 0) { for (const n of G.NPC) if (n.evOff === 2) n.evOff = 1; return; }   /* 戰鬥事件中：交給上面的全員退場 */
+    if (!d || d.safe || d.town || /^(hub_|T_)/.test(SC.id)) { for (const n of G.NPC) if (n.evOff === 2) { n.evOff = 0; n.hold = n.hold0; } return; }
+    const E = hostE(); for (const n of G.NPC) { if (!n.name || animal(n) || ownEv(n) || n.prop || n.k || (n.evOff && n.evOff !== 2)) continue;
+      const near = E.some(e => Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < (n.evOff === 2 ? 360 : 300));
+      if (near) { n._fzT = 120; if (n.evOff !== 2) { n.evOff = 2; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } }
+      else if (n.evOff === 2 && (n._fzT -= 15) <= 0) { n.evOff = 0; n.hold = n.hold0; } } }
+  function markSync() { const H = G.HUB, off = G.NPC.filter(n => n.evOff), all = quietT > 0;
+    const hit = m => all ? (m.q || m.kind === 'talk' || (m.n && m.n.evOff) || off.some(n => same(m.label, n.name) && Math.hypot(m.x - n.x, m.y - n.y) < 160)) : ((m.n && m.n.evOff) || off.some(n => same(m.label, n.name) && Math.hypot(m.x - n.x, m.y - n.y) < 160));
+    if (H && H.marks) for (const m of H.marks) { const h = !!hit(m); if (h && !m._eh) { m._eh = 1; m._eh0 = !!m.hide; m.hide = 1; } else if (!h && m._eh) { m.hide = m._eh0 || undefined; delete m._eh; delete m._eh0; } }
+    for (const m of Q.marks) { const h = !!hit(m); if (h && !m._eh) { m._eh = 1; m._eh0 = !!m.hide; m.hide = 1; } else if (!h && m._eh) { m.hide = m._eh0 || undefined; delete m._eh; delete m._eh0; } }
+    if (off.length) { AM.bubs = AM.bubs.filter(b => !(b.n && b.n.evOff)); const L = G.NPCLIFE; if (L && L.cur && (all || (L.cur.who || []).some(n => n && n.evOff))) { for (const n of L.cur.who || []) if (n) { n.talkTo = null; n.speaking = false; } L.cur = null; L.bub = null; } }
+    const k = G.UI.near; if (k && ((k.amb && k.amb.evOff) || (H && H.marks.includes(k) && k.hide))) G.UI.near = null; }
+  /* 劇情點（06 的阿松、勘婆…名牌）：用 Q.busy 讓位——戰鬥事件中，或該處的人已退場，就不畫也不能互動 */
+  { const b0 = Q.busy; Q.busy = (x, y) => (b0 && b0(x, y)) || quietT > 0 || G.NPC.some(n => n.evOff && n.name && Math.hypot(n.x - x, n.y - y) < 160); }
+  let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
   G.CAST = { same, core, talk, marksOf, sync, unit, evOn };
 })();

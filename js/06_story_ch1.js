@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.1  (2026-12-01)　任務名牌傳入名字對準本人
  * 舊版    : r3.277.0  (2026-12-01)　小雪開場白改成自然的問候
  * 舊版    : r3.272.0  (2026-11-30)　過場走位：換地圖後舊過場作廢；主角被擋住 0.5 秒沒移動就算到位（原本最多卡 7 秒，期間全場停住）
@@ -253,6 +254,11 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
 
   /* ======================= 各場景事件 ======================= */
   const npc = (id, name, node, face, dx) => { const p = N(node); return { npc: id, name, x: p[0] + (dx || 0), y: p[1], face: face || -1 }; };
+  /* r3.306.6：有動作圖（n_matsu 等）就改用會走動的版本（在定點附近小走動、說話有動作）；沒有才用舊的兩格站姿 */
+  const LIVE = { matsu: 'n_matsu', okan: 'n_p_okan', smith: 'n_smith', gen: 'n_gen' };
+  const live = (id, name, node, face, dx) => { const u = LIVE[id], AM = G.AMB; if (u && AM && AM.idx && AM.idx[u]) { const p = N(node), x = p[0] + (dx || 0);
+      AM.add(u, x, p[1], { name, hold: true, pace: 1, px: x, py: p[1] }).then(n => { if (n) { n.face = face || -1; n.ch1 = 1; } }); return null; } return npc(id, name, node, face, dx); };
+  const pushN = (...L) => { for (const o of L) if (o) G.NPC.push(o); };
   const portalPt = id => { const p = G.SC.def.portals.find(q => q.id === id); if (!p) return null;
     if (p.rect) return { x: (p.rect[0] + p.rect[2]) / 2, y: p.rect[1] }; const [[x, a], [, b]] = p.line; return { x, y: (a + b) / 2 }; };
   const SCN = {
@@ -260,7 +266,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       enter() {
         followShiro();
         if (!shiro && !F().shiroJoin) { shiro = { img: 'shiro', x: STATUE[0], y: STATUE[1], face: 1, ratio: 0.62, follow: false, stone: 1 }; G.NPC = [shiro]; }
-        const xue = npc('xue', '小雪', 'xue_stand', -1); G.NPC.push(xue, npc('gen', '權爺', 'archive_stand', 1, 60));
+        const xue = npc('xue', '小雪', 'xue_stand', -1); pushN(xue, live('gen', '權爺', 'archive_stand', 1, 60));
         if (!F().prologue) prologue(xue);
         marks = [
           { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([{ who: 'xue', text: '蒼真。……今天也平安回來了呢。' }, { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
@@ -275,7 +281,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     W_R01_01: {
       enter() {
         followShiro();
-        G.NPC.push(npc('matsu', '阿松', 'home_stand', 1), npc('okan', '勘婆', 'herb_stand', 1), npc('smith', '鐵心', 'mill_stand', -1));
+        pushN(live('matsu', '阿松', 'home_stand', 1), live('okan', '勘婆', 'herb_stand', 1), live('smith', '鐵心', 'mill_stand', -1));
         lockEast(!F().shiro, '先在聚落裡打聽小太的下落');
         if (!F().village) { const h = N('home_stand'); walk([{ ent: 'hero', x: h[0] + 150, y: h[1] + 50, face: -1 }], () => G.DLG.start(T.village, () => { F().village = true; })); }
         marks = [
