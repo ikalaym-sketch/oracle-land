@@ -19,7 +19,7 @@
   'use strict';
   const DN = G.DNUM; if (!DN) return;
   const H = G.H, rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v;
-  const IK = G.INK = { on: false, halo: true, max: 24, keepT: 110, warnT: 80, combo: { n: 0, t: -999, pop: -99, hi: 0, show: 0, last: 0 } };
+  const IK = G.INK = { on: false, halo: true, critCut: 0.35, max: 24, keepT: 110, warnT: 80, combo: { n: 0, t: -999, pop: -99, hi: 0, show: 0, last: 0 } };
   const DG = { 0: [0, 0, 126, 126], 1: [130, 0, 128, 126], 2: [262, 0, 127, 126], 3: [393, 0, 127, 126], 4: [524, 0, 128, 128], 5: [656, 0, 128, 132], 6: [788, 0, 128, 127], 7: [920, 0, 127, 134], 8: [1051, 0, 127, 128], 9: [1182, 0, 128, 134] }, GH = 128;
   let ATL = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 100); G.ASSET.img('ink_digits', 'a/ui/ink_digits.webp').then(im => { ATL = im; }).catch(() => {}); })();
   /* r3.326.0：水墨素材圖集（GPT 交件 9 組：爆散、橫刷、彎弧、淡墨煙、墨點／碎墨、刀光、碎片、毛筆字、細筆數字、朱印框） */
@@ -75,6 +75,16 @@
     if (puff) spr(ctx, sd < 0.5 ? 'smoke_d' : 'smoke_r', 0, 0, R * 2.6 * (0.8 + e * 0.35), { a: aM * 0.32 * fade, rot: sd * 2 });
     for (let i = 0; i < n; i++) { const an = sd * 11 + i * 2.399, dn = 0.18 + 0.82 * (((i * 5 + (sd * 7 | 0)) % 7) / 6), r = R * (0.55 + 0.25 * ((i * 3) % 5) / 4 + e * (0.35 + dn * 0.3)), w = R * (0.16 + 0.22 * (1 - dn) + (i % 3) * 0.04);
       spr(ctx, (i % 3 === 0 ? 'p1' : 'p0') + ((i + (sd * 10 | 0)) % 4), Math.cos(an) * r, Math.sin(an) * r * 0.7, w, { a: aM * dn * fade, rot: i % 3 === 0 ? an + 1.57 : 0 }); } }
+  /* r3.328.0 刀光：兩端尖的弧形光刃，外暈金、芯白，旁邊幾道細速度線（全部是弧形，沒有直角）。
+     在已經轉好角度的座標上沿 x 軸畫；head／tail＝刀尖、刀尾在全長的位置（0～1），兩個一起往前跑就是一刀掃過去 */
+  function blade(ctx, L, th, head, tail, a, glow) { if (a <= 0.01 || head - tail < 0.02) return; const x0 = -L / 2 + L * tail, x1 = -L / 2 + L * head, w = x1 - x0, m = x0 + w * 0.62, bow = w * 0.035;
+    const lens = (xa, xb, t, dy) => { const mm = xa + (xb - xa) * 0.62; ctx.beginPath(); ctx.moveTo(xa, dy); ctx.quadraticCurveTo(mm, dy - t - bow, xb, dy); ctx.quadraticCurveTo(mm, dy + t * 0.4 - bow * 0.6, xa, dy); ctx.closePath(); ctx.fill(); };
+    ctx.save(); ctx.globalAlpha *= cl(a, 0, 1); ctx.shadowColor = glow || '#ffcf6a'; ctx.shadowBlur = th * 4; ctx.fillStyle = 'rgba(255,206,120,.5)'; lens(x0, x1, th * 2, 0);
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = th * 1.5; ctx.fillStyle = '#fffdf7'; lens(x0, x1, th, 0); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,246,222,.7)'; lens(x0 + w * 0.25, x1 - w * 0.08, th * 0.22, -th * 2.6); lens(x0 + w * 0.4, x1 - w * 0.2, th * 0.16, th * 2.2); ctx.fillStyle = 'rgba(224,176,70,.6)'; lens(x0 + w * 0.15, x1 - w * 0.3, th * 0.14, -th * 4.2); ctx.restore(); }
+  /* 沿一條線把東西切成兩半畫：P(sg) 回傳 [沿刀路滑動, 往外錯開, 轉角]，sg＝-1 上半、+1 下半；seam＝切口亮邊強度 */
+  function cut2(ctx, ang, P, draw, seam, seamL) { for (const sg of [-1, 1]) { const [s1, s2, rot] = P(sg); ctx.save(); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-900, sg < 0 ? -900 : 0, 1800, 900); ctx.clip(); ctx.translate(sg * s1, sg * s2); ctx.rotate(rot); ctx.rotate(-ang); draw();
+      if (seam > 0.01) { ctx.rotate(ang); blade(ctx, seamL, 1.6, 1, 0, seam, '#ffd98a'); } ctx.restore(); } }
   /* 毛筆字落款（可加朱印框）；沒載好退回字型 */
   function stampK(ctx, k, t, x, y, w, col, a, rot, seal) { if (!FXA) return stamp(ctx, t, x, y, w * 0.6, col, a, rot); if (seal) spr(ctx, 'seal', x, y, w * 1.05, { col: '#b8231c', a: a * 0.95, rot }); if (col === '#f4efe4') spr(ctx, k, x + 1.2, y + 1.2, w, { a: a * 0.7, rot }); spr(ctx, k, x, y, w * (seal ? 0.78 : 1), { col, a, rot }); }
   /* ---------- 數字 ---------- */
@@ -88,25 +98,28 @@
       ctx.translate(x, y + tt * 0.6); halo(ctx, tt, B.h * 0.75, sd, n._kl || n._bg ? 7 : 5, 0.6, 24, 0); pdots(ctx, -B.w * 0.12, 4, 3, 13, Math.max(0, 0.65 - tt / 18), sd, tt > 16 ? 2 : undefined, 1.4); blit(ctx, B, 0, 0, tt < 3 ? 1.25 - tt * 0.083 : 1, a, dis); }
     else if (kind === 'heavy' || kind === 'sum') { const s = tt < 5 ? 1.5 - 0.5 * (tt / 5) : 1, hold = n._kl ? 18 : kind === 'sum' ? 40 : 10, by = Math.min(tt, hold) * 0.6 + Math.max(0, tt - hold) * 0.3, dis = tt > 38 ? (tt - 38) / 10 : 0; let jx = 0, jy = 0; if (n._kl && tt > 3 && tt < 20) { const w = 2.6 * Math.pow(1 - (tt - 3) / 17, 1.6); jx = Math.sin(tt * 2.4 + sd * 9) * w; jy = Math.cos(tt * 2.1) * w * 0.5; }
       ctx.translate(jx, by + jy); const fa = Math.min(1, (50 - n.t) / 10), q5 = 1 - Math.pow(1 - Math.min(1, tt / 5), 3); if (FXA) { spr(ctx, sd < 0.5 ? 'smoke_d' : 'smoke_r', B.w * 0.22 + tt * 0.4, -B.h * 0.2 - tt * 0.25, B.h * 2.2, { a: Math.min(1, tt / 5) * fa * 0.75 }); spr(ctx, sd < 0.5 ? 'brush_a' : 'brush_b', 0, B.h * 0.18, B.w * 1.55, { a: 0.92 * fa, q: q5, rot: -0.06 }); } else { smoke(ctx, B.w * 0.25, -B.h * 0.25, B.h * 0.55, Math.min(1, tt / 5) * fa * 0.8); const L = B.w * 0.62; ctx.save(); ctx.beginPath(); ctx.rect(-L - 10, -B.h, (2 * L + 20) * q5, B.h * 2); ctx.clip(); swoosh(ctx, -L, B.h * 0.32, 0, B.h * 0.5, L, -B.h * 0.05, B.h * 0.2, `rgba(12,9,8,${0.88 * fa})`, sd * 10); ctx.restore(); } pdots(ctx, B.w * 0.5, 0, 9, B.h * 0.7, fa * Math.min(1, tt / 3), sd, undefined, 2.2);
-      halo(ctx, tt, B.w * 0.42, sd, 10, 0.62 * fa, 32, 1); blit(ctx, B, 0, 0, s, fa, dis); if (kind === 'sum') stampK(ctx, 'k_go', '合', -B.w * 0.55, -B.h * 0.2, 24, '#f4efe4', fa, -0.1, 1); }
+      halo(ctx, tt, B.w * 0.42, sd, 10, 0.62 * fa, 32, 1);
+      /* r3.328.0 會心偶爾劈開（35%）：3 種慢慢滑開——右下斜切、右上斜切、近水平削掉上半 */
+      if (n._sv === undefined) n._sv = kind === 'heavy' && n.crit && Math.random() < IK.critCut ? 1 + ((Math.random() * 3) | 0) : 0;
+      if (n._sv && tt >= 6 && FXA) { const V = n._sv, ang = V === 1 ? 0.42 : V === 2 ? -0.36 : 0.1, ct = tt - 6, sp = Math.max(0, ct - 2), e = 1 - Math.exp(-sp / 9), L = B.w * 1.5;
+        cut2(ctx, ang, sg => V === 3 ? (sg < 0 ? [-(12 * e + sp * 0.45), 1 + 3 * e + sp * 0.12, -0.03 * e] : [0, 0.5, 0]) : [8 * e + sp * 0.3, 1.5 + 3 * e + (sg > 0 ? sp * 0.12 : 0), sg * 0.025 * e], () => blit(ctx, B, 0, 0, 1, fa, dis), sp > 0 ? Math.max(0, 0.8 - sp / 14) * fa : 0, L);
+        if (ct < 7) { ctx.save(); ctx.rotate(ang); blade(ctx, L * 1.25, 2.6, Math.min(1, (ct + 1) / 2.5), Math.max(0, (ct - 1) / 5), fa); ctx.restore(); } }
+      else blit(ctx, B, 0, 0, s, fa, dis);
+      if (kind === 'sum') stampK(ctx, 'k_go', '合', -B.w * 0.55, -B.h * 0.2, 24, '#f4efe4', fa, -0.1, 1); }
     else { /* r3.320.0 會心一閃：0～3 濃墨砸下（1.55→1）→ 第 4 格刀光貫穿、同時一刀兩斷錯開 4.5px → 4～15 震顫定住 → 16 起沿法線滑開、乾涸碎散（動畫一律跟著 n.t，畫面停頓時一起停） */
       const fa = Math.min(1, (50 - n.t) / 10), S0 = tt < 4 ? 1.55 - 0.55 * (tt / 4) : 1; let jx = 0, jy = 0; if (tt >= 4 && tt < 15) { const w = 3.2 * (1 - (tt - 4) / 11); jx = Math.sin(tt * 3.4) * w; jy = Math.cos(tt * 2.8) * w * 0.6; }
       ctx.translate(jx, Math.min(tt, 22) * 0.6 + Math.max(0, tt - 22) * 0.25 + jy);
       /* r3.327.0 一閃改成真的被劈開：刀光先沿斜線掃過（數字還完整）→ 沿同一條線裂成上下兩半，各自順著刀路滑開、往外錯開、微轉，下半掉得快；切口亮一道白金光，碎片從切口噴出 */
-      const ang = 0.45, cutT = tt - 4, bk = 'burst_' + 'abc'[(sd * 3) | 0], bw = B.h * 1.85 * Math.min(1, 0.65 + tt / 4), sp = cutT - 2, e = sp <= 0 ? 0 : 1 - Math.exp(-sp / 3), dis = sp > 20 ? Math.min(1, (sp - 20) / 12) : 0, aS = sp > 18 ? fa * Math.max(0, 1 - (sp - 18) / 14) : fa;
+      const ang = n._ang || (n._ang = rnd(0.34, 0.56)), cutT = tt - 4, bk = 'burst_' + 'abc'[(sd * 3) | 0], bw = B.h * 1.85 * Math.min(1, 0.65 + tt / 4), sp = cutT - 1.5, e = sp <= 0 ? 0 : 1 - Math.exp(-sp / 1.6), dis = sp > 18 ? Math.min(1, (sp - 18) / 10) : 0, aS = sp > 16 ? fa * Math.max(0, 1 - (sp - 16) / 12) : fa;   /* r3.328.0：一閃＝快、狠：1.5 格就裂開，兩半甩開、下半重重掉下去 */
       const body = (s, a, d2) => { if (!(FXA && spr(ctx, bk, 0, 0, bw, { a: a * 0.9 }))) splat(ctx, 0, 0, B.h * 0.62 * Math.min(1, 0.65 + tt / 4), a * 0.95, sd); blit(ctx, B, 0, 0, s, a, d2); };
       if (FXA) { pdots(ctx, 0, 0, 10, B.h * 1.5, fa * Math.max(0, 1 - tt / 20), sd, 1, 2.8); halo(ctx, tt, B.h * 1.05, sd, 14, 0.7 * fa, 36, 0); }
       if (sp <= 0) body(S0, fa, 0);
-      else for (const sg of [-1, 1]) { const s1 = 22 * e + Math.max(0, sp - 12) * 1.2, s2 = 4 + 8 * e + (sg > 0 && sp > 10 ? Math.pow(sp - 10, 2) * 0.06 : sg < 0 && sp > 12 ? (sp - 12) * 0.4 : 0), rot = sg * 0.06 * e;
-        ctx.save(); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-600, sg < 0 ? -600 : 0, 1200, 600); ctx.clip(); ctx.translate(sg * s1, sg * s2); ctx.rotate(rot); ctx.rotate(-ang); body(1, aS, dis);
-        /* 切口亮邊：貼著切線一道白金光，慢慢暗掉 */ if (sp < 12) { ctx.rotate(ang); ctx.globalAlpha = cl(fa * (1 - sp / 12), 0, 1); ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 10; ctx.fillStyle = '#fffaf0'; ctx.fillRect(-B.w * 0.9, sg < 0 ? -3 : 0, B.w * 1.8, 3); } ctx.restore(); }
-      /* 刀光：第 0～2 格掃過，之後留一道漸淡的殘光 */
-      if (cutT >= 0 && cutT < 16) { const L = Math.max(B.w * 1.9, B.h * 3), sw = Math.min(1, (cutT + 1) / 3), q = Math.max(0, (cutT - 2) / 14); ctx.save(); ctx.rotate(ang); ctx.globalAlpha = cl(fa * (1 - q), 0, 1);
-        if (!(FXA && spr(ctx, 'slash', -L * (1 - sw) * 0.5, 0, L, { col: '#fffaf0', q: sw, rot: -0.25 }))) { if (SLH) ctx.drawImage(SLH, -L / 2, -14, L * sw, 28); }
-        if (FXA) spr(ctx, 'slash', -L * (1 - sw) * 0.5, 1, L * 0.96, { col: '#e0b046', q: sw, rot: -0.25, a: 0.5 });
-        ctx.globalAlpha = cl(fa * (1 - q * 0.7), 0, 1);
+      else cut2(ctx, ang, sg => [30 * e + Math.max(0, sp - 8) * 1.6, 5 + 10 * e + (sg > 0 ? (sp > 5 ? Math.pow(sp - 5, 2) * 0.13 : 0) : (sp > 9 ? (sp - 9) * 0.5 : 0)), sg * (sg > 0 ? 0.12 : 0.09) * e], () => body(1, aS, dis), Math.max(0, 1 - sp / 10) * fa, Math.max(B.w * 1.9, B.h * 3) * 0.75);
+      /* 刀光：2 格掃過、尾巴跟上收掉；金紅碎片從切口噴出 */
+      if (cutT >= 0 && cutT < 16) { const L = Math.max(B.w * 2.2, B.h * 3.4); ctx.save(); ctx.rotate(ang); blade(ctx, L, 4.2, Math.min(1, (cutT + 1) / 2), Math.max(0, (cutT - 0.5) / 4.5), fa);
+        ctx.globalAlpha = cl(fa * (1 - Math.max(0, cutT - 2) / 14 * 0.7), 0, 1);
         for (let i = 0; i < 12; i++) { const s2 = i % 2 ? 1 : -1, d = (6 + (i % 4) * 7) * Math.min(1, Math.max(0, cutT - 1) / 5) + Math.max(0, cutT - 6) * 1.2, col = i % 3 === 0 ? '#e0b046' : i % 3 === 1 ? '#b8231c' : '#1a100c'; ctx.save(); ctx.translate((i - 6) * B.w / 9 + s2 * d * 0.3, s2 * d); ctx.rotate(i + cutT * 0.3 * s2); if (!(FXA && spr(ctx, 'sh' + (i % 6), 0, 0, 9 + (i % 3) * 4, { col }))) { ctx.fillStyle = col; ctx.fillRect(-3, -1.2, 6 + (i % 3) * 3, 2.4); } ctx.restore(); } ctx.restore(); }
-      if (tt < 34) { const sa = fa * Math.min(1, tt / 2) * (tt > 26 ? (34 - tt) / 8 : 1), ss = tt < 4 ? 1.6 - 0.15 * tt : 1; stampK(ctx, 'k_issen', '一閃', -B.w * 0.28, -B.h * 0.66, 40 * ss, '#f4efe4', sa, -0.08); stampK(ctx, 'k_kaishin', '會心', B.w * 0.42, B.h * 0.6, 30 * ss, '#f4efe4', sa, 0.06, 1); } }
+      if (tt < 34) { const sa = fa * Math.min(1, tt / 2) * (tt > 26 ? (34 - tt) / 8 : 1), ss = tt < 4 ? 1.6 - 0.15 * tt : 1; stampK(ctx, 'k_issen', '一閃', -B.w * 0.28, -B.h * 0.66, 40 * ss, '#f4efe4', sa, -0.08); }   /* r3.328.0：拿掉「會心」字和朱印框 */ }
     ctx.restore(); }
   /* 會心：畫面瞬間反白（0～2 格） */
   let flashT = -99; IK.flash = () => { if (G.t - flashT > 30) flashT = G.t; };
