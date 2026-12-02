@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/210_yskill3.js
- * 版本    : r3.321.0  (2026-12-02)　妖怪第 3 批（Y041～Y060）技能、新妖怪行為、主角異常狀態
+ * 版本    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
+ * 舊版    : r3.321.0  (2026-12-02)　妖怪第 3 批（Y041～Y060）技能、新妖怪行為、主角異常狀態
  * 說明    : 1. 主角異常狀態 H._ys（每格倒數）：
  *              rev 左右顛倒（天邪鬼）／sil 沉默：招式、技、奧義按不出來（以津真天）／mark 受傷 +30%（犬神）／
  *              noev 閃避無效：閃身沒有無敵（百目鬼）／psn 中毒：每 0.5 秒掉血（腐武者、牛鬼、山姥毒池）。
@@ -45,7 +46,7 @@
   /* ---------- 主角異常狀態 ---------- */
   const ST = H._ys || (H._ys = {}), STN = { rev: ['顛', '#c77dff'], sil: ['默', '#9aa4b8'], mark: ['印', '#ff6a55'], noev: ['眼', '#ffd06a'], psn: ['毒', '#7fd36b'] };
   const giveSt = (k, n, src) => { const T = tgt(); if (T !== G.H || !n) return; ST[k] = Math.max(ST[k] || 0, n); if (k === 'psn') ST.psnA = src ? src.atk * 0.12 : 4; };
-  Y.status = ST;
+  Y.status = ST; Y.STN = STN; Y.giveSt = giveSt;   /* r3.324.0：給 211 加狀態 */
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 50); const hs0 = G.heroStep; G.heroStep = function () { const IN = G.IN;
       for (const k in STN) if (ST[k] > 0) ST[k]--;
       if (ST.sil > 0 && IN) for (const k of ['c1', 'c2', 'c3', 'skA', 'skB', 'ult']) IN[k] = false;

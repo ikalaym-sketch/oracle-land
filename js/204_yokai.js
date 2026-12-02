@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/204_yokai.js
- * 版本    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
+ * 版本    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
+ * 舊版    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
  * 舊版    : r3.321.0  (2026-12-01)　妖怪第 3 批新圖（20 種＋換色、6 種新妖怪）、主角異常狀態、新招式；修正火車火焰地帶沒畫出來
  * 舊版    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
  * 舊版    : r3.314.0  (2026-12-02)　妖怪編號表：100 種造型＋換色編號、分類、體型、棲地；新版圖（第 1 批）大小改照這張表
@@ -85,25 +86,25 @@
 59|骨女|grunt|M|人|墓|hone_onna:骨女
 60|百目鬼|spirit|M|人|城|domeki:百目鬼
 61|大百足|assault|L|蟲|山|omukade:大百足
-62|子泣爺|spirit|S|人|野|konaki:子泣爺
-63|砂婆|spirit|S|人|野|sunakake:砂婆
-64|釣瓶落|assault|M|器|森|tsurube:釣瓶落
-65|朧車|assault|L|器|城|oboro:朧車
-66|手長足長|swarm|M|人|海|tenaga:手長足長
-67|濡女|assault|L|長|水|nureonna:濡女
-68|大蝦蟇|giant|L|獸|水|ogama:大蝦蟇
+62|子泣爺|spirit|S|人|野|konaki_jiji:子泣爺
+63|砂婆|spirit|S|人|野|sunakake_baba:砂婆
+64|釣瓶落|assault|M|器|森|tsurube_otoshi:釣瓶落
+65|朧車|assault|L|器|城|oboroguruma:朧車
+66|手長足長|swarm|M|人|海|tenaga_ashinaga:手長足長
+67|濡女|assault|L|長|水|nure_onna:濡女
+68|大蝦蟇|giant|L|獸|水|oogama:大蝦蟇
 69|覺|assault|M|獸|山|satori:覺
 70|鐵鼠|swarm|S|獸|鄉|tesso:鐵鼠
 71|管狐|spirit|S|浮|森|kudagitsune:管狐
 72|獏|spirit|M|獸|野|baku:獏
-73|雪童子|swarm|S|人|雪|yukiwarashi:雪童子
+73|雪童子|swarm|S|人|雪|yuki_doji:雪童子
 74|青行燈|spirit|M|人|鄉|aoandon:青行燈
-75|窮奇|assault|L|獸|卷|kyuki:窮奇
-76|饕餮|giant|L|獸|卷|toutetsu:饕餮
-77|檮杌|armor|L|獸|卷|tougotsu:檮杌
-78|混沌|spirit|L|器|卷|konton:混沌
-79|旱魃|spirit|M|人|卷|hanbatsu:旱魃
-80|刑天|armor|L|人|卷|keiten:刑天
+75|窮奇|assault|L|獸|卷|qiongqi:窮奇
+76|饕餮|giant|L|獸|卷|taotie:饕餮
+77|檮杌|armor|L|獸|卷|taowu:檮杌
+78|混沌|spirit|L|器|卷|hundun:混沌
+79|旱魃|spirit|M|人|卷|hanba:旱魃
+80|刑天|armor|L|人|卷|xingtian:刑天
 81|狼人|assault|M|人|洋|werewolf:狼人
 82|吸血鬼|spirit|M|人|洋|vampire:吸血鬼
 83|哥布林|swarm|S|人|洋|goblin:哥布林
@@ -126,16 +127,18 @@
 100|報喪女妖|spirit|M|浮|洋|banshee:報喪女妖
 101|輪入道|giant|L|器|城|wanyudo:輪入道`;
   /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
-  const ART = {}; for (let i = 1; i <= 60; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : 3; ART[101] = 2;   /* 值＝第幾批換的新圖 */
+  const ART = {}; for (let i = 1; i <= 80; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : 4; ART[101] = 2;   /* 值＝第幾批換的新圖 */
   const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392,
     21: 341, 22: 212, 23: 396, 24: 396, 25: 550, 26: 550, 27: 178, 28: 391, 29: 396, 30: 396, 31: 550, 32: 550, 33: 273, 34: 386, 35: 396, 36: 396, 37: 396, 38: 396, 39: 396, 40: 396, 101: 550,
-    41: 394, 42: 394, 43: 394, 44: 394, 45: 394, 46: 394, 47: 322, 48: 393, 49: 414, 50: 551, 51: 459, 52: 394, 53: 394, 54: 551, 55: 394, 56: 551, 57: 394, 58: 394, 59: 394, 60: 394 };
+    41: 394, 42: 394, 43: 394, 44: 394, 45: 394, 46: 394, 47: 322, 48: 393, 49: 414, 50: 551, 51: 459, 52: 394, 53: 394, 54: 551, 55: 394, 56: 551, 57: 394, 58: 394, 59: 394, 60: 394,
+    61: 558, 62: 207, 63: 207, 64: 393, 65: 547, 66: 393, 67: 547, 68: 546, 69: 393, 70: 207, 71: 159, 72: 393, 73: 207, 74: 393, 75: 534, 76: 547, 77: 486, 78: 499, 79: 393, 80: 547 };
   const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
   const org = n => n >= 81 && n <= 100 ? '歐美' : n >= 75 && n <= 80 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交 */
   for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
     const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
     ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
   YK.I.shikigami_doll = { id: 'shikigami_doll', code: 'Y013-s', n: '小紙人', d: YK.D.Y013, v: 's', summon: 1, h: 0.55, role: 'swarm' };
+  YK.I.tesso_doll = { id: 'tesso_doll', code: 'Y070-s', n: '小鼠', d: YK.D.Y070, v: 's', summon: 1, h: 0.45, role: 'swarm' };   /* r3.324.0：鐵鼠召喚 */
   /* 名字索引（造型名、換色名都能找） */
   const NM = {}; for (const c in YK.D) NM[YK.D[c].n] = YK.D[c]; for (const id in YK.I) NM[YK.I[id].n] = NM[YK.I[id].n] || YK.I[id].d;
   const ov = (i, k) => { const a = YK.OVR[i.id], b = YK.OVR[i.code], c = YK.OVR[i.d.code]; return (a && a[k] !== undefined) ? a[k] : (b && b[k] !== undefined) ? b[k] : (c && c[k] !== undefined) ? c[k] : undefined; };
@@ -162,7 +165,8 @@
   /* 新增的換色版：本體出現的地圖也會出現（青狐火跟著狐火） */
   const ADDV = { kitsunebi: ['kitsunebi_ao'], nopperabo: ['nopperabo_f'] };
   /* r3.321.0：第 3 批新增的日本妖怪分配到第 2～8 章野外圖（章：代號） */
-  const ADDC = { 2: ['nopperabo'], 3: ['mikoshi_nyudo'], 4: ['nopperabo'], 5: ['futakuchi_onna'], 6: ['gashadokuro'], 7: ['hone_onna'], 8: ['domeki', 'gashadokuro'] };
+  const ADDC = { 2: ['nopperabo'], 3: ['mikoshi_nyudo'], 4: ['nopperabo'], 5: ['futakuchi_onna', 'tesso', 'sunakake_baba'], 6: ['gashadokuro', 'satori', 'yuki_doji'], 7: ['hone_onna', 'oboroguruma', 'kudagitsune'],
+    8: ['domeki', 'gashadokuro', 'tsurube_otoshi', 'konaki_jiji'], 9: ['nure_onna', 'omukade'], 10: ['tenaga_ashinaga', 'oogama'], 11: ['aoandon'], 12: ['baku', 'kudagitsune'] };   /* r3.324.0：第 4 批日本妖怪（中國 Y075～Y080 沒有大陸地圖，先只進冒險模式抽怪池） */
   (function hv() { const D = G.D && G.D.scenes; if (!G.WORLD || !G.WORLD.ready || !D) return setTimeout(hv, 300); const meta = G.WORLD.meta || {};
     for (const id in D) for (const L of [D[id].foes, meta[id] && meta[id].foes]) { if (!L) continue; const m = /^W_R(\d\d)_/.exec(id), add = m && ADDC[+m[1]]; if (add && L.length) for (const v of add) if (G.ENEMY_IDX && G.ENEMY_IDX[v] && !L.includes(v)) L.push(v); for (const b in ADDV) if (L.includes(b)) for (const v of ADDV[b]) if (!L.includes(v)) L.push(v); } })();
   /* ---------- 顯示妖怪編號 ---------- */
