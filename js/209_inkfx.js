@@ -19,7 +19,7 @@
   'use strict';
   const DN = G.DNUM; if (!DN) return;
   const H = G.H, rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v;
-  const IK = G.INK = { on: false, halo: true, critCut: 0.35, max: 24, keepT: 110, warnT: 80, combo: { n: 0, t: -999, pop: -99, hi: 0, show: 0, last: 0 } };
+  const IK = G.INK = { on: true, halo: true, critCut: 0.35, max: 24, keepT: 110, warnT: 80, combo: { n: 0, t: -999, pop: -99, hi: 0, show: 0, last: 0 } };
   const DG = { 0: [0, 0, 126, 126], 1: [130, 0, 128, 126], 2: [262, 0, 127, 126], 3: [393, 0, 127, 126], 4: [524, 0, 128, 128], 5: [656, 0, 128, 132], 6: [788, 0, 128, 127], 7: [920, 0, 127, 134], 8: [1051, 0, 127, 128], 9: [1182, 0, 128, 134] }, GH = 128;
   let ATL = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 100); G.ASSET.img('ink_digits', 'a/ui/ink_digits.webp').then(im => { ATL = im; }).catch(() => {}); })();
   /* r3.326.0：水墨素材圖集（GPT 交件 9 組：爆散、橫刷、彎弧、淡墨煙、墨點／碎墨、刀光、碎片、毛筆字、細筆數字、朱印框） */
@@ -148,18 +148,36 @@
       if (e && e.hp < h0 && !(opt && opt.party)) { if (G.t - C.t > IK.keepT) C.n = 0;   /* r3.320.0：歸零與顯示同一個門檻（原本 90／110 不一致） */ C.n++; C.t = G.t; C.pop = G.t; C.hi = Math.max(C.hi, C.n); if (C.n === 30 || C.n === 50 || C.n === 100) C.lv = G.t; }
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null; if (nn && big) nn._bg = 1; return r; }; })();
   const comboOn = () => C.n >= 3 && G.t - C.t <= IK.keepT;
-  function drawCombo() { const ctx = G.ctx, on = comboOn(); C.show = cl(C.show + (on ? 0.25 : -0.06), 0, 1); if (C.show <= 0) return; if (on) C.last = C.n;
-    const n = C.last, heat = n >= 50 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0, x = (G.SAFE.l || 0) + 34, y = G.LH * 0.46, pt = G.t - C.pop, ps = pt < 6 ? 1 + 0.15 * (1 - pt / 6) : 1, idle = G.t - C.t, warn = on && idle > IK.warnT ? (idle - IK.warnT) / (IK.keepT - IK.warnT) : 0, a = C.show * (warn ? 0.55 + 0.45 * Math.abs(Math.cos(idle * 0.35)) : 1), sd = n * 0.37, tilt = (n % 2 ? 1 : -1) * 0.044 * Math.max(0, 1 - pt / 10);   /* r3.320.0：跳動 1.15 倍、奇偶左右微擺；最後 0.5 秒下沉、閃爍提醒快斷連 */
-    const B = (C.B && C.Bn === n) ? C.B : (C.B = build(String(n), 70, null, heat >= 3 ? '#e0b046' : '#f4efe4'), C.Bn = n, C.B);
-    ctx.save(); ctx.globalAlpha = a; if (warn) ctx.translate(0, warn * 8);
-    /* 底：彎弧濃墨（熱度越高越長越粗） */ if (!(FXA && spr(ctx, 'arc', x + 90 + heat * 12, y + 36, 250 + heat * 30, { a: heat >= 3 ? 0.92 : 0.85 }))) swoosh(ctx, x - 26, y + 58, x + 40, y + 70, x + 190 + heat * 26, y + 22, 13 + heat * 2, heat >= 3 ? 'rgba(20,10,8,.86)' : 'rgba(12,9,8,.8)', 3 + heat);
-    if (heat >= 2) { ctx.save(); ctx.strokeStyle = 'rgba(30,24,20,.55)'; ctx.lineWidth = 1.2; for (let i = 0; i < 5; i++) { const yy = y + 4 + i * 9, ph = (G.t * 6 + i * 40) % 260; ctx.beginPath(); ctx.moveTo(x - 20 + ph * 0.3, yy); ctx.quadraticCurveTo(x + 80, yy - 6, x + 200 - ph * 0.2, yy + 3); ctx.stroke(); } ctx.restore(); }
-    if (heat >= 3) { ctx.save(); ctx.globalAlpha = a * 0.9; ctx.strokeStyle = '#e0b046'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 10, y + 52); ctx.quadraticCurveTo(x + 90, y + 40, x + 230, y + 18); ctx.stroke(); ctx.restore(); }
-    if (pt < 14 && heat >= 1) { if (heat >= 3 || !FXA) dots(ctx, x + 40, y - 10, 6 + heat * 4, 40 + heat * 12, (1 - pt / 14), heat >= 3 ? '#b8231c' : '#0b0807', sd, 2.4); else pdots(ctx, x + 40, y - 10, 6 + heat * 4, 40 + heat * 12, (1 - pt / 14), sd, 1, 2.4); }
-    ctx.save(); ctx.translate(x + B.w * 0.5 - 10, y - 8); ctx.rotate(tilt); blit(ctx, B, 0, 0, ps, a, 0); ctx.restore();
-    if (FXA) stampK(ctx, 'k_combo', 'COMBO', x + 44, y + 50, heat >= 2 ? 92 : 84, heat >= 3 ? '#e0b046' : '#f4efe4', a, -0.12); else { ctx.font = `900 ${heat >= 2 ? 19 : 17}px ${G.FONT_S}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(245,238,224,.85)'; ctx.save(); ctx.translate(x + 2, y + 50); ctx.rotate(-0.12); ctx.strokeText('COMBO', 0, 0); ctx.fillStyle = heat >= 3 ? '#8a1a14' : '#0e0a08'; ctx.fillText('COMBO', 0, 0); ctx.restore(); }
-    if (heat >= 3) stampK(ctx, 'k_kiwami', '極', x + 156, y - 24, 34, '#f4efe4', a, 0.1, 1);
-    if (C.lv && G.t - C.lv < 4) { ctx.globalAlpha = 0.35 * (1 - (G.t - C.lv) / 4); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, G.LW, G.LH); }
+  /* r3.330.0 連擊（試做頁 C1／C2，每串隨機一種）：段數配色——COMBO 字先變色，數字 10 格後跟上；50／100／500／999 「極」砸下；每打一下外圍彈一圈墨影，30 段起混火星 */
+  const TIERS = [{ n: 0, lab: '#f4efe4', fill: null, rim: '#f4efe4', spark: null, dots: 4 }, { n: 10, lab: '#e8843a', fill: null, rim: '#e8843a', spark: null, dots: 6 }, { n: 30, lab: '#e0402e', fill: null, rim: '#e0402e', spark: '#e0402e', dots: 8 },
+    { n: 50, lab: '#e8b64a', fill: '#e8b64a', rim: '#2a1208', spark: '#ffd27a', dots: 10, kj: 1 }, { n: 100, lab: '#ffcf5a', fill: '#ffcf5a', rim: '#9e1b12', spark: '#ff8a3a', dots: 12, kj: 1 },
+    { n: 500, lab: '#fff3d6', fill: '#fff6e4', rim: '#d9a441', spark: '#fff0b0', dots: 14, kj: 1, glow: '#ffd98a' }, { n: 999, lab: '#ffcf5a', fill: '#1a0d08', rim: '#ffcf5a', spark: '#ff5a2a', dots: 16, kj: 1, glow: '#ff6a2a' }];
+  const tierOf = n => { let i = 0; for (let k = 0; k < TIERS.length; k++) if (n >= TIERS[k].n) i = k; return i; };
+  const CN = new Map(); function cnum(n, ti) { const k = n * 8 + ti; let B = CN.get(k); if (!B) { if (CN.size > 60) CN.clear(); B = build(String(n), 70, TIERS[ti].fill, TIERS[ti].rim); CN.set(k, B); } return B; }
+  function cLabel(ctx, x, y, ti, tt, s) { const T = TIERS[ti], fl = tt < 8 ? 1 - tt / 8 : 0, w = (ti >= 3 ? 94 : 86) * (s || 1); spr(ctx, 'k_combo', x + 44, y + 52, w, { col: '#0c0908', a: 0.7, rot: -0.12 }); ctx.save(); if (T.glow || fl) { ctx.shadowColor = T.glow || T.lab; ctx.shadowBlur = 10 + fl * 14; } spr(ctx, 'k_combo', x + 42, y + 50, w * (1 + fl * 0.18), { col: T.lab, rot: -0.12 }); ctx.restore(); }
+  function cRing(ctx, cx, cy, n, ti, pt) { const T = TIERS[ti]; if (pt > 14) return; const q = pt / 14, e = 1 - Math.pow(1 - q, 2);
+    for (let i = 0; i < T.dots; i++) { const an = i / T.dots * 6.283 + n * 0.7, r = 36 + e * (30 + ti * 6), dn = 0.25 + 0.75 * ((i * 5 + n) % 7) / 6; spr(ctx, 'p' + (i % 3 ? 0 : 1) + ((i + n) % 4), cx + Math.cos(an) * r * 1.3, cy + Math.sin(an) * r * 0.7, 5 + (1 - dn) * 7 + ti, { a: (1 - q) * dn * 0.9, rot: i % 3 ? 0 : an + 1.57 }); }
+    if (T.spark) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = T.spark; for (let i = 0; i < T.dots / 2; i++) { const an = -1.2 + i * 0.5 + n, r = 20 + e * (40 + ti * 8); ctx.globalAlpha = (1 - q) * 0.9; ctx.beginPath(); ctx.arc(cx + Math.cos(an) * r * 1.4, cy + Math.sin(an) * r * 0.8 - e * 10, 1.6 + ti * 0.3, 0, 6.283); ctx.fill(); } ctx.restore(); } }
+  function cKanji(ctx, x, y, n, ti, tt) { const T = TIERS[ti]; if (!T.kj) return; const big = tt < 26, sc = tt < 3 ? 2.4 - 1.4 * tt / 3 : tt < 6 ? 0.95 + 0.05 * (tt - 3) / 3 : 1, W = big ? (tt < 20 ? 96 : 96 - (tt - 20) * 7) * sc : 54, nx = x + 30 + String(n).length * 42, px = big ? nx + 50 - Math.min(1, Math.max(0, tt - 20) / 6) * 10 : nx + 34, py = big ? y - 40 : y - 48;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(0.08); if (big) spr(ctx, 'brush_a', 6, 8, W * 1.4, { a: Math.min(1, tt / 2) * 0.85, rot: -0.1 }); spr(ctx, 'k_kiwami', 2, 3, W, { col: '#0c0908', a: 0.75 }); if (T.glow) { ctx.shadowColor = T.glow; ctx.shadowBlur = 14; } spr(ctx, 'k_kiwami', 0, 0, W, { col: T.lab }); ctx.restore();
+    if (tt < 4) { ctx.save(); ctx.globalAlpha = 0.18 * (1 - tt / 4); ctx.fillStyle = '#fff8e8'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); } }
+  const CSTY = {
+    C1: { draw(ctx, x, y, n, ti, numTi, pt) { const hv = Math.min(3, ti); spr(ctx, 'arc', x + 96 + hv * 12, y + 36, 250 + hv * 30, { a: 0.88 }); const B = cnum(n, numTi), ps = pt < 6 ? 1 + 0.15 * (1 - pt / 6) : 1, tl = (n % 2 ? 1 : -1) * 0.044 * Math.max(0, 1 - pt / 10);
+        ctx.save(); ctx.translate(x + B.w * 0.5 - 10, y - 8); ctx.rotate(tl); if (TIERS[numTi].glow) { ctx.shadowColor = TIERS[numTi].glow; ctx.shadowBlur = 12; } blit(ctx, B, 0, 0, ps, 1, 0); ctx.restore(); },
+      brk(ctx, bt, x, y, n, ti) { if (bt > 40) return true; ctx.globalAlpha *= 1 - bt / 40; ctx.translate(0, bt * 0.8); spr(ctx, 'arc', x + 120, y + 36, 300, { a: 0.85 }); const B = cnum(n, ti); blit(ctx, B, x + B.w * 0.5 - 10, y - 8, 1, 1, 0); cLabel(ctx, x, y, ti, 99); } },
+    C2: { draw(ctx, x, y, n, ti, numTi, pt) { const q = Math.min(1, pt / 4), e = 1 - Math.pow(1 - q, 3), hv = Math.min(3, ti); ctx.save(); ctx.beginPath(); ctx.rect(x - 30, y - 80, (300 + hv * 30) * e, 200); ctx.clip(); spr(ctx, 'brush_a', x + 110, y + 18, 260 + hv * 36, { a: 0.9 }); if (ti >= 2) spr(ctx, 'brush_c', x + 120, y + 48, 220, { a: 0.7 }); ctx.restore();
+        const B = cnum(n, numTi); ctx.save(); if (TIERS[numTi].glow) { ctx.shadowColor = TIERS[numTi].glow; ctx.shadowBlur = 12; } blit(ctx, B, x + B.w * 0.5 - 10 - (1 - e) * 24, y - 6, 1, Math.min(1, 0.4 + e), 0); ctx.restore(); },
+      brk(ctx, bt, x, y, n, ti) { if (bt > 46) return true; ctx.globalAlpha *= 1 - Math.max(0, bt - 14) / 32; spr(ctx, 'brush_a', x + 110, y + 18, 300, { a: 0.9 * Math.max(0, 1 - bt / 30) }); const B = cnum(n, ti); blit(ctx, B, x + B.w * 0.5 - 10, y - 6 + bt * 0.3, 1, 1 - bt / 46, 0);
+        for (let i = 0; i < 14; i++) { const an = i * 2.4, r = bt * (1.4 + (i % 4) * 0.5); spr(ctx, 'p2' + (i % 4), x + 60 + (i - 7) * 16 + Math.cos(an) * r, y + 20 + Math.sin(an) * r * 0.5 + bt * bt * 0.02 * (1 + i % 3), 10 + (i % 3) * 5, { a: Math.min(1, bt / 4) * (1 - bt / 46), rot: i + bt * 0.1 }); } } } };
+  function drawCombo() { const ctx = G.ctx, on = comboOn(); if (!FXA) return;
+    if (on) { if (!C.sty || C.n < C.last) C.sty = Math.random() < 0.5 ? 'C1' : 'C2'; C.last = C.n; const ti = tierOf(C.n); if (ti !== C.ti) { C.ti = ti; C.tiT = G.t; } C.show = 1; }
+    else if (!C.last) { C.show = 0; return; }
+    const x = (G.SAFE.l || 0) + 30, y = G.LH * 0.46, n = C.last, ti = C.ti || 0, S = CSTY[C.sty || 'C1'], idle = G.t - C.t, pt = G.t - C.pop, tt = G.t - (C.tiT || -999);
+    ctx.save();
+    if (!on) { const bt = idle - IK.keepT; if (bt < 0 || C.n < 3) { C.last = 0; C.show = 0; ctx.restore(); return; } const done = S.brk(ctx, bt, x, y, n, ti); ctx.restore(); if (done) { C.last = 0; C.show = 0; C.ti = 0; C.tiT = -999; } else C.show = 1; return; }
+    const warn = idle > IK.warnT ? (idle - IK.warnT) / (IK.keepT - IK.warnT) : 0; if (warn) { ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.cos(idle * 0.35)); ctx.translate(0, warn * 8); }
+    const numTi = tt < 10 ? Math.max(0, ti - 1) : ti;
+    S.draw(ctx, x, y, n, ti, numTi, pt); cLabel(ctx, C.sty === 'C2' ? x + 6 : x, C.sty === 'C2' ? y + 4 : y, ti, tt); cRing(ctx, x + 60, y - 4, n, ti, pt); cKanji(ctx, x, y, n, ti, tt);
     ctx.restore(); }
   (function hu() { if (!G.UI || !G.UI.draw || !G.PARTY || !G.PARTY.hud) return setTimeout(hu, 80);
     const ph = G.PARTY.hud; G.PARTY.hud = function () { if (IK.on && C.show > 0.05) return; return ph.apply(this, arguments); };   /* 連擊出現時，夥伴頭像與招式泡泡那區先不畫 */
