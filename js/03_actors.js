@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.315.0  (2026-12-01)　受擊反應：後仰、推開、壓扁、盪回來；最後一擊加重；舊圖補倒下；頭目、人類一起套用
+ * Version : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
+ * 舊版    : r3.315.0  (2026-12-01)　受擊反應：後仰、推開、壓扁、盪回來；最後一擊加重；舊圖補倒下；頭目、人類一起套用
  * 舊版    : r3.314.0  (2026-12-01)　妖怪第 1 批新圖（20 種＋換色）、妖怪編號表 Y001～Y100、專屬技能
  * 舊版    : r3.298.1  (2026-12-01)　新增 G.shotXY：新版士兵的放箭點、槍口換算成世界座標
  * 舊版    : r3.298.0  (2026-12-01)　新版人類士兵圖（30 種，enemies.json v2）：不再套舊的手動倍率；站著不動時播待機
@@ -203,7 +204,8 @@ G.ONI_RATIO = 1.38;
     const big = a.kind === 'atk' ? H.combo === wp.combo.length - 1 : last, area = md.area || 1;
     const bp = G.WPN.bladePt(), fxS = s * (a.kind === 'atk' ? 1.6 : 1.9) * Math.sqrt(area), fx0 = bp ? bp[0] : H.x + H.face * G.HERO_H * 0.45 * s, fy0 = bp ? bp[1] : H.y - G.HERO_H * 0.52 * s;
     if (G.WPN.onFire) G.WPN.onFire(ev, a, bp);
-    const sf = spawnFx(a.efx || ev.effect, a.efx ? 0 : a.tier, fx0, fy0, H.face, fxS); if (bp && sf) { sf.act = a; sf.fol = 1; }   // 刀光：刃線錨點，跟著刀身逐格移動（無資料才放胸前）
+    if (!(a._pf && a._pf.has(ev))) { const sf = spawnFx(a.efx || ev.effect, a.efx ? 0 : a.tier, fx0, fy0, H.face, fxS); if (bp && sf) { sf.act = a; sf.fol = 1; } }   /* r3.316.0：207 已提早放出刀光就不重放 */
+    if (G.HIMP) G.HIMP.onFire(ev, a);   // 刀光：刃線錨點，跟著刀身逐格移動（無資料才放胸前）
     if (a.elem && (last || a.ei === 1)) { const rr = (ev.reach || 50) * K * s * area; spawnFx(a.elem, 0, ev.shape === 'circle' || ev.shape === 'field' ? H.x : H.x + H.face * rr * 0.6, H.y - G.HERO_H * 0.45 * s, H.face, s * 1.6 * Math.sqrt(area)); }
     if (md.heal && last) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.08);
     if (md.wave && last) G.PROJ.push({ x: H.x + H.face * 24 * s, y: H.y, h: 34 * s, vx: H.face * 9, vy: 0, left: G.HERO_H * 6, mult: mult * 0.8, big: true, pierce: 9, hits: [], face: H.face, img: 'skill_wind_blade_a', sc: 1.6 });
@@ -222,7 +224,7 @@ G.ONI_RATIO = 1.38;
       else ok = dx > -12 - bx && dx < reach + 22 + bx && ad < Math.max(30, reach * Math.sin(Math.min(1.5, (ev.arc || 1.2) / 2)) * 0.55) + bx * 0.25;
       if (ok) { any++; if (md.pull) e.x += (H.x + H.face * 30 - e.x) * 0.5; G.damageOni(e, mult, big, md.crit && last); if (ev.kb) e.kb = H.face * ev.kb * G.HERO_H * s / 5 / (e.ratio || 1); if (md.stun && last) e.stun = 60; hitFx(e, wp); } }
     if (md.dot && last) G.FIELDS.push({ x: ev.shape === 'circle' || ev.shape === 'field' ? H.x : H.x + H.face * reach * 0.6, y: H.y, r: Math.max(50, reach * 0.7), t: 0, life: 180, mult: mult * 0.25, fx: a.elem || 'skill_fire_ground_a' });
-    if (any) { G.hitstop = big ? 6 : 3; SC.shake = big ? 7 : 3; G.WPN.gainProf(1); }
+    if (any) { G.hitstop = big ? 6 : 3; SC.shake = big ? 7 : 3; G.WPN.gainProf(1); if (G.HIMP) G.HIMP.onHit(a, big); }
   }
   /* 持續傷害區（極意：燃燒／流血／殘留…）：每 0.5 秒對範圍內敵人造成傷害 */
   G.FIELDS = [];

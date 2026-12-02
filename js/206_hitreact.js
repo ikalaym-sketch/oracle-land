@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/206_hitreact.js
- * 版本    : r3.315.0  (2026-12-02)　受擊反應（打擊感第 2 點）：一般妖怪、人類士兵、頭目全部適用
+ * 版本    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
+ * 舊版    : r3.315.0  (2026-12-02)　受擊反應（打擊感第 2 點）：一般妖怪、人類士兵、頭目全部適用
  * 說明    : 1. 每一下都有反應：被打的方向往後仰、身體被推開一點、壓扁再彈回，回正時會「盪過頭」再回來（阻尼彈簧）。
  *              輕擊小、重擊大、會心再大；同一隻連續被打會疊加但有上限。每次幅度帶 ±20% 變化，避免每下都一樣。
  *           2. 有受擊動作的新圖（第 1 批妖怪、人類士兵）：受擊動作整段壓在 0.33 秒內播完（原本只播到前半、盪回來的部分被切掉）。
@@ -16,7 +17,7 @@
   const HR = G.HREACT = { on: true, K: { lean: 0.13, push: 0.07, sq: 0.07, big: 2.0, crit: 1.4, boss: 0.45, maxP: 2.6, tau: 9, w: 0.42 } };
   const hasRec = (e, a, b) => { const u = G.enemyUnit && !e.bb ? G.enemyUnit(e.type) : null; return !!(u && u.act && (u.act[a] || (b && u.act[b]))); };
   /* 受擊：記下方向與力道（疊加有上限） */
-  function kick(e, pow, dir) { const r = e._hr; if (r && r.t < 8) { r.p = Math.min(HR.K.maxP, r.p * 0.6 + pow); r.t = 0; r.d = dir; r.v = rnd(0.8, 1.2); return; } e._hr = { t: 0, p: Math.min(HR.K.maxP, pow), d: dir, v: rnd(0.8, 1.2) }; }
+  function kick(e, pow, dir) { const r = e._hr; if (r && G.t - r.t0 < 8) { r.p = Math.min(HR.K.maxP, r.p * 0.6 + pow); r.t0 = G.t; r.d = dir; r.v = rnd(0.8, 1.2); return; } e._hr = { t0: G.t, p: Math.min(HR.K.maxP, pow), d: dir, v: rnd(0.8, 1.2) }; }   /* 時間用 G.t（不受畫面更新率影響） */
   (function hkDm() { if (!G.damageOni || !G.BOSS) return setTimeout(hkDm, 60);
     const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
       if (!e || e.st === 'dead' || !HR.on) return d0.apply(this, arguments);
@@ -31,10 +32,10 @@
     const dw = G.drawOni; G.drawOni = function (e) { const r0 = e && e._hr, fall = e && e.st === 'dead' && e._fall;
       if (!e || (!r0 && !fall)) return dw.apply(this, arguments);
       const ctx = G.ctx, K = HR.K, k = HH() * S(e.y) * Math.min(1.6, e.ratio || e.size || 1); let a = 0, ox = 0, sx = 1, sy = 1;
-      if (r0) { const t = r0.t, env = Math.exp(-t / K.tau), osc = Math.cos(t * K.w), p = r0.p * r0.v, atk = e.bb ? !!e.mv : e.st === 'atk';
+      if (r0) { const t = G.t - r0.t0, env = Math.exp(-t / K.tau), osc = Math.cos(t * K.w), p = r0.p * r0.v, atk = e.bb ? !!e.mv : e.st === 'atk';
         a = r0.d * K.lean * p * env * osc * (atk ? 0.25 : 1); ox = r0.d * K.push * p * k * env * Math.max(0, osc);
         const q = t < 3 ? t / 3 : Math.exp(-(t - 3) / 4); sx = 1 - K.sq * p * q * 0.7; sy = 1 + K.sq * p * q * 0.5;
-        if (atk) ox *= 0.4; r0.t++; if (t > K.tau * 5) e._hr = null; }
+        if (atk) ox *= 0.4; if (t > K.tau * 5) e._hr = null; }
       if (fall) { const q = Math.min(1, (e.t || 0) / 14), eo = 1 - Math.pow(1 - q, 3); a += fall * 1.25 * eo; ox += fall * k * 0.12 * eo; }
       ctx.save(); ctx.translate(e.x + ox, e.y); if (a) ctx.rotate(a); if (sx !== 1 || sy !== 1) ctx.scale(sx, sy); ctx.translate(-e.x, -e.y);
       const nb = !e.bb && G.oniBar; if (nb) e._nobar = 1;   /* 血條不跟著歪：身體畫完再另外畫 */

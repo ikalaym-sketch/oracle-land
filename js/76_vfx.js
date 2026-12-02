@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * Version : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
+ * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.195.0  (2026-11-28)　擴散環（VX.ring）改柔邊衝擊波
  * 舊版    : r3.190.0  (2026-11-28)　追蹤飛行物：轉彎維持原速、越飛轉越急、目標死亡改追最近的（修正追蹤箭停在半空）
  * 舊版    : r3.49.0  (2026-11-18)  r3.49.0：範圍判定加大型妖怪身體寬度
@@ -184,7 +185,7 @@
   (function wait() { if (!(G.drawFx && G.drawLoot && G.fxStep)) return setTimeout(wait, 20);
     const dl0 = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0) { /* 背景壓暗畫在地面層之下的整個畫面 */ } drawLayer('g'); return dl0.apply(this, arguments); };
     const df0 = G.drawFx; G.drawFx = function (Z) { const r = df0.apply(this, arguments); for (const p of VX.P) drawProj(p); drawLayer('o'); return r; };
-    const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); projStep(); for (const o of VX.L) { if (o.step && o.t >= o.d) { try { o.step(o, o.t - o.d); } catch (x) { console.warn('vx step', x); o.step = null; } } o.t++; } VX.L = VX.L.filter(o => o.t < o.life + o.d); if (VX.dimT > 0) VX.dimT--; else VX.dimA = 0; if (VX.wf > 0) VX.wf--; };
+    const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); projStep(); for (const o of VX.L) { if (o.step && o.t >= o.d) { try { o.step(o, o.t - o.d); } catch (x) { console.warn('vx step', x); o.step = null; } } if (o.hold > 0) o.hold--; else o.t++; }   /* r3.316.0：hold＝命中時刀光定住幾格（207） */ VX.L = VX.L.filter(o => o.t < o.life + o.d); if (VX.dimT > 0) VX.dimT--; else VX.dimA = 0; if (VX.wf > 0) VX.wf--; };
     const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); if (VX.wf > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (VX.wf / 4) + ')'; ctx.fillRect(0, 0, G.LW, G.LH); } return r; };
     const sc0 = G.SC.enter ? G.SC.enter.bind(G.SC) : null; if (sc0) G.SC.enter = function () { VX.L = []; VX.P = []; VX.dimT = 0; return sc0.apply(this, arguments); }; })();
   /* 背景壓暗：在角色與特效之前蓋一層（秘傳用）—— 掛在 drawLoot 前面 */
