@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 01_assets.js
- * Version : r3.138.0  (2026-11-27)　r3.138.0：開機多載首頁背景 title_bg（富士山頂上半部）
+ * Version : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
+ * 舊版    : r3.138.0  (2026-11-27)　r3.138.0：開機多載首頁背景 title_bg（富士山頂上半部）
  * 舊版    : r3.9.1  (2026-11-13)
  * 變更    : r3.9.1 圖片網址改經 G.PACK.src（在素材包內就從包切片）。
  * 變更    : r3.0.1 主角頭像換新版（武士・平常），舊頭像停用；素材網址加版本參數避免快取舊圖。
@@ -23,7 +24,8 @@ G.ASSET = {
   /* 妖怪圖集：依名單載入（索引已在 enemies.json，一次讀取） */
   enemies(list) { return Promise.all(list.filter(t => G.ENEMY_IDX && G.ENEMY_IDX[t]).map(t => { this.total++;
     return G.ANIM.load('e_' + t, G.ENEMY_IDX[t]).then(u => { u.refE = 140; this.done++; }).catch(e => { this.done++; console.warn(e); }); })); },
-  legacy() { if (G.D && G.D.akaoni && G.IMG.akaoni && !G.ANIM.get('e_akaoni')) { G.ANIM.legacy('e_akaoni', G.IMG.akaoni, { walk: G.D.akaoni.walk, attack: G.D.akaoni.atk }, 168); G.ANIM.U.e_akaoni.refE = 168; } },
+  legacy() { if (G.ENEMY_IDX && G.ENEMY_IDX.akaoni && G.ENEMY_IDX.akaoni.y2) return;   /* r3.322.0：赤鬼已換新圖（鬼的紅色版），不再建舊圖集 */
+    if (G.D && G.D.akaoni && G.IMG.akaoni && !G.ANIM.get('e_akaoni')) { G.ANIM.legacy('e_akaoni', G.IMG.akaoni, { walk: G.D.akaoni.walk, attack: G.D.akaoni.atk }, 168); G.ANIM.U.e_akaoni.refE = 168; } },
   boot() {
     this.total++;
     const data = fetch('a/data.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error('data.json ' + r.status); return r.json(); }).then(j => { G.D = j; this.done++; });
@@ -31,7 +33,7 @@ G.ASSET = {
     const S = G.SAVE.data, wid = (S && S.rpg && S.rpg.weapon) || 'katana';
     const step = p => { this.total++; return p.then(x => { this.done++; return x; }); };
     const anim = Promise.all([step(G.ANIM.useWeapon(wid)), step(G.ANIM.load('fx_common')),
-      step(fetch('a/p/enemies.json?v=' + G.VER).then(r => r.json())).then(j => { G.ENEMY_IDX = j; return this.enemies(G.FOES_BOOT || []); })]);
+      step(fetch('a/p/enemies.json?v=' + G.VER).then(r => r.json())).then(j => { G.ENEMY_IDX = j; return this.enemies([...new Set((G.FOES_BOOT || []).concat(['akaoni']))]); })]);   /* r3.322.0：赤鬼是最後的備用怪，開機一定先載 */
     return Promise.all([data, fonts, anim, this.pack([
       ['akaoni', 'a/akaoni.webp'], ['shiro', 'a/shiro.webp'],
       ['face_soma', 'a/face_soma.webp'], ['face_shiro', 'a/face_shiro.webp'], ['npc', 'a/npc.webp'],
