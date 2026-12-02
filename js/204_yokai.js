@@ -1,9 +1,10 @@
 /* ==========================================================================
  * 檔案    : js/204_yokai.js
- * 版本    : r3.314.0  (2026-12-02)　妖怪編號表：100 種造型＋換色編號、分類、體型、棲地；新版圖（第 1 批）大小改照這張表
+ * 版本    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
+ * 舊版    : r3.314.0  (2026-12-02)　妖怪編號表：100 種造型＋換色編號、分類、體型、棲地；新版圖（第 1 批）大小改照這張表
  * 說明    : 妖怪編號系統（跟人物編號同一套用法）。
  *           1. 造型編號 Y001～Y100（＝重製企劃的序號）；換色／換武器版加 -2、-3…，例：Y001＝鬼（黃）、Y001-2＝綠鬼、Y013-s＝式神召喚的小紙人。
- *              X01～＝沒有列在企劃裡的舊怪（赤鬼、輪入道）。
+ *              X01＝沒有列在企劃裡的舊怪（赤鬼）；Y101＝輪入道（企劃外追加，第 2 批交）。
  *           2. 每種造型的分類：定位 role（群聚 swarm／雜兵 grunt／突擊 assault／遠程 ranged／術士 spirit／重甲 armor／巨體 giant）、
  *              體型 sz（S 小／M 中／L 大）、形態 form（人形／四足／浮空／飛行／長身／多足／器物）、
  *              出身 org（日本／中國／歐美）、棲地 hab（山 森 水 海 野 鄉 城 墓 冥 天 雷 雪 卷 洋，冒險模式抽怪用）、批次 bt、新圖 art（1＝已換新版圖）。
@@ -122,12 +123,13 @@
 99|無頭騎士|armor|L|獸|洋|dullahan:無頭騎士
 100|報喪女妖|spirit|M|浮|洋|banshee:報喪女妖
 X01|赤鬼|grunt|M|人|山|akaoni:赤鬼
-X02|輪入道|giant|L|器|城|wanyudo:輪入道`;
+101|輪入道|giant|L|器|城|wanyudo:輪入道`;
   /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
-  const ART = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1 };
-  const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392 };
+  const ART = {}; for (let i = 1; i <= 40; i++) ART[i] = i <= 20 ? 1 : 2; ART[101] = 2;   /* 值＝第幾批換的新圖 */
+  const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392,
+    21: 341, 22: 212, 23: 396, 24: 396, 25: 550, 26: 550, 27: 178, 28: 391, 29: 396, 30: 396, 31: 550, 32: 550, 33: 273, 34: 386, 35: 396, 36: 396, 37: 396, 38: 396, 39: 396, 40: 396, 101: 550 };
   const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
-  const org = n => n >= 81 ? '歐美' : n >= 75 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : 0;
+  const org = n => n >= 81 && n <= 100 ? '歐美' : n >= 75 && n <= 80 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交 */
   for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
     const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
     ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
@@ -142,7 +144,7 @@ X02|輪入道|giant|L|器|城|wanyudo:輪入道`;
   YK.role = id => { const i = YK.I[id]; if (!i) return null; return ov(i, 'role') || i.role || i.d.role; };
   YK.isNew = id => { const i = YK.I[id]; return !!(i && (i.d.art || i.summon) && G.ENEMY_IDX && G.ENEMY_IDX[id] && G.ENEMY_IDX[id].y2); };
   /* 身高（主角＝1）：只管新版圖；舊圖回傳 0 → 03 照舊表 */
-  YK.ratio = id => { const i = YK.I[id]; if (!i) return 0; const h = ov(i, 'h'); if (h) return h; if (!YK.isNew(id)) return 0; if (i.h) return i.h; const d = i.d; return d.sz === 'S' ? d.body / 392 * 1.4 : d.body / 392; };
+  YK.ratio = id => { const i = YK.I[id]; if (!i) return 0; const h = ov(i, 'h'); if (h) return h; if (!YK.isNew(id)) return 0; if (i.h) return i.h; const d = i.d, vs = (G.ENEMY_IDX[id] && G.ENEMY_IDX[id].vs) || 1; return (d.sz === 'S' ? d.body / 392 * 1.4 : d.body / 392) * vs; };   /* vs＝換色版的顯示倍率（大海坊主 ×1.25） */
   YK.cls = id => { const i = YK.I[id]; if (!i || !YK.isNew(id)) return null; const sz = ov(i, 'sz') || i.d.sz; return sz === 'S' ? '小' : sz === 'L' ? '大' : '人'; };
   YK.skill = id => { const i = YK.I[id]; return i ? ov(i, 'sk') : undefined; };
   YK.pool = (o) => { o = o || {}; const out = []; for (const id in YK.I) { const i = YK.I[id], d = i.d; if (i.summon) continue;

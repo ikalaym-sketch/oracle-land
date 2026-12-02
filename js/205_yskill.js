@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.314.0  (2026-12-02)　新版妖怪圖（第 1 批 20 種）的專屬技能、特效、特殊動作
+ * 版本    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
+ * 舊版    : r3.314.0  (2026-12-02)　新版妖怪圖（第 1 批 20 種）的專屬技能、特效、特殊動作
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -36,7 +37,29 @@
     Y017: { k: 'ground', W: 50, r: 0.55, m: 1.4, cd: 480, rng: [1.2, 6] },
     Y018: { k: 'ward', W: 40, r: 3, dr: 0.4, dur: 300, cd: 720, rng: [0, 8] },
     Y019: { k: 'nova', W: 50, r: 1.7, m: 1.2, kb: 0.7, cd: 540, rng: [0, 2] },
-    Y020: { k: 'ground', W: 48, r: 0.75, m: 1.4, cd: 480, rng: [1, 6] } };
+    Y020: { k: 'ground', W: 48, r: 0.75, m: 1.4, cd: 480, rng: [1, 6] },
+    /* r3.318.0：第 2 批 */
+    Y021: { k: 'charge', W: 40, L: 4, m: 1.2, kb: 0.6, cd: 480, rng: [1.5, 5] },
+    Y022: { k: 'beam', W: 44, L: 1.6, w: 0.9, m: 0.4, stn: 60, cd: 600, rng: [0, 1.8] },
+    Y023: { k: 'beam', W: 46, L: 2.4, w: 0.6, m: 0.8, stn: 60, cd: 540, rng: [1, 2.6] },
+    Y024: { k: 'charge', W: 38, L: 4.2, m: 1.3, kb: 0.5, cd: 480, rng: [1.5, 5] },
+    Y025: { k: 'melee', W: 54, r: 1.25, cx: 1.1, m: 1.6, kb: 0.8, cd: 600, rng: [0, 2.2] },
+    Y026: { k: 'proj', W: 44, m: 0.5, sp: 0.06, root: 75, cd: 600, rng: [1.5, 7] },
+    Y027: { k: 'proj', W: 34, m: 0.6, sp: 0.07, cd: 420, rng: [1.2, 5] },
+    Y028: { k: 'proj', W: 36, m: 0.55, sp: 0.08, cd: 450, rng: [1.5, 7] },
+    Y029: { k: 'grab', W: 40, r: 0.7, cx: 1.2, m: 0.3, n: 3, heal: 0.6, hold: 72, cd: 600, rng: [0.8, 2.2] },
+    Y030: { k: 'leap', W: 40, r: 0.9, m: 1.2, kb: 0.6, cd: 480, rng: [1.5, 5] },
+    Y031: { k: 'nova', W: 50, r: 1.5, m: 1.1, kb: 0.8, cd: 540, rng: [0, 2] },
+    Y032: { k: 'beam', W: 50, L: 3.2, w: 0.9, m: 1.0, kb: 1.3, cd: 540, rng: [0.5, 3.2] },
+    Y033: { k: 'grab', W: 34, r: 0.55, m: 0.45, n: 2, heal: 0, hold: 50, cd: 540, rng: [0, 1.4] },
+    Y034: { k: 'charge', W: 36, L: 4, m: 1.2, kb: 0.7, cd: 450, rng: [1.5, 5] },
+    Y035: { k: 'collapse', W: 1, dur: 180, hp: 0.4 },
+    Y036: { k: 'counter', W: 40, r: 0.9, m: 1.3, kb: 0.6, cd: 420, rng: [0, 1.8] },
+    Y037: { k: 'beam', W: 44, L: 2.6, w: 0.8, m: 0.7, kb: 1.6, cd: 480, rng: [0.8, 3] },
+    Y038: { k: 'leap', W: 42, r: 0.7, m: 1.2, kb: 0.5, cd: 480, rng: [1.5, 5.5] },
+    Y039: { k: 'leap', W: 44, r: 0.6, m: 1.4, kb: 0.6, cd: 480, rng: [1.8, 6] },
+    Y040: { k: 'nova', W: 46, r: 1.3, m: 1.0, stn: 36, cd: 540, rng: [0, 1.8] },
+    Y101: { k: 'leap', W: 46, r: 0.9, m: 1.3, kb: 0.7, wave: 3, cd: 540, rng: [1.2, 4.5] } };
   const conf = e => { if (e._ysk !== undefined) return e._ysk; const Y = YK(); let c = null;
     if (Y && Y.isNew(e.type)) { const i = Y.of(e.type), b = i && !i.summon && SK[i.d.code]; if (b) c = Object.assign({}, b, Y.skill(e.type) || {}); }
     return (e._ysk = c); };
@@ -59,10 +82,10 @@
     if (ev.lock || sp === 'caster_ground') return fx(e, ev.fx, x, y);
     return fx(e, ev.fx, x, y, { body: 1, at: () => e.st === 'dead' ? null : sock(e, ev.d || [0, 0]) }); }
   /* 投射物：從插槽飛出，鎖定出手當下的方向，打中目標 m 倍攻擊（m＝0：純特效，飛 1.6 個身高就淡出） */
-  function shoot(e, ev, tx, ty, m) { const u = unitOf(e); if (!u) return; const r = u.fx[ev.fx], [x, y0] = sock(e, ev.d || [0, 0]), z = Math.max(0, e.y - y0), k = HH() * S(e.y), a = Math.atan2((ty - e.y), (tx - e.x));
-    PRJ.push({ e, u, r, x, y: e.y, z, vx: Math.cos(a), vy: Math.sin(a) * 0.6, sp: k * (m ? (conf(e) || {}).sp || 0.065 : 0.09), t: 0, life: m ? 150 : Math.round(1.6 / 0.09), m, sc: fxK(e, u) }); }
+  function shoot(e, ev, tx, ty, m) { const u = unitOf(e); if (!u) return; const r = u.fx[ev.fx], [x, y0] = sock(e, ev.d || [0, 0]), z = Math.max(0, e.y - y0), k = HH() * S(e.y), a = Math.atan2((ty - e.y), (tx - e.x)) + (ev.ang || 0) * Math.PI / 180 * (tx < e.x ? -1 : 1);
+    PRJ.push({ e, u, r, x, y: e.y, z, vx: Math.cos(a), vy: Math.sin(a) * 0.6, sp: k * (m ? (conf(e) || {}).sp || 0.065 : 0.09), t: 0, life: m ? 150 : Math.round(1.6 / 0.09), m, root: m ? (conf(e) || {}).root || 0 : 0, sc: fxK(e, u) }); }
   function prjStep() { for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; p.t++; p.x += p.vx * p.sp; p.y += p.vy * p.sp; const k = HH() * S(p.y);
-      if (p.m) { const T = G.H; if (T.hp > 0 && Math.abs(T.x - p.x) < k * 0.3 && Math.abs(T.y - p.y) < 22) { G.hurtHero(p.e.atk * p.m, p.x); PRJ.splice(i, 1); continue; }
+      if (p.m) { const T = G.H; if (T.hp > 0 && Math.abs(T.x - p.x) < k * 0.3 && Math.abs(T.y - p.y) < 22) { const h0 = T.hp; G.hurtHero(p.e.atk * p.m, p.x); if (p.root && T.hp < h0) T._stn = Math.max(T._stn || 0, p.root); PRJ.splice(i, 1); continue; }
         const P = G.PARTY && G.PARTY.list; if (P) for (const q of P) if (q.hp > 0 && q.st !== 'down' && Math.abs(q.x - p.x) < k * 0.3 && Math.abs(q.y - p.y) < 22) { G.PARTY.hurt(q, p.e.atk * p.m, p.x, p.e); p.t = p.life; break; } }
       if (p.t >= p.life || !SC.walkable(p.x, p.y)) PRJ.splice(i, 1); } }
   function prjDraw() { for (const p of PRJ) { const fr = A.frameAt({ f: p.r.f, loop: true }, p.t * TK), a = Math.min(1, (p.life - p.t) / 8); A.draw(p.u, fr, p.x, p.y - p.z, p.sc, p.vx < 0, a); } }
@@ -82,14 +105,14 @@
   const hurt = (e, c, mul) => U().hurt(e, (c.m || 1) * (mul || 1), c.kb || 0);
   const stunH = n => { const T = tgt(); if (T === G.H && n) G.H._stn = Math.max(G.H._stn || 0, n); };
   const KIND = {
-    melee: { start(e, c) { if (!startMv(e, c, 'melee', 'skill')) return false; const k = k0(e), m = e.mv; m.cx = e.x + e.face * k * 0.75; U().circ(e, m.cx, e.y, k * c.r, m.W); return true; },
+    melee: { start(e, c) { if (!startMv(e, c, 'melee', 'skill')) return false; const k = k0(e), m = e.mv; m.cx = e.x + e.face * k * (c.cx || 0.75); U().circ(e, m.cx, e.y, k * c.r, m.W); return true; },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); for (let i = 0; i < T.hit; i++) if (inC(m.cx, e.y, k0(e) * m.c.r)) hurt(e, m.c); return m.t > m.end; } },
     spin: { start(e, c) { if (!startMv(e, c, 'spin', 'skill')) return false; U().circ(e, e.x, e.y, k0(e) * c.r, e.mv.W); return true; },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); for (let i = 0; i < T.hit; i++) if (inC(e.x, e.y, k0(e) * m.c.r)) hurt(e, m.c); return m.t > m.end; } },
     nova: { start(e, c) { if (!startMv(e, c, 'nova', 'skill')) return false; U().circ(e, e.x, e.y, k0(e) * c.r, e.mv.W); return true; },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); for (let i = 0; i < T.hit; i++) if (inC(e.x, e.y, k0(e) * m.c.r)) { hurt(e, m.c); stunH(m.c.stn); } if (T.hit) SC.shake = Math.max(SC.shake || 0, 4); return m.t > m.end; } },
-    beam: { start(e, c) { if (!startMv(e, c, 'beam', 'skill')) return false; const k = k0(e), m = e.mv; m.x1 = e.x + e.face * k * c.L; U().lane(e, e.x, e.y, m.x1, e.y, k * 0.6, m.W); return true; },
-      step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); for (let i = 0; i < T.hit; i++) if (U().inLane(e.x, e.y, m.x1, e.y, k0(e) * 0.6)) hurt(e, m.c); return m.t > m.end; } },
+    beam: { start(e, c) { if (!startMv(e, c, 'beam', 'skill')) return false; const k = k0(e), m = e.mv; m.x1 = e.x + e.face * k * c.L; U().lane(e, e.x, e.y, m.x1, e.y, k * (c.w || 0.6), m.W); return true; },
+      step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); for (let i = 0; i < T.hit; i++) if (U().inLane(e.x, e.y, m.x1, e.y, k0(e) * (m.c.w || 0.6))) { hurt(e, m.c); stunH(m.c.stn); } return m.t > m.end; } },
     charge: { start(e, c) { const F = U(), T = F.tgt(), k = k0(e), a = Math.atan2(T.y - e.y, T.x - e.x), L = Math.min(k * c.L, Math.hypot(T.x - e.x, T.y - e.y) + k * 0.6);
         if (!startMv(e, c, 'charge', 'skill', { sx: e.x, sy: e.y })) return false; const m = e.mv; m.x1 = e.x + Math.cos(a) * L; m.y1 = e.y + Math.sin(a) * L * 0.6; m.L = L; m.n = F.NF(L, e.y, 1.1); F.lane(e, e.x, e.y, m.x1, m.y1, k * 0.6, m.W); return true; },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.x1, m.y1); if (m.t < m.W) return false; const F = U(), q = Math.min(1, (m.t - m.W) / m.n), k = k0(e);
@@ -106,9 +129,9 @@
         if (T.hit && !m.tp) { m.tp = 1; const tg = tgt(), k = k0(e), x = tg.x - (tg.face || 1) * k * 0.8; if (SC.walkable(x, tg.y)) { e.x = x; e.y = tg.y; } e.face = Math.sign(tg.x - e.x) || e.face; m.ht = m.t + 10; }
         if (m.ht && m.t >= m.ht && !m.hit) { m.hit = 1; if (inC(e.x + e.face * k0(e) * 0.5, e.y, k0(e) * m.c.r)) hurt(e, m.c); if (G.FOEAI.meleeFx) G.FOEAI.meleeFx(e); }
         return m.t > Math.max(m.end, (m.ht || 0) + 16); } },
-    grab: { start(e, c) { if (!startMv(e, c, 'grab', 'skill')) return false; U().circ(e, e.x + e.face * k0(e) * 0.5, e.y, k0(e) * c.r, e.mv.W); return true; },
+    grab: { start(e, c) { if (!startMv(e, c, 'grab', 'skill')) return false; U().circ(e, e.x + e.face * k0(e) * (c.cx || 0.5), e.y, k0(e) * c.r, e.mv.W); return true; },
       step(e, m) { const T = ticks(e, m), k = k0(e);
-        if (T.hit && !m.hold && inC(e.x + e.face * k * 0.5, e.y, k * m.c.r) && tgt() === G.H && G.H.hp > 0) { m.hold = m.t; m.an = 'grab'; m.ak = 1; stunH(m.c.hold); for (const v of T.ev) evFx(e, v, m.tx, m.ty); }
+        if (T.hit && !m.hold && inC(e.x + e.face * k * (m.c.cx || 0.5), e.y, k * m.c.r) && tgt() === G.H && G.H.hp > 0) { m.hold = m.t; const ug = unitOf(e); if (ug && ug.act.grab) { m.an = 'grab'; m.ak = 1; } stunH(m.c.hold); for (const v of T.ev) evFx(e, v, m.tx, m.ty); }
         if (m.hold) { const dt = m.t - m.hold; if (dt % 22 === 10 && dt < m.c.hold) { const hp0 = G.H.hp; G.H.inv = 0; G.hurtHero(e.atk * m.c.m, e.x); e.hp = Math.min(e.hpMax, e.hp + Math.max(0, hp0 - G.H.hp) * m.c.heal); fx(e, 'drain', e.x + e.face * k * 0.45, e.y - k * 0.45); } return dt >= m.c.hold; }
         return m.t > m.end; } },
     summon: { start(e, c) { const sid = e.type + '_doll'; if (!G.enemyUnit(sid)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([sid]); return false; }
@@ -123,11 +146,33 @@
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty);
         if (T.hit && !m.st0) { m.st0 = m.t; m.an = 'petrify'; m.ak = 1; e._dr = m.c.dr; e._drT = G.t + m.c.dur; }
         if (m.st0 && m.t - m.st0 >= m.c.dur) { e._ua = 0; return true; } return !m.st0 && m.t > m.end; } },
+    /* 跳撲：起手時鎖定落點，出手前飛過去，落地打一圈（輪入道落地再往前推一道火浪） */
+    leap: { start(e, c) { const T = tgt(), k = k0(e), dx = T.x - e.x, dy = T.y - e.y, L = Math.hypot(dx, dy), q = Math.max(0, L - k * 0.5) / (L || 1);
+        const x1 = e.x + dx * q, y1 = e.y + dy * q; if (!SC.walkable(x1, y1)) return false; if (!startMv(e, c, 'leap', 'skill', { sx: e.x, sy: e.y })) return false; const m = e.mv; m.x1 = x1; m.y1 = y1; U().circ(e, x1, y1, HH() * S(y1) * c.r, m.W); return true; },
+      step(e, m) { const T = ticks(e, m), w0 = Math.round(m.W * 0.45); if (m.t >= w0 && m.t <= m.W) { const q = (m.t - w0) / Math.max(1, m.W - w0); e.x = m.sx + (m.x1 - m.sx) * q; e.y = m.sy + (m.y1 - m.sy) * q; }
+        for (const v of T.ev) evFx(e, Object.assign({}, v, { lock: 1 }), m.tx, m.ty);
+        if (T.hit && !m.hit) { m.hit = 1; const k = k0(e); if (inC(e.x, e.y, k * m.c.r)) hurt(e, m.c); SC.shake = Math.max(SC.shake || 0, 4); if (m.c.wave) { m.wx = e.x + e.face * k * m.c.wave; U().lane(e, e.x, e.y, m.wx, e.y, k * 0.7, 10); m.wt = m.t + 10; } }
+        if (m.wt && m.t === m.wt && U().inLane(e.x, e.y, m.wx, e.y, k0(e) * 0.7)) hurt(e, m.c, 0.8);
+        return m.t > Math.max(m.end, (m.wt || 0) + 4); } },
+    /* 舉盾反擊：架擋窗內幾乎不受傷，被打到就強化反擊 */
+    counter: { start(e, c) { if (!startMv(e, c, 'counter', 'skill')) return false; const m = e.mv, R = m.rec, gw = R.gw || [2, 5], at = i => Math.round(((R.f.slice(0, i).reduce((a, f) => a + f[6], 0)) / TK) / m.ak); m.g0 = at(gw[0]); m.g1 = at(gw[1] + 1); U().circ(e, e.x + e.face * k0(e) * 0.7, e.y, k0(e) * c.r, m.W); e._ua = 1; return true; },
+      step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); if (m.t === m.g0) { e._dr = 0.9; e._drT = G.t + (m.g1 - m.g0); e._par = 0; }
+        if (T.hit && !m.hit) { m.hit = 1; if (inC(e.x + e.face * k0(e) * 0.7, e.y, k0(e) * m.c.r)) hurt(e, m.c, e._par ? 1.5 : 1); }
+        if (m.t > m.end) { e._ua = 0; return true; } return false; } },
+    /* 散成骨堆（被動）：第一次被打倒時改成倒散，3 秒後重組、回 40% 血；每隻一次 */
+    collapse: { start() { return false; },
+      step(e, m) { if (!m.c0) { m.c0 = 1; m.an = 'skill'; m.ak = 1; }
+        const u = unitOf(e), R = u.act.skill, tr = Math.ceil((R.trgMs || 0) / TK), hold = tr + m.c.dur;
+        if (m.t >= hold && !m.ra) { m.ra = m.t; m.an = 'reassemble'; m.ak = 1; m.ta = m.t; }
+        if (m.ra) { const ms = (m.t - m.ra) * TK; if (u.act.reassemble && ms < A.dur(u.act.reassemble)) { m.an = 'reassemble'; m.ta = m.ra; } else { e.hp = Math.max(e.hp, Math.round(e.hpMax * m.c.hp)); e._ivT = 0; e._ua = 0; return true; } }
+        return false; } },
     ward: { start(e, c) { return startMv(e, c, 'ward', 'skill'); },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty);
         if (T.hit && !m.w) { m.w = 1; const k = k0(e); for (const o of G.E) if (o.st !== 'dead' && !o.bb && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < k * m.c.r) { o._dr = Math.max(o._drT > G.t ? o._dr || 0 : 0, m.c.dr); o._drT = G.t + m.c.dur; } } return m.t > m.end; } } };
   /* 招式 → 139 的招式表（139 每格呼叫 MV[k].step） */
-  (function reg() { const F = G.FOEAI; if (!F || !F.MV || !F.U) return setTimeout(reg, 50); for (const k in KIND) F.MV['ys_' + k] = { step: KIND[k].step }; })();
+  /* 招式結束後接續動作（塗壁倒下後起身：起身期間不動） */
+  const nextAct = (e, m) => { const R = m.rec, u = unitOf(e); if (!R || !R.next || !u || !u.act[R.next] || m.nx) return; m.nx = 1; const n = Math.ceil(A.dur(u.act[R.next]) / TK); e._an = { n: R.next, t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); };
+  (function reg() { const F = G.FOEAI; if (!F || !F.MV || !F.U) return setTimeout(reg, 50); for (const k in KIND) { const st = KIND[k].step; F.MV['ys_' + k] = { step(e, m) { const r = st(e, m); if (r) nextAct(e, m); return r; } }; } })();
   let lastS = 0;
   const YSK = G.YSK = { SK, KIND, FXL, PRJ, ZN, fx,
     tryS(e, d) { if (e.mv || e.st !== 'walk' || e.delay > 0 || e.stun > 0) return false; const c = conf(e); if (!c || !KIND[c.k]) return false;
@@ -146,6 +191,12 @@
   /* ---------- 受傷：石化／結界減傷、不被打斷；鎧鬼正面架擋 ---------- */
   (function hkDm() { if (!G.damageOni || !G.FOES) return setTimeout(hkDm, 50); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
       if (!e || e.st === 'dead') return d0.apply(this, arguments);
+      if (e._ivT > G.t) return;   /* 骨堆中：打不到 */
+      if (e._ua && e.mv && e.mv.k === 'ys_counter' && e._drT > G.t) e._par = 1;   /* 黃泉兵架擋窗內被打 → 反擊加強 */
+      const cc = !e._ra && !e.bb && !e.boss && conf(e), col = cc && cc.k === 'collapse'; if (col) e.hp += 1e9;
+      if (col) { let r; try { r = d0.call(this, e, mult, big, fc, opt); } finally { e.hp -= 1e9; }
+        if (e.hp <= 0) { e._ra = 1; e.hp = 1; e._ivT = G.t + 9999; e.flash = 0; const F = U(), u = unitOf(e); if (F && u && u.act.skill) { e.mv = null; F.begin(e, 'ys_collapse', 1); const m = e.mv; m.c = cc; m.rec = u.act.skill; m.an = 'skill'; m.ak = 1; e._ua = 1; } }
+        return r; }
       const dr = e._drT > G.t ? e._dr || 0 : 0, keep = e._ua && e.mv ? [e.st, e.t, e.mv] : null; const r = d0.call(this, e, mult * (1 - dr), big, fc, opt);
       if (keep && e.hp > 0) { e.st = keep[0]; e.t = keep[1]; e.mv = keep[2]; e.kb = 0; }
       else if (e.hp > 0 && !e.mv && e._fc === 'armor') { const u = unitOf(e), src = (opt && opt.party) || G.H; if (u && u.act.guard && Math.sign(src.x - e.x) === e.face && !(e._an && e._an.u > G.t)) e._an = { n: 'guard', t0: G.t, u: G.t + Math.ceil(A.dur(u.act.guard) / TK) }; }
