@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 133_bal10.js
- * Version : r3.105.0  (2026-11-26)
+ * Version : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
+ * 舊版    : r3.105.0  (2026-11-26)
  * 變更    : r3.105.0 新增。平衡第 10 步：經驗依等級差、自動分解。
  *           ・經驗等級差（擊殺經驗，含難度加成）：
  *             敵人比主角高 → 每高 1 級 +3%，最多 +30%。
@@ -21,7 +22,7 @@
   /* ---------- 自動分解 ---------- */
   const AS = ['關', '凡品', '良品以下', '精品以下'], lvA = () => G.SAVE.data.autoSalv | 0;
   let acc = null;
-  const ad0 = R.addItem; R.addItem = function (it) { const m = lvA(); if (!it || !m || it.set || it.lk || it.uq || it.q > m - 1) return ad0.apply(this, arguments);
+  const ad0 = R.addItem; R.addItem = function (it) { const m = lvA(); if (!it || !m || it.set || it.lk || it.uq || it.kzg || it.q > m - 1) return ad0.apply(this, arguments);
     const g = R.value(it), d = R.d(); d.gold += g; let st = 0; if (it.q >= 2) { const f = d.fm || (d.fm = { stone: 0, guard: 0, luck: 0 }); f.stone = (f.stone || 0) + 1; st = 1; } G.SAVE.markDirty();
     if (!acc) { acc = { n: 0, g: 0, st: 0 }; setTimeout(() => { const a = acc; acc = null; if (a && a.n) G.UI.toast('自動分解 ' + a.n + ' 件　錢 +' + a.g + (a.st ? '　精煉石 +' + a.st : '')); }, 3000); }
     acc.n++; acc.g += g; acc.st += st; return true; };

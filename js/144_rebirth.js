@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.291.0  (2026-12-01)　轉生時記下上一輪（神諭之地記）
  * 舊版    : r3.286.0  (2026-12-01)　內殿人物放大約 25%、走路速度跟著放大；內殿入口改到拜殿正中、參拜位置上方
  * 舊版    : r3.285.0  (2026-12-01)　轉生時記下「聽過伊邪那美的提示」（第二輪隱藏線「雪的歸來」的開啟條件）
@@ -126,7 +127,7 @@
     s.gdiff = DIF; f.runMin = DIF; for (const k in (old.flags || {})) if (/^clear_/.test(k) || k === 'gameClear') f[k] = old.flags[k];
     for (const id of HIDDEN) if (old.flags && old.flags['join_' + id]) { f['join_' + id] = 1; if (od.comp && od.comp[id]) d.comp[id] = od.comp[id]; }
     if (old.yaff) s.yaff = old.yaff; if (old.leon) s.leon = old.leon; if (old.ygift) s.ygift = old.ygift;
-    const uq = (od.bag || []).concat(Object.values(od.eq || {})).filter(it => it && it.uq); d.bag = uq.slice(0, d.bagMax || 60);
+    const uq = (od.bag || []).concat(Object.values(od.eq || {})).filter(it => it && (it.uq || it.kzg)); d.bag = uq.slice(0, d.bagMax || 60);
     if (SEL.has('lv')) { d.lv = od.lv || 1; d.exp = od.exp || 0; d.pk = od.pk || 0; d.pp = od.pp || 0; }
     if (SEL.has('skill')) for (const k of ['sp', 'wp', 'wsk', 'wslot', 'train', 'fate', 'job']) if (od[k] !== undefined) d[k] = od[k];
     if (SEL.has('gem')) { if (od.mg) d.mg = od.mg; }
