@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0b10"><link rel="icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.308.0';
+(function () { var cur = 'r3.309.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -24,7 +24,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 </style>
 <canvas id="cv"></canvas>
 <div id="rot">請將裝置轉為橫向</div>
-<script src="js/00_core.js?v=r3.308.0"></script>
+<script src="js/00_core.js?v=r3.309.0"></script>
 <script src="js/12_anim.js?v=r3.267.1"></script>
 <script src="js/01_assets.js?v=r3.138.0"></script>
 <script src="js/02_scene.js?v=r3.168.0"></script>
@@ -36,7 +36,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/13_weapons.js?v=r3.145.0"></script>
 <script src="js/15_skill.js?v=r3.99.0"></script>
 <script src="js/08_menu.js?v=r3.274.2"></script>
-<script src="js/16_growth.js?v=r3.293.2"></script>
+<script src="js/16_growth.js?v=r3.309.0"></script>
 <script src="js/14_cheat.js?v=r3.264.1"></script>
 <script src="js/17_menu2.js?v=r3.291.1"></script>
 <script src="js/18_world.js?v=r3.168.0"></script>
@@ -45,7 +45,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/11_npclife.js?v=r3.28.0"></script>
 <script src="js/20_npcdata.js?v=r3.282.0"></script>
 <script src="js/20_npc.js?v=r3.306.0"></script>
-<script src="js/21_shop.js?v=r3.286.2"></script>
+<script src="js/21_shop.js?v=r3.309.0"></script>
 <script src="js/22_event.js?v=r3.306.0"></script>
 <script src="js/23_warp.js?v=r3.296.0"></script>
 <script src="js/24_nav.js?v=r3.305.1"></script>
@@ -84,7 +84,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/55_wpn_v2.js?v=r3.227.0"></script>
 <script src="js/56_camera.js?v=r3.220.0"></script>
 <script src="js/57_mem.js?v=r3.271.0"></script>
-<script src="js/58_forge.js?v=r3.306.5"></script>
+<script src="js/58_forge.js?v=r3.309.0"></script>
 <script src="js/59_stage.js?v=r3.292.0"></script>
 <script src="js/60_pkit2.js?v=r3.28.0"></script>
 <script src="js/61_qwave.js?v=r3.306.0"></script>
@@ -102,7 +102,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/73_diff.js?v=r3.289.0"></script>
 <script src="js/74_endui.js?v=r3.238.0"></script>
 <script src="js/75_partyup.js?v=r3.33.0"></script>
-<script src="js/76_vfx.js?v=r3.196.0"></script>
+<script src="js/76_vfx.js?v=r3.309.0"></script>
 <script src="js/77_moves.js?v=r3.202.0"></script>
 <script src="js/78_mv_ranged.js?v=r3.34.0"></script>
 <script src="js/79_mv_pole.js?v=r3.34.0"></script>
@@ -127,11 +127,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/98_explore.js?v=r3.169.0"></script>
 <script src="js/99_partner6.js?v=r3.293.4"></script>
 <script src="js/100_meibutsu.js?v=r3.200.0"></script>
-<script src="js/101_shop2.js?v=r3.278.0"></script>
+<script src="js/101_shop2.js?v=r3.309.0"></script>
 <script src="js/102_fstory.js?v=r3.306.1"></script>
 <script src="js/103_title.js?v=r3.274.2"></script>
 <script src="js/104_side.js?v=r3.307.4"></script>
-<script src="js/105_forge2.js?v=r3.274.2"></script>
+<script src="js/105_forge2.js?v=r3.309.0"></script>
 <script src="js/106_play.js?v=r3.263.0"></script>
 <script src="js/107_ux2.js?v=r3.293.1"></script>
 <script src="js/108_route.js?v=r3.307.4"></script>
@@ -210,7 +210,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/182_hill.js?v=r3.306.2"></script>
 <script src="js/184_carrier.js?v=r3.306.2"></script>
 <script src="js/185_evfix.js?v=r3.267.0"></script>
-<script src="js/186_tune.js?v=r3.268.1"></script>
+<script src="js/186_tune.js?v=r3.309.0"></script>
 <script src="js/187_norm2.js?v=r3.277.2"></script>
 <script src="js/188_uiv2.js?v=r3.277.2"></script>
 <script src="js/189_mapart.js?v=r3.307.4"></script>
@@ -218,7 +218,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/191_rumor.js?v=r3.306.2"></script>
 <script src="js/192_kobun.js?v=r3.306.2"></script>
 <script src="js/193_storyfirst.js?v=r3.284.0"></script>
-<script src="js/194_ng2.js?v=r3.307.4"></script>
+<script src="js/194_ng2.js?v=r3.309.0"></script>
 <script src="js/195_book.js?v=r3.300.0"></script>
 <script src="js/196_jobskin.js?v=r3.294.1"></script>
 <script src="js/197_slow.js?v=r3.295.0"></script>
@@ -227,6 +227,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/200_hwrhide.js?v=r3.307.4"></script>
 <script src="js/201_majin.js?v=r3.306.2"></script>
 <script src="js/202_ids.js?v=r3.307.5"></script>
-<script src="js/09_main.js?v=r3.301.0"></script>
+<script src="js/09_main.js?v=r3.309.0"></script>
 
 </body></html>

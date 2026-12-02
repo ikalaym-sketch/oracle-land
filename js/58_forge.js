@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.292.0  (2026-12-01)　妖怪村的九尾改用人形（尾巴在圖裡）
  * 舊版    : r3.286.2  (2026-12-01)　強化頁的上限說明會換行（大字時不再超出框）
@@ -96,12 +97,12 @@
     mergePlan() { const gm = Object.assign({}, rd().gems || {}); let n = 0, cost = 0; for (const t of Object.keys(GEMS)) for (let k = 1; k < 5; k++) { const a = t + ':' + k, b = t + ':' + (k + 1); while ((gm[a] || 0) >= 3) { gm[a] -= 3; gm[b] = (gm[b] || 0) + 1; n++; cost += 150 * k; } } return { n, cost }; },
     mergeAll() { const p = F.mergePlan(), d = rd(); if (!p.n || d.gold < p.cost) return; const gm = d.gems; for (const t of Object.keys(GEMS)) for (let k = 1; k < 5; k++) { const a = t + ':' + k, b = t + ':' + (k + 1); while ((gm[a] || 0) >= 3) { gm[a] -= 3; gm[b] = (gm[b] || 0) + 1; } } d.gold -= p.cost; G.SAVE.markDirty(); G.UI.toast('合成 ' + p.n + ' 次　錢 −' + p.cost); },
     merge(key) { const gm = rd().gems || {}, [ty, t] = key.split(':'); if (+t >= 5 || (gm[key] || 0) < 3) return; if (!pay(150 * t)) return; gm[key] -= 3; const k2 = ty + ':' + (+t + 1); gm[k2] = (gm[k2] || 0) + 1; G.UI.toast(GEMS[ty][0] + '之勾玉 ' + (+t + 1) + ' 階 ×1'); },
-    reroll(it) { if (!it.aff.length) return G.UI.toast('沒有詞綴'); if (!pay(Math.round(120 * (1 + it.lv / 10)), 1)) return;
+    reroll(it) { if (!it.aff.length) return G.UI.toast('沒有詞綴'); if (!pay(Math.round(360 * (1 + it.lv / 10)), 1)) return;
       const nu = R.roll(it.lv, null); let j = 0; it.aff = it.aff.map((a, i) => i === it.lock ? a : (nu.aff[j++] || a)); R.recalc(); G.UI.toast('銘刻完成'); dirty(); },
     transfer(it, src) { if (!src || src === it || !src.aff.length || !it.aff.length) return; if (!pay(0, 3)) return; const d = rd();
       let w = 0; it.aff.forEach((a, i) => { if (a[1] / R.AFF[a[0]][1] < it.aff[w][1] / R.AFF[it.aff[w][0]][1]) w = i; }); it.aff[w] = src.aff[0].slice();
       const bi = d.bag.indexOf(src); if (bi >= 0) d.bag.splice(bi, 1); F.src = null; R.recalc(); G.UI.toast('詞綴移轉完成'); dirty(); },
-    craft() { const d = rd(), sl = R.SLOT[F.cs], SK = Object.keys(R.SETS), set = SK[F.cset % SK.length], lv = d.lv, g = Math.round(300 * (1 + lv / 10));
+    craft() { const d = rd(), sl = R.SLOT[F.cs], SK = Object.keys(R.SETS), set = SK[F.cset % SK.length], lv = d.lv, g = Math.round(900 * (1 + lv / 10));
       if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const m = {}; MK.slice(0, 3).forEach(k => m[k] = 10); if (!pay(g, 2, m)) return;
       let it; for (let i = 0; i < 400; i++) { it = R.roll(lv, set); if (R.TPL[it.t].slot === sl) break; }
       const r = Math.random(), sb = 0.03 * (shopLv('smith') - 1); it.q = r < 0.08 + sb ? 4 : r < 0.4 + sb ? 3 : 2; it.set = set;
@@ -193,7 +194,7 @@
     const A2 = [['強化 +' + ((it.en || 0) + 1), cap ? '已達上限 +' + enCap() : c.g + ' 錢・' + R.MATS[mk].n + ' ' + c.m[mk] + (c.dm && G.ECON ? '・' + Object.keys(c.dm).map(k => G.ECON.name(k) + ' ' + c.dm[k]).join('・') : '') + (r < 1 ? '・' + Math.round(r * 100) + '%' : ''), () => F.enhance(it), !cap && d.gold >= c.g && (d.mats[mk] || 0) >= c.m[mk] && (!c.dm || !G.ECON || G.ECON.dmOk(c.dm)), true],   // r3.106.0：難度素材
       ['打洞', (it.sock || []).length >= holes(it) ? '孔已滿' : 200 * ((it.sock || []).length + 1) + ' 錢・妖玉 1', () => F.drill(it), (it.sock || []).length < holes(it)],
       ['鑲嵌勾玉', emp ? '選擇勾玉' : '沒有空孔', () => { F.pick = 1; }, emp],
-      ['銘刻', it.aff.length ? '重抽未鎖詞綴・' + Math.round(120 * (1 + it.lv / 10)) + ' 錢' : '沒有詞綴', () => F.reroll(it), !!it.aff.length],
+      ['銘刻', it.aff.length ? '重抽未鎖詞綴・' + Math.round(360 * (1 + it.lv / 10)) + ' 錢' : '沒有詞綴', () => F.reroll(it), !!it.aff.length],
       ['詞綴移轉', '妖玉 3', () => { F.mode = 'xfer'; F.src = null; F.slot = 'all'; }, !!it.aff.length],
       [it.lk ? '解除鎖定' : '鎖定裝備', it.lk ? '可以被賣出' : '不會被賣出', () => { it.lk = !it.lk; dirty(); }]];
     A2.forEach(([t, cs, f, ok, mn], i) => act(cx + (i % 3) * (aw + 6), ay + Math.floor(i / 3) * (AH + 6), aw, AH, t, cs, f, ok, mn));
@@ -206,7 +207,7 @@
   const QG = [[2, '精品', 1], [3, '稀品', 2.5], [4, '傳說', 6]];
   F.cq = 2; F.cs = 0; F.cset = Object.keys(R.SETS)[0]; F.caff = null;
   F.craftCost = () => { const qm = QG.find(q => q[0] === F.cq)[2], lv = rd().lv, [m1, m2] = setMats(F.cset), n = Math.round(8 * qm);
-    return { g: Math.round(300 * (1 + lv / 10) * qm), y: Math.round(2 * qm) + (F.caff ? 3 : 0), m: { [m1]: n, [m2]: n } }; };
+    return { g: Math.round(300 * (1 + lv / 10) * ({ 2: 2, 3: 6, 4: 20 }[F.cq] || qm)), y: Math.round(2 * qm) + (F.caff ? 3 : 0), m: { [m1]: n, [m2]: n } }; };
   F.craft = function () { const d = rd(), sl = R.SLOT[F.cs], set = F.cset, lv = d.lv; if (!setOpen(set)) return G.UI.toast('還沒解鎖這個套裝的區域');
     if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const c = F.craftCost(); if (!pay(c.g, c.y, c.m)) return;
     let it; for (let i = 0; i < 400; i++) { it = R.roll(lv, set); if (R.TPL[it.t].slot === sl) break; }

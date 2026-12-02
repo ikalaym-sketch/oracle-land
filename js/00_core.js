@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.308.0  (2026-12-01)　合戰：新塔4種＋分支A/B、上下兩路、旗桿選塔、滑動、點建築看數值、士兵分開、血量×1.5、大筒貴脆
+ * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * 舊版    : r3.308.0  (2026-12-01)　合戰：新塔4種＋分支A/B、上下兩路、旗桿選塔、滑動、點建築看數值、士兵分開、血量×1.5、大筒貴脆
  * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.307.3  (2026-12-01)　第一章村民：劇情談完後名牌只在靠近時出現；劇情點改用人物編號找人
@@ -294,7 +295,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.308.0',
+  VER: 'r3.309.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -306,7 +307,8 @@ window.G = {
 (function () {
   const cv = G.cv = document.getElementById('cv'), ctx = G.ctx = cv.getContext('2d');
   G.resize = function () {
-    G.DPR = Math.min(2, window.devicePixelRatio || 1);
+    const gq = G.SAVE && G.SAVE.data && G.SAVE.data.gfx !== undefined ? G.SAVE.data.gfx : 2;   /* r3.309.0：畫質 高 2／中 1／低 0 */
+    G.DPR = Math.min([1, 1.5, 2][gq] || 2, window.devicePixelRatio || 1); G.FXK = [0.35, 0.6, 1][gq] || 1;
     const w = window.innerWidth, h = window.innerHeight;
     G.LW = Math.max(520, Math.round(G.LH * w / h));
     cv.width = Math.round(w * G.DPR); cv.height = Math.round(h * G.DPR);
@@ -338,7 +340,7 @@ window.G = {
     backup() { try { const s = localStorage.getItem(KEY); if (s) localStorage.setItem(KEY + '_bak', s); return true; } catch (e) { return false; } },   /* r3.265.0：從頭開始覆寫前的備份 */
     load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
       this.data = Object.assign(this.fresh(), d && d.v === SV ? d : {}); return !!d; },
-    newGame() { const o = this.data || {}; this.data = this.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx']) if (o[k] !== undefined) this.data[k] = o[k]; this.dirty = true; this.flush(); },
+    newGame() { const o = this.data || {}; this.data = this.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx']) if (o[k] !== undefined) this.data[k] = o[k]; this.dirty = true; this.flush(); },
     markDirty() { this.dirty = true; },
     flush() { if (!this.dirty || !this.data) return true; try { localStorage.setItem(KEY, JSON.stringify(this.data)); this.dirty = false; return true; } catch (e) { return false; } }
   };

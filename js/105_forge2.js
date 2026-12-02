@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.274.2  (2026-12-01)　UI v2：賣出條件視窗拿掉說明、「完成」改右下小漆木鈕
+ * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * 舊版    : r3.274.2  (2026-12-01)　UI v2：賣出條件視窗拿掉說明、「完成」改右下小漆木鈕
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：賣出頁（這次會賣掉清單可取消＋目前條件＋條件設定／賣出）；強化列箭頭置中、里程碑寫「勾玉孔+1　+10」
  * 舊版    : r3.273.1  (2026-12-01)　UI v2：「一鍵賣出」改「賣出」、「設定」改「條件設定」
  * 舊版    : r3.262.1  (2026-11-29)　r3.262.1：設定視窗拿掉賣出按鈕，改成「完成」
@@ -41,7 +42,7 @@
   /* ---------- 2. 強化 ---------- */
   const MK = Object.keys(R.MATS), matOf = it => MK[(R.SLOT.indexOf(R.TPL[it.t].slot) + it.lv) % MK.length];
   const F2 = G.FORGE2 = { useG: false, useL: false, mul: mulOf, pct: pctOf,
-    cost(it) { const n = (it.en || 0) + 1; return { g: Math.round(60 * n * (1 + it.lv / 10) * (n > 20 ? 1.6 : 1) * (n > 40 ? 1.6 : 1)), m: { [matOf(it)]: 2 * n }, st: n > 10 ? Math.ceil((n - 10) / 2) : 0 }; },
+    cost(it) { const n = (it.en || 0) + 1; return { g: Math.round(150 * n * (1 + it.lv / 10) * (n > 20 ? 1.6 : 1) * (n > 40 ? 1.6 : 1)), m: { [matOf(it)]: 2 * n }, st: n > 10 ? Math.ceil((n - 10) / 2) : 0 }; },
     rate(it) { const n = (it.en || 0) + 1; let r = n <= 10 ? 1 : n <= 20 ? 0.9 - 0.04 * (n - 11) : n <= 30 ? 0.5 - 0.02 * (n - 21) : n <= 40 ? 0.3 - 0.01 * (n - 31) : 0.2 - 0.008 * (n - 41);
       r += 0.1 * (it.fail || 0) + 0.02 * Math.max(0, F.shopLv('smith') - 5) + (F2.useL && fm().luck > 0 ? 0.2 : 0); return Math.min(1, r); },
     enhance(it) { if ((it.en || 0) >= F.enCap()) return G.UI.toast('已達鍛冶舖強化上限 +' + F.enCap()); const c = F2.cost(it), d = rd(), f = fm();
@@ -127,9 +128,9 @@
   /* ---------- 5. 商店 ---------- */
   const P = () => (G.AMB ? G.AMB.P() : 1);
   const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : [], f = fm();
-    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上需要（分解精品以上的裝備也會得到）', ic: 'item_material_tamahagane', p: 500 + 120 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(500 + 120 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
-      { n: '保護符', d: '+16 以上強化失敗時不掉級（勾選後使用，失敗才消耗）', ic: 'item_consumable_anchorincense', p: 3000 + 400 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(3000 + 400 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
-      { n: '幸運符', d: '強化成功率 +20%（勾選後使用，每次強化消耗 1 張）', ic: 'item_consumable_anchorincense', p: 1500 + 200 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(1500 + 200 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
+    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上需要（分解精品以上的裝備也會得到）', ic: 'item_material_tamahagane', p: 1500 + 360 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(1500 + 360 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
+      { n: '保護符', d: '+16 以上強化失敗時不掉級（勾選後使用，失敗才消耗）', ic: 'item_consumable_anchorincense', p: 9000 + 1200 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(9000 + 1200 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
+      { n: '幸運符', d: '強化成功率 +20%（勾選後使用，每次強化消耗 1 張）', ic: 'item_consumable_anchorincense', p: 4500 + 600 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(4500 + 600 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
     if (ty === 'peddler') { const s = S.stock(id); if (s && !s.disc) L.push({ n: '殺價', d: '跟行商討價還價：一半機率全部 7 折，一半機率他生氣漲 1 成（每批貨一次）', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.disc = Math.random() < 0.5 ? 0.7 : 1.1; dirty(); G.UI.toast(s.disc < 1 ? '行商嘆了口氣：「好吧，7 折。」' : '行商哼了一聲：「那就貴一成。」'); } }); }
     return L; };
   S.disc = ty => { if (ty !== 'peddler' || !M.shop) return 1; const s = rd().shop && rd().shop[M.shop]; return (s && s.disc) || 1; };

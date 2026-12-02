@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.291.1  (2026-12-01)　晴明召喚禍津日時：陣眼上方顯示寶珠，左右顯示天脈、地脈；主角站到陣外讓鏡頭照到
@@ -47,6 +48,9 @@
   const shinSet = () => { const s = new Set(); for (const it of items()) if (it.shin) s.add(jgOf(it)); return s; };
   NG2.shinN = () => shinSet().size;
   const nm0 = R.name.bind(R); R.name = function (it) { const n = nm0(it); return it && it.shin && n.indexOf('真・') !== 0 ? '真・' + n : n; };
+  /* r3.309.0：真・三神器的等級跟著主角（本級＋巔峰），每次重算能力時更新 */
+  (function hkLv(n) { if (!R.recalc || !R.effLv) { if ((n || 0) < 400) setTimeout(() => hkLv((n || 0) + 1), 50); return; }
+    const rc0 = R.recalc; R.recalc = function () { const lv = R.effLv(); for (const it of items()) if (it.shin && it.lv !== lv) it.lv = lv; return rc0.apply(this, arguments); }; })();
   /* 未淨化勾玉：解封前掉的（un）＋解封後混著掉的（unN） */
   const MG = () => (G.MAGA && G.MAGA.data ? G.MAGA.data() : null);
   NG2.unN = () => { const m = MG(); return m ? (m.un || []).length + (m.unN || 0) : 0; };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.195.0  (2026-11-28)　擴散環（VX.ring）改柔邊衝擊波
+ * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * 舊版    : r3.195.0  (2026-11-28)　擴散環（VX.ring）改柔邊衝擊波
  * 舊版    : r3.190.0  (2026-11-28)　追蹤飛行物：轉彎維持原速、越飛轉越急、目標死亡改追最近的（修正追蹤箭停在半空）
  * 舊版    : r3.49.0  (2026-11-18)  r3.49.0：範圍判定加大型妖怪身體寬度
  * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：箭與焙烙玉改用第二代素材（86_fx2）；r3.36.0：箭改用素材箭、尺寸縮小（0.62→0.42、重箭 0.95→0.6 身高）
@@ -16,6 +17,7 @@
 (function () {
   const ctx = G.ctx, SC = G.SC, H = G.H, HH = () => G.HERO_H, TAU = 6.2832;
   const VX = G.VX = { L: [], dimA: 0, dimT: 0 };
+  const fxn = n => Math.max(1, Math.round(n * (G.FXK || 1)));   /* r3.309.0：畫質中／低只減火花、煙、碎片這類裝飾粒子 */
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const S = y => SC.depth(y), push = o => { o.t = 0; o.d = o.d || 0; VX.L.push(o); if (VX.L.length > 360) { const i = VX.L.findIndex(q => q.p); VX.L.splice(i >= 0 ? i : 0, 1); } return o; };
   const rgba = (c, a) => 'rgba(' + c + ',' + clamp(a, 0, 1).toFixed(3) + ')';
@@ -26,15 +28,15 @@
   VX.thrust = o => push(Object.assign({ k: 'thrust', l: 'o', len: 1.6, w: 0.22, cy: 0.55, ang: 0, ext: 3, life: 12, col: '200,225,255', edge: '255,255,255', lines: 3, face: 1 }, o));
   VX.ring = o => push(Object.assign({ k: 'ring', l: 'g', r0: 0.2, r1: 1.4, lw: 0.08, life: 18, col: '255,240,210' }, o));
   VX.crack = o => push(Object.assign({ k: 'crack', l: 'g', r: 1.2, n: 9, life: 50, col: '255,200,120', seed: Math.random() * 1000 }, o));
-  VX.spark = o => { const n = o.n || 8, s = S(o.y); for (let i = 0; i < n; i++) { const a = (o.ang !== undefined ? o.ang + rnd(-(o.spread || 0.9), o.spread || 0.9) : rnd(0, TAU)), v = rnd(0.5, 1) * (o.spd || 5) * s;
+  VX.spark = o => { const n = fxn(o.n || 8), s = S(o.y); for (let i = 0; i < n; i++) { const a = (o.ang !== undefined ? o.ang + rnd(-(o.spread || 0.9), o.spread || 0.9) : rnd(0, TAU)), v = rnd(0.5, 1) * (o.spd || 5) * s;
       push({ k: 'spark', l: 'o', p: 1, x: o.x, y: o.y, z: o.z || HH() * 0.5 * s, vx: Math.cos(a) * v, vz: -Math.sin(a) * v + (o.up || 0) * s, g: (o.g === undefined ? 0.25 : o.g) * s, life: o.life || rnd(10, 18), col: o.col || '255,220,150', len: o.len || 3 }); } };
-  VX.smoke = o => { const n = o.n || 4, s = S(o.y); for (let i = 0; i < n; i++) push({ k: 'smoke', l: 'o', p: 1, x: o.x + rnd(-6, 6) * s, y: o.y, z: (o.z || HH() * 0.5 * s) + rnd(-4, 4) * s, vx: (o.vx || 0) * s + rnd(-0.4, 0.4) * s, vz: -rnd(0.2, 0.6) * s * (o.rise || 1), r0: (o.r || 0.12) * HH() * s, life: o.life || rnd(30, 50), col: o.col || '150,145,140', a: o.a || 0.5, d: i * 2 }); };
+  VX.smoke = o => { const n = fxn(o.n || 4), s = S(o.y); for (let i = 0; i < n; i++) push({ k: 'smoke', l: 'o', p: 1, x: o.x + rnd(-6, 6) * s, y: o.y, z: (o.z || HH() * 0.5 * s) + rnd(-4, 4) * s, vx: (o.vx || 0) * s + rnd(-0.4, 0.4) * s, vz: -rnd(0.2, 0.6) * s * (o.rise || 1), r0: (o.r || 0.12) * HH() * s, life: o.life || rnd(30, 50), col: o.col || '150,145,140', a: o.a || 0.5, d: i * 2 }); };
   VX.glow = o => push(Object.assign({ k: 'glow', l: 'o', r: 0.4, life: 8, col: '255,240,200', z: 0.55, a: 1 }, o));
   VX.wind = o => push(Object.assign({ k: 'wind', l: 'o', r: 1.2, n: 4, life: 20, col: '210,255,240', cy: 0.45, spin: 0.35, face: 1, sq: 0.45 }, o));
   VX.bolt = o => push(Object.assign({ k: 'bolt', l: 'o', life: 14, col: '200,220,255', w: 3, br: 2 }, o));
   VX.glyph = o => push(Object.assign({ k: 'glyph', l: 'g', r: 0.9, life: 40, col: '255,215,120', spin: 0.04 }, o));
   VX.cut = o => push(Object.assign({ k: 'cut', l: 'o', len: 0.7, w: 0.07, ang: -0.6, life: 14, col: '255,255,255', glowC: '255,120,120', z: 0.55 }, o));
-  VX.shard = o => { const n = o.n || 6, s = S(o.y); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(1.5, 4) * s;
+  VX.shard = o => { const n = fxn(o.n || 6), s = S(o.y); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(1.5, 4) * s;
       push({ k: 'shard', l: 'o', p: 1, x: o.x, y: o.y, z: (o.z || 0.55) * HH() * s, vx: Math.cos(a) * v, vz: -Math.abs(Math.sin(a)) * v - 1.5 * s, g: 0.22 * s, rot: rnd(0, TAU), vr: rnd(-0.4, 0.4), sz: rnd(0.04, 0.09) * HH() * s, life: o.life || rnd(16, 26), col: o.col || '230,235,255' }); } };
   VX.beam = o => push(Object.assign({ k: 'beam', l: 'o', w: 0.5, h: 4, life: 20, col: '255,230,160', edge: '255,255,255' }, o));
   VX.streak = o => push(Object.assign({ k: 'streak', l: 'o', n: 5, len: 1.2, life: 8, col: '255,255,255', ang: 0, face: 1, cy: 0.55, spread: 0.35 }, o));
