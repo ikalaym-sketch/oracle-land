@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 103_title.js
- * Version : r3.274.2  (2026-12-01)　UI v2：配戴鈕右下
+ * Version : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
+ * 舊版    : r3.274.2  (2026-12-01)　UI v2：配戴鈕右下
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：稱號清單內容區改和紙
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：稱號攻擊% 改同區相加（R.addAtkP）
  * 舊版    : r3.62.0  (2026-11-24)
@@ -44,7 +45,7 @@
   /* 加成：recalc 時套用 */
   const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments), S = R.S, b = BY[cur()][4]; if (!S || !b) return r;
     if (b.atkP) R.addAtkP(b.atkP); if (b.defP) S.def = Math.round(S.def * (1 + b.defP / 100)); if (b.hpP) { S.hp = Math.round(S.hp * (1 + b.hpP / 100)); if (G.H) G.H.hpMax = S.hp; }
-    for (const k of ['crit', 'critD', 'cdr', 'mf', 'gf']) if (b[k]) S[k] = (S[k] || 0) + b[k]; return r; };
+    for (const k of ['crit', 'critD', 'cdr', 'mf', 'gf']) if (b[k]) S[k] = (S[k] || 0) + b[k]; S.crit = Math.min(75, S.crit); S.cdr = Math.min(40, S.cdr); S.mf = Math.min(300, S.mf); S.gf = Math.min(300, S.gf); return r; };   /* r3.313.0：稱號加成也遵守上限 */
   /* 計數 */
   const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (!e || e.kz) return; const c = tt(); c.k++; if (ONI.test(e.type || '')) c.oni++; };
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); const sd = G.D.scenes[id]; if (sd && sd.explore) tt().ex[id] = 1; G.STORY.later(120, () => { try { check(); } catch (e) {} }); };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.200.0  (2026-11-28)　r3.200.0：三日月染成金色；與一印記放大
+ * Version : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
+ * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：三日月染成金色；與一印記放大
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：蜻蛉切（水平長槍）、三日月、稻富、赤糸、與一改播手繪素材
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：名物演出改播手繪素材（鬼切、雷切、岩融、雪女、村正／酒吞／鬼丸、天狗、河童、九尾）
  * 舊版    : r3.196.0  (2026-11-28)　r3.196.0：15 件名物各自的演出（鬼切鬼面、雷切電弧、蜻蛉細槍光、三日月金新月、岩融地裂、扇靶、稻富連爆、村正妖氣、赤糸紅絲、天狗黑羽、河童水滴、雪女雪花、九尾狐火、酒吞酒氣、鬼丸吸魂）
@@ -134,7 +135,7 @@
       ctx.globalCompositeOperation = 'source-over'; for (const f of fox) { const w = FXR().wisp, an = f.e ? Math.atan2((f.e.y - HH() * 0.5 * S(f.e.y)) - f.y, f.e.x - f.x) : -Math.PI / 2; const a2 = f.t < 14 ? -Math.PI / 2 : an, lf = Math.cos(a2) < -0.01; if (!AFX().fr('b_kyubi', 'kyubi_fox_fire', 1 + Math.floor(f.t / 4) % 2, f.x, f.y, { size: kk(f.y) * 1.25, by: 'w', ang: lf ? Math.PI - a2 : a2, flip: lf }) && w) w(ctx, f.x, f.y, a2, kk(f.y) * 0.1, 'kyubi', 1, 1, f.i * 2); }   /* r3.196.0：九尾狐火＝青白、有狐耳狐眼、拖尾焰（原本一顆光點） */
       ctx.restore(); }
     return r; };
-  if (G.GROW && G.GROW.spdBonus) { const sb0 = G.GROW.spdBonus; G.GROW.spdBonus = function () { return sb0.apply(this, arguments) + (G.BUFF ? G.BUFF.get('mspd') : 0); }; }
+  if (G.GROW && G.GROW.spdBonus) { const sb0 = G.GROW.spdBonus; G.GROW.spdBonus = function () { return sb0.apply(this, arguments) + (G.BUFF ? G.BUFF.get('mspd') + G.BUFF.get('spd') : 0); }; }   /* r3.313.0：'spd' 增益（夥伴疾風陣、身法輕身）原本沒生效 */
   /* ---------- 來源 ---------- */
   if (G.BOSS) { const oe0 = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { oe0 && oe0(enc); try { if (!enc || (G.KASSEN && G.KASSEN.c)) return; const id = enc.id || '', lv = Math.max(R.d().lv, enc.lv || 1);
       if (/^h_/.test(id)) { const f = G.SAVE.data.flags, key = 'uq_' + id; if (!f[key]) { f[key] = 1; G.SAVE.markDirty(); drop(lv, undefined, undefined, '隱藏王首勝'); } else if (Math.random() < 0.1) drop(lv); return; }
