@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * Version : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
+ * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.292.0  (2026-12-01)　妖怪村的九尾改用人形（尾巴在圖裡）
@@ -409,10 +410,13 @@
     const set = new Set(); for (const k in (G.WORLD ? G.WORLD.meta : {})) for (const f of G.WORLD.meta[k].foes || []) set.add(f); TR.pool = [...set]; }
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { reg(); return r; });
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); TR.on = false; if (id !== 'D_TRAIN') return;
-    G.DLG.start([{ who: '天狗長老', text: '訓練場的妖怪不會停。選個難度吧——強度跟外面同名的難度一樣。這裡是練手感的地方，經驗比外面少。' }, { choice: TD.map(([n, off, x], i) => ({ label: n + '（' + ['經驗 ×0.5', '經驗 ×0.65', '經驗 ×0.8', '經驗 ×1'][i] + '）', then: [{ do: () => { TR.d = i; TR.on = true; TR.cd = 30; G.UI.banner('訓練開始・' + n, '從左邊出口離開'); } }] })) }]); };
+    /* r3.325.0：先選「一般挑戰／挑戰不明妖氣」再選難度；不明妖氣＝整場都是西方或都是中國妖怪（還沒放進一般地圖，先在這裡試手感） */
+    const diff = alt => [{ who: '天狗長老', text: '要多強的？' }, { choice: TD.map(([n], i) => ({ label: n, then: [{ do: () => { TR.d = i; TR.alt = alt ? altPool() : null; TR.on = true; TR.cd = 30; G.UI.banner((alt ? '不明妖氣・' : '訓練開始・') + n, '從左邊出口離開'); } }] })) }];
+    G.DLG.start([{ who: '天狗長老', text: '有幾股不屬於這裡的妖氣……你要挑戰看看嗎？' }, { choice: [{ label: '一般挑戰', then: diff(0) }, { label: '挑戰不明妖氣', then: diff(1) }] }]); };
+  function altPool() { const Y = G.YK; if (!Y || !Y.pool) return null; const L = Math.random() < 0.5 ? Y.pool({ org: '歐美', art: 1 }) : Y.pool({ org: '中國', art: 1 }); return L && L.length ? L : null; }
   const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (!TR.on || G.SC.id !== 'D_TRAIN' || G.DLG.active()) return;
     if (--TR.cd > 0) return; TR.cd = 45; const alive = G.E.filter(e => e.st !== 'dead').length; if (alive >= 6 + (TR.d >= 2 ? 2 : 0)) return;
-    const t = TR.pool[Math.floor(Math.random() * TR.pool.length)], lv = G.RPG.d().lv + TD[TR.d][1], H = G.H;
+    const P = TR.alt || TR.pool, t = P[Math.floor(Math.random() * P.length)], lv = G.RPG.d().lv + TD[TR.d][1], H = G.H;
     Promise.resolve(G.ASSET.enemies([t])).then(() => { if (G.SC.id !== 'D_TRAIN') return; for (let k = 0; k < 20; k++) { const a = Math.random() * 6.283, r = 260 + Math.random() * 260, x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r * 0.5;
       if (G.SC.walkable(x, y)) { const e = G.spawnOni(x, y, 20, lv, t); e.train = 1; const df = G.GDIFF && G.GDIFF[TR.d + 1]; if (df && TR.d > 0) { e.hp = e.hpMax = Math.round(e.hpMax * df.hp); e.atk = Math.round(e.atk * df.atk); e.def = (e.def || 0) * df.def; } break; } } }, () => 0); };
   /* r3.224.0：訓練場的經驗一律用主角等級算、乘上難度倍率（先扣掉一般擊殺已經給的那一份） */
@@ -421,7 +425,7 @@
   { const R = G.RPG, g0 = R.gainExp.bind(R); let told = 0;
     R.expCap = () => { try { const c = Math.min(12, G.HUB.cur()), ids = (G.WORLD.chapters[c] || []); let m = 0; for (const id of ids) m = Math.max(m, (G.D.scenes[id] || {}).lv || 0); return m ? m + 2 : 999; } catch (x) { return 999; } };
     R.gainExp = function (n) { const d = R.d(); if (d.lv < 100 && d.lv >= R.expCap() && !(G.SAVE.data.flags || {}).gameClear) { n = Math.max(1, Math.round(n * 0.25)); if (!told && G.t > 600) { told = 1; G.UI.toast('等級已經高過這一章的妖怪，經驗變少了。推進主線就會恢復'); } } return g0(n); }; }
-  const ui0 = G.UI.draw; G.UI.draw = function () { ui0(); if (TR.on && G.SC.id === 'D_TRAIN') { const [n, , x, c] = TD[TR.d]; G.txt('訓練場・' + n, G.LW / 2, 64 + G.SAFE.t, 12, c, 'center', G.FONT_S, 900); } };
+  const ui0 = G.UI.draw; G.UI.draw = function () { ui0(); if (TR.on && G.SC.id === 'D_TRAIN') { const [n, , x, c] = TD[TR.d]; G.txt((TR.alt ? '不明妖氣・' : '訓練場・') + n, G.LW / 2, 64 + G.SAFE.t, 12, c, 'center', G.FONT_S, 900); } };
 })();
 /* ---------- r3.53.0：神社里程碑（Lv5 經驗、Lv15 減傷、Lv20 夥伴傷害；Lv10／20 的屬性在 GR.apply） ---------- */
 (function () {

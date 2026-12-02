@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
+ * Version : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
+ * 舊版    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
  * 舊版    : r3.317.0  (2026-12-01)　傷害數字：一般縮小、最後一擊放大震字、會心擊殺墨痕、招式合計＋Hit、受傷紅字下沉；夥伴受擊反應
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.315.0  (2026-12-01)　受擊反應：後仰、推開、壓扁、盪回來；最後一擊加重；舊圖補倒下；頭目、人類一起套用
@@ -309,8 +310,10 @@ G.ONI_RATIO = 1.38;
     if (u) { if (u._hw === undefined) { const w = u.act.walk || u.act.idle, f = w && w.f[0]; u._hw = f ? f[2] * (f[8] || 1) / (u.vm || u.refE || 140) / 2 : 0.42; } hw = u._hw; }
     return Math.max(0, hw * (e.ratio || 1) * 0.85 - 0.3) * G.HERO_H * SC.depth(e.y); };
   G.spawnOni = (x, y, delay, lv, type) => { lv = lv || G.SC.def.lv || 1;
-    if (!type) { const Lf = (G.SC.def.foes || []).filter(t => G.enemyUnit(t)); type = Lf.length && Math.random() < (G.SC.def.ch ? 1 : 0.7) ? Lf[Math.floor(Math.random() * Lf.length)] : 'akaoni'; }
-    if (!G.enemyUnit(type)) type = 'akaoni';
+    /* r3.322.0：隨機出怪只從本圖清單抽（拿掉 30% 固定赤鬼）；指定的妖怪圖還沒載好 → 先補載，這次改抽本圖已載好的，都沒有才用赤鬼 */
+    const Lf = () => (G.SC.def.foes || []).filter(t => G.enemyUnit(t)), pk = L => L[Math.floor(Math.random() * L.length)];
+    if (!type) { const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
+    if (!G.enemyUnit(type)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([type]); const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
     const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round((70 + 30 * (lv - 1)) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1));
     const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round((10 + 4 * (lv - 1)) * (sm ? 0.75 : 1)), def: 2 * lv, face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
     G.E.push(e); return e; };

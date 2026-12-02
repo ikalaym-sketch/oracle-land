@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 122_bal.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
+ * 舊版    : r3.323.0  (2026-12-01)　倒下救回神社：站在小雪正前方（左側 90、同高度、面向小雪）
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.128.1  (2026-11-27)　r3.128.1：倒下被救回神社時，出現在小雪前方
  * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：破韌倒地（e._ccRaw）不受控制縮短
  * 舊版    : r3.96.0  (2026-11-26)　r3.96.0：無間吸血上限每秒 2.5%
@@ -50,7 +52,8 @@
       G.UI.banner('復甦', '本場戰鬥的站起已用掉'); return true; }
     const boss = abortBoss(); H.hp = H.hpMax; H.inv = 240; H.act = null; H.st = 'idle';
     st.rescue = boss ? 2 : 1; G.UI.banner('倒下了……', '小雪趕來把你帶回神社');
-    G.SC.trans = { t: 0, to: 'hub_shrine', at: [870, 540] }; return true; };   /* r3.128.1：救回神社時出現在小雪面前（原本在鳥居後方入口） */
+    const xn = (G.D.scenes.hub_shrine.nodes || {}).xue_stand, xp = xn && G.SAVE.data.flags.prologue ? [880, 470] : (xn || [880, 470]);   // r3.323：68_xue 站位 [880,470]，面向左
+    G.SC.trans = { t: 0, to: 'hub_shrine', at: [xp[0] - 90, xp[1] + 4] }; return true; };   /* r3.128.1：救回神社時出現在小雪面前（原本在鳥居後方入口） */
 
   /* ---------- 每格：戰鬥判定、抵達對話、吸血額度、反擊冷卻 ---------- */
   const hs0 = G.heroStep; G.heroStep = function () {
@@ -62,7 +65,7 @@
     if (st.ctrCd > 0) st.ctrCd--;
     bossRegen();
     if (st.rescue && SC.id === 'hub_shrine' && !SC.trans && G.mode === 'play' && !G.DLG.active()) {
-      const list = XUE[Math.floor(Math.random() * XUE.length)].slice(); if (st.rescue === 2) list.push(BOSS_XUE); st.rescue = 0; H.hp = H.hpMax; G.DLG.start(list); } };
+      const list = XUE[Math.floor(Math.random() * XUE.length)].slice(); if (st.rescue === 2) list.push(BOSS_XUE); st.rescue = 0; H.hp = H.hpMax; H.face = 1; G.DLG.start(list); } };
 
   /* ---------- 傷害：破綻追擊＋吸血上限 ---------- */
   const weak = e => e.stun > 0 || e.open > 0 || !!e.dizzy;
