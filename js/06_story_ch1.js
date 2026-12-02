@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
+ * Version : r3.307.2  (2026-12-01)　第一章村民的名牌與光圈跟著人走
+ * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.1  (2026-12-01)　任務名牌傳入名字對準本人
  * 舊版    : r3.277.0  (2026-12-01)　小雪開場白改成自然的問候
@@ -259,6 +260,8 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
   const live = (id, name, node, face, dx) => { const u = LIVE[id], AM = G.AMB; if (u && AM && AM.idx && AM.idx[u]) { const p = N(node), x = p[0] + (dx || 0);
       AM.add(u, x, p[1], { name, hold: true, pace: 1, px: x, py: p[1] }).then(n => { if (n) { n.face = face || -1; n.ch1 = 1; } }); return null; } return npc(id, name, node, face, dx); };
   const pushN = (...L) => { for (const o of L) if (o) G.NPC.push(o); };
+  /* 劇情點位置：會走動的村民（阿松、勘婆、鐵心、權爺）＝跟著人走；其他＝定點 */
+  const MP = m => { const n = G.NPC.find(q => q.ch1 && q.name === m.label && q.x > -900); if (n) return [n.x, n.y]; const p = N(m.node); return [p[0] + (m.dx || 0), p[1]]; };
   const portalPt = id => { const p = G.SC.def.portals.find(q => q.id === id); if (!p) return null;
     if (p.rect) return { x: (p.rect[0] + p.rect[2]) / 2, y: p.rect[1] }; const [[x, a], [, b]] = p.line; return { x, y: (a + b) / 2 }; };
   const SCN = {
@@ -388,15 +391,15 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       for (const t of timers) if (--t.n === 0) t.f(); timers = timers.filter(t => t.n > 0);
       for (let i = movers.length - 1; i >= 0; i--) if (moveStep(movers[i], movers[i].ent)) movers.splice(i, 1);
       G.UI.near = null; let best = 1e9;
-      const busy = m => G.QST && G.QST.busy && (p => G.QST.busy(p[0] + (m.dx || 0), p[1]))(N(m.node));
-      for (const m of marks) { if (!m.when() || busy(m)) continue; const p = N(m.node), d = Math.hypot(G.H.x - p[0] - (m.dx || 0), (G.H.y - p[1]) * 1.6); if (d < 70 && d < best) { best = d; G.UI.near = m; } }
+      const busy = m => G.QST && G.QST.busy && (p => G.QST.busy(p[0], p[1]))(MP(m));
+      for (const m of marks) { if (!m.when() || busy(m)) continue; const p = MP(m), d = Math.hypot(G.H.x - p[0], (G.H.y - p[1]) * 1.6); if (d < 70 && d < best) { best = d; G.UI.near = m; } }
       if (shiro && shiro.follow && !G.shiroStep(shiro)) { const H = G.H, tx = H.x - H.face * 42, ty = H.y + 6, dx = tx - shiro.x, dy = ty - shiro.y, d = Math.hypot(dx, dy);
         if (d > 160) { shiro.x = tx; shiro.y = ty; }
         else if (d > 8) { const sp = Math.min(d, d > 60 ? 2.6 : 1.6); G.tryMove(shiro, dx / d * sp, dy / d * sp); if (Math.abs(dx) > 4) shiro.face = Math.sign(dx); } }
     },
     /* 互動標記：地面光圈＋光柱＋名牌（名牌固定螢幕大小）；主線＝金色，支線＝淡青 */
     drawMarks() { const ctx = G.ctx, Z = G.SC.zoom();
-      for (const m of marks) { if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(N(m.node)[0] + (m.dx || 0), N(m.node)[1]))) continue; const [nx, y] = N(m.node), x = nx + (m.dx || 0), a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
+      for (const m of marks) { const mp = MP(m); if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1]))) continue; const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
         const col = m.main ? '255,214,120' : '236,226,206', hgt = G.HERO_H * 1.35;   /* r3.195.0：支線由淡青改米白；地面不再畫實線圈，改柔邊光暈；光柱左右淡出 */
         { const rx = 26 + a * 5; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.3 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.14 + 0.1 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
         { const al = 0.2 + 0.16 * a; for (let i = 0; i < 4; i++) { const w = 3 + i * 3, g = ctx.createLinearGradient(0, y - hgt, 0, y); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${al * (1 - i * 0.22) * 0.5})`); ctx.fillStyle = g; ctx.fillRect(x - w, y - hgt, w * 2, hgt); } }
