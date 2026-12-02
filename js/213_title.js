@@ -1,13 +1,14 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
+ * 版本    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * 舊版    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
  * 舊版    : r3.326.0  (2026-12-02)　首頁改版第一步：墨刷按鈕、雲霧、光點與紅葉、副標墨帶、朱印、斬切轉場
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
  *              點下去閃白一下、濺墨點；進遊戲的按鈕先播刀光斜斬（0.4 秒）再進場。
  *           4. 手機、平板都照畫面寬高擺：畫面高固定 390，寬度 520（平板 4:3）～900 以上（手機），窄畫面標題縮小。
- *           5. 給 09_main 呼叫：G.TITLE.bg()、G.TITLE.head(lx)、G.TITLE.btn(b)、G.TITLE.press(b)、G.TITLE.go(fn)、G.TITLE.fg()、G.TITLE.icon(b)。
+ *           5. 給 09_main 呼叫：G.HOME.bg()、G.HOME.head(lx)、G.HOME.btn(b)、G.HOME.press(b)、G.HOME.go(fn)、G.HOME.fg()、G.HOME.icon(b)。
  * 依賴    : 00_core（G.ctx、G.txt、G.LW／LH、G.IMG）、01_assets（G.ASSET.img）、09_main（首頁按鈕）
  * ========================================================================== */
 (function () {
@@ -18,7 +19,7 @@
   const TC = {}; const tint = col => { if (!A) return null; if (!col) return A; if (TC[col]) return TC[col]; const c = document.createElement('canvas'); c.width = A.width; c.height = A.height; const g = c.getContext('2d'); g.drawImage(A, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (TC[col] = c); };
   function spr(k, x, y, w, o) { const r = R[k], T = tint(o && o.col); if (!r || !T) return false; o = o || {}; const h = o.h || w * r[3] / r[2]; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.fx) ctx.scale(-1, 1); ctx.globalAlpha *= o.a === undefined ? 1 : Math.max(0, Math.min(1, o.a)); ctx.drawImage(T, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h); ctx.restore(); return true; }
   const now = () => performance.now() / 1000, sm = (v, a, b) => v < a ? a : v > b ? b : v;
-  const TT = G.TITLE = { press: null, goT: 0, goFn: null, ok: () => !!A };
+  const TT = G.HOME = { press: null, goT: 0, goFn: null, ok: () => !!A };
   /* ---------- 雲霧、光點、紅葉（固定亂數，畫面大小變了也照比例） ---------- */
   const rs = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
   const MIST = [0, 1, 2].map(L => Array.from({ length: L === 2 ? 4 : 5 }, (_, i) => ({ x: rs(i, L + 1), y: L === 0 ? 0.5 + rs(i, 7) * 0.08 : L === 1 ? 0.6 + rs(i, 9) * 0.1 : 0.86 + rs(i, 11) * 0.08, w: (L === 2 ? 1.1 : 0.7) + rs(i, 13) * 0.4, sp: [0.006, 0.012, 0.022][L], a: [0.42, 0.34, 0.3][L], k: rs(i, 5) < 0.5 ? 'smoke_d' : 'smoke_r', fx: rs(i, 17) < 0.5 })));

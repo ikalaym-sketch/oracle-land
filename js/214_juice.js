@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/214_juice.js
- * 版本    : r3.329.0  (2026-12-03)　打擊感第二輪：分級停頓、順打擊方向的鏡頭震、會心／一閃拉近、慢動作、地面衝擊圈與墨跡、清場與頭目擊破演出
+ * 版本    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * 舊版    : r3.329.0  (2026-12-03)　打擊感第二輪：分級停頓、順打擊方向的鏡頭震、會心／一閃拉近、慢動作、地面衝擊圈與墨跡、清場與頭目擊破演出
  * 說明    : 1. 每一下依等級（一般／重擊／會心／一閃）補足：命中停頓下限、鏡頭沿打擊方向頂一下（彈簧回正）、拉近（會心 3%、一閃 6%，再彈回）。
  *              同一格打到很多隻只算一次（取最高等級），一閃 0.5 秒內最多觸發一次。
  *           2. 地面：重擊以上在目標腳下擴散一圈衝擊環；會心留一灘墨跡、一閃留一道斜斬墨痕，3 秒後淡掉（畫在角色底下）。
@@ -20,7 +21,7 @@
   /* ---------- 這一格的最高等級（同格多段只演一次） ---------- */
   let frameT = -1, best = -1, bestDir = 1, bestE = null, issenT = -99;
   function hitLv(big, crit, kill) { return crit && kill ? 3 : crit ? 2 : big ? 1 : 0; }
-  function apply() { if (best < 0) return; const K = JU.K, lv = best; best = -1;
+  function apply() { if (best < 0) return; const K = JU.K, lv = best; best = -1; const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return;   /* 設定頁「打擊演出」關 */
     G.hitstop = Math.max(G.hitstop || 0, K.stop[lv]);
     JU.vx += bestDir * K.kick[lv] * 1.4; JU.vy += (lv >= 2 ? 1 : 0.4) * K.kick[lv] * 0.35;
     if (K.zoom[lv]) { JU.zT = Math.max(JU.zT, K.zoom[lv]); }
@@ -57,7 +58,7 @@
       if (G.t !== frameT) { frameT = G.t; best = -1; } if (lv > best) { best = lv; bestDir = dir; bestE = e; }
       if (kill) onKill(e); return r; }; })();
   /* ---------- 清場、頭目擊破 ---------- */
-  function onKill(e) { if (e.bb || e.boss) { if (!e._jsp) { e._jsp = 1; splitScreen(); } return; }
+  function onKill(e) { const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return; if (e.bb || e.boss) { if (!e._jsp) { e._jsp = 1; splitScreen(); } return; }
     const left = G.E.some(o => o !== e && o.st !== 'dead' && o.hp > 0 && !(o.delay > 0) && !o.doll && !o.ysm);
     if (!left && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { G.slowT = Math.max(G.slowT, JU.K.slowClear); JU.zT = Math.max(JU.zT, JU.K.clearZoom); } }
   let SPL = null;

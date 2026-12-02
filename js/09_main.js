@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
+ * Version : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * 舊版    : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
  * 舊版    : r3.326.0  (2026-12-01)　首頁改版第一步：墨刷按鈕（主要大一號、從頭開始放最後）、雲霧、光點與紅葉、副標改四句加墨帶、朱印、家紋全螢幕鈕、版本移左下、進遊戲刀光轉場
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.301.0  (2026-12-01)　首頁按鈕改細長方形（高 40、寬 220、小圓角）
@@ -30,15 +31,15 @@
       if (G.mode !== 'title') return;
       if (memo) { if (!p) return; for (const b of memo.B) if (G.UI.hit(p, b)) return b.f(); return; }
       if (!p) return hasSave ? cont() : fresh();
-      if (G.TITLE && G.TITLE.goT) return;   /* r3.326.0：刀光轉場中不收點擊 */
-      for (const b of titleB) if (G.UI.hit(p, b)) { if (G.TITLE && !conf) G.TITLE.hit(b); return b.f(); }
+      if (G.HOME && G.HOME.goT) return;   /* r3.326.0：刀光轉場中不收點擊 */
+      for (const b of titleB) if (G.UI.hit(p, b)) { if (G.HOME && !conf) G.HOME.hit(b); return b.f(); }
     },
     end() { G.mode = 'end'; G.endT = 0; G.SAVE.flush(); }
   };
   /* r3.300.0：按鈕改右側由上到下（左邊留給首頁圖）；全破後多「冒險模式」（準備中）與「回憶」 */
   const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
   /* r3.326.0：首頁改版——主要按鈕放最上面、大一號；全破後的冒險模式、旅程回憶在中間；從頭開始放最後、調暗；整組靠右下。全螢幕改右上家紋圖示 */
-  const go = f => () => (G.TITLE && G.TITLE.go ? G.TITLE.go(f) : f());
+  const go = f => () => (G.HOME && G.HOME.go ? G.HOME.go(f) : f());
   function layoutTitle() { const w = Math.min(220, G.LW * 0.27), gap = 12, x = G.LW - G.SAFE.r - 28 - w;
     const L = [hasSave ? { n: '繼續旅程', f: go(cont), main: 1, h: 48 } : { n: '開始旅程', f: go(fresh), main: 1, h: 48 }];
     if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '旅程回憶', icon: 'scroll', f: openMemo });
@@ -93,7 +94,7 @@
     G.CHEAT && G.CHEAT.drawFps();
   };
   function drawTitle() {
-    const TT = G.TITLE && G.TITLE.ok() ? G.TITLE : null;   /* r3.326.0：素材載好走新版（雲霧、墨刷按鈕），沒載好照舊 */
+    const TT = G.HOME && G.HOME.ok() ? G.HOME : null;   /* r3.326.0：素材載好走新版（雲霧、墨刷按鈕），沒載好照舊 */
     if (TT) TT.bg(); else G.backdrop(G.IMG.title_bg || G.IMG.W_R01_04, 0.35);   // r3.138.0：首頁背景改富士山頂
     const g = ctx.createLinearGradient(0, G.LH * 0.4, 0, G.LH); g.addColorStop(0, 'rgba(8,5,8,0)'); g.addColorStop(1, 'rgba(8,5,8,.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH);
     if (memo) return drawMemo();
