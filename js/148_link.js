@@ -1,6 +1,7 @@
 /* =====================================================================
  * 148_link.js
- * 版本    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.130.0  (2026-11-27)
  * 說明    : 跨章聯動（劇情補完第 0 批）。
  *           ‧ 第 4 章「雷脈改道」→ 第 5 章爐殿前庭（W_R05_04）：
@@ -28,7 +29,7 @@
   function intro() { const f = F(); if (f.lk_iwa5 || told) return; told = true;
     const p = (SC.def.nodes || {}).west_arrival || [H.x - 120, H.y], s = SC.snap ? SC.snap(p[0] + 120, p[1], 'open', 160) || p : p;
     const go = () => G.STORY.later(30, () => { if (SC.id !== MAP) return; f.lk_iwa5 = 1; G.SAVE.markDirty(); G.DLG.start(IWA.slice()); });
-    if (G.AMB && G.AMB.add) G.AMB.add('n_p_iwakura', s[0], s[1], { hold: 1, name: '岩藏' }).then(n => { npc = n; if (n) n.face = 1; go(); }).catch(go); else go(); }
+    if (G.AMB && G.AMB.add) G.AMB.add('n_p_iwakura', s[0], s[1], { hold: 1, name: '岩藏', pid: 'iwakura' }).then(n => { npc = n; if (n) n.face = 1; go(); }).catch(go); else go(); }
   /* 第 3 章將計就計 → 鬼王 −10% 血（直接減血；不走 bossMod，避免被當成盟友助陣） */
   const B = G.BOSS; if (B && B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments);
     if (enc && SC.id === 'W_R05_07' && Q.choice('c3_bride') === 'follow' && !F()['boss_W_R05_07']) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9);

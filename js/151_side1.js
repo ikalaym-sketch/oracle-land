@@ -1,6 +1,7 @@
 /* =====================================================================
  * 151_side1.js
- * 版本    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.278.1  (2026-12-01)　白狼→白丸
  * 舊版    : r3.163.0  (2026-11-27)　r3.163.0：尋物支線配合委託人修正（多吉、阿常婆婆、阿鈴）；「逃鎌鼬」改「逃赤鬼」；景綱統一為城代十年
  * 舊版    : r3.133.0  (2026-11-27)
@@ -29,12 +30,12 @@
         say('oharu', '封印石的事以後，大家本來就對河童有疙瘩……他們現在拿著鋤頭，說要把河童趕出這條河。'), say('xue', '蒼真……這樣下去，河童會被冤枉的。')]
         : [say('oharu', '神社的大人，可以耽誤你一下嗎？'), say('oharu', '我家小太郎昨天掉進河裡，是河童把他救上來的。'),
           say('oharu', '那孩子吵著要去道謝，還偷偷把家裡的黃瓜全裝進簍子裡了……可是河那麼急，我實在不放心他一個人去。'), say('oharu', '能請你陪他走一趟嗎？')] },
-    steps: [{ t: 'talk', map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', text: '到沉根汊澤找河童長者', lines: () => east()
+    steps: [{ t: 'talk', map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '到沉根汊澤找河童長者', lines: () => east()
         ? [say('kappa_elder', '……人類又要來趕我們了嗎？'), say('kappa_elder', '救那孩子的是阿吉，我們這裡最膽小的河童。他看到孩子沉下去，想都沒想就跳了。'),
           say('kappa_elder', '結果呢？救人的被說成害人的。……人類就是這樣。'), say('soma', '我去跟村裡的人說。救人的是誰，我會說清楚。'), say('kappa_elder', '……你願意替河童作證？'), say('kappa_elder', '那就讓阿吉跟你去。他嚇得一整晚沒睡，一直問那孩子有沒有事。')]
         : [say('kotaro', '（小男孩揹著一個比他還大的竹簍，簍子裡塞滿了黃瓜。）河童！救我的河童在哪裡？'), say('kappa_elder', '……是你啊，小鬼。'),
           say('kappa_elder', '救你的是阿吉。他膽子小，不敢出來。'), say('kotaro', '阿吉！謝謝你！我帶了黃瓜！我娘說這是我們家最好的黃瓜！'), nar('（蘆葦叢裡探出一顆綠色的小腦袋，盯著黃瓜看了很久。）')] },
-      { t: 'talk', map: 'T_ashihomura', at: 'center', u: 'n_t_human_elder', name: '葦穗村的長老', text: '回葦穗村把事情說清楚', lines: () => east()
+      { t: 'talk', map: 'T_ashihomura', at: 'center', u: 'n_t_human_elder', name: '葦穗村的長老', pid: 'ashiho_elder', text: '回葦穗村把事情說清楚', lines: () => east()
         ? [say('ashiho_elder', '神社的大人，你也聽說了吧？河童把孩子拖下水——'), say('soma', '不是拖下水。是救上來。'), say('soma', '救他的河童叫阿吉。他現在就在村口，嚇得發抖，因為怕你們不信他。'),
           say('kotaro', '（小男孩從人群裡跑出來。）是真的！我滑倒了，是阿吉把我抱上岸的！他的手冰冰的，可是抓得好緊！'),
           nar('（村民們面面相覷。有人默默把鋤頭放下了。）'), say('ashiho_elder', '……是我們錯怪了。'), say('ashiho_elder', '封印石的事，是我們搶來的。河童沒說什麼，還救了我們的孩子。……這份人情，東村會記著。')]
@@ -44,7 +45,7 @@
 
   /* --- 第 3 章：山裡的修行者（役小角線索） --- */
   Q.add({ id: 'c3_s_ascetic', ch: 3, title: '山裡的修行者', desc: '茂兵衛爺說，山裡有人在用白色的式神。', reward: { exp: 300, gold: 200, item: [6, 3] },
-    giver: { map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', need: () => !!F().boss_W_R03_05,
+    giver: { map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', need: () => !!F().boss_W_R03_05,
       lines: [say('mohei', '蒼真，你來得正好。'), say('mohei', '最近上山的旅人都說，迷路的時候，會有白色的紙鶴飛過來，帶他們走回大路。'),
         say('mohei', '道摩的式神是黑的。這白色的……老夫翻遍了舊冊，只找到一個名字——「役小角」，三百年前的修驗者。'), say('mohei', '要是她還在山裡……老夫想知道，她站在哪一邊。')] },
     steps: [{ t: 'look', map: 'W_R03_01', at: 'center', dx: 160, label: '白色的紙鶴', text: '在紅葉狐徑找白色紙鶴', lines: [nar('（一隻白色的紙鶴停在楓樹枝上。你一靠近，它就往前飛了一段，又停下來等你。）'),
@@ -55,13 +56,13 @@
         { at: 'east_arrival', dx: -160, label: '稻架下的符', lines: [nar('（稻架下貼著一張白符，墨色很淡，寫著「迷者歸路」。）'), say('kuzuha', '……這張符，是給人類寫的。她在幫山裡迷路的人。')] }] },
       { t: 'look', map: 'W_R03_07', at: 'center', dx: -140, label: '鳥居上的護符', text: '到契約鳥居坂找修行者留下的東西', lines: [nar('（鳥居的柱子上，綁著一塊木製護符。正面刻著一個「役」字，背面刻著一行小字。）'),
         say('soma', '（「山若有難，吾必再來。」）'), say('shiro', '……她在等。等山真的需要她的時候。'), say('xue', '這塊護符……收著吧。總覺得以後會再見到她。')] },
-      { t: 'talk', map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', text: '回神社告訴茂兵衛爺', lines: [say('mohei', '「山若有難，吾必再來」……是她。是役小角。'),
+      { t: 'talk', map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '回神社告訴茂兵衛爺', lines: [say('mohei', '「山若有難，吾必再來」……是她。是役小角。'),
         say('mohei', '舊冊上說，她收服了兩個鬼，前鬼和後鬼，帶著他們在各地修行。……原來還在。'), say('mohei', '這塊護符，你帶在身上。哪天走到很遠的地方，碰到很強的修驗者——就給她看。')] }],
     done() { F().clue_enno = 1; G.UI.banner('隱藏王線索', '役小角——「山若有難，吾必再來」'); } });
 
   /* --- 第 4 章：雷紋石的聲音（建御雷線索） --- */
   Q.add({ id: 'c4_s_thunder', ch: 4, title: '雷紋石的聲音', desc: '平八撿到一塊會在夜裡發出聲音的雷紋石。', reward: { exp: 320, gold: 220, item: [22, 3] },
-    giver: { map: 'W_R04_03', at: 'center', dx: 180, u: 'n_p_heihachi', name: '平八', need: () => !!F().boss_W_R04_07,
+    giver: { map: 'W_R04_03', at: 'center', dx: 180, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', need: () => !!F().boss_W_R04_07,
       lines: [say('heihachi', '蒼真！你聽我說，我沒發瘋。'), say('heihachi', '我從礦坑撿回一塊雷紋石，每天晚上，它都在「說話」。工棚的人都嚇得不敢睡了。'),
         say('xue', '（小雪把耳朵貼近石頭。）……真的有聲音。很低，像打雷前的那種……'), say('xue', '它說：「還……我的……劍。」')] },
     steps: [{ t: 'look', map: 'W_R04_04', at: 'center', dx: 140, label: '井邊的雷紋', text: '帶著雷紋石到雷原井場', lines: [nar('（一走近井邊，雷紋石就開始發燙。井裡的雷光一閃一閃，跟石頭上的紋路一起亮起來。）'),
@@ -71,19 +72,19 @@
         nar('（天空裂開一道雷。雷光裡，站著一個看不清臉的高大武神。）'), say('雷之聲', '……三百年了。終於有人把它送回來。'),
         say('雷之聲', '我是建御雷。這塊石頭，是我的劍鍔。劍本身，我插在更高的地方，鎮住了這一帶的雷。'), say('雷之聲', '人類，你借了雷，也還了一塊石頭。……好。等你夠強的時候，來找我比一場。'),
         nar('（雷光散去。石台上，留下一枚發著藍光的鱗片。）')] },
-      { t: 'talk', map: 'W_R04_03', at: 'center', dx: 180, u: 'n_p_heihachi', name: '平八', text: '回工棚告訴平八', lines: [say('heihachi', '武神？……我挖了一輩子的雷石，從來不知道上面住著神。'),
+      { t: 'talk', map: 'W_R04_03', at: 'center', dx: 180, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', text: '回工棚告訴平八', lines: [say('heihachi', '武神？……我挖了一輩子的雷石，從來不知道上面住著神。'),
         say('heihachi', '……我以後下坑之前，會先拜一拜。不是怕，是謝謝。'), say('heihachi', '工棚的大家今晚可以睡個好覺了。謝謝你，蒼真。')] }],
     done() { F().clue_takemi = 1; G.UI.banner('隱藏王線索', '建御雷——「等你夠強的時候，來找我比一場」'); } });
 
   /* --- 第 5 章：狐火與爐火（葛葉心事） --- */
   Q.add({ id: 'c5_s_kuzuha', ch: 5, title: '狐火與爐火', desc: '葛葉一個人蹲在共灶前，很久都沒有說話。', reward: { exp: 340, gold: 220 },
-    giver: { map: 'W_R05_01', at: 'center', dx: 200, u: 'n_fuyuno', name: '冬乃', need: () => !!F().boss_W_R05_07,
+    giver: { map: 'W_R05_01', at: 'center', dx: 200, u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', need: () => !!F().boss_W_R05_07,
       lines: [say('fuyuno', '那位狐族的姑娘，從早上就蹲在共灶前面，一直想用她的狐火點灶。'), say('fuyuno', '可是怎麼點都點不著……她也不說話。蒼真，你去看看她吧。')] },
     steps: [{ t: 'look', map: 'W_R05_01', at: 'center', dx: -60, label: '共灶前的葛葉', text: '到共灶前找葛葉', lines: [nar('（葛葉蹲在灶口前，掌心浮著一團青白色的狐火。火碰到柴，柴卻連煙都不冒。）'),
         say('kuzuha', '……你來啦。'), say('kuzuha', '狐火是冷的火。照得亮夜路，嚇得跑壞人，可是煮不熟一碗飯，也暖不了一個人的手。'),
         say('kuzuha', '我想幫炭里點一次灶。就一次。可是……你看，連柴都不理我。'), say('soma', '為什麼這麼想點這個灶？'),
         say('kuzuha', '因為大家都在灶前吃飯啊。人、鬼，坐在一起。……我一直站在外面看。'), say('kuzuha', '我是狐，又是被人類養大的。狐族說我有人味，人類說我是妖。我好像哪邊的灶，都坐不進去。')] },
-      { t: 'talk', map: 'W_R05_01', at: 'center', dx: 200, u: 'n_fuyuno', name: '冬乃', text: '請冬乃幫忙', lines: [say('fuyuno', '點不著？那當然。灶火是要「借」的。'),
+      { t: 'talk', map: 'W_R05_01', at: 'center', dx: 200, u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', text: '請冬乃幫忙', lines: [say('fuyuno', '點不著？那當然。灶火是要「借」的。'),
         say('fuyuno', '我們炭里的規矩：新來的人，要從鄰居的灶裡借一根炭，放進自己的灶。借了火，就是一家人了。'), say('fuyuno', '來，這根炭給妳。……狐火點不著柴，那就讓它幫忙照著，看炭別掉出來。')] },
       { t: 'cut', map: 'W_R05_01', lines: [nar('（葛葉捧著那根炭，小心翼翼地放進灶裡。她的狐火在旁邊輕輕照著，像是在替它擋風。）'), nar('（灶裡「噗」地一聲，燒起來了。）'),
         say('kuzuha', '……點、點著了？'), say('fuyuno', '點著了。這下，這口灶也有妳一份了。以後經過炭里，記得回來吃飯。'),
@@ -93,7 +94,7 @@
 
   /* --- 第 6 章：守門的理由（白丸心事） --- */
   Q.add({ id: 'c6_s_shiro', ch: 6, title: '守門的理由', desc: '白丸站在八岐試煉場的門前，一動也不動。', reward: { exp: 360, gold: 240 },
-    giver: { map: 'W_R06_05', at: 'center', dx: 160, u: 'n_chogaku', name: '澄岳', need: () => !!F().boss_W_R06_07,
+    giver: { map: 'W_R06_05', at: 'center', dx: 160, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', need: () => !!F().boss_W_R06_07,
       lines: [say('chogaku', '你的白丸，從剛才就站在試煉場的門前。'), say('chogaku', '他看著那扇門的樣子……像是在等誰從裡面走出來。')] },
     steps: [{ t: 'look', map: 'W_R06_05', at: 'center', dx: -80, label: '門前的白丸', text: '去門前找白丸', lines: [say('shiro', '……蒼真。'), say('shiro', '你有沒有想過，我為什麼一直守在神社的門口？'),
         say('shiro', '三百年前，我還是一隻小狗。被丟在神社的石階下，是一個穿白衣的巫女撿到我的。'), say('shiro', '她叫雪。……跟小雪一樣的名字，一樣的臉。'),
@@ -107,7 +108,7 @@
   /* --- 第 7 章：文也的書 --- */
   const burnt = () => C('c7_paper') === 'burn';
   Q.add({ id: 'c7_s_book', ch: 7, title: '文也的書', desc: '紙閣的事情之後，文也一直悶悶不樂。', reward: { exp: 380, gold: 260 },
-    giver: { map: 'hub_city', at: 'center', dx: -140, dy: -10, u: 'n_fumiya', name: '文也', need: () => !!C('c7_paper') && !!F().boss_R07_OSAKABE_TRIAL,
+    giver: { map: 'hub_city', at: 'center', dx: -140, dy: -10, u: 'n_fumiya', name: '文也', pid: 'fumiya', need: () => !!C('c7_paper') && !!F().boss_R07_OSAKABE_TRIAL,
       lines: () => burnt() ? [say('fumiya', '蒼真……我有件事，一直沒說。'), say('fumiya', '我在紙閣裡寫了一本書。寫的是你們——從藥路聚落開始，一路走到這裡的事。'),
         say('fumiya', '紙閣燒掉的時候，書也在裡面。……我知道燒掉是對的。可是我寫了一整年。'), say('fumiya', '火場的灰裡，也許還有幾頁沒燒完。可以陪我去找嗎？')]
         : [say('fumiya', '蒼真，你來看看這個。'), say('fumiya', '紙閣封印以後，我每天晚上都去門口研究封印的紋路。昨天晚上……門縫裡塞出了一張紙。'),

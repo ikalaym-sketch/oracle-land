@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.291.1  (2026-12-01)　晴明召喚禍津日時：陣眼上方顯示寶珠，左右顯示天脈、地脈；主角站到陣外讓鏡頭照到
  * 舊版    : r3.290.0  (2026-12-01)　接入「雪的歸來」美術：雪／道滿站像（待機、說話、祈禱）、含淚半身像、劇情插畫 4 張（點一下繼續）、全裂的封印石（回憶）、寶珠與三神器浮在陣中央
@@ -135,7 +136,7 @@
   let stat = null;
   function put() { if (SC.id !== MAP || !hold()) return; if (stat && G.NPC.includes(stat)) return; if (G.NPC.some(n => n.name === '安倍晴明')) return;
     const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2], p = (SC.snap && SC.snap(c[0] + 120, c[1], 'open', 160)) || [c[0] + 120, c[1]];
-    stat = { anim: 'b_seimei', hk: 1.0, nat: 1, name: '安倍晴明', x: p[0], y: p[1], face: -1, _jw: 1, _ng2: 1 }; G.NPC.push(stat);
+    stat = { anim: 'b_seimei', hk: 1.0, nat: 1, name: '安倍晴明', pid: 'seimei', x: p[0], y: p[1], face: -1, _jw: 1, _ng2: 1 }; G.NPC.push(stat);
     const o = stat; Promise.resolve(G.ANIM.load('b_seimei')).then(u => { if (!u || !u.act) return; const c = Object.keys(u.act).find(n => /idle/.test(n) && /left|right|3q/.test(n)) || Object.keys(u.act).find(n => /idle|stand|wait/.test(n)) || Object.keys(u.act)[0]; o.clip = u.act[c]; o.u = u; }, () => 0); }
   (function hkE() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step) return setTimeout(hkE, 80);
     const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); stat = null; if (id === MAP) G.STORY.later(40, put); return r; };
@@ -331,7 +332,7 @@
     G.DLG.start(sayL([['禍津日', '這次我絕對不會再被封印的……'], ['', '（一道黑影從陣外衝進來，擋在蒼真前面。）'], ['doma', '我遠遠就感到不祥的氣息……沒想到你這麼快就復活了……'], ['doma', '不能讓雪的犧牲白費。'],
       ['禍津日', '嘿，道摩……你們的犧牲，都只會成為我的力量，不要做夢了。'], ['', '（禍津日的身體裂開，新的形體從裡面站起來。）'], ['xue', '牠身上那些光……是人的名字？'], ['seimei', '牠吞的就是人脈之力。被忘記的東西，全都進了牠的肚子。']]), () => {
       e.hp = e.hpMax; q.ph = 2; enc.v.H2 = e.hpMax * 0.55 / 1.55; G.UI.banner('禍津日・第二形態', '血量回滿了');
-      const a = G.BOSS.allyStart('doma', { x: G.H.x - 80, y: G.H.y, hpk: 4, name: '道摩' }); if (a) { q.ally = a; for (const u of a.units) u.name = '道摩'; } }); }
+      const a = G.BOSS.allyStart('doma', { x: G.H.x - 80, y: G.H.y, hpk: 4, name: '道摩', pid: 'doma' }); if (a) { q.ally = a; for (const u of a.units) u.name = '道摩'; } }); }
   function summon(enc, line) { const B = G.BOSS, main = B.enc, q = enc.ng2f; G.DLG.start([say('禍津日', line), nar('（陣的兩側裂開，形代御前與荒魂的影子被拖了出來。）')], () => {
       const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2]; [['h_katashiro', -260], ['h_chigaeshi', 260]].forEach(([id, dx]) => { const e2 = B.start(id, { x: c[0] + dx, y: c[1] + 40, lv: main.units[0].lv - 3, sub: '影' }); B.enc = main;
         if (e2) { e2.name = (id === 'h_chigaeshi' ? '荒魂' : '形代御前') + '之影'; for (const u of e2.units) { u.hp = u.hpMax = Math.round(u.hpMax * 0.5); u.alpha = 0.85; } q.kids.push(e2); } });

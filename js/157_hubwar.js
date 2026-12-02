@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.291.0  (2026-12-01)　第 11 章避難所巡視步驟對上文字檔（梅乃婆婆、文也、景綱的台詞掛回來）
  * 舊版    : r3.285.0  (2026-12-01)　出雲最深處的晴明載入動作圖（原本可能畫不出來）
  * 舊版    : r3.284.0  (2026-12-01)　出雲最深處見晴明改成劇情優先：不必先打倒晴明
@@ -259,7 +260,7 @@
   function w5b(q, done) { seimei(done); }
   function w5c(q, done) { let st = null;   /* r3.284.0：劇情優先——不必先打倒晴明；晴明站在殿前直接對話（193 擋下這一趟的頭目） */
     const put = () => { const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2], p = (SC.snap && SC.snap(c[0] + 120, c[1], 'open', 160)) || [c[0] + 120, c[1]];
-      st = { anim: 'b_seimei', hk: 1.0, nat: 1, name: '安倍晴明', x: p[0], y: p[1], face: -1, _jw: 1 }; G.NPC.push(st);
+      st = { anim: 'b_seimei', hk: 1.0, nat: 1, name: '安倍晴明', pid: 'seimei', x: p[0], y: p[1], face: -1, _jw: 1 }; G.NPC.push(st);
       const o = st; Promise.resolve(G.ANIM.load('b_seimei')).then(u => { if (!u || !u.act) return; const c = Object.keys(u.act).find(n => /idle/.test(n) && /left|right|3q/.test(n)) || Object.keys(u.act).find(n => /idle|stand|wait/.test(n)) || Object.keys(u.act)[0]; o.clip = u.act[c]; o.u = u; }, () => 0); };   /* r3.285.0：沒載動作圖時晴明不會畫出來 */
     const go = () => { if (SC.id !== 'D_IZUMO_04') return; if (G.E.some(e => e.bb && e.hp > 0) || G.DLG.active()) return G.STORY.later(60, go); if (!st && !IZ()) put();
       const first = IZ() ? [] : [say('seimei', '（轉過身）不用拔刀。今天，你們不是來跟我比試的。'), say('seimei', '比試，等這件事了結再說。')];
@@ -312,7 +313,7 @@
       { at: [840, 520], label: '景綱', lines: [say('kagetsuna', '城交給孫六，避難所交給我。……你去做你該做的事。')] }] }; } }
   { const q = Q.by.c11_s_souls; if (q) { q.desc = '亡魂跟著避難民來到了神社。'; q.giver = Object.assign({}, q.giver, { map: 'hub_shrine', at: [1060, 600], dy: 0, dx: 0, lines: [say('hoan', '黃泉的門開了，跟著避難民來的……還有很多找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] });
       q.steps = [{ t: 'kill', map: 'hub_shrine', at: [800, 820], n: 5, foes: ['onryo', 'aoonryo'], text: '淨化參道上迷途的亡魂' },
-        { t: 'talk', map: 'hub_shrine', at: [1060, 600], u: 'n_hoan', name: '蓬庵', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }]; } }
+        { t: 'talk', map: 'hub_shrine', at: [1060, 600], u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }]; } }
   { const q = Q.by.c11_s_yokai; if (q) { const n0 = q.need; q.need = () => false; q.giver && (q.giver.need = () => false); } }   /* 併入城內爭奪的東方援軍 */
 
   /* ======================= 十四、舊存檔與進場處理 ======================= */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：小地圖可嵌入右上面板（MMAP.draw）
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：行旅繪圖右上加「結局走向」切換
  * 舊版    : r3.153.0  (2026-11-27)　r3.153.0：行旅繪圖（點右上小地圖打開；走過的地圖縮圖、可前往）＋右上小地圖＋時雨的委託解鎖自由前往
@@ -186,9 +187,9 @@
   /* ---------- 時雨的委託：完成後解鎖「走過的地方都能去」 ---------- */
   const Q = G.QST, say = (who, text) => ({ who, text });
   if (Q && Q.add) Q.add({ id: 'side_atlas', ch: 2, after: 'c2_after', title: '行旅繪圖', desc: '傳送役時雨想畫一份各地的行旅繪圖。', reward: { exp: 160, gold: 150 },
-    giver: { map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '傳送役・時雨', lines: [say('shigure', '蒼真大人，各地的路越來越亂，連驛馬都常走錯。'), say('shigure', '我想畫一份行旅繪圖，把走過的路都記下來。'), say('shigure', '能幫我到兩個地方立測量樁嗎？畫好之後，您走過的地方都能直接送您過去。')] },
+    giver: { map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '傳送役・時雨', pid: 'shigure', lines: [say('shigure', '蒼真大人，各地的路越來越亂，連驛馬都常走錯。'), say('shigure', '我想畫一份行旅繪圖，把走過的路都記下來。'), say('shigure', '能幫我到兩個地方立測量樁嗎？畫好之後，您走過的地方都能直接送您過去。')] },
     steps: [{ t: 'look', map: 'W_R01_04', at: 'center', label: '立測量樁', text: '到竹海舊社立測量樁', lines: [say('soma', '（把時雨給的測量樁插進土裡，記下四周的地形。）')] },
       { t: 'look', map: 'W_R02_01', at: 'center', label: '立測量樁', text: '到共岸河堤立測量樁', lines: [say('soma', '（河堤的風很大，測量樁插深一點才站得穩。）')] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '傳送役・時雨', text: '把記錄交給時雨', lines: [say('shigure', '辛苦了！有了這兩根樁，整張繪圖就對得起來了。'), say('shigure', '以後點右上的小地圖，就能打開行旅繪圖。走過的地方，都能直接前往。')] }],
+      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '傳送役・時雨', pid: 'shigure', text: '把記錄交給時雨', lines: [say('shigure', '辛苦了！有了這兩根樁，整張繪圖就對得起來了。'), say('shigure', '以後點右上的小地圖，就能打開行旅繪圖。走過的地方，都能直接前往。')] }],
     done() { F().atlas = 1; G.SAVE.markDirty(); G.UI.banner('行旅繪圖', '走過的地方都能直接前往'); } });
 })();

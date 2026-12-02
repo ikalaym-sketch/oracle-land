@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
  * 舊版    : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
  * 舊版    : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
  * 舊版    : r3.276.0  (2026-12-01)　新增。MAP_PROMPT_v7 第一批美術接入（地圖 3 張、物件 22 件、阿澄、阿吉）
@@ -90,8 +91,8 @@
 
   /* ---------- 6. 阿澄、阿吉 ---------- */
   const NPCS = [
-    { u: 'n_sumi', map: 'W_R05_01', name: '阿澄', at: () => { const d = SC.def || {}, c = (d.nodes || {}).center || [836, 700]; return [c[0] + 470, c[1]]; }, when: () => true }   /* 住在炭火共灶街 */,
-    { u: 'n_porter_akichi', map: 'hub_city', name: '阿吉', at: () => [1500, 830], when: () => !!(st('c7_m2') && (st('c7_m2').done || ((c7() && (c7().s.got || 0) & 1)))) } ];
+    { u: 'n_sumi', map: 'W_R05_01', name: '阿澄', pid: 'sumi', at: () => { const d = SC.def || {}, c = (d.nodes || {}).center || [836, 700]; return [c[0] + 470, c[1]]; }, when: () => true }   /* 住在炭火共灶街 */,
+    { u: 'n_porter_akichi', map: 'hub_city', name: '阿吉', pid: 'akichi', at: () => [1500, 830], when: () => !!(st('c7_m2') && (st('c7_m2').done || ((c7() && (c7().s.got || 0) & 1)))) } ];
   function npcs() { const A = G.AMB; if (!A || !A.add) return; for (const p of NPCS) { if (SC.id !== p.map || !p.when() || A.list.some(n => n._ma2 === p.u)) continue; const xy = p.at();
       A.add(p.u, xy[0], xy[1], { name: p.name, hold: 1, _ma2: p.u }).then(n => { if (n) n.face = -1; }).catch(() => {}); } }
   if (G.NPCD && G.NPCD.UNIT) { G.NPCD.UNIT.n_sumi = G.NPCD.UNIT.n_sumi || ['阿澄', 'woman']; G.NPCD.UNIT.n_porter_akichi = G.NPCD.UNIT.n_porter_akichi || ['阿吉', 'porter']; }

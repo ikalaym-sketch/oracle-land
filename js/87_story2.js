@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.5  (2026-12-01)　頭目友軍（好感助陣等）交給頭目繪製：原本整隻不畫，只看得到招式
  * 舊版    : r3.292.0  (2026-12-01)　狐族出陣的九尾改用人形
  * 舊版    : r3.282.0  (2026-12-01)　長壁姬看出偽古文是假的、白丸懷疑三百年前的陰陽師；綿津見補一句
@@ -87,35 +88,35 @@
   const T1 = () => (G.STORY_T1 && G.STORY_T1.kamaWin) || [say('shiro', '先把孩子帶回家。')];
   const POST = [
     { ch: 1, map: 'W_R01_07', need: () => F().kamaBeat && !F().nest, name: '鎌鼬三兄弟', next: '帶小太回藥路水車聚落找阿松',
-      near: { at: 'alcove_forecourt', who: null, label: '巢邊的鎌鼬', with: [{ anim: 'b_kama', clip: 'kama1_idle_left3q', hk: 1.1, nat: -1, name: '鎌鼬長兄' }, { anim: 'b_kama', clip: 'kama2_idle_left3q', hk: 1.0, nat: -1, name: '鎌鼬次兄', dx: 64, dy: 14 }, { anim: 'b_kama', clip: 'kama3_idle_left3q', hk: 0.95, nat: -1, name: '鎌鼬三弟', dx: 124, dy: -6 }, { who: '小太', dx: -70, dy: 8 }] },
+      near: { at: 'alcove_forecourt', who: null, label: '巢邊的鎌鼬', with: [{ anim: 'b_kama', clip: 'kama1_idle_left3q', hk: 1.1, nat: -1, name: '鎌鼬長兄', pid: 'kamaitachi' }, { anim: 'b_kama', clip: 'kama2_idle_left3q', hk: 1.0, nat: -1, name: '鎌鼬次兄', dx: 64, dy: 14 }, { anim: 'b_kama', clip: 'kama3_idle_left3q', hk: 0.95, nat: -1, name: '鎌鼬三弟', dx: 124, dy: -6 }, { who: '小太', dx: -70, dy: 8 }] },
       lines: () => T1(), done() { F().nest = true; G.HUB && G.HUB.chapterClear(1); } },
-    { ch: 2, map: 'W_R02_06', boss: 'boss_W_R02_06', name: '河童大將', next: '回共岸河堤，告訴兩村的人', near: { at: 'center', dx: 140, dy: -20, who: '河童大將' },
+    { ch: 2, map: 'W_R02_06', boss: 'boss_W_R02_06', name: '河童大將', pid: 'kappa_general', next: '回共岸河堤，告訴兩村的人', near: { at: 'center', dx: 140, dy: -20, who: '河童大將' },
       lines: () => [say('kappa_general', '（大將背上的黑符化成灰，眼裡的紅光一點一點退去。）……咕……頭好痛。'), say('kappa_general', '人類？……是你把那張符撕下來的？'), say('soma', '是誰貼的？'),
         say('kappa_general', '一個穿黑衣的陰陽師。他說河灣的水，要往他指的地方流。……我不肯，他就把符拍在我背上。'), say('kappa_general', '之後的事，我只記得河在哭。田淹了嗎？村子……還在嗎？'),
         C('c2_stone') === 'kappa' ? say('kappa_elder', '（河童們從蘆葦裡冒出頭來。）大將！村子沒事！是這位人類帶著我們找到封印石的！') : say('shiro', '東村的水閘撐住了。再晚一天，就難說了。'),
         say('kappa_general', '……河童欠人類一次。這條河，我會親自導回原來的河道。'), say('kappa_general', '告訴兩岸的人——水不是誰的，是大家的。吵架的力氣，留著修橋吧。'),
         say('shiro', '黑衣陰陽師……跟上游被移走的封印石，是同一個人。'), say('soma', '先回共岸河堤。五平和真穗還在等消息。')] },
-    { ch: 3, map: 'W_R03_05', boss: 'boss_W_R03_05', name: '九尾', next: '回婚列迎賓廳，讓迎親隊重新出發', near: { at: 'center', dx: 150, dy: -30, who: '九尾', with: [{ who: '葛葉', dx: -80, dy: 10 }] },
+    { ch: 3, map: 'W_R03_05', boss: 'boss_W_R03_05', name: '九尾', pid: 'kyubi', next: '回婚列迎賓廳，讓迎親隊重新出發', near: { at: 'center', dx: 150, dy: -30, who: '九尾', with: [{ who: '葛葉', dx: -80, dy: 10 }] },
       lines: () => [say('kyubi', '（九條尾巴一條一條收起，狐火在她身邊慢慢熄滅。）……夠了。'), say('kyubi', '三百年來，走進這座鳥居的人類，不是想要狐族的寶，就是想要狐族的命。'),
         say('kyubi', '你是第一個，打完之後還把刀收著的。'), say('kuzuha', '老祖宗，真新娘呢？'), say('kyubi', '我讓她睡在最後一座鳥居後面。那個沒有影子的……已經被我的狐火趕出去了。'),
         say('kyubi', '牠想混進迎親隊，跟著轎子進神社。牠要帶走的，從來就不是新娘。'), ...(C('c3_bride') === 'follow' ? [say('soma', '（拿出燒剩的符紙）紙上這個「器」……妳認得？'), say('kyubi', '……你知道得不少。')] : [say('soma', '牠要跟著轎子進神社……是衝著神社來的？'), say('kyubi', '衝著神社裡的人。')]),
         C('c3_bride') === 'follow' ? say('kyubi', '你跟在牠後面看了一路，卻沒有揭穿牠。……是想看清楚牠的主人是誰吧。聰明，但很危險。') : say('kyubi', '你在迎親隊裡就揭穿了牠。狐族欠你一份人情。'),
         say('kyubi', '葛葉。妳就跟著這個人類吧。狐族的眼睛，總要有一雙看著外面。'), say('kuzuha', '……是。'), say('kyubi', '去吧。迎親隊還在等。別讓新娘等太久。')] },
-    { ch: 4, map: 'W_R04_07', boss: 'boss_W_R04_07', name: '雷獸', next: '回工棚驛站，告訴平八和天狗長者', near: { at: 'center', dx: 150, who: '雷獸' },
+    { ch: 4, map: 'W_R04_07', boss: 'boss_W_R04_07', name: '雷獸', pid: 'raiju', next: '回工棚驛站，告訴平八和天狗長者', near: { at: 'center', dx: 150, who: '雷獸' },
       lines: () => [say('raiju', '（雷獸伏在池邊。身上的七根鐵釘一根根鬆脫，掉進水裡，冒出白煙。）'), say('hayate', '這些釘子……是陰陽師的鎮釘。上面刻的符，跟井場那邊的一樣。'),
         say('raiju', '（低沉的雷聲，像是在說話。）……痛。……很久了。'), say('shiro', '牠說，有人把牠釘在這裡，讓雷往地底下流，好讓井場挖得出雷晶。'),
         say('soma', '所以雷原的雷脈會亂，是因為牠被釘住，雷走不出去。'), say('hayate', '天狗長者說過，雷獸本來是守這片高原的。被當成野獸釘起來……真是笑話。'),
         C('c4_well') === 'seal' ? say('soma', '井已經封了。雷不會再被挖走了。') : say('soma', '雷脈改道了。以後井場只取多出來的那一份。'),
         say('raiju', '（雷獸抬起頭，望向南邊的海崖。尾巴上的電光，變得很柔和。）'), say('raiju', '（牠用鼻子碰了碰蒼真的手，然後慢慢走進雷雲裡。）'),
         say('shiro', '……牠說謝謝。還說，雷原的天空，以後牠會看著。')] },
-    { ch: 5, map: 'W_R05_07', boss: 'boss_W_R05_07', name: '鬼王', next: '把火種帶回炭火共灶街', near: { at: 'center', dx: 150, who: '鬼王' },
+    { ch: 5, map: 'W_R05_07', boss: 'boss_W_R05_07', name: '鬼王', pid: 'oniou', next: '把火種帶回炭火共灶街', near: { at: 'center', dx: 150, who: '鬼王' },
       lines: () => [say('oniou', '（鬼王單膝跪在爐前，火種在黑爐裡忽明忽暗。）……哈。打輸了。'), say('oniou', '這把火，是我族祖先點起來的。三百年前，人類跟鬼族約好，灶火一起看守。'),
         say('oniou', '後來人類忘了約定，把鬼趕進山裡。火，也就成了人類的火。'), say('soma', '所以你讓人偷走火種？'),
         say('oniou', '偷火的不是我。是那個黑衣人——他把火種送到我面前，說「拿回屬於你們的東西」。'), say('oniou', '……我信了。因為我也想拿回來。'),
         C('c5_truth') === 'truth' ? say('oniou', '你放了權太。一個人類，替一個鬼說了真話。……這種事，我活了五百年才第一次看到。') : say('oniou', '權太被抓了，對吧。……人類，就是這樣。'),
         say('soma', '火種讓我帶回共灶。下一次，灶前留一個位置給鬼族。'), say('oniou', '……說得好聽。（鬼王把黑爐推了過來。）拿去吧。看看人類這次，守不守得住約。'),
         say('shiro', '黑衣人又是道摩。……他到處點火，自己躲在後面。')] },
-    { ch: 7, map: 'R07_OSAKABE_TRIAL', boss: 'boss_R07_OSAKABE_TRIAL', name: '長壁姬', next: '回兩岸城', near: { at: 'center', dx: 140, who: '長壁姬' },
+    { ch: 7, map: 'R07_OSAKABE_TRIAL', boss: 'boss_R07_OSAKABE_TRIAL', name: '長壁姬', pid: 'osakabe', next: '回兩岸城', near: { at: 'center', dx: 140, who: '長壁姬' },
       lines: () => [say('osakabe', '（十二單衣的袖子散開，紙片像雪一樣落在渡口。）……還是吵。人類，總是這麼吵。'), say('osakabe', '我在紙閣裡待了四百年。看著外面的人打仗、哭、死，再打仗。'),
         say('osakabe', '道摩大人說，用紙換掉人，世界就會安靜。紙人不會背叛，也不會離開。'), say('soma', '被換掉的人，他們的家人在等。'),
         say('osakabe', '……（長壁姬看著自己的手。紙做的指尖，正一點一點化開。）'), say('osakabe', '我只是……不想再一個人，看著大家走掉。'),
@@ -124,7 +125,7 @@
         say('', '（小雪遞出炭里撿到的那張紙。）'), say('osakabe', '……這紙不到三百年。字寫得像古約，可是筆是新的。'), say('fumiya', '是假的。'),
         say('shiro', '三百年前……有個陰陽師翻遍了書庫，想找不讓她犧牲的辦法。這張紙，會不會是他寫的？'), say('xue', '「她」是誰？'),
         say('shiro', '……先去找景綱。他知道紙倉在哪；醒來的人可不能再關在下面。')] },
-    { ch: 8, map: 'W_R08_07', boss: 'boss_W_R08_07', name: '酒吞童子', next: '前往曙火寄居地', near: { at: 'center', dx: 150, who: '酒吞童子' },
+    { ch: 8, map: 'W_R08_07', boss: 'boss_W_R08_07', name: '酒吞童子', pid: 'shuten', next: '前往曙火寄居地', near: { at: 'center', dx: 150, who: '酒吞童子' },
       lines: () => [say('shuten', '（酒吞倒在山路上，身上的黑氣一縷一縷散開。）……咳……頭……要裂開了。'), say('ibaraki', '酒吞大人！'), say('shuten', '吵死了，茨木。……我還活著。'),
         say('shuten', '人類。宴上那杯酒，是誰倒的，你知道嗎？'), say('soma', '道摩的人。符燒在酒裡。'), say('shuten', '哈……鬼的頭子，被一杯酒放倒。傳出去，要被笑三百年。'),
         C('c8_feast') === 'raid' ? say('shuten', '你帶兵上山的事，我不會忘。……可是今天，你把我從符裡拉出來了。這筆帳，先放著。') : say('shuten', '你在宴上替鬼族說話……我聽到了。打我的時候，你也一刀都沒往要害砍。'),
@@ -135,7 +136,7 @@
         say('yatsuo', '道摩在牠的絲裡下了咒。各地的封印絲，全都被牠牽著，往這裡收。'), say('soma', '所以各地的封印，才會一個一個鬆掉。'),
         say('yatsuo', '嗯。網的中心就是這裡。拆了這裡，絲就不會再被拉走。'), say('yatsuo', '（八絃蹲下來，摸了摸土蜘蛛的腳。）你累了吧。睡一下。剩下的，我來織。'),
         say('shiro', '道摩每一次，都在最後一步之前收手。……他在等什麼。'), say('yatsuo', '等守珠者自己走到他面前。……蒼真，回去看看小雪吧。她最近，臉色不太好。')] },
-    { ch: 10, map: 'W_R10_07', boss: 'boss_W_R10_07', name: '綿津見', next: '回泊岸漁港', near: { at: 'center', dx: 150, who: '綿津見' },
+    { ch: 10, map: 'W_R10_07', boss: 'boss_W_R10_07', name: '綿津見', pid: 'watatsumi', next: '回泊岸漁港', near: { at: 'center', dx: 150, who: '綿津見' },
       lines: () => [say('watatsumi', '（海神的身影被浪花托起。眼裡的怒意，褪成平靜的深藍。）……你的劍，很重。'), say('watatsumi', '三百年前那位巫女把潮玉託給我時，我答應過她——下一個守珠者，我來接。'), say('watatsumi', '她說玉有力量，交給強大的我，最安全。……她不知道還有別的辦法。'),
         say('soma', '小雪不是誰的東西。她要去哪裡，她自己決定。'), say('watatsumi', '……她也是這麼說的。三百年前，一模一樣的話。'),
         C('c10_tide') === 'offer' ? say('watatsumi', '寶珠的碎片，我會好好收著。海裡的東西，道摩拿不走。') : say('watatsumi', '碎片你拿走吧。拒絕海神的人類……我倒想看看，你能走多遠。'),
@@ -168,12 +169,12 @@
 
   /* ======================= 4. 劇情援軍 ======================= */
   const AL = {
-    orochi: { when: () => true, list: [{ name: '須佐之男', anim: 'b_susanoo', idle: 'susanoo_p1_idle', walk: 'susanoo_p1_walk', atk: ['susanoo_p1_slash1', 'susanoo_p1_slash2', 'susanoo_p1_overhead'], hk: 1.25, nat: 1, k: 2.0, say: '這一次，跟我一起打！' }] },
+    orochi: { when: () => true, list: [{ name: '須佐之男', pid: 'susanoo', anim: 'b_susanoo', idle: 'susanoo_p1_idle', walk: 'susanoo_p1_walk', atk: ['susanoo_p1_slash1', 'susanoo_p1_slash2', 'susanoo_p1_overhead'], hk: 1.25, nat: 1, k: 2.0, say: '這一次，跟我一起打！' }] },
     omagatsuhi: { when: () => Q.isDone('c12_m2'), list: [
-      { name: '河童大將', anim: 'b_kappa', idle: 'kappataisho_idle_right3q', walk: 'kappataisho_walk_right3q', atk: ['kappataisho_push_right3q', 'kappataisho_spit_right3q'], hk: 1.2, nat: 1, k: 1.5, say: '恩人的事，就是河童的事！' },
-      { name: '九尾', anim: 'b_kyubi_h', idle: 'kyubih_idle_right3q', walk: 'kyubih_run_right3q', atk: ['kyubih_cast_right3q'], hk: 1.1, nat: 1, k: 1.5, say: '狐族全員，出陣。' },
-      { name: '鎌鼬', anim: 'b_kama', idle: 'kama1_idle_left3q', walk: 'kama1_run_left3q', atk: ['kama1_spin_left3q', 'kama1_storm_left3q'], hk: 1.1, nat: -1, k: 1.5, say: '這座城的風，我們守。這片天的風，也一樣。', need: () => !!F().kama12 },
-      { name: '酒吞童子', anim: 'b_shuten', idle: 'shuten_idle_right3q', walk: 'shuten_walk_right3q', atk: ['shuten_combo_right3q', 'shuten_slam_right3q'], hk: 1.25, nat: 1, k: 1.6, say: '鬼族的帳，今天一起算！', need: () => !!F().oniFriend }] }
+      { name: '河童大將', pid: 'kappa_general', anim: 'b_kappa', idle: 'kappataisho_idle_right3q', walk: 'kappataisho_walk_right3q', atk: ['kappataisho_push_right3q', 'kappataisho_spit_right3q'], hk: 1.2, nat: 1, k: 1.5, say: '恩人的事，就是河童的事！' },
+      { name: '九尾', pid: 'kyubi', anim: 'b_kyubi_h', idle: 'kyubih_idle_right3q', walk: 'kyubih_run_right3q', atk: ['kyubih_cast_right3q'], hk: 1.1, nat: 1, k: 1.5, say: '狐族全員，出陣。' },
+      { name: '鎌鼬', pid: 'kamaitachi', anim: 'b_kama', idle: 'kama1_idle_left3q', walk: 'kama1_run_left3q', atk: ['kama1_spin_left3q', 'kama1_storm_left3q'], hk: 1.1, nat: -1, k: 1.5, say: '這座城的風，我們守。這片天的風，也一樣。', need: () => !!F().kama12 },
+      { name: '酒吞童子', pid: 'shuten', anim: 'b_shuten', idle: 'shuten_idle_right3q', walk: 'shuten_walk_right3q', atk: ['shuten_combo_right3q', 'shuten_slam_right3q'], hk: 1.25, nat: 1, k: 1.6, say: '鬼族的帳，今天一起算！', need: () => !!F().oniFriend }] }
   };
   const ALLY = G.ALLY = { list: [] };
   function spawnAllies(id) { const d = AL[id]; if (!d || !d.when() || (id === 'omagatsuhi' && SC.id === 'hub_city')) return;   /* r3.165.0：兩岸城的幻影戰不叫終章援軍 */ const sid = SC.id; let i = 0;

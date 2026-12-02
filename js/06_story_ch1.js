@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.307.3  (2026-12-01)　第一章村民：劇情談完後名牌只在靠近時出現；劇情點改用人物編號找人
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.307.3  (2026-12-01)　第一章村民：劇情談完後名牌只在靠近時出現；劇情點改用人物編號找人
  * 舊版    : r3.307.2  (2026-12-01)　第一章村民的名牌與光圈跟著人走
  * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
@@ -291,7 +292,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         marks = [
           { id: 'matsu', pid: 'matsu', calm: () => F().matsu, node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
           { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? again('勘婆') : G.DLG.start(T.herb, () => { F().herb = true; }) },
-          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '鍛冶（強化／勾玉／打造）', run: () => G.SHOP.open('smith_village', { name: '鐵心' }) }] }) : G.DLG.start([{ choice: [{ label: '鍛冶（強化／勾玉／打造）', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
+          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '鍛冶（強化／勾玉／打造）', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '鍛冶（強化／勾玉／打造）', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
           { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉影溪橋古道'); }) }
         ];
       },

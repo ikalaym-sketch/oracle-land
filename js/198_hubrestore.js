@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 198_hubrestore.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.302.0  (2026-12-02)　新增。兩岸城復興（故事模式）第一批：三階段、店家位置、主線兩段、NPC 依階段的台詞
  * 內容    : ・階段（奪回 hw8 之後才有）：flags.hwr＝0 清理期（戰損圖＋城中帳篷）／1 重建期（鷹架圖）／2 落成（原本白天圖）。
  *           ・清理期：城裡只有孫六、冬馬、文也、景綱，鍛冶（權六）與傳送役（時雨）在城裡營業；藥鋪、雜貨、茶屋留在神社避難所。
@@ -49,7 +50,7 @@
   const toStage = s => { F().hwr = s; G.SAVE.markDirty(); G.SC.trans = { t: 0, to: ID, at: [H.x, H.y] }; };
 
   Q.add({ id: 'hwr1', ch: 12, title: '復興・其一　瓦礫與鷹架', desc: '仗打完了，城還是燒過的樣子。孫六說，要先清瓦礫、搭鷹架。', reward: { exp: 1200, gold: 0 },
-    giver: { map: ID, at: 'center', dx: -120, u: 'n_t_human_guard', name: '巡檢孫六', need: () => retaken() && cleared() && stage() < 1, lines: () => [
+    giver: { map: ID, at: 'center', dx: -120, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', need: () => retaken() && cleared() && stage() < 1, lines: () => [
       nar('（城門口的帳篷。孫六的手臂已經拆了繃帶，還不太能舉高。帳篷外堆著燒黑的樑木。）'),
       say('magoroku', '劍士。……你回來了。'), say('magoroku', '仗打完了。神社那邊的事，我也聽說了。'),
       say('magoroku', '可是你看，城還是這個樣子。三個月了，我們只清出這一條街。'),
@@ -59,7 +60,7 @@
       say('magoroku', '城裡的錢，在封城那幾天都拿去買藥了。……我不想開口，可是——'),
       蒼('要多少？'), say('magoroku', '（遞過一張寫滿字的紙）文也算的。他說少一根釘子，就少一間屋。'),
       nar('（需要：' + needTxt(COST[1]()) + '）'), 蒼('我去準備。')] },
-    steps: [{ t: 'talk', map: ID, at: 'center', dx: -120, u: 'n_t_human_guard', name: '巡檢孫六', text: '把鐵砂、靈布和錢交給孫六（' + '清瓦礫、搭鷹架' + '）',
+    steps: [{ t: 'talk', map: ID, at: 'center', dx: -120, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', text: '把鐵砂、靈布和錢交給孫六（' + '清瓦礫、搭鷹架' + '）',
       need: () => enough(COST[1]()), lack: () => [say('magoroku', '還差一些。……不急，城跑不掉。'), nar('（還缺：' + lackTxt(COST[1]()) + '）')],
       lines: () => [act(() => pay(COST[1]())), nar('（蒼真把東西一件一件放上帳篷前的木箱。）'),
         say('gonroku', '（拿起一把鐵砂，在手裡掂了掂）……好鐵。這些夠打三千根釘子。'), say('magoroku', '布我拿去給梅乃婆婆。她在神社等這個等很久了。'),
@@ -71,12 +72,12 @@
         act(() => { G.UI.banner('兩岸城　重建開始', '店家都回來了。夥伴們也許會想幫忙'); toStage(1); })] }] });
 
   Q.add({ id: 'hwr2', ch: 12, title: '復興・其二　落成祭', desc: '最後一根樑要用好木頭。上樑的那天，要把幫過忙的人都請來。', reward: { exp: 2400, gold: 0 },
-    giver: { map: ID, at: 'center', dx: 80, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', need: () => retaken() && stage() === 1 && DN('hwr1') && R3.sideDone() >= 3, lines: () => [
+    giver: { map: ID, at: 'center', dx: 80, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', need: () => retaken() && stage() === 1 && DN('hwr1') && R3.sideDone() >= 3, lines: () => [
       nar('（鷹架已經拆了一半。新的瓦頂在太陽下發亮。）'), say('gonroku', '劍士。最後一根樑，我想用好東西。'),
       say('gonroku', '樑上的釘子要用最好的鐵；樑頭要嵌一顆勾玉原石——老規矩，守宅子的；上樑那晚，要用鬼火炭生火，一整夜不能熄。'),
       say('umeno', '（從新蓋好的家門口探出頭）上樑要辦祭。辦祭要有人。……把幫過忙的都請來吧。'),
       nar('（需要：' + needTxt(COST[2]()) + '）'), 蒼('我去準備。')] },
-    steps: [{ t: 'talk', map: ID, at: 'center', dx: 80, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', text: '把上樑用的東西交給權六',
+    steps: [{ t: 'talk', map: ID, at: 'center', dx: 80, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '把上樑用的東西交給權六',
       need: () => enough(COST[2]()), lack: () => [say('gonroku', '還差一點。好樑不趕工。'), nar('（還缺：' + lackTxt(COST[2]()) + '）')],
       lines: () => [act(() => pay(COST[2]())), nar('（上樑那天。城門口掛滿了燈，鬼火炭的火從傍晚燒到天亮。）'),
         ...(R3.festLines ? R3.festLines() : []),

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 164_heart2.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：新增。颯、汐音的心事重寫（多站、抉擇、對決／退潮／合唱）與解開後的回響
  * 內容    : 1. 颯「天狗族的叛徒」：天狗長者 → 斷羽崖三處遺物 → 嵐丸的殘影（順風時颯的箭加強，打到三成收手）→ 崖頂的抉擇（qc.hayate_end = live｜lend）。
@@ -52,7 +53,7 @@
       say('arashimaru', '回去告訴那個老頭。叛徒兩個字，留著。我擔得起。'), say('arashimaru', '但是，替我多掃一次墳。'),
       nar('（殘影散成一片白羽。其中一根，落在颯的手裡。）'), say('hayate', '…………'), say('hayate', '蒼真。回去的路上，別跟我講話。'), say('hayate', '……走慢一點就好。')], done); }
   { const q = Q.by.c9_s_hayate; if (q) { q.desc = '颯的師父，被族裡說成叛徒。颯想自己去問清楚。';
-    q.steps = [{ t: 'talk', map: 'W_R04_04', at: 'center', dx: 100, u: 'n_t_tengu_elder', name: '天狗長者', text: '到雷原井場找天狗長者', lines: elder },
+    q.steps = [{ t: 'talk', map: 'W_R04_04', at: 'center', dx: 100, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '到雷原井場找天狗長者', lines: elder },
       { t: 'look', map: CLIFF, at: 'center', dx: -300, label: '折斷的木屐', text: '在斷羽崖找師父留下的東西（1／3）', lines: [nar('（崖邊的草叢裡，有一隻斷了齒的高木屐。）'), say('hayate', '師父的。左腳那隻，帶子是我綁壞的。'), say('hayate', '……他一直沒換。')] },
       { t: 'look', map: CLIFF, at: 'center', dx: -60, label: '崖壁上的刻痕', text: '在斷羽崖找師父留下的東西（2／3）', lines: [nar('（崖壁上有七道很深的刻痕。每一道底下，各刻著一個名字。）'), say('hayate', '是那七個孩子。'), say('hayate', '……他每年來刻一次。刻了幾百年。'), say('xue', '刻痕旁邊，有放過花的痕跡……')] },
       { t: 'look', map: CLIFF, at: 'center', dx: 200, label: '石縫裡的白羽', text: '在斷羽崖找師父留下的東西（3／3）', lines: [nar('（石縫裡夾著一根白色的羽毛。羽根上，纏著一條褪色的紅線。）'), say('xue', '這條線……跟我頭髮上的，是同一種結。'),
@@ -96,8 +97,8 @@
       pick('（什麼都不說，站在她身後。）', 'shion_end', 'shore', [say('shion', '娘。我也要自己選。'), say('shion', '我選留在岸上。跟大家一起。妳在海裡，看著就好。'), say('mio', '好。娘在海裡，哪裡都看得到。')])] },
     nar('（海面的光，慢慢散開了。）'), say('shion', '……蒼真。'), say('shion', '我可以哭了嗎。'), say('soma', '可以。'), say('shion', '那你轉過去。')]);
   { const q = Q.by.c10_s_shion; if (q) { q.desc = '汐音想知道，母親走進海裡那天的事。';
-    q.steps = [{ t: 'talk', map: 'W_R10_01', at: 'west_arrival', dx: 160, u: 'n_migiwae', name: '汀江', text: '到泊岸漁港找汀江', lines: migiwa },
-      { t: 'talk', map: 'T_ashihomura', at: 'center', dx: 120, u: 'n_p_otoku', name: '阿德婆婆', text: '回葦穗村問阿德婆婆', lines: [say('otoku', '這首歌，妳會唱上半段吧？「河啊河，你從山上來」。'), say('shion', '會。娘只教到這裡。'),
+    q.steps = [{ t: 'talk', map: 'W_R10_01', at: 'west_arrival', dx: 160, u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '到泊岸漁港找汀江', lines: migiwa },
+      { t: 'talk', map: 'T_ashihomura', at: 'center', dx: 120, u: 'n_p_otoku', name: '阿德婆婆', pid: 'otoku', text: '回葦穗村問阿德婆婆', lines: [say('otoku', '這首歌，妳會唱上半段吧？「河啊河，你從山上來」。'), say('shion', '會。娘只教到這裡。'),
         say('otoku', '下半段，她教給我了。她說：「等汐音自己來問，再教她。」'), say('otoku', '「海啊海，你把河收下。河不見了，水還在啊。」'), say('shion', '…………'), say('shion', '她早就知道，我會來問。'),
         say('xue', '汐音，妳的手在抖。'), say('shion', '嗯。……小雪，借我握一下。')] },
       { t: 'fn', map: BAY, text: '趁退潮走到破船礁灣的灣底', run: tideRun },

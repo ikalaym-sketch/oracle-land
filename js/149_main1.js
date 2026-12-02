@@ -1,6 +1,7 @@
 /* =====================================================================
  * 149_main1.js
- * 版本    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.266.0  (2026-11-30)　搬運工阿吉的台詞指定自己的半身像 ID（不再拿到河童阿吉的圖）
  * 舊版    : r3.132.0  (2026-11-27)　夢裡巫女的遺物改成「後山封印石底下」（接第 11 章 c11_s_relic）
@@ -58,13 +59,13 @@
   let dream = false;
   Q.add({ id: 'c4_dream', ch: 4, main: true, postBoss: true, title: '夢中的後山', desc: '小雪說，她又要做那個夢了。', reward: { exp: 220 },
     need: () => Q.isDone('c4_after') && !F().ch6,
-    steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', text: '入夜後，去看看小雪', lines: [
+    steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '入夜後，去看看小雪', lines: [
       say('xue', '蒼真，你還沒睡啊。'), say('xue', '……老實說，我有點不敢睡。一閉上眼睛，就會回到那片雷原，那個白衣的女人一直站在那裡。'),
       say('xue', '她從來不回頭。我叫她，她也不理我。'), say('soma', '那今晚我守在門口。妳做夢的時候，我就在外面。'),
       nar('（小雪抱著膝蓋靠在柱子上，過了好一會兒，才小聲開口。）'), say('xue', '蒼真……如果我在夢裡走丟了，你會來找我嗎？'),
       say('soma', '會。'), say('xue', '……嗯。晚安。'), nar('（夜風吹過鳥居。你靠著門柱坐下，眼皮越來越重——）')] },
       { t: 'fn', map: 'hub_shrine', text: '（睡著了）', run: (q, done) => { dream = true; F().dream4 = 1; G.SAVE.markDirty(); done(); HUB().travel(0, '……醒過來的時候，你站在後山。', [], 'hub_mountain'); } },
-      { t: 'talk', map: 'hub_mountain', at: 'stone_stand', dx: -220, dy: 60, u: 'n_xue', name: '白衣的巫女', text: '走近白衣的背影', lines: dreamTalk },
+      { t: 'talk', map: 'hub_mountain', at: 'stone_stand', dx: -220, dy: 60, u: 'n_xue', name: '白衣的巫女', pid: 'yuki', text: '走近白衣的背影', lines: dreamTalk },
       { t: 'fn', map: 'hub_mountain', text: '（夢醒）', run: (q, done) => { F().dream4 = 0; dream = false; G.SAVE.markDirty(); done(); HUB().travel(0, '……', [], 'hub_shrine'); } },
       { t: 'cut', map: 'hub_shrine', lines: wake }] });
   /* 夢境濾鏡（只在夢裡的後山） */
@@ -123,7 +124,7 @@
       say('sohachi', '……好。我這條老命，就交給你們了。')], () => esStart(done)); }
   function esStart(done) { const d = SC.def, n0 = d.nodes || {}, a = n0.west_arrival || [124, 545], b = n0.east_arrival || [d.w - 124, 545];
     const s0 = SC.snap(a[0] + 80, a[1], 'open', 120) || a;
-    G.AMB.add('n_sohachi', s0[0], s0[1], { name: '宗八', hold: true }).then(n => { if (!n) return; n.keep = 1; n.x = s0[0]; n.y = s0[1]; const bb = SC.snap(b[0] - 60, b[1], 'open', 160) || b; ES = { n, a: s0, b: bb, hp: 100, wave: 0, done, t: 0, P: path(s0, bb), pi: 0 }; G.UI.banner('護送宗八', '帶他走到巷子東口（倒下就重來）'); }); }
+    G.AMB.add('n_sohachi', s0[0], s0[1], { name: '宗八', pid: 'sohachi', hold: true }).then(n => { if (!n) return; n.keep = 1; n.x = s0[0]; n.y = s0[1]; const bb = SC.snap(b[0] - 60, b[1], 'open', 160) || b; ES = { n, a: s0, b: bb, hp: 100, wave: 0, done, t: 0, P: path(s0, bb), pi: 0 }; G.UI.banner('護送宗八', '帶他走到巷子東口（倒下就重來）'); }); }
   /* 沿可走遮罩找路（BFS，開始時算一次） */
   function path(a, b) { const k = SC.def.mask; if (!k) return [b]; const W = k.w, Hh = k.h, s = k.s, c = p => [Math.min(W - 1, Math.max(0, p[0] / s | 0)), Math.min(Hh - 1, Math.max(0, p[1] / s | 0))];
     const [sx, sy] = c(a), [tx, ty] = c(b), prev = new Int32Array(W * Hh).fill(-1), q = [sy * W + sx]; prev[q[0]] = q[0];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 44_boss_ezo.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。北海蝦夷副本頭目：熊靈＋爐火女神（雙體主王，D_EZO_04 暖爐小屋）；爐火女神・爐火試影（D_EZO_02，單體、只有一階）、熊靈・守域試影（D_EZO_03，單體、只有一階）。
  *           P3 原圖（面向右），兩隻各自兩階段（各自血量 50% 以下進二階）；兩隻錯開出手，同一時間只有一隻出大招。
@@ -117,7 +118,7 @@
     return true; }
   const common = { unit: 'b_ezo', atkK: 1.6, nat: 1, dir: 'x', mv: MV, director, drawUnder, drawOver, drawSelf, finish(enc) { const v = enc.v; v.bolts = []; v.snakes = []; v.fans = []; v.rifts = []; for (const e of enc.units) e.aura = 0; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } };
-  B.reg('ezo', Object.assign({ name: '熊靈・爐火女神', sub: '暖爐小屋', hpK: 8, map: ['D_EZO_04'], actors: [{ id: 'bear', name: '熊靈', size: 1.5, moves: [] }, { id: 'hearth', name: '爐火女神', size: 1.15, moves: [] }],
+  B.reg('ezo', Object.assign({ name: '熊靈・爐火女神', sub: '暖爐小屋', hpK: 8, map: ['D_EZO_04'], actors: [{ id: 'bear', name: '熊靈', size: 1.5, moves: [] }, { id: 'hearth', name: '爐火女神', pid: 'hearth_goddess', size: 1.15, moves: [] }],
     init(enc) { enc.v = { bolts: [], snakes: [], fans: [], rifts: [], t: 0 }; enc.units.forEach((e, i) => { e.f = 1; e.cdm = S(1.2 + i * 1.0); }); } }, common));
   B.reg('ezo_shadow', Object.assign({ name: '熊靈・守域試影', sub: '副本小頭目', hpK: 6, map: ['D_EZO_03'], actors: [{ id: 'bear', name: '熊靈試影', size: 1.5, moves: [] }],
     init(enc) { enc.v = { solo: 1, bolts: [], snakes: [], fans: [], rifts: [], t: 0 }; enc.units[0].f = 1; enc.units[0].cdm = S(1.2); } }, common));

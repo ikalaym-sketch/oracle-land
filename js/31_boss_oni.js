@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 31_boss_oni.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
  * 變更    : r3.8.6 新增。第五章頭目「鬼王」（第五章頭目地圖 W_R05_07），P3 原圖（面向右）。
@@ -134,8 +135,8 @@
       A.draw(u, u.act[N + '_hook'].f[0], h.x, h.y - HH() * 0.3, sc(e) * 0.45, e2.face < 0, 1); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('oni', { name: '鬼王', sub: '鬼巢之主', unit: 'b_oni', foes: ['kioni', 'midorioni', 'kurooni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'club_broken', map: ['W_R05_07'],
-    actors: [{ id: N, name: '鬼王', size: 1.5, moves: [] }], mv: MV, director, drawUnder, drawOver,
+  B.reg('oni', { name: '鬼王', pid: 'oniou', sub: '鬼巢之主', unit: 'b_oni', foes: ['kioni', 'midorioni', 'kurooni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'club_broken', map: ['W_R05_07'],
+    actors: [{ id: N, name: '鬼王', pid: 'oniou', size: 1.5, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); e.clubHp = e.hpMax * 0.12; enc.v = { ph: 1, cd: {}, falls: [], debris: [], pots: [], fires: [], minions: [], hook: null, warn: 0, hy: null, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v; for (const k of v.minions) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.falls = []; v.pots = []; v.fires = []; v.hook = null; v.warn = 0; },
     onDamage(e, d) { const v = e.enc.v; if (v.hy) v.hy.dmg += d;

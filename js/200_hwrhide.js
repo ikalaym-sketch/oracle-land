@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/200_hwrhide.js
- * 版本    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.305.1  (2026-12-01)　沒解雪的歸來時一律是道摩（原本半身像與樣子）；讀檔前不取旗標
  * 舊版    : r3.305.0  (2026-12-01)　封務眾清醒後（魔化路線）也住進兩岸城／水車村
@@ -46,7 +47,7 @@
 
   /* ================= 小雪（依結局） ================= */
   add({ id: 'hwx_true', title: '復興・名字的門牌', desc: '新屋蓋好了，門牌還是空的。小雪說，她想親手寫。', done: gift({ cloth: 8, jade: 4 }),
-    giver: { at: [560, 600], u: 'n_xue', name: '小雪', lines: () => [
+    giver: { at: [560, 600], u: 'n_xue', name: '小雪', pid: 'xue', lines: () => [
       say('xue', '蒼真。你看，那一排新房子。'), say('xue', '門牌都還是白的。文也說，等城蓋好再一起寫。'),
       say('xue', '……我想現在就寫。'), say('xue', '我以前在神社，只認得來參拜的人。他們的名字，我都是聽來的。'),
       say('xue', '這次，我想一家一家去問。問他們叫什麼，再親手寫上去。'), 蒼('我幫你拿墨。'), say('xue', '嗯。……你拿墨，我寫字。')] },
@@ -56,7 +57,7 @@
         { at: [700, 720], lines: [say('yuzukichi', '柚吉！還有婆婆，梅乃！還有小黑！'), say('xue', '小黑也要寫？'), say('yuzukichi', '要！'), nar('（門牌最下面，多了一個小小的「黑」字。）')] },
         { at: [1060, 600], lines: [say('toma', '我？我住營房，不用門牌。'), say('xue', '營房也有門。'), say('toma', '……那寫「冬馬」。旁邊留一塊，給新兵。')] },
         { at: [1240, 720], lines: [say('船頭・與作', '與作。……寫大一點，我眼睛不好。'), say('xue', '這樣？'), say('船頭・與作', '（瞇著眼看了很久）……嗯。是我的名字。')] }] },
-      { t: 'talk', at: [440, 520], u: 'n_xue', name: '小雪', text: '最後一塊門牌', lines: () => [
+      { t: 'talk', at: [440, 520], u: 'n_xue', name: '小雪', pid: 'xue', text: '最後一塊門牌', lines: () => [
         nar('（傍晚。小雪手裡還剩一塊門牌。）'), say('xue', '這塊，是神社分社的。'), 蒼('分社的門牌，寫神社的名字？'),
         say('xue', '……我想寫我的。'), say('xue', '以前，我覺得自己是「守珠者」。名字不重要，只要寶珠在就好。'),
         say('xue', '可是今天問了一整天，每個人說自己名字的時候，都會停一下。'), say('xue', '好像在想：這個名字，還在這裡。'),
@@ -65,7 +66,7 @@
     () => endK() === 'true', say('xue', '門牌都掛好了。……每一塊，我都記得是誰家的。'));
 
   add({ id: 'hwx_break', title: '復興・遠方的信', desc: '文也收到一封信。信封上的字，蒼真認得。', done: gift({ jade: 6 }),
-    giver: { at: [1000, 640], u: 'n_fumiya', name: '文也', lines: () => [
+    giver: { at: [1000, 640], u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: () => [
       say('fumiya', '蒼真大哥！有信！是從北邊來的，走了一個多月。'), say('fumiya', '署名是……小雪姊姊。'),
       nar('（信很薄。打開來，裡面夾著一個小紙包。）'),
       say('xue', '（信）蒼真：我現在在雪原。這裡很冷，可是有人在冰上釣魚，很熱鬧。'),
@@ -82,7 +83,7 @@
     () => endK() === 'break', say('fumiya', '（念著信）「等花開了，我就回來看。」'));
 
   add({ id: 'hwx_nameless', title: '復興・叫不出名字的人', desc: '梅乃婆婆說，常有個巫女來幫忙。可是誰都叫不出她的名字。', done: gift({ cloth: 6, jade: 4 }),
-    giver: { at: [700, 700], u: 'n_umeno', name: '梅乃婆婆', lines: () => [
+    giver: { at: [700, 700], u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', lines: () => [
       say('umeno', '劍士，問你一件怪事。'), say('umeno', '城裡常有一個巫女來幫忙。掃台階、疊帆布、替柚吉綁頭髮。'),
       say('umeno', '每個人都見過她。可是問她叫什麼……大家都想不起來。'), say('umeno', '我明明跟她喝過好幾次茶。'),
       蒼('…………'), say('umeno', '你知道她是誰？'), 蒼('我知道。')] },
@@ -100,7 +101,7 @@
     () => endK() === 'nameless', nar('（神社方向的燈，亮了一下。）'));
 
   add({ id: 'hwx_storm', title: '復興・留燈', desc: '權六打好了城裡的第一盞新燈。蒼真知道該掛在哪裡。', done: gift({ ember: 8 }),
-    giver: { at: [900, 560], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', lines: () => [
+    giver: { at: [900, 560], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', lines: () => [
       say('gonroku', '劍士。城裡第一盞新燈，打好了。'), say('gonroku', '照規矩要掛在城門。……可是孫六說，讓你決定。'),
       蒼('神社。'), say('gonroku', '神社？'), 蒼('神社門口有一盞舊燈。她走的時候，說會一直點著。'),
       say('gonroku', '（沉默了一下，把燈遞過來）……拿去。燈芯我多放了一根，燒得久。')] },
@@ -115,7 +116,7 @@
 
   /* ================= 雪（雪的歸來完成） ================= */
   add({ id: 'hwx_yuki', title: '復興・三百年後的城', desc: '雪站在運河邊，看著這座城。', done: gift({ jade: 8 }),
-    giver: { map: 'hub_shrine', at: 'hall_stand', dx: -150, dy: 70, name: '雪', lines: () => [
+    giver: { map: 'hub_shrine', at: 'hall_stand', dx: -150, dy: 70, name: '雪', pid: 'yuki', lines: () => [
       nar('（神社。雪坐在台階上，看著兩岸城的方向。）'),
       say('yuki', '……蒼真。'), say('yuki', '我走進寶珠的時候，這裡只有一艘渡船。'),
       say('yuki', '河這邊三戶人家，那邊兩戶。船夫是個獨眼的老人，渡一次收一把米。'),
@@ -127,7 +128,7 @@
         say('yuki', '（蹲下來，用手指描著字）……還在。'), say('yuki', '對岸那塊，大概早就沉到河底了。'),
         say('yuki', '蒼真。可以請權六，把它砌進新的城門嗎？'), 蒼('為什麼是城門？'),
         say('yuki', '因為以前，這裡是人上船、下船的地方。'), say('yuki', '現在，是人回家的地方。')] },
-      { t: 'talk', at: [810, 330], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', text: '請權六把界石砌進城門', lines: () => [
+      { t: 'talk', at: [810, 330], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '請權六把界石砌進城門', lines: () => [
         say('gonroku', '三百年的石頭？'), say('gonroku', '（敲了敲）……好石頭。比城牆的石頭還硬。'),
         say('gonroku', '放在門柱底下。每個進城的人，腳都會踩過它旁邊。'),
         nar('（第二天，界石砌進了新城門的左柱下。「此岸」兩個字朝外。）'),
@@ -136,24 +137,24 @@
     () => NG(), say('yuki', '這一次，我會記得每一個名字。'));
 
   /* ================= 道摩（沒被寶珠吞掉） ================= */
-  STANDS.push({ map: ID, get name() { return DM(); }, get key() { return NG() ? 'n_doman' : 'b_doma'; }, get hk() { return NG() ? 0.95 : 1.0; }, at: [1540, 820], face: -1, when: atQ('hwd_doman', 0) });
-  STANDS.push({ map: 'T_ashihomura', name: '道摩', key: 'b_doma', hk: 1.0, at: [1340, 560], face: -1, when: () => doma() && !NG(), talk: () => [
+  STANDS.push({ map: ID, get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, get key() { return NG() ? 'n_doman' : 'b_doma'; }, get hk() { return NG() ? 0.95 : 1.0; }, at: [1540, 820], face: -1, when: atQ('hwd_doman', 0) });
+  STANDS.push({ map: 'T_ashihomura', name: '道摩', pid: 'doma', key: 'b_doma', hk: 1.0, at: [1340, 560], face: -1, when: () => doma() && !NG(), talk: () => [
     [say(NG() ? 'doman' : 'doma', '這座橋，以前我替村裡的人擔保過一次。'), say(NG() ? 'doman' : 'doma', '……他們不記得了。也好。')],
     [say(NG() ? 'doman' : 'doma', '我在這裡替人看病。不收錢，收米。'), say(NG() ? 'doman' : 'doma', '米收多了，就分給橋下那戶孩子多的。')],
     DN('hwd_toki') ? [say(NG() ? 'doman' : 'doma', '那三個人，聽說都回去了。'), say(NG() ? 'doman' : 'doma', '……謝謝你。')] : [say(NG() ? 'doman' : 'doma', '兩岸城，蓋得怎麼樣了？'), say(NG() ? 'doman' : 'doma', '……我不去。去了，有人會想起不好的事。')]] });
   add({ id: 'hwd_doman', title: '復興・河邊的醫者', desc: '有人說，夜裡有個穿黑衣的人來替傷兵換藥，不收錢。', done: gift({ bone: 8, cloth: 6 }),
-    giver: { at: [620, 560], u: 'n_t_human_guard', name: '巡檢孫六', lines: () => [
+    giver: { at: [620, 560], u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', lines: () => [
       say('magoroku', '劍士，有件事我想請你去看看。'), say('magoroku', '救護棚那邊的傷兵說，夜裡有個穿黑衣的人來換藥。'),
       say('magoroku', '手法很好，不收錢，天亮前就走。'), say('magoroku', '……穿黑衣、會用符、懂藥。你不覺得耳熟？'),
       蒼('…………'), say('magoroku', '我不是要抓他。我只是想知道，是誰在照顧我的人。')] },
     steps: [
-      { t: 'talk', at: [1540, 820], get name() { return DM(); }, text: '夜裡，到河邊的救護棚看看', lines: () => [
+      { t: 'talk', at: [1540, 820], get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, text: '夜裡，到河邊的救護棚看看', lines: () => [
         nar('（深夜。救護棚旁的河邊，有人蹲著洗布。）'), say(NG() ? 'doman' : 'doma', '……你還是來了。'),
         蒼('道摩。'), ...(NG() ? [say(NG() ? 'doman' : 'doma', '那個名字，我不用了。叫我道滿就好。')] : [say('doma', '……那個名字，現在已經沒有人怕了。'), say('doma', '我只是個看病的。')]),
         say(NG() ? 'doman' : 'doma', '寶珠的事結束以後，我在各地走。走到哪，就看到哪裡有人受傷。'), say(NG() ? 'doman' : 'doma', '……很多傷，是我的兵留下的。'),
         蒼('所以你來換藥。'), say(NG() ? 'doman' : 'doma', '換藥不能贖什麼。只是手閒著，會想事情。'),
         say(NG() ? 'doman' : 'doma', '你要帶我去見那個巡檢？……也好。該見的人，總要見。')] },
-      { t: 'talk', at: [620, 560], u: 'n_t_human_guard', name: '巡檢孫六', get text() { return '帶' + DM() + '去見孫六'; }, lines: () => [
+      { t: 'talk', at: [620, 560], u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', get text() { return '帶' + DM() + '去見孫六'; }, lines: () => [
         nar('（天剛亮。孫六站在救護棚前，' + DM() + '站在他對面。）'), say('magoroku', '…………'),
         say('magoroku', '城破那天，我帶二十四個人出去。回來十一個。'), say(NG() ? 'doman' : 'doma', '我知道。'),
         say('magoroku', '我不會原諒你。'), say(NG() ? 'doman' : 'doma', '我也沒想要。'),
@@ -165,16 +166,16 @@
     doma, () => [nar('（' + DM() + '遠遠站在河邊，沒有走近。）'), say(NG() ? 'doman' : 'doma', '我只是來看看。……城，很好。')]);
 
   /* ---- 封務眾：玄朔 ---- */
-  STANDS.push({ map: 'W_R12_03', name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: 120, face: -1, when: atQ('hwd_gensaku', 0) });
-  STANDS.push({ map: ID, name: '玄朔', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => DN('hwd_gensaku') || !!F().fumuWake, talk: () => sg() < 2 ? [
+  STANDS.push({ map: 'W_R12_03', name: '玄朔', pid: 'gensaku', key: 'b_fumu_gensaku', hk: 1.0, at: 120, face: -1, when: atQ('hwd_gensaku', 0) });
+  STANDS.push({ map: ID, name: '玄朔', pid: 'gensaku', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => DN('hwd_gensaku') || !!F().fumuWake, talk: () => sg() < 2 ? [
     [say('gensaku', '護宅符，今天又寫了十二張。')], [say('gensaku', '墨是新的。……手還不習慣。')], [say('gensaku', '文也問我，符上的字為什麼要寫這麼慢。'), say('gensaku', '……因為寫快了，像在趕人走。')]] : [
     [say('gensaku', '文也的字，比我的難看。'), say('gensaku', '……可是比我的有力。')], [say('gensaku', '私塾的門樑，那張「守」還在。'), say('gensaku', '風吹不掉。我寫得很用力。')]] });
   add({ id: 'hwd_gensaku', title: '復興・封符的另一種用法', get desc() { return DM() + '說，玄朔在鎮災社群替亡者封靈。'; }, done: gift({ jade: 6, ember: 4 }),
-    giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, lines: () => [
+    giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, lines: () => [
       say(NG() ? 'doman' : 'doma', '玄朔在鎮災社群。仗打完以後，他一個人留在那裡，替死在那裡的人封靈。'),
       say(NG() ? 'doman' : 'doma', '他話少，符用得比我好。……你跟他說，城裡需要符。'), 蒼('城裡需要符？'), say(NG() ? 'doman' : 'doma', '他會懂的。')] },
     steps: [
-      { t: 'talk', map: 'W_R12_03', at: 'center', dx: 120, name: '玄朔', text: '到鎮災社群找玄朔', lines: () => [
+      { t: 'talk', map: 'W_R12_03', at: 'center', dx: 120, name: '玄朔', pid: 'gensaku', text: '到鎮災社群找玄朔', lines: () => [
         nar('（鎮災社群。每一座石燈籠上，都貼著一張封符。）'), say('gensaku', '……是你。'),
         say('gensaku', '這裡死了很多人。兩邊都有。我封了一百四十七張。'), 蒼(DM() + '叫你回城。'),
         say('gensaku', '回城做什麼。我的符，只會封東西。'), 蒼('那就封別的東西。'),
@@ -194,17 +195,17 @@
     () => doma() && DN('hwd_doman'), null);
 
   /* ---- 封務眾：鐵藏 ---- */
-  STANDS.push({ map: 'W_R12_01', name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: 160, face: -1, when: atQ('hwd_tetsuzo') });
-  STANDS.push({ map: ID, name: '鐵藏', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => DN('hwd_tetsuzo') || !!F().fumuWake, talk: () => sg() < 2 ? [
+  STANDS.push({ map: 'W_R12_01', name: '鐵藏', pid: 'tetsuzo', key: 'b_fumu_tetsuzo', hk: 1.05, at: 160, face: -1, when: atQ('hwd_tetsuzo') });
+  STANDS.push({ map: ID, name: '鐵藏', pid: 'tetsuzo', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => DN('hwd_tetsuzo') || !!F().fumuWake, talk: () => sg() < 2 ? [
     [say('tetsuzo', '冬馬那傢伙，又站歪了！')], [say('tetsuzo', '旗子？收在營房。'), say('tetsuzo', '竿子在鷹架上，你抬頭就看得到。')], [say('tetsuzo', '鐵藏隊今天扛了四十根木頭！'), say('tetsuzo', '……吃了三鍋飯。')]] : [
     [say('tetsuzo', '吃飯了沒？我們隊一天三頓！')], [say('tetsuzo', '冬馬說要教我站崗。'), say('tetsuzo', '我說我站得比他直。……還在比。')]] });
   add({ id: 'hwd_tetsuzo', title: '復興・旗竿與鷹架', desc: '斷權鳥居一帶，有一群浪人在搶米。帶頭的扛著一根大旗竿。', done: gift({ iron: 12, bone: 6 }),
-    giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, lines: () => [
+    giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, lines: () => [
       say(NG() ? 'doman' : 'doma', '鐵藏在斷權鳥居。聽說他帶著一群沒地方去的浪人，在山裡搶米。'),
       say(NG() ? 'doman' : 'doma', '……他不會傷人。他只是不知道，仗打完了要做什麼。'), say(NG() ? 'doman' : 'doma', '他嗓門大，脾氣直。先打一場，他才肯聽。')] },
     steps: [
       { t: 'kill', map: 'W_R12_01', at: 'center', n: 5, foes: ['nobushi', 'bandit_knife'], text: '在斷權鳥居打退搶米的浪人' },
-      { t: 'talk', map: 'W_R12_01', at: 'center', dx: 160, name: '鐵藏', text: '找扛旗的鐵藏', lines: () => [
+      { t: 'talk', map: 'W_R12_01', at: 'center', dx: 160, name: '鐵藏', pid: 'tetsuzo', text: '找扛旗的鐵藏', lines: () => [
         say('tetsuzo', '喂！打我的人，打得很開心嘛！'), 蒼('你們搶了三個村子的米。'),
         say('tetsuzo', '……餓的。'), say('tetsuzo', '道摩大人不要我們了，家也沒了。不搶，吃什麼？'),
         蒼(DM() + '叫你回城。'), ...(NG() ? [say('tetsuzo', '道滿？……那個老頭現在叫道滿？')] : [say('tetsuzo', '師父？……師父叫我們回去？')]),
@@ -221,15 +222,15 @@
     () => doma() && DN('hwd_gensaku'), null);
 
   /* ---- 封務眾：朱鷺 ---- */
-  STANDS.push({ map: ID, name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: [1470, 420], face: -1, when: atQ('hwd_toki') });
-  STANDS.push({ map: 'W_R01_01', name: '朱鷺', key: 'b_fumu_toki', hk: 1.0, at: -260, face: 1, when: () => DN('hwd_toki') || !!F().fumuWake, talk: () => [
+  STANDS.push({ map: ID, name: '朱鷺', pid: 'toki', key: 'b_fumu_toki', hk: 1.0, at: [1470, 420], face: -1, when: atQ('hwd_toki') });
+  STANDS.push({ map: 'W_R01_01', name: '朱鷺', pid: 'toki', key: 'b_fumu_toki', hk: 1.0, at: -260, face: 1, when: () => DN('hwd_toki') || !!F().fumuWake, talk: () => [
     [say('toki', '……看什麼。渡口很閒。')], [say('toki', '小貓？……長大了一點。'), say('toki', '才沒有特地回去看。')], [say('toki', '梅乃婆婆的味噌湯……'), say('toki', '普通而已。……普通好喝。')]] });
   add({ id: 'hwd_toki', title: '復興・屋頂上的貓', get desc() { return DM() + '說，朱鷺一直在城東的屋頂上看著。'; }, done: gift({ cloth: 8, bone: 6 }),
-    giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, lines: () => [
+    giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, lines: () => [
       say(NG() ? 'doman' : 'doma', '朱鷺不用找。她一直都在。'), say(NG() ? 'doman' : 'doma', '城東的屋頂上。從城開始清理那天，她就在那裡看。'),
       say(NG() ? 'doman' : 'doma', '……嘴巴很壞。別當真。')] },
     steps: [
-      { t: 'talk', at: [1470, 420], name: '朱鷺', text: '到城東的屋頂下', lines: () => [
+      { t: 'talk', at: [1470, 420], name: '朱鷺', pid: 'toki', text: '到城東的屋頂下', lines: () => [
         say('toki', '（從屋頂上探出頭）看什麼？'), 蒼(DM() + '叫你回城幫忙。'),
         say('toki', '幫忙？這種城，燒了活該。'), say('toki', '燒成那樣還要蓋回來，蠢死了。'),
         蒼('那你為什麼每天在這裡看？'), say('toki', '……看你們有多蠢。'),
@@ -241,7 +242,7 @@
         say('toki', '（蹲著，小聲）……吃吧。你們的媽媽笨，抓不到魚。'), say('yuzukichi', '（跑出去）大姊姊！'),
         say('toki', '（嚇得跳起來）——！誰是大姊姊！'), say('yuzukichi', '你每天晚上都來餵小貓對不對！我看到三次了！'),
         say('toki', '……我是在、在檢查這座城的防備有多爛。'), say('yuzukichi', '那小貓呢？'), say('toki', '…………')] },
-      { t: 'talk', at: [700, 700], u: 'n_umeno', name: '梅乃婆婆', text: '梅乃婆婆聽到聲音出來了', lines: () => [
+      { t: 'talk', at: [700, 700], u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', text: '梅乃婆婆聽到聲音出來了', lines: () => [
         say('umeno', '這麼晚了，在吵什麼？'), say('umeno', '（看了朱鷺一眼）……你就是那個餵貓的姑娘？'),
         say('toki', '我不是——'), say('umeno', '吃過飯了沒？'), say('toki', '……關你什麼事。'),
         say('umeno', '那就是沒吃。進來。'), say('toki', '我說了不——'),

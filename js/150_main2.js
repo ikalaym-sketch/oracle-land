@@ -1,6 +1,7 @@
 /* =====================================================================
  * 150_main2.js
- * 版本    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.143.0  (2026-11-27)　r3.143.0：水軍砲擊看得到砲彈從海上飛來（落地才扣血）
  * 舊版    : r3.132.0  (2026-11-27)
  * 說明    : 劇情補完・主線第 2 批（第 5、9、10、11 章）。
@@ -61,14 +62,14 @@
 
   /* ================= 第 7 章支線：水軍的密使（新增） ================= */
   Q.add({ id: 'c7_s_envoy', ch: 7, title: '水軍的密使', desc: '奉行所的牢裡，關著一個不肯說話的水軍少年。', reward: { exp: 320, gold: 220 },
-    giver: { map: 'hub_city', at: 'gate', dx: 70, u: 'n_kagetsuna', name: '景綱', need: () => Q.isDone('c7_m2'),
+    giver: { map: 'hub_city', at: 'gate', dx: 70, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', need: () => Q.isDone('c7_m2'),
       lines: [say('kagetsuna', '蒼真，有件事想拜託你。'), say('kagetsuna', '海崖那一戰，我們抓到一個水軍的少年。叫潮丸，才十五歲。'),
         say('kagetsuna', '他什麼都不肯說，只說要見「打贏的那個人」。……我想，他指的是你。')] },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'gate', dx: -80, u: 'n_renta', name: '潮丸', text: '到奉行所見潮丸', lines: [
+    steps: [{ t: 'talk', map: 'hub_city', at: 'gate', dx: -80, u: 'n_renta', name: '潮丸', pid: 'shiomaru', text: '到奉行所見潮丸', lines: [
       say('shiomaru', '……你就是在海崖上打贏的人？'), say('shiomaru', '我不是來求饒的。我是來告訴你——水軍裡，不是每個人都想跟道摩做生意。'),
       say('shiomaru', '頭領鬼灘大人，是被逼的。道摩扣著我們的漁場，不換紙，大家就沒魚可抓。'), say('xue', '所以你們才幫他運那些黑紙……'),
       say('shiomaru', '我娘在海岸營地。求你，把這封信交給她。信上寫著，城裡有人願意聽水軍說話。'), say('shiomaru', '……頭領要是知道這件事，也許，就不用打了。')] },
-      { t: 'talk', map: 'Q_coast_supply_camp', at: 'center', dx: -180, u: 'n_migiwae', name: '潮丸的娘', text: '把信交給潮丸的娘', lines: [
+      { t: 'talk', map: 'Q_coast_supply_camp', at: 'center', dx: -180, u: 'n_migiwae', name: '潮丸的娘', pid: 'migiwae', text: '把信交給潮丸的娘', lines: [
         say('migiwae|潮丸的娘', '……這是潮丸的字。那孩子，還活著？'), nar('（她把信貼在胸口，好一會兒說不出話。）'),
         say('migiwae|潮丸的娘', '謝謝你。我會把信送到頭領手上。'), say('migiwae|潮丸的娘', '鬼灘大人不是壞人。他只是……太久沒聽到有人跟水軍好好說話了。'),
         say('soma', '景綱說，等事情結束，潮丸就能回家。'), say('migiwae|潮丸的娘', '……那我就等。水軍的女人，最會等了。')] }],

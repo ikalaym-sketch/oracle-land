@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 140_events.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.265.0  (2026-11-30)　世界事件「五條月夜」補分類「挑戰」；沒有分類的事件不再顯示【undefined】
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩抓捕妖怪第 2 波由封務眾帶隊
  * 舊版    : r3.127.2  (2026-11-27)　r3.127.2：救援事件：4 名士兵各自生成（原本同名被合併成 1 個）；士兵圍住精英跟著移動、輪流攻擊（每次精英最大血量 1%）
@@ -51,7 +52,7 @@
   /* ---------- 新事件：奪還 ---------- */
   WEV.capture = { n: '道摩抓捕妖怪', T: '奪還', p: 2, d: m => '道摩兵在「' + nm(m) + '」抓了小妖', start(c) {
       const p = X.spot(240, 360), u = X.rnd(['n_a_tanuki', 'n_a_fox']); c.T = 150 * 60; c.fk = G.FUMU ? X.rnd(G.FUMU.KEYS) : null;   /* r3.256.0：第 2 波由封務眾帶隊 */
-      AM.add(u, p[0], p[1], { hold: 1, name: '被綁住的小妖' }).then(n => { if (n) { c.cap = n; AM.bubble(n, '放開我……！', 180); } });
+      AM.add(u, p[0], p[1], { hold: 1, name: '被綁住的小妖', pid: 'bound_imp' }).then(n => { if (n) { c.cap = n; AM.bubble(n, '放開我……！', 180); } });
       G.DLG.start([say('doma_soldier', '抓到一隻了，帶回去給大人煉成式神。'), say('soma', '……放開牠。'), say('doma_soldier', '礙事的人類，一起收拾！')]);
       X.waves(c, [[X.DOMA, 6, { cx: p[0], cy: p[1] }], [X.DOMA, 6, Object.assign({ cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 5 }, c.fk ? G.FUMU.boss(c.fk, 1) : {})]], () => { if (c.done) return;
         rd().mats.jade = (rd().mats.jade || 0) + 2; X.reward(c, 3, 2, 3); if (c.cap) AM.bubble(c.cap, '謝謝……！', 140);

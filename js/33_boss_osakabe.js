@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 33_boss_osakabe.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.8 新增。第七章頭目「長壁姬」（第七章頭目地圖 W_R07_07），P3 原圖（面向右）。
  *           ‧ 招式：扇舞（三波扇形光球）／詛咒圈（減速＋持續傷害）／式神紙人（最多 5 隻）／紙門夾擊（左右紙門射針）／
@@ -175,8 +176,8 @@
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
   B.OSA = { doll };   // 測試用
-  B.reg('osakabe', { name: '長壁姬', sub: '天守的主人', unit: 'b_osakabe', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'fan_broken', map: ['W_R07_07'],
-    actors: [{ id: N, name: '長壁姬', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
+  B.reg('osakabe', { name: '長壁姬', pid: 'osakabe', sub: '天守的主人', unit: 'b_osakabe', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'fan_broken', map: ['W_R07_07'],
+    actors: [{ id: N, name: '長壁姬', pid: 'osakabe', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.doll) { if (e.st === 'hurt' && e.t > 12) e.st = 'walk'; return true; } return false; },
     init(enc) { const e = R(enc); e.fanHp = e.hpMax * 0.1; enc.v = { ph: 1, cd: {}, orbs: [], zones: [], needles: [], panels: [], dolls: [], clones: [], candles: [], fires: [], delayed: [], dark: null, grid: null, pull: 0, t: 0 }; enc.cd = S(1.2);
       G.UI.toast('來到天守的人類……真是好久不見了。'); },

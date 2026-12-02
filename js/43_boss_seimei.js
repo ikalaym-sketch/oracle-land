@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 43_boss_seimei.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。出雲大社副本頭目「安倍晴明」（D_IZUMO_04 大注連繩殿），P3 原圖（面向右），兩階段（壯年→散髮青年）。
  *           ‧ 一階：符咒彈（3 枚慢速追蹤符）／扇風（前方扇形）／紙鶴（2 隻紙鶴飛到主角位置俯衝，各預告 0.9 秒）／
@@ -105,8 +106,8 @@
     if (v.arr && !v.arr.br && e.st !== 'dead') { ctx.save(); ctx.strokeStyle = `rgba(160,190,255,${0.5 + 0.3 * Math.sin(v.t * 0.3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(v.arr.sx, v.arr.sy - HH() * 0.5); ctx.lineTo(e.x, e.y - HH() * 0.7); ctx.stroke(); ctx.restore(); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('seimei', { name: '安倍晴明', sub: '大注連繩殿', unit: 'b_seimei', foes: MINI, hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_IZUMO_04'],
-    actors: [{ id: N, name: '安倍晴明', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver,
+  B.reg('seimei', { name: '安倍晴明', pid: 'seimei', sub: '大注連繩殿', unit: 'b_seimei', foes: MINI, hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_IZUMO_04'],
+    actors: [{ id: N, name: '安倍晴明', pid: 'seimei', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { enc.v = { f: 1, cd: {}, shots: [], fans: [], cranes: [], kids: [], helpers: [], arr: null, bar: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },
     finish(enc) { const v = enc.v; const L = v.kids.concat(v.arr ? v.arr.kids : []); for (const k of L) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } for (const h of v.helpers) { h.st = 'dead'; h.alpha = 0; } G.E = G.E.filter(x => !v.helpers.includes(x)); v.helpers = []; v.shots = []; v.fans = []; v.cranes = []; v.arr = null; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });

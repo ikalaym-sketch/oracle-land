@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 165_heart3.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.291.2  (2026-12-01)　葛葉心事改成「陪伴的溫暖」：想起那晚自己一直坐在婆婆身邊（選項與存檔鍵不變）
  * 舊版    : r3.278.1  (2026-12-01)　白狼→白丸；守珠者
@@ -25,7 +26,7 @@
   /* ============================ 白丸 ============================ */
   const GATE = 'W_R06_05';
   { const q = Q.by.c6_s_shiro; if (q) { q.desc = '白丸想再去看一次八岐試煉場的那扇門。';
-    q.steps = [{ t: 'talk', map: GATE, at: 'center', dx: 160, u: 'n_chogaku', name: '澄岳', text: '到八岐試煉場找澄岳', lines: [say('chogaku', '又是你們。……白丸，你上次在那扇門前，站了一整夜。'), say('shiro', '……門，會開嗎。'),
+    q.steps = [{ t: 'talk', map: GATE, at: 'center', dx: 160, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '到八岐試煉場找澄岳', lines: [say('chogaku', '又是你們。……白丸，你上次在那扇門前，站了一整夜。'), say('shiro', '……門，會開嗎。'),
         say('chogaku', '試煉場的門，只對「還有話沒說完的人」開。開了，出來的不一定是你想見的。'),
         { choice: [pick('白丸，你想見誰？', 'shiro_a', 'ask', [say('shiro', '……一個叫我等的人。')]), pick('不想說也沒關係。', 'shiro_a', 'rest', [say('shiro', '……要說。不說，門不會開。')])] },
         say('shiro', '三百年前，我還是一隻小狗。被丟在神社的石階下，是一個穿白衣的巫女撿到我的。'), say('shiro', '她叫雪。……跟小雪一樣的名字，一樣的臉。'),
@@ -52,10 +53,10 @@
         { choice: [pick('那一晚，妳一直陪著她？', 'kuzuha_a', 'ask', [say('kuzuha', '……嗯。'), say('kuzuha', '陪著有什麼用。火都暖不了。')]),
           pick('想點一口熱的灶，給婆婆看？', 'kuzuha_a', 'shrine', [say('kuzuha', '……嗯。'), say('kuzuha', '用我自己的手點。這次要是熱的。')])] },
         say('kuzuha', '冬乃在那邊。……陪我去問，熱的灶要怎麼點。')] },
-      { t: 'talk', map: SUMI, at: 'center', dx: 200, u: 'n_fuyuno', name: '冬乃', text: '問冬乃該怎麼點灶', lines: [say('fuyuno', '點不著？那當然。灶火是要「借」的。'), say('fuyuno', '炭里的規矩：新來的人，要跟三戶鄰居各借一根炭。借了火，就是一家人了。'),
+      { t: 'talk', map: SUMI, at: 'center', dx: 200, u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', text: '問冬乃該怎麼點灶', lines: [say('fuyuno', '點不著？那當然。灶火是要「借」的。'), say('fuyuno', '炭里的規矩：新來的人，要跟三戶鄰居各借一根炭。借了火，就是一家人了。'),
         say('fuyuno', '……等等，妳是炭婆婆家的小狐狸？她以前常拎著碗來我這兒坐。粥沒喝幾口，話倒講了一大鍋。'), say('kuzuha', '……她在家也是。'), nar('（葛葉的嘴角動了一下，又抿了回去。）'),
         say('fuyuno', '借火的人，得自己開口。別人不能替她說。'), say('fuyuno', '蒼真，你只能在旁邊陪著。'), say('kuzuha', '……那你就站旁邊。不准走遠。')] },
-      { t: 'talk', map: SUMI, at: 'center', dx: -340, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', text: '第一家：陪葛葉向鬼鍛冶借火', lines: [say('gonroku', '狐？狐來借火？妳自己不是有火嗎。'), say('kuzuha', '…………'),
+      { t: 'talk', map: SUMI, at: 'center', dx: -340, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '第一家：陪葛葉向鬼鍛冶借火', lines: [say('gonroku', '狐？狐來借火？妳自己不是有火嗎。'), say('kuzuha', '…………'),
         { choice: [pick('（輕推她的背：說實話。）', 'kuzuha_1', 'true', [say('kuzuha', '我的火是冷的。'), say('kuzuha', '……我想要熱的。'), say('gonroku', '……哈。老實。拿去。')]),
           pick('（什麼都不做，看她怎麼說。）', 'kuzuha_1', 'bluff', [say('kuzuha', '我、我只是看你們的火太弱，來幫你們顧一下！'), say('gonroku', '……耳朵都垂下來了，還嘴硬。'), say('gonroku', '拿去拿去。')])] },
         nar('（葛葉捧著第一根炭，回頭看了你一眼。確定你還在，才往下一家走。）')] },

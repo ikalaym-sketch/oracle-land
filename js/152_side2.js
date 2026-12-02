@@ -1,6 +1,7 @@
 /* =====================================================================
  * 152_side2.js
- * 版本    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.217.0  (2026-11-28)　r3.217.0：阿菊對茨木的稱呼統一成「妳」
  * 舊版    : r3.165.0  (2026-11-27)　r3.165.0：海河童水砲、鬼族箭雨只在終章觸發（奪回兩岸城的幻影戰不再提早出現）
  * 舊版    : r3.163.0  (2026-11-27)　r3.163.0：景綱統一稱城代；「逃鎌鼬」改「逃赤鬼」；神諭之地記補上兩岸城淪陷與「名字」
@@ -25,7 +26,7 @@
 
   /* ---------- 第 8 章：和平夜市 ---------- */
   Q.add({ id: 'c8_s_market', ch: 8, title: '人與鬼的夜市', desc: '兩岸城要辦第一次人鬼一起擺攤的夜市。', reward: { exp: 360, gold: 300 },
-    giver: { map: 'T_akebi', at: 'center', dx: -160, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', need: () => !!F().boss_W_R08_07 && C('c8_feast') === 'peace',
+    giver: { map: 'T_akebi', at: 'center', dx: -160, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', need: () => !!F().boss_W_R08_07 && C('c8_feast') === 'peace',
       lines: [say('gonroku', '蒼真！你聽說了嗎？景綱大人答應了——今晚兩岸城要辦夜市，鬼族也能進城擺攤！'), say('gonroku', '一百年來第一次。……老實說，大家都很緊張。'),
         say('gonroku', '要是有誰被嚇到、吵起來，這次的和談就白費了。你能來城裡幫忙看著嗎？'), say('xue', '夜市！……蒼真，我們去吧！'), night(1)] },
     steps: [{ t: 'gather', map: 'hub_city', text: '在夜市裡幫忙（3 個攤位）', spots: [
@@ -42,7 +43,7 @@
 
   /* ---------- 第 8 章：宵禁的夜（突襲） ---------- */
   Q.add({ id: 'c8_s_curfew', ch: 8, title: '宵禁的夜', desc: '突襲之後，兩岸城下了宵禁。城裡藏著一個鬼族的孩子。', reward: { exp: 360, gold: 260 },
-    giver: { map: 'hub_city', at: 'gate', dx: 60, u: 'n_kagetsuna', name: '景綱', need: () => !!F().boss_W_R08_07 && C('c8_feast') === 'raid',
+    giver: { map: 'hub_city', at: 'gate', dx: 60, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', need: () => !!F().boss_W_R08_07 && C('c8_feast') === 'raid',
       lines: [say('kagetsuna', '宵禁下了。天黑以後，誰都不准上街。'), say('kagetsuna', '……可是巡檢回報，城裡好像藏著一個鬼族的孩子。突襲那天跟大人走散的。'),
         say('kagetsuna', '巡檢找到他，會怎麼處理……我不想知道。蒼真，在巡檢之前找到他，送他回山上。'), night(1)] },
     steps: [{ t: 'gather', map: 'hub_city', text: '在宵禁的夜裡找鬼族的孩子', spots: [
@@ -51,29 +52,29 @@
         { at: [300, 612], label: '布街的布棚下', lines: [nar('（布棚底下縮著一個頭上長著小角的孩子，抱著膝蓋發抖。看到你，他把頭埋得更低了。）'),
           say('oni_child', '……不要殺我。我什麼都沒做……'), say('xue', '（小雪蹲下來，把自己的飯糰遞過去。）不會的。我們是來帶你回家的。'),
           say('oni_child', '……真的？'), say('soma', '真的。抓緊白丸的毛，我們從城牆的排水口出去。')] }] },
-      { t: 'talk', map: 'W_R08_01', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族的母親', text: '送孩子回楓谷宴里', lines: [say('oni_mother', '——阿角！'), nar('（孩子從白丸背上跳下來，撲進母親懷裡。）'),
+      { t: 'talk', map: 'W_R08_01', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族的母親', pid: 'oni_mother', text: '送孩子回楓谷宴里', lines: [say('oni_mother', '——阿角！'), nar('（孩子從白丸背上跳下來，撲進母親懷裡。）'),
         say('oni_mother', '……人類。是你們打上山的。'), say('oni_mother', '可是……也是你們把我的孩子送回來。'), say('oni_mother', '我不知道該恨你們，還是該謝謝你們。'),
         say('soma', '都可以。……下次，我們想用不一樣的方式見面。'), say('oni_child', '（孩子從母親背後探出頭。）……飯糰，很好吃。'), night(0)] }],
     done() { F().curfew8 = 1; } });
 
   /* ---------- 第 10 章：河童長者的海外親戚 ---------- */
   Q.add({ id: 'c10_s_kappa', ch: 10, title: '河童長者的海外親戚', desc: '漁港來了一隻說話很奇怪的河童。', reward: { exp: 400, gold: 300 },
-    giver: { map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', need: () => !!F().ch10,
+    giver: { map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', need: () => !!F().ch10,
       lines: [say('kappa_sea', '喀！你就是神社的人喀？'), say('kappa_sea', '我是海裡的河童，五十年前從河裡游出海的喀。'), say('kappa_sea', '我有個表哥，住在共岸那條河。脾氣很壞、皿很亮的那個喀。'),
         say('kappa_sea', '我想見他……可是海河童游不進淡水，一進去皿就會乾喀。能幫我帶句話嗎？'), say('xue', '皿很亮、脾氣很壞……是河童長者！')] },
-    steps: [{ t: 'talk', map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', text: '回共岸找河童長者', lines: [say('kappa_elder', '……海裡的河童？說話尾巴帶「喀」的？'), say('kappa_elder', '那個笨蛋，還活著啊。'),
+    steps: [{ t: 'talk', map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '回共岸找河童長者', lines: [say('kappa_elder', '……海裡的河童？說話尾巴帶「喀」的？'), say('kappa_elder', '那個笨蛋，還活著啊。'),
         nar('（河童長者轉過身，好一會兒都沒說話。）'), say('kappa_elder', '五十年前，河水乾了一整年。他說要去海裡找活路，我罵他是叛徒。'), say('kappa_elder', '……其實我只是捨不得。'),
         say('kappa_elder', '幫我把這個帶給他。'), nar('（河童長者從皿裡倒出一點清水，裝進竹筒。）'), say('kappa_elder', '共岸的河水。他小時候最愛在這裡泡皿。')] },
-      { t: 'talk', map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', text: '把河水交給海邊的河童', lines: [say('kappa_sea', '……這是，共岸的水喀？'),
+      { t: 'talk', map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', text: '把河水交給海邊的河童', lines: [say('kappa_sea', '……這是，共岸的水喀？'),
         nar('（他把竹筒裡的水倒在皿上，閉上眼睛。）'), say('kappa_sea', '……一模一樣。五十年了，還是一模一樣喀。'), say('kappa_sea', '表哥他……有說什麼嗎？'),
         say('soma', '他說，他只是捨不得。'), say('kappa_sea', '……笨表哥喀。'), say('kappa_sea', '告訴他，等打完仗，我游到河口等他。河口的水，一半淡一半鹹——剛好喀。')] }],
     done() { F().kappa10 = 1; } });
 
   /* ---------- 第 10 章：珊庭的人魚歌 ---------- */
   Q.add({ id: 'c10_s_mermaid', ch: 10, title: '珊庭的人魚歌', desc: '每到夜裡，三潮珊庭就傳來歌聲。', reward: { exp: 420, gold: 300 },
-    giver: { map: 'W_R10_01', at: 'center', dx: 180, u: 'n_migiwae', name: '汀江', need: () => !!F().ch10 && D('c10_m3'),
+    giver: { map: 'W_R10_01', at: 'center', dx: 180, u: 'n_migiwae', name: '汀江', pid: 'migiwae', need: () => !!F().ch10 && D('c10_m3'),
       lines: [say('migiwae', '這幾晚，珊庭那邊一直有人在唱歌。好聽是好聽，可是聽起來好難過。'), say('migiwae', '漁夫們不敢出海，說是海女在招人。……你能去看看嗎？')] },
-    steps: [{ t: 'choice', map: 'W_R10_05', at: 'center', dx: 160, name: '受傷的人魚', key: 'c10_mermaid', text: '去珊庭找唱歌的人', lines: [nar('（珊瑚礁之間，一個下半身是魚尾的少女靠在岩石上。尾鰭被漁網割開了一道傷口。）'),
+    steps: [{ t: 'choice', map: 'W_R10_05', at: 'center', dx: 160, name: '受傷的人魚', pid: 'mermaid', key: 'c10_mermaid', text: '去珊庭找唱歌的人', lines: [nar('（珊瑚礁之間，一個下半身是魚尾的少女靠在岩石上。尾鰭被漁網割開了一道傷口。）'),
         say('mermaid', '……陸上的人？別過來。'), say('shion', '（汐音蹲下來，輕輕握住她的手。）別怕。我是海神的巫女。'), say('mermaid', '巫女大人……我被漁網纏住，游不回深海了。'),
         say('mermaid', '我一直唱歌，想叫家人來找我。可是潮亂了，誰都聽不到。'), say('shion', '……我的母親，以前也是這樣唱歌的。在她離開海之前。')],
       opts: [{ label: '包好傷口，送她回海裡', v: 'sea', lines: [nar('（汐音用海草包好傷口，你們陪她游到珊庭的邊緣。）'), say('mermaid', '謝謝你們……我會告訴家人，陸上也有溫柔的人。'),
@@ -98,9 +99,9 @@
   /* ---------- 第 12 章：寄居地落成 ---------- */
   const peace = () => C('c8_feast') === 'peace';
   Q.add({ id: 'c12_s_home', ch: 12, title: '寄居地落成', desc: '曙火寄居地終於蓋好了，茂兵衛爺想辦一場落成禮。', reward: { exp: 480, gold: 360 },
-    giver: { map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', need: () => !!F().ch12 && D('c8_s_akebi'),
+    giver: { map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', need: () => !!F().ch12 && D('c8_s_akebi'),
       lines: [say('mohei', '蒼真，寄居地的最後一間屋子，昨天上樑了。'), say('mohei', '決戰之前，老夫想辦一場落成禮。……就當是給大家一個回來的理由。'), say('mohei', '門口還缺一塊匾。能幫老夫去城裡，請岩藏把匾送上來嗎？')] },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', text: '到城裡拿寄居地的匾', lines: [say('iwakura', '匾？早就刻好了！'), say('iwakura', '「曙火」兩個字，是小太寫的。那小子現在字寫得比我好。'), say('iwakura', '我扛上去。這種日子，我也想喝一杯。')] },
+    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '到城裡拿寄居地的匾', lines: [say('iwakura', '匾？早就刻好了！'), say('iwakura', '「曙火」兩個字，是小太寫的。那小子現在字寫得比我好。'), say('iwakura', '我扛上去。這種日子，我也想喝一杯。')] },
       { t: 'cut', map: 'T_akebi', lines: () => [nar('（匾額掛上門楣的時候，寄居地響起一陣歡呼。）'), say('mohei', '老夫活了七十年……'),
         say('mohei', '逃過赤鬼、逃過洪水、逃過戰火。每一次，都以為再也沒有家了。'), say('mohei', '可是你看——家，是可以重新蓋起來的。'),
         ...(peace() ? [nar('（篝火旁，酒吞帶著一群鬼族扛著酒桶上山來了。）'), say('shuten', '落成禮怎麼能沒有酒！今晚，人跟鬼，都不准先醉！'), say('gonroku', '屋樑的鐵釘，是我們鬼族打的。……以後漏雨了，找我。')]
@@ -110,7 +111,7 @@
 
   /* ---------- 第 12 章：鬼族的出陣式 ---------- */
   Q.add({ id: 'c12_s_march', ch: 12, title: '鬼族的出陣式', desc: '酒吞要在決戰前，辦一場鬼族的出陣式。', reward: { exp: 500, gold: 380 },
-    giver: { map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', need: () => !!F().ch12 && peace() && !!F().boss_W_R08_07,
+    giver: { map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', need: () => !!F().ch12 && peace() && !!F().boss_W_R08_07,
       lines: [say('oni_envoy', '酒吞大人有令：決戰之前，全鬼族在鬼宴會場集合。'), say('oni_envoy', '……他說，出陣式要有人類的見證人。他指名要你。')] },
     steps: [{ t: 'cut', map: 'W_R08_05', lines: () => [nar('（鬼宴會場站滿了鬼族。篝火燒得比天還亮，每一隻鬼都拿著武器，安靜得連一聲咳嗽都沒有。）'),
         say('shuten', '聽好了！'), say('shuten', '三百年來，鬼族被趕進山裡，被叫做怪物。我們也做過怪物會做的事——這我不否認。'),
@@ -136,7 +137,7 @@
     L.push(say('fumiya', D('hw8') ? '第十一章，我想好名字了——「名字」。黃泉裡你們沒有回頭；城門前，我念了二十四個名字，一個都沒漏。' : '第十一章，黃泉。你們走下去，又走了回來。一次都沒有回頭。'));
     return L; };
   Q.add({ id: 'c12_s_record', ch: 12, title: '神諭之地記', desc: '文也說，他的書只差最後一章了。', reward: { exp: 520, gold: 400 },
-    giver: { map: 'hub_city', at: 'center', dx: -140, dy: -10, u: 'n_fumiya', name: '文也', need: () => !!F().ch12 && D('c12_m2'),
+    giver: { map: 'hub_city', at: 'center', dx: -140, dy: -10, u: 'n_fumiya', name: '文也', pid: 'fumiya', need: () => !!F().ch12 && D('c12_m2'),
       lines: [say('fumiya', '蒼真，你有空嗎？'), say('fumiya', '我的書……《神諭之地記》，只差最後一章了。'), say('fumiya', '寫之前，我想把前面的唸給你聽一次。你幫我聽聽看，有沒有哪裡寫錯了。')] },
     steps: [{ t: 'cut', map: 'hub_city', lines: () => [...REC(), say('fumiya', '……就是這些。'),
       say('fumiya', '我寫的時候一直在想，為什麼你每次都選得這麼難。'), say('fumiya', '後來我懂了。不是你選得難，是這片土地上的事，本來就沒有簡單的。'),

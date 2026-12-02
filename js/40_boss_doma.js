@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 40_boss_doma.js
- * Version : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十二章章中頭目「道摩 → 魔化道摩」（立約殿 W_R12_04），一場兩形態，P3 原圖（面向右）。
@@ -130,8 +131,8 @@
     if (v.bind > 0) G.txt('縛', H.x, H.y - HH() * 1.45, 13, '#f0d070', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('doma', { name: '道摩', sub: '斷印御座', unit: 'b_doma', foes: SOL, hpK: 10, atkK: 1.5, nat: 1, dir: 'x', map: ['W_R12_04'],
-    actors: [{ id: N, name: '道摩', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.hide,
+  B.reg('doma', { name: '道摩', pid: 'doma', sub: '斷印御座', unit: 'b_doma', foes: SOL, hpK: 10, atkK: 1.5, nat: 1, dir: 'x', map: ['W_R12_04'],
+    actors: [{ id: N, name: '道摩', pid: 'doma', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.hide,
     init(enc) { enc.v = { ph: 1, cor: 0, corT: 0, cd: { summon: S(5) }, kids: [], blades: [], fields: [], anchors: null, tals: null, wheel: null, dom: null, bind: 0, waves: 0, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v, e = R(enc); for (const k of v.kids) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.blades = []; v.fields = []; v.anchors = null; v.tals = null; v.wheel = null; v.dom = null; v.bind = 0;
       if (e) { fx(e, 'domac_purification_fx', e.x, e.y - HH() * 0.8, { s: HH() * 2.4 / 202 }); G.UI.toast('魔化淨化了'); } },

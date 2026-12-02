@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/199_hwrside.js
- * 版本    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.303.0  (2026-12-02)
  * 說明    : 兩岸城復興・夥伴委託 8 條（重建期開放；只有加入過的夥伴才出現）。
  *           完成的委託記在 G.HWR3.SIDE，落成祭（hwr2）依完成的委託加夥伴台詞。
@@ -19,7 +20,7 @@
 
   /* ---------- 白丸：守夜的門 ---------- */
   add('shiro', { id: 'hwp_shiro', title: '復興・守夜的門', desc: '清理中的倉庫夜裡常被翻。景綱想請白丸守一晚城門。', done: gift({ iron: 10, bone: 10 }),
-    giver: { at: [810, 330], u: 'n_kagetsuna', name: '景綱', lines: () => [
+    giver: { at: [810, 330], u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', lines: () => [
       nar('（城門口。新門板還沒裝上，只用兩根木樁頂著。）'),
       say('kagetsuna', '劍士。這幾晚，倉庫一直被翻。'), say('kagetsuna', '米袋咬破了，釘子撒了一地。腳印……不像人，也不像狗。'),
       say('kagetsuna', '我的人白天搬瓦，晚上守不住。'), say('shiro', '……門的事，我來。'),
@@ -28,7 +29,7 @@
     steps: [
       { t: 'kill', at: [810, 360], n: 4, foes: ['gaki', 'chochin'], text: '守住城門（第一波）' },
       { t: 'kill', at: [700, 420], n: 4, foes: ['banditanuki', 'inugami'], text: '守住城門（第二波）' },
-      { t: 'talk', at: [810, 330], u: 'n_kagetsuna', name: '景綱', text: '天亮了，回報景綱', lines: () => [
+      { t: 'talk', at: [810, 330], u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', text: '天亮了，回報景綱', lines: () => [
         nar('（天快亮了。白丸趴在木樁下，耳朵還豎著。）'),
         say('kagetsuna', '……一整夜？'), 蒼('兩波。小妖跟一群狸，翻倉庫的是牠們。'),
         say('shiro', '還有一隻跑了。……下次會回來。我也會在。'),
@@ -40,7 +41,7 @@
 
   /* ---------- 颯：屋頂上的眼睛 ---------- */
   add('hayate', { id: 'hwp_hayate', title: '復興・屋頂上的眼睛', desc: '城裡還有沒回來的人。颯想從高處看清楚。', done: gift({ cloth: 10, jade: 4 }),
-    giver: { at: [600, 640], u: 'n_toma', name: '冬馬', lines: () => [
+    giver: { at: [600, 640], u: 'n_toma', name: '冬馬', pid: 'toma', lines: () => [
       say('toma', '劍士，名冊對不起來。'), say('toma', '城破那天走散的，有三戶到現在沒消息。神社沒有，第一章的村子也沒有。'),
       say('toma', '廢屋太多了，一間一間找，找到明年。'),
       say('hayate', '從下面找當然找不到。'), say('hayate', '城裡最高的四個地方，架上瞭望竿。我從上面看，哪裡有炊煙、哪裡有腳印，一眼就知道。'),
@@ -64,7 +65,7 @@
 
   /* ---------- 葛葉：狐火燈籠 ---------- */
   add('kuzuha', { id: 'hwp_kuzuha', title: '復興・狐火燈籠', desc: '工地晚上沒有燈，搬東西的人常常跌倒。葛葉說她有辦法。', done: gift({ ember: 8, cloth: 6 }),
-    giver: { at: [1000, 640], u: 'n_fumiya', name: '文也', lines: () => [
+    giver: { at: [1000, 640], u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: () => [
       say('fumiya', '蒼真大哥，昨晚又有人從鷹架上摔下來了。'), say('fumiya', '不能點火。燈油也不夠，而且到處都是木頭，一燒就完了。'),
       say('kuzuha', '那就點不會燒的火。'), say('fumiya', '……有這種火？'),
       say('kuzuha', '（指尖亮起一點青白的光）狐火。照得到，燒不到。'), say('kuzuha', '不過要裝在燈籠裡，不然被風吹散。'),
@@ -77,7 +78,7 @@
         { at: [1160, 640], lines: [nar('（米倉前。）'), say('kuzuha', '這盞亮一點，搬米的人眼睛不好。')] },
         { at: [1300, 560], lines: [nar('（碼頭的木棧。燈影落在水上。）')] },
         { at: [820, 760], lines: [nar('（街口。）'), say('kuzuha', '……還剩一盞。')] }] },
-      { t: 'talk', at: [520, 720], u: 'n_yuzukichi', name: '柚吉', text: '最後一盞燈籠', lines: () => [
+      { t: 'talk', at: [520, 720], u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', text: '最後一盞燈籠', lines: () => [
         say('kuzuha', '最後一盞，不掛工地。'), 蒼('那掛哪？'), say('kuzuha', '那孩子家門口。'),
         say('yuzukichi', '（抱著小黑跑出來）狐狸姊姊！'), say('yuzukichi', '婆婆說，晚上門口要留燈，不然出去的人找不到路回來。'),
         say('yuzukichi', '可是我們家的燈，城破那天燒掉了。'),
@@ -88,7 +89,7 @@
 
   /* ---------- 茨木：鬼的力氣 ---------- */
   add('ibaraki', { id: 'hwp_ibaraki', title: '復興・鬼的力氣', desc: '奉行所的大樑，十個人抬不動。權六說：叫茨木來。', done: gift({ iron: 12, bone: 8 }),
-    giver: { at: [900, 560], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', lines: () => [
+    giver: { at: [900, 560], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', lines: () => [
       say('gonroku', '劍士。奉行所的主樑，是整棵檜木。'), say('gonroku', '十個足輕抬，抬到一半就放下了。再抬，會有人斷腰。'),
       say('gonroku', '……叫茨木來。'), say('ibaraki', '我聽到了。'),
       say('ibaraki', '鬼抬樑，人在旁邊看。你們不怕？'),
@@ -101,7 +102,7 @@
         say('ibaraki', '（彎腰，雙手扣住樑頭）蒼真，另一頭。'), 蒼('一、二——'),
         nar('（檜木離開地面。鷹架嘎吱一聲，樑穩穩落進榫口。）'),
         say('gonroku', '……好。一寸不差。'), nar('（沒有人說話。過了一會兒，有人開始拍手。）')] },
-      { t: 'talk', at: [700, 700], u: 'n_umeno', name: '梅乃婆婆', text: '梅乃婆婆在叫你們', lines: () => [
+      { t: 'talk', at: [700, 700], u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', text: '梅乃婆婆在叫你們', lines: () => [
         say('umeno', '（端著托盤）兩位，辛苦了。'), say('umeno', '來，喝茶。鬼姑娘，你的杯子大一點。'),
         say('ibaraki', '……我？'), say('umeno', '扛了那麼重的東西，口不渴嗎？'),
         say('ibaraki', '（接過茶，喝了一口）……燙。'), say('umeno', '燙才好。冷茶是給客人的。'),
@@ -122,7 +123,7 @@
         { at: [1340, 620], lines: [nar('（燒黑的橋板卡在石縫裡。拉出來了。）')] },
         { at: [1460, 700], lines: [nar('（半沉的小船。蒼真把它推回岸邊。）'), say('shion', '這艘還能用。……留著。')] },
         { at: [1380, 800], lines: [nar('（一扇門板，上面還貼著褪色的門神。）'), say('shion', '……有人家的門。曬乾了送去給文也，他會知道是誰家的。')] }] },
-      { t: 'talk', at: [1395, 740], name: '河童大將', text: '大潮那晚，到碼頭找河童大將', lines: () => [
+      { t: 'talk', at: [1395, 740], name: '河童大將', pid: 'kappa_general', text: '大潮那晚，到碼頭找河童大將', lines: () => [
         nar('（十五的夜。月亮很大，河水一直漲到碼頭的石階。）'),
         say('kappa_general', '人類的祭司！水門的繩子，我們抓好了！'), say('shion', '再等一下。……潮還在來。'),
         nar('（汐音閉上眼睛。水聲變了，從嘩嘩變成很低的轟鳴。）'), say('shion', '——現在！'),
@@ -133,12 +134,12 @@
 
   /* ---------- 源賴光（隱藏）：斬鬼者的木刀 ---------- */
   add('yorimitsu', { id: 'hwp_yorimitsu', title: '復興・斬鬼者的木刀', desc: '私塾舊址前，孩子們拿著樹枝揮來揮去。', done: gift({ iron: 8, jade: 4 }),
-    giver: { at: [440, 520], u: 'n_p_kinu', name: '阿絹', lines: () => [
+    giver: { at: [440, 520], u: 'n_p_kinu', name: '阿絹', pid: 'okinu', lines: () => [
       say('okinu', '劍士大人，那些孩子……天天拿樹枝在私塾前面打。'), say('okinu', '說要學打鬼。我說不動他們。'),
       say('yorimitsu', '（看著孩子們）握法全錯了。'), say('okinu', '您是……'), say('yorimitsu', '源賴光。……教一點就好。'),
       say('yorimitsu', '蒼真，去找權六削幾把木刀。要輕的。')] },
     steps: [
-      { t: 'talk', at: [900, 560], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', text: '請權六削木刀', lines: () => [
+      { t: 'talk', at: [900, 560], u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '請權六削木刀', lines: () => [
         say('gonroku', '木刀？給孩子的？'), say('gonroku', '（從木料堆抽出一根白橡木）……這個夠十把。'),
         say('gonroku', '源賴光要教？那個斬鬼的？'), say('gonroku', '（笑了一聲）也好。讓他教。')] },
       { t: 'look', at: [440, 560], label: '私塾舊址', text: '把木刀帶回私塾舊址', lines: () => [
@@ -155,7 +156,7 @@
 
   /* ---------- 建御雷（隱藏）：落雷之後 ---------- */
   add('takemikazuchi', { id: 'hwp_take', title: '復興・落雷之後', desc: '城裡的樹，在戰火裡都燒斷了。建御雷站在一截焦黑的樹樁前。', done: gift({ jade: 6, ember: 6 }),
-    giver: { at: [760, 520], u: 'n_hoan', name: '蓬庵', lines: () => [
+    giver: { at: [760, 520], u: 'n_hoan', name: '蓬庵', pid: 'hoan', lines: () => [
       say('hoan', '那些樹……以前夏天，街上的人都在樹下躲太陽。'), say('hoan', '現在藥鋪門口連一片樹蔭都沒有。'),
       say('takemikazuchi', '（摸著焦黑的樹樁）這一棵，是我劈的。'), 蒼('那是道摩軍攻城的時候——'),
       say('takemikazuchi', '是我的雷。不管是誰叫的，雷是我的。'), say('takemikazuchi', '我劈的樹，我來種。'),
@@ -165,7 +166,7 @@
         { at: [700, 560], lines: [nar('（藥鋪門口。小雷獸用爪子刨土，刨得到處都是。）'), say('takemikazuchi', '……夠深了。別刨了。')] },
         { at: [480, 660], lines: [nar('（私塾舊址旁。建御雷用手掌壓實了土。）')] },
         { at: [1080, 700], lines: [nar('（運河邊的石階上方。）'), say('takemikazuchi', '這裡風大。長出來會歪。……歪也沒關係。')] }] },
-      { t: 'talk', at: [760, 520], u: 'n_hoan', name: '蓬庵', text: '回報蓬庵', lines: () => [
+      { t: 'talk', at: [760, 520], u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: () => [
         say('hoan', '三棵都種好了？'), say('takemikazuchi', '雷劈過的地，土是熱的。樹會長得快。'),
         say('hoan', '神明也懂種樹？'), say('takemikazuchi', '劈了三千年的樹。……總要學會一件相反的事。'),
         nar('（那天晚上下了一點小雨。沒有雷。）'), say('takemikazuchi', '十年後，這裡會有樹蔭。'), say('takemikazuchi', '到時候，我再來看。')] }] },

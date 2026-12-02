@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
  * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.284.0  (2026-12-01)　戰鬥類世界事件在安全區：所有人直接消失（含店家、任務人物、住民），事件結束且沒有敵人 3 秒後才回來，不淡入
@@ -33,19 +34,23 @@
   function same(a, b) { if (!a || !b) return false; if (a === b) return true; const x = core(a), y = core(b); if (x === y) return true;
     const [s, l] = x.length <= y.length ? [x, y] : [y, x]; return s.length >= 2 && (l.endsWith(s) || l.startsWith(s)); }
   const human = n => n && !n.an && n.x > -999;
-  const findHere = name => AM.list.find(n => human(n) && same(n.name, name));
+  /* r3.307.4：同一個人＝人物編號相同；沒有編號的才比名字 */
+  const pidOf = o => o && (o.pid || (G.ID && G.ID.NM[o.name]) || null);
+  const samePer = (n, name, pid) => { const a = pidOf(n), b = pid || (G.ID && G.ID.NM[name]) || null; return a && b ? a === b : same(n.name, name); };
+  const findHere = (name, pid) => AM.list.find(n => human(n) && samePer(n, name, pid));
   /* ---------- 1. 加人時借用同名者 ---------- */
   const add0 = AM.add.bind(AM), rm0 = AM.remove.bind(AM), pend = {};
-  const story = name => G.NPC.find(o => o.npc && !o.stg && o.x > -999 && same(o.name, name));   // r3.141.0：劇情專用人物（小雪、阿松、權爺、小太、鐵心）
+  const story = (name, pid) => G.NPC.find(o => o.npc && !o.stg && o.x > -999 && samePer(o, name, pid));   // r3.141.0：劇情專用人物（小雪、阿松、權爺、小太、鐵心）
   AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && o.follow)) return add0(u, x, y, o).then(n => { if (n) n.qnew = 1; return n; });
-    if (o && o.onTalk && story(name)) return Promise.resolve(null);   /* 同圖已有這位劇情人物 → 不另生（任務記號由 sync 移到他身上） */
+    const pid = o.pid || (G.ID && G.ID.NM[name]) || null;
+    if (o && o.onTalk && story(name, pid)) return Promise.resolve(null);   /* 同圖已有這位劇情人物 → 不另生（任務記號由 sync 移到他身上） */
     const k = SC.id + '|' + core(name), prev = pend[k] || Promise.resolve();
-    const p = prev.then(() => { const ex = findHere(name); if (ex) { attach(ex, o); return ex; } return add0(u, x, y, o).then(n => { if (n) { n.qnew = 1; if (o.onTalk) n.onTalk = () => talk(n); } return n; }); });
+    const p = prev.then(() => { const ex = findHere(name, pid); if (ex) { attach(ex, o); if (pid && !ex.pid) ex.pid = pid; return ex; } return add0(u, x, y, o).then(n => { if (n) { n.qnew = 1; if (pid) n.pid = pid; if (o.onTalk) n.onTalk = () => talk(n); } return n; }); });
     pend[k] = p.catch(() => 0); return p; };
   function attach(n, o) { n.hold = true; if (o.pace && !n.pace) { n.pace = 1; n.px = n.x; n.py = n.y; }   /* r3.151.3：借用的路人也在原地附近小走動 */ if (n.st === 'walk' && !o.onArrive) n.st = 'idle'; if (o.onTalk) n.onTalk = () => talk(n); if (o.onArrive) n.onArrive = o.onArrive; n.borrowed = (n.borrowed || 0) + 1; }
   AM.remove = function (n) { if (n && n.keep) return; if (n && !n.qnew && n.amb) { n.borrowed = Math.max(0, (n.borrowed || 1) - 1); return; } return rm0(n); };   // 借來的路人不收掉
   /* ---------- 2. 委託選單 ---------- */
-  const marksOf = n => { const out = []; for (const m of Q.marks) { if (!m.q || !(m.x > -999) || !m.run) continue; if (m.n === n || (same(m.label, n.name) && Math.hypot(m.x - n.x, m.y - n.y) < 140)) if (!out.some(o => o.q === m.q)) out.push(m); } return out; };
+  const marksOf = n => { const out = []; for (const m of Q.marks) { if (!m.q || !(m.x > -999) || !m.run) continue; if (m.n === n || ((m.pid && pidOf(n) ? m.pid === pidOf(n) : same(m.label, n.name)) && Math.hypot(m.x - n.x, m.y - n.y) < 140)) if (!out.some(o => o.q === m.q)) out.push(m); } return out; };
   function chat(n) { const P = G.AMB && G.STORY && G.HUB ? Math.min(13, G.HUB.cur()) : 1, pool = ((D && D.ROLE[n.role]) || []).filter(l => P >= l[0] && P <= l[1]).map(l => l[2]);
     if (!pool.length) return [{ who: n.name, text: '……（點點頭）' }]; const t = pool[(n.li = (n.li || Math.floor(Math.random() * pool.length)) + 1) % pool.length];
     return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s }); }
@@ -59,17 +64,17 @@
     const g = (D && D.GREET[n.role]) || ['有什麼事？']; G.DLG.start([{ who: n.name, text: g[Math.floor(Math.random() * g.length)] }, { choice: C }]); }
   /* ---------- 3. 每 20 幀：合併同名、歸還借用 ---------- */
   function sync() { if (!SC.id || SC.trans) return;
-    for (const m of Q.marks) { if (m.n || m.st || !m.q || !(m.x > -999) || !m.run) continue; const s = story(m.label); if (s && Math.hypot(m.x - s.x, m.y - s.y) > 8) { m.x = s.x; m.y = s.y; } }   // r3.141.0：記號移到劇情人物身上
+    for (const m of Q.marks) { if (m.n || m.st || !m.q || !(m.x > -999) || !m.run) continue; const s = story(m.label, m.pid); if (s && Math.hypot(m.x - s.x, m.y - s.y) > 8) { m.x = s.x; m.y = s.y; } }   // r3.141.0：記號移到劇情人物身上
     if (new Set(G.NPC).size !== G.NPC.length) G.NPC = [...new Set(G.NPC)];   // 同一物件放兩次
     const H = G.NPC.filter(o => o.amb && human(o) && !o.noMerge), seen = [];   /* r3.127.2：noMerge＝事件裡的同名群眾（救援士兵）不合併 */
-    for (const n of H) { const k = seen.find(o => same(o.name, n.name)); if (!k) { seen.push(n); continue; }
+    for (const n of H) { const k = seen.find(o => samePer(o, n.name, pidOf(n))); if (!k) { seen.push(n); continue; }
       const keep = k.qnew && !n.qnew ? n : k, dup = keep === k ? n : k; if (dup.qnew && !keep.qnew) { keep.x = dup.x; keep.y = dup.y; }   // 留下原本的路人，站到任務位置
       for (const m of Q.marks) if (m.n === dup) m.n = keep; if (G.STAGE) for (const o of G.STAGE.on) if (o.a === dup) o.a = keep;
       if (dup.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } if (dup.pace && !keep.pace) { keep.pace = 1; keep.px = keep.x; keep.py = keep.y; }   /* r3.151.3：合併後保留原地小走動 */ if (dup.onArrive && !keep.onArrive) keep.onArrive = dup.onArrive;
       rm0(dup); if (keep !== k) seen[seen.indexOf(k)] = keep; }
     // 立繪／劇情演員（不在路人名單裡的）同名重複
     const S = G.NPC.filter(o => o.anim && !o.amb && o.x > -999 && !(G.PARTY && G.PARTY.list.includes(o))), ss = [];
-    for (const o of S) { const k = ss.find(x => same(x.name, o.name)); if (!k) { ss.push(o); continue; } for (const m of Q.marks) if (m.st === o) { m.st = k; m.x = k.x; m.y = k.y; }   /* r3.141.0：記號跟著留下的那位（原本留在原地沒人） */ if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = k; G.NPC = G.NPC.filter(x => x !== o); }
+    for (const o of S) { const k = ss.find(x => samePer(x, o.name, pidOf(o))); if (!k) { ss.push(o); continue; } for (const m of Q.marks) if (m.st === o) { m.st = k; m.x = k.x; m.y = k.y; }   /* r3.141.0：記號跟著留下的那位（原本留在原地沒人） */ if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = k; G.NPC = G.NPC.filter(x => x !== o); }
     // 任務已不需要的借用路人：恢復走動
     for (const n of H) if (n.fer && n.ferTalk && n.onTalk !== n.ferTalk && !marksOf(n).length) n.onTalk = n.ferTalk;   /* 時雨：任務借用結束後恢復原本選單 */
     for (const n of H) if (!n.qnew && !n.fer && n.onTalk && !marksOf(n).length && !(G.STAGE && G.STAGE.on.some(o => o.a === n))) { n.onTalk = null; n.hold = false; n.borrowed = 0; } }
@@ -124,7 +129,7 @@
       if (near) { n._fzT = 120; if (n.evOff !== 2) { n.evOff = 2; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } }
       else if (n.evOff === 2 && (n._fzT -= 15) <= 0) { n.evOff = 0; n.hold = n.hold0; } } }
   function markSync() { const H = G.HUB, off = G.NPC.filter(n => n.evOff), all = quietT > 0;
-    const hit = m => all ? (m.q || m.kind === 'talk' || (m.n && m.n.evOff) || off.some(n => same(m.label, n.name) && Math.hypot(m.x - n.x, m.y - n.y) < 160)) : ((m.n && m.n.evOff) || off.some(n => same(m.label, n.name) && Math.hypot(m.x - n.x, m.y - n.y) < 160));
+    const hit = m => all ? (m.q || m.kind === 'talk' || (m.n && m.n.evOff) || off.some(n => (m.pid && pidOf(n) ? m.pid === pidOf(n) : same(m.label, n.name)) && Math.hypot(m.x - n.x, m.y - n.y) < 160)) : ((m.n && m.n.evOff) || off.some(n => (m.pid && pidOf(n) ? m.pid === pidOf(n) : same(m.label, n.name)) && Math.hypot(m.x - n.x, m.y - n.y) < 160));
     if (H && H.marks) for (const m of H.marks) { const h = !!hit(m); if (h && !m._eh) { m._eh = 1; m._eh0 = !!m.hide; m.hide = 1; } else if (!h && m._eh) { m.hide = m._eh0 || undefined; delete m._eh; delete m._eh0; } }
     for (const m of Q.marks) { const h = !!hit(m); if (h && !m._eh) { m._eh = 1; m._eh0 = !!m.hide; m.hide = 1; } else if (!h && m._eh) { m.hide = m._eh0 || undefined; delete m._eh; delete m._eh0; } }
     if (off.length) { AM.bubs = AM.bubs.filter(b => !(b.n && b.n.evOff)); const L = G.NPCLIFE; if (L && L.cur && (all || (L.cur.who || []).some(n => n && n.evOff))) { for (const n of L.cur.who || []) if (n) { n.talkTo = null; n.speaking = false; } L.cur = null; L.bub = null; } }

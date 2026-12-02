@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 119_banter2.js
- * Version : r3.84.0  (2026-11-25)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.84.0  (2026-11-25)
  * 變更    : r3.84.0 新增。第 2 批：夥伴對話＋D5。
  *           夥伴雙人對話：原本只在「18 秒完全不操作」且 30% 才觸發，實際遊玩幾乎看不到 → 改成：
  *             進入地圖（安全區或場上沒有敵人）約 6 秒後 55%、清場後約 2 秒 45%、安全區走動每 60～90 秒一次；戰鬥中不插話、對話／選單／過場時不插話。
@@ -18,7 +19,7 @@
   const im0 = VX.impact; VX.impact = function () { const h0 = G.hitstop || 0, chain = G.t - hsT < 14; const r = im0.apply(this, arguments);
     if ((G.hitstop || 0) > h0) { if (chain) G.hitstop = Math.max(h0, Math.min(G.hitstop, h0 + 2)); else hsT = G.t; } return r; };
   /* ---------- 夥伴雙人對話 ---------- */
-  const HERO = 'soma'; B.L[HERO] = B.L[HERO] || { face: 'face_soma', name: '蒼真' };
+  const HERO = 'soma'; B.L[HERO] = B.L[HERO] || { face: 'face_soma', name: '蒼真', pid: 'soma' };
   const F = () => G.SAVE.data.flags, joined = id => id === 'shiro' ? !!F().shiroJoin : !!F()['join_' + id];
   const party = () => (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []).filter(id => id && joined(id) && B.L[id]);
   const busy = () => G.mode !== 'play' || B.cur || (B.queue && B.queue.length) || G.DLG.active() || (G.MENU && G.MENU.open) || (G.STORY && G.STORY.cut) || G.SC.trans;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 39_boss_ibaraki.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第五章章中頭目「茨木童子」（雙井水橋 W_R05_03，鬼王戰前一張），P3 原圖（面向右）。
  *           ‧ 原圖尺寸不一：攻擊類片段（爪／投擲／跳／拍）已在圖集放大 1.82 倍、倒地 1.35、斷臂受傷／拍地 1.25；斷臂 0.5、老婦 0.72。
@@ -156,8 +157,8 @@
     if (v.dis) { const q = 1 - v.dis.t / v.dis.life; G.txt('老婦之計 ' + Math.ceil(q * 6), H.x, H.y - HH() * 1.5, 12, '#ffd76a', 'center'); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
-  B.reg('ibaraki', { name: '茨木童子', sub: '羅城門之鬼', unit: 'b_ibaraki', hpK: 9, atkK: 1.4, nat: 1, dir: 'right3q', brk: 'arm_missing', map: ['W_R05_03'],
-    actors: [{ id: N, name: '茨木童子', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
+  B.reg('ibaraki', { name: '茨木童子', pid: 'ibaraki', sub: '羅城門之鬼', unit: 'b_ibaraki', hpK: 9, atkK: 1.4, nat: 1, dir: 'right3q', brk: 'arm_missing', map: ['W_R05_03'],
+    actors: [{ id: N, name: '茨木童子', pid: 'ibaraki', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.arm || e.fake) { if (e.st === 'hurt') e.st = 'walk'; return true; } return false; },
     init(enc) { const e = R(enc);
       if (SC.room(e.x, e.y) < 5) { const p = SC.snap(SC.def.w * 0.8, e.y, 'open', 500); if (p) { e.x = p[0]; e.y = p[1]; } }   // 雙井水橋中央是水：移到右側空地開打

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 27_boss_kappa.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
  * 變更    : r3.8.1 新增。第二章頭目「河童大將」（河灣小徑 W_R02_06），P3 原圖（原圖面向右）。
@@ -164,8 +165,8 @@
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center');
   }
 
-  B.reg('kappa', { name: '河童大將', sub: '河灣小徑之主', unit: 'b_kappa', foes: ['aokappa', 'akakappa'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'dish_broken', map: ['W_R02_06'],
-    actors: [{ id: N, name: '河童大將', size: 1.6, moves: [] }], mv: MV, director, drawUnder, drawOver,
+  B.reg('kappa', { name: '河童大將', pid: 'kappa_general', sub: '河灣小徑之主', unit: 'b_kappa', foes: ['aokappa', 'akakappa'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'dish_broken', map: ['W_R02_06'],
+    actors: [{ id: N, name: '河童大將', pid: 'kappa_general', size: 1.6, moves: [] }], mv: MV, director, drawUnder, drawOver,
     finish(enc) { for (const k of enc.v.minions) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } enc.v.water = null; enc.v.ring = null; },
     init(enc) { const e = enc.units[0]; e.dish = e.hpMax * 0.1; enc.v = { ph: 1, cd: {}, jets: [], cols: [], minions: [], water: null, aura: null, ring: null, t: 0, midY: e.y }; enc.cd = S(1.2); },
     onDamage(e, d, big) {

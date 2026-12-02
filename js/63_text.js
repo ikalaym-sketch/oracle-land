@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
  * 舊版    : r3.280.0  (2026-12-01)　跟隊插話只留最相關的一位（連續兩句以上依專長、本章主場挑一句；鳥居送行不刪）
  * 舊版    : r3.266.0  (2026-11-30)　任務台詞依步驟原本位置套用：第 5 章判案、第 7 章海崖名單與渡口、第 8 章宴席、第 9 章本尊戰後、第 10 章開箱不再掛錯步驟
@@ -97,7 +98,7 @@
   let xeN = null;
   const xeSpot = () => { const n = xeStand(); if (!n) return null; return (G.SC.snap && G.SC.snap(n[0] - 110, n[1] - 30, 'open', 120)) || [n[0] - 110, n[1] - 30]; };
   function xePlace() { if (G.SC.id !== 'hub_mountain' || !xePend() || busyQ('hub_mountain')) return; const p = xeSpot(); if (!p) return;
-    if (!xeN || !G.NPC.includes(xeN)) { xeN = { npc: 'xue', xe: 1, name: '小雪', x: p[0], y: p[1], face: 1, keep: 1 }; G.NPC.push(xeN); }
+    if (!xeN || !G.NPC.includes(xeN)) { xeN = { npc: 'xue', xe: 1, name: '小雪', pid: 'xue', x: p[0], y: p[1], face: 1, keep: 1 }; G.NPC.push(xeN); }
     if (!G.HUB.marks.some(m => m.id === 'xue_end')) G.HUB.marks.push({ id: 'xue_end', n: xeN, x: xeN.x, y: xeN.y, label: xePend().c >= 11 ? '小雪・說說話' : '小雪・封印檢查', kind: 'talk', main: true, run: xeRun }); }
   let XB = 0;
   function xeRun() { const p = xePend(); if (!p || G.DLG.list) return; F()['xe_' + p.c] = 1; G.SAVE.markDirty(); XB = 1; const X = G.XUE, sn = xeStand();

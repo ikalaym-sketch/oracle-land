@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 34_boss_shuten.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 新增。第八章頭目「酒吞童子」（第八章頭目地圖 W_R08_07），P3 原圖（面向右）。
  *           ‧ 場上酒桶 4 個（三階再補 2 個，同時最多 4）：酒吞會走去喝酒（回 2% 血、醉 8 秒出招變快，共 3 次）；
@@ -135,8 +136,8 @@
     if (v.drunkT > 0 && G.t % 40 < 24) G.txt('醉', e.x + 18, e.y - HH() * e.size * 1.1, 11, '#f3c060', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
-  B.reg('shuten', { name: '酒吞童子', sub: '大江山之主', unit: 'b_shuten', foes: ['kurooni', 'shirooni', 'kioni', 'midorioni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R08_07'],
-    actors: [{ id: N, name: '酒吞童子', size: 1.4, moves: [] }], mv: MV, director, drawUnder, drawOver,
+  B.reg('shuten', { name: '酒吞童子', pid: 'shuten', sub: '大江山之主', unit: 'b_shuten', foes: ['kurooni', 'shirooni', 'kioni', 'midorioni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R08_07'],
+    actors: [{ id: N, name: '酒吞童子', pid: 'shuten', size: 1.4, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: { drink: S(5) }, barrels: [], cups: [], pud: [], mists: [], fans: [], flames: [], minions: [], jar: null, poisonHeld: 0, heal: 3, reserve: 2, waves: 0, drunkT: 0, t: 0 };
       for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.6, p = SC.snap(e.x + Math.cos(a) * HH() * 3.4, e.y + Math.sin(a) * HH() * 1.5, 'open', 160); if (p) v.barrels.push({ x: p[0], y: p[1], br: 0, t: 0 }); }
       enc.cd = S(1.2); },

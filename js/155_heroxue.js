@@ -1,6 +1,7 @@
 /* =====================================================================
  * 155_heroxue.js
- * 版本    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 舊版    : r3.241.0  (2026-11-28)　r3.241.0：主角後日談不再出現在「小雪留下守封印」的暴雨結局
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
@@ -26,7 +27,7 @@
 
   /* ================= 蒼真的故事 ================= */
   Q.add({ id: 'hs_1', ch: 3, title: '刀鍔的紋', desc: '藥路聚落的鍛冶鐵心，說想看看你的刀。', reward: { exp: 300, gold: 200 },
-    giver: { map: 'W_R01_01', at: 'center', dx: 260, u: 'n_t_human_elder', name: '鐵心', need: () => !!F().boss_W_R03_05,
+    giver: { map: 'W_R01_01', at: 'center', dx: 260, u: 'n_t_human_elder', name: '鐵心', pid: 'smith', need: () => !!F().boss_W_R03_05,
       lines: [say('smith', '蒼真，你那把刀，借我看一眼。'), say('smith', '……從你第一次來聚落，我就一直很在意。')] },
     steps: [{ t: 'cut', map: 'W_R01_01', lines: [nar('（鐵心把刀放在膝上，用拇指慢慢擦過刀鍔。鍔上刻著一圈很淡的紋，像雪花，又像六片葉子。）'),
       say('smith', '這是神社的守護紋。'), say('smith', '我師父的師父說過，三百年前，神社有一位專門保護巫女的劍士。這個紋，只有他能用。'),
@@ -35,14 +36,14 @@
     done() { F().hs1 = 1; } });
   Q.add({ id: 'hs_2', ch: 6, title: '沒能守住她的刀', desc: '須佐之男一直盯著你的刀看。', reward: { exp: 360, gold: 240 },
     need: () => D('hs_1') && !!F().boss_W_R06_07,
-    steps: [{ t: 'talk', map: 'W_R06_07', at: 'center', dx: 180, name: '須佐之男', text: '去問須佐之男為什麼看著你的刀', lines: [say('susanoo', '……那把刀。'), say('susanoo', '我見過。三百年前，在神社的台座前。'),
+    steps: [{ t: 'talk', map: 'W_R06_07', at: 'center', dx: 180, name: '須佐之男', pid: 'susanoo', text: '去問須佐之男為什麼看著你的刀', lines: [say('susanoo', '……那把刀。'), say('susanoo', '我見過。三百年前，在神社的台座前。'),
       say('susanoo', '握著它的人跪在地上，刀尖插進石板裡。他沒有哭，只是一直跪著，從晚上跪到天亮。'), say('susanoo', '那把刀，沒能守住她。'),
       say('soma', '（蒼真握緊了刀柄，說不出話。）'), say('susanoo', '你為什麼要流浪？'), say('soma', '我不知道。只是覺得……要一直走，才不會錯過什麼。'),
       say('susanoo', '你的祖先也是這樣想的。所以他那天晚上，在山下的村子裡幫人趕妖怪。'), say('susanoo', '等他趕回來的時候，一切都結束了。'), say('xue', '（小雪悄悄拉住了你的袖子。）')] }],
     done() { F().hs2 = 1; } });
   Q.add({ id: 'hs_3', ch: 9, title: '那晚的劍士', desc: '白丸說，他想起了一件事。', reward: { exp: 400, gold: 260 },
     need: () => D('hs_2') && D('dm_mem4'),
-    steps: [{ t: 'talk', map: 'hub_shrine', at: 'shiro_stand', name: '白丸', text: '回神社聽白丸說話', lines: [say('shiro', '蒼真。道摩的記憶裡，那個跪在台座前的劍士——你也看到了吧。'),
+    steps: [{ t: 'talk', map: 'hub_shrine', at: 'shiro_stand', name: '白丸', pid: 'shiro', text: '回神社聽白丸說話', lines: [say('shiro', '蒼真。道摩的記憶裡，那個跪在台座前的劍士——你也看到了吧。'),
       say('shiro', '我那時候還是隻小狗，什麼都不懂。只記得他身上的味道。鐵、雨水、還有一點點山裡的松脂。'), say('shiro', '你第一天走進神社的時候，我就聞到了。'),
       say('shiro', '……所以我一開始對你很兇。我以為，又是一個會趕不上的人。'), say('soma', '那現在呢？'), say('shiro', '……現在，你走在小雪前面。不是後面。'),
       say('道摩的聲音', '（風裡，好像有人低聲說了一句。）……你是他的後人。那晚，他也沒趕上。')] }],
@@ -57,7 +58,7 @@
     done() { F().hs4 = 1; } });
   Q.add({ id: 'hs_5', ch: 12, title: '刀的名字', desc: '決戰前，小雪問你一件事。', reward: { exp: 520, gold: 360 },
     need: () => D('hs_4') && !!F().ch12 && D('c12_m2'),
-    steps: [{ t: 'choice', map: 'hub_shrine', at: 'xue_stand', name: '小雪', key: 'hs_stay', text: '回神社找小雪', lines: () => [say('xue', '蒼真……打完這一仗，你要去哪裡？'),
+    steps: [{ t: 'choice', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', key: 'hs_stay', text: '回神社找小雪', lines: () => [say('xue', '蒼真……打完這一仗，你要去哪裡？'),
       ...(C('xs_3') === 'true' ? [say('xue', '你上次說了真心話。所以這次，我也想聽真心話。')] : C('xs_3') === 'joke' ? [say('xue', '上次你開玩笑帶過去了。……這次，不准開玩笑喔。')] : []),
       say('xue', '你的祖先說，要留下來。可是你是你，不是他。')],
       opts: [{ label: '留在神社', v: 'stay', lines: [say('soma', '我留下來。不是因為家訓，是因為我想。'), say('xue', '……嗯。'), say('xue', '那這把刀，也要有個新名字。不能一直叫「無銘」。'), say('xue', '叫「雪守」好不好？守著雪的刀。')] },
@@ -66,7 +67,7 @@
 
   /* ================= 小雪的故事 ================= */
   Q.add({ id: 'xs_1', ch: 2, title: '失敗的料理', desc: '神社的廚房冒出了黑煙。', reward: { exp: 220 },
-    giver: { map: 'hub_shrine', at: 'xue_stand', name: '小雪', need: () => XL() >= 1 && !!F().ch2,
+    giver: { map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', need: () => XL() >= 1 && !!F().ch2,
       lines: [say('xue', '啊、蒼真！你、你來得正好……也不太好……'), say('xue', '我想說大家每天都很辛苦，想做一點好吃的……'), nar('（小雪端出一盤黑色的、勉強看得出是飯糰的東西。）'), say('xue', '……可以幫我試吃嗎？')] },
     steps: [{ t: 'cut', map: 'hub_shrine', lines: [nar('（你咬了一口。外面焦得像炭，裡面的米卻是生的。）'), say('xue', '……怎麼樣？'),
       say('soma', '……鹽放得剛剛好。'), say('xue', '你騙人！你的臉在抽筋！'), say('shiro', '……米要先泡水。火要小。還有，不要一直掀鍋蓋看。'), say('xue', '白丸你會做飯？'),
@@ -81,7 +82,7 @@
     done() { F().xs2 = 1; } });
   Q.add({ id: 'xs_3', ch: 9, title: '如果我不是器', desc: '小雪說，有一件事一直想問你。', reward: { exp: 380 },
     need: () => D('xs_2') && XL() >= 3 && !!F().boss_BG_R09_TS01,
-    steps: [{ t: 'choice', map: 'hub_shrine', at: 'xue_stand', name: '小雪', key: 'xs_3', text: '回神社找小雪', lines: [say('xue', '蒼真。我的手……最近透明得越來越久了。'),
+    steps: [{ t: 'choice', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', key: 'xs_3', text: '回神社找小雪', lines: [say('xue', '蒼真。我的手……最近透明得越來越久了。'),
       say('xue', '我一直假裝沒事。因為大家都很努力，我不想讓大家擔心。'), say('xue', '可是今天，我想問一個很任性的問題。'), say('xue', '如果我不是守珠者……你還會留在神社嗎？')],
       opts: [{ label: '（說真心話）會。我留下來，不是因為妳是器。', v: 'true', lines: [say('xue', '（小雪低下頭，肩膀在發抖。過了好久，才笑著抬起臉。）'), say('xue', '……好奇怪喔，明明很開心，眼淚卻停不下來。'), love(2)] },
         { label: '（開玩笑帶過）妳的飯糰那麼好吃，我怎麼捨得走？', v: 'joke', lines: [say('xue', '……噗。'), say('xue', '你好狡猾喔。'), say('xue', '……不過，謝謝你。我知道你是怕我哭。'), love(1)] }] }],
@@ -89,7 +90,7 @@
   const fest = () => !!F().market8;
   Q.add({ id: 'xs_4', ch: 12, title: '祭典的願望', desc: '立約的前一晚，小雪說她有一個願望。', reward: { exp: 480 },
     need: () => D('xs_3') && !!F().ch12 && D('c12_m3'),
-    giver: { map: 'hub_shrine', at: 'xue_stand', name: '小雪', need: () => D('xs_3') && !!F().ch12 && D('c12_m3'),
+    giver: { map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', need: () => D('xs_3') && !!F().ch12 && D('c12_m3'),
       lines: () => [say('xue', '蒼真，明天就要去立約殿了。'), say('xue', '我有一個願望……很小很小的願望。'),
         fest() ? say('xue', '我想再去一次兩岸城的夜市。像第八章那天晚上一樣，什麼都不想，就只是逛。') : say('xue', '我想辦一次祭典。不用很大，在神社就好。我從來沒有好好逛過祭典。'),
         act(() => { if (fest()) { F().ch8_market_night = 1; G.SAVE.markDirty(); } })] },

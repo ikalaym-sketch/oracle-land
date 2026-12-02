@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 46_boss_hidden.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。試煉石的 3 隻試煉小頭目＋6 隻隱藏王（在神社後山開打），沿用 45_boss_mini 招式模板。
  *           ‧ 試煉小頭目（三神器守門，血量 66%／33% 分階、無間 15%）：
@@ -26,7 +27,7 @@
   const GCD = { basic: 0, mob: 12, cmd: 16, link: 16, ult: 32 };
   const OWLG = { 1: 'basic', 2: 'mob', 3: 'mob', 6: 'mob', 4: 'cmd', 7: 'cmd', 8: 'cmd', 10: 'link', 11: 'link', 12: 'link', 5: 'ult', 9: 'ult', 13: 'ult' };
   const HID = {
-    yorimitsu: { name: '源賴光', sub: '斬鬼之名將', size: 1.2, range: 1.6, walk: 'walk', spd: 2.2, moves: T13('R', [
+    yorimitsu: { name: '源賴光', pid: 'yorimitsu', sub: '斬鬼之名將', size: 1.2, range: 1.6, walk: 'walk', spd: 2.2, moves: T13('R', [
       { t: 'arc', n: 3, gap: 0.3, r: 1.3, at: 0.45, m: 0.7 }, { t: 'lane', len: 2.4, w: 0.9, at: 0.6, m: 1.0, dash: 1 }, { t: 'counter', at: 0.9, r: 1.6, m: 1.3, c2: 'R13_counter' },
       { t: 'arc', n: 2, gap: 0.4, r: 1.5, at: 0.8, m: 1.0 }, { t: 'lane', len: 6, w: 1.4, at: 1.4, m: 1.8, post: 1.4 }, { t: 'lane', len: 3, w: 0.9, at: 0.7, m: 1.1, dash: 1 },
       { t: 'lane', len: 6, w: 0.8, at: 1.0, m: 1.4 }, { t: 'arc', n: 2, gap: 0.45, r: 1.4, at: 0.5, m: 0.9 }, { t: 'lane', n: 3, gap: 0.5, len: 5, w: 0.9, at: 0.55, m: 0.9, post: 1.0 },
@@ -37,13 +38,13 @@
       { t: 'lane', n: 2, gap: 0.65, len: 6, w: 0.7, at: 1.0, m: 0.8, same: 1 }, { t: 'drop', n: 3, spread: 1.6, gap: 0.35, r: 0.9, at: 1.0, m: 0.8 }, { t: 'cross', len: 5, w: 1.0, at: 1.6, m: 1.6, post: 1.4 },
       { t: 'counter', at: 1.2, r: 1.5, m: 1.2, c2: 'O10_counter' }, { t: 'lane', n: 3, gap: 0.4, len: 4, w: 0.8, at: 0.95, m: 0.7 }, { t: 'drop', jump: 1, r: 1.1, at: 0.8, m: 1.1 },
       { t: 'lane', n: 3, gap: 0.65, len: 7, w: 1.2, at: 1.8, m: 1.0, dash: 1, post: 1.4 }]) },
-    takemikazuchi: { name: '建御雷', sub: '雷與劍之神', size: 1.25, range: 1.8, walk: 'walk', spd: 2.1, god: 1, moves: T13('T', [
+    takemikazuchi: { name: '建御雷', pid: 'takemikazuchi', sub: '雷與劍之神', size: 1.25, range: 1.8, walk: 'walk', spd: 2.1, god: 1, moves: T13('T', [
       { t: 'arc', n: 3, gap: 0.3, r: 1.3, at: 0.5, m: 0.8 }, { t: 'lane', len: 2.6, w: 0.9, at: 0.7, m: 1.0, dash: 1 }, { t: 'lane', len: 6, w: 0.8, at: 1.0, m: 1.4 },
       { t: 'drop', r: 1.1, at: 0.9, m: 1.1 }, { t: 'drop', n: 4, gap: 0.35, r: 1.0, at: 1.0, m: 0.9, post: 1.4 }, { t: 'lane', len: 3, w: 0.9, at: 0.7, m: 1.1, dash: 1 },
       { t: 'lane', n: 2, gap: 0.5, len: 6, w: 0.9, at: 1.1, m: 0.9, same: 1 }, { t: 'drop', n: 2, gap: 0.65, r: 1.0, at: 0.65, m: 1.0 }, { t: 'arc', r: 3.0, at: 1.8, m: 1.8, post: 1.4 },
       { t: 'arc', r: 1.8, at: 0.7, m: 1.0 }, { t: 'lane', n: 3, gap: 0.4, len: 4, w: 0.8, at: 0.9, m: 0.7 }, { t: 'drop', n: 3, gap: 0.4, r: 1.1, at: 0.7, m: 0.8 },
       { t: 'drop', n: 3, spread: 1.8, gap: 0.6, r: 1.4, at: 1.8, m: 1.0, post: 1.4 }]) },
-    enno: { name: '役小角', sub: '驅使役靈的修驗者', size: 1.1, range: 2.6, walk: 'walk', spd: 2.0, moves: T13('E', [
+    enno: { name: '役小角', pid: 'enno', sub: '驅使役靈的修驗者', size: 1.1, range: 2.6, walk: 'walk', spd: 2.0, moves: T13('E', [
       { t: 'arc', n: 3, gap: 0.3, r: 1.2, at: 0.5, m: 0.7 }, { t: 'ring', r: 1.5, at: 0.7, m: 0.8 }, { t: 'drop', n: 2, gap: 0.5, r: 1.0, at: 0.9, m: 0.9 },
       { t: 'drop', n: 2, gap: 0.45, r: 1.0, at: 0.9, m: 0.9 }, { t: 'lane', n: 2, gap: 0.6, len: 7, w: 1.0, at: 1.5, m: 1.2, post: 1.4 }, { t: 'lane', len: 5, w: 0.7, at: 0.7, m: 1.0, f: 'enno_aka_strike' },
       { t: 'lane', n: 2, gap: 0.5, len: 5, w: 0.9, at: 1.0, m: 0.9, same: 1 }, { t: 'drop', n: 2, gap: 0.5, r: 1.0, at: 0.7, m: 0.9 }, { t: 'cross', len: 6, w: 1.0, at: 1.7, m: 1.4, post: 1.4 },

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 37_boss_izanami.js
- * Version : r3.205.0  (2026-11-28)　r3.205.0：修正伊邪那美身體動畫每格的左右對位（不再抖）
+ * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 舊版    : r3.205.0  (2026-11-28)　r3.205.0：修正伊邪那美身體動畫每格的左右對位（不再抖）
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十一章頭目「伊邪那美」（第十一章頭目地圖 W_R11_05），P3 原圖（白衣女神，面向右）。
@@ -122,8 +123,8 @@
     if (v.cursed > 0 && G.t % 30 < 18) G.txt('詛', H.x + 14, H.y - HH() * 1.3, 11, '#d070e0', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('izanami', { name: '伊邪那美', sub: '黃泉津大神', unit: 'b_izanami', foes: ['shikome', 'yomigun'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R11_05'],
-    actors: [{ id: N, name: '伊邪那美', size: 1.3, moves: [] }], mv: MV, director, drawUnder, drawOver,
+  B.reg('izanami', { name: '伊邪那美', pid: 'izanami', sub: '黃泉津大神', unit: 'b_izanami', foes: ['shikome', 'yomigun'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R11_05'],
+    actors: [{ id: N, name: '伊邪那美', pid: 'izanami', size: 1.3, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: { lament: S(4) }, peaches: [], mists: [], shots: [], kids: [], army: [], rows: null, gaze: 0, light: 0, cursed: 0, wOut: 0, wPause: 0, waves: 0, t: 0 };
       const cx = e.x - HH() * 1.6, cy = e.y;
       for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.0, p = SC.snap(cx + Math.cos(a) * HH() * 3.6, cy + Math.sin(a) * HH() * 1.7, 'open', 160) || SC.randSpot('open', null, v.peaches.map(q => [q.x, q.y]), HH() * 2.4);
