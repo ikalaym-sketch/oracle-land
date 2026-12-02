@@ -5,7 +5,7 @@
  * 說明    : 純黑白水墨為主，朱紅、金只留給會心與高連擊。數字用手寫墨字圖（a/ui/ink_digits.webp，0～9），萬／億／！用粗明體補。
  *           1. 一般：黑墨字＋細白暈邊；往右上微移→隨機 −20°～+20° 拋物線飄開→0.4 秒墨痕乾涸碎散（雜訊挖空）。
  *           2. 重擊（大招、最後一擊）：1.5 倍砸下彈回；後方由左往右刷出濃墨底紋＋淡墨煙；最後一擊照舊震字。
- *           （r3.320.0 分級：一般／重擊＝會心（同一套）／一閃＝最後一擊＋會心）
+ *           （r3.320.0 分級：一般（普攻重手放大 1.2 倍、沒爆擊的最後一擊震字）／會心＝爆擊（墨刷底）／一閃＝爆擊＋最後一擊）
  *           3. 一閃：0.0 秒畫面反白一閃＋大片濃墨底＋「一閃」「會心」印記→0.1 秒白色刀光斜切數字、紅金碎片往兩側噴→
  *              0.2 秒高頻小震→0.5 秒字沿刀光切成兩半往兩側碎散。白字壓在濃墨上。
  *           4. 連擊：主角連續打中累加（1.5 秒沒打中歸零），3 連起顯示在左邊中間，蓋過夥伴頭像與招式泡泡（那區先不畫）。
@@ -62,11 +62,12 @@
   /* ---------- 數字 ---------- */
   const lab = n => typeof n.v === 'number' ? String(G.fmtN(n.v)).replace(/,/g, '') : String(n.v);
   function inkNum(ctx, n, Z) { const tx = n.tx || 0, tt = n.t + tx, pt = n.pop != null ? G.t - n.pop : tt, sd = n.sd || (n.sd = Math.random()), iz = 1 / Z;
-    const kind = n._sm ? 'sum' : n._kl && n.crit ? 'crit' : n._kl || n._bg || n.crit ? 'heavy' : 'norm';   /* r3.320.0：一閃＝最後一擊＋會心；重擊與會心同一級（墨刷底） */
-    if (!n._ink2) { const h = kind === 'crit' ? 58 : kind === 'heavy' || kind === 'sum' ? 42 : 30; n._ink2 = { B: build(lab(n), h, kind === 'crit' ? '#f4efe4' : kind === 'sum' ? null : null, kind === 'crit' ? null : '#f4efe4'), a0: rnd(-20, 20) * Math.PI / 180, h }; }
+    const kind = n._sm ? 'sum' : n._kl && n.crit ? 'crit' : n.crit ? 'heavy' : 'norm';   /* r3.320.0：只看爆擊——會心＝墨刷底；一閃＝爆擊＋最後一擊；普攻重手、沒爆擊的最後一擊都算一般（重手放大 1.2 倍，最後一擊震字） */
+    if (!n._ink2) { const h = kind === 'crit' ? 58 : kind === 'heavy' || kind === 'sum' ? 42 : n._bg ? 36 : 30; n._ink2 = { B: build(lab(n), h, kind === 'crit' ? '#f4efe4' : kind === 'sum' ? null : null, kind === 'crit' ? null : '#f4efe4'), a0: rnd(-20, 20) * Math.PI / 180, h }; }
     const I = n._ink2, B = I.B; ctx.save(); ctx.translate(n.x, n.y); ctx.scale(iz, iz);
     if (kind === 'norm') { /* r3.320.0：34 格——0～4 彈出（1.25→1）、5～20 拋物線打飛（初速 +25%）、20 起乾涸、28 起淡出 */ if (tt > 34) { ctx.restore(); return; } let x = 0, y = 0; if (tt < 4) { x = tt * 0.8; y = -tt * 0.45; } else { const u = tt - 4; x = 3.2 + Math.sin(I.a0) * u * 1.45 + u * 0.4; y = -1.8 - u * 1.55 + u * u * 0.058; }
-      const dis = tt > 20 ? (tt - 20) / 14 : 0, a = 1 - Math.max(0, tt - 28) / 6; ctx.translate(x, y + tt * 0.6); dots(ctx, -B.w * 0.12, 4, 3, 13, Math.max(0, 0.65 - tt / 18), '#0b0807', sd, 1.4); blit(ctx, B, 0, 0, tt < 3 ? 1.25 - tt * 0.083 : 1, a, dis); }
+      const dis = tt > 20 ? (tt - 20) / 14 : 0, a = 1 - Math.max(0, tt - 28) / 6; if (n._kl && tt > 2 && tt < 18) { const w = 2.4 * Math.pow(1 - (tt - 2) / 16, 1.6); x += Math.sin(tt * 2.4 + sd * 9) * w; y += Math.cos(tt * 2.1) * w * 0.5; }   /* 沒爆擊的最後一擊：由大到小震字 */
+      ctx.translate(x, y + tt * 0.6); dots(ctx, -B.w * 0.12, 4, 3, 13, Math.max(0, 0.65 - tt / 18), '#0b0807', sd, 1.4); blit(ctx, B, 0, 0, tt < 3 ? 1.25 - tt * 0.083 : 1, a, dis); }
     else if (kind === 'heavy' || kind === 'sum') { const s = tt < 5 ? 1.5 - 0.5 * (tt / 5) : 1, hold = n._kl ? 18 : kind === 'sum' ? 40 : 10, by = Math.min(tt, hold) * 0.6 + Math.max(0, tt - hold) * 0.3, dis = tt > 38 ? (tt - 38) / 10 : 0; let jx = 0, jy = 0; if (n._kl && tt > 3 && tt < 20) { const w = 2.6 * Math.pow(1 - (tt - 3) / 17, 1.6); jx = Math.sin(tt * 2.4 + sd * 9) * w; jy = Math.cos(tt * 2.1) * w * 0.5; }
       ctx.translate(jx, by + jy); const fa = Math.min(1, (50 - n.t) / 10); smoke(ctx, B.w * 0.25, -B.h * 0.25, B.h * 0.55, Math.min(1, tt / 5) * fa * 0.8); { const q = Math.min(1, tt / 5), L = B.w * 0.62; ctx.save(); ctx.beginPath(); ctx.rect(-L - 10, -B.h, (2 * L + 20) * (1 - Math.pow(1 - q, 3)), B.h * 2); ctx.clip(); swoosh(ctx, -L, B.h * 0.32, 0, B.h * 0.5, L, -B.h * 0.05, B.h * 0.2, `rgba(12,9,8,${0.88 * fa})`, sd * 10); ctx.restore(); } dots(ctx, B.w * 0.5, 0, 9, B.h * 0.7, fa * Math.min(1, tt / 3), '#0b0807', sd, 2.2);
       blit(ctx, B, 0, 0, s, fa, dis); if (kind === 'sum') stamp(ctx, '合', -B.w * 0.55, -B.h * 0.2, 13, '#b02a20', fa, -0.1); }
