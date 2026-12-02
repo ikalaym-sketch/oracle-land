@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
+ * Version : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
+ * 舊版    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
  * 舊版    : r3.326.0  (2026-12-01)　首頁改版第一步：墨刷按鈕（主要大一號、從頭開始放最後）、雲霧、光點與紅葉、副標改四句加墨帶、朱印、家紋全螢幕鈕、版本移左下、進遊戲刀光轉場
@@ -41,14 +42,13 @@
   const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
   /* r3.326.0：首頁改版——主要按鈕放最上面、大一號；全破後的冒險模式、旅程回憶在中間；從頭開始放最後、調暗；整組靠右下。全螢幕改右上家紋圖示 */
   const go = f => () => (G.HOME && G.HOME.go ? G.HOME.go(f) : f());
-  function layoutTitle() { const w = Math.min(220, G.LW * 0.27), gap = 12, x = G.LW - G.SAFE.r - 28 - w;
-    const L = [hasSave ? { n: '繼續旅程', f: go(cont), main: 1, h: 48 } : { n: '開始旅程', f: go(fresh), main: 1, h: 48 }];
+  function layoutTitle() { const w = Math.max(150, Math.min(230, G.LW * 0.24)), gap = 8, x = G.LW - G.SAFE.r - 18 - w;   /* r3.333.0：照示意圖——按鈕長方框、整組貼右下；拿掉全螢幕鈕（開啟時已自動全螢幕） */
+    const L = [hasSave ? { n: '繼續旅程', f: go(cont), main: 1, h: 44 } : { n: '開始旅程', f: go(fresh), main: 1, h: 44 }];
     if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '旅程回憶', icon: 'scroll', f: openMemo });
-    if (hasSave) L.push({ n: '從頭開始', f: ask, dim: 1 });
-    const hs = L.map(b => b.h || 38), tot = hs.reduce((a, v) => a + v, 0) + gap * (L.length - 1), y0 = Math.max(56 + G.SAFE.t, G.LH - G.SAFE.b - 44 - tot);
+    if (hasSave) L.push({ n: '從頭開始', f: ask, dim: 1, h: 32 });
+    const hs = L.map(b => b.h || 40), tot = hs.reduce((a, v) => a + v, 0) + gap * (L.length - 1), y0 = Math.max(56 + G.SAFE.t, G.LH - G.SAFE.b - 20 - tot);
     let y = y0; titleB = conf ? confB() : L.map((b, i) => { const o = Object.assign({ x, y, w, h: hs[i] }, b); y += hs[i] + gap; return o; });
-    if (conf) return;
-    titleB.push({ x: G.LW - 16 - G.SAFE.r - 36, y: 12 + G.SAFE.t, w: 36, h: 36, n: '全螢幕', f: G.UI.fullscreen, pill: true, crest: 1 }); }
+    if (G.HOME) G.HOME.btnX = x; }
   G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); G.MENU.open = false; G.DLG.list = null; layoutTitle(); if (G.HOME && G.HOME.pickMate) G.HOME.pickMate(); };   /* r3.331.0：回首頁換一組同伴動作 */
   function begin(id, at) { const H = G.H; G.RPG.init(); H.hp = Math.min(H.hpMax, G.SAVE.data.hp || H.hpMax); H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     const run = () => { G.mode = 'play'; G.playT = 0; G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
@@ -101,7 +101,7 @@
     if (memo) return drawMemo();
     const lx = (G.LW - Math.min(220, G.LW * 0.27) - 40) / 2;   /* r3.300.0：標題放左側（右側是按鈕） */
     { const g2 = ctx.createLinearGradient(G.LW * 0.55, 0, G.LW, 0); g2.addColorStop(0, 'rgba(8,5,8,0)'); g2.addColorStop(1, 'rgba(8,5,8,.55)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, G.LW, G.LH); }
-    if (TT) { TT.fg(); TT.head(lx); } else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, G.LH * 0.40, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
+    if (TT) { TT.fg(); TT.head(); } else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, G.LH * 0.40, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
       G.txt('珠碎裂，封將盡，人與妖，果如何', lx, G.LH * 0.40 + 46, 13, G.C.gold, 'center', G.FONT_S, 600); }   // r3.326.0：副標改四句
     if (conf) { const w = 360, h = 190, x = (G.LW - w) / 2, y = (G.LH - h) / 2; G.veil(0.55); ctx.fillStyle = 'rgba(14,9,12,.96)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
       G.txt('重新開始會覆寫這份進度', G.LW / 2, y + 36, 16, G.C.ink, 'center', G.FONT_S, 900);
