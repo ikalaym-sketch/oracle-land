@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
+ * Version : r3.317.0  (2026-12-01)　傷害數字：一般縮小、最後一擊放大震字、會心擊殺墨痕、招式合計＋Hit、受傷紅字下沉；夥伴受擊反應
+ * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.315.0  (2026-12-01)　受擊反應：後仰、推開、壓扁、盪回來；最後一擊加重；舊圖補倒下；頭目、人類一起套用
  * 舊版    : r3.314.0  (2026-12-01)　妖怪第 1 批新圖（20 種＋換色）、妖怪編號表 Y001～Y100、專屬技能
  * 舊版    : r3.298.1  (2026-12-01)　新增 G.shotXY：新版士兵的放箭點、槍口換算成世界座標
@@ -491,7 +492,7 @@ G.ONI_RATIO = 1.38;
     }
     /* r3.195.0：會心數字跟一般數字拉開——一般＝米白小字直直往上；會心＝大字、橘紅到金黃的漸層、深紅描邊、略斜、
      * 出現時從 1.9 倍「砸」下來回彈，背後一道橫向的金色斬痕與碎光，尾端加「！」；停留久一點再淡出 */
-    for (const n of G.NUMS) { const cr = !!n.crit && !n.hurt && !n.gold, a = cr ? Math.min(1, (50 - n.t) / 12) : 1 - n.t / 50, pt = n.pop != null ? G.t - n.pop : n.t, pp = Math.max(0, 1 - pt / 8);
+    if (!(G.DNUM && G.DNUM.draw(Z))) for (const n of G.NUMS) { const cr = !!n.crit && !n.hurt && !n.gold, a = cr ? Math.min(1, (50 - n.t) / 12) : 1 - n.t / 50, pt = n.pop != null ? G.t - n.pop : n.t, pp = Math.max(0, 1 - pt / 8);
       const s = 1 / Z * (cr ? (pt < 5 ? 1.9 - 0.9 * (pt / 5) : 1 + 0.12 * Math.max(0, 1 - (pt - 5) / 5)) : 1 + 0.35 * pp), by = cr ? n.t * 0.35 : 0;   /* 會心上升得慢（留在原地讓人看清楚） */
       ctx.save(); ctx.translate(n.x, n.y + by); ctx.scale(s, s); ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; const nv = G.fmtN(n.v) + (cr ? '！' : '');
       if (cr) { ctx.rotate(-0.1); ctx.font = `900 30px ${G.FONT_S}`; const w = ctx.measureText(nv).width;
