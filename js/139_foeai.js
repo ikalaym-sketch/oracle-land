@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
+ * Version : r3.314.0  (2026-12-01)　妖怪第 1 批新圖（20 種＋換色）、妖怪編號表 Y001～Y100、專屬技能
+ * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.289.0  (2026-12-01)　妖怪要先發現主角（6 個身高內／被打到）才追；突進招要追 1.5 秒後、每 0.5 秒 35% 才出、全場同時 1 隻；突進速度改主角跑速 ×0.8（撲擊原本 12 格衝完）、移動改逐格走（不再瞬間跳回路線）；進圖 1.5 秒不出招；被嘲諷時招式與法球改打夥伴
  * 舊版    : r3.270.0  (2026-11-30)　各類型新招（二連斬、撲咬、回身斬）＋菁英加招（重劈、連撲、三連突、震地、三連射、法陣、連踩）；菁英出招前搖 ×0.7
  * 舊版    : r3.269.0  (2026-11-30)　箭雨：三支箭的預警合成一個範圍（判定也用同一範圍）
@@ -242,7 +243,8 @@
   const gapBusy = () => G.E.some(o => o.mv && GAPM.has(o.mv.k) && o.st !== 'dead');
   function gapOk(e, k) { if (!GAP.has(k)) return true; if (!e._seenT || G.t - e._seenT < 90) return false; if (gapBusy()) return false;
     if (G.t >= (e._rollT || 0)) { e._rollT = G.t + 30; e._roll = Math.random() < 0.35; } return !!e._roll; }
-  function tryMove(e) { const kit = KIT[e._fc]; if (!kit || H.hp <= 0) return false; const d = dist(e);
+  function tryMove(e) { if (H.hp > 0 && G.YSK && G.YSK.tryS(e, dist(e))) return true;   /* r3.314.0：新版妖怪圖的專屬技能（205_yskill） */
+    const kit = KIT[e._fc]; if (!kit || H.hp <= 0) return false; const d = dist(e);
     const k2 = kit[1], k1 = kit[0];
     const k3 = el(e) && KIT3[e._fc]; if (k3 && G.t >= (e._m3 || e._m2i || 0) && MV[k3].ok(e, d) && gapOk(e, k3)) { MV[k3].start(e); return true; }   /* r3.270.0：菁英加招 */
     if (k2 && G.t >= (e._m2 || e._m2i || 0) && MV[k2].ok(e, d) && gapOk(e, k2)) { MV[k2].start(e); return true; }
@@ -310,7 +312,8 @@
   /* ======================= 5. 妖怪村入口 ======================= */
   let tk = 0; (function hkY() { if (!G.STORY || !G.STORY.step) return setTimeout(hkY, 60); const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
       if (++tk % 20 || SC.id !== 'hub_city' || F().yv_c1_b_patrol || !G.HUB || !G.HUB.marks) return; if (G.HUB.marks.some(m => m.id === 'yokai_path')) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'yokai_path'); }; })();
-  G.FOEAI = { MODE, on, lvOf, ADD, KIT, MV, W, ORB, tryMove, patch, meleeFx, shock, boomFx, orb, GAPM };
+  G.FOEAI = { MODE, on, lvOf, ADD, KIT, MV, W, ORB, tryMove, patch, meleeFx, shock, boomFx, orb, GAPM,
+    U: { begin, finish, lane, circ, hurt, inLane, inCirc, dust, glide, NF, wk, cd2, dist, walkTo, el, tgt: () => H } };   /* r3.314.0：給 205_yskill 用 */
   /* r3.197.0：場上有哪類敵人，就先備好那類招式的手繪素材（每秒看一次；已載入的不重讀） */
   setInterval(() => { try { if (G.mode !== 'play' || !G.AFX || !G.E.length) return; const L = {}; for (const e of G.E) { const c = e._fc; if (c === 'ranged') L.b_mb_ise = 1; if (c === 'spirit') { L.b_omagatsuhi = 1; L.b_doma = 1; } else if (c === 'giant') L.b_ibaraki = 1; if (c && c !== 'spirit' && c !== 'ranged' && !CLAW.test(e.type || '')) L.b_mb_benkei = 1; } G.AFX.pre(Object.keys(L)); } catch (x) {} }, 1000);
   /* ---------- r3.154.0：受擊後仰＋敵人互相推開 ---------- */

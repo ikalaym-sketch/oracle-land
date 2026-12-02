@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.298.1  (2026-12-01)　新增 G.shotXY：新版士兵的放箭點、槍口換算成世界座標
+ * Version : r3.314.0  (2026-12-01)　妖怪第 1 批新圖（20 種＋換色）、妖怪編號表 Y001～Y100、專屬技能
+ * 舊版    : r3.298.1  (2026-12-01)　新增 G.shotXY：新版士兵的放箭點、槍口換算成世界座標
  * 舊版    : r3.298.0  (2026-12-01)　新版人類士兵圖（30 種，enemies.json v2）：不再套舊的手動倍率；站著不動時播待機
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.286.0  (2026-12-01)　走路速度乘上場景 moveK（神社內殿人物放大後步幅跟著放大）
@@ -288,8 +289,9 @@ G.ONI_RATIO = 1.38;
   const SZ = { '微': 0.8, '小': 0.9, '人': 1, '大': 1.35, '巨': 1.6 }, SZX = { yokyubi: 1.1, kitsunebi: 1.1, hihi: 1.0 }   /* r3.225.0：狒狒改成一般人大小（原本算大型 1.35） */, CL = {};
   const CLS = { '微': 'chochin akachochin onichochin kitsunebi kogumo kodama', '小': 'inugami nozuchi gaki karakasa kinkasa hitotsume bamboo itsumade enemy_raiju kumohei ittan yamawaro yokyubi nekomata ubume enemy_ningyo', '大': 'akaoni kurooni aooni kioni midorioni shirooni yoioni ushioni kanakuma hoshikuma torakuma kumadoji hihi nue kasha mizuchi wani jorogumo wanyudo muraiju', '巨': 'umibozu oumibozu nurikabe' };
   for (const c in CLS) for (const t of CLS[c].split(' ')) CL[t] = c;
-  const cls = t => CL[t] || '人';
-  const ratio = t => SZX[t] || SZ[cls(t)];
+  const YK = () => G.YK && G.YK.ready ? G.YK : null;   /* r3.314.0：新版妖怪圖的體型、大小改看 204_yokai 編號表 */
+  const cls = t => (YK() && YK().cls(t)) || CL[t] || '人';
+  const ratio = t => (YK() && YK().ratio(t)) || SZX[t] || SZ[cls(t)];
   G.EHP = 2.5;   /* r3.51.0：一般妖怪血量 ×2.5（同等級普攻約 7～12 下） */
   G.enemyCls = cls;
   /* r3.49.0：圖集內個別動作畫得比走路小／大（實測身形比例），出手、受擊時大小不跳 */
@@ -381,13 +383,15 @@ G.ONI_RATIO = 1.38;
   G.drawOni = function (e) {
     const u = G.enemyUnit(e.type); if (!u) return; const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
     let fr, rec = walk;
-    if (e.st === 'atk') { const r = eRec(e, 'attack', 'atk'); rec = r || walk; let ms = e.t * TK, tot = e.atkMs; if (e.hold && ms >= e.hm) { if (e.mv) ms = ms < e.hm + e.hold ? e.hm : ms; else { ms = ms < e.hm + e.hold ? e.hm : ms - e.hold; tot -= e.hold; } }   /* r3.221.0：命中停格 */ fr = r ? A.frameAt(r, ms, tot) : walk.f[0]; }
+    const ov = e.st !== 'dead' && (e.mv && e.mv.an && u.act[e.mv.an] ? [u.act[e.mv.an], e.mv.t * TK * (e.mv.ak || 1)] : e._an && e._an.u > G.t && u.act[e._an.n] ? [u.act[e._an.n], (G.t - e._an.t0) * TK] : null);   /* r3.314.0：技能、架擋、石化等專屬動作 */
+    if (ov) { rec = ov[0]; fr = A.frameAt(rec, ov[1]); }
+    else if (e.st === 'atk') { const r = eRec(e, 'attack', 'atk'); rec = r || walk; let ms = e.t * TK, tot = e.atkMs; if (e.hold && ms >= e.hm) { if (e.mv) ms = ms < e.hm + e.hold ? e.hm : ms; else { ms = ms < e.hm + e.hold ? e.hm : ms - e.hold; tot -= e.hold; } }   /* r3.221.0：命中停格 */ fr = r ? A.frameAt(r, ms, tot) : walk.f[0]; }
     else if (e.st === 'hurt') { const r = eRec(e, 'hit', 'hurt'); rec = r || walk; fr = r ? A.frameAt(r, e.t * TK) : walk.f[0]; }
     else if (e.st === 'dead') { const r = eRec(e, 'death', 'fall', 'hit', 'hurt'); rec = r || walk; fr = r ? A.frameAt(r, e.t * TK) : walk.f[0]; }
     else { const id = u.v2 && u.act.idle && (e._px === e.x && e._py === e.y); if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }   /* r3.298.0：新士兵圖站著不動時播待機 */
     e._px = e.x; e._py = e.y;
     const sc = sc0 * (rec.k || 1);
-    shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc];   /* r3.170.0：給受擊染色用（162_fx3） */
+    shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;   /* r3.170.0：給受擊染色用（162_fx3） */
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }

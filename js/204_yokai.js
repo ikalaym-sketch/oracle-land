@@ -1,0 +1,178 @@
+/* ==========================================================================
+ * 檔案    : js/204_yokai.js
+ * 版本    : r3.314.0  (2026-12-02)　妖怪編號表：100 種造型＋換色編號、分類、體型、棲地；新版圖（第 1 批）大小改照這張表
+ * 說明    : 妖怪編號系統（跟人物編號同一套用法）。
+ *           1. 造型編號 Y001～Y100（＝重製企劃的序號）；換色／換武器版加 -2、-3…，例：Y001＝鬼（黃）、Y001-2＝綠鬼、Y013-s＝式神召喚的小紙人。
+ *              X01～＝沒有列在企劃裡的舊怪（赤鬼、輪入道）。
+ *           2. 每種造型的分類：定位 role（群聚 swarm／雜兵 grunt／突擊 assault／遠程 ranged／術士 spirit／重甲 armor／巨體 giant）、
+ *              體型 sz（S 小／M 中／L 大）、形態 form（人形／四足／浮空／飛行／長身／多足／器物）、
+ *              出身 org（日本／中國／歐美）、棲地 hab（山 森 水 海 野 鄉 城 墓 冥 天 雷 雪 卷 洋，冒險模式抽怪用）、批次 bt、新圖 art（1＝已換新版圖）。
+ *           3. 查詢：YK.find('Y001'／'kioni'／'綠鬼'／'鬼') → 造型；YK.of('midorioni') → 該代號的資料（含編號、顯示名、分類）；
+ *              YK.pool({ hab: '山', role: 'assault', sz: 'M', art: 1, org: '日本' }) → 符合條件的代號清單（冒險模式用）；
+ *              YK.where('kioni') → 會出現在哪些地圖（讀地圖的 foes，自動）。
+ *           4. 調整表 YK.OVR：用編號或代號蓋掉設定，例 YK.OVR['Y005'] = { role: 'spirit', h: 1.1 }、YK.OVR['kodama'] = { sk: { root: 90 } }。
+ *              h＝身高（主角＝1）；sk＝技能參數（205_yskill 讀）。
+ *           5. 測試選單：開關頁「顯示妖怪編號」（怪物頭上顯示編號）；地圖頁列出本圖妖怪與總表。
+ * 依賴    : 03_actors（cls／ratio 讀 YK）、131_foes（FOES.CL 定位、EL 屬性）、202_ids（測試頁）、04_ui（G.UI.draw）、02_scene（toScreen）
+ * ========================================================================== */
+(function () {
+  'use strict';
+  const RN = { swarm: '群聚', grunt: '雜兵', assault: '突擊', ranged: '遠程', spirit: '術士', armor: '重甲', giant: '巨體' };
+  const FN = { 人: '人形', 獸: '四足', 浮: '浮空', 飛: '飛行', 長: '長身', 蟲: '多足', 器: '器物' };
+  /* 編號｜名稱｜定位｜體型｜形態｜棲地｜代號:換色名,…（第一個＝本體；沒有新圖的新增妖怪先預留代號） */
+  const T = `
+1|鬼|grunt|M|人|山|kioni:黃鬼,midorioni:綠鬼,yoioni:醉鬼
+2|鎧鬼|armor|M|人|山 城|kurooni:黑鎧鬼,shirooni:白鎧鬼,onihei:赤鎧鬼
+3|提燈|swarm|S|器|鄉 墓|chochin:提燈,akachochin:赤提燈,onichochin:鬼提燈
+4|唐傘|swarm|S|器|鄉|karakasa:唐傘,kinkasa:金唐傘
+5|木魂|spirit|M|人|森|kodama:木魂
+6|餓鬼|swarm|S|人|墓 冥|gaki:餓鬼
+7|河童|assault|M|人|水|akakappa:赤河童,aokappa:青河童
+8|狸|grunt|M|人|森 鄉|baketanuki:化狸,banditanuki:槍狸,chadanuki:刀狸
+9|鬼女|assault|M|人|山|kijo:鬼女
+10|怨靈|spirit|M|浮|墓|onryo:怨靈,aoonryo:青怨靈,chionryo:血怨靈
+11|貓又|assault|M|獸|鄉 山|nekomata:貓又
+12|妖狐|spirit|M|獸|森|yokyubi:妖狐
+13|式神|spirit|M|人|城|shikigami:式神
+14|狐火|swarm|S|浮|森|kitsunebi:狐火,kitsunebi_ao:青狐火
+15|石狛犬|armor|M|獸|山|komaishi:石狛犬
+16|火車|assault|M|獸|墓|kasha:火車
+17|雷獸|assault|M|獸|雷 山|enemy_raiju:雷獸
+18|影巫女|spirit|M|人|城|kagemiko:影巫女
+19|熊鬼|armor|L|人|山|hoshikuma:星熊鬼,kanakuma:金熊鬼
+20|雷神眾|assault|M|人|雷|oikazuchi:大雷,fushiikazuchi:伏雷,kuroikazuchi:黑雷,sakuikazuchi:拆雷,hoikazuchi:火雷,wakaikazuchi:若雷,naruikazuchi:鳴雷,tsuchiikazuchi:土雷
+21|紫雷狼|assault|M|獸|雷|muraiju:紫雷狼
+22|一目小僧|grunt|S|人|鄉|hitotsume:一目小僧
+23|轆轤首|spirit|M|人|鄉|rokuro:轆轤首
+24|一反木綿|assault|M|浮|天|ittan:一反木綿
+25|塗壁|giant|L|器|野|nurikabe:塗壁
+26|絡新婦|spirit|L|蟲|森|jorogumo:絡新婦
+27|蜘蛛|swarm|S|蟲|森|kogumo:赤斑蜘蛛,kumohei:白骨蜘蛛
+28|產女|ranged|M|飛|天|ubume:產女
+29|磯女|spirit|M|人|海|isoonna:磯女
+30|人魚|ranged|M|長|海|enemy_ningyo:人魚
+31|蛟|assault|L|長|水|mizuchi:蛟
+32|海坊主|giant|L|人|海|umibozu:海坊主,oumibozu:大海坊主
+33|鰐|assault|M|長|海|wani:鰐
+34|醜女|assault|M|人|冥|shikome:醜女
+35|骷髏兵|grunt|M|人|墓|skel:骷髏槍兵,skelgun:骷髏鐵砲,skelred:赤備骷髏
+36|黃泉兵|armor|M|人|冥|yomigun:黃泉兵
+37|長鼻天狗|spirit|M|人|山 天|aotengu:青天狗,kintengu:金天狗
+38|烏天狗|assault|M|人|山 天|enemy_karasu:烏天狗,shirokarasu:白烏天狗,karasugun:烏天狗鐵砲
+39|羽天狗|assault|M|人|天|tengu:羽天狗
+40|雪女|spirit|M|人|雪|yukionna:雪女
+41|鬼巫女|spirit|M|人|山|onimiko:鬼巫女
+42|般若|assault|M|人|城|hannya:般若,akahannya:赤般若
+43|天邪鬼|grunt|M|人|鄉|amanojaku:天邪鬼
+44|野槌|assault|M|長|野|nozuchi:野槌
+45|竹精|swarm|M|人|森|bamboo:竹精
+46|腐武者|grunt|M|人|墓|fuhai:腐武者
+47|以津真天|ranged|M|飛|天|itsumade:以津真天
+48|犬神|assault|M|獸|鄉|inugami:犬神
+49|鵺|assault|L|獸|雷|nue:鵺
+50|狒狒|giant|L|獸|山|hihi:狒狒
+51|牛鬼|giant|L|蟲|海|ushioni:牛鬼
+52|山姥|spirit|M|人|山|yamauba:山姥
+53|山童|armor|M|人|山|yamawaro:山童
+54|熊|assault|L|人|山|kumadoji:熊童子,torakuma:虎熊
+55|無臉怪|assault|M|人|鄉|noppera:無臉怪
+56|餓者髑髏|giant|L|人|墓|gashadokuro:餓者髑髏
+57|見越入道|giant|M|人|鄉|mikoshi:見越入道
+58|二口女|assault|M|人|鄉|futakuchi:二口女
+59|骨女|grunt|M|人|墓|honeonna:骨女
+60|百目鬼|spirit|M|人|城|dodomeki:百目鬼
+61|大百足|assault|L|蟲|山|omukade:大百足
+62|子泣爺|spirit|S|人|野|konaki:子泣爺
+63|砂婆|spirit|S|人|野|sunakake:砂婆
+64|釣瓶落|assault|M|器|森|tsurube:釣瓶落
+65|朧車|assault|L|器|城|oboro:朧車
+66|手長足長|swarm|M|人|海|tenaga:手長足長
+67|濡女|assault|L|長|水|nureonna:濡女
+68|大蝦蟇|giant|L|獸|水|ogama:大蝦蟇
+69|覺|assault|M|獸|山|satori:覺
+70|鐵鼠|swarm|S|獸|鄉|tesso:鐵鼠
+71|管狐|spirit|S|浮|森|kudagitsune:管狐
+72|獏|spirit|M|獸|野|baku:獏
+73|雪童子|swarm|S|人|雪|yukiwarashi:雪童子
+74|青行燈|spirit|M|人|鄉|aoandon:青行燈
+75|窮奇|assault|L|獸|卷|kyuki:窮奇
+76|饕餮|giant|L|獸|卷|toutetsu:饕餮
+77|檮杌|armor|L|獸|卷|tougotsu:檮杌
+78|混沌|spirit|L|器|卷|konton:混沌
+79|旱魃|spirit|M|人|卷|hanbatsu:旱魃
+80|刑天|armor|L|人|卷|keiten:刑天
+81|狼人|assault|M|人|洋|werewolf:狼人
+82|吸血鬼|spirit|M|人|洋|vampire:吸血鬼
+83|哥布林|swarm|S|人|洋|goblin:哥布林
+84|巨魔|giant|L|人|洋|troll:巨魔
+85|蜥蜴人|assault|M|人|洋|lizardman:蜥蜴人
+86|小惡魔|swarm|S|飛|洋|imp:小惡魔
+87|石像鬼|armor|M|飛|洋|gargoyle:石像鬼
+88|魔像|giant|L|人|洋|golem:魔像
+89|樹人|giant|L|人|洋|treant:樹人
+90|曼德拉草|swarm|S|人|洋|mandrake:曼德拉草
+91|史萊姆|swarm|S|器|洋|slime:史萊姆
+92|地獄犬|assault|M|獸|洋|hellhound:地獄犬
+93|獅鷲|assault|L|飛|洋|griffin:獅鷲
+94|鷹身女妖|ranged|M|飛|洋|harpy:鷹身女妖
+95|雞蛇|spirit|M|獸|洋|cockatrice:雞蛇
+96|米諾陶|giant|L|人|洋|minotaur:米諾陶
+97|獨眼巨人|giant|L|人|洋|cyclops:獨眼巨人
+98|蛇髮女妖|spirit|M|長|洋|medusa:蛇髮女妖
+99|無頭騎士|armor|L|獸|洋|dullahan:無頭騎士
+100|報喪女妖|spirit|M|浮|洋|banshee:報喪女妖
+X01|赤鬼|grunt|M|人|山|akaoni:赤鬼
+X02|輪入道|giant|L|器|城|wanyudo:輪入道`;
+  /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
+  const ART = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 18: 1, 19: 1, 20: 1 };
+  const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392 };
+  const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
+  const org = n => n >= 81 ? '歐美' : n >= 75 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : 0;
+  for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
+    const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
+    ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
+  YK.I.shikigami_doll = { id: 'shikigami_doll', code: 'Y013-s', n: '小紙人', d: YK.D.Y013, v: 's', summon: 1, h: 0.55, role: 'swarm' };
+  /* 名字索引（造型名、換色名都能找） */
+  const NM = {}; for (const c in YK.D) NM[YK.D[c].n] = YK.D[c]; for (const id in YK.I) NM[YK.I[id].n] = NM[YK.I[id].n] || YK.I[id].d;
+  const ov = (i, k) => { const a = YK.OVR[i.id], b = YK.OVR[i.code], c = YK.OVR[i.d.code]; return (a && a[k] !== undefined) ? a[k] : (b && b[k] !== undefined) ? b[k] : (c && c[k] !== undefined) ? c[k] : undefined; };
+  YK.of = id => YK.I[id] || null;
+  YK.find = q => { if (!q) return null; q = String(q).trim(); const c = q.toUpperCase().replace(/-.*$/, ''); return YK.D[c] || YK.D['Y' + c.replace(/^Y/, '').padStart(3, '0')] || (YK.I[q] && YK.I[q].d) || NM[q] || null; };
+  YK.code = id => (YK.I[id] && YK.I[id].code) || '';
+  YK.name = id => (YK.I[id] && YK.I[id].n) || '';
+  YK.role = id => { const i = YK.I[id]; if (!i) return null; return ov(i, 'role') || i.role || i.d.role; };
+  YK.isNew = id => { const i = YK.I[id]; return !!(i && (i.d.art || i.summon) && G.ENEMY_IDX && G.ENEMY_IDX[id] && G.ENEMY_IDX[id].y2); };
+  /* 身高（主角＝1）：只管新版圖；舊圖回傳 0 → 03 照舊表 */
+  YK.ratio = id => { const i = YK.I[id]; if (!i) return 0; const h = ov(i, 'h'); if (h) return h; if (!YK.isNew(id)) return 0; if (i.h) return i.h; const d = i.d; return d.sz === 'S' ? d.body / 392 * 1.4 : d.body / 392; };
+  YK.cls = id => { const i = YK.I[id]; if (!i || !YK.isNew(id)) return null; const sz = ov(i, 'sz') || i.d.sz; return sz === 'S' ? '小' : sz === 'L' ? '大' : '人'; };
+  YK.skill = id => { const i = YK.I[id]; return i ? ov(i, 'sk') : undefined; };
+  YK.pool = (o) => { o = o || {}; const out = []; for (const id in YK.I) { const i = YK.I[id], d = i.d; if (i.summon) continue;
+      if (o.hab && !d.hab.includes(o.hab)) continue; if (o.role && (YK.role(id) !== o.role)) continue; if (o.sz && d.sz !== o.sz) continue; if (o.org && d.org !== o.org) continue; if (o.bt && d.bt !== o.bt) continue;
+      if (o.art && !YK.isNew(id)) continue; if (o.has !== false && !(G.ENEMY_IDX && G.ENEMY_IDX[id])) continue; if (o.base && i.v) continue; out.push(id); } return out; };
+  YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foes || []).includes(id)) out.push(k); return out; };
+  /* 定位：新版圖照企劃的定位（131 舊表、139 舊改分類之後才套，所以延後到地圖資料讀好） */
+  function applyRole() { const F = G.FOES; if (!F || !F.CL) return false; for (const id in YK.I) { if (YK.isNew(id)) F.CL[id] = YK.role(id); const b = YK.I[id].d.ids[0]; if (F.EL && !F.EL[id] && F.EL[b]) F.EL[id] = F.EL[b]; } return true; }   /* 換色版沒寫屬性 → 跟本體 */
+  YK.ready = true;
+  (function h0() { if (!G.ENEMY_IDX || !G.FOES || !G.FOES.CL) return setTimeout(h0, 50); applyRole(); })();
+  (function hk() { if (!G.WORLD || !G.WORLD.ready || !G.ENEMY_IDX || !G.FOES || !G.FOES.CL) return setTimeout(hk, 250); setTimeout(applyRole, 600); })();
+  YK.applyRole = applyRole;
+  /* 新增的換色版：本體出現的地圖也會出現（青狐火跟著狐火） */
+  const ADDV = { kitsunebi: ['kitsunebi_ao'] };
+  (function hv() { const D = G.D && G.D.scenes; if (!G.WORLD || !G.WORLD.ready || !D) return setTimeout(hv, 300); const meta = G.WORLD.meta || {};
+    for (const id in D) for (const L of [D[id].foes, meta[id] && meta[id].foes]) { if (!L) continue; for (const b in ADDV) if (L.includes(b)) for (const v of ADDV[b]) if (!L.includes(v)) L.push(v); } })();
+  /* ---------- 顯示妖怪編號 ---------- */
+  function tag(t, x, y) { const ctx = G.ctx; ctx.font = `700 10px ${G.FONT}`; const w = ctx.measureText(t).width + 8; ctx.fillStyle = 'rgba(10,12,16,.72)'; ctx.fillRect(x - w / 2, y - 7, w, 14); ctx.fillStyle = '#ffb49a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 0.5); }
+  function overlay() { if (!YK.show || G.mode !== 'play' || !G.SC.toScreen || !G.E) return; const ctx = G.ctx; ctx.save();
+    for (const e of G.E) { if (!e || e.st === 'dead' || e.bb || e.boss) continue; const c = YK.code(e.type); if (!c) continue; const p = G.SC.toScreen(e.x, e.y - G.HERO_H * (e.ratio || 1) * G.SC.depth(e.y) - 14); tag(c + ' ' + YK.name(e.type), p.x, p.y); }
+    ctx.restore(); }
+  (function hd() { if (!G.UI || !G.UI.draw) return setTimeout(hd, 60); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments); try { overlay(); } catch (e) {} return r; }; })();
+  /* ---------- 測試選單（掛在 202 的編號頁後面） ---------- */
+  YK.page = function (k, u, btn) {
+    if (k === 'tools') { u.grid([['顯示妖怪編號：' + (YK.show ? '開' : '關'), () => { YK.show = !YK.show; }, YK.show ? 'on' : 'test']], u.cols, ([n, f, kk], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, kk)); return; }
+    if (k === 'list') { const D = G.D.scenes[G.SC.id] || {}, here = (D.foes || []).filter(t => YK.I[t]);
+      u.head('本圖妖怪');
+      u.text(here.map(t => YK.code(t) + '＝' + YK.name(t)).join('、') || '無');
+      u.head('妖怪總表（Y＝造型編號，-2 起＝換色／換武器；★＝已換新圖）');
+      for (const r of Object.keys(RN)) { const L = Object.values(YK.D).filter(d => d.role === r && d.ids.some(id => G.ENEMY_IDX && G.ENEMY_IDX[id]));
+        if (L.length) u.text(RN[r] + '：' + L.map(d => d.code + d.n + (d.art ? '★' : '')).join('、')); } } };
+  (function hp() { const I = G.ID; if (!I || !I.page) return setTimeout(hp, 100); const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); try { YK.page(k, u, btn); } catch (e) {} return r; }; })();
+})();
