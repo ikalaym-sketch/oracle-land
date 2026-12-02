@@ -1,0 +1,67 @@
+/* ==========================================================================
+ * 檔案    : js/213_title.js
+ * 版本    : r3.326.0  (2026-12-02)　首頁改版第一步：墨刷按鈕、雲霧、光點與紅葉、副標墨帶、朱印、斬切轉場
+ * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
+ *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
+ *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
+ *              點下去閃白一下、濺墨點；進遊戲的按鈕先播刀光斜斬（0.4 秒）再進場。
+ *           4. 手機、平板都照畫面寬高擺：畫面高固定 390，寬度 520（平板 4:3）～900 以上（手機），窄畫面標題縮小。
+ *           5. 給 09_main 呼叫：G.TITLE.bg()、G.TITLE.head(lx)、G.TITLE.btn(b)、G.TITLE.press(b)、G.TITLE.go(fn)、G.TITLE.fg()、G.TITLE.icon(b)。
+ * 依賴    : 00_core（G.ctx、G.txt、G.LW／LH、G.IMG）、01_assets（G.ASSET.img）、09_main（首頁按鈕）
+ * ========================================================================== */
+(function () {
+  'use strict';
+  const ctx = G.ctx, R = { brush_a: [310, 335, 334, 66], brush_b: [1664, 211, 297, 84], brush_c: [1343, 335, 334, 39], smoke_d: [129, 335, 179, 69], smoke_r: [568, 0, 104, 179], slash: [1180, 211, 353, 90],
+    p00: [1963, 335, 13, 10], p01: [1938, 335, 23, 18], p02: [1785, 335, 37, 33], p03: [799, 335, 63, 57], p10: [1824, 335, 61, 21], p11: [1016, 335, 50, 47], p12: [961, 335, 53, 48], p13: [646, 335, 22, 65] };
+  let A = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 100); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { A = im; }).catch(() => {}); })();
+  const TC = {}; const tint = col => { if (!A) return null; if (!col) return A; if (TC[col]) return TC[col]; const c = document.createElement('canvas'); c.width = A.width; c.height = A.height; const g = c.getContext('2d'); g.drawImage(A, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (TC[col] = c); };
+  function spr(k, x, y, w, o) { const r = R[k], T = tint(o && o.col); if (!r || !T) return false; o = o || {}; const h = o.h || w * r[3] / r[2]; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.fx) ctx.scale(-1, 1); ctx.globalAlpha *= o.a === undefined ? 1 : Math.max(0, Math.min(1, o.a)); ctx.drawImage(T, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h); ctx.restore(); return true; }
+  const now = () => performance.now() / 1000, sm = (v, a, b) => v < a ? a : v > b ? b : v;
+  const TT = G.TITLE = { press: null, goT: 0, goFn: null, ok: () => !!A };
+  /* ---------- 雲霧、光點、紅葉（固定亂數，畫面大小變了也照比例） ---------- */
+  const rs = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
+  const MIST = [0, 1, 2].map(L => Array.from({ length: L === 2 ? 4 : 5 }, (_, i) => ({ x: rs(i, L + 1), y: L === 0 ? 0.5 + rs(i, 7) * 0.08 : L === 1 ? 0.6 + rs(i, 9) * 0.1 : 0.86 + rs(i, 11) * 0.08, w: (L === 2 ? 1.1 : 0.7) + rs(i, 13) * 0.4, sp: [0.006, 0.012, 0.022][L], a: [0.42, 0.34, 0.3][L], k: rs(i, 5) < 0.5 ? 'smoke_d' : 'smoke_r', fx: rs(i, 17) < 0.5 })));
+  const MOTE = Array.from({ length: 26 }, (_, i) => ({ x: rs(i, 21), y: rs(i, 23), s: 1 + rs(i, 25) * 2.2, sp: 0.012 + rs(i, 27) * 0.02, ph: rs(i, 29) * 6.28 }));
+  const LEAF = Array.from({ length: 3 }, (_, i) => ({ x: rs(i, 31), y: rs(i, 33), sp: 0.03 + rs(i, 35) * 0.02, ph: rs(i, 37) * 6.28, c: ['#c4472a', '#d9762e', '#a8321f'][i] }));
+  let GLOW = null; function glow() { if (GLOW) return GLOW; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,236,180,1)'); gr.addColorStop(0.35, 'rgba(255,214,140,.55)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return (GLOW = c); }
+  function mist(L) { if (!A) return; const W = G.LW, Hh = G.LH, t = now(); for (const m of MIST[L]) { const w = W * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W + w) - w / 2, y = Hh * m.y + Math.sin(t * 0.3 + m.x * 9) * 4; spr(m.k, x, y, w, { col: '#f4f1ea', a: m.a, h: w * 0.32, fx: m.fx }); } }
+  /* 背景：慢慢放大縮小（8 秒一輪、約 2%），裁切照畫面比例 */
+  TT.bg = function () { const im = G.IMG.title_bg || G.IMG.W_R01_04; if (!im) return; const t = now(), z = 1 + 0.012 + Math.sin(t * Math.PI / 4) * 0.012, s = Math.max(G.LW / im.width, G.LH / im.height) * z, w = im.width * s, h = im.height * s;
+    ctx.drawImage(im, (G.LW - w) / 2, (G.LH - h) / 2, w, h); G.veil && G.veil(0.3); mist(0); mist(1); };
+  TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(); mist(2); const g = glow(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of MOTE) { const y = ((p.y - t * p.sp) % 1 + 1) % 1, x = p.x * W + Math.sin(t * 0.6 + p.ph) * 14, a = sm(Math.sin(y * Math.PI) * (0.6 + 0.4 * Math.sin(t * 2 + p.ph)), 0, 1) * 0.75, s = p.s * 6; ctx.globalAlpha = a; ctx.drawImage(g, x - s / 2, (y * 1.1 - 0.05) * Hh - s / 2, s, s); }
+    ctx.restore(); ctx.save(); for (const l of LEAF) { const q = ((t * l.sp + l.ph) % 1.6) / 1.6, x = W * (1.05 - q * 1.2) + Math.sin(t * 1.3 + l.ph) * 20, y = Hh * (l.y * 0.4 + q * 0.8); if (q > 0.98) continue;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.7 + l.ph); ctx.scale(1, 0.55 + 0.45 * Math.sin(t * 3 + l.ph)); ctx.globalAlpha = 0.85 * sm(Math.sin(q * Math.PI) * 2, 0, 1); ctx.fillStyle = l.c; ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, -2, 0, 6); ctx.quadraticCurveTo(-5, -2, 0, -6); ctx.fill(); ctx.restore(); } ctx.restore();
+  };
+  TT.over = function () { if (TT.goT) drawGo(); };
+  /* ---------- 標題、朱印、副標墨帶 ---------- */
+  TT.head = function (lx) { const narrow = G.LW < 700, k = narrow ? 0.8 : 1, ty = G.LH * (narrow ? 0.34 : 0.38), t = now();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, ty, 56 * k, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
+    /* 標題字掠過一道金光（6 秒一次） */
+    const ph = (t % 6) / 1.1; if (ph < 1) { ctx.save(); ctx.font = `900 ${56 * k * G.FS()}px ${G.FONT_S}`; const tw = ctx.measureText('神諭之地').width; ctx.beginPath(); ctx.rect(lx - tw / 2, ty - 40 * k, tw, 80 * k); ctx.clip(); const gx = lx - tw / 2 + (tw + 80) * ph - 40, gr = ctx.createLinearGradient(gx - 30, 0, gx + 30, 0); gr.addColorStop(0, 'rgba(255,220,140,0)'); gr.addColorStop(0.5, 'rgba(255,232,170,.55)'); gr.addColorStop(1, 'rgba(255,220,140,0)'); G.txt('神諭之地', lx, ty, 56 * k, 'rgba(0,0,0,0)', 'center', G.FONT_S, 900); ctx.fillStyle = gr; ctx.fillText('神諭之地', lx, ty); ctx.restore(); }
+    /* 朱印（先用程式畫，書法印章素材到了再換） */
+    { ctx.font = `900 ${56 * k * G.FS()}px ${G.FONT_S}`; const tw = ctx.measureText('神諭之地').width, sx = lx + tw / 2 + 14 * k, sy = ty + 4 * k, s = 30 * k; ctx.save(); ctx.translate(sx, sy); ctx.rotate(0.05); ctx.fillStyle = 'rgba(176,36,26,.92)'; G.rr(-s / 2, -s / 2, s, s, 3); ctx.fill(); ctx.strokeStyle = 'rgba(250,236,220,.5)'; ctx.lineWidth = 1; G.rr(-s / 2 + 2.5, -s / 2 + 2.5, s - 5, s - 5, 2); ctx.stroke();
+      G.txt('神', 0, -s * 0.2, 11 * k, '#fbefe2', 'center', G.FONT_S, 900); G.txt('諭', 0, s * 0.24, 11 * k, '#fbefe2', 'center', G.FONT_S, 900); ctx.restore(); }
+    /* 副標：兩行、墊淡墨帶 */
+    const sy0 = ty + 44 * k; for (const [i, s] of [[0, '珠碎裂，封將盡'], [1, '人與妖，果如何']]) { const y = sy0 + i * 24 * k; spr('brush_c', lx + (i ? 10 : -10), y + 2, 230 * k, { col: '#0c0908', a: 0.62, h: 26 * k, fx: !!i }); G.txt(s, lx, y, 15 * k, '#ecd7a0', 'center', G.FONT_S, 700); } };
+  /* ---------- 按鈕 ---------- */
+  const pressed = b => TT.press && TT.press.n === b.n && now() - TT.press.t < 0.35;
+  TT.btn = function (b) { if (!A) return false; const t = now(), pr = pressed(b), q = pr ? (now() - TT.press.t) / 0.35 : 1, cx = b.x + b.w / 2, cy = b.y + b.h / 2, glowA = pr ? 1 - q : 0;
+    if (b.main) { spr('brush_a', cx + 4, cy + 2, b.w * 1.18, { col: '#0d0907', a: 0.55, h: b.h * 1.25 }); spr('brush_a', cx, cy, b.w * 1.14, { col: '#7c1d14', a: 0.96, h: b.h * 1.15 }); spr('brush_b', cx + 6, cy - 2, b.w * 0.98, { col: '#d9a441', a: 0.38 + 0.12 * Math.sin(t * 2) + glowA * 0.4, h: b.h * 0.8 });
+      ctx.save(); ctx.strokeStyle = 'rgba(232,196,120,.9)'; ctx.lineWidth = 1; for (const [o, a] of [[0, 0.9], [4, 0.45]]) { ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(b.x + 6 - o, b.y - 2 - o); ctx.lineTo(b.x + b.w - 6 + o, b.y - 2 - o); ctx.moveTo(b.x + 6 - o, b.y + b.h + 2 + o); ctx.lineTo(b.x + b.w - 6 + o, b.y + b.h + 2 + o); ctx.stroke(); } ctx.restore(); }
+    else if (b.dim) spr('brush_c', cx, cy, b.w * 1.1, { col: '#1a1416', a: 0.6, h: b.h * 0.95 });
+    else { spr('brush_b', cx, cy, b.w * 1.12, { col: '#100c0d', a: 0.86, h: b.h * 1.1 }); ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = 'rgba(227,194,122,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x + b.w * 0.2, b.y + b.h - 3); ctx.lineTo(b.x + b.w * 0.8, b.y + b.h - 3); ctx.stroke(); ctx.restore(); }
+    if (glowA > 0) { ctx.save(); ctx.globalAlpha = glowA * 0.55; ctx.fillStyle = '#fff6e4'; G.rr(b.x, b.y, b.w, b.h, b.h / 2); ctx.fill(); ctx.restore(); for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3, r = 10 + q * 46; spr('p0' + (i % 4), cx + Math.cos(an) * r * 1.6, cy + Math.sin(an) * r * 0.6, 6 + (i % 3) * 4, { a: (1 - q) * 0.85 }); } }
+    const tc = b.dim ? '#9b8e82' : b.main ? '#fff4dc' : G.C.ink, fs = b.main ? 19 : 16; let tx = cx;
+    if (b.icon === 'scroll') { tx += 10; const ix = cx - 44, iy = cy; ctx.save(); ctx.strokeStyle = tc; ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(ix - 7, iy - 5, 14, 10); ctx.stroke(); ctx.beginPath(); ctx.arc(ix - 8, iy, 2.6, 0, 6.283); ctx.arc(ix + 8, iy, 2.6, 0, 6.283); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4; if (b.sub) { G.txt(b.n, tx, b.y + b.h * 0.42, fs, tc, 'center', G.FONT_S, 900); G.txt(b.sub, tx, b.y + b.h * 0.8, 10, G.C.dim, 'center', G.FONT, 600); } else G.txt(b.n, tx, cy + 1, fs, tc, 'center', G.FONT_S, 900); ctx.restore(); return true; };
+  /* 全螢幕：家紋圖示（四角往外的括號＋細圓） */
+  TT.icon = function (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1; ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.stroke();
+    const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
+  TT.hit = (b) => { TT.press = { n: b.n, t: now() }; };
+  /* ---------- 進遊戲：刀光斜斬，0.4 秒後進場 ---------- */
+  TT.go = function (fn) { if (TT.goT) return; TT.goT = now(); TT.goFn = fn; if (!A) { TT.goT = 0; fn(); } };
+  function drawGo() { const q = (now() - TT.goT) / 0.42, W = G.LW, Hh = G.LH; if (q >= 1) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; if (f) f(); return; }
+    const e = sm(q / 0.35, 0, 1), L = Math.hypot(W, Hh) * 1.15; ctx.save(); if (q > 0.3) { ctx.globalAlpha = sm((q - 0.3) / 0.4, 0, 1) * 0.9; ctx.fillStyle = '#fbf6ea'; ctx.fillRect(0, 0, W, Hh); ctx.globalAlpha = 1; }
+    ctx.translate(W / 2, Hh / 2); ctx.rotate(-0.42); spr('slash', -L / 2 + (L * e) / 2, 0, L * e, { col: '#fffaf0', h: 60 }); spr('slash', -L / 2 + (L * e) / 2, 2, L * e, { col: '#d9a441', h: 30, a: 0.6 }); ctx.restore(); }
+})();

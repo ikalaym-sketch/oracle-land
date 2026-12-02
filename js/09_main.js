@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * Version : r3.326.0  (2026-12-01)　首頁改版第一步：墨刷按鈕（主要大一號、從頭開始放最後）、雲霧、光點與紅葉、副標改四句加墨帶、朱印、家紋全螢幕鈕、版本移左下、進遊戲刀光轉場
+ * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.301.0  (2026-12-01)　首頁按鈕改細長方形（高 40、寬 220、小圓角）
  * 舊版    : r3.300.0  (2026-12-01)　首頁按鈕移到右側由上到下（膠囊、主要按鈕金色），標題移左；全破後多「冒險模式」（準備中）與「回憶」（結局圖鑑、神諭之地記）
  * 舊版    : r3.265.0  (2026-11-30)　標題「從頭開始」移到上方、「繼續旅程」在下，兩鍵同選單配色；有存檔時從頭開始先跳確認框（列章節、等級），覆寫前備份舊存檔
@@ -28,19 +29,23 @@
       if (G.mode !== 'title') return;
       if (memo) { if (!p) return; for (const b of memo.B) if (G.UI.hit(p, b)) return b.f(); return; }
       if (!p) return hasSave ? cont() : fresh();
-      for (const b of titleB) if (G.UI.hit(p, b)) return b.f();
+      if (G.TITLE && G.TITLE.goT) return;   /* r3.326.0：刀光轉場中不收點擊 */
+      for (const b of titleB) if (G.UI.hit(p, b)) { if (G.TITLE && !conf) G.TITLE.hit(b); return b.f(); }
     },
     end() { G.mode = 'end'; G.endT = 0; G.SAVE.flush(); }
   };
   /* r3.300.0：按鈕改右側由上到下（左邊留給首頁圖）；全破後多「冒險模式」（準備中）與「回憶」 */
   const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
-  function layoutTitle() { const w = Math.min(220, G.LW * 0.27), h = 40, gap = 10, x = G.LW - G.SAFE.r - 28 - w;
-    const L = hasSave ? [{ n: '繼續旅程', f: cont, main: 1 }, { n: '從頭開始', f: ask }] : [{ n: '開始旅程', f: fresh, main: 1 }];
-    if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '回憶', f: openMemo });
-    const y0 = Math.max(56 + G.SAFE.t, (G.LH - (L.length * h + (L.length - 1) * gap)) / 2 + 16);
-    titleB = conf ? confB() : L.map((b, i) => Object.assign({ x, y: y0 + i * (h + gap), w, h }, b));
+  /* r3.326.0：首頁改版——主要按鈕放最上面、大一號；全破後的冒險模式、旅程回憶在中間；從頭開始放最後、調暗；整組靠右下。全螢幕改右上家紋圖示 */
+  const go = f => () => (G.TITLE && G.TITLE.go ? G.TITLE.go(f) : f());
+  function layoutTitle() { const w = Math.min(220, G.LW * 0.27), gap = 12, x = G.LW - G.SAFE.r - 28 - w;
+    const L = [hasSave ? { n: '繼續旅程', f: go(cont), main: 1, h: 48 } : { n: '開始旅程', f: go(fresh), main: 1, h: 48 }];
+    if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '旅程回憶', icon: 'scroll', f: openMemo });
+    if (hasSave) L.push({ n: '從頭開始', f: ask, dim: 1 });
+    const hs = L.map(b => b.h || 38), tot = hs.reduce((a, v) => a + v, 0) + gap * (L.length - 1), y0 = Math.max(56 + G.SAFE.t, G.LH - G.SAFE.b - 44 - tot);
+    let y = y0; titleB = conf ? confB() : L.map((b, i) => { const o = Object.assign({ x, y, w, h: hs[i] }, b); y += hs[i] + gap; return o; });
     if (conf) return;
-    titleB.push({ x: G.LW - 16 - G.SAFE.r - 70, y: 12 + G.SAFE.t, w: 70, h: 30, n: '全螢幕', f: G.UI.fullscreen, pill: true }); }
+    titleB.push({ x: G.LW - 16 - G.SAFE.r - 36, y: 12 + G.SAFE.t, w: 36, h: 36, n: '全螢幕', f: G.UI.fullscreen, pill: true, crest: 1 }); }
   G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); G.MENU.open = false; G.DLG.list = null; layoutTitle(); };
   function begin(id, at) { const H = G.H; G.RPG.init(); H.hp = Math.min(H.hpMax, G.SAVE.data.hp || H.hpMax); H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     const run = () => { G.mode = 'play'; G.playT = 0; G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
@@ -86,23 +91,25 @@
     G.CHEAT && G.CHEAT.drawFps();
   };
   function drawTitle() {
-    G.backdrop(G.IMG.title_bg || G.IMG.W_R01_04, 0.35);   // r3.138.0：首頁背景改富士山頂
+    const TT = G.TITLE && G.TITLE.ok() ? G.TITLE : null;   /* r3.326.0：素材載好走新版（雲霧、墨刷按鈕），沒載好照舊 */
+    if (TT) TT.bg(); else G.backdrop(G.IMG.title_bg || G.IMG.W_R01_04, 0.35);   // r3.138.0：首頁背景改富士山頂
     const g = ctx.createLinearGradient(0, G.LH * 0.4, 0, G.LH); g.addColorStop(0, 'rgba(8,5,8,0)'); g.addColorStop(1, 'rgba(8,5,8,.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH);
     if (memo) return drawMemo();
     const lx = (G.LW - Math.min(220, G.LW * 0.27) - 40) / 2;   /* r3.300.0：標題放左側（右側是按鈕） */
     { const g2 = ctx.createLinearGradient(G.LW * 0.55, 0, G.LW, 0); g2.addColorStop(0, 'rgba(8,5,8,0)'); g2.addColorStop(1, 'rgba(8,5,8,.55)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, G.LW, G.LH); }
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, G.LH * 0.40, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
-    G.txt('寶珠碎裂，封印將盡——人與妖，還能再站在一起嗎？', lx, G.LH * 0.40 + 46, 13, G.C.gold, 'center', G.FONT_S, 600);   // r3.19.1：改為故事大綱
+    if (TT) { TT.fg(); TT.head(lx); } else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; G.txt('神諭之地', lx, G.LH * 0.40, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore();
+      G.txt('珠碎裂，封將盡，人與妖，果如何', lx, G.LH * 0.40 + 46, 13, G.C.gold, 'center', G.FONT_S, 600); }   // r3.326.0：副標改四句
     if (conf) { const w = 360, h = 190, x = (G.LW - w) / 2, y = (G.LH - h) / 2; G.veil(0.55); ctx.fillStyle = 'rgba(14,9,12,.96)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
       G.txt('重新開始會覆寫這份進度', G.LW / 2, y + 36, 16, G.C.ink, 'center', G.FONT_S, 900);
       G.txt('目前：' + (conf.c > 12 ? '全章完成' : '第 ' + conf.c + ' 章') + '　Lv ' + conf.lv + (conf.pk ? '　巔峰 ' + conf.pk : ''), G.LW / 2, y + 66, 13, G.C.gold, 'center', G.FONT, 700);
       G.txt('舊進度會另存一份備份', G.LW / 2, y + 90, 11, G.C.dim, 'center', G.FONT, 500); }
-    for (const b of titleB) { if (b.pill) { G.UI.pill(b, b.n); continue; }
+    for (const b of titleB) { if (b.crest && TT) { TT.icon(b); continue; } if (b.pill) { G.UI.pill(b, b.n); continue; } if (TT && !conf && TT.btn(b)) continue;
       const r = 6; ctx.fillStyle = b.main ? 'rgba(150,92,36,.95)' : 'rgba(40,28,34,.92)'; G.rr(b.x, b.y, b.w, b.h, r); ctx.fill();   /* r3.300.0：膠囊按鈕，主要按鈕金色 */
       ctx.strokeStyle = b.warn ? 'rgba(224,122,106,.85)' : 'rgba(227,194,122,.75)'; ctx.lineWidth = 1; G.rr(b.x + .5, b.y + .5, b.w - 1, b.h - 1, r); ctx.stroke();
       if (b.sub) { G.txt(b.n, b.x + b.w / 2, b.y + b.h * 0.4, 16, G.C.ink, 'center', G.FONT_S, 900); G.txt(b.sub, b.x + b.w / 2, b.y + b.h * 0.76, 10, G.C.dim, 'center', G.FONT, 600); }
       else G.txt(b.n, b.x + b.w / 2, b.y + b.h / 2 + 1, 16, G.C.ink, 'center', G.FONT_S, 900); }   // r3.19.1：兩顆按鈕同字級
-    G.txt('重製版 ' + G.VER, G.LW / 2, G.LH - 16 - G.SAFE.b, 10, G.C.dim, 'center', G.FONT, 500);
+    G.txt('重製版 ' + G.VER, 16 + G.SAFE.l, G.LH - 14 - G.SAFE.b, 10, G.C.dim, 'left', G.FONT, 500);   /* r3.326.0：版本號移左下 */
+    if (TT) TT.over();
   }
   /* ---------- r3.300.0：回憶（結局圖鑑、神諭之地記） ---------- */
   function endList() { const f = G.SAVE.data.flags || {}, E = G.ENDING || {}, S = E.SET || {}, out = [];
