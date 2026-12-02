@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 190_defend.js
- * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * Version : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
+ * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
  * 內容    : ・G.DEF.start(o)：守護目標（有血條的角色）＋限時防守（東西兩側連續出兵）
@@ -82,7 +83,7 @@
       const left = Math.max(0, Math.ceil((o.T - o.t) / 60)), mm = Math.floor(left / 60), ss = ('0' + (left % 60)).slice(-2);
       G.txt(o.title + '　剩下 ' + mm + ':' + ss, G.LW / 2, 64, 14, '#f3e6c8', 'center', G.FONT_S, 700); c.restore(); return r; }; })();
   const ob0 = G.STORY.objective && G.STORY.objective.bind(G.STORY); if (ob0) G.STORY.objective = function () { const o = D.on; if (o && SC.id === o.map) return o.title + '　守住' + o.G.map(g => g.name).join('、'); return ob0(); };
-  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter; G.STORY.onEnter = function () { if (D.on) { D.on = null; resafe(); D.stash = []; } if (D.amList) { D.amList = null; } D.allies = []; D.manual = 0; return en0.apply(this, arguments); }; })();
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter; G.STORY.onEnter = function () { if (D.on) { D.on = null; resafe(); D.stash = []; } if (D.amList) { D.amList = null; } if (D.hid) { D.hid = 0; quiet(); }   /* r3.307.1：防守中離開地圖（或重新開局），收起名牌的狀態沒解除 → 之後到哪都不能對話 */ D.allies = []; D.manual = 0; return en0.apply(this, arguments); }; })();
 
   /* ---------- 道摩軍搶玉 ---------- */
   function raid(n, why) { const J = G.JW; if (!J) return []; const got = [];

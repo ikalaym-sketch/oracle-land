@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
+ * Version : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
+ * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.284.0  (2026-12-01)　戰鬥類世界事件在安全區：所有人直接消失（含店家、任務人物、住民），事件結束且沒有敵人 3 秒後才回來，不淡入
  * 舊版    : r3.267.0  (2026-11-30)　戰鬥類事件期間，店家與傳送役也退場；事件生出的人物（士兵等）照常留下
@@ -129,6 +130,8 @@
     if (off.length) { AM.bubs = AM.bubs.filter(b => !(b.n && b.n.evOff)); const L = G.NPCLIFE; if (L && L.cur && (all || (L.cur.who || []).some(n => n && n.evOff))) { for (const n of L.cur.who || []) if (n) { n.talkTo = null; n.speaking = false; } L.cur = null; L.bub = null; } }
     const k = G.UI.near; if (k && ((k.amb && k.amb.evOff) || (H && H.marks.includes(k) && k.hide))) G.UI.near = null; }
   /* 劇情點（06 的阿松、勘婆…名牌）：用 Q.busy 讓位——戰鬥事件中，或該處的人已退場，就不畫也不能互動 */
+  /* r3.307.1：換地圖時清掉上一張圖的退場計時（不然打完事件後，到下一張有怪的地圖全員一直退場） */
+  (function hkQ() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkQ, 60); const e0 = G.STORY.onEnter; G.STORY.onEnter = function () { quietT = 0; return e0.apply(this, arguments); }; })();
   { const b0 = Q.busy; Q.busy = (x, y) => (b0 && b0(x, y)) || quietT > 0 || G.NPC.some(n => n.evOff && n.name && Math.hypot(n.x - x, n.y - y) < 160); }
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
   G.CAST = { same, core, talk, marksOf, sync, unit, evOn };
