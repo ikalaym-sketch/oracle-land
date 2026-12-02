@@ -1,3 +1,4 @@
 音效素材來源
 - Kenney「RPG Audio」「Impact Sounds」(https://kenney.nl) — CC0 1.0，免署名。
 - "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0 — 經疊層、剪輯、混音後使用（hit_flesh_h、hit_armor_h、hit_spirit、hurt、guard）。
+- OpenGameArt「25 CC0 bang / firework SFX」cannon_02（鐵砲開槍）、「cannon fire」（大筒開砲）、「cannon hit wall」（爆炸落地）— CC0 1.0，免署名。

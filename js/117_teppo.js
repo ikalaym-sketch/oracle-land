@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.197.0  (2026-11-28)　r3.197.0：火龍放射的龍改成手繪火蛇
+ * Version : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
+ * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：火龍放射的龍改成手繪火蛇
  * 舊版    : r3.193.0  (2026-11-28)　r3.193.0：爆炸改回手繪素材；焙烙火矢改往四周拋、每顆都留燃燒；身法逐招區分＋偏強招式收招放慢；托擊（招式）改名槍托反擊；五招秘傳加演出層
  * 舊版    : r3.192.0  (2026-11-28)　r3.192.0：命中分三級（子彈火花／炸裂彈小爆／砲擊大爆）、曳光彈道、槍口火光、自繪火球與焦痕；地面火改用手繪火焰素材排成火帶
  * 舊版    : r3.82.0  (2026-11-25)
@@ -104,6 +105,7 @@
         (q, tt) => { if (tt % 8 === 0 && tt < frames - 20) KF().embers(x0 + f * rnd(0, len) * K(y0), y0, 0.2, 1, { sp: 0.5, life: 28 }); }); }); }
   /* ---------- 爆炸：素材火球 fx_blast＋地裂 fx_crack_glow＋煙 fx_smoke＋碎石 fx_debris；柔光與火星補色；m 有值才判定 ---------- */
   function boom(c, x, y, R, m, lv, o) { o = o || {};
+    if (!o.spark && G.SFX) G.SFX.play('boom', { x, g: lv === 'hiden' ? 1.2 : lv === 'heavy' || !lv ? 1 : 0.6, gap: 0.08 });   /* r3.335.0 落地爆炸聲 */
     if (o.spark) hitSpark(x, y, o.z || 0.5, o.f || H.face, 1);   /* 子彈命中：只有火花，不炸火球（判定照舊） */
     else { VX.s2('fx_blast', { x, y, k: lv === 'hiden' ? Math.min(2.6, R * 0.85) : Math.min(1.5, R * 0.62), life: lv === 'hiden' ? 36 : 30 }); VX.s2('fx_smoke', { x: x + rnd(-0.2, 0.2) * K(y), y, z: 0.2 * K(y), k: R * 0.6, life: 54, a: 0.7 }); E(() => { scorch(x, y, R * 0.55, R >= 1.4 ? 260 : 150); KF().light(x, y, R * 1.3, 20, 0.5, 0.5); KF().embers(x, y, 0.3, 3 + Math.round(R * 3), { sp: 0.9 + R * 0.3 }); });   /* 爆炸用手繪素材（比原本小一點，不蓋住妖怪），地面留焦痕 */
       if (R >= 1.4) { VX.s2(R >= 2 ? 'fx_crack_glow_l' : 'fx_crack_glow_m', { x, y, k: R * 0.8, sy: 0.55, l: 'g', life: 60 }); VX.s2('fx_debris', { x, y, k: 0.5 + R * 0.2, life: 30 }); E(() => KF().rocks && KF().rocks(x, y, 8, R * 0.7)); }
@@ -134,7 +136,7 @@
   function cannon(c, o) { const s = o.s || 1, st = { rec: 0 }, x = o.x, y = o.y, f = o.f, life = o.first + o.shots.length * o.gap + 26;
     VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 0.9 * s, life: 40, a: 0.7 });
     VX.custom((q, ctx) => { const k = K(y), a = Math.min(1, q.t / 5, (q.life - q.t) / 10); st.rec *= 0.82; if (!VX.draw2(ctx, 'war_cannon', 0, x - f * st.rec * s * k, y, 1.05 * s, { a, flip: f < 0 })) drawCannon(ctx, x, y, k, f, st.rec * s, a, s); }, life, 'o');   // 合戰大筒素材
-    o.shots.forEach((sh, i) => c.later(o.first + i * o.gap, () => { const k = K(y), mx = x + f * 0.66 * s * k, my = y - 0.4 * s * k; st.rec = 0.16;
+    o.shots.forEach((sh, i) => c.later(o.first + i * o.gap, () => { const k = K(y), mx = x + f * 0.66 * s * k, my = y - 0.4 * s * k; st.rec = 0.16; G.SFX && G.SFX.play('cannon', { x: mx, g: s > 1 ? 1.15 : 1, gap: 0.05 });
       if (!VX.muzzle2 || VX.muzzle2(mx, y, 0.4 * s, f, true, -0.12) === false) E(() => KF().glint(mx, y, (y - my) / k, 0.5 * s, 10)); VX.s2('fx_smoke', { x: mx + f * 0.3 * k, y, z: 0.35 * s * k, k: 0.8 * s, life: 44, a: 0.8 }); SC.shake = Math.max(SC.shake || 0, 4 * s);
       shell(c, mx, my, sh.tx, sh.ty, 12 + Math.round(Math.abs(sh.tx - mx) / k), () => boom(c, sh.tx, sh.ty, sh.R, sh.m, sh.lv || 'heavy', { kb: 1.2 })); })); }
   /* 砲彈：拋物線飛向落點，後拖火光 */

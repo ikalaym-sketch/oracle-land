@@ -1,11 +1,13 @@
 /* ==========================================================================
  * 檔案    : js/216_sfx.js
- * 版本    : r3.334.0  (2026-12-01)　音效改用錄音素材：揮擊、命中、受傷、格擋換成選定版本；會心、一閃不另外出聲；上一版合成音效（太鼓、介面、法術等）移除，鐵砲回到原本聲音
+ * 版本    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
+ * 舊版    : r3.334.0  (2026-12-01)　音效改用錄音素材：揮擊、命中、受傷、格擋換成選定版本；會心、一閃不另外出聲；上一版合成音效（太鼓、介面、法術等）移除，鐵砲回到原本聲音
  * 舊版    : r3.333.1  (2026-12-01)　音效：弓改用箭飛出去的氣流聲，閃身不出聲
  * 舊版    : r3.332.0  (2026-12-03)　音效第一版：程式合成的和風音效（不用音檔）、分材質命中、會心刀鳴、一閃拔刀＋重低音、連擊太鼓、混音規則
  * 說明    : 1. 音檔（a/sfx/*.mp3，錄音素材疊層，來源見 a/sfx/CREDITS.txt）：開聲音後依序載入、切掉開頭靜音；揮擊（打刀輕／野太刀薙刀重／槍刺）、
  *              命中（肉輕重、甲輕重、靈體、木石）、主角受傷、格擋。弓＝程式合成的箭飛聲。
- *           2. 不出聲：閃身、施法動作；會心、一閃不另外出聲（用重擊命中）。鐵砲、介面、法術用原本的聲音（舊 G.AU.sfx）。
+ *           2. 不出聲：閃身、施法動作；會心、一閃不另外出聲（用重擊命中）。介面、法術用原本的聲音（舊 G.AU.sfx）。
+ *           6. 鐵砲：開槍＝shot；大筒開砲＝cannon；爆炸落地＝boom（117_teppo 的 cannon／boom 呼叫）；子彈命中不另外出聲。
  *           3. 混音：同時最多 14 個聲音（滿了丟掉最舊的）；同一種 45 毫秒內不重複；每次音高隨機 ±5%；依畫面左右位置分左右聲道；共用一個短殘響。
  *           4. 接管舊的 G.AU.sfx（swing／hit／heavy／crit／hurt／bow），命中改由這裡依材質與等級播放，同一格多段只響一次。
  *           5. 格擋：跟格擋特效（feedback_guard_a）同一刻出聲。設定頁「音效音量」小／中／大（D.sfxV）。
@@ -41,7 +43,7 @@
   /* ---------- 音效配方（每種回傳一個 AudioBuffer；呼叫 3 次得到 3 個變化） ---------- */
   /* r3.334.0：合成音效只留「箭飛出去」（弓）；其餘改用錄音素材疊層的音檔（a/sfx），上一版合成的命中、會心、一閃、太鼓、介面、法術都拿掉 */
   const R = { dodge: () => whoosh(0.2, 2200, 5200, 1.4, 0.55, 0.42) };
-  SX.FILE = { swing_l: 1, swing_h: 1, thrust: 1, hit_flesh: 1, hit_flesh_h: 1, hit_armor: 1, hit_armor_h: 1, hit_spirit: 1, hit_wood: 1, hurt: 1, guard: 1 };
+  SX.FILE = { swing_l: 1, swing_h: 1, thrust: 1, hit_flesh: 1, hit_flesh_h: 1, hit_armor: 1, hit_armor_h: 1, hit_spirit: 1, hit_wood: 1, hurt: 1, guard: 1, shot: 1, cannon: 1, boom: 1 };
   const FB = SX.FB = {};   /* 解碼好的音檔 */
   function loadFiles() { Object.keys(SX.FILE).forEach((k, i) => setTimeout(() => {
       fetch('a/sfx/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => ac.decodeAudioData(a)).then(b => { FB[k] = trim(b); }).catch(() => {}); }, 120 + i * 60)); }
@@ -51,7 +53,7 @@
   SX.R = R; SX._ac = a => { ac = a; SR = a.sampleRate; };   /* 試聽頁、離線輸出用 */
   /* 每種的混音參數：g＝音量、rv＝殘響量、pv＝音高隨機 */
   const MIX = { swing_l: [0.5, 0.04], swing_h: [0.6, 0.06], thrust: [0.5, 0.04], dodge: [0.45, 0.04], hit_flesh: [0.8, 0.05], hit_flesh_h: [0.9, 0.08], hit_armor: [0.7, 0.08], hit_armor_h: [0.85, 0.1],
-    hit_spirit: [0.7, 0.12], hit_wood: [0.7, 0.05], hurt: [0.8, 0.05], guard: [0.75, 0.1] };
+    hit_spirit: [0.7, 0.12], hit_wood: [0.7, 0.05], hurt: [0.8, 0.05], guard: [0.75, 0.1], shot: [0.8, 0.1], cannon: [1.0, 0.14], boom: [0.9, 0.12] };
   function getBuf(k, arg) { if (FB[k]) return FB[k]; if (!R[k]) return null; const key = arg !== undefined ? k + arg : k, B = SX.buf[key] || (SX.buf[key] = []); if (B.length < 3) { try { B.push(R[k](arg)); } catch (x) { return null; } } return B[(Math.random() * B.length) | 0]; }
   /* ---------- 播放 ---------- */
   SX.play = function (k, o) { o = o || {}; if (!SX.on || !AU.sfxOn() || !init() || !(R[k] || SX.FILE[k])) return; if (ac.state === 'suspended') ac.resume().catch(() => {}); const t = ac.currentTime, key = k + (o.arg !== undefined ? o.arg : '');
@@ -69,8 +71,9 @@
   AU.sfx = function (k) { if (!SX.on) return old(k); const H = G.H;
     if (k === 'hit' || k === 'heavy' || k === 'crit') { if (inHit) return; return SX.play(k === 'hit' ? 'hit_flesh' : 'hit_flesh_h'); }
     if (k === 'swing') { const w = W(); return SX.play(w === 'nodachi' || w === 'naginata' ? 'swing_h' : w === 'yari' ? 'thrust' : 'swing_l', { x: H && H.x }); }
+    if (k === 'shot') return SX.play('shot', { x: H && H.x });
     if (k === 'bow') return SX.play('dodge', { x: H && H.x });   /* r3.333.1：弓改用氣流聲（箭飛出去），原本的閃身音效移到這裡 */
-    if (k === 'hurt') return SX.play('hurt');   /* 鐵砲、介面、法術：用原本（音效系統前）的聲音 */
+    if (k === 'hurt') return SX.play('hurt');   /* 介面、法術：用原本（音效系統前）的聲音 */
     return old(k); };
   /* ---------- 命中：依材質、等級 ---------- */
   const HUM_ARMOR = /doma_shield|kagemusha|taisho|samurai|armor|knight|ashigun|onihei|kurooni|shirooni|golem|gargoyle|taowu|xingtian|komaishi|nurikabe/;
