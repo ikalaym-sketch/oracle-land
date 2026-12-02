@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.326.0  (2026-12-02)　首頁改版第一步：墨刷按鈕、雲霧、光點與紅葉、副標墨帶、朱印、斬切轉場
+ * 版本    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
+ * 舊版    : r3.326.0  (2026-12-02)　首頁改版第一步：墨刷按鈕、雲霧、光點與紅葉、副標墨帶、朱印、斬切轉場
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
@@ -60,8 +61,14 @@
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
   TT.hit = (b) => { TT.press = { n: b.n, t: now() }; };
   /* ---------- 進遊戲：刀光斜斬，0.4 秒後進場 ---------- */
-  TT.go = function (fn) { if (TT.goT) return; TT.goT = now(); TT.goFn = fn; if (!A) { TT.goT = 0; fn(); } };
-  function drawGo() { const q = (now() - TT.goT) / 0.42, W = G.LW, Hh = G.LH; if (q >= 1) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; if (f) f(); return; }
-    const e = sm(q / 0.35, 0, 1), L = Math.hypot(W, Hh) * 1.15; ctx.save(); if (q > 0.3) { ctx.globalAlpha = sm((q - 0.3) / 0.4, 0, 1) * 0.9; ctx.fillStyle = '#fbf6ea'; ctx.fillRect(0, 0, W, Hh); ctx.globalAlpha = 1; }
-    ctx.translate(W / 2, Hh / 2); ctx.rotate(-0.42); spr('slash', -L / 2 + (L * e) / 2, 0, L * e, { col: '#fffaf0', h: 60 }); spr('slash', -L / 2 + (L * e) / 2, 2, L * e, { col: '#d9a441', h: 30, a: 0.6 }); ctx.restore(); }
+  TT.go = function (fn) { if (TT.goT) return; TT.goT = now(); TT.goFn = fn; if (!A) { TT.goT = 0; fn(); return; } try { const c = TT.snap || (TT.snap = document.createElement('canvas')); c.width = G.cv.width; c.height = G.cv.height; c.getContext('2d').drawImage(G.cv, 0, 0); } catch (x) { TT.snap = null; } };
+  /* r3.327.0：刀光掃過後，整個畫面沿刀路裂成兩半往兩邊滑開，切口亮白金光，後面是墨色，最後淡出進場 */
+  function drawGo() { const q = (now() - TT.goT) / 0.6, W = G.LW, Hh = G.LH; if (q >= 1) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; if (f) f(); return; }
+    const e = sm(q / 0.25, 0, 1), L = Math.hypot(W, Hh) * 1.15, ang = 0.42, sp = sm((q - 0.25) / 0.75, 0, 1), d = (1 - Math.pow(1 - sp, 3)) * Hh * 0.22, slide = sp * sp * W * 0.12;
+    if (sp > 0 && TT.snap) { ctx.save(); ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, W, Hh);
+      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(W / 2, Hh / 2); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-L, sg < 0 ? -L : 0, 2 * L, L); ctx.clip(); ctx.translate(sg * slide, sg * d); ctx.rotate(sg * 0.02 * sp); ctx.rotate(-ang); ctx.translate(-W / 2, -Hh / 2); ctx.drawImage(TT.snap, 0, 0, W, Hh);
+        ctx.restore(); }
+      ctx.translate(W / 2, Hh / 2); ctx.rotate(ang); ctx.globalAlpha = 1 - sp; ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 14; ctx.fillStyle = '#fffaf0'; ctx.fillRect(-L, -2, 2 * L, 4); ctx.restore(); }
+    ctx.save(); ctx.translate(W / 2, Hh / 2); ctx.rotate(ang); ctx.globalAlpha = 1 - sp; spr('slash', -L / 2 + (L * e) / 2, 0, L * e, { col: '#fffaf0', h: 60, rot: -0.25 }); spr('slash', -L / 2 + (L * e) / 2, 2, L * e, { col: '#d9a441', h: 30, a: 0.6, rot: -0.25 }); ctx.restore();
+    if (q > 0.75) { ctx.save(); ctx.globalAlpha = (q - 0.75) / 0.25; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, W, Hh); ctx.restore(); } }
 })();
