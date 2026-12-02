@@ -1,6 +1,7 @@
 /* =====================================================================
  * 151_side1.js
- * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 版本    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.278.1  (2026-12-01)　白狼→白丸
  * 舊版    : r3.163.0  (2026-11-27)　r3.163.0：尋物支線配合委託人修正（多吉、阿常婆婆、阿鈴）；「逃鎌鼬」改「逃赤鬼」；景綱統一為城代十年
@@ -192,7 +193,7 @@
       if (!b || !d || b._p) continue; b._p = 1; const [give, spots, rname, rmore, next] = d;
       const L0 = b.giver.lines; b.giver.lines = [say(nb, give[0]), ...give.slice(1).map(t => say(nb, t))].concat(L0);
       const g = b.steps.find(s => s.t === 'gather'); if (g) g.spots.forEach((sp, i) => { if (spots[i]) sp.lines = spots[i]; });
-      const r = b.steps.find(s => s.t === 'talk'); if (r) { const rl = r.lines; r.name = rname; r.lines = rl.map(x => ({ who: rname, text: x.text })).concat(rmore.map(t => say(rname, t))); }
+      const r = b.steps.find(s => s.t === 'talk'); if (r) { const rl = r.lines; r.name = rname; r.pid = (G.ID && G.ID.NM[rname]) || undefined; if (!r.pid) delete r.pid; r.lines = rl.map(x => ({ who: rname, text: x.text })).concat(rmore.map(t => say(rname, t))); }
       b.after2 = { map: 'hub_city', at: 'center', dx: -260 + c * 30, u: row[6], name: nb, lines: () => [say(nb, F()['ch' + (c + 1)] || (c === 12 && F().end) ? (typeof next === 'function' ? next() : next) : '那件事，真的謝謝你。')] }; } }
   const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { patch(); } catch (e) { console.warn('side1', e); } return r; });
 })();

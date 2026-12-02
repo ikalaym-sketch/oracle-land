@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/202_ids.js
- * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 版本    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-02)
  * 說明    : 編號系統。
  *           1. 人物編號（＝半身像編號）：G.ID.CH[id] = { id, n 顯示名, bust 半身像, names 別名 }，由 05 的名字表建立。
@@ -23,12 +24,19 @@
   function build() { const BN = D.BN || {}; ID.CH = {}; ID.NM = {};
     for (const n in BN) { const b = BN[n]; const c = ID.CH[b] || (ID.CH[b] = { id: b, n: CANON[b] || n, bust: b, names: [] }); c.names.push(n); ID.NM[n] = b; } }
   build();
+  /* r3.307.5：同一人的其他寫法（併入現有編號）＋沒有半身像的人物（只有人物編號，沒有半身像） */
+  const ALIAS = { '東村・五平': 'gohei', '西村・真穗': 'maho', '渡船夫・宗八': 'sohachi', '武藏坊弁慶': 'benkei', '碼頭的河童大將': 'kappa_general', '東村的阿春': 'oharu', '旅籠的掌櫃': 'innkeeper', '織娘・八絃': 'yatsuo' };
+  const NOBUST = { kit_weasel: '小鼬', stray_cow: '迷路的牛', post_landlady: '驛站的老闆娘', okyu: '阿久婆婆', post_elder: '宿場的老人', kamaitachi_trio: '鎌鼬三兄弟', last_shiki: '最後一隻式神', kijo: '鬼女',
+    yokichi: '賣糰子的與吉', mosaku_bro: '茂作的哥哥', matabee: '老鐵匠・又兵衛', yosaku: '船頭・與作', gonta: '石工頭・權太', tea_stall: '茶食攤', tokichi: '木匠多吉', tokichi_wife: '多吉的妻子', otsune: '阿常婆婆',
+    sagikitsune: '鷺狐', heihachi_mother: '平八的娘', yoshian: '芳庵', orin: '阿鈴', orin_mother: '阿鈴的母親', old_fisher: '漁村的老漁夫', kozue: '梢葉' };
+  for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } }
+  for (const b in NOBUST) { const n = NOBUST[b]; if (!ID.CH[b]) ID.CH[b] = { id: b, n, bust: null, names: [n] }; ID.NM[n] = b; }
   /* ---------- 台詞：編號 → 顯示名＋半身像 ---------- */
   const ASC = /^[a-z][a-z0-9_]*(\|.*)?$/;
   function one(L) { if (!L || typeof L !== 'object') return;
     let id = null, alias = null;
     if (L.c) id = L.c; else if (typeof L.who === 'string' && ASC.test(L.who)) { const k = L.who.split('|'); id = k[0]; alias = k[1] || null; }
-    if (id) { const c = ID.CH[id]; if (c) { L.c = id; if (alias || !L.who || ASC.test(L.who)) L.who = alias || c.n; if (!L.pid && (D.BN || {})[L.who] !== c.bust) L.pid = c.bust; } }
+    if (id) { const c = ID.CH[id]; if (c) { L.c = id; if (alias || !L.who || ASC.test(L.who)) L.who = alias || c.n; if (c.bust && !L.pid && (D.BN || {})[L.who] !== c.bust) L.pid = c.bust; } }
     if (L.choice) for (const o of L.choice) if (Array.isArray(o.then)) o.then.forEach(one); }
   ID.norm = list => { if (Array.isArray(list)) list.forEach(one); return list; };
   /* 讀台詞的程式（開始對話之前就要看是誰說的）：取顯示名 */

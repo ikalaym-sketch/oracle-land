@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
  * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
@@ -139,5 +140,7 @@
   (function hkQ() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkQ, 60); const e0 = G.STORY.onEnter; G.STORY.onEnter = function () { quietT = 0; return e0.apply(this, arguments); }; })();
   { const b0 = Q.busy; Q.busy = (x, y) => (b0 && b0(x, y)) || quietT > 0 || G.NPC.some(n => n.evOff && n.name && Math.hypot(n.x - x, n.y - y) < 160); }
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
-  G.CAST = { same, core, talk, marksOf, sync, unit, evOn };
+  /* r3.307.5：對外的「同一人」：兩邊都有人物編號就比編號，否則比名字（過場演員、任務波次、小雪等都用這個） */
+  const sameX = (a, b) => { const x = G.ID && G.ID.NM[a], y = G.ID && G.ID.NM[b]; return x && y ? x === y : same(a, b); };
+  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn };
 })();
