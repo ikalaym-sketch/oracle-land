@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/216_sfx.js
- * 版本    : r3.332.0  (2026-12-03)　音效第一版：程式合成的和風音效（不用音檔）、分材質命中、會心刀鳴、一閃拔刀＋重低音、連擊太鼓、混音規則
+ * 版本    : r3.333.1  (2026-12-01)　音效：弓改用箭飛出去的氣流聲，閃身不出聲
+ * 舊版    : r3.332.0  (2026-12-03)　音效第一版：程式合成的和風音效（不用音檔）、分材質命中、會心刀鳴、一閃拔刀＋重低音、連擊太鼓、混音規則
  * 說明    : 1. 全部音效在第一次用到時用程式算出波形（每種 3 個變化），之後直接播放；之後拿到錄音檔，在 SX.FILE 填檔名就會優先用檔案。
  *           2. 音效清單（SX.LIB）：
  *              揮擊：打刀輕揮、野太刀／薙刀重揮、槍刺、弓弦、鐵砲（爆＋迴響）、閃身。
@@ -90,7 +91,7 @@
   AU.sfx = function (k) { if (!SX.on) return old(k); const H = G.H;
     if (k === 'hit' || k === 'heavy' || k === 'crit') { if (inHit) return; return SX.play(k === 'crit' ? 'crit' : k === 'heavy' ? 'hit_flesh_h' : 'hit_flesh'); }
     if (k === 'swing') { const w = W(); return SX.play(w === 'nodachi' || w === 'naginata' ? 'swing_h' : w === 'yari' ? 'thrust' : 'swing_l', { x: H && H.x }); }
-    if (k === 'shot') return SX.play('shot', { x: H && H.x }); if (k === 'bow') return SX.play('bow', { x: H && H.x });
+    if (k === 'shot') return SX.play('shot', { x: H && H.x }); if (k === 'bow') return SX.play('dodge', { x: H && H.x });   /* r3.333.1：弓改用氣流聲（箭飛出去），原本的閃身音效移到這裡 */
     if (k === 'hurt') return SX.play('hurt'); if (k === 'ui') return SX.play('ui', { gap: 0.03 }); if (k === 'magic') return SX.play('magic');
     return old(k); };
   /* ---------- 命中：依材質、等級 ---------- */
@@ -111,7 +112,7 @@
   /* ---------- 閃身、連擊太鼓 ---------- */
   let lastAct = null, lastTi = 0, lastN = 0;
   (function hkS() { if (!G.UI || !G.UI.step) return setTimeout(hkS, 60); const s0 = G.UI.step; G.UI.step = function () { const r = s0.apply(this, arguments); if (G.mode !== 'play' || !SX.on) return r; const H = G.H;
-      const a = H && H.act; if (a && a !== lastAct && /dodge|dash/.test(a.kind || '')) SX.play('dodge', { x: H.x }); lastAct = a;
+      lastAct = H && H.act;   /* r3.333.1：閃身不出聲 */
       const C = G.INK && G.INK.combo; if (C) { const n = C.n || 0, ti = C.ti || 0; if (n < lastN) lastTi = 0; if (ti > lastTi && n >= 10) { if (ti >= 3) SX.play('kiwami', { fixed: 1 }); else SX.play('taiko', { arg: Math.min(5, ti), fixed: 1 }); if (ti >= 3) SX.play('taiko', { arg: Math.min(5, ti), fixed: 1, g: 0.8 }); } lastTi = ti; lastN = n; }
       return r; }; })();
 })();
