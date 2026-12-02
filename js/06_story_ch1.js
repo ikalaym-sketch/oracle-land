@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.307.2  (2026-12-01)　第一章村民的名牌與光圈跟著人走
+ * Version : r3.307.3  (2026-12-01)　第一章村民：劇情談完後名牌只在靠近時出現；劇情點改用人物編號找人
+ * 舊版    : r3.307.2  (2026-12-01)　第一章村民的名牌與光圈跟著人走
  * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.1  (2026-12-01)　任務名牌傳入名字對準本人
@@ -261,7 +262,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       AM.add(u, x, p[1], { name, hold: true, pace: 1, px: x, py: p[1] }).then(n => { if (n) { n.face = face || -1; n.ch1 = 1; } }); return null; } return npc(id, name, node, face, dx); };
   const pushN = (...L) => { for (const o of L) if (o) G.NPC.push(o); };
   /* 劇情點位置：會走動的村民（阿松、勘婆、鐵心、權爺）＝跟著人走；其他＝定點 */
-  const MP = m => { const n = G.NPC.find(q => q.ch1 && q.name === m.label && q.x > -900); if (n) return [n.x, n.y]; const p = N(m.node); return [p[0] + (m.dx || 0), p[1]]; };
+  const MP = m => { const n = (m.pid && G.NPC.find(q => q.iid === G.SC.id + ':' + m.pid && q.x > -900)) || G.NPC.find(q => q.ch1 && q.name === m.label && q.x > -900);   /* r3.307.3：用人物編號找人（名字只當備援） */ if (n) return [n.x, n.y]; const p = N(m.node); return [p[0] + (m.dx || 0), p[1]]; };
   const portalPt = id => { const p = G.SC.def.portals.find(q => q.id === id); if (!p) return null;
     if (p.rect) return { x: (p.rect[0] + p.rect[2]) / 2, y: p.rect[1] }; const [[x, a], [, b]] = p.line; return { x, y: (a + b) / 2 }; };
   const SCN = {
@@ -273,7 +274,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         if (!F().prologue) prologue(xue);
         marks = [
           { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([{ who: 'xue', text: '蒼真。……今天也平安回來了呢。' }, { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
-          { id: 'gen', node: 'archive_stand', dx: 60, label: '權爺', when: () => F().prologue, run: () => F().gen ? again('權爺') : G.DLG.start(T.gen, () => { F().gen = true; gift(80, 1, 1); }) },
+          { id: 'gen', pid: 'gen', calm: () => F().gen, node: 'archive_stand', dx: 60, label: '權爺', when: () => F().prologue, run: () => F().gen ? again('權爺') : G.DLG.start(T.gen, () => { F().gen = true; gift(80, 1, 1); }) },
           { id: 'archive', node: 'archive_stand', dx: -40, label: '尋人告示', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.archive, () => { F().archive = true; }) },
           { id: 'hall', node: 'hall_stand', label: '拜殿', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.hall, () => { G.H.hp = G.H.hpMax; }) }
         ];
@@ -288,9 +289,9 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         lockEast(!F().shiro, '先在聚落裡打聽小太的下落');
         if (!F().village) { const h = N('home_stand'); walk([{ ent: 'hero', x: h[0] + 150, y: h[1] + 50, face: -1 }], () => G.DLG.start(T.village, () => { F().village = true; })); }
         marks = [
-          { id: 'matsu', node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
-          { id: 'herb', node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? again('勘婆') : G.DLG.start(T.herb, () => { F().herb = true; }) },
-          { id: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '鍛冶（強化／勾玉／打造）', run: () => G.SHOP.open('smith_village', { name: '鐵心' }) }] }) : G.DLG.start([{ choice: [{ label: '鍛冶（強化／勾玉／打造）', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
+          { id: 'matsu', pid: 'matsu', calm: () => F().matsu, node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
+          { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? again('勘婆') : G.DLG.start(T.herb, () => { F().herb = true; }) },
+          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '鍛冶（強化／勾玉／打造）', run: () => G.SHOP.open('smith_village', { name: '鐵心' }) }] }) : G.DLG.start([{ choice: [{ label: '鍛冶（強化／勾玉／打造）', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
           { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉影溪橋古道'); }) }
         ];
       },
@@ -399,7 +400,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     /* 互動標記：地面光圈＋光柱＋名牌（名牌固定螢幕大小）；主線＝金色，支線＝淡青 */
     drawMarks() { const ctx = G.ctx, Z = G.SC.zoom();
-      for (const m of marks) { const mp = MP(m); if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1]))) continue; const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
+      for (const m of marks) { const mp = MP(m); if (m.calm && m.calm() && G.UI.near !== m) continue; if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1]))) continue; const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
         const col = m.main ? '255,214,120' : '236,226,206', hgt = G.HERO_H * 1.35;   /* r3.195.0：支線由淡青改米白；地面不再畫實線圈，改柔邊光暈；光柱左右淡出 */
         { const rx = 26 + a * 5; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.3 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.14 + 0.1 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
         { const al = 0.2 + 0.16 * a; for (let i = 0; i < 4; i++) { const w = 3 + i * 3, g = ctx.createLinearGradient(0, y - hgt, 0, y); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${al * (1 - i * 0.22) * 0.5})`); ctx.fillStyle = g; ctx.fillRect(x - w, y - hgt, w * 2, hgt); } }
