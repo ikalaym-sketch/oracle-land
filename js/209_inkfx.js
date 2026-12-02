@@ -92,11 +92,20 @@
     else { /* r3.320.0 會心一閃：0～3 濃墨砸下（1.55→1）→ 第 4 格刀光貫穿、同時一刀兩斷錯開 4.5px → 4～15 震顫定住 → 16 起沿法線滑開、乾涸碎散（動畫一律跟著 n.t，畫面停頓時一起停） */
       const fa = Math.min(1, (50 - n.t) / 10), S0 = tt < 4 ? 1.55 - 0.55 * (tt / 4) : 1; let jx = 0, jy = 0; if (tt >= 4 && tt < 15) { const w = 3.2 * (1 - (tt - 4) / 11); jx = Math.sin(tt * 3.4) * w; jy = Math.cos(tt * 2.8) * w * 0.6; }
       ctx.translate(jx, Math.min(tt, 22) * 0.6 + Math.max(0, tt - 22) * 0.25 + jy);
-      if (!(FXA && spr(ctx, 'burst_' + 'abc'[(sd * 3) | 0], 0, 0, B.h * 1.85 * Math.min(1, 0.65 + tt / 4), { a: fa * 0.9, rot: 0.04 }))) splat(ctx, 0, 0, B.h * 0.62 * Math.min(1, 0.65 + tt / 4), fa * 0.95, sd); else { pdots(ctx, 0, 0, 10, B.h * 1.5, fa * Math.max(0, 1 - tt / 20), sd, 1, 2.8); halo(ctx, tt, B.h * 1.05, sd, 14, 0.7 * fa, 36, 0); }
-      const cutT = tt - 4, off0 = cutT < 0 ? 0 : cutT < 12 ? 4.5 + cutT * 0.25 : 7.5 + Math.pow(cutT - 12, 1.35) * 0.65, dis = cutT > 16 ? Math.min(1, (cutT - 16) / 14) : 0, aS = cutT > 16 ? fa * Math.max(0, 1 - (cutT - 16) / 18) : fa, ang = -0.82;
-      if (cutT < 0) blit(ctx, B, 0, 0, S0, fa, 0); else { for (const sg of [-1, 1]) { ctx.save(); ctx.beginPath(); ctx.rotate(ang); ctx.rect(-400, sg < 0 ? -400 : 0, 800, 400); ctx.rotate(-ang); ctx.clip(); const off = off0 * sg; blit(ctx, B, Math.cos(ang + 1.57) * off, Math.sin(ang + 1.57) * off, 1, aS, dis); ctx.restore(); } }
-      if (cutT >= 0 && cutT < 14) { const q = cutT / 14, L = B.w * 1.35, e = Math.min(1, cutT / 2.5); ctx.save(); ctx.rotate(ang); ctx.globalAlpha = cl(fa * (1 - q * 0.85), 0, 1); if (!(FXA && spr(ctx, 'slash', 0, 0, L * 1.1, { col: '#fffaf0', q: e, rot: 0.22 }))) { if (SLH) ctx.drawImage(SLH, -L * e / 2, -14, L * e, 28); } ctx.globalAlpha = cl(fa * (1 - q * 0.75), 0, 1);
-        for (let i = 0; i < 10; i++) { const s2 = i % 2 ? 1 : -1, d = (8 + i * 5) * Math.min(1, cutT / 6), col = i % 3 === 0 ? '#e0b046' : i % 3 === 1 ? '#b8231c' : '#1a100c'; ctx.save(); ctx.translate((i - 5) * L / 12, s2 * d); ctx.rotate(i); if (!(FXA && spr(ctx, 'sh' + (i % 6), 0, 0, 9 + (i % 3) * 4, { col }))) { ctx.fillStyle = col; ctx.fillRect(-3, -1.2, 6 + (i % 3) * 3, 2.4); } ctx.restore(); } ctx.restore(); }
+      /* r3.327.0 一閃改成真的被劈開：刀光先沿斜線掃過（數字還完整）→ 沿同一條線裂成上下兩半，各自順著刀路滑開、往外錯開、微轉，下半掉得快；切口亮一道白金光，碎片從切口噴出 */
+      const ang = 0.45, cutT = tt - 4, bk = 'burst_' + 'abc'[(sd * 3) | 0], bw = B.h * 1.85 * Math.min(1, 0.65 + tt / 4), sp = cutT - 2, e = sp <= 0 ? 0 : 1 - Math.exp(-sp / 3), dis = sp > 20 ? Math.min(1, (sp - 20) / 12) : 0, aS = sp > 18 ? fa * Math.max(0, 1 - (sp - 18) / 14) : fa;
+      const body = (s, a, d2) => { if (!(FXA && spr(ctx, bk, 0, 0, bw, { a: a * 0.9 }))) splat(ctx, 0, 0, B.h * 0.62 * Math.min(1, 0.65 + tt / 4), a * 0.95, sd); blit(ctx, B, 0, 0, s, a, d2); };
+      if (FXA) { pdots(ctx, 0, 0, 10, B.h * 1.5, fa * Math.max(0, 1 - tt / 20), sd, 1, 2.8); halo(ctx, tt, B.h * 1.05, sd, 14, 0.7 * fa, 36, 0); }
+      if (sp <= 0) body(S0, fa, 0);
+      else for (const sg of [-1, 1]) { const s1 = 22 * e + Math.max(0, sp - 12) * 1.2, s2 = 4 + 8 * e + (sg > 0 && sp > 10 ? Math.pow(sp - 10, 2) * 0.06 : sg < 0 && sp > 12 ? (sp - 12) * 0.4 : 0), rot = sg * 0.06 * e;
+        ctx.save(); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-600, sg < 0 ? -600 : 0, 1200, 600); ctx.clip(); ctx.translate(sg * s1, sg * s2); ctx.rotate(rot); ctx.rotate(-ang); body(1, aS, dis);
+        /* 切口亮邊：貼著切線一道白金光，慢慢暗掉 */ if (sp < 12) { ctx.rotate(ang); ctx.globalAlpha = cl(fa * (1 - sp / 12), 0, 1); ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 10; ctx.fillStyle = '#fffaf0'; ctx.fillRect(-B.w * 0.9, sg < 0 ? -3 : 0, B.w * 1.8, 3); } ctx.restore(); }
+      /* 刀光：第 0～2 格掃過，之後留一道漸淡的殘光 */
+      if (cutT >= 0 && cutT < 16) { const L = Math.max(B.w * 1.9, B.h * 3), sw = Math.min(1, (cutT + 1) / 3), q = Math.max(0, (cutT - 2) / 14); ctx.save(); ctx.rotate(ang); ctx.globalAlpha = cl(fa * (1 - q), 0, 1);
+        if (!(FXA && spr(ctx, 'slash', -L * (1 - sw) * 0.5, 0, L, { col: '#fffaf0', q: sw, rot: -0.25 }))) { if (SLH) ctx.drawImage(SLH, -L / 2, -14, L * sw, 28); }
+        if (FXA) spr(ctx, 'slash', -L * (1 - sw) * 0.5, 1, L * 0.96, { col: '#e0b046', q: sw, rot: -0.25, a: 0.5 });
+        ctx.globalAlpha = cl(fa * (1 - q * 0.7), 0, 1);
+        for (let i = 0; i < 12; i++) { const s2 = i % 2 ? 1 : -1, d = (6 + (i % 4) * 7) * Math.min(1, Math.max(0, cutT - 1) / 5) + Math.max(0, cutT - 6) * 1.2, col = i % 3 === 0 ? '#e0b046' : i % 3 === 1 ? '#b8231c' : '#1a100c'; ctx.save(); ctx.translate((i - 6) * B.w / 9 + s2 * d * 0.3, s2 * d); ctx.rotate(i + cutT * 0.3 * s2); if (!(FXA && spr(ctx, 'sh' + (i % 6), 0, 0, 9 + (i % 3) * 4, { col }))) { ctx.fillStyle = col; ctx.fillRect(-3, -1.2, 6 + (i % 3) * 3, 2.4); } ctx.restore(); } ctx.restore(); }
       if (tt < 34) { const sa = fa * Math.min(1, tt / 2) * (tt > 26 ? (34 - tt) / 8 : 1), ss = tt < 4 ? 1.6 - 0.15 * tt : 1; stampK(ctx, 'k_issen', '一閃', -B.w * 0.28, -B.h * 0.66, 40 * ss, '#f4efe4', sa, -0.08); stampK(ctx, 'k_kaishin', '會心', B.w * 0.42, B.h * 0.6, 30 * ss, '#f4efe4', sa, 0.06, 1); } }
     ctx.restore(); }
   /* 會心：畫面瞬間反白（0～2 格） */
