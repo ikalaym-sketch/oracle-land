@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/221_warnfx.js
- * 版本    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * 版本    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
+ * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.359.0  (2026-12-04)　敵人／頭目預警 WebGL 化：地面預警壓在角色腳下、起手改紅色邊緣光、由內往外填滿、最後 0.2 秒脈動
  * 說明    : A. 地面預警底色（圈、直線）：原本在 2D 層用路徑填色，WebGL 開啟後會蓋在角色身上。改成先在小畫布（約 1/2～1/3 解析度）
  *              把同色的形狀合成一塊（重疊不會越疊越深），再整張交給 WebGL 畫在地面層（角色之下）。WebGL 關閉時照舊直接畫。
@@ -33,8 +34,25 @@
     /* B：起手邊緣光——139 的 halo 每格標記，drawOni 時套上 */
     on: () => !!(G.GLR && G.GLR.on && G.GLR.pass && G.GLFX)
   };
+  /* r3.363.0：地面層路徑繪製改走 WebGL——頭目 drawUnder（河童淹水、各頭目地面陣）與 drawGround 原本用 2D 路徑填色，
+   *  WebGL 開啟時落在上層、蓋住角色（白色半透明方塊）。cap(fn) 期間把路徑／填色指令轉畫到小畫布，遇到貼圖或結束時整張交給 WebGL（保持先後順序） */
+  const PC = document.createElement('canvas'), PG = PC.getContext('2d'), FWD = ['beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'quadraticCurveTo', 'bezierCurveTo', 'fill', 'stroke', 'fillRect', 'strokeRect'];   /* 文字不轉（小畫布解析度低會糊），照舊畫在 2D 層 */
+  const ST = ['globalAlpha', 'globalCompositeOperation', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'font', 'textAlign', 'textBaseline', 'filter'];
+  let pf = 1, pDirty = false, capN = 0;
+  function pSync(ctx) { const m = ctx.getTransform(); PG.setTransform(m.a * pf, m.b * pf, m.c * pf, m.d * pf, m.e * pf, m.f * pf); for (const k of ST) { const v = ctx[k]; if (PG[k] !== v) PG[k] = v; } const d = ctx.getLineDash(); if (d.length || PG.getLineDash().length) { PG.setLineDash(d); PG.lineDashOffset = ctx.lineDashOffset; } }
+  function pFlush(ctx, di) { if (!pDirty) return; pDirty = false; const sv = { a: ctx.globalAlpha, o: ctx.globalCompositeOperation, f: ctx.filter, m: ctx.getTransform() };
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; di.call(ctx, PC, 0, 0, cv.width, cv.height);
+    ctx.setTransform(sv.m); ctx.globalAlpha = sv.a; ctx.globalCompositeOperation = sv.o; ctx.filter = sv.f; PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, PC.width, PC.height); }
+  WF.cap = function (fn) { const ctx = G.ctx; if (capN || !WF.on()) return fn();
+    pf = Math.min(0.6, Math.sqrt(700000 / (cv.width * cv.height))); const W = Math.max(1, Math.round(cv.width * pf)), H = Math.max(1, Math.round(cv.height * pf));
+    if (PC.width !== W || PC.height !== H) { PC.width = W; PC.height = H; } else { PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, W, H); }
+    const own = {}, di = ctx.drawImage; for (const k of FWD) { own[k] = Object.prototype.hasOwnProperty.call(ctx, k) ? ctx[k] : undefined; const pk = PG[k]; if (typeof pk !== 'function') continue;
+      ctx[k] = function () { pSync(ctx); if (/^(fill|stroke)/.test(k)) pDirty = true; return pk.apply(PG, arguments); }; }
+    const ownDI = Object.prototype.hasOwnProperty.call(ctx, 'drawImage') ? ctx.drawImage : undefined; ctx.drawImage = function () { pFlush(ctx, di); return di.apply(ctx, arguments); };
+    capN = 1; try { return fn(); } finally { capN = 0; for (const k of FWD) { if (own[k] === undefined) delete ctx[k]; else ctx[k] = own[k]; } if (ownDI === undefined) delete ctx.drawImage; else ctx.drawImage = ownDI; pFlush(ctx, di); } };
   /* r3.360.0：妖怪招式殘留清理——頭目戰結束、換地圖時清掉；平常場上沒有敵人超過 2 秒也清（原本頭目被移走後，地面區／投射物沒人收） */
   G.CLEARFOEFX = function () { const Y = G.YSK, F = G.FOEAI; if (Y) { Y.FXL.length = 0; Y.PRJ.length = 0; Y.ZN.length = 0; } if (F) { F.W.length = 0; F.ORB.length = 0; } if (G.GLR && G.GLR.fxs) { G.GLR.fxs.rings.length = 0; G.GLR.fxs.monoT = 0; } };
+  (function hkL() { if (!G.drawLoot || !G.BOSS || !G.BOSS.DEF) return setTimeout(hkL, 100); const l0 = G.drawLoot; G.drawLoot = function () { const a = arguments, self = this; return WF.cap(() => l0.apply(self, a)); }; })();
   let idleT = 0; (function hkS() { if (!G.UI || !G.UI.step) return setTimeout(hkS, 100); const us = G.UI.step; G.UI.step = function () { const r = us.apply(this, arguments);
       try { if (G.mode === 'play' && !(G.BOSS && G.BOSS.enc) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally)) { if (++idleT === 120) { const Y = G.YSK; if (Y && (Y.ZN.length || Y.PRJ.length)) { Y.ZN.length = 0; Y.PRJ.length = 0; } } } else idleT = 0; } catch (x) {}
       return r; }; })();

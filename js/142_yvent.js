@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * Version : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
+ * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.292.0  (2026-12-01)　妖怪來訪的九尾改用人形
  * 舊版    : r3.282.0  (2026-12-01)　第 10 章妖怪村告急進行中，不觸發村內事件
@@ -94,14 +95,16 @@
   /* ======================= 真頭目戰（控制／失控）：打到 30% 結束 ======================= */
   let CF = null;   // { r, onEnd }
   function bossFight(r, x, y, k, onEnd) { const D = B.DEF[r[2]]; if (!D) { onEnd && onEnd(); return; }
-    Promise.resolve(B.load(r[2])).then(() => G.ASSET.enemies(D.foes || [])).then(() => { const enc = B.start(r[2], { x, y, lv: lvNow() + 2, sub: k.sub, onWin: () => {} }); if (!enc) { onEnd && onEnd(); return; }
-      enc.name = r[0] + (k.tag || ''); for (const u of enc.units) { u.hp = u.hpMax = Math.round(u.hpMax * (k.hp || 1)); u.atk = Math.round(u.atk * (k.atk || 1)); } CF = { r, enc, onEnd }; G.UI.banner(enc.name, k.sub); })
+    Promise.resolve(B.load(r[2])).then(() => G.ASSET.enemies(D.foes || [])).then(() => { const amb = G.AMB ? G.AMB.list.slice() : []; const enc = B.start(r[2], { x, y, lv: lvNow() + 2, sub: k.sub, onWin: () => {} }); if (!enc) { onEnd && onEnd(); return; }
+      enc.name = r[0] + (k.tag || ''); for (const u of enc.units) { u.hp = u.hpMax = Math.round(u.hpMax * (k.hp || 1)); u.atk = Math.round(u.atk * (k.atk || 1)); } CF = { r, enc, onEnd, amb }; G.UI.banner(enc.name, k.sub); })
       .catch(e => { console.warn('yvent boss', e); onEnd && onEnd(); }); }
-  function cfStep() { if (!CF) return; const enc = CF.enc; if (B.enc !== enc) { const f = CF.onEnd; CF = null; f && f(); return; }
+  /* r3.363.0：頭目戰開打時 26 會把城鎮 NPC（含天狗長者）移出地圖且不重建——結束時放回 */
+  function ambBack(L) { const AM = G.AMB; if (!AM || !L || !L.length || SC.id !== VIL) return; for (const n of L) { if (!G.NPC.includes(n)) G.NPC.push(n); if (!AM.list.includes(n)) AM.list.push(n); } }
+  function cfStep() { if (!CF) return; const enc = CF.enc; if (B.enc !== enc) { const f = CF.onEnd; ambBack(CF.amb); CF = null; f && f(); return; }
     const hp = enc.units.reduce((s, u) => s + Math.max(0, u.hp), 0), mx = enc.units.reduce((s, u) => s + u.hpMax, 0); if (hp > mx * 0.3) return;
     enc.done = true; try { enc.D.finish && enc.D.finish(enc); } catch (e) {} G.E = G.E.filter(e => !enc.units.includes(e)); B.enc = null; B.tg.length = 0; B.zones.length = 0; B.proj.length = 0; B.fx.length = 0;
     if (G.CLEARFOEFX) G.CLEARFOEFX();   /* r3.360.0：妖怪招式的地面區、投射物、預警一起清（原本留在地上） */
-    const f = CF.onEnd; CF = null; f && f(); }
+    const f = CF.onEnd; ambBack(CF.amb); CF = null; f && f(); }
   /* ======================= 事件 ======================= */
   let CUR = null;
   /* 1. 外敵來襲 */
@@ -123,7 +126,7 @@
   /* 2. 頭目失控 */
   function ramp() { const rs = residents().filter(r => cdOk('ramp_' + r[0])); if (!rs.length) return false; const r = rnd(rs), np = resNpc(r[0]) || (G.HWR && G.HWR.visitor(r)); if (!np) return false;   // r3.161.0：搬進兩岸城的頭目從城裡趕來
     setCd('ramp_' + r[0], 30); YV().last = Date.now(); const c = CUR = { k: 'ramp', r };
-    G.DLG.start(lines(r[0], 'ramp'), () => { hideOne(np);
+    G.DLG.start(lines(r[0], 'ramp'), () => { hideAll();   /* r3.363.0：失控時其他頭目住民一起退場 */
       bossFight(r, np.x, np.y, { sub: '失控・打到 30% 讓牠清醒', tag: '（失控）', hp: 0.8 }, () => { showAll(); X.reward({ lv: lvNow() }, 2.5, 2, 2); aff(r[0]); G.DLG.start(lines(r[0], 'sorry').concat([say('', '（收到謝禮）')])); CUR = null; }); });
     return true; }
   /* 3. 尋找物品 */

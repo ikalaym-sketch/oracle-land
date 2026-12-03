@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 143_yaff.js
- * Version : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
+ * Version : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
+ * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.275.0  (2026-12-01)　天狗長者：對話選「送禮與好感」打開好感頁
  * 舊版    : r3.117.0  (2026-11-26)　r3.117.0：助戰頭目改用原本招式（先載入整組頭目圖）
@@ -75,6 +76,7 @@
     d.mats[k] -= 5; d.gold -= cost; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('用 ' + MN[k] + ' ×5＋錢 ' + cost + ' 換到 ' + GIFT[r[0]]); }
   /* r3.306.5：天狗長者本人就能對話（送禮與好感），不再另放地上的圈；找不到長者時才放圈 */
   function chiefMark() { if (SC.id !== VIL || !G.HUB || !res().length) return;
+    if (G.BOSS && G.BOSS.enc) { if (G.HUB.marks.some(m => m.id === 'ychief')) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'ychief'); return; }   /* r3.363.0：頭目戰中不放送禮名牌 */
     const el = G.NPC.find(n => n.name === '天狗長者' && n.x > -900);
     if (el) { if (el.ferTalk !== chiefT) { el.fer = 1; el.ferTalk = chiefT; el.hold = true; } if (el.onTalk !== chiefT) el.onTalk = chiefT;   /* fer＋ferTalk：67_cast 同步時不會清掉 */ if (G.HUB.marks.some(m => m.id === 'ychief')) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'ychief'); return; }
     if (G.HUB.marks.some(m => m.id === 'ychief')) return; const d = SC.def, c = (d.nodes || {}).center || d.start || [836, 600];
