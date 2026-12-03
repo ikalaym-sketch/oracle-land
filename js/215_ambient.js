@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.338.0  (2026-12-01)　逐張地圖環境設定：199 張各自粒子／霧帶／色調／光影／地面材質（217_mapfx）；新增花瓣粒子、強風、遠雷、腳步與打擊揚塵／水圈
+ * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.338.0  (2026-12-01)　逐張地圖環境設定：199 張各自粒子／霧帶／色調／光影／地面材質（217_mapfx）；新增花瓣粒子、強風、遠雷、腳步與打擊揚塵／水圈
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-03)　天候粒子第二版：每種效果多種造型與動態、陣風、前中後三層景深；設定頁可關閉／調多寡
  * 舊版    : r3.329.0  (2026-12-03)　環境氛圍：天候粒子（依章節／地圖）、前景霧帶，被打擊吹開
@@ -116,7 +117,7 @@
   function confOf(id) { if (MAP[id]) return MAP[id]; for (const [re, c] of PRE) if (re.test(id)) return c; const m = G.WORLD && G.WORLD.meta && G.WORLD.meta[id], ch = (m && m.ch) || (/^W_R(\d\d)/.exec(id) || [])[1]; return CH[+ch] || [['dust'], 0.15]; }
   function newP(name, init) { const T = E[name], p = { name, T, z: rnd(0.55, 1.45), ph: rnd(0, 6.28), x: rnd(-20, W() + 20), y: rnd(-20, Hh() + 20), kx: 0, ky: 0 }; T.make(p, init); return p; }
   let lastLv = -1;
-  function setup(id) { AX.sid = id; AX.wk = 1; const c = (AX.pick && AX.pick(id)) || confOf(id); AX.conf = c; AX.fog = c[1]; AX.list = []; const k = (G.FXK || 1) * lvl(); lastLv = lvl(); AX.gust = null; AX.wind = 0; AX.splash = [];
+  function setup(id) { AX.sid = id; AX.wk = 1; const c = (AX.pick && AX.pick(id)) || confOf(id); AX.conf = c; AX.fog = c[1]; AX.list = []; const k = (G.FXK || 1) * lvl() * (AX.aqK || 1); lastLv = lvl();   /* r3.340.0：自動畫質（217）乘數 */ AX.gust = null; AX.wind = 0; AX.splash = [];
     for (const name of c[0]) { const T = E[name]; if (!T) continue; const n = Math.round(T.n * k); for (let i = 0; i < n; i++) AX.list.push(newP(name, true)); } AX.list.sort((a, b) => a.z - b.z); }
   /* 雨的地面水花（圈＋彈起的小水珠） */
   function splash(x, y) { if (AX.splash.length < 24) AX.splash.push({ x, y, t: 0, d: [rnd(-1.2, -0.3), rnd(0.3, 1.2)].map(v => [v, rnd(-2.2, -1.2)]) }); }
@@ -134,6 +135,7 @@
   AX.push = function (x, y, pow) { if (!AX.on) return; const R = 90 + pow * 50; for (const p of AX.list) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d > R || d < 1) continue; const f = (1 - d / R) * pow * 5 * p.z; p.kx += dx / d * f; p.ky += dy / d * f * 0.7 - f * 0.25; } };
   /* ---------- 霧 ---------- */
   let FXA = null, FOGT = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 120); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { FXA = im; }).catch(() => {}); })();
+  let FOGC = null;
   function fogTex() { if (FOGT || !FXA) return FOGT; return (FOGT = mk(179, 69, g => { g.drawImage(FXA, 129, 335, 179, 69, 0, 0, 179, 69); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#f2efe8'; g.fillRect(0, 0, 179, 69); })); }
   const FOG = Array.from({ length: 5 }, (_, i) => ({ x: i / 5, y: 0.84 + (i % 2) * 0.06, w: 0.55 + (i % 3) * 0.2, sp: 0.00045 + (i % 3) * 0.00025, fx: i % 2 }));
   function draw() { const c = G.ctx, t = G.t; if (lvl() <= 0) return;
@@ -141,7 +143,10 @@
     c.save(); c.globalCompositeOperation = 'lighter'; for (const p of AX.list) if (p.T.add) { p.T.draw(c, p, AX.wind * p.T.wind); } c.restore();
     if (AX.splash.length) { c.save(); c.strokeStyle = '#dfe8f2'; c.fillStyle = '#e8f0f8'; c.lineWidth = 0.8; for (const s of AX.splash) { const q = s.t / 18, r = 1.5 + q * 7; c.globalAlpha = 0.5 * (1 - q); c.beginPath(); c.ellipse(s.x, s.y, r, r * 0.3, 0, 0, 6.283); c.stroke();
         for (const [vx, vy] of s.d) { c.beginPath(); c.arc(s.x + vx * s.t, s.y + vy * s.t + 0.12 * s.t * s.t, 0.8, 0, 6.283); c.fill(); } } c.restore(); }
-    const F = fogTex(); if (F && AX.fog > 0.01) { c.save(); for (const m of FOG) { const w = W() * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W() + w) - w / 2, y = Hh() * m.y + Math.sin(t * 0.01 + m.x * 9) * 4; c.globalAlpha = AX.fog * 0.7; c.save(); c.translate(x, y); if (m.fx) c.scale(-1, 1); c.drawImage(F, -w / 2, -w * 0.16, w, w * 0.32); c.restore(); } c.restore(); } }
+    const F = fogTex(); if (F && AX.fog > 0.01 && AX.fogN !== 0) {   /* r3.340.0：霧帶先疊在 1/3 解析度的小畫布，再一次貼上（原本 5 條各自全尺寸貼，重疊 5 層） */
+      const y0 = Math.floor(Hh() * 0.3), fw = Math.ceil(W() / 3), fh = Math.ceil((Hh() - y0) / 3); if (!FOGC) FOGC = document.createElement('canvas'); if (FOGC.width !== fw || FOGC.height !== fh) { FOGC.width = fw; FOGC.height = fh; } const g = FOGC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, fw, fh); g.setTransform(1 / 3, 0, 0, 1 / 3, 0, -y0 / 3);
+      for (const m of AX.fogN ? FOG.slice(0, AX.fogN) : FOG) { const w = W() * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W() + w) - w / 2, y = Hh() * m.y + Math.sin(t * 0.01 + m.x * 9) * 4; g.globalAlpha = AX.fog * 0.7; g.save(); g.translate(x, y); if (m.fx) g.scale(-1, 1); g.drawImage(F, -w / 2, -w * 0.16, w, w * 0.32); g.restore(); }
+      c.save(); c.globalAlpha = 1; c.imageSmoothingQuality = 'low'; c.drawImage(FOGC, 0, y0, W(), Hh() - y0); c.restore(); } }   /* 柔邊霧放大用低品質插值就夠（高品質在手機很貴） */
   /* 掛點：世界畫完（SC.end 前），換成畫面座標來畫；每格更新掛在 UI.step */
   (function hk() { if (!SC.end || !G.UI || !G.UI.step) return setTimeout(hk, 60);
     const e0 = SC.end; SC.end = function () { if (AX.on && G.mode === 'play' && SC.id) { const ctx = G.ctx; ctx.save(); ctx.setTransform(G.cv.width / G.LW, 0, 0, G.cv.height / G.LH, 0, 0); try { draw(); } catch (x) { if (!AX.err) { AX.err = 1; console.warn('ambient', x); } } ctx.restore(); } return e0.apply(this, arguments); };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
+ * Version : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.311.0  (2026-12-01)　合戰升級全面 10 級：本陣強化改版（③⑥⑩）、建築戰中強化 10、兵種／本陣戰中強化 10、道具滿換兵糧
  * 舊版    : r3.310.0  (2026-12-01)　合戰分支照挑選結果（③⑥⑩）、建在最上且面板往上長高、倍率上限與特效上限
@@ -63,7 +64,7 @@
     banner: { n: '大旗', s: 'war_banner_ours', cost: 70, hp: 110, k: 0.9, hw: 0.22, solid: 1, d: '範圍內敵人先打它' },
     caltrop: { n: '撒菱', s: 'war_caltrop', cost: 40, hp: 20, k: 1.0, hw: 0, d: '範圍內敵人緩速 40%（不擋路）' },
     oil: { n: '油壺', s: 'war_oil', cost: 60, hp: 15, k: 0.75, hw: 0, d: '敵人踩到起火，地面燒 5 秒；15 秒後重裝' },
-    ricepile: { n: '兵糧所', s: 'war_ricepile', cost: 90, hp: 40, k: 0.85, hw: 0.4, solid: 1, d: '範圍內我方每秒回血' }
+    ricepile: { n: '救護所', s: 'war_ricepile', cost: 90, hp: 40, k: 0.85, hw: 0.4, solid: 1, d: '範圍內我方每秒回血' }
   };
   const DK = ['fence', 'bamboo', 'banner', 'abatis', 'caltrop', 'oil', 'tower', 'cannon', 'brazier', 'ricepile'];
   const ROT = { fence: 1, bamboo: 1 };
@@ -263,7 +264,7 @@
     if (ex) for (const q of Q) { q.lvUp = Math.floor(ex / 2); q.hpK = 1 + 0.12 * ex; }
     if (w === 3 || w === 6 || (ex && w % 3 === 0)) for (let k = 0; k < 1 + Math.floor(ex / 6); k++) Q.splice(Math.floor(n / 2), 0, Object.assign({ t: rnd(M.human.concat(M.yokai)), r: pickRoute(M, w), elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }, fumuQ(M, w)));
     if (w % 8 === 0) { const fq = fumuQ(M, w); if (fq.fk) Q.push(Object.assign({ r: M.routes[1] || M.routes[0], elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }, fq)); Q.push({ t: M.boss, r: M.routes[0], boss: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }); }
-    c.qT = 0; G.UI.banner(c.endless ? '第 ' + w + ' 波' + (ex ? '（敵人強化 +' + Math.round(ex * 12) + '%）' : '') : '第 ' + w + '／8 波', w % 8 === 0 ? M.bossN + '出陣！' : w === 4 && !M.gate ? '敵人從下方石頭缺口繞後！' : w === 5 && M.ladders ? '忍者搭梯子爬牆！' : '');
+    c.qT = 0; c.bq = []; G.UI.banner(c.endless ? '第 ' + w + ' 波' + (ex ? '（敵人強化 +' + Math.round(ex * 12) + '%）' : '') : '第 ' + w + '／8 波', w % 8 === 0 ? M.bossN + '出陣！' : w === 4 && !M.gate ? '敵人從下方石頭缺口繞後！' : w === 5 && M.ladders ? '忍者搭梯子爬牆！' : '');
     /* 攻城兵器 */
     /* r3.69.0：攻城器具隔波出現、一波最多一種（月夜城：3 槌・5 梯・7 槌；紅葉河原：3 車・5 砲・7 車；無限每 3 波輪替） */
     const sg = M.gate ? { 3: 'ram', 5: 'ladder', 7: 'ram' } : { 3: 'cart', 5: 'ecannon', 7: 'cart' }, SR = M.gate ? ['ram', 'ladder'] : ['cart', 'ecannon'], kind = w <= 8 ? sg[w] : (w % 3 === 0 ? SR[(w / 3) % 2] : null);
@@ -290,13 +291,16 @@
     if (o.boss) { c.h.elite(e, 14); e.boss = true; e.elite = c.M.bossN; e.ratio = e.ratio / 1.15 * 1.4; e.kzBoss = 1; e.sumT = 300; c.bossE = e; }
     return e; }
   function waveStep(c) { if (!c.ready) return; c.qT--;
-    if (c.spawnQ.length && c.qT <= 0 && G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length < (c.endless ? 50 : 40)) { const q = c.spawnQ.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.qT = Math.max(8, 30 - c.wave * 2 - c.diff * 2); }   /* r3.69.0：出得更密、場上上限 40（無限 50） */   // 場上最多 30 隻（無限 40）
+    /* r3.340.0：分批出兵——每批 3／4／5 隻（第 1～3／4～6／7 波起）、同一批走同一條路；場上死光就馬上出下一批，否則每 10 秒一批；場上滿 26 隻（無限 32）先停。一批內每 10 格出 1 隻 */
+    if (c.bq && c.bq.length) { if (--c.bqT <= 0) { const q = c.bq.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.bqT = 10; } }
+    else if (c.spawnQ.length) { const alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length;
+      if (alive < (c.endless ? 32 : 26) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 3 : c.wave <= 6 ? 4 : 5, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 600; } }
     /* 敵大將：陰陽大將召喚紙人 */
     const b = c.bossE; if (b && b.st !== 'dead' && (b.type === 'doma_ritualist' || b.type === 'doma_general') && --b.sumT <= 0) { b.sumT = 480; for (let k = 0; k < 2; k++) spawnFoe(c, 'shikigami', b.x + R(-60, 60), b.y + R(-20, 20)); G.UI.toast('陰陽大將召喚紙人'); }
     if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限守家繼續'); }
     /* 梯子出忍者 */
     for (const e of G.E) if (e.wo === 'ladder' && e.st !== 'dead' && --e.sT <= 0) { e.sT = 360; if (G.E.filter(q => q.fromL === e && q.st !== 'dead').length < 3) { const n = spawnFoe(c, 'ninja', e.x + R(-10, 10), e.y + 8); if (n) n.fromL = e; } }
-    if (!c.spawnQ.length && !G.E.some(e => e.kz && !e.wo && e.st !== 'dead')) { G.E.forEach(e => { if (e.wo && e.wo !== 'ladder' && e.wo !== 'ecannon' && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; e.t = 0; } });
+    if (!c.spawnQ.length && !(c.bq && c.bq.length) && !G.E.some(e => e.kz && !e.wo && e.st !== 'dead')) { G.E.forEach(e => { if (e.wo && e.wo !== 'ladder' && e.wo !== 'ecannon' && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; e.t = 0; } });
       c.gk += 30 + c.wave * 8 + (c.endless ? Math.max(0, c.wave - 8) * 6 : 0); if (c.wave >= 8 && !c.endless) return win(c, '守住 8 波'); c.ph = 'rest'; c.T = 3600; if (gu('eng') >= 6) for (const b of c.st) if (b.hp > 0) b.hp = Math.min(b.hpMax, b.hp + b.hpMax * 0.5); G.UI.toast('第 ' + c.wave + ' 波擊退・軍功 +' + (30 + c.wave * 8) + '・休息 ' + (c.T / 60) + ' 秒（可修理／建造／強化）'); } }
 
   /* ---------- 敵人 AI：打主角交給原本邏輯；否則打兵、防禦物、據點 ---------- */
@@ -629,6 +633,11 @@
   (function bgm() { if (!(G.AU && G.AU.tick)) return setTimeout(bgm, 50); const AU = G.AU, t0 = AU.tick;
     AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) { if (!AU.el.war) { const a = AU.el.war = new Audio('a/au/bgm_war.mp3?v=' + G.VER); a.loop = true; a.preload = 'auto'; a.volume = 0; }
         AU.play(G.E.some(e => e.boss && e.st !== 'dead' && e.delay <= 0) ? 'boss' : 'war'); return; } return t0.apply(this, arguments); }; })();
+  /* r3.340.0：選了要蓋的建築（點地圖放置中）→ 鏡頭平滑拉遠（約 0.3 秒）看大半個戰場；放好或取消再拉回 */
+  K.zf = 1;
+  (function hkZ() { if (!SC.zoom || !G.UI || !G.UI.step) return setTimeout(hkZ, 60); const z0 = SC.zoom; SC.zoom = function () { return z0.apply(this, arguments) * K.zf; };
+    const us0 = G.UI.step; G.UI.step = function () { const r = us0.apply(this, arguments); const c = K.c, on = !!(c && !c.done && SC.id === c.id && K.aim && K.aim.k === 'build' && G.mode === 'play');
+      let tg = 1; if (on) { const z = z0.call(SC), d = SC.def; tg = Math.min(1, Math.max(z * 0.55, G.LH / (d.h * 1.05), G.LW / (d.w * 1.05)) / z); } K.zf += (tg - K.zf) * 0.2; if (Math.abs(tg - K.zf) < 0.002) K.zf = tg; return r; }; })();
   (function hook() { if (!(G.drawLoot && G.OCC && G.PARTY && G.PARTY.tap && G.drawFx && G.STORY && G.WARP)) return setTimeout(hook, 30);
     const dl0 = G.drawLoot; G.drawLoot = function (Z) { try { drawGround(); } catch (x) { console.warn('kz', x); } return dl0.apply(this, arguments); };
     const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); try { addSorted(L); } catch (x) { console.warn('kz', x); } };
@@ -725,46 +734,47 @@
     /* r3.60.0：操作面板移到左下（上排指揮、中排出兵／強化、下排軍令＋道具）；開戰／編成／模式放在據點血條下方 */
     /* r3.299.0：左下面板重排——頂端資訊列（兵／糧／強化開關）、指揮、出兵（平均分布、圓鈕加大）、軍令＋道具；整體依螢幕放大（最多 1.12 倍） */
     /* r3.307.0：面板改成「兵／令／略／建」四頁，左邊直欄切頁，一次只展開一排（A）；指揮只剩攻擊（點地圖）／突襲／跟隨（F）；軍略、建造點選後點地圖放（C） */
-    const tab = K.tab || 'u', BH = 122, PW = 304, PH = 104 + (tab === 'b' ? BH : 0), Z = Math.min(0.86, Math.max(0.74, G.LW * 0.32 / PW)), px = 8 + G.SAFE.l, py = G.LH - 8 - G.SAFE.b - PH * Z, up = !!K.upg;   /* r3.310.0：選「建」時面板往上長高（建築放上面兩排） */
+    const tab = K.tab || 'u', PW = 330, PH = 158, Z = Math.min(0.86, Math.max(0.74, G.LW * 0.32 / 304)), px = 8 + G.SAFE.l, py = G.LH - 8 - G.SAFE.b - PH * Z;
     K.swR = K.swP = null;
     if (K.fold) { button(px, G.LH - 8 - G.SAFE.b - 34, 92, 30, '▲ 軍令面板', () => { K.fold = 0; K.autoF = 0; }); phaseBar(c, cx, top); aimHud(c); if (!K.aim) selHud(c); return bossBar(c); }
     ctx.save(); ctx.translate(px, py); ctx.scale(Z, Z); ctx.translate(-px, -py); TZ = { x: px, y: py, z: Z };
     try {
     panel(px, py, PW, PH); btn(px, py, PW, PH, () => {}); button(px + PW - 26, py - 14, 24, 20, '▼', () => { K.fold = 1; });
-    /* 左直欄：四頁（加大） */
-    [['b', '建'], ['u', '兵'], ['o', '令'], ['s', '略']].forEach(([k, n], j) => button(px + 4, py + 4 + j * 24.5, 34, 23, n, () => { K.tab = k; K.aim = null; }, tab === k));
-    const cx0 = px + 42, cw = PW - 48;
-    /* 頂端資訊 */
-    { const alive = c.units.filter(u => u.hp > 0).length; G.txt('兵 ' + alive + '／' + CAP(), cx0 + 4, py + 13, 11, '#cfe0f5', 'left', G.FONT, 800); G.txt('糧 ' + c.rice, cx0 + 74, py + 13, 11, '#f3d98a', 'left', G.FONT, 800);
-      if (tab === 'u') button(px + PW - 92, py + 4, 62, 18, up ? '✓ 強化中' : '▲ 強化', () => { K.upg = !K.upg; }, up); }
-    const sz = 42, yR = py + 28 + (tab === 'b' ? BH : 0), cell = cw / 4, cxOf = j => cx0 + cell * j + cell / 2 - sz / 2;
-    const disc = (x, y, on, hot) => { ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : up && on !== false ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
-    const ring = (x, y, ok) => { ctx.strokeStyle = ok ? 'rgba(227,194,122,.85)' : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke(); };
-    const SZ = (x, y, w, h) => ({ x: px + (x - px) * Z, y: py + (y - py) * Z, w: w * Z, h: h * Z });
-    const pager = (n, key) => { const x = cxOf(3), cur = ((K[key] || 0) % n + n) % n; disc(x, yR); ring(x, yR, true); G.txt('⇄', x + sz / 2, yR + sz / 2 + 1, 19, '#f3d98a', 'center', G.FONT_S, 900);
-      for (let i = 0; i < n; i++) { ctx.fillStyle = i === cur ? '#f3d98a' : 'rgba(207,196,176,.4)'; ctx.beginPath(); ctx.arc(x + sz / 2 + (i - (n - 1) / 2) * 9, yR + sz + 9, 2.6, 0, 6.283); ctx.fill(); }
-      btn(x, yR, sz, sz, () => { K[key] = (cur + 1) % n; }); K.swR = Object.assign(SZ(cx0, yR - 6, cw, sz + 22), { key, n }); };   /* r3.308.0：左右滑動換頁 */
-    const glyph = (x, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, yR, ok, hot); G.txt(t, x + sz / 2, yR + sz / 2 + 1, 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
-      if (cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, yR + sz / 2); ctx.arc(x + sz / 2, yR + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, cd / cdMax)); ctx.fill(); ctx.restore(); G.txt(Math.ceil(cd / 60) + '', x + sz / 2, yR + sz / 2 + 1, 12, '#fff', 'center', G.FONT, 900); }
-      ring(x, yR, ok || hot); G.txt(label, x + sz / 2, yR + sz + 9, 10, ok ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800); if (f) btn(x, yR, sz, sz, f); };
+    /* r3.340.0：左直欄五頁（建／兵／令／略／升），每格 52×28；拿掉 ⇄ 與「▲強化」，各頁同高（兵 6 種攤開、升＝本陣／兵糧／全修＋6 兵種強化、略一頁 8 個可滑） */
+    const TW = 52, TH = (PH - 8) / 5;
+    [['b', '建'], ['u', '兵'], ['o', '令'], ['s', '略'], ['g', '升']].forEach(([k, n], j) => { const x = px + 4, y = py + 4 + j * TH, on = tab === k;
+      ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, TW, TH - 3, 6); ctx.fill(); ctx.strokeStyle = on ? 'rgba(243,217,138,.9)' : 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, TW - 1, TH - 4, 6); ctx.stroke();
+      G.txt(n, x + TW / 2, y + (TH - 3) / 2 + 1, 17, on ? '#fff3d6' : '#e8dcc4', 'center', G.FONT_S, 900); btn(x, y, TW, TH - 3, () => { K.tab = k; K.aim = null; }); });
+    const cx0 = px + TW + 10, cw = PW - TW - 16;
+    { const alive = c.units.filter(u => u.hp > 0).length; G.txt('兵 ' + alive + '／' + CAP(), cx0 + 4, py + 13, 11, '#cfe0f5', 'left', G.FONT, 800); G.txt('糧 ' + c.rice, cx0 + 74, py + 13, 11, '#f3d98a', 'left', G.FONT, 800); }
+    const sz = 40, SZ = (x, y, w, h) => ({ x: px + (x - px) * Z, y: py + (y - py) * Z, w: w * Z, h: h * Z });
+    const r0 = py + 26, rowH = 64;
+    const cell = (cols, i) => { const cwc = cw / cols; return [cx0 + cwc * (i % cols) + cwc / 2 - sz / 2, r0 + Math.floor(i / cols) * rowH]; };
+    const disc = (x, y, on, hot, upc) => { ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : upc && on !== false ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
+    const ring = (x, y, ok, col) => { ctx.strokeStyle = ok ? (col || 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke(); };
+    const glyph = (x, y, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, y, ok, hot); G.txt(t, x + sz / 2, y + sz / 2 + 1, 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
+      if (cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, cd / cdMax)); ctx.fill(); ctx.restore(); G.txt(Math.ceil(cd / 60) + '', x + sz / 2, y + sz / 2 + 1, 12, '#fff', 'center', G.FONT, 900); }
+      ring(x, y, ok || hot); G.txt(label, x + sz / 2, y + sz + 9, 10, ok ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800); if (f) btn(x, y, sz, sz, f); };
+    const unitCell = (k, x, y, up) => { const U = UNIT[k], cd = c.cdU[k] || 0, ul = ulv(c, k), uc = uCost(ul), lk = !unlocked(k), ok = !lk && (up ? (ul < UMAX && c.rice >= uc) : (c.rice >= uRice(k) && cd <= 0));
+      disc(x, y, ok, false, up); ctx.save(); ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2 - 3, 0, 6.283); ctx.clip(); icon(U.ico, x + 3, y + 3, sz - 6, sz - 6, ok ? 1 : lk ? 0.25 : 0.4); if (lk) G.txt('🔒', x + sz / 2, y + sz / 2 + 1, 16, '#f3e8d2', 'center');
+      if (cd > 0 && !up) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * cd / U.cd); ctx.fill(); } ctx.restore();
+      ring(x, y, ok, up ? 'rgba(140,200,255,.9)' : null);
+      if (ul) { ctx.fillStyle = 'rgba(30,60,110,.95)'; G.rr(x + sz - 14, y - 5, 24, 15, 7); ctx.fill(); G.txt('+' + ul, x + sz - 2, y + 3, 10, '#cfe6ff', 'center', G.FONT, 900); }
+      G.txt(lk ? U.n.replace('足輕', '') : up ? U.n.replace('足輕', '') + (ul >= UMAX ? ' 滿' : ' ▲' + uc) : U.n.replace('足輕', '') + ' ' + uRice(k), x + sz / 2, y + sz + 9, 10, up ? '#9fd0ff' : c.rice >= uRice(k) ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800);
+      btn(x, y, sz, sz, () => { if (lk) { G.UI.toast(U.n + '：第 ' + U.p + ' 章解鎖，或在軍備・合戰商店買兵種書'); return; } if (up) upU(c, k); else dispatch(c, k); }); };
     c.edit = false;
-    if (tab === 'u') { const L = sel(), n = Math.ceil(UK.length / 3); pager(n, 'pg');
-      L.forEach((k, j) => { const U = UNIT[k], x = cxOf(j), cd = c.cdU[k] || 0, ul = ulv(c, k), uc = uCost(ul), lk = !unlocked(k), ok = !lk && (up ? (ul < UMAX && c.rice >= uc) : (c.rice >= uRice(k) && cd <= 0)), hot = K.selSq && K.selSq.k === k;
-        disc(x, yR, ok); ctx.save(); ctx.beginPath(); ctx.arc(x + sz / 2, yR + sz / 2, sz / 2 - 3, 0, 6.283); ctx.clip(); icon(U.ico, x + 3, yR + 3, sz - 6, sz - 6, ok ? 1 : lk ? 0.25 : 0.4); if (lk) G.txt('🔒', x + sz / 2, yR + sz / 2 + 1, 16, '#f3e8d2', 'center');
-        if (cd > 0 && !up) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, yR + sz / 2); ctx.arc(x + sz / 2, yR + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * cd / U.cd); ctx.fill(); } ctx.restore();
-        ctx.strokeStyle = ok ? (up ? 'rgba(140,200,255,.9)' : 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, yR + sz / 2, sz / 2, 0, 6.283); ctx.stroke();
-        if (ul) { ctx.fillStyle = 'rgba(30,60,110,.95)'; G.rr(x + sz - 14, yR - 5, 24, 15, 7); ctx.fill(); G.txt('+' + ul, x + sz - 2, yR + 3, 10, '#cfe6ff', 'center', G.FONT, 900); }
-        G.txt(lk ? U.n.replace('足輕', '') : up ? (ul >= UMAX ? '滿' : '▲' + uc) : U.n.replace('足輕', '') + ' ' + uRice(k), x + sz / 2, yR + sz + 9, 10, up ? '#9fd0ff' : c.rice >= uRice(k) ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800);
-        btn(x, yR, sz, sz, () => { if (lk) { G.UI.toast(U.n + '：第 ' + U.p + ' 章解鎖，或在軍備・合戰商店買兵種書'); return; } if (up) upU(c, k); else dispatch(c, k); }); }); }
+    if (tab === 'u') UK.forEach((k, j) => { const [x, y] = cell(3, j); unitCell(k, x, y, false); });
+    else if (tab === 'g') { const L = buildList(c, true); L.forEach((o, j) => { const [x, y] = cell(5, j); glyph(x, y, o.g, o.label, o.ok, false, 0, 1, o.f); }); UK.forEach((k, j) => { const [x, y] = cell(5, L.length + j); unitCell(k, x, y, true); }); }
     else if (tab === 'o') { const sqs = []; for (const u of c.units) if (u.hp > 0 && !sqs.includes(u.sq)) sqs.push(u.sq); if (K.selSq && !sqs.includes(K.selSq)) K.selSq = null;
-      const sn = K.selSq ? UNIT[K.selSq.k].n.replace('足輕', '') + K.selSq.i : '全軍', cur = K.selSq ? (K.selSq.ord || 'atk') : (K.ordAll || 'atk');
-      glyph(cxOf(0), sn.length > 2 ? sn.slice(0, 2) : sn, '對象 ▸', true, false, 0, 1, () => { const i = sqs.indexOf(K.selSq); K.selSq = i + 1 < sqs.length ? sqs[i + 1] : null; G.UI.toast('指揮對象：' + (K.selSq ? UNIT[K.selSq.k].n + K.selSq.i : '全軍')); });
-      glyph(cxOf(1), '攻', '攻擊', true, (K.aim && K.aim.k === 'ord') || cur === 'hold', 0, 1, () => { K.aim = K.aim && K.aim.k === 'ord' ? null : { k: 'ord', n: '攻擊' }; });
-      glyph(cxOf(2), '突', '突襲', true, cur === 'atk', 0, 1, () => command(c, 'atk'));
-      glyph(cxOf(3), '隨', '跟隨', true, cur === 'follow', 0, 1, () => command(c, 'follow')); }
-    else if (tab === 's') { const L = stratList(c), n = Math.max(1, Math.ceil(L.length / 3)), pg = ((K.spg || 0) % n + n) % n; if (n > 1) pager(n, 'spg');
-      L.slice(pg * 3, pg * 3 + 3).forEach((o, j) => glyph(cxOf(j), o.g, o.label, o.ok, K.aim && K.aim.id === o.id, o.cd, o.cdMax, o.f, o.col)); }
-    else if (tab === 'b') { buildList(c, true).forEach((o, j) => glyph(cxOf(j), o.g, o.label, o.ok, false, 0, 1, o.f)); towerGrid(c, cx0, py + 24, cw); }
+      const sn = K.selSq ? UNIT[K.selSq.k].n.replace('足輕', '') + K.selSq.i : '全軍', cur = K.selSq ? (K.selSq.ord || 'atk') : (K.ordAll || 'atk'), P = i => cell(4, i);
+      glyph(...P(0), sn.length > 2 ? sn.slice(0, 2) : sn, '對象 ▸', true, false, 0, 1, () => { const i = sqs.indexOf(K.selSq); K.selSq = i + 1 < sqs.length ? sqs[i + 1] : null; G.UI.toast('指揮對象：' + (K.selSq ? UNIT[K.selSq.k].n + K.selSq.i : '全軍')); });
+      glyph(...P(1), '攻', '攻擊', true, (K.aim && K.aim.k === 'ord') || cur === 'hold', 0, 1, () => { K.aim = K.aim && K.aim.k === 'ord' ? null : { k: 'ord', n: '攻擊' }; });
+      glyph(...P(2), '突', '突襲', true, cur === 'atk', 0, 1, () => command(c, 'atk'));
+      glyph(...P(3), '隨', '跟隨', true, cur === 'follow', 0, 1, () => command(c, 'follow')); }
+    else if (tab === 's') { const L = stratList(c), n = Math.max(1, Math.ceil(L.length / 8)), pg = ((K.spg || 0) % n + n) % n;
+      L.slice(pg * 8, pg * 8 + 8).forEach((o, j) => { const [x, y] = cell(4, j); glyph(x, y, o.g, o.label, o.ok, K.aim && K.aim.id === o.id, o.cd, o.cdMax, o.f, o.col); });
+      if (n > 1) { for (let i = 0; i < n; i++) { ctx.fillStyle = i === pg ? '#f3d98a' : 'rgba(207,196,176,.4)'; ctx.beginPath(); ctx.arc(cx0 + cw / 2 + (i - (n - 1) / 2) * 10, py + PH - 6, 2.6, 0, 6.283); ctx.fill(); } K.swR = Object.assign(SZ(cx0, r0 - 4, cw, rowH * 2), { key: 'spg', n }); } }
+    else if (tab === 'b') towerGrid(c, cx0, r0 - 2, cw);
     } finally { TZ = null; ctx.restore(); }
     phaseBar(c, cx, top); aimHud(c); if (!K.aim) selHud(c); bossBar(c); }
   /* r3.310.0：建——面板上方兩排、每排 5 個建築（圖示＋名稱＋價格），點了就收起面板去點地圖 */
@@ -791,18 +801,35 @@
     return L; }
   function upB(c, b, br) { const up = b.up || 0, uc = upCost(b); if (up >= BUP) return; if (up === 2 && !br) return; if (c.rice < uc) return G.UI.toast('兵糧不足'); c.rice -= uc; b.up = up + 1; if (br) b.br = br; reB(c, b); b.hp = b.hpMax; b.fl = 10;
     VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.3, life: 20, col: '255,214,120', lw: 0.09 }); }
+  /* r3.340.0：建築資訊窗改小卡——跟著建築（上方優先，放不下換下方／左右／畫面上方中間），避開上方血條、小地圖、左下面板、右下技能鍵；細線連到建築
+     內容：標題（名稱・強化・分支）＋數值兩欄＋按鈕（修理／升級或分支／駐軍／轉向／拆除），一排最多 3 個 */
+  function panelRect() { if (K.fold) return [8 + G.SAFE.l, G.LH - 46 - G.SAFE.b, 100, 40]; const Z = Math.min(0.86, Math.max(0.74, G.LW * 0.32 / 304)), PH = 158; return [8 + G.SAFE.l, G.LH - 8 - G.SAFE.b - PH * Z - 16, 330 * Z, PH * Z + 16]; }
   function selHud(c) { const b = K.selB; if (!b || b.hp <= 0 || !c.st.includes(b) || c.done) { K.selB = null; return; }
-    const D = DEF[b.k], up = b.up || 0, uc = upCost(b), w = Math.min(G.LW - 20, 500), h = 58, x = (G.LW - w) / 2, y = 46 + G.SAFE.t + 62, wave = !warBuild(c), miss = b.hpMax - b.hp, fc = fixCost(b);
+    const D = DEF[b.k], up = b.up || 0, uc = upCost(b), wave = !warBuild(c), miss = b.hpMax - b.hp, fc = fixCost(b);
+    const T = up === 2 ? BRT[b.k].map(q => q[0] + '：' + q[1][0]) : bStats(c, b), one = up === 2, B = [];
+    B.push([miss > 1 ? '修理 ' + fc : '修理', () => { if (c.rice < fc) return G.UI.toast('兵糧不足'); c.rice -= fc; b.hp = b.hpMax; b.fl = 10; }, miss <= 1 || wave || c.rice < fc]);
+    if (up >= BUP) B.push(['已滿', null, true]);
+    else if (up === 2) { B.push([BRT[b.k][0][0] + ' ' + uc, () => upB(c, b, 'A'), c.rice < uc, 1]); B.push([BRT[b.k][1][0] + ' ' + uc, () => upB(c, b, 'B'), c.rice < uc, 1]); }
+    else B.push(['升級 ' + uc, () => upB(c, b), c.rice < uc, 1]);
+    if (b.k === 'tower') { const g = b.gar || 0, bows = c.units.filter(u => u.hp > 0 && (u.k === 'bow' || u.k === 'gun')); B.push(['駐軍 ' + g + '/2', () => { const L2 = bows.sort((a, q) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, 3); for (const u of L2) { u.hp = 0; u.st = 'dead'; u.alpha = 0; } b.gar = g + 1; VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.2, life: 18, col: '160,200,255', lw: 0.08 }); }, g >= 2 || bows.length < 3]); }
+    if (ROT[b.k]) B.push([b.rot ? '↻ 改橫' : '↻ 改直', () => { obst(b, false); b.rot = b.rot ? 0 : 1; obst(b, true); }, wave]);
+    B.push(['拆除', () => { c.rice += Math.floor(DEF[b.k].cost / 2); breakStruct(null, b); b.dead = G.t - 600; c.st = c.st.filter(q => q !== b); if (b.sl) b.sl.b = null; K.selB = null; }, wave]);
+    const w = 236, rowsT = one ? T.length : Math.ceil(T.length / 2), rowsB = Math.ceil(B.length / 3), h = 30 + rowsT * 15 + 6 + rowsB * 30 + 4;
+    /* 位置 */
+    const s2 = S(b.y), topH = (b.k === 'tower' || b.k === 'brazier' || b.k === 'banner' ? 1.5 : 0.8) * HH() * s2, qT = SC.toScreen(b.x, b.y - topH), qB = SC.toScreen(b.x, b.y + 10), mx = 8 + G.SAFE.l, Mx = G.LW - 8 - G.SAFE.r - w, topY = 46 + G.SAFE.t + 62;
+    const AV = [[0, 0, G.LW, topY], [G.LW - 240 - G.SAFE.r, 0, 240 + G.SAFE.r, 150 + G.SAFE.t], panelRect(), [G.LW - 270 - G.SAFE.r, G.LH - 200 - G.SAFE.b, 270 + G.SAFE.r, 200 + G.SAFE.b]];
+    const hit = (x, y) => x < mx - 0.5 || x > Mx + 0.5 || y < topY || y + h > G.LH - 4 - G.SAFE.b || AV.some(r => x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]);
+    const cl = v => Math.max(mx, Math.min(Mx, v)), C = [[cl(qT.x - w / 2), qT.y - h - 12, 'u'], [cl(qT.x - w / 2), qB.y + 12, 'd'], [qT.x + 40, (qT.y + qB.y) / 2 - h / 2, 'r'], [qT.x - 40 - w, (qT.y + qB.y) / 2 - h / 2, 'l']];
+    let P = C.find(p => !hit(p[0], p[1])); if (!P) { const xs = [cl(qT.x - w / 2), (G.LW - w) / 2, mx + 90, Mx - 90]; for (const x of xs) { if (!hit(x, topY + 4)) { P = [x, topY + 4, 't']; break; } } } if (!P) P = [(G.LW - w) / 2, topY + 4, 't'];
+    const [x, y] = P, ax = Math.max(x + 14, Math.min(x + w - 14, qT.x)), ay = P[2] === 'd' ? y : P[2] === 'r' || P[2] === 'l' ? y + h / 2 : y + h, tx = P[2] === 'r' ? x : P[2] === 'l' ? x + w : ax, ty = P[2] === 'd' ? qB.y : P[2] === 'r' || P[2] === 'l' ? (qT.y + qB.y) / 2 : qT.y;
+    ctx.save(); ctx.strokeStyle = 'rgba(243,217,138,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tx, ay); ctx.lineTo(P[2] === 'u' || P[2] === 'd' || P[2] === 't' ? qT.x : qT.x, ty); ctx.stroke(); ctx.fillStyle = '#f3d98a'; ctx.beginPath(); ctx.arc(qT.x, ty, 2.5, 0, 6.283); ctx.fill(); ctx.restore();
     panel(x, y, w, h); btn(x, y, w, h, () => {});
     G.txt(D.n + (up ? '　▲' + up : '') + (b.br ? '・' + BRT[b.k][b.br === 'A' ? 0 : 1][0] + (bT(b) >= 10 ? ' ⑩' : bT(b) >= 6 ? ' ⑥' : '') : ''), x + 10, y + 15, 13, '#e3c27a', 'left', G.FONT_S, 900);
-    const T = up === 2 ? BRT[b.k].map(q => q[0] + '：' + q[1][0]) : bStats(c, b); G.txt(T.join('　'), x + 10, y + 41, 11, '#f3e8d2', 'left', G.FONT, 700);
-    let bx = x + w - 6; const B2 = (bw, t, f, off, on) => { bx -= bw + 4; button(bx, y + 4, bw, 24, t, f, on, off); };
-    B2(44, '拆除', () => { c.rice += Math.floor(DEF[b.k].cost / 2); breakStruct(null, b); b.dead = G.t - 600; c.st = c.st.filter(q => q !== b); if (b.sl) b.sl.b = null; K.selB = null; }, wave);
-    if (up >= BUP) B2(52, '已滿', null, true);
-    else if (up === 2) { B2(78, BRT[b.k][1][0] + ' ' + uc, () => upB(c, b, 'B'), c.rice < uc, true); B2(78, BRT[b.k][0][0] + ' ' + uc, () => upB(c, b, 'A'), c.rice < uc, true); }
-    else B2(70, '升級 ' + uc, () => upB(c, b), c.rice < uc, true);
-    B2(64, miss > 1 ? '修理 ' + fc : '修理', () => { if (c.rice < fc) return G.UI.toast('兵糧不足'); c.rice -= fc; b.hp = b.hpMax; b.fl = 10; }, miss <= 1 || wave || c.rice < fc);
-    if (b.k === 'tower') { const g = b.gar || 0, bows = c.units.filter(u => u.hp > 0 && (u.k === 'bow' || u.k === 'gun')); B2(56, '駐軍 ' + g + '/2', () => { const L2 = bows.sort((a, q) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, 3); for (const u of L2) { u.hp = 0; u.st = 'dead'; u.alpha = 0; } b.gar = g + 1; VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.2, life: 18, col: '160,200,255', lw: 0.08 }); }, g >= 2 || bows.length < 3); } }
+    button(x + w - 28, y + 4, 22, 20, '✕', () => { K.selB = null; });
+    ctx.strokeStyle = 'rgba(227,194,122,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 8, y + 26); ctx.lineTo(x + w - 8, y + 26); ctx.stroke();
+    T.forEach((t, i) => { const col = one ? 0 : i % 2, row = one ? i : (i / 2) | 0; G.txt(t, x + 10 + col * (w / 2 - 4), y + 38 + row * 15, 11, '#f3e8d2', 'left', G.FONT, 700); });
+    const by = y + 30 + rowsT * 15 + 6, n = Math.min(3, B.length), bw = (w - 16 - (n - 1) * 5) / n;
+    B.forEach(([t, f, off, main], i) => button(x + 8 + (i % 3) * (bw + 5), by + Math.floor(i / 3) * 30, bw, 26, t, f, !!main, off)); }
   function phaseBar(c, cx, top) { const y = top + 32, L = [];
     if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限守家：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般守家：守住 8 波'); }, c.endless]); }
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);

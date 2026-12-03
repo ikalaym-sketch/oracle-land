@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 02_scene.js
- * Version : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
+ * Version : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：從出入口進圖時站到道路上方約 22% 處（城鎮、安全區除外）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字去掉開發用語
  * 舊版    : r3.19.1  （r3.19.1：清怪後 25 秒才再生）
@@ -24,6 +25,13 @@ const META = {   // lv＝敵人基準等級；region＝稀品以上掉落的套�
   W_R01_07: { lv: 3, region: 'wind', spawn: [5, 7], mats: ['bone', 'jade', 'iron'], foes: ['kurooni', 'midorioni', 'kioni', 'onihei'] } };
 G.FOES_BOOT = [...new Set(Object.values(META).flatMap(m => m.foes || []))];   // 開機預載本章妖怪
 const RESPAWN_T = 1500;   // r3.19.1：清空後 25 秒再生下一波（原 6 秒）
+/* r3.340.0：可走判定快取——外框多邊形換成 2px 格（第一次查到才算、每張圖一份）；障礙多邊形先比外框盒 */
+const OUTC = new WeakMap(), BOXC = new WeakMap();
+function inOuter(P, x, y) { if (!P) return false; let c = OUTC.get(P); if (!c || c.n !== P.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of P) { if (px < x0) x0 = px; if (py < y0) y0 = py; if (px > x1) x1 = px; if (py > y1) y1 = py; }
+    const w = Math.ceil((x1 - x0) / 2) + 1, h = Math.ceil((y1 - y0) / 2) + 1; c = { n: P.length, x0, y0, w, h, m: new Uint8Array(w * h) }; OUTC.set(P, c); }
+  const cx = ((x - c.x0) / 2) | 0, cy = ((y - c.y0) / 2) | 0; if (x < c.x0 || y < c.y0 || cx >= c.w || cy >= c.h) return false; const i = cy * c.w + cx; let v = c.m[i];
+  if (!v) { v = c.m[i] = G.inPoly(c.x0 + cx * 2 + 1, c.y0 + cy * 2 + 1, P) ? 1 : 2; } return v === 1; }
+function inBox(P, x, y) { let b = BOXC.get(P); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const [px, py] of P) { if (px < b[0]) b[0] = px; if (py < b[1]) b[1] = py; if (px > b[2]) b[2] = px; if (py > b[3]) b[3] = py; } BOXC.set(P, b); } return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]; }
 G.SC = {
   id: null, def: null, img: null, y0: 0, y1: 1, cam: { x: 0, y: 0 }, shake: 0, trans: null, lock: {},
   enter(id, at) {
@@ -51,7 +59,7 @@ G.SC = {
     for (let y = this.y0; y <= this.y1; y += 4) if (this.walkable(p[0], y)) { if (ya === null) ya = y; yb = y; }
     if (ya === null) return p; const ty = ya + (yb - ya) * 0.22; if (p[1] <= ty) return p;
     for (let y = ty; y <= p[1]; y += 4) if (this.walkable(p[0], y)) return [p[0], y]; return p; },
-  walkable(x, y) { const d = this.def; return G.inPoly(x, y, d.outer) && !d.obstacles.some(o => G.inPoly(x, y, o)); },
+  walkable(x, y) { const d = this.def; return inOuter(d.outer, x, y) && !d.obstacles.some(o => inBox(o, x, y) && G.inPoly(x, y, o)); },   /* r3.340.0：外框查 2px 格快取、障礙先比外框盒（合戰 60 多隻同時走路時省很多） */
   depth(y) { const [a, b] = this.def.depth || [0.9, 1.12]; return a + (b - a) * Math.max(0, Math.min(1, (y - this.y0) / Math.max(1, this.y1 - this.y0))); },
   zoom() { return G.LH / G.ZOOMS[G.SAVE.data.zoom].vis * (1 + ((G.JUICE && G.JUICE.zp) || 0)); },   /* r3.329.0：會心／一閃拉近（214_juice） */
   view() { const Z = this.zoom(); return { Z, vw: G.LW / Z, vh: G.LH / Z }; },

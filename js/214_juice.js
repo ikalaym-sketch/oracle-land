@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/214_juice.js
- * 版本    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
+ * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.329.0  (2026-12-03)　打擊感第二輪：分級停頓、順打擊方向的鏡頭震、會心／一閃拉近、慢動作、地面衝擊圈與墨跡、清場與頭目擊破演出
  * 說明    : 1. 每一下依等級（一般／重擊／會心／一閃）補足：命中停頓下限、鏡頭沿打擊方向頂一下（彈簧回正）、拉近（會心 3%、一閃 6%，再彈回）。
@@ -51,7 +52,7 @@
       return r; }; })();
   /* ---------- 命中分類 ---------- */
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
-      if (!JU.on || !e || e.st === 'dead') return d0.apply(this, arguments);
+      if (!JU.on || !e || e.st === 'dead' || G.AOE) return d0.apply(this, arguments);   /* r3.340.0：合戰同一格大量命中時不出地面圈、墨痕、停頓 */
       const h0 = e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments); if (!(e.hp < h0) && e.st !== 'dead') return r;
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(nn && nn.crit), kill = e.st === 'dead' || e.hp <= 0, party = !!(opt && opt.party);
       let lv = party ? Math.min(1, hitLv(big, crit, kill)) : hitLv(big, crit, kill); if (lv === 3) { if (G.t - issenT < 30) lv = 2; else issenT = G.t; }

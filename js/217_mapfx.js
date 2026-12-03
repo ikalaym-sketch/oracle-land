@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
+ * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
  * 舊版    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
@@ -85,13 +86,24 @@
       const gr = g.createLinearGradient(0, s, 0, -s); gr.addColorStop(0, '#fff4f6'); gr.addColorStop(1, col); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(214,130,160,.45)'; g.lineWidth = 0.6; g.stroke(); })); return PET; }
   if (AX.E && AX.E.leaf) AX.E.petal = Object.assign({}, AX.E.leaf, { n: 14, make(p, init) { AX.E.leaf.make(p, init); p.img = pick(petals()); p.s *= 0.85; p.vy *= 0.75; } });
   /* ---------- 3. 色調：[混合, 顏色, 濃度, 暗角] ---------- */
-  const TONE = { day: [null, '', 0, 0.1], warm: ['soft-light', '255,170,90', 0.22, 0.12], dusk: ['multiply', '255,178,130', 0.18, 0.26], night: ['multiply', '96,110,165', 0.2, 0.32],
-    cave: ['multiply', '104,104,130', 0.15, 0.4], under: ['multiply', '115,78,140', 0.16, 0.4], storm: ['multiply', '112,128,160', 0.2, 0.3], overcast: ['multiply', '178,186,194', 0.14, 0.16],
-    snow: ['screen', '216,228,242', 0.07, 0.1], sky: ['screen', '224,236,255', 0.06, 0.08], swamp: ['multiply', '128,160,112', 0.16, 0.28], violet: ['multiply', '140,114,178', 0.16, 0.32],
-    interior: ['multiply', '196,148,100', 0.12, 0.32], cool: ['multiply', '146,162,186', 0.12, 0.18], dawn: ['soft-light', '255,192,160', 0.2, 0.12] };
-  let VIG = null, vigK = '';
-  function vig(w, h) { const k = w + 'x' + h; if (VIG && vigK === k) return VIG; vigK = k;
-    VIG = mk(Math.ceil(w), Math.ceil(h), (g, W, H) => { const r = Math.hypot(W, H) / 2, gr = g.createRadialGradient(W / 2, H * 0.55, r * 0.45, W / 2, H * 0.55, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }); return VIG; }
+  /* r3.340.0：色調改成一張快取圖（色調＋暗角合成、1/4 解析度、一般疊色），每格只貼 1 次；[色, 濃度, 暗角] */
+  const TONE = { day: [null, 0, 0.1], warm: ['255,190,130', 0.2, 0.12], dusk: ['255,178,130', 0.18, 0.26], night: ['96,110,165', 0.2, 0.32],
+    cave: ['104,104,130', 0.15, 0.4], under: ['115,78,140', 0.16, 0.4], storm: ['112,128,160', 0.2, 0.3], overcast: ['178,186,194', 0.14, 0.16],
+    snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
+    interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12] };
+  let TC = null, tcK = '';
+  function toneTex(tn, w, h) { const T = TONE[tn] || TONE.day, k = tn + w + 'x' + h; if (TC && tcK === k) return TC; tcK = k;
+    TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
+      if (T[2] > 0) { g.globalAlpha = T[2]; const r = Math.hypot(W, H) / 2, gr = g.createRadialGradient(W / 2, H * 0.55, r * 0.45, W / 2, H * 0.55, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }); return TC; }
+  /* r3.340.0：自動畫質——自己量每格時間；連續卡就降一級、順很久再升一級。0 全開／1 關光束光斑日光、粒子 ×0.7、霧 3 條／2 關霧、粒子 ×0.5、貼圖中品質／3 關色調、粒子 ×0.3；合戰中至少 2 級 */
+  const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
+  function aqSet(lv) { lv = Math.max(AQ.min, Math.min(3, lv)); if (lv === AQ.lv) return; AQ.lv = lv; AX.aqK = AQK[lv]; AX.fogN = AQF[lv]; AX.sid = null; }
+  (function aqLoop(ts) { if (AQ.last) { const dt = Math.min(100, ts - AQ.last); AQ.ema += (dt - AQ.ema) * 0.05;
+      if (G.mode === 'play' && !document.hidden && !AQ.lock) { if (AQ.ema > 25) { AQ.good = 0; if (++AQ.bad > 90) { AQ.bad = 0; aqSet(AQ.lv + 1); } } else if (AQ.ema < 18) { AQ.bad = 0; if (++AQ.good > 900) { AQ.good = 0; aqSet(AQ.lv - 1); } } else { AQ.bad = Math.max(0, AQ.bad - 1); } } }
+    AQ.last = ts; const m = G.KASSEN && G.KASSEN.on && G.KASSEN.c && !G.KASSEN.c.done ? 2 : 0;   /* 合戰中至少 2 級 */ if (m !== AQ.min) { AQ.min = m; if (AQ.lv < m) aqSet(m); else if (!m && AQ.lv) { AQ.good = 0; } } requestAnimationFrame(aqLoop); })(0);
+  AX.aqK = 1; AX.fogN = 5; AQ.set = aqSet;
+  /* 2 級起圖片縮放改「中」品質（高品質在手機是三次插值，大量貼圖時很貴） */
+  (function hkR() { if (!G.render) return setTimeout(hkR, 60); const r0 = G.render; G.render = function () { if (AQ.lv >= 2) G.ctx.imageSmoothingQuality = 'medium'; return r0.apply(this, arguments); }; })();
   let RAY = null;
   function ray() { return RAY || (RAY = mk(64, 512, (g, w, h) => { const gx = g.createLinearGradient(0, 0, w, 0); gx.addColorStop(0, 'rgba(255,240,205,0)'); gx.addColorStop(0.5, 'rgba(255,240,205,1)'); gx.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gx; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = 'destination-in'; const gy = g.createLinearGradient(0, 0, 0, h); gy.addColorStop(0, 'rgba(0,0,0,1)'); gy.addColorStop(0.7, 'rgba(0,0,0,.35)'); gy.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gy; g.fillRect(0, 0, w, h); })); }
@@ -119,16 +131,15 @@
         if (u < 0.6) { ctx.fillStyle = '#eef6ff'; for (const d of r.d) { const f = r.t; ctx.globalAlpha = 0.7 * (1 - u / 0.6); ctx.beginPath(); ctx.arc(X + d[0] * f * 0.7, Y + d[1] * f * 0.7 + 0.09 * f * f, 1.3, 0, 6.283); ctx.fill(); } } }
       ctx.globalAlpha = 1; }
     /* 色調＋暗角 */
-    const T = TONE[c.tone] || TONE.day; if (T[0]) { ctx.save(); ctx.globalCompositeOperation = T[0]; ctx.globalAlpha = T[2]; ctx.fillStyle = `rgb(${T[1]})`; ctx.fillRect(0, 0, w, h); ctx.restore(); }
-    if (T[3] > 0) { ctx.globalAlpha = T[3]; ctx.drawImage(vig(w, h), 0, 0, w, h); ctx.globalAlpha = 1; }
-    /* 光 */
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.55, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.13 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.6, -r * 0.75, r * 2, r * 1.6); }
+    if (AQ.lv < 3 && TONE[c.tone] && TONE[c.tone][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); }
+    /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0) {
+    if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */
     if (c.light === 'ray') { const R = ray(); for (let i = 0; i < 5; i++) { const x0 = w * (0.08 + i * 0.19) + Math.sin(t * 0.004 + i * 1.7) * 18, a = 0.08 + 0.05 * Math.sin(t * 0.007 + i * 2.3);
         ctx.save(); ctx.translate(x0, -20); ctx.rotate(-0.42); ctx.globalAlpha = Math.max(0.015, a); ctx.drawImage(R, -(22 + i * 7 % 18), 0, 44 + i * 9 % 30, h * 1.35); ctx.restore(); } }
     if (c.light === 'dapple' && MF.dap.length) { const g = AX.glow('255,236,190'), cx = SC.cam.x * Z; for (const d of MF.dap) { const x = ((d.x - cx) % (w + 200) + w + 200) % (w + 200) - 100, y = h * d.y, a = 0.07 + 0.05 * Math.sin(t * 0.012 * d.sp + d.ph);
         ctx.globalAlpha = a; ctx.drawImage(g, x - d.w / 2, y - d.w * 0.18, d.w, d.w * 0.36); } }
-    if (c.hero && !(SC.def && SC.def.dark) && G.H && G.H.x !== undefined) { const H = G.H, k = SC.depth(H.y), q = SC.toScreen(H.x, H.y - G.HERO_H * 0.45 * k), r = G.HERO_H * 1.3 * k * Z;
+    } if (c.hero && !(SC.def && SC.def.dark) && G.H && G.H.x !== undefined) { const H = G.H, k = SC.depth(H.y), q = SC.toScreen(H.x, H.y - G.HERO_H * 0.45 * k), r = G.HERO_H * 1.3 * k * Z;
       ctx.globalAlpha = 0.16; ctx.drawImage(AX.glow('255,222,170'), q.x - r, q.y - r, r * 2, r * 2); }
     ctx.restore();
     /* 遠雷：兩下閃，亮度壓低 */
@@ -137,7 +148,12 @@
   (function hk() { if (!SC.end || !G.UI || !G.UI.step || !AX.pick) return setTimeout(hk, 60);
     const e0 = SC.end; SC.end = function () { if (AX.on && G.mode === 'play' && SC.id) { const ctx = G.ctx; ctx.save(); ctx.setTransform(G.cv.width / G.LW, 0, 0, G.cv.height / G.LH, 0, 0); try { draw(); } catch (x) { if (!MF.err) { MF.err = 1; console.warn('mapfx', x); } } ctx.restore(); } return e0.apply(this, arguments); };
     const s0 = G.UI.step; G.UI.step = function () { const r = s0.apply(this, arguments); if (AX.on && G.mode === 'play' && SC.id && !(G.MENU && G.MENU.open)) try { step(); } catch (x) { if (!MF.err2) { MF.err2 = 1; console.warn('mapfx step', x); } } return r; }; })();
-  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const h0 = e && e.hp, r = d0.apply(this, arguments);
+  /* r3.340.0：合戰中同一格命中超過 5 下（大砲、火矢雨等範圍傷害）→ 第 6 下起不出傷害數字、白閃、地面圈、音效、揚塵（G.AOE 給 206／208／214／216 判斷） */
+  let hfT = -1, hfN = 0;
+  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (G.t !== hfT) { hfT = G.t; hfN = 0; }
+      const over = !!(G.KASSEN && G.KASSEN.on) && ++hfN > 5, h0 = e && e.hp, n0 = G.NUMS ? G.NUMS.length : 0, fl0 = e ? e.flash || 0 : 0; let r;
+      if (over) { G.AOE = 1; try { r = d0.apply(this, arguments); } finally { G.AOE = 0; } if (G.NUMS && G.NUMS.length > n0) G.NUMS.length = n0; if (e && e.flash > fl0) e.flash = fl0; return r; }
+      r = d0.apply(this, arguments);
       try { if (AX.on && MF.cur && lvl() > 0 && e && e.hp < h0 && e.x !== undefined) { const src = (opt && opt.party) || G.H, dir = src ? (Math.sign(e.x - src.x) || 1) : 0; puff(e.x, e.y, big ? 5 : 2, !!big, dir); } } catch (x) { /* 揚塵失敗不影響傷害 */ }
       return r; }; })();
 })();

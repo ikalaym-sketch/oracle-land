@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/206_hitreact.js
- * 版本    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
+ * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.315.0  (2026-12-02)　受擊反應（打擊感第 2 點）：一般妖怪、人類士兵、頭目全部適用
  * 說明    : 1. 每一下都有反應：被打的方向往後仰、身體被推開一點、壓扁再彈回，回正時會「盪過頭」再回來（阻尼彈簧）。
  *              輕擊小、重擊大、會心再大；同一隻連續被打會疊加但有上限。每次幅度帶 ±20% 變化，避免每下都一樣。
@@ -20,7 +21,7 @@
   function kick(e, pow, dir) { const r = e._hr; if (r && G.t - r.t0 < 8) { r.p = Math.min(HR.K.maxP, r.p * 0.6 + pow); r.t0 = G.t; r.d = dir; r.v = rnd(0.8, 1.2); return; } e._hr = { t0: G.t, p: Math.min(HR.K.maxP, pow), d: dir, v: rnd(0.8, 1.2) }; }   /* 時間用 G.t（不受畫面更新率影響） */
   (function hkDm() { if (!G.damageOni || !G.BOSS) return setTimeout(hkDm, 60);
     const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
-      if (!e || e.st === 'dead' || !HR.on) return d0.apply(this, arguments);
+      if (!e || e.st === 'dead' || !HR.on || G.AOE) return d0.apply(this, arguments);
       const h0 = e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments); if (!(e.hp < h0)) return r;
       const src = (opt && opt.party && opt.party.x !== undefined) ? opt.party : G.H, dir = Math.sign(e.x - src.x) || -(e.face || 1), nn = G.NUMS[G.NUMS.length - 1], crit = G.NUMS.length > n0 && nn && nn.crit;
       let pow = (big ? HR.K.big : 1) * (crit ? HR.K.crit : 1); if (e.bb) pow *= HR.K.boss / Math.max(1, (e.size || 1) * 0.8);

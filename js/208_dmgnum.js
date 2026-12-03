@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/208_dmgnum.js
- * 版本    : r3.317.0  (2026-12-02)　傷害數字重做（打擊感第 3 點，照挑選結果）
+ * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.317.0  (2026-12-02)　傷害數字重做（打擊感第 3 點，照挑選結果）
  * 說明    : 字體：全部粗明體（Noto Serif TC 900）；屬性傷害維持同一顏色。
  *           1. 一般傷害：縮小、淡一點、照舊往上飄（數字太多時畫面乾淨，只有會心與最後一擊突出）。
  *           2. 會心：照舊（大字砸下＋金色斬痕＋「！」）。
@@ -33,7 +34,7 @@
   /* ---------- 分類：最後一擊、會心、合計 ---------- */
   let inkT = -999;
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
-      if (!e || e.st === 'dead') return d0.apply(this, arguments); const h0 = e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments); if (!(e.hp < h0)) return r;
+      if (!e || e.st === 'dead' || G.AOE) return d0.apply(this, arguments); const h0 = e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments); if (!(e.hp < h0)) return r;
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null;
       if (nn && !nn.hurt && !nn.gold && !nn.col && typeof nn.v === 'number') { const kill = e.st === 'dead' || e.hp <= 0;
         if (kill) { const ink = !!nn.crit && G.t - inkT >= K.inkGap; if (ink) inkT = G.t; tag(nn, { _kl: 1, _ink: ink }); } else tag(nn, {}); }

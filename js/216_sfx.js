@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/216_sfx.js
- * 版本    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
+ * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
  * 舊版    : r3.334.0  (2026-12-01)　音效改用錄音素材：揮擊、命中、受傷、格擋換成選定版本；會心、一閃不另外出聲；上一版合成音效（太鼓、介面、法術等）移除，鐵砲回到原本聲音
  * 舊版    : r3.333.1  (2026-12-01)　音效：弓改用箭飛出去的氣流聲，閃身不出聲
  * 舊版    : r3.332.0  (2026-12-03)　音效第一版：程式合成的和風音效（不用音檔）、分材質命中、會心刀鳴、一閃拔刀＋重低音、連擊太鼓、混音規則
@@ -81,7 +82,7 @@
     return HUM_ARMOR.test(e.type) ? 'armor' : 'flesh'; }
   let lastT = -1, bestLv = -1, bestE = null;
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
-      if (!SX.on || !e || e.st === 'dead') return d0.apply(this, arguments);
+      if (!SX.on || !e || e.st === 'dead' || G.AOE) return d0.apply(this, arguments);   /* r3.340.0：大量命中時只響前幾下 */
       const h0 = e.hp, n0 = G.NUMS.length; inHit++; let r; try { r = d0.apply(this, arguments); } finally { inHit--; } if (!(e.hp < h0) && e.st !== 'dead') return r;
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(nn && nn.crit), kill = e.st === 'dead' || e.hp <= 0, lv = crit && kill ? 3 : crit ? 2 : big ? 1 : 0;
       if (G.t !== lastT) { lastT = G.t; bestLv = -1; } if (lv <= bestLv && lv < 2) return r; bestLv = Math.max(bestLv, lv);   /* 同一格多段：輕擊只響一次 */
