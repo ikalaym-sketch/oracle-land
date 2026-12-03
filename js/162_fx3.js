@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 162_fx3.js
- * Version : r3.196.0  (2026-11-28)　r3.196.0：妖怪倒下散灰燼；秘傳演出時傷害改成右側累計數字
+ * Version : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
+ * 舊版    : r3.196.0  (2026-11-28)　r3.196.0：妖怪倒下散灰燼；秘傳演出時傷害改成右側累計數字
  * 舊版    : r3.189.0  (2026-11-28)　r3.189.0：秘傳招名提示改成演出的一部分（左下大字滑入＋上方黑邊中央），不再被黑邊蓋住
  * 舊版    : r3.184.0  (2026-11-28)　上下黑邊只在秘傳、奧義演出時出現，一般技能與特技不出現
  * 舊版    : r3.177.0  (2026-11-28)　r3.177.0：秘傳演出時上下黑邊
@@ -55,11 +56,11 @@
       const g2 = ctx.createLinearGradient(0, -26, 0, 2); g2.addColorStop(0, '#fff2b0'); g2.addColorStop(0.45, cr ? '#ffc23a' : '#ffe08a'); g2.addColorStop(1, cr ? '#ff5a2a' : '#f0a040'); ctx.fillStyle = g2; ctx.fillText(tx, 0, 0); ctx.restore(); return r; }; })();
   const d0 = G.drawOni; G.drawOni = function (e) { const h = e && e._hf, age = h ? G.t - h.t : 99;
     if (!h || age < 0 || age >= LIFE || !e._fx3 || e.bb || e.st === 'dead') return d0.apply(this, arguments);
-    const q = age / LIFE, a = (1 - q) * (1 - q) * (h.k || 1), pw = h.pw || 1; let im = null; try { im = tint(e._fx3[0], e._fx3[1], h.c); } catch (x) {}
+    const q = age / LIFE, a = (1 - q) * (1 - q) * (h.k || 1), pw = h.pw || 1, GX = G.GLFX && G.GLFX.on() ? G.GLFX : null; let im = null; if (!GX) try { im = tint(e._fx3[0], e._fx3[1], h.c); } catch (x) {}   /* r3.355.0：WebGL 時改邊緣光（220），不畫染色剪影 */
     if (im) sil(e, im, 1.06 + 0.02 * pw, 0.75 * a * (e.alpha === undefined ? 1 : e.alpha), 'source-over');
     const big = e.boss || (e.ratio || 1) > 1.6, sq = big ? 0 : 0.07 * pw * a * Math.cos(age * 0.9), dx = big ? 0 : h.d * 2.2 * pw * a;
     ctx.save(); ctx.translate(e.x + dx, e.y); ctx.scale(1 + sq, 1 - sq); ctx.translate(-e.x, -e.y);
-    let r; try { r = d0.apply(this, arguments); } finally { ctx.restore(); }
+    let r; const args = arguments, self = this; try { r = GX ? G.GLR.rim(GX.rimSet(e._fx3[0]), h.c.split(',').map(v => Math.min(1, (+v + 40) / 255)), Math.min(1, 0.9 * a * pw + 0.15), () => d0.apply(self, args)) : d0.apply(this, arguments); } finally { ctx.restore(); }
     if (im && e._fx3) { try { im = tint(e._fx3[0], e._fx3[1], h.c); sil(e, im, 1, 0.55 * a, 'lighter'); } catch (x) {} }
     return r; };
 })();
