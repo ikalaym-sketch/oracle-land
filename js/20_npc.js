@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.302.0  (2026-12-01)　NPC 台詞可依城的階段替換（G.NPCOVR）
  * 舊版    : r3.293.1  (2026-12-01)　名牌只對準這個點自己的人（同名優先、其次最近），不再跳到旁邊最高的人頭上
  * 舊版    : r3.277.1  (2026-12-01)　NPC 對話範圍縮小、跟著景深
@@ -205,7 +206,7 @@
   G.drawNpc = function (n) { if (!n.amb) return drawNpc0(n);
     if (n.u && A.U[n.u] !== n.un) { const u2 = A.U[n.u]; if (u2 && u2.ready) n.un = u2; else { if (!n._rl) { n._rl = 1; A.load(n.u).then(u => { n._rl = 0; if (u) n.un = u; }, () => { n._rl = 0; }); } return; } }   /* r3.263.0：57_mem 換圖後會釋放沒畫到的路人圖（只剩名牌、人不見）：發現被釋放就重新載入 */
     const s = SC.depth(n.y), sc = (G.partyScale && G.partyScale(n.u, s)) || G.HERO_H * n.r * s / n.un.refH, fr = frame(n),   /* r3.266.1：夥伴圖集當路人用（任務站位）時，大小跟出戰一樣 */ lift = n.fly ? n.fly * s + Math.sin((G.t + n.hx) * 0.05) * 6 : 0;
-    ctx.fillStyle = 'rgba(30,20,10,.28)'; const sw = Math.max(5, (n.an ? 0.36 : 0.24) * n.un.refH * sc * (n.fly ? 0.3 : 1)); ctx.beginPath(); ctx.ellipse(n.x, n.y, sw, sw * 0.32, 0, 0, 6.283); ctx.fill();
+    const sw = Math.max(5, (n.an ? 0.36 : 0.24) * n.un.refH * sc * (n.fly ? 0.3 : 1)); if (G.shE) G.shE(ctx, n.x, n.y, sw, sw * 0.32, null, 0.28); else { ctx.fillStyle = 'rgba(30,20,10,.28)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, sw, sw * 0.32, 0, 0, 6.283); ctx.fill(); }
     if (!n.un.act[n.act] && !n.an) { const b = 1 + Math.sin((G.t + n.hx) * 0.06) * 0.028, sw = Math.sin((G.t + n.hx) * 0.031) * 0.025; ctx.save(); ctx.translate(n.x, n.y - lift); ctx.rotate(sw * 0.4); ctx.scale(1 + (b - 1) * 0.4, b);   /* r3.151.0：呼吸加大＋輕微左右晃（原本 1.2% 看起來像定格） */ A.draw(n.un, fr, 0, 0, sc, n.face < 0, n.alpha); ctx.restore(); }   // r3.41.0：沒有待機圖的 NPC 輕微呼吸
     else A.draw(n.un, fr, n.x, n.y - lift, sc, n.face < 0, n.alpha);
     const qOn = n.shop && G.QST && G.QST.marks && G.QST.marks.some(m => m.q && m.x > -999 && Math.abs(m.x - n.x) < 24 && Math.abs(m.y - n.y) < 24);   /* r3.153.1：店家身上有任務標記時，只留任務名牌（不疊兩個） */

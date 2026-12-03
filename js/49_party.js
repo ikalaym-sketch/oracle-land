@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.301.0  (2026-12-01)　夥伴自動回血：附近沒敵人 3 秒後每秒 2%，城鎮／安全區每秒 10%
+ * Version : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
+ * 舊版    : r3.301.0  (2026-12-01)　夥伴自動回血：附近沒敵人 3 秒後每秒 2%，城鎮／安全區每秒 10%
  * 舊版    : r3.296.0  (2026-12-01)　夥伴倒下的「扶起 %」只在主角靠近或正在扶時顯示
  * 舊版    : r3.289.0  (2026-12-01)　嘲諷中的夥伴在旁邊，一般妖怪馬上換目標（原本鎖定主角要等 3 秒）
  * 舊版    : r3.277.2  (2026-12-01)　沒有夥伴出戰時清掉夥伴留下的擋格、霸體、護陣（原本一直不掉血、不會被擊退）
@@ -192,7 +193,7 @@
   PY.add = L => { for (const P of PY.list) L.push({ y: P.y, pa: P }); };
   PY.draw = function (P) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u || !P.r) return; const s = SC.depth(P.y);
     const sc = HH() * def.ratio * s / def.refH(P), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
-    { const w = 14 * s * Math.min(1.3, def.ratio + 0.25); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(P.x, P.y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); }
+    { const w = 14 * s * Math.min(1.3, def.ratio + 0.25); if (G.shE) G.shE(ctx, P.x, P.y, w, w * 0.32); else { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(P.x, P.y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); } }
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
     A.draw(u, fr, P.x, P.y, sc, (P.face < 0) !== !!def.flip, a);
     /* r3.144.0：招式名改在左上頭像旁的泡泡顯示（PY.hud） */

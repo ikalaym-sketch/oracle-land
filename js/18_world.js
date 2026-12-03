@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 18_world.js
- * Version : r3.168.0  (2026-11-27)　r3.168.0：地圖載入完才進圖時保留出入口進場靠上旗標
+ * Version : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
+ * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：地圖載入完才進圖時保留出入口進場靠上旗標
  * 舊版    : r3.52.0  (2026-11-23)　r3.52.0：進入章節第一張圖設好章節旗標後立刻重建任務（原本第一個任務要換一次圖才出現）
  * 舊版    : r3.39.0  (2026-11-17)  r3.39.0：進到某章第一張圖，只有前一章完成或該章開場已演才記「到過該章」（測試跳圖不再推進主線）；頭目擊敗橫幅改「討伐」
  * 舊版    : r3.9.1  (2026-11-13)
@@ -64,7 +65,14 @@
   /* 背景預先下載：相鄰地圖的圖＋妖怪所在的素材包（進場 3 秒後，不搶目前地圖的頻寬） */
   function warm(d) { setTimeout(() => { for (const p of d.portals || []) { const n = G.D.scenes[p.to]; if (!n) continue; G.PACK.warm('a/m/' + p.to + '.webp');
     for (const t of (n.foes || []).concat(n.boss ? [n.boss] : [])) { const u = G.ENEMY_IDX && G.ENEMY_IDX[t]; if (u && u.pages) for (const pg of u.pages) G.PACK.warm('a/p/' + pg); } } }, 3000); }
-  WD.onEnter = function (id) {
+  /* r3.353.0：走近出口（約 320 單位內）就先把下一張地圖的底圖與妖怪圖集解碼好，並排進 WebGL 預先上傳——進場不再卡一下 */
+  const PRE = {}; function nearPre() { const S = G.SC, d = S.def, H = G.H; if (G.mode !== 'play' || !d || S.trans) return;
+    for (const p of d.portals || []) { const to = p.to, n = G.D.scenes[to]; if (!to || PRE[to] || !n || !WD.is(to)) continue;
+      const c = p.rect ? [(p.rect[0] + p.rect[2]) / 2, (p.rect[1] + p.rect[3]) / 2] : p.line ? [(p.line[0][0] + p.line[1][0]) / 2, (p.line[0][1] + p.line[1][1]) / 2] : null; if (!c || Math.hypot(H.x - c[0], (H.y - c[1]) * 1.5) > 320) continue;
+      PRE[to] = 1; const list = (n.foes || []).concat(n.boss ? [n.boss] : []);
+      Promise.all([G.ASSET.img(to, 'a/m/' + to + '.webp'), G.ASSET.enemies(list)]).then(([im]) => { const R = G.GLR; if (!R || !R.warm) return; R.warm(im); for (const t of list) { const u = G.ANIM.get('e_' + t); if (u) u.imgs.forEach(R.warm); } }).catch(() => {}); } }
+  (function hkP() { if (!G.UI || !G.UI.step) return setTimeout(hkP, 100); const us = G.UI.step; G.UI.step = function () { const r = us.apply(this, arguments); if (!(G.t % 20)) try { nearPre(); } catch (e) {} return r; }; })();
+  WD.onEnter = function (id) { for (const k in PRE) delete PRE[k];
     const d = G.D.scenes[id]; trim(id, d); warm(d);
     if (id === 'W_R01_07' && F().nest) { const p = d.portals.find(q => q.id === 'east'); if (p) p.to = 'W_R02_01'; delete G.SC.lock.east; }   // 第一章結束 → 通往第二章
     if (!WD.is(id)) return;

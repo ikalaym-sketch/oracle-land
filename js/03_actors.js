@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
+ * Version : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
+ * 舊版    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
  * 舊版    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
  * 舊版    : r3.317.0  (2026-12-01)　傷害數字：一般縮小、最後一擊放大震字、會心擊殺墨痕、招式合計＋Hit、受傷紅字下沉；夥伴受擊反應
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
@@ -456,7 +457,7 @@ G.ONI_RATIO = 1.38;
   const LCOL = l => l.kind === 'gold' ? '#f3d36a' : l.kind === 'mat' ? (G.RPG.MATS[l.id] || { c: '#ccc' }).c : l.kind === 'key' ? '#c08cff' : ((l.it && G.RPG.QUAL[l.it.q]) || { c: '#ccc' }).c;
   G.drawLoot = function (Z) {
     for (const l of G.LOOT) { if (G.LOOTDRAW && G.LOOTDRAW(l, Z)) continue; const c = LCOL(l), b = Math.max(0, 1 - l.t / 20), y = l.y - 5 - Math.abs(Math.sin(l.t * 0.08 + l.x)) * 3 - b * 26, a = 0.55 + 0.45 * Math.sin(G.t * 0.12 + l.x);
-      ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(l.x, l.y, 7, 2.5, 0, 0, 6.283); ctx.fill();
+      if (G.shE) G.shE(ctx, l.x, l.y, 7, 2.5, null, 0.3); else { ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(l.x, l.y, 7, 2.5, 0, 0, 6.283); ctx.fill(); }
       if (l.kind === 'gold') { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(l.x, y, 4, 4 * Math.abs(Math.cos(G.t * 0.1 + l.x)) + 0.6, 0, 0, 6.283); ctx.fill(); continue; }
       const big = l.kind === 'item' ? [16, 24, 40, 60, 80, 100][l.it.q] || 40 : 30,   /* r3.145.0：光柱依品質拉開差距 */ g = ctx.createLinearGradient(0, y - big, 0, y);
       g.addColorStop(0, c + '00'); g.addColorStop(1, c + '66'); ctx.fillStyle = g; for (let i = 0; i < 4; i++) { ctx.globalAlpha = (0.6 + 0.4 * a) * (1 - i * 0.2); ctx.fillRect(l.x - 2 - i * 2, y - big * (1 - i * 0.1), 4 + i * 4, big * (1 - i * 0.1)); } ctx.globalAlpha = 1;   /* r3.196.0：掉落光柱左右淡出（原本一條硬邊方塊） */
@@ -514,7 +515,7 @@ G.ONI_RATIO = 1.38;
     if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
     ctx.drawImage(img, sx, sy, w, h, x - px * sc, y - py * sc, w * sc, h * sc); ctx.restore();
   }
-  function shadow(x, y, w) { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); }
+  function shadow(x, y, w) { if (G.shE) return G.shE(ctx, x, y, w, w * 0.32); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); }   /* r3.353.0：改貼圖（219） */
   const L = [];
   G.drawWorld = function () {
     const Z = SC.begin();
