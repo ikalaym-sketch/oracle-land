@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.332.0  (2026-12-01)　音效第一版：程式合成和風音效（揮擊依武器、命中分肉／甲／靈體／器物、會心刀鳴、一閃拔刀＋重低音、連擊太鼓與極、受傷、閃身、介面琴音）、混音（同時 14 聲、左右聲道、殘響、一閃壓低背景音樂）；設定新增音效音量
+ * Version : r3.344.0  (2026-12-01)　主角職業外觀暫停（劍聖等六職全套動作與舊職業待機外觀都不顯示，存檔裡選了職業外觀自動換回武士）；里歐與純外觀（拉薩姆等）照舊
+ * 舊版    : r3.332.0  (2026-12-01)　音效第一版：程式合成和風音效（揮擊依武器、命中分肉／甲／靈體／器物、會心刀鳴、一閃拔刀＋重低音、連擊太鼓與極、受傷、閃身、介面琴音）、混音（同時 14 聲、左右聲道、殘響、一閃壓低背景音樂）；設定新增音效音量
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.293.2  (2026-12-01)　職業解鎖的章節條件改看目前章節（原本固定第 1 章，月讀、天照解不開）
@@ -263,7 +264,7 @@
       R().recalc(); GR.portrait(); G.SAVE.markDirty(); G.UI.toast('轉職為「' + job.n + '」'); return true; },
     reqOk, reqText(job) { if (!job.req) return '初始'; const [pj, pl, ch] = job.req; return JB[pj].n + ' Lv' + pl + (ch > 1 ? '＋第 ' + ch + ' 章' : ''); },
     skins: null, skinKey() { const j = jd(); return j.skin && j.skin !== 'samurai' ? j.skin + '_' + G.WPN.curId() : null; },
-    skinUnit() { const k = GR.skinKey(); if (!k || !GR.skins || !GR.skins[k]) return null; const u = G.ANIM.get('j_' + k); if (u) return u;
+    skinUnit() { if (GR.JOBSKIN_OFF && JB[jd().skin] && jd().skin !== 'samurai') return null; const k = GR.skinKey(); if (!k || !GR.skins || !GR.skins[k]) return null; const u = G.ANIM.get('j_' + k); if (u) return u;
       if (!GR._sl) { GR._sl = k; G.ANIM.load('j_' + k, GR.skins[k]).catch(() => {}).then(() => { GR._sl = null; }); } return null; },
     setSkin(id) { const j = jd(); const prev = j.skin; j.skin = id; G.SAVE.markDirty();
       if (prev && prev !== id && prev !== 'samurai') for (const w of G.WPN.LIST) G.ANIM.free('j_' + prev + '_' + w.id);
@@ -355,7 +356,7 @@
     yy += 24; G.txt('Lv ' + L + '／' + job.max, cx + 14, yy, 12, C.ink, 'left', G.FONT, 700);
     if (L && L < job.max) { const bx = cx + 14 + 74 * fs(), bwid = Math.max(60, Math.min(170, bxR - bx - 110 * fs())); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(bx, yy - 3, bwid, 6, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(bx, yy - 3, Math.max(4, bwid * Math.min(1, xp / need(L))), 6, 3); ctx.fill(); G.txt(Math.floor(xp) + '／' + need(L), bx + bwid + 8, yy, 10, C.sub, 'left', G.FONT, 600); }
     if (!isCur) button(bxR, y + 8, bw, 28, ok ? (GR.canChange() ? '轉職' : '需在神社') : '未解鎖', ok && GR.canChange() ? () => GR.change(job.id) : null, ok && GR.canChange() ? 'main' : 'off');
-    const skinOn = (j.skin || 'samurai') === job.id; button(bxR, y + (isCur ? 8 : 40), bw, 26, skinOn ? '外觀使用中' : '換此外觀', ok && L ? () => GR.setSkin(job.id) : null, skinOn ? 'main' : ok && L ? '' : 'off');
+    const skinOn = (j.skin || 'samurai') === job.id, jsOff = GR.JOBSKIN_OFF && job.id !== 'samurai';   /* r3.344.0：職業外觀暫停（動作問題多），只留武士原貌 */ button(bxR, y + (isCur ? 8 : 40), bw, 26, jsOff ? '外觀暫停' : skinOn ? '外觀使用中' : '換此外觀', !jsOff && ok && L ? () => GR.setSkin(job.id) : null, jsOff ? 'off' : skinOn ? 'main' : ok && L ? '' : 'off');
     yy = y + (isCur ? 62 : 74); ctx.font = `600 ${11 * fs()}px ${G.FONT}`; { const tl = G.wrap(job.trait[1] + '（只在此職業生效）', cw - 44); if (tl.length > 1 && tl[tl.length - 1].length <= 2) tl[tl.length - 2] += tl.pop();   /* r3.293.1：最後一行只剩「）」時併回上一行 */ const th = 24 * fs() + tl.length * 16 * fs();
       ctx.fillStyle = 'rgba(150,92,36,.2)'; G.rr(cx + 10, yy, cw - 20, th, 6); ctx.fill(); ctx.fillStyle = '#e3c27a'; ctx.fillRect(cx + 10, yy + 4, 3, th - 8);
       const tw = chip('特性', cx + 22, yy + 13 * fs(), '#f3d98a', 1); G.txt(job.trait[0], cx + 28 + tw, yy + 13 * fs() + 1, 12, '#fff3d6', 'left', G.FONT_S, 900); tl.forEach((l, k) => G.txt(l, cx + 22, yy + 24 * fs() + 8 * fs() + k * 16 * fs(), 11, C.ink, 'left', G.FONT, 600)); yy += th + 8; }
@@ -511,5 +512,6 @@
     if (!touch) { let t = '鍵盤：WASD 移動・J 斬・1 2 3 招式・U I 技・K L 身法・O 奧義・E 互動・Esc 選單'; ctx.font = `500 ${10 * fs()}px ${G.FONT}`; const room = w - bw2 * 2 - 20; while (t.length > 4 && ctx.measureText(t).width > room) t = t.slice(0, -2) + '…'; raw(() => G.txt(t, x + 2, by + FH / 2 + 1, 10, '#8a7a68', 'left', G.FONT, 500)); } };
   const init0 = G.RPG.init; G.RPG.init = function () { init0(); GR.init(); R().recalc(); };
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
-  GR.init = function () { jd(); if ((jd().skin || 'samurai') !== 'samurai') GR.setSkin(jd().skin); else GR.portrait(); };
+  GR.JOBSKIN_OFF = true;   /* r3.344.0：職業外觀先不接入；里歐（145）與純外觀（176，例：拉薩姆）不受影響 */
+  GR.init = function () { jd(); const sk = jd().skin || 'samurai'; if (GR.JOBSKIN_OFF && sk !== 'samurai' && JB[sk]) { GR.setSkin('samurai'); return; } if (sk !== 'samurai') GR.setSkin(sk); else GR.portrait(); };
 })();

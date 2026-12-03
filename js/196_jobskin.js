@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 196_jobskin.js
- * Version : r3.336.0  (2026-12-01)　劍聖六武器全套動作換成重製版（依定稿肖像重繪白衣、高馬尾、白髮帶，武器逐格定位）
+ * Version : r3.344.0  (2026-12-01)　主角職業外觀暫停（劍聖等六職全套動作與舊職業待機外觀都不顯示，存檔裡選了職業外觀自動換回武士）；里歐與純外觀（拉薩姆等）照舊
+ * 舊版    : r3.336.0  (2026-12-01)　劍聖六武器全套動作換成重製版（依定稿肖像重繪白衣、高馬尾、白髮帶，武器逐格定位）
  * 舊版    : r3.294.1  (2026-12-01)　修正：讀職業存檔後再換回武士（重新開始、換外觀），半身像卡在職業圖 → 武士原圖另外載入並換回
  * 舊版    : r3.293.0  (2026-12-01)　新增。六職業（劍聖、月讀、天照、修羅、明王、羅剎）× 六武器的全套主角動作與半身像
  * 內容    : ・外觀選了六職之一、武器是打刀／野太刀／薙刀／長槍／和弓／火繩槍時，主角的所有動作（待機、走、跑、普攻、技能、奧義、受擊、閃身、跳躍衝刺）
@@ -20,7 +21,7 @@
   const JOBS = { kensei: 1, tsukuyomi: 1, amaterasu: 1, shura: 1, myoo: 1, rakshasa: 1 }, WPNS = { katana: 1, nodachi: 1, naginata: 1, yari: 1, yumi: 1, teppo: 1 };
   const skin = () => { try { return GR.jd().skin || 'samurai'; } catch (e) { return 'samurai'; } };
   let curK = null, loading = {};
-  function key() { const s = skin(), w = G.WPN && G.WPN.curId && G.WPN.curId(); if (!JOBS[s] || !WPNS[w]) return null;
+  function key() { if (GR.JOBSKIN_OFF) return null;   /* r3.344.0：職業外觀暫停 */ const s = skin(), w = G.WPN && G.WPN.curId && G.WPN.curId(); if (!JOBS[s] || !WPNS[w]) return null;
     if (G.SKIN2 && G.SKIN2.cur && G.SKIN2.cur()) return null; if (G.LEON && G.LEON.on && G.LEON.on()) return null; return 'soma_' + s + '_' + w; }
   function unit() { const k = key(); if (k !== curK) { if (curK && A.free) A.free(curK); curK = k; } if (!k) return null; const u = A.get(k); if (u) return u;
     if (!loading[k]) { loading[k] = 1; A.load(k).catch(() => {}).then(() => { loading[k] = 0; }); } return null; }
