@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
+ * Version : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
+ * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
  * 舊版    : r3.306.6  (2026-12-01)　人物退場規則統一；第一章村民改用動作圖
@@ -79,7 +80,25 @@
     // 任務已不需要的借用路人：恢復走動
     for (const n of H) if (n.fer && n.ferTalk && n.onTalk !== n.ferTalk && !marksOf(n).length) n.onTalk = n.ferTalk;   /* 時雨：任務借用結束後恢復原本選單 */
     for (const n of H) if (!n.qnew && !n.fer && n.onTalk && !marksOf(n).length && !(G.STAGE && G.STAGE.on.some(o => o.a === n))) { n.onTalk = null; n.hold = false; n.borrowed = 0; } }
-  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0) try { sync(); } catch (e) { console.warn('cast', e); } };
+  /* r3.366.0：同一個人（同人物編號）在地圖上只留一個——不分路人／任務生成／劇情演員。
+   *  多出來的先移出畫面（記 _dupX），留下的那位消失後再放回；任務記號（委託 !、對話 ?）一律綁到留下的那位，名牌不再分兩處。 */
+  const vis = o => o && o.x > -999 && !o.evOff && G.NPC.includes(o);
+  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && !o.follow && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
+    const nm = new Map(); for (const o of L) { const k = pidOf(o); if (k) nm.set(o.name, k); }   /* 沒編號的同名者，跟著有編號的那位歸成同一人 */
+    const by = new Map(); for (const o of L) { const k = pidOf(o) || nm.get(o.name); if (!k) continue; (by.get(k) || by.set(k, []).get(k)).push(o); }
+    const ref = o => Q.marks.some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
+    for (const [, g] of by) { const live = g.filter(o => !o._dupX);
+      if (!live.length) { const o = g[0]; o.x = o._dupX[0]; o.y = o._dupX[1]; delete o._dupX; continue; }   /* 留下的那位不見了 → 放回一位 */
+      if (live.length < 2) continue;
+      const keep = live.find(o => ref(o) && !o.amb) || live.find(ref) || live.find(o => !o.amb) || live.find(o => o.qnew) || live[0];
+      for (const o of live) { if (o === keep) continue; o._dupX = [o.x, o.y]; o.x = -5000;
+        for (const m of Q.marks) { if (m.n === o) m.n = keep; if (m.st === o) { m.st = keep; m.x = keep.x; m.y = keep.y; } } if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = keep;
+        if (o.onTalk && !keep.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } } }
+    /* 對話／委託記號：綁定的人不在了或還沒綁 → 綁到地圖上同一人（記號跟著走，不會一個在人身上、一個留在原地） */
+    for (const m of Q.marks) { if (m.kind !== 'talk' || !m.q || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
+      const k = m.pid || (G.ID && G.ID.NM[m.label]) || null; if (!k && !m.label) continue;
+      const p = G.NPC.find(o => vis(o) && o.name && !o.an && samePer(o, m.label, k)); if (p) { m.n = p; m.x = p.x; m.y = p.y; } } }
+  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0) { try { sync(); } catch (e) { console.warn('cast', e); } try { onePer(); } catch (e) { console.warn('cast1', e); } } };
   /* ---------- 4. 沒有專屬圖的劇情角色：指定用哪張圖 ---------- */
   const UA = { '鬼族守爐人': 'n_t_oni_veteran', '鬼族使者': 'n_t_oni_veteran', '鬼族': 'n_t_oni_veteran',   // 路人圖
     /* r3.141.0：新劇情（r3.130～r3.137）沒有專屬圖的角色 */

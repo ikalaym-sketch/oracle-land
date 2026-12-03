@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 61_qwave.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.266.1  (2026-11-30)　夥伴站位用自己的圖（不再補成路人）；同圖已有的人走到物件旁
  * 舊版    : r3.266.0  (2026-11-30)　承載物：調查點的「人／物」改看點的名稱與明確指定（sp.carrier），不再只看第一句說話者；說話的人站在物件旁（不搬標記、不把物件換成人）
  * 舊版    : r3.152.1  (2026-11-27)　r3.152.1：有居民的任務安全區，打完波次才算安全區、居民才出現
@@ -55,6 +56,9 @@
         if (o.a && o.a.amb && !o.a.wisp && !(G.AMB && G.AMB.list.includes(o.a))) { delete PEO[m.id]; }   /* r3.52.0：站位的人被合併／移除了 → 重新找人站上去（原本標記跟著已移除的人，只剩地上的框） */
         else { if (o.a && o.a.x !== undefined) { m.x = o.a.x; m.y = o.a.y; if (o.a.amb) { o.a.qp = 1; o.a.evOff = 0; } } continue; } }
       const o = PEO[m.id] = { sid }; if (who === '回聲' || (NONHUMAN.test(who) && !(G.STAGE && G.STAGE.find(who)))) { o.a = { name: who, x: m.x, y: m.y, wisp: 1 }; G.NPC.push(o.a); continue; }
+      /* r3.366.0：同一人有兩個以上任務點（例：冬乃同時有 ? 與 !）→ 共用已站好的那位，不再另生一個同名的人 */
+      const sm = n => n && n.name && (G.CAST ? G.CAST.same(n.name, who) : n.name === who), dupP = Object.keys(PEO).find(k => k !== m.id && PEO[k].sid === sid && PEO[k].a && !PEO[k].a.wisp && PEO[k].a.x > -999 && sm(PEO[k].a));
+      if (dupP) { o.a = PEO[dupP].a; o.reuse = 1; m.x = o.a.x; m.y = o.a.y; continue; }
       const ex = G.AMB && G.AMB.list.find(n => (G.CAST ? G.CAST.same(n.name, who) : n.name === who) && !Object.values(PEO).some(x => x.a === n));   // 村裡本來就有這個人：叫他站到調查點
       if (ex) { o.a = ex; o.reuse = 1; Object.assign(ex, { x: m.x, y: m.y, hold: true, st: 'idle', qp: 1, evOff: 0, onTalk: () => G.CAST ? G.CAST.talk(ex) : (Q.marks.includes(m) && (G.UI.near = null, m.run())) }); continue; }   /* r3.30.0：同一人有多件委託 → 選單（不再藏起其他委託） */
       const f = G.STAGE && G.STAGE.find(who);
