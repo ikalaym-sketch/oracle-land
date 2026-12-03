@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.343.0  (2026-12-01)　合戰：物見櫓／本陣弓手／弓兵改用箭矢圖、從櫓上射手手上射出；拿掉強化金菱形與金光暈（等級看資訊小卡，3 級以上保留背旗）；竹束取消轉向
+ * Version : r3.346.0  (2026-12-01)　合戰拒馬連牆：點起點、點終點拉成一道牆（橫／直，100px 格吸附，可從任何端點接續），端點／轉角／T 字自動補樁；新拒馬圖（橫、直、損壞、接合柱、殘骸）；整條修理／整條強化；全場上限 80 段；拒馬取消轉向
+ * 舊版    : r3.343.0  (2026-12-01)　合戰：物見櫓／本陣弓手／弓兵改用箭矢圖、從櫓上射手手上射出；拿掉強化金菱形與金光暈（等級看資訊小卡，3 級以上保留背旗）；竹束取消轉向
  * 舊版    : r3.341.0  (2026-12-01)　物見櫓新圖（前後兩層、射手站平台擋板後、損壞／倒塌圖）、救護所新圖（正常／毀壞），建造面板圖示同步
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
@@ -69,7 +70,7 @@
     ricepile: { n: '救護所', s: 'war_ricepile', cost: 90, hp: 40, k: 0.85, hw: 0.4, solid: 1, d: '範圍內我方每秒回血' }
   };
   const DK = ['fence', 'bamboo', 'banner', 'abatis', 'caltrop', 'oil', 'tower', 'cannon', 'brazier', 'ricepile'];
-  const ROT = { fence: 1 };   /* r3.343.0：竹束取消轉向 */
+  const ROT = {};   /* r3.343.0：竹束取消轉向；r3.346.0：馬防柵改連牆（拉線蓋，自動橫／直），不再轉向 */
   /* r3.310.0：分支（玩家選定版）。每項兩條：③選分支、⑥加強、⑩頂級。
      塔：戰中強化第 3 次選 A／B（每座各自選），強化 6＝⑥，強化 10＝⑩（r3.311.0）。
      兵：軍備 Lv3 選、Lv6＝⑥、Lv10＝⑩而且兩條都開。
@@ -507,10 +508,10 @@
   /* ---------- 防禦物 ---------- */
   const bCostOf = k => Math.round(DEF[k].cost * (1 - 0.04 * gu('eng')) * RK()), fixCost = b => Math.ceil(DEF[b.k].cost * (b.hpMax - b.hp) / b.hpMax * 0.6 * (1 - 0.05 * gu('eng')) * RK());
   function build(c, sl, k, rot) { const D = DEF[k], cost = bCostOf(k); if (c.rice < cost) return G.UI.toast('兵糧不足'); c.rice -= cost; const hp = hbOf(c, k) * bgK(k, 'hp', 0);
-    const b = sl.b = { k, sl, x: sl.x, y: sl.y, hp, hpMax: hp, t: 0, lv: lvD(k), up: 0, rot: ROT[k] && rot ? 1 : 0, inv: gu('eng') >= 3 ? 300 : 0 }; c.st.push(b); obst(b, true); K.menu = null;
+    const b = sl.b = { k, sl, x: sl.x, y: sl.y, hp, hpMax: hp, t: 0, lv: lvD(k), up: 0, rot: ROT[k] && rot ? 1 : 0, wall: sl.wall || null, inv: gu('eng') >= 3 ? 300 : 0 }; c.st.push(b); obst(b, true); if (b.wall) c.wv = (c.wv || 0) + 1; K.menu = null;
     if (b.poly) { const q = b.poly; if (H.x > q[0][0] - 10 && H.x < q[1][0] + 10 && H.y > q[0][1] - 10 && H.y < q[2][1] + 14) { if (b.rot) H.x = q[1][0] + 30; else H.y = q[2][1] + 24; } } }
   const rotL = b => DEF[b.k].hw * HH() * S(b.y) * 0.9;
-  function obst(b, on) { const D = DEF[b.k], d = SC.def; if (!D.solid) return; if (on) { const w = D.hw * HH() * S(b.y), L = rotL(b) * 0.75; b.poly = b.rot ? [[b.x - 16, b.y - L], [b.x + 16, b.y - L], [b.x + 16, b.y + L], [b.x - 16, b.y + L]] : [[b.x - w, b.y - 12], [b.x + w, b.y - 12], [b.x + w, b.y + 8], [b.x - w, b.y + 8]]; d.obstacles.push(b.poly); }
+  function obst(b, on) { const D = DEF[b.k], d = SC.def; if (!D.solid) return; if (on && b.wall) { const W = b.wall, x0 = W.i * WL, y0 = W.j * WL; b.poly = W.d === 'h' ? [[x0, y0 - 10], [x0 + WL, y0 - 10], [x0 + WL, y0 + 6], [x0, y0 + 6]] : [[x0 - 10, y0], [x0 + 10, y0], [x0 + 10, y0 + WL], [x0 - 10, y0 + WL]]; d.obstacles.push(b.poly); return; } if (on) { const w = D.hw * HH() * S(b.y), L = rotL(b) * 0.75; b.poly = b.rot ? [[b.x - 16, b.y - L], [b.x + 16, b.y - L], [b.x + 16, b.y + L], [b.x - 16, b.y + L]] : [[b.x - w, b.y - 12], [b.x + w, b.y - 12], [b.x + w, b.y + 8], [b.x - w, b.y + 8]]; d.obstacles.push(b.poly); }
     else if (b.poly) { d.obstacles = d.obstacles.filter(p => p !== b.poly); b.poly = null; } }
   function hurtStruct(b, d) { if (b.hp <= 0 || b.inv > 0) return; if (b.k === 'fence') d *= tv(bt(b, 'A'), 1, 0.8, 0.7, 1); b.hp -= d; b.fl = 6;
     if (b.k === 'fence' && K.c && bA(b, 'B')) { const tb = bt(b, 'B'); let best = null, bd = 90; for (const e of G.E) if (e.kz && e.st !== 'dead' && !e.wo) { const dd = Math.hypot(e.x - b.x, (e.y - b.y) * 1.5); if (dd < bd) { bd = dd; best = e; } }   // r3.308.0：尖刺分支才反傷（30%／50%＋擊退）
@@ -566,10 +567,10 @@
       g.fillStyle = 'rgba(140,255,150,' + (1 - q) * 0.8 + ')'; g.beginPath(); g.arc(px, py, 2.4, 0, 6.283); g.fill(); } g.restore(); }, 40, 'o'); }
   /* r3.341.0：物見櫓、救護所新圖（a/kz/）。物見櫓分前後兩層：後層 → 櫓上射手（站平台）→ 前擋板；沒載到就用舊圖集 */
   const KZI = {}, kzImg = n => { let im = KZI[n]; if (!im) { im = KZI[n] = new Image(); im.src = 'a/kz/' + n + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
-  ['tower_back', 'tower_front', 'tower_back_dmg', 'tower_front_dmg', 'tower_destroyed', 'heal_post', 'heal_post_destroyed'].forEach(kzImg);
+  ['tower_back', 'tower_front', 'tower_back_dmg', 'tower_front_dmg', 'tower_destroyed', 'heal_post', 'heal_post_destroyed', 'fence_h', 'fence_h_dmg', 'fence_v', 'fence_v_dmg', 'fence_post', 'fence_debris', 'fence_debris_v'].forEach(kzImg);
   const NART = { tower: { sc: 420, cx: 240, by: 840, img: fi => fi >= 2 ? ['tower_destroyed'] : fi === 1 ? ['tower_back_dmg', 'tower_front_dmg'] : ['tower_back', 'tower_front'] },
-    ricepile: { sc: 450, cx: 288, by: 367.5, img: fi => [fi >= 2 ? 'heal_post_destroyed' : 'heal_post'] } };
-  function newArt(b, fi, o) { const N = NART[b.k]; if (!N) return false; const L = N.img(fi).map(kzImg); if (!L[0]) return false; const k = HH() * S(b.y) / N.sc, X = b.x - N.cx * k, Y = b.y - N.by * k;
+    ricepile: { sc: 450, cx: 288, by: 367.5, img: fi => [fi >= 2 ? 'heal_post_destroyed' : 'heal_post'] }, fence: { icon: 1, img: () => ['fence_h'] } };
+  function newArt(b, fi, o) { const N = NART[b.k]; if (!N || N.icon) return false; const L = N.img(fi).map(kzImg); if (!L[0]) return false; const k = HH() * S(b.y) / N.sc, X = b.x - N.cx * k, Y = b.y - N.by * k;
     const put = im => { if (im) ctx.drawImage(im, X, Y, im.naturalWidth * k, im.naturalHeight * k); };
     ctx.save(); if (o && o.a !== undefined) ctx.globalAlpha *= o.a; if (o && o.add) ctx.globalCompositeOperation = 'lighter';
     put(L[0]); if (!(o && o.add) && b.k === 'tower' && b.hp > 0 && L.length > 1) { towerArchers2(b, k, X, Y); } if (L[1]) put(L[1]); ctx.restore(); return true; }
@@ -585,8 +586,9 @@
     if (b.hp <= 0 && !/^(fence|abatis|bamboo|tower|cannon|ricepile)$/.test(b.k)) fi = 0;
     if (b.k === 'banner' && b.hp > 0) banner(b.x, b.y, true, 0.95);
     else if (b.rot) { const L = rotL(b); for (const i of [-1, 0, 1]) VX.draw2(ctx, n, fi, b.x + i * 8, b.y + i * L * 0.62, D.k * 0.5, { a }); }   /* r3.308.0：直放＝三段斜排 */
+    else if (b.wall && drawWall(b, fi, a)) {}
     else if (!newArt(b, fi, { a })) { VX.draw2(ctx, n, fi, b.x + rc, b.y, D.k, { a, flip: b.k === 'cannon' && b.face < 0 }); if (b.k === 'tower' && b.hp > 0) towerArchers(b); }
-    if (b.fl > 0 && !b.rot && b.k !== 'banner') { ctx.save(); ctx.globalAlpha = 0.25; if (!newArt(b, fi, { add: 1 })) VX.draw2(ctx, n, fi, b.x, b.y, D.k, { add: 1 }); ctx.restore(); }
+    if (b.fl > 0 && !b.rot && !b.wall && b.k !== 'banner') { ctx.save(); ctx.globalAlpha = 0.25; if (!newArt(b, fi, { add: 1 })) VX.draw2(ctx, n, fi, b.x, b.y, D.k, { add: 1 }); ctx.restore(); }
     if (b.hp > 0 && b.up) { const up = b.up, sc = S(b.y);   /* r3.67.0：戰中強化外觀——Lv1+ 金菱、Lv3+ 我方背旗、Lv5 金色光暈 */
       /* r3.343.0：拿掉 5 級金光暈與每級金菱形；強化等級只在資訊小卡顯示，3 級以上保留背旗 */
       if (up >= 3) sashimono(b.x + Math.max(14, D.hw * HH() * sc * 0.7), b.y - 2, 1, true, sc * 0.85);
@@ -595,6 +597,7 @@
 
   /* ---------- 繪製：地面層（建造點、腳下藍圈、兵糧袋、落點預警）＋排序層 ---------- */
   function drawGround() { const c = K.c; if (!c || SC.id !== c.id) return;
+    if (K.aim && K.aim.id === 'fence' && K.aim.p0) { const [i, j] = K.aim.p0, x = i * WL, y = j * WL, pu = 0.6 + 0.4 * Math.sin(G.t * 0.15); ctx.save(); ctx.strokeStyle = 'rgba(255,214,120,' + pu + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y, 16, 6, 0, 0, 6.283); ctx.stroke(); ctx.fillStyle = '#ffd78a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.283); ctx.fill(); ctx.restore(); }
     if (K.aim && K.aim.k === 'build') { const m = bMask(c); if (m) { ctx.save(); ctx.globalAlpha = 0.75 + 0.2 * Math.sin(G.t * 0.1); ctx.imageSmoothingEnabled = true; ctx.drawImage(m, 0, 0, SC.def.w, SC.def.h); ctx.restore(); } }   /* r3.308.0：只畫綠色可蓋區 */
     for (const sl of c.slots) if (!sl.b || sl.b.hp <= 0) { const on = c.ph !== 'wave', pu = on ? 0.75 + 0.25 * Math.sin(G.t * 0.08 + sl.i) : 0.4, sc = S(sl.y), rx = 0.62 * HH() * sc, ry = rx * 0.34;   /* r3.52.0：建造點加金色底光，地面上看得清楚 */
       const dB = Math.hypot(sl.x - c.M.base.x, (sl.y - c.M.base.y) * 1.4), rc = dB < 320 ? ['255,214,120', '255,230,150'] : dB < 720 ? ['235,235,225', '250,250,240'] : ['240,120,100', '255,150,130'];   /* r3.68.0：內圈金、中圈白、前哨紅 */
@@ -717,13 +720,45 @@
     return null; }
   function zoneBad(c, x, y) { const B = c.M.base; if (Math.hypot(x - B.x, (y - B.y) * 1.4) < 100) return '離本陣太近';
     for (const r of c.M.routes || []) { const rx = Array.isArray(r.x) ? (r.x[0] + r.x[1]) / 2 : r.x, ry = Array.isArray(r.y) ? (r.y[0] + r.y[1]) / 2 : r.y; if (Math.hypot(x - rx, (y - ry) * 1.4) < 150) return '敵軍出口附近不能蓋'; } return null; }
+  /* ---------- r3.346.0：拒馬連牆——點起點、點終點，沿線自動排成一段段（橫／直），端點吸附 100px 格；同一點點兩下＝一段。
+     節點接 1 段＝端柱、同向 2 段直接連、垂直＝轉角柱、3～4 段＝T／十字樁；全場最多 80 段 ---------- */
+  const WL = 100, WMAX = 80, nodeOf = (x, y) => [Math.round(x / WL), Math.round(y / WL)];
+  const walls = c => c.st.filter(b => b.wall && b.hp > 0);
+  const segAt = (c, d, i, j) => c.st.find(b => b.wall && b.hp > 0 && b.wall.d === d && b.wall.i === i && b.wall.j === j);
+  function wallOk(c, d, i, j) { const x = d === 'h' ? (i + 0.5) * WL : i * WL, y = d === 'h' ? j * WL : (j + 0.5) * WL; if (segAt(c, d, i, j)) return '已經有拒馬';
+    for (const p of d === 'h' ? [[x - WL * 0.4, y], [x, y], [x + WL * 0.4, y]] : [[x, y - WL * 0.4], [x, y], [x, y + WL * 0.4]]) { if (SC.walkable && !SC.walkable(p[0], p[1])) return '這裡不能蓋'; const z = zoneBad(c, p[0], p[1]); if (z) return z; }
+    if (c.st.some(b => b.hp > 0 && !b.wall && Math.hypot(b.x - x, (b.y - y) * 1.4) < 55)) return '旁邊已經有防禦物'; return null; }
+  function wallAim(c, A, x, y) { const n = nodeOf(x, y); if (!A.p0) { A.p0 = n; A.n = '拒馬：點終點（同點＝一段）'; K.aim = A; return; }
+    let [i0, j0] = A.p0, [i1, j1] = n; const dx = i1 - i0, dy = j1 - j0; let segs = [];
+    if (!dx && !dy) segs = [['h', i0, j0]];
+    else if (Math.abs(dx) >= Math.abs(dy)) { const a = Math.min(i0, i0 + dx), b = Math.max(i0, i0 + dx); for (let i = a; i < b; i++) segs.push(['h', i, j0]); }
+    else { const a = Math.min(j0, j0 + dy), b = Math.max(j0, j0 + dy); for (let j = a; j < b; j++) segs.push(['v', i0, j]); }
+    const cost = bCostOf('fence'); let made = 0, why = null;
+    for (const [d, i, j] of segs) { if (walls(c).length >= WMAX) { why = '拒馬已達上限 ' + WMAX + ' 段'; break; } if (c.rice < cost) { why = '兵糧不足'; break; } const w = wallOk(c, d, i, j); if (w) { why = why || w; continue; }
+      const sl = { i: c.slots.length, x: d === 'h' ? (i + 0.5) * WL : i * WL, y: d === 'h' ? j * WL : (j + 0.5) * WL, b: null, wall: { d, i, j } }; c.slots.push(sl); build(c, sl, 'fence'); if (sl.b) made++; else c.slots = c.slots.filter(q => q !== sl); }
+    G.UI.toast(made ? '拒馬 ' + made + ' 段' + (why ? '（' + why + '）' : '') : (why || '蓋不了')); unF(); }
+  /* 節點：每個端點接了哪些段（只算還在的） */
+  function wallNodes(c) { let al = 0; for (const b of c.st) if (b.wall && b.hp > 0) al++; const key = c.wv + ':' + c.st.length + ':' + al; if (c._wnV === key) return c._wn; const N = {}; const add = (i, j, b) => { const k = i + ',' + j; (N[k] = N[k] || { i, j, L: [] }).L.push(b); };
+    for (const b of c.st) { if (!b.wall || b.hp <= 0) continue; const W = b.wall; add(W.i, W.j, b); if (W.d === 'h') add(W.i + 1, W.j, b); else add(W.i, W.j + 1, b); }
+    c._wn = N; c._wnV = key; return N; }
+  function wallLine(c, b) { const N = wallNodes(c), seen = new Set([b]), Q = [b]; while (Q.length) { const s = Q.pop(), W = s.wall, ks = [W.i + ',' + W.j, W.d === 'h' ? (W.i + 1) + ',' + W.j : W.i + ',' + (W.j + 1)]; for (const k of ks) for (const o of (N[k] || {}).L || []) if (!seen.has(o)) { seen.add(o); Q.push(o); } } return [...seen]; }
+  function drawWall(b, fi, a) { const W = b.wall, x0 = W.i * WL, y0 = W.j * WL, h = W.d === 'h', dead = b.hp <= 0;
+    const im = kzImg(dead ? (h ? 'fence_debris' : 'fence_debris_v') : h ? (fi === 1 ? 'fence_h_dmg' : 'fence_h') : (fi === 1 ? 'fence_v_dmg' : 'fence_v')); if (!im) return false;
+    ctx.save(); ctx.globalAlpha *= a;
+    if (h) { const s = S(y0), k = WL / 512, hh = 256 * k * s; ctx.drawImage(im, x0, y0 - hh * 240 / 256, WL, hh); }
+    else { const s = S(y0 + WL), k = WL / 512, ww = 256 * k * s; ctx.drawImage(im, x0 - ww / 2, y0 + WL - 512 * k * (dead ? 1 : 1), ww, 512 * k); }
+    ctx.restore(); if (!dead) wallPosts(b); return true; }
+  function wallPosts(b) { const c = K.c, N = wallNodes(c), W = b.wall, im = kzImg('fence_post'); if (!im) return;
+    for (const k of [W.i + ',' + W.j, W.d === 'h' ? (W.i + 1) + ',' + W.j : W.i + ',' + (W.j + 1)]) { const n = N[k]; if (!n || n.L[0] !== b) continue; const L = n.L, need = L.length === 1 || L.length > 2 || L[0].wall.d !== L[1].wall.d; if (!need) continue;
+      const s = S(n.j * WL), kk = WL / 512, w = 128 * kk * s * 1.15, hh = 256 * kk * s * 1.15; ctx.drawImage(im, n.i * WL - w / 2, n.j * WL - hh * 240 / 256, w, hh); } }
   function aimAt(c, x, y) { const A = K.aim; if (!A) return; K.aim = null;
     if (A.k === 'ord') return command(c, 'hold', { x, y });
     if (A.k === 'strat') return order(c, A.id, { x, y });
+    if (A.k === 'build' && A.id === 'fence') return wallAim(c, A, x, y);
     if (A.k === 'build') { const why = canBuild(c, x, y); if (why) { K.aim = A; return G.UI.toast(why); } const sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, A.id, A.rot); if (!sl.b) c.slots = c.slots.filter(q => q !== sl); unF(); } }
   const unF = () => { if (K.autoF) { K.fold = 0; K.autoF = 0; } };
   /* r3.308.0：上方只留「◎ 名稱　轉向　✕」 */
-  function aimHud(c) { const A = K.aim; if (!A || c.done) return; const rot = A.k === 'build' && ROT[A.id], w = 120 + (rot ? 44 : 0), x = (G.LW - w) / 2, y = 46 + G.SAFE.t + 64;
+  function aimHud(c) { const A = K.aim; if (!A || c.done) return; const rot = A.k === 'build' && ROT[A.id], w = Math.max(120, (A.n || '').length * 13.5 + 70) + (rot ? 44 : 0), x = (G.LW - w) / 2, y = 46 + G.SAFE.t + 64;
     panel(x, y, w, 30); G.txt('◎ ' + A.n, x + 12, y + 15, 13, '#ffd98a', 'left', G.FONT_S, 900);
     if (rot) button(x + w - 82, y + 4, 40, 22, A.rot ? '↻直' : '↻橫', () => { A.rot = A.rot ? 0 : 1; });
     button(x + w - 38, y + 4, 32, 22, '✕', () => { K.aim = null; unF(); }); }
@@ -801,7 +836,7 @@
       const q = NI && NI[0] ? null : fr2('x2_war', D.s, 0); if (q) { const [u, f] = q, s = Math.min((sz - 6) / f[2], (sz - 6) / f[3]); ctx.save(); ctx.globalAlpha = ok ? 1 : 0.4; ctx.drawImage(u.imgs[f[7] || 0], f[0], f[1], f[2], f[3], x - f[2] * s / 2, y + sz / 2 - f[3] * s / 2, f[2] * s, f[3] * s); ctx.restore(); }
       ctx.strokeStyle = ok || hot ? 'rgba(227,194,122,.85)' : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke();
       G.txt(D.n, x, y + sz + 6, 9.5, ok ? '#f3e8d2' : '#a07a6a', 'center', G.FONT, 800); G.txt(String(cost), x, y + sz + 16, 9, ok ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800);
-      btn(x - cw / 2, y - 2, cw, sz + 22, () => { if (wave) return G.UI.toast('開戰中不能建造'); if (c.rice < cost) return G.UI.toast('兵糧不足'); K.aim = { k: 'build', id: k, n: D.n, rot: 0 }; K.selB = null; if (!K.fold) { K.fold = 1; K.autoF = 1; } }); }); }
+      btn(x - cw / 2, y - 2, cw, sz + 22, () => { if (wave) return G.UI.toast('開戰中不能建造'); if (c.rice < cost) return G.UI.toast('兵糧不足'); K.aim = { k: 'build', id: k, n: k === 'fence' ? '拒馬：點起點' : D.n, rot: 0 }; K.selB = null; if (!K.fold) { K.fold = 1; K.autoF = 1; } }); }); }
   /* r3.308.0：點建築——上方顯示目前數值＋修理／升級（3 選分支）／拆除；點別處關閉 */
   const pct = v => Math.round(v * 100) + '%';
   function bStats(c, b) { const num = f => Math.round(refHp(c) * f), ta = bt(b, 'A'), tb = bt(b, 'B'), L = ['耐久 ' + Math.ceil(b.hp) + '／' + Math.ceil(b.hpMax)];
@@ -830,6 +865,9 @@
     else B.push(['升級 ' + uc, () => upB(c, b), c.rice < uc, 1]);
     if (b.k === 'tower') { const g = b.gar || 0, bows = c.units.filter(u => u.hp > 0 && (u.k === 'bow' || u.k === 'gun')); B.push(['駐軍 ' + g + '/2', () => { const L2 = bows.sort((a, q) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, 3); for (const u of L2) { u.hp = 0; u.st = 'dead'; u.alpha = 0; } b.gar = g + 1; VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.2, life: 18, col: '160,200,255', lw: 0.08 }); }, g >= 2 || bows.length < 3]); }
     if (ROT[b.k]) B.push([b.rot ? '↻ 改橫' : '↻ 改直', () => { obst(b, false); b.rot = b.rot ? 0 : 1; obst(b, true); }, wave]);
+    if (b.wall) { const L = wallLine(c, b); if (L.length > 1) { const fx = L.filter(s => s.hpMax - s.hp > 1), fcost = fx.reduce((t, s) => t + fixCost(s), 0), ux = L.filter(s => (s.up || 0) === up && up < BUP), ucost = ux.reduce((t, s) => t + upCost(s), 0), needBr = up === 2 && !b.br;
+        B.push(['整條修理 ' + fcost, () => { if (c.rice < fcost) return G.UI.toast('兵糧不足'); c.rice -= fcost; for (const s of fx) { s.hp = s.hpMax; s.fl = 10; } }, !fx.length || wave || c.rice < fcost]);
+        B.push([needBr ? '整條強化（先選分支）' : '整條強化 ' + ucost, () => { if (c.rice < ucost) return G.UI.toast('兵糧不足'); for (const s of ux) upB(c, s, up === 2 ? b.br : undefined); }, !ux.length || needBr || c.rice < ucost, 1]); } }
     B.push(['拆除', () => { c.rice += Math.floor(DEF[b.k].cost / 2); breakStruct(null, b); b.dead = G.t - 600; c.st = c.st.filter(q => q !== b); if (b.sl) b.sl.b = null; K.selB = null; }, wave]);
     const w = 236, rowsT = one ? T.length : Math.ceil(T.length / 2), rowsB = Math.ceil(B.length / 3), h = 30 + rowsT * 15 + 6 + rowsB * 30 + 4;
     /* 位置 */
