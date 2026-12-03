@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.348.0  (2026-12-03)　八咫鏡改胴：天照改成三神器同時裝備
+ * Version : r3.356.0  (2026-12-01)　汐音各動作大小統一（撥弦／療癒等動作原本差 ±12%，招式中忽大忽小）；勾玉輪改繞腰胸、縮小、轉到身後變淡；式神與天照在安全區、城鎮、選單中不出現
+ * 舊版    : r3.348.0  (2026-12-03)　八咫鏡改胴：天照改成三神器同時裝備
  * 舊版    : r3.293.3  (2026-12-01)　隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時出現，敵人清光 3 秒後收回；對話、過場不畫
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：冰凍／冰霜改由 172 畫手繪素材（素材未載好時維持原畫法）；染色快取 80→200
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：素材圖集被回收後會重新載入（風切套裝的風球原本會變成白色光球）；拿掉白色光球的備用畫法
@@ -296,7 +297,7 @@
     if (ON.jg.akaorochi) L.push('b_mb_akaorochi'); if (ON.set.tide) L.push('b_kappa'); if (ON.set.foxfire) L.push('b_kyubi'); if (ON.set.mirror || ON.jg.komakin || ON.jg.kinhannya) L.push('b_mb_komakin'); if (lvOf('ha')) L.push('b_oni'); if (ON.set.wind) L.push('b_susanoo'); if (lvOf('ikari')) L.push('b_raiju'); if (lvOf('hyo')) L.push('fx_common'); AFX.pre(L); }
   /* r3.293.3：隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時叫出來：附近有敵人才出現，敵人清光 3 秒後收回；對話、過場時不出現 */
   let lastF = -1e9;
-  function petsOn() { if (G.mode !== 'play' || (G.DLG && G.DLG.active && G.DLG.active()) || G.SC.trans) return false;
+  function petsOn() { const d = G.SC.def; if (G.mode !== 'play' || (G.DLG && G.DLG.active && G.DLG.active()) || G.SC.trans || (d && (d.safe || d.hub || d.town)) || (G.MENU && G.MENU.open)) return false;   /* r3.356.0：安全區、城鎮、選單中一律不出 */
     if (G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && e.alpha !== 0 && Math.abs(e.x - H.x) < 700 && Math.abs(e.y - H.y) < 400)) lastF = G.t; return G.t - lastF < 180; }
   function petSync() { const on = petsOn(), want = on ? { crane: lvOf('tsuru') ? 3 : 0, fox: !!lvOf('kitsu'), mag: ON.jg.kinhannya ? 3 : 0, ball: ON.set.wind ? 3 : 0 } : { crane: 0, fox: false, mag: 0, ball: 0 };
     while (PET.crane.length < want.crane) PET.crane.push({ a: PET.crane.length * TAU / 3, cd: 30 + PET.crane.length * 24, x: H.x, y: H.y, st: 0 }); PET.crane.length = want.crane;
@@ -311,7 +312,7 @@
         if (--fx.cd <= 0) { const e = nearest(hx, hy, hz * 3.5); if (e) { fx.tg = e; fx.st = 1; fx.k = 0; } fx.cd = sec(1.5); } }
       else { const e = fx.tg; fx.k++; if (!alive(e) || fx.k > 50) { fx.st = 0; } else { const tx = e.x - Math.sign(e.x - fx.x) * 10, ty = e.y; fx.f = Math.sign(e.x - fx.x) || fx.f; fx.x += (tx - fx.x) * 0.22; fx.y += (ty - fx.y) * 0.22;
           if (Math.hypot(tx - fx.x, ty - fx.y) < 10) { RD(e, 'kitsu', 0.7, true); VX.impact && VX.impact({ x: e.x, y: e.y, z: 0.4, big: 1 }); fx.st = 0; } } } }
-    for (const m of PET.mag) { m.a += 0.03; if (--m.cd <= 0) { m.cd = sec(2); const e = nearest(hx, hy, hz * 5); if (e) { const mx = hx + Math.cos(m.a) * hz * 0.75, my = hy - hz * 1.0 + Math.sin(m.a) * hz * 0.2; E.push({ k: 'ray', x0: mx, y0: my, x1: e.x, y1: chest(e), t: 0, life: 10 }); dmg(e, 0.5); } } }
+    for (const m of PET.mag) { m.a += 0.03; if (--m.cd <= 0) { m.cd = sec(2); const e = nearest(hx, hy, hz * 5); if (e) { const mx = hx + Math.cos(m.a) * hz * 0.9, my = hy - hz * 0.55 + Math.sin(m.a) * hz * 0.18; E.push({ k: 'ray', x0: mx, y0: my, x1: e.x, y1: chest(e), t: 0, life: 10 }); dmg(e, 0.5); } } }
     if (ON.set.wind) { if (!PET.ball.length) { if (++PET.ballT >= sec(8)) { PET.ballT = 0; PET.ball = [0, 1, 2].map(i => ({ a: i * TAU / 3, i, u: 0 })); } }
       /* r3.199.0：風球軌道有變化——每顆的轉速忽快忽慢、半徑一伸一縮、高度上下飄，三顆不同步（原本固定一圈等速） */
       for (const b of PET.ball) { const bi = b.i || 0; b.u = (b.u || 0) + 1; b.a += 0.045 + 0.03 * Math.sin(b.u * 0.031 + bi * 2.1); const rr = 0.78 + 0.32 * Math.sin(b.u * 0.047 + bi * 1.7), zz = 0.5 + 0.28 * Math.sin(b.u * 0.039 + bi * 2.9), bx = hx + Math.cos(b.a) * hz * rr, by = hy - hz * zz + Math.sin(b.a) * hz * 0.3; b.x = bx; b.y = by;
@@ -320,7 +321,7 @@
     if (ON.set.thunder && t % sec(10) === 0) { const L = near(hx, hy, hz * 4.5); for (let i = 0; i < 3 && L.length; i++) { const e = L[i % L.length]; G.STORY.later(i * 10, () => { if (!alive(e)) return; strike(e.x, e.y, 6); VX.sigil && VX.sigil({ x: e.x, y: e.y, kind: 'raiden', r: 0.7, life: 22 }); dmg(e, 1.2, true); }); } }
     if (ON.set.tide && t % sec(8) === 0 && near(hx, hy, hz * 2.5).length) { tideFx(hx, hy);
       for (const e of near(hx, hy, hz * 2.6)) { dmg(e, 1.3, true); e.kb = Math.sign(e.x - hx || 1) * 9 / (e.ratio || 1); } }
-    if (ON.jg3 && t % sec(30) === sec(5) && near(hx, hy, hz * 6).length) { VX.sigil && VX.sigil({ x: hx, y: hy, kind: 'shrine', r: 3.2, life: 120, a: 0.5 }); G.UI.banner('天照', '三神器共鳴');
+    if (ON.jg3 && t % sec(30) === sec(5) && petsOn() && near(hx, hy, hz * 6).length) {   /* r3.356.0：天照只在戰鬥中 */ VX.sigil && VX.sigil({ x: hx, y: hy, kind: 'shrine', r: 3.2, life: 120, a: 0.5 }); G.UI.banner('天照', '三神器共鳴');
       for (let i = 0; i < 10; i++) G.STORY.later(8 + i * 8, () => { const L = near(hx, hy, hz * 6), e = L.length ? L[ri(0, L.length - 1)] : null, x = e ? e.x : hx + rnd(-hz * 4, hz * 4), y = e ? e.y : hy + rnd(-30, 30);
         VX.pillar && VX.pillar({ x, y, h: 5, wk: 1.1 }); for (const n of near(x, y, hz * 0.8)) dmg(n, 2.0, true); }); } }
   /* 投射物與短效 */
@@ -363,7 +364,7 @@
     const petHide = !!(G.DLG && G.DLG.active && G.DLG.active()) || !!G.SC.trans;   /* r3.293.3：對話、過場時不畫隨身式神 */
     for (const c of petHide ? [] : PET.crane) sp('shiki_crane', Math.floor(G.t / 6) % 4, c.x, c.y, 0.9, { flip: (c.st ? (c.tg && c.tg.x < c.x) : Math.sin(c.a) > 0) });
     if (!petHide && PET.fox) sp('shiki_fox', PET.fox.st ? 4 + Math.floor(G.t / 5) % 4 : Math.floor(G.t / 8) % 4, PET.fox.x, PET.fox.y, 0.55, { flip: PET.fox.f < 0 });
-    for (const m of petHide ? [] : PET.mag) sp('fx_magatama', 0, H.x + Math.cos(m.a) * hz * 0.75, H.y - hz * 1.0 + Math.sin(m.a) * hz * 0.2, 0.9, { add: 1 });
+    for (const m of petHide ? [] : PET.mag) sp('fx_magatama', 0, H.x + Math.cos(m.a) * hz * 0.9, H.y - hz * 0.4 + Math.sin(m.a) * hz * 0.18, 0.7, { add: 1, a: Math.sin(m.a) < 0 ? 0.55 : 1 });   /* r3.356.0：勾玉輪改繞腰胸高度（原本在頭頂高度遮臉）、縮小；轉到身後時變淡 */
     for (const b of petHide ? [] : PET.ball) { if (AFX.fr('b_susanoo', 'fx_wind_gather', 1 + Math.floor((G.t + (b.i || 0) * 3) / 5) % 2, b.x, b.y, { size: hz * 1.05, flip: Math.sin(b.a) < 0 })) continue;   /* r3.199.0：風球＝須佐之男的手繪旋風 */
       if (true) continue;   /* r3.231.0：圖還沒載好時不畫（原本的白色光球拿掉） */
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, hz * 0.22); g.addColorStop(0, 'rgba(240,255,250,.9)'); g.addColorStop(0.5, 'rgba(150,240,210,.55)'); g.addColorStop(1, 'rgba(150,240,210,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, hz * 0.22, 0, TAU); ctx.fill();
