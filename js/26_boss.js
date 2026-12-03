@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.296.0  (2026-12-01)　頭目血條：只有一隻且同名時不再重複顯示名字
+ * Version : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
+ * 舊版    : r3.296.0  (2026-12-01)　頭目血條：只有一隻且同名時不再重複顯示名字
  * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示（圖集繪製）
  * 舊版    : r3.265.0  (2026-11-30)　階段鎖血 D.floor（取代各王墊十億的寫法，連鎖命中不再殘留→打不死）；頭目血條比例夾 0～1
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：頭目沒出招時不再原地左右掉頭：起步／停下遲滯、調站位面向主角、轉身延遲 0.2 秒
@@ -365,13 +366,18 @@
   function art(u, n, fi, col, x, y, sx, sy, rot, a) { const [c, fr] = tinted(u, n, fi, col); ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(c, -fr[4], -fr[5]); ctx.restore(); }
   function drawWarn(t, u) { const q = t.t / t.life, pul = (0.3 + 0.5 * Math.max(0, (q - 0.65) / 0.35)) * (0.85 + 0.15 * Math.sin(t.t * 0.35));   /* r3.145.0：預警調淡，出手前 35% 才變亮 */
     if (t.k === 'lane') { const ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), L = Math.hypot(t.x1 - t.x0, t.y1 - t.y0), bh = t.w * 0.6;
-      ctx.save(); ctx.translate(t.x0, t.y0); ctx.rotate(ang); ctx.fillStyle = `rgba(${t.col},${0.07 + 0.17 * q})`; ctx.fillRect(0, -bh / 2, L * q, bh); ctx.restore();
-      art(u, 'fx_warn_line', 0, t.col, (t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, L / 610, bh / 88, ang, pul); return; }
-    ctx.save(); ctx.fillStyle = `rgba(${t.col},${0.05 + 0.15 * q})`; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r * q, t.r * 0.42 * q, 0, 0, 6.283); ctx.fill(); ctx.restore();
-    if (t.r <= HH() * 0.8) { const fi = Math.min(3, Math.floor(q / 0.35 * 4)), k = 2 * t.r / 80; art(u, 'fx_warn_target', fi, t.col, t.x, t.y, k, k * 0.42, 0, pul); }
-    else { const k = 2 * t.r / 300; art(u, 'fx_warn_circle', 0, t.col, t.x, t.y, k, k * 0.42, 0, pul); } }
+      const WF = G.WARNFX, P = WF ? WF.pulse(t) : 1;   /* r3.359.0：底色交 221（WebGL 時畫在腳下）；外框最後 12 格脈動 */
+      if (B._na) { if (WF) { WF.lane(t.col, 0, 0.05, t.x0, t.y0, t.x1, t.y1, bh / 2); WF.lane(t.col, 1, 0.07 + 0.17 * q, t.x0, t.y0, t.x0 + (t.x1 - t.x0) * WF.prog(q), t.y0 + (t.y1 - t.y0) * WF.prog(q), bh / 2); }
+      else { ctx.save(); ctx.translate(t.x0, t.y0); ctx.rotate(ang); ctx.fillStyle = `rgba(${t.col},${0.07 + 0.17 * q})`; ctx.fillRect(0, -bh / 2, L * q, bh); ctx.restore(); } return; }
+      art(u, 'fx_warn_line', 0, t.col, (t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, L / 610, bh / 88, ang, pul * P); return; }
+    const WF = G.WARNFX, P = WF ? WF.pulse(t) : 1;
+    if (B._na) { if (WF) { WF.ell(t.col, 0, 0.05, t.x, t.y, t.r, t.r * 0.42); const pq = WF.prog(q); WF.ell(t.col, 1, 0.07 + 0.17 * q, t.x, t.y, t.r * pq, t.r * 0.42 * pq); }
+    else { ctx.save(); ctx.fillStyle = `rgba(${t.col},${0.05 + 0.15 * q})`; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r * q, t.r * 0.42 * q, 0, 0, 6.283); ctx.fill(); ctx.restore(); } return; }
+    if (t.r <= HH() * 0.8) { const fi = Math.min(3, Math.floor(q / 0.35 * 4)), k = 2 * t.r / 80; art(u, 'fx_warn_target', fi, t.col, t.x, t.y, k, k * 0.42, 0, pul * P); }
+    else { const k = 2 * t.r / 300; art(u, 'fx_warn_circle', 0, t.col, t.x, t.y, k, k * 0.42, 0, pul * P); } }
   function drawGround() {   // 危險區（在角色之下）
     const u2 = A.get('x2_boss'), ok2 = u2 && u2.fx && u2.fx.fx_warn_circle;
+    if (ok2) { B._na = 1; try { for (const t of B.tg) if (!t.ally) drawWarn(t, u2); } finally { B._na = 0; } if (G.WARNFX) G.WARNFX.flush(ctx); }   /* r3.359.0：先畫底色（合成一塊），再畫外框 */
     for (const t of B.tg) { if (t.ally) continue; if (ok2) { drawWarn(t, u2); continue; } const q = t.t / t.life, al = 0.18 + 0.22 * q + 0.12 * Math.sin(t.t * 0.4);
       ctx.save(); ctx.fillStyle = `rgba(${t.col},${al})`; ctx.strokeStyle = `rgba(${t.col},${0.55 + 0.35 * q})`; ctx.lineWidth = 1.5;
       if (t.k === 'lane') { const ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), L = Math.hypot(t.x1 - t.x0, t.y1 - t.y0), hw = t.w * 0.5;
