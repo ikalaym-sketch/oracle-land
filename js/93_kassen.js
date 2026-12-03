@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.341.0  (2026-12-01)　物見櫓新圖（前後兩層、射手站平台擋板後、損壞／倒塌圖）、救護所新圖（正常／毀壞），建造面板圖示同步
+ * Version : r3.343.0  (2026-12-01)　合戰：物見櫓／本陣弓手／弓兵改用箭矢圖、從櫓上射手手上射出；拿掉強化金菱形與金光暈（等級看資訊小卡，3 級以上保留背旗）；竹束取消轉向
+ * 舊版    : r3.341.0  (2026-12-01)　物見櫓新圖（前後兩層、射手站平台擋板後、損壞／倒塌圖）、救護所新圖（正常／毀壞），建造面板圖示同步
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
@@ -68,7 +69,7 @@
     ricepile: { n: '救護所', s: 'war_ricepile', cost: 90, hp: 40, k: 0.85, hw: 0.4, solid: 1, d: '範圍內我方每秒回血' }
   };
   const DK = ['fence', 'bamboo', 'banner', 'abatis', 'caltrop', 'oil', 'tower', 'cannon', 'brazier', 'ricepile'];
-  const ROT = { fence: 1, bamboo: 1 };
+  const ROT = { fence: 1 };   /* r3.343.0：竹束取消轉向 */
   /* r3.310.0：分支（玩家選定版）。每項兩條：③選分支、⑥加強、⑩頂級。
      塔：戰中強化第 3 次選 A／B（每座各自選），強化 6＝⑥，強化 10＝⑩（r3.311.0）。
      兵：軍備 Lv3 選、Lv6＝⑥、Lv10＝⑩而且兩條都開。
@@ -476,14 +477,17 @@
   /* r3.298.1：我方士兵／敵兵的放箭點、槍口（新版圖有標；舊圖照原本胸口高度） */
   const sxy = (type, o, ratio) => { const q = G.shotXY && G.shotXY(type, o.x, o.y, o.face, ratio); return q || [o.x, o.y - HH() * 0.55 * S(o.y)]; };
   const sT = (type, def) => { const u = G.enemyUnit(type); return u && u.shot ? u.shot.t : def; };
+  const AX_glow = col => (G.AMBX && G.AMBX.glow ? G.AMBX.glow(col) : document.createElement('canvas'));
   function tracer(x0, y0, x1, y1, k) { if (++TRN > 8) return; const life = k === 'gun' ? 7 : 12;
     VX.custom((o, g) => { const a = 1 - o.t / o.life, p = Math.min(1, o.t / (life * 0.7)); g.save();
       if (k === 'gun') { g.strokeStyle = 'rgba(255,200,120,' + 0.8 * a + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p); g.stroke(); }
       else { const x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * 22, an = Math.atan2(y1 - y0 - Math.cos(p * Math.PI) * 22 * Math.PI, x1 - x0); g.translate(x, y); g.rotate(an);
-        g.strokeStyle = 'rgba(255,240,200,' + a * 0.25 + ')'; g.lineWidth = 3; g.beginPath(); g.moveTo(-30, 0); g.lineTo(-10, 0); g.stroke();   // r3.59.0：箭變粗＋拖尾＋箭頭
-        g.strokeStyle = k === 'fire' ? 'rgba(255,150,60,' + a + ')' : 'rgba(250,240,220,' + a + ')'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-16, 0); g.lineTo(6, 0); g.stroke();
-        g.fillStyle = 'rgba(250,240,220,' + a + ')'; g.beginPath(); g.moveTo(9, 0); g.lineTo(3, -3); g.lineTo(3, 3); g.fill(); if (p >= 1 && o.t < life + 2) { g.fillStyle = 'rgba(255,230,160,.8)'; g.beginPath(); g.arc(6, 0, 5, 0, 6.283); g.fill(); }
-        if (k === 'fire') { g.fillStyle = 'rgba(255,190,90,' + a + ')'; g.beginPath(); g.arc(4, 0, 2, 0, 6.283); g.fill(); } }
+        /* r3.343.0：改用箭矢圖（木桿＋箭羽＋鐵鏃，和弓同一張），沒載到才畫線 */
+        const fc = A.get('fx_common'), r = fc && fc.fx && fc.fx.projectile_arrow_a, im = r && fc.imgs[r.f[0][7] || 0];
+        if (p < 1 && im) { const q = r.f[0], sc = HH() * S(y1) / 130 * 0.75; g.globalAlpha = Math.min(1, a * 1.6); g.strokeStyle = 'rgba(255,245,225,.22)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-q[2] * sc * 0.9, 0); g.lineTo(-q[2] * sc * 0.35, 0); g.stroke();
+          g.drawImage(im, q[0], q[1], q[2], q[3], -q[4] * sc, -q[5] * sc, q[2] * sc, q[3] * sc); if (k === 'fire') { g.globalCompositeOperation = 'lighter'; g.drawImage(AX_glow('255,150,60'), q[2] * sc * 0.25 - 7, -7, 14, 14); } }
+        else if (!im) { g.strokeStyle = k === 'fire' ? 'rgba(255,150,60,' + a + ')' : 'rgba(150,110,70,' + a + ')'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-16, 0); g.lineTo(6, 0); g.stroke(); }
+        else if (o.t < life + 2) { g.fillStyle = 'rgba(255,230,160,.6)'; g.beginPath(); g.arc(4, 0, 4, 0, 6.283); g.fill(); } }
       g.restore(); }, life, 'o');
     if (k === 'gun') VX.s2('fx_muzzle', { x: x0 + Math.sign(x1 - x0) * 14, y: y0, k: 0.5, life: 8, flip: x1 < x0 }); }
   function unitRec(u, n) { const un = G.enemyUnit(u.U.u); if (!un) return null; const X = un.act; return n === 'attack' ? X.attack || X.atk : n === 'hurt' ? X.hit || X.hurt : n === 'dead' ? X.death || X.fall || X.hit : X.walk || X.idle; }
@@ -517,7 +521,7 @@
       const gunT = bt(b, 'B');
       if (b.k === 'tower' && b.t % (gunT ? 110 : 70) === 0) { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.delay <= 0 && !e.wo && (revealed(c, e) || wallN(e)) && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < 440 * bgK('tower', 'rng', b.up) * (gunT >= 10 ? 1.3 : 1)).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
         const ta = bt(b, 'A');
-        for (let j = 0; j < Math.min(L.length, archN(b)); j++) { const e = L[j]; tracer(b.x + (j - 1) * 10, b.y - HH() * 1.55 * S(b.y), e.x, e.y - 20, gunT ? 'gun' : ta ? 'fire' : 'arrow'); b.shot = G.t; b.aim = Math.sign(e.x - b.x) || 1;
+        for (let j = 0; j < Math.min(L.length, archN(b)); j++) { const e = L[j]; { const nk = kzImg('tower_back') ? HH() * S(b.y) / 420 : 0, na = archN(b), fx = nk ? b.x - 53 * nk + (j - (na - 1) / 2) * 62 * nk + (Math.sign(e.x - b.x) || 1) * 10 * nk : b.x + (j - 1) * 10, fy = nk ? b.y - 510 * nk - HH() * S(b.y) * 0.3 : b.y - HH() * 1.55 * S(b.y); tracer(fx, fy, e.x, e.y - 20, gunT ? 'gun' : ta ? 'fire' : 'arrow'); } b.shot = G.t; b.aim = Math.sign(e.x - b.x) || 1;
           const pk = gunT ? 2.2 * capM(gunT >= 6 && (e.elite || e.boss) ? 2 : 1) : 1; G.damageOni(e, 1, false, false, hitOpt(c, e, 0.11 * dm(b) * (1 + 0.4 * (b.gar || 0)) * pk, Math.sign(e.x - b.x) || 1, b)); if (ta) e.kzBurn = Math.max(e.kzBurn || 0, 180);
           if (ta >= 10) { const q = G.E.find(o => o !== e && o.kz && o.st !== 'dead' && !o.wo && Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 110); if (q) { G.damageOni(q, 1, false, false, hitOpt(c, q, 0.06 * dm(b), Math.sign(q.x - b.x) || 1, b)); q.kzBurn = Math.max(q.kzBurn || 0, 180); } } } }   /* 分裂火箭：只算傷害，不另畫線 */
       if (b.k === 'cannon' && b.t % Math.round(360 / adj(b)) === 0) { let best = null, bn = 0; for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.delay > 0 || e.wo === 'ladder' || Math.hypot(e.x - b.x, e.y - b.y) > 520) continue;
@@ -584,9 +588,9 @@
     else if (!newArt(b, fi, { a })) { VX.draw2(ctx, n, fi, b.x + rc, b.y, D.k, { a, flip: b.k === 'cannon' && b.face < 0 }); if (b.k === 'tower' && b.hp > 0) towerArchers(b); }
     if (b.fl > 0 && !b.rot && b.k !== 'banner') { ctx.save(); ctx.globalAlpha = 0.25; if (!newArt(b, fi, { add: 1 })) VX.draw2(ctx, n, fi, b.x, b.y, D.k, { add: 1 }); ctx.restore(); }
     if (b.hp > 0 && b.up) { const up = b.up, sc = S(b.y);   /* r3.67.0：戰中強化外觀——Lv1+ 金菱、Lv3+ 我方背旗、Lv5 金色光暈 */
-      if (up >= 5) { const pu = 0.5 + 0.3 * Math.sin(G.t * 0.08); ctx.save(); ctx.globalAlpha = pu * 0.5; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 4, D.hw * HH() * sc + 14, 10, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = pu * 0.22; if (!newArt(b, fi, { add: 1 })) VX.draw2(ctx, n, fi, b.x, b.y, D.k, { add: 1 }); ctx.restore(); }
+      /* r3.343.0：拿掉 5 級金光暈與每級金菱形；強化等級只在資訊小卡顯示，3 級以上保留背旗 */
       if (up >= 3) sashimono(b.x + Math.max(14, D.hw * HH() * sc * 0.7), b.y - 2, 1, true, sc * 0.85);
-      for (let i = 0; i < up; i++) { const px = b.x - (up - 1) * 5 + i * 10, py = b.y + 17; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + 3.5, py); ctx.lineTo(px, py + 4); ctx.lineTo(px - 3.5, py); ctx.closePath(); ctx.fill(); } }
+    }
     if (b.hp > 0 && b.hp < b.hpMax) { const w = 40, y = b.y + 8; ctx.fillStyle = 'rgba(10,8,12,.7)'; ctx.fillRect(b.x - w / 2 - 1, y - 1, w + 2, 4); ctx.fillStyle = '#e3c27a'; ctx.fillRect(b.x - w / 2, y, w * b.hp / b.hpMax, 2); } }
 
   /* ---------- 繪製：地面層（建造點、腳下藍圈、兵糧袋、落點預警）＋排序層 ---------- */
