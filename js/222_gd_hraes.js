@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/222_gd_hraes.js
- * 版本    : r3.368.0  (2026-12-04)　新增：外傳頭目 B1「赫拉斯瓦爾格・風之巨鷹」（G03 峽谷山頂）
+ * 版本    : r3.370.0  (2026-12-01)　外傳頭目 奧斯林接入（G10）：人形杖擊／召喚人造小妖／符文牢籠／三色藥瓶／書頁；60% 變身墮落真身：三連斬／躍擊／胸核光束；25% 封印戰 20 秒（胸核正面×2、背面×0.3，逾時整場重來）
+ * 舊版    : r3.368.0  (2026-12-04)　新增：外傳頭目 B1「赫拉斯瓦爾格・風之巨鷹」（G03 峽谷山頂）
  * 說明    : 第一階段（空中）：懸停、俯衝爪擊（腳下柔紅預警）、橫向強風（推人）、五枚羽刃（扇射）。
  *           血量 50%：落地換階（無敵）→ 第二階段（地面）：翼擊橫掃、喙啄、召喚雙旋風（慢慢追人的地面區）、天裂之翼（蓄力後全畫面暴風，躲到岩石背風處才不受傷）。
  *           血量 4%：負傷飛離（不死，視為擊退）。遮蔽岩暫用鬼王戰的殘骸圖（G03 物件圖到了再換）。
@@ -131,7 +132,7 @@
   /* ---------- 測試入口：外傳頭目 ---------- */
   const GDB = G.GDB = G.GDB || { L: {} };
   GDB.L.gd_hraes = { map: 'G03', at: [900, 700], name: '赫拉斯瓦爾格' };
-  GDB.start = GDB.start || function (id) { const d = GDB.L[id]; if (!d) return; const go = () => Promise.resolve(B.load(id)).then(() => { if (SC.id !== d.map) return; for (const e of G.E) { e.hp = 0; e.st = 'dead'; }
+  GDB.start = GDB.start || function (id) { const d = GDB.L[id]; if (!d) return; const go = () => Promise.resolve(B.load(id)).then(() => G.ASSET && G.ASSET.enemies ? G.ASSET.enemies(B.DEF[id].foes || []) : 0).then(() => { if (SC.id !== d.map) return; for (const e of G.E) { e.hp = 0; e.st = 'dead'; }
       G.H.x = d.at[0] - G.HERO_H * 3.5; G.H.y = d.at[1]; B.start(id, { x: d.at[0], y: d.at[1], lv: Math.max(60, (G.RPG.d().lv || 1) + 2) }); });
     if (SC.id === d.map) return go(); SC.trans = { t: 0, to: d.map, at: null }; let n = 0; const iv = setInterval(() => { if (SC.id === d.map && !SC.trans) { clearInterval(iv); setTimeout(go, 300); } else if (++n > 100) clearInterval(iv); }, 150); };   /* 換場會清掉 STORY.later，改用計時器等進場 */
 })();
