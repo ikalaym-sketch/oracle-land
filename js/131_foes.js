@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.298.1  (2026-12-01)　地圖遠程士兵：箭／子彈從放箭點、槍口射出，出手時間對齊動作的放箭格
+ * Version : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
+ * 舊版    : r3.298.1  (2026-12-01)　地圖遠程士兵：箭／子彈從放箭點、槍口射出，出手時間對齊動作的放箭格
  * 舊版    : r3.296.0  (2026-12-01)　頭目血條左上不再顯示分級文字（中頭目／隱藏頭目…），只留屬性圖示
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：新敵人分類（陰陽大將、黑符陰陽師、道摩兵、朱鷺、玄朔）
@@ -57,7 +58,8 @@
   const ELS = { fire: 'akachochin onichochin kitsunebi yokyubi kasha akaoni akahannya akazonae wanyudo kijo', ice: 'aokappa akakappa isoonna umibozu oumibozu mizuchi wani enemy_ningyo yukionna aooni',
     thunder: 'enemy_raiju muraiju nue kioni fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi', wind: 'tengu aotengu kintengu karasugun enemy_karasu shirokarasu itsumade ittan midorioni',
     holy: 'shirooni komaishi shikigami onimiko kodama', dark: 'onryo aoonryo chionryo gaki skel skelred skelgun yomigun shikome fuhai kurooni jorogumo kogumo kumohei kuroonmyo doma_ritualist kurofu gensaku kagemiko hannya yamauba rokuro amanojaku' };
-  const CL = {}, EL = {}; for (const c in LST) for (const t of LST[c].split(' ')) CL[t] = c; for (const k in ELS) for (const t of ELS[k].split(' ')) EL[t] = k;
+  const CL = {}, EL = {}; for (const c in LST) for (const t of LST[c].split(' ')) CL[t] = c;
+  (function gd() { if (!G.ENEMY_IDX) return setTimeout(gd, 300); for (const t in G.ENEMY_IDX) { const u = G.ENEMY_IDX[t]; if (u && u.gd && u.cls && !CL[t]) CL[t] = u.cls; } })();   /* r3.362.0：外傳北歐怪的類別 */ for (const k in ELS) for (const t of ELS[k].split(' ')) EL[t] = k;
   const BEL = { kama: 'wind', kappa: 'ice', kyubi: 'fire', raiju: 'thunder', oni: 'fire', orochi: 'dark', osakabe: 'dark', shuten: 'fire', tsuchigumo: 'dark', watatsumi: 'ice', izanami: 'dark', omagatsuhi: 'dark',
     ibaraki: 'fire', doma: 'dark', yoshitsune: 'wind', susanoo: 'thunder', seimei: 'holy', ezo: 'ice', gojo_benkei: '', takemikazuchi: 'thunder', owl: 'wind', yorimitsu: 'holy', enno: 'wind', katashiro: 'dark', chigaeshi: 'dark', komakin: 'holy', kinhannya: 'dark', akaorochi: 'fire' };
   const ELN = { fire: '火', ice: '冰', thunder: '雷', wind: '風', holy: '聖', dark: '冥' }, OPP = { fire: 'ice', ice: 'fire', thunder: 'wind', wind: 'thunder', holy: 'dark', dark: 'holy' };
