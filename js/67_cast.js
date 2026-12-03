@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.367.0  (2026-12-01)　城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目戰，不只世界事件），城裡的人全部退場，清完 3 秒後回來
+ * Version : r3.376.0  (2026-12-01)　助戰頭目、妖怪村防守友軍被「戰鬥中城民退場」一起藏起來（只剩招式特效）→ 友軍不退場
+ * 舊版    : r3.367.0  (2026-12-01)　城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目戰，不只世界事件），城裡的人全部退場，清完 3 秒後回來
  * 舊版    : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
  * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -128,7 +129,7 @@
   const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || D.CAST[SC.id] || FIGHT.test(G.EV.cur.n || '')));
   /* r3.284.0：戰鬥類世界事件在安全區／城鎮：所有人（含店家、傳送役、任務要找的人、頭目住民）直接消失；事件結束、地圖上沒有敵人 3 秒後才回來，不淡入 */
   let quietT = 0; const hostile = () => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);
-  const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco;
+  const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.allyU || n.ally || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco;
   function evSync() { const ev = evOn(), fight0 = ev && FIGHT.test(G.EV.cur.n || ''), war = fight0 && SC.def && !(G.HW && (G.HW.sc || G.HW.fight));   /* r3.306.6：任何地圖的戰鬥事件都一樣：人物全部退場 */
     /* r3.367.0：城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目，不只世界事件）→ 一樣全員退場 */
     const townish = !!(SC.def && (SC.def.safe || SC.def.town || D.CAST[SC.id] || /^(hub_|T_)/.test(SC.id))), raid = townish && !(G.HW && (G.HW.sc || G.HW.fight)) && hostile();
