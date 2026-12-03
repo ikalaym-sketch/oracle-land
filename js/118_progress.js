@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 118_progress.js
- * Version : r3.268.0  (2026-11-30)　新增 R.effLv（本級＋全部巔峰），掉落等級改用它
+ * Version : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * 舊版    : r3.268.0  (2026-11-30)　新增 R.effLv（本級＋全部巔峰），掉落等級改用它
  * 舊版    : r3.83.0  (2026-11-25)
  * 變更    : r3.83.0 新增。掉落與進度（待辦 D1～D3）：
  *           D2 掉落等級：敵人／頭目掉的裝備等級＝max（地圖等級，主角等級＋巔峰等級）＋全遊戲難度加成（困難 +5、修羅 +12、無間 +20）。
@@ -48,6 +49,6 @@
   (function bn() { if (!G.UI || !G.UI.banner) return setTimeout(bn, 50); const b0 = G.UI.banner; G.UI.banner = function () { if (G.t < quietT) return; return b0.apply(this, arguments); }; })();
   (function jw() { const TU = G.TEST || G.TESTUI; const T0 = TU && TU.jump; if (!T0) return setTimeout(jw, 100);
     TU.jump = function (q) { const r = T0.apply(this, arguments); const Q = G.QST, qs = G.SAVE.data.qs || {}; quietT = G.t + 400;
-      for (const o of Q.L) { if (o === q || !(qs[o.id] && qs[o.id].done) || typeof o.done !== 'function') continue; try { o.done(); } catch (x) { console.warn('jump done', o.id, x); } }
+      for (const o of Q.L) { if (o === q || o.id === 'c12_end' || !(qs[o.id] && qs[o.id].done) || typeof o.done !== 'function') continue;   /* r3.372.0：結局的 done 會切到片尾畫面，跳到外傳時不執行 */ try { o.done(); } catch (x) { console.warn('jump done', o.id, x); } }
       if (G.DLG) G.DLG.list = null; G.SAVE.markDirty(); return r; }; })();
 })();

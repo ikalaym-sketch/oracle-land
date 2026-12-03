@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.371.0  (2026-12-04)　新增：外傳「來自遠方的神話」前半段（第 1～21 場：港口篇、追尋篇、神界篇到水晶殿解封）
+ * 版本    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * 舊版    : r3.371.0  (2026-12-04)　新增：外傳「來自遠方的神話」前半段（第 1～21 場：港口篇、追尋篇、神界篇到水晶殿解封）
  * 說明    : 主線通關（gameClear）後，回神社開始。任務章節顯示為「外傳」。
  *           入口：神社（孫六通報）→ 兩岸城渡口（渡船夫）→ G01 河岸荒村；G06 港口（船長）→ G08 大船；妖怪村訓練場（天狗長者）→ G09 白鈴花原。
  *           回程：G01 棧橋渡船夫、G06 港口船長、G09 起點傳送光，都能回兩岸城／神社。
@@ -15,6 +16,7 @@
 (function () {
   const Q = G.QST; if (!Q || !Q.add) return;
   const F = () => G.SAVE.data.flags, SC = G.SC, act = Q.act;
+  const GDM = G.GDMAPS = ['G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G09', 'G10'];   /* 外傳前半可去的地圖 */
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t);
   const 莉 = t => say('莉莉安', t), 阿 = t => say('阿斯蒙德', t), 奧 = t => say('奧斯林', t);
   const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
@@ -41,7 +43,9 @@
   const L = (...a) => () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]);
 
   /* ---------- 外傳章節名 ---------- */
-  (function hn() { const H = G.HUB; if (!H || !H.chName) return setTimeout(hn, 60); const c0 = H.chName; H.chName = c => c === 13 ? '外傳　來自遠方的神話' : c0(c); const o0 = H.open; H.open = c => c === 13 ? !!F().gameClear : o0(c); })();   /* 外傳＝第 13 組：通關即開放 */
+  (function hn() { const H = G.HUB; if (!H || !H.chName) return setTimeout(hn, 60); const c0 = H.chName; H.chName = c => c === 13 ? '外傳　來自遠方的神話' : c0(c); const o0 = H.open; H.open = c => c === 13 ? !!F().gameClear : o0(c);
+    /* 行旅繪圖：外傳＝第 13 組地圖（G08 大船只能搭船去，不列） */
+    const ids0 = H.ids, f0 = H.firstOf, ch0 = H.chOf; H.ids = c => c === 13 ? GDM.slice() : ids0(c); H.firstOf = c => c === 13 ? 'G01' : f0(c); H.chOf = id => GDM.includes(id) ? 13 : ch0(id); H.maxCh = () => F().gameClear ? 13 : 12; })();   /* 外傳＝第 13 組：通關即開放 */
 
   const LIL = { u: 'n_gd_lilian', name: '莉莉安' };
   const FO = { village: ['gd_draugr', 'gd_lost_soul'], bridge: ['gd_draugr', 'gd_ulfhednar'], forest: ['gd_dark_elf', 'gd_volva', 'gd_ulfhednar'], plain: ['gd_draugr', 'gd_ulfhednar', 'gd_einherjar_axe'],

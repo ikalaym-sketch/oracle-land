@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.368.0  (2026-12-01)　外傳頭目 B1 赫拉斯瓦爾格接入（G03）：空中俯衝／強風／羽刃，50% 落地，翼掃／喙啄／雙旋風／天裂之翼（躲岩石背風處），4% 負傷飛離；測試選單→生成→外傳頭目
+ * Version : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * 舊版    : r3.368.0  (2026-12-01)　外傳頭目 B1 赫拉斯瓦爾格接入（G03）：空中俯衝／強風／羽刃，50% 落地，翼掃／喙啄／雙旋風／天裂之翼（躲岩石背風處），4% 負傷飛離；測試選單→生成→外傳頭目
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.298.3  (2026-12-01)　世界事件測試按鈕加 test 標記
@@ -84,6 +85,10 @@
     const st = si >= 0 ? q.steps[si] : q.giver, map = (st && st.map) || HUB().firstOf(q.ch);
     G.SAVE.markDirty(); M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: map === G.SC.id ? (map === 'hub_city' ? 'hub_shrine' : 'hub_city') : map, at: null };
     if (map === G.SC.id) G.STORY.later(90, () => { G.SC.trans = { t: 0, to: map, at: null }; });
+    /* r3.372.0：跳章時，之前各章的地圖都算走過（行旅繪圖能直接去）；本章第一張也算；外傳＝通關 */
+    { const SN = G.SAVE.data.seen = G.SAVE.data.seen || {}; for (let c = 1; c <= Math.min(12, q.ch); c++) { const L = c < q.ch ? (HUB().ids(c) || []) : [HUB().firstOf(c)]; for (const id of L) if (id) SN[id] = 1; }
+      if (q.ch >= 13) { f.gameClear = 1; SN.G01 = 1; const GM = G.GDMAPS || []; const mk = st => { if (st && GM.includes(st.map)) SN[st.map] = 1; };   /* 外傳：之前任務、這個任務前幾步經過的地圖也算走過 */
+        for (const o of Qs.L) if (o.ch === 13 && qs[o.id] && qs[o.id].done) o.steps.forEach(mk); q.steps.slice(0, Math.max(0, si) + 1).forEach(mk); } else delete f.gameClear; }
     powerUp(q.ch); G.UI.toast('跳到：' + q.title + (si >= 0 ? '・步驟 ' + (si + 1) : '・委託') + (T.route ? '　路線：' + ROUTE[T.route] : '') + (T.pow ? '　已補強度' : '')); }
   T.jump = jump;
   /* r3.208.0：步驟名稱不再顯示程式用的類型代號（cut、goto…）：改成「類型中文＋內容」；沒寫說明的過場＝取第一句台詞或地點 */
@@ -121,7 +126,7 @@
         const lab = (t, opts, cur, set) => { const y0 = u.y, lwid = 112 * G.FS(), n = opts.length, bw = Math.min(86 * G.FS(), (u.cw - lwid - (n - 1) * 4) / n); G.txt(t, u.cx + 2, y0 + u.RH / 2 + 1, 12, C.ink, 'left', G.FONT, 700); opts.forEach((o, k) => btn(u.cx + lwid + k * (bw + 4), y0 + 2, bw, u.RH - 4, o, () => set(k), cur === k ? 'on' : 'test')); u.y = y0 + u.RH + 4; };
         lab('之前的抉擇', ROUTE, T.route || 0, k => { T.route = k; }); lab('補上該章強度', ['不補', '補上'], T.pow ? 1 : 0, k => { T.pow = k; });
         u.text(['抉擇維持現在的樣子。', '影響人妖羈絆的抉擇都選偏妖怪那邊，其餘沒選過的填第一個選項。', '影響人妖羈絆的抉擇都選偏人類那邊，其餘沒選過的填第一個選項。', '偏妖怪＋向小雪坦白＋拒絕獻祭＋好感補到 2（心結的兩條支線在第 9、10 章，跳過那兩章就會算完成）。'][T.route || 0] + (T.pow ? '　補強度＝等級拉到該章水準、換一套該等級的裝備、熟練度與夥伴等級跟上。' : ''));
-        const y1 = u.y; G.txt('章節', u.cx + 2, y1 + u.RH / 2 + 1, 12, C.ink, 'left', G.FONT, 700); { const lwid = 46 * G.FS(), bw = (u.cw - lwid - 11 * 3) / 12; for (let c = 1; c <= 12; c++) btn(u.cx + lwid + (c - 1) * (bw + 3), y1 + 2, bw, u.RH - 4, '' + c, () => { T.ch = c; T.q = null; }, T.ch === c ? 'on' : 'test'); } u.y = y1 + u.RH + 6;
+        const y1 = u.y; G.txt('章節', u.cx + 2, y1 + u.RH / 2 + 1, 12, C.ink, 'left', G.FONT, 700); { const lwid = 46 * G.FS(), bw = (u.cw - lwid - 12 * 3) / 13; for (let c = 1; c <= 13; c++) btn(u.cx + lwid + (c - 1) * (bw + 3), y1 + 2, bw, u.RH - 4, c === 13 ? '外' : '' + c, () => { T.ch = c; T.q = null; }, T.ch === c ? 'on' : 'test'); } u.y = y1 + u.RH + 6;
         const L = Qs.L.filter(q => q.ch === T.ch).sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0));
         for (const q of L) { const s = qs[q.id], st = s ? (s.done ? '已完成' : '進行中・第 ' + (s.s + 1) + ' 步') : '未接', open = T.q === q.id;
           row(u.cx, u.y, u.cw, u.RH, { tag: q.main ? '主線' : q.boss ? '頭目' : '支線', tagCol: q.main ? '#f3d98a' : q.boss ? '#f0a052' : '#86cf8f', tagFill: q.main, label: q.title, right: st + (open ? '　▲' : '　▼'), rightCol: s && !s.done ? '#ffd65a' : C.sub, kind: open ? 'on' : '', f: () => { T.q = open ? null : q.id; } }); u.y += u.RH + 4;

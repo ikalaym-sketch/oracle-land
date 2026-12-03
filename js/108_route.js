@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：小地圖可嵌入右上面板（MMAP.draw）
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：行旅繪圖右上加「結局走向」切換
@@ -118,13 +119,13 @@
     if (G.FATE) { const fa = RT.tab === 'fate'; button(Rt - 84 - 10 - 112, T, 112, SH, fa ? '行旅繪圖' : '結局走向', () => { RT.tab = fa ? '' : 'fate'; });   // r3.166.0：結局走向也放在這裡
       if (fa) { G.FATE.draw(L, top, Rt - L, h); return; } }
     /* 左：據點＋章節木札 */
-    const off = scrollArea('atlasL', L, top, lw, h, 13 * (RH + 6) + 8); clip(L, top, lw, h);
-    for (let c = 0; c <= 12; c++) { const y = top + 4 + c * (RH + 6) + off; if (y > top + h || y + RH < top) continue;
+    const CMX = HUB.maxCh ? HUB.maxCh() : 12, off = scrollArea('atlasL', L, top, lw, h, (CMX + 1) * (RH + 6) + 8); clip(L, top, lw, h);   /* r3.372.0：通關後多一格「外傳」 */
+    for (let c = 0; c <= CMX; c++) { const y = top + 4 + c * (RH + 6) + off; if (y > top + h || y + RH < top) continue;
       const op = c === 0 || (HUB.open(c) && G.D.scenes[HUB.firstOf(c)]), on = c === RT.ac, ids = op ? listOf(c) : [], got = ids.filter(i => SN[i]).length;
       const g = ctx.createLinearGradient(L, y, L + lw, y + RH); g.addColorStop(0, op ? '#4a3220' : '#241a14'); g.addColorStop(1, op ? '#2e1f14' : '#17110d'); ctx.fillStyle = g; G.rr(L + 2, y, lw - 4, RH, 6); ctx.fill();
       ctx.strokeStyle = on ? GOLD : op ? 'rgba(227,194,122,.28)' : 'rgba(227,194,122,.1)'; ctx.lineWidth = on ? 2 : 1; G.rr(L + 2.5, y + .5, lw - 5, RH - 1, 6); ctx.stroke(); if (on) { ctx.fillStyle = GOLD; ctx.fillRect(L + 2, y + 7, 3, RH - 14); }
       const cx = L + 26, cy = y + RH / 2; ctx.fillStyle = op ? (c === 0 ? '#3d5a3a' : '#5a3e28') : '#1e1612'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, 6.283); ctx.fill();
-      const ch = c === 0 ? '據' : NUM[c]; G.txt(ch, cx, cy + 1, ch.length > 1 ? 9 : 13, op ? '#fbeee0' : '#5a4a40', 'center', G.FONT_S, 900);
+      const ch = c === 0 ? '據' : NUM[c] || '外'; G.txt(ch, cx, cy + 1, ch.length > 1 ? 9 : 13, op ? '#fbeee0' : '#5a4a40', 'center', G.FONT_S, 900);
       const nmC = c === 0 ? ['據點'] : (HUB.chName(c) || '').split('　'); G.txt(nmC[1] || nmC[0], L + 48, y + RH * 0.38, 13, op ? C.ink : '#6a5a50', 'left', G.FONT_S, 900);
       G.txt(op ? '走過 ' + got + '／' + ids.length : '尚未開放', L + 48, y + RH * 0.72, 10, op ? C.sub : '#5a4a40', 'left', G.FONT, 600);
       if (op) hit(L + 2, Math.max(y, top), lw - 4, Math.min(RH, top + h - y), () => { RT.ac = c; RT.pick = null; }); }
