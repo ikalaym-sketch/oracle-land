@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 版本    : r3.347.0  (2026-12-01)　外傳 G01～G14（13 張）與對馬壹岐 T01～T06 地圖接入：背景、可走範圍（依交接動線）、出入口串接、天候光影設定；暫為安全區不刷怪，劇情與物件之後接
+ * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
  * 舊版    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
@@ -69,6 +70,12 @@
     T_ashihomura:'leaf,mote|0.15|day|sun|dirt|', T_kayamori:'ember,maple|0.18|warm|sun|dirt|', T_yokai:'leaf,mote|0.15|day|sun|dirt|', WAR_MOMIJI:'maple,ember|0.2|warm|sun|dirt|',
     WAR_MOON:'fly,mote|0.25|night|none|dirt|h', X_HIDE1A:'fly|0.3|night|none|dirt|h', X_HIDE1B:'fly,wisp|0.3|night|none|dirt|h', X_HIDE2A:'spray,mote|0.3|day|ray|dirt|',
     X_HIDE2B:'spray,dust|0.25|cave|none|stone|h', X_HIDE3A:'ash,wisp|0.35|overcast|none|dirt|', X_HIDE3B:'wisp,dust|0.25|cave|none|dirt|h',
+    /* r3.347.0：外傳 G01～G14、對馬壹岐 T01～T06 */
+    G01:'dust,leaf|0.35|overcast|none|dirt|', G02:'leaf,dust|0.35|overcast|none|dirt|W', G03:'leaf,dust|0.2|warm|ray|stone|W', G04:'mote,leaf|0.35|cool|ray|dirt|h',
+    G05:'leaf,dust|0.2|day|sun|dirt|', G06:'spray,dust|0.15|day|sun|dirt|', G07:'spray|0.3|overcast|none|sand|', G08:'spray|0.3|overcast|none|wood|W',
+    G09:'petal,mote|0.2|dusk|sun|grass|', G10:'mote|0.1|cool|ray|stone|', G12:'leaf,mote|0.15|day|dapple|grass|', G13:'ember,ash|0.3|dusk|none|grass|W',
+    G14:'mote|0.55|night|none|stone|h', T01:'spray,dust|0.4|overcast|none|sand|', T02:'spray,mote|0.3|day|sun|dirt|', T03:'dust,leaf|0.3|overcast|none|grass|W',
+    T04:'spray,dust|0.25|overcast|none|sand|', T05:'ember,ash|0.2|dusk|none|dirt|', T06:'dust,wisp|0.3|cave|none|stone|h',
   };
   const MF = G.MAPFX = { TAB, cur: null, sid: null, puffs: [], rings: [], fl: 0, flT: 400, dap: [], hx: null, hy: null, acc: 0 };
   function parse(id) { const s = TAB[id]; if (!s) return null; const [p, f, t, l, g, o] = s.split('|');
