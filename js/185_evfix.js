@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 185_evfix.js
- * Version : r3.267.0  (2026-11-30)　新增。先戰後查、事件場次回收、分裂子怪歸屬、守點補波與鎮雷符耐久
+ * Version : r3.373.0  (2026-12-01)　第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後重新進圖才開始生怪
+ * 舊版    : r3.267.0  (2026-11-30)　新增。先戰後查、事件場次回收、分裂子怪歸屬、守點補波與鎮雷符耐久
  * 內容    : ・先戰後查：地圖上有事件、任務波次、頭目戰、守點，或任何進行中的任務步驟落在這張圖時，不自動出怪；
  *             全部結束約 1 秒後恢復，3 秒後出第一批（跟世界事件同一套規則）。
  *           ・事件場次（B01）：世界事件開始／每格執行期間生出的人物記上場次；結束後（對話講完）淡出退場；
@@ -17,7 +18,10 @@
   /* ======================= 一、先戰後查 ======================= */
   function qBusy(id) { const Q = G.QST; if (!Q || !Q.L) return false; if (Q.hold && Q.hold.step && Q.hold.step.map === id) return true; const qs = G.SAVE.data.qs || {};
     return Q.L.some(q => { const s = qs[q.id]; if (!s || s.done) return false; const st = q.steps && q.steps[s.s]; return !!(st && st.map === id && st.t !== 'goto'); }); }
-  function busy(id) { const c = G.EV && G.EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) return 'ev';
+  /* r3.373.0：第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後要重新進圖才開始生怪 */
+  let FIRST = null; (function hkF() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkF, 60); const e0 = G.STORY.onEnter.bind(G.STORY);
+    G.STORY.onEnter = function (id) { const d = G.D.scenes[id], fl = G.SAVE.data.flags || {}; FIRST = d && d.boss && !fl['boss_' + id] ? id : null; return e0.apply(this, arguments); }; })();
+  function busy(id) { if (FIRST && FIRST === id) return 'first'; const c = G.EV && G.EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) return 'ev';
     if (G.QWAVE && G.QWAVE.on) return 'qw'; const B = G.BOSS; if (B && B.enc && !B.enc.done) return 'boss'; return qBusy(id) ? 'q' : ''; }
   let HELD = null, relT = 0;
   (function hkA(n) { n = n || 0; if (!SC.autoSpawn || !G.EV || !G.QST || !G.NPCLIFE) { if (n < 400) setTimeout(() => hkA(n + 1), 50); return; }
