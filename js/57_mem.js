@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 57_mem.js
- * Version : r3.271.0  (2026-11-30)　小雪的圖集不回收（被回收後先畫舊立繪，畫面上像忽然變小）
+ * Version : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * 舊版    : r3.271.0  (2026-11-30)　小雪的圖集不回收（被回收後先畫舊立繪，畫面上像忽然變小）
  * 舊版    : r3.17.1  (2026-11-14)
  * 變更    : r3.17.1 新增。記憶體回收：手機上長時間換圖後，敵人／路人／頭目的圖集一直累積（實測 14 次換圖約 52 百萬像素、解碼後約 200MB），
  *           手機瀏覽器會直接把頁面收掉（黑屏後回到首頁、沒有錯誤畫面）。改為每次換場後，把進入新場景後沒畫過（或 60 秒內沒畫過）的
@@ -18,7 +19,7 @@
   const px = u => (u.imgs || []).reduce((s, im) => s + (im ? (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) : 0), 0);
   function trim() { const U = A.U, cur = 'w_' + G.WPN.curId(), t = now(); let tot = 0; for (const k in U) tot += px(U[k]); if (tot < BUDGET) return 0;
     const foes = new Set(((G.SC.def && G.SC.def.foes) || []).map(f => 'e_' + f).concat(['e_akaoni']));
-    const L = Object.keys(U).filter(k => /^(e_|n_|b_|w_)/.test(k) && k !== cur && !KEEP.has(k) && !foes.has(k) && U[k].ready && ((U[k].lu || 0) < enterT || t - (U[k].lu || 0) > KEEP_MS)).sort((a, b) => (U[a].lu || 0) - (U[b].lu || 0));
+    const L = Object.keys(U).filter(k => /^(e_|b_|w_)/.test(k) && k !== cur && !KEEP.has(k) && !foes.has(k) && U[k].ready && ((U[k].lu || 0) < enterT || t - (U[k].lu || 0) > KEEP_MS)).sort((a, b) => (U[a].lu || 0) - (U[b].lu || 0));
     let n = 0; for (const k of L) { if (tot < BUDGET) break; tot -= px(U[k]); A.free(k); if (k.startsWith('w_')) A.wpnLRU = A.wpnLRU.filter(x => x !== k); n++; }
     return n; }
   G.MEM = { trim, total: () => { let s = 0; for (const k in A.U) s += px(A.U[k]); return s; } };

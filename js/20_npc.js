@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
+ * Version : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.302.0  (2026-12-01)　NPC 台詞可依城的階段替換（G.NPCOVR）
  * 舊版    : r3.293.1  (2026-12-01)　名牌只對準這個點自己的人（同名優先、其次最近），不再跳到旁邊最高的人頭上
@@ -58,7 +59,7 @@
       if (ch <= 9 && Math.random() < 0.3) want.push([D.TRAVELER[Math.floor(Math.random() * D.TRAVELER.length)], null]); }
     const units = [...new Set(want.map(w => w[0]).filter(u => AM.idx[u]))]; if (!units.length) return;
     AM.used = AM.used.filter(u => !units.includes(u)).concat(units);
-    while (AM.used.length > 14) { const u = AM.used.shift(); if (A.U[u] && !units.includes(u)) A.free(u); }
+    while (AM.used.length > 28) {   /* r3.360.0：14→28，來回走不會一直重載 */ const u = AM.used.shift(); if (A.U[u] && !units.includes(u)) A.free(u); }
     Promise.all(units.map(u => A.load(u).catch(e => console.warn(e)))).then(() => { if (G.SC.id !== id) return; spawnAll(id, want); });
   };
   function spot(rnd, avoid, minGap) {

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.292.0  (2026-12-01)　妖怪來訪的九尾改用人形
  * 舊版    : r3.282.0  (2026-12-01)　第 10 章妖怪村告急進行中，不觸發村內事件
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：妖怪村外敵來襲第 3 波由封務眾帶隊
@@ -99,6 +100,7 @@
   function cfStep() { if (!CF) return; const enc = CF.enc; if (B.enc !== enc) { const f = CF.onEnd; CF = null; f && f(); return; }
     const hp = enc.units.reduce((s, u) => s + Math.max(0, u.hp), 0), mx = enc.units.reduce((s, u) => s + u.hpMax, 0); if (hp > mx * 0.3) return;
     enc.done = true; try { enc.D.finish && enc.D.finish(enc); } catch (e) {} G.E = G.E.filter(e => !enc.units.includes(e)); B.enc = null; B.tg.length = 0; B.zones.length = 0; B.proj.length = 0; B.fx.length = 0;
+    if (G.CLEARFOEFX) G.CLEARFOEFX();   /* r3.360.0：妖怪招式的地面區、投射物、預警一起清（原本留在地上） */
     const f = CF.onEnd; CF = null; f && f(); }
   /* ======================= 事件 ======================= */
   let CUR = null;
@@ -152,7 +154,7 @@
     const L2 = [cdOk('raid') && raid, ramp, find, hunt].filter(Boolean); for (let i = L2.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L2[i], L2[j]] = [L2[j], L2[i]]; }
     for (const fn of L2) if (fn()) break; }
   (function hk() { if (!G.STORY || !G.STORY.onEnter || !G.drawLoot || !G.heroStep) return setTimeout(hk, 60);
-    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (CUR && CUR.k === 'raid' && id !== VIL) { CUR = null; } A = null; CF = null; hidden = [];
+    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (CUR && id !== VIL) { CUR = null; } A = null; CF = null; hidden = []; if (G.CLEARFOEFX) G.CLEARFOEFX();   /* r3.360.0：離開村子時頭目失控事件也一起結束 */
       const w = S().wb2; if (w && w.ally && w.map === id && !w.done) G.STORY.later(160, () => { const r2 = byN(w.ally); if (r2 && SC.id === id) Promise.resolve(B.load(r2[2])).then(() => { if (SC.id === id) ally(r2, H.x - 80, H.y + 10); }); });
       if (id === VIL) G.STORY.later(90, () => { if (SC.id === VIL && !G.DLG.active()) onVillage(); }); return r; };
     const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { allyStep(); cfStep(); const w = S().wb2; if (w && w.ally && w.done && !w._th) { w._th = 1; YV().hwin = w.ally; G.SAVE.markDirty(); dropAlly(); }

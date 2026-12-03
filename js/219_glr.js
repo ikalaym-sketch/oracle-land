@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
+ * 版本    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
  * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
@@ -136,6 +137,9 @@
   const di0 = ctx.drawImage, sv0 = ctx.save, rs0 = ctx.restore, cl0 = ctx.clip, fr0 = ctx.fillRect;
   /* 其他畫布的內容版本號（畫了東西就 +1），給上面判斷要不要重新上傳 */
   const P2 = CanvasRenderingContext2D.prototype; ['fillRect', 'clearRect', 'strokeRect', 'fill', 'stroke', 'drawImage', 'putImageData', 'fillText', 'strokeText'].forEach(k => { const f = P2[k]; P2[k] = function () { if (this !== ctx) { const c = this.canvas; c.__v = (c.__v | 0) + 1; } return f.apply(this, arguments); }; });
+  /* r3.360.0：改畫布寬高會清空內容，也要算成「內容變了」（否則 WebGL 還貼著舊圖，像招式殘留在地上） */
+  ['width', 'height'].forEach(k => { const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k); if (!d || !d.set) return;
+    Object.defineProperty(HTMLCanvasElement.prototype, k, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { this.__v = (this.__v | 0) + 1; d.set.call(this, v); } }); });
   const CS = [0]; let clipN = 0;
   ctx.save = function () { CS.push(clipN); return sv0.call(ctx); };
   ctx.restore = function () { if (CS.length > 1) clipN = CS.pop(); return rs0.call(ctx); };
@@ -143,7 +147,8 @@
   ctx.fillRect = function (x, y, w, h) { if (GLR.frame && w >= G.LW - 1 && h >= G.LH - 1 && x <= 0 && y <= 0 && ctx.fillStyle === '#0d0b10' && ctx.globalAlpha === 1) { const t = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(t); return; } return fr0.call(ctx, x, y, w, h); };
   /* r3.358.0：場景裡的文字（名牌、緩速、標籤…）先畫成小圖快取，再交給 WebGL（前後順序跟角色一致，2D 層更輕） */
   const ft0 = ctx.fillText, st0 = ctx.strokeText, TXC = new Map(), TCV = document.createElement('canvas').getContext('2d');
-  function txt(stroke, t, x, y, mw) { if (!GLR.pass || clipN || mw !== undefined || ctx.filter !== 'none' || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)')) return false;
+  /* r3.360.0：預設關閉——名牌、對話泡泡的底框在 2D 上層，字搬到下層會被底框蓋住；GLR.txt＝1 才啟用 */
+  function txt(stroke, t, x, y, mw) { if (!GLR.txt || !GLR.pass || clipN || mw !== undefined || ctx.filter !== 'none' || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)')) return false;
     const sty = stroke ? ctx.strokeStyle : ctx.fillStyle; if (typeof sty !== 'string') return false; t = String(t); if (!t) return true;
     const op = ctx.globalCompositeOperation; if (op !== 'source-over' && op !== 'lighter') return false;
     const m = ctx.getTransform(), sc = Math.max(0.5, Math.min(4, Math.round(Math.hypot(m.a, m.b) * 4) / 4)), font = ctx.font, lw = stroke ? ctx.lineWidth : 0, key = (stroke ? 's' : 'f') + font + '|' + sty + '|' + lw + '|' + sc + '|' + t;
