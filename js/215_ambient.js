@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
+ * 版本    : r3.338.0  (2026-12-01)　逐張地圖環境設定：199 張各自粒子／霧帶／色調／光影／地面材質（217_mapfx）；新增花瓣粒子、強風、遠雷、腳步與打擊揚塵／水圈
+ * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-03)　天候粒子第二版：每種效果多種造型與動態、陣風、前中後三層景深；設定頁可關閉／調多寡
  * 舊版    : r3.329.0  (2026-12-03)　環境氛圍：天候粒子（依章節／地圖）、前景霧帶，被打擊吹開
  * 說明    : 1. 造型（開場先畫成小圖快取，之後每格只貼圖）：
@@ -50,6 +51,7 @@
       g.beginPath(); g.moveTo(13, 2); g.bezierCurveTo(19, 16, 24, 26, 13, 42); g.bezierCurveTo(2, 26, 7, 16, 13, 2); g.fill(); }));
     return SPR; }
   AX.sprites = sprites;   /* r3.337.0 給首頁借用葉片造型 */
+  AX.glow = (col) => glow(col);
   const GL = {}; function glow(col) { if (GL[col]) return GL[col]; return (GL[col] = mk(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(0.3, `rgba(${col},.55)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); })); }
   /* ---------- 效果種類：每種一個產生器＋一個每格更新＋一個畫法 ---------- */
   const W = () => G.LW, Hh = () => G.LH;
@@ -102,6 +104,7 @@
         if (p.x < -20) p.x = W() + 10; if (p.x > W() + 20) p.x = -10; if (p.y < 10 || p.y > Hh() - 10) p.hd = -p.hd; return false; },
       draw(c, p) { const b = p.bl === 'steady' ? 0.8 : p.bl === 'breath' ? Math.max(0, Math.sin(p.ph * 2)) : (Math.sin(p.ph * 2) > 0.7 || Math.sin(p.ph * 2 + 0.9) > 0.85 ? 1 : 0.08); const g = glow(p.col), s = 12 * p.z;
         for (let i = 0; i < p.tr.length; i += 2) { c.globalAlpha = b * 0.12 * (i + 2) / p.tr.length; c.drawImage(g, p.tr[i] - s * 0.3, p.tr[i + 1] - s * 0.3, s * 0.6, s * 0.6); } c.globalAlpha = b; c.drawImage(g, p.x - s / 2, p.y - s / 2, s, s); }, add: 1 } };
+  AX.E = E;   /* r3.338.0 217_mapfx 加 petal */
   E.maple = Object.assign({}, E.leaf, { n: 20, make(p, init) { E.leaf.make(p, init, true); } });
   /* 地圖設定（同 r3.329.0） */
   const CH = { 1: [['leaf', 'mote'], 0.22], 2: [['leaf', 'dust'], 0.2], 3: [['leaf', 'mote'], 0.25], 4: [['dust', 'leaf'], 0.2], 5: [['ember'], 0.18], 6: [['mote'], 0.5], 7: [['rain'], 0.32],
@@ -113,12 +116,12 @@
   function confOf(id) { if (MAP[id]) return MAP[id]; for (const [re, c] of PRE) if (re.test(id)) return c; const m = G.WORLD && G.WORLD.meta && G.WORLD.meta[id], ch = (m && m.ch) || (/^W_R(\d\d)/.exec(id) || [])[1]; return CH[+ch] || [['dust'], 0.15]; }
   function newP(name, init) { const T = E[name], p = { name, T, z: rnd(0.55, 1.45), ph: rnd(0, 6.28), x: rnd(-20, W() + 20), y: rnd(-20, Hh() + 20), kx: 0, ky: 0 }; T.make(p, init); return p; }
   let lastLv = -1;
-  function setup(id) { AX.sid = id; const c = confOf(id); AX.conf = c; AX.fog = c[1]; AX.list = []; const k = (G.FXK || 1) * lvl(); lastLv = lvl(); AX.gust = null; AX.wind = 0; AX.splash = [];
+  function setup(id) { AX.sid = id; AX.wk = 1; const c = (AX.pick && AX.pick(id)) || confOf(id); AX.conf = c; AX.fog = c[1]; AX.list = []; const k = (G.FXK || 1) * lvl(); lastLv = lvl(); AX.gust = null; AX.wind = 0; AX.splash = [];
     for (const name of c[0]) { const T = E[name]; if (!T) continue; const n = Math.round(T.n * k); for (let i = 0; i < n; i++) AX.list.push(newP(name, true)); } AX.list.sort((a, b) => a.z - b.z); }
   /* 雨的地面水花（圈＋彈起的小水珠） */
   function splash(x, y) { if (AX.splash.length < 24) AX.splash.push({ x, y, t: 0, d: [rnd(-1.2, -0.3), rnd(0.3, 1.2)].map(v => [v, rnd(-2.2, -1.2)]) }); }
   /* 陣風：每 9～16 秒一次 */
-  function windStep() { const g = AX.gust; if (!g) { if (Math.random() < 1 / 700) AX.gust = { t: 0, pow: rnd(1.4, 2.6) * (Math.random() < 0.5 ? -1 : -0.6) }; AX.wind *= 0.98; return; }
+  function windStep() { const g = AX.gust; if (!g) { if (Math.random() < (AX.wk || 1) / 700) AX.gust = { t: 0, pow: rnd(1.4, 2.6) * (AX.wk > 1 ? 1.4 : 1) * (Math.random() < 0.5 ? -1 : -0.6) }; AX.wind = AX.wind * 0.98 - (AX.wk > 1 ? 0.012 : 0); return; }
     g.t++; const q = g.t < 90 ? g.t / 90 : g.t < 210 ? 1 : Math.max(0, 1 - (g.t - 210) / 150); AX.wind = g.pow * q; if (g.t > 360) AX.gust = null; }
   let lcx = null, lcy = null;
   function step() { const id = SC.id; if (id !== AX.sid || lvl() !== lastLv) { setup(id); lcx = null; } if (!AX.list.length && !AX.fog) return; windStep();
