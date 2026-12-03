@@ -1,13 +1,14 @@
 /* ==========================================================================
  * 檔案    : js/214_juice.js
- * 版本    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
+ * 版本    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
+ * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.329.0  (2026-12-03)　打擊感第二輪：分級停頓、順打擊方向的鏡頭震、會心／一閃拉近、慢動作、地面衝擊圈與墨跡、清場與頭目擊破演出
  * 說明    : 1. 每一下依等級（一般／重擊／會心／一閃）補足：命中停頓下限、鏡頭沿打擊方向頂一下（彈簧回正）、拉近（會心 3%、一閃 6%，再彈回）。
  *              同一格打到很多隻只算一次（取最高等級），一閃 0.5 秒內最多觸發一次。
  *           2. 地面：重擊以上在目標腳下擴散一圈衝擊環；會心留一灘墨跡、一閃留一道斜斬墨痕，3 秒後淡掉（畫在角色底下）。
  *           3. 一閃：命中後 0.3 秒慢動作（遊戲以一半速度跑）。
  *           4. 清場：打倒這一波最後一隻妖怪時，慢動作 0.4 秒＋拉近 5%（頭目除外）。
- *           5. 頭目擊破：畫面沿斜線被劈開，兩半滑開露出後面的畫面（0.6 秒）。
+ *           5. 頭目擊破：慢動作 0.5 秒（r3.337.0 拿掉畫面劈開）。
  *           6. 環境粒子（215_ambient）收到 JU.onHit 的位置，會被吹開。
  *           ・只改畫面，不改傷害、判定。設定在 G.JUICE.K，關掉：G.JUICE.on = false。
  * 依賴    : 02_scene（begin／zoom 讀 G.JUICE.ox／oy／zp）、09_main（step 讀 G.slowT）、03_actors（damageOni、drawLoot）、208_dmgnum（G.NUMS 的 crit／_kl 標記）
@@ -61,15 +62,7 @@
   function onKill(e) { const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return; if (e.bb || e.boss) { if (!e._jsp) { e._jsp = 1; splitScreen(); } return; }
     const left = G.E.some(o => o !== e && o.st !== 'dead' && o.hp > 0 && !(o.delay > 0) && !o.doll && !o.ysm);
     if (!left && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { G.slowT = Math.max(G.slowT, JU.K.slowClear); JU.zT = Math.max(JU.zT, JU.K.clearZoom); } }
-  let SPL = null;
-  function splitScreen() { SPL = { t: 0, snap: null, ang: 0.38 + Math.random() * 0.2 }; G.slowT = Math.max(G.slowT, 30); }
-  function drawSplit() { const s = SPL; if (!s) return; const ctx = G.ctx, W = G.LW, Hh = G.LH;
-    if (!s.snap) { try { const c = document.createElement('canvas'); c.width = G.cv.width; c.height = G.cv.height; c.getContext('2d').drawImage(G.cv, 0, 0); s.snap = c; } catch (x) { SPL = null; return; } }
-    s.t++; const q = s.t / 40; if (q >= 1) { SPL = null; return; } const e = 1 - Math.pow(1 - q, 3), L = Math.hypot(W, Hh) * 1.2, d = e * Hh * 0.16, sl = e * W * 0.06;
-    for (const sg of [-1, 1]) { ctx.save(); ctx.globalAlpha = 1 - Math.max(0, q - 0.45) / 0.55; ctx.translate(W / 2, Hh / 2); ctx.rotate(s.ang); ctx.beginPath(); ctx.rect(-L, sg < 0 ? -L : 0, 2 * L, L); ctx.clip(); ctx.translate(sg * sl, sg * d); ctx.rotate(-s.ang); ctx.translate(-W / 2, -Hh / 2); ctx.drawImage(s.snap, 0, 0, W, Hh); ctx.restore(); }
-    ctx.save(); ctx.translate(W / 2, Hh / 2); ctx.rotate(s.ang); ctx.globalAlpha = Math.max(0, 1 - q * 2.2); ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 16; ctx.fillStyle = '#fffaf0';
-    ctx.beginPath(); ctx.moveTo(-L / 2, 0); ctx.quadraticCurveTo(0, -5, L / 2, 0); ctx.quadraticCurveTo(0, 2, -L / 2, 0); ctx.fill(); ctx.restore(); }
-  /* 世界畫完、介面畫之前：頭目擊破的劈開 */
-  (function hkW() { if (!G.drawWorld) return setTimeout(hkW, 60); const w0 = G.drawWorld; G.drawWorld = function () { const r = w0.apply(this, arguments); if (SPL) try { drawSplit(); } catch (x) { SPL = null; } return r; }; })();
-  (function hkE() { if (!SC.enter) return setTimeout(hkE, 60); const e0 = SC.enter; SC.enter = function () { GR.length = 0; SPL = null; G.slowT = 0; JU.zp = JU.zT = 0; return e0.apply(this, arguments); }; })();
+  /* r3.337.0：頭目擊破不再劈開畫面，只留慢動作 0.5 秒 */
+  function splitScreen() { G.slowT = Math.max(G.slowT, 30); }
+  (function hkE() { if (!SC.enter) return setTimeout(hkE, 60); const e0 = SC.enter; SC.enter = function () { GR.length = 0; G.slowT = 0; JU.zp = JU.zT = 0; return e0.apply(this, arguments); }; })();
 })();

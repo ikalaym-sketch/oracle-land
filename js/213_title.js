@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
+ * 版本    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
+ * 舊版    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
  * 舊版    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
@@ -8,7 +9,9 @@
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
- *              點下去閃白一下、濺墨點；進遊戲的按鈕先播刀光斜斬（0.4 秒）再進場。
+ *              點下去閃一下並迸出金色光點；進遊戲淡出 0.3 秒（r3.337.0 拿掉斬切轉場）。
+ *           6. 粒子（r3.337.0）：光點遠中近三層＋亂流＋偶爾十字閃、失焦光斑 5 顆、葉片 8 片（借 215 天候的葉形，翻面／螺旋／鐘擺）、
+ *              左上光束 3 道呼吸、每 8～13 秒一陣風；數量跟設定「天候效果」與畫質走（關＝不畫）。
  *           4. 手機、平板都照畫面寬高擺：畫面高固定 390，寬度 520（平板 4:3）～900 以上（手機），窄畫面標題縮小。
  *           5. 給 09_main 呼叫：G.HOME.bg()、G.HOME.head(lx)、G.HOME.btn(b)、G.HOME.press(b)、G.HOME.go(fn)、G.HOME.fg()、G.HOME.icon(b)。
  * 依賴    : 00_core（G.ctx、G.txt、G.LW／LH、G.IMG）、01_assets（G.ASSET.img）、09_main（首頁按鈕）
@@ -53,21 +56,49 @@
   /* ---------- 雲霧、光點、紅葉（固定亂數，畫面大小變了也照比例） ---------- */
   const rs = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
   const MIST = [0, 1, 2].map(L => Array.from({ length: L === 2 ? 4 : 5 }, (_, i) => ({ x: rs(i, L + 1), y: L === 0 ? 0.5 + rs(i, 7) * 0.08 : L === 1 ? 0.6 + rs(i, 9) * 0.1 : 0.86 + rs(i, 11) * 0.08, w: (L === 2 ? 1.1 : 0.7) + rs(i, 13) * 0.4, sp: [0.006, 0.012, 0.022][L], a: [0.42, 0.34, 0.3][L], k: rs(i, 5) < 0.5 ? 'smoke_d' : 'smoke_r', fx: rs(i, 17) < 0.5 })));
-  const MOTE = Array.from({ length: 26 }, (_, i) => ({ x: rs(i, 21), y: rs(i, 23), s: 1 + rs(i, 25) * 2.2, sp: 0.012 + rs(i, 27) * 0.02, ph: rs(i, 29) * 6.28 }));
-  const LEAF = Array.from({ length: 3 }, (_, i) => ({ x: rs(i, 31), y: rs(i, 33), sp: 0.03 + rs(i, 35) * 0.02, ph: rs(i, 37) * 6.28, c: ['#c4472a', '#d9762e', '#a8321f'][i] }));
+  /* r3.337.0 首頁粒子第二版：光點三層景深＋亂流＋十字閃、失焦光斑、葉片（借天候造型）翻面螺旋、左上光束呼吸、陣風、按鈕迸光 */
+  const amb = () => { const D = G.SAVE && G.SAVE.data, v = D && D.amb !== undefined ? D.amb : 2; return ([0, 0.5, 1, 1.5][v] || 0) * (G.FXK || 1); };
+  const rr = (a, b) => a + Math.random() * (b - a);
+  const HP = { mote: [], leaf: [], bokeh: [], burst: [], wind: 0, gust: null, gT: rr(5, 9), lt: 0, k: -1, lastPress: 0 };
+  function hpInit() { const k = amb(); HP.k = k; HP.mote.length = HP.leaf.length = HP.bokeh.length = 0;
+    for (let i = 0; i < Math.round(46 * k); i++) HP.mote.push(newMote(true));
+    for (let i = 0; i < Math.round(8 * k); i++) HP.leaf.push(newLeaf(true));
+    for (let i = 0; i < Math.round(5 * Math.min(1, k)); i++) HP.bokeh.push({ x: Math.random(), y: rr(0.15, 0.95), r: rr(16, 38), a: rr(0.06, 0.14), vx: rr(-0.004, 0.004), vy: rr(-0.006, -0.002), ph: rr(0, 6.28), col: Math.random() < 0.7 ? '255,214,150' : '255,170,110' }); }
+  function newMote(init) { const z = [0.45, 0.7, 1][Math.floor(Math.random() * 3)]; return { x: Math.random(), y: init ? Math.random() : rr(1.02, 1.12), z, s: rr(1.2, 2.6) * z, vy: rr(0.018, 0.04) * z, ph: rr(0, 6.28), f: rr(0.6, 1.6), tw: rr(1.5, 4), fl: 0, c: Math.random() < 0.8 ? 0 : 1 }; }
+  function newLeaf(init) { const z = [0.55, 0.8, 1.1][Math.floor(Math.random() * 3)]; return { x: init ? Math.random() : rr(0.95, 1.15), y: init ? rr(-0.1, 0.9) : rr(-0.2, 0.3), z, vx: -rr(0.03, 0.06) * z, vy: rr(0.035, 0.07) * z, rot: rr(0, 6.28), ph: rr(0, 6.28), fs: rr(1.2, 2.4), mode: ['flutter', 'spiral', 'glide', 'flutter'][Math.floor(Math.random() * 4)], im: Math.floor(Math.random() * 100) }; }
+  function hpStep(dt) { if (HP.k !== amb()) hpInit();
+    HP.gT -= dt; if (!HP.gust && HP.gT <= 0) { HP.gust = { t: 0, p: -rr(0.6, 1.1) }; }
+    if (HP.gust) { const g = HP.gust; g.t += dt; const q = g.t < 1.2 ? g.t / 1.2 : g.t < 2.6 ? 1 : Math.max(0, 1 - (g.t - 2.6) / 2); HP.wind = g.p * q; if (g.t > 4.6) { HP.gust = null; HP.gT = rr(8, 13); } } else HP.wind *= 0.98;
+    for (const m of HP.mote) { m.y -= m.vy * dt; m.x += (Math.sin(m.ph + now() * m.f) * 0.004 + HP.wind * 0.02) * m.z * dt * 6; if (m.fl > 0) m.fl -= dt; else if (Math.random() < dt * 0.06 * m.z) m.fl = 0.35; if (m.y < -0.08 || m.x < -0.1 || m.x > 1.1) Object.assign(m, newMote(false), { x: Math.random() }); }
+    for (const l of HP.leaf) { l.ph += dt * l.fs; let dx = l.vx + HP.wind * 0.09 * l.z, dy = l.vy;
+      if (l.mode === 'flutter') dx += Math.sin(l.ph * 2) * 0.03; else if (l.mode === 'spiral') { dx += Math.cos(l.ph * 3) * 0.05; dy += Math.sin(l.ph * 3) * 0.015; } else { const sw = Math.sin(l.ph); dx += sw * 0.05; dy *= 0.55 + Math.abs(sw) * 0.5; }
+      l.x += dx * dt; l.y += dy * dt; l.rot += dt * (l.mode === 'spiral' ? 2.6 : 1.2) * (1 + Math.abs(HP.wind)); if (l.y > 1.1 || l.x < -0.12) Object.assign(l, newLeaf(false)); }
+    for (const b of HP.bokeh) { b.x += (b.vx + HP.wind * 0.004) * dt; b.y += b.vy * dt; if (b.y < -0.1) b.y = 1.1; if (b.x < -0.1) b.x = 1.1; if (b.x > 1.1) b.x = -0.1; }
+    for (let i = HP.burst.length - 1; i >= 0; i--) { const p = HP.burst[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.vx *= 0.96; if (p.t > p.life) HP.burst.splice(i, 1); }
+    if (TT.press && TT.press.t !== HP.lastPress) { HP.lastPress = TT.press.t; const b = TT.press.b; if (b) for (let i = 0; i < 16; i++) { const a = rr(-Math.PI, 0), v = rr(60, 170); HP.burst.push({ x: b.x + b.w / 2 + rr(-b.w * 0.3, b.w * 0.3), y: b.y + b.h / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: rr(0.5, 0.9), s: rr(2, 4) }); } } }
+  let RAY = null; function rays() { const W = G.LW, Hh = G.LH, k = amb(); if (!k) return; if (!RAY || RAY.w !== W) { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(255,220,160,0)'); gr.addColorStop(0.5, 'rgba(255,220,160,1)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+      const g2 = g.createLinearGradient(0, 0, 0, 256); g.globalCompositeOperation = 'destination-in'; g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = g2; g.fillRect(0, 0, 64, 256); RAY = { c, w: W }; }
+    const t = now(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) { const a = (0.11 + 0.06 * Math.sin(t * 0.35 + i * 2.1)) * Math.min(1, k + 0.3); ctx.save(); ctx.globalAlpha = a; ctx.translate(W * (0.08 + i * 0.14) + Math.sin(t * 0.1 + i) * 8, -Hh * 0.08); ctx.rotate(-0.52); ctx.drawImage(RAY.c, -W * (0.035 + i * 0.012), 0, W * (0.07 + i * 0.025), Hh * 1.25); ctx.restore(); }
+    ctx.restore(); }
   let GLOW = null; function glow() { if (GLOW) return GLOW; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,236,180,1)'); gr.addColorStop(0.35, 'rgba(255,214,140,.55)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return (GLOW = c); }
   function mist(L) { if (!A) return; const W = G.LW, Hh = G.LH, t = now(); for (const m of MIST[L]) { const w = W * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W + w) - w / 2, y = Hh * m.y + Math.sin(t * 0.3 + m.x * 9) * 4; spr(m.k, x, y, w, { col: '#f4f1ea', a: m.a, h: w * 0.32, fx: m.fx }); } }
   /* 背景：慢慢放大縮小（8 秒一輪、約 2%），裁切照畫面比例 */
   TT.bg = function () { const im = G.IMG.title_bg || G.IMG.W_R01_04; if (!im) return; const t = now(), z = 1 + 0.012 + Math.sin(t * Math.PI / 4) * 0.012, s = Math.max(G.LW / im.width, G.LH / im.height) * z, w = im.width * s, h = im.height * s;
-    TT._bg = { s, w, h, ox: (G.LW - w) / 2, oy: (G.LH - h) / 2 }; ctx.drawImage(im, TT._bg.ox, TT._bg.oy, w, h); G.veil && G.veil(0.24); mist(0); mist(1); };
-  TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(); try { drawActors(); } catch (x) {} mist(2); const g = glow(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const PT = hload('parts'); let mi = 0;
-    for (const p of MOTE) { const y = ((p.y - t * p.sp) % 1 + 1) % 1, x = p.x * W + Math.sin(t * 0.6 + p.ph) * 14, a = sm(Math.sin(y * Math.PI) * (0.6 + 0.4 * Math.sin(t * 2 + p.ph)), 0, 1) * 0.75, s = p.s * 6; ctx.globalAlpha = a;
-      if (PT) { const c = (mi++) % 4; ctx.drawImage(PT, c * 128, 128, 128, 128, x - s, (y * 1.1 - 0.05) * Hh - s, s * 2, s * 2); } else ctx.drawImage(g, x - s / 2, (y * 1.1 - 0.05) * Hh - s / 2, s, s); }
-    ctx.restore(); ctx.save(); for (const l of LEAF) { const q = ((t * l.sp + l.ph) % 1.6) / 1.6, x = W * (1.05 - q * 1.2) + Math.sin(t * 1.3 + l.ph) * 20, y = Hh * (l.y * 0.4 + q * 0.8); if (q > 0.98) continue;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.7 + l.ph); ctx.scale(1, 0.55 + 0.45 * Math.sin(t * 3 + l.ph)); ctx.globalAlpha = 0.85 * sm(Math.sin(q * Math.PI) * 2, 0, 1);
-      if (PT) { const c = LEAF.indexOf(l) % 4; ctx.drawImage(PT, c * 128, 0, 128, 128, -11, -11, 22, 22); } else { ctx.fillStyle = l.c; ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, -2, 0, 6); ctx.quadraticCurveTo(-5, -2, 0, -6); ctx.fill(); } ctx.restore(); } ctx.restore();
-    try { vignette(); } catch (x) {}
+    TT._bg = { s, w, h, ox: (G.LW - w) / 2, oy: (G.LH - h) / 2 }; ctx.drawImage(im, TT._bg.ox, TT._bg.oy, w, h); G.veil && G.veil(0.24); mist(0); mist(1); try { rays(); } catch (x) {} };
+  TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(), dt = Math.min(0.05, Math.max(0, t - (HP.lt || t))); HP.lt = t; try { hpStep(dt); } catch (x) {}
+    try { drawActors(); } catch (x) {} mist(2); const g = glow(), PT = hload('parts'), S = G.AMBX && G.AMBX.sprites ? G.AMBX.sprites() : null;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const b of HP.bokeh) { ctx.globalAlpha = b.a * (0.75 + 0.25 * Math.sin(t * 0.8 + b.ph)); const r = b.r * (1 + 0.06 * Math.sin(t * 0.5 + b.ph)); ctx.drawImage(g, b.x * W - r, b.y * Hh - r, r * 2, r * 2); }
+    let mi = 0; for (const m of HP.mote) { const a = Math.min(1, Math.sin(Math.min(1, Math.max(0, m.y)) * Math.PI) * 1.4) * (0.45 + 0.55 * Math.abs(Math.sin(t * m.tw + m.ph))) * (0.35 + m.z * 0.6), x = m.x * W, y = m.y * Hh, s = m.s * 5;
+      ctx.globalAlpha = a; if (PT && m.z > 0.5) { const c = (mi++) % 4; ctx.drawImage(PT, c * 128, 128, 128, 128, x - s, y - s, s * 2, s * 2); } else ctx.drawImage(g, x - s * 0.7, y - s * 0.7, s * 1.4, s * 1.4);
+      if (m.fl > 0) { const q = m.fl / 0.35, L = 10 * m.z * q; ctx.globalAlpha = q * 0.8; ctx.fillStyle = 'rgba(255,236,190,1)'; ctx.fillRect(x - L, y - 0.6, L * 2, 1.2); ctx.fillRect(x - 0.6, y - L, 1.2, L * 2); } }
+    for (const p of HP.burst) { const q = p.t / p.life; ctx.globalAlpha = (1 - q) * 0.95; const s = p.s * (1 - q * 0.5) * 3; ctx.drawImage(g, p.x - s, p.y - s, s * 2, s * 2); }
+    ctx.restore(); ctx.save();
+    for (const l of HP.leaf) { const x = l.x * W, y = l.y * Hh; if (y < -30) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(l.rot); ctx.scale(Math.cos(l.ph * 1.6) * 1.15 * l.z, (0.75 + 0.25 * Math.sin(l.ph)) * 1.25 * l.z); ctx.globalAlpha = 0.9;
+      const im = S ? (l.im % 3 ? S.maple : S.leaf)[l.im % (l.im % 3 ? S.maple.length : S.leaf.length)] : null;
+      if (im) ctx.drawImage(im, -im.width / 2, -im.height / 2); else if (PT) ctx.drawImage(PT, (l.im % 4) * 128, 0, 128, 128, -11, -11, 22, 22); ctx.restore(); }
+    ctx.restore(); try { vignette(); } catch (x) {}
   };
   TT.over = function () { if (TT.goT) drawGo(); };
   TT.vig = vignette;
@@ -108,16 +139,9 @@
   /* 全螢幕：家紋圖示（四角往外的括號＋細圓） */
   TT.icon = function (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1, IC = htint('icons', '#e3c27a'); if (IC) { const q = ICO[1], w = r * 2.1; ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.5)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.drawImage(IC, q[0], q[1], q[2], q[3], cx - w / 2, cy - w * q[3] / q[2] / 2, w, w * q[3] / q[2]); ctx.restore(); return; } ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.stroke();
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
-  TT.hit = (b) => { TT.press = { n: b.n, t: now() }; };
-  /* ---------- 進遊戲：刀光斜斬，0.4 秒後進場 ---------- */
-  TT.go = function (fn) { if (TT.goT) return; TT.goT = now(); TT.goFn = fn; if (!A) { TT.goT = 0; fn(); return; } try { const c = TT.snap || (TT.snap = document.createElement('canvas')); c.width = G.cv.width; c.height = G.cv.height; c.getContext('2d').drawImage(G.cv, 0, 0); } catch (x) { TT.snap = null; } };
-  /* r3.327.0：刀光掃過後，整個畫面沿刀路裂成兩半往兩邊滑開，切口亮白金光，後面是墨色，最後淡出進場 */
-  function drawGo() { const q = (now() - TT.goT) / 0.6, W = G.LW, Hh = G.LH; if (q >= 1) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; if (f) f(); return; }
-    const e = sm(q / 0.25, 0, 1), L = Math.hypot(W, Hh) * 1.15, ang = 0.42, sp = sm((q - 0.25) / 0.75, 0, 1), d = (1 - Math.pow(1 - sp, 3)) * Hh * 0.22, slide = sp * sp * W * 0.12;
-    if (sp > 0 && TT.snap) { ctx.save(); ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, W, Hh);
-      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(W / 2, Hh / 2); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-L, sg < 0 ? -L : 0, 2 * L, L); ctx.clip(); ctx.translate(sg * slide, sg * d); ctx.rotate(sg * 0.02 * sp); ctx.rotate(-ang); ctx.translate(-W / 2, -Hh / 2); ctx.drawImage(TT.snap, 0, 0, W, Hh);
-        ctx.restore(); }
-      ctx.translate(W / 2, Hh / 2); ctx.rotate(ang); ctx.globalAlpha = 1 - sp; ctx.shadowColor = '#ffd98a'; ctx.shadowBlur = 14; ctx.fillStyle = '#fffaf0'; ctx.fillRect(-L, -2, 2 * L, 4); ctx.restore(); }
-    ctx.save(); ctx.translate(W / 2, Hh / 2); ctx.rotate(ang); ctx.globalAlpha = 1 - sp; spr('slash', -L / 2 + (L * e) / 2, 0, L * e, { col: '#fffaf0', h: 60, rot: -0.25 }); spr('slash', -L / 2 + (L * e) / 2, 2, L * e, { col: '#d9a441', h: 30, a: 0.6, rot: -0.25 }); ctx.restore();
-    if (q > 0.75) { ctx.save(); ctx.globalAlpha = (q - 0.75) / 0.25; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, W, Hh); ctx.restore(); } }
+  TT.hit = (b) => { TT.press = { n: b.n, t: now(), b }; };
+  /* ---------- 進遊戲：r3.337.0 拿掉斬切轉場，改成 0.3 秒淡出 ---------- */
+  TT.go = function (fn) { if (TT.goT) return; TT.goT = now(); TT.goFn = fn; };
+  function drawGo() { const q = (now() - TT.goT) / 0.3; if (q >= 1) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; if (f) f(); return; }
+    ctx.save(); ctx.globalAlpha = q * q; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); }
 })();

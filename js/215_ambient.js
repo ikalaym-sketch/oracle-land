@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.330.0  (2026-12-03)　天候粒子第二版：每種效果多種造型與動態、陣風、前中後三層景深；設定頁可關閉／調多寡
+ * 版本    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
+ * 舊版    : r3.330.0  (2026-12-03)　天候粒子第二版：每種效果多種造型與動態、陣風、前中後三層景深；設定頁可關閉／調多寡
  * 舊版    : r3.329.0  (2026-12-03)　環境氛圍：天候粒子（依章節／地圖）、前景霧帶，被打擊吹開
  * 說明    : 1. 造型（開場先畫成小圖快取，之後每格只貼圖）：
  *              落葉 4 種葉形×4 色（有葉脈、亮邊）、紅葉 5 裂／7 裂×4 色、落灰 6 種碎片（部分帶餘燼紅邊）、
@@ -48,6 +49,7 @@
     SPR.flame = ['130,190,255', '120,235,210', '190,140,255'].map(col => mk(26, 44, (g, w, h) => { const gr = g.createRadialGradient(13, 30, 1, 13, 26, 18); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, `rgba(${col},.95)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr;
       g.beginPath(); g.moveTo(13, 2); g.bezierCurveTo(19, 16, 24, 26, 13, 42); g.bezierCurveTo(2, 26, 7, 16, 13, 2); g.fill(); }));
     return SPR; }
+  AX.sprites = sprites;   /* r3.337.0 給首頁借用葉片造型 */
   const GL = {}; function glow(col) { if (GL[col]) return GL[col]; return (GL[col] = mk(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(0.3, `rgba(${col},.55)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); })); }
   /* ---------- 效果種類：每種一個產生器＋一個每格更新＋一個畫法 ---------- */
   const W = () => G.LW, Hh = () => G.LH;
