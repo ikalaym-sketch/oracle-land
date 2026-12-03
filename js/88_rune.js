@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.356.0  (2026-12-01)　汐音各動作大小統一（撥弦／療癒等動作原本差 ±12%，招式中忽大忽小）；勾玉輪改繞腰胸、縮小、轉到身後變淡；式神與天照在安全區、城鎮、選單中不出現
+ * Version : r3.357.0  (2026-12-01)　紙狐靈紋改成九尾狐火（狐火靈）：腰高飄浮跟隨、撲咬時拖焰衝向敵人
+ * 舊版    : r3.356.0  (2026-12-01)　汐音各動作大小統一（撥弦／療癒等動作原本差 ±12%，招式中忽大忽小）；勾玉輪改繞腰胸、縮小、轉到身後變淡；式神與天照在安全區、城鎮、選單中不出現
  * 舊版    : r3.348.0  (2026-12-03)　八咫鏡改胴：天照改成三神器同時裝備
  * 舊版    : r3.293.3  (2026-12-01)　隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時出現，敵人清光 3 秒後收回；對話、過場不畫
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：冰凍／冰霜改由 172 畫手繪素材（素材未載好時維持原畫法）；染色快取 80→200
@@ -54,7 +55,7 @@
     un: { n: '穿雲', c: '#e8f4ff', d: '弓、鐵砲每 5 次命中射出追蹤箭 80%', cd: 0 },
     kon: { n: '吸魂', c: '#c8a8ff', d: '擊殺時回復最大血量 3%', cd: 0.5 },
     tsuru: { n: '紙鶴', c: '#f4efe0', d: '3 隻紙鶴環繞，每 1.2 秒啄擊 35%', cd: 0 },
-    kitsu: { n: '紙狐', c: '#ffd9a0', d: '1 隻紙狐跟隨，每 1.5 秒撲咬 70%', cd: 0 },
+    kitsu: { n: '狐火靈', c: '#ffd9a0', d: '1 團九尾狐火跟隨，每 1.5 秒撲咬 70%', cd: 0 },
     mi: { n: '紙人替身', c: '#f0e6d8', d: '受到致命傷時免死一次，留 1 點血', cd: 90 },
     goho: { n: '護法童子', c: '#ffe6a0', d: '血量低於 50% 時張開護盾，6 秒減傷 50%', cd: 30 },
     en: { n: '燃燒', c: '#ff9a60', d: '命中 20% 點燃：每秒 20%，4 秒，最多 3 層', cd: 0 },
@@ -294,7 +295,7 @@
   const PET = { crane: [], fox: null, mag: [], ball: [], ballT: 0 }; G.RUNE.PET = PET;
   /* r3.197.0：身上帶著的靈紋／套裝／神器用到的手繪素材先備好（每半秒檢查一次，已載入的不會重讀） */
   function afxPre() { const L = []; if (lvOf('kaze')) L.push('lv_windslash'); if (lvOf('zan')) L.push('b_yoshitsune'); if (lvOf('shin')) L.push('b_ezo'); if (lvOf('rai') || ON.set.thunder || ON.set.onibi) L.push('b_izanami'); if (lvOf('den')) L.push('b_raiju'); if (lvOf('un')) L.push('p_hayate_fx'); if (lvOf('hyo')) L.push('p_shion_fx');
-    if (ON.jg.akaorochi) L.push('b_mb_akaorochi'); if (ON.set.tide) L.push('b_kappa'); if (ON.set.foxfire) L.push('b_kyubi'); if (ON.set.mirror || ON.jg.komakin || ON.jg.kinhannya) L.push('b_mb_komakin'); if (lvOf('ha')) L.push('b_oni'); if (ON.set.wind) L.push('b_susanoo'); if (lvOf('ikari')) L.push('b_raiju'); if (lvOf('hyo')) L.push('fx_common'); AFX.pre(L); }
+    if (ON.jg.akaorochi) L.push('b_mb_akaorochi'); if (ON.set.tide) L.push('b_kappa'); if (ON.set.foxfire || lvOf('kitsu')) L.push('b_kyubi'); if (ON.set.mirror || ON.jg.komakin || ON.jg.kinhannya) L.push('b_mb_komakin'); if (lvOf('ha')) L.push('b_oni'); if (ON.set.wind) L.push('b_susanoo'); if (lvOf('ikari')) L.push('b_raiju'); if (lvOf('hyo')) L.push('fx_common'); AFX.pre(L); }
   /* r3.293.3：隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時叫出來：附近有敵人才出現，敵人清光 3 秒後收回；對話、過場時不出現 */
   let lastF = -1e9;
   function petsOn() { const d = G.SC.def; if (G.mode !== 'play' || (G.DLG && G.DLG.active && G.DLG.active()) || G.SC.trans || (d && (d.safe || d.hub || d.town)) || (G.MENU && G.MENU.open)) return false;   /* r3.356.0：安全區、城鎮、選單中一律不出 */
@@ -363,7 +364,10 @@
         if (o.t % 40 < 20) sp('fx_hikagami', 0, H.x + H.face * hz * 0.5, H.y - hz * 0.2, 0.8, { add: 1, a: 0.5 * a }); } }
     const petHide = !!(G.DLG && G.DLG.active && G.DLG.active()) || !!G.SC.trans;   /* r3.293.3：對話、過場時不畫隨身式神 */
     for (const c of petHide ? [] : PET.crane) sp('shiki_crane', Math.floor(G.t / 6) % 4, c.x, c.y, 0.9, { flip: (c.st ? (c.tg && c.tg.x < c.x) : Math.sin(c.a) > 0) });
-    if (!petHide && PET.fox) sp('shiki_fox', PET.fox.st ? 4 + Math.floor(G.t / 5) % 4 : Math.floor(G.t / 8) % 4, PET.fox.x, PET.fox.y, 0.55, { flip: PET.fox.f < 0 });
+    /* r3.356.0：紙狐外觀改成九尾的手繪狐火（腰高飄浮、撲咬時拖焰衝過去）；圖沒載好時才用舊紙狐 */
+    if (!petHide && PET.fox) { const fx = PET.fox, k = HH() * S(fx.y), fy = fx.y - k * 0.45 + Math.sin(G.t * 0.09) * k * 0.06, dx = fx.x - (fx.px === undefined ? fx.x : fx.px); fx.px = fx.x;
+      const ang = fx.st ? Math.min(0.5, Math.max(-0.5, (fx.y - (fx.py === undefined ? fx.y : fx.py)) * 0.05)) : 0; fx.py = fx.y;
+      if (!AFX.fr('b_kyubi', 'kyubi_fox_fire', 1 + Math.floor(G.t / 4) % 2, fx.x, fy, { size: k * (fx.st ? 1.15 : 0.9), by: 'w', ang, flip: (fx.st ? dx || fx.f : fx.f) < 0, a: 0.95 })) sp('shiki_fox', fx.st ? 4 + Math.floor(G.t / 5) % 4 : Math.floor(G.t / 8) % 4, fx.x, fx.y, 0.55, { flip: fx.f < 0 }); }
     for (const m of petHide ? [] : PET.mag) sp('fx_magatama', 0, H.x + Math.cos(m.a) * hz * 0.9, H.y - hz * 0.4 + Math.sin(m.a) * hz * 0.18, 0.7, { add: 1, a: Math.sin(m.a) < 0 ? 0.55 : 1 });   /* r3.356.0：勾玉輪改繞腰胸高度（原本在頭頂高度遮臉）、縮小；轉到身後時變淡 */
     for (const b of petHide ? [] : PET.ball) { if (AFX.fr('b_susanoo', 'fx_wind_gather', 1 + Math.floor((G.t + (b.i || 0) * 3) / 5) % 2, b.x, b.y, { size: hz * 1.05, flip: Math.sin(b.a) < 0 })) continue;   /* r3.199.0：風球＝須佐之男的手繪旋風 */
       if (true) continue;   /* r3.231.0：圖還沒載好時不畫（原本的白色光球拿掉） */
