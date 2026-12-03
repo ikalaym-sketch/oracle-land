@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
+ * Version : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
+ * 舊版    : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：採買委託改成跟店家說話時直接買，買到就完成（不再在地上放圈、也不用回告示牌交付）；第一章不出採買；舊存檔自動轉換
  * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：送東西的委託改成「到店舖買，帶回告示牌」
@@ -93,9 +94,13 @@
   /* r3.339.0：依地圖換正面手繪看板（城南＝高札場、聚落＝茅草木板）；沒載到就退回舊圖 */
   const SIGNM = { hub_city: 'board_city', W_R01_01: 'board_village' }, SIGNI = {};
   for (const id in SIGNM) { const im = new Image(); im.src = 'a/' + SIGNM[id] + '.webp?v=' + G.VER; SIGNI[id] = im; }
-  G.SIGN = function (x, y, hk) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; const c = G.ctx, h = G.HERO_H * (hk || 1.6) * SC.depth(y), w = h * im.naturalWidth / im.naturalHeight;
+  /* r3.348.0：看板改成跟人物一起依深度排序畫（G.OCC），不再被後方的人、前景屋簷蓋住或蓋到別人；bang＝頭上「！」高度（人高倍數） */
+  const SQ = []; G.SIGN = function (x, y, hk, bang) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; if (SQ.length < 4) SQ.push({ x, y, hk, bang }); return true; };
+  const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); for (const q of SQ) L.push({ y: q.y, oc: { sgn: q } }); SQ.length = 0; };
+  const od0 = G.OCC.draw; G.OCC.draw = function (o) { if (o && o.sgn) { const q = o.sgn; signDraw(q.x, q.y, q.hk); if (q.bang) { const a = 0.6 + 0.4 * Math.sin(G.t * 0.12); G.txt('！', q.x, q.y - G.HERO_H * q.bang * SC.depth(q.y), 18, `rgba(255,214,110,${a})`, 'center', G.FONT_S, 900); } return; } return od0.call(this, o); };
+  function signDraw(x, y, hk) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return; const c = G.ctx, h = G.HERO_H * (hk || 1.6) * SC.depth(y), w = h * im.naturalWidth / im.naturalHeight;
     c.save(); c.translate(x + w * 0.1, y); c.scale(1, 0.22); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.6); g.addColorStop(0, 'rgba(25,16,8,.5)'); g.addColorStop(0.6, 'rgba(25,16,8,.25)'); g.addColorStop(1, 'rgba(25,16,8,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * 0.6, 0, 6.283); c.fill(); c.restore();
-    c.drawImage(im, x - w / 2, y - (im === SIGN ? h * 0.985 : h), w, h); return true; };
+    c.drawImage(im, x - w / 2, y - (im === SIGN ? h * 0.985 : h), w, h); }
   function spot() { const o = POS[SC.id]; if (!o) return null; return (SC.snap && SC.snap(o[0], o[1], 'open', 160)) || o; }
   /* r3.167.0：公告板改成全畫面木板＋和紙委託籤（行旅繪圖同款），取代原本一長串對話選項 */
   const M = G.MENU, ctx = G.ctx, C = G.C, PAPER = '#efe4cb', PAPER2 = '#dccdab', INK = '#2a1d16', INK2 = '#5b4636', SHU = '#b8322a', GOLD = C.gold;
@@ -149,7 +154,7 @@
   function padOf(U, f) { if (f._pad !== undefined) return f._pad; f._pad = 0; try { const im = U.imgs[f[7] || 0], c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
       const d = g.getImageData(0, 0, f[2], f[3]).data; let bot = f[3] - 1; outer: for (; bot > 0; bot--) for (let x = 0; x < f[2]; x++) if (d[(bot * f[2] + x) * 4 + 3] > 40) break outer; f._pad = Math.max(0, f[5] - bot - 1); } catch (x) { f._pad = 0; } return f._pad; }
   const dm0 = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { const m = HUB.marks && HUB.marks.find(k => k.id === 'board'), ctx = G.ctx;
-    if (m && G.SIGN(m.x, m.y, 1.6)) { if (BD().offer.length) { const a = 0.6 + 0.4 * Math.sin(G.t * 0.12); G.txt('！', m.x, m.y - G.HERO_H * 1.75 * SC.depth(m.y), 18, `rgba(255,214,110,${a})`, 'center', G.FONT_S, 900); } }
+    if (m && G.SIGN(m.x, m.y, 1.6, BD().offer.length ? 2.3 : 0)) { m.lh = 1.72; }
     else if (m && BU && BU.act.sign_village_idle) { const f = BU.act.sign_village_idle.f[0], sc = 70 * SC.depth(m.y) / f[3], pad = padOf(BU, f) * sc;   // r3.104.2：圖下緣的透明邊補回來（不再懸空）；影子改柔邊、貼住柱腳
       ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, 0.26); const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, f[2] * sc * 0.42); sg.addColorStop(0, 'rgba(25,16,8,.55)'); sg.addColorStop(0.6, 'rgba(25,16,8,.3)'); sg.addColorStop(1, 'rgba(25,16,8,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, f[2] * sc * 0.42, 0, 6.283); ctx.fill(); ctx.restore();
       G.ANIM.draw(BU, f, m.x, m.y + pad, sc, false, 1);

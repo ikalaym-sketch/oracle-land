@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 69_items.js
- * Version : r3.260.0  (2026-11-29)　r3.260.0：自動換武器改用 reqOf
+ * Version : r3.348.0  (2026-12-03)　八咫鏡改成胴裝備（舊存檔自動從御守格移到胴格）
+ * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：自動換武器改用 reqOf
  * 舊版    : r3.83.0  (2026-11-25)　r3.83.0：套裝依章節（不再一律風切）　r3.31.0  (2026-11-17)
  * 變更    : r3.31.0 新增。武器只留 6 種＋武器道具分種類＋套裝／三神器掉落。
  *           ・武器：打刀、野太刀、薙刀、槍、和弓、鐵砲。金棒、斧、鎖鎌、錫杖移除；舊存檔用到的換成打刀（熟練度取較高者）。
@@ -21,7 +22,7 @@
   /* ---------- 三神器（TPL 96～98） ---------- */
   const T = R.TPL, J0 = T.length;
   T.push({ id: J0, slot: 'weapon', n: '草薙劍', tier: 8, req: 40, ic: 'item_weapon_kusanagi', jingi: 'akaorochi' },
-    { id: J0 + 1, slot: 'charm', n: '八咫鏡', tier: 8, req: 30, ic: 'item_accessory_yata', jingi: 'komakin' },
+    { id: J0 + 1, slot: 'body', n: '八咫鏡', tier: 8, req: 30, ic: 'item_accessory_yata', jingi: 'komakin' },
     { id: J0 + 2, slot: 'charm', n: '八尺瓊勾玉', tier: 8, req: 36, ic: 'item_accessory_yasakani', jingi: 'kinhannya' });
   const JG = { t_komakin: J0 + 1, t_kinhannya: J0 + 2, t_akaorochi: J0 };
   /* ---------- 名稱與圖示 ---------- */
@@ -53,6 +54,8 @@
     if (!d.wkGift) { d.wkGift = 1; for (const k of KEEP) { if (k === 'katana') continue; const it = mk0(0, 0, 1, [], null); it.wk = k; d.bag.push(it); } }
     G.SAVE.markDirty(); if (sw && G.mode === 'play') setTimeout(() => we0('katana'), 0); }
   const d0 = R.d.bind(R); R.d = function () { const d = d0(); if (d && !(d.itemV >= 1)) try { migrate(d); } catch (e) { console.warn('items', e); } return d; };
+  /* r3.348.0：八咫鏡改成胴（原本御守）——舊存檔戴在御守格的移到胴格，原本的胴放回背包 */
+  const d2 = R.d; R.d = function () { const d = d2.apply(this, arguments); if (d && d.eq && !(d.jgV >= 1)) { d.jgV = 1; try { const c = d.eq.charm; if (c && T[c.t] && T[c.t].jingi === 'komakin') { const b = d.eq.body; d.eq.body = c; d.eq.charm = null; if (b) (d.bag = d.bag || []).push(b); setTimeout(() => { try { R.recalc(); G.SAVE.markDirty(); } catch (e) {} }, 0); } } catch (e) { console.warn('jgV', e); } } return d; };
   /* ---------- 頭目掉落：章節頭目保底、三神器 ---------- */
   const oe0 = G.BOSS && G.BOSS.onEnd; if (G.BOSS) G.BOSS.onEnd = function (enc) { oe0 && oe0(enc); try { const d = R.d(), lv = Math.max(1, d.lv), id = enc && enc.id;
     const jt = JG[id];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.293.3  (2026-12-01)　隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時出現，敵人清光 3 秒後收回；對話、過場不畫
+ * Version : r3.348.0  (2026-12-03)　八咫鏡改胴：天照改成三神器同時裝備
+ * 舊版    : r3.293.3  (2026-12-01)　隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時出現，敵人清光 3 秒後收回；對話、過場不畫
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：冰凍／冰霜改由 172 畫手繪素材（素材未載好時維持原畫法）；染色快取 80→200
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：素材圖集被回收後會重新載入（風切套裝的風球原本會變成白色光球）；拿掉白色光球的備用畫法
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：素材播放器支援染色；風球、冰緩冰晶放大
@@ -67,7 +68,7 @@
     thunder: ['雷陣', '每 10 秒連劈 3 道落雷，各 120%'], onibi: ['鬼火爆', '擊殺後原地爆炸 150%，半徑 1.5 身高'], tide: ['潮浪', '每 8 秒掀起潮浪 130%，推開敵人'],
     yomi: ['黃泉之手', '對血量低於 20% 的敵人 250%（同一隻 6 秒）'], tenmon: ['天光', '每第 10 次命中降下光柱 300%'] };
   const JG = { akaorochi: ['叢雲', '收尾揮出 8 身高長的巨大風斬 400%（6 秒）'], komakin: ['日鏡', '受致命傷時改成反射光束 500%，免死（60 秒）'], kinhannya: ['勾玉輪', '3 顆勾玉環繞，每 2 秒射光線各 50%'] };
-  const JG3 = ['天照', '三神器都在身上（草薙劍＋一件神器御守裝備，另一件在背包）：每 30 秒光柱雨 10 道各 200%'];
+  const JG3 = ['天照', '三神器同時裝備（草薙劍・武器、八咫鏡・胴、八尺瓊勾玉・御守）：每 30 秒光柱雨 10 道各 200%'];
   /* ---------- 靈紋配給（傳說 1、神話 2；舊裝備補上） ---------- */
   function ensure(it) { if (!it || it.rn !== undefined) return it; if (it.q < 4) { it.rn = 0; return it; }
     const n = it.q >= 5 ? 2 : 1, pool = IDS.slice(), out = [];
@@ -80,8 +81,8 @@
     const cnt = {}; for (const k of R.SLOT) { const it = d.eq[k]; if (!it) continue; ensure(it); if (it.rn) for (const [id, lv] of it.rn) ON.rn[id] = Math.max(ON.rn[id] || 0, Math.min(3, lv + ((it.en || 0) >= 20 ? 1 : 0)));   // r3.63.0：強化 +20 靈紋 +1 級（最高 3）
       if (it.set) cnt[it.set] = (cnt[it.set] || 0) + 1; const t = R.TPL[it.t]; if (t && t.jingi && !ON.jg[t.jingi]) { ON.jg[t.jingi] = 1; nj++; } }
     for (const k in cnt) if (cnt[k] >= 4 && SETM[k]) ON.set[k] = 1;
-    // 八咫鏡與勾玉都是御守，只能戴一件 → 天照：草薙劍＋一件神器御守裝備中，另一件放在背包（三件都在身上）
-    const own = new Set(); for (const it of (d.bag || []).concat(Object.values(d.eq))) { const t = it && R.TPL[it.t]; if (t && t.jingi) own.add(t.jingi); } ON.jg3 = nj >= 2 && own.size >= 3; }
+    // r3.348.0：八咫鏡改成胴 → 三件可同時裝備，天照＝三件都裝備中
+    ON.jg3 = nj >= 3; }
   const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments); try { scan(); } catch (e) { console.warn('rune', e); } return r; };
   /* ---------- 物品卡：靈紋／套裝招式／神器招式 ---------- */
   /* r3.57.0：給物品卡折疊區用——回傳 [文字, 顏色]，由卡片自行換行 */

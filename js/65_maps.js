@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 65_maps.js
- * Version : r3.169.0  (2026-11-27)　r3.169.0：城南告示牌換新圖、兼委託公告板（點了選委託／街道路程）
+ * Version : r3.348.0  (2026-12-03)　城南告示牌改依深度排序畫（95_board G.SIGN）、名牌移到看板頂上
+ * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：城南告示牌換新圖、兼委託公告板（點了選委託／街道路程）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖：城南出口、告示牌、妖怪村回城點改新座標
  * 舊版    : r3.100.0  (2026-11-26)　r3.100.0：妖怪村／訓練場的主線指引改成先回兩岸城（修正第一章在妖怪村被叫回第七章）
  * 舊版    : r3.88.0  （r3.88.0：城南告示牌縮小（高 74→52）、往下移 30）
@@ -96,7 +97,7 @@
     G.DLG.start([{ who: '', text: '（城南的告示牌。貼著往各地的街道路程，還有城裡大家的委託。）' }, { choice: [{ label: '委託公告板', then: L(() => G.BOARD.openBoard()) }, { label: '街道路程', then: L(chooser) }, { label: '離開', then: [] }] }]); }
   /* r3.43.0：城南告示牌（pr_village 立牌），畫在地面層 */
   let BU = null; G.ANIM.load('pr_village').then(u => { BU = u; }, () => 0);
-  const dmB = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { if (SC.id === 'hub_city' && G.SIGN && G.SIGN(SOUTH.sign[0], SOUTH.sign[1], 1.3)) { const B = G.BOARD && G.BOARD.BD && G.BOARD.BD(); if (B && B.offer && B.offer.length) { const a = 0.6 + 0.4 * Math.sin(G.t * 0.12); G.txt('！', SOUTH.sign[0], SOUTH.sign[1] - G.HERO_H * 1.45 * SC.depth(SOUTH.sign[1]), 18, `rgba(255,214,110,${a})`, 'center', G.FONT_S, 900); } }
+  const dmB = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { if (SC.id === 'hub_city' && G.SIGN && G.SIGN(SOUTH.sign[0], SOUTH.sign[1], 1.3, (() => { const B = G.BOARD && G.BOARD.BD && G.BOARD.BD(); return B && B.offer && B.offer.length ? 1.95 : 0; })())) { const m = HUB.marks && HUB.marks.find(k => k.id === 'south'); if (m) m.lh = 1.5; }
     else if (SC.id === 'hub_city' && BU && BU.act.sign_village_idle) { const [x, y] = SOUTH.mark, f = BU.act.sign_village_idle.f[0], sc = 52 * SC.depth(y) / f[3], ctx = G.ctx;
       ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(x, y - 2 * sc, 30 * sc * 0.9, 5 * sc, 0, 0, 6.283); ctx.fill(); G.ANIM.draw(BU, f, x, y + 1, sc, false, 1); }   // r3.100.0：陰影貼在立牌腳下
     return dmB.apply(this, arguments); };
