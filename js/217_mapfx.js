@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.347.0  (2026-12-01)　外傳 G01～G14（13 張）與對馬壹岐 T01～T06 地圖接入：背景、可走範圍（依交接動線）、出入口串接、天候光影設定；暫為安全區不刷怪，劇情與物件之後接
+ * 版本    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 舊版    : r3.347.0  (2026-12-01)　外傳 G01～G14（13 張）與對馬壹岐 T01～T06 地圖接入：背景、可走範圍（依交接動線）、出入口串接、天候光影設定；暫為安全區不刷怪，劇情與物件之後接
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
  * 舊版    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
@@ -103,12 +104,12 @@
     TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
       if (T[2] > 0) { g.globalAlpha = T[2]; const r = Math.hypot(W, H) / 2, gr = g.createRadialGradient(W / 2, H * 0.55, r * 0.45, W / 2, H * 0.55, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }); return TC; }
   /* r3.340.0：自動畫質——自己量每格時間；連續卡就降一級、順很久再升一級。0 全開／1 關光束光斑日光、粒子 ×0.7、霧 3 條／2 關霧、粒子 ×0.5、貼圖中品質／3 關色調、粒子 ×0.3；合戰中至少 2 級 */
-  const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
+  const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0, upT: -1e9, hold: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
   function aqSet(lv) { lv = Math.max(AQ.min, Math.min(3, lv)); if (lv === AQ.lv) return; AQ.lv = lv; AX.aqK = AQK[lv]; AX.fogN = AQF[lv]; AX.sid = null; }
   (function aqLoop(ts) { if (AQ.last) { const dt = Math.min(100, ts - AQ.last); AQ.ema += (dt - AQ.ema) * 0.05;
-      if (G.mode === 'play' && !document.hidden && !AQ.lock) { if (AQ.ema > 25) { AQ.good = 0; if (++AQ.bad > 90) { AQ.bad = 0; aqSet(AQ.lv + 1); } } else if (AQ.ema < 18) { AQ.bad = 0; if (++AQ.good > 900) { AQ.good = 0; aqSet(AQ.lv - 1); } } else { AQ.bad = Math.max(0, AQ.bad - 1); } } }
-    AQ.last = ts; const m = G.KASSEN && G.KASSEN.on && G.KASSEN.c && !G.KASSEN.c.done ? 2 : 0;   /* 合戰中至少 2 級 */ if (m !== AQ.min) { AQ.min = m; if (AQ.lv < m) aqSet(m); else if (!m && AQ.lv) { AQ.good = 0; } } requestAnimationFrame(aqLoop); })(0);
-  AX.aqK = 1; AX.fogN = 5; AQ.set = aqSet;
+      if (G.mode === 'play' && !document.hidden && !AQ.lock) { if (AQ.ema > 25) { AQ.good = 0; if (++AQ.bad > 90) { AQ.bad = 0; if (AQ.lv < 3 && ts - AQ.upT < 60000) AQ.hold = 1; aqSet(AQ.lv + 1); } } else if (AQ.ema < 14 && !AQ.hold) { AQ.bad = 0; if (++AQ.good > 1200) { AQ.good = 0; if (AQ.lv > AQ.min) { AQ.upT = ts; aqSet(AQ.lv - 1); } } } else { AQ.bad = Math.max(0, AQ.bad - 1); } } }   /* r3.349.0：升級要更順（<14ms 持續 20 秒）；升級後 60 秒內又卡＝這台撐不住，本次遊戲不再升（避免順→升→卡→降一直循環） */
+    AQ.last = ts; const gq = G.SAVE && G.SAVE.data && G.SAVE.data.gfx, m = Math.max(G.KASSEN && G.KASSEN.on && G.KASSEN.c && !G.KASSEN.c.done ? 2 : 0, gq === 0 ? 2 : gq === 1 ? 1 : 0);   /* r3.349.0：設定「畫質」低＝至少 2 級、中＝至少 1 級 */   /* 合戰中至少 2 級 */ if (m !== AQ.min) { AQ.min = m; if (AQ.lv < m) aqSet(m); else if (!m && AQ.lv) { AQ.good = 0; } } requestAnimationFrame(aqLoop); })(0);
+  AX.aqK = 1; AX.fogN = 5; AQ.set = aqSet; if ('ontouchstart' in window) aqSet(1);   /* r3.349.0：手機開局 1 級（不畫日光／光束／樹影光斑，這三層是全螢幕疊加） */
   /* 2 級起圖片縮放改「中」品質（高品質在手機是三次插值，大量貼圖時很貴） */
   (function hkR() { if (!G.render) return setTimeout(hkR, 60); const r0 = G.render; G.render = function () { if (AQ.lv >= 2) G.ctx.imageSmoothingQuality = 'medium'; return r0.apply(this, arguments); }; })();
   let RAY = null;

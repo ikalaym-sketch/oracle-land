@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/208_dmgnum.js
- * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 版本    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.317.0  (2026-12-02)　傷害數字重做（打擊感第 3 點，照挑選結果）
  * 說明    : 字體：全部粗明體（Noto Serif TC 900）；屬性傷害維持同一顏色。
  *           1. 一般傷害：縮小、淡一點、照舊往上飄（數字太多時畫面乾淨，只有會心與最後一擊突出）。
@@ -37,6 +38,8 @@
       if (!e || e.st === 'dead' || G.AOE) return d0.apply(this, arguments); const h0 = e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments); if (!(e.hp < h0)) return r;
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null;
       if (nn && !nn.hurt && !nn.gold && !nn.col && typeof nn.v === 'number') { const kill = e.st === 'dead' || e.hp <= 0;
+        /* r3.349.0：夥伴、合戰兵／建築、大筒、靈紋、流血＝友軍數字：小字一般款，不出會心／一閃／擊殺震字，同時最多 8 個 */
+        if ((opt && (opt.party || opt.rune)) || G._bleedTick) { nn._al = 1; nn.crit = false; let k = 0; for (let i = G.NUMS.length - 1; i >= 0; i--) if (G.NUMS[i]._al && ++k > 8) G.NUMS.splice(i, 1); return r; }
         if (kill) { const ink = !!nn.crit && G.t - inkT >= K.inkGap; if (ink) inkT = G.t; tag(nn, { _kl: 1, _ink: ink }); } else tag(nn, {}); }
       /* 多段招式合計（主角的技能、奧義） */
       const a = H.act; if (a && !(opt && opt.party) && (a.kind === 'skill' || a.kind === 'ult')) { const s = a._sum || (a._sum = { d: 0, n: 0, x: 0, y: 0, r: 1 }); s.d += Math.max(0, h0 - Math.max(0, e.hp)); s.n++; s.x = e.x; s.y = e.y; s.r = e.ratio || 1; DN.sa = a; }

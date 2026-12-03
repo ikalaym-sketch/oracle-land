@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 19_ui8.js
- * Version : r3.166.0  (2026-11-27)　r3.166.0：選單分組「任務」圖示
+ * Version : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：選單分組「任務」圖示
  * 舊版    : r3.3.0  (2026-11-12)
  * 變更    : r3.3.0 新增。P8 介面圖示接入：技能／招式圖示（選單按鍵頁＋戰鬥按鍵）、選單分頁圖示、裝備部位圖示、
  *           NPC 新頭像（權爺、阿松、小雪、鐵心）。
@@ -35,7 +36,10 @@
     return ALIAS[key] || key; };
   G.drawIcon = function (key, x, y, s, alpha) {
     if (!U.ready) return false; const k = U.resolve(key), I = U.J.icons, p = I.i[k]; if (!p || !U.img.icons) return false;
-    if (alpha !== undefined) { ctx.save(); ctx.globalAlpha *= alpha; }
-    ctx.drawImage(U.img.icons, p[0], p[1], I.s, I.s, x, y, s, s); if (alpha !== undefined) ctx.restore(); return true; };
+    /* r3.349.0：每個圖示依畫面尺寸先縮成小圖快取，之後直接貼（原本每次從 2016×1728 整張圖集高品質縮小，戰鬥中介面最重的一項） */
+    const t = ctx.getTransform(), px = Math.max(8, Math.min(256, Math.round(s * Math.max(Math.abs(t.a), Math.abs(t.d)) / 4) * 4)), ck = k + '@' + px; let cv = ICC.get(ck);
+    if (!cv) { if (ICC.size > 300) ICC.clear(); cv = document.createElement('canvas'); cv.width = cv.height = px; const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(U.img.icons, p[0], p[1], I.s, I.s, 0, 0, px, px); ICC.set(ck, cv); }
+    if (alpha !== undefined) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * alpha; ctx.drawImage(cv, x, y, s, s); ctx.globalAlpha = a0; } else ctx.drawImage(cv, x, y, s, s); return true; };
+  const ICC = new Map();
   setTimeout(() => U.load(), 50);
 })();

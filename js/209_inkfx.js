@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/209_inkfx.js
- * 版本    : r3.328.0  (2026-12-01)　水墨傷害數字正式開啟：細筆一般數字＋墨影、會心墨刷（35% 劈開、10 秒最多 2 次、5 種隨機）、一閃劈開（2 種、刀角隨機）、連擊 2 種隨機＋段數配色與極
+ * 版本    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 舊版    : r3.328.0  (2026-12-01)　水墨傷害數字正式開啟：細筆一般數字＋墨影、會心墨刷（35% 劈開、10 秒最多 2 次、5 種隨機）、一閃劈開（2 種、刀角隨機）、連擊 2 種隨機＋段數配色與極
  * 舊版    : r3.320.0  (2026-12-02)　照 Gemini 審閱修正：有機乾涸遮罩、墨煙／刀光預先貼圖、白暈改陰影模糊、一般 34 格、會心第 4 格就劈開、連擊門檻統一＋斷連預警（仍預設關閉）
  * 舊版    : r3.319.0  (2026-12-02)　水墨傷害數字＋連擊（試做，預設關閉：G.INK.on = true 才啟用）
  * 說明    : 純黑白水墨為主，朱紅、金只留給會心與高連擊。數字用手寫墨字圖（a/ui/ink_digits.webp，0～9），萬／億／！用粗明體補。
@@ -52,8 +53,9 @@
     if (rim) { const R = thin ? fxa(rim) : atlas(rim); if (R) { g.save(); g.shadowColor = rim; g.shadowBlur = Math.max(3, Math.ceil(h * 0.14)); g.globalAlpha = 0.92; draw(R, rim); draw(R, rim); g.restore(); } }   /* r3.320.0：白暈改用陰影模糊一次做好（不再 8 方向重畫，縮放沒有重影） */
     draw(A, col || '#0e0a08'); return { c, w: c.width, h: c.height, pad }; }
   const TMP = document.createElement('canvas'), TG = TMP.getContext('2d');
-  function blit(ctx, B, x, y, s, a, dis, cut) { const w = B.w * s, h = B.h * s; ctx.save(); ctx.globalAlpha = cl(a, 0, 1);
-    if (dis > 0) { if (TMP.width < B.w || TMP.height < B.h) { TMP.width = Math.max(TMP.width, B.w); TMP.height = Math.max(TMP.height, B.h); } TG.clearRect(0, 0, B.w, B.h); TG.globalCompositeOperation = 'source-over'; TG.drawImage(B.c, 0, 0);
+  /* r3.349.0：乾涸碎散改成直接淡出——原本每格先在暫存畫布挖雜訊再貼回，手機上每個數字每格都要重新上傳貼圖（很貴） */
+  function blit(ctx, B, x, y, s, a, dis, cut) { const w = B.w * s, h = B.h * s; ctx.save(); ctx.globalAlpha = cl(a * (dis > 0 ? 1 - cl(dis, 0, 1) : 1), 0, 1);
+    if (dis > 0 && IK.dissolve) { if (TMP.width < B.w || TMP.height < B.h) { TMP.width = Math.max(TMP.width, B.w); TMP.height = Math.max(TMP.height, B.h); } TG.clearRect(0, 0, B.w, B.h); TG.globalCompositeOperation = 'source-over'; TG.drawImage(B.c, 0, 0);
       TG.globalCompositeOperation = 'destination-out'; TG.fillStyle = NZP[Math.min(3, (dis * 4) | 0)]; TG.fillRect(0, 0, B.w, B.h); TG.globalCompositeOperation = 'source-over'; ctx.drawImage(TMP, 0, 0, B.w, B.h, x - w / 2, y - h / 2, w, h); }
     else ctx.drawImage(B.c, x - w / 2, y - h / 2, w, h); ctx.restore(); }
   /* ---------- 程式畫的墨：濃墨刷、墨點、墨煙、刀光 ---------- */
@@ -102,12 +104,12 @@
   /* ---------- 數字 ---------- */
   const lab = n => typeof n.v === 'number' ? String(G.fmtN(n.v)).replace(/,/g, '') : String(n.v);
   function inkNum(ctx, n, Z) { const tx = n.tx || 0, tt = n.t + tx, pt = n.pop != null ? G.t - n.pop : tt, sd = n.sd || (n.sd = Math.random()), iz = 1 / Z;
-    const kind = n._sm ? 'sum' : n._kl && n.crit ? 'crit' : n.crit ? 'heavy' : 'norm';   /* r3.320.0：只看爆擊——會心＝墨刷底；一閃＝爆擊＋最後一擊；普攻重手、沒爆擊的最後一擊都算一般（重手放大 1.2 倍，最後一擊震字） */
-    if (!n._ink2) { const h = kind === 'crit' ? 58 : kind === 'heavy' || kind === 'sum' ? 42 : n._bg ? 43 : 36;   /* r3.326.0：一般數字放大 1.2 倍 */ n._ink2 = { B: build(lab(n), h, kind === 'crit' ? '#f4efe4' : null, kind === 'crit' ? null : '#f4efe4', kind === 'norm' && !!FXA), a0: rnd(-20, 20) * Math.PI / 180, h }; }
+    const kind = n._al ? 'norm' : n._sm ? 'sum' : n._kl && n.crit ? 'crit' : n.crit ? 'heavy' : 'norm';   /* r3.320.0：只看爆擊——會心＝墨刷底；一閃＝爆擊＋最後一擊；普攻重手、沒爆擊的最後一擊都算一般（重手放大 1.2 倍，最後一擊震字） */
+    if (!n._ink2) { const h = n._al ? 26 : kind === 'crit' ? 58 : kind === 'heavy' || kind === 'sum' ? 42 : n._bg ? 43 : 36;   /* r3.326.0：一般數字放大 1.2 倍 */ n._ink2 = { B: build(lab(n), h, kind === 'crit' ? '#f4efe4' : null, kind === 'crit' || n._al ? null : '#f4efe4', kind === 'norm' && !!FXA), a0: rnd(-20, 20) * Math.PI / 180, h }; }
     const I = n._ink2, B = I.B; ctx.save(); ctx.translate(n.x, n.y); ctx.scale(iz, iz);
     if (kind === 'norm') { /* r3.320.0：34 格——0～4 彈出（1.25→1）、5～20 拋物線打飛（初速 +25%）、20 起乾涸、28 起淡出 */ if (tt > 34) { ctx.restore(); return; } let x = 0, y = 0; if (tt < 4) { x = tt * 0.8; y = -tt * 0.45; } else { const u = tt - 4; x = 3.2 + Math.sin(I.a0) * u * 1.45 + u * 0.4; y = -1.8 - u * 1.55 + u * u * 0.058; }
       const dis = tt > 20 ? (tt - 20) / 14 : 0, a = 1 - Math.max(0, tt - 28) / 6; if (n._kl && tt > 2 && tt < 18) { const w = 2.4 * Math.pow(1 - (tt - 2) / 16, 1.6); x += Math.sin(tt * 2.4 + sd * 9) * w; y += Math.cos(tt * 2.1) * w * 0.5; }   /* 沒爆擊的最後一擊：由大到小震字 */
-      ctx.translate(x, y + tt * 0.6); halo(ctx, tt, B.h * 0.75, sd, n._kl || n._bg ? 7 : 5, 0.6, 24, 0); pdots(ctx, -B.w * 0.12, 4, 3, 13, Math.max(0, 0.65 - tt / 18), sd, tt > 16 ? 2 : undefined, 1.4); blit(ctx, B, 0, 0, tt < 3 ? 1.25 - tt * 0.083 : 1, a, dis); }
+      ctx.translate(x, y + tt * 0.6); if (!n._al) { halo(ctx, tt, B.h * 0.75, sd, n._kl || n._bg ? 7 : 5, 0.6, 24, 0); pdots(ctx, -B.w * 0.12, 4, 3, 13, Math.max(0, 0.65 - tt / 18), sd, tt > 16 ? 2 : undefined, 1.4); } blit(ctx, B, 0, 0, tt < 3 ? 1.25 - tt * 0.083 : 1, a, dis); }
     else if (kind === 'heavy' || kind === 'sum') { const s = tt < 5 ? 1.5 - 0.5 * (tt / 5) : 1, hold = n._kl ? 18 : kind === 'sum' ? 40 : 10, by = Math.min(tt, hold) * 0.6 + Math.max(0, tt - hold) * 0.3, dis = tt > 38 ? (tt - 38) / 10 : 0; let jx = 0, jy = 0; if (n._kl && tt > 3 && tt < 20) { const w = 2.6 * Math.pow(1 - (tt - 3) / 17, 1.6); jx = Math.sin(tt * 2.4 + sd * 9) * w; jy = Math.cos(tt * 2.1) * w * 0.5; }
       ctx.translate(jx, by + jy); const fa = Math.min(1, (50 - n.t) / 10), q5 = 1 - Math.pow(1 - Math.min(1, tt / 5), 3);
       if (FXA) spr(ctx, sd < 0.5 ? 'smoke_d' : 'smoke_r', B.w * 0.22 + tt * 0.4, -B.h * 0.2 - tt * 0.25, B.h * 2.2, { a: Math.min(1, tt / 5) * fa * 0.75 }); else smoke(ctx, B.w * 0.25, -B.h * 0.25, B.h * 0.55, Math.min(1, tt / 5) * fa * 0.8);
@@ -155,7 +157,7 @@
     { n: 500, lab: '#fff3d6', fill: '#fff6e4', rim: '#d9a441', spark: '#fff0b0', dots: 14, kj: 1, glow: '#ffd98a' }, { n: 999, lab: '#ffcf5a', fill: '#1a0d08', rim: '#ffcf5a', spark: '#ff5a2a', dots: 16, kj: 1, glow: '#ff6a2a' }];
   const tierOf = n => { let i = 0; for (let k = 0; k < TIERS.length; k++) if (n >= TIERS[k].n) i = k; return i; };
   const CN = new Map(); function cnum(n, ti) { const k = n * 8 + ti; let B = CN.get(k); if (!B) { if (CN.size > 60) CN.clear(); B = build(String(n), 70, TIERS[ti].fill, TIERS[ti].rim); CN.set(k, B); } return B; }
-  function cLabel(ctx, x, y, ti, tt, s) { const T = TIERS[ti], fl = tt < 8 ? 1 - tt / 8 : 0, w = (ti >= 3 ? 94 : 86) * (s || 1); spr(ctx, 'k_combo', x + 44, y + 52, w, { col: '#0c0908', a: 0.7, rot: -0.12 }); ctx.save(); if (T.glow || fl) { ctx.shadowColor = T.glow || T.lab; ctx.shadowBlur = 10 + fl * 14; } spr(ctx, 'k_combo', x + 42, y + 50, w * (1 + fl * 0.18), { col: T.lab, rot: -0.12 }); ctx.restore(); }
+  function cLabel(ctx, x, y, ti, tt, s) { const T = TIERS[ti], fl = tt < 8 ? 1 - tt / 8 : 0, w = (ti >= 3 ? 94 : 86) * (s || 1); spr(ctx, 'k_combo', x + 44, y + 52, w, { col: '#0c0908', a: 0.7, rot: -0.12 }); ctx.save(); if (T.glow) { ctx.shadowColor = T.glow; ctx.shadowBlur = 10 + fl * 14; }   /* r3.349.0：每下打中的光暈（陰影模糊）拿掉，只留 500 段以上 */ spr(ctx, 'k_combo', x + 42, y + 50, w * (1 + fl * 0.18), { col: T.lab, rot: -0.12 }); ctx.restore(); }
   function cRing(ctx, cx, cy, n, ti, pt) { const T = TIERS[ti]; if (pt > 14) return; const q = pt / 14, e = 1 - Math.pow(1 - q, 2);
     for (let i = 0; i < T.dots; i++) { const an = i / T.dots * 6.283 + n * 0.7, r = 36 + e * (30 + ti * 6), dn = 0.25 + 0.75 * ((i * 5 + n) % 7) / 6; spr(ctx, 'p' + (i % 3 ? 0 : 1) + ((i + n) % 4), cx + Math.cos(an) * r * 1.3, cy + Math.sin(an) * r * 0.7, 5 + (1 - dn) * 7 + ti, { a: (1 - q) * dn * 0.9, rot: i % 3 ? 0 : an + 1.57 }); }
     if (T.spark) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = T.spark; for (let i = 0; i < T.dots / 2; i++) { const an = -1.2 + i * 0.5 + n, r = 20 + e * (40 + ti * 8); ctx.globalAlpha = (1 - q) * 0.9; ctx.beginPath(); ctx.arc(cx + Math.cos(an) * r * 1.4, cy + Math.sin(an) * r * 0.8 - e * 10, 1.6 + ti * 0.3, 0, 6.283); ctx.fill(); } ctx.restore(); } }

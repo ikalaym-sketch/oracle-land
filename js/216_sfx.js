@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/216_sfx.js
- * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 版本    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
  * 舊版    : r3.334.0  (2026-12-01)　音效改用錄音素材：揮擊、命中、受傷、格擋換成選定版本；會心、一閃不另外出聲；上一版合成音效（太鼓、介面、法術等）移除，鐵砲回到原本聲音
  * 舊版    : r3.333.1  (2026-12-01)　音效：弓改用箭飛出去的氣流聲，閃身不出聲
@@ -17,7 +18,7 @@
 (function () {
   'use strict';
   const AU = G.AU; if (!AU) return;
-  const SX = G.SFX = { on: true, max: 14, voices: [], last: {}, buf: {}, FILE: {}, ready: false };
+  const SX = G.SFX = { on: true, max: 8, voices: [], last: {}, buf: {}, FILE: {}, ready: false };
   const S = () => (G.SAVE && G.SAVE.data && G.SAVE.data.set) || null;
   const VOLS = [0.45, 0.8, 1.15], vol = () => { const s = (G.SAVE && G.SAVE.data) || {}; const v = s.sfxV === undefined ? 1 : s.sfxV; return VOLS[v] || 0.8; };
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -25,7 +26,7 @@
   let ac = null, master = null, rev = null, revIn = null, SR = 44100;
   function init() { if (SX.ready) return true; ac = AU.ac; if (!ac) return false; SR = ac.sampleRate;
     master = ac.createGain(); master.gain.value = 1; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18; master.connect(comp); comp.connect(ac.destination);
-    rev = ac.createConvolver(); const L = Math.floor(SR * 1.7), ir = ac.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6) * (i < SR * 0.012 ? i / (SR * 0.012) : 1); } rev.buffer = ir;
+    rev = ac.createConvolver(); const L = Math.floor(SR * 0.8), ir = ac.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6) * (i < SR * 0.012 ? i / (SR * 0.012) : 1); } rev.buffer = ir;
     revIn = ac.createGain(); revIn.gain.value = 0.55; revIn.connect(rev); rev.connect(master); SX.ready = true; warm(); loadFiles(); return true; }
   /* 開聲音後趁空檔把每種先算好一個（每 40 毫秒算一種），戰鬥中第一次出現不會卡 */
   function warm() { const Q = Object.keys(R).map(k => [k]); const go = () => { const it = Q.shift(); if (!it) return; getBuf(it[0], it[1]); setTimeout(go, 40); }; setTimeout(go, 200); }
