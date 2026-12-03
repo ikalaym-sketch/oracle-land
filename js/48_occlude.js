@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.276.1  (2026-12-01)　神社手水舍屋頂遮擋（屋頂後方改成可走）
+ * Version : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
+ * 舊版    : r3.276.1  (2026-12-01)　神社手水舍屋頂遮擋（屋頂後方改成可走）
  * 舊版    : r3.156.0  (2026-11-27)　r3.156.0：兩岸城自動遮擋——依可走遮罩算建築前緣，角色走到屋頂／圍牆後方會被擋住（主角被擋時半透明）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖，移除舊城門樹遮擋
  * 舊版    : r3.43.0  (2026-11-18)　r3.43.0：後山鳥居、葦穗村木橋前欄杆改成鳥居式（可走到後方，被遮時半透明）
@@ -97,8 +98,10 @@
         if (!hit) for (const n of G.NPC) if (near(o, n.x, n.y)) { hit = true; break; }
         if (hit) L.push({ y: o.b, oc: o }); } },
     draw(o) { const c = G.ctx, img = G.SC.img, H = G.H; if (o.cells) { const A = AC[G.SC.id]; if (!A) return; const cv = autoCv(o, img, A.s); c.save(); if (nearA(o, H.x, H.y) && H.x > o.x0 - 10 && H.x < o.x1 + 10) c.globalAlpha = 0.5; c.drawImage(cv, o.x0, o.y0); c.restore(); return; }
-      c.save(); if (near(o, H.x, H.y) && H.x > o.x0 - 20 && H.x < o.x1 + 20) c.globalAlpha = 0.42; c.beginPath();   /* r3.31.1：主角在物件後方時半透明，不會整個被擋住 */
-      for (const poly of o.p) { poly.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
-      c.clip(); c.drawImage(img, o.x0, o.y0, o.x1 - o.x0, o.y1 - o.y0, o.x0, o.y0, o.x1 - o.x0, o.y1 - o.y0); c.restore(); }
+      /* r3.361.0：多邊形遮擋物先裁成一張小圖快取（不再每格 clip）——WebGL 模式下 clip 會退回上層 2D，蓋過前面的角色 */
+      if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
+        for (const poly of o.p) { poly.forEach(([x, y], i) => i ? g.lineTo(x - o.x0, y - o.y0) : g.moveTo(x - o.x0, y - o.y0)); g.closePath(); } g.clip(); g.drawImage(img, o.x0, o.y0, w, h, 0, 0, w, h); o.pcv = cv; o.pimg = img; }
+      c.save(); if (near(o, H.x, H.y) && H.x > o.x0 - 20 && H.x < o.x1 + 20) c.globalAlpha = 0.42;   /* r3.31.1：主角在物件後方時半透明，不會整個被擋住 */
+      c.drawImage(o.pcv, o.x0, o.y0); c.restore(); }
   };
 })();

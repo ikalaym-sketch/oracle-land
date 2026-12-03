@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * 版本    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
+ * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
  * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
@@ -164,7 +165,7 @@
   ctx.strokeText = function (t, x, y, mw) { if (txt(true, t, x, y, mw)) return; return st0.apply(ctx, arguments); };
   ctx.drawImage = function (im) {
     if (!GLR.pass || clipN) return di0.apply(ctx, arguments); const isC = im instanceof HTMLCanvasElement;
-    if (isC ? (!im.width || !im.height || im.width * im.height > 600000 || im === cv) : !(im instanceof HTMLImageElement && im.complete && im.naturalWidth)) return di0.apply(ctx, arguments);
+    if (isC ? (!im.width || !im.height || im.width > MAXT || im.height > MAXT || im === cv) :   /* r3.361.0：拿掉 60 萬像素上限（大遮擋物快取圖原本退回上層，會切到角色） */ !(im instanceof HTMLImageElement && im.complete && im.naturalWidth)) return di0.apply(ctx, arguments);
     const op = ctx.globalCompositeOperation, b = op === 'source-over' ? 0 : op === 'lighter' ? 1 : -1;
     const fk = ctx.filter; if (b < 0 || (fk !== 'none' && !FM(fk)) || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)') || (!isC && (im.naturalWidth > MAXT || im.naturalHeight > MAXT))) { GLR.fb++; return di0.apply(ctx, arguments); }
     const ga = ctx.globalAlpha; if (ga <= 0) return;
