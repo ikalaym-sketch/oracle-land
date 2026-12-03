@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
+ * Version : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
+ * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：採買委託改成跟店家說話時直接買，買到就完成（不再在地上放圈、也不用回告示牌交付）；第一章不出採買；舊存檔自動轉換
  * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：送東西的委託改成「到店舖買，帶回告示牌」
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：告示牌換新圖（去背手繪）；兩岸城的委託合併到城南告示牌
@@ -89,9 +90,12 @@
   let BU = null; G.ANIM.load('pr_village').then(u => { BU = u; }, () => 0);
   /* r3.169.0：新告示牌圖（ChatGPT 手繪，去背）；兩岸城跟城南告示牌合併（65_maps 共用 G.SIGN） */
   const SIGN = new Image(); SIGN.src = 'a/board_notice.webp?v=' + G.VER;
-  G.SIGN = function (x, y, hk) { if (!SIGN.complete || !SIGN.naturalWidth) return false; const c = G.ctx, h = G.HERO_H * (hk || 1.6) * SC.depth(y), w = h * SIGN.naturalWidth / SIGN.naturalHeight;
+  /* r3.339.0：依地圖換正面手繪看板（城南＝高札場、聚落＝茅草木板）；沒載到就退回舊圖 */
+  const SIGNM = { hub_city: 'board_city', W_R01_01: 'board_village' }, SIGNI = {};
+  for (const id in SIGNM) { const im = new Image(); im.src = 'a/' + SIGNM[id] + '.webp?v=' + G.VER; SIGNI[id] = im; }
+  G.SIGN = function (x, y, hk) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; const c = G.ctx, h = G.HERO_H * (hk || 1.6) * SC.depth(y), w = h * im.naturalWidth / im.naturalHeight;
     c.save(); c.translate(x + w * 0.1, y); c.scale(1, 0.22); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.6); g.addColorStop(0, 'rgba(25,16,8,.5)'); g.addColorStop(0.6, 'rgba(25,16,8,.25)'); g.addColorStop(1, 'rgba(25,16,8,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * 0.6, 0, 6.283); c.fill(); c.restore();
-    c.drawImage(SIGN, x - w / 2, y - h * 0.985, w, h); return true; };
+    c.drawImage(im, x - w / 2, y - (im === SIGN ? h * 0.985 : h), w, h); return true; };
   function spot() { const o = POS[SC.id]; if (!o) return null; return (SC.snap && SC.snap(o[0], o[1], 'open', 160)) || o; }
   /* r3.167.0：公告板改成全畫面木板＋和紙委託籤（行旅繪圖同款），取代原本一長串對話選項 */
   const M = G.MENU, ctx = G.ctx, C = G.C, PAPER = '#efe4cb', PAPER2 = '#dccdab', INK = '#2a1d16', INK2 = '#5b4636', SHU = '#b8322a', GOLD = C.gold;
