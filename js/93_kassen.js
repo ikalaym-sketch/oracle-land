@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.346.0  (2026-12-01)　合戰拒馬連牆：點起點、點終點拉成一道牆（橫／直，100px 格吸附，可從任何端點接續），端點／轉角／T 字自動補樁；新拒馬圖（橫、直、損壞、接合柱、殘骸）；整條修理／整條強化；全場上限 80 段；拒馬取消轉向
+ * Version : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
+ * 舊版    : r3.346.0  (2026-12-01)　合戰拒馬連牆：點起點、點終點拉成一道牆（橫／直，100px 格吸附，可從任何端點接續），端點／轉角／T 字自動補樁；新拒馬圖（橫、直、損壞、接合柱、殘骸）；整條修理／整條強化；全場上限 80 段；拒馬取消轉向
  * 舊版    : r3.343.0  (2026-12-01)　合戰：物見櫓／本陣弓手／弓兵改用箭矢圖、從櫓上射手手上射出；拿掉強化金菱形與金光暈（等級看資訊小卡，3 級以上保留背旗）；竹束取消轉向
  * 舊版    : r3.341.0  (2026-12-01)　物見櫓新圖（前後兩層、射手站平台擋板後、損壞／倒塌圖）、救護所新圖（正常／毀壞），建造面板圖示同步
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
@@ -295,9 +296,9 @@
     return e; }
   function waveStep(c) { if (!c.ready) return; c.qT--;
     /* r3.340.0：分批出兵——每批 3／4／5 隻（第 1～3／4～6／7 波起）、同一批走同一條路；場上死光就馬上出下一批，否則每 10 秒一批；場上滿 26 隻（無限 32）先停。一批內每 10 格出 1 隻 */
-    if (c.bq && c.bq.length) { if (--c.bqT <= 0) { const q = c.bq.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.bqT = 10; } }
+    if (c.bq && c.bq.length) { if (--c.bqT <= 0) { const q = c.bq.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.bqT = 6; } }   /* r3.358.0：批內 10→6 格 */
     else if (c.spawnQ.length) { const alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length;
-      if (alive < (c.endless ? 32 : 26) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 3 : c.wave <= 6 ? 4 : 5, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 600; } }
+      if (alive < (c.endless ? 40 : 32) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 300; } }   /* r3.358.0：出兵加快——每批 4／5／6、5 秒一批、場上上限 32（無盡 40） */
     /* 敵大將：陰陽大將召喚紙人 */
     const b = c.bossE; if (b && b.st !== 'dead' && (b.type === 'doma_ritualist' || b.type === 'doma_general') && --b.sumT <= 0) { b.sumT = 480; for (let k = 0; k < 2; k++) spawnFoe(c, 'shikigami', b.x + R(-60, 60), b.y + R(-20, 20)); G.UI.toast('陰陽大將召喚紙人'); }
     if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限守家繼續'); }

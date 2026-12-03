@@ -1,13 +1,15 @@
 /* ==========================================================================
  * 檔案    : js/220_glfx.js
- * 版本    : r3.355.0  (2026-12-04)　WebGL 特效第一批：受擊邊緣光、一閃／奧義黑白瞬間、重擊衝擊波；換場改水墨暈染
+ * 版本    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
+ * 舊版    : r3.355.0  (2026-12-04)　WebGL 特效第一批：受擊邊緣光、一閃／奧義黑白瞬間、重擊衝擊波；換場改水墨暈染
  * 說明    : 1. 受擊邊緣光：原本受擊是整張染色剪影（每次重畫一張小畫布），WebGL 時改成角色內緣亮一圈＋淡淡染色（顏色沿用 162 的受擊色，會心偏金）。
  *              2D 模式維持原本剪影。
  *           2. 黑白瞬間：一閃（209 IK.flash）約 0.4 秒、奧義發動約 0.5 秒，場景轉黑白、只留紅色（血、朱印）；介面不受影響。
  *           3. 衝擊波：重擊命中（damageOni 第三參數 big）、大筒／爆炸等，以命中點往外漾一圈；同 8 格內只出一圈，最多同時 4 圈。
  *           8. 水墨暈染換場：換地圖的淡出淡入改成墨從幾個點暈開蓋滿、再收回（1/4 解析度遮罩放大，邊緣自然柔化）；2D 模式也適用。
  *           ・WebGL 關閉時 1～3 不出現（2D 畫不了）；設定「打擊演出」關＝1～3 都不出。
- * 依賴    : 219_glr（G.GLR.rim／ring／mono）、162_fx3（受擊色 e._hf、e._fx3）、209_inkfx（G.INK.flash）、02_scene（SC.end 換場遮罩）
+ *           r3.358.0：點光源——爆炸、火焰特效、會心／重擊命中短暫照亮周圍（WebGL 後製）。
+ * 依賴    : 219_glr（G.GLR.rim／ring／mono／light／flash）、162_fx3（受擊色 e._hf、e._fx3）、209_inkfx（G.INK.flash）、02_scene（SC.end 換場遮罩）
  * ========================================================================== */
 (function () {
   'use strict';
@@ -23,6 +25,14 @@
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const h0 = e && e.hp, r = d0.apply(this, arguments);
       try { if (big && e && e.hp < h0 && G.t - ringT >= 8 && R() && R().on && juice() && !G.AOE) { ringT = G.t; const k = SC.depth(e.y), q = SC.toScreen(e.x, e.y - G.HERO_H * 0.45 * k * (e.ratio || 1)), Z = SC.view().Z; R().ring(q.x, q.y, 120 * k * Z * Math.min(1.6, e.ratio || 1), 9, 20); } } catch (x) {}
       return r; }; })();
+  /* ---------- r3.358.0 點光源：爆炸、火焰特效、重擊閃光 ---------- */
+  (function hkV() { const VX = G.VX; if (!VX || !VX.s2) return setTimeout(hkV, 120); const s0 = VX.s2; VX.s2 = function (n, o) { const r = s0.apply(this, arguments);
+      try { const L = R(); if (L && L.on && o && typeof n === 'string' && o.x !== undefined) { const k = o.k || 1, hh = G.HERO_H * SC.depth(o.y || 0);
+          if (/blast|boom|explo|bomb/.test(n)) L.flash(o.x, o.y - hh * 0.3, hh * 2.0 * k, [1, 0.78, 0.45], 0.9, 16);
+          else if (/burn|fire|flame|ember/.test(n)) L.flash(o.x, o.y - hh * 0.2, hh * 1.3 * k, [1, 0.5, 0.18], 0.5, Math.min(40, o.life || 20)); } } catch (x) {} return r; }; })();
+  (function hkH() { if (!G.damageOni) return setTimeout(hkH, 120); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const h0 = e && e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments);
+      try { const L = R(); if (L && L.on && e && e.hp < h0 && !G.AOE && juice() && !(opt && (opt.party || opt.rune))) { const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, cr = nn && nn.crit, k = SC.depth(e.y), hy = e.y - G.HERO_H * 0.5 * k * (e.ratio || 1);
+          if (cr || big) L.flash(e.x, hy, G.HERO_H * k * (big ? 1.8 : 1.3), cr ? [1, 0.85, 0.45] : [1, 0.95, 0.85], big ? 0.9 : 0.6, 9); } } catch (x) {} return r; }; })();
   /* ---------- 8. 水墨暈染換場 ---------- */
   const IC = document.createElement('canvas'), IG = IC.getContext('2d'); let F = null, fW = 0, fH = 0, fT = null, img = null;
   const hash = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.357.0  (2026-12-01)　紙狐靈紋改成九尾狐火（狐火靈）：腰高飄浮跟隨、撲咬時拖焰衝向敵人
+ * Version : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
+ * 舊版    : r3.357.0  (2026-12-01)　紙狐靈紋改成九尾狐火（狐火靈）：腰高飄浮跟隨、撲咬時拖焰衝向敵人
  * 舊版    : r3.356.0  (2026-12-01)　汐音各動作大小統一（撥弦／療癒等動作原本差 ±12%，招式中忽大忽小）；勾玉輪改繞腰胸、縮小、轉到身後變淡；式神與天照在安全區、城鎮、選單中不出現
  * 舊版    : r3.348.0  (2026-12-03)　八咫鏡改胴：天照改成三神器同時裝備
  * 舊版    : r3.293.3  (2026-12-01)　隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時出現，敵人清光 3 秒後收回；對話、過場不畫
@@ -129,13 +130,16 @@
   // 冰凍：一般敵人停住；頭目變慢 40%（跳過 40% 的格）
   const os0 = G.oniStep; G.oniStep = function (e) { const s = e.st2; if (s && s.frz > 0) { if (!s.frBig) { if (e.flash > 0) e.flash--; return; } s.acc = (s.acc || 0) + 0.6; if (s.acc < 1) return; s.acc -= 1; } return os0(e); };
   /* r3.59.0：燃燒＝身上 2～4 簇火苗往上竄＋身體橘紅閃爍（G.FLAMES 供茨木灼燒共用） */
-  function flames(e, n) { const h = HH() * (e.ratio || 1) * S(e.y), t = G.t; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const a0 = 0.18 + 0.08 * Math.sin(t * 0.3); ctx.fillStyle = 'rgba(255,110,40,' + a0 + ')'; ctx.beginPath(); ctx.ellipse(e.x, e.y - h * 0.5, h * 0.24, h * 0.42, 0, 0, TAU); ctx.fill();
+  /* r3.358.0：灼燒火焰改用預先畫好的小圖（原本每格每團火建一次放射漸層＋路徑，敵人一多很吃效能）；WebGL 時順便照亮周圍 */
+  let FLI = null, FLG = null; function flSpr() { if (FLI) return; const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
+    FLI = mk(64, 96, (g) => { const gr = g.createRadialGradient(32, 62, 0, 32, 62, 34); gr.addColorStop(0, 'rgba(255,240,170,1)'); gr.addColorStop(0.45, 'rgba(255,140,40,.8)'); gr.addColorStop(1, 'rgba(200,40,10,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(32, 4); g.quadraticCurveTo(62, 58, 32, 92); g.quadraticCurveTo(2, 58, 32, 4); g.fill(); });
+    FLG = mk(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,110,40,1)'); gr.addColorStop(0.6, 'rgba(255,110,40,.45)'); gr.addColorStop(1, 'rgba(255,110,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }); }
+  function flames(e, n) { flSpr(); const h = HH() * (e.ratio || 1) * S(e.y), t = G.t; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const a0 = 0.18 + 0.08 * Math.sin(t * 0.3); ctx.globalAlpha = a0 * 1.6; ctx.drawImage(FLG, e.x - h * 0.3, e.y - h * 0.98, h * 0.6, h * 0.96);
     for (let i = 0; i < Math.min(4, n); i++) { const ph = (t * 0.045 + i * 0.37 + (e._fs || (e._fs = Math.random()))) % 1, ox = Math.sin(i * 2.1 + (e._fs * 9)) * h * 0.16, by = e.y - h * (0.25 + 0.18 * i % 0.55),
         x = e.x + ox + Math.sin(t * 0.2 + i) * 2, y = by - ph * h * 0.35, sz = h * 0.17 * (1 - ph * 0.5), al = (1 - ph) * 0.9;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, sz * 1.6); g.addColorStop(0, 'rgba(255,240,170,' + al + ')'); g.addColorStop(0.45, 'rgba(255,140,40,' + al * 0.8 + ')'); g.addColorStop(1, 'rgba(200,40,10,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - sz * 2.2); ctx.quadraticCurveTo(x + sz * 1.1, y - sz * 0.2, x, y + sz * 0.9); ctx.quadraticCurveTo(x - sz * 1.1, y - sz * 0.2, x, y - sz * 2.2); ctx.fill(); }
-    ctx.restore(); }
+      ctx.globalAlpha = al; ctx.drawImage(FLI, x - sz * 1.1, y - sz * 2.2, sz * 2.2, sz * 3.1); }
+    ctx.restore(); if (G.GLR && G.GLR.on) G.GLR.light(e.x, e.y - h * 0.5, h * 1.6, [1, 0.55, 0.2], 0.45 + 0.1 * Math.sin(t * 0.4 + (e._fs || 0) * 9)); }
   G.FLAMES = flames;
   function frostMotes(e, k, n) { const sc = S(e.y), h = HH() * (e.ratio || 1) * sc, t = G.t, seed = e._fs || (e._fs = Math.random()), m = Math.min(5, 2 + n);
     ctx.save(); { const rx = h * 0.42 * k; ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, 'rgba(225,245,255,' + (0.3 + 0.08 * n) + ')'); gg.addColorStop(0.6, 'rgba(170,220,255,' + (0.16 + 0.05 * n) + ')'); gg.addColorStop(1, 'rgba(170,220,255,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore(); }   /* r3.195.0：腳下不畫藍色實線圈，改一小片霜霧（層數越多越濃） */
