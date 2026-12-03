@@ -1,0 +1,79 @@
+{
+ "unit_h_px": 400,
+ "throne": {
+  "default": "props/throne_carved_wood.png",
+  "go10": "props/throne_go10.png",
+  "size_px": [
+   620,
+   1200
+  ],
+  "ground_anchor_px": [
+   310,
+   1200
+  ],
+  "seat_contact_px": [
+   310,
+   886
+  ],
+  "seated_odin": {
+   "frame_anchor_px": [
+    288,
+    550
+   ],
+   "ground_anchor_in_throne_px": [
+    310,
+    1035
+   ]
+  },
+  "footrest": "included in carved_wood"
+ },
+ "g11": {
+  "map_size_px": [
+   1672,
+   941
+  ],
+  "throne_ground_map_px": [
+   1470,
+   468
+  ],
+  "unit_h_map_px": 66,
+  "seated_odin_ground_map_px": [
+   1470,
+   441
+  ],
+  "geri_ground_map_px": [
+   1408,
+   477
+  ],
+  "freki_ground_map_px": [
+   1532,
+   477
+  ],
+  "render_scale": 0.165
+ },
+ "ravens": {
+  "shoulder_scale": 0.52,
+  "default_frames_include_birds": true,
+  "when_detached": "gd_odin/layers/without_ravens",
+  "huginn": {
+   "mirror_x_on_shoulder": true,
+   "layer": "front"
+  },
+  "muninn": {
+   "mirror_x_on_shoulder": false,
+   "layer": "back"
+  },
+  "perch_anchor_px": [
+   128,
+   221
+  ]
+ },
+ "wolves": {
+  "ground_anchor_px": [
+   288,
+   355
+  ],
+  "geri_side": "left",
+  "freki_side": "right"
+ }
+}
