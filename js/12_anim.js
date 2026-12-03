@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
+ * Version : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
+ * 舊版    : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
  * 舊版    : r3.9.1  (2026-11-13)
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
@@ -30,6 +31,7 @@
     /* 釋放 blob 網址（圖片丟棄時） */
     drop(im) { if (im && im.src && im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); }
   };
+  const IMC = new Map();
   const A = G.ANIM = { U: {}, wait: {}, wpnLRU: [], IDX: null,
     /* 載入一個單位：json＋全部分頁（首頁先，其他背景） */
     load(key, json) {
@@ -41,14 +43,15 @@
       if (A.wait[key]) return A.wait[key];
       const p = (json ? Promise.resolve(json) : fetch(BASE + key + '.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error(key + '.json ' + r.status); return r.json(); }))
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j);
-          return Promise.all(u.pages.map((src, i) => new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { const fin = () => { u.imgs[i] = im; ok(); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡 */ im.onerror = () => ng(new Error('載入失敗：' + src)); PK.src(BASE + src).then(s => { im.src = s; }, ng); })))
+          return Promise.all(u.pages.map((src, i) => { const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
+            const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
+            im.onload = () => { const fin = () => { u.imgs[i] = im; ok(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡 */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); }))
             .then(() => { u.ready = true; delete A.wait[key]; return u; }); })
         .catch(e => { delete A.wait[key]; throw e; });
       return (A.wait[key] = p);
     },
     idxP: null,
-    free(key) { const u = A.U[key]; if (!u) return; for (const im of u.imgs) if (im) { PK.drop(im); im.src = ''; } delete A.U[key]; WHITE.clear(); },
+    free(key) { const u = A.U[key]; if (!u) return; if (!(u.pages && u.pages.length)) { for (const im of u.imgs) if (im) { PK.drop(im); im.src = ''; } } else u.pages.forEach((src, i) => { const im = u.imgs[i], c = IMC.get(src); if (c && --c.n > 0) return; IMC.delete(src); if (im) { PK.drop(im); im.src = ''; } }); delete A.U[key]; WHITE.clear(); },
     /* 武器：最多保留 2 把 */
     useWeapon(id) { const key = 'w_' + id; A.wpnLRU = A.wpnLRU.filter(k => k !== key); A.wpnLRU.unshift(key);
       while (A.wpnLRU.length > 2) A.free(A.wpnLRU.pop()); return A.load(key); },

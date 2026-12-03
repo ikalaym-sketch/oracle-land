@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/209_inkfx.js
- * 版本    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 版本    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
+ * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
  * 舊版    : r3.328.0  (2026-12-01)　水墨傷害數字正式開啟：細筆一般數字＋墨影、會心墨刷（35% 劈開、10 秒最多 2 次、5 種隨機）、一閃劈開（2 種、刀角隨機）、連擊 2 種隨機＋段數配色與極
  * 舊版    : r3.320.0  (2026-12-02)　照 Gemini 審閱修正：有機乾涸遮罩、墨煙／刀光預先貼圖、白暈改陰影模糊、一般 34 格、會心第 4 格就劈開、連擊門檻統一＋斷連預警（仍預設關閉）
  * 舊版    : r3.319.0  (2026-12-02)　水墨傷害數字＋連擊（試做，預設關閉：G.INK.on = true 才啟用）
@@ -29,9 +30,11 @@
   let FXA = null; (function ld2() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld2, 100); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { FXA = im; }).catch(() => {}); })();
   const FT = {}; function fxa(col) { if (!FXA) return null; if (!col) return FXA; if (FT[col]) return FT[col]; const c = document.createElement('canvas'); c.width = FXA.width; c.height = FXA.height; const g = c.getContext('2d'); g.drawImage(FXA, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (FT[col] = c); }
   /* 畫一個素材：中心 (x,y)、寬 w（高照比例）、旋轉、染色、透明度；clipQ＝由左往右畫出的比例（筆刷刷出來） */
-  function spr(ctx, k, x, y, w, o) { const r = FR[k], A = fxa(o && o.col); if (!r || !A) return false; o = o || {}; const h = w * r[3] / r[2], q = o.q === undefined ? 1 : cl(o.q, 0, 1); if (q <= 0) return true;
+  /* r3.350.0：染色改成只染用到的那一塊（原本每種顏色整張 2048×414 複製一份，十幾種顏色吃掉 30MB 以上貼圖記憶體） */
+  const TCR = new Map(); function tcrop(k, r, col) { const key = k + col; let c = TCR.get(key); if (c) return c; if (!FXA) return null; c = document.createElement('canvas'); c.width = r[2]; c.height = r[3]; const g = c.getContext('2d'); g.drawImage(FXA, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, r[2], r[3]); TCR.set(key, c); return c; }
+  function spr(ctx, k, x, y, w, o) { const r = FR[k]; if (!r || !FXA) return false; o = o || {}; const T = o.col ? tcrop(k, r, o.col) : null, h = w * r[3] / r[2], q = o.q === undefined ? 1 : cl(o.q, 0, 1); if (q <= 0) return true;
     ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.fx) ctx.scale(-1, 1); ctx.globalAlpha *= cl(o.a === undefined ? 1 : o.a, 0, 1);
-    ctx.drawImage(A, r[0], r[1], r[2] * q, r[3], -w / 2, -h / 2, w * q, h); ctx.restore(); return true; }
+    if (T) ctx.drawImage(T, 0, 0, r[2] * q, r[3], -w / 2, -h / 2, w * q, h); else ctx.drawImage(FXA, r[0], r[1], r[2] * q, r[3], -w / 2, -h / 2, w * q, h); ctx.restore(); return true; }
   /* 染色版（白、金、朱紅）：整張圖集染一次 */
   const TINT = {}; function atlas(col) { if (!ATL) return null; if (!col) return ATL; if (TINT[col]) return TINT[col]; const c = document.createElement('canvas'); c.width = ATL.width; c.height = ATL.height; const g = c.getContext('2d'); g.drawImage(ATL, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (TINT[col] = c); }
   /* 雜訊遮罩 4 級（乾涸剝落用） */
