@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 版本    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
+ * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.338.0  (2026-12-01)　逐張地圖環境設定：199 張各自粒子／霧帶／色調／光影／地面材質（217_mapfx）；新增花瓣粒子、強風、遠雷、腳步與打擊揚塵／水圈
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-03)　天候粒子第二版：每種效果多種造型與動態、陣風、前中後三層景深；設定頁可關閉／調多寡
@@ -53,6 +54,9 @@
     return SPR; }
   AX.sprites = sprites;   /* r3.337.0 給首頁借用葉片造型 */
   AX.glow = (col) => glow(col);
+  /* r3.352.0：雨絲、塵點、水滴改用小貼圖（WebGL 層可以批次畫；原本每顆都是一次路徑描線／填色） */
+  const DOTC = {}, dot = col => DOTC[col] || (DOTC[col] = mk(16, 16, g => { g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(8, 8, 7.5, 0, 6.283); g.fill(); }));
+  const STK = mk(4, 32, g => { g.fillStyle = '#dfe8f2'; g.fillRect(0, 0, 4, 32); });
   const GL = {}; function glow(col) { if (GL[col]) return GL[col]; return (GL[col] = mk(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(0.3, `rgba(${col},.55)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); })); }
   /* ---------- 效果種類：每種一個產生器＋一個每格更新＋一個畫法 ---------- */
   const W = () => G.LW, Hh = () => G.LH;
@@ -79,17 +83,17 @@
         else { const f = p.t2 === 'float' ? 0.65 + 0.35 * Math.sin(p.ph * 6) : 1, s = p.s * (p.t2 === 'float' ? 5 : 3); c.globalAlpha = a * f; c.drawImage(glow(col), p.x - s / 2, p.y - s / 2, s, s); } }, add: 1, respawn: 1 },
     rain: { n: 110, wind: 1.5, make(p, init) { p.lay = p.z < 0.8 ? 0 : p.z < 1.15 ? 1 : 2; p.len = [7, 12, 18][p.lay] * rnd(0.8, 1.2); p.vy = [9, 11, 14][p.lay] * rnd(0.9, 1.1); p.vx = -1.6; p.a = [0.18, 0.28, 0.38][p.lay]; p.w = [0.6, 0.9, 1.3][p.lay]; p.x = rnd(-20, W() + 80); p.y = init ? rnd(-20, Hh()) : rnd(-60, -10); },
       step(p, wd) { p.x += p.vx + wd * 1.5; p.y += p.vy; if (p.y > Hh() * (0.45 + p.lay * 0.22) + 40 && Math.random() < 0.05 && p.lay > 0) splash(p.x, p.y); return p.y > Hh() + 20; },
-      draw(c, p, wd) { const dx = (p.vx + wd * 1.5) / p.vy * p.len; c.globalAlpha = p.a; c.strokeStyle = '#dfe8f2'; c.lineWidth = p.w; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + dx, p.y + p.len); c.stroke(); } },
+      draw(c, p, wd) { const dx = (p.vx + wd * 1.5) / p.vy * p.len; c.globalAlpha = p.a; c.save(); c.translate(p.x, p.y); c.rotate(-Math.atan2(dx, p.len)); c.drawImage(STK, -p.w / 2, 0, p.w, Math.hypot(dx, p.len)); c.restore(); } },
     silk: { n: 9, wind: 0.6, make(p, init) { p.len = rnd(26, 60); p.vx = rnd(-0.3, 0.1); p.vy = rnd(-0.06, 0.1); p.g = rnd(0, 1); if (!init) { p.x = W() + 20; p.y = rnd(0, Hh()); } },
       step(p, wd) { p.ph += 0.02; p.g = (p.g + 0.006) % 1; p.x += p.vx + wd * 0.6; p.y += p.vy + Math.sin(p.ph) * 0.15; return p.x < -80; },
       draw(c, p) { const x1 = p.x + p.len, y1 = p.y + p.len * 0.25, cx = p.x + p.len * 0.5, cy = p.y + Math.sin(p.ph) * 8; c.globalAlpha = 0.32; c.strokeStyle = '#efe9dc'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(p.x, p.y); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
         const t = p.g, gx = (1 - t) * (1 - t) * p.x + 2 * (1 - t) * t * cx + t * t * x1, gy = (1 - t) * (1 - t) * p.y + 2 * (1 - t) * t * cy + t * t * y1; c.globalAlpha = 0.8; c.drawImage(glow('255,250,235'), gx - 4, gy - 4, 8, 8); } },
     dust: { n: 20, wind: 0.4, make(p, init) { p.s = rnd(0.8, 2) * p.z; p.vx = rnd(-0.18, 0.18); p.vy = rnd(-0.06, 0.06); p.col = pick(['228,214,186', '210,196,170', '240,230,210']); if (!init) { p.x = rnd(0, W()); p.y = rnd(0, Hh()); p.fade = 0; } },
       step(p, wd) { p.ph += 0.01; p.vx += rnd(-0.01, 0.01); p.vy += rnd(-0.01, 0.01); p.vx = cl(p.vx, -0.25, 0.25); p.vy = cl(p.vy, -0.12, 0.12); p.x += p.vx + wd * 0.4; p.y += p.vy; p.fade = Math.min(1, (p.fade === undefined ? 1 : p.fade) + 0.01); return p.x < -20 || p.x > W() + 20 || p.y < -20 || p.y > Hh() + 20; },
-      draw(c, p) { c.globalAlpha = 0.45 * (p.fade === undefined ? 1 : p.fade) * (0.6 + 0.4 * Math.sin(p.ph * 3)); c.fillStyle = `rgb(${p.col})`; c.beginPath(); c.arc(p.x, p.y, p.s, 0, 6.283); c.fill(); } },
+      draw(c, p) { c.globalAlpha = 0.45 * (p.fade === undefined ? 1 : p.fade) * (0.6 + 0.4 * Math.sin(p.ph * 3)); c.drawImage(dot(p.col), p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); } },
     spray: { n: 18, wind: 1, make(p, init) { p.t2 = Math.random() < 0.7 ? 'drop' : 'puff'; p.s = p.t2 === 'drop' ? rnd(1, 2.4) * p.z : rnd(18, 34); p.vx = rnd(-0.9, -0.3); p.vy = p.t2 === 'drop' ? rnd(-0.2, 0.1) : rnd(-0.1, 0); p.life = rnd(200, 400); p.age = init ? rnd(0, p.life) : 0; p.x = rnd(0, W() + 40); p.y = rnd(Hh() * 0.3, Hh()); },
       step(p, wd) { p.age++; p.ph += 0.02; if (p.g) p.vy += 0.12; p.x += p.vx + wd; p.y += p.vy; return p.age > p.life || p.y > Hh() + 20; },
-      draw(c, p) { const q = p.age / p.life, a = Math.min(1, q * 8) * (1 - q); if (p.t2 === 'drop') { c.globalAlpha = 0.65 * a; c.fillStyle = '#eef6ff'; c.beginPath(); c.arc(p.x, p.y, p.s, 0, 6.283); c.fill(); } else { c.globalAlpha = 0.18 * a; c.drawImage(glow('236,244,250'), p.x - p.s, p.y - p.s * 0.6, p.s * 2, p.s * 1.2); } }, respawn: 1 },
+      draw(c, p) { const q = p.age / p.life, a = Math.min(1, q * 8) * (1 - q); if (p.t2 === 'drop') { c.globalAlpha = 0.65 * a; c.drawImage(dot('238,246,255'), p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); } else { c.globalAlpha = 0.18 * a; c.drawImage(glow('236,244,250'), p.x - p.s, p.y - p.s * 0.6, p.s * 2, p.s * 1.2); } }, respawn: 1 },
     wisp: { n: 9, wind: 0.15, make(p, init) { const S = sprites(); p.ci = (Math.random() * 3) | 0; p.img = S.flame[p.ci]; p.s = rnd(0.45, 0.85) * (0.6 + p.z * 0.5); p.vx = rnd(-0.2, 0.2); p.vy = rnd(-0.3, -0.1); p.bob = rnd(10, 22); p.y0 = init ? rnd(0, Hh()) : Hh() + 30; p.y = p.y0; p.orb = rnd(0, 6.28); if (!init) p.x = rnd(0, W()); },
       step(p, wd) { p.ph += 0.03; p.orb += 0.07; p.x += p.vx + Math.sin(p.ph * 0.7) * 0.25 + wd * 0.15; p.y0 += p.vy; p.y = p.y0 + Math.sin(p.ph) * p.bob * 0.3; return p.y0 < -50; },
       draw(c, p) { const k = 1 + 0.12 * Math.sin(p.ph * 4), w = p.img.width * p.s, h = p.img.height * p.s * k; c.globalAlpha = 0.75 * (0.6 + p.z * 0.35); c.drawImage(p.img, p.x - w / 2, p.y - h * 0.7, w, h);
