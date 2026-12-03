@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 34_boss_shuten.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 新增。第八章頭目「酒吞童子」（第八章頭目地圖 W_R08_07），P3 原圖（面向右）。
@@ -121,13 +122,12 @@
   /* ---------- 繪製 ---------- */
   const prog = (x, y, q) => { ctx.save(); ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 9, -1.57, -1.57 + 6.283 * q); ctx.stroke(); ctx.restore(); };
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
-    for (const f of v.fans) { const q = f.t / f.life; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); ctx.fillStyle = `rgba(${f.col || '200,150,200'},${0.2 + 0.25 * q})`; ctx.strokeStyle = `rgba(${f.col || '200,150,200'},.8)`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r, f.ang - f.half, f.ang + f.half); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    for (const f of v.fans) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); G.WARNFX.fan(ctx, f, f.r, f.ang - f.half, f.ang + f.half, f.col || '200,150,200'); ctx.restore(); }
     for (const p of v.pud) { const fr = u.act[N + '_puddle'].f[2], a = Math.min(1, p.t / 10, (p.life - p.t) / 20); A.draw(u, fr, p.x, p.y + p.r * 0.2, p.r * 2.2 / fr[2], false, 0.85 * a); }
-    for (const z of v.mists) { const a = Math.min(1, z.t / 10, (z.life - z.t) / 15); ctx.save(); ctx.fillStyle = `rgba(220,190,230,${0.3 * a})`; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.45, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    for (const z of v.mists) { const a = Math.min(1, z.t / 10, (z.life - z.t) / 15); G.WARNFX.soft(ctx, z.x, z.y, z.r, z.r * 0.45, '220,190,230', 0.3 * a);
       const fr = A.frameAt(Object.assign({}, u.act[N + '_mist'], { loop: true }), z.t * TK); A.draw(u, fr, z.x, z.y, z.r * 2 / 69, false, a * 0.9); }
     for (const b of v.barrels) { const fr = u.act[N + (b.br ? '_barrel_broken' : '_barrel')].f[0]; A.draw(u, fr, b.x, b.y, HH() * 0.75 / 256, false, b.br ? 0.8 : 1); }
-    if (v.jar) { A.draw(u, u.act[N + '_poison_jar'].f[0], v.jar.x, v.jar.y, HH() * 0.7 / 256, false, 1); const g = 0.4 + 0.3 * Math.sin(v.t * 0.15); ctx.save(); ctx.strokeStyle = `rgba(200,140,230,${g})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(v.jar.x, v.jar.y, HH() * 0.6, HH() * 0.22, 0, 0, 6.283); ctx.stroke(); ctx.restore(); if (v.jar.p > 0) prog(v.jar.x, v.jar.y - HH() * 1.0, v.jar.p / S(1)); } }
+    if (v.jar) { A.draw(u, u.act[N + '_poison_jar'].f[0], v.jar.x, v.jar.y, HH() * 0.7 / 256, false, 1); const g = 0.4 + 0.3 * Math.sin(v.t * 0.15); G.WARNFX.mark(ctx, v.jar.x, v.jar.y, HH() * 0.6, HH() * 0.22, '200,140,230', true, null, v.t); if (v.jar.p > 0) prog(v.jar.x, v.jar.y - HH() * 1.0, v.jar.p / S(1)); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     for (const c of v.cups) { const q = c.t / c.life, x = c.sx + (c.tx - c.sx) * q, y = c.sy + (c.ty - c.sy) * q - Math.sin(q * Math.PI) * HH() * 1.6; ctx.save(); ctx.translate(x, y - HH() * 0.4); ctx.rotate(q * 9); const f = u.act[N + '_cup'].f[0], k = HH() * 0.5 / 256; ctx.drawImage(u.imgs[f[7]], f[0], f[1], f[2], f[3], -f[2] * k / 2, -f[3] * k / 2, f[2] * k, f[3] * k); ctx.restore(); }
     const ir = u.act[N + '_inferno'];

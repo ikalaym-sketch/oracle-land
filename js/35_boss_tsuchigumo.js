@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 35_boss_tsuchigumo.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第九章頭目「土蜘蛛」（第九章頭目地圖 W_R09_07），P3 原圖（面向右）。
  *           ‧ 場上三座燭台：主角攻擊點亮的燭台＝燭火爆開（半徑內燒掉蛛網與卵；土蜘蛛在範圍內受 4% 傷害＋破綻 1.5 秒），燭台 10 秒後重燃。
@@ -156,15 +157,14 @@
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
     const web = u.act[N + '_web'].f[2];
     for (const w of v.webs) flat(u, web, w.x, w.y, w.r * 2.3, Math.min(0.85, w.t / 10, (w.life - w.t) / 20));
-    if (v.ult) { const q = v.ult.t / v.ult.life, r = HH() * 9 * q; ctx.save(); ctx.fillStyle = `rgba(240,238,225,${0.12 + 0.18 * q})`; ctx.strokeStyle = 'rgba(250,250,240,.8)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(v.ult.x, v.ult.y, r, r * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); }
-    if (v.shadow) { const s = v.shadow, k = s.lock ? 1 : 0.8; ctx.save(); ctx.fillStyle = `rgba(20,10,10,${s.lock ? 0.55 : 0.38})`; ctx.beginPath(); ctx.ellipse(s.x, s.y, HH() * 1.5 * k, HH() * 0.55 * k, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
+    if (v.ult) { const q = v.ult.t / v.ult.life, r = HH() * 9 * q; G.WARNFX.soft(ctx, v.ult.x, v.ult.y, r, r * 0.42, '240,238,225', 0.14 + 0.2 * q); G.WARNFX.ring(ctx, v.ult.x, v.ult.y, r, r * 0.42, '250,250,240', 0.7, 1.6); }
+    if (v.shadow) { const s = v.shadow, k = s.lock ? 1 : 0.8; G.WARNFX.soft(ctx, s.x, s.y, HH() * 1.5 * k, HH() * 0.55 * k, '20,10,10', s.lock ? 0.6 : 0.42); }
     for (const c of v.candles) { A.draw(u, u.act[N + (c.lit ? '_candle_lit' : '_candle')].f[0], c.x, c.y, HH() * 1.4 / 256, false, 1);
-      if (c.hint && c.lit) { const g = 0.5 + 0.4 * Math.sin(v.t * 0.25); ctx.save(); ctx.strokeStyle = `rgba(255,200,90,${g})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(c.x, c.y, HH() * 0.7, HH() * 0.26, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }
+      if (c.hint && c.lit) { G.WARNFX.mark(ctx, c.x, c.y, HH() * 0.7, HH() * 0.26, '255,200,90', true, null, v.t); }
       if (!c.lit && c.re > 0) { ctx.save(); ctx.strokeStyle = 'rgba(255,200,120,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x, c.y - HH() * 1.6, 7, -1.57, -1.57 + 6.283 * (1 - c.re / S(10))); ctx.stroke(); ctx.restore(); } }
     for (const g of v.eggs) { const n = g.dead ? '_egg_open' : g.t > g.hatch - S(3) ? '_egg_cracked' : '_egg', a = g.dead ? Math.max(0, 1 - g.t / 50) : 1;
       if (g.dead === 1) continue; A.draw(u, u.act[N + n].f[0], g.x, g.y, HH() * 0.95 / 256, false, a);
-      if (g.flash > 0) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(g.x, g.y - HH() * 0.45, HH() * 0.36, HH() * 0.45, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
+      if (g.flash > 0) { G.WARNFX.soft(ctx, g.x, g.y - HH() * 0.45, HH() * 0.42, HH() * 0.52, '255,255,255', 0.5); }
       if (!g.dead) { const q = g.t / g.hatch; ctx.save(); ctx.strokeStyle = q > 0.66 ? 'rgba(240,80,60,.9)' : 'rgba(240,220,160,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g.x, g.y, HH() * 0.55, HH() * 0.2, 0, -1.57, -1.57 + 6.283 * q); ctx.stroke(); ctx.restore(); } } }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     const ball = u.act[N + '_net_ball'].f[0];

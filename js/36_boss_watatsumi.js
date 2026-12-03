@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 36_boss_watatsumi.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十章頭目「綿津見大神」（第十章頭目地圖 W_R10_07），P3 原圖（面向右）。
  *           ‧ 場上三座高台：漲潮、大海嘯時站在高台上就安全；渦潮進不了高台。
@@ -119,9 +120,9 @@
       if (T.t >= T.warn) { const fr = A.frameAt(Object.assign({}, u.act[N + '_flood'], { loop: true }), T.t * TK); for (let i = 0; i < 5; i++) A.draw(u, fr, H.x + (i - 2) * HH() * 3 + ((T.t * 0.6) % (HH() * 3)), H.y + ((i % 2) ? 40 : -50), HH() * 2.6 / 256, false, 0.55); } }
     const pf = u.act[N + '_platform'].f[0];
     for (const p of v.plats) { A.draw(u, pf, p.x, p.y, p.r * 2.5 / 256, false, 1);
-      if (v.doom === p) { const q = Math.min(1, p.dt / S(2)); ctx.save(); ctx.strokeStyle = `rgba(240,70,50,${0.6 + 0.4 * Math.sin(v.t * 0.4)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.2, p.r * 0.5, 0, 0, 6.283); ctx.stroke();
+      if (v.doom === p) { const q = Math.min(1, p.dt / S(2)); G.WARNFX.ring(ctx, p.x, p.y, p.r * 1.2, p.r * 0.5, '240,70,50', 0.65 + 0.35 * Math.sin(v.t * 0.4), 2.2); ctx.save(); ctx.strokeStyle = 'rgba(240,70,50,.9)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(p.x, p.y - HH() * 0.9, 9, -1.57, -1.57 + 6.283 * q); ctx.stroke(); ctx.restore(); }
-      else if ((T && T.t < T.warn) || (v.wave && v.wave.t < v.wave.warn)) { ctx.save(); ctx.strokeStyle = `rgba(150,230,255,${0.5 + 0.3 * Math.sin(v.t * 0.3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.15, p.r * 0.48, 0, 0, 6.283); ctx.stroke(); ctx.restore(); } }
+      else if ((T && T.t < T.warn) || (v.wave && v.wave.t < v.wave.warn)) G.WARNFX.mark(ctx, p.x, p.y, p.r * 1.15, p.r * 0.48, '150,230,255', true, '安全', v.t); }
     const wp = u.act[N + '_whirlpool'];
     for (const w of v.whirls) { const fr = A.frameAt(Object.assign({}, wp, { loop: true }), w.t * TK), a = Math.min(1, w.t / 10, (w.life - w.t) / 15); A.draw(u, fr, w.x, w.y, w.r * 2.4 / 256, false, a * 0.9); }
     if (v.wave && v.wave.t < v.wave.warn) { const W = v.wave, q = W.t / W.warn; ctx.save(); ctx.strokeStyle = `rgba(120,200,255,${0.4 + 0.3 * q})`; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);

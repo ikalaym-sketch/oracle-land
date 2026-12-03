@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 46_boss_hidden.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。試煉石的 3 隻試煉小頭目＋6 隻隱藏王（在神社後山開打），沿用 45_boss_mini 招式模板。
@@ -122,8 +123,8 @@
     if (e.md.phase) e.md.phase(e); }
   function drawUnder(enc) { const v = enc.v, e = enc.units[0], u = e && A.get(e.unit); if (!u) return;
     for (const o of v.objs) { const r = u.act[o.br && o.bimg ? o.bimg : o.img]; if (!r) continue; A.draw(u, r.f[0], o.x, o.y, o.s, false, o.br ? Math.max(0.3, 1 - o.t / 120) : 1);
-      if (!o.br) { if (o.fl > 0) { ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(o.x, o.y - HH() * 0.4, HH() * 0.4, HH() * 0.4, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
-        ctx.save(); ctx.strokeStyle = `rgba(255,215,120,${0.5 + 0.3 * Math.sin(v.t * 0.3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(o.x, o.y, HH() * 0.5, HH() * 0.2, 0, 0, 6.283); ctx.stroke(); ctx.restore(); } }
+      if (!o.br) { if (o.fl > 0) { G.WARNFX.soft(ctx, o.x, o.y - HH() * 0.4, HH() * 0.48, HH() * 0.48, '255,255,255', 0.45); }
+        G.WARNFX.soft(ctx, o.x, o.y, HH() * 0.55, HH() * 0.22, '255,215,120', 0.22 + 0.1 * Math.sin(v.t * 0.3)); } }
     if (e.md.god && e.st !== 'dead') { const r = u.act[e.actor + '_god_idle']; if (r) A.draw(u, A.frameAt(Object.assign({}, r, { loop: true }), v.t * TK), e.x - e.face * HH() * 0.2, e.y - HH() * 0.9, HH() * 2.2 / 224, B.api.flip(e.face, 1), e.mv ? 0.55 : 0.3); } }
   function drawOver(enc) { MI.drawOver(enc); const e = enc.units[0]; if (e && e.weak > 0 && e.st !== 'dead') G.txt('弱點！', e.x, e.y - HH() * e.size * 1.3, 12, '#ff9a6a', 'center'); }
   const common = (unit, md, extra) => Object.assign({ unit, nat: 1, mv: MV, director, drawUnder, drawOver, underBody: MI.underBody, map: [],

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 43_boss_seimei.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。出雲大社副本頭目「安倍晴明」（D_IZUMO_04 大注連繩殿），P3 原圖（面向右），兩階段（壯年→散髮青年）。
@@ -93,10 +94,9 @@
   /* ---------- 繪製 ---------- */
   const loopF = (u, n, t) => A.frameAt(Object.assign({}, u.act[n], { loop: true }), t * TK);
   function drawUnder(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
-    for (const f of v.fans) { const q = f.t / f.life; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); ctx.fillStyle = `rgba(200,180,255,${0.15 + 0.25 * q})`; ctx.strokeStyle = 'rgba(210,190,255,.8)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r, f.a - f.half, f.a + f.half); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    for (const f of v.fans) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); G.WARNFX.fan(ctx, f, f.r, f.a - f.half, f.a + f.half, '200,180,255'); ctx.restore(); }
     const ar = v.arr; if (ar) { if (!ar.br) { A.draw(u, loopF(u, 'fx_array_loop', ar.t), ar.x, ar.y, HH() * 4 / 256, false, 0.7); for (const g of ar.gates) A.draw(u, loopF(u, 'fx_minion_gate', ar.t), g[0], g[1], HH() * 1.6 / 240, false, 0.9);
-        A.draw(u, ar.hp > 3 ? loopF(u, 'fx_stone_intact', ar.t) : u.act.fx_stone_cracked.f[3], ar.sx, ar.sy - HH() * 0.3, HH() * 1.6 / 243, false, 1); if (ar.fl > 0) { ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ar.sx, ar.sy - HH() * 0.4, HH() * 0.5, HH() * 0.4, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
+        A.draw(u, ar.hp > 3 ? loopF(u, 'fx_stone_intact', ar.t) : u.act.fx_stone_cracked.f[3], ar.sx, ar.sy - HH() * 0.3, HH() * 1.6 / 243, false, 1); if (ar.fl > 0) G.WARNFX.soft(ctx, ar.sx, ar.sy - HH() * 0.4, HH() * 0.58, HH() * 0.48, '255,255,255', 0.42);
         G.txt('靈石 ' + ar.hp, ar.sx, ar.sy - HH() * 1.1, 11, '#cfe0ff', 'center'); }
       else A.draw(u, u.act.fx_stone_remains.f[3], ar.sx, ar.sy - HH() * 0.2, HH() * 1.4 / 227, false, 0.8); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 40_boss_doma.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -117,8 +118,8 @@
 
   /* ---------- 繪製 ---------- */
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
-    for (const f of v.fields) { const a = Math.min(1, (f.life - f.t) / 15); ctx.save(); ctx.fillStyle = `rgba(220,80,60,${0.22 * a})`; ctx.strokeStyle = `rgba(240,120,80,${0.7 * a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); }
-    if (v.dom) { const D = v.dom; ctx.save(); ctx.fillStyle = `rgba(90,30,130,${0.25 + 0.1 * Math.sin(v.t * 0.3)})`; ctx.strokeStyle = 'rgba(190,110,240,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(D.x, D.y, D.r, D.r * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore();
+    for (const f of v.fields) { const a = Math.min(1, (f.life - f.t) / 15); G.WARNFX.soft(ctx, f.x, f.y, f.r, f.r * 0.42, '220,80,60', 0.28 * a); G.WARNFX.ring(ctx, f.x, f.y, f.r, f.r * 0.42, '240,120,80', 0.55 * a, 1.4); }
+    if (v.dom) { const D = v.dom; G.WARNFX.soft(ctx, D.x, D.y, D.r, D.r * 0.42, '90,30,130', 0.32 + 0.1 * Math.sin(v.t * 0.3)); G.WARNFX.ring(ctx, D.x, D.y, D.r, D.r * 0.42, '190,110,240', 0.7, 2);
       const r = u.act.domac_devouring_domain_fx, fr = A.frameAt(Object.assign({}, r, { loop: true }), D.t * TK); A.draw(u, fr, D.x, D.y, D.r * 2.2 / 256, false, 0.7); }
     const tal = u.act.shared_summon_order.f[3];
     if (v.anchors) for (const a of v.anchors) { A.draw(u, tal, a.x, a.y, HH() * 1.2 / 250, false, 1); ctx.save(); ctx.strokeStyle = `rgba(240,210,120,${0.6 + 0.3 * Math.sin(v.t * 0.4)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y - HH() * 0.5); ctx.lineTo(H.x, H.y - HH() * 0.5); ctx.stroke(); ctx.restore(); }

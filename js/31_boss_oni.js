@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 31_boss_oni.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
@@ -123,9 +124,9 @@
   /* ---------- 繪製 ---------- */
   function drawUnder(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     if (v.warn > 0) { const a = 0.16 + 0.1 * Math.sin(v.t * 0.5); ctx.save(); ctx.fillStyle = `rgba(230,70,50,${a})`; ctx.fillRect(0, SC.y0 - 40, SC.def.w, SC.y1 - SC.y0 + 80); ctx.restore();
-      for (const d of v.debris) { const bx = d.x - e.x, by = d.y - e.y, L = Math.hypot(bx, by) || 1; ctx.save(); ctx.fillStyle = 'rgba(120,230,140,.35)'; ctx.beginPath(); ctx.ellipse(d.x + bx / L * HH() * 0.6, d.y + by / L * HH() * 0.3, HH() * 0.7, HH() * 0.3, 0, 0, 6.283); ctx.fill(); ctx.restore(); } }   // 安全區（殘骸後方）
+      for (const d of v.debris) { const bx = d.x - e.x, by = d.y - e.y, L = Math.hypot(bx, by) || 1; G.WARNFX.mark(ctx, d.x + bx / L * HH() * 0.6, d.y + by / L * HH() * 0.3, HH() * 0.7, HH() * 0.3, '120,230,140', true, '安全', v.t); } }   // 安全區（殘骸後方）
     for (const f of v.fires) { const fr = A.frameAt(Object.assign({}, u.act[N + '_fire'], { loop: true }), f.t * TK), a = Math.min(1, (f.life - f.t) / 20);
-      ctx.save(); ctx.fillStyle = `rgba(240,110,40,${0.22 * a})`; ctx.beginPath(); ctx.ellipse(f.x, f.y, HH() * 0.95, HH() * 0.4, 0, 0, 6.283); ctx.fill(); ctx.restore(); A.draw(u, fr, f.x, f.y, sc(e) * 0.7, false, a); }
+      G.WARNFX.soft(ctx, f.x, f.y, HH() * 0.95, HH() * 0.4, '240,110,40', 0.26 * a); A.draw(u, fr, f.x, f.y, sc(e) * 0.7, false, a); }
     for (const d of v.debris) A.draw(u, u.act[N + (d.tall ? '_debris_tall' : '_debris_low')].f[0], d.x, d.y, sc(e) * 0.75, false, Math.min(1, d.t / 8)); }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     for (const f of v.falls) if (f.t < 0) { const fr = u.act[N + '_' + f.kind].f[0], k = Math.max(0, -f.t) / 30, s = sc(e) * 0.8; A.draw(u, fr, f.x, f.y - HH() * 4 * Math.min(1, k) + (f.kind === 'falling_boulder' ? 0 : fr[3] * s), s, false, k > 1.4 ? 0 : 1); }

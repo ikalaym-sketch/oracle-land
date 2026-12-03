@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：八頭預兆改用 tk0 × 難度預兆係數
  * 舊版    : r3.38.0  (2026-11-17)　r3.38.0：火／水頭吐息「嘴→地面」段改用第二代向下吐息素材（火焰／冰霜），水頭落點留冰霜；預兆 ×1.35（修羅以上 ×1.15）
  * 舊版    : r3.33.1  (2026-11-17)　r3.33.1：脖子改連續貼圖＋漸細＋順接頸根；吐息從嘴噴到地面預兆區、粗細固定、由嘴延伸、吐息時低頭
@@ -152,7 +153,7 @@
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
     const u2 = A.get('x2_boss'), cone = u2 && u2.fx && u2.fx.fx_warn_cone && B.tinted;   // r3.38.0：扇形預警用第二代素材（頂點＝蛇頭，張角依判定）
     for (const f of v.fans) { const q = f.t / f.life; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); ctx.fillStyle = `rgba(${f.col},${(cone ? 0.1 : 0.2) + 0.25 * q})`; ctx.strokeStyle = `rgba(${f.col},.8)`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r * (cone ? q : 1), f.ang - f.half, f.ang + f.half); ctx.closePath(); ctx.fill(); if (!cone) ctx.stroke();
+      if (cone) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r * q, f.ang - f.half, f.ang + f.half); ctx.closePath(); ctx.fill(); } else G.WARNFX.fan(ctx, f, f.r, f.ang - f.half, f.ang + f.half, f.col);
       if (cone) { const [c, fr] = B.tinted(u2, 'fx_warn_cone', 0, f.col), sy = f.r / fr[3], sx = sy * Math.tan(f.half) / Math.tan(0.79);
         ctx.rotate(f.ang + Math.PI / 2); ctx.scale(sx, sy); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(f.t * 0.35); ctx.drawImage(c, -fr[2] / 2, -fr[3]); }
       ctx.restore(); }

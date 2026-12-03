@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 38_boss_omagatsuhi.js
- * Version : r3.265.0  (2026-11-30)　第一段不死改用 26_boss 階段鎖血（幻影、終章本體打不死的主因）
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.265.0  (2026-11-30)　第一段不死改用 26_boss 階段鎖血（幻影、終章本體打不死的主因）
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十二章頭目「大禍津日神」（第十二章頭目地圖 W_R12_06），P3 原圖（面向右），三形態、兩段血量。
@@ -180,7 +181,7 @@
   /* ---------- 繪製 ---------- */
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
     for (const b of v.braz) A.draw(u, u.act[N + (b.lit ? '_brazier_lit' : '_brazier_unlit')].f[0], b.x, b.y, HH() * 1.1 / 252, false, 1);
-    if (v.dark) for (const b of v.braz) if (!b.lit) { ctx.save(); ctx.strokeStyle = `rgba(255,190,90,${0.5 + 0.4 * Math.sin(v.t * 0.25)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(b.x, b.y, HH() * 0.6, HH() * 0.24, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }
+    if (v.dark) for (const b of v.braz) if (!b.lit) G.WARNFX.mark(ctx, b.x, b.y, HH() * 0.6, HH() * 0.24, '255,190,90', true, '點火', v.t);
     if (v.mir) A.draw(u, u.act[N + (v.mir.br ? '_mirror_broken' : '_mirror')].f[0], v.mir.x, v.mir.y, HH() * 1.3 / 256, false, v.mir.br ? Math.max(0, 1 - v.mir.t / 120) : 1);
     if (v.frag) A.draw(u, u.act[N + '_mask_fragments'].f[0], v.frag.x + 30, v.frag.y, HH() * 0.9 / 256, false, Math.max(0, 1 - v.frag.t / 90));
     const E = v.ecl; if (E) { ctx.save(); const e = R(enc);

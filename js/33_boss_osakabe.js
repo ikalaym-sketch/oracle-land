@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 33_boss_osakabe.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.8 新增。第七章頭目「長壁姬」（第七章頭目地圖 W_R07_07），P3 原圖（面向右）。
@@ -152,8 +153,8 @@
         else if (k < 1 && k > 0.4 && (g.t >> 3) % 2) { ctx.fillStyle = 'rgba(230,60,40,.25)'; ctx.fillRect(x, y, g.W - 2, g.Hh - 2); }
         ctx.restore(); } }
     for (const z of v.zones) { const fr = A.frameAt(Object.assign({}, u.act[N + '_curse_mist'], { loop: true }), z.t * TK), a = Math.min(1, z.t / 10, (z.life - z.t) / 15);
-      ctx.save(); ctx.fillStyle = `rgba(150,80,190,${0.25 * a})`; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.42, 0, 0, 6.283); ctx.fill(); ctx.restore(); A.draw(u, fr, z.x, z.y + HH() * 0.2, z.r * 1.6 / 256, false, a * 0.9); }
-    for (const f of v.fires) { if (!f.out) { ctx.save(); ctx.fillStyle = 'rgba(240,110,40,.22)'; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.42, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      G.WARNFX.soft(ctx, z.x, z.y, z.r, z.r * 0.42, '150,80,190', 0.28 * a); A.draw(u, fr, z.x, z.y + HH() * 0.2, z.r * 1.6 / 256, false, a * 0.9); }
+    for (const f of v.fires) { if (!f.out) { G.WARNFX.soft(ctx, f.x, f.y, f.r, f.r * 0.42, '240,110,40', 0.24);
         const fr = A.frameAt(Object.assign({}, u.act[N + '_fire_field'], { loop: true }), f.t * TK); for (let i = 0; i < 6; i++) { const a = i * 1.047 + f.t * 0.01; A.draw(u, fr, f.x + Math.cos(a) * f.r * 0.7, f.y + Math.sin(a) * f.r * 0.3, f.r * 0.9 / 256, false, 0.9); } }
       A.draw(u, u.act[N + '_candle_base'].f[0], f.x, f.y, HH() * 1.4 / 256, false, 1); if (!f.out) A.draw(u, A.frameAt(Object.assign({}, u.act[N + '_candle_flame'], { loop: true }), f.t * TK), f.x, f.y - HH() * 1.32, HH() * 0.45 / 240, false, 1);
       if (f.p > 0 && !f.out) prog(f.x, f.y - HH() * 1.4, f.p / S(1)); }

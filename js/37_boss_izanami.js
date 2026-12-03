@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 37_boss_izanami.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.205.0  (2026-11-28)　r3.205.0：修正伊邪那美身體動畫每格的左右對位（不再抖）
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -107,13 +108,13 @@
   /* ---------- 繪製 ---------- */
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
     const mf = u.act[N + '_mist'];
-    for (const z of v.mists) { const a = Math.min(1, z.t / 10, (z.life - z.t) / 15); ctx.save(); ctx.fillStyle = `rgba(120,140,110,${0.28 * a})`; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.45, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    for (const z of v.mists) { const a = Math.min(1, z.t / 10, (z.life - z.t) / 15); G.WARNFX.soft(ctx, z.x, z.y, z.r, z.r * 0.45, '120,140,110', 0.3 * a);
       A.draw(u, A.frameAt(Object.assign({}, mf, { loop: true }), z.t * TK), z.x, z.y, z.r * 2.2 / 256, false, a * 0.85); }
-    if (v.rows) { ctx.save(); ctx.fillStyle = `rgba(190,150,255,${0.18 + 0.12 * Math.sin(v.t * 0.4)})`; ctx.strokeStyle = 'rgba(200,160,255,.8)'; ctx.lineWidth = 2;
-      for (const L of v.rows) { ctx.fillRect(H.x - 900, L.y - HH() * 0.22, 1800, HH() * 0.44); ctx.strokeRect(H.x - 900, L.y - HH() * 0.22, 1800, HH() * 0.44); } ctx.restore(); }
+    if (v.rows) { const al = 0.26 + 0.12 * Math.sin(v.t * 0.4); ctx.save();   /* r3.365.0：橫排預警改柔邊光帶（上下漸淡），不描硬框 */
+      for (const L of v.rows) { const h = HH() * 0.22, g = ctx.createLinearGradient(0, L.y - h * 1.4, 0, L.y + h * 1.4); g.addColorStop(0, 'rgba(190,150,255,0)'); g.addColorStop(0.3, `rgba(190,150,255,${al})`); g.addColorStop(0.5, `rgba(215,185,255,${al * 1.3})`); g.addColorStop(0.7, `rgba(190,150,255,${al})`); g.addColorStop(1, 'rgba(190,150,255,0)'); ctx.fillStyle = g; ctx.fillRect(H.x - 900, L.y - h * 1.4, 1800, h * 2.8); } ctx.restore(); }
     const pl = u.act[N + '_peach_light'];
     for (const p of v.peaches) { if (v.light > 0) { A.draw(u, A.frameAt(Object.assign({}, pl, { loop: true }), v.t * TK), p.lx, p.ly, p.r * 2.4 / 256, false, 0.9);
-        ctx.save(); ctx.strokeStyle = `rgba(255,190,200,${0.6 + 0.3 * Math.sin(v.t * 0.3)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.lx, p.ly, p.r, p.r * 0.42, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }
+        G.WARNFX.mark(ctx, p.lx, p.ly, p.r, p.r * 0.42, '255,190,200', true, '安全', v.t); }
       A.draw(u, u.act[N + '_peach'].f[0], p.x, p.y, HH() * 2.0 / 218, false, 1); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     const wf = u.act[N + '_wisp'], fr = A.frameAt(Object.assign({}, wf, { loop: true }), v.t * TK);

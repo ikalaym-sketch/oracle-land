@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/221_warnfx.js
- * 版本    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
+ * 版本    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.359.0  (2026-12-04)　敵人／頭目預警 WebGL 化：地面預警壓在角色腳下、起手改紅色邊緣光、由內往外填滿、最後 0.2 秒脈動
  * 說明    : A. 地面預警底色（圈、直線）：原本在 2D 層用路徑填色，WebGL 開啟後會蓋在角色身上。改成先在小畫布（約 1/2～1/3 解析度）
@@ -31,6 +32,19 @@
       const m = ctx.getTransform(); OG.setTransform(m.a * f, m.b * f, m.c * f, m.d * f, m.e * f, m.f * f);
       for (const g of L) { OG.fillStyle = `rgba(${g.col},${g.a.toFixed(3)})`; OG.fill(g.p, 'nonzero'); }
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(OC, 0, 0, cv.width, cv.height); ctx.restore(); GRP.clear(); },
+    /* r3.365.0：頭目地面標記共用畫法（取代平塗＋硬描邊）
+     *  soft：柔邊橢圓（中心→邊緣漸淡）；ring：柔光外框（寬淡＋細亮兩道）；mark：場地標記（平常只有底部微光，on 時亮圈＋文字）；
+     *  fan：扇形預警（淡底＋由內往外填滿＋最後 12 格脈動，呼叫端先 translate／scale 到扇心） */
+    soft(c, x, y, rx, ry, col, a) { if (rx <= 0.5 || a <= 0.005) return; c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(0.7, `rgba(${col},${(a * 0.75).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 6.283); c.fill(); c.restore(); },
+    ring(c, x, y, rx, ry, col, a, lw, a0, a1) { if (rx <= 0.5 || a <= 0.005) return; lw = lw || 2; c.save(); c.lineCap = 'round'; for (const [w, k] of [[lw * 3.2, 0.22], [lw, 1]]) { c.strokeStyle = `rgba(${col},${(a * k).toFixed(3)})`; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, rx, ry, 0, a0 === undefined ? 0 : a0, a1 === undefined ? 6.283 : a1); c.stroke(); } c.restore(); },
+    mark(c, x, y, rx, ry, col, on, label, t) { const g = 0.8 + 0.2 * Math.sin((t === undefined ? G.t : t) * 0.2);
+      if (!on) { WF.soft(c, x, y, rx * 0.4, ry * 0.4, col, 0.22 * g); return; }
+      WF.soft(c, x, y, rx, ry, col, 0.34 * g); WF.ring(c, x, y, rx * 0.97, ry * 0.97, col, 0.6 * g, 1.6); if (label && G.txt) G.txt(label, x, y + ry + 12, 11, `rgb(${col})`, 'center'); },
+    fan(c, f, r, a0, a1, col) { const q = f.life ? Math.min(1, f.t / f.life) : 1, pu = WF.pulse(f), pr = r * WF.prog(q);
+      const sec = (R, st) => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a0, a1); c.closePath(); c.fillStyle = st; c.fill(); };
+      sec(r, `rgba(${col},0.1)`); if (pr > 1) { const g = c.createRadialGradient(0, 0, 0, 0, 0, pr); g.addColorStop(0, `rgba(${col},0.12)`); g.addColorStop(1, `rgba(${col},${(0.24 + 0.12 * q).toFixed(3)})`); sec(pr, g); }
+      c.save(); c.lineJoin = 'round'; for (const [w, k] of [[4.5, 0.18], [1.4, 0.7]]) { c.strokeStyle = `rgba(${col},${Math.min(1, k * pu).toFixed(3)})`; c.lineWidth = w; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a1); c.closePath(); c.stroke(); } c.restore(); },
     /* B：起手邊緣光——139 的 halo 每格標記，drawOni 時套上 */
     on: () => !!(G.GLR && G.GLR.on && G.GLR.pass && G.GLFX)
   };

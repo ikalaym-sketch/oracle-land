@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 44_boss_ezo.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。北海蝦夷副本頭目：熊靈＋爐火女神（雙體主王，D_EZO_04 暖爐小屋）；爐火女神・爐火試影（D_EZO_02，單體、只有一階）、熊靈・守域試影（D_EZO_03，單體、只有一階）。
@@ -100,8 +101,7 @@
   /* ---------- 繪製 ---------- */
   const loopF = (u, n, t) => A.frameAt(Object.assign({}, u.act[n], { loop: true }), t * TK);
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;
-    for (const f of v.fans) { const q = f.t / f.life; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); ctx.fillStyle = `rgba(250,140,60,${0.15 + 0.25 * q})`; ctx.strokeStyle = 'rgba(255,160,80,.8)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r, f.a - f.half, f.a + f.half); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    for (const f of v.fans) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); G.WARNFX.fan(ctx, f, f.r, f.a - f.half, f.a + f.half, '250,140,60'); ctx.restore(); }
     for (const e of enc.units) if (e.aura > 0 && e.st !== 'dead') { A.draw(u, loopF(u, 'fx_dot_boundary', v.t), e.x, e.y, HH() * 4.2 / 255, false, 0.8); if (e.aura % 30 < 12) A.draw(u, loopF(u, 'fx_dot_pulse', v.t), e.x, e.y, HH() * 3.8 / 255, false, 0.5); }
     for (const r of v.rifts) if (r.x !== undefined) { A.draw(u, loopF(u, 'fx_rift_wave', r.t), r.x, r.y, HH() * 2.4 / 255, r.L[2] < r.L[0], 1); A.draw(u, u.act.fx_ground_cracks.f[2], (r.L[0] + r.x) / 2, (r.L[1] + r.y) / 2, HH() * 2.4 / 255, false, 0.6); } }
   function drawOver(enc) { const v = enc.v, u = U(); if (!u) return;

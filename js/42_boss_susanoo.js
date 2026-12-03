@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 42_boss_susanoo.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。天空浮島副本頭目「素戔嗚尊」（D_SKY_04 天空神殿），P3 原圖（面向右），兩階段（同一把神劍，二階神力覺醒）。
  *           ‧ 一階：橫斬／上挑／突刺（直線）／劈落（前方圈＋地裂）／閃避後撤。
@@ -77,8 +78,7 @@
 
   /* ---------- 繪製 ---------- */
   function drawUnder(enc) { const v = enc.v;
-    for (const f of v.fans) { const q = f.t / f.life; ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); ctx.fillStyle = `rgba(150,210,255,${0.15 + 0.25 * q})`; ctx.strokeStyle = 'rgba(170,220,255,.8)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.r, f.a - f.half, f.a + f.half); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
+    for (const f of v.fans) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 1 / 1.6); G.WARNFX.fan(ctx, f, f.r, f.a - f.half, f.a + f.half, '150,210,255'); ctx.restore(); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     const wf = u.act.fx_wave_fan; for (const w of v.waves) { const fr = A.frameAt(Object.assign({}, wf, { loop: true }), w.t * TK); ctx.save(); ctx.translate(w.x, w.y - HH() * 0.4); ctx.rotate(Math.atan2(Math.sin(w.a) / 1.6, Math.cos(w.a))); const k = w.r * 2 / fr[2]; ctx.globalAlpha = Math.min(1, (w.life - w.t) / 10); ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -fr[2] * k / 2, -fr[3] * k / 2, fr[2] * k, fr[3] * k); ctx.restore(); }
     for (const t of v.torn) { const n = t.t < 30 ? 'fx_tornado_birth' : t.life - t.t < 30 ? 'fx_tornado_end' : 'fx_tornado_loop', r = u.act[n]; A.draw(u, A.frameAt(Object.assign({}, r, { loop: true }), t.t * TK), t.x, t.y - HH() * 0.2, HH() * 2.4 / 246, false, 1); }

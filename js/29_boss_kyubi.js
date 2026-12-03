@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.294.0  (2026-12-01)　人形改用自己的法術特效：狐火彈（扇尖聚火、二階三發）、地湧狐火（腳下法陣→火柱＋震波，二階三處接連）、大型狐火龍捲（二階，追人＋吸力）、狐火護盾（二階，擋三下）；分身與玉藻前九重人形版跟著換；尾巴維持原本人形圖
+ * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 舊版    : r3.294.0  (2026-12-01)　人形改用自己的法術特效：狐火彈（扇尖聚火、二階三發）、地湧狐火（腳下法陣→火柱＋震波，二階三處接連）、大型狐火龍捲（二階，追人＋吸力）、狐火護盾（二階，擋三下）；分身與玉藻前九重人形版跟著換；尾巴維持原本人形圖
  * 舊版    : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -220,8 +221,7 @@
       ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -fr[4] * s, -fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
   function drawUnder(enc) { const v = enc.v, u = U(), e = real(enc); if (!u || !e) return;
     if (v.stone) { const r = u.act[N + '_sessho']; A.draw(u, r.f[0], v.stone.x, v.stone.y, sc(e) * 1.1, false, Math.min(1, v.stone.t / 15)); }
-    for (const s of v.stakes) { const g = 0.4 + 0.3 * Math.sin(s.t * 0.15); ctx.save(); ctx.fillStyle = `rgba(255,236,170,${g * 0.4})`; ctx.strokeStyle = `rgba(255,236,170,${g})`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(s.x, s.y, HH() * 0.9, HH() * 0.9 * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); A.draw(u, u.act[N + '_stake'].f[0], s.x, s.y, sc(e) * 0.8, false, 1); } }
+    for (const s of v.stakes) { G.WARNFX.mark(ctx, s.x, s.y, HH() * 0.9, HH() * 0.9 * 0.42, '255,236,170', true, '安全', s.t); A.draw(u, u.act[N + '_stake'].f[0], s.x, s.y, sc(e) * 0.8, false, 1); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = real(enc); if (!u || !e) return;
     const fr0 = u.act[N + '_fox_fire'];
     const hu = HU();
