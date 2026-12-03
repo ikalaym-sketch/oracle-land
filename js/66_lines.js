@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 66_lines.js
- * Version : r3.111.0  (2026-11-26)　r3.111.0：妖怪委託精英：困難以上等級改由 139_foeai 換算（避免主角等級加兩次）
+ * Version : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
+ * 舊版    : r3.111.0  (2026-11-26)　r3.111.0：妖怪委託精英：困難以上等級改由 139_foeai 換算（避免主角等級加兩次）
  * 舊版    : r3.29.0  (2026-11-16)
  * 變更    : r3.29.0 新增。匯入三份補充台詞（a/text/npc_daily.json、party_banter.json、battle_yokai.json）。
  *           ・路人：ROLE／GREET／CONV／SHOPHI 整份換新（CONV 的炭里改到「炭里長屋」W_R05_05）；FIELD／CAST／PLACE 不動。
@@ -79,7 +80,7 @@
     for (const o of live()) { const d = Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6); if (d < best) { best = d; p = o; } }
     if (p) { const r = RQ(), tag = r && r.q === YV[p.name] ? (r.k >= r.n ? '（回報委託）' : '（委託中）') : ''; G.UI.near = { label: p.name + tag, kind: 'talk', run: () => ytalk(p) }; } };
   /* 委託目標地圖：進場生精英；擊倒計數 */
-  function spawnReq() { const r = RQ(); if (!r || G.SC.id !== r.map || r.k >= r.n) return; const m = (G.WORLD.meta[r.map] || {}), foes = (m.foes || []).slice(); if (!foes.length) return;
+  function spawnReq() { const r = RQ(); if (!r || G.SC.id !== r.map || r.k >= r.n || (G.SPAWNHOLD && G.SPAWNHOLD(r.map))) return; const m = (G.WORLD.meta[r.map] || {}), foes = (m.foes || []).slice(); if (!foes.length) return;
     G.UI.banner('妖怪委託・' + r.title, '精英妖怪　' + r.k + '／' + r.n);
     Promise.resolve(G.ASSET.enemies(foes)).then(() => { const r2 = RQ(); if (!r2 || G.SC.id !== r2.map) return; const H = G.H, lv = (G.FOEAI && G.FOEAI.on() ? (G.SC.def.lv || 1) : Math.max(G.SC.def.lv || 1, R.d().lv || 1)) + 1;   /* r3.111.0：困難以上交給 139 換算 */
       for (let i = r2.k; i < r2.n; i++) for (let t = 0; t < 30; t++) { const a = Math.random() * 6.283, d = 280 + Math.random() * 280, x = H.x + Math.cos(a) * d, y = H.y + Math.sin(a) * d * 0.5;

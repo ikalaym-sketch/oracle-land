@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
+ * Version : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
+ * 舊版    : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
  * 舊版    : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：採買委託改成跟店家說話時直接買，買到就完成（不再在地上放圈、也不用回告示牌交付）；第一章不出採買；舊存檔自動轉換
@@ -72,11 +73,11 @@
       if (o.t === 'gather') { const got = o.got || 0; for (let i = 0; i < o.n; i++) { if (got & (1 << i)) continue; const key = 'bq:' + o.id + ':' + i; if (HUB.marks.some(m => m.id === key)) continue;
           const c = (SC.def.nodes && SC.def.nodes.center) || [SC.def.w / 2, SC.def.h * 0.6], a = (i + 0.5) / o.n, p = (SC.snap && SC.snap(c[0] + (a - 0.5) * SC.def.w * 0.8, c[1] + Math.sin(i * 2.3) * 60, 'open', 220)) || c;
           HUB.marks.push({ id: key, bq: o.id, glow: 1, x: p[0], y: p[1], label: o.kind[0], kind: 'look', main: false, run: () => { o.got = (o.got || 0) | (1 << i); HUB.marks = HUB.marks.filter(m => m.id !== key); prog(o); } }); } }
-      if (o.t === 'elite' && o.fk && !o._sp && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) { o._sp = id; const k = o.fk, es = ['doma_soldier', 'doma_spear_soldier', 'doma_archer'].filter(t => G.ENEMY_IDX && G.ENEMY_IDX[t]);   /* r3.257.0：懸賞＝家臣本人＋3 名手下 */
+      if (o.t === 'elite' && o.fk && !o._sp && !(G.SPAWNHOLD && G.SPAWNHOLD(id)) && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) {   /* r3.374.0：主線／首戰頭目的那一趟不生 */ o._sp = id; const k = o.fk, es = ['doma_soldier', 'doma_spear_soldier', 'doma_archer'].filter(t => G.ENEMY_IDX && G.ENEMY_IDX[t]);   /* r3.257.0：懸賞＝家臣本人＋3 名手下 */
         Q.load([k].concat(es)).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
           const e = G.spawnOni(p[0], p[1], 30, o.lv + 3, k); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = G.FUMU.name(k); e.hp = e.hpMax = Math.round(e.hpMax * 6); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.15; G.FUMU.tag(e, k, 0);
           for (let i = 0; i < 3 && es.length; i++) G.spawnOni(p[0] + (i - 1) * 50, p[1] + 40, 50 + i * 15, o.lv + 1, rnd(es)); }); continue; }
-      if (o.t === 'elite' && !o._sp && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) { o._sp = id; const foes = (SC.def.foes || []).filter(Boolean); if (!foes.length) continue; const t = rnd(foes);
+      if (o.t === 'elite' && !o._sp && !(G.SPAWNHOLD && G.SPAWNHOLD(id)) && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) { o._sp = id; const foes = (SC.def.foes || []).filter(Boolean); if (!foes.length) continue; const t = rnd(foes);
         Q.load([t]).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
           const e = G.spawnOni(p[0], p[1], 30, o.lv + 2, t); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = '凶暴的精英'; e.hp = e.hpMax = Math.round(e.hpMax * 5); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.2; G.UI.banner('精英討伐', '凶暴的精英出現了'); }); }
       if (o.t === 'deliver' && o.buy === 2) continue;   /* r3.231.0：採買改在店家的對話裡買（SHOPTALK），地上不再放圈 */

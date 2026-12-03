@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 185_evfix.js
- * Version : r3.373.0  (2026-12-01)　第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後重新進圖才開始生怪
+ * Version : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
+ * 舊版    : r3.373.0  (2026-12-01)　第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後重新進圖才開始生怪
  * 舊版    : r3.267.0  (2026-11-30)　新增。先戰後查、事件場次回收、分裂子怪歸屬、守點補波與鎮雷符耐久
  * 內容    : ・先戰後查：地圖上有事件、任務波次、頭目戰、守點，或任何進行中的任務步驟落在這張圖時，不自動出怪；
  *             全部結束約 1 秒後恢復，3 秒後出第一批（跟世界事件同一套規則）。
@@ -19,9 +20,23 @@
   function qBusy(id) { const Q = G.QST; if (!Q || !Q.L) return false; if (Q.hold && Q.hold.step && Q.hold.step.map === id) return true; const qs = G.SAVE.data.qs || {};
     return Q.L.some(q => { const s = qs[q.id]; if (!s || s.done) return false; const st = q.steps && q.steps[s.s]; return !!(st && st.map === id && st.t !== 'goto'); }); }
   /* r3.373.0：第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後要重新進圖才開始生怪 */
-  let FIRST = null; (function hkF() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkF, 60); const e0 = G.STORY.onEnter.bind(G.STORY);
-    G.STORY.onEnter = function (id) { const d = G.D.scenes[id], fl = G.SAVE.data.flags || {}; FIRST = d && d.boss && !fl['boss_' + id] ? id : null; return e0.apply(this, arguments); }; })();
-  function busy(id) { if (FIRST && FIRST === id) return 'first'; const c = G.EV && G.EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) return 'ev';
+  /* r3.374.0：主線任務在這張圖（進行中的這一步、或剛好要開始的主線第一步）→ 這一趟整趟不生怪（一經判定到離開地圖為止）；
+   *  進場 6 秒內判定到的話，已經生出來的一般怪一起收掉。任務做完也要換圖再進來才生怪。 */
+  let FIRST = null, NOQ = null, enT = 0;
+  function mainPend(id) { const Q = G.QST; if (!Q || !Q.L) return false; const qs = G.SAVE.data.qs || {}, H = G.HUB;
+    return Q.L.some(q => { if (!q.main) return false; const s = qs[q.id]; if (s && s.done) return false; let st = null;
+      if (s) st = q.steps && q.steps[s.s];
+      else { if (q.after && ![].concat(q.after).every(Q.isDone)) return false; let ok = !q.need; if (!ok) { try { ok = !!q.need(); } catch (x) {} } if (!ok && H && H.chOf && q.ch && H.chOf(id) === q.ch) ok = !q.postBoss; if (!ok) return false;
+        st = (q.steps || []).find(x => !(x.skip && x.skip())); }
+      return !!(st && st.map === id && st.t !== 'goto'); }); }
+  G.SPAWNHOLD = id => !!id && (id === NOQ || id === FIRST);   /* 給懸賞／妖怪委託等進場生精英的模組查 */
+  function sweep() { const n0 = G.E.length; G.E = G.E.filter(e => e.qid || e.bb || e.boss || e.ev || e.ally || e.train || e._osm || (e.st === 'dead')); if (G.E.length !== n0) G.SC.respawnT = 0; }
+  (function hkF() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkF, 60); const e0 = G.STORY.onEnter.bind(G.STORY);
+    G.STORY.onEnter = function (id) { const d = G.D.scenes[id], fl = G.SAVE.data.flags || {}; FIRST = d && d.boss && !fl['boss_' + id] ? id : null; NOQ = mainPend(id) ? id : null; enT = G.t; const r = e0.apply(this, arguments); if (!NOQ && mainPend(id)) NOQ = id; return r; }; })();   /* 進場前後各判一次（章節旗標在進場時才設） */
+  (function hkO() { if (!G.STORY || !G.STORY.autoSpawnOk) return setTimeout(hkO, 80); const a0 = G.STORY.autoSpawnOk; G.STORY.autoSpawnOk = function (id) { if (id && (id === NOQ || id === FIRST)) return false; return a0.apply(this, arguments); }; })();   /* 隨機事件、陣地、進場生怪都看這個 */
+  function busy(id) { if (FIRST && FIRST === id) return 'first'; if (NOQ && NOQ === id) return 'main';
+    if (id && !SC.trans && G.t % 15 === 0 && mainPend(id)) { NOQ = id; if (G.t - enT < 360) sweep(); return 'main'; }   /* 每 15 格查一次 */
+    const c = G.EV && G.EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) return 'ev';
     if (G.QWAVE && G.QWAVE.on) return 'qw'; const B = G.BOSS; if (B && B.enc && !B.enc.done) return 'boss'; return qBusy(id) ? 'q' : ''; }
   let HELD = null, relT = 0;
   (function hkA(n) { n = n || 0; if (!SC.autoSpawn || !G.EV || !G.QST || !G.NPCLIFE) { if (n < 400) setTimeout(() => hkA(n + 1), 50); return; }
