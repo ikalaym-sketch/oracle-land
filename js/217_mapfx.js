@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
+ * 版本    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
+ * 舊版    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -15,7 +16,7 @@
   const SC = G.SC, AX = G.AMBX, rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[(Math.random() * L.length) | 0];
   if (!AX) return;
   const lvl = () => { const D = G.SAVE && G.SAVE.data; const v = D && D.amb !== undefined ? D.amb : 2; return [0, 0.5, 1, 1.5][v] || 0; };
-  /* ---------- 1. 逐張地圖表（順序＝編號 M001～M199，見專案文件 MAP_FX_TABLE） ---------- */
+  /* ---------- 1. 逐張地圖表（199 個場景 id；同一張底圖的場景設定相同；編號 M001～M164 依底圖，見專案文件 MAP_FX_TABLE_v2） ---------- */
   const TAB = {
     hub_city:'dust,mote|0.08|day|sun|stone|', hub_mountain:'maple,mote|0.2|warm|dapple|dirt|', hub_shrine:'maple,mote|0.12|warm|sun|stone|', hub_shrine_inner:'mote|0.05|interior|none|wood|h',
     W_R01_01:'leaf,mote|0.15|day|sun|dirt|', W_R01_02:'leaf,mote|0.15|day|ray|dirt|', W_R01_03:'leaf,mote|0.25|day|ray|dirt|', W_R01_04:'leaf,mote|0.25|day|ray|dirt|',
@@ -42,7 +43,7 @@
     W_R12_01:'mote,maple|0.25|night|none|stone|h', W_R12_02:'mote|0.08|warm|ray|wood|', W_R12_02B:'mote|0.1|interior|none|wood|h', W_R12_03:'mote,ash|0.25|night|none|stone|h',
     W_R12_04:'mote|0.1|interior|none|wood|h', W_R12_05:'ash,dust|0.3|night|none|stone|hW', W_R12_06:'ash,dust|0.35|night|none|stone|fhW', W_R12_07:'petal,mote|0.2|dawn|ray|stone|',
     W_R12_07B:'petal,mote|0.2|dawn|ray|stone|', A_HID_CHIGAESHI:'petal,dust|0.25|dusk|none|stone|', A_HID_ENNO:'mote,wisp|0.15|day|sun|sand|', A_HID_KATASHIRO:'mote,silk|0.08|warm|ray|wood|',
-    A_HID_OWL:'snow|0.35|snow|none|snow|', A_HID_TAKEMI:'mote,silk|0.45|sky|sun|stone|W', A_HID_YORIMITSU:'dust,ash|0.3|cool|none|stone|W', A_TRIAL_KUSANAGI:'leaf,mote|0.2|dusk|ray|dirt|',
+    A_HID_OWL:'snow|0.35|snow|none|snow|', A_HID_TAKEMI:'mote,silk|0.45|sky|sun|stone|W', A_HID_YORIMITSU:'dust,snow|0.3|cool|sun|stone|W', A_TRIAL_KUSANAGI:'leaf,mote|0.2|dusk|ray|dirt|',
     A_TRIAL_YASAKANI:'leaf,petal|0.15|warm|sun|dirt|', A_TRIAL_YATA:'mote|0.15|day|sun|stone|', BG_R09_TS01:'silk,dust|0.35|violet|none|stone|fh', BG_R11_IZ01:'wisp,ash|0.5|under|none|stone|',
     D_EZO_01:'snow|0.35|snow|none|snow|', D_EZO_02:'snow|0.35|snow|none|snow|', D_EZO_03:'snow|0.45|snow|none|snow|W', D_EZO_04:'snow|0.35|snow|none|snow|',
     D_FUJI_01:'leaf,mote|0.25|day|dapple|dirt|', D_FUJI_02:'dust,ash|0.2|day|sun|stone|W', D_FUJI_03:'ash,ember|0.35|cool|none|stone|W', D_FUJI_04:'dust,snow|0.3|cool|sun|stone|W',
@@ -50,10 +51,10 @@
     D_SKY_01:'mote,silk|0.45|sky|sun|stone|W', D_SKY_02:'mote,maple|0.45|sky|sun|stone|W', D_SKY_03:'mote,maple|0.45|sky|sun|stone|W', D_SKY_04:'mote,silk|0.45|sky|sun|stone|W',
     D_TRAIN:'leaf,spray|0.2|day|sun|dirt|', E01_1:'leaf,mote|0.3|day|ray|dirt|', E01_2:'fly|0.3|night|none|dirt|h', E01_2B:'fly,wisp|0.3|night|none|dirt|h',
     E02_1:'spray|0.2|day|sun|sand|', E02_2:'spray|0.2|day|sun|sand|', E03_1:'wisp,dust|0.25|cave|none|stone|h', E03_2:'spray,mote|0.3|day|ray|dirt|',
-    E03_2B:'spray,dust|0.25|cave|none|stone|h', E04_1:'dust,ember|0.2|cave|none|dirt|h', E04_2:'leaf,maple|0.2|day|dapple|stone|', E05_1:'leaf,dust|0.15|day|sun|dirt|W',
-    E05_2:'dust,leaf|0.2|day|sun|dirt|', E06_1:'leaf,mote|0.25|day|sun|dirt|', E06_2:'ash,wisp|0.35|overcast|none|dirt|', E06_2B:'wisp,dust|0.25|cave|none|dirt|h',
+    E03_2B:'spray,dust|0.25|cave|none|stone|h', E04_1:'dust,ember|0.2|cave|none|dirt|h', E04_2:'leaf,maple|0.2|day|dapple|stone|', E05_1:'leaf,dust|0.15|day|sun|stone|W',
+    E05_2:'leaf,spray|0.2|day|sun|dirt|', E06_1:'leaf,mote|0.25|day|sun|dirt|', E06_2:'ash,wisp|0.35|overcast|none|dirt|', E06_2B:'wisp,dust|0.25|cave|none|dirt|h',
     E07_1:'dust,mote|0.2|cave|ray|stone|wh', E07_2:'fly|0.3|night|none|dirt|h', E07_2B:'fly,wisp|0.3|night|none|dirt|h', E08_1:'maple,mote|0.2|warm|ray|dirt|',
-    E08_2:'spray,mote|0.3|day|ray|dirt|', E08_2B:'spray,dust|0.25|cave|none|stone|h', E09_1:'silk,leaf|0.35|overcast|none|dirt|', E09_2:'leaf,mote|0.15|day|sun|sand|',
+    E08_2:'spray,mote|0.3|day|ray|dirt|', E08_2B:'spray,dust|0.25|cave|none|stone|h', E09_1:'silk,leaf|0.35|overcast|none|dirt|', E09_2:'leaf,mote|0.15|day|sun|dirt|',
     E10_1:'spray,dust|0.25|cave|none|stone|wh', E10_2:'spray|0.2|day|sun|sand|', E11_1:'wisp,ash|0.4|under|none|stone|h', E11_2:'ash,wisp|0.35|overcast|none|dirt|',
     E11_2B:'wisp,dust|0.25|cave|none|dirt|h', E12_1:'maple,mote|0.3|dusk|ray|stone|', E12_2:'maple,mote|0.35|day|sun|wood|W', N_EX01:'leaf,mote|0.3|day|ray|dirt|',
     N_EX03:'wisp,dust|0.25|cave|none|stone|h', N_EX04:'dust,ember|0.2|cave|none|dirt|h', N_EX06:'leaf,mote|0.25|day|sun|dirt|', N_EX07:'dust,mote|0.2|cave|ray|stone|wh',
