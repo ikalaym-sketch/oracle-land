@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/220_glfx.js
- * 版本    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
+ * 版本    : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
+ * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.355.0  (2026-12-04)　WebGL 特效第一批：受擊邊緣光、一閃／奧義黑白瞬間、重擊衝擊波；換場改水墨暈染
  * 說明    : 1. 受擊邊緣光：原本受擊是整張染色剪影（每次重畫一張小畫布），WebGL 時改成角色內緣亮一圈＋淡淡染色（顏色沿用 162 的受擊色，會心偏金）。
  *              2D 模式維持原本剪影。
@@ -14,11 +15,14 @@
 (function () {
   'use strict';
   const SC = G.SC, R = () => G.GLR, juice = () => !(G.SAVE && G.SAVE.data && G.SAVE.data.juice === 0);
+  /* r3.364.0：秘傳期間不出黑白（藍色劍氣會被洗成灰）；黑白至少隔 90 格（1.5 秒）才再出 */
+  let monoAt = -999; const hdOn = () => { const a = G.H && G.H.act; return !!(a && a.mvx && a.mvx.hd); };
+  const mono = n => { if (hdOn() || G.t - monoAt < 90) return; monoAt = G.t; R().mono(n); };
   /* ---------- 2. 黑白：一閃、奧義 ---------- */
-  (function hkI() { if (!G.INK || !G.INK.flash) return setTimeout(hkI, 100); const f0 = G.INK.flash; G.INK.flash = function () { if (R() && juice()) R().mono(22); return f0.apply(this, arguments); }; })();
+  (function hkI() { if (!G.INK || !G.INK.flash) return setTimeout(hkI, 100); const f0 = G.INK.flash; G.INK.flash = function () { if (R() && juice()) mono(22); return f0.apply(this, arguments); }; })();
   let lastUlt = null;
   (function hkU() { if (!G.UI || !G.UI.step) return setTimeout(hkU, 100); const us = G.UI.step; G.UI.step = function () { const r = us.apply(this, arguments);
-      try { const a = G.H && G.H.act; if (a && a.kind === 'ult' && a !== lastUlt && G.mode === 'play' && R() && juice()) { lastUlt = a; R().mono(30); const q = SC.toScreen(G.H.x, G.H.y - G.HERO_H * 0.5 * SC.depth(G.H.y)); R().ring(q.x, q.y, 220, 14, 30); } else if (!a) lastUlt = null; } catch (x) {}
+      try { const a = G.H && G.H.act; if (a && a.kind === 'ult' && a !== lastUlt && G.mode === 'play' && R() && juice()) { lastUlt = a; mono(30); const q = SC.toScreen(G.H.x, G.H.y - G.HERO_H * 0.5 * SC.depth(G.H.y)); R().ring(q.x, q.y, 220, 14, 30); } else if (!a) lastUlt = null; } catch (x) {}
       return r; }; })();
   /* ---------- 3. 衝擊波：重擊命中 ---------- */
   let ringT = -99;

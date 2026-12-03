@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 30_boss_raiju.js
- * Version : r3.10.0  (2026-11-13)
+ * Version : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
+ * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
  * 變更    : r3.8.5 新增。第四章頭目「雷獸王」（第四章頭目地圖 W_R04_07），P3 原圖（面向右，四足獸）。
@@ -132,9 +133,17 @@
     ctx.save(); ctx.globalAlpha = a; ctx.drawImage(u.imgs[dr[7]], dr[0], dr[1], dr[2], dr[3], cx - dr[4] * dk, cy - dr[5] * dk, dr[2] * dk, dr[3] * dk); ctx.restore();
     if (e.trail) e.trail.forEach((p, i) => { ctx.save(); ctx.globalAlpha = 0.12 + i * 0.05; if (fl) { ctx.translate(p[0] * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], p[0] - fr[4] * s, p[1] - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }); }
   function drawUnder(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
-    for (const p of v.pools) { ctx.save(); ctx.fillStyle = 'rgba(70,120,170,.45)'; ctx.strokeStyle = 'rgba(190,225,255,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(p.x, p.y, HH() * 0.75, HH() * 0.26, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    /* r3.364.0：水窪平常是淡淡的水面（無描邊），連鎖閃電鎖定時才亮 */
+    for (const p of v.pools) { const hot = v.bolts.some(o => o.pool === p && o.t < 0), rx = HH() * 0.75, ry = HH() * 0.26; ctx.save();
+      ctx.fillStyle = hot ? 'rgba(110,190,255,.38)' : 'rgba(28,52,78,.26)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = `rgba(200,230,255,${hot ? 0.3 : 0.1})`; ctx.beginPath(); ctx.ellipse(p.x - rx * 0.25, p.y - ry * 0.3, rx * 0.4, ry * 0.18, -0.08, 0, 6.283); ctx.fill(); ctx.restore(); }
     if (v.ultWarn > 0) { const a = 0.18 + 0.1 * Math.sin(v.t * 0.5); ctx.save(); ctx.fillStyle = `rgba(230,70,50,${a})`; ctx.fillRect(0, SC.y0 - 40, SC.def.w, SC.y1 - SC.y0 + 80); ctx.restore(); }
-    for (const r of v.rods) { if (r.ch && !r.br) { const g = 0.45 + 0.3 * Math.sin(v.t * 0.2); ctx.save(); ctx.fillStyle = `rgba(255,230,120,${g * (v.ultWarn > 0 ? 0.8 : 0.3)})`; ctx.strokeStyle = `rgba(255,236,150,${g})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(r.x, r.y, HH() * 1.2, HH() * 1.2 * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    const big = e.mv && /^(ult|raijin)$/.test(e.mv.k);   /* r3.364.0：安全圈只在萬雷／雷神降臨時亮；平常針底一點微光 */
+    for (const r of v.rods) { if (r.ch && !r.br) { const g = 0.75 + 0.25 * Math.sin(v.t * 0.2), R0 = big ? HH() * 1.2 : HH() * 0.4; ctx.save(); ctx.translate(r.x, r.y); ctx.scale(1, 0.42);
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R0); gr.addColorStop(0, `rgba(255,236,150,${(big ? 0.42 : 0.22) * g})`); gr.addColorStop(0.75, `rgba(255,226,120,${(big ? 0.28 : 0.08) * g})`); gr.addColorStop(1, 'rgba(255,226,120,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 6.283); ctx.fill();
+        if (big) { ctx.strokeStyle = `rgba(255,240,170,${0.55 * g})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.97, 0, 6.283); ctx.stroke(); } ctx.restore();
+        if (big) G.txt('安全', r.x, r.y + HH() * 0.62, 11, '#ffe58a', 'center'); }
       const f = u.act[N + (r.br ? '_rod_broken' : '_rod')].f[0]; A.draw(u, f, r.x, r.y, sc(e) * 0.8, false, 1);
       if (r.br && r.rep) G.txt('修理 ' + r.rep + '／3', r.x, r.y - HH() * 1.8, 10, '#ffd76a', 'center'); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
