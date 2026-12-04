@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
+ * Version : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
+ * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.357.0  (2026-12-01)　紙狐靈紋改成九尾狐火（狐火靈）：腰高飄浮跟隨、撲咬時拖焰衝向敵人
  * 舊版    : r3.356.0  (2026-12-01)　汐音各動作大小統一（撥弦／療癒等動作原本差 ±12%，招式中忽大忽小）；勾玉輪改繞腰胸、縮小、轉到身後變淡；式神與天照在安全區、城鎮、選單中不出現
  * 舊版    : r3.348.0  (2026-12-03)　八咫鏡改胴：天照改成三神器同時裝備
@@ -70,8 +71,8 @@
   const SETM = { wind: ['風球環繞', '3 顆風球環繞，碰到敵人 100%，8 秒補滿'], mirror: ['鏡返', '閃避成功時反擊 180%（3 秒）'], foxfire: ['狐火', '會心時放出 3 團追蹤狐火，各 60%（2 秒）'],
     thunder: ['雷陣', '每 10 秒連劈 3 道落雷，各 120%'], onibi: ['鬼火爆', '擊殺後原地爆炸 150%，半徑 1.5 身高'], tide: ['潮浪', '每 8 秒掀起潮浪 130%，推開敵人'],
     yomi: ['黃泉之手', '對血量低於 20% 的敵人 250%（同一隻 6 秒）'], tenmon: ['天光', '每第 10 次命中降下光柱 300%'] };
-  const JG = { akaorochi: ['叢雲', '收尾揮出 8 身高長的巨大風斬 400%（6 秒）'], komakin: ['日鏡', '受致命傷時改成反射光束 500%，免死（60 秒）'], kinhannya: ['勾玉輪', '3 顆勾玉環繞，每 2 秒射光線各 50%'] };
-  const JG3 = ['天照', '三神器同時裝備（草薙劍・武器、八咫鏡・胴、八尺瓊勾玉・御守）：每 30 秒光柱雨 10 道各 200%'];
+  const JG = { akaorochi: ['叢雲', '收尾揮出 8 身高長的巨大風斬 2000%（30 秒）'], komakin: ['日鏡', '受致命傷時改成反射光束 500%，免死（60 秒）'], kinhannya: ['勾玉輪', '3 顆勾玉環繞，每 30 秒各射一道光線 750%'] };
+  const JG3 = ['天照', '三神器同時裝備（草薙劍・武器、八咫鏡・胴、八尺瓊勾玉・御守）：每 60 秒光柱雨 10 道各 400%'];
   /* ---------- 靈紋配給（傳說 1、神話 2；舊裝備補上） ---------- */
   function ensure(it) { if (!it || it.rn !== undefined) return it; if (it.q < 4) { it.rn = 0; return it; }
     const n = it.q >= 5 ? 2 : 1, pool = IDS.slice(), out = [];
@@ -235,7 +236,7 @@
     if (fin && lvOf('kaze') && ready('kaze', 2)) windBlade('kaze', 1.2, 4.5, '170,255,225');
     if (fin && lvOf('zan') && ready('zan', 3)) moon();
     if ((fin || big) && lvOf('shin') && ready('shin', 4)) quake();
-    if (fin && ON.jg.akaorochi && ready('kusanagi', 6)) windBlade('kusanagi', 4.0, 8, '200,255,240', true);
+    if (fin && ON.jg.akaorochi && ready('kusanagi', 30)) windBlade('kusanagi', 20.0, 8, '200,255,240', true);   /* r3.379.0：30 秒一次、倍率 ×5 */
     if (lvOf('un') && /yumi|teppo/.test(G.WPN && G.WPN.curId && G.WPN.curId()) && G.PROC('r_un', 0) && ++shotN % 5 === 0) homing(e, 0.8 * LVM[lvOf('un')], 'arrow');
     if (lvOf('toki') && comboN >= 30 && QI.t <= 0 && ready('toki', 30)) burst(5, 15, 0, false);
     if (ON.set.yomi && e.hp / e.hpMax < 0.2 && alive(e) && (e._ym || 0) < G.t) { e._ym = G.t + sec(6); s2('fx_yomi_hand', { x: e.x, y: e.y, k: 1, life: 30 }); G.STORY.later(10, () => dmg(e, 2.5, true)); }
@@ -317,7 +318,7 @@
         if (--fx.cd <= 0) { const e = nearest(hx, hy, hz * 3.5); if (e) { fx.tg = e; fx.st = 1; fx.k = 0; } fx.cd = sec(1.5); } }
       else { const e = fx.tg; fx.k++; if (!alive(e) || fx.k > 50) { fx.st = 0; } else { const tx = e.x - Math.sign(e.x - fx.x) * 10, ty = e.y; fx.f = Math.sign(e.x - fx.x) || fx.f; fx.x += (tx - fx.x) * 0.22; fx.y += (ty - fx.y) * 0.22;
           if (Math.hypot(tx - fx.x, ty - fx.y) < 10) { RD(e, 'kitsu', 0.7, true); VX.impact && VX.impact({ x: e.x, y: e.y, z: 0.4, big: 1 }); fx.st = 0; } } } }
-    for (const m of PET.mag) { m.a += 0.03; if (--m.cd <= 0) { m.cd = sec(2); const e = nearest(hx, hy, hz * 5); if (e) { const mx = hx + Math.cos(m.a) * hz * 0.9, my = hy - hz * 0.55 + Math.sin(m.a) * hz * 0.18; E.push({ k: 'ray', x0: mx, y0: my, x1: e.x, y1: chest(e), t: 0, life: 10 }); dmg(e, 0.5); } } }
+    for (const m of PET.mag) { m.a += 0.03; if (--m.cd <= 0) { m.cd = sec(30);   /* r3.379.0：30 秒一次、倍率 ×15 */ const e = nearest(hx, hy, hz * 5); if (e) { const mx = hx + Math.cos(m.a) * hz * 0.9, my = hy - hz * 0.55 + Math.sin(m.a) * hz * 0.18; E.push({ k: 'ray', x0: mx, y0: my, x1: e.x, y1: chest(e), t: 0, life: 14 }); dmg(e, 7.5); } } }
     if (ON.set.wind) { if (!PET.ball.length) { if (++PET.ballT >= sec(8)) { PET.ballT = 0; PET.ball = [0, 1, 2].map(i => ({ a: i * TAU / 3, i, u: 0 })); } }
       /* r3.199.0：風球軌道有變化——每顆的轉速忽快忽慢、半徑一伸一縮、高度上下飄，三顆不同步（原本固定一圈等速） */
       for (const b of PET.ball) { const bi = b.i || 0; b.u = (b.u || 0) + 1; b.a += 0.045 + 0.03 * Math.sin(b.u * 0.031 + bi * 2.1); const rr = 0.78 + 0.32 * Math.sin(b.u * 0.047 + bi * 1.7), zz = 0.5 + 0.28 * Math.sin(b.u * 0.039 + bi * 2.9), bx = hx + Math.cos(b.a) * hz * rr, by = hy - hz * zz + Math.sin(b.a) * hz * 0.3; b.x = bx; b.y = by;
@@ -326,9 +327,9 @@
     if (ON.set.thunder && t % sec(10) === 0) { const L = near(hx, hy, hz * 4.5); for (let i = 0; i < 3 && L.length; i++) { const e = L[i % L.length]; G.STORY.later(i * 10, () => { if (!alive(e)) return; strike(e.x, e.y, 6); VX.sigil && VX.sigil({ x: e.x, y: e.y, kind: 'raiden', r: 0.7, life: 22 }); dmg(e, 1.2, true); }); } }
     if (ON.set.tide && t % sec(8) === 0 && near(hx, hy, hz * 2.5).length) { tideFx(hx, hy);
       for (const e of near(hx, hy, hz * 2.6)) { dmg(e, 1.3, true); e.kb = Math.sign(e.x - hx || 1) * 9 / (e.ratio || 1); } }
-    if (ON.jg3 && t % sec(30) === sec(5) && petsOn() && near(hx, hy, hz * 6).length) {   /* r3.356.0：天照只在戰鬥中 */ VX.sigil && VX.sigil({ x: hx, y: hy, kind: 'shrine', r: 3.2, life: 120, a: 0.5 }); G.UI.banner('天照', '三神器共鳴');
+    if (ON.jg3 && t % sec(60) === sec(5) && petsOn() && near(hx, hy, hz * 6).length) {   /* r3.356.0：天照只在戰鬥中 */ VX.sigil && VX.sigil({ x: hx, y: hy, kind: 'shrine', r: 3.2, life: 120, a: 0.5 }); G.UI.banner('天照', '三神器共鳴');
       for (let i = 0; i < 10; i++) G.STORY.later(8 + i * 8, () => { const L = near(hx, hy, hz * 6), e = L.length ? L[ri(0, L.length - 1)] : null, x = e ? e.x : hx + rnd(-hz * 4, hz * 4), y = e ? e.y : hy + rnd(-30, 30);
-        VX.pillar && VX.pillar({ x, y, h: 5, wk: 1.1 }); for (const n of near(x, y, hz * 0.8)) dmg(n, 2.0, true); }); } }
+        VX.pillar && VX.pillar({ x, y, h: 5, wk: 1.1 }); for (const n of near(x, y, hz * 0.8)) dmg(n, 4.0, true); }); } }   /* r3.379.0：60 秒一次、倍率 ×2 */
   /* 投射物與短效 */
   function entStep() { for (const o of E) { o.t++;
       if (o.k === 'blade') { o.d += o.spd; o.x += o.f * o.spd; for (const e of foes()) if (!o.hit.includes(e) && Math.abs(e.x - o.x) < HH() * (o.giant ? 0.9 : 0.5) && Math.abs(e.y - o.y) < HH() * (o.giant ? 1.0 : 0.6)) { o.hit.push(e); dmg(e, o.coef, true); }
