@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 186_tune.js
- * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * Version : r3.389.0  (2026-12-01)　職業改造：五職 Lv100、每 10 級一個能力（7 被動＋3 專屬）、兼修 3～5 格、職業數值突破上限；職業頁重做；外觀分頁
+ * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.268.1  (2026-11-30)　新增。困難／修羅／無間手感：會心傷害隱藏上限、主角防禦常數看有效等級、敵人血量與攻擊階梯倍率
  * 內容    : ・會心傷害隱藏上限 200%（主角與夥伴；畫面上的數值也會停在 200%）。
  *           ・主角承傷的防禦常數改看有效等級（本級＋巔峰）：60＋9×（有效等級−1）。
@@ -20,12 +21,14 @@
   const mul = (T, k) => { const i = gi(); if (i < 2) return 1; const r = T[k]; return r[i - 2] + r[3] * step(); };
   /* r3.309.0：真・三神器突破會心傷害上限（只算主角）：身上穿 1 件 260%、2 件 320%（御守只有一格，最多穿 2 件）；三件都喚醒過再 +80% */
   const jg = it => it && it.shin && R.TPL[it.t] && R.TPL[it.t].jingi;
-  const capH = () => { const d = R.d && R.d(); if (!d || !d.eq) return CAP; let n = 0; for (const it of Object.values(d.eq)) if (jg(it)) n++; if (!n) return CAP;
+  const capJ = () => (G.GROW && G.GROW.JX && G.GROW.JX.critD) || 0;   /* r3.389.0：職業的會心傷害另外突破上限（243） */
+  const capH = () => capJ() + capH0();
+  const capH0 = () => { const d = R.d && R.d(); if (!d || !d.eq) return CAP; let n = 0; for (const it of Object.values(d.eq)) if (jg(it)) n++; if (!n) return CAP;
     const own = new Set(); for (const it of (d.bag || []).concat(Object.values(d.eq))) if (jg(it)) own.add(R.TPL[it.t].jingi); return CAP + [0, 60, 120][Math.min(2, n)] + (own.size >= 3 ? 80 : 0); };
   G.TUNE = { CAP, capH, mul: (k, w) => mul(w === 'atk' ? AT : HP, k) };
   /* ---------- 會心傷害上限 ---------- */
   (function hkR(n) { n = n || 0; if (!R.recalc || !R.effLv) { if (n < 400) setTimeout(() => hkR(n + 1), 50); return; }
-    const rc0 = R.recalc; R.recalc = function () { const r = rc0.apply(this, arguments); const S = R.S; const cap = capH(); if (S && S.critD > cap) { S.critD0 = S.critD; S.critD = cap; } return r; };
+    const rc0 = R.recalc; R.recalc = function () { const r = rc0.apply(this, arguments); const S = R.S; const cap = capH0(); if (S && S.critD > cap) { S.critD0 = S.critD; S.critD = cap; } return r; };
     try { R.recalc(); } catch (x) {} })();
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 50); const d0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) {
       if (opt && opt.party && opt.critD > CAP) arguments[4] = Object.assign({}, opt, { critD: CAP });   /* 夥伴 */
