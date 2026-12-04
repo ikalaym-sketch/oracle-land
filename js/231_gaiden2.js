@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/231_gaiden2.js
- * 版本    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
+ * 版本    : r3.386.0  (2026-12-01)　外傳開啟條件改為第七章結束（第八章回神社就開始），原本要主線通關
+ * 舊版    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
  * 舊版    : r3.378.0  (2026-12-04)　新增：外傳後半（第 22～28 場）＋小雪外傳進度對話 K01～K26＋神界傳送光
  * 說明    : 接 225 的 gd_m7（水晶殿解封）之後：
  *           gd_m8　世界樹的陰影（第 22 場黑影演出、第 23 場奧丁大廳真相 → 開放世界樹丘陵）
@@ -143,7 +144,7 @@
   function xueLines() { const k = K.find(x => x[1]()); if (!k) return null; const seen = F().gd_k = F().gd_k || {}, L0 = t(k[2]);
     if (seen[k[0]]) return [L0.filter(x => x.who === '小雪').pop() || L0[L0.length - 1]]; seen[k[0]] = 1; G.SAVE.markDirty(); return L0; }
   (function hk() { const FG = G.FORGE; if (!FG || !FG.shrineCh) return setTimeout(hk, 80); const ch0 = FG.shrineCh.bind(FG);
-    FG.shrineCh = function () { const L0 = ch0.apply(this, arguments); if (!F().gameClear || !K.some(x => x[1]())) return L0; return [{ label: '聊聊外傳的事', then: [{ do: () => { const l = xueLines(); if (l) G.DLG.start(l); } }] }].concat(L0); }; })();
+    FG.shrineCh = function () { const L0 = ch0.apply(this, arguments); if (!(G.GDOPEN ? G.GDOPEN() : F().gameClear) || !K.some(x => x[1]())) return L0; return [{ label: '聊聊外傳的事', then: [{ do: () => { const l = xueLines(); if (l) G.DLG.start(l); } }] }].concat(L0); }; })();
 
   /* ---------- G11 奧丁大廳擺設（王座、渡鴉棲木、芙蕾雅商店）：平時也擺著，跟角色依地面 y 排序；戰鬥中由 230 自己擺 ---------- */
   const PROPS = [['odin_throne', 1470, 468], ['raven_perch', 1247, 486], ['freya_shop', 415, 478]];

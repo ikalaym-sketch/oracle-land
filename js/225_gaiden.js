@@ -1,11 +1,12 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
+ * 版本    : r3.386.0  (2026-12-01)　外傳開啟條件改為第七章結束（第八章回神社就開始），原本要主線通關
+ * 舊版    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
  * 舊版    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
  * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
  * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.371.0  (2026-12-04)　新增：外傳「來自遠方的神話」前半段（第 1～21 場：港口篇、追尋篇、神界篇到水晶殿解封）
- * 說明    : 主線通關（gameClear）後，回神社開始。任務章節顯示為「外傳」。
+ * 說明    : 第七章結束後（r3.386.0 起；原本要主線通關），回神社開始。任務章節顯示為「外傳」。
  *           入口：神社（孫六通報）→ 兩岸城渡口（渡船夫）→ G01 河岸荒村；G06 港口（船長）→ G08 大船；妖怪村訓練場（天狗長者）→ G09 白鈴花原。
  *           回程：G01 棧橋渡船夫、G06 港口船長、G09 起點傳送光，都能回兩岸城／神社。
  *           〔隊伍〕台詞：取目前隊伍第一位有這句的夥伴，沒有就白丸；重點時刻 A、B、C：隊伍裡每位夥伴各說一句。
@@ -23,6 +24,7 @@
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t);
   const 莉 = t => say('莉莉安', t), 阿 = t => say('阿斯蒙德', t), 奧 = t => say('奧斯林', t);
   const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
+  const OPEN = G.GDOPEN = () => !!(F().gameClear || (G.HUB && G.HUB.done && G.HUB.done(7)));   /* r3.386.0：第七章結束就開放（原本要主線通關） */
   const 真 = (who, t, alt) => gdTrue() ? [say(who, t)] : (alt ? [alt] : []);
   const flag = k => act(() => { F()[k] = 1; G.SAVE.markDirty(); });
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
@@ -46,9 +48,9 @@
   const L = (...a) => () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]);
 
   /* ---------- 外傳章節名 ---------- */
-  (function hn() { const H = G.HUB; if (!H || !H.chName) return setTimeout(hn, 60); const c0 = H.chName; H.chName = c => c === 13 ? '外傳　來自遠方的神話' : c0(c); const o0 = H.open; H.open = c => c === 13 ? !!F().gameClear : o0(c);
+  (function hn() { const H = G.HUB; if (!H || !H.chName) return setTimeout(hn, 60); const c0 = H.chName; H.chName = c => c === 13 ? '外傳　來自遠方的神話' : c0(c); const o0 = H.open; H.open = c => c === 13 ? OPEN() : o0(c);
     /* 行旅繪圖：外傳＝第 13 組地圖（G08 大船只能搭船去，不列） */
-    const ids0 = H.ids, f0 = H.firstOf, ch0 = H.chOf; H.ids = c => c === 13 ? GDM.slice() : ids0(c); H.firstOf = c => c === 13 ? 'G01' : f0(c); H.chOf = id => GDM.includes(id) ? 13 : ch0(id); H.maxCh = () => F().gameClear ? 13 : 12; })();   /* 外傳＝第 13 組：通關即開放 */
+    const ids0 = H.ids, f0 = H.firstOf, ch0 = H.chOf; H.ids = c => c === 13 ? GDM.slice() : ids0(c); H.firstOf = c => c === 13 ? 'G01' : f0(c); H.chOf = id => GDM.includes(id) ? 13 : ch0(id); H.maxCh = () => OPEN() ? 13 : 12; })();   /* 外傳＝第 13 組：第七章結束即開放 */
 
   const LIL = { u: 'n_gd_lilian', name: '莉莉安' };
   const FO = { village: ['gd_draugr', 'gd_lost_soul'], bridge: ['gd_draugr', 'gd_ulfhednar'], forest: ['gd_dark_elf', 'gd_volva', 'gd_ulfhednar'], plain: ['gd_draugr', 'gd_ulfhednar', 'gd_einherjar_axe'],
@@ -60,7 +62,7 @@
       if (lines) G.DLG.start(typeof lines === 'function' ? lines() : lines, fight); else fight(); } });
 
   /* ============================ 第一幕　港口篇 ============================ */
-  Q.add({ id: 'gd_m1', ch: 13, main: true, title: '異國的船', desc: '港外來了一艘從沒見過的大船，沿岸冒出不流血的怪物。', reward: { exp: 400, gold: 300 }, need: () => !!F().gameClear,
+  Q.add({ id: 'gd_m1', ch: 13, main: true, title: '異國的船', desc: '港外來了一艘從沒見過的大船，沿岸冒出不流血的怪物。', reward: { exp: 400, gold: 300 }, need: OPEN,
     steps: [
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '神社：聽孫六通報', lines: L(nar('（孫六氣喘吁吁跑上石階。）'), say('孫六', '蒼真大人！小雪大人！不好了！'), say('小雪', '孫六？慢慢說。'),
         say('孫六', '港口……港外來了一艘大船，從沒見過的樣子。之後整條海岸就冒出一堆怪物。'), say('孫六', '不是妖怪。砍下去不流血，倒下去就化成黑霧。'), 蒼('港口現在呢？'),
