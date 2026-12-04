@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.305.1  (2026-12-01)　封印門：劇情目標不算開門條件（修：主線都做完門還關著）；門標記左移；任務欄顯示還缺哪段
@@ -60,9 +61,11 @@
   Q.avail = avail;   /* r3.215.0：給任務頁「可接」用 */
   function start(q) { let s0 = 0; while (s0 < q.steps.length - 1 && q.steps[s0].skip && q.steps[s0].skip()) s0++; SV().qs[q.id] = { s: s0, k: 0 };   /* r3.283.0：第一步也能 skip */ G.SAVE.markDirty(); if (!q.silent) G.UI.banner((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title, q.desc || ''); enterStep(q); }
   Q.start = id => { const q = Q.by[id]; if (q && !st(id)) { st(id) || (SV().qs = SV().qs || {}); start(q); } };
+  /* r3.400.0：章節等級上限＝該章地圖的最高等級 */
+  const capOf = c => { try { if (!c || !HUB.ids) return 0; let m = 0; for (const id of HUB.ids(c) || []) { const v = (WD.meta && WD.meta[id] && WD.meta[id].lv) || (G.D.scenes[id] && G.D.scenes[id].lv) || 0; if (v > m) m = v; } return m; } catch (x) { return 0; } };
   function reward(q) { const r = q.reward || {}, R = G.RPG, d = R.d(); const out = [];
     /* r3.55.0：獎勵依主角等級補正——錢／經驗設下限；裝備的階級跟主角等級、品質主線≥稀品／支線≥精品、附詞綴與本區套裝 */
-    const lv = Math.max(1, d.lv), gold = Math.max(r.gold || 0, r.gold || r.exp || r.item ? Math.round((20 + lv * 8) * (q.main ? 8 : 5)) : 0), exp = Math.max(r.exp || 0, r.exp || r.gold || r.item ? Math.round(R.need(lv) * (q.main ? 0.7 : 0.3)) : 0);   /* r3.225.0：任務經驗改成「升一級所需」的 70%（主線）／30%（支線），照主線走就跟得上地圖等級 */
+    const lv = Math.max(1, d.lv), gold = Math.max(r.gold || 0, r.gold || r.exp || r.item ? Math.round((20 + lv * 8) * (q.main ? 8 : 5)) : 0), exp0 = Math.max(r.exp || 0, r.exp || r.gold || r.item ? Math.round(R.need(lv) * (q.main ? 0.35 : 0.15)) : 0), cap = capOf(q.ch), exp = cap && lv > cap ? Math.round(exp0 * 0.5) : exp0;   /* r3.400.0：任務經驗 70%／30% → 35%／15%；等級高過該章上限再減半 */   /* r3.225.0：任務經驗改成「升一級所需」的 70%（主線）／30%（支線），照主線走就跟得上地圖等級 */
     if (gold) { d.gold += gold; out.push('錢 +' + gold); } if (exp) { R.gainExp(exp); out.push('經驗 +' + exp); }
     if (r.item) { const slot = Math.floor(r.item[0] / 16), tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = slot * 16 + tier * 2 + (r.item[0] % 2);
       const qq = Math.min(5, Math.max(r.item[1] || 1, q.main ? 3 : 2) + (q.main && Math.random() < 0.25 ? 1 : 0)), keys = Object.keys(R.AFF), aff = [];

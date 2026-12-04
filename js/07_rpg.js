@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.260.0  (2026-11-29)　r3.260.0：裝備需求改看取得時的主角等級（reqOf）
+ * Version : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
+ * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求改看取得時的主角等級（reqOf）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：一鍵分解跳過鎖定的裝備
  * 舊版    : r3.105.0  (2026-11-26)　r3.105.0：裝備基礎屬性 100 級以後每級 +1.2%（原本 +4%）
  * 舊版    : r3.101.0  (2026-11-26)　r3.101.0：屬性初始值加新詞條（減傷、招式減傷、增傷、對頭目、對精英）
@@ -59,9 +60,10 @@
   ];   // r3.10.0 河童／鎌鼬／雷獸的特殊招募已取消
 
   const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1));
-  const need = lv => Math.round(40 * Math.pow(lv, 1.6));
+  const need0 = lv => Math.round(40 * Math.pow(lv, 1.6));
+  const need = lv => Math.round(40 * Math.pow(lv, 1.6) * (lv > 20 ? 1 + (lv - 20) * 0.025 : 1));   // r3.400.0：Lv21 起每級多 2.5%（Lv50 累計約 1.4 倍）
   let uid = 1;
-  const needP = pk => Math.round(need(100) * (1 + 0.03 * pk));   // r3.54.0 巔峰等級：Lv100 後每級所需經驗
+  const needP = pk => Math.round(need0(100) * (1 + 0.03 * pk));   // r3.54.0 巔峰等級：Lv100 後每級所需經驗
   const R = G.RPG = { MATS, QUAL, SLOT, SLOTN, GLYPH, TPL, AFF, STATN, SETS, COMP, need, needP, needNow: () => { const d = R.d(); return d.lv >= 100 ? needP(d.pk || 0) : need(d.lv); }, S: null,
     fresh() { return { lv: 1, exp: 0, gold: 0, sp: 2, qi: 0, weapon: 'katana', wp: { katana: { lv: 1, exp: 0 } }, wsk: {}, wslot: {}, eq: { weapon: R.make(0, 0, 1, [], null) }, bag: [], bagMax: 60, mats: {}, keys: {}, comp: { shiro: { lv: 1, exp: 0 } }, uid: 2 }; },
     d() { return G.SAVE.data.rpg; },
