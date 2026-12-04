@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/261_soma_wpn.js
- * 版本    : r3.412.0  (2026-12-04)　新增：蒼真打刀／野太刀新動作圖（30 段標準動作）接上
+ * 版本    : r3.418.0  (2026-12-05)　薙刀／長槍／和弓／火槍新動作圖接上（普攻改 3 段、節奏照動作圖、槍口／出箭點照新圖）
+ * 舊版    : r3.412.0  (2026-12-04)　新增：蒼真打刀／野太刀新動作圖（30 段標準動作）接上
  * 說明    : ・圖集 w_katana／w_nodachi（v3）：舊招式名稱對到新標準動作（普攻 attack_1～3、招式 dash_attack／sweep／thrust…），見打包腳本對照表。
  *           ・普攻：打刀改 3 段（一段、二段、重擊），出手／可接續／收招時間照動作圖（收招格畫在圖裡 → 不再另外鎖 0.1 秒）。
  *             打刀 0.40／0.40／0.80 秒；野太刀 0.60／0.65／1.35 秒。重擊倍率不變。
@@ -12,12 +13,18 @@
   const W = G.WPN, H = G.H, SC = G.SC; if (!W) return;
   const v3 = () => { const u = W.unit && W.unit(); return u && u.v3 ? u : null; };
   /* 普攻 3 段 */
-  if (W.BY && W.BY.katana) W.BY.katana.combo = ['normal_1', 'normal_2', 'normal_3'];
+  const FIN = { katana: 'normal_3', nodachi: 'normal_3', naginata: 'combo_finisher_2', yari: 'combo_finisher_1', yumi: 'combo_finisher_1', teppo: 'combo_finisher_1' };
+  for (const w in FIN) if (W.BY && W.BY[w]) W.BY[w].combo = ['normal_1', 'normal_2', FIN[w]];
+  /* 普攻時間軸（85_normal MV2.N）原本對 4 段：薙刀／長槍拿掉第 3 段（留收尾重擊）；火槍改成 一段、一段、散彈收尾 */
+  (function nfix(n) { const N = G.MV2 && G.MV2.N; if (!N || !N.naginata || !N.yari || !N.teppo) { if ((n || 0) < 300) setTimeout(() => nfix((n || 0) + 1), 50); return; }
+    for (const w of ['naginata', 'yari']) { const L = N[w]; if (L.length === 4 && !L._s3) { L.splice(2, 1); L._s3 = 1; } }
+    const T = N.teppo; if (T.length === 2 && !T._s3) { T.splice(1, 0, T[0]); T._s3 = 1; } })();
   /* 節奏：播放長度＝動作圖長度、收招不另外鎖 */
   (function rt() { const R = G.RHYTHM; if (!R) return setTimeout(rt, 60);
-    Object.assign(R.T.katana, [0.40, 0.40, 0.80, 0, 1.6]); Object.assign(R.T.nodachi, [0.60, 0.65, 1.35, 0, 2.2]); })();
+    Object.assign(R.T.katana, [0.40, 0.40, 0.80, 0, 1.6]); Object.assign(R.T.nodachi, [0.60, 0.65, 1.35, 0, 2.2]);
+    Object.assign(R.T.naginata, [0.55, 0.55, 1.20, 0, 1.9]); Object.assign(R.T.yari, [0.45, 0.45, 1.05, 0, 1.8]); Object.assign(R.T.yumi, [0.50, 0.50, 1.10, 0, 1.8]); Object.assign(R.T.teppo, [0.55, 0.55, 1.40, 0, 2.3]); })();
   /* 刀尖錨點 */
-  const OLDREF = { katana: 125.3, nodachi: 127.8 };
+  const OLDREF = { katana: 125.3, nodachi: 127.8, naginata: 133.2, yari: 124.2, yumi: 137.2, teppo: 134.3 };
   const bp0 = W.bladePt;
   W.bladePt = function () { const u = v3(), a = H.act; if (!u || !a || !u.tip || !OLDREF[W.curId()]) return bp0.apply(this, arguments);
     const L = u.tip[a.name]; if (!L) return bp0.apply(this, arguments);
@@ -25,5 +32,7 @@
     for (let d = 1; !p && d < L.length; d++) p = L[i - d] || L[i + d];
     if (!p) return null; const sc = G.HERO_H * SC.depth(H.y) / OLDREF[W.curId()] * W.HERO_K;
     return [H.x + H.face * p[0] * sc, H.y - (H.hop || 0) + p[1] * sc]; };
+  /* 槍口／出箭點：火槍 muzzle_px、和弓 release_px（打包時存在 tip 欄） */
+  const mz0 = W.muzzle; if (mz0) W.muzzle = function () { const u = v3(), a = H.act; if (!u || !a || !u.tip || !u.tip[a.name] || !(W.curId() === 'teppo' || W.curId() === 'yumi')) return mz0.apply(this, arguments); return W.bladePt(); };
   G.SOMAW = { v3 };
 })();
