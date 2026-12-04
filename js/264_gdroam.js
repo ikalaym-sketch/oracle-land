@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.431.0  (2026-12-05)　港口船長只留一個（常駐船長兼「回兩岸城」）；劇情船長出現時常駐的收起
+ * 版本    : r3.433.0  (2026-12-05)　與力站到「港口的近況」點上、名字不重複
+ * 舊版    : r3.431.0  (2026-12-05)　港口船長只留一個（常駐船長兼「回兩岸城」）；劇情船長出現時常駐的收起
  * 舊版    : r3.428.0  (2026-12-05)　北歐港口 G06 常駐居民
  * 舊版    : r3.427.0  (2026-12-01)　世界樹丘陵三扇門改用北歐頭目物件圖（世界樹根拱／耶夢加得蛇身拱／冥界之門）、東側未開放處畫糾纏樹根；合戰中三扇門與傳點一起拿掉
  * 舊版    : r3.426.0  (2026-12-05)　新增：外傳野外地圖常駐出怪；世界樹丘陵合戰期間收起三扇門
@@ -44,7 +45,7 @@
           const pos = p.arrow || [(p.rect[0] + p.rect[2]) / 2, p.rect[3]], f = u.act[a[0]].f[0], s = this.depth(pos[1]); G.ANIM.draw(u, f, pos[0], pos[1] + 4 * s, G.HERO_H * a[1] * s / f[3], false, 1); } } } catch (e) {}
       return dx0.apply(this, arguments); }; })();
   /* 北歐港口 G06：常駐居民（船長、與力站定點；居民、運工、守衛、貓狗走動）——原本只有任務步驟時才有人 */
-  const PORT = [['n_gd_captain', 260, 670, '船長', 1], ['n_gd_magistrate', 644, 640, '與力', 1], ['n_t_human_guard', 780, 600, '守衛', 1],
+  const PORT = [['n_gd_captain', 260, 670, '船長', 1], ['n_gd_magistrate', 700, 650, '與力', 1], ['n_t_human_guard', 780, 600, '守衛', 1],
     ['n_t_human_townswoman', 980, 690, '居民'], ['n_t_human_townswoman', 1240, 700, '居民'], ['n_t_human_carrier', 520, 710, '運工'], ['n_t_human_carrier', 1420, 690, '運工'],
     ['n_t_human_elder', 1120, 640, '老漁夫'], ['n_a_cat', 860, 720, '貓'], ['n_a_dog', 400, 720, '犬']];
   let portNPC = [];
@@ -63,6 +64,8 @@
       if (me && other) { G.AMB.remove(me); portNPC = portNPC.filter(n => n !== me); }
       else if (!me && !other && !capPend && G.AMB && G.AMB.add) { capPend = 1; const q = (SC.snap && SC.snap(260, 670, 'walk', 160)) || [260, 670];   /* 劇情船長走了 → 常駐船長回來 */
         G.AMB.add('n_gd_captain', q[0], q[1], { name: '船長', hold: true, pace: 1, px: q[0], py: q[1], onTalk: capTalk, fer: 1, ferTalk: capTalk, pcap: 1 }).then(n => { capPend = 0; if (n && SC.id === 'G06') portNPC.push(n); else if (n) G.AMB.remove(n); }).catch(() => { capPend = 0; }); }
-      const HB = G.HUB, bm = HB && HB.marks && HB.marks.find(m => m.id === 'gdback'); if (bm && (me || other) && bm.x > -999) { bm.x0 = bm.x; bm.x = -9999; } else if (bm && !me && !other && bm.x0) { bm.x = bm.x0; bm.x0 = 0; } }   /* 點留著（移到畫面外），225 才不會一直補回來 */ catch (e) {} }, 400);
+      const HB = G.HUB, bm = HB && HB.marks && HB.marks.find(m => m.id === 'gdback');
+      const pm = HB && HB.marks && HB.marks.find(m => m.id === 'gdport'), mg = portNPC.find(n => n.u === 'n_gd_magistrate' && G.NPC.includes(n));   /* r3.433.0：與力站在「港口的近況」點上，名字只顯示一次 */
+      if (pm && mg && mg.name) { mg.name = ''; mg.x = mg.px = pm.x; mg.y = mg.py = pm.y; mg.fer = 1; mg.onTalk = mg.ferTalk = () => pm.run(); } if (bm && (me || other) && bm.x > -999) { bm.x0 = bm.x; bm.x = -9999; } else if (bm && !me && !other && bm.x0) { bm.x = bm.x0; bm.x0 = 0; } }   /* 點留著（移到畫面外），225 才不會一直補回來 */ catch (e) {} }, 400);
   G.GDROAM = { FOES, busy };
 })();

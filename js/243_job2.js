@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/243_job2.js
- * 版本    : r3.390.0  (2026-12-01)　職業調整（明王坦職、武士職業經驗、天照支援、修羅猛攻 15%）；普攻節奏依武器分（重擊倍率＋收招間隔、攻速縮短整套）
+ * 版本    : r3.433.0  (2026-12-05)　外觀分頁：點清單換不了選取（被 sel.look 蓋回）→ 修正
+ * 舊版    : r3.390.0  (2026-12-01)　職業調整（明王坦職、武士職業經驗、天照支援、修羅猛攻 15%）；普攻節奏依武器分（重擊倍率＋收招間隔、攻速縮短整套）
  * 舊版    : r3.389.0  (2026-12-04)　新增：職業系統改造（依 2026-12-04_1715_JOB_REWORK_PLAN_v2）＋職業頁重做＋外觀分頁
  * 說明    : 一、五職：武士（初始）、劍聖、修羅、天照、明王；各 Lv1～100。每級固定加成（只在目前職業）；每 10 級一個能力（7 被動＋3 專屬）。
  *               劍聖、修羅、天照、明王：第 2 章起可以轉職（在神社）。月讀、羅剎移除（舊存檔：月讀→劍聖、羅剎→修羅，等級 ×2）。
@@ -268,10 +269,11 @@
   /* 外觀分頁：原本的清單頁，只留武士（原本外觀）＋里歐＋純外觀 */
   if (!M.TABS.includes('外觀')) { const i = M.TABS.indexOf('修練'); M.TABS.splice(i < 0 ? M.TABS.length : i + 1, 0, '外觀'); }
   if (M.GROUPS && M.GROUPS[0] && !M.GROUPS[0][1].some(s => s[1] === '外觀')) M.GROUPS[0][1].push(['外觀', '外觀']);
-  M.PAGE['外觀'] = function (x, y, w, h) { if (!chain) return; const JS = GR.JOBS.slice(), keep = GR.JOBS.filter(q => q.id === 'samurai'), sj = M.sel.job, j = jd(), n0 = M.hits.length;
+  let lookRestore;   /* r3.433.0：點清單是在畫面之外觸發（寫進 sel.job），下一格又被 sel.look 蓋掉 → 換不了外觀。偵測 sel.job 被點過就收進 sel.look */
+  M.PAGE['外觀'] = function (x, y, w, h) { if (!chain) return; if (lookRestore !== undefined && M.sel.job !== lookRestore.v) { M.sel.look = M.sel.job; M.sel.job = lookRestore.v; } const JS = GR.JOBS.slice(), keep = GR.JOBS.filter(q => q.id === 'samurai'), sj = M.sel.job, j = jd(), n0 = M.hits.length;
     GR.JOBS.length = 0; keep.forEach(q => GR.JOBS.push(q)); M.sel.job = M.sel.look || 'samurai';
     const tx0 = G.txt; G.txt = function (t) { if (typeof t === 'string') { if (/^職業總等級/.test(t)) arguments[0] = '外觀（只換樣子，招式與能力不變）'; else if (t === '武士') arguments[0] = '原本外觀'; else if (/^Lv \d+／100$/.test(t)) arguments[0] = '蒼真'; else if (t === '目前' || t === '可轉職' || t === '已滿級') arguments[0] = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) ? '使用中' : '可換'; } return tx0.apply(this, arguments); };
-    try { chain.call(this, x, y, w, h); } finally { G.txt = tx0; M.sel.look = M.sel.job; M.sel.job = sj; GR.JOBS.length = 0; JS.forEach(q => GR.JOBS.push(q)); }
+    try { chain.call(this, x, y, w, h); } finally { G.txt = tx0; M.sel.look = M.sel.job; M.sel.job = sj; lookRestore = { v: sj }; GR.JOBS.length = 0; JS.forEach(q => GR.JOBS.push(q)); }
     if (!M.sel.look || M.sel.look === 'samurai') RAW(() => { const lw = Math.min(280, w * 0.44), rx = x + lw + 10, rw = w - lw - 10, U = UV();
       M.hits = M.hits.filter((b, q) => q < n0 || b.x < rx - 2); if (U && U.on) { U.card(rx, y, rw, h); U.plaque('原本外觀', rx + 12, y + 10, 13); }
       const im = G.IMG.face_soma0 || G.IMG.face_soma; if (im) ctx.drawImage(im, rx + 16, y + 44, 96, 96);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/245_vp_base.js
- * 版本    : r3.392.0  (2026-12-04)　居民依劇情進度出現（船長、水手、獵人）；劇情步驟與獵人戰線時不自動出怪
+ * 版本    : r3.433.0  (2026-12-05)　委託人記號在場時，居民版不出現（伊莎貝拉重複）
+ * 舊版    : r3.392.0  (2026-12-04)　居民依劇情進度出現（船長、水手、獵人）；劇情步驟與獵人戰線時不自動出怪
  * 舊版    : r3.391.0  (2026-12-04)　新增：外傳二「戰慄的血腥魔物」素材接入（第 22～24 批）——地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 說明    : 一、地圖：E01 無名之島、E02 聖露西亞港、E03 霍爾頓村、E04 黑松林、E05 瓦拉克古堡前庭、E06 王座廳（world.json；陸路出口互通）。
  *               圖層（a/vp/layers.json）：E05 四座石像鬼（依 y 排序，G.VP.hide('E05','gargoyle_1') 可藏起）；
@@ -44,7 +45,8 @@
   /* r3.392.0：居民依進度出現——船長與兩位水手 vp_wreck 後才在港口；獵人 vp_hunter 後（村莊、森林那段）與 vp_end 後；劇情步驟正用到的人物（任務 NPC）先藏起 */
   const Q = () => G.QST, qBusyU = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && s.u === u; })); };
   const qBusyMap = map => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && q.id.startsWith('vp_'); })); };
-  function resOk(key) { const f = F(); if (qBusyU('E02', key)) return false; if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
+  const qMark = key => { const QS = Q(), nm = (R0.find(r => r[0] === key) || [])[1]; return !!(QS && (QS.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === key) || (nm && m.label === nm)))); };   /* r3.433.0：任務記號已經放了這個人（委託人）→ 居民版先藏，不會兩個伊莎貝拉 */
+  function resOk(key) { const f = F(); if (qBusyU('E02', key) || qMark(key)) return false; if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
   function setupRes() { RES.length = 0; resFor = SC.id; const N = SC.def.nodes || {};
     for (const [u, nm, at, face, sp, pre, post] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 80)) || p0;
       const r = { u: null, key: u, nm, x: p[0], y: p[1], face: face || 1, sp, pre, post, ph: Math.random() * 4000, t0: G.t };

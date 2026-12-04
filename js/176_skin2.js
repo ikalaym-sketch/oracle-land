@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * Version : r3.424.0  (2026-12-05)　外觀可各自設解鎖條件（IDS[id].lock／how）；新動作包（idle～cast_2h 標準 32 段）的招式改對到同類動作
+ * Version : r3.433.0  (2026-12-05)　外觀清單：狀態改逐列判斷（原本全部顯示使用中）、未解鎖列顯示取得方式
+ * 舊版    : r3.424.0  (2026-12-05)　外觀可各自設解鎖條件（IDS[id].lock／how）；新動作包（idle～cast_2h 標準 32 段）的招式改對到同類動作
  * 舊版    : r3.271.0  (2026-11-30)　蒙特、拉薩姆換成修整後的新圖（舊圖移除）；新圖各動作站立身高一致（約 182），同樣以腳底定位點對齊
  * 舊版    : r3.255.0  (2026-11-28)　r3.255.0：新增外觀「拉薩姆」（通關後開放，只換外觀）
  * 舊版    : r3.249.0  (2026-11-29)　r3.249.0：殘影、分身（身法分身、誘敵分身、秘傳分身、風神／月上剪影）也換成選擇的外觀
@@ -94,9 +95,13 @@
     for (const id in IDS) { const ok = okId(id), fk = { id, n: ok ? IDS[id].n : '？？？', fac: '外觀' + id, max: 0, req: ok ? null : [id, 1, 1], ab: [], trait: ['—', ''] }; GR.JOBS.push(fk); GR.JB[id] = fk; add.push(id); }
     const lv0 = {}; for (const id of add) { lv0[id] = j.lv[id]; j.lv[id] = 0; }   /* 0 級：不算進職業總等級 */
     /* 清單文字：「外觀xx系・Lv 0／0」→ 外觀說明；緊接的狀態「已滿級」→ 使用中／可換 */
-    const tx0 = G.txt; let rowId = null; G.txt = function (t) { if (typeof t === 'string') { const m = /^外觀(\w+)系・Lv 0／0$/.exec(t);
+    const tx0 = G.txt; let rowId = null, ptr = 0; const NM = add.map(id => GR.JB[id].n);
+    G.txt = function (t) { if (typeof t === 'string') { const m = /^外觀(\w+)系・Lv 0／0$/.exec(t);
         if (m && IDS[m[1]]) { rowId = m[1]; arguments[0] = '外觀（' + IDS[m[1]].fac + '）・只換外觀'; }
-        else if (rowId && t === '已滿級') { arguments[0] = cur() === rowId && !leonOn() ? '使用中' : '可換'; rowId = null; } } return tx0.apply(this, arguments); };
+        else if (ptr < NM.length && t === NM[ptr]) rowId = add[ptr++];   /* r3.433.0：清單改成「名字／Lv 0／0／狀態」分開畫 → 依順序用名字認列 */
+        else if (rowId && /^解鎖：/.test(t)) arguments[0] = IDS[rowId].how || '任一難度通關後解鎖';
+        else if (rowId && /^Lv 0／0$/.test(t)) arguments[0] = '外觀（' + IDS[rowId].fac + '）';
+        else if (rowId && (t === '已滿級' || t === '目前' || t === '可轉職')) { arguments[0] = okId(rowId) ? (cur() === rowId && !leonOn() ? '使用中' : '可換') : '未解鎖'; rowId = null; } } return tx0.apply(this, arguments); };
     const rq0 = GR.reqText; GR.reqText = function (job) { return job && IDS[job.id] ? (IDS[job.id].how || '任一難度通關') : rq0.call(GR, job); };
     const ro0 = GR.reqOk; if (ro0) GR.reqOk = function (job) { return job && IDS[job.id] ? okId(job.id) : ro0.call(GR, job); };
     try { pj0.apply(this, arguments); }
