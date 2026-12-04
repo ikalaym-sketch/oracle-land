@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/257_eqskill.js
- * 版本    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
+ * 版本    : r3.429.0  (2026-12-05)　測試「技能無冷卻」也套用裝備技；英靈戰士腳下藍圈拿掉
+ * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
  * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
  * 舊版    : r3.403.0  (2026-12-04)　新增：裝備技（按鍵發動）＋套裝 8 套裝備技、天照、草薙劍改被動
  * 說明    : 一、規則：套裝 4 件湊齊、三神器三件同時裝備 → 可用裝備技。原本 4 件自動發動的效果收進裝備技（88 的 ON.own／ON.set）。
@@ -67,8 +68,7 @@
     for (let i = EIN.length - 1; i >= 0; i--) if (EIN[i].life <= 0) EIN.splice(i, 1); }
   function einDraw(u) { const un = G.enemyUnit && G.enemyUnit(EU); if (!un) return; const X = un.act, s = SD(u.y), sc0 = HH() * (un.ratio || 1) * s / (un.vm || un.refE || 140), A = G.ANIM;
     const rec = u.st === 'atk' ? X.attack || X.walk : u.mv ? X.walk : X.idle || X.walk; if (!rec) return; const fr = A.frameAt(rec, u.st === 'atk' ? u.t * 16.7 : G.t * 16.7 + u.ph, u.st === 'atk' ? 700 : undefined);
-    const al = Math.min(1, u.life / 30, (sec(20) - u.life) / 15 + 0.2); const WF = G.WARNFX; if (WF) WF.ring(ctx, u.x, u.y, HH() * 0.35 * s, HH() * 0.12 * s, '120,190,255', 0.7 * al, 1.5);
-    A.draw(un, fr, u.x, u.y, sc0 * (rec.k || 1), u.face < 0, al); }
+    const al = Math.min(1, u.life / 30, (sec(20) - u.life) / 15 + 0.2);     A.draw(un, fr, u.x, u.y, sc0 * (rec.k || 1), u.face < 0, al); }
   (function hkO() { const Oc = G.OCC; if (!Oc || !Oc.add) return setTimeout(hkO, 80); const oa = Oc.add.bind(Oc); Oc.add = function (L) { oa(L); for (const u of EIN) L.push({ y: u.y, oc: { fn: () => einDraw(u) } }); }; })();
   /* 陽陣號令：夥伴（合戰中＝全體我方）造成的傷害 +30% */
   const dm0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { if (ESK.act.yojin_g > 0 && opt && opt.party) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.3; return dm0.apply(this, a); } return dm0.apply(this, arguments); };
@@ -76,9 +76,9 @@
   const avail = () => SK.filter(s => { try { return !!s.ok(); } catch (x) { return false; } });
   ESK.cur = () => { const L = avail(); if (!L.length) return null; const r = d(); return L.find(s => s.id === r.esel) || L[0]; };
   const cdOf = () => { const r = d(); return r.escd = r.escd || {}; };
-  function fire() { const s = ESK.cur(); if (!s || G.mode !== 'play') return; const c = cdOf(); if ((c[s.id] || 0) > 0) return;
+  function fire() { const s = ESK.cur(); if (!s || G.mode !== 'play') return; const c = cdOf(), nocd = !!(G.CHEAT && G.CHEAT.on.nocd); if ((c[s.id] || 0) > 0 && !nocd) return;
     if (s.foe && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && e.alpha !== 0 && Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7)) { G.UI.toast('附近沒有敵人'); return; }   /* r3.405.0：召喚類沒敵人不發動、不進冷卻 */
-    if (G.DLG.active() || G.SC.trans || (H.act && /hurt|down/.test(H.act.kind || ''))) return; c[s.id] = sec(s.cd); G.SAVE.markDirty(); try { s.run(); } catch (x) { console.warn('esk', x); } }
+    if (G.DLG.active() || G.SC.trans || (H.act && /hurt|down/.test(H.act.kind || ''))) return; c[s.id] = nocd ? 0 : sec(s.cd); G.SAVE.markDirty();   /* r3.429.0：測試「技能無冷卻」含裝備技 */ try { s.run(); } catch (x) { console.warn('esk', x); } }
   /* 每格：輸入、冷卻、效果視窗、水鏡／鬼火 */
   let onT = 0;
   (function hh() { if (!G.heroStep || !G.IN) return setTimeout(hh, 60); const hs0 = G.heroStep; G.heroStep = function () { const IN = G.IN; if (IN.es) { IN.es = false; fire(); }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.406.0  (2026-12-04)　新增：吸血鬼三件同時裝備——蝙蝠圍繞、裝備技「魔獸化」、德古拉特殊對話
+ * 版本    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
+ * 舊版    : r3.406.0  (2026-12-04)　新增：吸血鬼三件同時裝備——蝙蝠圍繞、裝備技「魔獸化」、德古拉特殊對話
  * 說明    : 條件：阿魯卡多之劍＋閃爍的金戒指＋外觀「父親的威光」。外觀圖還沒到，外觀有登錄之前先以前兩件判定（G.BEAST.set）。
  *           一、蝙蝠圍繞：附近有敵人時，3 群血蝙蝠（第 24 批 vp_bats，0.45 倍）繞著主角飛；每 1.5 秒撲向最近的敵人（攻擊 ×0.3）。沒有敵人時淡出。
  *           二、魔獸化（裝備技，180 秒）：紅霧 0.4 秒 → 德古拉真身（第 25 批 dt_ 動作，主角身高 1.8 倍）30 秒 → 紅霧變回。
@@ -14,7 +15,7 @@
   const MB = G.MEIBUTSU, A = G.ANIM; if (!MB || !A) return;
   const H = G.H, SC = G.SC, ctx = G.ctx, HH = () => G.HERO_H, SD = y => SC.depth(y), TK = 1000 / 60, sec = s => Math.round(s * 60);
   const on = id => !!MB.ON()[id];
-  const skinOK = () => { const SK = G.JOBSKIN || G.SKIN; if (!SK || !SK.has || !SK.has('sk_vp_father')) return true; return SK.cur && SK.cur() === 'sk_vp_father'; };
+  const skinOK = () => { const S2 = G.SKIN2; if (!S2 || !S2.IDS || !S2.IDS.hunter || !S2.cur) return true; return S2.cur() === 'hunter'; };   /* r3.429.0：外觀「父親的威光」＝hunter */
   const set = () => on('vp_alucard') && on('vp_ring') && skinOK();
   const UK = 'b_vp_dracula', U = () => A.get(UK), CL = n => { const u = U(); return u && u.act[n]; };
   const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && e.alpha !== 0 && !e.train);
@@ -36,7 +37,7 @@
       A.draw(un, A.frameAt(rec, G.t * TK + b.ph), b.x, b.y + HH() * s * 0.5, sc * (rec.k || 1), b.f < 0, BAT.a); } }
 
   /* ---------- 二、魔獸化 ---------- */
-  const SCL = () => HH() * SD(H.y) / (400 * 0.3) * 0.6;   /* 真身原圖約 3 倍主角 → 1.8 倍 */
+  const SCL = () => HH() * SD(H.y) / (400 * 0.3) * 0.43;   /* 真身原圖約 3 倍主角 → 1.3 倍（r3.429.0：1.8 太大） */
   const dur = n => { const c = CL(n); return c ? Math.round(A.dur(c) / TK) : 30; }, evT = (n, j) => { const c = CL(n); if (!c || !c.evs) return 10; let s = 0; for (let i = 0; i < c.evs[j] && i < c.f.length; i++) s += c.f[i][6]; return Math.max(1, Math.round(s / TK)); };
   const fxP = (n, x, y, o) => BE.fx.push(Object.assign({ n, x, y, t: 0, k: 1, face: 1 }, o || {}));
   function mouth() { const c = CL(BE.mv ? BE.mv.an : 'dt_idle'); const t = BE.mv ? BE.mv.t * TK : G.t * TK; if (!c || !c.sk) return [H.x + H.face * HH() * 1.2, H.y - HH() * 1.4]; let i = 0, s = c.loop ? t % A.dur(c) : t; for (; i < c.f.length - 1; i++) { s -= c.f[i][6]; if (s < 0) break; }
@@ -74,7 +75,7 @@
   (function hd() { if (!G.drawHero) return setTimeout(hd, 60); const d0 = G.drawHero; G.drawHero = function () { if (!BE.on() || !U()) return d0.apply(this, arguments);
       const m = BE.mv, n = m ? m.an : H.st === 'walk' ? 'dt_walk' : 'dt_idle', c = CL(n) || CL('dt_idle'); if (!c) return d0.apply(this, arguments);
       let t = m ? m.t * TK : G.t * TK; if (m && m.hold) { const c0 = c; t = A.dur(c0) * 0.62 + (G.t % 20) * TK * 0.5; }
-      const fr = A.frameAt(c, t), s = SCL(); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(H.x, H.y, HH() * SD(H.y) * 0.9, HH() * SD(H.y) * 0.22, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      const fr = A.frameAt(c, t), s = SCL(); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(H.x, H.y, HH() * SD(H.y) * 0.65, HH() * SD(H.y) * 0.16, 0, 0, 6.283); ctx.fill(); ctx.restore();
       A.draw(U(), fr, H.x, H.y, s, H.face < 0, 1);
       if (m && m.k === 'breath' && m.fire) { const p = mouth(), cf = CL('fx_fire_breath'); if (cf) A.draw(U(), A.frameAt(cf, G.t * TK), p[0], p[1], s * 1.1, H.face < 0, 1); } }; })();
   /* 特效（紅霧、爪痕、翼風、落地） */

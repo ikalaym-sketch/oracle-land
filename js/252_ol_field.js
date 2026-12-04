@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/252_ol_field.js
- * 版本    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
+ * 版本    : r3.429.0  (2026-12-05)　野外等級改讀換算後的地圖等級（265_gdlv）
+ * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外流程（O01～O03 三波＋結界＋頭目；E01 魔物）
  * 說明    : 頭目未打倒：進圖 → 第 1、2 波一般魔物 → 第 3 波＋精英 → 結界消散 → 頭目登場台詞 → 開打 → 勝利台詞、旗標 ol_minotaur／ol_medusa／ol_chimera。
@@ -25,7 +26,7 @@
       post: () => [nar('（奇美拉倒在熔岩旁，三個頭慢慢闔上眼睛。）'), any('三個頭，三種吼聲……最後一起安靜了。')] },
     E01: { lv: 108, foes: ['ol_harpy', 'ol_siren', 'ol_cyclops'], elite: ['ol_lamia', '拉米亞'] } };
   const ST = { map: null, wave: 0, mobs: [], busy: 0 };
-  const lvOf = c => Math.max(c.lv, ((G.RPG && G.RPG.d().lv) || 1));
+  const lvOf = c => G.GDLV ? (SC.def.lv || c.lv) : Math.max(c.lv, ((G.RPG && G.RPG.d().lv) || 1));   /* r3.429.0：外傳等級改由 265 換算 */
   function elite(c, x, y) { const e = G.spawnOni(x, y, 30, lvOf(c) + 2, c.elite[0]); if (!e) return null; e.elite = c.elite[1]; e.hp = e.hpMax = e.hpMax * 3; if (c.elite[0] === 'ol_cyclops') { e.ratio = (e.ratio || 1) * 1.25; e.atk = Math.round(e.atk * 1.3); } return e; }
   function wave(c, n, withElite) { const d = SC.def, cx = d.nodes.center; ST.mobs = [];
     for (let i = 0, tries = 0; i < n && tries < 200; tries++) { const x = 160 + Math.random() * (1150 - 160), y = SC.y0 + Math.random() * (SC.y1 - SC.y0);
