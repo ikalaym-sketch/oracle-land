@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
+ * 版本    : r3.383.0  (2026-12-01)　外傳對馬・壹岐篇第一批：元軍怨靈兵三種（盾槍陣／三人齊射／震天雷）、宗助國與平景隆亡魂、第1～5場與第8～10場；修正骷髏兵骨堆重組丟錯
+ * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.321.0  (2026-12-01)　妖怪第 3 批新圖（20 種＋換色、6 種新妖怪）、主角異常狀態、新招式；修正火車火焰地帶沒畫出來
  * 舊版    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
  * 舊版    : r3.314.0  (2026-12-02)　新版妖怪圖（第 1 批 20 種）的專屬技能、特效、特殊動作
@@ -182,7 +183,7 @@
   const YSK = G.YSK = { SK, KIND, FXL, PRJ, ZN, fx, I: { startMv, ticks, evFx, inC, hurt, stunH, k0, unitOf, fxK, conf, shoot, sock, nextAct, tgt },   /* r3.321.0：給 210 用 */
     tryS(e, d) { if (e.mv || e.st !== 'walk' || e.delay > 0 || e.stun > 0) return false; const c = conf(e); if (!c || !KIND[c.k]) return false;
       if (e._ys === undefined) { e._ys = G.t + rnd(150, 330); return false; } if (G.t < e._ys || G.t - lastS < 20) return false;
-      if (d < c.rng[0] || d > c.rng[1]) return false; let ok = false; try { ok = KIND[c.k].start(e, c); } catch (x) { console.warn('yskill', e.type, x); }
+      if (!c.rng || d < c.rng[0] || d > c.rng[1]) return false; let ok = false;   /* r3.383.0：骨堆重組（Y035）沒有出招距離，原本這裡會丟錯 */ try { ok = KIND[c.k].start(e, c); } catch (x) { console.warn('yskill', e.type, x); }
       if (ok) { lastS = G.t; e._ys = G.t + c.cd * (e.elite ? 0.6 : 1) + rnd(0, 120); } else e._ys = G.t + 30; return ok; } };
   /* ---------- 每格：特效計時、投射物、火焰地帶；小紙人消散 ---------- */
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 50); const hs0 = G.heroStep; G.heroStep = function () {
