@@ -6,6 +6,7 @@
  *           ・普攻：打刀改 3 段（一段、二段、重擊），出手／可接續／收招時間照動作圖（收招格畫在圖裡 → 不再另外鎖 0.1 秒）。
  *             打刀 0.40／0.40／0.80 秒；野太刀 0.60／0.65／1.35 秒。重擊倍率不變。
  *           ・刀光錨點：圖集 tip 欄（逐格刀尖，換算成舊錨點單位）優先，沒有才用舊表。
+ *           ・r3.419.0：夥伴身高倍率（颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）；小雪 0.96 改在 68_xue、雪 194_ng2。
  * 依賴    : 13_weapons（W.BY／bladePt）、55_wpn_v2（bladePt 舊表）、244_rhythm（G.RHYTHM.T）
  * ========================================================================== */
 'use strict';
@@ -34,5 +35,8 @@
     return [H.x + H.face * p[0] * sc, H.y - (H.hop || 0) + p[1] * sc]; };
   /* 槍口／出箭點：火槍 muzzle_px、和弓 release_px（打包時存在 tip 欄） */
   const mz0 = W.muzzle; if (mz0) W.muzzle = function () { const u = v3(), a = H.act; if (!u || !a || !u.tip || !u.tip[a.name] || !(W.curId() === 'teppo' || W.curId() === 'yumi')) return mz0.apply(this, arguments); return W.bladePt(); };
+  /* r3.419.0：主角放大後，夥伴身高跟著調（對主角：颯 0.95、葛葉 0.90、茨木 1.10、建御雷 1.10；汐音、白丸、賴光、役小角不變） */
+  (function pr(n) { const D = G.PARTY && G.PARTY.DEF; if (!D || !D.ibaraki) { if ((n || 0) < 300) setTimeout(() => pr((n || 0) + 1), 50); return; }
+    const R = { hayate: 1.04, kuzuha: 0.99, ibaraki: 1.2, takemikazuchi: 1.2 }; for (const k in R) if (D[k]) D[k].ratio = R[k]; })();
   G.SOMAW = { v3 };
 })();

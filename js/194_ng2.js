@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
+ * Version : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
+ * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
@@ -305,7 +306,7 @@
   function unitStand(name, key, hk, x, y, extra) { G.NPC = G.NPC.filter(o => o.name !== name); const p = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
     const o = Object.assign({ anim: key, hk, nat: 1, name, x: p[0], y: p[1], face: -1, _ng2: 1, _cl: null }, extra || {}); G.NPC.push(o);
     Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; o.u = u; o._cl = u.act; o.clip = u.act[o._pose || 'idle'] || u.act.idle; }, e => console.warn('ng2 unit', key, e)); return o; }
-  function yuki(x, y, extra) { return unitStand('雪', 'n_yuki', 0.88, x, y, extra); }
+  function yuki(x, y, extra) { return unitStand('雪', 'n_yuki', 0.96, x, y, extra); }
   const doman = (x, y, extra) => unitStand('道滿', 'n_doman', 0.95, x, y, extra);
   /* ---------- 布陣、召喚 ---------- */
   const RIT = () => sayL([['', '（出雲大社的地上，畫著一個比神社還大的法陣。晴明站在陣眼，役小角在陣外結印。）'], ['seimei', '都拿回來了？'], ['xue', '十二顆玉，和珠心。'],

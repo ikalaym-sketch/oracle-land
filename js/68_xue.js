@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 68_xue.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.211.0  (2026-11-28)　r3.211.0：拿掉小雪頭上的盾牌，改成第一次躲起來時提示一次
  * 舊版    : r3.210.0  (2026-11-28)　r3.210.0：小雪躲起來後不再顯示盾牌
@@ -94,7 +95,7 @@
     else if (!n.walking && Math.abs(H.x - n.x) > 6 && Math.hypot(H.x - n.x, H.y - n.y) < 160) n.face = Math.sign(H.x - n.x);
     if (n._f !== undefined && n._f !== n.face && (n._v || 0) < 1.2 && !(n._turn && G.t - n._turn < 40)) n._turn = G.t; n._f = n.face;
     const k = pick(n); if (k !== n._k) { n._k = k; n._t0 = G.t; } const rec = U.act[k] || U.act.idle;
-    const s = SC.depth(n.y), sc = G.HERO_H * 0.84 * s / U.refH, c = G.ctx;   // r3.56.0：0.96→0.84（身體高約主角 0.88，原本比主角高）
+    const s = SC.depth(n.y), sc = G.HERO_H * 0.96 * s / U.refH, c = G.ctx;   /* r3.419.0：主角新圖放大後 0.84→0.96（約主角 0.88） */   // r3.56.0：0.96→0.84（身體高約主角 0.88，原本比主角高）
     c.save(); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(n.x, n.y, 15 * s, 4.5 * s, 0, 0, Math.PI * 2); c.fill(); c.restore();
     const fr = A.frameAt(rec, (G.t - n._t0) * 16.7), flip = k === 'turn' ? n.face > 0 : n.face < 0;   // turn 母稿＝右→左；轉向右時鏡像
     A.draw(U, fr, n.x, n.y, sc, flip, 1); };
