@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
+ * 版本    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
+ * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.379.0  (2026-12-04)　新增：外傳後內容——奧丁試煉、英靈之證、芙蕾雅商店（北歐神話裝備 12 件）、諾倫之線、港口／花原後續對話
  * 說明    : 一、英靈之證：外傳頭目第一次打贏 +30；奧丁試煉（再戰）第一次 +20、之後 +5（每天最多 50）。
@@ -55,7 +56,7 @@
     gd_tyrfing: [['魔劍・提爾鋒', 'weapon', 'katana', ['crit', 'critD', 'atk', 'atk', 'spd'], [['ikari', 3], ['zan', 3]], '必定會心；每次出手扣自己 1% 生命；生命低於 30% 時傷害 +40%'], 120, 'gd_loki', '擊敗洛基'],
     gd_gram: [['屠龍劍・格拉墨', 'weapon', 'nodachi', ['atk', 'critD', 'hp', 'crit', 'cdr'], [['zan', 3], ['shin', 3]], '對頭目傷害 +25%；頭目破綻、暈眩中命中時追加一斬 300%（3 秒一次）'], 120, 'gd_fenrir', '擊敗芬里爾'],
     gd_helscythe: [['冥冰鐮', 'weapon', 'naginata', ['atk', 'hp', 'critD', 'def', 'crit'], [['hyo', 3], ['kon', 3]], '重擊在地上留下冰痕 2 秒：踩到的敵人被冰霜減速、每 0.3 秒受 30% 傷害'], 120, 'gd_hel', '擊敗赫爾'],
-    gd_gungnir: [['永恆之槍・昆古尼爾', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'cdr'], [['rai', 3], ['ha', 3]], '每 60 秒：槍升上天空，往前方砸下，中範圍炸裂 800%（地裂碎石）'], 200, 'gd_trial_all', '奧丁試煉全勝'],
+    gd_gungnir: [['永恆之槍・昆古尼爾', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'cdr'], [['rai', 3], ['ha', 3]], '裝備技「天槍」（冷卻 60 秒）：槍升上天空，往前方砸下，中範圍炸裂 800%（地裂碎石）'], 200, 'gd_trial_all', '奧丁試煉全勝'],
     gd_ullr: [['烏勒爾之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'spd', 'mf'], [['kaze', 3], ['un', 3]], '普攻改為追魂箭（自動追蹤）；越遠的敵人傷害越高（最多 +40%）'], 120, 'gd_summit', '擊敗赫拉斯瓦爾格'],
     gd_mjolnir: [['雷神之鎚（雷彈）', 'weapon', 'teppo', ['atk', 'cdr', 'critD', 'crit', 'gf'], [['rai', 3], ['den', 3]], '子彈化為雷彈：命中時連鎖電擊附近 3 名敵人，各 60%'], 120, 'gd_jorm', '擊敗耶夢加得'],
     gd_aegis: [['恐懼之盔', 'head', null, ['hp', 'def', 'hp', 'cdr', 'ls'], [['goho', 3], ['kon', 3]], '受擊時，周圍每名敵人 10% 機率陷入恐懼 1 秒（停止行動）【英靈殿套裝】'], 80, 'gd_meadow', '擊敗希格倫'],
@@ -63,7 +64,7 @@
     gd_megin: [['力量腰帶', 'body', null, ['def', 'hp', 'atk', 'hp', 'ls'], [['ikari', 3], ['goho', 3]], '生命越低傷害越高（最多 +30%）【英靈殿套裝】'], 80, 'gd_crystal', '擊敗奧斯林'],
     gd_sleipnir: [['八足神駒蹄', 'feet', null, ['spd', 'cdr', 'hp', 'def', 'crit'], [['kaze', 3], ['toki', 3]], '翻滾距離 +30%；翻滾後 1 秒移動速度 +20%【英靈殿套裝】'], 80, 'gd_hel', '擊敗赫爾'],
     gd_draupnir: [['金環・德羅普尼爾', 'charm', null, ['mf', 'gf', 'atk', 'crit', 'hp'], [['un', 3], ['en', 3]], '擊殺時 20% 機率多掉一份錢'], 60, 'gd_end', '外傳通關'],
-    gd_norn: [['諾倫之線', 'charm', null, ['atk', 'hp', 'cdr', 'crit', 'def'], [['toki', 3], ['un', 3]], '戰鬥 10 秒後隨機召喚一位命運女神助戰 30 秒（用她自己的招式）；離開 30 秒後再召喚'], 250, 'gd_norns_win', '在奧丁試煉打贏命運三女神'] };
+    gd_norn: [['諾倫之線', 'charm', null, ['atk', 'hp', 'cdr', 'crit', 'def'], [['toki', 3], ['un', 3]], '裝備技「命運女神」（冷卻 60 秒）：隨機召喚一位命運女神助戰 30 秒（用她自己的招式）'], 250, 'gd_norns_win', '在奧丁試煉打贏命運三女神'] };
   for (const id in GD) UQ[id] = GD[id][0];
   const SETS = ['gd_aegis', 'gd_jarn', 'gd_megin', 'gd_sleipnir'];
   const nm0 = R.name.bind(R); R.name = function (it) { return it && it.uq && GD[it.uq] ? '【英靈】' + GD[it.uq][0][0] : nm0(it); };
@@ -124,13 +125,14 @@
   /* ---------- 每格：昆古尼爾、八足神駒、冰痕、諾倫之線 ---------- */
   let wasDodge = false, gT = 0;
   const NORN = { cur: null, t: 0, cd: 0, fight: 0 };
+  const GDX = G.GDX = { gung: 0, norn: 0, has: id => !!on(id), einN: () => SETS.filter(s => on(s)).length, nornOn: () => !!NORN.cur };   /* r3.404.0：給裝備技（257） */
   const LINE = { urd: [['兀兒德', '過去的帳，我來替你算。'], ['兀兒德', '……這段，已經寫進過去了。']], ver: [['薇兒丹蒂', '此刻，我站在你這邊。'], ['薇兒丹蒂', '線我收回去了。別鬆手喔。']],
     sku: [['詩蔻蒂', '我看見了——你贏的那個未來。'], ['詩蔻蒂', '……接下來的路，你自己走。']] };
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (G.mode !== 'play') return; gT++;
     const foes = G.E.filter(e => alive(e) && !e.fake && !e.scl && !e.lnk && !e.soul), near = foes.filter(e => Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7);
     try {
       /* 昆古尼爾：附近有敵人時，每 60 秒一次 */
-      if (on('gd_gungnir') && G.WPN.curId() === 'yari' && near.length && ready('gung', 60)) { const tx = H.x + H.face * HH() * 2.4, ty = H.y; GX('gung', { x: tx, y: ty, f: H.face }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
+      if (on('gd_gungnir') && GDX.gung) { GDX.gung = 0;   /* r3.404.0：天槍改裝備技（257，按鍵發動） */ const tx = H.x + H.face * HH() * 2.4, ty = H.y; GX('gung', { x: tx, y: ty, f: H.face }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
         G.STORY.later(26, () => { area(tx, ty, HH() * 1.9, 8 * kk(on('gd_gungnir'))); SC.shake = Math.max(SC.shake || 0, 10); G.hitstop = 5; KU('lance', () => { G.KF.crack(tx, ty, 2.0, 90, true); G.KF.rocks(tx, ty, 22, 2.0); }); }); }
       /* 八足神駒：翻滾一開始往前多推一段、之後 1 秒加速 */
       const dg = !!(H.act && /dodge|dash/.test(H.act.kind || '')); if (dg && !wasDodge && on('gd_sleipnir')) { const nx = H.x + (H.ux !== undefined ? H.ux : H.face) * HH() * 0.6, ny = H.y + (H.uy || 0) * HH() * 0.3; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } GX('dash'); G.BUFF.add('mspd', Math.round(20 * kk(on('gd_sleipnir'))), 60); } wasDodge = dg;
@@ -144,7 +146,7 @@
     if (!it || SC.def.safe && !foes.length) { if (N.cur) nornEnd(); N.fight = 0; return; }
     N.fight = foes.length ? N.fight + 1 : Math.max(0, N.fight - 2);
     if (N.cur) { if (!B.allies.includes(N.cur.enc) || --N.cur.life <= 0 || !foes.length && N.cur.life < 1500) nornEnd(); return; }
-    if (N.fight >= 600 && N.cd <= 0 && foes.length) nornStart(); }
+    if (GDX.norn) { GDX.norn = 0; if (foes.length) nornStart(); } }   /* r3.404.0：命運女神改裝備技（257，按鍵召喚） */
   function nornStart() { const ids = ['urd', 'ver', 'sku'], id = ids[Math.floor(Math.random() * 3)]; Promise.resolve(B.load('gd_norns')).then(() => { if (NORN.cur || !on('gd_norn')) return;
       const enc = B.allyStart('gdn_' + id, { x: H.x - H.face * HH() * 1.2, y: H.y, hpk: 1.5, name: LINE[id][0][0] }); if (!enc) return; NORN.cur = { enc, id, life: 1800 }; GX('nornIn', enc.units[0]);
       G.UI.toast(LINE[id][0][0] + '：「' + LINE[id][0][1] + '」'); KU('holy', () => G.KF.glint && G.KF.glint(enc.units[0].x, enc.units[0].y, 1, 0.6, 16)); }); }
