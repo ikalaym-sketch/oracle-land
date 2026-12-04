@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.410.0  (2026-12-01)　兩岸城：安神香調查點移開，不再和蘋果糖名牌重疊
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.282.0  (2026-12-01)　道摩的符改「器棲山社。星散十二，次第拾之。」
  * 舊版    : r3.278.1  (2026-12-01)　殘符改「器在神社。分尋諸玉。」
@@ -41,7 +42,7 @@
   Q.add({ id: 'c1_s_herbbox', ch: 1, title: '蓬庵的藥箱', desc: '城裡的醫師蓬庵，藥箱被風吹散了。', reward: { gold: 80, exp: 50, mat: { herb: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', lines: [
       say('hoan', '哎呀呀……一陣怪風，把我的藥材吹得滿街都是。'), say('hoan', '退熱草、止血藤、還有一包安神香。年輕人，幫老夫找回來好嗎？')] },
-    steps: [{ t: 'gather', map: 'hub_city', text: '找回藥材', spots: [{ at: 'gate', dx: -60, label: '退熱草' }, { at: 'east_arrival', dx: -120, label: '止血藤' }, { at: 'center', dx: 260, dy: -40, label: '安神香' }] },
+    steps: [{ t: 'gather', map: 'hub_city', text: '找回藥材', spots: [{ at: 'gate', dx: -60, label: '退熱草' }, { at: 'east_arrival', dx: -120, label: '止血藤' }, { at: 'center', dx: 150, dy: 50, label: '安神香' }] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '把藥材還給蓬庵', lines: [say('hoan', '一樣不少！'), say('hoan', '那陣風……說來奇怪，像是從山裡一路吹進城的。風裡有哭聲。'), ...雪('……鎌鼬。'), say('hoan', '以後受傷了就來找老夫。神社的人，算你便宜。')] }] });
   Q.add({ id: 'c1_s_lost', ch: 1, title: '迷路的柚吉', desc: '城裡的小孩柚吉，追著螢火蟲跑出城了。', reward: { gold: 50, exp: 60 },
     giver: { map: 'hub_city', at: 'west_arrival', dx: 160, u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', need: () => F().matsu, lines: [
