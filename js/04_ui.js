@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.299.0  (2026-12-01)　合戰換波次時也不顯示區域等級標籤
+ * Version : r3.402.0  (2026-12-01)　技能鍵：沒學會／沒設定的招式、技、奧義鍵隱藏且點不到，不再跳提示
+ * 舊版    : r3.299.0  (2026-12-01)　合戰換波次時也不顯示區域等級標籤
  * 舊版    : r3.296.0  (2026-12-01)　左上區域標籤：副本只顯示一個難度（不再普通＋普通）、合戰不顯示（有自己的戰況列）、頭目戰中不顯示安全區
  * 舊版    : r3.265.0  (2026-11-30)　軍備浮層開著時觸控只給浮層，不點穿到底下的按鈕
  * 舊版    : r3.204.0  (2026-11-28)　r3.204.0：普攻鍵上方不再顯示段數
@@ -77,6 +78,12 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   };
   const hit = (p, b) => b.r ? (p.x - b.x) ** 2 + (p.y - b.y) ** 2 <= (b.r + 8) ** 2 : p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   UI.hit = hit;
+  /* r3.402.0：技能鍵顯示條件——招式鍵：第一段已解鎖；身法：有設定；技 A／B、奧義：已學會 */
+  UI.vis = k => { try { const W = G.WPN; if (!W || k === 'atk') return true; const wp = W.cur(), sl = W.slots();
+      if (k[0] === 'c') { const ch = W.chain(+k[1] - 1), mv = wp && wp.MV[ch[0]]; return !!(mv && W.mvOk(mv)); }
+      if (k === 'm1' || k === 'm2') return !!(wp && wp.BD[sl.M[k === 'm1' ? 0 : 1]]);
+      if (k === 'skA' || k === 'skB') { const s = wp && wp.SK[sl[k === 'skA' ? 'A' : 'B']]; return !!(s && W.lv(s.id)); }
+      if (k === 'ult') { const u = W.ult(); return !!(u && W.lv(u.id) > 0); } } catch (x) {} return true; };
   const toL = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * G.LW, y: (e.clientY - r.top) / r.height * G.LH }; };
   UI.fullscreen = function () { const d = document, el = d.documentElement;
     try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
@@ -99,7 +106,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (hit(p, B.zoom)) { G.SAVE.data.zoom = (G.SAVE.data.zoom + 1) % 3; G.SAVE.markDirty(); return; }
     if (actNear() && hit(p, B.atk)) { G.STORY.interact(UI.near); return; }   // r3.100.0：斬鍵兼談／查
     if (G.PARTY && G.PARTY.tap(p)) return;   // 夥伴頭像：指令／大連攜
-    for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult']) if (hit(p, B[k])) { IN[k] = true; ptr.set(e.pointerId, k); return; }
+    for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult']) if (UI.vis(k) && hit(p, B[k])) {   /* r3.402.0：沒學會／沒設定的鍵隱藏，也點不到 */ IN[k] = true; ptr.set(e.pointerId, k); return; }
     if (p.x < G.LW * 0.55 && !IN.stick) { IN.stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y }; ptr.set(e.pointerId, 'stick'); }
   }, { passive: false });
   window.addEventListener('pointermove', e => { if (G.MENU && G.MENU.open) { G.MENU.move(toL(e)); return; }
@@ -189,12 +196,12 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     { const an = actNear(); B.atk.label = an ? (an.kind === 'look' ? '查' : '談') : '斬'; round(B.atk, 'atk', true, 0, '', !!an);
       if (an) { const lab = (an.kind === 'look' ? '調查・' : '談・') + an.label; ctx.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = Math.min(220, ctx.measureText(lab).width + 24), bx = (G.LW - tw) / 2, by = G.LH - 40 - G.SAFE.b;   // 畫面下方正中（不壓技能鍵）
         ctx.fillStyle = 'rgba(150,92,36,.92)'; G.rr(bx, by, tw, 24, 12); ctx.fill(); ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 1.5; G.rr(bx + .75, by + .75, tw - 1.5, 22.5, 11); ctx.stroke(); G.txt(lab, bx + tw / 2, by + 12.5, 12, C.ink, 'center', G.FONT_S, 900); } }
-    ['c1', 'c2', 'c3'].forEach((k, i) => { const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv);
+    ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv);
       round(B[k], k, false, seg ? 0 : cdOf('k:' + i, W.chainCd(i)), ok ? n2(mv.n) : '', seg > 0, !ok, mv && 'mv:' + mv.id);
       const b = B[k]; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } });   // 3 點＝3 段，亮點＝下一段
-    ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd) : 0, b ? b.n : ''); });
-    ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
-    const us = W.ult(), ultOk = us && W.lv(us.id) > 0; round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
+    ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd) : 0, b ? b.n : ''); });
+    ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
+    const us = W.ult(), ultOk = us && W.lv(us.id) > 0; if (ultOk) round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
     if (false) { const b = B.talk, a = 0.82 + 0.18 * Math.sin(G.t * 0.15), lab = (UI.near.kind === 'look' ? '調查・' : '談・') + UI.near.label;   // r3.100.0：右上互動鈕取消，改用斬鍵
       ctx.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; b.w = Math.min(220, ctx.measureText(lab).width + 30); b.x = G.LW - 16 - G.SAFE.r - b.w;
       ctx.globalAlpha = a; ctx.fillStyle = 'rgba(150,92,36,.92)'; G.rr(b.x, b.y, b.w, b.h, 16); ctx.fill(); ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 2; G.rr(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 15); ctx.stroke(); ctx.globalAlpha = 1;

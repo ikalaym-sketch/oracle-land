@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
+ * Version : r3.402.0  (2026-12-01)　技能鍵：沒學會／沒設定的招式、技、奧義鍵隱藏且點不到，不再跳提示
+ * 舊版    : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
  * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 舊版    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
  * 舊版    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
@@ -132,8 +133,8 @@ G.ONI_RATIO = 1.38;
       /* 招式（組合技） */
       if (key[0] === 'c') { const ci = +key[1] - 1, ch = W.chain(ci), cs = H.chainSt;   // 招式鍵：連按依序出第 1→2→3 段
         let seg = cs && cs.k === ci && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0;
-        const mv = wp.MV[ch[seg]]; if (!mv) { G.UI.toast('此鍵尚未設定招式', () => { G.MENU.show(); G.MENU.goto && G.MENU.goto('按鍵'); }); continue; }
-        if (!W.mvOk(mv)) { G.UI.toast(mv.n + '：熟練度 ' + mv.u + ' 解鎖'); continue; }
+        const mv = wp.MV[ch[seg]]; if (!mv) continue;
+        if (!W.mvOk(mv)) continue;   /* r3.402.0：鍵已隱藏，不再跳提示 */
         const ck = 'k:' + ci; if (!seg && (H.cd[ck] || 0) > 0) continue; face();
         if (startAct(mv.id, mv.k === 'guard' ? 'guard' : 'skill', { mult: (G.GROW ? G.GROW.mvMul() : 1) * (seg === 2 ? 1.2 : 1), chainK: ci, seg })) {
           if (G.SKB && G.SKB.get(W.curId(), mv.id)) G.SKB.start(H.act, mv, W.mvLv(mv));   // 招式：有行為表就走行為引擎（判定／三階）
@@ -142,8 +143,8 @@ G.ONI_RATIO = 1.38;
         continue; }
       /* 技 A／技 B／奧義 */
       const s = key === 'ult' ? W.ult() : wp.SK[sl[key === 'skA' ? 'A' : 'B']];
-      if (!s) { G.UI.toast('此鍵尚未設定技能', () => { G.MENU.show(); G.MENU.goto && G.MENU.goto('技能'); }); continue; }
-      const lv = W.lv(s.id); if (!lv) { G.UI.toast(s.n + '：尚未學會（選單 › 技能）'); continue; }
+      if (!s) continue;
+      const lv = W.lv(s.id); if (!lv) continue;
       if (s.t === '奧義') { if (rd.qi < 100) { G.UI.toast('「氣」尚未集滿'); continue; } }
       else if ((H.cd[s.id] || 0) > 0) continue;
       face();
