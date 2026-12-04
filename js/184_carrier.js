@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 184_carrier.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.266.0  (2026-11-30)　新增。調查點承載物（人／物指定）、暫用物件、第 12 章送行與動員順序、宴廳三證、任務名稱與台詞修正
  * 內容    : ・承載物（給 61_qwave 的 sp.carrier）：
  *             吵架的兩個人＝兩個攤販站在點上；第 12 章斷權鳥居三點＝已加入的夥伴站在點旁（不看有沒有出戰，出戰中的人不重複生）。
@@ -21,7 +22,8 @@
   const cast = ids => () => ids.filter(id => joined(id) && !out(id)).map(id => NM[id]);
   /* ---------- 暫用物件：標籤 → 物件 ---------- */
   const TMP = [[/^米埠的米袋$/, 'pr:pr_deco:rice_cargo_static'], [/^布街的(黑布|布棚下)$/, 'pr:pr_deco:goods_cloth_static'], [/^(雨廊的屋簷|雨廊下|倉道的門縫|渡口的船頭)$/, 'obj_talisman_black'],
-    [/^鬼族的烤魚攤$/, 'pr:pr_deco:offering_table_static'], [/^橋上的燈籠$/, 'img:obj_lantern_pole_on'], [/^撈金魚$/, 'pr:pr_deco:feed_bowl_static'], [/^蘋果糖$/, 'pr:pr_deco:offering_table_static'], [/^橋上的煙火$/, 'img:obj_festival_lanterns']];
+    [/^鬼族的烤魚攤$/, 'pr:pr_deco:offering_table_static'], [/^橋上的燈籠$/, 'img:obj_lantern_pole_on'], [/^撈金魚$/, 'pr:pr_deco:feed_bowl_static'], [/^蘋果糖$/, 'pr:pr_deco:offering_table_static'], [/^橋上的煙火$/, 'img:obj_festival_lanterns'],
+    [/^供奉台$/, 'pr:pr_deco:offering_table_static'], [/^尋人告示$/, 'pr:pr_village:sign_village_idle']];   /* r3.395.0：第一章調查點補物件 */
   (function hkObj(n) { n = n || 0; if (!G.OBJX) { if (n < 300) return setTimeout(() => hkObj(n + 1), 50); return; } const ox = G.OBJX;
     G.OBJX = l => { for (const [re, k] of TMP) if (re.test(l || '')) return k; return ox(l); }; })();
   /* ---------- 任務資料修正（等任務都註冊好） ---------- */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.266.0  (2026-11-30)　調查物件圖片載入失敗時重試（舊灶等首次失敗後一直空白）；灶類載入中先畫灶形替代
+ * Version : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
+ * 舊版    : r3.266.0  (2026-11-30)　調查物件圖片載入失敗時重試（舊灶等首次失敗後一直空白）；灶類載入中先畫灶形替代
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
  * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：物件對應先問 G.OBJX（137_props：封印門、地區告示牌）；門 1.3／告示牌 0.85 個主角高；紙燈籠先畫熄燈；物件消失時呼叫 G.OBJGONE
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：修正調查物件一直重新淡入（看起來一直閃）：標記重建時用 id 配對；拿掉物件上方閃爍亮點
@@ -73,12 +74,13 @@
     [/短籤/, 'obj_tanzaku'], [/書頁/, 'obj_book_page'], [/密信/, 'obj_letter_secret'], [/^木材$/, 'obj_lumber'], [/^稻草$/, 'obj_lumber_b'], [/芒草絲|封印絲/, 'obj_silk_thread'],
     [/早潮/, 'obj_tide_pillar_dawn'], [/午潮/, 'obj_tide_pillar_noon'], [/夜潮/, 'obj_tide_pillar_night'], [/水軍的寶箱/, 'obj_sea_chest'], [/封印石/, 'obj_stone_shard'], [/匣子/, 'obj_relic_box'], [/鈴(?!緒)/, 'obj_bell_small']];
   const objOf = l => { const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
+  G.OBJOF = objOf;   /* r3.395.0：給物件盤點用（調查點 → 物件圖） */
   let OL = [], tk = 0;
   /* r3.56.0：調查物件不擋在路中間——往最近的路邊（上或下）移，離邊界 34px；只移一次（m._rs） */
   function roadside(m) { if (m._rs) return; m._rs = 1; const W = (x, y) => SC.walkable(x, y); if (!W(m.x, m.y)) return; let best = null;
     for (const dir of [-1, 1]) { let k = 0; while (k < 200 && W(m.x, m.y + dir * (k + 10))) k += 10; if (k >= 200) continue; if (!best || k < best.k) best = { k, dir }; }
     if (!best || best.k < 50) return; const ny = m.y + best.dir * Math.max(0, best.k - 34); m.y = ny; if (m.n === undefined) {} }
-  function sync() { const marks = (G.QST && G.QST.marks || []).concat(G.HUB && G.HUB.marks || []), want = [];
+  function sync() { const marks = (G.QST && G.QST.marks || []).concat(G.HUB && G.HUB.marks || [], G.CH1LOOK ? G.CH1LOOK() : []), want = [];   /* r3.395.0：含第一章調查點 */
     for (const m of marks) { const tk2 = m.kind === 'talk'; if ((m.kind !== 'look' && !tk2) || !(m.x > -999) || m.hide) continue; const n = objOf(m.label); if (!n || (tk2 && n !== 'img:obj_bush')) continue; m._obj = 1; if (!tk2 && !/:door_/.test(n)) roadside(m);   /* r3.109.0：封印門留在原位 */ if (!want.some(o => o.m === m)) want.push({ m, n }); }
     /* r3.104.2：標記每秒會被重建（98 探索入口等），用 id（沒有 id 用名稱＋位置）配對同一個物件，不重新淡入＝不再一直閃 */
     const key = m => m.id || (m.label + '@' + Math.round(m.x / 20) + ',' + Math.round(m.y / 20)), same = (o, w) => o.m === w.m || (o.k === key(w.m) && o.objd === w.n);

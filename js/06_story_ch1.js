@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
+ * Version : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
+ * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.307.3  (2026-12-01)　第一章村民：劇情談完後名牌只在靠近時出現；劇情點改用人物編號找人
  * 舊版    : r3.307.2  (2026-12-01)　第一章村民的名牌與光圈跟著人走
@@ -372,6 +373,8 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     G.heroStep();
     if (all) { const f = cut.done; cut = null; IN.mx = IN.my = 0; H.st = 'idle'; f && f(); }
     return true; }
+  /* r3.395.0：第一章的調查點也給 89_obj 擺物件（水車旁等）：回傳目前成立的調查點 */
+  G.CH1LOOK = () => marks.filter(m => m.kind === 'look' && m.when()).map(m => { const p = MP(m); return { id: 'ch1:' + m.id, label: m.label, kind: 'look', x: p[0], y: p[1] }; });
   function mainMark() { for (const m of marks) if (m.main && m.when()) { const p = N(m.node); return { x: p[0] + (m.dx || 0), y: p[1], label: m.label }; } return null; }
   function lockEast(on, why) { if (on) G.SC.lock.east = why; else delete G.SC.lock.east; }
   function followShiro() { if (!F().shiroJoin || G.PARTY) { G.NPC = []; shiro = null; return; } shiro = { img: 'shiro', x: G.H.x - 40, y: G.H.y + 4, face: 1, ratio: 0.62, follow: true }; G.NPC = [shiro]; }
