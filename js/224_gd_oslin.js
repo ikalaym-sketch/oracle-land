@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/224_gd_oslin.js
- * 版本    : r3.370.0  (2026-12-04)　新增：外傳頭目「墮落術士 奧斯林・格雷」（G10 神界・水晶殿，三段）
+ * 版本    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
+ * 舊版    : r3.370.0  (2026-12-04)　新增：外傳頭目「墮落術士 奧斯林・格雷」（G10 神界・水晶殿，三段）
  * 說明    : 一、人形（100%～60%）：杖擊、召喚人造小妖（每次 3 隻、同場最多 6）、符文牢籠（腳下柔紅預警，困住 1.5 秒）、
  *              三色藥瓶（火／毒／冰，落地留同屬性地面 4 秒）、書頁扇射（5 片）。
  *           二、60%：變身（2 秒無敵，從 1.05 人高長到 2.2 人高）→ 墮落真身（60%～25%）：骨刃三連斬、躍擊（落點預警＋震波）、胸核光束（蓄力兩輪後橫向光束）。
@@ -77,7 +78,7 @@
     if (v.ph === 3) { if (--v.sealT <= 0) restart(enc); return; }
     if (e.mv) return;
     if (v.ph === 1 && e.hp <= e.hpMax * 0.6 + 1) { begin(e, 'transform'); enc.cd = S(1.2); return; }
-    if (v.ph === 2 && e.hp <= e.hpMax * 0.25 + 1) { v.ph = 3; v.sealT = S(20); v.sealHits = 0; G.UI.banner('封印', '20 秒內打破胸核——站在他面向水晶那一側！'); say('封印……再一下……就能打開了。'); begin(e, 'seal'); return; }
+    if (v.ph === 2 && !v.rm && e.hp <= e.hpMax * 0.25 + 1) { v.ph = 3; v.sealT = S(20); v.sealHits = 0; G.UI.banner('封印', '20 秒內打破胸核——站在他面向水晶那一側！'); say('封印……再一下……就能打開了。'); begin(e, 'seal'); return; }
     if (enc.cd > 0) return;
     const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5); let k;
     if (v.ph === 1) { k = pick(d < HH() * 1.6 ? ['staff', 'staff', 'cage', 'flask'] : ['flask', 'pages', 'cage', 'pages']); if (!(v.cd.sum > 0) && homs().length < 4) { k = 'summon'; v.cd.sum = S(14); } }
@@ -110,7 +111,7 @@
 
   B.reg('gd_oslin', { name: '奧斯林', sub: '墮落術士', unit: UK, foes: ['gd_homunculus'], hpK: 15, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'osh', name: '奧斯林・格雷', size: 1.05, moves: [] }], mv: MV, director, drawUnder, drawOver,
-    floor: e => { const v = e.enc && e.enc.v; if (!v) return null; return v.ph === 1 ? e.hpMax * 0.6 : v.ph === 2 ? e.hpMax * 0.25 : null; },
+    floor: e => { const v = e.enc && e.enc.v; if (!v) return null; return v.ph === 1 ? e.hpMax * 0.6 : v.ph === 2 && !v.rm ? e.hpMax * 0.25 : null; },   /* v.rm＝世界樹丘陵再戰：沒有封印段 */
     onDamage(e, d) { const v = e.enc && e.enc.v; if (!v || v.ph !== 3 || d <= 0) return false; const front = sgn(H.x - e.x) === e.face;   /* 胸核正面 ×2、其他 ×0.3 */
       e.hp = front ? e.hp - d : Math.min(e.hpMax, e.hp + d * 0.7); if (front && Math.random() < 0.3) { const p = locP(e, 'idle', 'core', 0); fx(e, 'os_fx_core_crack', p[0], p[1], { s: sc(e) * 0.6 }); }
       if (!front && e.hp > 0 && e.st === 'dead') e.st = 'atk';
