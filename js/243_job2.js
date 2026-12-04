@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/243_job2.js
- * 版本    : r3.389.0  (2026-12-04)　新增：職業系統改造（依 2026-12-04_1715_JOB_REWORK_PLAN_v2）＋職業頁重做＋外觀分頁
+ * 版本    : r3.390.0  (2026-12-01)　職業調整（明王坦職、武士職業經驗、天照支援、修羅猛攻 15%）；普攻節奏依武器分（重擊倍率＋收招間隔、攻速縮短整套）
+ * 舊版    : r3.389.0  (2026-12-04)　新增：職業系統改造（依 2026-12-04_1715_JOB_REWORK_PLAN_v2）＋職業頁重做＋外觀分頁
  * 說明    : 一、五職：武士（初始）、劍聖、修羅、天照、明王；各 Lv1～100。每級固定加成（只在目前職業）；每 10 級一個能力（7 被動＋3 專屬）。
  *               劍聖、修羅、天照、明王：第 2 章起可以轉職（在神社）。月讀、羅剎移除（舊存檔：月讀→劍聖、羅剎→修羅，等級 ×2）。
  *           二、兼修能力：從其他職業「已學會的被動」選，3 格；本職 Lv50、Lv100 各 +1 格（最多 5）。
@@ -18,11 +19,11 @@
   /* ============================ 一、資料 ============================ */
   const P = (lv, n, desc, eff, ex) => [lv, ex ? '專屬' : '被動', n, desc, eff];
   const NJ = [
-    { id: 'samurai', n: '武士', fac: '中', role: '均衡・熟練', max: 100, req: null, per: { atkP: 0.2, defP: 0.2, hpP: 0.2, profP: 0.5 }, perT: '攻擊、防禦、生命 +0.2%；熟練度獲得 +0.5%', ab: [
-      P(10, '鍛體', '生命 +5%', { hpP: 5 }), P(20, '構え', '站定 1 秒後，下一擊傷害 +40%', { rt: 'kamae' }), P(30, '武者修行', '擊殺精英回 50% 氣力', { rt: 'musha' }, 1),
-      P(40, '刀術', '攻擊 +5%', { atkP: 5 }), P(50, '堅忍', '防禦 +8%', { defP: 8 }), P(60, '一意專心', '同一把武器連續用 30 秒後，全傷害 +20%、招式冷卻 −20%', { rt: 'ichii' }, 1),
-      P(70, '不屈', '受到致命傷害時留 1 點生命（冷卻 90 秒）', { rt: 'fukutsu' }), P(80, '百戰', '全抗 +10%', { res: 10 }), P(90, '心技體', '攻擊、防禦、生命 +5%', { atkP: 5, defP: 5, hpP: 5 }),
-      P(100, '天下無雙', '換用不同的招式後 5 秒內傷害 +30%（身上金色刀氣）', { rt: 'j2_tenka' }, 1)] },
+    { id: 'samurai', n: '武士', fac: '中', role: '均衡・熟練', max: 100, req: null, per: { atkP: 0.2, defP: 0.2, hpP: 0.2, jxpP: 0.15 }, perT: '攻擊、防禦、生命 +0.2%；職業經驗 +0.15%', ab: [
+      P(10, '鍛體', '生命 +5%', { hpP: 5 }, 1), P(20, '構え', '站定 1 秒後，下一擊傷害 +40%', { rt: 'kamae' }, 1), P(30, '武者修行', '職業經驗獲得 +15%（練職業更快）', { jxpP: 15 }, 1),
+      P(40, '刀術', '攻擊 +5%', { atkP: 5 }, 1), P(50, '堅忍', '防禦 +8%', { defP: 8 }, 1), P(60, '一意專心', '同一把武器連續用 30 秒後，全傷害 +20%、招式冷卻 −20%', { rt: 'ichii' }, 1),
+      P(70, '不屈', '受到致命傷害時留 1 點生命（冷卻 90 秒）', { rt: 'fukutsu' }, 1), P(80, '百戰', '全抗 +10%', { res: 10 }, 1), P(90, '一心一念', '職業經驗獲得 +30%', { jxpP: 30 }),
+      P(100, '心技體', '攻擊、防禦、生命 +5%', { atkP: 5, defP: 5, hpP: 5 }, 1)] },
     { id: 'kensei', n: '劍聖', fac: '光', role: '技巧・會心', max: 100, req: ['samurai', 1, 2], per: { crit: 0.15, critD: 0.5, cdr: 0.1 }, perT: '會心率 +0.15%、會心傷害 +0.5%、冷卻 −0.1%', ab: [
       P(10, '明鏡', '會心率 +5%', { crit: 5 }), P(20, '流水', '閃身後 2 秒內，下一擊必定會心', { rt: 'j2_ryusui' }), P(30, '心眼', '對頭目的會心傷害 +20%', { rt: 'j2_shingan' }, 1),
       P(40, '疾風', '冷卻縮減 +8%', { cdr: 8 }), P(50, '連綿', '普攻最後一段傷害 +20%', { rt: 'j2_renmen' }), P(60, '一刀', '每 10 秒，下一個招式必定會心，傷害 +50%', { rt: 'j2_itto' }, 1),
@@ -30,19 +31,19 @@
       P(100, '劍聖之境', '會心時追加一道藍白水刃斬擊（50%）', { rt: 'j2_mizu' }, 1)] },
     { id: 'shura', n: '修羅', fac: '闇', role: '狂攻・吸血', max: 100, req: ['samurai', 1, 2], per: { atkP: 0.3, ls: 0.03 }, perT: '攻擊 +0.3%、吸血 +0.03%', ab: [
       P(10, '怒氣', '生命每少 10%，傷害 +3%', { rt: 'j2_ikari' }), P(20, '嗜血', '擊殺時回 2% 生命', { rt: 'j2_shiketsu' }), P(30, '血祭', '招式消耗 3% 生命，傷害 +25%', { rt: 'j2_kessai' }, 1),
-      P(40, '猛攻', '攻擊速度 +8%', { aspd: 8 }), P(50, '捨身', '防禦 −10%，攻擊 +12%', { defP: -10, atkP: 12 }), P(60, '死戰', '受到致命傷害時留 1 點生命（每場戰鬥 1 次）', { rt: 'j2_shisen' }, 1),
+      P(40, '猛攻', '攻擊速度 +15%', { aspd: 15 }), P(50, '捨身', '防禦 −10%，攻擊 +12%', { defP: -10, atkP: 12 }), P(60, '死戰', '受到致命傷害時留 1 點生命（每場戰鬥 1 次）', { rt: 'j2_shisen' }, 1),
       P(70, '追擊', '對生命低於 30% 的敵人傷害 +20%', { rt: 'j2_tsuigeki' }), P(80, '狂血', '吸血 +3%', { ls: 3 }), P(90, '破軍', '對精英、頭目傷害 +15%', { rt: 'j2_hagun' }),
       P(100, '修羅暴走', '生命低於 30% 時暴走 10 秒：攻速 +30%、吸血加倍（冷卻 90 秒）', { rt: 'j2_bousou' }, 1)] },
-    { id: 'amaterasu', n: '天照', fac: '光', role: '守護・回復', max: 100, req: ['samurai', 1, 2], per: { hpP: 0.4, defP: 0.3, regen: 0.002 }, perT: '生命 +0.4%、防禦 +0.3%、每秒回復 +0.002%', ab: [
+    { id: 'amaterasu', n: '天照', fac: '光', role: '守護・支援', max: 100, req: ['samurai', 1, 2], per: { hpP: 0.3, regen: 0.002, allyDmg: 0.2 }, perT: '生命 +0.3%、每秒回復 +0.002%、夥伴傷害 +0.2%', ab: [
       P(10, '日輪', '受到的傷害 −5%', { dr: 5 }), P(20, '慈光', '夥伴受到的傷害 −10%', { rt: 'j2_jikou' }), P(30, '天岩戶', '生命低於 40% 時展開光盾，吸收最大生命 20%（冷卻 60 秒）', { rt: 'j2_iwato' }, 1),
       P(40, '晨曦', '藥水回復量 +30%', { rt: 'j2_shoko' }), P(50, '堅守', '受擊後 2 秒內受到的傷害 −15%', { rt: 'j2_kenshu' }), P(60, '御光', '每 15 秒自動淨化一次負面狀態', { rt: 'j2_mikou' }, 1),
-      P(70, '照拂', '附近夥伴每秒回 1% 生命', { rt: 'j2_shoufu' }), P(80, '不動', '不會被擊退', { rt: 'j2_fudo' }), P(90, '長生', '生命 +10%', { hpP: 10 }),
+      P(70, '照拂', '附近夥伴每秒回 1% 生命', { rt: 'j2_shoufu' }), P(80, '暖光', '使用藥水時，附近夥伴也回復一半的量', { rt: 'j2_danko' }), P(90, '長生', '生命 +10%', { hpP: 10 }),
       P(100, '大御神', '倒下時復活一次（50%），腳下留日輪 8 秒：敵人灼傷、我方回血', { rt: 'j2_omikami' }, 1)] },
-    { id: 'myoo', n: '明王', fac: '闇', role: '鎮壓・範圍', max: 100, req: ['samurai', 1, 2], per: { aoeP: 0.3, brkC: 0.2, ctrC: 0.1 }, perT: '範圍傷害 +0.3%、破防率 +0.2%、反擊率 +0.1%', ab: [
-      P(10, '威壓', '身邊有敵人時，受到的傷害 −5%', { rt: 'j2_iatsu' }), P(20, '廣目', '命中時，旁邊 1 名敵人也受到 30% 傷害', { rt: 'j2_koumoku' }), P(30, '不動明王', '受擊時 15% 放出反擊火輪', { rt: 'j2_fudomyo' }, 1),
-      P(40, '碎甲', '重擊讓敵人破防 5 秒（受到傷害 +15%）', { rt: 'j2_saikou' }), P(50, '鎮魂', '對妖怪傷害 +12%', { rt: 'j2_chinkon' }), P(60, '降魔', '一個招式命中 3 名以上敵人時，下一個招式冷卻減半', { rt: 'j2_goma' }, 1),
-      P(70, '金剛', '被 3 名以上敵人包圍時，受到的傷害 −15%', { rt: 'j2_kongo' }), P(80, '震懾', '秘傳、奧義後，周圍敵人暈眩 1 秒', { rt: 'j2_shinsetsu' }), P(90, '怒相', '範圍傷害 +15%', { aoeP: 15 }),
-      P(100, '火焰光', '每 20 秒燃起背後火輪，周圍敵人持續燒傷 5 秒', { rt: 'j2_kaen' }, 1)] }];
+    { id: 'myoo', n: '明王', fac: '闇', role: '坦・鎮壓', max: 100, req: ['samurai', 1, 2], per: { dr: 0.3, hpP: 0.5 }, perT: '減傷 +0.3%（突破上限）、生命 +0.5%', ab: [
+      P(10, '鐵身', '生命 +8%', { hpP: 8 }), P(20, '怒目', '命中時 5% 讓敵人暈眩 1.5 秒（頭目 0.5 秒）', { rt: 'j2_dokume' }), P(30, '金剛不壞', '生命低於 50% 時，受到的傷害再 −15%', { rt: 'j2_kongou' }, 1),
+      P(40, '調息', '每 5 秒回 2% 生命', { rt: 'j2_chosoku' }), P(50, '不動', '不會被擊退，受到的控制時間 −50%', { rt: 'j2_fudo' }), P(60, '降魔印', '每 15 秒，下一擊讓周圍敵人暈眩 1 秒', { rt: 'j2_gomain' }, 1),
+      P(70, '威壓', '周圍有敵人時，受到的傷害 −10%', { rt: 'j2_iatsu' }), P(80, '重甲', '防禦 +20%', { defP: 20 }), P(90, '怒相', '對暈眩中的敵人傷害 +25%', { rt: 'j2_nusou' }),
+      P(100, '倶利伽羅', '生命低於 30% 時 8 秒：受到傷害 −50%、每秒回 5% 生命、背後火輪（冷卻 120 秒）', { rt: 'j2_kurikara' }, 1)] }];
   for (const j of NJ) j.trait = [j.role, j.perT, {}];
   const OLD = { tsukuyomi: 'kensei', rakshasa: 'shura' };
   /* 原地替換（16_growth 的閉包都指向同一個陣列／物件） */
@@ -111,6 +112,7 @@
     if (e && f.j2_hagun && (e.elite || e.boss || e.bb)) m += 0.15;
     if (e && f.j2_chinkon && isYokai(e)) m += 0.12;
     if (e && e._j2b > G.t) m += 0.15;
+    if (e && f.j2_nusou && (e.stun > 0 || e.dizzy)) m += 0.25;
     if (a && a._j2h && a._j2h.size >= 2 && A().aoeP) m += A().aoeP / 100;
     return 1 + m; };
   /* 命中：強制會心、心眼、破綻、水刃、廣目、破防率、範圍計數 */
@@ -126,6 +128,8 @@
       try { if (!(e.hp < h0)) return r; const num = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(num && num.crit);
         if (a) { a._j2h = a._j2h || new Set(); a._j2h.add(e); if (f.j2_goma && (a.kind === 'skill' || a.kind === 'ult') && a._j2h.size >= 3 && !a._j2g) { a._j2g = 1; J.goma = 1; } }
         if (crit && f.j2_haten && Math.random() < 0.15) brk(e, 120);
+        if (f.j2_dokume && Math.random() < 0.05) { e.stun = Math.max(e.stun || 0, e.boss || e.bb ? 30 : 90); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '暈眩', t: 0 }); }
+        if (f.j2_gomain && G.t >= (J.gmCd || 0)) { J.gmCd = G.t + 900; for (const q of G.E) if (alive(q) && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < HH() * 2) q.stun = Math.max(q.stun || 0, 60); KU('ember', () => G.KF.burst(e.x, e.y - HH() * 0.4, HH() * 0.3, 1.4, 0)); }
         if (big && f.j2_saikou) brk(e, 300);
         if (A().brkC && Math.random() < A().brkC / 100) brk(e, 180);
         inner = 1;
@@ -150,7 +154,7 @@
   /* 受傷 */
   const near = r => G.E.filter(q => alive(q) && Math.hypot(q.x - H.x, (q.y - H.y) * 1.4) < HH() * r).length;
   const tk0 = GR.taken; GR.taken = function (d0, e) { const f = F(); let k = 1;
-    if (f.j2_kenshu && G.t - J.hurtT < 120) k *= 0.85; if (f.j2_iatsu && near(2) > 0) k *= 0.95; if (f.j2_kongo && near(2.5) >= 3) k *= 0.85;
+    if (f.j2_kenshu && G.t - J.hurtT < 120) k *= 0.85; if (f.j2_iatsu && near(2) > 0) k *= 0.9; if (f.j2_kongou && H.hp < H.hpMax * 0.5) k *= 0.85; if (J.kuriT > G.t) k *= 0.5; if (f.j2_kongo && near(2.5) >= 3) k *= 0.85;
     return tk0.call(this, d0 * k, e); };
   const oh0 = GR.onHurt; GR.onHurt = function () { oh0.apply(this, arguments); const f = F(); J.hurtT = G.t;
     if (H.hp <= 0 && f.j2_shisen && !J.shisen) { J.shisen = 1; H.hp = 1; H.inv = Math.max(H.inv || 0, 40); G.UI.toast('死戰：保留 1 點生命'); KU('ember', () => G.KF.aura(40)); }
@@ -164,10 +168,15 @@
   (function hb() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hb, 80); const bs0 = B.start; B.start = function () { J.shisen = 0; J.omi = 0; return bs0.apply(this, arguments); }; })();
   (function hk() { if (!G.knockHero) return setTimeout(hk, 80); const k0 = G.knockHero; G.knockHero = function () { if (F().j2_fudo) return; return k0.apply(this, arguments); }; })();
   (function hp() { const PY = G.PARTY; if (!PY || !PY.hurt) return setTimeout(hp, 80); const h0 = PY.hurt; PY.hurt = function (Pp, atk) { if (F().j2_jikou) arguments[1] = atk * 0.9; return h0.apply(this, arguments); }; })();
-  (function hs() { const SH = G.SHOP; if (!SH || !SH.quick) return setTimeout(hs, 120); const q0 = SH.quick; SH.quick = function () { const h0 = H.hp, r = q0.apply(this, arguments); if (F().j2_shoko && H.hp > h0) H.hp = Math.min(H.hpMax, H.hp + Math.round((H.hp - h0) * 0.3)); return r; }; })();
+  (function hs() { const SH = G.SHOP; if (!SH || !SH.quick) return setTimeout(hs, 120); const q0 = SH.quick; SH.quick = function () { const h0 = H.hp, r = q0.apply(this, arguments); const gain = H.hp - h0; if (F().j2_shoko && gain > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(gain * 0.3));
+      if (F().j2_danko && gain > 0 && G.PARTY && G.PARTY.list) for (const Pp of G.PARTY.list) { if (!Pp || Pp.st === 'down') continue; const mx = Pp.hpMax || (G.PARTY.stats && G.PARTY.stats(Pp.id).hp) || 0; if (mx && Math.hypot(Pp.x - H.x, Pp.y - H.y) < HH() * 4) Pp.hp = Math.min(mx, Pp.hp + gain * 0.5); } return r; }; })();
   /* 每格 */
   const sp0 = GR.step; GR.step = function () { sp0.apply(this, arguments); if (G.mode !== 'play' || G.MENU.open) return; const f = F();
     try {
+      if (f.j2_chosoku && G.t % 300 === 0 && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.02));
+      if (f.j2_kurikara && H.hp > 0 && H.hp < H.hpMax * 0.3 && G.t >= (J.kuriCd || 0)) { J.kuriCd = G.t + 7200; J.kuriT = G.t + 480; G.UI.banner('倶利伽羅', '8 秒：受到傷害減半、持續回血'); }
+      if (J.kuriT > G.t) { if (G.t % 60 === 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.05)); if (G.t % 18 === 0) KU('ember', () => G.KF.aura(24)); }
+      if (f.j2_fudo && H._ys) { const Y = H._ys, P0 = J.ys0 || (J.ys0 = {}); for (const k in Y) { if (k === 'psnA') continue; const v = Y[k] || 0, o = P0[k] || 0; if (v > o + 1) Y[k] = o + Math.round((v - o) / 2); P0[k] = Y[k]; } }
       if (f.j2_iwato && H.hp > 0 && H.hp < H.hpMax * 0.4 && G.t >= J.iwCd) { J.iwCd = G.t + 3600; st.shield = Math.max(st.shield || 0, Math.round(H.hpMax * 0.2)); G.UI.toast('天岩戶：光盾'); KU('holy', () => G.KF.light(H.x, H.y, 1.4, 30, 0.9)); }
       if (f.j2_mikou && ++J.mkT >= 900) { J.mkT = 0; const Y = H._ys; let n = 0; if (Y) for (const k in Y) if (Y[k] > 0 && k !== 'psnA') { Y[k] = 0; n++; } if (n) { G.UI.toast('御光：淨化'); KU('holy', () => G.KF.glint(H.x, H.y - HH() * 0.6, 0, 1, 16)); } }
       if (f.j2_shoufu && G.t % 60 === 0 && G.PARTY && G.PARTY.list) for (const Pp of G.PARTY.list) { if (!Pp || Pp.st === 'down' || !(Pp.hp > 0)) continue; const mx = Pp.hpMax || (G.PARTY.stats && G.PARTY.stats(Pp.id).hp) || 0; if (mx && Math.hypot(Pp.x - H.x, Pp.y - H.y) < HH() * 4) Pp.hp = Math.min(mx, Pp.hp + mx * 0.01); }
@@ -188,7 +197,7 @@
   const UV = () => G.UIV2;
   const PAL = { samurai: '#8a6a3a', kensei: '#3c6a9a', shura: '#9a2f2a', amaterasu: '#b8862a', myoo: '#7a3a6a' };
   const fmt = v => (Math.round(v * 100) / 100).toString();
-  const STN = { atkP: ['攻擊', '%'], defP: ['防禦', '%'], hpP: ['生命', '%'], profP: ['熟練度獲得', '%'], crit: ['會心率', '%'], critD: ['會心傷害', '%'], cdr: ['冷卻縮減', '%'], ls: ['吸血', '%'], regen: ['每秒回復', '%'], aoeP: ['範圍傷害', '%'], brkC: ['破防率', '%'], ctrC: ['反擊率', '%'] };
+  const STN = { atkP: ['攻擊', '%'], defP: ['防禦', '%'], hpP: ['生命', '%'], profP: ['熟練度獲得', '%'], crit: ['會心率', '%'], critD: ['會心傷害', '%'], cdr: ['冷卻縮減', '%'], ls: ['吸血', '%'], regen: ['每秒回復', '%'], aoeP: ['範圍傷害', '%'], brkC: ['破防率', '%'], ctrC: ['反擊率', '%'], jxpP: ['職業經驗', '%'], allyDmg: ['夥伴傷害', '%'], dr: ['減傷', '%'] };
   let pick = null;   /* 兼修選單：{ i } */
   const RAW = f => function () { const U = UV(), a = arguments, t = this; return U && U.on && U.rawRun ? U.rawRun(() => f.apply(t, a)) : f.apply(t, a); };
   M.PAGE['職業'] = RAW(function (x, y, w, h) { const { hit, button } = M.ui, j = jd(), U = UV(), cur = j.cur, sel = JB[M.sel.jobN] ? M.sel.jobN : cur, job = JB[sel], L = jlv(sel), fs = G.FS();
