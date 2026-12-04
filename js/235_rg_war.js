@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.381.0  (2026-12-04)　新增：英靈合戰（諸神黃昏第 4 段，世界樹丘陵 G12）
+ * 版本    : r3.382.0  (2026-12-01)　英靈合戰改用合戰同款左下面板：兵／令／略／升（含本陣強化），隊伍軍令前進／固守／回營／搶符文石
+ * 舊版    : r3.381.0  (2026-12-04)　新增：英靈合戰（諸神黃昏第 4 段，世界樹丘陵 G12）
  * 說明    : 合戰的北歐版（獨立模式，不動 93_kassen）：
  *           ・資源＝靈氣：開場 300、每秒 +3、殺敵 +10／精英 +40；出兵、戰中升級兵種（Lv1～5，每級血量／攻擊 +15%）。
  *           ・沒有建築；本陣＝英靈營地（火盆＋符文石柱＋圓盾牆，不插旗）：範圍內主角與英靈每秒回 2%；本陣血量歸零或主角倒下＝失敗。
@@ -36,7 +37,7 @@
   /* ============================ 開始／結束 ============================ */
   function start(o) { if (W && !W.done) return; G.ASSET.enemies(UK.map(k => UNIT[k].u).concat(FOES));
     const lv = (G.RPG.effLv ? G.RPG.effLv() : G.RPG.d().lv) + 2, base = (H.hpMax || 200) * 8;
-    W = { o: o || {}, t: 0, wave: 0, ph: 'prep', T: 600, sp: 300, lv, units: [], q: [], qT: 0, camp: { x: CAMP[0], y: CAMP[1], hp: base, hpMax: base, fl: 0 }, ulv: {}, buf: {}, tcd: {}, scout: null,
+    W = { o: o || {}, t: 0, wave: 0, ph: 'prep', T: 600, sp: 300, lv, units: [], q: [], qT: 0, camp: { x: CAMP[0], y: CAMP[1], hp: base, hpMax: base, fl: 0 }, ulv: {}, buf: {}, tcd: {}, scout: null, sqN: {}, cu: {}, ordAll: 'atk', stAll: null, sel: null, tab: 'u', fold: 0,
       stones: STONE.map(s => ({ k: s[0], g: s[1], n: s[2], d: s[3], x: s[4], y: s[5], own: 0, prog: 0, who: 0 })), kills: 0, done: false };
     for (const p of ['west', 'p13', 'p14', 'p15', 'p16']) SC.lock[p] = '英靈合戰中，不能離開';
     G.UI.banner('英靈合戰', '守住英靈營地 10 波・中間的符文石搶下來有加成'); }
@@ -77,24 +78,36 @@
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 60 + Math.random() * 50; } } }
 
   /* ============================ 英靈 ============================ */
-  const lvK = k => 1 + 0.15 * ((W.ulv[k] || 1) - 1);
+  const lvK = k => 1 + 0.15 * ((W.ulv[k] || 1) - 1), campR = () => HH() * 2.5 * (1 + 0.15 * ((W.cu.heal || 1) - 1));
+  /* 本陣強化：營地盾牆（血量 +20%／級）、營火（回血範圍 +15%／級），Lv1～5，花費 120×級 */
+  function campUp(k) { const L = W.cu[k] || 1; if (L >= 5) return G.UI.toast('已經是最高級'); const c = 120 * L; if (W.sp < c) return G.UI.toast('靈氣不夠（升級要 ' + c + '）'); W.sp -= c; W.cu[k] = L + 1;
+    if (k === 'hp') { const r = W.camp.hp / W.camp.hpMax; W.camp.hpMax *= 1.2; W.camp.hp = W.camp.hpMax * r; } G.UI.toast((k === 'hp' ? '營地盾牆' : '營火') + ' 升到 Lv' + (L + 1)); }
+  /* 軍令：對全軍（之後出的隊也套用）或單一隊伍下令 */
+  function command(k, st) { const sq = W.sel; if (sq) { sq.ord = k; sq.stone = st || null; } else { W.ordAll = k; W.stAll = st || null; for (const u of W.units) if (u.sq) { u.sq.ord = k; u.sq.stone = st || null; } }
+    G.UI.toast((sq ? UNIT[sq.k].n + sq.i + ' 隊' : '全軍') + '：' + ({ atk: '前進', hold: '固守', camp: '回營', stone: '搶' + ((W.stones.find(q => q.k === st) || {}).n || '') + '符文石' })[k]); }
   const mine = k => W.stones.some(s => s.k === k && s.own === 1);
   function dispatch(k) { const U = UNIT[k]; if (W.sp < U.cost) return G.UI.toast('靈氣不夠（' + Math.floor(W.sp) + '／' + U.cost + '）'); if (W.units.filter(u => u.hp > 0).length >= 18) return G.UI.toast('英靈已經滿了');
-    W.sp -= U.cost; const n = U.n0 || 3, hp = (H.hpMax || 200) * 0.55 * U.hp * lvK(k); for (let i = 0; i < n; i++) W.units.push({ k, U, x: W.camp.x + 40 + R(-20, 20), y: W.camp.y + (i - 1) * 22, hp, hpMax: hp, face: 1, st: 'walk', t: 0, cd: 20 + i * 10, ph: Math.random() * 1000, fl: 0 });
+    W.sp -= U.cost; const n = U.n0 || 3, hp = (H.hpMax || 200) * 0.55 * U.hp * lvK(k), sq = { k, i: (W.sqN[k] = (W.sqN[k] || 0) + 1), ord: W.ordAll || 'atk', stone: W.stAll || null };
+    for (let i = 0; i < n; i++) W.units.push({ k, U, sq, x: W.camp.x + 40 + R(-20, 20), y: W.camp.y + (i - 1) * 22, hp, hpMax: hp, face: 1, st: 'walk', t: 0, cd: 20 + i * 10, ph: Math.random() * 1000, fl: 0 });
     G.FX.push({ k: 'dust', x: W.camp.x + 40, y: W.camp.y, t: 0, life: 20 }); }
   function upgrade(k) { const L = W.ulv[k] || 1; if (L >= 5) return G.UI.toast(UNIT[k].n + ' 已經是最高級'); const c = 100 * L; if (W.sp < c) return G.UI.toast('靈氣不夠（升級要 ' + c + '）'); W.sp -= c; W.ulv[k] = L + 1;
     for (const u of W.units) if (u.k === k && u.hp > 0) { const r = u.hp / u.hpMax; u.hpMax = (H.hpMax || 200) * 0.55 * u.U.hp * lvK(k); u.hp = u.hpMax * r; } G.UI.toast(UNIT[k].n + ' 升到 Lv' + (L + 1)); }
   function hurtUnit(u, d) { if (u.hp <= 0) return; let k = 1; if (W.buf.wall > W.t) k *= 0.7; if (mine('algiz')) k *= 0.87; u.hp -= d * k * 0.6; u.fl = 6; if (u.hp <= 0) { u.hp = 0; u.st = 'dead'; u.t = 0; } }
   const foes = () => G.E.filter(e => e._rg && e.st !== 'dead' && e.delay <= 0);
   function unitStep(u) { u.t++; if (u.fl > 0) u.fl--; if (u.st === 'dead') return;
-    const F = foes(); let b = null, bd = 420; for (const e of F) { const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d < bd) { bd = d; b = e; } }
+    const O = u.sq ? u.sq.ord : 'atk', aggro = O === 'hold' ? 150 : O === 'camp' ? 120 : O === 'stone' ? 220 : 420; if (O === 'hold') { if (u.hx === undefined) { u.hx = u.x; u.hy = u.y; } } else u.hx = undefined;
+    const F = foes(); let b = null, bd = aggro; for (const e of F) { const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d < bd) { bd = d; b = e; } }
     if (u.U.heal && u.cd <= 0) { const hurt = W.units.filter(o => o.hp > 0 && o.hp < o.hpMax * 0.7 && Math.hypot(o.x - u.x, o.y - u.y) < 220); if (hurt.length || (H.hp < H.hpMax * 0.7 && Math.hypot(H.x - u.x, H.y - u.y) < 220)) {
         for (const o of hurt) o.hp = Math.min(o.hpMax, o.hp + o.hpMax * 0.12); if (Math.hypot(H.x - u.x, H.y - u.y) < 220) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.03)); u.cd = 150; u.st = 'atk'; u.t = 0; u.heal = 1; return; } }
     const aspd = (W.buf.fury > W.t ? 1.25 : 1) * (mine('raidho') ? 1.15 : 1);
     if (u.st === 'atk') { if (u.t * TK >= 700 / aspd) { u.st = 'walk'; u.t = 0; u.heal = 0; } else if (!u.hit && u.t * TK >= 330 / aspd && u.tg && u.tg.st !== 'dead' && !u.heal) { u.hit = 1; let m = 4 * u.U.atk * lvK(u.k) * (W.buf.cry > W.t ? 1.2 : 1) * (mine('tiwaz') ? 1.15 : 1); if (u.U.fury) m *= 1 + (1 - u.hp / u.hpMax);
         G.damageOni(u.tg, m, false, false, { party: u, atk: G.RPG.S.atk, crit: 5, critD: 150 }); if (u.U.rg) G.FX.push({ k: 'dust', x: u.tg.x, y: u.tg.y, t: 0, life: 10 }); } return; }
     if (u.cd > 0) u.cd--;
-    let tx, ty; if (b) { tx = b.x; ty = b.y; } else { const st = W.stones.find(s => s.own !== 1); tx = st ? st.x + R(-20, 20) : Math.max(W.camp.x + 200, Math.min(H.x, 1200)); ty = st ? st.y : H.y; }
+    let tx, ty; if (b) { tx = b.x; ty = b.y; }
+    else if (O === 'camp') { tx = W.camp.x + 50 + (u.ph % 60) - 30; ty = W.camp.y + (u.ph % 40) - 20; }
+    else if (O === 'hold') { tx = u.hx; ty = u.hy; }
+    else if (O === 'stone' && u.sq.stone) { const st = W.stones.find(q => q.k === u.sq.stone); tx = st.x + (u.ph % 50) - 25; ty = st.y + (u.ph % 30) - 15; }
+    else { const st = W.stones.find(s => s.own !== 1); tx = st ? st.x + R(-20, 20) : Math.max(W.camp.x + 200, Math.min(H.x, 1200)); ty = st ? st.y : H.y; }
     const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy * 1.4);
     if (b && d <= u.U.reach + G.bodyX(b)) { u.face = Math.sign(dx) || u.face; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = 0; u.tg = b; u.cd = u.U.cd / aspd; } return; }
     if (d > 8) { const sp = u.U.sp * (G.BUFF ? 1 : 1), nx = u.x + dx / d * sp, ny = u.y + dy / d * sp * 0.7; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; } else if (SC.walkable(nx, u.y)) u.x = nx; if (Math.abs(dx) > 3) u.face = Math.sign(dx); } }
@@ -113,7 +126,7 @@
     if (W.t % 60 === 0) W.sp += 3;
     for (const u of W.units) unitStep(u); if (W.t % 3 === 0) sep(); W.units = W.units.filter(u => u.hp > 0 || u.t < 60);
     /* 本陣回血 */
-    if (W.t % 60 === 0) { if (Math.hypot(H.x - W.camp.x, (H.y - W.camp.y) * 1.4) < HH() * 2.5 && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.02)); for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - W.camp.x, (u.y - W.camp.y) * 1.4) < HH() * 2.5) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.02); }
+    if (W.t % 60 === 0) { if (Math.hypot(H.x - W.camp.x, (H.y - W.camp.y) * 1.4) < campR() && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.02)); for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - W.camp.x, (u.y - W.camp.y) * 1.4) < campR()) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.02); }
     if (W.camp.fl > 0) W.camp.fl--;
     /* 符文石 */
     for (const s of W.stones) { const r = HH() * 1.5, inR = (x, y) => Math.hypot(x - s.x, (y - s.y) * 1.4) < r;
@@ -129,7 +142,7 @@
 
   /* ============================ 繪製：本陣、符文石、英靈（與角色依 y 排序） ============================ */
   function drawCamp() { const c = W.camp, k = HH() * S(c.y), x = c.x, y = c.y, WF = G.WARNFX;
-    if (WF) WF.soft(ctx, x, y, HH() * 2.5, HH() * 0.9, '255,170,80', 0.16);
+    if (WF) WF.soft(ctx, x, y, campR(), campR() * 0.36, '255,170,80', 0.16);
     ctx.save(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.15 + i * 0.0875) + Math.PI, sx = x + Math.cos(a) * k * 1.5, sy = y + Math.sin(a) * k * 0.55;   /* 圓盾牆（後半圈） */
       ctx.fillStyle = ['#7a4a2a', '#3c5a7a', '#8a2f2a'][i % 3]; ctx.beginPath(); ctx.ellipse(sx, sy - k * 0.25, k * 0.2, k * 0.26, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#d8c08a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#c9b27a'; ctx.beginPath(); ctx.arc(sx, sy - k * 0.25, k * 0.05, 0, 6.283); ctx.fill(); }
     ctx.fillStyle = '#6b6258'; ctx.fillRect(x - k * 0.12, y - k * 1.3, k * 0.24, k * 1.3); ctx.fillStyle = '#9fd0ff'; ctx.font = (k * 0.32 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText('ᛟ', x, y - k * 0.75);   /* 符文石柱 */
@@ -151,21 +164,65 @@
   /* 渡鴉偵察：在出兵點畫箭頭 */
   const dl0 = G.drawLoot; G.drawLoot = function () { const r = dl0.apply(this, arguments); if (on() && W.scout && W.scout.n > 0 && G.WARNFX) for (const p of SPAWN) G.WARNFX.mark(ctx, p[0], p[1], HH() * 0.8, HH() * 0.3, '255,200,120', true, '來襲', W.t); return r; };
 
-  /* ============================ 介面：上方資訊、左側出兵、上方戰略 ============================ */
-  const BT = [];
-  function btn(x, y, w, h, label, sub, f, off, col) { BT.push({ x, y, w, h, f }); ctx.save(); ctx.fillStyle = off ? 'rgba(30,26,28,.7)' : 'rgba(20,28,40,.85)'; G.rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = col || (off ? '#555' : '#8fb8e0'); ctx.lineWidth = 1.5; G.rr(x, y, w, h, 6); ctx.stroke(); ctx.restore();
-    G.txt(label, x + w / 2, y + h * (sub ? 0.42 : 0.6), 11, off ? '#888' : '#e8f0ff', 'center', G.FONT_S, 900); if (sub) G.txt(sub, x + w / 2, y + h * 0.82, 9, off ? '#777' : '#ffd28a', 'center'); }
-  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); BT.length = 0; if (!on() || G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
-    const L = G.SAFE.l || 0, cx = G.LW / 2, ty = (G.SAFE.t || 0) + 44;
-    G.txt((W.ph === 'wave' ? '第 ' + W.wave + '／10 波' : W.wave ? '休息 ' + Math.ceil(W.T / 60) + ' 秒' : '布陣 ' + Math.ceil(W.T / 60) + ' 秒') + '　靈氣 ' + Math.floor(W.sp) + '　營地 ' + Math.max(0, Math.round(W.camp.hp / W.camp.hpMax * 100)) + '%', cx, ty, 12, '#ffe6b0', 'center', G.FONT_S, 900);
-    const st = W.stones.map(s => (s.own > 0 ? '◆' : s.own < 0 ? '◇' : '・') + s.n).join('　'); G.txt(st, cx, ty + 15, 10, '#bfd8ff', 'center');
-    if (W.ph !== 'wave') btn(cx - 46, ty + 22, 92, 24, W.wave ? '下一波' : '開戰', null, () => { W.T = 1; });
-    /* 戰略（上方一排） */
-    const tw = 62, tx0 = cx - TAC.length * (tw + 4) / 2; TAC.forEach((t, i) => { const left = (W.tcd[t[0]] || 0) - W.t; btn(tx0 + i * (tw + 4), ty + 50, tw, 30, t[1], left > 0 ? Math.ceil(left / 60) + '秒' : '可用', () => tactic(t[0]), left > 0, '#d8b870'); });
-    /* 出兵（左側一欄）：點＝出兵、右邊小鍵＝升級 */
-    const by = (G.SAFE.t || 0) + 120; UK.forEach((k, i) => { const U = UNIT[k], y = by + i * 36, lv = W.ulv[k] || 1; btn(L + 8, y, 92, 32, U.n + ' Lv' + lv, '靈氣 ' + U.cost, () => dispatch(k), W.sp < U.cost);
-      btn(L + 104, y, 30, 32, '升', lv < 5 ? String(100 * lv) : '滿', () => upgrade(k), lv >= 5 || W.sp < 100 * lv, '#9fe0a0'); }); };
+  /* ============================ 介面：跟合戰同一套左下面板（兵／令／略／升，沒有「建」），上方一行戰況 ============================ */
+  const BT = []; let TZ = null;
+  const btn = (x, y, w, h, f) => { if (TZ) { x = TZ.x + (x - TZ.x) * TZ.z; y = TZ.y + (y - TZ.y) * TZ.z; w *= TZ.z; h *= TZ.z; } BT.push({ x, y, w, h, f }); };
+  function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); ctx.fillStyle = 'rgba(14,10,12,.86)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
+  /* 兵種頭像：從英靈兵待機圖裁上半身（圖示素材到之前先用） */
+  function face(k, x, y, sz, a) { const un = G.enemyUnit(UNIT[k].u); if (!un) return; const c = un.act.idle || un.act.walk; if (!c) return; const fr = c.f[0], im = un.imgs[fr[7] || 0]; if (!im) return;
+    const sh = Math.min(fr[2], fr[3] * 0.48); ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(im, fr[0] + fr[2] / 2 - sh / 2, fr[1], sh, sh, x, y, sz, sz); ctx.restore(); }
+  const ORD = { atk: '前進', hold: '固守', camp: '回營', stone: '搶石' };
+  function hud() { BT.length = 0; if (!on() || G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
+    /* 上方：營地血條＋靈氣，下面一行波數與符文石 */
+    const cx = G.LW / 2, top = 46 + (G.SAFE.t || 0), bw = 200, r = Math.max(0, W.camp.hp / W.camp.hpMax);
+    panel(cx - bw / 2 - 70, top, bw + 140, 26); G.txt('營地', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw * r, 8);
+    G.txt('靈氣 ' + Math.floor(W.sp), cx + bw / 2 - 18, top + 13, 11, '#bfe4ff', 'left', G.FONT, 800);
+    G.txt((W.ph === 'wave' ? '第 ' + W.wave + '／10 波' : (W.wave ? '休息 ' : '布陣 ') + Math.ceil(W.T / 60) + ' 秒') + '　' + W.stones.map(s => (s.own > 0 ? '◆' : s.own < 0 ? '◇' : '・') + s.n).join(' '), cx, top + 38, 11, '#e8dcc4', 'center', G.FONT, 800);
+    if (W.ph !== 'wave') { const x = cx - 46, y = top + 50; ctx.fillStyle = 'rgba(150,92,36,.95)'; G.rr(x, y, 92, 24, 6); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.9)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, 91, 23, 6); ctx.stroke();
+      G.txt(W.wave ? '下一波' : '開戰', cx, y + 12, 12, '#fff3d6', 'center', G.FONT_S, 900); btn(x, y, 92, 24, () => { W.T = 1; }); }
+    /* 左下面板（收合時只剩一顆鍵） */
+    const px = 8 + (G.SAFE.l || 0);
+    if (W.fold) { const y = G.LH - 8 - (G.SAFE.b || 0) - 30; panel(px, y, 96, 30); G.txt('▲ 英靈軍', px + 48, y + 15, 12, '#f3d98a', 'center', G.FONT_S, 900); btn(px, y, 96, 30, () => { W.fold = 0; }); return; }
+    const tab = W.tab, PW = 330, PH = 158, Z = Math.min(0.86, Math.max(0.74, G.LW * 0.32 / 304)), py = G.LH - 8 - (G.SAFE.b || 0) - PH * Z;
+    ctx.save(); ctx.translate(px, py); ctx.scale(Z, Z); ctx.translate(-px, -py); TZ = { x: px, y: py, z: Z };
+    try {
+      panel(px, py, PW, PH); btn(px, py, PW, PH, () => {});
+      { const x = px + PW - 26, y = py - 14; panel(x, y, 24, 20); G.txt('▼', x + 12, y + 10, 10, '#f3d98a', 'center'); btn(x, y, 24, 20, () => { W.fold = 1; }); }
+      const TW = 52, TH = (PH - 8) / 4;
+      [['u', '兵'], ['o', '令'], ['s', '略'], ['g', '升']].forEach(([k, n], j) => { const x = px + 4, y = py + 4 + j * TH, onT = tab === k;
+        ctx.fillStyle = onT ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, TW, TH - 3, 6); ctx.fill(); ctx.strokeStyle = onT ? 'rgba(243,217,138,.9)' : 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, TW - 1, TH - 4, 6); ctx.stroke();
+        G.txt(n, x + TW / 2, y + (TH - 3) / 2 + 1, 17, onT ? '#fff3d6' : '#e8dcc4', 'center', G.FONT_S, 900); btn(x, y, TW, TH - 3, () => { W.tab = k; }); });
+      const cx0 = px + TW + 10, cw = PW - TW - 16, sz = 40, r0 = py + 26, rowH = 64;
+      G.txt('英靈 ' + W.units.filter(u => u.hp > 0).length + '／18', cx0 + 4, py + 13, 11, '#cfe0f5', 'left', G.FONT, 800); G.txt('靈氣 ' + Math.floor(W.sp), cx0 + 96, py + 13, 11, '#bfe4ff', 'left', G.FONT, 800);
+      const cell = (cols, i) => { const c = cw / cols; return [cx0 + c * (i % cols) + c / 2 - sz / 2, r0 + Math.floor(i / cols) * rowH]; };
+      const disc = (x, y, ok, hot, up) => { ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : up && ok ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
+      const ring = (x, y, ok, col) => { ctx.strokeStyle = ok ? (col || 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke(); };
+      const glyph = (x, y, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, y, ok, hot); G.txt(t, x + sz / 2, y + sz / 2 + 1, t.length > 2 ? 12 : 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
+        if (cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, cd / cdMax)); ctx.fill(); ctx.restore(); G.txt(Math.ceil(cd / 60) + '', x + sz / 2, y + sz / 2 + 1, 12, '#fff', 'center', G.FONT, 900); }
+        ring(x, y, ok || hot); G.txt(label, x + sz / 2, y + sz + 9, 10, ok || hot ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800); if (f) btn(x, y, sz, sz, f); };
+      const unitCell = (k, x, y, up) => { const U = UNIT[k], ul = W.ulv[k] || 1, uc = 100 * ul, ok = up ? ul < 5 && W.sp >= uc : W.sp >= U.cost, cnt = W.units.filter(u => u.k === k && u.hp > 0).length;
+        disc(x, y, ok, false, up); ctx.save(); ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2 - 3, 0, 6.283); ctx.clip(); face(k, x + 3, y + 3, sz - 6, ok ? 1 : 0.4); ctx.restore(); ring(x, y, ok, up ? 'rgba(140,200,255,.9)' : null);
+        if (ul > 1) { ctx.fillStyle = 'rgba(30,60,110,.95)'; G.rr(x + sz - 12, y - 5, 22, 14, 7); ctx.fill(); G.txt('+' + (ul - 1), x + sz - 1, y + 2, 9, '#cfe6ff', 'center', G.FONT, 900); }
+        if (!up && cnt) { ctx.fillStyle = 'rgba(20,20,24,.9)'; G.rr(x - 8, y - 5, 20, 14, 7); ctx.fill(); G.txt('' + cnt, x + 2, y + 2, 9, '#e8f0ff', 'center', G.FONT, 900); }
+        const nm = U.n.replace('英靈', '').replace('狼皮', '');
+        G.txt(up ? nm + (ul >= 5 ? ' 滿' : ' ▲' + uc) : nm + ' ' + U.cost, x + sz / 2, y + sz + 9, 10, up ? (ok ? '#9fd0ff' : '#6f8aa0') : ok ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800);
+        btn(x, y, sz, sz, () => up ? upgrade(k) : dispatch(k)); };
+      if (tab === 'u') UK.forEach((k, j) => { const [x, y] = cell(3, j); unitCell(k, x, y, false); });
+      else if (tab === 'g') { [['hp', 'ᛟ', '營地'], ['heal', 'ᚲ', '營火']].forEach(([k, g, n], j) => { const L = W.cu[k] || 1, c = 120 * L, [x, y] = cell(4, j); glyph(x, y, g, n + (L >= 5 ? ' 滿' : ' ▲' + c), L < 5 && W.sp >= c, false, 0, 1, () => campUp(k), '#ffd28a'); });
+        UK.forEach((k, j) => { const [x, y] = cell(4, 2 + j); unitCell(k, x, y, true); }); }
+      else if (tab === 'o') { const sqs = []; for (const u of W.units) if (u.hp > 0 && u.sq && !sqs.includes(u.sq)) sqs.push(u.sq); if (W.sel && !sqs.includes(W.sel)) W.sel = null;
+        const sq = W.sel, cur = sq ? sq.ord : W.ordAll, cst = sq ? sq.stone : W.stAll, P = i => cell(4, i);
+        glyph(...P(0), sq ? UNIT[sq.k].n.replace('英靈', '').replace('狼皮', '').slice(0, 2) + sq.i : '全軍', '對象 ▸', true, false, 0, 1, () => { const i = sqs.indexOf(W.sel); W.sel = i + 1 < sqs.length ? sqs[i + 1] : null; });
+        glyph(...P(1), '進', '前進', true, cur === 'atk', 0, 1, () => command('atk'));
+        glyph(...P(2), '守', '固守', true, cur === 'hold', 0, 1, () => command('hold'));
+        glyph(...P(3), '營', '回營', true, cur === 'camp', 0, 1, () => command('camp'));
+        W.stones.forEach((s, j) => glyph(...P(4 + j), s.g, '搶' + s.d, true, cur === 'stone' && cst === s.k, 0, 1, () => command('stone', s.k), s.own > 0 ? '#9fd0ff' : s.own < 0 ? '#ff9a80' : null));
+        G.txt(sq ? ORD[sq.ord] : '', cx0 + cw - 2, py + 13, 10, '#e3c27a', 'right', G.FONT, 800); }
+      else if (tab === 's') { const RG = ['ᚦ', 'ᛉ', 'ᚢ', 'ᚹ', 'ᛁ', 'ᚨ']; TAC.forEach((t, j) => { const [x, y] = cell(4, j), left = Math.max(0, (W.tcd[t[0]] || 0) - W.t); glyph(x, y, RG[j], t[1].length > 4 ? t[1].slice(0, 4) : t[1], left <= 0, false, left, t[3] * 60, () => tactic(t[0]), '#ffe0a0'); }); }
+    } finally { TZ = null; ctx.restore(); } }
+  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); hud(); };
   (function hkT() { const PY = G.PARTY; if (!PY || !PY.tap) return setTimeout(hkT, 80); const tp0 = PY.tap; PY.tap = function (p) { if (on()) for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.f(); return true; } } return tp0.apply(this, arguments); }; })();
 
-  G.RGWAR = { start, on, finish, W: () => W, UNIT, TAC };
+  G.RGWAR = { start, on, finish, W: () => W, UNIT, TAC, BT: () => BT };
 })();
