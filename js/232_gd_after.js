@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.379.0  (2026-12-04)　新增：外傳後內容——奧丁試煉、英靈之證、芙蕾雅商店（北歐神話裝備 12 件）、諾倫之線、港口／花原後續對話
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.379.0  (2026-12-04)　新增：外傳後內容——奧丁試煉、英靈之證、芙蕾雅商店（北歐神話裝備 12 件）、諾倫之線、港口／花原後續對話
  * 說明    : 一、英靈之證：外傳頭目第一次打贏 +30；奧丁試煉（再戰）第一次 +20、之後 +5（每天最多 50）。
  *           二、奧丁（G11 王座）：「命運的試煉」＝三女神戰；「挑選對手」＝外傳頭目 B1～B7 再戰（到各自的地圖開打）。八場都在試煉中贏過＝奧丁試煉全勝。
  *           三、芙蕾雅商店（G11 攤位）：用英靈之證換北歐神話裝備。全部是名物（it.uq＝gd_*）：固定詞條、靈紋、專屬特效，
@@ -20,6 +21,7 @@
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally;
   const KU = (p, fn) => { const k = G.RFX && G.RFX.KU; if (k) k(p, fn); };
   const ON = () => MB.ON(), on = id => ON()[id], kk = it => 1 + ((it && it.lv) || 1) / 100;
+  const GX = (k, a) => !!(G.GDFX && G.GDFX.ev(k, a));   /* r3.388.0：裝備特效圖（241）；圖還沒載好就用原本的程式光效 */
 
   /* ============================ 一、英靈之證 ============================ */
   const coin = () => d().eiyu || 0;
@@ -94,25 +96,25 @@
     if (up && G.DZ && G.DZ.add) G.DZ.add(up);
     const h0 = e.hp, r = do0.call(this, e, mult, big, fc, opt); if (!(e.hp < h0)) return r;
     try {
-      if (on('gd_tyrfing') && ready('tyr', 0.33) && H.hp > H.hpMax * 0.02) H.hp = Math.max(1, H.hp - Math.round(H.hpMax * 0.01));
-      if (on('gd_gram') && (e.bb || e.boss) && (e.open > 0 || e.dizzy || e.stun > 0 || e.an === 'stunned') && ready('gram', 3)) { G.STORY.later(5, () => { rd(e, 3 * kk(on('gd_gram'))); KU('moon', () => G.KF.scar && G.KF.scar(e.x, e.y, 1.2, 3)); }); }
-      if (on('gd_helscythe') && big && G.WPN.curId() === 'naginata' && ready('ice', 0.5)) ICE.push({ x: e.x, y: e.y, t: 0, life: 120 });
+      if (on('gd_tyrfing') && ready('tyr', 0.33)) { GX('tyr', e); if (H.hp > H.hpMax * 0.02) H.hp = Math.max(1, H.hp - Math.round(H.hpMax * 0.01)); }
+      if (on('gd_gram') && (e.bb || e.boss) && (e.open > 0 || e.dizzy || e.stun > 0 || e.an === 'stunned') && ready('gram', 3)) { G.STORY.later(5, () => { rd(e, 3 * kk(on('gd_gram'))); GX('gram', e) || KU('moon', () => G.KF.scar && G.KF.scar(e.x, e.y, 1.2, 3)); }); }
+      if (on('gd_helscythe') && big && G.WPN.curId() === 'naginata' && ready('ice', 0.5)) { const c = { x: e.x, y: e.y, t: 0, life: 120 }; c.gx = GX('ice', c); ICE.push(c); }
       if (on('gd_mjolnir') && G.WPN.curId() === 'teppo' && ready('mj', 0.25)) { let p = e; const hit = [e];
         for (let i = 0; i < 3; i++) { let b = null, bd = HH() * 3.2; for (const q of G.E) if (alive(q) && !hit.includes(q)) { const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; b = q; } } if (!b) break;
-          FXL.push({ k: 'bolt', x0: p.x, y0: p.y - HH() * 0.5, x1: b.x, y1: b.y - HH() * 0.5, t: 0, life: 10 }); rd(b, 0.6 * kk(on('gd_mjolnir'))); hit.push(b); p = b; } }
-      if (on('gd_jarn') && (H.combo || 0) >= 3 && ready('jarn', 0.22)) { rd(e, 0.8 * kk(on('gd_jarn'))); KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
+          { const o = { k: 'bolt', x0: p.x, y0: p.y - HH() * 0.5, x1: b.x, y1: b.y - HH() * 0.5, t: 0, life: 10 }; GX('chain', o) || FXL.push(o); } rd(b, 0.6 * kk(on('gd_mjolnir'))); hit.push(b); p = b; } }
+      if (on('gd_jarn') && (H.combo || 0) >= 3 && ready('jarn', 0.22)) { rd(e, 0.8 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
     } catch (x) { console.warn('gd uq', x); }
     return r; };
   /* 受傷：恐懼之盔、英靈殿套裝 */
   let revived = 0; const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const n = SETS.filter(s => on(s)).length; if (n >= 2) atk *= 0.92;
     const h0 = H.hp, r = hh0.call(this, atk, srcX);
-    if (H.hp < h0 && on('gd_aegis')) for (const q of G.E) if (alive(q) && !q.bb && Math.hypot(q.x - H.x, q.y - H.y) < HH() * 2.2 && Math.random() < 0.1 * kk(on('gd_aegis'))) { q.stun = Math.max(q.stun || 0, 60); G.NUMS.push({ x: q.x, y: q.y - HH(), v: '恐懼', t: 0 }); }
-    if (H.hp <= 0 && n >= 4 && !revived) { revived = 1; H.hp = Math.round(H.hpMax * 0.5); H.inv = Math.max(H.inv || 0, 90); G.UI.banner('英靈殿', '英靈的加護——再站起來一次'); KU('holy', () => G.KF.glint && G.KF.glint(H.x, H.y, 1.2, 0.8, 20)); }
+    if (H.hp < h0 && on('gd_aegis')) for (const q of G.E) if (alive(q) && !q.bb && Math.hypot(q.x - H.x, q.y - H.y) < HH() * 2.2 && Math.random() < 0.1 * kk(on('gd_aegis'))) { q.stun = Math.max(q.stun || 0, 60); GX('fear', q); G.NUMS.push({ x: q.x, y: q.y - HH(), v: '恐懼', t: 0 }); }
+    if (H.hp <= 0 && n >= 4 && !revived) { revived = 1; H.hp = Math.round(H.hpMax * 0.5); H.inv = Math.max(H.inv || 0, 90); G.UI.banner('英靈殿', '英靈的加護——再站起來一次'); GX('revive') || KU('holy', () => G.KF.glint && G.KF.glint(H.x, H.y, 1.2, 0.8, 20)); }
     return r; };
   const en0 = SC.enter.bind(SC); SC.enter = function () { revived = 0; ICE.length = 0; FXL.length = 0; NORN.cur = null; NORN.t = 0; return en0.apply(SC, arguments); };
   const bs0 = B.start; B.start = function () { revived = 0; return bs0.apply(this, arguments); };
   /* 擊殺：金環 */
-  const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (on('gd_draupnir') && e && !e.kz && Math.random() < 0.2 * kk(on('gd_draupnir'))) { const g = Math.round((8 + (e.lv || 1) * 3) * kk(on('gd_draupnir'))); d().gold += g; G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '+' + g + ' 錢', t: 0 }); } };
+  const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (on('gd_draupnir') && e && !e.kz && Math.random() < 0.2 * kk(on('gd_draupnir'))) { const g = Math.round((8 + (e.lv || 1) * 3) * kk(on('gd_draupnir'))); d().gold += g; GX('gold', e); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '+' + g + ' 錢', t: 0 }); } };
   /* 烏勒爾之弓：普攻的箭改成追蹤 */
   (function hs() { const W = G.WPN; if (!W || !W.shoot) return setTimeout(hs, 80); const sh0 = W.shoot; W.shoot = function (ev, a) { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
       if (on('gd_ullr') && W.curId() === 'yumi' && a && a.kind === 'atk') for (let i = n0; i < G.PROJ.length; i++) { G.PROJ[i].home = 1; G.PROJ[i].left = Math.max(G.PROJ[i].left || 0, HH() * 9); } return r; }; })();
@@ -126,10 +128,10 @@
     const foes = G.E.filter(e => alive(e) && !e.fake && !e.scl && !e.lnk && !e.soul), near = foes.filter(e => Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7);
     try {
       /* 昆古尼爾：附近有敵人時，每 60 秒一次 */
-      if (on('gd_gungnir') && G.WPN.curId() === 'yari' && near.length && ready('gung', 60)) { const tx = H.x + H.face * HH() * 2.4, ty = H.y; FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
+      if (on('gd_gungnir') && G.WPN.curId() === 'yari' && near.length && ready('gung', 60)) { const tx = H.x + H.face * HH() * 2.4, ty = H.y; GX('gung', { x: tx, y: ty, f: H.face }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
         G.STORY.later(26, () => { area(tx, ty, HH() * 1.9, 8 * kk(on('gd_gungnir'))); SC.shake = Math.max(SC.shake || 0, 10); G.hitstop = 5; KU('lance', () => { G.KF.crack(tx, ty, 2.0, 90, true); G.KF.rocks(tx, ty, 22, 2.0); }); }); }
       /* 八足神駒：翻滾一開始往前多推一段、之後 1 秒加速 */
-      const dg = !!(H.act && /dodge|dash/.test(H.act.kind || '')); if (dg && !wasDodge && on('gd_sleipnir')) { const nx = H.x + (H.ux !== undefined ? H.ux : H.face) * HH() * 0.6, ny = H.y + (H.uy || 0) * HH() * 0.3; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } G.BUFF.add('mspd', Math.round(20 * kk(on('gd_sleipnir'))), 60); } wasDodge = dg;
+      const dg = !!(H.act && /dodge|dash/.test(H.act.kind || '')); if (dg && !wasDodge && on('gd_sleipnir')) { const nx = H.x + (H.ux !== undefined ? H.ux : H.face) * HH() * 0.6, ny = H.y + (H.uy || 0) * HH() * 0.3; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } GX('dash'); G.BUFF.add('mspd', Math.round(20 * kk(on('gd_sleipnir'))), 60); } wasDodge = dg;
       /* 冰痕 */
       for (let i = ICE.length - 1; i >= 0; i--) { const c = ICE[i]; if (++c.t >= c.life) { ICE.splice(i, 1); continue; } if (c.t % 18 === 0) for (const q of foes) if (Math.hypot(q.x - c.x, (q.y - c.y) * 1.6) < HH() * 1.1) { if (G.RUNE && G.RUNE.frost) G.RUNE.frost(q); rd(q, 0.3 * kk(on('gd_helscythe'))); } }
       /* 諾倫之線 */
@@ -142,9 +144,9 @@
     if (N.cur) { if (!B.allies.includes(N.cur.enc) || --N.cur.life <= 0 || !foes.length && N.cur.life < 1500) nornEnd(); return; }
     if (N.fight >= 600 && N.cd <= 0 && foes.length) nornStart(); }
   function nornStart() { const ids = ['urd', 'ver', 'sku'], id = ids[Math.floor(Math.random() * 3)]; Promise.resolve(B.load('gd_norns')).then(() => { if (NORN.cur || !on('gd_norn')) return;
-      const enc = B.allyStart('gdn_' + id, { x: H.x - H.face * HH() * 1.2, y: H.y, hpk: 1.5, name: LINE[id][0][0] }); if (!enc) return; NORN.cur = { enc, id, life: 1800 };
+      const enc = B.allyStart('gdn_' + id, { x: H.x - H.face * HH() * 1.2, y: H.y, hpk: 1.5, name: LINE[id][0][0] }); if (!enc) return; NORN.cur = { enc, id, life: 1800 }; GX('nornIn', enc.units[0]);
       G.UI.toast(LINE[id][0][0] + '：「' + LINE[id][0][1] + '」'); KU('holy', () => G.KF.glint && G.KF.glint(enc.units[0].x, enc.units[0].y, 1, 0.6, 16)); }); }
-  function nornEnd() { const c = NORN.cur; NORN.cur = null; NORN.cd = 1800; if (!c) return; if (B.allies.includes(c.enc)) B.allyEnd(c.enc); G.UI.toast(LINE[c.id][1][0] + '：「' + LINE[c.id][1][1] + '」'); }
+  function nornEnd() { const c = NORN.cur; NORN.cur = null; NORN.cd = 1800; if (!c) return; { const u = c.enc.units && c.enc.units[0]; if (u) GX('nornOut', { x: u.x, y: u.y }); } if (B.allies.includes(c.enc)) B.allyEnd(c.enc); G.UI.toast(LINE[c.id][1][0] + '：「' + LINE[c.id][1][1] + '」'); }
   /* 助戰女神：各一位、用 230 的招式（同一套繪製） */
   (function reg() { const NR = G.NORNS; if (!NR) return setTimeout(reg, 80);
     const KIT = { urd: ['lash'], ver: ['shuttle', 'shuttle'], sku: ['thrust', 'prophecy'] }, SZ = { urd: 1.274, ver: 1.192, sku: 1.294 }, NMN = { urd: '兀兒德', ver: '薇兒丹蒂', sku: '詩蔻蒂' };
@@ -154,7 +156,7 @@
       init(enc) { enc.v = { t: 0, cd: {}, hist: [], webs: [], marks: [], shots: [], threads: [], echoes: [], snaps: [], link: null }; } });
     const df1 = G.drawFx; G.drawFx = function (Z) { const r = df1.apply(this, arguments); for (const enc of B.allies) if (/^gdn_/.test(enc.id)) { try { NR.drawUnder(enc); NR.drawOver(enc); } catch (x) {} } drawFxl(); return r; }; })();
   function drawFxl() { const WF = G.WARNFX;
-    for (const c of ICE) { const a = Math.min(1, c.t / 8, (c.life - c.t) / 20); if (WF) WF.soft(ctx, c.x, c.y, HH() * 1.1, HH() * 0.4, '160,220,255', 0.45 * a); }
+    for (const c of ICE) { if (c.gx) continue; const a = Math.min(1, c.t / 8, (c.life - c.t) / 20); if (WF) WF.soft(ctx, c.x, c.y, HH() * 1.1, HH() * 0.4, '160,220,255', 0.45 * a); }
     for (const o of FXL) { const q = o.t / o.life;
       if (o.k === 'bolt') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(190,220,255,' + (1 - q) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(o.x0, o.y0);
         for (let i = 1; i < 6; i++) { const u = i / 6; ctx.lineTo(o.x0 + (o.x1 - o.x0) * u + (Math.random() - 0.5) * 14, o.y0 + (o.y1 - o.y0) * u + (Math.random() - 0.5) * 14); } ctx.lineTo(o.x1, o.y1); ctx.stroke(); ctx.restore(); }

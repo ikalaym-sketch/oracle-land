@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.386.0  (2026-12-01)　外傳開啟條件改為第七章結束（第八章回神社就開始），原本要主線通關
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.386.0  (2026-12-01)　外傳開啟條件改為第七章結束（第八章回神社就開始），原本要主線通關
  * 舊版    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
  * 舊版    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
  * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
@@ -30,7 +31,8 @@
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
 
   /* ---------- 半身像：外傳人物名字 → a/bust/bust_gd_*.webp ---------- */
-  const BN0 = { '莉莉安': 'gd_lilian', '阿斯蒙德': 'gd_asmund', '芙蕾雅': 'gd_freyja', '船長': 'gd_captain', '與力': 'gd_magistrate', '港口官員': 'gd_magistrate',  '奧丁': 'gd_odin', '兀兒德': 'gd_urd', '薇兒丹蒂': 'gd_verdandi', '詩蔻蒂': 'gd_skuld', '金髮少年': 'gd_asmund' };
+  const BN0 = { '莉莉安': 'gd_lilian', '阿斯蒙德': 'gd_asmund', '芙蕾雅': 'gd_freyja', '船長': 'gd_captain', '與力': 'gd_magistrate', '港口官員': 'gd_magistrate',  '奧丁': 'gd_odin', '兀兒德': 'gd_urd', '薇兒丹蒂': 'gd_verdandi', '詩蔻蒂': 'gd_skuld', '金髮少年': 'gd_asmund',
+    '奧斯林': 'gd_oslin', '希格倫': 'gd_sigrun', '洛基': 'gd_loki', '黑影': 'gd_loki_shadow', '黑影的聲音': 'gd_loki_shadow', '赫爾': 'gd_hel', '赫拉斯瓦爾格': 'gd_hraes', '巨鷹': 'gd_hraes', '芬里爾': 'gd_fenrir', '蘇爾特': 'gd_surtr' };   /* r3.388.0：外傳半身像補齊 */
   const EXTRA = { gd_ferryman: '渡船夫', gd_soldier_cpt: '士兵隊長', gd_soldier: '士兵' };   /* 跟主線同名的人：台詞用「編號|名字」，只換半身像 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return setTimeout(bn, 50); Object.assign(D.BN, BN0); const ID = G.ID;
     if (ID && ID.CH) for (const b in EXTRA) if (!ID.CH[b]) ID.CH[b] = { id: b, n: EXTRA[b], bust: b, names: [EXTRA[b]] };
@@ -173,7 +175,7 @@
   Q.add({ id: 'gd_m6', ch: 13, main: true, after: 'gd_m5', title: '白鈴花原', desc: '花原深處，有人擋在傳送陣前。', reward: { exp: 550, gold: 400 },
     steps: [
       { t: 'goto', map: 'G09', text: '往花原深處走', lines: L(nar('（黃昏的花原，白色小花一望無際。）'), 阿('……好懷念。'), T({ shiro: '懷念什麼？' }), 阿('我和她，就是在這裡開始的。'), 蒼('她？'), 阿('被封印的那個人。'),
-        nar('（花原深處，一名銀髮的女武神持槍而立，胸口烙著紫色符文。）'), say('希格倫', '……不准、通過。'), say('希格倫', '這裡的花……不能再被踩碎。'), 阿('希格倫……！連妳也被他……')) },
+        nar('（花原深處，一名銀髮的女武神持槍而立，胸口烙著紫色符文。）'), { who: '希格倫', pid: 'gd_sigrun_mark', text: '……不准、通過。' }, { who: '希格倫', pid: 'gd_sigrun_mark', text: '這裡的花……不能再被踩碎。' }, 阿('希格倫……！連妳也被他……')) },
       bossStep('G09', 'gd_sigrun', null, null),
       { t: 'cut', map: 'G09', lines: [say('希格倫', '……我做了什麼。'), say('希格倫', '（看見阿斯蒙德）你是……她選的那個人。'), nar('（希格倫化成光羽升空。傳送陣亮起。）'), flag('gd_meadow')] },
       { t: 'choice', map: 'G09', u: 'n_gd_asmund', name: '阿斯蒙德', key: 'gd_story_asmund', text: '傳送陣前：和阿斯蒙德說話', lines: [阿('傳送陣通往神界的水晶殿。莉莉安一定在那裡。')],

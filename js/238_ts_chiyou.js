@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/238_ts_chiyou.js
- * 版本    : r3.384.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」B9 蚩尤（T03 金田城跡，三段）＋第 6、7 場＋守濱之鐙；指南車（暫代：石座＋人偶手臂）
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.384.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」B9 蚩尤（T03 金田城跡，三段）＋第 6、7 場＋守濱之鐙；指南車（暫代：石座＋人偶手臂）
  * 說明    : 一段（霧戰）：全場大霧，只看得見主角身邊一圈。蚩尤在霧裡移形換位，從四面丟兵器（戟直線、斧高拋、刀輪低空彎飛），
  *              或突襲（霧裡先亮一對紅眼，接著現身雙戟連斬）。霧中另有 3 個「兄弟」影子，打了只會散成霧、過一下又聚回來，只有真身會受傷。
  *              指南車：石座上的人偶手臂永遠指著真身；主角頭上也有小手臂指路。走到指南車旁，霧變淡 5 秒。
@@ -26,7 +27,7 @@
   const say = (t, who) => G.DLG.start([{ who: who || '蚩尤', text: t }]);
   const CHARIOT = [330, 585], ARENA = [900, 640];
   const IMG = {}; const img = n => { let im = IMG[n]; if (!im) { im = IMG[n] = new Image(); im.src = 'a/ts/' + n + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
-  const preload = () => { for (const n of ['eyes', 'heat'].concat(['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'].map(d => 'arm_' + d), [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'fog_' + i), [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'storm_' + i))) img(n); };
+  const preload = () => { for (const n of ['eyes', 'heat', 'chariot_idle', 'chariot_glow'].concat(['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'].map(d => 'arm_' + d), [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'fog_' + i), [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'storm_' + i))) img(n); };
   const relP = (e, n) => { const c = CL(n), r = c && c.rel, s = sc(e); return r ? [e.x + r[0] * s * e.face, e.y + r[1] * s] : [e.x + e.face * HH(), e.y - HH()]; };
   const fakes = () => G.E.filter(o => o.cyFake && !o.gone);
 
@@ -132,6 +133,11 @@
     ctx.globalCompositeOperation = 'lighter'; const r = 105 * s, g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.2); g.addColorStop(0, 'rgba(255,215,130,.35)'); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.fillStyle = g; ctx.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
     ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(im, x - 128 * s, y - 128 * s, 256 * s, 256 * s); ctx.restore(); }
   function drawChariot(tx, ty, glow) { const [x, y] = CHARIOT, d = SC.depth(y), k = HH() * d;
+    /* r3.388.0：指南車本體圖（512 格、錨點＝兩輪接地中點 (256,480)、高 1.2 人、肩軸 (229,109)）；手臂沿用八方向圖 ×0.66 */
+    const ci = img(glow > 0.6 ? 'chariot_glow' : 'chariot_idle') || img('chariot_idle');
+    if (ci) { const s = k * 1.2 / 438; ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, y, k * 0.62, k * 0.17, 0, 0, 6.283); ctx.fill(); ctx.drawImage(ci, x - 256 * s, y - 480 * s, 512 * s, 512 * s);
+      if (glow) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x - 27 * s, y - 371 * s, 0, x - 27 * s, y - 371 * s, k * 0.7); g.addColorStop(0, `rgba(255,220,140,${0.25 * glow})`); g.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = g; ctx.fillRect(x - k, y - k * 2, k * 2, k * 2); }
+      ctx.restore(); arm(x - 27 * s, y - 371 * s, tx, ty, s * 0.66, 1); return; }
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, y, k * 0.55, k * 0.16, 0, 0, 6.283); ctx.fill();
     const gr = ctx.createLinearGradient(x - k * 0.4, 0, x + k * 0.4, 0); gr.addColorStop(0, '#5b4a36'); gr.addColorStop(0.5, '#8d7656'); gr.addColorStop(1, '#4c3d2c');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x - k * 0.42, y); ctx.lineTo(x + k * 0.42, y); ctx.lineTo(x + k * 0.32, y - k * 0.55); ctx.lineTo(x - k * 0.32, y - k * 0.55); ctx.closePath(); ctx.fill();

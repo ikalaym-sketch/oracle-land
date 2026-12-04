@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/223_gd_sigrun.js
- * 版本    : r3.369.0  (2026-12-04)　新增：外傳頭目 B3「希格倫・墮落女武神」（G09 白鈴花原）
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.369.0  (2026-12-04)　新增：外傳頭目 B3「希格倫・墮落女武神」（G09 白鈴花原）
  * 說明    : 守勢：三連突（三次各判一次）、鈴花地雷（五朵，0.8 秒後各自爆開）、衝刺突擊。
  *           血量 50%（只觸發一次、說一句）：加入追蹤結晶羽（三支各自追人）、空中擲槍（落點先預警，落地留紫晶 3 秒）、悲嘆（跪地、花瓣衝擊環往外擴）。
  *           悲嘆結束 → 露出破綻 3 秒，受到傷害 ×2。
@@ -21,7 +22,7 @@
   const durT = n => { const c = CL(n); return c ? Math.round(A.dur(c) / TK) : 30; };
   const evP = (e, n, k) => { const c = CL(n), s = sc(e), o = c && c.evs && c.evs[k]; if (!o) return [e.x, e.y - HH() * 0.6]; return [e.x + o[1] * s * (e.face < 0 ? -1 : 1), e.y + o[2] * s]; };
   const L = { start: '……不准、通過。這裡的花……不能再被踩碎。', half: '好吵……誰的聲音……海爾吉？不……', end: '謝謝你們。守著一個人等待的心情……你應該最懂吧。' };
-  const say = (t, who) => G.DLG.start([{ who: who || '希格倫', text: t }]);
+  const say = (t, who) => G.DLG.start([{ who: who || '希格倫', pid: who ? undefined : 'gd_sigrun_mark', text: t }]);   /* r3.388.0：戰鬥中＝受控半身像 */
   const spot = (x, y, r) => { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, d = r * (0.3 + Math.random() * 0.7), p = SC.snap(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.5, 'walk', 60); if (p) return p; } return [x, y]; };
 
   const MV = {

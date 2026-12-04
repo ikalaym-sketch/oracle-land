@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.382.0  (2026-12-01)　英靈合戰改用合戰同款左下面板：兵／令／略／升（含本陣強化），隊伍軍令前進／固守／回營／搶符文石
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.382.0  (2026-12-01)　英靈合戰改用合戰同款左下面板：兵／令／略／升（含本陣強化），隊伍軍令前進／固守／回營／搶符文石
  * 舊版    : r3.381.0  (2026-12-04)　新增：英靈合戰（諸神黃昏第 4 段，世界樹丘陵 G12）
  * 說明    : 合戰的北歐版（獨立模式，不動 93_kassen）：
  *           ・資源＝靈氣：開場 300、每秒 +3、殺敵 +10／精英 +40；出兵、戰中升級兵種（Lv1～5，每級血量／攻擊 +15%）。
@@ -21,12 +22,12 @@
   const MAP = 'G12', CAMP = [300, 650], SPAWN = [[1560, 700], [1500, 560], [1300, 520]];
   const STONE = [['tiwaz', 'ᛏ', '提爾', '攻擊', 760, 560], ['algiz', 'ᛉ', '阿爾吉茲', '防禦', 920, 760], ['raidho', 'ᚱ', '萊多', '攻速', 1090, 620]];
   const UNIT = {
-    sword: { n: '英靈劍盾', u: 'gd_einherjar_sword', cost: 60, hp: 1.4, atk: 0.35, reach: 54, sp: 1.25, cd: 60 },
-    axe: { n: '英靈飛斧', u: 'gd_einherjar_axe', cost: 80, hp: 0.8, atk: 0.3, reach: 230, sp: 1.2, cd: 70, rg: 1 },
-    twin: { n: '英靈雙刀', u: 'gd_einherjar_twin', cost: 90, hp: 0.9, atk: 0.28, reach: 50, sp: 1.8, cd: 34 },
-    great: { n: '英靈大斧', u: 'gd_einherjar_great', cost: 130, hp: 1.6, atk: 0.75, reach: 62, sp: 1.05, cd: 95 },
-    ulf: { n: '狼皮狂戰士', u: 'gd_ulfhednar', cost: 110, hp: 1.1, atk: 0.42, reach: 54, sp: 1.6, cd: 50, fury: 1 },
-    valk: { n: '女武神', u: 'gd_valkyrie', cost: 150, hp: 1.0, atk: 0.25, reach: 210, sp: 1.4, cd: 80, rg: 1, heal: 1, n0: 2 } };
+    sword: { n: '英靈劍盾', u: 'rg_einherjar_sword', cost: 60, hp: 1.4, atk: 0.35, reach: 54, sp: 1.25, cd: 60 },
+    axe: { n: '英靈飛斧', u: 'rg_einherjar_axe', cost: 80, hp: 0.8, atk: 0.3, reach: 230, sp: 1.2, cd: 70, rg: 1 },
+    twin: { n: '英靈雙刀', u: 'rg_einherjar_twin', cost: 90, hp: 0.9, atk: 0.28, reach: 50, sp: 1.8, cd: 34 },
+    great: { n: '英靈大斧', u: 'rg_einherjar_great', cost: 130, hp: 1.6, atk: 0.75, reach: 62, sp: 1.05, cd: 95 },
+    ulf: { n: '狼皮狂戰士', u: 'rg_ulfhednar', cost: 110, hp: 1.1, atk: 0.42, reach: 54, sp: 1.6, cd: 50, fury: 1 },
+    valk: { n: '女武神', u: 'rg_valkyrie', cost: 150, hp: 1.0, atk: 0.25, reach: 210, sp: 1.4, cd: 80, rg: 1, heal: 1, n0: 2 } };
   const UK = ['sword', 'axe', 'twin', 'great', 'ulf', 'valk'];
   const TAC = [['cry', '戰吼', '全軍攻擊 +20%（15 秒）', 40], ['wall', '盾牆', '我方受傷 −30%（10 秒）', 45], ['fury', '狂戰之怒', '我方攻擊速度 +25%（12 秒）', 45],
     ['valk', '女武神降臨', '補一隊女武神＋全軍回 15%', 70], ['frost', '霜之符文', '敵軍減速 40%（8 秒）', 50], ['raven', '渡鴉偵察', '標出下兩波的來向', 30]];
@@ -143,19 +144,19 @@
   /* ============================ 繪製：本陣、符文石、英靈（與角色依 y 排序） ============================ */
   function drawCamp() { const c = W.camp, k = HH() * S(c.y), x = c.x, y = c.y, WF = G.WARNFX;
     if (WF) WF.soft(ctx, x, y, campR(), campR() * 0.36, '255,170,80', 0.16);
-    ctx.save(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.15 + i * 0.0875) + Math.PI, sx = x + Math.cos(a) * k * 1.5, sy = y + Math.sin(a) * k * 0.55;   /* 圓盾牆（後半圈） */
+    if (!(G.RGART && G.RGART.camp(W))) { ctx.save(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.15 + i * 0.0875) + Math.PI, sx = x + Math.cos(a) * k * 1.5, sy = y + Math.sin(a) * k * 0.55;   /* 圓盾牆（後半圈） */
       ctx.fillStyle = ['#7a4a2a', '#3c5a7a', '#8a2f2a'][i % 3]; ctx.beginPath(); ctx.ellipse(sx, sy - k * 0.25, k * 0.2, k * 0.26, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#d8c08a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#c9b27a'; ctx.beginPath(); ctx.arc(sx, sy - k * 0.25, k * 0.05, 0, 6.283); ctx.fill(); }
     ctx.fillStyle = '#6b6258'; ctx.fillRect(x - k * 0.12, y - k * 1.3, k * 0.24, k * 1.3); ctx.fillStyle = '#9fd0ff'; ctx.font = (k * 0.32 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText('ᛟ', x, y - k * 0.75);   /* 符文石柱 */
     for (const s of [-1, 1]) { const bx = x + s * k * 0.75, by = y + k * 0.1; ctx.fillStyle = '#3a3330'; ctx.fillRect(bx - k * 0.12, by - k * 0.5, k * 0.24, k * 0.5); const f = 0.8 + 0.2 * Math.sin(G.t * 0.3 + s);   /* 火盆 */
       const g = ctx.createRadialGradient(bx, by - k * 0.6, 1, bx, by - k * 0.6, k * 0.35 * f); g.addColorStop(0, 'rgba(255,240,180,.95)'); g.addColorStop(0.5, 'rgba(255,140,40,.8)'); g.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(bx, by - k * 0.6, k * 0.22 * f, k * 0.36 * f, 0, 0, 6.283); ctx.fill(); }
-    ctx.restore(); const w = k * 2, r = c.hp / c.hpMax; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - w / 2, y - k * 1.55, w, 5); ctx.fillStyle = c.fl ? '#fff' : '#ffb35a'; ctx.fillRect(x - w / 2, y - k * 1.55, w * Math.max(0, r), 5); }
+    ctx.restore(); } const w = k * 2, r = c.hp / c.hpMax; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - w / 2, y - k * 1.55, w, 5); ctx.fillStyle = c.fl ? '#fff' : '#ffb35a'; ctx.fillRect(x - w / 2, y - k * 1.55, w * Math.max(0, r), 5); }
   function drawStone(s) { const k = HH() * S(s.y), col = s.own > 0 ? '120,190,255' : s.own < 0 ? '255,110,90' : '190,190,190', WF = G.WARNFX;
-    if (WF) WF.ring(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, 0.45, 1.5); ctx.save(); ctx.fillStyle = '#5c5a55'; ctx.beginPath(); ctx.moveTo(s.x - k * 0.28, s.y); ctx.lineTo(s.x - k * 0.22, s.y - k * 1.1); ctx.lineTo(s.x, s.y - k * 1.25); ctx.lineTo(s.x + k * 0.24, s.y - k * 1.05); ctx.lineTo(s.x + k * 0.28, s.y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgb(' + col + ')'; ctx.shadowColor = 'rgba(' + col + ',.9)'; ctx.shadowBlur = s.own ? 12 : 0; ctx.font = 'bold ' + (k * 0.5 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(s.g, s.x, s.y - k * 0.45); ctx.restore();
+    if (WF) WF.ring(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, 0.45, 1.5); if (!(G.RGART && G.RGART.stone(s))) { ctx.save(); ctx.fillStyle = '#5c5a55'; ctx.beginPath(); ctx.moveTo(s.x - k * 0.28, s.y); ctx.lineTo(s.x - k * 0.22, s.y - k * 1.1); ctx.lineTo(s.x, s.y - k * 1.25); ctx.lineTo(s.x + k * 0.24, s.y - k * 1.05); ctx.lineTo(s.x + k * 0.28, s.y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgb(' + col + ')'; ctx.shadowColor = 'rgba(' + col + ',.9)'; ctx.shadowBlur = s.own ? 12 : 0; ctx.font = 'bold ' + (k * 0.5 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(s.g, s.x, s.y - k * 0.45); ctx.restore(); }
     if (s.prog > 0) { ctx.save(); ctx.strokeStyle = s.who > 0 ? '#9fd0ff' : '#ff8a6a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y - k * 1.5, 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * s.prog / 300); ctx.stroke(); ctx.restore(); }
     G.txt(s.n + '・' + s.d, s.x, s.y + 14, 9, s.own > 0 ? '#bfe0ff' : s.own < 0 ? '#ffb0a0' : '#ddd', 'center'); }
   function drawU(u) { const un = G.enemyUnit(u.U.u); if (!un) return; const X = un.act, s = S(u.y), sc0 = HH() * (un.ratio || 1) * s / (un.vm || un.refE || 140);
-    const rec = u.st === 'dead' ? X.death || X.hit : u.st === 'atk' ? (u.heal ? X.skill : X.attack) || X.walk : (u._px === u.x && u._py === u.y && X.idle) ? X.idle : X.walk; u._px = u.x; u._py = u.y;
+    const rec = u.st === 'dead' ? X.death || X.hit : u.st === 'atk' ? (u.heal ? X.skill : (u.U.fury && u.hp < u.hpMax * 0.5 && X.attack_frenzy) || X.attack) || X.walk : (u._px === u.x && u._py === u.y && X.idle) ? X.idle : X.walk; u._px = u.x; u._py = u.y;
     const fr = A.frameAt(rec, u.st === 'walk' ? G.t * TK + u.ph : u.t * TK, u.st === 'atk' ? 700 : undefined); const WF = G.WARNFX; if (WF && u.st !== 'dead') WF.ring(ctx, u.x, u.y, HH() * 0.35 * s, HH() * 0.12 * s, '110,180,255', 0.7, 1.5);
     A.draw(un, fr, u.x, u.y, sc0 * (rec.k || 1), u.face < 0, u.st === 'dead' ? Math.max(0, 1 - u.t / 60) : 1);
     if (u.st !== 'dead') { const w = 24 * s; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(u.x - w / 2, u.y - HH() * 1.25 * s, w, 3); ctx.fillStyle = '#7fc8ff'; ctx.fillRect(u.x - w / 2, u.y - HH() * 1.25 * s, w * u.hp / u.hpMax, 3); } }
@@ -169,7 +170,7 @@
   const btn = (x, y, w, h, f) => { if (TZ) { x = TZ.x + (x - TZ.x) * TZ.z; y = TZ.y + (y - TZ.y) * TZ.z; w *= TZ.z; h *= TZ.z; } BT.push({ x, y, w, h, f }); };
   function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); ctx.fillStyle = 'rgba(14,10,12,.86)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
   /* 兵種頭像：從英靈兵待機圖裁上半身（圖示素材到之前先用） */
-  function face(k, x, y, sz, a) { const un = G.enemyUnit(UNIT[k].u); if (!un) return; const c = un.act.idle || un.act.walk; if (!c) return; const fr = c.f[0], im = un.imgs[fr[7] || 0]; if (!im) return;
+  function face(k, x, y, sz, a) { if (G.RGART && G.RGART.ico(k, x, y, sz, a)) return; const un = G.enemyUnit(UNIT[k].u); if (!un) return; const c = un.act.idle || un.act.walk; if (!c) return; const fr = c.f[0], im = un.imgs[fr[7] || 0]; if (!im) return;
     const sh = Math.min(fr[2], fr[3] * 0.48); ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(im, fr[0] + fr[2] / 2 - sh / 2, fr[1], sh, sh, x, y, sz, sz); ctx.restore(); }
   const ORD = { atk: '前進', hold: '固守', camp: '回營', stone: '搶石' };
   function hud() { BT.length = 0; if (!on() || G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
@@ -198,7 +199,7 @@
       const cell = (cols, i) => { const c = cw / cols; return [cx0 + c * (i % cols) + c / 2 - sz / 2, r0 + Math.floor(i / cols) * rowH]; };
       const disc = (x, y, ok, hot, up) => { ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : up && ok ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
       const ring = (x, y, ok, col) => { ctx.strokeStyle = ok ? (col || 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke(); };
-      const glyph = (x, y, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, y, ok, hot); G.txt(t, x + sz / 2, y + sz / 2 + 1, t.length > 2 ? 12 : 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
+      const glyph = (x, y, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, y, ok, hot); const ik = t[0] === '@' ? t.slice(1).split('|') : null; if (ik) t = ik[1]; if (!(ik && G.RGART && G.RGART.ico(ik[0], x + 3, y + 3, sz - 6, ok ? 1 : 0.45))) G.txt(t, x + sz / 2, y + sz / 2 + 1, t.length > 2 ? 12 : 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
         if (cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, cd / cdMax)); ctx.fill(); ctx.restore(); G.txt(Math.ceil(cd / 60) + '', x + sz / 2, y + sz / 2 + 1, 12, '#fff', 'center', G.FONT, 900); }
         ring(x, y, ok || hot); G.txt(label, x + sz / 2, y + sz + 9, 10, ok || hot ? '#f3d98a' : '#a07a6a', 'center', G.FONT, 800); if (f) btn(x, y, sz, sz, f); };
       const unitCell = (k, x, y, up) => { const U = UNIT[k], ul = W.ulv[k] || 1, uc = 100 * ul, ok = up ? ul < 5 && W.sp >= uc : W.sp >= U.cost, cnt = W.units.filter(u => u.k === k && u.hp > 0).length;
@@ -219,7 +220,7 @@
         glyph(...P(3), '營', '回營', true, cur === 'camp', 0, 1, () => command('camp'));
         W.stones.forEach((s, j) => glyph(...P(4 + j), s.g, '搶' + s.d, true, cur === 'stone' && cst === s.k, 0, 1, () => command('stone', s.k), s.own > 0 ? '#9fd0ff' : s.own < 0 ? '#ff9a80' : null));
         G.txt(sq ? ORD[sq.ord] : '', cx0 + cw - 2, py + 13, 10, '#e3c27a', 'right', G.FONT, 800); }
-      else if (tab === 's') { const RG = ['ᚦ', 'ᛉ', 'ᚢ', 'ᚹ', 'ᛁ', 'ᚨ']; TAC.forEach((t, j) => { const [x, y] = cell(4, j), left = Math.max(0, (W.tcd[t[0]] || 0) - W.t); glyph(x, y, RG[j], t[1].length > 4 ? t[1].slice(0, 4) : t[1], left <= 0, false, left, t[3] * 60, () => tactic(t[0]), '#ffe0a0'); }); }
+      else if (tab === 's') { const RG = ['ᚦ', 'ᛉ', 'ᚢ', 'ᚹ', 'ᛁ', 'ᚨ']; TAC.forEach((t, j) => { const [x, y] = cell(4, j), left = Math.max(0, (W.tcd[t[0]] || 0) - W.t); glyph(x, y, '@t_' + t[0] + '|' + RG[j], t[1].length > 4 ? t[1].slice(0, 4) : t[1], left <= 0, false, left, t[3] * 60, () => tactic(t[0]), '#ffe0a0'); }); }
     } finally { TZ = null; ctx.restore(); } }
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); hud(); };
   (function hkT() { const PY = G.PARTY; if (!PY || !PY.tap) return setTimeout(hkT, 80); const tp0 = PY.tap; PY.tap = function (p) { if (on()) for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.f(); return true; } } return tp0.apply(this, arguments); }; })();

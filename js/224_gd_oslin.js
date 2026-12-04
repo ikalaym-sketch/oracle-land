@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/224_gd_oslin.js
- * 版本    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
  * 舊版    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
  * 舊版    : r3.370.0  (2026-12-04)　新增：外傳頭目「墮落術士 奧斯林・格雷」（G10 神界・水晶殿，三段）
  * 說明    : 一、人形（100%～60%）：杖擊、召喚人造小妖（每次 3 隻、同場最多 6）、符文牢籠（腳下柔紅預警，困住 1.5 秒）、
@@ -23,7 +24,7 @@
   const msT = (e, n, fi) => { const c = CL(e, n); if (!c) return 30; let ms = 0; for (let i = 0; i < fi && i < c.f.length; i++) ms += c.f[i][6]; return Math.max(1, Math.round(ms / TK)); };
   const durT = (e, n) => { const c = CL(e, n); return c ? Math.round(A.dur(c) / TK) : 30; };
   const locP = (e, n, key, i) => { const c = CL(e, n), s = sc(e), L = c && c[key], o = L && L[Math.min(i, L.length - 1)]; if (!o) return [e.x + e.face * HH() * 0.4, e.y - HH() * e.size * 0.6]; return [e.x + o[0] * s * (e.face < 0 ? -1 : 1), e.y + o[1] * s]; };
-  const say = (t, who) => G.DLG.start([{ who: who || '奧斯林', text: t }]);
+  const say = (t, who, pid) => G.DLG.start([{ who: who || '奧斯林', pid, text: t }]);   /* r3.388.0：真身台詞用墮落半身像 */
   const near = (x, y, r) => Math.hypot(H.x - x, (H.y - y) * 1.6) < r;
   const vhOf = k => { const c = U() && U().act[k]; if (!c) return 200; const a = c.f.map(f => f[5]).sort((p, q) => p - q); return a[a.length >> 1]; };
   const VIAL = [['fire', '240,110,40'], ['poison', '150,200,80'], ['ice', '150,210,250']];
@@ -79,7 +80,7 @@
     if (v.ph === 3) { if (--v.sealT <= 0) restart(enc); return; }
     if (e.mv) return;
     if (v.ph === 1 && e.hp <= e.hpMax * 0.6 + 1) { begin(e, 'transform'); enc.cd = S(1.2); return; }
-    if (v.ph === 2 && !v.rm && e.hp <= e.hpMax * 0.25 + 1) { v.ph = 3; v.sealT = S(20); v.sealHits = 0; G.UI.banner('封印', '20 秒內打破胸核——站在他面向水晶那一側！'); say('封印……再一下……就能打開了。'); begin(e, 'seal'); return; }
+    if (v.ph === 2 && !v.rm && e.hp <= e.hpMax * 0.25 + 1) { v.ph = 3; v.sealT = S(20); v.sealHits = 0; G.UI.banner('封印', '20 秒內打破胸核——站在他面向水晶那一側！'); say('封印……再一下……就能打開了。', null, 'gd_oslin_fallen'); begin(e, 'seal'); return; }
     if (enc.cd > 0) return;
     const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5); let k;
     if (v.ph === 1) { k = pick(d < HH() * 1.6 ? ['staff', 'staff', 'cage', 'flask'] : ['flask', 'pages', 'cage', 'pages']); if (!(v.cd.sum > 0) && homs().length < 4) { k = 'summon'; v.cd.sum = S(14); } }
@@ -116,7 +117,7 @@
     onDamage(e, d) { const v = e.enc && e.enc.v; if (!v || v.ph !== 3 || d <= 0) return false; const front = sgn(H.x - e.x) === e.face;   /* 胸核正面 ×2、其他 ×0.3 */
       e.hp = front ? e.hp - d : Math.min(e.hpMax, e.hp + d * 0.7); if (front && Math.random() < 0.3) { const p = locP(e, 'idle', 'core', 0); fx(e, 'os_fx_core_crack', p[0], p[1], { s: sc(e) * 0.6 }); }
       if (!front && e.hp > 0 && e.st === 'dead') e.st = 'atk';
-      if (e.hp <= 0) { e.hp = 0; e.st = 'dead'; e.t = 0; play(e, 'down'); say('……莉莉安……'); } return false; },
+      if (e.hp <= 0) { e.hp = 0; e.st = 'dead'; e.t = 0; play(e, 'down'); say('……莉莉安……', null, 'gd_oslin_fallen'); } return false; },
     init(enc) { const e = R(enc), c = SC.def.nodes && SC.def.nodes.center || [e.x, e.y]; enc.name = '墮落術士 奧斯林・格雷';
       enc.v = { ph: 1, cd: { sum: S(3) }, t: 0, vials: [], grounds: [], blades: [], beam: null, root: 0, sealT: 0, sealHits: 0, vh0: e.vh, crystal: SC.def.nodes && SC.def.nodes.crystal ? { x: SC.def.nodes.crystal[0], y: SC.def.nodes.crystal[1] } : { x: c[0] + HH() * 2.2, y: c[1] - HH() * 0.6 } };   /* r3.380.0：水晶殿的真水晶位置（233 畫水晶與沉睡的詩蔻蒂） */
       G.STORY.later(30, () => say('你們來得正好。水晶……就差最後一道封印了。')); },

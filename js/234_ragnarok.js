@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.381.0  (2026-12-04)　新增：諸神黃昏（外傳後大型事件，依 2026-12-04_0909_RAGNAROK_PLAN_v1）
+ * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 舊版    : r3.381.0  (2026-12-04)　新增：諸神黃昏（外傳後大型事件，依 2026-12-04_0909_RAGNAROK_PLAN_v1）
  * 說明    : 觸發：外傳通關（gd_end）＋英靈之證累計取得 200 以上 → 神社下雪（全地圖雪景，到決戰結束才停）。
  *           rg_m1 預兆（神社聽孫六）→ rg_m1a 守神社／rg_m1b 守港口（順序自由）→ rg_m2 渡鴉福金傳話（妖氣之縫直通奧丁大廳）
  *           → rg_m3 奧丁說明諸神黃昏 → rg_m4 世界樹丘陵英靈合戰（235）→ rg_m5 裂空之丘決戰：奧丁對魔狼演出、芙蕾雅帶奧丁退場，
@@ -76,7 +77,7 @@
       const enc = B.start(id, { x: c[0] + 160, y: c[1], lv: (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 4, sub: '諸神黃昏', onWin: () => G.STORY.later(40, after) }); if (enc && post) post(enc); }); }
   function finalStart(onDone) { if (FB) return; FB = { al: {}, dt: {}, onDone }; Promise.resolve(B.load('gd_norns')).then(() => {
       G.DLG.start([nar('（樹頂。天空一半是冰，一半是火。巨狼芬里爾掙脫了魔繩，咆哮著衝向奧丁。）'), 丁('狼。……我們終於見面了。'), say('芬里爾', '老頭。我在繩子裡想了你幾百年。'), 丁('我也是。每一天都在想。'),
-        nar('（奧丁舉槍迎戰。巨狼一口咬住長槍，把奧丁甩飛出去。）'), 蒼('奧丁！'), 芙('（接住奧丁）別過來！……我帶他回去。'), 丁('（咳）……三女神。命運，交給你們了。'), 芙('蒼真，拜託你了。'),
+        nar('（奧丁舉槍迎戰。巨狼一口咬住長槍，把奧丁甩飛出去。）'), 蒼('奧丁！'), 芙('（接住奧丁）別過來！……我帶他回去。'), { who: '奧丁', pid: 'gd_odin_wounded', text: '（咳）……三女神。命運，交給你們了。' }, 芙('蒼真，拜託你了。'),
         nar('（芙蕾雅抱著奧丁化成金光消失。三女神走到你身邊。）'), say('兀兒德', '過去，我替你擋著。'), say('薇兒丹蒂', '此刻，我跟你站在一起。'), 詩('未來……我們一起去看。')], () => { allyKeep(); stage1(); }); }); }
   function stage1() { bossFight('gd_fenrir', enc => { const e = enc.units[0], v = enc.v; v.ph = 3; v.str = [0, 0, 0]; v.norock = 1; v.slept = 1; e.hp = e.hpMax = e.hpMax * 1.5; },   /* 強化芬里爾：不拴繩、直接第三段 */
       () => G.DLG.start([say('芬里爾', '……又是……你們……'), nar('（洛基從火焰裡走出來。）'), say('洛基', '哎呀呀，老頭退場了？真可惜，我還準備了好多話要說呢。'), say('洛基', '沒關係，跟你們說也一樣。……這次的繩子，是我的。')], stage2)); }
@@ -85,8 +86,8 @@
         詩('……蘇爾特。這是我看見的結局裡，最後的那把火。'), say('兀兒德', '那就讓它，留在「看見」就好。')], stage3)); }
   /* 火巨人王蘇爾特（暫用炎之巨人圖）：熔岩池、插劍裂地（冰霜符文安全點）、世界之火（站進三女神的結界才安全） */
   let SU = null;
-  function stage3() { Promise.resolve(G.ASSET.enemies(['gd_muspell', 'gd_fire_giant'])).then(() => { if (SC.id !== 'G13' || !FB) return; const c = SC.def.nodes.center, lv = (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 5;
-      const e = G.spawnOni(c[0] + 200, c[1], 30, lv, 'gd_muspell'); if (!e) return; const base = (70 + 30 * (lv - 1)) * 3; e.boss = true; e.elite = '火巨人王蘇爾特'; e.ratio *= 1.4; e.hp = e.hpMax = base * 22; e.atk = Math.round(e.atk * 1.8); e._su = 1;
+  function stage3() { Promise.resolve(G.ASSET.enemies(['gd_surtr', 'gd_muspell', 'gd_fire_giant'])).then(() => { if (SC.id !== 'G13' || !FB) return; const c = SC.def.nodes.center, lv = (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 5;
+      const ty = G.ENEMY_IDX && G.ENEMY_IDX.gd_surtr ? 'gd_surtr' : 'gd_muspell', e = G.spawnOni(c[0] + 200, c[1], 30, lv, ty); if (!e) return;   /* r3.388.0：蘇爾特正式圖 */ const base = (70 + 30 * (lv - 1)) * 3; e.boss = true; e.elite = '火巨人王蘇爾特'; if (ty !== 'gd_surtr') e.ratio *= 1.4; e.hp = e.hpMax = base * 22; e.atk = Math.round(e.atk * 1.8); e._su = 1;
       SU = { e, t: 0, lava: [], cracks: null, fire: null, ph: 1 }; G.UI.banner('火巨人王　蘇爾特', '站進三女神的結界，才擋得住世界之火'); }); }
   function suStep() { const s = SU; if (!s) return; const e = s.e; s.t++;
     if (e.st === 'dead' || e.hp <= 0) { SU = null; G.STORY.later(60, () => G.DLG.start([nar('（蘇爾特的劍斷成兩截，火巨人沉回熔岩裡。天空的火慢慢熄滅，雪也停了。）'), say('蘇爾特', '……火……不會滅……只是……睡……'), 詩('（看著遠方）線……還在。可是，往後退了。')], finalEnd)); return; }
@@ -140,5 +141,5 @@
         const cap = G.spawnOni(c[0] + 120, c[1], 80, (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 5, 'gd_frost_giant'); if (cap) { cap.ev = 1; cap.elite = '巨人隊長'; cap.ratio *= 1.3; cap.hp = cap.hpMax = cap.hpMax * 6; cap._rgcap = 1; } G.UI.toast('巨人隊長在這裡——打倒牠，雪就會停'); }); }); };
   setInterval(() => { try { const v = F().rgInv; if (!v || v.done || SC.id !== v.map || invArm !== v.map) return; const cap = G.E.find(e => e._rgcap); if (cap && cap.st === 'dead') { v.done = 1; invArm = null; G.RPG.d().eiyu = (G.RPG.d().eiyu || 0) + 15; G.SAVE.markDirty(); G.UI.banner('擊退冰火巨人', '雪停了・英靈之證 +15'); } } catch (x) {} }, 500);
 
-  G.RAGNAROK = { finalStart, warStart, memory, SU: () => SU };
+  G.RAGNAROK = { finalStart, warStart, memory, SU: () => SU, FB: () => FB };
 })();
