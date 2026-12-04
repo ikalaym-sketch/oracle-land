@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.423.0  (2026-12-05)　劇情跳章加外傳四篇（北歐／對馬／吸血鬼／希臘，旗標與走過的地圖一起補）；道具頁加外傳裝備全拿、名物全拿、外傳道具與貨幣；整理重複（勾玉、10～12 章跳任務併入章節選單）
+ * Version : r3.430.0  (2026-12-05)　外傳裝備全拿也開外傳外觀 3 套（符文劍、雅典娜的祝福、父親的威光）
+ * 舊版    : r3.423.0  (2026-12-05)　劇情跳章加外傳四篇（北歐／對馬／吸血鬼／希臘，旗標與走過的地圖一起補）；道具頁加外傳裝備全拿、名物全拿、外傳道具與貨幣；整理重複（勾玉、10～12 章跳任務併入章節選單）
  * 舊版    : r3.391.0  (2026-12-01)　外傳二素材接入：地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.368.0  (2026-12-01)　外傳頭目 B1 赫拉斯瓦爾格接入（G03）：空中俯衝／強風／羽刃，50% 落地，翼掃／喙啄／雙旋風／天裂之翼（躲岩石背風處），4% 負傷飛離；測試選單→生成→外傳頭目
@@ -196,7 +197,7 @@
           ['玉屑 +500・精煉材料各 +50', () => { const m = MG.data(); m.on = 1; m.dust = (m.dust || 0) + 500; for (const k of ['whet', 'marrow', 'fuse', 'wash', 'guard', 'incense', 'seal']) m.it[k] = (m.it[k] || 0) + 50; done('玉屑 +500、精煉材料各 +50'); }]);
         if (ME && ME.make) { const own = () => { const S = new Set(); for (const it of d.bag.concat(Object.values(d.eq || {}))) if (it && it.uq) S.add(it.uq); return S; },
             giveAll = re => { const o = own(); let n = 0, full = 0; for (const k of Object.keys(ME.UQ).filter(k => re.test(k))) { if (o.has(k)) continue; const it = ME.make(k, R().effLv ? R().effLv() : d.lv); if (it && R().addItem(it)) n++; else full++; } done('獲得 ' + n + ' 件' + (full ? '（背包滿，' + full + ' 件沒放進去）' : '')); };
-          L2.push(['外傳裝備全拿（北歐、吸血鬼、希臘）', () => giveAll(/^(gd|vp|ol)_/)], ['名物全拿（本篇）', () => giveAll(/^(?!(gd|vp|ol)_)/)]); }
+          L2.push(['外傳裝備全拿（北歐、吸血鬼、希臘）＋外傳外觀 3 套', () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; G.SAVE.markDirty(); giveAll(/^(gd|vp|ol)_/); }], ['名物全拿（本篇）', () => giveAll(/^(?!(gd|vp|ol)_)/)]); }
         if (G.ITEMS) L2.push(['外傳道具各 +10、貨幣各 +500', () => { for (const k in G.ITEMS.IT) G.ITEMS.add(k, 10); for (const k in G.ITEMS.CUR) d[k] = (d[k] || 0) + 500; done('道具各 +10；獵魔徽章、神諭石、英靈之證、妖玉 各 +500'); }]);
         if (MG && MG.data) L2.push(['未淨化勾玉 +50', () => { const m = MG.data(); for (let k = 0; k < 50; k++) m.un.push(MG.rollGem(Math.max(1, d.lv))); done('未淨化勾玉 +50'); }], ['開啟砂狐鑑定', () => { MG.data().on = 1; done('砂狐可以鑑定了'); }]);
         if (ME && ME.make) L2.push(['名物 1 件（隨機）', () => { const ks = Object.keys(ME.UQ), it = ME.make(ks[Math.floor(Math.random() * ks.length)], d.lv); if (it && R().addItem(it)) done('獲得名物【' + R().name(it) + '】'); }]);

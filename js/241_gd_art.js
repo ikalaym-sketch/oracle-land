@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/241_gd_art.js
- * 版本    : r3.388.0  (2026-12-04)　新增：外傳補充素材接入——名物圖示 12、裝備特效 18 段、對馬零件與守島之碑
+ * 版本    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
+ * 舊版    : r3.388.0  (2026-12-04)　新增：外傳補充素材接入——名物圖示 12、裝備特效 18 段、對馬零件與守島之碑
  * 說明    : 一、名物圖示：北歐名物（it.uq＝gd_*）在背包／裝備頁改用 a/gd/relic/icon_gd_*.webp；圖還沒載好就用原本的部位圖示。
  *           二、裝備特效（a/p/b_gd_eqfx，bosses.json）：232 的裝備事件呼叫 G.GDFX.ev(名, 參數)；有圖就播圖、回傳 true（232 就不畫程式光效）。
  *               提爾鋒（命中暴擊、低血詛咒纏身）、格拉墨（破綻斬）、冥冰鐮（冰痕：生成→循環→融解）、昆古尼爾（升空→落槍→衝擊，第 3 格碰地）、
@@ -50,8 +51,8 @@
       case 'gold': return fx('fx_draupnir_gold', a.x, hy(a), { h: 1 });
       case 'nornIn': return !!a && fx('fx_norn_summon', a.x, a.y, { h: 2.6 });
       case 'nornOut': return fx('fx_norn_leave', a.x, a.y, { h: 2.6 });
-      case 'gung': { if (!KF('gungnir_spear')) return false; fx('fx_gungnir_rise', H.x, H.y, { h: 3 }); L.push({ n: 'gungnir_spear', spear: 1, x: a.x, y: a.y, f: a.f, t: 0, life: 34, h: 0 });
-        G.STORY.later(19, () => fx('fx_gungnir_impact', a.x, a.y, { h: 2.2 })); return true; } }
+      case 'gung': { if (!KF('gungnir_spear')) return false; fx('fx_gungnir_rise', H.x, H.y, { h: 4.5 }); L.push({ n: 'gungnir_spear', spear: 1, x: a.x, y: a.y, f: a.f, t: 0, life: 34, h: 0 });
+        G.STORY.later(19, () => fx('fx_gungnir_impact', a.x, a.y, { h: 3.8 })); return true; } }
     return false; };
   /* 提爾鋒低血詛咒：持續纏身 */
   let curse = null;
@@ -70,8 +71,8 @@
     else if (!want && curse) { curse.life = Math.min(curse.life, curse.t + 1); curse = null; } };
   const en0 = SC.enter.bind(SC); SC.enter = function () { L.length = 0; curse = null; return en0.apply(SC, arguments); };
   function drawOne(o) { const c = fu.act[o.n]; if (!c) return; const d = SC.depth(o.y);
-    if (o.spear) { const fr = c.f[0], up = Math.min(1, o.t / 12), fall = Math.max(0, (o.t - 16) / 10); if (o.t > 26) return; const hgt = HH() * (fall > 0 ? 5 * (1 - Math.min(1, fall)) : 1.2 + 3.8 * up), x = o.x - o.f * HH() * 1.2 * (1 - Math.min(1, fall)), y = o.y - hgt;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(fall > 0 ? Math.PI / 2 - 0.35 * o.f : -Math.PI / 2); A.draw(fu, fr, 0, 0, HH() * 2.4 / (512 * c.k), false, 1); ctx.restore(); return; }
+    if (o.spear) { const fr = c.f[0], up = Math.min(1, o.t / 12), fall = Math.max(0, (o.t - 16) / 10); if (o.t > 26) return; const hgt = HH() * (fall > 0 ? 10 * (1 - Math.min(1, fall)) : 1.2 + 8.8 * up), x = o.x - o.f * HH() * 1.6 * (1 - Math.min(1, fall)), y = o.y - hgt;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(fall > 0 ? Math.PI / 2 - 0.35 * o.f : -Math.PI / 2); A.draw(fu, fr, 0, 0, HH() * 3.4 / (512 * c.k), false, 1); ctx.restore(); return; }
     const fr = frameOf(c, o.life === 1e9 ? Object.assign({}, o, { life: o.t + 99999 }) : o); if (!fr) { o.life = 0; return; }
     if (o.chain) { const [p0, p1] = c.ep, dx = o.x1 - o.x, dy = o.y1 - o.y, D = Math.hypot(dx, dy), sx = D / Math.max(1, p1[0] - p0[0]), sy = Math.min(sx, HH() * 0.6 / (128 * c.k));
       ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(dy, dx)); ctx.scale(sx, sy); ctx.globalCompositeOperation = 'lighter'; A.draw(fu, fr, -p0[0], -p0[1], 1, false, 1); ctx.restore(); return; }

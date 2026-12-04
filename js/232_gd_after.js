@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
+ * 版本    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
+ * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
  * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.379.0  (2026-12-04)　新增：外傳後內容——奧丁試煉、英靈之證、芙蕾雅商店（北歐神話裝備 12 件）、諾倫之線、港口／花原後續對話
@@ -132,8 +133,8 @@
     const foes = G.E.filter(e => alive(e) && !e.fake && !e.scl && !e.lnk && !e.soul), near = foes.filter(e => Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7);
     try {
       /* 昆古尼爾：附近有敵人時，每 60 秒一次 */
-      if (on('gd_gungnir') && GDX.gung) { GDX.gung = 0;   /* r3.404.0：天槍改裝備技（257，按鍵發動） */ const tx = H.x + H.face * HH() * 2.4, ty = H.y; GX('gung', { x: tx, y: ty, f: H.face }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
-        G.STORY.later(26, () => { area(tx, ty, HH() * 1.9, 8 * kk(on('gd_gungnir'))); SC.shake = Math.max(SC.shake || 0, 10); G.hitstop = 5; KU('lance', () => { G.KF.crack(tx, ty, 2.0, 90, true); G.KF.rocks(tx, ty, 22, 2.0); }); }); }
+      if (on('gd_gungnir') && GDX.gung) { GDX.gung = 0;   /* r3.404.0：天槍改裝備技（257，按鍵發動） */ const tx = H.x + H.face * HH() * 3, ty = H.y; GX('gung', { x: tx, y: ty, f: H.face }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
+        G.STORY.later(26, () => { area(tx, ty, HH() * 3.2, 8 * kk(on('gd_gungnir')));   /* r3.430.0：範圍 1.9 → 3.2 個身高 */ SC.shake = Math.max(SC.shake || 0, 10); G.hitstop = 5; KU('lance', () => { G.KF.crack(tx, ty, 3.2, 90, true); G.KF.rocks(tx, ty, 34, 3.0); }); }); }
       /* 八足神駒：翻滾一開始往前多推一段、之後 1 秒加速 */
       const dg = !!(H.act && /dodge|dash/.test(H.act.kind || '')); if (dg && !wasDodge && on('gd_sleipnir')) { const nx = H.x + (H.ux !== undefined ? H.ux : H.face) * HH() * 0.6, ny = H.y + (H.uy || 0) * HH() * 0.3; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } GX('dash'); G.BUFF.add('mspd', Math.round(20 * kk(on('gd_sleipnir'))), 60); } wasDodge = dg;
       /* 冰痕 */

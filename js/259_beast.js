@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
+ * 版本    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
+ * 舊版    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
  * 舊版    : r3.406.0  (2026-12-04)　新增：吸血鬼三件同時裝備——蝙蝠圍繞、裝備技「魔獸化」、德古拉特殊對話
  * 說明    : 條件：阿魯卡多之劍＋閃爍的金戒指＋外觀「父親的威光」。外觀圖還沒到，外觀有登錄之前先以前兩件判定（G.BEAST.set）。
  *           一、蝙蝠圍繞：附近有敵人時，3 群血蝙蝠（第 24 批 vp_bats，0.45 倍）繞著主角飛；每 1.5 秒撲向最近的敵人（攻擊 ×0.3）。沒有敵人時淡出。
@@ -59,7 +60,7 @@
         const p = tg ? [tg.x - H.face * k * 0.4, tg.y] : [H.x + H.face * k * 3.5, H.y], q = (SC.snap && SC.snap(p[0], p[1], 'walk', 160)) || p; m.x0 = H.x; m.y0 = H.y; m.tx = q[0]; m.ty = q[1]; m.T = evT('dt_dive', 0); },
       step(m) { if (m.t <= m.T) { const r = m.t / m.T; H.x = m.x0 + (m.tx - m.x0) * r; H.y = m.y0 + (m.ty - m.y0) * r; }
         if (m.t === m.T) { const k = HH() * SD(H.y); fxP('fx_dive_impact', H.x, H.y, { k: 1.1 }); SC.shake = Math.max(SC.shake || 0, 12); for (const e of near(H.x, H.y, k * 1.8)) { dmg(e, 3.0, true); e.kb = Math.sign(e.x - H.x || H.face) * 12 / (e.ratio || 1); } } } } };
-  function start(k) { if (BE.mv) return; const M = MV[k]; const m = { k, an: M.an, t: 0, L: dur(M.an) }; M.go(m); BE.mv = m; }
+  function start(k) { if (BE.mv) return; const M = MV[k]; const m = { k, an: M.an, t: 0, L: dur(M.an) }; M.go(m); BE.mv = m; } BE.start = start;
   function beastStep() { const IN = G.IN;
     if (BE.mist > 0) { BE.mist--; if (BE.mist === 0 && BE.pend === 'on') { BE.t = sec(30); BE.pend = null; } }
     if (!BE.on()) return; BE.t--; G.BUFF && G.BUFF.add('armor', 1, 6);
@@ -77,7 +78,9 @@
       let t = m ? m.t * TK : G.t * TK; if (m && m.hold) { const c0 = c; t = A.dur(c0) * 0.62 + (G.t % 20) * TK * 0.5; }
       const fr = A.frameAt(c, t), s = SCL(); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(H.x, H.y, HH() * SD(H.y) * 0.65, HH() * SD(H.y) * 0.16, 0, 0, 6.283); ctx.fill(); ctx.restore();
       A.draw(U(), fr, H.x, H.y, s, H.face < 0, 1);
-      if (m && m.k === 'breath' && m.fire) { const p = mouth(), cf = CL('fx_fire_breath'); if (cf) A.draw(U(), A.frameAt(cf, G.t * TK), p[0], p[1], s * 1.1, H.face < 0, 1); } }; })();
+      if (m && m.k === 'breath' && m.fire) { const p = mouth(), cf = CL('fx_fire_breath'); if (cf) {   /* r3.430.0：火從嘴巴斜斜噴到傷害範圍尾端（5.5 個身高），分 3 段接起來、越遠越大 */
+        const k = HH() * SD(H.y), ex = H.x + H.face * k * 5.5, ey = H.y - k * 0.05, dx = (ex - p[0]) * H.face, dy = ey - p[1], D = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), N = 3, W0 = cf.f[0][2] || 283;
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(H.face, 1); ctx.rotate(ang); for (let i = 0; i < N; i++) { const sc = D / N * 1.6 / W0 * (0.85 + 0.25 * i); A.draw(U(), A.frameAt(cf, G.t * TK + i * 170), D * i / N * 0.78, 0, sc, false, 1); } ctx.restore(); } } }; })();
   /* 特效（紅霧、爪痕、翼風、落地） */
   (function fx() { if (!G.drawFx) return setTimeout(fx, 60); const f0 = G.drawFx; G.drawFx = function () { const r = f0.apply(this, arguments); try { const u = U(); batDraw(); if (!u) return r;
       for (const f of BE.fx) { const c = CL(f.n); if (!c) continue; A.draw(u, A.frameAt(c, f.t * TK), f.x, f.y, HH() * SD(f.y) / (400 * 0.3) * f.k, f.face < 0, 1); } } catch (x) {} return r; }; })();

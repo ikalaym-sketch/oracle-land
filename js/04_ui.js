@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.406.0  (2026-12-01)　吸血鬼三件：蝙蝠圍繞、魔獸化（爪擊／吐息／翼風／俯衝）、德古拉特殊對話；佩利翁之槍上中下三道槍氣
+ * Version : r3.430.0  (2026-12-05)　有敵人時左上不顯示「安全區」
+ * 舊版    : r3.406.0  (2026-12-01)　吸血鬼三件：蝙蝠圍繞、魔獸化（爪擊／吐息／翼風／俯衝）、德古拉特殊對話；佩利翁之槍上中下三道槍氣
  * 舊版    : r3.403.0  (2026-12-01)　裝備技：按鍵＋裝備›裝備技選擇；套裝8套＋天照改按鍵發動；草薙劍改被動
  * 舊版    : r3.402.0  (2026-12-01)　技能鍵：沒學會／沒設定的招式、技、奧義鍵隱藏且點不到，不再跳提示
  * 舊版    : r3.299.0  (2026-12-01)　合戰換波次時也不顯示區域等級標籤
@@ -177,7 +178,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     G.txt(Math.ceil(H.hp) + '／' + H.hpMax, x0 + 58 + bw, y0 + 24, 12, H.hp < H.hpMax * 0.3 ? '#ff8a7a' : C.ink, 'left', G.FONT, 800);
     bar(x0 + 52, y0 + 31, bw, 3, rd.exp / G.RPG.needNow(), '#a88a3a', '#f0d27a');
     bar(x0 + 52, y0 + 38, bw * 0.6, 4, rd.qi / 100, '#c06a8a', '#ffc0d6'); if (rd.qi >= 100) G.txt('氣滿', x0 + 58 + bw * 0.6, y0 + 40, 9, '#ffc0d6', 'left', G.FONT, 900);
-    { const d = G.SC.def || {}, df = G.SAVE.data.diff, safe = (d.safe || d.town) && !(G.TRAIN && G.TRAIN.on);   // r3.19.1：地圖等級與難度
+    { const d = G.SC.def || {}, df = G.SAVE.data.diff, safe = (d.safe || d.town) && !(G.TRAIN && G.TRAIN.on) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);   /* r3.430.0：有敵人就不顯示安全區（外傳 E03～E05 戰線） */   // r3.19.1：地圖等級與難度
       /* r3.296.0：合戰有自己的上方戰況列，不再顯示區域等級；副本難度蓋過全遊戲難度（不再「普通＋普通」）；頭目戰中不顯示「安全區」 */
       const gd = G.GDIFF ? G.GDIFF.cur() : null, war = G.EV && G.EV.cur && G.EV.cur.war ? G.EV.cur : (G.KASSEN && G.KASSEN.on && G.KASSEN.c && G.KASSEN.c.id === G.SC.id ? G.KASSEN.c : null), inBoss = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done), dn = df ? df : gd,
         tag = war ? '' : G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? (inBoss ? '' : '安全區') : '區域 Lv ' + (war && war.lv ? war.lv : G.FOEAI ? G.FOEAI.lvOf() : (d.lv || 1)) + '　難度 ' + (dn ? dn.n : '普通');
