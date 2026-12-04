@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/224_gd_oslin.js
- * 版本    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
+ * 版本    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
+ * 舊版    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
  * 舊版    : r3.370.0  (2026-12-04)　新增：外傳頭目「墮落術士 奧斯林・格雷」（G10 神界・水晶殿，三段）
  * 說明    : 一、人形（100%～60%）：杖擊、召喚人造小妖（每次 3 隻、同場最多 6）、符文牢籠（腳下柔紅預警，困住 1.5 秒）、
  *              三色藥瓶（火／毒／冰，落地留同屬性地面 4 秒）、書頁扇射（5 片）。
@@ -117,7 +118,7 @@
       if (!front && e.hp > 0 && e.st === 'dead') e.st = 'atk';
       if (e.hp <= 0) { e.hp = 0; e.st = 'dead'; e.t = 0; play(e, 'down'); say('……莉莉安……'); } return false; },
     init(enc) { const e = R(enc), c = SC.def.nodes && SC.def.nodes.center || [e.x, e.y]; enc.name = '墮落術士 奧斯林・格雷';
-      enc.v = { ph: 1, cd: { sum: S(3) }, t: 0, vials: [], grounds: [], blades: [], beam: null, root: 0, sealT: 0, sealHits: 0, vh0: e.vh, crystal: { x: c[0] + HH() * 2.2, y: c[1] - HH() * 0.6 } };
+      enc.v = { ph: 1, cd: { sum: S(3) }, t: 0, vials: [], grounds: [], blades: [], beam: null, root: 0, sealT: 0, sealHits: 0, vh0: e.vh, crystal: SC.def.nodes && SC.def.nodes.crystal ? { x: SC.def.nodes.crystal[0], y: SC.def.nodes.crystal[1] } : { x: c[0] + HH() * 2.2, y: c[1] - HH() * 0.6 } };   /* r3.380.0：水晶殿的真水晶位置（233 畫水晶與沉睡的詩蔻蒂） */
       G.STORY.later(30, () => say('你們來得正好。水晶……就差最後一道封印了。')); },
     finish(enc) { const v = enc.v; v.vials = []; v.grounds = []; v.blades = []; v.beam = null; for (const o of homs()) { o.hp = 0; o.st = 'dead'; } } });
 
