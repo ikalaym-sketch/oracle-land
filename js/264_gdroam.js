@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.428.0  (2026-12-05)　北歐港口 G06 常駐居民
+ * 版本    : r3.431.0  (2026-12-05)　港口船長只留一個（常駐船長兼「回兩岸城」）；劇情船長出現時常駐的收起
+ * 舊版    : r3.428.0  (2026-12-05)　北歐港口 G06 常駐居民
  * 舊版    : r3.427.0  (2026-12-01)　世界樹丘陵三扇門改用北歐頭目物件圖（世界樹根拱／耶夢加得蛇身拱／冥界之門）、東側未開放處畫糾纏樹根；合戰中三扇門與傳點一起拿掉
  * 舊版    : r3.426.0  (2026-12-05)　新增：外傳野外地圖常駐出怪；世界樹丘陵合戰期間收起三扇門
  * 說明    : ・北歐（G01～G05、G07～G09、G12～G16）、對馬・壹岐（T01～T06）、古堡王座廳（E06）：
@@ -43,14 +44,25 @@
           const pos = p.arrow || [(p.rect[0] + p.rect[2]) / 2, p.rect[3]], f = u.act[a[0]].f[0], s = this.depth(pos[1]); G.ANIM.draw(u, f, pos[0], pos[1] + 4 * s, G.HERO_H * a[1] * s / f[3], false, 1); } } } catch (e) {}
       return dx0.apply(this, arguments); }; })();
   /* 北歐港口 G06：常駐居民（船長、與力站定點；居民、運工、守衛、貓狗走動）——原本只有任務步驟時才有人 */
-  const PORT = [['n_gd_captain', 300, 650, '船長', 1], ['n_gd_magistrate', 644, 640, '與力', 1], ['n_t_human_guard', 780, 600, '守衛', 1],
+  const PORT = [['n_gd_captain', 260, 670, '船長', 1], ['n_gd_magistrate', 644, 640, '與力', 1], ['n_t_human_guard', 780, 600, '守衛', 1],
     ['n_t_human_townswoman', 980, 690, '居民'], ['n_t_human_townswoman', 1240, 700, '居民'], ['n_t_human_carrier', 520, 710, '運工'], ['n_t_human_carrier', 1420, 690, '運工'],
     ['n_t_human_elder', 1120, 640, '老漁夫'], ['n_a_cat', 860, 720, '貓'], ['n_a_dog', 400, 720, '犬']];
   let portNPC = [];
   const en1 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en1.apply(this, arguments); portNPC = [];
     if (id === 'G06' && G.AMB && G.AMB.add) G.STORY.later(30, () => { if (SC.id !== 'G06') return;
-      for (const [u, x, y, name, hold] of PORT) { if (G.NPC.some(n => n && n.name === name && n.x > -999 && hold)) continue; const q = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
-        G.AMB.add(u, q[0], q[1], Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { R: 140 })).then(n => { if (n) portNPC.push(n); }).catch(() => {}); } });
+      for (const [u, x, y, name, hold] of PORT) { if (hold && G.NPC.some(n => n && n.x > -999 && (n.name === name || n.u === u))) continue; const q = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
+        if (u === 'n_gd_captain') continue;   /* 船長由下面的計時器管 */
+        const o = Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { R: 140 });
+        G.AMB.add(u, q[0], q[1], o).then(n => { if (n) portNPC.push(n); }).catch(() => {}); } });
     return r; };
+  /* r3.431.0：船長只留一個——常駐船長站在「回兩岸城」點上，跟他說話就能回去（拿掉另外那個只有字的點）；劇情要用船長時，常駐的先收起來 */
+  function capTalk() { G.DLG.start([{ who: '船長', text: '要回兩岸城嗎？船隨時可以開。' }, { choice: [{ label: '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to: 'hub_city', at: null }; } }] }, { label: '留下', then: [] }] }]); }
+  let capPend = 0;
+  setInterval(() => { try { if (SC.id !== 'G06' || SC.trans) return; const isCap = n => n && n.x > -999 && (n.u === 'n_gd_captain' || n.name === '船長');
+      const me = portNPC.find(n => n.pcap && G.NPC.includes(n)), other = G.NPC.some(n => n !== me && isCap(n));
+      if (me && other) { G.AMB.remove(me); portNPC = portNPC.filter(n => n !== me); }
+      else if (!me && !other && !capPend && G.AMB && G.AMB.add) { capPend = 1; const q = (SC.snap && SC.snap(260, 670, 'walk', 160)) || [260, 670];   /* 劇情船長走了 → 常駐船長回來 */
+        G.AMB.add('n_gd_captain', q[0], q[1], { name: '船長', hold: true, pace: 1, px: q[0], py: q[1], onTalk: capTalk, fer: 1, ferTalk: capTalk, pcap: 1 }).then(n => { capPend = 0; if (n && SC.id === 'G06') portNPC.push(n); else if (n) G.AMB.remove(n); }).catch(() => { capPend = 0; }); }
+      const HB = G.HUB, bm = HB && HB.marks && HB.marks.find(m => m.id === 'gdback'); if (bm && (me || other) && bm.x > -999) { bm.x0 = bm.x; bm.x = -9999; } else if (bm && !me && !other && bm.x0) { bm.x = bm.x0; bm.x0 = 0; } }   /* 點留著（移到畫面外），225 才不會一直補回來 */ catch (e) {} }, 400);
   G.GDROAM = { FOES, busy };
 })();
