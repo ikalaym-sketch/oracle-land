@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.397.0  (2026-12-04)　新增：奧林匹斯競技場（第 29、30 批）涅墨亞獅子、斯芬克斯、波呂斐摩斯、雅典娜、宙斯；O04 神殿兩位神明待機
+ * 版本    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
+ * 舊版    : r3.397.0  (2026-12-04)　新增：奧林匹斯競技場（第 29、30 批）涅墨亞獅子、斯芬克斯、波呂斐摩斯、雅典娜、宙斯；O04 神殿兩位神明待機
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 75%（刀砍噴金屑）；累積重擊打出破綻（armor_break 第 5～9 格循環 4 秒，全額＋20%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -251,17 +252,23 @@
     if (f.ol_end) { G.DLG.start([nar('（挑戰者之門。要和誰交手？）'), { choice: AR.map((c, i) => ({ label: c.nm, then: [go(i)] })).concat([{ label: '先不要', then: [] }]) }]); return; }
     const i = Math.min(n, 4); G.DLG.start([nar('（挑戰者之門。第 ' + (i + 1) + ' 戰：' + AR[i].nm + '。）'), { choice: [{ label: '挑戰', then: [go(i)] }, { label: '再準備一下', then: [] }] }]); }
   /* 大門前的互動點 */
-  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { if (SC.id !== 'O05' || HB.marks.some(m => m.id === 'ol_arena_gate')) return; HB.marks.push({ id: 'ol_arena_gate', x: 844, y: 412, label: '挑戰者之門', kind: 'talk', main: !F().ol_end, run: menu }); }, 700); })();
+  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { if (SC.id !== 'O05' || !(F().ol_arena || F().ol_end) || HB.marks.some(m => m.id === 'ol_arena_gate')) return; HB.marks.push({ id: 'ol_arena_gate', x: 844, y: 412, label: '挑戰者之門', kind: 'talk', main: !F().ol_end, run: menu }); }, 700); })();
 
   /* ============================ 神殿 O04：神明待機 ============================ */
-  const T4 = { zs: 'zs_t_throne', at: 'at_t_stand' };
+  /* r3.398.0：說話時自動換說話動作；T4.rise＝起身（t_rise → 站立 t_stand_talk，站位 1030,394） */
+  const T4 = { rise: 0, stand: 0 }, spk = () => { const D = G.DLG; if (!D.active() || !D.list) return ''; const L = D.list[D.i]; return (L && L.who) || ''; };
   (function hkO() { const Oc = G.OCC; if (!Oc || !Oc.add) return setTimeout(hkO, 80); const oa = Oc.add.bind(Oc); Oc.add = function (L) { oa(L); if (SC.id !== 'O04') return;
       if (!ZS.U() && !T4.lz) { T4.lz = 1; Promise.resolve(A.load('b_ol_zeus')).catch(() => {}); } if (!AT.U() && !T4.la) { T4.la = 1; Promise.resolve(A.load('b_ol_athena')).catch(() => {}); }
-      const cz = ZS.CL(T4.zs); if (cz) L.push({ y: 357, oc: { fn: () => { const i = idxAt(cz, G.t * TK, true), fr = cz.f[i], o = cz.sk[i] && cz.sk[i].seat, s = 0.18 / ZS.K(), q = s * (fr[8] || 1); const x = 1028 - (o ? o[0] * q : 0), y = 325 - (o ? o[1] * q : 0); A.draw(ZS.U(), fr, x, y, s, false, 1); } } });
-      const ca = AT.CL(T4.at); if (ca) L.push({ y: 394, oc: { fn: () => { const i = idxAt(ca, G.t * TK, true); A.draw(AT.U(), ca.f[i], 1134, 394, 0.18 / AT.K(), true, 1); } } }); }; })();
+      const w = spk(), sz = 0.18 / (ZS.K() || 1), sa = 0.18 / (AT.K() || 1);
+      if (ZS.U()) { let n, ms; const rL = ZS.CL('zs_t_rise'), rd = rL ? A.dur(rL) : 1400, rt = T4.rise ? (G.t - T4.rise) * TK : -1;
+        if (T4.rise && rt < rd) { n = 'zs_t_rise'; ms = rt; } else if (T4.rise || T4.stand) { n = 'zs_t_stand_talk'; ms = w === '宙斯' ? G.t * TK : 0; } else { n = w === '宙斯' ? 'zs_t_throne_talk' : 'zs_t_throne'; ms = G.t * TK; }
+        const c = ZS.CL(n); if (c) L.push({ y: 394, oc: { fn: () => { const i = idxAt(c, ms, c.loop), fr = c.f[i], o = c.sk && c.sk[i] && c.sk[i].seat, q = sz * (fr[8] || 1);
+          let x = 1030, y = 394; if (o) { x = 1028 - o[0] * q; y = 325 - o[1] * q; if (n === 'zs_t_rise') { const r = Math.min(1, ms / rd); x += (1030 - x) * r; y += (394 - y) * r; } } A.draw(ZS.U(), fr, x, y, sz, false, 1); } } }); }
+      const ca = AT.CL(w === '雅典娜' ? 'at_t_talk' : 'at_t_stand'); if (ca) L.push({ y: 394, oc: { fn: () => { const i = idxAt(ca, G.t * TK, true); A.draw(AT.U(), ca.f[i], 1134, 394, sa, true, 1); } } }); }; })();
+  const en1 = SC.enter.bind(SC); SC.enter = function () { T4.rise = 0; T4.stand = 0; return en1.apply(this, arguments); };
 
   /* 半身像 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return setTimeout(bn, 60); Object.assign(D.BN, { '米諾陶洛斯': 'ol_minotaur', '美杜莎': 'ol_medusa', '奇美拉': 'ol_chimera', '涅墨亞獅子': 'ol_nemean_lion', '斯芬克斯': 'ol_sphinx', '波呂斐摩斯': 'ol_polyphemus', '雅典娜': 'ol_athena', '宙斯': 'ol_zeus' }); })();
   if (G.GDB) for (const [id, nm] of [['ol_nemean_lion', '涅墨亞獅子'], ['ol_sphinx', '斯芬克斯'], ['ol_polyphemus', '波呂斐摩斯'], ['ol_athena', '雅典娜'], ['ol_zeus', '宙斯']]) G.GDB.L[id] = { map: 'O05', at: [830, 564], name: nm };
-  G.OLA = { AR, fight, menu, STORM, PL, OWL, eyeAt };
+  G.OLA = { AR, fight, menu, STORM, PL, OWL, eyeAt, T4 };
 })();
