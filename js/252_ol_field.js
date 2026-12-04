@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/252_ol_field.js
- * 版本    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
+ * 版本    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
+ * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外流程（O01～O03 三波＋結界＋頭目；E01 魔物）
  * 說明    : 頭目未打倒：進圖 → 第 1、2 波一般魔物 → 第 3 波＋精英 → 結界消散 → 頭目登場台詞 → 開打 → 勝利台詞、旗標 ol_minotaur／ol_medusa／ol_chimera。
  *           已打倒：一般自動出怪（35% 帶精英）；結界保持打開。E01：鷹身女妖、賽蓮、獨眼巨人＋精英拉米亞。
@@ -50,7 +51,7 @@
         const QS = G.QST; if (QS && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === id && s.t !== 'fn'; })) return;   /* 任務步驟在這張圖：交給任務 */
         ST.ready = 1;
         if (!c.boss || F()[c.flag]) { const d = SC.def; d.foes = c.foes; d.safe = false; d.spawn = [3, 5]; d.lv = c.lv; SC.autoSpawn(); if (Math.random() < 0.35) { const p = d.nodes.center; elite(c, p[0] + 200, p[1]); } return; }
-        SC.def.lv = c.lv; SC.def.spawn = null; ST.wave = 0; step(); };
+        SC.def.lv = c.lv; SC.def.spawn = null; SC.def.safe = false; ST.wave = 0; step(); };
       wait(); }); };
   (function hk() { if (!G.heroStep) return setTimeout(hk, 60); const hs0 = G.heroStep; G.heroStep = function () { try { if ((G.t & 15) === 0) step(); } catch (x) {} return hs0.apply(this, arguments); }; })();
   G.OLF = { P, ST, step, bossIn };
