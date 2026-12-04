@@ -1,9 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/260_flow.js
- * 版本    : r3.411.0  (2026-12-04)　新增：任務動線——下一步在別張圖時直接問要不要前往；回城落點（祈願歸城＝往神社出入口右側、合戰結束＝時雨旁邊）
+ * 版本    : r3.413.0  (2026-12-01)　第三章月下金稻田打完補收尾：假新娘變回紙人；揭穿路線在此拿到半張符，跟隨路線不重複；任務步驟可加 outro 台詞
+ * 舊版    : r3.411.0  (2026-12-04)　新增：任務動線——下一步在別張圖時直接問要不要前往；回城落點（祈願歸城＝往神社出入口右側、合戰結束＝時雨旁邊）
  * 說明    : 一、任務步驟完成後，下一步在別張圖，而且目前不在該章的地圖上（夜間／外出地圖、祕境、兩岸城、合戰）：
  *               對話框「（下一步：…）」＋「前往〇〇（地名）／先留下」；選前往直接送到下一步的位置旁。章節地圖之間照舊自己走過去。
  *           二、HUB.goCityAt(kind)：'shrine'＝兩岸城往神社的出入口右側；'shigure'＝傳送役・時雨旁邊（找不到就同 shrine）。
+ *           三、步驟可加 outro（台詞），該步完成後先播（例：c3_m3 月下金稻田打完，假新娘變回紙人）。
  * 依賴    : 53_quest（Q.cur、next → G.QFLOW）、52_hub／65_maps（chOf、goCity、SC.enter 的城南落點 keep）、24_nav（回兩岸城）、93_kassen（結算回城）
  * ========================================================================== */
 'use strict';
@@ -25,7 +27,7 @@
     return [p[0] + (step.dx || 0) - 90, p[1] + (step.dy || 0) + 10]; }
   const sameCh = (a, b) => { try { const ca = HUB.chOf(a), cb = HUB.chOf(b); return !!ca && ca === cb && !/^(Q_|X_|WAR_|T_)/.test(a); } catch (x) { return false; } };
   let pend = null;
-  G.QFLOW = function (q) { const st = Q.cur(q.id); if (!st || !st.map || st.map === SC.id || !G.D.scenes[st.map]) return; if (sameCh(SC.id, st.map)) return; pend = { q, st, t: G.t }; G.STORY.later(30, ask); };
+  G.QFLOW = function (q) { const st = Q.cur(q.id), pv = q.steps[q.steps.indexOf(st) - 1]; if (pv && pv.outro) G.STORY.later(20, () => G.DLG.start(typeof pv.outro === 'function' ? pv.outro() : pv.outro));   /* r3.413.0：步驟收尾台詞（outro） */ if (!st || !st.map || st.map === SC.id || !G.D.scenes[st.map]) return; if (sameCh(SC.id, st.map)) return; pend = { q, st, t: G.t }; G.STORY.later(pv && pv.outro ? 45 : 30, ask); };
   function ask() { const p = pend; if (!p) return; if (Q.cur(p.q.id) !== p.st || SC.id === p.st.map) { pend = null; return; }
     if (G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { if (G.t - p.t < 60 * 60) G.STORY.later(30, ask); else pend = null; return; }
     pend = null; const to = p.st.map, at = target(p.st), txt = p.st.text || p.q.title;
