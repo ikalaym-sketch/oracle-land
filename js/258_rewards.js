@@ -5,7 +5,7 @@
  * 說明    : 一、希臘（雅典娜，神諭石，ol_temple 後）
  *               套裝「奧林匹斯的庇護」：阿波羅的月桂冠（頭）、阿基里斯的胸甲（胴）、赫菲斯托斯的護臂（手）、赫耳墨斯的脛甲（足），每件 10
  *                 2 件：拿長槍、薙刀時攻擊 +15%、攻擊速度 +20%　4 件：不會被擊退、受到傷害 −15%；裝備技「埃癸斯之盾」
- *               長槍「佩利翁之槍」20：重擊 30% 打三下、沒中時 80% 打兩下（每下間隔 0.12 秒，上・中・下三道槍氣）；普攻擊退 ×1.5、判定範圍 +20%
+ *               長槍「佩利翁之槍」20：重擊（第三段）固定連續發動三次（每 0.12 秒，r3.407.0）；普攻擊退 ×1.5、判定範圍 +20%
  *           二、吸血鬼篇（亞瑟，獵魔徽章，vp_end 後）
  *               細劍「阿魯卡多之劍」（打刀類）20：攻擊速度 +30%，重擊命中回復 5% 生命
  *               御守「閃爍的金戒指」15：會心、生命
@@ -26,7 +26,7 @@
     ol_cuirass: [['阿基里斯的胸甲', 'body', null, ['def', 'hp', 'def', 'hp', 'ls'], [['goho', 3], ['ikari', 3]], '【奧林匹斯的庇護】'], 10, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
     ol_bracer: [['赫菲斯托斯的護臂', 'hands', null, ['def', 'atk', 'atk', 'crit', 'hp'], [['rai', 3], ['zan', 3]], '【奧林匹斯的庇護】'], 10, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
     ol_greaves: [['赫耳墨斯的脛甲', 'feet', null, ['def', 'spd', 'spd', 'hp', 'cdr'], [['kaze', 3], ['toki', 3]], '【奧林匹斯的庇護】'], 10, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
-    ol_pelion: [['佩利翁之槍', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'spd'], [['rai', 3], ['ha', 3]], '阿基里斯的長槍。重擊 30% 連刺三下、沒中時 80% 連刺兩下；普攻擊退 ×1.5、判定範圍 +20%'], 20, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
+    ol_pelion: [['佩利翁之槍', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'spd'], [['rai', 3], ['ha', 3]], '阿基里斯的長槍。重擊（第三段）固定連續發動三次；普攻擊退 ×1.5、判定範圍 +20%'], 20, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
     vp_alucard: [['阿魯卡多之劍', 'weapon', 'katana', ['atk', 'crit', 'critD', 'spd', 'ls'], [['zan', 3], ['ikari', 3]], '細劍。攻擊速度 +30%；重擊命中回復 5% 生命'], 20, 'vpk', 'vp_end', '外傳二通關'],
     vp_ring: [['閃爍的金戒指', 'charm', null, ['crit', 'hp', 'critD', 'atk', 'hp'], [['un', 3], ['en', 3]], '一枚有著紅寶石的金戒指。'], 15, 'vpk', 'vp_end', '外傳二通關'] };
   for (const id in RW) MB.UQ[id] = RW[id][0];
@@ -50,24 +50,19 @@
   function aegisBlock(srcX) { const RU = G.RUNE; if (!RU || !RU.nearest) return; const n = RU.nearest(srcX !== undefined ? srcX : H.x + H.face * 60, H.y, HH() * SD(H.y) * 5); if (!n || (n._ag || 0) > G.t) return; n._ag = G.t + 15;
     RU.strike && RU.strike(n.x, n.y, 6); G.STORY.later(6, () => RU.dmg(n, 2.0, true)); G.VX && G.VX.ring && G.VX.ring({ x: H.x + H.face * 20, y: H.y, r1: 0.9, life: 14, col: '255,230,150', lw: 0.06 }); }
   /* 重擊：佩利翁連刺、阿魯卡多回血；普攻擊退 ×1.5 */
-  /* r3.406.0：多段重擊槍氣（上・中・下）——自己畫，可同時出現；各停 0.25 秒；只有最後一下碎弧＋震動 */
-  const PEL = [{ dy: 0.25, ang: -10, len: 1.0 }, { dy: 0, ang: 0, len: 1.1 }, { dy: -0.18, ang: 8, len: 0.95 }];
-  function pelFx(P, last) { const KF = G.KF; if (!KF || !KF.add) return; const f = H.face, x0 = H.x, y0 = H.y, k = HH() * SD(y0), hx = x0 + f * 0.15 * k, hy = y0 - (0.55 + P.dy) * k, L = 2.0 * k * P.len, a = P.ang * Math.PI / 180;
-    const ex = hx + f * Math.cos(a) * L, ey = hy + Math.sin(a) * L;
-    KF.add(15, 'o', (c, u) => { const g = Math.min(1, u / 3), al = u < 9 ? 1 : Math.max(0, 1 - (u - 9) / 6), tx = hx + (ex - hx) * g, ty = hy + (ey - hy) * g, nx = -(ty - hy), ny = tx - hx, nl = Math.hypot(nx, ny) || 1, w = k * 0.07;
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = al;
-      const gr = c.createLinearGradient(hx, hy, tx, ty); gr.addColorStop(0, 'rgba(146,108,232,0)'); gr.addColorStop(0.55, 'rgba(198,182,236,.55)'); gr.addColorStop(1, 'rgba(240,232,255,.95)'); c.fillStyle = gr;
-      c.beginPath(); c.moveTo(hx + nx / nl * w * 0.3, hy + ny / nl * w * 0.3); c.lineTo(tx - (tx - hx) * 0.12 + nx / nl * w, ty - (ty - hy) * 0.12 + ny / nl * w); c.lineTo(tx, ty); c.lineTo(tx - (tx - hx) * 0.12 - nx / nl * w, ty - (ty - hy) * 0.12 - ny / nl * w); c.lineTo(hx - nx / nl * w * 0.3, hy - ny / nl * w * 0.3); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,' + (0.9 * al) + ')'; c.lineWidth = Math.max(1, w * 0.25); c.beginPath(); c.moveTo(hx + (tx - hx) * 0.3, hy + (ty - hy) * 0.3); c.lineTo(tx, ty); c.stroke();
-      const dx = (tx - hx) / (Math.hypot(tx - hx, ty - hy) || 1), dy2 = (ty - hy) / (Math.hypot(tx - hx, ty - hy) || 1), tl = k * 0.22;   /* 槍頭菱形 */
-      c.fillStyle = 'rgba(255,250,240,' + al + ')'; c.beginPath(); c.moveTo(tx + dx * tl * 0.5, ty + dy2 * tl * 0.5); c.lineTo(tx - dy2 * tl * 0.22, ty + dx * tl * 0.22); c.lineTo(tx - dx * tl * 0.5, ty - dy2 * tl * 0.5); c.lineTo(tx + dy2 * tl * 0.22, ty - dx * tl * 0.22); c.closePath(); c.fill();
-      if (last && u >= 3 && u < 12) { c.strokeStyle = 'rgba(220,205,255,' + (0.8 * (1 - (u - 3) / 9)) + ')'; c.lineWidth = w * 0.4; for (const sd of [-1, 1]) { c.beginPath(); c.arc(tx + dx * k * 0.1 * (u - 3) / 3, ty + dy2 * k * 0.1 * (u - 3) / 3, k * (0.18 + (u - 3) * 0.035), Math.atan2(dy2, dx) + sd * 0.35 - 0.7, Math.atan2(dy2, dx) + sd * 0.35 + 0.7); c.stroke(); } }
-      c.restore(); }); }
-  function pelion(n, m) { const seq = n === 3 ? [0, 1, 2] : [0, 1];   /* 兩下＝上、中；三下＝上、中、下（第一下在重擊命中格） */
-    seq.forEach((pi, j) => G.STORY.later(1 + 6 * j, () => { const P = PEL[pi], last = j === seq.length - 1; pelFx(P, last); if (j === 0) return;
-      const hy = H.y, hx = H.x, ff = H.face, k = HH() * SD(hy); for (const e of G.E) { if (!e || e.st === 'dead' || e.hp <= 0 || e.ally || e.delay > 0) continue; const dx = (e.x - hx) * ff, dy = Math.abs(e.y - hy), bx = G.bodyX ? G.bodyX(e) : 20;
-        if (dx > -12 - bx && dx < k * 2.0 * P.len + bx && dy < 34 + bx * 0.25) G.damageOni(e, m, last, false, { pel: 1 }); }
-      if (last) { G.SC.shake = Math.max(G.SC.shake || 0, 5); G.hitstop = 3; } })); }
+  /* 重擊：佩利翁三連、阿魯卡多回血；普攻擊退 ×1.5（r3.407.0：補回 r3.406.0 誤刪的掛勾） */
+  const dm0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { const a = H.act, hero = e && !(opt && (opt.party || opt.rune || opt.pel)) && a && a.kind === 'atk';
+    const r = dm0.apply(this, arguments);
+    try { if (hero) { if (on('ol_pelion') && e.kb) e.kb *= 1.5;
+        if (big && on('vp_alucard') && !a._alu) { a._alu = 1; H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.05)); }
+        if (big && on('ol_pelion') && wid() === 'yari' && !a._pm) { a._pm = 1; pelion(3, m); } } } catch (x) {}
+    return r; };
+  /* r3.407.0：重擊（第三段）固定連續發動三次——每 0.12 秒再刺一次，用原本的重擊槍氣；最後一下震動 */
+  function pelion(n, m) { for (let j = 1; j < n; j++) G.STORY.later(7 * j, () => { const last = j === n - 1, hx = H.x, hy = H.y, ff = H.face, k = HH() * SD(hy);
+      if (G.WFX && G.WFX.spear) G.WFX.spear({ x: hx, y: hy, face: ff, ns: 1 });
+      for (const e of G.E) { if (!e || e.st === 'dead' || e.hp <= 0 || e.ally || e.delay > 0) continue; const dx = (e.x - hx) * ff, dy = Math.abs(e.y - hy), bx = G.bodyX ? G.bodyX(e) : 20;
+        if (dx > -12 - bx && dx < k * 2.2 + bx && dy < 34 + bx * 0.25) G.damageOni(e, m, last, false, { pel: 1 }); }
+      if (last) { G.SC.shake = Math.max(G.SC.shake || 0, 5); G.hitstop = 3; } }); }
 
   /* ---------- 裝備技：埃癸斯之盾 ---------- */
   (function es() { const E = G.ESK; if (!E || !E.L) return setTimeout(es, 80); if (E.L.some(s => s.id === 'aegis')) return;
@@ -92,5 +87,5 @@
       row('vp_alucard', shopVP), row('vp_ring', shopVP),
       { label: '道具', then: [{ choice: IT.rows('vpk', shopVP).concat([{ label: '返回', then: [{ do: shopVP }] }]) }] },
       { label: '離開', then: [] }] }]); }; })();
-  G.REWARD = { RW, olN, pelion, PEL };
+  G.REWARD = { RW, olN, pelion };
 })();

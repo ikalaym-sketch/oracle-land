@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.275.2  (2026-12-01)　拿掉任務›心事；還沒到時候只留第一句
+ * Version : r3.407.0  (2026-12-01)　佩利翁之槍：重擊固定三連（原本槍氣，不再自畫）、補回阿魯卡多回血；夥伴心事在主線／事件中不開口
+ * 舊版    : r3.275.2  (2026-12-01)　拿掉任務›心事；還沒到時候只留第一句
  * 舊版    : r3.275.0  (2026-12-01)　任務›心事 分頁；狀態改漆木牌；按鈕移右下
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：夥伴頭上的「…」改用手繪的和紙泡泡圖
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：配合 51 分頁標籤固定為「心事」
@@ -56,9 +57,13 @@
     G.DLG.start([say(h.who, h.open[0]), say(h.who, h.open[1]),
       { choice: [{ label: '聽' + h.who + '說', then: [{ do: () => { yes = 1; } }, say('蒼真', '好。我陪你去。')] }, { label: '晚點再說', then: [say(h.who, h.later)] }] }],
       () => { if (yes) accept(h); else if (!F().heartTip) { F().heartTip = true; G.UI.toast('夥伴頭上有「…」＝有心事想說。到 選單›夥伴›心事 可以再聽他說'); } G.SAVE.markDirty(); }); return true; };
+  const busy = () => { try { if (G.DLG._endT && G.t - G.DLG._endT < 180) return true; if (G.EV && G.EV.cur) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (G.KASSEN && G.KASSEN.on) return true;
+      if (Q.L.some(q => { const s = Q.cur && Q.cur(q.id); return s && (q.main || s.t === 'cut' || s.t === 'fn' || s.t === 'hold') && (s.map === SC.id || (Array.isArray(s.at) && s.map === SC.id)); })) return true;
+      if (Q.hold) return true; } catch (x) {} return false; };
   let enT = 0; const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { try { mig(); } catch (e) { } enT = G.t; return en0(id); };
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
     if (G.t % 30 || G.t - enT < 100 || G.mode !== 'play' || !safe() || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open)) return;
+    if (busy()) return;   /* r3.407.0：本圖有主線／劇情步驟、世界事件、頭目戰、剛結束對話 3 秒內：先不開口 */
     for (const h of L) { if (F()['ha_' + h.qid] || HT.state(h.pid) !== 1) continue; HT.talk(h.pid); break; } };
   /* 頭上的「…」：有心事還沒聽的夥伴（跟任務記號同一種字樣） */
   const BUB = new Image(); BUB.src = 'a/p/objs/ui_heart_bubble.webp?v=' + G.VER;
