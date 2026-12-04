@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.430.0  (2026-12-05)　外傳裝備全拿也開外傳外觀 3 套（符文劍、雅典娜的祝福、父親的威光）
+ * Version : r3.432.0  (2026-12-05)　跳章不再自動完成兩岸城復興（原本任務標完成、城卻停在戰損）→ 從復興・其一開始
+ * 舊版    : r3.430.0  (2026-12-05)　外傳裝備全拿也開外傳外觀 3 套（符文劍、雅典娜的祝福、父親的威光）
  * 舊版    : r3.423.0  (2026-12-05)　劇情跳章加外傳四篇（北歐／對馬／吸血鬼／希臘，旗標與走過的地圖一起補）；道具頁加外傳裝備全拿、名物全拿、外傳道具與貨幣；整理重複（勾玉、10～12 章跳任務併入章節選單）
  * 舊版    : r3.391.0  (2026-12-01)　外傳二素材接入：地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
@@ -80,7 +81,8 @@
   const curQ = () => { const L = Q().L; return L.find(q => q.main && Q().active(q.id)) || L.find(q => Q().active(q.id)) || null; };
   function stepDone(all) { const q = curQ(); if (!q) return G.UI.toast('目前沒有進行中的任務'); const s = (G.SAVE.data.qs || {})[q.id]; M.close(); G.DLG.list = null; if (all && s) s.s = q.steps.length - 1; Q().next(q.id); G.UI.toast(all ? '已完成：' + q.title : '已完成一步：' + q.title); }
   function jump(q, si) { const Qs = Q(), f = F(), qs = G.SAVE.data.qs = {}; let before = true; applyRoute(q.ch);
-    for (const o of Qs.L) { if (o === q) before = false; if (o.ch < q.ch || (o.ch === q.ch && before && o.main)) qs[o.id] = { s: 0, done: 1 }; }
+    const RB = new Set(['hwr1', 'hwr2'].concat((G.HWR3 && G.HWR3.SIDE) || []));   /* r3.432.0：兩岸城復興是通關後的內容 → 跳章不自動完成，從「復興・其一」開始（城維持清理期） */
+    for (const o of Qs.L) { if (o === q) before = false; if (RB.has(o.id)) continue; if (o.ch < q.ch || (o.ch === q.ch && before && o.main)) qs[o.id] = { s: 0, done: 1 }; } delete f.hwr;
     if (si >= 0) qs[q.id] = { s: si, k: 0 };
     f.prologue = f.matsu = 1; for (let c = 1; c <= 12; c++) { if (c <= q.ch) { f['ch' + c] = 1; f['op' + c] = 1; } else { delete f['ch' + c]; delete f['clear' + c]; } if (c < q.ch) f['xe_' + c] = 1; else delete f['xe_' + c]; }   /* r3.293.1：後山封印檢查跟著跳章 */
     for (let c = 1; c < q.ch; c++) { f['clear' + c] = 1; const b = HUB().bossOf(c); if (b) f['boss_' + b] = 1; } if (q.ch > 1) f.nest = 1;
