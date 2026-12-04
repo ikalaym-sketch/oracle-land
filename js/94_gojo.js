@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.292.0  (2026-12-01)　橋上再戰可選人形九尾；世界事件「狐火月夜」
  * 舊版    : r3.291.0  (2026-12-01)　和義經比劍前，先播第 12 章文字檔的開場台詞
@@ -94,7 +95,12 @@
     return out; }
   function reward(lv, k, name) { const R = G.RPG, d = R.d(); R.gainExp(Math.round((10 + lv * 6) * 12 * k)); d.gold += Math.round((40 + lv * 9) * 6 * k); d.yg = (d.yg || 0) + Math.round(2 * k);
     let it = null; for (let i = 0; i < 160; i++) { it = R.roll(lv, SC.def.region || 'wind'); if (it.q >= (k >= 2.5 ? 4 : 3)) break; } if (it.q < 3) it.q = 3; R.addItem(it); G.SAVE.markDirty();
-    F().gojoWins = (F().gojoWins || 0) + 1; G.UI.banner('再戰勝利　' + name, '錢・妖玉 +' + Math.round(2 * k) + '・' + R.QUAL[it.q].n + '裝備'); }
+    F().gojoWins = (F().gojoWins || 0) + 1; G.UI.banner('再戰勝利　' + name, '錢・妖玉 +' + Math.round(2 * k) + '・' + R.QUAL[it.q].n + '裝備'); hintDrop(k); }
+  /* r3.377.0：秘傳提示掉落（困難以上必掉、其他 35%）：優先目前武器還沒拿到提示的秘傳；拿到提示＝直接參悟，秘傳書顯示順序 */
+  function hintDrop(k) { const MV2 = G.MV2, W = G.WPN; if (!MV2 || !MV2.HD) return; if (k < 2 && Math.random() > 0.35) return; const d = G.RPG.d(); d.hiden = d.hiden || {}; d.hhint = d.hhint || {};
+    const cur = W.curId(), open = wid => (MV2.HD[wid] || []).filter(q => !d.hhint[q.id]); let L = open(cur);
+    if (!L.length) { for (const wid of Object.keys(MV2.HD)) { L = open(wid); if (L.length) break; } } if (!L.length) return;
+    const q = L[Math.floor(Math.random() * L.length)]; d.hhint[q.id] = 1; d.hiden[q.id] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.UI.banner('獲得秘傳提示', '學會「' + q.n + '」——秘傳書可看順序')); }
   function rematch() { const L = beaten(); if (!L.length) return G.DLG.start([say('benkei', '你還沒打倒過什麼像樣的對手吧？打倒了再來找我。')]);
     const page = (i) => { const P = L.slice(i, i + 5).map(([id, n, tag, solo]) => ({ label: '【' + tag + '】' + n, then: [act(() => G.STORY.later(2, () => G.DLG.start([say('benkei', '要打到什麼程度？'), { choice: TIER.map(([tn, up, k]) => ({ label: tn + (up ? '（敵 Lv+' + up + '、獎勵 ×' + k + '）' : ''), then: [act(() => go(id, n, up, k, solo))] })).concat([{ label: '算了', then: [] }]) }])))] }));
       if (L.length > i + 5) P.push({ label: '下一頁…', then: [act(() => G.STORY.later(2, () => G.DLG.start([{ choice: page(i + 5) }])))] }); return P.concat([{ label: '不了', then: [] }]); };

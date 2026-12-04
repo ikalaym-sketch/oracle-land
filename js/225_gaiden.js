@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * 版本    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
+ * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.371.0  (2026-12-04)　新增：外傳「來自遠方的神話」前半段（第 1～21 場：港口篇、追尋篇、神界篇到水晶殿解封）
  * 說明    : 主線通關（gameClear）後，回神社開始。任務章節顯示為「外傳」。
  *           入口：神社（孫六通報）→ 兩岸城渡口（渡船夫）→ G01 河岸荒村；G06 港口（船長）→ G08 大船；妖怪村訓練場（天狗長者）→ G09 白鈴花原。
@@ -25,7 +26,7 @@
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
 
   /* ---------- 半身像：外傳人物名字 → a/bust/bust_gd_*.webp ---------- */
-  const BN0 = { '莉莉安': 'gd_lilian', '阿斯蒙德': 'gd_asmund', '芙蕾雅': 'gd_freyja', '船長': 'gd_captain', '與力': 'gd_magistrate', '港口官員': 'gd_magistrate',  '奧丁': 'gd_odin' };
+  const BN0 = { '莉莉安': 'gd_lilian', '阿斯蒙德': 'gd_asmund', '芙蕾雅': 'gd_freyja', '船長': 'gd_captain', '與力': 'gd_magistrate', '港口官員': 'gd_magistrate',  '奧丁': 'gd_odin', '兀兒德': 'gd_urd', '薇兒丹蒂': 'gd_verdandi', '詩蔻蒂': 'gd_skuld' };
   const EXTRA = { gd_ferryman: '渡船夫', gd_soldier_cpt: '士兵隊長', gd_soldier: '士兵' };   /* 跟主線同名的人：台詞用「編號|名字」，只換半身像 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return setTimeout(bn, 50); Object.assign(D.BN, BN0); const ID = G.ID;
     if (ID && ID.CH) for (const b in EXTRA) if (!ID.CH[b]) ID.CH[b] = { id: b, n: EXTRA[b], bust: b, names: [EXTRA[b]] };
