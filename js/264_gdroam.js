@@ -1,11 +1,13 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.426.0  (2026-12-05)　新增：外傳野外地圖常駐出怪；世界樹丘陵合戰期間收起三扇門
+ * 版本    : r3.427.0  (2026-12-01)　世界樹丘陵三扇門改用北歐頭目物件圖（世界樹根拱／耶夢加得蛇身拱／冥界之門）、東側未開放處畫糾纏樹根；合戰中三扇門與傳點一起拿掉
+ * 舊版    : r3.426.0  (2026-12-05)　新增：外傳野外地圖常駐出怪；世界樹丘陵合戰期間收起三扇門
  * 說明    : ・北歐（G01～G05、G07～G09、G12～G16）、對馬・壹岐（T01～T06）、古堡王座廳（E06）：
  *             這張圖沒有任務步驟、沒有頭目戰、沒有合戰時，進圖約 1 秒後開始出怪（地圖等級照該圖）。
  *             港口、神殿、奧丁大廳、水晶殿維持安全區。吸血鬼 E03～E05、希臘 O01～O03 原本就有（245、252），不重複。
  *           ・對馬・壹岐原本要 ts_end 之後才出怪 → 改成隨時（沒有劇情在這張圖時）。
- *           ・G12 世界樹丘陵：英靈合戰進行中，地上往 G14／G15／G16 的三個傳點（含箭頭）先收起來，打完再出現。
+ *           ・G12 世界樹丘陵：三扇門放上北歐頭目的物件圖（芬里爾＝世界樹根拱、耶夢加得＝蛇身拱、赫爾＝冥界之門；東側未開＝糾纏樹根）；
+ *             英靈合戰進行中，三扇門的傳點和門一起拿掉，打完再出現。
  * 依賴    : 02_scene（autoSpawn、lock）、225_gaiden（北歐怪物）、239_ts_oni、245_vp_base、235_rg_war（G.RGWAR）、53_quest、26_boss
  * ========================================================================== */
 'use strict';
@@ -27,9 +29,16 @@
         d.foes = L.slice(); d.safe = false; d.spawn = [3, 5]; if (!G.E.some(e => e.st !== 'dead')) SC.autoSpawn(); };
       wait(); });
     return r; };
-  /* 世界樹丘陵：合戰中收起三扇門 */
-  const GATES = ['p14', 'p15', 'p16'], WMSG = '英靈合戰進行中，門被大軍擋住了';
-  setInterval(() => { try { if (SC.id !== 'G12' || !SC.lock) return; const on = war();
-      for (const k of GATES) { if (on) SC.lock[k] = WMSG; else if (SC.lock[k] === WMSG) SC.lock[k] = null; } } catch (e) {} }, 300);
+  /* 世界樹丘陵：三扇門＋東側樹根用北歐頭目的物件圖（pr_gd_gates：赫爾之門、耶夢加得拱身、世界樹根拱、糾纏樹根）
+   * 合戰進行中：三扇門的傳點與門一起拿掉（不畫、不觸發），打完放回 */
+  const GATES = ['p14', 'p15', 'p16'], ART = { p14: ['gate_root', 0.9], p15: ['gate_jorm', 1.1], p16: ['gate_hel', 1.6] };
+  let gu = null; const gunit = () => gu || (gu = G.ANIM.get('pr_gd_gates')) || (G.ANIM.load('pr_gd_gates').catch(() => {}), null);
+  setInterval(() => { try { const d = G.D.scenes.G12; if (!d) return; const on = war();
+      if (on && !d._gp) { d._gp = d.portals; d.portals = d.portals.filter(p => !GATES.includes(p.id)); }
+      else if (!on && d._gp) { d.portals = d._gp; d._gp = null; } } catch (e) {} }, 300);
+  (function hx(n) { if (!SC.drawExits || !G.ANIM) { if ((n || 0) < 300) setTimeout(() => hx((n || 0) + 1), 50); return; }
+    const dx0 = SC.drawExits; SC.drawExits = function () { try { if (this.id === 'G12') { const u = gunit(); if (u) for (const p of this.def.portals) { const a = ART[p.id] || (p.id === 'p13' && this.lock.p13 ? ['gate_knot', 1.0] : null); if (!a) continue;
+          const pos = p.arrow || [(p.rect[0] + p.rect[2]) / 2, p.rect[3]], f = u.act[a[0]].f[0], s = this.depth(pos[1]); G.ANIM.draw(u, f, pos[0], pos[1] + 4 * s, G.HERO_H * a[1] * s / f[3], false, 1); } } } catch (e) {}
+      return dx0.apply(this, arguments); }; })();
   G.GDROAM = { FOES, busy };
 })();
