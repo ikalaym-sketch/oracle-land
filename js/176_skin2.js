@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * Version : r3.271.0  (2026-11-30)　蒙特、拉薩姆換成修整後的新圖（舊圖移除）；新圖各動作站立身高一致（約 182），同樣以腳底定位點對齊
+ * Version : r3.424.0  (2026-12-05)　外觀可各自設解鎖條件（IDS[id].lock／how）；新動作包（idle～cast_2h 標準 32 段）的招式改對到同類動作
+ * 舊版    : r3.271.0  (2026-11-30)　蒙特、拉薩姆換成修整後的新圖（舊圖移除）；新圖各動作站立身高一致（約 182），同樣以腳底定位點對齊
  * 舊版    : r3.255.0  (2026-11-28)　r3.255.0：新增外觀「拉薩姆」（通關後開放，只換外觀）
  * 舊版    : r3.249.0  (2026-11-29)　r3.249.0：殘影、分身（身法分身、誘敵分身、秘傳分身、風神／月上剪影）也換成選擇的外觀
  * 舊版    : r3.248.0  (2026-11-29)　r3.248.0：新增。外觀「斯特恩」「蒙特」（只換外觀，招式／特效／判定照目前武器）
@@ -21,10 +22,11 @@
   const F = () => G.SAVE.data.flags || {};
   let clT = -1e9, clV = false;
   const unlocked = () => { if (Math.abs(G.t - clT) >= 120) { clT = G.t; const f = F(); clV = !!f.gameClear || Object.keys(f).some(k => /^clear_/.test(k) && f[k]); } return clV || !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock); };
+  const okId = id => IDS[id] && (IDS[id].lock ? IDS[id].lock() : unlocked());   /* r3.424.0：外觀各自的解鎖條件 */
   const cur = () => { const s = GR.jd().skin; return IDS[s] ? s : null; };
   const leonOn = () => !!(G.LEON && G.LEON.on && G.LEON.on());
   const unit = id => { const k = IDS[id].key, u = A.get(k); if (!u) A.load(k).catch(() => {}); return u; };
-  const on = () => { const id = cur(); return id && unlocked() && !leonOn() ? unit(id) : null; };
+  const on = () => { const id = cur(); return id && okId(id) && !leonOn() ? unit(id) : null; };
 
   /* ---------- 動作對應 ---------- */
   const B3 = /^(dash|charge|behind|blink|leap|line|pierce|back|side|cross|lunge|thrust)$/, B2 = /^(spin|sweep|multi|frenzy|orbit|wave|storm|turn|nova|tenchi)$/,
@@ -33,11 +35,14 @@
     if ((H.hop || 0) > 2) return [ac.air, H.ms, 0];
     if (a) { const k = a.kind, dur = Math.max(1, a.T * TK), t = H.t * TK;
       if (k === 'hurt') return [ac.hurt, t, dur];
-      if (k === 'dodge') return [ac.jump_start, t, dur];
+      if (k === 'dodge') return [ac.dodge || ac.jump_start, t, dur];
       if (k === 'dash') return [ac.run, H.t * TK, 0];
       if (k === 'atk') return [ac['attack_' + ((((H.combo || 0) % 3) + 3) % 3 + 1)] || ac.attack_1, t, dur];
       const b = typeof a.beh === 'string' ? a.beh : '', wid = G.WPN.curId();
-      const r = B3.test(b) ? ac.attack_3 : B2.test(b) ? ac.attack_2 : BC.test(b) ? ac.cast : b === 'shot' || b === 'throw' || wid === 'teppo' || wid === 'yumi' ? ac.attack_1 : k === 'ult' ? ac.attack_3 : ac.attack_1;
+      const STD = !!ac.cast_1h, shot = b === 'shot' || b === 'throw' || wid === 'teppo' || wid === 'yumi';   /* r3.424.0：新動作包（有 cast_1h）用標準動作 */
+      const r = STD ? (k === 'ult' ? ac.cast_2h : shot ? ac.cast_1h : /^(dash|leap|line|lunge|blink|behind|side|cross|back)$/.test(b) ? ac.dash_attack : /^(thrust|pierce)$/.test(b) ? ac.thrust : /^(spin|sweep|turn|nova|orbit|tenchi)$/.test(b) ? ac.sweep
+          : /^(multi|frenzy|storm|wave)$/.test(b) ? ac.multi : /^(charge)$/.test(b) ? ac.release : /^(stance|hold)$/.test(b) ? ac.guard : BC.test(b) ? ac.cast : ac.attack_2) || ac.attack_1
+        : B3.test(b) ? ac.attack_3 : B2.test(b) ? ac.attack_2 : BC.test(b) ? ac.cast : shot ? ac.attack_1 : k === 'ult' ? ac.attack_3 : ac.attack_1;
       if (a.beh && a.T * TK > A.dur(r) * 1.4) return [r, t % A.dur(r), 0];   /* 長時間招式：原速播完一輪後停在原地循環 */
       return [r, t, dur]; }
     if (H.recov > 0 && H._skLast) return H._skLast;
@@ -61,7 +66,7 @@
     if (clip) { const r = /normal_1$/.test(clip) ? u.act.attack_1 : /normal_2$/.test(clip) ? u.act.attack_2 : u.act.attack_3, n = r.f.length; fr = r.f[Math.max(0, Math.min(n - 1, Math.round((q === undefined || q === null ? 0.55 : q) * (n - 1))))]; }
     else { const c = clipOf(u); fr = A.frameAt(c[0] || u.act.idle, c[1], c[2] || undefined); }
     return { u, fr, k: HK / (u.refH || 130) }; }
-  G.SKIN2 = { on, cur, IDS, pose };
+  G.SKIN2 = { on, cur, IDS, pose, okId };
   /* 殘影（G.FX ghost）、誘敵分身（58）都走 G.LEON.ghost：有選外觀時回傳外觀的格 */
   if (G.LEON && G.LEON.ghost) { const lg0 = G.LEON.ghost; G.LEON.ghost = function (f) { const p = pose(); if (p) return { u: p.u, fr: p.fr, k: G.HERO_H * SC.depth(f ? f.y : H.y) * p.k, flip: (f ? f.face : H.face) < 0 }; return lg0.apply(this, arguments); }; }
 
@@ -73,7 +78,7 @@
   /* ---------- 選單：角色 › 職業 清單（里歐上面兩格） ---------- */
   const T = (s, x, y, sz, c, al, w) => G.txt(s, x, y, sz, c || G.C.ink, al || 'left', G.FONT, w || 600);
   function panel(id, x, y, w, h) { const U = M.ui, C = G.C, d = IDS[id]; ctx.fillStyle = '#16100f'; ctx.fillRect(x, y, w, h); U.box(x, y, w, h); U.hit(x, y, w, h, () => {});
-    if (!unlocked()) { T('？？？', x + w / 2, y + h * 0.35, 18, C.gold, 'center', 900); T('任一難度通關一次後解鎖', x + w / 2, y + h * 0.35 + 34, 12, C.sub, 'center'); return; }
+    if (!okId(id)) { T('？？？', x + w / 2, y + h * 0.35, 18, C.gold, 'center', 900); T(d.how || '任一難度通關一次後解鎖', x + w / 2, y + h * 0.35 + 34, 12, C.sub, 'center'); return; }
     let yy = y + 20; T(d.n + '（外觀）', x + 14, yy, 16, C.gold, 'left', 900);
     const used = cur() === id && !leonOn(), bw = Math.round(104 * Math.max(1, G.FS()));
     U.button(x + w - bw - 10, yy - 12, bw, 26, used ? '外觀使用中' : '換此外觀', used ? null : () => { if (leonOn() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin(id); }, used ? 'main' : '');
@@ -86,17 +91,17 @@
     ctx.save(); ctx.beginPath(); ctx.rect(x + 2, yy, w - 4, py - yy + 8); ctx.clip(); shadow(x + w * 0.42, py, 22); A.draw(u, fr, x + w * 0.42, py, sc, false, 1); ctx.restore(); }
   const pj0 = M.PAGE['職業'];
   if (pj0) M.PAGE['職業'] = function (x, y, w, h) { const ul = unlocked(), j = GR.jd(), sel = IDS[M.sel.job] ? M.sel.job : null, add = [];
-    for (const id in IDS) { const fk = { id, n: ul ? IDS[id].n : '？？？', fac: '外觀' + id, max: 0, req: ul ? null : [id, 1, 1], ab: [], trait: ['—', ''] }; GR.JOBS.push(fk); GR.JB[id] = fk; add.push(id); }
+    for (const id in IDS) { const ok = okId(id), fk = { id, n: ok ? IDS[id].n : '？？？', fac: '外觀' + id, max: 0, req: ok ? null : [id, 1, 1], ab: [], trait: ['—', ''] }; GR.JOBS.push(fk); GR.JB[id] = fk; add.push(id); }
     const lv0 = {}; for (const id of add) { lv0[id] = j.lv[id]; j.lv[id] = 0; }   /* 0 級：不算進職業總等級 */
     /* 清單文字：「外觀xx系・Lv 0／0」→ 外觀說明；緊接的狀態「已滿級」→ 使用中／可換 */
     const tx0 = G.txt; let rowId = null; G.txt = function (t) { if (typeof t === 'string') { const m = /^外觀(\w+)系・Lv 0／0$/.exec(t);
         if (m && IDS[m[1]]) { rowId = m[1]; arguments[0] = '外觀（' + IDS[m[1]].fac + '）・只換外觀'; }
         else if (rowId && t === '已滿級') { arguments[0] = cur() === rowId && !leonOn() ? '使用中' : '可換'; rowId = null; } } return tx0.apply(this, arguments); };
-    const rq0 = GR.reqText; GR.reqText = function (job) { return job && IDS[job.id] ? '任一難度通關' : rq0.call(GR, job); };
-    const ro0 = GR.reqOk; if (ro0) GR.reqOk = function (job) { return job && IDS[job.id] ? ul : ro0.call(GR, job); };
+    const rq0 = GR.reqText; GR.reqText = function (job) { return job && IDS[job.id] ? (IDS[job.id].how || '任一難度通關') : rq0.call(GR, job); };
+    const ro0 = GR.reqOk; if (ro0) GR.reqOk = function (job) { return job && IDS[job.id] ? okId(job.id) : ro0.call(GR, job); };
     try { pj0.apply(this, arguments); }
     finally { G.txt = tx0; for (const id of add) { const i = GR.JOBS.findIndex(q => q.id === id); if (i >= 0) GR.JOBS.splice(i, 1); delete GR.JB[id]; if (lv0[id] === undefined) delete j.lv[id]; else j.lv[id] = lv0[id]; } GR.reqText = rq0; if (ro0) GR.reqOk = ro0; }
     if (sel) { const lw = Math.min(280, w * 0.44); if (M.area) M.area = M.area.filter(a => a.key !== 'job'); panel(sel, x + lw + 10, y, w - lw - 10, h); } };
   /* 換職業不影響外觀；開里歐時（里歐的 setSkin 包裝）不會碰到這裡 */
-  setInterval(() => { try { if (G.SAVE.data && cur() && unlocked()) unit(cur()); } catch (e) { } }, 5000);   /* 存檔載入後預先下載 */
+  setInterval(() => { try { if (G.SAVE.data && cur() && okId(cur())) unit(cur()); } catch (e) { } }, 5000);   /* 存檔載入後預先下載 */
 })();
