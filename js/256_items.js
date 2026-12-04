@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.401.0  (2026-12-04)　新增：兌換貨幣（獵魔徽章、神諭石）、限時道具 9 種、背包「道具」分頁、左上效果倒數
+ * 版本    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
+ * 舊版    : r3.401.0  (2026-12-04)　新增：兌換貨幣（獵魔徽章、神諭石）、限時道具 9 種、背包「道具」分頁、左上效果倒數
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -102,7 +103,7 @@
   function shopVP() { G.DLG.start([say('亞瑟', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + coin('vpk') + '）'), { choice: rows('vpk', shopVP).concat([{ label: '離開', then: [] }]) }]); }
   function shopOL() { G.DLG.start([say('雅典娜', '神諭石，是眾神認可的證明。（神諭石 ' + coin('olk') + '）'), { choice: rows('olk', shopOL).concat([{ label: '離開', then: [] }]) }]); }
   /* 亞瑟：E02 酒館前（vp_end 後） */
-  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { try { if (G.SC.id !== 'E02' || !F().vp_end || HB.marks.some(m => m.id === 'vpk_shop')) return; HB.marks.push({ id: 'vpk_shop', x: 500, y: 478, label: '獵魔兌換', kind: 'talk', main: false, run: shopVP }); } catch (x) {} }, 900); })();
+  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { try { if (G.SC.id !== 'E02' || !F().vp_end || HB.marks.some(m => m.id === 'vpk_shop')) return; HB.marks.push({ id: 'vpk_shop', x: 500, y: 478, label: '獵魔兌換', kind: 'talk', main: false, run: () => G.ITEMS.shopVP() }); } catch (x) {} }, 900); })();
   /* 妖玉交換所 */
   (function sh() { const S = G.SHOP; if (!S) return setTimeout(sh, 100); const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : []; if (ty !== 'yg') return L; const it = IT.yg_maneki;
       return L.concat([{ n: it.n, d: it.d + '（裝備 › 道具）', ic: it.ic, p: it.p, sub: '持有 ' + (inv().yg_maneki || 0) + '・妖玉', buy: () => { if ((inv().yg_maneki || 0) >= 99) { G.UI.toast('最多帶 99 個'); return; } if (!pay(it.p, '妖玉')) return; add('yg_maneki', 1); G.UI.toast('換到了 ' + it.n); } }]); }; })();

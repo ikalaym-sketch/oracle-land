@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/257_eqskill.js
- * 版本    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
+ * 版本    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
+ * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
  * 舊版    : r3.403.0  (2026-12-04)　新增：裝備技（按鍵發動）＋套裝 8 套裝備技、天照、草薙劍改被動
  * 說明    : 一、規則：套裝 4 件湊齊、三神器三件同時裝備 → 可用裝備技。原本 4 件自動發動的效果收進裝備技（88 的 ON.own／ON.set）。
  *               同時有兩個以上：選單「裝備 › 裝備技」選一個生效（rpg.esel）。按鍵在奧義鍵上方，只有可用時出現，顯示冷卻；鍵盤 P。
@@ -50,9 +51,9 @@
     { id: 'ama', n: '天照', src: '三神器', cd: 60, ok: () => ON().jg3, run() { ON().amaGo = 1; } },
     { id: 'yojin', n: '陽陣號令', src: '陽陣', cd: 90, ok: () => ON().own.yojin, run() { banner('陽陣號令', '我方攻擊 +30%'); ESK.act.yojin_g = sec(10); G.AU && G.AU.sfx && G.AU.sfx('heavy');
         G.VX && G.VX.ring && G.VX.ring({ x: H.x, y: H.y, r1: 3.5, life: 36, col: '255,210,120', lw: 0.07 }); } },
-    { id: 'ein', n: '英靈降臨', src: '英靈殿', cd: 90, ok: () => G.GDX && G.GDX.einN() >= 4, run() { banner('英靈降臨', '三名英靈戰士前來助戰'); einCall(); } },
+    { id: 'ein', foe: 1, n: '英靈降臨', src: '英靈殿', cd: 90, ok: () => G.GDX && G.GDX.einN() >= 4, run() { banner('英靈降臨', '三名英靈戰士前來助戰'); einCall(); } },
     { id: 'gung', n: '天槍', src: '昆古尼爾', cd: 60, ok: () => G.GDX && G.GDX.has('gd_gungnir'), run() { G.GDX.gung = 1; banner('天槍', '永恆之槍從天而降'); } },
-    { id: 'norn', n: '命運女神', src: '諾倫之線', cd: 60, ok: () => G.GDX && G.GDX.has('gd_norn'), run() { G.GDX.norn = 1; } }];
+    { id: 'norn', foe: 1, n: '命運女神', src: '諾倫之線', cd: 60, ok: () => G.GDX && G.GDX.has('gd_norn'), run() { G.GDX.norn = 1; } }];
   /* 英靈降臨：3 名英靈劍盾兵（第 21 批英靈兵圖），20 秒，不會被打倒；攻擊最近的敵人 */
   const EIN = []; const EU = 'rg_einherjar_sword';
   function einCall() { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([EU]); EIN.length = 0; for (let i = 0; i < 3; i++) { const a = -1.2 + i * 1.2, p = (G.SC.snap && G.SC.snap(H.x + Math.cos(a) * 70 - H.face * 30, H.y + Math.sin(a) * 30, 'walk', 120)) || [H.x, H.y];
@@ -76,6 +77,7 @@
   ESK.cur = () => { const L = avail(); if (!L.length) return null; const r = d(); return L.find(s => s.id === r.esel) || L[0]; };
   const cdOf = () => { const r = d(); return r.escd = r.escd || {}; };
   function fire() { const s = ESK.cur(); if (!s || G.mode !== 'play') return; const c = cdOf(); if ((c[s.id] || 0) > 0) return;
+    if (s.foe && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && e.alpha !== 0 && Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7)) { G.UI.toast('附近沒有敵人'); return; }   /* r3.405.0：召喚類沒敵人不發動、不進冷卻 */
     if (G.DLG.active() || G.SC.trans || (H.act && /hurt|down/.test(H.act.kind || ''))) return; c[s.id] = sec(s.cd); G.SAVE.markDirty(); try { s.run(); } catch (x) { console.warn('esk', x); } }
   /* 每格：輸入、冷卻、效果視窗、水鏡／鬼火 */
   let onT = 0;
@@ -111,5 +113,5 @@
     yojin: '10 秒內夥伴（合戰中＝全體我方）攻擊 +30%', ein: '召喚 3 名英靈戰士助戰 20 秒；4 件的倒下復活仍是被動', gung: '往前方砸下長槍，中範圍炸裂 800%', norn: '隨機召喚一位命運女神助戰 30 秒' };
   /* 換地圖：效果視窗收掉（冷卻保留） */
   const en0 = G.SC.enter; G.SC.enter = function () { EIN.length = 0; for (const k in ESK.act) { delete ESK.act[k]; const f = ESK.end && ESK.end[k]; if (f) { ESK.end[k] = null; f(); } } const O = ON(); for (const k of ['wind', 'foxfire', 'onibi', 'tenmon']) delete O.set[k]; return en0.apply(this, arguments); };
-  ESK.fire = fire; ESK.avail = avail;
+  ESK.fire = fire; ESK.avail = avail; ESK.DESC = desc;
 })();
