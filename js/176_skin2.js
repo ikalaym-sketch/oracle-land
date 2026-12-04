@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * Version : r3.433.0  (2026-12-05)　外觀清單：狀態改逐列判斷（原本全部顯示使用中）、未解鎖列顯示取得方式
+ * Version : r3.435.0  (2026-12-05)　外觀跑步／跳躍格高度校到主角比例（原本跑起來縮一截）、跑步一輪長度對齊主角
+ * 舊版    : r3.433.0  (2026-12-05)　外觀清單：狀態改逐列判斷（原本全部顯示使用中）、未解鎖列顯示取得方式
  * 舊版    : r3.424.0  (2026-12-05)　外觀可各自設解鎖條件（IDS[id].lock／how）；新動作包（idle～cast_2h 標準 32 段）的招式改對到同類動作
  * 舊版    : r3.271.0  (2026-11-30)　蒙特、拉薩姆換成修整後的新圖（舊圖移除）；新圖各動作站立身高一致（約 182），同樣以腳底定位點對齊
  * 舊版    : r3.255.0  (2026-11-28)　r3.255.0：新增外觀「拉薩姆」（通關後開放，只換外觀）
@@ -26,7 +27,12 @@
   const okId = id => IDS[id] && (IDS[id].lock ? IDS[id].lock() : unlocked());   /* r3.424.0：外觀各自的解鎖條件 */
   const cur = () => { const s = GR.jd().skin; return IDS[s] ? s : null; };
   const leonOn = () => !!(G.LEON && G.LEON.on && G.LEON.on());
-  const unit = id => { const k = IDS[id].key, u = A.get(k); if (!u) A.load(k).catch(() => {}); return u; };
+  /* r3.435.0：外觀動作包的跑步／跳躍格常比待機小一截（蒙特、拉薩姆約 7 成、斯特恩 76%、新外觀 9 成）→ 載入時把高度校到主角的比例；跑步一輪長度也對齊主角（約 0.88 秒） */
+  const RT = { run: 0.96, air: 0.92, jump_start: 0.92, land: 0.92, walk: 1.0 };
+  function norm(u) { if (!u || u._norm || !u.act || !u.act.idle) return; u._norm = 1; const avg = c => { const L = c.f.map(f => f[3] * (f[8] || 1)); return L.reduce((a, b) => a + b, 0) / L.length; }, h0 = avg(u.act.idle);
+    for (const k in RT) { const c = u.act[k]; if (!c || !c.f.length) continue; const r = avg(c) / h0; if (r < RT[k] * 0.97) { const m = RT[k] / r; for (const f of c.f) f[8] = (f[8] || 1) * m; } }
+    const rc = u.act.run; if (rc) { const T = rc.f.reduce((a, f) => a + f[6], 0), want = 880; if (T < want * 0.8 || T > want * 1.25) { const m = want / T; for (const f of rc.f) f[6] *= m; } } }
+  const unit = id => { const k = IDS[id].key, u = A.get(k); if (!u) A.load(k).catch(() => {}); else norm(u); return u; };
   const on = () => { const id = cur(); return id && okId(id) && !leonOn() ? unit(id) : null; };
 
   /* ---------- 動作對應 ---------- */

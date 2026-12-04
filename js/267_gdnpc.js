@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/267_gdnpc.js
- * 版本    : r3.434.0  (2026-12-05)　任務委託人與其他人太近時自動錯開；小雪進圖疊到人時挪開
+ * 版本    : r3.435.0  (2026-12-05)　同一人同時有任務版與居民版時，居民版先收起
+ * 舊版    : r3.434.0  (2026-12-05)　任務委託人與其他人太近時自動錯開；小雪進圖疊到人時挪開
  * 舊版    : r3.433.0  (2026-12-05)　新增：外傳 NPC 整理
  * 說明    : ・聖露西亞港（E02）：「獵魔兌換」原本是塞拉旁邊另一個點 → 收進亞瑟本人（外傳二結束後，跟亞瑟說話可選「聊聊／獵魔兌換」）。
  * 依賴    : 245_vp_base（居民記號 vpres_n_ep_hunter_m）、256_items（vpk_shop、ITEMS.shopVP）、04_hub（HUB.marks）
@@ -28,5 +29,8 @@
         const twin = ((HB && HB.marks) || []).filter(h => h !== m && lab(h) === lab(m) && Math.abs(h.x - m.x) < 6), skip = [m, m.n].concat(twin), X = G.XUE && G.XUE.o;
         const o = others(skip).find(q => q !== X && near(q, m)); if (o) shift([m, m.n].concat(twin), o, m.x); }
       const X = G.XUE && G.XUE.o; if (X && vis(X) && G.t - enterT > 20 && G.t - enterT < 200 && !X._dc) { const o = others([X]).find(q => near(q, X)); if (o) { X._dc = 1; shift([X], o, X.x); } }
-      if (X && G.t - enterT >= 200) X._dc = 0; } catch (e) {} }, 250);
+      if (X && G.t - enterT >= 200) X._dc = 0;
+      /* r3.435.0：同一個人同時有「任務版」和「居民版」→ 居民版先收起來（任務結束後放回） */
+      const QN = new Set(((QS && QS.marks) || []).filter(m => !m.dead && m.n && vis(m.n)).map(m => m.n.name).filter(Boolean)), QO = new Set(((QS && QS.marks) || []).map(m => m.n).filter(Boolean));
+      for (const n of G.NPC) { if (!n || QO.has(n) || !n.name) continue; if (QN.has(n.name) && vis(n)) { n._hx = n.x; n.x = -99999; } else if (n._hx !== undefined && !QN.has(n.name)) { n.x = n._hx; n._hx = undefined; } } } catch (e) {} }, 250);
 })();

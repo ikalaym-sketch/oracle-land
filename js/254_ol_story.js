@@ -1,8 +1,9 @@
 /* ==========================================================================
  * 檔案    : js/254_ol_story.js
- * 版本    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
+ * 版本    : r3.435.0  (2026-12-05)　神石：島上照常出怪（原本被主線擋掉，只剩菁英）；掉率 20%、保底 8、菁英必掉
+ * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.398.0  (2026-12-04)　新增：希臘線「奧林匹斯的召喚」劇情（第 16 組，SCRIPT_v3 第 1～6 場）
- * 說明    : 第 1 場　神石：ol_stone_seen 後，在 E01 打倒希臘系怪物（ol_*）有 3% 掉神石，連續 40 隻沒掉必掉；計數 flags.ol_stone、保底 flags.ol_pity。
+ * 說明    : 第 1 場　神石：ol_stone_seen 後，在 E01 打倒希臘系怪物（ol_*）有 20% 掉神石（菁英必掉），連續 8 隻沒掉必掉；計數 flags.ol_stone、保底 flags.ol_pity。
  *               第一次拿到有隊伍台詞；巨石調查顯示 n／12，第 6 顆起有「……再近一點。」。
  *           第 2 場　神石 12／12 時調查巨石 → 巨石裂開、光陣（ol_gate）。之後巨石處是金色光陣，點了前往 O04。
  *           第 3 場　第一次進 O04（ol_gate、未 ol_temple）：宙斯、雅典娜登場，重點時刻 J → ol_temple。說話的人自動換說話動作。
@@ -38,7 +39,7 @@
 
   /* ---------- 任務 ---------- */
   Q.add({ id: 'ol_m1', ch: 16, main: true, after: 'vp_m1', need: () => !!F().ol_stone_seen, title: '石頭的聲音', desc: '無名之島沙灘中央的巨石，像在呼喚誰。', reward: { exp: 900, gold: 600 },
-    steps: [{ t: 'fn', map: 'E01', get text() { return '收集神石　' + stones() + '／12（打倒希臘系怪物），交給沙灘中央的巨石'; }, run() {} }] });
+    steps: [{ t: 'fn', map: 'E01', spawnOk: 1, get text() { return '收集神石　' + stones() + '／12（打倒希臘系怪物），交給沙灘中央的巨石'; }, run() {} }] });
   Q.add({ id: 'ol_m2', ch: 16, main: true, after: 'ol_m1', title: '奧林匹斯', desc: '巨石裂開，裡面是發著金光的圓形陣。', reward: { exp: 900, gold: 600 },
     steps: [{ t: 'fn', map: 'O04', text: '走進光陣，前往奧林匹斯神殿', run() {} }] });
   Q.add({ id: 'ol_m3', ch: 16, main: true, after: 'ol_m2', title: '三地討伐', desc: '平息失控的怪物：迷宮之門、石像之庭、呂基亞火山谷。', reward: { exp: 1500, gold: 900 },
@@ -55,7 +56,7 @@
   const DROPMAP = { E01: 1, O01: 1, O02: 1, O03: 1 };
   (function hk() { const ST = G.STORY; if (!ST || !ST.onKill) return setTimeout(hk, 80); const k0 = ST.onKill.bind(ST); ST.onKill = function (e) { k0(e); try { drop(e); } catch (x) {} }; })();
   function drop(e) { const f = F(); if (!e || !/^ol_/.test(e.type || '') || !DROPMAP[SC.id] || !f.ol_stone_seen || f.ol_gate || stones() >= 12) return;
-    f.ol_pity = (f.ol_pity || 0) + 1; if (!(Math.random() < 0.03 || f.ol_pity >= 40)) return;
+    f.ol_pity = (f.ol_pity || 0) + 1; if (!(e.elite || Math.random() < 0.2 || f.ol_pity >= 8)) return;   /* r3.435.0：3%／保底 40 → 20%／保底 8，菁英必掉 */
     f.ol_pity = 0; f.ol_stone = stones() + 1; G.SAVE.markDirty(); SPK.push({ x: e.x, y: e.y - 20, t: 0 });
     G.UI.toast('撿到發著微光的白色小石頭——神石 ' + f.ol_stone + '／12');
     if (!f.ol_stone1) { f.ol_stone1 = true; G.STORY.later(40, () => G.DLG.start([any('這塊石頭……跟沙灘上那顆大石頭的聲音一樣。')])); } }
