@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.391.0  (2026-12-01)　外傳二素材接入：地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
+ * Version : r3.423.0  (2026-12-05)　劇情跳章加外傳四篇（北歐／對馬／吸血鬼／希臘，旗標與走過的地圖一起補）；道具頁加外傳裝備全拿、名物全拿、外傳道具與貨幣；整理重複（勾玉、10～12 章跳任務併入章節選單）
+ * 舊版    : r3.391.0  (2026-12-01)　外傳二素材接入：地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.368.0  (2026-12-01)　外傳頭目 B1 赫拉斯瓦爾格接入（G03）：空中俯衝／強風／羽刃，50% 落地，翼掃／喙啄／雙旋風／天裂之翼（躲岩石背風處），4% 負傷飛離；測試選單→生成→外傳頭目
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -88,10 +89,15 @@
     if (map === G.SC.id) G.STORY.later(90, () => { G.SC.trans = { t: 0, to: map, at: null }; });
     /* r3.372.0：跳章時，之前各章的地圖都算走過（行旅繪圖能直接去）；本章第一張也算；外傳＝通關 */
     { const SN = G.SAVE.data.seen = G.SAVE.data.seen || {}; for (let c = 1; c <= Math.min(12, q.ch); c++) { const L = c < q.ch ? (HUB().ids(c) || []) : [HUB().firstOf(c)]; for (const id of L) if (id) SN[id] = 1; }
+      if (q.ch >= 14) { f.gd_end = 1; for (const id of HUB().ids(13) || []) SN[id] = 1; }   /* r3.423.0：對馬／吸血鬼／希臘＝北歐外傳已通關 */
+      if (q.ch >= 16) f.ol_stone_seen = 1; else delete f.ol_stone_seen; if (q.ch < 14) delete f.gd_end;
+      for (let c = 14; c < q.ch; c++) for (const id of HUB().ids(c) || []) SN[id] = 1;
+      if (q.ch >= 14) { const L = HUB().ids(q.ch) || [], m0 = HUB().firstOf(q.ch); if (m0) SN[m0] = 1; q.steps.slice(0, Math.max(0, si) + 1).forEach(st => { if (st && L.includes(st.map)) SN[st.map] = 1; }); }
       if (q.ch >= 13) { f.gameClear = 1; SN.G01 = 1; const GM = G.GDMAPS || []; const mk = st => { if (st && GM.includes(st.map)) SN[st.map] = 1; };   /* 外傳：之前任務、這個任務前幾步經過的地圖也算走過 */
         for (const o of Qs.L) if (o.ch === 13 && qs[o.id] && qs[o.id].done) o.steps.forEach(mk); q.steps.slice(0, Math.max(0, si) + 1).forEach(mk); } else delete f.gameClear; }
     powerUp(q.ch); G.UI.toast('跳到：' + q.title + (si >= 0 ? '・步驟 ' + (si + 1) : '・委託') + (T.route ? '　路線：' + ROUTE[T.route] : '') + (T.pow ? '　已補強度' : '')); }
   T.jump = jump;
+  const GDN = { 13: '北歐', 14: '對馬', 15: '吸血鬼', 16: '希臘' };
   /* r3.208.0：步驟名稱不再顯示程式用的類型代號（cut、goto…）：改成「類型中文＋內容」；沒寫說明的過場＝取第一句台詞或地點 */
   const STN = { talk: '對話', kill: '討伐', gather: '收集', cut: '過場', look: '調查', choice: '抉擇', goto: '前往', gate: '關卡', hold: '守住', idle: '等待', charm: '符咒', weapon: '武器' };
   function stepName(p) { const ty = STN[p.t] || '步驟', mp = p.map && G.D.scenes[p.map] && G.D.scenes[p.map].name, l0 = Array.isArray(p.lines) ? p.lines.find(l => l && l.text) : null, d = p.text || p.label || (l0 ? (l0.who ? (G.WN ? G.WN(l0) : l0.who) + '：' : '') + String(l0.text).slice(0, 16) + (l0.text.length > 16 ? '…' : '') : mp ? mp : ''); return '【' + ty + '】' + d + (mp && d !== mp && !p.text ? '（' + mp + '）' : ''); }
@@ -127,7 +133,8 @@
         const lab = (t, opts, cur, set) => { const y0 = u.y, lwid = 112 * G.FS(), n = opts.length, bw = Math.min(86 * G.FS(), (u.cw - lwid - (n - 1) * 4) / n); G.txt(t, u.cx + 2, y0 + u.RH / 2 + 1, 12, C.ink, 'left', G.FONT, 700); opts.forEach((o, k) => btn(u.cx + lwid + k * (bw + 4), y0 + 2, bw, u.RH - 4, o, () => set(k), cur === k ? 'on' : 'test')); u.y = y0 + u.RH + 4; };
         lab('之前的抉擇', ROUTE, T.route || 0, k => { T.route = k; }); lab('補上該章強度', ['不補', '補上'], T.pow ? 1 : 0, k => { T.pow = k; });
         u.text(['抉擇維持現在的樣子。', '影響人妖羈絆的抉擇都選偏妖怪那邊，其餘沒選過的填第一個選項。', '影響人妖羈絆的抉擇都選偏人類那邊，其餘沒選過的填第一個選項。', '偏妖怪＋向小雪坦白＋拒絕獻祭＋好感補到 2（心結的兩條支線在第 9、10 章，跳過那兩章就會算完成）。'][T.route || 0] + (T.pow ? '　補強度＝等級拉到該章水準、換一套該等級的裝備、熟練度與夥伴等級跟上。' : ''));
-        const y1 = u.y; G.txt('章節', u.cx + 2, y1 + u.RH / 2 + 1, 12, C.ink, 'left', G.FONT, 700); { const lwid = 46 * G.FS(), bw = (u.cw - lwid - 12 * 3) / 13; for (let c = 1; c <= 13; c++) btn(u.cx + lwid + (c - 1) * (bw + 3), y1 + 2, bw, u.RH - 4, c === 13 ? '外' : '' + c, () => { T.ch = c; T.q = null; }, T.ch === c ? 'on' : 'test'); } u.y = y1 + u.RH + 6;
+        u.text('章節（1～12＝本篇；北歐、對馬、吸血鬼、希臘＝外傳）');
+        u.grid(Array.from({ length: 16 }, (_, k) => k + 1), u.cols === 3 ? 8 : 6, (c, bx, by, bw) => btn(bx, by, bw, u.RH, GDN[c] || '第 ' + c + ' 章', () => { T.ch = c; T.q = null; }, T.ch === c ? 'on' : 'test'));   /* r3.423.0：外傳 13～16 都能跳 */
         const L = Qs.L.filter(q => q.ch === T.ch).sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0));
         for (const q of L) { const s = qs[q.id], st = s ? (s.done ? '已完成' : '進行中・第 ' + (s.s + 1) + ' 步') : '未接', open = T.q === q.id;
           row(u.cx, u.y, u.cw, u.RH, { tag: q.main ? '主線' : q.boss ? '頭目' : '支線', tagCol: q.main ? '#f3d98a' : q.boss ? '#f0a052' : '#86cf8f', tagFill: q.main, label: q.title, right: st + (open ? '　▲' : '　▼'), rightCol: s && !s.done ? '#ffd65a' : C.sub, kind: open ? 'on' : '', f: () => { T.q = open ? null : q.id; } }); u.y += u.RH + 4;
@@ -187,6 +194,11 @@
           ['鎌鼬之羽', () => { F().kamaFeather = 1; done('獲得 鎌鼬之羽'); }]];
         if (MG && MG.data) L2.push(['勾玉隨機 ×10', () => { const m = MG.data(); m.on = 1; for (let i = 0; i < 10; i++) MG.give(MG.rollGem(Math.max(1, d.lv)), true); done('勾玉 +10（玉匣）'); }],
           ['玉屑 +500・精煉材料各 +50', () => { const m = MG.data(); m.on = 1; m.dust = (m.dust || 0) + 500; for (const k of ['whet', 'marrow', 'fuse', 'wash', 'guard', 'incense', 'seal']) m.it[k] = (m.it[k] || 0) + 50; done('玉屑 +500、精煉材料各 +50'); }]);
+        if (ME && ME.make) { const own = () => { const S = new Set(); for (const it of d.bag.concat(Object.values(d.eq || {}))) if (it && it.uq) S.add(it.uq); return S; },
+            giveAll = re => { const o = own(); let n = 0, full = 0; for (const k of Object.keys(ME.UQ).filter(k => re.test(k))) { if (o.has(k)) continue; const it = ME.make(k, R().effLv ? R().effLv() : d.lv); if (it && R().addItem(it)) n++; else full++; } done('獲得 ' + n + ' 件' + (full ? '（背包滿，' + full + ' 件沒放進去）' : '')); };
+          L2.push(['外傳裝備全拿（北歐、吸血鬼、希臘）', () => giveAll(/^(gd|vp|ol)_/)], ['名物全拿（本篇）', () => giveAll(/^(?!(gd|vp|ol)_)/)]); }
+        if (G.ITEMS) L2.push(['外傳道具各 +10、貨幣各 +500', () => { for (const k in G.ITEMS.IT) G.ITEMS.add(k, 10); for (const k in G.ITEMS.CUR) d[k] = (d[k] || 0) + 500; done('道具各 +10；獵魔徽章、神諭石、英靈之證、妖玉 各 +500'); }]);
+        if (MG && MG.data) L2.push(['未淨化勾玉 +50', () => { const m = MG.data(); for (let k = 0; k < 50; k++) m.un.push(MG.rollGem(Math.max(1, d.lv))); done('未淨化勾玉 +50'); }], ['開啟砂狐鑑定', () => { MG.data().on = 1; done('砂狐可以鑑定了'); }]);
         if (ME && ME.make) L2.push(['名物 1 件（隨機）', () => { const ks = Object.keys(ME.UQ), it = ME.make(ks[Math.floor(Math.random() * ks.length)], d.lv); if (it && R().addItem(it)) done('獲得名物【' + R().name(it) + '】'); }]);
         if (Y && Y.gifts) L2.push(['妖怪村禮物各 +5', () => { const g = Y.gifts(); for (const k in Y.GIFT) g[k] = (g[k] || 0) + 5; done('每位頭目的禮物 +5'); }]);
         u.head('新系統道具'); u.grid(L2, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'n' + n));
@@ -241,15 +253,11 @@
         u.head('神諭之地記');
         B([['用目前進度寫一冊（不轉生）', () => { S0.rb = Object.assign({ n: 0, pb: {}, hist: [] }, S0.rb || {}); S0.rb.last = G.BOOK.snap(); done('任務 › 神諭之地記'); }, 'save', 'bk1'],
           ['清掉神諭之地記', () => { if (S0.rb) delete S0.rb.last; done('已清掉'); }, 'save', 'bk0']]);
-        u.head('勾玉（砂狐）');
-        B([['未淨化勾玉 +50', () => { const m = MG.data(); for (let k = 0; k < 50; k++) m.un.push(MG.rollGem(Math.max(1, R().d().lv))); done('未淨化勾玉 +50'); }],
-          ['開啟砂狐鑑定', () => { MG.data().on = 1; done('砂狐可以鑑定了'); }],
-          ['打開珍品屋（砂狐）', () => { M.close(); G.SHOP.open('curio_city', { name: '砂狐', pid: 'sagitsune' }); }]]);
-        u.head('第 10～12 章新劇情');
-        B([['妖怪村防守戰', () => jq('c10_def')], ['神社防守戰', () => jq('c11_def')], ['第 12 章：道摩', () => jq('c12_m4')], ['第 12 章：大禍津日', () => jq('c12_m5')],
-          ['傳聞提示重新問', () => { f.rum = {}; done('回兩岸城或神社，夥伴會再說一次'); }]]);
-        u.head('神社內殿');
-        B([['傳送：內殿', () => go('hub_shrine_inner')], ['傳送：神社', () => go('hub_shrine')]]); } },
+        u.head('外傳（跳到開頭；完整任務列表在上面的章節選單）');
+        B([['北歐・開頭', () => jq('gd_m1'), 'save', 'xg1'], ['對馬・開頭', () => jq('ts_m1'), 'save', 'xg2'], ['吸血鬼・開頭', () => jq('vp_p1'), 'save', 'xg3'], ['希臘・開頭', () => jq('ol_m1'), 'save', 'xg4']]);
+        u.head('其他');
+        B([['打開珍品屋（砂狐）', () => { M.close(); G.SHOP.open('curio_city', { name: '砂狐', pid: 'sagitsune' }); }], ['傳聞提示重新問', () => { f.rum = {}; done('回兩岸城或神社，夥伴會再說一次'); }],
+          ['傳送：神社內殿', () => go('hub_shrine_inner')]]); } },
   ];
   /* r3.306.0：新分頁＝舊頁依序接起來；ID＝編號工具（202_ids 提供） */
   const IDP = k => ({ draw(u) { const I = G.ID; if (I && I.page) I.page(k, u, btn); } });
