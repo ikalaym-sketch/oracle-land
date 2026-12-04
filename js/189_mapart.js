@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.408.0  (2026-12-01)　道摩記憶殘頁：上方加紫色光球，靠近變亮
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
  * 舊版    : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
  * 舊版    : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
@@ -99,7 +100,7 @@
   /* ---------- 7. r3.276.2：物件效果（圖上不畫，程式加） ----------
    * 殘頁：暗紫光＋浮動；測量樁：布條擺動（整根輕晃）；燈籠：暖光；紙人灰燼：火星；熊靈 55%＋淡藍光＋雪花；身影 60%＋黑煙；
    * 真鳥居：右下月影；假鳥居（137 的 obj_torii_small_b，在 W_R03_07 換成新圖）：橫樑淡藍狐火。 */
-  const FX = { obj_doma_page: { float: 1, glow: '150,90,220' }, obj_survey_stake: { sway: 1 }, obj_banquet_lantern: { lamp: 0.76 }, obj_fest_lantern: { lamp: 0.84 },
+  const FX = { obj_doma_page: { float: 1, glow: '150,90,220', orb: 1 }, obj_survey_stake: { sway: 1 }, obj_banquet_lantern: { lamp: 0.76 }, obj_fest_lantern: { lamp: 0.84 },
     obj_paper_doll_ash: { ember: 1 }, obj_bear_spirit: { a: 0.55, glow: '160,210,255', snow: 1 }, obj_sword_shadow: { a: 0.6, smoke: 1 }, obj_torii_true: { moon: 1 }, obj_torii_fake: { fox: 1 } };
   const SIL = {}; function sil(i, k) { if (SIL[k]) return SIL[k]; const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0a0c18'; x.fillRect(0, 0, c.width, c.height); return SIL[k] = c; }
   const glowAt = (c, x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill(); };
@@ -117,6 +118,11 @@
     if (o.fox) { c.globalCompositeOperation = 'lighter'; for (let q = 0; q < 6; q++) { const px = x - w * 0.4 + (q + 0.5) * w * 0.8 / 6 + Math.sin(t / 13 + q) * 3, py = y - h * 0.97 - Math.abs(Math.sin(t / 17 + q * 1.7)) * h * 0.05; glowAt(c, px, py, h * 0.05, '140,210,255', 0.55); } c.globalCompositeOperation = 'source-over'; }
     if (o.ember) { c.globalCompositeOperation = 'lighter'; for (let q = 0; q < 4; q++) { const u = ((t / 40 + q * 0.27) % 1), px = x + Math.sin(q * 2.3 + t / 30) * w * 0.3, py = y - h * 0.3 - u * h * 0.9; glowAt(c, px, py, 3 * Sd(y), '255,140,40', 0.9 * (1 - u)); } c.globalCompositeOperation = 'source-over'; }
     if (o.snow) { for (let q = 0; q < 7; q++) { const u = ((t / 160 + q / 7) % 1), px = x + Math.sin(q * 1.9) * w * 0.55 + Math.sin(t / 40 + q) * 6, py = y - h * 1.05 + u * h; c.fillStyle = `rgba(255,255,255,${0.8 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(px, py, 1.8 * Sd(y), 0, 6.283); c.fill(); } }
+    if (o.orb) {   /* r3.408.0：殘頁上方的紫色光球（暗地上也找得到），主角靠近時變亮 */
+      const dd = Math.hypot(G.H.x - x, G.H.y - y), near = Math.max(0, Math.min(1, 1 - (dd - HH() * 1.2) / (HH() * 3))), bob = Math.sin(t / 25) * 5 * Sd(y), ox = x, oy = y - fl - h - HH() * Sd(y) * 0.35 + bob, r0 = HH() * Sd(y) * (0.11 + 0.03 * near), pul = 0.85 + 0.15 * Math.sin(t / 11);
+      c.globalCompositeOperation = 'lighter'; glowAt(c, ox, oy, r0 * 5.5, '150,90,230', (0.22 + 0.3 * near) * pul * fade); glowAt(c, ox, oy, r0 * 2.2, '190,140,255', (0.5 + 0.35 * near) * pul * fade); glowAt(c, ox, oy, r0, '245,230,255', 0.95 * fade);
+      for (let q = 0; q < 4; q++) { const a = t / 30 + q * 1.57, px = ox + Math.cos(a) * r0 * 2.6, py = oy + Math.sin(a) * r0 * 1.1; glowAt(c, px, py, r0 * 0.45, '200,160,255', 0.6 * fade); }
+      c.globalCompositeOperation = 'source-over'; }
     if (o.smoke) { for (let q = 0; q < 6; q++) { const u = ((t / 90 + q / 6) % 1), px = x + Math.sin(q * 2.1) * w * 0.35, py = y - h * (0.15 + u * 0.9); c.fillStyle = `rgba(20,18,24,${0.28 * Math.sin(u * Math.PI)})`; c.beginPath(); c.arc(px, py, (6 + u * 12) * Sd(y), 0, 6.283); c.fill(); } }
     c.restore(); }
   const dN3 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n.objd || n.objd.slice(0, 4) !== 'img:') return dN3.apply(this, arguments);
