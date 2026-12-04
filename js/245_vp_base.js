@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/245_vp_base.js
- * 版本    : r3.391.0  (2026-12-04)　新增：外傳二「戰慄的血腥魔物」素材接入（第 22～24 批）——地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
+ * 版本    : r3.392.0  (2026-12-04)　居民依劇情進度出現（船長、水手、獵人）；劇情步驟與獵人戰線時不自動出怪
+ * 舊版    : r3.391.0  (2026-12-04)　新增：外傳二「戰慄的血腥魔物」素材接入（第 22～24 批）——地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 說明    : 一、地圖：E01 無名之島、E02 聖露西亞港、E03 霍爾頓村、E04 黑松林、E05 瓦拉克古堡前庭、E06 王座廳（world.json；陸路出口互通）。
  *               圖層（a/vp/layers.json）：E05 四座石像鬼（依 y 排序，G.VP.hide('E05','gargoyle_1') 可藏起）；
  *               E06 兩盞吊燈（地影畫在地板、燈體畫在角色上方）。
@@ -21,7 +22,7 @@
   const drawL = l => { const im = img(l.img); if (im) ctx.drawImage(im, l.pos[0] - l.anc[0], l.pos[1] - l.anc[1], l.size[0], l.size[1]); };
   (function hkO() { const O = G.OCC; if (!O || !O.add) return setTimeout(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); for (const l of lay('perched_statue').concat(lay('ground_prop'))) L.push({ y: l.pos[1], oc: { fn: () => drawL(l) } });
-      if (SC.id === 'E02') for (const r of RES) if (r.u) L.push({ y: r.y, oc: { fn: () => drawRes(r) } }); }; })();
+      if (SC.id === 'E02') for (const r of RES) if (r.u && resOk(r.key)) L.push({ y: r.y, oc: { fn: () => drawRes(r) } }); }; })();
   const dl0 = G.drawLoot; G.drawLoot = function () { for (const l of lay('floor_shadow')) drawL(l); return dl0.apply(this, arguments); };
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); for (const l of lay('overhead_prop')) drawL(l); return r; };
 
@@ -40,6 +41,10 @@
     ['n_ep_hunter_m', '亞瑟', [440, 452], 1, null, ['城堡的門，晚上會自己開。……那不是邀請。'], ['聖水快用完了。修女說明天才做得好。', '港口的孩子問我能不能學鞭子。我說，先學會跑。', '村子和森林，還有漏網的。我們輪流去巡。']],
     ['n_ep_hunter_f', '塞拉', [500, 462], -1, null, ['修女的藥草很好。……可惜治不了被咬的人。'], ['難得可以坐下來。……腳好痠。', '賣花的女孩，每次都多送我一朵。我也不知道為什麼。', '古堡那邊，每天晚上都要去一次。……那裡最多。']]];
   const RES = []; let resFor = null, talkN = 0;
+  /* r3.392.0：居民依進度出現——船長與兩位水手 vp_wreck 後才在港口；獵人 vp_hunter 後（村莊、森林那段）與 vp_end 後；劇情步驟正用到的人物（任務 NPC）先藏起 */
+  const Q = () => G.QST, qBusyU = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && s.u === u; })); };
+  const qBusyMap = map => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && q.id.startsWith('vp_'); })); };
+  function resOk(key) { const f = F(); if (qBusyU('E02', key)) return false; if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
   function setupRes() { RES.length = 0; resFor = SC.id; const N = SC.def.nodes || {};
     for (const [u, nm, at, face, sp, pre, post] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 80)) || p0;
       const r = { u: null, key: u, nm, x: p[0], y: p[1], face: face || 1, sp, pre, post, ph: Math.random() * 4000, t0: G.t };
@@ -51,7 +56,7 @@
     A.draw(u, fr, r.x, r.y, s, r.face < 0, 1); }
   setInterval(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (resFor !== 'E02' && !SC.trans) setupRes();
       const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return;
-      for (const r of RES) { const id = 'vpres_' + r.key; if (HB.marks.some(m => m.id === id)) continue;
+      for (const r of RES) { const id = 'vpres_' + r.key, ok = resOk(r.key), has = HB.marks.some(m => m.id === id); if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
         HB.marks.push({ id, x: r.x, y: r.y - 4, label: r.nm, kind: 'talk', main: false, run: () => { const L = end() ? r.post : r.pre, t = L[(talkN++) % L.length]; G.DLG.start([say(r.nm, t, r.key.slice(2))]); } }); } } catch (x) {} }, 700);
 
   /* ============================ 魔物 ============================ */
@@ -60,6 +65,7 @@
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); const L = FOES[id]; if (!L) return;
     G.ASSET.enemies(L.concat([ELITE[id]]));
     G.STORY.later(60, () => { if (SC.id !== id) return; const t0 = G.t; const wait = () => { if (SC.id !== id) return; if (!L.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait);
+        if (qBusyMap(id) || (G.VPH && G.VPH.line(id))) return;   /* r3.392.0：劇情步驟、獵人戰線時不自動出怪 */
         const def = SC.def; def.foes = L; def.safe = false; def.spawn = [3, 5]; SC.autoSpawn();
         if (Math.random() < 0.35 && G.enemyUnit(ELITE[id])) { const c = def.nodes.center, e = G.spawnOni(c[0] + 200, c[1], 30, def.lv || 106, ELITE[id]); if (e) { e.elite = ELITE[id] === 'vp_bride' ? '吸血鬼新娘' : '狼人首領'; e.hp = e.hpMax = e.hpMax * 3; e.ratio *= 1.0; } } };
       wait(); }); };
@@ -69,5 +75,5 @@
   /* 半身像名稱 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return setTimeout(bn, 60); Object.assign(D.BN, { '伊莎貝拉': 'ep_isabella', '埃里克': 'ep_erik', '馬可': 'ep_marco', '范・德・梅爾': 'ep_vandermeer', '衛兵隊長': 'ep_guard', '老漁夫': 'ep_fisher',
       '修女': 'ep_nun', '賣花少女': 'ep_flower', '酒館老闆': 'ep_tavern', '亞瑟': 'ep_hunter_m', '塞拉': 'ep_hunter_f' }); })();
-  G.VP = { L: () => LAY, hide: (m, id) => { HID[m + ':' + id] = 1; }, show: (m, id) => { delete HID[m + ':' + id]; }, RES, FOES };
+  G.VP = { L: () => LAY, hide: (m, id) => { HID[m + ':' + id] = 1; }, show: (m, id) => { delete HID[m + ':' + id]; }, RES, FOES, ELITE, qBusyMap };
 })();
