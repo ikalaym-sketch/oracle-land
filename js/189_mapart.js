@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.408.0  (2026-12-01)　道摩記憶殘頁：上方加紫色光球，靠近變亮
+ * Version : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
+ * 舊版    : r3.408.0  (2026-12-01)　道摩記憶殘頁：上方加紫色光球，靠近變亮
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
  * 舊版    : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
@@ -44,7 +45,7 @@
   /* 畫的位置偏移（調查點不動）：渡口的船頭畫在橋下的水面上 */
   const OFF = { '渡口的船頭': [-6, 122] };
   const dN = G.drawNpc; G.drawNpc = function (n) { const L = n && n.m && n.m.label;
-    if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y); c.save(); c.translate(0, -dy); try { return dN.apply(this, arguments); } finally { c.restore(); } }
+    if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y); c.save(); c.translate(0, -dy); try { return dN.apply(this, arguments); } finally { c.restore(); if (n._otop) n._top -= dy; } }
     const r = dN.apply(this, arguments);
     if (L && DOLL[L] && n.objd && c7()) { const [ox, hp] = DOLL[L]; drawAt('obj_paper_doll_on', n.x + ox * HH() * Sd(n.y), n.y, hp, Math.min(1, (n.t || 0) / 15)); }
     if (n && n._ash) { const [ox, hp] = DOLL[n._ash] || [0, 0.6]; drawAt('obj_paper_doll_ash', n.x + ox * HH() * Sd(n.y), n.y, hp, 1); }
@@ -107,7 +108,7 @@
   function drawFx(n, k, o) { const i = img(k); if (!i) return; const c = G.ctx, s = HH() * Sd(n.y) / 256, w = i.naturalWidth * s, h = i.naturalHeight * s, t = G.t || 0, fade = Math.min(1, (n.t || 0) / 15);
     let x = n.x, y = n.y; const fl = o.float ? (6 + Math.sin(t / 22) * 4) * Sd(n.y) : 0;
     c.save();
-    if (!o.a && !o.float) { c.fillStyle = 'rgba(20,14,8,.22)'; c.beginPath(); c.ellipse(x, y, w * 0.42, HH() * Sd(y) * 0.07, 0, 0, 6.283); c.fill(); }
+    n._top = y - fl - h - (o.orb ? HH() * Sd(y) * 0.5 : 0); n._otop = 1;   /* r3.409.0：不畫影子；名牌貼著物件頂端（殘頁在光球上方） */
     if (o.moon) { c.globalAlpha = 0.26 * fade; c.translate(x, y); c.transform(1, 0, -1.1, -0.32, 0, 0); c.drawImage(sil(i, k), -w / 2, -h, w, h); c.setTransform(1, 0, 0, 1, 0, 0); c.restore(); c.save(); x = n.x; }   /* 月影往右下斜倒 */
     if (o.glow) { c.globalCompositeOperation = 'lighter'; glowAt(c, x, y - fl - h * 0.5, Math.max(w, h) * 0.75, o.glow, (o.a ? 0.18 : 0.32) * fade * (0.85 + 0.15 * Math.sin(t / 18))); c.globalCompositeOperation = 'source-over'; }
     c.globalAlpha = (o.a || 1) * fade;
@@ -128,7 +129,7 @@
   const dN3 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n.objd || n.objd.slice(0, 4) !== 'img:') return dN3.apply(this, arguments);
     let k = n.objd.slice(4); if (k === 'obj_torii_small_b' && SC.id === 'W_R03_07') k = 'obj_torii_fake'; const o = FX[k];
     if (!o) return dN3.apply(this, arguments); n.t = (n.t || 0) + 1; const L = n.m && n.m.label, lf = L && LIFT[L] ? LIFT[L] * HH() * Sd(n.y) : 0;
-    if (lf) { G.ctx.save(); G.ctx.translate(0, -lf); } try { drawFx(n, k, o); } finally { if (lf) G.ctx.restore(); } };
+    if (lf) { G.ctx.save(); G.ctx.translate(0, -lf); } try { drawFx(n, k, o); } finally { if (lf) { G.ctx.restore(); n._top -= lf; } } };
   /* 避難期間砂狐也搬到神社（勾玉研究不中斷） */
   (function hkA() { const A = G.AMB; if (!A || !A.enter || !G.NPCD || !G.NPCD.CAST) return setTimeout(hkA, 80); const e0 = A.enter;
     A.enter = function (id) { try { if (id === 'hub_shrine' && SC.id === id) maskSet(refugeNow()); } catch (e) {} const C = G.NPCD.CAST, keep = C[id]; if (id !== 'hub_shrine' || !refugeNow() || !keep) return e0.apply(this, arguments);

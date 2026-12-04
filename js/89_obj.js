@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
+ * Version : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
+ * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.266.0  (2026-11-30)　調查物件圖片載入失敗時重試（舊灶等首次失敗後一直空白）；灶類載入中先畫灶形替代
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
  * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：物件對應先問 G.OBJX（137_props：封印門、地區告示牌）；門 1.3／告示牌 0.85 個主角高；紙燈籠先畫熄燈；物件消失時呼叫 G.OBJGONE
@@ -64,7 +65,7 @@
     [/燒焦的告示/, 'obj_paper_pile'], [/被翻過的米缸|井邊/, 'obj_bucket'], [/符紙/, 'obj_talisman_black'], [/餘燼/, 'obj_ash_trough'], [/灶房後/, 'obj_ash_trough_b'],
     [/河邊石頭|回音石|溪邊/, 'obj_bluestone'], [/小橋下|吊橋邊|棧道口/, 'obj_rope_post'], [/稻架下|蘆葦叢/, 'obj_lumber_b'], [/田埂|礁石間/, 'obj_stone_shard_b'], [/雷石堆/, 'obj_thunder_stone'],
     [/坑道口/, 'obj_crate_fallen'], [/晾衣竿下/, 'obj_veil'], [/崖邊石碑/, 'obj_stone_shard'], [/倒塌的茶屋/, 'obj_shed_collapsed'], [/蛛網下|粗蛛絲/, 'obj_silk_thread'],
-    [/船骸旁/, 'pr:pr_ev:broken_wheel_static'], [/石室角落/, 'obj_relic_box'], [/竹林口/, 'obj_bamboo_dry'], [/倒下的籬笆/, 'pr:pr_nav:break_village_bamboo_fence_broken'],
+    [/船骸旁/, 'obj_sea_chest'], [/石室角落/, 'obj_relic_box'], [/竹林口/, 'obj_bamboo_dry'], [/倒下的籬笆/, 'pr:pr_nav:break_village_bamboo_fence_broken'],
     [/雨廊布街|染坊後院/, 'pr:pr_deco:goods_cloth_static'], [/河邊晒場/, 'pr:pr_deco:rolled_mat_static'], [/驛站馬廄/, 'pr:pr_deco:feed_bowl_static'],
     [/枯樹下/, 'pr:pr_volcano:break_volcano_dead_wood_intact'], [/冥燈旁/, 'pr:pr_izumo:break_izumo_stone_lantern_intact'], [/杉並木下/, 'obj_lumber']];
   const OBJ = [[/枯竹/, 'obj_bamboo_dry'], [/青石/, 'obj_bluestone'], [/退熱草|安神香/, 'obj_herb_pack'], [/止血藤/, 'obj_herb_pack_b'], [/斷橋/, 'obj_rope_post'], [/黑符/, 'obj_talisman_black'],
@@ -92,17 +93,17 @@
   const PRH = 0.42, prLoad = {}, PRK = { sign_village_idle: 0.8, break_izumo_stone_lantern_intact: 0.7, break_volcano_dead_wood_intact: 0.6, break_village_bamboo_fence_broken: 0.45 };
   function drawPr(n) { const [, pk, nm2] = n.objd.split(':'), U = G.ANIM.get(pk); if (!U) { if (!prLoad[pk]) { prLoad[pk] = 1; try { const q = G.ANIM.load(pk); if (q && q.catch) q.catch(() => { prLoad[pk] = 0; }); } catch (x) { prLoad[pk] = 0; } } return; }
     const r = (U.act && U.act[nm2]) || (U.fx && U.fx[nm2]); if (!r) return; const f = r.f[0], s = S(n.y), sc = HH() * s * (PRK[nm2] || (/^door_/.test(nm2) ? 1.3 : /^sign_/.test(nm2) ? 0.85 : PRH)) / f[3];
-    ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.22)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, f[2] * sc * 0.45, HH() * s * 0.07, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    n._top = n.y - f[3] * sc; n._otop = 1;   /* r3.409.0：不畫地面影子；名牌貼著物件頂端 */
     G.ANIM.draw(U, f, n.x, n.y, sc, false, Math.min(1, n.t / 15)); }
   const IMGS = {};
   function drawImg(n) { const k = n.objd.slice(4); let im = IMGS[k]; if (!im) { im = IMGS[k] = new Image(); im._try = (im._try || 0) + 1; im.onerror = () => { const t = im._try; if (t < 4) setTimeout(() => { if (IMGS[k] === im) { delete IMGS[k]; IMGS['_t' + k] = t; } }, 1500 * t); }; im.src = 'a/p/objs/' + k + '.webp?v=' + G.VER + (IMGS['_t' + k] ? '&r=' + IMGS['_t' + k] : ''); if (IMGS['_t' + k]) im._try = IMGS['_t' + k] + 1; }   /* r3.266.0：第一次載入失敗會隔一下重試（最多 3 次），原本失敗後永遠空白 */
     if (!im.complete || !im.naturalWidth) { if (n.objd && /hearth|stove|灶/.test(k)) { ctx.save(); ctx.fillStyle = 'rgba(60,44,34,.85)'; const s = HH() * S(n.y) * 0.5; G.rr(n.x - s * 0.6, n.y - s, s * 1.2, s, 4); ctx.fill(); ctx.restore(); } return; }
     const sc = HH() * S(n.y) / 256, w = im.naturalWidth * sc, h = im.naturalHeight * sc;
-    ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.22)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, w * 0.42, HH() * S(n.y) * 0.07, 0, 0, 6.283); ctx.fill();
+    ctx.save(); n._top = n.y - h; n._otop = 1;   /* r3.409.0：不畫影子 */
     ctx.globalAlpha = Math.min(1, n.t / 15); ctx.drawImage(im, n.x - w / 2, n.y - h, w, h); ctx.restore(); }
   const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.objd) return dN.apply(this, arguments); if (/^img:/.test(n.objd)) { n.t++; return drawImg(n); } if (/^pr:/.test(n.objd)) { n.t++; return drawPr(n); } if (!VX.draw2) return; n.t++;
     const R = VX.frames2 && VX.frames2(n.objd) ? 1 : 0; if (!R) return; const u = G.ANIM.get('x2_obj'), f = u && u.fx[n.objd] && u.fx[n.objd].f[0], mx = f ? Math.max(f[2], f[3]) / (u.pph || 160) : 0.3, k = Math.max(1, 0.34 / mx);
-    ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.22)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, HH() * S(n.y) * Math.min(0.6, mx * k * 0.5), HH() * S(n.y) * 0.08, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    if (f) { n._top = n.y - f[3] * k * HH() * S(n.y) / (u.pph || 160); n._otop = 1; }   /* r3.409.0：不畫影子；名牌貼著物件頂端 */
     VX.draw2(ctx, n.objd, 0, n.x, n.y, k, { a: Math.min(1, n.t / 15) });
     };   // r3.104.2：拿掉物件上方一閃一閃的亮點
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (++tk % 20 === 0) try { sync(); } catch (e) { console.warn('obj', e); } };
