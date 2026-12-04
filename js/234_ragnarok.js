@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 版本    : r3.434.0  (2026-12-05)　最終戰三位女神出場位置錯開
+ * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.381.0  (2026-12-04)　新增：諸神黃昏（外傳後大型事件，依 2026-12-04_0909_RAGNAROK_PLAN_v1）
  * 說明    : 觸發：外傳通關（gd_end）＋英靈之證累計取得 200 以上 → 神社下雪（全地圖雪景，到決戰結束才停）。
  *           rg_m1 預兆（神社聽孫六）→ rg_m1a 守神社／rg_m1b 守港口（順序自由）→ rg_m2 渡鴉福金傳話（妖氣之縫直通奧丁大廳）
@@ -71,7 +72,8 @@
   /* ============================ 第 5 段：最終決戰 ============================ */
   const NORN = ['urd', 'ver', 'sku'], NA = { urd: '兀兒德', ver: '薇兒丹蒂', sku: '詩蔻蒂' }; let FB = null;
   function allyKeep() { if (!FB || SC.id !== 'G13') return; for (const id of NORN) { const a = FB.al[id]; if (a && B.allies.includes(a)) continue; if (a && !FB.dt[id]) { FB.dt[id] = G.t; continue; }
-      if (!a || G.t - FB.dt[id] > 1200) { FB.dt[id] = 0; const enc = B.allyStart('gdn_' + id, { x: H.x - HH() * (1 + NORN.indexOf(id) * 0.6), y: H.y + (NORN.indexOf(id) - 1) * 24, hpk: 2.2, name: NA[id] }); FB.al[id] = enc; } } }
+      if (!a || G.t - FB.dt[id] > 1200) { FB.dt[id] = 0; const i = NORN.indexOf(id), sd = H.x < 500 ? 1 : -1, p0 = [H.x + sd * HH() * (0.9 + i * 0.75), H.y + (i - 1) * 46], p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 120)) || p0;   /* r3.434.0：三位女神錯開（原本靠左邊緣會疊在一起） */
+        const enc = B.allyStart('gdn_' + id, { x: p[0], y: p[1], hpk: 2.2, name: NA[id] }); FB.al[id] = enc; } } }
   setInterval(() => { try { allyKeep(); } catch (x) {} }, 500);
   function bossFight(id, post, after) { const D = B.DEF[id]; Promise.resolve(B.load(id)).then(() => G.ASSET.enemies(D.foes || [])).then(() => { if (SC.id !== 'G13' || !FB) return; const c = SC.def.nodes.center;
       const enc = B.start(id, { x: c[0] + 160, y: c[1], lv: (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 4, sub: '諸神黃昏', onWin: () => G.STORY.later(40, after) }); if (enc && post) post(enc); }); }
