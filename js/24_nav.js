@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
+ * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.305.1  (2026-12-01)　封印門關著時，任務欄寫出還缺的主線
  * 舊版    : r3.277.1  (2026-12-01)　調查範圍縮小、跟著景深
  * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：場景可標記不放祈願石
@@ -44,7 +45,7 @@
   /* 畫一個 P7 物件：k＝動作名，h＝指定高度（0＝依素材規格），陰影層自動找 */
   function drawProp(u, k, x, y, h, alpha) { const rec = u.act[k]; if (!rec) return; const f = rec.f[0], s = SC.depth(y), sc = h ? h * s / f[3] : K * s;
     const sk = k.replace(/_(idle|intact|broken|closed|open|locked|disabled|static)$/, '_shadow'), sh = u.act[sk];
-    if (sh && sk !== k) { const g = sh.f[0]; G.ANIM.draw(u, g, x, y + 2 * s, sc, false, 0.85); } else { ctx.fillStyle = 'rgba(30,20,10,.28)'; ctx.beginPath(); ctx.ellipse(x, y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); ctx.fill(); }
+    /* r3.411.0：傳點、祈願石等不再畫地面影子 */
     G.ANIM.draw(u, f, x, y, sc, false, alpha === undefined ? 1 : alpha); return f[3] * sc; }
   /* ---------- 出入口 ---------- */
   SC.drawExits = function () { const Z = this.view().Z, rg = REG(), u = unit(rg === 'village' ? 'pr_shrine' : 'pr_' + rg), wk = 'warp_' + (rg === 'village' ? 'shrine' : rg) + '_disabled';   // 村莊款傳送陣像車輪 → 用神社款
@@ -101,7 +102,7 @@
   const homeHere = () => !!(G.HUB && G.HUB.stoneHere && G.HUB.stoneHere(SC.id));
   function saveStone(u, k, x, y) { if (G.D.scenes[SC.id] && G.D.scenes[SC.id].noSave) return;   /* r3.202.0：場景可標記不放祈願石（神社內殿） */ add({ nav: 1, u, k, x, y, save: 1, get label() { return homeHere() ? '祈願・歸城' : '祈願'; },
     run: () => { if (!homeHere()) { pray(); G.DLG.start([{ who: '', text: PRAY }]); return; }
-      G.DLG.start([{ choice: [{ label: '祈願', then: [{ do: pray }, { who: '', text: PRAY }] }, { label: '回兩岸城', then: [{ do: () => G.HUB.goCity() }] }].concat(G.FORGE ? G.FORGE.stoneCh() : [], [{ label: '離開', then: [] }]) }]); } }); }
+      G.DLG.start([{ choice: [{ label: '祈願', then: [{ do: pray }, { who: '', text: PRAY }] }, { label: '回兩岸城', then: [{ do: () => G.HUB.goCityAt ? G.HUB.goCityAt('shrine') : G.HUB.goCity() }] }].concat(G.FORGE ? G.FORGE.stoneCh() : [], [{ label: '離開', then: [] }]) }]); } }); }
   // 固定位置：依地圖 id 取種子；從入口附近往內找「路邊」點，避開出口、NPC 站位與主角
   // 路邊點：有遮罩用 snap('edge')；舊版多邊形地圖（第一章）沿垂直方向找到可走區邊界，再往內退 14px
   // 必須整個底座都在可走範圍內（不是只出現在畫面上）：遮罩地圖取離邊 3～6 格（12～24px），多邊形地圖往內退 24px；

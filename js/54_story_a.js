@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.410.0  (2026-12-01)　兩岸城：安神香調查點移開，不再和蘋果糖名牌重疊
+ * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * 舊版    : r3.410.0  (2026-12-01)　兩岸城：安神香調查點移開，不再和蘋果糖名牌重疊
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.282.0  (2026-12-01)　道摩的符改「器棲山社。星散十二，次第拾之。」
@@ -122,7 +123,7 @@
           { label: '將計就計，跟蹤她', v: 'follow', lines: [say('kuzuha', '我用狐火在她身上做了記號。今晚，她會回到主人那裡。'), say('fox_elder', '……老身就信你們一次。')] }] }] });
   Q.add({ id: 'c3_m3', ch: 3, main: true, after: 'c3_m2', title: '契約鳥居', desc: '找出藏著真新娘的鳥居。', reward: { exp: 220, gold: 140 },
     steps: [{ t: 'cut', map: 'W_R03_05', lines: () => C('c3_bride') === 'follow' ? [say('kuzuha', '式神進了狐社……她在鳥居後面燒了一張符。'), say('soma', '（燒剩的符紙上寫著：「器棲山社。星散十二，次第拾之。」）'), ...雪('……這是寫給誰的？'), say('kuzuha', '給她的主人。道摩。')] : [say('kuzuha', '式神逃進狐社就不見了。只留下一股墨味。'), ...丸('往鳥居坂去了。')] },
-      { t: 'kill', map: 'Q_night_rice', at: 'center', n: 5, foes: ['kitsunebi', 'yokyubi'], elite: '式神的護衛', text: '夜裡到月下金稻田，截下式神的護衛' },
+      { t: 'kill', map: 'Q_night_rice', at: 'center', n: 5, foes: ['shikigami_doll', 'shikigami'], elite: '式神的護衛', text: '夜裡到月下金稻田，截下式神的護衛' },
       { t: 'gather', map: 'W_R03_07', text: '從鳥居中找出真的三座', spots: [{ at: 'west_arrival', dx: 160, label: '鳥居（一）' }, { at: 'center', label: '鳥居（二）' }, { at: 'east_arrival', dx: -160, label: '鳥居（三）' }] }] });
   Q.add({ id: 'c3_m4', ch: 3, main: true, after: 'c3_m3', title: '九尾的考驗', desc: '鳥居深處，九尾在等。', reward: { exp: 100 },
     steps: [{ t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '在鳥居前與狐族長者會合', lines: [say('fox_elder', '真新娘就在裡面。可是守門的，是我族的老祖宗——九尾大人。'), say('fox_elder', '九尾大人不相信人類。要過去……就得讓她看看你的本事。'), say('kuzuha', '我跟你一起去。這是我族的事。')] }],

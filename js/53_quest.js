@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
+ * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
@@ -76,7 +77,7 @@
   function finish(q) { const s = st(q.id); s.done = 1; s.t = Date.now(); G.SAVE.markDirty(); G.SAVE.flush();
     const rw = reward(q); if (q.silent && q.postBoss) { if (rw) G.UI.toast(rw); } else G.UI.banner((q.main ? '主線完成　' : '任務完成　') + q.title, rw); q.done && q.done(); refresh(); }   // r3.263.0：後日談結束不跳「主線完成」（接著是封印檢查與「第X章 完」）
   function next(q) { const s = st(q.id); s.s++; while (s.s < q.steps.length && q.steps[s.s].skip && q.steps[s.s].skip()) s.s++; s.k = 0;   // r3.130.0：步驟可設 skip()（跨章抉擇省略）
-    G.SAVE.markDirty(); if (s.s >= q.steps.length) finish(q); else { enterStep(q); refresh(); } }
+    G.SAVE.markDirty(); if (s.s >= q.steps.length) finish(q); else { enterStep(q); refresh(); if (G.QFLOW) G.QFLOW(q); } }   /* r3.411.0：下一步在別張圖 → 問要不要直接前往（260） */
   Q.next = id => { const q = Q.by[id]; if (q && Q.active(id)) next(q); };
   const cur = q => { const s = st(q.id); return s && !s.done ? q.steps[s.s] : null; };
   Q.cur = id => cur(Q.by[id]);

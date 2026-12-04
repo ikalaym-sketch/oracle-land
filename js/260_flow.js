@@ -1,0 +1,34 @@
+/* ==========================================================================
+ * 檔案    : js/260_flow.js
+ * 版本    : r3.411.0  (2026-12-04)　新增：任務動線——下一步在別張圖時直接問要不要前往；回城落點（祈願歸城＝往神社出入口右側、合戰結束＝時雨旁邊）
+ * 說明    : 一、任務步驟完成後，下一步在別張圖，而且目前不在該章的地圖上（夜間／外出地圖、祕境、兩岸城、合戰）：
+ *               對話框「（下一步：…）」＋「前往〇〇（地名）／先留下」；選前往直接送到下一步的位置旁。章節地圖之間照舊自己走過去。
+ *           二、HUB.goCityAt(kind)：'shrine'＝兩岸城往神社的出入口右側；'shigure'＝傳送役・時雨旁邊（找不到就同 shrine）。
+ * 依賴    : 53_quest（Q.cur、next → G.QFLOW）、52_hub／65_maps（chOf、goCity、SC.enter 的城南落點 keep）、24_nav（回兩岸城）、93_kassen（結算回城）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const SC = G.SC, H = G.H, Q = G.QST, HUB = G.HUB; if (!Q || !HUB) return;
+  const nar = t => ({ who: '', text: t });
+  const nm = id => (G.D.scenes[id] || {}).name || id;
+  /* ---------- 二、回城落點 ---------- */
+  const SHRINE_AT = () => { const n = ((G.D.scenes.hub_city || {}).nodes || {}).gate || [810, 262]; return [n[0] + 120, n[1] + 100]; };
+  let after = null;
+  HUB.goCityAt = kind => { after = kind; SC.trans = { t: 0, to: 'hub_city', at: kind === 'shigure' ? [175, 652] : SHRINE_AT(), keep: 1 }; };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (id === 'hub_city' && after) { const k = after; after = null;
+      const fix = n => { if (SC.id !== 'hub_city') return; let p = null; if (k === 'shigure') { const o = (G.NPC || []).find(q => q && q.name && /時雨/.test(q.name)); if (o) p = [o.x + 75, o.y + 6]; else if (n < 15) return G.STORY.later(10, () => fix(n + 1)); }
+        if (!p && k !== 'shigure') return; if (!p) p = SHRINE_AT(); const q = SC.snap ? SC.snap(p[0], p[1], 'walk', 120) : null; if (q) p = q; H.x = p[0]; H.y = p[1]; };
+      G.STORY.later(8, () => fix(0)); if (k === 'shrine') G.STORY.later(4, () => { if (SC.id === 'hub_city' && SC.snap && !SC.walkable(H.x, H.y)) { const q = SC.snap(H.x, H.y, 'walk', 160); if (q) { H.x = q[0]; H.y = q[1]; } } }); }
+    return r; };
+  /* ---------- 一、下一步直接前往 ---------- */
+  function target(step) { const d = G.D.scenes[step.map]; if (!d) return null; const n = d.nodes || {}; let p = step.at ? (Array.isArray(step.at) ? step.at : n[step.at]) : null; p = p || n.center || d.start || [d.w / 2, d.h * 0.66];
+    return [p[0] + (step.dx || 0) - 90, p[1] + (step.dy || 0) + 10]; }
+  const sameCh = (a, b) => { try { const ca = HUB.chOf(a), cb = HUB.chOf(b); return !!ca && ca === cb && !/^(Q_|X_|WAR_|T_)/.test(a); } catch (x) { return false; } };
+  let pend = null;
+  G.QFLOW = function (q) { const st = Q.cur(q.id); if (!st || !st.map || st.map === SC.id || !G.D.scenes[st.map]) return; if (sameCh(SC.id, st.map)) return; pend = { q, st, t: G.t }; G.STORY.later(30, ask); };
+  function ask() { const p = pend; if (!p) return; if (Q.cur(p.q.id) !== p.st || SC.id === p.st.map) { pend = null; return; }
+    if (G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { if (G.t - p.t < 60 * 60) G.STORY.later(30, ask); else pend = null; return; }
+    pend = null; const to = p.st.map, at = target(p.st), txt = p.st.text || p.q.title;
+    G.DLG.start([nar('（下一步：' + txt + '）'), { choice: [{ label: '前往' + nm(to), then: [{ do: () => { if (Q.cur(p.q.id) === p.st) SC.trans = { t: 0, to, at, keep: 1 }; } }] }, { label: '先留下', then: [] }] }]); }
+  G.FLOW = { ask, target };
+})();

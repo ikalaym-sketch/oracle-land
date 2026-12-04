@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 65_maps.js
- * Version : r3.348.0  (2026-12-03)　城南告示牌改依深度排序畫（95_board G.SIGN）、名牌移到看板頂上
+ * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * 舊版    : r3.348.0  (2026-12-03)　城南告示牌改依深度排序畫（95_board G.SIGN）、名牌移到看板頂上
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：城南告示牌換新圖、兼委託公告板（點了選委託／街道路程）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖：城南出口、告示牌、妖怪村回城點改新座標
  * 舊版    : r3.100.0  (2026-11-26)　r3.100.0：妖怪村／訓練場的主線指引改成先回兩岸城（修正第一章在妖怪村被叫回第七章）
@@ -45,7 +46,7 @@
     const line = wk && wk.line; if (!line) return; d.portals.push({ id: 'west', to: 'hub_city', line, arrival: wk.arrival || d.start }); }
   const cp0 = SC.checkPortals.bind(SC);
   SC.checkPortals = function () { const was = this.trans, from = this.id; cp0();
-    if (!was && this.trans && this.trans.to === 'hub_city' && HUB.chOf(from)) this.trans.at = SOUTH.arr.slice();
+    if (!was && this.trans && this.trans.to === 'hub_city' && HUB.chOf(from) && !this.trans.keep) this.trans.at = SOUTH.arr.slice();   /* r3.411.0：keep＝指定落點（歸城、合戰結束） */
     if (!was && this.trans && this.trans.to === 'hub_city' && from === 'T_yokai') this.trans.at = SOUTH.yk.slice(); };   // r3.43.0：妖怪村回城＝東邊路口   // 從各章回城：出現在城南
   HUB.goCity = () => { SC.trans = { t: 0, to: 'hub_city', at: SOUTH.arr.slice() }; };
   /* ---------- 4. 兩岸城城南出口：選章節 ---------- */
