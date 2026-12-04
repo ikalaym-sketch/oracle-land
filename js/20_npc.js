@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
+ * Version : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
+ * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.302.0  (2026-12-01)　NPC 台詞可依城的階段替換（G.NPCOVR）
@@ -175,7 +176,7 @@
     return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s });
   }
   /* r3.166.0：店家對話統一——先聊一句（台詞或招呼），選項＝店的功能／其他（委託）／再聊聊／離開；再聊聊後回到同一組選項 */
-  const ACT = { med: '買藥', tea: '點些吃的', smith: '鍛冶（強化／打造）', goods: '買點雜貨', curio: '看看珍品', warp: '前往副本／合戰', yg: '交換妖玉', peddler: '看看貨' };
+  const ACT = { med: '買藥', tea: '點些吃的', smith: '請他打理裝備', goods: '買點雜貨', curio: '看看珍品', warp: '出發去歷練', yg: '交換妖玉', peddler: '看看貨' };
   function shopChat(n) { const ty = n.shop && G.SHOP ? G.SHOP.type(n.shop) : '', hi = D.SHOPHI[ty], L = talkLines(n);
     if (hi && (L.length === 1 && /點點頭/.test(L[0].text) || Math.random() < 0.35)) return [{ who: n.name, text: hi[Math.floor(Math.random() * hi.length)] }]; return L; }
   G.SHOPTALK = function (n, o) { o = o || {}; const later = f => [{ do: () => G.STORY.later(2, f) }], ty = n.shop && G.SHOP ? G.SHOP.type(n.shop) : '', chat = o.chat || (() => shopChat(n));

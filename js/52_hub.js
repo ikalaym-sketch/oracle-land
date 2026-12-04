@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
+ * Version : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
+ * 舊版    : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.1  (2026-12-01)　委託人踱步時標記跟著人；名牌傳入名字
  * 舊版    : r3.278.1  (2026-12-01)　古冊改說「寫的是我做的事」
@@ -209,7 +210,7 @@
     if (id === 'hub_city') { const g = pt('center'), FP = (SC.snap && SC.snap(100, 652, 'open', 60)) || [100, 652];   // r3.128.3：時雨移到西邊往神社傳點下方（河邊難走）   // r3.55.0：時雨移到河岸渡口（原本擠在中央路口）
       L.push({ id: 'ferry', hide: 1, x: FP[0], y: FP[1], label: '渡口・時雨', kind: 'talk', main: false, run: ferry });
       if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',   /* r3.83.0：入口移到中間道路右側出口（立牌處），不放橋邊 */ kind: 'look', main: false, run: () => G.DLG.start([say('', '林間小路通往妖怪們聚居的木靈谷。'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }   // r3.20.0
-      const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);   /* r3.21.0：只認城裡的傳送役時雨，不抓任務生成的同名 NPC */ if (sg) { if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => G.DLG.start([say('shigure', '渡船、任務地點、副本合戰，都可以找我。'), { choice: [{ label: '渡船（章節地圖）', then: [act(ferry)] }, { label: '任務地點', then: [act(tripMenu)] }, { label: '前往副本／合戰', then: [act(() => G.WARP && G.WARP.open(n))] }, { label: '離開', then: [] }] }]); } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }   // r3.18.0：時雨人物圖
+      const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);   /* r3.21.0：只認城裡的傳送役時雨，不抓任務生成的同名 NPC */ if (sg) { if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => G.DLG.start([say('shigure', '渡船、任務地點、副本合戰，都可以找我。'), { choice: [{ label: '渡船（章節地圖）', then: [act(ferry)] }, { label: '任務地點', then: [act(tripMenu)] }, { label: '出發去歷練', then: [act(() => G.WARP && G.WARP.open(n))] }, { label: '離開', then: [] }] }]); } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }   // r3.18.0：時雨人物圖
     HUB.marks = fresh ? L : L.concat(HUB.marks.filter(m => m.q || m.id === 'gate' || /^trip:/.test(m.id))); }
   HUB.travelTo = (to, text) => travel(0, text, [], to);
   function tripMenu() { const L = (HUB.marks || []).filter(m => m.trip).map(m => ({ label: m.label.replace(/^驛馬・/, ''), then: [act(() => m.trip())] }));

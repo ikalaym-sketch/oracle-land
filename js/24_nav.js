@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.305.1  (2026-12-01)　封印門關著時，任務欄寫出還缺的主線
+ * Version : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
+ * 舊版    : r3.305.1  (2026-12-01)　封印門關著時，任務欄寫出還缺的主線
  * 舊版    : r3.277.1  (2026-12-01)　調查範圍縮小、跟著景深
  * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：場景可標記不放祈願石
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：兩岸城不畫舊像素立牌
@@ -93,12 +94,14 @@
       if (Math.random() < 0.03) G.LOOT.push(Object.assign(sp(), { kind: 'item', it: R.roll(lv, d.region || 'wind') }));
       if (G.BRKFX) G.BRKFX(o); };   // r3.108.0：各種雜物的特殊效果（136_fort）
     add(o); }
+  /* r3.393.0：祈願不顯示「回復＋存檔」這類系統字，改成對話框敘述 */
+  const PRAY = '你對著祈願石靜靜祈禱。此刻的時空，被輕輕留了下來。身體也慢慢恢復了力氣。';
   const pray = () => { G.H.hp = G.H.hpMax; const S = G.SAVE.data; S.scene = SC.id; S.x = G.H.x; S.y = G.H.y; S.hp = G.H.hp; G.SAVE.markDirty();
-    G.UI.toast(G.SAVE.flush() ? '祈願：生命全滿，已存檔' : '生命全滿（瀏覽器不允許存檔）'); };
+    if (!G.SAVE.flush()) G.UI.toast('這一刻沒能留下來（瀏覽器不允許儲存）'); };
   const homeHere = () => !!(G.HUB && G.HUB.stoneHere && G.HUB.stoneHere(SC.id));
-  function saveStone(u, k, x, y) { if (G.D.scenes[SC.id] && G.D.scenes[SC.id].noSave) return;   /* r3.202.0：場景可標記不放祈願石（神社內殿） */ add({ nav: 1, u, k, x, y, save: 1, get label() { return homeHere() ? '祈願石・歸城' : '祈願石（回復＋存檔）'; },
-    run: () => { if (!homeHere()) return pray();
-      G.DLG.start([{ choice: [{ label: '祈願（回復＋存檔）', then: [{ do: pray }] }, { label: '回兩岸城', then: [{ do: () => G.HUB.goCity() }] }].concat(G.FORGE ? G.FORGE.stoneCh() : [], [{ label: '離開', then: [] }]) }]); } }); }
+  function saveStone(u, k, x, y) { if (G.D.scenes[SC.id] && G.D.scenes[SC.id].noSave) return;   /* r3.202.0：場景可標記不放祈願石（神社內殿） */ add({ nav: 1, u, k, x, y, save: 1, get label() { return homeHere() ? '祈願・歸城' : '祈願'; },
+    run: () => { if (!homeHere()) { pray(); G.DLG.start([{ who: '', text: PRAY }]); return; }
+      G.DLG.start([{ choice: [{ label: '祈願', then: [{ do: pray }, { who: '', text: PRAY }] }, { label: '回兩岸城', then: [{ do: () => G.HUB.goCity() }] }].concat(G.FORGE ? G.FORGE.stoneCh() : [], [{ label: '離開', then: [] }]) }]); } }); }
   // 固定位置：依地圖 id 取種子；從入口附近往內找「路邊」點，避開出口、NPC 站位與主角
   // 路邊點：有遮罩用 snap('edge')；舊版多邊形地圖（第一章）沿垂直方向找到可走區邊界，再往內退 14px
   // 必須整個底座都在可走範圍內（不是只出現在畫面上）：遮罩地圖取離邊 3～6 格（12～24px），多邊形地圖往內退 24px；
