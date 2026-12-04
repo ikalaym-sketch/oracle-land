@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.416.0  (2026-12-01)　主角新圖照比對頁設定：高 ×1.18、寬 ×1.30；跑步步幅加大、跑步動作放慢 1.25 倍
+ * Version : r3.420.0  (2026-12-01)　一般妖怪畫面放大 ×1.1（受擊範圍不變、頭目不套用），血條跟著上移
+ * 舊版    : r3.416.0  (2026-12-01)　主角新圖照比對頁設定：高 ×1.18、寬 ×1.30；跑步步幅加大、跑步動作放慢 1.25 倍
  * 舊版    : r3.402.0  (2026-12-01)　技能鍵：沒學會／沒設定的招式、技、奧義鍵隱藏且點不到，不再跳提示
  * 舊版    : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
  * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
@@ -393,11 +394,13 @@ G.ONI_RATIO = 1.38;
     }
   };
   G.oniBar = function (e) { const s = SC.depth(e.y);
-    if (e.st !== 'dead' && e.hp < e.hpMax && !(G.VX && G.VX.dimT > 0 && H.act && H.act.mvx && H.act.mvx.hd)) { const w = 44 * s,   /* r3.196.0：秘傳演出時不顯示妖怪血條 */ y = e.y - G.HERO_H * e.ratio * s - 4; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
+    if (e.st !== 'dead' && e.hp < e.hpMax && !(G.VX && G.VX.dimT > 0 && H.act && H.act.mvx && H.act.mvx.hd)) { const w = 44 * s,   /* r3.196.0：秘傳演出時不顯示妖怪血條 */ y = e.y - G.HERO_H * e.ratio * G.EDK(e) * s - 4; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
       ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); if (e.fel && G.ICO) G.ICO.drawC('ico_el_' + e.fel, e.x - w / 2 - 7, y + 1, 11); }
   };
+  /* r3.420.0：主角新圖放大後，一般妖怪只放大畫面 ×1.1（受擊範圍 e.ratio 不變；頭目不套用） */
+  G.EDK = e => (e && (e.bb || e.boss)) ? 1 : 1.1;
   G.drawOni = function (e) {
-    const u = G.enemyUnit(e.type); if (!u) return; const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
+    const u = G.enemyUnit(e.type); if (!u) return; const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * G.EDK(e) * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
     let fr, rec = walk;
     const ov = e.st !== 'dead' && (e.mv && e.mv.an && u.act[e.mv.an] ? [u.act[e.mv.an], (e.mv.t - (e.mv.ta || 0)) * TK * (e.mv.ak || 1)] : e._an && e._an.u > G.t && u.act[e._an.n] ? [u.act[e._an.n], (G.t - e._an.t0) * TK] : null);   /* r3.314.0：技能、架擋、石化等專屬動作 */
     if (ov) { rec = ov[0]; fr = A.frameAt(rec, ov[1]); }
