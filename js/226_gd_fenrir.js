@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/226_gd_fenrir.js
- * 版本    : r3.375.0  (2026-12-04)　新增：外傳頭目 B4「芬里爾」（G14 湖中孤島，三條魔繩、三段）
+ * 版本    : r3.381.0  (2026-12-01)　諸神黃昏：芬布爾之冬（守神社／港口、全圖下雪）、渡鴉、奧丁說明由來、英靈合戰（靈氣／本陣／6 兵種／6 戰略／符文石）、最終決戰（強化芬里爾→強化洛基→蘇爾特暫代，三女神同場助戰）、尾聲、回憶重打、冰火巨人入侵
+ * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B4「芬里爾」（G14 湖中孤島，三條魔繩、三段）
  * 說明    : 中央巨岩拴著三條魔繩，芬里爾只能在繩長範圍內活動（範圍外安全）。
  *           一段（三繩、半徑 270）：撲咬、前爪橫掃、嚎叫召兩隻霧狼（同場最多 4）。
  *           二段（66%：掙斷一條，半徑 465）：＋地裂爪（爪尖往前的裂痕）、迴旋古劍（直線飛出再折返）。
@@ -61,7 +62,8 @@
         return m.t >= m.L; }, stop(e) { e.enc.v.sword = null; } },
     devour: { go(e, m) { const v = e.enc.v, V = SC.view(); e.face = sgn(H.x - e.x) || e.face; play(e, 'devour_charge', true); m.C = S(1.15); m.T = S(1.5); m.L = m.C + durT('devour');
         m.x0 = SC.cam.x - V.vw / 2; m.vw = V.vw; m.y0 = SC.cam.y - V.vh / 2; m.vh = V.vh; v.dev = m; G.CAMLOOK = { x: SC.cam.x, y: SC.cam.y, fen: 1 };   /* 預警開始鎖定畫面（鏡頭不跟，才跑得到畫面邊緣） */ G.UI.toast('吞天——跑到畫面最左或最右！'); },
-      step(e, m) { if (m.t === m.C) play(e, 'devour');
+      step(e, m) { const V2 = SC.view(); m.x0 = SC.cam.x - V2.vw / 2; m.vw = V2.vw; m.y0 = SC.cam.y - V2.vh / 2; m.vh = V2.vh;   /* 鏡頭鎖住中心，但縮放可能變：每格依目前畫面重算 */
+        if (m.t === m.C) play(e, 'devour');
         if (m.t === m.T) { const u = (H.x - m.x0) / m.vw; G.SC.shake = Math.max(G.SC.shake || 0, 12); if (u > 0.12 && u < 0.88) hit(e, 2.6); }
         if (m.t >= m.L) { unlock(e.enc.v); return true; } return false; }, stop(e) { unlock(e.enc.v); } },
     snap: { go(e, m) { e.inv = 9999; play(e, 'fetter_snap'); m.T = msT('fetter_snap', CL('fetter_snap').ef); m.L = durT('fetter_snap'); },
@@ -78,7 +80,7 @@
     if (Math.abs(H.x - e.x) > 20 && d < HH() * 8) e.face = sgn(H.x - e.x); return true; }
 
   function director(enc) { const v = enc.v, e = R(enc); v.t++; if (enc.cd > 0) enc.cd--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; fxStep(enc);
-    rockPush(v);
+    if (!v.norock) rockPush(v);
     if (e.st === 'dead') { if (!v.slept) { v.slept = 1; v.str = [1, 1, 1]; v.sword = null; unlock(v); for (const o of wolves()) { o.hp = 0; o.st = 'dead'; } say(LINES.defeat); }
       const tx = v.rock.x + HH() * 1.6, ty = v.rock.y + HH() * 0.6; if (e.t < S(2)) { e.x += (tx - e.x) * 0.03; e.y += (ty - e.y) * 0.03; } return; }
     if (e.mv) return;
@@ -127,7 +129,7 @@
       const dj = CL('fx_devour_jaw'); if (dj) { const fi = m.t < m.C ? 0 : Math.min(7, Math.floor((m.t - m.C) * TK / 88)), fr = dj.f[fi], k = vw * 0.76 / (fr[2] || 1);
         A.draw(u, fr, x0 + vw / 2, m.y0 + m.vh / 2, Math.min(k, m.vh / (fr[3] || 1)) * 1.1, false, 0.55 + 0.45 * q); } } }
   /* 巨岩：跟角色一起依地面 y 排序（掛在 48_occlude 的排序清單上；B.enc.D.props 回傳 [{y, fn}]） */
-  function props(enc) { const v = enc.v, u = U(), rk = CL('prop0'); if (!u || !rk) return []; return [{ y: v.rock.y, fn: () => A.draw(u, rk.f[0], v.rock.x, v.rock.y, PROP_S / rk.k, false, 1) }]; }
+  function props(enc) { const v = enc.v, u = U(), rk = CL('prop0'); if (!u || !rk || v.norock) return [];   /* v.norock＝諸神黃昏決戰（裂空之丘沒有巨岩） */ return [{ y: v.rock.y, fn: () => A.draw(u, rk.f[0], v.rock.x, v.rock.y, PROP_S / rk.k, false, 1) }]; }
   if (G.OCC && !G.OCC._bp) { const oa = G.OCC.add.bind(G.OCC), od = G.OCC.draw.bind(G.OCC); G.OCC._bp = 1;
     G.OCC.add = function (L) { oa(L); const enc = B.enc; if (enc && enc.D.props) for (const p of enc.D.props(enc)) L.push({ y: p.y, oc: p }); };
     G.OCC.draw = function (o) { return o && o.fn ? o.fn() : od(o); }; }
