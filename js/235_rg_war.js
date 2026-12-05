@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.429.0  (2026-12-05)　合戰我方英靈兵腳下藍圈拿掉
+ * 版本    : r3.439.0  (2026-12-05)　符文石範圍改淡光暈（原本藍色橢圓圈）
+ * 舊版    : r3.429.0  (2026-12-05)　合戰我方英靈兵腳下藍圈拿掉
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.382.0  (2026-12-01)　英靈合戰改用合戰同款左下面板：兵／令／略／升（含本陣強化），隊伍軍令前進／固守／回營／搶符文石
  * 舊版    : r3.381.0  (2026-12-04)　新增：英靈合戰（諸神黃昏第 4 段，世界樹丘陵 G12）
@@ -152,7 +153,7 @@
       const g = ctx.createRadialGradient(bx, by - k * 0.6, 1, bx, by - k * 0.6, k * 0.35 * f); g.addColorStop(0, 'rgba(255,240,180,.95)'); g.addColorStop(0.5, 'rgba(255,140,40,.8)'); g.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(bx, by - k * 0.6, k * 0.22 * f, k * 0.36 * f, 0, 0, 6.283); ctx.fill(); }
     ctx.restore(); } const w = k * 2, r = c.hp / c.hpMax; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - w / 2, y - k * 1.55, w, 5); ctx.fillStyle = c.fl ? '#fff' : '#ffb35a'; ctx.fillRect(x - w / 2, y - k * 1.55, w * Math.max(0, r), 5); }
   function drawStone(s) { const k = HH() * S(s.y), col = s.own > 0 ? '120,190,255' : s.own < 0 ? '255,110,90' : '190,190,190', WF = G.WARNFX;
-    if (WF) WF.ring(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, 0.45, 1.5); if (!(G.RGART && G.RGART.stone(s))) { ctx.save(); ctx.fillStyle = '#5c5a55'; ctx.beginPath(); ctx.moveTo(s.x - k * 0.28, s.y); ctx.lineTo(s.x - k * 0.22, s.y - k * 1.1); ctx.lineTo(s.x, s.y - k * 1.25); ctx.lineTo(s.x + k * 0.24, s.y - k * 1.05); ctx.lineTo(s.x + k * 0.28, s.y); ctx.closePath(); ctx.fill();
+    if (WF) (WF.soft ? WF.soft(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, s.own ? 0.22 : 0.12) : WF.ring(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, 0.45, 1.5));   /* r3.439.0：搶奪範圍改成地上的淡光暈（不畫藍圈） */ if (!(G.RGART && G.RGART.stone(s))) { ctx.save(); ctx.fillStyle = '#5c5a55'; ctx.beginPath(); ctx.moveTo(s.x - k * 0.28, s.y); ctx.lineTo(s.x - k * 0.22, s.y - k * 1.1); ctx.lineTo(s.x, s.y - k * 1.25); ctx.lineTo(s.x + k * 0.24, s.y - k * 1.05); ctx.lineTo(s.x + k * 0.28, s.y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgb(' + col + ')'; ctx.shadowColor = 'rgba(' + col + ',.9)'; ctx.shadowBlur = s.own ? 12 : 0; ctx.font = 'bold ' + (k * 0.5 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(s.g, s.x, s.y - k * 0.45); ctx.restore(); }
     if (s.prog > 0) { ctx.save(); ctx.strokeStyle = s.who > 0 ? '#9fd0ff' : '#ff8a6a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y - k * 1.5, 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * s.prog / 300); ctx.stroke(); ctx.restore(); }
     G.txt(s.n + '・' + s.d, s.x, s.y + 14, 9, s.own > 0 ? '#bfe0ff' : s.own < 0 ? '#ffb0a0' : '#ddd', 'center'); }

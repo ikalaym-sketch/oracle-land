@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/242_rg_art.js
- * 版本    : r3.388.0  (2026-12-04)　新增：諸神黃昏美術接入——英靈合戰本陣／符文石／火盆／盾牆／兵種與戰略圖示、火巨人王蘇爾特動作與場地特效
+ * 版本    : r3.439.0  (2026-12-05)　符文石／本陣：圖頁未載好時改畫備用圖（原本整顆不見）
+ * 舊版    : r3.388.0  (2026-12-04)　新增：諸神黃昏美術接入——英靈合戰本陣／符文石／火盆／盾牆／兵種與戰略圖示、火巨人王蘇爾特動作與場地特效
  * 說明    : 一、英靈合戰（235 呼叫）：G.RGART.camp(W)＝本陣三態（完整／受損 50% 以下／摧毀）＋兩側火盆循環＋盾牆（戰略「盾牆」期間）；
  *               G.RGART.stone(s)＝符文石灰／藍／紅三態；G.RGART.ico(key)＝兵種與戰略圖示（a/rg/ico_*.webp）。圖沒載好回傳 false＝235 用原本的程式畫法。
  *               英靈兵改用淨化版 rg_einherjar_*／rg_ulfhednar／rg_valkyrie（enemies.json），狼皮狂戰士半血以下播狂亂連擊。
@@ -18,6 +19,7 @@
   const C = n => fu && fu.act[n];
   /* 世界座標畫一格：h＝整格高度（主角身高倍數） */
   function put(n, x, y, h, o) { const c = C(n); if (!c) return false; const fr = o && o.fr || (c.f.length > 1 ? A.frameAt(c, (o && o.ms !== undefined) ? o.ms : G.t * TK) : c.f[0]); if (!fr) return false;
+    const im = fu.imgs && fu.imgs[fr[7]]; if (im && !(im.complete && im.naturalWidth)) return false;   /* r3.439.0：圖頁還沒載好 → 回 false 讓 235 先畫備用石頭（原本回 true 卻什麼都沒畫） */
     A.draw(fu, fr, x, y, HH() * SC.depth(y) * h / (c.cell[1] * c.k), !!(o && o.fl), o && o.a !== undefined ? o.a : 1); return true; }
   /* ---------- 圖示 ---------- */
   const IK = { sword: 'einherjar_sword', axe: 'einherjar_axe', twin: 'einherjar_twin', great: 'einherjar_great', ulf: 'ulfhednar', valk: 'valkyrie',
