@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
+ * Version : r3.477.0  (2026-12-05)　補 71 種未分類妖怪的類型；個體差異（生命±15/攻擊±8/移速±10/間隔±12/前搖±10%，菁英減半，體型±5%）
+ * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
  * 舊版    : r3.298.1  (2026-12-01)　地圖遠程士兵：箭／子彈從放箭點、槍口射出，出手時間對齊動作的放箭格
@@ -52,12 +53,12 @@
   const TY = { swarm: { '斬': 1.25, '突': 0.75 }, grunt: {}, assault: { '突': 1.25, '打': 0.75 }, armor: { '打': 1.25, '射': 1.25, '斬': 0.75 },
     ranged: { '突': 1.25, '射': 1.25 }, spirit: { '斬': 0.75, '打': 0.75, '射': 0.75 }, giant: { '突': 1.25, '射': 1.25, '斬': 0.75 } };
   const LST = {
-    swarm: 'chochin akachochin onichochin kitsunebi kogumo kodama gaki itsumade enemy_karasu karasugun shirokarasu skel ittan karakasa kinkasa bamboo',
-    assault: 'ninja kunoichi toki doma_soldier akashinobi kageshinobi kagemusha enemy_raiju muraiju inugami hihi kasha nue wani tengu aotengu kintengu kengo bushi nekomata',
-    armor: 'doma_shield_soldier doma_spear_soldier doma_general sohei taisho murataisho yaribushi yariron akazonae tetsuzo komaishi ushioni bandit_leader skelred kurooni aooni kioni midorioni shirooni yoioni',
-    ranged: 'bandit_archer ashiyumi ashigun doma_archer kageyumi skelgun yomigun',
-    spirit: 'onryo aoonryo chionryo doma_ritualist kurofu kuroonmyo onimiko kagemiko shikigami yukionna jorogumo hannya akahannya kijo amanojaku gensaku yokyubi fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi yamauba',
-    giant: 'umibozu oumibozu nurikabe wanyudo mizuchi kanakuma hoshikuma torakuma kumadoji' };
+    swarm: 'chochin akachochin onichochin kitsunebi kogumo kodama gaki itsumade enemy_karasu karasugun shirokarasu skel ittan karakasa kinkasa bamboo kitsunebi_ao tesso tesso_doll imp slime banditanuki chadanuki baketanuki nozuchi shikigami_doll mandrake goblin',
+    assault: 'ninja kunoichi toki doma_soldier akashinobi kageshinobi kagemusha enemy_raiju muraiju inugami hihi kasha nue wani tengu aotengu kintengu kengo bushi nekomata bandit_knife bandit_axe kumohei yamawaro hanba hellhound harpy werewolf lizardman griffin cockatrice kudagitsune oboroguruma omukade shikome tsurube_otoshi',
+    armor: 'doma_shield_soldier doma_spear_soldier doma_general sohei taisho murataisho yaribushi yariron akazonae tetsuzo komaishi ushioni bandit_leader skelred kurooni aooni kioni midorioni shirooni yoioni dullahan gargoyle konaki_jiji onihei',
+    ranged: 'bandit_archer ashiyumi ashigun doma_archer kageyumi skelgun yomigun sunakake_baba enemy_ningyo',
+    spirit: 'onryo aoonryo chionryo doma_ritualist kurofu kuroonmyo onimiko kagemiko shikigami yukionna jorogumo hannya akahannya kijo amanojaku gensaku yokyubi fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi yamauba isoonna fuhai rokuro ubume domeki futakuchi_onna hone_onna nopperabo nopperabo_f nure_onna satori baku yuki_doji banshee vampire gorgon aoandon',
+    giant: 'umibozu oumibozu nurikabe wanyudo mizuchi kanakuma hoshikuma torakuma kumadoji gashadokuro mikoshi_nyudo oogama hundun qiongqi taotie taowu xingtian cyclops golem troll treant minotaur tenaga_ashinaga' };
   const ELS = { fire: 'akachochin onichochin kitsunebi yokyubi kasha akaoni akahannya akazonae wanyudo kijo', ice: 'aokappa akakappa isoonna umibozu oumibozu mizuchi wani enemy_ningyo yukionna aooni',
     thunder: 'enemy_raiju muraiju nue kioni fushiikazuchi hoikazuchi kuroikazuchi naruikazuchi oikazuchi sakuikazuchi tsuchiikazuchi wakaikazuchi', wind: 'tengu aotengu kintengu karasugun enemy_karasu shirokarasu itsumade ittan midorioni',
     holy: 'shirooni komaishi shikigami onimiko kodama', dark: 'onryo aoonryo chionryo gaki skel skelred skelgun yomigun shikome fuhai kurooni jorogumo kogumo kumohei kuroonmyo doma_ritualist kurofu gensaku kagemiko hannya yamauba rokuro amanojaku' };
@@ -70,7 +71,11 @@
   /* 元素勾玉：依身上各屬性勾玉顆數分配屬性傷害，再乘相剋（129 呼叫） */
   function elK(e, cnt) { let n = 0, s = 0; for (const k in ELN) { const c = (cnt && cnt[k]) || 0; n += c; s += c * aff(k, e && e.fel); } return n ? s / n : 1; }
   function initFoe(e) { if (!e || e._fc || e.bb || e.boss) return; const c = CLS[CL[e.type]] ? CL[e.type] : 'grunt', C = CLS[c]; e._fc = c; e.fel = EL[e.type] || '';
-    if (C[1] !== 1) { e.hpMax = Math.max(1, Math.round(e.hpMax * C[1])); e.hp = Math.min(e.hpMax, Math.round(e.hp * C[1])); } e.def = (e.def || 0) * C[2]; e._csp = C[3]; e._kbk = C[4]; e.atk = Math.round((e.atk || 0) * C[5]); e._cit = C[6]; e._cwu = C[7]; }
+    if (C[1] !== 1) { e.hpMax = Math.max(1, Math.round(e.hpMax * C[1])); e.hp = Math.min(e.hpMax, Math.round(e.hp * C[1])); } e.def = (e.def || 0) * C[2]; e._csp = C[3]; e._kbk = C[4]; e.atk = Math.round((e.atk || 0) * C[5]); e._cit = C[6]; e._cwu = C[7];
+    /* r3.477.0：個體差異——類型倍率附近隨機（平均不變）：生命 ±15%、攻擊 ±8%、移速 ±10%、出手間隔 ±12%、前搖 ±10%；菁英範圍減半；生命高的體型略大（±5%） */
+    const q = e.elite ? 0.5 : 1, v = a => 1 + (Math.random() * 2 - 1) * a * q, rh = v(0.15), ra = v(0.08), rs = v(0.10), ri = v(0.12), rw = v(0.10);
+    e.hpMax = Math.max(1, Math.round(e.hpMax * rh)); e.hp = Math.min(e.hpMax, Math.round(e.hp * rh)); e.atk = Math.round((e.atk || 0) * ra); e._csp *= rs; e._cit *= ri; e._cwu *= rw;
+    if (e.ratio) e.ratio *= 1 + (rh - 1) / 3; e._rv = [rh, ra, rs, ri, rw]; if (e.elite) e._rvh = 1; }
   /* r3.105.0：困難以上，自然出怪時提高遠程／突擊比例（只從本圖已載入的妖怪挑）：困難 10％、修羅 20％、無間 30％ */
   const MORE = [0, 0, 0.1, 0.2, 0.3];
   const sp0 = G.spawnOni; G.spawnOni = function (x, y, delay, lv, type) { if (!type && SC.def && Math.random() < (MORE[gi()] || 0)) { const L = (SC.def.foes || []).filter(t => (CL[t] === 'ranged' || CL[t] === 'assault') && G.enemyUnit(t)); if (L.length) arguments[4] = pick(L); }
@@ -102,7 +107,7 @@
   /* 突擊類衝刺 */
   function dash(e) { if (e._fc !== 'assault' || e.st === 'atk' || (e._dashT || 0) > G.t) return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) / (HH() * S(e.y));
     if (d > 1.5 && d < 4) { e._dash = G.t + 30; e._dashT = G.t + 240; } }
-  const os0 = G.oniStep; G.oniStep = function (e) { if (e && !e.bb && !e.boss) { if (!e._fc && !e.kz && !e.train) initFoe(e); if (e.elite && !e._afi) initAff(e); if (e._fc === 'assault' && G.t % 15 === 0) dash(e);
+  const os0 = G.oniStep; G.oniStep = function (e) { if (e && !e.bb && !e.boss) { if (!e._fc && !e.kz && !e.train) initFoe(e); if (e.elite && e._rv && !e._rvh) { e._rvh = 1; const R = e._rv, h = x => (1 + (x - 1) / 2) / x; e.hpMax = Math.max(1, Math.round(e.hpMax * h(R[0]))); e.hp = Math.min(e.hpMax, Math.round(e.hp * h(R[0]))); e.atk = Math.round(e.atk * h(R[1])); e._csp *= h(R[2]); e._cit *= h(R[3]); e._cwu *= h(R[4]); }   /* r3.477.0：菁英（出生後才標記）個體差異減半 */ if (e.elite && !e._afi) initAff(e); if (e._fc === 'assault' && G.t % 15 === 0) dash(e);
       if (e._fc === 'ranged' && !e.kz && ranged(e)) return; }
     const hp0 = H.hp, r = os0.apply(this, arguments); if (e && H.hp < hp0 && (e._af || G.t < curseT)) heroHit(e, hp0 - H.hp, true); return r; };
   /* ---------- r3.105.0：遠程妖怪——保持距離、射箭（6 個身高內接手，太近會後退） ---------- */
