@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
+ * 版本    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
+ * 舊版    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
  * 舊版    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
  * 舊版    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
  * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
@@ -125,6 +126,11 @@
   (function hs() { const W = G.WPN; if (!W || !W.shoot) return setTimeout(hs, 80); const sh0 = W.shoot; W.shoot = function (ev, a) { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
       if (on('gd_ullr') && W.curId() === 'yumi' && a && a.kind === 'atk') for (let i = n0; i < G.PROJ.length; i++) { G.PROJ[i].home = 1; G.PROJ[i].left = Math.max(G.PROJ[i].left || 0, HH() * 9); } return r; }; })();
 
+  /* r3.473.0：和弓普攻實際走 85 的普攻時間軸（c.shoot），上面 W.shoot 那段接不到 → 每一下普攻的箭都改成追蹤（找 9 身高內最近的敵人、會轉彎） */
+  setInterval(() => { try { const L = G.MV2 && G.MV2.N && G.MV2.N.yumi; if (!L) return; for (const q of L) { if (!q || q.__ull || !q.run) continue; const r0 = q.run; q.__ull = 1;
+        q.run = function (c, t) { if (!on('gd_ullr') || !c || !c.shoot) return r0.apply(this, arguments); const sh = c.shoot;
+          c.shoot = function (k, o) { const e = G.MV2.near ? G.MV2.near(c, 9) : null; return sh.call(c, k, Object.assign({}, o, e ? { home: e, turn: 0.12, range: Math.max((o && o.range) || 9, 11) } : {})); };
+          try { return r0.apply(this, arguments); } finally { c.shoot = sh; } }; } } catch (x) {} }, 1000);
   /* ---------- 每格：昆古尼爾、八足神駒、冰痕、諾倫之線 ---------- */
   let wasDodge = false, gT = 0;
   const NORN = { cur: null, t: 0, cd: 0, fight: 0 };
