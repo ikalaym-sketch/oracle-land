@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.441.0  (2026-12-05)　對話半身像：同一人換表情／造型只佔一格（原本左右各出現一個）
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.290.0  (2026-12-01)　「雪」對到半身像 bust_yuki
  * 舊版    : r3.275.1  (2026-12-01)　對話記錄改和紙、斑馬條、✕ 返回
  * 舊版    : r3.266.0  (2026-11-30)　台詞可用 pid 直接指定半身像（角色 ID），同名不同人不再拿錯圖（第 7 章搬運工阿吉拿到河童阿吉的半身像）
@@ -131,12 +132,13 @@
       for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; a[i] = (a[i] * 0.6 + l * 0.4) * 0.45; a[i + 1] = (a[i + 1] * 0.6 + l * 0.4) * 0.45; a[i + 2] = (a[i + 2] * 0.6 + l * 0.4) * 0.45; } x.putImageData(d, 0, 0); dc = cv; } catch (e) {}
     BUST[k] = { src: im, c, d: dc }; return dim ? dc : c; }
   const bustP = () => Math.round(Math.min(G.LH * 0.6, 300));
-  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = L.pid ? '#' + L.pid : L.who, f = faceOf(n); if (!n || !f) return null;
+  const idOf = L => L.who || (L.pid ? '#' + L.pid : null);   /* r3.441.0：同一人＝同名字（換表情／造型的 pid 不同，原本被當成兩個人、左右各一格） */
+  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = idOf(L), f = faceOf(L.pid ? '#' + L.pid : L.who); if (!n || !f) return null;
     for (const s of ['L', 'R']) if (cast[s] && cast[s].n === n) { cast[s].t = G.t; cast[s].f = f; return s; }   /* 半身像載好後換掉暫用的舊頭像 */
     const pf = n === '蒼真' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
     cast[s] = { n, f, t: G.t }; return s; }
   function busts(D, L, x, y, w) { const P = bustP(), narr = !L.who || L.text[0] === '（';
-    for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === (L.pid ? '#' + L.pid : L.who), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
+    for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === idOf(L), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
       ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 18 - by + 4); ctx.clip();
       if (s === 'R') { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); } ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
   /* r3.275.1：對話記錄改和紙卷：漆木牌標題、斑馬條、名字深色粗體；點任意處或 ✕ 返回 */

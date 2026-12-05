@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/202_ids.js
- * 版本    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
+ * 版本    : r3.441.0  (2026-12-01)　峽谷吊橋改用美術橋面疊圖（完好／斷）＋拒馬營火倒車落石；斷橋後左上小道往山頂、橋面與對岸不可走；對話同一人換表情只佔一格
+ * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-02)
  * 說明    : 編號系統。
@@ -84,7 +85,7 @@
       tag(sh(per ? o.iid : o.oid), p.x, p.y, per ? '#ffd98a' : '#9fd6ff'); }
     ctx.restore(); }
   function dtag() { if (!ID.show || !D.active() || !D.list) return; const ctx = G.ctx; ctx.save();
-    { const L = D.list[D.i]; if (L && L.who) { const id = ID.idOf(L), cs = D.castNow ? D.castNow() : null, side = cs && ['L', 'R'].find(s => cs[s] && cs[s].n === (L.pid ? '#' + L.pid : L.who)), bk = side ? cs[side].f : null;
+    { const L = D.list[D.i]; if (L && L.who) { const id = ID.idOf(L), cs = D.castNow ? D.castNow() : null, side = cs && ['L', 'R'].find(s => cs[s] && cs[s].n === (L.who || (L.pid ? '#' + L.pid : null))), bk = side ? cs[side].f : null;
         tag('人物 ' + (id || '（無編號）') + '　半身像 ' + (bk ? bk.replace(/^bust_/, '') : '—'), G.LW / 2, (G.SAFE ? G.SAFE.t : 0) + 70, '#ffd98a'); } }
     ctx.restore(); }
   (function hd() { if (!G.UI || !G.UI.draw) return setTimeout(hd, 60); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments); try { overlay(); } catch (e) {} return r; };

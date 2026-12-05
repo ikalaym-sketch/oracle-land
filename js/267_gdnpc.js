@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/267_gdnpc.js
- * 版本    : r3.438.0  (2026-12-05)　港口字牌收進船長／與力／伊莎貝拉的對話；同一人兩個任務記號合在一起
+ * 版本    : r3.441.0  (2026-12-05)　拿掉程式畫的吊橋（改用美術的橋面疊圖，見 269）
+ * 舊版    : r3.438.0  (2026-12-05)　港口字牌收進船長／與力／伊莎貝拉的對話；同一人兩個任務記號合在一起
  * 舊版    : r3.435.0  (2026-12-05)　同一人同時有任務版與居民版時，居民版先收起
  * 舊版    : r3.434.0  (2026-12-05)　任務委託人與其他人太近時自動錯開；小雪進圖疊到人時挪開
  * 舊版    : r3.433.0  (2026-12-05)　新增：外傳 NPC 整理
@@ -56,17 +57,5 @@
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks) return;
       if (SC.id === 'O04' || SC.id === 'O05') for (const m of HB.marks) if (/^ol_(athena|zeus|hermes|apollo|ares|hera|poseidon|artemis|god)/.test(m.id || '') && !m.lh) m.lh = 2.1;
       if (SC.id === 'G12') { const W = G.RGWAR && G.RGWAR.W && G.RGWAR.W(), on = !!(W && !W.done), gl = HB.marks.find(m => m.id === 'gdlight'); if (gl) { if (on && gl.x > -999) { gl._wx = gl.x; gl.x = HID; } else if (!on && gl._wx) { gl.x = gl._wx; gl._wx = 0; } } } } catch (e) {} }, 400);
-  /* r3.438.0：峽谷吊橋（G02）背景只畫了兩根橋柱 → 用程式畫一座吊橋（橋面木板＋扶手繩），人走在橋上不再像踩空氣 */
-  const BR = { x0: 772, x1: 1318, y0: 560, y1: 562, sag: 9, top: 512 };
-  function bridge(ctx) { const L = BR.x1 - BR.x0, yAt = x => { const t = (x - BR.x0) / L; return BR.y0 + (BR.y1 - BR.y0) * t + Math.sin(Math.PI * t) * BR.sag; };
-    ctx.save(); ctx.lineCap = 'round';
-    const rope = (dy, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let x = BR.x0; x <= BR.x1; x += 8) { const t = (x - BR.x0) / L, y = BR.top + dy + Math.sin(Math.PI * t) * (BR.sag * 2.2); x === BR.x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); for (let x = BR.x0; x <= BR.x1; x += 8) ctx.lineTo(x, yAt(x) + 16); for (let x = BR.x1; x >= BR.x0; x -= 8) ctx.lineTo(x, yAt(x) + 26); ctx.fill();
-    for (let x = BR.x0 + 4; x < BR.x1 - 4; x += 13) { const y = yAt(x); ctx.fillStyle = (Math.floor(x / 13) % 3) ? '#6e4c2c' : '#7d5732'; ctx.fillRect(x - 5, y - 4, 11, 13); ctx.fillStyle = 'rgba(255,230,190,0.18)'; ctx.fillRect(x - 5, y - 4, 11, 3); ctx.strokeStyle = '#2e2014'; ctx.lineWidth = 1; ctx.strokeRect(x - 5, y - 4, 11, 13); }
-    rope(42, '#5a4630', 3); ctx.strokeStyle = '#8a7350'; ctx.lineWidth = 1.5;
-    for (let x = BR.x0 + 30; x < BR.x1 - 20; x += 46) { const t = (x - BR.x0) / L; ctx.beginPath(); ctx.moveTo(x, BR.top + Math.sin(Math.PI * t) * BR.sag * 2.2); ctx.lineTo(x, yAt(x) - 4); ctx.stroke(); }
-    rope(0, '#b89b6a', 2.5); ctx.restore(); }
-  (function hb(n) { if (!G.drawLoot) { if ((n || 0) < 300) setTimeout(() => hb((n || 0) + 1), 50); return; }
-    const d0 = G.drawLoot; G.drawLoot = function (Z) { try { if (SC.id === 'G02' && G.ctx) bridge(G.ctx); } catch (e) {} return d0.apply(this, arguments); }; })();
-  G.GDNPC = { MERGE, BR };
+  G.GDNPC = { MERGE };
 })();
