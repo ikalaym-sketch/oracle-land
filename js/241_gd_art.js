@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/241_gd_art.js
- * 版本    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 版本    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
+ * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
  * 舊版    : r3.388.0  (2026-12-04)　新增：外傳補充素材接入——名物圖示 12、裝備特效 18 段、對馬零件與守島之碑
  * 說明    : 一、名物圖示：北歐名物（it.uq＝gd_*）在背包／裝備頁改用 a/gd/relic/icon_gd_*.webp；圖還沒載好就用原本的部位圖示。
@@ -81,6 +82,8 @@
     A.draw(fu, fr, o.x, o.y, HH() * d * o.h / cell(c), o.fl, o.a); }
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (!fu) return r;
     try { for (const o of L) drawOne(o);
+      for (const p of (G.VX && G.VX.P) || []) { if (!p.gdA || p.dead) continue; const c = fu.act[p.gdA === 'soul' ? 'fx_soul_arrow' : 'fx_thunder_bullet']; if (!c) continue; const fr = A.frameAt(c, G.t * TK), d = SC.depth(p.y);   /* r3.474.0：新出手流程的箭（VX.P）也畫追魂箭 */
+        ctx.save(); ctx.translate(p.x, p.y - (p.z || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) / (c.cell[0] * c.k), false, 1); ctx.restore(); }
       for (const p of G.PROJ) { if (!p.gdA) continue; const c = fu.act[p.gdA === 'soul' ? 'fx_soul_arrow' : 'fx_thunder_bullet']; if (!c) continue; const fr = A.frameAt(c, G.t * TK); const d = SC.depth(p.y);
         ctx.save(); ctx.translate(p.x, p.y - (p.h || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) / (c.cell[0] * c.k), false, 1); ctx.restore(); } } catch (x) {}
     return r; };

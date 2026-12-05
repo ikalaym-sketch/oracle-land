@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
+ * Version : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
+ * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.195.0  (2026-11-28)　擴散環（VX.ring）改柔邊衝擊波
  * 舊版    : r3.190.0  (2026-11-28)　追蹤飛行物：轉彎維持原速、越飛轉越急、目標死亡改追最近的（修正追蹤箭停在半空）
@@ -84,7 +85,7 @@
           if (p.hits.length >= p.pierce) { p.dead = 1; break; } } }
       if (p.dist > p.range || !SC.walkable(p.x, p.y) && p.dist > HH()) { p.dead = 1; if (p.onEnd) p.onEnd(p); } }
     VX.P = VX.P.filter(p => !p.dead); }
-  function drawProj(p) { const s = S(p.y), x = p.x, y = p.y - p.z, d = Math.sign(p.vx) || 1, ang = Math.atan2(p.vy * 0.6 - (p.grav ? p.vz : 0) * 0, p.vx); ctx.save();
+  function drawProj(p) { if (p.gdA && G.GDFX && G.GDFX.ok()) return;   /* r3.474.0：名物投射物由 241 畫專屬圖 */ const s = S(p.y), x = p.x, y = p.y - p.z, d = Math.sign(p.vx) || 1, ang = Math.atan2(p.vy * 0.6 - (p.grav ? p.vz : 0) * 0, p.vx); ctx.save();
     if (p.k === 'bullet' || p.k === 'pellet') { const L = HH() * s * (p.k === 'bullet' ? 1.0 : 0.5), w = HH() * s * (p.k === 'bullet' ? 0.05 : 0.035);
       ctx.translate(x, y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(-L, 0, 0, 0); g.addColorStop(0, rgba(p.col, 0)); g.addColorStop(0.7, rgba(p.col, 0.55)); g.addColorStop(1, 'rgba(255,250,225,1)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, -w); ctx.lineTo(w * 1.5, 0); ctx.lineTo(0, w); ctx.closePath(); ctx.fill();

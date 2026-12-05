@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
+ * 版本    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
+ * 舊版    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
  * 舊版    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
  * 舊版    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
  * 舊版    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
@@ -129,7 +130,7 @@
   /* r3.473.0：和弓普攻實際走 85 的普攻時間軸（c.shoot），上面 W.shoot 那段接不到 → 每一下普攻的箭都改成追蹤（找 9 身高內最近的敵人、會轉彎） */
   setInterval(() => { try { const L = G.MV2 && G.MV2.N && G.MV2.N.yumi; if (!L) return; for (const q of L) { if (!q || q.__ull || !q.run) continue; const r0 = q.run; q.__ull = 1;
         q.run = function (c, t) { if (!on('gd_ullr') || !c || !c.shoot) return r0.apply(this, arguments); const sh = c.shoot;
-          c.shoot = function (k, o) { const e = G.MV2.near ? G.MV2.near(c, 9) : null; return sh.call(c, k, Object.assign({}, o, e ? { home: e, turn: 0.12, range: Math.max((o && o.range) || 9, 11) } : {})); };
+          c.shoot = function (k, o) { const e = G.MV2.near ? G.MV2.near(c, 9) : null; const p = sh.call(c, k, Object.assign({}, o, e ? { home: e, turn: 0.12, range: Math.max((o && o.range) || 9, 11) } : {})); if (p && typeof p === 'object') p.gdA = 'soul'; return p; };   /* r3.474.0：畫成追魂箭（241） */
           try { return r0.apply(this, arguments); } finally { c.shoot = sh; } }; } } catch (x) {} }, 1000);
   /* ---------- 每格：昆古尼爾、八足神駒、冰痕、諾倫之線 ---------- */
   let wasDodge = false, gT = 0;
