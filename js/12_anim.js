@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
+ * Version : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
+ * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
  * 舊版    : r3.9.1  (2026-11-13)
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
@@ -42,11 +43,16 @@
       if (!json && A.IDX[key]) json = JSON.parse(JSON.stringify(A.IDX[key]));
       if (A.wait[key]) return A.wait[key];
       const p = (json ? Promise.resolve(json) : fetch(BASE + key + '.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error(key + '.json ' + r.status); return r.json(); }))
-        .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j);
-          return Promise.all(u.pages.map((src, i) => { const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
+        .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j), PP = {};
+          const pg = i => PP[i] || (PP[i] = (() => { const src = u.pages[i]; if (src === undefined) return Promise.resolve(null); const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
             const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { const fin = () => { u.imgs[i] = im; ok(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡 */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); }))
-            .then(() => { u.ready = true; delete A.wait[key]; return u; }); })
+            im.onload = () => { const fin = () => { u.imgs[i] = im; ok(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡 */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
+          /* r3.453.0：圖集有 lazy（主角武器重排後）→ 先只載常用頁（boot）就可以開始動；技能頁 2 秒後背景補載；其他動作的頁第一次畫到才載 */
+          const LZ = u.lazy; u.pg = i => pg(i).catch(() => { delete PP[i]; });
+          const first = LZ ? LZ.boot : u.pages.map((s, i) => i);
+          return Promise.all(first.map(pg)).then(() => { u.ready = true; delete A.wait[key];
+            if (LZ) setTimeout(() => { if (A.U[key] !== u) return; const S = new Set(); for (const g in LZ.grp || {}) if (g.startsWith('sk:')) LZ.grp[g].forEach(i => S.add(i)); S.forEach(i => u.pg(i)); }, 2000);
+            return u; }); })
         .catch(e => { delete A.wait[key]; throw e; });
       return (A.wait[key] = p);
     },
@@ -64,12 +70,13 @@
       for (let i = 0; i < n; i++) { t -= f[i][6] || 66.7; if (t < 0) return f[i]; } return f[n - 1]; },
     dur(rec) { if (!rec.tot) A.frameAt(rec, 0); return rec.tot; },
     /* 繪製一格：(x,y)＝腳底；sc＝縮放；flip＝面左 */
-    draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) return; if (fr[8]) sc *= fr[8];   // 第 9 欄＝逐動作比例校正（同角色各動作大小一致）
+    draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg && u.pages && u.pages[fr[7] || 0]) { u.pg(fr[7] || 0); const f0 = u.act && u.act.idle && u.act.idle.f[0]; if (f0 && f0 !== fr && u.imgs[f0[7] || 0]) A.draw(u, f0, x, y, sc, flip, alpha); } return; }   /* r3.453.0：該頁還沒載 → 先載、這格先畫待機 */ if (fr[8]) sc *= fr[8];   // 第 9 欄＝逐動作比例校正（同角色各動作大小一致）
       ctx.save(); if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
       if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
     /* 受擊白閃剪影：每格做一次，上限 240 格（LRU） */
-    white(u, fr) { const k = u.key + ':' + fr[7] + ':' + fr[0] + ',' + fr[1]; let c = WHITE.get(k);
+    white(u, fr) { if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); const c = document.createElement('canvas'); c.width = c.height = 1; return c; }   /* r3.453.0：頁還沒載 → 回空白、不快取 */
+      const k = u.key + ':' + fr[7] + ':' + fr[0] + ',' + fr[1]; let c = WHITE.get(k);
       if (c) { WHITE.delete(k); WHITE.set(k, c); return c; }
       c = document.createElement('canvas'); c.width = fr[2]; c.height = fr[3]; const x = c.getContext('2d');
       x.drawImage(u.imgs[fr[7] || 0], fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#fff6e8'; x.fillRect(0, 0, fr[2], fr[3]);
