@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.494.0  (2026-12-06)　權爺、阿松、勘婆、鐵心的一般閒聊改依章節／結局後（原本結局後還在說小太剛找回來）
+ * 版本    : r3.496.0  (2026-12-06)　結局後回神社：夥伴告別（依結局 4 種）→ 離隊回到各自的地方（白丸留下）；孫六上神社請你幫忙復興
+ * 舊版    : r3.494.0  (2026-12-06)　權爺、阿松、勘婆、鐵心的一般閒聊改依章節／結局後（原本結局後還在說小太剛找回來）
  * 舊版    : r3.493.0  (2026-12-06)　新增：第一章主線補強三段；結局之後夥伴回到各自的地方（可對話、可找回隊伍）；主要人物「近況」選項
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
  *             c1_x1「回禮」阿松 → 風口護巢灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
@@ -88,7 +89,7 @@
       ['前鬼又偷吃了供品。', '霧裡的歌，第三段我記住了！', '後鬼說想你。……是真的喔。']] };
   const atOf = (id, H) => { const d = SC.def, n = d.nodes || {}, b = n[H[1]] || n.center || d.start || [d.w / 2, d.h * 0.66]; return (SC.snap && SC.snap(b[0] + H[2], b[1] + H[3], 'walk', 200)) || [b[0] + H[2], b[1] + H[3]]; };
   const slots = () => (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []);
-  const here = id => { const H = HOME[id]; return after() && H && SC.id === H[0] && joined(id) && !slots().includes(id); };
+  const here = id => { const H = HOME[id]; return after() && !!F().post_bye && H && SC.id === H[0] && joined(id) && !slots().includes(id); };
   const ci = {};
   function joinParty(id) { const s = slots(), e = s.indexOf(null);
     const put = i => { G.PARTY.setSlot(i, id); G.UI.toast(PN[id] + ' 回到隊伍了'); };
@@ -151,5 +152,29 @@
       const nm = n && n.name; if (!OWN[nm] || typeof AGAIN_CH === 'undefined') return null; let L = OWN[nm];
       if (!after()) { const f = F(), C = AGAIN_CH[nm]; let c = 1; for (let k = 2; k <= 12; k++) if (f['ch' + k]) c = k; L = (C && C[c]) || (typeof AGAIN !== 'undefined' && AGAIN[nm]) || null; if (!L) return null; }
       OI[nm] = ((OI[nm] === undefined ? -1 : OI[nm]) + 1) % L.length; return [{ who: nm, text: L[OI[nm]] }]; }; })();
+  /* ============================ 結局之後：神社的告別（依結局）→ 夥伴各自回去 ============================ */
+  const endK = () => { const f = F(); return f.ending === 'storm' ? (f.endBreak ? 'break' : 'storm') : f.ending === 'true' ? 'true' : 'nameless'; };
+  const BYE = {   /* [真結局, 無名的守護者, 暴雨, 打碎寶珠] */
+    shion: ['河那邊，寶珠的力量分到我手上的那一份，我想好好守著。……我回共岸了。', '神社的巫女……我會記得她的名字。就算大家都忘了，河會替我記得。我回共岸。', '雨一直下，河水會漲。我得回去守著。……小雪的那一份，我也一起守。', '散到水裡的力量，我去聽。浪會告訴我在哪裡。我先回共岸。'],
+    kuzuha: ['狐社的燈，九尾大人說要我回去點。……不准哭喔，蒼真。我會常常溜出來的！', '我回狐社。神社的那位巫女，狐族會一直記得她。……狐狸最會記仇，也最會記恩。', '狐族的燈，要點到雨停為止。……我回去了。小雪那邊，狐族會看著。', '狐族幫你看著。妖怪活得久，記得住。我先回狐社。'],
+    hayate: ['天狗長者說，雷原的風要有人管。……我走了。天上見。', '我去雷原。從上面看，神社的燈很好認。……我會看著的。', '暴雨裡，天上最亂。我去管風。……別擔心，我飛得過去。', '散到天上的，我來找。雷原是最高的地方。'],
+    ibaraki: ['鬼族的里要開市集了。酒吞說，少了我吵架不夠熱鬧。……我回去了。', '鬼族會記得那個巫女。鬼的帳，記得最清楚。我回里了。', '雨天，鬼族的里漏水。……我回去修。打架的話，叫我。', '鬼族那邊我去問。……別想丟下我，我只是先回去一趟。'],
+    yorimitsu: ['兩岸城的守備，賴光暫時接下。……蒼真殿，有事，城門找我。', '城裡的人忘了她的名字。賴光不會。……我去兩岸城。', '雨中的城，要有人守。賴光去了。', '刀，現在拿來守路。我去兩岸城，把路守好。'],
+    takemikazuchi: ['……封印石，我看著。後山。', '……她守神社。我守她。後山。', '……雨，我來擋。後山。', '……散去的雷，我收。後山。'],
+    enno: ['前鬼、後鬼說想回山裡。……我也是。蒼真，要記得來找我們喔！', '我回山裡修行。每天替神社的巫女念一次名字。……前鬼說他會記，後鬼說他記得比較清楚。', '山裡的霧，跟著雨一起變重了。我得回去看著。……前鬼、後鬼，走了。', '散到山裡的，我去找！前鬼的鼻子很靈的。'] };
+  const SHI = ['我留下。神社的門，我守。……蒼真去哪，我也跟。', '我留下。巫女在神社，我也在神社。……你出門的時候，我跟。', '我留下。……等她回來。你出門的時候，我跟。', '我跟小雪走。……也跟你走。'];
+  const BYE0 = { true: [nar('（後山的櫻花開了。神社的院子裡，大家都在。）'), 雪('……大家，要回去了嗎？')], nameless: [nar('（神社的院子裡，大家都在。拜殿前，那位巫女安靜地笑著。）'), say('soma', '……要走了嗎？')],
+    storm: [nar('（雨還在下。神社的屋簷下，大家都在。少了一個人。）'), say('soma', '……要走了嗎？')], break: [nar('（雨停了。神社的院子裡，大家都在。小雪在簷下，把腳伸進陽光裡。）'), 雪('大家，要先回去了嗎？')] };
+  const BYE1 = { true: [雪('……嗯。去吧。想回來的時候，神社的燈一直亮著。'), say('soma', '想找誰，我就去找。')], nameless: [say('soma', '想找誰，我就去找。……她也會等著。')],
+    storm: [say('soma', '……想找誰，我就去找。'), nar('（雨聲裡，神社的鈴輕輕響了一下。）')], break: [雪('嗯。我們之後，一個一個去找大家。'), say('soma', '一個一個去找。')] };
+  function farewell() { const f = F(), k = endK(), ki = ['true', 'nameless', 'storm', 'break'].indexOf(k), L = [].concat(BYE0[k]);
+    for (const id of Object.keys(BYE)) if (joined(id)) L.push(say(id, BYE[id][ki]));
+    if (joined('shiro')) L.push(白(SHI[ki]));
+    L.push(...BYE1[k], nar('（夥伴們各自回到自己的地方。想再一起走的時候，去那裡找他們就好。）'),
+      nar('（傍晚，一個人影爬上神社的石階。是兩岸城的巡檢孫六。）'), say('magoroku', '劍士。……仗打完了，城還是燒過的樣子。'), say('magoroku', '景綱大人想先清瓦礫、搭鷹架。……人手不夠。有空的話，來城門口找我。'),
+      { do: () => { const P = G.PARTY, sl = P.slots(); for (let i = 0; i < sl.length; i++) P.setSlot(i, i === 0 && joined('shiro') ? 'shiro' : null); f.post_bye = 1; G.SAVE.markDirty(); G.UI.banner('夥伴們回到各自的地方', '兩岸城：城門口找巡檢孫六（復興）'); } });
+    G.DLG.start(L); }
+  setInterval(() => { try { const f = F(); if (f.post_bye || !f.gameClear || !f.xe_12 || !after() || SC.id !== 'hub_shrine' || SC.trans || G.mode !== 'play' || G.DLG.active()) return;
+      if (!(G.DLG._endT && G.t - G.DLG._endT > 90)) return; farewell(); } catch (x) {} }, 500);
   G.MAINMORE = { HOME, NEWS, talk, here };
 })();
