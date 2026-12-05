@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.463.0  (2026-12-05)　新增：地圖友軍（會打怪的士兵）
+ * 版本    : r3.483.0  (2026-12-01)　世界樹女神對話、名牌抬高、阿斯蒙德與詩蔻蒂清怪
+ * 舊版    : r3.463.0  (2026-12-05)　新增：地圖友軍（會打怪的士兵）
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -16,20 +17,21 @@
   const A = G.ANIM, SC = G.SC, HH = () => G.HERO_H, TK = 1000 / 60, L = [];
   const gd = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 });
   const unit = k => A.get(k) || (G.enemyUnit && G.enemyUnit(k));
-  function spawn(o) { const lv = Math.max(1, o.lv || 1), hp = G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp;
+  function spawn(o) { const lv = Math.max(1, o.lv || 1), hp = o.hp || G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp;
     const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk, rg: !!o.rg, leash: o.leash || HH() * 5,
-      mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
+      mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
     if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
     L.push(s); return s; }
   const foes = () => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
-  const clip = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
+  const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
+  const clip = (un, n, s) => (s && s.cl && un && un.act && un.act[s.cl[n]]) || clip0(un, n);   /* r3.483.0：o.cl＝動作名對照（外傳頭目圖集 sku_idle 等） */
   function hurt(s, d) { if (s.hp <= 0) return; s.hp -= d; s.fl = 6; if (s.hp <= 0) { if (s.mortal) { s.hp = 0; s.st = 'dead'; s.t = 0; } else { s.hp = 1; s.ret = 1; } } else if (!s.mortal && s.hp < s.hpMax * 0.25) s.ret = 1;
     if (s.st !== 'atk' && s.st !== 'dead') { s.st = 'hurt'; s.t = 0; } }
   function step(s) { s.t++; if (s.fl > 0) s.fl--; const un = unit(s.u); if (s.st === 'dead') return; const k = HH() * SC.depth(s.y);
     if (s.st === 'hurt') { if (s.t > 14) { s.st = 'idle'; s.t = 0; } return; }
-    if (s.st === 'atk') { const c = clip(un, 'attack'), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK;
+    if (s.st === 'atk') { const c = clip(un, 'attack', s), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK;
       if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg; if (e && e.st !== 'dead' && e.hp > 0) {
-          G.damageOni(e, s.rg ? 1.4 : 1, false, false, { party: { face: s.face, mally: 1 }, atk: s.atk, crit: 5, critD: 150 });
+          G.damageOni(e, (s.rg ? 1.4 : 1) * s.ak, false, false, { party: { face: s.face, mally: 1 }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }
       if (ms >= dur) { s.st = 'idle'; s.t = 0; s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }
     if (s.cd > 0) s.cd--;
@@ -47,9 +49,11 @@
   function move(s, tx, ty, k) { const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 6) { s.mv = 0; return; } const sp = 1.6 * SC.depth(s.y), nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
     if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; s.face = Math.sign(dx) || s.face; s.mv = 1; }
   function draw(s) { const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
-    const c = s.st === 'dead' ? (X.death || clip(un, 'hurt') || X.idle) : s.st === 'atk' ? clip(un, 'attack') || X.idle : s.st === 'hurt' ? clip(un, 'hurt') || X.idle : s.mv ? X.walk || X.run || X.idle : X.idle || X.walk;
+    const I = clip(un, 'idle', s) || X.idle, c = s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
     if (!c) return; const fr = A.frameAt(c, s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK); const ref = un.refH || un.vm || un.refE || 140;
-    const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : 1; A.draw(un, fr, s.x, s.y, HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1), s.face < 0, al);
+    const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);
+    if (s.fitH) { if (!s._ih) { const ic = I || c; let h = 0; for (const q of ic.f) h = Math.max(h, q[3] * (q[8] || 1)); s._ih = h || 100; } sc = HH() * sd * s.fitH / s._ih; }   /* r3.483.0：fitH＝照待機實際人形高度定身高 */
+    A.draw(un, fr, s.x, s.y, sc, s.face * s.nat < 0, al);
     if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); ctx.fillStyle = s.ret ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 3); } }
   const fs0 = G.fxStep; G.fxStep = function () { fs0(); for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; if (s.map !== SC.id || (s.st === 'dead' && s.t > 60)) { if (s.map !== SC.id || s.st === 'dead') L.splice(i, 1); continue; } if (s.st === 'dead') { s.t++; continue; } step(s); } };
   (function hk() { const O = G.OCC; if (!O || !O.add) return setTimeout(hk, 80); const oa = O.add.bind(O);
