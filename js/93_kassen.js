@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * Version : r3.467.0  (2026-12-01)　合戰：催兵按鈕（左下軍令面板上方，立刻出下一批、冷卻 2 秒、兵糧+5）；拒馬門口（橫／直皆可，我方可通過、敵人當牆打，每道最多 2 個）
+ * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.447.0  (2026-12-05)　上方本陣浮窗（血條＋兵糧）只在本陣被打（5 秒內）或血量低於 30% 時出現；布陣／休息倒數改在畫面上方一行字，不再放右上主線
  * 舊版    : r3.445.0  (2026-12-05)　敵方大筒的落點預警只在瞄主角（或主角在落點附近）時畫
  * 舊版    : r3.444.0  (2026-12-05)　士兵不再原地微動（站位間距＞互推距離、待機時互推放寬、拿掉每 5 秒亂飄）；接敵改直接朝目標並在目標四周分站位；同一敵人被很多人打時改找別的
@@ -314,7 +315,10 @@
 
   /* ---------- 敵人 AI：打主角交給原本邏輯；否則打兵、防禦物、據點 ---------- */
   const oni0 = G.oniStep;
-  G.oniStep = function (e) { if (!e.kz || !K.c || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); return foeStep(K.c, e); };
+  G.oniStep = function (e) { if (!e.kz || !K.c || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
+  /* r3.467.0：拒馬門口——主角、士兵照常走過；敵人移動時門口段仍算障礙（只在敵人移動那一刻判斷） */
+  const gateHit = (c, x, y) => c.st.some(b => b.gate && b.hp > 0 && b.gpoly && G.inPoly(x, y, b.gpoly));
+  { const wk0 = SC.walkable.bind(SC); SC.walkable = function (x, y) { if (K.fm && K.c && !K.c.done && gateHit(K.c, x, y)) return false; return wk0.apply(SC, arguments); }; }
   function pick(c, e) {
     const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4); if (H.hp > 0 && !(c.reviveT > 0) && RANGED.has(e.type) && dh > 90 && dh < 250) return heroT;   /* 弓、鐵砲兵對主角放箭 */
     if (H.hp > 0 && !(c.reviveT > 0) && dh < 190) return null;
@@ -754,7 +758,13 @@
     for (const b of c.st) { if (!b.wall || b.hp <= 0) continue; const W = b.wall; add(W.i, W.j, b); if (W.d === 'h') add(W.i + 1, W.j, b); else add(W.i, W.j + 1, b); }
     c._wn = N; c._wnV = key; return N; }
   function wallLine(c, b) { const N = wallNodes(c), seen = new Set([b]), Q = [b]; while (Q.length) { const s = Q.pop(), W = s.wall, ks = [W.i + ',' + W.j, W.d === 'h' ? (W.i + 1) + ',' + W.j : W.i + ',' + (W.j + 1)]; for (const k of ks) for (const o of (N[k] || {}).L || []) if (!seen.has(o)) { seen.add(o); Q.push(o); } } return [...seen]; }
-  function drawWall(b, fi, a) { const W = b.wall, x0 = W.i * WL, y0 = W.j * WL, h = W.d === 'h', dead = b.hp <= 0;
+  function drawGate(b, a) { const W = b.wall, im = kzImg('fence_post'); if (!im) return false; const h = W.d === 'h', kk = WL / 512, ends = h ? [[W.i * WL, W.j * WL], [(W.i + 1) * WL, W.j * WL]] : [[W.i * WL, W.j * WL], [W.i * WL, (W.j + 1) * WL]];
+    ctx.save(); ctx.globalAlpha *= a; const tops = [];
+    for (const [x, y] of ends) { const s = S(y), w = 128 * kk * s * 1.25, hh = 256 * kk * s * 1.3; ctx.drawImage(im, x - w / 2, y - hh * 240 / 256, w, hh); tops.push([x, y - hh * 0.86]); }
+    if (!h) { ctx.restore(); return true; }   /* 直向門口：側面看只有兩根門柱 */
+    ctx.strokeStyle = b.fl > 0 ? '#fff2c0' : '#6b4a2a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tops[0][0], tops[0][1]); ctx.lineTo(tops[1][0], tops[1][1]); ctx.stroke();   /* 門楣 */
+    ctx.strokeStyle = '#3a2614'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tops[0][0], tops[0][1] + 7); ctx.lineTo(tops[1][0], tops[1][1] + 7); ctx.stroke(); ctx.restore(); return true; }
+  function drawWall(b, fi, a) { const W = b.wall, x0 = W.i * WL, y0 = W.j * WL, h = W.d === 'h', dead = b.hp <= 0; if (b.gate && !dead) return drawGate(b, a);
     const im = kzImg(dead ? (h ? 'fence_debris' : 'fence_debris_v') : h ? (fi === 1 ? 'fence_h_dmg' : 'fence_h') : (fi === 1 ? 'fence_v_dmg' : 'fence_v')); if (!im) return false;
     ctx.save(); ctx.globalAlpha *= a;
     if (h) { const s = S(y0), k = WL / 512, hh = 256 * k * s; ctx.drawImage(im, x0, y0 - hh * 240 / 256, WL, hh); }
@@ -879,6 +889,8 @@
     else B.push(['升級 ' + uc, () => upB(c, b), c.rice < uc, 1]);
     if (b.k === 'tower') { const g = b.gar || 0, bows = c.units.filter(u => u.hp > 0 && (u.k === 'bow' || u.k === 'gun')); B.push(['駐軍 ' + g + '/2', () => { const L2 = bows.sort((a, q) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)).slice(0, 3); for (const u of L2) { u.hp = 0; u.st = 'dead'; u.alpha = 0; } b.gar = g + 1; VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.2, life: 18, col: '160,200,255', lw: 0.08 }); }, g >= 2 || bows.length < 3]); }
     if (ROT[b.k]) B.push([b.rot ? '↻ 改橫' : '↻ 改直', () => { obst(b, false); b.rot = b.rot ? 0 : 1; obst(b, true); }, wave]);
+    if (b.wall) { const L0 = wallLine(c, b), gN = L0.filter(s => s.gate).length;   /* r3.467.0：門口（橫、直都可）：我方可以走過、敵人當成牆；每道連牆最多 2 個 */
+      B.push([b.gate ? '改回牆' : '改成門口', () => { if (!b.gate && gN >= 2) return G.UI.toast('一道拒馬最多 2 個門口'); if (b.gate) { b.gate = 0; b.gpoly = null; obst(b, true); G.UI.toast('改回拒馬'); } else { const P = b.poly; obst(b, false); b.gate = 1; b.gpoly = P; G.UI.toast('改成門口：我方可以通過，敵人過不去'); } c.wv = (c.wv || 0) + 1; }, !b.gate && gN >= 2]); }
     if (b.wall) { const L = wallLine(c, b); if (L.length > 1) { const fx = L.filter(s => s.hpMax - s.hp > 1), fcost = fx.reduce((t, s) => t + fixCost(s), 0), ux = L.filter(s => (s.up || 0) === up && up < BUP), ucost = ux.reduce((t, s) => t + upCost(s), 0), needBr = up === 2 && !b.br;
         B.push(['整條修理 ' + fcost, () => { if (c.rice < fcost) return G.UI.toast('兵糧不足'); c.rice -= fcost; for (const s of fx) { s.hp = s.hpMax; s.fl = 10; } }, !fx.length || wave || c.rice < fcost]);
         B.push([needBr ? '整條強化（先選分支）' : '整條強化 ' + ucost, () => { if (c.rice < ucost) return G.UI.toast('兵糧不足'); for (const s of ux) upB(c, s, up === 2 ? b.br : undefined); }, !ux.length || needBr || c.rice < ucost, 1]); } }
@@ -904,7 +916,11 @@
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);
     if (c.ph === 'prep' || c.ph === 'rest') L.push(['軍備', () => { K.menu = { k: 'bugyo', tab: 0 }; }]);
     if (c.endless && c.wave >= 8 && c.ph === 'rest') L.push(['收兵領賞', () => finishK(c, true, '收兵・撐到第 ' + c.wave + ' 波')]);
-    const w = 72, x0 = cx - (L.length * (w + 6) - 6) / 2; L.forEach(([t, f, on], j) => button(x0 + j * (w + 6), y, w, 26, t, f, !!on)); }
+    const w = 72, x0 = cx - (L.length * (w + 6) - 6) / 2; L.forEach(([t, f, on], j) => button(x0 + j * (w + 6), y, w, 26, t, f, !!on));
+    /* r3.467.0：催兵——這一波還有沒出的敵人時，左下軍令面板上方出現；點了立刻出下一批（冷卻 2 秒），每批提早 +5 兵糧 */
+    if (c.ph === 'wave' && c.spawnQ && c.spawnQ.length) { const pr = panelRect(), alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length, cap = c.endless ? 40 : 32;
+      const off = alive >= cap || (c.bq && c.bq.length) || (c.rushT || 0) > G.t, bx = pr[0], by = pr[1] - 32;
+      button(bx, by, 84, 26, '催兵 ▶' + Math.ceil(c.spawnQ.length / (c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6)), () => { c.qT = 0; c.rushT = G.t + 120; c.rice += 5; G.UI.toast('催兵：下一批立刻出陣（兵糧 +5）'); }, true, off); } }
   function bossBar(c) {
     const bb = c.bossE; if (bb && bb.st !== 'dead' && bb.delay <= 0) { const w = Math.min(360, G.LW * 0.42), bx2 = (G.LW - w) / 2, by2 = G.LH - 34 - G.SAFE.b;   /* 頭目血條名稱：敵大將名 */
       ctx.fillStyle = 'rgba(12,8,10,.95)'; ctx.fillRect(bx2 - 2, by2 - 17, w * 0.6, 14); G.txt(bb.elite + '　Lv ' + bb.lv, bx2, by2 - 8, 11, '#f0ad52', 'left', G.FONT_S, 900); }
