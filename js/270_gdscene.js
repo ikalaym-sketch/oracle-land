@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/270_gdscene.js
- * 版本    : r3.443.0  (2026-12-05)　無名之島岸邊馬可（搭船改跟他說話）；奧丁說明由來時芙蕾雅、詩蔻蒂站兩側；回憶・最終決戰到了直接開打
+ * 版本    : r3.446.0  (2026-12-05)　吊橋守橋、守路障時士兵在場；希格倫戰中白鈴花凋謝；奧丁大廳尾聲（rg_m6）芙蕾雅、詩蔻蒂也在
+ * 舊版    : r3.443.0  (2026-12-05)　無名之島岸邊馬可（搭船改跟他說話）；奧丁說明由來時芙蕾雅、詩蔻蒂站兩側；回憶・最終決戰到了直接開打
  * 舊版    : r3.442.0  (2026-12-05)　（含：吊橋士兵隊長、港口雜貨商與旅店；G16 不重複擺背景已有的燈與樹）新增：外傳地圖物件（地圖總包 GO1～GO16、TO1～TO6）＋地圖狀態＋常駐人物
  * 說明    : 依「外傳與對馬壹岐_地圖總包」各交接文件的擺位表接入（座標＝背景原圖像素、底部中心）。圖檔 a/gd/props/*.webp 以 2 倍顯示尺寸輸出。
  *   物件（全部都有顯示條件，跟劇情走）：
@@ -55,13 +56,15 @@
     ['T05', 'TO5_charred_post', 444, 480, 'sort'], ['T05', 'TO5_grave_markers', 1189, 491, 'sort'], ['T05', 'TO5_guard_spirit', 1095, 539, 'sort', () => f('ts_end') && !qBusy('T05')],
     ['T06', 'TO6_coffin_dais', 1320, 466, 'sort'], ['T06', 'TO6_tomb_arch', 170, 453, 'sort']];
   const BELLS = [[160, 772], [520, 790], [880, 780], [1210, 790], [1500, 770], [1600, 690], [70, 690]];
+  /* 任務 id 正在第 a～b 步（b 省略＝a 之後全部） */
+  function qAt(id, a, b) { try { const s = G.QST.state(id); return !!(s && !s.done && s.s >= a && (b === undefined || s.s <= b)); } catch (e) { return false; } }
   function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   function drawO(o) { const [, n, x, y, , , op] = o, im = img(n); if (!im) return; const ctx = G.ctx, k = (op && op.full) ? 1 : 0.5 * ((op && op.k) || 1), w = im.width * k, h = im.height * k;
     if (op && op.top) ctx.drawImage(im, x, y, w, h); else ctx.drawImage(im, x - w / 2, y - h, w, h); }
   /* 傳送陣（G09 亮／暗；神界傳送光、妖氣之縫用亮態縮小） */
   function portal(x, y, lit, sc) { const im = img(lit ? 'G09_portal_lit' : 'G09_portal_dark'); if (!im) return; const ctx = G.ctx, s = sc || 0.33, w = im.width * s, h = im.height * s;
     ctx.save(); if (lit) ctx.globalAlpha = 0.85 + 0.15 * Math.sin(G.t * 0.06); ctx.drawImage(im, x - 333 * s, y - 132 * s, w, h); ctx.restore(); }
-  function bells() { const im = img('G09_bell_sway'); if (!im) return; const fi = Math.floor(G.t / 14) % 4, ctx = G.ctx, s = 0.36;
+  function bells() { const im = img(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done && G.BOSS.enc.id === 'gd_sigrun' ? 'G09_bell_wilt' : 'G09_bell_sway'); if (!im) return; const fi = Math.floor(G.t / 14) % 4, ctx = G.ctx, s = 0.36;
     for (const [x, y] of BELLS) { const ph = (fi + (x % 4)) % 4; ctx.drawImage(im, ph * 208, 0, 208, 184, x - 103 * s, y - 160 * s, 208 * s, 184 * s); } }
   const on = o => o[0] === SC.id && (!o[5] || o[5]());
   function ground() { for (const o of O) if (on(o) && o[4] === 'ground') drawO(o);
@@ -73,7 +76,7 @@
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L); for (const o of O) if (on(o) && o[4] === 'sort') L.push({ y: (o[6] && o[6].sy) || o[3], oc: { fn: () => drawO(o) } });
       if (SC.id === 'G09' && gm) L.push({ y: gm.y + 2, oc: { fn: drawG09Pair } }); for (const o of ST) L.push({ y: o.y, oc: { fn: () => drawSt(o) } }); }; })();
-  for (const o of O) img(o[1]); ['G09_portal_lit', 'G09_portal_dark', 'G09_bell_sway'].forEach(img);
+  for (const o of O) img(o[1]); ['G09_portal_lit', 'G09_portal_dark', 'G09_bell_sway', 'G09_bell_wilt'].forEach(img);
   /* G09：神界傳送光移到傳送陣中心（亮了以後） */
   setInterval(() => { try { if (SC.id !== 'G09' || !f('gd_meadow')) return; const m = (G.HUB.marks || []).find(q => q.id === 'gdlight'); if (m && m.x !== 1302) { m.x = 1302; m.y = 610; } } catch (e) {} }, 400);
   /* ---------- 常駐人物：自己畫（不經 AMB，避免被其他模組清掉）＋地上記號＝跟他說話 ---------- */
@@ -81,11 +84,11 @@
   const ferry = to => () => G.DLG.start([{ who: '渡船夫', text: to === 'G01' ? '要過河嗎？對岸這幾天不太平喔。' : '回對岸？船隨時能開。' }, { choice: [{ label: to === 'G01' ? '往河岸荒村' : '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to, at: null }; } }] }, { label: '留下', then: [] }] }]);
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
-    ['G05', 'n_gd_soldier_cpt', 880, 566, '士兵隊長', () => f('gd_barricade'), talkL('士兵隊長', ['港口那邊總算穩下來了。……這道路障，我們會一直守著。', '吊橋那天，多虧你們。'])],
-    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => f('gd_barricade'), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。'])],
-    ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => f('gd_barricade'), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。'])],
-    ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken'), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。'])],
-    ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken'), talkL('士兵', ['村民先過橋！快！'])],
+    ['G05', 'n_gd_soldier_cpt', 880, 566, '士兵隊長', () => f('gd_barricade') || qAt('gd_m2', 7), talkL('士兵隊長', ['港口那邊總算穩下來了。……這道路障，我們會一直守著。', '吊橋那天，多虧你們。']), null, 1],
+    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => f('gd_barricade') || qAt('gd_m2', 7, 8), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1],
+    ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => f('gd_barricade') || qAt('gd_m2', 7), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
+    ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1],
+    ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵', ['村民先過橋！快！']), null, 1],
     ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' })],
     ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, () => G.DLG.start([{ who: '旅店老闆娘', text: '歡迎！走了很遠的路吧。' }, { choice: [{ label: '休息（回滿生命）', then: [{ who: '', text: '（在旅店睡了一覺。）' }, { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start([{ who: '馬可', text: '船長的船停在外面。要走的時候說一聲。' }]); }, 'vptrip', 1],
@@ -110,7 +113,7 @@
   /* 大船甲板（G08）不放祈願石（企劃沒有；船上） */
   setInterval(() => { try { if (SC.id !== 'G08' || !G.NAV) return; for (const o of G.NAV.list) if (o.save && o.x > -999) o.x = -9999; } catch (e) {} }, 500);
   /* 諸神黃昏・奧丁說明由來（rg_m3 進行中）：芙蕾雅、詩蔻蒂站在奧丁兩側（RAGNAROK_PLAN 第 3 段） */
-  const tale = () => { try { return SC.id === 'G11' && G.QST.active('rg_m3'); } catch (e) { return false; } };
+  const tale = () => { try { return SC.id === 'G11' && (G.QST.active('rg_m3') || G.QST.active('rg_m6') || G.QST.active('gd_m12')); } catch (e) { return false; } };
   (function hk3() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk3, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L); if (!tale()) return; const od = G.NPC.find(n => n && n.u === 'n_gd_odin' && n.x > -999) || { x: 1400, y: 548 };
       L.push({ y: od.y, oc: { fn: () => { const s = SC.depth(od.y), fu = A.get('n_gd_freyja'); if (!fu) { A.load('n_gd_freyja').catch(() => {}); } else { const c = fu.act.idle; if (c) A.draw(fu, A.frameAt(c, G.t * TK), od.x - HH() * 0.95 * s, od.y + 6, HH() * s / (fu.refH || 130) * 1.1, false, 1); }

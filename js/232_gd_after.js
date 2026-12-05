@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
+ * 版本    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
+ * 舊版    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
  * 舊版    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
  * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
  * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
@@ -172,7 +173,7 @@
         if (o.t < 26 && WF) WF.soft(ctx, o.x, o.y, HH() * 1.9, HH() * 0.7, '255,210,120', 0.25 + 0.2 * Math.sin(o.t)); } } }
 
   /* ============================ 四、G11 人物、商店、外傳後對話 ============================ */
-  const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1]];
+  const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1], ['n_gd_geri', 'idle', 1340, 492, 1], ['n_gd_freki', 'idle', 1600, 492, -1]];   /* r3.446.0：王座兩側雙狼基利、庫力奇（GAIDEN_NPC P07） */
   (function hkO() { const O = G.OCC, A = G.ANIM; if (!O || !O.add || !A) return setTimeout(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id !== 'G11' || !F().gd_odin || (B.enc)) return;
       for (const [k, an, x, y, f] of DRAW) { if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;

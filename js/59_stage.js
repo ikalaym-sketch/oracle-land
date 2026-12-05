@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 59_stage.js
- * Version : r3.292.0  (2026-12-01)　頭目打完後在本圖說話可指定外觀（D.stage）
+ * Version : r3.446.0  (2026-12-05)　場景自己畫出的人物（G.STAGEHERE() 回傳名字，例如奧丁兩側的芙蕾雅、詩蔻蒂）說話時不再另外生一個
+ * 舊版    : r3.292.0  (2026-12-01)　頭目打完後在本圖說話可指定外觀（D.stage）
  * 舊版    : r3.266.1  (2026-11-30)　頭目非戰鬥體型統一（戰後、對話、村裡同一數值）；名稱比對不把道摩部下當本人（r3.266.0）
  * 舊版    : r3.266.0  (2026-11-30)　名稱比對不再把「道摩兵、道摩的使者、副將」當成道摩本人（部下擋掉本人、錯圖）
  * 舊版    : r3.141.0  (2026-11-27)　r3.141.0：說話的人到位才出對話框（最多 2 秒）；頭目角色在別張圖講話用 1.0 大小；本圖頭目已打倒後，說完話照常退場（原本一直留著＝同圖兩個須佐之男）；亡魂半透明（原 156_castfix 併入）
@@ -42,6 +43,7 @@
   const nm = o => o && (o.name || o.label || '');
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;   /* r3.30.0：別名視為同一人（五平＝東村・五平） */
   function visible(n) { const { vw } = SC.view ? SC.view() : { vw: 900 }, H = G.H, inV = o => o && Math.abs(o.x - H.x) < vw * 0.6;
+    try { if (G.STAGEHERE && G.STAGEHERE().some(k => same(k, n))) return true; } catch (e) {}
     const here = G.NPC.find(o => same(nm(o), n) && o.x > -999); if (here) { if (!inV(here) && here.amb && !here.shop) { const t = spot(n, {}, ST.on.length); here.x = t[0]; here.y = t[1]; here.alpha = 1; here.st = 'idle'; here.hold = true; here.face = G.H.x < here.x ? -1 : 1; } return true; }   /* r3.30.0：同圖已有此人 → 不另生；路人在畫面外就走過來 */
     const PY = G.PARTY; if (PY && PY.list && PY.list.some(m => { const D = PY.DEF && PY.DEF[m.id]; return D && same(D.name, n) && inV(m); })) return true;
     if (G.E.some(e => e.st !== 'dead' && (e.name === n || e.elite === n || (e.name && e.name.indexOf(n) >= 0)) && inV(e))) return true;

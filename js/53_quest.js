@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * Version : r3.446.0  (2026-12-05)　守點（hold）每波等怪物圖載好才生（原本第一波常變成赤鬼／本圖妖怪，例：諸神黃昏守神社）
+ * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
@@ -135,6 +136,7 @@
       if (!s) { const g = q.giver; if (g && g.map === id && avail(q) && (!g.need || g.need())) addNpc(q, g, q.id + ':giver', g.u, g.name, () => run(g.lines || [say(g.name, q.desc || q.title)], () => { if (!st(q.id)) start(q); }), g.name); continue; }
       if (s.done) { const a = q.after2; if (a && a.map === id) addNpc(q, a, q.id + ':after', a.u, a.name, () => run(a.lines)).qmark = ''; continue; }
       const step = q.steps[s.s]; if (!step || step.map !== id) continue;
+      if (step.escort && (step.t === 'goto' || step.t === 'fn')) escortNpc(q, step);   /* r3.446.0：抵達／頭目戰步驟也帶同行者（原本只有對話、討伐、守點等會帶） */
       if (step.t === 'goto') { if (step.lines) G.STORY.later(30, () => run(step.lines, () => next(q))); else next(q); continue; }
       if (step.t === 'fn') { const k = q.id + ':' + s.s; if (Q.spawned[k] !== id) { Q.spawned[k] = id; G.STORY.later(30, () => { if (SC.id === step.map && cur(q) === step) step.run(q, () => { if (cur(q) === step) next(q); }); }); } continue; }   // r3.131.0：自訂步驟（進圖執行一次，完成呼叫 done）
       if (step.t === 'cut' && Q.nearCut && Q.nearCut(q, step, s)) continue;   // r3.39.0：走近觸發
@@ -159,11 +161,12 @@
   function escortNpc(q, step) { const e = step.escort; if (!G.AMB) return; const p = [G.H.x - 50, G.H.y + 6];
     G.AMB.add(e.u, p[0], p[1], { name: e.name, follow: true }).then(n => { if (n) Q.marks.push({ id: q.id + ':esc', q, n, x: -9999, y: -9999, label: e.name, run() {} }); }); }
   /* 守點：倒數＋分波出怪 */
-  function holdStart(q, step) { const p = P(step); Q.hold = { q, step, t: (step.sec || 45) * 60, wave: 0, p }; G.UI.banner(step.text, '守住 ' + (step.sec || 45) + ' 秒');
+  function holdStart(q, step) { const p = P(step); Q.hold = { q, step, t: (step.sec || 45) * 60, wave: 0, p }; Q.load(step.foes || SC.def.foes || []); G.UI.banner(step.text, '守住 ' + (step.sec || 45) + ' 秒');
     Q.marks = Q.marks.filter(m => m.id !== q.id + ':hold'); if (HUB.marks) HUB.marks = HUB.marks.filter(m => m.id !== q.id + ':hold'); }
   function holdStep() { const h = Q.hold; if (!h || SC.id !== h.step.map) return; h.t--;
     const per = Math.max(1, Math.floor(((h.step.sec || 45) * 60) / (h.step.waves || 3)));
-    if (h.t > 0 && h.t % per === per - 1 && h.wave < (h.step.waves || 3)) { h.wave++; const types = h.step.foes || SC.def.foes || ['akaoni']; Q.load(types); const n = h.step.n || 3, lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
+    if (h.t > 0 && h.t % per === per - 1 && h.wave < (h.step.waves || 3)) { const types = h.step.foes || SC.def.foes || ['akaoni'];
+      if (!types.every(t => G.enemyUnit(t)) && (h.lw = (h.lw || 0) + 1) < 300) { if (h.lw === 1) Q.load(types); h.t++; return; } h.lw = 0; h.wave++;   /* r3.446.0：怪物圖還沒載好就先等（最多 5 秒），原本直接生成會被換成本圖妖怪或赤鬼 */ const n = h.step.n || 3, lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
       for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1, e = G.spawnOni(h.p[0] + side * (260 + i * 30), h.p[1] + (i % 3 - 1) * 40, 10 + i * 10, lv, types[i % types.length]); if (e) e.qid = h.q.id; }
       G.UI.toast('第 ' + h.wave + ' 波'); }
     if (h.t <= 0) { Q.hold = null; for (const e of G.E) if (e.qid === h.q.id && e.st !== 'dead') e.hp = 0; next(h.q); } }
