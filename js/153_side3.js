@@ -1,6 +1,7 @@
 /* =====================================================================
  * 153_side3.js
- * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.293.5  (2026-12-01)　小雷獸改成呼叫型：戰鬥中每 8 秒從主角身後衝出去撲向最近的敵人落雷，打完就走；平常不跟
  * 舊版    : r3.266.0  (2026-11-30)　共用頭目戰：圖集未載好或開戰失敗時隔一下重試（役小角雙鬼戰卡住）
@@ -124,7 +125,7 @@
       { t: 'hold', map: 'W_R04_05', at: 'center', sec: 30, waves: 3, n: 3, text: '守住小雷獸 30 秒' },
       { t: 'cut', map: 'W_R04_05', lines: [nar('（雷妖散了。小雷獸從岩石後面探出頭，看看你，又看看建御雷。）'), nar('（然後牠慢慢走過去，用頭蹭了蹭建御雷的腳。）'),
         say('takemikazuchi', '（建御雷蹲下來，小心翼翼地伸出手。他的手指在發抖。）'), say('takemikazuchi', '……蒼真。我發過誓，雷要用來守人。'), say('takemikazuchi', '這孩子，我也守。')] }],
-    done() { F().raiPet = 1; G.UI.banner('小雷獸加入', '每 8 秒對附近敵人落雷；建御雷傷害 +30%'); } });
+    done() { F().raiPet = 1; G.UI.banner('守住了小雷獸', '牠留在建御雷身邊'); } });   /* r3.459.0：小雷獸的支援效果全部拿掉（落雷、建御雷 +30%） */
   Q.add({ id: 'pt_enno', ch: 6, title: '前鬼與後鬼', desc: '役小角的前鬼和後鬼吵架離家出走了。', reward: { exp: 600, gold: 400 },
     need: () => joined('enno') && !!F().ch6,
     steps: [{ t: 'cut', map: 'W_R06_02', lines: [say('enno', '……真是的，那兩個笨蛋。'), say('enno', '前鬼說後鬼搶他的飯糰，後鬼說前鬼打呼太大聲。吵到最後，兩個都跑了。'),
@@ -139,7 +140,7 @@
   /* 傷害：賴光／建御雷／役小角 */
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const P = opt && opt.party; if (P && typeof P === 'object') {
       if (P.id === 'yorimitsu' && F().doujigiri && e && (e.boss || e.bb || /oni|shuten|ibaraki/.test(e.type || e.actor || ''))) mult *= 1.25;
-      if (P.id === 'takemikazuchi' && F().raiPet) mult *= 1.3; if (P.id === 'enno' && F().ennoHeart) mult *= 1.15; }
+      if (P.id === 'enno' && F().ennoHeart) mult *= 1.15; }
     return dm0.call(this, e, mult, big, fc, opt); };
   /* 八艘跳：閃身／瞬步後 1 秒內免冷卻再接 2 次 */
   let hs = { n: 0, t: 0, last: null };
@@ -158,8 +159,8 @@
     if (F().gourd && inParty('yorimitsu') && enc && !enc.done) { if (++gd >= 5400) { gd = 0; if (G.ALLY && G.ALLY.cameo) G.ALLY.cameo(SHUTEN, { onHit: () => { hitAll(0.03, '255,140,90'); SC.shake = 7; } }); else { G.UI.toast('酒吞：「喝了我的酒，就得讓我砍一刀！」'); hitAll(0.03, '255,140,90'); SC.shake = 7; } } } else gd = Math.min(gd, 4800);
     /* r3.293.5：小雷獸改成「叫出來才出現」：平常不跟在身邊；戰鬥中每 8 秒從旁邊衝出來，撲向最近的敵人落一道雷，打完就走 */
     if (rp && G.ALLY && G.ALLY.cam && G.ALLY.cam.includes(rp) && rp.pet) { rp.out = 1; rp = null; }   /* 舊存檔：原本跟在身邊的那隻收回去 */
-    if (F().raiPet && G.t % 120 === 0 && G.ANIM && !G.ANIM.get('b_raiju') && !(G.ANIM.wait && G.ANIM.wait.b_raiju)) G.ANIM.load('b_raiju').catch(() => {});   /* 落雷圖先備好 */
-    if (F().raiPet && G.mode === 'play' && !SC.trans && !(G.DLG && G.DLG.active()) && ++pet >= 480) { let b = null, bd = 420; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.ally || e.train) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; b = e; } }
+    if (false && F().raiPet && G.t % 120 === 0 && G.ANIM && !G.ANIM.get('b_raiju') && !(G.ANIM.wait && G.ANIM.wait.b_raiju)) G.ANIM.load('b_raiju').catch(() => {});   /* 落雷圖先備好 */
+    if (false && F().raiPet && G.mode === 'play' && !SC.trans && !(G.DLG && G.DLG.active()) && ++pet >= 480) { let b = null, bd = 420; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.ally || e.train) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; b = e; } }
       if (b) { pet = 0; const hit = (o, e) => { e = e || b; if (!e || e.st === 'dead') return; G.damageOni(e, 1.2, false, false, { rune: 1 }); ring(e.x, e.y, '170,210,255'); SC.shake = Math.max(SC.shake || 0, 3); if (G.VX && G.VX.spr) G.VX.spr({ u: 'b_raiju', n: 'raijuo_bolt', x: e.x, y: e.y, z: 0, w: 1.2, add: 1, life: 16 }); };
         if (G.ALLY && G.ALLY.cameo) { rp = G.ALLY.cameo(RAIJU, { onHit: hit }); if (rp) { const sd = b.x > H.x ? -1 : 1, q = (SC.snap && SC.snap(H.x + sd * HH() * 1.6, H.y + 14, 'walk', 200)) || [H.x + sd * HH() * 1.6, H.y + 14]; rp.x = q[0]; rp.y = q[1]; rp.t = 0; } }   /* 從主角身後衝出去，看得到牠跑到敵人身邊再落雷 */
         else hit(null, b); } else pet = Math.min(pet, 470); } }

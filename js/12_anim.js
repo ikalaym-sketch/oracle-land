@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
+ * Version : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
  * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
@@ -47,7 +48,7 @@
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j), PP = {};
           const pg = i => PP[i] || (PP[i] = (() => { const src = u.pages[i]; if (src === undefined) return Promise.resolve(null); const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
             const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { const fin = () => { u.imgs[i] = im; if (G.GLR && G.GLR.warm) G.GLR.warm(im); ok(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
+            im.onload = () => { const fin = () => { u.imgs[i] = im; im.__k = key; if (G.GLR && G.GLR.warm) G.GLR.warm(im); ok(im); };   /* r3.459.0：__k＝所屬圖集（WebGL 判斷要不要建縮小備份、要不要常駐） */ if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
           /* r3.453.0：圖集有 lazy（主角武器重排後）→ 先只載常用頁（boot）就可以開始動；技能頁 2 秒後背景補載；其他動作的頁第一次畫到才載 */
           const LZ = u.lazy; u.pg = i => pg(i).catch(() => { delete PP[i]; });
           const first = LZ ? LZ.boot : u.pages.map((s, i) => i);

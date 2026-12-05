@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/271_gd_sigrun_npc.js
- * 版本    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.449.0  (2026-12-05)　主帥招式改用頭目戰的動作圖與特效：三連突（sig_attack，命中格照標註）、擲槍（sig_spear_throw 出手格丟出飛槍＋刺擊特效）、
  *                                      突刺衝鋒（sig_charge，位移照動畫）、鈴花陣＝號令（sig_bell_field，英靈腳下開花）；移動 sig_run、待機 sig_idle、受傷／倒下／復活用淨化版
  * 舊版    : r3.448.0  (2026-12-05)　英靈合戰主帥：主動出擊到符文石、光槍／突刺／號令、會受傷倒下 10 秒復活、營地 70／50／30% 叫援軍、事件與閒時台詞
@@ -59,8 +60,8 @@
     ctx.fillStyle = '#2a1c20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; T.forEach((l, i) => ctx.fillText(l, 0, -h - 7 + 5 + fs * 0.7 + i * fs * 1.4)); ctx.restore(); }
   (function hf() { if (!G.drawFx) return setTimeout(hf, 80); const d0 = G.drawFx; G.drawFx = function (Z) { const r = d0.apply(this, arguments); try { drawBub(Z || 1); } catch (e) {} return r; }; })();
   const home = W => [W.camp.x + HH() * 1.7 * SC.depth(W.camp.y), W.camp.y + 36];
-  const sAtk = () => { const R = G.RGWAR, W = R.W(), lv = W.hl || 1, gd = (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { atk: 1 }); return (10 + 4 * (lv - 1)) * gd.atk * 1.5 + ((G.RPG.S && G.RPG.S.atk) || 0) * 0.1; };
-  function init(W) { const lv = W.hl || 1, gd = (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1 }), hp = (70 + 30 * (lv - 1)) * (G.EHP || 1) * gd.hp * 4, h = home(W);
+  const sAtk = () => { const R = G.RGWAR, W = R.W(), lv = W.lv || W.hl || 1, gd = (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { atk: 1 }); return G.LVS.atk(lv) * gd.atk * 2 + ((G.RPG.S && G.RPG.S.atk) || 0) * 0.2; };   /* r3.459.0：依敵人等級（主角＋50）與新成長曲線 ×2，主角攻擊 20% */
+  function init(W) { const lv = W.lv || W.hl || 1, gd = (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1 }), hp = G.LVS.hp(lv) * (G.EHP || 1) * gd.hp * 6 + (G.H.hpMax || 0) * 0.2, h = home(W);   /* r3.459.0：敵人等級 ×6＋主角生命 20% */
     wb = { W, x: h[0], y: h[1], hp, hpMax: hp, st: 'idle', face: 1, t: 0, cdT: 60, cdC: 240, cdA: 0, buff: 900, heal: 0, tg: null, a0: 0, fired: {}, call: {}, stones: W.stones.map(s => s.own), wave: W.wave, lost: 0, lostT: 0, hT: W.camp.hT, bolt: null, dash: null }; wv = W.tcd.valk || 0; }
   /* 敵人把她當目標（235 target() 讀 G.RGSIG.T） */
   G.RGSIG = { T: () => wb && wb.st !== 'down' && war() ? { x: wb.x, y: wb.y, r: 12, sig: 1, alive: () => !!wb && wb.st !== 'down', hurt: d => hurtSig(d) } : null };
@@ -82,6 +83,7 @@
     if ((W.tcd.valk || 0) !== wv) { wv = W.tcd.valk || 0; }
     /* 援軍 */
     const cr = W.camp.hp / W.camp.hpMax, R = G.RGWAR; for (const [th, ks] of [[0.7, ['sword']], [0.5, ['sword', 'axe']], [0.3, ['great', 'valk']]]) if (cr <= th && !b.call[th]) { b.call[th] = 1; for (const k of ks) R.dispatch(k, 1); say('call', 0, 1); }
+    /* r3.459.0：營火也替主帥回血（同主角：營地範圍內每秒 2%，跳綠字） */ if (W.t % 60 === 0 && b.hp < b.hpMax && Math.hypot(b.x - W.camp.x, (b.y - W.camp.y) * 1.4) < HH() * 2.5 * (1 + 0.15 * ((W.cu.heal || 1) - 1))) { const v = Math.round(b.hpMax * 0.02); b.hp = Math.min(b.hpMax, b.hp + v); G.NUMS.push({ x: b.x, y: b.y - HH() * 1.3, v: '+' + v, heal: true, t: 0 }); }
     /* 營火回血 */ if (++b.heal >= 600) { b.heal = 0; for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - W.camp.x, (u.y - W.camp.y) * 1.4) < HH() * 3) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.08); }
     if (b.st === 'down') { if (W.t >= b.back) { const h = home(W); b.x = h[0]; b.y = h[1]; b.hp = b.hpMax; act(b, 'rise'); say('back', 0, 1); } return; }
     if (b.st === 'rise' || b.st === 'hurt') { if (G.t - b.a0 > (b.st === 'rise' ? 50 : 18)) b.st = 'idle'; return; }

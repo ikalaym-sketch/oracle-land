@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 171_art2.js
- * Version : r3.231.0  (2026-11-28)　r3.231.0：新增。接上夥伴補圖（動作 16 組、專長特效 15 張、心事物件與信物 12 張）
+ * Version : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：新增。接上夥伴補圖（動作 16 組、專長特效 15 張、心事物件與信物 12 張）
  * 內容    : ・圖集 x2_pt（a/p/x2_pt.json＋兩頁圖）：夥伴動作放在 act、特效放在 fx。
  *           ・夥伴動作：只接在第一階外型（p_<id>_1）——補圖是照第一階外型畫的，Lv25、Lv50 換裝後沿用原本動作。
  *             把動作格複製進夥伴自己的圖集（另開圖片物件，避免圖集被回收時互相影響），依招式的判定時點重排每格時間：
@@ -53,5 +54,5 @@
         if (im.complete && im.naturalWidth) { const s = Math.min(S2 / im.naturalWidth, S2 / im.naturalHeight); c.drawImage(im, bx + (S2 - im.naturalWidth * s) / 2, by + (S2 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); }
         G.txt('信物　' + k[1], bx - 8, by + S2 - 8 * fs, 11, '#e3c27a', 'right', G.FONT, 700); } catch (e) { } }; })();
   /* 拿到夥伴就先載圖集 */
-  setInterval(() => { try { if (G.mode !== 'play') return; const L = PY.list || []; if (L.length || (G.SAVE.data.flags || {}).raiPet) need(); for (const P of L) if (P && SID[P.id] && stage1(P)) inject(P.id); const x = A.get(UNIT); if (x) x.lu = performance.now(); } catch (e) { } }, 1500);
+  setInterval(() => { try { if (G.mode !== 'play') return; const L = PY.list || []; if (L.length) need(); for (const P of L) if (P && SID[P.id] && stage1(P)) inject(P.id); const x = A.get(UNIT); if (x) x.lu = performance.now(); } catch (e) { } }, 1500);
 })();

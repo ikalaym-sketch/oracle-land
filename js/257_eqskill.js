@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/257_eqskill.js
- * 版本    : r3.429.0  (2026-12-05)　測試「技能無冷卻」也套用裝備技；英靈戰士腳下藍圈拿掉
+ * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.429.0  (2026-12-05)　測試「技能無冷卻」也套用裝備技；英靈戰士腳下藍圈拿掉
  * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
  * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
  * 舊版    : r3.403.0  (2026-12-04)　新增：裝備技（按鍵發動）＋套裝 8 套裝備技、天照、草薙劍改被動
@@ -58,7 +59,7 @@
   /* 英靈降臨：3 名英靈劍盾兵（第 21 批英靈兵圖），20 秒，不會被打倒；攻擊最近的敵人 */
   const EIN = []; const EU = 'rg_einherjar_sword';
   function einCall() { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([EU]); EIN.length = 0; for (let i = 0; i < 3; i++) { const a = -1.2 + i * 1.2, p = (G.SC.snap && G.SC.snap(H.x + Math.cos(a) * 70 - H.face * 30, H.y + Math.sin(a) * 30, 'walk', 120)) || [H.x, H.y];
-      EIN.push({ x: p[0], y: p[1], face: H.face, st: 'walk', t: 0, cd: 20 + i * 12, life: sec(20), ph: i * 300, a: 0 }); } }
+      EIN.push({ _ein: 1, x: p[0], y: p[1], face: H.face, st: 'walk', t: 0, cd: 20 + i * 12, life: sec(20), ph: i * 300, a: 0 }); } }
   const eFoes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && e.alpha !== 0 && !e.train);
   function einStep() { for (const u of EIN) { u.t++; u.life--; if (u.cd > 0) u.cd--; let b = null, bd = 520; for (const e of eFoes()) { const dd = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (dd < bd) { bd = dd; b = e; } }
       if (u.st === 'atk') { if (u.t * 16.7 >= 700) { u.st = 'walk'; u.t = 0; } else if (!u.hit && u.t * 16.7 >= 330 && u.tg && u.tg.st !== 'dead') { u.hit = 1; G.damageOni(u.tg, 2.2, false, false, { party: u, atk: R.S.atk, crit: 10, critD: 150 }); } continue; }

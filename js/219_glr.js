@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
+ * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
@@ -125,15 +126,17 @@
       if (SL.indexOf(e) >= 0) flush(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (x) { return null; } e.v = im.__v; e.W = im.width; e.H = im.height; if (e.mip) gl.generateMipmap(gl.TEXTURE_2D); GLR.up++; return e; }
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (x) { gl.deleteTexture(t); return null; }
-    const W = isC ? im.width : im.naturalWidth, H = isC ? im.height : im.naturalHeight, pot = !(W & (W - 1)) && !(H & (H - 1));
-    if (GL2 || pot) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const W = isC ? im.width : im.naturalWidth, H = isC ? im.height : im.naturalHeight, pot = !(W & (W - 1)) && !(H & (H - 1)), MIP = (GL2 || pot) && !(im.__k && CHR.test(im.__k));   /* r3.459.0：角色圖集不建縮小備份（省 26% 顯示卡記憶體） */
+    if (MIP) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    e = { t, W, H, src: isC ? null : im.src, f: frameNo, v: im.__v, mip: GL2 || pot, b: W * H * ((GL2 || pot) ? 5.4 : 4) }; TX.set(im, e); GLR.up++; GLR.mem += e.b; if (GLR.mem > BUD) evict(); return e; }
+    e = { t, W, H, src: isC ? null : im.src, f: frameNo, v: im.__v, mip: MIP, b: W * H * (MIP ? 5.4 : 4) }; TX.set(im, e); GLR.up++; GLR.mem += e.b; if (GLR.mem > BUD) evict(); return e; }
   /* r3.358.0：顯示卡記憶體上限（約 160MB）：超過就從最久沒用的貼圖開始釋放（本格與上一格用過的不動） */
-  const BUD = 160e6; GLR.mem = 0;
-  function evict() { const L = [...TX.entries()].filter(([, e]) => frameNo - e.f > 1 && SL.indexOf(e) < 0).sort((a, b) => a[1].f - b[1].f);
+  /* r3.459.0：上限依手機記憶體：8GB 以上 320MB、4～6GB 240MB、其他（含讀不到）160MB；目前武器的圖頁永遠不釋放 */
+  const DM = navigator.deviceMemory || 0, BUD = DM >= 8 ? 320e6 : DM >= 4 ? 240e6 : 160e6; GLR.mem = 0; GLR.BUD = BUD;
+  const CHR = /^(w_|e_|b_|n_|p_|j_|lv_)/, curW = () => { try { return 'w_' + G.WPN.curId(); } catch (x) { return ''; } };
+  function evict() { const cw = curW(), L = [...TX.entries()].filter(([im, e]) => frameNo - e.f > 1 && SL.indexOf(e) < 0 && im.__k !== cw).sort((a, b) => a[1].f - b[1].f);
     for (const [im, e] of L) { if (GLR.mem <= BUD * 0.85) break; gl.deleteTexture(e.t); TX.delete(im); GLR.mem -= e.b; } GLR.tex = TX.size; }
-  function gc_() { for (const [im, e] of TX) if (SL.indexOf(e) < 0 && (frameNo - e.f > 900 || (e.src !== null && (im.src !== e.src || !im.complete))) ) { gl.deleteTexture(e.t); TX.delete(im); GLR.mem -= e.b || 0; } GLR.tex = TX.size; }
+  function gc_() { const cw = curW(), roomy = GLR.mem < BUD * 0.6; for (const [im, e] of TX) if (SL.indexOf(e) < 0 && ((frameNo - e.f > 900 && !roomy && im.__k !== cw) || (e.src !== null && (im.src !== e.src || !im.complete))) ) {   /* r3.459.0：記憶體還寬裕（6 成以下）就不丟久沒用的貼圖、目前武器不丟——避免再用時當格重新解壓 */ gl.deleteTexture(e.t); TX.delete(im); GLR.mem -= e.b || 0; } GLR.tex = TX.size; }
   /* ---------- 攔截 2D 的 drawImage／clip／save／restore／fillRect ---------- */
   const di0 = ctx.drawImage, sv0 = ctx.save, rs0 = ctx.restore, cl0 = ctx.clip, fr0 = ctx.fillRect;
   /* 其他畫布的內容版本號（畫了東西就 +1），給上面判斷要不要重新上傳 */

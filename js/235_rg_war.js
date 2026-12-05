@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.449.0  (2026-12-05)　偶數波冰巨人、火巨人直衝營地（只掃擋路的英靈）
  * 舊版    : r3.448.0  (2026-12-05)　強度改版：敵人等級＝主角有效等級（含巔峰）＋50（第 10 波霜巨人王同）；英靈改用同級基準（照原本合戰，套遊戲難度、不吃裝備），
  *                                      升級 1～10（花費 80×級），3／6／10 級起帶一點主角的力量；殺敵只給靈氣（沒有經驗與掉落，見 277）；
@@ -153,7 +154,7 @@
     if (W.t % 60 === 0) W.sp += 3;
     for (const u of W.units) unitStep(u); if (W.t % 3 === 0) sep(); W.units = W.units.filter(u => u.hp > 0 || u.t < 60);
     /* 本陣回血 */
-    if (W.t % 60 === 0) { if (Math.hypot(H.x - W.camp.x, (H.y - W.camp.y) * 1.4) < campR() && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.02)); for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - W.camp.x, (u.y - W.camp.y) * 1.4) < campR()) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.02); }
+    if (W.t % 60 === 0) { if (Math.hypot(H.x - W.camp.x, (H.y - W.camp.y) * 1.4) < campR() && H.hp > 0 && H.hp < H.hpMax) { const v = Math.round(H.hpMax * 0.02); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - HH() - 10, v: '+' + v, heal: true, t: 0 }); }   /* r3.459.0：營火回血跳綠字 */ for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - W.camp.x, (u.y - W.camp.y) * 1.4) < campR()) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.02); }
     if (W.camp.fl > 0) W.camp.fl--;
     /* 符文石 */
     for (const s of W.stones) { const r = HH() * 1.5, inR = (x, y) => Math.hypot(x - s.x, (y - s.y) * 1.4) < r;
