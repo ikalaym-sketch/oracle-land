@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/233_gd_scene.js
- * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 版本    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
+ * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.380.0  (2026-12-04)　新增：外傳場景演出——水晶殿的水晶與沉睡的詩蔻蒂（完整／裂開／碎片＋甦醒）、世界樹丘陵泉邊的兀兒德與薇兒丹蒂、第 22 場洛基黑影
  * 說明    : 一、G10 水晶殿：水晶分「後層玻璃、沉睡的詩蔻蒂、前層折光」三層，跟角色一起依地面 y 排序。
  *              還沒打倒奧斯林＝完整；打倒後到解封前＝裂開；解封（gd_unseal）＝碎片，詩蔻蒂播一次甦醒、落到台座上站著；到大廳後（gd_dark）就不在了。
@@ -25,7 +26,7 @@
           L.push({ y: CR[1] - 2, oc: { fn: () => { if (b) A.draw(u, b.f[0], CR[0], CR[1], k, false, 1); actor(u, 'sku', 'sealed', G.t * TK, CR[0], CR[1] - (568 - 450) * CS, false, true); if (fr) A.draw(u, fr.f[0], CR[0], CR[1], k, false, 0.92); } } }); wake = null; }
         else { const sh = u.act.nr_crystal_shards; if (wake === null) wake = G.t; const ms = (G.t - wake) * TK, aw = u.act.sku_awaken, done = !aw || ms >= A.dur(aw);
           L.push({ y: CR[1] - 2, oc: { fn: () => { if (sh) A.draw(u, sh.f[0], CR[0], CR[1], CS / sh.k, false, 1); if (done) actor(u, 'sku', 'idle', G.t * TK, CR[0], CR[1], true, true); else actor(u, 'sku', 'awaken', ms, CR[0], CR[1] - (568 - 450) * CS * Math.max(0, 1 - ms / A.dur(aw)), true, false); } } }); } }
-      if (id === 'G12' && f.gd_truth) { const u = need('b_gd_norns'); if (!u) return;
+      if (id === 'G12' && f.gd_truth && !(G.RGWAR && G.RGWAR.W && G.RGWAR.W() && !G.RGWAR.W().done)) { const u = need('b_gd_norns'); if (!u) return;   /* r3.485.0：英靈合戰中泉邊女神不畫 */
         L.push({ y: 600, oc: { fn: () => actor(u, 'urd', 'talk', G.t * TK, 320, 600, false, true) } }, { y: 614, oc: { fn: () => actor(u, 'ver', 'talk', G.t * TK + 400, 396, 614, true, true) } }); } }; })();
 
   /* ---------- 第 22 場：洛基黑影（畫面壓暗，黑影在畫面中央現身、說話、消散） ---------- */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/288_gd_pair.js
- * 版本    : r3.483.0  (2026-12-06)　新增：北歐主線結束後，阿斯蒙德（紅甲）、詩蔻蒂在外傳地圖清怪；世界樹泉邊兀兒德、薇兒丹蒂可對話
+ * 版本    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
+ * 舊版    : r3.483.0  (2026-12-06)　新增：北歐主線結束後，阿斯蒙德（紅甲）、詩蔻蒂在外傳地圖清怪；世界樹泉邊兀兒德、薇兒丹蒂可對話
  * 說明    : 一、清怪的兩人（gd_end 之後）
  *             ・進入白鈴花原、河岸荒村、峽谷吊橋、峽谷山頂、幽暗密林、沿岸平原、海岸與崖時 30% 機率遇到（有任務步驟／頭目戰／合戰的圖不出現）。
  *             ・用 281 地圖友軍（不會倒下、低血量退回原位回血），戰力比照支援頭目（279）：每下＝主角面板攻擊 × 實際加成 r × 0.8；生命＝主角最大生命 × 3。
@@ -64,7 +65,7 @@
       for (const [id, x, y, label, k] of NS) { const has = HB.marks.some(m => m.id === id); if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
         HB.marks.push({ id, x, y, label, kind: 'talk', main: false, lh: 1.45, run: talk(k) }); } } catch (x) {} }, 1000);
   /* ---------- 三、場景自己畫的人物：名牌抬到頭上 ---------- */
-  const LH = { gdasm: 1.5, gdodin: 1.6, gdshop: 1.4 };
-  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (LH[m.id] && !m.lh) m.lh = LH[m.id]; } catch (x) {} }, 500);
+  const LH = { gdasm: 1.5, gdodin: 1.6, gdshop: 1.95 };   /* r3.485.0：芙蕾雅商店名牌原本卡在胸口 */
+  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (LH[m.id] && m.lh !== LH[m.id]) m.lh = LH[m.id]; } catch (x) {} }, 500);
   G.GDPAIR = { here, spawn, get cur() { return cur; } };
 })();
