@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.448.0  (2026-12-05)　英靈隊長開戰前多一句：靈氣越濃、英靈越強
+ * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 舊版    : r3.448.0  (2026-12-05)　英靈隊長開戰前多一句：靈氣越濃、英靈越強
  * 舊版    : r3.438.0  (2026-12-05)　神社的渡鴉改用烏鴉圖（原本是挑夫）
  * 舊版    : r3.434.0  (2026-12-05)　最終戰三位女神出場位置錯開
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
@@ -22,7 +23,7 @@
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t), 丁 = t => say('奧丁', t), 芙 = t => say('芙蕾雅', t), 詩 = t => say('詩蔻蒂', t), 雪 = t => say('小雪', t);
   const 鴉 = t => say('渡鴉（福金）', t), 隊 = t => say('英靈隊長', t);
   const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
-  const flag = k => act(() => { F()[k] = 1; G.SAVE.markDirty(); });
+  const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = to => act(() => { SC.trans = { t: 0, to, at: null }; });
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const T = t => () => { const L = ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]); return say(L.length ? PN[L[0]] : '白丸', t); };

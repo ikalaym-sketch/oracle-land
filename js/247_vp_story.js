@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/247_vp_story.js
- * 版本    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
+ * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 舊版    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
  * 舊版    : r3.406.0  (2026-12-01)　吸血鬼三件：蝙蝠圍繞、魔獸化（爪擊／吐息／翼風／俯衝）、德古拉特殊對話；佩利翁之槍上中下三道槍氣
  * 舊版    : r3.396.0  (2026-12-01)　希臘魔物13種＋頭目3位（米諾陶洛斯／美杜莎／奇美拉）＋O01～O03三波結界流程
  * 舊版    : r3.392.0  (2026-12-04)　新增：外傳二「戰慄的血腥魔物」劇情（前置 P1～P3、第 1～9 場）＋吸血鬼獵人同戰／餘孽戰線＋伊莎貝拉的船
@@ -22,7 +23,7 @@
   const F = () => G.SAVE.data.flags, SC = G.SC, act = Q.act, A = G.ANIM, ctx = G.ctx, TK = 1000 / 60, HH = () => G.HERO_H, H = G.H, S = s => Math.round(s * 60);
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t);
   const 伊 = t => say('伊莎貝拉', t), 埃 = t => say('埃里克', t), 馬 = t => say('馬可', t), 亞 = t => say('亞瑟', t), 塞 = t => say('塞拉', t), 德 = t => say('德古拉', t);
-  const flag = k => act(() => { F()[k] = 1; G.SAVE.markDirty(); });
+  const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);

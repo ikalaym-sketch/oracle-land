@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/237_ts_story.js
- * 版本    : r3.383.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」第一批——第 1～5 場（出航、小茂田濱登陸與守濱、淺茅灣指南車）、第 8～10 場（往壹岐、瀨戶浦鬼凧、樋詰城景隆之弓）
+ * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 舊版    : r3.383.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」第一批——第 1～5 場（出航、小茂田濱登陸與守濱、淺茅灣指南車）、第 8～10 場（往壹岐、瀨戶浦鬼凧、樋詰城景隆之弓）
  * 說明    : 外傳「來自遠方的神話」完（gd_end）後開放，任務章節＝第 14 組「外傳　對馬・壹岐」。
  *           ts_m1　古老的島（第 1～3 場：港口船長出航 → T01 登陸 → 守濱亡魂現身 → 與亡魂一起守濱 3 波）
  *           ts_m2　指南車（第 4～5 場：T02 海中鳥居下的人偶、文也的信、找車輪與底座、組裝）
@@ -20,7 +21,7 @@
   const F = () => G.SAVE.data.flags, SC = G.SC, act = Q.act, A = G.ANIM, ctx = G.ctx, TK = 1000 / 60, HH = () => G.HERO_H;
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t);
   const 助 = t => say('ts_sukekuni|亡魂', t), 景 = t => say('ts_kagetaka|亡魂', t), 船 = t => say('船長', t), 文 = t => say('文也', t);
-  const flag = k => act(() => { F()[k] = 1; G.SAVE.markDirty(); });
+  const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
   const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };

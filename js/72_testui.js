@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.432.0  (2026-12-05)　跳章不再自動完成兩岸城復興（原本任務標完成、城卻停在戰損）→ 從復興・其一開始
+ * Version : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 舊版    : r3.432.0  (2026-12-05)　跳章不再自動完成兩岸城復興（原本任務標完成、城卻停在戰損）→ 從復興・其一開始
  * 舊版    : r3.430.0  (2026-12-05)　外傳裝備全拿也開外傳外觀 3 套（符文劍、雅典娜的祝福、父親的威光）
  * 舊版    : r3.423.0  (2026-12-05)　劇情跳章加外傳四篇（北歐／對馬／吸血鬼／希臘，旗標與走過的地圖一起補）；道具頁加外傳裝備全拿、名物全拿、外傳道具與貨幣；整理重複（勾玉、10～12 章跳任務併入章節選單）
  * 舊版    : r3.391.0  (2026-12-01)　外傳二素材接入：地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
@@ -82,12 +83,13 @@
   function stepDone(all) { const q = curQ(); if (!q) return G.UI.toast('目前沒有進行中的任務'); const s = (G.SAVE.data.qs || {})[q.id]; M.close(); G.DLG.list = null; if (all && s) s.s = q.steps.length - 1; Q().next(q.id); G.UI.toast(all ? '已完成：' + q.title : '已完成一步：' + q.title); }
   function jump(q, si) { const Qs = Q(), f = F(), qs = G.SAVE.data.qs = {}; let before = true; applyRoute(q.ch);
     const RB = new Set(['hwr1', 'hwr2'].concat((G.HWR3 && G.HWR3.SIDE) || []));   /* r3.432.0：兩岸城復興是通關後的內容 → 跳章不自動完成，從「復興・其一」開始（城維持清理期） */
-    for (const o of Qs.L) { if (o === q) before = false; if (RB.has(o.id)) continue; if (o.ch < q.ch || (o.ch === q.ch && before && o.main)) qs[o.id] = { s: 0, done: 1 }; } delete f.hwr;
+    for (const o of Qs.L) { if (o === q) before = false; if (RB.has(o.id) && q.ch <= 12) continue;   /* r3.488.0：跳外傳＝本篇已通關，兩岸城復興也算完成 */ if (o.ch < q.ch || (o.ch === q.ch && before && o.main)) qs[o.id] = { s: 0, done: 1 }; } if (q.ch >= 13) f.hwr = 2; else delete f.hwr;
+    { const anc = o => { for (const a of [].concat((o && o.after) || [])) { if (a === q.id || (qs[a] && qs[a].done)) continue; qs[a] = { s: 0, done: 1 }; anc(Qs.by[a]); } }; anc(q); }   /* r3.488.0：前置任務（after）一律算完成（清單順序跟前置不同時，例：對馬 ts_m4 在 ts_m3 之後） */
     if (si >= 0) qs[q.id] = { s: si, k: 0 };
     f.prologue = f.matsu = 1; for (let c = 1; c <= 12; c++) { if (c <= q.ch) { f['ch' + c] = 1; f['op' + c] = 1; } else { delete f['ch' + c]; delete f['clear' + c]; } if (c < q.ch) f['xe_' + c] = 1; else delete f['xe_' + c]; }   /* r3.293.1：後山封印檢查跟著跳章 */
     for (let c = 1; c < q.ch; c++) { f['clear' + c] = 1; const b = HUB().bossOf(c); if (b) f['boss_' + b] = 1; } if (q.ch > 1) f.nest = 1;
     for (const [k, c, id] of JOIN) { if (q.ch >= c) { if (!f[k]) { f[k] = 1; if (id && G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin(id); } } }
-    const st = si >= 0 ? q.steps[si] : q.giver, map = (st && st.map) || HUB().firstOf(q.ch);
+    const st = si >= 0 ? q.steps[si] : (q.giver || q.steps[0]), map = (st && st.map) || HUB().firstOf(q.ch);   /* r3.488.0：沒有委託人的任務（如諸神黃昏）走第一步的地圖 */
     G.SAVE.markDirty(); M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: map === G.SC.id ? (map === 'hub_city' ? 'hub_shrine' : 'hub_city') : map, at: null };
     if (map === G.SC.id) G.STORY.later(90, () => { G.SC.trans = { t: 0, to: map, at: null }; });
     /* r3.372.0：跳章時，之前各章的地圖都算走過（行旅繪圖能直接去）；本章第一張也算；外傳＝通關 */
@@ -98,7 +100,19 @@
       if (q.ch >= 14) { const L = HUB().ids(q.ch) || [], m0 = HUB().firstOf(q.ch); if (m0) SN[m0] = 1; q.steps.slice(0, Math.max(0, si) + 1).forEach(st => { if (st && L.includes(st.map)) SN[st.map] = 1; }); }
       if (q.ch >= 13) { f.gameClear = 1; SN.G01 = 1; const GM = G.GDMAPS || []; const mk = st => { if (st && GM.includes(st.map)) SN[st.map] = 1; };   /* 外傳：之前任務、這個任務前幾步經過的地圖也算走過 */
         for (const o of Qs.L) if (o.ch === 13 && qs[o.id] && qs[o.id].done) o.steps.forEach(mk); q.steps.slice(0, Math.max(0, si) + 1).forEach(mk); } else delete f.gameClear; }
+    if (q.ch >= 13) replayFlags(Qs, qs, q); else for (const k of gdFlags(Qs)) delete f[k];
     powerUp(q.ch); G.UI.toast('跳到：' + q.title + (si >= 0 ? '・步驟 ' + (si + 1) : '・委託') + (T.route ? '　路線：' + ROUTE[T.route] : '') + (T.pow ? '　已補強度' : '')); }
+  /* r3.488.0：外傳的劇情旗標多半寫在步驟台詞裡（flag(...)、act 內 F().x = 1），跳章只標任務完成會缺旗標 → 走一遍已完成外傳任務的台詞，補上旗標（不執行其他動作） */
+  function collect(o, out) { const seen = new Set();
+    const walk = L => { if (!L) return; if (typeof L === 'function') { try { L = L(); } catch (e) { return; } } if (Array.isArray(L)) { if (seen.has(L)) return; seen.add(L); for (const x of L) walk(x); return; } if (typeof L !== 'object') return;
+      if (L._flag) out.add(L._flag); if (typeof L.do === 'function') { for (const m of String(L.do).matchAll(/F\(\)\.(\w+)\s*=\s*(1|true)\b/g)) out.add(m[1]); }
+      if (L.choice) for (const c of L.choice) walk(c.then); if (L.then) walk(L.then); };
+    for (const s0 of [o.giver, o.after2].concat(o.steps || [])) { if (!s0) continue; walk(s0.lines); if (s0.opts) for (const op of s0.opts) walk(op.lines); } return out; }
+  const gdFlags = Qs => { const out = new Set(); for (const o of Qs.L) if (o.ch >= 13) collect(o, out); return out; };
+  /* 已完成的外傳任務→旗標補上；目標任務本身與之後的→旗標拿掉（避免沿用舊存檔的進度）；諸神黃昏需要的英靈之證累計 200 一併補 */
+  function replayFlags(Qs, qs, q) { const f = F(), on = new Set(); for (const o of Qs.L) if (o.ch >= 13 && qs[o.id] && qs[o.id].done) collect(o, on);
+    for (const k of gdFlags(Qs)) if (!on.has(k)) delete f[k]; for (const k of on) f[k] = 1; if (q.ch >= 14) f.gd_end = 1;
+    if (/^rg_/.test(q.id)) { const d = R().d(); d.eiyuTot = Math.max(d.eiyuTot || 0, 200); } }
   T.jump = jump;
   const GDN = { 13: '北歐', 14: '對馬', 15: '吸血鬼', 16: '希臘' };
   /* r3.208.0：步驟名稱不再顯示程式用的類型代號（cut、goto…）：改成「類型中文＋內容」；沒寫說明的過場＝取第一句台詞或地點 */

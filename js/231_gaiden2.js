@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/231_gaiden2.js
- * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.386.0  (2026-12-01)　外傳開啟條件改為第七章結束（第八章回神社就開始），原本要主線通關
  * 舊版    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
  * 舊版    : r3.378.0  (2026-12-04)　新增：外傳後半（第 22～28 場）＋小雪外傳進度對話 K01～K26＋神界傳送光
@@ -23,7 +24,7 @@
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t);
   const 芙 = t => say('芙蕾雅', t), 詩 = t => say('詩蔻蒂', t), 阿 = t => say('阿斯蒙德', t), 奧 = t => say('奧斯林', t), 丁 = t => say('奧丁', t), 雪 = t => say('小雪', t);
   const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
-  const flag = k => act(() => { F()[k] = 1; G.SAVE.markDirty(); });
+  const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);
@@ -40,7 +41,7 @@
       Promise.resolve(B.load(id)).then(() => G.ASSET.enemies(D.foes || [])).then(() => { if (SC.id !== map) return; const c = SC.def.nodes && SC.def.nodes.center || [G.H.x, G.H.y];
         const enc = B.start(id, { x: c[0] + 180, y: c[1], lv: Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) + 2), onWin: () => G.STORY.later(30, done) }); if (enc && post) post(enc); }); } });
   const beastsDone = () => ['gd_fenrir', 'gd_jorm', 'gd_hel'].filter(k => F()[k]).length;
-  const beastFlag = k => act(() => { F()[k] = 1; const n = beastsDone(); if (n >= 3) { F().gd_beasts = 1; G.UI.banner('三扇門都關上了', '世界樹丘陵東側的樹根退開了'); } else G.UI.toast('三扇門 ' + n + '／3'); G.SAVE.markDirty(); });
+  const beastFlag = k => Object.assign(act(() => { F()[k] = 1; const n = beastsDone(); if (n >= 3) { F().gd_beasts = 1; G.UI.banner('三扇門都關上了', '世界樹丘陵東側的樹根退開了'); } else G.UI.toast('三扇門 ' + n + '／3'); G.SAVE.markDirty(); }), { _flag: k });
 
   /* ============================ 第三幕　神界篇（後半） ============================ */
   Q.add({ id: 'gd_m8', ch: 13, main: true, after: 'gd_m7', title: '世界樹的陰影', desc: '詩蔻蒂醒了。可是，有什麼東西也跟著醒了。', reward: { exp: 650, gold: 480 },

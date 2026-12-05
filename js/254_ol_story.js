@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/254_ol_story.js
- * 版本    : r3.443.0  (2026-12-05)　雅典娜對話加「競技場」挑戰選項
+ * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 舊版    : r3.443.0  (2026-12-05)　雅典娜對話加「競技場」挑戰選項
  * 舊版    : r3.435.0  (2026-12-05)　神石：島上照常出怪（原本被主線擋掉，只剩菁英）；掉率 20%、保底 8、菁英必掉
  * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.398.0  (2026-12-04)　新增：希臘線「奧林匹斯的召喚」劇情（第 16 組，SCRIPT_v3 第 1～6 場）
@@ -25,7 +26,7 @@
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);
   const any = t => { const L = team(); return say(L.length ? PN[L[0]] : '白丸', t); };
   const moment = d => { const L = team().filter(i => d[i]); return (L.length ? L : ['shiro']).map(i => say(PN[i], d[i])); };
-  const flag = k => ({ do: () => { F()[k] = true; G.SAVE.markDirty(); } });
+  const flag = k => ({ do: () => { F()[k] = true; G.SAVE.markDirty(); }, _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => { SC.trans = { t: 0, to, at: at || null }; };
   const stones = () => F().ol_stone || 0, FIELD = ['ol_minotaur', 'ol_medusa', 'ol_chimera'], fieldN = () => FIELD.filter(k => F()[k]).length;
   const next = id => { if (Q.cur(id)) Q.next(id); };
