@@ -1,0 +1,144 @@
+/* ==========================================================================
+ * 檔案    : js/292_main_more.js
+ * 版本    : r3.493.0  (2026-12-06)　新增：第一章主線補強三段；結局之後夥伴回到各自的地方（可對話、可找回隊伍）；主要人物「近況」選項
+ * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
+ *             c1_x1「回禮」阿松 → 風口護巢灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
+ *             c1_x2「燒焦的收貨單」權爺 → 竹海舊社調查、擊退被黑符引來的赤鬼 → 神社小雪（接第二章的黑符、水閘）
+ *             c1_x3「石狛犬的夜」神社小雪與白丸（白丸的過去、第一章收尾）
+ *           ・結局之後（c12_end 完成）：已加入、但不在出戰位上的夥伴，回到各自的地方站著（白丸＝神社、汐音＝共岸河堤、葛葉＝狐社前庭、颯＝雷原井場、
+ *             茨木＝鬼族的里、源賴光＝兩岸城、建御雷＝神社後山、役小角＝巨杉霧嶺）。第一次說話＝之後的故事；之後＝聊聊／一起走吧（放回出戰位）。
+ *           ・結局之後，主要人物（權爺、阿松、勘婆、鐵心、文也、景綱、澄岳、三位長者、權六、時雨、河童大將、孫六）對話多「近況」。
+ * 旗標    : c1x_gift、c1x_receipt、c1x_night、post_<夥伴>
+ * 依賴    : 53_quest、49_party（slots／setSlot／DEF）、52_hub（marks）、63_text（主線台詞）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const Q = G.QST; if (!Q || !Q.add) return;
+  const SC = G.SC, A = G.ANIM, F = () => G.SAVE.data.flags, HH = () => G.HERO_H, TK = 1000 / 60, act = Q.act;
+  const say = (who, text) => ({ who, text }), nar = t => say('', t), 蒼 = t => say('soma', t), 雪 = t => say('xue', t), 白 = t => say('shiro', t);
+  const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });
+  const shiroOn = () => ((G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []) || []).includes('shiro');
+  const S = (...a) => () => shiroOn() ? a : [];
+
+  /* ============================ 第一章補強 ============================ */
+  Q.add({ id: 'c1_x1', ch: 1, main: true, after: 'c1_after', title: '回禮', desc: '小太想謝謝救過他的鎌鼬。', reward: { exp: 90, gold: 80 },
+    giver: { map: 'W_R01_01', at: 'home_stand', u: null, name: '阿松', pid: 'matsu', lines: () => [say('matsu', '蒼真！你來得正好。'), say('matsu', '那孩子從回來就一直在捏飯糰，捏了一整籃。'),
+      say('kota', '（從屋裡探出頭）是要給鎌鼬的！那天晚上，牠們把我藏起來……我還沒說謝謝。'), say('matsu', '風口那邊，我是不敢讓他再去了。'), say('matsu', '……可以拜託你，替他送過去嗎？'),
+      say('kota', '最大的那顆是給長兄的！裡面包了梅子！'), ...S(白('（鼻子湊近籃子）……梅子的。'))()] },
+    steps: [
+      { t: 'talk', map: 'W_R01_07', at: 'engagement_floor', u: null, name: '鎌鼬長兄', text: '風口護巢灘：把飯糰交給鎌鼬', lines: Lx(nar('（風小了很多。巢邊，三兄弟縮在岩縫裡。看到你手上的籃子，最小的那隻先跳了出來。）'),
+        say('kamaitachi', '……人類的飯糰。是那孩子做的？'), 蒼('最大的那顆是給你的。裡面包了梅子。'), say('kamaitachi', '（沉默了一下）……梅子是酸的。'), say('kamaitachi', '可是，那孩子分給小弟的那天，也是梅子。'),
+        nar('（長兄低頭咬了一口。風輕輕地轉了一圈。）'), say('kamaitachi', '告訴你一件事，當作回禮。'), say('kamaitachi', '偷走風玉的黑衣人，身上有墨的味道。很香的墨，山裡沒有的那種。'),
+        say('kamaitachi', '他往山下走了。往大河的方向。'), 蒼('大河……兩岸城？'), say('kamaitachi', '我們離不開這片風。剩下的，交給你。'), say('kamaitachi', '還有——跟那孩子說，聚落的風，我們會守著。'),
+        S(白('……墨的味道。我記住了。'))) },
+      { t: 'talk', map: 'W_R01_01', at: 'home_stand', u: null, name: '阿松', pid: 'matsu', text: '回聚落告訴小太', lines: Lx(say('kota', '牠們吃了嗎？長兄吃了嗎？'), 蒼('吃了。他說，聚落的風，他們會守著。'), say('kota', '（跳起來）娘！妳聽到了嗎！'),
+        say('matsu', '（笑著擦眼角）聽到了、聽到了。'), say('okan', '（從藥圃那邊走過來）今晚的風，確實比較溫柔。'), say('smith', '（在水車旁）……風順了，水車也轉得順。'),
+        say('matsu', '蒼真，留下來吃晚飯吧。這一次，換我們謝謝你。'), nar('（那天晚上，聚落的燈點得比平常久。）'), flag('c1x_gift')) }] });
+  function Lx(...a) { return () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]); }
+
+  Q.add({ id: 'c1_x2', ch: 1, main: true, after: 'c1_x1', title: '燒焦的收貨單', desc: '權爺把那張燒焦的紙看了一整夜。', reward: { exp: 110, gold: 100 },
+    giver: { map: 'hub_shrine', at: 'archive_stand', u: null, name: '權爺', pid: 'gen', lines: () => [say('gen', '年輕人，過來。'), say('gen', '你從竹海舊社帶回來的那張燒焦的紙，我看了一整夜。'),
+      say('gen', '是收貨單。上面還看得出幾個字——「風玉一」、「舊社交貨」，最後一行燒掉了一半……「兩岸」。'), 蒼('兩岸城？'), say('gen', '我年輕時見過這種紙。是城裡大商家用的。'),
+      say('gen', '舊社那邊，應該還有東西沒燒乾淨。你再去看一眼。'), ...S(白('……我鼻子也一起去。'))()] },
+    steps: [
+      { t: 'look', map: 'W_R01_04', at: 'road_center', label: '燒過的灰堆', text: '竹海舊社：調查燒過的灰堆', lines: Lx(nar('（灰堆底下，壓著半張沒燒完的黑色符紙。紙上的墨，聞起來很香。）'), 蒼('……黑色的符。'),
+        S(白('就是這個味道。鎌鼬說的那種墨。')), nar('（符紙忽然冒起黑煙。竹林深處，傳來沉重的腳步聲。）')) },
+      { t: 'kill', map: 'W_R01_04', at: 'road_center', text: '擊退被黑符引來的赤鬼', n: 4 },
+      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，把黑符給小雪看', lines: Lx(雪('……這是黑符。'), 雪('不是神社的符，也不是我學過的任何一種。它不是用來封印的——是用來「叫」的。'),
+        say('gen', '叫什麼？'), 雪('妖怪。把附近的妖怪往一個地方叫過去。赤鬼會跑到竹海，大概也是因為這個。'), 蒼('有人故意把妖怪引到聚落附近。'),
+        雪('……風玉、收貨單、黑符。都指向同一個地方。'), say('gen', '兩岸城。'), 雪('蒼真。去兩岸城的時候，把這張符帶著。……還有，小心那裡的水閘。'), 蒼('水閘？'),
+        雪('收貨單背面，畫了一個水閘的記號。'), S(白('（低聲吠了一下）……那個人，還會再出現。')), flag('c1x_receipt')) }] });
+
+  Q.add({ id: 'c1_x3', ch: 1, main: true, after: 'c1_x2', title: '石狛犬的夜', desc: '神社的夜晚，小雪還沒睡。', reward: { exp: 80 },
+    steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '神社：和小雪說話', lines: Lx(nar('（夜。拜殿的燈還亮著。小雪坐在石階上，白丸趴在她腳邊。）'),
+      雪('……睡不著。'), 雪('蒼真，你知道嗎？白丸以前，是拜殿左邊那隻石狛犬。'), 雪('我小時候，每天都跟它說話。說今天掃了幾片葉子，說誰來參拜，說我一個人好無聊。'),
+      雪('它從來沒回答過。……可是那天，它醒過來了。'), 白('（抬起頭）……我都有聽到。'), 白('葉子。參拜的人。還有妳說好無聊的時候，聲音很小。'), 雪('（愣住）……你都記得？'),
+      白('石頭不會忘記。'), 雪('（把臉埋進白丸的毛裡）……笨狗。'), nar('（風穿過鳥居。遠處，聚落的燈一盞一盞熄了。）'), 雪('蒼真。封印石裂了，黑衣人在找什麼，我們還不知道。'),
+      雪('可是今晚，小太回家了，鎌鼬吃了飯糰，白丸記得我說過的每一句話。'), 雪('……這樣就夠了。明天的事，明天再說。'), 蒼('嗯。明天去兩岸城。'), 雪('嗯。……晚安，蒼真。晚安，白丸。'), flag('c1x_night')) }] });
+
+  /* ============================ 結局之後：夥伴回到各自的地方 ============================ */
+  const after = () => Q.isDone('c12_end');
+  const PN = { shiro: '白丸', shion: '汐音', kuzuha: '葛葉', hayate: '颯', ibaraki: '茨木童子', yorimitsu: '源賴光', takemikazuchi: '建御雷', enno: '役小角' };
+  const joined = id => id === 'shiro' ? !!F().shiroJoin : !!F()['join_' + id];
+  const HOME = {
+    shiro: ['hub_shrine', 'xue_stand', -90, 20, [白('（趴在拜殿前的石階上，尾巴拍了兩下）……你回來了。'), 白('我在這裡顧神社。……也顧小雪留下來的東西。'), 白('石狛犬的位子空著。我偶爾還是會去那裡坐一下。'),
+      白('……習慣了。不是因為孤單。'), 白('走吧？還是坐一下？')],
+      ['今天有三個人來參拜。一個人掉了飯糰。', '拜殿的燈，我每天晚上都看著。', '鼻子說，明天會下雨。']],
+    shion: ['W_R02_01', 'center', 0, 30, [say('shion', '（坐在河堤上，腳泡在水裡）……蒼真？'), say('shion', '我回到這條河了。東村和西村，現在會一起修水閘。'), say('shion', '河童長者說，我可以當這條河的「守水人」。……聽起來很厲害，其實就是每天看水。'),
+      say('shion', '可是我喜歡。水很誠實，有什麼不對，它馬上就會說。'), say('shion', '你要出遠門的話……我可以跟。河會等我。')],
+      ['今天的水很清。', '東村的阿春，教我唱一首插秧的歌。', '海那邊的珊瑚，聽說也長回來了。']],
+    kuzuha: ['W_R03_05', 'center', 60, 20, [say('kuzuha', '啊！蒼真！你終於來了！'), say('kuzuha', '我現在可是狐社的見習神使喔！雖然……大部分時間都在掃鳥居。'), say('kuzuha', '九尾大人說，等我學會不把符燒焦，就讓我主持一次狐嫁。'),
+      say('kuzuha', '……還要很久啦。'), say('kuzuha', '要去哪裡？我隨時可以溜出來——不是，是請假！')],
+      ['今天只燒焦了兩張符！', '花澄姐姐的孩子，會叫我「葛葉姐姐」了。', '鳥居一共有一百二十三座。我數過。']],
+    hayate: ['W_R04_04', 'center', 80, 20, [say('hayate', '……來了。'), say('hayate', '雷原的井封好了。天狗長者讓我管這一帶的風。'), say('hayate', '每天早上飛一圈。哪裡有妖氣，哪裡有人迷路，從上面都看得到。'),
+      say('hayate', '……以前我只看得到自己要去的方向。現在會看旁邊了。'), say('hayate', '要走的話，說一聲。風跟得上。')],
+      ['北邊的山路崩了一段，已經通報。', '……天上很安靜。', '雷獸的孩子，會跟著我飛一段。']],
+    ibaraki: ['T_akebi', 'center', 0, 0, [say('ibaraki', '哦？人類。'), say('ibaraki', '鬼族的里，現在每個月開一次市集。人類也來，鬼也來。'), say('ibaraki', '吵架的時候，就叫我。……打一架，就不吵了。'),
+      say('ibaraki', '酒吞那傢伙，說要把宴會變成每年一次。我說，每月一次。'), say('ibaraki', '要出去打？我奉陪。')],
+      ['市集上的人類小孩，不怕我了。……有點不習慣。', '酒的事，別跟酒吞說。', '人類的糰子，還不錯。']],
+    yorimitsu: ['hub_city', 'center', 160, 40, [say('yorimitsu', '蒼真。'), say('yorimitsu', '城裡的守備，我暫時替景綱大人看著。'), say('yorimitsu', '刀，現在多半是拿來教孩子的。……他們揮得很亂，但眼神很好。'),
+      say('yorimitsu', '斬鬼的人，能活到看見鬼與人同桌的一天。這是賴光沒想過的。'), say('yorimitsu', '有需要，賴光隨時出陣。')],
+      ['今天教了十二個孩子。三個哭了。', '鬼族的鍛冶，刀打得比人類好。……不能說出去。', '城門外的路，修到第三里了。']],
+    takemikazuchi: ['hub_mountain', 'stone_stand', -120, 40, [say('takemikazuchi', '……你。'), say('takemikazuchi', '封印石，我看著。'), say('takemikazuchi', '雷，現在只落在該落的地方。'),
+      say('takemikazuchi', '……人間的茶，很好。'), say('takemikazuchi', '要走，劍在。')],
+      ['……熱茶。', '風向變了。', '……嗯。']],
+    enno: ['Q_mountain_cedar', 'center', 0, 20, [say('enno', '啊，蒼真！在這裡遇到你真好！'), say('enno', '我回到山裡修行了。前鬼、後鬼也是——雖然牠們大部分時間都在吵架。'), say('enno', '巨杉的霧，最近會唱歌了。我在想辦法記下來。'),
+      say('enno', '修行就是這樣，每天都一樣，可是每天都不一樣。'), say('enno', '要出發的話，帶上我吧！錫杖已經擦亮了！')],
+      ['前鬼又偷吃了供品。', '霧裡的歌，第三段我記住了！', '後鬼說想你。……是真的喔。']] };
+  const atOf = (id, H) => { const d = SC.def, n = d.nodes || {}, b = n[H[1]] || n.center || d.start || [d.w / 2, d.h * 0.66]; return (SC.snap && SC.snap(b[0] + H[2], b[1] + H[3], 'walk', 200)) || [b[0] + H[2], b[1] + H[3]]; };
+  const slots = () => (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []);
+  const here = id => { const H = HOME[id]; return after() && H && SC.id === H[0] && joined(id) && !slots().includes(id); };
+  const ci = {};
+  function joinParty(id) { const s = slots(), e = s.indexOf(null);
+    const put = i => { G.PARTY.setSlot(i, id); G.UI.toast(PN[id] + ' 回到隊伍了'); };
+    if (e >= 0) { put(e); return; }
+    G.DLG.start([nar('（隊伍滿了。要換下誰？）'), { choice: s.map((o, i) => ({ label: '換下' + (PN[o] || o), then: [{ do: () => put(i) }] })).concat([{ label: '算了', then: [] }]) }]); }
+  function talk(id) { const H = HOME[id], f = F(), k = 'post_' + id;
+    const menu = () => G.DLG.start([say(id, H[5][(ci[id] = ((ci[id] || 0) + 1)) % H[5].length]), { choice: [{ label: '一起走吧', then: [{ do: () => G.STORY.later(6, () => joinParty(id)) }] }, { label: '再見', then: [] }] }]);
+    if (!f[k]) G.DLG.start(H[4], () => { f[k] = 1; G.SAVE.markDirty(); menu(); }); else menu(); }
+  /* 畫：自己畫（夥伴圖，大小照出戰時的比例） */
+  const DR = {};
+  function drawC(id) { const D = G.PARTY && G.PARTY.DEF && G.PARTY.DEF[id]; if (!D) return; const key = D.unit({ id }), u = A.get(key); if (!u) { Promise.resolve(A.load(key)).catch(() => {}); return; }
+    const p = DR[id]; if (!p) return; const c = u.act.idle || u.act[(D.pre || '') + 'idle'] || u.act[Object.keys(u.act).find(n => /idle/.test(n)) || Object.keys(u.act)[0]]; if (!c) return;
+    const s = SC.depth(p[1]), r = (D.ratio || 1) * HH() * s / (D.refH ? D.refH({ id }) : (u.refH || 130)), fr = A.frameAt(c, G.t * TK + p[0] * 5) || c.f[0];
+    const ctx = G.ctx; ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], HH() * 0.22 * s, HH() * 0.07 * s, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    A.draw(u, fr, p[0], p[1], r, (G.H.x < p[0]) !== (!!D.flip !== (id === 'ibaraki')), 1); }   /* 面向主角（跟出戰時同一套翻轉規則） */
+  (function hk() { const O = G.OCC; if (!O || !O.add) return setTimeout(hk, 80); const oa = O.add.bind(O);
+    O.add = function (L) { oa(L); for (const id in HOME) if (DR[id] && here(id)) L.push({ y: DR[id][1], oc: { fn: () => drawC(id) } }); }; })();
+  let lastMap = null;
+  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (lastMap !== SC.id) { lastMap = SC.id; for (const k in DR) delete DR[k]; }
+      for (const id in HOME) { const mid = 'postc_' + id, has = HB.marks.find(m => m.id === mid), ok = here(id);
+        if (!ok) { if (has) HB.marks = HB.marks.filter(m => m !== has); delete DR[id]; continue; }
+        if (!DR[id]) DR[id] = atOf(id, HOME[id]);
+        if (!has) HB.marks.push({ id: mid, x: DR[id][0], y: DR[id][1], label: PN[id], pid: id, kind: 'talk', main: false, lh: 1.2, run: () => talk(id) }); } } catch (x) {} }, 400);
+  /* 對話時舞台不另外生這位夥伴 */
+  (function hs() { if (!G.STAGEHERE) return setTimeout(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = () => { const L = s0(); for (const id in HOME) if (DR[id] && here(id)) L.push(PN[id]); return L; }; })();
+
+  /* ============================ 結局之後：主要人物的近況 ============================ */
+  const NEWS = {
+    權爺: ['告示板上，現在貼的都是「尋貓」、「招工」。……這樣最好。', '神社的名冊，我重新抄了一份。這次，每個名字旁邊都畫了一個圈。', '年輕人，偶爾回來喝杯茶。老人家的話，不聽也沒關係，坐著就好。'],
+    阿松: ['小太說長大要當神社的護衛。……我說，先把字練好。', '鎌鼬三兄弟偶爾會來聚落。小太每次都多做三顆飯糰。', '水車的聲音，比以前還好聽。'],
+    勘婆: ['草藥今年長得特別好。土裡的妖氣散了。', '受了傷別硬撐。……這句話，我大概要跟你說一輩子。', '黃泉那邊回來的人，有幾個還在我這裡調養。都會好的。'],
+    鐵心: ['鬼族的鍛冶權六來過一次。我們吵了一整天。……學到不少。', '刀要常磨，人也一樣。這句話，我還是要說。', '聚落的孩子，有兩個想學打鐵。'],
+    文也: ['《神諭之地記》寫到第三卷了。你的事，我寫得比較少。……你自己知道就好。', '城裡的書庫，鬼族也能進來看書了。第一個來的，是個很安靜的小鬼。', '紙閣的長壁姬，送了我一支筆。說是「寫好一點」。'],
+    景綱: ['城裡的告示，現在人類和鬼族各寫一半。', '道摩軍留下的空屋，改成了學堂。', '……兩岸城欠你的，景綱記著。'],
+    澄岳: ['神社的符，最近畫得少了。不需要那麼多了。', '後山的封印石很安靜。偶爾，會聽到很輕的鈴聲。', '修行沒有盡頭。……但可以休息一下。'],
+    河童長者: ['兩村一起修水閘。吵是還在吵，但會一起吃飯了。', '河裡的魚回來了。小河童們每天都在數。', '恩人，河永遠歡迎你。'],
+    狐族長者: ['今年的狐嫁，隊伍經過人類的村子時，有孩子在路邊撒花。', '契約鳥居，我們拆了一座。現在不需要那麼多約束了。', '九尾大人說，下次的宴會，狐族負責燈籠。'],
+    天狗長者: ['雷原的井封得很好。雷，現在只打在山頂上。', '颯那孩子，每天飛得比太陽還早。', '喔？這次是來挑戰的，還是來喝茶的？'],
+    權六: ['人類的鐵匠鐵心，是個硬脾氣。……我喜歡。', '鬼族的刀和人類的刀，現在放在同一個架子上賣。', '想打什麼，說一聲。這次算你便宜。'],
+    時雨: ['傳送陣，現在大多用來送貨。和平的時候，就是這麼無聊。', '北方的織娘捎信來了，說雪原開了花。', '要去哪裡？……啊，不是要傳送啊。'],
+    河童大將: ['恩人！碼頭的生意好得不得了！', '綿津見大人說，海也安靜了。', '來，喝一杯！這次河童請客！'],
+    孫六: ['巡檢的工作，現在大多是幫人找貓。', '城門外，鬼族和人類的孩子在比賽跑步。我當裁判。', '……權太的事，我一直想跟他道歉。後來道過了。他請我喝了酒。'] };
+  const ALIAS = { 巡檢孫六: '孫六', 鬼鍛冶權六: '權六', 綾小路景綱: '景綱', '傳送役・時雨': '時雨', 碼頭的河童大將: '河童大將' };
+  const nkey = s => { const t = String(s || '').replace(/^[◇談・\s]+/, ''); return NEWS[t] ? t : ALIAS[t] || null; };
+  const ni = {};
+  const news = k => G.DLG.start([say(k, NEWS[k][(ni[k] = ((ni[k] === undefined ? -1 : ni[k]) + 1)) % NEWS[k].length])]);
+  const menu2 = (k, r0) => G.DLG.start([{ choice: [{ label: '近況', then: [{ do: () => G.STORY.later(4, () => news(k)) }] }, { label: '聊聊', then: [{ do: () => G.STORY.later(4, () => r0 && r0()) }] }, { label: '離開', then: [] }] }]);
+  setInterval(() => { try { if (!after() || SC.trans) return; const HB = G.HUB;
+      for (const m of (HB && HB.marks) || []) { if (m._nw || m.q || /^postc_/.test(m.id || '')) continue; const k = nkey(m.label); if (!k || !m.run) continue; const r0 = m.run; m._nw = 1; m.run = () => menu2(k, r0); }
+      const QN = new Set(((Q.marks) || []).map(m => m.n).filter(Boolean)); for (const n of G.NPC) { if (!n || n._nw || QN.has(n) || n.an) continue; const k = nkey(n.name); if (!k) continue; const r0 = n.onTalk; n._nw = 1;
+        n.onTalk = r0 ? function () { menu2(k, () => r0.apply(n, arguments)); } : function () { menu2(k, () => { const f = n.onTalk; n.onTalk = null; try { G.AMB.talk(n); } finally { n.onTalk = f; } }); }; } } catch (x) {} }, 600);
+
+  G.MAINMORE = { HOME, NEWS, talk, here };
+})();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.493.0  (2026-12-06)　重要劇情（抉擇、頭目前後、後日談、結局）出戰夥伴都能接話，不再只留一位
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
  * 舊版    : r3.280.0  (2026-12-01)　跟隊插話只留最相關的一位（連續兩句以上依專長、本章主場挑一句；鳥居送行不刪）
@@ -50,7 +51,10 @@
   /* ---------- 任務 slot 套用 ---------- */
   /* r3.27.0：保留原本台詞裡的指令（加入夥伴、設定旗標等），接在新台詞後面 */
   const keepDo = o => { const v = typeof o === 'function' ? o() : o; return (v || []).filter(e => e && e.do); };
-  function applyQuest(slot, L) { const p = slot.split(':'); let fn; const cm = /^c(\d+)_/.exec(slot), chn = cm ? +cm[1] : 0, pick = slot.indexOf('c12_m1') === 0 ? T.pick : (X => pickT(X, chn));   /* r3.280.0：第 12 章鳥居送行不刪 */
+  /* r3.493.0：重要劇情＝抉擇步驟／選項結果、頭目戰前（主線最後一個「前往」）、頭目戰後（cN_post）、後日談、結局 */
+  function keySlot(slot) { if (/^c\d+_(after|post|end)\b|:opt\d/.test(slot)) return true; const p = slot.split(':'), q = Q.by[p[0]], m = /^s(\d+)$/.exec(p[1] || ''); if (!q || !m) return false;
+    const st = q.steps.find(s => s && s._si === +m[1]) || q.steps[+m[1]]; return !!(st && (st.t === 'choice' || (st.t === 'goto' && q.main))); }
+  function applyQuest(slot, L) { const p = slot.split(':'); let fn; const cm = /^c(\d+)_/.exec(slot), chn = cm ? +cm[1] : 0, pick = (slot.indexOf('c12_m1') === 0 || keySlot(slot)) ? T.pick : (X => pickT(X, chn));   /* r3.493.0：重要劇情（抉擇、頭目前後、後日談）出戰夥伴都能接話 */   /* r3.280.0：第 12 章鳥居送行不刪 */
     if (p[0] === 'doma') { const q = Q.by[p[1]]; const st = q && q.steps.find(s => s.slot === slot); if (st) { const o0 = st.lines; st.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; } return false; }
     const q = Q.by[p[0]]; if (!q) return false;
     if (p[1] === 'giver' && q.giver) { const o0 = q.giver.lines; q.giver.lines = () => { const k = keepDo(o0); return pick(L).concat(k); }; return true; }
