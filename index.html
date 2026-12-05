@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0b10"><link rel="icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.475.0';
+(function () { var cur = 'r3.476.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -24,7 +24,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 </style>
 <canvas id="cv"></canvas>
 <div id="rot">請將裝置轉為橫向</div>
-<script src="js/00_core.js?v=r3.475.0"></script>
+<script src="js/00_core.js?v=r3.476.0"></script>
 <script src="js/12_anim.js?v=r3.459.0"></script>
 <script src="js/01_assets.js?v=r3.322.0"></script>
 <script src="js/02_scene.js?v=r3.355.0"></script>
@@ -255,7 +255,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/229_gd_loki.js?v=r3.375.0"></script>
 <script src="js/230_gd_norns.js?v=r3.379.0"></script>
 <script src="js/231_gaiden2.js?v=r3.388.0"></script>
-<script src="js/232_gd_after.js?v=r3.475.0"></script>
+<script src="js/232_gd_after.js?v=r3.476.0"></script>
 <script src="js/233_gd_scene.js?v=r3.380.0"></script>
 <script src="js/234_ragnarok.js?v=r3.448.0"></script>
 <script src="js/235_rg_war.js?v=r3.472.0"></script>
@@ -264,7 +264,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/238_ts_chiyou.js?v=r3.388.0"></script>
 <script src="js/239_ts_oni.js?v=r3.385.0"></script>
 <script src="js/240_gd_true.js?v=r3.387.0"></script>
-<script src="js/241_gd_art.js?v=r3.475.0"></script>
+<script src="js/241_gd_art.js?v=r3.476.0"></script>
 <script src="js/242_rg_art.js?v=r3.451.0"></script>
 <script src="js/243_job2.js?v=r3.433.0"></script>
 <script src="js/244_rhythm.js?v=r3.390.0"></script>
@@ -281,7 +281,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/255_xue_trip.js?v=r3.399.0"></script>
 <script src="js/256_items.js?v=r3.405.0"></script>
 <script src="js/257_eqskill.js?v=r3.471.0"></script>
-<script src="js/258_rewards.js?v=r3.407.0"></script>
+<script src="js/258_rewards.js?v=r3.476.0"></script>
 <script src="js/259_beast.js?v=r3.430.0"></script>
 <script src="js/260_flow.js?v=r3.413.0"></script>
 <script src="js/261_soma_wpn.js?v=r3.419.0"></script>
@@ -310,6 +310,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/284_balance.js?v=r3.472.0"></script>
 <script src="js/285_slots.js?v=r3.471.0"></script>
 <script src="js/286_support_hit.js?v=r3.471.0"></script>
+<script src="js/287_ring_clone.js?v=r3.476.0"></script>
 <script src="js/216_sfx.js?v=r3.349.0"></script>
 <script src="js/09_main.js?v=r3.333.0"></script>
 

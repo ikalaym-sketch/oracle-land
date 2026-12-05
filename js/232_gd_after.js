@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.475.0  (2026-12-05)　雷神鐵手套：落雷改看連擊數第 4 下起（普攻只有 3 段，原本永遠不觸發）
+ * 版本    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
+ * 舊版    : r3.475.0  (2026-12-05)　雷神鐵手套：落雷改看連擊數第 4 下起（普攻只有 3 段，原本永遠不觸發）
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
  * 舊版    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
@@ -143,8 +144,13 @@
     const foes = G.E.filter(e => alive(e) && !e.fake && !e.scl && !e.lnk && !e.soul), near = foes.filter(e => Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7);
     try {
       /* 昆古尼爾：附近有敵人時，每 60 秒一次 */
-      if (on('gd_gungnir') && GDX.gung) { GDX.gung = 0;   /* r3.404.0：天槍改裝備技（257，按鍵發動） */ const tx = H.x + H.face * HH() * 3, ty = H.y; GX('gung', { x: tx, y: ty, f: H.face }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: H.face });
-        G.STORY.later(26, () => { area(tx, ty, HH() * 3.2, 8 * kk(on('gd_gungnir')));   /* r3.430.0：範圍 1.9 → 3.2 個身高 */ SC.shake = Math.max(SC.shake || 0, 10); G.hitstop = 5; KU('lance', () => { G.KF.crack(tx, ty, 3.2, 90, true); G.KF.rocks(tx, ty, 34, 3.0); }); }); }
+      if (on('gd_gungnir') && GDX.gung) { GDX.gung = 0;   /* r3.404.0：天槍改裝備技（257，按鍵發動） */ /* r3.476.0：瞄準正前方 6 身高內最近的敵人（沒有就前方 3 身高）；巨槍從主角斜前上方砸下（第 24 格落地），落地爆破＋擊飛 */
+        let tx = H.x + H.face * HH() * 3, ty = H.y; { let bd = HH() * 6; for (const q of foes) { const dx = (q.x - H.x) * H.face, dd = Math.hypot(q.x - H.x, (q.y - H.y) * 1.4); if (dx > -HH() * 0.3 && dd < bd) { bd = dd; tx = q.x; ty = q.y; } } }
+        const f0 = H.face; GX('gung', { x: tx, y: ty, f: f0 }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: f0 });
+        G.STORY.later(24, () => { const R = HH() * 3.2; area(tx, ty, R, 8 * kk(on('gd_gungnir')));   /* r3.430.0：範圍 1.9 → 3.2 個身高 */
+          for (const q of G.E) { if (!q || q.st === 'dead' || q.hp <= 0 || q.ally || Math.hypot(q.x - tx, (q.y - ty) * 1.6) > R) continue; const dir = Math.sign(q.x - tx) || f0, hv = q.bb || q.boss;
+            q.kb = dir * (hv ? 2 : 7) * HH() * SC.depth(q.y) / 6 / (q.ratio || 1); if (!hv) { q.stun = Math.max(q.stun || 0, 50); q.air = Math.max(q.air || 0, 50); } }
+          SC.shake = Math.max(SC.shake || 0, 18); G.hitstop = 7; if (G.VX && G.VX.flash) G.VX.flash(3); KU('lance', () => { G.KF.crack(tx, ty, 3.6, 110, true); G.KF.rocks(tx, ty, 46, 3.4); }); }); }
       /* 八足神駒：翻滾一開始往前多推一段、之後 1 秒加速 */
       const dg = !!(H.act && /dodge|dash/.test(H.act.kind || '')); if (dg && !wasDodge && on('gd_sleipnir')) { const nx = H.x + (H.ux !== undefined ? H.ux : H.face) * HH() * 0.6, ny = H.y + (H.uy || 0) * HH() * 0.3; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } GX('dash'); G.BUFF.add('mspd', Math.round(20 * kk(on('gd_sleipnir'))), 60); } wasDodge = dg;
       /* 冰痕 */

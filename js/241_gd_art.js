@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/241_gd_art.js
- * 版本    : r3.475.0  (2026-12-05)　雷神之鎚：火槍新出手流程（VX.shot，含 92 曳光彈 tb／tp）的子彈改畫雷彈；烏勒爾之弓招式箭也套追魂箭
+ * 版本    : r3.476.0  (2026-12-05)　天槍重做：巨槍在斜前上方現身→斜砸落地；爆破圖放大放慢＋衝擊環＋白閃
+ * 舊版    : r3.475.0  (2026-12-05)　雷神之鎚：火槍新出手流程（VX.shot，含 92 曳光彈 tb／tp）的子彈改畫雷彈；烏勒爾之弓招式箭也套追魂箭
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
@@ -37,7 +38,7 @@
   function fx(n, x, y, o) { if (!fu || !fu.act[n]) return false; L.push(Object.assign({ n, x, y, t: 0, h: 1, fl: false, a: 1 }, o || {})); return true; }
   const cell = c => c.cell[1] * (c.k || 1);
   /* 依時間取格：非循環＝照毫秒播完；有 lp＝先播到 lp 起點、在 lp 範圍循環直到 life−(尾段長)、再播尾段 */
-  function frameOf(c, o) { const ms = o.t * TK; if (!c.lp || !o.life) { if (ms >= A.dur(c)) return null; return A.frameAt(c, ms); }
+  function frameOf(c, o) { const ms = o.t * TK / (o.sl || 1); if (!c.lp || !o.life) { if (ms >= A.dur(c)) return null; return A.frameAt(c, ms); }
     const f = c.f, sum = (i, j) => { let s = 0; for (let k = i; k < j; k++) s += f[k][6]; return s; }, pre = sum(0, c.lp[0]), loop = sum(c.lp[0], c.lp[1] + 1), post = sum(c.lp[1] + 1, f.length), end = o.life * TK;
     if (ms >= end) return null; let m; if (ms < pre) m = ms; else if (ms > end - post) m = pre + loop + (ms - (end - post)); else m = pre + ((ms - pre) % Math.max(1, loop));
     let s = 0; for (const q of f) { s += q[6]; if (m < s) return q; } return f[f.length - 1]; }
@@ -55,8 +56,11 @@
       case 'gold': return fx('fx_draupnir_gold', a.x, hy(a), { h: 1 });
       case 'nornIn': return !!a && fx('fx_norn_summon', a.x, a.y, { h: 2.6 });
       case 'nornOut': return fx('fx_norn_leave', a.x, a.y, { h: 2.6 });
-      case 'gung': { if (!KF('gungnir_spear')) return false; fx('fx_gungnir_rise', H.x, H.y, { h: 4.5 }); L.push({ n: 'gungnir_spear', spear: 1, x: a.x, y: a.y, f: a.f, t: 0, life: 34, h: 0 });
-        G.STORY.later(19, () => fx('fx_gungnir_impact', a.x, a.y, { h: 3.8 })); return true; } }
+      case 'gung': { if (!KF('gungnir_spear')) return false;   /* r3.476.0：巨槍（4.5 身高）在主角斜前上方現身 → 第 12～24 格斜砸落地 → 落地爆破圖放大、放慢＋衝擊環＋白閃＋擊飛 */
+        const k = HH() * SC.depth(a.y); fx('fx_gungnir_rise', H.x, H.y, { h: 3.2 });
+        L.push({ n: 'gungnir_spear', spear: 2, sx: H.x + a.f * k * 0.6, sy: H.y - k * 3.4, x: a.x, y: a.y, f: a.f, t: 0, life: 34, h: 0 });
+        G.STORY.later(24, () => { fx('fx_gungnir_impact', a.x, a.y + k * 0.15, { h: 6.5, sl: 1.7 }); const V = G.VX; if (V && V.ring) { V.ring({ x: a.x, y: a.y, r0: 0.3, r1: 3.6, lw: 0.22, life: 22, col: '255,225,140' }); V.ring({ x: a.x, y: a.y, r0: 0.2, r1: 2.4, lw: 0.12, life: 14, col: '255,255,235' }); } });
+        return true; } }
     return false; };
   /* 提爾鋒低血詛咒：持續纏身 */
   let curse = null;
@@ -77,7 +81,19 @@
     if (want && !curse) { curse = { n: 'fx_tyrfing_curse', x: H.x, y: H.y, t: 0, h: 1.7, a: 0.85, life: 1e9, fol: o => { o.x = H.x; o.y = H.y + 2; } }; L.push(curse); }
     else if (!want && curse) { curse.life = Math.min(curse.life, curse.t + 1); curse = null; } };
   const en0 = SC.enter.bind(SC); SC.enter = function () { L.length = 0; curse = null; return en0.apply(SC, arguments); };
+  /* r3.476.0：天槍巨槍：0～12 格在斜前上方現身（淡入、微微後拉、金光）→ 12～24 格加速砸向落點（殘影）→ 落地交給爆破圖 */
+  function drawSpear(o, c) { const fr = c.f[0], k = HH() * SC.depth(o.y), len = k * 4.5, sc = len / fr[2], T1 = 12, T2 = 24;
+    const ang = Math.atan2(o.y - o.sy, o.x - o.sx); let px, py, al = 1, tr = 0;
+    if (o.t < T1) { const u = o.t / T1; al = u; px = o.sx - Math.cos(ang) * k * 0.4 * u; py = o.sy - Math.sin(ang) * k * 0.4 * u; }
+    else if (o.t < T2) { const u = (o.t - T1) / (T2 - T1), e = u * u; tr = 1; px = o.sx + (o.x - o.sx) * e; py = o.sy + (o.y - o.sy) * e; }
+    else { px = o.x; py = o.y; al = Math.max(0, 1 - (o.t - T2) / 6); if (al <= 0) return; }   /* 落地後交給爆破圖（圖內有插地的槍） */
+    const tip = (o.t < T2 ? 0.5 : 0.32) * len, cx = px - Math.cos(ang) * tip, cy = py - Math.sin(ang) * tip;   /* 槍尖對準 px,py；落地後埋進地面 18% */
+    if (tr) for (let i = 3; i >= 1; i--) { ctx.save(); ctx.globalAlpha = 0.22 / i; ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx - Math.cos(ang) * k * 0.9 * i, cy - Math.sin(ang) * k * 0.9 * i); ctx.rotate(ang); A.draw(fu, fr, 0, 0, sc, false, 1); ctx.restore(); }
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    if (o.t < T2 + 6) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (0.45 + 0.25 * Math.sin(G.t * 0.5)); A.draw(fu, fr, 0, 0, sc * 1.06, false, 1); ctx.restore(); }
+    A.draw(fu, fr, 0, 0, sc, false, al); ctx.restore(); }
   function drawOne(o) { const c = fu.act[o.n]; if (!c) return; const d = SC.depth(o.y);
+    if (o.spear === 2) { drawSpear(o, c); return; }
     if (o.spear) { const fr = c.f[0], up = Math.min(1, o.t / 12), fall = Math.max(0, (o.t - 16) / 10); if (o.t > 26) return; const hgt = HH() * (fall > 0 ? 10 * (1 - Math.min(1, fall)) : 1.2 + 8.8 * up), x = o.x - o.f * HH() * 1.6 * (1 - Math.min(1, fall)), y = o.y - hgt;
       ctx.save(); ctx.translate(x, y); ctx.rotate(fall > 0 ? Math.PI / 2 - 0.35 * o.f : -Math.PI / 2); A.draw(fu, fr, 0, 0, HH() * 3.4 / (512 * c.k), false, 1); ctx.restore(); return; }
     const fr = frameOf(c, o.life === 1e9 ? Object.assign({}, o, { life: o.t + 99999 }) : o); if (!fr) { o.life = 0; return; }
