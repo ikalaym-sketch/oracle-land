@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
+ * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 舊版    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
  * 舊版    : r3.475.0  (2026-12-05)　雷神鐵手套：落雷改看連擊數第 4 下起（普攻只有 3 段，原本永遠不觸發）
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
@@ -170,7 +171,7 @@
   function nornEnd() { const c = NORN.cur; NORN.cur = null; NORN.cd = 1800; if (!c) return; { const u = c.enc.units && c.enc.units[0]; if (u) GX('nornOut', { x: u.x, y: u.y }); } if (B.allies.includes(c.enc)) B.allyEnd(c.enc); G.UI.toast(LINE[c.id][1][0] + '：「' + LINE[c.id][1][1] + '」'); }
   /* 助戰女神：各一位、用 230 的招式（同一套繪製） */
   (function reg() { const NR = G.NORNS; if (!NR) return setTimeout(reg, 80);
-    const KIT = { urd: ['lash'], ver: ['shuttle', 'shuttle'], sku: ['thrust', 'prophecy'] }, SZ = { urd: 1.274, ver: 1.192, sku: 1.294 }, NMN = { urd: '兀兒德', ver: '薇兒丹蒂', sku: '詩蔻蒂' };
+    const KIT = { urd: ['lash'], ver: ['shuttle', 'shuttle'], sku: ['thrust', 'prophecy'] }, SZ = { urd: 1.08, ver: 1.04, sku: 1.1 }   /* r3.482.0：召喚出來比主角高一截 → 縮到跟主角差不多 */, NMN = { urd: '兀兒德', ver: '薇兒丹蒂', sku: '詩蔻蒂' };
     for (const id of ['urd', 'ver', 'sku']) B.reg('gdn_' + id, { name: NMN[id], unit: 'b_gd_norns', hpK: 3, atkK: 1, nat: 1, dir: 'r', gd: 1, actors: [{ id, name: NMN[id], size: SZ[id], moves: [] }], mv: NR.MV,
       director(enc) { const v = enc.v; v.t = (v.t || 0) + 1; NR.fxStep(enc); if (enc.cd > 0) { enc.cd--; return; } const e = enc.units[0]; if (!e || e.mv || e.st === 'dead') return;
         const tg = G.E.filter(alive)[0]; if (!tg) return; B.api.begin(e, KIT[id][Math.floor(Math.random() * KIT[id].length)]); enc.cd = Math.round(60 * (1.4 + Math.random())); },

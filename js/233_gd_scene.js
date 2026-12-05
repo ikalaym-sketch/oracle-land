@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/233_gd_scene.js
- * 版本    : r3.380.0  (2026-12-04)　新增：外傳場景演出——水晶殿的水晶與沉睡的詩蔻蒂（完整／裂開／碎片＋甦醒）、世界樹丘陵泉邊的兀兒德與薇兒丹蒂、第 22 場洛基黑影
+ * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 舊版    : r3.380.0  (2026-12-04)　新增：外傳場景演出——水晶殿的水晶與沉睡的詩蔻蒂（完整／裂開／碎片＋甦醒）、世界樹丘陵泉邊的兀兒德與薇兒丹蒂、第 22 場洛基黑影
  * 說明    : 一、G10 水晶殿：水晶分「後層玻璃、沉睡的詩蔻蒂、前層折光」三層，跟角色一起依地面 y 排序。
  *              還沒打倒奧斯林＝完整；打倒後到解封前＝裂開；解封（gd_unseal）＝碎片，詩蔻蒂播一次甦醒、落到台座上站著；到大廳後（gd_dark）就不在了。
  *           二、G12 世界樹丘陵：知道真相後（gd_truth），泉邊站著兀兒德、薇兒丹蒂（對話動作循環）。
@@ -12,7 +13,7 @@
   const F = () => G.SAVE.data.flags, SC = G.SC, A = G.ANIM, HH = () => G.HERO_H, ctx = G.ctx, TK = 1000 / 60;
   const CR = [1390, 472], CS = 0.471 * 64 / 105;   /* 水晶：原稿以 105 px 人高擺放，換算成遊戲的 64 px 人高 */
   const med = c => { const a = c.f.map(f => f[5]).sort((p, q) => p - q); return a[a.length >> 1]; };
-  const SZ = { urd: 1.274, ver: 1.192, sku: 1.294 };
+  const SZ = { urd: 1.08, ver: 1.04, sku: 1.1 };   /* r3.482.0：泉邊站著的女神原本比主角高 27%；跟對話、召喚同一個身高 */
   function actor(u, id, an, ms, x, y, flip, loop) { const c = u.act[id + '_' + an], idl = u.act[id + '_idle']; if (!c || !idl) return; const s = HH() * SZ[id] * SC.depth(y) / med(idl);
     const fr = A.frameAt(loop ? Object.assign({}, c, { loop: true }) : c, ms); A.draw(u, fr, x, y, s, flip, 1); }
   const need = k => { const u = A.get(k); if (!u && !need[k]) { need[k] = 1; Promise.resolve(A.load(k)).catch(() => {}).then(() => { need[k] = 0; }); } return u; };

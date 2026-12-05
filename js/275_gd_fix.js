@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/275_gd_fix.js
- * 版本    : r3.447.0  (2026-12-05)　村民過吊橋；莉莉安／阿斯蒙德劇情動作
+ * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 舊版    : r3.447.0  (2026-12-05)　村民過吊橋；莉莉安／阿斯蒙德劇情動作
  * 舊版    : r3.446.0  (2026-12-05)　新增：北歐篇＋諸神黃昏企劃對照修正（排查見 2026-12-05_1530_GD_RG_AUDIT_v1）
  * 說明    : 一、莉莉安同行：山頂（赫拉斯瓦爾格戰前後）、密林最後、平原士兵、港口、海岸、大船，原本步驟沒掛同行 → 補上（第 6～12 場她都在場說話）。
  *              她的小貓「灰灰」跟在她腳邊（n_gd_lilian_cat，第 3 場）。
@@ -89,6 +90,6 @@
       try { return dn.apply(this, arguments); } finally { n.act = a0; n.ms = m0; } }; })();
   /* 場景自己畫的人物：對話時舞台系統不要再生一個（59 讀 G.STAGEHERE） */
   G.STAGEHERE = () => { const L = []; try { if (G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) L.push('芙蕾雅', '詩蔻蒂'); if (SC.id === 'G11' && G.QST.active('gd_m12')) L.push('阿斯蒙德');
-      if (SC.id === 'G11' && G.GDSIG && F().gd_meadow) L.push('希格倫'); if (intro()) L.push('奧丁', '芙蕾雅'); if (AS) L.push('阿斯蒙德'); } catch (e) {} return L; };
+      if (SC.id === 'G11' && G.GDSIG && F().gd_meadow) L.push('希格倫'); if (intro()) L.push('奧丁', '芙蕾雅'); if (SC.id === 'G09' && (G.HUB.marks || []).some(m => m.id === 'gdasm' && m.x > -999)) L.push('阿斯蒙德', '詩蔻蒂');   /* r3.482.0：花原的兩人是場景自己畫的，對話時不另外生（原本多一個便服阿斯蒙德跑過來） */ if (AS) L.push('阿斯蒙德'); } catch (e) {} return L; };
   G.GDFIX = { ESC };
 })();

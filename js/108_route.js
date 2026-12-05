@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * Version : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：小地圖可嵌入右上面板（MMAP.draw）
@@ -102,6 +103,7 @@
   const HUBL = ['hub_shrine', 'hub_mountain', 'hub_city', 'W_R01_01', 'T_ashihomura', 'W_R05_05', 'T_akebi', 'T_yokai'];
   const free = () => !!(F() && F().atlas);
   const isHub = id => { const d = G.D.scenes[id] || {}; return HUBL.includes(id) || !!(d.safe || d.town); };
+  const isSafe = id => isHub(id) && !(G.ROAMIDS && G.ROAMIDS.has(id));   /* r3.482.0：外傳會出怪的野外不標安全區（仍可直接前往） */
   const listOf = c => (c === 0 ? HUBL : HUB.ids(c)).filter(id => G.D.scenes[id]);
   const canGo = (id, c) => seen()[id] && id !== G.SC.id && (free() || isHub(id) || (c > 0 && HUB.firstOf(c) === id));
   function busy() { const L = G.EV && G.EV.bossLock && G.EV.bossLock(); if (L) return L; if (G.QWAVE && G.QWAVE.on) return '妖怪還沒退散，先把牠們打完吧'; if (G.E.some(e => e.st !== 'dead' && e.hp > 0)) return '附近還有妖怪，打完再走吧'; return ''; }
@@ -149,7 +151,7 @@
       if (here) { ctx.strokeStyle = '#4aa0e0'; ctx.lineWidth = 2.5; G.rr(px - 1, py - 1, cw + 2, chh + 2, 5); ctx.stroke(); }
       if (!vis) G.txt('未踏', px + cw / 2, py + chh / 2 + 1, 14, '#efe6d4', 'center', G.FONT_S, 900);
       else { let tx = px + 4; const T2 = (t, col) => { tag(tx, py + 4, t, col); ctx.font = `900 ${9 * G.FS()}px ${G.FONT}`; tx += ctx.measureText(t).width + 13; };
-        if (here) T2('現在', '#3478b8'); if (isHub(id)) T2(id === 'hub_city' ? '城' : '安全區', '#4a7a46'); if (d.boss) T2('頭目', '#a8302a'); if (q) T2(q.main ? '主線' : '任務', '#b8862a'); }
+        if (here) T2('現在', '#3478b8'); if (isSafe(id)) T2(id === 'hub_city' ? '城' : '安全區', '#4a7a46'); if (d.boss) T2('頭目', '#a8302a'); if (q) T2(q.main ? '主線' : '任務', '#b8862a'); }
       ctx.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; let n = vis ? nm(id) : '？？？'; while (n.length > 2 && ctx.measureText(n).width > cw - (vis && !here ? 42 : 2)) n = n.slice(0, -1);
       G.txt(n, px + 1, py + chh + 10, 11, vis ? INK : '#9a8a78', 'left', G.FONT_S, 900);
       if (vis && !here) G.txt(ok ? '可前往' : '未解鎖', px + cw, py + chh + 10, 9, ok ? '#3f7a3a' : '#9a8a78', 'right', G.FONT, 700);
@@ -159,7 +161,7 @@
     ctx.strokeStyle = 'rgba(107,74,44,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + pad, by - 4); ctx.lineTo(x + w - pad, by - 4); ctx.stroke();
     const bw = Math.min(200, w * 0.34), bx = x + w - pad - bw;
     G.txt(vis ? nm(id) : '？？？', x + pad + 2, by + 14, 15, INK, 'left', G.FONT_S, 900);
-    const info = !vis ? '還沒走到這裡' : isHub(id) ? '安全區・可以休息、補給' : '區域 Lv ' + (mt.lv || d.lv || '?') + (d.boss ? '　有頭目' : '');
+    const info = !vis ? '還沒走到這裡' : isSafe(id) ? '安全區・可以休息、補給' : '區域 Lv ' + (mt.lv || d.lv || '?') + (d.boss ? '　有頭目' : '');
     G.txt(info, x + pad + 2, by + 33, 10, INK2, 'left', G.FONT, 600); if (q) G.txt('◆ ' + (q.main ? '主線' : '委託') + '「' + q.title + '」在這裡', x + pad + 2, by + 47, 10, '#9a6a1c', 'left', G.FONT, 700);
     const ok = vis && canGo(id, c), here = id === G.SC.id;
     ctx.fillStyle = ok ? SHU : 'rgba(107,90,70,.45)'; G.rr(bx, by + 6, bw, 38, 6); ctx.fill();

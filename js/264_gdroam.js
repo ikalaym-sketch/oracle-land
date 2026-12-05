@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.446.0  (2026-12-05)　北歐怪配置照 GAIDEN_MOBS_v1：花原＝狼皮、女巫、墮落女武神；丘陵＝亡屍、狼皮、霜巨人、黑暗精靈、霧狼、符文石守衛、英靈；
+ * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 舊版    : r3.446.0  (2026-12-05)　北歐怪配置照 GAIDEN_MOBS_v1：花原＝狼皮、女巫、墮落女武神；丘陵＝亡屍、狼皮、霜巨人、黑暗精靈、霧狼、符文石守衛、英靈；
  *                                      湖中孤島＝霜巨人、霧狼；暴風海＝海蛇幼體；冥界＝亡屍、火巨人兵、亡魂；裂空之丘＝英靈、火巨人兵（原本墮落女武神、符文石守衛沒出現）
  * 舊版    : r3.443.0  (2026-12-05)　港口有怪時常駐居民躲起來
  * 舊版    : r3.442.0  (2026-12-05)　船長站碼頭、與力站番所前（照企劃）
@@ -30,6 +31,7 @@
     T01: ['ts_yuan_spear', 'ts_yuan_bow', 'ts_yuan_bomb', 'skel'], T02: ['qiongqi', 'taowu', 'ts_yuan_spear', 'ts_yuan_bow'], T03: ['hundun', 'xingtian', 'ts_yuan_spear', 'ts_yuan_bomb'],
     T04: ['hone_onna', 'fuhai', 'ts_yuan_spear', 'ts_yuan_bow'], T05: ['skel', 'gashadokuro', 'hanba', 'skelred'], T06: ['gaki', 'onryo', 'taotie', 'gaki'],
     E06: ['vp_knight', 'vp_gargoyle', 'vp_bats'] };
+  G.ROAMIDS = new Set(Object.keys(FOES).concat(['E03', 'E04', 'E05', 'O01', 'O02', 'O03']));   /* r3.482.0：會出怪的外傳野外（行旅繪圖不再標安全區） */
   const war = () => { const W = G.RGWAR && G.RGWAR.W && G.RGWAR.W(); return !!(W && !W.done); };
   const busy = id => { const Q = G.QST; if (Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === id && s.t !== 'fn'; })) return true;
     if (Q && Q.hold) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (id === 'G12' && war()) return true; if (G.KASSEN && typeof G.KASSEN.on === 'function' && G.KASSEN.on()) return true; return false; };
