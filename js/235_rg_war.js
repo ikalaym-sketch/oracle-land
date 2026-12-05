@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
+ * 版本    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
+ * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.449.0  (2026-12-05)　偶數波冰巨人、火巨人直衝營地（只掃擋路的英靈）
@@ -71,12 +72,16 @@
 
   /* ============================ 敵人 AI：打主角交給原本；否則打英靈、搶符文石、打本陣 ============================ */
   const oni0 = G.oniStep; G.oniStep = function (e) { if (!e || !e._rg || !on()) return oni0(e); return foeStep(e); };
-  const campT = () => ({ x: W.camp.x, y: W.camp.y, r: HH() * 1.2, alive: () => W.camp.hp > 0, hurt: d => { W.camp.hp -= d; W.camp.fl = 6; W.camp.hT = W.t; if (W.camp.hp <= 0) finish(false, '英靈營地被攻破'); } });
-  const unitT = u => ({ x: u.x, y: u.y, r: 10, alive: () => u.hp > 0, hurt: d => hurtUnit(u, d) });
-  function target(e) { const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4); if (H.hp > 0 && dh < 200) return null;
+  const campT = () => ({ b: W.camp, x: W.camp.x, y: W.camp.y, r: HH() * 1.2, alive: () => W.camp.hp > 0, hurt: d => { W.camp.hp -= d; W.camp.fl = 6; W.camp.hT = W.t; if (W.camp.hp <= 0) finish(false, '英靈營地被攻破'); } });
+  const unitT = u => ({ u, x: u.x, y: u.y, r: 10, alive: () => u.hp > 0, hurt: d => hurtUnit(u, d) });
+  function target(e) { const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4);
+    /* r3.471.0：主角在旁邊時，英靈／希格倫／支援比主角近（或差不多近）就先打他們；支援頭目、召喚英靈也會被打 */
+    if (H.hp > 0 && dh < 200) { let near = false; for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - e.x, (u.y - e.y) * 1.4) <= dh + 40 && (!G.SLOT || G.SLOT.free(e, unitT(u)))) { near = true; break; }
+      const sw = G.SUPT && G.SUPT.near(e, dh + 40, 200); if (sw) return sw; if (!near) return null; }
     if (W.wave % 2 === 0 && /giant/.test(e.type || '')) { /* r3.449.0：偶數波的巨人直衝營地，只掃擋在面前的英靈 */ for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - e.x, (u.y - e.y) * 1.4) < 60) return unitT(u); return campT(); }
     let b = null, bd = 170; for (const u of W.units) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - e.x, (u.y - e.y) * 1.4); if (d < bd) { bd = d; b = u; } }
-    const sg = G.RGSIG && G.RGSIG.T && G.RGSIG.T(); if (sg && Math.hypot(sg.x - e.x, (sg.y - e.y) * 1.4) < bd) return sg;   /* r3.448.0：希格倫也會被當目標 */
+    const sg = G.RGSIG && G.RGSIG.T && G.RGSIG.T(); if (sg && Math.hypot(sg.x - e.x, (sg.y - e.y) * 1.4) < bd) return sg;
+    { const sw = G.SUPT && G.SUPT.near(e, bd, 170); if (sw) return sw; }   /* r3.448.0：希格倫也會被當目標 */
     if (b) return unitT(b);
     if (e.rgS && e.rgS.own !== -1) return { x: e.rgS.x, y: e.rgS.y, r: 0, stone: 1, alive: () => e.rgS.own !== -1, hurt: () => {} };
     return campT(); }

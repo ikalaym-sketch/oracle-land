@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
+ * Version : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
+ * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.445.0  (2026-12-05)　合戰中一般妖怪受擊不畫白閃剪影（頭目、菁英照畫；減負）
@@ -380,7 +381,7 @@ G.ONI_RATIO = 1.38;
     if (e.st === 'hurt') { if (e.t > 20) { e.st = 'walk'; e.t = 0; } return;   /* r3.315.0：16 → 20 格，新圖受擊動作（後仰＋回正）整段播得完 */ }
     G.enemyDebStep && G.enemyDebStep(e);
     if (e.stun > 0) { e.stun--; return; }   // 暈眩／定身
-    const T = G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY())) ? G.PARTY.targetOf(e) : H, dx = T.x - e.x, dy = T.y - e.y, rr = e.ratio / 1.38, bx = G.bodyX(e), reach = Math.max(54, 104 * Math.min(rr, 1.05)) + bx;   /* r3.49.0：出手距離＝一般距離＋身體寬度 */
+    const T = G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY()) || (G.SUPT && G.SUPT().length)) ? G.PARTY.targetOf(e) : H, dx = T.x - e.x, dy = T.y - e.y, rr = e.ratio / 1.38, bx = G.bodyX(e), reach = Math.max(54, 104 * Math.min(rr, 1.05)) + bx;   /* r3.49.0：出手距離＝一般距離＋身體寬度 */
     if (bx > 2 && H.hp > 0) { const ox = H.x - e.x, oy = Math.abs(H.y - e.y), lim = bx + 0.45 * G.HERO_H * SC.depth(e.y);   /* r3.49.0：主角不能走進大型妖怪身體裡，輕推到身體外 */
       if (oy < 16 + bx * 0.2 && Math.abs(ox) < lim) { const sg = Math.sign(ox) || -e.face, px = Math.min(6, lim - Math.abs(ox)); if (SC.walkable(H.x + sg * px, H.y)) H.x += sg * px; } }
     if (e.st === 'walk') {
