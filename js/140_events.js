@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 140_events.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.463.0  (2026-12-01)　地圖友軍（281）：吊橋／路障守軍參戰（不會死、低血量退回回血）；世界事件士兵改用槍足輕＋武者動作圖、生命依地圖等級×2；道摩抓妖怪的小妖台詞不顯示半身像
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.265.0  (2026-11-30)　世界事件「五條月夜」補分類「挑戰」；沒有分類的事件不再顯示【undefined】
  * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩抓捕妖怪第 2 波由封務眾帶隊
@@ -24,17 +25,16 @@
   /* ---------- 新事件：救援 ---------- */
   WEV.rescue = { n: '士兵討伐精英', T: '救援', d: m => '「' + nm(m) + '」的士兵正在圍攻強大的妖怪', start(c) {
       const p = X.spot(220, 340), f = X.foesOf(SC.def); c.sold = []; c.obj = () => '救援：擊倒精英（士兵 ' + c.sold.filter(s => s.hp > 0).length + '／4）';
-      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.4, x = p[0] + Math.cos(a) * 120, y = p[1] + Math.sin(a) * 50; const s = { hp: 100, n: null }; c.sold.push(s);
-        /* r3.127.2：不帶 name 建立（避免同名合併成 1 個），建好再補名字；狀態 'ev' 由本事件控制移動與攻擊 */
-        AM.add('n_t_human_guard', x, y, { hold: 1 }).then(n => { if (!n) return; s.n = n; n.name = i ? '士兵' : '士兵隊長'; n.qnew = 1; n.noMerge = 1; n.st = 'ev'; n.face = n.x < p[0] ? 1 : -1; s.a = a; s.cd = 40 + i * 18; if (!i) AM.bubble(n, '撐住！別讓牠突破！', 160); }); }
+      /* r3.463.0：士兵改成地圖友軍（281：槍足輕×3＋武者隊長，有攻擊／受擊動作；生命照地圖等級×2，跟合戰士兵同一套成長），自己找精英打、被打會掉血 */
+      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.4, x = p[0] + Math.cos(a) * 120, y = p[1] + Math.sin(a) * 50, q = (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
+        const n = G.MALLY.spawn({ map: SC.id, u: i ? 'yaribushi' : 'bushi', x: q[0], y: q[1], lv: c.lv, hpK: 2, atkK: 0.6, mortal: 1, leash: G.HERO_H * 9, face: q[0] < p[0] ? 1 : -1, name: i ? '士兵' : '士兵隊長' });
+        c.sold.push({ n, get hp() { return n.hp; } }); }
       X.load(f).then(() => { if (EV.cur !== c) return; const e = X.elite(G.spawnOni(p[0], p[1], 30, c.lv + 3, X.rnd(f.length ? f : ['akaoni'])), 5); e.ev = 1; c.e = e; c.spawned = 1;
         G.DLG.start([say('guard_captain', '是旅人嗎？這隻妖怪砍不倒，弟兄們快撐不住了！'), say('soma', '退開一點，我來牽制牠！'), say('guard_captain', '拜託了！全員，圍住牠的後路！')]); });
       c.step = () => { if (c.done || !c.e) return; const e = c.e, live = c.sold.filter(s => s.hp > 0);
         if (e.st === 'dead' || !(e.hp > 0)) { const n = live.length; X.reward(c, 2 + n * 0.6, n >= 3 ? 2 : 1, n); const cap = c.sold[0].n && c.sold[0].hp > 0 ? '士兵隊長' : '士兵';
           G.DLG.start([say(cap, n ? '倒了……真的倒了！' : '……'), say(cap, n >= 3 ? '弟兄們都還站著，這份恩情我記下了。' : '要不是你，我們全都回不去。'), say('soma', '先把傷員送回去吧。')]); X.finish(c, '救援成功', '存活士兵 ' + n + '／4'); return; }
-        soldiers(c, e, live);
-        if (G.t % 60 === 0 && live.length) { const s = X.rnd(live); s.hp -= 14 + Math.random() * 10; if (s.n) AM.bubble(s.n, s.hp > 0 ? X.rnd(['唔！', '好重的一擊……', '還撐得住！']) : '啊——！', 90);
-          if (s.hp <= 0 && s.n) { const n = s.n; setTimeout(() => AM.remove(n), 900); } }
+        /* r3.463.0：士兵的移動、攻擊、受傷都交給 281 地圖友軍 */
         if (!live.length) { e.hp = 0; e.st = 'dead'; G.UI.toast('精英帶著傷逃走了'); G.DLG.start([say('soma', '（士兵們都倒下了……那傢伙趁亂逃了。）')]); X.fail(c, '士兵全滅，精英逃走了'); } }; } };
   /* r3.127.2：士兵圍住精英（跟著移動）、約每 1.2 秒輪流攻擊一次，每次精英最大血量 1%（主角仍是主力） */
   function soldiers(c, e, live) { if (!(e.hp > 0) || e.st === 'dead') return; const k = G.HERO_H * SC.depth(e.y);
@@ -56,7 +56,7 @@
       G.DLG.start([say('doma_soldier', '抓到一隻了，帶回去給大人煉成式神。'), say('soma', '……放開牠。'), say('doma_soldier', '礙事的人類，一起收拾！')]);
       X.waves(c, [[X.DOMA, 6, { cx: p[0], cy: p[1] }], [X.DOMA, 6, Object.assign({ cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 5 }, c.fk ? G.FUMU.boss(c.fk, 1) : {})]], () => { if (c.done) return;
         rd().mats.jade = (rd().mats.jade || 0) + 2; X.reward(c, 3, 2, 3); if (c.cap) AM.bubble(c.cap, '謝謝……！', 140);
-        G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('bound_imp', '繩子……斷了！'), say('bound_imp', '這個給你。是我藏在樹洞裡的寶貝。'), say('soma', '快回山裡去吧，別再被抓到了。')], () => { if (c.cap) setTimeout(() => AM.remove(c.cap), 600); });
+        G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), say('被抓的小妖', '繩子……斷了！'), say('被抓的小妖', '這個給你。是我藏在樹洞裡的寶貝。'), say('soma', '快回山裡去吧，別再被抓到了。')], () => { if (c.cap) setTimeout(() => AM.remove(c.cap), 600); });
         X.finish(c, '小妖得救了', '勾玉原石 ×2、妖玉 +3'); });
       c.obj = () => '奪還：擊退道摩兵（第 ' + (c.wi + 1) + '／2 波）　剩 ' + Math.max(0, Math.ceil(c.T / 60)) + ' 秒';
       c.step = () => { if (c.done) return; if (--c.T > 0) return; if (c.cap) AM.remove(c.cap); for (const e of G.E) if (e.ev && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; }

@@ -1,0 +1,58 @@
+/* ==========================================================================
+ * 檔案    : js/281_mapally.js
+ * 版本    : r3.463.0  (2026-12-05)　新增：地圖友軍（會打怪的士兵）
+ * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
+ *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
+ *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
+ *             沒有敵人就回原位待機。敵人靠近時會受傷（每 1.5 秒，依該敵人的攻擊）；
+ *             mortal＝0（守軍）：血量低於 25% 退回原位、每秒回 3%，回到 70% 再上；mortal＝1（事件士兵）：歸零就倒下退場。
+ *           ・畫法：動作圖（有 attack／hurt 的士兵圖），跟著場景前後排序（48 OCC），頭上小血條。
+ * 介面    : G.MALLY.spawn(o) → 單位；o = { map, x, y, u（圖集）, lv, hpK, atkK, rg（遠距）, leash, mortal, name, hk（身高倍率） }
+ *           G.MALLY.clear(map)、G.MALLY.hurt(s, d)、G.MALLY.list
+ * 依賴    : 03_actors（damageOni、LVS、EHP）、12_anim、48_occlude（OCC.add）、73_diff（GDIFF）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const A = G.ANIM, SC = G.SC, HH = () => G.HERO_H, TK = 1000 / 60, L = [];
+  const gd = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 });
+  const unit = k => A.get(k) || (G.enemyUnit && G.enemyUnit(k));
+  function spawn(o) { const lv = Math.max(1, o.lv || 1), hp = G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp;
+    const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk, rg: !!o.rg, leash: o.leash || HH() * 5,
+      mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
+    if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
+    L.push(s); return s; }
+  const foes = () => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
+  const clip = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
+  function hurt(s, d) { if (s.hp <= 0) return; s.hp -= d; s.fl = 6; if (s.hp <= 0) { if (s.mortal) { s.hp = 0; s.st = 'dead'; s.t = 0; } else { s.hp = 1; s.ret = 1; } } else if (!s.mortal && s.hp < s.hpMax * 0.25) s.ret = 1;
+    if (s.st !== 'atk' && s.st !== 'dead') { s.st = 'hurt'; s.t = 0; } }
+  function step(s) { s.t++; if (s.fl > 0) s.fl--; const un = unit(s.u); if (s.st === 'dead') return; const k = HH() * SC.depth(s.y);
+    if (s.st === 'hurt') { if (s.t > 14) { s.st = 'idle'; s.t = 0; } return; }
+    if (s.st === 'atk') { const c = clip(un, 'attack'), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK;
+      if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg; if (e && e.st !== 'dead' && e.hp > 0) {
+          G.damageOni(e, s.rg ? 1.4 : 1, false, false, { party: { face: s.face, mally: 1 }, atk: s.atk, crit: 5, critD: 150 });
+          if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }
+      if (ms >= dur) { s.st = 'idle'; s.t = 0; s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }
+    if (s.cd > 0) s.cd--;
+    /* 守軍：低血量退回原位回血 */
+    if (s.ret) { if (s.hp < s.hpMax && s.t % 60 === 0) s.hp = Math.min(s.hpMax, s.hp + s.hpMax * 0.03); if (s.hp >= s.hpMax * 0.7) s.ret = 0; else { move(s, s.hx, s.hy, k); return; } }
+    /* 找目標：守備範圍內最近 */
+    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 30 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash) continue; const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } } s.tg = b; }
+    const e = s.tg; if (!e) { move(s, s.hx, s.hy, k); return; }
+    const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.55 + bx, dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
+    s.face = Math.sign(dx) || s.face;
+    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { s.st = 'atk'; s.t = 0; s.hit = 0; } }
+    else move(s, e.x - Math.sign(dx || 1) * (s.rg ? k * 3 : k * 0.5 + bx), e.y + ((s.ph % 3) - 1) * 10, k);
+    /* 被附近的敵人打 */
+    if (--s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); } } }
+  function move(s, tx, ty, k) { const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 6) { s.mv = 0; return; } const sp = 1.6 * SC.depth(s.y), nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
+    if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; s.face = Math.sign(dx) || s.face; s.mv = 1; }
+  function draw(s) { const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
+    const c = s.st === 'dead' ? (X.death || clip(un, 'hurt') || X.idle) : s.st === 'atk' ? clip(un, 'attack') || X.idle : s.st === 'hurt' ? clip(un, 'hurt') || X.idle : s.mv ? X.walk || X.run || X.idle : X.idle || X.walk;
+    if (!c) return; const fr = A.frameAt(c, s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK); const ref = un.refH || un.vm || un.refE || 140;
+    const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : 1; A.draw(un, fr, s.x, s.y, HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1), s.face < 0, al);
+    if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); ctx.fillStyle = s.ret ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 3); } }
+  const fs0 = G.fxStep; G.fxStep = function () { fs0(); for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; if (s.map !== SC.id || (s.st === 'dead' && s.t > 60)) { if (s.map !== SC.id || s.st === 'dead') L.splice(i, 1); continue; } if (s.st === 'dead') { s.t++; continue; } step(s); } };
+  (function hk() { const O = G.OCC; if (!O || !O.add) return setTimeout(hk, 80); const oa = O.add.bind(O);
+    O.add = function (Ls) { oa(Ls); for (const s of L) if (s.map === SC.id) Ls.push({ y: s.y, oc: { fn: () => draw(s) } }); }; })();
+  G.MALLY = { spawn, hurt, list: L, clear: map => { for (let i = L.length - 1; i >= 0; i--) if (!map || L[i].map === map) L.splice(i, 1); }, on: map => L.some(s => s.map === (map || SC.id) && s.st !== 'dead') };
+})();
