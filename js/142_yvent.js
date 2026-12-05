@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 142_yvent.js
- * Version : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
+ * Version : r3.499.0  (2026-12-06)　進村隨機事件只留外敵來襲，其餘改由頭目對話選單開始
+ * 舊版    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.292.0  (2026-12-01)　妖怪來訪的九尾改用人形
@@ -154,7 +155,7 @@
     if (y.hwin) { const n = y.hwin; y.hwin = null; aff(n); G.DLG.start(lines(n, 'hwin')); return; }
     if (y.hunt && y.hunt.until > Date.now()) { G.STORY.later(30, () => hideOne(resNpc(y.hunt.n))); return; }
     if (CUR || !residents().length || (y.last || 0) > Date.now() - 5 * MIN || Math.random() >= 0.35) return;
-    const L2 = [cdOk('raid') && raid, ramp, find, hunt].filter(Boolean); for (let i = L2.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L2[i], L2[j]] = [L2[j], L2[i]]; }
+    const L2 = [cdOk('raid') && raid].filter(Boolean);   /* r3.499.0：進村只隨機跳「外敵來襲」；失控／找東西／追世界頭目改成問頭目「最近有什麼麻煩」（294） */ for (let i = L2.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L2[i], L2[j]] = [L2[j], L2[i]]; }
     for (const fn of L2) if (fn()) break; }
   (function hk() { if (!G.STORY || !G.STORY.onEnter || !G.drawLoot || !G.heroStep) return setTimeout(hk, 60);
     const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (CUR && id !== VIL) { CUR = null; } A = null; CF = null; hidden = []; if (G.CLEARFOEFX) G.CLEARFOEFX();   /* r3.360.0：離開村子時頭目失控事件也一起結束 */
