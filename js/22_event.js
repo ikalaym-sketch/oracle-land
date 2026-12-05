@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
+ * Version : r3.466.0  (2026-12-01)　五條大橋：場上有敵人時出口鎖住
+ * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.305.0  (2026-12-01)　匯出地圖隨機事件清單 EV.RAND（給 201_majin）
  * 舊版    : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
  * 舊版    : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
@@ -194,6 +195,8 @@
     load([wb[2]]).then(() => setTimeout(go, 2400)); }
   /* 頭目戰中禁止換圖：章節頭目進行中，或頭目已交戰（受過傷） */
   EV.bossLock = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.boss && e.st !== 'dead' && e.hp > 0 && e.hp < e.hpMax) ? '頭目戰中，無法離開' : null;
+  /* r3.466.0：五條大橋：場上還有敵人（弁慶、牛若丸、五條月夜）時出口鎖住，避免一碰就離開 */
+  { const bl0 = EV.bossLock; EV.bossLock = () => bl0() || (G.SC.id === 'Q_gojo_bridge_duel' && G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0) ? '戰鬥中，無法離開' : null); }
   /* ---------- 進場 ---------- */
   function begin(def, extra) { const d = SC.def; const c = Object.assign({ n: def.n, k: def.k, lv: extra && extra.lv || d.lv || 1, t: 0 }, extra || {}); EV.cur = c; def.start(c); if (c.skip) { EV.cur = null; return null; } return c; }
   EV.enter = function (id) {
