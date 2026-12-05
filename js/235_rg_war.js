@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.448.0  (2026-12-05)　強度改版：敵人等級＝主角有效等級（含巔峰）＋50（第 10 波霜巨人王同）；英靈改用同級基準（照原本合戰，套遊戲難度、不吃裝備），
+ * 版本    : r3.449.0  (2026-12-05)　偶數波冰巨人、火巨人直衝營地（只掃擋路的英靈）
+ * 舊版    : r3.448.0  (2026-12-05)　強度改版：敵人等級＝主角有效等級（含巔峰）＋50（第 10 波霜巨人王同）；英靈改用同級基準（照原本合戰，套遊戲難度、不吃裝備），
  *                                      升級 1～10（花費 80×級），3／6／10 級起帶一點主角的力量；殺敵只給靈氣（沒有經驗與掉落，見 277）；
  *                                      符文石補齊：敵方提爾＝打主角也 +15%、敵方阿爾吉茲＝敵人受傷 −13%、萊多＝攻速（我方英靈＋主角；敵方出手間隔縮短）；左上區域等級顯示敵人等級
  * 舊版    : r3.447.0  (2026-12-05)　上方營地浮窗只在營地被打（5 秒內）或血量低於 30% 時出現，平常只有一行波數／倒數；希格倫參戰見 271
@@ -70,6 +71,7 @@
   const campT = () => ({ x: W.camp.x, y: W.camp.y, r: HH() * 1.2, alive: () => W.camp.hp > 0, hurt: d => { W.camp.hp -= d; W.camp.fl = 6; W.camp.hT = W.t; if (W.camp.hp <= 0) finish(false, '英靈營地被攻破'); } });
   const unitT = u => ({ x: u.x, y: u.y, r: 10, alive: () => u.hp > 0, hurt: d => hurtUnit(u, d) });
   function target(e) { const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4); if (H.hp > 0 && dh < 200) return null;
+    if (W.wave % 2 === 0 && /giant/.test(e.type || '')) { /* r3.449.0：偶數波的巨人直衝營地，只掃擋在面前的英靈 */ for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - e.x, (u.y - e.y) * 1.4) < 60) return unitT(u); return campT(); }
     let b = null, bd = 170; for (const u of W.units) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - e.x, (u.y - e.y) * 1.4); if (d < bd) { bd = d; b = u; } }
     const sg = G.RGSIG && G.RGSIG.T && G.RGSIG.T(); if (sg && Math.hypot(sg.x - e.x, (sg.y - e.y) * 1.4) < bd) return sg;   /* r3.448.0：希格倫也會被當目標 */
     if (b) return unitT(b);
