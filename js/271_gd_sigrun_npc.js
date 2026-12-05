@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/271_gd_sigrun_npc.js
- * 版本    : r3.444.0  (2026-12-05)　新增：希格倫（白鈴花原頭目）清醒後的 NPC
+ * 版本    : r3.447.0  (2026-12-05)　英靈合戰中希格倫參戰：每 1.25 秒對營地附近最近的敵人擲光槍（約英靈 3 倍傷害），每 10 秒替營地旁的英靈回 8% 血
+ * 舊版    : r3.444.0  (2026-12-05)　新增：希格倫（白鈴花原頭目）清醒後的 NPC
  * 說明    : ・企劃（GAIDEN_BOSS_LIST 第 4-1 節）：打倒後化成光羽回神界，之後在神界可以再見到她。
  *           ・奧丁大廳（G11）：打倒希格倫（gd_meadow）後站在大廳，跟她說話（台詞隨進度：外傳中／外傳後／諸神黃昏中／諸神黃昏後）。
  *             這張圖有劇情步驟、或奧丁說明由來（rg_m3）時先收起。
@@ -45,10 +46,21 @@
       if (!wb.hi && W.t > 60) { wb.hi = 1; say('女武神們，跟著這位劍士！英靈殿的戰士，不准後退！', 200); }
       if ((W.tcd.valk || 0) !== wv) { wv = W.tcd.valk || 0; if (wv) say('女武神——降臨！'); }
       if (W.wave === 10 && !wb.w10) { wb.w10 = 1; say('霜巨人王……！守住營地的火！'); } } catch (e) {} }, 200);
+  /* r3.447.0：參戰 */
+  let sgT = 0, hlT = 0;
+  function fight() { const W = war(); if (!W || !wb || W.ph !== 'wave') return; if (wb.bolt && ++wb.bolt.t > 14) wb.bolt = null;
+    if (++hlT >= 600) { hlT = 0; for (const u of W.units) if (u.hp > 0 && Math.hypot(u.x - W.camp.x, (u.y - W.camp.y) * 1.4) < HH() * 3) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.08); }
+    if (++sgT < 75) return; sgT = 0; let e = null, bd = 420;
+    for (const o of G.E) { if (!o._rg || o.st === 'dead' || o.delay > 0 || !(o.hp > 0)) continue; const d = Math.hypot(o.x - wb.x, (o.y - wb.y) * 1.4); if (d < bd) { bd = d; e = o; } }
+    if (!e) return; G.damageOni(e, 3, false, false, { party: { face: e.x > wb.x ? 1 : -1 }, atk: G.RPG.S.atk, crit: 10, critD: 160 });
+    wb.bolt = { x0: wb.x, y0: wb.y - HH() * 0.8, x1: e.x, y1: e.y - HH() * 0.5, t: 0 }; }
+  function drawBolt() { const b = wb && wb.bolt; if (!b) return; const ctx = G.ctx, a = 1 - b.t / 14; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,240,190,' + (0.9 * a).toFixed(3) + ')'; ctx.lineWidth = 4 * a + 1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke(); ctx.restore(); }
+  (function hkF() { if (!G.fxStep) return setTimeout(hkF, 80); const f0 = G.fxStep; G.fxStep = function () { const r = f0.apply(this, arguments); try { fight(); } catch (e) {} return r; }; })();
   /* ---------- 繪製（排序層） ---------- */
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L);
       if (SC.id === 'G11' && pos && show()) L.push({ y: pos[1], oc: { fn: () => draw(pos[0], pos[1], G.H.x < pos[0]) } });
-      if (wb && war()) L.push({ y: wb.y, oc: { fn: () => draw(wb.x, wb.y, false) } }); }; })();
+      if (wb && war()) L.push({ y: wb.y, oc: { fn: () => { draw(wb.x, wb.y, false); drawBolt(); } } }); }; })();
   G.GDSIG = { talk, lines };
 })();

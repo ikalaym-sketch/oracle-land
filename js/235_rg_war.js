@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.444.0  (2026-12-05)　英靈不再原地微動（固定隊形站位、到點就停、待機播待機動作）；接敵在目標四周分站位、分散目標；敵人改直線走向目標；希格倫在營地（271）
+ * 版本    : r3.447.0  (2026-12-05)　上方營地浮窗只在營地被打（5 秒內）或血量低於 30% 時出現，平常只有一行波數／倒數；希格倫參戰見 271
+ * 舊版    : r3.444.0  (2026-12-05)　英靈不再原地微動（固定隊形站位、到點就停、待機播待機動作）；接敵在目標四周分站位、分散目標；敵人改直線走向目標；希格倫在營地（271）
  * 舊版    : r3.439.0  (2026-12-05)　符文石範圍改淡光暈（原本藍色橢圓圈）
  * 舊版    : r3.429.0  (2026-12-05)　合戰我方英靈兵腳下藍圈拿掉
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
@@ -63,7 +64,7 @@
 
   /* ============================ 敵人 AI：打主角交給原本；否則打英靈、搶符文石、打本陣 ============================ */
   const oni0 = G.oniStep; G.oniStep = function (e) { if (!e || !e._rg || !on()) return oni0(e); return foeStep(e); };
-  const campT = () => ({ x: W.camp.x, y: W.camp.y, r: HH() * 1.2, alive: () => W.camp.hp > 0, hurt: d => { W.camp.hp -= d; W.camp.fl = 6; if (W.camp.hp <= 0) finish(false, '英靈營地被攻破'); } });
+  const campT = () => ({ x: W.camp.x, y: W.camp.y, r: HH() * 1.2, alive: () => W.camp.hp > 0, hurt: d => { W.camp.hp -= d; W.camp.fl = 6; W.camp.hT = W.t; if (W.camp.hp <= 0) finish(false, '英靈營地被攻破'); } });
   const unitT = u => ({ x: u.x, y: u.y, r: 10, alive: () => u.hp > 0, hurt: d => hurtUnit(u, d) });
   function target(e) { const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4); if (H.hp > 0 && dh < 200) return null;
     let b = null, bd = 170; for (const u of W.units) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - e.x, (u.y - e.y) * 1.4); if (d < bd) { bd = d; b = u; } } if (b) return unitT(b);
@@ -96,7 +97,7 @@
     G.FX.push({ k: 'dust', x: W.camp.x + 40, y: W.camp.y, t: 0, life: 20 }); }
   function upgrade(k) { const L = W.ulv[k] || 1; if (L >= 5) return G.UI.toast(UNIT[k].n + ' 已經是最高級'); const c = 100 * L; if (W.sp < c) return G.UI.toast('靈氣不夠（升級要 ' + c + '）'); W.sp -= c; W.ulv[k] = L + 1;
     for (const u of W.units) if (u.k === k && u.hp > 0) { const r = u.hp / u.hpMax; u.hpMax = (H.hpMax || 200) * 0.55 * u.U.hp * lvK(k); u.hp = u.hpMax * r; } G.UI.toast(UNIT[k].n + ' 升到 Lv' + (L + 1)); }
-  function hurtUnit(u, d) { if (u.hp <= 0) return; let k = 1; if (W.buf.wall > W.t) k *= 0.7; if (mine('algiz')) k *= 0.87; u.hp -= d * k * 0.6; u.fl = 6; if (u.hp <= 0) { u.hp = 0; u.st = 'dead'; u.t = 0; } }
+  function hurtUnit(u, d) { if (u.hp <= 0) return; let k = 1; if (W.buf.wall > W.t) k *= 0.7; if (mine('algiz')) k *= 0.87; u.hp -= d * k * 0.6; u.fl = 6; if (u.hp <= 0) { u.hp = 0; u.st = 'dead'; u.t = 0; W.lost = (W.lost || 0) + 1; } }
   const foes = () => G.E.filter(e => e._rg && e.st !== 'dead' && e.delay <= 0);
   function unitStep(u) { u.t++; if (u.fl > 0) u.fl--; if (u.st === 'dead') return;
     const O = u.sq ? u.sq.ord : 'atk', aggro = O === 'hold' ? 150 : O === 'camp' ? 120 : O === 'stone' ? 220 : 420; if (O === 'hold') { if (u.hx === undefined) { u.hx = u.x; u.hy = u.y; } } else u.hx = undefined;
@@ -187,11 +188,12 @@
   function hud() { BT.length = 0; if (!on() || G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
     /* 上方：營地血條＋靈氣，下面一行波數與符文石 */
     const cx = G.LW / 2, top = 46 + (G.SAFE.t || 0), bw = 200, r = Math.max(0, W.camp.hp / W.camp.hpMax);
-    panel(cx - bw / 2 - 70, top, bw + 140, 26); G.txt('營地', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
-    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw * r, 8);
-    G.txt('靈氣 ' + Math.floor(W.sp), cx + bw / 2 - 18, top + 13, 11, '#bfe4ff', 'left', G.FONT, 800);
-    G.txt((W.ph === 'wave' ? '第 ' + W.wave + '／10 波' : (W.wave ? '休息 ' : '布陣 ') + Math.ceil(W.T / 60) + ' 秒') + '　' + W.stones.map(s => (s.own > 0 ? '◆' : s.own < 0 ? '◇' : '・') + s.n).join(' '), cx, top + 38, 11, '#e8dcc4', 'center', G.FONT, 800);
-    if (W.ph !== 'wave') { const x = cx - 46, y = top + 50; ctx.fillStyle = 'rgba(150,92,36,.95)'; G.rr(x, y, 92, 24, 6); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.9)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, 91, 23, 6); ctx.stroke();
+    const hot = (W.camp.hT !== undefined && W.t - W.camp.hT < 300) || r < 0.3;   /* r3.447.0：營地沒被打就不顯示浮窗（靈氣在左下面板） */
+    if (hot) { panel(cx - bw / 2 - 70, top, bw + 140, 26); G.txt('營地', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw * r, 8);
+      G.txt('靈氣 ' + Math.floor(W.sp), cx + bw / 2 - 18, top + 13, 11, '#bfe4ff', 'left', G.FONT, 800); }
+    G.txt((W.ph === 'wave' ? '第 ' + W.wave + '／10 波' : (W.wave ? '休息 ' : '布陣 ') + Math.ceil(W.T / 60) + ' 秒') + '　' + W.stones.map(s => (s.own > 0 ? '◆' : s.own < 0 ? '◇' : '・') + s.n).join(' '), cx, top + (hot ? 38 : 13), 11, '#e8dcc4', 'center', G.FONT, 800);
+    if (W.ph !== 'wave') { const x = cx - 46, y = top + (hot ? 50 : 26); ctx.fillStyle = 'rgba(150,92,36,.95)'; G.rr(x, y, 92, 24, 6); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.9)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, 91, 23, 6); ctx.stroke();
       G.txt(W.wave ? '下一波' : '開戰', cx, y + 12, 12, '#fff3d6', 'center', G.FONT_S, 900); btn(x, y, 92, 24, () => { W.T = 1; }); }
     /* 左下面板（收合時只剩一顆鍵） */
     const px = 8 + (G.SAFE.l || 0);
@@ -236,5 +238,5 @@
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); hud(); };
   (function hkT() { const PY = G.PARTY; if (!PY || !PY.tap) return setTimeout(hkT, 80); const tp0 = PY.tap; PY.tap = function (p) { if (on()) for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.f(); return true; } } return tp0.apply(this, arguments); }; })();
 
-  G.RGWAR = { start, on, finish, W: () => W, UNIT, TAC, BT: () => BT };
+  G.RGWAR = { start, on, finish, dispatch: k => dispatch(k), W: () => W, UNIT, TAC, BT: () => BT };
 })();

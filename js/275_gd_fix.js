@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/275_gd_fix.js
- * 版本    : r3.446.0  (2026-12-05)　新增：北歐篇＋諸神黃昏企劃對照修正（排查見 2026-12-05_1530_GD_RG_AUDIT_v1）
+ * 版本    : r3.447.0  (2026-12-05)　村民過吊橋；莉莉安／阿斯蒙德劇情動作
+ * 舊版    : r3.446.0  (2026-12-05)　新增：北歐篇＋諸神黃昏企劃對照修正（排查見 2026-12-05_1530_GD_RG_AUDIT_v1）
  * 說明    : 一、莉莉安同行：山頂（赫拉斯瓦爾格戰前後）、密林最後、平原士兵、港口、海岸、大船，原本步驟沒掛同行 → 補上（第 6～12 場她都在場說話）。
  *              她的小貓「灰灰」跟在她腳邊（n_gd_lilian_cat，第 3 場）。
  *           二、大船甲板（gd_m3 第 9 步）：阿斯蒙德一起戰鬥（企劃：共同戰鬥，少年為友軍）——站在甲板上砍最近的怪。
@@ -10,6 +11,8 @@
  *           八、謁見奧丁（gd_m12）：芙蕾雅、詩蔻蒂站在奧丁兩側（270 tale），阿斯蒙德（英靈）單膝跪在王座前。
  *           七、靈脈入侵・渡鴉（gd_ley5）：靈脈旁畫一隻渡鴉（福金）停在地上，調查完飛走（原本只有字）。
  *           六、炎之巨人姆斯貝爾（菁英）：冥界之門、裂空之丘進圖時各 1 隻（GAIDEN_MOBS 第三節）；有劇情或頭目戰時不出。
+ *           九、吊橋：守橋時村民站在士兵後面，守住後往右走上橋、走遠淡出（第 4 場「士兵與村民過橋」）。
+ *           十、劇情動作：密林靈氣湧出＝莉莉安 aura；被擊倒＝faint；山頂、海岸望海＝gaze；大船拿出碎片＝阿斯蒙德 hold_fragment。
  * 依賴    : 225_gaiden（gd_m1～m3）、234_ragnarok（rg_m2／m5／m6、G.RAGNAROK）、264_gdroam（busy）、20_npc（AMB）、48_occlude、26_boss
  * ========================================================================== */
 'use strict';
@@ -57,13 +60,33 @@
   function drawKneel(x, y) { const u = ld('n_gd_asmund_ein'); if (!u) return; const c = u.act.kneel || u.act.idle; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * SC.depth(y) / (u.refH || 130) * 1.1, false, 1); }
   /* ---------- 掛勾 ---------- */
   (function hk3() { if (!G.fxStep || !G.OCC || !G.OCC.add) return setTimeout(hk3, 80);
-    const fs0 = G.fxStep; G.fxStep = function () { const r = fs0.apply(this, arguments); try { asStep(); } catch (e) {} return r; };
+    const fs0 = G.fxStep; G.fxStep = function () { const r = fs0.apply(this, arguments); try { asStep(); vilStep(); lineHook(); } catch (e) {} return r; };
     const oa = G.OCC.add.bind(G.OCC); G.OCC.add = function (L) { oa(L);
       for (const n of G.NPC) if (n && n.u === 'n_gd_lilian' && n.x > -999 && n.x < 1e5) L.push({ y: n.y + 5, oc: { fn: () => drawCat(n) } });
       if (AS) L.push({ y: AS.y, oc: { fn: drawAs } });
+      if (vs) for (const v of vs) if (v.a > 0) L.push({ y: v.y, oc: { fn: () => drawVil(v) } });
       if (SC.id === 'G11' && G.QST.active('gd_m12')) { const od = G.NPC.find(n => n && n.u === 'n_gd_odin' && n.x > -999) || { x: 1400, y: 548 }; L.push({ y: od.y + 30, oc: { fn: () => drawKneel(od.x - HH() * 0.5, od.y + 30) } }); }
       if (SC.id === 'W_R09_07' && G.QST.active('gd_ley5')) { const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 200, G.H.y]; L.push({ y: c[1] - 40, oc: { fn: () => drawRaven(c[0] + 160, c[1] - 40) } }); }
       try { if (intro()) { if (!IP || IP.sid !== SC.id) IP = { sid: SC.id, c: [G.H.x + HH() * 1.6, G.H.y] }; const c = IP.c; L.push({ y: c[1], oc: { fn: () => drawIntro(c) } }); } else IP = null; } catch (e) {}   /* 站在主角右前方（芬里爾從右邊來） */ }; })();
+  /* ---------- 九、r3.447.0：村民過吊橋（第 4 場） ---------- */
+  const VIL = [['n_t_human_townswoman', 470, 610], ['n_t_human_elder', 420, 640], ['n_t_human_carrier', 500, 660]];
+  let vs = null;
+  function vilStep() { const on = SC.id === 'G02' && !F().gd_bridge_broken && qAt('gd_m1', 5, 7); if (!on) { vs = null; return; }
+    if (!vs) vs = VIL.map(([u, x, y], i) => ({ u, x, y, a: 1, mv: 0, i }));
+    const go = qAt('gd_m1', 7, 7);   /* 守橋結束後的過場：往右走上橋，走遠淡出 */
+    for (const v of vs) { if (!go) continue; const tx = v.x < 740 ? 760 : 1320, ty = v.x < 740 ? 560 : 520, dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
+      if (v.x > 900) v.a = Math.max(0, v.a - 0.02); if (d > 3) { v.x += dx / d * 1.6; v.y += dy / d * 1.1; v.mv = 1; } } }
+  function drawVil(v) { const u = ld(v.u); if (!u || v.a <= 0) return; const c = (v.mv && u.act.walk) || u.act.idle || u.act.walk; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK + v.i * 300), v.x, v.y, HH() * SC.depth(v.y) / (u.refH || 130) * 1.05, false, v.a); }
+  /* ---------- 十、r3.447.0：莉莉安、阿斯蒙德的劇情動作 ---------- */
+  let seen = new Set(), seenSid = null;
+  function lineHook() { if (seenSid !== SC.id) { seenSid = SC.id; seen = new Set(); } const D = G.DLG, L = D.list && D.list[D.i]; if (L && L.text) for (const k of ['莉莉安倒下', '取出一片發光', '巨鷹從天而降', '望向海', '望著海', '停在沙灘上']) if (L.text.indexOf(k) >= 0) seen.add(k); }
+  function lilAct() { if (SC.id === 'G04' && qAt('gd_m2', 0, 5)) return 'aura';   /* 第 7 場：靈氣湧出引來怪物 */
+    if (SC.id === 'G04' && qAt('gd_m4', 1, 1) && seen.has('莉莉安倒下')) return 'faint';   /* 第 14 場：被奧斯林擊倒 */
+    if ((SC.id === 'G03' && qAt('gd_m1', 8, 8)) || (SC.id === 'G07' && qAt('gd_m3', 3, 3))) return 'gaze';   /* 第 6、11 場：望著海 */ return null; }
+  function asmAct() { if (SC.id === 'G08' && qAt('gd_m3', 9, 9) && seen.has('取出一片發光') && !seen.has('巨鷹從天而降')) return 'hold_fragment'; return null; }   /* 第 12 場：拿出碎片 */
+  (function hkN() { if (!G.drawNpc) return setTimeout(hkN, 80); const dn = G.drawNpc; G.drawNpc = function (n) { const k = n && (n.u === 'n_gd_lilian' ? lilAct() : n.u === 'n_gd_asmund' ? asmAct() : null);
+      if (!k || !n.un || !n.un.act[k]) return dn.apply(this, arguments); const a0 = n.act, m0 = n.ms; if (n._sk !== k) { n._sk = k; n._sk0 = G.t; } n.act = k; n.ms = (G.t - n._sk0) * TK;
+      try { return dn.apply(this, arguments); } finally { n.act = a0; n.ms = m0; } }; })();
   /* 場景自己畫的人物：對話時舞台系統不要再生一個（59 讀 G.STAGEHERE） */
   G.STAGEHERE = () => { const L = []; try { if (G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) L.push('芙蕾雅', '詩蔻蒂'); if (SC.id === 'G11' && G.QST.active('gd_m12')) L.push('阿斯蒙德');
       if (SC.id === 'G11' && G.GDSIG && F().gd_meadow) L.push('希格倫'); if (intro()) L.push('奧丁', '芙蕾雅'); if (AS) L.push('阿斯蒙德'); } catch (e) {} return L; };

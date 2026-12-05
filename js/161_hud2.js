@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 161_hud2.js
- * Version : r3.265.0  (2026-11-30)　浮層（軍備等）開著時任務列不接觸控
+ * Version : r3.447.0  (2026-12-05)　分頁再點一次＝收起（只留分頁列），再點＝展開；收起狀態記在存檔 hudCol
+ * 舊版    : r3.265.0  (2026-11-30)　浮層（軍備等）開著時任務列不接觸控
  * 舊版    : r3.254.0  (2026-11-28)　r3.254.0：沒有世界事件、只有世界頭目時，事件頁也會列出世界頭目（點一下前往）
  * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：秘傳／奧義演出時面板淡出
  * 舊版    : r3.168.0  (2026-11-27)
@@ -59,10 +60,10 @@
   function draw() { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; if (!MM.show()) return; syncTab();
     const cine = G.VX && G.VX.dimT > 0 ? 1 : 0; st.fade = (st.fade || 0) + (cine - (st.fade || 0)) * 0.2; if (st.fade > 0.95) { st.box = null; return; } ctx.save(); ctx.globalAlpha = 1 - st.fade;   /* r3.172.0：秘傳／奧義演出（畫面壓暗）時右上面板淡出，不擋演出 */
     const L = lists(), fs = G.FS(), W = Math.min(236, G.LW * 0.27), R = G.LW - 10 - G.SAFE.r, X = R - W, T = 10 + G.SAFE.t, TH = 24, cur = st.tab === 'map' ? null : L[st.tab],
-      BH = !cur ? (MM.cv ? 18 + Math.min(80, (W - 8) * MM.cv.height / MM.cv.width) : 90) : Math.max(26, Math.min(3, cur.length) * 27 + (cur.length > 3 ? 16 : 4));   // 任務分頁高度跟著條數（最多 3 條）
+      col = !!S().hudCol, BH = col ? 0 : !cur ? (MM.cv ? 18 + Math.min(80, (W - 8) * MM.cv.height / MM.cv.width) : 90) : Math.max(26, Math.min(3, cur.length) * 27 + (cur.length > 3 ? 16 : 4));   // 任務分頁高度跟著條數（最多 3 條）
     const evKey = L.ev.map(e => e.title).join('|'); if (evKey && evKey !== st.evKey && st.tab !== 'ev') st.blink = 240; st.evKey = evKey; if (st.blink > 0) st.blink--;
-    const ex = exits(), EH = ex.L || ex.R ? 18 : 0;
-    ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(X, T, W, TH + BH + 4 + EH, 7); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(X + .5, T + .5, W - 1, TH + BH + 3 + EH, 7); ctx.stroke();
+    const ex = col ? {} : exits(), EH = ex.L || ex.R ? 18 : 0;
+    ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(X, T, W, TH + (col ? 0 : BH + 4) + EH, 7); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(X + .5, T + .5, W - 1, TH + (col ? -1 : BH + 3) + EH, 7); ctx.stroke();
     /* 標題列 */
     const cw = 26, tw = (W - cw - 4) / 4;
     TABS.forEach(([k, n], i) => { const x = X + 2 + i * tw, on = st.tab === k, cnt = k === 'map' ? 1 : L[k].length, lit = k === 'map' || cnt > 0;
@@ -70,12 +71,13 @@
       const bl = k === 'ev' && st.blink > 0 && (st.blink >> 4) % 2;
       G.txt(n, x + tw / 2 - (k === 'map' ? 0 : 3), T + TH / 2 + 1, 11, on ? C.ink : lit ? C.sub : 'rgba(200,190,175,.45)', 'center', G.FONT_S, 900);
       if (k !== 'map') { ctx.fillStyle = cnt ? (bl ? '#fff2c0' : COL[k === 'task' ? 'side' : k]) : 'rgba(120,110,100,.4)'; ctx.beginPath(); ctx.arc(x + tw - 7, T + 8, cnt ? 3 : 2.2, 0, 6.283); ctx.fill(); }
-      hit(x, T, tw, TH, () => { setTab(k); if (k === 'ev') st.blink = 0; }); });
+      hit(x, T, tw, TH, () => { if (st.tab === k) S().hudCol = S().hudCol ? 0 : 1; else { setTab(k); S().hudCol = 0; } G.SAVE.markDirty(); if (k === 'ev') st.blink = 0; }); });
     const zx = X + W - cw - 1, zb = { x: zx, y: T + 2, w: cw - 2, h: TH - 4 }; ctx.fillStyle = 'rgba(227,194,122,.16)'; G.rr(zb.x, zb.y, zb.w, zb.h, 5); ctx.fill();
     G.txt(G.ZOOMS[S().zoom].n, zx + (cw - 2) / 2, T + TH / 2 + 1, 11, C.gold, 'center', G.FONT_S, 900); G.UI.B.zoom = zb; hit(zb.x, zb.y, zb.w, zb.h, () => { S().zoom = (S().zoom + 1) % 3; G.SAVE.markDirty(); });
     /* 內容 */
     const by = T + TH + 2, px = X + 8, pw = W - 16;
-    if (st.tab === 'map') { const mh = MM.draw(X + 4, by + 14, W - 8, BH - 14); otxt(fit(nm(SC.id), W - 16, 10, 900), X + 8, by + 7, 10, C.gold, 'left', G.FONT_S, 900); }
+    if (col) { /* 收起：只畫分頁列 */ }
+    else if (st.tab === 'map') { const mh = MM.draw(X + 4, by + 14, W - 8, BH - 14); otxt(fit(nm(SC.id), W - 16, 10, 900), X + 8, by + 7, 10, C.gold, 'left', G.FONT_S, 900); }
     else { const list = L[st.tab], per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1), pin = Q && Q.pinned && Q.pinned();
       if (!list.length) otxt(st.tab === 'ev' ? '目前沒有世界事件' : st.tab === 'main' ? '沒有進行中的主線' : '沒有進行中的任務', X + W / 2, by + BH / 2, 10, 'rgba(220,210,195,.6)', 'center');
       list.slice(pg * per, pg * per + per).forEach((e, i) => { const y = by + 4 + i * 27, tr = e.q && e.q === pin, g = tr && G.QST.guide ? G.QST.guide() : null, dist = g && g.x !== undefined ? '　' + Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) + 'm' : '';
@@ -87,7 +89,7 @@
     if (EH) { const y = by + BH + 2 + EH / 2, half = (W - 16) / 2; ctx.strokeStyle = 'rgba(227,194,122,.2)'; ctx.beginPath(); ctx.moveTo(X + 6, y - EH / 2); ctx.lineTo(X + W - 6, y - EH / 2); ctx.stroke();
       if (ex.L) otxt(fit('◀ ' + ex.L.n + ' ' + ex.L.dist + 'm', ex.R ? half : W - 16, 10, 700), X + 8, y, 10, '#f3d98a', 'left');
       if (ex.R) otxt(fit(ex.R.n + ' ' + ex.R.dist + 'm ▶', ex.L ? half : W - 16, 10, 700), X + W - 8, y, 10, '#f3d98a', 'right'); }
-    st.box = { x: X, y: T, w: W, h: TH + BH + 4 + EH }; ctx.restore(); }
+    st.box = { x: X, y: T, w: W, h: TH + (col ? 0 : BH + 4) + EH }; ctx.restore(); }
   HD.tap = function (p) { if (!st.box || !MM.show() || G.modalOn()) return false;   /* r3.265.0：軍備等浮層開著時，右上任務列不接觸控（原本按關閉會點穿到任務列） */ for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); return true; }
     if (MM.box && p.x >= MM.box.x && p.x <= MM.box.x + MM.box.w && p.y >= MM.box.y && p.y <= MM.box.y + MM.box.h) return false;   // 小地圖：交給 04_ui 開行旅繪圖
     const b = st.box; return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };

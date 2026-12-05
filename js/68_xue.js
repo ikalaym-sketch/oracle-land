@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 68_xue.js
- * Version : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
+ * Version : r3.447.0  (2026-12-05)　合戰中（一般合戰、英靈合戰）小雪不出現
+ * 舊版    : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.211.0  (2026-11-28)　r3.211.0：拿掉小雪頭上的盾牌，改成第一次躲起來時提示一次
@@ -28,7 +29,7 @@
   const STAND = [880, 470];   // 神社：小雪新站位（原 880,560，往上移）
   const X = G.XUE = { o: null, trail: [] };
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;
-  const want = () => { const id = SC.id, d = SC.def; if (!id || id === 'hub_shrine' || !d || G.mode !== 'play') return false; if (G.KASSEN && G.KASSEN.MAP[id]) return false;   // r3.60.0：合戰不跟 if (!(Q.isDone && Q.isDone('c1_after'))) return false;   // 第一章結束（後日談完成）後才跟
+  const want = () => { const id = SC.id, d = SC.def; if (!id || id === 'hub_shrine' || !d || G.mode !== 'play') return false; if (G.WARLITE && G.WARLITE()) return false; if (G.KASSEN && G.KASSEN.MAP[id]) return false;   // r3.60.0：合戰不跟 if (!(Q.isDone && Q.isDone('c1_after'))) return false;   // 第一章結束（後日談完成）後才跟
     const e = F().ending; if (e === 'storm' || e === 'nameless') return false;
     if (G.NPC.some(n => n !== X.o && n.name === '小雪' && n.x > -999)) return false;   // 劇情已經安排了小雪
     return true; };
