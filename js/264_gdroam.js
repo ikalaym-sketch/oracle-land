@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.433.0  (2026-12-05)　與力站到「港口的近況」點上、名字不重複
+ * 版本    : r3.438.0  (2026-12-05)　與力不再搬到字牌上（字牌收進對話，見 267）
+ * 舊版    : r3.433.0  (2026-12-05)　與力站到「港口的近況」點上、名字不重複
  * 舊版    : r3.431.0  (2026-12-05)　港口船長只留一個（常駐船長兼「回兩岸城」）；劇情船長出現時常駐的收起
  * 舊版    : r3.428.0  (2026-12-05)　北歐港口 G06 常駐居民
  * 舊版    : r3.427.0  (2026-12-01)　世界樹丘陵三扇門改用北歐頭目物件圖（世界樹根拱／耶夢加得蛇身拱／冥界之門）、東側未開放處畫糾纏樹根；合戰中三扇門與傳點一起拿掉
@@ -66,6 +67,6 @@
         G.AMB.add('n_gd_captain', q[0], q[1], { name: '船長', hold: true, pace: 1, px: q[0], py: q[1], onTalk: capTalk, fer: 1, ferTalk: capTalk, pcap: 1 }).then(n => { capPend = 0; if (n && SC.id === 'G06') portNPC.push(n); else if (n) G.AMB.remove(n); }).catch(() => { capPend = 0; }); }
       const HB = G.HUB, bm = HB && HB.marks && HB.marks.find(m => m.id === 'gdback');
       const pm = HB && HB.marks && HB.marks.find(m => m.id === 'gdport'), mg = portNPC.find(n => n.u === 'n_gd_magistrate' && G.NPC.includes(n));   /* r3.433.0：與力站在「港口的近況」點上，名字只顯示一次 */
-      if (pm && mg && mg.name) { mg.name = ''; mg.x = mg.px = pm.x; mg.y = mg.py = pm.y; mg.fer = 1; mg.onTalk = mg.ferTalk = () => pm.run(); } if (bm && (me || other) && bm.x > -999) { bm.x0 = bm.x; bm.x = -9999; } else if (bm && !me && !other && bm.x0) { bm.x = bm.x0; bm.x0 = 0; } }   /* 點留著（移到畫面外），225 才不會一直補回來 */ catch (e) {} }, 400);
+      /* r3.438.0：與力＋港口的近況改由 267 收進對話 */ if (bm && (me || other) && bm.x > -999) { bm.x0 = bm.x; bm.x = -9999; } else if (bm && !me && !other && bm.x0) { bm.x = bm.x0; bm.x0 = 0; } }   /* 點留著（移到畫面外），225 才不會一直補回來 */ catch (e) {} }, 400);
   G.GDROAM = { FOES, busy };
 })();
