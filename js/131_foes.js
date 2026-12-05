@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * Version : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
+ * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
  * 舊版    : r3.298.1  (2026-12-01)　地圖遠程士兵：箭／子彈從放箭點、槍口射出，出手時間對齊動作的放箭格
  * 舊版    : r3.296.0  (2026-12-01)　頭目血條左上不再顯示分級文字（中頭目／隱藏頭目…），只留屬性圖示
@@ -112,7 +113,7 @@
     if (e.st === 'atk') { if (e.t * TK >= e.atkMs) { e.st = 'walk'; e.t = 0; } return true; }
     if (Math.abs(dx) > 4) e.face = Math.sign(dx); const sp = (e._csp || 1) /* r3.295.0 緩速改由 197_slow 整體放慢 */;
     if (d < 2.4) { const nx = e.x - Math.sign(dx || 1) * 1.0 * sp; if (SC.walkable(nx, e.y)) e.x = nx; } else if (Math.abs(dy) > 10) { const ny = e.y + Math.sign(dy) * 0.5 * sp; if (SC.walkable(e.x, ny)) e.y = ny; }
-    if (G.t >= (e._fireT || 0) && d > 1.2) { e._fireT = G.t + 150 + Math.random() * 90; e.st = 'atk'; e.t = 0; e.atkHit = true; e.atkMs = 900; e.atkMs = 1200; const tx = H.x, ty = H.y, sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); G.STORY.later(sq ? Math.round(sq[3] * e.atkMs / TK) : 38, () => {   /* r3.214.0：遠程單發從舉弓到放箭 0.43 → 0.63 秒 */ if (e.st !== 'dead' && e.hp > 0) shoot(e, tx, ty); }); }
+    if (G.t >= (e._fireT || 0) && d > 1.2 && (!G.SLOT || G.SLOT.ok(e, H, true))) { e._fireT = G.t + 150 + Math.random() * 90; e.st = 'atk'; e.t = 0; e.atkHit = true; e.atkMs = 900; e.atkMs = 1200; const tx = H.x, ty = H.y, sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); G.STORY.later(sq ? Math.round(sq[3] * e.atkMs / TK) : 38, () => {   /* r3.214.0：遠程單發從舉弓到放箭 0.43 → 0.63 秒 */ if (e.st !== 'dead' && e.hp > 0) shoot(e, tx, ty); }); }
     return true; }
   function shoot(e, tx, ty) { const VX = G.VX; if (!VX || !VX.custom) return; let s = S(e.y), k = HH() * s, gun = /gun/.test(e.type), z = 0.55 * k, ang = Math.atan2(ty - e.y, tx - e.x), sp = (gun ? 9 : 6) * Math.max(0.6, s), atk = e.atk * (gun ? 1 : 0.8);
     let x = e.x + e.face * 0.3 * k, y = e.y, dist = 0; const sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); if (sq) { x = sq[0]; z = sq[2]; }   /* r3.298.1：從放箭點／槍口射出 */

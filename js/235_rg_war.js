@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 版本    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
+ * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.449.0  (2026-12-05)　偶數波冰巨人、火巨人直衝營地（只掃擋路的英靈）
  * 舊版    : r3.448.0  (2026-12-05)　強度改版：敵人等級＝主角有效等級（含巔峰）＋50（第 10 波霜巨人王同）；英靈改用同級基準（照原本合戰，套遊戲難度、不吃裝備），
@@ -86,7 +87,7 @@
     const bx = G.bodyX(e), reach = T.stone ? 30 : (T.r || 20) + 34 + bx, dx = T.x - e.x, dy = T.y - e.y, dd = Math.hypot(dx, dy * 1.4);
     const slow = W.buf.frost > W.t ? 0.6 : 1, sp = (e.boss ? 0.9 : 1.05) * slow, ras = theirs('raidho') ? 1.15 : 1;   /* r3.448.0：敵方萊多＝攻速（原本誤做成移動） */
     if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd -= ras;
-      if (dd <= reach) { if (!T.stone && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const u = G.enemyUnit(e.type), rec = u && (u.act.attack || u.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.5 * (e._cwu || 1) / ras; } }
+      if (dd <= reach) { if (!T.stone && e.cd <= 0 && (!G.SLOT || G.SLOT.ok(e, T))) { e.st = 'atk'; e.t = 0; e.atkHit = false; const u = G.enemyUnit(e.type), rec = u && (u.act.attack || u.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.5 * (e._cwu || 1) / ras; } }
       else { const n = Math.hypot(dx, dy) || 1; G.tryMove(e, dx / n * sp, dy / n * sp * 0.75); } }
     else if (e.st === 'atk') { const ms = e.t * TK; if (!e.atkHit && ms >= e.atkMs * 0.48) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const k = theirs('tiwaz') ? 1.15 : 1; T.hurt(e.atk * k, e); G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (60 + Math.random() * 50) * (e._cit || 1); } } }
