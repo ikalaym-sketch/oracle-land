@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
+ * Version : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
+ * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
  * 舊版    : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
  * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
@@ -86,7 +87,7 @@
         if (!o.got) { const n = G.AMB && G.AMB.list.find(x => x.shop), c = n ? snap(n.x + 52, n.y + 12) : ctr;
           HUB.marks.push({ id: key, bq: o.id, x: c[0], y: c[1], label: '買・' + o.item + '（' + o.cost + ' 文）', kind: 'look', main: false, run: () => { const d = G.RPG.d(); if ((d.gold || 0) < o.cost) { G.UI.toast('錢不夠（需要 ' + o.cost + ' 文）'); return; }
             d.gold -= o.cost; o.got = 1; HUB.marks = HUB.marks.filter(m => m.id !== key); G.UI.toast('買到「' + o.item + '」了，帶回告示牌'); prog(o); setup(); } }); }
-        else { const b = id === 'hub_city' ? snap(862 + 66, 884) : (() => { const q = spot() || ctr; return snap(q[0] + 58, q[1] + 8); })();
+        else { const b = id === 'hub_city' ? snap(690 + 60, 298)   /* r3.465.0：告示牌移到宮門左邊 */ : (() => { const q = spot() || ctr; return snap(q[0] + 58, q[1] + 8); })();
           HUB.marks.push({ id: key, bq: o.id, x: b[0], y: b[1], label: '告示牌・交付' + o.item, kind: 'look', main: false, run: () => { HUB.marks = HUB.marks.filter(m => m.id !== key); G.UI.toast('把「' + o.item + '」交到告示牌了'); prog(o); } }); } } } }
   /* ---------- 公告板 ---------- */
   let BU = null; G.ANIM.load('pr_village').then(u => { BU = u; }, () => 0);

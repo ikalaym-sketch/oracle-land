@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/283_ch1_intro.js
- * 版本    : r3.464.0  (2026-12-05)　新增：第一章開頭（世界背景字幕＋兩岸城歸來＋回神社過夜）
+ * 版本    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
+ * 舊版    : r3.464.0  (2026-12-05)　新增：第一章開頭（世界背景字幕＋兩岸城歸來＋回神社過夜）
  * 說明    : 新遊戲的流程改成：
  *           1. 黑底字幕（點一下換下一句）：神諭與結界的由來、人妖大體和睦、最近各地妖怪狂暴、一位武士結束修行回到兩岸城。
  *           2. 兩岸城（從南邊大街進城）：5 位城裡的人，走近就自動開始對話（每人一次）——
@@ -22,17 +23,18 @@
   const SUBS = ['很久以前，眾神把「神諭」刻進了這片土地。', '人與妖，各守其界，互不相犯——\n各地的神社立起結界，守著這份古老的約定。', '人們把這裡，叫做「神諭之地」。',
     '千百年來，妖怪偶爾也會傷人。\n但市集裡有河童賣魚，山路上有天狗指路，\n人與妖，大體上相安無事。', '直到這一年。', '各地的妖怪接連狂暴，襲擊村莊。\n結界的光，一處接一處地黯淡下去。',
     '秋天，一位結束修行的年輕武士，\n回到了兩岸城。'];
-  let SUB = null;   /* { L: 句子, i: 目前到第幾句, t: 計時, done } */
-  function subStart(L, done) { SUB = { L, i: 0, t: 0, done, out: 0 }; }
-  function subNext() { if (!SUB) return; if (SUB.out) return; if (SUB.t < 20) { SUB.t = 20; return; } if (SUB.i < SUB.L.length - 1) { SUB.i++; SUB.t = 0; } else SUB.out = 1; }
-  /* 計時放在畫面更新（G.step 會被其他模組之後重新包裝，掛在那裡不保證會跑）；字幕期間擋掉觸控與按鍵，主角不會動 */
-  function subTick() { if (!SUB) return; SUB.t++; if (SUB.out && ++SUB.out > 40) { const d = SUB.done; SUB = null; if (d) d(); } else if (!SUB.out && SUB.t > 260) subNext(); }
-  let lastR = 0; function over() { if (!SUB || G.mode !== 'play') return; const now = performance.now(); if (now - lastR < 4) return; let n = Math.min(4, Math.round((now - (lastR || now - 16.7)) / 16.7)); lastR = now; while (n-- > 0 && SUB) subTick(); if (!SUB) return; const c = G.ctx, a = SUB.out ? Math.max(0, 1 - SUB.out / 40) : 1;
-    c.save(); c.fillStyle = 'rgba(6,4,6,' + a + ')'; c.fillRect(0, 0, G.LW, G.LH); const lines = SUB.L[SUB.i].split('\n'), ta = Math.min(1, SUB.t / 30) * a;
-    c.globalAlpha = ta; lines.forEach((t, j) => G.txt(t, G.LW / 2, G.LH / 2 + (j - (lines.length - 1) / 2) * 28, 17, '#efe2c4', 'center', G.FONT_S, 700));
-    c.globalAlpha = 0.45 * a; G.txt('點一下繼續', G.LW - 20, G.LH - 18, 10, '#cdbf9f', 'right', G.FONT, 500); c.restore(); }
-  /* 畫面更新會被其他模組延後重新包裝 → 每秒確認一次最外層是不是本檔，不是就再包一層（同一格只畫一次） */
-  setInterval(() => { if (G.render.__intro) return; const r0 = G.render, f = function () { const r = r0.apply(this, arguments); over(); return r; }; f.__intro = 1; G.render = f; }, 500);
+  /* r3.465.0：字幕改成蓋在畫布上的網頁層（原本畫在畫布上，跟 WebGL 層交錯時會閃） */
+  let SUB = null, el = null, tm = null;
+  function ensure() { if (el) return el; el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;background:#060406;display:none;z-index:60;align-items:center;justify-content:center;transition:opacity .6s;opacity:1;user-select:none;-webkit-user-select:none';
+    el.innerHTML = '<div class="t" style="text-align:center;white-space:pre-line;line-height:1.9;color:#efe2c4;font-family:\'Noto Serif TC\',serif;font-weight:700;font-size:clamp(15px,4.4vh,24px);transition:opacity .45s;opacity:0;padding:0 24px"></div><div style="position:absolute;right:16px;bottom:10px;font-size:11px;color:#cdbf9f;opacity:.5;font-family:sans-serif">點一下繼續</div>';
+    document.body.appendChild(el); return el; }
+  const T_ = () => el.querySelector('.t');
+  function arm() { clearTimeout(tm); tm = setTimeout(subNext, 4600); }
+  function subStart(L, done) { ensure(); SUB = { L, i: 0, done, t0: Date.now(), out: 0 }; el.style.display = 'flex'; el.style.opacity = 1; const t = T_(); t.style.opacity = 0; t.textContent = L[0]; setTimeout(() => { t.style.opacity = 1; }, 60); arm(); }
+  function subNext() { if (!SUB || SUB.out || Date.now() - SUB.t0 < 400) return; SUB.t0 = Date.now(); const t = T_();
+    if (SUB.i < SUB.L.length - 1) { SUB.i++; t.style.opacity = 0; const k = SUB.i; setTimeout(() => { if (!SUB || SUB.i !== k) return; t.textContent = SUB.L[k]; t.style.opacity = 1; }, 380); arm(); }
+    else { SUB.out = 1; clearTimeout(tm); el.style.opacity = 0; setTimeout(() => { el.style.display = 'none'; const d = SUB && SUB.done; SUB = null; if (d) d(); }, 650); } }
   const tap = e => { if (!SUB || G.mode !== 'play') return; e.stopImmediatePropagation(); e.preventDefault(); subNext(); };
   window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play') { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
   /* ---------- 兩岸城：走近自動對話 ---------- */
