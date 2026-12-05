@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * Version : r3.444.0  (2026-12-05)　士兵不再原地微動（站位間距＞互推距離、待機時互推放寬、拿掉每 5 秒亂飄）；接敵改直接朝目標並在目標四周分站位；同一敵人被很多人打時改找別的
+ * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.346.0  (2026-12-01)　合戰拒馬連牆：點起點、點終點拉成一道牆（橫／直，100px 格吸附，可從任何端點接續），端點／轉角／T 字自動補樁；新拒馬圖（橫、直、損壞、接合柱、殘骸）；整條修理／整條強化；全場上限 80 段；拒馬取消轉向
  * 舊版    : r3.343.0  (2026-12-01)　合戰：物見櫓／本陣弓手／弓兵改用箭矢圖、從櫓上射手手上射出；拿掉強化金菱形與金光暈（等級看資訊小卡，3 級以上保留背旗）；竹束取消轉向
@@ -409,7 +410,8 @@
   const bamGun = (c, u) => { let k = 1; for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0 && bA(b, 'B') && Math.hypot(b.x - u.x, b.y - u.y) < 110) k = Math.min(k, bt(b, 'B') >= 6 ? 0.55 : 0.7); return k; };
   const bamCrit = (c, u) => c.st.some(b => b.k === 'bamboo' && b.hp > 0 && bt(b, 'B') >= 10 && Math.hypot(b.x - u.x, b.y - u.y) < 110);
   function targetFor(c, u) { let best = null, bd = 1e9; const ninjaPri = u.k === 'ninja';
-    for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.delay > 0 || (e.type === 'ninja' && !revealed(c, e) && !(wallN(e) && u.U.rg)) || (wallN(e) && !u.U.rg)) continue; let d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4);
+    const cnt = new Map(); for (const o of c.units) if (o !== u && o.hp > 0 && o.tg) cnt.set(o.tg, (cnt.get(o.tg) || 0) + 1);   /* r3.444.0：同一個敵人已經很多人在打 → 優先度降低（分散） */
+    for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.delay > 0 || (e.type === 'ninja' && !revealed(c, e) && !(wallN(e) && u.U.rg)) || (wallN(e) && !u.U.rg)) continue; let d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + 40 * (cnt.get(e) || 0);
       if (ninjaPri && e.wo && e.wo !== 'ecannon') d -= 600; if (e.wo === 'ladder' && !ninjaPri) d += 300; if (d < bd) { bd = d; best = e; } }
     if (bd < 650) return best;
     /* r3.301.0：「突擊」時附近沒有敵兵 → 往敵方建築推進（大砲、破城槌、雲梯…；之後的箭樓、城門同規則） */
@@ -427,13 +429,19 @@
       u.spk = spdK(c, u);
       if (u.st === 'walk') { u.cd--;
         if (!e) { /* 沒敵人：依指揮站位（突擊／撤退＝據點前；固守＝下令處；隨我＝主角身後） */ const B = c.M.base;
-          let hx = B.x + (c.M.gate ? (u.sq.i % 3 - 1) * 90 + (u.j - 1) * 26 : 150 + u.j * 24), hy = B.y + (c.M.gate ? 110 + (u.sq.i % 2) * 40 : 60 + (u.sq.i % 3) * 40);
-          if (od === 'hold') { hx = u.sq.hx + (u.j - 1) * 26; hy = u.sq.hy + (u.sq.i % 3 - 1) * 18; } else if (od === 'follow') { hx = H.x - (H.face || 1) * (70 + (u.sq.i % 3) * 22) + (u.j - 1) * 20; hy = H.y + (u.sq.i % 2 ? 22 : -14); }
+          /* r3.444.0：站位間距 50（橫）／34（縱，×1.4＝48）都大於互推距離，站定後不會被推來推去 */
+          const cx = (u.j % 4 - 1.5) * 48, ry = Math.floor(u.j / 4) * 34;   /* 一隊 4～7 人：每排 4 人（間隔 48）、第二排往下 34 */
+          let hx = B.x + (c.M.gate ? (u.sq.i % 3 - 1) * 210 + cx : 220 + cx + (Math.floor(u.sq.i / 3) % 3) * 210), hy = B.y + (c.M.gate ? 110 + (u.sq.i % 2) * 80 : 60 + (u.sq.i % 3) * 80) + ry;
+          if (od === 'hold') { hx = u.sq.hx + cx; hy = u.sq.hy + ry - 17; } else if (od === 'follow') { hx = H.x - (H.face || 1) * (110 + (u.sq.i % 3) * 60) + cx; hy = H.y + (u.sq.i % 2 ? 40 : -40) + ry; }
           if ((od === 'back' || (od === 'hold' && Math.hypot(u.sq.hx - c.M.base.x, u.sq.hy - c.M.base.y) < 200)) && Math.hypot(u.x - hx, u.y - hy) < 60) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.004);   /* 攻擊點在本陣附近＝回本陣補血 */
           G.troopWalk(u, hx, hy, U.sp); continue; }
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
-        else { u.mv = 1; const sp = U.sp * (u.spk || 1); G.tryMove(u, Math.abs(dx) > reach * 0.7 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 5 ? Math.sign(dy) * sp * 0.6 : 0); } }
+        else { u.mv = 1; const sp = U.sp * (u.spk || 1);   /* r3.444.0：直接朝目標走（原本先斜 45° 再橫走＝排成一直線）；近戰在目標左右、上中下分站位，遠程停在射程 85% 處 */
+          let ax, ay; const ln = ((u.j | 0) + (u.sq.i | 0)) % 3 - 1;
+          if (rg) { const n = Math.max(1, dd), k = reach * 0.85 / n; ax = e.x - dx * k; ay = e.y - dy * k + ln * 14; }
+          else { const side = Math.sign(-dx) || -1; ax = e.x + side * Math.max(20, reach * 0.75); ay = e.y + ln * 18; }
+          const gx = ax - u.x, gy = ay - u.y, gd = Math.hypot(gx, gy) || 1; G.tryMove(u, gx / gd * sp, gy / gd * sp * 0.75); } }
       else if (u.st === 'atk') { const ms = u.t * TK;
         if (!u.hit && ms >= u.atkMs * (u.U.rg ? sT(u.U.u, 0.45) : 0.45)) { u.hit = true; if (e && e.st !== 'dead') unitHit(c, u, e); }
         if (ms >= u.atkMs) { u.st = 'walk'; u.t = 0; u.cd = cdOf(c, u); u.rl = u.cd; } } }
@@ -443,7 +451,7 @@
   /* r3.308.0：士兵保持最小距離（44），不再疊在一起 */
   const SEP = 44;
   function sepUnits(c) { const L = c.units.filter(u => u.hp > 0 && u.st !== 'dead'); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.4, d = Math.hypot(dx, dy);
-      if (d >= SEP) continue; const n = d > 0.01 ? [dx / d, dy / d] : [Math.random() - 0.5, Math.random() - 0.5], p = (SEP - d) * 0.25;
+      if (d >= ((!a.mv && !b.mv && a.st === 'walk' && b.st === 'walk') ? 30 : SEP)) continue; const n = d > 0.01 ? [dx / d, dy / d] : [Math.random() - 0.5, Math.random() - 0.5], p = (SEP - d) * 0.25;
       const ax = a.x - n[0] * p, ay = a.y - n[1] * p / 1.4, bx = b.x + n[0] * p, by = b.y + n[1] * p / 1.4; if (SC.walkable(ax, ay)) { a.x = ax; a.y = ay; } if (SC.walkable(bx, by)) { b.x = bx; b.y = by; } } }
   const towerNear = (c, u) => c.st.some(b => b.k === 'tower' && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) < 90);
   function cdOf(c, u) { const sp = 1 / ((buf(c, 'spd') ? 1.3 : 1) * (buf(c, 'rally') ? 1.3 * cmdK() : 1) * (1 + (ugOf(u.k).spd || 0) / 100 * ugN(c, u.k)) * aspK(c, u)); return Math.round(cdOf0(c, u) * sp); }
@@ -682,8 +690,7 @@
   const BT = []; let lastHud = 0;
   /* r3.299.0：士兵走位自然化（合戰、兩岸城共用）——每人站位偏移（每 5 秒微調）、速度 ±15%、跟隨有先有後、直線走向目標、停下距離不同 */
   G.troopWalk = (u, hx, hy, sp) => { const rr = (a, b) => a + Math.random() * (b - a), cl = (v, m) => Math.max(-m, Math.min(m, v));
-    if (u.jx === undefined) { u.jx = rr(-14, 14); u.jy = rr(-9, 9); u.spk = rr(0.85, 1.15); u.lag = rr(0.035, 0.095); u.stopR = rr(5, 14); }
-    if ((G.t + (u.ph | 0)) % 300 === 0) { u.jx = cl(u.jx + rr(-6, 6), 18); u.jy = cl(u.jy + rr(-4, 4), 12); }
+    if (u.jx === undefined) { u.jx = rr(-8, 8); u.jy = rr(-5, 5); u.spk = rr(0.85, 1.15); u.lag = rr(0.035, 0.095); u.stopR = rr(5, 14); }   /* r3.444.0：拿掉每 5 秒亂飄（站定就不動） */
     const gx = hx + u.jx, gy = hy + u.jy; if (u.tx === undefined || Math.hypot(gx - u.tx, gy - u.ty) > 400) { u.tx = gx; u.ty = gy; }
     u.tx += (gx - u.tx) * u.lag; u.ty += (gy - u.ty) * u.lag;
     const dx = u.tx - u.x, dy = u.ty - u.y, d = Math.hypot(dx, dy), thr = u.mv ? u.stopR : u.stopR + 8;

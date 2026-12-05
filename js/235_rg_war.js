@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.439.0  (2026-12-05)　符文石範圍改淡光暈（原本藍色橢圓圈）
+ * 版本    : r3.444.0  (2026-12-05)　英靈不再原地微動（固定隊形站位、到點就停、待機播待機動作）；接敵在目標四周分站位、分散目標；敵人改直線走向目標；希格倫在營地（271）
+ * 舊版    : r3.439.0  (2026-12-05)　符文石範圍改淡光暈（原本藍色橢圓圈）
  * 舊版    : r3.429.0  (2026-12-05)　合戰我方英靈兵腳下藍圈拿掉
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.382.0  (2026-12-01)　英靈合戰改用合戰同款左下面板：兵／令／略／升（含本陣強化），隊伍軍令前進／固守／回營／搶符文石
@@ -76,7 +77,7 @@
     const slow = (W.buf.frost > W.t ? 0.6 : 1) * (W.stones.some(s => s.k === 'raidho' && s.own === -1) ? 1.15 : 1), sp = (e.boss ? 0.9 : 1.05) * slow;
     if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd--;
       if (dd <= reach) { if (!T.stone && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const u = G.enemyUnit(e.type), rec = u && (u.act.attack || u.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.5; } }
-      else G.tryMove(e, Math.abs(dx) > 4 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0); }
+      else { const n = Math.hypot(dx, dy) || 1; G.tryMove(e, dx / n * sp, dy / n * sp * 0.75); } }
     else if (e.st === 'atk') { const ms = e.t * TK; if (!e.atkHit && ms >= e.atkMs * 0.48) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const k = W.stones.some(s => s.k === 'tiwaz' && s.own === -1) ? 1.15 : 1; T.hurt(e.atk * k, e); G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 60 + Math.random() * 50; } } }
 
@@ -90,8 +91,8 @@
     G.UI.toast((sq ? UNIT[sq.k].n + sq.i + ' 隊' : '全軍') + '：' + ({ atk: '前進', hold: '固守', camp: '回營', stone: '搶' + ((W.stones.find(q => q.k === st) || {}).n || '') + '符文石' })[k]); }
   const mine = k => W.stones.some(s => s.k === k && s.own === 1);
   function dispatch(k) { const U = UNIT[k]; if (W.sp < U.cost) return G.UI.toast('靈氣不夠（' + Math.floor(W.sp) + '／' + U.cost + '）'); if (W.units.filter(u => u.hp > 0).length >= 18) return G.UI.toast('英靈已經滿了');
-    W.sp -= U.cost; const n = U.n0 || 3, hp = (H.hpMax || 200) * 0.55 * U.hp * lvK(k), sq = { k, i: (W.sqN[k] = (W.sqN[k] || 0) + 1), ord: W.ordAll || 'atk', stone: W.stAll || null };
-    for (let i = 0; i < n; i++) W.units.push({ k, U, sq, x: W.camp.x + 40 + R(-20, 20), y: W.camp.y + (i - 1) * 22, hp, hpMax: hp, face: 1, st: 'walk', t: 0, cd: 20 + i * 10, ph: Math.random() * 1000, fl: 0 });
+    W.sp -= U.cost; W.sqG = (W.sqG || 0) + 1; const n = U.n0 || 3, hp = (H.hpMax || 200) * 0.55 * U.hp * lvK(k), sq = { k, i: (W.sqN[k] = (W.sqN[k] || 0) + 1), g: W.sqG, ord: W.ordAll || 'atk', stone: W.stAll || null };
+    for (let i = 0; i < n; i++) W.units.push({ k, U, sq, x: W.camp.x + 40 + R(-20, 20), y: W.camp.y + (i - 1) * 22, hp, hpMax: hp, face: 1, st: 'walk', t: 0, cd: 20 + i * 10, ph: Math.random() * 1000, fl: 0, si: i });
     G.FX.push({ k: 'dust', x: W.camp.x + 40, y: W.camp.y, t: 0, life: 20 }); }
   function upgrade(k) { const L = W.ulv[k] || 1; if (L >= 5) return G.UI.toast(UNIT[k].n + ' 已經是最高級'); const c = 100 * L; if (W.sp < c) return G.UI.toast('靈氣不夠（升級要 ' + c + '）'); W.sp -= c; W.ulv[k] = L + 1;
     for (const u of W.units) if (u.k === k && u.hp > 0) { const r = u.hp / u.hpMax; u.hpMax = (H.hpMax || 200) * 0.55 * u.U.hp * lvK(k); u.hp = u.hpMax * r; } G.UI.toast(UNIT[k].n + ' 升到 Lv' + (L + 1)); }
@@ -99,21 +100,29 @@
   const foes = () => G.E.filter(e => e._rg && e.st !== 'dead' && e.delay <= 0);
   function unitStep(u) { u.t++; if (u.fl > 0) u.fl--; if (u.st === 'dead') return;
     const O = u.sq ? u.sq.ord : 'atk', aggro = O === 'hold' ? 150 : O === 'camp' ? 120 : O === 'stone' ? 220 : 420; if (O === 'hold') { if (u.hx === undefined) { u.hx = u.x; u.hy = u.y; } } else u.hx = undefined;
-    const F = foes(); let b = null, bd = aggro; for (const e of F) { const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d < bd) { bd = d; b = e; } }
+    const F = foes(); let b = null, bd = aggro; for (const e of F) { const d0 = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d0 >= aggro) continue; let n = 0; for (const o of W.units) if (o !== u && o.hp > 0 && o.tb === e) n++; const d = d0 + 45 * n; if (d < bd) { bd = d; b = e; } }   /* r3.444.0：已經很多人在打的敵人優先度降低 */
+    u.tb = b;
     if (u.U.heal && u.cd <= 0) { const hurt = W.units.filter(o => o.hp > 0 && o.hp < o.hpMax * 0.7 && Math.hypot(o.x - u.x, o.y - u.y) < 220); if (hurt.length || (H.hp < H.hpMax * 0.7 && Math.hypot(H.x - u.x, H.y - u.y) < 220)) {
         for (const o of hurt) o.hp = Math.min(o.hpMax, o.hp + o.hpMax * 0.12); if (Math.hypot(H.x - u.x, H.y - u.y) < 220) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.03)); u.cd = 150; u.st = 'atk'; u.t = 0; u.heal = 1; return; } }
     const aspd = (W.buf.fury > W.t ? 1.25 : 1) * (mine('raidho') ? 1.15 : 1);
     if (u.st === 'atk') { if (u.t * TK >= 700 / aspd) { u.st = 'walk'; u.t = 0; u.heal = 0; } else if (!u.hit && u.t * TK >= 330 / aspd && u.tg && u.tg.st !== 'dead' && !u.heal) { u.hit = 1; let m = 4 * u.U.atk * lvK(u.k) * (W.buf.cry > W.t ? 1.2 : 1) * (mine('tiwaz') ? 1.15 : 1); if (u.U.fury) m *= 1 + (1 - u.hp / u.hpMax);
         G.damageOni(u.tg, m, false, false, { party: u, atk: G.RPG.S.atk, crit: 5, critD: 150 }); if (u.U.rg) G.FX.push({ k: 'dust', x: u.tg.x, y: u.tg.y, t: 0, life: 10 }); } return; }
     if (u.cd > 0) u.cd--;
-    let tx, ty; if (b) { tx = b.x; ty = b.y; }
-    else if (O === 'camp') { tx = W.camp.x + 50 + (u.ph % 60) - 30; ty = W.camp.y + (u.ph % 40) - 20; }
+    /* r3.444.0：固定隊形（每隊一列 3 人縱排、隊與隊前後錯開）；目的地不再每格亂數 → 到點就停 */
+    const g = (u.sq && u.sq.g) || 1, band = Math.floor((g - 1) / 3) % 2, fx = ((g - 1) % 3) * 54 + band * 27, fy = ((u.si | 0) - 1) * 36 + (band ? 60 : -60);   /* 每隊一縱列 3 人（間隔 36）；三隊一排（間隔 54），第 4 隊起換到下一排 */
+    let tx, ty;
+    if (b) { const rch = u.U.reach + G.bodyX(b), dx0 = b.x - u.x, dy0 = b.y - u.y, d0 = Math.hypot(dx0, dy0 * 1.4), ln = ((u.si | 0) + g) % 3 - 1;
+      if (d0 <= rch && Math.abs(dy0) < (u.U.rg ? 400 : 34)) { u.mv = 0; u.face = Math.sign(dx0) || u.face; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = 0; u.tg = b; u.cd = u.U.cd / aspd; } return; }
+      if (u.U.rg) { const k = rch * 0.85 / Math.max(1, d0); tx = b.x - dx0 * k; ty = b.y - dy0 * k + ln * 16; }   /* 遠程：停在射程 85% 處 */
+      else { const side = Math.sign(-dx0) || -1; tx = b.x + side * Math.max(24, rch * 0.75); ty = b.y + ln * 20; } }   /* 近戰：目標左右、上中下分站位 */
+    else if (O === 'camp') { tx = W.camp.x + 150 + fx; ty = W.camp.y + fy; }
     else if (O === 'hold') { tx = u.hx; ty = u.hy; }
-    else if (O === 'stone' && u.sq.stone) { const st = W.stones.find(q => q.k === u.sq.stone); tx = st.x + (u.ph % 50) - 25; ty = st.y + (u.ph % 30) - 15; }
-    else { const st = W.stones.find(s => s.own !== 1); tx = st ? st.x + R(-20, 20) : Math.max(W.camp.x + 200, Math.min(H.x, 1200)); ty = st ? st.y : H.y; }
-    const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy * 1.4);
-    if (b && d <= u.U.reach + G.bodyX(b)) { u.face = Math.sign(dx) || u.face; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = 0; u.tg = b; u.cd = u.U.cd / aspd; } return; }
-    if (d > 8) { const sp = u.U.sp * (G.BUFF ? 1 : 1), nx = u.x + dx / d * sp, ny = u.y + dy / d * sp * 0.7; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; } else if (SC.walkable(nx, u.y)) u.x = nx; if (Math.abs(dx) > 3) u.face = Math.sign(dx); } }
+    else if (O === 'stone' && u.sq.stone) { const st = W.stones.find(q => q.k === u.sq.stone); tx = st.x + fx * 0.5 - 35; ty = st.y + fy * 0.5; }
+    else { const st = W.stones.find(s => s.own !== 1); if (st) { tx = st.x + fx * 0.5 - 35; ty = st.y + fy * 0.5; }
+      else { const fx0 = Math.max(W.camp.x + 200, Math.min(H.x, 1200)); if (W.front === undefined || Math.abs(fx0 - W.front) > 120) W.front = fx0; tx = W.front + fx; ty = W.camp.y - 40 + fy; } }   /* 前線位置跟主角，但移動超過 120 才換 */
+    const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy * 1.4), thr = u.mv ? 6 : (b ? 10 : 18);
+    if (d > thr) { const sp = u.U.sp, nx = u.x + dx / d * sp, ny = u.y + dy / d * sp * 0.7; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; } else if (SC.walkable(nx, u.y)) u.x = nx; if (Math.abs(dx) > 3) u.face = Math.sign(dx); u.mv = 1; }
+    else { u.mv = 0; if (b) u.face = Math.sign(b.x - u.x) || u.face; } }
   function sep() { const L = W.units.filter(u => u.hp > 0); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.4, d = Math.hypot(dx, dy); if (d > 0 && d < 22) { const k = (22 - d) / d * 0.25; a.x -= dx * k; b.x += dx * k; a.y -= dy * k / 1.4; b.y += dy * k / 1.4; } } }
 
   /* ============================ 戰略 ============================ */
@@ -158,7 +167,7 @@
     if (s.prog > 0) { ctx.save(); ctx.strokeStyle = s.who > 0 ? '#9fd0ff' : '#ff8a6a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y - k * 1.5, 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * s.prog / 300); ctx.stroke(); ctx.restore(); }
     G.txt(s.n + '・' + s.d, s.x, s.y + 14, 9, s.own > 0 ? '#bfe0ff' : s.own < 0 ? '#ffb0a0' : '#ddd', 'center'); }
   function drawU(u) { const un = G.enemyUnit(u.U.u); if (!un) return; const X = un.act, s = S(u.y), sc0 = HH() * (un.ratio || 1) * s / (un.vm || un.refE || 140);
-    const rec = u.st === 'dead' ? X.death || X.hit : u.st === 'atk' ? (u.heal ? X.skill : (u.U.fury && u.hp < u.hpMax * 0.5 && X.attack_frenzy) || X.attack) || X.walk : (u._px === u.x && u._py === u.y && X.idle) ? X.idle : X.walk; u._px = u.x; u._py = u.y;
+    const rec = u.st === 'dead' ? X.death || X.hit : u.st === 'atk' ? (u.heal ? X.skill : (u.U.fury && u.hp < u.hpMax * 0.5 && X.attack_frenzy) || X.attack) || X.walk : (!u.mv && X.idle) ? X.idle : X.walk;   /* r3.444.0：停下就播待機（原本看座標有沒有變，被互推一下就播走路） */
     const fr = A.frameAt(rec, u.st === 'walk' ? G.t * TK + u.ph : u.t * TK, u.st === 'atk' ? 700 : undefined);
     A.draw(un, fr, u.x, u.y, sc0 * (rec.k || 1), u.face < 0, u.st === 'dead' ? Math.max(0, 1 - u.t / 60) : 1);
     if (u.st !== 'dead') { const w = 24 * s; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(u.x - w / 2, u.y - HH() * 1.25 * s, w, 3); ctx.fillStyle = '#7fc8ff'; ctx.fillRect(u.x - w / 2, u.y - HH() * 1.25 * s, w * u.hp / u.hpMax, 3); } }
