@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
+ * Version : r3.480.0  (2026-12-01)　訓練場加離開選項；兩岸城渡船標記同步到渡口
+ * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
@@ -412,7 +413,7 @@
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); TR.on = false; if (id !== 'D_TRAIN') return;
     /* r3.325.0：先選「一般挑戰／挑戰不明妖氣」再選難度；不明妖氣＝整場都是西方或都是中國妖怪（還沒放進一般地圖，先在這裡試手感） */
     const diff = alt => [{ who: '天狗長老', text: '要多強的？' }, { choice: TD.map(([n], i) => ({ label: n, then: [{ do: () => { TR.d = i; TR.alt = alt ? altPool() : null; TR.on = true; TR.cd = 30; G.UI.banner((alt ? '不明妖氣・' : '訓練開始・') + n, '從左邊出口離開'); } }] })) }];
-    G.DLG.start([{ who: '天狗長老', text: '有幾股不屬於這裡的妖氣……你要挑戰看看嗎？' }, { choice: [{ label: '一般挑戰', then: diff(0) }, { label: '挑戰不明妖氣', then: diff(1) }] }]); };
+    G.DLG.start([{ who: '天狗長老', text: '有幾股不屬於這裡的妖氣……你要挑戰看看嗎？' }, { choice: [{ label: '一般挑戰', then: diff(0) }, { label: '挑戰不明妖氣', then: diff(1) }, { label: '離開（不挑戰）', then: [{ who: '天狗長老', text: '想打的時候再來。' }] }] }]); };   /* r3.480.0：可以不開打（要走妖氣之縫等） */
   function altPool() { const Y = G.YK; if (!Y || !Y.pool) return null; const L = Math.random() < 0.5 ? Y.pool({ org: '歐美', art: 1 }) : Y.pool({ org: '中國', art: 1 }); return L && L.length ? L : null; }
   const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (!TR.on || G.SC.id !== 'D_TRAIN' || G.DLG.active()) return;
     if (--TR.cd > 0) return; TR.cd = 45; const alive = G.E.filter(e => e.st !== 'dead').length; if (alive >= 6 + (TR.d >= 2 ? 2 : 0)) return;
