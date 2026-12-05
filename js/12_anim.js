@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
+ * Version : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
+ * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
  * 舊版    : r3.9.1  (2026-11-13)
@@ -46,12 +47,16 @@
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j), PP = {};
           const pg = i => PP[i] || (PP[i] = (() => { const src = u.pages[i]; if (src === undefined) return Promise.resolve(null); const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
             const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { const fin = () => { u.imgs[i] = im; ok(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡 */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
+            im.onload = () => { const fin = () => { u.imgs[i] = im; if (G.GLR && G.GLR.warm) G.GLR.warm(im); ok(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
           /* r3.453.0：圖集有 lazy（主角武器重排後）→ 先只載常用頁（boot）就可以開始動；技能頁 2 秒後背景補載；其他動作的頁第一次畫到才載 */
           const LZ = u.lazy; u.pg = i => pg(i).catch(() => { delete PP[i]; });
           const first = LZ ? LZ.boot : u.pages.map((s, i) => i);
           return Promise.all(first.map(pg)).then(() => { u.ready = true; delete A.wait[key];
-            if (LZ) setTimeout(() => { if (A.U[key] !== u) return; const S = new Set(); for (const g in LZ.grp || {}) if (g.startsWith('sk:')) LZ.grp[g].forEach(i => S.add(i)); S.forEach(i => u.pg(i)); }, 2000);
+            if (LZ) { const S = new Set(); for (const g in LZ.grp || {}) if (g.startsWith('sk:')) LZ.grp[g].forEach(i => { if (!u.imgs[i]) S.add(i); }); const Q = [...S], t0 = performance.now();
+              /* r3.454.0：技能頁改成「空檔」才補載：對話中、換場中、場上沒敵人，或瀏覽器閒置時一頁一頁載；10 秒後不管怎樣都載完 */
+              const calm = () => (G.DLG && G.DLG.active && G.DLG.active()) || (G.SC && G.SC.trans) || !(G.E || []).some(e => e.st !== 'dead');
+              const next = () => { if (A.U[key] !== u || !Q.length) return; if (calm() || performance.now() - t0 > 10000) { const i = Q.shift(); Promise.resolve(u.pg(i)).then(() => setTimeout(tick, 120)); } else setTimeout(tick, 500); };
+              const tick = () => window.requestIdleCallback ? requestIdleCallback(next, { timeout: 1000 }) : next(); setTimeout(tick, 300); }
             return u; }); })
         .catch(e => { delete A.wait[key]; throw e; });
       return (A.wait[key] = p);
