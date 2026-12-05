@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 65_maps.js
- * Version : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
+ * Version : r3.500.0  (2026-12-06)　河岸町開放時，城南出口改成走進河岸町（295）
+ * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.348.0  (2026-12-03)　城南告示牌改依深度排序畫（95_board G.SIGN）、名牌移到看板頂上
@@ -57,7 +58,7 @@
     L.reverse(); const page = (A, i) => { const P = A.slice(i, i + 5); if (A.length > i + 5) P.push({ label: '更早的章節…', then: [act(() => G.STORY.later(2, () => G.DLG.start([{ choice: page(A, i + 5) }])))] }); return P.concat([{ label: '不了', then: [] }]); };
     G.DLG.start([say('', '（告示牌上畫著城南街道通往各地的路線。◆＝主線，✓＝已走完。）'), { choice: page(L, 0) }]); }
   let armed = true;
-  function southZone() { if (SC.id !== 'hub_city' || SC.trans || HUB.card || G.DLG.active() || (G.MENU && G.MENU.open)) return; const [x0, y0, x1] = SOUTH.rect;
+  function southZone() { if (SC.id !== 'hub_city' || SC.trans || HUB.card || G.DLG.active() || (G.MENU && G.MENU.open)) return; if (G.KAWA && G.KAWA.open()) return; const [x0, y0, x1] = SOUTH.rect;
     const inZ = H.x >= x0 && H.x <= x1 && H.y >= y0 - 14; if (!inZ) { if (H.y < y0 - 30) armed = true; return; } if (!armed) return; armed = false; H.y = y0 - 26; chooser(); }
   /* ---------- 5. 任務地圖傳送點 ---------- */
   const isQ = id => !!(G.D.scenes[id] && G.D.scenes[id].quest);
