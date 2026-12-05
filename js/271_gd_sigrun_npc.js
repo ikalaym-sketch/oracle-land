@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/271_gd_sigrun_npc.js
- * 版本    : r3.449.0  (2026-12-05)　主帥招式改用頭目戰的動作圖與特效：三連突（sig_attack，命中格照標註）、擲槍（sig_spear_throw 出手格丟出飛槍＋刺擊特效）、
+ * 版本    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 舊版    : r3.449.0  (2026-12-05)　主帥招式改用頭目戰的動作圖與特效：三連突（sig_attack，命中格照標註）、擲槍（sig_spear_throw 出手格丟出飛槍＋刺擊特效）、
  *                                      突刺衝鋒（sig_charge，位移照動畫）、鈴花陣＝號令（sig_bell_field，英靈腳下開花）；移動 sig_run、待機 sig_idle、受傷／倒下／復活用淨化版
  * 舊版    : r3.448.0  (2026-12-05)　英靈合戰主帥：主動出擊到符文石、光槍／突刺／號令、會受傷倒下 10 秒復活、營地 70／50／30% 叫援軍、事件與閒時台詞
  * 舊版    : r3.447.0  (2026-12-05)　英靈合戰中希格倫參戰：每 1.25 秒對營地附近最近的敵人擲光槍（約英靈 3 倍傷害），每 10 秒替營地旁的英靈回 8% 血
@@ -16,7 +17,8 @@
 (function () {
   const SC = G.SC, A = G.ANIM, F = () => G.SAVE.data.flags, HH = () => G.HERO_H, TK = 1000 / 60, UK = 'b_gd_sigrun';
   const f = k => !!F()[k];
-  let ask = 0; const unit = () => { const u = A.get(UK); if (!u && !ask) { ask = 1; Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_sigrun') : A.load(UK)).catch(() => { ask = 0; }); } return u; };
+  let ask = 0; const unit = () => { const u = A.get(UK); if (!u && !ask) { ask = 1; Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_sigrun') : A.load(UK)).catch(() => {}).then(() => { ask = 0; }); } return u; };   /* r3.451.0：被回收後能再載（原本 ask 一直是 1） */
+  if (G.MEM && G.MEM.pin) G.MEM.pin(() => SC.id === 'G11' || SC.id === 'G12' ? [UK] : []);
   function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   function draw(x, y, flip) { const u = unit(); if (!u) return; const c = u.act.sig_talk || u.act.sig_idle; if (!c) return; const s = SC.depth(y), fr = A.frameAt(c, G.t * TK + x * 5);
     A.draw(u, fr, x, y, HH() * 1.12 * s / 200, flip, 1); }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * Version : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.445.0  (2026-12-05)　合戰中一般妖怪受擊不畫白閃剪影（頭目、菁英照畫；減負）
  * 舊版    : r3.421.0  (2026-12-01)　大型妖怪畫面拉到 1.45、巨型 1.75（照舊體型分級，受擊範圍不變）；野太刀／薙刀／長槍／和弓／火槍跑步與空中格放大到跟打刀同比例
  * 舊版    : r3.420.0  (2026-12-01)　一般妖怪畫面放大 ×1.1（受擊範圍不變、頭目不套用），血條跟著上移
@@ -328,7 +329,7 @@ G.ONI_RATIO = 1.38;
     if (!type) { const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
     if (!G.enemyUnit(type)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([type]); const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
     const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round(G.LVS.hp(lv) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1));
-    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round(G.LVS.atk(lv) * (sm ? 0.75 : 1)), def: G.LVS.def(lv), face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
+    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round(G.LVS.atk(lv)), def: G.LVS.def(lv), face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
     G.E.push(e); return e; };
   /* r3.94.0：傷害乘區登記。增傷（inc，上限 +300%）、易傷破甲（vul，上限 +60%）由各模組 add／vuln，本體算一次後歸零。
      觸發閘 PROC(key, cd, e)：同一次出手（H.act）同一 key 只觸發 1 次；cd＝內部冷卻（格），給 e＝每個目標各自計。 */

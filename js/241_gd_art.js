@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/241_gd_art.js
- * 版本    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
+ * 版本    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 舊版    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
  * 舊版    : r3.388.0  (2026-12-04)　新增：外傳補充素材接入——名物圖示 12、裝備特效 18 段、對馬零件與守島之碑
  * 說明    : 一、名物圖示：北歐名物（it.uq＝gd_*）在背包／裝備頁改用 a/gd/relic/icon_gd_*.webp；圖還沒載好就用原本的部位圖示。
  *           二、裝備特效（a/p/b_gd_eqfx，bosses.json）：232 的裝備事件呼叫 G.GDFX.ev(名, 參數)；有圖就播圖、回傳 true（232 就不畫程式光效）。
@@ -27,7 +28,8 @@
   const FU = 'b_gd_eqfx'; let fu = null, ask = 0;
   const want = () => { try { const o = G.MEIBUTSU && G.MEIBUTSU.ON(); return !!o && RL.some(id => o[id]); } catch (x) { return false; } };
   const on = id => { try { return G.MEIBUTSU.ON()[id]; } catch (x) { return null; } };
-  setInterval(() => { if (fu || ask || !want()) return; ask = 1; Promise.resolve(A.load(FU)).then(() => { fu = A.get(FU); }).catch(() => { ask = 0; }); }, 1500);
+  setInterval(() => { if (fu && fu.freed) { fu = null; ask = 0; }   /* r3.451.0：圖集被記憶體回收 → 重新載入（原本一直拿著空的舊圖，符文石只剩備用畫法） */
+    if (fu || ask || !want()) return; ask = 1; Promise.resolve(A.load(FU)).then(() => { fu = A.get(FU); }).catch(() => { ask = 0; }); }, 1500);
   const L = [];
   /* 一段特效：n＝動作名、h＝整格高度（主角身高倍數）、life＝循環型的總長（格）、fol＝每格更新位置 */
   function fx(n, x, y, o) { if (!fu || !fu.act[n]) return false; L.push(Object.assign({ n, x, y, t: 0, h: 1, fl: false, a: 1 }, o || {})); return true; }

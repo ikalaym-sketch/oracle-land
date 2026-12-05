@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/242_rg_art.js
- * 版本    : r3.439.0  (2026-12-05)　符文石／本陣：圖頁未載好時改畫備用圖（原本整顆不見）
+ * 版本    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 舊版    : r3.439.0  (2026-12-05)　符文石／本陣：圖頁未載好時改畫備用圖（原本整顆不見）
  * 舊版    : r3.388.0  (2026-12-04)　新增：諸神黃昏美術接入——英靈合戰本陣／符文石／火盆／盾牆／兵種與戰略圖示、火巨人王蘇爾特動作與場地特效
  * 說明    : 一、英靈合戰（235 呼叫）：G.RGART.camp(W)＝本陣三態（完整／受損 50% 以下／摧毀）＋兩側火盆循環＋盾牆（戰略「盾牆」期間）；
  *               G.RGART.stone(s)＝符文石灰／藍／紅三態；G.RGART.ico(key)＝兵種與戰略圖示（a/rg/ico_*.webp）。圖沒載好回傳 false＝235 用原本的程式畫法。
@@ -15,7 +16,8 @@
   const ctx = G.ctx, SC = G.SC, H = G.H, A = G.ANIM, HH = () => G.HERO_H, TK = 1000 / 60;
   const FU = 'b_rg_fx'; let fu = null, ask = 0;
   const need = () => SC.id === 'G12' || SC.id === 'G13';
-  setInterval(() => { if (fu || ask || !need()) return; ask = 1; Promise.resolve(A.load(FU)).then(() => { fu = A.get(FU); }).catch(() => { ask = 0; }); }, 700);
+  setInterval(() => { if (fu && fu.freed) { fu = null; ask = 0; }   /* r3.451.0：圖集被記憶體回收 → 重新載入（原本一直拿著空的舊圖，符文石只剩備用畫法） */
+    if (fu || ask || !need()) return; ask = 1; Promise.resolve(A.load(FU)).then(() => { fu = A.get(FU); }).catch(() => { ask = 0; }); }, 700);
   const C = n => fu && fu.act[n];
   /* 世界座標畫一格：h＝整格高度（主角身高倍數） */
   function put(n, x, y, h, o) { const c = C(n); if (!c) return false; const fr = o && o.fr || (c.f.length > 1 ? A.frameAt(c, (o && o.ms !== undefined) ? o.ms : G.t * TK) : c.f[0]); if (!fr) return false;
@@ -36,6 +38,7 @@
     if (c.fl) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = c.fl / 12; put(n, c.x, c.y, 2.4); ctx.restore(); } return true; }
   function stone(s) { const n = 'rg_rune_' + s.k + '_' + (s.own > 0 ? 'ally' : s.own < 0 ? 'enemy' : 'neutral'); return put(n, s.x, s.y, 1.35); }
   G.RGART = { camp, stone, ico, put, fu: () => fu };
+  if (G.MEM && G.MEM.pin) G.MEM.pin(() => need() ? [FU] : []);   /* r3.451.0：G12／G13 必備，不被回收 */
 
   /* ============================ 蘇爾特 ============================ */
   let st = null;   /* 本場演出狀態 */
