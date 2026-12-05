@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/290_vp_g06.js
- * 版本    : r3.485.0  (2026-12-06)　新增：北歐港口（G06）的伊莎貝拉與兩位水手常駐
+ * 版本    : r3.491.0  (2026-12-06)　港口宴會進行中三人不畫（宴會場景自己畫）
+ * 舊版    : r3.485.0  (2026-12-06)　新增：北歐港口（G06）的伊莎貝拉與兩位水手常駐
  * 說明    : ・「故鄉的信」之後（vp_open）：伊莎貝拉、埃里克、馬可站在港口她的船邊（原本只在任務時出現，對話完沒跟去就消失，出海只能找日本船長）。
  *           ・伊莎貝拉＝出海（267 把「伊莎貝拉的船」收進她的對話，不再掛在日本船長身上）＋聊聊；兩位水手可以聊天（依進度換台詞）。
  *           ・任務步驟正用到這三人（G06 的任務 NPC／任務記號）時，常駐版先藏起來，不會兩個伊莎貝拉。
@@ -18,7 +19,7 @@
       pre: ['表姊她……不，我不想說這個。', '來一局骰子？輸的人請喝酒。'], post: ['南方的海，今年我想去看看。', '埃里克又輸了三局。他說是骰子被詛咒了。'] }];
   const on = () => SC.id === 'G06' && !!F().vp_open;
   const QS = () => G.QST;
-  const busy = p => { const Q = QS(); if (!Q) return false; if (Q.L && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === 'G06' && s.u === p.u; })) return true;
+  const busy = p => { const Q = QS(); if (!Q) return false; if (G.PORTST && G.PORTST.feastOn()) return true; if (Q.L && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === 'G06' && s.u === p.u; })) return true;
     return (Q.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === p.u) || m.label === p.nm)); };
   const U = {}; const unit = k => U[k] || (U[k] = A.get(k)) || (A.load(k).then(() => { U[k] = A.get(k); }).catch(() => {}), null);
   const pos = p => p._p || (p._p = (SC.snap && SC.snap(p.at[0], p.at[1], 'walk', 120)) || p.at);
