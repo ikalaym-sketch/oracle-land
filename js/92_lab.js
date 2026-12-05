@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 92_lab.js
- * Version : r3.49.0  (2026-11-18)　r3.49.0：六把武器新版招式正式開放（不再需要測試開關，試做面板移除）
+ * 版本    : r3.475.0  (2026-12-05)　火槍曳光：子彈有裝備特效圖（gdA）時不畫曳光
+ * 舊版    : r3.49.0  (2026-11-18)　r3.49.0：六把武器新版招式正式開放（不再需要測試開關，試做面板移除）
  * 舊版    : r3.48.0  (2026-11-18)　r3.48.0：第五、六組薙刀＋槍（沿用原本刀光／突刺，只換命中色；燕舞 Lv5 回氣、立架截飛 Lv5 反射、旋風薙 Lv5 先擊退後拉回、架勢拒進改平順頂住；秘傳 10 招重做）
  * 舊版    : r3.47.1  (2026-11-18)　r3.47.1：打刀／野太刀刀光改回原本程式刀幕（素材刀弧比例不對），其餘修正保留
  * 舊版    : r3.47.0  (2026-11-18)　r3.47.0：第四組野太刀（素材刀弧、赤金刀痕、地裂／揚塵／碎石素材、斬鐵 Lv5 對頭目＋50%、破守 Lv5 持續加倍、秘傳 5 招）
@@ -230,7 +231,7 @@
   /* 子彈：拿掉白色光球，改一閃而過的短曳光（子彈不放慢） */
   const tshot0 = VX.shot;
   VX.shot = function (o) { if (on('teppo') && (o.k === 'bullet' || o.k === 'pellet')) { const pel = o.k === 'pellet', p = tshot0.call(this, Object.assign({}, o, { k: pel ? 'tp' : 'tb' }));
-      VX.custom((q, ctx) => { if (p.dead) { q.t = q.life; return; } const s = S(p.y), k = HH() * s, d = Math.atan2(p.vy * 0.6, p.vx), L = (pel ? 0.35 : 0.8) * k, x = p.x, y = p.y - p.z; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.rotate(d);
+      VX.custom((q, ctx) => { if (p.dead) { q.t = q.life; return; } if (p.gdA) return; const s = S(p.y), k = HH() * s, d = Math.atan2(p.vy * 0.6, p.vx), L = (pel ? 0.35 : 0.8) * k, x = p.x, y = p.y - p.z; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.rotate(d);
         const g = ctx.createLinearGradient(-L, 0, 0, 0); g.addColorStop(0, 'rgba(' + TO + ',0)'); g.addColorStop(0.75, 'rgba(' + TO + ',.7)'); g.addColorStop(1, 'rgba(' + TO2 + ',1)'); ctx.fillStyle = g; ctx.fillRect(-L, -1.2 * s, L, 2.4 * s); ctx.restore(); }, 120, 'o');
       return p; } return tshot0.apply(this, arguments); };
   const smoke = (c, big) => { const mz = W.muzzle && W.muzzle(), x = mz ? mz[0] : c.x + c.f * 0.95 * c.hh, z = mz ? (c.y - mz[1]) / c.hh : 0.62; VX.s2('fx_smoke', { x: x + c.f * 0.15 * c.hh, y: c.y, z, k: big ? 0.55 : 0.38, life: 36, a: 0.45, flip: c.f < 0 }); };

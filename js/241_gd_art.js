@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/241_gd_art.js
- * 版本    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
+ * 版本    : r3.475.0  (2026-12-05)　雷神之鎚：火槍新出手流程（VX.shot，含 92 曳光彈 tb／tp）的子彈改畫雷彈；烏勒爾之弓招式箭也套追魂箭
+ * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
  * 舊版    : r3.388.0  (2026-12-04)　新增：外傳補充素材接入——名物圖示 12、裝備特效 18 段、對馬零件與守島之碑
@@ -62,6 +63,9 @@
   /* 追魂箭／雷彈：標記投射物、命中時播命中特效 */
   (function hs() { const W = G.WPN; if (!W || !W.shoot) return setTimeout(hs, 80); const sh0 = W.shoot; W.shoot = function () { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
       const k = W.curId() === 'yumi' && on('gd_ullr') ? 'soul' : W.curId() === 'teppo' && on('gd_mjolnir') ? 'bolt' : null; if (k) for (let i = n0; i < G.PROJ.length; i++) G.PROJ[i].gdA = k; return r; }; })();
+  /* r3.475.0：新出手流程（77 c.shoot → VX.shot：普攻、招式、奧義）的子彈／箭也套裝備圖：雷神之鎚＋火槍＝雷彈、烏勒爾之弓＋和弓＝追魂箭 */
+  (function hv() { const V = G.VX; if (!V || !V.shot) return setTimeout(hv, 80); const s0 = V.shot; V.shot = function (o) { const p = s0.apply(this, arguments);
+      try { if (p && !p.gdA && !p.foe) { const w = G.WPN.curId(); if (w === 'teppo' && /^(bullet|pellet|tb|tp)$/.test(p.k) && on('gd_mjolnir')) p.gdA = 'bolt'; else if (w === 'yumi' && /arrow/.test(p.k) && on('gd_ullr')) p.gdA = 'soul'; } } catch (x) {} return p; }; })();
   (function hd() { if (!G.damageOni || !G.RPG) return setTimeout(hd, 80); const d0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { const h0 = e && e.hp, r = d0.apply(this, arguments);
       try { if (fu && e && e.hp < h0 && !(opt && (opt.party || opt.rune)) && !e.ally) { const w = G.WPN.curId();
           if (w === 'yumi' && on('gd_ullr')) fx('fx_soul_arrow_hit', e.x, e.y - HH() * SC.depth(e.y) * (e.ratio || 1) * 0.55, { h: 1.1 });

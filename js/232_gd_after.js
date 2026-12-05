@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
+ * 版本    : r3.475.0  (2026-12-05)　雷神鐵手套：落雷改看連擊數第 4 下起（普攻只有 3 段，原本永遠不觸發）
+ * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
  * 舊版    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
  * 舊版    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
@@ -110,7 +111,7 @@
       if (on('gd_mjolnir') && G.WPN.curId() === 'teppo' && ready('mj', 0.25)) { let p = e; const hit = [e];
         for (let i = 0; i < 3; i++) { let b = null, bd = HH() * 3.2; for (const q of G.E) if (alive(q) && !hit.includes(q)) { const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; b = q; } } if (!b) break;
           { const o = { k: 'bolt', x0: p.x, y0: p.y - HH() * 0.5, x1: b.x, y1: b.y - HH() * 0.5, t: 0, life: 10 }; GX('chain', o) || FXL.push(o); } rd(b, 0.6 * kk(on('gd_mjolnir'))); hit.push(b); p = b; } }
-      if (on('gd_jarn') && (H.combo || 0) >= 3 && ready('jarn', 0.22)) { rd(e, 0.8 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
+      if (on('gd_jarn') && ((H.combo || 0) >= 3 || (G.INK && G.INK.combo.n >= 3 && G.t - G.INK.combo.t <= 110)) && ready('jarn', 0.22))   /* r3.475.0：普攻段數最多 3 段 → 改看連擊數（第 4 下起） */ { rd(e, 0.8 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
     } catch (x) { console.warn('gd uq', x); }
     return r; };
   /* 受傷：恐懼之盔、英靈殿套裝 */
