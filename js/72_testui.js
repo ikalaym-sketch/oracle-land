@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * Version : r3.495.0  (2026-12-06)　跳章：還沒加入的夥伴，心事任務不標完成
+ * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.432.0  (2026-12-05)　跳章不再自動完成兩岸城復興（原本任務標完成、城卻停在戰損）→ 從復興・其一開始
  * 舊版    : r3.430.0  (2026-12-05)　外傳裝備全拿也開外傳外觀 3 套（符文劍、雅典娜的祝福、父親的威光）
  * 舊版    : r3.423.0  (2026-12-05)　劇情跳章加外傳四篇（北歐／對馬／吸血鬼／希臘，旗標與走過的地圖一起補）；道具頁加外傳裝備全拿、名物全拿、外傳道具與貨幣；整理重複（勾玉、10～12 章跳任務併入章節選單）
@@ -89,6 +90,7 @@
     f.prologue = f.matsu = 1; for (let c = 1; c <= 12; c++) { if (c <= q.ch) { f['ch' + c] = 1; f['op' + c] = 1; } else { delete f['ch' + c]; delete f['clear' + c]; } if (c < q.ch) f['xe_' + c] = 1; else delete f['xe_' + c]; }   /* r3.293.1：後山封印檢查跟著跳章 */
     for (let c = 1; c < q.ch; c++) { f['clear' + c] = 1; const b = HUB().bossOf(c); if (b) f['boss_' + b] = 1; } if (q.ch > 1) f.nest = 1;
     for (const [k, c, id] of JOIN) { if (q.ch >= c) { if (!f[k]) { f[k] = 1; if (id && G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin(id); } } }
+    for (const o of Qs.L) if (o !== q && o.heart && G.PARTY && !G.PARTY.joined(o.heart) && qs[o.id]) delete qs[o.id];   /* r3.495.0：還沒加入的夥伴，心事不算完成（原本跳章會把役小角等隱藏夥伴的心事標完成 → 回響對話在神社、第六章跳出來） */
     const st = si >= 0 ? q.steps[si] : (q.giver || q.steps[0]), map = (st && st.map) || HUB().firstOf(q.ch);   /* r3.488.0：沒有委託人的任務（如諸神黃昏）走第一步的地圖 */
     G.SAVE.markDirty(); M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: map === G.SC.id ? (map === 'hub_city' ? 'hub_shrine' : 'hub_city') : map, at: null };
     if (map === G.SC.id) G.STORY.later(90, () => { G.SC.trans = { t: 0, to: map, at: null }; });

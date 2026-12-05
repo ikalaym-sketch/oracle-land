@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 164_heart2.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.495.0  (2026-12-06)　回響：夥伴還沒加入不播
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：用語白話化：台詞裡的「器」改說「守珠巫女」，古書原文保留並補白話解釋
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：新增。颯、汐音的心事重寫（多站、抉擇、對決／退潮／合唱）與解開後的回響
@@ -119,7 +120,7 @@
     { id: 's5', q: 'c10_s_shion', ok: () => safe() && !!F().ch12, L: () => [say('shion', '蒼真。巫女服，我縫好了。'), say('shion', '袖子……真的歪了。'), say('shion', '可是穿起來，很暖。'), say('shion', '打完以後，我想穿著它，去海邊給娘看。……你也來。')] }];
   let enT = 0, fired = 0, doneAt = 0; const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { enT = G.t; fired = 0; return en0(id); };
   function echo() { if (fired || G.t - enT < 160 || G.t - doneAt < 600 || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || G.E.some(e => e.st !== 'dead')) return;
-    for (const e of EC) { if (F()['he_' + e.id] || !D(e.q) || !e.ok()) continue; F()['he_' + e.id] = true; fired = 1; G.DLG.start(e.L(), () => G.SAVE.markDirty()); return; } }
+    for (const e of EC) { if (F()['he_' + e.id] || !D(e.q)) continue; const hp = Q.by[e.q] && Q.by[e.q].heart; if (hp && G.PARTY && !G.PARTY.joined(hp)) continue; if (!e.ok()) continue;   /* r3.495.0：夥伴還沒加入（或已退出）不播回響 */ F()['he_' + e.id] = true; fired = 1; G.DLG.start(e.L(), () => G.SAVE.markDirty()); return; } }
   for (const id of ['c9_s_hayate', 'c10_s_shion']) { const q = Q.by[id], d0 = q && q.done; if (q) q.done = function () { doneAt = G.t; fired = 1; d0 && d0.apply(this, arguments); }; }
 
   /* ============================ 接線 ============================ */
