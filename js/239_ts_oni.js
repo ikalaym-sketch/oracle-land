@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/239_ts_oni.js
- * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 版本    : r3.490.0  (2026-12-01)　窟之鬼王對話改用自己的圖（不再借本篇鬼王）
+ * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.385.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」B10 窟之鬼王（T06 鬼之窟古墳）＋景隆之弓專鍵＋第 11、12 場＋百合若之兜；結局後對馬、壹岐常駐妖怪
  * 說明    : 一段（完整）：鐵棒橫掃、踏地裂石（落點石裂）、長頸咬擊（前方直線）。
  *           二段（50%）：鬼首離體（播完才分成兩個單位）。剩下的血一人一半（例：原 1000 剩 500 → 頭 250／250、身 250／250）。
@@ -25,7 +26,7 @@
   const durT = c => c ? Math.round(A.dur(c) / TK) : 30;
   const evT = (c, j) => c ? msT(c, (c.evs || [c.ef])[j || 0]) : 30;
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const say = (t, who) => G.DLG.start([{ who: who || '鬼王', text: t }]);
+  const say = (t, who) => G.DLG.start([{ who: who || '窟之鬼王', text: t }]);   /* r3.490.0：原本「鬼王」→ 被當成本篇的鬼王（半身像、對話登場圖都錯）；窟之鬼王沒有半身像 */
   const ARENA = [950, 640];
   const units = enc => enc.units, head = enc => enc.units.find(u => u.actor === 'ioh'), body = enc => enc.units.find(u => u.actor !== 'ioh');
   const alive = e => e && e.st !== 'dead';
@@ -169,7 +170,7 @@
 
   /* ============================ 第 11～12 場 ============================ */
   const Q = G.QST; if (!Q || !Q.add) return;
-  const act = Q.act, s2 = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => s2('蒼真', t), 鬼 = t => s2('鬼王', t), 雪 = t => s2('小雪', t);
+  const act = Q.act, s2 = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => s2('蒼真', t), 鬼 = t => s2('窟之鬼王', t), 雪 = t => s2('小雪', t);
   const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
   const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
