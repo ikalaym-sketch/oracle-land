@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 23_warp.js
- * Version : r3.296.0  (2026-12-01)　傳送役清爽化：難度改膠囊（不再下拉）、拿掉難度／掉寶說明、合戰說明縮成一句、戰場改膠囊、軍備與出陣按鈕不再重疊、左側清單可捲動
+ * Version : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
+ * 舊版    : r3.296.0  (2026-12-01)　傳送役清爽化：難度改膠囊（不再下拉）、拿掉難度／掉寶說明、合戰說明縮成一句、戰場改膠囊、軍備與出陣按鈕不再重疊、左側清單可捲動
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：出發／出陣鈕右下
  * 舊版    : r3.265.0  (2026-11-30)　副本／合戰難度改成一顆下拉選擇器（窄螢幕不再裁掉高難度）
  * 舊版    : r3.107.0  (2026-11-26)　r3.107.0：副本、合戰難度改疊等級：困難 +12、地獄 +28、無間 +45（取代血量／攻擊倍率）
@@ -74,7 +75,7 @@
   /* ---------- 合戰本體（由 22_event 進場時呼叫） ---------- */
   W.battle = function (w, h) {
     if (w.mode === 'home' || w.mode === 'hold') { if (G.KASSEN) { w.mode = 'home'; const k = G.KASSEN.start(w, h); if (k) return k; } return null; }
-    const SC = G.SC, d = SC.def, lv = lvH() + w.diff.off, i = w.diff.i, mode = MODE.find(m => m[0] === w.mode);
+    const SC = G.SC, d = SC.def, lv = G.BAL ? Math.round(lvH() * G.BAL.wmul(w.diff)) : lvH() + w.diff.off, i = w.diff.i,   /* r3.472.0：等級倍率 */ mode = MODE.find(m => m[0] === w.mode);
     const c = { n: mode[1], k: 'war', lv, t: 0, war: 1 }; G.EV.cur = c;
     SC.lock.east = SC.lock.west = '合戰中，無法離開'; SC.auto = false;
     const army = ARMY.concat(h.foesOf(d)), lead = LEAD.filter(h.has);

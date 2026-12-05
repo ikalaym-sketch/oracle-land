@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/284_balance.js
- * 版本    : r3.469.0  (2026-12-05)　新增：戰鬥平衡契約（標準主角反推敵人、章節等級、難度等級倍率、級距加成、敵人減傷）
+ * 版本    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
+ * 舊版    : r3.469.0  (2026-12-05)　新增：戰鬥平衡契約（標準主角反推敵人、章節等級、難度等級倍率、級距加成、敵人減傷）
  * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
  *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
  *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
@@ -37,9 +38,13 @@
   /* ---------- 四、級距 ---------- */
   const heroLv = () => (G.RPG && G.RPG.effLv ? G.RPG.effLv() : (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1);
   const band = d => Math.max(-16, Math.min(16, Math.sign(d) * Math.round(Math.abs(d) / 5)));   /* 差 3～7＝1、8～12＝2…；±16 級距＝±48%（上限 50%） */
+  /* r3.472.0：挑戰內容（副本、合戰、丘陵合戰）用自己的難度：傳送役 普通／困難／地獄／無間 → 等級 ×1／×1.2／×1.5／×2、減傷 0／+10／+20／+30%（不疊全域難度）；丘陵合戰固定修羅級 */
+  const WOFF = { 0: 1, 12: 2, 28: 3, 45: 4 }, wIdx = D => (D && WOFF[D.off]) || (D && D.i !== undefined ? Math.min(4, D.i + 1) : 1), wmul = D => DLV[wIdx(D)] || 1;
+  function ctxIdx(e) { try { if (e._rg || (G.RGWAR && G.RGWAR.on && G.RGWAR.on())) return 3; const K = G.KASSEN; if (K && K.c && !K.c.done && K.c.w && G.SC.id === K.c.id) return wIdx(K.c.w.diff);
+      const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return di(); }
   (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
     G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
-        const b = band((e.lv || 1) - heroLv()), m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[di()] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+        const b = band((e.lv || 1) - heroLv()), m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
   /* ---------- 五、章節等級 ---------- */
   const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
   const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
@@ -52,5 +57,5 @@
   const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };
   (function hkb() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkb, 50); const b0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => b0().then(r => { try { fix(); } catch (e) {} return r; }); })();
   setTimeout(() => { try { fix(); } catch (e) {} }, 1500);
-  G.BAL = { STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK };
+  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK };
 })();

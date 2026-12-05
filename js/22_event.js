@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.466.0  (2026-12-01)　五條大橋：場上有敵人時出口鎖住
+ * Version : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
+ * 舊版    : r3.466.0  (2026-12-01)　五條大橋：場上有敵人時出口鎖住
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.305.0  (2026-12-01)　匯出地圖隨機事件清單 EV.RAND（給 201_majin）
  * 舊版    : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
@@ -210,7 +211,7 @@
       else AM.add(e.u, G.H.x - 40, G.H.y + 6, { follow: true, onTalk: n => AM.bubble(n, '要到村子了嗎？', 90) }); }
     /* 難度（23_warp 設定）：副本／合戰才有效 */
     const df = S().diff; if (df && !(d.dungeon || (S().war && S().war.map === id))) delete S().diff;
-    if (d.dungeon) { d._lv0 = d._lv0 || d.lv; const D = S().diff; d.lv = D ? H + D.off : d._lv0; EV.mul = D ? D : null; }
+    if (d.dungeon) { d._lv0 = d._lv0 || d.lv; const D = S().diff; d.lv = D ? (G.BAL ? Math.round(H * G.BAL.wmul(D)) : H + D.off) : d._lv0;   /* r3.472.0：副本＝主角等級 × 難度倍率（普通 1／困難 1.2／地獄 1.5／無間 2） */ EV.mul = D ? D : null; }
     if (S().war && S().war.map !== id) delete S().war;
     if (S().war && S().war.map === id && G.WARP) { const w = S().war; EV.mul = w.diff; EV.cur = G.WARP.battle(w, { reward, finish, fail, waves, wave, alive, spot, elite, load, foesOf, has, rnd }); return; }
     /* 世界事件 */

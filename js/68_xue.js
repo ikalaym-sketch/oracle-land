@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 68_xue.js
- * Version : r3.464.0  (2026-12-01)　第一章開頭：世界背景字幕→兩岸城歸來（衛兵／蓬庵／權六教學可跳過／笹音、冬馬傳聞，走近自動對話）→天黑回神社過夜→翌日接原序幕；新遊戲才套用
+ * Version : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
+ * 舊版    : r3.464.0  (2026-12-01)　第一章開頭：世界背景字幕→兩岸城歸來（衛兵／蓬庵／權六教學可跳過／笹音、冬馬傳聞，走近自動對話）→天黑回神社過夜→翌日接原序幕；新遊戲才套用
  * 舊版    : r3.447.0  (2026-12-05)　合戰中（一般合戰、英靈合戰）小雪不出現
  * 舊版    : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -93,6 +94,7 @@
     if (night() && (G.t >> 8) % 3 === 1) return 'lantern';
     return 'idle'; }
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n === X.o && n.hid) return; if (n.npc !== 'xue' || n.evOff) return dn0(n); U = A.get('n_xue'); if (!U) { if (!A.wait.n_xue) ld(); return dn0(n); }   // 57_mem 可能釋放：每次取，沒有就重載、先畫舊立繪
+    const KX = { turn: 201 / 169, run: 1.05 };   /* 跑步前傾本來就矮一點，只補一半 */
     motion(n); if (n === X.o) { if (n._v > 0.6) { if (Math.abs(n._vx) > 0.8) n.face = Math.sign(n._vx); } else if (Math.abs(H.x - n.x) > 40) n.face = Math.sign(H.x - n.x); }   // 平滑方向，避免來回翻面
     else if (!n.walking && Math.abs(H.x - n.x) > 6 && Math.hypot(H.x - n.x, H.y - n.y) < 160) n.face = Math.sign(H.x - n.x);
     if (n._f !== undefined && n._f !== n.face && (n._v || 0) < 1.2 && !(n._turn && G.t - n._turn < 40)) n._turn = G.t; n._f = n.face;
@@ -100,6 +102,6 @@
     const s = SC.depth(n.y), sc = G.HERO_H * 0.96 * s / U.refH, c = G.ctx;   /* r3.419.0：主角新圖放大後 0.84→0.96（約主角 0.88） */   // r3.56.0：0.96→0.84（身體高約主角 0.88，原本比主角高）
     c.save(); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(n.x, n.y, 15 * s, 4.5 * s, 0, 0, Math.PI * 2); c.fill(); c.restore();
     const fr = A.frameAt(rec, (G.t - n._t0) * 16.7), flip = k === 'turn' ? n.face > 0 : n.face < 0;   // turn 母稿＝右→左；轉向右時鏡像
-    A.draw(U, fr, n.x, n.y, sc, flip, 1); };
+    A.draw(U, fr, n.x, n.y, sc * (KX[k] || 1), flip, 1); };   /* r3.472.0：轉身、跑步圖裡的人物畫得比較小（身高 169／182 vs 待機 201）→ 補回同樣大小 */
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (Math.hypot(H.x - hx, H.y - hy) > 1 || G.DLG.active()) { still = 0; hx = H.x; hy = H.y; } else still++; };
 })();
