@@ -1,0 +1,56 @@
+/* ==========================================================================
+ * 檔案    : js/284_balance.js
+ * 版本    : r3.469.0  (2026-12-05)　新增：戰鬥平衡契約（標準主角反推敵人、章節等級、難度等級倍率、級距加成、敵人減傷）
+ * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
+ *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
+ *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
+ *               雜兵血量 ＝ 5 × 標準攻擊 × 1.4（實測普通攻擊平均倍率，含暴擊）×（1 − 基礎減傷）÷ EHP（03 再乘 EHP）。
+ *               雜兵攻擊 ＝ 0.07 × 標準生命 ÷（1 − 主角減傷）。各族群（131 CLS）、大小、菁英、頭目倍率照舊另乘。
+ *               G.LVS（敵人、合戰士兵、英靈、守軍共用的成長曲線）改成照這張表，兩邊一起對齊。
+ *           三、敵人減傷 ＝ 等級基礎（1 級 10% → 100 級 30% → 300 級 50%，之後 50%）＋ 難度（輕鬆 −5／普通 0／困難 +10／修羅 +20／無間 +30%）
+ *               ＋ 級距（敵人比主角高：每級距 +3%；比主角低：每級距 −3%），合計 0～90%。換算回 def（傷害公式 def/(def+80)）。
+ *           四、級距：等級差四捨五入到 5 級一級（差 3～7＝1 級距、8～12＝2…），每級距敵人攻擊 ±3%、減傷 ±3%，最多 ±50%。
+ *           五、章節等級（方案 A）：主線整章共用「底線／固定」——主角低於底線＝底線、在中間＝主角等級、高於固定＝固定；頭目＝固定＋5。
+ *               外傳整區共用：北歐 60／80、對馬 80／92、吸血鬼 80／92、希臘 92／100。
+ *               轉生等級先加（＋20／＋50／＋75／＋100），再乘難度等級倍率（輕鬆 0.85／普通 1／困難 1.2／修羅 1.5／無間 2）。
+ *           六、難度原本的血、攻、防倍率拿掉（73 表改 1）；速度、精英機率、狂暴、掉落照舊。
+ * 依賴    : 03_actors（G.LVS、spawnOni、EHP）、73_diff（GDIFF）、139_foeai（lvOf 改呼叫本檔）、144_rebirth（REBIRTH.bonus）、265_gdlv（外傳等級改本檔）
+ * ========================================================================== */
+'use strict';
+(function () {
+  /* ---------- 一、標準主角表（等級, 攻擊, 生命, 主角減傷） ---------- */
+  const STD = [[1, 25, 121, 0.06], [5, 42, 193, 0.09], [10, 70, 294, 0.11], [15, 107, 374, 0.12], [20, 160, 464, 0.12], [25, 207, 662, 0.19], [30, 273, 848, 0.21],
+    [40, 453, 1134, 0.24], [50, 616, 1607, 0.30], [60, 745, 2089, 0.34], [70, 904, 2691, 0.37], [80, 1073, 3098, 0.37], [90, 1365, 3622, 0.37], [100, 1678, 4293, 0.42],
+    [130, 1981, 6066, 0.45], [160, 2175, 6355, 0.44], [200, 2589, 7391, 0.39], [250, 2751, 8780, 0.36]];
+  function std(L) { L = Math.max(1, L); let a = STD[0], b = STD[STD.length - 1]; if (L >= b[0]) { const r = L / b[0]; return [b[1] * r, b[2] * r, b[3]]; }
+    for (let i = 1; i < STD.length; i++) if (L <= STD[i][0]) { a = STD[i - 1]; b = STD[i]; break; } const t = (L - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
+  /* ---------- 二、三、契約與減傷 ---------- */
+  const HITS = 5, PCT = 0.07, HK = 1.4;
+  const baseMit = L => L <= 100 ? 0.10 + 0.20 * (Math.max(1, L) - 1) / 99 : L <= 300 ? 0.30 + 0.20 * (L - 100) / 200 : 0.50;
+  const DMIT = [-0.05, 0, 0.10, 0.20, 0.30], DLV = [0.85, 1, 1.2, 1.5, 2];
+  const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
+  const defOf = m => 80 * m / Math.max(0.05, 1 - m);
+  const L0 = Object.assign({}, G.LVS);
+  G.LVS.hp = L => HITS * std(L)[0] * HK * (1 - baseMit(L)) / (G.EHP || 2.5);
+  G.LVS.atk = L => { const s = std(L); return PCT * s[1] / (1 - s[2]); };
+  G.LVS.def = L => defOf(baseMit(L));
+  /* ---------- 四、級距 ---------- */
+  const heroLv = () => (G.RPG && G.RPG.effLv ? G.RPG.effLv() : (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1);
+  const band = d => Math.max(-16, Math.min(16, Math.sign(d) * Math.round(Math.abs(d) / 5)));   /* 差 3～7＝1、8～12＝2…；±16 級距＝±48%（上限 50%） */
+  (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
+    G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
+        const b = band((e.lv || 1) - heroLv()), m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[di()] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+  /* ---------- 五、章節等級 ---------- */
+  const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
+  const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
+  function range(id) { if (!id) return null; let m = /^W_R(\d\d)_/.exec(id); if (m) return CH[+m[1]] || null; m = /^([GTEO])\d\d$/.exec(id); return m ? GD[m[1]] : null; }
+  const rb = () => (G.REBIRTH && G.REBIRTH.bonus()) || 0;
+  const mapLv = id => { const r = range(id); if (!r) return null; const h = (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], h)) + rb()) * DLV[di()])); };
+  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((r[1] + 5 + rb()) * DLV[di()])); };
+  function fix() { const S = G.D && G.D.scenes; if (!S) return; for (const id in S) { const d = S[id]; if (!d || d._lv2 || !range(id)) continue;
+      let base = d.lv; Object.defineProperty(d, 'lv', { configurable: true, enumerable: true, get: () => mapLv(id), set(v) { base = v; } }); Object.defineProperty(d, '_lv2', { value: 1 }); d._lvDesign = () => base; } }
+  const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };
+  (function hkb() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkb, 50); const b0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => b0().then(r => { try { fix(); } catch (e) {} return r; }); })();
+  setTimeout(() => { try { fix(); } catch (e) {} }, 1500);
+  G.BAL = { STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK };
+})();

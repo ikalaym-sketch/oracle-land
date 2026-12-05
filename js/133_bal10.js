@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 133_bal10.js
- * Version : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
+ * Version : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
+ * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.105.0  (2026-11-26)
  * 變更    : r3.105.0 新增。平衡第 10 步：經驗依等級差、自動分解。
  *           ・經驗等級差（擊殺經驗，含難度加成）：
@@ -16,7 +17,7 @@
 (function () {
   const R = G.RPG; if (!R) return;
   /* ---------- 經驗等級差 ---------- */
-  function expK(elv) { const lv = (R.d() && R.d().lv) || 1, d = (elv || 1) - lv; if (d > 0) return 1 + Math.min(0.3, d * 0.03); if (d <= -10) return Math.max(0.1, 1 - (-d - 9) * 0.1); return 1; }
+  function expK(elv) { const lv = (R.d() && R.d().lv) || 1, d = (elv || 1) - lv; if (d > 0) return 1 + Math.min(0.15, Math.round(d / 5) * 0.03);   /* r3.469.0：每 5 級一級距 +3%、上限 15% */ if (d <= -10) return Math.max(0.1, 1 - (-d - 9) * 0.1); return 1; }
   const k0 = R.onKill; R.onKill = function (e) { const k = e && !e.train ? expK(e.lv) : 1; if (k === 1) return k0.apply(this, arguments);
     const g0 = R.gainExp; R.gainExp = function (n) { return g0.call(R, Math.max(1, Math.round(n * k))); }; try { return k0.apply(this, arguments); } finally { R.gainExp = g0; } };
   /* ---------- 自動分解 ---------- */

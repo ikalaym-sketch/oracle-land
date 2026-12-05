@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * Version : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
+ * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.445.0  (2026-12-05)　一般敵人普攻預警只畫打向主角的（打夥伴、友軍、士兵、英靈的不畫）
  * 舊版    : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
  * 舊版    : r3.314.0  (2026-12-01)　妖怪第 1 批新圖（20 種＋換色）、妖怪編號表 Y001～Y100、專屬技能
@@ -56,12 +57,14 @@
   /* 呼叫端帶的等級：接近地圖等級（±10）＝以地圖為基準 → 加主角＋難度；已經 ≥ 主角＋難度−6（召喚、分裂、頭目小兵）＝已換算過 → 不再加 */
   /* r3.119.0：轉生輪次加成 rb（第二輪 +20／三 +50／四 +75／五以後 +100），加在地圖等級上，且敵人不低於主角（輕鬆／普通也適用） */
   function lvOf(lv) { const rb = (G.REBIRTH && G.REBIRTH.bonus()) || 0, m0 = (SC.def && SC.def.lv) || 1, m = m0 + rb, a = ADD[gi()] || 0, h = hlv(); if (G.TRAIN && G.TRAIN.on) return lv || m0;
+    if (G.BAL && G.BAL.chap(SC.id)) return lv || m0;   /* r3.469.0：主線、外傳地圖改用章節等級（284：底線／固定、轉生、難度倍率都已算進地圖等級），不再跟主角＋難度加等級 */
     if (lv) { if (Math.abs(lv - m0) <= 10) lv += rb; else if (lv >= h + a - 6 + rb) return lv; else lv += rb; }
     const b = lv || m; if (!on()) return rb ? Math.max(b, h) : b; return MODE.max ? Math.max(b, h) + a : b + h + a; }
   const MODE = { max: 1 };   /* r3.112.0：使用者同意改「取地圖與主角較高者＋難度」；max:0＝舊的三者相加 */
   (function hkS() { if (!G.spawnOni || !G.FOES) return setTimeout(hkS, 50); const sp0 = G.spawnOni; G.spawnOni = function (x, y, delay, lv, type, ...rest) { return sp0.call(this, x, y, delay, lvOf(lv), type, ...rest); }; })();
   (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 50); const bs0 = B.start; B.start = function (id, o) { o = Object.assign({}, o || {});
-      if (id === 'kama' && !o.lv) o.lv = 9; if (on() || (G.REBIRTH && G.REBIRTH.bonus())) o.lv = lvOf(o.lv || (SC.def.lv || 1) + 2); return bs0.call(this, id, o); }; })();
+      if (id === 'kama' && !o.lv) o.lv = 9; if (G.BAL && G.BAL.chap(SC.id)) { o.lv = G.BAL.bossLv(SC.id); return bs0.call(this, id, o); }   /* r3.469.0：主線、外傳頭目＝章固定＋5（含轉生、難度倍率） */
+      if (on() || (G.REBIRTH && G.REBIRTH.bonus())) o.lv = lvOf(o.lv || (SC.def.lv || 1) + 2); return bs0.call(this, id, o); }; })();
   /* ======================= 2. 第 1 章等級、各章敵人清單 ======================= */
   const C1 = { W_R01_03: 3, W_R01_04: 5, W_R01_07: 7 }, C1F = { W_R01_03: ['kodama', 'baketanuki', 'kogumo'], W_R01_04: ['kodama', 'hihi', 'yamauba'], W_R01_07: ['kodama', 'hihi', 'yamauba', 'akaoni'] }, c1f = (d, id) => { d.foes = (d.foes || []).filter(t => t !== 'akaoni' || id === 'W_R01_07'); for (const t of C1F[id] || []) if (!d.foes.includes(t)) d.foes.push(t); };   /* r3.225.0：第 1 章由小到大——第一張圖只有小型，赤鬼（大型）到第三張才出現 */
   const ADDF = { 2: ['bandit_archer'], 6: ['inugami'], 7: ['kageyumi'] }, ADDD = { IZUMO: ['inugami'] };
