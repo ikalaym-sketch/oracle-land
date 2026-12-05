@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
+ * Version : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
+ * 舊版    : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
  * 舊版    : r3.296.0  (2026-12-01)　頭目血條：只有一隻且同名時不再重複顯示名字
  * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示（圖集繪製）
  * 舊版    : r3.265.0  (2026-11-30)　階段鎖血 D.floor（取代各王墊十億的寫法，連鎖命中不再殘留→打不死）；頭目血條比例夾 0～1
@@ -327,7 +328,8 @@
     const fl = e.D.floor ? e.D.floor(e) : null, h0 = e.hp; let top = false; if (fl != null) { e._pad = (e._pad || 0) + 1; if (e._pad === 1) { e.hp += PAD; top = true; } }
     const st = e.st, hp = e.hp; try { dmg0(e, mult, big, fc, opt); } finally { if (fl != null && --e._pad === 0) { e.hp -= PAD; if (e.hp < fl) e.hp = fl; } }
     const d = top ? Math.max(0, h0 - e.hp) : hp - Math.max(0, e.hp);
-    if (e.D.onDamage && e.st !== 'dead' && e.D.onDamage(e, d, big)) return;
+    const hA = e.hp; if (e.D.onDamage && e.st !== 'dead' && e.D.onDamage(e, d, big)) { if (fl != null && hA <= fl && e.hp > hA) e.hp = hA; return; }
+    if (fl != null && hA <= fl && e.hp > hA) e.hp = hA;   /* r3.437.0：已經打到鎖血下限時，各王的「回血／減傷退血」不再把血補回去（金獅、雅典娜神盾、奧斯林、諾倫三女神…原本在 1 血被補回 → 打不死） */
     if (e.dizzy) { e.brk += d; }
     if (e.st === 'dead') { if (e.mv) end(e); e.st = 'dead'; e.t = 0; play(e, 'down'); return; }
     if (e.mv && e.mv.k === 'heal') { end(e); e.st = 'hurt'; e.t = 0; play(e, 'hurt'); G.UI.toast('止血藥被打斷了'); return; }

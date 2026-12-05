@@ -1,9 +1,10 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
+ * 版本    : r3.437.0  (2026-12-05)　金獅平衡：金皮減傷 50%、破綻門檻 4%、破綻 6 秒＋30%
+ * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
  * 舊版    : r3.397.0  (2026-12-04)　新增：奧林匹斯競技場（第 29、30 批）涅墨亞獅子、斯芬克斯、波呂斐摩斯、雅典娜、宙斯；O04 神殿兩位神明待機
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
- *           涅墨亞獅子：金皮減傷 75%（刀砍噴金屑）；累積重擊打出破綻（armor_break 第 5～9 格循環 4 秒，全額＋20%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
+ *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
  *           波呂斐摩斯：獨眼弱點＝每格 eye 掛點；牠彎腰（眼睛降到劍能碰到的高度）時，從正面砍中＝打中眼睛 → 遮眼踉蹌（第 4～10 格循環），受傷 +50%。
  *               牧杖橫掃、重踏衝擊環、投石（高拋，落點預警）、擒投（第 7 格抓、第 12 格拋；被打中眼睛時放開）。
@@ -47,7 +48,7 @@
     roar: { go(e, m) { toward(e); play(e, 'roar'); m.T = evT(NL, 'nl_roar', 0); m.L = NL.dur('nl_roar'); circle(e.x, e.y, kk(e) * 3.2, m.T, '240,200,120'); },
       step(e, m) { if (m.t === m.T) { const p = NL.sock(e, 'mouth') || [e.x + e.face * kk(e) * 2, e.y - kk(e) * 1.4]; NL.fxP('fx_roar_wave', p[0], p[1], { face: e.face, k: 1.3 }); SC.shake = 7;
           if (inCircle(e.x, e.y, kk(e) * 3.2)) { hit(e, 0.7); if (G.knockHero) G.knockHero(e.x, e.y, 2.4); } } return m.t >= m.L; } },
-    brk: { go(e, m) { play(e, 'armor_break'); const c = NL.CL('nl_armor_break'), lr = c.loop_range || [4, 8]; m.a0 = msTo(c, lr[0]); m.a1 = msTo(c, lr[1] + 1); m.L = S(4); e.enc.v.broken = 1; G.UI.toast('金皮失去光澤了——全力進攻！'); SC.shake = 6; },
+    brk: { go(e, m) { play(e, 'armor_break'); const c = NL.CL('nl_armor_break'), lr = c.loop_range || [4, 8]; m.a0 = msTo(c, lr[0]); m.a1 = msTo(c, lr[1] + 1); m.L = S(6); e.enc.v.broken = 1; G.UI.toast('金皮失去光澤了——全力進攻！'); SC.shake = 6; },
       step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(NL.CL('nl_armor_break')) - m.a1) / TK); } if (m.t >= m.E) { begin(e, 'rst'); } return false; } },
     rst: { go(e, m) { play(e, 'armor_restore'); m.L = NL.dur('nl_armor_restore'); e.enc.v.broken = 0; e.enc.v.poise = 0; }, step(e, m) { return m.t >= m.L; } },
     intro: intro(NL, 'entrance'), die: dieMove(NL) };
@@ -57,10 +58,10 @@
       if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e);
       const kx = pick(d < k * 3 ? ['claw', 'claw', 'roar'] : ['pounce', 'pounce', 'claw']); begin(e, kx); enc.cd = S(rndA(0.8, 1.3)); },
     drawUnder() { NL.fxDraw(true); }, drawOver() { NL.fxDraw(false); }, drawSelf(e) { return !!NL.drawBody(e, 1.0); },
-    onDamage(e, d) { const v = e.enc.v; if (v.broken) { e.hp = Math.max(1, e.hp - d * 0.2); return false; }
-      e.hp = Math.min(e.hpMax, e.hp + d * 0.75); v.poise = (v.poise || 0) + d; if (G.t - (v.spk || 0) > 8) { v.spk = G.t; const p = NL.sock(e, 'hide') || [e.x, e.y - kk(e)]; NL.fxP('fx_hide_spark', p[0], p[1], { k: 0.9 }); }
+    onDamage(e, d) { const v = e.enc.v; if (v.broken) { e.hp = Math.max(1, e.hp - d * 0.3); return false; }
+      e.hp = Math.min(e.hpMax, e.hp + d * 0.5);   /* r3.437.0：金皮 75% → 50%、破綻 4 → 6 秒、破綻追加 20% → 30%、破綻門檻 7% → 4%（原本打很久像一直補血） */ v.poise = (v.poise || 0) + d; if (G.t - (v.spk || 0) > 8) { v.spk = G.t; const p = NL.sock(e, 'hide') || [e.x, e.y - kk(e)]; NL.fxP('fx_hide_spark', p[0], p[1], { k: 0.9 }); }
       if (!v.tip) { v.tip = 1; G.UI.toast('金色的毛皮刀槍不入——連續砍出破綻'); }
-      if (v.poise >= e.hpMax * 0.07 && !(e.mv && /^(brk|rst|intro|die)$/.test(e.mv.k))) { if (e.mv) end(e); begin(e, 'brk'); } return false; },
+      if (v.poise >= e.hpMax * 0.04 && !(e.mv && /^(brk|rst|intro|die)$/.test(e.mv.k))) { if (e.mv) end(e); begin(e, 'brk'); } return false; },
     init(enc) { const e = enc.units[0]; enc.name = '刀槍不入的金獅　涅墨亞獅子'; e.face = 1; e.vh = 200; enc.v = { t: 0, prj: [], poise: 0 }; } }));
 
   /* ============================ 斯芬克斯 ============================ */
