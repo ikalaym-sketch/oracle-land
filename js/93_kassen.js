@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.444.0  (2026-12-05)　士兵不再原地微動（站位間距＞互推距離、待機時互推放寬、拿掉每 5 秒亂飄）；接敵改直接朝目標並在目標四周分站位；同一敵人被很多人打時改找別的
+ * Version : r3.445.0  (2026-12-05)　敵方大筒的落點預警只在瞄主角（或主角在落點附近）時畫
+ * 舊版    : r3.444.0  (2026-12-05)　士兵不再原地微動（站位間距＞互推距離、待機時互推放寬、拿掉每 5 秒亂飄）；接敵改直接朝目標並在目標四周分站位；同一敵人被很多人打時改找別的
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.346.0  (2026-12-01)　合戰拒馬連牆：點起點、點終點拉成一道牆（橫／直，100px 格吸附，可從任何端點接續），端點／轉角／T 字自動補樁；新拒馬圖（橫、直、損壞、接合柱、殘骸）；整條修理／整條強化；全場上限 80 段；拒馬取消轉向
@@ -375,7 +376,7 @@
     else if (e.wo === 'cart') { const dx = B.x - e.x, dy = B.y - e.y, d = Math.hypot(dx, dy); e.face = Math.sign(dx) || 1; if (d > 260) { e.x += dx / d * 0.38; e.y += dy / d * 0.38; e.mv = 1; } else e.mv = 0;
       for (const q of G.E) if (q.cart === e && q.st === 'walk' && !(q.kt && q.kt === null)) { /* 鐵砲兵跟在車後 */ if (d > 260 && Math.hypot(q.x - e.x, q.y - e.y) > 50) { q.x += (e.x - e.face * 55 - q.x) * 0.08; q.y += (e.y + (q.y > e.y ? 18 : -18) - q.y) * 0.08; } } }
     else if (e.wo === 'ecannon') { e.face = -1; if ((e.fT = (e.fT || 200) - 1) <= 0) { e.fT = 360 - c.diff * 40; const inR = o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 700, L = [H].concat(c.units.filter(u => u.hp > 0), c.st.filter(b => b.hp > 0)).filter(inR); if (!L.length) { e.fT = 60; return; } const t = inR(H) && Math.random() < 0.55 ? H : rnd(L);   /* r3.301.0：射程 700 */
-        const tx = t.x + R(-30, 30), ty = t.y + R(-12, 12); c.fx.push({ k: 'warn', x: tx, y: ty, t: 0, life: 75, done: () => blast(c, tx, ty, e) }); VX.s2('fx_muzzle_big', { x: e.x - 50, y: e.y - 30, k: 0.9, life: 16 }); } } }
+        const tx = t.x + R(-30, 30), ty = t.y + R(-12, 12); c.fx.push({ k: 'warn', x: tx, y: ty, t: 0, life: 75, hide: t !== H, done: () => blast(c, tx, ty, e) }); VX.s2('fx_muzzle_big', { x: e.x - 50, y: e.y - 30, k: 0.9, life: 16 }); } } }
   function blast(c, x, y, src) { VX.s2('fx_blast', { x, y, k: 1.4, life: 30 }); SC.shake = Math.max(SC.shake || 0, 2); const r = 75;
     if (Math.hypot(H.x - x, (H.y - y) * 1.5) < r) G.hurtHero(refAtk(c) * 2.2, x);
     for (const u of c.units) if (u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.5) < r) hurtUnit(u, refAtk(c) * 3);
@@ -617,7 +618,7 @@
     for (const b of c.bags) { if (!b.it) { VX.draw2(ctx, 'war_rice', 0, b.x, b.y, 0.55); continue; } const I = ITEM[b.it], s = S(b.y), y = b.y - 12 * s - Math.sin(G.t * 0.08 + b.x) * 3;   // 合戰道具：發光的令牌
       ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, 12 * s, 4 * s, 0, 0, 6.283); ctx.fill(); ctx.shadowColor = I.col; ctx.shadowBlur = 10; ctx.fillStyle = 'rgba(30,20,16,.9)'; ctx.beginPath(); ctx.arc(b.x, y, 11 * s, 0, 6.283); ctx.fill();
       ctx.strokeStyle = I.col; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); ctx.font = `900 ${12 * s}px ${G.FONT_S}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = I.col; ctx.fillText(I.c, b.x, y + 1); }
-    for (const f of c.fx) if (f.draw && f.t >= 0) f.draw(f); else if (f.k === 'warn' && f.t >= 0) { const p = f.t / f.life; VX.draw2(ctx, 'fx_warn_circle', 0, f.x, f.y, 0.62 * (0.6 + 0.4 * p), { sy: 0.4, a: f.ours ? 0.35 : 0.75 }); }
+    for (const f of c.fx) if (f.draw && f.t >= 0) f.draw(f); else if (f.k === 'warn' && f.t >= 0 && !(f.hide && Math.hypot(H.x - f.x, (H.y - f.y) * 1.4) > 170)) { const p = f.t / f.life; VX.draw2(ctx, 'fx_warn_circle', 0, f.x, f.y, 0.62 * (0.6 + 0.4 * p), { sy: 0.4, a: f.ours ? 0.35 : 0.75 }); }
     if (c.M.gate) { const b = baseObj(c), r = c.bhp / c.bhpMax; const fi = r <= 0 ? 2 : r < 0.4 ? 1 : r < 0.75 ? 0 : -1; if (fi >= 0) { const q = fr2('x2_war', 'war_gate_dmg', fi); if (q) { const [u, f] = q; ctx.drawImage(u.imgs[f[7] || 0], f[0], f[1], f[2], f[3], 1148, 104, 136, 118); } } } }
   const MASK = {};
   function bMask(c) { if (MASK[c.id]) return MASK[c.id]; const d = SC.def, q = 12, cv = document.createElement('canvas'); cv.width = Math.ceil(d.w / q); cv.height = Math.ceil(d.h / q); const g = cv.getContext('2d'); g.fillStyle = 'rgba(110,235,110,.55)';

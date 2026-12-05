@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
+ * Version : r3.445.0  (2026-12-05)　一般敵人普攻預警只畫打向主角的（打夥伴、友軍、士兵、英靈的不畫）
+ * 舊版    : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
  * 舊版    : r3.314.0  (2026-12-01)　妖怪第 1 批新圖（20 種＋換色）、妖怪編號表 Y001～Y100、專屬技能
  * 舊版    : r3.295.0  (2026-12-01)　緩速不再只讓走路減半：改由 197_slow 整體放慢（移動＋出招），這裡的走路 ×0.5 拿掉
  * 舊版    : r3.289.0  (2026-12-01)　妖怪要先發現主角（6 個身高內／被打到）才追；突進招要追 1.5 秒後、每 0.5 秒 35% 才出、全場同時 1 隻；突進速度改主角跑速 ×0.8（撲擊原本 12 格衝完）、移動改逐格走（不再瞬間跳回路線）；進圖 1.5 秒不出招；被嘲諷時招式與法球改打夥伴
@@ -77,8 +78,8 @@
       return en0(id); }; })();
   /* ======================= 3. 預警（頭目同款） ======================= */
   const W = [], ORB = [], RED = '230,60,40', MAG = '170,90,255', HEV = '255,150,40';
-  const lane = (e, x0, y0, x1, y1, w, life, col) => { const t = { k: 'lane', e, x0, y0, x1, y1, w, t: 0, life, col: col || RED }; W.push(t); return t; };
-  const circ = (e, x, y, r, life, col) => { const t = { k: 'circle', e, x, y, r, t: 0, life, col: col || RED }; W.push(t); return t; };
+  const lane = (e, x0, y0, x1, y1, w, life, col) => { const t = { k: 'lane', e, x0, y0, x1, y1, w, t: 0, life, col: col || RED, hid: H !== G.H }; W.push(t); return t; };   /* hid：這招瞄的不是主角（夥伴）→ 不畫 */
+  const circ = (e, x, y, r, life, col) => { const t = { k: 'circle', e, x, y, r, t: 0, life, col: col || RED, hid: H !== G.H }; W.push(t); return t; };
   function art(u, n, fi, col, x, y, sx, sy, rot, a) { const T = G.BOSS && G.BOSS.tinted; if (!T) return; const [c, fr] = T(u, n, fi, col), ctx = G.ctx; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(c, -fr[4], -fr[5]); ctx.restore(); }
   function drawWarn(t, u) { const ctx = G.ctx, q = Math.min(1, t.t / t.life), pul = (0.3 + 0.5 * Math.max(0, (q - 0.65) / 0.35)) * (0.85 + 0.15 * Math.sin(t.t * 0.35));   /* r3.145.0：預警調淡，出手前 35% 才變亮 */
     if (t.k === 'lane') { const ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), L = Math.hypot(t.x1 - t.x0, t.y1 - t.y0), bh = t.w * 0.6;
@@ -95,7 +96,7 @@
     const g = ctx.createRadialGradient(x, y, R * 0.15, x, y, R); g.addColorStop(0, `rgba(255,96,56,${a})`); g.addColorStop(0.6, `rgba(230,50,36,${a * 0.55})`); g.addColorStop(1, 'rgba(230,50,36,0)'); ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R * 0.8, R, 0, 0, 6.283); ctx.fill(); ctx.restore();
     const late = t.life > 18 && t.t >= t.life - 10; if ((!t._g1 || (late && !t._g2)) && G.KF && G.KF.use) { if (late) t._g2 = 1; t._g1 = 1; try { G.KF.use('ember', () => G.KF.glint(e.x + e.face * k * 0.3, e.y, 0.8 * Math.min(1.8, e.ratio || 1), late ? 0.5 : 0.34, late ? 10 : 12)); } catch (x2) {} } }
   function drawAll(u) { const ctx = G.ctx, GP = {};
-    for (const t of W) { if (t.basic) { halo(t); continue; } const q = Math.min(1, t.t / t.life); t._vis = 0; const t0 = Math.min(t.life * SHOW, Math.max(0, t.life - 34)); if (t.t < t0) continue; const vis = Math.min(1, (t.t - t0 + 1) / 4),   /* r3.213.0：預警提早出現（起手 20% 後就畫，且至少留約 0.55 秒可見）——上一版出手前 45% 才出現，短招只剩 0.25 秒，來不及反應 */ fin = t.life - t.t <= 5; t._vis = vis;
+    for (const t of W) { if (t.hid) { t._vis = 0; continue; } if (t.basic) { halo(t); continue; } const q = Math.min(1, t.t / t.life); t._vis = 0; const t0 = Math.min(t.life * SHOW, Math.max(0, t.life - 34)); if (t.t < t0) continue; const vis = Math.min(1, (t.t - t0 + 1) / 4),   /* r3.213.0：預警提早出現（起手 20% 後就畫，且至少留約 0.55 秒可見）——上一版出手前 45% 才出現，短招只剩 0.25 秒，來不及反應 */ fin = t.life - t.t <= 5; t._vis = vis;
       /* r3.359.0：底色交給 221（同色合成一塊、WebGL 時畫在腳下）＋由內往外的進度層 */
       const WF = G.WARNFX, ab = vis * (fin ? 0.2 : u ? 0.06 : 0.12), pq = WF ? WF.prog(q) : q, ap = vis * (fin ? 0.3 : 0.14);
       if (WF) { if (t.k === 'lane') { WF.lane(t.col, 0, ab, t.x0, t.y0, t.x1, t.y1, t.w * 0.3); WF.lane(t.col, 1, ap, t.x0, t.y0, t.x0 + (t.x1 - t.x0) * pq, t.y0 + (t.y1 - t.y0) * pq, t.w * 0.3); }
@@ -304,11 +305,13 @@
       if (e._fc === 'spirit' && kite(e)) return;
       const r = os0(e);
       /* 原本近戰／遠程單發：開始出手時補上頭目同款預警 */
-      if (e.st === 'atk' && !e.mv && e.t <= 1 && e._wk !== e.atkMs + '@' + e._fireT) { e._wk = e.atkMs + '@' + e._fireT; const s = S(e.y), k = HH() * s;
+      if (e.st === 'atk' && !e.mv && e.t <= 1 && e._wk !== e.atkMs + '@' + e._fireT && aimHero(e)) { e._wk = e.atkMs + '@' + e._fireT; const s = S(e.y), k = HH() * s;
         if (e._fc === 'ranged') lane(e, e.x, e.y, H.x, H.y, k * 0.22, 26).basic = 1;
         else { const rr = e.ratio / 1.38, bx = G.bodyX ? G.bodyX(e) : 0, reach = Math.max(54, 104 * Math.min(rr, 1.05)) + bx; circ(e, e.x + e.face * reach * 0.5, e.y, Math.max(k * 0.35, reach * 0.5), Math.max(10, Math.round(e.atkMs * 0.48 / TK))).basic = 1; } }
       if (e.st !== 'atk') e._wk = null;
       return r; } })();
+  /* r3.445.0：這一下是不是打主角（合戰：e.kt 有目標且不是主角＝打士兵／建築／本陣；一般：夥伴系統挑的目標不是主角） */
+  function aimHero(e) { if ((e.kz || e._rg) && e.kt && !e.kt.hero) return false; if (H !== G.H) return false; const T = e.tgO; if (T && T !== G.H && e.tgT > 0 && T.st !== 'down') return false; return true; }   /* H＝這一步的目標（290 tgt） */
   /* ---------- 每格：預警計時、法球 ---------- */
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 50); const hs0 = G.heroStep; G.heroStep = function () {
       for (let i = W.length - 1; i >= 0; i--) { const t = W[i]; t.t++; if (t.t >= t.life || (t.e && (t.e.st === 'dead' || !(t.e.hp > 0) || (t.basic && t.e.st !== 'atk')))) W.splice(i, 1); }

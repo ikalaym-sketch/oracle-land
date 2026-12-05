@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.421.0  (2026-12-01)　大型妖怪畫面拉到 1.45、巨型 1.75（照舊體型分級，受擊範圍不變）；野太刀／薙刀／長槍／和弓／火槍跑步與空中格放大到跟打刀同比例
+ * Version : r3.445.0  (2026-12-05)　合戰中一般妖怪受擊不畫白閃剪影（頭目、菁英照畫；減負）
+ * 舊版    : r3.421.0  (2026-12-01)　大型妖怪畫面拉到 1.45、巨型 1.75（照舊體型分級，受擊範圍不變）；野太刀／薙刀／長槍／和弓／火槍跑步與空中格放大到跟打刀同比例
  * 舊版    : r3.420.0  (2026-12-01)　一般妖怪畫面放大 ×1.1（受擊範圍不變、頭目不套用），血條跟著上移
  * 舊版    : r3.416.0  (2026-12-01)　主角新圖照比對頁設定：高 ×1.18、寬 ×1.30；跑步步幅加大、跑步動作放慢 1.25 倍
  * 舊版    : r3.402.0  (2026-12-01)　技能鍵：沒學會／沒設定的招式、技、奧義鍵隱藏且點不到，不再跳提示
@@ -414,7 +415,7 @@ G.ONI_RATIO = 1.38;
     const sc = sc0 * (rec.k || 1);
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;   /* r3.170.0：給受擊染色用（162_fx3） */
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
-    if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
+    if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }
     if (!e._nobar) G.oniBar(e);   /* r3.315.0：血條抽成函式（206 受擊後仰時血條不跟著歪） */
     if (!G.FOEAI && e.st === 'atk' && e.t * TK < e.atkMs * 0.48) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.6), rr = e.ratio / 1.38, bx = G.bodyX(e); { const wx = e.x + e.face * 30, rx = 40 * (e.ratio || 1); ctx.save(); ctx.translate(wx, e.y); ctx.scale(1, 0.32); const gw = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); gw.addColorStop(0, `rgba(255,90,60,0)`); gw.addColorStop(0.75, `rgba(255,90,60,${a * 0.7})`); gw.addColorStop(1, `rgba(255,90,60,0)`); ctx.fillStyle = gw; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   /* r3.196.0：舊版預警改無外框的紅色柔光 */ ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x + e.face * (56 * Math.min(rr, 1.05) * s + bx), e.y, Math.max(24, 46 * rr) * s, 14 * s, 0, 0, 6.283); ctx.stroke(); }
