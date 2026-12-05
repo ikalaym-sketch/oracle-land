@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/283_ch1_intro.js
- * 版本    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
+ * 版本    : r3.501.0  (2026-12-06)　城裡還沒談完：往神社的出口走不過去、不切圖，蒼真說「時間還早，多找幾個熟人聊聊」並列出還沒談的人
+ * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.464.0  (2026-12-05)　新增：第一章開頭（世界背景字幕＋兩岸城歸來＋回神社過夜）
  * 說明    : 新遊戲的流程改成：
  *           1. 黑底字幕（點一下換下一句）：神諭與結界的由來、人妖大體和睦、最近各地妖怪狂暴、一位武士結束修行回到兩岸城。
@@ -80,5 +81,18 @@
     else clearTalkers();
     return r; };
   setInterval(() => { try { if (G.mode === 'play' && SC.id === 'hub_city' && active() && !F().introCity) cityStep(); } catch (x) {} }, 100);
+  /* r3.501.0：城裡還沒談完 → 往神社的出口走不過去（不切圖），蒼真自己說一句；記住上一個安全位置推回去 */
+  let safe = null, sayT = 0;
+  const inPortal = p => { const h = G.H; if (p.rect) { const [x0, y0, x1, y1] = p.rect; return h.x >= x0 - 30 && h.x <= x1 + 30 && h.y >= y0 - 30 && h.y <= y1 + 30; }
+    const [[lx, ya], [, yb]] = p.line, inY = h.y >= Math.min(ya, yb) - 20 && h.y <= Math.max(ya, yb) + 20; return inY && (p.id === 'west' ? h.x < lx + 40 : h.x > lx - 40); };
+  const cp0 = SC.checkPortals.bind(SC);
+  SC.checkPortals = function () {
+    if (!this.trans && this.id === 'hub_city' && active() && !F().introCity && this.def) { const p = (this.def.portals || []).find(q => q.to === 'hub_shrine');
+      if (p && inPortal(p)) { if (safe) { G.H.x = safe[0]; G.H.y = safe[1]; } else G.H.x += p.id === 'west' ? 24 : -24;
+        if (!G.DLG.active() && Date.now() - sayT > 6000) { sayT = Date.now(); const left = TALK.filter(t => !F()['introT' + t.k]).map(t => t.name.replace(/^.*・/, ''));
+          G.DLG.start([say('soma', '……時間還早。難得回來，多找幾個熟人聊聊吧。'), say('soma', '（還沒打過招呼：' + left.join('、') + '）')]); }
+        return; }
+      safe = [G.H.x, G.H.y]; }
+    return cp0(); };
   G.INTRO = { active, subStart, TALK, sub: () => SUB };
 })();

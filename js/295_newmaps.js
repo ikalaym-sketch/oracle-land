@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/295_newmaps.js
- * 版本    : r3.500.0  (2026-12-06)　新增：兩岸城・河岸町（T_kawagishi）、雪見社跡（T_yukimi，道摩三百年的居所）
+ * 版本    : r3.501.0  (2026-12-06)　開場（城裡還沒談完）河岸町先不開
+ * 舊版    : r3.500.0  (2026-12-06)　新增：兩岸城・河岸町（T_kawagishi）、雪見社跡（T_yukimi，道摩三百年的居所）
  * 說明    : 【河岸町】舊版兩岸城圖。兩岸城城南直接走過去（左上道路進出）；兩岸城淪陷到奪回之間封路（城南照舊是路線告示）。
  *             支線完成後的城裡居民（after2）、各章兩岸城支線委託人搬到這裡；商店、主線人物留在兩岸城。
  *           【雪見社跡】舊版神社圖，在妖怪村東邊，修煉場在它的東邊。
@@ -19,7 +20,7 @@
   const Q = G.QST, SC = G.SC, F = () => G.SAVE.data.flags, DN = id => !!(Q && Q.isDone(id)), act = fn => ({ do: fn });
   const say = (who, text) => ({ who, text }), nar = t => say('', t), 蒼 = t => say('soma', t), 雪 = t => say('xue', t), 白 = t => say('shiro', t), 長 = t => say('tengu_elder', t);
   const KA = 'T_kawagishi', YK = 'T_yukimi';
-  const kawaOpen = () => !(DN('hw1') && !DN('hw8'));
+  const kawaOpen = () => !(DN('hw1') && !DN('hw8')) && !(G.INTRO && G.INTRO.active && G.INTRO.active() && !F().introCity);   /* r3.501.0：開場城裡還沒談完前不開 */
   const fog = () => !!F().yk_fog;
   G.KAWA = { open: () => !!(G.D.scenes[KA] && kawaOpen()) };
 
