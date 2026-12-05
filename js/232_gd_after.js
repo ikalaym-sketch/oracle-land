@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 版本    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
+ * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
  * 舊版    : r3.475.0  (2026-12-05)　雷神鐵手套：落雷改看連擊數第 4 下起（普攻只有 3 段，原本永遠不觸發）
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
@@ -202,5 +203,5 @@
       for (const [id, x, y, label, ok, run] of L) { const has = HB.marks.some(m => m.id === id); if (!ok()) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
         const p = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]; HB.marks.push({ id, x: p[0], y: p[1], label, kind: 'talk', main: false, run }); } } catch (x) {} }, 1000);
 
-  G.GDSHOP = { GD, give, coin, shop, odinTalk, trial, NORN };
+  G.GDSHOP = { GD, give, coin, shop, odinTalk, trial, NORN, buy, unlocked, SETS };
 })();

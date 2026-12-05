@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/262_skin3.js
- * 版本    : r3.429.0  (2026-12-05)　新增外觀「父親的威光」（吸血鬼獵人，亞瑟兌換，獵魔徽章 30）；阿魯卡多之劍、閃爍的金戒指圖示
+ * 版本    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
+ * 舊版    : r3.429.0  (2026-12-05)　新增外觀「父親的威光」（吸血鬼獵人，亞瑟兌換，獵魔徽章 30）；阿魯卡多之劍、閃爍的金戒指圖示
  * 舊版    : r3.424.0  (2026-12-05)　新增：外觀「北歐符文劍戰士」（芙蕾雅商店，英靈之證）、「雅典娜的祝福」（雅典娜兌換，神諭石）
  * 說明    : ・圖集 a/p/sk_norse、sk_hoplite（標準 32 段：含 cast_1h 弓槍射擊、cast_2h 奧義）；尺寸與主角新圖相同（高 ×1.18、寬 ×1.30）。
  *           ・解鎖：買下外觀＝flags.sk_norse／sk_hoplite；測試「全部解鎖」也開。買完可以直接換上；之後在 角色 › 職業 清單切換。
@@ -26,6 +27,7 @@
       : [say('雅典娜', '這是我年輕時，給第一位英雄的祝福。'), say('雅典娜', '……現在，給你。')];
     G.DLG.start(line.concat([{ choice: [{ label: '現在換上', then: [{ do: () => { if (G.LEON && G.LEON.on && G.LEON.on() && G.LEON.setOn) G.LEON.setOn(0); G.GROW.setSkin(id); } }] }, { label: '之後再換（角色 › 職業）', then: [] }] }]));
     G.UI.banner('獲得外觀　' + s.n, '角色 › 職業 清單可以切換'); }
+  G.SKIN3X = { SK, has, buy };   /* r3.484.0：兌換店頁（289）用 */
   const opt = (id, back) => ({ label: '外觀：' + SK[id].n + (has(id) ? '（已擁有）' : '　' + SK[id].cost), then: [{ do: () => { if (has(id)) { G.UI.toast('已經擁有了'); return back && back(); }
     G.DLG.start([{ who: '', text: '（' + SK[id].desc + '）' }, { choice: [{ label: '交換（' + SK[id].cost + '）', then: [{ do: () => buy(id, back) }] }, { label: '再看看', then: [{ do: back }] }] }]); } }] });
   const ds0 = G.DLG.start; G.DLG.start = function (list, done) { try { const L0 = Array.isArray(list) && list[0], ch = Array.isArray(list) && list[1] && list[1].choice;

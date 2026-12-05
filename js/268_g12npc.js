@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/268_g12npc.js
- * 版本    : r3.440.0  (2026-12-05)　新增：世界樹丘陵改由人物帶路
+ * 版本    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
+ * 舊版    : r3.440.0  (2026-12-05)　新增：世界樹丘陵改由人物帶路
  * 說明    : ・英靈合戰開戰：地上的「英靈營地：開戰」光圈 → 改成英靈隊長本人站在那裡（RAGNAROK_PLAN 第 4 段的英靈隊長），跟他說話開戰。
  *           ・三扇門（芬里爾／耶夢加得／赫爾）：拱門與傳點全部拿掉 → 詩蔻蒂站在原本三扇門中間，跟她說話選要去哪一扇。
  *             外傳「三扇門」任務開放後（gd_m9 完成）才能選；打過的標「已平定」，可以再去。
@@ -26,7 +27,7 @@
   /* 記號＋人物 */
   const SK = { x: 982, y: 560 }; let skP = null;
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.id !== 'G12' || SC.trans) { skP = null; return; }
-      const busy = war() || (G.GDROAM && G.GDROAM.busy && G.GDROAM.busy('G12')) || !F().gd_truth, has = HB.marks.find(m => m.id === 'g12sku');
+      const busy = war() || (G.GDROAM && G.GDROAM.busy && G.GDROAM.busy('G12')) || !F().gd_truth || F().gd_end || (done('gd_m10a') && done('gd_m10b') && done('gd_m10c')), has = HB.marks.find(m => m.id === 'g12sku');   /* r3.484.0：三扇門都平定／北歐主線結束後，傳送的詩蔻蒂不再出現 */
       if (busy) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'g12sku'); skP = null; }
       else if (!has) { const p = (SC.snap && SC.snap(SK.x, SK.y, 'walk', 160)) || [SK.x, SK.y]; skP = p; HB.marks.push({ id: 'g12sku', x: p[0], y: p[1], label: '詩蔻蒂', kind: 'talk', main: false, lh: 1.25, run: skuldTalk }); }
       const rw = HB.marks.find(m => m.id === 'rgwar'); if (rw && !rw._cap) { rw._cap = 1; rw.label = '英靈隊長'; rw.kind = 'talk'; rw.lh = 1.3; }   /* 開戰：地上的光圈改成英靈隊長 */
