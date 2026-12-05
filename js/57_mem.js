@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 57_mem.js
- * Version : r3.452.0  (2026-12-01)　所有地圖自動登記：記下每張圖畫過的頭目／劇情美術圖集，進圖先載、回收跳過
+ * Version : r3.455.0  (2026-12-01)　地圖→圖集清單（215 張地圖，測試程式逐張跑出）：進圖、走近出口先載，回收跳過
+ * 舊版    : r3.452.0  (2026-12-01)　所有地圖自動登記：記下每張圖畫過的頭目／劇情美術圖集，進圖先載、回收跳過
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.271.0  (2026-11-30)　小雪的圖集不回收（被回收後先畫舊立繪，畫面上像忽然變小）
@@ -24,7 +25,9 @@
   const learn = u => { const id = G.SC.id; if (!id || u._us === id || !/^b_/.test(u.key || '')) return; u._us = id; const L = USE[id] || (USE[id] = []); if (!L.includes(u.key)) { L.push(u.key); if (L.length > 12) L.shift(); dirty = 1; } };
   const d0 = A.draw; A.draw = function (u, ...r) { u = fresh(u); if (!u) return; u.lu = now(); learn(u); return d0.call(A, u, ...r); };
   /* r3.451.0：場景必備圖集登記——pin(fn)：fn() 回傳這張圖現在一定要有的圖集；回收時跳過，進場時先載 */
-  const PINS = []; const pinned = () => { const s = new Set(USE[G.SC.id] || []); for (const f of PINS) { try { for (const k of f() || []) s.add(k); } catch (x) {} } return s; };
+  /* r3.455.0：地圖→圖集清單（a/scene_assets.json，測試程式逐張地圖跑一遍產生；含人物、物件、妖怪、頭目）。進圖先載、回收跳過 */
+  let MAN = {}; fetch('a/scene_assets.json?v=' + G.VER).then(r => r.ok ? r.json() : {}).then(j => { MAN = j || {}; }).catch(() => {});
+  const PINS = []; const pinned = (id) => { id = id || G.SC.id; const s = new Set((USE[id] || []).concat(MAN[id] || [])); if (id === G.SC.id) for (const f of PINS) { try { for (const k of f() || []) s.add(k); } catch (x) {} } return s; };
   const l0 = A.load; A.load = function (key, ...r) { const p = l0.call(A, key, ...r); Promise.resolve(p).then(u => { if (u) u.lu = now(); }, () => 0); return p; };
   const px = u => (u.imgs || []).reduce((s, im) => s + (im ? (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) : 0), 0);
   function trim() { const U = A.U, cur = 'w_' + G.WPN.curId(), t = now(); let tot = 0; for (const k in U) tot += px(U[k]); if (tot < BUDGET) return 0;
@@ -34,5 +37,5 @@
     return n; }
   G.MEM = { trim, fresh, pin: f => PINS.push(f), pinned, total: () => { let s = 0; for (const k in A.U) s += px(A.U[k]); return s; } };
   const en0 = G.STORY.onEnter.bind(G.STORY);
-  G.STORY.onEnter = function (id) { enterT = now(); if (dirty) { dirty = 0; try { localStorage.setItem(LK, JSON.stringify(USE)); } catch (x) {} } en0(id); for (const k of pinned()) if (!A.U[k]) Promise.resolve(A.load(k)).catch(() => {}); G.STORY.later(90, trim); };   // 換場 1.5 秒後（新圖已開始載入）再回收
+  G.STORY.onEnter = function (id) { enterT = now(); if (dirty) { dirty = 0; try { localStorage.setItem(LK, JSON.stringify(USE)); } catch (x) {} } en0(id); for (const k of pinned()) if (!A.U[k]) Promise.resolve(A.load(k)).catch(() => {}); else if (G.GLR && G.GLR.warm) A.U[k].imgs.forEach(G.GLR.warm); G.STORY.later(90, trim); };   // 換場 1.5 秒後（新圖已開始載入）再回收
 })();
