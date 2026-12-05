@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/267_gdnpc.js
- * 版本    : r3.442.0  (2026-12-05)　渡船改由渡船夫對話（河岸荒村棧橋、兩岸城渡口）
+ * 版本    : r3.443.0  (2026-12-05)　奧丁的「諸神黃昏的回憶」收進奧丁對話
+ * 舊版    : r3.442.0  (2026-12-05)　渡船改由渡船夫對話（河岸荒村棧橋、兩岸城渡口）
  * 舊版    : r3.441.0  (2026-12-05)　拿掉程式畫的吊橋（改用美術的橋面疊圖，見 269）
  * 舊版    : r3.438.0  (2026-12-05)　港口字牌收進船長／與力／伊莎貝拉的對話；同一人兩個任務記號合在一起
  * 舊版    : r3.435.0  (2026-12-05)　同一人同時有任務版與居民版時，居民版先收起
@@ -43,9 +44,10 @@
   /* r3.438.0：港口的選項收進人物對話（地上不再放「船長・回兩岸城」「船長・出航」「伊莎貝拉的船・出航」「港口的近況」四個字牌）
    *   G06：船長＝回兩岸城／對馬、壹岐／伊莎貝拉的船；與力＝港口的近況。E02：伊莎貝拉＝她的船。 */
   const MERGE = { G06: [{ who: 'n_gd_captain', name: '船長', ids: ['gdback', 'tstrip', 'vptrip'], hi: '要去哪裡？船隨時可以開。' }, { who: 'n_gd_magistrate', name: '與力', ids: ['gdport'], hi: '港口最近……說來話長。' }],
-    E02: [{ who: 'n_ep_isabella', name: '伊莎貝拉', ids: ['vptrip'], hi: '要出海嗎？', mark: 'vpres_n_ep_isabella' }] };
+    E02: [{ who: 'n_ep_isabella', name: '伊莎貝拉', ids: ['vptrip'], hi: '要出海嗎？', mark: 'vpres_n_ep_isabella' }],
+    G11: [{ who: '', name: '奧丁', ids: ['rgmem'], hi: '……來了啊。', mark: 'gdodin' }] };
   const HID = -9999;
-  const LBL = { tstrip: '往對馬・壹岐', vptrip: '搭伊莎貝拉的船', gdport: '問港口的近況' }; function strip(l, id) { if (id === 'gdback') return SC.id === 'hub_city' ? '往河岸荒村' : SC.id === 'G01' ? '回兩岸城' : String(l || ''); return (SC.id === 'G06' && LBL[id]) || (id === 'vptrip' ? '出海' : String(l || '').replace(/^(船長|伊莎貝拉)・/, '')); }
+  const LBL = { tstrip: '往對馬・壹岐', vptrip: '搭伊莎貝拉的船', gdport: '問港口的近況', rgmem: '諸神黃昏的回憶' }; function strip(l, id) { if (id === 'gdback') return SC.id === 'hub_city' ? '往河岸荒村' : SC.id === 'G01' ? '回兩岸城' : String(l || ''); return ((SC.id === 'G06' || id === 'rgmem') && LBL[id]) || (id === 'vptrip' ? '出海' : String(l || '').replace(/^(船長|伊莎貝拉)・/, '')); }
   function talkMenu(cfg, ms, talk0) { const opts = []; for (const m of ms) { if (m.id === 'gdback' && (SC.id === 'G01' || SC.id === 'hub_city')) opts.push({ label: strip(m.label, m.id), then: [{ do: () => { SC.trans = { t: 0, to: SC.id === 'G01' ? 'hub_city' : 'G01', at: null }; } }] }); else if (m.id === 'gdback' && SC.id === 'G06') opts.push({ label: '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to: 'hub_city', at: null }; } }] }); else opts.push({ label: strip(m.label, m.id), then: [{ do: () => m.run && m.run() }] }); }
     if (talk0) opts.unshift({ label: '聊聊', then: [{ do: talk0 }] }); opts.push({ label: '離開', then: [] }); G.DLG.start([{ who: cfg.name, text: cfg.hi }, { choice: opts }]); }
   setInterval(() => { try { const L = MERGE[SC.id], HB = G.HUB; if (!L || !HB || !HB.marks || SC.trans) return;

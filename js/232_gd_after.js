@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
+ * 版本    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
+ * 舊版    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
  * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
  * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
@@ -174,7 +175,7 @@
   const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1]];
   (function hkO() { const O = G.OCC, A = G.ANIM; if (!O || !O.add || !A) return setTimeout(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id !== 'G11' || !F().gd_odin || (B.enc)) return;
-      for (const [k, an, x, y, f] of DRAW) { const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;
+      for (const [k, an, x, y, f] of DRAW) { if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;
         L.push({ y: y + 1, oc: { fn: () => { const fr = A.frameAt(c, G.t * 16.7, null, true) || c.f[0]; A.draw(u, fr, x, y, HH() * S(y) / (u.refH || 130) * 1.1, f < 0, 1); } } }); } }; })();
   const SPOTS = { G11: [['gdodin', 1430, 520, '奧丁', () => F().gd_odin, odinTalk], ['gdshop', 470, 545, '芙蕾雅的商店', () => F().gd_odin, shop]],
     G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start([say('阿斯蒙德', '我們在人間的事情做完，就會回這裡。'), say('詩蔻蒂', '（眼上的薄紗輕輕晃動）你的未來……我現在不看了。看了，會想改。'), say('詩蔻蒂', '人類的「不知道」，原來這麼好。')])]],

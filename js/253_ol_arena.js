@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.437.0  (2026-12-05)　金獅平衡：金皮減傷 50%、破綻門檻 4%、破綻 6 秒＋30%
+ * 版本    : r3.443.0  (2026-12-05)　競技場挑戰改由神殿的雅典娜對話選擇（拿掉挑戰者之門字牌）
+ * 舊版    : r3.437.0  (2026-12-05)　金獅平衡：金皮減傷 50%、破綻門檻 4%、破綻 6 秒＋30%
  * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
  * 舊版    : r3.397.0  (2026-12-04)　新增：奧林匹斯競技場（第 29、30 批）涅墨亞獅子、斯芬克斯、波呂斐摩斯、雅典娜、宙斯；O04 神殿兩位神明待機
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
@@ -247,13 +248,14 @@
   function fight(i) { const c = AR[i]; if (busy()) return; const nd = SC.def.nodes, gt = [844, 400], ac = nd.arena_center || [830, 564];
     Promise.resolve(B.load(c.id)).then(() => { if (SC.id !== 'O05') return; G.DLG.start(c.pre(), () => { const p = c.at === 'center' ? ac : gt; const lv = Math.max(124, ((G.RPG && G.RPG.d().lv) || 1) + 3);
         const enc = B.start(c.id, { x: p[0], y: p[1], lv, onWin: () => { const f = F(); if ((f.ol_ar || 0) <= i) f.ol_ar = i + 1; let fin = false; if (i === 4 && !f.ol_end) { f.ol_end = true; fin = true; } G.SAVE.markDirty();
-            G.STORY.later(50, () => G.DLG.start(c.post(), () => { if (fin) G.UI.banner('外傳　奧林匹斯的召喚　完', '競技場的頭目都可以自由重打'); else if (i < 4 && !f.ol_end) G.UI.toast('下一位挑戰者在大門等你'); })); } });
+            G.STORY.later(50, () => G.DLG.start(c.post(), () => { if (fin) G.UI.banner('外傳　奧林匹斯的召喚　完', '競技場的頭目都可以自由重打'); else if (i < 4 && !f.ol_end) G.UI.toast('回神殿找雅典娜，挑戰下一位'); })); } });
         if (enc && c.mid) G.STORY.later(S(2.2), () => { if (B.enc === enc && !enc.done) G.DLG.start(c.mid()); }); }); }); }
   function menu() { const f = F(), n = f.ol_ar || 0; if (busy()) return; const go = i => ({ do: () => G.STORY.later(10, () => fight(i)) });
     if (f.ol_end) { G.DLG.start([nar('（挑戰者之門。要和誰交手？）'), { choice: AR.map((c, i) => ({ label: c.nm, then: [go(i)] })).concat([{ label: '先不要', then: [] }]) }]); return; }
     const i = Math.min(n, 4); G.DLG.start([nar('（挑戰者之門。第 ' + (i + 1) + ' 戰：' + AR[i].nm + '。）'), { choice: [{ label: '挑戰', then: [go(i)] }, { label: '再準備一下', then: [] }] }]); }
   /* 大門前的互動點 */
-  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { if (SC.id !== 'O05' || !(F().ol_arena || F().ol_end) || HB.marks.some(m => m.id === 'ol_arena_gate')) return; HB.marks.push({ id: 'ol_arena_gate', x: 844, y: 412, label: '挑戰者之門', kind: 'talk', main: !F().ol_end, run: menu }); }, 700); })();
+  /* r3.443.0：不再放「挑戰者之門」字牌 → 改跟神殿的雅典娜說話選挑戰（254 呼叫 G.OLAR.go：傳到競技場後開戰選單） */
+  G.OLAR = { menu, go() { if (SC.id === 'O05') return menu(); SC.trans = { t: 0, to: 'O05', at: [700, 640] }; const w = n => setTimeout(() => { if (SC.id === 'O05' && !SC.trans && !busy()) menu(); else if (n < 60) w(n + 1); }, 300); w(0); } };   /* STORY.later 換圖會清掉 → 用 setTimeout */
 
   /* ============================ 神殿 O04：神明待機 ============================ */
   /* r3.398.0：說話時自動換說話動作；T4.rise＝起身（t_rise → 站立 t_stand_talk，站位 1030,394） */

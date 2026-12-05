@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/270_gdscene.js
- * 版本    : r3.442.0  (2026-12-05)　（含：吊橋士兵隊長、港口雜貨商與旅店；G16 不重複擺背景已有的燈與樹）新增：外傳地圖物件（地圖總包 GO1～GO16、TO1～TO6）＋地圖狀態＋常駐人物
+ * 版本    : r3.443.0  (2026-12-05)　無名之島岸邊馬可（搭船改跟他說話）；奧丁說明由來時芙蕾雅、詩蔻蒂站兩側；回憶・最終決戰到了直接開打
+ * 舊版    : r3.442.0  (2026-12-05)　（含：吊橋士兵隊長、港口雜貨商與旅店；G16 不重複擺背景已有的燈與樹）新增：外傳地圖物件（地圖總包 GO1～GO16、TO1～TO6）＋地圖狀態＋常駐人物
  * 說明    : 依「外傳與對馬壹岐_地圖總包」各交接文件的擺位表接入（座標＝背景原圖像素、底部中心）。圖檔 a/gd/props/*.webp 以 2 倍顯示尺寸輸出。
  *   物件（全部都有顯示條件，跟劇情走）：
  *   ・G01 河岸荒村：渡船、竹籬、貨車、焦木樁、門板、稻草堆（位置照手機預覽）。
@@ -87,13 +88,14 @@
     ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken'), talkL('士兵', ['村民先過橋！快！'])],
     ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' })],
     ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, () => G.DLG.start([{ who: '旅店老闆娘', text: '歡迎！走了很遠的路吧。' }, { choice: [{ label: '休息（回滿生命）', then: [{ who: '', text: '（在旅店睡了一覺。）' }, { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
+    ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start([{ who: '馬可', text: '船長的船停在外面。要走的時候說一聲。' }]); }, 'vptrip', 1],
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
     ['hub_city', 'n_gd_ferryman', 290, 622, '渡船夫', hasBack, ferry('G01'), 'gdback']];
   let ST = [], sid = null;
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (sid !== SC.id) { sid = SC.id; ST = []; }
       const busy = qBusy(SC.id);
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], has = HB.marks.find(m => m.id === id), ok = !busy && s[5]();
-        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && ok && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } }   /* 原本的字牌收起，改由人物 */
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], has = HB.marks.find(m => m.id === id), ok = (!busy || s[8]) && s[5]();
+        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && ok && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !ok && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } }   /* 原本的字牌收起，改由人物 */
         if (!ok) { if (has) HB.marks = HB.marks.filter(m => m !== has); ST = ST.filter(q => q.id !== id); continue; }
         if (!has) { const q = (SC.snap && SC.snap(s[2], s[3], 'walk', 160)) || [s[2], s[3]]; HB.marks.push({ id, x: q[0], y: q[1], label: s[4], kind: 'talk', main: false, lh: 1.15, run: s[6] }); ST.push({ id, u: s[1], x: q[0], y: q[1] }); } } } catch (e) {} }, 400);
   function drawSt(o) { const u = A.get(o.u); if (!u) { if (!A.wait || !A.wait[o.u]) Promise.resolve(A.load(o.u)).catch(() => {}); return; } const c = u.act.idle || u.act[Object.keys(u.act)[0]]; if (!c) return;
@@ -107,5 +109,14 @@
     const c = un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, gm.x + HH() * 0.45 * s, gm.y, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), G.H.x < gm.x, 1); } }
   /* 大船甲板（G08）不放祈願石（企劃沒有；船上） */
   setInterval(() => { try { if (SC.id !== 'G08' || !G.NAV) return; for (const o of G.NAV.list) if (o.save && o.x > -999) o.x = -9999; } catch (e) {} }, 500);
-  G.GDSCENE = { O, STAND, portal };
+  /* 諸神黃昏・奧丁說明由來（rg_m3 進行中）：芙蕾雅、詩蔻蒂站在奧丁兩側（RAGNAROK_PLAN 第 3 段） */
+  const tale = () => { try { return SC.id === 'G11' && G.QST.active('rg_m3'); } catch (e) { return false; } };
+  (function hk3() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk3, 80); const oa = OC.add.bind(OC);
+    OC.add = function (L) { oa(L); if (!tale()) return; const od = G.NPC.find(n => n && n.u === 'n_gd_odin' && n.x > -999) || { x: 1400, y: 548 };
+      L.push({ y: od.y, oc: { fn: () => { const s = SC.depth(od.y), fu = A.get('n_gd_freyja'); if (!fu) { A.load('n_gd_freyja').catch(() => {}); } else { const c = fu.act.idle; if (c) A.draw(fu, A.frameAt(c, G.t * TK), od.x - HH() * 0.95 * s, od.y + 6, HH() * s / (fu.refH || 130) * 1.1, false, 1); }
+        const un = A.get('b_gd_norns'); if (!un) { Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => {}); return; }
+        const c = un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, od.x + HH() * 0.95 * s, od.y + 6, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), true, 1); } } } }); }; })();
+  /* 回憶・最終決戰：傳到裂空之丘後直接開打（不放字牌） */
+  setInterval(() => { try { if (SC.id !== 'G13' || SC.trans || G.DLG.active()) return; const m = (G.HUB.marks || []).find(q => q.id === 'rgfin'); if (m && m.run && !m._auto) { m._auto = 1; m.x = -9999; G.STORY.later(30, () => m.run()); } } catch (e) {} }, 500);
+  G.GDSCENE = { O, STAND, portal, tale };
 })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.442.0  (2026-12-05)　船長站碼頭、與力站番所前（照企劃）
+ * 版本    : r3.443.0  (2026-12-05)　港口有怪時常駐居民躲起來
+ * 舊版    : r3.442.0  (2026-12-05)　船長站碼頭、與力站番所前（照企劃）
  * 舊版    : r3.438.0  (2026-12-05)　與力不再搬到字牌上（字牌收進對話，見 267）
  * 舊版    : r3.433.0  (2026-12-05)　與力站到「港口的近況」點上、名字不重複
  * 舊版    : r3.431.0  (2026-12-05)　港口船長只留一個（常駐船長兼「回兩岸城」）；劇情船長出現時常駐的收起
@@ -69,5 +70,8 @@
       const HB = G.HUB, bm = HB && HB.marks && HB.marks.find(m => m.id === 'gdback');
       const pm = HB && HB.marks && HB.marks.find(m => m.id === 'gdport'), mg = portNPC.find(n => n.u === 'n_gd_magistrate' && G.NPC.includes(n));   /* r3.433.0：與力站在「港口的近況」點上，名字只顯示一次 */
       /* r3.438.0：與力＋港口的近況改由 267 收進對話 */ if (bm && (me || other) && bm.x > -999) { bm.x0 = bm.x; bm.x = -9999; } else if (bm && !me && !other && bm.x0) { bm.x = bm.x0; bm.x0 = 0; } }   /* 點留著（移到畫面外），225 才不會一直補回來 */ catch (e) {} }, 400);
+  /* r3.443.0：港口有怪（諸神黃昏預兆・守港口等）時，常駐居民先躲起來，打完再出來 */
+  setInterval(() => { try { if (SC.id !== 'G06') return; const atk = G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally);
+      for (const n of portNPC) { if (atk && n.x > -9000) { n._hx = n.x; n.x = -99999; } else if (!atk && n._hx !== undefined && n.x < -9000) { n.x = n._hx; n._hx = undefined; } } } catch (e) {} }, 400);
   G.GDROAM = { FOES, busy };
 })();
