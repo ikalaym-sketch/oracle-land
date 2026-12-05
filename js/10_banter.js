@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 10_banter.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.486.0  (2026-12-01)　夥伴不在場／合戰中不說話
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：夥伴頭上泡泡位置平滑、上下位置一句只決定一次（不再上下飄）
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：閒聊框不再壓左上頭像欄：頭上框會壓到就改畫在腳下；講話的人不在畫面上時改到上方中央；有橫幅時閒聊延後開始
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：有橫幅時閒聊延後開始
@@ -49,7 +50,10 @@
   ];
 
   const B = G.BANTER = { cur: null, cd: 600, last: {}, seen: {}, L, PAIR, extra: [] };
-  const party = () => { const f = G.SAVE.data.flags, r = []; if (f.shiroJoin) r.push('shiro'); for (const id of ['hayate', 'kuzuha', 'ibaraki', 'shion'].concat(B.extra)) if (f['join_' + id]) r.push(id); const on = (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []).filter(Boolean); return r.filter(id => on.includes(id)); };   /* r3.27.7：只算出戰位 */
+  const party = () => { const f = G.SAVE.data.flags, r = []; if (f.shiroJoin) r.push('shiro'); for (const id of ['hayate', 'kuzuha', 'ibaraki', 'shion'].concat(B.extra)) if (f['join_' + id]) r.push(id); const on = (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []).filter(Boolean); return r.filter(id => on.includes(id) && B.here(id)); };   /* r3.27.7：只算出戰位 */
+  /* r3.486.0：夥伴要真的在場上（沒在休息／倒下）才說話；合戰（一般合戰、丘陵英靈合戰）中整個不說 */
+  B.war = () => { try { if (G.KASSEN && typeof G.KASSEN.on === 'function' && G.KASSEN.on()) return true; const W = G.RGWAR && G.RGWAR.W && G.RGWAR.W(); return !!(W && !W.done); } catch (x) { return false; } };
+  B.here = id => { if (B.war()) return false; const PY = G.PARTY; if (!PY || !PY.list) return true; return PY.list.some(m => m.id === id && m.st !== 'down' && !m.rest && m.x > -999); };
   /* 劇情進度：前期（1–4 章）／中期（5–8）／後期（9–12）／通關後 */
   B.stage = () => { const f = G.SAVE.data.flags; if (f.boss_W_R12_06) return 'post'; let c = 1; for (let i = 12; i >= 1; i--) if (f['ch' + i]) { c = i; break; } return c >= 9 ? 'late' : c >= 5 ? 'mid' : 'early'; };
   const pick = (id, arr) => { if (!arr || !arr.length) return null; let s; for (let i = 0; i < 4; i++) { s = arr[Math.floor(Math.random() * arr.length)]; if (s !== B.last[id]) break; } B.last[id] = s; return s; };
@@ -70,6 +74,7 @@
   };
   B.step = function () {
     if (B.cd > 0) B.cd--;
+    if (B.cur && B.cur.id && G.PARTY && G.PARTY.DEF && G.PARTY.DEF[B.cur.id] && !B.here(B.cur.id)) { B.cur = null; B.queue = null; }   /* r3.486.0：說話的夥伴不在場／開打合戰 → 收掉泡泡 */
     if (B.cur && G.UI.ban && B.cur.t < 10) return;   // r3.145.0：有橫幅時，閒聊等橫幅結束再開始
     if (B.cur && ++B.cur.t >= B.cur.life) { B.cur = null; if (B.queue && B.queue.length) { const [id, t] = B.queue.shift(); B.say(id, t, true); } }
     if (G.DLG.active() || G.MENU.open) return;
