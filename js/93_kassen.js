@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.467.0  (2026-12-01)　合戰：催兵按鈕（左下軍令面板上方，立刻出下一批、冷卻 2 秒、兵糧+5）；拒馬門口（橫／直皆可，我方可通過、敵人當牆打，每道最多 2 個）
+ * Version : r3.468.0  (2026-12-01)　合戰敵人目標：身邊士兵比主角近（或差不多）就先打士兵、遠程先射射程內士兵；弓／鐵砲出現比例約減半
+ * 舊版    : r3.467.0  (2026-12-01)　合戰：催兵按鈕（左下軍令面板上方，立刻出下一批、冷卻 2 秒、兵糧+5）；拒馬門口（橫／直皆可，我方可通過、敵人當牆打，每道最多 2 個）
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.447.0  (2026-12-05)　上方本陣浮窗（血條＋兵糧）只在本陣被打（5 秒內）或血量低於 30% 時出現；布陣／休息倒數改在畫面上方一行字，不再放右上主線
  * 舊版    : r3.445.0  (2026-12-05)　敵方大筒的落點預警只在瞄主角（或主角在落點附近）時畫
@@ -270,7 +271,8 @@
   function nextWave(c) { for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > 8 && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
     const i = c.diff, w = c.wave, M = c.M, n = Math.min(110, 18 + w * 6 + i * 4), Q = c.spawnQ = [], ex = Math.max(0, w - 8);   /* r3.69.0：每波敵人更多（第 8 波約 66 隻） */   // r3.60.0：無限模式第 9 波起越來越強   // r3.56.0：第 8 波約 42 隻（原 22）
     const pool = M.human.concat(w >= 3 ? M.yokai : []).concat(w >= 5 && M.night ? [] : w >= 4 ? ['ninja'] : []);
-    for (let k = 0; k < n; k++) Q.push({ t: rnd(pool), r: w >= 5 && k % 2 ? M.routes[(k >> 1) % M.routes.length] : pickRoute(M, w) });   // 第 5 波起分路同時進攻
+    const mel = pool.filter(t => !RANGED.has(t)), pk = () => { const t = rnd(pool); return RANGED.has(t) && mel.length && Math.random() < 0.55 ? rnd(mel) : t; };   /* r3.468.0：弓、鐵砲比例降到約一半（人類兵約 4 成 → 約 2 成） */
+    for (let k = 0; k < n; k++) Q.push({ t: pk(), r: w >= 5 && k % 2 ? M.routes[(k >> 1) % M.routes.length] : pickRoute(M, w) });   // 第 5 波起分路同時進攻
     if (ex) for (const q of Q) { q.lvUp = Math.floor(ex / 2); q.hpK = 1 + 0.12 * ex; }
     if (w === 3 || w === 6 || (ex && w % 3 === 0)) for (let k = 0; k < 1 + Math.floor(ex / 6); k++) Q.splice(Math.floor(n / 2), 0, Object.assign({ t: rnd(M.human.concat(M.yokai)), r: pickRoute(M, w), elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }, fumuQ(M, w)));
     if (w % 8 === 0) { const fq = fumuQ(M, w); if (fq.fk) Q.push(Object.assign({ r: M.routes[1] || M.routes[0], elite: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }, fq)); Q.push({ t: M.boss, r: M.routes[0], boss: 1, lvUp: Math.floor(ex / 2), hpK: 1 + 0.12 * ex }); }
@@ -320,8 +322,12 @@
   const gateHit = (c, x, y) => c.st.some(b => b.gate && b.hp > 0 && b.gpoly && G.inPoly(x, y, b.gpoly));
   { const wk0 = SC.walkable.bind(SC); SC.walkable = function (x, y) { if (K.fm && K.c && !K.c.done && gateHit(K.c, x, y)) return false; return wk0.apply(SC, arguments); }; }
   function pick(c, e) {
-    const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4); if (H.hp > 0 && !(c.reviveT > 0) && RANGED.has(e.type) && dh > 90 && dh < 250) return heroT;   /* 弓、鐵砲兵對主角放箭 */
-    if (H.hp > 0 && !(c.reviveT > 0) && dh < 190) return null;
+    const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4), heroOk = H.hp > 0 && !(c.reviveT > 0);
+    /* r3.468.0：不再優先打主角——身邊有士兵時，先打比主角近（或差不多近）的士兵；遠程也先射射程內的士兵 */
+    let su = null, sd = 1e9; for (const u of c.units) { if (u.hp <= 0) continue; const d = dist(u, e); if (d < sd) { sd = d; su = u; } }
+    if (RANGED.has(e.type)) { if (su && sd < 250 && (sd < dh || !heroOk || dh > 250)) return soldierT(su); if (heroOk && dh > 90 && dh < 250) return heroT; }   /* 弓、鐵砲兵 */
+    else if (su && sd < 160 && (!heroOk || sd <= dh + 40)) return soldierT(su);
+    if (heroOk && dh < 190) return null;
     if (G.PARTY && G.PARTY.list.some(p => p.hp > 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < 150)) return null;
     if (e.ram && e.ram.st !== 'dead') return { push: e.ram };
     let best = null, bd = 1e9;
