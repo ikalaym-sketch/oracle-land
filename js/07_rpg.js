@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
+ * Version : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
+ * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求改看取得時的主角等級（reqOf）
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：一鍵分解跳過鎖定的裝備
  * 舊版    : r3.105.0  (2026-11-26)　r3.105.0：裝備基礎屬性 100 級以後每級 +1.2%（原本 +4%）
@@ -67,7 +68,7 @@
   const R = G.RPG = { MATS, QUAL, SLOT, SLOTN, GLYPH, TPL, AFF, STATN, SETS, COMP, need, needP, needNow: () => { const d = R.d(); return d.lv >= 100 ? needP(d.pk || 0) : need(d.lv); }, S: null,
     fresh() { return { lv: 1, exp: 0, gold: 0, sp: 2, qi: 0, weapon: 'katana', wp: { katana: { lv: 1, exp: 0 } }, wsk: {}, wslot: {}, eq: { weapon: R.make(0, 0, 1, [], null) }, bag: [], bagMax: 60, mats: {}, keys: {}, comp: { shiro: { lv: 1, exp: 0 } }, uid: 2 }; },
     d() { return G.SAVE.data.rpg; },
-    make(tid, q, lv, aff, set) { const t = TPL[tid]; return { u: uid++, t: tid, q, lv, aff, set }; },
+    make(tid, q, lv, aff, set) { const t = TPL[tid]; const o = { u: uid++, t: tid, q, lv, aff, set }; try { const d = G.SAVE.data && G.SAVE.data.rpg; if (d) d.uid = uid; } catch (x) {} return o; },   /* r3.461.0：每次產生都記下編號（原本只在放進背包時記，直接塞進背包的獎勵裝備重開後會撞號） */
     tpl(it) { return TPL[it.t]; },
     name(it) { return (it.set ? SETS[it.set].n + '・' : '') + TPL[it.t].n; },
     /* 單件裝備屬性＝部位基礎×品質倍率×(1+等級成長)＋詞綴 */
@@ -92,6 +93,8 @@
       return s;
     },
     init() { const S = G.SAVE.data; if (!S.rpg) S.rpg = R.fresh(); const d = S.rpg; d.mats = d.mats || {}; d.keys = d.keys || {}; uid = d.uid || 2;
+      { const all = (d.bag || []).concat(Object.values(d.eq || {}).filter(Boolean)), seen = new Set(); uid = Math.max(uid, 1 + Math.max(0, ...all.map(it => it.u || 0)));   /* r3.461.0：修舊存檔撞號：重複的編號重新給號（選 A 卻顯示 B 的原因） */
+        for (const it of all) { if (!it.u || seen.has(it.u)) it.u = uid++; seen.add(it.u); } d.uid = uid; }
       d.weapon = d.weapon || 'katana'; d.wp = d.wp || { katana: { lv: 1, exp: 0 } }; d.wsk = d.wsk || {}; d.wslot = d.wslot || {};
       if (d.skills) { const MAP = { iai: 'iai', issen: 'issen', tsubame: 'tsubame', sakura: 'sakuramai' };   // 舊版打刀四招 → 新資料
         for (const k in d.skills) if (MAP[k]) d.wsk['katana:' + MAP[k]] = d.skills[k];

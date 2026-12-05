@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 65_maps.js
- * Version : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
+ * Version : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
+ * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.348.0  (2026-12-03)　城南告示牌改依深度排序畫（95_board G.SIGN）、名牌移到看板頂上
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：城南告示牌換新圖、兼委託公告板（點了選委託／街道路程）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖：城南出口、告示牌、妖怪村回城點改新座標
@@ -39,7 +40,7 @@
     for (const o in BM) { const a = 'boss_' + o, b = 'boss_' + BM[o]; if (f[a] && !f[b]) { f[b] = 1; ch = 1; } if (f[b] && !f[a]) { f[a] = 1; ch = 1; } }
     if (ch) G.SAVE.markDirty(); }
   /* ---------- 3. 出口：每章第一張往左回兩岸城 ---------- */
-  function linkFirst(id) { const d = G.D.scenes[id], c = HUB.chOf(id); if (!d || !c || HUB.firstOf(c) !== id) return; d.portals = d.portals || [];
+  function linkFirst(id) { const d = G.D.scenes[id], c = HUB.chOf(id); if (!d || !c || c > 12 || HUB.firstOf(c) !== id) return;   /* r3.461.0：外傳等 12 章以後不套（G01 的西出口原本被改成回兩岸城，走不到峽谷吊橋；回程用棧橋渡船夫） */ d.portals = d.portals || [];
     if (d.portals.some(p => p.to === 'hub_city')) return;
     const wk = G.WALK && G.WALK.M[id] && G.WALK.M[id].portals && G.WALK.M[id].portals.west, w = d.portals.find(p => p.id === 'west');
     if (w) { w.to = 'hub_city'; return; }
