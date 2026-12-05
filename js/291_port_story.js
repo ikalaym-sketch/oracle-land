@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/291_port_story.js
- * 版本    : r3.491.0  (2026-12-06)　新增：日本港口（G06）支線、入侵、宴會；骰子賭局（E02）；與小雪的對馬祭拜
+ * 版本    : r3.492.0  (2026-12-06)　名物「景隆之弓」（命中緩速、對緩速傷害提升；祭拜樋詰城取得）；宴會、祭拜之後的閒聊
+ * 舊版    : r3.491.0  (2026-12-06)　新增：日本港口（G06）支線、入侵、宴會；骰子賭局（E02）；與小雪的對馬祭拜
  * 說明    : 劇本＝2026-12-06_0215_PORT_STORY_v2。
  *           ・與力的對話多選項：最近的困擾（入侵，每天各一次）／帳簿的事（支線 1）／宴會的事（支線 6）／回憶那場宴會。
  *           ・船長的對話多選項：那艘外國船……（支線 5 兩位船長）。
@@ -175,7 +176,7 @@
         景('（看向城下）……有人回來了啊。'), 景('我守不住這座城。我一直以為，這座島會恨我。'), 雪('不會的。島上的人，在城門口立了一塊小石頭，每天都有人放花。'), 景('（沉默）……'), 景('巫女。替我告訴他們——城，不用再守了。去種田吧。'),
         moment({ shiro: '新的草的味道。……城裡活過來了。', shion: '他在笑。很小很小地笑。', kuzuha: '小石頭上的花，我也去放一朵！', hayate: '……那把弓，很重。是守了七百年的重量。',
           ibaraki: '不用守了，就去休息吧。……我也是這樣被告訴的。', yorimitsu: '守不住的城，與守住的人心。後者，才是武人的功業。', enno: '後鬼說要幫忙種田。前鬼說他只會拔。', takemikazuchi: '城已破，魂未折。……這就夠了。' }),
-        nar('（亡魂的身影淡去。石垣上，只剩下一束花。）')) }, KAG),
+        景('巫女。這把弓，你拿走。……我用不到了。'), nar('（亡魂的身影淡去。石垣上，只剩下一束花。）'), act(() => giveBow())) }, KAG),
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '神社：守島之碑', lines: Lx(nar('（神社後山。守島之碑前，小雪把剩下的供品擺好。）'), 雪('守將大人說，他會一直守對馬的濱。因為他喜歡那片海。'), 雪('景隆大人說，城不用再守了。'),
         雪('……兩個人，一個要繼續守，一個可以休息了。'), 蒼('都是他們自己選的。'), 雪('嗯。所以，我們能做的，就是記得。'), 雪('（在碑前雙手合十）……謝謝你們。守過這片海。'),
         tru(say('雪', '（在小雪旁邊合掌）三百年後，也會有人記得你們的。……就像有人記得我。'), say('道滿', '……碑上的字，我再刻深一點。')),
@@ -255,5 +256,31 @@
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.id !== 'E02' || SC.trans) return; const m = HB.marks.find(k => k.id === 'vpres_n_ep_marco'); if (!m || m._dice || !F().vp_p2) return;
       const r0 = m.run; m._dice = 1; m.run = () => G.DLG.start([馬('來一局骰子？輸的人請喝酒。'), { choice: [{ label: '聊聊', then: [{ do: () => r0 && r0() }] }, { label: '擲骰子', then: [{ do: () => G.STORY.later(6, dice) }] }, { label: '離開', then: [] }] }]); } catch (x) {} }, 500);
 
-  G.PORTST = { FE, feastOn, feast, raid: () => R, raidGo, dice };
+  /* ============================ 名物：景隆之弓（對馬祭拜取得） ============================ */
+  (function mb() { const MB = G.MEIBUTSU; if (!MB || !MB.UQ || !G.damageOni) return setTimeout(mb, 100);
+    MB.UQ.ts_kagetaka = ['景隆之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'hp', 'cdr'], [['hyo', 3], ['goho', 3]], '命中時敵人緩速 40%（2 秒）；對緩速中的敵人傷害 +20%'];
+    const dm = G.damageOni; G.damageOni = function (e, m) { const it = MB.ON().ts_kagetaka, o = arguments[4];
+      if (it && e && !(o && (o.party || o.rune || o.mally))) { const k = 1 + (it.lv || 1) / 100; if ((e.slowT || 0) > 0) arguments[1] = m * (1 + 0.2 * k);
+        e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, 120); e._kgT = G.t; }
+      return dm.apply(this, arguments); };
+    /* 緩速中的敵人：腳下一圈淡藍光 */
+    const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { if (MB.ON().ts_kagetaka) for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && e._kgT && G.t - e._kgT < 120) { const s = SC.depth(e.y), a = 0.45 * (1 - (G.t - e._kgT) / 120);
+          ctx.save(); ctx.strokeStyle = 'rgba(150,210,255,' + a + ')'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.32 * s * (e.ratio || 1), HH() * 0.1 * s * (e.ratio || 1), 0, 0, 6.283); ctx.stroke(); ctx.restore(); } } catch (x) {} return r; }; })();
+  function giveBow() { const MB = G.MEIBUTSU, R0 = G.RPG; if (!MB || F().ts_kagetaka_got) return; const it = MB.make('ts_kagetaka', R0.effLv ? R0.effLv() : R0.d().lv); if (!it) return; R0.addItem(it); F().ts_kagetaka_got = 1; G.SAVE.markDirty();
+    G.UI.banner('取得　景隆之弓', '弓：命中緩速、對緩速的敵人傷害提升（隨等級成長）'); }
+  setInterval(() => { try { if (F().ts_pray && !F().ts_kagetaka_got && G.mode === 'play' && G.MEIBUTSU && G.MEIBUTSU.UQ.ts_kagetaka) giveBow(); } catch (x) {} }, 3000);   /* 本版前已完成祭拜的補發 */
+
+  /* ============================ 宴會／祭拜之後的閒聊 ============================ */
+  const AFT = { 伊莎貝拉: '那晚的酒錢，船長說他付。……我記在帳上了。', 埃里克: '英靈殿的位子留好了。奶奶，你聽到了嗎。', 馬可: '紅花開了。……塞拉小姐說的。我想找一天去看。',
+    亞瑟: '……那晚的事，不准說出去。（塞拉在旁邊笑）', 塞拉: '亞瑟那晚唱了兩首。……我沒有說。' };
+  (function st0() { const GS = G.GDSCENE; if (!GS || !GS.STAND) return setTimeout(st0, 200);
+    const wrap = (u, fn) => { const s = GS.STAND.find(x => x[0] === 'G06' && x[1] === u); if (!s) return; const r0 = s[6]; s[6] = () => { const L = fn(); if (L && Math.random() < 0.5) G.DLG.start(L); else r0(); }; };
+    wrap('n_gd_captain', () => F().ts_pray && Math.random() < 0.5 ? [船('聽說你們去對馬拜了？……我下次出航，也在船頭放一杯酒。')] : F().port_feast ? [船('那晚的酒，下次換我請。……伊莎貝拉說她記帳了。')] : null);
+    wrap('n_gd_magistrate', () => F().port_feast ? [與('……那天的帳，我一個字都沒記。可是，每一張臉我都記得。')] : null); })();
+  setInterval(() => { try { if (!F().port_feast) return; const add = (r, nm) => { const L = r && r.post; if (L && AFT[nm] && !L.includes(AFT[nm])) L.push(AFT[nm]); };
+      if (SC.id === 'G06' && G.VPG06) for (const p of G.VPG06.P) add(p, p.nm);
+      if (SC.id === 'E02' && G.VP && G.VP.RES) for (const r of G.VP.RES) add(r, r.nm);
+      if (SC.id === 'G09' && G.HUB && G.HUB.marks) { const gm = G.HUB.marks.find(m => m.id === 'gdasm'); if (gm && !gm._pf && !gm._pf2) { gm._pf2 = 1; const r0 = gm.run;
+          gm.run = () => Math.random() < 0.5 ? G.DLG.start([詩('明年的滿月，也要去。……這是約定。'), 阿('我會先練跳舞。')]) : r0(); } } } catch (x) {} }, 600);
+  G.PORTST = { FE, feastOn, feast, raid: () => R, raidGo, dice, giveBow };
 })();
