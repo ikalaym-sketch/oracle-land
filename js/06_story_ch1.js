@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
+ * Version : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
+ * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.307.3  (2026-12-01)　第一章村民：劇情談完後名牌只在靠近時出現；劇情點改用人物編號找人
@@ -342,7 +343,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         G.DLG.start(T.prologue2, () => reveal(() =>
           G.DLG.start(T.prologue3, () => { F().prologue = true; F().shiroJoin = true; ensureShiro().face = 1;
             if (G.PARTY) { const sx = shiro.x, sy = shiro.y; G.NPC = G.NPC.filter(n => n !== shiro); shiro = null; G.PARTY.onJoin('shiro'); const P = G.PARTY.list.find(q => q.id === 'shiro'); if (P) { P.x = sx; P.y = sy; } } else shiro.follow = true;
-            mover(xue, xs[0], xs[1], -1); G.UI.banner('第一章　風切之巢', '尋找失蹤的小太'); }))))));
+            mover(xue, xs[0], xs[1], -1); G.UI.banner(G.HUB && G.HUB.chName ? G.HUB.chName(1) : '第一章　杉影之風', '尋找失蹤的小太');   /* r3.462.0：章名統一用 52_hub 的章名表（原本寫死成風切之巢） */ }))))));
   }
   let cut = null; const movers = [];
   function walk(L, done) { cut = { L: L.map(o => Object.assign({}, o)), t: 0, wait: 0, done, sid: G.SC.id }; }
