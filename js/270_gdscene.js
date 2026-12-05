@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/270_gdscene.js
- * 版本    : r3.463.0  (2026-12-01)　地圖友軍（281）：吊橋／路障守軍參戰（不會死、低血量退回回血）；世界事件士兵改用槍足輕＋武者動作圖、生命依地圖等級×2；道摩抓妖怪的小妖台詞不顯示半身像
+ * 版本    : r3.479.0  (2026-12-05)　渡船夫半身像改外傳渡船夫；兩岸城渡船夫移到中間橋下方渡口（1415,822）
+ * 舊版    : r3.463.0  (2026-12-01)　地圖友軍（281）：吊橋／路障守軍參戰（不會死、低血量退回回血）；世界事件士兵改用槍足輕＋武者動作圖、生命依地圖等級×2；道摩抓妖怪的小妖台詞不顯示半身像
  * 舊版    : r3.446.0  (2026-12-05)　吊橋守橋、守路障時士兵在場；希格倫戰中白鈴花凋謝；奧丁大廳尾聲（rg_m6）芙蕾雅、詩蔻蒂也在
  * 舊版    : r3.443.0  (2026-12-05)　無名之島岸邊馬可（搭船改跟他說話）；奧丁說明由來時芙蕾雅、詩蔻蒂站兩側；回憶・最終決戰到了直接開打
  * 舊版    : r3.442.0  (2026-12-05)　（含：吊橋士兵隊長、港口雜貨商與旅店；G16 不重複擺背景已有的燈與樹）新增：外傳地圖物件（地圖總包 GO1～GO16、TO1～TO6）＋地圖狀態＋常駐人物
@@ -82,7 +83,7 @@
   setInterval(() => { try { if (SC.id !== 'G09' || !f('gd_meadow')) return; const m = (G.HUB.marks || []).find(q => q.id === 'gdlight'); if (m && m.x !== 1302) { m.x = 1302; m.y = 610; } } catch (e) {} }, 400);
   /* ---------- 常駐人物：自己畫（不經 AMB，避免被其他模組清掉）＋地上記號＝跟他說話 ---------- */
   const talkL = (name, L) => { let i = 0; return () => G.DLG.start([{ who: name, text: L[(i++) % L.length] }]); };
-  const ferry = to => () => G.DLG.start([{ who: '渡船夫', text: to === 'G01' ? '要過河嗎？對岸這幾天不太平喔。' : '回對岸？船隨時能開。' }, { choice: [{ label: to === 'G01' ? '往河岸荒村' : '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to, at: null }; } }] }, { label: '留下', then: [] }] }]);
+  const ferry = to => () => G.DLG.start([{ who: 'gd_ferryman|渡船夫', text: to === 'G01' ? '要過河嗎？對岸這幾天不太平喔。' : '回對岸？船隨時能開。' }, { choice: [{ label: to === 'G01' ? '往河岸荒村' : '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to, at: null }; } }] }, { label: '留下', then: [] }] }]);
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
     ['G05', 'n_gd_soldier_cpt', 880, 566, '士兵隊長', () => f('gd_barricade') || qAt('gd_m2', 7), talkL('士兵隊長', ['港口那邊總算穩下來了。……這道路障，我們會一直守著。', '吊橋那天，多虧你們。']), null, 1],
@@ -94,7 +95,7 @@
     ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, () => G.DLG.start([{ who: '旅店老闆娘', text: '歡迎！走了很遠的路吧。' }, { choice: [{ label: '休息（回滿生命）', then: [{ who: '', text: '（在旅店睡了一覺。）' }, { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start([{ who: '馬可', text: '船長的船停在外面。要走的時候說一聲。' }]); }, 'vptrip', 1],
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
-    ['hub_city', 'n_gd_ferryman', 290, 622, '渡船夫', hasBack, ferry('G01'), 'gdback']];
+    ['hub_city', 'n_gd_ferryman', 1415, 822, '渡船夫', hasBack, ferry('G01'), 'gdback']];
   let ST = [], sid = null;
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (sid !== SC.id) { sid = SC.id; ST = []; }
       const busy = qBusy(SC.id);
