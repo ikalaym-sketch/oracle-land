@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/270_gdscene.js
- * 版本    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
+ * 版本    : r3.489.0  (2026-12-01)　北歐港口船長、與力改成常駐（不再消失）
+ * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.479.0  (2026-12-05)　渡船夫半身像改外傳渡船夫；兩岸城渡船夫移到中間橋下方渡口（1415,822）
  * 舊版    : r3.463.0  (2026-12-01)　地圖友軍（281）：吊橋／路障守軍參戰（不會死、低血量退回回血）；世界事件士兵改用槍足輕＋武者動作圖、生命依地圖等級×2；道摩抓妖怪的小妖台詞不顯示半身像
  * 舊版    : r3.446.0  (2026-12-05)　吊橋守橋、守路障時士兵在場；希格倫戰中白鈴花凋謝；奧丁大廳尾聲（rg_m6）芙蕾雅、詩蔻蒂也在
@@ -61,6 +62,7 @@
   const BELLS = [[160, 772], [520, 790], [880, 780], [1210, 790], [1500, 770], [1600, 690], [70, 690]];
   /* 任務 id 正在第 a～b 步（b 省略＝a 之後全部） */
   function qAt(id, a, b) { try { const s = G.QST.state(id); return !!(s && !s.done && s.s >= a && (b === undefined || s.s <= b)); } catch (e) { return false; } }
+  function qU(map, u) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map && s.u === u; })) || !!((Q && Q.marks) || []).some(m => !m.dead && m.x > -999 && m.n && m.n.u === u); }
   function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   function drawO(o) { const [, n, x, y, , , op] = o, im = img(n); if (!im) return; const ctx = G.ctx, k = (op && op.full) ? 1 : 0.5 * ((op && op.k) || 1), w = im.width * k, h = im.height * k;
     if (op && op.top) ctx.drawImage(im, x, y, w, h); else ctx.drawImage(im, x - w / 2, y - h, w, h); }
@@ -92,6 +94,9 @@
     ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => (f('gd_barricade') || qAt('gd_m2', 7)) && !(G.MALLY && G.MALLY.on('G05')), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
     ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1],
     ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.MALLY && G.MALLY.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
+    /* r3.489.0：船長、與力改成自己畫的常駐（原本用路人系統生，常被其他模組清掉，只剩地上的字牌）；劇情步驟要用到本人時才收起 */
+    ['G06', 'n_gd_captain', 260, 670, '船長', () => !qU('G06', 'n_gd_captain'), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
+    ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !qU('G06', 'n_gd_magistrate'), talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。']), null, 1],
     ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' })],
     ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, () => G.DLG.start([{ who: '旅店老闆娘', text: '歡迎！走了很遠的路吧。' }, { choice: [{ label: '休息（回滿生命）', then: [{ who: '', text: '（在旅店睡了一覺。）' }, { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start([{ who: '馬可', text: '船長的船停在外面。要走的時候說一聲。' }]); }, 'vptrip', 1],

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/264_gdroam.js
- * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 版本    : r3.489.0  (2026-12-01)　北歐港口船長、與力改成常駐（不再消失）
+ * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.446.0  (2026-12-05)　北歐怪配置照 GAIDEN_MOBS_v1：花原＝狼皮、女巫、墮落女武神；丘陵＝亡屍、狼皮、霜巨人、黑暗精靈、霧狼、符文石守衛、英靈；
  *                                      湖中孤島＝霜巨人、霧狼；暴風海＝海蛇幼體；冥界＝亡屍、火巨人兵、亡魂；裂空之丘＝英靈、火巨人兵（原本墮落女武神、符文石守衛沒出現）
  * 舊版    : r3.443.0  (2026-12-05)　港口有怪時常駐居民躲起來
@@ -61,7 +62,7 @@
   const en1 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en1.apply(this, arguments); portNPC = [];
     if (id === 'G06' && G.AMB && G.AMB.add) G.STORY.later(30, () => { if (SC.id !== 'G06') return;
       for (const [u, x, y, name, hold] of PORT) { if (hold && G.NPC.some(n => n && n.x > -999 && (n.name === name || n.u === u))) continue; const q = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
-        if (u === 'n_gd_captain') continue;   /* 船長由下面的計時器管 */
+        if (u === 'n_gd_captain' || u === 'n_gd_magistrate') continue;   /* r3.489.0：船長、與力改由 270 自己畫的常駐 */
         const o = Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { R: 140 });
         G.AMB.add(u, q[0], q[1], o).then(n => { if (n) portNPC.push(n); }).catch(() => {}); } });
     return r; };
@@ -71,7 +72,7 @@
   setInterval(() => { try { if (SC.id !== 'G06' || SC.trans) return; const isCap = n => n && n.x > -999 && (n.u === 'n_gd_captain' || n.name === '船長');
       const me = portNPC.find(n => n.pcap && G.NPC.includes(n)), other = G.NPC.some(n => n !== me && isCap(n));
       if (me && other) { G.AMB.remove(me); portNPC = portNPC.filter(n => n !== me); }
-      else if (!me && !other && !capPend && G.AMB && G.AMB.add) { capPend = 1; const q = (SC.snap && SC.snap(1250, 620, 'walk', 160)) || [1250, 620];   /* 劇情船長走了 → 常駐船長回來 */
+      else if (false && !me && !other && !capPend && G.AMB && G.AMB.add) {   /* r3.489.0：停用（改 270 常駐） */ capPend = 1; const q = (SC.snap && SC.snap(1250, 620, 'walk', 160)) || [1250, 620];   /* 劇情船長走了 → 常駐船長回來 */
         G.AMB.add('n_gd_captain', q[0], q[1], { name: '船長', hold: true, pace: 1, px: q[0], py: q[1], onTalk: capTalk, fer: 1, ferTalk: capTalk, pcap: 1 }).then(n => { capPend = 0; if (n && SC.id === 'G06') portNPC.push(n); else if (n) G.AMB.remove(n); }).catch(() => { capPend = 0; }); }
       const HB = G.HUB, bm = HB && HB.marks && HB.marks.find(m => m.id === 'gdback');
       const pm = HB && HB.marks && HB.marks.find(m => m.id === 'gdport'), mg = portNPC.find(n => n.u === 'n_gd_magistrate' && G.NPC.includes(n));   /* r3.433.0：與力站在「港口的近況」點上，名字只顯示一次 */
