@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.445.0  (2026-12-05)　合戰中一般妖怪受擊不畫白閃剪影（頭目、菁英照畫；減負）
+ * Version : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * 舊版    : r3.445.0  (2026-12-05)　合戰中一般妖怪受擊不畫白閃剪影（頭目、菁英照畫；減負）
  * 舊版    : r3.421.0  (2026-12-01)　大型妖怪畫面拉到 1.45、巨型 1.75（照舊體型分級，受擊範圍不變）；野太刀／薙刀／長槍／和弓／火槍跑步與空中格放大到跟打刀同比例
  * 舊版    : r3.420.0  (2026-12-01)　一般妖怪畫面放大 ×1.1（受擊範圍不變、頭目不套用），血條跟著上移
  * 舊版    : r3.416.0  (2026-12-01)　主角新圖照比對頁設定：高 ×1.18、寬 ×1.30；跑步步幅加大、跑步動作放慢 1.25 倍
@@ -306,6 +307,11 @@ G.ONI_RATIO = 1.38;
   const cls = t => (YK() && YK().cls(t)) || CL[t] || '人';
   const ratio = t => (YK() && YK().ratio(t)) || SZX[t] || (G.ENEMY_IDX && G.ENEMY_IDX[t] && G.ENEMY_IDX[t].ratio) || SZ[cls(t)];   /* r3.362.0：外傳北歐怪在 enemies.json 自帶 ratio */
   G.EHP = 2.5;   /* r3.51.0：一般妖怪血量 ×2.5（同等級普攻約 7～12 下） */
+  /* r3.450.0：等級成長曲線（敵人、合戰士兵、英靈共用）。生命：100 級前每級 +30、之後每級 +15，再 ×(1+0.002×min(L,100))；
+     攻擊：(10+4(L−1)) × mA，mA 在 10 級起每級 +3%、100 級封頂 ×2.3，100 級後每級 −0.003、最低 ×1.6；防禦：100 級前 2L，之後每級 +1 */
+  G.LVS = { hp: L => (L <= 100 ? 70 + 30 * (L - 1) : 3040 + 15 * (L - 100)) * (1 + 0.002 * Math.min(L, 100)),
+    mA: L => L <= 100 ? Math.max(1, Math.min(2.3, 1 + 0.03 * (L - 10))) : Math.max(1.6, 2.3 - 0.003 * (L - 100)),
+    atk: L => (10 + 4 * (L - 1)) * G.LVS.mA(L), def: L => L <= 100 ? 2 * L : 200 + (L - 100) };
   G.enemyCls = cls;
   /* r3.49.0：圖集內個別動作畫得比走路小／大（實測身形比例），出手、受擊時大小不跳 */
   const KFIX = { kageyumi: { attack: 0.78 } };   /* r3.265.0：拿掉塗壁、僧兵、忍者、貓又的手動倍率——出手／受擊時會突然變大（塗壁 ×1.4、僧兵受擊 ×1.3）。改由 90_fix 依各動作實際身形自動對齊；只留影弓（自動判不到） */
@@ -321,8 +327,8 @@ G.ONI_RATIO = 1.38;
     const Lf = () => (G.SC.def.foes || []).filter(t => G.enemyUnit(t)), pk = L => L[Math.floor(Math.random() * L.length)];
     if (!type) { const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
     if (!G.enemyUnit(type)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([type]); const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
-    const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round((70 + 30 * (lv - 1)) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1));
-    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round((10 + 4 * (lv - 1)) * (sm ? 0.75 : 1)), def: 2 * lv, face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
+    const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round(G.LVS.hp(lv) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1));
+    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round(G.LVS.atk(lv) * (sm ? 0.75 : 1)), def: G.LVS.def(lv), face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
     G.E.push(e); return e; };
   /* r3.94.0：傷害乘區登記。增傷（inc，上限 +300%）、易傷破甲（vul，上限 +60%）由各模組 add／vuln，本體算一次後歸零。
      觸發閘 PROC(key, cd, e)：同一次出手（H.act）同一 key 只觸發 1 次；cd＝內部冷卻（格），給 e＝每個目標各自計。 */
@@ -378,7 +384,7 @@ G.ONI_RATIO = 1.38;
     if (e.st === 'walk') {
       if (Math.abs(dx) > 4) e.face = Math.sign(dx);
       e.cd--;
-      if (Math.abs(dx) < reach - 14 && Math.abs(dy) < 26 && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; e.hold = 0; const r = eRec(e, 'attack', 'atk'); e.atkMs = (r ? Math.max(600, A.dur(r)) : 966) * 2.1; return; }   /* r3.214.0：普攻起手再放慢（1.6 → 2.1 倍，最短約 0.6 秒才判定）；地面預警拿掉後，原本的時間來不及看動作閃 */   // r3.20.3：出手放慢 1.6 倍（預警後約 0.5～0.8 秒才判定，可閃避）
+      if (Math.abs(dx) < reach - 14 && Math.abs(dy) < 26 && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; e.hold = 0; const r = eRec(e, 'attack', 'atk'); e.atkMs = (r ? Math.max(600, A.dur(r)) : 966) * 2.1 * (e._cwu || 1); return; }   /* r3.214.0：普攻起手再放慢（1.6 → 2.1 倍，最短約 0.6 秒才判定）；地面預警拿掉後，原本的時間來不及看動作閃 */   // r3.20.3：出手放慢 1.6 倍（預警後約 0.5～0.8 秒才判定，可閃避）
       const sp = (e.sm ? 1.25 : 1.05) /* r3.295.0 緩速改由 197_slow 整體放慢 */; tryMove(e, Math.abs(dx) > reach * 0.68 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0);
     } else if (e.st === 'atk') {
       const ms = e.t * TK, hitMs = e.atkMs * 0.48;
@@ -392,7 +398,7 @@ G.ONI_RATIO = 1.38;
           const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2))), d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
           G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
-      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 70 + Math.random() * 70; }
+      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (70 + Math.random() * 70) * (e._cit || 1); }
     }
   };
   G.oniBar = function (e) { const s = SC.depth(e.y);

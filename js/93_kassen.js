@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.447.0  (2026-12-05)　上方本陣浮窗（血條＋兵糧）只在本陣被打（5 秒內）或血量低於 30% 時出現；布陣／休息倒數改在畫面上方一行字，不再放右上主線
+ * Version : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * 舊版    : r3.447.0  (2026-12-05)　上方本陣浮窗（血條＋兵糧）只在本陣被打（5 秒內）或血量低於 30% 時出現；布陣／休息倒數改在畫面上方一行字，不再放右上主線
  * 舊版    : r3.445.0  (2026-12-05)　敵方大筒的落點預警只在瞄主角（或主角在落點附近）時畫
  * 舊版    : r3.444.0  (2026-12-05)　士兵不再原地微動（站位間距＞互推距離、待機時互推放寬、拿掉每 5 秒亂飄）；接敵改直接朝目標並在目標四周分站位；同一敵人被很多人打時改找別的
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
@@ -119,7 +120,7 @@
   const RANGED = new Set(['ashiyumi', 'ashigun', 'bandit_archer', 'doma_archer', 'skelgun']);
   /* 數值基準：同等級一般敵人的血量／攻擊（含合戰難度與遊戲難度）。兵、防禦物、據點都用「幾下」來定，不會因主角裝備忽強忽弱 */
   const gd = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 }), mul = () => (G.EV && G.EV.mul) || { hp: 1, atk: 1 };
-  const refHp = c => (70 + 30 * (c.lv - 1)) * (G.EHP || 1) * mul().hp * gd().hp, refAtk = c => (10 + 4 * (c.lv - 1)) * mul().atk * gd().atk;
+  const refHp = c => G.LVS.hp(c.lv) * (G.EHP || 1) * mul().hp * gd().hp, refAtk = c => G.LVS.atk(c.lv) * mul().atk * gd().atk;   /* r3.450.0：與敵人共用成長曲線 */
   const hitOpt = (c, e, frac, face, src) => ({ party: { face }, atk: refHp(c) * frac * (e.tauntT > G.t ? e.tauntK || 1 : 1) / Math.max(0.05, 1 - (e.def || 0) / ((e.def || 0) + 80)), crit: 5, critD: 150, src });
   const K = G.KASSEN = { on: false, c: null, MAP, UNIT, DEF, KAMON, menu: null };
   const lvU = k => Math.max(1, Math.min(10, KS().lv[k] || 1)), lvD = k => Math.max(1, Math.min(10, KS().dl[k] || 1));   /* r3.67.0：防禦物 2 → 10 級 */   // r3.60.0：兵種特性 5 → 10 級
@@ -292,7 +293,7 @@
   function pickRoute(M, w) { const L = M.routes.filter(r => (r.w || 1) <= w); return rnd(L); }
   const rpt = r => [Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y];
   function spawnFoe(c, t, x, y, o) { o = o || {}; if (o.fk && !G.enemyUnit(o.fk) && (o.fw = (o.fw || 0) + 1) < 20) { G.ASSET.enemies([o.fk]); c.spawnQ.push(o); return null; }   /* 封務眾的圖還沒載好：排回隊尾 */
-    const e = G.spawnOni(x, y, 10, c.lv + (o.lvUp || 0), t); if (!e) return null; e.kz = 1; e.ev = 1; if (o.r && o.r.path) { const j = R(-35, 35); e.wpath = o.r.path.map(p => [p[0] + R(-20, 20), p[1] + j]); e.wi = 0; } e.kzh = !/oni$|shikigami/.test(t); e.cd = 40 + Math.random() * 60;
+    const e = G.spawnOni(x, y, 10, c.lv + (o.lvUp || 0), t); if (!e) return null; if (G.FOES && !o.boss) G.FOES.initFoe(e); e.kz = 1; e.ev = 1; if (o.r && o.r.path) { const j = R(-35, 35); e.wpath = o.r.path.map(p => [p[0] + R(-20, 20), p[1] + j]); e.wi = 0; } e.kzh = !/oni$|shikigami/.test(t); e.cd = 40 + Math.random() * 60;
     if (o.elite) { c.h.elite(e, 4); e.elite = '精英'; if (o.fk && G.FUMU) { e.elite = G.FUMU.name(o.fk); G.FUMU.tag(e, o.fk, 0, 1); } }
     if (c.M.foeK) { e.hp = e.hpMax = Math.round(e.hpMax * c.M.foeK); }
     if (o.hpK) { e.hp = e.hpMax = Math.round(e.hpMax * o.hpK); e.atk = Math.round(e.atk * (1 + (o.hpK - 1) * 0.5)); }
@@ -339,12 +340,12 @@
     let wp = null; if (T.base && e.wpath) { const B = c.M.base; while (e.wi < e.wpath.length) { const q = e.wpath[e.wi]; if (Math.hypot(q[0] - e.x, (q[1] - e.y) * 1.4) < 50 || Math.hypot(e.x - B.x, (e.y - B.y) * 1.4) < Math.hypot(q[0] - B.x, (q[1] - B.y) * 1.4)) e.wi++; else break; } if (e.wi < e.wpath.length) wp = e.wpath[e.wi]; }   /* r3.308.0：還沒到本陣前沿路線走 */
     if (e.st === 'walk' && wp) { const mx = wp[0] - e.x, my = wp[1] - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); e.cd--; const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * sp : 0, Math.abs(my) > 6 ? Math.sign(my) * sp * 0.6 : 0); }
     else if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd--;
-      if (dd <= reach) { if (e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const r = e.u0 || (e.u0 = G.enemyUnit(e.type)), rec = r && (r.act.attack || r.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.6; } }
+      if (dd <= reach) { if (e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const r = e.u0 || (e.u0 = G.enemyUnit(e.type)), rec = r && (r.act.attack || r.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.6 * (e._cwu || 1); } }
       else { const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(dx) > 4 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0); } }
     else if (e.st === 'atk') { const ms = e.t * TK;
       if (!e.atkHit && ms >= e.atkMs * (rg ? sT(e.type, 0.48) : 0.48)) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const sm = e.smoke > 0 ? 0 : 1; if (rg) { const o = sxy(e.type, e, e.ratio); tracer(o[0], o[1], T.x, T.y - 18, e.type === 'ashigun' ? 'gun' : 'arrow'); }
           T.hurt(e.atk * sm * (T.base || T.hero ? 1 : 1.2), e); if (!rg) G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
-      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 60 + Math.random() * 60; } }
+      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (60 + Math.random() * 60) * (e._cit || 1); } }
     if (e.smoke > 0) e.smoke--; }
   function abatisSlow(c, e) { let k = 1;
     for (const b of c.st) { if (b.hp <= 0) continue;

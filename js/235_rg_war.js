@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.449.0  (2026-12-05)　偶數波冰巨人、火巨人直衝營地（只掃擋路的英靈）
+ * 版本    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
+ * 舊版    : r3.449.0  (2026-12-05)　偶數波冰巨人、火巨人直衝營地（只掃擋路的英靈）
  * 舊版    : r3.448.0  (2026-12-05)　強度改版：敵人等級＝主角有效等級（含巔峰）＋50（第 10 波霜巨人王同）；英靈改用同級基準（照原本合戰，套遊戲難度、不吃裝備），
  *                                      升級 1～10（花費 80×級），3／6／10 級起帶一點主角的力量；殺敵只給靈氣（沒有經驗與掉落，見 277）；
  *                                      符文石補齊：敵方提爾＝打主角也 +15%、敵方阿爾吉茲＝敵人受傷 −13%、萊多＝攻速（我方英靈＋主角；敵方出手間隔縮短）；左上區域等級顯示敵人等級
@@ -59,7 +60,7 @@
     if (w >= 5) L.push({ t: 'gd_muspell', r: SPAWN[0], elite: 1 }); if (w === 10) L.push({ t: 'gd_frost_giant', r: SPAWN[1], boss: 1 }); return L; }
   function nextWave() { if (W.wave >= 10) return finish(true, '守住了 10 波'); W.wave++; W.ph = 'wave'; W.q = waveList(W.wave); W.qT = 0; G.UI.toast('第 ' + W.wave + '／10 波' + (W.wave === 10 ? '・霜巨人王來了！' : ''));
     if (W.scout && W.scout.n > 0) W.scout.n--; }
-  function spawnFoe(q) { const e = G.spawnOni(q.r[0] + R(-30, 30), q.r[1] + R(-30, 30), 10, W.lv, q.t); if (!e) return; e._rg = 1; e.ev = 1; e.cd = 40 + Math.random() * 40;
+  function spawnFoe(q) { const e = G.spawnOni(q.r[0] + R(-30, 30), q.r[1] + R(-30, 30), 10, W.lv, q.t); if (!e) return; if (G.FOES && !q.boss) G.FOES.initFoe(e); e._rg = 1; e.ev = 1; e.cd = 40 + Math.random() * 40;
     const k = 1 + W.wave * 0.12; e.hp = e.hpMax = Math.round(e.hpMax * k); if (q.elite) { e.elite = '炎之巨人'; e.hp = e.hpMax = e.hpMax * 3; }
     if (q.boss) { e.boss = true; e.elite = '霜巨人王'; e.ratio *= 1.5; e.hp = e.hpMax = e.hpMax * 14; e.atk = Math.round(e.atk * 1.6); W.bossE = e; }
     if (W.wave >= 4 && Math.random() < 0.3) e.rgS = pick(W.stones); }
@@ -84,16 +85,16 @@
     const bx = G.bodyX(e), reach = T.stone ? 30 : (T.r || 20) + 34 + bx, dx = T.x - e.x, dy = T.y - e.y, dd = Math.hypot(dx, dy * 1.4);
     const slow = W.buf.frost > W.t ? 0.6 : 1, sp = (e.boss ? 0.9 : 1.05) * slow, ras = theirs('raidho') ? 1.15 : 1;   /* r3.448.0：敵方萊多＝攻速（原本誤做成移動） */
     if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd -= ras;
-      if (dd <= reach) { if (!T.stone && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const u = G.enemyUnit(e.type), rec = u && (u.act.attack || u.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.5 / ras; } }
+      if (dd <= reach) { if (!T.stone && e.cd <= 0) { e.st = 'atk'; e.t = 0; e.atkHit = false; const u = G.enemyUnit(e.type), rec = u && (u.act.attack || u.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.5 * (e._cwu || 1) / ras; } }
       else { const n = Math.hypot(dx, dy) || 1; G.tryMove(e, dx / n * sp, dy / n * sp * 0.75); } }
     else if (e.st === 'atk') { const ms = e.t * TK; if (!e.atkHit && ms >= e.atkMs * 0.48) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const k = theirs('tiwaz') ? 1.15 : 1; T.hurt(e.atk * k, e); G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
-      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = 60 + Math.random() * 50; } } }
+      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (60 + Math.random() * 50) * (e._cit || 1); } } }
 
   /* ============================ 英靈 ============================ */
   /* r3.448.0：英靈強度＝同級基準（主角有效等級，不加 50）×等級倍率；3／6／10 級起帶主角的力量；照原本合戰套遊戲難度 */
   const TIER = [0.6, 0.68, 0.76, 0.84, 0.92, 1.0, 1.1, 1.2, 1.3, 1.4], ULV = 10, UPC = 80, CAL = { hp: 1, atk: 1 };
   const tier = k => TIER[Math.min(ULV, W.ulv[k] || 1) - 1], heroB = k => { const L = W.ulv[k] || 1; return L >= 10 ? 0.3 : L >= 6 ? 0.15 : L >= 3 ? 0.05 : 0; };
-  const gdf = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 }), refHp = () => (70 + 30 * (W.hl - 1)) * (G.EHP || 1) * gdf().hp, refAtk = () => (10 + 4 * (W.hl - 1)) * gdf().atk;
+  const gdf = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 }), refHp = () => G.LVS.hp(W.hl) * (G.EHP || 1) * gdf().hp, refAtk = () => G.LVS.atk(W.hl) * gdf().atk;
   const uHp = k => ((refHp() * tier(k) + (H.hpMax || 200) * heroB(k)) * UNIT[k].hp * CAL.hp), uAtk = k => (refAtk() * tier(k) + ((G.RPG.S && G.RPG.S.atk) || 0) * heroB(k)) * CAL.atk;
   const lvK = () => 1, campR = () => HH() * 2.5 * (1 + 0.15 * ((W.cu.heal || 1) - 1));
   /* 本陣強化：營地盾牆（血量 +20%／級）、營火（回血範圍 +15%／級），Lv1～5，花費 120×級 */
