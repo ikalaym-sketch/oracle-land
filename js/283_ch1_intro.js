@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/283_ch1_intro.js
- * 版本    : r3.501.0  (2026-12-06)　城裡還沒談完：往神社的出口走不過去、不切圖，蒼真說「時間還早，多找幾個熟人聊聊」並列出還沒談的人
+ * 版本    : r3.502.0  (2026-12-06)　開場 5 人排在城南大街→十字路口→往鳥居的路上、釘住不走動；頭上「！」；右上主線顯示「跟大家打聲招呼 n／5（還沒：…）」；走近觸發距離放大
+ * 舊版    : r3.501.0  (2026-12-06)　城裡還沒談完：往神社的出口走不過去、不切圖，蒼真說「時間還早，多找幾個熟人聊聊」並列出還沒談的人
  * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.464.0  (2026-12-05)　新增：第一章開頭（世界背景字幕＋兩岸城歸來＋回神社過夜）
  * 說明    : 新遊戲的流程改成：
@@ -40,29 +41,38 @@
   window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play') { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
   /* ---------- 兩岸城：走近自動對話 ---------- */
   const TALK = [
-    { k: 1, u: 'n_t_human_guard', name: '守門的衛兵', at: [810, 800], lines: [say('衛兵', '站住——……咦？你是神社的蒼真？修行回來了啊！'), say('soma', '三年了。城裡還好嗎？'),
+    { k: 1, u: 'n_t_human_guard', name: '守門的衛兵', at: [810, 830], lines: [say('衛兵', '站住——……咦？你是神社的蒼真？修行回來了啊！'), say('soma', '三年了。城裡還好嗎？'),
       say('衛兵', '好？……你在山上大概沒聽說。這半年，各地的妖怪一隻接一隻發狂，見人就撲。'), say('衛兵', '前幾天，連河下游的村子都被襲擊了。城門晚上提早關，你別在外頭待太晚。')] },
-    { k: 2, u: 'n_hoan', name: '藥舖・蓬庵', at: [690, 720], lines: [say('hoan', '喲，這不是蒼真嗎？長高了。'), say('hoan', '受了傷就來我這兒拿藥。武器鈍了找鬼鍛冶權六，旅途用的雜貨找鈴緒的鋪子。'),
+    { k: 2, u: 'n_hoan', name: '藥舖・蓬庵', at: [760, 705], lines: [say('hoan', '喲，這不是蒼真嗎？長高了。'), say('hoan', '受了傷就來我這兒拿藥。武器鈍了找鬼鍛冶權六，旅途用的雜貨找鈴緒的鋪子。'),
       say('hoan', '要趕遠路就找渡口的時雨——她是傳送役，去過一次的地方，她都能送你過去。'), say('hoan', '……最近傷藥賣得特別快。唉，不是什麼好兆頭。')] },
-    { k: 3, u: 'n_t_oni_veteran', name: '鬼鍛冶・權六', at: [930, 700], lines: () => [say('gonroku', '修行回來的小子？刀還握得穩嗎？'),
+    { k: 3, u: 'n_t_oni_veteran', name: '鬼鍛冶・權六', at: [855, 705], lines: () => [say('gonroku', '修行回來的小子？刀還握得穩嗎？'),
       { choice: [{ label: '當然，不用操心。', then: [say('gonroku', '好，那就不囉嗦了。')] },
         { label: '……你幫我提點一下吧。', then: [say('gonroku', '聽好了。左半邊畫面按住拖曳就能走，拖遠一點就是跑。'), say('gonroku', '「斬」是攻擊，連按能接成連段。'),
           say('gonroku', '「閃」是閃避。抓準時機閃開，還能接著反擊。'), say('gonroku', '右下是招式鍵，學會的招式放在那裡，用完要等冷卻。'),
           say('gonroku', '打不過就別硬撐——祈願石能讓你回到據點。命只有一條。')] }] },
       say('gonroku', '我們鬼族在這城裡打鐵，也有幾十年了。……最近連我的同族裡，都有人發了狂。'), say('gonroku', '你在外頭，小心點。')] },
-    { k: 4, u: 'n_sasane', name: '笹音', at: [650, 600], lines: [say('sasane', '蒼真大哥！你回來了……你聽說了嗎？山腳的聚落，有孩子不見了，已經好幾個了。'),
+    { k: 4, u: 'n_sasane', name: '笹音', at: [640, 625], lines: [say('sasane', '蒼真大哥！你回來了……你聽說了嗎？山腳的聚落，有孩子不見了，已經好幾個了。'),
       say('sasane', '還有人說，夜裡在城外看到穿黑衣的人……斗笠壓得低低的，一句話都不說。'), say('soma', '……黑衣的人。')] },
-    { k: 5, u: 'n_toma', name: '冬馬', at: [980, 600], lines: [say('toma', '渡口的船夫說，前幾天港外漂來一艘從沒見過的大船。'),
+    { k: 5, u: 'n_toma', name: '冬馬', at: [420, 625], lines: [say('toma', '渡口的船夫說，前幾天港外漂來一艘從沒見過的大船。'),
       say('toma', '灰色的帆，船頭雕著不知道是什麼的怪獸……不過這也是聽說的啦。'), say('toma', '這陣子怪事一樁接一樁，你剛回來就碰上，運氣真不好。')] }];
   const NS = []; let talking = 0, lastId = null;
   function spawnTalkers() { if (NS.length || !G.AMB) return; for (const t of TALK) { if (F()['introT' + t.k]) continue; const q = (SC.snap && SC.snap(t.at[0], t.at[1], 'walk', 160)) || t.at;
-      G.AMB.add(t.u, q[0], q[1], { hold: 1, name: t.name, qnew: 1, noMerge: 1 }).then(n => { if (!n) return; n.introK = t.k; NS.push(n); }); } }
+      G.AMB.add(t.u, q[0], q[1], { hold: 1, name: t.name, qnew: 1, noMerge: 1 }).then(n => { if (!n) return; n.introK = t.k; n.introAt = q; n.x = q[0]; n.y = q[1]; n.px = q[0]; n.py = q[1]; n.pace = 0; NS.push(n); }); } }
   function clearTalkers() { for (const n of NS) G.AMB && G.AMB.remove(n); NS.length = 0; }
   function cityStep() { if (G.DLG.active() || talking || SUB) return;
-    for (const n of NS) { const t = TALK.find(q => q.k === n.introK); if (!t || F()['introT' + t.k]) continue; if (Math.hypot(n.x - H.x, (n.y - H.y) * 1.4) > G.HERO_H * 1.6) continue;
+    pin(); for (const n of NS) { const t = TALK.find(q => q.k === n.introK); if (!t || F()['introT' + t.k]) continue; if (Math.hypot(n.x - H.x, (n.y - H.y) * 1.4) > G.HERO_H * 2.3) continue;
       talking = 1; n.face = H.x < n.x ? -1 : 1; F()['introT' + t.k] = 1; G.SAVE.markDirty();
       G.DLG.start(typeof t.lines === 'function' ? t.lines() : t.lines.slice(), () => { talking = 0; checkAll(); }); return; }
     if (!(G.t % 300) && G.AMB && G.AMB.bubble) { const n = NS.find(q => !F()['introT' + q.introK]); if (n) G.AMB.bubble(n, '……', 90); } }
+  /* r3.502.0：還沒談的人釘在原位（不會晃走；城裡原本就有的店主也拉過來站好） */
+  function pin() { for (const n of NS) { if (F()['introT' + n.introK] || !n.introAt) continue; const [x, y] = n.introAt; if (Math.hypot(n.x - x, n.y - y) > 6) { n.x = x; n.y = y; n.px = x; n.py = y; n.tx = null; n.ty = null; n.path = null; if (n.st === 'walk') n.st = 'idle'; } n.pace = 0; n.hold = 1; } }
+  const left = () => TALK.filter(t => !F()['introT' + t.k]);
+  /* 頭上「！」（還沒談的人） */
+  const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.apply(G.STORY, arguments); try { if (SC.id !== 'hub_city' || !active() || F().introCity) return; const ctx = G.ctx, Z = SC.zoom();
+    for (const n of NS) { if (F()['introT' + n.introK]) continue; const dp = SC.depth ? SC.depth(n.y) : 1, y0 = n.y - G.HERO_H * 1.45 * dp, y = (G.markTop ? G.markTop(n.x, n.y, y0) : y0) - Math.sin(G.t * 0.1) * 3;
+      ctx.save(); ctx.translate(n.x, y); ctx.scale(1 / Z, 1 / Z); ctx.fillStyle = '#ffd65a'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3; ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText('！', 0, 0); ctx.fillText('！', 0, 0); ctx.restore(); } } catch (e) {} };
+  /* 右上主線欄：打招呼進度 */
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { if (active() && SC.id === 'hub_city') { if (!F().introCity) { const L = left(); return '【主線】跟大家打聲招呼 ' + (TALK.length - L.length) + '／' + TALK.length + (L.length ? '（還沒：' + L.map(t => t.name.replace(/^.*・/, '')).join('、') + '）' : ''); } return '【主線】回神社休息：往西穿過鳥居'; } return ob0(); };
   function checkAll() { if (F().introCity || !TALK.every(t => F()['introT' + t.k])) return;
     G.STORY.later(30, () => G.DLG.start([nar('（不知不覺，天色暗了。城門邊一盞一盞點起了燈籠。）'), say('soma', '……該回神社了。'), act(() => { F().introCity = 1; G.SAVE.markDirty(); })],
       () => G.UI.banner('回神社休息', '往西走，穿過鳥居回到環谷神社'))); }
@@ -89,8 +99,8 @@
   SC.checkPortals = function () {
     if (!this.trans && this.id === 'hub_city' && active() && !F().introCity && this.def) { const p = (this.def.portals || []).find(q => q.to === 'hub_shrine');
       if (p && inPortal(p)) { if (safe) { G.H.x = safe[0]; G.H.y = safe[1]; } else G.H.x += p.id === 'west' ? 24 : -24;
-        if (!G.DLG.active() && Date.now() - sayT > 6000) { sayT = Date.now(); const left = TALK.filter(t => !F()['introT' + t.k]).map(t => t.name.replace(/^.*・/, ''));
-          G.DLG.start([say('soma', '……時間還早。難得回來，多找幾個熟人聊聊吧。'), say('soma', '（還沒打過招呼：' + left.join('、') + '）')]); }
+        if (!G.DLG.active() && Date.now() - sayT > 6000) { sayT = Date.now(); const lf = left().map(t => t.name.replace(/^.*・/, ''));
+          G.DLG.start([say('soma', '……時間還早。難得回來，多找幾個熟人聊聊吧。'), say('soma', '（還沒打過招呼：' + lf.join('、') + '）')]); }
         return; }
       safe = [G.H.x, G.H.y]; }
     return cp0(); };
