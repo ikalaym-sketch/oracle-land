@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/270_gdscene.js
- * 版本    : r3.479.0  (2026-12-05)　渡船夫半身像改外傳渡船夫；兩岸城渡船夫移到中間橋下方渡口（1415,822）
+ * 版本    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
+ * 舊版    : r3.479.0  (2026-12-05)　渡船夫半身像改外傳渡船夫；兩岸城渡船夫移到中間橋下方渡口（1415,822）
  * 舊版    : r3.463.0  (2026-12-01)　地圖友軍（281）：吊橋／路障守軍參戰（不會死、低血量退回回血）；世界事件士兵改用槍足輕＋武者動作圖、生命依地圖等級×2；道摩抓妖怪的小妖台詞不顯示半身像
  * 舊版    : r3.446.0  (2026-12-05)　吊橋守橋、守路障時士兵在場；希格倫戰中白鈴花凋謝；奧丁大廳尾聲（rg_m6）芙蕾雅、詩蔻蒂也在
  * 舊版    : r3.443.0  (2026-12-05)　無名之島岸邊馬可（搭船改跟他說話）；奧丁說明由來時芙蕾雅、詩蔻蒂站兩側；回憶・最終決戰到了直接開打
@@ -117,7 +118,7 @@
   /* 諸神黃昏・奧丁說明由來（rg_m3 進行中）：芙蕾雅、詩蔻蒂站在奧丁兩側（RAGNAROK_PLAN 第 3 段） */
   const tale = () => { try { return SC.id === 'G11' && (G.QST.active('rg_m3') || G.QST.active('rg_m6') || G.QST.active('gd_m12')); } catch (e) { return false; } };
   (function hk3() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk3, 80); const oa = OC.add.bind(OC);
-    OC.add = function (L) { oa(L); if (!tale()) return; const od = G.NPC.find(n => n && n.u === 'n_gd_odin' && n.x > -999) || { x: 1400, y: 548 };
+    OC.add = function (L) { oa(L); if (!tale()) return; const od = { x: 1470, y: 505 };   /* r3.487.0：奧丁坐在王座上（任務生的站立奧丁不畫）→ 兩人站在王座兩側 */
       L.push({ y: od.y, oc: { fn: () => { const s = SC.depth(od.y), fu = A.get('n_gd_freyja'); if (!fu) { A.load('n_gd_freyja').catch(() => {}); } else { const c = fu.act.idle; if (c) A.draw(fu, A.frameAt(c, G.t * TK), od.x - HH() * 0.95 * s, od.y + 6, HH() * s / (fu.refH || 130) * 1.1, false, 1); }
         const un = A.get('b_gd_norns'); if (!un) { Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => {}); return; }
         const c = un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, od.x + HH() * 0.95 * s, od.y + 6, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), true, 1); } } } }); }; })();

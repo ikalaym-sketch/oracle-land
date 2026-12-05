@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
+ * Version : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
+ * 舊版    : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
  * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.266.0  (2026-11-30)　調查物件圖片載入失敗時重試（舊灶等首次失敗後一直空白）；灶類載入中先畫灶形替代
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
@@ -63,7 +64,7 @@
     [/宿場門口/, 'img:obj_post_gate_sign'], [/^草叢$/, 'img:obj_bush'], [/^探索・/, 'img:obj_explore_sign']];
   const OBJ2 = [[/^探索・/, 'pr:pr_ev:sign_village_idle'], [/草藥/, 'obj_herb_pack'], [/妖氣結晶/, 'obj_thunder_stone'], [/遺失的貨物|倒塌的貨箱|遺落的包袱/, 'pr:pr_ev:lost_parcel_static'], [/足跡/, 'obj_footprints'],
     [/燒焦的告示/, 'obj_paper_pile'], [/被翻過的米缸|井邊/, 'obj_bucket'], [/符紙/, 'obj_talisman_black'], [/餘燼/, 'obj_ash_trough'], [/灶房後/, 'obj_ash_trough_b'],
-    [/河邊石頭|回音石|溪邊/, 'obj_bluestone'], [/小橋下|吊橋邊|棧道口/, 'obj_rope_post'], [/稻架下|蘆葦叢/, 'obj_lumber_b'], [/田埂|礁石間/, 'obj_stone_shard_b'], [/雷石堆/, 'obj_thunder_stone'],
+    [/河邊石頭|回音石|溪邊/, 'obj_bluestone'], [/小橋下|吊橋邊|棧道口/, 'obj_rope_post'], [/稻架下|蘆葦叢/, 'obj_lumber_b'], [/田埂|礁石間|牆角石縫/, 'obj_stone_shard_b'], [/雷石堆/, 'obj_thunder_stone'],
     [/坑道口/, 'obj_crate_fallen'], [/晾衣竿下/, 'obj_veil'], [/崖邊石碑/, 'obj_stone_shard'], [/倒塌的茶屋/, 'obj_shed_collapsed'], [/蛛網下|粗蛛絲/, 'obj_silk_thread'],
     [/船骸旁/, 'obj_sea_chest'], [/石室角落/, 'obj_relic_box'], [/竹林口/, 'obj_bamboo_dry'], [/倒下的籬笆/, 'pr:pr_nav:break_village_bamboo_fence_broken'],
     [/雨廊布街|染坊後院/, 'pr:pr_deco:goods_cloth_static'], [/河邊晒場/, 'pr:pr_deco:rolled_mat_static'], [/驛站馬廄/, 'pr:pr_deco:feed_bowl_static'],

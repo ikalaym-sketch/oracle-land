@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/288_gd_pair.js
- * 版本    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
+ * 版本    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
+ * 舊版    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
  * 舊版    : r3.483.0  (2026-12-06)　新增：北歐主線結束後，阿斯蒙德（紅甲）、詩蔻蒂在外傳地圖清怪；世界樹泉邊兀兒德、薇兒丹蒂可對話
  * 說明    : 一、清怪的兩人（gd_end 之後）
  *             ・進入白鈴花原、河岸荒村、峽谷吊橋、峽谷山頂、幽暗密林、沿岸平原、海岸與崖時 30% 機率遇到（有任務步驟／頭目戰／合戰的圖不出現）。
@@ -67,5 +68,11 @@
   /* ---------- 三、場景自己畫的人物：名牌抬到頭上 ---------- */
   const LH = { gdasm: 1.5, gdodin: 1.6, gdshop: 1.95 };   /* r3.485.0：芙蕾雅商店名牌原本卡在胸口 */
   setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (LH[m.id] && m.lh !== LH[m.id]) m.lh = LH[m.id]; } catch (x) {} }, 500);
+  /* ---------- 四、r3.487.0：奧丁大廳只留王座上的奧丁 ----------
+   *  任務（諸神黃昏等）會依「奧丁」這個名字生一個站著的奧丁 → 不畫（記號、說話照常）；有任務記號時，場景的「奧丁」名牌先收起來（不會兩個名牌） */
+  (function hd() { if (!G.drawNpc) return setTimeout(hd, 80); const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.u === 'n_gd_odin' && SC.id === 'G11' && !(G.BOSS && G.BOSS.enc)) return; return dn0.apply(this, arguments); }; })();
+  setInterval(() => { try { if (SC.id !== 'G11' || !G.HUB || !G.HUB.marks) return; const m = G.HUB.marks.find(q => q.id === 'gdodin'); if (!m) return;
+      const qm = ((G.QST && G.QST.marks) || []).some(q => !q.dead && q.x > -999 && q.label === '奧丁') || G.HUB.marks.some(q => q !== m && q.label === '奧丁' && q.x > -999 && /:s$/.test(q.id || ''));
+      if (qm && m.x > -999) { m._ox = m.x; m.x = -9999; } else if (!qm && m.x <= -999 && m._ox) { m.x = m._ox; m._ox = 0; } } catch (x) {} }, 300);
   G.GDPAIR = { here, spawn, get cur() { return cur; } };
 })();
