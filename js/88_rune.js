@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.403.0  (2026-12-01)　裝備技：按鍵＋裝備›裝備技選擇；套裝8套＋天照改按鍵發動；草薙劍改被動
+ * Version : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
+ * 舊版    : r3.403.0  (2026-12-01)　裝備技：按鍵＋裝備›裝備技選擇；套裝8套＋天照改按鍵發動；草薙劍改被動
  * 舊版    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
  * 舊版    : r3.357.0  (2026-12-01)　紙狐靈紋改成九尾狐火（狐火靈）：腰高飄浮跟隨、撲咬時拖焰衝向敵人
@@ -382,8 +383,17 @@
 
   /* ======================= 增益圖示（HUD：名字右邊） ======================= */
   const ICO = [['atk', 'fx_ico_atk'], ['aspd', 'fx_ico_aspd'], ['crit', 'fx_ico_crit'], ['nextCrit', 'fx_ico_nextcrit'], ['dr', 'fx_ico_guard'], ['spd', 'fx_ico_spd']];
-  function hud() { const B = BUF(); if (!B || G.mode !== 'play') return; const u = A.get('x2_ui'); if (!u || !u.fx) return; let x = 10 + Math.min(G.SAFE.l, 6) + 92, y = 12 + G.SAFE.t + 1; const L = ICO.filter(([k]) => B.get(k) > 0).map(i => i[1]); if (QI.t > 0) L.unshift('fx_ico_qi');
-    for (const n of L) { const R0 = u.fx[n]; if (!R0) continue; const fr = R0.f[0], s = 15 / Math.max(fr[2], fr[3]); ctx.drawImage(u.imgs[fr[7] || 0], fr[0], fr[1], fr[2], fr[3], x, y, fr[2] * s, fr[3] * s); x += 17; } }
+  /* r3.507.3：所有增益都有圖示——沒有專屬圖的用字樣小圓章；道具（256）的效果也放進同一排 */
+  const ICO2 = { mspd: 'fx_ico_spd', armorP: 'fx_ico_guard', armor: 'fx_ico_guard' }, KJ = { cdr: ['冷', '90,150,230'], critD: ['傷', '220,90,60'], exp: ['經', '200,160,60'], ls: ['吸', '170,40,90'], regen: ['回', '70,170,100'], gold: ['錢', '210,170,50'], home: null, nextCrit: null };
+  const IKJ = { exp: ['經', '200,160,60'], revive: ['護', '230,230,230'], undead: ['聖', '240,220,140'], atkdef: ['攻', '200,70,50'], drop: ['寶', '120,200,220'], jxp: ['職', '150,110,220'], prof: ['熟', '180,140,90'], gold: ['錢', '210,170,50'] };
+  function chip(x, y, ch, rgb) { ctx.save(); ctx.fillStyle = 'rgba(' + rgb + ',.92)'; ctx.beginPath(); ctx.arc(x + 7.5, y + 7.5, 7.5, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,240,210,.85)'; ctx.lineWidth = 1; ctx.stroke();
+    G.txt(ch, x + 7.5, y + 8, 9, '#fff8ea', 'center', G.FONT_S, 900); ctx.restore(); }
+  function hud() { const B = BUF(); if (!B || G.mode !== 'play' || G.SC.trans) return; const u = A.get('x2_ui'); let x = 10 + Math.min(G.SAFE.l, 6) + 92, y = 12 + G.SAFE.t + 1; const L = [], seen = new Set();
+    if (QI.t > 0) L.push(['fx_ico_qi']);
+    for (const [k, n] of ICO) if (B.get(k) > 0) { L.push([n]); seen.add(k); }
+    for (const k in B.t) { if (seen.has(k) || !(B.t[k] > 0) || !(B.v[k] > 0)) continue; if (ICO2[k]) { if (!L.some(q => q[0] === ICO2[k])) L.push([ICO2[k]]); continue; } const kj = KJ[k]; if (kj) L.push([null, kj[0], kj[1]]); }
+    const I = G.ITEMS; if (I && I.buf) { const b = I.buf(); for (const e in b) if (b[e] && b[e].t > 0 && IKJ[e]) L.push([null, IKJ[e][0], IKJ[e][1]]); }
+    for (const it of L) { if (it[0]) { const R0 = u && u.fx && u.fx[it[0]]; if (!R0) continue; const fr = R0.f[0], s = 15 / Math.max(fr[2], fr[3]); ctx.drawImage(u.imgs[fr[7] || 0], fr[0], fr[1], fr[2], fr[3], x, y, fr[2] * s, fr[3] * s); } else chip(x, y, it[1], it[2]); x += 17; } }
 
   /* ======================= 掛勾 ======================= */
   let tick = 0;

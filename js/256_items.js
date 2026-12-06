@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 版本    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
+ * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
  * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
  * 舊版    : r3.401.0  (2026-12-04)　新增：兌換貨幣（獵魔徽章、神諭石）、限時道具 9 種、背包「道具」分頁、左上效果倒數
@@ -72,7 +73,7 @@
 
   /* ---------- 左上：效果倒數 ---------- */
   const mmss = t => { const s = Math.ceil(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  (function hu() { const U = G.UI; if (!U || !U.draw) return setTimeout(hu, 80); const u0 = U.draw.bind(U); U.draw = function () { u0(); try { if (G.mode !== 'play' || (G.MENU && G.MENU.open)) return; const b = buf(), ks = Object.keys(b).filter(k => b[k].t > 0); if (!ks.length) return;
+  (function hu() { const U = G.UI; if (!U || !U.draw) return setTimeout(hu, 80); const u0 = U.draw.bind(U); U.draw = function () { u0(); try { if (G.mode !== 'play' || (G.MENU && G.MENU.open) || G.BUFPOP) return;   /* r3.507.3：改成左上圖示（88）＋點血條看時間（297） */ const b = buf(), ks = Object.keys(b).filter(k => b[k].t > 0); if (!ks.length) return;
       const x0 = 10 + Math.min(G.SAFE.l, 6) + 52, y0 = 12 + G.SAFE.t + 66, fs = G.FS(); let x = x0; ctx.font = `700 ${9.5 * fs}px ${G.FONT}`;
       for (const k of ks) { const t = (EN[k] || k) + ' ' + mmss(b[k].t), w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(x, y0, w, 15, 7.5); ctx.fill(); G.txt(t, x + 6, y0 + 8, 9.5, '#f3d98a', 'left', G.FONT, 700); x += w + 4; } } catch (x) {} }; })();
 

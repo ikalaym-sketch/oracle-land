@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/297_bufpop.js
- * 版本    : r3.507.1  (2026-12-06)　新增：點左上血條區看目前的增益與剩餘時間
+ * 版本    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
+ * 舊版    : r3.507.1  (2026-12-06)　新增：點左上血條區看目前的增益與剩餘時間
  * 說明    : ・點血條／名字一帶（頭像以外）→ 浮窗列出：茶點（食／飲）、道具效果（256）、戰鬥中的短暫增益（G.BUFF）。
  *           ・浮窗開著時，點任何地方＝關閉（這一下不會變成攻擊或移動）；頭像仍是開選單。
  * 依賴    : 04_ui（UI.draw、HUD2.tap 掛點）、101_shop2（SHOP2.TEA、rpg.food）、256_items（ITEMS.buf／IT）、15_skill（G.BUFF）
@@ -32,5 +33,8 @@
     const d0 = U.draw.bind(U); U.draw = function () { d0(); try { draw(); } catch (e) { console.warn('bufpop', e); } };
     const t0 = HD.tap.bind(HD); HD.tap = function (p) { if (P.on) { P.on = false; return true; }   /* 開著：點哪裡都先關掉 */
       if (G.mode === 'play' && !G.MENU.open && p && inR(p, hpR())) { P.on = true; return true; } return t0(p); }; })();
+  /* 換圖時 G.BUFF 會清空 → 把還沒到期的茶點效果補回去 */
+  (function he(n) { n = n || 0; const SC = G.SC; if (!SC || !SC.enter) { if (n < 200) setTimeout(() => he(n + 1), 100); return; } const e0 = SC.enter;
+    SC.enter = function () { const r = e0.apply(this, arguments); try { const d = G.RPG.d(), now = Date.now(); for (const k in d.food || {}) { const f = d.food[k]; if (f && f[2] > now && G.BUFF) G.BUFF.add(f[0], f[1], Math.round((f[2] - now) / 1000 * 60)); } } catch (x) {} P.on = false; return r; }; })();
   G.BUFPOP = P;
 })();
