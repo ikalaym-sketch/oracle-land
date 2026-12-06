@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.507.0  (2026-12-06)　勘婆賣藥、第一次談完送止血草藥 5 個
+ * Version : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
+ * 舊版    : r3.507.0  (2026-12-06)　勘婆賣藥、第一次談完送止血草藥 5 個
  * 舊版    : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
  * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
@@ -292,7 +293,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       enter() {
         const okanShop = () => G.SHOP && G.SHOP.open('med_village', { name: '勘婆', pid: 'okan' });
         okanGift = () => { const c = G.SHOP && G.SHOP.cons ? G.SHOP.cons() : null; if (!c || F().okanGift) return; F().okanGift = 1; c.herb = Math.min(20, (c.herb || 0) + 5); G.SAVE.markDirty();
-          G.STORY.later(10, () => G.DLG.start([{ who: 'okan', text: '等等。……這幾帖止血草藥，你帶著。' }, { who: 'okan', text: '受了傷就按「藥」吃一帖。不夠了來找我買，我這裡一直有。' }, { who: '', text: '（得到 止血草藥 ×5）' }])); };
+          G.STORY.later(10, () => G.DLG.start([{ who: 'okan', text: '等等。……這幾帖止血草藥，你帶著。' }, { who: 'okan', text: '受了傷就嚼一帖，血很快就止住。不夠了來找我買，我這裡一直有。' }, { who: '', text: '（得到 止血草藥 ×5）' }])); };
         okanTalk = () => G.SHOPTALK ? G.SHOPTALK({ name: '勘婆', pid: 'okan' }, { chat: () => [{ who: 'okan', text: nextAgain('勘婆') }], acts: [{ label: '買藥', run: okanShop }] })
           : G.DLG.start([{ choice: [{ label: '買藥', then: [{ do: okanShop }] }, { label: '閒聊', then: [{ do: () => again('勘婆') }] }, { label: '離開', then: [] }] }]);
         followShiro();
