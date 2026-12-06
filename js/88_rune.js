@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
+ * Version : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
  * 舊版    : r3.403.0  (2026-12-01)　裝備技：按鍵＋裝備›裝備技選擇；套裝8套＋天照改按鍵發動；草薙劍改被動
  * 舊版    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
@@ -83,8 +84,8 @@
   const mk0 = R.make.bind(R); R.make = function () { return ensure(mk0.apply(this, arguments)); };
   /* 目前生效：靈紋（同名取高）、套裝 4 件、三神器 */
   const ON = { rn: {}, set: {}, own: {}, jg: {}, jg3: false };   /* r3.403.0：own＝4 件湊齊（裝備技可用）；set＝目前正在發動的效果（由 257 裝備技開關） */
-  function scan() { const d = R.d(); ON.rn = {}; ON.set = {}; ON.own = {}; ON.jg = {}; if (G.ESK && G.ESK.act) for (const k in G.ESK.act) ON.set[k] = 1; let nj = 0; if (!d || !d.eq) return;
-    const cnt = {}; for (const k of R.SLOT) { const it = d.eq[k]; if (!it) continue; ensure(it); if (it.rn) for (const [id, lv] of it.rn) ON.rn[id] = Math.max(ON.rn[id] || 0, Math.min(3, lv + ((it.en || 0) >= 20 ? 1 : 0)));   // r3.63.0：強化 +20 靈紋 +1 級（最高 3）
+  function scan() { const d = R.d(); ON.rn = {}; ON.pw = {}; ON.set = {}; ON.own = {}; ON.jg = {}; if (G.ESK && G.ESK.act) for (const k in G.ESK.act) ON.set[k] = 1; let nj = 0; if (!d || !d.eq) return;
+    const cnt = {}; for (const k of R.SLOT) { const it = d.eq[k]; if (!it) continue; ensure(it); if (it.rn) for (const [id, lv] of it.rn) { ON.rn[id] = Math.max(ON.rn[id] || 0, Math.min(3, lv + ((it.en || 0) >= 20 ? 1 : 0))); if (it.rk) (ON.pw || (ON.pw = {}))[id] = Math.max((ON.pw && ON.pw[id]) || 1, it.rk); }   // r3.63.0：強化 +20 靈紋 +1 級（最高 3）
       if (it.set) cnt[it.set] = (cnt[it.set] || 0) + 1; const t = R.TPL[it.t]; if (t && t.jingi && !ON.jg[t.jingi]) { ON.jg[t.jingi] = 1; nj++; } }
     for (const k in cnt) if (cnt[k] >= 4 && SETM[k]) ON.own[k] = 1;   /* r3.403.0：4 件不再自動發動，改成裝備技（257） */
     // r3.348.0：八咫鏡改成胴 → 三件可同時裝備，天照＝三件都裝備中
@@ -105,6 +106,7 @@
 
   /* ======================= 共用 ======================= */
   const lvOf = id => ON.rn[id] || 0;
+  const LVP = id => LVM[lvOf(id)] * ((ON.pw && ON.pw[id]) || 1);   /* r3.509.0：名物／兌換品的靈紋強度（it.rk 1.2～1.4） */
   const CD = {}, ready = (k, s) => { if ((CD[k] || 0) > G.t) return false; CD[k] = G.t + sec(s); return true; };
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && e.alpha !== 0 && !(e.head && /^(sleep|cut|wake)$/.test(e.s));
   const foes = () => { const L = G.E.filter(alive), hd = L.some(e => e.head); return hd ? L.filter(e => e.head || !e.bb) : L; };
@@ -112,7 +114,7 @@
   const nearest = (x, y, r, ex) => { let b = null, bd = r || 1e9; for (const e of foes()) { if (ex && ex.includes(e)) continue; const d = Math.hypot(e.x - x, (e.y - y) * 1.4); if (d < bd) { bd = d; b = e; } } return b; };
   const chest = e => e.y - HH() * (e.ratio || 1) * S(e.y) * 0.55;
   function dmg(e, coef, big, o) { if (!alive(e)) return; G.damageOni(e, coef, !!big, false, Object.assign({ rune: 1 }, o || {})); }
-  const RD = (e, id, coef, big) => dmg(e, coef * LVM[lvOf(id) || 1], big);
+  const RD = (e, id, coef, big) => dmg(e, coef * LVM[lvOf(id) || 1] * ((ON.pw && ON.pw[id]) || 1), big);
   const s2 = (n, o) => VX.s2 && VX.s2(n, o);
   ['x2_ling', 'x2_ui'].forEach(k => (function w() { if (!A.IDX || !VX.x2) return setTimeout(w, 200); VX.x2(k); })());
   /* 自己的實體：投射物／召喚物（fxStep 更新、drawFx 繪製） */
@@ -126,7 +128,7 @@
   function armor(e) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, 20); e.db.defT = Math.max(e.db.defT || 0, sec(5)); (e.st2 = e.st2 || {}).ha = sec(5); }
   G.STAT2 = { burn, frost, shock, armor };
   function statusStep() { for (const e of G.E) { const s = e.st2; if (!s) continue; if (e.st === 'dead') { e.st2 = null; continue; }
-      if (s.bnT > 0) { s.bnT--; if (s.bnT % 60 === 0) dmg(e, 0.2 * s.bn * LVM[lvOf('en') || 1]); if (!s.bnT) s.bn = 0; }
+      if (s.bnT > 0) { s.bnT--; if (s.bnT % 60 === 0) dmg(e, 0.2 * s.bn * LVM[lvOf('en') || 1] * ((ON.pw && ON.pw.en) || 1)); if (!s.bnT) s.bn = 0; }
       if (s.frT > 0 && --s.frT === 0) s.fr = 0;
       if (s.frz > 0) { s.frz--; if (!s.frz && !(G.STFX && G.STFX.on())) s2('fx_ice_shell_break', { x: e.x, y: e.y - HH() * S(e.y) * 0.6, k: Math.max(0.8, (e.ratio || 1) * 0.9), life: 20 }); }
       if (s.sk > 0) s.sk--; if (s.ha > 0) s.ha--; } }
@@ -239,7 +241,7 @@
     if (fin && lvOf('zan') && ready('zan', 3)) moon();
     if ((fin || big) && lvOf('shin') && ready('shin', 4)) quake();
     /* r3.403.0：草薙劍改被動（257），不再放巨大風斬 */   /* r3.379.0：30 秒一次、倍率 ×5 */
-    if (lvOf('un') && /yumi|teppo/.test(G.WPN && G.WPN.curId && G.WPN.curId()) && G.PROC('r_un', 0) && ++shotN % 5 === 0) homing(e, 0.8 * LVM[lvOf('un')], 'arrow');
+    if (lvOf('un') && /yumi|teppo/.test(G.WPN && G.WPN.curId && G.WPN.curId()) && G.PROC('r_un', 0) && ++shotN % 5 === 0) homing(e, 0.8 * LVP('un'), 'arrow');
     if (lvOf('toki') && comboN >= 30 && QI.t <= 0 && ready('toki', 30)) burst(5, 15, 0, false);
     if (ON.set.yomi && e.hp / e.hpMax < 0.2 && alive(e) && (e._ym || 0) < G.t) { e._ym = G.t + sec(6); s2('fx_yomi_hand', { x: e.x, y: e.y, k: 1, life: 30 }); G.STORY.later(10, () => dmg(e, 2.5, true)); }
     if (ON.set.tenmon && G.PROC('r_ten', 0) && ++tenN % (ON.tenN || 10) === 0) { VX.pillar && VX.pillar({ x: e.x, y: e.y, h: 4, wk: 1 }); VX.sigil && VX.sigil({ x: e.x, y: e.y, kind: 'shrine', r: 0.9, life: 34, a: 0.7 }); KU('holy', () => { const K2 = G.KF; K2.light(e.x, e.y, 1.6, 24, 0.6, 0.4); K2.glint(e.x, e.y, 0.1, 0.6, 14); }); G.STORY.later(6, () => dmg(e, 3.0 * (ON.tenK || 1), true)); }   /* r3.196.0：天光＝光柱＋落點金色紋樣＋飄落金羽 */
@@ -251,7 +253,7 @@
     if (hero && e && e.hp < hp0) { const nm = G.NUMS[G.NUMS.length - 1], crit = G.NUMS.length > n0 && nm && nm.crit; try { onHit(e, big, crit); } catch (x) { console.warn('rune hit', x); } }
     return r; };
   const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); try {
-      if (lvOf('kon') && ready('kon', 0.5)) { const v = Math.round(H.hpMax * 0.03 * LVM[lvOf('kon')]); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '+' + v, gold: true, t: 0 }); E.push({ k: 'soul', x: e.x, y: chest(e), t: 0, life: 40, sd: Math.random() * 6.28 }); }
+      if (lvOf('kon') && ready('kon', 0.5)) { const v = Math.round(H.hpMax * 0.03 * LVP('kon')); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '+' + v, gold: true, t: 0 }); E.push({ k: 'soul', x: e.x, y: chest(e), t: 0, life: 40, sd: Math.random() * 6.28 }); }
       if (ON.set.onibi) { VX.blast && VX.blast({ x: e.x, y: e.y, r: 1.0 }); { const x0 = e.x, y0 = e.y, k0 = HH() * S(y0); let okW = 1; for (let i = 0; i < 4; i++) { const dx = (i - 1.5) * 0.42 + rnd(-0.1, 0.1), up = rnd(0.5, 1), fl = i % 2 === 0; if (!AFX.play('b_izanami', 'izanami_wisp', { size: k0 * rnd(1.1, 1.5), by: 'w', flip: fl, tpf: 5, delay: i * 3, at: u => [x0 + dx * k0, y0 - k0 * (0.45 + u * 0.03 * up)] })) { okW = 0; break; } }   /* r3.197.0：鬼火爆＝伊邪那美的手繪怨火 */
         if (!okW) { const x0 = e.x, y0 = e.y, W8 = []; for (let i = 0; i < 6; i++) W8.push([rnd(-1, 1), rnd(0.6, 1.2), rnd(0, 6)]); KFa(34, 'o', (c2, u) => { const k = HH() * S(y0); for (const w of W8) wisp(c2, x0 + w[0] * k * 0.6 + Math.sin(u * 0.2 + w[2]) * k * 0.12, y0 - k * (0.3 + u * 0.035 * w[1]), -Math.PI / 2, k * 0.13, 'oni', Math.min(1, u / 4) * (1 - u / 34), 0, w[2]); }); } }   /* r3.196.0：鬼火爆＝爆炸後幾縷紫綠怨火往上飄散 */ for (const n of near(e.x, e.y, HH() * 1.5)) if (n !== e) dmg(n, 1.5 * (ON.onibiK || 1), true); } } catch (x) { console.warn('rune kill', x); } };
   /* r3.196.0：鏡返＝身前閃現一面銅鏡（鏡框、鏡面漸層、一道反光）→ 碎成鏡片射向目標（原本一圈藍環） */
@@ -280,20 +282,20 @@
     const r = hh0.apply(this, arguments);
     if (H.hp <= 0) { if (ON.jg.komakin && ready('yata', 60)) { H.hp = 1; H.inv = 90; sunMirror(); } else if (lvOf('mi') && ready('mi', 90)) { H.hp = 1; H.inv = 90; s2('shiki_doll', { x: H.x, y: H.y, k: 1, life: 36 }); G.UI.banner('紙人替身', '替你擋下了致命一擊'); } }
     else if (H.hp < H.hpMax * 0.5 && lvOf('goho') && ready('goho', 30)) { const B = BUF(); if (B) B.add('dr', 50, sec(6)); E.push({ k: 'goho', t: 0, life: sec(6) }); G.UI.toast('護法童子：6 秒減傷 50%'); }
-    if (H.hp > 0 && H.hp < H.hpMax * 0.3 && lvOf('ikari') && QI.t <= 0 && ready('ikari', 60)) { const L = LVM[lvOf('ikari')]; burst(8, 25, 20, true, () => { { const x0 = H.x, y0 = H.y; KU('ember', () => { const K2 = G.KF, k = HH() * S(y0); /* r3.199.0：怒氣結束＝雷獸的手繪衝擊波往外擴 */ if (!AFX.play('b_raiju', 'raijuo_shock_wave', { x: x0, y: y0, size: u => k * (2.4 + u * 0.13), by: 'w', layer: 'g', tpf: 4 })) { K2.burst(x0, y0, 0.5, 3.2); K2.crack(x0, y0, 1.6, 70, true); for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; K2.puff(x0 + Math.cos(an) * 1.6 * k, y0 + Math.sin(an) * 0.6 * k, 1.1); } } K2.embers(x0, y0, 0.4, 16, { sp: 1.6, life: 34 }); K2.light(x0, y0, 1.8, 16, 0.5, 0.3); }); }   /* r3.196.0：怒氣結束的震波＝焰色爆開＋地裂＋火星＋塵柱 */ for (const n of near(H.x, H.y, HH() * 2.2)) dmg(n, 2.0 * L, true); }); }
+    if (H.hp > 0 && H.hp < H.hpMax * 0.3 && lvOf('ikari') && QI.t <= 0 && ready('ikari', 60)) { const L = LVP('ikari'); burst(8, 25, 20, true, () => { { const x0 = H.x, y0 = H.y; KU('ember', () => { const K2 = G.KF, k = HH() * S(y0); /* r3.199.0：怒氣結束＝雷獸的手繪衝擊波往外擴 */ if (!AFX.play('b_raiju', 'raijuo_shock_wave', { x: x0, y: y0, size: u => k * (2.4 + u * 0.13), by: 'w', layer: 'g', tpf: 4 })) { K2.burst(x0, y0, 0.5, 3.2); K2.crack(x0, y0, 1.6, 70, true); for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; K2.puff(x0 + Math.cos(an) * 1.6 * k, y0 + Math.sin(an) * 0.6 * k, 1.1); } } K2.embers(x0, y0, 0.4, 16, { sp: 1.6, life: 34 }); K2.light(x0, y0, 1.8, 16, 0.5, 0.3); }); }   /* r3.196.0：怒氣結束的震波＝焰色爆開＋地裂＋火星＋塵柱 */ for (const n of near(H.x, H.y, HH() * 2.2)) dmg(n, 2.0 * L, true); }); }
     return r; };
 
   /* ======================= 招式本體 ======================= */
-  function thunder(e, id) { const L = LVM[lvOf(id) || 1]; strike(e.x, e.y, 5); VX.sigil && VX.sigil({ x: e.x, y: e.y, kind: 'raiden', r: 0.6, life: 20 });
+  function thunder(e, id) { const L = LVM[lvOf(id) || 1] * ((ON.pw && ON.pw[id]) || 1); strike(e.x, e.y, 5); VX.sigil && VX.sigil({ x: e.x, y: e.y, kind: 'raiden', r: 0.6, life: 20 });
     dmg(e, 1.5 * L, true); let p = e; const hit = [e]; for (let i = 0; i < 2; i++) { const n = nearest(p.x, p.y, HH() * 3, hit); if (!n) break; hit.push(n); { const a1 = [p.x, chest(p)], b1 = [n.x, chest(n)]; KU('moon', () => { G.KF.bolt(a1[0], a1[1], b1[0], b1[1], 12, 1.6, 1); G.KF.glint(b1[0], n.y, 0.55 * (n.ratio || 1), 0.3, 8); }); } dmg(n, 0.6 * L); p = n; } }
   /* r3.196.0：落雷＝加粗帶墨邊的雷光＋分岔＋落點焦痕、塵與電光（原本一條折線） */
   function strike(x, y, w) { KU('moon', () => { const K2 = G.KF, k = HH() * S(y); /* r3.197.0：落雷＝伊邪那美的手繪落雷 */ AFX.play('b_izanami', 'izanami_thunder', { x, y: y + k * 0.08, size: k * (w >= 6 ? 5.2 : 4.4), by: 'h', anc: 'b', tpf: 3, hold: 2, flip: Math.random() < 0.5, fb: () => KU('moon', () => { G.KF.bolt(x + rnd(-0.5, 0.5) * k, y - 6 * k, x, y - 0.1 * k, 16, Math.min(3, w * 0.5), 3); }) }); K2.light(x, y, 1.3, 16, 0.7, 0.5); K2.puff(x, y, 0.9); K2.scar && K2.scar(x, y, 1, 1.5); }); }
-  function windBlade(id, coef, len, col, giant) { const f = H.face, L = id === 'kusanagi' ? 1 : LVM[lvOf(id) || 1]; E.push({ k: 'blade', x: H.x, y: H.y, f, d: 0, len: len * HH(), spd: HH() * (giant ? 0.32 : 0.22), coef: coef * L, hit: [], col, giant, t: 0, life: 99 });
+  function windBlade(id, coef, len, col, giant) { const f = H.face, L = id === 'kusanagi' ? 1 : LVM[lvOf(id) || 1] * ((ON.pw && ON.pw[id]) || 1); E.push({ k: 'blade', x: H.x, y: H.y, f, d: 0, len: len * HH(), spd: HH() * (giant ? 0.32 : 0.22), coef: coef * L, hit: [], col, giant, t: 0, life: 99 });
     if (giant) { G.SC.shake = Math.max(G.SC.shake || 0, 6); G.UI.toast('草薙劍・叢雲'); } }
-  function moon() { const f = H.face, L = LVM[lvOf('zan')], cx = H.x + f * HH() * 1.0; { const k0 = HH() * S(H.y), hx0 = H.x, hy0 = H.y; AFX.play('b_yoshitsune', 'fx_yoshitsune_iai_slash', { x: hx0 + f * k0 * 0.9, y: hy0 - k0 * 0.6, size: k0 * 3.6, by: 'w', flip: f < 0, tpf: 4, hold: 3, fb: () => KU('moon', () => G.KF.smear({ x: hx0, y: hy0, f, cy: 0.6, r: 1.7, sq: 0.8, a0: -1.3, a1: 1.3, w: 0.6, dur: 4, life: 22, tier: 2, trail: 2.6 })) }); }   /* r3.197.0：斬月＝義經居合的手繪月弧 */
+  function moon() { const f = H.face, L = LVP('zan'), cx = H.x + f * HH() * 1.0; { const k0 = HH() * S(H.y), hx0 = H.x, hy0 = H.y; AFX.play('b_yoshitsune', 'fx_yoshitsune_iai_slash', { x: hx0 + f * k0 * 0.9, y: hy0 - k0 * 0.6, size: k0 * 3.6, by: 'w', flip: f < 0, tpf: 4, hold: 3, fb: () => KU('moon', () => G.KF.smear({ x: hx0, y: hy0, f, cy: 0.6, r: 1.7, sq: 0.8, a0: -1.3, a1: 1.3, w: 0.6, dur: 4, life: 22, tier: 2, trail: 2.6 })) }); }   /* r3.197.0：斬月＝義經居合的手繪月弧 */
     KU('moon', () => { const K2 = G.KF; K2.glint(cx + f * HH() * 0.5, H.y, 0.6, 0.5, 12); K2.scar && K2.scar(cx, H.y, f, 2); });   /* r3.196.0：斬月＝帶墨邊的月白大月牙＋地面刀痕（原本一道純白弧線） */
     for (const n of near(cx, H.y, HH() * 1.5)) dmg(n, 1.6 * L, true); }
-  function quake() { const L = LVM[lvOf('shin')], x = H.x + H.face * HH() * 0.6; { const y0 = H.y; KU('lance', () => { const K2 = G.KF, k = HH() * S(y0); AFX.play('b_ezo', 'fx_ground_cracks', { x, y: y0, size: k * 4.4, by: 'w', layer: 'g', tpf: 4, hold: 50, fade: 24, fb: () => KU('lance', () => G.KF.crack(x, y0, 1.5, 70, true)) }); /* r3.197.0：震地的地裂＝手繪熔岩裂紋 */ K2.rocks(x, y0, 14, 1.5); for (let i = 0; i < 6; i++) { const an = i / 6 * TAU; K2.puff(x + Math.cos(an) * 1.1 * k, y0 + Math.sin(an) * 0.45 * k, 1.0); } K2.light(x, y0, 1.6, 16, 0.5, 0.2); }); VX.debris2 && VX.debris2({ x, y: y0, n: 6 }); }   /* r3.196.0：震地＝地裂透光＋掀起岩塊＋一圈塵柱（原本裂紋線＋一圈環） */
+  function quake() { const L = LVP('shin'), x = H.x + H.face * HH() * 0.6; { const y0 = H.y; KU('lance', () => { const K2 = G.KF, k = HH() * S(y0); AFX.play('b_ezo', 'fx_ground_cracks', { x, y: y0, size: k * 4.4, by: 'w', layer: 'g', tpf: 4, hold: 50, fade: 24, fb: () => KU('lance', () => G.KF.crack(x, y0, 1.5, 70, true)) }); /* r3.197.0：震地的地裂＝手繪熔岩裂紋 */ K2.rocks(x, y0, 14, 1.5); for (let i = 0; i < 6; i++) { const an = i / 6 * TAU; K2.puff(x + Math.cos(an) * 1.1 * k, y0 + Math.sin(an) * 0.45 * k, 1.0); } K2.light(x, y0, 1.6, 16, 0.5, 0.2); }); VX.debris2 && VX.debris2({ x, y: y0, n: 6 }); }   /* r3.196.0：震地＝地裂透光＋掀起岩塊＋一圈塵柱（原本裂紋線＋一圈環） */
     G.SC.shake = Math.max(G.SC.shake || 0, 5); for (const n of near(x, H.y, HH() * 1.4)) { dmg(n, 1.4 * L, true); if (!n.bb) { n.stun = Math.max(n.stun || 0, 30); n.lift = 0; E.push({ k: 'lift', e: n, t: 0, life: 30 }); } } }
   function homing(e, coef, kind, i) { const y0 = H.y - HH() * S(H.y) * 0.7; E.push({ k: 'hm', kind, x: H.x + rnd(-10, 10), y: y0, z: 0, vx: H.face * 4 + (i || 0) * 1.5 - 1.5, vy: -3 - (i || 0), e, coef, t: 0, life: 90 }); }
   function sunMirror() { s2('fx_hikagami', { x: H.x, y: H.y, k: 1.2, life: 40, z: 0.8, add: 1 }); G.UI.banner('八咫鏡・日鏡', '致命傷被鏡光反射'); G.flash = 8;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/296_gearbal.js
- * 版本    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 版本    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.506.0  (2026-12-06)　新增：單一詞條上限、妖怪訓練場掉落
  * 說明    : ・單一詞條上限：每一條詞條算上品質與淬鍊後的實際數值，超過 CAPA 就以上限計（高等級、巔峰等級不會破百）。
  *             顯示與實際加成用同一個算法（R.affShow）。勾玉詞綴另外算，不在這裡。
@@ -17,8 +18,8 @@
   const QMOf = it => { const Q = G.FORGE && G.FORGE.QM; return Q ? Q[it.q] || 1 : 1; };
   R.AFFCAP = CAPA;
   R.affLine = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const L = i === 'x' ? 0 : ((it.aq || [])[i] || 0); return a[1] * (QMOf(it) + 0.1 * L); };
-  R.affShow = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const c = CAPA[a[0]], v = R.affLine(it, i); return Math.round((c ? Math.min(c, v) : v) * 10) / 10; };
-  const is0 = R.itemStats; R.itemStats = function (it) { const o = is0.apply(this, arguments); if (!it || !it.aff) return o;
+  R.affShow = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const c = it.uq ? 0 : CAPA[a[0]], v = R.affLine(it, i); return Math.round((c ? Math.min(c, v) : v) * 10) / 10; };
+  const is0 = R.itemStats; R.itemStats = function (it) { const o = is0.apply(this, arguments); if (!it || !it.aff || it.uq) return o;   /* r3.509.0：名物、兌換品沒有上限 */
     const idx = it.aff.map((a, i) => i); if (it.affX) idx.push('x');
     for (const i of idx) { const a = i === 'x' ? it.affX : it.aff[i], c = CAPA[a[0]]; if (!c) continue; const v = R.affLine(it, i); if (v > c && o[a[0]] != null) o[a[0]] = Math.round((o[a[0]] - (v - c)) * 10) / 10; }
     return o; };

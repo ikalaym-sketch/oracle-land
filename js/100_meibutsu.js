@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * Version : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：三日月染成金色；與一印記放大
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：蜻蛉切（水平長槍）、三日月、稻富、赤糸、與一改播手繪素材
@@ -43,14 +44,19 @@
   const AFFB = () => R.AFF || { atk: ['', 1.6], def: ['', 1.4], hp: ['', 9], crit: ['', 0.45], critD: ['', 2.2], spd: ['', 0.5], cdr: ['', 0.5], ls: ['', 0.18], mf: ['', 2.5], gf: ['', 3] };
   /* ---------- 產生 ---------- */
   const diffOff = () => { const m = G.EV && G.EV.mul; const i = m && m.i !== undefined ? m.i : (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1); return [-3, 0, 5, 12, 20][i] || 0; };
+  /* r3.509.0：名物（含外傳兌換品）＝標準值往上加，不走 ±25% */
+  const up = (a, b) => Math.round((a + Math.random() * (b - a)) * 100) / 100, FLAT = /^(atk|def|hp)$/, upA = k => FLAT.test(k) ? up(1.2, 1.5) : up(1.2, 1.4);
+  /* 舊存檔：已拿到的名物補擲一次（每件一次） */
+  function boost(it) { if (!it || !it.uq || it.mb2) return; it.mb2 = 1; it.aff = (it.aff || []).map(a => [a[0], Math.round(a[1] * upA(a[0]) * 10) / 10]); it.bv = up(1.2, 1.4); it.rk = up(1.2, 1.4); }
+  (function mig(n) { n = n || 0; const d = G.SAVE && G.SAVE.data && G.SAVE.data.rpg; if (!d || !d.bag) { if (n < 600) setTimeout(() => mig(n + 1), 500); return; } let c = 0; for (const it of d.bag) if (it && it.uq && !it.mb2) { boost(it); c++; } for (const s in d.eq || {}) { const it = d.eq[s]; if (it && it.uq && !it.mb2) { boost(it); c++; } } if (c) { G.SAVE.markDirty(); try { R.recalc(); } catch (e) {} } setTimeout(() => mig(0), 3000); })();
   function make(id, lv) { const U = UQ[id]; if (!U) return null; lv = Math.max(1, Math.round(lv || R.d().lv)); const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = SLOTI[U[1]] * 16 + tier * 2 + 1, A = AFFB();
-    const aff = U[3].map(k => [k, Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.6 * (0.75 + Math.random() * 0.5) * 10) / 10]);   /* r3.506.0：±25% */
-    const it = R.make(tid, 5, lv, aff, null); it.uq = id; if (U[2]) it.wk = U[2]; it.rn = U[4].map(r => r.slice()); return it; }
+    const aff = U[3].map(k => [k, Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.6 * upA(k) * 10) / 10]);   /* r3.509.0：名物詞條＝標準值 +20～40%（百分比類）／+20～50%（數值類），不再 ±25% */
+    const it = R.make(tid, 5, lv, aff, null); it.uq = id; if (U[2]) it.wk = U[2]; it.rn = U[4].map(r => r.slice()); it.bv = up(1.2, 1.4); it.rk = up(1.2, 1.4); it.mb2 = 1; return it; }
   function drop(lv, x, y, why) { const id = UK[Math.floor(Math.random() * UK.length)], it = make(id, lv + diffOff()); if (!it) return null;
     G.LOOT.push({ x: x === undefined ? H.x + 30 : x, y: y === undefined ? H.y + 6 : y, t: 0, kind: 'item', it }); G.UI.banner('名物出現！', UQ[id][0] + (why ? '・' + why : '')); return it; }
   /* ---------- 名稱、說明 ---------- */
   const nm0 = R.name.bind(R); R.name = function (it) { return it && it.uq && UQ[it.uq] ? '【名物】' + UQ[it.uq][0] : nm0(it); };
-  const k = it => 1 + (it.lv || 1) / 100;   // 特效隨物品等級變強
+  const k = it => (1 + (it.lv || 1) / 100) * (it.rk || 1);   // 特效隨物品等級變強；r3.509.0：再乘這件名物的靈紋／特效強度（1.2～1.4）
   (function hookLines() { if (!G.RUNE || !G.RUNE.lines) return setTimeout(hookLines, 50); const l0 = G.RUNE.lines; G.RUNE.lines = function (it) { const L = l0.apply(this, arguments) || [];
       if (it && it.uq && UQ[it.uq]) L.unshift(['◆ 名物特效（強度 ×' + k(it).toFixed(2) + '）：' + UQ[it.uq][5], '#ff8a5a']); return L; }; })();
   /* ---------- 生效中的名物（裝備變動時重算，非每格） ---------- */
