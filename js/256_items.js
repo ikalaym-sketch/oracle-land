@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
+ * 版本    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 舊版    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
  * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
  * 舊版    : r3.401.0  (2026-12-04)　新增：兌換貨幣（獵魔徽章、神諭石）、限時道具 9 種、背包「道具」分頁、左上效果倒數
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
@@ -83,7 +84,7 @@
     U.box(x, y, lw, h); const rh = 44 * fs; let yy = y + 10;
     if (!ids.includes(M.sel.itm)) M.sel.itm = ids[0];
     for (const id of ids) { const it = IT[id], sel = M.sel.itm === id; ctx.fillStyle = sel ? 'rgba(243,217,138,.18)' : 'rgba(255,255,255,.04)'; G.rr(x + 8, yy, lw - 16, rh - 6, 8); ctx.fill();
-      const im = icon(id), s = rh - 14; if (im) ctx.drawImage(im, x + 14, yy + 4, s, s); else { ctx.fillStyle = 'rgba(240,138,160,.35)'; G.rr(x + 14, yy + 4, s, s, 6); ctx.fill(); G.txt(it.n[0], x + 14 + s / 2, yy + 4 + s / 2, 14, '#fff3e0', 'center', G.FONT, 900); }
+      const im = icon(id), s = rh - 14; if (im) ctx.drawImage(im, x + 14, yy + 4, s, s); else if (it.tea && G.drawIcon && it.ic) G.drawIcon(it.ic, x + 14, yy + 4, s); else { ctx.fillStyle = 'rgba(240,138,160,.35)'; G.rr(x + 14, yy + 4, s, s, 6); ctx.fill(); G.txt(it.n[0], x + 14 + s / 2, yy + 4 + s / 2, 14, '#fff3e0', 'center', G.FONT, 900); }
       G.txt(it.n, x + 22 + s, yy + rh * 0.32, 12, '#f3ead8', 'left', G.FONT, 700); G.txt(it.d, x + 22 + s, yy + rh * 0.62, 9.5, '#b8ab94', 'left', G.FONT, 500);
       G.txt('×' + c[id], x + lw - 18, yy + rh * 0.4, 12, '#f3d98a', 'right', G.FONT, 700); U.hit(x + 8, yy, lw - 16, rh - 6, () => { M.sel.itm = id; }); yy += rh; }
     if (!ids.length) G.txt('沒有道具。用各地的貨幣，可以在兌換處換到。', x + lw / 2, y + 40, 11, '#9a8f7c', 'center');
@@ -100,7 +101,7 @@
   /* ---------- 兌換 ---------- */
   function buy(id, n, back) { const it = IT[id], have = inv()[id] || 0; n = Math.min(n, 99 - have); if (n <= 0) { G.UI.toast('最多帶 99 個'); return; } const cost = it.p * n;
     if (coin(it.cur) < cost) { G.UI.toast(CUR[it.cur] + '不夠（' + coin(it.cur) + '／' + cost + '）'); if (back) G.STORY.later(4, back); return; }
-    d()[it.cur] -= cost; add(id, n); G.UI.toast('換到了 ' + it.n + ' ×' + n + '（裝備 › 道具）'); if (back) G.STORY.later(4, back); }
+    d()[it.cur] -= cost; add(id, n); G.UI.toast('換到了 ' + it.n + ' ×' + n); if (back) G.STORY.later(4, back); }
   const rows = (cur, back) => Object.keys(IT).filter(k => IT[k].cur === cur).map(id => { const it = IT[id];
     return { label: it.n + '　' + it.p, then: [nar(it.n + '：' + it.d + '（持有 ' + (inv()[id] || 0) + '）'), { choice: [{ label: '換 1 個（' + it.p + '）', then: [{ do: () => buy(id, 1, back) }] }, { label: '換 5 個（' + it.p * 5 + '）', then: [{ do: () => buy(id, 5, back) }] }, { label: '再看看', then: [{ do: () => back && back() }] }] }] }; });
   function shopVP() { G.DLG.start([say('亞瑟', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + coin('vpk') + '）'), { choice: rows('vpk', shopVP).concat([{ label: '離開', then: [] }]) }]); }
@@ -109,6 +110,6 @@
   (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { try { if (G.SC.id !== 'E02' || !F().vp_end || HB.marks.some(m => m.id === 'vpk_shop')) return; HB.marks.push({ id: 'vpk_shop', x: 500, y: 478, label: '獵魔兌換', kind: 'talk', main: false, run: () => G.ITEMS.shopVP() }); } catch (x) {} }, 900); })();
   /* 妖玉交換所 */
   (function sh() { const S = G.SHOP; if (!S) return setTimeout(sh, 100); const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : []; if (ty !== 'yg') return L; const it = IT.yg_maneki;
-      return L.concat([{ n: it.n, d: it.d + '（裝備 › 道具）', ic: it.ic, p: it.p, sub: '持有 ' + (inv().yg_maneki || 0) + '・妖玉', buy: () => { if ((inv().yg_maneki || 0) >= 99) { G.UI.toast('最多帶 99 個'); return; } if (!pay(it.p, '妖玉')) return; add('yg_maneki', 1); G.UI.toast('換到了 ' + it.n); } }]); }; })();
+      return L.concat([{ n: it.n, d: it.d, ic: it.ic, p: it.p, sub: '持有 ' + (inv().yg_maneki || 0) + '・妖玉', buy: () => { if ((inv().yg_maneki || 0) >= 99) { G.UI.toast('最多帶 99 個'); return; } if (!pay(it.p, '妖玉')) return; add('yg_maneki', 1); G.UI.toast('換到了 ' + it.n); } }]); }; })();
   G.ITEMS = { IT, CUR, use, add, buf, inv, coin, give, rows, shopVP, shopOL, on };
 })();

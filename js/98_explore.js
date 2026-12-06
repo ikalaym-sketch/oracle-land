@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 98_explore.js
- * Version : r3.415.0  (2026-12-01)　探索祕境入口說明拿掉建議等級
+ * Version : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 舊版    : r3.415.0  (2026-12-01)　探索祕境入口說明拿掉建議等級
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：10 張探索區換 ChatGPT 新圖（1672×941，可走 53%～79%）；三座被遺棄的村莊改成三處祕境（A 進、A 右緣進 B，B 等級 +3、每批 8～11 隻、出該章妖怪）；暗圖人物身邊加淡光
  * 舊版    : r3.126.0  (2026-11-27)　r3.126.0：10 張探索專屬圖改回原圖 1376×768（不放大、不銳化）
  * 舊版    : r3.120.0  (2026-11-26)　r3.120.0：第 2 章探索改海崖→水軍礁島、第 5 章改富士路→裂谷盆地（不用村莊類）；兩張串連，只從第 1 張進，第 2 張等級 +3、每批 8～11 隻
@@ -67,7 +68,7 @@
   /* ---------- 4. 入口：章節第 1、2 張地圖上的探索標記 ---------- */
   const isEx = id => !!(G.D.scenes[id] && G.D.scenes[id].explore);
   function goEx(id) { const back = SC.id, d = G.D.scenes[id];
-    G.DLG.start([say('', '（' + d.name + (d.hidden ? '。很少人知道的祕境，深處藏著更強的妖怪。）' : '。這一帶妖氣很重，妖怪會一波接一波冒出來。）')), { choice: [
+    G.DLG.start([say('', '（' + d.name + (d.hidden ? '。很少有人知道這個地方。林子深處的妖氣，比外面濃得多。）' : '。路邊的草叢沙沙作響……這一帶，有不少妖怪出沒。）')), { choice: [
       { label: '前往', then: [act(() => { G.SAVE.data.eret = { map: back, x: H.x, y: H.y }; HUB.travel(0, '你們離開大路，往「' + d.name + '」走去……', [], id); })] }, { label: '不了', then: [] }] }]); }
   /* r3.90.0：探索入口位置——不放在路中間：從地圖 1/4（或 3/4）寬處，往上或往下找可走範圍的邊緣，退回 40px（路邊、草叢邊） */
   const isTown = m => { const d = G.D.scenes[m] || {}, w = WD.meta[m] || {}; return !!(d.safe || d.town || w.town || d.hub); };
@@ -95,7 +96,7 @@
   function placeIn(id) { const d = SC.def, er = G.SAVE.data.eret, back = er && G.D.scenes[er.map] ? er.map : HUB.firstOf(d.explore) || 'hub_city', s = d.start || [200, 600], ex = EX[id], ch0 = ex && CHAIN[ex.c];
     const deepB = ex && !ex.deep && G.D.scenes[id + 'B'] ? id + 'B' : null, ch = ex && ex.deep ? ['', '回到「' + nm(id.slice(0, -1)).replace(/^祕境・/, '') + '」'] : deepB ? ['深入・' + nm(deepB).replace(/^祕境・/, ''), ''] : ch0;   /* r3.169.0：祕境 A→B 串連 */
     if (PEND === id) { PEND = null; const p = rEdge(d), q = snp(p[0] - 90, p[1]); H.x = q[0]; H.y = q[1]; }
-    if (ch && (deepB || (!ex.deep && ex.i === 0))) { const nx = deepB || 'E' + String(ex.c).padStart(2, '0') + '_2', p = rEdge(d); if (G.D.scenes[nx]) HUB.marks.push({ id: 'ex_next', x: p[0], y: p[1], label: ch[0], kind: 'look', run: () => G.DLG.start([say('', '（' + nm(nx) + '。建議等級 Lv' + G.D.scenes[nx].lv + '，敵人比這裡更多更強。）'), { choice: [{ label: '前往', then: [act(() => chainGo(nx, ex.c === 2 ? '你們解開岸邊的小船，往礁島划去……' : '你們沿著乾河床往峽谷深處走……'))] }, { label: '不了', then: [] }] }]) }); }
+    if (ch && (deepB || (!ex.deep && ex.i === 0))) { const nx = deepB || 'E' + String(ex.c).padStart(2, '0') + '_2', p = rEdge(d); if (G.D.scenes[nx]) HUB.marks.push({ id: 'ex_next', x: p[0], y: p[1], label: ch[0], kind: 'look', run: () => G.DLG.start([say('', '（' + nm(nx) + '。再往裡走，妖氣又更重了。）'), { choice: [{ label: '前往', then: [act(() => chainGo(nx, ex.c === 2 ? '你們解開岸邊的小船，往礁島划去……' : '你們沿著乾河床往峽谷深處走……'))] }, { label: '不了', then: [] }] }]) }); }
     if (ch && (ex.deep || (!deepB && ex.i === 1))) { const pv = ex.deep ? id.slice(0, -1) : 'E' + String(ex.c).padStart(2, '0') + '_1'; const bp = snp(s[0] + 70, s[1]); HUB.marks.push({ id: 'ex_back', x: bp[0], y: bp[1], label: ch[1], kind: 'look', run: () => G.DLG.start([{ choice: [{ label: '回去', then: [act(() => chainGo(pv, '你們往回走……', 1))] }, { label: '留下', then: [] }] }]) }); }
     else
     HUB.marks.push({ id: 'ex_back', x: s[0] + 70, y: s[1], label: '返回・' + nm(back), kind: 'look', run: () => G.DLG.start([{ choice: [

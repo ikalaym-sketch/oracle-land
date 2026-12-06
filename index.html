@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0b10"><link rel="icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.507.0';
+(function () { var cur = 'r3.507.1';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -29,12 +29,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 </script>
 <canvas id="cv"></canvas>
 <div id="rot">請將裝置轉為橫向</div>
-<script src="js/00_core.js?v=r3.507.0"></script>
+<script src="js/00_core.js?v=r3.507.1"></script>
 <script src="js/12_anim.js?v=r3.459.0"></script>
 <script src="js/01_assets.js?v=r3.322.0"></script>
 <script src="js/02_scene.js?v=r3.355.0"></script>
 <script src="js/03_actors.js?v=r3.471.0"></script>
-<script src="js/04_ui.js?v=r3.448.0"></script>
+<script src="js/04_ui.js?v=r3.507.1"></script>
 <script src="js/05_dialog.js?v=r3.441.0"></script>
 <script src="js/06_story_ch1.js?v=r3.507.0"></script>
 <script src="js/07_rpg.js?v=r3.506.0"></script>
@@ -50,7 +50,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/11_npclife.js?v=r3.28.0"></script>
 <script src="js/20_npcdata.js?v=r3.494.0"></script>
 <script src="js/20_npc.js?v=r3.414.0"></script>
-<script src="js/21_shop.js?v=r3.506.0"></script>
+<script src="js/21_shop.js?v=r3.507.1"></script>
 <script src="js/22_event.js?v=r3.472.0"></script>
 <script src="js/23_warp.js?v=r3.472.0"></script>
 <script src="js/24_nav.js?v=r3.465.0"></script>
@@ -129,10 +129,10 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/95_board.js?v=r3.465.0"></script>
 <script src="js/96_choice.js?v=r3.57.0"></script>
 <script src="js/97_partner5.js?v=r3.58.0"></script>
-<script src="js/98_explore.js?v=r3.415.0"></script>
+<script src="js/98_explore.js?v=r3.507.1"></script>
 <script src="js/99_partner6.js?v=r3.293.4"></script>
 <script src="js/100_meibutsu.js?v=r3.506.0"></script>
-<script src="js/101_shop2.js?v=r3.506.0"></script>
+<script src="js/101_shop2.js?v=r3.507.1"></script>
 <script src="js/102_fstory.js?v=r3.306.1"></script>
 <script src="js/103_title.js?v=r3.313.0"></script>
 <script src="js/104_side.js?v=r3.487.0"></script>
@@ -153,7 +153,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/119_banter2.js?v=r3.486.0"></script>
 <script src="js/120_pfx2.js?v=r3.87.0"></script>
 <script src="js/121_pfx3.js?v=r3.86.0"></script>
-<script src="js/122_bal.js?v=r3.506.0"></script>
+<script src="js/122_bal.js?v=r3.507.1"></script>
 <script src="js/123_btempo.js?v=r3.96.0"></script>
 <script src="js/124_statui.js?v=r3.277.2"></script>
 <script src="js/125_scenefix.js?v=r3.292.1"></script>
@@ -284,7 +284,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/253_ol_arena.js?v=r3.443.0"></script>
 <script src="js/254_ol_story.js?v=r3.488.0"></script>
 <script src="js/255_xue_trip.js?v=r3.399.0"></script>
-<script src="js/256_items.js?v=r3.506.0"></script>
+<script src="js/256_items.js?v=r3.507.1"></script>
 <script src="js/257_eqskill.js?v=r3.471.0"></script>
 <script src="js/258_rewards.js?v=r3.484.0"></script>
 <script src="js/259_beast.js?v=r3.430.0"></script>
@@ -312,19 +312,20 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/281_mapally.js?v=r3.483.0"></script>
 <script src="js/282_gd_guard.js?v=r3.463.0"></script>
 <script src="js/283_ch1_intro.js?v=r3.505.0"></script>
-<script src="js/284_balance.js?v=r3.472.0"></script>
+<script src="js/284_balance.js?v=r3.507.1"></script>
 <script src="js/285_slots.js?v=r3.471.0"></script>
 <script src="js/286_support_hit.js?v=r3.471.0"></script>
 <script src="js/287_ring_clone.js?v=r3.476.0"></script>
 <script src="js/288_gd_pair.js?v=r3.487.0"></script>
-<script src="js/289_xshop.js?v=r3.484.0"></script>
+<script src="js/289_xshop.js?v=r3.507.1"></script>
 <script src="js/290_vp_g06.js?v=r3.491.0"></script>
 <script src="js/291_port_story.js?v=r3.492.0"></script>
 <script src="js/292_main_more.js?v=r3.507.0"></script>
 <script src="js/293_doma_more.js?v=r3.498.0"></script>
 <script src="js/294_yokai_more.js?v=r3.501.0"></script>
 <script src="js/295_newmaps.js?v=r3.505.0"></script>
-<script src="js/296_gearbal.js?v=r3.506.0"></script>
+<script src="js/296_gearbal.js?v=r3.507.1"></script>
+<script src="js/297_bufpop.js?v=r3.507.1"></script>
 <script src="js/216_sfx.js?v=r3.349.0"></script>
 <script src="js/09_main.js?v=r3.333.0"></script>
 

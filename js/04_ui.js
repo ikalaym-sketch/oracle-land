@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.448.0  (2026-12-05)　英靈合戰中左上區域等級顯示敵人實際等級（主角有效等級＋50）
+ * Version : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 舊版    : r3.448.0  (2026-12-05)　英靈合戰中左上區域等級顯示敵人實際等級（主角有效等級＋50）
  * 舊版    : r3.430.0  (2026-12-05)　有敵人時左上不顯示「安全區」
  * 舊版    : r3.406.0  (2026-12-01)　吸血鬼三件：蝙蝠圍繞、魔獸化（爪擊／吐息／翼風／俯衝）、德古拉特殊對話；佩利翁之槍上中下三道槍氣
  * 舊版    : r3.403.0  (2026-12-01)　裝備技：按鍵＋裝備›裝備技選擇；套裝8套＋天照改按鍵發動；草薙劍改被動
@@ -171,7 +172,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   }
   UI.draw = function () {
     const H = G.H, rd = G.RPG.d(), x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t;
-    ctx.save(); ctx.beginPath(); ctx.arc(x0 + 22, y0 + 22, 21, 0, 6.283); ctx.fillStyle = '#1a1418'; ctx.fill(); ctx.clip(); ctx.drawImage(G.IMG.face_soma, x0 + 1, y0 + 1, 42, 42); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.arc(x0 + 22, y0 + 22, 21, 0, 6.283); ctx.fillStyle = '#1a1418'; ctx.fill(); ctx.clip(); { const im = G.IMG.face_soma, w = im.width || 128, h = im.height || 128; ctx.drawImage(im, w * 0.27, h * 0.1, w * 0.62, h * 0.62, x0 + 1, y0 + 1, 42, 42); } ctx.restore();   /* r3.507.1：頭像裡的人像放大（裁臉部） */
     ctx.strokeStyle = C.gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x0 + 22, y0 + 22, 21.5, 0, 6.283); ctx.stroke();
     ctx.fillStyle = 'rgba(12,8,10,.8)'; G.rr(x0 + 4, y0 + 36, 36, 14, 7); ctx.fill(); G.txt(rd.pk ? '巔' + rd.pk : 'Lv' + rd.lv, x0 + 22, y0 + 43.5, 9, rd.pk ? '#ffb27a' : C.gold, 'center', G.FONT, 900);
     G.txt('蒼真', x0 + 52, y0 + 9, 13, C.ink, 'left', G.FONT_S, 900);

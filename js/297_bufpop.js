@@ -1,0 +1,36 @@
+/* ==========================================================================
+ * 檔案    : js/297_bufpop.js
+ * 版本    : r3.507.1  (2026-12-06)　新增：點左上血條區看目前的增益與剩餘時間
+ * 說明    : ・點血條／名字一帶（頭像以外）→ 浮窗列出：茶點（食／飲）、道具效果（256）、戰鬥中的短暫增益（G.BUFF）。
+ *           ・浮窗開著時，點任何地方＝關閉（這一下不會變成攻擊或移動）；頭像仍是開選單。
+ * 依賴    : 04_ui（UI.draw、HUD2.tap 掛點）、101_shop2（SHOP2.TEA、rpg.food）、256_items（ITEMS.buf／IT）、15_skill（G.BUFF）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const ctx = G.ctx, P = { on: false, box: null };
+  const xy = () => ({ x0: 10 + Math.min(G.SAFE.l, 6), y0: 12 + G.SAFE.t });
+  const inR = (p, r) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  const hpR = () => { const { x0, y0 } = xy(); return { x: x0 + 50, y: y0 - 4, w: 230, h: 50 }; };
+  const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const BN = { atk: '攻擊', aspd: '出手速度', dr: '受到傷害降低', spd: '移動速度', mspd: '移動速度', crit: '會心率', ls: '吸血', armor: '防禦', cdr: '冷卻縮減', critD: '會心傷害', regen: '回復', armorP: '防禦' };
+  function rows() { const L = [], d = G.RPG && G.RPG.d && G.RPG.d(); if (!d) return L; const now = Date.now(), T = (G.SHOP2 && G.SHOP2.TEA) || [], used = new Set();
+    for (const k in d.food || {}) { const f = d.food[k], t = T.find(o => o.k === k); if (!f || !t || f[2] <= now) continue; used.add(f[0]);
+      L.push([(t.c === 'food' ? '［食］' : '［飲］') + t.n, G.SHOP2.txt ? G.SHOP2.txt(t) : '', (f[2] - now) / 1000]); }
+    const I = G.ITEMS; if (I && I.buf && I.IT) { const b = I.buf(); for (const e in b) { const o = b[e]; if (!o || !(o.t > 0) || !I.IT[o.id]) continue; const it = I.IT[o.id]; L.push([it.n, String(it.d).replace(/，\d+ 分鐘.*$|、?\d+ 分鐘$/, ''), o.t / 60]); } }
+    const B = G.BUFF; if (B) for (const k in B.t) { if (!(B.t[k] > 0) || !BN[k] || used.has(k)) continue; const v = B.v[k]; L.push(['戰鬥增益', BN[k] + (v ? ' +' + (Math.round(v * (v < 1 ? 100 : 1) * 10) / 10) + '%' : ''), B.t[k] / 60]); }
+    return L; }
+  function draw() { if (!P.on) return; if (G.mode !== 'play' || G.MENU.open || G.DLG.active()) { P.on = false; return; }
+    const { x0, y0 } = xy(), L = rows(), fs = G.FS ? G.FS() : 1, rh = 34 * fs, w = Math.min(320, G.LW * 0.45), h = 30 * fs + Math.max(1, L.length) * rh + 8, x = x0 + 50, y = y0 + 50;
+    ctx.save(); ctx.fillStyle = 'rgba(18,12,14,.92)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1.2; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
+    G.txt('目前的增益', x + 12, y + 16 * fs, 12, '#f3d98a', 'left', G.FONT_S, 900);
+    if (!L.length) G.txt('沒有生效中的增益', x + 12, y + 30 * fs + rh / 2, 11, '#b8ab94', 'left', G.FONT, 600);
+    L.forEach((r, i) => { const yy = y + 30 * fs + i * rh; ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)'; G.rr(x + 6, yy, w - 12, rh - 4, 6); ctx.fill();
+      G.txt(r[0], x + 14, yy + rh * 0.3, 11, '#f3ead8', 'left', G.FONT, 800); G.txt(r[1], x + 14, yy + rh * 0.68, 9.5, '#cdbd9e', 'left', G.FONT, 600);
+      G.txt(mmss(r[2]), x + w - 14, yy + rh * 0.45, 12, '#9fe0a8', 'right', G.FONT, 800); });
+    ctx.restore(); P.box = { x, y, w, h }; }
+  (function hk(n) { n = n || 0; const U = G.UI, HD = G.HUD2; if (!U || !U.draw || !HD || !HD.tap) { if (n < 300) setTimeout(() => hk(n + 1), 100); return; }
+    const d0 = U.draw.bind(U); U.draw = function () { d0(); try { draw(); } catch (e) { console.warn('bufpop', e); } };
+    const t0 = HD.tap.bind(HD); HD.tap = function (p) { if (P.on) { P.on = false; return true; }   /* 開著：點哪裡都先關掉 */
+      if (G.mode === 'play' && !G.MENU.open && p && inR(p, hpR())) { P.on = true; return true; } return t0(p); }; })();
+  G.BUFPOP = P;
+})();

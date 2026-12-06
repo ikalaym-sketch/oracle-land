@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/296_gearbal.js
- * 版本    : r3.506.0  (2026-12-06)　新增：單一詞條上限、妖怪訓練場掉落
+ * 版本    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 舊版    : r3.506.0  (2026-12-06)　新增：單一詞條上限、妖怪訓練場掉落
  * 說明    : ・單一詞條上限：每一條詞條算上品質與淬鍊後的實際數值，超過 CAPA 就以上限計（高等級、巔峰等級不會破百）。
  *             顯示與實際加成用同一個算法（R.affShow）。勾玉詞綴另外算，不在這裡。
  *           ・妖怪訓練場（D_TRAIN，訓練中）：不掉裝備、勾玉、一般素材；每隻＝道具（一次一種）或錢。
@@ -50,6 +51,6 @@
       const n0 = G.LOOT.length, r = k0.apply(this, arguments); G.LOOT.splice(n0); try { trainDrop(e); } catch (x) { console.warn('train drop', x); } return r; }; }, 3000); })();
   /* ---------- 茶點放進背包「道具」頁（101 買、256 使用） ---------- */
   (function tea(n) { n = n || 0; const I = G.ITEMS, S2 = G.SHOP2; if (!I || !I.IT || !S2 || !S2.TEA) { if (n < 200) setTimeout(() => tea(n + 1), 120); return; }
-    for (const f of S2.TEA) I.IT['tea_' + f.k] = { n: f.n, e: 'tea', tea: f.k, get d() { return (S2.txt ? S2.txt(f) : f.u) + '，10 分鐘（' + (f.c === 'food' ? '食物' : '飲品') + '同時只能有一種）'; }, ic: f.ic }; })();
+    for (const f of S2.TEA) I.IT['tea_' + f.k] = { n: f.n, e: 'tea', tea: f.k, get d() { return (S2.txt ? S2.txt(f) : f.u) + '，' + (S2.mins ? S2.mins() : 10) + ' 分鐘（' + (f.c === 'food' ? '食物' : '飲品') + '同時只能有一種）'; }, ic: f.ic }; })();
   G.GEARBAL = { CAPA, POOL, trainDrop };
 })();

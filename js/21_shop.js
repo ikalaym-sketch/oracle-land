@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.506.0  (2026-12-06)　雜貨舖售價 ×2
+ * Version : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 舊版    : r3.506.0  (2026-12-06)　雜貨舖售價 ×2
  * 舊版    : r3.484.0  (2026-12-06)　外傳兌換店（英靈之證／神諭石／獵魔徽章）走商店頁：S.XS 店型、幣別通用
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.286.2  (2026-12-01)　頂列只放購買／賣出＋功能鈕（鍛冶舖＝工坊、珍品屋＝研究）；強化等功能改在浮出視窗裡選，打開後頂列是「‹ 返回」＋功能名稱
@@ -33,9 +34,10 @@
 (function () {
   const ctx = G.ctx, C = G.C, M = G.MENU, R = () => G.RPG, rd = () => G.RPG.d(), fs = () => G.FS();
   const P = () => (G.AMB ? G.AMB.P() : 1);
-  const MED = [{ k: 'herb', n: '止血草藥', d: '回復 30% 生命（HUD「藥」鍵使用）', p: () => 18 + 6 * P(), ic: 'item_consumable_patch' },
-    { k: 'herb2', n: '回春丹', d: '回復 70% 生命（生命低於 35% 時優先使用）', p: () => 55 + 16 * P(), ic: 'item_consumable_clearbreath' },
-    { k: 'qi', n: '醒氣丸', d: '「氣」+40，買下當場服用', p: () => 45 + 10 * P(), ic: 'item_consumable_guarddust' }];
+  const medK = () => 1 + 0.1 * ((G.FORGE && G.FORGE.shopLv ? G.FORGE.shopLv('med') : 1) - 1);   /* r3.507.1：說明跟著藥舖等級 */
+  const MED = [{ k: 'herb', n: '止血草藥', get d() { return '回復 ' + Math.round(30 * medK()) + '% 生命'; }, p: () => 18 + 6 * P(), ic: 'item_consumable_patch' },
+    { k: 'herb2', n: '回春丹', get d() { return '回復 ' + Math.round(70 * medK()) + '% 生命（生命低於 35% 時優先使用）'; }, p: () => 55 + 16 * P(), ic: 'item_consumable_clearbreath' },
+    { k: 'qi', n: '醒氣丸', d: '「氣」+40（當場服用）', p: () => 45 + 10 * P(), ic: 'item_consumable_guarddust' }];
   const FOOD = [{ k: 'dango', n: '三色糰子', d: '10 分鐘內 攻擊 +8%', p: () => 26 + 7 * P(), b: ['atk', 8], ic: 'item_consumable_roadmeal' },
     { k: 'matcha', n: '熱抹茶', d: '10 分鐘內 冷卻時間 −8%', p: () => 26 + 7 * P(), b: ['cdr', 8], ic: 'item_consumable_lampoil' },
     { k: 'onigiri', n: '梅子飯糰', d: '10 分鐘內 會心率 +6%', p: () => 26 + 7 * P(), b: ['crit', 6], ic: 'item_consumable_anchorincense' }];
