@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * Version : r3.505.0  (2026-12-06)　行旅繪圖據點加入河岸町、雪見社跡
+ * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
@@ -100,7 +101,8 @@
    * ・小地圖：進圖時把地圖縮成一張小圖（只做一次），每格只畫幾個點。
    * ====================================================================== */
   const F = () => G.SAVE.data.flags, seen = () => G.SAVE.data.seen || (G.SAVE.data.seen = {});
-  const HUBL = ['hub_shrine', 'hub_mountain', 'hub_city', 'W_R01_01', 'T_ashihomura', 'W_R05_05', 'T_akebi', 'T_yokai'];
+  const SHORT = { hub_city: '兩岸城', T_kawagishi: '河岸町', T_yukimi: '雪見社跡' };   /* r3.505.0：縮圖下的短名（「潮綾兩岸城」與「…・河岸町」截字後一樣） */
+  const HUBL = ['hub_shrine', 'hub_mountain', 'hub_city', 'T_kawagishi', 'W_R01_01', 'T_ashihomura', 'W_R05_05', 'T_akebi', 'T_yokai', 'T_yukimi'];   /* r3.505.0：河岸町、雪見社跡（走過一次才能前往） */
   const free = () => !!(F() && F().atlas);
   const isHub = id => { const d = G.D.scenes[id] || {}; return HUBL.includes(id) || !!(d.safe || d.town); };
   const isSafe = id => isHub(id) && !(G.ROAMIDS && G.ROAMIDS.has(id));   /* r3.482.0：外傳會出怪的野外不標安全區（仍可直接前往） */
@@ -152,7 +154,7 @@
       if (!vis) G.txt('未踏', px + cw / 2, py + chh / 2 + 1, 14, '#efe6d4', 'center', G.FONT_S, 900);
       else { let tx = px + 4; const T2 = (t, col) => { tag(tx, py + 4, t, col); ctx.font = `900 ${9 * G.FS()}px ${G.FONT}`; tx += ctx.measureText(t).width + 13; };
         if (here) T2('現在', '#3478b8'); if (isSafe(id)) T2(id === 'hub_city' ? '城' : '安全區', '#4a7a46'); if (d.boss) T2('頭目', '#a8302a'); if (q) T2(q.main ? '主線' : '任務', '#b8862a'); }
-      ctx.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; let n = vis ? nm(id) : '？？？'; while (n.length > 2 && ctx.measureText(n).width > cw - (vis && !here ? 42 : 2)) n = n.slice(0, -1);
+      ctx.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; let n = vis ? (SHORT[id] || nm(id)) : '？？？'; while (n.length > 2 && ctx.measureText(n).width > cw - (vis && !here ? 42 : 2)) n = n.slice(0, -1);
       G.txt(n, px + 1, py + chh + 10, 11, vis ? INK : '#9a8a78', 'left', G.FONT_S, 900);
       if (vis && !here) G.txt(ok ? '可前往' : '未解鎖', px + cw, py + chh + 10, 9, ok ? '#3f7a3a' : '#9a8a78', 'right', G.FONT, 700);
       hit(px, py, cw, chh + 18, () => { RT.pick = id; }); });
