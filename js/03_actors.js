@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
+ * Version : r3.509.1  (2026-12-06)　怪物走路／待機互換造成抖動：改每邏輯格判斷＋停 6 格才待機，不再跟推擠共用 _px
+ * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
@@ -419,8 +420,10 @@ G.ONI_RATIO = 1.38;
     else if (e.st === 'atk') { const r = eRec(e, 'attack', 'atk'); rec = r || walk; let ms = e.t * TK, tot = e.atkMs; if (e.hold && ms >= e.hm) { if (e.mv) ms = ms < e.hm + e.hold ? e.hm : ms; else { ms = ms < e.hm + e.hold ? e.hm : ms - e.hold; tot -= e.hold; } }   /* r3.221.0：命中停格 */ fr = r ? A.frameAt(r, ms, tot) : walk.f[0]; }
     else if (e.st === 'hurt') { const r = eRec(e, 'hit', 'hurt'); rec = r || walk; fr = r ? A.frameAt(r, e.t * TK, u.v2 ? 20 * TK : undefined) : walk.f[0]; }
     else if (e.st === 'dead') { const r = eRec(e, 'death', 'fall', 'hit', 'hurt'); rec = r || walk; fr = r ? A.frameAt(r, e.t * TK) : walk.f[0]; }
-    else { const id = u.v2 && u.act.idle && (e._px === e.x && e._py === e.y); if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }   /* r3.298.0：新士兵圖站著不動時播待機 */
-    e._px = e.x; e._py = e.y;
+    else {}
+    /* r3.509.1：是否在走改成「每個邏輯格」判斷一次，且停住 6 格以上才算站著（原本每次繪製都比，畫面更新比邏輯快或同一格畫兩次時，走路／待機每格互換 → 怪一直抖；139 推擠每格改寫 e._px 也是同一個原因） */
+    if (e._pt !== G.t) { const mv = !(e._dpx === e.x && e._dpy === e.y); e._still = mv ? 0 : (e._still || 0) + 1; e._dpx = e.x; e._dpy = e.y; e._pt = G.t; }   /* 用自己的欄位：139 的推擠也會寫 e._px，共用會互相干擾 */
+    if (!ov && e.st !== 'atk' && e.st !== 'hurt' && e.st !== 'dead') { const id = u.v2 && u.act.idle && (e._still || 0) >= 6; if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }   /* r3.298.0：新士兵圖站著不動時播待機 */
     const sc = sc0 * (rec.k || 1);
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;   /* r3.170.0：給受擊染色用（162_fx3） */
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
