@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 177_fumu.js
- * Version : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
+ * Version : r3.508.0  (2026-12-06)　搶玉統一：一章一個家臣一種偷法；拿掉黑紙鶴；第一章風玉開場前就被偷；狀態一句講完
+ * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 舊版    : r3.259.0  (2026-11-29)　r3.259.0：門前守門停用（改由 178 單挑＋道摩戰亂入）
@@ -32,7 +33,7 @@
       app: ['道摩大人要的東西，我來收。', '這隻小妖，我先訂了。', '上次被你追著跑，這次換我。'], lose: ['……嘖。今天算你運氣好。', '別得意，下次換我追你。'], give: '……嘖。這顆就還你，下次我連你的刀一起拿。',
       drop: j => '（朱鷺甩下' + j + '，翻身躍上屋頂，不見了。）', again: ['shiro', '朱鷺……又是她。'] } };
   /* 每章被奪時負責搶玉的人（第 1 章黑衣人早就偷走、第 9 章道摩親自帶走：只記帳，不演出） */
-  const BY = { 1: 'toki', 2: 'gensaku', 3: 'tetsuzo', 4: 'toki', 5: 'tetsuzo', 6: 'gensaku', 7: 'gensaku', 8: 'tetsuzo', 9: 'toki', 10: 'gensaku', 11: 'gensaku' };
+  const BY = { 1: 'toki', 2: 'gensaku', 3: 'gensaku', 4: 'toki', 5: 'tetsuzo', 6: 'gensaku', 7: 'gensaku', 8: 'toki', 9: 'toki', 10: 'gensaku', 11: 'gensaku' };   /* r3.508.0：第 3 章符＝玄朔、第 8 章扮僕從＝朱鷺（跟旁白一致） */
   const seen = () => F().fumuSeen || (F().fumuSeen = {}), mark = () => { G.SAVE.markDirty && G.SAVE.markDirty(); };
   const ok = k => !!(G.ENEMY_IDX && G.ENEMY_IDX[k]);
   function pre() { if (!G.ASSET || !G.ASSET.enemies || !G.ENEMY_IDX) return setTimeout(pre, 400); G.ASSET.enemies(KEYS.filter(ok)); }
@@ -127,5 +128,5 @@
   (function hookEpi(n) { n = n || 0; const Tx = G.TEXT, sl = Tx && Tx.slots && Tx.slots['xue_end:ch12']; if (!sl || !sl._c12) { if (n < 600) setTimeout(() => hookEpi(n + 1), 250); return; } if (sl._fumu) return; sl._fumu = 1;
     const add = EPI.map(l => ({ who: l[0], text: l[1], cond: l[2] === 1 ? { ending: 'true', flag: 'domaMajinEnd' } : l[2] === 0 ? { ending: 'true', noflag: 'domaMajinEnd' } : { ending: 'true' } }));
     let i = -1; sl.lines.forEach((l, j) => { if (l.cond && l.cond.ending === 'true' && /道滿/.test(l.text || '')) i = j; }); sl.lines.splice(i >= 0 ? i + 1 : sl.lines.length, 0, ...add); })();
-  G.FUMU = { R, BY, KEYS, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet, tag, armyIntro, armyWave, bountyOffer, bountyDone, ok, gateWho };
+  G.FUMU = { R, BY, KEYS, pre, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet, tag, armyIntro, armyWave, bountyOffer, bountyDone, ok, gateWho };
 })();

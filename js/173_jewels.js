@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.508.0  (2026-12-06)　搶玉統一：一章一個家臣一種偷法；拿掉黑紙鶴；第一章風玉開場前就被偷；狀態一句講完
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　祭壇第 12 格改成命玉（道摩交出才亮）
  * 舊版    : r3.279.0  (2026-12-01)　九尾被奪台詞同步
  * 舊版    : r3.265.0  (2026-11-30)　祭壇調查：白丸不再提早說出中間那格是小雪，只描述外觀
@@ -42,7 +43,7 @@
   /* ---------- 判定 ---------- */
   function rule(c) {
     switch (c) {
-      case 1: return ['stolen', '黑衣人偷走了'];
+      case 1: return ['stolen', '故事開始前，黑衣人從鎌鼬巢裡偷走'];
       case 2: return C('c2_stone') === 'east' ? ['stolen', '封印石交給了東村'] : ['safe', '封印石交給了河童'];
       case 3: return C('c3_bride') === 'follow' ? ['stolen', '將計就計，式神新娘帶走了'] : ['safe', '揭穿了假新娘'];
       case 4: return C('c4_well') === 'divert' ? ['stolen', '改道雷脈，混進工人裡的手下取走了'] : ['safe', '封了雷井'];
@@ -64,10 +65,10 @@
   const busy = () => !!(G.DLG && G.DLG.list);
   function whenFree(fn, n) { n = n || 0; if (busy() && n < 60) return G.STORY.later(30, () => whenFree(fn, n + 1)); fn(); }
   const HK = () => G.HERO_H * SC.depth(G.H.y);
-  function vSteal(c) { if (G.FUMU && G.FUMU.steal(c, JW[c].col)) return; const F2 = AF(); if (!F2) return;   /* r3.256.0：改由封務眾（177）衝進來搶，載不到圖才用紙鶴 */ const k = HK(), x0 = G.H.x, y0 = G.H.y - k * 0.9, sx = x0 + G.H.face * k * 2.2, sy = y0 - k * 2.4;
+  function vSteal(c, n) { if (G.FUMU) { if (G.FUMU.steal(c, JW[c].col)) return; if ((n || 0) < 12) { G.STORY.later(10, () => vSteal(c, (n || 0) + 1)); return; } } const F2 = AF(); if (!F2) return;   /* r3.508.0：等家臣的圖載好；不再用黑紙鶴 */   /* r3.256.0：改由封務眾（177）衝進來搶，載不到圖才用紙鶴 */ const k = HK(), x0 = G.H.x, y0 = G.H.y - k * 0.9, sx = x0 + G.H.face * k * 2.2, sy = y0 - k * 2.4;
     const path = u => { const q = Math.min(1, u / 70); if (q < 0.45) { const p = q / 0.45; return [sx + (x0 - sx) * p, sy + (y0 - sy) * p * p, 0]; } const p = (q - 0.45) / 0.55; return [x0 - G.H.face * k * 2.6 * p, y0 - k * 2.6 * p * p, 0]; };
     F2.play('x2_ling', 'fx_magatama', { at: u => { const p = path(u); return u < 31 ? [x0, y0 + Math.sin(u * 0.2) * 3, 0] : [p[0], p[1] + k * 0.15, 0]; }, size: k * 0.32, tint: JW[c].col, tpf: 6, hold: 72, fade: 10, add: 1 });
-    F2.play('x2_ling', 'shiki_crane', { at: path, size: k * 0.9, tpf: 4, hold: 72, tint: '60,50,70', flip: G.H.face > 0 }); }
+  }
   function vGet(c) { const F2 = AF(); if (!F2) return; const k = HK(), x0 = G.H.x, y0 = G.H.y - k * 1.1;
     F2.play('x2_ling', 'fx_magatama', { at: u => [x0, y0 - Math.min(1, u / 30) * k * 0.4 + Math.sin(u * 0.15) * 3, 0], size: k * 0.34, tint: JW[c].col, tpf: 6, hold: 50, fade: 10, add: 1 }); }
   function banner(t, s) { G.UI.banner(t, s); }
@@ -78,14 +79,14 @@
   const GUARD = { 1: ['鎌鼬三兄弟', '鎌鼬長兄', 'c1_b_patrol'], 2: ['河童大將', '河童大將', 'c2_b_mud'], 3: ['九尾', '九尾', 'c3_b_gift'], 4: ['雷獸', '雷獸', 'c4_b_guard'], 6: ['須佐之男', '須佐之男', 'c6_b_sword'], 7: ['長壁姬', '長壁姬', 'c7_b_pages'], 8: ['酒吞童子', '酒吞童子', 'c8_b_sake'], 10: ['綿津見', '綿津見', 'c10_b_fest'] };
   const inVil = c => { const g = GUARD[c]; return !!(g && F()['yv_' + g[2]] && TX('ret', c)); };   /* 看守者已搬進妖怪村 */
   const retTo = c => inVil(c) ? GUARD[c][0] + '（妖怪村）' : '小雪（神社）';
-  function showSettle(c) { const j = JW[c], s = get(c); if (!s) return; const z = count();
+  function showSettle(c) { const j = JW[c], s = get(c); if (!s) return; const z = count(); if (c === 1) return;   /* r3.508.0：風玉在故事開始前就被偷了，打完頭目不再演一次 */
     if (s.s === 'given') { banner('潮玉', '獻給了海神'); return; }
     if (s.s === 'safe') { vGet(c); const L = TL(TX('safe', c)); if (!L.length) L.push(j.who ? say(j.who, j.sf) : nar(j.sf)); G.STORY.later(40, () => G.DLG.start(L, () => banner('守住了：' + j.n, '小雪會把它收進護符'))); return; }   /* 對話時畫面會停，先播完動畫再開對話 */
     const quiet = c === 1 || c === 9; if (!quiet) vSteal(c);   /* 第 1 章早就被偷、第 9 章道摩在谷底已帶走：不播紙鶴 */
     const L = quiet ? [] : G.FUMU ? G.FUMU.stealLines(c, j.n) : [nar('（天上俯衝下一隻黑色的紙鶴，叼起發光的' + j.n + '，化成一陣黑煙。）')]; L.push(...TL(TX('stolen', c)));
     if (z.stolen === TH - 1) L.push(say('xue', '（神社的方向，傳來小雪微弱的聲音）蒼真……道摩身上的玉越來越多了。我有點害怕。'));
     G.STORY.later(quiet ? 10 : 80, () => G.DLG.start(L, () => banner('被奪走了：' + j.n, '被奪 ' + z.stolen + '／' + TH + (z.stolen >= TH ? '　道摩開始被寶珠吞噬了' : '')))); }
-  function settle(c, show) { if (c < 1 || c > 11 || get(c)) return; const r = rule(c); D()[c] = { s: r[0], r: r[1] }; if (r[0] === 'stolen' && G.FUMU) D()[c].who = G.FUMU.BY[c]; mark();
+  function settle(c, show) { if (c < 1 || c > 11 || get(c)) return; const r = rule(c); D()[c] = { s: r[0], r: r[1] }; if (r[0] === 'stolen' && G.FUMU) { D()[c].who = G.FUMU.BY[c]; try { G.FUMU.pre && G.FUMU.pre(); } catch (e) {} } mark();
     if (c === 11) { F().jwMajin = count().stolen >= TH ? 1 : 0; mark(); }   /* 魔化在第 11 章結算後鎖定 */
     if (show) G.STORY.later(240, () => whenFree(() => showSettle(c))); }
   function recover(src, quiet) { if ((F().jwRec || 0) >= MAXREC) return 0; let c = 0; for (let i = 1; i <= 11; i++) { const s = get(i); if (s && s.s === 'stolen' && !s.rec) { c = i; break; } } if (!c) return 0;
@@ -133,7 +134,7 @@
       else F2.fr('x2_ling', 'fx_magatama', 0, x, y, { size: k * 0.25 * gk, tint: s === 'given' ? '90,130,220' : s ? JW[c].col : '120,115,110', a: (s === 'safe' ? 1 : s === 'given' ? 0.6 : 0.25) * a0, add: s === 'safe' ? 1 : 0 }); }
     const sx = state(12); F2.fr('x2_ling', 'fx_magatama', 0, SL ? SL[11][0] : cx, (SL ? SL[11][1] : cy - R * 0.78) + Math.sin(G.t * 0.04) * 2, { size: k * 0.32 * gk, tint: JW[12].col, a: (sx ? 1 : 0.3) * a0, add: sx ? 1 : 0 }); }
   function talkAltar() { const z = count(), L = [nar('（祭壇上方浮著發光的玉。守住 ' + z.safe + ' 顆、獻出 ' + z.given + ' 顆、被奪 ' + z.stolen + ' 顆。）')];
-    for (let c = 1; c <= 11; c++) { const s = get(c); if (!s) continue; L.push(nar(JW[c].n + '：' + (s.rec ? (s.ret ? '追回並交還了' : '追回了（還沒交還給' + retTo(c) + '）') : s.s === 'safe' ? '守住' : s.s === 'given' ? '獻出' : '被奪走') + '（' + s.r + '）')); }
+    for (let c = 1; c <= 11; c++) { const s0 = get(c); if (!s0) continue; const s = c === 1 ? Object.assign({}, s0, { r: rule(1)[1] }) : s0; L.push(nar(JW[c].n + '：' + (s.rec ? (s.r ? s.r + ' → ' : '被奪走 → ') + (s.ret ? '已追回，交還了' : '已追回，還沒交還給' + retTo(c)) : (s.s === 'safe' ? '守住' : s.s === 'given' ? '獻出' : '被奪走') + (s.r ? '（' + s.r + '）' : ''))));   /* r3.508.0：一句講完，不再兩個括號 */ }
     L.push(say('shiro', z.majin ? '道摩身上的玉太多了……他已經不全是道滿了。' : z.stolen >= TH - 1 ? '再被拿走一顆，道摩就會被寶珠吞掉。' : '中間那一格……比其他的淺，邊上被磨得發亮。一直都是空的。')); G.DLG.start(L); }
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawAltar(); } catch (x) { console.warn('jw altar', x); } return r; };
   (function hookStep() { if (!G.STORY || !G.STORY.step) return setTimeout(hookStep, 60); const st0 = G.STORY.step.bind(G.STORY);
