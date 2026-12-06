@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.509.2  (2026-12-06)　骷髏骨堆重組：被打斷或沒動作時不再卡在打不死
+ * 版本    : r3.509.3  (2026-12-06)　骨堆重組：計時改用自己的欄位（被 210 狂暴歸零）、沒開始播 1.5 秒就直接重組
+ * 舊版    : r3.509.2  (2026-12-06)　骷髏骨堆重組：被打斷或沒動作時不再卡在打不死
  * 舊版    : r3.383.0  (2026-12-01)　外傳對馬・壹岐篇第一批：元軍怨靈兵三種（盾槍陣／三人齊射／震天雷）、宗助國與平景隆亡魂、第1～5場與第8～10場；修正骷髏兵骨堆重組丟錯
  * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.321.0  (2026-12-01)　妖怪第 3 批新圖（20 種＋換色、6 種新妖怪）、主角異常狀態、新招式；修正火車火焰地帶沒畫出來
@@ -202,15 +203,15 @@
       if (e._ua && e.mv && e.mv.k === 'ys_counter' && e._drT > G.t) e._par = 1;   /* 黃泉兵架擋窗內被打 → 反擊加強 */
       const cc = !e._ra && !e.bb && !e.boss && conf(e), u0 = cc && cc.k === 'collapse' ? unitOf(e) : null, col = !!(u0 && u0.act && u0.act.skill && U()); if (col) e.hp += 1e9;   /* r3.509.2：沒有倒散動作的圖不走骨堆（原本會卡在 1 血、打不到） */
       if (col) { let r; try { r = d0.call(this, e, mult, big, fc, opt); } finally { e.hp -= 1e9; }
-        if (e.hp <= 0) { e._ra = 1; e._raT = G.t; e.hp = 1; e._ivT = G.t + 9999; e.flash = 0; const F = U(), u = unitOf(e); if (F && u && u.act.skill) { e.mv = null; F.begin(e, 'ys_collapse', 1); const m = e.mv; m.c = cc; m.rec = u.act.skill; m.an = 'skill'; m.ak = 1; e._ua = 1; } }
+        if (e.hp <= 0) { e._ra = 1; e._clT = G.t; e.hp = 1; e._ivT = G.t + 9999; e.flash = 0; const F = U(), u = unitOf(e); if (F && u && u.act.skill) { e.mv = null; F.begin(e, 'ys_collapse', 1); const m = e.mv; m.c = cc; m.rec = u.act.skill; m.an = 'skill'; m.ak = 1; e._ua = 1; } }
         return r; }
       const dr = e._drT > G.t ? e._dr || 0 : 0, keep = e._ua && e.mv ? [e.st, e.t, e.mv] : null; const r = d0.call(this, e, mult * (1 - dr), big, fc, opt);
       if (keep && e.hp > 0) { e.st = keep[0]; e.t = keep[1]; e.mv = keep[2]; e.kb = 0; }
       else if (e.hp > 0 && !e.mv && e._fc === 'armor') { const u = unitOf(e), src = (opt && opt.party) || G.H; if (u && u.act.guard && Math.sign(src.x - e.x) === e.face && !(e._an && e._an.u > G.t)) e._an = { n: 'guard', t0: G.t, u: G.t + Math.ceil(A.dur(u.act.guard) / TK) }; }
       return r; }; })();
-  /* r3.509.2：骨堆保險——倒散途中被別的動作打斷（被定身、被換招、被推擠清掉 mv），或超過 8 秒還沒重組完 → 直接重組，不再永遠打不到 */
-  (function hkSt() { if (!G.oniStep) return setTimeout(hkSt, 50); const s0 = G.oniStep; G.oniStep = function (e) { const r = s0.apply(this, arguments);
-      if (e && e._ra === 1 && e._ivT > G.t && e.st !== 'dead' && (!(e.mv && e.mv.k === 'ys_collapse') || G.t - (e._raT || G.t) > 480)) { e._ra = 2; e._ivT = 0; e._ua = 0; if (e.mv && e.mv.k === 'ys_collapse') e.mv = null; const c = conf(e); e.hp = Math.max(e.hp, Math.round(e.hpMax * ((c && c.hp) || 0.4))); }
+  /* r3.509.2：骨堆保險——倒散途中被別的動作打斷（被定身、被換招、被推擠清掉 mv），或超過 8 秒還沒重組完、或 1.5 秒都沒開始播（訓練場的怪不一定走招式步進）→ 直接重組；計時欄位用 _clT（_raT 是 210 狂暴用的），不再永遠打不到 */
+  (function hkSt() { if (!G.fxStep) return setTimeout(hkSt, 50); const s0 = G.fxStep; G.fxStep = function () { const r = s0.apply(this, arguments); for (const e of G.E || []) {   /* 掛在每格都會跑的 fxStep（訓練場等地方怪的步進不一定走 oniStep） */
+      if (e && e._ra === 1 && e._ivT > G.t && e.st !== 'dead' && (!(e.mv && e.mv.k === 'ys_collapse') || G.t - (e._clT || G.t) > 480 || (!(e.mv.t > 0) && G.t - (e._clT || G.t) > 90))) { e._ra = 2; e._ivT = 0; e._ua = 0; if (e.mv && e.mv.k === 'ys_collapse') e.mv = null; const c = conf(e); e.hp = Math.max(1, Math.min(e.hpMax, Math.max(e.hp, Math.round(e.hpMax * ((c && c.hp) || 0.4))))); } }
       return r; }; })();
   /* ---------- 普攻事件（擲符、紙刃）、小紙人壽命、不掉寶 ---------- */
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 50); const os0 = G.oniStep; G.oniStep = function (e) {
