@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0b10"><link rel="icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.506.0';
+(function () { var cur = 'r3.507.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -22,16 +22,21 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 #rot { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: var(--bg); color: var(--ink); font: 600 18px "Noto Sans TC", sans-serif; padding: 24px; z-index: 5; }
 @media (orientation: portrait) { #rot { display: grid; } }
 </style>
+<script>
+/* r3.507.0：程式檔下載失敗（手機網路不穩）→ 載完後自動重新整理一次（每個網址只試一次），避免缺檔變成舊介面／舊特效 */
+(function () { var bad = 0; window.addEventListener('error', function (e) { var t = e && e.target; if (t && t.tagName === 'SCRIPT' && t.src) bad++; }, true);
+  window.addEventListener('load', function () { if (!bad) return; var k = 'jsretry_' + location.href; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (x) {} location.reload(); }); })();
+</script>
 <canvas id="cv"></canvas>
 <div id="rot">請將裝置轉為橫向</div>
-<script src="js/00_core.js?v=r3.506.0"></script>
+<script src="js/00_core.js?v=r3.507.0"></script>
 <script src="js/12_anim.js?v=r3.459.0"></script>
 <script src="js/01_assets.js?v=r3.322.0"></script>
 <script src="js/02_scene.js?v=r3.355.0"></script>
 <script src="js/03_actors.js?v=r3.471.0"></script>
 <script src="js/04_ui.js?v=r3.448.0"></script>
 <script src="js/05_dialog.js?v=r3.441.0"></script>
-<script src="js/06_story_ch1.js?v=r3.462.0"></script>
+<script src="js/06_story_ch1.js?v=r3.507.0"></script>
 <script src="js/07_rpg.js?v=r3.506.0"></script>
 <script src="js/13_weapons.js?v=r3.342.0"></script>
 <script src="js/15_skill.js?v=r3.99.0"></script>
@@ -315,7 +320,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/289_xshop.js?v=r3.484.0"></script>
 <script src="js/290_vp_g06.js?v=r3.491.0"></script>
 <script src="js/291_port_story.js?v=r3.492.0"></script>
-<script src="js/292_main_more.js?v=r3.503.0"></script>
+<script src="js/292_main_more.js?v=r3.507.0"></script>
 <script src="js/293_doma_more.js?v=r3.498.0"></script>
 <script src="js/294_yokai_more.js?v=r3.501.0"></script>
 <script src="js/295_newmaps.js?v=r3.505.0"></script>

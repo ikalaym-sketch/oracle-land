@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
+ * Version : r3.507.0  (2026-12-06)　勘婆賣藥、第一次談完送止血草藥 5 個
+ * 舊版    : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
  * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -101,6 +102,7 @@ AGAIN_CH['鐵心'] = {
   10: ['海水最傷鐵。去海邊回來，裝備全部拿來我這裡過一遍油。', '水軍的錨是我見過最大的鐵件。', '城要是守不住，我就把爐子搬上神社，照樣打。'],
   11: ['黃泉沒有火。帶去的刀，靠的是你自己的氣。', '避難所的鍋破了十幾口，這幾天我都在補鍋。', '打了一輩子刀，我只希望它們都能跟著主人回來。'],
   12: ['妖怪送來的材料我都收下了。這一把，是人和妖一起打的。', '爐子我會一直燒著，直到你們回來。', '該磨的都磨好了。去吧。'] };
+let okanGift = () => {}, okanTalk = () => {};   /* r3.507.0：勘婆（在 W_R01_01 進場時設定） */
 function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; if (CHL) { const f = G.SAVE.data.flags; let c = 1; for (let k = 2; k <= 12; k++) if (f['ch' + k]) c = k; if (CHL[c]) { L = CHL[c]; key = who + c; } }
   const i = AGAIN_I[key] = ((AGAIN_I[key] === undefined ? -1 : AGAIN_I[key]) + 1) % L.length; G.DLG.start([{ who, text: L[i] }]); }
 (function () {
@@ -288,13 +290,18 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_01: {
       enter() {
+        const okanShop = () => G.SHOP && G.SHOP.open('med_village', { name: '勘婆', pid: 'okan' });
+        okanGift = () => { const c = G.SHOP && G.SHOP.cons ? G.SHOP.cons() : null; if (!c || F().okanGift) return; F().okanGift = 1; c.herb = Math.min(20, (c.herb || 0) + 5); G.SAVE.markDirty();
+          G.STORY.later(10, () => G.DLG.start([{ who: 'okan', text: '等等。……這幾帖止血草藥，你帶著。' }, { who: 'okan', text: '受了傷就按「藥」吃一帖。不夠了來找我買，我這裡一直有。' }, { who: '', text: '（得到 止血草藥 ×5）' }])); };
+        okanTalk = () => G.SHOPTALK ? G.SHOPTALK({ name: '勘婆', pid: 'okan' }, { chat: () => [{ who: 'okan', text: nextAgain('勘婆') }], acts: [{ label: '買藥', run: okanShop }] })
+          : G.DLG.start([{ choice: [{ label: '買藥', then: [{ do: okanShop }] }, { label: '閒聊', then: [{ do: () => again('勘婆') }] }, { label: '離開', then: [] }] }]);
         followShiro();
         pushN(live('matsu', '阿松', 'home_stand', 1), live('okan', '勘婆', 'herb_stand', 1), live('smith', '鐵心', 'mill_stand', -1));
         lockEast(!F().shiro, '先在聚落裡打聽小太的下落');
         if (!F().village) { const h = N('home_stand'); walk([{ ent: 'hero', x: h[0] + 150, y: h[1] + 50, face: -1 }], () => G.DLG.start(T.village, () => { F().village = true; })); }
         marks = [
           { id: 'matsu', pid: 'matsu', calm: () => F().matsu, node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
-          { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? again('勘婆') : G.DLG.start(T.herb, () => { F().herb = true; }) },
+          { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? okanTalk() : G.DLG.start(T.herb, () => { F().herb = true; okanGift(); }) },   /* r3.507.0：勘婆賣藥；第一次談完送止血草藥 5 個 */
           { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '請他打理裝備', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '請他打理裝備', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
           { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉影溪橋古道'); }) }
         ];

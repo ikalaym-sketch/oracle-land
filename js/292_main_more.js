@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.503.0  (2026-12-06)　第一章順序：團聚→回禮→收貨單→向小雪報告→後山封印石→石狛犬的夜→封印檢查→第一章完；黑符在第一章只是「燒剩的黑紙」，第二章才叫黑符
+ * 版本    : r3.507.0  (2026-12-06)　繳回青石後鐵心免費強化武器一次並說明強化
+ * 舊版    : r3.503.0  (2026-12-06)　第一章順序：團聚→回禮→收貨單→向小雪報告→後山封印石→石狛犬的夜→封印檢查→第一章完；黑符在第一章只是「燒剩的黑紙」，第二章才叫黑符
  * 舊版    : r3.496.0  (2026-12-06)　結局後回神社：夥伴告別（依結局 4 種）→ 離隊回到各自的地方（白丸留下）；孫六上神社請你幫忙復興
  * 舊版    : r3.494.0  (2026-12-06)　權爺、阿松、勘婆、鐵心的一般閒聊改依章節／結局後（原本結局後還在說小太剛找回來）
  * 舊版    : r3.493.0  (2026-12-06)　新增：第一章主線補強三段；結局之後夥伴回到各自的地方（可對話、可找回隊伍）；主要人物「近況」選項
@@ -72,6 +73,13 @@
       const d3 = X3.done; X3.done = function () { if (d3) d3.apply(this, arguments); F().xi_1 = 1; G.SAVE.markDirty(); G.STORY.later(40, () => { if (G.DLG.list) return; G.SC.trans = { t: 0, to: 'hub_mountain', at: null };
         let k = 0; (function w() { if (G.SC.id === 'hub_mountain' && !G.SC.trans && G.mode === 'play') { let j = 0; setTimeout(function r() { if (G.SC.id !== 'hub_mountain' || !G.XE || !G.XE.pend() || G.SAVE.data.flags.xe_1) return; if (!G.DLG.list && !G.SC.trans && !(G.XE.busy && G.XE.busy())) { G.XE.run(); return; } if (++j < 100) setTimeout(r, 200); }, 1600); return; } if (++k < 200) setTimeout(w, 100); })(); }); };
     } }
+  /* r3.507.0：繳回青石（鐵心的磨刀石）後，鐵心免費幫主角的武器強化一次（不收錢、不用素材、必定成功），順便講強化的用處 */
+  { const QO = Q.by.c1_s_ore; if (QO) { const d0 = QO.done; QO.done = function () { if (d0) d0.apply(this, arguments); if (F().freeEn) return; F().freeEn = 1; G.SAVE.markDirty();
+      G.STORY.later(50, () => { const R = G.RPG, it = R && R.d().eq && R.d().eq.weapon; const 鐵 = t => say('smith', t);
+        G.DLG.start([鐵('青石我收到了。……刀，拿來。'), nar('（鐵心把蒼真的刀放上砧台，敲了幾下，又在青石上來回磨了很久。）'), 鐵('這一次不收錢。算是謝你把小太帶回來。'),
+          act(() => { if (!it) return; it.en = (it.en || 0) + 1; R.recalc(); G.SAVE.markDirty(); G.UI.banner('強化成功', R.name(it) + '　+' + it.en); }),
+          鐵('記住。刀跟人一樣，要一點一點養。'), 鐵('強化會把武器的攻擊、護具的防禦和生命往上推。往後的妖怪越來越硬，光靠等級是追不上的。'),
+          鐵('強化到 +10、+30，還會多開一個勾玉孔。……不過越往上越容易失手，錢跟素材要先備好。'), 鐵('下次想強化，來找我，選「請他打理裝備」。……下次就要收錢了。'), 蒼('我記住了。謝謝你，鐵心。')]); }); }; } }
   /* 第二章砂狐說到「黑符」：做過收貨單的，蒼真多接一句 */
   (function wait2(k) { k = k || 0; const T = G.TEXT; if (!T || !T.loaded || T.loaded.length < 12) { if (k < 400) return setTimeout(() => wait2(k + 1), 150); }
     const q = Q.by.c2_m2, st = q && (q.steps.find(s => s && s._si === 0) || q.steps[0]); if (!st || st._c1x) return; st._c1x = 1; const l0 = st.lines;
