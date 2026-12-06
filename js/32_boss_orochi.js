@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：八頭預兆改用 tk0 × 難度預兆係數
  * 舊版    : r3.38.0  (2026-11-17)　r3.38.0：火／水頭吐息「嘴→地面」段改用第二代向下吐息素材（火焰／冰霜），水頭落點留冰霜；預兆 ×1.35（修羅以上 ×1.15）
@@ -35,9 +36,11 @@
 
   /* ---------- 蛇頭狀態 ---------- */
   function home(h) { const b = h.body; return [b.x + HX[h.i] * K(), b.y + HY[h.i] * K() * 0.6]; }
+  /* r3.510.1：蛇頭血池跟著本體實際最大血量（難度／巔峰等在開戰後才放大本體，原本 8 個頭砍完只掉不到 5%，困難以上只能等再生→像打不死） */
+  function sync2(h) { const b = h.body, m2 = b && b.hpMax / 8; if (!m2 || h.hpMax2 === m2) return; h.hp2 = h.hpMax2 ? h.hp2 * m2 / h.hpMax2 : m2; h.hpMax2 = m2; }
   function setAct(h, s, o) { h.s = s; h.ht = 0; Object.assign(h, o || {}); }
   function stepHead(h) {
-    const v = h.enc.v, [hx, hy] = home(h); h.ht++;
+    const v = h.enc.v, [hx, hy] = home(h); h.ht++; sync2(h);
     const lift0 = HZ[h.i] * K() * 0.55, sway = Math.sin((v.t + h.i * 37) * 0.03) * 10;
     if (h.s === 'sleep') { h.tx = hx; h.ty = hy; h.tl = HH() * 0.9; h.ex = 'down'; }
     else if (h.s === 'cut') { h.tx = hx; h.ty = hy + 10; h.tl = HH() * 0.25; h.ex = 'down';
@@ -195,7 +198,7 @@
       return e.s === 'cut' || e.s === 'sleep' || e.s === 'wake' || e.st === 'dead'; },
     onDamage(e, d) { if (!e.head) return false; const b = e.body, enc = b.enc, m = e.s === 'drunk' ? 1.5 : 1, dd = Math.round(d * m);
       if (m > 1) G.NUMS.push({ x: e.x, y: e.y - HH() * 1.4, v: '×1.5', gold: true, t: 0 });
-      e.hp2 -= dd; b.hp -= dd; e.hp = 1e9; e.flash = 10;
+      sync2(e); e.hp2 -= dd; b.hp -= dd; e.hp = 1e9; e.flash = 10;
       if (e.hp2 <= 0) { e.hp2 = 0; setAct(e, 'cut'); fx(b, N + '_bite_impact', e.x, e.y, { s: HH() * 1.4 / 250, nat: -1 }); G.UI.toast(NAME[e.el] + '頭被砍斷了！'); }
       if (b.hp <= 0 || enc.v.heads.every(h => h.s === 'cut' && !h.regenOk)) { b.hp = 1; b.fin = 1; G.damageOni(b, 99, true); }
       if (e.s === 'bite' || e.s === 'breath') e.st = 'walk';   // 出招中不硬直
