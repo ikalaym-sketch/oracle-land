@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * Version : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
+ * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
  * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
@@ -74,9 +75,10 @@
       const k = durMs ? tot / durMs : 1; let t = ms * k;
       if (rec.loop) t %= tot; else if (t >= tot) return f[n - 1];
       for (let i = 0; i < n; i++) { t -= f[i][6] || 66.7; if (t < 0) return f[i]; } return f[n - 1]; },
+    isFx(u, fr) { const F = u.fx; if (!F) return false; const n = Object.keys(F).length; if (!u._fxS || u._fxN !== n) { const S = new Set(); for (const k in F) { const r = F[k]; if (r && r.f) for (const f of r.f) S.add(f); } u._fxS = S; u._fxN = n; } return u._fxS.has(fr); },   /* r3.509.4：這一格是不是特效圖 */
     dur(rec) { if (!rec.tot) A.frameAt(rec, 0); return rec.tot; },
     /* 繪製一格：(x,y)＝腳底；sc＝縮放；flip＝面左 */
-    draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg && u.pages && u.pages[fr[7] || 0]) { u.pg(fr[7] || 0); const f0 = u.act && u.act.idle && u.act.idle.f[0]; if (f0 && f0 !== fr && u.imgs[f0[7] || 0]) A.draw(u, f0, x, y, sc, flip, alpha); } return; }   /* r3.453.0：該頁還沒載 → 先載、這格先畫待機 */ if (fr[8]) sc *= fr[8];   // 第 9 欄＝逐動作比例校正（同角色各動作大小一致）
+    draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg && u.pages && u.pages[fr[7] || 0]) { u.pg(fr[7] || 0); const f0 = u.act && u.act.idle && u.act.idle.f[0]; if (f0 && f0 !== fr && u.imgs[f0[7] || 0] && !A.isFx(u, fr)) A.draw(u, f0, x, y, sc, flip, alpha); } return; }   /* r3.453.0：該頁還沒載 → 先載、這格先畫待機；r3.509.4：特效格不代替（原本會用特效的大小畫出巨大的主角） */ if (fr[8]) sc *= fr[8];   // 第 9 欄＝逐動作比例校正（同角色各動作大小一致）
       ctx.save(); if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
       if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
