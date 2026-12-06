@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * Version : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
+ * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.503.0  (2026-12-06)　主線指引：暫停中的步驟不顯示地名
  * 舊版    : r3.446.0  (2026-12-05)　守點（hold）每波等怪物圖載好才生（原本第一波常變成赤鬼／本圖妖怪，例：諸神黃昏守神社）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
@@ -63,7 +64,7 @@
   Q.active = id => { const s = st(id); return !!(s && !s.done); };
   const avail = q => !st(q.id) && (!q.ch || HUB.open(q.ch) || q.ch <= HUB.cur()) && (!q.after || [].concat(q.after).every(Q.isDone)) && (!q.need || q.need());
   Q.avail = avail;   /* r3.215.0：給任務頁「可接」用 */
-  function start(q) { let s0 = 0; while (s0 < q.steps.length - 1 && q.steps[s0].skip && q.steps[s0].skip()) s0++; SV().qs[q.id] = { s: s0, k: 0 };   /* r3.283.0：第一步也能 skip */ G.SAVE.markDirty(); if (!q.silent) G.UI.banner((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title, q.desc || ''); enterStep(q); }
+  function start(q) { let s0 = 0; while (s0 < q.steps.length - 1 && q.steps[s0].skip && q.steps[s0].skip()) s0++; SV().qs[q.id] = { s: s0, k: 0 };   /* r3.283.0：第一步也能 skip */ G.SAVE.markDirty(); if (q.silent && q.main && q.ch <= 12) G.UI.toast('主線　' + q.title);   /* r3.510.2：後日談這類安靜開始的本傳主線，至少提示一下 */ if (!q.silent) G.UI.banner((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title, q.desc || ''); enterStep(q); }
   Q.start = id => { const q = Q.by[id]; if (q && !st(id)) { st(id) || (SV().qs = SV().qs || {}); start(q); } };
   /* r3.400.0：章節等級上限＝該章地圖的最高等級 */
   const capOf = c => { try { if (!c || !HUB.ids) return 0; let m = 0; for (const id of HUB.ids(c) || []) { const v = (WD.meta && WD.meta[id] && WD.meta[id].lv) || (G.D.scenes[id] && G.D.scenes[id].lv) || 0; if (v > m) m = v; } return m; } catch (x) { return 0; } };
@@ -180,8 +181,13 @@
 
   /* ---------- 導引 ---------- */
   const TR = () => G.RPG.d().track;   // r3.19.1：玩家選擇的追蹤（任務 id／'off'＝關閉指引／空＝自動）
-  Q.pinned = function () { const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(); let best = null;
-    for (const q of Q.L) { if (!Q.active(q.id)) continue; if (q.main && q.ch === c) return q; if (!best || (q.main && !best.main)) best = q; }
+  /* r3.510.2：人在外傳地圖？（外傳地圖編號 G／T／E／O＋兩位數，或外傳主線這一步就在這張圖） */
+  Q.inGd = () => { const id = SC.id || ''; if (/^[GTEO]\d\d$/.test(id)) return true; const qs = SV().qs || {};
+    return Q.L.some(q => q.main && q.ch >= 13 && Q.active(q.id) && q.steps[qs[q.id].s] && q.steps[qs[q.id].s].map === id && !/^hub_/.test(id)); };
+  /* r3.510.2：自動追蹤順序：本傳這一章 → 本傳其他主線 → 外傳主線 → 委託／支線（noAuto＝長期繳交型，不自動追）；人在外傳地圖時外傳主線排第一 */
+  Q.rank = (q, c, gd) => !q.main ? (q.noAuto ? -1 : q.boss ? 1.5 : 1) : q.ch >= 13 ? (gd ? 6 : 3) : q.ch === c ? 5 : 4;
+  Q.pinned = function () { const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
+    for (const q of Q.L) { if (!Q.active(q.id)) continue; const r = Q.rank(q, c, gd); if (r > br) { best = q; br = r; } }
     return best; };
   function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return t; }
   let gk = '', gv = null;   // 導引快取：任務／步驟／計數／地圖／標記數不變就不重算（避免每格 BFS）

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.293.1  (2026-12-01)　選單開著時操作成功的黑色提示不顯示（失敗、需要注意的照常）
+ * Version : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
+ * 舊版    : r3.293.1  (2026-12-01)　選單開著時操作成功的黑色提示不顯示（失敗、需要注意的照常）
  * 舊版    : r3.291.1  (2026-12-01)　任務分類改成頂列膠囊（含神諭之地記），不用下拉
  * 舊版    : r3.291.0  (2026-12-01)　任務頁分類多「神諭之地記」（轉生過才有）
  * 舊版    : r3.284.0  (2026-12-01)　拿掉任務頁的古約分頁（改成文也的對話選項）
@@ -68,9 +69,9 @@
   const q = Q.add({ id: ID, main: true, title: '主線', desc: '', need: () => false, steps: [st] });
   Object.defineProperty(q, 'ch', { get: cur }); Object.defineProperty(q, 'title', { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(cur()) : '主線') });
   /* 導引不追這一筆（它本身就是劇情目標，追它會繞回自己） */
-  const p0 = Q.pinned; Q.pinned = function () { const qs = G.SAVE.data.qs, keep = qs && qs[ID]; if (keep) delete qs[ID]; try { return p0.apply(this, arguments); } finally { if (keep) qs[ID] = keep; } };
+  const p0 = Q.pinned; Q.pinned = function () { const qs = G.SAVE.data.qs, keep = qs && qs[ID]; if (keep) delete qs[ID]; try { const r = p0.apply(this, arguments); if (keep && r && r.main && r.ch >= 13 && !Q.inGd() && G.RPG.d().track !== r.id) return null; return r; }   /* r3.510.2：本傳還有劇情目標、人不在外傳地圖 → 不自動追外傳（指引回到本傳劇情） */ finally { if (keep) qs[ID] = keep; } };
   let tk = 0; (function hk() { if (!G.NPCLIFE || !G.NPCLIFE.step) return setTimeout(hk, 80); const l0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = l0.apply(this, arguments);
-    if (++tk % 30 || G.mode !== 'play') return r; try { const s = G.SAVE.data, qs = s.qs = s.qs || {}, other = Q.L.some(x => x !== q && x.main && Q.active(x.id)), want = !other && !!mainObj();
+    if (++tk % 30 || G.mode !== 'play') return r; try { const s = G.SAVE.data, qs = s.qs = s.qs || {}, other = Q.L.some(x => x !== q && x.main && !(x.ch >= 13) && Q.active(x.id))   /* r3.510.2：外傳主線不算（原本外傳一開，本傳劇情主線就收起來） */, want = !other && !!mainObj();
       if (want && !qs[ID]) qs[ID] = { s: 0 }; else if (!want && qs[ID]) delete qs[ID]; } catch (e) {} return r; }; })();
 })();
 /* r3.293.1：選單／店舖／NPC 頁開著的時候，操作結果（買到東西、升級、獲得○○）不再跳黑色提示——畫面上已經看得到結果。

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.495.0  (2026-12-06)　跳章：還沒加入的夥伴，心事任務不標完成
+ * Version : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
+ * 舊版    : r3.495.0  (2026-12-06)　跳章：還沒加入的夥伴，心事任務不標完成
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.432.0  (2026-12-05)　跳章不再自動完成兩岸城復興（原本任務標完成、城卻停在戰損）→ 從復興・其一開始
  * 舊版    : r3.430.0  (2026-12-05)　外傳裝備全拿也開外傳外觀 3 套（符文劍、雅典娜的祝福、父親的威光）
@@ -80,7 +81,7 @@
     const PY = G.PARTY; if (PY && PY.DEF) for (const id in PY.DEF) { if (PY.joined && !PY.joined(id)) continue; try { const c = PY.data(id); c.lv = Math.max(c.lv || 1, L); } catch (e) {} }
     Rr.recalc(); G.H.hp = G.H.hpMax; }
   /* 目前進行中的主線（沒有就找任一進行中的任務） */
-  const curQ = () => { const L = Q().L; return L.find(q => q.main && Q().active(q.id)) || L.find(q => Q().active(q.id)) || null; };
+  const curQ = () => { const L = Q().L, A = q => Q().active(q.id) && q.id !== 'story_main', gd = Q().inGd ? Q().inGd() : false; return L.find(q => q.main && A(q) && (q.ch >= 13) === gd) || L.find(q => q.main && A(q)) || L.find(A) || null; };   /* r3.510.2：本傳優先，人在外傳地圖才先外傳 */
   function stepDone(all) { const q = curQ(); if (!q) return G.UI.toast('目前沒有進行中的任務'); const s = (G.SAVE.data.qs || {})[q.id]; M.close(); G.DLG.list = null; if (all && s) s.s = q.steps.length - 1; Q().next(q.id); G.UI.toast(all ? '已完成：' + q.title : '已完成一步：' + q.title); }
   function jump(q, si) { const Qs = Q(), f = F(), qs = G.SAVE.data.qs = {}; let before = true; applyRoute(q.ch);
     const RB = new Set(['hwr1', 'hwr2'].concat((G.HWR3 && G.HWR3.SIDE) || []));   /* r3.432.0：兩岸城復興是通關後的內容 → 跳章不自動完成，從「復興・其一」開始（城維持清理期） */
