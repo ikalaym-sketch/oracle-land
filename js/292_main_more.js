@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.496.0  (2026-12-06)　結局後回神社：夥伴告別（依結局 4 種）→ 離隊回到各自的地方（白丸留下）；孫六上神社請你幫忙復興
+ * 版本    : r3.503.0  (2026-12-06)　第一章順序：團聚→回禮→收貨單→向小雪報告→後山封印石→石狛犬的夜→封印檢查→第一章完；黑符在第一章只是「燒剩的黑紙」，第二章才叫黑符
+ * 舊版    : r3.496.0  (2026-12-06)　結局後回神社：夥伴告別（依結局 4 種）→ 離隊回到各自的地方（白丸留下）；孫六上神社請你幫忙復興
  * 舊版    : r3.494.0  (2026-12-06)　權爺、阿松、勘婆、鐵心的一般閒聊改依章節／結局後（原本結局後還在說小太剛找回來）
  * 舊版    : r3.493.0  (2026-12-06)　新增：第一章主線補強三段；結局之後夥伴回到各自的地方（可對話、可找回隊伍）；主要人物「近況」選項
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
@@ -43,20 +44,39 @@
       say('gen', '是收貨單。上面還看得出幾個字——「風玉一」、「舊社交貨」，最後一行燒掉了一半……「兩岸」。'), 蒼('兩岸城？'), say('gen', '我年輕時見過這種紙。是城裡大商家用的。'),
       say('gen', '舊社那邊，應該還有東西沒燒乾淨。你再去看一眼。'), ...S(白('……我鼻子也一起去。'))()] },
     steps: [
-      { t: 'look', map: 'W_R01_04', at: 'road_center', label: '燒過的灰堆', text: '竹海舊社：調查燒過的灰堆', lines: Lx(nar('（灰堆底下，壓著半張沒燒完的黑色符紙。紙上的墨，聞起來很香。）'), 蒼('……黑色的符。'),
-        S(白('就是這個味道。鎌鼬說的那種墨。')), nar('（符紙忽然冒起黑煙。竹林深處，傳來沉重的腳步聲。）')) },
-      { t: 'kill', map: 'W_R01_04', at: 'road_center', text: '擊退被黑符引來的赤鬼', n: 4 },
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，把黑符給小雪看', lines: Lx(雪('……這是黑符。'), 雪('不是神社的符，也不是我學過的任何一種。它不是用來封印的——是用來「叫」的。'),
-        say('gen', '叫什麼？'), 雪('妖怪。把附近的妖怪往一個地方叫過去。赤鬼會跑到竹海，大概也是因為這個。'), 蒼('有人故意把妖怪引到聚落附近。'),
-        雪('……風玉、收貨單、黑符。都指向同一個地方。'), say('gen', '兩岸城。'), 雪('蒼真。去兩岸城的時候，把這張符帶著。……還有，小心那裡的水閘。'), 蒼('水閘？'),
-        雪('收貨單背面，畫了一個水閘的記號。'), S(白('（低聲吠了一下）……那個人，還會再出現。')), flag('c1x_receipt')) }] });
+      { t: 'look', map: 'W_R01_04', at: 'road_center', label: '燒過的灰堆', text: '竹海舊社：調查燒過的灰堆', lines: Lx(nar('（灰堆底下，壓著一角沒燒完的黑紙。紙上的墨，聞起來很香。）'), 蒼('……黑色的紙？'),
+        S(白('就是這個味道。鎌鼬說的那種墨。')), nar('（黑紙忽然冒起黑煙。竹林深處，傳來沉重的腳步聲。）')) },
+      { t: 'kill', map: 'W_R01_04', at: 'road_center', text: '擊退被黑煙引來的赤鬼', n: 4 },
+      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，把黑紙給小雪看', lines: Lx(雪('……這是什麼？紙是黑的，墨也是黑的。'), 雪('不是神社的東西，也不是我學過的任何一種符。上面的字我看不懂……只覺得很不舒服。'),
+        say('gen', '一碰就冒黑煙，竹林裡的赤鬼跟著就來了。'), 蒼('有人在舊社燒了東西，又怕被人看見。'),
+        雪('……風玉、收貨單、這張黑紙。收貨單上寫著「兩岸」。'), say('gen', '兩岸城。'), 雪('收貨單背面，還畫了一個水閘的記號。'), 蒼('水閘？'),
+        雪('先收起來吧。去了兩岸城，也許會有人認得。'), S(白('（低聲吠了一下）……那個味道，我不會忘。')), flag('c1x_receipt')) }] });
 
-  Q.add({ id: 'c1_x3', ch: 1, main: true, after: 'c1_x2', title: '石狛犬的夜', desc: '神社的夜晚，小雪還沒睡。', reward: { exp: 80 },
-    steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '神社：和小雪說話', lines: Lx(nar('（夜。拜殿的燈還亮著。小雪坐在石階上，白丸趴在她腳邊。）'),
+  Q.add({ id: 'c1_x3', ch: 1, main: true, after: 'c1_after', title: '石狛犬的夜', desc: '神社的夜晚，小雪還沒睡。', reward: { exp: 80 },
+    steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '神社：和小雪說話', lines: Lx(nar('（隔天夜裡。拜殿的燈還亮著。小雪坐在石階上，白丸趴在她腳邊。）'),
       雪('……睡不著。'), 雪('蒼真，你知道嗎？白丸以前，是拜殿左邊那隻石狛犬。'), 雪('我小時候，每天都跟它說話。說今天掃了幾片葉子，說誰來參拜，說我一個人好無聊。'),
       雪('它從來沒回答過。……可是那天，它醒過來了。'), 白('（抬起頭）……我都有聽到。'), 白('葉子。參拜的人。還有妳說好無聊的時候，聲音很小。'), 雪('（愣住）……你都記得？'),
       白('石頭不會忘記。'), 雪('（把臉埋進白丸的毛裡）……笨狗。'), nar('（風穿過鳥居。遠處，聚落的燈一盞一盞熄了。）'), 雪('蒼真。封印石裂了，黑衣人在找什麼，我們還不知道。'),
-      雪('可是今晚，小太回家了，鎌鼬吃了飯糰，白丸記得我說過的每一句話。'), 雪('……這樣就夠了。明天的事，明天再說。'), 蒼('嗯。明天去兩岸城。'), 雪('嗯。……晚安，蒼真。晚安，白丸。'), flag('c1x_night')) }] });
+      雪('可是今晚，小太回家了，鎌鼬吃了飯糰，白丸記得我說過的每一句話。'), 雪('……這樣就夠了。明天的事，明天再說。'), 蒼('嗯。明天去兩岸城。'), 雪('……睡之前，陪我再去看一眼封印石吧。'), 雪('出發之前，我想確定它還撐得住。'), flag('c1x_night')) }] });
+
+  /* r3.503.0：第一章順序＝團聚 →「回禮」→「燒焦的收貨單」→ 回神社向小雪報告 → 後山封印石（道摩）→ 隔天夜裡「石狛犬的夜」→ 封印檢查 →「第一章 完」→ 第二章 */
+  { const A1 = Q.by.c1_after, X1 = Q.by.c1_x1, X2 = Q.by.c1_x2, X3 = Q.by.c1_x3, DN = id => Q.isDone(id);
+    if (A1 && X1 && X2 && X3) {
+      delete X1.after; X1.need = () => { const s = Q.state('c1_after'); return !!s && (!!s.done || s.s >= 1); };   // 聚落團聚演完就能接「回禮」
+      const s1 = A1.steps[1], m1 = s1.map, t1 = s1.text, wait = () => !DN('c1_x2') && !(Q.state('c1_after') || {}).done;
+      Object.defineProperty(s1, 'map', { get: () => wait() ? '__c1wait' : m1, set: v => {}, configurable: true });   // 兩件事做完前，小雪的報告不出現
+      Object.defineProperty(s1, 'text', { get: () => !wait() ? t1 : !DN('c1_x1') ? '回聚落找阿松（小太有事想拜託你）' : Q.state('c1_x2') ? '先把燒焦收貨單的事查完' : '回神社找權爺（他在看那張燒焦的紙）', set: v => {}, configurable: true });
+      /* 收貨單交完 → 直接接著向小雪報告（同一段對話，不用再點一次） */
+      const d2 = X2.done; X2.done = function () { if (d2) d2.apply(this, arguments); G.STORY.later(40, () => { if (G.SC.id !== m1 || G.DLG.list) return; Q.build(); const m = Q.marks.find(k => k.id === 'c1_after:s'); if (m && m.run) m.run(); }); };
+      /* 石狛犬的夜 → 直接去後山做封印檢查（不再另外邀一次） */
+      const d3 = X3.done; X3.done = function () { if (d3) d3.apply(this, arguments); F().xi_1 = 1; G.SAVE.markDirty(); G.STORY.later(40, () => { if (G.DLG.list) return; G.SC.trans = { t: 0, to: 'hub_mountain', at: null };
+        let k = 0; (function w() { if (G.SC.id === 'hub_mountain' && !G.SC.trans && G.mode === 'play') { let j = 0; setTimeout(function r() { if (G.SC.id !== 'hub_mountain' || !G.XE || !G.XE.pend() || G.SAVE.data.flags.xe_1) return; if (!G.DLG.list && !G.SC.trans && !(G.XE.busy && G.XE.busy())) { G.XE.run(); return; } if (++j < 100) setTimeout(r, 200); }, 1600); return; } if (++k < 200) setTimeout(w, 100); })(); }); };
+    } }
+  /* 第二章砂狐說到「黑符」：做過收貨單的，蒼真多接一句 */
+  (function wait2(k) { k = k || 0; const T = G.TEXT; if (!T || !T.loaded || T.loaded.length < 12) { if (k < 400) return setTimeout(() => wait2(k + 1), 150); }
+    const q = Q.by.c2_m2, st = q && (q.steps.find(s => s && s._si === 0) || q.steps[0]); if (!st || st._c1x) return; st._c1x = 1; const l0 = st.lines;
+    st.lines = function () { const L = [].concat(typeof l0 === 'function' ? l0.apply(this, arguments) : (l0 || [])); if (!F().c1x_receipt) return L;
+      const i = L.findIndex(l => l && /黑符？/.test(String(l.text))); if (i >= 0) L.splice(i + 1, 0, 蒼('……黑符。竹海舊社那張燒剩的紙，也是黑的。'), 雪('……是同一種東西？')); return L; }; })();
 
   /* ============================ 結局之後：夥伴回到各自的地方 ============================ */
   const after = () => Q.isDone('c12_end');

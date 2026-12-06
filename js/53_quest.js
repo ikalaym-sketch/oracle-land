@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.446.0  (2026-12-05)　守點（hold）每波等怪物圖載好才生（原本第一波常變成赤鬼／本圖妖怪，例：諸神黃昏守神社）
+ * Version : r3.503.0  (2026-12-06)　主線指引：暫停中的步驟不顯示地名
+ * 舊版    : r3.446.0  (2026-12-05)　守點（hold）每波等怪物圖載好才生（原本第一波常變成赤鬼／本圖妖怪，例：諸神黃昏守神社）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -192,7 +193,7 @@
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };
       if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; }
       return { text }; }
-    const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = text.includes(nm(to)) ? '' : '（' + nm(to) + '）';
+    const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = text.includes(nm(to)) || !G.D.scenes[to] ? '' : '（' + nm(to) + '）';   /* r3.503.0：暫停中的步驟（不存在的地圖）不顯示地名 */
     if (here && here === there) { const r = HUB.exitTo(to); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where, x, y, label: nm(r.p.to) + (r.steps > 1 ? '（還有 ' + r.steps + ' 張）' : '') }; } }
     if (to === 'Q_field_seal_forest') { const hop = { hub_city: 'hub_shrine', hub_shrine: 'hub_mountain' }[SC.id];
       if (hop) { const p = SC.def.portals.find(k => k.to === hop); if (p) { const [x, y] = HUB.portalXY(p); return { text: text + '（神社後山的封印禁林）', x, y, label: nm(hop) }; } }
