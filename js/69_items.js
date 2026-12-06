@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 69_items.js
- * Version : r3.348.0  (2026-12-03)　八咫鏡改成胴裝備（舊存檔自動從御守格移到胴格）
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.348.0  (2026-12-03)　八咫鏡改成胴裝備（舊存檔自動從御守格移到胴格）
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：自動換武器改用 reqOf
  * 舊版    : r3.83.0  (2026-11-25)　r3.83.0：套裝依章節（不再一律風切）　r3.31.0  (2026-11-17)
  * 變更    : r3.31.0 新增。武器只留 6 種＋武器道具分種類＋套裝／三神器掉落。
@@ -60,7 +61,7 @@
   const oe0 = G.BOSS && G.BOSS.onEnd; if (G.BOSS) G.BOSS.onEnd = function (enc) { oe0 && oe0(enc); try { const d = R.d(), lv = Math.max(1, d.lv), id = enc && enc.id;
     const jt = JG[id];
     if (jt !== undefined) { const k = T[jt].jingi, first = !F()['jingi_' + k]; if (first || Math.random() < 0.1) { F()['jingi_' + k] = 1;
-        const keys = Object.keys(R.AFF), aff = []; for (let i = 0; i < 5; i++) { const a = keys[Math.floor(Math.random() * keys.length)]; aff.push([a, Math.round(R.AFF[a][1] * 1.2 * (1 + lv * 0.18) * 10) / 10]); }
+        const keys = Object.keys(R.AFF), aff = []; for (let i = 0; i < 5; i++) { const a = keys[Math.floor(Math.random() * keys.length)]; aff.push([a, Math.round(R.AFF[a][1] * 1.2 * (0.75 + Math.random() * 0.5) * (1 + lv * 0.18) * 10) / 10]); }   /* r3.506.0：±25% */
         const it = mk0(jt, 5, Math.max(lv, T[jt].req), aff, null); if (T[jt].slot === 'weapon') it.wk = 'katana'; R.addItem(it); G.UI.banner('三神器　' + T[jt].n, first ? '第一次擊敗必定取得' : '再次取得'); } return; }
     const chapterBoss = G.BOSS.MAP && G.BOSS.MAP[SC.id] === id && G.HUB && G.HUB.chOf(SC.id);
     if (chapterBoss) { let it = null; for (let k = 0; k < 120; k++) { it = R.roll(lv + 1, R.setHere()); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (!it.set) it.set = R.setHere();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.503.0  (2026-12-06)　主線指引：暫停中的步驟不顯示地名
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.503.0  (2026-12-06)　主線指引：暫停中的步驟不顯示地名
  * 舊版    : r3.446.0  (2026-12-05)　守點（hold）每波等怪物圖載好才生（原本第一波常變成赤鬼／本圖妖怪，例：諸神黃昏守神社）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
@@ -72,7 +73,7 @@
     if (gold) { d.gold += gold; out.push('錢 +' + gold); } if (exp) { R.gainExp(exp); out.push('經驗 +' + exp); }
     if (r.item) { const slot = Math.floor(r.item[0] / 16), tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = slot * 16 + tier * 2 + (r.item[0] % 2);
       const qq = Math.min(5, Math.max(r.item[1] || 1, q.main ? 3 : 2) + (q.main && Math.random() < 0.25 ? 1 : 0)), keys = Object.keys(R.AFF), aff = [];
-      for (let i = 0; i < R.QUAL[qq].aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; aff.push([k, Math.round(R.AFF[k][1] * (0.9 + Math.random() * 0.4) * (1 + lv * 0.18) * 10) / 10]); }
+      for (let i = 0; i < R.QUAL[qq].aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; aff.push([k, Math.round(R.AFF[k][1] * (0.75 + Math.random() * 0.5) * (1 + lv * 0.18) * 10) / 10]); }   /* r3.506.0：±25% */
       const set = qq >= 3 && R.setHere ? R.setHere() : null, it = R.make(tid, qq, lv, aff, set); if (R.addItem(it)) out.push(R.QUAL[it.q].n + '・' + R.name(it)); }
     if (r.mat) for (const k in r.mat) { d.mats[k] = (d.mats[k] || 0) + r.mat[k]; }
     if (r.mat) out.push('素材'); return out.join('　'); }

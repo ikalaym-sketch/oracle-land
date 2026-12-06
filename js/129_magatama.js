@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
  * 舊版    : r3.285.0  (2026-12-01)　身上有三神器時，掉勾玉有 15% 另外多掉 1 顆未淨化勾玉（給砂狐升級真・三神器用）
  * 舊版    : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
@@ -115,11 +116,11 @@
   function rollGem(lv, o) { o = o || {}; const i = di(), cap = tierCap();
     const t = Math.max(1, Math.min(cap, 1 + Math.floor((lv || 1) / 14) + (Math.random() < 0.35 ? 1 : 0) + (o.boss ? 1 : 0)));
     const r = Math.random(), s = r < (o.boss ? 0.22 : 0.07) ? 'h' : r < 0.32 ? 'e' : 'b', k = pick(ofS(s).filter(x => x !== 'seicho'));
-    const W = [40, 30, 17, 9, 3.5, 0.5].map((w, q) => q >= 2 ? w * (1 + 0.15 * Math.max(0, i - 1)) * (1 + 0.12 * fateL('treasure')) * (o.boss ? 2 : o.elite ? 1.4 : 1) : w);
+    const W = [40, 30, 17, 9, 3.5, 0.5].map((w, q) => q >= 2 ? w * (1 + 0.15 * Math.max(0, i - 1)) * (1 + 0.12 * fateL('treasure')) * (o.boss ? 1.5 : o.elite ? 1.2 : 1) : w);
     let x = Math.random() * W.reduce((a, b) => a + b), q = 0; while (q < 5 && (x -= W[q]) > 0) q++;
     if (o.boss) q = Math.max(1, q);
     const n = Math.min(s === 'h' ? 2 : 4, [0, Math.random() < 0.5 ? 0 : 1, 1, 1 + (Math.random() < 0.5 ? 1 : 0), 2 + (Math.random() < 0.5 ? 1 : 0), 3 + (Math.random() < 0.5 ? 1 : 0)][q]);
-    const g = newG({ k, t, q, f: Math.round(rnd(80, 120)) }); g.a = rollAff(g, n); return g; }
+    const g = newG({ k, t, q, f: Math.round(rnd(75, 125)) });   /* r3.506.0：品相 ±25% */ g.a = rollAff(g, n); return g; }
   function rollAff(g, n) { const main = K[g.k][3], A = [], sp = [0.03, 0.05, 0.08, 0.12, 0.18][di()];
     for (let j = 0; j < n; j++) { const pool = (Math.random() < sp ? SPK : BASEA).filter(k => k !== main && !A.some(a => a[0] === k)); if (!pool.length) break; A.push([pick(pool), Math.round(rnd(0.8, 1.2) * 100) / 100]); }
     return A; }
@@ -205,7 +206,7 @@
     return r; };
   const k0 = R.onKill; R.onKill = function (e) { const r = k0.apply(this, arguments); try { const E = AG.E;
       if (E.kik) { kikS = G.t < kikT ? Math.min(5, kikS + 1) : 1; kikT = G.t + 300; } if ((E.kik || E.dk) && e && G.ICO) G.ICO.burst(e, 'fxp_petal_spider', 5); if (E.dk) dkT = G.t + 180; if (E.killHeal) heal(E.killHeal);
-      if (e && !e.boss && !e.bb && !(G.KASSEN && G.KASSEN.on)) { const ch = (e.elite ? 0.10 : 0.025) * (1 + (E.gemDrop || 0) / 100); if (Math.random() < ch) drop(rollGem(e.lv || rd().lv, { elite: !!e.elite })); } } catch (x) { console.warn('maga kill', x); } return r; };
+      if (e && !e.boss && !e.bb && !e.train && !(G.KASSEN && G.KASSEN.on)) { const ch = (e.elite ? 0.10 : 0.025) * (1 + (E.gemDrop || 0) / 100); if (Math.random() < ch) drop(rollGem(e.lv || rd().lv, { elite: !!e.elite })); } } catch (x) { console.warn('maga kill', x); } return r; };
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const E = AG.E, hp0 = H.hp; if (E.fuk && H.hp < H.hpMax * 0.35) atk *= 1 - Math.min(60, E.fuk) / 100;
     const r = hh0.call(this, atk, srcX); if (!r || H.hp >= hp0) return r;
     if (shield > 0) { const a = Math.min(shield, hp0 - H.hp); H.hp += a; shield -= a; }
@@ -243,7 +244,7 @@
     rank: { n: '升品', d: g => g.q < 5 ? R.QUAL[g.q].n + ' → ' + R.QUAL[g.q + 1].n + '（全部數值 ×' + (QK[g.q + 1] / QK[g.q]).toFixed(2) + '）' : '已是神話', c: g => Object.assign({ marrow: g.q + 1, g: 300 * (g.q + 1) * g.t }, EC() ? EC().gemDM(g, 'rank') : {}), ok: g => g.q < 5,
       run(g) { g.q++; return '升品：' + R.QUAL[g.q].n; } },
     wash: { n: '洗詞綴', d: g => '詞綴種類與數值重抽（' + nA(g) + ' 條）', c: () => ({ wash: 1, g: 150 }), ok: g => nA(g) > 0, run(g) { g.a = rollAff(g, nA(g)); return '詞綴已重洗'; } },
-    pure: { n: '純化品相', d: g => '品相 ' + g.f + '% → 重抽 80～120%，只升不降', c: () => ({ incense: 1, g: 100 }), ok: g => g.f < 120, run(g) { const f = g.f; g.f = Math.max(g.f, Math.round(rnd(80, 120))); return g.f > f ? '品相提升到 ' + g.f + '%' : '品相沒有變化'; } },
+    pure: { n: '純化品相', d: g => '品相 ' + g.f + '% → 重抽 75～125%，只升不降', c: () => ({ incense: 1, g: 100 }), ok: g => g.f < 125, run(g) { const f = g.f; g.f = Math.max(g.f, Math.round(rnd(75, 125))); return g.f > f ? '品相提升到 ' + g.f + '%' : '品相沒有變化'; } },
     fuse: { n: '合成', d: g => { const n = mates(g).length; return '再用 2 顆同種同階（玉匣有 ' + n + ' 顆）→ ' + TN[Math.min(9, g.t + 1)] + '階' + (g.t >= mergeCap() ? '（上限 ' + mergeCap() + ' 階，通關更高難度開放）' : ''); },
       c: g => Object.assign(g.t >= 4 ? { fuse: 1, g: 200 * g.t } : { g: 200 * g.t }, EC() ? EC().gemDM(g, 'fuse') : {}), ok: g => mates(g).length >= 2 && g.t < mergeCap(),
       run(g) { const L = mates(g).sort((a, b) => a.q - b.q || a.f - b.f).slice(0, 2); for (const x of L) { take(x); if (x.q > g.q) g.q = x.q; if (x.f > g.f) g.f = x.f; if (!g.m && x.m) g.m = x.m; } g.t++; return '合成成功：' + TN[g.t] + '階'; } },

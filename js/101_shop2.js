@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 101_shop2.js
- * Version : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
+ * Version : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
+ * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.278.0  (2026-12-01)　妖玉計價的品項標明貨幣
  * 舊版    : r3.61.0  (2026-11-24)
  * 變更    : r3.61.0 新增。茶屋與珍品屋重做。
@@ -37,8 +38,8 @@
     for (const o of TEA) if (o.c === f.c && d.food[o.k]) { G.BUFF.v[o.b] = 0; G.BUFF.t[o.b] = 0; delete d.food[o.k]; }   // 同類（食物／飲品）只留一種
     const v = val(f); G.BUFF.v[f.b] = 0; G.BUFF.add(f.b, v, BUFT); d.food[f.k] = [f.b, v, Date.now() + BUFT * 1000 / 60 * (1 + 0.2 * (lv('tea') - 1))]; G.SAVE.markDirty(); G.UI.toast('吃了' + f.n + '：' + txt(f)); }
   S.teaList = pay => { const L = lv('tea'), d = rd(); const cur = c => { const o = TEA.find(t => t.c === c && d.food && d.food[t.k] && d.food[t.k][2] > Date.now()); return o ? o.n : '無'; };
-    return TEA.map(f => { const open = L >= f.L; return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: open ? txt(f) + '（10 分鐘）　目前：食 ' + cur('food') + '／飲 ' + cur('drink') : '茶食攤 Lv' + f.L + ' 開放', ic: f.ic, p: price(f), sub: open ? txt(f) : '茶食攤 Lv' + f.L + ' 開放',
-      buy: () => { if (!open) return G.UI.toast('茶食攤升到 Lv' + f.L + ' 才有'); if (!pay(price(f))) return; eat(f); } }; }); };
+    return TEA.map(f => { const open = L >= f.L, have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: open ? txt(f) + '（10 分鐘）　放進背包，從「裝備 › 道具」使用' : '茶食攤 Lv' + f.L + ' 開放', ic: f.ic, p: price(f), sub: open ? txt(f) + '・持有 ' + have() : '茶食攤 Lv' + f.L + ' 開放', multi: open,
+      buy: (n = 1) => { if (!open) return G.UI.toast('茶食攤升到 Lv' + f.L + ' 才有'); n = Math.min(n, 99 - have()); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(price(f) * n)) return; if (G.ITEMS && G.ITEMS.add) { G.ITEMS.add('tea_' + f.k, n); G.UI.toast('買了' + f.n + ' ×' + n + '（裝備 › 道具）'); } else eat(f); } }; }); };   /* r3.506.0：茶點放進背包，不再當場吃 */
   /* 新增效果：經驗、金錢＋寶物、回血、防禦、移速（攻擊／會心／冷卻／減傷／攻速／吸血 由原本系統讀 BUFF） */
   const ge0 = R.gainExp.bind(R); R.gainExp = function (n) { const b = G.BUFF ? G.BUFF.get('exp') : 0; return ge0(b ? Math.round(n * (1 + b / 100)) : n); };
   const ok0 = R.onKill; R.onKill = function (e) { const b = G.BUFF ? G.BUFF.get('gold') : 0, Sx = R.S; if (!b || !Sx) return ok0.apply(this, arguments);
@@ -71,5 +72,5 @@
       { n: '靈紋石', d: '在軍奉行的合戰商店用來重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
     if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, cur: '妖玉', sub: d.uqTicket ? '已持有' : '', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
     return rows; };
-  G.SHOP2 = { TEA, genCurio, eat };
+  G.SHOP2 = { TEA, genCurio, eat, txt, eatK: k => { const f = TEA.find(o => o.k === k); if (f) eat(f); return !!f; } };
 })();

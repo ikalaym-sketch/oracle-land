@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 127_forge3.js
- * Version : r3.101.0  (2026-11-26)
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.101.0  (2026-11-26)
  * 變更    : r3.101.0 新增。裝備詞條鍛鍊（平衡第 7 步後半）＋新詞條。
  *           ・新詞條（會出現在掉落、打造）：減傷（全身合計上限 25%）、招式減傷（頭目招式，上限 30%）、增傷、對頭目、對精英（各上限 40%）。
  *           ・鍛冶舖新分頁「鍛鍊」：
@@ -36,7 +37,7 @@
     if (v && B && B.enc && !B.enc.done && B.enc.units.some(u => Math.abs(u.x - srcX) < 0.01)) atk *= 1 - v / 100; return hh0.call(this, atk, srcX); };
 
   /* ---------- 鍛鍊動作 ---------- */
-  const affRoll = (k, lv) => Math.round(R.AFF[k][1] * (0.6 + Math.random() * 0.6) * (1 + lv * 0.18) * 10) / 10;
+  const affRoll = (k, lv) => Math.round(R.AFF[k][1] * (0.75 + Math.random() * 0.5) * (1 + lv * 0.18) * 10) / 10;   /* r3.506.0：±25% */
   const QRATE = [1, 1, 0.9, 0.7, 0.5, 0.35];   // 升到 L 的成功率
   const F3 = G.FORGE3 = { sel: null, ai: 0,
     tCost(it, i) { const L = ((it.aq || [])[i] || 0) + 1; return { g: Math.round(150 * L * (1 + it.lv / 10)), st: L }; },
@@ -74,7 +75,7 @@
     const ah = Math.min(34, (h - 140) / Math.max(4, it.aff.length)); let y = top + 44;
     it.aff.forEach(([k, v], i) => { const L2 = (it.aq || [])[i] || 0, on = i === F3.ai, A = R.AFF[k] || [k, 1, ''];
       ctx.fillStyle = on ? 'rgba(120,80,30,.4)' : 'rgba(255,255,255,.04)'; G.rr(cx + 10, y, cw - 20, ah - 4, 6); ctx.fill();
-      T(A[0] + ' +' + Math.round(v * (1 + 0.1 * L2) * 10) / 10 + A[2], cx + 20, y + (ah - 4) / 2, 12, C.ink, 'left', G.FONT_S, 800);
+      T(A[0] + ' +' + (R.affShow ? R.affShow(it, i) : Math.round(v * (1 + 0.1 * L2) * 10) / 10) + A[2], cx + 20, y + (ah - 4) / 2, 12, C.ink, 'left', G.FONT_S, 800);
       T('淬鍊 ' + '◆'.repeat(L2) + '◇'.repeat(5 - L2), cx + cw - 20, y + (ah - 4) / 2, 11, L2 ? '#f3d98a' : C.dim, 'right', G.FONT, 700);
       U.hit(cx + 10, y, cw - 20, ah - 4, () => { F3.ai = i; }); y += ah; });
     const i = Math.min(F3.ai, it.aff.length - 1), L2 = (it.aq || [])[i] || 0, tc = F3.tCost(it, i), wc = F3.wCost(it), ac = F3.aCost(it), bw = (cw - 34) / 2, by = top + h - 96;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：三日月染成金色；與一印記放大
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：蜻蛉切（水平長槍）、三日月、稻富、赤糸、與一改播手繪素材
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：名物演出改播手繪素材（鬼切、雷切、岩融、雪女、村正／酒吞／鬼丸、天狗、河童、九尾）
@@ -43,7 +44,7 @@
   /* ---------- 產生 ---------- */
   const diffOff = () => { const m = G.EV && G.EV.mul; const i = m && m.i !== undefined ? m.i : (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1); return [-3, 0, 5, 12, 20][i] || 0; };
   function make(id, lv) { const U = UQ[id]; if (!U) return null; lv = Math.max(1, Math.round(lv || R.d().lv)); const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = SLOTI[U[1]] * 16 + tier * 2 + 1, A = AFFB();
-    const aff = U[3].map(k => [k, Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.6 * 10) / 10]);
+    const aff = U[3].map(k => [k, Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.6 * (0.75 + Math.random() * 0.5) * 10) / 10]);   /* r3.506.0：±25% */
     const it = R.make(tid, 5, lv, aff, null); it.uq = id; if (U[2]) it.wk = U[2]; it.rn = U[4].map(r => r.slice()); return it; }
   function drop(lv, x, y, why) { const id = UK[Math.floor(Math.random() * UK.length)], it = make(id, lv + diffOff()); if (!it) return null;
     G.LOOT.push({ x: x === undefined ? H.x + 30 : x, y: y === undefined ? H.y + 6 : y, t: 0, kind: 'item', it }); G.UI.banner('名物出現！', UQ[id][0] + (why ? '・' + why : '')); return it; }

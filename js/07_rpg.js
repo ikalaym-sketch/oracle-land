@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂、升級所需經驗 ÷0.6
+ * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 舊版    : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
  * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：裝備需求改看取得時的主角等級（reqOf）
@@ -63,18 +64,19 @@
 
   const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1));
   const need0 = lv => Math.round(40 * Math.pow(lv, 1.6));
-  const need = lv => Math.round(40 * Math.pow(lv, 1.6) * (lv > 20 ? 1 + (lv - 20) * 0.025 : 1) * (lv < 20 ? 1 + (20 - lv) * 0.1 : 1));   /* r3.469.0：1～19 級升級需求提高（1 級 ×2.9 → 19 級 ×1.1） */   // r3.400.0：Lv21 起每級多 2.5%（Lv50 累計約 1.4 倍）
+  const XPK = 1 / 0.6;   /* r3.506.0：整體升級速度 ×0.6（改成所需經驗 ÷0.6，獲得數字照舊顯示） */
+  const need = lv => Math.round(XPK * 40 * Math.pow(lv, 1.6) * (lv > 20 ? 1 + (lv - 20) * 0.025 : 1) * (lv < 20 ? 1 + (20 - lv) * 0.1 : 1));   /* r3.469.0：1～19 級升級需求提高（1 級 ×2.9 → 19 級 ×1.1） */   // r3.400.0：Lv21 起每級多 2.5%（Lv50 累計約 1.4 倍）
   let uid = 1;
-  const needP = pk => Math.round(need0(100) * (1 + 0.03 * pk));   // r3.54.0 巔峰等級：Lv100 後每級所需經驗
+  const needP = pk => Math.round(XPK * need0(100) * (1 + 0.03 * pk));   // r3.54.0 巔峰等級：Lv100 後每級所需經驗
   const R = G.RPG = { MATS, QUAL, SLOT, SLOTN, GLYPH, TPL, AFF, STATN, SETS, COMP, need, needP, needNow: () => { const d = R.d(); return d.lv >= 100 ? needP(d.pk || 0) : need(d.lv); }, S: null,
     fresh() { return { lv: 1, exp: 0, gold: 0, sp: 2, qi: 0, weapon: 'katana', wp: { katana: { lv: 1, exp: 0 } }, wsk: {}, wslot: {}, eq: { weapon: R.make(0, 0, 1, [], null) }, bag: [], bagMax: 60, mats: {}, keys: {}, comp: { shiro: { lv: 1, exp: 0 } }, uid: 2 }; },
     d() { return G.SAVE.data.rpg; },
-    make(tid, q, lv, aff, set) { const t = TPL[tid]; const o = { u: uid++, t: tid, q, lv, aff, set }; try { const d = G.SAVE.data && G.SAVE.data.rpg; if (d) d.uid = uid; } catch (x) {} return o; },   /* r3.461.0：每次產生都記下編號（原本只在放進背包時記，直接塞進背包的獎勵裝備重開後會撞號） */
+    make(tid, q, lv, aff, set) { const t = TPL[tid]; const o = { u: uid++, t: tid, q, lv, aff, set, bv: Math.round((0.75 + Math.random() * 0.5) * 100) / 100 };   /* r3.506.0：bv＝基礎值 ±25%（舊裝備沒有＝1） */ try { const d = G.SAVE.data && G.SAVE.data.rpg; if (d) d.uid = uid; } catch (x) {} return o; },   /* r3.461.0：每次產生都記下編號（原本只在放進背包時記，直接塞進背包的獎勵裝備重開後會撞號） */
     tpl(it) { return TPL[it.t]; },
     name(it) { return (it.set ? SETS[it.set].n + '・' : '') + TPL[it.t].n; },
     /* 單件裝備屬性＝部位基礎×品質倍率×(1+等級成長)＋詞綴 */
     itemStats(it) { const t = TPL[it.t], q = QUAL[it.q], o = {}, b = BASE[t.slot](t.tier), g = 1 + (Math.min(100, it.lv) - 1) * 0.04 + Math.max(0, it.lv - 100) * 0.012;   // r3.105.0：100 級以後每級 +1.2%
-      for (const k in b) o[k] = b[k] * q.m * g;
+      for (const k in b) o[k] = b[k] * q.m * g * (it.bv || 1);
       for (const [k, v] of it.aff) o[k] = (o[k] || 0) + v;
       for (const k in o) o[k] = Math.round(o[k] * 10) / 10; return o; },
     power(it) { const s = R.itemStats(it); return Math.round((s.atk || 0) * 2 + (s.def || 0) * 1.6 + (s.hp || 0) * 0.2 + (s.crit || 0) * 3 + (s.critD || 0) + (s.spd || 0) * 2 + (s.cdr || 0) * 2 + (s.ls || 0) * 4 + (s.mf || 0) + (s.gf || 0) * 0.5); },
@@ -109,10 +111,10 @@
       G.SAVE.markDirty(); },
     /* 掉落：品質依權重；稀品以上可帶本區套裝 */
     roll(lv, region) {
-      let tot = 0; const mf = (R.S && R.S.mf || 0) / 100, w = QUAL.map((q, i) => (tot += q.w * (i >= 3 ? 1 + lv * 0.04 : 1) * (i >= 2 ? 1 + mf : 1), tot)); let r = Math.random() * tot, q = 0; while (r > w[q]) q++;
+      let tot = 0; const mf = (R.S && R.S.mf || 0) / 100, w = QUAL.map((q, i) => (tot += q.w * (i === 3 ? Math.min(2, 1 + lv * 0.02) : 1) * (i >= 4 ? 1 + mf / 3 : i >= 2 ? 1 + mf : 1), tot));   /* r3.506.0：傳說／神話不隨等級放大、寶物發現只算 1/3；稀品等級加成最多 ×2 */ let r = Math.random() * tot, q = 0; while (r > w[q]) q++;
       const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5) - (Math.random() < 0.35 ? 1 : 0))), slot = ri(0, 5), tid = slot * 16 + tier * 2 + ri(0, 1);
       const keys = Object.keys(AFF), aff = [];
-      for (let i = 0; i < QUAL[q].aff; i++) { const k = keys[ri(0, keys.length - 1)], base = AFF[k][1]; aff.push([k, Math.round(base * rnd(0.6, 1.2) * (1 + lv * 0.18) * 10) / 10]); }
+      for (let i = 0; i < QUAL[q].aff; i++) { const k = keys[ri(0, keys.length - 1)], base = AFF[k][1]; aff.push([k, Math.round(base * rnd(0.75, 1.25) * (1 + lv * 0.18) * 10) / 10]); }   /* r3.506.0：±25% */
       const set = q >= 3 && region && Math.random() < 0.6 ? region : null;
       return R.make(tid, q, Math.max(1, lv + ri(-1, 1)), aff, set);
     },

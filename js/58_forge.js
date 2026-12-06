@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.500.0  (2026-12-06)　訓練場進場不自動問難度，改由天狗長老對話開始（295）
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.500.0  (2026-12-06)　訓練場進場不自動問難度，改由天狗長老對話開始（295）
  * 舊版    : r3.480.0  (2026-12-01)　訓練場加離開選項；兩岸城渡船標記同步到渡口
  * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
@@ -83,6 +84,7 @@
   const k0 = R.onKill; R.onKill = function (e) { k0(e); const ch = e.boss ? 0.6 : 0.035; if (!G.MAGA && Math.random() < ch) { const T = Object.keys(GEMS), ty = T[Math.floor(Math.random() * T.length)], t = Math.min(5, 1 + Math.floor((e.lv || 1) / 15));
       const gm = rd().gems = rd().gems || {}; gm[ty + ':' + t] = (gm[ty + ':' + t] || 0) + 1; G.UI.toast('獲得 ' + GEMS[ty][0] + '之勾玉（' + t + ' 階）'); dirty(); } };
   /* ---------- 共用 ---------- */
+  const lockOf = it => { if (!Array.isArray(it.locks)) it.locks = typeof it.lock === 'number' ? [it.lock] : []; return it.locks.filter(i => i < (it.aff || []).length); };   /* r3.506.0：多條鎖定（舊存檔 it.lock 轉成 it.locks） */
   const pay = (g, y, m) => { const d = rd(); if (d.gold < g) return G.UI.toast('錢不夠（需要 ' + g + '）'), false; if ((d.yg || 0) < (y || 0)) return G.UI.toast('妖玉不夠（需要 ' + y + '）'), false;
     for (const k in m || {}) if ((d.mats[k] || 0) < m[k]) return G.UI.toast(R.MATS[k].n + '不夠（需要 ' + m[k] + '）'), false;
     d.gold -= g; d.yg = (d.yg || 0) - (y || 0); for (const k in m || {}) d.mats[k] -= m[k]; dirty(); return true; };
@@ -100,8 +102,11 @@
     mergePlan() { const gm = Object.assign({}, rd().gems || {}); let n = 0, cost = 0; for (const t of Object.keys(GEMS)) for (let k = 1; k < 5; k++) { const a = t + ':' + k, b = t + ':' + (k + 1); while ((gm[a] || 0) >= 3) { gm[a] -= 3; gm[b] = (gm[b] || 0) + 1; n++; cost += 150 * k; } } return { n, cost }; },
     mergeAll() { const p = F.mergePlan(), d = rd(); if (!p.n || d.gold < p.cost) return; const gm = d.gems; for (const t of Object.keys(GEMS)) for (let k = 1; k < 5; k++) { const a = t + ':' + k, b = t + ':' + (k + 1); while ((gm[a] || 0) >= 3) { gm[a] -= 3; gm[b] = (gm[b] || 0) + 1; } } d.gold -= p.cost; G.SAVE.markDirty(); G.UI.toast('合成 ' + p.n + ' 次　錢 −' + p.cost); },
     merge(key) { const gm = rd().gems || {}, [ty, t] = key.split(':'); if (+t >= 5 || (gm[key] || 0) < 3) return; if (!pay(150 * t)) return; gm[key] -= 3; const k2 = ty + ':' + (+t + 1); gm[k2] = (gm[k2] || 0) + 1; G.UI.toast(GEMS[ty][0] + '之勾玉 ' + (+t + 1) + ' 階 ×1'); },
-    reroll(it) { if (!it.aff.length) return G.UI.toast('沒有詞綴'); if (!pay(Math.round(360 * (1 + it.lv / 10)), 1)) return;
-      const nu = R.roll(it.lv, null); let j = 0; it.aff = it.aff.map((a, i) => i === it.lock ? a : (nu.aff[j++] || a)); R.recalc(); G.UI.toast('銘刻完成'); dirty(); },
+    /* r3.506.0：可鎖多條（至少留 1 條），費用 ×2^鎖定數、鎖 3 條以上另收妖玉；未鎖的依原本條數全部重抽（±25%），該條淬鍊歸零 */
+    reroll(it) { if (!it.aff.length) return G.UI.toast('沒有詞綴'); const L = lockOf(it); if (L.length >= it.aff.length) return G.UI.toast('至少要留一條不鎖'); const c = F.rerollCost(it); if (!pay(c.g, c.y)) return;
+      const AK = Object.keys(R.AFF); it.aff = it.aff.map((a, i) => { if (L.includes(i)) return a; const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aq) it.aq[i] = 0; return [k, Math.round(R.AFF[k][1] * (0.75 + Math.random() * 0.5) * (1 + it.lv * 0.18) * 10) / 10]; });
+      R.recalc(); G.UI.toast('銘刻完成'); dirty(); },
+    rerollCost(it) { const n = lockOf(it).length; return { g: Math.round(360 * (1 + it.lv / 10) * Math.pow(2, n)), y: n >= 3 ? n - 2 : 0, n }; },
     transfer(it, src) { if (!src || src === it || !src.aff.length || !it.aff.length) return; if (!pay(0, 3)) return; const d = rd();
       let w = 0; it.aff.forEach((a, i) => { if (a[1] / R.AFF[a[0]][1] < it.aff[w][1] / R.AFF[it.aff[w][0]][1]) w = i; }); it.aff[w] = src.aff[0].slice();
       const bi = d.bag.indexOf(src); if (bi >= 0) d.bag.splice(bi, 1); F.src = null; R.recalc(); G.UI.toast('詞綴移轉完成'); dirty(); },
@@ -153,8 +158,8 @@
     /* r3.57.0：卡片內容超過高度時可上下滑動（不再壓到下方按鈕） */
     const top0 = y + 62, bh = Math.max(30, h - 66), key = 'fcard:' + (it.u || 0), off = M.ui.scrollArea(key, x, top0, w, bh, (F.cTot && F.cTot[key]) || 0), vis = q => q > top0 - 6 && q < top0 + bh + 6;
     M.ui.clip(x, top0, w, bh); let yy = y + 76 + off; const y00 = yy; const base = ['atk', 'def', 'hp'].filter(k => st[k]).concat(Object.keys(st).filter(k => !['atk', 'def', 'hp'].includes(k) && !it.aff.some(a => a[0] === k))).slice(0, 3); /* r3.63.0：主屬性一定顯示（含強化倍率） */ T(base.map(k => R.STATN[k] + ' ' + st[k]).join('　'), x + 14, yy, 12, INK); yy += 22;
-    it.aff.forEach((a, i) => { const on = it.lock === i, ww = w - 28; panel(x + 14, yy - 11, ww, 22, on, on ? GOLD : null); T((on ? '鎖 ' : '　 ') + R.AFF[a[0]][0] + ' +' + (Math.round(a[1] * QM[it.q] * (G.FORGE2 ? G.FORGE2.pct(it.en) : 1) * 10) / 10) + R.AFF[a[0]][2], x + 22, yy + 1, 12, on ? GOLD : INK);
-      if (vis(yy)) M.ui.hit(x + 14, yy - 11, ww, 22, () => { it.lock = it.lock === i ? undefined : i; }); yy += 26; });
+    it.aff.forEach((a, i) => { const on = lockOf(it).includes(i), ww = w - 28; panel(x + 14, yy - 11, ww, 22, on, on ? GOLD : null); T((on ? '鎖 ' : '　 ') + R.AFF[a[0]][0] + ' +' + (R.affShow ? R.affShow(it, i) : Math.round(a[1] * QM[it.q] * 10) / 10) + R.AFF[a[0]][2], x + 22, yy + 1, 12, on ? GOLD : INK);
+      if (vis(yy)) M.ui.hit(x + 14, yy - 11, ww, 22, () => { const L = lockOf(it), k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else if (L.length + 1 >= it.aff.length) return G.UI.toast('至少要留一條不鎖'); else L.push(i); it.locks = L; delete it.lock; dirty(); }); yy += 26; });
     const n = holes(it), sk = it.sock || []; if (n) { T('勾玉孔', x + 14, yy + 4, 11, DIM); for (let i = 0; i < n; i++) { const cx = x + 72 + i * 30, g = sk[i];
       ctx.beginPath(); ctx.arc(cx, yy + 3, 10, 0, 6.283); ctx.fillStyle = g ? '#3f8f6a' : i < sk.length ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.3)'; ctx.fill(); ctx.strokeStyle = i < sk.length ? GOLD : 'rgba(227,194,122,.25)'; ctx.stroke();
       if (g) T(typeof g === 'string' ? GEMS[g.split(':')[0]][0][0] : G.MAGA ? G.MAGA.glyph(g) : '玉', cx, yy + 4, 10, '#eaffef', 'center'); } yy += 24; }
@@ -197,7 +202,7 @@
     const A2 = [['強化 +' + ((it.en || 0) + 1), cap ? '已達上限 +' + enCap() : c.g + ' 錢・' + R.MATS[mk].n + ' ' + c.m[mk] + (c.dm && G.ECON ? '・' + Object.keys(c.dm).map(k => G.ECON.name(k) + ' ' + c.dm[k]).join('・') : '') + (r < 1 ? '・' + Math.round(r * 100) + '%' : ''), () => F.enhance(it), !cap && d.gold >= c.g && (d.mats[mk] || 0) >= c.m[mk] && (!c.dm || !G.ECON || G.ECON.dmOk(c.dm)), true],   // r3.106.0：難度素材
       ['打洞', (it.sock || []).length >= holes(it) ? '孔已滿' : 200 * ((it.sock || []).length + 1) + ' 錢・妖玉 1', () => F.drill(it), (it.sock || []).length < holes(it)],
       ['鑲嵌勾玉', emp ? '選擇勾玉' : '沒有空孔', () => { F.pick = 1; }, emp],
-      ['銘刻', it.aff.length ? '重抽未鎖詞綴・' + Math.round(360 * (1 + it.lv / 10)) + ' 錢' : '沒有詞綴', () => F.reroll(it), !!it.aff.length],
+      ['銘刻', it.aff.length ? (c2 => '重抽未鎖詞綴・' + c2.g + ' 錢' + (c2.y ? '・妖玉 ' + c2.y : '') + (c2.n ? '（鎖 ' + c2.n + ' 條）' : ''))(F.rerollCost(it)) : '沒有詞綴', () => F.reroll(it), !!it.aff.length],
       ['詞綴移轉', '妖玉 3', () => { F.mode = 'xfer'; F.src = null; F.slot = 'all'; }, !!it.aff.length],
       [it.lk ? '解除鎖定' : '鎖定裝備', it.lk ? '可以被賣出' : '不會被賣出', () => { it.lk = !it.lk; dirty(); }]];
     A2.forEach(([t, cs, f, ok, mn], i) => act(cx + (i % 3) * (aw + 6), ay + Math.floor(i / 3) * (AH + 6), aw, AH, t, cs, f, ok, mn));
@@ -215,8 +220,8 @@
     if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const c = F.craftCost(); if (!pay(c.g, c.y, c.m)) return;
     let it; for (let i = 0; i < 400; i++) { it = R.roll(lv, set); if (R.TPL[it.t].slot === sl) break; }
     const up = Math.random() < 0.15 + 0.03 * (shopLv('smith') - 1) ? 1 : 0; it.q = Math.min(4, F.cq + up); it.set = set;
-    const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, Math.round(R.AFF[k][1] * (0.8 + Math.random() * 0.4) * (1 + lv * 0.18) * 10) / 10]); }
-    if (F.caff && it.aff.length) { const base = R.AFF[F.caff][1]; it.aff[0] = [F.caff, Math.round(base * (1 + lv * 0.18) * 1.1 * 10) / 10]; }
+    const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, Math.round(R.AFF[k][1] * (0.75 + Math.random() * 0.5) * (1 + lv * 0.18) * 10) / 10]); }
+    if (F.caff && it.aff.length) { const base = R.AFF[F.caff][1]; it.aff[0] = [F.caff, Math.round(base * (1 + lv * 0.18) * 1.1 * (0.75 + Math.random() * 0.5) * 10) / 10]; }   /* r3.506.0：±25% */
     R.addItem(it); G.UI.banner('打造完成', R.name(it) + '（' + R.QUAL[it.q].n + (up ? '・品質提升！' : '') + '）'); dirty(); };
   function craftPage(L, top, lw, h, cx, cw) { const { box, scrollArea, clip, hit } = M.ui, d = rd(), SK = Object.keys(R.SETS);
     box(L, top, lw, h); T('套裝', L + 14, top + 22, 13, GOLD, 'left', G.FONT_S); const gy = top + 34, gh = h - 42, RH = 58, off = scrollArea('craftS', L, gy, lw, gh, SK.length * (RH + 6)); clip(L, gy, lw, gh);
@@ -423,7 +428,7 @@
     Promise.resolve(G.ASSET.enemies([t])).then(() => { if (G.SC.id !== 'D_TRAIN') return; for (let k = 0; k < 20; k++) { const a = Math.random() * 6.283, r = 260 + Math.random() * 260, x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r * 0.5;
       if (G.SC.walkable(x, y)) { const e = G.spawnOni(x, y, 20, lv, t); e.train = 1; const df = G.GDIFF && G.GDIFF[TR.d + 1]; if (df && TR.d > 0) { e.hp = e.hpMax = Math.round(e.hpMax * df.hp); e.atk = Math.round(e.atk * df.atk); e.def = (e.def || 0) * df.def; } break; } } }, () => 0); };
   /* r3.224.0：訓練場的經驗一律用主角等級算、乘上難度倍率（先扣掉一般擊殺已經給的那一份） */
-  const k0 = G.RPG.onKill; G.RPG.onKill = function (e) { if (e && e.train && TR.on) { const d = G.RPG.d(), lv0 = d.lv, ex0 = d.exp, want = Math.round((10 + lv0 * 6) * TD[TR.d][2]); k0(e); if (d.lv === lv0) { d.exp = ex0; G.RPG.gainExp(want); } return; } k0(e); };
+  /* r3.506.0：訓練場經驗照一般擊殺算（敵人等級＝主角等級＋難度），不再另外打折；掉落改在 296_gearbal */
   /* r3.224.0：等級超過「目前這一章最高的地圖等級＋2」之後，經驗只剩 25%（推進主線就解除） */
   { const R = G.RPG, g0 = R.gainExp.bind(R); let told = 0;
     R.expCap = () => { try { const c = Math.min(12, G.HUB.cur()), ids = (G.WORLD.chapters[c] || []); let m = 0; for (const id of ids) m = Math.max(m, (G.D.scenes[id] || {}).lv || 0); return m ? m + 2 : 999; } catch (x) { return 999; } };

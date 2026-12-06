@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.484.0  (2026-12-06)　外傳兌換店（英靈之證／神諭石／獵魔徽章）走商店頁：S.XS 店型、幣別通用
+ * Version : r3.506.0  (2026-12-06)　雜貨舖售價 ×2
+ * 舊版    : r3.484.0  (2026-12-06)　外傳兌換店（英靈之證／神諭石／獵魔徽章）走商店頁：S.XS 店型、幣別通用
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.286.2  (2026-12-01)　頂列只放購買／賣出＋功能鈕（鍛冶舖＝工坊、珍品屋＝研究）；強化等功能改在浮出視窗裡選，打開後頂列是「‹ 返回」＋功能名稱
  * 舊版    : r3.286.1  (2026-12-01)　店名長時分頁往右讓（原本蓋到店名）
@@ -157,11 +158,11 @@
     if (ty === 'tea' && S.teaList) return S.teaList(pay);   // r3.61.0：茶屋品項／效果（101_shop2）
     if (ty === 'tea') return FOOD.map(f => ({ n: f.n, d: f.d + '（當場吃，效果不疊加，重買會重新計時）', ic: f.ic, p: f.p(), sub: f.d,
       buy: () => { if (!pay(f.p())) return; G.BUFF.v[f.b[0]] = 0; G.BUFF.add(f.b[0], f.b[1], BUFT); (d.food = d.food || {})[f.k] = [f.b[0], f.b[1], Date.now() + BUFT * 1000 / 60]; G.UI.toast('吃了' + f.n + '：' + f.d); } }));
-    if (ty === 'goods') { const R1 = R(), up = Math.round((d.bagMax - 60) / 10);
-      return MATK.map(k => ({ n: R1.MATS[k].n + ' ×5', d: '鍛冶舖強化／打造用素材', ic: MATIC[k], c: R1.MATS[k].c, p: (6 + 2 * P()) * 5, have: d.mats[k] || 0, multi: true, sub: '持有 ' + (d.mats[k] || 0),
-        buy: (n = 1) => { if (!pay((6 + 2 * P()) * 5 * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R1.MATS[k].n + ' +' + 5 * n); } }))
-        .concat(d.bagMax < (G.FORGE ? G.FORGE.bagCap() : 120) ? [{ n: '背包擴充', d: '背包容量 +10 格（目前 ' + d.bagMax + '，最多 ' + (G.FORGE ? G.FORGE.bagCap() : 120) + '）', ic: 'ui_icon_material_bag', p: 300 * (up + 1), sub: '目前 ' + d.bagMax + ' 格',
-          buy: () => { if (!pay(300 * (up + 1))) return; d.bagMax += 10; G.UI.toast('背包擴充到 ' + d.bagMax + ' 格'); } }] : []); }
+    if (ty === 'goods') { const R1 = R(), up = Math.round((d.bagMax - 60) / 10), GK = 2;   /* r3.506.0：雜貨舖售價 ×2 */
+      return MATK.map(k => ({ n: R1.MATS[k].n + ' ×5', d: '鍛冶舖強化／打造用素材', ic: MATIC[k], c: R1.MATS[k].c, p: (6 + 2 * P()) * 5 * GK, have: d.mats[k] || 0, multi: true, sub: '持有 ' + (d.mats[k] || 0),
+        buy: (n = 1) => { if (!pay((6 + 2 * P()) * 5 * GK * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R1.MATS[k].n + ' +' + 5 * n); } }))
+        .concat(d.bagMax < (G.FORGE ? G.FORGE.bagCap() : 120) ? [{ n: '背包擴充', d: '背包容量 +10 格（目前 ' + d.bagMax + '，最多 ' + (G.FORGE ? G.FORGE.bagCap() : 120) + '）', ic: 'ui_icon_material_bag', p: 300 * GK * (up + 1), sub: '目前 ' + d.bagMax + ' 格',
+          buy: () => { if (!pay(300 * GK * (up + 1))) return; d.bagMax += 10; G.UI.toast('背包擴充到 ' + d.bagMax + ' 格'); } }] : []); }
     const st = S.stock(id); if (!st) return [];
     const extra = ty === 'peddler' ? ['ember', 'jade'].map(k => ({ n: R().MATS[k].n + ' ×5（便宜）', d: '行商特價素材', ic: MATIC[k], c: R().MATS[k].c, p: (3 + P()) * 5, sub: '持有 ' + (d.mats[k] || 0), multi: true,
       buy: (n = 1) => { if (!pay((3 + P()) * 5 * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R().MATS[k].n + ' +' + 5 * n); } })) : [];

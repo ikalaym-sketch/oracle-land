@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 122_bal.js
- * Version : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
+ * Version : r3.506.0  (2026-12-06)　第一次被擊倒：小雪說完後，夥伴提起妖怪村東邊的修煉場
+ * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.323.0  (2026-12-01)　倒下救回神社：站在小雪正前方（左側 90、同高度、面向小雪）
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.128.1  (2026-11-27)　r3.128.1：倒下被救回神社時，出現在小雪前方
@@ -65,7 +66,13 @@
     if (st.ctrCd > 0) st.ctrCd--;
     bossRegen();
     if (st.rescue && SC.id === 'hub_shrine' && !SC.trans && G.mode === 'play' && !G.DLG.active()) {
-      const list = XUE[Math.floor(Math.random() * XUE.length)].slice(); if (st.rescue === 2) list.push(BOSS_XUE); st.rescue = 0; H.hp = H.hpMax; H.face = 1; G.DLG.start(list); } };
+      const list = XUE[Math.floor(Math.random() * XUE.length)].slice(); if (st.rescue === 2) list.push(BOSS_XUE); st.rescue = 0; H.hp = H.hpMax; H.face = 1; G.DLG.start(list, trainHint); } };
+  /* r3.506.0：第一次被擊倒，小雪說完後，夥伴提起妖怪村東邊深谷的修煉場（只一次） */
+  function trainHint() { const f = G.SAVE.data.flags; if (f.trainHint) return; f.trainHint = 1; G.SAVE.markDirty();
+    const w = f.shiroJoin ? 'shiro' : 'xue', y = (G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked()), s = t => ({ who: w, text: t });
+    G.STORY.later(30, () => G.DLG.start([s('……蒼真。光靠一股勁，是不夠的。'), s('聽說妖怪村東邊的深谷裡，有一座天狗的修煉場。天狗在那裡練了幾百年的身手。'),
+      s('去那裡磨一磨，會強很多。……打倒的妖怪，也常留下鍛刀、養勾玉用得上的東西。'),
+      { who: 'soma', text: y ? '妖怪村……那就去問問天狗長者吧。' : '妖怪村？……那得先讓那邊的妖怪，願意跟我們來往才行。' }, s('嗯。記著就好，總有一天用得上。')])); }
 
   /* ---------- 傷害：破綻追擊＋吸血上限 ---------- */
   const weak = e => e.stun > 0 || e.open > 0 || !!e.dizzy;

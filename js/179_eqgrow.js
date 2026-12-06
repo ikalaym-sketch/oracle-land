@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 179_eqgrow.js
- * Version : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.268.0  (2026-11-30)　名物／長生裝備成長改看有效等級（本級＋巔峰）
  * 舊版    : r3.260.0  (2026-11-29)　新增。裝備需求等級＝取得時主角等級；名物與「長生勾玉」裝備隨主角等級成長
  * 內容    : ・需求等級：掉落等級與數值算法不變；放進背包時記下 it.rq＝當下主角等級（不超過款式原本需求）。舊存檔背包、身上的裝備一次補記。
@@ -24,7 +25,7 @@
   function tplFor(it, lv) { const t0 = T[it.t]; if (!t0 || t0.jingi) return it.t; const L = T.filter(x => x.slot === t0.slot && !x.jingi && (x.req || 1) <= lv && x.tier >= t0.tier); if (!L.length) return it.t;
     const top = Math.max(...L.map(x => x.tier)); if (top === t0.tier) return it.t; const C = L.filter(x => x.tier === top); const par = it.uq ? 1 : it.t % 2; return (C.find(x => x.id % 2 === par) || C[0]).id; }
   function grow(it, lv) { if (!it || lv <= (it.lv || 1)) return false; const k = f(lv) / f(it.lv || 1);
-    it.aff = (it.aff || []).map(a => [a[0], Math.round(a[1] * k * 10) / 10]); it.t = tplFor(it, lv); it.lv = lv; it.rq = Math.min(T[it.t].req || 1, d().lv || 1); return true; }
+    void k; it.t = tplFor(it, lv);   /* r3.506.0：詞條固定在取得時（不隨等級成長），只長基礎值與款式 */ it.lv = lv; it.rq = Math.min(T[it.t].req || 1, d().lv || 1); return true; }
   function pass() { const r = d(); if (!r || !r.bag) return; const L = R.effLv ? R.effLv() : (r.lv || 1),   /* r3.268.0：名物成長看有效等級 */ eq = R.SLOT.map(s => r.eq && r.eq[s]).filter(Boolean); let ch = 0, eqc = 0;
     for (const it of eq.concat(r.bag)) { const tgt = it.uq ? L + off() : (it.kzg || it.shin) ? L : hasSeicho(it) ? L : 0;   /* r3.312.0：軍功裝備、真・三神器跟著主角成長 */ if (tgt && grow(it, tgt)) { ch++; if (eq.includes(it)) eqc++; } }
     if (ch) { if (eqc) R.recalc(); G.SAVE.markDirty(); if (pass.lv && L > pass.lv) G.UI.toast('名物／長生裝備隨等級成長了（' + ch + ' 件）'); } pass.lv = L; }

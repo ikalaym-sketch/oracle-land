@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 126_peak.js
- * Version : r3.277.0  (2026-12-01)　拿掉小雪的巔峰點數重置（G01）
+ * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 舊版    : r3.277.0  (2026-12-01)　拿掉小雪的巔峰點數重置（G01）
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：修練一律可升到 10 級（6～10 級每級 2 個技能點）；重置時分開退技能點／巔峰點數
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：Lv10 提示加極名稱
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：天命頁移到 角色 › 修練 的分類「天命」
@@ -67,7 +68,7 @@
     A.allyDmg = (A.allyDmg || 0) + 6 * fl('command'); return r; };
   /* 尋寶：掉落品質（精品以上權重 ×(1＋12%×等級)） */
   const rl0 = R.roll.bind(R); R.roll = function () { const L = fl('treasure'); if (!L) return rl0.apply(this, arguments); const Q = R.QUAL, w0 = Q.map(q => q.w);
-    for (let i = 2; i < Q.length; i++) Q[i].w = w0[i] * (1 + 0.12 * L); try { return rl0.apply(this, arguments); } finally { Q.forEach((q, i) => { q.w = w0[i]; }); } };
+    for (let i = 2; i < Q.length; i++) Q[i].w = w0[i] * (1 + 0.12 * L * (i >= 4 ? 1 / 3 : 1));   /* r3.506.0：傳說／神話只吃 1/3 */ try { return rl0.apply(this, arguments); } finally { Q.forEach((q, i) => { q.w = w0[i]; }); } };
   /* 疾風：全技能冷卻（技、招式） */
   const cdG = W.cd; W.cd = function (s) { return cdG.call(W, s) * (1 - 0.03 * fl('gale')); };
   if (GR.mvCdMul) { const mc0 = GR.mvCdMul.bind(GR); GR.mvCdMul = function () { return mc0() * (1 - 0.03 * fl('gale')); }; }

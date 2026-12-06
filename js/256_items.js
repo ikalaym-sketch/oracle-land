@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
+ * 版本    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
+ * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
  * 舊版    : r3.401.0  (2026-12-04)　新增：兌換貨幣（獵魔徽章、神諭石）、限時道具 9 種、背包「道具」分頁、左上效果倒數
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
@@ -47,7 +48,9 @@
   const EN = { exp: '經驗', revive: '護身', undead: '聖水', atkdef: '攻防', drop: '掉寶', jxp: '職業', prof: '熟練', gold: '金錢' };
   const inv = () => d().itm = d().itm || {}, buf = () => d().ibuf = d().ibuf || {};
   const on = e => { const b = buf()[e]; return b && b.t > 0 ? b : null; }, val = e => { const b = on(e); return b ? IT[b.id].v : 0; };
-  function use(id) { const n = inv()[id] || 0, it = IT[id]; if (!n || !it) return false; inv()[id] = n - 1; if (!inv()[id]) delete inv()[id];
+  function use(id) { const n = inv()[id] || 0, it = IT[id]; if (!n || !it) return false;
+    if (it.tea) { if (!G.SHOP2 || !G.SHOP2.eatK) return false; inv()[id] = n - 1; if (!inv()[id]) delete inv()[id]; G.SHOP2.eatK(it.tea); G.SAVE.markDirty(); return true; }   /* r3.506.0：茶點（同類食／飲只留一種） */
+    inv()[id] = n - 1; if (!inv()[id]) delete inv()[id];
     buf()[it.e] = { id, t: it.m * MIN }; G.SAVE.markDirty(); G.UI.toast('使用了' + it.n + '：' + it.d); return true; }
   function add(id, n) { const c = inv(), have = c[id] || 0, k = Math.max(0, Math.min(n, 99 - have)); c[id] = have + k; G.SAVE.markDirty(); return k; }
   /* 計時：只在遊戲進行中扣 */
