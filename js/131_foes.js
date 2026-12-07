@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.477.0  (2026-12-05)　補 71 種未分類妖怪的類型；個體差異（生命±15/攻擊±8/移速±10/間隔±12/前搖±10%，菁英減半，體型±5%）
+ * Version : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
+ * 舊版    : r3.477.0  (2026-12-05)　補 71 種未分類妖怪的類型；個體差異（生命±15/攻擊±8/移速±10/間隔±12/前搖±10%，菁英減半，體型±5%）
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  * 舊版    : r3.362.0  (2026-12-01)　外傳北歐小怪接入（15 種：亡屍戰士、狼皮狂戰士、霜／火巨人、黑暗精靈、林中女巫、符文石守衛、海蛇幼體、亡魂、墮落女武神、墮落英靈四武裝、姆斯貝爾含二階段）；修正去背亮邊（狂戰士走路／攻擊、石守衛攻擊、海蛇攻擊白底殘留、女巫詛咒光暈、亡屍攻擊、火巨人受擊、英靈格擋、姆斯貝爾踩踏、女武神受擊）
@@ -66,7 +67,7 @@
   (function gd() { if (!G.ENEMY_IDX) return setTimeout(gd, 300); for (const t in G.ENEMY_IDX) { const u = G.ENEMY_IDX[t]; if (u && u.gd && u.cls && !CL[t]) CL[t] = u.cls; } })();   /* r3.362.0：外傳北歐怪的類別 */ for (const k in ELS) for (const t of ELS[k].split(' ')) EL[t] = k;
   const BEL = { kama: 'wind', kappa: 'ice', kyubi: 'fire', raiju: 'thunder', oni: 'fire', orochi: 'dark', osakabe: 'dark', shuten: 'fire', tsuchigumo: 'dark', watatsumi: 'ice', izanami: 'dark', omagatsuhi: 'dark',
     ibaraki: 'fire', doma: 'dark', yoshitsune: 'wind', susanoo: 'thunder', seimei: 'holy', ezo: 'ice', gojo_benkei: '', takemikazuchi: 'thunder', owl: 'wind', yorimitsu: 'holy', enno: 'wind', katashiro: 'dark', chigaeshi: 'dark', komakin: 'holy', kinhannya: 'dark', akaorochi: 'fire' };
-  const ELN = { fire: '火', ice: '冰', thunder: '雷', wind: '風', holy: '聖', dark: '冥' }, OPP = { fire: 'ice', ice: 'fire', thunder: 'wind', wind: 'thunder', holy: 'dark', dark: 'holy' };
+  const ELN = { fire: '火', ice: '冰', thunder: '雷', wind: '風', water: '水', holy: '聖', dark: '冥' }, OPP = { fire: 'ice', ice: 'fire', thunder: 'wind', wind: 'thunder', water: 'fire', holy: 'dark', dark: 'holy' };   /* r3.512.0：水屬性玉（剋火） */
   const aff = (k, el) => !el ? 1 : OPP[k] === el ? 1.5 : k === el ? (fate('antimagic') >= 10 ? 0.6 : 0.5) : 1;
   /* 元素勾玉：依身上各屬性勾玉顆數分配屬性傷害，再乘相剋（129 呼叫） */
   function elK(e, cnt) { let n = 0, s = 0; for (const k in ELN) { const c = (cnt && cnt[k]) || 0; n += c; s += c * aff(k, e && e.fel); } return n ? s / n : 1; }

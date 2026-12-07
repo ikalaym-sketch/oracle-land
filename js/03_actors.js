@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.509.1  (2026-12-06)　怪物走路／待機互換造成抖動：改每邏輯格判斷＋停 6 格才待機，不再跟推擠共用 _px
+ * Version : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
+ * 舊版    : r3.509.1  (2026-12-06)　怪物走路／待機互換造成抖動：改每邏輯格判斷＋停 6 格才待機，不再跟推擠共用 _px
  * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
@@ -165,7 +166,7 @@ G.ONI_RATIO = 1.38;
         H.inv = Math.max(H.inv, s.t === '奧義' ? Math.min(H.act.T, 40) : 6); }
     }
     /* 普攻連段 */
-    if (IN.atk) { if (H.st === 'atk') H.buf = true; else if (free || (H.toFinish && H.act && H.act.kind === 'guard')) { face(); H.combo = H.toFinish ? wp.combo.length - 1 : 0; H.toFinish = 0; startAct(wp.combo[H.combo], 'atk', { mult: 1 }); } }   // 交鋒返脈極意：反擊後直接接普攻第 4 段
+    if (IN.atk) { if (H.st === 'atk') H.buf = true; else if (free || (H.toFinish && H.act && H.act.kind === 'guard')) { face(); H.combo = H.toFinish ? wp.combo.length - 1 : 0; H.toFinish = 0; H._ext = 0; startAct(wp.combo[H.combo], 'atk', { mult: 1 }); } }   // 交鋒返脈極意：反擊後直接接普攻第 4 段
     IN.atk = false;
     if (H.act) actStep(mx, my, wp);
     else {
@@ -210,7 +211,9 @@ G.ONI_RATIO = 1.38;
       H.lastFr = heroFrame(); H.lastN = a.name; H.recov = a.kind === 'atk' || a.kind === 'dodge' || a.kind === 'dash' ? 0 : 6;   // 招式收招：停在最後一格約 0.1 秒再回待機
       H.act = null; H.guard = false; H.st = 'idle'; H.t = 0; H.ms = 0; H.buf = false; }
   }
-  function nextCombo(mx, wp) { const n = H.combo + 1; if (Math.abs(mx) > 0.2) H.face = Math.sign(mx); if (startAct(wp.combo[n], 'atk', { mult: 1 })) H.combo = n; else { H.act = null; H.st = 'idle'; } }
+  function nextCombo(mx, wp) { const n = H.combo + 1; if (Math.abs(mx) > 0.2) H.face = Math.sign(mx);
+    if (n === wp.combo.length - 1 && n >= 1 && !H._ext && G.RUNE && G.RUNE.kazeX && G.RUNE.kazeX()) { H._ext = 1; if (startAct(wp.combo[Math.max(0, n - 2)], 'atk', { mult: 1 })) return; }   /* r3.512.0：風刃＝多一段，重擊延到下一段 */
+    if (startAct(wp.combo[n], 'atk', { mult: 1 })) H.combo = n; else { H.act = null; H.st = 'idle'; } }
   function ghost() { const u = U(), fr = heroFrame(); if (u && fr) G.FX.push({ k: 'ghost', u: u.key, fr, x: H.x, y: H.y, face: H.face, s: SC.depth(H.y) * G.WPN.actK(H.act && H.act.name), t: 0, life: 14 }); }
 
   /* ---------- 判定 ---------- */

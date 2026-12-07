@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * Version : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
+ * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
  * 舊版    : r3.403.0  (2026-12-01)　裝備技：按鍵＋裝備›裝備技選擇；套裝8套＋天照改按鍵發動；草薙劍改被動
  * 舊版    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
@@ -53,14 +54,14 @@
   const BUF = () => G.BUFF;
   /* ======================= 資料 ======================= */
   const RN = {
-    kaze: { n: '風刃', c: '#9fe8d0', d: '收尾時放出風刃 120%，貫穿', cd: 2 },
-    rai: { n: '落雷', c: '#cfe0ff', d: '命中 12% 落雷 150%，再連到 2 隻各 60%', cd: 1 },
+    kaze: { n: '風刃', c: '#9fe8d0', d: '普攻有機率多 1 段（25／35／45%）：原本第 3 段的重擊延到第 4 段', cd: 0 },
+    rai: { n: '雷擊', c: '#cfe0ff', d: '重擊打中感電的敵人：追加 100% 並麻痺 0.5 秒', cd: 0.5 },
     shin: { n: '震地', c: '#e0c08a', d: '重擊／收尾時震地 140%，把敵人震起', cd: 4 },
-    zan: { n: '斬月', c: '#fff0c0', d: '收尾時斬出月弧 160%', cd: 3 },
-    un: { n: '穿雲', c: '#e8f4ff', d: '弓、鐵砲每 5 次命中射出追蹤箭 80%', cd: 0 },
+    zan: { n: '重斬', c: '#fff0c0', d: '收尾、重擊傷害 +40%，並把敵人擊退', cd: 0 },
+    un: { n: '貫穿', c: '#e8f4ff', d: '弓、鐵砲的箭與彈穿透 +1，後面的目標傷害不衰減', cd: 0 },
     kon: { n: '吸魂', c: '#c8a8ff', d: '擊殺時回復最大血量 3%', cd: 0.5 },
-    tsuru: { n: '紙鶴', c: '#f4efe0', d: '3 隻紙鶴環繞，每 1.2 秒啄擊 35%', cd: 0 },
-    kitsu: { n: '狐火靈', c: '#ffd9a0', d: '1 團九尾狐火跟隨，每 1.5 秒撲咬 70%', cd: 0 },
+    tsuru: { n: '護符', c: '#f4efe0', d: '每 10 秒擋下一次攻擊', cd: 10 },
+    kitsu: { n: '狐憑', c: '#ffd9a0', d: '會心後 3 秒出手速度、移動速度 +15%', cd: 0 },
     mi: { n: '紙人替身', c: '#f0e6d8', d: '受到致命傷時免死一次，留 1 點血', cd: 90 },
     goho: { n: '護法童子', c: '#ffe6a0', d: '血量低於 50% 時張開護盾，6 秒減傷 50%', cd: 30 },
     en: { n: '燃燒', c: '#ff9a60', d: '命中 20% 點燃：每秒 20%，4 秒，最多 3 層', cd: 0 },
@@ -74,7 +75,7 @@
   const SETM = { wind: ['風球環繞', '3 顆風球環繞，碰到敵人 100%，8 秒補滿'], mirror: ['鏡返', '閃避成功時反擊 180%（3 秒）'], foxfire: ['狐火', '會心時放出 3 團追蹤狐火，各 60%（2 秒）'],
     thunder: ['雷陣', '每 10 秒連劈 3 道落雷，各 120%'], onibi: ['鬼火爆', '擊殺後原地爆炸 150%，半徑 1.5 身高'], tide: ['潮浪', '每 8 秒掀起潮浪 130%，推開敵人'],
     yomi: ['黃泉之手', '對血量低於 20% 的敵人 250%（同一隻 6 秒）'], tenmon: ['天光', '每第 10 次命中降下光柱 300%'] };
-  const JG = { akaorochi: ['叢雲', '收尾揮出 8 身高長的巨大風斬 2000%（30 秒）'], komakin: ['日鏡', '受致命傷時改成反射光束 500%，免死（60 秒）'], kinhannya: ['勾玉輪', '3 顆勾玉環繞，每 30 秒各射一道光線 750%'] };
+  const JG = { akaorochi: ['叢雲', '收尾揮出 8 身高長的巨大風斬 2000%（30 秒）'], komakin: ['日鏡', '受致命傷時改成反射光束 500%，免死（60 秒）'], kinhannya: ['勾玉輪', '身上勾玉的共鳴件數 +2（有 1 顆以上的系）'] };
   const JG3 = ['天照', '三神器同時裝備（草薙劍・武器、八咫鏡・胴、八尺瓊勾玉・御守）：每 60 秒光柱雨 10 道各 400%'];
   /* ---------- 靈紋配給（傳說 1、神話 2；舊裝備補上） ---------- */
   function ensure(it) { if (!it || it.rn !== undefined) return it; if (it.q < 4) { it.rn = 0; return it; }
@@ -118,7 +119,7 @@
   const s2 = (n, o) => VX.s2 && VX.s2(n, o);
   ['x2_ling', 'x2_ui'].forEach(k => (function w() { if (!A.IDX || !VX.x2) return setTimeout(w, 200); VX.x2(k); })());
   /* 自己的實體：投射物／召喚物（fxStep 更新、drawFx 繪製） */
-  const E = []; G.RUNE = { RN, SETM, JG, ON, ensure, card, lines, scan, E, burn, frost, shock, armor };   // r3.59.0：狀態函式給夥伴版靈紋（99_partner6）
+  const E = []; G.RUNE = { RN, SETM, JG, ON, ensure, card, lines, scan, E, burn, frost, shock, armor, lvOf: id => lvOf(id) };   /* r3.512.0：lvOf 給 302 用 */   // r3.59.0：狀態函式給夥伴版靈紋（99_partner6）
 
   /* ======================= 狀態異常 ======================= */
   function burn(e) { const s = e.st2 = e.st2 || {}; s.bn = Math.min(3, (s.bn || 0) + 1); s.bnT = sec(4); }
@@ -232,24 +233,26 @@
   function onHit(e, big, crit) {
     hitN++; comboN = G.t - lastHit < 120 ? comboN + 1 : 1; lastHit = G.t;
     const a = H.act, fin = isFin() && a !== lastAct && (lastAct = a);
-    if (lvOf('rai') && G.PROC('r_rai', 0) && Math.random() < 0.12 && ready('rai', 1)) thunder(e, 'rai');
+    if (lvOf('rai') && big && e.st2 && e.st2.sk > 0 && ready('rai', 0.5)) { RD(e, 'rai', 1.0, true); if (!e.boss && !e.bb) e.stun = Math.max(e.stun || 0, 30); strike(e.x, e.y, 3); }   /* r3.512.0：雷擊 */
     if (lvOf('en') && G.PROC('r_en', 30, e) && Math.random() < 0.2) burn(e);
     if (lvOf('hyo') && G.PROC('r_hyo', 30, e)) frost(e);
     if (lvOf('den') && G.PROC('r_den', 30)) { const s = e.st2; if (s && s.sk > 0) { s.sk = 0; RD(e, 'den', 0.9); { const hh = HH() * (e.ratio || 1) * S(e.y); AFX.play('b_raiju', 'raijuo_electric_burst', { x: e.x, y: e.y - hh * 0.5, size: hh * 2.0, tpf: 3 }); } const n = nearest(e.x, e.y, HH() * 3, [e]); if (n) { RD(n, 'den', 0.45); VX.bolt && VX.bolt({ x0: e.x, y0: chest(e), x1: n.x, y1: chest(n), col: '200,190,255', life: 12 }); } } else if (Math.random() < 0.15) shock(e); }
     if (lvOf('ha') && big) armor(e);
-    if (fin && lvOf('kaze') && ready('kaze', 2)) windBlade('kaze', 1.2, 4.5, '170,255,225');
-    if (fin && lvOf('zan') && ready('zan', 3)) moon();
     if ((fin || big) && lvOf('shin') && ready('shin', 4)) quake();
     /* r3.403.0：草薙劍改被動（257），不再放巨大風斬 */   /* r3.379.0：30 秒一次、倍率 ×5 */
-    if (lvOf('un') && /yumi|teppo/.test(G.WPN && G.WPN.curId && G.WPN.curId()) && G.PROC('r_un', 0) && ++shotN % 5 === 0) homing(e, 0.8 * LVP('un'), 'arrow');
     if (lvOf('toki') && comboN >= 30 && QI.t <= 0 && ready('toki', 30)) burst(5, 15, 0, false);
     if (ON.set.yomi && e.hp / e.hpMax < 0.2 && alive(e) && (e._ym || 0) < G.t) { e._ym = G.t + sec(6); s2('fx_yomi_hand', { x: e.x, y: e.y, k: 1, life: 30 }); G.STORY.later(10, () => dmg(e, 2.5, true)); }
     if (ON.set.tenmon && G.PROC('r_ten', 0) && ++tenN % (ON.tenN || 10) === 0) { VX.pillar && VX.pillar({ x: e.x, y: e.y, h: 4, wk: 1 }); VX.sigil && VX.sigil({ x: e.x, y: e.y, kind: 'shrine', r: 0.9, life: 34, a: 0.7 }); KU('holy', () => { const K2 = G.KF; K2.light(e.x, e.y, 1.6, 24, 0.6, 0.4); K2.glint(e.x, e.y, 0.1, 0.6, 14); }); G.STORY.later(6, () => dmg(e, 3.0 * (ON.tenK || 1), true)); }   /* r3.196.0：天光＝光柱＋落點金色紋樣＋飄落金羽 */
     if (ON.set.foxfire && crit && ready('fox', ON.foxCd || 2)) for (let i = 0; i < 3; i++) homing(e, 0.6 * (ON.foxK || 1), 'fox', i);
+    if (lvOf('kitsu') && crit && G.BUFF) { G.BUFF.add('aspd', 15, 180); G.BUFF.add('spd', 15, 180); }   /* 狐憑 */
+
   }
   const do0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const hero = e && e.st !== 'dead' && !(opt && (opt.party || opt.rune)) && !G._bleedTick, n0 = G.NUMS.length, hp0 = e && e.hp;
-    if (hero && e.st2 && e.st2.sk > 0 && !lvOf('den')) e.st2.sk = 0;
+    if (hero && e.st2 && e.st2.sk > 0 && !lvOf('den') && !(big && lvOf('rai'))) e.st2.sk = 0;
+    let kbX = 0; if (hero) { if (lvOf('zan') && (big || isFin())) { G.DZ.add(0.4 * LVP('zan')); kbX = 1.2; }   /* 重斬 */
+    }
     const r = do0.apply(this, arguments);
+    if (kbX && e && e.st !== 'dead' && !e.boss && !e.bb) e.kb = H.face * kbX * HH() * S(e.y) / 6 / (e.ratio || 1);
     if (hero && e && e.hp < hp0) { const nm = G.NUMS[G.NUMS.length - 1], crit = G.NUMS.length > n0 && nm && nm.crit; try { onHit(e, big, crit); } catch (x) { console.warn('rune hit', x); } }
     return r; };
   const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); try {
@@ -309,7 +312,7 @@
   let lastF = -1e9;
   function petsOn() { const d = G.SC.def; if (G.mode !== 'play' || (G.DLG && G.DLG.active && G.DLG.active()) || G.SC.trans || (d && (d.safe || d.hub || d.town)) || (G.MENU && G.MENU.open)) return false;   /* r3.356.0：安全區、城鎮、選單中一律不出 */
     if (G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && e.alpha !== 0 && Math.abs(e.x - H.x) < 700 && Math.abs(e.y - H.y) < 400)) lastF = G.t; return G.t - lastF < 180; }
-  function petSync() { const on = petsOn(), want = on ? { crane: lvOf('tsuru') ? 3 : 0, fox: !!lvOf('kitsu'), mag: ON.jg.kinhannya ? 3 : 0, ball: ON.set.wind ? (ON.windN || 3) : 0 } : { crane: 0, fox: false, mag: 0, ball: 0 };
+  function petSync() { const on = petsOn(), want = on ? { crane: 0, fox: false, mag: 0,   /* r3.512.0：紙鶴→護符、狐火靈→狐憑、勾玉輪→共鳴 +2，不再有跟隨物（風球＝裝備技疾風陣照舊） */ ball: ON.set.wind ? (ON.windN || 3) : 0 } : { crane: 0, fox: false, mag: 0, ball: 0 };
     while (PET.crane.length < want.crane) PET.crane.push({ a: PET.crane.length * TAU / 3, cd: 30 + PET.crane.length * 24, x: H.x, y: H.y, st: 0 }); PET.crane.length = want.crane;
     if (want.fox && !PET.fox) PET.fox = { x: H.x - 30, y: H.y + 8, cd: 60, st: 0, f: 1 }; if (!want.fox) PET.fox = null;
     while (PET.mag.length < want.mag) PET.mag.push({ a: PET.mag.length * TAU / 3, cd: 40 + PET.mag.length * 40 }); PET.mag.length = want.mag;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
+ * Version : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
+ * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
@@ -46,16 +47,16 @@
   const K = {
     gou: ['b', '剛', '#c8463c', 'atkP', 0.25], ken: ['b', '堅', '#a8977c', 'defP', 0.3], mei: ['b', '命', '#3fae6a', 'hpP', 0.3], ei: ['b', '銳', '#bfe3f0', 'crit', 0.12], retsu: ['b', '烈', '#f08a3a', 'critD', 0.5],
     shitsu: ['b', '疾', '#6fd0d8', 'aspd', 0.12], jin: ['b', '迅', '#9fe08a', 'spd', 0.15], gen: ['b', '玄', '#5a6ad0', 'cdr', 0.1], kyu: ['b', '吸', '#b03a72', 'ls', 0.05], fuku: ['b', '福', '#e8c050', 'mf', 0.8],
-    fire: ['e', '火', '#f0603a', 'el', 0.25], thunder: ['e', '雷', '#9a7af0', 'el', 0.25], ice: ['e', '冰', '#8fd8f8', 'el', 0.25], wind: ['e', '風', '#5fd0a0', 'el', 0.25], holy: ['e', '聖', '#f3e08a', 'el', 0.25], dark: ['e', '冥', '#8a5ab0', 'el', 0.25],
+    fire: ['e', '火', '#f0603a', 'el', 0.25], thunder: ['e', '雷', '#9a7af0', 'el', 0.25], ice: ['e', '冰', '#8fd8f8', 'el', 0.25], wind: ['e', '風', '#5fd0a0', 'el', 0.25], water: ['e', '水', '#4a90e0', 'el', 0.25], holy: ['e', '聖', '#f3e08a', 'el', 0.25, 'old'], dark: ['e', '冥', '#8a5ab0', 'el', 0.25, 'old'],   /* r3.512.0：屬性玉＝火風雷水冰；聖→水、冥→火（舊玉自動轉換） */
     kikoku: ['h', '鬼哭', '#4a3038'], raimei: ['h', '雷鳴', '#8a6ae0'], fukutsu: ['h', '不屈', '#efe6d0'], haji: ['h', '破陣', '#4aa0a0'], zanyo: ['h', '斬妖', '#d0403a'], ryumyaku: ['h', '龍脈', '#3a9a6a'],
     kitsunebi: ['h', '狐火', '#f0a040'], kaishun: ['h', '回春', '#f0a0c0'], jouka: ['h', '淨化', '#f0e0a0'], kenrei: ['h', '堅靈', '#8aa0b0'], kagami: ['h', '映鏡', '#d0d8e0'], yoroi: ['h', '護身', '#d05a4a'], seicho: ['h', '長生', '#7ae0b0'] };
-  const KS = Object.keys(K), SER = { b: '基礎', e: '元素', h: '秘法' }, ofS = s => KS.filter(k => K[k][0] === s);
+  const KS = Object.keys(K), SER = { b: '基礎', e: '元素', h: '秘法' }, ofS = s => KS.filter(k => K[k][0] === s && !K[k][5]);
   const PALLOW = ['gou', 'ken', 'mei', 'ei', 'retsu'].concat(ofS('e'));   // 夥伴可鑲
   /* 秘法：[基準, 每階, 說明] */
   const HI = {
-    kikoku: [1.5, 0.4, v => '擊殺後 5 秒增傷 +' + v + '%（最多 5 層）'], raimei: [50, 8, v => '出手 10% 機率落雷，' + v + '% 傷害（1 秒冷卻）'],
+    kikoku: [1.5, 0.4, v => '擊殺後 5 秒增傷 +' + v + '%（最多 5 層）'], raimei: [12, 1.5, v => '對感電中的敵人 +' + v + '%'],
     fukutsu: [8, 1.5, v => '生命低於 35% 時受到的傷害 −' + v + '%'], haji: [4, 1.2, v => '對精英 +' + v + '%'], zanyo: [3, 1, v => '對頭目 +' + v + '%'],
-    ryumyaku: [0.6, 0.15, v => '戰鬥中每 5 秒回復 ' + v + '% 生命'], kitsunebi: [30, 5, v => '出手 8% 機率狐火追擊 ' + v + '% 傷害'],
+    ryumyaku: [0.6, 0.15, v => '戰鬥中每 5 秒回復 ' + v + '% 生命'], kitsunebi: [12, 1.5, v => '對燃燒中的敵人 +' + v + '%'],
     kaishun: [0.5, 0.12, v => '擊殺回復 ' + v + '% 生命'], jouka: [4, 1.2, v => '全抗 +' + v + '%（控制時間縮短）'], kenrei: [3, 0.8, v => '頭目招式減傷 +' + v + '%'],
     kagami: [60, 10, v => '受擊 20% 機率反射 ' + v + '% 傷害給附近敵人'], yoroi: [4, 0.8, v => '每 20 秒護盾，吸收 ' + v + '% 最大生命'], seicho: [0, 0, () => '鑲嵌的裝備隨主角等級成長'] };   /* r3.260.0：長生勾玉（不會隨機掉落） */
   /* 屬性名（套用到角色的） */
@@ -72,6 +73,25 @@
     jin: [{ spd: 4 }, { spd: 6 }, { gdr: 4 }], gen: [{ cdr: 3 }, { cdr: 4 }, { cdr: 3, dmgP: 4 }], kyu: [{ ls: 0.5 }, { killHeal: 2 }, { ls: 1, dmgP: 4 }],
     fuku: [{ mf: 15 }, { gf: 20 }, { gemDrop: 30 }], fire: [{ el: 4 }, { burn: 20 }, { el: 8 }], thunder: [{ el: 4 }, { thun: 50 }, { thun2: 1, el: 4 }],
     ice: [{ el: 4 }, { frz: 8 }, { frzV: 15 }], wind: [{ el: 4 }, { aspd: 6 }, { spd: 6, aspd: 6 }], holy: [{ el: 4 }, { holy: 0.4 }, { gdr: 5 }], dark: [{ el: 4 }, { vuln: 5 }, { dk: 10 }] };
+  /* r3.512.0：共鳴改成「系」：同系的勾玉（含秘法）合計 2／4／6 顆生效；同一素質可以疊加，但總和不超過 MCAP */
+  const GRP = {
+    pogun: { n: '破軍', c: '#e0503a', ks: ['gou', 'ei', 'retsu'], hk: ['kikoku', 'haji', 'zanyo'], fx: [{ crit: 5 }, { critD: 30 }, { pg6: 1 }] },
+    teppeki: { n: '鐵壁', c: '#a8977c', ks: ['ken', 'mei'], hk: ['fukutsu', 'kenrei', 'kagami', 'yoroi', 'jouka'], fx: [{ gdr: 6 }, { gsdr: 12, tp4: 1 }, { tp6: 1 }] },
+    shippu: { n: '疾風', c: '#6fd0d8', ks: ['shitsu', 'jin', 'gen'], hk: [], fx: [{ aspd: 8 }, { cdr: 10, sp4: 1 }, { sp6: 1 }] },
+    ketsu: { n: '血脈', c: '#b03a72', ks: ['kyu'], hk: ['ryumyaku', 'kaishun'], fx: [{ ls: 2 }, { killHeal: 3 }, { save: 1, kt6: 1 }] },
+    fire: { n: '火', c: '#f0603a', ks: ['fire'], hk: ['kitsunebi'], el: 1, fx: [{ el: 10 }, { wel_fire: 1 }, { e6_fire: 1 }] },
+    wind: { n: '風', c: '#5fd0a0', ks: ['wind'], hk: [], el: 1, fx: [{ el: 10 }, { wel_wind: 1 }, { e6_wind: 1 }] },
+    thunder: { n: '雷', c: '#9a7af0', ks: ['thunder'], hk: ['raimei'], el: 1, fx: [{ el: 10 }, { wel_thunder: 1 }, { e6_thunder: 1 }] },
+    water: { n: '水', c: '#4a90e0', ks: ['water'], hk: [], el: 1, fx: [{ el: 10 }, { wel_water: 1 }, { e6_water: 1 }] },
+    ice: { n: '冰', c: '#8fd8f8', ks: ['ice'], hk: [], el: 1, fx: [{ el: 10 }, { wel_ice: 1 }, { e6_ice: 1 }] },
+    fuku: { n: '福', c: '#e8c050', ks: ['fuku'], hk: [], fx: [{ mf: 15 }, { gf: 20 }, { gemDrop: 30 }] } };
+  const GOF = {}; for (const gk in GRP) for (const k of GRP[gk].ks.concat(GRP[gk].hk)) GOF[k] = gk;
+  /* 素質上限（勾玉、共鳴、玉銘加總後） */
+  const MCAP = { atkP: 60, defP: 80, hpP: 80, crit: 25, critD: 100, aspd: 25, spd: 25, cdr: 25, ls: 6, mf: 200, gf: 200, el: 60, res: 60, gdr: 20, gsdr: 30, gdmg: 40, gboss: 40, gelite: 40, dmgP: 40, allyDmg: 60 };
+  const GTX = { pg6: '連續 5 次會心 → 10 秒會心傷害 +100%（可超過上限；冷卻 30 秒）', tp4: '出手時不會被小怪打斷', tp6: '3 秒內受擊 5 次 → 8 秒減傷 30%，期間下一次重擊 +150%（冷卻 30 秒）',
+    sp4: '閃避後 2 秒出手速度 +20%', sp6: '連段 30 下 → 8 秒出手速度 +30%、移速 +20%、技能冷卻加倍流速（冷卻 30 秒）', kt6: '致命傷保留 1 血，接著 5 秒吸血 ×3（冷卻 120 秒）',
+    wel: '武器攻擊帶{n}屬性', e6: '重擊後多一段{n}屬性範圍攻擊 150%（1 秒一次）' };
+  const fxTxt = (o, mul, gn) => Object.keys(o).map(q => { const b = q.replace(/_\w+$/, ''); if (GTX[b]) return GTX[b].replace('{n}', gn); if (q === 'save') return null; if (SN[q]) return (q === 'el' ? gn + '屬性傷害' : SN[q]) + ' +' + fmt(o[q] * mul) + unit(q); return PN[q] ? PN[q].replace('{v}', fmt(o[q] * mul)) : q; }).filter(Boolean).join('、');
   /* 玉銘：[頭目 id, 頭目名, 銘名, 屬性, 基準, 每階] */
   const INS = [['kappa', '河童大將', '水流', 'hpP', 1, 0.5], ['kyubi', '白九尾', '妖狐', 'crit', 0.5, 0.25], ['raiju', '雷獸王', '迅雷', 'aspd', 0.6, 0.3], ['oni', '鬼王', '剛力', 'atkP', 0.6, 0.3],
     ['orochi', '八岐大蛇', '毒牙', 'gboss', 1, 0.4], ['osakabe', '長壁姬', '幻城', 'cdr', 0.5, 0.25], ['shuten', '酒吞童子', '醉宴', 'ls', 0.1, 0.05], ['tsuchigumo', '土蜘蛛', '縛絲', 'gelite', 1, 0.4],
@@ -99,7 +119,12 @@
 
   /* ---------- 存檔 ---------- */
   const OLD = { atk: 'gou', def: 'ken', hp: 'mei', crit: 'ei', critD: 'retsu', ls: 'kyu' };
-  function data() { const d = rd(); let m = d.mg; if (m) return m;
+  /* r3.512.0：聖、冥屬性玉 → 水、火（品階、品質、詞綴照舊；存檔裡所有勾玉一次轉完） */
+  function migEl(d, m) { if (m.mgv >= 2) return; m.mgv = 2; const MAP = { holy: 'water', dark: 'fire' }, seen = new WeakSet();
+    const walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o)) { for (const x of o) walk(x); return; }
+      if (typeof o.k === 'string' && MAP[o.k] && o.u !== undefined && o.t !== undefined) o.k = MAP[o.k]; for (const k in o) if (o[k] && typeof o[k] === 'object') walk(o[k]); };
+    walk(d); if (m.spec && MAP[m.spec]) m.spec = MAP[m.spec]; }
+  function data() { const d = rd(); let m = d.mg; if (m) { if (!(m.mgv >= 2)) migEl(d, m); return m; }
     m = d.mg = { v: 1, on: 0, inv: [], un: [], it: {}, dust: 0, pity: 0, uid: 1, spec: null }; let old = 0;
     const conv = s => { const [ty, t] = String(s).split(':'); old++; return { u: m.uid++, k: OLD[ty] || 'gou', t: Math.max(1, Math.min(9, +t || 1)), q: 1, f: 100, a: [], lv: 0 }; };
     for (const k in d.gems || {}) for (let i = 0; i < (d.gems[k] || 0) && m.inv.length < CAP; i++) m.inv.push(conv(k));
@@ -107,7 +132,7 @@
     R.SLOT.forEach(s => fix(d.eq[s])); (d.bag || []).forEach(fix); for (const id in d.comp || {}) for (const s in (d.comp[id].eq || {})) fix(d.comp[id].eq[s]);
     if (old) { m.on = 1; d.gems = {}; }   // 舊存檔已經在用勾玉：直接開放
     if (G.SAVE.data.rb && G.SAVE.data.rb.n) m.on = 1;   // 轉生後的新一輪：直接開放
-    return m; }
+    m.mgv = 2; return m; }
   const newG = o => Object.assign({ u: data().uid++, lv: 0, a: [] }, o);
 
   /* ---------- 掉落 ---------- */
@@ -160,18 +185,21 @@
   function useAwl(it) { const m = data(); if (!(m.it.awl > 0)) return; if (F.holes(it) >= 6) return G.UI.toast('孔數已達上限 6'); m.it.awl--; it.awl = (it.awl || 0) + 1; it.sock = it.sock || []; it.sock.push(null); dirty(); G.UI.toast('穿玉錐：' + R.name(it) + ' 多開 1 孔'); }
 
   /* ---------- 彙整（只在 recalc 時算） ---------- */
-  let AG = { st: {}, cnt: {}, hi: {}, ins: {}, E: {} }; const PE = {};
+  let AG = { st: {}, cnt: {}, hi: {}, ins: {}, E: {}, gc: {} }; const PE = {};
   const APPLY = new Set(Object.keys(SN));
   function compute() { const m = data(), st = {}, cnt = {}, hi = {}, ins = {}, E = {}, add = (k, v) => { if (APPLY.has(k)) st[k] = (st[k] || 0) + v; else E[k] = (E[k] || 0) + v; };
     for (const it of heroItems()) for (const g of it.sock || []) { if (!g || typeof g !== 'object' || !K[g.k]) continue; const o = gStats(g); for (const k in o) add(k, o[k]);
-      if (K[g.k][0] === 'h') { const v = mainV(g); if (!(hi[g.k] >= v)) hi[g.k] = v; } else cnt[g.k] = (cnt[g.k] || 0) + 1;
+      if (K[g.k][0] === 'h') { const v = mainV(g); if (!(hi[g.k] >= v)) hi[g.k] = v; } cnt[g.k] = (cnt[g.k] || 0) + 1;
       if (g.m && INSB[g.m] && !(ins[g.m] >= g.t)) ins[g.m] = g.t; }
-    const fk = m.spec, fL = fateL('resonance'); if (fk && fL >= 10 && cnt[fk]) cnt[fk]++;
-    for (const k in cnt) { const mul = k === fk ? 1 + 0.03 * fL : 1; RS[k].forEach((o, i) => { if (cnt[k] >= (i + 1) * 2) for (const q in o) add(q, o[q] * (q === 'save' || q === 'thun2' ? 1 : mul)); }); }
+    const gc = {}; for (const k in cnt) { const gk = GOF[k]; if (gk) gc[gk] = (gc[gk] || 0) + cnt[k]; }
+    const fk = GRP[m.spec] ? m.spec : GOF[m.spec], fL = fateL('resonance'); if (fk && fL >= 10 && gc[fk]) gc[fk]++;
+    if (G.RUNE && G.RUNE.ON && G.RUNE.ON.jg && G.RUNE.ON.jg.kinhannya) for (const gk in gc) gc[gk] += 2;   /* 三神器・八尺瓊勾玉：共鳴件數 +2 */
+    for (const gk in gc) { const mul = gk === fk ? 1 + 0.03 * fL : 1; GRP[gk].fx.forEach((o, i) => { if (gc[gk] >= (i + 1) * 2) for (const q in o) add(q, typeof o[q] === 'number' && !/^(pg6|tp4|tp6|sp4|sp6|kt6|save|wel_|e6_)/.test(q) ? o[q] * mul : o[q]); }); }
     const HM = { kikoku: 'kik', raimei: 'rai', fukutsu: 'fuk', haji: 'gelite', zanyo: 'gboss', ryumyaku: 'regen', kitsunebi: 'kit', kaishun: 'killHeal', jouka: 'res', kenrei: 'gsdr', kagami: 'kag', yoroi: 'yor', seicho: 'grow' };
     for (const k in hi) add(HM[k], hi[k]);
     for (const k in ins) { const q = INSB[k]; add(q[3], q[4] + q[5] * ins[k]); }
-    E.el = st.el || 0; AG = { st, cnt, hi, ins, E }; return AG; }
+    for (const k in st) if (MCAP[k] != null && st[k] > MCAP[k]) st[k] = MCAP[k];   /* r3.512.0：同素質疊加，但不超過上限 */
+    E.el = st.el || 0; AG = { st, cnt, hi, ins, E, gc }; return AG; }
   const ap0 = GR.apply.bind(GR); GR.apply = function (s) { const r = ap0(s); try { compute(); const t = AG.st, A = GR.A || (GR.A = {});
       s._atkP = (s._atkP || 0) + (t.atkP || 0); s.def *= 1 + (t.defP || 0) / 100; s.hp *= 1 + (t.hpP || 0) / 100;
       for (const k of ['crit', 'critD', 'aspd', 'spd', 'cdr', 'ls', 'mf', 'gf', 'res', 'gdmg', 'gboss', 'gelite', 'gsdr']) if (t[k]) s[k] = (s[k] || 0) + t[k];
@@ -179,7 +207,7 @@
       A.dmgP = (A.dmgP || 0) + (t.dmgP || 0); A.allyDmg = (A.allyDmg || 0) + (t.allyDmg || 0); } catch (x) { console.warn('maga', x); } return r; };
   /* 夥伴 */
   function pStats(id) { const st = {}, cnt = {}; for (const g of pGems(id).slice(0, pSlots(id))) { if (!g) continue; const o = gStats(g); for (const k in o) st[k] = (st[k] || 0) + o[k]; cnt[g.k] = (cnt[g.k] || 0) + 1; }
-    for (const k in cnt) if (cnt[k] >= 3) { const o = RS[k][0]; for (const q in o) st[q] = (st[q] || 0) + o[q]; }
+    const pg = {}; for (const k in cnt) if (GOF[k]) pg[GOF[k]] = (pg[GOF[k]] || 0) + cnt[k]; for (const gk in pg) if (pg[gk] >= 3) { const o = GRP[gk].fx[0]; for (const q in o) if (typeof o[q] === 'number') st[q] = (st[q] || 0) + o[q]; }   /* r3.512.0：夥伴同系 3 顆＝小共鳴 */
     PE[id] = st.el || 0; return { st, cnt }; }
   if (PY && PY.stats) { const ps0 = PY.stats; PY.stats = function (id) { const s = ps0.apply(this, arguments); try { const t = pStats(id).st;
       s.atk *= 1 + (t.atkP || 0) / 100; s.def *= 1 + (t.defP || 0) / 100; s.hp *= 1 + (t.hpP || 0) / 100; s.crit += t.crit || 0; s.critD += t.critD || 0; } catch (x) {} return s; }; }
@@ -192,29 +220,52 @@
   const pop = (e, v, col) => { G.NUMS.push({ x: e.x, y: e.y - HH() * SC.depth(e.y) * (e.ratio || 1) - 14, v, t: 0, col }); if (FXP[v] && G.ICO) G.ICO.burst(e, FXP[v], 4); };
   const heal = p => { if (H.hp <= 0) return; const v = Math.round(H.hpMax * p / 100); if (v > 0) H.hp = Math.min(H.hpMax, H.hp + v); };
   let kikS = 0, kikT = 0, dkT = 0, shield = 0, shT = 0, saveT = 0, tick = 0;
+  let pgN = 0, pgCd = 0, tpHits = [], tpCd = 0, tpEnd = 0, tpNext = 0, spAct = null, spFast = 0, spCd = 0, spN = 0, spLast = 0, e6T = 0;
+  const ELK = ['fire', 'wind', 'thunder', 'water', 'ice'];
+  /* r3.512.0：共鳴 6 顆效果（破軍、疾風、屬性） */
+  function reso6(e, big, crit) { const E = AG.E;
+    if (E.pg6) { pgN = crit ? pgN + 1 : 0; if (pgN >= 5 && G.t >= pgCd) { pgN = 0; pgCd = G.t + 600 + 1800; if (G.BUFF) G.BUFF.add('critD', 100, 600); G.UI.toast('破軍共鳴：會心傷害 +100%（10 秒）'); SC.shake = Math.max(SC.shake || 0, 3); } }
+    if (E.sp6) { spN = G.t - spLast < 120 ? spN + 1 : 1; spLast = G.t; if (spN >= 30 && G.t >= spCd) { spN = 0; spCd = G.t + 480 + 1800; spFast = G.t + 480; if (G.BUFF) { G.BUFF.add('aspd', 30, 480); G.BUFF.add('spd', 20, 480); } G.UI.toast('疾風共鳴：8 秒加速'); } }
+    if (big && G.t >= e6T) for (const k of ELK) if (E['e6_' + k]) { e6T = G.t + 60; elBurst(e, k); break; } }
+  const ELC = { fire: '255,120,60', wind: '120,230,180', thunder: '190,160,255', water: '90,160,240', ice: '170,225,255' };
+  function elBurst(e0, k) { const x = e0.x, y = e0.y, R0 = HH() * SC.depth(y) * 1.6, RN = G.RUNE;
+    try { G.VX.spark({ x, y, z: HH() * 0.4, n: 14, spd: 6, col: ELC[k] }); G.VX.s2('fx_dust', { x, y, k: 1.1, sy: 0.6, life: 20, a: 0.6 }); } catch (x2) {}
+    for (const o of G.E) { if (o.st === 'dead' || o.hp <= 0 || o.ally || Math.hypot(o.x - x, (o.y - y) * 1.4) > R0) continue;
+      G.damageOni(o, 1.5, false, false, { rune: 1, mg: 1 }); const big2 = o.boss || o.bb;
+      if (k === 'fire' && RN && RN.burn) RN.burn(o); else if (k === 'ice' && RN && RN.frost) RN.frost(o); else if (k === 'thunder') { if (RN && RN.shock) RN.shock(o); if (!big2) o.stun = Math.max(o.stun || 0, 30); }
+      else if (k === 'wind' && !big2 && G.KT && G.KT.lift) G.KT.lift(o, 0.8); else if (k === 'water' && !big2) o.kb = Math.sign(o.x - x || H.face) * HH() * SC.depth(o.y) / 3 / (o.ratio || 1); } }
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
     if (!e || e.st === 'dead' || (opt && opt.mg)) return dm0.apply(this, arguments);
     if (opt && opt.party) { const v = opt.party.id && PE[opt.party.id]; if (v) G.DZ.add(v / 100); return dm0.apply(this, arguments); }
     const E = AG.E; if (E.el) G.DZ.add(E.el / 100 * (G.FOES ? G.FOES.elK(e, AG.cnt) : 1)); if (E.kik && kikS && G.t < kikT) G.DZ.add(E.kik * kikS / 100); if (E.dk && G.t < dkT) G.DZ.add(E.dk / 100);
     if (E.vuln) G.DZ.vuln(E.vuln / 100); if (E.frzV && e.stun > 0) G.DZ.vuln(E.frzV / 100);
+    const s2 = e.st2 || {}, raw = !(opt && (opt.rune || opt.dot)) && !G._bleedTick;
+    if (E.rai && s2.sk > 0) G.DZ.add(E.rai / 100); if (E.kit && (s2.bn > 0 || e.bleed > 0)) G.DZ.add(E.kit / 100);   /* r3.512.0：雷鳴／狐火＝對感電／燃燒中的敵人增傷 */
+    if (raw) { for (const k of ELK) if (E['wel_' + k]) G.DZ.add(0.10 * (G.FOES && G.FOES.elK ? G.FOES.elK(e, { [k]: 1 }) : 1));   /* 4 顆：武器攻擊帶屬性 */
+      if (big && tpNext && G.t < tpEnd) { tpNext = 0; G.DZ.add(1.5); } }
+    const n0 = G.NUMS.length, hp0 = e.hp;
     const r = dm0.apply(this, arguments); if (opt && (opt.rune || opt.dot)) return r;
+    if (raw && e.hp < hp0) try { reso6(e, big, G.NUMS.length > n0 && G.NUMS[G.NUMS.length - 1] && G.NUMS[G.NUMS.length - 1].crit); } catch (x) { console.warn('reso6', x); }
     try { if (E.burn && Math.random() < E.burn / 100 && G.PROC('mgBurn', 180, e)) { e.bleed = Math.max(e.bleed || 0, 180); pop(e, '燃', '#ff8a50'); }
       if (E.frz && e.hp > 0 && Math.random() < E.frz / 100 && G.PROC('mgFrz', 240, e)) { e.stun = Math.max(e.stun || 0, 36); pop(e, '凍', '#9fe0ff'); }
       if (E.thun && Math.random() < 0.12 && G.PROC('mgThun', 90)) for (const o of near(e, HH() * 3, E.thun2 ? 2 : 1)) { G.damageOni(o, E.thun / 100, false, false, { mg: 1 }); pop(o, '雷', '#c8b0ff'); }
       if (E.holy && G.PROC('mgHoly', 60)) heal(E.holy);
-      if (E.rai && Math.random() < 0.1 && G.PROC('mgRai', 60)) { G.damageOni(e, E.rai / 100, false, false, { mg: 1 }); pop(e, '雷鳴', '#c8b0ff'); SC.shake = Math.max(SC.shake || 0, 3); }
-      if (E.kit && Math.random() < 0.08 && G.PROC('mgKit', 36)) { G.damageOni(e, E.kit / 100, false, false, { mg: 1 }); pop(e, '狐火', '#7ff0d0'); } } catch (x) {}
+    } catch (x) {}
     return r; };
   const k0 = R.onKill; R.onKill = function (e) { const r = k0.apply(this, arguments); try { const E = AG.E;
       if (E.kik) { kikS = G.t < kikT ? Math.min(5, kikS + 1) : 1; kikT = G.t + 300; } if ((E.kik || E.dk) && e && G.ICO) G.ICO.burst(e, 'fxp_petal_spider', 5); if (E.dk) dkT = G.t + 180; if (E.killHeal) heal(E.killHeal);
       if (e && !e.boss && !e.bb && !e.train && !(G.KASSEN && G.KASSEN.on)) { const ch = (e.elite ? 0.10 : 0.025) * (1 + (E.gemDrop || 0) / 100); if (Math.random() < ch) drop(rollGem(e.lv || rd().lv, { elite: !!e.elite })); } } catch (x) { console.warn('maga kill', x); } return r; };
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const E = AG.E, hp0 = H.hp; if (E.fuk && H.hp < H.hpMax * 0.35) atk *= 1 - Math.min(60, E.fuk) / 100;
+    if (E.tp4 && H.act && (H.act.kind === 'skill' || H.act.kind === 'atk') && G.BUFF && !(G.E || []).some(o => (o.boss || o.bb) && o.st !== 'dead' && Math.abs(o.x - srcX) < HH() * 2.5)) G.BUFF.add('armor', 1, 2);   /* 鐵壁 4：小怪打不斷出手 */
     const r = hh0.call(this, atk, srcX); if (!r || H.hp >= hp0) return r;
+    if (E.tp6) { tpHits = tpHits.filter(t => G.t - t < 180); tpHits.push(G.t); if (tpHits.length >= 5 && G.t >= tpCd) { tpHits = []; tpCd = G.t + 1800 + 480; tpEnd = G.t + 480; tpNext = 1; if (G.BUFF) G.BUFF.add('dr', 30, 480); G.UI.toast('鐵壁共鳴：減傷 +30%，下一次重擊 +150%'); } }
     if (shield > 0) { const a = Math.min(shield, hp0 - H.hp); H.hp += a; shield -= a; }
-    if (H.hp <= 0 && E.save && G.t > saveT) { H.hp = 1; saveT = G.t + 7200; G.UI.toast('命之共鳴：撐住了！'); }
+    if (H.hp <= 0 && E.save && G.t > saveT) { H.hp = 1; saveT = G.t + 7200; G.UI.toast('血脈共鳴：撐住了！'); if (E.kt6 && G.BUFF) G.BUFF.add('ls', Math.max(2, ((R.S && R.S.ls) || 0) * 2), 300); }
     if (E.kag && Math.random() < 0.2) { const o = near({ x: H.x, y: H.y }, HH() * 2.5, 1)[0]; if (o) { G.damageOni(o, E.kag / 100, false, false, { mg: 1 }); pop(o, '映', '#e8f0ff'); } }
     return r; };
   const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); const E = AG.E;
+    if (E.sp4 && H.act && H.act !== spAct && (H.act.kind === 'dodge' || H.act.kind === 'dash')) { spAct = H.act; if (G.BUFF) G.BUFF.add('aspd', 20, 120); }
+    if (spFast > G.t) for (const k in H.cd) if (H.cd[k] > 0) H.cd[k]--;   /* 疾風 6：冷卻加倍流速 */
     if (++tick % 60 === 0 && (E.regen || E.yor)) { const fight = G.E.some(e => e.st !== 'dead' && e.hp > 0);
       if (E.regen && fight && tick % 300 === 0) heal(E.regen);
       if (E.yor && (shT += 60) >= 1200) { shT = 0; shield = Math.round(H.hpMax * E.yor / 100); } }
@@ -368,14 +419,14 @@
       for (const k of ks) { const dv = (a[k] || 0) - (b[k] || 0); if (Math.abs(dv) >= 0.005) line((dv > 0 ? '▲ ' : '▼ ') + SN[k] + ' ' + (dv > 0 ? '+' : '') + fmt(dv) + unit(k), dv > 0 ? GREEN : RED, 12, 800); }
       if (K[g.k][0] === 'h' || K[cmp.k][0] === 'h') line('秘法：' + (K[g.k][0] === 'h' ? K[g.k][1] : '無') + '（原：' + (K[cmp.k][0] === 'h' ? K[cmp.k][1] : '無') + '）', C.sub, 11, 600);
       if (g.m !== cmp.m) line('玉銘：' + (g.m ? INSB[g.m][2] : '無') + '（原：' + (cmp.m ? INSB[cmp.m][2] : '無') + '）', C.sub, 11, 600);
-      if (g.k !== cmp.k) line('共鳴：' + K[cmp.k][1] + ' −1、' + K[g.k][1] + ' +1', C.sub, 11, 600); }
+      if (g.k !== cmp.k) line('共鳴：' + ((GRP[GOF[cmp.k]] || {}).n || K[cmp.k][1]) + ' −1、' + ((GRP[GOF[g.k]] || {}).n || K[g.k][1]) + ' +1', C.sub, 11, 600); }
     if (K[g.k][0] === 'h') line(gMain(g), C.ink, 12, 800);
     if ((g.a || []).length) { line('詞綴（' + nA(g) + ' 條・預算 ' + BUD[nA(g)][0] + '%＋' + BUD[nA(g)][1] + '%×' + nA(g) + '）', GOLD, 11, 800);
       for (const a of g.a) line((SPK.includes(a[0]) ? '◆ ' : '・') + SN[a[0]] + ' +' + fmt(affV(g, a)) + unit(a[0]), SPK.includes(a[0]) ? '#f3d98a' : C.ink, 12, 700); }
     else line('無詞綴（主效果 160%）', C.dim, 11, 500);
     if (g.m) line(insTxt(INSB[g.m], g.t) + '（' + INSB[g.m][1] + '）', '#f3c44a', 12, 800);
-    if (K[g.k][0] !== 'h') { const n = AG.cnt[g.k] || 0; line('共鳴：身上同種 ' + n + ' 顆' + (n >= 2 ? '（' + (n >= 6 ? 3 : n >= 4 ? 2 : 1) + ' 段生效）' : '') + '　2／4／6 顆生效', C.sub, 11, 500); }
-    else line('秘法：每件裝備限 1 顆；同名只取最高', C.sub, 11, 500);
+    { const gk = GOF[g.k], n = (AG.gc || {})[gk] || 0; if (gk) line('共鳴：' + GRP[gk].n + '系　身上 ' + n + ' 顆' + (n >= 2 ? '（' + (n >= 6 ? 3 : n >= 4 ? 2 : 1) + ' 段生效）' : '') + '　2／4／6 顆生效', C.sub, 11, 500); }
+    if (K[g.k][0] === 'h') line('秘法：每件裝備限 1 顆；同名只取最高', C.sub, 11, 500);
     const LH = 19 * fs(); for (const [t, c, s, wt] of L) { if (yy > -1e4) TF(t, x, yy, w, s, c, 'left', wt); yy += (s >= 13 ? 23 : LH); }
     return yy - y; }
   const HDH = () => 56 * fs();
@@ -470,17 +521,17 @@
     const yy = t0 + 4 + ks.length * RH + off + 8; TF('穿玉錐 ' + have('awl') + '：隱藏頭目會掉（' + AWLRATE.map(v => Math.round(v * 100) + '%').join('／') + '，15 次保底），也能用無間之核製作；在玉匣的孔列表按「+錐」使用', rx + 16, yy, rw - 30, 10, C.sub); ctx.restore(); }
 
   /* 共鳴（也給角色頁用） */
-  function resoTab(x, y, w, h) { const s = S(), m = data(), fL = fateL('resonance'); U.box(x, y, w, h);
-    TF('共鳴：身上同種勾玉 2／4／6 顆生效（夥伴的不算）' + (fL ? '・專精 ' + (m.spec ? K[m.spec][1] : '未選') + '（+' + 3 * fL + '%' + (fL >= 10 ? '、計數 +1' : '') + '）' : '・天命「共鳴專精」可強化一種'), x + 14, y + 16, w - 28, 11, C.sub);
-    const ks = ofS('b').concat(ofS('e')), RH = Math.round(70 * fs()), hiK = Object.keys(AG.hi), t0 = y + 30, ch = h - 34, tot = ks.length * RH + 40 + Math.max(1, hiK.length) * 22 * fs() + 40 + Object.keys(AG.E).length * 0;
+  function resoTab(x, y, w, h) { const s = S(), m = data(), fL = fateL('resonance'), spk = GRP[m.spec] ? m.spec : GOF[m.spec]; U.box(x, y, w, h);
+    TF('共鳴：同系勾玉（含秘法）2／4／6 顆生效；同素質可疊加但有上限（夥伴的不算）' + (fL ? '・專精 ' + (spk ? GRP[spk].n : '未選') + '（+' + 3 * fL + '%' + (fL >= 10 ? '、計數 +1' : '') + '）' : '・天命「共鳴專精」可強化一系'), x + 14, y + 16, w - 28, 11, C.sub);
+    const ks = Object.keys(GRP), RH = Math.round(92 * fs()), hiK = Object.keys(AG.hi), t0 = y + 30, ch = h - 34, tot = ks.length * RH + 40 + Math.max(1, hiK.length) * 22 * fs() + 40;
     const off = SA('mgS', x, t0, w, ch, tot); U.clip(x, t0, w - 8, ch); const tw = w - 150;
-    ks.forEach((k, i) => { const yy = t0 + 4 + i * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const n = AG.cnt[k] || 0, sp = m.spec === k, mul = sp ? 1 + 0.03 * fL : 1;
+    ks.forEach((k, i) => { const yy = t0 + 4 + i * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const Gp = GRP[k], n = (AG.gc || {})[k] || 0, sp = spk === k, mul = sp ? 1 + 0.03 * fL : 1;
       ctx.fillStyle = n >= 2 ? 'rgba(120,80,30,.28)' : 'rgba(255,255,255,.03)'; G.rr(x + 8, yy, w - 22, RH - 6, 6); ctx.fill(); if (sp) { ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 1.4; G.rr(x + 8.5, yy + .5, w - 23, RH - 7, 6); ctx.stroke(); }
-      if (!(G.ICO && G.ICO.drawC(G.ICO.gem(k), x + 30, yy + (RH - 6) / 2 - 6, 38 * fs(), n ? 1 : 0.45))) mag(x + 30, yy + (RH - 6) / 2 - 6, 15 * fs(), K[k][2], false, !n); T(K[k][1] + (sp ? '★' : ''), x + 30, yy + RH - 16, 11, n ? C.ink : C.dim, 'center', G.FONT_S, 900);
-      T(SN[K[k][3]] === '屬性傷害' ? K[k][1] + '屬性' : SN[K[k][3]], x + 56, yy + 14 * fs(), 11, C.sub); T(n + ' 顆', x + 56, yy + 34 * fs(), 14, n >= 2 ? GOLD : C.dim, 'left', G.FONT_S, 900);
-      for (let p = 0; p < 6; p++) { ctx.fillStyle = p < n ? K[k][2] : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x + 60 + p * 9, yy + 50 * fs(), 3, 0, 6.283); ctx.fill(); }
-      RS[k].forEach((o, j) => { const on = n >= (j + 1) * 2, t = Object.keys(o).map(q => SN[q] ? SN[q] + ' +' + fmt(o[q] * mul) + unit(q) : PN[q].replace('{v}', fmt(o[q] * mul))).join('、');
-        TF(['②', '④', '⑥'][j] + ' ' + t, x + 130, yy + (12 + j * 18) * fs(), tw - (fL ? 90 : 10), 11, on ? GREEN : C.dim, 'left', on ? 800 : 500); });
+      mag(x + 30, yy + (RH - 6) / 2 - 8, 14 * fs(), Gp.c, false, !n); T(Gp.n + (Gp.el ? '玉' : '') + (sp ? '★' : ''), x + 30, yy + RH - 16, 11, n ? C.ink : C.dim, 'center', G.FONT_S, 900);
+      T(n + ' 顆', x + 56, yy + 26 * fs(), 14, n >= 2 ? GOLD : C.dim, 'left', G.FONT_S, 900);
+      for (let p = 0; p < 6; p++) { ctx.fillStyle = p < n ? Gp.c : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x + 60 + p * 9, yy + 46 * fs(), 3, 0, 6.283); ctx.fill(); }
+      TF('計入：' + Gp.ks.concat(Gp.hk).map(q => K[q][1]).join('・'), x + 130, yy + 70 * fs(), tw - (fL ? 90 : 10), 10, C.dim, 'left', 500);
+      Gp.fx.forEach((o, j) => { const on = n >= (j + 1) * 2; TF(['②', '④', '⑥'][j] + ' ' + fxTxt(o, mul, Gp.n), x + 130, yy + (12 + j * 19) * fs(), tw - (fL ? 90 : 10), 11, on ? GREEN : C.dim, 'left', on ? 800 : 500); });
       if (fL && !s.ro) U.button(x + w - 96, yy + (RH - 6 - 26) / 2, 76, 26, sp ? '專精中' : '設為專精', sp ? null : () => { m.spec = k; R.recalc(); dirty(); }, sp ? 'main' : ''); });
     let yy = t0 + 4 + ks.length * RH + off + 14; T('秘法（同名只取最高；每件裝備限 1 顆）', x + 14, yy, 13, GOLD, 'left', G.FONT_S, 900); yy += 24 * fs();
     if (!hiK.length) { T('身上沒有秘法勾玉', x + 20, yy, 11, C.dim); yy += 22 * fs(); }
@@ -511,9 +562,9 @@
     const cs = Math.round(Math.min(48 * fs(), (rw - 70) / 4)), sw = rw - 30 - 4 * (cs + 10), side = sw >= 200; for (let i = 0; i < 4; i++) { const cx = rx + 16 + i * (cs + 10), cy = y + 34, g = L[i], open = i < ns, on = s.ps === i;
       if (!open) { ctx.fillStyle = 'rgba(0,0,0,.35)'; G.rr(cx, cy, cs, cs, 8); ctx.fill(); T('Lv' + (i === 2 ? 30 : 60), cx + cs / 2, cy + cs / 2, 11, C.dim, 'center', G.FONT_S, 900); continue; }
       icon(cx, cy, cs, g, on, !g && s.ps === null); U.hit(cx, cy, cs, cs, () => { s.ps = s.ps === i ? null : i; }); }
-    const cntTxt = Object.keys(P.cnt).filter(k => P.cnt[k] >= 3).map(k => K[k][1] + '×' + P.cnt[k] + '：' + Object.keys(RS[k][0]).map(q => SN[q] + ' +' + RS[k][0][q] + unit(q)).join('、'));
+    const pgc = {}; for (const k in P.cnt) if (GOF[k]) pgc[GOF[k]] = (pgc[GOF[k]] || 0) + P.cnt[k]; const cntTxt = Object.keys(pgc).filter(gk => pgc[gk] >= 3).map(gk => GRP[gk].n + '×' + pgc[gk] + '：' + fxTxt(GRP[gk].fx[0], 1, GRP[gk].n));
     const sx = side ? rx + 16 + 4 * (cs + 10) + 6 : rx + 16, sy = side ? y + 44 : y + 34 + cs + 16, tw = rw - (sx - rx) - 14, LH = 18 * fs();
-    TF('小共鳴（同種 3 顆）：' + (cntTxt.length ? cntTxt.join('；') : '目前沒有'), sx, sy, tw, 11, cntTxt.length ? GREEN : C.sub, 'left', 700);
+    TF('小共鳴（同系 3 顆）：' + (cntTxt.length ? cntTxt.join('；') : '目前沒有'), sx, sy, tw, 11, cntTxt.length ? GREEN : C.sub, 'left', 700);
     const st = Object.keys(P.st).filter(k => ['atkP', 'defP', 'hpP', 'crit', 'critD', 'el', 'res'].includes(k)).map(k => SN[k] + ' +' + fmt(P.st[k]) + unit(k)).join('・');
     TF('合計：' + (st || '無'), sx, sy + LH, tw, 10, C.sub, 'left', 600);
     const t0 = side ? y + 34 + cs + 16 : sy + 2 * LH + 6, sel = s.ps !== null && s.ps < ns ? L[s.ps] : null;
@@ -549,7 +600,7 @@
       TF(gName(g) + '　' + TN[g.t] + '階・' + R.QUAL[g.q].n, xx + RH, yy + (RH - 4) * 0.32, cw - RH - 8, 11, R.QUAL[g.q].c, 'left', 800);
       TF(gMain(g) + ((g.a || []).length ? '・詞綴 ' + g.a.length : '') + (g.m ? '・玉銘' : ''), xx + RH, yy + (RH - 4) * 0.72, cw - RH - 8, 10, C.sub, 'left', 600);
       U.hit(xx, Math.max(yy, t0), cw, RH - 4, () => { sockIn(it, i, g); close(); }); }); ctx.restore(); }
-  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop, AG: () => AG, K, INS, RS,
+  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop, AG: () => AG, K, INS, RS, GRP, MCAP,
     glyph: g => (g && K[g.k] ? K[g.k][1][0] : '玉'),
     sumGem() { const o = {}; for (const k in AG.st) o[k] = { nm: SN[k] + (unit(k) && SN[k].indexOf('%') < 0 ? '（%）' : ''), v: AG.st[k], n: '' }; return o; } });
   function MG() { return G.MAGA || (G.MAGA = {}); }
