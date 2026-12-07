@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 305_kat_rework.js
- * Version : r3.522.0  (2026-12-08)　招式重做：踏步引刃橫斬（招式 Lv3 兩刀）、斜線截路（移動到位→橫斬大擊退，Lv3 退回原位、Lv5 擊退更遠）、低探貼地斬風波、回身分月左右翻轉＋旋轉氣流
+ * Version : r3.523.0  (2026-12-08)　交鋒返脈改蓄力架勢（不按鍵不移動就維持、5 秒後每 3 秒回 5% 生命、往上斜劈反擊；Lv3 減傷 +15% 30 秒、Lv5 可移動）
+ * 舊版    : r3.522.0  (2026-12-08)　招式重做：踏步引刃橫斬（招式 Lv3 兩刀）、斜線截路（移動到位→橫斬大擊退，Lv3 退回原位、Lv5 擊退更遠）、低探貼地斬風波、回身分月左右翻轉＋旋轉氣流
  * 舊版    : r3.521.0  (2026-12-08)　新增。打刀重整：移除四個特技（一息截隙、半月歸鞘、返脈斷風、翻潮織刃）；舊存檔裝在技能欄的特技自動換成已學會的技；
  *                                     千本櫻、櫻花亂舞補上 Lv10 說明（範圍 +20%、多一段，原本有效果沒寫）。
  * 依賴    : 13_weapons（G.WPN.LIST／BY／slots／lv）、170_wskill（說明寫回在前）
@@ -52,5 +53,30 @@
       if (t === s) { H.face = m.f0; c.a.face0 = m.f0; sw(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.45, sq: 0.38, r: 1.35, sw: 7, life: 16, trail: 3.6, m: 2.1 });
         FX('ng_B3', H.x, H.y - 0.5 * c.hh, { life: 460, s: 0.5, grow: 0.5, mode: 'lighter', a: 0.8, ink: 0.4, spin: -0.02 }); KT.dust && KT.dust(H.x, H.y, 0.5, 8, 1.3); } };
   }
+  boot();
+})();
+/* ---------- r3.523.0 交鋒返脈＝蓄力架勢：按下後不按其他鍵、不移動就一直架著；被打中往上斜劈反擊（擊暈）；
+ *            蓄力超過 5 秒起每 3 秒回 5% 生命；招式 Lv3 進入架勢時減傷 +15%（30 秒）；Lv5 架勢中可移動 ---------- */
+(function () {
+  function boot() { const MV2 = G.MV2, KT = G.KT; if (!MV2 || !MV2.D || !MV2.D.katana || !MV2.D.katana.blade_receive || !KT || !G.KF || !G.WPN.unit) return setTimeout(boot, 60);
+    const D = MV2.D.katana.blade_receive, H = G.H, IN = G.IN, SC = G.SC, lv = () => (G.WPN.mvLv ? G.WPN.mvLv() : 1), TKM = 1000 / 60;
+    let OTH = 0; const other = () => OTH;
+    const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); };   /* 按鍵在本格被消耗前先記下 */
+    D.kind = 'guard';
+    D.run = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;
+      if (t === 1) { m.mode = 'hold'; m.hold = 0; m.r0 = c.a.r; if (L >= 3) { G.BUFF.add('dr', 15, 1800); G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 10, v: '減傷 +15%', t: 0, col: '#bfe0ff' }); } }
+      if (m.mode === 'hold') { const mv = Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
+        if (t > 4 && (other() || (mv && L < 5))) { c.a.T = t; c.a.animMs = undefined; return; }   /* 按其他鍵或移動（Lv5 以下）就收架 */
+        c.a.T = t + 12; m.hold++; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 800; c.a.animMs = Math.min(nat - 1, t * TKM);   /* 停在架刀姿勢 */
+        if (mv && L >= 5) { const sp = G.HERO_H * SC.depth(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } }   /* Lv5：架著移動 */
+        if (t % 20 === 1) KT.stance && KT.stance(26);
+        if (m.hold >= 300 && (m.hold - 300) % 180 === 0) { const v = Math.max(1, Math.round(H.hpMax * 0.05)); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 10, v: '+' + v, t: 0, col: '#7fe08a' }); G.KF.light && G.KF.light(H.x, H.y, 0.8, 14, 0.4, 0.4); }   /* 5 秒後每 3 秒回 5% */
+        return; }
+      if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TKM;
+        if (u === 12) { const sw = { a0: 1.25, a1: -1.45, sq: 0.85, rot: -0.35, r: 1.45, w: 0.44, sw: 3, life: 14, trail: 2.4, hf: 0, lv: 'heavy', arc: 2.4, m: 3.0, stun: 50, kb: 0.6 };   /* 往上斜劈 */
+          G.KF.smear({ x: H.x, y: H.y, cy: 0.55, f: c.f, r: sw.r, sq: sw.sq, rot: sw.rot, a0: sw.a0, a1: sw.a1, w: sw.w * 1.2, dur: 3, life: 18, trail: 2.4, tier: 1, lit: 1 }); c.slash(Object.assign({}, sw, { life: 0, shat: 0 })); KT.stop && KT.stop(8); SC.shake = Math.max(SC.shake || 0, 4); } } };
+    D.counter = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const u = G.WPN.unit(), R = u && u.act && u.act.counter; if (R) c.a.r = R; c.a.T = m.c0 + 34; KT.tag && KT.tag(e, '返', '#bfe0ff'); };   /* 換成反擊動作 */
+    const MVD = '按下後不按其他鍵、不移動就一直架著蓄力；被打中往上斜劈反擊並擊暈；架超過 5 秒起每 3 秒回復 5% 生命；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動';
+    setInterval(() => { if (D.d !== MVD) D.d = MVD; const B = G.WPN.BY.katana; if (B && B.mv) for (const q of B.mv) if (q.id === 'blade_receive' && q.d !== MVD) q.d = MVD; }, 2000); }
   boot();
 })();

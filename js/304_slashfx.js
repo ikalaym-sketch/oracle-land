@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
+ * Version : r3.523.0  (2026-12-06)　打刀招式／技／秘傳刀光全面換新；交鋒返脈改蓄力架勢
+ * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
  * 舊版    : r3.520.0  (2026-12-08)　和弓／鐵砲普攻三連擊接上（Gemini 圖集；和弓：破風／勁射連珠三箭／破魔貫穿；鐵砲：點射／雙連發／破甲貫穿整排）；屬性＝換箭種彈種
  * 舊版    : r3.519.1  (2026-12-08)　預設無屬性（白金刀光、純墨），身上屬性勾玉 4 顆共鳴才換成該屬性特效
  * 舊版    : r3.519.0  (2026-12-08)　試看頁定案全部接上：火／水／風刀光外緣跟著揮動方向、每刀隨機墨帶、墨點圖集甩墨（限量）、冰＝軌跡結冰後碎裂＋寒霧、雷＝刀光明滅＋刀頭電閃＋跳躍火花＋命中電擊、長槍各屬性沿槍芒效果＋音爆環電弧；薙刀＝圓舞身後半圈畫到人物後面、收尾重擊的擊退與炸裂移到第二刀大橫掃
@@ -571,6 +572,23 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         elHit(el, x, y, U, burst); if (burst) elSlam(el, e.x, e.y, U);
         if (d.wp.seq && d.fin && !d.xcr) cur.kbH = { e, kb: e.kb || 0 };   /* 薙刀收尾：這一刀先不擊退，留給第二刀大橫掃 */
         ensureDrv(); return true; } catch (err) { console.warn('slashfx hit', err); return hit0.apply(this, arguments); } };
+    /* ---------- 打刀招式／技／秘傳也改用新刀光（r3.523.0）：舊的 KF.smear／WFX.arc／VX.ribbon 參數換算成新網格刀光；受擊改新命中 ---------- */
+    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && wid() === 'katana' && !normAct() && ready()); };
+    function freeSlash(o) { const H = G.H, y = o.y === undefined ? H.y : o.y, U = uAt(y), f = o.f || o.face || H.face || 1, span = o.a1 - o.a0, tier = o.tier || (o.lv === 'heavy' ? 1 : 0) + (o.lv === 'hiden' ? 2 : 0);
+      const dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)), life = Math.max(dur + 6, o.life || dur + 10), W = WPN.katana;
+      const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU, sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * 1.15, h0: 0.6, pk: 0.3, hq: 0.5,
+        tl: Math.min(Math.abs(span), o.trail || 2.4), D: dur * MS, hold: Math.max(70, (life - dur) * MS * 0.6), tex: tier ? 'fx_heavy' : 'fx_light', fv: tier ? 1 : 0, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
+      d.life = d.D + d.hold + 260; const sl = { d, S: { x: o.follow ? H.x : (o.x === undefined ? H.x : o.x), y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; SL.push(sl); ensureDrv(); return sl; }
+    function genHit(e, lv) { const k = KY(e.y), U = uAt(e.y), el = curEl(), E = EFX[el], f = G.H.face || 1, x = e.x - f * 6 * U, y = e.y - 0.55 * k * Math.min(1.6, e.ratio || 1) - (e.lz || 0), big = lv === 'heavy' || lv === 'hiden';
+      IMP.push({ k: 'star', x, y, t: 0, life: big ? 170 : 120, s: big ? 1.15 : 0.8, rot: rnd(0, PI), U, el }, { k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 200, rot: (f > 0 ? -0.6 : PI + 0.6) + rnd(-0.3, 0.3), s: big ? 0.5 : 0.4, sx0: 0.3, sx1: 1.15, mode: 'lighter', col: '#ffffff', ink: true, U, el });
+      if (big) IMP.push({ k: 'burst', x, y, t: 0, life: 280, s: 0.7, rot: rnd(-0.3, 0.3), U, el });
+      if (E && el !== 'none') { elHit(el, x, y, U, big); for (let j = 0; j < (big ? 12 : 6); j++) { const a = (f > 0 ? -0.4 : PI + 0.4) + rnd(-0.9, 0.9), sp = rnd(4, big ? 10 : 7) * U; sprP(el, E.hit[j % E.hit.length], x, y, Math.cos(a) * sp, Math.sin(a) * sp - rnd(1, 3) * U, U, { big: rnd(0.8, 1.2), gy: e.y }); } }
+      ensureDrv(); }
+    { const kf0 = G.KF.smear; G.KF.smear = function (o) { if (nonNorm() && o) { try { freeSlash(o); return; } catch (e) { console.warn('slashfx free', e); } } return kf0.apply(this, arguments); };
+      const ar0 = G.WFX.arc; G.WFX.arc = function (o, Rk) { if (nonNorm() && o && o.free) { try { freeSlash(Object.assign({}, o, { r: Math.max(o.r || 0, Rk || 0) || 1.3 })); return; } catch (e) { console.warn('slashfx free', e); } } return ar0.apply(this, arguments); };
+      const ms0 = G.WFX.msmear; G.WFX.msmear = function (o) { if (nonNorm() && o) { try { freeSlash(o); return; } catch (e) { console.warn('slashfx free', e); } } return ms0.apply(this, arguments); };
+      const VX = G.VX, rb0 = VX && VX.ribbon; if (rb0) VX.ribbon = function (o) { if (nonNorm() && o && (o.life || 0) > 0) { try { freeSlash(Object.assign({}, o, { f: o.face, dur: o.sw })); return {}; } catch (e) { console.warn('slashfx free', e); } } return rb0.apply(this, arguments); };
+      const im0 = VX && VX.impact; if (im0) VX.impact = function (e, lv) { if (e && nonNorm() && !NOIMP) { try { G.hitstop = Math.max(G.hitstop || 0, lv === 'hiden' ? 6 : lv === 'heavy' ? 5 : lv === 'mid' ? 3 : 2); if (lv === 'heavy' || lv === 'hiden') SC.shake = Math.max(SC.shake || 0, lv === 'hiden' ? 4 : 2); e.flash = 4; genHit(e, lv); return; } catch (x) { console.warn('slashfx imp', x); } } return im0.apply(this, arguments); }; }
     /* 給招式用：在世界座標放一張元件圖（含墨底），屬性色跟勾玉 */
     function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: el === 'none' ? '#f2efe6' : rampAt(el, 0.3) }, o || {})); }
     G.SLASHFX = { ready, curEl, TR, fxSpr, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
