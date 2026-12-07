@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
+ * Version : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
+ * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.524.0  (2026-12-06)　打刀招式／技／秘傳的點綴（碎光、月牙、燕形劍氣、斬痕、聚氣）改成跟勾玉屬性同色，預設白金＋墨；光柱不動
  * 舊版    : r3.523.0  (2026-12-06)　打刀招式／技／秘傳刀光全面換新；交鋒返脈改蓄力架勢
@@ -599,16 +600,22 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       ice: { ink: '22,42,56', deep: '79,179,240', mid: '159,220,255', lite: '232,247,255', ice: '200,240,255', hot: '245,252,255', fog: '190,215,235', core: '250,254,255' },
       thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
       wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
-    let palEl = null, palW = null, EMB0 = null; const palSync = () => { const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
-      if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }   /* 換掉野太刀：赤金色盤還原 */
-      if (w !== 'katana' && w !== 'nodachi') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
-      const tgt = w === 'nodachi' ? [EM] : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
+    let palEl = null, palW = null, EMB0 = null, LAN0 = null; const palSync = () => { const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
+      if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }
+      const LA = G.KF && G.KF.PAL && G.KF.PAL.lance; if (LA && !LAN0) LAN0 = Object.assign({}, LA); if (w !== 'yari' && palW === 'yari' && LA && LAN0) { Object.assign(LA, LAN0); palEl = null; }   /* r3.527.0：長槍秘傳點綴（lance 色盤）也跟勾玉 */   /* 換掉野太刀：赤金色盤還原 */
+      if (w !== 'katana' && w !== 'nodachi' && w !== 'yari') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
+      const tgt = w === 'nodachi' ? [EM] : w === 'yari' ? [LA] : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
     setInterval(palSync, 250);
     { const VX = G.VX, RC = { cut: 1, glow: 1, ring: 1, thrust: 1, spark: 1, streak: 1, bolt: 1, wind: 1 };   /* 秘傳／技直接指定顏色的點綴也換成屬性色（光柱 beam、碎石 shard 不動） */
       for (const nm in RC) { const f0 = VX && VX[nm]; if (!f0) continue; VX[nm] = function (o) { if (o && nonNorm()) { const P = KPAL[curEl()] || KPAL.none; o = Object.assign({}, o); if (o.col) o.col = nm === 'cut' ? P.lite : P.mid; if (o.glowC) o.glowC = P.deep; if (o.edge) o.edge = P.lite; if (o.tip) o.tip = P.hot; arguments[0] = o; } return f0.apply(this, arguments); }; } }
     /* 給招式用：在世界座標放一張元件圖（含墨底），屬性色跟勾玉 */
     function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: el === 'none' ? '#f2efe6' : rampAt(el, 0.3) }, o || {})); }
-    G.SLASHFX = { ready, curEl, TR, fxSpr, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    /* r3.527.0：直刺元件用——屬性色、沿刺線噴屬性粒子＋槍尖屬性命中光 */
+    const elCol = q => { const el = curEl(); return el === 'none' ? null : rampAt(el, q === undefined ? 0.25 : q); };
+    function stabFx(x0, y, f, L, ang) { if (!ready()) return; const el = curEl(), E = EFX[el], U = uAt(y), ca = Math.cos(ang || 0), sa = Math.sin(ang || 0), tx = x0 + f * ca * L, ty = y + sa * L;
+      if (E && el !== 'none' && E.spray.length) { for (let j = 0; j < 16; j++) { const q = rnd(0.15, 1), px = x0 + f * ca * L * q, py = y + sa * L * q; sprP(el, E.spray[j % E.spray.length], px, py, f * ca * rnd(2, 6) * U, (sa * rnd(2, 6) - rnd(0.5, 2)) * U, U, { big: rnd(0.8, 1.3), gy: y + 0.55 * KY(y) }); } elHit(el, tx, ty, U, false); }
+      for (let j = 0; j < 6; j++) { const q = rnd(0.4, 1); PT.push({ inkD: 1, x: x0 + f * ca * L * q, y: y + sa * L * q, vx: f * ca * rnd(2, 6) * U, vy: (rnd(-2, 1)) * U, g: 0.22, U, t: 0, life: rnd(350, 560), r: rnd(1, 3), rot: 0, vr: 0, el, key: '' }); } ensureDrv(); }
+    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

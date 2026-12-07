@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 307_yari_rework.js
- * Version : r3.526.0  (2026-12-08)　新增。長槍重整：
+ * Version : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
+ * 舊版    : r3.526.0  (2026-12-08)　新增。長槍重整：
  *           ・移除四個特技（回身刺、不動構、一文字、車返）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・技：一番槍（拿掉落雷，敵人頂在槍尖一路推）、槍花繚亂（改成槍影連擊：時間／距離／多方向）、
  *                 挑月（挑起→橫劈擊飛）、針山 → 一文字（沿直線貫穿、路上依序炸開）。除了奧義都沒有雷。
@@ -40,10 +41,10 @@
     const unitAct = n => { const u = W.unit(); return u && u.act && u.act[n]; };
     /* ---------- 特效：直刺（探海長刺元件）、槍影連擊、橫掃（新刀光） ---------- */
     function stab(c, len, ang, big, o) { o = o || {}; const k = c.hh, y = H.y, x0 = H.x + c.f * 0.2 * k, s = len * k / Math.max(1, SF.imW('ng_C1') * U(y)), b = big || 1;
-      SF.RS('ng_C1', x0, y - (o.cy || 0.55) * k, { f: c.f, rot: ang || 0, s, sy: 1.1 * b, life: 360, col: '#f4efe2', mode: 'lighter', a: 0.85, ink: 0.5, sx0: 0.3, sx1: 1, ax: 0, fi: 0.05 });
+      SF.stabFx && SF.stabFx(x0, y - (o.cy || 0.55) * k, c.f, len * k, ang || 0); SF.RS('ng_C1', x0, y - (o.cy || 0.55) * k, { f: c.f, rot: ang || 0, s, sy: 1.1 * b, life: 360, col: (SF.elCol && SF.elCol(0.3)) || '#f4efe2', mode: 'lighter', a: 0.85, ink: 0.5, sx0: 0.3, sx1: 1, ax: 0, fi: 0.05 });
       SF.RS('ng_C1', x0, y - (o.cy || 0.55) * k, { f: c.f, rot: ang || 0, s: s * 0.92, sy: 0.5 * b, life: 240, t: -20, col: '#ffffff', mode: 'lighter', a: 0.7, ink: 0, sx0: 0.5, sx1: 1.03, ax: 0 }); }
     function combo(c, len, ang) { const k = c.hh, y = H.y, s = len * k / Math.max(1, SF.imW('yr_combo') * U(y)), cx = H.x + c.f * Math.cos(ang) * 0.15 * k, cy = y - 0.55 * k;
-      SF.RS('yr_combo', cx, cy + Math.sin(ang) * 0.1 * k, { f: c.f, rot: ang + rnd(-0.06, 0.06), s, sy: rnd(0.55, 0.8), life: 200, col: '#f6f1e4', mode: 'lighter', a: 0.95, ink: 0.35, sx0: 0.35, sx1: 1.05, ax: 0, fl: Math.random() < 0.5 }); }
+      SF.RS('yr_combo', cx, cy + Math.sin(ang) * 0.1 * k, { f: c.f, rot: ang + rnd(-0.06, 0.06), s, sy: rnd(0.55, 0.8), life: 200, col: (SF.elCol && SF.elCol(0.3)) || '#f6f1e4', mode: 'lighter', a: 0.95, ink: 0.35, sx0: 0.35, sx1: 1.05, ax: 0, fl: Math.random() < 0.5 }); }
     const sweep = (c, o) => SF.free(Object.assign({ x: H.x, y: H.y, f: c.f, cy: 0.5, sq: 0.36, rot: 0, r: 1.6, w: 0.36, dur: 5, life: 16, trail: 2.8, lv: 'heavy' }, o));
     const line = (c, o) => c.hit(Object.assign({ shape: 'line', len: 2.0, w: 0.4, m: 1.0, lv: 'mid', kind: 'pierce' }, o)) || [];
     const ST = c => KT.ST(c), S0 = c => { const m = c.a.mvx; if (m._s === undefined) m._s = Math.max(2, Math.min(ST(c), c.a.T - 3)); return m._s; };
