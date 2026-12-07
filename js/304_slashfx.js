@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.515.0  (2026-12-07)　新增：打刀普攻新刀光（試看頁 v17 定案版接進遊戲）
+ * Version : r3.516.0  (2026-12-07)　打刀調整（光大於墨、前搖縮短、停留縮短）＋野太刀普攻接上（墨大於光、重物加速、命中卡頓、貼地揚塵、收尾砸地）
+ * 舊版    : r3.515.0  (2026-12-07)　新增：打刀普攻新刀光（試看頁 v17 定案版接進遊戲）
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -15,9 +16,9 @@
   function boot() {
     if (!(G.WFX && G.KF && G.KF.add && G.WPN)) return setTimeout(boot, 50);
     const PI = Math.PI, TAU = PI * 2, rnd = (a, b) => a + Math.random() * (b - a), eo3 = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-    const KY = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); }, MS = 16.67;
-    const isKat = () => G.WPN.curId() === 'katana', normAct = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.norm); };
-    const stepOf = () => { const n = (G.H.act && G.H.act.name) || ''; return /finish|fin/.test(n) ? 3 : 0; };
+    const SC = G.SC, KY = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); }, MS = 16.67;
+    const wid = () => G.WPN.curId(), isKat = () => !!WPN[wid()], normAct = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.norm); };
+    const heavyOf = n => /finish|fin/.test(n || '') || (wid() === 'nodachi' && n === 'normal_3');
     /* ---------- 圖 ---------- */
     const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas'], IM = {}; let nOK = 0;
     for (const n of IMN) { const im = new Image(); im.onload = () => { IM[n] = im; nOK++; if (gl && nOK === IMN.length) try { texInit(); } catch (e) { console.warn('slashfx tex', e); dead = 1; } }; im.src = 'a/p/sx_' + n + '.png'; }
@@ -31,7 +32,7 @@
     const EL = { fire: { ink: '#1a0d08', g: -0.03, up: 0.8 }, water: { ink: '#13384a', g: 0.28, up: -1 }, thunder: { ink: '#1e1035', g: 0, up: 0, zap: 1 },
       wind: { ink: '#143326', g: -0.015, up: 0.3, swirl: 0.09 }, ice: { ink: '#162a38', g: 0.36, up: -0.5, bounce: 1 } };
     const ELK = ['fire', 'thunder', 'ice', 'wind', 'water'];
-    const curEl = () => { const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return 'water'; };
+    const curEl = () => { const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return (WPN[wid()] || {}).el || 'water'; };
     const rampAt = (el, q) => { const r = RAMP[el]; for (let i = 1; i < r.length; i++) if (q <= r[i][0]) return r[i][1]; return r[r.length - 1][1]; };
     const hex3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
     /* ---------- 軌跡庫（試看頁的數值，單位＝試看頁像素，主角身高≈230；y 向下、以腳底為原點） ---------- */
@@ -40,13 +41,23 @@
       gyaku: { c: [-317, 556, 1, 0], a0: 1.08, a1: 0.33, R: 648, sp: 0, bw: 85, h0: 0.35, pk: 0.5, hq: 0.42, tl: 0.78, D: 80 },
       kesa: { c: [-317, 556, 1, 0, undefined, 0, 1, 1, -160], a0: 1.08, a1: 0.33, R: 648, sp: 0, bw: 85, h0: 0.35, pk: 0.5, hq: 0.33, tl: 0.78, D: 80 },
       crc: { c: [75, 108, 0.72, 0], a0: -3.0, a1: 0.72, R: 205, sp: 0.45, bw: 145, h0: 0.7, pk: 0.3, hq: 0.5, tl: 3.5, D: 100 } };
-    const TRK = Object.keys(TR), LIGHT_HM = [['mark', 'lines'], ['mark', 'dust'], ['mark'], ['lines', 'ink'], ['mark', 'debris']], HEAVY_HM = ['burst', 'ink', 'dust', 'debris'];
+    Object.assign(TR, {   /* 野太刀：大橫掃／貼地逆袈裟；收尾固定垂直大劈砍 */
+      ndyoko: { c: [200, 100, 0.32, -0.04], a0: -2.85, a1: 1.95, R: 440, sp: 0, bw: 200, h0: 0.75, pk: 0.28, hq: 0.8, tl: 4.6, D: 210 },
+      ndgyaku: { c: [-317, 556, 1, 0, undefined, 0, 1, 1.5], a0: 1.12, a1: 0.33, R: 648, sp: 0, bw: 150, h0: 0.55, pk: 0.4, hq: 0.92, tl: 0.85, D: 195 },
+      ndkudaki: { c: [115, 150, 0.68, 0], a0: -2.35, a1: 1.12, R: 290, sp: 0.3, bw: 225, h0: 0.8, pk: 0.25, hq: 0.96, tl: 3.4, D: 205, fin: 1 } });
+    /* 武器設定：wgt＝墨框／色帶／白芯強度；wk＝刀身轉墨比例；ease＝掃過曲線；bite＝命中卡頓；stop／shake＝每段頓幀格數／震動；at＝前搖後的命中時間（格，60fps） */
+    const WPN = {
+      katana: { pool: ['yoko', 'gyaku', 'kesa', 'crc'], fin: null, el: 'water', pal: 'moon', ease: 'light', wk: 0, wgt: [0.6, 0.85, 1.35], inkS: 1.02, bwK: 0.82, holdL: 50, holdH: 90, lifeL: 300, lifeH: 480,
+        stop: [3, 3, 5], shake: [0, 0, 1], hmL: [['mark', 'lines'], ['mark'], ['mark', 'lines'], ['lines', 'ink'], ['mark', 'debris']], hmH: ['burst', 'ink', 'mark'], at: { normal_1: 5, normal_2: 5, normal_3: 9 } },
+      nodachi: { pool: ['ndyoko', 'ndgyaku'], fin: 'ndkudaki', el: 'fire', pal: 'ember', ease: 'heavy', bite: 1, inkDrop: 1, gdust: 1, wk: 0.42, wgt: [1.0, 1.3, 0.85], inkS: 1.06, bwK: 1, holdL: 160, holdH: 220, lifeL: 520, lifeH: 700,
+        stop: [5, 5, 7], shake: [2, 2, 4], hmL: [['ink', 'dust', 'debris'], ['ink', 'dust', 'mark'], ['ink', 'debris']], hmH: ['burst', 'ink', 'dust', 'debris'], at: { normal_1: 12, normal_2: 13, normal_3: 13 } } };
+    const EZ = { light: x => eo3(x), heavy: x => Math.pow(Math.min(1, Math.max(0, x)), 2.2) }, ezOf = d => EZ[d.wp.ease];
     let lastTr = null;
-    function pick(heavy) { const pool = TRK.filter(x => x !== lastTr), k = pool[Math.floor(Math.random() * pool.length)]; lastTr = k;
-      const b = TR[k], js = heavy ? 1.12 : 1, c = b.c.slice(); while (c.length < 5) c.push(undefined);
-      c[5] = rnd(-0.12, 0.12); c[6] = rnd(0.85, 1.15); c[7] = js; c[0] += rnd(-12, 12); c[1] += rnd(-10, 10);
-      return Object.assign({}, b, { k, c, bw: b.bw * js * (heavy ? 1.12 : 1), tex: heavy ? 'fx_heavy' : 'fx_light', fv: heavy ? 1 : 0, hold: heavy ? 120 : 70, life: heavy ? 620 : 400, D: b.D * (heavy ? 1.1 : 1),
-        hm: heavy ? HEAVY_HM : LIGHT_HM[Math.floor(Math.random() * LIGHT_HM.length)], heavy }); }
+    function pick(heavy) { const W = WPN[wid()]; let k; if (heavy && W.fin) k = W.fin; else { const pool = W.pool.filter(x => x !== lastTr); k = pool[Math.floor(Math.random() * pool.length)]; } lastTr = k;
+      const b = TR[k], js = heavy ? 1.12 : 1, c = b.c.slice(); while (c.length < 8) c.push(undefined);
+      c[5] = rnd(-0.12, 0.12); c[6] = rnd(0.85, 1.15); c[7] = js * (b.c[7] || 1); c[0] += rnd(-12, 12); c[1] += rnd(-10, 10);
+      return Object.assign({}, b, { k, c, bw: b.bw * js * (heavy ? 1.12 : 1) * W.bwK, tex: heavy || W.wk ? 'fx_heavy' : 'fx_light', fv: heavy || W.wk ? 1 : 0, hold: heavy ? W.holdH : W.holdL, life: heavy ? W.lifeH : W.lifeL,
+        D: b.D * (heavy ? 1.1 : 1), hm: heavy ? W.hmH : W.hmL[Math.floor(Math.random() * W.hmL.length)], heavy, wp: W }); }
     /* 試看頁座標 → 世界座標：S＝{x,y 腳底, f 面向, u 每試看像素的世界長} */
     function slP(S, c, a, r) { const lx = Math.cos(a) * r, ly = Math.sin(a) * r * c[2], cs = Math.cos(c[3]), sn = Math.sin(c[3]); let x0 = c[0] + lx * cs - ly * sn, y0 = -c[1] + lx * sn + ly * cs;
       if (c[4] !== undefined) x0 = 2 * c[4] - x0; if (c[8] !== undefined) y0 = 2 * c[8] - y0;
@@ -56,24 +67,24 @@
     const pfW = (u, d) => { const k = d.pk || 0.03, h0 = d.h0 === undefined ? 0.85 : d.h0; if (u < k) { const t = u / k; return h0 + (1 - h0) * t * t * (3 - 2 * t); } return Math.pow(Math.max(0, 1 - (u - k) / (1 - k)), 0.8); };
     function edgeP(S, d, a, sc, u) { const p = slP(S, d.c, a, Rof(d, a)), q = slP(S, d.c, a + 0.01, Rof(d, a + 0.01)), cc = slP(S, d.c, 0, 0); let nx = -(q[1] - p[1]), ny = q[0] - p[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
       if (nx * (cc[0] - p[0]) + ny * (cc[1] - p[1]) < 0) { nx = -nx; ny = -ny; } const w = d.bw * S.u * sc * pfW(u, d), ox = (sc - 1) * 60 * S.u; return [p[0] - nx * ox, p[1] - ny * ox, p[0] + nx * w, p[1] + ny * w]; }
-    const slHead = (o, t) => { const d = o.d, q = eo3(Math.min(1, Math.max(0, t / d.D))); return { q, h: d.a0 + (d.a1 - d.a0) * q }; };
+    const slHead = (o, t) => { const d = o.d, x = Math.min(1, Math.max(0, t / d.D)), q = ezOf(d)(x); return { q, h: d.a0 + (d.a1 - d.a0) * q, x }; };
     /* ---------- WebGL ---------- */
     let glc = null, gl = null, dead = 0, P2, buf2, U2 = {}, tSl = {}, tRamp = {}, tNz;
     try { glc = document.createElement('canvas'); gl = glc.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true }); } catch (e) { gl = null; }
     if (!gl) dead = 1; else glc.addEventListener('webglcontextlost', () => { dead = 1; });
     const VS = 'attribute vec2 p;attribute vec2 uv;uniform vec2 res;uniform vec3 m0;uniform vec3 m1;varying vec2 vUv;void main(){vUv=uv;vec2 c=vec2(m0.x*p.x+m0.y*p.y+m0.z,m1.x*p.x+m1.y*p.y+m1.z);gl_Position=vec4(c.x/res.x*2.-1.,1.-c.y/res.y*2.,0,1);}';
-    const FS = 'precision highp float;uniform sampler2D tex;uniform sampler2D ramp;uniform sampler2D nz;uniform float dis;uniform float now;uniform float len;uniform float mode;uniform float fv;uniform vec3 ink;varying vec2 vUv;' +
+    const FS = 'precision highp float;uniform sampler2D tex;uniform sampler2D ramp;uniform sampler2D nz;uniform float dis;uniform float now;uniform float len;uniform float mode;uniform float fv;uniform vec3 ink;uniform vec3 wgt;uniform float wk;varying vec2 vUv;' +
       'void main(){float u=vUv.x,v=vUv.y;vec2 tc=vec2(u*len,fv>0.5?1.-v:v);float n=texture2D(nz,vec2(u*1.6-now*0.0012,v*0.9+now*0.0004)).r;vec2 wob=vec2((n-0.5)*0.03*u,(n-0.5)*0.05*u);vec4 t=texture2D(tex,tc+wob);' +
-      'float td=clamp(t.a*dot(t.rgb,vec3(.33))*1.4,0.,1.);if(tc.x>1.)td=0.;float n2=texture2D(nz,vec2(u*3.2-now*0.002,v*2.3)).r;float body=smoothstep(0.,0.03,v)*smoothstep(1.02,0.5+0.45*n2,v+u*0.25);' +
+      'float td=clamp(t.a*dot(t.rgb,vec3(.33))*1.4,0.,1.);if(tc.x>1.)td=0.;td*=smoothstep(0.03,0.28,u);float n2=texture2D(nz,vec2(u*3.2-now*0.002,v*2.3)).r;float body=smoothstep(0.,0.03,v)*smoothstep(1.02,0.5+0.45*n2,v+u*0.25);' +
       'float m=clamp(body*(0.62+0.38*n2)*mix(1.,0.45+0.9*td,0.55)+td*0.25,0.,1.);float edge=smoothstep(0.,0.09,u+v*0.035-(n-0.5)*0.04)*smoothstep(1.,0.85,u);float th=dis*1.25-0.25;float keep=smoothstep(th,th+0.18,n*0.6+(1.-u)*0.4);' +
       'float a=m*edge*keep;if(a<0.003)discard;float heat=clamp(0.2+(1.-m)*0.35+u*0.65+dis*0.3+(n-0.5)*0.3,0.,1.);' +
-      'if(mode>1.5){float k=clamp(m*1.4,0.,1.)*edge*keep*0.85;gl_FragColor=vec4(ink*k,k);}' +
-      'else if(mode<0.5){vec3 c=texture2D(ramp,vec2(heat,.5)).rgb;float sm=smoothstep(0.42,0.95,u+(n-0.5)*0.25);c=mix(c,ink*0.9,sm*0.85);a=clamp(a*(1.55+sm*0.5),0.,1.);gl_FragColor=vec4(c*a,a);}' +
-      'else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float k=(pow(m,2.2)*pow(1.-u,1.5)+ln*0.9)*(1.-dis)*smoothstep(0.,0.04,u)*keep;vec3 c=mix(texture2D(ramp,vec2(0.12,.5)).rgb,vec3(1.),0.55);gl_FragColor=vec4(c*k,k);}}';
+      'if(mode>1.5){float k=clamp(m*1.4*wgt.x,0.,1.)*edge*keep*0.85;gl_FragColor=vec4(ink*k,k);}' +
+      'else if(mode<0.5){vec3 c=texture2D(ramp,vec2(heat,.5)).rgb;float sm=smoothstep(0.42,0.95,u+(n-0.5)*0.25);c=mix(c,ink*0.9,max(sm*0.85,wk*smoothstep(0.02,0.35,u+(1.-v)*0.25+(n-0.5)*0.2)));a=clamp(a*(1.55+sm*0.5)*wgt.y,0.,1.);gl_FragColor=vec4(c*a,a);}' +
+      'else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float k=(pow(m,2.2)*pow(1.-u,1.5)+ln*0.9)*(1.-dis)*smoothstep(0.,0.04,u)*keep*wgt.z;vec3 c=mix(texture2D(ramp,vec2(0.12,.5)).rgb,vec3(1.),0.55);gl_FragColor=vec4(c*k,k);}}';
     let texOK = 0;
     function texInit() { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
       P2 = gl.createProgram(); gl.attachShader(P2, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P2, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P2); if (!gl.getProgramParameter(P2, gl.LINK_STATUS)) throw gl.getProgramInfoLog(P2);
-      for (const k of ['res', 'm0', 'm1', 'tex', 'ramp', 'nz', 'dis', 'now', 'len', 'mode', 'fv', 'ink']) U2[k] = gl.getUniformLocation(P2, k); buf2 = gl.createBuffer();
+      for (const k of ['res', 'm0', 'm1', 'tex', 'ramp', 'nz', 'dis', 'now', 'len', 'mode', 'fv', 'ink', 'wgt', 'wk']) U2[k] = gl.getUniformLocation(P2, k); buf2 = gl.createBuffer();
       const tex = (src, rep) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE); return t; };
@@ -87,25 +98,25 @@
       g.putImageData(d, 0, 0); return c; }
     const ready = () => !dead && texOK && nOK === IMN.length;
     /* 一道刀光：網格（外緣＝刀尖軌跡、內緣往弧心推 bw）→ WebGL 墨框／色帶／白芯三次 → 只貼回有畫到的範圍 */
-    function slMesh(o, t, sc) { const d = o.d, S = o.S, { q, h } = slHead(o, t), sg = Math.sign(d.a1 - d.a0), L = d.tl * Math.min(1, q * 1.3 + 0.05), N = 40, V = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    function slMesh(o, t, sc) { const d = o.d, S = o.S, { q, h, x } = slHead(o, t); if (d.wp.ease === 'heavy') sc *= 0.55 + 0.45 * Math.min(1, x / 0.55); const sg = Math.sign(d.a1 - d.a0), L = d.tl * Math.min(1, q * 1.3 + 0.05), N = 40, V = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (let j = 0; j < N; j++) { const u0 = j / N, u1 = (j + 1) / N, A = h - sg * L * u0, B = h - sg * L * u1, o0 = edgeP(S, d, A, sc, u0), o1 = edgeP(S, d, B, sc, u1);
         V.push(o0[0], o0[1], u0, 0, o0[2], o0[3], u0, 1, o1[0], o1[1], u1, 0, o1[0], o1[1], u1, 0, o0[2], o0[3], u0, 1, o1[2], o1[3], u1, 1);
         for (const p of [o0, o1]) { x0 = Math.min(x0, p[0], p[2]); x1 = Math.max(x1, p[0], p[2]); y0 = Math.min(y0, p[1], p[3]); y1 = Math.max(y1, p[1], p[3]); } }
       return { V, len: L / d.tl, dis: Math.max(0, (t - d.D - d.hold) / (d.life - d.D - d.hold)), bb: [x0, y0, x1, y1] }; }
     function drawSlash(ctx, o, t) { const cv = ctx.canvas, M = ctx.getTransform(); if (glc.width !== cv.width || glc.height !== cv.height) { glc.width = cv.width; glc.height = cv.height; }
-      const m = slMesh(o, t, 1), mi = slMesh(o, t, 1.035), bb = mi.bb, P = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
+      const m = slMesh(o, t, 1), mi = slMesh(o, t, o.d.wp.inkS), bb = mi.bb, P = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
       const cs = [P(bb[0], bb[1]), P(bb[2], bb[1]), P(bb[0], bb[3]), P(bb[2], bb[3])], sx = Math.max(0, Math.floor(Math.min(...cs.map(p => p[0])) - 4)), sy = Math.max(0, Math.floor(Math.min(...cs.map(p => p[1])) - 4)),
         ex = Math.min(cv.width, Math.ceil(Math.max(...cs.map(p => p[0])) + 4)), ey = Math.min(cv.height, Math.ceil(Math.max(...cs.map(p => p[1])) + 4)), sw = ex - sx, shh = ey - sy; if (sw <= 0 || shh <= 0) return;
       gl.useProgram(P2); gl.viewport(0, 0, glc.width, glc.height); gl.enable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.scissor(sx, glc.height - ey, sw, shh);
       gl.uniform2f(U2.res, glc.width, glc.height); gl.uniform3f(U2.m0, M.a, M.c, M.e); gl.uniform3f(U2.m1, M.b, M.d, M.f); gl.uniform1f(U2.now, t);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tRamp[o.el]); gl.uniform1i(U2.ramp, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tNz); gl.uniform1i(U2.nz, 2);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tSl[o.d.tex]); gl.uniform1i(U2.tex, 0); gl.uniform1f(U2.fv, o.d.fv);
-      const ik = hex3(EL[o.el].ink).map(v => v * 0.9); gl.uniform3f(U2.ink, ik[0], ik[1], ik[2]);
+      const ik = hex3(EL[o.el].ink).map(v => v * 0.9); gl.uniform3f(U2.ink, ik[0], ik[1], ik[2]); const wg = o.d.wp.wgt; gl.uniform3f(U2.wgt, wg[0], wg[1], wg[2]); gl.uniform1f(U2.wk, o.d.wp.wk);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf2); const lp = gl.getAttribLocation(P2, 'p'), lu = gl.getAttribLocation(P2, 'uv');
       for (const [md, cm, mm] of [[2, 'source-over', mi], [0, 'source-over', m], [1, 'lighter', m]]) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(U2.mode, md); md === 1 ? gl.blendFunc(gl.ONE, gl.ONE) : gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.uniform1f(U2.dis, mm.dis); gl.uniform1f(U2.len, mm.len); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mm.V), gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 16, 0); gl.enableVertexAttribArray(lu); gl.vertexAttribPointer(lu, 2, gl.FLOAT, false, 16, 8); gl.drawArrays(gl.TRIANGLES, 0, mm.V.length / 4);
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = cm; ctx.drawImage(glc, sx, sy, sw, shh, sx, sy, sw, shh); ctx.restore(); }
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(sx, sy, sw, shh); ctx.clip(); ctx.globalCompositeOperation = cm; ctx.drawImage(glc, sx, sy, sw, shh, sx, sy, sw, shh); ctx.restore(); }   /* 裁切讓 219 走 2D 直接畫（WebGL 畫布不會更新版本號，走批次會貼到舊內容） */
       gl.disable(gl.SCISSOR_TEST); }
     /* ---------- 粒子（圖集）＋命中模組，一個驅動統一更新／繪製 ---------- */
     const ATL_R = {"water_splash":[[0,0,173,195],[602,0,228,180]],"wind_swirl":[[175,0,220,193],[397,0,203,192]],"fire_smoke":[[832,0,140,166],[0,197,220,177],[562,374,184,214]],"wind_gust":[[222,197,220,153],[444,197,140,153]],"fire_flame":[[586,197,82,153],[670,197,85,153],[757,197,113,153]],"fire_ember":[[872,197,149,153],[0,376,59,151],[61,376,62,151],[125,376,128,150]],"water_drop":[[0,529,93,148],[95,529,94,148]],"ice_shard":[[255,376,140,152],[397,376,153,147],[749,376,132,140],[883,376,140,140],[191,529,140,137],[333,529,140,137],[475,529,140,137]],"wind_leaf":[[617,590,140,135],[759,590,140,135],[0,679,140,135],[142,679,140,135]],"thunder_bolt":[[284,679,138,140],[424,679,140,140],[566,727,140,140],[708,727,140,140]],"thunder_spark":[[850,727,140,140]],"thunder_burst":[[0,816,140,69]],"wind_dust":[[142,821,140,64]],"ice_snow":[[284,821,140,64],[426,869,140,16]],"water_swirl":[[850,869,140,16]]};
@@ -132,12 +143,12 @@
     function sprP(el, key, x, y, vx, vy, U, o) { const K = SPK[key], L = ATL_R[key]; if (!K || !L) return; const r = L[Math.floor(Math.random() * L.length)];
       PT.push(Object.assign({ spr: r, key, x, y, vx: K.still ? 0 : vx, vy: K.still ? 0 : vy - (K.up ? rnd(0.5, 1.2) * U : 0), g: K.g, t: 0, life: rnd(K.life[0], K.life[1]), s: rnd(K.s[0], K.s[1]), U, rot: K.gust ? Math.atan2(vy, vx) : rnd(0, TAU), vr: rnd(-1, 1) * K.vr, el, q0: rnd(0, 0.2) }, o || {})); }
     function step(dms) { const k = dms / MS; if (k <= 0) return;
-      for (const o of SL) o.t += dms;
+      for (const o of SL) { if (o.bite > 0) { const b = Math.min(o.bite, dms); o.bite -= b; o.t += b * 0.35 + (dms - b); } else o.t += dms; }
       for (const o of SL) slashEmit(o);
       SL = SL.filter(o => o.t < o.d.life);
-      for (const p of PT) { p.t += dms; const E = EL[p.el] || {}; if (E.swirl) { const c = Math.cos(E.swirl * k), s = Math.sin(E.swirl * k), vx = p.vx; p.vx = vx * c - p.vy * s; p.vy = vx * s + p.vy * c; }
-        if (E.zap && Math.random() < 0.3) { p.x += rnd(-6, 6) * p.U; p.y += rnd(-6, 6) * p.U; }
-        p.x += p.vx * k; p.y += p.vy * k; p.vy += p.g * p.U * k; p.vx *= Math.pow(E.swirl ? 0.985 : 0.95, k); p.rot += p.vr * k; if (E.bounce && p.gy !== undefined && p.y > p.gy && p.vy > 0) { p.y = p.gy; p.vy *= -0.35; p.vx *= 0.6; } }
+      for (const p of PT) { p.t += dms; const E = EL[p.el] || {}; if (E.swirl && !p.inkD) { const c = Math.cos(E.swirl * k), s = Math.sin(E.swirl * k), vx = p.vx; p.vx = vx * c - p.vy * s; p.vy = vx * s + p.vy * c; }
+        if (E.zap && !p.inkD && Math.random() < 0.3) { p.x += rnd(-6, 6) * p.U; p.y += rnd(-6, 6) * p.U; }
+        p.x += p.vx * k; p.y += p.vy * k; p.vy += p.g * p.U * k; p.vx *= Math.pow(E.swirl && !p.inkD ? 0.985 : 0.95, k); p.rot += p.vr * k; if (E.bounce && p.gy !== undefined && p.y > p.gy && p.vy > 0) { p.y = p.gy; p.vy *= -0.35; p.vx *= 0.6; } }
       PT = PT.filter(p => p.t < p.life); for (const o of IMP) o.t += dms; IMP = IMP.filter(o => o.t < o.life); }
     /* 刀光沿途：刀勢甩飛＋刀光帶內碎屑＋刀尖掃地噴濺＋冰寒霧／火黑煙 */
     function slashEmit(o) { const d = o.d, S = o.S, E = EFX[o.el], U = S.u; if (!E || o.t < 0) return; const { q, h } = slHead(o, o.t), sg = Math.sign(d.a1 - d.a0);
@@ -145,17 +156,33 @@
         for (let j = 0; j < (d.heavy ? 2 : 1); j++) if (Math.random() < 0.7) { const sp = rnd(4, d.heavy ? 10 : 8) * U, so = rnd(0.5, 3) * U; sprP(o.el, E.spray[Math.floor(Math.random() * E.spray.length)], p0[0], p0[1], tx / tl * sp + ox / ol * so, ty / tl * sp + oy / ol * so, U, { gy: S.y }); }
         for (let j = 0; j < (d.heavy ? 2 : 1); j++) if (Math.random() < 0.55) { const aa = h - sg * rnd(0, 0.25), rr = Rof(d, aa) - d.bw * rnd(0.05, 0.85), a0 = slP(S, d.c, aa, rr), a1 = slP(S, d.c, aa + sg * 0.05, rr), x2 = a1[0] - a0[0], y2 = a1[1] - a0[1], l2 = Math.hypot(x2, y2) || 1, sp = rnd(0.4, 1.4) * U;
           sprP(o.el, E.spray[Math.floor(Math.random() * E.spray.length)], a0[0], a0[1], x2 / l2 * sp, y2 / l2 * sp, U, { g: SPK[E.spray[0]].g * 0.15, life: rnd(d.hold + 150, d.life * 0.9), big: rnd(0.4, 0.7), gy: S.y }); } }
+      if (d.wp.inkDrop && q > 0.02 && q < 1) for (let j = 0; j < (d.heavy ? 3 : 2); j++) { const aa = h - sg * rnd(0, 0.3), p0 = slP(S, d.c, aa, Rof(d, aa) - d.bw * rnd(0, 0.9)), p1 = slP(S, d.c, aa + sg * 0.05, Rof(d, aa)), cc = slP(S, d.c, 0, 0), tx = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.hypot(tx, ty) || 1, ox = p0[0] - cc[0], oy = p0[1] - cc[1], ol = Math.hypot(ox, oy) || 1, sp = rnd(3, 10) * U, so = rnd(0.5, 3) * U;
+        PT.push({ inkD: Math.random() < 0.45 ? 2 : 1, deb: Math.floor(rnd(0, 8)), x: p0[0], y: p0[1], vx: tx / tl * sp + ox / ol * so, vy: ty / tl * sp + oy / ol * so, g: 0.22, U, t: 0, life: rnd(330, 600), r: rnd(0.8, 3.5), rot: rnd(0, TAU), vr: rnd(-0.3, 0.3), el: o.el, key: '' }); }   /* 野太刀：沿刀勢甩出墨沫＋墨點 */
+      if (d.wp.gdust && q > 0.02 && q < 1) { const hp = slP(S, d.c, h, Rof(d, h)); if (hp[1] > S.y - 40 * U) {   /* 野太刀：刀刃掠過地表就揚塵（不論有沒有砍中） */
+          if (Math.random() < 0.8) IMP.push({ k: 'spr', img: 'fx_soft', x: hp[0] + rnd(-10, 10) * U, y: S.y + rnd(-4, 4) * U, t: 0, life: rnd(500, 800), rot: rnd(0, TAU), s: rnd(0.12, 0.2), sy: 0.5, grow: 1.3, rise: 18, vx: rnd(-0.6, 0.6), mode: 'source-over', col: '#9c8862', a: 0.5, U, el: o.el });
+          if (Math.random() < 0.18) G.KF.use(d.wp.pal, () => G.KF.rocks(hp[0], S.y, 2, 0.6)); }
+        if (d.fin && !o.slam && hp[1] > S.y - 12 * U) { o.slam = 1; slam(o, hp[0]); } }
       if (!o.gnd && q > 0.05 && q < 1) { const hp = slP(S, d.c, h, Rof(d, h)); if (hp[1] > S.y - 12 * U) { o.gnd = 1;
         for (let j = 0; j < (d.heavy ? 12 : 7); j++) { const a = -PI / 2 + rnd(-1, 1); sprP(o.el, E.spray[j % E.spray.length], hp[0], S.y - 4 * U, Math.cos(a) * rnd(3, 8) * U, -rnd(3, 7) * U, U, { gy: S.y }); } groundPatch(o.el, hp[0], S.y, U, d.heavy ? 2 : 1, d.heavy); } }
       if (o.el === 'ice' && !o.cold) { o.cold = 1; for (let j = 0; j < 5; j++) sprP('ice', 'fire_smoke', S.x - S.f * rnd(20, 120) * U, S.y - rnd(0, 30) * U, -S.f * rnd(0.3, 0.9) * U, -rnd(0, 0.2) * U, U, { big: rnd(0.8, 1.2) }); }
       if (E.mist && !o.mist && o.t > d.D + d.hold) { o.mist = 1; for (let j = 0; j < (d.heavy ? 4 : 2); j++) { const aa = d.a1 - sg * d.tl * rnd(0.45, 0.95), p0 = slP(S, d.c, aa, Rof(d, aa) - d.bw * 0.3); sprP(o.el, E.mist, p0[0], p0[1], rnd(-0.4, 0.4) * U, -rnd(0.2, 0.5) * U, U); } } }
     function groundPatch(el, x, gy, U, n, heavy) { const E = EFX[el]; if (!E || !E.patch) return; for (let j = 0; j < n; j++) IMP.push({ k: 'patch', x: x + rnd(-50, 50) * U, y: gy + rnd(-4, 8) * U, t: -j * 30, life: heavy ? 1600 : 1100, s: rnd(0.25, heavy ? 0.5 : 0.38) * U, col: E.patch, rot: rnd(-0.3, 0.3), el }); }
+    /* 野太刀收尾砸地：遊戲原本的地裂＋碎石（111 crack／rocks）＋土色爆裂＋雙衝擊環＋揚塵＋震地 */
+    function slam(o, x) { const S = o.S, U = S.u, y = S.y; G.KF.use(o.d.wp.pal, () => { G.KF.crack(x, y + 2 * U, 1.0, 66); G.KF.rocks(x, y, 10, 1.6); });
+      IMP.push({ k: 'spr', img: 'fx_burst', x, y: y - 20 * U, t: 0, life: 320, rot: rnd(-0.2, 0.2), s: 0.9, sy: 0.7, grow: 0.3, mode: 'source-over', col: '#5a4630', a: 0.9, U, el: o.el },
+        { k: 'ring', x, y: y + 2 * U, t: 0, life: 460, r: 190, U, el: o.el }, { k: 'ring', x, y: y + 2 * U, t: -80, life: 460, r: 130, U, el: o.el });
+      for (let j = 0; j < 8; j++) IMP.push({ k: 'spr', img: 'fx_soft', x: x + rnd(-90, 90) * U, y: y + rnd(-6, 4) * U, t: -rnd(0, 60), life: rnd(600, 900), rot: rnd(0, TAU), s: rnd(0.16, 0.26), sy: 0.5, grow: 1.4, rise: 26, vx: rnd(-1.2, 1.2), mode: 'source-over', col: '#9c8862', a: 0.55, U, el: o.el });
+      SC.shake = Math.max(SC.shake || 0, 4); if (G.CAM && G.CAM.vis) G.CAM.vis *= 0.985; }
     /* ---------- 繪製 ---------- */
     function draw(ctx) { const now = G.KF.now ? G.KF.now() * MS : 0;
       for (const o of IMP) if (o.k === 'patch' && o.t >= 0) drawImp(ctx, o);
       for (const o of SL) if (o.t >= 0 && o.t < o.d.life) { try { drawSlash(ctx, o, o.t); } catch (e) { console.warn('slashfx draw', e); dead = 1; } if (o.el === 'thunder') drawZap(ctx, o); }
       drawPT(ctx); for (const o of IMP) if (o.k !== 'patch' && o.t >= 0) drawImp(ctx, o); }
-    function drawPT(ctx) { const atl = IM.el_atlas; for (const p of PT) { const K = SPK[p.key], q = p.t / p.life;
+    function drawPT(ctx) { const atl = IM.el_atlas; for (const p of PT) { if (p.inkD) { const q = p.t / p.life, ik = EL[p.el].ink; ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - q * q;
+          if (p.inkD === 2) { const D = IM.fx_debris, cw = D.width / 4, ch = D.height / 2, r = rnd(4, 9) * 0 + (p.r * 2.4 + 3) * p.U; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.drawImage(tint(D, 'fx_debris', ik), (p.deb % 4) * cw, Math.floor(p.deb / 4) * ch, cw, ch, -r * 2, -r * 2, r * 4, r * 4); }
+          else { ctx.fillStyle = ik; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * p.U * (1 + Math.hypot(p.vx, p.vy) / p.U * 0.25), p.r * p.U, Math.atan2(p.vy, p.vx), 0, TAU); ctx.fill(); }
+          ctx.restore(); continue; }
+        const K = SPK[p.key], q = p.t / p.life;
         let a = (K.a || 1) * (q < 0.12 ? q / 0.12 : 1 - Math.pow((q - 0.12) / 0.88, 1.6)); if (K.flick) a *= Math.random() < 0.3 ? 0.25 : 1; if (a <= 0) continue;
         const col = K.col === 'ramp' ? rampAt(p.el, Math.min(1, p.q0 + q * 0.75)) : K.col === 'INK' ? (p.el === 'ice' ? '#d8f0ff' : EL[p.el].ink) : K.col, sc = p.s * 1.1 * (1 + (K.grow || 0) * q) * (p.big || 1) * p.U, w = p.spr[2] * sc, hh = p.spr[3] * sc;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
@@ -200,17 +227,31 @@
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A; ctx.rotate(o.rot); ctx.scale(1, 0.26); const w = im.width * o.s * (0.7 + 0.3 * eo3(Math.min(1, q * 4))), hh = w * im.height / im.width; ctx.drawImage(im, -w / 2, -hh / 2, w, hh);
         if (o.el === 'ice') { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A * 0.5; ctx.drawImage(tint(IM.fx_soft, 'fx_soft', '#ffffff'), -w * 0.3, -hh * 0.3, w * 0.6, hh * 0.6); } }
       ctx.restore(); }
-    /* ---------- 入口：打刀普攻的刀光 ---------- */
-    let cur = null;
+    /* ---------- 前搖：普攻命中格提前／延後到 WPN.at，命中前的動作改成「快速舉刀 → 頂點停住 → 砍下」 ---------- */
+    const TKMS = 1000 / 60;
+    const pa0 = G.WPN.patchAct; G.WPN.patchAct = function (name, r) { if (pa0) pa0.apply(this, arguments); try { const W = WPN[wid()], at = W && W.at[name];
+        if (!at || r._pre || !r.c || !r.c.ev || !r.c.ev.length || !r.hit || !r.hit.length) return; r._pre = 1;
+        const T = r.c.dur, at0 = r.c.ev[0].at, hi = r.hit[0], f = r.f, nat = f.reduce((a, x) => a + x[6], 0), pre = nat * at / T, pk = Math.max(0, hi - 1);
+        const post0 = f.slice(hi).reduce((a, x) => a + x[6], 0), post = nat - pre, nf = f.map(x => x.slice());
+        for (let i = 0; i < hi; i++) nf[i][6] = i === pk ? pre * 0.5 : pre * 0.5 / Math.max(1, pk);
+        for (let i = hi; i < f.length; i++) nf[i][6] = f[i][6] * post / Math.max(1, post0);
+        r.f = nf; const d = at - at0; r.c = Object.assign({}, r.c, { ev: r.c.ev.map((e, k) => Object.assign({}, e, { at: Math.max(1, e.at + d) })) }); } catch (e) { console.warn('slashfx pre', e); } };
+    /* ---------- 入口：普攻開始就排好刀光（刀光要在命中前就開始掃），命中時 smear 不再重畫 ---------- */
+    let cur = null, pend = null, lastAct = null;
+    function spawn(heavy, x, y, f, name) { const d = pick(heavy), S = { x, y, f, u: KY(y) * 0.9 / 230 }, sl = { d, S, el: curEl(), t: 0, si: name === 'normal_2' ? 1 : 0 }; SL.push(sl); cur = sl; ensureDrv(); return sl; }
+    const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { const H = G.H, A = H.act;
+        if (A !== lastAct) { lastAct = A; pend = null; if (A && A.kind === 'atk' && isKat() && normAct() && ready() && A.ev && A.ev.length) { const heavy = heavyOf(A.name), d0 = pick(heavy); pend = { A, d0, heavy, hitMs: A.ev[0].at * TKMS }; } }
+        if (pend && pend.A === A && !pend.done) { const d = pend.d0, lead = d.D * d.hq, el = H.t * TKMS - (pend.hitMs - lead);
+          if (el >= 0) { pend.done = 1; const sl = spawn(pend.heavy, H.x, H.y, H.face || 1, A.name); sl.d = d; sl.t = Math.min(el, d.D * d.hq); } } } catch (e) { console.warn('slashfx step', e); } return r; };
     const sm0 = G.WFX.smear; G.WFX.smear = function (o) {
       if (!isKat() || !normAct() || !ready()) return sm0.apply(this, arguments);
-      try { const heavy = stepOf() === 3, d = pick(heavy), f = o.f || o.face || (G.H && G.H.face) || 1, S = { x: o.x, y: o.y, f, u: KY(o.y) * 0.9 / 230 }, el = curEl();
-        const sl = { d, S, el, t: -0, b: 0 }; sl.t = d.D * d.hq * 0.7; SL.push(sl); cur = sl; ensureDrv(); return {}; } catch (e) { console.warn('slashfx', e); return sm0.apply(this, arguments); } };
+      try { const A = G.H.act; if (pend && pend.A === A && pend.done) return {};
+        const sl = spawn(heavyOf(A && A.name), o.x, o.y, o.f || o.face || (G.H && G.H.face) || 1, A && A.name); sl.t = sl.d.D * sl.d.hq; if (pend && pend.A === A) pend.done = 1; return {}; } catch (e) { console.warn('slashfx', e); return sm0.apply(this, arguments); } };
     /* ---------- 入口：打刀普攻命中 ---------- */
     const hit0 = G.WFX.hit; G.WFX.hit = function (e, z, pw) {
       if (!isKat() || !normAct() || !ready() || !cur || !e) return hit0.apply(this, arguments);
       try { const d = cur.d, S = cur.S, U = S.u, k = KY(e.y), heavy = d.heavy, el = cur.el, x = e.x, y = e.y - z * k - (e.lz || 0), E = EFX[el];
-        const ta = d.a0 + (d.a1 - d.a0) * eo3(d.hq), t0 = slP(S, d.c, ta, Rof(d, ta)), t2 = slP(S, d.c, ta + 0.03 * Math.sign(d.a1 - d.a0), Rof(d, ta)), ang = Math.atan2(t2[1] - t0[1], t2[0] - t0[0]);
+        const ta = d.a0 + (d.a1 - d.a0) * ezOf(d)(d.hq), t0 = slP(S, d.c, ta, Rof(d, ta)), t2 = slP(S, d.c, ta + 0.03 * Math.sign(d.a1 - d.a0), Rof(d, ta)), ang = Math.atan2(t2[1] - t0[1], t2[0] - t0[0]);
         const M = new Set(d.hm), burst = M.has('burst');
         IMP.push({ k: 'star', x, y, t: 0, life: burst ? 170 : 120, s: burst ? 1.25 : 0.85 * rnd(0.9, 1.1), rot: rnd(0, PI), U, el });
         if (M.has('mark')) IMP.push({ k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 200, rot: ang + PI / 4 * 0.9, s: 0.42, sx0: 0.3, sx1: 1.15, mode: 'lighter', col: '#ffffff', ink: true, U, el });
@@ -219,8 +260,10 @@
         if (M.has('dust')) for (let j = 0; j < 6; j++) IMP.push({ k: 'spr', img: 'fx_soft', x: e.x + rnd(-70, 60) * U, y: e.y + rnd(-6, 4) * U, t: -rnd(0, 80), life: rnd(450, 700), rot: rnd(0, TAU), s: rnd(0.12, 0.2), sy: 0.55, grow: 1.2, rise: 22, vx: rnd(-1, 1), mode: 'source-over', col: '#a08c68', a: 0.5, U, el });
         if (M.has('debris')) for (let j = 0; j < 8; j++) { const a = ang + rnd(-0.8, 0.8); sprP(el, 'wind_dust', x, y, Math.cos(a) * rnd(3, 7) * U, (Math.sin(a) * rnd(3, 7) - rnd(1, 3)) * U, U, { g: 0.32, big: 0.6, gy: e.y }); }
         if (burst) { IMP.push({ k: 'burst', x, y, t: 0, life: 300, s: 0.85, rot: rnd(-0.3, 0.3), U, el }, { k: 'burst', x: x + 25 * U * S.f, y: y - 20 * U, t: -70, life: 260, s: 0.55, rot: rnd(1, 2), U, el },
-            { k: 'ring', x: e.x, y: e.y + 2 * U, t: 0, life: 420, r: 170, U, el }, { k: 'ring', x: e.x, y: e.y + 2 * U, t: -90, life: 420, r: 120, U, el }, { k: 'crack', x: e.x, y: e.y + 4 * U, t: 0, life: 1100, seed: Math.random() * 1e3, U, el });
-          G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = Math.max(SC.shake || 0, 3); if (G.CAM && G.CAM.vis) G.CAM.vis *= 0.97; }
+            { k: 'ring', x: e.x, y: e.y + 2 * U, t: 0, life: 420, r: 170, U, el }, { k: 'ring', x: e.x, y: e.y + 2 * U, t: -90, life: 420, r: 120, U, el });
+          G.KF.use(d.wp.pal, () => { G.KF.crack(e.x, e.y + 2 * U, 0.75, 55); G.KF.rocks(e.x, e.y, 6, 1); });
+          if (G.CAM && G.CAM.vis) G.CAM.vis *= 0.97; }
+        { const W = d.wp, si = d.heavy ? 2 : Math.min(1, cur.si || 0); G.hitstop = Math.max(G.hitstop || 0, W.stop[si]); if (W.shake[si]) SC.shake = Math.max(SC.shake || 0, W.shake[si]); if (W.bite) cur.bite = 110; }
         /* 屬性：主體＋沿刀勢噴飛＋地面殘留 */
         if (E) { const n = burst ? 26 : 14;
           if (E.crys) IMP.push({ k: 'crys', x, y, t: 0, life: burst ? 260 : 190, s: burst ? 1.35 : 0.95, rot: ang, seed: Math.random() * 1e3, U, el });
