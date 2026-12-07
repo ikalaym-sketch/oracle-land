@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * Version : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
+ * Version : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.503.0  (2026-12-06)　主線指引：暫停中的步驟不顯示地名
  * 舊版    : r3.446.0  (2026-12-05)　守點（hold）每波等怪物圖載好才生（原本第一波常變成赤鬼／本圖妖怪，例：諸神黃昏守神社）
@@ -185,7 +186,7 @@
   Q.inGd = () => { const id = SC.id || ''; if (/^[GTEO]\d\d$/.test(id)) return true; const qs = SV().qs || {};
     return Q.L.some(q => q.main && q.ch >= 13 && Q.active(q.id) && q.steps[qs[q.id].s] && q.steps[qs[q.id].s].map === id && !/^hub_/.test(id)); };
   /* r3.510.2：自動追蹤順序：本傳這一章 → 本傳其他主線 → 外傳主線 → 委託／支線（noAuto＝長期繳交型，不自動追）；人在外傳地圖時外傳主線排第一 */
-  Q.rank = (q, c, gd) => !q.main ? (q.noAuto ? -1 : q.boss ? 1.5 : 1) : q.ch >= 13 ? (gd ? 6 : 3) : q.ch === c ? 5 : 4;
+  Q.rank = (q, c, gd) => !q.main ? (q.noAuto ? -1 : q.boss ? 1.5 : 1) : q.ch >= 13 ? (gd ? 6 : 3) : 4 + (13 - (q.ch || 12)) / 20;   /* r3.511.0：本篇主線＝越早的章越優先（第十一章後日談先於第十二章） */
   Q.pinned = function () { const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
     for (const q of Q.L) { if (!Q.active(q.id)) continue; const r = Q.rank(q, c, gd); if (r > br) { best = q; br = r; } }
     return best; };

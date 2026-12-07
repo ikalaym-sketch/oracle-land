@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/236_ts_mobs.js
- * 版本    : r3.383.0  (2026-12-04)　新增：對馬・壹岐篇 N30 元軍怨靈兵（長槍／弓／震天雷）專屬招式、爬出沙地登場
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.383.0  (2026-12-04)　新增：對馬・壹岐篇 N30 元軍怨靈兵（長槍／弓／震天雷）專屬招式、爬出沙地登場
  * 說明    : 一、登場：怨靈兵出現時先播「爬出沙地」（約 1.2 秒，這段不動也不出手）。死亡動作已含化成海沫。
  *           二、長槍兵・盾槍陣：附近最多 3 名長槍兵一起舉盾推進（進場 → 持盾推進循環 → 收勢），推進路線先亮預警，被撞到會擊退。
  *           三、弓兵・三人齊射：附近最多 3 名弓兵同時拋射，每支箭的落點先亮預警圈，箭落地才判定。普攻＝一般遠程單發。
@@ -66,7 +67,7 @@
   /* ============ 登場：爬出沙地 ============ */
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 60); const os0 = G.oniStep;
     G.oniStep = function (e) { if (e && IS(e.type) && !e._tsR && !(e.delay > 0) && e.st !== 'dead') { e._tsR = 1; const u = unit(e), r = u && u.act.rise;
-        if (r && e.noRise !== true) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); if (G.FX) G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 24 }); } }
+        if (r && e.noRise !== true) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); if (G.FX) G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 24 }); } }
       return os0.apply(this, arguments); }; })();
 
   /* ============ 投射物：拋物線（箭、陶彈） ============ */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.493.0  (2026-12-06)　重要劇情（抉擇、頭目前後、後日談、結局）出戰夥伴都能接話，不再只留一位
+ * Version : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.493.0  (2026-12-06)　重要劇情（抉擇、頭目前後、後日談、結局）出戰夥伴都能接話，不再只留一位
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
@@ -134,7 +135,7 @@
   /* 鏡頭看向指定點（封印石） */
   const ct0 = G.SC.camTarget.bind(G.SC); G.SC.camTarget = function () { const L = G.CAMLOOK, d = this.def; if (!L || !d) return ct0(); const { vw, vh } = this.view();
     return { x: Math.max(vw / 2, Math.min(d.w - vw / 2, L.x)), y: Math.max(vh / 2, Math.min(d.h - vh / 2, L.y)) }; };
-  const gd0 = Q.guide.bind(Q); Q.guide = function () { const g = gd0(); if (g && g.text) return g; if (!xePend()) return g;   // 主線做完、還沒封印檢查：指引去後山
+  const gd0 = Q.guide.bind(Q); Q.guide = function () { const g = gd0(); if (g && g.text) { const p = Q.pinned && Q.pinned(); if (!(p && p.ch >= 13 && !G.SAVE.data.flags.gameClear && G.RPG.d().track !== p.id && !(Q.inGd && Q.inGd()) && xePend())) return g; } if (!xePend()) return g;   /* r3.511.0：本篇的封印檢查還沒做 → 不讓自動追蹤的外傳主線蓋過去 */   // 主線做完、還沒封印檢查：指引去後山
     return G.XE.guide(); };
   /* ---------- 夥伴閒聊泡泡 ---------- */
   let bch = 0; const base = {};

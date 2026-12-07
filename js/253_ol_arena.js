@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.443.0  (2026-12-05)　競技場挑戰改由神殿的雅典娜對話選擇（拿掉挑戰者之門字牌）
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.443.0  (2026-12-05)　競技場挑戰改由神殿的雅典娜對話選擇（拿掉挑戰者之門字牌）
  * 舊版    : r3.437.0  (2026-12-05)　金獅平衡：金皮減傷 50%、破綻門檻 4%、破綻 6 秒＋30%
  * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
  * 舊版    : r3.397.0  (2026-12-04)　新增：奧林匹斯競技場（第 29、30 批）涅墨亞獅子、斯芬克斯、波呂斐摩斯、雅典娜、宙斯；O04 神殿兩位神明待機
@@ -248,8 +249,10 @@
   function fight(i) { const c = AR[i]; if (busy()) return; const nd = SC.def.nodes, gt = [844, 400], ac = nd.arena_center || [830, 564];
     Promise.resolve(B.load(c.id)).then(() => { if (SC.id !== 'O05') return; G.DLG.start(c.pre(), () => { const p = c.at === 'center' ? ac : gt; const lv = Math.max(124, ((G.RPG && G.RPG.d().lv) || 1) + 3);
         const enc = B.start(c.id, { x: p[0], y: p[1], lv, onWin: () => { const f = F(); if ((f.ol_ar || 0) <= i) f.ol_ar = i + 1; let fin = false; if (i === 4 && !f.ol_end) { f.ol_end = true; fin = true; } G.SAVE.markDirty();
-            G.STORY.later(50, () => G.DLG.start(c.post(), () => { if (fin) G.UI.banner('外傳　奧林匹斯的召喚　完', '競技場的頭目都可以自由重打'); else if (i < 4 && !f.ol_end) G.UI.toast('回神殿找雅典娜，挑戰下一位'); })); } });
+            G.STORY.later(50, () => G.DLG.start(c.post(), () => { if (fin) G.UI.banner('外傳　奧林匹斯的召喚　完', '競技場的頭目都可以自由重打'); else if (i < 4 && !f.ol_end) G.STORY.later(30, next); })); } });   /* r3.511.0：贏了直接在場上問要不要打下一場 */
         if (enc && c.mid) G.STORY.later(S(2.2), () => { if (B.enc === enc && !enc.done) G.DLG.start(c.mid()); }); }); }); }
+  function next() { const f = F(), n = f.ol_ar || 0; if (busy() || SC.id !== 'O05' || f.ol_end || n > 4) return;
+    G.DLG.start([nar('（看台上響起雷聲。挑戰者之門又打開了。）'), { choice: [{ label: '繼續：第 ' + (n + 1) + ' 戰　' + AR[n].nm, then: [{ do: () => G.STORY.later(10, () => fight(n)) }] }, { label: '先休息（之後找雅典娜再戰）', then: [] }] }]); }
   function menu() { const f = F(), n = f.ol_ar || 0; if (busy()) return; const go = i => ({ do: () => G.STORY.later(10, () => fight(i)) });
     if (f.ol_end) { G.DLG.start([nar('（挑戰者之門。要和誰交手？）'), { choice: AR.map((c, i) => ({ label: c.nm, then: [go(i)] })).concat([{ label: '先不要', then: [] }]) }]); return; }
     const i = Math.min(n, 4); G.DLG.start([nar('（挑戰者之門。第 ' + (i + 1) + ' 戰：' + AR[i].nm + '。）'), { choice: [{ label: '挑戰', then: [go(i)] }, { label: '再準備一下', then: [] }] }]); }

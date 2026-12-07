@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/250_ol_mobs.js
- * 版本    : r3.396.0  (2026-12-04)　新增：希臘系魔物（第 27 批）13 種專屬招式、現身／菁英咆哮
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.396.0  (2026-12-04)　新增：希臘系魔物（第 27 批）13 種專屬招式、現身／菁英咆哮
  * 說明    : 一般魔物：
  *             鷹身女妖　羽刃：三枚扇形飛刃。　　　　海妖賽蓮　誘惑之歌：持續吟唱，主角被往她身邊拉，每 0.5 秒小傷。
  *             獨眼巨人兵　擲岩：拋物線岩石，落地碎石。　　龍牙兵　方陣：附近最多 3 名舉盾一起推進，撞到擊退。
@@ -89,8 +90,8 @@
   /* ============ 現身、咆哮、分身消散、加速、被動（石化戰士正面減傷、塔羅斯腳踝弱點） ============ */
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 60); const os0 = G.oniStep;
     G.oniStep = function (e) { if (e && IS(e.type) && e.st !== 'dead' && !(e.delay > 0)) { const u = unit(e);
-        if (!e._olR) { e._olR = 1; const r = u && u.act.rise; if (r) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); if (e.elite && u.act.roar) e._olRoar = G.t + n; } }
-        if (e._olRoar && G.t >= e._olRoar) { e._olRoar = 0; const r = u.act.roar, n = Math.ceil(A.dur(r) / TK); e._an = { n: 'roar', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); SC.shake = Math.max(SC.shake || 0, 4); if (e.type === 'ol_cretan_bull') fx(u, 'fx_nostril_flame', e.x + e.face * kOf(e.y) * 0.9, e.y - kOf(e.y) * 0.7, { flip: e.face < 0 }); }
+        if (!e._olR) { e._olR = 1; const r = u && u.act.rise; if (r) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); if (e.elite && u.act.roar) e._olRoar = G.t + n; } }
+        if (e._olRoar && G.t >= e._olRoar) { e._olRoar = 0; const r = u.act.roar, n = Math.ceil(A.dur(r) / TK); e._an = { n: 'roar', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); SC.shake = Math.max(SC.shake || 0, 4); if (e.type === 'ol_cretan_bull') fx(u, 'fx_nostril_flame', e.x + e.face * kOf(e.y) * 0.9, e.y - kOf(e.y) * 0.7, { flip: e.face < 0 }); }
         if (e.olClone && G.t > e.olClone) { e.olClone = 0; e.hp = 0; e.st = 'dead'; e.t = 0; e.noLoot = 1; }
         if (e._bind && G.t < e._bind && G.t % 24 === 0) G.hurtHero(e.atk * 0.15, e.x); }
       return os0.apply(this, arguments); }; })();

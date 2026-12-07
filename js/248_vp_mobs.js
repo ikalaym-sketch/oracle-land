@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/248_vp_mobs.js
- * 版本    : r3.394.0  (2026-12-04)　新增：吸血鬼篇魔物（第 24 批）專屬招式、現身／菁英咆哮
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.394.0  (2026-12-04)　新增：吸血鬼篇魔物（第 24 批）專屬招式、現身／菁英咆哮
  * 說明    : 一、現身：vp_* 出現先播 spawn（不動也不出手）；菁英接著播 roar。
  *           二、招式（走 139_foeai 出招流程；招式動作用素材的 skill／skill2，事件格＝判定時間，預警依事件格長度）：
  *              村民・男　騰身咬住：撲向主角，咬中後再流血 2 次。　　村民・女　尖嘯：身邊一圈，打中＝移動變慢 3 秒。
@@ -87,8 +88,8 @@
   /* ============ 現身、菁英咆哮、分身消散、狂暴結束 ============ */
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 60); const os0 = G.oniStep;
     G.oniStep = function (e) { if (e && IS(e.type) && e.st !== 'dead' && !(e.delay > 0)) { const u = unit(e);
-        if (!e._vpR) { e._vpR = 1; const r = u && u.act.rise; if (r) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); if (e.elite && u.act.roar) e._vpRoar = G.t + n; } }
-        if (e._vpRoar && G.t >= e._vpRoar) { e._vpRoar = 0; const r = u.act.roar, n = Math.ceil(A.dur(r) / TK); e._an = { n: 'roar', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); SC.shake = Math.max(SC.shake || 0, 4); }
+        if (!e._vpR) { e._vpR = 1; const r = u && u.act.rise; if (r) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); if (e.elite && u.act.roar) e._vpRoar = G.t + n; } }
+        if (e._vpRoar && G.t >= e._vpRoar) { e._vpRoar = 0; const r = u.act.roar, n = Math.ceil(A.dur(r) / TK); e._an = { n: 'roar', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); SC.shake = Math.max(SC.shake || 0, 4); }
         if (e.vpClone && G.t > e.vpClone) { e.vpClone = 0; e.hp = 0; e.st = 'dead'; e.t = 0; e.noLoot = 1; }
         if (e._fz && G.t > e._fz) { e._fz = 0; if (e._atk0) e.atk = e._atk0; } }
       return os0.apply(this, arguments); }; })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.448.0  (2026-12-05)　英靈隊長開戰前多一句：靈氣越濃、英靈越強
  * 舊版    : r3.438.0  (2026-12-05)　神社的渡鴉改用烏鴉圖（原本是挑夫）
  * 舊版    : r3.434.0  (2026-12-05)　最終戰三位女神出場位置錯開
@@ -146,5 +147,7 @@
         const cap = G.spawnOni(c[0] + 120, c[1], 80, (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 5, 'gd_frost_giant'); if (cap) { cap.ev = 1; cap.elite = '巨人隊長'; cap.ratio *= 1.3; cap.hp = cap.hpMax = cap.hpMax * 6; cap._rgcap = 1; } G.UI.toast('巨人隊長在這裡——打倒牠，雪就會停'); }); }); };
   setInterval(() => { try { const v = F().rgInv; if (!v || v.done || SC.id !== v.map || invArm !== v.map) return; const cap = G.E.find(e => e._rgcap); if (cap && cap.st === 'dead') { v.done = 1; invArm = null; G.RPG.d().eiyu = (G.RPG.d().eiyu || 0) + 15; G.SAVE.markDirty(); G.UI.banner('擊退冰火巨人', '雪停了・英靈之證 +15'); } } catch (x) {} }, 500);
 
+  /* r3.511.0：寫在 run() 裡的旗標，宣告給測試跳章補 */
+  if (Q.by.rg_m4) Q.by.rg_m4.sets = ['rg_war']; if (Q.by.rg_m5) Q.by.rg_m5.sets = ['rg_final'];
   G.RAGNAROK = { finalStart, warStart, memory, SU: () => SU, FB: () => FB };
 })();

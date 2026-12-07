@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/210_yskill3.js
- * 版本    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.321.0  (2026-12-02)　妖怪第 3 批（Y041～Y060）技能、新妖怪行為、主角異常狀態
  * 說明    : 1. 主角異常狀態 H._ys（每格倒數）：
  *              rev 左右顛倒（天邪鬼）／sil 沉默：招式、技、奧義按不出來（以津真天）／mark 受傷 +30%（犬神）／
@@ -124,7 +125,7 @@
       if (!e || e.bb || e.boss) return os0.apply(this, arguments);
       if (!e._p3i) { e._p3i = 1; const c = des(e); e._p3 = c; const u = unitOf(e);
         if (c === 'Y055' && u && u.act.disguise) { e._dg = 1; e.delay = 1e9; }
-        else if (c === 'Y056' && u && u.act.emerge && !e.wv) { const n = Math.ceil(A.dur(u.act.emerge) / TK); e._an = { n: 'emerge', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); e._ivT = G.t + n; }
+        else if (c === 'Y056' && u && u.act.emerge && !e.wv) { const n = Math.ceil(A.dur(u.act.emerge) / TK); e._an = { n: 'emerge', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); e._ivT = G.t + n; }
         else if (c === 'Y057') { e._g0 = e.r0 || e.ratio; e._gi = 0; e._ga = e.atk; } }
       const c = e._p3;
       if (c === 'Y055' && e._dg) { e._an = { n: 'disguise', t0: e._an && e._an.n === 'disguise' ? e._an.t0 : G.t, u: G.t + 2 };

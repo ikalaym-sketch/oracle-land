@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/212_yskill5.js
- * 版本    : r3.325.0  (2026-12-02)　妖怪第 5 批（Y081～Y100 西方妖怪）技能、被動、主角新狀態
+ * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 舊版    : r3.325.0  (2026-12-02)　妖怪第 5 批（Y081～Y100 西方妖怪）技能、被動、主角新狀態
  * 說明    : 1. 西方妖怪先不放一般地圖，只在訓練場「挑戰不明妖氣」出現（58_forge）。
  *           2. 主角新狀態（併入 210 的 G.YSK.status）：石：被雞蛇看到逐漸石化，移動變慢 4 成／冷：報喪女妖哀嚎，移動變慢 3 成。
  *              蛇髮女妖的石化凝視：背對她就沒事；正面被看到直接定住 1.5 秒。
@@ -95,7 +96,7 @@
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 50); const os0 = G.oniStep; G.oniStep = function (e) {
       if (!e || e.bb || e.boss) return os0.apply(this, arguments);
       if (e._p5 === undefined) { e._p5 = des(e); const u = unitOf(e);
-        if (e._p5 === 'Y090' && u && u.act.emerge && !e._ns) { const n = Math.ceil(A.dur(u.act.emerge) / TK); e._an = { n: 'emerge', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); e._ivT = G.t + n; } }
+        if (e._p5 === 'Y090' && u && u.act.emerge && !e._ns) { const n = Math.ceil(A.dur(u.act.emerge) / TK); e._an = { n: 'emerge', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); e._ivT = G.t + n; } }
       if (e._spT && G.t >= e._spT && e.st !== 'dead') splitNow(e);
       const r = os0.apply(this, arguments); if (e.st === 'dead') return r;
       /* 狼人長嚎：攻速 ×1.5（隔格多跑一次普攻／走路，不碰招式） */
