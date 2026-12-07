@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.523.0  (2026-12-06)　打刀招式／技／秘傳刀光全面換新；交鋒返脈改蓄力架勢
+ * Version : r3.524.0  (2026-12-06)　打刀招式／技／秘傳的點綴（碎光、月牙、燕形劍氣、斬痕、聚氣）改成跟勾玉屬性同色，預設白金＋墨；光柱不動
+ * 舊版    : r3.523.0  (2026-12-06)　打刀招式／技／秘傳刀光全面換新；交鋒返脈改蓄力架勢
  * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
  * 舊版    : r3.520.0  (2026-12-08)　和弓／鐵砲普攻三連擊接上（Gemini 圖集；和弓：破風／勁射連珠三箭／破魔貫穿；鐵砲：點射／雙連發／破甲貫穿整排）；屬性＝換箭種彈種
  * 舊版    : r3.519.1  (2026-12-08)　預設無屬性（白金刀光、純墨），身上屬性勾玉 4 顆共鳴才換成該屬性特效
@@ -589,6 +590,18 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       const ms0 = G.WFX.msmear; G.WFX.msmear = function (o) { if (nonNorm() && o) { try { freeSlash(o); return; } catch (e) { console.warn('slashfx free', e); } } return ms0.apply(this, arguments); };
       const VX = G.VX, rb0 = VX && VX.ribbon; if (rb0) VX.ribbon = function (o) { if (nonNorm() && o && (o.life || 0) > 0) { try { freeSlash(Object.assign({}, o, { f: o.face, dur: o.sw })); return {}; } catch (e) { console.warn('slashfx free', e); } } return rb0.apply(this, arguments); };
       const im0 = VX && VX.impact; if (im0) VX.impact = function (e, lv) { if (e && nonNorm() && !NOIMP) { try { G.hitstop = Math.max(G.hitstop || 0, lv === 'hiden' ? 6 : lv === 'heavy' ? 5 : lv === 'mid' ? 3 : 2); if (lv === 'heavy' || lv === 'hiden') SC.shake = Math.max(SC.shake || 0, lv === 'hiden' ? 4 : 2); e.flash = 4; genHit(e, lv); return; } catch (x) { console.warn('slashfx imp', x); } } return im0.apply(this, arguments); }; }
+    /* ---------- 打刀點綴改色（r3.524.0）：殘月藍色盤（碎光、月牙、燕形劍氣、斬痕、聚氣…）改成跟勾玉屬性走；預設無屬性＝白金＋墨；光柱不動 ---------- */
+    const KPAL = { none: { ink: '28,22,16', deep: '120,98,60', mid: '214,196,150', lite: '248,240,218', ice: '255,248,230', hot: '255,252,242', fog: '180,170,150', core: '255,252,242' },
+      water: { ink: '20,45,140', deep: '40,95,230', mid: '95,155,255', lite: '170,205,255', ice: '150,210,255', hot: '225,238,255', fog: '130,165,225', core: '235,244,255' },
+      fire: { ink: '70,22,10', deep: '175,60,22', mid: '240,128,48', lite: '255,200,120', ice: '255,170,90', hot: '255,236,200', fog: '150,122,98', core: '255,240,215' },
+      ice: { ink: '22,42,56', deep: '79,179,240', mid: '159,220,255', lite: '232,247,255', ice: '200,240,255', hot: '245,252,255', fog: '190,215,235', core: '250,254,255' },
+      thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
+      wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
+    let palEl = null; const palSync = () => { if (wid() !== 'katana') return; const el = curEl(); if (el === palEl) return; palEl = el; const P = KPAL[el] || KPAL.none;
+      const tgt = [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
+    setInterval(palSync, 250);
+    { const VX = G.VX, RC = { cut: 1, glow: 1, ring: 1, thrust: 1, spark: 1, streak: 1, bolt: 1, wind: 1 };   /* 秘傳／技直接指定顏色的點綴也換成屬性色（光柱 beam、碎石 shard 不動） */
+      for (const nm in RC) { const f0 = VX && VX[nm]; if (!f0) continue; VX[nm] = function (o) { if (o && nonNorm()) { const P = KPAL[curEl()] || KPAL.none; o = Object.assign({}, o); if (o.col) o.col = nm === 'cut' ? P.lite : P.mid; if (o.glowC) o.glowC = P.deep; if (o.edge) o.edge = P.lite; if (o.tip) o.tip = P.hot; arguments[0] = o; } return f0.apply(this, arguments); }; } }
     /* 給招式用：在世界座標放一張元件圖（含墨底），屬性色跟勾玉 */
     function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: el === 'none' ? '#f2efe6' : rampAt(el, 0.3) }, o || {})); }
     G.SLASHFX = { ready, curEl, TR, fxSpr, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
