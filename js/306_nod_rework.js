@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 306_nod_rework.js
- * Version : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
+ * Version : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
+ * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 舊版    : r3.525.0  (2026-12-08)　新增。野太刀重整：
  *           ・移除四個特技（轉背截路、蓄勢破守、拔刀貫線、長刃離陣）；舊存檔裝在技能欄的特技自動換成已學會的技。
@@ -189,8 +190,7 @@
       long_line(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('thrust'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh;
         if (t === s) { const len = 3.3 * (L >= 3 ? 1.3 : 1), y = H.y, x0 = H.x + c.f * 0.25 * k, sw = sc2s('ng_C1', len * k, y);
           let ln = len; if (L < 5) { let best = 1e9; for (const e of G.E) { if (!alive(e) || e.delay > 0) continue; const dx = (e.x - H.x) * c.f; if (dx > 0 && dx < len * k && Math.abs(e.y - y) < 0.5 * k && dx < best) best = dx; } if (best < 1e9) ln = Math.min(len, best / k + 0.1); }   /* Lv5 以前只打到第一個 */
-          SF.stabFx && SF.stabFx(x0, y - 0.55 * k, c.f, ln * k, 0); SF.RS('ng_C1', x0, y - 0.55 * k, { f: c.f, s: sw, sy: 1.3, life: 480, col: (SF.elCol && SF.elCol(0.3)) || '#fff4e0', mode: 'lighter', a: 0.8, ink: 0.55, sx0: 0.3, sx1: 1.0, ax: 0, fi: 0.05 });
-          SF.RS('ng_C1', x0, y - 0.55 * k, { f: c.f, s: sw * 0.9, sy: 0.6, life: 300, t: -30, col: '#ffffff', mode: 'lighter', a: 0.7, ink: 0, sx0: 0.5, sx1: 1.05, ax: 0 });
+          SF.stab('ng_C1', x0, y - 0.55 * k, c.f, ln * k, 0, { big: 1.2, life: 480 });   /* r3.528.0：跟刀光同一套上色 */
           G.SLASHFX.fxSpr('ng_E3', x0 + c.f * ln * k, y - 0.55 * k, { life: 380, s: 0.35, mode: 'lighter', a: 0.9, ink: 0.4 }); stop(6); shake(4);
           c.hit({ shape: 'line', len: ln, w: 0.42, m: 1.6, lv: 'heavy', kind: 'cut' }); } } };
     /* 92／112 會重設招式物件：每格檢查一次，被換掉就寫回 */
@@ -201,7 +201,7 @@
             if (mv && L >= 5) { const sp = K(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } }
             if (t % 20 === 1) embers(H.x + c.f * 0.5 * c.hh, H.y - 0.5 * c.hh, c.hh, 2, 2); return; }
           if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TK;
-            if (u === 8) { const k = c.hh, y = H.y, x0 = H.x + c.f * 0.2 * k, sw = sc2s('ng_C1', 2.3 * k, y); SF.RS('ng_C1', x0, y - 0.55 * k, { f: c.f, s: sw, sy: 2, life: 380, col: (SF.elCol && SF.elCol(0.3)) || '#fff4e0', mode: 'lighter', a: 1, ink: 0.55, sx0: 0.3, sx1: 1, ax: 0 });
+            if (u === 8) { const k = c.hh, y = H.y, x0 = H.x + c.f * 0.2 * k, sw = sc2s('ng_C1', 2.3 * k, y); SF.stab('ng_C1', x0, y - 0.55 * k, c.f, 2.3 * k, 0, { big: 1.3, life: 380 });
               slash(c, { a0: -2.9, a1: 0.35, r: 1.4, sq: 0.18, w: 0.45, dur: 3 }); c.hit({ shape: 'line', len: 2.3, w: 0.5, m: 1.7, lv: 'heavy', kind: 'cut', stun: 30 }); stop(8); shake(5); } } };
     G.NDRW = Object.assign({ opening_brace: 1 }, RUN);
     const GCTR = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('counter'); if (r) c.a.r = r; c.a.T = m.c0 + 30; KT.tag && KT.tag(e, '返', '#ffd9a0'); };

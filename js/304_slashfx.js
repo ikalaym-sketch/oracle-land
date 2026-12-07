@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
+ * Version : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
+ * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.524.0  (2026-12-06)　打刀招式／技／秘傳的點綴（碎光、月牙、燕形劍氣、斬痕、聚氣）改成跟勾玉屬性同色，預設白金＋墨；光柱不動
@@ -609,13 +610,19 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     { const VX = G.VX, RC = { cut: 1, glow: 1, ring: 1, thrust: 1, spark: 1, streak: 1, bolt: 1, wind: 1 };   /* 秘傳／技直接指定顏色的點綴也換成屬性色（光柱 beam、碎石 shard 不動） */
       for (const nm in RC) { const f0 = VX && VX[nm]; if (!f0) continue; VX[nm] = function (o) { if (o && nonNorm()) { const P = KPAL[curEl()] || KPAL.none; o = Object.assign({}, o); if (o.col) o.col = nm === 'cut' ? P.lite : P.mid; if (o.glowC) o.glowC = P.deep; if (o.edge) o.edge = P.lite; if (o.tip) o.tip = P.hot; arguments[0] = o; } return f0.apply(this, arguments); }; } }
     /* 給招式用：在世界座標放一張元件圖（含墨底），屬性色跟勾玉 */
-    function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: el === 'none' ? '#f2efe6' : rampAt(el, 0.3) }, o || {})); }
+    function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: rampAt(el, el === 'none' ? 0.5 : 0.3) }, o || {})); }   /* r3.528.0：無屬性也走白金色階（原本寫死白色） */
     /* r3.527.0：直刺元件用——屬性色、沿刺線噴屬性粒子＋槍尖屬性命中光 */
     const elCol = q => { const el = curEl(); return el === 'none' ? null : rampAt(el, q === undefined ? 0.25 : q); };
     function stabFx(x0, y, f, L, ang) { if (!ready()) return; const el = curEl(), E = EFX[el], U = uAt(y), ca = Math.cos(ang || 0), sa = Math.sin(ang || 0), tx = x0 + f * ca * L, ty = y + sa * L;
       if (E && el !== 'none' && E.spray.length) { for (let j = 0; j < 16; j++) { const q = rnd(0.15, 1), px = x0 + f * ca * L * q, py = y + sa * L * q; sprP(el, E.spray[j % E.spray.length], px, py, f * ca * rnd(2, 6) * U, (sa * rnd(2, 6) - rnd(0.5, 2)) * U, U, { big: rnd(0.8, 1.3), gy: y + 0.55 * KY(y) }); } elHit(el, tx, ty, U, false); }
       for (let j = 0; j < 6; j++) { const q = rnd(0.4, 1); PT.push({ inkD: 1, x: x0 + f * ca * L * q, y: y + sa * L * q, vx: f * ca * rnd(2, 6) * U, vy: (rnd(-2, 1)) * U, g: 0.22, U, t: 0, life: rnd(350, 560), r: rnd(1, 3), rot: 0, vr: 0, el, key: '' }); } ensureDrv(); }
-    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    /* r3.528.0：直刺元件（探海長刺／槍影）跟刀光同一套上色：墨底 → 屬性外光 → 主色 → 白芯；不再寫死白色 */
+    function stab(img, x0, y, f, L, ang, o) { if (!ready() || !IM[img]) return; o = o || {}; const el = curEl(), U = uAt(y), s = L / Math.max(1, IM[img].width * U), b = o.big || 1, life = o.life || 360, rot = ang || 0, base = { f, rot, ax: 0, sx0: o.sx0 === undefined ? 0.3 : o.sx0, sx1: 1, fi: 0.05, fl: o.fl };
+      RS(img, x0, y, U, f, el, Object.assign({}, base, { s: s * 1.02, sy: 2.0 * b * (o.sy || 1), life, col: rampAt(el, el === 'none' ? 0.7 : 0.55), mode: 'lighter', a: 0.55, ink: 0.55 }));
+      RS(img, x0, y, U, f, el, Object.assign({}, base, { s, sy: 1.1 * b * (o.sy || 1), life: life * 0.85, t: -10, col: rampAt(el, el === 'none' ? 0.45 : 0.28), mode: 'lighter', a: 0.9, ink: 0 }));
+      RS(img, x0, y, U, f, el, Object.assign({}, base, { s: s * 0.9, sy: 0.35 * b * (o.sy || 1), life: life * 0.6, t: -25, col: '#ffffff', mode: 'lighter', a: 0.85, ink: 0, sx0: 0.5 }));
+      if (!o.noFx) stabFx(x0, y, f, L, rot); }
+    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, stab, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();
