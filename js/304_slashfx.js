@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
+ * Version : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
+ * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.524.0  (2026-12-06)　打刀招式／技／秘傳的點綴（碎光、月牙、燕形劍氣、斬痕、聚氣）改成跟勾玉屬性同色，預設白金＋墨；光柱不動
  * 舊版    : r3.523.0  (2026-12-06)　打刀招式／技／秘傳刀光全面換新；交鋒返脈改蓄力架勢
  * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
@@ -30,7 +31,7 @@
     const wid = () => G.WPN.curId(), isKat = () => !!WPN[wid()], normAct = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.norm); };
     const heavyOf = n => /finish|fin/.test(n || '') || (wid() === 'nodachi' && n === 'normal_3');
     /* ---------- 圖 ---------- */
-    const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas', 'yr_beam', 'yr_ring', 'yr_tip', 'yr_pierce', 'ng_B1', 'ng_B3', 'ng_D1', 'ng_D2', 'ng_E2', 'ng_E3', 'ng_B2', 'ink_atlas', 'ym_A1', 'ym_A2', 'ym_B1', 'ym_B2', 'ym_B3', 'ym_C1', 'ym_C2', 'ym_C3', 'ym_D1', 'ym_D2', 'ym_D3', 'ym_E1', 'ym_E2', 'ym_E3', 'tp_A1', 'tp_A2', 'tp_A3', 'tp_B1', 'tp_B2', 'tp_B3', 'tp_C1', 'tp_C2', 'tp_C3', 'tp_D1', 'tp_D2', 'tp_D3', 'tp_E1', 'tp_E2', 'tp_E3', 'nd_flame', 'nd_streak', 'nd_ember', 'nd_smoke', 'nd_chips', 'nd_scorch', 'nd_wisp', 'nd_spark', 'ng_C1'], IM = {}; let nOK = 0;
+    const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas', 'yr_beam', 'yr_ring', 'yr_tip', 'yr_pierce', 'ng_B1', 'ng_B3', 'ng_D1', 'ng_D2', 'ng_E2', 'ng_E3', 'ng_B2', 'ink_atlas', 'ym_A1', 'ym_A2', 'ym_B1', 'ym_B2', 'ym_B3', 'ym_C1', 'ym_C2', 'ym_C3', 'ym_D1', 'ym_D2', 'ym_D3', 'ym_E1', 'ym_E2', 'ym_E3', 'tp_A1', 'tp_A2', 'tp_A3', 'tp_B1', 'tp_B2', 'tp_B3', 'tp_C1', 'tp_C2', 'tp_C3', 'tp_D1', 'tp_D2', 'tp_D3', 'tp_E1', 'tp_E2', 'tp_E3', 'nd_flame', 'nd_streak', 'nd_ember', 'nd_smoke', 'nd_chips', 'nd_scorch', 'nd_wisp', 'nd_spark', 'ng_C1', 'yr_combo'], IM = {}; let nOK = 0;
     for (const n of IMN) { const im = new Image(); im.onload = () => { IM[n] = im; nOK++; if (gl && nOK === IMN.length) try { texInit(); } catch (e) { console.warn('slashfx tex', e); dead = 1; } }; im.src = 'a/p/sx_' + n + '.png'; }
     /* ---------- 屬性 ---------- */
     const RAMP = {
@@ -575,7 +576,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         if (d.wp.seq && d.fin && !d.xcr) cur.kbH = { e, kb: e.kb || 0 };   /* 薙刀收尾：這一刀先不擊退，留給第二刀大橫掃 */
         ensureDrv(); return true; } catch (err) { console.warn('slashfx hit', err); return hit0.apply(this, arguments); } };
     /* ---------- 打刀招式／技／秘傳也改用新刀光（r3.523.0）：舊的 KF.smear／WFX.arc／VX.ribbon 參數換算成新網格刀光；受擊改新命中 ---------- */
-    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && (wid() === 'katana' || wid() === 'nodachi') && !normAct() && ready()); };   /* r3.525.0：野太刀一起換 */
+    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && (wid() === 'katana' || wid() === 'nodachi' || (wid() === 'yari' && A.kind !== 'ult')) && !normAct() && ready()); };   /* r3.526.0：長槍（奧義除外）也換 */   /* r3.525.0：野太刀一起換 */
     function freeSlash(o) { const H = G.H, y = o.y === undefined ? H.y : o.y, U = uAt(y), f = o.f || o.face || H.face || 1, span = o.a1 - o.a0, tier = o.tier || (o.lv === 'heavy' ? 1 : 0) + (o.lv === 'hiden' ? 2 : 0);
       const nd = wid() === 'nodachi', dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)) * (nd ? 1.4 : 1), life = Math.max(dur + 6, o.life || dur + 10), W = nd ? WPN.nodachi : WPN.katana;   /* 野太刀：慢、大、重 */
       const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU * (nd ? 1.12 : 1), sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * (nd ? 1.35 : 1.15), h0: 0.6, pk: 0.3, hq: 0.5,

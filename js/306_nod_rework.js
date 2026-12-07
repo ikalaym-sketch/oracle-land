@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 306_nod_rework.js
- * Version : r3.525.0  (2026-12-08)　新增。野太刀重整：
+ * Version : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
+ * 舊版    : r3.525.0  (2026-12-08)　新增。野太刀重整：
  *           ・移除四個特技（轉背截路、蓄勢破守、拔刀貫線、長刃離陣）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・12 招重做＋招式 Lv3／Lv5 效果＋說明；擊退整體加大；「震飛」＝打上天同時往後飛。
  *           ・特效：刀光一律走 304 的新刀光；燃燒／火焰改用火焰元件（sx_nd_*）多層疊（焦痕→外焰→內焰→火星→煙）；
@@ -88,6 +89,7 @@
     { const fs0 = G.fxStep; G.fxStep = function () { const r = fs0 ? fs0.apply(this, arguments) : undefined;
         try { for (const e of FLY) { const q = e._ndFly; if (!q || !alive(e) || q.n++ > 90) { FLY.delete(e); continue; } if ((e.lz || 0) <= 0 && q.n > 3) { e.kb = q.vx * 0.6; FLY.delete(e); dust(e.x, e.y, K(e.y), 0.7); continue; }
             const nx = e.x + q.vx; if (SC.walkable(nx, e.y)) e.x = nx; else q.vx *= -0.3; } } catch (x) { } return r; }; }
+    G.NDFX.fly = fly;   /* 長槍等其他武器也用 */
     let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }
     const moving = () => Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
     const tag = (txt, col) => G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: txt, t: 0, col: col || '#ffd9a0' });

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 116_yari_fx.js
- * Version : r3.249.1  (2026-11-28)　r3.249.1：槍氣改手繪雷光（秘傳／奧義）
+ * Version : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
+ * 舊版    : r3.249.1  (2026-11-28)　r3.249.1：槍氣改手繪雷光（秘傳／奧義）
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的槍氣（槍陣、十字、蜻蛉翅、飛槍）改用普攻的手繪雷光
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：長槍招式的突刺與槍擺改用普攻的畫法
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：技、特技與招式的畫法和八招的打法改走 169_yarifx；說明文字與冷卻更新（技 6→5 秒、特技 12→9 秒）
@@ -345,9 +346,9 @@
   /* ---- 掛上：92／114 會改寫定義，每格對照，必要時補回 ---- */
   G.YARI2 = 1; const WRH = {};
   function patch() { const D = MV2.D.yari, U = MV2.U.yari, HD = MV2.HD && MV2.HD.yari; if (!D || !U) return;
-    for (const k in DM2) { const d = D[k], s = DM2[k]; if (!d) continue; if (d.run !== s.run) d.run = s.run; if (s.counter && d.counter !== s.counter) d.counter = s.counter; if (d.n !== s.n) d.n = s.n; }
+    for (const k in DM2) { const d = D[k], s = DM2[k]; if (!d || (G.YRW && G.YRW[k])) continue;   /* r3.526.0：307 重做的招式不再寫回 */ if (d.run !== s.run) d.run = s.run; if (s.counter && d.counter !== s.counter) d.counter = s.counter; if (d.n !== s.n) d.n = s.n; }
     for (const k in DU2) { const d = U[k], s = DU2[k]; if (!d) continue; const YR = G.YFX && G.YFX.RUN && G.YFX.RUN[k];   /* r3.228.0：八招的打法由 169_yarifx 接手；不動構不再是架勢（沒有格擋反擊） */
-      if (YR) { if (d.run !== YR) d.run = YR; if (d.counter) d.counter = null; if (d.kind !== 'skill') d.kind = 'skill'; if (d.cat === '架') d.cat = ''; } else { if (d.run !== s.run) d.run = s.run; if (s.counter && d.counter !== s.counter) d.counter = s.counter; } if (d.n !== s.n) d.n = s.n; }
+      if (YR && k === 'ultimate_ryuga') { if (d.run !== YR) d.run = YR; } else if (YR) { if (d.run !== YR) d.run = YR; if (d.counter) d.counter = null; if (d.kind !== 'skill') d.kind = 'skill'; if (d.cat === '架') d.cat = ''; } else { if (d.run !== s.run) d.run = s.run; if (s.counter && d.counter !== s.counter) d.counter = s.counter; } if (d.n !== s.n) d.n = s.n; }
     if (HD) for (const h of HD) { const s = HY3[h.id]; if (!s) continue; if (h.n !== s.n) h.n = s.n; if (h.run === WRH[h.id]) continue; const base = h.run;
       WRH[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) s.f(c, t, C); else base.call(this, c, t); }; }
     if (!named) rename(); }
