@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.520.0  (2026-12-08)　和弓／鐵砲普攻三連擊接上（Gemini 圖集；和弓：破風／勁射連珠三箭／破魔貫穿；鐵砲：點射／雙連發／破甲貫穿整排）；屬性＝換箭種彈種
+ * Version : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
+ * 舊版    : r3.520.0  (2026-12-08)　和弓／鐵砲普攻三連擊接上（Gemini 圖集；和弓：破風／勁射連珠三箭／破魔貫穿；鐵砲：點射／雙連發／破甲貫穿整排）；屬性＝換箭種彈種
  * 舊版    : r3.519.1  (2026-12-08)　預設無屬性（白金刀光、純墨），身上屬性勾玉 4 顆共鳴才換成該屬性特效
  * 舊版    : r3.519.0  (2026-12-08)　試看頁定案全部接上：火／水／風刀光外緣跟著揮動方向、每刀隨機墨帶、墨點圖集甩墨（限量）、冰＝軌跡結冰後碎裂＋寒霧、雷＝刀光明滅＋刀頭電閃＋跳躍火花＋命中電擊、長槍各屬性沿槍芒效果＋音爆環電弧；薙刀＝圓舞身後半圈畫到人物後面、收尾重擊的擊退與炸裂移到第二刀大橫掃
  * 舊版    : r3.518.0  (2026-12-08)　薙刀普攻接上（大橫掃／逆袈裟上撩／全周圓舞雙環反轉，前兩段隨機不重複；收尾躍起下劈＋大橫掃十字；全段沉重加速）；風屬性改綠色＋風切線＋尾端氣渦
@@ -570,7 +571,9 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         elHit(el, x, y, U, burst); if (burst) elSlam(el, e.x, e.y, U);
         if (d.wp.seq && d.fin && !d.xcr) cur.kbH = { e, kb: e.kb || 0 };   /* 薙刀收尾：這一刀先不擊退，留給第二刀大橫掃 */
         ensureDrv(); return true; } catch (err) { console.warn('slashfx hit', err); return hit0.apply(this, arguments); } };
-    G.SLASHFX = { ready, curEl, TR, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    /* 給招式用：在世界座標放一張元件圖（含墨底），屬性色跟勾玉 */
+    function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: el === 'none' ? '#f2efe6' : rampAt(el, 0.3) }, o || {})); }
+    G.SLASHFX = { ready, curEl, TR, fxSpr, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

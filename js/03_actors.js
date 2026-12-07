@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
+ * Version : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
+ * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.509.1  (2026-12-06)　怪物走路／待機互換造成抖動：改每邏輯格判斷＋停 6 格才待機，不再跟推擠共用 _px
  * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
@@ -290,7 +291,7 @@ G.ONI_RATIO = 1.38;
   /* ---------- 主角繪製 ---------- */
   function heroFrame() {
     const a = H.act;
-    if (a) { const nat = A.dur(a.r); if (a.beh && a.T * TK > nat * 1.4) { const ms = (H.t * TK) % nat; return A.frameAt(a.r, ms, nat); } return A.frameAt(a.r, H.t * TK, a.T * TK); }   // 長時間招式：動畫循環
+    if (a) { const nat = A.dur(a.r); if (a.animMs !== undefined) return A.frameAt(a.r, Math.max(0, Math.min(nat - 1, a.animMs)), nat);   /* r3.522.0：多段技可指定播放時間（每一輪從頭播一次動作） */ if (a.beh && a.T * TK > nat * 1.4) { const ms = (H.t * TK) % nat; return A.frameAt(a.r, ms, nat); } return A.frameAt(a.r, H.t * TK, a.T * TK); }   // 長時間招式：動畫循環
     if (H.recov > 0 && H.st === 'idle' && H.lastFr) return H.lastFr;
     const r = H.st === 'walk' ? (H.run ? REC('run') || REC('walk') : REC('walk')) : REC('idle'); return r ? A.frameAt(r, H.ms) : null;
   }
