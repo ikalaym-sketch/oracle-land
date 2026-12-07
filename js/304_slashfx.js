@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.519.1  (2026-12-08)　預設無屬性（白金刀光、純墨），身上屬性勾玉 4 顆共鳴才換成該屬性特效
+ * Version : r3.520.0  (2026-12-08)　和弓／鐵砲普攻三連擊接上（Gemini 圖集；和弓：破風／勁射連珠三箭／破魔貫穿；鐵砲：點射／雙連發／破甲貫穿整排）；屬性＝換箭種彈種
+ * 舊版    : r3.519.1  (2026-12-08)　預設無屬性（白金刀光、純墨），身上屬性勾玉 4 顆共鳴才換成該屬性特效
  * 舊版    : r3.519.0  (2026-12-08)　試看頁定案全部接上：火／水／風刀光外緣跟著揮動方向、每刀隨機墨帶、墨點圖集甩墨（限量）、冰＝軌跡結冰後碎裂＋寒霧、雷＝刀光明滅＋刀頭電閃＋跳躍火花＋命中電擊、長槍各屬性沿槍芒效果＋音爆環電弧；薙刀＝圓舞身後半圈畫到人物後面、收尾重擊的擊退與炸裂移到第二刀大橫掃
  * 舊版    : r3.518.0  (2026-12-08)　薙刀普攻接上（大橫掃／逆袈裟上撩／全周圓舞雙環反轉，前兩段隨機不重複；收尾躍起下劈＋大橫掃十字；全段沉重加速）；風屬性改綠色＋風切線＋尾端氣渦
  * 舊版    : r3.517.1  (2026-12-06)　修正刀頭放射條紋（網格橫向細分）
@@ -25,7 +26,7 @@
     const wid = () => G.WPN.curId(), isKat = () => !!WPN[wid()], normAct = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.norm); };
     const heavyOf = n => /finish|fin/.test(n || '') || (wid() === 'nodachi' && n === 'normal_3');
     /* ---------- 圖 ---------- */
-    const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas', 'yr_beam', 'yr_ring', 'yr_tip', 'yr_pierce', 'ng_B1', 'ng_B3', 'ng_D1', 'ng_D2', 'ng_E2', 'ng_E3', 'ng_B2', 'ink_atlas'], IM = {}; let nOK = 0;
+    const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas', 'yr_beam', 'yr_ring', 'yr_tip', 'yr_pierce', 'ng_B1', 'ng_B3', 'ng_D1', 'ng_D2', 'ng_E2', 'ng_E3', 'ng_B2', 'ink_atlas', 'ym_A1', 'ym_A2', 'ym_B1', 'ym_B2', 'ym_B3', 'ym_C1', 'ym_C2', 'ym_C3', 'ym_D1', 'ym_D2', 'ym_D3', 'ym_E1', 'ym_E2', 'ym_E3', 'tp_A1', 'tp_A2', 'tp_A3', 'tp_B1', 'tp_B2', 'tp_B3', 'tp_C1', 'tp_C2', 'tp_C3', 'tp_D1', 'tp_D2', 'tp_D3', 'tp_E1', 'tp_E2', 'tp_E3'], IM = {}; let nOK = 0;
     for (const n of IMN) { const im = new Image(); im.onload = () => { IM[n] = im; nOK++; if (gl && nOK === IMN.length) try { texInit(); } catch (e) { console.warn('slashfx tex', e); dead = 1; } }; im.src = 'a/p/sx_' + n + '.png'; }
     /* ---------- 屬性 ---------- */
     const RAMP = {
@@ -202,6 +203,8 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         p.t += dms; const E = EL[p.el] || {}; if (E.swirl && !p.inkD) { const c = Math.cos(E.swirl * k), s = Math.sin(E.swirl * k), vx = p.vx; p.vx = vx * c - p.vy * s; p.vy = vx * s + p.vy * c; }
         if (E.zap && !p.inkD && Math.random() < 0.3) { p.x += rnd(-6, 6) * p.U; p.y += rnd(-6, 6) * p.U; }
         p.x += p.vx * k; p.y += p.vy * k; p.vy += p.g * p.U * k; p.vx *= Math.pow(E.swirl && !p.inkD ? 0.985 : 0.95, k); p.rot += p.vr * k; if (E.bounce && p.gy !== undefined && p.y > p.gy && p.vy > 0) { p.y = p.gy; p.vy *= -0.35; p.vx *= 0.6; } }
+      { const VP = G.VX && G.VX.P; if (VP) for (const p of VP) if (p.sxr && !p.dead && Math.random() < 0.6) rTrail(p); }
+      for (const T of TMR) T.t -= dms; for (const T of TMR.filter(T => T.t <= 0)) T.fn(); TMR = TMR.filter(T => T.t > 0); if (PSTOP) { G.hitstop = Math.max(G.hitstop || 0, PSTOP); PSTOP = 0; }
       inkStep(dms); for (const o of SL) if (o.kbH && !o.kbH.done) { const e = o.kbH.e; if (e && e.kb && Math.abs(e.kb) > Math.abs(o.kbH.kb)) o.kbH.kb = e.kb; if (e) e.kb = 0; }   /* 薙刀收尾：擊退壓到第二刀才放 */
       PT = PT.filter(p => p.t < p.life); for (const o of IMP) o.t += dms; IMP = IMP.filter(o => o.t < o.life); }
     /* 刀光沿途：刀勢甩飛＋刀光帶內碎屑＋刀尖掃地噴濺＋冰寒霧／火黑煙 */
@@ -372,11 +375,82 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       elHit(el, bx, by, U, burst); if (burst) elSlam(el, e.x, e.y, U);
       const W = WPN.yari, si = Math.min(3, m.si); G.hitstop = Math.max(G.hitstop || 0, W.stop[si]); if (W.shake[si]) SC.shake = Math.max(SC.shake || 0, W.shake[si]);
       ensureDrv(); return true; }
+
+    /* ---------- 和弓／鐵砲普攻（試看頁 v33，Gemini 三連擊）：底層墨＋上層亮芯；屬性勾玉共鳴＝換箭種／彈種 ---------- */
+    const RNG = { yumi: 1, teppo: 1 }, isRng = () => !!RNG[wid()], rSeg = n => n === 'normal_1' ? 0 : n === 'normal_2' ? 1 : 2;
+    const coreC = el => el === 'none' ? '#fff6dc' : rampAt(el, 0.3), glowC = el => el === 'none' ? '#ffe2a0' : rampAt(el, 0.55);
+    let TMR = [], PSTOP = 0, NOIMP = null; const pY = p => p.y - (p.z !== undefined ? p.z : p.h || 0) - (p.arc || 0);
+    function RS(img, x, y, U, f, el, o) { const r = Object.assign({ k: 'rs', img, x, y, t: 0, rot: 0, s: 0.5, life: 200, U, el, fx: f }, o); if (r.mode !== 'source-over' && r.ink === undefined) r.ink = 0.45; IMP.push(r); ensureDrv(); }
+    const mzl = () => G.WPN.muzzle && G.WPN.muzzle(), uAt = y => KY(y) * 0.9 / 230;
+    function rCharge(A) { const H = G.H, f = H.face || 1, U = uAt(H.y), el = curEl(), si = rSeg(A.name), m = mzl() || [H.x + f * 80 * U, H.y - 160 * U];
+      if (wid() === 'yumi') { const big = si === 2; RS('ym_A1', m[0] - f * 10 * U, m[1], U, f, el, { life: big ? 300 : 170, s: big ? 0.45 : 0.28, grow: -0.6, spin: -0.012, col: big ? glowC(el) : '#ffffff', a: 0.7, fi: 0.3 });   /* 聚氣氣旋 */
+        if (big) RS('ym_C2', m[0], m[1], U, f, el, { t: -120, life: 220, s: 0.32, sx0: 0.4, sx1: 1.3, rot: PI / 2, col: '#ffffff', a: 0.7 }); }
+      else RS('tp_A1', m[0] - f * 60 * U, m[1] + 6 * U, U, f, el, { t: -100, life: 90, s: 0.18, col: '#ffe9b0', a: 1 }); }   /* 火門點火 */
+    function rFireFx(A, ps) { const H = G.H, f = H.face || 1, U = uAt(H.y), el = curEl(), si = rSeg(A.name), m = mzl() || [H.x + f * 80 * U, H.y - 160 * U], X = (dx) => m[0] + f * dx * U;
+      if (wid() === 'yumi') { RS('ym_C2', X(6), m[1], U, f, el, { life: si === 2 ? 260 : 150, s: si === 2 ? 0.34 : 0.18, sx0: 0.5, sx1: si === 2 ? 1.6 : 1.1, rot: PI / 2, mode: 'source-over', col: '#ffffff', a: 0.75 });   /* 弓弦音爆環 */
+        if (si === 2) { RS('ym_E1', H.x + f * 10 * U, H.y + 2 * U, U, f, el, { life: 380, s: 0.5, sx0: 0.6, sx1: 1.3, sy: 0.6, col: '#ffffff', a: 0.6 }); SC.shake = Math.max(SC.shake || 0, 2); } }   /* 腳下微型衝擊環 */
+      else { RS('tp_A2', X(30), m[1] - 4 * U, U, f, el, { life: si === 2 ? 900 : 600, s: si === 2 ? 0.42 : 0.26, grow: 0.7, rise: 18, mode: 'source-over', col: '#5a5550', a: 0.55, fi: 0.15 });   /* 團狀硝煙（壓暗） */
+        RS('tp_A3', X(34), m[1], U, f, el, { life: 160, s: si === 2 ? 0.36 : 0.22, sx0: 0.5, sx1: 1.25, ax: 0.65, col: '#ffffff', a: 0.8 });   /* 槍口氣壓環 */
+        RS('tp_E2', H.x - f * 70 * U, H.y - 10 * U, U, f, el, { life: 600, s: si === 2 ? 0.55 : 0.35, grow: 0.5, sy: 0.7, fl: 1, mode: 'source-over', col: '#a89878', a: 0.6, rise: 6 });   /* 後座塵浪 */
+        if (si === 0) { RS('tp_B1', X(6), m[1], U, f, el, { life: 60, s: 0.32, col: '#ffffff', a: 1, fi: 0.01 }); RS('tp_B1', X(6), m[1], U, f, el, { life: 90, s: 0.5, col: glowC(el), a: 0.6, fi: 0.01 }); }   /* 十字槍口閃光 */
+        else if (si === 1) { for (const [dl, dy] of [[0, -6], [85, 6]]) RS('tp_C2', X(18), m[1] + dy * U, U, f, el, { t: -dl, life: 90, s: 0.3, ax: 0.1, col: '#fff0c8', a: 1, fi: 0.01 }); }   /* 雙連發鋸齒爆焰 */
+        else { RS('tp_D1', X(10), m[1], U, f, el, { life: 110, s: 0.24, col: '#ffffff', a: 0.75, fi: 0.01 }); RS('tp_D1', X(10), m[1], U, f, el, { life: 150, s: 0.4, col: glowC(el), a: 0.5, fi: 0.01 });   /* 巨型槍口星芒 */
+          RS('tp_D2', X(8), m[1], U, f, el, { life: 420, s: 0.55, sx0: 0.4, sx1: 1.2, ax: 0, col: glowC(el), a: 0.6, ink: 0.4, fp: 1.6 }); RS('tp_E1', X(90), m[1] + 10 * U, U, f, el, { t: -220, life: 1400, s: 0.55, grow: 0.5, rise: 14, mode: 'source-over', col: '#4a4642', a: 0.5, fi: 0.2 });
+          PSTOP = Math.max(PSTOP, 5); SC.shake = Math.max(SC.shake || 0, 5); } }
+      for (const p of ps) { p.sxr = { rng: wid(), si, el, x0: p.x, U, f }; } }
+    function hookHits(p) { const a = []; a.push = function (e) { Array.prototype.push.call(this, e); try { rHit(e, p); } catch (err) { console.warn('slashfx rhit', err); } return this.length; }; p.hits = a; }   /* 飛行物命中即觸發新命中效果（不論之後是否消失） */
+    /* 命中：小／中／大三級；大＝敵人背後貫穿噴射錐＋散落火花＋碎石 */
+    function rHit(e, p) { const R = p.sxr, U = R.U, f = R.f, el = R.el, yumi = R.rng === 'yumi', big = R.si === 2, mid = R.si === 1, x = p.x, y = pY(p), E = EFX[el];
+      if (yumi) { if (big) { RS('ym_C3', x, y, U, f, el, { life: 280, s: 0.48, col: glowC(el), a: 0.75, fi: 0.04 }); RS('ym_C3', x, y, U, f, el, { life: 220, s: 0.3, col: '#ffffff', a: 0.7, fi: 0.04 });
+          RS('ym_D2', x + f * 30 * U, y, U, f, el, { t: -20, life: 380, s: 0.6, sx0: 0.5, sx1: 1.2, ax: 0, mode: 'source-over', col: 'INK', a: 0.85 }); RS('ym_D3', x + f * 60 * U, y, U, f, el, { life: 700, s: 0.45, grow: 0.6, col: glowC(el), a: 0.6 });
+          RS('ym_E3', x + f * 20 * U, e.y - 30 * U, U, f, el, { t: -60, life: 600, s: 0.4, grow: 0.4, mode: 'source-over', col: '#4a3e30', a: 0.8 }); PSTOP = Math.max(PSTOP, 5); SC.shake = Math.max(SC.shake || 0, 4); }
+        else if (mid) { RS('ym_C3', x, y, U, f, el, { life: 220, s: 0.42, col: '#ffffff', a: 0.95 }); for (let j = 0; j < 6; j++) sprP(el === 'none' ? 'fire' : el, 'fire_ember', x, y, f * rnd(-3, 5) * U, rnd(-4, 1) * U, U, { big: rnd(0.2, 0.35), g: 0.2, life: rnd(260, 420) }); PSTOP = Math.max(PSTOP, 2); }
+        else { RS('ym_B3', x, y, U, f, el, { life: 160, s: 0.45, rot: rnd(0, PI), col: '#ffffff', a: 1 }); PSTOP = Math.max(PSTOP, 2); } }
+      else { if (big) { RS('tp_D1', x, y, U, f, el, { life: 180, s: 0.26, col: glowC(el), a: 0.75, fi: 0.02 }); RS('tp_D3', x + f * 30 * U, y, U, f, el, { t: -10, life: 420, s: 0.65, sx0: 0.5, sx1: 1.2, ax: 0, mode: 'source-over', col: 'INK', a: 0.9 }); RS('tp_D3', x + f * 30 * U, y, U, f, el, { t: -10, life: 300, s: 0.6, sx0: 0.5, sx1: 1.15, ax: 0, col: glowC(el), a: 0.6 });   /* 破甲貫穿噴射錐 */
+          RS('tp_E3', x + f * 10 * U, e.y - 30 * U, U, f, el, { t: -40, life: 560, s: 0.4, grow: 0.4, mode: 'source-over', col: '#3a3028', a: 0.85 }); G.KF.use('ember', () => G.KF.rocks(e.x, e.y, 4, 0.9)); SC.shake = Math.max(SC.shake || 0, 4); }
+        else { RS('tp_B3', x, y, U, f, el, { life: 150, s: mid ? 0.36 : 0.3, rot: rnd(0, PI), col: '#ffffff', a: 1 }); if (Math.random() < 0.35) RS('tp_E3', x, e.y - 20 * U, U, f, el, { life: 380, s: 0.22, mode: 'source-over', col: '#3a3028', a: 0.7 }); PSTOP = Math.max(PSTOP, mid ? 2 : 2); } }
+      if (el !== 'none' && E) { elHit(el, x, y, U, big); for (let j = 0; j < (big ? 14 : 6); j++) { const a = (f > 0 ? 0 : PI) + rnd(-0.8, 0.8), sp = rnd(3, big ? 10 : 7) * U; sprP(el, E.hit[j % E.hit.length], x, y, Math.cos(a) * sp, Math.sin(a) * sp - rnd(0.5, 2) * U, U, { big: rnd(0.7, 1.2), gy: e.y }); } }
+      ensureDrv(); }
+    /* 飛行中：沿途屬性粒子、鐵砲連發的餘燼與墨點、和弓連珠的殘影 */
+    function rTrail(p) { const R = p.sxr, U = R.U, f = R.f, el = R.el, x = p.x, y = pY(p);
+      if (R.rng === 'teppo' && R.si === 1) { if (Math.random() < 0.5) { const fl = Math.random() < 0.6, L = INK_R[fl ? 'fleck' : 'drop'], r = L[Math.floor(Math.random() * L.length)]; inkPush({ r, x: x - f * rnd(10, 60) * U, y: y + rnd(-6, 6) * U, vx: rnd(-1, 1) * U, vy: rnd(-1.5, 1.5) * U, fl, s: rnd(5, 10) / Math.max(r[2], r[3]) * U, t: 0, life: rnd(150, 300), el, U }); }
+        if (Math.random() < 0.35) sprP(el === 'none' ? 'fire' : el, 'fire_ember', x - f * rnd(0, 40) * U, y, rnd(-1, 1) * U, rnd(-1.5, 0.5) * U, U, { big: rnd(0.25, 0.45), life: rnd(160, 260) }); }
+      if (R.rng === 'yumi' && R.sub && Math.random() < 0.6) RS('ym_D1', x - f * 60 * U, y, U, f, el, { life: 140, s: 0.3, sx0: 1, sx1: 0.4, sy: 0.35, ax: 0.6, col: '#ffffff', a: 0.55 });
+      if (el !== 'none' && Math.random() < 0.5) { const E = EFX[el]; if (E && E.spray.length) sprP(el, E.spray[Math.floor(Math.random() * E.spray.length)], x - f * rnd(0, 50) * U, y + rnd(-5, 5) * U, -f * rnd(1, 3) * U, rnd(-1, 1) * U, U, { big: rnd(0.3, 0.55), life: rnd(160, 300) }); } }
+    /* 箭氣／彈道：底層墨＋屬性外暈＋亮芯；和弓箭頭套破風尖錐 */
+    function drawShot(p, c) { const R = p.sxr, U = R.U, f = Math.sign(p.vx) || R.f, el = R.el, yumi = R.rng === 'yumi', big = R.si === 2, mid = R.si === 1, x = p.x, y = pY(p);
+      const L = Math.min(Math.abs(x - R.x0), (yumi ? (big ? 680 : mid ? 480 : 420) : (big ? 420 : 300)) * U), img = yumi ? (big || mid ? 'ym_C1' : 'ym_B1') : (mid ? 'tp_C1' : 'tp_B2'), im0 = IM[img]; if (!im0 || L < 4) return;
+      const th = (yumi ? (big ? 44 : mid ? 30 : 20) : (big ? 38 : mid ? 24 : 12)) * U;
+      c.save(); c.translate(x, y); c.scale(f, 1);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.55; c.drawImage(tint(im0, img, EL[el].ink), -L * 1.03, -th * 0.62, L * 1.06, th * 1.24);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; c.drawImage(tint(im0, img, glowC(el)), -L, -th * 0.55, L, th * 1.1); c.globalAlpha = 1; c.drawImage(tint(im0, img, coreC(el)), -L * 0.9, -th * 0.3, L * 0.9, th * 0.6);
+      if (yumi) { const cn = IM.ym_B2, tt = clk() * MS, cs = (big ? 0.55 : mid ? 0.42 : 0.34) * (0.92 + 0.08 * Math.sin(tt * 0.08)) * U; c.scale(-1, 1); c.rotate(Math.sin(tt * 0.05) * 0.06);
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.5; c.drawImage(tint(cn, 'ym_B2', EL[el].ink), -cn.width * cs * 0.17, -cn.height * cs * 0.53, cn.width * cs * 1.04, cn.height * cs * 1.06);
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.95; c.drawImage(tint(cn, 'ym_B2', coreC(el)), -cn.width * cs * 0.15, -cn.height * cs / 2, cn.width * cs, cn.height * cs); }
+      c.restore(); }
+    const kp0 = G.KF.pierce; if (kp0) G.KF.pierce = function () { if (isRng() && normAct() && ready()) return; return kp0.apply(this, arguments); };   /* 和弓普攻：舊的金光貫穿改由新命中效果取代 */
+    /* 普攻時間軸（85 MV2.N）改寫：照 Gemini——和弓第 2 段三箭（傷害 0.5／0.25／0.25，間隔 4 格），鐵砲第 2 段雙發（各 0.6，間隔 5 格）、第 3 段單發貫穿整排 */
+    const atF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e ? e.at : 8; }, dmF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e && e.damage ? e.damage / 16 : 1; };
+    function rShot(c, kind, o, si, dz, sub) { const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2) => { if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
+      if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
+    const RT = {
+      yumi: [
+        { run(c, t) { const f = atF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) { rFireFx(c.a, []); rShot(c, 'arrow', { m: dmF(c), spd: 0.45, range: 9, lv: 'mid' }, 0); } } },
+        { run(c, t) { const f = atF(c), m = dmF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) rFireFx(c.a, []); if (t === f) rShot(c, 'arrow', { m: m * 0.5, spd: 0.45, range: 9, lv: 'mid' }, 1); if (t === f + 4) rShot(c, 'arrow', { m: m * 0.25, spd: 0.47, range: 9, lv: 'light' }, 1, 14, 1); if (t === f + 8) rShot(c, 'arrow', { m: m * 0.25, spd: 0.47, range: 9, lv: 'light' }, 1, -12, 1); } },
+        { run(c, t) { const f = atF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) { rFireFx(c.a, []); rShot(c, 'bigarrow', { m: dmF(c), spd: 0.6, range: 11, pierce: 3, lv: 'heavy', kb: 0.8 }, 2); } } } ],
+      teppo: [
+        { run(c, t) { const f = atF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) { rFireFx(c.a, []); rShot(c, 'bullet', { m: dmF(c), spd: 0.75, range: 8, lv: 'mid', kb: 0.3 }, 0); } if (t > f && t < f + 5) c.move(-0.03, 0); } },
+        { run(c, t) { const f = atF(c), m = dmF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) rFireFx(c.a, []); if (t === f) rShot(c, 'bullet', { m: m * 0.6, spd: 0.75, range: 8, lv: 'mid', kb: 0.2 }, 1); if (t === f + 5) rShot(c, 'bullet', { m: m * 0.6, spd: 0.75, range: 8, lv: 'mid', kb: 0.2 }, 1, 12, 1); if (t > f && t < f + 8) c.move(-0.03, 0); } },
+        { run(c, t) { const f = atF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) { rFireFx(c.a, []); rShot(c, 'bullet', { m: dmF(c), spd: 0.8, range: 9, pierce: 9, lv: 'heavy', kb: 0.6 }, 2); } if (t > f && t < f + 7) c.move(-0.06, 0); } } ] };
+    const rtSwap = A => { if (!A || !A.mvx || !A.mvx.norm || A.mvx._sx || !isRng() || !ready()) return; const w = wid(), C = G.WPN.cur && G.WPN.cur(), i = C && C.combo ? C.combo.indexOf(A.name) : -1, d = RT[w] && RT[w][i]; if (!d) return; A.mvx._sx = 1;
+      const r0 = d.run, o0 = A.mvx.def; A.mvx.def = Object.assign({}, o0, { run(c, t) { try { return r0(c, t); } catch (e) { console.warn('slashfx rt', e && e.message); return o0 && o0.run && o0.run(c, t); } } }); };   /* 普攻一開始就把時間軸換成新版（圖沒載好就不換） */
+    const vi0 = G.VX && G.VX.impact; if (vi0) G.VX.impact = function (e) { if (NOIMP && e === NOIMP) { NOIMP = null; return; } return vi0.apply(this, arguments); };   /* 新命中效果已畫，舊的受擊碎光不重畫 */
     /* ---------- 繪製 ---------- */
     function draw(ctx) { const now = G.KF.now ? G.KF.now() * MS : 0;
       for (const o of IMP) if (o.k === 'patch' && o.t >= 0) drawImp(ctx, o);
       for (const o of SL) if (o.t >= 0 && o.t < o.d.life) { try { drawSlash(ctx, o, o.t); } catch (e) { console.warn('slashfx draw', e); dead = 1; } if (o.el === 'thunder') drawZap(ctx, o); }
       for (const o of TH) yDraw(ctx, o);
+      const VP = G.VX && G.VX.P; if (VP) for (const p of VP) if (p.sxr && !p.dead) { try { drawShot(p, ctx); } catch (e) { console.warn('slashfx shot', e); } }
       inkDraw(ctx); drawPT(ctx); for (const o of IMP) if (o.k !== 'patch' && o.t >= 0) drawImp(ctx, o); }
     function drawPT(ctx) { const atl = IM.el_atlas; for (const p of PT) { if (p.inkD) { const q = p.t / p.life, ik = EL[p.el].ink; ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - q * q;
           if (p.inkD === 2) { const D = IM.fx_debris, cw = D.width / 4, ch = D.height / 2, r = rnd(4, 9) * 0 + (p.r * 2.4 + 3) * p.U; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.drawImage(tint(D, 'fx_debris', ik), (p.deb % 4) * cw, Math.floor(p.deb / 4) * ch, cw, ch, -r * 2, -r * 2, r * 4, r * 4); }
@@ -425,6 +499,11 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         const sp = []; for (let j = 0; j < 16; j++) { const an = o.rot + (j / 16) * TAU + (R2() - 0.5) * 0.3, ln = (j % 2 ? 0.45 : 1) * (40 + R2() * 70) * s * pop * (Math.abs(Math.cos(an - o.rot)) * 0.6 + 0.5), w = (4 + R2() * 6) * s; sp.push([an, ln, w]); }
         const pass = (col, k, mode, al) => { ctx.globalCompositeOperation = mode; ctx.globalAlpha = A * al; ctx.fillStyle = col; for (const [an, ln, w] of sp) { const cx = Math.cos(an), cy = Math.sin(an); ctx.beginPath(); ctx.moveTo(-cy * w * k, cx * w * k); ctx.lineTo(cx * ln * k, cy * ln * k); ctx.lineTo(cy * w * k, -cx * w * k); ctx.closePath(); ctx.fill(); } };
         pass('#162a38', 1.12, 'source-over', 0.55); pass('#9fdcff', 1, 'source-over', 0.95); pass('#ffffff', 0.72, 'lighter', 1); }
+      else if (o.k === 'rs') { const im0 = IM[o.img]; if (!im0) { ctx.restore(); return; } const col = o.col === 'INK' ? EL[o.el].ink : o.col || rampAt(o.el, 0.25), im = tint(im0, o.img, col), e = eo3(Math.min(1, q / 0.25)), fi = o.fi || 0.08;   /* 遠程元件：錨點 ax（0 左端、1 右端）、面向 fx */
+        const sx = o.s * U * (o.sx0 !== undefined ? o.sx0 + (o.sx1 - o.sx0) * e : 1) * (1 + (o.grow || 0) * q), sy = o.s * U * (o.sy || 1) * (1 + (o.grow || 0) * q), A = (o.a || 1) * (q < fi ? q / fi : 1 - Math.pow((q - fi) / (1 - fi), o.fp || 1)), w = im.width * sx, h = im.height * sy, ax = o.ax === undefined ? 0.5 : o.ax;
+        ctx.translate(0, -(o.rise || 0) * q * U); if (o.fx) ctx.scale(o.fx, 1); ctx.rotate(o.rot + (o.spin || 0) * o.t); if (o.fl) ctx.scale(-1, 1);
+        if (o.ink) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A * o.ink; ctx.drawImage(tint(im0, o.img, EL[o.el].ink), -w * ax - w * 0.03, -h * 0.58, w * 1.06, h * 1.16); }
+        ctx.globalCompositeOperation = o.mode || 'lighter'; ctx.globalAlpha = A; ctx.drawImage(im, -w * ax, -h / 2, w, h); }
       else if (o.k === 'wring') { ctx.globalCompositeOperation = 'source-over'; ctx.scale(1, 0.26); const r = o.r * U * (0.3 + eo3(q) * 0.9), A = (1 - q) * 0.75; ctx.lineWidth = (3 * (1 - q) + 1) * U;   /* 水／冰：貼地同心波紋 */
         ctx.globalAlpha = A * 0.6; ctx.strokeStyle = EL.water.ink; ctx.beginPath(); ctx.arc(0, 0, r + 2 * U, 0, TAU); ctx.stroke(); ctx.globalAlpha = A; ctx.strokeStyle = o.ice ? '#f2fbff' : '#bfe8ff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.globalAlpha = A * 0.6; ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0, TAU); ctx.stroke(); }
       else if (o.k === 'gzap') { if (!o.P || Math.random() < 0.5) { o.P = []; for (let j = 0; j < o.n; j++) { const an = j / o.n * TAU + rnd(-0.3, 0.3), L = rnd(90, 170) * U, pts = []; for (let k = 0; k <= 5; k++) pts.push([Math.cos(an) * L * k / 5, Math.sin(an) * L * k / 5 * 0.28]); o.P.push(zapPath(pts, 7 * U)); } }   /* 雷：落點放射狀地面電弧 */
@@ -447,10 +526,11 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     let cur = null, pend = null, lastAct = null, LHE = null;
     function spawn(heavy, x, y, f, name) { const d = pick(heavy, yIdx(name)), S = { x, y, f, u: KY(y) * 0.9 / 230 }, sl = { d, S, el: curEl(), t: 0, si: name === 'normal_2' ? 1 : 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? (d.heavy ? 14 : 9) : 0; SL.push(sl); cur = sl; ensureDrv(); return sl; }
     const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { const H = G.H, A = H.act;
-        if (A !== lastAct) { lastAct = A; pend = null; if (A && A.kind === 'atk' && isKat() && normAct() && ready() && A.ev && A.ev.length) { if (wid() === 'yari') { const ym = yPick(yIdx(A.name)); pend = { A, ym, y: 1, lead: yLead(ym), hitMs: A.ev[0].at * TKMS }; } else { const heavy = heavyOf(A.name), d0 = pick(heavy, yIdx(A.name)), hitMs = A.ev[0].at * TKMS; if (d0.D * d0.hq > hitMs - 10) d0.D = Math.max(60, (hitMs - 10) / d0.hq);   /* 前搖不夠長就把這一刀壓快一點，刀光仍在命中時剛好掃到 */
+        rtSwap(A);
+        if (A !== lastAct) { lastAct = A; pend = null; if (A && A.kind === 'atk' && (isKat() || isRng()) && normAct() && ready() && A.ev && A.ev.length) { if (isRng()) pend = null; else if (wid() === 'yari') { const ym = yPick(yIdx(A.name)); pend = { A, ym, y: 1, lead: yLead(ym), hitMs: A.ev[0].at * TKMS }; } else { const heavy = heavyOf(A.name), d0 = pick(heavy, yIdx(A.name)), hitMs = A.ev[0].at * TKMS; if (d0.D * d0.hq > hitMs - 10) d0.D = Math.max(60, (hitMs - 10) / d0.hq);   /* 前搖不夠長就把這一刀壓快一點，刀光仍在命中時剛好掃到 */
             pend = { A, d0, heavy, hitMs, lead: d0.D * d0.hq }; } } }
         if (pend && pend.A === A && !pend.done) { const el = H.t * TKMS - (pend.hitMs - pend.lead);
-          if (el >= 0) { pend.done = 1; if (pend.y) { const o = ySpawn(pend.ym, H.x, H.y, H.face || 1); o.t = Math.min(el, pend.lead); for (const s2 of SL) if (s2.S === o.S) s2.t += o.t; } else { const d = pend.d0, sl = spawn(pend.heavy, H.x, H.y, H.face || 1, A.name); sl.d = d; sl.t = Math.min(el, pend.lead); } } } } catch (e) { console.warn('slashfx step', e); } return r; };
+          if (el >= 0) { pend.done = 1; if (pend.rg) { rCharge(A); ensureDrv(); } else if (pend.y) { const o = ySpawn(pend.ym, H.x, H.y, H.face || 1); o.t = Math.min(el, pend.lead); for (const s2 of SL) if (s2.S === o.S) s2.t += o.t; } else { const d = pend.d0, sl = spawn(pend.heavy, H.x, H.y, H.face || 1, A.name); sl.d = d; sl.t = Math.min(el, pend.lead); } } } } catch (e) { console.warn('slashfx step', e); } return r; };
     const sm0 = G.WFX.smear; G.WFX.smear = function (o) {
       if (!isKat() || wid() === 'yari' || !normAct() || !ready()) return sm0.apply(this, arguments);
       try { const A = G.H.act; if (pend && pend.A === A && pend.done) return {};
