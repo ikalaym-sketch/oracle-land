@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.519.0  (2026-12-08)　試看頁定案全部接上：火／水／風刀光外緣跟著揮動方向、每刀隨機墨帶、墨點圖集甩墨（限量）、冰＝軌跡結冰後碎裂＋寒霧、雷＝刀光明滅＋刀頭電閃＋跳躍火花＋命中電擊、長槍各屬性沿槍芒效果＋音爆環電弧；薙刀＝圓舞身後半圈畫到人物後面、收尾重擊的擊退與炸裂移到第二刀大橫掃
+ * Version : r3.519.1  (2026-12-08)　預設無屬性（白金刀光、純墨），身上屬性勾玉 4 顆共鳴才換成該屬性特效
+ * 舊版    : r3.519.0  (2026-12-08)　試看頁定案全部接上：火／水／風刀光外緣跟著揮動方向、每刀隨機墨帶、墨點圖集甩墨（限量）、冰＝軌跡結冰後碎裂＋寒霧、雷＝刀光明滅＋刀頭電閃＋跳躍火花＋命中電擊、長槍各屬性沿槍芒效果＋音爆環電弧；薙刀＝圓舞身後半圈畫到人物後面、收尾重擊的擊退與炸裂移到第二刀大橫掃
  * 舊版    : r3.518.0  (2026-12-08)　薙刀普攻接上（大橫掃／逆袈裟上撩／全周圓舞雙環反轉，前兩段隨機不重複；收尾躍起下劈＋大橫掃十字；全段沉重加速）；風屬性改綠色＋風切線＋尾端氣渦
  * 舊版    : r3.517.1  (2026-12-06)　修正刀頭放射條紋（網格橫向細分）
  * 舊版    : r3.517.0  (2026-12-08)　長槍普攻接上（直刺／上挑／下壓洗牌＋螺旋貫穿重擊；光束、氣壓環、程式螺旋、背後貫穿噴發）；風＝落葉跟著軌跡捲起；冰＝減噴發、寒霧、結霜
@@ -32,11 +33,12 @@
       water: [[0, '#ffffff'], [.14, '#e4fcff'], [.38, '#62d6ff'], [.68, '#1d6fe0'], [1, '#0b2a7a']],
       thunder: [[0, '#ffffff'], [.2, '#f6f3ff'], [.45, '#ddd6f2'], [.7, '#9a8fc4'], [.88, '#4a3f70'], [1, '#1e1035']],
       wind: [[0, '#f4fff0'], [.15, '#d8f8cf'], [.4, '#a6ee9c'], [.65, '#4ccf62'], [.85, '#1f8a3a'], [1, '#15331b']],
-      ice: [[0, '#ffffff'], [.13, '#e8f7ff'], [.32, '#9fdcff'], [.56, '#4fb3f0'], [.8, '#2a6a9a'], [1, '#162a38']] };
-    const EL = { fire: { ink: '#1a0d08', g: -0.03, up: 0.8 }, water: { ink: '#13384a', g: 0.28, up: -1 }, thunder: { ink: '#1e1035', g: 0, up: 0, zap: 1 },
+      ice: [[0, '#ffffff'], [.13, '#e8f7ff'], [.32, '#9fdcff'], [.56, '#4fb3f0'], [.8, '#2a6a9a'], [1, '#162a38']],
+      none: [[0, '#ffffff'], [.3, '#fffbe8'], [.65, '#ffe6a0'], [1, '#b8913c']] };   /* 無屬性：白金刀光、純墨 */
+    const EL = { none: { ink: '#111111', g: 0.04, up: 0 }, fire: { ink: '#1a0d08', g: -0.03, up: 0.8 }, water: { ink: '#13384a', g: 0.28, up: -1 }, thunder: { ink: '#1e1035', g: 0, up: 0, zap: 1 },
       wind: { ink: '#15331b', g: -0.015, up: 0.3, swirl: 0.09 }, ice: { ink: '#162a38', g: 0.36, up: -0.5, bounce: 1 } };
     const ELK = ['fire', 'thunder', 'ice', 'wind', 'water'];
-    const curEl = () => { const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return (WPN[wid()] || {}).el || 'water'; };
+    const curEl = () => { const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return 'none'; };   /* 預設無屬性；身上屬性勾玉 4 顆共鳴（wel_）才換成該屬性 */
     const rampAt = (el, q) => { const r = RAMP[el]; for (let i = 1; i < r.length; i++) if (q <= r[i][0]) return r[i][1]; return r[r.length - 1][1]; };
     const hex3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
     /* ---------- 軌跡庫（試看頁的數值，單位＝試看頁像素，主角身高≈230；y 向下、以腳底為原點） ---------- */
@@ -169,7 +171,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       gl.disable(gl.SCISSOR_TEST); }
     /* ---------- 粒子（圖集）＋命中模組，一個驅動統一更新／繪製 ---------- */
     const ATL_R = {"water_splash":[[0,0,173,195],[602,0,228,180]],"wind_swirl":[[175,0,220,193],[397,0,203,192]],"fire_smoke":[[832,0,140,166],[0,197,220,177],[562,374,184,214]],"wind_gust":[[222,197,220,153],[444,197,140,153]],"fire_flame":[[586,197,82,153],[670,197,85,153],[757,197,113,153]],"fire_ember":[[872,197,149,153],[0,376,59,151],[61,376,62,151],[125,376,128,150]],"water_drop":[[0,529,93,148],[95,529,94,148]],"ice_shard":[[255,376,140,152],[397,376,153,147],[749,376,132,140],[883,376,140,140],[191,529,140,137],[333,529,140,137],[475,529,140,137]],"wind_leaf":[[617,590,140,135],[759,590,140,135],[0,679,140,135],[142,679,140,135]],"thunder_bolt":[[284,679,138,140],[424,679,140,140],[566,727,140,140],[708,727,140,140]],"thunder_spark":[[850,727,140,140]],"thunder_burst":[[0,816,140,69]],"wind_dust":[[142,821,140,64]],"ice_snow":[[284,821,140,64],[426,869,140,16]],"water_swirl":[[850,869,140,16]]};
-    const EFX = { fire: { spray: ['fire_ember', 'fire_ember', 'fire_flame'], hit: ['fire_flame', 'fire_ember', 'fire_ember'], big: 'fire_flame', patch: '#2a120a', mist: 'fire_smoke' },
+    const EFX = { none: { spray: [], hit: [] }, fire: { spray: ['fire_ember', 'fire_ember', 'fire_flame'], hit: ['fire_flame', 'fire_ember', 'fire_ember'], big: 'fire_flame', patch: '#2a120a', mist: 'fire_smoke' },
       water: { spray: ['water_drop', 'water_drop', 'water_splash'], hit: ['water_drop', 'water_splash', 'water_drop'], big: 'water_splash', ring: 'water_swirl', patch: '#4aa3e6' },
       ice: { spray: ['ice_shard', 'ice_shard', 'ice_snow'], hit: ['ice_shard', 'ice_shard', 'ice_shard', 'ice_snow'], crys: 1, patch: '#e8f7ff', mist: 'fire_smoke' },
       wind: { carry: 1, spray: ['wind_dust'], hit: ['wind_dust', 'wind_dust'], big: 'wind_swirl', gust: 'wind_gust', patch: '#a08c68' },
@@ -210,7 +212,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         if (Math.random() < 0.5) { const aa = h - sg * rnd(0, 0.5), p0 = slP(S, d.c, aa, Rof(d, aa) - d.bw * rnd(0, 0.6)); sprP('ice', 'ice_snow', p0[0], p0[1], rnd(-0.3, 0.3) * U, rnd(0, 0.4) * U, U, { big: 0.5, life: rnd(400, 700) }); } }
       if (q < 1) { const p0 = slP(S, d.c, h, Rof(d, h) - d.bw * rnd(0, 0.7)), p1 = slP(S, d.c, h + sg * 0.05, Rof(d, h)), cc = slP(S, d.c, 0, 0), tx = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.hypot(tx, ty) || 1, ox = p0[0] - cc[0], oy = p0[1] - cc[1], ol = Math.hypot(ox, oy) || 1;
         for (let j = 0; j < (d.heavy ? 2 : 1); j++) if (Math.random() < 0.7) { const sp = rnd(4, d.heavy ? 10 : 8) * U, so = rnd(0.5, 3) * U; sprP(o.el, E.spray[Math.floor(Math.random() * E.spray.length)], p0[0], p0[1], tx / tl * sp + ox / ol * so, ty / tl * sp + oy / ol * so, U, { gy: S.y }); }
-        for (let j = 0; j < (d.heavy ? 2 : 1); j++) if (Math.random() < 0.55) { const aa = h - sg * rnd(0, 0.25), rr = Rof(d, aa) - d.bw * rnd(0.05, 0.85), a0 = slP(S, d.c, aa, rr), a1 = slP(S, d.c, aa + sg * 0.05, rr), x2 = a1[0] - a0[0], y2 = a1[1] - a0[1], l2 = Math.hypot(x2, y2) || 1, sp = rnd(0.4, 1.4) * U;
+        for (let j = 0; j < (d.heavy ? 2 : 1); j++) if (E.spray.length && Math.random() < 0.55) { const aa = h - sg * rnd(0, 0.25), rr = Rof(d, aa) - d.bw * rnd(0.05, 0.85), a0 = slP(S, d.c, aa, rr), a1 = slP(S, d.c, aa + sg * 0.05, rr), x2 = a1[0] - a0[0], y2 = a1[1] - a0[1], l2 = Math.hypot(x2, y2) || 1, sp = rnd(0.4, 1.4) * U;
           sprP(o.el, E.spray[Math.floor(Math.random() * E.spray.length)], a0[0], a0[1], x2 / l2 * sp, y2 / l2 * sp, U, { g: SPK[E.spray[0]].g * 0.15, life: rnd(d.hold + 150, d.life * 0.9), big: rnd(0.4, 0.7), gy: S.y }); } }
       if (d.wp.inkDrop && q > 0.02 && q < 1) for (let j = 0; j < (d.heavy ? 3 : 2); j++) { const aa = h - sg * rnd(0, 0.3), p0 = slP(S, d.c, aa, Rof(d, aa) - d.bw * rnd(0, 0.9)), p1 = slP(S, d.c, aa + sg * 0.05, Rof(d, aa)), cc = slP(S, d.c, 0, 0), tx = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.hypot(tx, ty) || 1, ox = p0[0] - cc[0], oy = p0[1] - cc[1], ol = Math.hypot(ox, oy) || 1, sp = rnd(3, 10) * U, so = rnd(0.5, 3) * U;
         PT.push({ inkD: Math.random() < 0.45 ? 2 : 1, deb: Math.floor(rnd(0, 8)), x: p0[0], y: p0[1], vx: tx / tl * sp + ox / ol * so, vy: ty / tl * sp + oy / ol * so, g: 0.22, U, t: 0, life: rnd(330, 600), r: rnd(0.8, 3.5), rot: rnd(0, TAU), vr: rnd(-0.3, 0.3), el: o.el, key: '' }); }   /* 野太刀：沿刀勢甩出墨沫＋墨點 */
