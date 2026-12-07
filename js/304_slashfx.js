@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
+ * Version : r3.529.0  (2026-12-06)　薙刀重整：移除四特技；奧義大颶風改龍捲追敵強力吸入、消失時隨機擊飛；嵐（迴旋吸怪→高挑→落地裂地炸開）、千鳥、燕舞（Lv10 挑起）、旋風薙（迴旋兩圈擊飛→追上重劈）；12 招重做＋Lv3/Lv5＋說明；打刀千本櫻追蹤花瓣畫出來
+ * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
@@ -77,7 +78,7 @@
     const EZ = { light: x => eo3(x), heavy: x => Math.pow(Math.min(1, Math.max(0, x)), 2.2) }, ezOf = d => EZ[d.ez || d.wp.ease];
     let lastTr = null;
     let NORD = [0, 1, 2];
-    let pick = function (heavy, idx) { const W = WPN[wid()]; let k; if (heavy && W.fin) k = W.fin;
+    let FORCE = null; let pick = function (heavy, idx) { const W = WPN[wid()]; let k; if (FORCE) k = FORCE; else if (heavy && W.fin) k = W.fin;
       else if (W.seq) { if (!idx || NORD.ok !== 1) { NORD = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [NORD[i], NORD[j]] = [NORD[j], NORD[i]]; } NORD.ok = 1; } k = W.seq[NORD[Math.min(2, idx || 0)]]; }   /* 薙刀：每輪洗牌，前段不重複 */
       else { const pool = W.pool.filter(x => x !== lastTr); k = pool[Math.floor(Math.random() * pool.length)]; } lastTr = k;
       const b = TR[k], js = heavy ? 1.12 : 1, c = b.c.slice(); while (c.length < 8) c.push(undefined);
@@ -578,9 +579,9 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         if (d.wp.seq && d.fin && !d.xcr) cur.kbH = { e, kb: e.kb || 0 };   /* 薙刀收尾：這一刀先不擊退，留給第二刀大橫掃 */
         ensureDrv(); return true; } catch (err) { console.warn('slashfx hit', err); return hit0.apply(this, arguments); } };
     /* ---------- 打刀招式／技／秘傳也改用新刀光（r3.523.0）：舊的 KF.smear／WFX.arc／VX.ribbon 參數換算成新網格刀光；受擊改新命中 ---------- */
-    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && (wid() === 'katana' || wid() === 'nodachi' || (wid() === 'yari' && A.kind !== 'ult')) && !normAct() && ready()); };   /* r3.526.0：長槍（奧義除外）也換 */   /* r3.525.0：野太刀一起換 */
+    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && (wid() === 'katana' || wid() === 'nodachi' || ((wid() === 'yari' || wid() === 'naginata') && A.kind !== 'ult')) && !normAct() && ready()); };   /* r3.529.0：薙刀（奧義除外）也換 */   /* r3.526.0：長槍（奧義除外）也換 */   /* r3.525.0：野太刀一起換 */
     function freeSlash(o) { const H = G.H, y = o.y === undefined ? H.y : o.y, U = uAt(y), f = o.f || o.face || H.face || 1, span = o.a1 - o.a0, tier = o.tier || (o.lv === 'heavy' ? 1 : 0) + (o.lv === 'hiden' ? 2 : 0);
-      const nd = wid() === 'nodachi', dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)) * (nd ? 1.4 : 1), life = Math.max(dur + 6, o.life || dur + 10), W = nd ? WPN.nodachi : WPN.katana;   /* 野太刀：慢、大、重 */
+      const nd = wid() === 'nodachi', dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)) * (nd ? 1.4 : wid() === 'naginata' ? 1.25 : 1), life = Math.max(dur + 6, o.life || dur + 10), W = nd ? WPN.nodachi : WPN.katana;   /* 野太刀：慢、大、重 */
       const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU * (nd ? 1.12 : 1), sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * (nd ? 1.35 : 1.15), h0: 0.6, pk: 0.3, hq: 0.5,
         tl: Math.min(Math.abs(span), o.trail || 2.4), D: dur * MS, hold: Math.max(nd ? 150 : 70, (life - dur) * MS * (nd ? 0.9 : 0.6)), tex: tier || nd ? 'fx_heavy' : 'fx_light', fv: tier || nd ? 1 : 0, ez: nd ? 'heavy' : undefined, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
       d.life = d.D + d.hold + 260; const sl = { d, S: { x: o.follow ? H.x : (o.x === undefined ? H.x : o.x), y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; SL.push(sl); ensureDrv(); return sl; }
@@ -601,11 +602,12 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       ice: { ink: '22,42,56', deep: '79,179,240', mid: '159,220,255', lite: '232,247,255', ice: '200,240,255', hot: '245,252,255', fog: '190,215,235', core: '250,254,255' },
       thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
       wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
-    let palEl = null, palW = null, EMB0 = null, LAN0 = null; const palSync = () => { const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
+    let palEl = null, palW = null, EMB0 = null, LAN0 = null, GAL0 = null; const palSync = () => { const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
       if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }
-      const LA = G.KF && G.KF.PAL && G.KF.PAL.lance; if (LA && !LAN0) LAN0 = Object.assign({}, LA); if (w !== 'yari' && palW === 'yari' && LA && LAN0) { Object.assign(LA, LAN0); palEl = null; }   /* r3.527.0：長槍秘傳點綴（lance 色盤）也跟勾玉 */   /* 換掉野太刀：赤金色盤還原 */
-      if (w !== 'katana' && w !== 'nodachi' && w !== 'yari') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
-      const tgt = w === 'nodachi' ? [EM] : w === 'yari' ? [LA] : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
+      const LA = G.KF && G.KF.PAL && G.KF.PAL.lance; if (LA && !LAN0) LAN0 = Object.assign({}, LA); if (w !== 'yari' && palW === 'yari' && LA && LAN0) { Object.assign(LA, LAN0); palEl = null; }
+      const GA = G.KF && G.KF.PAL && G.KF.PAL.gale; if (GA && !GAL0) GAL0 = Object.assign({}, GA); if (w !== 'naginata' && palW === 'naginata' && GA && GAL0) { Object.assign(GA, GAL0); palEl = null; }   /* r3.527.0：長槍秘傳點綴（lance 色盤）也跟勾玉 */   /* 換掉野太刀：赤金色盤還原 */
+      if (w !== 'katana' && w !== 'nodachi' && w !== 'yari' && w !== 'naginata') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
+      const tgt = w === 'nodachi' ? [EM] : w === 'yari' ? [LA] : w === 'naginata' ? [GA] : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
     setInterval(palSync, 250);
     { const VX = G.VX, RC = { cut: 1, glow: 1, ring: 1, thrust: 1, spark: 1, streak: 1, bolt: 1, wind: 1 };   /* 秘傳／技直接指定顏色的點綴也換成屬性色（光柱 beam、碎石 shard 不動） */
       for (const nm in RC) { const f0 = VX && VX[nm]; if (!f0) continue; VX[nm] = function (o) { if (o && nonNorm()) { const P = KPAL[curEl()] || KPAL.none; o = Object.assign({}, o); if (o.col) o.col = nm === 'cut' ? P.lite : P.mid; if (o.glowC) o.glowC = P.deep; if (o.edge) o.edge = P.lite; if (o.tip) o.tip = P.hot; arguments[0] = o; } return f0.apply(this, arguments); }; } }
@@ -622,7 +624,9 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       RS(img, x0, y, U, f, el, Object.assign({}, base, { s, sy: 1.1 * b * (o.sy || 1), life: life * 0.85, t: -10, col: rampAt(el, el === 'none' ? 0.45 : 0.28), mode: 'lighter', a: 0.9, ink: 0 }));
       RS(img, x0, y, U, f, el, Object.assign({}, base, { s: s * 0.9, sy: 0.35 * b * (o.sy || 1), life: life * 0.6, t: -25, col: '#ffffff', mode: 'lighter', a: 0.85, ink: 0, sx0: 0.5 }));
       if (!o.noFx) stabFx(x0, y, f, L, rot); }
-    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, stab, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    /* r3.529.0：指定普攻刀光（例：薙刀全周圓舞 ngmai）給技能用 */
+    function spawnK(k, x, y, f, heavy) { if (!ready() || !TR[k]) return null; const c0 = cur; FORCE = k; try { return spawn(!!heavy, x, y, f, ''); } finally { FORCE = null; cur = c0; } }
+    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();
