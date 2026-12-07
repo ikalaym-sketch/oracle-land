@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.517.0  (2026-12-08)　長槍普攻接上（直刺／上挑／下壓洗牌＋螺旋貫穿重擊；光束、氣壓環、程式螺旋、背後貫穿噴發）；風＝落葉跟著軌跡捲起；冰＝減噴發、寒霧、結霜
+ * Version : r3.517.1  (2026-12-06)　修正刀頭放射條紋（網格橫向細分）
+ * 舊版    : r3.517.0  (2026-12-08)　長槍普攻接上（直刺／上挑／下壓洗牌＋螺旋貫穿重擊；光束、氣壓環、程式螺旋、背後貫穿噴發）；風＝落葉跟著軌跡捲起；冰＝減噴發、寒霧、結霜
  * 舊版    : r3.516.0  (2026-12-07)　打刀調整（光大於墨、前搖縮短、停留縮短）＋野太刀普攻接上（墨大於光、重物加速、命中卡頓、貼地揚塵、收尾砸地）
  * 舊版    : r3.515.0  (2026-12-07)　新增：打刀普攻新刀光（試看頁 v17 定案版接進遊戲）
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
@@ -101,9 +102,10 @@
       g.putImageData(d, 0, 0); return c; }
     const ready = () => !dead && texOK && nOK === IMN.length;
     /* 一道刀光：網格（外緣＝刀尖軌跡、內緣往弧心推 bw）→ WebGL 墨框／色帶／白芯三次 → 只貼回有畫到的範圍 */
-    function slMesh(o, t, sc) { const d = o.d, S = o.S, { q, h, x } = slHead(o, t); if (d.wp.ease === 'heavy') sc *= 0.55 + 0.45 * Math.min(1, x / 0.55); const sg = Math.sign(d.a1 - d.a0), L = d.tl * Math.min(1, q * 1.3 + 0.05), N = 40, V = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    function slMesh(o, t, sc) { const d = o.d, S = o.S, { q, h, x } = slHead(o, t); if (d.wp.ease === 'heavy') sc *= 0.55 + 0.45 * Math.min(1, x / 0.55); const sg = Math.sign(d.a1 - d.a0), L = d.tl * Math.min(1, q * 1.3 + 0.05), N = 64, V = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (let j = 0; j < N; j++) { const u0 = j / N, u1 = (j + 1) / N, A = h - sg * L * u0, B = h - sg * L * u1, o0 = edgeP(S, d, A, sc, u0), o1 = edgeP(S, d, B, sc, u1);
-        V.push(o0[0], o0[1], u0, 0, o0[2], o0[3], u0, 1, o1[0], o1[1], u1, 0, o1[0], o1[1], u1, 0, o0[2], o0[3], u0, 1, o1[2], o1[3], u1, 1);
+        for (let k = 0; k < 4; k++) { const v0 = k / 4, v1 = (k + 1) / 4, P = (o, t) => [o[0] + (o[2] - o[0]) * t, o[1] + (o[3] - o[1]) * t], a0 = P(o0, v0), b0 = P(o0, v1), a1 = P(o1, v0), b1 = P(o1, v1);   /* 橫向切 4 條，避免梯形格子貼圖扭成放射條紋 */
+          V.push(a0[0], a0[1], u0, v0, b0[0], b0[1], u0, v1, a1[0], a1[1], u1, v0, a1[0], a1[1], u1, v0, b0[0], b0[1], u0, v1, b1[0], b1[1], u1, v1); }
         for (const p of [o0, o1]) { x0 = Math.min(x0, p[0], p[2]); x1 = Math.max(x1, p[0], p[2]); y0 = Math.min(y0, p[1], p[3]); y1 = Math.max(y1, p[1], p[3]); } }
       return { V, len: L / d.tl, dis: Math.max(0, (t - d.D - d.hold) / (d.life - d.D - d.hold)), bb: [x0, y0, x1, y1] }; }
     function drawSlash(ctx, o, t) { const cv = ctx.canvas, M = ctx.getTransform(); if (glc.width !== cv.width || glc.height !== cv.height) { glc.width = cv.width; glc.height = cv.height; }
