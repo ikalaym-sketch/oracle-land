@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 112_nodachi.js
- * Version : r3.194.0  (2026-11-28)　r3.194.0：長線加長斬線與刀痕；開架補寒光與火星
+ * Version : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
+ * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：長線加長斬線與刀痕；開架補寒光與火星
  * 舊版    : r3.184.0  (2026-11-28)　鬼斬車最後一圈真的把妖怪甩飛（原本擊退量太小又被拉回）
  * 舊版    : r3.182.0  (2026-11-28)　r3.182.0：長刃離陣補特效（拖刀火星、焦痕、反手月牙刀氣）；出刀起點亮光與拖光
  * 舊版    : r3.181.0  (2026-11-28)　r3.181.0：五招秘傳演出重做（落日、躍空急降、地裂線、岩柱、全黑蓄力、一文字瞬斬）＋運鏡；奧義天地一刀蓄力演出
@@ -199,7 +200,7 @@
   const BASE = {}, WR = {};
   function patch() {
     const D = MV2.D.nodachi, U = MV2.U.nodachi, L = MV2.HD.nodachi;
-    if (D) for (const k in DM) { const d = D[k]; if (!d) continue; if (d.run !== DM[k].run) d.run = DM[k].run; if (DM[k].counter && d.counter !== DM[k].counter) d.counter = DM[k].counter; }
+    if (D) for (const k in DM) { const d = D[k]; if (!d || (G.NDRW && G.NDRW[k])) continue;   /* r3.525.0：306 重做的招式不再寫回 */ if (d.run !== DM[k].run) d.run = DM[k].run; if (DM[k].counter && d.counter !== DM[k].counter) d.counter = DM[k].counter; }
     if (U) for (const k in DU) { const d = U[k]; if (d && d.run !== DU[k].run) d.run = DU[k].run; }
     if (L) for (const h of L) { const f = DH[h.id]; if (!f || h.run === WR[h.id]) continue; const base = h.run; BASE[h.id] = base;
       WR[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) f(c, t, C); else base.call(this, c, t); }; } }   // 第 1 格交給 92 設好組合動作（_comp）

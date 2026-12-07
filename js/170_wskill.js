@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 170_wskill.js
- * Version : r3.522.0  (2026-12-08)　燕返：上斬真的挑起敵人；每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作）
+ * Version : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
+ * 舊版    : r3.522.0  (2026-12-08)　燕返：上斬真的挑起敵人；每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作）
  * 舊版    : r3.521.0  (2026-12-08)　一閃 Lv3 照說明改成命中才重置招式冷卻；居合斬 Lv5 說明補上暴擊率 +30%
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：一閃（及其他用到斬痕的招）：路徑白線、敵人身上白色斬痕改成普攻的刀光
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：說明與冷卻不論在哪個畫面都寫回
@@ -101,8 +102,8 @@ G.WSK = (function () {
     boom(x, y, k, sc, d0) { sc = sc || 1; d0 = d0 || 0; sp('x2_core', 'fx_blast', x, y + 0.08 * k, k * 2.4 * sc * rnd(0.9, 1.15), { by: 'h', anc: 'b', tpf: 3, delay: d0, flip: Math.random() < 0.5 }); sp('x2_core', 'fx_dust', x, y, k * 2.8 * sc, { by: 'w', tpf: 4, delay: d0, layer: 'g' }); G.STORY.later(d0, () => { pts('ember', x, y - 0.3 * k, k, Math.round(6 * sc + 3), { sp: 4 * sc, up: 1.2, life: 32 }); shake(4 * sc); }); },
     dust(x, y, k, sc, d0) { sc = sc || 1; sp('b_ezo', 'fx_slam_dust', x, y + 0.05 * k, k * 3.0 * sc, { by: 'w', anc: [0.5, 0.72], tpf: 5, delay: d0 || 0 }); sp('x2_core', 'fx_dust', x, y, k * 2.6 * sc, { by: 'w', tpf: 4, delay: d0 || 0, layer: 'g' }); },
     /* 燃燒帶：地面火帶＋幾堆大小不一的火；每半秒判定一次 */
-    burn(c, x, y, k, R, life, m, d0, lite) { d0 = d0 || 0; sp('b_osakabe', 'osakabe_fire_field', x, y + 0.05 * k, k * R * 2.3, { by: 'w', anc: [0.5, 0.66], a: 0.8, tpf: 5, loop: Math.max(1, Math.round(life / 20)), fin: 8, fade: 14, delay: d0 });
-      for (let i = 0, n = Math.round(R * (lite ? 1.1 : 2.2)) + 1; i < n; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * 0.8 * k, dl = d0 + Math.floor(rnd(0, 10)); sp('b_oni', 'oniking_fire', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.4 + 0.1 * k, k * (Math.random() < 0.3 ? rnd(0.95, 1.3) : rnd(0.5, 0.85)), { by: 'h', anc: 'b', tpf: 4, loop: Math.max(1, Math.round((life - 10) / 24)), fin: 6, fade: 12, delay: dl, flip: Math.random() < 0.5 }); }
+    burn(c, x, y, k, R, life, m, d0, lite) { d0 = d0 || 0; if (G.NDFX && G.WPN.curId() === 'nodachi') G.NDFX.field(x, y, k, R, life, d0); else { sp('b_osakabe', 'osakabe_fire_field', x, y + 0.05 * k, k * R * 2.3, { by: 'w', anc: [0.5, 0.66], a: 0.8, tpf: 5, loop: Math.max(1, Math.round(life / 20)), fin: 8, fade: 14, delay: d0 });
+      for (let i = 0, n = Math.round(R * (lite ? 1.1 : 2.2)) + 1; i < n; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * 0.8 * k, dl = d0 + Math.floor(rnd(0, 10)); sp('b_oni', 'oniking_fire', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.4 + 0.1 * k, k * (Math.random() < 0.3 ? rnd(0.95, 1.3) : rnd(0.5, 0.85)), { by: 'h', anc: 'b', tpf: 4, loop: Math.max(1, Math.round((life - 10) / 24)), fin: 6, fade: 12, delay: dl, flip: Math.random() < 0.5 }); } }   /* r3.525.0：野太刀的燃燒改用火焰元件＋多層粒子 */
       for (let q = 1; q * 30 <= life; q++) c.later(d0 + q * 30, () => { if (m) c.hit({ shape: 'circle', x, y, r: R, m, lv: 'light', kind: 'cut' }); pts('ember', x, y - 0.1 * k, k, 3, { sp: 0.8, up: 1.6, life: 30, rx: R * 0.6 }); }); } };
   /* =====================================================================
    * 打刀（水）：主體是斬擊；水只留在刀光本身，手繪的浪每招最多一道
@@ -168,7 +169,7 @@ G.WSK = (function () {
     /* 大車輪：一圈一圈旋轉斬，腳下的地面燒起來；升級後圈數變多，最後一圈把敵人擊飛 */
     skill_daisharin(c, t) { const lv = LV(c), kk = K(c.y), n = 4 + (lv >= 3 ? 2 : 0) + (lv >= 10 ? 2 : 0), gap = 10;
       if (t === 1) c.a.T = 8 + n * gap + 10;
-      if (t === 8) GR.burn(c, c.x + c.f * 0.3 * kk, c.y, kk, lv >= 7 ? 2.3 : 1.8, n * gap + (lv >= 7 ? 90 : 30), 0.15, 0, 1);
+      if (lv >= 7 && t >= 8 && t < 8 + n * gap) { const IN = G.IN, sp = kk * 0.045, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (G.SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } }   /* r3.525.0：拿掉燃燒；Lv7 旋轉中可以移動（旋風斬） */
       for (let i = 0; i < n; i++) if (t === 8 + i * gap) { const last = i === n - 1; c.move(0.05, 0); cut(c, { a0: Math.PI, a1: -Math.PI * 1.03, r: last ? 2.15 : 1.95, sq: 0.38, dur: 8, follow: 1 }, { shape: 'circle', r: last ? 2.3 : 2.05, m: last && lv >= 5 ? 1.4 : 0.9, lv: last ? 'heavy' : 'mid', kb: last && lv >= 5 ? 2 : 0, launch: last && lv >= 10 ? 60 : 0 }); if (last) { shake(lv >= 10 ? 7 : 4); if (lv >= 5) stop(5); } } },
     /* 地走：兩刀起手 → 第三刀劈地，裂痕貼著地面一路往前竄 */
     skill_getsurin(c, t) { const lv = LV(c), kk = K(c.y);
@@ -305,7 +306,7 @@ G.WSK = (function () {
       special_return: ['一斬後往後撤，再放出水月牙飛行 4H', '後撤距離 +40%', '水月牙飛 6H', '後撤前多斬一刀', '水月牙變成兩道'],
       special_tide: ['三連進斬', '擊退距離 +50%', '最後一斬把敵人拉回身前', '變成五連斬', '最後補一記大橫劈並推出巨浪'] },
     nodachi: {
-      skill_daisharin: ['連續四圈旋轉斬，腳下的地面燒起來', '多轉兩圈', '最後一圈傷害提高並擊退', '燃燒範圍更大、燒更久', '再多轉兩圈，最後一圈把敵人擊飛'],
+      skill_daisharin: ['連續四圈旋轉斬', '多轉兩圈', '最後一圈傷害提高並擊退', '旋轉中可以移動', '再多轉兩圈，最後一圈把敵人擊飛'],
       skill_getsurin: ['兩刀起手，第三刀劈地，裂痕貼地往前竄 5H 並把敵人震起', '裂痕變兩道', '裂痕盡頭往回再震一次', '裂痕上留下燃燒帶', '裂痕盡頭地面爆炸'],
       skill_haousan: ['蓄力後兩記重斬逼近，再劈地，地面裂開爆炸', '蓄力時霸體', '裂開的地面燃燒 2 秒', '裂痕往前延伸，接連炸三次', '接連炸五次，最後一次特別大'],
       skill_zantetsu: ['無視 50% 防禦的一刀', '無視防禦 80%', '對頭目傷害 +50%', '敵人身上的斬痕稍後裂開三次', '再補一刀把敵人斬飛'],

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.524.0  (2026-12-06)　打刀招式／技／秘傳的點綴（碎光、月牙、燕形劍氣、斬痕、聚氣）改成跟勾玉屬性同色，預設白金＋墨；光柱不動
+ * Version : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
+ * 舊版    : r3.524.0  (2026-12-06)　打刀招式／技／秘傳的點綴（碎光、月牙、燕形劍氣、斬痕、聚氣）改成跟勾玉屬性同色，預設白金＋墨；光柱不動
  * 舊版    : r3.523.0  (2026-12-06)　打刀招式／技／秘傳刀光全面換新；交鋒返脈改蓄力架勢
  * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
  * 舊版    : r3.520.0  (2026-12-08)　和弓／鐵砲普攻三連擊接上（Gemini 圖集；和弓：破風／勁射連珠三箭／破魔貫穿；鐵砲：點射／雙連發／破甲貫穿整排）；屬性＝換箭種彈種
@@ -29,7 +30,7 @@
     const wid = () => G.WPN.curId(), isKat = () => !!WPN[wid()], normAct = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.norm); };
     const heavyOf = n => /finish|fin/.test(n || '') || (wid() === 'nodachi' && n === 'normal_3');
     /* ---------- 圖 ---------- */
-    const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas', 'yr_beam', 'yr_ring', 'yr_tip', 'yr_pierce', 'ng_B1', 'ng_B3', 'ng_D1', 'ng_D2', 'ng_E2', 'ng_E3', 'ng_B2', 'ink_atlas', 'ym_A1', 'ym_A2', 'ym_B1', 'ym_B2', 'ym_B3', 'ym_C1', 'ym_C2', 'ym_C3', 'ym_D1', 'ym_D2', 'ym_D3', 'ym_E1', 'ym_E2', 'ym_E3', 'tp_A1', 'tp_A2', 'tp_A3', 'tp_B1', 'tp_B2', 'tp_B3', 'tp_C1', 'tp_C2', 'tp_C3', 'tp_D1', 'tp_D2', 'tp_D3', 'tp_E1', 'tp_E2', 'tp_E3'], IM = {}; let nOK = 0;
+    const IMN = ['fx_light', 'fx_heavy', 'fx_burst', 'fx_soft', 'fx_lines', 'fx_debris', 'fx_spikes', 'el_atlas', 'yr_beam', 'yr_ring', 'yr_tip', 'yr_pierce', 'ng_B1', 'ng_B3', 'ng_D1', 'ng_D2', 'ng_E2', 'ng_E3', 'ng_B2', 'ink_atlas', 'ym_A1', 'ym_A2', 'ym_B1', 'ym_B2', 'ym_B3', 'ym_C1', 'ym_C2', 'ym_C3', 'ym_D1', 'ym_D2', 'ym_D3', 'ym_E1', 'ym_E2', 'ym_E3', 'tp_A1', 'tp_A2', 'tp_A3', 'tp_B1', 'tp_B2', 'tp_B3', 'tp_C1', 'tp_C2', 'tp_C3', 'tp_D1', 'tp_D2', 'tp_D3', 'tp_E1', 'tp_E2', 'tp_E3', 'nd_flame', 'nd_streak', 'nd_ember', 'nd_smoke', 'nd_chips', 'nd_scorch', 'nd_wisp', 'nd_spark', 'ng_C1'], IM = {}; let nOK = 0;
     for (const n of IMN) { const im = new Image(); im.onload = () => { IM[n] = im; nOK++; if (gl && nOK === IMN.length) try { texInit(); } catch (e) { console.warn('slashfx tex', e); dead = 1; } }; im.src = 'a/p/sx_' + n + '.png'; }
     /* ---------- 屬性 ---------- */
     const RAMP = {
@@ -574,11 +575,11 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
         if (d.wp.seq && d.fin && !d.xcr) cur.kbH = { e, kb: e.kb || 0 };   /* 薙刀收尾：這一刀先不擊退，留給第二刀大橫掃 */
         ensureDrv(); return true; } catch (err) { console.warn('slashfx hit', err); return hit0.apply(this, arguments); } };
     /* ---------- 打刀招式／技／秘傳也改用新刀光（r3.523.0）：舊的 KF.smear／WFX.arc／VX.ribbon 參數換算成新網格刀光；受擊改新命中 ---------- */
-    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && wid() === 'katana' && !normAct() && ready()); };
+    const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && (wid() === 'katana' || wid() === 'nodachi') && !normAct() && ready()); };   /* r3.525.0：野太刀一起換 */
     function freeSlash(o) { const H = G.H, y = o.y === undefined ? H.y : o.y, U = uAt(y), f = o.f || o.face || H.face || 1, span = o.a1 - o.a0, tier = o.tier || (o.lv === 'heavy' ? 1 : 0) + (o.lv === 'hiden' ? 2 : 0);
-      const dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)), life = Math.max(dur + 6, o.life || dur + 10), W = WPN.katana;
-      const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU, sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * 1.15, h0: 0.6, pk: 0.3, hq: 0.5,
-        tl: Math.min(Math.abs(span), o.trail || 2.4), D: dur * MS, hold: Math.max(70, (life - dur) * MS * 0.6), tex: tier ? 'fx_heavy' : 'fx_light', fv: tier ? 1 : 0, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
+      const nd = wid() === 'nodachi', dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)) * (nd ? 1.4 : 1), life = Math.max(dur + 6, o.life || dur + 10), W = nd ? WPN.nodachi : WPN.katana;   /* 野太刀：慢、大、重 */
+      const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU * (nd ? 1.12 : 1), sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * (nd ? 1.35 : 1.15), h0: 0.6, pk: 0.3, hq: 0.5,
+        tl: Math.min(Math.abs(span), o.trail || 2.4), D: dur * MS, hold: Math.max(nd ? 150 : 70, (life - dur) * MS * (nd ? 0.9 : 0.6)), tex: tier || nd ? 'fx_heavy' : 'fx_light', fv: tier || nd ? 1 : 0, ez: nd ? 'heavy' : undefined, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
       d.life = d.D + d.hold + 260; const sl = { d, S: { x: o.follow ? H.x : (o.x === undefined ? H.x : o.x), y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; SL.push(sl); ensureDrv(); return sl; }
     function genHit(e, lv) { const k = KY(e.y), U = uAt(e.y), el = curEl(), E = EFX[el], f = G.H.face || 1, x = e.x - f * 6 * U, y = e.y - 0.55 * k * Math.min(1.6, e.ratio || 1) - (e.lz || 0), big = lv === 'heavy' || lv === 'hiden';
       IMP.push({ k: 'star', x, y, t: 0, life: big ? 170 : 120, s: big ? 1.15 : 0.8, rot: rnd(0, PI), U, el }, { k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 200, rot: (f > 0 ? -0.6 : PI + 0.6) + rnd(-0.3, 0.3), s: big ? 0.5 : 0.4, sx0: 0.3, sx1: 1.15, mode: 'lighter', col: '#ffffff', ink: true, U, el });
@@ -597,14 +598,16 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       ice: { ink: '22,42,56', deep: '79,179,240', mid: '159,220,255', lite: '232,247,255', ice: '200,240,255', hot: '245,252,255', fog: '190,215,235', core: '250,254,255' },
       thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
       wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
-    let palEl = null; const palSync = () => { if (wid() !== 'katana') return; const el = curEl(); if (el === palEl) return; palEl = el; const P = KPAL[el] || KPAL.none;
-      const tgt = [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
+    let palEl = null, palW = null, EMB0 = null; const palSync = () => { const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
+      if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }   /* 換掉野太刀：赤金色盤還原 */
+      if (w !== 'katana' && w !== 'nodachi') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
+      const tgt = w === 'nodachi' ? [EM] : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
     setInterval(palSync, 250);
     { const VX = G.VX, RC = { cut: 1, glow: 1, ring: 1, thrust: 1, spark: 1, streak: 1, bolt: 1, wind: 1 };   /* 秘傳／技直接指定顏色的點綴也換成屬性色（光柱 beam、碎石 shard 不動） */
       for (const nm in RC) { const f0 = VX && VX[nm]; if (!f0) continue; VX[nm] = function (o) { if (o && nonNorm()) { const P = KPAL[curEl()] || KPAL.none; o = Object.assign({}, o); if (o.col) o.col = nm === 'cut' ? P.lite : P.mid; if (o.glowC) o.glowC = P.deep; if (o.edge) o.edge = P.lite; if (o.tip) o.tip = P.hot; arguments[0] = o; } return f0.apply(this, arguments); }; } }
     /* 給招式用：在世界座標放一張元件圖（含墨底），屬性色跟勾玉 */
     function fxSpr(img, x, y, o) { if (!ready() || !IM[img]) return; const U = uAt(y), el = curEl(); RS(img, x, y, U, o && o.f || 1, el, Object.assign({ col: el === 'none' ? '#f2efe6' : rampAt(el, 0.3) }, o || {})); }
-    G.SLASHFX = { ready, curEl, TR, fxSpr, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    G.SLASHFX = { ready, curEl, TR, fxSpr, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();
