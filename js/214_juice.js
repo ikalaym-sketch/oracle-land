@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/214_juice.js
- * 版本    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 版本    : r3.514.0  (2026-12-06)　擊倒菁英 0.15 秒慢動作、斬痕隨機縮放
+ * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.329.0  (2026-12-03)　打擊感第二輪：分級停頓、順打擊方向的鏡頭震、會心／一閃拉近、慢動作、地面衝擊圈與墨跡、清場與頭目擊破演出
@@ -62,7 +63,8 @@
   /* ---------- 清場、頭目擊破 ---------- */
   function onKill(e) { const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return; if (e.bb || e.boss) { if (!e._jsp) { e._jsp = 1; splitScreen(); } return; }
     const left = G.E.some(o => o !== e && o.st !== 'dead' && o.hp > 0 && !(o.delay > 0) && !o.doll && !o.ysm);
-    if (!left && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { G.slowT = Math.max(G.slowT, JU.K.slowClear); JU.zT = Math.max(JU.zT, JU.K.clearZoom); } }
+    if (!left && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { G.slowT = Math.max(G.slowT, JU.K.slowClear); JU.zT = Math.max(JU.zT, JU.K.clearZoom); }
+    else if (e.elite && !(G.WARLITE && G.WARLITE())) G.slowT = Math.max(G.slowT, 18); }   /* r3.514.0：擊倒菁英：0.15 秒慢動作（合戰中不觸發） */
   /* r3.337.0：頭目擊破不再劈開畫面，只留慢動作 0.5 秒 */
   function splitScreen() { G.slowT = Math.max(G.slowT, 30); }
   (function hkE() { if (!SC.enter) return setTimeout(hkE, 60); const e0 = SC.enter; SC.enter = function () { GR.length = 0; G.slowT = 0; JU.zp = JU.zT = 0; return e0.apply(this, arguments); }; })();

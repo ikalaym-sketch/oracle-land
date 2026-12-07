@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
+ * Version : r3.514.0  (2026-12-06)　擊倒菁英 0.15 秒慢動作、斬痕隨機縮放
+ * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.195.0  (2026-11-28)　擴散環（VX.ring）改柔邊衝擊波
@@ -37,7 +38,7 @@
   VX.wind = o => push(Object.assign({ k: 'wind', l: 'o', r: 1.2, n: 4, life: 20, col: '210,255,240', cy: 0.45, spin: 0.35, face: 1, sq: 0.45 }, o));
   VX.bolt = o => push(Object.assign({ k: 'bolt', l: 'o', life: 14, col: '200,220,255', w: 3, br: 2 }, o));
   VX.glyph = o => push(Object.assign({ k: 'glyph', l: 'g', r: 0.9, life: 40, col: '255,215,120', spin: 0.04 }, o));
-  VX.cut = o => push(Object.assign({ k: 'cut', l: 'o', len: 0.7, w: 0.07, ang: -0.6, life: 14, col: '255,255,255', glowC: '255,120,120', z: 0.55 }, o));
+  VX.cut = o => { const q = Object.assign({ k: 'cut', l: 'o', len: 0.7, w: 0.07, ang: -0.6, life: 14, col: '255,255,255', glowC: '255,120,120', z: 0.55 }, o), m = 0.9 + Math.random() * 0.25; q.len *= m; q.w *= m; return push(q); };   /* r3.514.0：斬痕隨機縮放 0.9～1.15 */
   VX.shard = o => { const n = fxn(o.n || 6), s = S(o.y); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(1.5, 4) * s;
       push({ k: 'shard', l: 'o', p: 1, x: o.x, y: o.y, z: (o.z || 0.55) * HH() * s, vx: Math.cos(a) * v, vz: -Math.abs(Math.sin(a)) * v - 1.5 * s, g: 0.22 * s, rot: rnd(0, TAU), vr: rnd(-0.4, 0.4), sz: rnd(0.04, 0.09) * HH() * s, life: o.life || rnd(16, 26), col: o.col || '230,235,255' }); } };
   VX.beam = o => push(Object.assign({ k: 'beam', l: 'o', w: 0.5, h: 4, life: 20, col: '255,230,160', edge: '255,255,255' }, o));
