@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
+ * Version : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
+ * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
- * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -275,13 +275,15 @@ G.ONI_RATIO = 1.38;
   G.bodyX = e => { if (!e || e.bb) return 0; const u = G.enemyUnit(e.type); let hw = 0.42;
     if (u) { if (u._hw === undefined) { const w = u.act.walk || u.act.idle, f = w && w.f[0]; u._hw = f ? f[2] * (f[8] || 1) / (u.vm || u.refE || 140) / 2 : 0.42; } hw = u._hw; }
     return Math.max(0, hw * (e.ratio || 1) * 0.85 - 0.3) * G.HERO_H * SC.depth(e.y); };
+  /* r3.566：一般敵人（spawnOni 出來的：野外、事件、任務波次、精英）血量 ×0.65、攻擊 ×1.4——雜兵約 3～5 下倒、被打一下約 6～9%；頭目、合戰、友軍不受影響 */
+  const FOE_HPK = 0.65, FOE_ATKK = 1.4;
   G.spawnOni = (x, y, delay, lv, type) => { lv = lv || G.SC.def.lv || 1;
     /* r3.322.0：隨機出怪只從本圖清單抽（拿掉 30% 固定赤鬼）；指定的妖怪圖還沒載好 → 先補載，這次改抽本圖已載好的，都沒有才用赤鬼 */
     const Lf = () => (G.SC.def.foes || []).filter(t => G.enemyUnit(t)), pk = L => L[Math.floor(Math.random() * L.length)];
     if (!type) { const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
     if (!G.enemyUnit(type)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([type]); const L = Lf(); type = L.length ? pk(L) : 'akaoni'; }
-    const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round(G.LVS.hp(lv) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1));
-    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round(G.LVS.atk(lv)), def: G.LVS.def(lv), face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
+    const r = ratio(type), c = cls(type), sm = c === '微' || c === '小', bg = c === '大' || c === '巨', hp = Math.round(G.LVS.hp(lv) * G.EHP * (bg ? 1.2 : sm ? 0.7 : 1) * FOE_HPK);
+    const e = { type, ratio: r, r0: r, sm, x, y, lv, atk: Math.round(G.LVS.atk(lv) * FOE_ATKK), def: G.LVS.def(lv), face: x > G.H.x ? -1 : 1, st: 'walk', t: 0, hp, hpMax: hp, delay: delay || 0, flash: 0, kb: 0, atkHit: false, alpha: 1, cd: 60 + Math.random() * 60, ph: Math.random() * 1000, atkMs: 966 };
     G.E.push(e); return e; };
   /* r3.94.0：傷害乘區登記。增傷（inc，上限 +300%）、易傷破甲（vul，上限 +60%）由各模組 add／vuln，本體算一次後歸零。
      觸發閘 PROC(key, cd, e)：同一次出手（H.act）同一 key 只觸發 1 次；cd＝內部冷卻（格），給 e＝每個目標各自計。 */
