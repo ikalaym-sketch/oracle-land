@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * Version : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
+ * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
@@ -353,11 +354,12 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       ctx.save();
       const beam = (col, mode, al, wk, hk) => { const im = tint(IM.yr_beam, 'yr_beam', col); ctx.save(); ctx.translate(T.x, T.y); ctx.rotate(T.a); ctx.globalCompositeOperation = mode; ctx.globalAlpha = al * fade; ctx.drawImage(im, -Ln * 1.05 * wk, -th * hk / 2, Ln * 1.05 * wk, th * hk); ctx.restore(); };
       if (Ln > 4 * U) { beam(ik, 'source-over', 0.6, 1.02, 1.35); beam(cMain, 'lighter', 1, 1, 1); beam('#ffffff', 'lighter', 0.9, 0.85, 0.45); }
-      if (m.helix && Ln > 20 * U) { const A = th * 2.1, turns = Math.max(0.6, Ln / (120 * U)), ph0 = -t * 0.018, N = 60, ux = Math.cos(T.a), uy = Math.sin(T.a), nx = -uy, ny = ux; ctx.lineCap = 'round';
-        for (const s0 of [0, PI]) { const P = []; for (let k = 0; k <= N; k++) { const u = k / N, a2 = u * turns * TAU + ph0 + s0, env = Math.sin(Math.min(1, u * 1.15) * PI) * (0.35 + 0.65 * u), d = Math.sin(a2) * A * env; P.push([sx + (T.x - sx) * u + nx * d, sy + (T.y - sy) * u + ny * d, Math.cos(a2), env]); }
-          for (let k = 0; k < N; k++) { const a = P[k], b = P[k + 1], z = (a[2] + b[2]) / 2, w = ((3 + 6 * (z * 0.5 + 0.5)) * 1.3 * a[3] + 0.5) * U, al = (0.35 + 0.65 * (z * 0.5 + 0.5)) * fade;
-            const seg = (lw, c, aa, mode) => { ctx.globalCompositeOperation = mode; ctx.globalAlpha = aa; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
-            seg(w + 3 * U, ik, al * 0.7, 'source-over'); seg(w, cRing, al, 'source-over'); if (z > 0) seg(w * 0.35, '#ffffff', al, 'lighter'); } } }
+      if (m.helix && Ln > 20 * U) { const ux = Math.cos(T.a), uy = Math.sin(T.a), nx = -uy, ny = ux; ctx.lineCap = 'round';   /* r3.538：重擊螺旋紋拿掉，改成沿槍芒往前竄的平行速度線（疾、直） */
+        const SL = o.sl || (o.sl = [[-0.95, 0.55, 0], [-0.6, 0.8, 0.3], [-0.3, 0.65, 0.12], [0.3, 0.7, 0.22], [0.62, 0.85, 0.05], [0.92, 0.5, 0.38]]);
+        for (const q of SL) { const off = q[0] * th * 0.85, len = Ln * q[1], head = Math.min(1, (t / Math.max(1, m.D)) * 1.25 + q[2] * 0.2), e = Ln * Math.min(1, head), b = Math.max(0, e - len), w = (2.2 + 2.2 * (1 - Math.abs(q[0]))) * U;
+          if (e - b < 6 * U) continue; const x0 = sx + ux * b + nx * off, y0 = sy + uy * b + ny * off, x1 = sx + ux * e + nx * off, y1 = sy + uy * e + ny * off;
+          for (const [lw, c, aa, mode] of [[w + 2.5 * U, ik, 0.5, 'source-over'], [w, cRing, 0.9, 'source-over'], [w * 0.4, '#ffffff', 0.8, 'lighter']]) {
+            ctx.globalCompositeOperation = mode; ctx.globalAlpha = aa * fade; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0 + (x1 - x0) * 0.35, y0 + (y1 - y0) * 0.35); ctx.lineTo(x1, y1); ctx.stroke(); } } }
       for (let r = 0; r < m.rings; r++) { const at = [0.02, 0.5][r], tr = t - m.D * at * 0.8 - r * 10; if (tr < 0 || tr > 260) continue; const q = tr / 260, sy2 = 0.45 + 0.55 * eo3(Math.min(1, tr / 110)), al = (1 - q * q) * fade, px = o.hx + Math.cos(o.wa) * m.len * U * at, py = o.hy + Math.sin(o.wa) * m.len * U * at, im = IM.yr_ring, h2 = (m.heavy ? 300 : 160) * U * sy2 * (1 - r * 0.18), w2 = h2 * im.width / im.height * 0.9;
         ctx.save(); ctx.translate(px, py); ctx.rotate(o.wa); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al * 0.8; ctx.drawImage(tint(im, 'yr_ring', ik), -w2 * 0.56, -h2 * 0.53, w2 * 1.12, h2 * 1.06);
         ctx.globalAlpha = al * 0.9; ctx.drawImage(tint(im, 'yr_ring', cRing), -w2 / 2, -h2 / 2, w2, h2); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.7; ctx.drawImage(tint(im, 'yr_ring', '#ffffff'), -w2 * 0.3, -h2 * 0.46, w2 * 0.6, h2 * 0.92);
