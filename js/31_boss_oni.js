@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 31_boss_oni.js
- * Version : r3.579.0  (2026-12-09)　樣本：普攻（金棒短揮 1～3 下、無地面警示）、衝刺步近身、爆發（快快停重）、重砸新版地裂＋中心震飛、依難度喘息
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.579.0  (2026-12-09)　樣本：普攻（金棒短揮 1～3 下、無地面警示）、衝刺步近身、爆發（快快停重）、重砸新版地裂＋中心震飛、依難度喘息
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -166,7 +167,8 @@
       A.draw(u, u.act[N + '_hook'].f[0], h.x, h.y - HH() * 0.3, sc(e) * 0.45, e2.face < 0, 1); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('oni', { name: '鬼王', pid: 'oniou', sub: '鬼巢之主', unit: 'b_oni', foes: ['kioni', 'midorioni', 'kurooni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'club_broken', map: ['W_R05_07'],
+  B.reg('oni', { fxK: { sweep_wake: 1.6, ground_impact: 1.3 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    name: '鬼王', pid: 'oniou', sub: '鬼巢之主', unit: 'b_oni', foes: ['kioni', 'midorioni', 'kurooni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'club_broken', map: ['W_R05_07'],
     actors: [{ id: N, name: '鬼王', pid: 'oniou', size: 1.5, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); e.clubHp = e.hpMax * 0.12; enc.v = { ph: 1, cd: {}, falls: [], debris: [], pots: [], fires: [], minions: [], hook: null, warn: 0, hy: null, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v; for (const k of v.minions) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.falls = []; v.pots = []; v.fires = []; v.hook = null; v.warn = 0; },

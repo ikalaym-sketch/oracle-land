@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 35_boss_tsuchigumo.js
- * Version : r3.581.0  (2026-12-09)　普攻前腳刺、近身、爆發蛛網包圍
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.581.0  (2026-12-09)　普攻前腳刺、近身、爆發蛛網包圍
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -179,7 +180,8 @@
     if (v.venom > 0 && G.t % 30 < 18) G.txt('毒', H.x + 14, H.y - HH() * 1.3, 11, '#c890f0', 'center');
     if (e.open > 0 && e.st !== 'dead' && !e.hide) G.txt('破綻！', e.x, e.y - HH() * e.size * 1.25, 12, '#ffd76a', 'center'); }
 
-  B.reg('tsuchigumo', { kit: { melee: { an: 'stab', off: 1.1, r: 1.6, part: 'TH1', w: 1.8, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.9 }, close: { an: 'walk', at: 0.28, max: 3.6 }, burst: { name: '土蜘蛛　蛛網圍困！', seq: ['net', 'net', 'stab'] } },   /* r3.581.0：普攻／近身／爆發 */
+  B.reg('tsuchigumo', { fxK: { leg_swish: 1.5, web: 1.5, egg_break: 2.0, venom: 1.6 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    kit: { melee: { an: 'stab', off: 1.1, r: 1.6, part: 'TH1', w: 1.8, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.9 }, close: { an: 'walk', at: 0.28, max: 3.6 }, burst: { name: '土蜘蛛　蛛網圍困！', seq: ['net', 'net', 'stab'] } },   /* r3.581.0：普攻／近身／爆發 */
     name: '土蜘蛛', sub: '蛛窟之母', unit: 'b_tsuchigumo', foes: ['kogumo'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R09_07'],
     actors: [{ id: N, name: '土蜘蛛', size: 1.45, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.hide,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: { drop: S(4) }, candles: [], webs: [], eggs: [], kids: [], balls: [], silks: [], burst: [], shadow: null, ult: null, swarm: null, guard: 0, bind: 0, cocoon: 0, venom: 0, t: 0 };

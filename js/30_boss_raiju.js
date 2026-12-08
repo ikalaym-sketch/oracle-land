@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 30_boss_raiju.js
- * Version : r3.580.0  (2026-12-09)　樣本：普攻雷爪、雷光衝刺步、爆發（交叉型：兩道交叉突進→交點三連落雷）、落雷改新版雷電零件；反震＝電爆
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.580.0  (2026-12-09)　樣本：普攻雷爪、雷光衝刺步、爆發（交叉型：兩道交叉突進→交點三連落雷）、落雷改新版雷電零件；反震＝電爆
  * 舊版    : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -169,7 +170,8 @@
     if (v.stun > 0 && G.t % 16 < 9) G.txt('麻痺', H.x, H.y - HH() * 1.25, 11, '#c9a8ff', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
-  B.reg('raiju', { name: '雷獸王', sub: '雷原的主人', unit: 'b_raiju', foes: ['enemy_raiju'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R04_07'],
+  B.reg('raiju', { fxK: { claw_slash: 1.2, ground_impact: 1.8, shock_wave: 1.1 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    name: '雷獸王', sub: '雷原的主人', unit: 'b_raiju', foes: ['enemy_raiju'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R04_07'],
     actors: [{ id: N, name: '雷獸王', size: 1.35, moves: [] }], mv: MV, director, underBody, drawUnder, drawOver,
     init(enc) { const e = R(enc); e.tailHp = e.hpMax * 0.1; const v = enc.v = { ph: 1, cd: {}, bolts: [], minions: [], rods: [], pools: [], cloud: null, stun: 0, ultWarn: 0, t: 0 };
       const av = [[e.x, e.y], [H.x, H.y]];

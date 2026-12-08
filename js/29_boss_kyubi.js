@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.580.0  (2026-12-09)　樣本：普攻九尾短鞭、跳撲近身、爆發（遠近型：狐火→跳撲→迴旋鞭）、喘息依難度；反震＝咒陣結界
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.580.0  (2026-12-09)　樣本：普攻九尾短鞭、跳撲近身、爆發（遠近型：狐火→跳撲→迴旋鞭）、喘息依難度；反震＝咒陣結界
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.294.0  (2026-12-01)　人形改用自己的法術特效：狐火彈（扇尖聚火、二階三發）、地湧狐火（腳下法陣→火柱＋震波，二階三處接連）、大型狐火龍捲（二階，追人＋吸力）、狐火護盾（二階，擋三下）；分身與玉藻前九重人形版跟著換；尾巴維持原本人形圖
  * 舊版    : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
@@ -258,7 +259,8 @@
     if (v.charm > 0 && G.t % 20 < 10) G.txt('魅惑', H.x, H.y - HH() * 1.2, 11, '#ff9ad5', 'center');
   }
 
-  const DK = { name: '白九尾', sub: '狐路的主人', unit: 'b_kyubi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R03_07'], extra: ['b_kyubi_h'],
+  const DK = { fxK: { whip_arc: 1.35, charm_motes: 1.4, clone_smoke: 1.2 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    name: '白九尾', sub: '狐路的主人', unit: 'b_kyubi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R03_07'], extra: ['b_kyubi_h'],
     actors: [{ id: N, name: '白九尾', size: 1.25, moves: [] }], mv: MV, director, idle, underBody, drawUnder, drawOver,
     init(enc) { enc.v = { ph: 1, tails: 9, cd: { clone: S(6) }, proj: [], beams: [], clones: [], foxes: [], boom: [], stakes: [], stone: null, mist: null, ring: null, charm: 0, t: 0 }; enc.cd = S(1.2); A.load('b_kyubi_h'); A.load('b_kyubi'); },
     finish(enc) { killClones(enc, true); const v = enc.v; for (const f of (v.foxes || []).slice()) killFox(enc, f, true); v.proj = []; v.beams = []; v.ring = null; v.mist = null; v.vort = null; v.sh = null; v.stone = null; v.stakes = []; },

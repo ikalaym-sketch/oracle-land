@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.581.0  (2026-12-09)　D.kit 通用：普攻／近身技／爆發（依序跑自己的招、加速、節奏型停頓、結束破綻）＋喘息依難度
+ * Version : r3.582.0  (2026-12-09)　fx() 記錄特效名稱、支援各頭目 D.fxK 逐招倍率
+ * 舊版    : r3.581.0  (2026-12-09)　D.kit 通用：普攻／近身技／爆發（依序跑自己的招、加速、節奏型停頓、結束破綻）＋喘息依難度
  * 舊版    : r3.580.0  (2026-12-09)　頭目共用招式工具 B.kit：普攻（無地面警示，1～3 下依難度）、近身技（衝刺步／跳撲）、爆發開場提示
  * 舊版    : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
  * 舊版    : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
@@ -73,7 +74,8 @@
   const chestY = e => e.y - HH() * e.size * SC.depth(e.y) * 0.45;
 
   /* ---------------- 共用：特效、危險區、命中 ---------------- */
-  function fx(e, n, x, y, o) { const r = clip(e, n); if (!r) return null; const f = Object.assign({ u: e.unit, r, x, y, s: sc(e), face: e.face, nat: e.D.nat, t: 0, life: Math.round(A.dur(r) / TK) }, o || {});
+  function fx(e, n, x, y, o) { const r = clip(e, n); if (!r) return null; const f = Object.assign({ u: e.unit, r, n, x, y, s: sc(e), face: e.face, nat: e.D.nat, t: 0, life: Math.round(A.dur(r) / TK) }, o || {});
+    const K = e.D.fxK && (e.D.fxK[n] || e.D.fxK[n.replace(/^[a-z]+_/, '')]); if (K) f.s *= K;   /* r3.582.0：逐招特效倍率（各頭目 D.fxK，名稱可省略前綴） */
     B.fx.push(f); return f; }
   function lane(x0, y0, x1, y1, w, life, col) { const t = { k: 'lane', x0, y0, x1, y1, w, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
   function circle(x, y, r, life, col) { const t = { k: 'circle', x, y, r, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }

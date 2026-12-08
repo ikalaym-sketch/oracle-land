@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 36_boss_watatsumi.js
- * Version : r3.581.0  (2026-12-09)　普攻三叉戟短刺、滑行近身、爆發潮槍交錯
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.581.0  (2026-12-09)　普攻三叉戟短刺、滑行近身、爆發潮槍交錯
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -135,7 +136,8 @@
       for (let i = -2; i <= 2; i++) A.draw(u, fr, wx, W.y + i * 45 + 40, HH() * 3.2 / 256, W.side > 0, 0.95); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('watatsumi', { kit: { melee: { an: 'thrust', off: 1.2, r: 1.6, part: 'TH1', w: 2.2, P: ['#3f9be0', '#d8f2ff', '#1b384a'], m: 0.9 }, close: { an: 'glide', at: 0.3, max: 3.6, trail: 'water_drop' }, burst: { name: '綿津見　潮槍交錯！', seq: ['thrust', 'thrust', 'pillars'] } },   /* r3.581.0：普攻／近身／爆發 */
+  B.reg('watatsumi', { fxK: { thrust_wake: 1.8, tail_wave: 2.2, pillar: 1.7, summon_ring: 1.2 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    kit: { melee: { an: 'thrust', off: 1.2, r: 1.6, part: 'TH1', w: 2.2, P: ['#3f9be0', '#d8f2ff', '#1b384a'], m: 0.9 }, close: { an: 'glide', at: 0.3, max: 3.6, trail: 'water_drop' }, burst: { name: '綿津見　潮槍交錯！', seq: ['thrust', 'thrust', 'pillars'] } },   /* r3.581.0：普攻／近身／爆發 */
     name: '綿津見大神', sub: '夕潮之海神', unit: 'b_watatsumi', foes: ['mizuchi'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R10_07'],
     actors: [{ id: N, name: '綿津見大神', size: 1.6, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: {}, plats: [], whirls: [], bolts: [], kids: [], tide: null, wave: null, doom: null, waves: 0, t: 0 };

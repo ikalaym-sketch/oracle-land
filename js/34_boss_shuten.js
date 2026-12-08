@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 34_boss_shuten.js
- * Version : r3.581.0  (2026-12-09)　普攻金棒單擊、醉步近身、爆發節奏型；砸地加新版地裂
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.581.0  (2026-12-09)　普攻金棒單擊、醉步近身、爆發節奏型；砸地加新版地裂
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -137,7 +138,8 @@
     if (v.drunkT > 0 && G.t % 40 < 24) G.txt('醉', e.x + 18, e.y - HH() * e.size * 1.1, 11, '#f3c060', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
-  B.reg('shuten', { kit: { melee: { an: 'swing', off: 1.0, r: 1.7, part: 'SL1', w: 2.4, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 1.0 }, close: { an: 'walk', at: 0.3, max: 3.6 }, burst: { name: '酒吞童子　醉拳連擊！', seq: ['toss', 'toss', '__pause', 'combo'] } },   /* r3.581.0：普攻／近身／爆發 */
+  B.reg('shuten', { fxK: { swing: 1.15, impact: 1.1, poison: 1.3 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    kit: { melee: { an: 'swing', off: 1.0, r: 1.7, part: 'SL1', w: 2.4, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 1.0 }, close: { an: 'walk', at: 0.3, max: 3.6 }, burst: { name: '酒吞童子　醉拳連擊！', seq: ['toss', 'toss', '__pause', 'combo'] } },   /* r3.581.0：普攻／近身／爆發 */
     name: '酒吞童子', pid: 'shuten', sub: '大江山之主', unit: 'b_shuten', foes: ['kurooni', 'shirooni', 'kioni', 'midorioni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R08_07'],
     actors: [{ id: N, name: '酒吞童子', pid: 'shuten', size: 1.4, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: { drink: S(5) }, barrels: [], cups: [], pud: [], mists: [], fans: [], flames: [], minions: [], jar: null, poisonHeld: 0, heal: 3, reserve: 2, waves: 0, drunkT: 0, t: 0 };

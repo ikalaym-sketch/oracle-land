@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 40_boss_doma.js
- * Version : r3.581.0  (2026-12-09)　普攻（札刃／禍爪）、紙身步／近身、爆發；新大招百鬼夜行札（修羅以上安全路換位）
+ * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * 舊版    : r3.581.0  (2026-12-09)　普攻（札刃／禍爪）、紙身步／近身、爆發；新大招百鬼夜行札（修羅以上安全路換位）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
@@ -151,7 +152,8 @@
     if (v.bind > 0) G.txt('縛', H.x, H.y - HH() * 1.45, 13, '#f0d070', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('doma', { kit: { melee: e => e.enc.v.cor ? { an: 'claw_cleave', off: 1.1, r: 1.8, part: 'CL2', w: 2.4, P: ['#a24bff', '#f3dcff', '#24143a'], m: 1.0 } : { an: 'seal_stamp', off: 0.9, r: 1.5, part: 'SL1', w: 2.0, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.8 },
+  B.reg('doma', { fxK: { seal_field: 1.35, paper_decoy: 1.4, summon_order: 1.8, binding_threads: 1.5, reverse_ritual: 1.2, claw_cleave_fx: 1.7, paper_return_fx: 1.8 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
+    kit: { melee: e => e.enc.v.cor ? { an: 'claw_cleave', off: 1.1, r: 1.8, part: 'CL2', w: 2.4, P: ['#a24bff', '#f3dcff', '#24143a'], m: 1.0 } : { an: 'seal_stamp', off: 0.9, r: 1.5, part: 'SL1', w: 2.0, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.8 },
       close: e => e.enc.v.cor ? { an: 'walk', at: 0.28, max: 3.6 } : { an: 'paper_step', at: 0.3, max: 3.4 },
       burst: { name: '道摩　敕札連發！', seq: e => e.enc.v.cor ? ['claw', 'wheel', 'ret'] : ['edict', 'stamp', 'edict'] } },   /* r3.581.0：普攻／近身／爆發 */
     name: '道摩', pid: 'doma', sub: '斷印御座', unit: 'b_doma', foes: SOL, hpK: 10, atkK: 1.5, nat: 1, dir: 'x', map: ['W_R12_04'],
