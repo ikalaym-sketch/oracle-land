@@ -37,6 +37,7 @@ print('改到的 JS：', len(files))
 PY
 python3 tools/gen_index.py
 for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
+node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義的變數（未提交）'; exit 1; }
 if [ "$SKIP" != "--skip-check" ]; then
   (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 -m http.server 8777 >/dev/null 2>&1 &); sleep 1; }
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }

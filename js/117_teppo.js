@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117
+ * Version : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
+ * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117
  * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
- * 舊版    : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
  * 變更    : r3.82.0 改用現成素材：大筒＝合戰大筒 war_cannon、爆炸＝fx_blast＋fx_crack_glow＋fx_smoke＋fx_debris、焙烙＝fx_bomb、燃燒地帶＝刑部姬地面火帶＋鬼王火堆、
  *                   火龍放射＝酒吞童子烈焰、火車＝酒吞童子酒桶、槍口火光＝fx_muzzle_big；新增 clip（播頭目素材包片段）；燃燒狀態拿掉身上火苗，只留火星（G.FLAMES）。
  *           r3.81.0 新增。鐵砲「殺傷力強大的遠距離＋大範圍清怪」（普攻、奧義百連發不動）。
@@ -91,6 +91,8 @@ try {
   const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
   const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a);
   const intro = MV2.intro, fall = MV2.fall, big = (c, o) => c.hit(Object.assign({ lv: 'hiden' }, o));
+  const ghostAt = MV2.ghostAt;   /* r3.548：補上 81 的 clone 小工具（r3.545 搬移時漏帶；三段撃・極 第 4 格用到） */
+  function clone(c, x, y, face, life, col) { ghostAt(x, y, face, life); VX.glow({ x, y, z: 0.6, r: 0.7, col, life: Math.min(life, 18) }); }
   const D = {};
   const TF = '255,160,70';
   D.teppo = [

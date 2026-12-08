@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 80_mv_blade.js
- * Version : r3.34.0  (2026-11-17)
+ * Version : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
+ * 舊版    : r3.34.0  (2026-11-17)
  * 變更    : r3.34.0 新增。野太刀、打刀的 12 招（規格 VFX_SPEC v2.1 第四節）。
  *           野太刀：厚重琥珀刀幕、殘影長、落地裂地＋碎石；出手慢、範圍大。
  *           打刀：鋼白淡藍刀幕、快、斬痕清楚；納刀類為「鍔鳴」小光點後延遲斬痕爆開。
@@ -42,25 +43,5 @@
     opening_brace: { n: '開架', cat: '架', T: 36, cx: 30, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.6, r: 0.45, col: '255,225,170', life: 10 }); if (t === 28) mark(c); },
       counter(c, e) { mark(c); VX.spark({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6 * c.hh, n: 12, spd: 6, col: '255,220,150' }); nd(c, { m: 1.7, lv: 'heavy', kb: 1.4 }); } }
   });
-  /* ---------------- 打刀 ---------------- */
-  MV2.reg('katana', {
-    step_cut: { n: '踏步引刃', cat: '起', T: 26, cx: 18, run(c, t) { if (t <= 8) c.move(0.14, 0); if (t === 2 || t === 6) c.ghost(10); if (t === 7) kt(c, { a0: -2.0, a1: 0.8, sq: 0.7, rot: -0.35, m: 1.0 }); } },
-    diagonal_lane: { n: '斜線截路', cat: '起', T: 30, cx: 22, inv: 10, run(c, t) { if (t <= 10) c.move(0.22, (G.IN.my || 0) * 0.05); if (t % 2 === 0 && t <= 10) c.ghost(10);
-        if (t === 1) c.a.mvx.x0 = c.x; if (t === 11) { const L = Math.abs(c.x - c.a.mvx.x0) / c.hh; VX.thrust({ x: c.a.mvx.x0, y: c.y, face: c.f, len: L + 0.3, w: 0.06, cy: 0.5, ext: 1, life: 10, col: KC.col, edge: KC.edge, lines: 0 });
-          c.later(3, () => { VX.cut({ x: c.a.mvx.x0 + c.f * (L / 2) * c.hh, y: c.y, z: 0.5, ang: 0, len: L, w: 0.06, col: '255,255,255', glowC: '170,210,255', life: 14 }); c.hit({ shape: 'line', x: c.a.mvx.x0, y: c.y, len: L + 0.3, w: 0.4, m: 1.2, lv: 'mid', kind: 'cut', cutAng: 0 }); }); } } },
-    low_probe: { n: '低探', cat: '起', T: 24, cx: 17, run(c, t) { if (t === 6) { c.thrust({ len: 1.4, w: 0.12, cy: 0.25, col: KC.col, edge: KC.edge, m: 0.8, slow: 30, kind: 'cut' }); VX.smoke({ x: c.x + c.f * 0.9 * c.hh, y: c.y, z: 3, n: 2, r: 0.12, life: 20, a: 0.25, col: '180,165,140' }); } } },
-    rising_disrupt: { n: '挑刃散勢', cat: '連', T: 28, cx: 21, run(c, t) { if (t === 7) { kt(c, { a0: 1.1, a1: -1.9, sq: 1, r: 1.15, m: 1.0, launch: 45, lv: 'mid' }); VX.spark({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.9 * c.hh, n: 8, up: 4, spd: 3, col: '210,230,255' }); } } },
-    turning_sweep: { n: '回身分月', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 7) { kt(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.35, sw: 7, life: 16, trail: 3.6, m: 1.0 }); c.later(6, () => VX.custom((o, ctx) => { const s = G.SC.depth(o.y), k = G.HERO_H * s, a = 1 - o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,230,255,' + 0.7 * a + ')'; ctx.lineWidth = 4 * s * a; ctx.beginPath(); ctx.arc(o.x, o.y - 0.9 * k, 0.6 * k, 0.4, 2.7); ctx.stroke(); ctx.restore(); }, 14, 'o', { x: c.x, y: c.y })); } } },
-    arc_step: { n: '弧步', cat: '連', T: 30, cx: 23, run(c, t) { if (t <= 10) { const a = t / 10 * Math.PI; c.move(0.12 * Math.cos(a * 0.5), 0.09 * Math.sin(a)); } if (t % 3 === 0 && t <= 10) c.ghost(10); if (t === 10) kt(c, { a0: -1.8, a1: 1.0, sq: 0.55, rot: 0.3, m: 1.05 }); } },
-    return_weave: { n: '返織', cat: '連', T: 30, cx: 23, run(c, t) { if (t === 5) kt(c, { a0: -2.0, a1: 0.9, sq: 0.8, rot: -0.45, m: 0.6 }); if (t === 11) kt(c, { a0: 2.0, a1: -0.9, sq: 0.8, rot: 0.45, m: 0.65, cutAng: 0.6 }); } },
-    downward_finish: { n: '落斬收勢', cat: '收', T: 38, cx: 32, run(c, t) { if (t === 3) c.ghost(14); if (t > 3 && t <= 12) c.move(0.06, 0); if (t === 14) { kt(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.25, w: 0.4, m: 1.5, lv: 'heavy', sw: 4 }); c.later(3, () => { VX.crack({ x: c.x + c.f * 0.9 * c.hh, y: c.y, r: 1.0, n: 7, col: '190,215,255' }); VX.ring({ x: c.x + c.f * 0.9 * c.hh, y: c.y, r1: 1.2, life: 14, col: '210,230,255' }); G.SC.shake = 4; }); } } },
-    leaving_cut: { n: '離刃', cat: '收', T: 38, cx: 32, run(c, t) { if (t === 6) { kt(c, { a0: -2.5, a1: 1.2, r: 1.4, w: 0.36, m: 0.8, sw: 5, arc: 2.8 }); c.a.mvx.p = [c.x, c.y]; } if (t > 10 && t <= 20) c.move(-0.12, 0); if (t === 12) c.ghost(12);
-        if (t === 20) { const [x, y] = c.a.mvx.p; VX.cut({ x: x + c.f * 0.8 * c.hh, y, z: 0.55, ang: -0.5, len: 1.4, w: 0.09, col: '255,255,255', glowC: '170,210,255', life: 16 }); c.hit({ shape: 'circle', x: x + c.f * 0.8 * c.hh, y, r: 0.9, m: 0.9, lv: 'heavy', kind: 'cut' }); } } },
-    sheathed_retreat: { n: '納刀退', cat: '收', T: 40, cx: 34, run(c, t) { if (t <= 10) c.move(-0.08, 0); if (t === 14) { VX.glow({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, r: 0.18, col: '255,255,255', life: 8 }); VX.ring({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, sq: 1, r0: 0.05, r1: 0.35, life: 10, col: '230,240,255', lw: 0.03 }); delayLine(c, 2.2, 3, 3, 1.8, '170,210,255'); } } },
-    blade_receive: { n: '交鋒返脈', cat: '架', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.6, r: 0.4, col: '210,230,255', life: 10 }); if (t === 26) mark(c); },
-      counter(c, e) { mark(c); VX.spark({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6 * c.hh, n: 12, spd: 6, col: '220,235,255' }); kt(c, { m: 1.6, lv: 'heavy', sw: 3 }); } },
-    open_guard: { n: '開架', cat: '架', T: 36, cx: 30, run(c, t) { if (t === 1) VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, a = Math.sin(o.t / o.life * 3.14); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(200,225,255,' + a + ')'; ctx.lineWidth = 2.5 * s; const p = (o.t % 12) / 12;
-          ctx.beginPath(); ctx.moveTo(H.x + o.f * 0.15 * k, H.y - 0.5 * k); ctx.lineTo(H.x + o.f * (0.15 + p * 0.9) * k, H.y - (0.5 + p * 0.45) * k); ctx.stroke(); ctx.restore(); }, 34, 'o', { f: c.f }); if (t === 28) mark(c); },
-      counter(c, e) { mark(c); G.BUFF.add('nextCrit', 100, 240); VX.spark({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6 * c.hh, n: 10, spd: 6, col: '220,235,255' }); kt(c, { m: 1.0, lv: 'mid' }); } }
-  });
+  /* r3.548：打刀段已搬到 109_katana.js */
 })();

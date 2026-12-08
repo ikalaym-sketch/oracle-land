@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 81_hiden.js
- * Version : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
+ * Version : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
+ * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.36.0  (2026-11-17)  r3.36.0：昇龍天穿、火龍改用光龍（84）
@@ -35,37 +36,8 @@
   /* 分身（停在定點的主角殘影，帶顏色光暈） */
   function clone(c, x, y, face, life, col) { ghostAt(x, y, face, life); VX.glow({ x, y, z: 0.6, r: 0.7, col, life: Math.min(life, 18) }); }
   const D = {};
-  /* ---------------- 打刀 ---------------- */
-  D.katana = [
-    { id: 'k_tsubame', n: '燕返・真', seq: ['rising_disrupt', 'return_weave', 'downward_finish'], hint: '先挑起，再往返，最後落下', clip: 'tsubame_master', T: 54,
-      run(c, t) { if (t === 1) { intro(c, '255,110,90', 54); c.a.mvx.e = tgt(c, 6); }
-        const e = c.a.mvx.e; if (t === 6) { ghostAt(H.x, H.y, H.face, 14); if (e) tp(e.x - c.f * 0.6 * c.hh, e.y); VX.glow({ x: H.x, y: H.y, z: 0.6, r: 0.8, col: '255,120,100', life: 10 }); }
-        if (t === 10) { VX.ribbon({ x: H.x, y: H.y, face: c.f, a0: -2.2, a1: 1.0, sq: 1, r: 1.7, w: 0.55, cy: 0.9, sw: 3, life: 20, col: '255,110,90', edge: '255,255,255', trail: 2.4, shat: 12, ew: 2 }); c.later(2, () => big(c, { shape: 'circle', x: H.x + c.f * 0.7 * c.hh, y: H.y, r: 1.2, m: 1.5, kind: 'cut', hang: -1.0 })); }
-        if (t === 20) { VX.ribbon({ x: H.x, y: H.y, face: c.f, a0: 1.0, a1: -2.2, sq: 1, r: 1.7, w: 0.55, cy: 0.9, sw: 3, life: 20, col: '255,110,90', edge: '255,255,255', trail: 2.4, shat: 12, ew: 2 }); c.later(2, () => { const hs = big(c, { shape: 'circle', x: H.x + c.f * 0.7 * c.hh, y: H.y, r: 1.2, m: 1.5, kind: 'cut', hang: 1.0 });
-            for (const q of hs) for (const a of [-0.8, 0.8]) VX.cut({ x: q.x, y: q.y, z: 0.55, ang: a, len: 1.6, w: 0.09, col: '255,255,255', glowC: '255,110,90', life: 30 }); VX.flash(2); }); } } },
-    { id: 'k_issen', n: '一閃・朧', seq: ['step_cut', 'diagonal_lane', 'sheathed_retreat'], hint: '踏入，穿過，收刀', clip: 'issen_master', T: 60,
-      run(c, t) { if (t === 1) { intro(c, '220,235,255', 60); c.a.mvx.x0 = c.x; VX.thrust({ x: c.x, y: c.y, face: c.f, len: 6, w: 0.03, cy: 0.5, ext: 2, life: 14, col: '230,240,255', edge: '255,255,255', lines: 0 }); }
-        if (t >= 6 && t <= 12) { c.move(0.7, 0); ghostAt(H.x, H.y, H.face, 14); H.inv = 20; }
-        if (t === 26) { VX.glow({ x: H.x + c.f * 0.15 * c.hh, y: H.y, z: 0.5, r: 0.25, col: '255,255,255', life: 8 }); VX.ring({ x: H.x + c.f * 0.15 * c.hh, y: H.y, z: 0.5, sq: 1, r0: 0.05, r1: 0.4, life: 10, col: '230,240,255', lw: 0.03 }); }
-        if (t === 30) { const x0 = c.a.mvx.x0, x1 = H.x, y = H.y; for (let i = 0; i < 5; i++) c.later(i * 3, () => { const x = x0 + (x1 - x0) * (i + 0.5) / 5; VX.cut({ x, y, z: 0.5, ang: i % 2 ? 0.6 : -0.6, len: 1.3, w: 0.09, col: '255,255,255', glowC: '170,210,255', life: 20 }); VX.spark({ x, y, z: 0.5 * c.hh, n: 6, spd: 5, col: '230,240,255' }); big(c, { shape: 'circle', x, y, r: Math.abs(x1 - x0) / c.hh / 6 + 0.8, m: 0.6, kind: 'cut', lv: i === 4 ? 'hiden' : 'heavy' }); });
-          c.later(16, () => { for (let i = 0; i < 16; i++) VX.shard({ x: x0 + (x1 - x0) * Math.random(), y, z: 1.2, n: 1, col: '245,245,250', life: 40 }); }); } } },
-    { id: 'k_bunshin', n: '月下分身', seq: ['arc_step', 'turning_sweep', 'leaving_cut'], hint: '繞行，回身，離去', clip: 'special_return', T: 50,
-      run(c, t) { if (t === 1) { intro(c, '170,200,255', 50); const e = tgt(c, 6); c.a.mvx.p = e ? [e.x, e.y] : ptAhead(c, 1.4); }
-        const [px, py] = c.a.mvx.p || [c.x, c.y], k = c.hh, P = [[px - 1.3 * k, py], [px + 1.3 * k, py + 0.2 * k], [px, py - 0.5 * k]];
-        if (t === 6) P.forEach(([x, y], i) => clone(c, x, y, x < px ? 1 : -1, 30, '170,200,255'));
-        if (t === 14) { P.forEach(([x, y]) => VX.ribbon({ x, y, face: x < px ? 1 : -1, a0: -2.0, a1: 0.9, sq: 0.6, rot: -0.3, r: 1.3, w: 0.4, sw: 4, life: 18, col: '170,200,255', edge: '255,255,255', shat: 8 })); c.later(3, () => { big(c, { shape: 'circle', x: px, y: py, r: 1.2, m: 2.4, kind: 'cut' }); VX.ring({ x: px, y: py, r1: 1.8, life: 18, col: '200,220,255' }); VX.flash(1); }); } } },
-    { id: 'k_raimyaku', n: '返脈・雷', seq: ['open_guard', 'blade_receive', 'downward_finish'], hint: '架起，接住，劈下', clip: 'iai_master', T: 46,
-      run(c, t) { if (t === 1) intro(c, '190,210,255', 46); if (t > 1 && t < 14 && t % 3 === 0) VX.bolt({ x0: c.x + c.f * 0.2 * c.hh, y0: c.y - 0.6 * c.hh, x1: c.x + c.f * 1.0 * c.hh, y1: c.y - 1.1 * c.hh, life: 4, w: 2 });
-        if (t === 16) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: -2.1, a1: 0.95, sq: 1, r: 1.5, w: 0.5, cy: 0.7, sw: 4, life: 18, col: '190,210,255', edge: '255,255,255', shat: 10, ew: 1.8 });
-          c.later(3, () => { for (let i = 0; i < 3; i++) { const x = c.x + c.f * (0.8 + i * 0.6) * c.hh, y = c.y + (i - 1) * 0.15 * c.hh; VX.bolt({ x0: x + rnd(-10, 10), y0: y - 5 * c.hh, x1: x, y1: y, life: 14, w: 3, br: 3 }); VX.custom((o, ctx) => { ctx.save(); ctx.fillStyle = 'rgba(30,25,35,' + 0.5 * (1 - o.t / o.life) + ')'; ctx.beginPath(); ctx.ellipse(x, y, 0.4 * c.hh, 0.14 * c.hh, 0, 0, TAU); ctx.fill(); ctx.restore(); }, 60, 'g'); }
-            big(c, { shape: 'line', len: 2.4, w: 0.6, m: 3.0, kind: 'cut', col: '190,210,255' }); VX.flash(2); G.SC.shake = 7; }); } } },
-    { id: 'k_chidori', n: '千鳥十字', seq: ['low_probe', 'rising_disrupt', 'downward_finish'], hint: '探低，挑高，斬下', clip: 'tsubame_evolved', T: 56,
-      run(c, t) { if (t === 1) intro(c, '200,225,255', 56); const [px, py] = ptAhead(c, 1.0);
-        if (t === 6) { for (const a of [0.15, -0.15]) VX.cut({ x: px, y: py, z: 0.05, ang: a + (a > 0 ? 0.5 : -0.5), len: 1.6, w: 0.07, col: '255,255,255', glowC: '170,210,255', life: 50 }); big(c, { shape: 'circle', x: px, y: py, r: 1.0, m: 0.8, kind: 'cut', lv: 'heavy', launch: 60 }); }
-        if (t === 12) VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: 1.1, a1: -2.0, sq: 1, r: 1.3, w: 0.4, sw: 4, life: 14, col: '190,220,255', edge: '255,255,255' });
-        if (t === 18 || t === 23 || t === 28) { VX.ribbon({ x: px, y: py, face: t === 23 ? -c.f : c.f, a0: -2.0, a1: 1.0, sq: 0.7, rot: (t - 23) * 0.06, r: 1.1, w: 0.35, cy: 1.1, sw: 3, life: 12, col: '190,220,255', edge: '255,255,255' }); big(c, { shape: 'circle', x: px, y: py, r: 1.0, m: 0.5, kind: 'cut', lv: 'heavy' }); }
-        if (t === 36) { VX.ribbon({ x: px, y: py, face: c.f, a0: -2.0, a1: 0.9, sq: 1, r: 1.4, w: 0.5, cy: 1.0, sw: 3, life: 16, col: '255,255,255', edge: '255,255,255' }); c.later(3, () => { VX.ring({ x: px, y: py, r1: 1.8, life: 18, col: '210,230,255' }); VX.crack({ x: px, y: py, r: 1.2, n: 8, col: '190,215,255' }); big(c, { shape: 'circle', x: px, y: py, r: 1.2, m: 1.0, kind: 'cut' }); VX.flash(1); }); } } }
-  ];
+  for (const w of ['katana', 'nodachi', 'naginata', 'yari', 'yumi', 'teppo']) if (!(w in MV2.HD)) MV2.HD[w] = undefined;   /* r3.548：秘傳已分到各武器檔，先佔好原本的武器順序（94_gojo 依這個順序掉秘傳提示） */
+  /* r3.548：打刀段已搬到 109_katana.js */
   /* ---------------- 野太刀 ---------------- */
   const NA = '255,190,110';
   D.nodachi = [

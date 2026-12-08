@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 83_skills.js
- * Version : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
+ * Version : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
+ * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
  * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：火系場地改燃燒地面素材；  r3.36.0：昇龍改光龍往上衝天；天弓改素材落箭
  * 變更    : r3.35.0 新增。技／特技／奧義特效重做 49 招（打刀 7、野太刀 9、薙刀 9、槍 8、和弓 8、鐵砲 8；千本櫻、櫻花亂舞保留原樣）。
@@ -30,37 +31,7 @@
         const g = ctx.createLinearGradient(px, py, px, py - h); g.addColorStop(0, 'rgba(' + col + ',' + 0.8 * a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py - h / 2, 0.07 * k, h / 2, 0, 0, TAU); ctx.fill(); } ctx.restore(); }, life, 'g',
     { step: (o, t) => { if (t % 30 === 15) c.hit({ shape: 'circle', x, y, r, m, lv: 'light', kind: kind || 'blunt', col }); } }); };
   const U = {};
-  /* ================= 打刀（鋼白淡藍） ================= */
-  U.katana = {
-    iai: { n: '居合斬', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), m = c.a.mvx, D = lv >= 3 ? 4.5 : 3;
-        if (t === 1) { m.x0 = c.x; VX.glow({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, r: 0.22, col: '255,255,255', life: 8 }); VX.ring({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, sq: 1, r0: 0.05, r1: 0.4, life: 10, col: '230,240,255', lw: 0.03 }); }
-        if (t >= 5 && t < 11) { c.move(D / 6, 0); c.ghost(10); c.inv(8); }
-        if (t === 11) { const L = Math.abs(c.x - m.x0) / c.hh + 0.4; VX.thrust({ x: m.x0, y: c.y, face: c.f, len: L, w: 0.05, cy: 0.5, ext: 1, life: 12, col: K.col, edge: K.edge, lines: 0 });
-          c.later(3, () => { VX.cut({ x: m.x0 + c.f * L / 2 * c.hh, y: c.y, z: 0.5, ang: 0, len: L, w: 0.07, col: '255,255,255', glowC: '170,210,255', life: 16 }); c.hit({ shape: 'line', x: m.x0, y: c.y, len: L, w: 0.45, m: 2.0, lv: 'heavy', kind: 'cut', cutAng: 0 }); }); }
-        if (lv >= 5 && t === 22) { const L = Math.abs(c.x - m.x0) / c.hh; VX.cut({ x: m.x0 + c.f * L / 2 * c.hh, y: c.y, z: 0.6, ang: 0.15, len: L, w: 0.05, col: '255,255,255', glowC: '170,210,255', life: 14 }); c.hit({ shape: 'line', x: c.x, face: -c.f, y: c.y, len: L, w: 0.45, m: 1.0, lv: 'mid', kind: 'cut' }); } } },
-    issen: { n: '一閃', kind: 'skill', T: 52, run(c, t) { const lv = LV(c), m = c.a.mvx;
-        if (t === 1) VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, q = o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { const a = i * 0.52 + o.t * 0.25, r = (1 - q) * k; ctx.fillStyle = 'rgba(200,225,255,' + (0.3 + 0.6 * q) + ')'; ctx.beginPath(); ctx.arc(H.x + Math.cos(a) * r, H.y - 0.5 * k + Math.sin(a) * r * 0.5, 1.8 * s, 0, TAU); ctx.fill(); } ctx.restore(); }, 18, 'o');
-        if (t === 1) VX.dim(36, 0.35); if (t === 18) m.x0 = c.x;
-        if (t >= 19 && t < 25) { c.move(0.67, 0); c.ghost(12); c.inv(10); }
-        if (t === 27) { const L = Math.abs(c.x - m.x0) / c.hh; VX.thrust({ x: m.x0, y: c.y, face: c.f, len: L, w: 0.04, cy: 0.55, ext: 1, life: 10, col: K.col, edge: K.edge, lines: 0 });
-          c.later(6, () => { VX.cut({ x: m.x0 + c.f * L / 2 * c.hh, y: c.y, z: 0.55, ang: -0.04, len: L + 0.6, w: 0.1, col: '255,255,255', glowC: '150,200,255', life: 22 }); VX.flash(1); c.hit({ shape: 'line', x: m.x0, y: c.y, len: L, w: 0.5, m: 2.4, lv: 'heavy', kind: 'cut', crit: lv >= 5, cutAng: 0 }); if (lv >= 3 && H.cd) for (const kk in H.cd) if (/^m:/.test(kk)) H.cd[kk] = 0; }); } } },
-    tsubame: { n: '燕返', kind: 'skill', T: 40, run(c, t) { const lv = LV(c);
-        if (t === 6) rib(c, K, { a0: -2.1, a1: 0.95, sq: 1, r: 1.25, w: 0.38, m: 1.1, cutAng: -1.2 });
-        if (t === 12) rib(c, K, { a0: 1.0, a1: -2.1, sq: 1, r: 1.25, w: 0.38, m: 1.1, cutAng: 1.2 });
-        if (lv >= 3 && t === 18) rib(c, K, { a0: -2.4, a1: 1.1, sq: 0.45, r: 1.3, w: 0.32, m: 1.1 });
-        if (lv >= 5 && t === 22) { const x0 = c.x, f = c.f; let x = x0 + f * 0.6 * c.hh; const sk = []; VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, px = x0 + f * (0.6 + o.t * 0.28) * k, y = c.y - 0.6 * k; ctx.save(); ctx.translate(px, y); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(210,235,255,' + (1 - o.t / o.life) + ')';
-            ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.quadraticCurveTo(-3 * s, -4 * s, -14 * s, -13 * s); ctx.quadraticCurveTo(-6 * s, -1 * s, -8 * s, 0); ctx.quadraticCurveTo(-6 * s, 1 * s, -14 * s, 13 * s); ctx.quadraticCurveTo(-3 * s, 4 * s, 14 * s, 0); ctx.fill(); ctx.restore(); }, 20, 'o',
-            { step: (o, tt) => { const px = x0 + f * (0.6 + tt * 0.28) * c.hh; c.hit({ shape: 'circle', x: px, y: c.y, r: 0.6, m: 0.4, lv: 'light', kind: 'cut', skip: sk }).forEach(e => sk.push(e)); } }); } } },
-    special_breath: { n: '一息截隙', kind: 'skill', T: 34, run(c, t) { const lv = LV(c); if (t === 2) { mark(c); buffFx(c, '200,225,255'); VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, a = Math.sin(o.t / o.life * 3.14); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(200,225,255,' + 0.5 * a + ')'; ctx.lineWidth = 2 * s; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(H.x, H.y - 0.55 * k, (0.5 + i * 0.15 + o.t * 0.01) * k, (0.9 + i * 0.1) * k, 0, 0, TAU); ctx.stroke(); } ctx.restore(); }, 32, 'o'); }
-        if (t === 16) { const d = G.RPG.d(); d.qi = Math.min(100, d.qi + 30 * (lv >= 3 ? 1.5 : 1)); if (lv >= 5) BF.add('aspd', 15, 300); G.UI.toast('氣 +' + Math.round(30 * (lv >= 3 ? 1.5 : 1))); } } },
-    special_home: { n: '半月歸鞘', kind: 'guard', cat: '架', T: 52, run(c, t) { const lv = LV(c); if (t === 1) VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, a = Math.min(1, o.t / 6) * (1 - o.t / o.life); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,230,255,' + 0.85 * a + ')'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(H.x + o.f * 0.1 * k, H.y - 0.6 * k, 0.75 * k, o.f > 0 ? -1.3 : Math.PI - 1.3 + 0 , o.f > 0 ? 1.3 : Math.PI + 1.3); ctx.stroke(); ctx.restore(); }, lv >= 3 ? 70 : 50, 'o', { f: c.f }); if (t === 40) mark(c); },
-      counter(c, e) { mark(c); VX.spark({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6 * c.hh, n: 12, spd: 6, col: '220,235,255' }); rib(c, K, { a0: -2.6, a1: 1.3, r: 1.5, w: 0.5, sq: 0.6, m: 2.2, lv: 'heavy', crit: LV(c) >= 5, sw: 3, arc: 3 }); } },
-    special_return: { n: '返脈斷風', kind: 'skill', T: 36, run(c, t) { const lv = LV(c), D = lv >= 3 ? 1.5 : 1.0; if (t === 5) { rib(c, K, { a0: -2.3, a1: 1.1, r: 1.3, w: 0.36, m: 1.4 }); c.a.mvx.p = [c.x, c.y]; } if (t > 8 && t <= 18) c.move(-0.11 * D, 0); if (t === 10) c.ghost(12);
-        if (lv >= 5 && t === 30) { const [x, y] = c.a.mvx.p; VX.cut({ x: x + c.f * 0.8 * c.hh, y, z: 0.05, ang: 0.1, len: 1.6, w: 0.06, col: '255,255,255', glowC: '170,210,255', life: 30 }); c.hit({ shape: 'circle', x: x + c.f * 0.8 * c.hh, y, r: 1.0, m: 0.7, lv: 'mid', kind: 'cut' }); } } },
-    special_tide: { n: '翻潮織刃', kind: 'skill', T: 46, run(c, t) { const lv = LV(c); [8, 18, 28].forEach((f, i) => { if (t > f - 6 && t <= f) c.move(0.07, 0);
-          if (t === f) { thr(c, { len: 1.3 + i * 0.15, w: 0.2, col: '150,210,255', edge: '235,250,255', tip: '255,255,255', m: 0.8, kb: lv >= 3 ? 1.2 : 0.5, lv: i === 2 ? 'heavy' : 'mid' }); wave(c, 1.2 + i * 0.2);
-            if (lv >= 5 && i < 2) for (const e of G.E.filter(q => q.st !== 'dead' && Math.hypot(q.x - c.x, (q.y - c.y) * 1.6) < 2.2 * c.hh)) if (!e.bb && !e.boss) e.x += (c.x + c.f * 0.9 * c.hh - e.x) * 0.3; } }); } }
-  };
+  /* r3.548：打刀段已搬到 109_katana.js */
   /* 浪頭：藍白弧形浪花往前翻 */
   function wave(c, len) { const x0 = c.x, y0 = c.y, f = c.f; VX.custom((o, ctx) => { const s = S(y0), k = HH() * s, q = o.t / o.life, a = 1 - q; ctx.save(); ctx.translate(x0, y0 - 0.3 * k); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
       for (let j = 0; j < 3; j++) { const L = len * k * (0.5 + 0.5 * q) * (1 - j * 0.15), h = (0.35 + 0.1 * j) * k * Math.sin(Math.min(1, q * 2) * 1.57); ctx.strokeStyle = 'rgba(' + (j ? '120,190,255' : '235,250,255') + ',' + a * (0.9 - j * 0.25) + ')'; ctx.lineWidth = (3 - j) * s;
