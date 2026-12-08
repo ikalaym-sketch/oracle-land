@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.582.0  (2026-12-09)　fx() 記錄特效名稱、支援各頭目 D.fxK 逐招倍率
  * 舊版    : r3.581.0  (2026-12-09)　D.kit 通用：普攻／近身技／爆發（依序跑自己的招、加速、節奏型停頓、結束破綻）＋喘息依難度
  * 舊版    : r3.580.0  (2026-12-09)　頭目共用招式工具 B.kit：普攻（無地面警示，1～3 下依難度）、近身技（衝刺步／跳撲）、爆發開場提示
  * 舊版    : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
- * 舊版    : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -42,6 +42,12 @@
   /* ---------------- 頭目定義 ---------------- */
   const DEF = {
     kama: { fxK: { spin_wake: 1.6, bamboo_impact: 1.4 },   /* r3.583.0：原招特效對照判定範圍放大 */
+      /* r3.584.0：普攻（離主角最近的那隻出手、無地面警示）／衝刺近身／爆發（各兄弟用自己的招連發） */
+      kit: { melee: e => ({ kama1: { an: e.broken ? 'spin' : 'ult', off: 1.0, r: 1.5, part: 'SL2', w: 2.0, P: ['#6fdcc0', '#e0fff6', '#0c2a22'], m: 0.8 },
+          kama2: { an: 'bamboo', off: 1.0, r: 1.5, part: 'SL2', w: 1.8, P: ['#6fdcc0', '#e0fff6', '#0c2a22'], m: 0.75 },
+          kama3: { an: 'fog', off: 0.9, r: 1.3, n: 1, part: 'TH1', w: 1.4, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.6 } })[e.actor],
+        close: { an: 'run', at: 0.22, max: 4.0, v: 26 },
+        burst: { name: '鎌鼬　疾風連斬！', seq: e => ({ kama1: ['spin', '__pause', 'spin'], kama2: ['boom', 'boom', 'bamboo'], kama3: ['fog', 'fog'] })[e.actor] || ['__pause'] } },
       name: '鎌鼬三兄弟', sub: '守護風路的三兄弟', unit: 'b_kama', hpK: 4, atkK: 1, nat: -1, dir: 'left3q', brk: 'sickle_broken',
       actors: [
         { id: 'kama1', name: '長兄', size: 1.35, moves: ['spin'] },
@@ -122,7 +128,7 @@
           if (near || m.t > S(1.6) || walkTo(e, H.x - sgn(H.x - e.x) * HH(), H.y, 3.4)) { m.ph = 1; m.t0 = m.t; e.face = sgn(H.x - e.x); play(e, 'bamboo'); } return false; }
         const k = m.t - m.t0;
         if (m.ph === 1) {
-          if (k === 15 && !m.cut) { m.cut = 1; fx(e, 'kama_bamboo_impact', e.x + e.face * HH() * 0.9, e.y); if (Math.abs(H.x - (e.x + e.face * HH() * 0.8)) < HH() * 1.0 && Math.abs(H.y - e.y) < 26) hit(e, 1.2); }
+          if (k === 15 && !m.cut) { m.cut = 1; { const bx = e.x + e.face * HH() * 0.9; fx(e, 'kama_bamboo_impact', bx, e.y); if (stp('SL2', bx, e.y - HH() * 0.5, HH() * 2.8, QP.wind, { f: e.face, life: 340, a: 1 })) T5().pt('wind_dust', bx, e.y, HH(), 6, { sp: 5 }); }   /* r3.584.0：竹斬加新版風刃 */ if (Math.abs(H.x - (e.x + e.face * HH() * 0.8)) < HH() * 1.0 && Math.abs(H.y - e.y) < 26) hit(e, 1.2); }
           if (k === 30) { const u = U(e), r = u.act.kama_bamboo_fall, lf = r.f[r.f.length - 1], ps = sc(e) * BAMBOO, ox = e.x + e.face * HH() * 0.9, oy = e.y - 4;
             const a = ox + e.face * (-lf[4] * ps), b = ox + e.face * ((lf[2] - lf[4]) * ps); m.bx = ox; m.by = oy; m.bf = e.face; m.l0 = a; m.l1 = b; lane(a, oy, b, oy, HH() * 0.5, S(0.6)); }
           if (k === 30 + S(0.6)) { B.props.push({ e, n: 'kama_bamboo_fall', x: m.bx, y: m.by, face: -m.bf, t: 0, hold: S(3), s: sc(e) * BAMBOO, dmg: { x0: m.l0, y0: m.by, x1: m.l1, y1: m.by, at: 30 } }); m.ph = 2; m.t1 = m.t; }
@@ -258,7 +264,7 @@
         const leg = back ? 1 : 0; if (!p.hit[leg] && Math.abs(H.x - p.x) < HH() * 0.45 && Math.abs(H.y - p.y) < 24 && e.st !== 'dead') p.hit[leg] = hit(e, 1.0) ? 1 : 0;
         if (p.t >= p.life) { p.dead = 1; e.noBlade = Math.max(0, (e.noBlade || 1) - 1); } }
       else if (p.k === 'amp') { const q = p.t / p.life; p.x = p.sx + (p.tx - p.sx) * q; p.y = p.sy + (p.ty - p.sy) * q;
-        if (p.t >= p.life) { p.dead = 1; circle(p.tx, p.ty, HH() * 1.3, S(0.8), '160,110,220'); B.zones.push({ k: 'fog', e: p.e, x: p.tx, y: p.ty, t: -S(0.8), life: S(4), r: HH() * 1.3, every: 30 }); } } }
+        if (p.t >= p.life) { p.dead = 1; circle(p.tx, p.ty, HH() * 1.3, S(0.8), '160,110,220'); B.zones.push({ k: 'fog', e: p.e, x: p.tx, y: p.ty, t: -S(0.8), life: S(4), r: HH() * 1.3, every: 30, nx: fogNew(p.tx, p.ty, S(0.8), S(4)) }); } } }
     B.proj = B.proj.filter(p => !p.dead);
     ALLY = false; for (const z of B.zones) { z.t++; ALLY = !!(z.e && z.e.ally); if (z.t < 0) continue;
       if (z.k === 'vortex') { z.x += Math.sign(H.x - z.x) * 0.8; z.y += Math.sign(H.y - z.y) * 0.4; }
@@ -305,6 +311,10 @@
   function stp(n, x, y, w, P, o) { const t = T5(); if (!t || !t.ep(n)) return false; o = o || {}; const yy = o.g ? y - t.hOf(n, w) * (o.lift === undefined ? 0.35 : o.lift) : y;
     t.inked(n, x, yy, w, { f: o.f || 1, rot: o.rot || 0, life: o.life || 360, mode: 'lighter', fi: 0.05, fp: 2, sy: o.sy || 1 }, P, o.a || 0.9); return true; }
   /* 新版地裂：地裂紋（土色）＋碎石＋塵爆；k＝身高倍寬。各頭目可用 B.crack(x,y,k) 取代舊的 ground_impact */
+  /* r3.584.0：三弟藥霧換新版毒池（紫）；落地預兆結束才鋪開。成功回傳 1，舊圖不畫 */
+  function fogNew(x, y, wait, life) { const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t || !t.ep('P3_3')) return 0;
+    t.later(wait, () => EL.KIND.pool(null, { p: 'poison' }, ['#a46be0', '#f0e0ff', '#24143a'], x, y, HH() * SC.depth(y), life, y, 1.2)); return 1; }
+  B.stp = stp; B.QP = QP;   /* r3.584.0：給各頭目檔用 */
   B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };
@@ -382,7 +392,7 @@
     breach(e, sec) { e._vulnT = G.t + S(sec); if (e.enc) e.enc.cd = Math.max(e.enc.cd || 0, S(sec)); },
     /* r3.581.0：通用（D.kit 設定）：在頭目「下一格就要選招」時先插入 普攻／近身技／爆發；其餘交回各頭目的 director。
      * D.kit = { melee: o 或 e=>o, close: o 或 e=>o, burst: { name, type, seq: [招名…] 或 e=>[…] } }；'__pause'＝停 0.6 秒（節奏型） */
-    pre(enc) { const D = enc.D && enc.D.kit; if (!D || enc.done) return; const e = enc.units.find(u => u.st !== 'dead' && !u.ally && !u.clone); if (!e || e.mv || e.st === 'hurt' || e.inv > 0 || e.hide || e._vulnT > G.t) return;
+    pre(enc) { const D = enc.D && enc.D.kit; if (!D || enc.done) return; const e = enc.units.filter(u => u.st !== 'dead' && !u.ally && !u.clone && !u.head).sort((a, b) => Math.hypot(H.x - a.x, H.y - a.y) - Math.hypot(H.x - b.x, H.y - b.y))[0]; if (!e || e.mv || e.st === 'hurt' || e.inv > 0 || e.hide || e._vulnT > G.t) return;
       if (enc.cd !== 1) return; const v = enc.v || (enc.v = {}), c = v._kc || (v._kc = { burst: S(8), close: 0 }); for (const k in c) if (c[k] > 0) c[k] -= 0;   /* 冷卻用時間戳 */
       const now = enc.t, dist = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), hi = dI() >= 3, ok = k => !(c[k] > now);
       let k = null; if (D.burst && ok('burst') && dist < HH() * 4.5 && now > S(8) && (!D.burst.when || D.burst.when(e))) { k = '__burst'; c.burst = now + S(hi ? 14 : 21); }
@@ -488,7 +498,7 @@
       else { ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r, t.r * 0.42, 0, 0, 6.283); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r * q, t.r * 0.42 * q, 0, 0, 6.283); ctx.stroke(); }
       ctx.restore(); }
-    for (const z of B.zones) if (z.t >= 0 && z.k === 'fog') { const u = A.get('b_kama'); const r = u && u.act.kama_medicine_fog; if (!r) continue;
+    for (const z of B.zones) if (z.t >= 0 && z.k === 'fog' && !z.nx) { const u = A.get('b_kama'); const r = u && u.act.kama_medicine_fog; if (!r) continue;
       const ms = 200 + (z.t * TK) % 300, fr = A.frameAt(r, ms), s = z.r * 2.2 / fr[2], a = Math.min(1, (z.life - z.t) / 30);
       A.draw(u, fr, z.x, z.y + fr[5] * s * 0.1, s * 1.15, false, a); }
   }

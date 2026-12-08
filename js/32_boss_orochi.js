@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：八頭預兆改用 tk0 × 難度預兆係數
- * 舊版    : r3.38.0  (2026-11-17)　r3.38.0：火／水頭吐息「嘴→地面」段改用第二代向下吐息素材（火焰／冰霜），水頭落點留冰霜；預兆 ×1.35（修羅以上 ×1.15）
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.7 新增。第六章頭目「八岐大蛇」（第六章頭目地圖 W_R06_07），P3 原圖。
  *           ‧ 本體盤在場中央不移動、不受傷；八個蛇頭各自是目標（每頭血量＝總血量 1/8），砍斷全部或總血量歸零即擊敗。
@@ -52,7 +52,7 @@
       const T = h.tel;
       if (h.ht < T) { h.tx = hx + (h.gx - hx) * 0.2; h.ty = hy; h.tl = lift0 * 1.15; h.ex = 'windup'; }
       else if (h.ht < T + 10) { const q = (h.ht - T) / 10; h.tx = hx + (h.gx - hx) * q; h.ty = hy + (h.gy - hy) * q; h.tl = lift0 + (HH() * 0.55 - lift0) * q; h.ex = 'open';
-        if (h.ht === T + 9) { fx(h.body, N + '_bite_impact', h.gx, h.gy, { s: HH() * 1.4 / 250, nat: -1 }); if (near(h.gx, h.gy, HH() * 0.7)) hit(h.body, h.m || 1.2); } }
+        if (h.ht === T + 9) { fx(h.body, N + '_bite_impact', h.gx, h.gy, { s: HH() * 1.4 / 250, nat: -1 }); bitFx(h); if (near(h.gx, h.gy, HH() * 0.7)) hit(h.body, h.m || 1.2); } }
       else { h.ex = 'idle0'; h.tx += (hx - h.tx) * 0.12; h.ty += (hy - h.ty) * 0.12; h.tl += (lift0 - h.tl) * 0.12; if (h.ht > T + 10 + S(0.5)) setAct(h, 'idle'); } }
     else if (h.s === 'breath') {   // 火／毒／水：預兆 0.8s → 吐息 → 收招
       const T = S(0.8 / TKF(h)), act = h.el === 'water' ? S(0.7) : S(0.6);
@@ -67,7 +67,10 @@
   }
   function fanHit(x, y, ang, r, half) { const dx = H.x - x, dy = (H.y - y) * 1.6, d = Math.hypot(dx, dy); if (d > r) return false; let a = Math.atan2(dy, dx) - ang; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < half; }
   const TKF = h => ((h.enc && h.enc.tk0) || 1) / (G.BT ? G.BT.dk() : 1);   // r3.94.0：舊手感基準 tk0 × 難度預兆係數（123_btempo）
-  function bite(h, x, y, tel, m, col) { tel /= TKF(h); setAct(h, 'bite', { gx: x, gy: y, tel: S(tel), m }); circle(x, y, HH() * 0.7, S(tel), col || (h.el === 'gold' ? '240,200,80' : '230,60,40')); }
+  /* r3.584.0：撲咬落點加新版塵爆（依頭屬性上色）；金頭加地裂 */
+  const ELP = { fire: ['#ff5a18', '#fff0c8', '#3a2418'], water: ['#3f9be0', '#d8f2ff', '#1b384a'], poison: ['#62d23c', '#ecffcc', '#22361a'], gold: ['#e8c050', '#fff4c8', '#3a2a08'] };
+  function bitFx(h) { if (!B.stp) return; B.stp('IM7', h.gx, h.gy, HH() * 1.7, ELP[h.el] || B.QP.quake, { g: 1, lift: 0.3, life: 380, a: 0.85 }); if (h.el === 'gold' || h.m >= 1.4) B.crack(h.gx, h.gy, 1.3); }
+  function bite(h, x, y, tel, m, col, nw) { tel /= TKF(h); setAct(h, 'bite', { gx: x, gy: y, tel: S(tel), m }); if (!nw) circle(x, y, HH() * 0.7, S(tel), col || (h.el === 'gold' ? '240,200,80' : '230,60,40')); }
   function breath(h) { const v = h.enc.v; h.ang = Math.atan2((H.y - h.y) * 1.6, H.x - h.x); h.px = H.x; h.py = H.y;
     const R0 = (h.el === 'water' ? 520 : h.el === 'fire' ? 320 : 280) * K() * (h.el === 'water' ? 1 : 0.9); h.bx = h.x + Math.cos(h.ang) * R0; h.by = h.y + Math.sin(h.ang) * R0 / 1.6;   // r3.33.1：吐息落點（地面）
     if (h.el === 'water') { h.R = 520 * K(); h.half = 0; lane(h.x, h.y, h.x + Math.cos(h.ang) * h.R, h.y + Math.sin(h.ang) * h.R / 1.6, HH() * 0.55, S(0.8 / TKF(h)), '90,160,230'); }
@@ -79,7 +82,7 @@
     const b = R(enc), v = enc.v; if (!b || b.st === 'dead') return;
     /* r3.265.0：本體已判定倒下（fin）卻沒死＝當下那一擊被擋掉（無敵幀、援軍狀態等）→ 每 20 格補一次，最後直接倒下，不會卡在 1 血 */
     if (b.fin) { b.finT = (b.finT || 0) + 1; if (b.finT % 20 === 1) { b.inv = 0; b.hp = Math.min(b.hp, 1); G.damageOni(b, 99, true); } if (b.st !== 'dead' && b.finT > 90) { b.hp = 0; b.st = 'dead'; b.t = 0; b.mv = null; } if (b.st === 'dead') return; }
-    v.t++; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
+    v.t++; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; if (v.brT > 0 && --v.brT === 0 && B.kit) { B.kit.breach(b, 1.8); }   /* r3.584.0：三頭連咬後本體破綻 */
     for (const h of v.heads) stepHead(h);
     for (const f of v.fans) f.t++; v.fans = v.fans.filter(f => f.t < f.life);
     for (const o of v.breaths) o.t++; v.breaths = v.breaths.filter(o => o.t < o.life);
@@ -104,6 +107,11 @@
       G.UI.banner('必殺・八岐連咬', '白色預兆不能格擋'); enc.cd = S(0.48 * R0.length + 1.2); return; }
     if (v.ph >= 2 && enc.diff >= 2 && !(v.cd.coil > 0) && near(b.x, b.y, HH() * 2.8)) { v.cd.coil = S(12); B.api.begin(b, 'coil'); enc.cd = S(1.6); return; }
     if (v.ph >= 2 && !(v.cd.sweep > 0) && R0.length >= 4 && !busy) { v.cd.sweep = S(14); R0.sort((p, q) => p.x - q.x).forEach((h, i) => v.queue.push({ h, t: 1 + S(0.32 * i), tel: 0.7, m: 1.1 })); G.UI.toast('八頭亂舞！'); enc.cd = S(0.32 * R0.length + 1.0); return; }
+    /* r3.584.0：爆發「三頭連咬」（最近 3 頭、間隔 0.25 秒）→ 結束本體破綻；普攻「蛇頭快咬」（貼近某頭時，無地面警示） */
+    if (!busy && R0.length >= 3 && !(v.cd.tri > 0) && v.t > S(8) && Math.hypot(H.x - b.x, (H.y - b.y) * 1.6) < HH() * 6) { v.cd.tri = S(enc.diff >= 3 ? 15 : 22);
+      const L = R0.slice().sort((p, q) => Math.hypot(p.x - H.x, p.y - H.y) - Math.hypot(q.x - H.x, q.y - H.y)).slice(0, 3); L.forEach((h, i) => v.queue.push({ h, t: 1 + S(0.25 * i), tel: 0.5, m: 0.9 }));
+      b.flash = 10; G.UI.toast('八岐大蛇　三頭連咬！'); enc.cd = S(0.25 * 3 + 1.0); v.brT = S(0.25 * 3 + 1.0); return; }
+    { const hn = !busy && R0.find(h => Math.hypot(H.x - h.x, (H.y - h.y) * 1.6) < HH() * 1.9); if (hn && Math.random() < 0.55) { bite(hn, H.x, H.y, 0.38, 0.8, null, true); enc.cd = S(rnd(0.45, 0.75)); return; } }
     const h = R0[Math.floor(Math.random() * R0.length)], d = Math.hypot(H.x - h.x, (H.y - h.y) * 1.6);
     if (h.el !== 'gold' && (d > HH() * 2 || Math.random() < 0.45)) breath(h); else bite(h, H.x, H.y, 0.7, 1.2);
     enc.cd = S(v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.5, 0.9));
@@ -112,7 +120,7 @@
   const MV = {
     /* 盤身絞殺：長嘯 → 本體周圍環形預兆 0.9s → 盤絞（判定一次＋擊退）→ 收招 0.6s */
     coil: { go(e, m) { e.an = 'roar'; e.at = 0; e.aloop = false; circle(e.x, e.y, HH() * 2.8, S(0.9), '120,200,140'); },
-      step(e, m) { if (m.t === S(0.9)) { fx(e, N + '_coil_ring', e.x, e.y, { s: HH() * 6 / 255, nat: -1 }); SC.shake = 6; if (near(e.x, e.y, HH() * 2.8)) { if (hit(e, 1.4)) { const dx = H.x - e.x; for (let i = 0; i < 6; i++) { const nx = H.x + sgn(dx) * HH() * 0.2; if (SC.walkable(nx, H.y)) H.x = nx; } } } }
+      step(e, m) { if (m.t === S(0.9)) { fx(e, N + '_coil_ring', e.x, e.y, { s: HH() * 6 / 255, nat: -1 }); if (B.crack) B.crack(e.x, e.y, 3.2); SC.shake = 6; if (near(e.x, e.y, HH() * 2.8)) { if (hit(e, 1.4)) { const dx = H.x - e.x; for (let i = 0; i < 6; i++) { const nx = H.x + sgn(dx) * HH() * 0.2; if (SC.walkable(nx, H.y)) H.x = nx; } } } }
         return m.t > S(0.9) + S(0.6); } },
     /* 無間・天叢雲劍氣：三道劍氣直線（扇開 ±0.35）預兆 0.9s → 劍氣（判定一次）→ 收招 0.8s */
     sword: { go(e, m) { e.an = 'roar'; e.at = 0; e.aloop = false; const a0 = Math.atan2(H.y - e.y, H.x - e.x); m.L = [-0.35, 0, 0.35].map(o => { const a = a0 + o, L = HH() * 9; return [e.x, e.y - 10, e.x + Math.cos(a) * L, e.y - 10 + Math.sin(a) * L * 0.6]; });
