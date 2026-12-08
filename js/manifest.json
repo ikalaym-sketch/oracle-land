@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.559.0",
+   "ver": "r3.560.0",
    "purpose": ""
   },
   {
@@ -1062,36 +1062,36 @@
    "f": "149_main1.js",
    "on": true,
    "area": "",
-   "ver": "r3.307.4",
+   "ver": "r3.560.0",
    "purpose": "劇情補完・主線第 1 批（第 4、6、7、8 章）。"
   },
   {
-   "f": "150_main2.js",
-   "on": true,
+   "f": "_off/150_main2.js",
+   "on": false,
    "area": "",
    "ver": "r3.307.4",
-   "purpose": "劇情補完・主線第 2 批（第 5、9、10、11 章）。"
+   "purpose": "（r3.560 停用：全文已併入 149_main1）劇情補完・主線第 2 批（第 5、9、10、11 章）。"
   },
   {
    "f": "151_side1.js",
    "on": true,
    "area": "",
-   "ver": "r3.487.0",
+   "ver": "r3.560.0",
    "purpose": "劇情補完・支線第 1 批。"
   },
   {
-   "f": "152_side2.js",
-   "on": true,
+   "f": "_off/152_side2.js",
+   "on": false,
    "area": "",
    "ver": "r3.508.1",
-   "purpose": "劇情補完・支線第 2 批（第 8～12 章，7 條）。"
+   "purpose": "（r3.560 停用：全文已併入 151_side1）劇情補完・支線第 2 批（第 8～12 章，7 條）。"
   },
   {
-   "f": "153_side3.js",
-   "on": true,
+   "f": "_off/153_side3.js",
+   "on": false,
    "area": "",
    "ver": "r3.459.0",
-   "purpose": "劇情補完・支線第 3 批：副本頭目故事 4 線、隱藏夥伴心事 3 條、夥伴同行副本對話。"
+   "purpose": "（r3.560 停用：全文已併入 151_side1）劇情補完・支線第 3 批：副本頭目故事 4 線、隱藏夥伴心事 3 條、夥伴同行副本對話。"
   },
   {
    "f": "154_doma.js",
@@ -1111,22 +1111,22 @@
    "f": "157_hubwar.js",
    "on": true,
    "area": "",
-   "ver": "r3.559.0",
+   "ver": "r3.560.0",
    "purpose": "新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）："
   },
   {
-   "f": "158_hubwar2.js",
-   "on": true,
+   "f": "_off/158_hubwar2.js",
+   "on": false,
    "area": "",
    "ver": "r3.306.1",
-   "purpose": "新增。兩岸城攻防篇 第二批：W7 城內爭奪（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1 第十節）"
+   "purpose": "（r3.560 停用：全文已併入 157_hubwar）新增。兩岸城攻防篇 第二批：W7 城內爭奪（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1 第十節）"
   },
   {
-   "f": "159_hubwar3.js",
-   "on": true,
+   "f": "_off/159_hubwar3.js",
+   "on": false,
    "area": "",
    "ver": "r3.508.1",
-   "purpose": "新增。兩岸城攻防篇 第三批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1 第十一、十二、十六、十七節）："
+   "purpose": "（r3.560 停用：全文已併入 157_hubwar）新增。兩岸城攻防篇 第三批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1 第十一、十二、十六、十七節）："
   },
   {
    "f": "160_hwside.js",
@@ -1153,29 +1153,29 @@
    "f": "163_heart.js",
    "on": true,
    "area": "",
-   "ver": "r3.557.0",
+   "ver": "r3.560.0",
    "purpose": "八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。"
   },
   {
-   "f": "164_heart2.js",
-   "on": true,
+   "f": "_off/164_heart2.js",
+   "on": false,
    "area": "",
    "ver": "r3.495.0",
-   "purpose": "颯「天狗族的叛徒」：天狗長者 → 斷羽崖三處遺物 → 嵐丸的殘影（順風時颯的箭加強，打到三成收手）→ 崖頂的抉擇（qc.hayate_end"
+   "purpose": "（r3.560 停用：全文已併入 163_heart）颯「天狗族的叛徒」：天狗長者 → 斷羽崖三處遺物 → 嵐丸的殘影（順風時颯的箭加強，打到三成收手）→ 崖頂的抉擇（qc.hayate_end"
   },
   {
-   "f": "165_heart3.js",
-   "on": true,
+   "f": "_off/165_heart3.js",
+   "on": false,
    "area": "",
    "ver": "r3.307.4",
-   "purpose": "白丸「守門的理由」：澄岳 → 門前守 30 秒（白丸在隊伍時受傷減半）→ 雪的殘影（qc.shiro_end = stay｜touch）。"
+   "purpose": "（r3.560 停用：全文已併入 163_heart）白丸「守門的理由」：澄岳 → 門前守 30 秒（白丸在隊伍時受傷減半）→ 雪的殘影（qc.shiro_end = stay｜touch）。"
   },
   {
-   "f": "166_heart4.js",
-   "on": true,
+   "f": "_off/166_heart4.js",
+   "on": false,
    "area": "",
    "ver": "r3.459.0",
-   "purpose": "源賴光「童子切的重量」：山路宿場的石塔與酒甕 → 鬼宴會場對飲（三句限時問答，不答＝沉默）→ 原本的抉擇 pt_yori（獎勵不變）。"
+   "purpose": "（r3.560 停用：全文已併入 163_heart）源賴光「童子切的重量」：山路宿場的石塔與酒甕 → 鬼宴會場對飲（三句限時問答，不答＝沉默）→ 原本的抉擇 pt_yori（獎勵不變）。"
   },
   {
    "f": "167_pskill.js",
@@ -1475,22 +1475,22 @@
    "f": "210_yskill3.js",
    "on": true,
    "area": "",
-   "ver": "r3.511.0",
+   "ver": "r3.560.0",
    "purpose": "主角異常狀態 H._ys（每格倒數）："
   },
   {
-   "f": "211_yskill4.js",
-   "on": true,
+   "f": "_off/211_yskill4.js",
+   "on": false,
    "area": "",
    "ver": "r3.324.0",
-   "purpose": "主角新狀態（併入 210 的 G.YSK.status，頭上同樣顯示）："
+   "purpose": "（r3.560 停用：全文已併入 210_yskill3）主角新狀態（併入 210 的 G.YSK.status，頭上同樣顯示）："
   },
   {
-   "f": "212_yskill5.js",
-   "on": true,
+   "f": "_off/212_yskill5.js",
+   "on": false,
    "area": "",
    "ver": "r3.511.0",
-   "purpose": "西方妖怪先不放一般地圖，只在訓練場「挑戰不明妖氣」出現（58_forge）。"
+   "purpose": "（r3.560 停用：全文已併入 210_yskill3）西方妖怪先不放一般地圖，只在訓練場「挑戰不明妖氣」出現（58_forge）。"
   },
   {
    "f": "213_title.js",
