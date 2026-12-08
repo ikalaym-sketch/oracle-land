@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.509.3  (2026-12-06)　骨堆重組：計時改用自己的欄位（被 210 狂暴歸零）、沒開始播 1.5 秒就直接重組
+ * 版本    : r3.569.0  (2026-12-09)　法術系特效改「零件組合」（同野太刀地上火：單張零件上色、加亮混合、陸續冒出）：火、冥、毒、水、冰、風、聖光共 27 招；雷先用舊圖
+ * 舊版    : r3.509.3  (2026-12-06)　骨堆重組：計時改用自己的欄位（被 210 狂暴歸零）、沒開始播 1.5 秒就直接重組
  * 舊版    : r3.509.2  (2026-12-06)　骷髏骨堆重組：被打斷或沒動作時不再卡在打不死
  * 舊版    : r3.383.0  (2026-12-01)　外傳對馬・壹岐篇第一批：元軍怨靈兵三種（盾槍陣／三人齊射／震天雷）、宗助國與平景隆亡魂、第1～5場與第8～10場；修正骷髏兵骨堆重組丟錯
  * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
@@ -74,19 +75,96 @@
   const fxK = (e, u) => (e._sc || HH() * (e.ratio || 1) * S(e.y) / (u.vm || 140)) * (u.ps || 0.5) / 0.5;   /* 特效像素＝角色畫布像素（特效圖縮 0.5 存） */
   const sock = (e, d) => { const s = e._sc || 0.5; return [e.x + e.face * d[0] * s, e.y - d[1] * s]; };
   function fx(e, name, x, y, o) { const u = unitOf(e); if (!u || !u.fx || !u.fx[name]) return null; o = o || {}; const r = u.fx[name];
+    if (ELFX.on && ELFX.R[name] && ELFX.go(e, name, x, y, o, o.life || Math.ceil(A.dur(r) / TK))) return null;   /* r3.569.0：法術系改零件組合 */
     const it = { e, u, r, x, y, t: 0, sc: fxK(e, u) * (o.k || 1), flip: o.flip !== undefined ? o.flip : e.face < 0, at: o.at, body: o.body, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, a: o.a === undefined ? 1 : o.a };
     FXL.push(it); return it; }
   function drawFx(it) { const fr = it.loop ? A.frameAt({ f: it.r.f, loop: true }, it.t * TK) : A.frameAt(it.r, it.t * TK), p = it.at ? it.at() : [it.x, it.y]; if (!p) return;
     const a = it.a * Math.min(1, (it.life - it.t) / 6); A.draw(it.u, fr, p[0], p[1], it.sc, it.flip, a); }
+  /* ---------- r3.569.0：法術系特效＝零件組合（同野太刀地上火：單張零件上色、加亮混合、範圍內陸續冒出大小不一的零件） ----------
+   * 零件來自 304 的元件圖（nd_*／ng_*／tp_*／ym_*／el_atlas）；顏色依屬性；R 表＝招式名 → { k 組法, p 屬性, r 半徑（身高）}
+   * 效能：畫面零件超過 CAP 就少冒、離主角太遠不畫；每次只排一個 KF 計時器。 */
+  const ELFX = (function () {
+    const PAL = { fire: ['#ff5a18', '#fff0c8', '#3a2418'], ghost: ['#35b4ff', '#e4f8ff', '#14303e'], curse: ['#a24bff', '#f3dcff', '#24143a'], poison: ['#62d23c', '#ecffcc', '#22361a'],
+      thunder: ['#9a68ff', '#f6eeff', '#262040'], water: ['#3f9be0', '#e2f5ff', '#1b384a'], ice: ['#8fd8ff', '#ffffff', '#2a4454'], holy: ['#ffd468', '#fffbe6', '#46381a'], wind: ['#a8e6c4', '#ffffff', '#36463c'],
+      blood: ['#ff2f3c', '#ffd8d8', '#3a0c10'] };
+    const R = {
+      fire_burst: { k: 'nova', p: 'fire', r: 1.0 }, grudge_fire: { k: 'nova', p: 'curse', r: 0.9, fl: 1 }, fire_wave: { k: 'field', p: 'fire', r: 1.1 }, wheel_trail: { k: 'field', p: 'fire', r: 0.45, life: 150 },
+      firebreath: { k: 'breath', p: 'fire', r: 2.2 }, heat_wave: { k: 'breath', p: 'fire', r: 2.0, thin: 1 }, drought: { k: 'pool', p: 'fire', r: 1.4 }, lantern_fire: { k: 'breath', p: 'ghost', r: 1.8, fl: 1 },
+      fear_cry: { k: 'cry', p: 'ghost', r: 1.4 }, wail: { k: 'cry', p: 'ghost', r: 1.8 }, silence_cry: { k: 'cry', p: 'curse', r: 1.4 }, shriek: { k: 'cry', p: 'poison', r: 1.3 },
+      possession: { k: 'sigil', p: 'curse', r: 0.7 }, reverse_curse: { k: 'sigil', p: 'curse', r: 0.8 },
+      poison_pool: { k: 'pool', p: 'poison', r: 0.9 }, rot_mist: { k: 'breath', p: 'poison', r: 1.8, mist: 1 }, toad_venom: { k: 'breath', p: 'poison', r: 1.8, mist: 1 }, ox_poison: { k: 'breath', p: 'poison', r: 2.0, mist: 1 },
+      /* 雷（thunder_call／lightning_strike／thunderbolt）：現有零件做不出閃電，等 Gemini 零件圖，先用舊圖 */
+      water_jet: { k: 'breath', p: 'water', r: 2.0, drops: 1 }, waterspout: { k: 'spout', p: 'water', r: 0.8 }, frost_breath: { k: 'breath', p: 'ice', r: 2.0, snow: 1 }, ice_spires: { k: 'pool', p: 'ice', r: 1.1, shard: 1 },
+      shrine_heal: { k: 'heal', p: 'holy', r: 1.2 }, protective_ward: { k: 'heal', p: 'holy', r: 1.0 }, regrowth: { k: 'heal', p: 'poison', r: 0.7 },
+      whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 } };
+    const SF = () => G.SLASHFX, KF = () => G.KF, rnd2 = rnd, TAU = Math.PI * 2;
+    const ok = () => { const F = SF(); return F && F.ready && F.ready() && F.RS && KF() && KF().add; };
+    const busy = () => { const n = SF().n; return n.imp + n.pt; }, CAP = 260;
+    const sc = (img, px, y) => px / Math.max(1, SF().imW(img) * SF().uAt(y));
+    function rs(img, x, y, px, o) { if (busy() > CAP + 80) return; SF().RS(img, x, y, Object.assign({ s: sc(img, px, y), ink: 0 }, o)); }
+    /* 零件 */
+    function flame(x, y, w, P, life, t0, ink) { const h = SF().imH('nd_flame') * sc('nd_flame', w, y) * SF().uAt(y), fl = Math.random() < 0.5; life = life || rnd2(420, 620);
+      rs('nd_flame', x, y - h * 0.42, w, { life, t: t0 || 0, col: P[0], mode: 'lighter', a: 0.95, ink: ink === undefined ? 0.2 : ink, rise: 10, grow: 0.15, fl, fi: 0.15 });
+      rs('nd_flame', x, y - h * 0.3, w * 0.62, { life: life * 0.8, t: (t0 || 0) - 40, col: P[1], mode: 'lighter', a: 0.85, rise: 14, grow: 0.1, fl: !fl, fi: 0.2 }); }
+    function wisp(x, y, w, P, life, rise) { rs('nd_wisp', x, y - w * 0.4, w, { life: life || rnd2(420, 620), col: P[0], mode: 'lighter', a: 0.85, rise: rise === undefined ? 26 : rise, grow: 0.3, fl: Math.random() < 0.5, fi: 0.2 }); }
+    function smoke(x, y, k, s, P) { rs('nd_smoke', x, y - 0.5 * k * s, 1.6 * k * s, { life: 1000, t: -100, col: P[2], mode: 'source-over', a: 0.38, rise: 30, grow: 0.45, fl: Math.random() < 0.5, fi: 0.25 }); }
+    function mist(x, y, k, s, P) { rs(Math.random() < 0.5 ? 'tp_A2' : 'tp_E1', x, y - 0.35 * k * s, 1.3 * k * s, { life: rnd2(700, 1000), col: P[0], mode: 'lighter', a: 0.32, rise: 14, grow: 0.5, fl: Math.random() < 0.5, fi: 0.3 }); }
+    function scorch(x, y, k, s, P, life, glow) { rs('nd_scorch', x, y - 0.05 * k, 1.8 * k * s, { sy: 0.45, life: life || 1600, col: glow ? P[0] : P[2], mode: glow ? 'lighter' : 'source-over', a: glow ? 0.6 : 0.5, fi: 0.08, fp: 3 }); }
+    function ring(x, y, k, R, P, life, t0, img) { img = img || 'ym_E1'; rs(img, x, y, 2 * R * k * 0.55, { sy: 0.4, life: life || 420, t: t0 || 0, col: P[0], mode: 'lighter', a: 0.9, grow: 0.9, fi: 0.1, fp: 2 }); }
+    function star(x, y, w, P, life) { rs('tp_B1', x, y, w, { life: life || 200, col: P[1], mode: 'lighter', a: 1, grow: 0.6, rot: rnd2(-0.3, 0.3), fi: 0.05 }); }
+    function pt(key, x, y, k, n, o) { if (busy() > CAP) return; for (let j = 0; j < n; j++) { const a = -Math.PI / 2 + rnd2(-1.1, 1.1), v = rnd2(1.5, (o && o.sp) || 4) * k / 100; SF().sprP(key, x + rnd2(-0.3, 0.3) * k * ((o && o.rx) || 1), y - rnd2(0, 0.3) * k, Math.cos(a) * v, Math.sin(a) * v, Object.assign({ big: rnd2(0.7, 1.3) }, o && o.po)); } }
+    const sparkKey = p => p === 'fire' ? 'fire_ember' : p === 'thunder' ? 'thunder_spark' : p === 'water' ? 'water_drop' : p === 'ice' ? 'ice_snow' : p === 'wind' ? 'wind_leaf' : null;
+    /* 隨時間冒零件：每 n0～n1 格叫一次 f(u)，T 格後停 */
+    function loop(T, n0, n1, f) { let nx = 0; KF().add(T + 2, 'g', (ctx, u) => { if (u >= nx && u < T - 8) { nx = u + rnd2(n0, n1); if (busy() < CAP) f(u); } }); }
+    function inEl(x, y, R, k) { const a = rnd2(0, TAU), r = Math.sqrt(Math.random()) * R * k; return [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.35]; }
+    /* 組法 */
+    const KIND = {
+      field(e, c, P, x, y, k, life) { const R = c.r; scorch(x, y, k, Math.min(1.6, 0.5 + R * 0.5), P, (life + 40) * TK);
+        loop(life, 5, 9, () => { const [px, py] = inEl(x, y, R * 0.85, k); flame(px, py, k * rnd2(0.45, 0.85) * Math.min(1.3, 0.6 + R * 0.35), P); if (Math.random() < 0.5) pt('fire_ember', px, py, k, 2, { sp: 3 }); });
+        loop(life, 24, 30, () => smoke(x + rnd2(-0.5, 0.5) * R * k, y, k, 0.6 + R * 0.2, P)); },
+      nova(e, c, P, x, y, k) { const R = c.r, F = c.fl || P === PAL.fire; ring(x, y, k, R * 1.2, P, 420); star(x, y - 0.5 * k, 1.2 * k, P); scorch(x, y, k, R, P, 1400);
+        if (F) { flame(x, y, 1.4 * k * R, P, 560); flame(x + rnd2(-0.3, 0.3) * k, y + 0.05 * k, 1.0 * k * R, P, 480, -70); } rs('nd_spark', x, y - 0.6 * k, 1.3 * k * R, { life: 600, t: -60, col: P[1], mode: 'lighter', a: 1, rise: 26, grow: 0.4 });
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, px = x + Math.cos(a) * R * 0.8 * k, py = y + Math.sin(a) * R * 0.3 * k; F ? flame(px, py, k * rnd2(0.55, 0.9), P, rnd2(380, 560), -i * 18) : wisp(px, py, k * rnd2(0.6, 0.9), P, rnd2(450, 650), 30); }
+        if (sparkKey(c.p)) pt(sparkKey(c.p), x, y, k, 8, { sp: 6, rx: R }); smoke(x, y, k, 0.8, P); },
+      breath(e, c, P, x, y, k, life, gy) { const f = e.face || 1, L = c.r; T0(Math.max(45, life), (u, T) => { for (let n = 0; n < 2; n++) { const q = Math.random(), d = (0.15 + q * 0.85) * L * k, px = x + f * d, py = y + rnd2(-0.12, 0.12) * k * (0.4 + q), w = k * (0.35 + q * (c.thin ? 0.4 : 0.75));
+          if (c.mist) { mist(px, gy, k, 0.4 + q * 0.6, P); if (Math.random() < 0.5) wisp(px, py + 0.3 * k, w * 0.7, P, 360, 8); }
+          else if (c.p === 'fire' || c.fl) flame(px, py + w * 0.35, w, P, rnd2(260, 380), 0, 0);
+          else wisp(px, py + w * 0.3, w, P, rnd2(260, 380), 4);
+          if (c.drops) SF().sprP('water_drop', px, py, f * rnd2(2, 5) * k / 100, rnd2(-2, 0) * k / 100, { big: rnd2(0.6, 1.1) });
+          if (c.snow) SF().sprP('ice_snow', px, py, f * rnd2(1, 3) * k / 100, rnd2(-1, 1) * k / 100, { big: rnd2(0.5, 1) }); } }, 2, 4); },
+      cry(e, c, P, x, y, k, life, gy) { for (let i = 0; i < 3; i++) rs('tp_A3', x, y, c.r * k * (0.7 + i * 0.25), { life: 460, t: -i * 110, col: i ? P[0] : P[1], mode: 'lighter', a: 0.85, grow: 1.2, sy: 0.9, fi: 0.08, fp: 2 });
+        for (let i = 0; i < 6; i++) { const a = rnd2(0, TAU); wisp(x + Math.cos(a) * 0.6 * k, y + Math.sin(a) * 0.3 * k + 0.3 * k, k * rnd2(0.3, 0.5), P, rnd2(500, 750), 40); } },
+      sigil(e, c, P, x, y, k, life) { ring(x, y, k, c.r, P, Math.max(600, life * TK), 0, 'ng_B2'); scorch(x, y, k, c.r * 0.9, P, Math.max(700, life * TK), 1);
+        loop(Math.max(40, life), 4, 7, () => { const [px, py] = inEl(x, y, c.r * 0.8, k); wisp(px, py, k * rnd2(0.4, 0.6), P, rnd2(450, 650), 40); }); },
+      pool(e, c, P, x, y, k, life) { const R = c.r, L = Math.max(60, life); scorch(x, y, k, R * 1.1, P, (L + 40) * TK, 1); scorch(x, y, k, R * 1.2, P, (L + 40) * TK);
+        if (c.shard) for (let i = 0; i < 8; i++) { const [px, py] = inEl(x, y, R, k); SF().sprP('ice_shard', px, py - 0.1 * k, rnd2(-1, 1) * k / 100, -rnd2(2, 5) * k / 100, { big: rnd2(1, 1.8), gy: py }); }
+        loop(L, 5, 9, () => { const [px, py] = inEl(x, y, R * 0.85, k); if (c.p === 'fire') flame(px, py, k * rnd2(0.3, 0.55), P); else if (c.p === 'ice') SF().sprP('ice_snow', px, py - 0.2 * k, 0, -0.5 * k / 100, { big: rnd2(0.5, 1) }); else wisp(px, py, k * rnd2(0.35, 0.55), P, rnd2(450, 650), 26); });
+        loop(L, 30, 40, () => mist(x + rnd2(-0.4, 0.4) * R * k, y, k, 0.5 + R * 0.3, P)); },
+      strike(e, c, P, x, y, k) { ring(x, y, k, c.r, P, 300); const bolt = (dl) => KF().add(dl + 1, 'o', (ctx, u) => { if (u !== dl) return; for (let j = 0; j < 4; j++) SF().sprP('thunder_bolt', x + rnd2(-0.12, 0.12) * k, y - (0.25 + j * 0.45) * k, 0, 0, { big: rnd2(2.6, 3.4), rot: Math.PI / 2 + rnd2(-0.25, 0.25), vr: 0, life: rnd2(300, 400) }); });
+        bolt(0); bolt(8); bolt(16); rs('fx_soft', x, y - 0.9 * k, 1.2 * k, { sy: 1.6, life: 380, col: P[0], mode: 'lighter', a: 0.5, fi: 0.03 }); star(x, y - 0.1 * k, 1.4 * k, P, 360); for (let i = 1; i <= 2; i++) KF().add(i * 9 + 1, 'g', (ctx, u) => { if (u === i * 9) star(x + rnd2(-0.2, 0.2) * k, y - 0.1 * k, 0.9 * k, P, 160); });
+        scorch(x, y, k, c.r * 1.2, P, 1200); for (let i = 0; i < 4; i++) SF().sprP('thunder_bolt', x + rnd2(-0.5, 0.5) * k, y - rnd2(0.1, 0.6) * k, 0, 0, { big: rnd2(0.8, 1.3) }); pt('thunder_spark', x, y, k, 10, { sp: 8, rx: c.r }); },
+      spout(e, c, P, x, y, k, life) { const L = Math.max(30, life); rs('ng_B3', x, y - 0.5 * k, 1.6 * c.r * k, { life: L * TK, col: P[0], mode: 'lighter', a: 0.75, spin: 0.012, sy: 0.6, grow: 0.3, fi: 0.15 });
+        loop(L, 4, 7, () => { const a = rnd2(0, TAU); SF().sprP(c.p === 'water' ? 'water_drop' : 'wind_leaf', x + Math.cos(a) * c.r * 0.6 * k, y - rnd2(0.1, 1) * k, -Math.sin(a) * 3 * k / 100, -rnd2(1, 3) * k / 100, { big: rnd2(0.6, 1.2) }); });
+        if (c.p === 'wind') loop(L, 10, 16, () => SF().sprP('wind_dust', x + rnd2(-0.5, 0.5) * c.r * k, y, rnd2(-1, 1) * k / 100, -0.5 * k / 100, {})); },
+      heal(e, c, P, x, y, k, life) { ring(x, y, k, c.r, P, 600); rs('ym_C2', x, y, 2 * c.r * k * 0.55, { sy: 0.4, life: Math.max(700, life * TK), col: P[1], mode: 'lighter', a: 0.5, fi: 0.2 });
+        loop(Math.max(50, life), 3, 6, () => { const [px, py] = inEl(x, y, c.r * 0.8, k); rs('nd_spark', px, py - 0.3 * k, k * rnd2(0.4, 0.6), { life: rnd2(550, 750), col: Math.random() < 0.5 ? P[0] : P[1], mode: 'lighter', a: 0.95, rise: 70, grow: 0.2, fi: 0.2 }); }); } };
+    function T0(T, f, n0, n1) { loop(T, n0, n1, u => f(u, T)); }
+    function go(e, name, x, y, o, life) { if (!ok()) return false; const c = R[name], P = PAL[c.p]; if (!c || !P) return false;
+      if (Math.abs(x - G.H.x) > 1400) return true;   /* 太遠：不畫（也不播舊圖） */
+      const p = o.at ? o.at() : [x, y]; if (!p) return true; const gy = o.g ? y : e.y, k = HH() * S(gy) * Math.max(0.8, Math.min(1.6, e.ratio || 1)), L = c.life || Math.max(30, life || 40);
+      const ground = c.k === 'field' || c.k === 'pool' || c.k === 'sigil' || c.k === 'strike' || c.k === 'heal' || c.k === 'spout' || c.k === 'nova' || c.k === 'cry';
+      try { KIND[c.k](e, c, P, p[0], c.k === 'cry' ? p[1] : ground ? gy : p[1], k, L, gy); } catch (er) { console.warn('ELFX', name, er); return false; }
+      return true; }
+    return { on: true, R, PAL, go, KIND }; })();
   /* 事件：fx 放在施放者身上（caster）、腳下（caster_ground）、目標腳下（target_ground） */
   function evFx(e, ev, tx, ty) { if (ev.t !== 'fx') return; const u = unitOf(e); if (!u || !u.fx || !u.fx[ev.fx]) return;
     const sp = ev.sp || 'caster', r = u.fx[ev.fx];
     if (r.sp === 'projectile') return shoot(e, ev, tx, ty, 0);
-    if (sp === 'target_ground') return fx(e, ev.fx, tx, ty);
+    if (sp === 'target_ground') return fx(e, ev.fx, tx, ty, { g: 1 });
     if (sp === 'above_target' || sp === 'target_body') { const k = HH() * S(ty); return fx(e, ev.fx, tx, ty - k * (sp === 'above_target' ? 1.6 : 0.5)); }   /* r3.321.0 */
-    if (sp === 'impact_ground') return fx(e, ev.fx, ev.ix !== undefined ? ev.ix : tx, ev.iy !== undefined ? ev.iy : ty);
+    if (sp === 'impact_ground') return fx(e, ev.fx, ev.ix !== undefined ? ev.ix : tx, ev.iy !== undefined ? ev.iy : ty, { g: 1 });
     let [x, y] = sp === 'caster_ground' ? [e.x, e.y] : sock(e, ev.d || [0, 0]); if (ev.wo) { x += e.face * ev.wo[0] * (e._sc || 0.5); y -= ev.wo[1] * (e._sc || 0.5); }
-    if (ev.lock || sp === 'caster_ground') return fx(e, ev.fx, x, y);
+    if (ev.lock || sp === 'caster_ground') return fx(e, ev.fx, x, y, sp === 'caster_ground' ? { g: 1 } : undefined);
     return fx(e, ev.fx, x, y, { body: 1, at: () => e.st === 'dead' ? null : sock(e, ev.d || [0, 0]) }); }
   /* 投射物：從插槽飛出，鎖定出手當下的方向，打中目標 m 倍攻擊（m＝0：純特效，飛 1.6 個身高就淡出） */
   function shoot(e, ev, tx, ty, m) { const u = unitOf(e); if (!u) return; const r = u.fx[ev.fx], [x, y0] = sock(e, ev.d || [0, 0]), z = Math.max(0, e.y - y0), k = HH() * S(e.y), a = Math.atan2((ty - e.y), (tx - e.x)) + (ev.ang || 0) * Math.PI / 180 * (tx < e.x ? -1 : 1);
@@ -182,7 +260,7 @@
   const nextAct = (e, m) => { const R = m.rec, u = unitOf(e); if (!R || !R.next || NOAUTO[R.next] || !u || !u.act[R.next] || m.nx) return; m.nx = 1; const n = Math.ceil(A.dur(u.act[R.next]) / TK); e._an = { n: R.next, t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); };
   (function reg() { const F = G.FOEAI; if (!F || !F.MV || !F.U) return setTimeout(reg, 50); for (const k in KIND) { const st = KIND[k].step; F.MV['ys_' + k] = { step(e, m) { const r = st(e, m); if (r) nextAct(e, m); return r; } }; } })();
   let lastS = 0;
-  const YSK = G.YSK = { SK, KIND, FXL, PRJ, ZN, fx, I: { startMv, ticks, evFx, inC, hurt, stunH, k0, unitOf, fxK, conf, shoot, sock, nextAct, tgt },   /* r3.321.0：給 210 用 */
+  const YSK = G.YSK = { SK, KIND, FXL, PRJ, ZN, fx, ELFX, I: { startMv, ticks, evFx, inC, hurt, stunH, k0, unitOf, fxK, conf, shoot, sock, nextAct, tgt },   /* r3.321.0：給 210 用 */
     tryS(e, d) { if (e.mv || e.st !== 'walk' || e.delay > 0 || e.stun > 0) return false; const c = conf(e); if (!c || !KIND[c.k]) return false;
       if (e._ys === undefined) { e._ys = G.t + rnd(150, 330); return false; } if (G.t < e._ys || G.t - lastS < 20) return false;
       if (!c.rng || d < c.rng[0] || d > c.rng[1]) return false; let ok = false;   /* r3.383.0：骨堆重組（Y035）沒有出招距離，原本這裡會丟錯 */ try { ok = KIND[c.k].start(e, c); } catch (x) { console.warn('yskill', e.type, x); }
