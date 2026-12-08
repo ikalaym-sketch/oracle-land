@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.574.0  (2026-12-09)　北歐小怪補技能（GD 表）：霜巨人冰息、火巨人火浪、黑暗精靈影縛、女先知詛咒、符文魔像震盪、海龍幼體毒池、女武神俯衝、英靈斧兵擲斧、穆斯貝爾噴發（rg_ 換色版同）
+ * 版本    : r3.575.0  (2026-12-09)　ELFX.T：零件工具開放給夥伴特效（120_pfx2）共用
+ * 舊版    : r3.574.0  (2026-12-09)　北歐小怪補技能（GD 表）：霜巨人冰息、火巨人火浪、黑暗精靈影縛、女先知詛咒、符文魔像震盪、海龍幼體毒池、女武神俯衝、英靈斧兵擲斧、穆斯貝爾噴發（rg_ 換色版同）
  * 舊版    : r3.573.0  (2026-12-09)　外傳怪（對馬／吸血鬼／奧林帕斯）18 種招式特效＋5 種投射物改 Gemini 圖（ELFX.ext／prjAt，236／248／250 的 fx() 與 draw 先問這裡）；弓箭維持舊圖；北歐小怪走通用 AI，已由普攻新特效涵蓋
  * 舊版    : r3.572.0  (2026-12-09)　特效不再一片白：物理招式／普攻照敵人屬性上色（沒屬性照爪／斬／鈍／刺），中心改主色混白、底下墊深色墨底；鈍器腳下改土色揚塵；投射物改單格圖（符紙、羽、扇刃、炸彈、石頭、鍋、毒液、火球、鬼火、水彈、雪球、蛛網），實體物件用實色畫；弓箭類維持舊圖
  * 舊版    : r3.571.0  (2026-12-09)　ELFX.melee：所有敵人普攻改單格圖（爪痕／斬擊弧／突刺／下砸），一般／菁英／頭目倍率；畫質 2 級起小怪只出命中星、3 級小怪用舊圖
@@ -317,7 +318,9 @@
       if (c.loop) loop(o.life || 120, c.loop, c.loop + 4, () => { if (!o.follow || (o.follow.hp > 0 && o.follow.st !== 'dead')) fire(); }); else fire();
       if (c.pt === 'chips') { if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: 6, spd: 1.1, up: 1.4 }); } else if (PTK[c.pt]) pt(PTK[c.pt], x, y, k, 6, { sp: 5 });
       return true; }
-    const ELFX = { on: true, R, PAL, TIER, go, KIND, ep, melee, prj, prjAt, ext }; return ELFX; })();
+    /* r3.575.0：給夥伴特效（120_pfx2）共用的零件工具 */
+    const T = { part, inked, later, loop, star, ring, pt, hOf, mix, scorch, ep, busy, rs, soul, flame, smoke, PAL, CAP };
+    const ELFX = { on: true, R, PAL, TIER, go, KIND, ep, melee, prj, prjAt, ext, T }; return ELFX; })();
   /* 事件：fx 放在施放者身上（caster）、腳下（caster_ground）、目標腳下（target_ground） */
   function evFx(e, ev, tx, ty) { if (ev.t !== 'fx') return; const u = unitOf(e); if (!u || !u.fx || !u.fx[ev.fx]) return;
     const sp = ev.sp || 'caster', r = u.fx[ev.fx];

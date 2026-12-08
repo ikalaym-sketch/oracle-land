@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 50_party_kit.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.575.0  (2026-12-09)　夥伴招式擊退 ×1.8、補擊飛（KBUP 表，8 位夥伴）
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.154.0  (2026-11-27)　r3.154.0：夥伴招式特效放大 10%＋發光層，跟主角招式亮度一致
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：夥伴範圍（結界／束縛／冰霜等）拿掉外框橢圓線，改柔邊貼地漸層＋法陣素材
@@ -170,6 +171,18 @@
     hx('行法・回風路', [{ k: 'zone', t: 600, z: 'haste', dur: 3, r: 90, atHero: 1 }], { cd: 22 }),
     hx('留步合杖', [hit(450, 1.2, { fx: 1, ranged: 1 }), { k: 'armor', t: 450, dur: 2 }]),
     hx('神通・山行護陣', [hit(800, 2.4, { fx: 1, ranged: 1, r: 140, n: 4 }), { k: 'armor', t: 800, dur: 3 }])], 'E');
+  /* r3.575.0：擊退（kb）／擊飛（up，身高倍）補強。陣列＝該招第 i 個「打擊或投射」事件；只填有的欄位，原本就有 kb 的在 control 裡整體 ×1.8 */
+  const KBUP = {
+    shiro: { smallCombo: [{ kb: 10 }], grandCombo: [{ up: 0.6, kb: 10 }], A4: [{ kb: 10 }], A6: [{ up: 0.6, kb: 10 }], B3: [{ kb: 8 }], B4: [{ kb: 10 }], B6: [{ up: 0.5 }] },
+    hayate: { grandCombo: [{ kb: 10 }], A6: [{}, {}, { kb: 12 }] },
+    kuzuha: { grandCombo: [{ kb: 8 }], A6: [{ kb: 8 }] },
+    ibaraki: { autonomous: [{ up: 0.35 }], command: [{ kb: 16 }], smallCombo: [{ kb: 10 }], grandCombo: [{ up: 0.7, kb: 14 }], A3: [{ kb: 18 }], A6: [{}, {}, { up: 0.8 }], B2: [{ up: 0.4 }], B6: [{}, { up: 0.5 }] },
+    shion: { grandCombo: [{ kb: 10 }] },
+    yorimitsu: { ordinary: [{}, {}, { kb: 8 }], command: [{ kb: 16 }], grandCombo: [{ up: 0.7, kb: 12 }], A3: [{ kb: 20 }], A4: [{}, { kb: 12 }], A6: [{}, {}, { up: 0.8 }], B2: [{ kb: 14 }], B3: [{ kb: 16 }], B6: [{ up: 0.6, kb: 12 }, { kb: 16 }] },
+    takemikazuchi: { ordinary: [{}, {}, { kb: 6 }], command: [{ kb: 14 }], grandCombo: [{ up: 0.6 }], A3: [{}, { up: 0.5 }], A6: [{ up: 0.8, kb: 14 }], B2: [{ up: 0.35 }], B4: [{ kb: 10 }], B6: [{}, {}, { kb: 12 }] },
+    enno: { grandCombo: [{ kb: 14 }], A6: [{ up: 0.5 }], B2: [{ kb: 16 }], B6: [{ kb: 12 }] } };
+  for (const id in KBUP) for (const ch in KBUP[id]) { const sk0 = K[id] && K[id][ch]; if (!sk0) continue; const L = (sk0.ev || sk0.evs || []).filter(v => v.k === 'hit' || v.k === 'proj');
+    KBUP[id][ch].forEach((o, i) => { if (L[i]) for (const q in o) if (!(q in L[i])) L[i][q] = o[q]; }); }
 
   /* ---------- 事件結算 ---------- */
   const fxSpawn = (P, name, x, y, face, k) => { const def = PY.DEF[P.id]; let u, r;
@@ -185,7 +198,8 @@
   const control = (e, o) => { if (e.boss || e.bb) { e.brk = (e.brk || 0) + 1; return; }
     if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.root) e.stun = Math.max(e.stun || 0, o.root);
     if (o.slow) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, (o.slowT || 2) * 60); }
-    if (o.kb) e.kb = (e.kb || 0) + Math.sign(e.x - H.x || 1) * o.kb * 0.4;
+    if (o.kb) e.kb = (e.kb || 0) + Math.sign(e.x - H.x || 1) * o.kb * 0.72;   /* r3.575.0：夥伴擊退 ×1.8 */
+    if (o.up && G.KT && G.KT.lift && !(e.lz > 0)) G.KT.lift(e, o.up);   /* r3.575.0：擊飛（浮空） */
     if (o.burn) e.burn = { n: o.burn, t: 60 }; };
   PY.debuffed = () => !!(G.BUFF && G.BUFF.debuffed && G.BUFF.debuffed());
   PY.canHeal = () => !(PY.healWin > 0) && H.hp < H.hpMax;
@@ -199,7 +213,7 @@
       for (const e of L) { const by = e.boss || e.bb ? (e.brk ? 1.15 : 1) : 1; PY.dmg(P, e, m * by / Math.max(1, Math.sqrt(L.length)), { ch: c.ch, big: ev.big, opt: ev.ign || ev.fc ? Object.assign({}, ev.ign ? { ign: ev.ign } : {}, ev.fc ? { crit: 100 } : {}) : null }); control(e, ev);
         if (ev.oni) P.oni = Math.min(3, (P.oni || 0) + 1); if (ev.mikiri) P.mikiri = 1; if (ev.charge) P.charge = Math.min(3, (P.charge || 0) + 1); }
       const fe = L[0] || e0, ax = fe ? fe.x : cx, ay = fe ? fe.y : cy, up = ev.anchor === 'ground' ? 0 : ev.anchor === 'up' ? 0.75 : 0.5;
-      if (ev.fx && (L.length || ev.r)) { const nm = typeof ev.fx === 'string' ? ev.fx : c.sk.bfx; fxSpawn(P, nm, ev.ground ? P.x + P.face * 30 : ax, (ev.ground ? P.y : ay) - (ev.ground ? 0 : HH() * up * SC.depth(ay)), P.face, typeof ev.fx === 'string' ? 1 : 0.6); }
+      if (ev.fx && (L.length || ev.r)) { const nm = typeof ev.fx === 'string' ? ev.fx : c.sk.bfx; fxSpawn(P, nm, ev.ground ? P.x + P.face * 30 : ax, (ev.ground ? P.y : ay) - (ev.ground ? 0 : HH() * up * SC.depth(ay)), P.face, typeof ev.fx === 'string' ? 1 : 0.85); }   /* r3.575.0：隱藏夥伴自帶招式特效 0.6 → 0.85（原本太小） */
       if (ev.fx2 && L.length) fxSpawn(P, ev.fx2, ax, ay - HH() * 0.5, P.face);
       if (L.length) G.SC.shake = Math.max(G.SC.shake, ev.big ? 5 : 2); },
     proj(P, ev, c) { const e = alive(c.tg) ? c.tg : P.tg; if (!e && !ev.pierce) return; const def = PY.DEF[P.id], s = SC.depth(P.y);

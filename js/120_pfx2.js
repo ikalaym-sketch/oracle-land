@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.556.0  (2026-12-08)　JS整理⑪：夥伴特效 121 併入 120
+ * Version : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
+ * 舊版    : r3.556.0  (2026-12-08)　JS整理⑪：夥伴特效 121 併入 120
  * 舊版    : r3.87.0  (2026-11-25)　r3.87.0：VX.ring 全遊戲停用（原本只停用夥伴出招時），主角舊秘傳的薄荷綠圓環、鈍器命中圓環一起拿掉
  * 舊版    : r3.85.0  (2026-11-25)
  * 變更    : r3.85.0 新增。第 3 批：一般夥伴 5 位（白丸／颯／葛葉／茨木童子／汐音）特效改用現成素材（照素材總表的夥伴配對）。
@@ -138,38 +139,69 @@ try {
     if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) at('b_susanoo', 'fx_wind_path', Z.x, Z.y, { w: Z.r * 2.4 / K(Z.y), l: 'g', life: Math.min(Z.life, 90), a: 0.85 }); } }
   function ennoBig(P, c, sid, f) { if (sid === 'B6') { zenki(P, f, 0); return; } const T = zenki(P, f, sid === 'grandCombo'); goki(P, f, Math.round(T * 0.5)); }
 
+  /* ======================= r3.575.0：Gemini 零件（205 ELFX.T）共用 ======================= */
+  const T = () => G.YSK && G.YSK.ELFX && G.YSK.ELFX.on && G.YSK.ELFX.T;
+  const PY_ = { yorimitsu: ['#7fa6e0', '#e6f0ff', '#121a2a'], takemikazuchi: ['#ffc23a', '#fff3c8', '#3a2806'], bolt: ['#ffd24a', '#fffbe8', '#2a2010'] };
+  const KP = y => HH() * S(y) * 1.2;   /* 夥伴特效基準：身高 ×1.2（原本素材多半只有 0.8～1.1 倍，太小） */
+  /* 單格圖（三層：墨底／主色／淡核心）；n＝零件名，w＝身高倍，o.rot／o.g（貼地，往上抬半張） */
+  function st(n, x, y, w, f, P, o) { const t = T(); if (!t || !t.ep(n)) return false; o = o || {}; const k = KP(y), W = w * k, yy = o.g ? y - t.hOf(n, W) * (o.lift === undefined ? 0.35 : o.lift) : y - (o.z || 0) * k;
+    t.inked(n, x, yy, W, { f, rot: o.rot || 0, life: o.life || 300, mode: 'lighter', fi: 0.05, fp: 2, sy: o.sy || 1 }, P, o.a || 0.85); return true; }
+  const P_ = (P) => { const t = T(), c = PY_[P.id]; return c && t ? [c[0], t.mix(c[0], '#ffffff', 0.25), c[2]] : c; };   /* 中心只混 25% 白：淺色地面上不會一片白 */
+  const CRK = ['#6a5038', '#a88a66', '#1a120a'];   /* 地裂用土色（白色地裂看起來像閃電） */
+
   /* ======================= 建御雷 ======================= */
   /* 錨點在上緣的素材（落雷）：往上抬一整個圖高，讓雷尖落在目標腳下 */
   const hz = (u, n, w) => { const U = G.ANIM.get(u), r = U && ((U.act && U.act[n]) || (U.fx && U.fx[n])); if (!r) return 0; return w * Math.max(...r.f.map(f => f[3])) / Math.max(...r.f.map(f => f[2])); };
-  const bolt = (x, y, w) => { w = w || 1.0; at('b_raiju', 'raijuo_bolt', x, y, { z: hz('b_raiju', 'raijuo_bolt', w) * 0.97, w, life: 18 }); at('b_susanoo', 'fx_lightning_hit', x, y, { z: 0.3, w: 0.8, life: 14 }); };
+  /* 落雷：新版＝雷電零件三段（主幹→細枝→落地電爆＋電地紋），金色；零件沒載到退回舊素材 */
+  const bolt = (x, y, w) => { w = w || 1.0; const EL = G.YSK && G.YSK.ELFX, t = T();
+    if (t && EL.KIND && EL.KIND.strike && t.ep('P1_1')) { const c = PY_.bolt, P = [c[0], t.mix(c[0], '#ffffff', 0.5), c[2]]; if (EL.KIND.strike(null, {}, P, x, y, KP(y) * w, 0, y, 0.7 * w) !== false) return; }
+    at('b_raiju', 'raijuo_bolt', x, y, { z: hz('b_raiju', 'raijuo_bolt', w) * 0.97, w, life: 18 }); at('b_susanoo', 'fx_lightning_hit', x, y, { z: 0.3, w: 0.8, life: 14 }); };
   function boltRain(P, x, y, R, n, gap, m) { for (let i = 0; i < n; i++) later(i * gap, () => { const q = near(x, y, R * HH()), t = q.length && Math.random() < 0.7 ? q[Math.floor(Math.random() * q.length)] : null;
-      const bx = t ? t.x : x + rnd(-R, R) * HH(), by = t ? t.y : y + rnd(-R, R) * 0.35 * HH(); bolt(bx, by, 0.9); for (const e of near(bx, by, 0.7 * HH())) dmg(P, e, m, 1); SC.shake = Math.max(SC.shake || 0, 4); }); }
-  function boltLine(P, f, n, gap, step, m) { const x0 = P.x, y0 = P.y, hit = new Set();
-    for (let i = 0; i < n; i++) later(i * gap, () => { const x = x0 + f * (0.8 + i * step) * HH(); bolt(x, y0, 0.9); at('b_raiju', 'raijuo_ground_impact', x, y0, { w: 1.3, l: 'g', life: 24 });
+      const bx = t ? t.x : x + rnd(-R, R) * HH(), by = t ? t.y : y + rnd(-R, R) * 0.35 * HH(); bolt(bx, by, 1.0); for (const e of near(bx, by, 0.7 * HH())) dmg(P, e, m, 1); SC.shake = Math.max(SC.shake || 0, 4); }); }
+  function boltLine(P, f, n, gap, step, m) { const x0 = P.x, y0 = P.y, hit = new Set(), PP = P_(P);
+    for (let i = 0; i < n; i++) later(i * gap, () => { const x = x0 + f * (0.8 + i * step) * HH(); bolt(x, y0, 0.95); if (!st('P1_4', x - f * 0.45 * step * HH(), y0 - 0.15 * KP(y0), step * 1.1, f, PP, { life: 220 })) at('b_raiju', 'raijuo_ground_impact', x, y0, { w: 1.3, l: 'g', life: 24 });
       for (const e of G.E) if (alive(e) && !e.bb && !hit.has(e) && Math.abs(e.x - x) < step * 0.6 * HH() && Math.abs(e.y - y0) < 0.9 * K(y0)) { hit.add(e); dmg(P, e, m, 1); } SC.shake = Math.max(SC.shake || 0, 5); }); }
-  function take(P, ev, c, e, sid, f) { if (ev.k !== 'hit') return;
+  /* 近身刀光（金）：三連依序劈／掃／交叉；命中加電火花 */
+  const SLN = ['SL1', 'SL2', 'SL3'];
+  function tSlash(P, e, f, i, w) { const PP = P_(P), x = e.x - f * 0.1 * KP(e.y), y = e.y - 0.5 * KP(e.y) * (e.ratio || 1); st(SLN[i % 3], x, y, w || 1.5, f, PP, { life: 240 }); const t = T(); if (t) { t.part('P1_5', e.x, y, KP(e.y) * 0.7, { life: 200, col: PP[1], mode: 'lighter', a: 1, fi: 0.05 }); t.pt('thunder_spark', e.x, e.y, KP(e.y), 5, { sp: 6 }); } }
+  function take(P, ev, c, e, sid, f) { if (ev.k !== 'hit') return; const PP = P_(P);
     if (sid === 'command') { boltLine(P, f, 5, 3, 0.9, 0.3); return; }
-    if (sid === 'B3') { for (const q of near(e ? e.x : P.x, e ? e.y : P.y, 1.6 * HH(), 4)) at('b_raiju', 'raijuo_electric_burst', q.x, q.y, { z: 0.4, w: 1.0, life: 20 }); return; }
-    if (sid === 'B6') { const x = e ? e.x : P.x + f * 2 * HH(), y = e ? e.y : P.y; for (const q of near(x, y, 3 * HH(), 8)) { at('b_raiju', 'raijuo_electric_burst', q.x, q.y, { z: 0.4, w: 1.2, life: 22 }); later(4, () => alive(q) && bolt(q.x, q.y, 0.9)); } SC.shake = Math.max(SC.shake || 0, 5); return; }
+    if (sid === 'B3') { const t = T(); if (t && t.ep('P1_8')) t.part('P1_8', P.x, P.y - 1.6 * KP(P.y), KP(P.y) * 1.0, { life: 420, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.1 });   /* 雷鼓：頭上聚電球，每拍一道小雷 */
+      for (const q of near(e ? e.x : P.x, e ? e.y : P.y, 1.6 * HH(), 4)) bolt(q.x, q.y, 0.7); return; }
+    if (sid === 'B6') { const x = e ? e.x : P.x + f * 2 * HH(), y = e ? e.y : P.y; for (const q of near(x, y, 3 * HH(), 8)) later(rnd(0, 8) | 0, () => alive(q) && bolt(q.x, q.y, 0.9)); SC.shake = Math.max(SC.shake || 0, 5); return; }
+    if (sid === 'B2' || sid === 'B4') { const t = T(); if (t && t.ep('P1_9')) { const R = (ev.r || 110) / 64; t.part('P1_9', P.x, P.y, KP(P.y) * R * 1.6, { sy: 0.55, life: 600, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.25, fi: 0.05, fp: 2 }); t.part('P1_3', P.x, P.y - 0.1 * KP(P.y), KP(P.y) * R * 1.2, { sy: 0.7, life: 320, col: PP[1], mode: 'lighter', a: 1, grow: 0.3, fi: 0.04 }); } return; }
     if (BIG.has(sid) || !e) return;
-    if (ev.ranged) bolt(e.x, e.y, 0.9); else at('b_susanoo', 'fx_lightning_hit', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 0.8, life: 14 }); }
-  function takeBig(P, c, sid, f, e) { const x = e ? e.x : P.x + f * 2 * HH(), y = e ? e.y : P.y;
-    if (sid === 'grandCombo') { at('b_raiju', 'raijuo_storm_cloud', x, y, { z: 2.3, w: 5.5, loop: 1, life: 130, a: 0.9 }); boltRain(P, x, y, 4, 8, 11, 0.6); later(90, () => at('b_raiju', 'raijuo_ground_impact', x, y, { w: 2.6, l: 'g', life: 30 })); }
-    else if (sid === 'A6') boltLine(P, f, 8, 2, 0.9, 0.9); }
+    if (ev.dash) { st('TD5', P.x - f * 0.6 * KP(P.y), P.y - 0.5 * KP(P.y), 2.2, f, PP, { life: 260 }); tSlash(P, e, f, 2, 1.6); return; }   /* 雷步／霹靂追刃：雷光突進殘影 */
+    if (ev.ranged) { bolt(e.x, e.y, 1.0); return; }
+    tSlash(P, e, f, Math.round((ev.t || 0) / 260), ev.charge ? 1.8 : 1.4); }
+  function takeBig(P, c, sid, f, e) { const x = e ? e.x : P.x + f * 2 * HH(), y = e ? e.y : P.y, PP = P_(P), t = T();
+    if (sid === 'grandCombo') { if (!(t && t.ep('P1_6') && (t.part('P1_6', x, y - 2.8 * KP(y), KP(y) * 5, { life: 2200, col: '#b8a060', mode: 'lighter', a: 0.75, grow: 0.12, fi: 0.12 }), 1))) at('b_raiju', 'raijuo_storm_cloud', x, y, { z: 2.3, w: 5.5, loop: 1, life: 130, a: 0.9 });
+      boltRain(P, x, y, 4, 8, 11, 0.6); later(90, () => { if (!(t && t.part('P1_9', x, y, KP(y) * 6, { sy: 0.5, life: 900, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.04 }))) at('b_raiju', 'raijuo_ground_impact', x, y, { w: 2.6, l: 'g', life: 30 }); }); }
+    else if (sid === 'A6') { st('SL1', x, y - 1.2 * KP(y), 3.6, f, PP, { rot: -1.2 * f, life: 340 }); later(6, () => { bolt(x, y, 1.3); st('IM5', x, y, 3.2, f, CRK, { g: 1, life: 900 }); }); boltLine(P, f, 8, 2, 0.9, 0.9); } }
 
   /* ======================= 源賴光 ======================= */
   let flipT = 0;
-  function iai(P, x, y, f, w) { at('b_yoshitsune', 'fx_yoshitsune_iai_slash', x, y, { z: 0.5, w, flip: f < 0, life: 18 }); }
-  function yori(P, ev, c, e, sid, f) { if (ev.k !== 'hit') return;
+  /* 居合一閃：新版＝刀氣飛斬（SL8）＋交叉命中星；w＝身高倍 */
+  function iai(P, x, y, f, w) { const PP = P_(P); if (st('SL8', x, y - 0.5 * KP(y), w * 0.9, f, PP, { life: 300 })) { st('SL9', x, y - 0.5 * KP(y), w * 0.45, f, PP, { life: 220 }); return; } at('b_yoshitsune', 'fx_yoshitsune_iai_slash', x, y, { z: 0.5, w, flip: f < 0, life: 18 }); }
+  function streak(P, x, y, f, w, i, rot) { const PP = P_(P); if (st(SLN[i % 3], x, y - 0.5 * KP(y), w * 1.25, f, PP, { rot: rot || 0, life: 240 })) return; at('b_yoshitsune', 'fx_yoshitsune_combo_streaks', x, y, { z: 0.5, w, flip: f < 0, rot: rot || 0, life: 14 }); }
+  function yori(P, ev, c, e, sid, f) { const PP = P_(P);
+    if (ev.k === 'self') { const t = T(); if (t && t.ep('MA1')) t.part('MA1', P.x, P.y - 0.55 * KP(P.y), KP(P.y) * 1.5, { life: 700, col: PP[0], mode: 'lighter', a: 0.55, sx0: 0.8, sx1: 1, fi: 0.1 }); return; }   /* 架勢：身上結界 */
+    if (ev.k !== 'hit') return;
     if (sid === 'B6') { if (ev.t >= 1500) { at('b_susanoo', 'fx_parry_spark', P.x + f * 0.4 * K(P.y), P.y, { z: 0.6, w: 1.1, life: 16 }); const L = 3 * HH();
-        later(4, () => { iai(P, P.x + f * L * 0.5, P.y, f, 3.4); at('b_yoshitsune', 'fx_yoshitsune_combo_streaks', P.x + f * L * 0.5, P.y, { z: 0.5, w: 3.0, flip: f < 0, life: 20 }); for (const q of inLane(P.x, P.y, f, L, 0.9 * K(P.y))) dmg(P, q, 1.0, 1); SC.shake = Math.max(SC.shake || 0, 6); }); }
-      else if (e) iai(P, e.x, e.y, f, 1.8); return; }
+        later(4, () => { iai(P, P.x + f * L * 0.5, P.y, f, 3.4); st('SL4', P.x + f * L * 0.5, P.y - 0.5 * KP(P.y), 2.6, f, PP, { life: 320 }); for (const q of inLane(P.x, P.y, f, L, 0.9 * K(P.y))) dmg(P, q, 1.0, 1); SC.shake = Math.max(SC.shake || 0, 6); }); }
+      else if (e) { iai(P, e.x, e.y, f, 2.2); const t = T(); if (t && t.ep('P2_4')) t.part('P2_4', P.x, P.y, KP(P.y) * 2.4, { sy: 0.42, life: 1400, col: PP[0], mode: 'lighter', a: 0.8, spin: 0.002, fi: 0.1 }); } return; }   /* 鎮惡門：先斬＋腳下架勢陣 */
     if (BIG.has(sid) || !e) return;
-    if (ev.big || ev.useMikiri) { iai(P, e.x, e.y, f, 2.4); return; }
-    if (ev.fx) at('b_yoshitsune', 'fx_yoshitsune_combo_streaks', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 1.1, flip: (flipT++ % 2) ? f > 0 : f < 0, rot: rnd(-0.3, 0.3), life: 14 }); }
-  function yoriBig(P, c, sid, f) { if (sid === 'B6') return; at('b_yoshitsune', 'fx_yoshitsune_sword_aura', 0, 0, { fx: () => [P.x, P.y], z: 0.5, w: 1.6, life: 30, a: 0.9 });
+    if (sid === 'B2') { st('IM1', e.x, e.y, 1.5, f, ['#c49a5a', '#f0d9ad', '#2e2010'], { g: 1, life: 260 }); const t = T(); if (t) t.pt('wind_dust', e.x, e.y, KP(e.y), 4, { sp: 4 }); return; }   /* 鞘打＝鈍擊 */
+    if (ev.dash) { st('TH3', P.x - f * 0.5 * KP(P.y), P.y, 2.0, f, PP, { g: 1, life: 260 }); }   /* 追隙／影步：踏步殘影 */
+    if (ev.big || ev.useMikiri) { iai(P, e.x, e.y, f, 2.6); return; }
+    if (sid === 'A4' && ev.t >= 800) { st('SL3', e.x, e.y - 0.5 * KP(e.y), 2.2, f, PP, { life: 280 }); return; }
+    if (sid === 'smallCombo' || sid === 'B4') { st('SL2', e.x, e.y - 0.5 * KP(e.y), 2.3, f, PP, { life: 280 }); if (sid === 'B4') { const t = T(); if (t) t.pt('wind_dust', P.x, P.y, KP(P.y), 4, { sp: 4 }); } return; }
+    if (ev.fx || sid === 'ordinary') streak(P, e.x, e.y, (flipT++ % 2) ? -f : f, 1.3, Math.round((ev.t || 0) / 260), rnd(-0.25, 0.25)); }
+  function yoriBig(P, c, sid, f) { if (sid === 'B6') return; const PP = P_(P); at('b_yoshitsune', 'fx_yoshitsune_sword_aura', 0, 0, { fx: () => [P.x, P.y], z: 0.5, w: 1.6, life: 30, a: 0.9 });
+    st('SL4', P.x, P.y - 0.5 * KP(P.y), 3.0, f, PP, { life: 360 });   /* 起手：迴旋斬環 */
     const L = near(P.x + f * 2 * HH(), P.y, 4 * HH(), 6); L.forEach((q, i) => later(14 + i * 5, () => { if (!alive(q)) return; const ff = Math.sign(q.x - P.x) || f;
-      iai(P, q.x, q.y, ff, 2.8); at('b_yoshitsune', 'fx_yoshitsune_combo_streaks', q.x, q.y, { z: (q.ratio || 1) * 0.5, w: 2.2, flip: ff < 0, rot: rnd(-0.4, 0.4), life: 16 }); dmg(P, q, sid === 'grandCombo' ? 1.0 : 0.8, 1); SC.shake = Math.max(SC.shake || 0, 4); })); }
+      iai(P, q.x, q.y, ff, 2.8); streak(P, q.x, q.y, ff, 2.0, i, rnd(-0.4, 0.4)); dmg(P, q, sid === 'grandCombo' ? 1.0 : 0.8, 1); SC.shake = Math.max(SC.shake || 0, 4); }));
+    later(14 + L.length * 5 + 6, () => { st('IM5', P.x + f * 1.5 * HH(), P.y, 3.0, f, CRK, { g: 1, life: 900 }); }); }   /* 收尾：地裂 */
 
   /* ======================= 掛上 ======================= */
   const run0 = PEV.run.bind(PEV); PEV.run = function (P, ev, c) { const r = run0(P, ev, c);

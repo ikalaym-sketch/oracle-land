@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.574.0",
+   "ver": "r3.575.0",
    "purpose": ""
   },
   {
@@ -355,7 +355,7 @@
    "f": "50_party_kit.js",
    "on": true,
    "area": "",
-   "ver": "r3.562.0",
+   "ver": "r3.575.0",
    "purpose": "unit/refH 改用顯示階段 P.stg。"
   },
   {
@@ -859,7 +859,7 @@
    "f": "120_pfx2.js",
    "on": true,
    "area": "",
-   "ver": "r3.556.0",
+   "ver": "r3.575.0",
    "purpose": "新增。第 3 批：一般夥伴 5 位（白丸／颯／葛葉／茨木童子／汐音）特效改用現成素材（照素材總表的夥伴配對）。"
   },
   {
@@ -1440,7 +1440,7 @@
    "f": "205_yskill.js",
    "on": true,
    "area": "",
-   "ver": "r3.574.0",
+   "ver": "r3.575.0",
    "purpose": "技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事"
   },
   {

@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0b10"><link rel="icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.574.0';
+(function () { var cur = 'r3.575.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -29,7 +29,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 </script>
 <canvas id="cv"></canvas>
 <div id="rot">請將裝置轉為橫向</div>
-<script src="js/00_core.js?v=r3.574.0"></script>
+<script src="js/00_core.js?v=r3.575.0"></script>
 <script src="js/12_anim.js?v=r3.509.4"></script>
 <script src="js/01_assets.js?v=r3.322.0"></script>
 <script src="js/02_scene.js?v=r3.564.0"></script>
@@ -79,7 +79,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/47_partner.js?v=r3.307.4"></script>
 <script src="js/48_occlude.js?v=r3.361.0"></script>
 <script src="js/49_party.js?v=r3.353.0"></script>
-<script src="js/50_party_kit.js?v=r3.562.0"></script>
+<script src="js/50_party_kit.js?v=r3.575.0"></script>
 <script src="js/51_party_grow.js?v=r3.557.0"></script>
 <script src="js/52_hub.js?v=r3.559.0"></script>
 <script src="js/53_quest.js?v=r3.562.0"></script>
@@ -147,7 +147,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/117_teppo.js?v=r3.562.0"></script>
 <script src="js/118_progress.js?v=r3.372.0"></script>
 <script src="js/119_banter2.js?v=r3.486.0"></script>
-<script src="js/120_pfx2.js?v=r3.556.0"></script>
+<script src="js/120_pfx2.js?v=r3.575.0"></script>
 <script src="js/122_bal.js?v=r3.555.0"></script>
 <script src="js/124_statui.js?v=r3.277.2"></script>
 <script src="js/125_scenefix.js?v=r3.292.1"></script>
@@ -219,7 +219,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/202_ids.js?v=r3.441.0"></script>
 <script src="js/203_kzgear.js?v=r3.506.0"></script>
 <script src="js/204_yokai.js?v=r3.325.0"></script>
-<script src="js/205_yskill.js?v=r3.574.0"></script>
+<script src="js/205_yskill.js?v=r3.575.0"></script>
 <script src="js/206_hitreact.js?v=r3.340.0"></script>
 <script src="js/207_heroimpact.js?v=r3.316.1"></script>
 <script src="js/208_dmgnum.js?v=r3.349.0"></script>
