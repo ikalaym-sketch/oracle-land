@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
+ * Version : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
+ * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：火龍放射的龍改成手繪火蛇
  * 舊版    : r3.193.0  (2026-11-28)　r3.193.0：爆炸改回手繪素材；焙烙火矢改往四周拋、每顆都留燃燒；身法逐招區分＋偏強招式收招放慢；托擊（招式）改名槍托反擊；五招秘傳加演出層
  * 舊版    : r3.192.0  (2026-11-28)　r3.192.0：命中分三級（子彈火花／炸裂彈小爆／砲擊大爆）、曳光彈道、槍口火光、自繪火球與焦痕；地面火改用手繪火焰素材排成火帶
@@ -181,8 +182,8 @@
   /* ==================== 技・特技 ==================== */
   const RL = c => Math.max(6, Math.round(c.a.T * 0.35));
   const DU = {
-    skill_horoku: { n: '焙烙火矢', run(c, t) { const lv = LV(c), n = lv >= 3 ? 5 : 3; if (t !== RL(c)) return; const k = c.hh, a0 = c.f > 0 ? 0 : Math.PI;   // r3.193.0：往四周拋出（不再疊在同一處），每顆落地爆炸後都留下燃燒
-        for (let i = 0; i < n; i++) { const an = a0 + i / n * TAU + rnd(-0.12, 0.12), d = (i === 0 ? 2.6 : 2.3) + rnd(-0.15, 0.15); let tx = c.x + Math.cos(an) * d * k, ty = c.y + Math.sin(an) * d * k * 0.5; if (!SC.walkable(tx, ty)) { tx = c.x + Math.cos(an) * d * k * 0.55; ty = c.y + Math.sin(an) * d * k * 0.28; }
+    skill_horoku: { n: '焙烙火矢', run(c, t) { const lv = LV(c), n = lv >= 3 ? 5 : 3; if (t !== RL(c)) return; const k = c.hh, a0 = c.f > 0 ? 0 : Math.PI, sp = lv >= 3 ? 0.75 : 0.45, e0 = near(c, 6, 1)[0], dd = e0 && (e0.x - c.x) * c.f > 0 ? Math.min(3.4, Math.max(1.6, Math.abs(e0.x - c.x) / k)) : 2.6;   // r3.532：改為朝前方扇形拋出，落點對準前方敵人距離
+        for (let i = 0; i < n; i++) { const an = a0 + (n > 1 ? (i / (n - 1) - 0.5) * 2 * sp : 0) * c.f + rnd(-0.06, 0.06), d = dd + rnd(-0.2, 0.2); let tx = c.x + Math.cos(an) * d * k, ty = c.y + Math.sin(an) * d * k * 0.5; if (!SC.walkable(tx, ty)) { tx = c.x + Math.cos(an) * d * k * 0.55; ty = c.y + Math.sin(an) * d * k * 0.28; }
           c.later(i * 2, () => lob(c, tx, ty, 14, 1.25, 1.4, lv >= 5 ? 2 : 1)); } } },
     skill_rensha: { n: '早合連射', run(c, t) { const lv = LV(c), n = lv >= 3 ? 7 : 5, a = RL(c); c.a.T = Math.max(c.a.T, a + n * 4 + 10);
         for (let i = 0; i < n; i++) if (t === a + i * 4) { const last = i === n - 1; pierceShot(c, { m: 0.7, ang: rnd(-0.025, 0.025), spd: 1.1, range: 10, lv: last ? 'heavy' : 'mid', big: last, kb: last && lv >= 5 ? 1.5 : 0.2 }); if (i % 2 === 0) smoke(c.x + c.f * 0.9 * c.hh, c.y, 1, 0.12, 0.3); } } },
@@ -306,7 +307,7 @@
         if (id === 'ramrod_load' && (H.loaded || 0) > ld0) { const p = muzP(c); hitSpark(p[0] - c.f * 0.25 * c.hh, c.y, p[2], c.f, 0.9); E(() => { KF().glint(p[0] - c.f * 0.3 * c.hh, c.y, p[2], 0.6, 14); KF().light(c.x, c.y, 1.2, 14, 0.5, 0.6); }); } } };   /* 裝好：槍身迸出火花、一閃 */
     f.__tp = 1; return f; }
   /* ---------- 名稱 ---------- */
-  const SKN = { skill_horoku: ['焙烙火矢', '朝四周拋出焙烙，落地爆炸並留下燃燒 2 秒', '3 → 5 顆', '燃燒範圍加大、延長到 3 秒'], skill_rensha: ['早合連射', '快速連發貫穿彈，每發打穿一列', '5 → 7 發', '最後一發擊退'],
+  const SKN = { skill_horoku: ['焙烙火矢', '朝前方扇形拋出焙烙，落地爆炸並留下燃燒 2 秒', '3 → 5 顆，扇形加寬', '燃燒範圍加大、延長到 3 秒'], skill_rensha: ['早合連射', '快速連發貫穿彈，每發打穿一列', '5 → 7 發', '最後一發擊退'],
     skill_sandan: ['霰彈', '前方 120° 扇形 12 顆鉛彈', '兩波', '第三波燃燒'], skill_sogeki: ['大筒', '身後召喚大砲朝敵群連轟', '3 → 4 發', '最後一發巨爆'],
     special_guardshot: ['托擊', '以槍托擋下，近距霰彈反擊', '擋下時回 10 氣力', '反擊附帶爆炸'], special_precision: ['火蓋切', '立即打出炸裂彈，下一發暴擊率上升', '+50% → +80%', '暴擊傷害 +50%'],
     special_reloadshot: ['早合', '裝填時打出炸裂彈，之後 3 發免裝填', '裝填時間 −30%', '炸裂範圍加大'], special_scatterback: ['退き口', '後跳扇形散擊，前方留下燃燒火藥線', '散彈 +2', '後撤無敵'] };
