@@ -1,16 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 122_bal.js
- * Version : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * Version : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
+ * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.506.0  (2026-12-06)　第一次被擊倒：小雪說完後，夥伴提起妖怪村東邊的修煉場
  * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.323.0  (2026-12-01)　倒下救回神社：站在小雪正前方（左側 90、同高度、面向小雪）
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
- * 舊版    : r3.128.1  (2026-11-27)　r3.128.1：倒下被救回神社時，出現在小雪前方
- * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：破韌倒地（e._ccRaw）不受控制縮短
- * 舊版    : r3.96.0  (2026-11-26)　r3.96.0：無間吸血上限每秒 2.5%
- * 舊版    : r3.95.0  (2026-11-26)　r3.95.0：修羅以上頭目 10 秒沒被攻擊，每秒回 3% 生命（綠字顯示）
- * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：破綻追擊改增傷區；最外層清 G.DZ 登記；控制縮短與遞減（頭目／精英 e.stun 依難度縮短，10 秒內第 2 次減半、第 3 次免疫 3 秒）
- * 舊版    : r3.93.0  (2026-11-26)
  * 變更    : r3.93.0 新增。平衡第 1 步＋進階修煉補完。
  *           ・倒下規則（03_actors 呼叫 G.heroDown）：
  *             修練「復甦」Lv1 以上＝每場戰鬥原地站起 1 次（生命 20%＋10%×等級；Lv5 另有 3 秒無敵＋震退）。
@@ -132,3 +127,43 @@
 
   (function wait() { if (!G.SAVE || !G.SAVE.data || !G.RPG || !G.RPG.d) return setTimeout(wait, 50); try { migrate(); } catch (x) { console.warn('bal migrate', x); } })();
 })();
+
+/* ===== r3.555 合併：原 123_btempo.js 全文（逐字搬入；載入位置緊鄰，順序不變。原檔移到 js/_off 保留） ===== */
+try {
+(function () {
+  /* 實測表：頭目 id → { 'actor:招式': [前搖格數 W, 傷害倍率, 有無危險區 1/0] }（r3.94.0 量測，普通難度、tk 前） */
+  const TAB = {"omagatsuhi":{"omagatsuhi:mirror":[66,1.2,1],"omagatsuhi:rain":[54,0.9,1],"omagatsuhi:volley":[54,1,1],"omagatsuhi:shard":[69,0.8,1],"omagatsuhi:combo":[27,1.3,1],"omagatsuhi:ult":[75,1,1]},"ezo":{"bear:bite":[42,1.2,1],"bear:shove":[45,1.1,1],"hearth:bolt":[60,0.9,0],"bear:claw":[36,1.1,1],"bear:roar":[42,0.8,1],"hearth:pillar":[54,1.2,1],"bear:charge":[74,1.5,1]},"raiju":{"raijuo:rain":[63,1.2,1],"raijuo:dash":[53,1.5,1],"raijuo:cloud":[48,1.2,1]},"watatsumi":{"watatsumi:pillars":[66,1.1,1],"watatsumi:sweep":[36,1.1,1],"watatsumi:thrust":[48,1.2,1],"watatsumi:ult":[221,2.2,0]},"susanoo":{"susanoo:thrust":[35,1.2,1],"susanoo:slash1":[33,1,1],"susanoo:overhead":[48,1.4,1],"susanoo:tornado":[48,0.7,1],"susanoo:bolt":[60,1,1]},"kappa":{"kappataisho:push":[42,1.3,1],"kappataisho:roll":[61,1.5,1],"kappataisho:falls":[72,1.2,1],"kappataisho:ult":[175,2,1]},"shuten":{"shuten:combo":[31,1.4,1],"shuten:drunk":[53,1.2,1],"shuten:toss":[48,1,1],"shuten:ult":[126,1.6,0]},"doma":{"doma:stamp":[55,0.9,1],"doma:edict":[56,1,1]},"ezo_shadow2":{"hearth:sweep":[36,1,0],"hearth:bolt":[51,0.9,0],"hearth:pillar":[54,1.2,1]},"kyubi":{"kyubi:beam":[62,1.6,1],"kyubi:fire":[71,0.9,1],"kyubi:charm":[2,0.7,1],"kyubi:ult":[135,2.2,0]},"tsuchigumo":{"tsuchigumo:stab":[36,1.1,1],"tsuchigumo:spit":[42,0.8,1],"tsuchigumo:drop":[179,1.4,1]},"yoshitsune":{"yoshitsune:combo":[27,0.9,1],"yoshitsune:iai":[42,1.3,1],"yoshitsune:praying":[86,1.1,0]},"oni":{"oniking:chain":[44,0.8,1],"oniking:sweep":[44,1.4,1],"oniking:slam":[48,1.5,1]},"izanami":{"izanami:thunder":[48,1,1],"izanami:wisps":[60,0.8,0],"izanami:ult":[210,2.2,0]},"seimei":{"seimei:fan":[36,1,0],"seimei:talisman":[50,0.7,0],"seimei:crane":[84,1,1]},"kama":{"kama2:boom":[97,1,1],"kama1:spin":[48,1.6,1],"kama1:trio":[34,0.4,1],"kama3:trio":[20,0.25,0],"kama2:bamboo":[50,1.2,1],"kama3:heal":[25,0.25,0]},"osakabe":{"osakabe:fan":[60,0.8,1],"osakabe:needle":[51,1,1],"osakabe:shadow":[120,0.8,1],"osakabe:ult":[132,2.2,0]},"ibaraki":{"ibaraki:jump":[99,1.3,1],"ibaraki:throw":[59,1.1,1],"ibaraki:slam":[42,1,1],"ibaraki:claw":[31,1,1],"ibaraki:ult":[171,0.6,0]},"ezo_shadow":{"bear:bite":[42,1.2,1],"bear:shove":[45,1.1,1],"bear:claw":[36,1.1,1],"bear:slam":[37,1.2,1],"bear:roar":[42,0.8,1]}};
+  const DK = [1.3, 1, 0.9, 0.8, 0.7];
+  const di = () => Math.max(0, Math.min(4, (G.GDIFF && G.GDIFF.i && G.GDIFF.i()) || 0));
+  const BT = G.BT = { TAB, DK, log: [], dk: () => DK[di()],
+    sp: e => { if (G.GDIFF && G.GDIFF.spOf) return G.GDIFF.spOf(e) || 1; const c = G.GDIFF && G.GDIFF.cur && G.GDIFF.cur(); return c && c.sp > 0 ? c.sp : 1; },   // r3.96.0：含狂暴加速
+    key: (e, m) => e.actor + ':' + m.k + (m.s && m.s.c ? ':' + m.s.c : ''),
+    row(e, m) { const t = e.enc && TAB[e.enc.id]; return t ? t[BT.key(e, m)] : null; },
+    big(e, m) { if (/ult|storm|mugen/.test(m.k)) return true; if (m.s) return (m.s.m || 0) >= 1.6 || !!m.s.ult; const r = BT.row(e, m); return !!(r && r[1] >= 1.6); },
+    /* 目標預警秒數 */
+    target(rawSec, big) { const fl = big ? 1.4 : 0.8, hard = big ? 0.9 : 0.5; return Math.max(Math.max(rawSec, fl) * BT.dk(), hard); } };
+
+  (function hook() { const B = G.BOSS; if (!B || !B.api) return setTimeout(hook, 50);
+    B.onBegin = function (e, m) { m._big = BT.big(e, m); };
+    B.onBegun = function (e, m) { if (!e.mv || e.mv !== m) return;
+      let W = 0, legacy = 1; const r = BT.row(e, m);
+      if (m.k === 'mini' && m.at > 0) W = m.at;
+      else if (r && r[0] > 0) { W = r[0]; if (r[2] && e.enc && e.enc.tk0 < 1) legacy = 1 / e.enc.tk0; }
+      if (!W) return;
+      const T = BT.target(W / 60 * legacy, m._big), k = Math.min(1, W / (T * 60) / BT.sp(e));
+      m._W = W; m._k = k; m._T = T; m._warn = m._big && !(r && r[2]) && m.k !== 'mini';
+      BT.log.push([e.enc && e.enc.id, BT.key(e, m), W, +(W / 60 * legacy).toFixed(2), +T.toFixed(2), +k.toFixed(2), m._big ? 1 : 0]); if (BT.log.length > 200) BT.log.shift(); };
+    /* 表上沒有的招（狂暴、第二型態新招）：第一次出手時記下前搖，之後就套用 */
+    const hh0 = G.hurtHero; G.hurtHero = function (atk, sx) { const enc = B.enc;
+      if (enc && !enc.done) { const u = enc.units.find(q => Math.abs(q.x - sx) < 0.01), m = u && u.mv;
+        if (m && !m._lw && m.k !== 'mini' && m.t > 0) { m._lw = 1; const t = TAB[enc.id] || (TAB[enc.id] = {}), k = BT.key(u, m);
+          if (!t[k]) t[k] = [m.t, +(atk / Math.max(1, u.atk)).toFixed(2), B.tg.some(q => q.e === u) ? 1 : 0]; } }
+      return hh0.apply(this, arguments); };
+    /* 沒有危險區的大招：前搖時頭上紅色「！」 */
+    const d0 = G.drawOni; G.drawOni = function (e) { const r = d0.apply(this, arguments); const m = e && e.bb && e.mv;
+      if (m && m._warn && m.t < m._W && e.st !== 'dead') { const s = G.SC.depth(e.y), y = e.y - G.HERO_H * (e.size || 1) * s - 14, a = 0.6 + 0.4 * Math.sin(G.t * 0.4);
+        G.ctx.save(); G.ctx.globalAlpha = a; G.txt('！', e.x, y, 26 * s + 6, '#ff5a46', 'center', G.FONT_S, 900); G.ctx.restore(); }
+      return r; };
+  })();
+})();
+} catch (e) { console.error('122_bal 原123_btempo段', e); }

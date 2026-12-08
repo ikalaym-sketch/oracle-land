@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 133_bal10.js
- * Version : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
+ * Version : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
+ * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.105.0  (2026-11-26)
  * 變更    : r3.105.0 新增。平衡第 10 步：經驗依等級差、自動分解。
@@ -30,3 +31,14 @@
   G.SET_EXTRA = (G.SET_EXTRA || []).concat([() => ['自動分解', AS[lvA()], () => { G.SAVE.data.autoSalv = (lvA() + 1) % 4; G.SAVE.markDirty(); G.UI.toast(lvA() ? '撿到' + AS[lvA()] + '的裝備會直接換成錢（套裝不會）' : '自動分解：關'); }]]);
   G.BAL10 = { expK };
 })();
+
+/* ===== r3.555 合併：原 135_bal12.js 全文（逐字搬入；中間只有 134_econ，它不碰頭目目標選擇。原檔移到 js/_off 保留） ===== */
+try {
+(function () {
+  const H = G.H, gi = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1);
+  const glare = e => { if (gi() < 3 || !(e && (e.bb || e.boss))) return false; const ph = (G.t + (e.idx || 0) * 97) % 540; if (ph === 0 && e.st !== 'dead') G.NUMS.push({ x: e.x, y: e.y - G.HERO_H * (e.size || e.ratio || 1) * G.SC.depth(e.y) - 16, v: '怒視', t: 0, col: '#ff7a5a' }); return ph < 180; };
+  (function hook() { const PY = G.PARTY; if (!PY || !PY.targetOf) return setTimeout(hook, 80); if (PY.targetOf._glare) return;
+    const t0 = PY.targetOf; PY.targetOf = function (e) { return glare(e) ? H : t0.apply(this, arguments); }; PY.targetOf._glare = 1; })();
+  G.BAL12 = { glare };
+})();
+} catch (e) { console.error('133_bal10 原135_bal12段', e); }
