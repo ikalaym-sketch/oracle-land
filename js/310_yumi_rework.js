@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * Version : r3.537.0  (2026-12-06)　破壞矢裂地改野太刀同款
+ * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.530.0  (2026-12-08)　新增。和弓重整：
  *           ・移除四個特技（移步回射、展弦封路、標位貫矢、凝神追點）。
@@ -77,11 +78,11 @@
       skill_sanrenya(c, t) { const lv = LVS(c), m = c.a.mvx, R = 0.8 * (lv >= 3 ? 1.3 : 1);
         if (t === 1) { c.a.T = 50; const r = unitAct('charge'); if (r) c.a.r = r; }
         if (t === 2 || t === 12) charge(c);
-        if (t === 22) { const r = unitAct('release'); if (r) c.a.r = r; c.a.animMs = undefined; m.sk = []; let last = null;
-          const p = shot(c, { m: 1.6, pierce: lv >= 5 ? 99 : 4, spd: 0.55, range: 10, onEnd: q => { last = [q.x, q.y]; } }, 2); stop(4); shake(3);
-          let i = 0; const y0 = H.y, x0 = H.x; for (let j = 1; j <= 60; j++) c.later(j, () => { if (!p) return; const live = p.t !== undefined ? p.life === undefined || p.t < p.life : true; const px = p.x, py = p.y !== undefined ? p.y : y0;
-              if (!m.end && (j % 4 === 0) && Math.abs(px - x0) > 0.6 * K(y0)) { const k = K(py), rows = lv >= 7 ? [-0.35, 0.35] : [0]; for (const dy of rows) { const yy = py + dy * k; NF.split(px, yy, k, R); c.hit({ shape: 'circle', x: px, y: yy, r: R, m: 0.45, lv: 'mid', kind: 'blunt' }); } }
-              if (!m.end && (last || (p.dead || p.done))) { m.end = 1; if (lv >= 10) { const [ex, ey] = last || [px, py], k = K(ey); NF.split(ex, ey, k, 1.5); boom(ex, ey, k, 1.8); c.hit({ shape: 'circle', x: ex, y: ey, r: 1.8, m: 1.6, lv: 'heavy', kind: 'blunt' }); stop(6); shake(7); } } }); } },
+        if (t === 22) { const r = unitAct('release'); if (r) c.a.r = r; c.a.animMs = undefined;   /* r3.537：裂地改成野太刀同款——沿箭道一格一格往前裂開（地裂元件＋碎石＋揚塵） */
+          shot(c, { m: 1.6, pierce: lv >= 5 ? 99 : 4, spd: 0.55, range: 10 }, 2); stop(4); shake(3);
+          const k = c.hh, x0 = H.x, y0 = H.y, f = c.f, n = 10, rows = lv >= 7 ? [-0.35, 0.35] : [0], sk = [];
+          for (let i = 0; i < n; i++) c.later(2 + i * 2, () => { const x = x0 + f * (0.9 + i * 0.62) * k; for (const dy of rows) { const y = y0 + dy * k; if (!SC.walkable(x, y)) continue; NF.split(x, y, k, (0.75 + i * 0.06) * (lv >= 3 ? 1.3 : 1)); for (const e of c.hit({ shape: 'circle', x, y, r: R, m: 0.45, lv: 'mid', kind: 'blunt', skip: sk })) sk.push(e); } if (i % 2 === 0) shake(3);
+              if (i === n - 1 && lv >= 10) { const ex = x, k2 = K(y0); NF.split(ex, y0, k2, 1.5); boom(ex, y0, k2, 1.8); c.hit({ shape: 'circle', x: ex, y: y0, r: 1.8, m: 1.6, lv: 'heavy', kind: 'blunt' }); stop(6); shake(7); } }); } },
       /* 追魂矢：蓄力擊退箭 → 後跳 → 多支追魂矢 */
       skill_tsuikon(c, t) { const lv = LVS(c), m = c.a.mvx, n = lv >= 7 ? 7 : lv >= 3 ? 5 : 3;
         if (t === 1) { c.a.T = 64; const r = unitAct('charge'); if (r) c.a.r = r; }
