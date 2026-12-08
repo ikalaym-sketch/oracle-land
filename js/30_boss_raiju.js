@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 30_boss_raiju.js
- * Version : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
+ * Version : r3.580.0  (2026-12-09)　樣本：普攻雷爪、雷光衝刺步、爆發（交叉型：兩道交叉突進→交點三連落雷）、落雷改新版雷電零件；反震＝電爆
+ * 舊版    : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
@@ -23,13 +24,27 @@
   /* 落雷：預兆 tl 秒的圈 → 雷擊＋電爆；打到主角（不在安全圈）＋讓附近避雷針充電 */
   function bolt(e, x, y, tl, o) { const v = e.enc.v; circle(x, y, HH() * 0.8, S(tl), (o && o.col) || '120,170,255'); v.bolts.push(Object.assign({ e, x, y, t: -S(tl), life: 36 }, o || {})); }
   /* 雷柱：錨點在頂端 → 依原圖高度縮放到約 3.6 個主角高、底端落在地面 */
-  function boltFx(e, x, y) { const u = U(), h = u ? Math.max(...u.act[N + '_bolt'].f.map(f => f[3])) : 180, k = HH() * 3.6 / h; fx(e, N + '_bolt', x, y - h * k, { s: k }); }
+  function boltFx(e, x, y) { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.on && EL.KIND && EL.T && EL.T.ep('P1_1') && EL.KIND.strike(null, {}, EL.PAL.thunder, x, y, HH() * G.SC.depth(y) * 1.1, 0, y, 0.8) !== false) return;   /* r3.580.0：新版雷電零件 */
+    const u = U(), h = u ? Math.max(...u.act[N + '_bolt'].f.map(f => f[3])) : 180, k = HH() * 3.6 / h; fx(e, N + '_bolt', x, y - h * k, { s: k }); }
   const MV = {
     /* 雷爪：預兆 0.6s → 0.25s 後三道電爪（判定一次）→ 收招 0.3s */
     claw: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'claw'); circle(e.x + e.face * HH() * 1.1, e.y, HH() * 1.5, S(0.6)); },
       step(e, m) { if (m.t < S(0.6)) { e.at = Math.min(e.at, 280); return false; }
         if (m.t === S(0.6) + S(0.25)) { fx(e, N + '_claw_slash', e.x + e.face * HH() * 1.2, e.y - HH() * 0.5, { s: sc(e) * 1.3 }); if (near(e.x + e.face * HH() * 1.1, e.y, HH() * 1.5)) hit(e, 1.3); }
         return m.t > S(0.6) + S(0.25) + S(0.3) + 10; } },
+    /* r3.580.0：普攻（雷爪二連，無地面警示）／雷光衝刺步／爆發（交叉型：兩道雷光突進交叉 → 交點落雷三連） */
+    rclaw: { go() {}, step: (e, m) => B.kit.melee(e, m, { an: 'claw', off: 1.1, r: 1.6, part: 'CL1', P: ['#9a68ff', '#f0e6ff', '#262040'], m: 1.0, w: 2.0 }) },
+    rstep: { go() {}, step: (e, m) => B.kit.close(e, m, { an: 'dash', at: 0.25, max: 3.6, v: 30, trail: 'thunder_spark', then: 'rclaw' }) },
+    xburst: { go(e, m) { B.kit.burstCue(e, '雷獸王　雷光交錯！'); m.i = 0; const a = Math.atan2(H.y - e.y, H.x - e.x); m.cx = H.x; m.cy = H.y;
+        const L = HH() * 3.2; m.pts = [[m.cx - Math.cos(a + 0.7) * L, m.cy - Math.sin(a + 0.7) * L * 0.5, m.cx + Math.cos(a + 0.7) * L, m.cy + Math.sin(a + 0.7) * L * 0.5], [m.cx - Math.cos(a - 0.7) * L, m.cy - Math.sin(a - 0.7) * L * 0.5, m.cx + Math.cos(a - 0.7) * L, m.cy + Math.sin(a - 0.7) * L * 0.5]];
+        for (const p of m.pts) lane(p[0], p[1], p[2], p[3], HH() * 0.7, S(0.5), '240,210,90'); },
+      step(e, m) { const seg = S(0.5) + 12, k = m.t;   /* 兩段：預兆 0.5 秒 → 0.2 秒衝過（判定）；第二段緊接 */
+        for (let j = 0; j < 2; j++) { const t0 = j * (seg + S(0.3)), p = m.pts[j]; if (j === 1 && k === t0) lane(p[0], p[1], p[2], p[3], HH() * 0.7, S(0.5), '240,210,90');
+          if (k === t0 + S(0.5) - 1) { e.x = p[0]; e.y = p[1]; play(e, 'dash'); m.hit = 0; }
+          if (k >= t0 + S(0.5) && k < t0 + seg) { const q = (k - t0 - S(0.5)) / 12; e.x = p[0] + (p[2] - p[0]) * q; e.y = p[1] + (p[3] - p[1]) * q; if (!m.hit && near(e.x, e.y, HH() * 0.9)) m.hit = hit(e, 1.2);
+            const t = G.YSK && G.YSK.ELFX && G.YSK.ELFX.T; if (t && k % 2 === 0) t.pt('thunder_spark', e.x, e.y, HH(), 3, { sp: 6 }); } }
+        const tb = 2 * (seg + S(0.3)); if (k === tb) for (let i = 0; i < 3; i++) bolt(e, m.cx + (i - 1) * HH() * 0.5, m.cy + (i % 2 ? 10 : -10), 0.5 + i * 0.25, { r: 1.0 });
+        if (k === tb + 2) play(e, 'roar'); if (k > tb + S(1.4)) { B.kit.breach(e, 1.8); return true; } return false; } },
     /* 雷光突進：預兆 0.75s（直線約 7 身）→ 疾衝（殘影，判定一次）→ 收招 0.35s */
     dash: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'dash'); const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.dx = dx / d; m.dy = Math.max(-0.35, Math.min(0.35, dy / d));
         [m.ex, m.ey] = B.api.dashEnd(e.x, e.y, m.dx, m.dy, HH() * 7); lane(e.x, e.y, m.ex, m.ey, HH() * 0.8, S(0.75), '240,210,90'); m.trail = []; },
@@ -110,14 +125,17 @@
     if (e.mv || e.st === 'hurt') return;
     if (e.open > 0) { if (e.an !== 'idle' && e.an !== 'hurt') play(e, 'idle', true); return; }
     if (enc.cd > 0) { enc.cd--; keep(e); return; }
-    const nearH = near(e.x, e.y, HH() * 2.4); let k;
+    const nearH = near(e.x, e.y, HH() * 2.4); let k; const dI = G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1, dist = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5);
     if (v.ph >= 4 && !(v.cd.raijin > 0)) { k = 'raijin'; v.cd.raijin = S(26); }
+    else if (!(v.cd.burst > 0) && v.t > S(8)) { k = 'xburst'; v.cd.burst = S(dI >= 3 ? 14 : 21); }   /* r3.580.0：爆發 */
+    else if (dist > HH() * 3.6 && !(v.cd.rstep > 0)) { k = 'rstep'; v.cd.rstep = S(4.5); }   /* 雷光衝刺步 */
+    else if (dist < HH() * 2.1 && Math.random() < 0.6) k = 'rclaw';   /* 近身普攻 */
     else if (v.ph >= 3 && !(v.cd.ult > 0) && v.rods.some(r => r.ch && !r.br)) { k = 'ult'; v.cd.ult = S(22); }
     else { const L = nearH ? ['claw', 'claw', 'dash', 'rain'] : ['dash', 'rain', 'cloud'];
       if (v.ph >= 2) { L.push('chain', nearH ? 'roar' : 'chain'); if (v.minions.filter(x => x.st !== 'dead').length < 2 && !(v.cd.summon > 0)) L.push('summon'); }
       if (v.ph >= 3 && !v.rods.some(r => r.ch)) L.push('rain', 'cloud');   // 先讓針充電，才放得出萬雷
       k = L[Math.floor(Math.random() * L.length)]; if (k === 'summon') v.cd.summon = S(18); }
-    begin(e, k); enc.cd = S(v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.6, 1.1));
+    begin(e, k); const br = [1.3, 1.0, 0.9, 0.75, 0.6][Math.max(0, Math.min(4, dI))]; enc.cd = k === 'rclaw' || k === 'rstep' ? S(rnd(0.3, 0.5)) : k === 'xburst' ? S(0.3) : S((v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.6, 1.1)) * br);   /* r3.580.0 */
   }
   function keep(e) { const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), want = HH() * 2.6;
     if (Math.abs(d - want) > HH() * 0.8) { if (e.an !== 'run') play(e, 'run', true); const k = d > want ? 1 : -1; walkTo(e, e.x + (H.x - e.x) / d * HH() * k, e.y + (H.y - e.y) / d * HH() * k, 2.8); }

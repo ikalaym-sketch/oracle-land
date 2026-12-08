@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
+ * Version : r3.580.0  (2026-12-09)　頭目共用招式工具 B.kit：普攻（無地面警示，1～3 下依難度）、近身技（衝刺步／跳撲）、爆發開場提示
+ * 舊版    : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
  * 舊版    : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
  * 舊版    : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
  * 舊版    : r3.296.0  (2026-12-01)　頭目血條：只有一隻且同名時不再重複顯示名字
@@ -351,6 +352,32 @@
     if (e.inv > 0 || e.open > 0 || e.stun > 0 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;
     if (e.mv) end(e); enc.qh.length = 0; enc.qcd = S(10); begin(e, '__quake'); }
   B.quakeStep = quakeStep;
+  /* r3.580.0：頭目共用招式工具（普攻、近身技）。o.an＝動作、o.off／o.r＝前方距離／半徑（身高倍）、o.part＝刀光零件、o.P＝色、o.m＝倍率 */
+  const jabN = () => { const d = dI(); return d <= 0 ? 1 : d <= 2 ? 2 : 3; };
+  B.kit = { jabN,
+    /* 普攻：無地面警示；第 1 下起手 at0（預設 0.4 秒）、之後 at1（0.25）；最後一下小擊退 */
+    melee(e, m, o) { if (m.t === 1) { m.n = o.n || jabN(); m.i = 0; m.t0 = 1; e.face = sgn(H.x - e.x); play(e, o.an); const t = T5(); if (t) t.star(e.x + e.face * HH() * 0.6, chestY(e), HH() * 0.8, o.P || QP.roar, 240); }
+      const k = m.t - m.t0, T = S(m.i === 0 ? (o.at0 || 0.4) : (o.at1 || 0.25)), hitAt = T + (o.hf || 6);
+      if (k < T) { e.at = Math.min(e.at, o.hold || 200); return false; }
+      if (k === T) G.hitstop = Math.max(G.hitstop || 0, 2);
+      if (k === hitAt) { m.i++; const last = m.i >= m.n, x = e.x + e.face * HH() * (o.off || 1.0), k2 = HH() * SC.depth(e.y);
+        if (o.part) stp(o.part, x, e.y - k2 * 0.6, k2 * (o.w || 2.0) * Math.max(1, e.size * 0.8), o.P || QP.roar, { f: e.face, rot: (m.i % 2 ? 0 : 0.5) * e.face, life: 240 });
+        if (Math.hypot(H.x - x, (H.y - e.y) * 1.6) < HH() * (o.r || 1.5) && hit(e, last ? (o.m || 0.9) : (o.m || 0.9) * 0.8) && last && G.knockHero) G.knockHero(e.x, e.y, o.kb || 0.9); }
+      if (k > hitAt + S(m.i >= m.n ? 0.4 : 0.15)) { if (m.i >= m.n) return true; m.t0 = m.t; e.face = sgn(H.x - e.x); play(e, o.an); }
+      return false; },
+    /* 近身技：o.jump＝跳撲（拋物線＋落地小震），否則衝刺步；蓄 o.at（0.25～0.35 秒）；到了換成 o.then 招 */
+    close(e, m, o) { if (m.t === 1) { play(e, o.an, true); e.face = sgn(H.x - e.x); m.sx = e.x; m.sy = e.y; const d = Math.hypot(H.x - e.x, H.y - e.y), L = Math.min(HH() * (o.max || 3.2), Math.max(0, d - HH() * (o.stop || 1.2)));
+        m.tx = e.x + (H.x - e.x) / (d || 1) * L; m.ty = e.y + (H.y - e.y) / (d || 1) * L * 0.8; m.n = Math.max(6, Math.round(L / (o.v || 22))); }
+      const W = S(o.at || 0.3); if (m.t < W) { e.at = Math.min(e.at, 150); return false; }
+      const q = Math.min(1, (m.t - W) / m.n), nx = m.sx + (m.tx - m.sx) * q, ny = m.sy + (m.ty - m.sy) * q; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; }
+      e.lift = o.jump ? Math.sin(q * Math.PI) * HH() * 1.2 : (e.lift || 0); const t = T5();
+      if (t && m.t % 3 === 0) { if (o.jump) t.pt('wind_dust', e.x, e.y, HH(), 1, { sp: 2 }); else t.pt(o.trail || 'wind_dust', e.x, e.y, HH() * SC.depth(e.y), 2, { sp: 3 }); }
+      if (q >= 1) { if (o.jump) e.lift = 0; if (o.jump) { stp('IM7', e.x, e.y, HH() * 1.8, QP.quake, { g: 1, lift: 0.3, life: 360 }); SC.shake = Math.max(SC.shake || 0, 4); if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < HH() * 0.9) hit(e, 0.8); }
+        e.mv = { k: o.then, t: 0 }; } return false; },
+    /* 爆發開場：身上紅光＋字幕 */
+    /* 破綻：sec 秒內不出招、受傷 ×1.2、頭上「破綻！」 */
+    breach(e, sec) { e._vulnT = G.t + S(sec); if (e.enc) e.enc.cd = Math.max(e.enc.cd || 0, S(sec)); },
+    burstCue(e, name) { e.flash = 10; const t = T5(); if (t) t.star(e.x, chestY(e), HH() * e.size * 1.2, ['#ff4a3a', '#ffd0c8', '#2a0806'], 320); if (name) G.UI.toast(name); } };
   /* 計數：主角或夥伴在頭目身邊打中頭目；破綻中受傷 ×1.2 */
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
     if (e && e.bb && e.enc && !e.ally && e.st !== 'dead') { if (e._vulnT > G.t) mult *= 1.2; const a = opt && opt.party && opt.party.x !== undefined ? opt.party : HR;
@@ -413,7 +440,7 @@
     const fr = frameOf(e, n, e.at, e.aloop, e.adur) || frameOf(e, 'idle', G.t * TK + e.ph, true); if (!fr) return;
     const a = e.st === 'dead' && B.enc ? 0.85 : e.alpha;
     if (a < 0.02) return; ctx.fillStyle = `rgba(30,20,10,${0.32 * Math.min(1, a)})`; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * e.size * 0.5 * sd, HH() * e.size * 0.13 * sd, 0, 0, 6.283); ctx.fill();
-    const fl = flip(e.face, e.D.nat); if (e.D.underBody) e.D.underBody(e, fr, s, fl, a); A.draw(u, fr, e.x, e.y - (e.lift || 0), s, fl, a);
+    const fl = flip(e.face, e.D.nat); if (e.D.underBody) e.D.underBody(e, fr, s, fl, a); A.draw(u, fr, e.x, e.y - (e.lift || 0), s, fl, a); if (e._vulnT > G.t && e.st !== 'dead' && !e.ally) G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15 - (e.lift || 0), 12, '#ffd76a', 'center');   /* r3.580.0 */
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(w, e.x - fr[4] * s, e.y - (e.lift || 0) - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
     if (e.st !== 'dead' && !e.nobar) { const w = 46 * sd, y = e.y - fr[5] * s - 6; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.580.0  (2026-12-09)　樣本：普攻九尾短鞭、跳撲近身、爆發（遠近型：狐火→跳撲→迴旋鞭）、喘息依難度；反震＝咒陣結界
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.294.0  (2026-12-01)　人形改用自己的法術特效：狐火彈（扇尖聚火、二階三發）、地湧狐火（腳下法陣→火柱＋震波，二階三處接連）、大型狐火龍捲（二階，追人＋吸力）、狐火護盾（二階，擋三下）；分身與玉藻前九重人形版跟著換；尾巴維持原本人形圖
  * 舊版    : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
  * 舊版    : r3.10.0  (2026-11-13)
@@ -37,6 +38,13 @@
       step(e, m) { if (m.t < S(0.7)) { e.at = Math.min(e.at, 380); return false; }
         if (m.t === S(0.7)) { e.at = 420; for (let i = 0; i < m.n; i++) { const a = m.ang + (i - (m.n - 1) / 2) * 0.22; ffire(e, e.x, e.y, Math.cos(a) * 5.2, Math.sin(a) * 5.2 / 1.6, { fake: e.clone && e.enc.v.tama }); } }
         return m.t > S(0.7) + S(0.6); } },
+    /* r3.580.0：普攻（九尾短鞭，無地面警示）／跳撲近身／爆發（遠近型：狐火 → 跳撲 → 短鞭） */
+    tail: { go() {}, step: (e, m) => B.kit.melee(e, m, { an: 'whip', off: 0.9, r: 1.7, part: 'SL2', P: ['#5aa0ff', '#dcebff', '#0c1a34'], m: 0.9, w: 2.4 }) },
+    pounce: { go() {}, step: (e, m) => B.kit.close(e, m, { an: 'run', jump: 1, at: 0.32, max: 3.6, then: 'tail' }) },
+    kburst: { go(e, m) { B.kit.burstCue(e, '白九尾　連擊！'); m.i = 0; m.sub = { t: 0 }; MV.fire.go(e, m.sub); },
+      step(e, m) { if (m.i === 0) { m.sub.t++; if (m.sub.t < S(0.7) - 1 && m.t % 3 === 0) m.sub.t++; if (!MV.fire.step(e, m.sub)) return false; m.i = 1; m.sub = { t: 0 }; return false; }   /* 狐火預兆縮成約 0.5 秒 */
+        if (m.i === 1) { m.sub.t++; const r = B.kit.close(e, m.sub, { an: 'run', jump: 1, at: 0.2, max: 4, then: '__x' }); if (e.mv && e.mv.k === '__x') { e.mv = m; m.i = 2; m.sub = { t: 0 }; } return false; }
+        m.sub.t++; if (!B.kit.melee(e, m.sub, { an: 'whip', off: 0.9, r: 1.8, part: 'SL4', P: ['#5aa0ff', '#dcebff', '#0c1a34'], m: 1.1, w: 2.8, n: 2, kb: 1.6 })) return false; B.kit.breach(e, 1.8); return true; } },
     /* 九尾鞭：預兆 0.7s（前方半圓）→ 0.25s 後掃尾（判定一次）→ 收招 0.3s */
     whip: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'whip'); m.tl = m.tl || 0.7; circle(e.x + e.face * HH() * 0.9, e.y, HH() * 1.8, S(m.tl)); },
       step(e, m) { const T = S(m.tl);
@@ -175,12 +183,15 @@
     let k;
     if (v.ph >= 4 && !(v.cd.tama > 0)) { k = 'tamamo'; v.cd.tama = S(22); }
     else if (v.ph >= 3 && !(v.cd.ult > 0)) { k = 'ult'; v.cd.ult = S(26); }
+    else if (!v.human && !(v.cd.burst > 0) && v.t > S(8)) { k = 'kburst'; v.cd.burst = S((G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 3) ? 14 : 21); }   /* r3.580.0：爆發 */
+    else if (!v.human && Math.hypot(H.x - e.x, H.y - e.y) > HH() * 3.6 && !(v.cd.pounce > 0)) { k = 'pounce'; v.cd.pounce = S(5); }   /* 跳撲近身 */
+    else if (!v.human && Math.abs(H.x - e.x) < HH() * 2 && Math.abs(H.y - e.y) < 40 && Math.random() < 0.55) k = 'tail';   /* 近身普攻 */
     else { const near = Math.abs(H.x - e.x) < HH() * 2.6 && Math.abs(H.y - e.y) < 40, L = v.human ? (near ? ['hbolt', 'hbolt', 'pillar'] : ['hbolt', 'pillar', 'pillar']) : near ? ['whip', 'whip', 'fire', 'beam'] : ['fire', 'beam', 'fire'];
       if (!v.clones.length && !(v.cd.clone > 0)) L.push('clone', 'clone');
       if (v.human && !v.foxes.length && !(v.cd.summon > 0)) L.push('summon', 'summon', 'summon');
       if (v.ph >= 2) { if (v.human) { if (!v.vort) L.push('vortex', 'vortex'); if (!v.sh && !(v.cd.shield > 0)) L.push('shield'); } else L.push(near ? 'whip3' : 'ring', 'ring'); if (!(v.cd.charm > 0)) L.push('charm'); }
       k = L[Math.floor(Math.random() * L.length)]; if (k === 'shield') v.cd.shield = S(16); if (k === 'clone') v.cd.clone = S(24); if (k === 'charm') v.cd.charm = S(14); if (k === 'summon') v.cd.summon = S(12); }
-    begin(e, k); enc.cd = S(v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.6, 1.1));
+    begin(e, k); const br = [1.3, 1.0, 0.9, 0.75, 0.6][Math.max(0, Math.min(4, G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1))]; enc.cd = k === 'tail' || k === 'pounce' ? S(rnd(0.3, 0.5)) : k === 'kburst' ? S(0.3) : S((v.ph === 1 ? rnd(0.9, 1.4) : rnd(0.6, 1.1)) * br);   /* r3.580.0 */
   }
   function keep(e) { const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), want = HH() * 3;   // 保持中距離繞行
     if (Math.abs(d - want) > HH() * 0.8) { if (e.an !== 'run') play(e, 'run', true); const k = d > want ? 1 : -1; walkTo(e, e.x + (H.x - e.x) / d * HH() * k, e.y + (H.y - e.y) / d * HH() * k, 2.6); }
