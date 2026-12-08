@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 83_skills.js
- * Version : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
+ * Version : r3.551.0  (2026-12-08)　JS整理⑦：長槍招式/秘傳/技能/奧義資料從79/81/82/83搬到116
+ * 舊版    : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
  * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
  * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
@@ -78,31 +79,7 @@
           if (t % 40 === 20) VX.bolt({ x0: m.p[0] + rnd(-1, 1) * k, y0: m.p[1] - 5 * k, x1: m.p[0] + rnd(-0.6, 0.6) * k, y1: m.p[1] - rnd(0.5, 2) * k, life: 8, w: 2, br: 1 }); }
         if (lv >= 5 && t === dur) { VX.ring({ x: m.p[0], y: m.p[1], r1: 3.2, life: 22, col: '200,255,235', lw: 0.14 }); c.hit({ shape: 'circle', x: m.p[0], y: m.p[1], r: 3, m: 2.0, lv: 'hiden', kind: 'cut', kb: 3 }); VX.flash(2); G.SC.shake = 8; } } }
   };
-  /* ================= 槍（銀藍、槍尖金） ================= */
-  U.yari = {
-    skill_ryusei: { n: '流星突', kind: 'skill', T: 46, run(c, t) { const lv = LV(c), m = c.a.mvx; if (t === 2) { c.ghost(14); VX.streak({ x: c.x, y: c.y, ang: -1.57, face: 1, len: 1.8, n: 6, life: 10, cy: 1, col: '230,240,255' }); m.x0 = c.x; }
-        if (t > 4 && t <= 18) c.move(2.5 / 14, 0);
-        if (t === 12) VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, u = Math.min(1, o.t / 8), px = H.x + c.f * 0.2 * k, py = H.y - (2.4 - 2.2 * u) * k, a = 1 - Math.max(0, o.t - 8) / 6; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-            const g = ctx.createLinearGradient(px - c.f * 0.6 * k, py - 1.6 * k, px, py); g.addColorStop(0, 'rgba(255,220,140,0)'); g.addColorStop(1, 'rgba(255,250,230,' + a + ')'); ctx.strokeStyle = g; ctx.lineWidth = 10 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px - c.f * 0.6 * k, py - 1.6 * k); ctx.lineTo(px, py); ctx.stroke(); ctx.restore(); }, 14, 'o');
-        if (t === 20) { const x = c.x + c.f * 0.4 * c.hh, r = lv >= 3 ? 1.3 : 1.0; crack(c, x, r * 1.2, '220,235,255'); VX.beam({ x, y: c.y, w: 0.25, h: 2.5, life: 14, col: '220,235,255' }); c.hit({ shape: 'circle', x, y: c.y, r, m: 2.0, lv: 'heavy', kind: 'pierce', kb: 1 }); if (lv >= 5) field(c, x, c.y, r, 180, 0.3, '200,225,255', 'pierce'); } } },
-    skill_senso: { n: '旋槍', kind: 'skill', T: 50, run(c, t) { const lv = LV(c), n = 8 + (lv >= 3 ? 4 : 0); for (let i = 0; i < n; i++) if (t === 4 + i * 3) { thr(c, { len: (lv >= 5 && i === n - 1) ? 4 : 1.43, w: 0.16, ang: Math.sin(i * 1.9) * 0.12, cy: 0.55 + Math.cos(i * 1.9) * 0.08, ext: 1, life: 7, m: 0.35, lv: i === n - 1 ? 'heavy' : 'light', lines: 1 });
-          VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, a = 1 - o.t / o.life; ctx.save(); ctx.translate(H.x + c.f * 0.9 * k, H.y - 0.55 * k); ctx.scale(c.f, 1); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,225,255,' + 0.7 * a + ')'; ctx.lineWidth = 1.5 * s; for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(j * 0.2 * k, 0, 0.08 * k, (0.25 - j * 0.05) * k, 0, o.t * 0.8 + j, o.t * 0.8 + j + 4); ctx.stroke(); } ctx.restore(); }, 6, 'o'); } c.a.T = 10 + n * 3; } },
-    skill_shoryu: { n: '昇龍', kind: 'skill', T: 46, run(c, t) { const lv = LV(c), m = c.a.mvx; if (t === 6) { thr(c, { len: 1.4, ang: -1.0, w: 0.26, m: 1.8, launch: 60, stun: 50, lv: 'heavy', hw: 0.6 }); const x0 = c.x + c.f * 0.9 * c.hh, y0 = c.y, f = c.f, k = c.hh;
-          MV2.dragon(tt => tt <= 0 ? [x0 - f * tt * 0.02 * k, y0, 0] : [x0 + f * Math.sin(tt * 0.22) * 0.35 * k, y0, Math.min(tt, 30) * 0.2 * k + Math.max(0, tt - 30) * 0.08 * k], { life: 44, len: 15, w: 0.42, pal: 'azure', fade: 32 });   // 龍頭在前、從槍尖往上衝天
-          VX.spr({ u: 'p_shiro_fx', n: 'heavy_quake', x: x0, y: y0, w: 2.2, sy: 0.85, l: 'g', life: 24 }); }
-        if ((lv >= 3) && t === 20) { thr(c, { len: 1.5, ang: -0.6, w: 0.22, m: 0.9, lv: 'heavy' }); } if (lv >= 5 && t === 28) { thr(c, { len: 1.6, ang: 0.4, w: 0.26, m: 1.0, lv: 'heavy', kb: 1.5 }); } } },
-    skill_sorin: { n: '槍林', kind: 'skill', T: 46, run(c, t) { const lv = LV(c), rows = lv >= 3 ? [-0.35, 0.35] : [0]; if (t === 8) { const x0 = c.x, y0 = c.y, f = c.f, k = c.hh, sk = [];
-          for (const dy of rows) for (let i = 0; i < 8; i++) c.later(i * 2, () => { const x = x0 + f * (0.6 + i * 0.45) * k, y = y0 + dy * k; spike(x, y, k); c.hit({ shape: 'circle', x, y, r: 0.45, m: 1.2 / rows.length * 0.7, lv: i === 7 ? 'heavy' : 'mid', kind: 'pierce', launch: 30, skip: sk }).forEach(e => sk.push(e)); if (lv >= 5 && i % 3 === 0) field(c, x, y, 0.5, 120, 0.15, '200,220,255', 'pierce'); }); } } },
-    special_backpierce: { n: '退步穿陣', kind: 'skill', T: 34, run(c, t) { const lv = LV(c); if (t <= 8) c.move(-0.08, 0); if (t === 9) { H.face = -H.face; c.a.face0 = H.face; } if (t === 12) { thr(c, { len: 1.6, w: 0.24, m: 1.6 * (lv >= 3 ? 1.3 : 1), lv: 'heavy', crit: lv >= 5 }); VX.streak({ x: c.x, y: c.y, face: c.f, len: 1.4, n: 5, life: 8 }); } } },
-    special_deny: { n: '架勢拒進', kind: 'guard', cat: '架', T: 124, run(c, t) { const lv = LV(c); c.a.T = lv >= 3 ? 184 : 124; if (t === 1) VX.custom((o, ctx) => { if (H.act !== c.a) { o.t = o.life; return; } const s = S(H.y), k = HH() * s, a = Math.min(1, o.t / 6), p = (o.t % 18) / 18; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = 'rgba(200,220,255,' + 0.9 * a + ')'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(H.x + o.f * 0.2 * k, H.y - 0.5 * k); ctx.lineTo(H.x + o.f * 1.7 * k, H.y - 0.5 * k); ctx.stroke(); ctx.fillStyle = 'rgba(255,225,150,' + a + ')'; ctx.beginPath(); ctx.arc(H.x + o.f * 1.7 * k, H.y - 0.5 * k, 3 * s, 0, TAU); ctx.fill();
-          ctx.strokeStyle = 'rgba(200,220,255,' + 0.5 * (1 - p) * a + ')'; ctx.beginPath(); ctx.ellipse(H.x + o.f * 1.7 * k, H.y - 0.5 * k, 0.1 * k + p * 0.4 * k, 0.4 * k * (0.5 + p), 0, 0, TAU); ctx.stroke(); ctx.restore(); }, 190, 'o', { f: c.f });
-        if (t % 10 === 0) for (const e of G.E) if (e.st !== 'dead' && !e.bb && !e.boss && (e.x - H.x) * c.f > 0 && (e.x - H.x) * c.f < 1.8 * c.hh && Math.abs(e.y - H.y) < 0.4 * c.hh) e.x = H.x + c.f * 1.8 * c.hh; if (t === 30) mark(c); },
-      counter(c, e) { mark(c); thr(c, { len: 1.9, w: 0.26, m: 1.5 * (LV(c) >= 5 ? 1.5 : 1), lv: 'heavy', kb: 1.5 }); } },
-    special_lane: { n: '串刺封路', kind: 'skill', T: 36, run(c, t) { const lv = LV(c), D = 4 * (lv >= 3 ? 1.5 : 1), m = c.a.mvx; if (t === 2) { m.x0 = c.x; m.sk = []; } if (t > 2 && t <= 14) { c.move(D / 12, 0); c.inv(6); if (t % 2 === 0) c.ghost(10); thr(c, { len: 0.9, w: 0.2, life: 4, ext: 1, m: 0, lines: 2 });
-          c.hit({ shape: 'circle', r: 0.8, m: 1.2, lv: 'mid', kind: 'pierce', skip: m.sk, slow: lv >= 5 ? 40 : 0 }).forEach(e => m.sk.push(e)); } if (t === 15) VX.streak({ x: c.x, y: c.y, face: c.f, len: 2.4, n: 6, life: 10 }); } },
-    special_return: { n: '槍尖迴返', kind: 'skill', T: 32, run(c, t) { const lv = LV(c), r = 1.4 * (lv >= 3 ? 1.3 : 1); if (t === 7) { spin(c, YR, { r, w: 0.16, cy: 0.5, m: 1.2, lv: 'mid' }); VX.custom((o, ctx) => { const s = S(c.y), k = HH() * s, a = 1 - o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,225,150,' + a + ')'; const an = o.t * 0.45; ctx.beginPath(); ctx.arc(H.x + Math.cos(an) * r * k, H.y - 0.5 * k + Math.sin(an) * r * k * 0.4, 4 * s, 0, TAU); ctx.fill(); ctx.restore(); }, 14, 'o'); if (lv >= 5) { const d = G.RPG.d(); d.qi = Math.min(100, d.qi + 10); } } } }
-  };
+  /* r3.551：長槍段已搬到 116_yari_fx.js */
   function spike(x, y, k) { VX.custom((o, ctx) => { const s = S(y), u = Math.min(1, o.t / 4), a = o.t > 20 ? (o.life - o.t) / (o.life - 20) : 1, h = 0.9 * k * u, w = 0.12 * k; ctx.save(); ctx.globalAlpha = a;
       const g = ctx.createLinearGradient(x - w, y, x + w, y); g.addColorStop(0, '#6d7a90'); g.addColorStop(0.5, '#e8eef8'); g.addColorStop(1, '#7c879c'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y - h); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,230,160,' + a + ')'; ctx.beginPath(); ctx.arc(x, y - h, 2.5 * s, 0, TAU); ctx.fill(); ctx.restore(); }, 30, 'o'); VX.shard({ x, y, z: 0.05, n: 3, col: '150,130,110' }); VX.smoke({ x, y, z: 3, n: 1, r: 0.12, life: 20, a: 0.3, col: '170,160,140' }); }
