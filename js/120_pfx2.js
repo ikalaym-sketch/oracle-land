@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
+ * Version : r3.576.0  (2026-12-09)　茨木童子、役小角特效改 Gemini 零件（拳／爪／踏／火柱／凶氣；杖／魂火／咒陣／旋風／護盾／召喚陣），身高 ×1.2
+ * 舊版    : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
  * 舊版    : r3.556.0  (2026-12-08)　JS整理⑪：夥伴特效 121 併入 120
  * 舊版    : r3.87.0  (2026-11-25)　r3.87.0：VX.ring 全遊戲停用（原本只停用夥伴出招時），主角舊秘傳的薄荷綠圓環、鈍器命中圓環一起拿掉
  * 舊版    : r3.85.0  (2026-11-25)
@@ -62,13 +63,28 @@
       VX.custom(() => {}, d + T + 1, 'o', { step: (q, tt) => { if (tt === d) { let t = 0; at('b_oni', 'oniking_falling_boulder', 0, 0, { fx: () => [x, y - (1 - Math.pow(Math.min(1, t / T), 2)) * 3.2 * K(y)], w: s, rot, life: T + 12, step: () => { t++; } }); }
         if (tt !== d + T) return; VX.s2('fx_crack_m', { x, y, k: 0.9, sy: 0.55, l: 'g', life: 50 }); VX.s2('fx_debris', { x, y, k: 0.8, life: 30 }); VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 0.6, life: 36, a: 0.45 });
           KF().use('ember', () => KF().rocks(x, y, 6, 1.3)); SC.shake = Math.max(SC.shake || 0, 5); for (const e of near(x, y, 0.9 * HH())) dmg(P, e, m, 1); } }); } }
+  /* ---------- r3.576.0：茨木童子新版（Gemini 零件；120 後半段的 G.PFXN）：拳＝下砸＋火星、爪＝三爪痕留火、踏＝震地三段、凶氣、大掃 ---------- */
+  function ibaHit(P, ev, sid, e, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('IM1')) return false; const PP = N.pal(N.PY.ibaraki), t = N.T(), y0 = P.y;
+    if (ev.fx === 'stomp_dust') { ['IM2', 'IM3', 'IM4'].forEach((n, i) => t.later(i * 4, () => N.st(n, P.x, P.y, 2.6, f, PP, { g: 1, lift: 0, sy: 0.6, life: 320 }))); t.pt('fire_ember', P.x, P.y, N.KP(y0), 8, { sp: 6, rx: 1.2 }); return true; }
+    if (ev.fx === 'physical_sweep') { const x = P.x + f * 0.9 * N.KP(y0); N.st(sid === 'B6' ? 'CN8' : 'SL2', x, P.y - 0.5 * N.KP(y0), sid === 'B6' ? 3.2 : 2.4, f, PP, { life: 320 }); t.pt('wind_dust', x, P.y, N.KP(y0), 6, { sp: 5, rx: 1.4 }); if (sid === 'B6') N.st('IM5', x + f * 0.5 * N.KP(y0), P.y, 3, f, N.CRK, { g: 1, life: 900 }); return true; }
+    if (!e) return false; const ey = e.y - 0.5 * N.KP(e.y) * (e.ratio || 1);
+    if (ev.fx === 'flame_rise') { N.st('FI4', e.x, e.y, 1.6, f, PP, { g: 1, lift: 0.45, life: 420 }); N.fireField(e.x, e.y, 0.6, 70); return true; }
+    if (ev.fx === 'flame_drop') { N.st('EX8', e.x, e.y, 2.0, f, PP, { g: 1, lift: 0.4, life: 420 }); N.fireField(e.x, e.y, 0.8, 90); t.pt('fire_ember', e.x, e.y, N.KP(e.y), 10, { sp: 8 }); return true; }
+    if (ev.fx === 'flame_contact') { N.st('CL1', e.x, ey, 1.7, f, PP, { life: 280 }); N.fireField(e.x, e.y, 0.45, 60); return true; }
+    if (sid === 'A3') { ['EX2', 'EX3', 'EX4'].forEach((n, i) => t.later(i * 5, () => N.st(n, e.x, ey, 2.0, f, PP, { life: 300 }))); t.scorch(e.x, e.y, N.KP(e.y), 1.1, PP, 1400); return true; }
+    if (ev.fx === 'heavy_hit' && sid === 'command') { N.st('DV4', e.x, ey, 1.9, f, PP, { life: 300 }); N.st('EX9', e.x, ey, 1.2, f, N.CRK, { life: 360 }); return true; }
+    N.st(sid === 'smallCombo' ? 'IM5' : 'IM1', e.x, sid === 'smallCombo' ? e.y : ey + 0.3 * N.KP(e.y), sid === 'smallCombo' ? 2.2 : 1.5, f, sid === 'smallCombo' ? N.CRK : PP, { g: sid === 'smallCombo', life: 300 });
+    t.pt('fire_ember', e.x, e.y, N.KP(e.y), 5, { sp: 5 }); return true; }
+  function ibaSelf(P, f) { const N = G.PFXN; if (!N || !N.T()) return false; return N.st('CN9', P.x, P.y, 1.6, f, N.pal(N.PY.ibaraki), { g: 1, lift: 0.4, life: 700, a: 0.75 }); }   /* 鬼腕截陣／羅門護撤的架勢：凶氣 */
   /* ---------- 各夥伴：事件 ---------- */
   const at = (u, n, x, y, o) => clip(Object.assign({ u, n, x, y }, o || {}));
   function onEv(P, ev, c) { const id = P.id, sid = (c && c.sid) || '', e = tgOf(P, c), big = BIG.has(sid), f = P.face || 1, k = K(P.y);
     if (ev.k === 'hit') {
       if (id === 'shiro' && e) { VX.s2('fx_crack_s', { x: e.x, y: e.y, k: 0.7, sy: 0.55, l: 'g', life: 40 }); KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); }
-      if (id === 'ibaraki' && e && /A2|A3|A4|B3|smallCombo/.test(sid)) at('b_ibaraki', 'ibaraki_claw_arc', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 1.5, flip: f < 0 });
+      if (id === 'ibaraki' && ibaHit(P, ev, sid, e, f)) {}   /* r3.575.1：新版零件 */
+      else if (id === 'ibaraki' && e && /A2|A3|A4|B3|smallCombo/.test(sid)) at('b_ibaraki', 'ibaraki_claw_arc', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 1.5, flip: f < 0 });
       if (id === 'kuzuha' && e) at('b_seimei', 'fx_talisman_hit', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 0.9 }); }
+    else if (ev.k === 'self' && id === 'ibaraki') ibaSelf(P, f);
     else if (ev.k === 'guard' && id === 'shiro') { VX.s2('fx_smoke', { x: H.x, y: H.y, z: 0.05 * K(H.y), k: 0.5, life: 30, a: 0.55 }); KF().use('ember', () => KF().rocks(H.x, H.y, 4, 0.8)); }
     else if (ev.k === 'taunt' && id === 'shiro') at('b_mb_benkei', 'benkei_vow_front', P.x, P.y, { z: 0.55, w: 1.6, flip: f < 0, life: 26 });
     else if (ev.k === 'heal' && id === 'shion') { at('b_kappa', 'kappataisho_falls_column', H.x, H.y, { z: 1.0, w: 0.8, life: 30, a: 0.9 }); }
@@ -86,8 +102,9 @@
     else if (id === 'kuzuha') { at('b_seimei', 'fx_array_birth', x, y, { w: 4.2, l: 'g', life: 24 }); VX.custom(() => {}, 24, 'g', { step: (q, tt) => { if (tt === 22) at('b_seimei', 'fx_array_pulse', x, y, { w: 4.2, l: 'g', loop: 1, life: 70 }); } });
       near(x, y, 2.2 * HH(), 6).forEach((q, i) => VX.custom(() => {}, 30 + i * 5, 'o', { step: (o, tt) => { if (tt === 24 + i * 5 && alive(q)) at('b_seimei', 'fx_talisman_hit', q.x, q.y, { z: (q.ratio || 1) * 0.5, w: 1.1 }); } })); }
     else if (id === 'ibaraki') { at('b_ibaraki', 'ibaraki_arm_burst', x, y, { z: 0.6, w: 2.6, life: 30 }); VX.s2('fx_crack_l', { x, y, k: 1.2, sy: 0.55, l: 'g', life: 60 }); KF().use('ember', () => { KF().rocks(x, y, 8, 1.4); KF().embers(x, y, 0.4, 14); });
-      for (let i = 0; i < 3; i++) { const px = x + f * (i - 1) * 1.1 * HH(), py = y + (i - 1) * 0.12 * HH(); VX.custom(() => {}, i * 5 + 1, 'o', { step: (q, tt) => { if (tt === i * 5) { at('b_ezo', 'fx_fire_pillar', px, py, { w: 1.3, life: 40 }); for (const q2 of near(px, py, 0.8 * HH())) dmg(P, q2, 0.5, 1); } } }); }
-      for (let i = 0; i < 4; i++) at('b_oni', 'oniking_fire', x + rnd(-1.2, 1.2) * HH(), y + rnd(-0.4, 0.4) * HH(), { w: rnd(0.45, 0.65), loop: 1, life: 90 }); SC.shake = Math.max(SC.shake || 0, 7); }
+      const N = G.PFXN, nw = N && N.T() && N.T().ep('FI4');   /* r3.576.0：火柱＝Gemini 火柱＋野太刀火焰地帶；沒載到用舊素材 */
+      for (let i = 0; i < 3; i++) { const px = x + f * (i - 1) * 1.1 * HH(), py = y + (i - 1) * 0.12 * HH(); VX.custom(() => {}, i * 5 + 1, 'o', { step: (q, tt) => { if (tt === i * 5) { if (nw) { N.st('FI4', px, py, 1.9, f, N.pal(N.PY.ibaraki), { g: 1, lift: 0.45, life: 520 }); N.fireField(px, py, 0.7, 110); } else at('b_ezo', 'fx_fire_pillar', px, py, { w: 1.3, life: 40 }); for (const q2 of near(px, py, 0.8 * HH())) dmg(P, q2, 0.5, 1); } } }); }
+      if (!nw) for (let i = 0; i < 4; i++) at('b_oni', 'oniking_fire', x + rnd(-1.2, 1.2) * HH(), y + rnd(-0.4, 0.4) * HH(), { w: rnd(0.45, 0.65), loop: 1, life: 90 }); SC.shake = Math.max(SC.shake || 0, 7); }
     else if (id === 'shion') { if (sid === 'B6') { for (let i = 0; i < 3; i++) VX.custom(() => {}, i * 8 + 1, 'o', { step: (q, tt) => { if (tt === i * 8) at('p_shion_fx', 'ice_tide', x + f * (i - 1) * 1.1 * HH(), y, { z: 0.2, w: 2.0, flip: f < 0, life: 30 }); } }); }
       else { at('b_watatsumi', 'watatsumi_tsunami', x - f * 0.6 * HH(), y, { w: 3.6, flip: f < 0, life: 40 }); at('b_kappa', 'kappataisho_water_jet', P.x + f * 1.4 * K(P.y), P.y, { z: 0.5, w: 2.6, flip: f < 0, life: 26 }); } } }
   /* 颯的箭命中：原本白色命中特效拿掉，改成青葉碎風 */
@@ -133,11 +150,23 @@ try {
     later(Math.round(T * 0.45), () => { at('b_mb_goki', 'goki_pour_arc', x + f * 1.0 * k, y, { z: 0.6, w: 2.2, flip: f < 0, life: 24 });
       for (let i = 0; i < 6; i++) later(i * 4, () => { const px = x + f * (1.4 + i * 1.05) * HH(); at('b_mb_goki', 'goki_water_line', px, y, { w: 1.7, flip: f < 0, life: 30, l: 'g' });
         for (const e of G.E) if (alive(e) && !e.bb && !hit.has(e) && Math.abs(e.x - px) < 0.7 * HH() && Math.abs(e.y - y) < 0.9 * k) { hit.add(e); dmg(P, e, 1.2, 1); } }); }); }); }
-  function enno(P, ev, c, e, sid, f) {
+  /* r3.576.0：役小角新版（綠＝行法、紫＝役靈）：杖擊＝綠色下砸＋光點；投射＝紫魂火起手；指令＝目標咒陣；退步＝小旋風；護甲＝符文護盾；回風路＝落葉旋渦 */
+  function ennoNew(P, ev, c, e, sid, f) { const t = T(); if (!t || !t.ep('IM1')) return false; const G1 = pal(PY_.enno), V = pal(PY_.ennoS);
+    if (ev.k === 'self') { st('WI2', P.x, P.y, 1.3, f, G1, { g: 1, lift: 0.45, life: 420 }); t.pt('wind_leaf', P.x, P.y, KP(P.y), 6, { sp: 4 }); return true; }
+    if (ev.k === 'armor') { st('MA4', P.x, P.y - 0.6 * KP(P.y), sid === 'B6' ? 2.0 : 1.5, f, G1, { life: 900, a: 0.8 }); if (sid === 'B6') st('MA1', P.x, P.y - 0.5 * KP(P.y), 3.0, f, G1, { life: 1400, a: 0.5 }); return true; }
+    if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (!Z || Z.P !== P) return true; st('WI8', Z.x, Z.y, Z.r * 2.2 / KP(Z.y), f, G1, { g: 1, lift: 0.3, life: Math.min(Z.life, 120) * TK, a: 0.7 });
+      t.loop(Math.min(Z.life, 180), 8, 12, () => t.pt('wind_leaf', Z.x + rnd(-1, 1) * Z.r, Z.y, KP(Z.y), 2, { sp: 3 })); return true; }
+    if (ev.k === 'proj') { t.soul(P.x + f * 0.4 * KP(P.y), P.y - 0.3 * KP(P.y), KP(P.y) * 0.6, V, 420, 30); if (e) t.later(14, () => { if (alive(e)) { t.soul(e.x, e.y, KP(e.y) * 0.7, V, 520, 34); t.part('P1_5', e.x, e.y - 0.5 * KP(e.y), KP(e.y) * 0.8, { life: 220, col: V[1], mode: 'lighter', a: 1, fi: 0.05 }); } }); return false; }   /* 風刃（帶傷害）照舊 */
+    if (ev.k !== 'hit' || BIG.has(sid)) return false;
+    if (sid === 'command' && e) { t.part('P2_4', e.x, e.y, KP(e.y) * 2.0, { sy: 0.42, life: 900, col: V[0], mode: 'lighter', a: 0.9, spin: 0.003, fi: 0.1 }); for (let i = 0; i < 4; i++) t.later(i * 4, () => t.soul(e.x + rnd(-0.5, 0.5) * KP(e.y), e.y, KP(e.y) * 0.45, V, 520, 40)); return false; }
+    if (!e) return false; st('IM1', e.x, e.y - 0.2 * KP(e.y), 1.4, f, G1, { life: 280 }); for (let i = 0; i < 3; i++) t.part('P4_8', e.x + rnd(-0.3, 0.3) * KP(e.y), e.y - rnd(0.2, 0.8) * KP(e.y), KP(e.y) * 0.22, { life: 500, col: G1[1], mode: 'lighter', a: 0.9, rise: 40, fi: 0.2 });
+    if (ev.stun) t.pt('wind_leaf', e.x, e.y, KP(e.y), 4, { sp: 4 }); return false; }   /* 打擊後照舊放火彈（帶濺射傷害） */
+  function enno(P, ev, c, e, sid, f) { if (ennoNew(P, ev, c, e, sid, f)) return;
     if (ev.k === 'proj') { const pw = F2().windBlades; if (pw) pw(P, P.x, P.y, f, 4, 6, 0.4, 0.25); return; }
     if (ev.k === 'hit' && e && !BIG.has(sid) && (ev.fx || sid !== 'ordinary')) fireBomb(P, e, 0.35);
     if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) at('b_susanoo', 'fx_wind_path', Z.x, Z.y, { w: Z.r * 2.4 / K(Z.y), l: 'g', life: Math.min(Z.life, 90), a: 0.85 }); } }
-  function ennoBig(P, c, sid, f) { if (sid === 'B6') { zenki(P, f, 0); return; } const T = zenki(P, f, sid === 'grandCombo'); goki(P, f, Math.round(T * 0.5)); }
+  function ennoBig(P, c, sid, f) { if (T()) { st('MA3', P.x, P.y, 3.0, f, pal(PY_.ennoS), { g: 1, lift: 0, sy: 0.6, life: 1400, a: 0.9 }); if (sid === 'A6') later(10, () => st('P4_7', P.x + f * 2 * HH(), P.y - 1.2 * KP(P.y), 1.6, f, pal(PY_.enno), { sy: 1.6, life: 900, a: 0.7 })); }   /* 起手召喚陣（紫）；兩界渡加光柱 */
+    if (sid === 'B6') { zenki(P, f, 0); return; } const T = zenki(P, f, sid === 'grandCombo'); goki(P, f, Math.round(T * 0.5)); }
 
   /* ======================= r3.575.0：Gemini 零件（205 ELFX.T）共用 ======================= */
   const T = () => G.YSK && G.YSK.ELFX && G.YSK.ELFX.on && G.YSK.ELFX.T;
@@ -148,6 +177,11 @@ try {
     t.inked(n, x, yy, W, { f, rot: o.rot || 0, life: o.life || 300, mode: 'lighter', fi: 0.05, fp: 2, sy: o.sy || 1 }, P, o.a || 0.85); return true; }
   const P_ = (P) => { const t = T(), c = PY_[P.id]; return c && t ? [c[0], t.mix(c[0], '#ffffff', 0.25), c[2]] : c; };   /* 中心只混 25% 白：淺色地面上不會一片白 */
   const CRK = ['#6a5038', '#a88a66', '#1a120a'];   /* 地裂用土色（白色地裂看起來像閃電） */
+  PY_.ibaraki = ['#e2452a', '#ffd0a0', '#2a0a04']; PY_.enno = ['#7fd860', '#e4ffd2', '#12260a']; PY_.ennoS = ['#b07cff', '#efe2ff', '#1e1030'];
+  const pal = c => { const t = T(); return t ? [c[0], t.mix(c[0], '#ffffff', 0.25), c[2]] : c; };
+  /* 燃燒地帶（野太刀火焰零件）：R＝身高倍半徑，life＝格 */
+  const fireField = (x, y, R, life) => { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.KIND && T()) EL.KIND.field(null, {}, EL.PAL.fire, x, y, KP(y), life, y, R); };
+  G.PFXN = { st, KP, T, pal, PY: PY_, CRK, fireField };   /* 前半段（白丸／茨木／…）共用 */
 
   /* ======================= 建御雷 ======================= */
   /* 錨點在上緣的素材（落雷）：往上抬一整個圖高，讓雷尖落在目標腳下 */
