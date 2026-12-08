@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.407.0  (2026-12-01)　佩利翁之槍：重擊固定三連（原本槍氣，不再自畫）、補回阿魯卡多回血；夥伴心事在主線／事件中不開口
+ * Version : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
+ * 舊版    : r3.407.0  (2026-12-01)　佩利翁之槍：重擊固定三連（原本槍氣，不再自畫）、補回阿魯卡多回血；夥伴心事在主線／事件中不開口
  * 舊版    : r3.275.2  (2026-12-01)　拿掉任務›心事；還沒到時候只留第一句
  * 舊版    : r3.275.0  (2026-12-01)　任務›心事 分頁；狀態改漆木牌；按鈕移右下
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：夥伴頭上的「…」改用手繪的和紙泡泡圖
  * 舊版    : r3.216.0  (2026-11-28)　r3.216.0：配合 51 分頁標籤固定為「心事」
- * 舊版    : r3.215.0  (2026-11-28)　r3.215.0：新增。夥伴心事的提示與入口
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -56,7 +56,7 @@
   HT.talk = function (pid) { const h = HT.by[pid]; if (!h || HT.state(pid) !== 1 || G.DLG.active()) return false; F()['ha_' + h.qid] = true; let yes = 0;
     G.DLG.start([say(h.who, h.open[0]), say(h.who, h.open[1]),
       { choice: [{ label: '聽' + h.who + '說', then: [{ do: () => { yes = 1; } }, say('蒼真', '好。我陪你去。')] }, { label: '晚點再說', then: [say(h.who, h.later)] }] }],
-      () => { if (yes) accept(h); else if (!F().heartTip) { F().heartTip = true; G.UI.toast('夥伴頭上有「…」＝有心事想說。到 選單›夥伴›心事 可以再聽他說'); } G.SAVE.markDirty(); }); return true; };
+      () => { if (yes) accept(h); else if (!F().heartTip) { F().heartTip = true; G.UI.toast('想聽的時候，到 選單›夥伴›心事 可以再聽他說'); } G.SAVE.markDirty(); }); return true; };
   const busy = () => { try { if (G.DLG._endT && G.t - G.DLG._endT < 180) return true; if (G.EV && G.EV.cur) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (G.KASSEN && G.KASSEN.on) return true;
       if (Q.L.some(q => { const s = Q.cur && Q.cur(q.id); return s && (q.main || s.t === 'cut' || s.t === 'fn' || s.t === 'hold') && (s.map === SC.id || (Array.isArray(s.at) && s.map === SC.id)); })) return true;
       if (Q.hold) return true; } catch (x) {} return false; };
@@ -64,10 +64,11 @@
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
     if (G.t % 30 || G.t - enT < 100 || G.mode !== 'play' || !safe() || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open)) return;
     if (busy()) return;   /* r3.407.0：本圖有主線／劇情步驟、世界事件、頭目戰、剛結束對話 3 秒內：先不開口 */
-    for (const h of L) { if (F()['ha_' + h.qid] || HT.state(h.pid) !== 1) continue; HT.talk(h.pid); break; } };
+    const away = pid => F().post_bye && !(PY.slots && PY.slots().includes(pid));   /* r3.557：結局告別後，不在隊伍裡的夥伴（回到各自的地方）不主動開口 */
+    for (const h of L) { if (F()['ha_' + h.qid] || HT.state(h.pid) !== 1 || away(h.pid)) continue; HT.talk(h.pid); break; } };
   /* 頭上的「…」：有心事還沒聽的夥伴（跟任務記號同一種字樣） */
   const BUB = new Image(); BUB.src = 'a/p/objs/ui_heart_bubble.webp?v=' + G.VER;
-  const dr0 = PY.draw; PY.draw = function (P) { dr0.call(this, P); if (!P || !P.r || HT.state(P.id) !== 1) return; const def = PY.DEF[P.id], s = SC.depth(P.y), top = P.y - G.HERO_H * def.ratio * s * 1.12 + Math.sin(G.t / 18) * 2;
+  const dr0 = PY.draw; PY.draw = function (P) { dr0.call(this, P); if (!P || !P.r || HT.state(P.id) !== 1) return; { const h = HT.by[P.id]; if (h && F()['ha_' + h.qid]) return; }   /* r3.557：夥伴主動問過一次就不再顯示（之後到 選單›夥伴›心事 再聽） */ const def = PY.DEF[P.id], s = SC.depth(P.y), top = P.y - G.HERO_H * def.ratio * s * 1.12 + Math.sin(G.t / 18) * 2;
     if (BUB.complete && BUB.naturalWidth) { const w = 30 * s, h = w * BUB.naturalHeight / BUB.naturalWidth; ctx.drawImage(BUB, P.x - w / 2, top - h, w, h); return; }   /* r3.231.0：和紙泡泡圖 */
     ctx.save(); ctx.translate(P.x, top); const fs = 8.5 * s; ctx.fillStyle = 'rgba(250,240,220,.95)'; ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(-fs * 1.1, -fs * 1.5); ctx.quadraticCurveTo(0, -fs * 1.9, fs * 1.1, -fs * 1.5); ctx.quadraticCurveTo(fs * 1.5, -fs * 0.9, fs * 1.0, -fs * 0.4); ctx.lineTo(fs * 0.25, -fs * 0.35); ctx.lineTo(0, 0); ctx.lineTo(-fs * 0.2, -fs * 0.35); ctx.lineTo(-fs * 1.0, -fs * 0.4); ctx.quadraticCurveTo(-fs * 1.5, -fs * 0.9, -fs * 1.1, -fs * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
