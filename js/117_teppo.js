@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
+ * Version : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117
+ * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
  * 舊版    : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
- * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
  * 變更    : r3.82.0 改用現成素材：大筒＝合戰大筒 war_cannon、爆炸＝fx_blast＋fx_crack_glow＋fx_smoke＋fx_debris、焙烙＝fx_bomb、燃燒地帶＝刑部姬地面火帶＋鬼王火堆、
  *                   火龍放射＝酒吞童子烈焰、火車＝酒吞童子酒桶、槍口火光＝fx_muzzle_big；新增 clip（播頭目素材包片段）；燃燒狀態拿掉身上火苗，只留火星（G.FLAMES）。
  *           r3.81.0 新增。鐵砲「殺傷力強大的遠距離＋大範圍清怪」（普攻、奧義百連發不動）。
@@ -58,6 +58,33 @@ try {
   });
 })();
 } catch (e) { console.error('117_teppo 原78鐵砲段', e); }
+/* ===== 原 82_ult.js 的鐵砲奧義「百連發」（r3.546 搬入；逐字搬移；必須在下面 83 段之前，維持 MV2.U.teppo 招式順序） ===== */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, W = G.WPN, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), big = (c, o) => c.hit(Object.assign({ lv: 'hiden' }, o));
+  /* ---------- 鐵砲・百連發：鐵砲隊幻影排成一列（6 人／Lv3 起 8 人），由前到後輪流齊射（釣瓶撃ち）2 輪（Lv3 起 3 輪），硝煙越疊越濃；Lv5 最後全隊一斉射擊 ---------- */
+  const hyaku = { n: '百連發', T: 150, run(c, t) { const m = c.a.mvx, lv = m.lv || 1, k = c.hh, n = lv >= 3 ? 8 : 6, R = lv >= 3 ? 3 : 2, T0 = 26, GAP = 30, END = T0 + R * GAP;
+      c.a.T = END + (lv >= 5 ? 26 : 10);
+      if (!m.g) { MV2.intro(c, '255,170,80', c.a.T); m.g = []; const per = n / 2; for (let i = 0; i < n; i++) { const rank = i < per ? 0 : 1, j = i % per; m.g.push({ x: c.x - c.f * (0.75 + rank * 0.7 + (j % 2) * 0.12) * k, y: c.y + (j - (per - 1) / 2) * 0.55 * k + rank * 0.25 * k, i }); } }   // 兩列橫隊排在主角身後
+      if (t === 8) { m.fr = G.heroFrame && G.heroFrame(); m.u = W.unit && W.unit(); m.g.forEach((g, i) => phantom(c, g, 8 + i * 2, END + 8 - (8 + i * 2), m)); }
+      for (let r = 0; r < R; r++) { const t0 = T0 + r * GAP; if (t === t0) { c.muzzle(true, 0); const SF = G.SLASHFX; if (SF && SF.ready()) { SF.rFire({ name: 'normal_1' }); SF.rShot(c, 'bullet', { m: 0.5, spd: 0.85, range: 9, lv: 'heavy' }, 0); } else c.shoot('bullet', { m: 0.5, spd: 0.85, range: 9, lv: 'heavy', col: '255,210,120' }); G.SC.shake = 4; }
+        m.g.forEach((g, i) => { if (t === t0 + 2 + i * 2) volley(c, g, lv >= 3 ? 0.6 : 0.5); }); }
+      if (t % 10 === 0 && t > T0 && t < END) VX.smoke({ x: c.x + c.f * 1.0 * k, y: c.y + rnd(-0.6, 0.6) * k, z: 0.55 * k, n: 2, vx: c.f * 0.3, r: 0.3, life: 80, a: 0.3, col: '150,142,135' });
+      if (lv >= 5 && t === END + 8) { c.muzzle(true, 0); m.g.forEach(g => volley(c, g, 0, 1)); G.SC.shake = 9;   // r3.88.0：拿掉最後的橫向光束與白閃
+        big(c, { shape: 'line', x: c.x, y: c.y, len: 10, w: 2.6, m: 2.5, kind: 'shot', kb: 2.5 }); } } };
+  /* 幻影鐵砲手：主角的瞄準姿勢（半透明＋橘光），到時淡出 */
+  function phantom(c, g, t0, life, m) { const f = c.f; VX.glow({ x: g.x, y: g.y, z: 0.6, r: 0.5, col: '255,170,80', life: 10 });
+    VX.custom((o, ctx) => { const u = m.u, fr = m.fr; if (!u || !fr) return; const s = S(g.y), a = Math.min(1, o.t / 6) * Math.min(1, (o.life - o.t) / 10), sc = HH() * s / ((u.refH) || 130) * W.actK(c.a.name);
+      ctx.save(); const eg = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, 0.5 * HH() * s); eg.addColorStop(0, 'rgba(0,0,0,' + 0.3 * a + ')'); eg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = eg; ctx.beginPath(); ctx.ellipse(g.x, g.y, 0.5 * HH() * s, 0.16 * HH() * s, 0, 0, TAU); ctx.fill();
+      G.ANIM.draw(u, fr, g.x, g.y, sc, f < 0, a); ctx.restore(); }, life, 'o'); }   /* r3.534：分身與主角同樣外觀（不透明、無橘光） */
+  function volley(c, g, m, quiet) { const k = HH() * S(g.y), x = g.x + c.f * 0.95 * k, SF = G.SLASHFX;
+    if (SF && SF.gShot && SF.ready()) { SF.gFire(x, g.y - 0.6 * k, c.f, m ? 0 : 2); if (m) SF.gShot(x, g.y, 0.6 * k, c.f, 0, { spd: 0.85, range: 9, onHit: e => { G.damageOni(e, m * c.mul, true); G.WPN.gainProf(1); } }); return; }   /* r3.534：與主角普攻同一套槍口／子彈效果 */
+    VX.spr({ n: 'fx_tier_teppo_master', x: x + c.f * 0.35 * k, y: g.y, z: 0.6, w: 1.1, flip: c.f < 0, life: 14 }); if (!quiet) VX.smoke({ x, y: g.y, z: 0.6 * k, n: 2, vx: c.f * 0.6, r: 0.16, life: 60, a: 0.35 });
+    if (m) VX.shot({ k: 'bullet', x, y: g.y, z: 0.6 * k, vx: c.f * 0.85 * k, vy: 0, range: 9 * k, col: '255,200,110', onHit: e => { G.damageOni(e, m * c.mul, true); VX.impact(e, 'heavy', 'shot'); G.WPN.gainProf(1); } }); }
+  MV2.U.teppo = { ultimate_hyakuren: hyaku };
+})();
+} catch (e) { console.error('117_teppo 原82百連發段', e); }
 /* ===== 原 81_hiden.js 的鐵砲秘傳段（r3.545 搬入；逐字搬移；intro/fall 用 81 匯出的同一個函式） ===== */
 try {
 (function () {

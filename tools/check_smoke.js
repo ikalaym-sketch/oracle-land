@@ -8,7 +8,7 @@ const boot = require('./_boot');
       const r = await p.evaluate(async w => { const H = G.H, W = G.WPN, d = G.RPG.d(); setInterval(() => { H.hp = H.hpMax; }, 100); G.CHEAT = G.CHEAT || { on: {} }; G.CHEAT.on.unlock = 1; G.E.length = 0;
         const E = []; for (let k = 0; k < 2; k++) { const e = G.spawnOni(H.x + 140 + k * 40, H.y, 0, 20); if (e) { e.hp = e.hpMax = 1e7; e.delay = 0; E.push(e); } }
         let dm = 0; const d0 = G.damageOni; G.damageOni = function (e) { if (E.includes(e)) dm++; return d0.apply(this, arguments); };
-        for (let i = 0; i < 3; i++) { H.face = 1; G.IN.atk = true; await new Promise(r => setTimeout(r, 350)); } const nAtk = dm;
+        for (let i = 0; i < 8 && dm < 2; i++) { H.face = 1; G.IN.atk = true; await new Promise(r => setTimeout(r, 350)); } const nAtk = dm;   /* 敵人會反擊打斷主角，最多揮 8 次 */
         const mv = Object.keys(G.MV2.D[w] || {}).slice(0, 2), sl = W.slots(); for (const id of mv) { for (const q in H.cd) H.cd[q] = 0; H.act = null; sl.K[0] = [id, null, null]; G.IN.c1 = true; await new Promise(r => setTimeout(r, 800)); G.IN.mx = 0.5; await new Promise(r => setTimeout(r, 80)); G.IN.mx = 0; }
         const sk = (W.BY[w].sk || []).find(s => s.t === '技'); if (sk) { d.wsk = d.wsk || {}; d.wsk[W.key(sk.id)] = 1; W.slots().A = sk.id; for (const q in H.cd) H.cd[q] = 0; H.act = null; G.IN.skA = true; await new Promise(r => setTimeout(r, 1500)); }
         G.damageOni = d0; return { nAtk, dm }; }, w).catch(e => ({ err: e.message.slice(0, 160) }));
