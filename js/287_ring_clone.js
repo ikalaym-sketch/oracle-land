@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/287_ring_clone.js
- * 版本    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 版本    : r3.539.0  (2026-12-06)　召喚鐵炮隊改合戰鐵砲足輕圖；足輕與金戒指分身對齊判定寬度，子彈不再打空
+ * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.476.0  (2026-12-05)　新增：閃爍的金戒指——普攻命中 30% 召喚分身（10 秒、自動普攻）
@@ -43,7 +44,7 @@
     const sp = (run ? 3.0 : 2.2) * S(c.y), nx = c.x + dx / d * sp, ny = c.y + dy / d * sp * 0.75, x0 = c.x, y0 = c.y; if (SC.walkable(nx, ny)) { c.x = nx; c.y = ny; } else if (SC.walkable(nx, c.y)) c.x = nx; else if (SC.walkable(c.x, ny)) c.y = ny;
     else { const px = -dy / d * sp, py = dx / d * sp * 0.75, sg = c.sg || (c.sg = Math.random() < 0.5 ? 1 : -1); if (SC.walkable(c.x + px * sg, c.y + py * sg)) { c.x += px * sg; c.y += py * sg; } else c.sg = -sg; }   /* r3.536：正面被擋就沿牆側移 */
     c.face = Math.sign(dx) || c.face; c.cst = 'walk'; c.run = run;
-    if (Math.hypot(c.x - x0, c.y - y0) < sp * 0.3) { if (++c.stk > 24) { c.stk = 0; if (c.tg) { c.bad = c.tg; c.badT = c.t + 180; } c.tg = null; c.cst = 'idle'; c.wait = 10; } } else c.stk = 0;   /* 原地走 0.4 秒：放棄這個目標 3 秒，避免一直原地踏步 */
+    if (Math.hypot(c.x - x0, c.y - y0) < sp * 0.3) { if ((c.stk = (c.stk || 0) + 1) > 24) { c.stk = 0; if (c.tg) { c.bad = c.tg; c.badT = c.t + 180; } c.tg = null; c.cst = 'idle'; c.wait = 10; } } else c.stk = 0;   /* 原地走 0.4 秒：放棄這個目標 3 秒，避免一直原地踏步 */
     return false; }
   function step(c) { c.t++; c.ms += TK; const k = HH() * S(c.y);
     if (c.act) { c.at++; if (!c.hit && c.at >= Math.round(c.act.T * (ranged() ? 0.5 : 0.45))) { c.hit = 1; hit(c); } if (c.at >= c.act.T) { c.act = null; c.wait = ranged() ? 14 : 6; c.cst = 'idle'; } return; }
@@ -52,7 +53,7 @@
     const e = c.tg;
     if (!e) { const hx = H.x - H.face * k * 0.9, hy = H.y + k * 0.2; if (Math.hypot(hx - c.x, hy - c.y) > k * 0.4) walk(c, hx, hy, Math.hypot(hx - c.x, hy - c.y) > k * 2); else { c.cst = 'idle'; c.face = H.face; } return; }
     const bx = G.bodyX ? G.bodyX(e) : 0, R = ranged(), want = R ? k * 4 : k * 0.75 + bx, dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy * 1.4);
-    if ((R ? d <= k * 5.5 && Math.abs(dy) < k * 0.3 : d <= want + k * 0.15 && Math.abs(dy) < k * 0.35)) { c.face = Math.sign(dx) || c.face; c.cst = 'idle';
+    if ((R ? d <= k * 5.5 && Math.abs(dy) < 15 * S(c.y) * Math.max(0.8, e.ratio || 1) : d <= want + k * 0.15 && Math.abs(dy) < k * 0.35)) { c.face = Math.sign(dx) || c.face; c.cst = 'idle';
       if (c.wait <= 0) { const L = (G.WPN.cur() && G.WPN.cur().combo) || []; const n = L[c.ci % Math.max(1, L.length)], r = n && clip(n); c.ci++;
         if (r) { c.act = { name: n, r, T: ticks(r), kind: 'atk' }; c.at = 0; c.hit = 0; c.cst = 'atk'; } } }
     else walk(c, e.x - Math.sign(dx || 1) * want, e.y, d > k * 2.5); }
