@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
@@ -444,7 +445,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     /* 普攻時間軸（85 MV2.N）改寫：照 Gemini——和弓第 2 段三箭（傷害 0.5／0.25／0.25，間隔 4 格），鐵砲第 2 段雙發（各 0.6，間隔 5 格）、第 3 段單發貫穿整排 */
     const atF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e ? e.at : 8; }, dmF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e && e.damage ? e.damage / 16 : 1; };
     function rShot(c, kind, o, si, dz, sub) { let ln = 0; if (!o.home && o.ang) { ln = Math.sin(o.ang); o = Object.assign({}, o, { ang: 0 }); }   /* r3.535：不斜射（追蹤箭除外）：有角度的改成平行錯開 */ const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
-      if (p && ln) { const ny = p.y + ln * KY(G.H.y) * 1.1; if (SC.walkable(p.x, ny)) p.y = ny; } if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
+      if (p && ln) { const kk = KY(G.H.y), ny = p.y + ln * kk * 1.1, nx = p.x + c.f * Math.abs(ln) * kk * 0.6; if (SC.walkable(nx, ny)) { p.y = ny; p.x = nx; } } if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
     /* r3.534：任意位置的鐵砲槍口效果／子彈（奧義幻影、鐵砲兵、大砲共用，與主角普攻同一套） */
     function gFire(x, y, f, si) { if (!ready()) return; const U = uAt(y), el = curEl(), X = dx => x + f * dx * U;
       RS('tp_A2', X(30), y - 4 * U, U, f, el, { life: si === 2 ? 900 : 600, s: si === 2 ? 0.42 : 0.26, grow: 0.7, rise: 18, mode: 'source-over', col: '#5a5550', a: 0.55, fi: 0.15 });

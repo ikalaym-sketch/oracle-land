@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/287_ring_clone.js
- * 版本    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 版本    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.476.0  (2026-12-05)　新增：閃爍的金戒指——普攻命中 30% 召喚分身（10 秒、自動普攻）
  * 說明    : ・觸發：裝備「閃爍的金戒指」（vp_ring），主角普攻（H.act.kind＝atk）命中時 30% 機率；冷卻 15 秒；場上最多 1 個。
@@ -38,13 +39,16 @@
     try { if (G.SLASHFX && G.SLASHFX.cloneFx) G.SLASHFX.cloneFx(c.x, c.y, c.face, (c.ci || 1) - 1); } catch (x) {}   /* r3.530.0：分身出手畫普攻刀光 */
     let n = 0; for (const e of foes()) { const dx = (e.x - c.x) * c.face, bx = G.bodyX ? G.bodyX(e) : 0; if (dx > -k * 0.3 && dx < k * 1.3 + bx && Math.abs(e.y - c.y) < k * 0.45 + bx * 0.3) { G.damageOni(e, DMG, false, false, D); n++; } }
     if (n && G.VX && G.VX.impact && c.tg && c.tg.hp > 0) G.VX.impact(c.tg, 'light', 'cut'); }
-  function walk(c, tx, ty, run) { const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy); if (d < 5) { c.cst = 'idle'; return true; }
-    const sp = (run ? 3.0 : 2.2) * S(c.y), nx = c.x + dx / d * sp, ny = c.y + dy / d * sp * 0.75; if (SC.walkable(nx, ny)) { c.x = nx; c.y = ny; } else if (SC.walkable(nx, c.y)) c.x = nx; else if (SC.walkable(c.x, ny)) c.y = ny;
-    c.face = Math.sign(dx) || c.face; c.cst = 'walk'; c.run = run; return false; }
+  function walk(c, tx, ty, run) { const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy); if (d < 5) { c.cst = 'idle'; c.stk = 0; return true; }
+    const sp = (run ? 3.0 : 2.2) * S(c.y), nx = c.x + dx / d * sp, ny = c.y + dy / d * sp * 0.75, x0 = c.x, y0 = c.y; if (SC.walkable(nx, ny)) { c.x = nx; c.y = ny; } else if (SC.walkable(nx, c.y)) c.x = nx; else if (SC.walkable(c.x, ny)) c.y = ny;
+    else { const px = -dy / d * sp, py = dx / d * sp * 0.75, sg = c.sg || (c.sg = Math.random() < 0.5 ? 1 : -1); if (SC.walkable(c.x + px * sg, c.y + py * sg)) { c.x += px * sg; c.y += py * sg; } else c.sg = -sg; }   /* r3.536：正面被擋就沿牆側移 */
+    c.face = Math.sign(dx) || c.face; c.cst = 'walk'; c.run = run;
+    if (Math.hypot(c.x - x0, c.y - y0) < sp * 0.3) { if (++c.stk > 24) { c.stk = 0; if (c.tg) { c.bad = c.tg; c.badT = c.t + 180; } c.tg = null; c.cst = 'idle'; c.wait = 10; } } else c.stk = 0;   /* 原地走 0.4 秒：放棄這個目標 3 秒，避免一直原地踏步 */
+    return false; }
   function step(c) { c.t++; c.ms += TK; const k = HH() * S(c.y);
     if (c.act) { c.at++; if (!c.hit && c.at >= Math.round(c.act.T * (ranged() ? 0.5 : 0.45))) { c.hit = 1; hit(c); } if (c.at >= c.act.T) { c.act = null; c.wait = ranged() ? 14 : 6; c.cst = 'idle'; } return; }
     if (c.wait > 0) c.wait--;
-    if (!c.tg || c.tg.st === 'dead' || c.tg.hp <= 0 || c.t % 20 === 0) { let b = null, bd = HH() * 10; for (const e of foes()) { const d = Math.hypot(e.x - c.x, (e.y - c.y) * 1.4); if (d < bd) { bd = d; b = e; } } c.tg = b; }
+    if (!c.tg || c.tg.st === 'dead' || c.tg.hp <= 0 || c.t % 20 === 0) { let b = null, bd = HH() * 10; for (const e of foes()) { if (e === c.bad && c.t < c.badT) continue; const d = Math.hypot(e.x - c.x, (e.y - c.y) * 1.4); if (d < bd) { bd = d; b = e; } } c.tg = b; }
     const e = c.tg;
     if (!e) { const hx = H.x - H.face * k * 0.9, hy = H.y + k * 0.2; if (Math.hypot(hx - c.x, hy - c.y) > k * 0.4) walk(c, hx, hy, Math.hypot(hx - c.x, hy - c.y) > k * 2); else { c.cst = 'idle'; c.face = H.face; } return; }
     const bx = G.bodyX ? G.bodyX(e) : 0, R = ranged(), want = R ? k * 4 : k * 0.75 + bx, dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy * 1.4);

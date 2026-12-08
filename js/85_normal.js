@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 85_normal.js
- * Version : r3.37.0  (2026-11-17)  r3.37.0：鐵砲普攻槍火交給 c.muzzle
+ * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：鐵砲普攻槍火交給 c.muzzle
  * 變更    : r3.36.0 新增。普攻連打重做（打刀不動）：野太刀、薙刀、槍、和弓、鐵砲。
  *           ・照打刀普攻的做法：刀幕／突刺／箭／彈由程式特效畫出，命中時頓幀＋震動＋斬痕（VX.impact），最後一段最重。
  *           ・判定時間沿用原動作的出手格（ev.at），傷害倍率沿用原表（ev.damage÷16），距離換算為身高單位。
@@ -25,15 +26,16 @@
           c.hit({ shape: 'circle', x, y: c.y, r: 1.0, m: dm(c), lv: 'heavy', kind: 'blunt', kb: 1.2 }); } } }
   ];
   /* ---------- 薙刀：長柄大掃、帶風；收尾迴旋／挑落 ---------- */
-  const sweep = (c, a0, a1, rot, m, lv) => { rib(c, NG, { a0, a1, sq: 0.42, rot, r: 1.6, w: 0.34, sw: 5, ew: 1.4, m, lv, arc: 2.8, hr: 1.65 }); VX.wind({ x: c.x, y: c.y, r: 1.4, n: 3, life: 14, col: '200,255,235', face: c.f, spin: 0.3 }); };
+  const sweep = (c, a0, a1, rot, m, lv) => { rib(c, NG, { a0, a1, sq: 0.42, rot, r: 1.6, w: 0.34, sw: 5, ew: 1.4, m, lv, arc: 2.8, hr: 1.65 }); if (OLDNG()) VX.wind({ x: c.x, y: c.y, r: 1.4, n: 3, life: 14, col: '200,255,235', face: c.f, spin: 0.3 }); };
+  const OLDNG = () => !(G.SLASHFX && G.SLASHFX.ready && G.SLASHFX.ready());   /* r3.536：新刀光就緒時，薙刀普攻不再疊舊的綠旋風、地裂、落葉 */
   N.naginata = [
     { run(c, t) { const f = at(c); if (t === f - 3) sweep(c, -2.6, 1.2, -0.1, dm(c), 'mid'); } },
     { run(c, t) { const f = at(c); if (t === f - 3) sweep(c, 1.3, -2.6, 0.12, dm(c), 'mid'); } },
     { run(c, t) { const f = at(c); if (t === f - 4) { rib(c, NG, { a0: -Math.PI, a1: Math.PI * 1.03, sq: 0.4, r: 1.5, w: 0.32, sw: 7, life: 16, trail: 4, shape: 'circle', hr: 1.6, m: dm(c), lv: 'heavy' });
-          VX.spr({ n: 'skill_wind_vortex_b', x: c.x, y: c.y, z: 0.55, w: 2.4, sy: 0.55, add: 1, a: 0.6, life: 18 }); MV2.leaves && MV2.leaves(c, 4); } } },
+          if (OLDNG()) { VX.spr({ n: 'skill_wind_vortex_b', x: c.x, y: c.y, z: 0.55, w: 2.4, sy: 0.55, add: 1, a: 0.6, life: 18 }); MV2.leaves && MV2.leaves(c, 4); } } } },
     { run(c, t) { const f0 = at(c, 0), f1 = at(c, 1); if (t === f0 - 3) rib(c, NG, { a0: 1.2, a1: -1.9, sq: 0.9, rot: 0.3, r: 1.5, w: 0.32, m: dm(c, 0), lv: 'mid', launch: 24, arc: 2.2 });
         if (t === f1 - 3) { rib(c, NG, { a0: -2.0, a1: 0.9, sq: 1, r: 1.6, w: 0.42, sw: 4, ew: 1.6, shat: 9, m: 0 }); }
-        if (t === f1) { const x = c.x + c.f * 1.1 * c.hh; VX.crack({ x, y: c.y, r: 0.85 }); VX.wind({ x, y: c.y, r: 1.0, n: 5, life: 16, col: '200,255,235', face: c.f, spin: 0.5 }); c.hit({ shape: 'circle', x, y: c.y, r: 1.0, m: dm(c, 1), lv: 'heavy', kind: 'cut', kb: 1 }); } } }
+        if (t === f1) { const x = c.x + c.f * 1.1 * c.hh; if (OLDNG()) { VX.crack({ x, y: c.y, r: 0.85 }); VX.wind({ x, y: c.y, r: 1.0, n: 5, life: 16, col: '200,255,235', face: c.f, spin: 0.5 }); } c.hit({ shape: 'circle', x, y: c.y, r: 1.0, m: dm(c, 1), lv: 'heavy', kind: 'cut', kb: 1 }); } } }
   ];
   /* ---------- 槍：直刺、快；收尾三連刺／長驅貫穿 ---------- */
   const thr = (c, o) => c.thrust(Object.assign({ len: 1.8, w: 0.2, cy: 0.55, ext: 2, life: 10, col: YR.col, edge: YR.edge, tip: YR.tip, hf: 1, lines: 2 }, o));

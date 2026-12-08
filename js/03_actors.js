@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
+ * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
  * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.509.1  (2026-12-06)　怪物走路／待機互換造成抖動：改每邏輯格判斷＋停 6 格才待機，不再跟推擠共用 _px
  * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
@@ -269,7 +270,7 @@ G.ONI_RATIO = 1.38;
   G.projStep = function () {
     if (!G.PROJ.length) return;
     for (const p of G.PROJ) {
-      if (p.home) { let best = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || p.hits.includes(e)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } }
+      if (p.home) { let best = null, bd = 1e9; const tg = p.tgt; if (tg && tg.st !== 'dead' && tg.hp > 0 && !p.hits.includes(tg)) { best = tg; bd = -1; } else if (tg) p.tgt = null; if (!best) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || p.hits.includes(e)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } }
         if (best) { const sp = p.sp0 || (p.sp0 = Math.hypot(p.vx, p.vy)) || 1, dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx += (dx / d * sp - p.vx) * 0.15; p.vy += (dy / d * sp - p.vy) * 0.15; const v = Math.hypot(p.vx, p.vy); if (v > 0.001) { p.vx *= sp / v; p.vy *= sp / v; } p.face = Math.sign(p.vx) || p.face; } }   /* r3.190.0：轉彎維持原速 */
       p.x += p.vx; p.y += p.vy; p.left -= Math.hypot(p.vx, p.vy);
       if (p.lob) p.arc = Math.sin(Math.max(0, 1 - p.left / p.d0) * Math.PI) * 40;

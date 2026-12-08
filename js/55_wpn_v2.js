@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 55_wpn_v2.js
- * Version : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
+ * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.342.0  (2026-12-01)　蒼真六武器新圖（各動作同比例、臉服裝統一；圖頁縮 0.75 存成 refH 180 控制記憶體）；薙刀／長槍／和弓加普攻第 3 段、火繩槍加第 2・3 段（連段＝普攻 1～3＋收招）；新圖不再套舊的每招尺寸校正，刃線／槍口錨點用舊 refH 換算
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：四把近戰普攻判定距離對齊新軌跡
  * 舊版    : r3.19.5  （r3.19.5：走／跑恢復逐動作校正，跑步不再變大；整體仍 ×0.9）
@@ -132,8 +133,8 @@
     if (B.scar) { const x0 = H.x, y0 = H.y; a.sched.push({ t: 2, f: () => { VF('scar', { x: x0, y: y0, len: HH() * 1.0 * s0(), face: H.face, life: 62 });
       G.ZONES.push({ k: 'burst', x: x0 + H.face * HH() * 0.4 * s0(), y: y0, r: HH() * 0.8 * s0(), t: 0, life: 60, m: B.m * 1.2, a, fx: 'weapon_cut_b' }); } }); }
     const lastT = a.sched.length ? a.sched[a.sched.length - 1].t : 0;
-    if (B.petals) wrap(t => { if (t !== lastT) return; for (let k = 0; k < B.petals; k++) { const an = k * 6.283 / B.petals;   // 花瓣 5 片追蹤
-      G.PROJ.push({ x: H.x + Math.cos(an) * 20, y: H.y, h: HH() * 0.6 * s0(), vx: Math.cos(an) * 4, vy: Math.sin(an) * 2, left: HH() * 6, d0: HH() * 6, mult: B.m * 0.6 * (a.mult || 1), raw: B.m * 0.6, a, pierce: 1, hits: [], face: H.face, home: 1, petal: 1, img: 'petal' }); } });
+    if (B.petals) wrap(t => { if (t !== lastT) return; const TG = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && !e.ally && Math.hypot(e.x - H.x, e.y - H.y) < HH() * 8).sort((p, q) => Math.hypot(p.x - H.x, p.y - H.y) - Math.hypot(q.x - H.x, q.y - H.y)); for (let k = 0; k < B.petals; k++) { const an = k * 6.283 / B.petals;   // 花瓣 5 片追蹤；r3.536：每片分配不同敵人（輪流），不再全追同一隻
+      G.PROJ.push({ x: H.x + Math.cos(an) * 20, y: H.y, h: HH() * 0.6 * s0(), vx: Math.cos(an) * 4, vy: Math.sin(an) * 2, left: HH() * 6, d0: HH() * 6, mult: B.m * 0.6 * (a.mult || 1), raw: B.m * 0.6, a, pierce: 1, hits: [], face: H.face, home: 1, tgt: TG.length ? TG[k % TG.length] : null, petal: 1, img: 'petal' }); } });
     if (B.rain && B.rain.r) wrap(() => { for (const z of G.ZONES) if (z.a === a && z.k === 'rain') z.r = HH() * B.rain.r * s0(); }); }
   const st0 = SKB.start;
   SKB.start = function (a, s, lv) { const b = SKB.get(W.curId(), s.id); if (!b) return false;

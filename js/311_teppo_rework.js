@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/311_teppo_rework.js
- * 版本    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 版本    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-08)　新增：鐵炮重整（技）——早合連射改「鐵砲足輕」召喚、大筒改常駐大砲
  * 說明    : ・鐵砲足輕（skill_rensha）：召喚鐵砲足輕（外觀同主角），原地朝同一橫線上的敵人水平射擊（不斜射），持續 30 秒，會被敵人攻擊。
  *             能力（攻擊／血量）＝主角 20%；Lv3 50%；Lv5 可自由移動追敵；Lv7 多 2 名；Lv10 80%。重放時舊的足輕先撤掉。
@@ -42,8 +43,9 @@
     else G.VX.shot({ k: 'bullet', x: mx, y: u.y, z, vx: u.face * k * 0.75, vy: 0, range: k * 9, pierce: 1, col: '255,230,190', onHit: dmg });
     if (G.SFX) G.SFX.play('gun', { x: mx, g: 0.5, gap: 0.05 }); }
   function walk(u, tx, ty) { const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d < 5) { u.cst = 'idle'; return; }
-    const sp = 2.2 * S(u.y), nx = u.x + dx / d * sp, ny = u.y + dy / d * sp * 0.75; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; } else if (SC.walkable(nx, u.y)) u.x = nx; else if (SC.walkable(u.x, ny)) u.y = ny;
-    u.face = Math.sign(dx) || u.face; u.cst = 'walk'; }
+    const sp = 2.2 * S(u.y), nx = u.x + dx / d * sp, ny = u.y + dy / d * sp * 0.75, x0 = u.x, y0 = u.y; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; } else if (SC.walkable(nx, u.y)) u.x = nx; else if (SC.walkable(u.x, ny)) u.y = ny;
+    u.face = Math.sign(dx) || u.face; u.cst = 'walk';
+    if (Math.hypot(u.x - x0, u.y - y0) < sp * 0.3) { if (++u.stk > 24) { u.stk = 0; u.tg = null; u.cst = 'idle'; u.wait = 30; } } else u.stk = 0; }   /* 原地踏步 0.4 秒就放棄目標 */
   function stepGunner(u) { const k = HH() * S(u.y); u.ms += TK;
     if (u.act) { u.at++; if (!u.hit && u.at >= Math.round(u.act.T * 0.5)) { u.hit = 1; gunFire(u); } if (u.at >= u.act.T) { u.act = null; u.wait = 26; u.cst = 'idle'; } return; }
     if (u.wait > 0) u.wait--;
