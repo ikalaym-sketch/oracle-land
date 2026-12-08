@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 116_yari_fx.js
- * Version : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
+ * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 舊版    : r3.249.1  (2026-11-28)　r3.249.1：槍氣改手繪雷光（秘傳／奧義）
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的槍氣（槍陣、十字、蜻蛉翅、飛槍）改用普攻的手繪雷光
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：長槍招式的突刺與槍擺改用普攻的畫法
@@ -46,7 +47,8 @@
   function star(ctx, x, s, al, rot) { const C = P(); ctx.save(); ctx.translate(x, 0); ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, 0, 0, s * 2.2, s * 2.2, 0.7 * al); ctx.globalCompositeOperation = 'source-over'; ctx.rotate(rot || 0); ctx.fillStyle = rgba(C.lite, al);
     for (const [L, W] of [[s, s * 0.1], [s * 0.55, s * 0.08]]) { ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -W, L, 0); ctx.quadraticCurveTo(0, W, -L, 0); ctx.fill(); ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -W, L, 0); ctx.quadraticCurveTo(0, W, -L, 0); ctx.fill(); ctx.rotate(-Math.PI / 2); ctx.rotate(Math.PI / 4); } ctx.restore(); }
   /* ---------- 槍頭槍氣（素槍菱刃：直線刃、刃根內收、尖端銳利；後拖漸細氣尾；深金細邊壓輪廓） ---------- */
-  function tipQi(ctx, tx, al, HL, HW, TL) { if (al <= 0.01) return;
+  const NEWQ = () => !!(G.SLASHFX && G.SLASHFX.ready && G.SLASHFX.ready());   /* r3.531.0：槍氣改用新刺擊元件（探海長刺），不再是紫色電光 */
+  function tipQi(ctx, tx, al, HL, HW, TL) { if (al <= 0.01) return; { const A = G.H.act; if (NEWQ() && !(A && A.kind === 'ult' && !(A.mvx && A.mvx.hd))) return; }   /* r3.531.0：紫色槍氣只留給奧義；其他改由新刺擊元件畫 */
     if (G.WFX && G.WFX.hdx && G.WFX.hdx() && G.AFX && G.AFX.ok('x2_wn', 'yr_bolt')) { G.AFX.fr('x2_wn', 'yr_bolt', (G.t >> 1) % 4, tx, 0, { size: HL * 1.25, by: 'w', anc: [0.04, 0.5], flip: 1, a: al, add: 1 }); return; }   /* r3.249.0：秘傳／奧義的槍氣改用普攻的手繪雷光（原本白色槍形） */ const W0 = HW; HL *= 0.8; HW *= 0.58; const b = tx - HL;
     if (TL > 2) { spTrail(ctx, b - TL, b + HL * 0.1, W0 * 1.15, al, tx + HL * 0.2);   /* 氣尾 */
       const fl = Math.min(1, TL / HL); ctx.lineCap = 'round'; for (const [oy, l, wd] of [[-2.1, 0.95, 1], [1.8, 0.75, 0.9], [-3.6, 0.5, 0.6], [3.4, 0.4, 0.6]]) { const x1 = b + HL * 0.2, xa = x1 - TL * l; ctx.strokeStyle = rgba(DKI, 0.28 * fl * al); ctx.lineWidth = Math.max(1.2, W0 * 0.42 * wd); ctx.beginPath(); ctx.moveTo(xa, W0 * oy); ctx.lineTo(x1, W0 * oy * 0.8); ctx.stroke(); ctx.strokeStyle = rgba(WHT, 0.85 * fl * al); ctx.lineWidth = Math.max(0.8, W0 * 0.2 * wd); ctx.beginPath(); ctx.moveTo(xa, W0 * oy); ctx.lineTo(x1, W0 * oy * 0.8); ctx.stroke(); } }
@@ -114,8 +116,9 @@
   /* ---------- 以下 r3.80.0：全部招式用的槍氣元件 ---------- */
   /* 飛行槍氣：槍頭從 (x,y 腳底, z 高度身高倍) 沿 ang 飛 dist（身高倍）；step(px,py) 每格給位置（判定用） */
   function flyQi(o) { const k = KF().K(o.y), f = o.f, big = o.big || 1, HL = 0.62 * k * big, HW = 0.068 * k * big, dur = o.dur || 8, life = dur + (o.hold || 3) + 6, D = o.dist * k, ca = Math.cos(o.ang || 0), sa = Math.sin(o.ang || 0), x0 = o.x, y0 = o.y - (o.z || 0.55) * k;
+    if (NEWQ()) G.SLASHFX.stab('ng_C1', x0, y0, f, D + HL * 0.6, o.ang || 0, { big: 1.3 * big, life: (dur + (o.hold || 3) + 6) * 16.7, sx0: 0.15 });
     KF().add(life, 'o', (ctx, u) => { const q = cl(u / dur, 0, 1), e = o.ease === 'in' ? q * q : eo3(q), d = D * e, al = u <= dur + (o.hold || 3) ? 1 : 1 - (u - dur - (o.hold || 3)) / 6, TL = Math.min(D * 0.55, d * 0.8) * (u <= dur ? 1 : al);
-      ctx.translate(x0, y0); ctx.scale(f, 1); ctx.rotate(o.ang || 0); if (o.shaft && al > 0.05) drawSpear(ctx, d + HL * 0.1, al * 0.9, HL, HW, HL * 3.2); tipQi(ctx, d + HL * 0.1, al, HL, HW, TL); },
+      ctx.translate(x0, y0); ctx.scale(f, 1); ctx.rotate(o.ang || 0); if (o.shaft && al > 0.05) drawSpear(ctx, d + HL * 0.1, al * 0.9, HL, HW, HL * 3.2); if (!NEWQ()) tipQi(ctx, d + HL * 0.1, al, HL, HW, TL); },
       o.step ? (vo, tt) => { if (tt > dur + 1) return; const d = D * (o.ease === 'in' ? Math.pow(cl(tt / dur, 0, 1), 2) : eo3(cl(tt / dur, 0, 1))); o.step(x0 + f * ca * d, o.y + sa * d, tt); } : undefined);
     if (o.end !== false) c_end(x0 + f * ca * D, o.y + sa * D, o.z || 0.55, f, o.ang || 0, HL, HW, dur, o.shock); }
   function c_end(x, y, z, f, ang, HL, HW, d, sh) { const k = KF().K(y); shatter(x, y - z * k, 0, f, ang, HL, HW, sh ? 7 : 4, d); if (sh) shock(x, y, z, f, ang, HL / (0.62 * k), d); }
@@ -143,6 +146,7 @@
       for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * spread, R = (o.R || 1.35) * k * br * (i === (n - 1) / 2 ? 1.08 : 1); ctx.save(); ctx.translate(H.x + f * 0.1 * k, H.y - (o.cy || 0.55) * k); ctx.scale(f, 1); ctx.rotate(a); tipQi(ctx, R, al * (0.85 + 0.15 * Math.sin(u * 0.25 + i)), HL, HW, HL * 0.35); ctx.restore(); } }); }
   /* 拉回槍氣：刺出後連同敵人一起往回拖 */
   function pullQi(o) { const k = KF().K(o.y), f = o.f, HL = 0.62 * k, HW = 0.068 * k, reach = o.len * k, hx = o.x + f * 0.1 * k, hy = o.y - 0.55 * k, dur = 2, hold = 3, back = 8;
+    if (NEWQ()) { G.SLASHFX.stab('ng_C1', hx, hy, f, reach, 0, { big: 1.2, life: (dur + hold + back) * 16.7, sx0: 0.2 }); return; }
     KF().add(dur + hold + back + 4, 'o', (ctx, u) => { let tx, TL, al = 1; if (u < dur) { tx = reach * (0.3 + 0.7 * eo5(u / dur)); TL = tx * 0.6; } else if (u < dur + hold) { tx = reach; TL = HL * 0.3; } else { const r = cl((u - dur - hold) / back, 0, 1); tx = reach - (reach - 0.5 * k) * eo3(r); TL = 0; al = 1 - cl((u - dur - hold - back) / 4, 0, 1); }
       ctx.translate(hx, hy); ctx.scale(f, 1); if (u >= dur + hold) { ctx.save(); ctx.scale(-1, 1); ctx.translate(-tx * 2 + HL * 0.2, 0); tipQi(ctx, tx, al * 0.35, HL * 0.8, HW * 0.7, (reach - tx) * 0.8); ctx.restore(); } tipQi(ctx, tx, al, HL, HW, TL); }); }
   KF().spear = spear; KF().pierce = pierce; KF().swing = swing; KF().shock = shock; KF().flyQi = flyQi;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/303_eqsk2.js
- * 版本    : r3.513.0  (2026-12-07)　新增：裝備技改版——疾風陣、狐之舞、天門開
+ * 版本    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 舊版    : r3.513.0  (2026-12-07)　新增：裝備技改版——疾風陣、狐之舞、天門開
  * 說明    : （257 的三個裝備技改成這裡的效果；原本的風球、追蹤狐火、光柱不再出現）
  *           ・疾風陣（風切 4 件）10 秒：身法技能冷卻減半、移動速度 +10%、普攻 50% 機率多一段（重擊延後一段）　冷卻 30 秒
  *           ・狐之舞（狐火 4 件）10 秒：身邊出現 3 個分身，跟著用普攻幫打　冷卻 30 秒
@@ -48,7 +49,7 @@
       const hx = H.x + c.ox * k, hy = H.y + c.oy, tx = c.tg ? c.tg.x - Math.sign(c.tg.x - hx || 1) * k * 0.7 : hx, ty = c.tg ? c.tg.y + c.oy * 0.4 : hy;
       if (!c.atk) { c.x += (tx - c.x) * 0.12; c.y += (ty - c.y) * 0.12; if (c.tg) c.f = Math.sign(c.tg.x - c.x) || c.f; else c.f = H.face; }
       if (c.atk) { c.ms += TK; const rec = u && u.act[c.atk]; const T = rec ? A.dur(rec) : 400;
-        if (!c.hit && c.ms >= T * 0.45) { c.hit = 1; const big = c.k % combo.length === combo.length - 1; let n = 0;
+        if (!c.hit && c.ms >= T * 0.45) { c.hit = 1; const big = c.k % combo.length === combo.length - 1; let n = 0; try { if (G.SLASHFX && G.SLASHFX.cloneFx) G.SLASHFX.cloneFx(c.x, c.y, c.f, c.k); } catch (x) {}   /* r3.531.0：分身出手畫普攻刀光 */
           for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.ally) continue; const dx = (e.x - c.x) * c.f; if (dx > -k * 0.2 && dx < k * 1.3 && Math.abs(e.y - c.y) < k * 0.5) { G.RUNE.dmg(e, big ? 0.7 : 0.4, big); if (++n >= 3) break; } } }
         if (c.ms >= T) { c.atk = null; c.k++; c.cd = 6; } }
       else if (--c.cd <= 0 && c.tg && Math.hypot(c.tg.x - c.x, (c.tg.y - c.y) * 1.4) < k * 1.5 && combo.length) { c.atk = combo[c.k % combo.length]; c.ms = 0; c.hit = 0; } } }

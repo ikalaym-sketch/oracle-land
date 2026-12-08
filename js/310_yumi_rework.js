@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.530.0  (2026-12-08)　新增。和弓重整：
+ * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 舊版    : r3.530.0  (2026-12-08)　新增。和弓重整：
  *           ・移除四個特技（移步回射、展弦封路、標位貫矢、凝神追點）。
  *           ・技：三連矢 → 破壞矢（蓄力一箭，飛過的地面依序炸裂）；追魂矢（蓄力擊退箭 → 後跳 → 多支追魂矢）；
  *                 爆裂矢補 Lv7／Lv10；天弓照舊。
@@ -132,7 +133,10 @@
       if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = undefined; if (u <= 8) { c.move(-0.1, 0); c.inv(6); if (u % 2) c.ghost(8); } if (u === 12) { shot(c, { m: 1.6, lv: 'heavy', kb: 1.4 }, 1); stop(5); } } };
     const SFCC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('backstep'); if (r) c.a.r = r; c.a.T = m.c0 + 26; if (e) { H.face = Math.sign(e.x - H.x) || H.face; c.a.face0 = H.face; } KT.tag && KT.tag(e, '閃', '#ffe9b8'); };
 
-    const apply = () => { const D = MV2.D.yumi, U = MV2.U.yumi; if (D) { for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
+    /* 秘傳：射出的箭改用普攻同一套弓元件（屬性換色）；奧義不動 */
+    const HDW = new Map(); const hdWrap = (fn) => { if (fn.__ymh) return fn; const w = function (c, t) { const sh = c.shoot; const rep = function (k, o) { c.shoot = sh; try { const big = /big|giant|huge/.test(k) || (o && (o.r || 0) > 1.2); return SF.rShot(c, k, o || {}, big ? 2 : 1); } finally { c.shoot = rep; } };
+        c.shoot = rep; try { return fn.call(this, c, t); } finally { c.shoot = sh; } }; w.__ymh = 1; return w; };
+    const apply = () => { const D = MV2.D.yumi, U = MV2.U.yumi; const HD = MV2.HD.yumi; if (HD) for (const h of HD) if (h.run && !h.run.__ymh) h.run = hdWrap(h.run); if (D) { for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
         const g = D.steady_focus; if (g && g.run !== SFC) { g.run = SFC; g.counter = SFCC; g.kind = 'guard'; g.noHit = 0; } }
       if (U) for (const id in UR) if (U[id] && U[id].run !== UR[id]) U[id].run = UR[id]; };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'yumi') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }

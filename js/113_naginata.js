@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 113_naginata.js
- * Version : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
+ * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：颶燕的龍捲風改成手繪龍捲
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：立架拒拿掉梭形光（像一片大葉子），只留直立風條；立架截飛補風牆
  * 舊版    : r3.183.0  (2026-11-28)　r3.183.0：五招秘傳演出重做（龍捲風、滿天葉刃、風神降臨、雙月合攏、烏雲落雷）＋運鏡；千鳥加鳥形風刃、旋風薙加旋風、立架拒風牆改實色、翼架加展翼
@@ -135,7 +136,8 @@
       ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.gale.T.gm, x, y - 2.4 * k, 7 * k, 6 * k, 0.22 * a);
       ctx.globalAlpha = a; ctx.drawImage(im, x - (fr[4] + 6) * s, y - (fr[5] + 6) * s, im.width * s, im.height * s); ctx.restore(); }); }
   /* 弦月：會旋轉、可移動的青色月牙 */
-  function crescent(get, life) { Gl(() => { const C = KF().PAL.gale; KF().add(life, 'o', (ctx, u) => { const [x, y, R, rot, a] = get(u); if (a <= 0) return; ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gm, x, y, R * 3.4, R * 3.4, 0.4 * a); ctx.globalCompositeOperation = 'source-over'; ctx.translate(x, y); ctx.rotate(rot);
+  function crescent(get, life) { Gl(() => { const C = KF().PAL.gale; KF().add(life, 'o', (ctx, u) => { const [x, y, R, rot, a] = get(u); if (a <= 0) return;
+      const SF = G.SLASHFX; if (SF && SF.ready && SF.ready() && SF.drawSpr) { SF.drawSpr(ctx, 'ng_A1', x, y, R * 3.0, rot - Math.PI / 2, a); return; }   /* r3.531.0：月牙改用新刀光元件（橫掃大彎弧） */ ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gm, x, y, R * 3.4, R * 3.4, 0.4 * a); ctx.globalCompositeOperation = 'source-over'; ctx.translate(x, y); ctx.rotate(rot);
       const moon = (r, off, col, al) => { ctx.fillStyle = 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, true); ctx.ellipse(0, 0, r * off, r, 0, Math.PI / 2, -Math.PI / 2, false); ctx.closePath(); ctx.fill(); };
       moon(R * 1.06, 0.5, C.ink, 0.75); moon(R, 0.58, C.mid, 1); moon(R * 0.96, 0.74, C.lite, 1); moon(R * 0.93, 0.88, C.hot, 0.95); }); }); }
   /* 葉刃：四面八方射向目標 */

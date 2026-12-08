@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 307_yari_rework.js
- * Version : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
+ * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-08)　新增。長槍重整：
  *           ・移除四個特技（回身刺、不動構、一文字、車返）；舊存檔裝在技能欄的特技自動換成已學會的技。
@@ -158,6 +159,16 @@
     const SG = function (c, t) { const m = c.a.mvx; if (!m.init) { m.init = 1; c.a.T = Math.max(c.a.T, 54); } if (m.mode === 'ctr') { const u = t - m.c0, L = lv(), R = L >= 3 ? 2.1 : 1.6;
         if (u === 4) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.38, dur: 6, life: 18, trail: 3.6 }); NF.dust(H.x, H.y, c.hh, R / 1.4); for (const e of c.hit({ shape: 'circle', r: R, m: 1.4, lv: 'heavy', kind: 'cut' }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); stop(6); shake(4); } } };
     const SGC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = H.t || 1; c.a.T = Math.max(c.a.T, m.c0 + 22); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣 +10'); } KT.tag && KT.tag(e, '受', '#f3e6c0'); };
+    /* 秘傳（不含奧義）：169 的雷槍氣（紫色電光）改成新刺擊元件，秘傳不帶屬性 */
+    { const hdOn = () => { const A = H.act; return W.curId() === 'yari' && A && A.mvx && A.mvx.hd && SF.ready(); }, Y = YF;
+      const wrap = (name, alt) => { const f0 = Y[name]; if (typeof f0 !== 'function') return; Y[name] = function () { if (hdOn()) { try { return alt.apply(this, arguments); } catch (e) { } } return f0.apply(this, arguments); }; };
+      wrap('thrust', o => { const f = o.face || o.f || 1, k = K(o.y), big = o.big || 1; SF.stab('ng_C1', o.x + f * 0.1 * k, o.y - (o.cy || 0.55) * k, f, (o.len || 1.8) * k * 0.95, o.ang || 0, { big: 1.1 * big, life: 320 }); });
+      wrap('pierce', (x, y, f, ang, big) => { SF.fxSpr('ng_E3', x, y, { life: 320, s: 0.35 * (big || 1), mode: 'lighter', a: 0.95, ink: 0.4 }); });
+      wrap('spark', (x, y) => { SF.fxSpr('ng_E3', x, y, { life: 300, s: 0.3, mode: 'lighter', a: 0.9, ink: 0.35 }); });
+      wrap('rise', (x, y, d, s2) => { const k = K(y); SF.stab('ng_C1', x, y, 1, 2.6 * k * (s2 || 1), -PI / 2, { big: 1.2, life: 360 }); });
+      wrap('strike', (x, y, k) => { SF.stab('ng_C1', x, y - 4.5 * k, 1, 4.4 * k, PI / 2, { big: 1.3, life: 300, noFx: 1 }); SF.fxSpr('ng_E3', x, y - 0.3 * k, { life: 360, s: 0.45, mode: 'lighter', a: 0.95, ink: 0.4 }); NF.dust(x, y, k, 0.8); });
+      wrap('held', () => null); wrap('guard', () => null); wrap('tb', () => null);
+      const VT = G.VX.thrust; G.VX.thrust = function (o) { if (hdOn() && o) { try { const f = o.face || o.f || 1, k = K(o.y), big = o.big || 1; SF.stab('ng_C1', o.x + f * 0.1 * k, o.y - (o.cy || 0.55) * k, f, (o.len || 1.8) * k, o.ang || 0, { big: 1.1 * big, life: Math.max(240, (o.life || 10) * 30) }); return null; } catch (e) { } } return VT.apply(this, arguments); }; }
     G.YRW = Object.assign({ fixed_line: 1, shaft_gate: 1 }, RUN);
     const apply = () => { const D = MV2.D && MV2.D.yari; if (!D) return; for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
       const g = D.fixed_line; if (g && g.run !== FL) { g.run = FL; g.counter = FLC; g.kind = 'guard'; }

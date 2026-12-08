@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 309_nag_rework.js
- * Version : r3.529.0  (2026-12-08)　新增。薙刀重整：
+ * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 舊版    : r3.529.0  (2026-12-08)　新增。薙刀重整：
  *           ・移除四個特技（環流回刃、雙向斷陣、引群開路、立架截飛）。
  *           ・奧義大颶風：改成立架的龍捲（更大），會追敵人、把附近敵人強力吸進中心，消失時把敵人往隨機方向擊飛。保留風的特效。
  *           ・技：嵐（普攻迴旋斬吸怪→高挑→落地裂地炸開，不能邊走邊轉）、千鳥（拿掉風）、燕舞（Lv10 真的挑起）、
@@ -160,6 +161,12 @@
         if (u === 4) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.38, dur: 6, life: 18, trail: 3.6 }); NF.dust(H.x, H.y, c.hh, R / 1.4); for (const e of c.hit({ shape: 'circle', r: R, m: 1.4, lv: 'heavy', kind: 'cut' }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); stop(6); shake(4); } } };
     const WBC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = H.t || 1; c.a.T = Math.max(c.a.T, m.c0 + 22); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣 +10'); } KT.tag && KT.tag(e, '受', '#c8f0dc'); };
 
+    /* 秘傳（不含奧義）：雷改成新刀光直劈、龍捲改成旋渦刀風（秘傳也不帶屬性） */
+    const hdOn = () => { const A = H.act; return W.curId() === 'naginata' && A && A.mvx && A.mvx.hd; };
+    { const B0 = G.KF.bolt; G.KF.bolt = function (x0, y0, x1, y1) { if (hdOn() && SF.ready()) { const L = Math.hypot(x1 - x0, y1 - y0); SF.stab('ng_C1', x0, y0, 1, L, Math.atan2(y1 - y0, x1 - x0), { big: 1.2, life: 300, noFx: 1 }); FX('ng_E3', x1, y1, { life: 320, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); return; } return B0.apply(this, arguments); };
+      const P0 = G.AFX.play; G.AFX.play = function (u, cl, o) { if (hdOn() && typeof cl === 'string' && cl.indexOf('fx_tornado') === 0 && o && SF.ready()) { const k = K(o.y), n = Math.max(1, Math.round((o.loop || 1) * 2));
+          for (let i = 0; i < n; i++) { FX('ng_B3', o.x, o.y - 0.7 * k, { t: -i * 180, life: 520, s: 0.75, grow: 0.35, mode: 'lighter', a: 0.85, ink: 0.45, spin: 0.03 }); FX('ng_B2', o.x, o.y - 0.05 * k, { t: -i * 180, life: 520, s: 0.7, sy: 0.55, grow: 0.3, mode: 'lighter', a: 0.75, ink: 0.4, spin: -0.02 }); } NF.dust(o.x, o.y, k, 1.0); return true; }
+        return P0.apply(this, arguments); }; }
     const apply = () => { const D = MV2.D.naginata, U = MV2.U.naginata; if (D) { for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
         const g = D.upright_deny; if (g && g.run !== UD) { g.run = UD; g.counter = UDC; g.kind = 'guard'; } const h = D.wing_brace; if (h && h.run !== WB) { h.run = WB; h.counter = WBC; h.kind = 'guard'; } }
       if (U) for (const id in UR) if (U[id] && U[id].run !== UR[id]) { U[id].run = UR[id]; if (U[id].counter) U[id].counter = null; } };
