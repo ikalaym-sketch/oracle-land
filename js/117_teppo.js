@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
+ * Version : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
+ * 舊版    : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
  * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：火龍放射的龍改成手繪火蛇
  * 舊版    : r3.193.0  (2026-11-28)　r3.193.0：爆炸改回手繪素材；焙烙火矢改往四周拋、每顆都留燃燒；身法逐招區分＋偏強招式收招放慢；托擊（招式）改名槍托反擊；五招秘傳加演出層
@@ -92,7 +93,7 @@
       if (heavy && u < 8) { const q = u / 8, a = 1 - q; ctx.save(); ctx.translate(x0, y0); ctx.scale(d, 1); ctx.rotate(a0); ctx.strokeStyle = rgba(FW, 0.8 * a); ctx.lineWidth = Math.max(1, k * 0.02 * a); for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.ellipse(k * (0.5 + i * 0.6 + q * 0.5), 0, k * 0.04 * (1 + q), k * (0.14 + i * 0.06) * (1 + q), 0, -1.2, 1.2); ctx.stroke(); } ctx.restore(); } },
       (o) => { if (!p.dead) { Pt.push([p.x, p.y - p.z]); if (Pt.length > 6) Pt.shift(); } else { if (!fin) { fin = 1; Pt.push([p.x, p.y - p.z]); hold = Pt.length <= 3 ? 3 : 1; } if (hold > 0) { hold--; return; } Pt.shift(); if (Pt.length > 3) Pt.shift(); if (Pt.length < 2) o.t = o.life; } })); }
   /* 地面火：焦黑底＋外圈火舌＋裡面零星火苗＋火星＋黑煙；R 身高倍，frames 持續 */
-  function fireField(x, y, R, frames, o) { o = o || {}; const T2 = [], n = Math.max(4, Math.round(R * 5)); for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-0.2, 0.2); T2.push([Math.cos(a) * 0.82, Math.sin(a) * 0.82, i % 3 === 0 ? rnd(0.42, 0.6) : rnd(0.2, 0.34), rnd(0, 6), rnd(0, 14)]); }
+  function fireField(x, y, R, frames, o) { o = o || {}; if (G.NDFX && G.NDFX.field) { G.NDFX.field(x, y, K(y), R, frames, 0); return; }   /* r3.533：地面燃燒統一用野太刀地面火 */ const T2 = [], n = Math.max(4, Math.round(R * 5)); for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-0.2, 0.2); T2.push([Math.cos(a) * 0.82, Math.sin(a) * 0.82, i % 3 === 0 ? rnd(0.42, 0.6) : rnd(0.2, 0.34), rnd(0, 6), rnd(0, 14)]); }
     for (let i = 0; i < Math.round(R * 2.5); i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 0.6; T2.push([Math.cos(a) * r, Math.sin(a) * r, i % 2 ? rnd(0.5, 0.75) : rnd(0.25, 0.4), rnd(0, 6), rnd(4, 20)]); }
     T2.sort((a, b) => a[1] - b[1]);
     E(() => { if (!o.noScorch) scorch(x, y, R * 1.05, frames + 60); KF().add(frames, 'o', (ctx, u) => { const k = K(y), rx = R * k, ry = rx * 0.38, fa = Math.min(1, u / 8) * Math.min(1, (frames - u) / 20); ctx.globalCompositeOperation = 'lighter'; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.4); blob(ctx, 0, 0, rx * 1.25, FR, 0.34 * fa * (0.85 + 0.15 * Math.sin(u * 0.3)), 0.5); ctx.restore(); ctx.globalCompositeOperation = 'source-over';   /* 地面火光 */
