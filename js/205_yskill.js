@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.572.0  (2026-12-09)　特效不再一片白：物理招式／普攻照敵人屬性上色（沒屬性照爪／斬／鈍／刺），中心改主色混白、底下墊深色墨底；鈍器腳下改土色揚塵；投射物改單格圖（符紙、羽、扇刃、炸彈、石頭、鍋、毒液、火球、鬼火、水彈、雪球、蛛網），實體物件用實色畫；弓箭類維持舊圖
+ * 版本    : r3.573.0  (2026-12-09)　外傳怪（對馬／吸血鬼／奧林帕斯）18 種招式特效＋5 種投射物改 Gemini 圖（ELFX.ext／prjAt，236／248／250 的 fx() 與 draw 先問這裡）；弓箭維持舊圖；北歐小怪走通用 AI，已由普攻新特效涵蓋
+ * 舊版    : r3.572.0  (2026-12-09)　特效不再一片白：物理招式／普攻照敵人屬性上色（沒屬性照爪／斬／鈍／刺），中心改主色混白、底下墊深色墨底；鈍器腳下改土色揚塵；投射物改單格圖（符紙、羽、扇刃、炸彈、石頭、鍋、毒液、火球、鬼火、水彈、雪球、蛛網），實體物件用實色畫；弓箭類維持舊圖
  * 舊版    : r3.571.0  (2026-12-09)　ELFX.melee：所有敵人普攻改單格圖（爪痕／斬擊弧／突刺／下砸），一般／菁英／頭目倍率；畫質 2 級起小怪只出命中星、3 級小怪用舊圖
  * 舊版    : r3.570.0  (2026-12-09)　接上 Gemini 特效圖（a/p/ep 207 格）：物理招式＝單格圖＋程式動畫＋粒子（42 招）、雷電落雷、魂火、咒印、毒池、治療光柱；特效大小改用實際命中半徑；一般／菁英／頭目特效倍率 ELFX.TIER
  * 舊版    : r3.569.0  (2026-12-09)　法術系特效改「零件組合」（同野太刀地上火：單張零件上色、加亮混合、陸續冒出）：火、冥、毒、水、冰、風、聖光共 27 招；雷先用舊圖
@@ -259,20 +260,48 @@
     const PJT = { fire: 'fire_ember', water: 'water_drop', ice: 'ice_snow', wind: 'wind_leaf', earth: 'wind_dust' };
     for (const k in PJ) PRE.push(PJ[k][0]);
     const TC2 = new Map(); function tint2(n, col) { const key = n + col; let c = TC2.get(key); if (c) return c; const im = EPI[n]; c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); TC2.set(key, c); return c; }
-    function prj(p) { const d = PJ[p.n]; if (!ELFX.on || !d || !EPI[d[0]]) { if (d) ep(d[0]); return false; }
-      const ctx = G.ctx, im = EPI[d[0]], P0 = d[1] === 'earth' ? ['#8a7458', '#c8b494', '#241a10'] : d[1] === 'silk' ? SILK : PAL[d[1]], P = [P0[0], mix(P0[0], '#ffffff', d[5] ? 0.25 : 0.35), P0[2]], k = HH() * S(p.y) * (TIER[tierOf(p.e)] || 1), w = d[2] * k, h = w * im.height / im.width, a = Math.max(0, Math.min(1, (p.life - p.t) / 8, p.t / 3));
-      const f = p.vx < 0 ? -1 : 1, x = p.x, y = p.y - p.z - (d[3] ? 0 : h * 0.2);
-      ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); if (d[3]) ctx.rotate(Math.atan2(p.vy, Math.abs(p.vx))); if (d[4]) ctx.rotate(p.t * 0.22); if (!d[3] && !d[4]) ctx.scale(1 + Math.sin(p.t * 0.5) * 0.06, 1);
+    function prj(p) { return drawPJ(PJ[p.n], p, p.x, p.y - p.z, p.y, p.vx, p.vy, p.t, p.life, p.e); }
+    /* 外傳投射物（236／248／250 的 draw 呼叫）：名稱 → 同一套畫法；h＝存拖尾計數的物件 */
+    function prjAt(name, h, x, sy, gy, vx, vy, t, life, e) { return drawPJ(PJ[name], h, x, sy, gy, vx, vy, t, life, e); }
+    function drawPJ(d, p, x0, y0, gy, vx, vy, t, life, e) { if (!ELFX.on || !d || !EPI[d[0]]) { if (d) ep(d[0]); return false; }
+      const ctx = G.ctx, im = EPI[d[0]], P0 = d[1] === 'earth' ? ['#8a7458', '#c8b494', '#241a10'] : d[1] === 'silk' ? SILK : PALX(d[1]), P = [P0[0], mix(P0[0], '#ffffff', d[5] ? 0.25 : 0.35), P0[2]], k = HH() * S(gy) * (e ? TIER[tierOf(e)] || 1 : 1), w = d[2] * k, h = w * im.height / im.width, a = Math.max(0, Math.min(1, (life - t) / 8, t / 3));
+      const f = vx < 0 ? -1 : 1, x = x0, y = y0 - (d[3] ? 0 : h * 0.2), vl = Math.hypot(vx, vy) || 1, ux = vx / vl, uy = vy / vl;
+      ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); if (d[3]) ctx.rotate(Math.atan2(vy, Math.abs(vx))); if (d[4]) ctx.rotate(t * 0.22); if (!d[3] && !d[4]) ctx.scale(1 + Math.sin(t * 0.5) * 0.06, 1);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.45 * a; ctx.drawImage(tint2(d[0], P[2]), -w * 0.55, -h * 0.55, w * 1.1, h * 1.1);
       if (d[5]) { ctx.globalAlpha = 0.95 * a; ctx.drawImage(tint2(d[0], P[1]), -w / 2, -h / 2, w, h); }   /* 實體：實色本體 */
       else { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8 * a; ctx.drawImage(tint2(d[0], P[0]), -w * 0.53, -h * 0.53, w * 1.06, h * 1.06); ctx.globalAlpha = 0.95 * a; ctx.drawImage(tint2(d[0], P[1]), -w / 2, -h / 2, w, h); }
       ctx.restore();
-      if (p._tr !== p.t && p.t % 3 === 0 && busy() < CAP) { p._tr = p.t; const tx = x - p.vx * w * 0.4, ty = y - p.vy * w * 0.4;   /* 拖尾：依色系 */
-        if (PJT[d[1]]) SF().sprP(PJT[d[1]], tx, ty, -p.vx * k / 100, -p.vy * k / 100 - 0.3 * k / 100, { big: rnd2(0.5, 0.9) });
+      if (p._tr !== t && t % 3 === 0 && busy() < CAP) { p._tr = t; const tx = x - ux * w * 0.4, ty = y - uy * w * 0.4;   /* 拖尾：依色系 */
+        if (PJT[d[1]]) SF().sprP(PJT[d[1]], tx, ty, -ux * 2 * k / 100, -uy * 2 * k / 100 - 0.3 * k / 100, { big: rnd2(0.5, 0.9) });
         else if (d[1] === 'ghost' || d[1] === 'holy') rs('nd_spark', tx, ty, k * 0.25, { life: 300, col: P[0], mode: 'lighter', a: 0.7, rise: 10, fi: 0.1 });
         else if (d[1] === 'poison' || d[1] === 'curse') part('P3_1', tx, ty, k * 0.1, { life: 360, col: P[0], mode: 'lighter', a: 0.7, rise: 8, fi: 0.1 }); }
       return true; }
-    const ELFX = { on: true, R, PAL, TIER, go, KIND, ep, melee, prj }; return ELFX; })();
+    Object.assign(PJ, { fx_feather_blade: ['PR3', 'wind', 0.65, 1], fx_bronze_feather: ['PR3', 'bronze', 0.6, 1], fx_boulder: ['IM9', 'earth', 0.75, 0, 1, 1], fx_blood_petal: ['P4_1', 'blood', 0.3, 1], fx_ceramic_bomb: ['EX1', 'earth', 0.4, 0, 1, 1] });
+    for (const k of ['PR3', 'IM9', 'P4_1', 'EX1']) PRE.push(k);
+    /* ---------- r3.573.0：外傳怪（對馬 236／吸血鬼 248／奧林帕斯 250）招式特效：fx() 先問這張表 ---------- */
+    const XP = { charm: ['#ff5fa2', '#ffd0e4', '#2a0c18'], bronze: ['#c08a4a', '#f0d2a8', '#2a1a0a'], gorgon: ['#6fd06a', '#e0ffd8', '#14280e'], earth: CLP.blunt, steel: CLP.cut, song: ['#5fc8e8', '#e0f6ff', '#0e2a34'] };
+    const PALX = n => XP[n] || PAL[n] || PAL.steel;
+    const EXT = {
+      fx_bomb_burst: { im: ['EX2', 'EX3', 'EX4'], p: 'fire', w: 1.7, g: 1, dt: 5, pt: 'ember' },
+      fx_blood_arc: { im: ['WM8'], p: 'blood', w: 1.7 }, fx_stone_slam: { im: ['WM9', 'IM5'], p: 'earth', w: 1.6, g: 1, dt: 4, pt: 'chips' },
+      fx_charm_mist: { im: ['IL6'], p: 'charm', w: 1.7, a: 0.85 }, fx_mist_clone: { im: ['IL1'], p: 'curse', w: 1.4 },
+      fx_moon_frenzy: { im: ['DV9'], p: 'blood', w: 1.1, loop: 40, dy: 1.3, a: 0.8 }, fx_shriek: { im: ['P2_7'], p: 'ghost', w: 0.9, both: 1, loop: 12, a: 0.9 },
+      fx_howl_ring: { im: ['MA5'], p: 'steel', w: 4.2, g: 1, sy: 0.5, lift: 0, a: 0.8 },   /* 狼人長嚎：判定半徑 2.2 身高 */
+      fx_song_ripple: { im: ['IL3'], p: 'song', w: 1.6, both: 1, loop: 22, a: 1.2 }, fx_pipe_tune: { im: ['IL4'], p: 'holy', w: 1.4, loop: 24, a: 1.2 },
+      fx_illusion_shimmer: { im: ['IL7'], p: 'curse', w: 1.4 }, fx_stomp_ring: { im: ['IM2', 'IM3', 'IM4', 'IM5'], p: 'earth', w: 2.2, g: 1, sy: 0.6, lift: 0, dt: 5, pt: 'dust' },
+      fx_charge_dust: { im: ['TH3'], p: 'earth', w: 1.8, g: 1, pt: 'dust' }, fx_gaze_cone: { im: ['IL5'], p: 'gorgon', w: 2.2, ax: 1 }, fx_stone_crust: { im: ['EA8'], p: 'earth', w: 1.1, g: 1, pt: 'chips' },
+      fx_gorgon_gust: { im: ['WI6'], p: 'gorgon', w: 2.2 }, fx_nostril_flame: { im: ['FI7'], p: 'fire', w: 1.4 }, fx_boulder_impact: { im: ['IM6', 'IM7'], p: 'earth', w: 1.8, g: 1, dt: 3, pt: 'chips' } };
+    for (const k in EXT) EXT[k].im.forEach(n => PRE.push(n));
+    function ext(name, x, y, o) { const c = EXT[name]; if (!ELFX.on || !c || !ok()) return false; if (!c.im.every(n => ep(n))) return false; if (Math.abs(x - G.H.x) > 1400) return true; o = o || {};
+      const P0 = PALX(c.p), P = [P0[0], mix(P0[0], '#ffffff', 0.45), P0[2]], f = o.flip ? -1 : 1, k = HH() * S(y), w = c.w * k;
+      const one = (px, py, ff) => c.im.forEach((n, i) => later(i * (c.dt || 5), () => { const h = hOf(n, w), yy = c.g ? py - (c.lift === undefined ? 0.3 : c.lift) * h : py;
+        inked(n, px + (c.ax ? ff * w * 0.45 : 0), yy, w, { f: ff, life: c.life || 340, mode: 'lighter', fi: 0.06, fp: 2, sy: c.sy || 1 }, P, c.a || 1); }));
+      const at = () => { const fo = o.follow; return fo ? [fo.x, fo.y - (c.dy || 0) * k] : [x, y]; };
+      const fire = () => { const q = at(); if (c.both) { one(q[0] - 0.35 * k, q[1], -1); one(q[0] + 0.35 * k, q[1], 1); } else one(q[0], q[1], f); };
+      if (c.loop) loop(o.life || 120, c.loop, c.loop + 4, () => { if (!o.follow || (o.follow.hp > 0 && o.follow.st !== 'dead')) fire(); }); else fire();
+      if (c.pt === 'chips') { if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: 6, spd: 1.1, up: 1.4 }); } else if (PTK[c.pt]) pt(PTK[c.pt], x, y, k, 6, { sp: 5 });
+      return true; }
+    const ELFX = { on: true, R, PAL, TIER, go, KIND, ep, melee, prj, prjAt, ext }; return ELFX; })();
   /* 事件：fx 放在施放者身上（caster）、腳下（caster_ground）、目標腳下（target_ground） */
   function evFx(e, ev, tx, ty) { if (ev.t !== 'fx') return; const u = unitOf(e); if (!u || !u.fx || !u.fx[ev.fx]) return;
     const sp = ev.sp || 'caster', r = u.fx[ev.fx];

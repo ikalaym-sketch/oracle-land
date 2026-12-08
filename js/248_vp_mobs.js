@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/248_vp_mobs.js
- * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 版本    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
+ * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.394.0  (2026-12-04)　新增：吸血鬼篇魔物（第 24 批）專屬招式、現身／菁英咆哮
  * 說明    : 一、現身：vp_* 出現先播 spawn（不動也不出手）；菁英接著播 roar。
  *           二、招式（走 139_foeai 出招流程；招式動作用素材的 skill／skill2，事件格＝判定時間，預警依事件格長度）：
@@ -18,7 +19,7 @@
   const IS = t => /^vp_/.test(t || '') && t !== 'vp_dracula', U = () => G.FOEAI && G.FOEAI.U, unit = e => G.enemyUnit && G.enemyUnit(e.type);
   const kOf = y => HH() * S(y), scOf = (u, y) => HH() * S(y) / (u.vm || 196);
   const FXL = [], PRJ = []; const ST = { slowT: 0, slow: 0, pullT: 0, pullE: null };
-  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1, follow: o.follow || null, rot: o.rot || 0 }; FXL.push(it); return it; }
+  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1, follow: o.follow || null, rot: o.rot || 0 }; FXL.push(it); return it; }
   const msTo = (c, i) => { let s = 0; for (let k = 0; k < i && k < c.f.length; k++) s += c.f[k][6]; return s; };
   const evMs = (u, an, j) => { const c = u && u.act[an]; if (!c) return 500; const h = c.hit || [Math.floor(c.f.length / 2)]; return msTo(c, h[Math.min(j || 0, h.length - 1)]); };
   const durMs = (u, an) => { const c = u && u.act[an]; return c ? A.dur(c) : 1000; };
@@ -102,7 +103,7 @@
     for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; p.t++; p.x += p.vx; p.y += p.vy; const H = G.H;
       if (H.hp > 0 && Math.hypot(H.x - p.x, (H.y - p.y) / 0.42) < kOf(p.y) * 0.4) { G.hurtHero(p.e.atk * 0.55, p.x); PRJ.splice(i, 1); continue; } if (p.t > p.life || !SC.walkable(p.x, p.y)) PRJ.splice(i, 1); }
     for (let i = FXL.length - 1; i >= 0; i--) { const f = FXL[i]; if (f.follow) { if (f.follow.st === 'dead' || !(f.follow._fz > G.t)) { FXL.splice(i, 1); continue; } f.x = f.follow.x; f.y = f.follow.y; } if (++f.t >= f.life) FXL.splice(i, 1); } }
-  function draw() { for (const p of PRJ) { const r = p.u.fx && p.u.fx.fx_blood_petal; if (!r) continue; ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(Math.atan2(p.vy, p.vx)); A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), 0, 0, scOf(p.u, p.y) * 1.3, false, 1); ctx.restore(); }
+  function draw() { for (const p of PRJ) { const r = p.u.fx && p.u.fx.fx_blood_petal; if (!r) continue; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt('fx_blood_petal', p, p.x, p.y - p.z, p.y, p.vx, p.vy, p.t, p.life || 60, p.e)) continue; }   /* r3.573.0 */ ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(Math.atan2(p.vy, p.vx)); A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), 0, 0, scOf(p.u, p.y) * 1.3, false, 1); ctx.restore(); }
     for (const it of FXL) { const fr = it.loop ? A.frameAt({ f: it.r.f, loop: true }, it.t * TK) : A.frameAt(it.r, it.t * TK); A.draw(it.u, fr, it.x, it.y, scOf(it.u, it.y) * it.k, it.flip, it.a * Math.min(1, (it.life - it.t) / 5)); } }
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { try { step(); } catch (x) { PRJ.length = 0; FXL.length = 0; } return hs0.apply(this, arguments); }; })();
   (function hkF() { if (!G.drawFx) return setTimeout(hkF, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (PRJ.length || FXL.length) { try { draw(); } catch (x) {} } return r; }; })();

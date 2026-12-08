@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/250_ol_mobs.js
- * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 版本    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
+ * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘系魔物（第 27 批）13 種專屬招式、現身／菁英咆哮
  * 說明    : 一般魔物：
  *             鷹身女妖　羽刃：三枚扇形飛刃。　　　　海妖賽蓮　誘惑之歌：持續吟唱，主角被往她身邊拉，每 0.5 秒小傷。
@@ -19,7 +20,7 @@
   const IS = t => /^ol_/.test(t || ''), U = () => G.FOEAI && G.FOEAI.U, unit = e => G.enemyUnit && G.enemyUnit(e.type);
   const kOf = y => HH() * S(y), scOf = (u, y) => HH() * S(y) / (u.vm || 196);
   const FXL = [], PRJ = [], ZN = [];
-  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1, rot: o.rot || 0, follow: o.follow }; FXL.push(it); return it; }
+  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1, rot: o.rot || 0, follow: o.follow }; FXL.push(it); return it; }
   const msTo = (c, i) => { let s = 0; for (let k = 0; k < i && k < c.f.length; k++) s += c.f[k][6]; return s; };
   const evMs = (u, an, j) => { const c = u && u.act[an]; if (!c) return 500; const h = c.hit || [Math.floor(c.f.length / 2)]; return msTo(c, h[Math.min(j || 0, h.length - 1)]); };
   const durMs = (u, an) => { const c = u && u.act[an]; return c ? A.dur(c) : 1000; };
@@ -110,7 +111,8 @@
     for (let i = FXL.length - 1; i >= 0; i--) if (++FXL[i].t >= FXL[i].life) FXL.splice(i, 1); }
   function draw() {
     for (const z of ZN) { if (z.burn || !z.u || !z.u.fx || !z.u.fx.fx_flame_trail) continue; const r = z.u.fx.fx_flame_trail, a = Math.min(1, (z.life - z.t) / 20); for (let q = 0.15; q < 1; q += 0.28) { const x = z.x0 + (z.x1 - z.x0) * q, y = z.y0 + (z.y1 - z.y0) * q; A.draw(z.u, A.frameAt({ f: r.f, loop: true }, (z.t + q * 100) * TK), x, y, scOf(z.u, y) * 0.6, z.x1 < z.x0, a); } }
-    for (const p of PRJ) { const r = p.u && p.u.fx && p.u.fx[p.fx]; if (!r) continue; if (p.k === 'arc') { const q = Math.min(1, p.t / p.n), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q, z = p.z0 * (1 - q) + 4 * p.h * q * (1 - q); A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, scOf(p.u, y), false, 1); continue; }
+    for (const p of PRJ) { const r = p.u && p.u.fx && p.u.fx[p.fx]; if (!r) continue; if (p.k === 'arc') { const q = Math.min(1, p.t / p.n), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q, z = p.z0 * (1 - q) + 4 * p.h * q * (1 - q); { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt(p.fx, p, x, y - z, y, p.x1 - p.x0, 0, p.t, p.n + 10, p.e)) continue; } A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, scOf(p.u, y), false, 1); continue; }
+      { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt(p.fx, p, p.x, p.y - p.z, p.y, p.vx, p.vy, p.t, p.life, p.e)) continue; }   /* r3.573.0：弓箭（fx_arrow）不在表上 → 舊圖 */
       ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(Math.atan2(p.vy, p.vx)); A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), 0, 0, scOf(p.u, p.y), false, 1); ctx.restore(); }
     for (const it of FXL) { const fr = it.loop ? A.frameAt({ f: it.r.f, loop: true }, it.t * TK) : A.frameAt(it.r, it.t * TK); A.draw(it.u, fr, it.x, it.y, scOf(it.u, it.y) * it.k, it.flip, it.a * Math.min(1, (it.life - it.t) / 5)); } }
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { if (PRJ.length || FXL.length || ZN.length) { try { step(); } catch (x) { PRJ.length = 0; FXL.length = 0; ZN.length = 0; } } return hs0.apply(this, arguments); }; })();

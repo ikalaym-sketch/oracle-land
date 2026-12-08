@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/236_ts_mobs.js
- * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 版本    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
+ * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.383.0  (2026-12-04)　新增：對馬・壹岐篇 N30 元軍怨靈兵（長槍／弓／震天雷）專屬招式、爬出沙地登場
  * 說明    : 一、登場：怨靈兵出現時先播「爬出沙地」（約 1.2 秒，這段不動也不出手）。死亡動作已含化成海沫。
  *           二、長槍兵・盾槍陣：附近最多 3 名長槍兵一起舉盾推進（進場 → 持盾推進循環 → 收勢），推進路線先亮預警，被撞到會擊退。
@@ -16,7 +17,7 @@
   const FXL = [], PRJ = [];
   const kOf = y => HH() * S(y);
   const scOf = (u, y) => HH() * S(y) / (u.vm || 196);   /* 特效與角色同一套像素比例 */
-  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1 }; FXL.push(it); return it; }
+  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1 }; FXL.push(it); return it; }
   const rel = (e, rec) => { const r = rec && rec.rel, s = e._sc || scOf(unit(e) || {}, e.y); return r ? [e.x + e.face * r[0] * s, r[1] * s] : [e.x + e.face * kOf(e.y) * 0.3, kOf(e.y) * 0.6]; };
   /* 動作時間：直接指定這一格要播到第幾毫秒 */
   const setMs = (m, ms) => { m.ak = 1; m.ta = m.t - ms / TK; };
@@ -88,7 +89,7 @@
       /* 影子 */ ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y, 6 * S(y), 2.4 * S(y), 0, 0, 6.283); ctx.fill(); ctx.restore();
       if (p.k === 'arrow') { const r = p.u.fx && p.u.fx.arrow; if (!r) continue; const p2 = pos({ x0: p.x0, y0: p.y0, z0: p.z0, x1: p.x1, y1: p.y1, h: p.h, n: p.n, t: p.t + 1 }), ang = Math.atan2((p2[1] - p2[2]) - (y - z), p2[0] - x);
         ctx.save(); ctx.translate(x, y - z); ctx.rotate(ang); A.draw(p.u, r.f[0], 0, 0, sc * 2, false, 1); ctx.restore(); }
-      else { const r = p.u.fx && p.u.fx.fx_ceramic_bomb; if (!r) continue; A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, sc * 2.2, false, 1); } }
+      else { const r = p.u.fx && p.u.fx.fx_ceramic_bomb; if (!r) continue; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt('fx_ceramic_bomb', p, x, y - z, y, p.x1 - p.x0, 0, p.t, p.n + 10, p.e)) continue; }   /* r3.573.0 */ A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, sc * 2.2, false, 1); } }
     for (const it of FXL) { const fr = it.loop ? A.frameAt({ f: it.r.f, loop: true }, it.t * TK) : A.frameAt(it.r, it.t * TK); A.draw(it.u, fr, it.x, it.y, scOf(it.u, it.y) * it.k, it.flip, it.a * Math.min(1, (it.life - it.t) / 5)); } }
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { if (PRJ.length || WARN.length || FXL.length) { try { prjStep(); } catch (x) { PRJ.length = 0; } } return hs0.apply(this, arguments); }; })();
   (function hkD() { if (!G.drawFx) return setTimeout(hkD, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (PRJ.length || WARN.length || FXL.length) { try { draw(); } catch (x) {} } return r; }; })();
