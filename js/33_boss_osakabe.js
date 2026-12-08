@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 33_boss_osakabe.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.581.0  (2026-12-09)　普攻扇擊、滑行近身、爆發紙門包圍
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -177,7 +178,8 @@
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
   B.OSA = { doll };   // 測試用
-  B.reg('osakabe', { name: '長壁姬', pid: 'osakabe', sub: '天守的主人', unit: 'b_osakabe', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'fan_broken', map: ['W_R07_07'],
+  B.reg('osakabe', { kit: { melee: { an: 'fan', off: 0.9, r: 1.6, part: 'SL2', w: 2.2, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.8 }, close: { an: 'glide', at: 0.3, max: 3.4 }, burst: { name: '長壁姬　紙門包圍！', seq: ['curse', 'curse', 'needle'] } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '長壁姬', pid: 'osakabe', sub: '天守的主人', unit: 'b_osakabe', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'fan_broken', map: ['W_R07_07'],
     actors: [{ id: N, name: '長壁姬', pid: 'osakabe', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.doll) { if (e.st === 'hurt' && e.t > 12) e.st = 'walk'; return true; } return false; },
     init(enc) { const e = R(enc); e.fanHp = e.hpMax * 0.1; enc.v = { ph: 1, cd: {}, orbs: [], zones: [], needles: [], panels: [], dolls: [], clones: [], candles: [], fires: [], delayed: [], dark: null, grid: null, pull: 0, t: 0 }; enc.cd = S(1.2);

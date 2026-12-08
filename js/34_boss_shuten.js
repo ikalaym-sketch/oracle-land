@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 34_boss_shuten.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.581.0  (2026-12-09)　普攻金棒單擊、醉步近身、爆發節奏型；砸地加新版地裂
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -19,7 +20,7 @@
   const { play, sc, fx, lane, circle, inLane, hit, walkTo, S, rnd, sgn, begin, end, TK, HH } = B.api;
   const N = 'shuten', U = () => A.get('b_shuten'), R = enc => enc.units[0];
   const near = (x, y, r) => Math.hypot(H.x - x, (H.y - y) * 1.6) < r;
-  const imp = (e, x, y, k) => fx(e, N + '_impact', x, y, { s: HH() * (k || 1.2) / 82 });
+  const imp = (e, x, y, k) => { if (B.crack) B.crack(x, y, (k || 1.2) * 1.3); return fx(e, N + '_impact', x, y, { s: HH() * (k || 1.2) / 82 * 0.7 }); };   /* r3.581.0：加新版地裂 */
   function knock(e, px) { for (let i = 0; i < 6; i++) { const nx = H.x + sgn(H.x - e.x) * px / 6; if (SC.walkable(nx, H.y)) H.x = nx; } }
   /* 前方半圓揮擊：預兆 tl → 判定 */
   function swing(e, m, at, tl, mul, slam) { const cx = e.x + e.face * HH() * 0.8, r = HH() * (slam ? 1.3 : 1.7);
@@ -136,7 +137,8 @@
     if (v.drunkT > 0 && G.t % 40 < 24) G.txt('醉', e.x + 18, e.y - HH() * e.size * 1.1, 11, '#f3c060', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
-  B.reg('shuten', { name: '酒吞童子', pid: 'shuten', sub: '大江山之主', unit: 'b_shuten', foes: ['kurooni', 'shirooni', 'kioni', 'midorioni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R08_07'],
+  B.reg('shuten', { kit: { melee: { an: 'swing', off: 1.0, r: 1.7, part: 'SL1', w: 2.4, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 1.0 }, close: { an: 'walk', at: 0.3, max: 3.6 }, burst: { name: '酒吞童子　醉拳連擊！', seq: ['toss', 'toss', '__pause', 'combo'] } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '酒吞童子', pid: 'shuten', sub: '大江山之主', unit: 'b_shuten', foes: ['kurooni', 'shirooni', 'kioni', 'midorioni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R08_07'],
     actors: [{ id: N, name: '酒吞童子', pid: 'shuten', size: 1.4, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: { drink: S(5) }, barrels: [], cups: [], pud: [], mists: [], fans: [], flames: [], minions: [], jar: null, poisonHeld: 0, heal: 3, reserve: 2, waves: 0, drunkT: 0, t: 0 };
       for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.6, p = SC.snap(e.x + Math.cos(a) * HH() * 3.4, e.y + Math.sin(a) * HH() * 1.5, 'open', 160); if (p) v.barrels.push({ x: p[0], y: p[1], br: 0, t: 0 }); }

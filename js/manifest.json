@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.580.0",
+   "ver": "r3.581.0",
    "purpose": ""
   },
   {
@@ -187,14 +187,14 @@
    "f": "26_boss.js",
    "on": true,
    "area": "",
-   "ver": "r3.580.0",
+   "ver": "r3.581.0",
    "purpose": "頭目依仇恨選目標（G.BTGT 代理：頭目讀 H.x/H.y＝目前目標）；範圍招判定主角與夥伴，打到誰扣誰。"
   },
   {
    "f": "27_boss_kappa.js",
    "on": true,
    "area": "",
-   "ver": "r3.307.4",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
@@ -236,56 +236,56 @@
    "f": "33_boss_osakabe.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "34_boss_shuten.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "35_boss_tsuchigumo.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "36_boss_watatsumi.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "37_boss_izanami.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "38_boss_omagatsuhi.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "39_boss_ibaraki.js",
    "on": true,
    "area": "",
-   "ver": "r3.307.4",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "40_boss_doma.js",
    "on": true,
    "area": "",
-   "ver": "r3.365.0",
+   "ver": "r3.581.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
@@ -530,7 +530,7 @@
    "f": "73_diff.js",
    "on": true,
    "area": "",
-   "ver": "r3.567.0",
+   "ver": "r3.581.0",
    "purpose": "新增。全遊戲難度（主線／野外／頭目都套用；副本、合戰的難度疊在上面）。"
   },
   {

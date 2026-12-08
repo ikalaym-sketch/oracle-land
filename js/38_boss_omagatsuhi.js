@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 38_boss_omagatsuhi.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.581.0  (2026-12-09)　普攻／近身／爆發依形態（面具袖風、八手拍地、真身三段斬＋躍斬）
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.265.0  (2026-11-30)　第一段不死改用 26_boss 階段鎖血（幻影、終章本體打不死的主因）
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -202,7 +203,10 @@
     if (e.shield > 0 && e.st !== 'dead') G.txt('護盾', e.x, e.y - HH() * e.size * 1.3, 11, '#b090ff', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('omagatsuhi', { name: '大禍津日神', sub: '禍津日之神', unit: 'b_omagatsuhi', foes: ['kagemusha'], hpK: 18.6, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R12_06'],
+  B.reg('omagatsuhi', { kit: { melee: e => { const f = e.enc.v.form; return f === 'magaz' ? { an: 'slash', off: 1.0, r: 1.7, part: 'SL3', w: 2.4, P: ['#a24bff', '#f3dcff', '#24143a'], m: 1.0 } : f === 'magax' ? { an: 'slam', off: 1.1, r: 1.8, part: 'IM1', w: 2.2, P: ['#a24bff', '#f3dcff', '#24143a'], m: 1.0, n: 1 } : { an: 'sweep', off: 1.0, r: 1.7, part: 'WI4', w: 2.4, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.8, n: 1 }; },
+      close: e => e.enc.v.form === 'magaz' ? { an: 'leap', jump: 1, at: 0.3, max: 3.8 } : null,
+      burst: { name: '大禍津日神　禍連！', seq: e => { const f = e.enc.v.form; return f === 'magaz' ? ['combo', 'thrust', 'leap'] : f === 'magax' ? ['beam3', 'slam'] : ['beam', 'rain']; } } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '大禍津日神', sub: '禍津日之神', unit: 'b_omagatsuhi', foes: ['kagemusha'], hpK: 18.6, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R12_06'],
     actors: [{ id: N, name: '大禍津日神', size: 1.4, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.hide,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, form: 'maga', H2: e.hpMax * 0.55 / 1.55, cd: { summon: S(6) }, braz: [], beams: [], orbs: [], kids: [], mir: null, dark: null, shards: null, ecl: null, ghost: null, frag: null, waves: 0, t: 0 };
       const cx = e.x - HH() * 1.4, cy = e.y;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 40_boss_doma.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.581.0  (2026-12-09)　普攻（札刃／禍爪）、紙身步／近身、爆發；新大招百鬼夜行札（修羅以上安全路換位）
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
  * 舊版    : r3.10.0  (2026-11-13)
@@ -29,7 +30,24 @@
   const SOL = ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer', 'doma_ritualist'];
   function knock(e, px) { for (let i = 0; i < 6; i++) { const nx = H.x + sgn(H.x - e.x) * px / 6; if (SC.walkable(nx, H.y)) H.x = nx; } }
   const sfx = (e, n, x, y, w) => fx(e, n, x, y, { s: w / 256 });
-  const MV = {
+  /* r3.581.0：百鬼夜行札（魔化）：3 波，每波主角周圍 3 條直路只有 1 條沒有札落下（預兆 1.1 秒）；修羅以上第 0.6 秒安全路換位一次；結束破綻 3 秒 */
+  function yakoWave(e, m, i) { const lanes = [-1, 0, 1], safe = Math.floor(Math.random() * 3), cx = H.x, cy = H.y, cells = [];
+    for (const L of lanes) for (const r of [-1, 0, 1]) cells.push({ L, x: cx + L * HH() * 1.9, y: cy + r * HH() * 0.55 });
+    const mark = (sf, life) => cells.filter(c => c.L !== lanes[sf]).map(c => circle(c.x, c.y, HH() * 0.85, life, '170,90,230'));
+    m.w = { i, safe, cells, tg: mark(safe, S(1.1)), t0: m.t }; }
+  const MVX = {
+    yako: { go(e, m) { play(e, 'edict_overload'); G.UI.banner('百鬼夜行札', '站在沒有符札落下的那一條路上'); m.n = 0; m.dual = (G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 3); },
+      step(e, m) { const T = S(1.1);
+        if (!m.w && m.t >= S(0.5)) yakoWave(e, m, m.n);
+        if (!m.w) return false; const w = m.w, k = m.t - w.t0;
+        if (m.dual && k === S(0.6) && w.i === 2) { for (const t of w.tg) t.life = t.t; let s2 = (w.safe + 1 + Math.floor(Math.random() * 2)) % 3; w.safe = s2; w.tg = w.cells.filter(c => c.L !== [-1, 0, 1][s2]).map(c => circle(c.x, c.y, HH() * 0.85, T - k, '200,70,240')); G.UI.toast('札路換了！'); }
+        if (k === T) { const Y = G.YSK && G.YSK.ELFX && G.YSK.ELFX.T; let got = 0;
+          for (const c of w.cells) { if (c.L === [-1, 0, 1][w.safe]) continue; if (Y) { Y.inked('PR1', c.x, c.y - HH() * 0.4, HH() * 0.9, { f: 1, rot: 1.4, life: 260, mode: 'lighter', fi: 0.05, fp: 2 }, ['#a24bff', '#f3dcff', '#24143a'], 1); Y.part('P2_5', c.x, c.y - HH() * 0.2, HH() * 0.5, { life: 420, col: '#d9b8ff', mode: 'lighter', a: 1, fi: 0.05 }); }
+            if (!got && Math.hypot(H.x - c.x, (H.y - c.y) * 1.6) < HH() * 0.85) got = 1; }
+          if (got) hit(e, 1.0); SC.shake = 5; }
+        if (k > T + S(0.4)) { m.w = null; if (++m.n >= 3) { B.kit.breach(e, 3); return true; } m.t = S(0.5) - 1; }
+        return false; } } };
+  const MV = Object.assign(MVX, {
     /* —— 道摩 —— */
     edict: { go(e, m) { toward(e); play(e, 'edict_volley'); const a = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); m.L = [-0.22, 0, 0.22].map(o => [e.x, e.y, e.x + Math.cos(a + o) * HH() * 6, e.y + Math.sin(a + o) * HH() * 6 / 1.6]);
         m.L.forEach((L, i) => lane(...L, HH() * 0.6, S(0.75) + i * 4, '230,200,120')); },
@@ -57,7 +75,7 @@
       stop(e) { e.enc.v.tals = null; } },
     /* 魔化 */
     corrupt: { go(e, m) { const v = e.enc.v; play(e, 'kneel'); e.inv = S(3); G.UI.banner('道摩', '……印，交不出去了'); for (const k of v.kids) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.anchors = null; v.tals = null; v.fields = []; B.tg.length = 0; },
-      step(e, m) { const v = e.enc.v; if (m.t === S(1.0)) { v.cor = 1; play(e, 'transform'); sfx(e, 'domac_corruption_form_fx', e.x, e.y - HH() * 0.9, HH() * 2.6); SC.shake = 8; }
+      step(e, m) { const v = e.enc.v; if (m.t === S(1.0)) { v.cor = 1; v.corAt = e.enc.t; play(e, 'transform'); sfx(e, 'domac_corruption_form_fx', e.x, e.y - HH() * 0.9, HH() * 2.6); SC.shake = 8; }
         if (m.t === S(1.9)) { G.UI.banner('魔化道摩', '敕令失控'); play(e, 'idle', true); } return m.t > S(2.2); } },
     /* —— 魔化道摩 —— */
     claw: { go(e, m) { toward(e); play(e, 'claw_cleave'); m.cx = e.x + e.face * HH() * 1.1; circle(m.cx, e.y, HH() * 1.6, S(0.46)); },
@@ -83,7 +101,7 @@
         if (m.t > S(0.3) && m.t < S(4.0) && near(D.x, D.y, D.r)) { if (!(H.act && H.act.kind === 'dodge')) { const dx = D.x - H.x, dy = D.y - H.y, d = Math.hypot(dx, dy) || 1, nx = H.x + dx / d * 0.9, ny = H.y + dy / d * 0.5; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } } if (m.t % 30 === 0) hit(e, 0.5); }
         if (m.t === S(4.0)) { v.dom = null; play(e, 'overload_recovery'); e.open = S(4); } return m.t > S(4.2); },
       stop(e) { e.enc.v.dom = null; } }
-  };
+  });
 
   function director(enc) {
     const e = R(enc), v = enc.v; if (!e || e.st === 'dead') return;
@@ -108,6 +126,7 @@
       if (v.waves < 2 && v.kids.filter(x => x.st !== 'dead').length < 3 && !(v.cd.summon > 0)) L.push('summon');
       if (v.ph >= 2) { if (!(v.cd.bind > 0)) L.push('bind'); if (!(v.cd.ritual > 0)) L.push('ritual'); } }
     else { if (v.ph >= 5 && !(v.cd.domain > 0)) { k = 'domain'; v.cd.domain = S(22); } else if (v.ph >= 4 && !(v.cd.ult > 0)) { k = 'ult'; v.cd.ult = S(20); }
+      else if (!(v.cd.yako > 0) && v.corAt !== undefined && enc.t - v.corAt > S(6)) { k = 'yako'; v.cd.yako = S(32); }   /* r3.581.0：新大招 百鬼夜行札 */
       else L = nr ? ['claw', 'claw', 'ret', 'wheel'] : ['wheel', 'wheel', 'ret', 'claw']; }
     if (!k) { k = L[Math.floor(Math.random() * L.length)]; if (k === 'summon') v.cd.summon = S(16); if (k === 'bind') v.cd.bind = S(12); if (k === 'ritual') v.cd.ritual = S(12); }
     begin(e, k); enc.cd = S(v.cor ? rnd(0.6, 1.0) : v.ph === 1 ? rnd(1.0, 1.5) : rnd(0.8, 1.2));
@@ -132,7 +151,10 @@
     if (v.bind > 0) G.txt('縛', H.x, H.y - HH() * 1.45, 13, '#f0d070', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('doma', { name: '道摩', pid: 'doma', sub: '斷印御座', unit: 'b_doma', foes: SOL, hpK: 10, atkK: 1.5, nat: 1, dir: 'x', map: ['W_R12_04'],
+  B.reg('doma', { kit: { melee: e => e.enc.v.cor ? { an: 'claw_cleave', off: 1.1, r: 1.8, part: 'CL2', w: 2.4, P: ['#a24bff', '#f3dcff', '#24143a'], m: 1.0 } : { an: 'seal_stamp', off: 0.9, r: 1.5, part: 'SL1', w: 2.0, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.8 },
+      close: e => e.enc.v.cor ? { an: 'walk', at: 0.28, max: 3.6 } : { an: 'paper_step', at: 0.3, max: 3.4 },
+      burst: { name: '道摩　敕札連發！', seq: e => e.enc.v.cor ? ['claw', 'wheel', 'ret'] : ['edict', 'stamp', 'edict'] } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '道摩', pid: 'doma', sub: '斷印御座', unit: 'b_doma', foes: SOL, hpK: 10, atkK: 1.5, nat: 1, dir: 'x', map: ['W_R12_04'],
     actors: [{ id: N, name: '道摩', pid: 'doma', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.hide,
     init(enc) { enc.v = { ph: 1, cor: 0, corT: 0, cd: { summon: S(5) }, kids: [], blades: [], fields: [], anchors: null, tals: null, wheel: null, dom: null, bind: 0, waves: 0, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v, e = R(enc); for (const k of v.kids) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.blades = []; v.fields = []; v.anchors = null; v.tals = null; v.wheel = null; v.dom = null; v.bind = 0;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.580.0  (2026-12-09)　頭目共用招式工具 B.kit：普攻（無地面警示，1～3 下依難度）、近身技（衝刺步／跳撲）、爆發開場提示
+ * Version : r3.581.0  (2026-12-09)　D.kit 通用：普攻／近身技／爆發（依序跑自己的招、加速、節奏型停頓、結束破綻）＋喘息依難度
+ * 舊版    : r3.580.0  (2026-12-09)　頭目共用招式工具 B.kit：普攻（無地面警示，1～3 下依難度）、近身技（衝刺步／跳撲）、爆發開場提示
  * 舊版    : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
  * 舊版    : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
  * 舊版    : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
@@ -230,7 +231,7 @@
 
   /* r3.38.0：節奏。enc.tk＝預兆倍速、enc.ck＝出招間隔倍率；預兆期間＝自己放的危險區還沒結束 */
   function tempo(enc) { if (enc.tk !== undefined) return; const ex = /^(mb_|h_|t_)/.test(enc.id), hi = G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 3;
-    enc.tk0 = ex ? 1 : hi ? 1 / 1.15 : 1 / 1.35; enc.tk = 1; enc.ck = ex ? 1 : hi ? 1.1 : 1.2; }   // r3.94.0：預兆改逐招（m._k／m._W，123_btempo），tk0 只當舊手感基準
+    enc.tk0 = ex ? 1 : hi ? 1 / 1.15 : 1 / 1.35; enc.tk = 1; enc.ck = (ex ? 1 : hi ? 1.1 : 1.2) * (enc.D && enc.D.kit ? [1.3, 1.0, 0.9, 0.75, 0.6][Math.max(0, Math.min(4, dI()))] : 1); }   /* r3.581.0：有 kit 的頭目喘息依難度 */   // r3.94.0：預兆改逐招（m._k／m._W，123_btempo），tk0 只當舊手感基準
   const tkOf = e => { const m = e.mv; return m && m._k < 1 && m.t < m._W ? m._k : 1; };
   B.tempo = e => tkOf(e);
   function idleStep(e) {   // 沒在出招：與主角保持 2.5–4 身距，散開站位
@@ -285,7 +286,7 @@
     if (enc.done) { const k = ++enc.winT; if (k === 42) enc.units.forEach(e => { if (clip(e, 'loss')) play(e, 'loss'); });
       if (k === 156) { enc.units.forEach(e => e.alpha = 0); G.E = G.E.filter(x => !enc.units.includes(x));   /* r3.39.0：戰後清掉頭目單位（陰影殘留） */ B.enc = null; B.fx.length = 0; B.props.length = 0; enc.onWin && enc.onWin(); } return; }
     if (G.mode !== 'play' || G.DLG.active()) return;
-    tempo(enc); const c0 = enc.cd; if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震 */
+    tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震；r3.581.0：普攻／近身／爆發 */
     if (enc.ck !== 1 && enc.cd > c0 + 1 && enc.cd < S(60)) enc.cd = Math.round(enc.cd * enc.ck);   // r3.38.0：出招間隔放慢
     // 長兄破鎌：暈眩中累積傷害達最大血量 18%
     for (const e of enc.units) if (e.actor === 'kama1' && !e.broken && e.brk >= e.hpMax * 0.18) { e.broken = 1; fx(e, 'kama_sickle_break', e.x - e.face * 30, chestY(e) + 30); G.UI.toast('長兄的大鎌碎了！'); G.SC.shake = 6; }
@@ -345,13 +346,25 @@
           else if (G.PARTY && G.PARTY.list.includes(o)) { G.PARTY.hurt(o, e.atk * 0.4, e.x, e); o.kbv = { x: (Math.sign(o.x - e.x) || 1) * HH() * 0.5, y: 0 }; } }
         e._vulnT = G.t + S(1); }
       return m.t > S(0.6) + S(1.0); } };
-  const BIGK = /ult|hyakki|burst|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
+  const BIGK = /ult|hyakki|burst|__burst|yako|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
   function quakeStep(enc) { if (!enc || enc.done || !enc.qh) return; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
     if (enc.qcd > 0 || enc.qh.length < qN(enc) || qType(enc) === null || (enc.D && enc.D.noQuake)) return;
     const L = alive(enc).filter(e => !e.ally); if (!L.length) return; const e = L.sort((a, b) => Math.hypot(a.x - HR.x, a.y - HR.y) - Math.hypot(b.x - HR.x, b.y - HR.y))[0];
     if (e.inv > 0 || e.open > 0 || e.stun > 0 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;
     if (e.mv) end(e); enc.qh.length = 0; enc.qcd = S(10); begin(e, '__quake'); }
   B.quakeStep = quakeStep;
+  const kOf = (e, k) => { const o = e.D.kit && e.D.kit[k]; return typeof o === 'function' ? o(e) : o; };
+  const after = (e, t) => { if (e.enc) e.enc.cd = S(t); };
+  MV.__melee = { go() {}, step(e, m) { const o = kOf(e, 'melee'); if (!o || !B.kit.melee(e, m, o)) return !o; after(e, rnd(0.3, 0.5)); return true; } };
+  MV.__close = { go() {}, step(e, m) { const o = kOf(e, 'close'); if (!o) return true; B.kit.close(e, m, Object.assign({ then: '__melee' }, o)); return false; } };
+  /* 爆發：依序跑頭目自己的招（每招整體加速 ×1.33），招與招之間 0.3 秒；節奏型 '__pause' 停 0.6 秒；結束破綻 1.8 秒 */
+  MV.__burst = { go(e, m) { const b = e.D.kit.burst; m.q = (typeof b.seq === 'function' ? b.seq(e) : b.seq).slice(); m.sub = null; m.gap = 0; B.kit.burstCue(e, b.name); },
+    step(e, m) { if (m.gap > 0) { m.gap--; if (e.an !== 'idle' && clip(e, 'idle')) play(e, 'idle', true); return false; }
+      if (!m.sub) { const k = m.q.shift(); if (!k) { B.kit.breach(e, 1.8); after(e, 1.8); return true; } if (k === '__pause') { m.gap = S(0.6); return false; } const mv = mvOf(e, k); if (!mv) return false;
+        m.sub = { k, t: 0 }; m.subMv = mv; e.face = sgn(H.x - e.x); try { mv.go(e, m.sub); } catch (x) { m.sub = null; } return false; }
+      let done = false; for (let i = 0; i < (m.t % 3 === 0 ? 2 : 1) && !done; i++) { m.sub.t++; try { done = m.subMv.step(e, m.sub); } catch (x) { done = true; } }
+      if (done) { if (m.subMv.stop) try { m.subMv.stop(e, m.sub); } catch (x) {} m.sub = null; m.gap = S(0.3); } return false; },
+    stop(e, m) { if (m.sub && m.subMv && m.subMv.stop) try { m.subMv.stop(e, m.sub); } catch (x) {} } };
   /* r3.580.0：頭目共用招式工具（普攻、近身技）。o.an＝動作、o.off／o.r＝前方距離／半徑（身高倍）、o.part＝刀光零件、o.P＝色、o.m＝倍率 */
   const jabN = () => { const d = dI(); return d <= 0 ? 1 : d <= 2 ? 2 : 3; };
   B.kit = { jabN,
@@ -377,6 +390,15 @@
     /* 爆發開場：身上紅光＋字幕 */
     /* 破綻：sec 秒內不出招、受傷 ×1.2、頭上「破綻！」 */
     breach(e, sec) { e._vulnT = G.t + S(sec); if (e.enc) e.enc.cd = Math.max(e.enc.cd || 0, S(sec)); },
+    /* r3.581.0：通用（D.kit 設定）：在頭目「下一格就要選招」時先插入 普攻／近身技／爆發；其餘交回各頭目的 director。
+     * D.kit = { melee: o 或 e=>o, close: o 或 e=>o, burst: { name, type, seq: [招名…] 或 e=>[…] } }；'__pause'＝停 0.6 秒（節奏型） */
+    pre(enc) { const D = enc.D && enc.D.kit; if (!D || enc.done) return; const e = enc.units.find(u => u.st !== 'dead' && !u.ally && !u.clone); if (!e || e.mv || e.st === 'hurt' || e.inv > 0 || e.hide || e._vulnT > G.t) return;
+      if (enc.cd !== 1) return; const v = enc.v || (enc.v = {}), c = v._kc || (v._kc = { burst: S(8), close: 0 }); for (const k in c) if (c[k] > 0) c[k] -= 0;   /* 冷卻用時間戳 */
+      const now = enc.t, dist = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), hi = dI() >= 3, ok = k => !(c[k] > now);
+      let k = null; if (D.burst && ok('burst') && dist < HH() * 4.5 && now > S(8) && (!D.burst.when || D.burst.when(e))) { k = '__burst'; c.burst = now + S(hi ? 14 : 21); }
+      else if (D.close && ok('close') && dist > HH() * 3.4) { k = '__close'; c.close = now + S(4.5); }
+      else if (D.melee && dist < HH() * 2.1 && Math.random() < 0.55) k = '__melee';
+      if (!k) return; begin(e, k); enc.cd = S(99); },
     burstCue(e, name) { e.flash = 10; const t = T5(); if (t) t.star(e.x, chestY(e), HH() * e.size * 1.2, ['#ff4a3a', '#ffd0c8', '#2a0806'], 320); if (name) G.UI.toast(name); } };
   /* 計數：主角或夥伴在頭目身邊打中頭目；破綻中受傷 ×1.2 */
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {

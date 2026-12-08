@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 39_boss_ibaraki.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.581.0  (2026-12-09)　普攻鬼爪、跳撲近身、爆發節奏型；門上落擊加新版地裂
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第五章章中頭目「茨木童子」（雙井水橋 W_R05_03，鬼王戰前一張），P3 原圖（面向右）。
@@ -49,7 +50,7 @@
       step(e, m) { const v = e.enc.v;
         if (m.ph === 0 && m.t === S(0.45)) { m.ph = 1; e.hide = 1; m.t0 = m.t; }
         if (m.ph === 1 && m.t - m.t0 === S(0.4)) { const p = SC.snap(H.x, H.y, 'walk', 120) || [H.x, H.y]; m.x = p[0]; m.y = p[1]; circle(m.x, m.y, HH() * 1.4, S(0.8), '230,90,60'); v.drop = { x: m.x, y: m.y }; }
-        if (m.ph === 1 && m.t - m.t0 === S(1.2)) { m.ph = 2; e.hide = 0; v.drop = null; e.x = m.x; e.y = m.y; toward(e); play(e, 'slam'); fx(e, N + '_impact', e.x, e.y, { s: HH() * 2 / 45 }); fx(e, N + '_shock_wave', e.x, e.y, { s: HH() * 3 / 95 }); SC.shake = 6;
+        if (m.ph === 1 && m.t - m.t0 === S(1.2)) { m.ph = 2; e.hide = 0; v.drop = null; e.x = m.x; e.y = m.y; toward(e); play(e, 'slam'); fx(e, N + '_impact', e.x, e.y, { s: HH() * 2 / 45 }); if (B.crack) B.crack(e.x, e.y, 2.4);   /* r3.581.0 */ fx(e, N + '_shock_wave', e.x, e.y, { s: HH() * 3 / 95 }); SC.shake = 6;
           if (near(e.x, e.y, HH() * 1.4)) hit(e, 1.3); m.t0 = m.t; }
         return m.ph === 2 && m.t - m.t0 > S(0.8); },
       stop(e) { e.hide = 0; e.enc.v.drop = null; } },
@@ -157,7 +158,8 @@
     if (v.dis) { const q = 1 - v.dis.t / v.dis.life; G.txt('老婦之計 ' + Math.ceil(q * 6), H.x, H.y - HH() * 1.5, 12, '#ffd76a', 'center'); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
-  B.reg('ibaraki', { name: '茨木童子', pid: 'ibaraki', sub: '羅城門之鬼', unit: 'b_ibaraki', hpK: 9, atkK: 1.4, nat: 1, dir: 'right3q', brk: 'arm_missing', map: ['W_R05_03'],
+  B.reg('ibaraki', { kit: { melee: { an: 'claw', off: 1.0, r: 1.6, part: 'CL1', w: 2.0, P: ['#e2452a', '#ffd0a0', '#2a0a04'], m: 1.0 }, close: { an: 'jump', jump: 1, at: 0.3, max: 3.6 }, burst: { name: '茨木童子　鬼爪連擊！', seq: ['claw', 'claw', '__pause', 'slam'] } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '茨木童子', pid: 'ibaraki', sub: '羅城門之鬼', unit: 'b_ibaraki', hpK: 9, atkK: 1.4, nat: 1, dir: 'right3q', brk: 'arm_missing', map: ['W_R05_03'],
     actors: [{ id: N, name: '茨木童子', pid: 'ibaraki', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.arm || e.fake) { if (e.st === 'hurt') e.st = 'walk'; return true; } return false; },
     init(enc) { const e = R(enc);

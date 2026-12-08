@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 27_boss_kappa.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.581.0  (2026-12-09)　普攻張手推擠、甲殼滑行近身、爆發連射水砲
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
@@ -165,7 +166,8 @@
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center');
   }
 
-  B.reg('kappa', { name: '河童大將', pid: 'kappa_general', sub: '河灣小徑之主', unit: 'b_kappa', foes: ['aokappa', 'akakappa'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'dish_broken', map: ['W_R02_06'],
+  B.reg('kappa', { kit: { melee: { an: 'push', off: 1.0, r: 1.6, part: 'SL2', w: 2.2, P: ['#3f9be0', '#d8f2ff', '#1b384a'], m: 0.9 }, close: { an: 'roll', at: 0.3, max: 3.6, trail: 'water_drop' }, burst: { name: '河童大將　連射水砲！', seq: ['spit', 'spit', 'spit'] } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '河童大將', pid: 'kappa_general', sub: '河灣小徑之主', unit: 'b_kappa', foes: ['aokappa', 'akakappa'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'dish_broken', map: ['W_R02_06'],
     actors: [{ id: N, name: '河童大將', pid: 'kappa_general', size: 1.6, moves: [] }], mv: MV, director, drawUnder, drawOver,
     finish(enc) { for (const k of enc.v.minions) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } enc.v.water = null; enc.v.ring = null; },
     init(enc) { const e = enc.units[0]; e.dish = e.hpMax * 0.1; enc.v = { ph: 1, cd: {}, jets: [], cols: [], minions: [], water: null, aura: null, ring: null, t: 0, midY: e.y }; enc.cd = S(1.2); },

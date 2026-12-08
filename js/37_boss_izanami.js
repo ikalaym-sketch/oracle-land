@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 37_boss_izanami.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.581.0  (2026-12-09)　普攻冷手抓、近身、爆發黃泉包圍；八雷神改新版雷電
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.205.0  (2026-11-28)　r3.205.0：修正伊邪那美身體動畫每格的左右對位（不再抖）
  * 舊版    : r3.10.0  (2026-11-13)
@@ -23,7 +24,7 @@
   const near = (x, y, r) => Math.hypot(H.x - x, (H.y - y) * 1.6) < r;
   const looking = e => H.face === (sgn(e.x - H.x) || H.face);             // 主角正面向女神
   const inPeach = v => v.peaches.some(p => near(p.lx, p.ly, p.r));
-  const bolt = (e, x, y) => fx(e, N + '_thunder', x, y - HH() * 1.1, { s: HH() * 2.4 / 256 });
+  const bolt = (e, x, y) => { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.on && EL.KIND && EL.T && EL.T.ep('P1_1') && EL.KIND.strike(null, {}, EL.PAL.thunder, x, y, HH() * G.SC.depth(y), 0, y, 0.7) !== false) return null; return fx(e, N + '_thunder', x, y - HH() * 1.1, { s: HH() * 2.4 / 256 }); };   /* r3.581.0：新版雷電零件 */
   const MV = {
     /* 八雷神：預兆 0.8s（8 個落點圈，往主角方向排）→ 每 0.12s 落一道雷；整招最多中一次 */
     thunder: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'thunder'); const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.p = [];
@@ -124,7 +125,8 @@
     if (v.cursed > 0 && G.t % 30 < 18) G.txt('詛', H.x + 14, H.y - HH() * 1.3, 11, '#d070e0', 'center');
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('izanami', { name: '伊邪那美', pid: 'izanami', sub: '黃泉津大神', unit: 'b_izanami', foes: ['shikome', 'yomigun'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R11_05'],
+  B.reg('izanami', { kit: { melee: { an: 'curse', off: 0.9, r: 1.5, part: 'P2_3', w: 1.4, P: ['#35b4ff', '#e4f8ff', '#14303e'], m: 0.8 }, close: { an: 'glide', at: 0.35, max: 3.4 }, burst: { name: '伊邪那美　黃泉包圍！', seq: ['wisps', 'thunder'] } },   /* r3.581.0：普攻／近身／爆發 */
+    name: '伊邪那美', pid: 'izanami', sub: '黃泉津大神', unit: 'b_izanami', foes: ['shikome', 'yomigun'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R11_05'],
     actors: [{ id: N, name: '伊邪那美', pid: 'izanami', size: 1.3, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); const v = enc.v = { ph: 1, cd: { lament: S(4) }, peaches: [], mists: [], shots: [], kids: [], army: [], rows: null, gaze: 0, light: 0, cursed: 0, wOut: 0, wPause: 0, waves: 0, t: 0 };
       const cx = e.x - HH() * 1.6, cy = e.y;
