@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * Version : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
+ * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.529.0  (2026-12-06)　薙刀重整：移除四特技；奧義大颶風改龍捲追敵強力吸入、消失時隨機擊飛；嵐（迴旋吸怪→高挑→落地裂地炸開）、千鳥、燕舞（Lv10 挑起）、旋風薙（迴旋兩圈擊飛→追上重劈）；12 招重做＋Lv3/Lv5＋說明；打刀千本櫻追蹤花瓣畫出來
  * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
@@ -443,6 +444,16 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     const atF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e ? e.at : 8; }, dmF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e && e.damage ? e.damage / 16 : 1; };
     function rShot(c, kind, o, si, dz, sub) { const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
       if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
+    /* r3.534：任意位置的鐵砲槍口效果／子彈（奧義幻影、鐵砲兵、大砲共用，與主角普攻同一套） */
+    function gFire(x, y, f, si) { if (!ready()) return; const U = uAt(y), el = curEl(), X = dx => x + f * dx * U;
+      RS('tp_A2', X(30), y - 4 * U, U, f, el, { life: si === 2 ? 900 : 600, s: si === 2 ? 0.42 : 0.26, grow: 0.7, rise: 18, mode: 'source-over', col: '#5a5550', a: 0.55, fi: 0.15 });
+      RS('tp_A3', X(34), y, U, f, el, { life: 160, s: si === 2 ? 0.36 : 0.22, sx0: 0.5, sx1: 1.25, ax: 0.65, col: '#ffffff', a: 0.8 });
+      if (si === 2) { RS('tp_D1', X(10), y, U, f, el, { life: 110, s: 0.24, col: '#ffffff', a: 0.75, fi: 0.01 }); RS('tp_D1', X(10), y, U, f, el, { life: 150, s: 0.4, col: glowC(el), a: 0.5, fi: 0.01 }); }
+      else { RS('tp_B1', X(6), y, U, f, el, { life: 60, s: 0.32, col: '#ffffff', a: 1, fi: 0.01 }); RS('tp_B1', X(6), y, U, f, el, { life: 90, s: 0.5, col: glowC(el), a: 0.6, fi: 0.01 }); } }
+    function gShot(x, y, z, f, si, o) { const k = KY(y) * 0.9, sp = (o.spd || 0.8) * k;
+      const dr = o.dir, p = G.VX.shot({ k: 'bullet', x, y, z, vx: dr ? dr[0] * sp : f * sp, vy: dr ? dr[1] * sp * 0.6 : 0, range: (o.range || 9) * k, pierce: o.pierce || 1, col: '255,230,190', trail: 0,
+        onHit: (e, p2) => { if (o.onHit && o.onHit(e, p2) === false) return; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { } } } });
+      if (p && ready()) { p.sxr = { rng: 'teppo', si, el: curEl(), x0: x, U: uAt(y), f }; p.k = 'sx'; ensureDrv(); } return p; }
     const RT = {
       yumi: [
         { run(c, t) { const f = atF(c); if (t === Math.max(1, f - 9)) rCharge(c.a); if (t === f) { rFireFx(c.a, []); rShot(c, 'arrow', { m: dmF(c), spd: 0.45, range: 9, lv: 'mid' }, 0); } } },
@@ -638,7 +649,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); if (fl) ctx.scale(-1, 1);
       for (const [col, mode, al, sc] of L) { const t = tint(im, img, col); ctx.globalCompositeOperation = mode; ctx.globalAlpha = al * a; ctx.drawImage(t, -w * sc / 2, -h * sc / 2, w * sc, h * sc); }
       ctx.restore(); }
-    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    G.SLASHFX = { gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

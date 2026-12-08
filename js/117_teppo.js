@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
+ * Version : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
+ * 舊版    : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
  * 舊版    : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
  * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：火龍放射的龍改成手繪火蛇
@@ -108,7 +109,8 @@
   /* ---------- 爆炸：素材火球 fx_blast＋地裂 fx_crack_glow＋煙 fx_smoke＋碎石 fx_debris；柔光與火星補色；m 有值才判定 ---------- */
   function boom(c, x, y, R, m, lv, o) { o = o || {};
     if (!o.spark && G.SFX) G.SFX.play('boom', { x, g: lv === 'hiden' ? 1.2 : lv === 'heavy' || !lv ? 1 : 0.6, gap: 0.08 });   /* r3.335.0 落地爆炸聲 */
-    if (o.spark) hitSpark(x, y, o.z || 0.5, o.f || H.face, 1);   /* 子彈命中：只有火花，不炸火球（判定照舊） */
+    if (o.ne && G.NDFX && !o.spark) { const N = G.NDFX, k = K(y), sc = Math.min(2.2, R * 0.7); N.split(x, y, k, sc); N.chips(x, y, k, sc); N.dust(x, y, k, sc * 1.3); VX.s2('fx_smoke', { x, y, z: 0.2 * k, k: R * 0.7, life: 60, a: 0.8 }); E(() => KF().rocks && KF().rocks(x, y, 12, R * 0.8)); SC.shake = Math.max(SC.shake || 0, Math.min(14, 2 + R * 3)); }   /* r3.534：秘傳無屬性爆裂（碎石、裂地、煙，無火球） */
+    else if (o.spark) hitSpark(x, y, o.z || 0.5, o.f || H.face, 1);   /* 子彈命中：只有火花，不炸火球（判定照舊） */
     else { VX.s2('fx_blast', { x, y, k: lv === 'hiden' ? Math.min(2.6, R * 0.85) : Math.min(1.5, R * 0.62), life: lv === 'hiden' ? 36 : 30 }); VX.s2('fx_smoke', { x: x + rnd(-0.2, 0.2) * K(y), y, z: 0.2 * K(y), k: R * 0.6, life: 54, a: 0.7 }); E(() => { scorch(x, y, R * 0.55, R >= 1.4 ? 260 : 150); KF().light(x, y, R * 1.3, 20, 0.5, 0.5); KF().embers(x, y, 0.3, 3 + Math.round(R * 3), { sp: 0.9 + R * 0.3 }); });   /* 爆炸用手繪素材（比原本小一點，不蓋住妖怪），地面留焦痕 */
       if (R >= 1.4) { VX.s2(R >= 2 ? 'fx_crack_glow_l' : 'fx_crack_glow_m', { x, y, k: R * 0.8, sy: 0.55, l: 'g', life: 60 }); VX.s2('fx_debris', { x, y, k: 0.5 + R * 0.2, life: 30 }); E(() => KF().rocks && KF().rocks(x, y, 8, R * 0.7)); }
       SC.shake = Math.max(SC.shake || 0, Math.min(12, 2 + R * 3)); }
@@ -140,12 +142,13 @@
     VX.custom((q, ctx) => { const k = K(y), a = Math.min(1, q.t / 5, (q.life - q.t) / 10); st.rec *= 0.82; if (!VX.draw2(ctx, 'war_cannon', 0, x - f * st.rec * s * k, y, 1.05 * s, { a, flip: f < 0 })) drawCannon(ctx, x, y, k, f, st.rec * s, a, s); }, life, 'o');   // 合戰大筒素材
     o.shots.forEach((sh, i) => c.later(o.first + i * o.gap, () => { const k = K(y), mx = x + f * 0.66 * s * k, my = y - 0.4 * s * k; st.rec = 0.16; G.SFX && G.SFX.play('cannon', { x: mx, g: s > 1 ? 1.15 : 1, gap: 0.05 });
       if (!VX.muzzle2 || VX.muzzle2(mx, y, 0.4 * s, f, true, -0.12) === false) E(() => KF().glint(mx, y, (y - my) / k, 0.5 * s, 10)); VX.s2('fx_smoke', { x: mx + f * 0.3 * k, y, z: 0.35 * s * k, k: 0.8 * s, life: 44, a: 0.8 }); SC.shake = Math.max(SC.shake || 0, 4 * s);
-      shell(c, mx, my, sh.tx, sh.ty, 12 + Math.round(Math.abs(sh.tx - mx) / k), () => boom(c, sh.tx, sh.ty, sh.R, sh.m, sh.lv || 'heavy', { kb: 1.2 })); })); }
+      shell(c, mx, my, sh.tx, sh.ty, 12 + Math.round(Math.abs(sh.tx - mx) / k), () => boom(c, sh.tx, sh.ty, sh.R, sh.m, sh.lv || 'heavy', { kb: 1.2, ne: sh.ne })); })); }
   /* 砲彈：拋物線飛向落點，後拖火光 */
   function shell(c, x0, y0, tx, ty, T, on) { VX.custom((q, ctx) => { const u = Math.min(1, q.t / T), k = K(ty), x = x0 + (tx - x0) * u, yl = y0 + (ty - y0) * u - Math.sin(u * Math.PI) * 1.3 * k, C = P(); if (u >= 1) return; ctx.save(); ctx.globalCompositeOperation = 'screen';
       for (let i = 1; i <= 5; i++) { const v = Math.max(0, u - i * 0.03), px = x0 + (tx - x0) * v, py = y0 + (ty - y0) * v - Math.sin(v * Math.PI) * 1.3 * k; KF().spr(ctx, C.T.gm, px, py, k * (0.28 - i * 0.04), k * (0.28 - i * 0.04), 0.55 - i * 0.09); }
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.arc(x, yl, 0.075 * k, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,200,120,.6)'; ctx.beginPath(); ctx.arc(x - 0.02 * k, yl - 0.02 * k, 0.025 * k, 0, TAU); ctx.fill(); ctx.restore(); }, T + 1, 'o');
     c.later(T, on); }
+  G.TPFX = { boom: (x, y, R, lv, o) => boom(null, x, y, R, 0, lv, o), shell: (x0, y0, tx, ty, T, on) => shell({ later: (n, f) => G.TPFX.later(n, f) }, x0, y0, tx, ty, T, on), drawCannon, later: (n, f) => setTimeout(f, n * 16.7) };   /* r3.534：給 311 常駐大砲／鐵砲足輕用 */
   /* ---------- 焙烙：拋物線丟出、落地爆炸 ---------- */
   function lob(c, tx, ty, T, R, m, burn) { const mz = W.muzzle && W.muzzle(), x0 = mz ? mz[0] : c.x + c.f * 0.5 * c.hh, y0 = mz ? mz[1] : c.y - 0.6 * c.hh;
     VX.custom((q, ctx) => { const u = Math.min(1, q.t / T), k = K(ty), x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u - Math.sin(u * Math.PI) * 1.4 * k; if (u >= 1) return; if (!VX.draw2(ctx, 'fx_bomb', Math.floor(q.t / 3) % 3, x, y + 0.1 * k, 0.55, { rot: u * 6 })) { ctx.fillStyle = '#2a2420'; ctx.beginPath(); ctx.arc(x, y, 0.08 * k, 0, TAU); ctx.fill(); } }, T + 1, 'o');   // 焙烙玉素材
@@ -208,8 +211,8 @@
       if (t === r3) { flame(c, 60, 4.2, 0.36, 0.35); c.a.T = Math.max(c.a.T, r3 + 66); } } },
     t_sandan: { n: '國崩', f(c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh;
       if (t === r1 || t === r2) pierceShot(c, { m: 0.6 });
-      if (t === r3) { const [tx, ty] = ahead(c, 5); cannon(c, { x: c.x - c.f * 1.1 * k, y: c.y + 0.2 * k, f: c.f, s: 1.6, first: 12, gap: 0, shots: [{ tx, ty, R: 3.0, m: 3.0, lv: 'hiden' }] });
-        c.later(12 + 14 + Math.round(Math.abs(tx - c.x) / k), () => { burnZone(c, tx, ty, 2.0, 180, 0.2); E(() => KF().sweepDust(tx, ty, 1, 2.6, 0, TAU, 10, 1.4)); }); c.a.T = Math.max(c.a.T, r3 + 50); } } },
+      if (t === r3) { const [tx, ty] = ahead(c, 5); cannon(c, { x: c.x - c.f * 1.1 * k, y: c.y + 0.2 * k, f: c.f, s: 1.6, first: 12, gap: 0, shots: [{ tx, ty, R: 3.0, m: 3.0, lv: 'hiden', ne: 1 }] });
+        c.later(12 + 14 + Math.round(Math.abs(tx - c.x) / k), () => { VX.custom(() => {}, 180, 'g', { step: (o, tt) => { if (tt % 15 === 8) hitT(c, { shape: 'circle', x: tx, y: ty, r: 2.0, m: 0.2, lv: 'light', kind: 'blunt', kb: 0 }); } }); E(() => KF().sweepDust(tx, ty, 1, 2.6, 0, TAU, 10, 1.4)); }); c.a.T = Math.max(c.a.T, r3 + 50); } } },
     t_namari: { n: '鉛雨', f(c, t, C) { const [r1, r2, r3] = C.rel;
       if (t === r1) E(() => KF().embers(c.x + c.f * 0.5 * c.hh, c.y, 0.6, 4)); if (t === r2) pellets(c, 9, 1.4, { m: 0.3, range: 3.2 });
       if (t === r3) { c.muzzle(true, -1.2); for (let i = 0; i < 5; i++) c.later(i, () => E(() => KF().qi({ x: c.x + c.f * (0.7 + i * 0.08) * c.hh, y: c.y, z: 1.6 + i * 0.2, ang: -1.45 + rnd(-0.08, 0.08), len: 1.4, w: 0.05, dur: 2, life: 8, motes: 1 }))); smoke(c.x, c.y, 4, 0.25, 0.5); const [px, py] = ahead(c, 3.5); c.later(10, () => leadRain(c, px, py, 2.6, 90, 0.3)); c.a.T = Math.max(c.a.T, r3 + 30); } } },
@@ -235,8 +238,8 @@
           if (i === N) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8 * al; ctx.drawImage(tex(FY), hx - sz * 0.6, hy - sz * 0.6, sz * 1.2, sz * 1.2); ctx.globalAlpha = al; ctx.drawImage(tex(FW), hx + f * sz * 0.1 - sz * 0.22, hy - sz * 0.25, sz * 0.44, sz * 0.44); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } } },
       (q, tt) => { if (tt % 3 === 0) KF().embers(H.x + f * rnd(0.8, L) * K(H.y), H.y, 0.5, 1, { sp: 0.7, life: 26 }); })); }
   /* 蕈狀煙：爆心上方一根煙柱＋頂端翻滾的火與煙 */
-  function mushroom(x, y, R, life) { const Bc = []; for (let i = 0; i < 9; i++) Bc.push([rnd(-1, 1), rnd(-0.4, 0.4), rnd(0.5, 0.9), rnd(0, 6)]);
-    E(() => KF().add(life, 'o', (ctx, u) => { const k = K(y), q = u / life, up = eo3(Math.min(1, u / 26)) * R * k * 1.5, al = q < 0.55 ? Math.min(1, u / 5) : Math.max(0, 1 - (q - 0.55) / 0.45), hot = Math.max(0, 1 - u / 30);
+  function mushroom(x, y, R, life, noHot) { const Bc = []; for (let i = 0; i < 9; i++) Bc.push([rnd(-1, 1), rnd(-0.4, 0.4), rnd(0.5, 0.9), rnd(0, 6)]);
+    E(() => KF().add(life, 'o', (ctx, u) => { const k = K(y), q = u / life, up = eo3(Math.min(1, u / 26)) * R * k * 1.5, al = q < 0.55 ? Math.min(1, u / 5) : Math.max(0, 1 - (q - 0.55) / 0.45), hot = noHot ? 0 : Math.max(0, 1 - u / 30);
         for (let i = 0; i < 6; i++) { const v = i / 5; blob(ctx, x + Math.sin(u * 0.08 + i) * 0.06 * k, y - up * v, R * k * (0.34 - 0.1 * v), '70,60,54', 0.8 * al, 0.7); }   /* 煙柱 */
         for (const b of Bc) { const bx = x + b[0] * R * k * 0.5 * (0.6 + 0.4 * q), by = y - up + b[1] * R * k * 0.3 - Math.sin(u * 0.1 + b[3]) * 0.04 * k, r = R * k * 0.36 * b[2] * (0.8 + 0.5 * q); blob(ctx, bx, by, r * 1.25, '66,56,50', 0.85 * al, 0.7); if (hot > 0) { ctx.globalCompositeOperation = 'lighter'; blob(ctx, bx, by + r * 0.2, r * 0.9, FR, 0.8 * hot * al, 0.5); blob(ctx, bx, by + r * 0.25, r * 0.6, FO, 0.8 * hot * al, 0.5); blob(ctx, bx, by + r * 0.3, r * 0.3, FY, 0.7 * hot * al, 0.5); ctx.globalCompositeOperation = 'source-over'; } } })); }
   /* 天上的火點（朝天齊射後亮起） */
@@ -284,6 +287,30 @@
     if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 60); shot(c, c.x + c.f * 2.8 * k, c.y, 0.9, 2.1, 90); shk(6);
       [-0.38, 0, 0.38].forEach((a, i) => { const x0 = c.x + c.f * 0.5 * k, y0 = c.y, f = c.f; for (let j = 1; j <= 9; j += 2) c.later(i * 3 + j * 3, () => { const d = 4.5 * k * j / 9.4, x = x0 + f * Math.cos(a) * d, y = y0 + Math.sin(a) * d * 0.5; fireField(x, y, 0.34, 110 - j * 3); E(() => KF().add(10, 'o', (ctx, u) => { const kk = K(y); tongue(ctx, x, y - 0.1 * kk, 0.7 * kk, 0.2 * kk, j * 1.3 + i, 1 - u / 10); })); });   /* 火輪與火路 */
         c.later(i * 3 + 28, () => { hstop(i === 2 ? 8 : 4); shk(i === 2 ? 15 : 10); if (i === 2) VX.flash && VX.flash(2); }); }); } };
+  /* ==================== r3.534：秘傳改無屬性（火龍放射→破陣連轟、雷神筒→貫天筒；國崩去掉火柱；槍口／子彈與主角普攻同一套） ==================== */
+  { const SF = () => G.SLASHFX && G.SLASHFX.ready() ? G.SLASHFX : null;
+    const gun = (c, si, o) => { const sf = SF(), p = muzP(c), k = K(c.y); if (!sf) return bullet(c, o); sf.gFire(p[0], c.y - p[2] * k, c.f, si); return sf.gShot(p[0], c.y, p[2] * k, c.f, si, { spd: o.spd || 0.9, range: o.range || 9, pierce: o.pierce || 1, onHit: e => { G.damageOni(e, (o.m || 0.5) * c.mul, si === 2, false); if (o.kb) e.kb = c.f * o.kb * c.hh / 6 / (e.ratio || 1); mk(c); } }); };
+    const hitNE = (e, sc) => { const G2 = G.NDFX, k = K(e.y); if (G2) { G2.split(e.x, e.y, k, sc); G2.chips(e.x, e.y, k, sc * 0.8); G2.dust(e.x, e.y, k, sc); } };
+    HT.t_karyu.n = '破陣連轟';
+    HT.t_karyu.f = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, m = c.a.mvx;
+      if (cinit(c, c.a.T + 90, 0.9)) shot(c, c.x + c.f * 1.6 * k, c.y, 0.7, 1.3, r3);
+      if (t === r1) pierceShot(c, { m: 0.5 }); if (t === r2) pellets(c, 9, 1.4, { m: 0.3, range: 3.2 });
+      if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 66); shot(c, c.x + c.f * 2.6 * k, c.y, 0.9, 1.7, 70); hstop(3); shk(6); m.kq = new Set(); }
+      if (t >= r3 && t < r3 + 60 && (t - r3) % 3 === 0) { const i = (t - r3) / 3; gun(c, i % 5 === 4 ? 2 : 1, { m: 0.36, spd: 1.0, range: 6, kb: 0.15 }); c.move(-0.015, 0); if (i % 2 === 0) shk(3);   /* 連轟：每 3 格一發，每 5 發一記重彈 */
+        if (i % 4 === 0) hitT(c, { shape: 'sector', r: 4.2, arc: 0.85, m: 0.25, lv: 'light', kind: 'shot', kb: 0.15 }).forEach(e => { if (!m.kq.has(e) && m.kq.size < 6) { m.kq.add(e); hitNE(e, 0.7); } }); }
+      if (t === r3 + 60) { gun(c, 2, { m: 1.2, spd: 1.1, range: 9, pierce: 9, kb: 1.2 }); const sf = SF(), p = muzP(c); if (sf) sf.stab('ng_C1', p[0], c.y - p[2] * K(c.y), c.f, 6 * K(c.y), 0, { big: 1.4, life: 420 }); shk(10); hstop(5); } };
+    HT.t_raitou.n = '貫天筒';
+    HT.t_raitou.f = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh;
+      if (cinit(c, c.a.T + 60, 0.92)) shot(c, c.x + c.f * 0.5 * k, c.y, 0.7, 1.12, r3 - 4);
+      if (t > r1 && t < r3 && t % 6 === 0) { const sf = SF(), p = muzP(c); if (sf) sf.RS('tp_A1', p[0] - c.f * 40 * sf.uAt(c.y), c.y - p[2] * K(c.y), { f: c.f, life: 120, s: 0.22, col: '#fff0c8', a: 0.9 }); if (t % 12 === 0) shk(2); }   /* 火門蓄壓 */
+      if (t === r3 - 4) shot(c, c.x + c.f * 4.2 * k, c.y, 0.8, 2.0, 60);
+      if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 40); hstop(7); shk(14); const sf = SF(), p = muzP(c), y0 = c.y - p[2] * K(c.y);
+        if (sf) { sf.gFire(p[0], y0, c.f, 2); sf.stab('ng_C1', p[0], y0, c.f, 9 * K(c.y), 0, { big: 2.2, life: 520 }); }   /* 一道貫穿整個畫面的巨彈氣 */
+        const hs = hitT(c, { shape: 'line', len: 8, w: 0.55, m: 2.0, lv: 'hiden', kind: 'shot' });
+        hs.slice(0, 6).forEach((e, i) => c.later(6 + i * 3, () => { if (e.st === 'dead') return; hitNE(e, 1.1); shk(5);   /* 中彈者腳下炸裂，再震出餘波打附近敵人 */
+          G.E.filter(q => q !== e && q.st !== 'dead' && q.hp > 0 && Math.hypot(q.x - e.x, (q.y - e.y) * 1.6) < 2.2 * c.hh).slice(0, 3).forEach(q => { G.damageOni(q, 0.8 * c.mul, false, false); VX.impact(q, 'mid', 'shot'); mk(c); }); })); } };
+    const mu0 = mushroom; mushroom = function (x, y, R, life) { return mu0(x, y, R, life, 1); };   /* 國崩：蕈狀煙只留煙，不再有火柱 */
+  }
   /* ==================== 身法：子彈命中小爆、散彈多 2 顆 ==================== */
   /* r3.193.0：身法逐招區分（判定、傷害不動，只加表現）＋偏強的招式收招多幾格 */
   const SLOW = { retreat_shot: 3, point_shot: 3, aim_shift: 3, pressure_shot: 4, close_scatter: 4, denial_fire: 6, steady_rifle: 6, rifle_retreat: 6 };
@@ -317,7 +344,7 @@
   /* ---------- 掛上（92 會重建定義：每格對照，必要時補回） ---------- */
   const WRH = {};
   function patch() { const D = MV2.D.teppo, U = MV2.U.teppo, HD = MV2.HD && MV2.HD.teppo; if (!U) return;
-    for (const k in DU) { const d = U[k], s = DU[k]; if (!d) continue; if (s.run && d.run !== s.run) d.run = s.run; if (s.counter && d.counter !== s.counter) d.counter = s.counter; if (d.n !== s.n) d.n = s.n; }
+    for (const k in DU) { const d = U[k], s = DU[k]; if (!d || (G.TPRW && G.TPRW.has(k))) continue; if (s.run && d.run !== s.run) d.run = s.run; if (s.counter && d.counter !== s.counter) d.counter = s.counter; if (d.n !== s.n) d.n = s.n; }
     if (D) for (const k in D) { const d = D[k]; if (d && d.run && !d.run.__tp) d.run = mvWrap(d.run, k); if (d && d.counter && !d.counter.__tp) d.counter = mvWrap(d.counter, k + '#c'); }
     if (HD) for (const h of HD) { const s = HT[h.id]; if (!s) continue; if (h.n !== s.n) h.n = s.n; if (h.run === WRH[h.id]) continue; const base = h.run;
       WRH[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) s.f(c, t, C); else base.call(this, c, t); }; }
