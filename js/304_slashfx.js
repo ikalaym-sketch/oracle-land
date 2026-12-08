@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.529.0  (2026-12-06)　薙刀重整：移除四特技；奧義大颶風改龍捲追敵強力吸入、消失時隨機擊飛；嵐（迴旋吸怪→高挑→落地裂地炸開）、千鳥、燕舞（Lv10 挑起）、旋風薙（迴旋兩圈擊飛→追上重劈）；12 招重做＋Lv3/Lv5＋說明；打刀千本櫻追蹤花瓣畫出來
+ * Version : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
+ * 舊版    : r3.529.0  (2026-12-06)　薙刀重整：移除四特技；奧義大颶風改龍捲追敵強力吸入、消失時隨機擊飛；嵐（迴旋吸怪→高挑→落地裂地炸開）、千鳥、燕舞（Lv10 挑起）、旋風薙（迴旋兩圈擊飛→追上重劈）；12 招重做＋Lv3/Lv5＋說明；打刀千本櫻追蹤花瓣畫出來
  * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
@@ -439,7 +440,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     const kp0 = G.KF.pierce; if (kp0) G.KF.pierce = function () { if (isRng() && normAct() && ready()) return; return kp0.apply(this, arguments); };   /* 和弓普攻：舊的金光貫穿改由新命中效果取代 */
     /* 普攻時間軸（85 MV2.N）改寫：照 Gemini——和弓第 2 段三箭（傷害 0.5／0.25／0.25，間隔 4 格），鐵砲第 2 段雙發（各 0.6，間隔 5 格）、第 3 段單發貫穿整排 */
     const atF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e ? e.at : 8; }, dmF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e && e.damage ? e.damage / 16 : 1; };
-    function rShot(c, kind, o, si, dz, sub) { const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2) => { if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
+    function rShot(c, kind, o, si, dz, sub) { const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
       if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
     const RT = {
       yumi: [
@@ -626,7 +627,10 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       if (!o.noFx) stabFx(x0, y, f, L, rot); }
     /* r3.529.0：指定普攻刀光（例：薙刀全周圓舞 ngmai）給技能用 */
     function spawnK(k, x, y, f, heavy) { if (!ready() || !TR[k]) return null; const c0 = cur; FORCE = k; try { return spawn(!!heavy, x, y, f, ''); } finally { FORCE = null; cur = c0; } }
-    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    /* r3.530.0：金戒指分身出手也有普攻刀光（分身沒有走普攻時間軸，原本揮了看不到刀光） */
+    function cloneFx(x, y, f, i) { if (!ready()) return; const w = wid(); if (w === 'yari') { stab('ng_C1', x + f * 0.2 * KY(y), y - 0.55 * KY(y), f, 2.0 * KY(y), 0, { life: 300, noFx: 1 }); return; } if (!WPN[w] || w === 'yumi' || w === 'teppo') return;
+      const c0 = cur; try { spawn((i % 3) === 2, x, y, f, 'normal_' + ((i % 3) + 1)); } finally { cur = c0; } }
+    G.SLASHFX = { ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

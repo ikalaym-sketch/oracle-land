@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/287_ring_clone.js
- * 版本    : r3.476.0  (2026-12-05)　新增：閃爍的金戒指——普攻命中 30% 召喚分身（10 秒、自動普攻）
+ * 版本    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
+ * 舊版    : r3.476.0  (2026-12-05)　新增：閃爍的金戒指——普攻命中 30% 召喚分身（10 秒、自動普攻）
  * 說明    : ・觸發：裝備「閃爍的金戒指」（vp_ring），主角普攻（H.act.kind＝atk）命中時 30% 機率；冷卻 15 秒；場上最多 1 個。
  *           ・分身：持續 10 秒（最後 0.5 秒淡出）。自己找 10 身高內最近的敵人 → 跑過去 → 依目前武器的普攻段數輪流出手；沒敵人就跟在主角身後。
  *             近戰：出手時間 45% 打前方 1.3 身高扇形內的敵人；和弓／火槍：站在 4 身高外放箭／開槍（VX.shot）。傷害＝主角攻擊 50%（每下）。
@@ -33,6 +34,7 @@
     if (ranged()) { const t = c.tg; if (!t || !G.VX || !G.VX.shot) return; const teppo = G.WPN.curId() === 'teppo', z = k * (teppo ? 0.62 : 0.7), dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy) || 1, sp = HH() * S(c.y) * (teppo ? 0.75 : 0.3);
       G.VX.shot({ k: teppo ? 'bullet' : 'arrow', x: c.x + c.face * k * 0.6, y: c.y, z, vx: dx / d * sp, vy: dy / d * sp * 0.6, range: k * 9, pierce: 1, home: teppo ? undefined : t, turn: 0.1, col: teppo ? '255,190,100' : '255,240,200', trail: teppo ? 0 : 4,
         onHit: e => { G.damageOni(e, DMG, false, false, D); if (G.VX.impact) G.VX.impact(e, 'light', teppo ? 'shot' : 'arrow'); } }); return; }
+    try { if (G.SLASHFX && G.SLASHFX.cloneFx) G.SLASHFX.cloneFx(c.x, c.y, c.face, (c.ci || 1) - 1); } catch (x) {}   /* r3.530.0：分身出手畫普攻刀光 */
     let n = 0; for (const e of foes()) { const dx = (e.x - c.x) * c.face, bx = G.bodyX ? G.bodyX(e) : 0; if (dx > -k * 0.3 && dx < k * 1.3 + bx && Math.abs(e.y - c.y) < k * 0.45 + bx * 0.3) { G.damageOni(e, DMG, false, false, D); n++; } }
     if (n && G.VX && G.VX.impact && c.tg && c.tg.hp > 0) G.VX.impact(c.tg, 'light', 'cut'); }
   function walk(c, tx, ty, run) { const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy); if (d < 5) { c.cst = 'idle'; return true; }

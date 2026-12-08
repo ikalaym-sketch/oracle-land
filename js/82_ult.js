@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 82_ult.js
- * Version : r3.88.0  (2026-11-25)　r3.88.0：百連發 Lv5 最後一斉射擊拿掉橫向光束與白閃（保留齊射槍火、震動、直線傷害）
+ * Version : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
+ * 舊版    : r3.88.0  (2026-11-25)　r3.88.0：百連發 Lv5 最後一斉射擊拿掉橫向光束與白閃（保留齊射槍火、震動、直線傷害）
  * 舊版    : r3.37.0  (2026-11-17)　r3.37.0：槍火、光柱、法陣、爆炸改第二代素材；r3.36.0：龍牙改回光龍（84 glowDragon，不填色不描邊、加龍尾／四爪／鱗光），主角只衝 4 身高、龍自己飛；百連發改鐵砲隊幻影輪流齊射；天穹萬矢改素材箭＋光法陣，Lv5 每箭光柱
  * 舊版    : r3.35.0、r3.34.0
  * 變更    : r3.34.0 新增。奧義重做（規格 VFX_SPEC v2.1 第一節品質標準）：槍「龍牙」、鐵砲「百連發」、和弓「天穹萬矢」。
@@ -48,7 +49,7 @@
       if (t === 6) { c.muzzle(); c.shoot('bigarrow', { m: 0, ang: -1.3, spd: 0.9, range: 6, trail: 10, col: '255,230,160' }); }
       if (t === 14) { const [px, py] = m.p; VX.sigil({ x: px, y: py, r: 3.2, big: 1, life: 236, a: 0.38 }); VX.sigil({ x: px, y: py, r: 1.4, kind: 'raiden', life: 236, a: 0.3 });
         VX.custom((o, ctx) => { const a = Math.sin(Math.min(1, o.t / o.life) * 3.14); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height * 0.5); g.addColorStop(0, 'rgba(255,215,140,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(255,215,140,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height * 0.5); ctx.restore(); }, 230, 'o'); }
-      const n = lv >= 3 ? 36 : 24, T0 = 24, T1 = 240, gap = Math.max(2, Math.floor((T1 - T0) / n));
+      const n = lv >= 3 ? 72 : 48, T0 = 24, T1 = 240,   /* r3.530.0：落下的箭加倍 */ gap = Math.max(2, Math.floor((T1 - T0) / n));
       if (t >= T0 && t < T1 && (t - T0) % gap === 0) { const [px, py] = m.p, es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - px, (e.y - py) * 1.6) < 3.2 * k), e = es.length && Math.random() < 0.65 ? es[Math.floor(Math.random() * es.length)] : null;
         const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 3 * k, [x, y] = e ? [e.x + rnd(-0.25, 0.25) * k, e.y] : [px + Math.cos(a) * r, py + Math.sin(a) * r * 0.4];
         if (SC.walkable(x, y)) MV2.fallArrow(c, x, y, { col: '255,230,160', h: rnd(4.5, 6), dx: -c.f * rnd(0.6, 1.1), life: 12, r: 0.75, m: lv >= 5 ? 0.6 : 0.5, pillar: lv >= 5 }); } } };
