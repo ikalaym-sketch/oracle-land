@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.576.0  (2026-12-09)　茨木童子、役小角特效改 Gemini 零件（拳／爪／踏／火柱／凶氣；杖／魂火／咒陣／旋風／護盾／召喚陣），身高 ×1.2
+ * Version : r3.577.0  (2026-12-09)　白丸（盾波／地刺／結界／咆哮環／地刺陣）、葛葉（符文＋狐火／回血光／咒陣結界／影縛／六方陣／召喚陣）改 Gemini 零件，身高 ×1.2
+ * 舊版    : r3.576.0  (2026-12-09)　茨木童子、役小角特效改 Gemini 零件（拳／爪／踏／火柱／凶氣；杖／魂火／咒陣／旋風／護盾／召喚陣），身高 ×1.2
  * 舊版    : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
  * 舊版    : r3.556.0  (2026-12-08)　JS整理⑪：夥伴特效 121 併入 120
  * 舊版    : r3.87.0  (2026-11-25)　r3.87.0：VX.ring 全遊戲停用（原本只停用夥伴出招時），主角舊秘傳的薄荷綠圓環、鈍器命中圓環一起拿掉
@@ -75,31 +76,62 @@
     if (ev.fx === 'heavy_hit' && sid === 'command') { N.st('DV4', e.x, ey, 1.9, f, PP, { life: 300 }); N.st('EX9', e.x, ey, 1.2, f, N.CRK, { life: 360 }); return true; }
     N.st(sid === 'smallCombo' ? 'IM5' : 'IM1', e.x, sid === 'smallCombo' ? e.y : ey + 0.3 * N.KP(e.y), sid === 'smallCombo' ? 2.2 : 1.5, f, sid === 'smallCombo' ? N.CRK : PP, { g: sid === 'smallCombo', life: 300 });
     t.pt('fire_ember', e.x, e.y, N.KP(e.y), 5, { sp: 5 }); return true; }
+  /* ---------- r3.577.0：白丸（土黃・盾）／葛葉（狐火藍・符） ---------- */
+  const SH = ['#c89a58', '#f2dcb0', '#2e1e0c'], KZ = ['#5aa0ff', '#dcebff', '#0c1a34'];
+  function shiroHit(P, ev, sid, e, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('TH8')) return false; const PP = N.pal(SH), t = N.T();
+    if (ev.fx === 'claw_rift') { const L = (ev.r || 150) / 64; for (let i = 0; i < 4; i++) t.later(i * 3, () => { const x = P.x + P.face * (0.6 + i * L / 4) * HH(); N.st('EA4', x, P.y, 1.1 + i * 0.12, f, PP, { g: 1, lift: 0.4, life: 520 }); t.pt('wind_dust', x, P.y, N.KP(P.y), 3, { sp: 4 }); });
+      if (sid === 'B4') N.st('IM5', P.x + f * L * 0.5 * HH(), P.y, L * 1.1, f, N.CRK, { g: 1, life: 900 }); return true; }
+    if (ev.fx === 'heavy_quake') return false;   /* 大招另由 finale 畫 */
+    if (!e) return false; N.st('TH8', e.x - f * 0.2 * N.KP(e.y), e.y - 0.5 * N.KP(e.y), 0.5, f, PP, { life: 260 });   /* 盾波圖是直的：寬 0.5 ≈ 高 1.2 身高 */ KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); return true; }
+  function shiroGuard(P, proj) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('MA1')) return false; const PP = N.pal(SH);
+    N.st('MA1', H.x, H.y - 0.55 * N.KP(H.y), 1.5, 1, PP, { life: 800, a: 0.55 }); if (proj) N.st('P4_9', H.x + (P.face || 1) * 0.4 * N.KP(H.y), H.y - 0.6 * N.KP(H.y), 0.8, P.face || 1, PP, { life: 600 }); return true; }
+  function shiroTaunt(P, f) { const N = G.PFXN; if (!N || !N.T()) return false; const PP = N.pal(SH); for (let i = 0; i < 2; i++) N.T().ring(P.x, P.y, N.KP(P.y), 1.6 + i * 0.5, PP, 460, -i * 120); return false; }   /* 嘲諷：土黃環兩圈，加在弁慶立誓上（不取代） */
+  function shiroBig(P, x, y, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('EA4')) return false; const PP = N.pal(SH), t = N.T();
+    ['IM2', 'IM3', 'IM4'].forEach((n, i) => t.later(i * 4, () => N.st(n, x, y, 3.2, f, PP, { g: 1, lift: 0, sy: 0.6, life: 360 })));
+    for (let i = 0; i < 7; i++) t.later(6 + i * 2, () => { const a = i / 7 * TAU, px = x + Math.cos(a) * 1.3 * HH(), py = y + Math.sin(a) * 0.45 * HH(); N.st('EA4', px, py, 1.3, Math.cos(a) < 0 ? -1 : 1, PP, { g: 1, lift: 0.4, life: 700 }); });
+    t.later(10, () => N.st('EA8', x, y, 1.6, f, PP, { g: 1, lift: 0.4, life: 700 })); KF().use('ember', () => KF().rocks(x, y, 10, 1.6)); SC.shake = Math.max(SC.shake || 0, 7); return true; }
+  function kuzuHit(P, e, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('P2_5') || !e) return false; const PP = N.pal(KZ), ey = e.y - 0.5 * N.KP(e.y) * (e.ratio || 1);
+    N.st('P2_5', e.x, ey, 0.7, f, PP, { life: 420 }); N.T().soul(e.x + 0.2 * N.KP(e.y), e.y, N.KP(e.y) * 0.4, PP, 480, 30); return true; }
+  function kuzuCleanse() { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('MA2')) return false; const PP = N.pal(KZ), t = N.T(); N.st('MA2', H.x, H.y, 1.1, 1, PP, { g: 1, lift: 0.45, life: 700, a: 0.6 });
+    t.pt('wind_leaf', H.x, H.y, N.KP(H.y), 5, { sp: 3 }); return true; }
+  /* 葛葉的陣：舊版晴明法陣（紫色五芒星）在淺色地面比較清楚 → 保留，只在陣內加狐火（魂火） */
+  function kuzuZone(P, Z, f) { const N = G.PFXN; if (!N || !N.T()) return false; const PP = N.pal(KZ), t = N.T(), L = Math.max(40, Z.life);
+    if (/bind/.test(Z.z || '')) for (let i = 0; i < 3; i++) t.later(i * 6, () => N.st('BD8', Z.x + rnd(-0.5, 0.5) * Z.r, Z.y, 0.9, f, PP, { g: 1, lift: 0.4, life: 700 }));
+    t.loop(L, 8, 14, () => t.soul(Z.x + rnd(-0.7, 0.7) * Z.r, Z.y + rnd(-0.2, 0.2) * Z.r, N.KP(Z.y) * 0.35, PP, 520, 40)); return false; }
+  function kuzuBig(P, x, y, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('MA3')) return false; const PP = N.pal(KZ), t = N.T();
+    near(x, y, 2.2 * HH(), 6).forEach((q, i) => t.later(26 + i * 5, () => { if (!alive(q)) return; N.st('FI2', q.x, q.y - 0.5 * N.KP(q.y), 1.2, f, PP, { life: 360 }); })); return false; }   /* 大陣照舊（晴明法陣），陣內敵人另冒狐火三連 */
   function ibaSelf(P, f) { const N = G.PFXN; if (!N || !N.T()) return false; return N.st('CN9', P.x, P.y, 1.6, f, N.pal(N.PY.ibaraki), { g: 1, lift: 0.4, life: 700, a: 0.75 }); }   /* 鬼腕截陣／羅門護撤的架勢：凶氣 */
   /* ---------- 各夥伴：事件 ---------- */
   const at = (u, n, x, y, o) => clip(Object.assign({ u, n, x, y }, o || {}));
   function onEv(P, ev, c) { const id = P.id, sid = (c && c.sid) || '', e = tgOf(P, c), big = BIG.has(sid), f = P.face || 1, k = K(P.y);
     if (ev.k === 'hit') {
-      if (id === 'shiro' && e) { VX.s2('fx_crack_s', { x: e.x, y: e.y, k: 0.7, sy: 0.55, l: 'g', life: 40 }); KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); }
+      if (id === 'shiro' && shiroHit(P, ev, sid, e, f)) {}
+      else if (id === 'shiro' && e) { VX.s2('fx_crack_s', { x: e.x, y: e.y, k: 0.7, sy: 0.55, l: 'g', life: 40 }); KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); }
       if (id === 'ibaraki' && ibaHit(P, ev, sid, e, f)) {}   /* r3.575.1：新版零件 */
       else if (id === 'ibaraki' && e && /A2|A3|A4|B3|smallCombo/.test(sid)) at('b_ibaraki', 'ibaraki_claw_arc', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 1.5, flip: f < 0 });
-      if (id === 'kuzuha' && e) at('b_seimei', 'fx_talisman_hit', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 0.9 }); }
+      if (id === 'kuzuha' && kuzuHit(P, e, f)) {}
+      else if (id === 'kuzuha' && e) at('b_seimei', 'fx_talisman_hit', e.x, e.y, { z: (e.ratio || 1) * 0.5, w: 0.9 }); }
     else if (ev.k === 'self' && id === 'ibaraki') ibaSelf(P, f);
+    else if (ev.k === 'guard' && id === 'shiro' && shiroGuard(P, ev.proj)) {}
     else if (ev.k === 'guard' && id === 'shiro') { VX.s2('fx_smoke', { x: H.x, y: H.y, z: 0.05 * K(H.y), k: 0.5, life: 30, a: 0.55 }); KF().use('ember', () => KF().rocks(H.x, H.y, 4, 0.8)); }
+    else if (ev.k === 'taunt' && id === 'shiro' && shiroTaunt(P, f)) {}
     else if (ev.k === 'taunt' && id === 'shiro') at('b_mb_benkei', 'benkei_vow_front', P.x, P.y, { z: 0.55, w: 1.6, flip: f < 0, life: 26 });
     else if (ev.k === 'heal' && id === 'shion') { at('b_kappa', 'kappataisho_falls_column', H.x, H.y, { z: 1.0, w: 0.8, life: 30, a: 0.9 }); }
+    else if (ev.k === 'cleanse' && id === 'kuzuha' && kuzuCleanse()) {}
     else if (ev.k === 'cleanse' && id === 'kuzuha') { at('b_seimei', 'fx_seal_flash', H.x, H.y, { z: 0.5, w: 1.4, life: 24 }); at('b_katashiro', 'katashiro_purify_calm', H.x, H.y, { z: 0.6, w: 1.1, life: 30 }); }
     else if (ev.k === 'proj' && id === 'hayate') at('b_mb_ise', 'ise_yoshimori_string_glint', P.x + f * 0.4 * k, P.y, { z: 0.6, w: 0.9, flip: f < 0, life: 12 });
     else if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (!Z || Z.P !== P) return; const w = Z.r * 2.3 / K(Z.y), life = Z.life;
-      if (id === 'kuzuha') { at('b_seimei', 'fx_array_birth', Z.x, Z.y, { w, l: 'g', life: 20 }); VX.custom(() => {}, 20, 'g', { step: (q, tt) => { if (tt === 18) at('b_seimei', 'fx_array_pulse', Z.x, Z.y, { w, l: 'g', loop: 1, life: Math.max(20, life - 40) }); } }); VX.custom(() => {}, life, 'g', { step: (q, tt) => { if (tt === Math.max(30, life - 22)) at('b_seimei', 'fx_array_end', Z.x, Z.y, { w, l: 'g', life: 22 }); } }); }
+      if (id === 'kuzuha' && kuzuZone(P, Z, f)) {}
+      else if (id === 'kuzuha') { at('b_seimei', 'fx_array_birth', Z.x, Z.y, { w, l: 'g', life: 20 }); VX.custom(() => {}, 20, 'g', { step: (q, tt) => { if (tt === 18) at('b_seimei', 'fx_array_pulse', Z.x, Z.y, { w, l: 'g', loop: 1, life: Math.max(20, life - 40) }); } }); VX.custom(() => {}, life, 'g', { step: (q, tt) => { if (tt === Math.max(30, life - 22)) at('b_seimei', 'fx_array_end', Z.x, Z.y, { w, l: 'g', life: 22 }); } }); }
       else if (id === 'hayate') { at('b_mb_byakko', 'byakko_pounce_wind', Z.x, Z.y, { z: 0.4, w: Math.max(1.6, w * 0.8), flip: f < 0, life: 26 }); windBlades(P, Z.x - f * w * 0.4 * K(Z.y), Z.y, f, 5, w * 0.9, 0.3, 0.25); }
       else if (id === 'shion') { at('p_shion_fx', 'ice_tide', Z.x, Z.y, { z: 0.2, w: Math.max(1.4, w * 0.7), life: 30 }); at('p_shion_fx', 'freeze_snap', Z.x, Z.y, { z: 0.4, w: 1.1, life: 24 }); } }
     if (big && c && !c.__pf2) { c.__pf2 = 1; finale(P, c, e, sid); } }
   function finale(P, c, e, sid) { const id = P.id, f = P.face || 1, x = e ? e.x : P.x + f * HH() * 1.6, y = e ? e.y : P.y; VX.dimA = 0.3; VX.dimT = 22;
-    if (id === 'shiro') { if (sid === 'B6') boulders(P, x, y, 5, 1.2, 0.8); else { at('b_mb_benkei', 'benkei_vow_front', P.x, P.y, { z: 0.55, w: 1.8, flip: f < 0, life: 26 }); at('b_chigaeshi', 'chigaeshi_pillar_cracked', x, y, { w: 1.2, life: 60, hold: 0 }); VX.s2('fx_crack_m', { x, y, k: 1.1, sy: 0.55, l: 'g', life: 50 }); KF().use('ember', () => KF().rocks(x, y, 8, 1.5)); VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 1, life: 44, a: 0.6 }); } }
+    if (id === 'shiro') { if (sid === 'B6') boulders(P, x, y, 5, 1.2, 0.8); else if (shiroBig(P, x, y, f)) {} else { at('b_mb_benkei', 'benkei_vow_front', P.x, P.y, { z: 0.55, w: 1.8, flip: f < 0, life: 26 }); at('b_chigaeshi', 'chigaeshi_pillar_cracked', x, y, { w: 1.2, life: 60, hold: 0 }); VX.s2('fx_crack_m', { x, y, k: 1.1, sy: 0.55, l: 'g', life: 50 }); KF().use('ember', () => KF().rocks(x, y, 8, 1.5)); VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 1, life: 44, a: 0.6 }); } }
     else if (id === 'hayate') { if (sid === 'B6') { windBlades(P, P.x, P.y, f, 7, 5, 0.6, 0.3); featherFall(P, x, y, 2.0, 90, 0.3, '150,212,188'); }
       else { at('b_susanoo', 'fx_wind_gather', P.x + f * 0.5 * K(P.y), P.y, { z: 0.6, w: 1.2, life: 18 }); VX.custom(() => {}, 20, 'o', { step: (q, tt) => { if (tt === 14) windBlades(P, P.x, P.y, f, 9, 6, 0.5, 0.35); } }); } }
-    else if (id === 'kuzuha') { at('b_seimei', 'fx_array_birth', x, y, { w: 4.2, l: 'g', life: 24 }); VX.custom(() => {}, 24, 'g', { step: (q, tt) => { if (tt === 22) at('b_seimei', 'fx_array_pulse', x, y, { w: 4.2, l: 'g', loop: 1, life: 70 }); } });
+    if (id === 'kuzuha' && sid !== 'B6') kuzuBig(P, x, y, f);
+    if (id === 'kuzuha') { at('b_seimei', 'fx_array_birth', x, y, { w: 4.2, l: 'g', life: 24 }); VX.custom(() => {}, 24, 'g', { step: (q, tt) => { if (tt === 22) at('b_seimei', 'fx_array_pulse', x, y, { w: 4.2, l: 'g', loop: 1, life: 70 }); } });
       near(x, y, 2.2 * HH(), 6).forEach((q, i) => VX.custom(() => {}, 30 + i * 5, 'o', { step: (o, tt) => { if (tt === 24 + i * 5 && alive(q)) at('b_seimei', 'fx_talisman_hit', q.x, q.y, { z: (q.ratio || 1) * 0.5, w: 1.1 }); } })); }
     else if (id === 'ibaraki') { at('b_ibaraki', 'ibaraki_arm_burst', x, y, { z: 0.6, w: 2.6, life: 30 }); VX.s2('fx_crack_l', { x, y, k: 1.2, sy: 0.55, l: 'g', life: 60 }); KF().use('ember', () => { KF().rocks(x, y, 8, 1.4); KF().embers(x, y, 0.4, 14); });
       const N = G.PFXN, nw = N && N.T() && N.T().ep('FI4');   /* r3.576.0：火柱＝Gemini 火柱＋野太刀火焰地帶；沒載到用舊素材 */
