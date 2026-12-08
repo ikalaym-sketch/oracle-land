@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * Version : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
+ * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
  * 舊版    : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
  * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
- * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：火龍放射的龍改成手繪火蛇
- * 舊版    : r3.193.0  (2026-11-28)　r3.193.0：爆炸改回手繪素材；焙烙火矢改往四周拋、每顆都留燃燒；身法逐招區分＋偏強招式收招放慢；托擊（招式）改名槍托反擊；五招秘傳加演出層
- * 舊版    : r3.192.0  (2026-11-28)　r3.192.0：命中分三級（子彈火花／炸裂彈小爆／砲擊大爆）、曳光彈道、槍口火光、自繪火球與焦痕；地面火改用手繪火焰素材排成火帶
- * 舊版    : r3.82.0  (2026-11-25)
  * 變更    : r3.82.0 改用現成素材：大筒＝合戰大筒 war_cannon、爆炸＝fx_blast＋fx_crack_glow＋fx_smoke＋fx_debris、焙烙＝fx_bomb、燃燒地帶＝刑部姬地面火帶＋鬼王火堆、
  *                   火龍放射＝酒吞童子烈焰、火車＝酒吞童子酒桶、槍口火光＝fx_muzzle_big；新增 clip（播頭目素材包片段）；燃燒狀態拿掉身上火苗，只留火星（G.FLAMES）。
  *           r3.81.0 新增。鐵砲「殺傷力強大的遠距離＋大範圍清怪」（普攻、奧義百連發不動）。
@@ -20,6 +17,122 @@
  * 依賴    : 111_katana_fx（G.KF）、77_moves（c.shoot／muzzle／hit）、78_mv_ranged（鐵砲招式）、83_skills／92_lab（鐵砲技、秘傳 _comp）、81_hiden（MV2.ghostAt）。
  * ========================================================================== */
 'use strict';
+/* ===== 原 78_mv_ranged.js 的鐵砲段（r3.545 搬入；逐字搬移，載入點從 78 移到這裡，期間沒有任何檔在載入時讀鐵砲招式資料） ===== */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, HH = () => G.HERO_H, S = y => G.SC.depth(y); if (!MV2 || !VX) return;
+  const mark = c => { c.a.mvx.hit = 1; MV2.onHit(c.a); };   // 不需命中的招式（裝填、穩神…）也算數
+  const casing = c => { const k = c.hh; VX.shard({ x: c.x + c.f * 0.35 * k, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); };
+  const loaded = (o) => { if (H.loaded > 0) { H.loaded--; o.m *= 1.4; o.col = '255,230,150'; VX.glow({ x: H.x, y: H.y, z: 0.62, r: 0.3, col: '255,210,120', life: 6 }); } return o; };
+  const bullet = (c, o) => { c.muzzle(o.big, o.ang); casing(c); return c.shoot(o.k || 'bullet', loaded(Object.assign({ spd: 0.55, range: 8 }, o))); };
+  const aimLine = (c, len, life, col) => VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, q = o.t / o.life, x0 = H.x + o.f * 0.95 * k, y0 = H.y - 0.62 * k;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(' + col + ',' + (0.25 + 0.6 * q) + ')'; ctx.lineWidth = (0.6 + 2.4 * q) * s; ctx.setLineDash([6 * s, 4 * s]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + o.f * len * k, y0); ctx.stroke(); ctx.restore(); }, life, 'o', { f: c.f });
+  const gather = (c, z, col, life) => VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, q = o.t / o.life, x = H.x + o.f * o.dx * k, y = H.y - z * k; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 10; i++) { const a = i * 0.628 + o.t * 0.15, r = (1 - q) * k * 0.8; ctx.fillStyle = 'rgba(' + col + ',' + (0.3 + 0.6 * q) + ')'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, 1.8 * s, 0, 6.283); ctx.fill(); }
+      const g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.25 * q + 2); g.addColorStop(0, 'rgba(255,255,255,' + q + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.25 * q + 2, 0, 6.283); ctx.fill(); ctx.restore(); }, life, 'o', { f: c.f, dx: G.WPN.curId() === 'teppo' ? 0.95 : 0.45 });
+  /* 地面火線（火花斷進） */
+  function fireLine(c, len, life, m) { const x0 = c.x + c.f * 0.4 * c.hh, y0 = c.y, f = c.f, L = len * c.hh;
+    VX.custom((o, ctx) => { const s = S(y0), q = o.t / o.life, a = q < 0.85 ? 1 : (1 - q) / 0.15, grow = Math.min(1, o.t / 10); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 16; i++) { const u = i / 15; if (u > grow) break; const x = x0 + f * u * L, h = (0.25 + 0.2 * Math.sin(o.t * 0.4 + i * 1.7)) * HH() * s, w = 0.09 * HH() * s;
+        const g = ctx.createLinearGradient(x, y0, x, y0 - h); g.addColorStop(0, 'rgba(255,220,120,' + 0.9 * a + ')'); g.addColorStop(0.5, 'rgba(255,120,40,' + 0.6 * a + ')'); g.addColorStop(1, 'rgba(200,40,10,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, y0); ctx.quadraticCurveTo(x - w * 0.3, y0 - h * 0.6, x + Math.sin(o.t * 0.3 + i) * w, y0 - h); ctx.quadraticCurveTo(x + w * 0.3, y0 - h * 0.6, x + w, y0); ctx.closePath(); ctx.fill(); }
+      ctx.restore(); }, life, 'g', { step: (o, t) => { if (t % 20 === 10) c.hit({ shape: 'line', x: x0, y: y0, len, w: 0.3, m, lv: 'light', kind: 'shot', col: '255,150,80' }); if (t % 9 === 0) VX.smoke({ x: x0 + f * Math.random() * L, y: y0, z: 0.3 * HH() * S(y0), n: 1, r: 0.1, life: 30, a: 0.3, col: '90,80,75' }); } }); }
+  MV2.reg('teppo', {
+    retreat_shot: { n: '退步側射', cat: '起', T: 30, cx: 22, run(c, t) { if (t <= 10) c.move(-0.11, 0); if (t === 3) c.ghost(10); if (t === 9) bullet(c, { m: 1.1 }); } },
+    point_shot: { n: '點射', cat: '起', T: 22, cx: 15, run(c, t) { if (t === 5) bullet(c, { m: 1.0, spd: 0.65 }); } },
+    aim_shift: { n: '瞄移', cat: '起', T: 30, cx: 22, run(c, t) { if (t === 1) { aimLine(c, 6, 14, '255,70,60'); G.BUFF.add('nextCrit', 100, 300); }
+        if (t <= 10) c.move(0, (G.IN.my || 0.6) * 0.06); if (t === 14) bullet(c, { m: 0.6 }); } },
+    pressure_shot: { n: '壓制射', cat: '連', T: 34, cx: 26, run(c, t) { if (t === 6 || t === 12 || t === 18) bullet(c, { m: 0.62, ang: (Math.random() - 0.5) * 0.06 }); } },
+    focused_shot: { n: '凝射', cat: '連', T: 30, cx: 23, run(c, t) { if (t === 1) aimLine(c, 8, 10, '255,240,200'); if (t === 11) bullet(c, { m: 1.45, spd: 0.8, col: '255,250,230', crit: Math.random() < 0.5, lv: 'mid' }); } },
+    close_scatter: { n: '近膛散擊', cat: '連', T: 32, cx: 24, run(c, t) { if (t === 8) { c.muzzle(true); for (let i = 0; i < 7; i++) c.shoot('pellet', loaded({ m: 0.42, ang: (i - 3) * 0.17 + (Math.random() - 0.5) * 0.06, spd: 0.5, range: 3, kb: 0.8 })); casing(c); G.SC.shake = 3; c.move(-0.15, 0); } } },
+    ramrod_load: { n: '裝填', cat: '連', T: 30, cx: 22, noHit: 1, run(c, t) { if (t === 2) mark(c); if (t === 8 || t === 14) casing(c); if (t === 18) { H.loaded = 2; VX.glow({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.6, r: 0.45, col: '255,215,120', life: 14 }); VX.spark({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.6 * c.hh, n: 6, up: 2, spd: 2, col: '255,225,140' }); } } },
+    denial_fire: { n: '火花斷進', cat: '收', T: 34, cx: 28, run(c, t) { if (t === 8) { c.muzzle(true, -0.4); fireLine(c, 3, 120, 0.3); c.hit({ shape: 'line', len: 3.2, w: 0.35, m: 0.8, lv: 'mid', kind: 'shot', col: '255,150,80' }); } } },
+    steady_rifle: { n: '穩膛', cat: '收', T: 46, cx: 40, run(c, t) { if (t === 1) { gather(c, 0.62, '255,200,120', 22); aimLine(c, 9, 22, '255,80,60'); }
+        if (t === 23) { const p = bullet(c, { m: 2.2, spd: 0.95, range: 9, pierce: 3, lv: 'heavy', big: 1, col: '255,240,200', onHit: (e) => { VX.ring({ x: e.x, y: e.y, r1: 1.1, life: 14, col: '255,200,120' }); VX.smoke({ x: e.x, y: e.y, n: 3, r: 0.18, life: 30 }); } }); G.SC.shake = 5; }
+        if (t >= 23 && t <= 28) c.move(-0.04, 0); } },
+    rifle_retreat: { n: '退膛', cat: '收', T: 36, cx: 30, inv: 10, run(c, t) { if (t <= 12) c.move(-0.12, 0); if (t === 2) c.ghost(12); if (t === 10) { c.muzzle(true); for (let i = 0; i < 5; i++) c.shoot('pellet', loaded({ m: 0.55, ang: (i - 2) * 0.16, spd: 0.5, range: 3.5, kb: 1 })); casing(c); } } },
+    shoulder_guard: { n: '肩架護膛', cat: '架', T: 34, cx: 30, run(c, t) { if (t === 1) VX.glow({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6, r: 0.35, col: '220,220,255', life: 10 }); if (t === 20) mark(c); },
+      counter(c, e) { mark(c); bullet(c, { m: 1.5, spd: 0.8, big: 1, lv: 'heavy', pierce: 2 }); } },
+    stock_deflect: { n: '托擊', cat: '架', T: 28, cx: 22, run(c, t) { if (t <= 6) c.move(0.05, 0);
+        if (t === 6) c.slash({ a0: -1.6, a1: 0.9, r: 0.9, w: 0.28, sq: 0.8, rot: 0.2, sw: 4, life: 12, col: '255,215,150', edge: '255,245,220', shat: 4, m: 1.0, lv: 'mid', kind: 'blunt', kb: 1.6, hr: 1.0, arc: 2 }); } }
+  });
+})();
+} catch (e) { console.error('117_teppo 原78鐵砲段', e); }
+/* ===== 原 81_hiden.js 的鐵砲秘傳段（r3.545 搬入；逐字搬移；intro/fall 用 81 匯出的同一個函式） ===== */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a);
+  const intro = MV2.intro, fall = MV2.fall, big = (c, o) => c.hit(Object.assign({ lv: 'hiden' }, o));
+  const D = {};
+  const TF = '255,160,70';
+  D.teppo = [
+    { id: 't_karyu', n: '破陣連轟', seq: ['pressure_shot', 'close_scatter', 'steady_rifle'], hint: '壓制，散擊，穩膛', clip: 'ultimate_hyakuren_basic', T: 70,
+      run(c, t) { if (t === 1) intro(c, TF, 70); if (t >= 6 && t <= 20 && t % 3 === 0) { c.muzzle(true, (Math.random() - 0.5) * 0.3); }
+        if (t === 22) { const x0 = c.x + c.f * 0.95 * c.hh, y0 = c.y, f = c.f, k = c.hh, hd = tt => tt <= 0 ? [x0, y0, 0.62 * k] : [x0 + f * Math.min(1, tt / 30) * 5 * k, y0, (0.7 + Math.sin(tt * 0.3) * 0.35) * k];   // r3.36.0：火龍改光龍（龍身跟龍頭路徑）
+          VX.spr({ n: 'fx_tier_teppo_master', x: x0 + f * 0.4 * k, y: y0, z: 0.62, w: 1.6, flip: f < 0, life: 18 });
+          MV2.dragon(hd, { life: 50, len: 14, w: 0.42, pal: 'fire', fade: 36, step: (o, t) => { const hx = hd(t)[0]; if (t % 4 === 0 && t < 32) { VX.spark({ x: hx, y: y0, z: 0.6 * k, n: 4, spd: 3, col: '255,180,90' }); big(c, { shape: 'circle', x: hx, y: y0, r: 1.0, m: 0.8, kind: 'shot', lv: 'heavy', col: TF, skip: o.hit = o.hit || [] }).forEach(e => o.hit.push(e)); }
+            if (t === 31) { VX.spr({ u: 'p_ibaraki_fx', n: 'flame_drop', x: hx, y: y0, w: 2.6, life: 24 }); VX.glow({ x: hx, y: y0, z: 0.6, r: 1.6, col: TF, life: 14 }); VX.ring({ x: hx, y: y0, r1: 2.2, life: 18, col: '255,200,120', lw: 0.12 }); VX.smoke({ x: hx, y: y0, n: 8, r: 0.25, life: 50, a: 0.45, col: '90,80,75' }); big(c, { shape: 'circle', x: hx, y: y0, r: 2.6, m: 1.6, kind: 'shot', kb: 2 }); VX.flash(2); G.SC.shake = 8; } } }); } } },
+    { id: 't_sandan', n: '三段撃・極', seq: ['point_shot', 'focused_shot', 'steady_rifle'], hint: '點，凝，穩', clip: 'skill_rensha_master', T: 60,
+      run(c, t) { if (t === 1) intro(c, TF, 60); const k = c.hh, P = [[-0.4, -0.45], [-0.4, 0.45], [0, 0]]; if (t === 4) P.slice(0, 2).forEach(([dx, dy]) => clone(c, c.x + c.f * dx * k, c.y + dy * k, c.f, 46, TF));
+        [10, 24, 38].forEach(f0 => P.forEach(([dx, dy], i) => { if (t === f0 + i * 3) { const x = c.x + c.f * (dx + 0.95) * k, y = c.y + dy * k; VX.glow({ x, y, z: 0.62, r: 0.45, col: '255,190,90', life: 6 }); VX.smoke({ x, y, z: 0.62 * k, n: 3, vx: c.f * 0.8, r: 0.14, life: 50, a: 0.45 });
+            VX.shot({ k: 'bullet', x, y, z: 0.62 * k, vx: c.f * 0.8 * k, vy: 0, range: 9 * k, col: '255,200,110', onHit: e => { G.damageOni(e, 0.4 * c.mul, true); VX.impact(e, 'heavy', 'shot'); } }); } }));
+        if (t === 48) { VX.flash(1); G.SC.shake = 5; } } },
+    { id: 't_namari', n: '鉛雨', seq: ['ramrod_load', 'close_scatter', 'rifle_retreat'], hint: '裝填，散擊，退膛', clip: 'special_scatterback', T: 64,
+      run(c, t) { if (t === 1) intro(c, TF, 64); if (t === 8) { c.muzzle(true, 1.2); for (let i = 0; i < 6; i++) VX.thrust({ x: c.x, y: c.y, face: c.f, len: 5, w: 0.05, cy: 0.7, ang: -1.35 + i * 0.05, ext: 2, life: 10, col: '255,200,110', edge: '255,250,230', lines: 0 }); }
+        if (t >= 20 && t < 56 && t % 2 === 0) { const es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - H.x, (e.y - H.y) * 1.6) < 5 * c.hh), e = es.length && Math.random() < 0.6 ? es[Math.floor(Math.random() * es.length)] : null, [x, y] = e ? [e.x + rnd(-0.3, 0.3) * c.hh, e.y] : [c.x + c.f * rnd(0.8, 4.5) * c.hh, c.y + rnd(-0.9, 0.9) * c.hh]; fall(c, x, y, { col: '255,200,110', h: 4, dx: -c.f * 0.4, life: 8, len: 1.0, w: 2, r: 0.6, m: 0.3 }); if (t % 6 === 0) VX.spark({ x, y, z: 2, n: 4, up: 2, spd: 3, col: '255,210,140' }); } } },
+    { id: 't_raitou', n: '貫天筒', seq: ['aim_shift', 'ramrod_load', 'steady_rifle'], hint: '瞄移，裝填，穩膛', clip: 'skill_sogeki_master', T: 54,
+      run(c, t) { if (t === 1) intro(c, '190,210,255', 54); if (t > 2 && t < 22 && t % 2 === 0) VX.bolt({ x0: c.x, y0: c.y - 0.6 * c.hh, x1: c.x + c.f * 0.95 * c.hh, y1: c.y - (0.6 + rnd(-0.1, 0.1)) * c.hh, life: 4, w: 2, br: 0 });
+        if (t === 24) { const x0 = c.x + c.f * 0.95 * c.hh, x1 = c.x + c.f * 9 * c.hh, y = c.y - 0.62 * c.hh; VX.bolt({ x0, y0: y, x1, y1: y, life: 16, w: 6, br: 4 }); VX.glow({ x: x0, y: c.y, z: 0.62, r: 0.8, col: '200,220,255', life: 10 });
+          const hs = big(c, { shape: 'line', len: 9, w: 0.45, m: 2.0, kind: 'shot', stun: 60, col: '190,210,255' }); let prev = hs[0]; for (let j = 0; j < 3 && prev; j++) { const nx = G.E.find(e => e.st !== 'dead' && e.hp > 0 && !hs.includes(e) && Math.hypot(e.x - prev.x, e.y - prev.y) < 3 * c.hh); if (!nx) break; hs.push(nx); const p0 = prev; c.later(4 + j * 4, () => { VX.bolt({ x0: p0.x, y0: p0.y - 0.5 * c.hh, x1: nx.x, y1: nx.y - 0.5 * c.hh, life: 10, w: 3 }); G.damageOni(nx, 0.6 * c.mul, true); VX.impact(nx, 'heavy', 'shot', undefined, '190,210,255'); }); prev = nx; }
+          VX.flash(2); G.SC.shake = 7; } } },
+    { id: 't_horoku', n: '焙烙連爆', seq: ['stock_deflect', 'close_scatter', 'denial_fire'], hint: '托擊，散擊，斷進', clip: 'skill_horoku_master', T: 70,
+      run(c, t) { if (t === 1) intro(c, TF, 70); [8, 14, 20].forEach((f, i) => { if (t === f) { const d = 1.5 + i * 1.1; VX.shot({ k: 'bomb', x: c.x + c.f * 0.5 * c.hh, y: c.y + (i - 1) * 0.3 * c.hh, z: 0.8 * c.hh, vx: c.f * d * c.hh / 26, vy: 0, grav: 0.55 * S(c.y), vz: -7 * S(c.y), range: 99 * c.hh,
+              onLand: p => c.later(4 + (2 - i) * 4, () => { VX.glow({ x: p.x, y: p.y, z: 0.4, r: 1.3, col: TF, life: 12 }); VX.ring({ x: p.x, y: p.y, r1: 1.8, life: 18, col: '255,200,120', lw: 0.1 }); VX.spark({ x: p.x, y: p.y, z: 6, n: 14, up: 3, spd: 6, col: '255,190,100' }); VX.smoke({ x: p.x, y: p.y, n: 6, r: 0.22, life: 50, a: 0.5, col: '90,80,75' }); VX.crack({ x: p.x, y: p.y, r: 0.9, n: 7, col: TF });
+                VX.custom((o, ctx) => { const s = S(p.y), k = HH() * s, a = 1 - o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let j = 0; j < 8; j++) { const an = j * 0.785 + o.t * 0.05, x = p.x + Math.cos(an) * 0.9 * k, y = p.y + Math.sin(an) * 0.35 * k, h = (0.2 + 0.1 * Math.sin(o.t * 0.4 + j)) * k; const g = ctx.createLinearGradient(x, y, x, y - h); g.addColorStop(0, 'rgba(255,200,110,' + 0.8 * a + ')'); g.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - h / 2, 0.08 * k, h / 2, 0, 0, TAU); ctx.fill(); } ctx.restore(); }, 90, 'g');
+                big(c, { shape: 'circle', x: p.x, y: p.y, r: 1.5, m: 0.9, kind: 'blunt', kb: 1.5, lv: i === 2 ? 'hiden' : 'heavy' }); if (i === 2) VX.flash(2); G.SC.shake = 6; }) }); } }); } }
+  ];
+  MV2.hiden('teppo', D.teppo);
+})();
+} catch (e) { console.error('117_teppo 原81鐵砲段', e); }
+/* ===== 原 83_skills.js 的鐵砲技能段（r3.545 搬入；逐字搬移，含 83 的共用小工具副本） ===== */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), LV = c => c.a.mvx.lv || 1, BF = G.BUFF;
+  const mark = c => { c.a.mvx.hit = 1; };
+  const stance = (c, col, life) => VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, a = Math.min(1, o.t / 6) * (1 - o.t / o.life), p = (o.t % 20) / 20; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(' + col + ',' + 0.8 * a + ')'; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.ellipse(H.x + o.f * 0.35 * k, H.y - 0.6 * k, 0.25 * k, 0.75 * k, 0, -1.4, 1.4); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + 0.6 * a * (1 - p) + ')'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.ellipse(H.x + o.f * 0.35 * k, H.y - 0.6 * k, 0.25 * k * (1 + p * 0.5), 0.75 * k * (1 + p * 0.2), 0, -1.4, 1.4); ctx.stroke(); ctx.restore(); }, life, 'o', { f: c.f });
+  const buffFx = (c, col) => { VX.glyph({ x: c.x, y: c.y, r: 0.9, life: 40, col }); VX.glow({ x: c.x, y: c.y, z: 0.6, r: 0.8, col, life: 14 }); for (let i = 0; i < 10; i++) VX.spark({ x: c.x + rnd(-0.5, 0.5) * c.hh, y: c.y, z: 2, n: 1, ang: 1.57, spread: 0.2, spd: rnd(2, 4), g: -0.02, life: 26, col }); };
+  const crack = (c, x, r, col) => { VX.crack({ x, y: c.y, r, n: 9, col }); VX.ring({ x, y: c.y, r1: r * 1.2, life: 16, col: '255,230,180' }); VX.shard({ x, y: c.y, z: 0.05, n: 9, col: '150,130,110' }); VX.smoke({ x, y: c.y, z: 4, n: 4, r: 0.2, life: 32, a: 0.35, col: '160,145,125' }); G.SC.shake = Math.max(G.SC.shake || 0, 5); };
+  const field = (c, x, y, r, life, m, col, kind) => { const fire = /^255,1[0-4][0-9],/.test(col) && VX.burn2 && VX.frames2('fx_burn'); if (fire) VX.burn2({ x, y, r: r * 1.1, life });   // r3.37.0：火系場地改用燃燒地面素材
+    return VX.custom((o, ctx) => { if (fire) return; const s = S(y), k = HH() * s, a = Math.min(1, o.t / 8) * Math.min(1, (o.life - o.t) / 20); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 10; j++) { const an = j * 0.628 + o.t * 0.04, rr = r * k * (0.3 + 0.7 * ((j * 37) % 10) / 10), px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr * 0.38, h = (0.18 + 0.1 * Math.sin(o.t * 0.4 + j)) * k;
+        const g = ctx.createLinearGradient(px, py, px, py - h); g.addColorStop(0, 'rgba(' + col + ',' + 0.8 * a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py - h / 2, 0.07 * k, h / 2, 0, 0, TAU); ctx.fill(); } ctx.restore(); }, life, 'g',
+    { step: (o, t) => { if (t % 30 === 15) c.hit({ shape: 'circle', x, y, r, m, lv: 'light', kind: kind || 'blunt', col }); } }); };
+  const U = {};
+  const blt = (c, o) => { c.muzzle(o.big, o.ang); VX.shard({ x: c.x + c.f * 0.35 * c.hh, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); return c.shoot(o.k || 'bullet', Object.assign({ spd: 0.6, range: 8, lv: 'mid' }, o)); };
+  U.teppo = {
+    skill_horoku: { n: '焙烙玉', kind: 'skill', T: 36, run(c, t) { const lv = LV(c); if (t === 10) { const n = lv >= 3 ? 2 : 1; for (let i = 0; i < n; i++) { const d = 2.4 + i * 0.6;
+            VX.shot({ k: 'bomb', x: c.x + c.f * 0.5 * c.hh, y: c.y + (i ? 0.3 : 0) * c.hh, z: 0.8 * c.hh, vx: c.f * d * c.hh / 26, vy: 0, grav: 0.55 * S(c.y), vz: -7 * S(c.y), range: 99 * c.hh,
+              onLand: p => c.later(4, () => { VX.blast({ x: p.x, y: p.y, r: 1.15 }); VX.ring({ x: p.x, y: p.y, r1: 1.5, life: 16, col: '255,200,120', lw: 0.1 }); VX.crack({ x: p.x, y: p.y, r: 0.9, n: 7, col: '255,160,70' });
+                c.hit({ shape: 'circle', x: p.x, y: p.y, r: 1.0, m: 2.0, lv: 'heavy', kind: 'blunt', kb: 1.2 }); G.SC.shake = 5; if (lv >= 5) field(c, p.x, p.y, 0.9, 180, 0.3, '255,140,60', 'shot'); }) }); } } } },
+    skill_rensha: { n: '連射', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), n = 3 + (lv >= 3 ? 2 : 0); for (let i = 0; i < n; i++) if (t === 4 + i * 7) blt(c, { m: 0.9, ang: rnd(-0.03, 0.03), kb: lv >= 5 && i === n - 1 ? 2 : 0, lv: lv >= 5 && i === n - 1 ? 'heavy' : 'mid' }); c.a.T = 12 + n * 7; } },
+    skill_sandan: { n: '散彈', kind: 'skill', T: 46, run(c, t) { const lv = LV(c), gap = lv >= 3 ? 8 : 14; for (let r = 0; r < 3; r++) if (t === 4 + r * gap) { const last = r === 2 && lv >= 5, n = last ? 9 : 5, sp = last ? 1.22 : 0.87; c.muzzle(true); for (let i = 0; i < n; i++) c.shoot('pellet', { m: 1.0 / n * 2.2, ang: (i - (n - 1) / 2) * (sp / (n - 1)), spd: 0.5, range: 4, kb: last ? 1.5 : 0.4 }); VX.shard({ x: c.x + c.f * 0.35 * c.hh, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); G.SC.shake = 3; } c.a.T = 14 + gap * 2; } },
+    skill_sogeki: { n: '狙擊', kind: 'skill', T: 56, run(c, t) { const lv = LV(c); if (t === 1) { VX.dim(40, 0.3); VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, q = o.t / o.life, x0 = H.x + o.f * 0.95 * k, y0 = H.y - 0.62 * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,60,50,' + (0.3 + 0.6 * q) + ')'; ctx.lineWidth = (0.6 + 2 * q) * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + o.f * 12 * k, y0); ctx.stroke();
+            const e = MV2.near({ f: o.f }, 12); if (e) { const yy = e.y - k * 0.55 * (e.ratio || 1); ctx.strokeStyle = 'rgba(255,80,70,.9)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(e.x, yy, (0.4 - 0.25 * q) * k, 0, TAU); ctx.moveTo(e.x - 0.5 * k, yy); ctx.lineTo(e.x + 0.5 * k, yy); ctx.moveTo(e.x, yy - 0.5 * k); ctx.lineTo(e.x, yy + 0.5 * k); ctx.stroke(); } ctx.restore(); }, 36, 'o', { f: c.f }); }
+        if (t === 37) { blt(c, { m: 3.4, spd: 1.2, range: 12, big: 1, lv: 'heavy', pierce: lv >= 5 ? 5 : 1, crit: lv >= 5, col: '255,250,230' }); VX.thrust({ x: c.x + c.f * 0.95 * c.hh, y: c.y, face: c.f, len: 11, w: 0.04, cy: 0.62, ext: 1, life: 10, col: '255,230,180', edge: '255,255,255', lines: 0 }); G.SC.shake = 6; VX.flash(1); }
+        if (t >= 37 && t < 42) c.move(-0.06, 0); } },
+    special_guardshot: { n: '肩架反射', kind: 'guard', cat: '架', T: 52, run(c, t) { if (t === 1) stance(c, '230,220,200', 50); if (t === 40) mark(c); },
+      counter(c, e) { mark(c); blt(c, { m: 1.5 * (LV(c) >= 5 ? 1.33 : 1), spd: 0.8, big: 1, lv: 'heavy', kb: LV(c) >= 5 ? 2 : 0.8 }); if (LV(c) >= 3) { const d = G.RPG.d(); d.qi = Math.min(100, d.qi + 10); } } },
+    special_precision: { n: '穩膛貫擊', kind: 'skill', T: 30, run(c, t) { const lv = LV(c); if (t === 2) { mark(c); buffFx(c, '255,215,120'); BF.add('nextCrit', lv >= 3 ? 80 : 50, 600); VX.glow({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.6, r: 0.5, col: '255,215,120', life: 20 }); } } },
+    special_reloadshot: { n: '壓線回填', kind: 'skill', T: 34, run(c, t) { const lv = LV(c); if (t === 4 || t === 12) blt(c, { m: 0.8, pierce: lv >= 5 ? 3 : 1 }); if (t === 18) { for (let i = 0; i < 2; i++) VX.shard({ x: c.x + c.f * 0.35 * c.hh, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); VX.glow({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.6, r: 0.4, col: '255,215,120', life: 12 }); if (lv >= 5) BF.add('freeShots', 3, 600); } } },
+    special_scatterback: { n: '退步散擊', kind: 'skill', T: 32, run(c, t) { const lv = LV(c); if (t <= 10) c.move(-0.15, 0); if (t === 2) c.ghost(12); if (lv >= 5 && t < 10) c.inv(4); if (t === 8) { c.muzzle(true); const n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) c.shoot('pellet', { m: 0.6, ang: (i - (n - 1) / 2) * (1.05 / (n - 1)), spd: 0.5, range: 3.5, kb: 1 }); G.SC.shake = 3; } } }
+  };
+  for (const w in U) MV2.U[w] = Object.assign(MV2.U[w] || {}, U[w]);
+})();
+} catch (e) { console.error('117_teppo 原83鐵砲段', e); }
 (function () {
   const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, W = G.WPN, HH = () => G.HERO_H, S = y => SC.depth(y), TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a);
   if (!MV2 || !VX) return;

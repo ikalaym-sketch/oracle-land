@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.544.0",
+   "ver": "r3.545.0",
    "purpose": ""
   },
   {
@@ -565,7 +565,7 @@
    "f": "78_mv_ranged.js",
    "on": true,
    "area": "",
-   "ver": "r3.34.0",
+   "ver": "r3.545.0",
    "purpose": "新增。鐵砲、和弓的 12 招（規格 VFX_SPEC v2.1 第四節）。"
   },
   {
@@ -586,7 +586,7 @@
    "f": "81_hiden.js",
    "on": true,
    "area": "",
-   "ver": "r3.534.0",
+   "ver": "r3.545.0",
    "purpose": "新增。秘傳連技 30 招（每把武器 5 招；規格 VFX_SPEC v2.1 第三、四節）。"
   },
   {
@@ -600,7 +600,7 @@
    "f": "83_skills.js",
    "on": true,
    "area": "",
-   "ver": "r3.37.0",
+   "ver": "r3.545.0",
    "purpose": "新增。技／特技／奧義特效重做 49 招（打刀 7、野太刀 9、薙刀 9、槍 8、和弓 8、鐵砲 8；千本櫻、櫻花亂舞保留原樣）。"
   },
   {
@@ -838,7 +838,7 @@
    "f": "117_teppo.js",
    "on": true,
    "area": "",
-   "ver": "r3.535.0",
+   "ver": "r3.545.0",
    "purpose": "改用現成素材：大筒＝合戰大筒 war_cannon、爆炸＝fx_blast＋fx_crack_glow＋fx_smoke＋fx_debris"
   },
   {

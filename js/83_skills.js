@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 83_skills.js
- * Version : r3.37.0  (2026-11-17)  r3.37.0：火系場地改燃燒地面素材；  r3.36.0：昇龍改光龍往上衝天；天弓改素材落箭
+ * Version : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
+ * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：火系場地改燃燒地面素材；  r3.36.0：昇龍改光龍往上衝天；天弓改素材落箭
  * 變更    : r3.35.0 新增。技／特技／奧義特效重做 49 招（打刀 7、野太刀 9、薙刀 9、槍 8、和弓 8、鐵砲 8；千本櫻、櫻花亂舞保留原樣）。
  *           ・全部改由 77 的時間軸引擎＋76 程式特效演出，取代 ChatGPT 序列圖；判定與特效共用同一份路徑。
  *           ・機制沿用原技能表（段數、距離、範圍、架勢、增益），傷害＝技能倍率（W.mult）×各段相對倍率。
@@ -181,24 +182,6 @@
           c.later(8, () => arw(c, { m: 1.0, home: e, turn: 0.2, trail: 6, col: '255,120,100' })); } } },
     special_tracking: { n: '凝神追點', kind: 'skill', T: 30, run(c, t) { const lv = LV(c); if (t === 2) { mark(c); buffFx(c, '150,210,255'); BF.add('home', lv >= 3 ? 5 : 3, 600); } } }
   };
-  /* ================= 鐵砲（橘黃曳光、灰煙） ================= */
-  const blt = (c, o) => { c.muzzle(o.big, o.ang); VX.shard({ x: c.x + c.f * 0.35 * c.hh, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); return c.shoot(o.k || 'bullet', Object.assign({ spd: 0.6, range: 8, lv: 'mid' }, o)); };
-  U.teppo = {
-    skill_horoku: { n: '焙烙玉', kind: 'skill', T: 36, run(c, t) { const lv = LV(c); if (t === 10) { const n = lv >= 3 ? 2 : 1; for (let i = 0; i < n; i++) { const d = 2.4 + i * 0.6;
-            VX.shot({ k: 'bomb', x: c.x + c.f * 0.5 * c.hh, y: c.y + (i ? 0.3 : 0) * c.hh, z: 0.8 * c.hh, vx: c.f * d * c.hh / 26, vy: 0, grav: 0.55 * S(c.y), vz: -7 * S(c.y), range: 99 * c.hh,
-              onLand: p => c.later(4, () => { VX.blast({ x: p.x, y: p.y, r: 1.15 }); VX.ring({ x: p.x, y: p.y, r1: 1.5, life: 16, col: '255,200,120', lw: 0.1 }); VX.crack({ x: p.x, y: p.y, r: 0.9, n: 7, col: '255,160,70' });
-                c.hit({ shape: 'circle', x: p.x, y: p.y, r: 1.0, m: 2.0, lv: 'heavy', kind: 'blunt', kb: 1.2 }); G.SC.shake = 5; if (lv >= 5) field(c, p.x, p.y, 0.9, 180, 0.3, '255,140,60', 'shot'); }) }); } } } },
-    skill_rensha: { n: '連射', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), n = 3 + (lv >= 3 ? 2 : 0); for (let i = 0; i < n; i++) if (t === 4 + i * 7) blt(c, { m: 0.9, ang: rnd(-0.03, 0.03), kb: lv >= 5 && i === n - 1 ? 2 : 0, lv: lv >= 5 && i === n - 1 ? 'heavy' : 'mid' }); c.a.T = 12 + n * 7; } },
-    skill_sandan: { n: '散彈', kind: 'skill', T: 46, run(c, t) { const lv = LV(c), gap = lv >= 3 ? 8 : 14; for (let r = 0; r < 3; r++) if (t === 4 + r * gap) { const last = r === 2 && lv >= 5, n = last ? 9 : 5, sp = last ? 1.22 : 0.87; c.muzzle(true); for (let i = 0; i < n; i++) c.shoot('pellet', { m: 1.0 / n * 2.2, ang: (i - (n - 1) / 2) * (sp / (n - 1)), spd: 0.5, range: 4, kb: last ? 1.5 : 0.4 }); VX.shard({ x: c.x + c.f * 0.35 * c.hh, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); G.SC.shake = 3; } c.a.T = 14 + gap * 2; } },
-    skill_sogeki: { n: '狙擊', kind: 'skill', T: 56, run(c, t) { const lv = LV(c); if (t === 1) { VX.dim(40, 0.3); VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, q = o.t / o.life, x0 = H.x + o.f * 0.95 * k, y0 = H.y - 0.62 * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,60,50,' + (0.3 + 0.6 * q) + ')'; ctx.lineWidth = (0.6 + 2 * q) * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + o.f * 12 * k, y0); ctx.stroke();
-            const e = MV2.near({ f: o.f }, 12); if (e) { const yy = e.y - k * 0.55 * (e.ratio || 1); ctx.strokeStyle = 'rgba(255,80,70,.9)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(e.x, yy, (0.4 - 0.25 * q) * k, 0, TAU); ctx.moveTo(e.x - 0.5 * k, yy); ctx.lineTo(e.x + 0.5 * k, yy); ctx.moveTo(e.x, yy - 0.5 * k); ctx.lineTo(e.x, yy + 0.5 * k); ctx.stroke(); } ctx.restore(); }, 36, 'o', { f: c.f }); }
-        if (t === 37) { blt(c, { m: 3.4, spd: 1.2, range: 12, big: 1, lv: 'heavy', pierce: lv >= 5 ? 5 : 1, crit: lv >= 5, col: '255,250,230' }); VX.thrust({ x: c.x + c.f * 0.95 * c.hh, y: c.y, face: c.f, len: 11, w: 0.04, cy: 0.62, ext: 1, life: 10, col: '255,230,180', edge: '255,255,255', lines: 0 }); G.SC.shake = 6; VX.flash(1); }
-        if (t >= 37 && t < 42) c.move(-0.06, 0); } },
-    special_guardshot: { n: '肩架反射', kind: 'guard', cat: '架', T: 52, run(c, t) { if (t === 1) stance(c, '230,220,200', 50); if (t === 40) mark(c); },
-      counter(c, e) { mark(c); blt(c, { m: 1.5 * (LV(c) >= 5 ? 1.33 : 1), spd: 0.8, big: 1, lv: 'heavy', kb: LV(c) >= 5 ? 2 : 0.8 }); if (LV(c) >= 3) { const d = G.RPG.d(); d.qi = Math.min(100, d.qi + 10); } } },
-    special_precision: { n: '穩膛貫擊', kind: 'skill', T: 30, run(c, t) { const lv = LV(c); if (t === 2) { mark(c); buffFx(c, '255,215,120'); BF.add('nextCrit', lv >= 3 ? 80 : 50, 600); VX.glow({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.6, r: 0.5, col: '255,215,120', life: 20 }); } } },
-    special_reloadshot: { n: '壓線回填', kind: 'skill', T: 34, run(c, t) { const lv = LV(c); if (t === 4 || t === 12) blt(c, { m: 0.8, pierce: lv >= 5 ? 3 : 1 }); if (t === 18) { for (let i = 0; i < 2; i++) VX.shard({ x: c.x + c.f * 0.35 * c.hh, y: c.y, z: 0.62, n: 1, col: '230,190,90', life: 26 }); VX.glow({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.6, r: 0.4, col: '255,215,120', life: 12 }); if (lv >= 5) BF.add('freeShots', 3, 600); } } },
-    special_scatterback: { n: '退步散擊', kind: 'skill', T: 32, run(c, t) { const lv = LV(c); if (t <= 10) c.move(-0.15, 0); if (t === 2) c.ghost(12); if (lv >= 5 && t < 10) c.inv(4); if (t === 8) { c.muzzle(true); const n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) c.shoot('pellet', { m: 0.6, ang: (i - (n - 1) / 2) * (1.05 / (n - 1)), spd: 0.5, range: 3.5, kb: 1 }); G.SC.shake = 3; } } }
-  };
+  /* r3.545：鐵砲 8 招技能已搬到 117_teppo.js */
   for (const w in U) MV2.U[w] = Object.assign(MV2.U[w] || {}, U[w]);
 })();
