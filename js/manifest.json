@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.571.0",
+   "ver": "r3.572.0",
    "purpose": ""
   },
   {
@@ -1440,7 +1440,7 @@
    "f": "205_yskill.js",
    "on": true,
    "area": "",
-   "ver": "r3.571.0",
+   "ver": "r3.572.0",
    "purpose": "技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事"
   },
   {
