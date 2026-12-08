@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/224_gd_oslin.js
- * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 版本    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.380.0  (2026-12-01)　外傳場景演出：水晶殿水晶三態＋詩蔻蒂沉睡／甦醒、世界樹丘陵泉邊兀兒德與薇兒丹蒂、第 22 場洛基黑影；奧斯林封印段改對準真水晶
  * 舊版    : r3.378.0  (2026-12-01)　外傳後半：第 22～28 場（世界樹陰影、真相、世界樹丘陵、三扇門、洛基、奧丁、神社後話）＋小雪外傳進度對話 K01～K26＋神界傳送光
@@ -112,7 +113,8 @@
         ctx.save(); ctx.globalAlpha = a; ctx.translate(b.x, b.y); if (b.x1 < b.x) ctx.scale(-1, 1); ctx.rotate(ang); ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], -fr[4] * LL / fr[2], -h / 2, LL, h); ctx.restore(); } }
     if (v.ph === 3) { const t = Math.ceil(v.sealT / 60); G.txt('封印 ' + t + ' 秒', e.x, e.y - HH() * e.size * 1.15, 12, t <= 5 ? '#ff8a6a' : '#e8c8ff', 'center'); } }
 
-  B.reg('gd_oslin', { name: '奧斯林', sub: '墮落術士', unit: UK, foes: ['gd_homunculus'], hpK: 15, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_oslin', { fxK: { fx_rune_cage: 1.8, fx_vial_fire: 2.2, fx_vial_poison: 2.2, fx_vial_ice: 2.2 },   /* r3.583.0：原招特效對照判定範圍放大 */
+    name: '奧斯林', sub: '墮落術士', unit: UK, foes: ['gd_homunculus'], hpK: 15, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'osh', name: '奧斯林・格雷', size: 1.05, moves: [] }], mv: MV, director, drawUnder, drawOver,
     floor: e => { const v = e.enc && e.enc.v; if (!v) return null; return v.ph === 1 ? e.hpMax * 0.6 : v.ph === 2 && !v.rm ? e.hpMax * 0.25 : null; },   /* v.rm＝世界樹丘陵再戰：沒有封印段 */
     onDamage(e, d) { const v = e.enc && e.enc.v; if (!v || v.ph !== 3 || d <= 0) return false; const front = sgn(H.x - e.x) === e.face;   /* 胸核正面 ×2、其他 ×0.3 */

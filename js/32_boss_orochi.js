@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
+ * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：八頭預兆改用 tk0 × 難度預兆係數
  * 舊版    : r3.38.0  (2026-11-17)　r3.38.0：火／水頭吐息「嘴→地面」段改用第二代向下吐息素材（火焰／冰霜），水頭落點留冰霜；預兆 ×1.35（修羅以上 ×1.15）
- * 舊版    : r3.33.1  (2026-11-17)　r3.33.1：脖子改連續貼圖＋漸細＋順接頸根；吐息從嘴噴到地面預兆區、粗細固定、由嘴延伸、吐息時低頭
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.7 新增。第六章頭目「八岐大蛇」（第六章頭目地圖 W_R06_07），P3 原圖。
  *           ‧ 本體盤在場中央不移動、不受傷；八個蛇頭各自是目標（每頭血量＝總血量 1/8），砍斷全部或總血量歸零即擊敗。
@@ -182,7 +181,8 @@
     if (v.qi) { v.qi.t++; const fr = A.frameAt(u.act[N + '_sword_qi'], Math.min(539, v.qi.t * 18)); for (const l of v.qi.L) { const L = Math.hypot(l[2] - l[0], l[3] - l[1]); ctx.save(); ctx.translate(l[0], l[1]); ctx.rotate(Math.atan2(l[3] - l[1], l[2] - l[0])); ctx.scale(-1, 1); ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -L, -HH() * 0.5, L, HH()); ctx.restore(); } } }
 
   B.OROCHI = { bite, breath, setAct };   // 測試用
-  B.reg('orochi', { name: '八岐大蛇', sub: '八頭八尾之主', unit: 'b_orochi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R06_07'],
+  B.reg('orochi', { fxK: { bite_impact: 1.4 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
+    name: '八岐大蛇', sub: '八頭八尾之主', unit: 'b_orochi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R06_07'],
     actors: [{ id: N, name: '八岐大蛇', size: 2.4, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.head && e.st === 'hurt' && e.t > 12) e.st = 'walk'; return true; },
     init(enc) { const b = R(enc); const p = SC.snap(SC.def.w / 2, (SC.y0 + SC.y1) / 2 + 20, 'open', 500) || [b.x, b.y]; b.x = p[0]; b.y = p[1]; b.nobar = 1; b.face = 1;

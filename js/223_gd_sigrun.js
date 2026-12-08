@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/223_gd_sigrun.js
- * 版本    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
+ * 版本    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.369.0  (2026-12-04)　新增：外傳頭目 B3「希格倫・墮落女武神」（G09 白鈴花原）
  * 說明    : 守勢：三連突（三次各判一次）、鈴花地雷（五朵，0.8 秒後各自爆開）、衝刺突擊。
  *           血量 50%（只觸發一次、說一句）：加入追蹤結晶羽（三支各自追人）、空中擲槍（落點先預警，落地留紫晶 3 秒）、悲嘆（跪地、花瓣衝擊環往外擴）。
@@ -96,7 +97,8 @@
     if (sp && v.spear) { const t = v.spear, q = Math.min(1, t.t / t.life), x = t.x0 + (t.x1 - t.x0) * q, y = t.y0 + (t.y1 - t.y0) * q, ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0);
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang); A.draw(u, sp.f[0], 0, 0, s, false, 1); ctx.restore(); } }
 
-  B.reg('gd_sigrun', { name: '希格倫', sub: '墮落女武神', unit: UK, foes: [], hpK: 13, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_sigrun', { fxK: { fx_spear_trail: 1.8 },   /* r3.583.0：原招特效對照判定範圍放大 */
+    name: '希格倫', sub: '墮落女武神', unit: UK, foes: [], hpK: 13, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: N, name: '希格倫', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.gone,
     floor: e => (e.gone ? null : e.hpMax * 0.02),
     onDamage(e, d) { if (e.exp > 0 && d > 0) e.hp = Math.max(e.hpMax * 0.02, e.hp - d); return false; },   /* 破綻中：再扣一次＝×2 */

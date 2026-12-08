@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 41_boss_yoshitsune.js
- * Version : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。富士山副本頭目「源義經」（D_FUJI_04 山頂鳥居），P3 原圖（面向右），兩階段（著甲／卸盔散髮）。
@@ -123,7 +124,8 @@
       const w = 60, y = e.y - HH() * e.size * 1.25; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 6); ctx.fillStyle = '#8fd6ff'; ctx.fillRect(e.x - w / 2, y, w * v.qi / v.qiMax, 4); G.txt('護體氣', e.x, y - 6, 10, '#bfe8ff', 'center'); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('yoshitsune', { name: '源義經', pid: 'yoshitsune', sub: '山頂鳥居', unit: 'b_yoshitsune', extra: ['b_mb_benkei', 'b_mb_ise', 'b_mb_kamei', 'b_mb_kaison'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['D_FUJI_04'],
+  B.reg('yoshitsune', { fxK: { yoshitsune_iai_slash: 1.6, yoshitsune_sheath_flash: 1.5, yoshitsune_combo_streaks: 1.4 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
+    name: '源義經', pid: 'yoshitsune', sub: '山頂鳥居', unit: 'b_yoshitsune', extra: ['b_mb_benkei', 'b_mb_ise', 'b_mb_kamei', 'b_mb_kaison'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['D_FUJI_04'],
     actors: [{ id: N, name: '源義經', pid: 'yoshitsune', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.ret) { if (e.st === 'hurt') e.st = 'walk'; return true; } return false; },
     init(enc) { enc.v = { f: 1, cd: {}, rets: [], arrows: [], rfx: [], acts: [], qi: 0, qiMax: 1, qiOn: 0, emp: 0, summoned: 0, prayers: 0, rate: 0, t: 0 }; enc.cd = S(1.2); },

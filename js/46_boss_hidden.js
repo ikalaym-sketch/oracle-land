@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 46_boss_hidden.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -148,6 +149,8 @@
         if (e.wk && e.mv && e.mv.k === 'mini' && e.mv.t === e.mv.at + 1) { e.wk = 0; e.weak = S(1.0); } } });
     for (const f of D0.forms) for (const s of f.moves) if (s.sp) Object.assign(s, { t: 'sp' });
     B.reg('h_' + id, common('b_' + id, md, { name: md.name, sub: md.sub, hpK: 15, atkK: 1.8, dir: 'right3q', actors: [{ id, name: md.name, size: md.size, moves: [] }], init: init(md), mugenOff: 1 })); }
+  /* r3.583.0：隱藏王原招特效對照判定範圍放大（'*' 全部特效） */
+  for (const [id, k] of [['yorimitsu', 1.5], ['owl', 1.3], ['takemikazuchi', 1.6], ['enno', 1.5]]) if (B.DEF['h_' + id]) B.DEF['h_' + id].fxK = { '*': k };
   /* 試煉小頭目 3 隻（三階＋無間） */
   for (const id in TRI) { const D0 = TRI[id];
     const md = Object.assign({}, D0, { noMugen: 1, moves: D0.ph[0], pick: e => [].concat(...D0.ph.slice(0, e.f + 1)).filter(s => !s.sp || !(e.enc.v.gcd[s.sp] > 0)), onPick(e, s) { if (s.sp) e.enc.v.gcd[s.sp] = S(16); },

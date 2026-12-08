@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/222_gd_hraes.js
- * 版本    : r3.370.0  (2026-12-01)　外傳頭目 奧斯林接入（G10）：人形杖擊／召喚人造小妖／符文牢籠／三色藥瓶／書頁；60% 變身墮落真身：三連斬／躍擊／胸核光束；25% 封印戰 20 秒（胸核正面×2、背面×0.3，逾時整場重來）
+ * 版本    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.370.0  (2026-12-01)　外傳頭目 奧斯林接入（G10）：人形杖擊／召喚人造小妖／符文牢籠／三色藥瓶／書頁；60% 變身墮落真身：三連斬／躍擊／胸核光束；25% 封印戰 20 秒（胸核正面×2、背面×0.3，逾時整場重來）
  * 舊版    : r3.368.0  (2026-12-04)　新增：外傳頭目 B1「赫拉斯瓦爾格・風之巨鷹」（G03 峽谷山頂）
  * 說明    : 第一階段（空中）：懸停、俯衝爪擊（腳下柔紅預警）、橫向強風（推人）、五枚羽刃（扇射）。
  *           血量 50%：落地換階（無敵）→ 第二階段（地面）：翼擊橫掃、喙啄、召喚雙旋風（慢慢追人的地面區）、天裂之翼（蓄力後全畫面暴風，躲到岩石背風處才不受傷）。
@@ -115,7 +116,8 @@
     if (fs && v.storm) { const fr = A.frameAt(Object.assign({}, fs, { loop: true }), v.storm.t * TK), q = v.storm.t / v.storm.life, a = Math.min(1, q * 6, (1 - q) * 3) * 0.95, im = u.imgs[fr[7]];
       if (im) { ctx.save(); ctx.setTransform(G.cv.width / G.LW, 0, 0, G.cv.height / G.LH, 0, 0); ctx.globalAlpha = a; const W = G.LW * 1.25, Hh = G.LH * 1.6; ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], (G.LW - W) / 2, (G.LH - Hh) / 2, W, Hh); ctx.restore(); } } }
 
-  B.reg('gd_hraes', { name: '赫拉斯瓦爾格', sub: '風之巨鷹', unit: UK, foes: [], hpK: 14, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_hraes', { fxK: { fx_dive_impact: 1.3, fx_gale_wave: 1.5 },   /* r3.583.0：原招特效對照判定範圍放大 */
+    name: '赫拉斯瓦爾格', sub: '風之巨鷹', unit: UK, foes: [], hpK: 14, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: N, name: '赫拉斯瓦爾格', size: 2.2, moves: [] }], mv: MV, director: enc => { fxStep(enc); director(enc); }, idle, drawUnder, drawOver,
     drawSelf: e => !!e.gone,
     floor: e => { const v = e.enc && e.enc.v; if (!v || e.gone) return null; return v.ph === 1 ? e.hpMax * 0.5 : e.hpMax * 0.04; },

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 44_boss_ezo.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -116,7 +117,8 @@
     ctx.save(); ctx.globalAlpha = 0.75; ctx.filter = 'hue-rotate(170deg) saturate(0.6) brightness(1.15)'; A.draw(u, fr, e.x, e.y, B.api.sc(e), B.api.flip(e.face, 1), 1); ctx.restore();
     if (e.st !== 'dead') { const w = 46, y = e.y - fr[5] * B.api.sc(e) - 6; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); }
     return true; }
-  const common = { unit: 'b_ezo', atkK: 1.6, nat: 1, dir: 'x', mv: MV, director, drawUnder, drawOver, drawSelf, finish(enc) { const v = enc.v; v.bolts = []; v.snakes = []; v.fans = []; v.rifts = []; for (const e of enc.units) e.aura = 0; },
+  const common = { fxK: { claw_arc: 1.4, shoulder_impact: 1.5, fire_pillar: 1.25, roar_ring: 1.5, bite_snap: 1.6, firebolt_hit: 1.4, hearth_sweep: 1.3, slam_dust: 1.8, palm_charge: 1.3 },   /* r3.583.0：原招特效對照判定範圍放大 */
+    unit: 'b_ezo', atkK: 1.6, nat: 1, dir: 'x', mv: MV, director, drawUnder, drawOver, drawSelf, finish(enc) { const v = enc.v; v.bolts = []; v.snakes = []; v.fans = []; v.rifts = []; for (const e of enc.units) e.aura = 0; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } };
   B.reg('ezo', Object.assign({ name: '熊靈・爐火女神', sub: '暖爐小屋', hpK: 8, map: ['D_EZO_04'], actors: [{ id: 'bear', name: '熊靈', size: 1.5, moves: [] }, { id: 'hearth', name: '爐火女神', pid: 'hearth_goddess', size: 1.15, moves: [] }],
     init(enc) { enc.v = { bolts: [], snakes: [], fans: [], rifts: [], t: 0 }; enc.units.forEach((e, i) => { e.f = 1; e.cdm = S(1.2 + i * 1.0); }); } }, common));
