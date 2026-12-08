@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
+ * Version : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
+ * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.582.0  (2026-12-09)　fx() 記錄特效名稱、支援各頭目 D.fxK 逐招倍率
  * 舊版    : r3.581.0  (2026-12-09)　D.kit 通用：普攻／近身技／爆發（依序跑自己的招、加速、節奏型停頓、結束破綻）＋喘息依難度
  * 舊版    : r3.580.0  (2026-12-09)　頭目共用招式工具 B.kit：普攻（無地面警示，1～3 下依難度）、近身技（衝刺步／跳撲）、爆發開場提示
- * 舊版    : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -402,7 +402,7 @@
     burstCue(e, name) { e.flash = 10; const t = T5(); if (t) t.star(e.x, chestY(e), HH() * e.size * 1.2, ['#ff4a3a', '#ffd0c8', '#2a0806'], 320); if (name) G.UI.toast(name); } };
   /* 計數：主角或夥伴在頭目身邊打中頭目；破綻中受傷 ×1.2 */
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
-    if (e && e.bb && e.enc && !e.ally && e.st !== 'dead') { if (e._vulnT > G.t) mult *= 1.2; const a = opt && opt.party && opt.party.x !== undefined ? opt.party : HR;
+    if (e && e.bb && e.enc && !e.ally && !e.prop && e.st !== 'dead') { if (e._vulnT > G.t) mult *= 1.2; const a = opt && opt.party && opt.party.x !== undefined ? opt.party : HR;
       if (Math.hypot(a.x - e.x, (a.y - e.y) * 1.6) < HH() * (1.6 + 0.5 * (e.size || 1)) && e.enc.lastQh !== G.t) { e.enc.lastQh = G.t; (e.enc.qh = e.enc.qh || []).push(G.t); } }
     return d0.apply(this, arguments); }; })();
 
