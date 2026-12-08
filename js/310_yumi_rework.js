@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.530.0  (2026-12-08)　新增。和弓重整：
  *           ・移除四個特技（移步回射、展弦封路、標位貫矢、凝神追點）。
  *           ・技：三連矢 → 破壞矢（蓄力一箭，飛過的地面依序炸裂）；追魂矢（蓄力擊退箭 → 後跳 → 多支追魂矢）；
@@ -17,7 +18,7 @@
     skill_sanrenya: ['破壞矢', '蓄力射出一支箭，箭飛過的地方地面依序炸裂', '炸裂範圍 +30%', '箭貫穿所有敵人', '炸裂變兩排', '箭的終點大爆炸'],
     skill_tsuikon: ['追魂矢', '蓄力射出一箭擊退敵人，再往後跳開，射出三支追魂矢追蹤敵人', '追魂矢 5 支', '被追魂矢射中的敵人受傷 +20%（6 秒）', '追魂矢 7 支', '追魂矢命中時炸開'] };
   const MVD = {
-    moving_shot: '側移一步後射一箭（推搖桿上下決定方向）；招式 Lv3 側移時無敵、Lv5 射兩箭',
+    moving_shot: '側移對準前方敵人所在的橫線後射一箭（沒有敵人時推搖桿上下決定方向）；招式 Lv3 側移時無敵、Lv5 射兩箭',
     quick_shot: '快速連射兩箭；招式 Lv3 變三箭、Lv5 最後一箭必定暴擊',
     covered_step: '往後跳開短暫無敵，落地回身射一箭；招式 Lv3 後跳距離 +50%、Lv5 下一擊必定暴擊',
     follow_shot: '射出一支追蹤箭；招式 Lv3 變兩支、Lv5 命中的敵人受傷 +20%（6 秒）',
@@ -41,9 +42,10 @@
     const foes = () => G.E.filter(e => alive(e) && !(e.delay > 0) && !e.ally);
     const nearN = (c, n, R) => foes().filter(e => Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < (R || 9) * c.hh).sort((a, b) => Math.hypot(a.x - H.x, a.y - H.y) - Math.hypot(b.x - H.x, b.y - H.y)).slice(0, n);
     /* 一箭：si 0 輕／1 中／2 重 */
+    G.YMRW = 1;   /* 115 不再替招式疊舊特效 */
     const shot = (c, o, si, dz) => { SF.rFire(c.a); return SF.rShot(c, si === 2 ? 'bigarrow' : 'arrow', Object.assign({ m: 1.0, spd: si === 2 ? 0.6 : 0.45, range: si === 2 ? 11 : 9, lv: si === 2 ? 'heavy' : 'mid' }, o), si || 0, dz); };
     const charge = c => SF.rCharge(c.a);
-    const aim = c => { const e = nearN(c, 1, 9)[0]; if (!e) return 0; const dx = Math.abs(e.x - H.x), dy = e.y - H.y; return Math.max(-0.6, Math.min(0.6, Math.atan2(dy / 0.6, Math.max(1, dx)))); };   /* 移動中的射擊對準最近的敵人 */
+    const aim = c => { const e = nearN(c, 9, 9).find(q => (q.x - H.x) * (H.face || 1) > 0); if (!e) return 0; const dx = Math.abs(e.x - H.x), dy = e.y - H.y; return Math.max(-0.6, Math.min(0.6, Math.atan2(dy / 0.6, Math.max(1, dx)))); };   /* 移動中的射擊對準最近的敵人 */
     const markE = (e, v) => { e.db = e.db || {}; e.db.mark = Math.max(e.db.mark || 0, v); e.db.markT = 360; KT.tag && KT.tag(e, '標記', '#ff8a7a'); };
     const boom = (x, y, k, sc) => { SF.fxSpr('fx_burst', x, y - 0.35 * k, { life: 380, s: 0.55 * sc, mode: 'lighter', a: 0.95, ink: 0.45 }); NF.dust(x, y, k, 0.8 * sc); NF.chips(x, y, k, 0.8 * sc); shake(3); };
     let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }
@@ -93,14 +95,14 @@
 
     /* ================= 招式 ================= */
     const RUN = {
-      moving_shot(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (m.dy === undefined) { m.dy = (IN.my || 0) < -0.2 ? -1 : (IN.my || 0) > 0.2 ? 1 : (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); if (L >= 5) c.a.T = Math.max(c.a.T, s + 10); }
-        if (t < s) { c.move(0, m.dy * 0.045); if (L >= 3) c.inv(3); } if (t === s - 6) charge(c);
-        if (t === s) shot(c, { m: 1.0, ang: aim(c) }, 0); if (L >= 5 && t === s + 7) shot(c, { m: 0.7, ang: aim(c) + 0.03 }, 0); },
+      moving_shot(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (m.dy === undefined) { const e = nearN(c, 9, 9).find(q => (q.x - H.x) * (H.face || 1) > 0); m.ty = e ? e.y : null; m.dy = e && Math.abs(e.y - H.y) > 4 ? Math.sign(e.y - H.y) : (IN.my || 0) < -0.2 ? -1 : (IN.my || 0) > 0.2 ? 1 : (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); if (L >= 5) c.a.T = Math.max(c.a.T, s + 10); }
+        if (t < s) { if (!(m.ty !== null && Math.abs(H.y - m.ty) < 4)) { const y0 = H.y; c.move(0, m.dy * 0.045); if (m.ty !== null && (H.y - m.ty) * (y0 - m.ty) < 0) H.y = m.ty; } if (L >= 3) c.inv(3); }   /* 側移對齊敵人橫線再射（不斜射） */ if (t === s - 6) charge(c);
+        if (t === s) shot(c, { m: 1.0, ang: 0 }, 0); if (L >= 5 && t === s + 7) shot(c, { m: 0.7, ang: 0.03 }, 0); },
       quick_shot(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 3 : 2; if (t === 1) c.a.T = Math.max(c.a.T, s + (n - 1) * 6 + 8);
         for (let i = 0; i < n; i++) if (t === s + i * 6) shot(c, { m: 0.7, ang: (i - (n - 1) / 2) * 0.03, crit: L >= 5 && i === n - 1 }, 0); },
       covered_step(c, t) { const s = S0(c), L = lv(); if (t === 1) c.a.T = Math.max(c.a.T, 26);
         if (t <= 12) { c.move(-0.06 * (L >= 3 ? 1.5 : 1), 0); c.inv(3); if (t % 3 === 0) c.ghost(8); }
-        if (t === 14) { charge(c); } if (t === 20) { shot(c, { m: 1.0, ang: aim(c) }, 1); if (L >= 5) { G.BUFF.add('nextCrit', 100, 300); tag('下一擊必暴'); } } },
+        if (t === 14) { charge(c); } if (t === 20) { shot(c, { m: 1.0, ang: 0 }, 1); if (L >= 5) { G.BUFF.add('nextCrit', 100, 300); tag('下一擊必暴'); } } },
       follow_shot(c, t) { swap(c, 'release'); const s = S0(c), L = lv(); if (t === s - 6) charge(c);
         if (t === s) { const T = nearN(c, 2, 9); const n = L >= 3 ? 2 : 1; for (let i = 0; i < n; i++) shot(c, { m: 1.25, home: T[i % Math.max(1, T.length)] || null, turn: 0.14, ang: i ? -0.15 : 0, onHit: e => { if (L >= 5) markE(e, 20); } }, 1); } },
       fan_release(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 5 : 3; if (t === s - 6) charge(c);
@@ -122,7 +124,7 @@
         if (t === s) shot(c, { m: 1.0, kb: L >= 3 ? 3.6 : 2.4, stun: L >= 5 ? 60 : 0, lv: 'mid', onHit: e => NF.dust(e.x, e.y, K(e.y), 0.6) }, 1); },
       lower_retreat(c, t) { swap(c, 'backstep'); const s = S0(c), L = lv(); if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 8);
         if (t <= 12) { c.move(-0.05, 0); if (L >= 3) c.inv(3); }
-        const low = (a) => shot(c, { m: 0.9, ang: aim(c) + a, onHit: e => { e.db = e.db || {}; e.db.slow = 40; e.slowT = 150; } }, 0, -0.35);
+        const low = (a) => shot(c, { m: 0.9, ang: a, onHit: e => { e.db = e.db || {}; e.db.slow = 40; e.slowT = 150; } }, 0, -0.35);
         if (t === s) low(0); if (L >= 5 && t === s + 6) low(0.03); } };
     /* 穩神：凝神架勢 → 被打自動閃開並回射 */
     const SFC = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;

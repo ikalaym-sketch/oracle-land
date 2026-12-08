@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
+ * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
  * 舊版    : r3.532  (2026-12-06)　焙烙火矢改前方扇形拋擲
  * 舊版    : r3.335.0  (2026-12-01)　鐵砲音效：開槍改用真實砲聲短版、大筒開砲（加大音量）、爆炸落地各自出聲；子彈命中不另外出聲
@@ -123,7 +124,7 @@
       ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gm, -L * 0.4, 0, L * 1.2, k * 0.14 * (w || 1), 0.55); ctx.globalCompositeOperation = 'source-over';
       const g = ctx.createLinearGradient(-L, 0, 0, 0); g.addColorStop(0, rgba(C.mid, 0)); g.addColorStop(1, rgba(C.lite, 0.95)); ctx.fillStyle = g; const hw = k * 0.022 * (w || 1); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, -hw); ctx.quadraticCurveTo(hw * 2, 0, 0, hw); ctx.closePath(); ctx.fill(); },
       (o) => { if (p.dead) o.t = o.life; })); }
-  (function sh() { const s0 = VX.shot; VX.shot = function (o) { const p = s0.apply(this, arguments); if (p && isT() && o && !o.enemy && H.act && (o.k === 'bullet' || o.k === 'pellet')) bulletFx(p, o.k === 'bullet' ? (o.big || o.lv === 'heavy' || o.lv === 'hiden' ? 1.7 : 1) : 0.55, o.k === 'bullet' && (o.big || o.lv === 'heavy' || o.lv === 'hiden')); return p; }; })();
+  (function sh() { const s0 = VX.shot; VX.shot = function (o) { const p = s0.apply(this, arguments); if (p && isT() && o && !o.enemy && H.act && (o.k === 'bullet' || o.k === 'pellet')) Promise.resolve().then(() => { if (!p.sxr) bulletFx(p, o.k === 'bullet' ? (o.big || o.lv === 'heavy' || o.lv === 'hiden' ? 1.7 : 1) : 0.55, o.k === 'bullet' && (o.big || o.lv === 'heavy' || o.lv === 'hiden')); }); return p; }; })();
   /* ---------- 子彈／散彈 ---------- */
   const bullet = (c, o) => { c.muzzle(!!o.big); return c.shoot('bullet', Object.assign({ spd: 0.85, range: 9, lv: 'mid' }, o)); };
   const pellets = (c, n, spread, o) => { c.muzzle(true); for (let i = 0; i < n; i++) c.shoot('pellet', Object.assign({ m: 0.35, ang: (i - (n - 1) / 2) * (spread / Math.max(1, n - 1)) + rnd(-0.04, 0.04), spd: 0.55, range: 3.6, kb: 0.8, lv: 'mid' }, o)); SC.shake = Math.max(SC.shake || 0, 3); };

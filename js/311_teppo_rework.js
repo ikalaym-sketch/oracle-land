@@ -1,7 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/311_teppo_rework.js
- * 版本    : r3.534.0  (2026-12-08)　新增：鐵炮重整（技）——早合連射改「鐵砲足輕」召喚、大筒改常駐大砲
- * 說明    : ・鐵砲足輕（skill_rensha）：召喚鐵砲足輕（外觀同主角），原地朝最近的敵人射擊，持續 30 秒，會被敵人攻擊。
+ * 版本    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 舊版    : r3.534.0  (2026-12-08)　新增：鐵炮重整（技）——早合連射改「鐵砲足輕」召喚、大筒改常駐大砲
+ * 說明    : ・鐵砲足輕（skill_rensha）：召喚鐵砲足輕（外觀同主角），原地朝同一橫線上的敵人水平射擊（不斜射），持續 30 秒，會被敵人攻擊。
  *             能力（攻擊／血量）＝主角 20%；Lv3 50%；Lv5 可自由移動追敵；Lv7 多 2 名；Lv10 80%。重放時舊的足輕先撤掉。
  *           ・大筒（skill_sogeki）：身後召喚大砲停留 10 秒、血量 300、可被攻擊，期間持續朝最近的敵人開砲。
  *             Lv3 開砲間隔縮短；Lv5 每第 4 發巨爆；Lv7 血量 +50%；Lv10 每次開砲兩發。
@@ -37,8 +38,8 @@
       UN.push(u); G.NPC.push(u); if (G.VX.smoke) G.VX.smoke({ x: u.x, y: u.y, z: 0.3 * k, n: 5, r: 0.3, life: 40, a: 0.55, col: '150,142,135' }); } }
   function gunFire(u) { const t = u.tg, k = HH() * S(u.y); if (!t) return; const sf = SF(), dx = t.x - u.x, dy = t.y - u.y, d = Math.hypot(dx, dy) || 1, mx = u.x + u.face * k * 0.62, z = k * 0.62;
     const dmg = e => { G.damageOni(e, u.pct, false, false, { rune: 1, clone: 1 }); };
-    if (sf) { sf.gFire(mx, u.y - z, u.face, 0); sf.gShot(mx, u.y, z, u.face, 0, { spd: 0.85, range: 9, dir: [dx / d, dy / d], onHit: dmg }); }
-    else G.VX.shot({ k: 'bullet', x: mx, y: u.y, z, vx: dx / d * k * 0.75, vy: dy / d * k * 0.45, range: k * 9, pierce: 1, col: '255,230,190', onHit: dmg });
+    if (sf) { sf.gFire(mx, u.y - z, u.face, 0); sf.gShot(mx, u.y, z, u.face, 0, { spd: 0.85, range: 9, onHit: dmg }); }
+    else G.VX.shot({ k: 'bullet', x: mx, y: u.y, z, vx: u.face * k * 0.75, vy: 0, range: k * 9, pierce: 1, col: '255,230,190', onHit: dmg });
     if (G.SFX) G.SFX.play('gun', { x: mx, g: 0.5, gap: 0.05 }); }
   function walk(u, tx, ty) { const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d < 5) { u.cst = 'idle'; return; }
     const sp = 2.2 * S(u.y), nx = u.x + dx / d * sp, ny = u.y + dy / d * sp * 0.75; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; } else if (SC.walkable(nx, u.y)) u.x = nx; else if (SC.walkable(u.x, ny)) u.y = ny;
@@ -46,10 +47,11 @@
   function stepGunner(u) { const k = HH() * S(u.y); u.ms += TK;
     if (u.act) { u.at++; if (!u.hit && u.at >= Math.round(u.act.T * 0.5)) { u.hit = 1; gunFire(u); } if (u.at >= u.act.T) { u.act = null; u.wait = 26; u.cst = 'idle'; } return; }
     if (u.wait > 0) u.wait--;
-    if (!u.tg || u.tg.st === 'dead' || u.tg.hp <= 0 || u.t % 20 === 0) u.tg = nearFoe(u.x, u.y, k * (u.move ? 10 : 7));
+    if (!u.tg || u.tg.st === 'dead' || u.tg.hp <= 0 || u.t % 20 === 0) u.tg = u.move ? nearFoe(u.x, u.y, k * 10) : (foes().filter(q => Math.abs(q.y - u.y) < k * 0.35 && Math.abs(q.x - u.x) < k * 8).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0] || null);
     const e = u.tg; if (!e) { u.cst = 'idle'; if (u.move) { const hx = H.x - H.face * k * 0.8, hy = H.y + k * 0.3; if (Math.hypot(hx - u.x, hy - u.y) > k * 1.2) walk(u, hx, hy); } return; }
-    const dx = e.x - u.x, d = Math.hypot(dx, (e.y - u.y) * 1.4);
-    if (u.move && d > k * 5) { walk(u, e.x - Math.sign(dx || 1) * k * 3.5, e.y); return; }
+    const dx = e.x - u.x, d = Math.hypot(dx, (e.y - u.y) * 1.4), inLane = Math.abs(e.y - u.y) < k * 0.35;   /* 不斜射：敵人在同一條橫線上才開槍，會走動的足輕先對齊 */
+    if (u.move && (d > k * 5 || !inLane)) { walk(u, e.x - Math.sign(dx || 1) * Math.min(Math.abs(dx), k * 3.5), e.y); return; }
+    if (!inLane) { u.cst = 'idle'; u.face = Math.sign(dx) || u.face; return; }
     u.face = Math.sign(dx) || u.face; u.cst = 'idle';
     if (u.wait <= 0) { const r = clip('normal_1'); if (r) { u.act = { name: 'normal_1', r, T: ticks(r), kind: 'atk' }; u.at = 0; u.hit = 0; } else { gunFire(u); u.wait = 50; } } }
   /* ---------- 常駐大砲 ---------- */

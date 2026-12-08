@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
+ * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：普攻箭光縮小；換步藏弓、標瞄、穩神、凝神追點補表現；穿點離弦、滿弦、追射做出區分
  * 舊版    : r3.190.0  (2026-11-28)　r3.190.0：箭的飛行重做（更快、光帶、離弦氣環）；五招秘傳加演出層；月影整招重做（消失→滿月→月上剪影→一箭→地裂粉塵）
  * 舊版    : r3.81.0  (2026-11-25)
@@ -40,7 +41,7 @@
    * 箭頭一顆亮點與十字星；離弦瞬間弓前一圈被推開的氣與幾道短速度線。追蹤箭同一套（看得出轉彎）。 */
   const ADK = '70,44,10', AGD = '255,206,120', AWH = '255,252,240';
   function arrowFx(p, big) { const nm = !!(H.act && H.act.mvx && H.act.mvx.norm), w0 = (big ? 1.9 : 1) * (nm ? 0.5 : 1),   /* r3.194.0：普攻的箭光縮到一半、不放氣環與箭頭光團（原本滿畫面金光） */ x0 = p.x, y0 = p.y - p.z, P = [[x0, y0]]; let fin = 0, hold = 0; const d0 = Math.sign(p.vx) || 1, a0 = Math.atan2(p.vy * 0.6, p.vx);
-    Hy(() => KF().add(420, 'o', (ctx, u) => { const n = P.length, C = KF().PAL.holy; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    Hy(() => KF().add(420, 'o', (ctx, u) => { if (p.sxr) return; const n = P.length, C = KF().PAL.holy;   /* r3.535：新箭（304 rShot）不再疊舊光帶 */ ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (u < 7 && !nm) { const k = HH() * S(p.y), q = u / 7, a = 1 - q; ctx.save(); ctx.translate(x0, y0); ctx.rotate(a0);   /* 離弦：氣環＋短速度線 */
         ctx.strokeStyle = 'rgba(' + ADK + ',' + (0.35 * a).toFixed(3) + ')'; ctx.lineWidth = Math.max(1.2, 0.02 * k * a * w0); ctx.beginPath(); ctx.ellipse(0.1 * k + 0.3 * k * q, 0, 0.022 * k * (1 + q), 0.1 * k * (1 + 1.2 * q) * w0, 0, -1.1, 1.1); ctx.stroke();
         ctx.strokeStyle = 'rgba(' + AWH + ',' + (0.9 * a).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, 0.016 * k * a * w0); ctx.beginPath(); ctx.ellipse(0.1 * k + 0.3 * k * q, 0, 0.02 * k * (1 + q), 0.095 * k * (1 + 1.2 * q) * w0, 0, -1.1, 1.1); ctx.stroke();
@@ -49,7 +50,7 @@
       for (const [w, col, a] of [[0.06, ADK, 0.3], [0.036, AGD, 0.9], [0.013, AWH, 1]]) for (let i = 1; i < n; i++) { const v = Math.pow(i / (n - 1), 1.4); ctx.strokeStyle = 'rgba(' + col + ',' + (a * v).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.6, w * k * v * w0); ctx.beginPath(); ctx.moveTo(P[i - 1][0], P[i - 1][1]); ctx.lineTo(P[i][0], P[i][1]); ctx.stroke(); }
       if (!p.dead) { const hx = P[n - 1][0], hy = P[n - 1][1]; ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, hx, hy, k * 0.5 * w0, k * 0.5 * w0, nm ? 0.35 : 0.8); ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = 'rgba(' + AWH + ',1)'; ctx.save(); ctx.translate(hx, hy); ctx.rotate(u * 0.3); for (let r = 0; r < 2; r++) { ctx.beginPath(); ctx.moveTo(-0.13 * k * w0, 0); ctx.quadraticCurveTo(0, -0.012 * k, 0.13 * k * w0, 0); ctx.quadraticCurveTo(0, 0.012 * k, -0.13 * k * w0, 0); ctx.fill(); ctx.rotate(Math.PI / 2); } ctx.restore(); } },
-      (o, tt) => { if (!p.dead) { P.push([p.x, p.y - p.z]); if (P.length > (big ? 20 : 15)) P.shift(); if (tt % 4 === 0) KF().motes(p.x, p.y, p.z / (HH() * S(p.y)), 1, { sp: 0.15, up: -0.1, life: 16, sz: 0.7 }); }
+      (o, tt) => { if (p.sxr) { o.t = o.life; return; } if (!p.dead) { P.push([p.x, p.y - p.z]); if (P.length > (big ? 20 : 15)) P.shift(); if (tt % 4 === 0) KF().motes(p.x, p.y, p.z / (HH() * S(p.y)), 1, { sp: 0.15, up: -0.1, life: 16, sz: 0.7 }); }
         else { if (!fin) { fin = 1; P.push([p.x, p.y - p.z]); hold = P.length <= 3 ? 3 : 0; }   /* 近距離一格就命中：也留一道從弓到命中點的光痕 */ if (hold > 0) { hold--; return; } P.shift(); if (P.length > 4) P.shift(); if (P.length < 2) o.t = o.life; } })); }
   (function sh() { const s0 = VX.shot; VX.shot = function (o) { const mine = isY() && (o.k === 'arrow' || o.k === 'bigarrow') && !o.enemy && !o.grav && H.act;
       if (mine && !o.home) { const f = o.k === 'bigarrow' ? 1.45 : 1.55; o.vx *= f; o.vy *= f; }
@@ -279,7 +280,7 @@
         return sh.call(c, kd, o); };
       try { return base.apply(this, arguments); } finally { c.shoot = sh; } }; f.__ym = 1; return f; }
   function patch() { const U = MV2.U.yumi, L = MV2.HD.yumi, D = MV2.D.yumi;
-    if (D) for (const id of ['covered_step', 'mark_aim', 'steady_focus', 'full_aim', 'piercing_shot', 'follow_shot']) { const d = D[id]; if (d && d.run && !d.run.__ym) d.run = ymWrap(d.run, id); }
+    if (D && !G.YMRW) for (const id of ['covered_step', 'mark_aim', 'steady_focus', 'full_aim', 'piercing_shot', 'follow_shot']) { const d = D[id]; if (d && d.run && !d.run.__ym) d.run = ymWrap(d.run, id); }
     if (U && U.special_tracking && !U.special_tracking.run.__ym) { const r0 = U.special_tracking.run, fn = function (c, t) { if (t === 2) Hy(() => { KF().aura && KF().aura(24); KF().leaves(c.x, c.y, 1.0, 6, { sp: 0.8, life: 34 }); KF().glint(c.x, c.y, 1.05, 0.4, 12); }); return r0.apply(this, arguments); }; fn.__ym = 1; U.special_tracking.run = fn; }   /* 凝神追點：發動時身周一圈氣＋金羽 */
     if (U) for (const k of ['skill_tenkyu', 'special_marked']) { const d = U[k]; if (d && d.run !== WRU[k]) { WRU[k] = d.run = filtered(k === 'skill_tenkyu' ? tenkyuMore(d.run) : d.run); } }
     if (U && U.skill_tsuikon && U.skill_tsuikon.run !== WRU.ts) WRU.ts = U.skill_tsuikon.run = tsuikon(U.skill_tsuikon.run);

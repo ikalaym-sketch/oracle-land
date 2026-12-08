@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
+ * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.529.0  (2026-12-06)　薙刀重整：移除四特技；奧義大颶風改龍捲追敵強力吸入、消失時隨機擊飛；嵐（迴旋吸怪→高挑→落地裂地炸開）、千鳥、燕舞（Lv10 挑起）、旋風薙（迴旋兩圈擊飛→追上重劈）；12 招重做＋Lv3/Lv5＋說明；打刀千本櫻追蹤花瓣畫出來
@@ -432,7 +433,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     function drawShot(p, c) { const R = p.sxr, U = R.U, f = Math.sign(p.vx) || R.f, el = R.el, yumi = R.rng === 'yumi', big = R.si === 2, mid = R.si === 1, x = p.x, y = pY(p);
       const L = Math.min(Math.abs(x - R.x0), (yumi ? (big ? 680 : mid ? 480 : 420) : (big ? 420 : 300)) * U), img = yumi ? (big || mid ? 'ym_C1' : 'ym_B1') : (mid ? 'tp_C1' : 'tp_B2'), im0 = IM[img]; if (!im0 || L < 4) return;
       const th = (yumi ? (big ? 44 : mid ? 30 : 20) : (big ? 38 : mid ? 24 : 12)) * U;
-      c.save(); c.translate(x, y); c.scale(f, 1);
+      c.save(); c.translate(x, y); c.scale(f, 1); c.rotate(Math.atan2(p.vy || 0, Math.abs(p.vx) || 1));   /* r3.535：斜射時箭／彈跟著飛行方向轉 */
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.55; c.drawImage(tint(im0, img, EL[el].ink), -L * 1.03, -th * 0.62, L * 1.06, th * 1.24);
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; c.drawImage(tint(im0, img, glowC(el)), -L, -th * 0.55, L, th * 1.1); c.globalAlpha = 1; c.drawImage(tint(im0, img, coreC(el)), -L * 0.9, -th * 0.3, L * 0.9, th * 0.6);
       if (yumi) { const cn = IM.ym_B2, tt = clk() * MS, cs = (big ? 0.55 : mid ? 0.42 : 0.34) * (0.92 + 0.08 * Math.sin(tt * 0.08)) * U; c.scale(-1, 1); c.rotate(Math.sin(tt * 0.05) * 0.06);
@@ -442,8 +443,8 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     const kp0 = G.KF.pierce; if (kp0) G.KF.pierce = function () { if (isRng() && normAct() && ready()) return; return kp0.apply(this, arguments); };   /* 和弓普攻：舊的金光貫穿改由新命中效果取代 */
     /* 普攻時間軸（85 MV2.N）改寫：照 Gemini——和弓第 2 段三箭（傷害 0.5／0.25／0.25，間隔 4 格），鐵砲第 2 段雙發（各 0.6，間隔 5 格）、第 3 段單發貫穿整排 */
     const atF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e ? e.at : 8; }, dmF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e && e.damage ? e.damage / 16 : 1; };
-    function rShot(c, kind, o, si, dz, sub) { const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
-      if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
+    function rShot(c, kind, o, si, dz, sub) { let ln = 0; if (!o.home && o.ang) { ln = Math.sin(o.ang); o = Object.assign({}, o, { ang: 0 }); }   /* r3.535：不斜射（追蹤箭除外）：有角度的改成平行錯開 */ const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
+      if (p && ln) { const ny = p.y + ln * KY(G.H.y) * 1.1; if (SC.walkable(p.x, ny)) p.y = ny; } if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); } return p; }
     /* r3.534：任意位置的鐵砲槍口效果／子彈（奧義幻影、鐵砲兵、大砲共用，與主角普攻同一套） */
     function gFire(x, y, f, si) { if (!ready()) return; const U = uAt(y), el = curEl(), X = dx => x + f * dx * U;
       RS('tp_A2', X(30), y - 4 * U, U, f, el, { life: si === 2 ? 900 : 600, s: si === 2 ? 0.42 : 0.26, grow: 0.7, rise: 18, mode: 'source-over', col: '#5a5550', a: 0.55, fi: 0.15 });
@@ -451,7 +452,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       if (si === 2) { RS('tp_D1', X(10), y, U, f, el, { life: 110, s: 0.24, col: '#ffffff', a: 0.75, fi: 0.01 }); RS('tp_D1', X(10), y, U, f, el, { life: 150, s: 0.4, col: glowC(el), a: 0.5, fi: 0.01 }); }
       else { RS('tp_B1', X(6), y, U, f, el, { life: 60, s: 0.32, col: '#ffffff', a: 1, fi: 0.01 }); RS('tp_B1', X(6), y, U, f, el, { life: 90, s: 0.5, col: glowC(el), a: 0.6, fi: 0.01 }); } }
     function gShot(x, y, z, f, si, o) { const k = KY(y) * 0.9, sp = (o.spd || 0.8) * k;
-      const dr = o.dir, p = G.VX.shot({ k: 'bullet', x, y, z, vx: dr ? dr[0] * sp : f * sp, vy: dr ? dr[1] * sp * 0.6 : 0, range: (o.range || 9) * k, pierce: o.pierce || 1, col: '255,230,190', trail: 0,
+      const p = G.VX.shot({ k: 'bullet', x, y, z, vx: f * sp, vy: 0, range: (o.range || 9) * k, pierce: o.pierce || 1, col: '255,230,190', trail: 0,
         onHit: (e, p2) => { if (o.onHit && o.onHit(e, p2) === false) return; if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { } } } });
       if (p && ready()) { p.sxr = { rng: 'teppo', si, el: curEl(), x0: x, U: uAt(y), f }; p.k = 'sx'; ensureDrv(); } return p; }
     const RT = {
