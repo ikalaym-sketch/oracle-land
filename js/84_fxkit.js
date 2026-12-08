@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 84_fxkit.js
- * Version : r3.36.0  (2026-11-17)
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.36.0  (2026-11-17)
  * 變更    : r3.36.0 新增。手繪特效素材接入＋光龍。
  *           ・VX.spr：把素材包裡的手繪特效（共用包 fx_common、白丸／疾風／茨木的特效包）放進程式特效系統，可旋轉、壓扁、加亮、跟隨。
  *           ・地面碎裂改用素材：VX.crack 改畫「白丸震地塵環＋地裂」，大範圍再加「金棒土塊飛濺」；原本的向量裂紋不再使用。
@@ -41,7 +42,6 @@
     const nrm = i => { const d = D[i], up = -d[0] * (d[0] >= 0 ? 1 : -1) < 0 ? 1 : 1; let nx = -d[1], ny = d[0]; if (ny > 0) { nx = -nx; ny = -ny; } return [nx, ny]; };   // 背＝朝上
     const edge = (i, sg, f) => { const n = nrm(i), w = wid(i / (N - 1)) * W * (f || 1); return [P[i][0] + n[0] * w * sg, P[i][1] + n[1] * w * sg]; };
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const seg = (i, lw, col) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke(); };
     /* 四爪（身後先畫）：上臂→前臂→三爪，全部發光筆觸 */
     const claw = (u, sg, ph) => { const i = Math.round(u * (N - 1)), n = nrm(i), d = D[i], base = edge(i, -1, 0.6), sw = Math.sin(t * 0.35 + ph) * 0.35, L1 = W * 1.0, L2 = W * 0.8;
       const e1 = [base[0] - n[0] * L1 * 0.7 - d[0] * L1 * (0.6 + sw), base[1] - n[1] * L1 * 0.7 - d[1] * L1 * (0.6 + sw) + sg * W * 0.15], e2 = [e1[0] + d[0] * L2 * (0.9 - sw) - n[0] * L2 * 0.4, e1[1] + d[1] * L2 * (0.9 - sw) - n[1] * L2 * 0.4];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/293_doma_more.js
- * 版本    : r3.498.0  (2026-12-06)　第 11 章玄朔的說法改白話（拿掉「約的中心」）
+ * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.498.0  (2026-12-06)　第 11 章玄朔的說法改白話（拿掉「約的中心」）
  * 舊版    : r3.497.0  (2026-12-06)　新增：道摩與道摩軍（封務眾）的鋪陳補強
  * 說明    : ・第 2 章後日談：河童長者講清楚「玉跟著看守者的心」——人跟妖互相猜疑時，玉就會鬆，道摩等的就是這個（依水玉守住／被奪兩種說法）。
  *           ・第 3～8、10 章抉擇前：多一句提示（看守者在看、這個選擇會影響玉）。
@@ -15,7 +16,6 @@
 (function () {
   const Q = G.QST; if (!Q) return;
   const say = (who, text) => ({ who, text }), nar = t => say('', t), 蒼 = t => say('soma', t), 雪 = t => say('xue', t), 白 = t => say('shiro', t);
-  const inP = id => { const L = (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []) || []; return L.includes(id); };
   const meet = k => { try { return G.FUMU && G.FUMU.meet ? G.FUMU.meet(k) : []; } catch (e) { return []; } };
   const jst = c => { try { return G.JW && G.JW.state ? G.JW.state(c) : null; } catch (e) { return null; } };
   const stolen = () => { try { return G.JW.count().stolen; } catch (e) { return 0; } };

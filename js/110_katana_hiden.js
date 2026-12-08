@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 110_katana_hiden.js
- * Version : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：里歐外型時秘傳分身剪影用里歐
  * 舊版    : r3.183.0  (2026-11-28)　開放 tintOf 給其他武器的秘傳共用（內容未變）
  * 舊版    : r3.180.0  (2026-11-28)　r3.180.0：打刀五招秘傳運鏡（拉遠→追蹤→收招推近）、實心分身、地面月光、一閃・朧重做、千鳥十字與返脈・雷加大；r3.179.0：月下分身背景近全黑、鏡頭更遠、月亮更高更小；r3.178.0：月下分身重做（五個分身依序衝斬→本尊穿斬→斬月爆開）；燕返・真重做（把敵人來回打三次→巨大月牙刀氣）
- * 舊版    : r3.177.0  (2026-11-28)　r3.177.0：月下分身重做：象牙白大滿月高掛、月暈、夜色加深、最後一斬把月亮斬開
- * 舊版    : r3.173.0  (2026-11-28)　r3.173.0：五招秘傳加演出鏡頭（對準敵人群／挑飛高度）；返脈・雷的天雷連落三道
- * 舊版    : r3.73.0  (2026-11-24)
  * 變更    : r3.73.0 特效全部改用 111_katana_fx：起手聚氣、霧改柔光貼圖、一閃與千鳥的直線改成雙尖劍氣（qi）、雷改漸細鋸齒、光柱改柔邊貼圖；移除所有地面圈與描邊線；命中回饋移到 111。
  *           r3.72.0 新增。打刀秘傳 5 招重做（殘月藍配色，三段演出：起手→主體→收尾），並加上「擊飛」看得到的浮空。
  *           燕返・真：燕返上挑把妖怪擊飛 → 三隻燕形劍氣從身後高處、前方低處、正上方三個方向飛來，追著空中的妖怪打（打中會再托高）→ 第四隻巨燕俯衝把妖怪砸回地面。
@@ -26,7 +24,6 @@
   /* ---------- 浮空 ---------- */
   const GR = 0.55, canLift = e => e && e.st !== 'dead' && !e.boss && !e.bb && (e.ratio || 1) < 2.2;
   function lift(e, h) { if (!canLift(e)) return; const k = HH() * S(e.y), z = h * k; e.lz = e.lz || 0; e.lzv = Math.max(e.lzv || 0, Math.sqrt(2 * GR * Math.max(4, z - e.lz))); e.stun = Math.max(e.stun || 0, 30); }
-  function slam(e) { if (e && e.lz > 0) e.lzv = -14; }
   const chest = e => [e.x, e.y - (e.lz || 0) - 0.55 * HH() * S(e.y) * Math.min(1.6, e.ratio || 1)];
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments);
     for (const e of G.E) { if (!(e.lz > 0 || e.lzv)) continue; e.lzv = (e.lzv || 0) - GR; e.lz = (e.lz || 0) + e.lzv; e.stun = Math.max(e.stun || 0, 2);
@@ -44,18 +41,7 @@
   function focus(c, x, y, up, T) { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + T }; }
   function intro(c, T) { VX.dim && VX.dim(T, 0.55); KF().charge(c.x + c.f * 0.15 * c.hh, c.y, 0.5, 14, 18); KF().light(c.x, c.y, 1.0, 20, 0.35); }   // 起手：光點往刀上收
   /* 燕：深藍剪影＋中藍邊＋細白刃芯；ang＝飛行方向 */
-  function bird(ctx, x, y, ang, sz, al, flap) { const w = sz, f = 0.55 + 0.45 * Math.sin(flap || 0); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha = al;
-    ctx.beginPath(); ctx.moveTo(w, 0); ctx.quadraticCurveTo(w * 0.3, -w * 0.12, -w * 0.1, -w * 0.08); ctx.quadraticCurveTo(-w * 0.2, -w * 0.9 * f, -w * 0.85, -w * 1.05 * f); ctx.quadraticCurveTo(-w * 0.35, -w * 0.25, -w * 0.45, -w * 0.06);
-    ctx.lineTo(-w * 1.25, -w * 0.38); ctx.lineTo(-w * 0.7, 0); ctx.lineTo(-w * 1.25, w * 0.38); ctx.lineTo(-w * 0.45, w * 0.06); ctx.quadraticCurveTo(-w * 0.35, w * 0.25, -w * 0.85, w * 1.05 * f); ctx.quadraticCurveTo(-w * 0.2, w * 0.9 * f, -w * 0.1, w * 0.08); ctx.quadraticCurveTo(w * 0.3, w * 0.12, w, 0); ctx.closePath();
-    ctx.shadowColor = 'rgba(' + BL.deep + ',0.9)'; ctx.shadowBlur = w * 0.5; const g = ctx.createLinearGradient(w, 0, -w, 0); g.addColorStop(0, 'rgba(' + BL.lite + ',0.95)'); g.addColorStop(0.15, 'rgba(' + BL.mid + ',0.95)'); g.addColorStop(0.6, 'rgba(' + BL.deep + ',0.9)'); g.addColorStop(1, 'rgba(20,45,140,0.8)'); ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(' + BL.lite + ',0.8)'; ctx.beginPath(); ctx.moveTo(w, 0); ctx.quadraticCurveTo(w * 0.3, -w * 0.05, -w * 0.35, 0); ctx.quadraticCurveTo(w * 0.3, w * 0.05, w, 0); ctx.fill(); ctx.restore(); }
   /* 燕形劍氣：從 p0 沿弧線追到目標（每格更新目標位置），留羽毛軌跡；到達時呼叫 onArrive */
-  function swallow(c, p0, e, life, size, onArrive) { const tr = []; let px = p0[0], py = p0[1], ang = 0;
-    VX.custom((o, ctx) => { const s = S(e.y), k = HH() * s; for (let i = 0; i < tr.length; i++) { const q = tr[i], a = (i + 1) / tr.length * 0.45; bird(ctx, q[0], q[1], q[2], size * k * (0.45 + 0.5 * a), a, q[3]); }
-        if (o.t < o.life) { ctx.save(); ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().T.gm, px, py, size * k * 3.2, size * k * 2.4, 0.55); ctx.restore(); bird(ctx, px, py, ang, size * k, 1, o.t * 0.9); } }, life + 8, 'o',
-      { step: (o, t) => { if (t > life) { tr.shift(); return; } const [tx, ty] = chest(e), u = Math.min(1, t / life), cx = (p0[0] + tx) / 2, cy = Math.min(p0[1], ty) - 0.45 * HH() * S(e.y), ix = (1 - u) * (1 - u) * p0[0] + 2 * (1 - u) * u * cx + u * u * tx, iy = (1 - u) * (1 - u) * p0[1] + 2 * (1 - u) * u * cy + u * u * ty;
-          ang = Math.atan2(iy - py, ix - px) || ang; px = ix; py = iy; tr.push([px, py, ang, t * 0.9]); if (tr.length > 7) tr.shift(); if (t % 2 === 0) dust(px, ty + (py - ty), 0, 1, 0.4, 20);
-          if (t === life) onArrive(px, py); } }); }
   /* 光柱（千鳥十字收尾）：持續 life 格，每 10 格傷害；柔邊光柱貼圖（上端淡出）＋地面光＋底霧＋上升光點＋短電弧，不畫圈線 */
   const PT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), h = g.createLinearGradient(0, 0, 64, 0);
     [[0, BL.deep, 0], [0.22, BL.deep, 0.35], [0.4, BL.mid, 0.7], [0.5, BL.lite, 0.8], [0.6, BL.mid, 0.7], [0.78, BL.deep, 0.35], [1, BL.deep, 0]].forEach(([s, col, a]) => h.addColorStop(s, 'rgba(' + col + ',' + a + ')')); g.fillStyle = h; g.fillRect(0, 0, 64, 256);

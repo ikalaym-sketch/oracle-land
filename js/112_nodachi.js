@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 112_nodachi.js
- * Version : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：長線加長斬線與刀痕；開架補寒光與火星
  * 舊版    : r3.184.0  (2026-11-28)　鬼斬車最後一圈真的把妖怪甩飛（原本擊退量太小又被拉回）
  * 舊版    : r3.182.0  (2026-11-28)　r3.182.0：長刃離陣補特效（拖刀火星、焦痕、反手月牙刀氣）；出刀起點亮光與拖光
- * 舊版    : r3.181.0  (2026-11-28)　r3.181.0：五招秘傳演出重做（落日、躍空急降、地裂線、岩柱、全黑蓄力、一文字瞬斬）＋運鏡；奧義天地一刀蓄力演出
  * 變更    : r3.77.0 擊退放大只套收招／技／秘傳／普攻，起手與連接招不放大（修正秘傳「天斷」第 2 段打不到、湊不出來）。
  *           r3.76.0 天地一刀的天裂降到 4.6 身高以內（原本在畫面外）。
  *           r3.75.0 暴力感：刀光掃過 3 格、殘留 26 格、更厚；秘傳／奧義落點加「衝擊格」（背景瞬間壓暗＋鏡頭推近＋重停頓）；擊退 ×1.5 並在地上拖出揚塵碎石；
@@ -243,7 +243,6 @@ try {
   /* ====================== r3.181.0 秘傳演出重做（機制、傷害照舊，外加演出層） ======================
    * 野太刀＝慢、重、一刀定生死：蓄力時畫面沉入黑暗、鏡頭推近；出刀瞬間拉遠＋強震，看到整片地面被劈開。主色赤金配黑。 */
   const shot = (c, x, y, up, zoom, T) => { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + T }; G.CAMZOOM = { k: zoom, until: G.t + T }; };
-  const near1 = (c, R) => { let b = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0) continue; const d = Math.hypot(e.x - c.x, (e.y - c.y) * 1.5); if (d < R * c.hh && d < bd) { bd = d; b = e; } } return b; };
   /* 落日：赤紅大圓盤＋橫向雲帶（畫在人物後面） */
   function sun(x, y, R, life) { KF().add(life, 'g', (ctx, u) => { const a = Math.min(1, u / 12) * Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen'; const h = ctx.createRadialGradient(x, y, R * 0.7, x, y, R * 2.4); h.addColorStop(0, 'rgba(255,120,40,' + 0.5 * a + ')'); h.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = h; ctx.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
       ctx.globalCompositeOperation = 'source-over'; const g = ctx.createLinearGradient(0, y - R, 0, y + R); g.addColorStop(0, 'rgba(255,214,130,' + a + ')'); g.addColorStop(0.55, 'rgba(250,120,50,' + a + ')'); g.addColorStop(1, 'rgba(190,40,25,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();

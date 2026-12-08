@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
- * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -292,7 +292,6 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     function groundPatch(el, x, gy, U, n, heavy) { const E = EFX[el]; if (!E || !E.patch) return; for (let j = 0; j < n; j++) IMP.push({ k: 'patch', x: x + rnd(-50, 50) * U, y: gy + rnd(-4, 8) * U, t: -j * 30, life: heavy ? 1600 : 1100, s: rnd(0.25, heavy ? 0.5 : 0.38) * U, col: E.patch, rot: rnd(-0.3, 0.3), el }); }
     /* 冰：寒氣霧（淡藍白、擴散下沉）＋沿軌跡外緣結霜小冰刺；風：被軌跡捲著走的落葉 */
     function frost(x, y, vx, vy, U, big) { sprP('ice', 'fire_smoke', x, y, vx, vy, U, { g: 0.01, life: rnd(700, 1100), big: (big || 1) * rnd(0.7, 1.1), fz: 1 }); }
-    function crust(x, y, ang, U, big) { sprP('ice', 'ice_shard', x, y, 0, 0, U, { still: 1, vx: 0, vy: 0, g: 0, rot: ang + rnd(-0.4, 0.4), vr: 0, life: rnd(420, 650), big: rnd(0.35, 0.6) * (big || 1) }); }
     function folPos(F) { const o = F.o; if (o.d) { const d = o.d, S = o.S; if (o.t > d.D + d.hold * 0.6 || SL.indexOf(o) < 0 || o.t < 0) return null; const { h } = slHead(o, o.t), sg = Math.sign(d.a1 - d.a0), aa = h - sg * F.lag * Math.min(1, o.t / d.D + 0.1),
           rr = Rof(d, aa) - d.bw * F.r + Math.sin(F.ph + F.t * 0.03) * 16, p = slP(S, d.c, aa, rr); return [p[0], p[1] + Math.cos(F.ph + F.t * 0.03) * 8 * S.u]; }
       const m = o.m; if (o.t > m.D + m.hold * 0.6 || TH.indexOf(o) < 0) return null; const T = yTip(o, o.t), back = F.lag * T.L, ang = F.ph + F.t * 0.028, rad = (m.heavy ? 46 : 30) * F.r * o.U;
@@ -397,7 +396,6 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
           RS('tp_D2', X(8), m[1], U, f, el, { life: 420, s: 0.55, sx0: 0.4, sx1: 1.2, ax: 0, col: glowC(el), a: 0.6, ink: 0.4, fp: 1.6 }); RS('tp_E1', X(90), m[1] + 10 * U, U, f, el, { t: -220, life: 1400, s: 0.55, grow: 0.5, rise: 14, mode: 'source-over', col: '#4a4642', a: 0.5, fi: 0.2 });
           PSTOP = Math.max(PSTOP, 5); SC.shake = Math.max(SC.shake || 0, 5); } }
       for (const p of ps) { p.sxr = { rng: wid(), si, el, x0: p.x, U, f }; } }
-    function hookHits(p) { const a = []; a.push = function (e) { Array.prototype.push.call(this, e); try { rHit(e, p); } catch (err) { console.warn('slashfx rhit', err); } return this.length; }; p.hits = a; }   /* 飛行物命中即觸發新命中效果（不論之後是否消失） */
     /* 命中：小／中／大三級；大＝敵人背後貫穿噴射錐＋散落火花＋碎石 */
     function rHit(e, p) { const R = p.sxr, U = R.U, f = R.f, el = R.el, yumi = R.rng === 'yumi', big = R.si === 2, mid = R.si === 1, x = p.x, y = pY(p), E = EFX[el];
       if (yumi) { if (big) { RS('ym_C3', x, y, U, f, el, { life: 280, s: 0.48, col: glowC(el), a: 0.75, fi: 0.04 }); RS('ym_C3', x, y, U, f, el, { life: 220, s: 0.3, col: '#ffffff', a: 0.7, fi: 0.04 });

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：普攻箭光縮小；換步藏弓、標瞄、穩神、凝神追點補表現；穿點離弦、滿弦、追射做出區分
  * 舊版    : r3.190.0  (2026-11-28)　r3.190.0：箭的飛行重做（更快、光帶、離弦氣環）；五招秘傳加演出層；月影整招重做（消失→滿月→月上剪影→一箭→地裂粉塵）
- * 舊版    : r3.81.0  (2026-11-25)
  * 變更    : r3.81.0 神聖大範圍清怪：追魂矢 Lv1/3/5 = 1/3/5 支（扇形散開再各追一隻，追蹤箭留轉彎軌跡）；凝神追點剩餘箭數改金羽浮在頭上；
  *                   爆裂矢＝神聖光爆（範圍 1.2H）；天弓箭更密、範圍 2.1H；
  *                   秘傳：破魔矢（天空裂光→巨光矢垂直落下→神社法陣原素材＋放射光紋＋金羽爆散→光羽如櫻花飄落，碰到敵人光球炸裂）、
@@ -245,9 +245,6 @@ try {
       for (let i = 1; i <= 7; i++) KF().spr(ctx, C.T.gm, x, y - pz - i * 0.32 * k, k * (0.6 - i * 0.05), k * (0.9 - i * 0.06), 0.6 - i * 0.07); KF().spr(ctx, C.T.gl, x, y - pz, k * 0.9, k * 0.9, 0.7); ctx.globalCompositeOperation = 'source-over';
       ctx.translate(x, y - pz); ctx.rotate(Math.PI / 2); VX.arrowShape(1.5 * k, 0.05 * k, Y, true); ctx.restore(); }, life + 1, 'o'); }
   /* 追蹤箭軌跡：沿實際飛行路線留一道漸細金光（看得出轉彎） */
-  function homeTrail(p) { const P = []; Hy(() => KF().add(400, 'o', (ctx) => { const n = P.length; if (n < 2) return; const C = KF().PAL.holy, k = HH() * S(P[n - 1][1]); ctx.lineCap = 'round';
-      for (const [w, col, a] of [[0.075, C.mid, 0.5], [0.028, C.lite, 0.9]]) for (let i = 1; i < n; i++) { const v = i / (n - 1); ctx.strokeStyle = 'rgba(' + col + ',' + (a * v).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.5, w * k * v); ctx.beginPath(); ctx.moveTo(P[i - 1][0], P[i - 1][1]); ctx.lineTo(P[i][0], P[i][1]); ctx.stroke(); } },
-    (o, tt) => { if (!p.dead) { P.push([p.x, p.y - p.z]); if (P.length > 18) P.shift(); } else { P.shift(); P.shift(); if (!P.length) o.t = o.life; } })); }
   /* 追魂矢：Lv1 1 支／Lv3 3 支／Lv5 5 支，先扇形散開再各自追不同目標 */
   function tsuikon(base) { return function (c, t) { const sh = c.shoot, vc = VX.custom, lv = c.a.mvx.lv || 1;
     c.shoot = function (k, o) { const n = lv >= 5 ? 5 : lv >= 3 ? 3 : 1, T = near3(c, n).reverse(), fire = i => sh.call(c, k, Object.assign({}, o, { col: Y, home: T.length ? T[i % T.length] : o.home, ang: n > 1 ? (i % 2 ? -1 : 1) * (0.5 + 0.12 * i) : 0, turn: 0.09, pierce: 2 }));   // 遠的先射、左右交錯張開，一支一支看得出來
@@ -307,7 +304,6 @@ try {
   const shot = (c, x, y, up, zoom, Tn) => { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + Tn }; G.CAMZOOM = { k: zoom, until: G.t + Tn }; };
   const cinit = (c, Tn, dim) => { const m = c.a.mvx; if (m.cin) return false; m.cin = 1; VX.dim(Tn, dim); return true; };
   const shk = n => { SC.shake = Math.max(SC.shake || 0, n); }, hstop = n => { G.hitstop = Math.max(G.hitstop || 0, n); };
-  const foesAt = (x, y, R) => G.E.filter(e => e.st !== 'dead' && e.delay <= 0 && Math.hypot(e.x - x, (e.y - y) * 1.5) < R);
   /* 主角暫時消失（月影） */
   (function hide() { if (!G.drawHero) return setTimeout(hide, 50); const d0 = G.drawHero; G.drawHero = function () { if (H._hid && G.t < H._hid) return; return d0.apply(this, arguments); }; })();
   /* 滿月：象牙白圓盤＋光暈＋淡淡的月海；get(u) 回傳 [x, y, R, alpha] */

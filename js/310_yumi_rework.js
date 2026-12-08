@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.537.0  (2026-12-06)　破壞矢裂地改野太刀同款
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.537.0  (2026-12-06)　破壞矢裂地改野太刀同款
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.530.0  (2026-12-08)　新增。和弓重整：
@@ -46,7 +47,6 @@
     G.YMRW = 1;   /* 115 不再替招式疊舊特效 */
     const shot = (c, o, si, dz) => { SF.rFire(c.a); return SF.rShot(c, si === 2 ? 'bigarrow' : 'arrow', Object.assign({ m: 1.0, spd: si === 2 ? 0.6 : 0.45, range: si === 2 ? 11 : 9, lv: si === 2 ? 'heavy' : 'mid' }, o), si || 0, dz); };
     const charge = c => SF.rCharge(c.a);
-    const aim = c => { const e = nearN(c, 9, 9).find(q => (q.x - H.x) * (H.face || 1) > 0); if (!e) return 0; const dx = Math.abs(e.x - H.x), dy = e.y - H.y; return Math.max(-0.6, Math.min(0.6, Math.atan2(dy / 0.6, Math.max(1, dx)))); };   /* 移動中的射擊對準最近的敵人 */
     const markE = (e, v) => { e.db = e.db || {}; e.db.mark = Math.max(e.db.mark || 0, v); e.db.markT = 360; KT.tag && KT.tag(e, '標記', '#ff8a7a'); };
     const boom = (x, y, k, sc) => { SF.fxSpr('fx_burst', x, y - 0.35 * k, { life: 380, s: 0.55 * sc, mode: 'lighter', a: 0.95, ink: 0.45 }); NF.dust(x, y, k, 0.8 * sc); NF.chips(x, y, k, 0.8 * sc); shake(3); };
     let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }

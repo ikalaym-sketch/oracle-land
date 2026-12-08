@@ -1,17 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 92_lab.js
- * 版本    : r3.475.0  (2026-12-05)　火槍曳光：子彈有裝備特效圖（gdA）時不畫曳光
+ * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.475.0  (2026-12-05)　火槍曳光：子彈有裝備特效圖（gdA）時不畫曳光
  * 舊版    : r3.49.0  (2026-11-18)　r3.49.0：六把武器新版招式正式開放（不再需要測試開關，試做面板移除）
  * 舊版    : r3.48.0  (2026-11-18)　r3.48.0：第五、六組薙刀＋槍（沿用原本刀光／突刺，只換命中色；燕舞 Lv5 回氣、立架截飛 Lv5 反射、旋風薙 Lv5 先擊退後拉回、架勢拒進改平順頂住；秘傳 10 招重做）
  * 舊版    : r3.47.1  (2026-11-18)　r3.47.1：打刀／野太刀刀光改回原本程式刀幕（素材刀弧比例不對），其餘修正保留
  * 舊版    : r3.47.0  (2026-11-18)　r3.47.0：第四組野太刀（素材刀弧、赤金刀痕、地裂／揚塵／碎石素材、斬鐵 Lv5 對頭目＋50%、破守 Lv5 持續加倍、秘傳 5 招）
- * 舊版    : r3.46.0  (2026-11-18)　r3.46.0：第三組打刀（素材刀弧、銀藍刀痕、擊刀格出招、一閃 2H、燕返 Lv5 再一次燕返、翻潮 Lv5 拉回修正、反擊技只在被打時出手、秘傳 5 招）
- * 舊版    : r3.45.2  (2026-11-18)　r3.45.1：鉛雨改曳光鉛彈雨；雷筒改天降連鎖落雷；天羽羽矢改飄落羽毛＋細白光多段斬
- * 舊版    : r3.45.0  (2026-11-18)　r3.45.0：第二組鐵砲（擊發格開槍、短曳光、橙色火星、素材槍口煙／爆炸／燃燒／準星、補 Lv 效果、秘傳 5 招重做）
- * 舊版    : r3.44.3  (2026-11-18)　r3.44.3：追蹤箭不放慢、命中停頓縮短；秘傳：流星群落地小爆炸＋收尾火焰爆炸、天羽羽矢羽刃攻擊、破魔矢天降一箭＋傷害法陣、月影旋轉月牙彈射
- * 舊版    : r3.44.2  (2026-11-18)　r3.44.2：和弓秘傳改用素材重做（光弧箭雨、準星、光柱、羽毛、神社法陣、月牙）、收尾不再多一支箭；修正秘傳人物縮小；低退改貼地平射
- * 舊版    : r3.44.1  (2026-11-18)　r3.44.1：和弓修正——放箭對齊人物放弦格、弓弦光縮小、追魂矢改細鬼火、後跳／側移位移縮小、秘傳重做（三段動畫串接，一段一重點）
- * 舊版    : r3.44.0  (2026-11-18)
  * 變更    : r3.44.0 新增。招式試做室（依 MOVE_AUDIT v1.1 比例原則，一組一組先試做，確認後才正式改進遊戲）。
  *           ・選單→測試→開關→「招式試做」打開；畫面右側出現試做面板，可切「新版／舊版」對照、技能等級 1／3／5、放靶、逐招播放。
  *           ・關閉時完全不影響遊戲（所有改動只在試做開啟且裝備該武器時生效）。
@@ -163,13 +157,6 @@
   const drawFC = (ctx, n, fi, x, y, w, rot, a, flip) => { const u = AN.get('fx_common'); if (!u || !u.fx || !u.fx[n]) return; const r = u.fx[n], fr = r.f[Math.min(r.f.length - 1, fi)], k = HH() * S(y), sc = w * k / fr[2];
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.rotate(rot); AN.draw(u, fr, 0, 0, sc, !!flip, a); ctx.restore(); };
   /* 羽毛飛刃（素材羽毛當投射物）：沿弧線飛向目標，命中造成傷害 */
-  function featherShot(c, e, o) { const s0 = S(c.y), k0 = HH() * s0, mz = W.muzzle && W.muzzle(); let x = mz ? mz[0] : c.x + c.f * 0.4 * k0, y = c.y, z = mz ? c.y - mz[1] : 0.64 * k0;
-    const a0 = o.ang || 0, sp = (o.spd || 0.32) * k0; let vx = Math.cos(a0) * sp * c.f, vy = Math.sin(a0) * sp * 0.6, vz = o.vz || 0, done = false, hitList = [];
-    VX.custom((q, ctx) => { if (done) { q.t = q.life; return; } const s = S(y), ang = Math.atan2(vy * 0.6 - vz, vx); VX.draw2(ctx, 'obj_feather_white', 0, x, y - z, 1.6, { rot: ang + Math.PI * 0.75 + Math.sin(q.t * 0.4) * 0.15 });
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y - z, 0, x, y - z, 7 * s); g.addColorStop(0, 'rgba(' + Y2 + ',.5)'); g.addColorStop(1, 'rgba(' + Y + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - z, 7 * s, 0, TAU); ctx.fill(); ctx.restore(); }, o.life || 70, 'o',
-      { step: (q, tt) => { if (done) return; const tg = e && e.st !== 'dead' && e.hp > 0 ? e : null; if (tg && tt > (o.delay || 4)) { const dx = tg.x - x, dy = tg.y - y, d = Math.hypot(dx, dy) || 1, s2 = Math.hypot(vx, vy) * 1.02 + 0.06; vx += (dx / d * s2 - vx) * 0.22; vy += (dy / d * s2 - vy) * 0.22; }
-          const tz = tg ? (tg.ratio || 1) * 0.5 * HH() * S(tg.y) : z; vz += (z - tz) * -0.02; z = Math.max(4, z + vz * 0.5); vz *= 0.9; x += vx; y += vy;
-          for (const q2 of G.E) { if (q2.st === 'dead' || q2.hp <= 0 || hitList.includes(q2)) continue; if (Math.abs(q2.x - x) < 16 * (q2.ratio || 1) && Math.abs(q2.y - y) < 20 * S(q2.y) * (q2.ratio || 1)) { hitList.push(q2); G.damageOni(q2, (o.m || 0.3) * c.mul, false, false); VX.impact(q2, 'light', 'arrow'); c.a.mvx.hit = 1; if (o.on) o.on(q2); done = true; break; } } } }); }
   /* 旋轉月牙：在命中點旋轉，再依序彈向附近敵人 */
   function crescent(c, e, n) { const seen = [e]; let cur = e, x = e.x, y = e.y, z = (e.ratio || 1) * 0.55, tx = x, ty = y, mv = 0, hopT = 0, left = n, sp = 0;
     VX.custom((q, ctx) => { sp += 0.45; drawFC(ctx, 'skill_wind_blade_a', Math.floor(q.t / 3) % 4, x, y - z * HH() * S(y), 0.9, sp, Math.min(1, (q.life - q.t) / 8) * 0.95, c.f < 0); }, 26 + n * 14, 'o',
@@ -415,10 +402,6 @@
   const NC = PAL.nodachi.c, NC2 = PAL.nodachi.c2;
   /* 上色的單位素材（fx_common／武器包）：白色刀弧 × 武器色，一般疊色不發光 */
   const UTC = {};
-  function utint(u, fr, col) { const key = u.key + fr.join(',') + col; if (UTC[key]) return UTC[key]; const im = u.imgs[fr[7] || 0]; if (!im) return null; const c = document.createElement('canvas'); c.width = fr[2]; c.height = fr[3]; const g = c.getContext('2d');
-    g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); return (UTC[key] = c); }
-  const uspr = o => { const life = o.life || 14; VX.custom((q, ctx) => { const u = AN.get(o.u); if (!u || !u.fx || !u.fx[o.n]) return; const r = u.fx[o.n], fr = r.f[Math.min(r.f.length - 1, Math.floor(q.t / life * r.f.length))], mw = Math.max(...r.f.map(f => f[2])), s = S(o.y), sc = o.w * HH() * s / mw, im = utint(u, fr, o.col); if (!im) return;
-      ctx.save(); if (o.add) ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = o.a * Math.min(1, (q.life - q.t) / Math.max(1, life * 0.3)); ctx.translate(o.x, o.y - o.z * HH() * s); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1); ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }, life, 'o'); };
   const narc = (c, lvl, o) => { o = o || {}; const f = o.f || c.f, L = lvl === 'master' ? 1.12 : lvl === 'evolved' ? 1.05 : 1; VX.ribbon(Object.assign({ x: o.x !== undefined ? o.x : c.x, y: o.y !== undefined ? o.y : c.y, face: f, r: 1.45 * L * (o.w ? o.w / 1.7 : 1), w: 0.48 * L, sw: 7, life: 18, col: '255,205,130', edge: '255,248,225', trail: 2.6, shat: 10, ew: 1.4 }, ribShape(o.rot || 0), o.rot >= 1.3 ? { r: 2.4 } : {})); };   /* 改回原本刀幕 */
   const nh = (c, o) => c.hit(Object.assign({ shape: 'sector', r: 1.5, arc: 2.4, m: 1.0, lv: 'mid', kind: 'cut', col: NC }, o));
   const crackAt = (x, y, sz, life) => VX.s2('fx_crack_' + (sz || 'm'), { x, y, k: 0.9, sy: 0.5, l: 'g', life: life || 34, a: 0.9 });
@@ -445,9 +428,6 @@
     long_line: { run(c, t) { const R = REL(c); if (t === R) { narc(c, 'evolved', { rot: 1.5, w: 1.6 }); const x0 = c.x, y = c.y, f = c.f, k = c.hh; c.later(18, () => { for (let i = 0; i < 4; i++) c.later(i * 2, () => cutMark(x0 + f * (0.8 + i * 0.6) * k, y, 0.3, rnd(-0.3, 0.3), 0.7, '255,200,120')); c.hit({ shape: 'line', x: x0, y, len: 3.2, w: 0.4, m: 1.6, lv: 'heavy', kind: 'cut', col: NC }); }); } } },
     opening_brace: { run(c, t) { if (t === 2) bladeGlow(c, 28); if (t === 28) c.a.mvx.hit = 1; }, counter(c) { c.a.mvx.hit = 1; parry(c); narc(c, 'master', { rot: 0.3 }); nh(c, { m: 1.7, lv: 'heavy', kb: 1.4 }); } } };
   /* 月牙劍氣（月輪） */
-  function moonBlade(c, dy, ret, m) { const x0 = c.x, y = c.y + dy * c.hh, f = c.f, R = 7 * c.hh, sk = []; let d = 0, back = false;
-    VX.custom((o, ctx) => { const x = x0 + f * d; drawFC(ctx, 'skill_wind_blade_a', Math.floor(o.t / 3) % 4, x, y - 0.6 * HH() * S(y), 1.3, 0, Math.min(1, (o.life - o.t) / 6), f < 0); }, ret ? 44 : 22, 'o',
-      { step: () => { d += (back ? -1 : 1) * R / 22; if (ret && !back && d >= R) { back = true; sk.length = 0; } const x = x0 + f * d; c.hit({ shape: 'circle', x, y, r: 0.6, m: m || 1.0, lv: 'mid', kind: 'cut', col: NC, skip: sk }).forEach(e => sk.push(e)); } }); }
   /* --- 技能 --- */
   const UN = {
     skill_daisharin: { T: 64, run(c, t) { const lv = LVc(c), n = lv >= 3 ? 6 : 4, T = c.a.T, g = Math.round(T * 0.8 / n);

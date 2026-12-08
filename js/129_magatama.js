@@ -1,23 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
- * 舊版    : r3.285.0  (2026-12-01)　身上有三神器時，掉勾玉有 15% 另外多掉 1 顆未淨化勾玉（給砂狐升級真・三神器用）
- * 舊版    : r3.278.0  (2026-12-01)　玉銘說明改成點卡片才顯示；未取得不再顯示公式
- * 舊版    : r3.277.0  (2026-12-01)　勾玉解封改成支線「砂狐的研究」（經過砂狐身邊會叫住你、交 100 顆未淨化勾玉）；拿到未淨化勾玉不提示去找誰；小雪不處理勾玉
- * 舊版    : r3.276.0  (2026-12-01)　勾玉解封、淨化改到砂狐（珍品屋「勾玉研究」分頁）；小雪不再處理
- * 舊版    : r3.275.0  (2026-12-01)　共鳴／玉銘只留在勾玉頁；分頁改頂列下拉
- * 舊版    : r3.274.2  (2026-12-01)　UI v2：未開啟的圖與字往下
- * 舊版    : r3.273.1  (2026-12-01)　UI v2：勾玉未解封只顯示「未開啟」
- * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：新秘法勾玉「長生」（不隨機掉落）
- * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字改成玩家用語
- * 舊版    : r3.106.0  (2026-11-26)　r3.106.0：難度素材接入：淬鍊 Lv4／5、升品傳說以上、7～9 階勾玉操作；新配方穿玉錐（無間之核 2）
- * 舊版    : r3.104.0  (2026-11-26)　r3.104.0：元素勾玉屬性傷害依妖怪屬性相剋（131_foes elK：對立 ×1.5、同屬 ×0.5）
- * 舊版    : r3.103.0  (2026-11-26)　r3.103.0：勾玉、道具、未淨化勾玉改用 Gemini 圖（130_icons；圖沒載好時照舊程式畫）；燃燒／冰凍／落雷／映鏡／鬼哭冥殺觸發加特效零件
- * 舊版    : r3.102.0  (2026-11-26)
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -108,7 +96,6 @@
   const mainV = g => { const k = K[g.k]; if (k[0] === 'h') { const h = HI[g.k]; return (h[0] + h[1] * g.t) * mOf(g) * BUD[nA(g)][0] / 160; } return k[4] * g.t * mOf(g) * BUD[nA(g)][0] / 100; };
   const affV = (g, a) => AB[a[0]] * g.t * mOf(g) * a[1] * BUD[nA(g)][1] / 100;
   const resV = g => K[g.k][0] === 'e' ? 0.25 * g.t * mOf(g) : 0;
-  const insV = g => { const q = INSB[g.m]; return q ? q[4] + q[5] * g.t : 0; };
   function gStats(g) { const o = {}, k = K[g.k]; if (k[0] !== 'h') o[k[3]] = mainV(g); if (k[0] === 'e') o.res = resV(g);
     for (const a of g.a || []) o[a[0]] = (o[a[0]] || 0) + affV(g, a); return o; }
   const gName = g => K[g.k][0] === 'h' ? '秘玉・' + K[g.k][1] : K[g.k][1] + '之勾玉';
@@ -307,13 +294,11 @@
   const opCost = c => Object.keys(c).map(k => k === 'g' ? '錢 ' + c.g : (isDM(k) ? EC().name(k) : ITEMS[k][0]) + ' ' + c[k] + '（有 ' + hv(k) + '）').join('・');
   const opPay = c => { for (const k in c) if (k === 'g' ? rd().gold < c.g : hv(k) < c[k]) return false; for (const k in c) if (k === 'g') rd().gold -= c.g; else if (isDM(k)) EC().dmPay({ [k]: c[k] }); else use(k, c[k]); return true; };
   function runOp(id, g) { const o = OPS[id]; if (!o.ok(g)) return; if (!opPay(o.c(g))) return G.UI.toast('道具或錢不夠'); G.UI.toast(o.run(g)); R.recalc(); dirty(); }
-  function smash(g) { if (g.lk) return G.UI.toast('已鎖定'); const n = dustOf(g); take(g); data().dust += n; dirty(); G.UI.toast('分解 ' + gName(g) + '：玉屑 +' + n); }
   function smashQ(q) { const m = data(); let n = 0, c = 0; m.inv = m.inv.filter(g => { if (g.q <= q && !g.lk && !g.m && K[g.k][0] !== 'h') { n += dustOf(g); c++; return false; } return true; }); m.dust += n; dirty(); G.UI.toast(c ? '分解 ' + c + ' 顆：玉屑 +' + n : '沒有可分解的'); }
 
   /* ---------- 小雪（神社） ---------- */
   const canOpen = () => { const f = G.SAVE.data.flags || {}; return !!(f.gameClear || (G.HUB && G.HUB.done && G.HUB.done(8)) || (G.CHEAT && G.CHEAT.on && G.CHEAT.on.unlock)); };
   function purify() { const m = data(); let n = 0; while (m.un.length && m.inv.length < CAP) { m.inv.push(m.un.shift()); n++; } dirty(); return n; }
-  const openPage = () => G.STORY.later(2, () => { M.show(); M.goto('勾玉'); });
   const sc0 = F.shrineCh.bind(F); F.shrineCh = function () { const L = sc0.apply(this, arguments) || [], m = data();
     void m; return L; };   /* r3.277.0：小雪不處理勾玉 */
   /* ---------- r3.277.0：砂狐的研究（支線 sg_research）----------

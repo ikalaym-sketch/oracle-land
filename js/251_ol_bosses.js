@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
+ * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外頭目（第 28 批）米諾陶洛斯（O01）、美杜莎（O02）、奇美拉（O03）
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
@@ -134,7 +135,6 @@
   function mountOf(e, key) { return CH.sock(e, key + '_mount', e.actor + '_' + (e.an === 'run' ? 'walk' : e.an)) || CH.sock(e, key + '_mount', 'cl_idle', 0); }
   function partBox(e, P, key) { const c = pClip(P), M = mountOf(e, key); if (!c || !c.hb || !M) return null; const i = idxAt(c, (G.t - P.t0) * TK, c.loop), b = c.hb[i]; if (!b) return null; const s = CH.sS(e.y) * (c.f[i][8] || 1), xs = [M[0] + e.face * b[0] * s, M[0] + e.face * b[2] * s];
     return [Math.min(...xs), M[1] + b[1] * s, Math.max(...xs), M[1] + b[3] * s]; }
-  function partSock(e, P, key, name) { const c = pClip(P), M = mountOf(e, key); if (!c || !M) return null; const i = idxAt(c, (G.t - P.t0) * TK, c.loop), o = c.sk && c.sk[i] && c.sk[i][name]; if (!o) return M; const s = CH.sS(e.y) * (c.f[i][8] || 1); return [M[0] + e.face * o[0] * s, M[1] + o[1] * s]; }
   function sever(e, key) { const v = e.enc.v, P = v[key]; P.alive = false; P.dying = 1; pset(P, key === 'goat' ? 'g_severed' : 's_severed'); e.actor = bodyPre(v); SC.shake = 8;
     G.UI.banner(key === 'goat' ? '山羊頭斷落' : '蛇尾斷落', !v.goat.alive && !v.serp.alive ? '奇美拉發狂了' : '另一個部位還在'); if (key === 'serp' && v.held) { v.held = 0; G.H._stn = 0; } }
   const chMV = {

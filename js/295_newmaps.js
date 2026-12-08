@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/295_newmaps.js
- * 版本    : r3.505.0  (2026-12-06)　河岸町：只搬指定的城裡委託人（11 人，改成常駐、依章節閒聊）＋新居民 5 人與雞、狗；開場說話的人與店家留在城裡
+ * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.505.0  (2026-12-06)　河岸町：只搬指定的城裡委託人（11 人，改成常駐、依章節閒聊）＋新居民 5 人與雞、狗；開場說話的人與店家留在城裡
  * 舊版    : r3.501.0  (2026-12-06)　開場（城裡還沒談完）河岸町先不開
  * 舊版    : r3.500.0  (2026-12-06)　新增：兩岸城・河岸町（T_kawagishi）、雪見社跡（T_yukimi，道摩三百年的居所）
  * 說明    : 【河岸町】舊版兩岸城圖。兩岸城城南直接走過去（左上道路進出）；兩岸城淪陷到奪回之間封路（城南照舊是路線告示）。
@@ -72,7 +73,6 @@
     for (const q of Q.L) { const k = MOVEQ[q.id]; if (k === undefined) continue; const at = SPOT[k];
       for (const g of [q.giver, q.after2 || q._a2]) if (g && g.map === 'hub_city') { g.map = KA; g.at = at.slice(); delete g.dx; delete g.dy; } } }
   /* 河岸町進場：常駐居民（有委託時，任務記號會掛在同一個人身上） */
-  const tier = () => { const P = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; return P >= 13 ? 3 : P >= 9 ? 2 : P >= 5 ? 1 : 0; };
   function kawaRoles() { const D = G.NPCD; if (!D || !D.ROLE || D.ROLE.kw_梅乃婆婆) return; for (const r of KRES) { const k = 'kw_' + r[0]; D.ROLE[k] = [[1, 4, r[3]], [5, 8, r[4]], [9, 12, r[5]], [13, 13, r[6]]]; if (D.GREET) D.GREET[k] = ['喔，是蒼真啊。', '有什麼事嗎？']; } }
   function kawaCast() { if (SC.id !== KA || !G.AMB || !G.AMB.add) return; kawaRoles();
     for (const r of KRES) { const [name, u, si] = r, at = SPOT[si]; if (!u) continue; if (G.NPC.some(n => n && n.name === name && n.kwRes)) continue;

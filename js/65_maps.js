@@ -1,20 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 65_maps.js
- * Version : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
  * 舊版    : r3.500.0  (2026-12-06)　河岸町開放時，城南出口改成走進河岸町（295）
  * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
- * 舊版    : r3.348.0  (2026-12-03)　城南告示牌改依深度排序畫（95_board G.SIGN）、名牌移到看板頂上
- * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：城南告示牌換新圖、兼委託公告板（點了選委託／街道路程）
- * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖：城南出口、告示牌、妖怪村回城點改新座標
- * 舊版    : r3.100.0  (2026-11-26)　r3.100.0：妖怪村／訓練場的主線指引改成先回兩岸城（修正第一章在妖怪村被叫回第七章）
- * 舊版    : r3.88.0  （r3.88.0：城南告示牌縮小（高 74→52）、往下移 30）
- * 舊版    : r3.53.0  （r3.53.0：任務地圖只顯示同一任務鏈的傳送點）　舊版 r3.43.1  (2026-11-18)　r3.43.1：主線提示只留目標（不再寫「往左回城」等路線）；小雪同行時改「和小雪一起回神社」；城南改成看「告示牌」開啟各章街道選單（不再走進去自動跳出）；從妖怪村回城出現在東邊路口
- * 舊版    : r3.41.0  (2026-11-18)　r3.41.0：兩岸城不再放任務傳送點，改由渡口時雨「任務地點」前往；指引指向時雨
- * 舊版    : r3.39.0  (2026-11-17)　r3.39.0：chapterClear 不再跳「完」橫幅
- * 舊版    : r3.33.0  (2026-11-17)　r3.33.0：城南只留一個標記（不再每 1.5 秒疊一層）；城裡的任務傳送點合併成一個「任務地圖」標記；選章節清單改成「章節・目的地」
- * 舊版    : r3.28.0  (2026-11-16)
  * 變更    : r3.28.0 新增。第 3～12 章換成新地圖（每章 5 張一本道：前 4 張左右相連，第 5 張頭目場只能從左邊進出）。
  *           ・每章第一張往左＝回兩岸城（從城南出口進城）；兩岸城下方「城南出口」＝選章節街道（取代找時雨）。
  *           ・頭目場搬家：第 3 章 契約鳥居坂→狐社前庭；第 7 章 月下船渡→月下渡口戰場；第 9 章 蛛窟崖茶屋→八絃蛛窟；第 11 章 黃泉之門→黃泉淨化之地。
@@ -59,14 +50,11 @@
     L.reverse(); const page = (A, i) => { const P = A.slice(i, i + 5); if (A.length > i + 5) P.push({ label: '更早的章節…', then: [act(() => G.STORY.later(2, () => G.DLG.start([{ choice: page(A, i + 5) }])))] }); return P.concat([{ label: '不了', then: [] }]); };
     G.DLG.start([say('', '（告示牌上畫著城南街道通往各地的路線。有人在該去的地方畫了◆，走過的路打了✓。）'), { choice: page(L, 0) }]); }
   let armed = true;
-  function southZone() { if (SC.id !== 'hub_city' || SC.trans || HUB.card || G.DLG.active() || (G.MENU && G.MENU.open)) return; if (G.KAWA && G.KAWA.open()) return; const [x0, y0, x1] = SOUTH.rect;
-    const inZ = H.x >= x0 && H.x <= x1 && H.y >= y0 - 14; if (!inZ) { if (H.y < y0 - 30) armed = true; return; } if (!armed) return; armed = false; H.y = y0 - 26; chooser(); }
   /* ---------- 5. 任務地圖傳送點 ---------- */
   const isQ = id => !!(G.D.scenes[id] && G.D.scenes[id].quest);
   const st = id => (G.SAVE.data.qs || {})[id];
   function pendingTrips() { const out = []; for (const q of Q.L) { const s = st(q.id); if (!s || s.done) continue; const step = q.steps[s.s]; if (!step || !isQ(step.map) || step.map === SC.id || step.map === 'Q_field_seal_forest') continue;
       if (Q.trip && Q.trip[step.map] && Q.trip[step.map].need && !Q.trip[step.map].need()) continue; if (!out.some(o => o.to === step.map)) out.push({ to: step.map, q }); } return out; }
-  function tripList(L) { G.DLG.start([say('', '（要前往哪一張任務地圖？）'), { choice: L.slice(0, 5).map(t => ({ label: (t.q.main ? '◆ ' : '') + nm(t.to), then: [act(() => { HUB.travel(0, '你們朝「' + nm(t.to) + '」出發……', [], t.to); G.SAVE.data.qret = 'hub_city'; })] })).concat([{ label: '不了', then: [] }]) }]); }
   function tripRun(to) { G.DLG.start([say('', '（要前往「' + nm(to) + '」嗎？）'), { choice: [{ label: '出發', then: [act(() => { HUB.travel(0, '你們朝「' + nm(to) + '」出發……', [], to); G.SAVE.data.qret = 'hub_city'; })] }, { label: '不了', then: [] }] }]); }
   function placeTrips() { const id = SC.id, c = HUB.chOf(id), here = id === 'hub_city' || isQ(id) || c; if (!here) return;
     HUB.marks = HUB.marks.filter(m => !/^qtp:/.test(m.id) && m.id !== 'south' && !(id === 'hub_city' && /^trip:/.test(m.id)));

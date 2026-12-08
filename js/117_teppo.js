@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 117_teppo.js
- * Version : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117
  * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-06)　鐵炮：秘傳無屬性、奧義分身同主角、鐵砲足輕、常駐大筒
- * 舊版    : r3.533  (2026-12-06)　鐵炮地面燃燒改用野太刀地面火
  * 變更    : r3.82.0 改用現成素材：大筒＝合戰大筒 war_cannon、爆炸＝fx_blast＋fx_crack_glow＋fx_smoke＋fx_debris、焙烙＝fx_bomb、燃燒地帶＝刑部姬地面火帶＋鬼王火堆、
  *                   火龍放射＝酒吞童子烈焰、火車＝酒吞童子酒桶、槍口火光＝fx_muzzle_big；新增 clip（播頭目素材包片段）；燃燒狀態拿掉身上火苗，只留火星（G.FLAMES）。
  *           r3.81.0 新增。鐵砲「殺傷力強大的遠距離＋大範圍清怪」（普攻、奧義百連發不動）。
@@ -134,7 +134,6 @@ try {
       ctx.strokeStyle = 'rgba(' + col + ',' + 0.8 * a + ')'; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.ellipse(H.x + o.f * 0.35 * k, H.y - 0.6 * k, 0.25 * k, 0.75 * k, 0, -1.4, 1.4); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,' + 0.6 * a * (1 - p) + ')'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.ellipse(H.x + o.f * 0.35 * k, H.y - 0.6 * k, 0.25 * k * (1 + p * 0.5), 0.75 * k * (1 + p * 0.2), 0, -1.4, 1.4); ctx.stroke(); ctx.restore(); }, life, 'o', { f: c.f });
   const buffFx = (c, col) => { VX.glyph({ x: c.x, y: c.y, r: 0.9, life: 40, col }); VX.glow({ x: c.x, y: c.y, z: 0.6, r: 0.8, col, life: 14 }); for (let i = 0; i < 10; i++) VX.spark({ x: c.x + rnd(-0.5, 0.5) * c.hh, y: c.y, z: 2, n: 1, ang: 1.57, spread: 0.2, spd: rnd(2, 4), g: -0.02, life: 26, col }); };
-  const crack = (c, x, r, col) => { VX.crack({ x, y: c.y, r, n: 9, col }); VX.ring({ x, y: c.y, r1: r * 1.2, life: 16, col: '255,230,180' }); VX.shard({ x, y: c.y, z: 0.05, n: 9, col: '150,130,110' }); VX.smoke({ x, y: c.y, z: 4, n: 4, r: 0.2, life: 32, a: 0.35, col: '160,145,125' }); G.SC.shake = Math.max(G.SC.shake || 0, 5); };
   const field = (c, x, y, r, life, m, col, kind) => { const fire = /^255,1[0-4][0-9],/.test(col) && VX.burn2 && VX.frames2('fx_burn'); if (fire) VX.burn2({ x, y, r: r * 1.1, life });   // r3.37.0：火系場地改用燃燒地面素材
     return VX.custom((o, ctx) => { if (fire) return; const s = S(y), k = HH() * s, a = Math.min(1, o.t / 8) * Math.min(1, (o.life - o.t) / 20); ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let j = 0; j < 10; j++) { const an = j * 0.628 + o.t * 0.04, rr = r * k * (0.3 + 0.7 * ((j * 37) % 10) / 10), px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr * 0.38, h = (0.18 + 0.1 * Math.sin(o.t * 0.4 + j)) * k;
@@ -195,20 +194,6 @@ try {
     if (r && r.f && r.f.length) { const fr = r.f[Math.floor(G.t / 4 + ph * 2.7) % r.f.length], sc = h * 1.25 / (r._mh || (r._mh = Math.max(...r.f.map(f => f[3])))); ctx.save(); ctx.globalAlpha = 0.3 * a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(tex(FO), x - h * 0.55, y - h * 0.75, h * 1.1, h * 1.1); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'source-over'; try { A.draw(u0, fr, x, y + h * 0.08, sc, frac(ph * 1.3) > 0.5, a); } catch (e) {} ctx.restore(); return; }
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 * a; ctx.drawImage(tex(FO), x - w * 2, y - h, w * 4, h * 1.1); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   /* 火球：白閃→幾團橘黃火翻滾膨脹→轉成往上飄的黑煙；R＝判定半徑（身高倍），畫面大小約 R×0.55 */
-  function fireball(x, y, R, o) { o = o || {}; const big = R >= 1.4, N = big ? 11 : R >= 0.9 ? 7 : 5, life = big ? 50 : 34, B = [], F = []; for (let i = 0; i < N; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 0.34; B.push([Math.cos(a) * r, Math.sin(a) * r * 0.7 - 0.1, rnd(0.3, 0.46), rnd(0, 6), rnd(0.7, 1.3)]); }
-    for (let i = 0; i < (big ? 12 : 7); i++) F.push([rnd(-Math.PI, 0) * 1.1 + 0.15, rnd(0.6, 1.3), rnd(0.5, 1)]);
-    E(() => { KF().add(life, 'o', (ctx, u) => { const k = K(y), S0 = R * k * 0.62, q = u / life, cy = y - S0 * 0.5;
-        for (const b of B) { const g = eo3(Math.min(1, u / (9 * b[4]))), r = S0 * b[2] * (0.55 + 1.2 * g) * (1 + q * 0.6), bx = x + b[0] * S0 * (0.6 + 1.3 * g), by = cy + b[1] * S0 * (0.6 + 1.2 * g) - q * q * S0 * 1.7 * b[4], sm = Math.min(1, Math.max(0, (u - 5 * b[4]) / 9)), al = q < 0.5 ? 1 : Math.max(0, 1 - (q - 0.5) / 0.5);
-          if (sm > 0) blob(ctx, bx, by, r * 1.1, '74,66,60', 0.2 * sm * al, 0.5); }   /* 黑煙在底層 */
-        for (const b of B) { const g = eo3(Math.min(1, u / (9 * b[4]))), r = S0 * b[2] * (0.55 + 1.2 * g), bx = x + b[0] * S0 * (0.6 + 1.3 * g), by = cy + b[1] * S0 * (0.6 + 1.2 * g) - q * q * S0 * 1.2 * b[4], hot = Math.max(0, 1 - u / (13 * b[4])); if (hot > 0) blob(ctx, bx, by, r * 1.2, '150,40,10', 0.75 * hot, 0.6); }   /* 暗紅底：亮背景上也有火的體積 */
-        ctx.globalCompositeOperation = 'lighter';
-        for (const b of B) { const g = eo3(Math.min(1, u / (9 * b[4]))), r = S0 * b[2] * (0.55 + 1.2 * g), bx = x + b[0] * S0 * (0.6 + 1.3 * g), by = cy + b[1] * S0 * (0.6 + 1.2 * g) - q * q * S0 * 1.2 * b[4], hot = Math.max(0, 1 - u / (13 * b[4]));
-          if (hot > 0) { blob(ctx, bx, by, r * 1.25, FR, 0.42 * hot, 0.45); blob(ctx, bx, by, r * 0.9, FO, 0.4 * hot, 0.45); blob(ctx, bx, by, r * 0.5, FY, 0.4 * hot, 0.4); } }
-        if (u < 4) blob(ctx, x, cy, S0 * (0.45 + u * 0.1), FW, 0.9 * (1 - u / 4), 0.3);
-        ctx.globalCompositeOperation = 'source-over';
-        if (u < 12) { const a = 1 - u / 12, e = eo3(u / 12); ctx.lineCap = 'round'; for (const f of F) { const d0 = S0 * (0.4 + 1.0 * e) * f[1], d1 = d0 + S0 * 0.3 * f[2] * a, cx = Math.cos(f[0]), sy = Math.sin(f[0]) * 0.8; ctx.strokeStyle = rgba(FY, a); ctx.lineWidth = Math.max(1, k * 0.016); ctx.beginPath(); ctx.moveTo(x + cx * d0, cy + sy * d0); ctx.lineTo(x + cx * d1, cy + sy * d1); ctx.stroke(); } } });   /* 破片火線 */
-      if (!o.noScorch) scorch(x, y, R * 0.55, big ? 260 : 150);
-      KF().puff(x, y, 0.6 + R * 0.6); KF().light(x, y, R * 1.3, 18, 0.6, 0.5); KF().embers(x, y, 0.3, 3 + Math.round(R * 4), { sp: 0.9 + R * 0.35, life: 34 }); }); }
   /* 焦痕：地面一塊焦黑＋幾點餘燼 */
   function scorch(x, y, R, life) { const Em = []; for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 0.8; Em.push([Math.cos(a) * r, Math.sin(a) * r, rnd(0, 6)]); }
     KF().add(life, 'g', (ctx, u) => { const k = K(y), a = Math.min(1, u / 6) * Math.min(1, (life - u) / 40), rx = R * k, ry = rx * 0.38, g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, 'rgba(18,12,10,' + (0.72 * a).toFixed(3) + ')'); g.addColorStop(0.65, 'rgba(26,16,12,' + (0.5 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(26,16,12,0)');
@@ -262,10 +247,6 @@ try {
   function burnZone(c, x, y, R, frames, m) { fireField(x, y, R, frames);
     VX.custom(() => {}, frames, 'g', { step: (o, tt) => { if (tt % 15 === 8) hitT(c, { shape: 'circle', x, y, r: R, m, lv: 'light', kind: 'blunt', kb: 0 }); } }); }
   /* ---------- 彈道：子彈後方一道短而亮的光（跟著彈頭） ---------- */
-  function tracer(p, w) { E(() => KF().add(200, 'o', (ctx) => { if (p.dead) return; const k = K(p.y), d = Math.sign(p.vx) || 1, a = Math.atan2(p.vy || 0, Math.abs(p.vx) || 1) * d, L = k * 0.9, C = P(); ctx.translate(p.x, p.y - p.z); ctx.scale(d, 1); ctx.rotate(d > 0 ? a : -a);
-      ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gm, -L * 0.4, 0, L * 1.2, k * 0.14 * (w || 1), 0.55); ctx.globalCompositeOperation = 'source-over';
-      const g = ctx.createLinearGradient(-L, 0, 0, 0); g.addColorStop(0, rgba(C.mid, 0)); g.addColorStop(1, rgba(C.lite, 0.95)); ctx.fillStyle = g; const hw = k * 0.022 * (w || 1); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, -hw); ctx.quadraticCurveTo(hw * 2, 0, 0, hw); ctx.closePath(); ctx.fill(); },
-      (o) => { if (p.dead) o.t = o.life; })); }
   (function sh() { const s0 = VX.shot; VX.shot = function (o) { const p = s0.apply(this, arguments); if (p && isT() && o && !o.enemy && H.act && (o.k === 'bullet' || o.k === 'pellet')) Promise.resolve().then(() => { if (!p.sxr) bulletFx(p, o.k === 'bullet' ? (o.big || o.lv === 'heavy' || o.lv === 'hiden' ? 1.7 : 1) : 0.55, o.k === 'bullet' && (o.big || o.lv === 'heavy' || o.lv === 'hiden')); }); return p; }; })();
   /* ---------- 子彈／散彈 ---------- */
   const bullet = (c, o) => { c.muzzle(!!o.big); return c.shoot('bullet', Object.assign({ spd: 0.85, range: 9, lv: 'mid' }, o)); };

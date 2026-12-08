@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/209_inkfx.js
- * 版本    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
+ * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
  * 舊版    : r3.328.0  (2026-12-01)　水墨傷害數字正式開啟：細筆一般數字＋墨影、會心墨刷（35% 劈開、10 秒最多 2 次、5 種隨機）、一閃劈開（2 種、刀角隨機）、連擊 2 種隨機＋段數配色與極
  * 舊版    : r3.320.0  (2026-12-02)　照 Gemini 審閱修正：有機乾涸遮罩、墨煙／刀光預先貼圖、白暈改陰影模糊、一般 34 格、會心第 4 格就劈開、連擊門檻統一＋斷連預警（仍預設關閉）
- * 舊版    : r3.319.0  (2026-12-02)　水墨傷害數字＋連擊（試做，預設關閉：G.INK.on = true 才啟用）
  * 說明    : 純黑白水墨為主，朱紅、金只留給會心與高連擊。數字用手寫墨字圖（a/ui/ink_digits.webp，0～9），萬／億／！用粗明體補。
  *           1. 一般：黑墨字＋細白暈邊；往右上微移→隨機 −20°～+20° 拋物線飄開→0.4 秒墨痕乾涸碎散（雜訊挖空）。
  *           2. 重擊（大招、最後一擊）：1.5 倍砸下彈回；後方由左往右刷出濃墨底紋＋淡墨煙；最後一擊照舊震字。
@@ -63,9 +63,6 @@
       TG.globalCompositeOperation = 'destination-out'; TG.fillStyle = NZP[Math.min(3, (dis * 4) | 0)]; TG.fillRect(0, 0, B.w, B.h); TG.globalCompositeOperation = 'source-over'; ctx.drawImage(TMP, 0, 0, B.w, B.h, x - w / 2, y - h / 2, w, h); }
     else ctx.drawImage(B.c, x - w / 2, y - h / 2, w, h); ctx.restore(); }
   /* ---------- 程式畫的墨：濃墨刷、墨點、墨煙、刀光 ---------- */
-  function brush(ctx, x, y, L, th, q, ang, col, sd) { const e = 1 - Math.pow(1 - cl(q, 0, 1), 3), l = L * e; if (l < 2) return; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(-L / 2, th * 0.1); ctx.quadraticCurveTo(-L / 2 + l * 0.1, -th * 0.55, -L / 2 + l * 0.35, -th * 0.5); ctx.lineTo(-L / 2 + l * 0.9, -th * 0.35); ctx.quadraticCurveTo(-L / 2 + l * 1.02, -th * 0.05, -L / 2 + l, th * 0.12); ctx.lineTo(-L / 2 + l * 0.75, th * 0.45); ctx.quadraticCurveTo(-L / 2 + l * 0.3, th * 0.55, -L / 2 + l * 0.05, th * 0.35); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha *= 0.55; for (let i = 0; i < 6; i++) { const yy = -th * 0.45 + i * th * 0.17 + Math.sin(sd + i * 1.3) * th * 0.05; ctx.fillRect(-L / 2 + l * 0.6, yy, l * (0.35 + 0.1 * Math.sin(sd * 2 + i)), Math.max(1, th * 0.05)); } ctx.restore(); }
   /* 彎弧墨刷（連擊底）：沿二次曲線，兩端收尖，帶乾筆細線 */
   function swoosh(ctx, x0, y0, cx, cy, x1, y1, th, col, sd) { const N = 28, P = [], Q = []; for (let i = 0; i <= N; i++) { const t = i / N, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1, dx = 2 * (1 - t) * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * (1 - t) * (cy - y0) + 2 * t * (y1 - cy), L = Math.hypot(dx, dy) || 1, w = th * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.7) * (0.85 + 0.15 * Math.sin(sd + t * 9)); P.push([x - dy / L * w, y + dx / L * w]); Q.push([x + dy / L * w * 0.6, y - dx / L * w * 0.6]); }
     ctx.save(); ctx.fillStyle = col; ctx.beginPath(); P.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); for (let i = Q.length - 1; i >= 0; i--) ctx.lineTo(Q[i][0], Q[i][1]); ctx.closePath(); ctx.fill();

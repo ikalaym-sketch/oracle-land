@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 116_yari_fx.js
- * Version : r3.554.0  (2026-12-08)　長槍：技能名稱統一為一文字（針山已不用）
+ * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 舊版    : r3.554.0  (2026-12-08)　長槍：技能名稱統一為一文字（針山已不用）
  * 舊版    : r3.551.0  (2026-12-08)　JS整理⑦：長槍招式/秘傳/技能/奧義資料從79/81/82/83搬到116
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 舊版    : r3.249.1  (2026-11-28)　r3.249.1：槍氣改手繪雷光（秘傳／奧義）
- * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的槍氣（槍陣、十字、蜻蛉翅、飛槍）改用普攻的手繪雷光
  * 變更    : r3.80.0 長槍全部招式／技／特技／奧義／秘傳改用槍頭槍氣＋槍擺（重新命名）：身法 12 式、技 4、特技 4、奧義天沼矛、秘傳 5（蜻蛉切／日本號／御手杵／十文字／人間無骨）。
  *                   新元件：flyQi 飛行槍氣（可帶槍柄）、heldQi 衝刺跟手槍氣、riseTip 地面竄出槍頭、wings 蜻蛉翅、cross 十字、guardFan 槍陣、pullQi 拉回；swing 加 sq（水平迴旋）且殘光只留一段（不畫整圈橢圓）。
  *           r3.79.3 普攻改：短刺／長刺／上挑（槍擺由下往上）／三連刺（三道槍頭槍氣快速連出）；槍頭槍氣加流線（刃肩往後流出的細氣）。
@@ -186,9 +186,6 @@ try {
     /* 口金（金屬接環） */
     ctx.fillStyle = rgba(BRASS, al); ctx.fillRect(sb, -sw * 1.35, HL * 0.16, sw * 2.7); ctx.fillStyle = rgba(BRASSL, al); ctx.fillRect(sb, -sw * 1.35, HL * 0.16, sw * 0.9); }
   /* 針狀槍氣：前端瞬間射出，尾端隨後追上而消失（不留一條死線） */
-  function needle(ctx, x0, x1, w, al) { const C = P(), L = x1 - x0; if (L < 2 || al <= 0) return; ctx.globalCompositeOperation = 'screen'; for (const t of [0.25, 0.6, 0.95]) KF().spr(ctx, C.T.gd, x0 + L * t, 0, Math.min(L, w * 14), w * 5, 0.4 * al);
-    ctx.globalCompositeOperation = 'source-over'; const lens = (ww, col, a) => { ctx.fillStyle = rgba(col, a); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.quadraticCurveTo(x0 + L * 0.22, -ww, x1, 0); ctx.quadraticCurveTo(x0 + L * 0.22, ww, x0, 0); ctx.closePath(); ctx.fill(); };
-    lens(w * 1.6, '44,32,14', 0.45 * al); lens(w, C.deep, 0.7 * al); lens(w * 0.62, C.mid, 0.95 * al); lens(w * 0.22, C.lite, al); }
   function star(ctx, x, s, al, rot) { const C = P(); ctx.save(); ctx.translate(x, 0); ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, 0, 0, s * 2.2, s * 2.2, 0.7 * al); ctx.globalCompositeOperation = 'source-over'; ctx.rotate(rot || 0); ctx.fillStyle = rgba(C.lite, al);
     for (const [L, W] of [[s, s * 0.1], [s * 0.55, s * 0.08]]) { ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -W, L, 0); ctx.quadraticCurveTo(0, W, -L, 0); ctx.fill(); ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -W, L, 0); ctx.quadraticCurveTo(0, W, -L, 0); ctx.fill(); ctx.rotate(-Math.PI / 2); ctx.rotate(Math.PI / 4); } ctx.restore(); }
   /* ---------- 槍頭槍氣（素槍菱刃：直線刃、刃根內收、尖端銳利；後拖漸細氣尾；深金細邊壓輪廓） ---------- */
