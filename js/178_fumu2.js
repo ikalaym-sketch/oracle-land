@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 178_fumu2.js
- * Version : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
+ * Version : r3.579.0  (2026-12-09)　封務眾身高校正：朱鷺 1.06、玄朔 1.11、鐵藏 1.21（主角畫面高＝1.056）
+ * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
@@ -21,13 +22,13 @@
   const majin = () => !!(G.JW && G.JW.count().majin);
   /* ---------- 招式（45 模板）：t 類型、c 動作、r／len 範圍（身高倍）、at 預兆秒、m 倍率 ---------- */
   const MD = {
-    toki: { u: 'b_fumu_toki', size: 1.0, walk: 'run', range: 1.6, spd: 2.4, cdK: 0.8, moves: [
+    toki: { u: 'b_fumu_toki', size: 1.06, walk: 'run', range: 1.6, spd: 2.4, cdK: 0.8, moves: [
       { t: 'arc', c: 'horizontal_cut', r: 1.5, at: 0.5, m: 1.1 }, { t: 'lane', c: 'pursuit_thrust', len: 3.6, w: 0.8, at: 0.55, m: 1.2, dash: 1 },
       { t: 'ring', c: 'return_cut', r: 1.4, at: 0.55, m: 1.0 }, { t: 'drop', c: 'seal_throw', r: 0.9, at: 0.75, m: 0.9, n: 2, gap: 0.35, bind: 0.6 }] },
-    tetsuzo: { u: 'b_fumu_tetsuzo', size: 1.1, walk: 'walk', range: 1.8, spd: 1.6, moves: [
+    tetsuzo: { u: 'b_fumu_tetsuzo', size: 1.21, walk: 'walk', range: 1.8, spd: 1.6, moves: [
       { t: 'lane', c: 'spear_thrust', len: 3.0, w: 0.8, at: 0.65, m: 1.3 }, { t: 'arc', c: 'return_sweep', r: 1.8, at: 0.7, m: 1.2, kb: 0.8 },
       { t: 'ring', c: 'flag_command', r: 2.0, at: 0.9, m: 1.0, call: 1 }, { t: 'guard', c: 'guard_retreat', r: 1.4, at: 0.9, m: 1.0, post: 0.8 }] },
-    gensaku: { u: 'b_fumu_gensaku', size: 1.0, walk: 'walk', range: 3.0, spd: 1.6, moves: [
+    gensaku: { u: 'b_fumu_gensaku', size: 1.11, walk: 'walk', range: 3.0, spd: 1.6, moves: [
       { t: 'drop', c: 'cancel_seals', r: 0.9, at: 0.8, m: 0.9, n: 3, gap: 0.4 }, { t: 'lane', c: 'baton_line', len: 4.2, w: 0.7, at: 0.7, m: 1.1 },
       { t: 'drop', c: 'road_seals', r: 1.2, at: 0.9, m: 0.9, bind: 1.2 }, { t: 'guard', c: 'formation_hold', r: 1.5, at: 1.0, m: 1.0, post: 0.9 }] } };
   for (const k in MD) { MD[k].noMugen = 1; MD[k].idleN = () => 'idle'; MD[k].onPick = (e, s) => { if (s.call) call(e); }; MN.DEF[k] = MD[k]; }

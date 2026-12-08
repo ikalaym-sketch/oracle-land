@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
+ * Version : r3.579.0  (2026-12-09)　頭目共通：反震（貼身連打 N 下→震開＋擊飛，依難度）、主角擊飛（H.hop）、B.crack 新版地裂、B.burn 新版燃燒、破綻受傷 ×1.2
+ * 舊版    : r3.437.0  (2026-12-05)　鎖血下限時不再被各王回血補回（金獅打不死）
  * 舊版    : r3.359.0  (2026-12-01)　預警 WebGL 化：地面預警底色合成後畫在角色腳下、一般敵人起手改紅色輪廓光（最後 3 格閃白）、預警由內往外填滿（填滿＝命中）、最後 0.2 秒外框加亮脈動；頭目預警同步
  * 舊版    : r3.296.0  (2026-12-01)　頭目血條：只有一隻且同名時不再重複顯示名字
  * 舊版    : r3.278.0  (2026-12-01)　一般怪頭上血條旁加屬性圖示（圖集繪製）
@@ -283,7 +284,7 @@
     if (enc.done) { const k = ++enc.winT; if (k === 42) enc.units.forEach(e => { if (clip(e, 'loss')) play(e, 'loss'); });
       if (k === 156) { enc.units.forEach(e => e.alpha = 0); G.E = G.E.filter(x => !enc.units.includes(x));   /* r3.39.0：戰後清掉頭目單位（陰影殘留） */ B.enc = null; B.fx.length = 0; B.props.length = 0; enc.onWin && enc.onWin(); } return; }
     if (G.mode !== 'play' || G.DLG.active()) return;
-    tempo(enc); const c0 = enc.cd; if (enc.D.director) enc.D.director(enc); else director(enc);
+    tempo(enc); const c0 = enc.cd; if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震 */
     if (enc.ck !== 1 && enc.cd > c0 + 1 && enc.cd < S(60)) enc.cd = Math.round(enc.cd * enc.ck);   // r3.38.0：出招間隔放慢
     // 長兄破鎌：暈眩中累積傷害達最大血量 18%
     for (const e of enc.units) if (e.actor === 'kama1' && !e.broken && e.brk >= e.hpMax * 0.18) { e.broken = 1; fx(e, 'kama_sickle_break', e.x - e.face * 30, chestY(e) + 30); G.UI.toast('長兄的大鎌碎了！'); G.SC.shake = 6; }
@@ -291,10 +292,70 @@
   }
 
   /* ---------------- 其他頭目檔案用的共用工具 ---------------- */
-  B.api = { U, clip, play, sc, chestY, fx, lane, circle, inLane, inCircle, hit, walkTo, dashEnd, dirTo, S, rnd, sgn, begin, end, alive, flip, frameOf: (e, n, ms, l) => frameOf(e, n, ms, l), TK, HH };
+  B.api = { U, clip, play, sc, chestY, fx, lane, circle, inLane, inCircle, hit, walkTo, dashEnd, dirTo, S, rnd, sgn, begin, end, alive, flip, who: () => who(), frameOf: (e, n, ms, l) => frameOf(e, n, ms, l), TK, HH };
   /* 章節頭目地圖：由 18_world 呼叫；回傳 true＝已由 P3 頭目接手 */
   B.mapStart = function (id, d, o) { const k = B.MAP[id]; if (!k) return false; const want = G.SC.id;
     Promise.all([B.load(k), G.ASSET.enemies(DEF[k].foes || [])].concat((DEF[k].extra || []).map(u => A.load(u)))).then(() => { if (G.SC.id !== want) return; const n = d.nodes.center; B.start(k, Object.assign({ x: n[0] + 160, y: n[1], lv: d.lv + 3 }, o)); }, e => console.warn(e)); return true; };
+
+  /* ================= r3.579.0：頭目共通（反震、主角擊飛、新版地裂／燃燒） =================
+   * 反震：頭目身邊 4 秒內被打中 N 下 → 0.6 秒預兆（白圈＋身上發光）→ 半徑約 2.2 身高震開：傷害 0.4 倍、主角擊退＋擊飛、夥伴擊退；
+   *       閃避／架勢成功（hurtHero 回 false）就不吃；放完頭目破綻 1 秒（受傷 ×1.2）；冷卻 10 秒；大招、換階無敵、破綻、暈眩中不觸發。 */
+  const QN = [14, 12, 10, 8, 7], dI = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1);
+  const QTY = [[/jorm/, null], [/kyubi|osakabe|seimei|doma|omagatsuhi|oslin|norns|gensaku|enno|kinhannya|kaison|athena|komakin/, 'sigil'], [/kappa|watatsumi|goki|seiryu/, 'water'],
+    [/raiju|takemi|zeus/, 'thunder'], [/kama|hraes|susanoo|yoshitsune|byakko|toki|owl|sphinx/, 'wind'], [/shuten|loki|suzaku|surtr|ezo_hearth/, 'blast'],
+    [/izanami|hel|sigrun|dracula|medusa/, 'cry'], [/ezo|fenrir|chimera|nemean|lion|ts_oni/, 'roar'], [/./, 'quake']];
+  const qType = enc => { const id = String(enc.D && enc.D.qType || enc.id); for (const [re, t] of QTY) if (re.test(id)) return enc.D && enc.D.qType || t; return 'quake'; };
+  const qN = enc => Math.round(QN[Math.max(0, Math.min(4, dI()))] * (/^(mb_|t_)/.test(enc.id) ? 1.2 : /omagatsuhi/.test(enc.id) || (/doma/.test(enc.id) && enc.majin) ? 0.85 : 1));
+  const T5 = () => G.YSK && G.YSK.ELFX && G.YSK.ELFX.on && G.YSK.ELFX.T;
+  const QP = { quake: ['#c49a5a', '#f0d9ad', '#2e2010'], sigil: ['#a24bff', '#f3dcff', '#24143a'], water: ['#3f9be0', '#d8f2ff', '#1b384a'], thunder: ['#9a68ff', '#f0e6ff', '#262040'],
+    wind: ['#6fdcc0', '#e0fff6', '#0c2a22'], blast: ['#ff5a18', '#ffe0b0', '#3a1408'], cry: ['#35b4ff', '#e4f8ff', '#14303e'], roar: ['#d8c8a8', '#fff4e0', '#2a2218'] };
+  /* 單格圖（三層：墨底／主色／淡核心）；w＝像素寬，g＝貼地往上抬 */
+  function stp(n, x, y, w, P, o) { const t = T5(); if (!t || !t.ep(n)) return false; o = o || {}; const yy = o.g ? y - t.hOf(n, w) * (o.lift === undefined ? 0.35 : o.lift) : y;
+    t.inked(n, x, yy, w, { f: o.f || 1, rot: o.rot || 0, life: o.life || 360, mode: 'lighter', fi: 0.05, fp: 2, sy: o.sy || 1 }, P, o.a || 0.9); return true; }
+  /* 新版地裂：地裂紋（土色）＋碎石＋塵爆；k＝身高倍寬。各頭目可用 B.crack(x,y,k) 取代舊的 ground_impact */
+  B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; const w = HH() * SC.depth(y) * (k || 1.5);
+    stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
+    if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };
+  /* 新版燃燒地帶（野太刀火焰零件）：R＝身高倍半徑、life＝格 */
+  B.burn = (x, y, R, life) => { const EL = G.YSK && G.YSK.ELFX; if (!EL || !EL.on || !EL.KIND || !T5()) return false; EL.KIND.field(null, {}, EL.PAL.fire, x, y, HH() * SC.depth(y), life || 180, y, R || 0.8); return true; };
+  /* 反震特效（依類型） */
+  function qFx(typ, x, y, R) { const t = T5(); if (!t) return; const P = QP[typ] || QP.quake, k = HH() * SC.depth(y), W = R * 2;
+    if (typ === 'quake') { ['IM2', 'IM3', 'IM4'].forEach((n, i) => t.later(i * 4, () => stp(n, x, y, W * (0.6 + i * 0.2), P, { g: 1, lift: 0, sy: 0.6 }))); B.crack(x, y, R / HH() * 1.1); }
+    else if (typ === 'roar') { stp('MA5', x, y, W, P, { g: 1, lift: 0, sy: 0.55 }); t.ring(x, y, k, R / k, P, 420); t.ring(x, y, k, R / k * 0.7, P, 360, -80); }
+    else if (typ === 'sigil') { t.part('P2_4', x, y, W, { sy: 0.42, life: 700, col: P[0], mode: 'lighter', a: 0.95, grow: 0.15, fi: 0.05 }); stp('MA1', x, y - 0.5 * k, W * 0.8, P, { life: 600, a: 0.6 }); }
+    else if (typ === 'water') { stp('WA4', x, y, W * 0.6, P, { g: 1, lift: 0.45, life: 600 }); stp('P3_4', x, y, W * 0.8, P, { g: 1, lift: 0.3 }); t.pt('water_drop', x, y, k, 12, { sp: 8, rx: R / k }); }
+    else if (typ === 'thunder') { stp('P1_3', x, y - 0.1 * k, W, P, { sy: 0.7, life: 360 }); stp('P1_9', x, y, W * 1.1, P, { g: 1, lift: 0, sy: 0.5, life: 900 }); t.pt('thunder_spark', x, y, k, 14, { sp: 9, rx: R / k }); }
+    else if (typ === 'wind') { stp('WI2', x, y, W * 0.6, P, { g: 1, lift: 0.45, life: 520 }); stp('WI9', x, y - 0.4 * k, W, P, { life: 300 }); t.pt('wind_leaf', x, y, k, 10, { sp: 8, rx: R / k }); }
+    else if (typ === 'blast') { ['EX2', 'EX3', 'EX4'].forEach((n, i) => t.later(i * 4, () => stp(n, x, y - 0.4 * k, W * 0.7, P, { life: 320 }))); B.burn(x, y, R / k * 0.6, 90); }
+    else if (typ === 'cry') { for (const d of [-1, 1]) for (let i = 0; i < 3; i++) t.part('P2_7', x + d * (0.3 + i * 0.3) * R, y - 0.5 * k, k * (0.5 + i * 0.2), { f: d, life: 480, t: -i * 90, col: P[0], mode: 'lighter', a: 0.9, grow: 0.6, fi: 0.08, fp: 2 }); }
+    SC.shake = Math.max(SC.shake || 0, 9); }
+  /* 主角擊飛：H.hop 當高度，落地後 0.4 秒無敵 */
+  const AIR = { v: 0, z: 0 };
+  function launchHero(h) { const k = HH() * SC.depth(HR.y); AIR.v = Math.sqrt(2 * 0.55 * h * k); AIR.z = Math.max(AIR.z, 0.01); HR.inv = Math.max(HR.inv || 0, Math.round(AIR.v / 0.55 * 2) + 24); }
+  B.launchHero = launchHero;
+  (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; } }; })();
+  MV.__quake = { go(e, m) { m.typ = qType(e.enc); m.R = HH() * (1.6 + 0.4 * Math.min(2, e.size || 1)); e.face = sgn(HR.x - e.x);
+      for (const n of ['roar', 'stomp', 'slam', 'idle']) if (clip(e, n)) { play(e, n); break; } circle(e.x, e.y, m.R, S(0.6), '255,255,255');
+      const t = T5(); if (t) for (let i = 0; i < 3; i++) t.later(i * 12, () => t.star(e.x, chestY(e), HH() * e.size * 0.9, QP[m.typ] || QP.quake, 220)); },
+    step(e, m) { if (m.t < S(0.6)) { e.at = Math.min(e.at, 200); return false; }
+      if (m.t === S(0.6)) { qFx(m.typ, e.x, e.y, m.R);
+        for (const o of who()) { if (Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) > m.R) continue;
+          if (o === HR) { if (G.hurtHero(e.atk * 0.4, e.x)) { if (G.knockHero) G.knockHero(e.x, e.y, 2.4); launchHero(0.7); } }
+          else if (G.PARTY && G.PARTY.list.includes(o)) { G.PARTY.hurt(o, e.atk * 0.4, e.x, e); o.kbv = { x: (Math.sign(o.x - e.x) || 1) * HH() * 0.5, y: 0 }; } }
+        e._vulnT = G.t + S(1); }
+      return m.t > S(0.6) + S(1.0); } };
+  const BIGK = /ult|hyakki|burst|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
+  function quakeStep(enc) { if (!enc || enc.done || !enc.qh) return; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
+    if (enc.qcd > 0 || enc.qh.length < qN(enc) || qType(enc) === null || (enc.D && enc.D.noQuake)) return;
+    const L = alive(enc).filter(e => !e.ally); if (!L.length) return; const e = L.sort((a, b) => Math.hypot(a.x - HR.x, a.y - HR.y) - Math.hypot(b.x - HR.x, b.y - HR.y))[0];
+    if (e.inv > 0 || e.open > 0 || e.stun > 0 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;
+    if (e.mv) end(e); enc.qh.length = 0; enc.qcd = S(10); begin(e, '__quake'); }
+  B.quakeStep = quakeStep;
+  /* 計數：主角或夥伴在頭目身邊打中頭目；破綻中受傷 ×1.2 */
+  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
+    if (e && e.bb && e.enc && !e.ally && e.st !== 'dead') { if (e._vulnT > G.t) mult *= 1.2; const a = opt && opt.party && opt.party.x !== undefined ? opt.party : HR;
+      if (Math.hypot(a.x - e.x, (a.y - e.y) * 1.6) < HH() * (1.6 + 0.5 * (e.size || 1)) && e.enc.lastQh !== G.t) { e.enc.lastQh = G.t; (e.enc.qh = e.enc.qh || []).push(G.t); } }
+    return d0.apply(this, arguments); }; })();
 
   /* ---------------- 掛勾 ---------------- */
   const step0 = G.oniStep; G.oniStep = e => (e.bb ? stepUnit(e) : step0(e));

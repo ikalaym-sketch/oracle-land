@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
+ * Version : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
+ * 舊版    : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
@@ -241,14 +242,15 @@ G.ONI_RATIO = 1.38;
     const r = H.st === 'walk' ? (H.run ? REC('run') || REC('walk') : REC('walk')) : REC('idle'); return r ? A.frameAt(r, H.ms) : null;
   }
   G.heroFrame = heroFrame;
+  const HK = G.HERO_DRAWK = 0.957;   /* r3.579.0：主角畫面高度＝小雪 ×1.1（原本 ×1.15）；判定單位 HERO_H 不動 */
   G.drawHero = function () {
     const u = U(); if (!u) return; const s = SC.depth(H.y), fr = heroFrame();
-    const sc = G.HERO_H * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
+    const sc = G.HERO_H * HK * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
     const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0;   // 走路上下起伏（每 2 格一步）
     shadow(H.x, H.y, 15 * s);
     const blink = H.inv > 0 && H.st === 'hurt' && (G.t >> 2) % 2;
     const sk = !H.act && !(H.recov > 0) && (H.st === 'idle' || H.st === 'walk') && G.GROW && G.GROW.skinUnit();   // 職業外觀：目前只有待機／走路
-    if (sk) { const r = sk.act[H.st === 'walk' ? 'walk' : 'idle'] || sk.act.idle; A.draw(sk, A.frameAt(r, H.ms), H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (sk.refH || 130), H.face < 0, blink ? 0.45 : 1); }
+    if (sk) { const r = sk.act[H.st === 'walk' ? 'walk' : 'idle'] || sk.act.idle; A.draw(sk, A.frameAt(r, H.ms), H.x, H.y - (H.hop || 0) - bob, G.HERO_H * HK * s / (sk.refH || 130), H.face < 0, blink ? 0.45 : 1); }
     else if (fr) A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, sc, H.face < 0, blink ? 0.45 : 1);
   };
 

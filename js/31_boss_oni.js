@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 31_boss_oni.js
- * Version : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * Version : r3.579.0  (2026-12-09)　樣本：普攻（金棒短揮 1～3 下、無地面警示）、衝刺步近身、爆發（快快停重）、重砸新版地裂＋中心震飛、依難度喘息
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -41,10 +42,36 @@
     if (m.t === 1) { e.face = sgn(H.x - e.x); play(e, 'slam'); circle(e.x + e.face * HH() * 1.2, e.y, HH() * 1.5, T); }
     if (m.t < T) { e.at = Math.min(e.at, 400); return false; }
     if (m.t === T) e.at = 420;
-    if (m.t === T + 6) { imp(e, fx0, e.y, 1.8); SC.shake = 8; if (near(fx0, e.y, HH() * 1.5)) hit(e, 1.5); if (!o || !o.noRock) drop(e, H.x + rnd(-20, 20), H.y + rnd(-8, 8), 1.0, 'stalactite_long'); }
+    if (m.t === T + 6) { if (!(B.crack && B.crack(fx0, e.y, 2.4))) imp(e, fx0, e.y, 1.8); else imp(e, fx0, e.y, 1.0); SC.shake = 8; if (near(fx0, e.y, HH() * 1.5)) { const c = near(fx0, e.y, HH() * 0.8); if (hit(e, 1.5) && c && B.launchHero) { if (G.knockHero) G.knockHero(fx0, e.y, 1.2); B.launchHero(0.55); } }   /* r3.579.0：新版地裂；中心震飛 */ if (!o || !o.noRock) drop(e, H.x + rnd(-20, 20), H.y + rnd(-8, 8), 1.0, 'stalactite_long'); }
     return m.t > T + 6 + S(0.5) + S(0.4); }
 
+  /* ---------- r3.579.0：普攻（無地面警示）／衝刺步／爆發（節奏型：快、快、停、重） ---------- */
+  /* 普攻：金棒短揮 1～3 下（依難度），第 1 下不擊退，收尾小擊退；起手 0.4 秒只看動作＋金棒亮光 */
+  function jabHit(e, last) { const x = e.x + e.face * HH() * 1.0, k = HH() * SC.depth(e.y), Y = G.YSK && G.YSK.ELFX;
+    if (Y && Y.T && Y.T.ep('SL2')) Y.T.inked('SL2', x, e.y - k * 0.7, k * 2.2, { f: e.face, life: 220, mode: 'lighter', fi: 0.05, fp: 2 }, ['#c49a5a', '#f0d9ad', '#2e2010'], 0.9); else fx(e, N + '_sweep_wake', x, e.y - HH() * 0.5, { s: sc(e) * 1.2 });
+    if (near(x, e.y, HH() * 1.5) && hit(e, last ? 0.9 : 0.7) && last && G.knockHero) G.knockHero(e.x, e.y, 0.9); }
+  const JN = () => { const d = G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1; return d <= 0 ? 1 : d <= 2 ? 2 : 3; };
+  function jab(e, m) { if (m.t === 1) { m.n = JN(); m.i = 0; m.t0 = 1; e.face = sgn(H.x - e.x); play(e, 'sweep'); const Y = G.YSK && G.YSK.ELFX; if (Y && Y.T) Y.T.star(e.x + e.face * HH() * 0.6, e.y - HH() * e.size * 0.6, HH() * 0.9, ['#ffd27a', '#fff6d8', '#2e2010'], 260); }
+    const k = m.t - m.t0, T = m.i === 0 ? S(0.4) : S(0.25);
+    if (k < T) { e.at = Math.min(e.at, 270); return false; }
+    if (k === T) { e.at = 290; G.hitstop = Math.max(G.hitstop || 0, 2); }
+    if (k === T + 6) { m.i++; jabHit(e, m.i >= m.n); }
+    if (k > T + 6 + S(m.i >= m.n ? 0.45 : 0.2)) { if (m.i >= m.n) return true; m.t0 = m.t; e.face = sgn(H.x - e.x); play(e, 'sweep'); }
+    return false; }
+  /* 衝刺步：0.25 秒蓄步 → 直衝到主角身前（約 3 身高），帶揚塵殘影，接普攻 */
+  function rush(e, m) { if (m.t === 1) { play(e, 'walk', true); e.face = sgn(H.x - e.x); m.sx = e.x; m.sy = e.y; const d = Math.hypot(H.x - e.x, H.y - e.y), L = Math.min(HH() * 3.2, Math.max(0, d - HH() * 1.2)); m.tx = e.x + (H.x - e.x) / (d || 1) * L; m.ty = e.y + (H.y - e.y) / (d || 1) * L * 0.8; }
+    if (m.t < S(0.25)) return false; const q = Math.min(1, (m.t - S(0.25)) / 10), Y = G.YSK && G.YSK.ELFX;
+    const nx = m.sx + (m.tx - m.sx) * q, ny = m.sy + (m.ty - m.sy) * q; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; }
+    if (m.t % 3 === 0 && Y && Y.T) Y.T.pt('wind_dust', e.x, e.y, HH() * SC.depth(e.y), 2, { sp: 3 });
+    if (q >= 1) { e.mv = { k: 'jab', t: 0 }; } return false; }
+  /* 爆發（節奏型）：開始閃紅光 → 橫掃（起手 0.45）→ 橫掃（0.45）→ 停 0.6 秒 → 重砸（0.5，中心震飛）→ 破綻 1.8 秒 */
+  function burst(e, m) { if (m.t === 1) { m.i = 0; m.sub = { t: 0, tl: 0.45 }; e.flash = 10; const Y = G.YSK && G.YSK.ELFX; if (Y && Y.T) Y.T.star(e.x, e.y - HH() * e.size * 0.6, HH() * 1.4, ['#ff4a3a', '#ffd0c8', '#2a0806'], 300); G.UI.toast('鬼王　連擊！'); }
+    if (m.i === 2) { if (++m.w > S(0.6)) { m.i = 3; m.sub = { t: 0 }; } else { if (e.an !== 'idle') play(e, 'idle', true); return false; } }
+    const s2 = m.sub; s2.t++; const done = m.i < 2 ? swing(e, s2, m.i === 1) : slam(e, s2, { tl: 0.5, noRock: 1 });
+    if (!done) return false; if (m.i < 2) { m.i++; m.w = 0; m.sub = { t: 0, tl: 0.45 }; return false; } e.open = S(1.8); return true; }
+
   const MV = {
+    jab: { go() {}, step: (e, m) => jab(e, m) }, rush: { go() {}, step: (e, m) => rush(e, m) }, burst: { go() {}, step: (e, m) => burst(e, m) },
     sweep: { go() {}, step: (e, m) => swing(e, m) },
     slam: { go() {}, step: (e, m) => slam(e, m) },
     /* 鐵鍊拉扯：預兆 0.65s（直線）→ 甩鉤 0.28s → 拉中：拉到面前＋傷害；落空：收鏈 0.45s → 收招 0.35s */
@@ -109,14 +136,17 @@
     if (e.mv || e.st === 'hurt') return;
     if (e.open > 0) { if (e.an !== 'idle') play(e, 'idle', true); return; }
     if (enc.cd > 0) { enc.cd--; keep(e); return; }
-    const nr = near(e.x, e.y, HH() * 2.6); let k;
+    const nr = near(e.x, e.y, HH() * 2.6); let k; const dI = G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1, dist = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5);
     if (v.ph >= 4 && !(v.cd.hy > 0)) { k = 'hyakki'; v.cd.hy = S(24); }
+    else if (!(v.cd.burst > 0) && dist < HH() * 3.5 && enc.t > S(8)) { k = 'burst'; v.cd.burst = S(dI >= 3 ? 14 : 21); }   /* r3.579.0：爆發 */
+    else if (dist > HH() * 3.4 && !(v.cd.rush > 0)) { k = 'rush'; v.cd.rush = S(4); }   /* 衝刺步近身 */
+    else if (dist < HH() * 1.9 && Math.random() < 0.6) k = 'jab';   /* 近身普攻 */
     else if (v.ph >= 3 && !(v.cd.ult > 0)) { k = 'ult'; v.cd.ult = S(24); }
     else { const L = nr ? ['sweep', 'sweep', 'slam', 'chain'] : ['chain', 'chain', 'slam'];
       if (v.ph >= 2) { L.push(nr ? 'triple' : 'rocks', 'rocks'); if (v.minions.filter(x => x.st !== 'dead').length < 2 && !(v.cd.summon > 0)) L.push('summon'); }
       if (v.ph >= 3) L.push('pots', 'pots');
       k = L[Math.floor(Math.random() * L.length)]; if (k === 'summon') v.cd.summon = S(18); }
-    begin(e, k); enc.cd = S(v.ph === 1 ? rnd(1.0, 1.5) : rnd(0.7, 1.2));
+    begin(e, k); const br = [1.3, 1.0, 0.9, 0.75, 0.6][Math.max(0, Math.min(4, dI))]; enc.cd = k === 'jab' || k === 'rush' ? S(rnd(0.3, 0.5)) : k === 'burst' ? S(0.3) : S((v.ph === 1 ? rnd(1.0, 1.5) : rnd(0.7, 1.2)) * br);   /* r3.579.0：普攻後短間隔接下一招；其他招後喘息依難度 */
   }
   function keep(e) { const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), want = HH() * 2;   // 鬼王是近戰：慢慢逼近
     if (d > want) { if (e.an !== 'walk') play(e, 'walk', true); walkTo(e, H.x - sgn(H.x - e.x) * want * 0.9, H.y, 1.4); } else if (e.an !== 'idle') play(e, 'idle', true); if (e.an === 'idle') e.face = sgn(H.x - e.x); }
