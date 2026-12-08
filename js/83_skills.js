@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 83_skills.js
- * Version : r3.551.0  (2026-12-08)　JS整理⑦：長槍招式/秘傳/技能/奧義資料從79/81/82/83搬到116
+ * Version : r3.553.0  (2026-12-08)　JS整理⑨：81/83 刪除搬走後沒人用的小工具
+ * 舊版    : r3.551.0  (2026-12-08)　JS整理⑦：長槍招式/秘傳/技能/奧義資料從79/81/82/83搬到116
  * 舊版    : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
  * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
  * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
- * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：火系場地改燃燒地面素材；  r3.36.0：昇龍改光龍往上衝天；天弓改素材落箭
  * 變更    : r3.35.0 新增。技／特技／奧義特效重做 49 招（打刀 7、野太刀 9、薙刀 9、槍 8、和弓 8、鐵砲 8；千本櫻、櫻花亂舞保留原樣）。
  *           ・全部改由 77 的時間軸引擎＋76 程式特效演出，取代 ChatGPT 序列圖；判定與特效共用同一份路徑。
  *           ・機制沿用原技能表（段數、距離、範圍、架勢、增益），傷害＝技能倍率（W.mult）×各段相對倍率。
@@ -20,13 +20,7 @@
   const mark = c => { c.a.mvx.hit = 1; };
   const K = { col: '190,220,255', edge: '255,255,255' }, ND = { col: '255,205,130', edge: '255,248,225' }, NG = { col: '150,235,205', edge: '235,255,248' }, YR = { col: '190,215,255', edge: '255,255,255', tip: '255,225,140' };
   const rib = (c, P, o) => c.slash(Object.assign({ r: 1.2, w: 0.3, sq: 0.45, sw: 4, life: 14, a0: -2.2, a1: 0.9, trail: 2.2, shat: 7, lv: 'mid' }, P, o));
-  const thr = (c, o) => c.thrust(Object.assign({ len: 1.8, w: 0.22, cy: 0.55, ext: 3, life: 12, col: YR.col, edge: YR.edge, tip: YR.tip, lv: 'mid' }, o));
   const spin = (c, P, o) => rib(c, P, Object.assign({ a0: -Math.PI, a1: Math.PI * 1.03, sw: 7, life: 16, trail: 4.2, shape: 'circle', hr: (o.r || 1.3) + 0.15 }, o));
-  const stance = (c, col, life) => VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, a = Math.min(1, o.t / 6) * (1 - o.t / o.life), p = (o.t % 20) / 20; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(' + col + ',' + 0.8 * a + ')'; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.ellipse(H.x + o.f * 0.35 * k, H.y - 0.6 * k, 0.25 * k, 0.75 * k, 0, -1.4, 1.4); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + 0.6 * a * (1 - p) + ')'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.ellipse(H.x + o.f * 0.35 * k, H.y - 0.6 * k, 0.25 * k * (1 + p * 0.5), 0.75 * k * (1 + p * 0.2), 0, -1.4, 1.4); ctx.stroke(); ctx.restore(); }, life, 'o', { f: c.f });
-  const buffFx = (c, col) => { VX.glyph({ x: c.x, y: c.y, r: 0.9, life: 40, col }); VX.glow({ x: c.x, y: c.y, z: 0.6, r: 0.8, col, life: 14 }); for (let i = 0; i < 10; i++) VX.spark({ x: c.x + rnd(-0.5, 0.5) * c.hh, y: c.y, z: 2, n: 1, ang: 1.57, spread: 0.2, spd: rnd(2, 4), g: -0.02, life: 26, col }); };
-  const crack = (c, x, r, col) => { VX.crack({ x, y: c.y, r, n: 9, col }); VX.ring({ x, y: c.y, r1: r * 1.2, life: 16, col: '255,230,180' }); VX.shard({ x, y: c.y, z: 0.05, n: 9, col: '150,130,110' }); VX.smoke({ x, y: c.y, z: 4, n: 4, r: 0.2, life: 32, a: 0.35, col: '160,145,125' }); G.SC.shake = Math.max(G.SC.shake || 0, 5); };
   const field = (c, x, y, r, life, m, col, kind) => { const fire = /^255,1[0-4][0-9],/.test(col) && VX.burn2 && VX.frames2('fx_burn'); if (fire) VX.burn2({ x, y, r: r * 1.1, life });   // r3.37.0：火系場地改用燃燒地面素材
     return VX.custom((o, ctx) => { if (fire) return; const s = S(y), k = HH() * s, a = Math.min(1, o.t / 8) * Math.min(1, (o.life - o.t) / 20); ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let j = 0; j < 10; j++) { const an = j * 0.628 + o.t * 0.04, rr = r * k * (0.3 + 0.7 * ((j * 37) % 10) / 10), px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr * 0.38, h = (0.18 + 0.1 * Math.sin(o.t * 0.4 + j)) * k;
@@ -34,17 +28,7 @@
     { step: (o, t) => { if (t % 30 === 15) c.hit({ shape: 'circle', x, y, r, m, lv: 'light', kind: kind || 'blunt', col }); } }); };
   const U = {};
   /* r3.548：打刀段已搬到 109_katana.js */
-  /* 浪頭：藍白弧形浪花往前翻 */
-  function wave(c, len) { const x0 = c.x, y0 = c.y, f = c.f; VX.custom((o, ctx) => { const s = S(y0), k = HH() * s, q = o.t / o.life, a = 1 - q; ctx.save(); ctx.translate(x0, y0 - 0.3 * k); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
-      for (let j = 0; j < 3; j++) { const L = len * k * (0.5 + 0.5 * q) * (1 - j * 0.15), h = (0.35 + 0.1 * j) * k * Math.sin(Math.min(1, q * 2) * 1.57); ctx.strokeStyle = 'rgba(' + (j ? '120,190,255' : '235,250,255') + ',' + a * (0.9 - j * 0.25) + ')'; ctx.lineWidth = (3 - j) * s;
-        ctx.beginPath(); ctx.moveTo(0.2 * k, 0.1 * k); ctx.quadraticCurveTo(L * 0.6, -h * 1.4, L, -h * 0.3); ctx.quadraticCurveTo(L * 1.05, h * 0.2, L * 0.85, h * 0.15); ctx.stroke(); }
-      ctx.restore(); }, 16, 'o'); for (let i = 0; i < 6; i++) VX.spark({ x: x0 + f * len * c.hh * rnd(0.5, 1), y: y0, z: 0.3 * c.hh, n: 1, ang: 1.3, spread: 0.6, spd: rnd(2, 4), col: '200,235,255', life: 18 }); }
   /* r3.549：野太刀段已搬到 112_nodachi.js */
-  /* 新月劍氣（月輪）：飛行 7HH，穿透；極意＝飛回來 */
-  function crescent(c, dy, ret) { const x0 = c.x, y0 = c.y + dy * c.hh, f = c.f, k = c.hh, sk = [], R = 7 * k; let back = false;
-    VX.custom((o, ctx) => { const s = S(y0), kk = HH() * s, u = o.t / 22, d = ret ? (u <= 1 ? u : 2 - u) : u, px = x0 + f * Math.max(0.3, d) * R, a = Math.min(1, (o.life - o.t) / 6); ctx.save(); ctx.translate(px, y0 - 0.6 * kk); ctx.scale(f, 1); ctx.globalCompositeOperation = 'lighter';
-      for (const [r, col, al] of [[0.75, '255,190,110', 0.3], [0.6, '255,215,150', 0.7], [0.5, '255,250,230', 1]]) { ctx.fillStyle = 'rgba(' + col + ',' + al * a + ')'; ctx.beginPath(); ctx.arc(0, 0, r * kk, -1.2, 1.2); ctx.arc(-0.25 * kk, 0, r * kk * 0.9, 1.15, -1.15, true); ctx.closePath(); ctx.fill(); } ctx.restore(); }, ret ? 44 : 22, 'o',
-      { step: (o, tt) => { const u = tt / 22, d = ret ? (u <= 1 ? u : 2 - u) : u, px = x0 + f * Math.max(0.3, d) * R; if (ret && u > 1 && !back) { back = true; sk.length = 0; } c.hit({ shape: 'circle', x: px, y: y0, r: 0.75, m: 1.6, lv: 'mid', kind: 'cut', skip: sk }).forEach(e => sk.push(e)); if (tt % 2 === 0) VX.spark({ x: px, y: y0, z: 0.6 * k, n: 1, spd: 1, g: 0.03, col: '255,220,160', life: 12 }); } }); }
   /* ================= 薙刀（青碧＋風） ================= */
   const ng = (c, o) => { rib(c, NG, Object.assign({ r: 1.5, w: 0.34, sw: 6, life: 16, a0: -2.4, a1: 1.1, arc: 2.6 }, o)); if (o.wind !== false) VX.wind({ x: c.x, y: c.y, r: (o.r || 1.5) * 0.9, n: 4, life: 18, col: '200,255,235', face: c.f, spin: 0.3 }); };
   U.naginata = {
@@ -80,9 +64,6 @@
         if (lv >= 5 && t === dur) { VX.ring({ x: m.p[0], y: m.p[1], r1: 3.2, life: 22, col: '200,255,235', lw: 0.14 }); c.hit({ shape: 'circle', x: m.p[0], y: m.p[1], r: 3, m: 2.0, lv: 'hiden', kind: 'cut', kb: 3 }); VX.flash(2); G.SC.shake = 8; } } }
   };
   /* r3.551：長槍段已搬到 116_yari_fx.js */
-  function spike(x, y, k) { VX.custom((o, ctx) => { const s = S(y), u = Math.min(1, o.t / 4), a = o.t > 20 ? (o.life - o.t) / (o.life - 20) : 1, h = 0.9 * k * u, w = 0.12 * k; ctx.save(); ctx.globalAlpha = a;
-      const g = ctx.createLinearGradient(x - w, y, x + w, y); g.addColorStop(0, '#6d7a90'); g.addColorStop(0.5, '#e8eef8'); g.addColorStop(1, '#7c879c'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y - h); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,230,160,' + a + ')'; ctx.beginPath(); ctx.arc(x, y - h, 2.5 * s, 0, TAU); ctx.fill(); ctx.restore(); }, 30, 'o'); VX.shard({ x, y, z: 0.05, n: 3, col: '150,130,110' }); VX.smoke({ x, y, z: 3, n: 1, r: 0.12, life: 20, a: 0.3, col: '170,160,140' }); }
   /* r3.547：和弓技能已搬到 115_yumi.js */
   /* r3.545：鐵砲 8 招技能已搬到 117_teppo.js */
   for (const w in U) MV2.U[w] = Object.assign(MV2.U[w] || {}, U[w]);
