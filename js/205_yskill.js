@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.570.0  (2026-12-09)　接上 Gemini 特效圖（a/p/ep 207 格）：物理招式＝單格圖＋程式動畫＋粒子（42 招）、雷電落雷、魂火、咒印、毒池、治療光柱；特效大小改用實際命中半徑；一般／菁英／頭目特效倍率 ELFX.TIER
+ * 版本    : r3.571.0  (2026-12-09)　ELFX.melee：所有敵人普攻改單格圖（爪痕／斬擊弧／突刺／下砸），一般／菁英／頭目倍率；畫質 2 級起小怪只出命中星、3 級小怪用舊圖
+ * 舊版    : r3.570.0  (2026-12-09)　接上 Gemini 特效圖（a/p/ep 207 格）：物理招式＝單格圖＋程式動畫＋粒子（42 招）、雷電落雷、魂火、咒印、毒池、治療光柱；特效大小改用實際命中半徑；一般／菁英／頭目特效倍率 ELFX.TIER
  * 舊版    : r3.569.0  (2026-12-09)　法術系特效改「零件組合」（同野太刀地上火：單張零件上色、加亮混合、陸續冒出）：火、冥、毒、水、冰、風、聖光共 27 招；雷先用舊圖
  * 舊版    : r3.509.3  (2026-12-06)　骨堆重組：計時改用自己的欄位（被 210 狂暴歸零）、沒開始播 1.5 秒就直接重組
  * 舊版    : r3.509.2  (2026-12-06)　骷髏骨堆重組：被打斷或沒動作時不再卡在打不死
@@ -131,7 +132,7 @@
     const busy = () => { const n = SF().n; return n.imp + n.pt; }, CAP = 260;
     /* 零件圖：a/p/ep/*.webp，用到才載入（開機 4 秒後先載表上有的） */
     const EP = {}; function ep(n) { if (EP[n] === 2) return true; if (EP[n]) return false; EP[n] = 1; const im = new Image(); im.onload = () => { const F = SF(); if (F && F.addIm) { F.addIm('ep_' + n, im); EP[n] = 2; } else EP[n] = 0; }; im.onerror = () => { EP[n] = 3; }; im.src = 'a/p/ep/' + n + '.webp'; return false; }
-    const PRE = ['P1_1', 'P1_2', 'P1_3', 'P1_5', 'P1_6', 'P1_9', 'P2_1', 'P2_3', 'P2_4', 'P2_5', 'P2_7', 'P3_1', 'P3_2', 'P3_3', 'P3_9', 'P4_3', 'P4_7', 'P4_8', 'P4_9', 'MA1', 'MA2', 'WA4', 'WI2', 'IC3', 'IC7'];
+    const PRE = ['P1_1', 'P1_2', 'P1_3', 'P1_5', 'P1_6', 'P1_9', 'P2_1', 'P2_3', 'P2_4', 'P2_5', 'P2_7', 'P3_1', 'P3_2', 'P3_3', 'P3_9', 'P4_3', 'P4_7', 'P4_8', 'P4_9', 'MA1', 'MA2', 'WA4', 'WI2', 'IC3', 'IC7', 'CL1', 'CL2', 'CL5', 'CL8', 'SL1', 'SL2', 'SL4', 'SL9', 'TH1', 'TH2', 'IM1', 'IM5'];   /* 後 12 個＝普攻用 */
     setTimeout(function pre() { if (!SF() || !SF().addIm) return setTimeout(pre, 500); const s = new Set(PRE); for (const k in R) if (R[k].im) R[k].im.forEach(n => s.add(n)); for (const n of s) ep(n); }, 4000);
     const sc = (img, px, y) => px / Math.max(1, SF().imW(img) * SF().uAt(y));
     function rs(img, x, y, px, o) { if (busy() > CAP + 80) return; SF().RS(img, x, y, Object.assign({ s: sc(img, px, y), ink: 0 }, o)); }
@@ -223,13 +224,22 @@
       if (Math.abs(x - G.H.x) > 1400) return true;
       const p = o.at ? o.at() : [x, y]; if (!p) return true; const cf = conf(e) || {}, m = e.mv || {};
       const gy = o.g ? y : e.y, T = TIER[tierOf(e)] || 1, k = HH() * S(gy) * T, L = c0.life || Math.max(30, life || 40);
-      const Rr = c0.k === 'breath' ? (cf.L || c0.r) : (cf.r || c0.r || 0.8), c = c0;
+      let Rr = c0.k === 'breath' ? (cf.L || c0.r) : (cf.r || c0.r || 0.8); const c = c0; if (!e.mv && c.k === 'stamp') Rr = Math.min(Rr, 0.5);   /* 普攻動畫帶的事件（沒有 e.mv）：用普攻大小，不用技能半徑 */
       const ground = /^(field|pool|sigil|strike|heal|spout|nova|roots|cloud)$/.test(c.k);
       let X = p[0], Y = c.k === 'cry' || c.k === 'stamp' || c.k === 'breath' ? p[1] : ground ? gy : p[1];
       if (c.k === 'stamp' && m.cx !== undefined && !o.g && c.fx === undefined) X = m.cx;
       try { if (KIND[c.k](e, c, P, X, Y, k, L, gy, Rr) === false) return false; } catch (er) { console.warn('ELFX', name, er); return false; }
       return true; }
-    return { on: true, R, PAL, TIER, go, KIND, ep }; })();
+    /* r3.571.0：普攻（139 meleeFx 呼叫）：依攻擊類型配單格圖；畫質 2 級起一般小怪只出命中星，3 級（合戰）一般小怪退回舊圖 */
+    const MEL = { claw: [['CL1'], ['CL2'], ['CL5']], cut: [['SL1'], ['SL2']], thrust: [['TH1']], blunt: [['IM1']], arc: [['SL2'], ['SL1']] }, MELB = { claw: ['CL8', 'CL1'], cut: ['SL4'], thrust: ['TH2'], blunt: ['IM1', 'IM5'], arc: ['SL4'] };
+    function melee(e, big, px, py, ang, fl, cls) { if (!ELFX.on || !ok()) return false; const lv = G.AQ ? G.AQ.lv : 0, t = tierOf(e), strong = t !== 'n' || big;
+      if (lv >= 3 && !strong) return false; const ims = lv >= 2 && !strong ? ['SL9'] : big ? (MELB[cls] || MELB.arc) : (MEL[cls] || MEL.arc)[Math.random() * (MEL[cls] || MEL.arc).length | 0];
+      if (!ims.every(n => ep(n))) return false; if (Math.abs(px - G.H.x) > 1400) return true;
+      const P = PAL[cls === 'claw' ? 'claw' : 'steel'], f = fl ? -1 : 1, k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1) * (TIER[t] || 1), w = k * (ims[0] === 'SL9' ? 0.6 : big ? 1.9 : cls === 'thrust' ? 0.95 : 1.15), life = (big ? 280 : 210) * (ELFX.lifeK || 1);
+      ims.forEach((n, i) => later(i * 4, () => { const g = n === 'IM1' || n === 'IM5', yy = g ? py + 0.5 * k - hOf(n, w) * 0.3 : py, o = { f, rot: g ? 0 : ang, life, mode: 'lighter', fi: 0.05, fp: 2 };
+        part(n, px, yy, w * 1.06, Object.assign({}, o, { col: P[0], a: strong ? 0.7 : 0.55, grow: 0.22 })); part(n, px, yy, w, Object.assign({}, o, { col: P[1], a: strong ? 1 : 0.85, grow: 0.1, sx0: 0.7, sx1: 1.05 })); }));
+      return true; }
+    const ELFX = { on: true, R, PAL, TIER, go, KIND, ep, melee }; return ELFX; })();
   /* 事件：fx 放在施放者身上（caster）、腳下（caster_ground）、目標腳下（target_ground） */
   function evFx(e, ev, tx, ty) { if (ev.t !== 'fx') return; const u = unitOf(e); if (!u || !u.fx || !u.fx[ev.fx]) return;
     const sp = ev.sp || 'caster', r = u.fx[ev.fx];

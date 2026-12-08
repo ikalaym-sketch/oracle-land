@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
+ * Version : r3.571.0  (2026-12-09)　普攻特效改用 Gemini 單格圖（205 ELFX.melee）：爪／斬／刺／鈍分類，菁英頭目放大，畫質低時小怪減量
+ * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
  * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
@@ -217,6 +218,7 @@
   function meleeFx(e, big, x, y) { const A2 = AX(); if (!A2) return; const k = HH() * S(e.y) * Math.min(1.8, e.ratio || 1), a = e.mv && e._atkA !== undefined && Math.sign(Math.cos(e._atkA)) === (e.face < 0 ? -1 : 1) ? e._atkA : Math.atan2((H.y - e.y) * 0.5, e.face < 0 ? -Math.abs(H.x - e.x) - 1 : Math.abs(H.x - e.x) + 1), ca = Math.cos(a), sa = Math.sin(a);
     const v = Math.atan2(sa * 0.6, Math.abs(ca)), vv = Math.max(-0.87, Math.min(0.87, v)), fl = ca < 0, ang = vv;
     const px = x === undefined ? e.x + ca * k * 0.55 : x, py = (y === undefined ? e.y + sa * k * 0.33 : y) - k * 0.5;
+    const EL = G.YSK && G.YSK.ELFX; if (EL && EL.melee && EL.melee(e, big, px, py, ang, fl, CLAW.test(e.type || '') && !big ? 'claw' : ({ grunt: 'cut', swarm: 'claw', assault: 'thrust', armor: 'blunt' })[e._fc] || 'arc')) return;   /* r3.571.0：普攻改 Gemini 單格圖（205 ELFX.melee），失敗才用舊圖 */
     if (CLAW.test(e.type || '') && !big) A2.play('fx_common', 'weapon_claw_a', { x: px, y: py, size: k * 1.1, flip: fl, ang, tpf: 3, hold: 1 });
     else if (!big && CFX[e._fc]) A2.play('fx_common', CFX[e._fc], { x: px, y: py, size: k * 1.4, by: 'w', flip: fl, ang, tpf: 3, hold: 1 });   /* r3.270.0：依類型用選定的普攻特效 */
     else A2.play('b_mb_benkei', 'benkei_sweep_arc', { x: px, y: py + k * 0.1, size: k * (big ? 2.5 : 1.7), by: 'w', flip: fl, ang, tpf: 3, hold: 1 }); }
