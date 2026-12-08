@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
+ * 版本    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
+ * 舊版    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
  * 舊版    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
  * 舊版    : r3.406.0  (2026-12-04)　新增：吸血鬼三件同時裝備——蝙蝠圍繞、裝備技「魔獸化」、德古拉特殊對話
  * 說明    : 條件：阿魯卡多之劍＋閃爍的金戒指＋外觀「父親的威光」。外觀圖還沒到，外觀有登錄之前先以前兩件判定（G.BEAST.set）。
@@ -19,7 +20,7 @@
   const skinOK = () => { const S2 = G.SKIN2; if (!S2 || !S2.IDS || !S2.IDS.hunter || !S2.cur) return true; return S2.cur() === 'hunter'; };   /* r3.429.0：外觀「父親的威光」＝hunter */
   const set = () => on('vp_alucard') && on('vp_ring') && skinOK();
   const UK = 'b_vp_dracula', U = () => A.get(UK), CL = n => { const u = U(); return u && u.act[n]; };
-  const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && e.alpha !== 0 && !e.train);
+  const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && e.alpha !== 0);   /* r3.541：訓練場的怪也打 */
   const BE = G.BEAST = { set, t: 0, mv: null, mist: 0, fx: [] };
   BE.on = () => BE.t > 0;
 

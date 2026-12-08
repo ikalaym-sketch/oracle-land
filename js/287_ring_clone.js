@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/287_ring_clone.js
- * 版本    : r3.539.0  (2026-12-06)　召喚鐵炮隊改合戰鐵砲足輕圖；足輕與金戒指分身對齊判定寬度，子彈不再打空
+ * 版本    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
+ * 舊版    : r3.539.0  (2026-12-06)　召喚鐵炮隊改合戰鐵砲足輕圖；足輕與金戒指分身對齊判定寬度，子彈不再打空
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
@@ -19,7 +20,7 @@
   const P = 0.3, CD = 900, LIFE = 600, DMG = 0.5;
   const on = () => { try { return !!G.MEIBUTSU.ON().vp_ring; } catch (x) { return false; } };
   let C = null, cd = 0;
-  const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
+  const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && (e.delay || 0) <= 0 && e.alpha !== 0);   /* r3.541：訓練場叫出來的怪（e.train）也要打 */
   const ranged = () => /yumi|teppo/.test(G.WPN.curId() || '');
   function clip(n) { const u = G.WPN.unit(); const r = u && u.act[n]; if (r && !r._p && G.WPN.patchAct) G.WPN.patchAct(n, r); return r; }
   const ticks = r => r.c && r.c.dur ? r.c.dur : Math.max(6, Math.round(A.dur(r) / TK));

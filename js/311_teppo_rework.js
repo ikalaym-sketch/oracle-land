@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/311_teppo_rework.js
- * 版本    : r3.539.0  (2026-12-06)　召喚鐵炮隊改合戰鐵砲足輕圖；足輕與金戒指分身對齊判定寬度，子彈不再打空
+ * 版本    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
+ * 舊版    : r3.539.0  (2026-12-06)　召喚鐵炮隊改合戰鐵砲足輕圖；足輕與金戒指分身對齊判定寬度，子彈不再打空
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.534.0  (2026-12-08)　新增：鐵炮重整（技）——早合連射改「鐵砲足輕」召喚、大筒改常駐大砲
@@ -22,7 +23,7 @@
     skill_sogeki: ['大筒', '身後召喚大砲停留 10 秒（血量 300，會被敵人攻擊），期間持續朝敵人開砲', '開砲間隔縮短', '每第 4 發巨爆', '大砲血量 +50%', '每次開砲兩發'] };
   const UN = [];   // 場上的足輕＋大砲
   const Q = []; let fr = 0; const later = (n, f) => Q.push([fr + Math.max(1, n | 0), f]);
-  const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
+  const foes = () => G.E.filter(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && (e.delay || 0) <= 0 && e.alpha !== 0);   /* r3.541：訓練場叫出來的怪（e.train）也要打 */
   const nearFoe = (x, y, R) => { let b = null, bd = R; for (const e of foes()) { const d = Math.hypot(e.x - x, (e.y - y) * 1.4); if (d < bd) { bd = d; b = e; } } return b; };
   const isT = () => G.WPN.curId && G.WPN.curId() === 'teppo';
   const SF = () => G.SLASHFX && G.SLASHFX.ready && G.SLASHFX.ready() ? G.SLASHFX : null;

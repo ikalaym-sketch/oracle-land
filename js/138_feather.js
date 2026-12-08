@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 138_feather.js
- * Version : r3.154.0  (2026-11-27)　r3.154.0：三兄弟旋風／風刃／藥霧特效放大 25%＋發光層
+ * Version : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
+ * 舊版    : r3.154.0  (2026-11-27)　r3.154.0：三兄弟旋風／風刃／藥霧特效放大 25%＋發光層
  * 舊版    : r3.142.0  (2026-11-27)　r3.142.0：看得到出手：三兄弟改進角色層（G.NPC，依前後排序），旋風／風刃特效畫在角色上方；出手站在敵人側前方（不與敵人重疊）；等冷卻時待機不原地跑
  * 舊版    : r3.127.2  (2026-11-27)　r3.127.2：修正圖集被釋放後叫不出三兄弟（每次都顯示「風還在聚集」）
  * 舊版    : r3.122.0  (2026-11-26)　r3.122.0：三兄弟留場 12 秒（餵過小鼬 15 秒）：長兄每 3 秒旋風斬、次兄每 2.5 秒風刃三連、三弟先補 15% 之後每 4 秒補 5%；沒敵人時跟在主角身邊；換地圖消失
@@ -27,7 +28,7 @@
   const U = () => { const u = A.get('b_kama'); if (!u && !(A.wait && A.wait.b_kama)) {   /* r3.127.2：圖集被記憶體管理釋放後要能重新載入（原本 ld 卡在 1 → 永遠「風還在聚集」） */ ld = 1; try { const q = A.load('b_kama'); if (q && q.catch) q.catch(() => { ld = 0; }); } catch (e) { ld = 0; } } return u; };
   /* ---------- 圖示：翠羽（x3 圖集 fxp_feather_jade_1） ---------- */
   /* ---------- 敵人 ---------- */
-  const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.train;
+  const alive = e => e && e.st !== 'dead' && e.hp > 0;   /* r3.541：訓練場的怪也打 */
   function target() { let best = null, bd = 620; for (const e of G.E) { if (!alive(e)) continue; const d = Math.hypot(e.x - H.x, (e.y - H.y) * 1.6); if (d < bd) { bd = d; best = e; } } return best; }
   const inR = (x, y, r) => G.E.filter(e => alive(e) && Math.hypot(e.x - x, (e.y - y) * 1.6) < r * S(y));
   const big = e => !!(e.bb || e.boss || e.elite);
