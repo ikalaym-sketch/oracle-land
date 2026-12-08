@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 83_skills.js
- * Version : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
+ * Version : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
+ * 舊版    : r3.545.0  (2026-12-08)　JS整理①：鐵炮招式/秘傳/技能資料從78/81/83搬到117
  * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：火系場地改燃燒地面素材；  r3.36.0：昇龍改光龍往上衝天；天弓改素材落箭
  * 變更    : r3.35.0 新增。技／特技／奧義特效重做 49 招（打刀 7、野太刀 9、薙刀 9、槍 8、和弓 8、鐵砲 8；千本櫻、櫻花亂舞保留原樣）。
  *           ・全部改由 77 的時間軸引擎＋76 程式特效演出，取代 ChatGPT 序列圖；判定與特效共用同一份路徑。
@@ -164,24 +165,7 @@
   function spike(x, y, k) { VX.custom((o, ctx) => { const s = S(y), u = Math.min(1, o.t / 4), a = o.t > 20 ? (o.life - o.t) / (o.life - 20) : 1, h = 0.9 * k * u, w = 0.12 * k; ctx.save(); ctx.globalAlpha = a;
       const g = ctx.createLinearGradient(x - w, y, x + w, y); g.addColorStop(0, '#6d7a90'); g.addColorStop(0.5, '#e8eef8'); g.addColorStop(1, '#7c879c'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y - h); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,230,160,' + a + ')'; ctx.beginPath(); ctx.arc(x, y - h, 2.5 * s, 0, TAU); ctx.fill(); ctx.restore(); }, 30, 'o'); VX.shard({ x, y, z: 0.05, n: 3, col: '150,130,110' }); VX.smoke({ x, y, z: 3, n: 1, r: 0.12, life: 20, a: 0.3, col: '170,160,140' }); }
-  /* ================= 和弓（金白；追蹤藍） ================= */
-  const arw = (c, o) => { c.muzzle(false, o.ang); return c.shoot(o.k || 'arrow', Object.assign({ spd: 0.42, range: 9, lv: 'mid' }, o)); };
-  U.yumi = {
-    skill_bakuretsu: { n: '爆裂矢', kind: 'skill', T: 34, run(c, t) { const lv = LV(c), r = 0.9 * (lv >= 3 ? 1.3 : 1); if (t === 12) { const boom = (x, y, rr, m) => { VX.blast({ x, y, r: rr * 0.9 }); VX.ring({ x, y, r1: rr * 1.4, life: 16, col: '255,200,120', lw: 0.1 }); VX.spark({ x, y, z: 6, n: 8, up: 3, spd: 6, col: '255,190,100' }); c.hit({ shape: 'circle', x, y, r: rr, m, lv: 'heavy', kind: 'blunt', kb: 1 }); G.SC.shake = 4; };
-          const p = arw(c, { m: 0.4, col: '255,150,70', trail: 6, onHit: (e) => { boom(e.x, e.y, r, 1.8); if (lv >= 5) for (let i = 0; i < 3; i++) c.later(6 + i * 4, () => boom(e.x + rnd(-1, 1) * c.hh, e.y + rnd(-0.4, 0.4) * c.hh, r * 0.5, 0.5)); return false; }, onEnd: q => boom(q.x, q.y, r, 1.8) });
-          VX.custom((o, ctx) => { if (p.dead) { o.t = o.life; return; } if (o.t % 2 === 0) VX.spark({ x: p.x, y: p.y, z: p.z, n: 1, spd: 1, g: 0.05, col: '255,160,70', life: 10 }); }, 60, 'o'); } } },
-    skill_sanrenya: { n: '三連矢', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), n = 3 + (lv >= 3 ? 2 : 0); for (let i = 0; i < n; i++) if (t === 5 + i * 6) arw(c, { m: 0.8, ang: (i - (n - 1) / 2) * 0.03, pierce: lv >= 5 && i === n - 1 ? 9 : 1, k: lv >= 5 && i === n - 1 ? 'bigarrow' : 'arrow', trail: 5 }); c.a.T = 14 + n * 6; } },
-    skill_tenkyu: { n: '天弓', kind: 'skill', T: 140, run(c, t) { const lv = LV(c), m = c.a.mvx, dur = lv >= 3 ? 180 : 120; c.a.T = 20 + dur; if (t === 4) { c.muzzle(); VX.thrust({ x: c.x, y: c.y, face: c.f, len: 4, w: 0.06, cy: 0.7, ang: -1.3, ext: 3, life: 12, col: '255,230,160', edge: '255,255,255', lines: 0 }); const e = MV2.near(c, 9); m.p = e ? [e.x, e.y] : [c.x + c.f * 3 * c.hh, c.y]; }
-        if (t >= 16 && t < 16 + dur && t % 15 === 0) { if (lv >= 5) { const e = MV2.near(c, 9); if (e) m.p = [e.x, e.y]; } const [px, py] = m.p, a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 1.3 * c.hh, x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * 0.4; MV2.fallArrow(c, x, y, { col: '255,230,160', h: rnd(4, 5.5), dx: -c.f * rnd(0.4, 1), life: 12, r: 0.7, m: 0.6 }); } } },
-    skill_tsuikon: { n: '追魂矢', kind: 'skill', T: 32, run(c, t) { const lv = LV(c); if (t === 10) { const e = MV2.near(c, 10); const p = arw(c, { m: 1.6, col: '140,190,255', home: e, turn: 0.16, trail: 12, lv: 'heavy', onHit: q => { VX.glow({ x: q.x, y: q.y, z: 0.5, r: 0.6, col: '140,190,255', life: 10 }); if (lv >= 5) { q.db = q.db || {}; q.db.mark = 20; q.db.markT = 300; } } });
-          VX.custom((o, ctx) => { if (p.dead) { o.t = o.life; return; } const s = S(p.y), k = HH() * s; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const g = ctx.createRadialGradient(p.x, p.y - p.z, 0, p.x, p.y - p.z, (0.25 + i * 0.05) * k); g.addColorStop(0, 'rgba(180,215,255,.5)'); g.addColorStop(1, 'rgba(90,130,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x - Math.sign(p.vx) * i * 6 * s, p.y - p.z + Math.sin(o.t * 0.5 + i) * 3 * s, (0.25 + i * 0.05) * k, 0, TAU); ctx.fill(); } ctx.restore(); }, 80, 'o'); } } },
-    special_backshot: { n: '移步回射', kind: 'skill', T: 36, run(c, t) { const lv = LV(c), D = 1.5 * (lv >= 3 ? 1.5 : 1); if (t <= 12) c.move(-D / 12, 0); if (t % 3 === 0 && t < 12) c.ghost(10); if (lv >= 5 && t < 12) c.inv(4); if (t === 10 || t === 16) arw(c, { m: 1.0, ang: t === 10 ? -0.04 : 0.04 }); } },
-    special_fan: { n: '展弦封路', kind: 'skill', T: 32, run(c, t) { const lv = LV(c), n = 5 + (lv >= 3 ? 2 : 0); if (t === 10) { for (let i = 0; i < n; i++) arw(c, { m: 0.7, ang: (i - (n - 1) / 2) * (1.05 / (n - 1)), kb: lv >= 5 ? 0.8 : 0 }); VX.glow({ x: c.x + c.f * 0.45 * c.hh, y: c.y, z: 0.7, r: 0.5, col: '255,240,200', life: 8 }); } } },
-    special_marked: { n: '標位貫矢', kind: 'skill', T: 32, run(c, t) { const lv = LV(c); if (t === 6) { const e = MV2.near(c, 10); if (!e) return; mark(c); e.db = e.db || {}; e.db.mark = lv >= 3 ? 25 : 15; e.db.markT = 300;
-          VX.custom((o, ctx) => { if (e.st === 'dead' || !(e.db && e.db.markT > 0)) { o.t = o.life; return; } const s = S(e.y), k = HH() * s, y = e.y - k * (e.ratio || 1) * 1.15; ctx.save(); ctx.translate(e.x, y); ctx.rotate(o.t * 0.05); ctx.strokeStyle = 'rgba(255,80,70,.9)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(0, 0, k * 0.16, 0, TAU); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.rotate(1.5708); ctx.beginPath(); ctx.moveTo(k * 0.1, 0); ctx.lineTo(k * 0.24, 0); ctx.stroke(); } ctx.restore(); }, 300, 'o');
-          c.later(8, () => arw(c, { m: 1.0, home: e, turn: 0.2, trail: 6, col: '255,120,100' })); } } },
-    special_tracking: { n: '凝神追點', kind: 'skill', T: 30, run(c, t) { const lv = LV(c); if (t === 2) { mark(c); buffFx(c, '150,210,255'); BF.add('home', lv >= 3 ? 5 : 3, 600); } } }
-  };
+  /* r3.547：和弓技能已搬到 115_yumi.js */
   /* r3.545：鐵砲 8 招技能已搬到 117_teppo.js */
   for (const w in U) MV2.U[w] = Object.assign(MV2.U[w] || {}, U[w]);
 })();

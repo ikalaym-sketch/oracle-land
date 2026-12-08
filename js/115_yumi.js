@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
+ * Version : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
+ * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：普攻箭光縮小；換步藏弓、標瞄、穩神、凝神追點補表現；穿點離弦、滿弦、追射做出區分
  * 舊版    : r3.190.0  (2026-11-28)　r3.190.0：箭的飛行重做（更快、光帶、離弦氣環）；五招秘傳加演出層；月影整招重做（消失→滿月→月上剪影→一箭→地裂粉塵）
@@ -18,6 +19,128 @@
  * 依賴    : 111_katana_fx（G.KF）、92_lab（和弓招式、技、秘傳）、84_fxkit（MV2.fallArrow）、86_fx2（VX.draw2）。
  * ========================================================================== */
 'use strict';
+/* ===== r3.547 和弓資料搬入（逐字搬移；載入點從 78/81/82/83 移到這裡，期間沒有任何檔在載入時讀和弓資料；
+ *       順序：招式(78) → 奧義(82，先建 MV2.U.yumi) → 秘傳(81) → 技能(83，併入 MV2.U.yumi)，與原本一致） ===== */
+/* --- 原 78_mv_ranged.js 和弓 12 招 --- */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, HH = () => G.HERO_H, S = y => G.SC.depth(y); if (!MV2 || !VX) return;
+  const mark = c => { c.a.mvx.hit = 1; MV2.onHit(c.a); };   // 不需命中的招式（裝填、穩神…）也算數
+  const focus = o => { if (H.focus > 0) { H.focus--; o.crit = 1; o.col = '150,210,255'; } return o; };
+  const arrow = (c, o) => { c.muzzle(false, o.ang); return c.shoot(o.k || 'arrow', focus(Object.assign({ spd: 0.42, range: 9 }, o))); };
+  const gather = (c, z, col, life) => VX.custom((o, ctx) => { const s = S(H.y), k = HH() * s, q = o.t / o.life, x = H.x + o.f * o.dx * k, y = H.y - z * k; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 10; i++) { const a = i * 0.628 + o.t * 0.15, r = (1 - q) * k * 0.8; ctx.fillStyle = 'rgba(' + col + ',' + (0.3 + 0.6 * q) + ')'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, 1.8 * s, 0, 6.283); ctx.fill(); }
+      const g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.25 * q + 2); g.addColorStop(0, 'rgba(255,255,255,' + q + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.25 * q + 2, 0, 6.283); ctx.fill(); ctx.restore(); }, life, 'o', { f: c.f, dx: G.WPN.curId() === 'teppo' ? 0.95 : 0.45 });
+  const near = MV2.near;
+  MV2.reg('yumi', {
+    moving_shot: { n: '移步側射', cat: '起', T: 28, cx: 20, run(c, t) { if (t <= 10) c.move(0, (G.IN.my || 0.6) * 0.07); if (t === 3) c.ghost(10); if (t === 10) arrow(c, { m: 1.0 }); } },
+    quick_shot: { n: '速射', cat: '起', T: 26, cx: 19, run(c, t) { if (t === 5 || t === 11) arrow(c, { m: 0.7, ang: (t === 5 ? -0.03 : 0.03) }); } },
+    covered_step: { n: '換步藏弓', cat: '起', T: 26, cx: 18, inv: 18, noHit: 1, run(c, t) { if (t === 1) mark(c); if (t <= 12) c.move(-0.12, 0); if (t % 3 === 0 && t < 12) c.ghost(10); } },
+    follow_shot: { n: '追射', cat: '連', T: 28, cx: 21, run(c, t) { if (t === 9) { const tg = near(c, 9); arrow(c, { m: 1.25, col: '140,200,255', home: tg, turn: 0.14, trail: 9, pierce: 1 }); } } },
+    fan_release: { n: '扇放', cat: '連', T: 30, cx: 23, run(c, t) { if (t === 10) for (let i = -1; i <= 1; i++) arrow(c, { m: 0.75, ang: i * 0.22 }); } },
+    spread_shot: { n: '散射', cat: '連', T: 30, cx: 23, run(c, t) { if (t === 8) { for (let i = -2; i <= 2; i++) arrow(c, { m: 0.5, ang: i * 0.2, range: 4, spd: 0.5 }); VX.glow({ x: c.x + c.f * 0.45 * c.hh, y: c.y, z: 0.7, r: 0.5, col: '255,240,200', life: 8 }); } } },
+    mark_aim: { n: '標瞄', cat: '連', T: 26, cx: 18, run(c, t) { if (t === 8) { const e = near(c, 9); if (!e) return; mark(c); e.db = e.db || {}; e.db.mark = 20; e.db.markT = 360;
+          VX.custom((o, ctx) => { if (e.st === 'dead' || !(e.db && e.db.markT > 0)) { o.t = o.life; return; } const s = S(e.y), k = HH() * s, y = e.y - k * (e.ratio || 1) * 1.15; ctx.save(); ctx.translate(e.x, y); ctx.rotate(o.t * 0.05); ctx.strokeStyle = 'rgba(255,80,70,.9)'; ctx.lineWidth = 2 * s;
+            ctx.beginPath(); ctx.arc(0, 0, k * 0.16, 0, 6.283); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.rotate(1.5708); ctx.beginPath(); ctx.moveTo(k * 0.1, 0); ctx.lineTo(k * 0.24, 0); ctx.stroke(); } ctx.restore(); }, 360, 'o'); } } },
+    piercing_shot: { n: '穿點離弦', cat: '收', T: 34, cx: 28, run(c, t) { if (t === 12) { arrow(c, { k: 'bigarrow', m: 1.6, pierce: 6, range: 11, spd: 0.55, def: 15, lv: 'mid', col: '255,225,150', onHit: e => VX.ring({ x: e.x, y: e.y, z: 0.5, r1: 0.6, sq: 1, life: 10, col: '255,230,170' }) }); G.SC.shake = 2; } } },
+    full_aim: { n: '滿弦', cat: '收', T: 44, cx: 38, run(c, t) { if (t === 1) gather(c, 0.7, '255,230,160', 24); if (t === 25) { arrow(c, { k: 'bigarrow', m: 2.4, pierce: 3, range: 12, spd: 0.7, lv: 'heavy', col: '255,240,190',
+          onHit: e => { VX.glow({ x: e.x, y: e.y, z: 0.5, r: 0.8, col: '255,230,160', life: 10 }); VX.ring({ x: e.x, y: e.y, r1: 1.2, life: 14, col: '255,230,170' }); } }); G.SC.shake = 4; c.move(-0.2, 0); } } },
+    denial_shot: { n: '壓弦拒進', cat: '收', T: 30, cx: 24, run(c, t) { if (t === 10) arrow(c, { m: 1.0, kb: 2.4, lv: 'mid', onHit: e => VX.ring({ x: e.x, y: e.y, r1: 0.9, life: 12, col: '255,240,210' }) }); } },
+    steady_focus: { n: '穩神', cat: '架', T: 30, cx: 22, noHit: 1, run(c, t) { if (t === 2) { mark(c); VX.glyph({ x: c.x, y: c.y, r: 0.8, life: 40, col: '150,210,255' }); } if (t === 16) { H.focus = 2; VX.glow({ x: c.x + c.f * 0.45 * c.hh, y: c.y, z: 0.7, r: 0.4, col: '150,210,255', life: 14 }); } } },
+    lower_retreat: { n: '低退', cat: '架', T: 30, cx: 24, inv: 12, noHit: 1, run(c, t) { if (t === 2) { mark(c); const x = c.x, y = c.y; VX.shot({ k: 'arrow', x: H.x, y: H.y, z: HH() * S(y) * 0.9, vx: c.f * 1.5, vy: 0, grav: 0.9, vz: -3, col: '255,240,200', trail: 3,
+            onLand: p => { VX.custom((o, ctx) => { const s = S(p.y), k = HH() * s; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-1.2 * Math.sign(c.f)); VX.arrowShape(k * 0.4, k * 0.018, '255,230,160', false); ctx.restore(); }, 26, 'o');
+              c.later(20, () => { VX.glow({ x: p.x, y: p.y, z: 0.1, r: 0.8, col: '255,230,160', life: 10 }); VX.ring({ x: p.x, y: p.y, r1: 1.0, life: 14, col: '255,230,170' }); c.hit({ shape: 'circle', x: p.x, y: p.y, r: 0.85, m: 1.0, lv: 'mid', kind: 'arrow' }); }); } }); }
+        if (t <= 12) c.move(-0.12, 0); } }
+  });
+})();
+} catch (e) { console.error('115_yumi 原78和弓段', e); }
+/* --- 原 82_ult.js 和弓奧義「天穹萬矢」（必須在 83 段之前，維持 MV2.U.yumi 招式順序） --- */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, W = G.WPN, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), big = (c, o) => c.hit(Object.assign({ lv: 'hiden' }, o));
+  /* ---------- 和弓・天穹萬矢：射箭上天 → 目標地面展開光法陣 → 4 秒箭雨（素材箭斜落插地）；Lv5：每一箭都是光柱 ---------- */
+  const tenkyu = { n: '天穹萬矢', T: 250, run(c, t) { const m = c.a.mvx, lv = m.lv || 1, k = c.hh;
+      if (t === 1) { MV2.intro(c, '255,225,150', 250); const e = MV2.near(c, 8); m.p = e ? [e.x, e.y] : [c.x + c.f * 3 * k, c.y]; }
+      if (t === 6) { c.muzzle(); c.shoot('bigarrow', { m: 0, ang: -1.3, spd: 0.9, range: 6, trail: 10, col: '255,230,160' }); }
+      if (t === 14) { const [px, py] = m.p; VX.sigil({ x: px, y: py, r: 3.2, big: 1, life: 236, a: 0.38 }); VX.sigil({ x: px, y: py, r: 1.4, kind: 'raiden', life: 236, a: 0.3 });
+        VX.custom((o, ctx) => { const a = Math.sin(Math.min(1, o.t / o.life) * 3.14); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height * 0.5); g.addColorStop(0, 'rgba(255,215,140,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(255,215,140,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height * 0.5); ctx.restore(); }, 230, 'o'); }
+      const n = lv >= 3 ? 72 : 48, T0 = 24, T1 = 240,   /* r3.530.0：落下的箭加倍 */ gap = Math.max(2, Math.floor((T1 - T0) / n));
+      if (t >= T0 && t < T1 && (t - T0) % gap === 0) { const [px, py] = m.p, es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - px, (e.y - py) * 1.6) < 3.2 * k), e = es.length && Math.random() < 0.65 ? es[Math.floor(Math.random() * es.length)] : null;
+        const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 3 * k, [x, y] = e ? [e.x + rnd(-0.25, 0.25) * k, e.y] : [px + Math.cos(a) * r, py + Math.sin(a) * r * 0.4];
+        if (SC.walkable(x, y)) MV2.fallArrow(c, x, y, { col: '255,230,160', h: rnd(4.5, 6), dx: -c.f * rnd(0.6, 1.1), life: 12, r: 0.75, m: lv >= 5 ? 0.6 : 0.5, pillar: lv >= 5 }); } } };
+  MV2.U.yumi = { ultimate_tenkyu: tenkyu };
+})();
+} catch (e) { console.error('115_yumi 原82和弓段', e); }
+/* --- 原 81_hiden.js 和弓 5 招秘傳 --- */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a);
+  const tgt = (c, r) => MV2.near(c, r || 10) || null;
+  const ptAhead = (c, d) => [c.x + c.f * d * c.hh, c.y];
+  const intro = MV2.intro, fall = MV2.fall, ghostAt = MV2.ghostAt, big = (c, o) => c.hit(Object.assign({ lv: 'hiden' }, o));
+  function clone(c, x, y, face, life, col) { ghostAt(x, y, face, life); VX.glow({ x, y, z: 0.6, r: 0.7, col, life: Math.min(life, 18) }); }
+  const D = {};
+  const YM = '255,230,160';
+  D.yumi = [
+    { id: 'm_ryusei', n: '流星群', seq: ['quick_shot', 'fan_release', 'full_aim'], hint: '速射，扇放，滿弦', clip: 'ultimate_tenkyu_basic', T: 90,
+      run(c, t) { if (t === 1) intro(c, YM, 90); if (t === 6) { c.muzzle(); VX.thrust({ x: c.x, y: c.y, face: c.f, len: 5, w: 0.06, cy: 0.7, ang: -1.3, ext: 3, life: 12, col: YM, edge: '255,255,255', lines: 0 }); }
+        if (t === 14) VX.custom((o, ctx) => { const a = Math.sin(Math.min(1, o.t / o.life) * 3.14); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const W = ctx.canvas.width; const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height * 0.4); g.addColorStop(0, 'rgba(255,220,150,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(255,220,150,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, ctx.canvas.height * 0.4);
+            ctx.strokeStyle = 'rgba(255,245,220,' + a + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W * 0.2, 10); for (let i = 1; i < 8; i++) ctx.lineTo(W * (0.2 + i * 0.08), 10 + (i % 2 ? 22 : 6)); ctx.stroke(); ctx.restore(); }, 70, 'o');
+        if (t >= 20 && t < 70 && t % 3 === 0) { const es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - H.x, (e.y - H.y) * 1.6) < 7 * c.hh), e = es.length && Math.random() < 0.7 ? es[Math.floor(Math.random() * es.length)] : null, [x, y] = e ? [e.x + rnd(-0.3, 0.3) * c.hh, e.y] : [c.x + c.f * rnd(1, 5) * c.hh, c.y + rnd(-0.8, 0.8) * c.hh];
+          fall(c, x, y, { col: YM, h: rnd(4, 6), dx: -c.f * rnd(0.6, 1.4), life: 12, len: rnd(1.4, 2.2), w: 2.5, arrow: 1, r: 0.7, m: 0.22 }); }
+        if (t === 76) { const [x, y] = ptAhead(c, 2.5); VX.beam({ x, y, w: 0.6, h: 5, life: 22, col: YM }); VX.ring({ x, y, r1: 2.6, life: 20, col: '255,240,200', lw: 0.12 }); big(c, { shape: 'circle', x, y, r: 2.4, m: 1.2, kind: 'arrow' }); VX.flash(2); G.SC.shake = 6; } } },
+    { id: 'm_amenoha', n: '天羽羽矢', seq: ['mark_aim', 'follow_shot', 'piercing_shot'], hint: '標記，追射，穿點', clip: 'skill_tenkyu_master', T: 56,
+      run(c, t) { if (t === 1) { intro(c, YM, 56); const e = G.E.find(q => q.st !== 'dead' && q.db && q.db.markT > 0) || tgt(c, 9); c.a.mvx.p = e ? [e.x, e.y] : ptAhead(c, 3); } const [px, py] = c.a.mvx.p;
+        if (t === 4) VX.glyph({ x: px, y: py, r: 1.4, life: 40, col: '255,90,70', spin: 0.08 });
+        if (t === 24) fall(c, px, py, { col: '255,235,180', h: 7, dx: 0.001, life: 10, len: 3, w: 8, arrow: 1, big: 1, r: 1.5, m: 3.2, on: () => { VX.beam({ x: px, y: py, w: 0.55, h: 6, life: 22, col: '255,235,180' }); VX.glyph({ x: px, y: py, r: 1.8, life: 30, col: '255,235,180', spin: -0.06 }); VX.flash(2); G.SC.shake = 8; } }); } },
+    { id: 'm_senba', n: '千羽', seq: ['moving_shot', 'spread_shot', 'fan_release'], hint: '移步，散射，扇放', clip: 'special_fan', T: 50,
+      run(c, t) { if (t === 1) intro(c, YM, 50); const k = c.hh, P = [[-0.6, -0.5], [-0.6, 0.5], [-1.1, -0.2], [-1.1, 0.3]];
+        if (t === 6) P.forEach(([dx, dy]) => clone(c, c.x + c.f * dx * k, c.y + dy * k, c.f, 36, YM));
+        if (t >= 14 && t <= 30 && t % 4 === 2) P.concat([[0, 0]]).forEach(([dx, dy]) => { for (let i = -2; i <= 2; i++) VX.shot({ k: 'arrow', x: c.x + c.f * (dx + 0.45) * k, y: c.y + dy * k, z: 0.7 * k, vx: c.f * 0.45 * k * Math.cos(i * 0.12), vy: Math.sin(i * 0.12) * 0.45 * k * 0.6, range: 8 * k, col: YM, trail: 3,
+          onHit: e => { G.damageOni(e, 0.11 * c.mul, false); VX.impact(e, 'light', 'arrow'); c.a.mvx.hit = 1; } }); }); } },
+    { id: 'm_hamaya', n: '破魔矢', seq: ['steady_focus', 'full_aim', 'piercing_shot'], hint: '穩神，滿弦，穿點', clip: 'skill_tsuikon_master', T: 56,
+      run(c, t) { if (t === 1) { intro(c, '255,255,255', 56); VX.glyph({ x: c.x, y: c.y, r: 1.2, life: 40, col: '255,250,230' }); }
+        if (t === 22) { const p = c.shoot('orb', { spd: 0.6, range: 12, pierce: 99, r: 0.22, col: '255,250,230', m: 0.6, lv: 'heavy' }); VX.custom((o, ctx) => { if (p.dead) { o.t = o.life; return; } const s = S(p.y), k = HH() * s; ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(o.t * 0.2); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,245,210,.8)'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.arc(0, 0, 0.35 * k, 0, TAU); ctx.stroke(); for (let i = 0; i < 6; i++) { ctx.rotate(1.047); ctx.beginPath(); ctx.moveTo(0.25 * k, 0); ctx.lineTo(0.42 * k, 0); ctx.stroke(); } ctx.restore();
+            if (o.t % 3 === 0) VX.glow({ x: p.x, y: p.y, z: p.z / k, r: 0.5, col: '255,245,210', life: 10 }); }, 40, 'o'); }
+        if (t === 34) { for (let i = 0; i < 6; i++) c.later(i * 2, () => { const [x, y] = ptAhead(c, 1 + i * 1.7); VX.glow({ x, y, z: 0.6, r: 0.6, col: '255,250,230', life: 10 }); }); big(c, { shape: 'line', len: 11, w: 0.5, m: 2.0, kind: 'arrow', def: 30 }); VX.flash(2); G.SC.shake = 5; } } },
+    { id: 'm_tsukikage', n: '月影', seq: ['covered_step', 'lower_retreat', 'follow_shot'], hint: '藏步，低退，追射', clip: 'special_backshot', T: 54,
+      run(c, t) { if (t === 1) { intro(c, '150,190,255', 54); VX.dim(54, 0.6); } if (t <= 10) { c.move(-0.12, 0); if (t % 3 === 0) ghostAt(H.x, H.y, H.face, 14); }
+        if (t === 16 || t === 21 || t === 26) { const es = G.E.filter(e => e.st !== 'dead' && e.hp > 0).sort((a, b) => Math.hypot(a.x - H.x, a.y - H.y) - Math.hypot(b.x - H.x, b.y - H.y)), e = es[(t - 16) / 5 % Math.max(1, es.length)];
+          c.shoot('arrow', { home: e, turn: 0.18, spd: 0.4, range: 10, col: '170,200,255', trail: 10, m: 0.9, lv: 'heavy', ang: (t - 21) * 0.08 - 0.3, onHit: q => { VX.ring({ x: q.x, y: q.y, r1: 1.2, life: 16, col: '170,200,255', lw: 0.08 }); VX.glow({ x: q.x, y: q.y, z: 0.5, r: 0.8, col: '170,200,255', life: 12 }); } }); } } }
+  ];
+  MV2.hiden('yumi', D.yumi);
+})();
+} catch (e) { console.error('115_yumi 原81和弓段', e); }
+/* --- 原 83_skills.js 和弓技能 --- */
+try {
+(function () {
+  const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), LV = c => c.a.mvx.lv || 1, BF = G.BUFF;
+  const mark = c => { c.a.mvx.hit = 1; };
+  const buffFx = (c, col) => { VX.glyph({ x: c.x, y: c.y, r: 0.9, life: 40, col }); VX.glow({ x: c.x, y: c.y, z: 0.6, r: 0.8, col, life: 14 }); for (let i = 0; i < 10; i++) VX.spark({ x: c.x + rnd(-0.5, 0.5) * c.hh, y: c.y, z: 2, n: 1, ang: 1.57, spread: 0.2, spd: rnd(2, 4), g: -0.02, life: 26, col }); };
+  const U = {};
+  const arw = (c, o) => { c.muzzle(false, o.ang); return c.shoot(o.k || 'arrow', Object.assign({ spd: 0.42, range: 9, lv: 'mid' }, o)); };
+  U.yumi = {
+    skill_bakuretsu: { n: '爆裂矢', kind: 'skill', T: 34, run(c, t) { const lv = LV(c), r = 0.9 * (lv >= 3 ? 1.3 : 1); if (t === 12) { const boom = (x, y, rr, m) => { VX.blast({ x, y, r: rr * 0.9 }); VX.ring({ x, y, r1: rr * 1.4, life: 16, col: '255,200,120', lw: 0.1 }); VX.spark({ x, y, z: 6, n: 8, up: 3, spd: 6, col: '255,190,100' }); c.hit({ shape: 'circle', x, y, r: rr, m, lv: 'heavy', kind: 'blunt', kb: 1 }); G.SC.shake = 4; };
+          const p = arw(c, { m: 0.4, col: '255,150,70', trail: 6, onHit: (e) => { boom(e.x, e.y, r, 1.8); if (lv >= 5) for (let i = 0; i < 3; i++) c.later(6 + i * 4, () => boom(e.x + rnd(-1, 1) * c.hh, e.y + rnd(-0.4, 0.4) * c.hh, r * 0.5, 0.5)); return false; }, onEnd: q => boom(q.x, q.y, r, 1.8) });
+          VX.custom((o, ctx) => { if (p.dead) { o.t = o.life; return; } if (o.t % 2 === 0) VX.spark({ x: p.x, y: p.y, z: p.z, n: 1, spd: 1, g: 0.05, col: '255,160,70', life: 10 }); }, 60, 'o'); } } },
+    skill_sanrenya: { n: '三連矢', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), n = 3 + (lv >= 3 ? 2 : 0); for (let i = 0; i < n; i++) if (t === 5 + i * 6) arw(c, { m: 0.8, ang: (i - (n - 1) / 2) * 0.03, pierce: lv >= 5 && i === n - 1 ? 9 : 1, k: lv >= 5 && i === n - 1 ? 'bigarrow' : 'arrow', trail: 5 }); c.a.T = 14 + n * 6; } },
+    skill_tenkyu: { n: '天弓', kind: 'skill', T: 140, run(c, t) { const lv = LV(c), m = c.a.mvx, dur = lv >= 3 ? 180 : 120; c.a.T = 20 + dur; if (t === 4) { c.muzzle(); VX.thrust({ x: c.x, y: c.y, face: c.f, len: 4, w: 0.06, cy: 0.7, ang: -1.3, ext: 3, life: 12, col: '255,230,160', edge: '255,255,255', lines: 0 }); const e = MV2.near(c, 9); m.p = e ? [e.x, e.y] : [c.x + c.f * 3 * c.hh, c.y]; }
+        if (t >= 16 && t < 16 + dur && t % 15 === 0) { if (lv >= 5) { const e = MV2.near(c, 9); if (e) m.p = [e.x, e.y]; } const [px, py] = m.p, a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 1.3 * c.hh, x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * 0.4; MV2.fallArrow(c, x, y, { col: '255,230,160', h: rnd(4, 5.5), dx: -c.f * rnd(0.4, 1), life: 12, r: 0.7, m: 0.6 }); } } },
+    skill_tsuikon: { n: '追魂矢', kind: 'skill', T: 32, run(c, t) { const lv = LV(c); if (t === 10) { const e = MV2.near(c, 10); const p = arw(c, { m: 1.6, col: '140,190,255', home: e, turn: 0.16, trail: 12, lv: 'heavy', onHit: q => { VX.glow({ x: q.x, y: q.y, z: 0.5, r: 0.6, col: '140,190,255', life: 10 }); if (lv >= 5) { q.db = q.db || {}; q.db.mark = 20; q.db.markT = 300; } } });
+          VX.custom((o, ctx) => { if (p.dead) { o.t = o.life; return; } const s = S(p.y), k = HH() * s; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const g = ctx.createRadialGradient(p.x, p.y - p.z, 0, p.x, p.y - p.z, (0.25 + i * 0.05) * k); g.addColorStop(0, 'rgba(180,215,255,.5)'); g.addColorStop(1, 'rgba(90,130,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x - Math.sign(p.vx) * i * 6 * s, p.y - p.z + Math.sin(o.t * 0.5 + i) * 3 * s, (0.25 + i * 0.05) * k, 0, TAU); ctx.fill(); } ctx.restore(); }, 80, 'o'); } } },
+    special_backshot: { n: '移步回射', kind: 'skill', T: 36, run(c, t) { const lv = LV(c), D = 1.5 * (lv >= 3 ? 1.5 : 1); if (t <= 12) c.move(-D / 12, 0); if (t % 3 === 0 && t < 12) c.ghost(10); if (lv >= 5 && t < 12) c.inv(4); if (t === 10 || t === 16) arw(c, { m: 1.0, ang: t === 10 ? -0.04 : 0.04 }); } },
+    special_fan: { n: '展弦封路', kind: 'skill', T: 32, run(c, t) { const lv = LV(c), n = 5 + (lv >= 3 ? 2 : 0); if (t === 10) { for (let i = 0; i < n; i++) arw(c, { m: 0.7, ang: (i - (n - 1) / 2) * (1.05 / (n - 1)), kb: lv >= 5 ? 0.8 : 0 }); VX.glow({ x: c.x + c.f * 0.45 * c.hh, y: c.y, z: 0.7, r: 0.5, col: '255,240,200', life: 8 }); } } },
+    special_marked: { n: '標位貫矢', kind: 'skill', T: 32, run(c, t) { const lv = LV(c); if (t === 6) { const e = MV2.near(c, 10); if (!e) return; mark(c); e.db = e.db || {}; e.db.mark = lv >= 3 ? 25 : 15; e.db.markT = 300;
+          VX.custom((o, ctx) => { if (e.st === 'dead' || !(e.db && e.db.markT > 0)) { o.t = o.life; return; } const s = S(e.y), k = HH() * s, y = e.y - k * (e.ratio || 1) * 1.15; ctx.save(); ctx.translate(e.x, y); ctx.rotate(o.t * 0.05); ctx.strokeStyle = 'rgba(255,80,70,.9)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(0, 0, k * 0.16, 0, TAU); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.rotate(1.5708); ctx.beginPath(); ctx.moveTo(k * 0.1, 0); ctx.lineTo(k * 0.24, 0); ctx.stroke(); } ctx.restore(); }, 300, 'o');
+          c.later(8, () => arw(c, { m: 1.0, home: e, turn: 0.2, trail: 6, col: '255,120,100' })); } } },
+    special_tracking: { n: '凝神追點', kind: 'skill', T: 30, run(c, t) { const lv = LV(c); if (t === 2) { mark(c); buffFx(c, '150,210,255'); BF.add('home', lv >= 3 ? 5 : 3, 600); } } }
+  };
+  for (const w in U) MV2.U[w] = Object.assign(MV2.U[w] || {}, U[w]);
+})();
+} catch (e) { console.error('115_yumi 原83和弓段', e); }
 (function () {
   const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, W = G.WPN, HH = () => G.HERO_H, S = y => SC.depth(y), TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a);
   if (!MV2 || !VX) return;
