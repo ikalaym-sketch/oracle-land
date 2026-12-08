@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.573.0  (2026-12-09)　外傳怪（對馬／吸血鬼／奧林帕斯）18 種招式特效＋5 種投射物改 Gemini 圖（ELFX.ext／prjAt，236／248／250 的 fx() 與 draw 先問這裡）；弓箭維持舊圖；北歐小怪走通用 AI，已由普攻新特效涵蓋
+ * 版本    : r3.574.0  (2026-12-09)　北歐小怪補技能（GD 表）：霜巨人冰息、火巨人火浪、黑暗精靈影縛、女先知詛咒、符文魔像震盪、海龍幼體毒池、女武神俯衝、英靈斧兵擲斧、穆斯貝爾噴發（rg_ 換色版同）
+ * 舊版    : r3.573.0  (2026-12-09)　外傳怪（對馬／吸血鬼／奧林帕斯）18 種招式特效＋5 種投射物改 Gemini 圖（ELFX.ext／prjAt，236／248／250 的 fx() 與 draw 先問這裡）；弓箭維持舊圖；北歐小怪走通用 AI，已由普攻新特效涵蓋
  * 舊版    : r3.572.0  (2026-12-09)　特效不再一片白：物理招式／普攻照敵人屬性上色（沒屬性照爪／斬／鈍／刺），中心改主色混白、底下墊深色墨底；鈍器腳下改土色揚塵；投射物改單格圖（符紙、羽、扇刃、炸彈、石頭、鍋、毒液、火球、鬼火、水彈、雪球、蛛網），實體物件用實色畫；弓箭類維持舊圖
  * 舊版    : r3.571.0  (2026-12-09)　ELFX.melee：所有敵人普攻改單格圖（爪痕／斬擊弧／突刺／下砸），一般／菁英／頭目倍率；畫質 2 級起小怪只出命中星、3 級小怪用舊圖
  * 舊版    : r3.570.0  (2026-12-09)　接上 Gemini 特效圖（a/p/ep 207 格）：物理招式＝單格圖＋程式動畫＋粒子（42 招）、雷電落雷、魂火、咒印、毒池、治療光柱；特效大小改用實際命中半徑；一般／菁英／頭目特效倍率 ELFX.TIER
@@ -70,7 +71,19 @@
     Y039: { k: 'leap', W: 44, r: 0.6, m: 1.4, kb: 0.6, cd: 480, rng: [1.8, 6] },
     Y040: { k: 'nova', W: 46, r: 1.3, m: 1.0, stn: 36, cd: 540, rng: [0, 1.8] },
     Y101: { k: 'leap', W: 46, r: 0.9, m: 1.3, kb: 0.7, wave: 3, cd: 540, rng: [1.2, 4.5] } };
+  /* r3.574.0：北歐小怪（外傳 gd_）原本只有通用揮打，補每隻一招；efx＝命中瞬間播的特效（ELFX 表），沒有動畫事件 */
+  const GD = {
+    gd_frost_giant: { k: 'beam', W: 48, L: 2.6, w: 0.8, m: 0.9, stn: 24, cd: 480, rng: [0.8, 3], efx: 'frost_breath', efxAt: 'start' },
+    gd_fire_giant: { k: 'ground', W: 50, r: 0.9, m: 0.9, cd: 540, rng: [1, 5], efx: 'fire_wave' },
+    gd_dark_elf: { k: 'ground', W: 50, r: 0.55, m: 0.6, root: 75, cd: 540, rng: [1, 6], efx: 'gd_shadow_bind' },
+    gd_volva: { k: 'ground', W: 60, r: 0.7, m: 1.1, cd: 540, rng: [1.5, 6], efx: 'reverse_curse', efxAt: 'start' },
+    gd_rune_golem: { k: 'nova', W: 50, r: 1.1, m: 0.8, stn: 30, cd: 600, rng: [0, 1.8], efx: 'gd_rune' },
+    gd_sea_wyrmling: { k: 'ground', W: 46, r: 0.7, m: 0.7, cd: 480, rng: [1, 5], efx: 'poison_pool' },
+    gd_valkyrie: { k: 'charge', W: 40, L: 4, m: 1.1, kb: 0.6, cd: 480, rng: [1.5, 5], efx: 'gd_dive', efxAt: 'start' },
+    gd_einherjar_axe: { k: 'ground', W: 40, r: 0.5, m: 1.0, cd: 420, rng: [1.5, 6], efx: 'gd_axe' },
+    gd_muspell: { k: 'ground', W: 70, r: 1.0, m: 1.3, cd: 600, rng: [1, 6], efx: 'eruption', pre: 'gd_warn' } };
   const conf = e => { if (e._ysk !== undefined) return e._ysk; const Y = YK(); let c = null;
+    const gb = String(e.type || '').replace(/^rg_/, 'gd_'); if (GD[gb]) return (e._ysk = Object.assign({ gd: 1 }, GD[gb]));   /* rg_＝諸神黃昏換色版 */
     if (Y && Y.isNew(e.type)) { const i = Y.of(e.type), b = i && !i.summon && SK[i.d.code]; if (b) c = Object.assign({}, b, Y.skill(e.type) || {}); }
     return (e._ysk = c); };
   /* ---------- 特效（新圖自帶，畫在同一張圖集裡） ---------- */
@@ -125,6 +138,9 @@
       poison_pool: { k: 'pool', p: 'poison', r: 0.9 }, rot_mist: { k: 'breath', p: 'poison', r: 1.8, mist: 1 }, toad_venom: { k: 'breath', p: 'poison', r: 1.8, mist: 1 }, ox_poison: { k: 'breath', p: 'poison', r: 2.0, mist: 1 },
       thunder_call: { k: 'strike', p: 'thunder', r: 0.7 }, lightning_strike: { k: 'strike', p: 'thunder', r: 0.6 }, thunderbolt: { k: 'strike', p: 'thunder', r: 0.8 }, stormcloud: { k: 'cloud', p: 'thunder', r: 1.0 },
       water_jet: { k: 'breath', p: 'water', r: 2.0, drops: 1 }, waterspout: { k: 'spout', p: 'water', r: 0.8 }, frost_breath: { k: 'breath', p: 'ice', r: 2.0, snow: 1 }, ice_spires: { k: 'pool', p: 'ice', r: 1.1, shard: 1 },
+      gd_shadow_bind: { k: 'stamp', p: 'curse', im: ['BD8', 'P2_6'], w: 1.5, g: 1, lift: 0.45, dt: 6, a: 1.3, life: 600 }, gd_rune: { k: 'stamp', p: 'holy', im: ['MA4', 'MA5'], w: 1.6, dt: 6 },
+      gd_dive: { k: 'stamp', p: 'wind', im: ['WI5', 'TH6'], w: 2.6, fx: -0.2, dt: 10, a: 1.2 }, gd_axe: { k: 'stamp', p: 'steel', im: ['PR4', 'IM1'], w: 1.2, g: 1, lift: 0.3, dt: 8, pt: 'chips' },
+      gd_warn: { k: 'stamp', p: 'fire', im: ['EX7'], w: 1.4, g: 1, lift: 0.2, life: 900, a: 0.8 },
       shrine_heal: { k: 'heal', p: 'holy', r: 1.2 }, protective_ward: { k: 'heal', p: 'holy', r: 1.0, dome: 1 }, regrowth: { k: 'heal', p: 'poison', r: 0.7 },
       whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
     /* 體型級距（只放大特效，不改判定）：一般／菁英／頭目 */
@@ -331,7 +347,12 @@
   /* 這一格要觸發的事件／命中段（換算成招式時間） */
   function ticks(e, m) { const at = ms => Math.round(ms / TK / m.ak), R = m.rec, out = { ev: [], hit: 0 };
     const EV = R.ev || []; while (m.evi < EV.length && m.t >= at(EV[m.evi].ms)) out.ev.push(EV[m.evi++]);
-    const HM = R.hitMs || [R.trgMs || 0]; while (m.hi < HM.length && m.t >= at(HM[m.hi])) { out.hit++; m.hi++; } return out; }
+    const HM = R.hitMs || [R.trgMs || (m.c && m.c.gd ? A.dur(R) * 0.5 : 0)]; while (m.hi < HM.length && m.t >= at(HM[m.hi])) { out.hit++; m.hi++; }
+    const c = m.c; if (c && c.efx && !m.efd && (c.efxAt === 'start' ? m.t >= Math.max(1, m.W - 6) : out.hit)) { m.efd = 1; try { efxFire(e, m, c); } catch (x) {} }   /* r3.574.0 */
+    if (c && c.pre && !m.efp && m.t === 2) { m.efp = 1; try { ELFX.go(e, c.pre, m.tx, m.ty, { g: 1 }, m.W); } catch (x) {} }
+    return out; }
+  function efxFire(e, m, c) { const kd = c.k, gnd = kd === 'ground', x = gnd ? m.tx : kd === 'charge' ? e.x : e.x, y = gnd ? m.ty : e.y;
+    const sk = sock(e, [40, 110]); ELFX.go(e, c.efx, gnd || kd === 'nova' ? x : sk[0], gnd || kd === 'nova' ? y : sk[1], gnd || kd === 'nova' ? { g: 1 } : { at: () => e.st === 'dead' ? null : sock(e, [40, 110]) }, kd === 'charge' ? 40 : 60); }
   const tgt = () => U().tgt(), inC = (x, y, r) => { const T = tgt(); return Math.hypot(T.x - x, (T.y - y) / 0.42) < r; };
   const hurt = (e, c, mul) => U().hurt(e, (c.m || 1) * (mul || 1), c.kb || 0);
   const stunH = n => { const T = tgt(); if (T === G.H && n) G.H._stn = Math.max(G.H._stn || 0, n); };
