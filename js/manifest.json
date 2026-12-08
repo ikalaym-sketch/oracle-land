@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.542.0",
+   "ver": "r3.543.0",
    "purpose": ""
   },
   {
@@ -2165,18 +2165,25 @@
    "purpose": "Version : r3.537.0  (2026-12-06)　破壞矢裂地改野太刀同款"
   },
   {
-   "f": "311_teppo_rework.js",
-   "on": true,
+   "f": "_off/311_teppo_rework.js",
+   "on": false,
    "area": "",
    "ver": "r3.541.0",
-   "purpose": "・鐵砲足輕（skill_rensha）：召喚鐵砲足輕（外觀同主角），原地朝同一橫線上的敵人水平射擊（不斜射），持續 30 秒，會被敵人攻擊。"
+   "purpose": "（已停用，併入 320_teppo）・鐵砲足輕（skill_rensha）：召喚鐵砲足輕（外觀同主角），原地朝同一橫線上的敵人水平射擊（不斜射），持續 30 秒，會被敵人攻擊。"
   },
   {
-   "f": "312_teppo_moves.js",
-   "on": true,
+   "f": "_off/312_teppo_moves.js",
+   "on": false,
    "area": "",
    "ver": "r3.535.0",
-   "purpose": "・特技 guardshot／precision／reloadshot／scatterback 從清單與技能槽移除。"
+   "purpose": "（已停用，併入 320_teppo）・特技 guardshot／precision／reloadshot／scatterback 從清單與技能槽移除。"
+  },
+  {
+   "f": "320_teppo.js",
+   "on": true,
+   "area": "主角戰鬥",
+   "ver": "r3.543.0",
+   "purpose": "鐵炮專屬：召喚鐵炮隊、常駐大筒、12 招、特技移除（合併 311＋312）"
   },
   {
    "f": "313_hitfeel.js",

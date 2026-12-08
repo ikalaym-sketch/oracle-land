@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."; V=$1; NOTE=$2; MSG=$3; SKIP=$4
 [ -z "$V" ] || [ -z "$NOTE" ] || [ -z "$MSG" ] && { echo '用法：rel.sh 版本 說明 提交訊息'; exit 1; }
-FILES=$( (git diff --name-only; git ls-files --others --exclude-standard) | grep '^js/.*\.js$' | sort -u || true)
+FILES=$( (git diff --name-only; git ls-files --others --exclude-standard) | grep '^js/.*\.js$' | grep -v '^js/_off/' | sort -u | while read f; do [ -f "$f" ] && echo "$f"; done || true)   # 停用區 _off 與已刪除的不處理
 NEW=$( git ls-files --others --exclude-standard | grep '^js/.*\.js$' || true)
 python3 - "$V" "$NOTE" $FILES <<'PY'
 import sys, re, json, os, hashlib
