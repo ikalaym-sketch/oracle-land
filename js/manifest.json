@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.551.0",
+   "ver": "r3.552.0",
    "purpose": ""
   },
   {
@@ -565,22 +565,22 @@
    "f": "78_mv_ranged.js",
    "on": true,
    "area": "",
-   "ver": "r3.547.0",
+   "ver": "r3.552.0",
    "purpose": "新增。鐵砲、和弓的 12 招（規格 VFX_SPEC v2.1 第四節）。"
   },
   {
-   "f": "79_mv_pole.js",
-   "on": true,
+   "f": "_off/79_mv_pole.js",
+   "on": false,
    "area": "",
    "ver": "r3.551.0",
-   "purpose": "新增。槍、薙刀的 12 招（規格 VFX_SPEC v2.1 第四節）。"
+   "purpose": "（r3.552 停用：內容已全部搬到各武器檔與 78_mv_ranged）新增。槍、薙刀的 12 招（規格 VFX_SPEC v2.1 第四節）。"
   },
   {
-   "f": "80_mv_blade.js",
-   "on": true,
+   "f": "_off/80_mv_blade.js",
+   "on": false,
    "area": "",
    "ver": "r3.549.0",
-   "purpose": "新增。野太刀、打刀的 12 招（規格 VFX_SPEC v2.1 第四節）。"
+   "purpose": "（r3.552 停用：內容已全部搬到各武器檔與 78_mv_ranged）新增。野太刀、打刀的 12 招（規格 VFX_SPEC v2.1 第四節）。"
   },
   {
    "f": "81_hiden.js",
@@ -590,11 +590,11 @@
    "purpose": "新增。秘傳連技 30 招（每把武器 5 招；規格 VFX_SPEC v2.1 第三、四節）。"
   },
   {
-   "f": "82_ult.js",
-   "on": true,
+   "f": "_off/82_ult.js",
+   "on": false,
    "area": "",
    "ver": "r3.551.0",
-   "purpose": "新增。奧義重做（規格 VFX_SPEC v2.1 第一節品質標準）：槍「龍牙」、鐵砲「百連發」、和弓「天穹萬矢」。"
+   "purpose": "（r3.552 停用：內容已全部搬到各武器檔與 78_mv_ranged）新增。奧義重做（規格 VFX_SPEC v2.1 第一節品質標準）：槍「龍牙」、鐵砲「百連發」、和弓「天穹萬矢」。"
   },
   {
    "f": "83_skills.js",
