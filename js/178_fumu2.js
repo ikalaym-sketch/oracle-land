@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 178_fumu2.js
- * Version : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
+ * Version : r3.586.0  (2026-12-09)　封務旗陣、封陣改用現有素材：軍旗＝合戰敵方旗、封札＝鳥居護符
+ * 舊版    : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
  * 舊版    : r3.579.0  (2026-12-09)　封務眾身高校正：朱鷺 1.06、玄朔 1.11、鐵藏 1.21（主角畫面高＝1.056）
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
- * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 內容    : ・單挑：斷權鳥居＝鐵藏（夥伴談話做完後）、五證映心殿＝朱鷺、鎮災社群＝玄朔（守點打完後）。
  *             開打前說自己為什麼跟道摩，打完說退場的話。用 45 小頭目招式模板（有預兆、有破綻）。
  *           ・立約殿：道摩血量剩一半時無敵，三人衝進來一起打；三人都倒下才解除無敵。
@@ -52,9 +52,16 @@
   function prop(owner, kind, x, y, hp) { const D = Object.assign({}, owner.D, { mv: {}, idle: p => { p.x = p.px; p.y = p.py; p.st = 'walk'; return true; }, drawSelf: drawProp, preDamage: null, onDamage: null, floor: null, kit: null, underBody: null });
     const p = Object.assign({}, owner, { D, actor: kind, kind, own: owner, px: x, py: y, x, y, mv: null, st: 'walk', boss: false, hp, hpMax: hp, nobar: 1, inv: 0, open: 0, shield: 0, flash: 0, kb: 0, idx: 90, an: 'idle', aloop: true, at: 0, summoned: 1, prop: 1, mates: [], _vulnT: 0, t0: G.t, name: kind === 'flag' ? '封務軍旗' : '封札', md: null });
     G.E.push(p); PROPS.push(p); return p; }
+  let OF = null; const ofuda = () => { if (!OF) { OF = new Image(); OF.src = 'a/p/objs/obj_ofuda.webp?v=' + G.VER; } return OF.complete && OF.naturalWidth ? OF : null; };
   function drawProp(p) { const c = G.ctx, k = HH() * SC.depth(p.y), a = p.st === 'dead' ? Math.max(0, 1 - p.t / 20) : 1; if (a <= 0) return true; const fl = p.flash > 0 ? p.flash / 12 : 0; c.save(); c.globalAlpha = a;
     c.fillStyle = 'rgba(20,14,10,.3)'; c.beginPath(); c.ellipse(p.x, p.y, k * 0.35, k * 0.1, 0, 0, 6.283); c.fill();
-    if (p.kind === 'flag') { const top = p.y - k * 2.3, w = Math.sin(G.t * 0.08) * k * 0.05;
+    const VX = G.VX; let drawn = false;   /* r3.586.0：用現有素材：軍旗＝合戰敵方旗（x2_war war_banner_enemy，4 格飄動）、封札＝鳥居護符（objs/obj_ofuda）；素材未載入時才用程式畫 */
+    if (p.kind === 'flag' && VX && VX.draw2) { if (fl) c.filter = 'brightness(1.8)'; drawn = VX.draw2(c, 'war_banner_enemy', Math.floor(G.t / 9) % 4, p.x, p.y, 1.75 * 160 / 354); c.filter = 'none'; }
+    else if (p.kind === 'seal') { const im = ofuda(); if (im) { const y = p.y - k * (0.95 + Math.sin(G.t * 0.07 + p.px) * 0.08), h = k * 0.7, w = h * im.naturalWidth / im.naturalHeight;
+        c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(p.x, y, 0, p.x, y, k * 0.6); g.addColorStop(0, 'rgba(180,110,255,.5)'); g.addColorStop(1, 'rgba(120,60,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, y, k * 0.6, 0, 6.283); c.fill(); c.globalCompositeOperation = 'source-over';
+        if (fl) c.filter = 'brightness(1.8)'; c.drawImage(im, p.x - w / 2, y - h / 2, w, h); c.filter = 'none'; drawn = true; } }
+    if (drawn) {}
+    else if (p.kind === 'flag') { const top = p.y - k * 2.3, w = Math.sin(G.t * 0.08) * k * 0.05;
       c.strokeStyle = '#3a2618'; c.lineWidth = Math.max(2, k * 0.07); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x, top); c.stroke();
       c.fillStyle = fl ? '#ffb0a0' : '#9c2226'; c.beginPath(); c.moveTo(p.x, top + k * 0.05); c.lineTo(p.x + k * 0.62 + w, top + k * 0.1); c.lineTo(p.x + k * 0.6 - w, top + k * 1.15); c.lineTo(p.x, top + k * 1.1); c.closePath(); c.fill();
       c.strokeStyle = '#2a0c0c'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#f3e6c8'; c.beginPath(); c.arc(p.x + k * 0.31, top + k * 0.6, k * 0.2, 0, 6.283); c.fill();
@@ -63,7 +70,7 @@
       c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(p.x, y, 0, p.x, y, k * 0.6); g.addColorStop(0, 'rgba(180,110,255,.55)'); g.addColorStop(1, 'rgba(120,60,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, y, k * 0.6, 0, 6.283); c.fill(); c.globalCompositeOperation = 'source-over';
       c.fillStyle = fl ? '#fff' : '#efe2c0'; c.fillRect(p.x - w / 2, y - h / 2, w, h); c.strokeStyle = '#8a2a2a'; c.lineWidth = 1.5; c.strokeRect(p.x - w / 2, y - h / 2, w, h);
       c.beginPath(); for (let i = 0; i < 4; i++) { c.moveTo(p.x - w * 0.25, y - h * 0.32 + i * h * 0.2); c.lineTo(p.x + w * 0.25, y - h * 0.3 + i * h * 0.2); } c.moveTo(p.x, y - h * 0.4); c.lineTo(p.x, y + h * 0.4); c.stroke(); }
-    if (p.st !== 'dead') { const bw = k * 0.7, by = p.y - k * (p.kind === 'flag' ? 2.45 : 1.45); c.fillStyle = 'rgba(10,6,6,.75)'; c.fillRect(p.x - bw / 2 - 1, by - 1, bw + 2, 5); c.fillStyle = '#e0a640'; c.fillRect(p.x - bw / 2, by, bw * Math.max(0, p.hp / p.hpMax), 3); }
+    if (p.st !== 'dead') { const bw = k * 0.7, by = p.y - k * (p.kind === 'flag' ? 1.9 : 1.45); c.fillStyle = 'rgba(10,6,6,.75)'; c.fillRect(p.x - bw / 2 - 1, by - 1, bw + 2, 5); c.fillStyle = '#e0a640'; c.fillRect(p.x - bw / 2, by, bw * Math.max(0, p.hp / p.hpMax), 3); }
     c.restore(); return true; }
   const FMV = Object.assign({}, MN.MV, {
     kage: { go(e, m) { m.n = dI() >= 3 ? 5 : 3; m.i = 0; m.s0 = 1; m.ph = 0; B.kit.burstCue(e, '朱鷺　' + ULTN.kage + '！'); e.shield = 0; },
@@ -77,13 +84,13 @@
         if (k < W + D + S(0.12)) return false;
         if (++m.i < m.n) { m.s0 = m.t + 1; return false; }
         if (!m.br) { m.br = m.t; play(e, 'idle', true); B.kit.breach(e, 2.0); e.open = S(2.0); } return m.t > m.br + S(0.3); } },
-    flag: { go(e, m) { play(e, 'flag_command'); B.kit.burstCue(e, '鐵藏　' + ULTN.flag + '！'); const two = dI() >= 3;
-        const bk = -(sgn(H.x - e.x) || 1); m.pts = (two ? [-1, 1] : [1]).map(s => SC.snap(two ? e.x + s * HH() * 3.0 : e.x + bk * HH() * 0.5, e.y + (two ? s * 24 : -HH() * 0.9), 'walk', 160) || [e.x + s * 60, e.y]);
+    flag: { go(e, m) { play(e, 'flag_command'); B.kit.burstCue(e, '鐵藏　' + ULTN.flag + '！'); if (G.VX && G.VX.x2) G.VX.x2('x2_war'); const two = dI() >= 3;
+        const bk = sgn(H.x - e.x) || 1; m.pts = (two ? [-1, 1] : [1]).map(s => SC.snap(two ? e.x + s * HH() * 3.0 : e.x + bk * HH() * 0.9, e.y + (two ? s * 24 : HH() * 0.5), 'walk', 160) || [e.x + s * 60, e.y]);
         for (const p of m.pts) circle(p[0], p[1], HH() * 0.7, S(0.8), '230,200,90'); },
       step(e, m) { if (m.t === S(0.8)) { const hp = Math.round(e.hpMax * 0.07); for (const p of m.pts) { const f = prop(e, 'flag', p[0], p[1], hp); stp('IM7', p[0], p[1], HH() * 1.6, QP, { g: 1, lift: 0.3, life: 360 }); if (B.crack) B.crack(p[0], p[1], 1.0); f.callT = S(3); }
           SC.shake = Math.max(SC.shake || 0, 4); call(e); G.UI.toast('軍旗立起：鐵藏減傷、還會叫兵——打倒軍旗！'); }
         return m.t > S(1.3); } },
-    net: { go(e, m) { play(e, 'road_seals'); B.kit.burstCue(e, '玄朔　' + (dI() >= 3 ? '封陣・八方' : ULTN.net) + '！'); const n = dI() >= 3 ? 8 : 4, R = HH() * (n > 4 ? 2.4 : 2.1); m.cx = H.x; m.cy = H.y;
+    net: { go(e, m) { play(e, 'road_seals'); B.kit.burstCue(e, '玄朔　' + (dI() >= 3 ? '封陣・八方' : ULTN.net) + '！'); ofuda(); const n = dI() >= 3 ? 8 : 4, R = HH() * (n > 4 ? 2.4 : 2.1); m.cx = H.x; m.cy = H.y;
         m.pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (n === 4 ? 0.785 : 0); m.pts.push(SC.snap(m.cx + Math.cos(a) * R, m.cy + Math.sin(a) * R / 1.6, 'walk', 80) || [m.cx + Math.cos(a) * R, m.cy + Math.sin(a) * R / 1.6]); }
         for (const p of m.pts) circle(p[0], p[1], HH() * 0.45, S(1.0), '180,120,255'); },
       step(e, m) { if (m.t === S(1.0)) { const hp = Math.round(e.hpMax * (m.pts.length > 4 ? 0.025 : 0.035)), L = m.pts.map(p => prop(e, 'seal', p[0], p[1], hp));
@@ -122,7 +129,7 @@
   { const dl0 = G.drawLoot; G.drawLoot = function () { const r = dl0.apply(this, arguments); try { drawNet(); } catch (x) {} return r; }; }   /* 封網畫在地面層（單挑、亂入共用） */
   for (const k in MD) B.reg('fumu_' + k, { name: '封務眾・' + NM[k], sub: '道摩的家臣', unit: MD[k].u, hpK: 4, atkK: 1.3, nat: 1, dir: 'right3q', map: [],
     actors: [{ id: k, name: NM[k], size: MD[k].size, unit: MD[k].u, moves: [] }], mv: FMV, kit: KIT[k], director: MN.director, drawOver: MN.drawOver,
-    idle: e => fIdle(e) || MN.idle(e), init(enc) { enc.v = { mshots: [], t: 0 }; enc.units.forEach(e => { e.md = MD[e.actor]; e.mcd = S(1.2); e.mgc = 0; }); },
+    idle: e => fIdle(e) || MN.idle(e), init(enc) { ofuda(); if (G.VX && G.VX.x2) G.VX.x2('x2_war'); enc.v = { mshots: [], t: 0 }; enc.units.forEach(e => { e.md = MD[e.actor]; e.mcd = S(1.2); e.mgc = 0; }); },
     finish(enc) { enc.v.mshots = []; enc.v.bindT = 0; for (const x of G.E) if (x._fumuCall && x.st !== 'dead') { x.hp = 0; x.st = 'dead'; } },
     preDamage: e => MN.preGuard(e), onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
   /* ---------- 單挑台詞 ---------- */
