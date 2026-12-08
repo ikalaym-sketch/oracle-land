@@ -1,0 +1,18 @@
+// 發佈前檢查 1：正式頁能開進遊戲；測試頁六把武器普攻／招式／技各出一次，不能有錯誤
+const boot = require('./_boot');
+(async () => { let fail = [];
+  { const { b, p, ERR } = await boot('index.html'); const ok = await p.evaluate(() => G.mode); if (ok !== 'play') fail.push('index.html 沒進到遊戲（mode=' + ok + '）'); fail = fail.concat(ERR.map(e => 'index: ' + e)); await b.close(); }
+  { const { b, p, ERR } = await boot('test.html');
+    for (const w of ['katana', 'nodachi', 'naginata', 'yari', 'yumi', 'teppo']) {
+      await p.evaluate(w => G.WPN.equip(w), w); const ld = await p.waitForFunction(w => G.WPN.curId() === w && !G.WPN.loading, w, { timeout: 60000 }).then(() => 1, () => 0); if (!ld) { fail.push(w + ' 換不上'); continue; }
+      const r = await p.evaluate(async w => { const H = G.H, W = G.WPN, d = G.RPG.d(); setInterval(() => { H.hp = H.hpMax; }, 100); G.CHEAT = G.CHEAT || { on: {} }; G.CHEAT.on.unlock = 1; G.E.length = 0;
+        const E = []; for (let k = 0; k < 2; k++) { const e = G.spawnOni(H.x + 140 + k * 40, H.y, 0, 20); if (e) { e.hp = e.hpMax = 1e7; e.delay = 0; E.push(e); } }
+        let dm = 0; const d0 = G.damageOni; G.damageOni = function (e) { if (E.includes(e)) dm++; return d0.apply(this, arguments); };
+        for (let i = 0; i < 3; i++) { H.face = 1; G.IN.atk = true; await new Promise(r => setTimeout(r, 350)); } const nAtk = dm;
+        const mv = Object.keys(G.MV2.D[w] || {}).slice(0, 2), sl = W.slots(); for (const id of mv) { for (const q in H.cd) H.cd[q] = 0; H.act = null; sl.K[0] = [id, null, null]; G.IN.c1 = true; await new Promise(r => setTimeout(r, 800)); G.IN.mx = 0.5; await new Promise(r => setTimeout(r, 80)); G.IN.mx = 0; }
+        const sk = (W.BY[w].sk || []).find(s => s.t === '技'); if (sk) { d.wsk = d.wsk || {}; d.wsk[W.key(sk.id)] = 1; W.slots().A = sk.id; for (const q in H.cd) H.cd[q] = 0; H.act = null; G.IN.skA = true; await new Promise(r => setTimeout(r, 1500)); }
+        G.damageOni = d0; return { nAtk, dm }; }, w).catch(e => ({ err: e.message.slice(0, 160) }));
+      if (r.err) fail.push(w + ' 測試中斷：' + r.err); else if (!r.nAtk) fail.push(w + ' 普攻打不到敵人');
+    }
+    fail = fail.concat(ERR.map(e => 'test: ' + e)); await b.close(); }
+  if (fail.length) { console.log('SMOKE FAIL\n- ' + [...new Set(fail)].slice(0, 20).join('\n- ')); process.exit(1); } console.log('SMOKE OK'); })();

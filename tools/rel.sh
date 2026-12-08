@@ -1,0 +1,48 @@
+#!/bin/bash
+# 發佈：bash tools/rel.sh rX.Y.Z "說明" "commit 訊息" [--skip-check]
+# 流程：改到的 JS 更新檔頭與 manifest 版本 → 產生 index/test 載入區 → ver.json、素材雜湊 → 發佈前檢查（不過就中止、不提交）→ 提交推送
+set -e
+cd "$(dirname "$0")/.."; V=$1; NOTE=$2; MSG=$3; SKIP=$4
+[ -z "$V" ] || [ -z "$NOTE" ] || [ -z "$MSG" ] && { echo '用法：rel.sh 版本 說明 提交訊息'; exit 1; }
+FILES=$( (git diff --name-only; git ls-files --others --exclude-standard) | grep '^js/.*\.js$' | sort -u || true)
+NEW=$( git ls-files --others --exclude-standard | grep '^js/.*\.js$' || true)
+python3 - "$V" "$NOTE" $FILES <<'PY'
+import sys, re, json, os, hashlib
+sys.path.insert(0, 'tools'); from hdr import hdr
+V, NOTE, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+for f in files: hdr(f, V, NOTE)
+s = open('js/00_core.js', encoding='utf8').read(); s = re.sub(r"VER: 'r3\.[0-9a-z.]*'", "VER: '%s'" % V, s); open('js/00_core.js', 'w', encoding='utf8').write(s)
+M = json.load(open('js/manifest.json', encoding='utf8')); names = {x['f'] for x in M['files']}
+for x in M['files']:
+    if 'js/' + x['f'] in files or x['f'] == '00_core.js': x['ver'] = V
+miss = [f for f in files if f[3:] not in names]
+if miss: sys.exit('新的 JS 不在 manifest.json：' + ' '.join(miss) + '（請先加進清單、決定載入順序）')
+json.dump(M, open('js/manifest.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+for h in ['index.html', 'test.html']:
+    t = open(h, encoding='utf8').read(); t = re.sub(r"var cur\s*=\s*'[^']*'", "var cur = '%s'" % V, t); open(h, 'w', encoding='utf8').write(t)
+open('ver.json', 'w').write('{"v":"%s"}' % V)
+HS = {}; HCF = os.path.expanduser('~/.ol_hashcache.json')
+try: HC = json.load(open(HCF))
+except Exception: HC = {}
+for root in ['a', 'pk']:
+    for dp, dn, fn in os.walk(root):
+        for f in fn:
+            q = os.path.join(dp, f).replace(os.sep, '/')
+            if q == 'a/hash.json': continue
+            st = os.stat(q); sig = '%d:%d' % (st.st_size, int(st.st_mtime)); c = HC.get(q)
+            if not c or c[0] != sig: c = HC[q] = [sig, hashlib.md5(open(q, 'rb').read()).hexdigest()[:10]]
+            HS[q] = c[1]
+json.dump(HC, open(HCF, 'w')); open('a/hash.json', 'w').write(json.dumps(HS, separators=(',', ':'), sort_keys=True))
+print('改到的 JS：', len(files))
+PY
+python3 tools/gen_index.py
+for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
+if [ "$SKIP" != "--skip-check" ]; then
+  (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 -m http.server 8777 >/dev/null 2>&1 &); sleep 1; }
+  node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }
+  node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }
+fi
+git add -A && git commit -q -m "$MSG
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019wh2JCbC2fpY791vYiTmAr" && git -c push.negotiate=true push -q origin main && git rev-parse --short HEAD
