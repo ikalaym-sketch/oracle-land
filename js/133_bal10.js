@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 133_bal10.js
- * Version : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
+ * Version : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
+ * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
  * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.105.0  (2026-11-26)
@@ -19,7 +20,7 @@
   const R = G.RPG; if (!R) return;
   /* ---------- 經驗等級差 ---------- */
   function expK(elv) { const lv = (R.d() && R.d().lv) || 1, d = (elv || 1) - lv; if (d > 0) return 1 + Math.min(0.15, Math.round(d / 5) * 0.03);   /* r3.469.0：每 5 級一級距 +3%、上限 15% */ if (d <= -10) return Math.max(0.1, 1 - (-d - 9) * 0.1); return 1; }
-  const k0 = R.onKill; R.onKill = function (e) { const k = e && !e.train ? expK(e.lv) : 1; if (k === 1) return k0.apply(this, arguments);
+  const k0 = R.onKill; R.onKill = function (e) { const k = e && !e.train ? expK(e.lv) * (1 + (G.INK && G.INK.expBonus ? G.INK.expBonus() : 0)) : 1; if (k === 1) return k0.apply(this, arguments);   /* r3.567：乘上連擊經驗加成 */
     const g0 = R.gainExp; R.gainExp = function (n) { return g0.call(R, Math.max(1, Math.round(n * k))); }; try { return k0.apply(this, arguments); } finally { R.gainExp = g0; } };
   /* ---------- 自動分解 ---------- */
   const AS = ['關', '凡品', '良品以下', '精品以下'], lvA = () => G.SAVE.data.autoSalv | 0;

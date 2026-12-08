@@ -1,26 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
+ * Version : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
+ * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.466.0  (2026-12-01)　五條大橋：場上有敵人時出口鎖住
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.305.0  (2026-12-01)　匯出地圖隨機事件清單 EV.RAND（給 201_majin）
  * 舊版    : r3.298.3  (2026-12-01)　測試選單叫出的世界事件不受「第 2 章後才開放」限制（第 1 章也能測）
- * 舊版    : r3.278.0  (2026-12-01)　精英血條左邊加屬性圖示
- * 舊版    : r3.277.1  (2026-12-01)　只問主線時略過路邊事件；調查範圍縮小、跟著景深
- * 舊版    : r3.268.0  (2026-11-30)　事件與世界頭目等級改看有效等級（本級＋巔峰）
- * 舊版    : r3.265.0  (2026-11-30)　事件頭目血條比例夾 0～1
- * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：道摩軍開場由封務眾帶隊、每波喊話；波數顯示改成 4
- * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：菁英可帶名字（nmE）與出場掛勾 onE；道摩軍最後一波由封務眾帶隊、打完當場追回；道摩兵加入新兵種
- * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：行商名字跟外觀對上（男性外觀＝吉次／與平，女性外觀＝小鈴）
- * 舊版    : r3.196.0  (2026-11-28)　可互動物件地光改柔邊光暈＋上升光點
- * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：精英血條縮短（頭目不變）、詞綴圖示與護盾移到血條旁；世界事件長條改到右上面板
- * 舊版    : r3.153.0  (2026-11-27)　r3.153.0：世界事件提醒移到小地圖下方
- * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：菁英／章節頭目血條移到上方中央，菁英在畫面外不顯示
- * 舊版    : r3.113.0  (2026-11-26)　r3.113.0：匯出事件工具 EV.H（140_events 新世界事件用）
- * 舊版    : r3.107.0  (2026-11-26)　r3.107.0：副本、合戰難度改只疊等級（不乘血量／攻擊）
- * 舊版    : r3.56.0  （r3.56.0：寶箱打開後淡出移除；道摩軍人數加倍＋援軍　r3.54.0：世界事件——人已在該圖也會開始、任務波次結束後補發、被任務打斷可重來；山賊營／入侵／道摩軍加合戰防禦物與更多守軍；道摩大筒會砲擊　r3.28.0：炭里改為第五章「炭里長屋」　r3.19.3：世界事件提醒移到選單鍵下方）
- * 舊版    : r3.19.2  （r3.19.2：世界事件提醒移到遊戲畫面右上角，地圖頁不再壓一條）
- * 舊版    : r3.10.1  (2026-11-13)
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -91,7 +76,7 @@
   const BANDIT = ['bandit_knife', 'bandit_axe', 'bandit_archer', 'sanzoku'], RONIN = ['nobushi', 'yariron', 'kengo'], DOMA = ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer', 'doma_soldier'];
   /* 多波推進：W＝[[types,count,opt]...] */
   function waves(c, W, onDone) { c.W = W; c.wi = -1; c.next = () => { c.wi++; if (c.wi >= W.length) return onDone(); const [t, n, o] = W[c.wi]; wave(c, t, n, o); if (c.wi > 0) G.UI.toast('第 ' + (c.wi + 1) + '／' + W.length + ' 波'); };
-    c.wstep = () => { if (c.wi >= 0 && c.wi < W.length && c.spawned && alive() === 0) c.next(); };
+    c.wstep = () => { if (c.wi >= 0 && c.wi < W.length && c.spawned && (alive() === 0 || (c.early && c.wi < W.length - 1 && alive() <= 2))) c.next(); };   /* r3.567：小型事件剩 2 隻就出下一波（最後一波照舊要全清） */
     load([].concat(...W.map(w => w[0].concat(w[2] && w[2].elite ? [w[2].elite] : [])))).then(() => { if (EV.cur !== c) return; c.spawned = true; c.next(); }); }
   const RAND = [
     { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); const pu = rnd(['n_suzuo', 'n_sagitsune', 'n_hoan']); AM.add(pu, p[0], p[1], { name: '行商・' + ({ n_suzuo: '小鈴', n_sagitsune: '吉次', n_hoan: '與平' })[pu], shop: 'peddler_' + Date.now(), hold: 1 })
@@ -101,17 +86,17 @@
           n.follow = true; n.onTalk = m => AM.bubble(m, '要到村子了嗎？', 90); EV.escort = { u: n.u, name: n.name, lv: c.lv }; finish(c, '迷路小孩', '帶他到任何一個城鎮或村莊'); }); } })
       .then(n => { if (n) AM.bubble(n, '嗚嗚……', 160); }); c.obj = () => '有個孩子在哭……'; } },
     { k: 'ronin', n: '浪人挑戰', w: 8, start(c) { const t = RONIN.filter(has); if (!t.length) return c.skip = 1; load(t).then(() => { if (EV.cur !== c) return;
-      const p = spot(160, 240), e = elite(G.spawnOni(p[0], p[1], 90, c.lv + 3, rnd(t)), 4.5); e.ev = 1; c.spawned = true; G.UI.banner('浪人挑戰', '「聽說你很強。拔刀吧。」'); });
+      const p = spot(160, 240), e = elite(G.spawnOni(p[0], p[1], 90, c.lv + 3, rnd(t)), 4.5); e.ev = 1; for (let i = 0; i < 2; i++) { const q = spot(120, 220, p[0], p[1]); G.spawnOni(q[0], q[1], 110 + i * 30, c.lv, rnd(t)).ev = 1; } c.spawned = true;   /* r3.567：帶 2 個手下 */ G.UI.banner('浪人挑戰', '「聽說你很強。拔刀吧。」'); });
       c.obj = () => '浪人挑戰：擊敗浪人'; c.step = () => { if (c.spawned && !alive()) { reward(c, 2.2, 1); finish(c); } }; } },
     { k: 'bandit', n: '山賊攔路', w: 8, start(c) { const p = spot(100, 200); AM.add(rnd(['n_handcart_porter', 'n_sohachi']), p[0], p[1], { hold: 1, onTalk: n => AM.bubble(n, c.done ? '謝謝你！這是一點心意。' : '救命啊！山賊要搶貨！', 120) })
       .then(n => { if (n) { c.npc = n; AM.bubble(n, '救命啊——！', 160); } });
-      waves(c, [[BANDIT, 3, { cx: p[0], cy: p[1] }], [BANDIT, 4, { cx: p[0], cy: p[1] }], [BANDIT, 2, { cx: p[0], cy: p[1], elite: 'bandit_leader', ek: 4 }]], () => { reward(c, 2.5, 1); if (c.npc) AM.bubble(c.npc, '謝謝你！這些拿去吧！', 160); finish(c, '山賊攔路　擊退', '挑夫送了謝禮'); });
+      c.early = 1; waves(c, [[BANDIT, 5, { cx: p[0], cy: p[1] }], [BANDIT, 6, { cx: p[0], cy: p[1] }], [BANDIT, 4, { cx: p[0], cy: p[1], elite: 'bandit_leader', ek: 4 }]], () => { reward(c, 2.5, 1); if (c.npc) AM.bubble(c.npc, '謝謝你！這些拿去吧！', 160); finish(c, '山賊攔路　擊退', '挑夫送了謝禮'); });
       c.obj = () => '山賊攔路：保護挑夫（第 ' + (c.wi + 1) + '／3 波）'; G.UI.banner('山賊攔路', '有挑夫被山賊包圍了！'); } },
-    { k: 'ambush', n: '伏擊', w: 8, start(c) { const f = foesOf(SC.def); waves(c, [[f, 4, { r0: 120, r1: 220 }], [f, 5, { r0: 120, r1: 220 }], [f, 5, { r0: 120, r1: 220, lvUp: 1 }]], () => { reward(c, 2, 0); finish(c, '突破伏擊'); });
+    { k: 'ambush', n: '伏擊', w: 8, start(c) { const f = foesOf(SC.def); c.early = 1; waves(c, [[f, 6, { r0: 120, r1: 220 }], [f, 7, { r0: 120, r1: 220 }], [f, 7, { r0: 120, r1: 220, lvUp: 1 }]], () => { reward(c, 2, 0); finish(c, '突破伏擊'); });
       c.obj = () => '伏擊：撐過 3 波（第 ' + (c.wi + 1) + ' 波）'; G.UI.banner('伏擊！', '妖怪從四面八方圍上來了'); } },
     { k: 'chest', n: '路邊寶箱', w: 8, quiet: 1, start(c) { const p = spot(140, 320), mim = Math.random() < 0.3, ch = prop(Math.random() < 0.2 ? 'chest_village_rare_closed' : 'chest_village_normal_closed', p[0], p[1], { glow: 1, label: '寶箱' });
       ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = ch.k.replace('closed', 'open');
-        if (mim) { const t = ['karakasa', 'onichochin', 'chochin'].filter(has); load(t).then(() => { const e = elite(G.spawnOni(ch.x + 30, ch.y, 10, c.lv + 2, rnd(t.length ? t : ['akaoni'])), 3); e.ev = 1; c.spawned = 1; c.mim = 1; G.UI.banner('寶箱妖！', '寶箱咬人了'); }); SC.auto = false; }
+        if (mim) { const t = ['karakasa', 'onichochin', 'chochin'].filter(has); load(t).then(() => { const e = elite(G.spawnOni(ch.x + 30, ch.y, 10, c.lv + 2, rnd(t.length ? t : ['akaoni'])), 3); e.ev = 1; for (let i = 0; i < 2; i++) { const q = spot(90, 180, ch.x, ch.y); G.spawnOni(q[0], q[1], 30 + i * 20, c.lv, rnd(t.length ? t : ['akaoni'])).ev = 1; } c.spawned = 1;   /* r3.567：寶箱妖帶 2 隻小妖 */ c.mim = 1; G.UI.banner('寶箱妖！', '寶箱咬人了'); }); SC.auto = false; }
         else { reward(c, 1.5, ch.k.includes('rare') ? 2 : 1); finish(c, '打開寶箱', ''); } };
       c.step = () => { if (c.mim && c.spawned && !alive()) { reward(c, 2.5, 2); finish(c, '寶箱妖　擊敗'); } }; c.obj = () => ch.opened ? (c.mim && !c.done ? '寶箱妖：擊敗牠' : '') : '附近有個寶箱'; } },
     { k: 'injured', n: '受傷旅人', w: 6, quiet: 1, start(c) { const p = spot(140, 280); AM.add(rnd(['n_jinpei', 'n_chogaku', 'n_kozueha']), p[0], p[1], { hold: 1, onTalk: n => {
@@ -134,8 +119,8 @@
       const ch = prop('chest_village_normal_closed', p[0], p[1] + 6, { glow: 1, label: '動物守著的東西' }); ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = 'chest_village_normal_open'; reward(c, 1.6, 1); finish(c, '動物群的寶物'); };
       c.obj = () => ch.opened ? '' : '一群動物圍著什麼東西'; } },
     { k: 'spec', n: '妖氣異變', w: 7, start(c) { const sp = SPEC[SC.def.ch] || SPEC[1]; c.n = sp[0]; const f = sp[1].filter(has).length ? sp[1] : foesOf(SC.def);
-      waves(c, [[f, 4], [f, 5], [f, 3, { elite: has(sp[2]) ? sp[2] : f[0], ek: 5 }]], () => { reward(c, 2.6, 2); finish(c, sp[0] + '　平息'); }); c.obj = () => sp[0] + '（第 ' + (c.wi + 1) + '／3 波）'; G.UI.banner(sp[0], '這一帶的妖氣突然變濃了'); } },
-    { k: 'doma', n: '道摩斥候', w: 5, p: 4, start(c) { waves(c, [[DOMA, 4], [DOMA, 4, { elite: 'doma_ritualist', ek: 4 }]], () => { reward(c, 2.4, 2); finish(c, '擊退道摩斥候', '他們在找勾玉……'); });
+      c.early = 1; waves(c, [[f, 6], [f, 7], [f, 5, { elite: has(sp[2]) ? sp[2] : f[0], ek: 5 }]], () => { reward(c, 2.6, 2); finish(c, sp[0] + '　平息'); }); c.obj = () => sp[0] + '（第 ' + (c.wi + 1) + '／3 波）'; G.UI.banner(sp[0], '這一帶的妖氣突然變濃了'); } },
+    { k: 'doma', n: '道摩斥候', w: 5, p: 4, start(c) { c.early = 1; waves(c, [[DOMA, 6], [DOMA, 6, { elite: 'doma_ritualist', ek: 4 }]], () => { reward(c, 2.4, 2); finish(c, '擊退道摩斥候', '他們在找勾玉……'); });
       c.obj = () => '道摩斥候（第 ' + (c.wi + 1) + '／2 波）'; G.UI.banner('道摩斥候', '黑衣人在搜索這一帶'); } }
   ];
   /* ---------- 世界事件 ---------- */

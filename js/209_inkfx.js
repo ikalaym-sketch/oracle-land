@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/209_inkfx.js
- * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 版本    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
  * 舊版    : r3.328.0  (2026-12-01)　水墨傷害數字正式開啟：細筆一般數字＋墨影、會心墨刷（35% 劈開、10 秒最多 2 次、5 種隨機）、一閃劈開（2 種、刀角隨機）、連擊 2 種隨機＋段數配色與極
- * 舊版    : r3.320.0  (2026-12-02)　照 Gemini 審閱修正：有機乾涸遮罩、墨煙／刀光預先貼圖、白暈改陰影模糊、一般 34 格、會心第 4 格就劈開、連擊門檻統一＋斷連預警（仍預設關閉）
  * 說明    : 純黑白水墨為主，朱紅、金只留給會心與高連擊。數字用手寫墨字圖（a/ui/ink_digits.webp，0～9），萬／億／！用粗明體補。
  *           1. 一般：黑墨字＋細白暈邊；往右上微移→隨機 −20°～+20° 拋物線飄開→0.4 秒墨痕乾涸碎散（雜訊挖空）。
  *           2. 重擊（大招、最後一擊）：1.5 倍砸下彈回；後方由左往右刷出濃墨底紋＋淡墨煙；最後一擊照舊震字。
@@ -152,6 +152,7 @@
       if (e && e.hp < h0 && !(opt && opt.party)) { if (G.t - C.t > IK.keepT) C.n = 0;   /* r3.320.0：歸零與顯示同一個門檻（原本 90／110 不一致） */ C.n++; C.t = G.t; C.pop = G.t; C.hi = Math.max(C.hi, C.n); if (C.n === 30 || C.n === 50 || C.n === 100) C.lv = G.t; }
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null; if (nn && big) nn._bg = 1; return r; }; })();
   const comboOn = () => C.n >= 3 && G.t - C.t <= IK.keepT;
+  IK.expBonus = () => !comboOn() ? 0 : C.n >= 100 ? 0.3 : C.n >= 50 ? 0.2 : C.n >= 30 ? 0.1 : 0;   /* r3.567：連擊 30／50／100 起，擊殺經驗 +10／20／30%（133_bal10 套用） */
   /* r3.330.0 連擊（試做頁 C1／C2，每串隨機一種）：段數配色——COMBO 字先變色，數字 10 格後跟上；50／100／500／999 「極」砸下；每打一下外圍彈一圈墨影，30 段起混火星 */
   const TIERS = [{ n: 0, lab: '#f4efe4', fill: null, rim: '#f4efe4', spark: null, dots: 4 }, { n: 10, lab: '#e8843a', fill: null, rim: '#e8843a', spark: null, dots: 6 }, { n: 30, lab: '#e0402e', fill: null, rim: '#e0402e', spark: '#e0402e', dots: 8 },
     { n: 50, lab: '#e8b64a', fill: '#e8b64a', rim: '#2a1208', spark: '#ffd27a', dots: 10, kj: 1 }, { n: 100, lab: '#ffcf5a', fill: '#ffcf5a', rim: '#9e1b12', spark: '#ff8a3a', dots: 12, kj: 1 },
@@ -174,6 +175,7 @@
       brk(ctx, bt, x, y, n, ti) { if (bt > 46) return true; ctx.globalAlpha *= 1 - Math.max(0, bt - 14) / 32; spr(ctx, 'brush_a', x + 110, y + 18, 300, { a: 0.9 * Math.max(0, 1 - bt / 30) }); const B = cnum(n, ti); blit(ctx, B, x + B.w * 0.5 - 10, y - 6 + bt * 0.3, 1, 1 - bt / 46, 0);
         for (let i = 0; i < 14; i++) { const an = i * 2.4, r = bt * (1.4 + (i % 4) * 0.5); spr(ctx, 'p2' + (i % 4), x + 60 + (i - 7) * 16 + Math.cos(an) * r, y + 20 + Math.sin(an) * r * 0.5 + bt * bt * 0.02 * (1 + i % 3), 10 + (i % 3) * 5, { a: Math.min(1, bt / 4) * (1 - bt / 46), rot: i + bt * 0.1 }); } } } };
   function drawCombo() { const ctx = G.ctx, on = comboOn(); if (!FXA) return;
+    { const b = IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', (G.SAFE.l || 0) + 30, G.LH * 0.46 + 58, 13, '#e8c76a', 'left', G.FONT_S, 900); }   /* r3.567：連擊經驗加成 */
     if (on) { if (!C.sty || C.n < C.last) C.sty = Math.random() < 0.5 ? 'C1' : 'C2'; C.last = C.n; const ti = tierOf(C.n); if (ti !== C.ti) { C.ti = ti; C.tiT = G.t; } C.show = 1; }
     else if (!C.last) { C.show = 0; return; }
     const x = (G.SAFE.l || 0) + 30, y = G.LH * 0.46, n = C.last, ti = C.ti || 0, S = CSTY[C.sty || 'C1'], idle = G.t - C.t, pt = G.t - C.pop, tt = G.t - (C.tiT || -999);
