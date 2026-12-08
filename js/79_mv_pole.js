@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 79_mv_pole.js
- * Version : r3.34.0  (2026-11-17)
+ * Version : r3.550.0  (2026-12-08)　JS整理⑥：薙刀招式/秘傳資料從79/81搬到113
+ * 舊版    : r3.34.0  (2026-11-17)
  * 變更    : r3.34.0 新增。槍、薙刀的 12 招（規格 VFX_SPEC v2.1 第四節）。
  *           槍：直線突刺（錐形光＋槍尖金點＋速度線），刺擊命中＝光點＋貫穿速度線；橫掃用細刀幕。
  *           薙刀：長弧刀幕（青碧）＋風切線，迴旋＝環形刀幕；長柄攻擊範圍大、弧度大。
@@ -35,26 +36,7 @@
     shaft_gate: { n: '柄門', cat: '架', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.55, r: 0.4, col: '210,225,255', life: 10 }); if (t === 26) mark(c); },
       counter(c, e) { mark(c); ring(c, { r: 1.25, w: 0.16, col: YC.col, edge: YC.edge, m: 1.3, lv: 'heavy', kb: 1.2 }); } }
   });
-  /* ---------------- 薙刀 ---------------- */
-  MV2.reg('naginata', {
-    gliding_wing: { n: '滑翼', cat: '起', T: 30, cx: 22, run(c, t) { if (t <= 12) c.move(0.15, 0); if (t % 3 === 0 && t < 12) c.ghost(10); if (t === 9) ns(c, { a0: -1.6, a1: 0.9, m: 1.2, r: 1.3 }); } },
-    side_wave: { n: '側浪', cat: '起', T: 30, cx: 22, run(c, t) { if (t <= 9) c.move(0, (G.IN.my || 0.6) * 0.07); if (t === 9) { ns(c, { m: 1.0, r: 1.4, sq: 0.55, rot: 0.15 }); c.later(3, () => ns(c, { m: 0, r: 1.25, sq: 0.35, rot: -0.1, wind: false, w: 0.2 })); } } },
-    retreat_swallow: { n: '退燕', cat: '起', T: 30, cx: 22, inv: 8, run(c, t) { if (t > 6 && t <= 16) c.move(-0.1, 0); if (t === 5) { ns(c, { a0: -1.8, a1: 0.8, sq: 0.7, rot: -0.3, m: 1.0, r: 1.35 }); swallow(c, 1); } } },
-    wide_leaf: { n: '寬葉', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 8) { ns(c, { a0: -2.8, a1: 1.4, m: 1.15, r: 1.5, arc: 3.1, sw: 7 }); leaves(c, 8); } } },
-    fan_sweep: { n: '扇掃', cat: '連', T: 34, cx: 27, run(c, t) { if (t === 6) ns(c, { m: 0.65, r: 1.45 }); if (t === 14) ns(c, { a0: 1.1, a1: -2.4, m: 0.7, r: 1.55, sq: 0.38 }); } },
-    around_diagonal: { n: '環斜', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 7) { ring(c, { r: 1.35, w: 0.3, sq: 0.62, rot: -0.3, col: NC.col, edge: NC.edge, m: 1.0 }); VX.wind({ x: c.x, y: c.y, r: 1.3, n: 5, life: 20, col: '200,255,235', face: c.f, spin: 0.35 }); } } },
-    reverse_leaf: { n: '反葉', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 8) { ns(c, { a0: 1.0, a1: -2.1, sq: 1, r: 1.3, m: 1.05, launch: 45, lv: 'mid', wind: false }); VX.wind({ x: c.x + c.f * 0.6 * c.hh, y: c.y, r: 0.7, n: 4, life: 20, cy: 0.8, sq: 1, col: '200,255,235', face: c.f, spin: 0.4 }); } } },
-    low_leaf: { n: '低葉', cat: '收', T: 36, cx: 30, run(c, t) { if (t === 9) { ns(c, { a0: -2.6, a1: 1.3, cy: 0.18, sq: 0.35, r: 1.6, w: 0.4, m: 1.3, slow: 40, lv: 'mid', arc: 3 }); leaves(c, 10); VX.smoke({ x: c.x + c.f * 0.8 * c.hh, y: c.y, z: 4, n: 4, r: 0.2, life: 28, a: 0.3, col: '170,160,130' }); } } },
-    reverse_whirl: { n: '反旋', cat: '收', T: 42, cx: 36, run(c, t) { if (t === 6) ring(c, { r: 1.4, w: 0.3, col: NC.col, edge: NC.edge, m: 0.7, a0: Math.PI, a1: -Math.PI * 1.05 });
-        if (t === 16) { ring(c, { r: 1.5, w: 0.38, col: NC.col, edge: NC.edge, m: 1.0, lv: 'heavy', kb: 1.2, a0: Math.PI, a1: -Math.PI * 1.05 }); VX.wind({ x: c.x, y: c.y, r: 1.6, n: 6, life: 26, col: '200,255,235', face: -c.f, spin: 0.4 }); VX.ring({ x: c.x, y: c.y, r1: 1.7, life: 16, col: '190,255,230' }); } } },
-    sinking_leaf: { n: '沉葉', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 4) c.ghost(14); if (t === 16) { ns(c, { a0: -2.0, a1: 1.0, sq: 1, r: 1.3, w: 0.4, m: 1.5, lv: 'heavy', wind: false }); c.later(3, () => { VX.ring({ x: c.x + c.f * 0.4 * c.hh, y: c.y, r1: 1.5, life: 16, col: '190,255,230' }); VX.wind({ x: c.x + c.f * 0.4 * c.hh, y: c.y, r: 1.4, n: 6, life: 22, cy: 0.1, col: '200,255,235', face: c.f, spin: 0.45 }); leaves(c, 10); G.SC.shake = 4; }); } } },
-    upright_deny: { n: '立架拒', cat: '架', T: 44, cx: 38, run(c, t) { if (t === 2) VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, a = Math.min(1, o.t / 6) * (1 - o.t / o.life); ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          for (let i = 0; i < 5; i++) { const x = H.x + o.f * (0.55 + i * 0.03) * k, ph = o.t * 0.3 + i; ctx.strokeStyle = 'rgba(190,255,230,' + a * (0.3 + 0.12 * i) + ')'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(x + Math.sin(ph) * 4 * s, H.y - 1.4 * k); ctx.quadraticCurveTo(x - Math.sin(ph) * 8 * s, H.y - 0.7 * k, x + Math.sin(ph + 1) * 4 * s, H.y); ctx.stroke(); } ctx.restore(); }, 40, 'o', { f: c.f });
-        for (const p of G.PROJ) if (p.enemy && Math.abs(p.x - (H.x + c.f * 0.6 * c.hh)) < 30 && Math.abs(p.y - H.y) < 30) p.left = 0; if (t === 30) mark(c); },
-      counter(c, e) { mark(c); ns(c, { m: 1.2, lv: 'heavy', kb: 1.4 }); } },
-    wing_brace: { n: '翼架', cat: '架', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x, y: c.y, z: 0.55, r: 0.5, col: '190,255,230', life: 10 }); if (t === 26) mark(c); },
-      counter(c, e) { mark(c); ring(c, { r: 1.3, w: 0.32, col: NC.col, edge: NC.edge, m: 1.3, lv: 'heavy', kb: 1.4 }); VX.wind({ x: c.x, y: c.y, r: 1.3, n: 5, life: 20, col: '200,255,235', face: c.f }); } }
-  });
+  /* r3.550：薙刀段已搬到 113_naginata.js */
   /* 落葉、燕形光 */
   function leaves(c, n) { const s = G.SC.depth(H.y), k = G.HERO_H * s; for (let i = 0; i < n; i++) { const x0 = c.x + c.f * (Math.random() * 1.4) * k, z0 = (0.3 + Math.random() * 0.9) * k, vx = c.f * (0.5 + Math.random() * 1.5) * s, ph = Math.random() * 6;
       VX.custom((o, ctx) => { const q = o.t / o.life, x = x0 + vx * o.t, z = z0 - o.t * 0.6 * s + Math.sin(o.t * 0.2 + ph) * 4 * s; ctx.save(); ctx.translate(x, c.y - Math.max(0, z)); ctx.rotate(o.t * 0.15 + ph); ctx.globalAlpha = 1 - q; ctx.fillStyle = i % 2 ? '#8fd9a8' : '#c9e88a';
