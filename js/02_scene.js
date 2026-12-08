@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 02_scene.js
- * Version : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
+ * Version : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
+ * 舊版    : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
  * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
  * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.329.0  (2026-12-01)　打擊感第二輪（分級停頓、順打擊方向鏡頭震、會心／一閃拉近、慢動作、衝擊圈與地面墨跡、清場慢動作、頭目擊破劈開畫面）＋環境氛圍（依章節的天候粒子、前景霧帶、被打擊吹開）
- * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：從出入口進圖時站到道路上方約 22% 處（城鎮、安全區除外）
- * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：提示文字去掉開發用語
- * 舊版    : r3.19.1  （r3.19.1：清怪後 25 秒才再生）
- * 舊版    : r3.10.1  (2026-11-13)
  * 變更    : r3.10.1 出口加頭目戰鎖（G.EV.bossLock）。
  * 變更    : r3.5.1 修正：地圖圖還沒載入時不呼叫 drawImage（原本讀舊檔進世界地圖時每格報錯、畫面全黑）。
  * 變更    : r3.0.0 各戰鬥場景加妖怪名單 foes（開機預載，生怪時隨機挑選，赤鬼保底）；出口提示之外不變。
@@ -27,7 +24,9 @@ const META = {   // lv＝敵人基準等級；region＝稀品以上掉落的套�
   W_R01_04: { lv: 2, region: 'wind', spawn: [4, 7], mats: ['bone', 'cloth', 'jade'], foes: ['akakappa', 'baketanuki', 'kogumo', 'onihei'] },
   W_R01_07: { lv: 3, region: 'wind', spawn: [5, 7], mats: ['bone', 'jade', 'iron'], foes: ['kurooni', 'midorioni', 'kioni', 'onihei'] } };
 G.FOES_BOOT = [...new Set(Object.values(META).flatMap(m => m.foes || []))];   // 開機預載本章妖怪
-const RESPAWN_T = 1500;   // r3.19.1：清空後 25 秒再生下一波（原 6 秒）
+const RESPAWN_T = 360;   // r3.564：清空後 6 秒再生（原 25 秒；185_evfix 的 RT 跟著改）
+const WAVE_K = 1.35, REFILL_AT = 2, REFILL_CD = 240, RESPAWN_TOWN = 1500;
+const townish = (id, d) => !!(d && (d.town || /^(hub_|T_)/.test(id || '')));   /* r3.564：城鎮照原本（25 秒、數量不加、不補怪） */   /* r3.564：一波數量倍率；場上一般怪剩幾隻以下就補；兩次補怪至少隔幾格 */
 /* r3.340.0：可走判定快取——外框多邊形換成 2px 格（第一次查到才算、每張圖一份）；障礙多邊形先比外框盒 */
 const OUTC = new WeakMap(), BOXC = new WeakMap();
 function inOuter(P, x, y) { if (!P) return false; let c = OUTC.get(P); if (!c || c.n !== P.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of P) { if (px < x0) x0 = px; if (py < y0) y0 = py; if (px > x1) x1 = px; if (py > y1) y1 = py; }
@@ -53,7 +52,7 @@ G.SC = {
   },
   /* 自動生怪：在距主角 260px 以上的可走點，分批出現；等級＝場景等級＋0～2 */
   autoSpawn() {
-    const d = this.def; if (d.safe || !d.spawn) return; this.auto = true; this.respawnT = 0; const n = d.spawn[0] + Math.floor(Math.random() * (d.spawn[1] - d.spawn[0] + 1));
+    const d = this.def; if (d.safe || !d.spawn) return; this.auto = true; this.respawnT = 0; const rf = this._refillN; this._refillN = 0; const n = rf || Math.round((d.spawn[0] + Math.floor(Math.random() * (d.spawn[1] - d.spawn[0] + 1))) * (townish(this.id, d) ? 1 : WAVE_K));   /* r3.564：補怪時只補 rf 隻 */
     for (let i = 0, tries = 0; i < n && tries < 200; tries++) { const x = 120 + Math.random() * (d.w - 240), y = this.y0 + Math.random() * (this.y1 - this.y0);
       if (!this.walkable(x, y) || Math.hypot(x - G.H.x, y - G.H.y) < 260) continue; G.spawnOni(x, y, 30 + i * 50, (d.lv || 1) + Math.floor(Math.random() * 3)); i++; }
   },
@@ -88,7 +87,8 @@ G.SC = {
   step() {
     if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
     if (this.shake > 0) this.shake *= 0.86;
-    if (this.auto && !this.trans && !G.DLG.active() && !G.E.some(e => e.st !== 'dead')) { if (++this.respawnT === RESPAWN_T) { this.autoSpawn(); G.UI.toast('妖氣又聚集起來了'); } }
+    if (this.auto && !this.trans && !G.DLG.active() && !G.E.some(e => e.st !== 'dead')) { if (++this.respawnT === (townish(this.id, this.def) ? RESPAWN_TOWN : RESPAWN_T)) { this.autoSpawn(); if (G.t - (this._toastT || -1e9) > 1800) { this._toastT = G.t; G.UI.toast('妖氣又聚集起來了'); } } }
+    else if (this.auto && !this.trans && !G.DLG.active()) this.refillStep();
     const t = this.camTarget(); this.cam.x += (t.x - this.cam.x) * 0.12; this.cam.y += (t.y - this.cam.y) * 0.12;
   },
   /* 繪製：背景只畫鏡頭內那一塊（一次 drawImage），世界座標再疊角色 */
@@ -103,6 +103,12 @@ G.SC = {
     ctx.save(); ctx.translate(sx, sy); ctx.scale(Z, Z); ctx.translate(-cx, -cy);
     return Z;
   },
+  /* r3.564：場上一般怪剩 REFILL_AT 隻以下（還沒清空）就補 2～3 隻；經過 autoSpawn 的各層檢查（事件、任務、頭目、主線…照樣不出怪）；
+   *  探索區自己管出怪；主角在野外 NPC 旁邊（200 內）不補，方便對話 */
+  refillStep() { const d = this.def; if (!d || d.safe || !d.spawn || d.explore || townish(this.id, d)) return; if (G.t - (this._rfT || 0) < REFILL_CD) return;
+    let n = 0; for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && !e.ev && !e.qid && !e.boss && !e.bb && !e.ally && !e.train) n++;
+    if (n === 0 || n > REFILL_AT) return; const H = G.H; if (G.fieldNpcs && G.fieldNpcs().some(q => Math.hypot(q.x - H.x, (q.y - H.y) * 1.3) < 200)) return;
+    this._rfT = G.t; this._refillN = 2 + (Math.random() < 0.5 ? 1 : 0); this.autoSpawn(); this._refillN = 0; },
   end() { G.ctx.restore(); if (this.trans) (G.inkVeil || G.veil)(1 - Math.abs(this.trans.t - 24) / 24); },   /* r3.355.0：換場改水墨暈染（220） */
   /* 出口方向提示箭頭（世界座標） */
   drawExits() {

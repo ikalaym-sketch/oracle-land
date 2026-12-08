@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
+ * Version : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
+ * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
  * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.509.1  (2026-12-06)　怪物走路／待機互換造成抖動：改每邏輯格判斷＋停 6 格才待機，不再跟推擠共用 _px
- * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -331,12 +331,21 @@ G.ONI_RATIO = 1.38;
       if (!near) continue;
       const n = d.nodes && d.nodes.center, b = n || [d.w / 2, d.h * 0.66], q = (SC.snap && (SC.snap(b[0] + (Math.random() - 0.5) * 160, b[1] + (Math.random() - 0.5) * 60, 'open', 260) || SC.snap(b[0], b[1], 'walk', 300))) || null; if (!q) return;
       if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 4 }); } catch (x) {} } e.x = q[0]; e.y = q[1]; e.kb = 0; if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 4 }); } catch (x) {} } return; } }
+  /* r3.564：野外有名字的 NPC（旅人、行商、任務要找的人；城鎮、安全區、動物、事件自己的人、跟隨者不算） */
+  G.fieldNpcs = function () { const d = SC.def, id = SC.id || ''; if (!d || d.safe || d.town || /^(hub_|T_)/.test(id)) return [];
+    return G.NPC.filter(n => n && n.name && !n.an && !(n.u && /^n_a_/.test(n.u)) && !n.prop && !n.k && !n._evc && !n.ally && !n.allyU && !n.hwAlly && !n.follow && !n.keep && !n.gone && n.x > -999); };
+  /* r3.564：NPC 保護區——2 秒內沒被打的怪走進 NPC 周圍 370 內，推回 400 外（67_cast 的 NPC 躲避半徑是 300／360，推到外面 NPC 才回得來；NPC 不會因為怪而一直躲起來、任務點得到） */
+  function npcGuard(e) { if ((G.t + (e.idx || 0) * 3) % 6 || e.boss || e.bb || e.ev || e.qid || e.ally || e.train || G.t - (e._lh || -1e9) < 120) return;
+    const H = G.H, L = G.fieldNpcs().filter(q => Math.hypot(H.x - q.x, (H.y - q.y) * 1.3) >= 400), dz =   /* 主角自己在 NPC 旁邊打（400 內）就不推，照原本規則 NPC 先躲 */ (x, y) => L.some(q => Math.hypot(x - q.x, (y - q.y) * 1.3) < 370); if (!L.length || !dz(e.x, e.y)) return;
+    const q = L.reduce((a, b) => Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(e.x - b.x, e.y - b.y) ? a : b), a0 = Math.atan2((e.y - q.y) * 1.3, e.x - q.x);
+    for (const R of [400, 480, 600]) for (let k = 0; k < 8; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4, nx = q.x + Math.cos(a) * R, ny = q.y + Math.sin(a) * R / 1.3;   /* 先往原方向推，不行再轉角度；要避開所有 NPC 的保護區 */
+      if (SC.walkable(nx, ny) && !dz(nx, ny)) { e.x = nx; e.y = ny; e.kb = 0; return; } } }
+  G.EGUARD = e => { if (e && e.st !== 'dead' && !(e.delay > 0) && e.hp > 0) { exitGuard(e); npcGuard(e); } };   /* r3.564：由 285_slots 最外層的 oniStep 每格呼叫（139 等會整個接管移動，基底不一定跑得到） */
   G.oniStep = function (e) {
     if (e.r0 && e.ratio > e.r0 * 1.35) e.ratio = e.r0 * 1.35;   /* r3.265.0：精英放大只算一次（各處精英化各乘 1.12～1.3，疊在同一隻上會越變越大）→ 上限＝原本體型 ×1.35 */
     if (e.delay > 0) { e.delay--; return; }
     e.t++; if (e.flash > 0) e.flash--;
     if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
-    if (e.st !== 'dead') exitGuard(e);
     if (e.st === 'dead') { if (e.dHold === undefined) { const r = eRec(e, 'death', 'fall'); e.dHold = r ? Math.min(60, A.dur(r) / TK) : 0; } e.alpha = Math.max(0, 1 - Math.max(0, e.t - e.dHold) / 30); return; }   /* r3.234.0：倒地停留改用 e.dHold（原本和攻擊命中停格共用 e.hold＝200，出過手的妖怪死後要等 3 秒多才淡出）；最多停 1 秒、淡出 0.5 秒 */
     if (e.st === 'hurt') { if (e.t > 20) { e.st = 'walk'; e.t = 0; } return;   /* r3.315.0：16 → 20 格，新圖受擊動作（後仰＋回正）整段播得完 */ }
     G.enemyDebStep && G.enemyDebStep(e);

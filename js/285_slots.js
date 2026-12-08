@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/285_slots.js
- * 版本    : r3.470.0  (2026-12-05)　新增：出手名額
+ * 版本    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
+ * 舊版    : r3.470.0  (2026-12-05)　新增：出手名額
  * 說明    : ・每個被打的對象同時只讓幾隻敵人出手（近戰、遠程分開算）：
  *             主角：近戰 3、遠程 2；建築、本陣：近戰 4、遠程 2；其他（夥伴、合戰士兵、英靈、守軍…）：近戰 2、遠程 1。
  *           ・敵人要先拿到名額才會起手（普攻、招式、放箭開槍）；拿到後保留 2 秒（涵蓋前搖到收招），再出手時續約。
@@ -38,6 +39,6 @@
     e._ang += e._av; const R = e._rr * k + (G.bodyX ? G.bodyX(e) * 1.6 : 0) * (1 + 0.15 * (4 - di()) / 4), px = T.x + Math.cos(e._ang) * R, py = T.y + Math.sin(e._ang) * R * 0.45, mx = px - e.x, my = py - e.y, d = Math.hypot(mx, my);
     if (d < 4) { e.mv = 0; return; } const sp = (d > k * 0.8 ? 1.25 : e.sm ? 1.0 : 0.85) * Math.min(1, d / 20); if (G.tryMove) G.tryMove(e, mx / d * sp, my / d * sp * 0.6); e.face = Math.sign(-dx) || e.face; }
   (function hk() { if (!G.oniStep || !G.tryMove) return setTimeout(hk, 60); const o0 = G.oniStep;
-    G.oniStep = function (e) { if (e && e._wt > G.t && e.st === 'walk' && !e.kz && !e._rg && !e.boss && !e.bb && !(e.delay > 0) && !(e.stun > 0) && !e.kb && e.hp > 0) return circle(e); return o0.apply(this, arguments); }; })();
+    G.oniStep = function (e) { const r = (e && e._wt > G.t && e.st === 'walk' && !e.kz && !e._rg && !e.boss && !e.bb && !(e.delay > 0) && !(e.stun > 0) && !e.kb && e.hp > 0) ? circle(e) : o0.apply(this, arguments); if (G.EGUARD && e && !e.kz && !e._rg) G.EGUARD(e); return r; }; })();   /* r3.564：出口、NPC 保護區（03 的 G.EGUARD） */
   G.SLOT = { ok, free, CAP, HCAP, count: t => { const s = M.get(keyOf(t)); return s ? [s.m.size, s.r.size] : [0, 0]; } };
 })();
