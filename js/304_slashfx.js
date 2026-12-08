@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.570.0  (2026-12-09)　開放 addIm／hasIm：敵人特效零件（a/p/ep）由 205 載入後登記進來共用繪製
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
@@ -635,7 +636,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); if (fl) ctx.scale(-1, 1);
       for (const [col, mode, al, sc] of L) { const t = tint(im, img, col); ctx.globalCompositeOperation = mode; ctx.globalAlpha = al * a; ctx.drawImage(t, -w * sc / 2, -h * sc / 2, w * sc, h * sc); }
       ctx.restore(); }
-    G.SLASHFX = { gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    G.SLASHFX = { gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

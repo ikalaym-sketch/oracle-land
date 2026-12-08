@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.569.0  (2026-12-09)　法術系特效改「零件組合」（同野太刀地上火：單張零件上色、加亮混合、陸續冒出）：火、冥、毒、水、冰、風、聖光共 27 招；雷先用舊圖
+ * 版本    : r3.570.0  (2026-12-09)　接上 Gemini 特效圖（a/p/ep 207 格）：物理招式＝單格圖＋程式動畫＋粒子（42 招）、雷電落雷、魂火、咒印、毒池、治療光柱；特效大小改用實際命中半徑；一般／菁英／頭目特效倍率 ELFX.TIER
+ * 舊版    : r3.569.0  (2026-12-09)　法術系特效改「零件組合」（同野太刀地上火：單張零件上色、加亮混合、陸續冒出）：火、冥、毒、水、冰、風、聖光共 27 招；雷先用舊圖
  * 舊版    : r3.509.3  (2026-12-06)　骨堆重組：計時改用自己的欄位（被 210 狂暴歸零）、沒開始播 1.5 秒就直接重組
  * 舊版    : r3.509.2  (2026-12-06)　骷髏骨堆重組：被打斷或沒動作時不再卡在打不死
  * 舊版    : r3.383.0  (2026-12-01)　外傳對馬・壹岐篇第一批：元軍怨靈兵三種（盾槍陣／三人齊射／震天雷）、宗助國與平景隆亡魂、第1～5場與第8～10場；修正骷髏兵骨堆重組丟錯
@@ -86,76 +87,149 @@
   const ELFX = (function () {
     const PAL = { fire: ['#ff5a18', '#fff0c8', '#3a2418'], ghost: ['#35b4ff', '#e4f8ff', '#14303e'], curse: ['#a24bff', '#f3dcff', '#24143a'], poison: ['#62d23c', '#ecffcc', '#22361a'],
       thunder: ['#9a68ff', '#f6eeff', '#262040'], water: ['#3f9be0', '#e2f5ff', '#1b384a'], ice: ['#8fd8ff', '#ffffff', '#2a4454'], holy: ['#ffd468', '#fffbe6', '#46381a'], wind: ['#a8e6c4', '#ffffff', '#36463c'],
-      blood: ['#ff2f3c', '#ffd8d8', '#3a0c10'] };
+      blood: ['#ff2f3c', '#ffd8d8', '#3a0c10'], steel: ['#c9d3e4', '#ffffff', '#1a1a22'], claw: ['#ff6a4a', '#fff1e6', '#2a0e0a'], earth: ['#d2b48a', '#fff4dc', '#3a2a18'], dark: ['#7a58c8', '#e8dcff', '#120c1e'] };
+    /* 招式名 → 組法。stamp＝單格圖（im 依序播，dt 格距）；g＝貼地；fx＝往前偏移（命中半徑倍數）；w＝寬度（命中半徑倍數）；pt＝附加粒子 */
     const R = {
+      /* 物理（單格圖＋程式動畫＋現有粒子） */
+      club_sweep: { k: 'stamp', p: 'steel', im: ['SL2'], w: 2.4, fx: 0.6, pt: 'dust' }, cross_cut: { k: 'stamp', p: 'steel', im: ['SL3', 'SL9'], w: 2, fx: 0.6, dt: 5 },
+      blade_dance: { k: 'stamp', p: 'blood', im: ['SL5', 'SL3', 'SL5'], w: 2.2, dt: 7 }, nail_cut: { k: 'stamp', p: 'claw', im: ['CL5'], w: 2, fx: 0.6 },
+      kick_impact: { k: 'stamp', p: 'earth', im: ['IM1'], w: 2, fx: 0.5, g: 1, pt: 'dust' }, shoulder_impact: { k: 'stamp', p: 'steel', im: ['TH4'], w: 2, fx: 0.6, pt: 'dust' },
+      bone_crush: { k: 'stamp', p: 'steel', im: ['DV4', 'IM5'], w: 2.2, fx: 0.6, dt: 4, pt: 'chips' }, cart_crash: { k: 'stamp', p: 'earth', im: ['IM1', 'IM7'], w: 2.2, fx: 0.5, g: 1, dt: 4, pt: 'dust' },
+      stomp: { k: 'stamp', p: 'earth', im: ['IM2', 'IM3', 'IM4', 'IM5'], w: 2.2, g: 1, sy: 0.6, dt: 5, pt: 'dust' }, stomp_wave: { k: 'stamp', p: 'earth', im: ['IM2', 'IM3', 'IM4'], w: 2.4, g: 1, sy: 0.6, dt: 5, pt: 'dust' },
+      wall_impact: { k: 'stamp', p: 'earth', im: ['IM7', 'IM5'], w: 2.4, g: 1, dt: 3, pt: 'dust' }, press_dust: { k: 'stamp', p: 'earth', im: ['DV5', 'IM7'], w: 2.2, g: 1, dt: 3, pt: 'dust' },
+      drop_dust: { k: 'stamp', p: 'earth', im: ['IM7'], w: 2.2, g: 1, pt: 'dust' }, tail_dust: { k: 'stamp', p: 'earth', im: ['TH9'], w: 2.4, g: 1, pt: 'dust' },
+      rush_dust: { k: 'stamp', p: 'earth', im: ['TH3'], w: 2, g: 1, fx: -0.4 }, charge: { k: 'stamp', p: 'steel', im: ['TH3'], w: 2.4, g: 1, fx: -0.4 },
+      shield_contact: { k: 'stamp', p: 'steel', im: ['TH8'], w: 1.4, fx: 0.6 }, shield_rush: { k: 'stamp', p: 'steel', im: ['CN7'], w: 1.8, fx: 0.4 },
+      cloth_bind: { k: 'stamp', p: 'steel', im: ['BD3'], w: 2.4, fx: 0.7 }, hair_snare: { k: 'stamp', p: 'dark', im: ['BD4'], w: 1.8, g: 1, lift: 0.4 }, coil_pressure: { k: 'stamp', p: 'dark', im: ['BD6'], w: 1.6 },
+      bamboo_spikes: { k: 'stamp', p: 'earth', im: ['EA3'], w: 1.8, g: 1, lift: 0.5, pt: 'leaf' }, burrow_dust: { k: 'stamp', p: 'earth', im: ['EA7'], w: 2, g: 1, pt: 'dust' }, mandible_soil: { k: 'stamp', p: 'earth', im: ['EA7', 'CL6'], w: 2, g: 1, dt: 5, pt: 'dust' },
+      sand_throw: { k: 'stamp', p: 'earth', im: ['P4_6'], w: 2.4, fx: 0.7 }, sand_blind: { k: 'stamp', p: 'earth', im: ['EA5'], w: 2.4, fx: 0.7 },
+      stone_skin: { k: 'stamp', p: 'earth', im: ['EA8'], w: 1.4 }, stone_crack: { k: 'stamp', p: 'earth', im: ['EX9'], w: 1.6, pt: 'chips' }, hide_harden: { k: 'stamp', p: 'steel', im: ['CN3'], w: 1.3 },
+      howl: { k: 'stamp', p: 'steel', im: ['MA5'], w: 1.3, sy: 0.7, a: 0.6 }, bear_roar: { k: 'stamp', p: 'steel', im: ['MA5'], w: 1.3, sy: 0.7, a: 0.6 },
+      gaze: { k: 'stamp', p: 'earth', im: ['WM2'], w: 2.6, fx: 0.9 }, petrify: { k: 'stamp', p: 'earth', im: ['WM2'], w: 2.6, fx: 0.9 }, cyclops_gaze: { k: 'stamp', p: 'holy', im: ['IL5'], w: 2.4, fx: 0.9 },
+      hundred_gaze: { k: 'stamp', p: 'curse', im: ['MA7'], w: 2.4 }, inward_vortex: { k: 'stamp', p: 'dark', im: ['DV1', 'DV6'], w: 2, fx: 0.6, dt: 14, spin: -0.01 },
+      drain: { k: 'stamp', p: 'blood', im: ['DV2'], w: 2, fx: 0.6 }, hair_drain: { k: 'stamp', p: 'blood', im: ['DV2'], w: 2, fx: 0.6 }, dream_drain: { k: 'stamp', p: 'curse', im: ['DV3'], w: 2, fx: 0.6 },
+      chaos_swap: { k: 'stamp', p: 'curse', im: ['MA9'], w: 1.6 }, reveal: { k: 'stamp', p: 'ghost', im: ['IL1'], w: 1.6 }, leaf_smoke: { k: 'stamp', p: 'earth', im: ['IL2'], w: 1.6, pt: 'leaf' },
+      fox_split: { k: 'stamp', p: 'ghost', im: ['IL1'], w: 1.8 }, bat_swarm: { k: 'stamp', p: 'dark', im: ['IL8'], w: 2.2 }, rat_call: { k: 'stamp', p: 'curse', im: ['MA3'], w: 2, g: 1, sy: 0.6 },
+      weight: { k: 'stamp', p: 'earth', im: ['DV5'], w: 1.8, g: 1, pt: 'dust' }, eruption: { k: 'stamp', p: 'fire', im: ['EX7', 'EX8'], w: 1.8, g: 1, lift: 0.4, dt: 10, pt: 'ember' },
+      blast: { k: 'stamp', p: 'fire', im: ['EX2', 'EX3', 'EX4'], w: 1.8, dt: 5, pt: 'ember' }, landing_splash: { k: 'stamp', p: 'water', im: ['P3_4'], w: 2, g: 1, lift: 0.3, pt: 'drop' },
+      dark_wave: { k: 'stamp', p: 'water', im: ['P3_6'], w: 2.4, fx: 0.8, g: 1, lift: 0.4, pt: 'drop' }, gel: { k: 'stamp', p: 'poison', im: ['WA9'], w: 1.6, g: 1, lift: 0.2 },
+      wing_gust: { k: 'stamp', p: 'wind', im: ['WI4'], w: 2.4, fx: 0.6, pt: 'leaf' }, lightning_dash: { k: 'stamp', p: 'thunder', im: ['TD5'], w: 2.6, fx: -0.3 },
+      /* 法術（零件陸續冒出） */
       fire_burst: { k: 'nova', p: 'fire', r: 1.0 }, grudge_fire: { k: 'nova', p: 'curse', r: 0.9, fl: 1 }, fire_wave: { k: 'field', p: 'fire', r: 1.1 }, wheel_trail: { k: 'field', p: 'fire', r: 0.45, life: 150 },
-      firebreath: { k: 'breath', p: 'fire', r: 2.2 }, heat_wave: { k: 'breath', p: 'fire', r: 2.0, thin: 1 }, drought: { k: 'pool', p: 'fire', r: 1.4 }, lantern_fire: { k: 'breath', p: 'ghost', r: 1.8, fl: 1 },
+      firebreath: { k: 'breath', p: 'fire', r: 2.2 }, heat_wave: { k: 'breath', p: 'fire', r: 2.0, thin: 1 }, drought: { k: 'pool', p: 'fire', r: 1.4 }, lantern_fire: { k: 'breath', p: 'ghost', r: 1.8, soul: 1 },
       fear_cry: { k: 'cry', p: 'ghost', r: 1.4 }, wail: { k: 'cry', p: 'ghost', r: 1.8 }, silence_cry: { k: 'cry', p: 'curse', r: 1.4 }, shriek: { k: 'cry', p: 'poison', r: 1.3 },
       possession: { k: 'sigil', p: 'curse', r: 0.7 }, reverse_curse: { k: 'sigil', p: 'curse', r: 0.8 },
       poison_pool: { k: 'pool', p: 'poison', r: 0.9 }, rot_mist: { k: 'breath', p: 'poison', r: 1.8, mist: 1 }, toad_venom: { k: 'breath', p: 'poison', r: 1.8, mist: 1 }, ox_poison: { k: 'breath', p: 'poison', r: 2.0, mist: 1 },
-      /* 雷（thunder_call／lightning_strike／thunderbolt）：現有零件做不出閃電，等 Gemini 零件圖，先用舊圖 */
+      thunder_call: { k: 'strike', p: 'thunder', r: 0.7 }, lightning_strike: { k: 'strike', p: 'thunder', r: 0.6 }, thunderbolt: { k: 'strike', p: 'thunder', r: 0.8 }, stormcloud: { k: 'cloud', p: 'thunder', r: 1.0 },
       water_jet: { k: 'breath', p: 'water', r: 2.0, drops: 1 }, waterspout: { k: 'spout', p: 'water', r: 0.8 }, frost_breath: { k: 'breath', p: 'ice', r: 2.0, snow: 1 }, ice_spires: { k: 'pool', p: 'ice', r: 1.1, shard: 1 },
-      shrine_heal: { k: 'heal', p: 'holy', r: 1.2 }, protective_ward: { k: 'heal', p: 'holy', r: 1.0 }, regrowth: { k: 'heal', p: 'poison', r: 0.7 },
-      whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 } };
+      shrine_heal: { k: 'heal', p: 'holy', r: 1.2 }, protective_ward: { k: 'heal', p: 'holy', r: 1.0, dome: 1 }, regrowth: { k: 'heal', p: 'poison', r: 0.7 },
+      whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
+    /* 體型級距（只放大特效，不改判定）：一般／菁英／頭目 */
+    const TIER = { n: 1, e: 1.15, b: 1.4 }, tierOf = e => e.boss ? 'b' : e.elite ? 'e' : 'n';
     const SF = () => G.SLASHFX, KF = () => G.KF, rnd2 = rnd, TAU = Math.PI * 2;
-    const ok = () => { const F = SF(); return F && F.ready && F.ready() && F.RS && KF() && KF().add; };
+    const ok = () => { const F = SF(); return F && F.ready && F.ready() && F.RS && F.addIm && KF() && KF().add; };
     const busy = () => { const n = SF().n; return n.imp + n.pt; }, CAP = 260;
+    /* 零件圖：a/p/ep/*.webp，用到才載入（開機 4 秒後先載表上有的） */
+    const EP = {}; function ep(n) { if (EP[n] === 2) return true; if (EP[n]) return false; EP[n] = 1; const im = new Image(); im.onload = () => { const F = SF(); if (F && F.addIm) { F.addIm('ep_' + n, im); EP[n] = 2; } else EP[n] = 0; }; im.onerror = () => { EP[n] = 3; }; im.src = 'a/p/ep/' + n + '.webp'; return false; }
+    const PRE = ['P1_1', 'P1_2', 'P1_3', 'P1_5', 'P1_6', 'P1_9', 'P2_1', 'P2_3', 'P2_4', 'P2_5', 'P2_7', 'P3_1', 'P3_2', 'P3_3', 'P3_9', 'P4_3', 'P4_7', 'P4_8', 'P4_9', 'MA1', 'MA2', 'WA4', 'WI2', 'IC3', 'IC7'];
+    setTimeout(function pre() { if (!SF() || !SF().addIm) return setTimeout(pre, 500); const s = new Set(PRE); for (const k in R) if (R[k].im) R[k].im.forEach(n => s.add(n)); for (const n of s) ep(n); }, 4000);
     const sc = (img, px, y) => px / Math.max(1, SF().imW(img) * SF().uAt(y));
     function rs(img, x, y, px, o) { if (busy() > CAP + 80) return; SF().RS(img, x, y, Object.assign({ s: sc(img, px, y), ink: 0 }, o)); }
+    function part(n, x, y, px, o) { if (!ep(n)) return false; rs('ep_' + n, x, y, px, o); return true; }
+    const hOf = (n, px) => SF().imH('ep_' + n) / Math.max(1, SF().imW('ep_' + n)) * px;
+    function later(n, fn) { if (n <= 0) return fn(); let done = 0; KF().add(n + 2, 'o', (ctx, u) => { if (!done && u >= n) { done = 1; fn(); } }); }
     /* 零件 */
     function flame(x, y, w, P, life, t0, ink) { const h = SF().imH('nd_flame') * sc('nd_flame', w, y) * SF().uAt(y), fl = Math.random() < 0.5; life = life || rnd2(420, 620);
       rs('nd_flame', x, y - h * 0.42, w, { life, t: t0 || 0, col: P[0], mode: 'lighter', a: 0.95, ink: ink === undefined ? 0.2 : ink, rise: 10, grow: 0.15, fl, fi: 0.15 });
       rs('nd_flame', x, y - h * 0.3, w * 0.62, { life: life * 0.8, t: (t0 || 0) - 40, col: P[1], mode: 'lighter', a: 0.85, rise: 14, grow: 0.1, fl: !fl, fi: 0.2 }); }
     function wisp(x, y, w, P, life, rise) { rs('nd_wisp', x, y - w * 0.4, w, { life: life || rnd2(420, 620), col: P[0], mode: 'lighter', a: 0.85, rise: rise === undefined ? 26 : rise, grow: 0.3, fl: Math.random() < 0.5, fi: 0.2 }); }
+    /* 魂火：P2-1，沒載到用 wisp */
+    function soul(x, y, w, P, life, rise) { const h = hOf('P2_1', w); if (!part('P2_1', x, y - h * 0.45, w, { life: life || rnd2(450, 650), col: P[0], mode: 'lighter', a: 0.95, rise: rise === undefined ? 30 : rise, grow: 0.12, fl: Math.random() < 0.5, fi: 0.18 })) return wisp(x, y, w, P, life, rise);
+      part('P2_1', x, y - h * 0.38, w * 0.55, { life: (life || 520) * 0.8, t: -30, col: P[1], mode: 'lighter', a: 0.8, rise: (rise === undefined ? 30 : rise) + 6, fi: 0.2 }); }
     function smoke(x, y, k, s, P) { rs('nd_smoke', x, y - 0.5 * k * s, 1.6 * k * s, { life: 1000, t: -100, col: P[2], mode: 'source-over', a: 0.38, rise: 30, grow: 0.45, fl: Math.random() < 0.5, fi: 0.25 }); }
-    function mist(x, y, k, s, P) { rs(Math.random() < 0.5 ? 'tp_A2' : 'tp_E1', x, y - 0.35 * k * s, 1.3 * k * s, { life: rnd2(700, 1000), col: P[0], mode: 'lighter', a: 0.32, rise: 14, grow: 0.5, fl: Math.random() < 0.5, fi: 0.3 }); }
+    function mist(x, y, k, s, P) { if (part('P3_9', x, y - 0.35 * k * s, 1.2 * k * s, { life: rnd2(700, 1000), col: P[0], mode: 'lighter', a: 0.35, rise: 14, grow: 0.5, fl: Math.random() < 0.5, fi: 0.3 })) return;
+      rs(Math.random() < 0.5 ? 'tp_A2' : 'tp_E1', x, y - 0.35 * k * s, 1.3 * k * s, { life: rnd2(700, 1000), col: P[0], mode: 'lighter', a: 0.32, rise: 14, grow: 0.5, fl: Math.random() < 0.5, fi: 0.3 }); }
     function scorch(x, y, k, s, P, life, glow) { rs('nd_scorch', x, y - 0.05 * k, 1.8 * k * s, { sy: 0.45, life: life || 1600, col: glow ? P[0] : P[2], mode: glow ? 'lighter' : 'source-over', a: glow ? 0.6 : 0.5, fi: 0.08, fp: 3 }); }
     function ring(x, y, k, R, P, life, t0, img) { img = img || 'ym_E1'; rs(img, x, y, 2 * R * k * 0.55, { sy: 0.4, life: life || 420, t: t0 || 0, col: P[0], mode: 'lighter', a: 0.9, grow: 0.9, fi: 0.1, fp: 2 }); }
     function star(x, y, w, P, life) { rs('tp_B1', x, y, w, { life: life || 200, col: P[1], mode: 'lighter', a: 1, grow: 0.6, rot: rnd2(-0.3, 0.3), fi: 0.05 }); }
     function pt(key, x, y, k, n, o) { if (busy() > CAP) return; for (let j = 0; j < n; j++) { const a = -Math.PI / 2 + rnd2(-1.1, 1.1), v = rnd2(1.5, (o && o.sp) || 4) * k / 100; SF().sprP(key, x + rnd2(-0.3, 0.3) * k * ((o && o.rx) || 1), y - rnd2(0, 0.3) * k, Math.cos(a) * v, Math.sin(a) * v, Object.assign({ big: rnd2(0.7, 1.3) }, o && o.po)); } }
     const sparkKey = p => p === 'fire' ? 'fire_ember' : p === 'thunder' ? 'thunder_spark' : p === 'water' ? 'water_drop' : p === 'ice' ? 'ice_snow' : p === 'wind' ? 'wind_leaf' : null;
-    /* 隨時間冒零件：每 n0～n1 格叫一次 f(u)，T 格後停 */
+    const PTK = { dust: 'wind_dust', leaf: 'wind_leaf', ember: 'fire_ember', drop: 'water_drop', spark: 'thunder_spark' };
     function loop(T, n0, n1, f) { let nx = 0; KF().add(T + 2, 'g', (ctx, u) => { if (u >= nx && u < T - 8) { nx = u + rnd2(n0, n1); if (busy() < CAP) f(u); } }); }
     function inEl(x, y, R, k) { const a = rnd2(0, TAU), r = Math.sqrt(Math.random()) * R * k; return [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.35]; }
-    /* 組法 */
+    /* 組法（x,y：放的位置；gy：地面；k：身高像素×級距；R：命中半徑（身高）） */
     const KIND = {
-      field(e, c, P, x, y, k, life) { const R = c.r; scorch(x, y, k, Math.min(1.6, 0.5 + R * 0.5), P, (life + 40) * TK);
+      stamp(e, c, P, x, y, k, life, gy, R) { const f = e.face || 1, w = (c.w || 2) * R * k, px = x + (c.fx || 0) * f * R * k;
+        c.im.forEach((n, i) => later(i * (c.dt || 6), () => { const h = hOf(n, w), py = c.g ? gy - (c.lift || 0) * h : y, o = { f, life: c.life || 300, mode: 'lighter', fi: 0.06, fp: 2, sy: c.sy || 1, spin: c.spin || 0 };
+          const A = c.a || 1; part(n, px, py, w * 1.08, Object.assign({}, o, { col: P[0], a: 0.75 * A, grow: 0.28 })); part(n, px, py, w, Object.assign({}, o, { col: P[1], a: A, grow: 0.12, sx0: 0.75, sx1: 1.05 })); }));
+        if (c.pt === 'chips') { if (G.VX && G.VX.debris2) G.VX.debris2({ x: px, y: gy, n: 6, spd: 1.1, up: 1.4 }); }
+        else if (PTK[c.pt]) pt(PTK[c.pt], px, gy, k, c.pt === 'dust' ? 5 : 7, { sp: 5, rx: R }); },
+      field(e, c, P, x, y, k, life, gy, R) { scorch(x, y, k, Math.min(1.6, 0.5 + R * 0.5), P, (life + 40) * TK);
         loop(life, 5, 9, () => { const [px, py] = inEl(x, y, R * 0.85, k); flame(px, py, k * rnd2(0.45, 0.85) * Math.min(1.3, 0.6 + R * 0.35), P); if (Math.random() < 0.5) pt('fire_ember', px, py, k, 2, { sp: 3 }); });
         loop(life, 24, 30, () => smoke(x + rnd2(-0.5, 0.5) * R * k, y, k, 0.6 + R * 0.2, P)); },
-      nova(e, c, P, x, y, k) { const R = c.r, F = c.fl || P === PAL.fire; ring(x, y, k, R * 1.2, P, 420); star(x, y - 0.5 * k, 1.2 * k, P); scorch(x, y, k, R, P, 1400);
-        if (F) { flame(x, y, 1.4 * k * R, P, 560); flame(x + rnd2(-0.3, 0.3) * k, y + 0.05 * k, 1.0 * k * R, P, 480, -70); } rs('nd_spark', x, y - 0.6 * k, 1.3 * k * R, { life: 600, t: -60, col: P[1], mode: 'lighter', a: 1, rise: 26, grow: 0.4 });
-        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, px = x + Math.cos(a) * R * 0.8 * k, py = y + Math.sin(a) * R * 0.3 * k; F ? flame(px, py, k * rnd2(0.55, 0.9), P, rnd2(380, 560), -i * 18) : wisp(px, py, k * rnd2(0.6, 0.9), P, rnd2(450, 650), 30); }
+      nova(e, c, P, x, y, k, life, gy, R) { const F = !c.fl && P === PAL.fire; ring(x, y, k, R * 1.2, P, 420); star(x, y - 0.5 * k, 1.2 * k, P); scorch(x, y, k, R, P, 1400);
+        if (F) { flame(x, y, 1.4 * k * R, P, 560); flame(x + rnd2(-0.3, 0.3) * k, y + 0.05 * k, 1.0 * k * R, P, 480, -70); } else soul(x, y, 1.2 * k * R, P, 600, 20);
+        rs('nd_spark', x, y - 0.6 * k, 1.3 * k * R, { life: 600, t: -60, col: P[1], mode: 'lighter', a: 1, rise: 26, grow: 0.4 });
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, px = x + Math.cos(a) * R * 0.8 * k, py = y + Math.sin(a) * R * 0.3 * k; F ? flame(px, py, k * rnd2(0.55, 0.9), P, rnd2(380, 560), -i * 18) : soul(px, py, k * rnd2(0.4, 0.6), P, rnd2(450, 650), 30); }
         if (sparkKey(c.p)) pt(sparkKey(c.p), x, y, k, 8, { sp: 6, rx: R }); smoke(x, y, k, 0.8, P); },
-      breath(e, c, P, x, y, k, life, gy) { const f = e.face || 1, L = c.r; T0(Math.max(45, life), (u, T) => { for (let n = 0; n < 2; n++) { const q = Math.random(), d = (0.15 + q * 0.85) * L * k, px = x + f * d, py = y + rnd2(-0.12, 0.12) * k * (0.4 + q), w = k * (0.35 + q * (c.thin ? 0.4 : 0.75));
-          if (c.mist) { mist(px, gy, k, 0.4 + q * 0.6, P); if (Math.random() < 0.5) wisp(px, py + 0.3 * k, w * 0.7, P, 360, 8); }
-          else if (c.p === 'fire' || c.fl) flame(px, py + w * 0.35, w, P, rnd2(260, 380), 0, 0);
+      breath(e, c, P, x, y, k, life, gy, R) { const f = e.face || 1, L = R; loop(Math.max(45, life), 2, 4, () => { for (let n = 0; n < 2; n++) { const q = Math.random(), d = (0.15 + q * 0.85) * L * k, px = x + f * d, py = y + rnd2(-0.12, 0.12) * k * (0.4 + q), w = k * (0.35 + q * (c.thin ? 0.4 : 0.75));
+          if (c.mist) { mist(px, gy, k, 0.4 + q * 0.6, P); if (Math.random() < 0.4) part(Math.random() < 0.5 ? 'P3_1' : 'P3_2', px, py + 0.2 * k, w * 0.35, { life: 420, col: P[0], mode: 'lighter', a: 0.8, rise: 18, fi: 0.2 }); }
+          else if (c.soul) soul(px, py + w * 0.35, w * 0.7, P, rnd2(260, 380), 6);
+          else if (c.p === 'fire') flame(px, py + w * 0.35, w, P, rnd2(260, 380), 0, 0);
           else wisp(px, py + w * 0.3, w, P, rnd2(260, 380), 4);
           if (c.drops) SF().sprP('water_drop', px, py, f * rnd2(2, 5) * k / 100, rnd2(-2, 0) * k / 100, { big: rnd2(0.6, 1.1) });
-          if (c.snow) SF().sprP('ice_snow', px, py, f * rnd2(1, 3) * k / 100, rnd2(-1, 1) * k / 100, { big: rnd2(0.5, 1) }); } }, 2, 4); },
-      cry(e, c, P, x, y, k, life, gy) { for (let i = 0; i < 3; i++) rs('tp_A3', x, y, c.r * k * (0.7 + i * 0.25), { life: 460, t: -i * 110, col: i ? P[0] : P[1], mode: 'lighter', a: 0.85, grow: 1.2, sy: 0.9, fi: 0.08, fp: 2 });
-        for (let i = 0; i < 6; i++) { const a = rnd2(0, TAU); wisp(x + Math.cos(a) * 0.6 * k, y + Math.sin(a) * 0.3 * k + 0.3 * k, k * rnd2(0.3, 0.5), P, rnd2(500, 750), 40); } },
-      sigil(e, c, P, x, y, k, life) { ring(x, y, k, c.r, P, Math.max(600, life * TK), 0, 'ng_B2'); scorch(x, y, k, c.r * 0.9, P, Math.max(700, life * TK), 1);
-        loop(Math.max(40, life), 4, 7, () => { const [px, py] = inEl(x, y, c.r * 0.8, k); wisp(px, py, k * rnd2(0.4, 0.6), P, rnd2(450, 650), 40); }); },
-      pool(e, c, P, x, y, k, life) { const R = c.r, L = Math.max(60, life); scorch(x, y, k, R * 1.1, P, (L + 40) * TK, 1); scorch(x, y, k, R * 1.2, P, (L + 40) * TK);
-        if (c.shard) for (let i = 0; i < 8; i++) { const [px, py] = inEl(x, y, R, k); SF().sprP('ice_shard', px, py - 0.1 * k, rnd2(-1, 1) * k / 100, -rnd2(2, 5) * k / 100, { big: rnd2(1, 1.8), gy: py }); }
-        loop(L, 5, 9, () => { const [px, py] = inEl(x, y, R * 0.85, k); if (c.p === 'fire') flame(px, py, k * rnd2(0.3, 0.55), P); else if (c.p === 'ice') SF().sprP('ice_snow', px, py - 0.2 * k, 0, -0.5 * k / 100, { big: rnd2(0.5, 1) }); else wisp(px, py, k * rnd2(0.35, 0.55), P, rnd2(450, 650), 26); });
+          if (c.snow) SF().sprP('ice_snow', px, py, f * rnd2(1, 3) * k / 100, rnd2(-1, 1) * k / 100, { big: rnd2(0.5, 1) }); } });
+        if (c.drops) part('P3_5', x + f * 0.5 * L * k, y, L * k, { f, life: Math.max(300, life * TK), col: P[0], mode: 'lighter', a: 0.8, grow: 0.15, sx0: 0.4, sx1: 1, fi: 0.1, ax: 0.5 }); },
+      cry(e, c, P, x, y, k, life, gy, R) { const f = e.face || 1;
+        for (let i = 0; i < 3; i++) for (const d of [1, -1]) if (!part('P2_7', x + d * (0.3 + i * 0.25) * R * k, y, R * k * (0.35 + i * 0.12), { f: d, life: 480, t: -i * 110, col: i ? P[0] : P[1], mode: 'lighter', a: 0.9, grow: 0.6, fi: 0.08, fp: 2 }))
+          rs('tp_A3', x, y, R * k * (0.7 + i * 0.25), { life: 460, t: -i * 110, col: i ? P[0] : P[1], mode: 'lighter', a: 0.85, grow: 1.2, sy: 0.9, fi: 0.08, fp: 2 });
+        for (let i = 0; i < 6; i++) { const a = rnd2(0, TAU); soul(x + Math.cos(a) * 0.6 * k, y + Math.sin(a) * 0.3 * k + 0.3 * k, k * rnd2(0.25, 0.4), P, rnd2(500, 750), 40); } },
+      sigil(e, c, P, x, y, k, life, gy, R) { const L = Math.max(60, life), w = 2.2 * R * k;
+        if (!part('P2_4', x, y, w, { sy: 0.42, life: L * TK, col: P[0], mode: 'lighter', a: 0.95, spin: 0.002, grow: 0.08, fi: 0.12 })) ring(x, y, k, R, P, L * TK, 0, 'ng_B2');
+        part('P2_5', x, y - 0.9 * k, 0.7 * k, { life: L * TK, col: P[1], mode: 'lighter', a: 0.9, rise: 20, fi: 0.15 });
+        for (let i = 0; i < 3; i++) later(6 + i * 8, () => { const [px, py] = inEl(x, y, R * 0.6, k); part('P2_3', px, py - 0.35 * k, 0.7 * k, { life: 520, col: P[0], mode: 'lighter', a: 0.85, rise: 24, sx0: 0.6, sx1: 1, fi: 0.15 }); });
+        loop(L, 5, 9, () => { const [px, py] = inEl(x, y, R * 0.8, k); soul(px, py, k * rnd2(0.25, 0.4), P, rnd2(450, 650), 40); }); },
+      pool(e, c, P, x, y, k, life, gy, R) { const L = Math.max(60, life);
+        if (c.p === 'ice') { part('IC7', x, y, 2.3 * R * k, { sy: 0.5, life: (L + 40) * TK, col: P[0], mode: 'lighter', a: 0.8, fi: 0.08 }); if (c.shard) later(2, () => { const w = 2 * R * k; part('IC3', x, y - hOf('IC3', w) * 0.35, w, { life: 900, col: P[1], mode: 'lighter', a: 1, sx0: 0.85, sx1: 1, grow: 0.05, fi: 0.06 }); }); }
+        else if (!part('P3_3', x, y, 2.2 * R * k, { sy: 0.55, life: (L + 40) * TK, col: P[0], mode: 'lighter', a: 0.7, grow: 0.1, fi: 0.1 })) scorch(x, y, k, R * 1.1, P, (L + 40) * TK, 1);
+        scorch(x, y, k, R * 1.2, P, (L + 40) * TK);
+        loop(L, 5, 9, () => { const [px, py] = inEl(x, y, R * 0.85, k); if (c.p === 'fire') flame(px, py, k * rnd2(0.3, 0.55), P); else if (c.p === 'ice') SF().sprP('ice_snow', px, py - 0.2 * k, 0, -0.5 * k / 100, { big: rnd2(0.5, 1) });
+          else if (!part(Math.random() < 0.6 ? 'P3_1' : 'P3_2', px, py - 0.1 * k, k * rnd2(0.12, 0.25), { life: rnd2(450, 650), col: P[1], mode: 'lighter', a: 0.85, rise: 24, grow: 0.25, fi: 0.2 })) wisp(px, py, k * rnd2(0.35, 0.55), P, rnd2(450, 650), 26); });
         loop(L, 30, 40, () => mist(x + rnd2(-0.4, 0.4) * R * k, y, k, 0.5 + R * 0.3, P)); },
-      strike(e, c, P, x, y, k) { ring(x, y, k, c.r, P, 300); const bolt = (dl) => KF().add(dl + 1, 'o', (ctx, u) => { if (u !== dl) return; for (let j = 0; j < 4; j++) SF().sprP('thunder_bolt', x + rnd2(-0.12, 0.12) * k, y - (0.25 + j * 0.45) * k, 0, 0, { big: rnd2(2.6, 3.4), rot: Math.PI / 2 + rnd2(-0.25, 0.25), vr: 0, life: rnd2(300, 400) }); });
-        bolt(0); bolt(8); bolt(16); rs('fx_soft', x, y - 0.9 * k, 1.2 * k, { sy: 1.6, life: 380, col: P[0], mode: 'lighter', a: 0.5, fi: 0.03 }); star(x, y - 0.1 * k, 1.4 * k, P, 360); for (let i = 1; i <= 2; i++) KF().add(i * 9 + 1, 'g', (ctx, u) => { if (u === i * 9) star(x + rnd2(-0.2, 0.2) * k, y - 0.1 * k, 0.9 * k, P, 160); });
-        scorch(x, y, k, c.r * 1.2, P, 1200); for (let i = 0; i < 4; i++) SF().sprP('thunder_bolt', x + rnd2(-0.5, 0.5) * k, y - rnd2(0.1, 0.6) * k, 0, 0, { big: rnd2(0.8, 1.3) }); pt('thunder_spark', x, y, k, 10, { sp: 8, rx: c.r }); },
-      spout(e, c, P, x, y, k, life) { const L = Math.max(30, life); rs('ng_B3', x, y - 0.5 * k, 1.6 * c.r * k, { life: L * TK, col: P[0], mode: 'lighter', a: 0.75, spin: 0.012, sy: 0.6, grow: 0.3, fi: 0.15 });
-        loop(L, 4, 7, () => { const a = rnd2(0, TAU); SF().sprP(c.p === 'water' ? 'water_drop' : 'wind_leaf', x + Math.cos(a) * c.r * 0.6 * k, y - rnd2(0.1, 1) * k, -Math.sin(a) * 3 * k / 100, -rnd2(1, 3) * k / 100, { big: rnd2(0.6, 1.2) }); });
-        if (c.p === 'wind') loop(L, 10, 16, () => SF().sprP('wind_dust', x + rnd2(-0.5, 0.5) * c.r * k, y, rnd2(-1, 1) * k / 100, -0.5 * k / 100, {})); },
-      heal(e, c, P, x, y, k, life) { ring(x, y, k, c.r, P, 600); rs('ym_C2', x, y, 2 * c.r * k * 0.55, { sy: 0.4, life: Math.max(700, life * TK), col: P[1], mode: 'lighter', a: 0.5, fi: 0.2 });
-        loop(Math.max(50, life), 3, 6, () => { const [px, py] = inEl(x, y, c.r * 0.8, k); rs('nd_spark', px, py - 0.3 * k, k * rnd2(0.4, 0.6), { life: rnd2(550, 750), col: Math.random() < 0.5 ? P[0] : P[1], mode: 'lighter', a: 0.95, rise: 70, grow: 0.2, fi: 0.2 }); }); } };
-    function T0(T, f, n0, n1) { loop(T, n0, n1, u => f(u, T)); }
-    function go(e, name, x, y, o, life) { if (!ok()) return false; const c = R[name], P = PAL[c.p]; if (!c || !P) return false;
-      if (Math.abs(x - G.H.x) > 1400) return true;   /* 太遠：不畫（也不播舊圖） */
-      const p = o.at ? o.at() : [x, y]; if (!p) return true; const gy = o.g ? y : e.y, k = HH() * S(gy) * Math.max(0.8, Math.min(1.6, e.ratio || 1)), L = c.life || Math.max(30, life || 40);
-      const ground = c.k === 'field' || c.k === 'pool' || c.k === 'sigil' || c.k === 'strike' || c.k === 'heal' || c.k === 'spout' || c.k === 'nova' || c.k === 'cry';
-      try { KIND[c.k](e, c, P, p[0], c.k === 'cry' ? p[1] : ground ? gy : p[1], k, L, gy); } catch (er) { console.warn('ELFX', name, er); return false; }
+      strike(e, c, P, x, y, k, life, gy, R) { const H = 3.4 * k;
+        const bolt = (n, dx, a, lf) => { const w = H * SF().imW('ep_' + n) / Math.max(1, SF().imH('ep_' + n)); part(n, x + dx, y - H / 2, w, { life: lf, col: P[0], mode: 'lighter', a: a * 0.8, fi: 0.02, fp: 2, sy: 1, fl: Math.random() < 0.5 }); part(n, x + dx, y - H / 2, w * 0.7, { life: lf * 0.8, col: P[1], mode: 'lighter', a, fi: 0.02, fp: 2 }); };
+        if (!ep('P1_1')) return false;
+        ring(x, y, k, R, P, 300); bolt('P1_1', 0, 1, 260); rs('fx_soft', x, y - 0.9 * k, 1.2 * k, { sy: 1.6, life: 380, col: P[0], mode: 'lighter', a: 0.45, fi: 0.03 });
+        part('P1_3', x, y - 0.1 * k, 2.2 * R * k + 0.6 * k, { sy: 0.7, life: 360, col: P[1], mode: 'lighter', a: 1, grow: 0.3, fi: 0.04 });
+        later(4, () => bolt('P1_2', rnd2(-0.25, 0.25) * k, 0.9, 200)); later(9, () => bolt('P1_1', rnd2(-0.12, 0.12) * k, 0.8, 180));
+        part('P1_9', x, y, 2.4 * R * k, { sy: 0.5, life: 900, col: P[0], mode: 'lighter', a: 0.8, fi: 0.05, fp: 2 }); scorch(x, y, k, R * 1.2, P, 1200);
+        pt('thunder_spark', x, y, k, 10, { sp: 8, rx: R }); return true; },
+      cloud(e, c, P, x, y, k, life, gy, R) { const w = 2.4 * R * k; part('P1_6', x, y - 2.6 * k, w, { life: Math.max(900, life * TK), col: P[2] === '#262040' ? '#8a80b0' : P[0], mode: 'lighter', a: 0.7, grow: 0.15, fi: 0.15 });
+        loop(Math.max(40, life), 8, 14, () => part('P1_5', x + rnd2(-0.6, 0.6) * w * 0.5, y - 2.6 * k + rnd2(-0.2, 0.2) * k, 0.5 * k, { life: 200, col: P[1], mode: 'lighter', a: 1, fi: 0.05 })); },
+      spout(e, c, P, x, y, k, life, gy, R) { const L = Math.max(30, life), n = c.p === 'water' ? 'WA4' : 'WI2', w = 1.6 * R * k;
+        if (!part(n, x, y - hOf(n, w) * 0.45, w, { life: L * TK, col: P[0], mode: 'lighter', a: 0.85, grow: 0.15, sx0: 0.6, sx1: 1, fi: 0.15 })) rs('ng_B3', x, y - 0.5 * k, w, { life: L * TK, col: P[0], mode: 'lighter', a: 0.75, spin: 0.012, sy: 0.6, grow: 0.3, fi: 0.15 });
+        loop(L, 4, 7, () => { const a = rnd2(0, TAU); SF().sprP(c.p === 'water' ? 'water_drop' : 'wind_leaf', x + Math.cos(a) * R * 0.6 * k, y - rnd2(0.1, 1) * k, -Math.sin(a) * 3 * k / 100, -rnd2(1, 3) * k / 100, { big: rnd2(0.6, 1.2) }); });
+        if (c.p === 'wind') loop(L, 10, 16, () => SF().sprP('wind_dust', x + rnd2(-0.5, 0.5) * R * k, y, rnd2(-1, 1) * k / 100, -0.5 * k / 100, {})); },
+      heal(e, c, P, x, y, k, life, gy, R) { const L = Math.max(50, life); ring(x, y, k, R, P, 600);
+        if (c.dome) part('MA1', x, y - 0.55 * R * k, 2.1 * R * k, { life: Math.max(800, L * TK), col: P[0], mode: 'lighter', a: 0.55, grow: 0.06, sx0: 0.8, sx1: 1, fi: 0.15 });
+        else part('P4_7', x, y - 1.1 * k, Math.min(1.2, 0.6 * R) * k, { sy: 1.5, life: Math.max(700, L * TK), col: P[0], mode: 'lighter', a: 0.5, grow: 0.1, fi: 0.15 });
+        loop(L, 3, 6, () => { const [px, py] = inEl(x, y, R * 0.8, k); if (!part('P4_8', px, py - 0.3 * k, k * rnd2(0.18, 0.3), { life: rnd2(550, 750), col: Math.random() < 0.5 ? P[0] : P[1], mode: 'lighter', a: 0.95, rise: 70, fi: 0.2 }))
+          rs('nd_spark', px, py - 0.3 * k, k * rnd2(0.4, 0.6), { life: rnd2(550, 750), col: P[0], mode: 'lighter', a: 0.95, rise: 70, grow: 0.2, fi: 0.2 }); }); },
+      roots(e, c, P, x, y, k, life, gy, R) { scorch(x, y, k, R * 1.3, P, 1400); for (let i = 0; i < 7; i++) later(i * 3, () => { const a = i / 7 * TAU + rnd2(-0.3, 0.3), px = x + Math.cos(a) * R * 0.9 * k, py = y + Math.sin(a) * R * 0.35 * k, n = i % 2 ? 'P4_3' : 'EA1', w = k * rnd2(0.8, 1.15);   /* 樹根：用實色（不加亮），淺色地面才看得到 */
+          part(n, px, py - hOf(n, w) * 0.4, w, { life: 900, col: '#5a3d22', mode: 'source-over', a: 0.95, sx0: 0.4, sx1: 1, fi: 0.06, fp: 3, fl: Math.cos(a) < 0 }); part(n, px, py - hOf(n, w) * 0.4, w, { life: 700, col: '#8fd46a', mode: 'lighter', a: 0.35, sx0: 0.4, sx1: 1, fi: 0.06 }); });
+        pt('wind_leaf', x, y, k, 5, { sp: 4, rx: R }); } };
+    function go(e, name, x, y, o, life) { if (!ok()) return false; const c0 = R[name], P = PAL[c0.p]; if (!c0 || !P) return false;
+      if (c0.k === 'stamp' && !c0.im.every(n => ep(n))) return false;   /* 圖還沒到：這次先播舊圖 */
+      if (Math.abs(x - G.H.x) > 1400) return true;
+      const p = o.at ? o.at() : [x, y]; if (!p) return true; const cf = conf(e) || {}, m = e.mv || {};
+      const gy = o.g ? y : e.y, T = TIER[tierOf(e)] || 1, k = HH() * S(gy) * T, L = c0.life || Math.max(30, life || 40);
+      const Rr = c0.k === 'breath' ? (cf.L || c0.r) : (cf.r || c0.r || 0.8), c = c0;
+      const ground = /^(field|pool|sigil|strike|heal|spout|nova|roots|cloud)$/.test(c.k);
+      let X = p[0], Y = c.k === 'cry' || c.k === 'stamp' || c.k === 'breath' ? p[1] : ground ? gy : p[1];
+      if (c.k === 'stamp' && m.cx !== undefined && !o.g && c.fx === undefined) X = m.cx;
+      try { if (KIND[c.k](e, c, P, X, Y, k, L, gy, Rr) === false) return false; } catch (er) { console.warn('ELFX', name, er); return false; }
       return true; }
-    return { on: true, R, PAL, go, KIND }; })();
+    return { on: true, R, PAL, TIER, go, KIND, ep }; })();
   /* 事件：fx 放在施放者身上（caster）、腳下（caster_ground）、目標腳下（target_ground） */
   function evFx(e, ev, tx, ty) { if (ev.t !== 'fx') return; const u = unitOf(e); if (!u || !u.fx || !u.fx[ev.fx]) return;
     const sp = ev.sp || 'caster', r = u.fx[ev.fx];
