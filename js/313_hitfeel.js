@@ -1,7 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/313_hitfeel.js
- * 版本    : r3.538.0  (2026-12-08)　新增：打擊回饋補強（Gemini 管線規劃書第四節）
- * 說明    : 1. 插箭：和弓的箭射中後插在敵人身上 1.5 秒再淡出（每隻最多 3 支、全場 24 支）；敵人倒下就跟著淡掉。
+ * 版本    : r3.540.0  (2026-12-06)　取消插箭
+ * 舊版    : r3.538.0  (2026-12-08)　新增：打擊回饋補強（Gemini 管線規劃書第四節）
+ * 說明    : 1. 插箭：r3.540 取消（不再掛上）。
  *           2. 最後一擊：打倒精英／頭目時，背景壓暗一瞬、敵人身後炸開一團黑墨（慢動作沿用 214）。
  *           3. 格擋：架勢擋下時，在接觸點噴出金石火花、亮一下，上方蓋一個「擋」字印（放大落下再淡出）；
  *              取代原本左上提示「格擋反擊！」與敵人頭上的小字，鏡頭微推。
@@ -23,7 +24,7 @@
       ctx.save(); ctx.globalAlpha = a; ctx.translate(e.x + ox * kk / k, e.y - oz * kk / k - (e.lz || 0)); ctx.rotate((dir > 0 ? 0 : Math.PI) + tilt); try { G.VX.arrowShape(L * kk / k, kk * 0.025, '255,240,200', false); } catch (x) { } ctx.restore(); },
       life, 'o', { step: (o) => { if (!gone && !alive(e)) gone = o.t || 1; if (o.t >= o.life - 1) { NST = Math.max(0, NST - 1); e._stk = Math.max(0, (e._stk || 1) - 1); } } }); }
   (function hkI() { if (!G.VX || !G.VX.impact || !G.VX.arrowShape) return setTimeout(hkI, 80); const i0 = G.VX.impact;
-    G.VX.impact = function (e, lv, kind) { try { if (kind === 'arrow' && G.WPN.curId && G.WPN.curId() === 'yumi' && G.mode === 'play') stick(e); } catch (x) { } return i0.apply(this, arguments); }; })();
+    G.VX.impact = function (e, lv, kind) { /* r3.540：插箭取消（使用者：白箭插在身上不合理） */ return i0.apply(this, arguments); }; })();
   /* ---------- 2／4／5. 命中時：最後一擊、重甲鈍火花、奧義推近 ---------- */
   let INK = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 120); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { INK = im; }).catch(() => { }); })();
   function inkKill(e) { const x = e.x, y = e.y, k = K(y), rz = e.ratio || 1; if (G.VX.dim) G.VX.dim(14, 0.55);
