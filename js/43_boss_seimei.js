@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 43_boss_seimei.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -50,6 +51,17 @@
         if (m.t === S(0.58)) { v.kids = v.kids.filter(k => k.st !== 'dead'); for (let i = 0; i < Math.min(2, 4 - v.kids.length); i++) { const p = SC.snap(H.x + (i ? 1 : -1) * HH() * 2.2, H.y + (i ? 25 : -25), 'open', 200) || [e.x, e.y];
             fxs(e, 'gate_open', p[0], p[1] - HH() * 0.3, HH() * 1.8); const k = G.spawnOni(p[0], p[1], 34, Math.max(1, e.lv - 5), MINI[i % 2]); if (k) v.kids.push(k); } }
         if (m.t === S(0.8)) play(e, 'summon_command'); return m.t > S(1.3); } },
+    /* r3.587.0：一般大招「泰山府君祭」：主角四周五芒星 5 角依序亮起，其中一角熄滅（白圈）＝唯一安全處；2.2 秒後整片爆開。修羅以上：接著召喚式神 */
+    taizan: { go(e, m) { play(e, 'array_start'); B.kit.burstCue(e, '安倍晴明　泰山府君祭！'); m.cx = H.x; m.cy = H.y; m.R = HH() * 2.4; m.safe = Math.floor(Math.random() * 5);
+        m.P = []; for (let i = 0; i < 5; i++) { const a = -1.571 + i * 1.2566; m.P.push(SC.snap(m.cx + Math.cos(a) * m.R, m.cy + Math.sin(a) * m.R / 1.6, 'walk', 90) || [m.cx + Math.cos(a) * m.R, m.cy + Math.sin(a) * m.R / 1.6]); }
+        circle(m.cx, m.cy, m.R + HH() * 0.9, S(2.2), '160,100,255'); stp('P2_4', m.cx, m.cy, (m.R + HH() * 0.9) * 2, ['#a24bff', '#f3dcff', '#24143a'], { sy: 0.42, life: 2400, a: 0.55 }); },
+      step(e, m) { for (let i = 0; i < 5; i++) if (i !== m.safe && m.t === S(0.25 + 0.25 * i)) { circle(m.P[i][0], m.P[i][1], HH() * 0.85, S(2.2) - m.t, '200,120,255'); stp('P2_5', m.P[i][0], m.P[i][1] - HH() * 0.8, HH() * 0.9, ['#a24bff', '#f3dcff', '#24143a'], { life: 1600 }); }
+        if (m.t === S(1.5)) { const p = m.P[m.safe]; circle(p[0], p[1], HH() * 0.85, S(0.7), '255,255,255'); G.UI.toast('站到熄滅的那一角！'); play(e, 'array_sustain', true); }
+        if (m.t === S(2.2)) { const p = m.P[m.safe], inS = Math.hypot(H.x - p[0], (H.y - p[1]) * 1.6) < HH() * 0.85, inA = Math.hypot(H.x - m.cx, (H.y - m.cy) * 1.6) < m.R + HH() * 0.9;
+          SC.shake = 7; const EL = G.YSK && G.YSK.ELFX; for (let i = 0; i < 5; i++) if (i !== m.safe && EL && EL.KIND) EL.KIND.nova(null, {}, ['#a24bff', '#f3dcff', '#24143a'], m.P[i][0], m.P[i][1], HH() * SC.depth(m.P[i][1]), 40, m.P[i][1], 0.9);
+          if (inA && !inS) hit(e, 1.5); play(e, 'ritual_recover'); }
+        if (m.t === S(2.6)) { if (e.enc.diff >= 3) e.enc.v.wantSum = 1; else { B.kit.breach(e, 1.8); e.open = S(1.8); } }
+        return m.t > S(2.7); } },
     array: { go(e, m) { play(e, 'array_start'); G.UI.banner('星陣', '打碎靈石才能停止召喚！'); },
       step(e, m) { const v = e.enc.v; if (m.t === S(0.64)) { const p = SC.snap(e.x + sgn(H.x - e.x) * HH() * 1.4, e.y + 40, 'open', 200) || [e.x, e.y + 40];
           v.arr = { x: e.x, y: e.y, sx: p[0], sy: p[1], hp: 6, t: 0, next: S(2), gates: [-1, 1].map(s => SC.snap(e.x + s * HH() * 3, e.y - 20, 'open', 200) || [e.x + s * 100, e.y]), kids: [] }; fxs(e, 'array_birth', e.x, e.y, HH() * 4); }
@@ -57,6 +69,7 @@
     react: { go(e, m) { play(e, 'array_break_react'); e.open = S(2.5); }, step(e, m) { if (m.t === S(1.0)) play(e, 'ritual_recover'); return m.t > S(1.2); } }
   };
   function fanHit(x, y, ang, r, half) { const dx = H.x - x, dy = (H.y - y) * 1.6, d = Math.hypot(dx, dy); if (d > r) return false; let a = Math.atan2(dy, dx) - ang; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < half; }
+  const stp = (n, x, y, w, P, o) => B.stp && B.stp(n, x, y, w, P, o);
   function knock(e) { for (let i = 0; i < 6; i++) { const nx = H.x + sgn(H.x - e.x) * HH() * 0.12; if (SC.walkable(nx, H.y)) H.x = nx; } }
 
   function director(enc) {
@@ -82,6 +95,8 @@
     if (e.mv || e.st === 'hurt') return;
     if (e.open > 0) { if (!/react|recover|idle|stagger/.test(e.an)) play(e, 'idle', true); return; }
     if (enc.cd > 0) { enc.cd--; keep(e); return; }
+    if (v.wantSum) { v.wantSum = 0; begin(e, 'summon'); enc.cd = S(1.0); return; }
+    if (v.f === 2) { if (v.cd.taizan === undefined) v.cd.taizan = S(8); else if (!(v.cd.taizan > 0)) { v.cd.taizan = S(enc.diff >= 3 ? 24 : 28); begin(e, 'taizan'); enc.cd = S(1.0); return; } }   /* r3.587.0 */
     const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5); let k;
     if (v.f === 2 && !v.arr && !(v.cd.array > 0)) { k = 'array'; v.cd.array = S(4); }
     else { const L = d < HH() * 1.2 ? ['back', 'fan', 'fan'] : d < HH() * 3 ? ['fan', 'talisman', 'crane'] : ['talisman', 'talisman', 'crane'];
@@ -107,7 +122,9 @@
     if (v.arr && !v.arr.br && e.st !== 'dead') { ctx.save(); ctx.strokeStyle = `rgba(160,190,255,${0.5 + 0.3 * Math.sin(v.t * 0.3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(v.arr.sx, v.arr.sy - HH() * 0.5); ctx.lineTo(e.x, e.y - HH() * 0.7); ctx.stroke(); ctx.restore(); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('seimei', { fxK: { crane_impact: 1.4, fan_wave: 1.8, talisman_hit: 1.3 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
+  B.reg('seimei', { kit: { melee: e => ({ an: 'p' + e.enc.v.f + '_fan_sweep', off: 0.9, r: 1.4, n: 1, at0: 0.35, part: 'TH1', w: 1.6, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.7, kb: 1.1 }),
+      burst: { name: '安倍晴明　符咒連發！', seq: ['talisman', 'talisman', 'fan'] } },   /* r3.587.0：普攻（扇擊）／爆發 */
+    fxK: { crane_impact: 1.4, fan_wave: 1.8, talisman_hit: 1.3 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
     name: '安倍晴明', pid: 'seimei', sub: '大注連繩殿', unit: 'b_seimei', foes: MINI, hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_IZUMO_04'],
     actors: [{ id: N, name: '安倍晴明', pid: 'seimei', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { enc.v = { f: 1, cd: {}, shots: [], fans: [], cranes: [], kids: [], helpers: [], arr: null, bar: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },

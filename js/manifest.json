@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.586.0",
+   "ver": "r3.587.0",
    "purpose": ""
   },
   {
@@ -292,28 +292,28 @@
    "f": "41_boss_yoshitsune.js",
    "on": true,
    "area": "",
-   "ver": "r3.583.0",
+   "ver": "r3.587.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "42_boss_susanoo.js",
    "on": true,
    "area": "",
-   "ver": "r3.583.0",
+   "ver": "r3.587.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "43_boss_seimei.js",
    "on": true,
    "area": "",
-   "ver": "r3.583.0",
+   "ver": "r3.587.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {
    "f": "44_boss_ezo.js",
    "on": true,
    "area": "",
-   "ver": "r3.583.0",
+   "ver": "r3.587.0",
    "purpose": "主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。"
   },
   {

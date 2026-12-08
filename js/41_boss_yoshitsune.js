@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 41_boss_yoshitsune.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -23,8 +24,20 @@
   const play = (e, n, l) => play0(e, 'p' + e.enc.v.f + '_' + n, l);
   const toward = e => { e.face = sgn(H.x - e.x) || e.face; };
   const F = n => 'fx_yoshitsune_' + n;
+  const stp = (n, x, y, w, P, o) => B.stp && B.stp(n, x, y, w, P, o);
   function knock(e, px) { for (let i = 0; i < 6; i++) { const nx = H.x + sgn(H.x - e.x) * px / 6; if (SC.walkable(nx, H.y)) H.x = nx; } }
   const MV = {
+    /* r3.587.0：修羅大招「八艘飛」：連續 8 次跳斬，每次落點先亮（0.5 秒），落地小地裂；跳完破綻 2.5 秒 */
+    hasso: { go(e, m) { m.i = 0; m.s0 = 1; B.kit.burstCue(e, '源義經　八艘飛！'); e.inv = 0; },
+      step(e, m) { const k = m.t - m.s0, W = S(m.i ? 0.5 : 0.7); if (k < 1) return false;
+        if (k === 1) { const p = SC.snap(H.x + rnd(-0.4, 0.4) * HH(), H.y + rnd(-18, 18), 'walk', 120) || [H.x, H.y]; m.x0 = e.x; m.y0 = e.y; m.tx = p[0]; m.ty = p[1]; circle(m.tx, m.ty, HH() * 0.9, W, '255,230,160'); e.face = sgn(m.tx - e.x) || e.face; play(e, 'low_leap'); }
+        if (k <= W) { const q = k / W; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; e.lift = Math.sin(q * Math.PI) * HH() * 1.0; return false; }
+        if (k === W + 1) { e.lift = 0; stp('SL2', e.x, e.y - HH() * 0.5, HH() * 2.2, ['#e8d8a0', '#fffbe8', '#2a2410'], { f: e.face, rot: (m.i % 2 ? 0.6 : -0.6) * e.face, life: 260 }); if (B.crack) B.crack(e.x, e.y, 0.9); SC.shake = Math.max(SC.shake || 0, 3);
+          if (near(e.x, e.y, HH() * 0.9) && hit(e, m.i === 7 ? 1.3 : 0.75)) knock(e, HH() * (m.i === 7 ? 1.2 : 0.4)); }
+        if (k < W + S(0.12)) return false;
+        if (++m.i < 8) { m.s0 = m.t + 1; return false; }
+        if (!m.br) { m.br = m.t; play(e, 'recover'); B.kit.breach(e, 2.5); e.open = S(2.5); } return m.t > m.br + S(0.3); },
+      stop(e) { e.lift = 0; } },
     iai: { go(e, m) { toward(e); play(e, 'guard'); const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.dx = dx / d; m.dy = dy / d; m.x0 = e.x; m.y0 = e.y;
         m.end = dashEnd(e.x, e.y, m.dx, m.dy * 0.7, HH() * 3.4); m.L = [e.x, e.y, e.x + m.dx * HH() * 4, e.y + m.dy * HH() * 4 * 0.7]; lane(...m.L, HH() * 0.9, S(0.6)); },
       step(e, m) { if (m.t === S(0.6) - S(0.28)) play(e, 'iai');
@@ -99,6 +112,7 @@
     if (e.open > 0) { if (!/stagger|idle|break/.test(e.an)) play(e, 'idle', true); return; }
     if (enc.cd > 0) { enc.cd--; keep(e); return; }
     if (v.f === 2 && !v.qiOn && e.hp < e.hpMax * 0.85 && !(v.cd.pray > 0)) { v.cd.pray = S(30); prayer(e, S(60)); return; }
+    if (v.f === 2 && enc.diff >= 3) { if (v.cd.hasso === undefined) v.cd.hasso = S(8); else if (!(v.cd.hasso > 0)) { v.cd.hasso = S(28); begin(e, 'hasso'); enc.cd = S(1.0); return; } }   /* r3.587.0 */
     const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), nr = d < HH() * 2.0;
     const L = d < HH() * 0.9 ? ['back', 'sheath', 'combo'] : nr ? ['combo', 'combo', 'sheath', 'iai'] : ['iai', 'iai', 'leap'];
     const k = L[Math.floor(Math.random() * L.length)]; begin(e, k); enc.cd = S(v.f === 1 ? rnd(0.8, 1.3) : v.rets.length ? rnd(1.2, 1.8) : rnd(0.6, 1.0));
@@ -124,7 +138,9 @@
       const w = 60, y = e.y - HH() * e.size * 1.25; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 6); ctx.fillStyle = '#8fd6ff'; ctx.fillRect(e.x - w / 2, y, w * v.qi / v.qiMax, 4); G.txt('護體氣', e.x, y - 6, 10, '#bfe8ff', 'center'); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('yoshitsune', { fxK: { yoshitsune_iai_slash: 1.6, yoshitsune_sheath_flash: 1.5, yoshitsune_combo_streaks: 1.4 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
+  B.reg('yoshitsune', { kit: { melee: e => ({ an: 'p' + e.enc.v.f + '_diagonal_combo', off: 1.0, r: 1.4, n: 2, part: 'SL2', w: 2.0, P: ['#e8d8a0', '#fffbe8', '#2a2410'], m: 0.8 }), close: e => ({ an: 'p' + e.enc.v.f + '_run', at: 0.2, max: 4.2, v: 30 }),
+      burst: { name: '源義經　疾風三閃！', seq: ['iai', 'iai', 'combo'] } },   /* r3.587.0：普攻／近身／爆發 */
+    fxK: { yoshitsune_iai_slash: 1.6, yoshitsune_sheath_flash: 1.5, yoshitsune_combo_streaks: 1.4 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
     name: '源義經', pid: 'yoshitsune', sub: '山頂鳥居', unit: 'b_yoshitsune', extra: ['b_mb_benkei', 'b_mb_ise', 'b_mb_kamei', 'b_mb_kaison'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['D_FUJI_04'],
     actors: [{ id: N, name: '源義經', pid: 'yoshitsune', size: 1.15, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.ret) { if (e.st === 'hurt') e.st = 'walk'; return true; } return false; },

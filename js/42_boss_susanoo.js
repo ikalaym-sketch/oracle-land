@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 42_boss_susanoo.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -21,6 +22,7 @@
   const play = (e, n, l) => play0(e, 'p' + e.enc.v.f + '_' + n, l);
   const toward = e => { e.face = sgn(H.x - e.x) || e.face; };
   const sp = e => e.enc.v.f === 2 ? 0.8 : 1;   // 二階加快
+  const stp = (n, x, y, w, P, o) => B.stp && B.stp(n, x, y, w, P, o);
   function knock(e, px) { for (let i = 0; i < 6; i++) { const nx = H.x + sgn(H.x - e.x) * px / 6; if (SC.walkable(nx, H.y)) H.x = nx; } }
   const fxs = (e, n, x, y, w) => fx(e, 'fx_' + n, x, y, { s: w / 240 });
   /* 前方弧通用：clip 片段、判定時間、範圍、倍率、特效 */
@@ -53,6 +55,17 @@
       step(e, m) { for (let i = 0; i < 3; i++) { const t0 = S(0.3 + i * 0.5); if (m.t === t0) { m.p[i] = [H.x, H.y]; circle(H.x, H.y, HH() * 0.9, S(0.7), '200,200,255'); fxs(e, 'lightning_warning', H.x, H.y - HH() * 0.3, HH() * 1.8); }
           if (m.t === t0 + S(0.7)) { const [x, y] = m.p[i]; fxs(e, 'lightning_bolt', x, y - HH() * 0.9, HH() * 2.4); fxs(e, 'lightning_hit', x, y, HH() * 1.6); if (near(x, y, HH() * 0.9)) hit(e, 1.0); } }
         return m.t > S(0.3 + 1.0) + S(0.9); } },
+    /* r3.587.0：一般大招「八雲斬」：扇開三道龍捲＋劍氣；修羅以上追加「天叢雲・神威」：全場橫斬（跳起或閃避） */
+    yakumo: { go(e, m) { toward(e); play(e, 'tornado_cast'); B.kit.burstCue(e, '素戔嗚尊　八雲斬！'); const a0 = Math.atan2(H.y - e.y, H.x - e.x);
+        m.Ls = [-0.45, 0, 0.45].map(o => { const a = a0 + o; return [e.x + Math.cos(a) * HH(), e.y + Math.sin(a) * HH() * 0.6, e.x + Math.cos(a) * HH() * 7.5, e.y + Math.sin(a) * HH() * 7.5 * 0.6]; });
+        for (const L of m.Ls) lane(...L, HH() * 1.1, S(1.0), '150,230,210'); m.kamui = e.enc.diff >= 3; },
+      step(e, m) { const v = e.enc.v;
+        if (m.t === S(0.7)) play(e, 'wave_release');
+        if (m.t === S(1.0)) { for (const L of m.Ls) { v.torn.push({ L, t: 0, life: S(2.0), cd: 0 }); v.waves.push({ x: e.x, y: e.y, a: Math.atan2((L[3] - L[1]) / 0.6, L[2] - L[0]), r: HH() * 0.8, t: 0, life: S(0.9), hit: 0 }); } SC.shake = 5; }
+        if (m.kamui && m.t === S(1.7)) { const W = SC.def.w; m.ky = H.y; m.kx0 = Math.max(30, H.x - HH() * 9); m.kx1 = Math.min(W - 30, H.x + HH() * 9); lane(m.kx0, m.ky, m.kx1, m.ky, HH() * 0.7, S(1.1), '255,240,200'); play(e, 'wave_charge'); G.UI.toast('天叢雲・神威——跳起或閃避！'); }
+        if (m.kamui && m.t === S(2.8)) { play(e, 'wave_release'); for (let i = 0; i <= 6; i++) stp('SL2', m.kx0 + (m.kx1 - m.kx0) * i / 6, m.ky - HH() * 0.4, HH() * 2.6, ['#f0e6b8', '#fffdf0', '#2a2410'], { f: 1, life: 300 }); SC.shake = 8; if (inLane(m.kx0, m.ky, m.kx1, m.ky, HH() * 0.7)) hit(e, 1.6); }
+        const end = m.kamui ? S(3.2) : S(1.7); if (m.t === end) { play(e, 'storm_recover'); B.kit.breach(e, 2.0); e.open = S(2.0); }
+        return m.t > end + S(0.2); } },
     storm: { go(e, m) { play(e, 'storm_recover'); e.open = S(2); G.UI.toast('素戔嗚尊收勢——破綻！'); }, step(e, m) { return m.t > S(1.0); } }
   };
 
@@ -67,6 +80,7 @@
     if (e.mv || e.st === 'hurt') return;
     if (e.open > 0) { if (!/storm|idle|stagger/.test(e.an)) play(e, 'idle', true); return; }
     if (enc.cd > 0) { enc.cd--; keep(e); return; }
+    if (v.f === 2) { if (v.cd.yakumo === undefined) v.cd.yakumo = S(6); else if (!(v.cd.yakumo > 0)) { v.cd.yakumo = S(enc.diff >= 3 ? 22 : 26); begin(e, 'yakumo'); enc.cd = S(1.0); return; } }   /* r3.587.0 */
     const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), nr = d < HH() * 2.0; let k;
     if (v.f === 2 && v.big >= 3) { k = 'storm'; v.big = 0; }
     else { const L = d < HH() * 0.9 ? ['evade', 'slash1', 'slash2'] : nr ? ['slash1', 'slash2', 'overhead', 'thrust'] : ['thrust', 'thrust'];
@@ -86,7 +100,9 @@
     if (v.f === 2 && e.st !== 'dead') { const r = u.act.fx_wind_ribbons; A.draw(u, A.frameAt(Object.assign({}, r, { loop: true }), v.t * TK), e.x, e.y - HH() * 0.5, HH() * 1.8 / 237, false, 0.35); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
-  B.reg('susanoo', { fxK: { slash_rising: 1.3, thrust_streak: 1.7, overhead_arc: 1.5, ground_cut: 1.5 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
+  B.reg('susanoo', { kit: { melee: e => ({ an: 'p' + e.enc.v.f + '_slash1', off: 1.0, r: 1.5, n: 2, part: 'SL2', w: 2.2, P: ['#6fdcc0', '#e0fff6', '#0c2a22'], m: 0.85 }), close: e => ({ an: 'p' + e.enc.v.f + '_run', at: 0.22, max: 4.0, v: 28 }),
+      burst: { name: '素戔嗚尊　三連斬！', seq: ['slash1', 'slash2', 'thrust'] } },   /* r3.587.0：普攻／近身／爆發 */
+    fxK: { slash_rising: 1.3, thrust_streak: 1.7, overhead_arc: 1.5, ground_cut: 1.5 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
     name: '素戔嗚尊', sub: '天空神殿', unit: 'b_susanoo', hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_SKY_04'],
     actors: [{ id: N, name: '素戔嗚尊', size: 1.25, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { enc.v = { f: 1, cd: { wave: S(2), tornado: S(4), bolt: S(3) }, fans: [], waves: [], torn: [], big: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },

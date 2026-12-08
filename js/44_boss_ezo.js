@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 44_boss_ezo.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -31,6 +32,14 @@
   function step(e, m, dist) { const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * dist, e.y + rnd(-25, 25), 'walk', 140) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; }
   const slide = (e, m, t0, dur) => { if (m.t > t0 && m.t <= t0 + dur) { const q = (m.t - t0) / dur; e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } };
   const MV = {
+    /* r3.587.0：修羅大招「雙神合擊」：女神在主角身後鋪火帶，熊靈震地把主角震向火帶；結束兩人破綻 2 秒 */
+    dualSlam: { go(e, m) { toward(e); play(e, 'earth_slam'); circle(e.x, e.y, HH() * 2.6, S(1.3), '230,180,90'); },
+      step(e, m) { if (m.t === S(1.3)) { if (B.crack) B.crack(e.x, e.y, 2.8); fxs(e, 'slam_dust', e.x, e.y, HH() * 3); SC.shake = 9; if (near(e.x, e.y, HH() * 2.6) && hit(e, 1.2)) { if (G.knockHero) G.knockHero(e.x, e.y, 2.2); else knock(e, HH() * 2.2); } }
+        if (m.t === S(1.6)) { B.kit.breach(e, 2.0); e.open = S(2.0); } return m.t > S(1.7); } },
+    dualFire: { go(e, m) { play(e, 'fire_pillar'); const b = e.enc.units.find(u => u.actor === 'bear') || e, d = Math.hypot(H.x - b.x, H.y - b.y) || 1, dx = (H.x - b.x) / d, dy = (H.y - b.y) / d, cx = H.x + dx * HH() * 2.3, cy = H.y + dy * HH() * 1.4;
+        m.L = [cx - dy * HH() * 2.6, cy + dx * HH() * 1.6, cx + dy * HH() * 2.6, cy - dx * HH() * 1.6]; lane(...m.L, HH() * 0.9, S(1.1), '250,120,50'); },
+      step(e, m) { if (m.t === S(1.1)) { for (let i = 0; i < 3; i++) { const q = (i + 0.5) / 3; if (B.burn) B.burn(m.L[0] + (m.L[2] - m.L[0]) * q, m.L[1] + (m.L[3] - m.L[1]) * q, 1.0, S(3.4)); } e.enc.v.band = { L: m.L, t: 0, life: S(3.4), e }; }
+        if (m.t === S(1.6)) { B.kit.breach(e, 2.0); e.open = S(2.0); } return m.t > S(1.7); } },
     /* —— 熊靈 —— */
     claw: arcMove('claw_sweep', 0.6, 1.5, 1.1, 'claw_arc', 0.5),
     roar: { go(e, m) { play(e, 'roar'); circle(e.x, e.y, HH() * 2.4, S(0.7)); }, step(e, m) { if (m.t === S(0.7)) { fxs(e, 'roar_ring', e.x, e.y - HH() * 0.3, HH() * 4.4); if (near(e.x, e.y, HH() * 2.4) && hit(e, 0.8)) knock(e, HH() * 1.3); } return m.t > S(1.2); } },
@@ -78,7 +87,10 @@
       s.x += Math.cos(s.a) * 5; s.y += Math.sin(s.a) * 5 * 0.7; if (!s.hit && Math.hypot(H.x - s.x, (H.y - s.y) * 1.4) < HH() * 0.55) { s.hit = 1; s.t = s.life; hit(s.e, 0.9); fxs(s.e, 'serpent_impact', s.x, s.y - HH() * 0.4, HH() * 1.6); } } v.snakes = v.snakes.filter(s => s.t < s.life);
     for (const f of v.fans) f.t++; v.fans = v.fans.filter(f => f.t < f.life);
     for (const r of v.rifts) { r.t++; const q = r.t / r.life, x = r.L[0] + (r.L[2] - r.L[0]) * q, y = r.L[1] + (r.L[3] - r.L[1]) * q; r.x = x; r.y = y; if (!r.hit && near(x, y, HH() * 0.9)) { r.hit = 1; hit(enc.units[0], 1.2); } } v.rifts = v.rifts.filter(r => r.t < r.life);
+    if (v.band) { const b = v.band; if (++b.t > b.life) v.band = null; else if (b.t % 24 === 0 && inLane(...b.L, HH() * 0.9)) hit(b.e, 0.45); }   /* r3.587.0：雙神合擊火帶 */
     const L = alive(enc); if (!L.length) return;
+    if (v.dual > 0) v.dual--; if (!v.solo && enc.diff >= 3 && L.length === 2 && v.t > S(10) && !(v.dual > 0) && L.every(u => !u.mv && !(u.open > 0) && u.st !== 'hurt')) {
+      v.dual = S(30); const bear = L.find(u => u.actor === 'bear'), hr = L.find(u => u.actor === 'hearth'); if (bear && hr) { B.kit.burstCue(bear, '熊靈・爐火女神　雙神合擊！'); begin(hr, 'dualFire'); begin(bear, 'dualSlam'); hr.mv.big = bear.mv.big = 1; return; } }
     for (const e of L) { if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; if (e.cdm > 0) e.cdm--; if (e.aura > 0) { if (--e.aura === 0) { play(e, 'aura_end'); fxs(e, 'aura_fade', e.x, e.y - HH() * 0.5, HH() * 2); } else if (e.aura % 30 === 0 && near(e.x, e.y, HH() * 1.9)) hit(e, 0.35); }
       if (/^(hurt|idle|run|walk|stagger|down)$/.test(e.an)) play(e, e.an, e.aloop); }
     const busy = L.some(e => e.mv && e.mv.big);
