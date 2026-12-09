@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
+ * Version : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
+ * 舊版    : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
  * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.595.0  (2026-12-09)　大招名稱字幕（頭目名＋招名，修羅標示）；頭目血條階段刻度（白＝階段、紅＝修羅以上才有，過了變暗）
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
- * 舊版    : r3.593.0  (2026-12-09)　頭目武器刀光（B 類約 30 招）：保留原刀光，打中處加新版衝擊（爪／咬紅色、血刃血色、刀槍鋼色）
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -315,7 +315,7 @@
   /* r3.584.0：三弟藥霧換新版毒池（紫）；落地預兆結束才鋪開。成功回傳 1，舊圖不畫 */
   function fogNew(x, y, wait, life) { const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t || !t.ep('P3_3')) return 0;
     t.later(wait, () => EL.KIND.pool(null, { p: 'poison' }, ['#a46be0', '#f0e0ff', '#24143a'], x, y, HH() * SC.depth(y), life, y, 1.2)); return 1; }
-  B.stp = stp; B.QP = QP;   /* r3.584.0：給各頭目檔用 */
+  B.stp = stp; B.QP = QP; B.T5 = T5;   /* r3.616.0 */   /* r3.584.0：給各頭目檔用 */
 
   /* ---------- r3.592.0：頭目舊特效換新版（依名稱分類；判定、傷害不動，只換畫面）----------
    * B.fxNew(n, x, y, w, face, o)：n＝舊特效名，w＝舊圖畫出來的寬（像素）；換成功回傳 true，呼叫端就不畫舊圖
@@ -348,7 +348,7 @@
    *   顏色跟頭目走（BPAL），沒有對照的用土色。 */
   const BPAL = { ezo: ['#d86a2a', '#ffd2a0', '#3a1808'], ezo_shadow: ['#d86a2a', '#ffd2a0', '#3a1808'], ezo_shadow2: ['#d86a2a', '#ffd2a0', '#3a1808'], ol_chimera: ['#ff6a1a', '#ffd0a0', '#3a1408'], ol_nemean_lion: ['#d89a38', '#fff0c0', '#3a2810'],
     raiju: ['#9a68ff', '#f0e6ff', '#262040'], oni: ['#d8402a', '#ffc0a0', '#3a0c08'], omagatsuhi: ['#8a4ac8', '#ecdcff', '#1a0e24'], kyubi: ['#35b4ff', '#e4f8ff', '#14303e'], gd_fenrir: ['#8fd8ff', '#ffffff', '#2a4454'],
-    ibaraki: ['#e2452a', '#ffd0a0', '#2a0a04'], ol_minotaur: ['#c87838', '#ffe0b8', '#2a1408'], ol_polyphemus: ['#b88a58', '#f4dcb8', '#2a1c10'], ts_oni: ['#c0503a', '#ffd0b0', '#2a0c06'], ol_zeus: ['#ffd468', '#fffbe6', '#46381a'] };
+    ibaraki: ['#e2452a', '#ffd0a0', '#2a0a04'], ol_minotaur: ['#c87838', '#ffe0b8', '#2a1408'], ol_polyphemus: ['#b88a58', '#f4dcb8', '#2a1c10'], ts_oni: ['#c0503a', '#ffd0b0', '#2a0c06'], ol_zeus: ['#ffd468', '#fffbe6', '#46381a'], ol_athena: ['#ffd468', '#fffbe6', '#46381a'], ol_sphinx: ['#c8a060', '#fff0c8', '#3a2810'], ol_medusa: ['#7bc96f', '#e6ffd0', '#14280c'] };
   const EARTH = ['#9a7a52', '#e2cfa8', '#2a1e10'];
   const bossNear = (x, y) => { let b = null, bd = HH() * 7; for (const e of G.E) { if (!e.bb || e.st === 'dead') continue; const d = Math.hypot(e.x - x, (e.y - y) * 0.5); if (d < bd) { bd = d; b = e; } } return b; };
   const palOf = (e, P) => (e && e.enc && BPAL[e.enc.id]) || P;
@@ -368,10 +368,10 @@
   B.impactFx = function (x, y, R, P) { const t = T5(); if (!t || !t.ep('IM6') || !t.ep('IM7')) return false; const e = bossNear(x, y); P = palOf(e, P || EARTH); const k = HH() * SC.depth(y), w = k * Math.max(0.9, Math.min(3, R * 1.6));
     t.part('IM6', x, y - w * 0.2, w * 0.6, { life: 420, mode: 'source-over', col: t.mix(EARTH[0], P[0], 0.25), a: 0.9, grow: 0.2 }); dust(t, x, y, w, P, { life: 600 }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
   /* r3.612.0：爪、咬、斬、突刺的共用畫面（Gemini 零件 CL／SL），給原本「只有預警、沒有畫面」的招補上。kb＝頭目身高像素，P＝色系（null＝跟最近的頭目） */
-  function inkPart(t, n, x, y, w, P, o) { t.part(n, x, y, w * 1.05, Object.assign({}, o, { mode: 'source-over', col: P[2], a: 0.4 * (o.a || 1) })); t.part(n, x, y, w, Object.assign({}, o, { mode: 'lighter', col: P[0], a: o.a || 1 })); t.part(n, x, y, w * 0.9, Object.assign({}, o, { mode: 'lighter', col: P[1], a: 0.55 * (o.a || 1) })); }
-  B.clawFx = function (x, y, kb, f, P, n) { const t = T5(); n = n || 'CL2'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.1, P, { f: f || 1, life: 300, grow: 0.12, sx0: 0.7, sx1: 1.05 }); t.pt('wind_dust', x, y + kb * 0.4, kb, 5, { sp: 6 }); SC.shake = Math.max(SC.shake || 0, 3); return true; };
-  B.biteFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('CL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'CL6', x, y, kb * 0.9, P, { f: f || 1, life: 280, grow: -0.15 }); t.later(4, () => { if (t.ep('SL9')) inkPart(t, 'SL9', x, y, kb * 0.7, P, { life: 220 }); }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
-  B.slashFx = function (x, y, kb, f, P, n, rot) { const t = T5(); n = n || 'SL1'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.3, P, { f: f || 1, rot: rot || 0, life: 260, grow: 0.1, sx0: 0.6, sx1: 1.1 }); return true; };
+  function inkPart(t, n, x, y, w, P, o) { t.part(n, x, y, w * 1.05, Object.assign({}, o, { mode: 'source-over', col: P[2], a: 0.6 * (o.a || 1) }));   /* r3.616.0：墨底加深，淺色地面也看得清 */ t.part(n, x, y, w, Object.assign({}, o, { mode: 'lighter', col: P[0], a: o.a || 1 })); t.part(n, x, y, w * 0.9, Object.assign({}, o, { mode: 'lighter', col: P[1], a: 0.55 * (o.a || 1) })); }
+  B.clawFx = function (x, y, kb, f, P, n) { const t = T5(); n = n || 'CL2'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.1, P, { f: f || 1, life: 380, grow: 0.12, sx0: 0.7, sx1: 1.05 }); t.pt('wind_dust', x, y + kb * 0.4, kb, 5, { sp: 6 }); SC.shake = Math.max(SC.shake || 0, 3); return true; };
+  B.biteFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('CL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'CL6', x, y, kb * 1.15, P, { f: f || 1, life: 380, grow: -0.15 }); t.later(4, () => { if (t.ep('SL9')) inkPart(t, 'SL9', x, y, kb * 0.7, P, { life: 220 }); }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
+  B.slashFx = function (x, y, kb, f, P, n, rot) { const t = T5(); n = n || 'SL1'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.3, P, { f: f || 1, rot: rot || 0, life: 380, grow: 0.1, sx0: 0.6, sx1: 1.1 }); return true; };
   B.thrustFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('SL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'SL6', x + f * kb * 0.6, y, kb * 1.6, P, { f: f || 1, life: 240, sx0: 0.4, sx1: 1.15 }); return true; };
   /* r3.613.0：火柱（實畫面只有一團主角高的火，不像柱）：地面噴發 EX8 → 拉長的火焰 FI4 三層往上疊（約 2.6 身高）→ 旋火 FI8 往上竄＋火星＋焦痕＋震動 */
   B.pillarFx = function (x, y, H2, P) { const t = T5(); if (!t || !t.ep('FI4') || !t.ep('EX8')) return false; P = P || FP.fire; const k = HH() * SC.depth(y), h = k * (H2 || 2.6);
@@ -385,6 +385,21 @@
       t.part('P3_9', x + ox, y - kb * 0.58 + oy, kb * 1.2, { life: 900, mode: 'source-over', col: P[0], a: 0.9, grow: 0.65, fi: 0.05, fp: 1.2 }); }); } dust(t, x, y, kb * 1.6, P, { life: 700 }); return true; };
   /* 雨：落地水花（P3_4）＋水珠 */
   B.rainSplash = function (x, y) { const t = T5(); if (!t || !t.ep('P3_4')) return false; const k = HH() * SC.depth(y); t.part('P3_4', x, y - k * 0.1, k * 0.45, { life: 300, mode: 'lighter', col: '#b8d4f0', a: 0.55, sy: 0.6, grow: 0.3 }); return true; };
+  /* r3.616.0：暈眩：頭上三顆繞圈的星光（SL9），kb＝頭目身高像素 */
+  B.dazeFx = function (e, kb, head) { const t = T5(); if (!t || !t.ep('SL9')) return false; let hy = head ? head[1] - kb * 0.15 : e.y - kb * Math.max(1, Math.min(2.6, e.ratio || e.size || 1)) * 0.8; const hx = head ? head[0] : e.x; try { const top = SC.cam.y - SC.view().vh / 2 + kb * 0.55; if (hy < top) hy = top; } catch (x) {}   /* 大型頭目頭在畫面外：星星壓到畫面上緣內 */   /* head＝頭部掛點（有就用） */
+    for (let i = 0; i < 3; i++) { const a0 = G.t * 0.12 + i * 2.094, at = () => { const a = G.t * 0.12 + i * 2.094; return [hx + Math.cos(a) * kb * 0.45, hy + Math.sin(a) * kb * 0.12]; };
+      t.part('SL9', hx + Math.cos(a0) * kb * 0.5, hy, kb * 0.95, { life: 320, mode: 'lighter', col: '#ffd84a', a: 1, at }); t.part('SL9', hx + Math.cos(a0) * kb * 0.5, hy, kb * 0.55, { life: 320, mode: 'lighter', col: '#ffffff', a: 0.8, at }); } return true; };
+  /* r3.616.0：翼風／強風：沿直線依序推出 3 道風壓（WI4 羽翼風、WI6 風痕）＋地面揚塵；len＝身高倍長度 */
+  B.galeFx = function (x0, y, f, len, P) { const t = T5(); if (!t || !t.ep('WI4') || !t.ep('WI6')) return false; P = P || ['#c8a86a', '#fff0d0', '#3a2a14']; const k = HH() * SC.depth(y);
+    for (let i = 0; i < 3; i++) t.later(i * 5, () => { const x = x0 + f * k * len * (0.2 + i * 0.3);
+      inkPart(t, i === 1 ? 'WI4' : 'WI6', x, y - k * 0.6, k * (1.8 + i * 0.3), P, { f, life: 420, grow: 0.25, sx0: 0.6, sx1: 1.15, a: 0.9 }); dust(t, x, y, k * 1.6, P, { f, life: 600, a: 0.8 }); });
+    t.pt('wind_dust', x0 + f * k * len * 0.5, y, k, 12, { sp: 9, rx: len * 0.4 }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
+  /* r3.616.0：天降光槍：從上方斜落的光槍（SL6 轉向下）→ 落地衝擊（SL7＋碎石塵）。n＝落下格數 */
+  B.lanceDrop = function (x, y, P, n) { const t = T5(); if (!t || !t.ep('SL6') || !t.ep('SL7')) return false; P = P || ['#ffd468', '#fffbe6', '#46381a']; const k = HH() * SC.depth(y), N = n || 14, t0 = G.t, at = () => { const q = Math.min(1, (G.t - t0) / N); return [x + k * 1.2 * (1 - q), y - k * 0.5 - k * 3.2 * (1 - q)]; };
+    inkPart(t, 'SL6', x + k * 1.2, y - k * 3.7, k * 1.8, P, { rot: 1.93, life: N * 16.7 + 60, at, fi: 0.15, fp: 3 });
+    t.later(N, () => { inkPart(t, 'SL7', x, y - k * 0.55, k * 1.3, P, { life: 360, grow: 0.15 }); B.impactFx(x, y, 0.9, P); }); return true; };
+  /* r3.616.0：神盾凝視／衝擊：盾面往前推出的光錐（IM8），色系 P */
+  B.coneFx = function (x, y, f, kb, P, a) { const t = T5(); if (!t || !t.ep('IM8')) return false; inkPart(t, 'IM8', x + f * kb * 0.9, y, kb * 1.9, P, { f: -f, life: 360, grow: 0.3, sx0: 0.5, sx1: 1.15, a: a || 1 }); return true; };
   B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
     o = o || {}; const [kd, pk] = c; if (o.gy !== undefined && /^(pillar|spout|strike)$/.test(kd)) y = Math.min(o.gy, y + HH() * SC.depth(y) * 2.5);   /* 直立類（火柱、水柱、落雷）：貼舊圖底部；平貼地面的（環、地裂、水花）舊圖中心就是地面 */
     const P = FP[pk] || FP.fire, k = HH() * SC.depth(y), R = Math.max(FMIN[kd] || 0.4, Math.min(5, (w || k * 1.6) / k / 2)), f = face || 1, E = { face: f, x, y }, K = EL.KIND;
@@ -414,7 +429,7 @@
       default: return false; }
     return true; };
   /* 預先載入常用零件 */
-  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'FI4', 'FI8', 'EX8', 'FI5', 'P3_9', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
+  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'FI4', 'FI8', 'EX8', 'FI5', 'P3_9', 'WI4', 'WI6', 'WI3', 'MA1', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
   B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; lastCrack = lastCrack.filter(q => G.t - q[2] < 30); lastCrack.push([x, y, G.t]); const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };

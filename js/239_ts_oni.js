@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/239_ts_oni.js
- * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 版本    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
+ * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 舊版    : r3.490.0  (2026-12-01)　窟之鬼王對話改用自己的圖（不再借本篇鬼王）
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
@@ -45,29 +46,34 @@
   const MV = {
     /* ---- 完整形態 ---- */
     sweep: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'club_sweep'); const c = CL(e, 'club_sweep'); m.T = evT(c); m.L = durT(c); m.cx = e.x + e.face * HH() * 1.2; m.cy = e.y; circle(m.cx, m.cy, HH() * 1.3, m.T); },
-      step(e, m) { if (m.t === m.T) { if (inCircle(m.cx, m.cy, HH() * 1.3)) hit(e, 1.1); SC.shake = Math.max(SC.shake || 0, 5); } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.slashFx) { B.slashFx(m.cx, m.cy - HH() * 0.7, HH() * 2.4, e.face, ['#c0503a', '#ffd0b0', '#2a0c06'], 'SL2', 0.15); B.impactFx(m.cx + e.face * HH() * 0.5, m.cy, 1.2, ['#c0503a', '#ffd0b0', '#2a0c06']); }   /* r3.616.0：石棒橫掃 */
+        if (inCircle(m.cx, m.cy, HH() * 1.3)) hit(e, 1.1); SC.shake = Math.max(SC.shake || 0, 5); } return m.t >= m.L; } },
     stomp: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'stomp'); const c = CL(e, 'stomp'); m.T = evT(c); m.L = durT(c); const g = c && c.go || [50, 0]; m.gx = e.x + g[0] * sc(e) * e.face; m.gy = e.y; circle(m.gx, m.gy, HH() * 1.6, m.T); },
-      step(e, m) { if (m.t === m.T) { if (inCircle(m.gx, m.gy, HH() * 1.6)) hit(e, 1.2); SC.shake = Math.max(SC.shake || 0, 9); e.enc.v.cracks.push({ x: m.gx, y: m.gy, t: 0 }); } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.stompFx) B.stompFx(m.gx, m.gy, 1.8, ['#c0503a', '#ffd0b0', '#2a0c06']);   /* r3.616.0：踏地裂＋碎石 */ if (inCircle(m.gx, m.gy, HH() * 1.6)) hit(e, 1.2); SC.shake = Math.max(SC.shake || 0, 9); e.enc.v.cracks.push({ x: m.gx, y: m.gy, t: 0 }); } return m.t >= m.L; } },
     bite: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'neck_bite'); const c = CL(e, 'neck_bite'); m.T = evT(c); m.L = durT(c); m.x1 = e.x + e.face * HH() * 2.6; lane(e.x, e.y, m.x1, e.y, HH() * 0.7, m.T); },
-      step(e, m) { if (m.t === m.T && inLane(e.x, e.y, m.x1, e.y, HH() * 0.7)) hit(e, 1.0); return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T && B.biteFx) B.biteFx(m.x1 - e.face * HH() * 0.4, e.y - HH() * 0.6, HH() * 1.4, e.face, ['#c0503a', '#ffd0b0', '#2a0c06']);   /* r3.616.0：伸頸咬 */
+        if (m.t === m.T && inLane(e.x, e.y, m.x1, e.y, HH() * 0.7)) hit(e, 1.0); return m.t >= m.L; } },
     separate: { go(e, m) { play(e, 'separate'); m.L = durT(CL(e, 'separate')); G.UI.banner('鬼首離體', '頭飛起來了——用景隆之弓射牠！'); },
       step(e, m) { if (m.t >= m.L) { const enc = e.enc, v = enc.v, c = CL(e, 'separate'), hc = c && c.hc ? c.hc[c.hc.length - 1] : [20, -170], s = sc(e), hx = e.x + hc[0] * s * e.face, hy = e.y;
           const half = Math.max(1, e.hp / 2); setForm(e, 'iob'); e.hpMax = half; e.hp = half; e.name = '石身'; e._lh = 0; v.sep = 1; const h = mkHead(enc, hx, hy, half); h.face = e.face; play(h, 'fly', true); play(e, 'idle', true);
           G.STORY.later(10, () => { say('（頭）飛、飛起來了！跟那時候一樣！這次我要咬住你的頭！'); if (F().ts_bow) G.UI.toast('用景隆之弓（右下「弓」鍵／F）射飛起的鬼首！'); }); return true; } return false; } },
     /* ---- 無首石身 ---- */
     flail: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'flail'); const c = CL(e, 'flail'); m.H = (c.evs || [3, 6]).map(i => msT(c, i)); m.L = durT(c); m.cx = e.x + e.face * HH() * 1.1; m.cy = e.y; circle(m.cx, m.cy, HH() * 1.25, m.H[0]); },
-      step(e, m) { if (m.H.includes(m.t) && inCircle(m.cx, m.cy, HH() * 1.25)) hit(e, 0.9 * (e.enc.v.rage ? 1.3 : 1)); return m.t >= m.L; } },
+      step(e, m) { if (m.H.includes(m.t) && B.clawFx) { const j = m.H.indexOf(m.t); B.clawFx(m.cx, m.cy - HH() * 0.6, HH() * 1.5, j % 2 ? -e.face : e.face, ['#c0503a', '#ffd0b0', '#2a0c06'], j % 2 ? 'SL7' : 'SL1'); B.impactFx(m.cx, m.cy, 0.9, ['#c0503a', '#ffd0b0', '#2a0c06']); }   /* r3.616.0：無首亂揮 */
+        if (m.H.includes(m.t) && inCircle(m.cx, m.cy, HH() * 1.25)) hit(e, 0.9 * (e.enc.v.rage ? 1.3 : 1)); return m.t >= m.L; } },
     /* ---- 鬼首 ---- */
     chase: { go(e, m) { m.n = S(0.6); const c = CL(e, 'chase_bite'); m.T = evT(c); m.L = durT(c); m.p = 0; },
       step(e, m) { if (m.p === 0) { const dx = H.x - e.face * HH() * 0.8 - e.x, dy = H.y + 2 - e.y, d = Math.hypot(dx, dy) || 1; e.x += dx / d * Math.min(d, 4.5); e.y += dy / d * Math.min(d, 3); e.face = sgn(H.x - e.x) || e.face;
           if (d < 12 || m.t >= m.n) { m.p = 1; m.t0 = m.t; play(e, 'chase_bite'); circle(e.x + e.face * HH() * 0.7, e.y, HH() * 0.8, m.T); m.cx = e.x + e.face * HH() * 0.7; m.cy = e.y; } return false; }
-        const t = m.t - m.t0; if (t === m.T && inCircle(m.cx, m.cy, HH() * 0.8)) hit(e, 0.85 * (e.enc.v.rage ? 1.3 : 1)); return t >= m.L; } },
+        const t = m.t - m.t0; if (t === m.T && B.biteFx) B.biteFx(m.cx, m.cy - HH() * 0.5, HH() * 1.1, e.face, ['#c0503a', '#ffd0b0', '#2a0c06']);   /* r3.616.0：鬼首追咬 */
+        if (t === m.T && inCircle(m.cx, m.cy, HH() * 0.8)) hit(e, 0.85 * (e.enc.v.rage ? 1.3 : 1)); return t >= m.L; } },
     dive: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'dive_bite'); const c = CL(e, 'dive_bite'); m.T = evT(c); m.L = durT(c); m.x0 = e.x; m.y0 = e.y; m.tx = H.x - e.face * HH() * 0.3; m.ty = H.y + 2; circle(H.x, H.y, HH() * 0.7, m.T, '230,60,50'); },
       step(e, m) { if (m.t <= m.T) { const q = m.t / m.T; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; }
+        if (m.t === m.T && B.biteFx) { B.biteFx(m.tx, m.ty - HH() * 0.5, HH() * 1.2, e.face, ['#c0503a', '#ffd0b0', '#2a0c06']); B.impactFx(m.tx, m.ty, 0.8, ['#c0503a', '#ffd0b0', '#2a0c06']); }   /* r3.616.0：俯衝咬 */
         if (m.t === m.T && inCircle(H.x, H.y, HH() * 0.7) && G.H.hp > 0 && !(G.H.inv > 0) && Math.hypot(G.H.x - H.x, G.H.y - H.y) < 2) { B.api.end(e); begin(e, 'hold'); return false; }
         return m.t >= m.L; } },
     hold: { go(e, m) { play(e, 'hold_bite', true); m.n = 0; m.need = 10; m.L = S(3.5); e.enc.v.hold = m; G.UI.banner('被咬住了！', '連按攻擊（或任何鍵）掙脫'); },
-      step(e, m) { e.x = G.H.x + G.H.face * 4; e.y = G.H.y + 3; G.H._stn = Math.max(G.H._stn || 0, 3); if (m.t % 40 === 20) hit(e, 0.35);
+      step(e, m) { e.x = G.H.x + G.H.face * 4; e.y = G.H.y + 3; G.H._stn = Math.max(G.H._stn || 0, 3); if (m.t % 40 === 20) { hit(e, 0.35); if (B.biteFx) B.biteFx(G.H.x, G.H.y - HH() * 0.6, HH() * 0.9, e.face, ['#c0503a', '#ffd0b0', '#2a0c06']); }   /* r3.616.0：咬住每口 */
         if (m.n >= m.need || m.t >= m.L) { G.UI.toast(m.n >= m.need ? '掙脫了！' : '鬼首鬆口了'); G.H._stn = 0; G.H.inv = Math.max(G.H.inv || 0, 40); e.x = G.H.x - G.H.face * HH() * 1.4; e.y = G.H.y; return true; } return false; },
       stop(e) { e.enc.v.hold = null; } },
     spit: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'spit_fire'); const c = CL(e, 'spit_fire'); m.T = evT(c); m.L = durT(c); m.tx = H.x; m.ty = H.y; circle(m.tx, m.ty, HH() * 0.75, m.T + 30, '240,120,60'); },
@@ -108,7 +114,7 @@
 
   function fxStep(enc) { const v = enc.v;
     for (const c of v.cracks) c.t++; v.cracks = v.cracks.filter(c => c.t < 60);
-    for (const p of v.fire) { p.t++; if (p.t === p.n) { if (inCircle(p.x1, p.y1, HH() * 0.75)) hit(p.e, 0.9); v.boom.push({ x: p.x1, y: p.y1, t: 0 }); } } v.fire = v.fire.filter(p => p.t < p.n);
+    for (const p of v.fire) { p.t++; if (p.t === p.n) { if (inCircle(p.x1, p.y1, HH() * 0.75)) hit(p.e, 0.9); v.boom.push({ x: p.x1, y: p.y1, t: 0 }); if (B.fxNew) B.fxNew('ts_ember_burst', p.x1, p.y1, HH() * SC.depth(p.y1) * 1.8, 1); }   /* r3.616.0：火球落地爆炸＋焦痕 */ } v.fire = v.fire.filter(p => p.t < p.n);
     for (const q of v.boom) q.t++; v.boom = v.boom.filter(q => q.t < 30);
     /* 景隆之弓的箭 */
     for (const a of v.arrows) { a.t++; const h = head(enc); if (a.t >= a.n) { a.done = 1; if (h && alive(h)) { const [hx, hy] = headC(h); if (Math.hypot(hx - a.x1, hy - a.y1) < HH() * 1.2 && (flying(h) || (h.mv && h.mv.k === 'hold'))) { if (h.mv && h.mv.k === 'hold') { G.H._stn = 0; G.H.inv = Math.max(G.H.inv || 0, 40); } v.hits.push({ x: hx, y: hy, t: 0 }); h.shield = 0; G.damageOni(h, 1.2, true, false, { rune: 1 }); if (alive(h)) { if (h.mv) B.api.end(h); begin(h, 'knocked'); } } else G.UI.toast('沒射中'); } } }

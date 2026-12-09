@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.615  (2026-12-10)　奇美拉蛇尾判定改框整條蛇尾（原本只框蛇頭、揮刀碰不到）
+ * 版本    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
+ * 舊版    : r3.615  (2026-12-10)　奇美拉蛇尾判定改框整條蛇尾（原本只框蛇頭、揮刀碰不到）
  * 舊版    : r3.614  (2026-12-10)　奇美拉蛇尾修正：掛點名稱錯誤導致蛇尾不畫、打不到；蛇咬補特效
  * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
- * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -47,7 +47,7 @@
   /* ============================ 米諾陶洛斯 ============================ */
   const MN = kit('b_ol_minotaur', 0.85), WALLS = [];
   function wallUp(enc) { const e = enc.units[0], cx = SC.def.nodes.arena_center || [846, 630], k = kk(e);
-    for (const [dx, dy] of [[-3.2, -0.9], [2.6, 1.0]]) { const x = cx[0] + dx * k, y = cx[1] + dy * k, w = k * 1.6, P = [[x - w / 2, y - 8], [x + w / 2, y - 8], [x + w / 2, y + 8], [x - w / 2, y + 8]]; SC.def.obstacles.push(P); WALLS.push({ x, y, P, t: 0, st: 'rise' }); }
+    for (const [dx, dy] of [[-3.2, -0.9], [2.6, 1.0]]) { const x = cx[0] + dx * k, y = cx[1] + dy * k, w = k * 1.6; if (B.stompFx) B.stompFx(x, y, 1.0); const P = [[x - w / 2, y - 8], [x + w / 2, y - 8], [x + w / 2, y + 8], [x - w / 2, y + 8]]; SC.def.obstacles.push(P); WALLS.push({ x, y, P, t: 0, st: 'rise' }); }
     MN.fxs.length; SC.shake = Math.max(SC.shake || 0, 6); G.UI.toast('迷宮的石牆升起來了——引牠撞牆'); }
   function wallDown() { for (const w of WALLS) { w.st = 'sink'; w.t = 0; SC.def.obstacles = SC.def.obstacles.filter(o => o !== w.P); } }
   const mnMV = {
@@ -55,18 +55,20 @@
       cut(e, m, n) { toward(e); play(e, n); m.c = n; m.t0 = m.t; const c = MN.CL('mn_' + n); m.H = (c.evs || [3, 7, 11]).map(i => MN.tAt('mn_' + n, i)); m.L = MN.dur('mn_' + n); const k = kk(e); m.cx = e.x + e.face * k * 1.6; m.cy = e.y; circle(m.cx, m.cy, k * 1.7, m.H[0], '230,60,40'); },
       step(e, m) { const k = kk(e); if (!m.c) { if ((Math.abs(H.x - e.x) < k * 2.2 && Math.abs(H.y - e.y) < 40) || m.t > S(1.4) || walkTo(e, H.x - sgn(H.x - e.x) * k * 1.8, H.y, 2.6)) mnMV.combo.cut(e, m, m.berserk ? 'berserk_slash' : 'axe_combo'); return false; }
         const q = m.t - m.t0, j = m.H.indexOf(q); if (j >= 0) { const c = MN.CL('mn_' + m.c), ev = c.evs[j], side = c.sk[ev] && (j % 2 ? 'axe_left_tip' : 'axe_right_tip'), p = MN.sock(e, side, 'mn_' + m.c, ev) || [m.cx, e.y - k];
-          MN.fxP('fx_axe_arc', p[0], p[1], { face: e.face, k: 1.2 }); if (inCircle(m.cx, m.cy, k * 1.7)) hit(e, m.berserk ? 1.0 : 1.15); }
+          MN.fxP('fx_axe_arc', p[0], p[1], { face: e.face, k: 1.2 }); if (B.slashFx) { B.slashFx(m.cx, m.cy - k * 0.8, k * 1.9, j % 2 ? -e.face : e.face, m.berserk ? ['#e8402a', '#ffd0b0', '#2a0806'] : null, j % 2 ? 'SL2' : 'SL1', j % 2 ? 0.25 : -0.2); B.impactFx(m.cx, m.cy, 1.0); }   /* r3.616.0：巨斧斬弧＋落點塵 */
+          if (inCircle(m.cx, m.cy, k * 1.7)) hit(e, m.berserk ? 1.0 : 1.15); }
         return q >= m.L; } },
     charge: { go(e, m) { toward(e); play(e, 'charge'); const c = MN.CL('mn_charge'), k = kk(e); m.A = MN.tAt('mn_charge', 3); m.Bt = MN.tAt('mn_charge', 9); m.L = MN.dur('mn_charge');
         const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.ux = dx / d; m.uy = dy / d * 0.7; m.x0 = e.x; m.y0 = e.y; lane(e.x, e.y, e.x + m.ux * k * 7, e.y + m.uy * k * 7, k * 0.9, m.A, '230,90,60'); },
       step(e, m) { const k = kk(e); if (m.t > m.A && m.t <= m.Bt && !m.wall) { const sp = k * 7 / (m.Bt - m.A), nx = e.x + m.ux * sp, ny = e.y + m.uy * sp;
-          if (!SC.walkable(nx + m.ux * k * 0.8, ny)) { m.wall = 1; begin(e, 'stun'); SC.shake = 10; return false; } e.x = nx; e.y = ny; if (!m.hit && inCircle(e.x + e.face * k * 0.6, e.y, k * 0.9)) m.hit = hit(e, 1.4) || 1; }
+          if (!SC.walkable(nx + m.ux * k * 0.8, ny)) { m.wall = 1; if (B.stompFx) B.stompFx(e.x + m.ux * k * 0.9, e.y, 1.5); begin(e, 'stun'); SC.shake = 10; return false; } e.x = nx; e.y = ny; if ((m.t & 3) === 0 && B.impactFx) B.impactFx(e.x - m.ux * k * 0.8, e.y, 0.8);   /* r3.616.0：衝鋒塵浪、撞牆碎石 */
+          if (!m.hit && inCircle(e.x + e.face * k * 0.6, e.y, k * 0.9)) { m.hit = hit(e, 1.4) || 1; if (B.impactFx) B.impactFx(H.x, H.y, 1.0); } }
         return m.t >= m.L; } },
     stun: { go(e, m) { play(e, 'wall_stun'); const c = MN.CL('mn_wall_stun'); m.a0 = msTo(c, 3); m.a1 = msTo(c, 8); m.L = S(2.2); e.vuln = 1; G.UI.toast('撞牆了！趁現在'); },
-      step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(MN.CL('mn_wall_stun')) - m.a1) / TK); } return m.t >= m.E; }, stop(e) { e.vuln = 0; } },
+      step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); if (m.t % 14 === 0 && B.dazeFx) { const c = MN.CL('mn_wall_stun'), f = c && c.f[idxAt(c, e.at, false)]; B.dazeFx(e, kk(e), f ? [e.x, e.y - f[5] * (f[8] || 1) * MN.sS(e.y) * 0.9] : null); }   /* 星星繞在頭頂（用畫面上的實際高度） */ return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(MN.CL('mn_wall_stun')) - m.a1) / TK); } return m.t >= m.E; }, stop(e) { e.vuln = 0; } },
     slam: { go(e, m) { play(e, 'ground_slam'); m.T = MN.tAt('mn_ground_slam', 7); m.L = MN.dur('mn_ground_slam'); circle(e.x, e.y, kk(e) * 2.3, m.T, '230,60,40'); },
-      step(e, m) { if (m.t === m.T) { MN.fxP('fx_slam_crack', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 9; if (inCircle(e.x, e.y, kk(e) * 2.3)) hit(e, 1.3); } return m.t >= m.L; } },
-    frenzy: { go(e, m) { play(e, 'frenzy'); m.T = MN.tAt('mn_frenzy', 7); m.L = MN.dur('mn_frenzy'); }, step(e, m) { if (m.t === m.T) { const v = e.enc.v; v.berserk = 1; e.atk = Math.round(e.atk * 1.3); SC.shake = 8; wallUp(e.enc); v.wallT = S(15); G.UI.banner('米諾陶洛斯　狂暴', '攻擊更快、更痛；引牠撞上石牆'); } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (!(B.stompFx && B.stompFx(e.x + e.face * kk(e) * 0.6, e.y, 2.3))) MN.fxP('fx_slam_crack', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 9;   /* r3.616.0：砸地＝大地裂＋碎石 */ if (inCircle(e.x, e.y, kk(e) * 2.3)) hit(e, 1.3); } return m.t >= m.L; } },
+    frenzy: { go(e, m) { play(e, 'frenzy'); m.T = MN.tAt('mn_frenzy', 7); m.L = MN.dur('mn_frenzy'); }, step(e, m) { if (m.t === m.T) { const v = e.enc.v; v.berserk = 1; e.atk = Math.round(e.atk * 1.3); SC.shake = 8; if (B.roarFx) B.roarFx(e, ['#e8402a', '#ffd0b0', '#2a0806'], e.face); wallUp(e.enc);   /* r3.616.0：狂暴怒吼 */ v.wallT = S(15); G.UI.banner('米諾陶洛斯　狂暴', '攻擊更快、更痛；引牠撞上石牆'); } return m.t >= m.L; } },
     intro: { go(e, m) { play(e, 'entrance'); m.L = MN.dur('mn_entrance'); }, step(e, m) { return m.t >= m.L; } },
     die: dieMove(MN) };
   B.reg('ol_minotaur', { kit: { melee: { an: 'axe_combo', off: 1.4, r: 1.9, n: 2, part: 'SL2', w: 2.8, P: ['#d8c8a8', '#fff4e0', '#2a2218'], m: 0.95, kb: 1.2 }, close: { an: 'walk', at: 0.3, max: 4.0, v: 24 }, burst: { name: '米諾陶洛斯　狂斧三連！', seq: ['combo', 'slam', 'combo'] } },   /* r3.590.0：普攻／近身／爆發 */
