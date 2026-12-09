@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.602.0  (2026-12-09)　葛葉施法動作大小修正
+ * Version : r3.610  (2026-12-09)　白丸走跑大小還原（四足不做外框高度校正）
+ * 舊版    : r3.602.0  (2026-12-09)　葛葉施法動作大小修正
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 舊版    : r3.301.0  (2026-12-01)　夥伴自動回血：附近沒敵人 3 秒後每秒 2%，城鎮／安全區每秒 10%
  * 舊版    : r3.296.0  (2026-12-01)　夥伴倒下的「扶起 %」只在主角靠近或正在扶時顯示
- * 舊版    : r3.289.0  (2026-12-01)　嘲諷中的夥伴在旁邊，一般妖怪馬上換目標（原本鎖定主角要等 3 秒）
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -188,8 +188,9 @@
   /* r3.596.0：走路／跑步動作的圖畫得比站立大或小（葛葉 0.80～1.14 倍）→ 換動作時忽大忽小。依站立身高校正（只校正走跑，招式姿勢高低本來就不同） */
   /* r3.602.0：葛葉施法動作的人物畫得比站姿小 10～20%（實測剪影高度），戰鬥中忽大忽小 → 逐動作放大回站姿大小；蹲姿（bind）不改 */
   const KZK = {"p_kuzuha_1":{"combo_point":1.11,"kagura_start":1.07,"point_short":1.12,"purify":1.15,"purify_short":1.15,"seal_cut":1.07,"seal_recover":1.16,"sixfold_close":1.18,"sixfold_prepare":1.13,"ward_close":1.17,"ward_exit":1.05,"ward_place":1.17,"sk_autonomous":1.15,"sk_command":1.17,"sk_smallCombo":1.11,"sk_grandCombo":1.08,"sk_A2":1.15,"sk_A3":1.17,"sk_A4":1.11,"sk_A6":1.08,"sk_B4":1.07,"sk_B6":1.13},"p_kuzuha_2":{"kagura_start":1.08,"purify":1.15,"purify_short":1.14,"seal_cut":1.05,"seal_recover":1.2,"sixfold_close":1.11,"sixfold_prepare":1.1,"ward_close":1.18,"ward_exit":1.08,"ward_place":1.21,"sk_autonomous":1.15,"sk_command":1.21,"sk_grandCombo":1.1,"sk_A2":1.15,"sk_A3":1.21,"sk_A6":1.1,"sk_B4":1.05,"sk_B6":1.07},"p_kuzuha_3":{"kagura_start":1.08,"purify":1.16,"purify_short":1.16,"seal_recover":1.18,"sixfold_close":1.18,"sixfold_prepare":1.17,"ward_exit":1.08,"ward_place":1.18,"sk_autonomous":1.16,"sk_command":1.18,"sk_grandCombo":1.09,"sk_A2":1.16,"sk_A3":1.18,"sk_A6":1.09,"sk_B6":1.12}};
+  /* r3.610.0：白丸是四足，走／跑的外框高度不代表身體大小（走路矮、跑步跳高）→ 不做走跑自動校正，用圖集本身的比例 */
   const CKC = new WeakMap(); function clipK(u, r, key) { let m = CKC.get(u); if (!m) { m = new Map(); CKC.set(u, m); const kz = KZK[key]; if (kz && u.act) for (const n in kz) if (u.act[n]) m.set(u.act[n], kz[n]); const H0 = c => { const L = c.f.map(f => f[5] * (f[8] || 1)).sort((a, b) => a - b); return L[L.length >> 1]; }, id = u.act && u.act.idle;
-      if (id) { const h0 = H0(id); for (const n of ['walk', 'run']) { const c = u.act[n]; if (!c) continue; const k = h0 / H0(c); if (Math.abs(k - 1) > 0.06) m.set(c, Math.max(0.8, Math.min(1.3, n === 'run' ? Math.min(k, k * 0.96 + 0.04) : k))); } } }
+      if (id && !/^p_shiro/.test(key)) { const h0 = H0(id); for (const n of ['walk', 'run']) { const c = u.act[n]; if (!c) continue; const k = h0 / H0(c); if (Math.abs(k - 1) > 0.06) m.set(c, Math.max(0.8, Math.min(1.3, n === 'run' ? Math.min(k, k * 0.96 + 0.04) : k))); } } }
     return m.get(r) || 1; }
   PY.draw = function (P) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u || !P.r) return; const s = SC.depth(P.y);
     const sc = HH() * def.ratio * s / def.refH(P) * clipK(u, P.r, def.unit(P)), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
