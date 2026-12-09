@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：里歐技能頁學會／升級鈕右下、拿掉設為按鍵
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：里歐按鍵配置標題
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：職業頁的里歐改成兩頁：特性＋人物動畫／職業技能，右下 ◀ 1／2 ▶ 切換
- * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：職業頁的里歐職業技能改成「展開／收起」
  *           晶術：特效與判定 ×1.6、動畫 ×1.25 倍速、放完第一段 0.35 秒後在目標附近再放一次（傷害加倍）；
  *           黑火殘留（淨破滅燒闇／魔人滅殺闇／真神煉獄剎／魔神煉獄殺）：收招後黑火留 3 秒，每 0.5 秒燒總傷害 8%；開里歐外觀時 武器 › 技能／按鍵 改顯示里歐面板
  * 舊版    : r3.124.0  (2026-11-26)　r3.124.0：招式表照原版更正（名稱／類型／說明／段數）；冷卻改 TP（上限 100，特技 6・晶術 10・奧義 14，秘奧義用「氣」100）；
@@ -38,7 +38,7 @@
   const F = () => (G.SAVE.data && G.SAVE.data.flags) || {};   /* r3.546：開機最後才讀存檔，之前的計時器先回空 */
   let clT = -1e9, clV = false;   /* 通關判定每 2 秒才重算一次（避免每幀掃旗標） */
   const cleared = () => { if (Math.abs(G.t - clT) < 120) return clV; clT = G.t; const f = F(); return (clV = !!f.gameClear || Object.keys(f).some(k => /^clear_/.test(k) && f[k])); };
-  const unlocked = () => cleared() || !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock);
+  const unlocked = () => !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock);   /* r3.631.0：跟斯特恩／蒙特／拉薩姆一樣，只有測試「解鎖里歐」（或全部解鎖）才出現；不再寫「通關後解鎖」 */ void cleared;
   const SAV = () => { const s = G.SAVE.data; if (!s.leon) s.leon = { on: 0, lv: 1, exp: 0, pt: 2, sk: { majinken: 1 }, keys: [['majinken', null, null], [null, null, null], [null, null, null]] }; const d = s.leon;
     if (!d.sp) d.sp = [null, null]; if (d.ult === undefined) d.ult = null; if (!(d.tp >= 0)) d.tp = TPMAX; return d; };
   /* 舊存檔：招式鍵只留特技／奧義；晶術移到技 A／B，秘奧義移到奧義鍵 */
@@ -415,6 +415,7 @@
   if (GR && pj0) { const rq0 = GR.reqText;
     M.PAGE['職業'] = function (x, y, w, h) { const ul = unlocked(), d = SAV(), j = GR.jd(), sel = M.sel.job === 'leon';
       const fake = { id: 'leon', n: ul ? '里歐' : '？？？', fac: '雙劍', max: CAP, req: ul ? null : ['leon', 1, 1], ab: [], trait: ['—', ''] };
+      if (!ul) return pj0.apply(this, arguments);   /* r3.631.0：沒解鎖＝清單裡完全不出現（不顯示？？？／取得方式） */
       GR.JOBS.push(fake); GR.JB.leon = fake; const lv0 = j.lv.leon; j.lv.leon = ul ? d.lv : 0; GR.reqText = function (job) { return job && job.id === 'leon' ? '任一難度通關' : rq0.call(GR, job); };
       const cur0 = j.cur; if (d.on && ul) j.cur = 'leon';   /* r3.150.0：里歐是目前職業時清單標 ◆ */
       try { pj0.apply(this, arguments); } finally { GR.JOBS.pop(); delete GR.JB.leon; if (lv0 === undefined) delete j.lv.leon; else j.lv.leon = lv0; GR.reqText = rq0; j.cur = cur0; }
