@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 40_boss_doma.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻（札刃／禍爪）、紙身步／近身、爆發；新大招百鬼夜行札（修羅以上安全路換位）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.265.0  (2026-11-30)　魔化前不死改用 26_boss 階段鎖血
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十二章章中頭目「道摩 → 魔化道摩」（立約殿 W_R12_04），一場兩形態，P3 原圖（面向右）。
  *           ‧ 道摩（血量 100–50%）：敕札裁路（三道札鋒直線）／量罪踏印（落印圈，之後 2 秒印場）／紙身換位（被貼身時後撤）／
@@ -52,14 +52,15 @@
     /* —— 道摩 —— */
     edict: { go(e, m) { toward(e); play(e, 'edict_volley'); const a = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); m.L = [-0.22, 0, 0.22].map(o => [e.x, e.y, e.x + Math.cos(a + o) * HH() * 6, e.y + Math.sin(a + o) * HH() * 6 / 1.6]);
         m.L.forEach((L, i) => lane(...L, HH() * 0.6, S(0.75) + i * 4, '230,200,120')); },
-      step(e, m) { m.L.forEach((L, i) => { const t0 = S(0.75) + i * 4; if (m.t === t0) e.enc.v.blades.push({ L, t: 0, life: 18 });
+      step(e, m) { m.L.forEach((L, i) => { const t0 = S(0.75) + i * 4; if (m.t === t0) { e.enc.v.blades.push({ L, t: 0, life: 18 }); if (B.T5 && B.T5() && B.T5().ep('PR1')) { const T = B.T5(), g0 = G.t, at = () => { const q = Math.min(1, (G.t - g0) / 14); return [L[0] + (L[2] - L[0]) * q, L[1] + (L[3] - L[1]) * q - HH() * 0.6]; }; for (const [c, a, mo] of [['#24143a', 0.5, 'source-over'], ['#c89aff', 1, 'lighter']]) T.part('PR1', L[0], L[1] - HH() * 0.6, HH() * 0.9, { rot: Math.atan2(L[3] - L[1], L[2] - L[0]), life: 300, mode: mo, col: c, a, at, spin: 0.02 }); } }   /* r3.617.0：敕令符札飛出 */
+          if (m.t === t0 + 9 && B.inkFx) B.inkFx('P2_5', L[0] + (L[2] - L[0]) * 0.6, L[1] + (L[3] - L[1]) * 0.6 - HH() * 0.7, HH() * 0.9, ['#a24bff', '#f3dcff', '#24143a'], { life: 360 });
           if (m.t === t0 + 9 && !m.hit && inLane(...L, HH() * 0.4)) { m.hit = 1; hit(e, 1.0); } }); return m.t > S(1.3); } },
     stamp: { go(e, m) { toward(e); play(e, 'seal_stamp'); m.x = H.x; m.y = H.y; circle(m.x, m.y, HH() * 1.3, S(0.83), '220,80,60'); },
-      step(e, m) { if (m.t === S(0.83)) { sfx(e, 'shared_seal_field', m.x, m.y - HH() * 0.3, HH() * 2.8); e.enc.v.fields.push({ x: m.x, y: m.y, r: HH() * 1.3, t: 0, life: S(2), done: 0 }); } return m.t > S(1.2); } },
-    step: { go(e, m) { play(e, 'paper_step'); sfx(e, 'shared_paper_decoy', e.x, e.y - HH() * 0.6, HH() * 1.8); const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.6, e.y + rnd(-30, 30), 'walk', 160) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; },
+      step(e, m) { if (m.t === S(0.83)) { sfx(e, 'shared_seal_field', m.x, m.y - HH() * 0.3, HH() * 2.8); if (B.inkFx) { B.inkFx('P2_4', m.x, m.y, HH() * 2.6, ['#a24bff', '#f3dcff', '#24143a'], { sy: 0.4, life: 1800, fi: 0.1, fp: 2 }); B.inkFx('P2_5', m.x, m.y - HH() * 0.8, HH() * 1.2, ['#a24bff', '#f3dcff', '#24143a'], { life: 600, rise: 20 }); B.inkFx('DV4', m.x, m.y - HH() * 0.4, HH() * 1.6, ['#a24bff', '#f3dcff', '#24143a'], { life: 360 }); }   /* r3.617.0：封印陣蓋下 */ e.enc.v.fields.push({ x: m.x, y: m.y, r: HH() * 1.3, t: 0, life: S(2), done: 0 }); } return m.t > S(1.2); } },
+    step: { go(e, m) { play(e, 'paper_step'); sfx(e, 'shared_paper_decoy', e.x, e.y - HH() * 0.6, HH() * 1.8); if (B.inkFx) { for (let i = 0; i < 4; i++) B.inkFx('PR1', e.x + rnd(-1, 1) * HH() * 0.7, e.y - HH() * rnd(0.3, 1.2), HH() * 0.95, ['#a24bff', '#f3dcff', '#24143a'], { rot: rnd(-1, 1), life: 600, spin: rnd(-0.03, 0.03), rise: 40 }); B.smokeFx(e.x, e.y, HH() * 1.0, ['#b8a8c8', '#f4eef8', '#1c1424']); }   /* r3.617.0：紙替身散開 */ const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.6, e.y + rnd(-30, 30), 'walk', 160) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; },
       step(e, m) { if (m.t > S(0.3) && m.t <= S(0.6)) { const q = (m.t - S(0.3)) / S(0.3); e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } return m.t > S(0.9); } },
     refuse: { go(e, m) { toward(e); play(e, 'close_refusal'); m.cx = e.x + e.face * HH() * 0.8; circle(m.cx, e.y, HH() * 1.1, S(0.67)); },
-      step(e, m) { if (m.t === S(0.67)) { if (near(m.cx, e.y, HH() * 1.1) && hit(e, 1.0)) knock(e, HH() * 1.1); } return m.t > S(1.1); } },
+      step(e, m) { if (m.t === S(0.67)) { if (B.inkFx) { B.inkFx('P2_3', m.cx, e.y - HH() * 0.7, HH() * 1.6, ['#a24bff', '#f3dcff', '#24143a'], { f: e.face, life: 420, grow: 0.2 }); B.coneFx(m.cx, e.y - HH() * 0.6, e.face, HH() * 0.8, ['#a24bff', '#f3dcff', '#24143a'], 0.8); B.impactFx(m.cx + e.face * HH() * 0.6, e.y, 0.9, ['#a24bff', '#f3dcff', '#24143a']); }   /* r3.617.0：拒——鬼手推出 */ if (near(m.cx, e.y, HH() * 1.1) && hit(e, 1.0)) knock(e, HH() * 1.1); } return m.t > S(1.1); } },
     summon: { go(e, m) { play(e, 'summon_order'); },
       step(e, m) { if (m.t === S(0.83)) { const v = e.enc.v; v.kids = v.kids.filter(k => k.st !== 'dead'); v.waves++;
           for (let i = 0; i < Math.min(2, 4 - v.kids.length); i++) { const p = SC.snap(e.x + (i ? 1 : -1) * HH() * 2, e.y + (i ? 30 : -30), 'open', 200) || [e.x, e.y]; sfx(e, 'shared_summon_order', p[0], p[1] - HH() * 0.7, HH() * 1.4);
@@ -82,7 +83,7 @@
     claw: { go(e, m) { toward(e); play(e, 'claw_cleave'); m.cx = e.x + e.face * HH() * 1.1; circle(m.cx, e.y, HH() * 1.6, S(0.46)); },
       step(e, m) { if (m.t === S(0.46)) { fx(e, 'domac_claw_cleave_fx', m.cx, e.y - HH() * 0.8, { s: HH() * 2.6 / 256 }); if (near(m.cx, e.y, HH() * 1.6) && hit(e, 1.3)) knock(e, HH() * 0.7); } return m.t > S(1.3); } },
     wheel: { go(e, m) { toward(e); play(e, 'calamity_wheel'); const a = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(a) * HH() * 7, e.y + Math.sin(a) * HH() * 7 / 1.6]; lane(...m.L, HH() * 1.2, S(0.65), '170,90,220'); },
-      step(e, m) { if (m.t >= S(0.65) && m.t < S(1.45)) { const q = (m.t - S(0.65)) / S(0.8); e.enc.v.wheel = { x: m.L[0] + (m.L[2] - m.L[0]) * q, y: m.L[1] + (m.L[3] - m.L[1]) * q, t: m.t };
+      step(e, m) { if (m.t >= S(0.65) && m.t < S(1.45)) { const q = (m.t - S(0.65)) / S(0.8); e.enc.v.wheel = { x: m.L[0] + (m.L[2] - m.L[0]) * q, y: m.L[1] + (m.L[3] - m.L[1]) * q, t: m.t }; if ((m.t - S(0.65)) % 5 === 0 && B.inkFx) { B.inkFx('DV1', e.enc.v.wheel.x, e.enc.v.wheel.y - HH() * 0.6, HH() * 1.7, ['#a24bff', '#f3dcff', '#24143a'], { life: 300, spin: 0.05 }); B.impactFx(e.enc.v.wheel.x, e.enc.v.wheel.y, 0.6, ['#a24bff', '#f3dcff', '#24143a']); }   /* r3.617.0：災厄法輪滾過 */
           if (!m.hit && near(e.enc.v.wheel.x, e.enc.v.wheel.y, HH() * 0.8) && hit(e, 1.2)) m.hit = 1; } else e.enc.v.wheel = null;
         return m.t > S(1.75); },
       stop(e) { e.enc.v.wheel = null; } },

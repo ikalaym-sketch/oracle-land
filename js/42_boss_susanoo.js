@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 42_boss_susanoo.js
- * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * Version : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.10.0  (2026-11-13)
@@ -28,7 +29,7 @@
   /* 前方弧通用：clip 片段、判定時間、範圍、倍率、特效 */
   function swing(clip, at, r, mul, f) { return { go(e, m) { toward(e); m.at = Math.round(S(at) * sp(e)); play(e, 'guard'); m.cx = e.x + e.face * HH() * 0.9; circle(m.cx, e.y, HH() * r, m.at); },
       step(e, m) { if (m.t === m.at - S(0.3)) play(e, clip);
-        if (m.t === m.at) { fxs(e, 'blade_glow', e.x + e.face * HH() * 0.4, e.y - HH() * 0.8, HH() * 1.6); fxs(e, f, m.cx, e.y - HH() * 0.6, HH() * 2.4); if (near(m.cx, e.y, HH() * r) && hit(e, mul)) { fxs(e, 'sword_hit', H.x, H.y - HH() * 0.6, HH() * 1.4); if (clip === 'overhead') knock(e, HH() * 0.6); } if (clip === 'overhead') { fxs(e, 'ground_cut', m.cx, e.y, HH() * 2.4); SC.shake = 5; } }
+        if (m.t === m.at) { fxs(e, 'blade_glow', e.x + e.face * HH() * 0.4, e.y - HH() * 0.8, HH() * 1.6); fxs(e, f, m.cx, e.y - HH() * 0.6, HH() * 2.4); if (B.slashFx) B.slashFx(m.cx, e.y - HH() * 0.7, HH() * (clip === 'overhead' ? 2.0 : 1.7), e.face, e.enc.v.f === 2 ? ['#5ac8c0', '#e8fffa', '#0a2a28'] : ['#6a98c8', '#eef6ff', '#0a1220'], clip === 'overhead' ? 'SL7' : clip === 'slash2' ? 'SL1' : 'SL2', clip === 'slash2' ? -0.5 : 0);   /* r3.617.0：神劍斬光（二階帶風色） */ if (near(m.cx, e.y, HH() * r) && hit(e, mul)) { fxs(e, 'sword_hit', H.x, H.y - HH() * 0.6, HH() * 1.4); if (clip === 'overhead') knock(e, HH() * 0.6); } if (clip === 'overhead') { fxs(e, 'ground_cut', m.cx, e.y, HH() * 2.4); if (B.stompFx) B.stompFx(m.cx, e.y, 1.4); SC.shake = 5; } }
         return m.t > m.at + S(0.5); } }; }
   const MV = {
     slash1: swing('slash1', 0.55, 1.3, 1.0, 'slash_horizontal'),
@@ -38,12 +39,12 @@
         m.end = dashEnd(e.x, e.y, m.dx, m.dy * 0.7, HH() * 2.6); m.L = [e.x, e.y, e.x + m.dx * HH() * 4, e.y + m.dy * HH() * 4 * 0.7]; lane(...m.L, HH() * 0.9, m.at); },
       step(e, m) { if (m.t === m.at - S(0.3)) play(e, 'thrust');
         if (m.t > m.at && m.t <= m.at + S(0.15)) { const q = (m.t - m.at) / S(0.15); e.x = m.x0 + (m.end[0] - m.x0) * q; e.y = m.y0 + (m.end[1] - m.y0) * q; }
-        if (m.t === m.at + 4) { fxs(e, 'thrust_streak', e.x + e.face * HH() * 0.8, e.y - HH() * 0.6, HH() * 2.4); if (inLane(...m.L, HH() * 0.55)) hit(e, 1.2); }
+        if (m.t === m.at + 4) { fxs(e, 'thrust_streak', e.x + e.face * HH() * 0.8, e.y - HH() * 0.6, HH() * 2.4); if (B.thrustFx) { B.thrustFx(e.x + e.face * HH() * 0.5, e.y - HH() * 0.6, HH() * 2.0, e.face, ['#6a98c8', '#eef6ff', '#0a1220']); B.coneFx(e.x + e.face * HH() * 1.2, e.y - HH() * 0.6, e.face, HH() * 0.6, ['#6a98c8', '#eef6ff', '#0a1220'], 0.6); }   /* r3.617.0：突刺 */ if (inLane(...m.L, HH() * 0.55)) hit(e, 1.2); }
         return m.t > m.at + S(0.7); } },
-    evade: { go(e, m) { play(e, 'evade'); const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.2, e.y, 'walk', 120) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; fxs(e, 'step_dust', e.x, e.y, HH() * 1.4); },
+    evade: { go(e, m) { play(e, 'evade'); const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.2, e.y, 'walk', 120) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; fxs(e, 'step_dust', e.x, e.y, HH() * 1.4); if (B.impactFx) B.impactFx(e.x, e.y, 0.8); if (B.inkFx) B.inkFx('WI6', e.x, e.y - HH() * 0.5, HH() * 1.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { f: s, life: 360 }); },   /* r3.617.0：疾風閃身 */
       step(e, m) { if (m.t <= S(0.35)) { const q = m.t / S(0.35); e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } return m.t > S(0.7); } },
-    awaken: { go(e, m) { play0(e, 'p1_phase_transition'); e.inv = S(2.2); fxs(e, 'phase_wake', e.x, e.y - HH() * 0.6, HH() * 3); G.UI.banner('素戔嗚尊', '神劍覺醒'); },
-      step(e, m) { if (m.t === S(1.0)) { e.enc.v.f = 2; play(e, 'sword_awaken'); SC.shake = 6; } return m.t > S(2.0); } },
+    awaken: { go(e, m) { play0(e, 'p1_phase_transition'); e.inv = S(2.2); fxs(e, 'phase_wake', e.x, e.y - HH() * 0.6, HH() * 3); G.UI.banner('素戔嗚尊', '神劍覺醒'); if (B.inkFx) { B.inkFx('WI2', e.x, e.y - HH() * 1.0, HH() * 2.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1400, grow: 0.2 }); B.inkFx('WI8', e.x, e.y - HH() * 0.6, HH() * 3.0, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1200, spin: 0.01, grow: 0.3 }); } },   /* r3.617.0：覺醒風暴纏身 */
+      step(e, m) { if (m.t === S(1.0)) { e.enc.v.f = 2; play(e, 'sword_awaken'); SC.shake = 6; if (B.roarFx) B.roarFx(e, ['#5ac8c0', '#e8fffa', '#0a2a28'], e.face); if (B.fxNew) B.fxNew('fx_sky_bolt', e.x, e.y, HH() * 2, 1); } return m.t > S(2.0); } },
     /* —— 二階 —— */
     wave: { go(e, m) { toward(e); play(e, 'wave_charge'); fxs(e, 'sword_charge', e.x, e.y - HH() * 0.8, HH() * 2); m.a = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); e.enc.v.fans.push({ x: e.x, y: e.y, a: m.a, r: HH() * 6, half: 0.38, t: 0, life: S(0.9) }); },
       step(e, m) { if (m.t === S(0.9) - S(0.3)) play(e, 'wave_release');
@@ -74,8 +75,8 @@
     v.t++; if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
     if (/^(hurt|idle|run|walk|stagger)$/.test(e.an)) play(e, e.an, e.aloop);
     for (const f of v.fans) f.t++; v.fans = v.fans.filter(f => f.t < f.life);
-    for (const w of v.waves) { w.t++; w.x += Math.cos(w.a) * 7; w.y += Math.sin(w.a) * 7 / 1.6; w.r = HH() * (0.8 + w.t / w.life * 1.4); if (!w.hit && near(w.x, w.y, w.r)) { w.hit = 1; hit(e, 1.3); } } v.waves = v.waves.filter(w => w.t < w.life);
-    for (const t of v.torn) { t.t++; const q = t.t / t.life; t.x = t.L[0] + (t.L[2] - t.L[0]) * q; t.y = t.L[1] + (t.L[3] - t.L[1]) * q; if (--t.cd <= 0 && near(t.x, t.y, HH() * 0.9)) { hit(e, 0.7); t.cd = 30; knock({ x: t.x }, HH() * 0.3); } } v.torn = v.torn.filter(t => t.t < t.life);
+    for (const w of v.waves) { if (w.t % 4 === 0 && B.inkFx) B.inkFx(w.t % 8 ? 'WI6' : 'P3_6', w.x, w.y - HH() * 0.4, w.r * 1.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { rot: Math.atan2(Math.sin(w.a) / 1.6, Math.cos(w.a)), life: 360, a: 0.85 });   /* r3.617.0：劍氣浪 */ w.t++; w.x += Math.cos(w.a) * 7; w.y += Math.sin(w.a) * 7 / 1.6; w.r = HH() * (0.8 + w.t / w.life * 1.4); if (!w.hit && near(w.x, w.y, w.r)) { w.hit = 1; hit(e, 1.3); } } v.waves = v.waves.filter(w => w.t < w.life);
+    for (const t of v.torn) { if (t.t % 12 === 0 && B.T5 && B.T5() && B.T5().ep('WI2')) { const T = B.T5(), at = () => [t.x, t.y - HH() * 1.0]; T.part('WI2', t.x, t.y - HH() * 1.0, HH() * 2.2, { life: 700, mode: 'lighter', col: '#7ad8d0', a: 0.75, at, fi: 0.2, fp: 1.5 }); T.part('WI2', t.x, t.y - HH() * 1.0, HH() * 2.3, { life: 700, mode: 'source-over', col: '#0a2a28', a: 0.3, at, fi: 0.2, fp: 1.5 }); T.pt('wind_leaf', t.x, t.y - HH() * 0.4, HH(), 4, { sp: 6 }); }   /* r3.617.0：龍捲（新版風柱跟著走） */ t.t++; const q = t.t / t.life; t.x = t.L[0] + (t.L[2] - t.L[0]) * q; t.y = t.L[1] + (t.L[3] - t.L[1]) * q; if (--t.cd <= 0 && near(t.x, t.y, HH() * 0.9)) { hit(e, 0.7); t.cd = 30; knock({ x: t.x }, HH() * 0.3); } } v.torn = v.torn.filter(t => t.t < t.life);
     if (v.f === 1 && e.hp < e.hpMax * 0.5 && !e.mv) { begin(e, 'awaken'); v.big = 0; enc.cd = S(0.8); return; }
     if (e.mv || e.st === 'hurt') return;
     if (e.open > 0) { if (!/storm|idle|stagger/.test(e.an)) play(e, 'idle', true); return; }

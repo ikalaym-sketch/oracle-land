@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
+ * Version : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
  * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.595.0  (2026-12-09)　大招名稱字幕（頭目名＋招名，修羅標示）；頭目血條階段刻度（白＝階段、紅＝修羅以上才有，過了變暗）
- * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -390,9 +390,9 @@
     for (let i = 0; i < 3; i++) { const a0 = G.t * 0.12 + i * 2.094, at = () => { const a = G.t * 0.12 + i * 2.094; return [hx + Math.cos(a) * kb * 0.45, hy + Math.sin(a) * kb * 0.12]; };
       t.part('SL9', hx + Math.cos(a0) * kb * 0.5, hy, kb * 0.95, { life: 320, mode: 'lighter', col: '#ffd84a', a: 1, at }); t.part('SL9', hx + Math.cos(a0) * kb * 0.5, hy, kb * 0.55, { life: 320, mode: 'lighter', col: '#ffffff', a: 0.8, at }); } return true; };
   /* r3.616.0：翼風／強風：沿直線依序推出 3 道風壓（WI4 羽翼風、WI6 風痕）＋地面揚塵；len＝身高倍長度 */
-  B.galeFx = function (x0, y, f, len, P) { const t = T5(); if (!t || !t.ep('WI4') || !t.ep('WI6')) return false; P = P || ['#c8a86a', '#fff0d0', '#3a2a14']; const k = HH() * SC.depth(y);
+  B.galeFx = function (x0, y, f, len, P, hk) { const t = T5(); if (!t || !t.ep('WI4') || !t.ep('WI6')) return false; P = P || ['#c8a86a', '#fff0d0', '#3a2a14']; const k = HH() * SC.depth(y);
     for (let i = 0; i < 3; i++) t.later(i * 5, () => { const x = x0 + f * k * len * (0.2 + i * 0.3);
-      inkPart(t, i === 1 ? 'WI4' : 'WI6', x, y - k * 0.6, k * (1.8 + i * 0.3), P, { f, life: 420, grow: 0.25, sx0: 0.6, sx1: 1.15, a: 0.9 }); dust(t, x, y, k * 1.6, P, { f, life: 600, a: 0.8 }); });
+      inkPart(t, i === 1 ? 'WI4' : 'WI6', x, y - k * 0.6 * (hk || 1), k * (1.8 + i * 0.3) * (hk || 1), P, { f, life: 460, grow: 0.25, sx0: 0.6, sx1: 1.15, a: 1 }); dust(t, x, y, k * 1.6, P, { f, life: 600, a: 0.8 }); });
     t.pt('wind_dust', x0 + f * k * len * 0.5, y, k, 12, { sp: 9, rx: len * 0.4 }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
   /* r3.616.0：天降光槍：從上方斜落的光槍（SL6 轉向下）→ 落地衝擊（SL7＋碎石塵）。n＝落下格數 */
   B.lanceDrop = function (x, y, P, n) { const t = T5(); if (!t || !t.ep('SL6') || !t.ep('SL7')) return false; P = P || ['#ffd468', '#fffbe6', '#46381a']; const k = HH() * SC.depth(y), N = n || 14, t0 = G.t, at = () => { const q = Math.min(1, (G.t - t0) / N); return [x + k * 1.2 * (1 - q), y - k * 0.5 - k * 3.2 * (1 - q)]; };
@@ -400,6 +400,11 @@
     t.later(N, () => { inkPart(t, 'SL7', x, y - k * 0.55, k * 1.3, P, { life: 360, grow: 0.15 }); B.impactFx(x, y, 0.9, P); }); return true; };
   /* r3.616.0：神盾凝視／衝擊：盾面往前推出的光錐（IM8），色系 P */
   B.coneFx = function (x, y, f, kb, P, a) { const t = T5(); if (!t || !t.ep('IM8')) return false; inkPart(t, 'IM8', x + f * kb * 0.9, y, kb * 1.9, P, { f: -f, life: 360, grow: 0.3, sx0: 0.5, sx1: 1.15, a: a || 1 }); return true; };
+  /* r3.617.0：通用零件發射（給各頭目檔用）：n＝零件名，帶墨底三層；o 同 part */
+  B.inkFx = function (n, x, y, w, P, o) { const t = T5(); if (!t || !t.ep(n)) return false; inkPart(t, n, x, y, w, P, o || {}); return true; };
+  /* 吸取：從 (x0,y0) 流向 (x1,y1) 的能量絲（DV3，轉向對準），P 色系 */
+  B.streamFx = function (x0, y0, x1, y1, P, a) { const t = T5(); if (!t || !t.ep('DV3')) return false; const d = Math.hypot(x1 - x0, y1 - y0), rot = Math.atan2(y1 - y0, x1 - x0);
+    inkPart(t, 'DV3', (x0 + x1) / 2, (y0 + y1) / 2, d * 1.05, P, { rot, life: 300, sy: 0.7, a: a || 0.9 }); return true; };
   B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
     o = o || {}; const [kd, pk] = c; if (o.gy !== undefined && /^(pillar|spout|strike)$/.test(kd)) y = Math.min(o.gy, y + HH() * SC.depth(y) * 2.5);   /* 直立類（火柱、水柱、落雷）：貼舊圖底部；平貼地面的（環、地裂、水花）舊圖中心就是地面 */
     const P = FP[pk] || FP.fire, k = HH() * SC.depth(y), R = Math.max(FMIN[kd] || 0.4, Math.min(5, (w || k * 1.6) / k / 2)), f = face || 1, E = { face: f, x, y }, K = EL.KIND;
@@ -429,7 +434,7 @@
       default: return false; }
     return true; };
   /* 預先載入常用零件 */
-  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'FI4', 'FI8', 'EX8', 'FI5', 'P3_9', 'WI4', 'WI6', 'WI3', 'MA1', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
+  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'FI4', 'FI8', 'EX8', 'FI5', 'P3_9', 'WI4', 'WI6', 'WI3', 'MA1', 'DV1', 'DV3', 'DV4', 'DV6', 'DV7', 'BD1', 'BD2', 'BD3', 'BD4', 'BD8', 'BD9', 'CL1', 'CL3', 'IL1', 'TD1', 'WI2', 'WI8', 'P3_6', 'PR1', 'PR5', 'PR7', 'PR9', 'P2_3', 'P2_4', 'P2_5', 'P2_7', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
   B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; lastCrack = lastCrack.filter(q => G.t - q[2] < 30); lastCrack.push([x, y, G.t]); const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };

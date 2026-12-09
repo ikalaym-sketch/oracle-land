@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/246_vp_dracula.js
- * 版本    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
+ * 版本    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.392.0  (2026-12-04)　新增：外傳二頭目「德古拉」（E06 王座廳，第 25 批素材）＋王座開場＋吊燈
  * 說明    : 王座：平時德古拉坐在王座上（坐姿待機，座位鎖在椅墊 (1448,404)）；開場＝坐姿召喚（第 8 格召喚陣）→ 起身（第 4 格後解除座位鎖）→ 走下臺階到 (1418,548) 開打。
@@ -103,17 +104,17 @@
         return m.t >= m.L; } },
     /* 斗篷消失 → 主角背後現身 → 接血刃 */
     vanish: { go(e, m) { play(e, 'cape_vanish'); m.A = dur('dr_cape_vanish'); m.M = tAt('dr_cape_vanish', 3); m.W = m.A + S(0.45); },
-      step(e, m) { const v = e.enc.v; if (m.t === m.M) fxP(v, 'fx_red_mist', e.x, e.y - HH() * 0.6, { k: 0.8 });
+      step(e, m) { const v = e.enc.v; if (m.t === m.M) { fxP(v, 'fx_red_mist', e.x, e.y - HH() * 0.6, { k: 0.8 }); if (B.smokeFx) { B.smokeFx(e.x, e.y, HH() * SC.depth(e.y) * 1.2, ['#c8203a', '#ffc8d0', '#1a0408']); B.inkFx('DV4', e.x, e.y - HH() * 0.6, HH() * 1.6, ['#c8203a', '#ffc8d0', '#1a0408'], { life: 380 }); } }   /* r3.617.0：化血霧消失 */
         if (m.t === m.A) { e.hid = 1; const sd = H.face ? -H.face : (Math.random() < 0.5 ? -1 : 1), p = SC.snap(H.x + sd * HH() * 1.3, H.y, 'walk', 160) || [H.x + sd * HH() * 1.3, H.y]; e.x = p[0]; e.y = p[1]; toward(e); }
-        if (m.t === m.W) { e.hid = 0; toward(e); play(e, 'cape_appear'); fxP(v, 'fx_red_mist', e.x, e.y - HH() * 0.6, { k: 0.8 }); m.E = m.W + dur('dr_cape_appear'); }
+        if (m.t === m.W) { e.hid = 0; toward(e); play(e, 'cape_appear'); fxP(v, 'fx_red_mist', e.x, e.y - HH() * 0.6, { k: 0.8 }); if (B.smokeFx) B.smokeFx(e.x, e.y, HH() * SC.depth(e.y) * 1.2, ['#c8203a', '#ffc8d0', '#1a0408']);   /* 背後現身 */ m.E = m.W + dur('dr_cape_appear'); }
         if (m.E && m.t >= m.E) { v.next = 'blade'; v.nowalk = 1; return true; } return false; }, stop(e) { e.hid = 0; } },
     /* 蝙蝠化：to_bats 末格 → 蝙蝠群穿過主角飛到另一側 → from_bats */
     bats: { go(e, m) { play(e, 'to_bats'); m.A = dur('dr_to_bats'); },
       step(e, m) { const v = e.enc.v;
         if (m.t === m.A) { e.hid = 1; const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, L = d + HH() * 2.6; let x1 = e.x + dx / d * L, y1 = e.y + dy / d * L; const p = SC.snap(x1, y1, 'walk', 260); if (p) [x1, y1] = p;
-          v.swarm = { x: e.x, y: e.y, x0: e.x, y0: e.y, x1, y1, t: 0, n: 48, hit: 0 }; lane(e.x, e.y, x1, y1, HH() * 0.55, 10, '200,40,60'); m.B = m.t + 48; }
-        if (v.swarm && m.B && m.t < m.B) { const s = v.swarm; s.t++; const q = s.t / s.n; s.x = s.x0 + (s.x1 - s.x0) * q; s.y = s.y0 + (s.y1 - s.y0) * q; e.x = s.x; e.y = s.y; if (!s.hit && inCircle(s.x, s.y, HH() * 0.7)) s.hit = hit(e, 0.8) || 1; }
-        if (m.B && m.t === m.B) { v.swarm = null; e.hid = 0; toward(e); play(e, 'from_bats'); m.E = m.B + dur('dr_from_bats'); }
+          v.swarm = { x: e.x, y: e.y, x0: e.x, y0: e.y, x1, y1, t: 0, n: 48, hit: 0 }; if (B.inkFx) B.inkFx('DV4', e.x, e.y - HH() * 0.7, HH() * 1.8, ['#c8203a', '#ffc8d0', '#1a0408'], { life: 400 });   /* r3.617.0：炸散成蝙蝠 */ lane(e.x, e.y, x1, y1, HH() * 0.55, 10, '200,40,60'); m.B = m.t + 48; }
+        if (v.swarm && m.B && m.t < m.B) { const s = v.swarm; s.t++; const q = s.t / s.n; s.x = s.x0 + (s.x1 - s.x0) * q; s.y = s.y0 + (s.y1 - s.y0) * q; e.x = s.x; e.y = s.y; if (s.t % 4 === 0 && B.inkFx) B.inkFx('BD4', s.x - (s.x1 - s.x0) / s.n * 6, s.y - HH() * 0.7, HH() * 1.5, ['#c8203a', '#ffc8d0', '#1a0408'], { f: s.x1 < s.x0 ? -1 : 1, life: 420, a: 0.75, grow: 0.2 });   /* 蝙蝠群拖出血色暗流 */ if (!s.hit && inCircle(s.x, s.y, HH() * 0.7)) s.hit = hit(e, 0.8) || 1; }
+        if (m.B && m.t === m.B) { v.swarm = null; e.hid = 0; toward(e); play(e, 'from_bats'); if (B.inkFx) B.inkFx('DV4', e.x, e.y - HH() * 0.7, HH() * 1.8, ['#c8203a', '#ffc8d0', '#1a0408'], { life: 400 }); m.E = m.B + dur('dr_from_bats'); }
         return m.E && m.t >= m.E; }, stop(e) { e.hid = 0; e.enc.v.swarm = null; } },
     /* 召喚：第 8 格在主角兩側出召喚陣 → 吸血鬼騎士 */
     summon: { go(e, m) { toward(e); play(e, 'summon'); m.T = tAt('dr_summon', 7); m.L = dur('dr_summon'); },
@@ -123,6 +124,7 @@
     drain: { go(e, m) { toward(e); play(e, 'drain'); const c = CL('dr_drain'); m.a0 = msTo(c, c.lr[0]); m.a1 = msTo(c, c.lr[1] + 1); m.L = S(2.5); m.ch = 0; },
       step(e, m) { if (!m.ch && e.at >= m.a0 && !m.done) { m.ch = 1; m.c0 = m.t; }
         if (m.ch) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); const k = m.t - m.c0;
+          if (k % 8 === 0 && B.streamFx) { const p = sock(e, 'palm') || [e.x + e.face * HH() * 0.5, e.y - HH() * 0.9]; B.streamFx(G.H.x, G.H.y - HH() * 0.6, p[0], p[1], ['#c8203a', '#ffc8d0', '#1a0408']); if (k % 24 === 0) B.inkFx('DV7', e.x, e.y - HH() * 0.8, HH() * 1.2, ['#c8203a', '#ffc8d0', '#1a0408'], { life: 500, rise: 30 }); }   /* r3.617.0：血絲從主角流向掌心＋回血光點 */
           if (k % 30 === 15) { if (Math.hypot(H.x - e.x, H.y - e.y) < HH() * 6 && hit(e, 0.3)) { const g = Math.round(e.hpMax * 0.012); e.hp = Math.min(e.hpMax, e.hp + g); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.4, v: '+' + g, gold: true, t: 0 }); } }
           if (k >= m.L) { m.ch = 0; m.done = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(CL('dr_drain')) - m.a1) / TK); } return false; }
         return m.E && m.t >= m.E; } },
@@ -133,7 +135,8 @@
     claw: { go(e, m) { play(e, 'walk', true); },
       cut(e, m) { toward(e); play(e, 'claw_swipe'); m.c = 1; m.t0 = m.t; m.H = CL('dt_claw_swipe').evs.map(i => tAt('dt_claw_swipe', i)); m.L = dur('dt_claw_swipe'); m.cx = e.x + e.face * HH() * 1.5; m.cy = e.y; circle(m.cx, m.cy, HH() * 1.7, m.H[0], '230,40,60'); },
       step(e, m) { if (!m.c) { const near = Math.abs(H.x - e.x) < HH() * 2.4 && Math.abs(H.y - e.y) < 40; if (near || m.t > S(1.6) || walkTo(e, H.x - sgn(H.x - e.x) * HH() * 1.8, H.y, 2.4)) MV.claw.cut(e, m); return false; }
-        const k = m.t - m.t0; if (m.H.includes(k) && inCircle(m.cx, m.cy, HH() * 1.7)) hit(e, 1.25); if (m.H[0] === k) SC.shake = 4; return k >= m.L; } },
+        const k = m.t - m.t0; if (m.H.includes(k) && B.clawFx) B.clawFx(m.cx, m.cy - HH() * 0.8, HH() * 2.2, m.H.indexOf(k) % 2 ? -e.face : e.face, ['#c8203a', '#ffc8d0', '#1a0408'], m.H.indexOf(k) % 2 ? 'CL8' : 'CL2');   /* r3.617.0：巨爪撕裂 */
+        if (m.H.includes(k) && inCircle(m.cx, m.cy, HH() * 1.7)) hit(e, 1.25); if (m.H[0] === k) SC.shake = 4; return k >= m.L; } },
     /* 火焰吐息：第 6～11 格從嘴部持續（約 2 秒），地面直線判定 */
     breath: { go(e, m) { toward(e); play(e, 'fire_breath'); const c = CL('dt_fire_breath'); m.a0 = msTo(c, c.lr[0]); m.a1 = msTo(c, c.lr[1] + 1); m.x0 = e.x + e.face * HH() * 0.9; m.x1 = e.x + e.face * HH() * 7; m.y = e.y;
         lane(m.x0, m.y, m.x1, m.y, HH() * 0.75, Math.round(m.a0 / TK), '240,100,30'); m.L = S(2); },
@@ -144,7 +147,7 @@
         return m.E && m.t >= m.E; } },
     /* 翼風：第 7 格推開 */
     gust: { go(e, m) { toward(e); play(e, 'wing_gust'); m.T = tAt('dt_wing_gust', 6); m.L = dur('dt_wing_gust'); lane(e.x, e.y, e.x + e.face * HH() * 6.5, e.y, HH() * 1.1, m.T, '200,200,220'); },
-      step(e, m) { if (m.t === m.T) { fxP(e.enc.v, 'fx_wing_gust', e.x + e.face * HH() * 0.6, e.y - HH() * 0.4, { face: e.face, k: 1.3 }); SC.shake = 5;
+      step(e, m) { if (m.t === m.T) { if (!(B.galeFx && B.galeFx(e.x + e.face * HH() * 0.3, e.y, e.face, 6.5, ['#b02040', '#ffd0d8', '#14040a'], 1.5))) fxP(e.enc.v, 'fx_wing_gust', e.x + e.face * HH() * 0.6, e.y - HH() * 0.4, { face: e.face, k: 1.3, old: 1 }); SC.shake = 5;   /* r3.617.0：翼風改風壓（原本被替換成火） */
           if (inLane(e.x, e.y, e.x + e.face * HH() * 6.5, e.y, HH() * 1.1)) { hit(e, 0.7); if (G.knockHero) G.knockHero(e.x, e.y, 2.2, [e.face, 0]); } } return m.t >= m.L; } },
     /* 俯衝：鎖定主角位置，第 13 格落地 */
     dive: { go(e, m) { play(e, 'dive'); m.T = tAt('dt_dive', 12); m.L = dur('dt_dive'); const p = SC.snap(H.x, H.y, 'walk', 120) || [H.x, H.y]; m.tx = p[0]; m.ty = p[1]; m.x0 = e.x; m.y0 = e.y; m.F = tAt('dt_dive', 4);
@@ -187,7 +190,7 @@
   function drawUnder(enc) { drawFx(enc.v, true); }
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     for (const p of v.prj) { const c = CL('fx_hellfire_ball'); ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(Math.atan2(p.vy - 0.3, p.vx)); A.draw(u, A.frameAt(c, p.t * TK), 0, 0, sS(p.y) * 0.8, false, 1); ctx.restore(); }
-    if (v.swarm) { const c = CL('fx_bat_swarm'), s = v.swarm; A.draw(u, A.frameAt(c, s.t * TK), s.x, s.y - HH() * 0.7, sS(s.y) * 0.9, s.x1 < s.x0, 1); }
+    if (v.swarm) { const c = CL('fx_bat_swarm'), s = v.swarm; if (c) A.draw(u, A.frameAt(c, s.t * TK), s.x, s.y - HH() * 0.7, sS(s.y) * 1.3, s.x1 < s.x0, 1); }   /* r3.617.0：蝙蝠群放大 */
     /* 吸血光束：掌心 ↔ 主角胸口 */
     if (e.mv && e.mv.k === 'drain' && e.mv.ch) { const p = sock(e, 'palm'), c = CL('fx_drain_stream'); if (p && c) { const tx = G.H.x, ty = G.H.y - HH() * SC.depth(G.H.y) * 0.55, d = Math.hypot(tx - p[0], ty - p[1]), s = sS(e.y);
         ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.atan2(ty - p[1], tx - p[0])); ctx.scale(d / (c.len * s), 1); A.draw(u, A.frameAt(c, G.t * TK), 0, 0, s, false, 1); ctx.restore(); } }
