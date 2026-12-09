@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/236_ts_mobs.js
- * 版本    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
+ * 版本    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
+ * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.383.0  (2026-12-04)　新增：對馬・壹岐篇 N30 元軍怨靈兵（長槍／弓／震天雷）專屬招式、爬出沙地登場
@@ -16,7 +17,8 @@
   const SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H, S = y => SC.depth(y), ctx = G.ctx, rnd = (a, b) => a + Math.random() * (b - a);
   const IS = t => /^ts_yuan_/.test(t || ''), U = () => G.FOEAI && G.FOEAI.U, unit = e => G.enemyUnit && G.enemyUnit(e.type);
   const FXL = [], PRJ = [];
-  const kOf = y => HH() * S(y);
+  const CK = () => (G.CURFOE && G.FOERK ? G.FOERK(G.CURFOE) : 1);   /* r3.600.0：判定、預警、出招距離跟特效一起依體型放大（目前在跑的那隻） */
+  const kOf = y => HH() * S(y) * CK();
   const scOf = (u, y) => HH() * S(y) / (u.vm || 196);   /* 特效與角色同一套像素比例 */
   function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const ce = G.CURFOE, rk = ce && G.FOERK ? G.FOERK(ce) : 1; if (rk > 1 && !o._rk) o = Object.assign({}, o, { k: (o.k || 1) * rk, sc: rk, _rk: 1 }); }   /* r3.599.0：特效依體型放大 */ { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1 }; FXL.push(it); return it; }
   const rel = (e, rec) => { const r = rec && rec.rel, s = e._sc || scOf(unit(e) || {}, e.y); return r ? [e.x + e.face * r[0] * s, r[1] * s] : [e.x + e.face * kOf(e.y) * 0.3, kOf(e.y) * 0.6]; };
@@ -73,13 +75,13 @@
       return os0.apply(this, arguments); }; })();
 
   /* ============ 投射物：拋物線（箭、陶彈） ============ */
-  function prjStep() { for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; p.t++; const q = Math.min(1, p.t / p.n);
+  function prjStep() { const c0 = G.CURFOE; try { for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; G.CURFOE = p.e || null; p.t++; const q = Math.min(1, p.t / p.n);
       if (q < 1) continue; PRJ.splice(i, 1); if (p.warn) p.warn.t = p.warn.life;
       const H = G.H, inR = (T) => Math.hypot(T.x - p.x1, (T.y - p.y1) / 0.42) < p.r;
       if (H.hp > 0 && inR(H)) { const hp0 = H.hp; G.hurtHero(p.e.atk * p.m, p.x1); if (p.k === 'bomb' && H.hp < hp0 && G.knockHero) G.knockHero(p.x1, p.y1, 0.5); }
       const P = G.PARTY && G.PARTY.list; if (P) for (const t of P) if (t.hp > 0 && t.st !== 'down' && inR(t)) G.PARTY.hurt(t, p.e.atk * p.m * 0.8, p.x1, p.e);
       if (p.k === 'bomb') { fx(p.u, 'fx_bomb_burst', p.x1, p.y1, { k: 2 }); SC.shake = Math.max(SC.shake || 0, 6); if (G.AU) G.AU.sfx && G.AU.sfx('boom'); }
-      else if (G.FX) G.FX.push({ k: 'dust', x: p.x1, y: p.y1, t: 0, life: 14 }); }
+      else if (G.FX) G.FX.push({ k: 'dust', x: p.x1, y: p.y1, t: 0, life: 14 }); } } finally { G.CURFOE = c0; }
     for (let i = WARN.length - 1; i >= 0; i--) if (++WARN[i].t >= WARN[i].life) WARN.splice(i, 1);
     for (let i = FXL.length - 1; i >= 0; i--) if (++FXL[i].t >= FXL[i].life) FXL.splice(i, 1); }
   function pos(p) { const q = Math.min(1, p.t / p.n), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q, z = p.z0 * (1 - q) + 4 * p.h * q * (1 - q); return [x, y, z]; }

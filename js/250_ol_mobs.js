@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/250_ol_mobs.js
- * 版本    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
+ * 版本    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
+ * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘系魔物（第 27 批）13 種專屬招式、現身／菁英咆哮
@@ -19,7 +20,8 @@
 (function () {
   const SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H, S = y => SC.depth(y), ctx = G.ctx, rnd = (a, b) => a + Math.random() * (b - a);
   const IS = t => /^ol_/.test(t || ''), U = () => G.FOEAI && G.FOEAI.U, unit = e => G.enemyUnit && G.enemyUnit(e.type);
-  const kOf = y => HH() * S(y), scOf = (u, y) => HH() * S(y) / (u.vm || 196);
+  const CK = () => (G.CURFOE && G.FOERK ? G.FOERK(G.CURFOE) : 1);   /* r3.600.0：判定、預警、出招距離跟特效一起依體型放大（目前在跑的那隻） */
+  const kOf = y => HH() * S(y) * CK(), scOf = (u, y) => HH() * S(y) / (u.vm || 196);
   const FXL = [], PRJ = [], ZN = [];
   function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const ce = G.CURFOE, rk = ce && G.FOERK ? G.FOERK(ce) : 1; if (rk > 1 && !o._rk) o = Object.assign({}, o, { k: (o.k || 1) * rk, sc: rk, _rk: 1 }); }   /* r3.599.0：特效依體型放大 */ { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1, rot: o.rot || 0, follow: o.follow }; FXL.push(it); return it; }
   const msTo = (c, i) => { let s = 0; for (let k = 0; k < i && k < c.f.length; k++) s += c.f[k][6]; return s; };
@@ -105,9 +107,10 @@
 
   /* ============ 投射物、火焰地帶 ============ */
   function step() { const k = kOf(H.y);
-    for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; p.t++;
+    const c0 = G.CURFOE; for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; G.CURFOE = p.e || null; p.t++;
       if (p.k === 'arc') { if (p.t >= p.n) { PRJ.splice(i, 1); if (Math.hypot(H.x - p.x1, (H.y - p.y1) / 0.42) < kOf(p.y1) * p.r) U().hurt(p.e, p.m, 0.5); if (p.hitFx) fx(p.u, p.hitFx, p.x1, p.y1); SC.shake = Math.max(SC.shake || 0, 5); } continue; }
       p.x += p.vx; p.y += p.vy; if (H.hp > 0 && Math.hypot(H.x - p.x, (H.y - p.y) / 0.42) < kOf(p.y) * p.r) { G.hurtHero(p.e.atk * p.m, p.x); PRJ.splice(i, 1); continue; } if (p.t > p.life || !SC.walkable(p.x, p.y)) PRJ.splice(i, 1); }
+    G.CURFOE = c0;
     for (let i = ZN.length - 1; i >= 0; i--) { const z = ZN[i]; z.t++; if (z.t % 20 === 0 && H.hp > 0) { if (z.burn) G.hurtHero(z.e.atk * z.m, H.x); else { const dx = z.x1 - z.x0, dy = z.y1 - z.y0, L2 = dx * dx + dy * dy || 1, q = Math.max(0, Math.min(1, ((H.x - z.x0) * dx + (H.y - z.y0) * dy) / L2)); if (Math.hypot(H.x - (z.x0 + dx * q), (H.y - (z.y0 + dy * q)) * 1.6) < k * 0.4) G.hurtHero(z.e.atk * z.m, H.x); } } if (z.t >= z.life) ZN.splice(i, 1); }
     for (let i = FXL.length - 1; i >= 0; i--) if (++FXL[i].t >= FXL[i].life) FXL.splice(i, 1); }
   function draw() {
