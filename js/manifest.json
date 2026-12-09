@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.596.0",
+   "ver": "r3.597.0",
    "purpose": ""
   },
   {
@@ -523,7 +523,7 @@
    "f": "72_testui.js",
    "on": true,
    "area": "",
-   "ver": "r3.596.0",
+   "ver": "r3.597.0",
    "purpose": "新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。"
   },
   {

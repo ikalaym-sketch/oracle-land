@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.597.0  (2026-12-09)　修正：測試跳章掃描台詞時會真的執行台詞（結局台詞寫入結局旗標 → 兩岸城變重建期），改成掃完還原
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 舊版    : r3.495.0  (2026-12-06)　跳章：還沒加入的夥伴，心事任務不標完成
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
- * 舊版    : r3.432.0  (2026-12-05)　跳章不再自動完成兩岸城復興（原本任務標完成、城卻停在戰損）→ 從復興・其一開始
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -119,10 +119,12 @@
   const KEEP = /^(ch|op|clear|xe_)\d+$|^boss_|^(nest|prologue|matsu|gameClear|gd_end|hwr|shiroJoin|join_\w+)$/;   /* 跳章本身直接設定的旗標，不讓台詞掃描動到 */
   T.flagsOf = id => [...collect(Q().by[id], new Set())];   /* 測試用：某任務完成時會補的旗標 */
   /* 已完成的外傳任務→旗標補上；目標任務本身與之後的→旗標拿掉（避免沿用舊存檔的進度）；諸神黃昏需要的英靈之證累計 200 一併補 */
-  function replayFlags(Qs, qs, q) { const f = F(), on = new Set(); for (const o of Qs.L) if (o.ch && !o.heart && qs[o.id] && qs[o.id].done) collect(o, on);
+  function replayFlags(Qs, qs, q) { const f = F(), on = new Set(), SNAP = JSON.parse(JSON.stringify(f)), D0 = JSON.stringify(G.RPG && G.RPG.d ? G.RPG.d() : {});   /* r3.597.0：掃台詞會真的執行台詞函式（例：結局台詞會寫入「結局＝無名」→ 城變重建期）→ 掃完把旗標還原，只套用掃出來的結果 */
+    for (const o of Qs.L) if (o.ch && !o.heart && qs[o.id] && qs[o.id].done) collect(o, on);
     { const s = qs[q.id]; if (s && s.s > 0) collect(Object.assign({}, q, { giver: q.giver, steps: q.steps.slice(0, s.s), sets: null }), on); }   /* r3.511.0：目標任務已走過的步驟也補 */
     const kv = k => { const m = /^(\w+)=(\d+)$/.exec(k); return m ? [m[1], +m[2]] : [k, 1]; };   /* sets 可寫 'ol_ar=5'（計數型旗標） */
-    for (const k of gdFlags(Qs)) if (!on.has(k) && !KEEP.test(kv(k)[0])) delete f[kv(k)[0]]; for (const k of on) { const [a, v] = kv(k); if (!KEEP.test(a)) f[a] = v; } if (q.ch >= 14 || Qs.L.some(o => o.ch >= 14 && qs[o.id] && qs[o.id].done)) f.gd_end = 1;
+    const ALL = gdFlags(Qs); for (const k of Object.keys(f)) delete f[k]; Object.assign(f, SNAP); try { const d = G.RPG && G.RPG.d && G.RPG.d(); if (d) { const o = JSON.parse(D0); for (const k of Object.keys(d)) if (!(k in o)) delete d[k]; Object.assign(d, o); } } catch (x) {}
+    for (const k of ALL) if (!on.has(k) && !KEEP.test(kv(k)[0])) delete f[kv(k)[0]]; for (const k of on) { const [a, v] = kv(k); if (!KEEP.test(a)) f[a] = v; } if (q.ch >= 14 || Qs.L.some(o => o.ch >= 14 && qs[o.id] && qs[o.id].done)) f.gd_end = 1;
     if (/^rg_/.test(q.id)) { const d = R().d(); d.eiyuTot = Math.max(d.eiyuTot || 0, 200); } }
   T.jump = jump;
   const GDN = { 13: '北歐', 14: '對馬', 15: '吸血鬼', 16: '希臘' };
