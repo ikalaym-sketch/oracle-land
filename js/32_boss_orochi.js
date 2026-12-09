@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * Version : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
+ * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
- * 舊版    : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.7 新增。第六章頭目「八岐大蛇」（第六章頭目地圖 W_R06_07），P3 原圖。
  *           ‧ 本體盤在場中央不移動、不受傷；八個蛇頭各自是目標（每頭血量＝總血量 1/8），砍斷全部或總血量歸零即擊敗。
@@ -88,6 +88,8 @@
     if (b.fin) { b.finT = (b.finT || 0) + 1; if (b.finT % 20 === 1) { b.inv = 0; b.hp = Math.min(b.hp, 1); G.damageOni(b, 99, true); } if (b.st !== 'dead' && b.finT > 90) { b.hp = 0; b.st = 'dead'; b.t = 0; b.mv = null; } if (b.st === 'dead') return; }
     v.t++; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; if (v.brT > 0 && --v.brT === 0 && B.kit) { B.kit.breach(b, 1.8); }   /* r3.584.0：三頭連咬後本體破綻 */
     for (const h of v.heads) stepHead(h);
+    /* r3.625.0：保險：醒著的頭全斷（且不會再生）但還有頭在睡 → 叫醒，避免卡關 */
+    if (v.heads.some(h => h.s === 'sleep') && v.heads.every(h => h.s === 'sleep' || (h.s === 'cut' && !h.regenOk))) for (const h of v.heads) if (h.s === 'sleep') { h.awake = 1; setAct(h, 'wake'); }
     for (const f of v.fans) f.t++; v.fans = v.fans.filter(f => f.t < f.life);
     for (const o of v.breaths) o.t++; v.breaths = v.breaths.filter(o => o.t < o.life);
     for (const r of v.res) { r.t++; if (r.t % 30 === 0 && near(r.x, r.y, 64 * K())) hit(b, 0.25); } v.res = v.res.filter(r => r.t < r.life);
@@ -197,7 +199,7 @@
     name: '八岐大蛇', sub: '八頭八尾之主', unit: 'b_orochi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R06_07'],
     actors: [{ id: N, name: '八岐大蛇', size: 2.4, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
     idle: e => { if (e.head && e.st === 'hurt' && e.t > 12) e.st = 'walk'; return true; },
-    init(enc) { const b = R(enc); const p = SC.snap(SC.def.w / 2, (SC.y0 + SC.y1) / 2 + 20, 'open', 500) || [b.x, b.y]; b.x = p[0]; b.y = p[1]; b.nobar = 1; b.face = 1;
+    init(enc) { const b = R(enc); const p = SC.snap(SC.def.w / 2, (SC.y0 + SC.y1) / 2 + 20, 'open', 500) || [b.x, b.y]; b.x = p[0]; b.y = p[1]; b.nobar = 1; b.face = 1; b.noRegen = 1;   /* r3.625.0：本體血＝八個頭血池總和，不吃修羅／無間的通用回血（頭有自己的再生機制），否則本體血永遠補回、睡著的頭永遠不醒 */
       const v = enc.v = { ph: 1, cd: { sweep: S(6) }, heads: [], fans: [], breaths: [], res: [], queue: [], jars: [], qi: null, t: 0 };
       for (let i = 0; i < 8; i++) { const h = Object.assign({}, b, { head: 1, i, el: EL[i], body: b, mv: null, st: 'walk', boss: false, nobar: 1, hp: 1e9, hpMax: 1e9, hpMax2: b.hpMax / 8, hp2: b.hpMax / 8, awake: [0, 2, 4, 6].includes(i), regenOk: enc.diff >= 1, idx: 20 + i, flash: 0, kb: 0 });
         h.s = h.awake ? 'idle' : 'sleep'; h.ht = 0; [h.x, h.y] = home(h); h.y += HY[i] < 0 ? 0 : 0; h.lift = HH() * 2; h.ex = 'idle0'; v.heads.push(h); G.E.push(h); }

@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 172_stfx.js
- * Version : r3.433.0  (2026-12-05)　外傳怪物登場（rise）、咆哮（roar）不再畫暈眩星星
+ * Version : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
+ * 舊版    : r3.433.0  (2026-12-05)　外傳怪物登場（rise）、咆哮（roar）不再畫暈眩星星
  * 舊版    : r3.267.0  (2026-11-30)　演出鎖（stun ≥ 一億，城戰腳本用）不再畫成頭上暈眩
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：新增。敵人狀態改用手繪素材：冰凍（結冰→凍住→碎裂）、冰霜／緩速（腳下結霜＋冷霧）、暈眩（頭上繞星＋人魂）、麻痺（感電中被暈眩＝全身纏雷＋「麻痺」字）
  * 內容    : ・圖集 x2_st（a/p/x2_st.json＋一頁圖）：freeze 12 格、chill 8 格、stun 8 格（另有精英氣焰 aura_b／aura_f 由 89 使用）。
@@ -27,7 +28,7 @@
           F.fr(ST, 'chill', fi, e.x, e.y + h * 0.05, { size: h * 1.05, by: 'w', anc: 'b', a: 0.5 + 0.15 * n }); } }
       /* 暈眩／麻痺 */
       const sn = !dead && !frz && e.stun > 0 && e.stun < 1e8 && !(e._an && e._an.u > G.t);   /* r3.433.0：外傳怪物登場／咆哮動作借 stun 鎖住，不是暈眩 */   /* r3.267.0：城戰演出用 stun＝十億當演出鎖，不畫暈眩 */ if (sn && !m.st) m.s0 = e.stun; m.st = sn ? 1 : 0;
-      if (!sn || m.s0 < 40) continue;
+      if (!sn || m.s0 < 40 || G.BOSS && G.BOSS.isBossLike && G.BOSS.isBossLike(e)) continue;   /* r3.625.0：頭目的暈眩／麻痺改在血條下方用文字標籤（26_boss），頭上不畫星星／電 */
       const fade = Math.min(1, e.stun / 12);
       if (s && s.sk > 0 && F.ok(WN, 'yr_coil')) { const fi = Math.floor((G.t + m.sd) / 3) % 4;   /* 麻痺：全身纏雷 */
         F.fr(WN, 'yr_coil', fi, e.x, e.y - h * 0.5, { size: h * 1.05, by: 'w', ang: Math.PI / 2, a: 0.9 * fade, add: 1 });

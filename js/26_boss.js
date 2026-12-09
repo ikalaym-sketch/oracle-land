@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * Version : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
+ * 舊版    : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
- * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -386,7 +386,7 @@
   /* 雨：落地水花（P3_4）＋水珠 */
   B.rainSplash = function (x, y) { const t = T5(); if (!t || !t.ep('P3_4')) return false; const k = HH() * SC.depth(y); t.part('P3_4', x, y - k * 0.1, k * 0.45, { life: 300, mode: 'lighter', col: '#b8d4f0', a: 0.55, sy: 0.6, grow: 0.3 }); return true; };
   /* r3.616.0：暈眩：頭上三顆繞圈的星光（SL9），kb＝頭目身高像素 */
-  B.dazeFx = function (e, kb, head) { const t = T5(); if (!t || !t.ep('SL9')) return false; let hy = head ? head[1] - kb * 0.15 : e.y - kb * Math.max(1, Math.min(2.6, e.ratio || e.size || 1)) * 0.8; const hx = head ? head[0] : e.x; try { const top = SC.cam.y - SC.view().vh / 2 + kb * 0.55; if (hy < top) hy = top; } catch (x) {}   /* 大型頭目頭在畫面外：星星壓到畫面上緣內 */   /* head＝頭部掛點（有就用） */
+  B.dazeFx = function (e, kb, head) { if (e) { e._dzT = G.t + 30; return true; }   /* r3.625.0：頭目暈眩不畫頭上星星，改成血條下方「暈眩」標籤 */ const t = T5(); if (!t || !t.ep('SL9')) return false; let hy = head ? head[1] - kb * 0.15 : e.y - kb * Math.max(1, Math.min(2.6, e.ratio || e.size || 1)) * 0.8; const hx = head ? head[0] : e.x; try { const top = SC.cam.y - SC.view().vh / 2 + kb * 0.55; if (hy < top) hy = top; } catch (x) {}   /* 大型頭目頭在畫面外：星星壓到畫面上緣內 */   /* head＝頭部掛點（有就用） */
     for (let i = 0; i < 3; i++) { const a0 = G.t * 0.12 + i * 2.094, at = () => { const a = G.t * 0.12 + i * 2.094; return [hx + Math.cos(a) * kb * 0.45, hy + Math.sin(a) * kb * 0.12]; };
       t.part('SL9', hx + Math.cos(a0) * kb * 0.5, hy, kb * 0.95, { life: 320, mode: 'lighter', col: '#ffd84a', a: 1, at }); t.part('SL9', hx + Math.cos(a0) * kb * 0.5, hy, kb * 0.55, { life: 320, mode: 'lighter', col: '#ffffff', a: 0.8, at }); } return true; };
   /* r3.616.0：翼風／強風：沿直線依序推出 3 道風壓（WI4 羽翼風、WI6 風痕）＋地面揚塵；len＝身高倍長度 */
@@ -681,5 +681,26 @@
       if (e.st !== 'dead') for (const [p, sh] of TK2) { const past = G.hpR(e) < p, tx = sx + sw * p; ctx.fillStyle = sh ? (past ? 'rgba(160,60,50,.6)' : '#ff6a50') : (past ? 'rgba(200,190,170,.35)' : 'rgba(255,245,220,.95)'); ctx.fillRect(tx - 1, y - 3, 2, 12); }
       if (n > 1 || e.name !== enc.name || e.broken) G.txt(e.name + (e.broken ? '（破鎌）' : ''), sx + sw / 2, y + 8 + 9 * G.FS(), 10, e.st === 'dead' ? '#888' : '#eadfc8', 'center'); });
     if (enc.stock < 3) G.txt('藥 ×' + enc.stock, x + w + 26, y + 3, 10, '#c9e7a8', 'center');
+    /* r3.625.0：頭目身上的狀態改成血條下方的文字標籤（原本頭上星星、碎甲片、全身電光）。部位（八岐蛇頭等 e.body）算在本體 */
+    const FS = G.FS(), named = n > 1 || enc.units.some(e => e.name !== enc.name || e.broken), ty = y + (named ? 8 + 9 * FS + 10 : 14), hgt = 18 * FS; ctx.font = `700 ${10 * FS}px ${G.FONT}`;
+    enc.units.forEach((u, i) => { if (u.st === 'dead') return; const L = stTags([u].concat((G.E || []).filter(q => q.body === u && q.st !== 'dead'))); if (!L.length) return;   /* 多位頭目：各自標在自己的血條下方 */
+      const ws = L.map(q => ctx.measureText(q[0]).width + 14 * FS), tot = ws.reduce((a, b) => a + b, 0) + 4 * (L.length - 1); let cx = x + i * (sw + gap) + sw / 2 - tot / 2;
+      L.forEach((q, j) => { ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(cx, ty, ws[j], hgt, hgt / 2); ctx.fill(); ctx.strokeStyle = q[1]; ctx.lineWidth = 1; G.rr(cx, ty, ws[j], hgt, hgt / 2); ctx.stroke();
+        G.txt(q[0], cx + ws[j] / 2, ty + hgt / 2 + 1, 10, q[1], 'center', G.FONT, 700); cx += ws[j] + 4; }); });
   }
+  const sec = n => Math.max(1, Math.ceil(n / 60));
+  function stTags(parts) { const T = []; let stun = 0, sk = 0, ha = 0, bn = 0, fr = 0, frz = 0, slow = 0, dz = 0;
+    for (const e of parts) { const s = e.st2 || {}; if (e.stun > 0 && e.stun < 1e8 && !(e._an && e._an.u > G.t)) stun = Math.max(stun, e.stun); if ((e._dzT || 0) > G.t) dz = 1;
+      sk = Math.max(sk, s.sk || 0); ha = Math.max(ha, s.ha || 0); if (s.bnT > 0) bn = Math.max(bn, s.bn || 1); fr = Math.max(fr, s.fr || 0); frz = Math.max(frz, s.frz || 0);
+      if (e.db && e.db.slow > 0 && ((e.db.slowT || 0) > 0 || (e.slowT || 0) > 0)) slow = 1; }
+    if (frz > 0) T.push(['冰凍 ' + sec(frz) + 's', '#9fe0ff']);
+    else if (stun >= 40 && sk > 0) T.push(['麻痺 ' + sec(stun) + 's', '#c9a8ff']);
+    else if (stun >= 40 || dz) T.push(['暈眩' + (stun >= 40 ? ' ' + sec(stun) + 's' : ''), '#ffe07a']);
+    if (sk > 0) T.push(['感電 ' + sec(sk) + 's', '#b8a0ff']);
+    if (ha > 0) T.push(['破甲 ' + sec(ha) + 's', '#e8a070']);
+    if (bn > 0) T.push(['灼燒' + (bn > 1 ? ' ×' + bn : ''), '#ff9a5a']);
+    if (fr > 0 && !frz) T.push(['冰霜 ×' + fr, '#a8d8ff']);
+    if (slow) T.push(['緩速', '#9ec8e8']);
+    return T; }
+  B.isBossLike = e => { if (!e || !B.enc || B.enc.done) return false; const u = e.body || e; return B.enc.units.includes(u); };   /* 只限頭目戰血條上的單位（含其部位）；野外頭目／精英維持頭上圖示 */
 })();

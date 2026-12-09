@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 122_bal.js
- * Version : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
+ * Version : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
+ * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.506.0  (2026-12-06)　第一次被擊倒：小雪說完後，夥伴提起妖怪村東邊的修煉場
  * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.323.0  (2026-12-01)　倒下救回神社：站在小雪正前方（左側 90、同高度、面向小雪）
- * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 變更    : r3.93.0 新增。平衡第 1 步＋進階修煉補完。
  *           ・倒下規則（03_actors 呼叫 G.heroDown）：
  *             修練「復甦」Lv1 以上＝每場戰鬥原地站起 1 次（生命 20%＋10%×等級；Lv5 另有 3 秒無敵＋震退）。
@@ -78,8 +78,9 @@
     if (!e || e.st === 'dead') { if (!depth) G.DZ.reset(); return dm0.apply(this, arguments); }
     const party = opt && opt.party, B = lv('breach');
     if (!party && B && weak(e)) { G.DZ.add(0.06 * B); if (B >= 5) fc = true; }   // r3.94.0：增傷區
-    const h0 = H.hp, eh0 = e.hp; depth++; let r; try { r = dm0.call(this, e, mult, big, fc, opt); } finally { if (--depth === 0) G.DZ.reset(); }   // 最外層結束：清掉沒被用到的登記
+    const h0 = H.hp, eh0 = e.hp, bd = e.body, bh0 = bd && bd.hp; depth++; let r; try { r = dm0.call(this, e, mult, big, fc, opt); } finally { if (--depth === 0) G.DZ.reset(); }   // 最外層結束：清掉沒被用到的登記
     if (e.hp < eh0) e._hitT = G.t;   // 頭目回血計時
+    if (bd && bd.hp < bh0) bd._hitT = G.t;   /* r3.625.0：分身／部位（八岐蛇頭）傷害轉到本體時，本體也算受擊；原本本體計時永遠停在開場 → 無間每秒回 3% → 八岐打不死 */
     const gain = H.hp - h0;
     if (gain > 0 && h0 > 0) { const want = gain * (e.boss || e.bb ? 0.5 : 1), ok = Math.min(want, st.lsBud); st.lsBud -= ok; H.hp = Math.min(H.hpMax, h0 + ok); }
     return r; };
@@ -87,7 +88,7 @@
   /* ---------- 修羅以上：頭目回血（r3.95.0） ----------
      頭目（bb／boss）10 秒沒受到傷害 → 每秒回 3% 最大生命；被打就重新計時。 */
   function bossRegen() { if (di() < 3 || !(G.t % 60 === 0)) return; const t = G.t;
-    for (const e of G.E) { if (!(e.bb || e.boss) || e.doll || e.st === 'dead' || !(e.hp > 0) || e.hp >= e.hpMax) continue;
+    for (const e of G.E) { if (!(e.bb || e.boss) || e.doll || e.noRegen || e.st === 'dead' || !(e.hp > 0) || e.hp >= e.hpMax) continue;
       if (e._hitT === undefined) { e._hitT = t; continue; } if (t - e._hitT < 600) continue;
       const v = Math.min(e.hpMax - e.hp, Math.round(e.hpMax * 0.03)); e.hp += v;
       G.NUMS.push({ x: e.x, y: e.y - G.HERO_H * (e.size || e.ratio || 1) * SC.depth(e.y) - 6, v: '+' + v, heal: true, t: 0 }); } }
