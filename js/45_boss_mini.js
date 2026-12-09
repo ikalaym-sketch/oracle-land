@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 45_boss_mini.js
- * Version : r3.251.0  (2026-11-28)　r3.251.0：小頭目（三兄弟等）待機調站位：起步／停下遲滯、面向主角、轉身延遲 0.2 秒（不再原地左右掉頭）
+ * Version : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
+ * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：小頭目（三兄弟等）待機調站位：起步／停下遲滯、面向主角、轉身延遲 0.2 秒（不再原地左右掉頭）
  * 舊版    : r3.36.1  （r3.36.1：天空四聖獸放大 2.2～2.6 倍、招式範圍 ×1.5；r3.20.3：小頭目／隱藏王預兆延長 35%）
  * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
@@ -52,9 +53,9 @@
         if (m.jump && k <= m.at) { const q = k / m.at; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; e.lift = Math.sin(q * Math.PI) * HH() * 0.9; }
         if (k === m.at) { e.lift = 0; resolve(e, m, s); if (s.t === 'guard') e.shield = 0; if (s.post && m.i + 1 >= m.n) e.open = S(s.post); }
         if (m.i + 1 < m.n && k === m.at + S(s.gap || 0.4)) { m.i++; m.t0 = m.t; prep(e, m, s); return false; }
-        return m.i + 1 >= m.n && k > m.at + S(0.55); },
+        const done = m.i + 1 >= m.n && k > m.at + S(0.55); if (done && m.pair) { e.open = S(1.5); B.kit.breach(e, 1.5); } return done; },   /* r3.588.0：組合技結束破綻 */
       stop(e) { e.lift = 0; e.shield = 0; e.guard = 0; } },
-    mugen: { go(e, m) { m.q = (e.md.mugen || [0, 1, 0]).map(i => e.md.moves[i]); m.j = 0; G.UI.toast(e.name + '　無間'); beginSub(e, m); },
+    mugen: { go(e, m) { m.q = (e.md.mugen || [0, 1, 0]).map(i => e.md.moves[i]); if (G.GDIFF && G.GDIFF.i() === 3) m.q = m.q.slice(0, 2);   /* r3.588.0：修羅二連、無間三連 */ m.j = 0; G.UI.toast(e.name + '　無間'); beginSub(e, m); },
       step(e, m) { const sm = m.sub; sm.t++; if (MV.mini.step(e, sm)) { if (++m.j < m.q.length) beginSub(e, m); else if (!m.br) { m.br = m.t; play(e, e.md.brk || 'break'); e.open = S(2.5); } }
         return m.br && m.t - m.br > S(0.6); },
       stop(e) { e.lift = 0; e.shield = 0; } }
@@ -80,11 +81,18 @@
     else if (s.t === 'fan' || s.t === 'cross') { let h = 0; for (const L of m.Ls) { fxAt(e, s.f, (L[0] + L[2]) / 2, (L[1] + L[3]) / 2 - HH() * 0.5, HH() * s.len * 0.7); if (inLane(...L, HH() * s.w * 0.6)) h = 1; } if (h) hit(e, s.m); }
     else if (s.t === 'drop') { fxAt(e, s.f, m.dx, m.dy - HH() * 0.3, HH() * s.r * 2); if (near(m.dx, m.dy, HH() * s.r) && hit(e, s.m) && s.bind) e.enc.v.bindT = S(s.bind); }
     else if (s.t === 'shift') fxAt(e, s.f, m.x0, m.y0, HH() * 1.6); }
+  const MP = ['#d8c8a8', '#fff4e0', '#2a2218'];
+  function autoMelee(e, L, sz) { const s = (L || []).find(s => /^(arc|ring|lane|cross)$/.test(s.t) && !s.proj && !s.jump && !s.dash) || (L || []).find(s => s.c && !/guard|counter/.test(s.t)); if (!s) return null;
+    return { an: s.c, off: 0.6 + 0.4 * sz, r: 1.1 + 0.35 * sz, n: e.md.range >= 3 ? 1 : 2, at0: 0.38, at1: 0.22, part: 'SL2', w: 1.6 * Math.max(1, sz * 0.8), P: e.md.melP || MP, m: 0.75, kb: 0.9 }; }
   /* 待機：保持距離、輪流出手 */
   function idle(e) { const md = e.md; if (!md) return false; if (e.st === 'hurt') return false;
     if (e.open > 0) { if (!/idle|break|stagger|recover/.test(e.an)) play(e, idleN(e), true); return true; }
     const enc = e.enc, mates = (e.mates || enc.units).filter(u => u !== e && u.st !== 'dead'), d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), want = HH() * md.range;
     if (e.mcd > 0) e.mcd--;
+    /* r3.588.0：普攻（無地面警示）／近身技：沒有自訂 kit 的小頭目、隱藏王、試煉自動產生（取目前可用招式的第一個近戰動作） */
+    if (e.mcd <= 1 && !e.D.kit && !mates.some(u => u.mv)) { const sz = Math.min(2.4, e.size || 1), L0 = md.pick ? md.pick(e) : md.moves;
+      if (d < HH() * (1.3 + 0.35 * sz) && Math.random() < 0.45) { e.kit = { melee: autoMelee(e, L0, sz) }; if (e.kit.melee) { begin(e, '__melee'); e.mcd = S(rnd(1.0, 1.5) * (md.cdK || 1)); return true; } }
+      if (md.range < 2.6 && d > HH() * (3.4 + sz * 0.4) && G.t > (e._cc || 0) && Math.random() < 0.5) { e._cc = G.t + S(5); e.kit = { melee: autoMelee(e, L0, sz), close: { an: walkN(e), at: 0.25, max: 3.4 + sz * 0.6, v: 24, jump: L0.some(s => s.jump) ? 1 : 0, stop: 0.9 + sz * 0.3 } }; begin(e, '__close'); e.mcd = S(1.0); return true; } }
     if (e.mcd <= 0 && !mates.some(u => u.mv) && d < want * 1.6) { const L = (md.pick ? md.pick(e) : md.moves).filter(s => s.t !== 'shift' || d < HH() * 1.5); if (L.length) { const s = L[Math.floor(Math.random() * L.length)]; begin(e, 'mini', { s }); if (md.onPick) md.onPick(e, s); e.mcd = S(rnd(1.4, 2.2) * (md.cdK || 1)); return true; } }
     const side = (e.idx % 2 ? 1 : -1) * 30;
     const off = Math.abs(d - want); if (e._mv ? off > HH() * 0.15 : off > HH() * 0.7) {   /* r3.251.0：遲滯＋調站位時面向主角（原本走一步停一步、原地左右掉頭） */
@@ -93,6 +101,11 @@
     { const tw = Math.abs(H.x - e.x) > 12 ? sgn(H.x - e.x) : e.face; if (tw !== e.face && !(e._mv && Math.abs(H.x - e.x) > HH() * 3.5)) { if ((e._ft = (e._ft || 0) + 1) > 12) { e.face = tw; e._ft = 0; } } else e._ft = 0; }
     return true; }
   function director(enc) { const v = enc.v; v.t = (v.t || 0) + 1;
+    /* r3.588.0：副本小頭目組合技（兩人同場、一般難度起）：兩人同時出各自最重的一招，預兆 ×0.9；結束各破綻 1.5 秒 */
+    if (/^mb_/.test(enc.id) && enc.units.length === 2) { const L = enc.units.filter(u => u.st !== 'dead'); if (v.pc === undefined) v.pc = S(14);
+      if (L.length === 2 && --v.pc <= 0 && L.every(u => !u.mv && !(u.open > 0) && u.st !== 'hurt')) { v.pc = S(enc.diff >= 3 ? 20 : 26);
+        for (const u of L) { const s = u.md.moves.filter(s => !/guard|counter|shift/.test(s.t)).sort((p, q) => q.m - p.m)[0]; if (s) begin(u, 'mini', { s: Object.assign({}, s, { at: s.at * 0.9 }), pair: 1 }); }
+        B.kit.burstCue(L[0], '組合技：' + L[0].name.split('・').pop() + '＋' + L[1].name.split('・').pop()); } }
     if (v.bindT > 0) { v.bindT--; if (v.px !== undefined) { H.x = v.px; H.y = v.py; } } v.px = H.x; v.py = H.y; for (const s of v.mshots || []) s.t++; v.mshots = (v.mshots || []).filter(s => s.t < s.life);
     for (const e of enc.units) { if (e.st === 'dead') continue; if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; if (e.mgc > 0) e.mgc--;
       if (!(e.md && e.md.noMugen) && enc.diff >= 3 && e.hp < e.hpMax * 0.5 && !e.mv && !(e.mgc > 0) && !enc.units.some(u => u !== e && u.mv)) { e.mgc = S(20); begin(e, 'mugen'); } } }
@@ -113,7 +126,7 @@
     const h = Object.assign({}, owner, { D, actor: id, md, unit: md.u, size: md.size, vh, ratio: md.size, x, y, mv: null, st: 'walk', boss: false, hp, hpMax: hp, nobar: 0, inv: 0, open: 0, shield: 0, flash: 0, kb: 0, idx: 70 + Math.floor(Math.random() * 20), mcd: S(1.5), an: 'idle', aloop: true, at: 0, summoned: 1, name: owner.name + '・' + id });
     G.E.push(h); return h; }
   const preGuard = e => { if (e.guard && e.mv && e.mv.s && e.mv.s.t === 'counter') { e.mv.cnt = 1; return true; } return false; };
-  B.MINI = { DEF, MV, helper, idle, director, drawOver, underBody, preGuard };
+  B.MINI = { DEF, MV, helper, idle, director, drawOver, underBody, preGuard, autoMelee };
 
   /* 副本小頭目（兩兩一組） */
   const reg = (key, map, sub, a, b, na, nb) => B.reg(key, { name: na + '・' + nb, sub, unit: DEF[a].u, hpK: 5, atkK: 1.3, nat: 1, dir: 'right3q', map: [map],
