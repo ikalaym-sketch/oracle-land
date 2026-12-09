@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.627",
+   "ver": "r3.628",
    "purpose": ""
   },
   {
@@ -719,7 +719,7 @@
    "f": "100_meibutsu.js",
    "on": true,
    "area": "",
-   "ver": "r3.607.0",
+   "ver": "r3.628",
    "purpose": "新增。名物（獨特裝備）15 件："
   },
   {
