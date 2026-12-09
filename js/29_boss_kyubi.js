@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.580.0  (2026-12-09)　樣本：普攻九尾短鞭、跳撲近身、爆發（遠近型：狐火→跳撲→迴旋鞭）、喘息依難度；反震＝咒陣結界
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.294.0  (2026-12-01)　人形改用自己的法術特效：狐火彈（扇尖聚火、二階三發）、地湧狐火（腳下法陣→火柱＋震波，二階三處接連）、大型狐火龍捲（二階，追人＋吸力）、狐火護盾（二階，擋三下）；分身與玉藻前九重人形版跟著換；尾巴維持原本人形圖
  * 舊版    : r3.292.0  (2026-12-01)　血量 50% 變人形（施法型，共用揮扇），新招召喚狐靈（撲咬＋撕咬刀光）；人形單獨頭目 kyubi_h；非戰鬥場合九尾一律用人形
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.4 新增。第三章頭目「白九尾」（第三章頭目地圖 W_R03_07；原設定 W_R03_05 非本作頭目圖），P3 原圖（面向右，四足狐身）。
  *           ‧ 尾巴是獨立圖層：九條 → 血量 <66% 剩六條 → <33% 剩三條（換階不恢復）；分身數＝尾數 ÷3。
@@ -112,7 +112,7 @@
       step(e, m) { const W = S(0.8);
         for (const p of m.p) { const t = m.t - p.d;
           if (t === 0) { circle(p.x, p.y, HH() * 0.85, W, '255,150,90'); fx(e, 'kh_sigil', p.x, p.y, { life: W }); }
-          if (t === W) fx(e, 'kh_pillar', p.x, p.y);
+          if (t === W) { fx(e, 'kh_pillar', p.x, p.y); if (!m.fake && B.pillarFx) B.pillarFx(p.x, p.y, 2.6, ['#35b4ff', '#e4f8ff', '#14303e']); }   /* r3.619.0：狐火柱（藍色高火柱） */
           if (t === W + 4) { fx(e, 'kh_burst', p.x, p.y); SC.shake = Math.max(SC.shake || 0, 3); }
           if (t === W + 5 && !m.fake && inCircle(p.x, p.y, HH() * 0.85)) hit(e, 1.4); }
         if (m.t < S(0.45)) e.at = Math.min(e.at, 300);
@@ -203,11 +203,11 @@
 
   /* ---------- 投射物、光束、結界、毒霧 ---------- */
   function stepFx(enc) { const v = enc.v, e = real(enc);
-    for (const p of v.proj) { p.t++; p.x += p.vx; p.y += p.vy;   // 狐火會飛越障礙
+    for (const p of v.proj) { if (!p.hb && p.t % 8 === 0 && B.inkFx) B.inkFx('P2_1', p.x, p.y - HH() * 0.5, HH() * 0.5, ['#35b4ff', '#e4f8ff', '#14303e'], { life: 260, rot: Math.atan2(p.vy, p.vx) + 1.57, a: p.fake ? 0.45 : 0.95 });   /* r3.619.0：狐火（藍焰） */ p.t++; p.x += p.vx; p.y += p.vy;   // 狐火會飛越障礙
       if (!p.fake && !p.hit && Math.abs(H.x - p.x) < HH() * 0.35 && Math.abs(H.y - p.y) < 20) { p.hit = hit(e, p.hb ? 1.0 : 0.9) ? 1 : 0; if (p.hb) { fx(e, 'kh_impact', p.x, p.y - p.h); p.t = p.life; } } }
     v.proj = v.proj.filter(p => p.t < p.life);
-    for (const b of v.beams) b.t++; v.beams = v.beams.filter(b => b.t < b.life);
-    const r = v.ring; if (r) { r.t++; r.hitT--; const R = HH() * (0.6 + Math.min(2.3, r.t / 60 * 0.78));
+    for (const b of v.beams) { if (b.t % 3 === 0 && B.inkFx && !b.fake) { const L = Math.hypot(b.x1 - b.x, b.y1 - b.y); B.inkFx('SL6', (b.x + b.x1) / 2, (b.y + b.y1) / 2, L * 1.05, ['#9ad8ff', '#ffffff', '#14303e'], { rot: Math.atan2(b.y1 - b.y, b.x1 - b.x), life: 160, sy: 1.1, fi: 0.1 }); if (b.t % 6 === 0) B.inkFx('SL9', b.x1, b.y1, HH() * 1.2, ['#35b4ff', '#e4f8ff', '#14303e'], { life: 200 }); } b.t++; }   /* r3.619.0：天狐光（光束本體加粗＋盡頭爆光） */ v.beams = v.beams.filter(b => b.t < b.life);
+    const r = v.ring; if (r) { r.t++; r.hitT--; const R = HH() * (0.6 + Math.min(2.3, r.t / 60 * 0.78)); if (r.t % 5 === 0 && B.inkFx) for (let i = 0; i < 2; i++) { const a = r.t * 0.08 + i * 3.14 + Math.random() * 0.5; B.inkFx('P2_1', r.e.x + Math.cos(a) * R, r.e.y + Math.sin(a) * R * 0.35 - HH() * 0.4, HH() * 0.8, ['#35b4ff', '#e4f8ff', '#14303e'], { life: 360, rise: 16 }); }   /* r3.619.0：狐火環（一圈藍焰往外擴） */
       for (let i = 0; i < 8; i++) { const a = r.t * 0.05 + i * Math.PI / 4, x = r.e.x + Math.cos(a) * R, y = r.e.y + Math.sin(a) * R * 0.45; if (r.hitT <= 0 && Math.abs(H.x - x) < HH() * 0.35 && Math.abs(H.y - y) < 18 && hit(e, 0.7)) r.hitT = 30; }
       if (r.t > r.life) v.ring = null; }
     const w = v.vort; if (w) { w.t++; w.hitT--; const d = Math.hypot(H.x - w.x, (H.y - w.y) * 1.6), on = w.t < w.life;

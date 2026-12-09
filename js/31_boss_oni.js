@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 31_boss_oni.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.579.0  (2026-12-09)　樣本：普攻（金棒短揮 1～3 下、無地面警示）、衝刺步近身、爆發（快快停重）、重砸新版地裂＋中心震飛、依難度喘息
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -79,7 +80,7 @@
     chain: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'chain'); m.L = HH() * 5.5; m.ty = H.y; lane(e.x, e.y, e.x + e.face * m.L, m.ty, HH() * 0.5, S(0.65), '200,200,210'); },
       step(e, m) { const T = S(0.65), c = S(0.28);
         if (m.t < T) { e.at = Math.min(e.at, 260); return false; }
-        if (m.t <= T + c) { const k = (m.t - T) / c; m.hx = e.x + e.face * m.L * k; m.hy = e.y + (m.ty - e.y) * k; e.enc.v.hook = { e, x: m.hx, y: m.hy };
+        if (m.t <= T + c) { const k = (m.t - T) / c; m.hx = e.x + e.face * m.L * k; m.hy = e.y + (m.ty - e.y) * k; e.enc.v.hook = { e, x: m.hx, y: m.hy }; if (m.t % 2 === 0 && B.inkFx) { const L = Math.hypot(m.hx - e.x, m.hy - e.y); B.inkFx('BD9', (e.x + m.hx) / 2, (e.y + m.hy) / 2 - HH() * 0.7, Math.max(HH(), L), ['#b8b0a8', '#f4f0ea', '#1a1612'], { rot: Math.atan2(m.hy - e.y, m.hx - e.x), life: 80, sy: 0.5, mode: 'source-over' }); }   /* r3.619.0：鐵鍊甩出 */
           if (!m.caught && Math.abs(H.x - m.hx) < HH() * 0.5 && Math.abs(H.y - m.hy) < 22) { m.caught = 1; m.ct = m.t; if (hit(e, 0.8)) G.UI.toast('被鐵鍊拉過去了！'); } return false; }
         const hold = S(m.caught ? 0.5 : 0.45), k = Math.min(1, (m.t - T - c) / hold);
         m.hx += (e.x + e.face * HH() * 0.6 - m.hx) * 0.2; m.hy += (e.y - m.hy) * 0.2; e.enc.v.hook = k < 1 ? { e, x: m.hx, y: m.hy } : null;
@@ -126,7 +127,7 @@
     v.t++; if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; if (v.warn > 0) v.warn--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
     for (const f of v.falls) { f.t++; if (f.t === 0) { imp(e, f.x, f.y, 1.3); SC.shake = 4; if (near(f.x, f.y, HH() * 0.75)) hit(e, 1.1); addDebris(v, f.x, f.y); } }
     v.falls = v.falls.filter(f => f.t < 12);
-    for (const p of v.pots) { p.t++; if (p.t === p.life) { imp(e, p.tx, p.ty, 1); v.fires.push({ e, x: p.tx, y: p.ty, t: 0, life: S(4) }); if (near(p.tx, p.ty, HH() * 0.95)) hit(e, 0.9); } }
+    for (const p of v.pots) { p.t++; if (p.t === p.life) { imp(e, p.tx, p.ty, 1); v.fires.push({ e, x: p.tx, y: p.ty, t: 0, life: S(4) }); if (B.fxNew) B.fxNew('fx_ember_burst', p.tx, p.ty, HH() * 1.8, 1); if (B.burn) B.burn(p.tx, p.ty, 0.9, S(4));   /* r3.619.0：火盆砸碎爆火＋燃燒地帶 */ if (near(p.tx, p.ty, HH() * 0.95)) hit(e, 0.9); } }
     v.pots = v.pots.filter(p => p.t < p.life + 1);
     for (const f of v.fires) { f.t++; if (f.t % 30 === 0 && near(f.x, f.y, HH() * 0.95)) hit(e, 0.25); } v.fires = v.fires.filter(f => f.t < f.life);
     for (const d of v.debris) d.t++;

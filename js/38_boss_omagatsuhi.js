@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 38_boss_omagatsuhi.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻／近身／爆發依形態（面具袖風、八手拍地、真身三段斬＋躍斬）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.265.0  (2026-11-30)　第一段不死改用 26_boss 階段鎖血（幻影、終章本體打不死的主因）
@@ -38,7 +39,7 @@
       step(e, m) { beamAt(e, m, 0, 0.9, m.L, HH() * 0.9, 1.2); return m.t > S(1.4); } },
     rain: { go(e, m) { toward(e); play(e, 'rain'); m.p = [[H.x, H.y]]; for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, r = HH() * rnd(1.2, 2.6); m.p.push([H.x + Math.cos(a) * r, H.y + Math.sin(a) * r * 0.5]); }
         m.p.forEach(([x, y], i) => circle(x, y, HH() * 0.8, S(0.9) + i * 6, '150,120,200')); },
-      step(e, m) { m.p.forEach(([x, y], i) => { if (m.t === S(0.9) + i * 6) { fx(e, N + '_rain', x, y - HH() * 1.0, { s: HH() * 1.0 / 99 }); if (near(x, y, HH() * 0.8)) hit(e, 0.9); } }); return m.t > S(1.6); } },
+      step(e, m) { m.p.forEach(([x, y], i) => { if (m.t === S(0.9) + i * 6) { if (!(B.lanceDrop && B.lanceDrop(x, y, ['#ff5a18', '#ffe0b0', '#3a1408'], 10))) fx(e, N + '_rain', x, y - HH() * 1.0, { s: HH() * 1.0 / 99 }); else if (B.fxNew) B.fxNew('fx_ember_burst', x, y, HH() * 1.4, 1);   /* r3.619.0：火雨（火色落下＋爆焰） */ if (near(x, y, HH() * 0.8)) hit(e, 0.9); } }); return m.t > S(1.6); } },
     mirror: { go(e, m) { toward(e); play(e, 'mirror'); const v = e.enc.v;
         if (!v.mir || v.mir.br) { const a = angTo(e.x, e.y) + (Math.random() < 0.5 ? 1 : -1) * 1.1, p = SC.snap(H.x + Math.cos(a + 3.14) * HH() * 2.6, H.y + Math.sin(a + 3.14) * HH() * 1.2, 'open', 160) || [H.x + HH() * 2, H.y]; v.mir = { x: p[0], y: p[1], hp: 2, br: 0, t: 0 }; }
         const M = v.mir; m.L1 = [e.x, e.y - 2, M.x, M.y]; m.L2 = [M.x, M.y, M.x + (H.x - M.x) * 3, M.y + (H.y - M.y) * 3]; lane(...m.L1, HH() * 0.6, S(1.1), '250,200,90'); lane(...m.L2, HH() * 0.9, S(1.1), '250,200,90'); },
@@ -64,11 +65,12 @@
       step(e, m) { m.p.forEach(([x, y], i) => { if (m.t === S(0.9) + i * 5) { fx(e, N + '_fire', x, y - HH() * 0.7, { s: HH() * 0.9 / 143 }); if (!m.hit && near(x, y, HH() * 0.7) && hit(e, 1.0)) m.hit = 1; } }); return m.t > S(1.8); } },
     slam: { go(e, m) { toward(e); play(e, 'idle', true); m.cx = e.x + e.face * HH() * 1.1; circle(m.cx, e.y, HH() * 1.8, S(0.8)); },
       step(e, m) { if (m.t === S(0.8) - S(0.3)) play(e, 'slam');
-        if (m.t === S(0.8)) { fx(e, N + '_impact', m.cx, e.y, { s: HH() * 3.2 / 208 }); SC.shake = 7; if (near(m.cx, e.y, HH() * 1.8) && hit(e, 1.4)) knock(e, HH() * 0.8); }
+        if (m.t === S(0.8)) { fx(e, N + '_impact', m.cx, e.y, { s: HH() * 3.2 / 208 }); if (B.stompFx) B.stompFx(m.cx, e.y, 1.8, ['#8a4ac8', '#ecdcff', '#1a0e24']); SC.shake = 7;   /* r3.619.0：巨手拍地＝地裂 */ if (near(m.cx, e.y, HH() * 1.8) && hit(e, 1.4)) knock(e, HH() * 0.8); }
         return m.t > S(1.4); } },
     shard: { go(e, m) { toward(e); play(e, 'shard'); circle(e.x, e.y, HH() * 4, S(0.7), '220,220,255'); m.hit = [0, 0, 0, 0]; },
       step(e, m) { const v = e.enc.v; if (m.t < S(0.7)) return false; const q = (m.t - S(0.7)) / S(2.4); if (q >= 1) { v.shards = null; return m.t > S(3.4); }
         const r = HH() * (0.8 + 3.2 * Math.sin(Math.PI * q)); v.shards = [0, 1, 2, 3].map(i => { const a = i * 1.571 + q * 7; return [e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.45]; });
+        if (m.t % 3 === 0 && B.inkFx) v.shards.forEach(([x, y], i) => B.inkFx('IC3', x, y - HH() * 0.5, HH() * 0.8, ['#8a4ac8', '#ecdcff', '#1a0e24'], { rot: q * 7 + i * 1.571, life: 160 }));   /* r3.619.0：黑曜碎片繞身旋轉 */
         v.shards.forEach(([x, y], i) => { if (!m.hit[i] && near(x, y, HH() * 0.5)) { m.hit[i] = 1; hit(e, 0.8); } }); return false; },
       stop(e) { e.enc.v.shards = null; } },
     roar: { go(e, m) { play(e, 'roar'); circle(e.x, e.y, HH() * 2.4, S(0.7)); },
@@ -86,7 +88,7 @@
     combo: { go(e, m) { toward(e); m.i = 0; m.t0 = 0; m.ret = e.enc.diff >= 3; m.arcs = []; arc(e, m); },
       step(e, m) { const k = m.t - m.t0;
         if (m.i < 3 && k === S(0.45) - S(0.28)) play(e, 'slash' + (m.i + 1));
-        if (m.i < 3 && k === S(0.45)) { fx(e, N + '_slash', m.cx, e.y - HH() * 0.6, { s: HH() * 2.0 / 210, nat: 1 }); if (near(m.cx, e.y, HH() * 1.35)) hit(e, m.i === 2 ? 1.3 : 0.9); m.arcs.push([m.cx, e.y]); }
+        if (m.i < 3 && k === S(0.45)) { fx(e, N + '_slash', m.cx, e.y - HH() * 0.6, { s: HH() * 2.0 / 210, nat: 1 }); if (B.slashFx) B.slashFx(m.cx, e.y - HH() * 0.6, HH() * 1.6, m.i % 2 ? -e.face : e.face, ['#8a4ac8', '#ecdcff', '#1a0e24'], m.i === 2 ? 'SL7' : 'SL1', m.i % 2 ? 0.4 : -0.4); if (near(m.cx, e.y, HH() * 1.35)) hit(e, m.i === 2 ? 1.3 : 0.9); m.arcs.push([m.cx, e.y]); }
         if (m.i < 3 && k === S(0.45) + S(0.15)) { if (++m.i < 3) { m.t0 = m.t; arc(e, m); } else { m.t0 = m.t; m.i = 9; if (m.ret) { e.enc.v.ghost = { x: e.x, y: e.y, face: e.face, t: 0 }; for (const [x, y] of m.arcs) circle(x, y, HH() * 1.35, S(0.6), '250,210,90'); } } }
         if (m.i === 9) { const k = m.t - m.t0; if (m.ret && k === S(0.6)) { e.enc.v.ghost = null; play(e, 'slash3'); let h = 0; for (const [x, y] of m.arcs) { fx(e, N + '_slash', x, y - HH() * 0.6, { s: HH() * 2.0 / 210 }); if (near(x, y, HH() * 1.35)) h = 1; } if (h) hit(e, 1.2); }
           if (k === (m.ret ? S(0.75) : 1)) play(e, 'recover'); return k > (m.ret ? S(1.4) : S(0.7)); }
@@ -96,7 +98,7 @@
         m.end = dashEnd(e.x, e.y, m.dx, m.dy * 0.7, HH() * 3.2); m.L = [e.x, e.y, e.x + m.dx * HH() * 4, e.y + m.dy * HH() * 4 * 0.7]; lane(...m.L, HH() * 0.9, S(0.6)); },
       step(e, m) { if (m.t === S(0.6) - S(0.14)) play(e, 'thrust');
         if (m.t > S(0.6) && m.t <= S(0.8)) { const q = (m.t - S(0.6)) / S(0.2); e.x = m.x0 + (m.end[0] - m.x0) * q; e.y = m.y0 + (m.end[1] - m.y0) * q; }
-        if (m.t === S(0.7)) { fx(e, N + '_slash', e.x + e.face * HH() * 0.8, e.y - HH() * 0.6, { s: HH() * 1.8 / 210 }); if (inLane(...m.L, HH() * 0.55)) hit(e, 1.2); }
+        if (m.t === S(0.7)) { fx(e, N + '_slash', e.x + e.face * HH() * 0.8, e.y - HH() * 0.6, { s: HH() * 1.8 / 210 }); if (B.thrustFx) B.thrustFx(e.x + e.face * HH() * 0.5, e.y - HH() * 0.6, HH() * 2.0, e.face, ['#8a4ac8', '#ecdcff', '#1a0e24']); if (inLane(...m.L, HH() * 0.55)) hit(e, 1.2); }
         return m.t > S(1.4); } },
     leap: { go(e, m) { toward(e); play(e, 'leap'); m.x0 = e.x; m.y0 = e.y; const p = SC.snap(H.x, H.y, 'walk', 120) || [H.x, H.y]; m.tx = p[0]; m.ty = p[1]; circle(m.tx, m.ty, HH() * 1.3, S(0.8)); },
       step(e, m) { if (m.t <= S(0.8)) { const q = m.t / S(0.8); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; e.lift = Math.sin(q * Math.PI) * HH() * 1.4; }
@@ -113,9 +115,9 @@
     orb: { go(e, m) { toward(e); play(e, 'orb'); },
       step(e, m) { if (m.t === S(0.45)) { const tx = H.x, ty = H.y; circle(tx, ty, HH() * 1.4, S(1.4), '120,60,160'); e.enc.v.orbs.push({ x: e.x + e.face * HH() * 0.5, y: e.y - HH() * 0.6, sx: e.x + e.face * HH() * 0.5, sy: e.y - HH() * 0.6, tx, ty, t: 0, life: S(1.4), e }); }
         return m.t > S(1.0); } },
-    stance: { go(e, m) { play(e, 'stance'); e.guard = 1; G.UI.toast('架勢——別出手！'); },
+    stance: { go(e, m) { play(e, 'stance'); e.guard = 1; G.UI.toast('架勢——別出手！'); if (B.T5 && B.T5() && B.T5().ep('MA1')) { const T = B.T5(), at = () => e.guard ? [e.x, e.y - HH() * 0.9] : null; T.part('MA1', e.x, e.y - HH() * 0.9, HH() * 2.2, { life: 1600, mode: 'lighter', col: '#b88aff', a: 0.6, at, fi: 0.15, fp: 1.2 }); } },   /* r3.619.0：架勢護氣（紫） */
       step(e, m) { if (m.cnt && !m.done) { m.done = 1; m.t1 = m.t; e.guard = 0; toward(e); play(e, 'slash3'); circle(e.x, e.y, HH() * 1.8, S(0.25), '250,210,90'); }
-        if (m.done && m.t === m.t1 + S(0.25)) { fx(e, N + '_slash', e.x + e.face * HH() * 0.6, e.y - HH() * 0.6, { s: HH() * 2.6 / 210 }); if (near(e.x, e.y, HH() * 1.8)) hit(e, 1.3); }
+        if (m.done && m.t === m.t1 + S(0.25)) { fx(e, N + '_slash', e.x + e.face * HH() * 0.6, e.y - HH() * 0.6, { s: HH() * 2.6 / 210 }); if (B.inkFx) { B.inkFx('SL4', e.x, e.y - HH() * 0.4, HH() * 3.6, ['#8a4ac8', '#ecdcff', '#1a0e24'], { sy: 0.5, life: 420 }); B.impactFx(e.x, e.y, 1.5, ['#8a4ac8', '#ecdcff', '#1a0e24']); }   /* r3.619.0：反擊一圈斬 */ if (near(e.x, e.y, HH() * 1.8)) hit(e, 1.3); }
         if (!m.done && m.t >= S(1.5)) { e.guard = 0; play(e, 'recover'); e.open = S(1.2); return true; }
         return m.done && m.t > m.t1 + S(0.8); },
       stop(e) { e.guard = 0; } },
@@ -141,7 +143,7 @@
     if (e.an === 'hurt' && v.form !== 'maga') play(e, 'hurt');
     if (v.frag) { if (++v.frag.t > 90) v.frag = null; }
     for (const b of v.beams) b.t++; v.beams = v.beams.filter(b => b.t < b.life);
-    for (const o of v.orbs) { o.t++; const q = Math.min(1, o.t / o.life); o.x = o.sx + (o.tx - o.sx) * q; o.y = o.sy + (o.ty - o.sy) * q;
+    for (const o of v.orbs) { if (o.t % 4 === 0 && B.inkFx) B.inkFx('DV1', o.x, o.y + HH() * 0.3, HH() * 0.9, ['#8a4ac8', '#ecdcff', '#1a0e24'], { life: 260, spin: 0.06, a: 0.7 }); if (o.t + 1 === o.life && B.inkFx) { B.inkFx('DV4', o.tx, o.ty - HH() * 0.4, HH() * 2.4, ['#8a4ac8', '#ecdcff', '#1a0e24'], { life: 420 }); B.impactFx(o.tx, o.ty, 1.2, ['#8a4ac8', '#ecdcff', '#1a0e24']); }   /* r3.619.0：暗球漩渦＋落地爆散 */ o.t++; const q = Math.min(1, o.t / o.life); o.x = o.sx + (o.tx - o.sx) * q; o.y = o.sy + (o.ty - o.sy) * q;
       if (o.t === o.life) { fx(e, N + '_dark_orb', o.tx, o.ty - HH() * 0.4, { s: HH() * 2.6 / 181 }); if (near(o.tx, o.ty, HH() * 1.4)) hit(e, 1.2); } }
     v.orbs = v.orbs.filter(o => o.t < o.life);
     if (v.mir) v.mir.t++;

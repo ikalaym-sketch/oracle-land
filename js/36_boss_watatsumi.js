@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 36_boss_watatsumi.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻三叉戟短刺、滑行近身、爆發潮槍交錯
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.10.0  (2026-11-13)
@@ -38,7 +39,7 @@
     /* 水柱：每 0.5s 在主角位置標一根（預兆 0.9s）→ 共 3 根 */
     pillars: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'tide'); m.p = []; },
       step(e, m) { for (let i = 0; i < 3; i++) { if (m.t === S(0.2 + i * 0.5)) { m.p[i] = [H.x, H.y]; circle(H.x, H.y, HH() * 0.9, S(0.9), '80,160,230'); }
-          if (m.t === S(1.1 + i * 0.5)) { const [x, y] = m.p[i]; fx(e, N + '_pillar', x, y, { s: HH() * 1.6 / 256 }); if (near(x, y, HH() * 0.9)) hit(e, 1.1); } }
+          if (m.t === S(1.1 + i * 0.5)) { const [x, y] = m.p[i]; if (!(B.fxNew && B.fxNew('watatsumi_pillar', x, y, HH() * G.SC.depth(y) * 2.4, 1))) fx(e, N + '_pillar', x, y, { s: HH() * 1.6 / 256 }); if (B.inkFx) { B.inkFx('P3_4', x, y - HH() * 0.3, HH() * 1.6, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 520, grow: 0.25 }); B.impactFx(x, y, 0.9, ['#3f9be0', '#e2f5ff', '#1b384a']); }   /* r3.619.0：水柱噴發 */ if (near(x, y, HH() * 0.9)) hit(e, 1.1); } }
         return m.t > S(2.4); } },
     /* 渦潮：放出渦潮（二階困難以上 2 個）→ 5s 緩慢追人、吸人、每 0.5s 傷害；進不了高台 */
     whirl: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'whirl'); },
@@ -83,7 +84,7 @@
     const e = R(enc), v = enc.v; if (!e || e.st === 'dead') return;
     v.t++; if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
     if (v.doom) v.doom.dt++;
-    if (v.wave) { v.wave.t++; if (v.wave.t > v.wave.life) v.wave = null; }
+    if (v.wave) { v.wave.t++; const W = v.wave; if (W.t >= W.warn && W.t % 4 === 0 && B.inkFx) { const q = (W.t - W.warn) / (W.life - W.warn), wx = W.x0 + (W.x1 - W.x0) * q; for (let i = -2; i <= 2; i++) B.inkFx('P3_4', wx - W.side * HH() * 0.6, W.y + i * 45 + 30, HH() * 1.6, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 500, grow: 0.3, a: 0.85 }); SC.shake = Math.max(SC.shake || 0, 4); }   /* r3.619.0：海嘯浪頭濺水＋震動 */ if (v.wave.t > v.wave.life) v.wave = null; }
     // 渦潮：追人、吸人、傷害；不進高台
     for (const w of v.whirls) { w.t++; const dx = H.x - w.x, dy = H.y - w.y, d = Math.hypot(dx, dy) || 1, nx = w.x + dx / d * 0.9, ny = w.y + dy / d * 0.6;
       if (!v.plats.some(p => Math.hypot(nx - p.x, (ny - p.y) * 1.6) < p.r + w.r * 0.6) && SC.walkable(nx, ny)) { w.x = nx; w.y = ny; }
@@ -91,7 +92,7 @@
       if (w.t % 30 === 0 && near(w.x, w.y, w.r)) hit(e, 0.3); }
     v.whirls = v.whirls.filter(w => w.t < w.life);
     // 水龍彈
-    for (const b of v.bolts) { b.t++; const want = Math.atan2(H.y - HH() * 0.4 - b.y, H.x - b.x); let da = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a)); b.a += Math.max(-0.045, Math.min(0.045, da));
+    for (const b of v.bolts) { if (b.t % 4 === 0 && B.inkFx) B.inkFx('P3_6', b.x - Math.cos(b.a) * HH() * 0.5, b.y, HH() * 1.0, ['#3f9be0', '#e2f5ff', '#1b384a'], { rot: b.a, life: 360, a: 0.8, sy: 0.7 });   /* r3.619.0：水龍拖出浪花 */ b.t++; const want = Math.atan2(H.y - HH() * 0.4 - b.y, H.x - b.x); let da = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a)); b.a += Math.max(-0.045, Math.min(0.045, da));
       b.x += Math.cos(b.a) * 4.6; b.y += Math.sin(b.a) * 4.6 * 0.7; if (Math.hypot(H.x - b.x, (H.y - HH() * 0.4 - b.y) * 1.4) < HH() * 0.5) { b.t = b.life; if (hit(e, 1.0)) fx(e, N + '_dragon_trail', b.x, b.y, { s: HH() * 1.4 / 256 }); } }
     v.bolts = v.bolts.filter(b => b.t < b.life);
     // 漲潮
