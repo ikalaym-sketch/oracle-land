@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/271_gd_sigrun_npc.js
- * 版本    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.449.0  (2026-12-05)　主帥招式改用頭目戰的動作圖與特效：三連突（sig_attack，命中格照標註）、擲槍（sig_spear_throw 出手格丟出飛槍＋刺擊特效）、
  *                                      突刺衝鋒（sig_charge，位移照動畫）、鈴花陣＝號令（sig_bell_field，英靈腳下開花）；移動 sig_run、待機 sig_idle、受傷／倒下／復活用淨化版
@@ -107,15 +108,15 @@
   function frameIdx(c, ms) { let m = 0; for (let i = 0; i < c.f.length; i++) { m += c.f[i][6]; if (ms < m) return i; } return c.f.length; }
   function actStep(b, W) { const n = ACT[b.st], c = clip(n); if (!c) { b.st = 'idle'; return; } const ms = (G.t - b.a0) * TK, k = KS(b.y), fi = frameIdx(c, ms);
     const hitLane = (x0, x1, mult, big) => { for (const o of G.E) if (o._rg && o.st !== 'dead' && o.hp > 0 && o.x >= Math.min(x0, x1) - 24 && o.x <= Math.max(x0, x1) + 24 && Math.abs(o.y - b.y) < 44) G.damageOni(o, mult, big, false, { party: { face: b.face }, atk: sAtk(), crit: 10, critD: 160 }); };
-    if (b.st === 'thrust') { const HS = c.hits || [2, 4, 6]; HS.forEach((h, j) => { if (fi >= h && !b.fired[h]) { b.fired[h] = 1; const p = evPt(b, c, 'thrust_' + (j + 1)); fx('sig_fx_spear_trail', p[0], p[1], b.face < 0, 0.8); hitLane(b.x, b.x + b.face * HH() * 1.9, 0.9, false); } }); }
+    if (b.st === 'thrust') { const HS = c.hits || [2, 4, 6]; HS.forEach((h, j) => { if (fi >= h && !b.fired[h]) { b.fired[h] = 1; const p = evPt(b, c, 'thrust_' + (j + 1)); fx('sig_fx_spear_trail', p[0], p[1], b.face < 0, 0.8); if (G.BOSS && G.BOSS.thrustFx) G.BOSS.thrustFx(p[0] - b.face * HH() * 0.6, p[1], HH() * 1.2, b.face, ['#c890e8', '#fbefff', '#22122e']);   /* r3.626.0：同頭目版槍刺線 */ hitLane(b.x, b.x + b.face * HH() * 1.9, 0.9, false); } }); }
     if (b.st === 'throw' && fi >= (c.ef || 7) && !b.fired.t) { b.fired.t = 1; const p = evPt(b, c, 'spear_leaves_hand'), e = b.tgA && b.tgA.st !== 'dead' ? b.tgA : pickTarget(W); if (e) b.pj = { x: p[0], y: p[1], e, sp: 14 }; }
     if (b.st === 'charge') { const dxA = c.dx || [], dx = (dxA[Math.min(fi, dxA.length - 1)] || 0) * k * b.face, nx = Math.max(W.camp.x + 40, Math.min(MAXX + 60, b.x0 + dx)); if (SC.walkable(nx, b.y)) b.x = nx;
-      if (fi >= (c.ef || 5) && !b.fired.c) { b.fired.c = 1; const p = evPt(b, c, 'dash_hit'); fx('sig_fx_spear_trail', p[0], p[1], b.face < 0, 1.1); hitLane(b.x0, b.x + b.face * HH() * 1.2, 2.2, true); } }
+      if (fi >= (c.ef || 5) && !b.fired.c) { b.fired.c = 1; const p = evPt(b, c, 'dash_hit'); fx('sig_fx_spear_trail', p[0], p[1], b.face < 0, 1.1); if (G.BOSS && G.BOSS.galeFx) { G.BOSS.galeFx(b.x0, b.y, b.face, Math.abs(b.x - b.x0) / HH() + 1, ['#c890e8', '#fbefff', '#22122e'], 0.7); G.BOSS.thrustFx(p[0], p[1], HH() * 1.5, b.face, ['#c890e8', '#fbefff', '#22122e']); }   /* r3.626.0：突刺衝鋒 */ hitLane(b.x0, b.x + b.face * HH() * 1.2, 2.2, true); } }
     if (b.st === 'bell' && fi >= (c.ef || 5) && !b.fired.b) { b.fired.b = 1; W.buf.sig = W.t + 480; say('buff', 0, 1);   /* 鈴花陣＝女武神號令：英靈攻擊 +20%（8 秒），花開在附近英靈腳下 */
       const near = W.units.filter(u => u.hp > 0 && Math.hypot(u.x - b.x, (u.y - b.y) * 1.4) < HH() * 4).slice(0, 5), pts = near.length ? near.map(u => [u.x, u.y]) : [evPt(b, c, 'plant_five_bells')]; for (const q of pts) fx('sig_fx_bell_flower', q[0], q[1], false, 0.7); }
     if (ms >= durOf(c)) { b.st = 'idle'; b.x0 = b.x; } }
   function pjStep(b) { const P = b.pj, e = P.e; if (!e || e.st === 'dead') { b.pj = null; return; } const tx = e.x, ty = e.y - HH() * 0.5, dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy); P.ang = Math.atan2(dy, dx);
-    if (d <= P.sp) { G.damageOni(e, 2.4, false, false, { party: { face: b.face }, atk: sAtk(), crit: 10, critD: 160 }); fx('sig_fx_spear_trail', tx, ty + HH() * 0.3, dx < 0, 1); b.pj = null; return; } P.x += dx / d * P.sp; P.y += dy / d * P.sp; }
+    if (d <= P.sp) { G.damageOni(e, 2.4, false, false, { party: { face: b.face }, atk: sAtk(), crit: 10, critD: 160 }); fx('sig_fx_spear_trail', tx, ty + HH() * 0.3, dx < 0, 1); if (G.BOSS && G.BOSS.inkFx) { G.BOSS.inkFx('SL7', e.x, e.y - HH() * 0.55, HH() * 1.2, ['#c890e8', '#fbefff', '#22122e'], { life: 360, grow: 0.15 }); G.BOSS.impactFx(e.x, e.y, 0.8, ['#c890e8', '#fbefff', '#22122e']); }   /* r3.626.0：光槍命中 */ b.pj = null; return; } P.x += dx / d * P.sp; P.y += dy / d * P.sp; }
   function moveTo(b, tx, ty, sp) { tx = Math.max(b.W.camp.x + 40, Math.min(MAXX, tx)); const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy); if (d < 6) { b.mv = 0; return; } const nx = b.x + dx / d * sp, ny = b.y + dy / d * sp * 0.7;
     if (SC.walkable(nx, ny)) { b.x = nx; b.y = ny; } else if (SC.walkable(nx, b.y)) b.x = nx; b.face = Math.sign(dx) || b.face; b.mv = 1; }
   function drawBolt() { const b = wb; if (!b) return; const u = unit(); if (!u) return;

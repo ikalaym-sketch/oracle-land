@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/288_gd_pair.js
- * 版本    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
+ * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
  * 舊版    : r3.483.0  (2026-12-06)　新增：北歐主線結束後，阿斯蒙德（紅甲）、詩蔻蒂在外傳地圖清怪；世界樹泉邊兀兒德、薇兒丹蒂可對話
  * 說明    : 一、清怪的兩人（gd_end 之後）
@@ -35,8 +36,8 @@
   function spawn(id) { const M = G.MALLY; if (!M || here()) return; const d = SC.def, n = d.nodes || {}, c = n.center || d.start || [d.w / 2, d.h * 0.66], k = HH() * SC.depth(c[1]);
     const p = (x, y) => (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y], pa = p(c[0] - k * 0.6, c[1]), ps = p(c[0] + k * 0.6, c[1] + 8), hp = Math.round((H.hpMax || 300) * 3);
     if (G.BOSS && G.BOSS.load) Promise.resolve(G.BOSS.load('gd_norns')).catch(() => {});
-    const a = M.spawn({ map: id, x: pa[0], y: pa[1], u: 'n_gd_asmund_ein', hp, atkFn: atk, ak: 1.2, leash: HH() * 12, name: '阿斯蒙德', fitH: 1.08 });
-    const s = M.spawn({ map: id, x: ps[0], y: ps[1], u: 'b_gd_norns', hp, atkFn: atk, ak: 1.1, leash: HH() * 12, name: '詩蔻蒂', fitH: 1.1, cl: { idle: 'sku_idle', walk: 'sku_walk', attack: 'sku_thrust', hurt: 'sku_hurt' } });
+    const a = M.spawn({ map: id, x: pa[0], y: pa[1], u: 'n_gd_asmund_ein', hp, atkFn: atk, ak: 1.2, leash: HH() * 12, name: '阿斯蒙德', fitH: 1.08, hfx: (s, e, k) => { const B = G.BOSS, P = ['#d84a3a', '#ffe0d0', '#2a0c08']; if (!B || !B.slashFx) return; B.slashFx(e.x - s.face * k * 0.2, e.y - k * 0.55, k * 1.2, s.face, P, Math.random() < 0.5 ? 'SL1' : 'SL2'); B.impactFx(e.x, e.y, 0.6, P); } });   /* r3.626.0：紅甲劍擊 */
+    const s = M.spawn({ map: id, x: ps[0], y: ps[1], u: 'b_gd_norns', hp, atkFn: atk, ak: 1.1, leash: HH() * 12, name: '詩蔻蒂', fitH: 1.1, cl: { idle: 'sku_idle', walk: 'sku_walk', attack: 'sku_thrust', hurt: 'sku_hurt' }, hfx: (s, e, k) => { const B = G.BOSS, P = ['#9ac0e8', '#f4faff', '#121a28']; if (!B || !B.thrustFx) return; B.thrustFx(e.x - s.face * k * 0.7, e.y - k * 0.55, k * 1.3, s.face, P); B.inkFx('SL9', e.x, e.y - k * 0.55, k * 0.8, P, { life: 240 }); } });   /* r3.626.0：詩蔻蒂突刺 */
     cur = { map: id, a, s, talked: 0 }; }
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); cur = null;
     try { if (F().gd_end && MAPS.includes(id) && Math.random() < P) G.STORY.later(80, () => { if (SC.id !== id || busy(id)) return; spawn(id); }); } catch (x) {}

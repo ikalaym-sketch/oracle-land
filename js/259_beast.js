@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
+ * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 舊版    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
  * 舊版    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
  * 舊版    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
  * 舊版    : r3.406.0  (2026-12-04)　新增：吸血鬼三件同時裝備——蝙蝠圍繞、裝備技「魔獸化」、德古拉特殊對話
@@ -50,17 +51,19 @@
   const MV = {
     claw: { an: 'dt_claw_swipe', go(m) { m.H = [evT('dt_claw_swipe', 0), evT('dt_claw_swipe', 1)]; },
       step(m) { const k = HH() * SD(H.y); if (m.H.includes(m.t)) { const last = m.t === m.H[1], cx = H.x + H.face * k * 1.1; for (const e of near(cx, H.y, k * 1.5)) { dmg(e, last ? 2.6 : 1.8, true); e.kb = H.face * (last ? 16 : 8) / (e.ratio || 1); if (last && !e.boss && !e.bb) e.stun = Math.max(e.stun || 0, 50); }
-          if (last) { SC.shake = Math.max(SC.shake || 0, 9); fxP('fx_dive_impact', cx, H.y, { k: 0.7 }); } else fxP('fx_blood_arc', cx, H.y - k * 0.8, { face: H.face, k: 0.8 }); } } },
+          const BB = G.BOSS; if (BB && BB.clawFx) { BB.clawFx(cx, H.y - k * 0.75, k * (last ? 1.5 : 1.25), H.face, ['#c8203a', '#ffd0d8', '#24060c'], last ? 'CL8' : 'CL2'); if (last) BB.stompFx(cx, H.y, 1.2, ['#c8203a', '#ffd0d8', '#24060c']); }   /* r3.626.0：同頭目標準：血色爪痕＋重擊地裂 */
+          if (last) { SC.shake = Math.max(SC.shake || 0, 9); if (!(BB && BB.stompFx)) fxP('fx_dive_impact', cx, H.y, { k: 0.7 }); } else if (!(BB && BB.clawFx)) fxP('fx_blood_arc', cx, H.y - k * 0.8, { face: H.face, k: 0.8 }); } } },
     breath: { an: 'dt_fire_breath', go(m) { m.T0 = evT('dt_fire_breath', 0); m.T1 = m.T0 + sec(1.5); m.L = Math.max(dur('dt_fire_breath'), m.T1 + 10); },
-      step(m) { m.fire = m.t >= m.T0 && m.t < m.T1; if (m.fire && m.t % 10 === 0) { const k = HH() * SD(H.y); for (const e of foes()) if (inLane(e, H.x, H.y, k * 5.5, 46, H.face)) { dmg(e, 0.6, false); if (G.RUNE && G.RUNE.burn) G.RUNE.burn(e); } }
+      step(m) { m.fire = m.t >= m.T0 && m.t < m.T1; if (m.fire && m.t % 12 === 0 && G.BOSS && G.BOSS.inkFx) { const k = HH() * SD(H.y), r = k * (1.8 + Math.random() * 3.4); G.BOSS.inkFx('FI4', H.x + H.face * r, H.y - k * 0.3, k * (0.9 + r / k * 0.08), ['#ff6a1a', '#fff0b0', '#3a1008'], { life: 520, grow: 0.2 }); }   /* r3.626.0：吐息沿路竄火 */
+        if (m.fire && m.t % 10 === 0) { const k = HH() * SD(H.y); for (const e of foes()) if (inLane(e, H.x, H.y, k * 5.5, 46, H.face)) { dmg(e, 0.6, false); if (G.RUNE && G.RUNE.burn) G.RUNE.burn(e); } }
         if (m.fire && m.an === 'dt_fire_breath') { const c = CL('dt_fire_breath'); if (c && m.t * TK > A.dur(c) * 0.75) m.hold = 1; } } },
     gust: { an: 'dt_wing_gust', go(m) { m.T = evT('dt_wing_gust', 0); },
-      step(m) { if (m.t === m.T) { const k = HH() * SD(H.y); fxP('fx_wing_gust', H.x + H.face * k * 1.2, H.y - k * 0.5, { face: H.face, k: 1.2 }); SC.shake = Math.max(SC.shake || 0, 5);
+      step(m) { if (m.t === m.T) { const k = HH() * SD(H.y); if (!(G.BOSS && G.BOSS.galeFx && G.BOSS.galeFx(H.x, H.y, H.face, 6, ['#c8203a', '#ffd0d8', '#24060c']))) fxP('fx_wing_gust', H.x + H.face * k * 1.2, H.y - k * 0.5, { face: H.face, k: 1.2 });   /* r3.626.0：翼風＝風壓（同德古拉頭目），不是火 */ SC.shake = Math.max(SC.shake || 0, 5);
           for (const e of foes()) if (inLane(e, H.x, H.y, k * 6, 90, H.face)) { dmg(e, 1.4, true); e.kb = H.face * 20 / (e.ratio || 1); } } } },
     dive: { an: 'dt_dive', go(m) { const k = HH() * SD(H.y); let tg = null, bd = k * 7; for (const e of foes()) { const dd = Math.hypot(e.x - H.x, (e.y - H.y) * 1.4); if (dd < bd && Math.sign(e.x - H.x) !== -H.face) { bd = dd; tg = e; } }
         const p = tg ? [tg.x - H.face * k * 0.4, tg.y] : [H.x + H.face * k * 3.5, H.y], q = (SC.snap && SC.snap(p[0], p[1], 'walk', 160)) || p; m.x0 = H.x; m.y0 = H.y; m.tx = q[0]; m.ty = q[1]; m.T = evT('dt_dive', 0); },
       step(m) { if (m.t <= m.T) { const r = m.t / m.T; H.x = m.x0 + (m.tx - m.x0) * r; H.y = m.y0 + (m.ty - m.y0) * r; }
-        if (m.t === m.T) { const k = HH() * SD(H.y); fxP('fx_dive_impact', H.x, H.y, { k: 1.1 }); SC.shake = Math.max(SC.shake || 0, 12); for (const e of near(H.x, H.y, k * 1.8)) { dmg(e, 3.0, true); e.kb = Math.sign(e.x - H.x || H.face) * 12 / (e.ratio || 1); } } } } };
+        if (m.t === m.T) { const k = HH() * SD(H.y); if (G.BOSS && G.BOSS.stompFx) { G.BOSS.stompFx(H.x, H.y, 1.8, ['#c8203a', '#ffd0d8', '#24060c']); G.BOSS.clawFx(H.x + H.face * k * 0.4, H.y - k * 0.6, k * 1.4, H.face, ['#c8203a', '#ffd0d8', '#24060c'], 'CL8'); } else fxP('fx_dive_impact', H.x, H.y, { k: 1.1 });   /* r3.626.0：俯衝落地 */ SC.shake = Math.max(SC.shake || 0, 12); for (const e of near(H.x, H.y, k * 1.8)) { dmg(e, 3.0, true); e.kb = Math.sign(e.x - H.x || H.face) * 12 / (e.ratio || 1); } } } } };
   function start(k) { if (BE.mv) return; const M = MV[k]; const m = { k, an: M.an, t: 0, L: dur(M.an) }; M.go(m); BE.mv = m; } BE.start = start;
   function beastStep() { const IN = G.IN;
     if (BE.mist > 0) { BE.mist--; if (BE.mist === 0 && BE.pend === 'on') { BE.t = sec(30); BE.pend = null; } }
@@ -68,10 +71,10 @@
     const map = { atk: 'claw', c1: 'breath', c2: 'gust', c3: 'dive' }; for (const key in map) if (IN[key]) { IN[key] = false; if (!BE.mv && !(H.act && /dodge|dash/.test(H.act.kind || ''))) start(map[key]); }
     for (const key of ['skA', 'skB', 'ult', 'es']) IN[key] = false;
     if (BE.mv) { const m = BE.mv; if (H.act && /dodge|dash/.test(H.act.kind || '')) BE.mv = null; else { IN.mx = 0; IN.my = 0; m.t++; MV[m.k].step(m); if (m.t >= m.L) BE.mv = null; } }
-    if (BE.t === 0) { BE.mist = 24; fxP('fx_red_mist', H.x, H.y - HH() * 0.6, { k: 0.9 }); BE.mv = null; G.UI.toast('變回原本的樣子'); } }
+    if (BE.t === 0) { BE.mist = 24; fxP('fx_red_mist', H.x, H.y - HH() * 0.6, { k: 0.9 }); if (G.BOSS && G.BOSS.smokeFx) G.BOSS.smokeFx(H.x, H.y, HH() * 1.4, ['#c8203a', '#ffd0d8', '#24060c']); BE.mv = null; G.UI.toast('變回原本的樣子'); } }
   /* 魔獸化按鍵（裝備技） */
   (function es() { const E = G.ESK; if (!E || !E.L || !E.DESC) return setTimeout(es, 80); if (E.L.some(s => s.id === 'beast')) return;
-    E.L.push({ id: 'beast', n: '魔獸化', src: '吸血鬼三件', cd: 180, ok: () => set() && !BE.on(), run() { Promise.resolve(A.load(UK)).catch(() => {}); BE.mist = 24; BE.pend = 'on'; fxP('fx_red_mist', H.x, H.y - HH() * 0.6, { k: 0.9 }); G.UI.banner('魔獸化', '德古拉的真身——30 秒'); } });
+    E.L.push({ id: 'beast', n: '魔獸化', src: '吸血鬼三件', cd: 180, ok: () => set() && !BE.on(), run() { Promise.resolve(A.load(UK)).catch(() => {}); BE.mist = 24; BE.pend = 'on'; fxP('fx_red_mist', H.x, H.y - HH() * 0.6, { k: 0.9 }); if (G.BOSS && G.BOSS.smokeFx) G.BOSS.smokeFx(H.x, H.y, HH() * 1.4, ['#c8203a', '#ffd0d8', '#24060c']);   /* r3.626.0：變身血霧 */ G.UI.banner('魔獸化', '德古拉的真身——30 秒'); } });
     E.DESC.beast = '變身德古拉真身 30 秒：爪擊、火焰吐息、翼風、俯衝；不會被擊退'; })();
   /* 主角繪製：變身中畫真身 */
   (function hd() { if (!G.drawHero) return setTimeout(hd, 60); const d0 = G.drawHero; G.drawHero = function () { if (!BE.on() || !U()) return d0.apply(this, arguments);

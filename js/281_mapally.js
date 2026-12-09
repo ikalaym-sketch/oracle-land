@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.483.0  (2026-12-01)　世界樹女神對話、名牌抬高、阿斯蒙德與詩蔻蒂清怪
+ * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 舊版    : r3.483.0  (2026-12-01)　世界樹女神對話、名牌抬高、阿斯蒙德與詩蔻蒂清怪
  * 舊版    : r3.463.0  (2026-12-05)　新增：地圖友軍（會打怪的士兵）
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
@@ -19,7 +20,7 @@
   const unit = k => A.get(k) || (G.enemyUnit && G.enemyUnit(k));
   function spawn(o) { const lv = Math.max(1, o.lv || 1), hp = o.hp || G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp;
     const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk, rg: !!o.rg, leash: o.leash || HH() * 5,
-      mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
+      mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, hfx: o.hfx || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
     if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
     L.push(s); return s; }
   const foes = () => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
@@ -32,7 +33,7 @@
     if (s.st === 'atk') { const c = clip(un, 'attack', s), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK;
       if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg; if (e && e.st !== 'dead' && e.hp > 0) {
           G.damageOni(e, (s.rg ? 1.4 : 1) * s.ak, false, false, { party: { face: s.face, mally: 1 }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
-          if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }
+          if (s.hfx) { try { s.hfx(s, e, k); } catch (x) {} } else if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }   /* r3.626.0：o.hfx＝自訂命中特效（外傳清怪 NPC） */
       if (ms >= dur) { s.st = 'idle'; s.t = 0; s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }
     if (s.cd > 0) s.cd--;
     /* 守軍：低血量退回原位回血 */
