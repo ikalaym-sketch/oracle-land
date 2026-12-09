@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * Version : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
+ * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
  * 舊版    : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
  * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
- * 舊版    : r3.582.0  (2026-12-09)　fx() 記錄特效名稱、支援各頭目 D.fxK 逐招倍率
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -69,7 +69,8 @@
 
   /* ---------------- 共用：特效、危險區、命中 ---------------- */
   function fx(e, n, x, y, o) { const r = clip(e, n); if (!r) return null; const f = Object.assign({ u: e.unit, r, n, x, y, s: sc(e), face: e.face, nat: e.D.nat, t: 0, life: Math.round(A.dur(r) / TK) }, o || {});
-    const K = e.D.fxK && (e.D.fxK[n] || e.D.fxK[n.replace(/^[a-z]+_/, '')] || e.D.fxK['*']);   /* r3.583.0：'*' ＝該頭目全部特效 */ if (K) f.s *= K;   /* r3.582.0：逐招特效倍率（各頭目 D.fxK，名稱可省略前綴） */
+    const K = e.D.fxK && (e.D.fxK[n] || e.D.fxK[n.replace(/^[a-z]+_/, '')] || e.D.fxK['*']);   /* r3.583.0：'*' ＝該頭目全部特效 */ if (K) f.s *= K;
+    if (B.fxNew && !(o && o.old) && B.fxNew(n, x, y, Math.max(...r.f.map(q => q[2] * (q[8] || 1))) * f.s * 0.8, f.face, Object.assign({}, o, { gy: y + Math.max(...r.f.map(q => (q[3] - q[5]) * (q[8] || 1))) * f.s * 0.92 }))) return f;   /* r3.592.0：可換新版的直接換（回傳的物件不入列＝舊圖不畫） */   /* r3.582.0：逐招特效倍率（各頭目 D.fxK，名稱可省略前綴） */
     B.fx.push(f); return f; }
   function lane(x0, y0, x1, y1, w, life, col) { const t = { k: 'lane', x0, y0, x1, y1, w, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
   function circle(x, y, r, life, col) { const t = { k: 'circle', x, y, r, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
@@ -315,7 +316,56 @@
   function fogNew(x, y, wait, life) { const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t || !t.ep('P3_3')) return 0;
     t.later(wait, () => EL.KIND.pool(null, { p: 'poison' }, ['#a46be0', '#f0e0ff', '#24143a'], x, y, HH() * SC.depth(y), life, y, 1.2)); return 1; }
   B.stp = stp; B.QP = QP;   /* r3.584.0：給各頭目檔用 */
-  B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; const w = HH() * SC.depth(y) * (k || 1.5);
+
+  /* ---------- r3.592.0：頭目舊特效換新版（依名稱分類；判定、傷害不動，只換畫面）----------
+   * B.fxNew(n, x, y, w, face, o)：n＝舊特效名，w＝舊圖畫出來的寬（像素）；換成功回傳 true，呼叫端就不畫舊圖
+   * 種類：breath 噴吐／pillar 火柱／field 燃燒地帶／blast 爆炸／strike 落雷／ring 震波環／crack 地裂／impact 塵爆／splash 水花／spout 水柱、風柱、間歇泉／wave 浪／pool 毒池／ice 冰刺／gust 風壓 */
+  const FP = { fire: ['#ff5a18', '#fff0c8', '#3a2418'], grudge: ['#b04bff', '#f3dcff', '#24143a'], fox: ['#35b4ff', '#e4f8ff', '#14303e'], thunder: ['#8fb8ff', '#f0f6ff', '#141c3a'], thunderV: ['#9a68ff', '#f6eeff', '#262040'],
+    earth: ['#c49a5a', '#f0d9ad', '#2e2010'], water: ['#3f9be0', '#e2f5ff', '#1b384a'], sake: ['#c8a0e0', '#fff0ff', '#2a1a3a'], blood: ['#ff2f3c', '#ffd8d8', '#3a0c10'], poison: ['#62d23c', '#ecffcc', '#22361a'],
+    ice: ['#8fd8ff', '#ffffff', '#2a4454'], wind: ['#a8e6c4', '#ffffff', '#36463c'], sand: ['#d8b070', '#fff0d0', '#3a2a14'], holy: ['#ffd468', '#fffbe6', '#46381a'], roar: ['#d8c8a8', '#fff4e0', '#2a2218'], ward: ['#7fd0ff', '#eefaff', '#14303e'] };
+  const FXN = [
+    /* 火焰 */ [/(^|_)fire_breath$|^io_fx_oni_fire$/, 'breath', n => /oni_fire/.test(n) ? 'grudge' : 'fire'],
+    [/hellfire_(ball|burst)$|(^|_)ember_burst$|ember_release$/, 'blast', 'fire'], [/^fx_fire_pillar$/, 'pillar', 'fire'], [/^omagatsuhi_fire$/, 'pillar', 'fire'],
+    [/hearth_sweep$|fire_trail$|feather_fire$/, 'field', 'fire'], [/^kyubi_fox_fire$/, 'blast', 'fox'], [/flame_aura$/, 'field', 'fire'],
+    /* 落雷 */ [/lightning_(bolt|hit)$|^fx_sky_bolt$|^fx_lightning$/, 'strike', 'thunder'], [/^fx_thunder_ring$|^raijuo_(electric_burst|shock_wave)$/, 'ring', 'thunder'],
+    /* 地裂、重擊 */ [/(^|_)ground_impact$|^fx_slam_crack$|core_crack$|stone_crack$|^fx_ground_cut$|seal_crack$|^tsuchigumo_impact$|^omagatsuhi_impact$/, 'crack', 'earth'],
+    [/pounce_impact$|boulder_impact$|(^|_)dive_impact$|shoulder_impact$|brake_debris$|stone_break$|landing_dust$|rush_dust$|stamp_dust$/, 'impact', 'earth'],
+    [/^fx_stomp_ring$|stomp_wave$|os_fx_shockwave$/, 'ring', 'earth'],
+    /* 水 */ [/water_splash$|^kappataisho_push_impact$|^fx_splash$|pour_arc$/, 'splash', 'water'], [/^shuten_splash$/, 'splash', 'sake'],
+    [/^watatsumi_pillar$|geyser$/, 'spout', 'water'], [/^watatsumi_(thrust_wake|tail_wave)$|water_line$|coil_wave$/, 'wave', 'water'], [/blood_tide$/, 'wave', 'blood'], [/^watatsumi_summon_ring$/, 'ring', 'water'],
+    /* 毒 */ [/^tsuchigumo_venom$|^shuten_poison$|^fx_miasma$|venom_splash$/, 'pool', 'poison'],
+    /* 冰 */ [/^fx_ice_spike$|crystal_ground$/, 'ice', 'ice'],
+    /* 風 */ [/^fx_wing_gale$|_fx_gale_wave$/, 'spout', 'wind'], [/^fx_sandstorm$/, 'spout', 'sand'], [/^fx_wing_gust$/, 'gust', 'blood'], [/^kama_storm_cuts$/, 'spout', 'wind'], [/^fx_wind_gather$/, 'spout', 'wind'],
+    /* 咆哮、震波環 */ [/roar_wave$|^omagatsuhi_roar$|howl_ring$|^fx_roar_ring$|^oniking_roar_wave$/, 'ring', n => /howl/.test(n) ? 'ice' : 'roar'], [/lament_ring$/, 'ring', 'ice'], [/ward_wave$/, 'ring', 'ward'] ];
+  const FMIN = { pillar: 1.0, blast: 0.8, crack: 0.9, impact: 0.8, splash: 0.8, ring: 1.0, pool: 0.8, field: 0.7, ice: 0.7, strike: 0.8, spout: 0.8, wave: 0.9, gust: 0.9 };   /* 舊圖有的很小：新版給最小尺寸 */
+  const FXNC = {}; const fxCls = n => { if (n in FXNC) return FXNC[n]; for (const [re, k, p] of FXN) if (re.test(n)) return (FXNC[n] = [k, typeof p === 'function' ? p(n) : p]); return (FXNC[n] = null); };
+  let lastCrack = []; const crk0 = () => B.crack;
+  B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
+    o = o || {}; const [kd, pk] = c; if (o.gy !== undefined && /^(pillar|spout|strike)$/.test(kd)) y = Math.min(o.gy, y + HH() * SC.depth(y) * 2.5);   /* 直立類（火柱、水柱、落雷）：貼舊圖底部；平貼地面的（環、地裂、水花）舊圖中心就是地面 */
+    const P = FP[pk] || FP.fire, k = HH() * SC.depth(y), R = Math.max(FMIN[kd] || 0.4, Math.min(5, (w || k * 1.6) / k / 2)), f = face || 1, E = { face: f, x, y }, K = EL.KIND;
+    if (Math.abs(x - G.H.x) > 1400) return true;
+    switch (kd) {
+      case 'breath': if (!t.ep('P3_1')) return false; K.breath(E, { p: pk === 'fire' ? 'fire' : '', soul: pk !== 'fire' }, P, x - f * R * k * 0.2, y, k * 1.35, o.life || 50, y, R * 1.8 / 1.35); t.scorch(x + f * R * k * 0.8, y, k, R * 0.9, P, 1600); break;
+      case 'pillar': t.flame(x, y, k * R * 1.2, P, 700); t.flame(x + k * 0.12, y - k * R * 0.55, k * R * 0.95, P, 620, -50); t.flame(x - k * 0.1, y - k * R * 1.05, k * R * 0.7, P, 540, -100); t.flame(x + k * 0.2, y + 2, k * R * 0.8, P, 520, -60); t.scorch(x, y, k, R * 0.8, P, 1400); t.pt('fire_ember', x, y - k * 0.4, k, 6, { sp: 4 }); break;
+      case 'field': K.field(null, {}, P, x, y, k, o.life || 120, y, Math.min(1.4, R * 0.8)); break;
+      case 'blast': if (!['EX2', 'EX3', 'EX4'].every(m => t.ep(m))) return false; K.stamp(E, { im: ['EX2', 'EX3', 'EX4'], dt: 5, w: 1.8, pt: pk === 'fire' ? 'ember' : '' }, P, x, y, k, 40, y, R / 0.9); if (pk === 'fire') t.scorch(x, y, k, R * 0.6, P, 1200); break;
+      case 'strike': K.strike(null, {}, pk === 'thunder' ? FP.thunder : P, x, y, k, 30, y, Math.min(1.2, R * 0.7)); break;
+      case 'ring': if (!t.ep('IM2')) return false; ['IM2', 'IM3', 'IM4'].forEach((m, i) => t.later(i * 5, () => stp(m, x, y, R * k * 2 * (0.6 + i * 0.22), P, { g: 1, lift: 0, sy: 0.6, life: 420 })));
+        if (pk === 'roar' || pk === 'ice') stp('MA5', x, y, R * k * 2, P, { g: 1, lift: 0, sy: 0.55, life: 460 }); if (pk === 'thunder') { stp('P1_9', x, y, R * k * 2.2, P, { g: 1, lift: 0, sy: 0.5, life: 700 }); t.pt('thunder_spark', x, y, k, 12, { sp: 8, rx: R }); }
+        if (pk === 'earth' || pk === 'roar') t.pt('wind_dust', x, y, k, 8, { sp: 6, rx: R }); if (pk === 'water') t.pt('water_drop', x, y, k, 10, { sp: 7, rx: R }); break;
+      case 'crack': { const dup = lastCrack.some(q => G.t - q[2] < 6 && Math.hypot(q[0] - x, q[1] - y) < k); if (!dup && !B.crack(x, y, Math.min(3.2, R * 1.2))) return false; break; }
+      case 'impact': if (!t.ep('IM7')) return false; K.stamp(E, { im: ['IM7', 'IM5'], dt: 3, w: 2.2, g: 1, pt: 'dust' }, P, x, y, k, 40, y, R / 1.1); break;
+      case 'splash': if (!t.ep('P3_4')) return false; K.stamp(E, { im: ['P3_4'], w: 2, g: 1, lift: 0.3, pt: 'drop' }, P, x, y, k, 40, y, R); break;
+      case 'spout': K.spout(E, { p: pk === 'water' ? 'water' : 'wind' }, P, x, y, k, o.life || 60, y, Math.min(2.2, R * 0.8)); break;
+      case 'wave': if (!t.ep('P3_6')) return false; K.stamp(E, { im: ['P3_6'], w: 2.4, g: 1, lift: 0.4, pt: 'drop' }, P, x, y, k, 40, y, R / 1.2); break;
+      case 'pool': K.pool(null, { p: 'poison' }, P, x, y, k, o.life || 150, y, Math.min(1.6, R * 0.8)); break;
+      case 'ice': if (!t.ep('IC3')) return false; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; t.inked('IC3', x + Math.cos(a) * R * k * 0.45, y + Math.sin(a) * R * k * 0.18 - k * 0.3, k * 0.9, { life: 520, t: -i * 30, mode: 'lighter' }, P, 1); } t.pt('ice_snow', x, y, k, 6, { sp: 3 }); break;
+      case 'gust': if (!t.ep('WI4')) return false; K.stamp(E, { im: ['WI4'], w: 2.4, fx: 0.6 }, P, x, y, k, 40, y, R / 1.2); break;
+      default: return false; }
+    return true; };
+  /* 預先載入常用零件 */
+  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
+  B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; lastCrack = lastCrack.filter(q => G.t - q[2] < 30); lastCrack.push([x, y, G.t]); const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };
   /* 新版燃燒地帶（野太刀火焰零件）：R＝身高倍半徑、life＝格 */

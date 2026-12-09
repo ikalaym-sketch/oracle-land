@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 版本    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
+ * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外頭目（第 28 批）米諾陶洛斯（O01）、美杜莎（O02）、奇美拉（O03）
@@ -26,7 +27,8 @@
   function kit(UK, SM) { SM = SM || 1; const U = () => A.get(UK), CL = n => { const u = U(); return u && u.act[n]; }, K = () => (U() && U().K) || 0.3;
     const sS = y => SM * HH() * SC.depth(y) / (400 * K()), tAt = (n, i) => { const c = CL(n); return c ? Math.max(1, Math.round(msTo(c, i) / TK)) : 30; }, dur = n => { const c = CL(n); return c ? Math.round(A.dur(c) / TK) : 30; };
     const sock = (e, name, n, i, x, y, face) => { const c = CL(n); if (!c || !c.sk) return null; if (i === undefined) i = idxAt(c, e.at, e.aloop || c.loop); const o = c.sk[i] && c.sk[i][name]; if (!o) return null; const fs = c.f[i][8] || 1, s = sS(e.y), f = face || e.face; return [(x === undefined ? e.x : x) + f * o[0] * fs * s, (y === undefined ? e.y : y) + o[1] * fs * s]; };
-    const fxs = [], fxP = (n, x, y, o) => { fxs.push(Object.assign({ n, x, y, t: 0, face: 1, k: 1, rot: 0 }, o || {})); };
+    const fxs = [], fxP = (n, x, y, o) => { const c = CL(n); if (B.fxNew && c && !(o && o.old) && B.fxNew(n, x, y, Math.max(...c.f.map(q => q[2] * (q[8] || 1))) * sS(y) * ((o && o.k) || 1) * 0.8, (o && o.face) || 1, Object.assign({}, o, { gy: y + Math.max(...c.f.map(q => (q[3] - q[5]) * (q[8] || 1))) * sS(y) * ((o && o.k) || 1) * 0.92 }))) return;   /* r3.592.0：元素特效換新版 */
+      fxs.push(Object.assign({ n, x, y, t: 0, face: 1, k: 1, rot: 0 }, o || {})); };
     const fxStep = () => { for (const f of fxs) f.t++; for (let i = fxs.length - 1; i >= 0; i--) { const c = CL(fxs[i].n); if (!c || (c.loop ? fxs[i].t > (fxs[i].life || 60) : fxs[i].t * TK > A.dur(c))) fxs.splice(i, 1); } };
     const fxDraw = under => { const u = U(); for (const f of fxs) { if (!!f.under !== !!under) continue; const c = CL(f.n); if (!c) continue; ctx.save(); ctx.translate(f.x, f.y); if (f.rot) ctx.rotate(f.rot); A.draw(u, A.frameAt(c, f.t * TK), 0, 0, sS(f.y) * f.k, f.face < 0, 1); ctx.restore(); } };
     function drawBody(e, shadowW) { const u = U(); if (!u) return false; if (e.hid || (e.st === 'dead' && e.gone)) return true; let n = e.an === 'run' ? 'walk' : e.an, c = CL(e.actor + '_' + n); if (!c) c = CL(e.actor + '_idle'); if (!c) return true;

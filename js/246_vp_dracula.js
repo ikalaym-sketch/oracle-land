@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/246_vp_dracula.js
- * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 版本    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
+ * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.392.0  (2026-12-04)　新增：外傳二頭目「德古拉」（E06 王座廳，第 25 批素材）＋王座開場＋吊燈
  * 說明    : 王座：平時德古拉坐在王座上（坐姿待機，座位鎖在椅墊 (1448,404)）；開場＝坐姿召喚（第 8 格召喚陣）→ 起身（第 4 格後解除座位鎖）→ 走下臺階到 (1418,548) 開打。
  *           一段（>60%）貴族：血刃二連斬（第 5、9 格，劍尖位置出血刃）、地獄火（第 6～8 格三發扇形 −18°／0°／+18°，落地爆焰）、斗篷消失 → 背後現身接血刃。
@@ -31,7 +32,8 @@
   /* 掛點：目前動作、目前格 → 世界座標 */
   function sock(e, name, n, i) { n = n || cn(e, e.an); const c = CL(n); if (!c || !c.sk) return null; if (i === undefined) i = idxAt(c, e.at, e.aloop || c.loop);
     const o = c.sk[i] && c.sk[i][name]; if (!o) return null; const fs = c.f[i][8] || 1, s = sS(e.y); return [e.x + e.face * o[0] * fs * s, e.y + o[1] * fs * s]; }
-  const fxP = (v, n, x, y, o) => { const f = Object.assign({ n, x, y, t: 0, face: 1, rot: 0, k: 1 }, o || {}); v.fx.push(f); return f; };
+  const fxP = (v, n, x, y, o) => { const f = Object.assign({ n, x, y, t: 0, face: 1, rot: 0, k: 1 }, o || {}), c = CL(n);
+    if (B.fxNew && c && !f.old && B.fxNew(n, x, y, Math.max(...c.f.map(q => q[2] * (q[8] || 1))) * sS(y) * f.k * 0.8, f.face, Object.assign({}, f, { gy: y + Math.max(...c.f.map(q => (q[3] - q[5]) * (q[8] || 1))) * sS(y) * f.k * 0.92 }))) return f;   /* r3.592.0：元素特效換新版 */ v.fx.push(f); return f; };
   const IM = {}; const img = n => { let im = IM[n]; if (!im) { im = IM[n] = new Image(); im.src = 'a/vp/' + n + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
   const toward = e => { e.face = sgn(H.x - e.x) || e.face; };
 
@@ -135,7 +137,8 @@
     /* 火焰吐息：第 6～11 格從嘴部持續（約 2 秒），地面直線判定 */
     breath: { go(e, m) { toward(e); play(e, 'fire_breath'); const c = CL('dt_fire_breath'); m.a0 = msTo(c, c.lr[0]); m.a1 = msTo(c, c.lr[1] + 1); m.x0 = e.x + e.face * HH() * 0.9; m.x1 = e.x + e.face * HH() * 7; m.y = e.y;
         lane(m.x0, m.y, m.x1, m.y, HH() * 0.75, Math.round(m.a0 / TK), '240,100,30'); m.L = S(2); },
-      step(e, m) { if (!m.on && e.at >= m.a0 && !m.done) { m.on = 1; m.c0 = m.t; }
+      step(e, m) { if (!m.on && e.at >= m.a0 && !m.done) { m.on = 1; m.c0 = m.t; m.nb = B.fxNew && B.fxNew('fx_fire_breath', m.x0, m.y, HH() * SC.depth(m.y) * 6.8, e.face, { life: m.L }); }   /* r3.592.0：噴火換新版（地面火舌一路燒過去） */
+        if (m.on && m.nb && (m.t - m.c0) % 3 === 0) { const p = sock(e, 'mouth'), t5 = G.YSK && G.YSK.ELFX && G.YSK.ELFX.T; if (p && t5) { const gx = m.x0 + e.face * HH() * 0.8; for (let i = 0; i < 3; i++) { const q = Math.random(); t5.flame(p[0] + (gx - p[0]) * q, p[1] + (m.y - p[1]) * q + HH() * 0.3, HH() * SC.depth(m.y) * (0.45 + q * 0.5), ['#ff5a18', '#fff0c8', '#3a2418'], 280, 0, 0); } } }
         if (m.on) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); const k = m.t - m.c0; if (k % 14 === 0 && inLane(m.x0, m.y, m.x1, m.y, HH() * 0.75)) hit(e, 0.4);
           if (k >= m.L) { m.on = 0; m.done = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(CL('dt_fire_breath')) - m.a1) / TK); } return false; }
         return m.E && m.t >= m.E; } },
@@ -189,7 +192,7 @@
     if (e.mv && e.mv.k === 'drain' && e.mv.ch) { const p = sock(e, 'palm'), c = CL('fx_drain_stream'); if (p && c) { const tx = G.H.x, ty = G.H.y - HH() * SC.depth(G.H.y) * 0.55, d = Math.hypot(tx - p[0], ty - p[1]), s = sS(e.y);
         ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.atan2(ty - p[1], tx - p[0])); ctx.scale(d / (c.len * s), 1); A.draw(u, A.frameAt(c, G.t * TK), 0, 0, s, false, 1); ctx.restore(); } }
     /* 火焰吐息：嘴部 */
-    if (e.mv && e.mv.k === 'breath' && e.mv.on) { const p = sock(e, 'mouth'), c = CL('fx_fire_breath'); if (p && c) A.draw(u, A.frameAt(c, G.t * TK), p[0], p[1], sS(e.y) * 1.25, e.face < 0, 1); }
+    if (e.mv && e.mv.k === 'breath' && e.mv.on && !e.mv.nb) { const p = sock(e, 'mouth'), c = CL('fx_fire_breath'); if (p && c) A.draw(u, A.frameAt(c, G.t * TK), p[0], p[1], sS(e.y) * 1.25, e.face < 0, 1); }
     drawFx(v, false);
     if (v.rain) { ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(G.t * 0.4); ctx.fillStyle = '#a0101e'; ctx.beginPath(); ctx.ellipse(v.rain.x, v.rain.y, HH() * 1.4, HH() * 1.4 / 1.6, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
     if (v.moon > 0) { const im = img('bloodmoon_' + (Math.floor(G.t / 36) % 4)); if (im) { const V = SC.view(), a = Math.min(1, v.moon / 30, (S(5) - v.moon + 1) / 20) * 0.58; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, SC.cam.x - V.vw / 2, SC.cam.y - V.vh / 2, V.vw, V.vh); ctx.restore(); } } }
