@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
+ * 版本    : r3.591.0  (2026-12-09)　蘇爾特新大招「世界之火」：全場火海、3 座符文島安全；修羅以上兩波、第二波符文島崩裂換位
+ * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.448.0  (2026-12-05)　英靈隊長開戰前多一句：靈氣越濃、英靈越強
  * 舊版    : r3.438.0  (2026-12-05)　神社的渡鴉改用烏鴉圖（原本是挑夫）
- * 舊版    : r3.434.0  (2026-12-05)　最終戰三位女神出場位置錯開
  * 說明    : 觸發：外傳通關（gd_end）＋英靈之證累計取得 200 以上 → 神社下雪（全地圖雪景，到決戰結束才停）。
  *           rg_m1 預兆（神社聽孫六）→ rg_m1a 守神社／rg_m1b 守港口（順序自由）→ rg_m2 渡鴉福金傳話（妖氣之縫直通奧丁大廳）
  *           → rg_m3 奧丁說明諸神黃昏 → rg_m4 世界樹丘陵英靈合戰（235）→ rg_m5 裂空之丘決戰：奧丁對魔狼演出、芙蕾雅帶奧丁退場，
@@ -93,7 +93,7 @@
   let SU = null;
   function stage3() { Promise.resolve(G.ASSET.enemies(['gd_surtr', 'gd_muspell', 'gd_fire_giant'])).then(() => { if (SC.id !== 'G13' || !FB) return; const c = SC.def.nodes.center, lv = (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 5;
       const ty = G.ENEMY_IDX && G.ENEMY_IDX.gd_surtr ? 'gd_surtr' : 'gd_muspell', e = G.spawnOni(c[0] + 200, c[1], 30, lv, ty); if (!e) return;   /* r3.388.0：蘇爾特正式圖 */ const base = (70 + 30 * (lv - 1)) * 3; e.boss = true; e.elite = '火巨人王蘇爾特'; if (ty !== 'gd_surtr') e.ratio *= 1.4; e.hp = e.hpMax = base * 22; e.atk = Math.round(e.atk * 1.8); e._su = 1;
-      SU = { e, t: 0, lava: [], cracks: null, fire: null, ph: 1 }; G.UI.banner('火巨人王　蘇爾特', '站進三女神的結界，才擋得住世界之火'); }); }
+      SU = { e, t: 0, lava: [], cracks: null, fire: null, ph: 1 }; G.UI.banner('火巨人王　蘇爾特', '世界之火燒起來時，躲到符文島上'); ['G09_portal_lit', 'G12_runestone', 'G09_stele'].forEach(wim); }); }
   function suStep() { const s = SU; if (!s) return; const e = s.e; s.t++;
     if (e.st === 'dead' || e.hp <= 0) { SU = null; G.STORY.later(60, () => G.DLG.start([nar('（蘇爾特的劍斷成兩截，火巨人沉回熔岩裡。天空的火慢慢熄滅，雪也停了。）'), say('蘇爾特', '……火……不會滅……只是……睡……'), 詩('（看著遠方）線……還在。可是，往後退了。')], finalEnd)); return; }
     const r = e.hp / e.hpMax; if (s.ph === 1 && r < 0.6) { s.ph = 2; s.cracks = { t: 0, safe: [0, 1, 2].map(() => { const a = Math.random() * 6.283; return SC.snap(e.x + Math.cos(a) * HH() * 3, e.y + Math.sin(a) * HH(), 'walk', 200) || [H.x, H.y]; }) }; G.UI.banner('炎之劍插進大地', '只有藍色的冰霜符文是安全的'); }
@@ -101,15 +101,29 @@
     if (s.t % 540 === 0) for (let i = 0; i < 3; i++) s.lava.push({ x: H.x + (i - 1) * HH() * 1.2, y: H.y + (Math.random() - 0.5) * 40, t: -60, life: 300 });
     for (const l of s.lava) { l.t++; if (l.t > 0 && l.t % 30 === 0 && Math.hypot(H.x - l.x, (H.y - l.y) * 1.6) < HH() * 0.8) G.hurtHero(e.atk * 0.35, l.x); } s.lava = s.lava.filter(l => l.t < l.life);
     if (s.cracks) { const c = s.cracks; c.t++; if (c.t > 120 && c.t % 40 === 0 && !c.safe.some(p => Math.hypot(H.x - p[0], (H.y - p[1]) * 1.6) < HH() * 0.9)) G.hurtHero(e.atk * 0.5, e.x); if (c.t > 600) s.cracks = null; }
-    if (s.ph === 3 && !s.fire && s.t % 900 === 450) s.fire = { t: 0 };
-    if (s.fire) { const f = s.fire; f.t++; if (f.t === 180) { const safe = Object.values(FB.al).some(a => a && B.allies.includes(a) && a.units.some(u => u.st !== 'dead' && Math.hypot(H.x - u.x, (H.y - u.y) * 1.6) < HH() * 1.3));
-        if (!safe) G.hurtHero(e.atk * 3, e.x); SC.shake = Math.max(SC.shake || 0, 14); } if (f.t > 220) s.fire = null; } }
+    /* r3.591.0：大招「世界之火」（血量 60% 以下起，每 25 秒；修羅以上兩波、第二波安全島換位）：全場火海，只有 3 座符文島安全 */
+    if (s.ph >= 2 && !s.wf) { if (s.wfT === undefined) s.wfT = s.t + 480; else if (s.t >= s.wfT && !s.cracks) { s.wfT = s.t + 1500; s.wf = { t: 0, n: (G.GDIFF && G.GDIFF.i() >= 3) ? 2 : 1, isl: wfIsles(null) }; G.UI.banner('世界之火', '火要燒過整片大地——躲到符文島上！'); } }
+    if (s.wf) { const f = s.wf; f.t++; const B1 = 150, SW = 210, B2 = 360;
+      if (f.t === B1 || (f.n > 1 && f.t === B2)) { const on = f.isl.some(p => p.on && Math.hypot(H.x - p.x, (H.y - p.y) * 1.6) < HH() * 1.0);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = HH() * (1.6 + (i % 3) * 1.1), x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r / 1.6; if (!f.isl.some(p => Math.hypot(x - p.x, (y - p.y) * 1.6) < HH() * 1.2) && B.burn) B.burn(x, y, 0.9, 150); }
+        SC.shake = Math.max(SC.shake || 0, 14); if (!on) G.hurtHero(e.atk * 2.4, e.x); }
+      if (f.n > 1 && f.t === SW) { for (const p of f.isl) { p.on = 0; p.br = 1; if (B.crack) B.crack(p.x, p.y, 1.1); } f.isl = f.isl.concat(wfIsles(f.isl)); G.UI.toast('符文島裂了——換到新的島！'); }
+      if (f.t > (f.n > 1 ? B2 : B1) + 40) s.wf = null; } }
+  /* 符文島：主角四周 3 座（相隔 120 度、距離 2.2～3 身），避開舊島 */
+  function wfIsles(old) { const a0 = Math.random() * 6.283, L = []; for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094 + (old ? 1.047 : 0), r = HH() * (2.2 + Math.random() * 0.8), p = SC.snap(H.x + Math.cos(a) * r, H.y + Math.sin(a) * r / 1.6, 'walk', 160) || [H.x, H.y];
+      L.push({ x: p[0], y: p[1], on: 1, br: 0, st: i === 1 ? 'G09_stele' : 'G12_runestone' }); } return L; }
+  const WIM = {}; const wim = n => { let im = WIM[n]; if (!im) { im = WIM[n] = new Image(); im.src = 'a/gd/props/' + n + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
+  function wfDraw(s) { const f = s.wf; if (!f) return; const B1 = 150, B2 = 360, end = f.n > 1 ? B2 : B1, k = f.t < end ? Math.min(1, f.t / 90) : Math.max(0, 1 - (f.t - end) / 40), V = SC.view();
+    ctx.save(); ctx.globalAlpha = 0.32 * k; ctx.fillStyle = '#ff4a10'; ctx.fillRect(SC.cam.x - V.vw / 2, SC.cam.y - V.vh / 2, V.vw, V.vh); ctx.restore();
+    const pc = wim('G09_portal_lit'); for (const p of f.isl) { if (p.br && f.t > 260) continue; const dk = SC.depth(p.y), a = p.br ? Math.max(0, 1 - (f.t - 210) / 50) : 1;
+      ctx.save(); ctx.globalAlpha = a; if (pc) { const w = HH() * 2.2 * dk, h = w * pc.naturalHeight / pc.naturalWidth; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.75 + 0.2 * Math.sin(G.t * 0.12)); ctx.drawImage(pc, p.x - w / 2, p.y - h / 2, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; }
+      const st = wim(p.st); if (st) { const h = HH() * 1.15 * dk, w = h * st.naturalWidth / st.naturalHeight; ctx.drawImage(st, p.x - w / 2, p.y - h + h * 0.06, w, h); } ctx.restore(); } }
   function finalEnd() { const f = FB; FB = null; for (const id of NORN) { const a = f && f.al[id]; if (a && B.allies.includes(a)) B.allyEnd(a); } F().rg_final = 1; G.SAVE.markDirty(); if (f && f.onDone) f.onDone(); }
   const fs0 = G.fxStep; G.fxStep = function () { fs0(); try { if (SU && SC.id === 'G13') suStep(); else if (SU && SC.id !== 'G13') SU = null; } catch (x) { console.warn('surtr', x); } };
   const dl0 = G.drawLoot; G.drawLoot = function () { const r = dl0.apply(this, arguments); const s = SU, WF = G.WARNFX; if (!s || !WF || SC.id !== 'G13') return r;
     for (const l of s.lava) { const a = l.t < 0 ? 0.25 + 0.2 * Math.sin(l.t * 0.4) : Math.min(1, (l.life - l.t) / 30); WF.soft(ctx, l.x, l.y, HH() * 0.8, HH() * 0.3, l.t < 0 ? '255,120,60' : '255,90,20', 0.55 * a); }
     if (s.cracks) { ctx.save(); ctx.globalAlpha = Math.min(0.35, s.cracks.t / 200); ctx.fillStyle = '#ff5a14'; const V = SC.view(); ctx.fillRect(SC.cam.x - V.vw / 2, SC.cam.y - V.vh / 2, V.vw, V.vh); ctx.restore(); for (const p of s.cracks.safe) WF.mark(ctx, p[0], p[1], HH() * 0.9, HH() * 0.32, '140,210,255', true, '冰霜符文', s.t); }
-    if (s.fire) { for (const a of Object.values(FB ? FB.al : {})) if (a && B.allies.includes(a)) for (const u of a.units) if (u.st !== 'dead') WF.mark(ctx, u.x, u.y, HH() * 1.3, HH() * 0.46, '255,230,150', true, '結界', s.t); } return r; };
+    wfDraw(s); return r; };
   const df0 = G.drawFx; G.drawFx = function (Z) { const r = df0.apply(this, arguments); const s = SU; if (s && s.fire && SC.id === 'G13') { const V = SC.view(), q = Math.min(1, s.fire.t / 180); ctx.save(); ctx.globalAlpha = s.fire.t < 180 ? 0.15 + 0.35 * q : Math.max(0, 0.9 - (s.fire.t - 180) / 40);
       ctx.fillStyle = s.fire.t < 180 ? '#ff7a2a' : '#fff0c0'; ctx.fillRect(SC.cam.x - V.vw / 2, SC.cam.y - V.vh / 2, V.vw, V.vh); ctx.restore(); if (s.fire.t < 180) G.txt('世界之火 ' + Math.ceil((180 - s.fire.t) / 60), SC.cam.x, SC.cam.y - V.vh * 0.3, 16, '#fff2d0', 'center'); } return r; };
   Q.add({ id: 'rg_m5', ch: 13, main: true, after: 'rg_m4', title: '最終決戰', desc: '樹頂的天空，一半是冰，一半是火。', reward: { exp: 2000, gold: 1500 },
@@ -148,5 +162,6 @@
 
   /* r3.511.0：寫在 run() 裡的旗標，宣告給測試跳章補 */
   if (Q.by.rg_m4) Q.by.rg_m4.sets = ['rg_war']; if (Q.by.rg_m5) Q.by.rg_m5.sets = ['rg_final'];
-  G.RAGNAROK = { finalStart, warStart, memory, SU: () => SU, FB: () => FB };
+  G.RAGNAROK = { finalStart, warStart, memory, SU: () => SU, FB: () => FB,
+    suTest: e => { SU = { e, t: 0, lava: [], cracks: null, fire: null, ph: 2 }; ['G09_portal_lit', 'G12_runestone', 'G09_stele'].forEach(wim); return SU; } };   /* r3.591.0：測試用（直接用場上敵人當蘇爾特） */
 })();
