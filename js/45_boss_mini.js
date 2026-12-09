@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 45_boss_mini.js
- * Version : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
+ * Version : r3.622  (2026-12-10)　小頭目／試煉王／封務眾：每招專屬特效（色系、命中點）
+ * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：小頭目（三兄弟等）待機調站位：起步／停下遲滯、面向主角、轉身延遲 0.2 秒（不再原地左右掉頭）
  * 舊版    : r3.36.1  （r3.36.1：天空四聖獸放大 2.2～2.6 倍、招式範圍 ×1.5；r3.20.3：小頭目／隱藏王預兆延長 35%）
  * 舊版    : r3.10.0  (2026-11-13)
@@ -40,7 +41,7 @@
   /* r3.36.1：天空浮島四聖獸放大（主角的 2.2～2.6 倍，才有神獸的份量）；招式範圍、突進距離 ×1.5，線寬 ×1.25，跟體型相稱。血量、傷害不變。 */
   for (const [k, sz] of [['byakko', 2.2], ['suzaku', 2.4], ['seiryu', 2.6], ['genbu', 2.4]]) { const d = DEF[k]; d.size = sz; d.range *= 1.5; for (const mv of d.moves) { if (mv.r) mv.r *= 1.5; if (mv.len) mv.len *= 1.5; if (mv.w) mv.w *= 1.25; } }
   const fxw = (e, n) => { const u = A.get(e.unit), r = u && u.act[n]; return r ? r.f[Math.min(1, r.f.length - 1)][2] : 200; };
-  const fxAt = (e, n, x, y, w) => { if (n) fx(e, n, x, y, { s: w / fxw(e, n), nat: 1 }); };
+  let GXON = 0; const fxAt = (e, n, x, y, w) => { if (n) fx(e, n, x, y, GXON ? { s: w / fxw(e, n), nat: 1, old: 1 } : { s: w / fxw(e, n), nat: 1 }); };   /* r3.622.0：有專屬新特效的招，不再套用依名稱判斷的通用替換 */
   /* 單一招式（m.s＝招式表項目） */
   const MV = {
     mini: { go(e, m) { const s = m.s; toward(e); m.at = S(s.at * 1.35);   /* r3.20.3：預兆延長 35%，留閃避時間 */ m.n = s.n || 1; m.i = 0; m.t0 = 0; play(e, idleN(e), true); prep(e, m, s); },
@@ -74,13 +75,74 @@
     else if (s.t === 'drop') { const ox = s.spread ? (m.i - ((s.n || 1) - 1) / 2) * HH() * s.spread : 0, p = SC.snap((s.spread && m.i ? m.bx : H.x) + ox, s.spread && m.i ? m.by : H.y, 'walk', 100) || [H.x, H.y]; if (!m.i) { m.bx = H.x; m.by = H.y; } m.dx = p[0]; m.dy = p[1]; circle(m.dx, m.dy, HH() * s.r, m.at);
       if (s.jump) { m.jump = 1; m.x0 = e.x; m.y0 = e.y; m.tx = m.dx - sgn(H.x - e.x) * HH() * 0.2; m.ty = m.dy; } }
     else if (s.t === 'shift') { const sd = Math.random() < 0.5 ? 1 : -1, p = SC.snap(e.x + sgn(e.x - H.x) * HH() * 1.5, e.y + sd * HH() * 1.2, 'walk', 120) || [e.x, e.y]; m.dash = 1; m.x0 = e.x; m.y0 = e.y; m.end = p; m.at = S(0.3); } }
-  function resolve(e, m, s) { const k = e.unit === 'b_mb_benkei' || e.unit === 'b_mb_genbu' || e.unit === 'b_oni' ? 6 : 0; if (k) SC.shake = Math.max(SC.shake || 0, 4);
+  function resolve(e, m, s) { GXON = GX[e.unit + ':' + s.c] ? 1 : 0; const k = e.unit === 'b_mb_benkei' || e.unit === 'b_mb_genbu' || e.unit === 'b_oni' ? 6 : 0; if (k) SC.shake = Math.max(SC.shake || 0, 4);
     if (s.t === 'arc') { fxAt(e, s.f, m.cx, m.cy - HH() * 0.5, HH() * s.r * 1.8); if (near(m.cx, m.cy, HH() * s.r) && hit(e, s.m) && s.kb) knock(e, HH() * s.kb); }
     else if (s.t === 'ring' || s.t === 'guard') { fxAt(e, s.f, e.x, e.y - HH() * 0.3, HH() * s.r * 2); if (near(e.x, e.y, HH() * s.r) && hit(e, s.m) && s.kb) knock(e, HH() * s.kb); }
     else if (s.t === 'lane') { fxAt(e, s.f, (m.L[0] + m.L[2]) / 2, (m.L[1] + m.L[3]) / 2 - HH() * 0.5, HH() * (s.len || 3) * 0.8); if (s.proj) e.enc.v.mshots = (e.enc.v.mshots || []).concat([{ L: m.L, t: 0, life: 14, u: e.unit, n: s.proj }]); if (inLane(...m.L, HH() * s.w * 0.6)) hit(e, s.m); }
     else if (s.t === 'fan' || s.t === 'cross') { let h = 0; for (const L of m.Ls) { fxAt(e, s.f, (L[0] + L[2]) / 2, (L[1] + L[3]) / 2 - HH() * 0.5, HH() * s.len * 0.7); if (inLane(...L, HH() * s.w * 0.6)) h = 1; } if (h) hit(e, s.m); }
     else if (s.t === 'drop') { fxAt(e, s.f, m.dx, m.dy - HH() * 0.3, HH() * s.r * 2); if (near(m.dx, m.dy, HH() * s.r) && hit(e, s.m) && s.bind) e.enc.v.bindT = S(s.bind); }
-    else if (s.t === 'shift') fxAt(e, s.f, m.x0, m.y0, HH() * 1.6); }
+    else if (s.t === 'shift') fxAt(e, s.f, m.x0, m.y0, HH() * 1.6);
+    gx(e, m, s); GXON = 0; }
+  /* r3.622.0：小頭目每招專屬 Gemini 特效（疊在原本的專屬圖上；位置＝實際命中點，色＝頭目色） */
+  const GP = { b_mb_benkei: ['#c8a070', '#fff0d0', '#241a10'], b_mb_ise: ['#d8c890', '#fffbe8', '#2a2414'], b_mb_kamei: ['#a8b4d8', '#ffffff', '#161a28'], b_mb_kaison: ['#9a88c8', '#f0e8ff', '#1c1630'],
+    b_mb_byakko: ['#e0e4f0', '#ffffff', '#1c1e28'], b_mb_suzaku: ['#ff7a30', '#fff0b0', '#3a1008'], b_mb_seiryu: ['#3fb0b8', '#e0fffa', '#0c2a2c'], b_mb_genbu: ['#5a8a70', '#e0f4e8', '#10201a'],
+    b_mb_zenki: ['#c07850', '#ffe8d0', '#2a1408'], b_mb_goki: ['#4a90d0', '#e8f6ff', '#0c1c30'],
+    b_mb_komakin: ['#e0b040', '#fff6d0', '#2e2008'], b_mb_kinhannya: ['#b070d8', '#f6e4ff', '#22102e'], b_mb_akaorochi: ['#e04a28', '#ffe0b0', '#2e0c06'],
+    b_fumu_toki: ['#8aa8d0', '#f0f6ff', '#141c2a'], b_fumu_tetsuzo: ['#c89a58', '#fff0d0', '#2a1c0c'], b_fumu_gensaku: ['#d8c070', '#fffae0', '#2a2410'] };
+  const along = (L, n, cb) => { for (let i = 0; i < n; i++) { const q = (i + 0.5) / n; cb(L[0] + (L[2] - L[0]) * q, L[1] + (L[3] - L[1]) * q, i); } };
+  const GX = {
+    'b_mb_benkei:sweep': (e, m, s, P, k) => { B.slashFx(m.cx, m.cy - k * 0.5, k * 1.3, e.face, P, 'SL2'); B.impactFx(m.cx + e.face * k * 0.5, m.cy, 0.9, P); },
+    'b_mb_benkei:stamp': (e, m, s, P, k) => B.stompFx(e.x, e.y, s.r, P),
+    'b_mb_benkei:vow': (e, m, s, P, k) => { B.roarFx(e, P); B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 1.8, P, { life: 600, grow: 0.25, a: 0.6 }); },
+    'b_mb_ise:aim': (e, m, s, P, k) => { B.thrustFx(m.L[0] + (m.L[2] - m.L[0]) * 0.5, m.L[1] + (m.L[3] - m.L[1]) * 0.5 - k * 0.5, k * 1.2, sgn(m.L[2] - m.L[0]) || e.face, P); B.inkFx('SL9', m.L[2], m.L[3] - k * 0.5, k * 0.8, P, { life: 240 }); },
+    'b_mb_ise:sidestep': (e, m, s, P, k) => B.galeFx(m.x0, m.y0, sgn(m.end[0] - m.x0) || -e.face, 1.6, P, 0.7),
+    'b_mb_kamei:downslash': (e, m, s, P, k) => { B.slashFx(m.L[2], m.L[3] - k * 0.6, k * 1.3, e.face, P, 'SL1', -1.2); B.inkFx('SL7', m.L[2], m.L[3] - k * 0.55, k * 1.4, P, { life: 380, grow: 0.15 }); B.impactFx(m.L[2], m.L[3], 0.9, P); },
+    'b_mb_kamei:returncut': (e, m, s, P, k) => { B.slashFx(e.x + k * 0.6, e.y - k * 0.5, k * 1.1, 1, P, 'SL1'); B.slashFx(e.x - k * 0.6, e.y - k * 0.5, k * 1.1, -1, P, 'SL1'); B.impactFx(e.x, e.y, 0.6, P); },
+    'b_mb_kamei:turncut': (e, m, s, P, k) => B.slashFx(m.cx, m.cy - k * 0.5, k * 1.2, e.face, P, 'SL2', -0.35),
+    'b_mb_kaison:staff_tap': (e, m, s, P, k) => { B.inkFx('DV4', m.dx, m.dy - k * 0.3, HH() * s.r * 1.8, P, { life: 420, grow: 0.3 }); B.impactFx(m.dx, m.dy, 0.5, P); },
+    'b_mb_kaison:echo': (e, m, s, P, k) => B.streamFx(m.L[0], m.L[1] - k * 0.5, m.L[2], m.L[3] - k * 0.5, P),
+    'b_mb_kaison:seal': (e, m, s, P, k) => { B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 2, P, { life: 640, grow: 0.25, a: 0.8 }); B.inkFx('DV4', e.x, e.y - k * 0.4, HH() * s.r * 1.6, P, { life: 420 }); },
+    'b_mb_byakko:pounce': (e, m, s, P, k) => { B.stompFx(m.dx, m.dy, s.r, P); B.clawFx(m.dx, m.dy - k * 0.5, k, e.face, P, 'CL8'); },
+    'b_mb_byakko:rush': (e, m, s, P, k) => { B.galeFx(m.x0, m.y0, sgn(m.end[0] - m.x0) || e.face, Math.abs(m.end[0] - m.x0) / HH() + 1, P); B.clawFx(m.end[0] + e.face * k * 0.5, m.end[1] - k * 0.5, k, e.face, P); },
+    'b_mb_byakko:turn_claw': (e, m, s, P, k) => B.clawFx(m.cx, m.cy - k * 0.5, k * 1.2, e.face, P, 'CL8'),
+    'b_mb_suzaku:skim': (e, m, s, P, k) => along(m.L, 4, (x, y, i) => B.inkFx('FI4', x, y - k * 0.3, k * 0.9, P, { life: 520 + i * 60, grow: 0.2 })),
+    'b_mb_suzaku:feather_cast': (e, m, s, P, k) => { for (const L of m.Ls) B.inkFx('FI8', L[2], L[3] - k * 0.3, k * 0.8, P, { life: 420, grow: 0.25 }); },
+    'b_mb_suzaku:flare': (e, m, s, P, k) => { B.inkFx('EX8', e.x, e.y - k * 0.4, HH() * s.r * 1.8, P, { life: 520, grow: 0.3 }); B.impactFx(e.x, e.y, 0.8, P); },
+    'b_mb_seiryu:dragon_lance': (e, m, s, P, k) => { B.streamFx(m.x0, m.y0 - k * 0.5, m.end[0], m.end[1] - k * 0.5, P); B.thrustFx(m.end[0], m.end[1] - k * 0.5, k, sgn(m.end[0] - m.x0) || e.face, P); },
+    'b_mb_seiryu:tail_wave': (e, m, s, P, k) => { B.inkFx('P3_4', m.cx, m.cy - k * 0.4, HH() * s.r * 1.6, P, { life: 520, grow: 0.25 }); B.slashFx(m.cx, m.cy - k * 0.5, k * 1.2, e.face, P, 'SL2'); },
+    'b_mb_seiryu:coil_release': (e, m, s, P, k) => { const R = HH() * s.r * 0.7; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6; B.inkFx('P3_4', e.x + Math.cos(a) * R, e.y + Math.sin(a) * R * 0.5 - k * 0.3, k * 1.1, P, { life: 480, grow: 0.25 }); } B.impactFx(e.x, e.y, 0.8, P); },
+    'b_mb_genbu:stomp': (e, m, s, P, k) => B.stompFx(e.x, e.y, s.r, P),
+    'b_mb_genbu:serpent_strike': (e, m, s, P, k) => B.biteFx(m.L[2], m.L[3] - k * 0.5, k, sgn(m.L[2] - m.L[0]) || e.face, P),
+    'b_mb_genbu:brace': (e, m, s, P, k) => { B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 1.8, P, { life: 640, grow: 0.2, a: 0.75 }); B.impactFx(e.x, e.y, 0.9, P); },
+    'b_mb_zenki:cleave': (e, m, s, P, k) => { B.slashFx(m.cx, m.cy - k * 0.5, k * 1.3, e.face, P, 'SL2'); B.stompFx(m.cx + e.face * k * 0.4, m.cy, 0.8, P); },
+    'b_mb_zenki:rush': (e, m, s, P, k) => { B.galeFx(m.x0, m.y0, sgn(m.end[0] - m.x0) || e.face, Math.abs(m.end[0] - m.x0) / HH() + 1, P); B.impactFx(m.end[0], m.end[1], 0.8, P); },
+    'b_mb_zenki:guard': (e, m, s, P, k) => B.stompFx(e.x, e.y, s.r, P),
+    'b_mb_goki:pour': (e, m, s, P, k) => { B.streamFx(m.L[0], m.L[1] - k * 0.5, m.L[2], m.L[3] - k * 0.3, P); B.inkFx('P3_4', m.L[2], m.L[3] - k * 0.3, k * 1.2, P, { life: 480, grow: 0.25 }); },
+    'b_mb_goki:flow': (e, m, s, P, k) => { B.inkFx('P3_4', m.dx, m.dy - k * 0.3, HH() * s.r * 1.8, P, { life: 520, grow: 0.25 }); B.impactFx(m.dx, m.dy, 0.6, P); },
+    'b_mb_goki:seal': (e, m, s, P, k) => { B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 2, P, { life: 640, grow: 0.25, a: 0.8 }); B.inkFx('P3_4', e.x, e.y - k * 0.3, HH() * s.r * 1.4, P, { life: 420 }); },
+    'b_mb_komakin:claw': (e, m, s, P, k) => B.clawFx(m.cx, m.cy - k * 0.5, k * 1.2, e.face, P, 'CL8'),
+    'b_mb_komakin:beam': (e, m, s, P, k) => { B.streamFx(m.L[0], m.L[1] - k * 0.6, m.L[2], m.L[3] - k * 0.5, P); B.inkFx('SL9', m.L[2], m.L[3] - k * 0.5, k, P, { life: 280 }); },
+    'b_mb_komakin:leap': (e, m, s, P, k) => B.stompFx(m.dx, m.dy, s.r, P),
+    'b_mb_kinhannya:claw': (e, m, s, P, k) => B.clawFx(m.cx, m.cy - k * 0.5, k * 1.2, e.face, P, 'CL2'),
+    'b_mb_kinhannya:blink': (e, m, s, P, k) => { B.smokeFx(m.dx, m.dy, k * 0.9, P); B.inkFx('DV4', m.dx, m.dy - k * 0.5, k * 1.4, P, { life: 360 }); },
+    'b_mb_kinhannya:curse': (e, m, s, P, k) => { B.inkFx('MA1', m.dx, m.dy - k * 0.3, HH() * s.r * 2, P, { life: 640, grow: 0.2, a: 0.8 }); B.inkFx('P3_9', m.dx, m.dy - k * 0.4, HH() * s.r * 1.6, P, { life: 900, grow: 0.3, a: 0.5, mode: 'source-over' }); },
+    'b_mb_akaorochi:bite': (e, m, s, P, k) => B.biteFx(m.L[2], m.L[3] - k * 0.5, k * 1.1, sgn(m.L[2] - m.L[0]) || e.face, P),
+    'b_mb_akaorochi:breath': (e, m, s, P, k) => { for (const L of m.Ls) along(L, 3, (x, y, i) => B.inkFx('FI4', x, y - k * 0.3, k * (0.7 + i * 0.15), P, { life: 480 + i * 60, grow: 0.2 })); },
+    'b_mb_akaorochi:sweep': (e, m, s, P, k) => { B.slashFx(m.cx, m.cy - k * 0.4, k * 1.4, e.face, P, 'SL2'); B.impactFx(m.cx + e.face * k * 0.5, m.cy, 1.0, P); },
+    'b_fumu_toki:horizontal_cut': (e, m, s, P, k) => B.slashFx(m.cx, m.cy - k * 0.5, k * 1.2, e.face, P, 'SL2'),
+    'b_fumu_toki:pursuit_thrust': (e, m, s, P, k) => B.thrustFx((m.L[0] + m.L[2]) / 2, (m.L[1] + m.L[3]) / 2 - k * 0.5, k * 1.2, sgn(m.L[2] - m.L[0]) || e.face, P),
+    'b_fumu_toki:return_cut': (e, m, s, P, k) => { B.slashFx(e.x + k * 0.6, e.y - k * 0.5, k * 1.1, 1, P, 'SL1'); B.slashFx(e.x - k * 0.6, e.y - k * 0.5, k * 1.1, -1, P, 'SL1'); },
+    'b_fumu_toki:seal_throw': (e, m, s, P, k) => { B.inkFx('DV4', m.dx, m.dy - k * 0.4, HH() * s.r * 1.8, P, { life: 420, grow: 0.3 }); B.impactFx(m.dx, m.dy, 0.6, P); },
+    'b_fumu_tetsuzo:spear_thrust': (e, m, s, P, k) => { B.thrustFx((m.L[0] + m.L[2]) / 2, (m.L[1] + m.L[3]) / 2 - k * 0.5, k * 1.6, sgn(m.L[2] - m.L[0]) || e.face, P); B.inkFx('SL9', m.L[2], m.L[3] - k * 0.5, k * 0.9, P, { life: 260 }); B.impactFx(m.L[2], m.L[3], 0.5, P); },
+    'b_fumu_tetsuzo:return_sweep': (e, m, s, P, k) => { B.slashFx(m.cx, m.cy - k * 0.4, k * 1.3, e.face, P, 'SL2'); B.impactFx(m.cx + e.face * k * 0.4, m.cy, 0.7, P); },
+    'b_fumu_tetsuzo:flag_command': (e, m, s, P, k) => B.roarFx(e, P),
+    'b_fumu_tetsuzo:guard_retreat': (e, m, s, P, k) => B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 1.8, P, { life: 600, grow: 0.2, a: 0.75 }),
+    'b_fumu_gensaku:cancel_seals': (e, m, s, P, k) => { B.inkFx('DV4', m.dx, m.dy - k * 0.4, HH() * s.r * 1.8, P, { life: 420, grow: 0.3 }); B.impactFx(m.dx, m.dy, 0.5, P); },
+    'b_fumu_gensaku:baton_line': (e, m, s, P, k) => B.streamFx(m.L[0], m.L[1] - k * 0.5, m.L[2], m.L[3] - k * 0.4, P),
+    'b_fumu_gensaku:road_seals': (e, m, s, P, k) => { B.inkFx('DV4', m.dx, m.dy - k * 0.3, HH() * s.r * 1.6, P, { life: 420, grow: 0.3 }); B.stompFx(m.dx, m.dy, s.r * 0.7, P); },
+    'b_fumu_gensaku:formation_hold': (e, m, s, P, k) => B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 1.8, P, { life: 600, grow: 0.2, a: 0.75 })
+  };
+  function gx(e, m, s) { const f = GX[e.unit + ':' + s.c]; if (!f || !B.inkFx) return; try { f(e, m, s, GP[e.unit], HH() * Math.min(1.4, e.size || 1)); } catch (er) { B.MINI.err = er.message; } }
   const MP = ['#d8c8a8', '#fff4e0', '#2a2218'];
   function autoMelee(e, L, sz) { const s = (L || []).find(s => /^(arc|ring|lane|cross)$/.test(s.t) && !s.proj && !s.jump && !s.dash) || (L || []).find(s => s.c && !/guard|counter/.test(s.t)); if (!s) return null;
     return { an: s.c, off: 0.6 + 0.4 * sz, r: 1.1 + 0.35 * sz, n: e.md.range >= 3 ? 1 : 2, at0: 0.38, at1: 0.22, part: 'SL2', w: 1.6 * Math.max(1, sz * 0.8), P: e.md.melP || MP, m: 0.75, kb: 0.9 }; }
@@ -126,7 +188,7 @@
     const h = Object.assign({}, owner, { D, actor: id, md, unit: md.u, size: md.size, vh, ratio: md.size, x, y, mv: null, st: 'walk', boss: false, hp, hpMax: hp, nobar: 0, inv: 0, open: 0, shield: 0, flash: 0, kb: 0, idx: 70 + Math.floor(Math.random() * 20), mcd: S(1.5), an: 'idle', aloop: true, at: 0, summoned: 1, name: owner.name + '・' + id });
     G.E.push(h); return h; }
   const preGuard = e => { if (e.guard && e.mv && e.mv.s && e.mv.s.t === 'counter') { e.mv.cnt = 1; return true; } return false; };
-  B.MINI = { DEF, MV, helper, idle, director, drawOver, underBody, preGuard, autoMelee };
+  B.MINI = { DEF, MV, helper, idle, director, drawOver, underBody, preGuard, autoMelee, GX, GP, gx };
 
   /* 副本小頭目（兩兩一組） */
   const reg = (key, map, sub, a, b, na, nb) => B.reg(key, { name: na + '・' + nb, sub, unit: DEF[a].u, hpK: 5, atkK: 1.3, nat: 1, dir: 'right3q', map: [map],
