@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.595.0  (2026-12-09)　大招名稱字幕（頭目名＋招名，修羅標示）；頭目血條階段刻度（白＝階段、紅＝修羅以上才有，過了變暗）
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.593.0  (2026-12-09)　頭目武器刀光（B 類約 30 招）：保留原刀光，打中處加新版衝擊（爪／咬紅色、血刃血色、刀槍鋼色）
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
- * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -343,6 +343,36 @@
   const FMIN = { pillar: 1.0, blast: 0.8, crack: 0.9, impact: 0.8, splash: 0.8, ring: 1.0, pool: 0.8, field: 0.7, ice: 0.7, strike: 0.8, spout: 0.8, wave: 0.9, gust: 0.9 };   /* 舊圖有的很小：新版給最小尺寸 */
   const FXNC = {}; const fxCls = n => { if (n in FXNC) return FXNC[n]; for (const [re, k, p] of FXN) if (re.test(n)) return (FXNC[n] = [k, typeof p === 'function' ? p(n) : p]); return (FXNC[n] = null); };
   let lastCrack = []; const crk0 = () => B.crack;
+  /* r3.612.0：咆哮／踏地／衝擊重做（實畫面排查：白色平地環像一灘水、沒有衝擊感）。
+   *   咆哮＝嘴前 3 道往前推的音波錐（IM8）＋腳下往前捲的塵浪＋震動；踏地＝地裂＋碎石噴起＋塵浪＋震動；衝擊＝碎石＋塵團（不再用發光白圓）。
+   *   顏色跟頭目走（BPAL），沒有對照的用土色。 */
+  const BPAL = { ezo: ['#d86a2a', '#ffd2a0', '#3a1808'], ezo_shadow: ['#d86a2a', '#ffd2a0', '#3a1808'], ezo_shadow2: ['#d86a2a', '#ffd2a0', '#3a1808'], ol_chimera: ['#ff6a1a', '#ffd0a0', '#3a1408'], ol_nemean_lion: ['#d89a38', '#fff0c0', '#3a2810'],
+    raiju: ['#9a68ff', '#f0e6ff', '#262040'], oni: ['#d8402a', '#ffc0a0', '#3a0c08'], omagatsuhi: ['#8a4ac8', '#ecdcff', '#1a0e24'], kyubi: ['#35b4ff', '#e4f8ff', '#14303e'], gd_fenrir: ['#8fd8ff', '#ffffff', '#2a4454'],
+    ibaraki: ['#e2452a', '#ffd0a0', '#2a0a04'], ol_minotaur: ['#c87838', '#ffe0b8', '#2a1408'], ol_polyphemus: ['#b88a58', '#f4dcb8', '#2a1c10'], ts_oni: ['#c0503a', '#ffd0b0', '#2a0c06'], ol_zeus: ['#ffd468', '#fffbe6', '#46381a'] };
+  const EARTH = ['#9a7a52', '#e2cfa8', '#2a1e10'];
+  const bossNear = (x, y) => { let b = null, bd = HH() * 7; for (const e of G.E) { if (!e.bb || e.st === 'dead') continue; const d = Math.hypot(e.x - x, (e.y - y) * 0.5); if (d < bd) { bd = d; b = e; } } return b; };
+  const palOf = (e, P) => (e && e.enc && BPAL[e.enc.id]) || P;
+  const bodyK = e => HH() * SC.depth(e.y) * Math.max(1, Math.min(3, e.ratio || e.size || 1));
+  function dust(t, x, y, w, P, o) { o = o || {}; const c = t.mix(P[0], EARTH[0], 0.55);
+    t.part('IM7', x, y - w * 0.12, w, { f: o.f || 1, life: o.life || 700, mode: 'source-over', col: t.mix(c, '#000000', 0.25), a: 0.5 * (o.a || 1), grow: 0.55, sy: o.sy || 0.5, fi: 0.08, fp: 1.4 });
+    t.part('IM7', x, y - w * 0.14, w * 0.9, { f: o.f || 1, life: (o.life || 700) * 0.85, mode: 'source-over', col: t.mix(c, '#ffffff', 0.2), a: 0.55 * (o.a || 1), grow: 0.5, sy: (o.sy || 0.5) * 0.95, fi: 0.08, fp: 1.4 }); }
+  B.roarFx = function (e, P, face, my) { const t = T5(); if (!t || !e || !t.ep('IM8') || !t.ep('IM7')) return false; P = palOf(e, P || EARTH); const kb = bodyK(e), f = face || e.face || 1, x0 = e.x + f * kb * 0.5, y0 = my !== undefined && e.y - my > kb * 0.3 && e.y - my < kb * 0.9 ? my : e.y - kb * 0.45;   /* 呼叫端有給嘴的高度就用 */
+    for (let i = 0; i < 3; i++) t.later(i * 6, () => { const xx = x0 + f * kb * (0.55 + i * 0.65), w = kb * (1.1 + i * 0.55);
+      t.part('IM8', xx, y0, w, { f: -f, life: 380, mode: 'source-over', col: P[2], a: 0.35, grow: 0.3, sx0: 0.6, sx1: 1.15 });
+      t.part('IM8', xx, y0, w, { f: -f, life: 380, mode: 'lighter', col: P[0], a: 1 - i * 0.15, grow: 0.3, sx0: 0.6, sx1: 1.15 }); t.part('IM8', xx, y0, w * 0.92, { f: -f, life: 300, mode: 'lighter', col: P[1], a: 0.7 - i * 0.15, grow: 0.3, sx0: 0.6, sx1: 1.1 }); });
+    t.later(3, () => { dust(t, e.x + f * kb * 1.1, e.y, kb * 2.4, P, { f, life: 760 }); t.pt('wind_dust', e.x + f * kb * 1.2, e.y, kb, 10, { sp: 7, rx: 1.4 }); });
+    SC.shake = Math.max(SC.shake || 0, 6); return true; };
+  B.stompFx = function (x, y, R, P) { const t = T5(); if (!t || !t.ep('IM6') || !t.ep('IM7')) return false; const e = bossNear(x, y); P = palOf(e, P || EARTH); const k = HH() * SC.depth(y), w = k * Math.max(1.2, Math.min(4, R * 2));
+    B.crack(x, y, Math.min(3.2, R * 1.3)); t.part('IM6', x, y - w * 0.22, w * 0.75, { life: 520, mode: 'source-over', col: t.mix(EARTH[0], P[0], 0.25), a: 0.95, grow: 0.25 });
+    dust(t, x, y, w * 1.25, P, { life: 820 }); SC.shake = Math.max(SC.shake || 0, 7); return true; };
+  B.impactFx = function (x, y, R, P) { const t = T5(); if (!t || !t.ep('IM6') || !t.ep('IM7')) return false; const e = bossNear(x, y); P = palOf(e, P || EARTH); const k = HH() * SC.depth(y), w = k * Math.max(0.9, Math.min(3, R * 1.6));
+    t.part('IM6', x, y - w * 0.2, w * 0.6, { life: 420, mode: 'source-over', col: t.mix(EARTH[0], P[0], 0.25), a: 0.9, grow: 0.2 }); dust(t, x, y, w, P, { life: 600 }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
+  /* r3.612.0：爪、咬、斬、突刺的共用畫面（Gemini 零件 CL／SL），給原本「只有預警、沒有畫面」的招補上。kb＝頭目身高像素，P＝色系（null＝跟最近的頭目） */
+  function inkPart(t, n, x, y, w, P, o) { t.part(n, x, y, w * 1.05, Object.assign({}, o, { mode: 'source-over', col: P[2], a: 0.4 * (o.a || 1) })); t.part(n, x, y, w, Object.assign({}, o, { mode: 'lighter', col: P[0], a: o.a || 1 })); t.part(n, x, y, w * 0.9, Object.assign({}, o, { mode: 'lighter', col: P[1], a: 0.55 * (o.a || 1) })); }
+  B.clawFx = function (x, y, kb, f, P, n) { const t = T5(); n = n || 'CL2'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.1, P, { f: f || 1, life: 300, grow: 0.12, sx0: 0.7, sx1: 1.05 }); t.pt('wind_dust', x, y + kb * 0.4, kb, 5, { sp: 6 }); SC.shake = Math.max(SC.shake || 0, 3); return true; };
+  B.biteFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('CL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'CL6', x, y, kb * 0.9, P, { f: f || 1, life: 280, grow: -0.15 }); t.later(4, () => { if (t.ep('SL9')) inkPart(t, 'SL9', x, y, kb * 0.7, P, { life: 220 }); }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
+  B.slashFx = function (x, y, kb, f, P, n, rot) { const t = T5(); n = n || 'SL1'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.3, P, { f: f || 1, rot: rot || 0, life: 260, grow: 0.1, sx0: 0.6, sx1: 1.1 }); return true; };
+  B.thrustFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('SL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'SL6', x + f * kb * 0.6, y, kb * 1.6, P, { f: f || 1, life: 240, sx0: 0.4, sx1: 1.15 }); return true; };
   B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
     o = o || {}; const [kd, pk] = c; if (o.gy !== undefined && /^(pillar|spout|strike)$/.test(kd)) y = Math.min(o.gy, y + HH() * SC.depth(y) * 2.5);   /* 直立類（火柱、水柱、落雷）：貼舊圖底部；平貼地面的（環、地裂、水花）舊圖中心就是地面 */
     const P = FP[pk] || FP.fire, k = HH() * SC.depth(y), R = Math.max(FMIN[kd] || 0.4, Math.min(5, (w || k * 1.6) / k / 2)), f = face || 1, E = { face: f, x, y }, K = EL.KIND;
@@ -353,11 +383,12 @@
       case 'field': K.field(null, {}, P, x, y, k, o.life || 120, y, Math.min(1.4, R * 0.8)); break;
       case 'blast': if (!['EX2', 'EX3', 'EX4'].every(m => t.ep(m))) return false; K.stamp(E, { im: ['EX2', 'EX3', 'EX4'], dt: 5, w: 1.8, pt: pk === 'fire' ? 'ember' : '' }, P, x, y, k, 40, y, R / 0.9); if (pk === 'fire') t.scorch(x, y, k, R * 0.6, P, 1200); break;
       case 'strike': K.strike(null, {}, pk === 'thunder' ? FP.thunder : P, x, y, k, 30, y, Math.min(1.2, R * 0.7)); break;
-      case 'ring': if (!t.ep('IM2')) return false; ['IM2', 'IM3', 'IM4'].forEach((m, i) => t.later(i * 5, () => stp(m, x, y, R * k * 2 * (0.6 + i * 0.22), P, { g: 1, lift: 0, sy: 0.6, life: 420 })));
+      case 'ring': if (pk === 'roar' || pk === 'ice') { const e = bossNear(x, y); if (e && B.roarFx(e, pk === 'ice' ? FP.ice : null, f, y)) break; } if (pk === 'earth' && B.stompFx(x, o.gy !== undefined ? o.gy : y, R, P)) break;   /* r3.612.0 */
+        if (!t.ep('IM2')) return false; ['IM2', 'IM3', 'IM4'].forEach((m, i) => t.later(i * 5, () => stp(m, x, y, R * k * 2 * (0.6 + i * 0.22), P, { g: 1, lift: 0, sy: 0.6, life: 420 })));
         if (pk === 'roar' || pk === 'ice') stp('MA5', x, y, R * k * 2, P, { g: 1, lift: 0, sy: 0.55, life: 460 }); if (pk === 'thunder') { stp('P1_9', x, y, R * k * 2.2, P, { g: 1, lift: 0, sy: 0.5, life: 700 }); t.pt('thunder_spark', x, y, k, 12, { sp: 8, rx: R }); }
         if (pk === 'earth' || pk === 'roar') t.pt('wind_dust', x, y, k, 8, { sp: 6, rx: R }); if (pk === 'water') t.pt('water_drop', x, y, k, 10, { sp: 7, rx: R }); break;
       case 'crack': { const dup = lastCrack.some(q => G.t - q[2] < 6 && Math.hypot(q[0] - x, q[1] - y) < k); if (!dup && !B.crack(x, y, Math.min(3.2, R * 1.2))) return false; break; }
-      case 'impact': if (!t.ep('IM7')) return false; K.stamp(E, { im: ['IM7', 'IM5'], dt: 3, w: 2.2, g: 1, pt: 'dust' }, P, x, y, k, 40, y, R / 1.1); break;
+      case 'impact': if (!B.impactFx(x, y, R, P)) return false; break;   /* r3.612.0：碎石＋塵團，不再是發光白圓 */
       case 'splash': if (!t.ep('P3_4')) return false; K.stamp(E, { im: ['P3_4'], w: 2, g: 1, lift: 0.3, pt: 'drop' }, P, x, y, k, 40, y, R); break;
       case 'spout': K.spout(E, { p: pk === 'water' ? 'water' : 'wind' }, P, x, y, k, o.life || 60, y, Math.min(2.2, R * 0.8)); break;
       case 'wave': if (!t.ep('P3_6')) return false; K.stamp(E, { im: ['P3_6'], w: 2.4, g: 1, lift: 0.4, pt: 'drop' }, P, x, y, k, 40, y, R / 1.2); break;
@@ -366,11 +397,12 @@
       case 'gust': if (!t.ep('WI4')) return false; K.stamp(E, { im: ['WI4'], w: 2.4, fx: 0.6 }, P, x, y, k, 40, y, R / 1.2); break;
       case 'arc': { if (!t.ep('IM1')) return false; if (B._arcT && G.t - B._arcT < 4) return false; B._arcT = G.t;   /* 同一刀多張圖只加一次 */
         const nearH = Math.hypot(G.H.x - x, (G.H.y - y) * 1.4) < R * k * 1.1, px = nearH ? G.H.x : x + f * R * k * 0.35, py = nearH ? G.H.y - k * 0.55 : y, rr = Math.min(1.3, Math.max(0.6, R * 0.5));   /* 主角在刀光範圍內＝衝擊打在主角身上 */
-        t.later(5, () => { stp('IM1', px, py, k * rr * 2.0, P, { life: 280, a: 1 }); stp('IM7', px, py + k * 0.1, k * rr * 1.5, P, { life: 320, a: 0.6 }); t.pt(pk === 'claw' || pk === 'blood' ? 'fire_ember' : 'thunder_spark', px, py, k, 7, { sp: 7 }); }); return false; }   /* 回 false＝舊刀光照畫 */
+        const PB = palOf(bossNear(x, y), P);   /* r3.612.0：命中衝擊跟頭目色系 */
+        t.later(5, () => { stp('IM1', px, py, k * rr * 2.0, PB, { life: 280, a: 0.9 }); dust(t, px, py + k * 0.45, k * rr * 1.4, PB, { life: 420, a: 0.7 }); t.pt(PB === FP.fire || pk === 'blood' || PB[0] === '#ff6a1a' || PB[0] === '#d86a2a' ? 'fire_ember' : 'wind_dust', px, py, k, 7, { sp: 7 }); }); return false; }   /* 回 false＝舊刀光照畫 */
       default: return false; }
     return true; };
   /* 預先載入常用零件 */
-  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
+  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
   B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; lastCrack = lastCrack.filter(q => G.t - q[2] < 30); lastCrack.push([x, y, G.t]); const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };

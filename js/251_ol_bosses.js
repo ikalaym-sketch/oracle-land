@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 版本    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
- * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外頭目（第 28 批）米諾陶洛斯（O01）、美杜莎（O02）、奇美拉（O03）
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -146,19 +146,22 @@
   const chMV = {
     pounce: { go(e, m) { toward(e); play(e, 'pounce'); m.T = CH.tAt(e.actor + '_pounce', 8); m.J0 = CH.tAt(e.actor + '_pounce', 3); m.L = CH.dur(e.actor + '_pounce'); m.x0 = e.x; m.y0 = e.y;
         const p = SC.snap(H.x - e.face * kk(e) * 1.2, H.y, 'walk', 160) || [H.x, H.y]; m.tx = p[0]; m.ty = p[1]; circle(H.x, H.y, kk(e) * 1.4, m.T, '230,60,40'); m.hx = H.x; m.hy = H.y; },
-      step(e, m) { if (m.t > m.J0 && m.t <= m.T) { const q = (m.t - m.J0) / (m.T - m.J0); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; } if (m.t === m.T) { SC.shake = 8; if (inCircle(m.hx, m.hy, kk(e) * 1.4)) hit(e, 1.4); } return m.t >= m.L; } },
+      step(e, m) { if (m.t > m.J0 && m.t <= m.T) { const q = (m.t - m.J0) / (m.T - m.J0); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; } if (m.t === m.T) { SC.shake = 8; if (B.stompFx) { B.stompFx(m.tx, m.ty, 1.3); B.clawFx(m.tx + e.face * kk(e) * 0.6, m.ty - kk(e) * 0.5, kk(e) * 1.2, e.face, null, 'CL2'); }   /* r3.612.0：落地地裂＋爪痕 */
+          if (inCircle(m.hx, m.hy, kk(e) * 1.4)) hit(e, 1.4); } return m.t >= m.L; } },
     bite: { go(e, m) { play(e, 'walk', true); }, cut(e, m) { toward(e); play(e, 'bite'); m.c = 1; m.t0 = m.t; m.T = CH.tAt(e.actor + '_bite', 5); m.L = CH.dur(e.actor + '_bite'); m.cx = e.x + e.face * kk(e) * 2.2; circle(m.cx, e.y, kk(e) * 1.2, m.T, '230,60,40'); },
       step(e, m) { if (!m.c) { if ((Math.abs(H.x - e.x) < kk(e) * 2.8 && Math.abs(H.y - e.y) < 40) || m.t > S(1.3) || walkTo(e, H.x - sgn(H.x - e.x) * kk(e) * 2.4, H.y, 2.4)) chMV.bite.cut(e, m); return false; }
-        const q = m.t - m.t0; if (q === m.T && inCircle(m.cx, e.y, kk(e) * 1.2)) hit(e, 1.2); return q >= m.L; } },
+        const q = m.t - m.t0; if (q === m.T) { if (B.biteFx) B.biteFx(m.cx, e.y - kk(e) * 0.55, kk(e) * 1.3, e.face); if (inCircle(m.cx, e.y, kk(e) * 1.2)) hit(e, 1.2); } return q >= m.L; } },   /* r3.612.0：咬合 */
     kick: { go(e, m) { play(e, 'back_kick'); m.T = CH.tAt(e.actor + '_back_kick', 5); m.L = CH.dur(e.actor + '_back_kick'); m.cx = e.x - e.face * kk(e) * 2.2; circle(m.cx, e.y, kk(e) * 1.2, m.T, '230,60,40'); },
-      step(e, m) { if (m.t === m.T && inCircle(m.cx, e.y, kk(e) * 1.2)) { hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 1.6); } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T && B.impactFx) { B.impactFx(m.cx, e.y, 1.1); B.clawFx(m.cx, e.y - kk(e) * 0.35, kk(e) * 1.1, -e.face, null, 'CL5'); }   /* r3.612.0：後踢塵爆（不再是白色地爆） */
+        if (m.t === m.T && inCircle(m.cx, e.y, kk(e) * 1.2)) { hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 1.6); } return m.t >= m.L; } },
     roar: { go(e, m) { toward(e); play(e, 'roar_knockback'); m.T = CH.tAt(e.actor + '_roar_knockback', 6); m.L = CH.dur(e.actor + '_roar_knockback'); lane(e.x, e.y, e.x + e.face * kk(e) * 6, e.y, kk(e) * 1.2, m.T, '220,200,160'); },
       step(e, m) { if (m.t === m.T) { const p = CH.sock(e, 'mouth') || [e.x + e.face * kk(e) * 2, e.y - kk(e) * 1.5]; CH.fxP('fx_roar_wave', p[0], e.y - kk(e) * 0.8, { face: e.face, k: 1.2 }); SC.shake = 6;
           if (inLane(e.x, e.y, e.x + e.face * kk(e) * 6, e.y, kk(e) * 1.2)) { hit(e, 0.8); if (G.knockHero) G.knockHero(e.x, e.y, 2.2, [e.face, 0]); } } return m.t >= m.L; } },
     maul: { go(e, m) { toward(e); e.x = G.H.x - e.face * kk(e) * 2; play(e, 'sleep_maul'); m.H = [5, 8].map(i => CH.tAt(e.actor + '_sleep_maul', i)); m.L = CH.dur(e.actor + '_sleep_maul'); },
-      step(e, m) { if (m.H.includes(m.t) && inCircle(e.x + e.face * kk(e) * 2, e.y, kk(e) * 1.3)) hit(e, 1.3); return m.t >= m.L; } },
+      step(e, m) { if (m.H.includes(m.t) && B.clawFx) B.clawFx(e.x + e.face * kk(e) * 2, e.y - kk(e) * 0.6, kk(e) * 1.4, m.t === m.H[0] ? e.face : -e.face, null, m.t === m.H[0] ? 'CL8' : 'CL2');   /* r3.612.0：兩下撕抓 */
+        if (m.H.includes(m.t) && inCircle(e.x + e.face * kk(e) * 2, e.y, kk(e) * 1.3)) hit(e, 1.3); return m.t >= m.L; } },
     rampage: { go(e, m) { toward(e); play(e, 'last_rampage', true); m.x0 = e.x; m.y0 = e.y; const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.ux = dx / d; m.uy = dy / d * 0.7; m.L = S(1.1); lane(e.x, e.y, e.x + m.ux * kk(e) * 8, e.y + m.uy * kk(e) * 8, kk(e) * 1.0, S(0.5), '230,60,40'); },
-      step(e, m) { if (m.t > S(0.5) && m.t < m.L) { const sp = kk(e) * 8 / (m.L - S(0.5)), nx = e.x + m.ux * sp, ny = e.y + m.uy * sp; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } if (!m.hit && inCircle(e.x + e.face * kk(e), e.y, kk(e) * 1.2)) m.hit = hit(e, 1.5) || 1; } return m.t >= m.L; } },
+      step(e, m) { if (m.t > S(0.5) && m.t < m.L) { const sp = kk(e) * 8 / (m.L - S(0.5)), nx = e.x + m.ux * sp, ny = e.y + m.uy * sp; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } if ((m.t & 7) === 0 && B.impactFx) B.impactFx(e.x - m.ux * kk(e) * 0.8, e.y, 0.8);   /* r3.612.0：狂奔塵浪 */ if (!m.hit && inCircle(e.x + e.face * kk(e), e.y, kk(e) * 1.2)) m.hit = hit(e, 1.5) || 1; } return m.t >= m.L; } },
     intro: { go(e, m) { play(e, 'entrance'); m.L = CH.dur('cl_entrance'); }, step(e, m) { return m.t >= m.L; } },
     die: dieMove(CH) };
   /* 山羊、蛇尾的 AI（各自的時鐘） */

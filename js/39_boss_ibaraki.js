@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 39_boss_ibaraki.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻鬼爪、跳撲近身、爆發節奏型；門上落擊加新版地裂
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -27,7 +28,7 @@
   function knock(e, px) { for (let i = 0; i < 6; i++) { const nx = H.x + sgn(H.x - e.x) * px / 6; if (SC.walkable(nx, H.y)) H.x = nx; } }
   /* 前方弧 */
   function claw(e, m, at, tl, mul) { if (m.t === at) { toward(e); m.cx = e.x + e.face * HH() * 0.9; circle(m.cx, e.y, HH() * 1.15, S(tl)); }
-    if (m.t === at + S(tl)) { fx(e, N + '_claw_arc', m.cx, e.y - HH() * 0.6, { s: HH() * 1.8 / 54 }); if (near(m.cx, e.y, HH() * 1.15)) hit(e, mul); } }
+    if (m.t === at + S(tl)) { fx(e, N + '_claw_arc', m.cx, e.y - HH() * 0.6, { s: HH() * 1.8 / 54 }); if (B.clawFx) B.clawFx(m.cx, e.y - HH() * 0.6, HH() * SC.depth(e.y) * 1.6, e.face, null, e.broken ? 'CL8' : 'CL2');   /* r3.612.0：鬼爪痕（舊圖太小看不到） */ if (near(m.cx, e.y, HH() * 1.15)) hit(e, mul); } }
   /* 投擲線段：撞柱停 */
   function throwEnd(v, x0, y0, dx, dy, L) { let ex = x0, ey = y0; for (let i = 1; i <= 30; i++) { const px = x0 + dx * L * i / 30, py = y0 + dy * L * i / 30;
       if (v.pillars.some(p => Math.hypot(px - p.x, (py - p.y) * 1.6) < HH() * 0.45) || !SC.walkable(px, py)) { return [ex, ey, 1]; } ex = px; ey = py; } return [ex, ey, 0]; }
@@ -43,7 +44,7 @@
         if (v.fly && m.t > S(0.7)) { const k = m.t - S(0.7), q = k < S(0.4) ? k / S(0.4) : k < S(0.7) ? 1 : Math.max(0, 1 - (k - S(0.7)) / S(0.4));
           v.fly.x = e.x + (m.end[0] - e.x) * q; v.fly.y = e.y + (m.end[1] - e.y) * q; v.fly.t++;
           if (!m.hit && near(v.fly.x, v.fly.y, HH() * 0.55) && hit(e, 1.1)) m.hit = 1;
-          if (k === S(0.4) && m.end[2]) { fx(e, N + '_arm_burst', m.end[0], m.end[1] - HH() * 0.4, { s: HH() * 1.4 / 9 }); G.UI.toast('鬼腕撞上柱子'); }
+          if (k === S(0.4) && m.end[2]) { if (!(B.fxNew && B.fxNew('ibaraki_ember_burst', m.end[0], m.end[1], HH() * SC.depth(m.end[1]) * 2.2, 1))) fx(e, N + '_arm_burst', m.end[0], m.end[1] - HH() * 0.4, { s: HH() * 1.4 / 9 }); if (B.impactFx) B.impactFx(m.end[0], m.end[1], 1.2);   /* r3.612.0：撞柱改新版爆炸（舊圖 9px 放大成方塊） */ G.UI.toast('鬼腕撞上柱子'); }
           if (k >= S(1.1)) { v.fly = null; e.broken = v.severed ? 1 : 0; } }
         return m.t > S(2.0); },
       stop(e) { const v = e.enc.v; v.fly = null; e.broken = v.severed ? 1 : 0; } },
@@ -59,7 +60,7 @@
     /* 震門擊：預兆 0.7s（周身圈）→ 拍地震波（擊退） */
     slam: { go(e, m) { play(e, 'idle', true); circle(e.x, e.y, HH() * 2.0, S(0.7)); },
       step(e, m) { if (m.t === S(0.7) - S(0.28)) play(e, 'slam');
-        if (m.t === S(0.7)) { fx(e, N + '_shock_wave', e.x, e.y, { s: HH() * 4 / 95 }); SC.shake = 5; if (near(e.x, e.y, HH() * 2.0) && hit(e, 1.0)) knock(e, HH() * 1.0); }
+        if (m.t === S(0.7)) { if (!(B.stompFx && B.stompFx(e.x, e.y, 2.0))) fx(e, N + '_shock_wave', e.x, e.y, { s: HH() * 4 / 95 }); SC.shake = 6;   /* r3.612.0：震門擊＝地裂＋碎石 */ if (near(e.x, e.y, HH() * 2.0) && hit(e, 1.0)) knock(e, HH() * 1.0); }
         return m.t > S(1.3); } },
     /* 腕連打（二階、鬼腕活著）：鬼腕連揮 3 拳（各預兆 0.5s） */
     rush: { go(e, m) { play(e, 'idle', true); const a = e.enc.v.arm; if (a) a.q = 3; G.UI.toast('鬼腕連打！'); }, step(e, m) { return m.t > S(0.6); } },
@@ -105,7 +106,7 @@
     if (a.cut) { a.alpha = Math.max(0, (a.alpha || 1) - 0.03); return; }
     if (a.home) { a.x = e.x; a.y = e.y; if (v.attach > 0 && --v.attach === 0) { a.home = 0; sever0(e, a); } return; }
     if (a.hold || a.flying) return;
-    if (a.pt > 0) { a.pt++; if (a.pt === S(0.5)) { fx(e, N + '_impact', a.cx, a.y, { s: HH() * 1.4 / 45 }); if (near(a.cx, a.y, HH() * 0.9)) hit(e, 0.6); a.an2 = 'punch'; a.at2 = 0; } if (a.pt > S(0.9)) { a.pt = 0; a.cd = a.q > 0 ? S(0.2) : S(2.0); } return; }
+    if (a.pt > 0) { a.pt++; if (a.pt === S(0.5)) { fx(e, N + '_impact', a.cx, a.y, { s: HH() * 1.4 / 45 }); if (B.impactFx) { B.impactFx(a.cx, a.y, 0.9); B.clawFx(a.cx, a.y - HH() * 0.45, HH() * SC.depth(a.y) * 1.1, a.face || 1, null, 'SL7'); }   /* r3.612.0：鬼腕拳擊 */ if (near(a.cx, a.y, HH() * 0.9)) hit(e, 0.6); a.an2 = 'punch'; a.at2 = 0; } if (a.pt > S(0.9)) { a.pt = 0; a.cd = a.q > 0 ? S(0.2) : S(2.0); } return; }
     const d = Math.hypot(H.x - a.x, (H.y - a.y) * 1.5);
     if (--a.cd <= 0 && d < HH() * 1.7) { if (a.q > 0) a.q--; a.face = sgn(H.x - a.x) || 1; a.cx = a.x + a.face * HH() * 0.6; a.pt = 1; circle(a.cx, a.y, HH() * 0.9, S(0.5)); return; }
     if (d > HH() * 0.9) { a.an2 = 'crawl'; walkTo(a, H.x - sgn(H.x - a.x) * HH() * 0.8, H.y, a.q > 0 ? 2.6 : 1.5); } else a.an2 = 'idle'; }
