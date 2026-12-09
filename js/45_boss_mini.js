@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 45_boss_mini.js
- * Version : r3.622  (2026-12-10)　小頭目／試煉王／封務眾：每招專屬特效（色系、命中點）
+ * Version : r3.623  (2026-12-10)　隱藏王（源賴光、夜天梟王、建御雷）招式命中特效
+ * 舊版    : r3.622  (2026-12-10)　小頭目／試煉王／封務眾：每招專屬特效（色系、命中點）
  * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：小頭目（三兄弟等）待機調站位：起步／停下遲滯、面向主角、轉身延遲 0.2 秒（不再原地左右掉頭）
  * 舊版    : r3.36.1  （r3.36.1：天空四聖獸放大 2.2～2.6 倍、招式範圍 ×1.5；r3.20.3：小頭目／隱藏王預兆延長 35%）
@@ -47,7 +48,7 @@
     mini: { go(e, m) { const s = m.s; toward(e); m.at = S(s.at * 1.35);   /* r3.20.3：預兆延長 35%，留閃避時間 */ m.n = s.n || 1; m.i = 0; m.t0 = 0; play(e, idleN(e), true); prep(e, m, s); },
       step(e, m) { const s = m.s, k = m.t - m.t0;
         if (s.t === 'counter') { if (m.cnt && !m.fired) { m.fired = m.t; e.guard = 0; toward(e); play(e, s.c2 || s.c); circle(e.x, e.y, HH() * s.r, S(0.25), '250,210,90'); G.UI.toast('被看穿了——反擊！'); }
-          if (m.fired) { if (m.t === m.fired + S(0.25)) { fxAt(e, s.f, e.x, e.y - HH() * 0.3, HH() * s.r * 2); if (near(e.x, e.y, HH() * s.r)) hit(e, s.m); } return m.t > m.fired + S(0.8); }
+          if (m.fired) { if (m.t === m.fired + S(0.25)) { fxAt(e, s.f, e.x, e.y - HH() * 0.3, HH() * s.r * 2); gx(e, m, s); if (near(e.x, e.y, HH() * s.r)) hit(e, s.m); } return m.t > m.fired + S(0.8); }
           if (k === 1) play(e, s.c); if (k >= m.at) { e.guard = 0; e.open = S(s.post || 0.8); play(e, idleN(e), true); return true; } return false; }
         if (k === Math.max(1, m.at - S(0.35))) play(e, m.i && s.c2 ? s.c2 : s.c);
         if (m.dash && k > m.at && k <= m.at + S(0.18)) { const q = (k - m.at) / S(0.18); e.x = m.x0 + (m.end[0] - m.x0) * q; e.y = m.y0 + (m.end[1] - m.y0) * q; }
@@ -75,7 +76,7 @@
     else if (s.t === 'drop') { const ox = s.spread ? (m.i - ((s.n || 1) - 1) / 2) * HH() * s.spread : 0, p = SC.snap((s.spread && m.i ? m.bx : H.x) + ox, s.spread && m.i ? m.by : H.y, 'walk', 100) || [H.x, H.y]; if (!m.i) { m.bx = H.x; m.by = H.y; } m.dx = p[0]; m.dy = p[1]; circle(m.dx, m.dy, HH() * s.r, m.at);
       if (s.jump) { m.jump = 1; m.x0 = e.x; m.y0 = e.y; m.tx = m.dx - sgn(H.x - e.x) * HH() * 0.2; m.ty = m.dy; } }
     else if (s.t === 'shift') { const sd = Math.random() < 0.5 ? 1 : -1, p = SC.snap(e.x + sgn(e.x - H.x) * HH() * 1.5, e.y + sd * HH() * 1.2, 'walk', 120) || [e.x, e.y]; m.dash = 1; m.x0 = e.x; m.y0 = e.y; m.end = p; m.at = S(0.3); } }
-  function resolve(e, m, s) { GXON = GX[e.unit + ':' + s.c] ? 1 : 0; const k = e.unit === 'b_mb_benkei' || e.unit === 'b_mb_genbu' || e.unit === 'b_oni' ? 6 : 0; if (k) SC.shake = Math.max(SC.shake || 0, 4);
+  function resolve(e, m, s) { GXON = GX[e.unit + ':' + s.c] || (GXT[e.unit] && GXT[e.unit][s.t]) ? 1 : 0; const k = e.unit === 'b_mb_benkei' || e.unit === 'b_mb_genbu' || e.unit === 'b_oni' ? 6 : 0; if (k) SC.shake = Math.max(SC.shake || 0, 4);
     if (s.t === 'arc') { fxAt(e, s.f, m.cx, m.cy - HH() * 0.5, HH() * s.r * 1.8); if (near(m.cx, m.cy, HH() * s.r) && hit(e, s.m) && s.kb) knock(e, HH() * s.kb); }
     else if (s.t === 'ring' || s.t === 'guard') { fxAt(e, s.f, e.x, e.y - HH() * 0.3, HH() * s.r * 2); if (near(e.x, e.y, HH() * s.r) && hit(e, s.m) && s.kb) knock(e, HH() * s.kb); }
     else if (s.t === 'lane') { fxAt(e, s.f, (m.L[0] + m.L[2]) / 2, (m.L[1] + m.L[3]) / 2 - HH() * 0.5, HH() * (s.len || 3) * 0.8); if (s.proj) e.enc.v.mshots = (e.enc.v.mshots || []).concat([{ L: m.L, t: 0, life: 14, u: e.unit, n: s.proj }]); if (inLane(...m.L, HH() * s.w * 0.6)) hit(e, s.m); }
@@ -142,7 +143,28 @@
     'b_fumu_gensaku:road_seals': (e, m, s, P, k) => { B.inkFx('DV4', m.dx, m.dy - k * 0.3, HH() * s.r * 1.6, P, { life: 420, grow: 0.3 }); B.stompFx(m.dx, m.dy, s.r * 0.7, P); },
     'b_fumu_gensaku:formation_hold': (e, m, s, P, k) => B.inkFx('MA1', e.x, e.y - k * 0.5, HH() * s.r * 1.8, P, { life: 600, grow: 0.2, a: 0.75 })
   };
-  function gx(e, m, s) { const f = GX[e.unit + ':' + s.c]; if (!f || !B.inkFx) return; try { f(e, m, s, GP[e.unit], HH() * Math.min(1.4, e.size || 1)); } catch (er) { B.MINI.err = er.message; } }
+  /* r3.623.0：隱藏王 13 招：依招式類型＋頭目屬性（賴光＝刀、梟王＝夜風爪羽、建御雷＝雷劍）；役小角維持原樣 */
+  const end_ = (m, e) => m.end || [m.L ? m.L[2] : e.x, m.L ? m.L[3] : e.y];
+  const bolt = (x, y, k) => { if (!(B.fxNew && B.fxNew('fx_sky_bolt', x, y, k * 2, 1))) B.impactFx(x, y, 0.8); };
+  const GXT = {
+    b_yorimitsu: { P: ['#e8e0d0', '#ffffff', '#3a1010'],
+      arc: (e, m, s, P, k) => { B.slashFx(m.cx, m.cy - k * 0.5, k * Math.max(1.1, s.r * 0.9), e.face, P, m.i % 2 ? 'SL1' : 'SL2', m.i % 2 ? 0.4 : 0); if (s.r >= 1.4) B.impactFx(m.cx + e.face * k * 0.4, m.cy, 0.6, P); },
+      lane: (e, m, s, P, k) => { const q = end_(m, e), f = sgn(m.L[2] - m.L[0]) || e.face; if (m.dash) { B.galeFx(m.x0, m.y0, f, Math.abs(q[0] - m.x0) / HH() + 0.6, P, 0.6); B.slashFx(q[0] + f * k * 0.4, q[1] - k * 0.5, k * 1.1, f, P, 'SL1', -0.3); } else if (s.w > 1.2) { along(m.L, 3, (x, y, i) => B.inkFx('SL2', x, y - k * 0.5, k * 1.5, P, { f, life: 380 + i * 80, grow: 0.15, sx0: 0.6, sx1: 1.1 })); B.impactFx(m.L[2], m.L[3], 0.9, P); } else { B.streamFx(m.L[0], m.L[1] - k * 0.5, m.L[2], m.L[3] - k * 0.5, P, 0.9); B.thrustFx(m.L[2] - f * k * 0.8, m.L[3] - k * 0.5, k * 1.2, f, P); } },
+      counter: (e, m, s, P, k) => { B.slashFx(e.x + e.face * k * 0.5, e.y - k * 0.5, k * 1.3, e.face, P, 'SL1', 0.7); B.slashFx(e.x + e.face * k * 0.5, e.y - k * 0.5, k * 1.3, e.face, P, 'SL1', -0.7); B.impactFx(e.x + e.face * k * 0.6, e.y, 0.8, P); } },
+    b_owl: { P: ['#7a86c8', '#eef0ff', '#121428'],
+      arc: (e, m, s, P, k) => { B.clawFx(m.cx, m.cy - k * 0.5, k * Math.max(1.1, s.r * 0.8), e.face, P, s.r >= 2 ? 'CL8' : 'CL2'); if (s.r >= 2) B.galeFx(e.x, e.y, e.face, s.r, P, 0.7); },
+      lane: (e, m, s, P, k) => { const q = end_(m, e), f = sgn(m.L[2] - m.L[0]) || e.face; if (m.dash) { B.galeFx(m.x0, m.y0, f, Math.abs(q[0] - m.x0) / HH() + 0.6, P); B.clawFx(q[0] + f * k * 0.4, q[1] - k * 0.5, k, f, P); } else along(m.L, s.w > 1.5 ? 3 : 2, (x, y, i) => B.inkFx(i % 2 ? 'WI6' : 'WI4', x, y - k * 0.5, k * (1.2 + s.w * 0.3), P, { f, life: 460, grow: 0.25, sx0: 0.6, sx1: 1.1 })); },
+      fan: (e, m, s, P, k) => { for (const L of m.Ls) B.inkFx('WI6', L[2], L[3] - k * 0.5, k * 1.1, P, { f: sgn(L[2] - L[0]) || e.face, life: 420, grow: 0.25 }); },
+      drop: (e, m, s, P, k) => { if (m.jump) { B.stompFx(m.dx, m.dy, s.r, P); B.clawFx(m.dx, m.dy - k * 0.5, k, e.face, P, 'CL8'); } else { B.inkFx('WI4', m.dx, m.dy - k * 0.4, HH() * s.r * 1.8, P, { life: 460, grow: 0.3 }); B.impactFx(m.dx, m.dy, 0.6, P); } },
+      cross: (e, m, s, P, k) => { for (const L of m.Ls) B.streamFx(L[0], L[1] - k * 0.4, L[2], L[3] - k * 0.4, P); },
+      counter: (e, m, s, P, k) => { B.clawFx(e.x + e.face * k * 0.6, e.y - k * 0.5, k * 1.3, e.face, P, 'CL8'); B.galeFx(e.x, e.y, e.face, 1.6, P, 0.7); } },
+    b_takemikazuchi: { P: ['#ffd65a', '#fffbe0', '#2a2008'],
+      arc: (e, m, s, P, k) => { B.slashFx(m.cx, m.cy - k * 0.5, k * Math.max(1.1, Math.min(2.4, s.r * 0.8)), e.face, P, 'SL2'); if (s.r >= 2.5) { B.stompFx(m.cx, m.cy, s.r * 0.8, P); for (let i = -1; i <= 1; i++) bolt(m.cx + i * HH() * s.r * 0.5, m.cy + i * k * 0.2, k); } else if (s.r >= 1.8) B.impactFx(m.cx + e.face * k * 0.5, m.cy, 0.8, P); },
+      lane: (e, m, s, P, k) => { const q = end_(m, e), f = sgn(m.L[2] - m.L[0]) || e.face; if (m.dash) { B.galeFx(m.x0, m.y0, f, Math.abs(q[0] - m.x0) / HH() + 0.6, P, 0.6); B.slashFx(q[0] + f * k * 0.4, q[1] - k * 0.5, k * 1.1, f, P, 'SL1'); } else { B.streamFx(m.L[0], m.L[1] - k * 0.5, m.L[2], m.L[3] - k * 0.5, P); B.inkFx('SL9', m.L[2], m.L[3] - k * 0.5, k, P, { life: 260 }); } },
+      drop: (e, m, s, P, k) => { bolt(m.dx, m.dy, k); B.impactFx(m.dx, m.dy, Math.min(1.2, s.r * 0.7), P); } }
+  };
+  function gx(e, m, s) { const T = GXT[e.unit]; if (T && T[s.t] && !GX[e.unit + ':' + s.c]) { if (!B.inkFx) return; try { T[s.t](e, m, s, T.P, HH() * Math.min(1.4, e.size || 1)); } catch (er) { B.MINI.err = er.message; } return; }
+    const f = GX[e.unit + ':' + s.c]; if (!f || !B.inkFx) return; try { f(e, m, s, GP[e.unit], HH() * Math.min(1.4, e.size || 1)); } catch (er) { B.MINI.err = er.message; } }
   const MP = ['#d8c8a8', '#fff4e0', '#2a2218'];
   function autoMelee(e, L, sz) { const s = (L || []).find(s => /^(arc|ring|lane|cross)$/.test(s.t) && !s.proj && !s.jump && !s.dash) || (L || []).find(s => s.c && !/guard|counter/.test(s.t)); if (!s) return null;
     return { an: s.c, off: 0.6 + 0.4 * sz, r: 1.1 + 0.35 * sz, n: e.md.range >= 3 ? 1 : 2, at0: 0.38, at1: 0.22, part: 'SL2', w: 1.6 * Math.max(1, sz * 0.8), P: e.md.melP || MP, m: 0.75, kb: 0.9 }; }
