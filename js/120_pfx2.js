@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.578.0  (2026-12-09)　颯（箭維持舊圖，疊推風線／風刃、標記眼光、羽毛爆散、旋風陣、四羽插地）、汐音（光柱＋水泡回復、歌聲波紋、水花命中、凍地冰柱環）改 Gemini 零件
  * 舊版    : r3.577.0  (2026-12-09)　白丸（盾波／地刺／結界／咆哮環／地刺陣）、葛葉（符文＋狐火／回血光／咒陣結界／影縛／六方陣／召喚陣）改 Gemini 零件，身高 ×1.2
  * 舊版    : r3.576.0  (2026-12-09)　茨木童子、役小角特效改 Gemini 零件（拳／爪／踏／火柱／凶氣；杖／魂火／咒陣／旋風／護盾／召喚陣），身高 ×1.2
  * 舊版    : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
- * 舊版    : r3.556.0  (2026-12-08)　JS整理⑪：夥伴特效 121 併入 120
  * 變更    : r3.85.0 新增。第 3 批：一般夥伴 5 位（白丸／颯／葛葉／茨木童子／汐音）特效改用現成素材（照素材總表的夥伴配對）。
  *           ・拿掉：91_pfx 的疊加特效與投射光球、97 出招腳下色環、99 嘲諷／補血圓環、區域橢圓外框（這 5 位）；所有夥伴的 VX.ring 一律不畫。
  *           ・偏白的原素材換掉：白丸肩撞、護擋十字星、震地煙團；颯命中、標記、風徑；汐音回復主光（白色像素 45%～96%）。
@@ -40,9 +40,10 @@
     for (const id of NEW) walk(id, ev => { for (const f of ['fx', 'hitFx']) if (ev[f] in W0) ev[f] = W0[ev[f]]; });
     walk('kuzuha', ev => { if (ev.hitFx === 'bind_ring') ev.hitFx = 'seal_hit'; }); walk('shion', ev => { if (ev.fx === 'frost_ring') ev.fx = 'ice_tide'; }); }
   /* ---------- 風刃：細長月牙刃，翻轉、搖擺地往前飛，後拖長短不一的速度線；碰到敵人切割 ---------- */
-  function windBlades(P, x0, y0, f, n, dist, spread, m, col) { const B = [], hit = new Set(), C = col || '110,214,192';
+  function windBlades(P, x0, y0, f, n, dist, spread, m, col, pj) { const B = [], hit = new Set(), C = col || '110,214,192', EL = G.YSK && G.YSK.ELFX;   /* r3.601.0：pj＝改畫 205 投射物（役小角魂火） */
     for (let i = 0; i < n; i++) B.push({ d: rnd(-0.3, 0.2), dy: rnd(-spread, spread), z: rnd(0.35, 0.95), sp: rnd(0.16, 0.22), ph: rnd(0, TAU), s: rnd(0.8, 1.25), t: -i * 3 });
     KF().add(80, 'o', (ctx) => { const k = K(y0); for (const b of B) { if (b.t < 0 || b.dead) continue; const q = cl(b.t * b.sp / dist, 0, 1); if (q >= 1) continue; const x = x0 + f * (b.d + b.t * b.sp) * k, y = y0 + b.dy * k, z = (b.z + Math.sin(b.t * 0.25 + b.ph) * 0.08) * k, a = Math.min(1, b.t / 4, (1 - q) * 3), rot = Math.sin(b.t * 0.3 + b.ph) * 0.35, L = 0.62 * k * b.s;
+        if (pj && EL && EL.on && EL.prjAt && EL.prjAt(pj, b, x, y - z, y, f * b.sp * k, 0, b.t, b.t + Math.max(4, Math.round((1 - q) * dist / b.sp)), null)) continue;
         ctx.save(); ctx.translate(x, y - z); ctx.scale(f, 1);
         for (const [dy, l, w] of [[-0.07, 1.8, 0.9], [0.0, 1.2, 0.75], [0.06, 2.4, 0.5], [0.12, 0.8, 0.6]]) { const g = ctx.createLinearGradient(-L * (0.3 + l), 0, -L * 0.25, 0); g.addColorStop(0, 'rgba(' + C + ',0)'); g.addColorStop(1, 'rgba(' + C + ',' + (0.55 * a * w).toFixed(3) + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-L * (0.3 + l), dy * k); ctx.lineTo(-L * 0.25, dy * k - 1.2); ctx.lineTo(-L * 0.25, dy * k + 1.2); ctx.closePath(); ctx.fill(); }   // 速度線
         ctx.rotate(rot); ctx.fillStyle = 'rgba(' + C + ',' + (0.95 * a).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(L * 0.5, 0); ctx.quadraticCurveTo(0, -L * 0.34, -L * 0.5, -L * 0.06); ctx.quadraticCurveTo(0, -L * 0.14, L * 0.5, 0); ctx.closePath(); ctx.fill();   // 月牙刃
@@ -202,6 +203,19 @@ try {
     at('b_ezo', 'fx_firebolt', 0, 0, { fx: () => { if (alive(e)) { ex = e.x; ey = e.y; } const u = Math.min(1, t / T); return [x0 + (ex - x0) * u, y0 + (ey - y0) * u - Math.sin(u * Math.PI) * 0.9 * K(y0)]; }, z: z0 * 0.6, w: 0.7, flip: ex < x0, life: T, step: () => { t++; } });
     later(T, () => { at('b_ezo', 'fx_firebolt_hit', ex, ey, { z: 0.45, w: 1.1 }); at('b_ezo', 'fx_ember_burst', ex, ey, { z: 0.35, w: 1.3 }); KF().use('ember', () => KF().embers(ex, ey, 0.4, 10));
       for (const q of near(ex, ey, 0.9 * HH())) if (q !== e) dmg(P, q, m, 0); }); }
+  /* r3.601.0：役小角的「火彈」改魂火（綠；朱行逐影＝赤），傷害照舊 */
+  const AKA = ['#e05a3a', '#ffd8c0', '#2a0a04'];
+  function ennoHitFx(e, sid) { const t = T(); if (!t || !e) return false; const G1 = pal(sid === 'A2' ? AKA : PY_.enno), V = pal(PY_.ennoS), k = KP(e.y);
+    t.soul(e.x, e.y, k * 0.6, G1, 480, 30); t.part('P2_4', e.x, e.y, k * 1.1, { sy: 0.42, life: 520, col: V[0], mode: 'lighter', a: 0.6, spin: 0.004, fi: 0.1 }); return true; }
+  function soulBomb(P, e, m, sid) { const EL = G.YSK && G.YSK.ELFX; if (!EL || !EL.on || !EL.prjAt || !T()) return fireBomb(P, e, m);
+    const x0 = P.x, y0 = P.y, Tn = 12, h = {}; let t = 0, ex = e.x, ey = e.y;
+    VX.custom((o, ctx) => { const u = Math.min(1, t / Tn), x = x0 + (ex - x0) * u, gy = y0 + (ey - y0) * u, y = gy - 0.6 * K(gy) - Math.sin(u * Math.PI) * 0.7 * K(y0);
+      EL.prjAt(sid === 'A2' ? 'p_enno_aka' : 'p_enno', h, x, y, gy, (ex - x0) / Tn, 0, t, Tn + 6, null); }, Tn + 1, 'o', { step: () => { t++; if (alive(e)) { ex = e.x; ey = e.y; } } });
+    later(Tn, () => { ennoHitFx({ x: ex, y: ey }, sid); for (const q of near(ex, ey, 0.9 * HH())) if (q !== e) dmg(P, q, m, 0); }); }
+  /* r3.601.0：汐音／役小角飛行中的投射物改 205 零件（水彈／魂火），命中特效在實際命中時播 */
+  PY.projDraw = p => { const EL = G.YSK && G.YSK.ELFX, id = p.P && p.P.id; if (!EL || !EL.on || !EL.prjAt || (id !== 'shion' && id !== 'enno')) return false;
+    const n = id === 'shion' ? 'p_shion' : p.sid === 'A2' ? 'p_enno_aka' : 'p_enno'; p._dt = (p._dt || 0) + 1; return EL.prjAt(n, p, p.x, p.y, p.gy, p.vx, 0, p._dt, p._dt + Math.max(0, p.life), null); };
+  PY.onProjHit = (p, e) => { const id = p.P && p.P.id; if (!T()) return false; if (id === 'shion') return true; if (id === 'enno') return ennoHitFx(e, p.sid); return false; };   /* 汐音的水花由 dmg 掛鉤（shionHitFx）放 */
   function zenki(P, f, big) { const k = K(P.y), x = P.x + f * 0.9 * k, y = P.y, T = durF('b_mb_zenki', 'zenki_cleave_right3q'), hitT = Math.round(T * 0.55), L = (big ? 5 : 4) * HH();
     at('b_mb_zenki', 'zenki_vow_sigil', x, y, { w: 2.2, l: 'g', life: T + 10, a: 0.85 });
     at('b_mb_zenki', 'zenki_cleave_right3q', x, y, { w: big ? 2.6 : 2.2, flip: f < 0, life: T + 6 });
@@ -220,14 +234,14 @@ try {
     if (ev.k === 'armor') { st('MA4', P.x, P.y - 0.6 * KP(P.y), sid === 'B6' ? 2.0 : 1.5, f, G1, { life: 900, a: 0.8 }); if (sid === 'B6') st('MA1', P.x, P.y - 0.5 * KP(P.y), 3.0, f, G1, { life: 1400, a: 0.5 }); return true; }
     if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (!Z || Z.P !== P) return true; st('WI8', Z.x, Z.y, Z.r * 2.2 / KP(Z.y), f, G1, { g: 1, lift: 0.3, life: Math.min(Z.life, 120) * TK, a: 0.7 });
       t.loop(Math.min(Z.life, 180), 8, 12, () => t.pt('wind_leaf', Z.x + rnd(-1, 1) * Z.r, Z.y, KP(Z.y), 2, { sp: 3 })); return true; }
-    if (ev.k === 'proj') { t.soul(P.x + f * 0.4 * KP(P.y), P.y - 0.3 * KP(P.y), KP(P.y) * 0.6, V, 420, 30); if (e) t.later(14, () => { if (alive(e)) { t.soul(e.x, e.y, KP(e.y) * 0.7, V, 520, 34); t.part('P1_5', e.x, e.y - 0.5 * KP(e.y), KP(e.y) * 0.8, { life: 220, col: V[1], mode: 'lighter', a: 1, fi: 0.05 }); } }); return false; }   /* 風刃（帶傷害）照舊 */
+    if (ev.k === 'proj') { t.soul(P.x + f * 0.4 * KP(P.y), P.y - 0.3 * KP(P.y), KP(P.y) * 0.6, V, 420, 30); return false; }   /* r3.601.0：命中特效改在實際命中時（PY.onProjHit） */   /* 風刃（帶傷害）照舊 */
     if (ev.k !== 'hit' || BIG.has(sid)) return false;
     if (sid === 'command' && e) { t.part('P2_4', e.x, e.y, KP(e.y) * 2.0, { sy: 0.42, life: 900, col: V[0], mode: 'lighter', a: 0.9, spin: 0.003, fi: 0.1 }); for (let i = 0; i < 4; i++) t.later(i * 4, () => t.soul(e.x + rnd(-0.5, 0.5) * KP(e.y), e.y, KP(e.y) * 0.45, V, 520, 40)); return false; }
     if (!e) return false; st('IM1', e.x, e.y - 0.2 * KP(e.y), 1.4, f, G1, { life: 280 }); for (let i = 0; i < 3; i++) t.part('P4_8', e.x + rnd(-0.3, 0.3) * KP(e.y), e.y - rnd(0.2, 0.8) * KP(e.y), KP(e.y) * 0.22, { life: 500, col: G1[1], mode: 'lighter', a: 0.9, rise: 40, fi: 0.2 });
     if (ev.stun) t.pt('wind_leaf', e.x, e.y, KP(e.y), 4, { sp: 4 }); return false; }   /* 打擊後照舊放火彈（帶濺射傷害） */
   function enno(P, ev, c, e, sid, f) { if (ennoNew(P, ev, c, e, sid, f)) return;
-    if (ev.k === 'proj') { const pw = F2().windBlades; if (pw) pw(P, P.x, P.y, f, 4, 6, 0.4, 0.25); return; }
-    if (ev.k === 'hit' && e && !BIG.has(sid) && (ev.fx || sid !== 'ordinary')) fireBomb(P, e, 0.35);
+    if (ev.k === 'proj') { const pw = F2().windBlades; if (pw) pw(P, P.x, P.y, f, 4, 6, 0.4, 0.25, undefined, 'p_enno_s'); return; }
+    if (ev.k === 'hit' && e && !BIG.has(sid) && (ev.fx || sid !== 'ordinary')) soulBomb(P, e, 0.35, sid);
     if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) at('b_susanoo', 'fx_wind_path', Z.x, Z.y, { w: Z.r * 2.4 / K(Z.y), l: 'g', life: Math.min(Z.life, 90), a: 0.85 }); } }
   function ennoBig(P, c, sid, f) { if (T()) { st('MA3', P.x, P.y, 3.0, f, pal(PY_.ennoS), { g: 1, lift: 0, sy: 0.6, life: 1400, a: 0.9 }); if (sid === 'A6') later(10, () => st('P4_7', P.x + f * 2 * HH(), P.y - 1.2 * KP(P.y), 1.6, f, pal(PY_.enno), { sy: 1.6, life: 900, a: 0.7 })); }   /* 起手召喚陣（紫）；兩界渡加光柱 */
     if (sid === 'B6') { zenki(P, f, 0); return; } const T = zenki(P, f, sid === 'grandCombo'); goki(P, f, Math.round(T * 0.5)); }

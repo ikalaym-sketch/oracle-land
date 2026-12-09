@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
+ * 版本    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
+ * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.575.0  (2026-12-09)　ELFX.T：零件工具開放給夥伴特效（120_pfx2）共用
  * 舊版    : r3.574.0  (2026-12-09)　北歐小怪補技能（GD 表）：霜巨人冰息、火巨人火浪、黑暗精靈影縛、女先知詛咒、符文魔像震盪、海龍幼體毒池、女武神俯衝、英靈斧兵擲斧、穆斯貝爾噴發（rg_ 換色版同）
  * 舊版    : r3.573.0  (2026-12-09)　外傳怪（對馬／吸血鬼／奧林帕斯）18 種招式特效＋5 種投射物改 Gemini 圖（ELFX.ext／prjAt，236／248／250 的 fx() 與 draw 先問這裡）；弓箭維持舊圖；北歐小怪走通用 AI，已由普攻新特效涵蓋
- * 舊版    : r3.572.0  (2026-12-09)　特效不再一片白：物理招式／普攻照敵人屬性上色（沒屬性照爪／斬／鈍／刺），中心改主色混白、底下墊深色墨底；鈍器腳下改土色揚塵；投射物改單格圖（符紙、羽、扇刃、炸彈、石頭、鍋、毒液、火球、鬼火、水彈、雪球、蛛網），實體物件用實色畫；弓箭類維持舊圖
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -269,7 +269,9 @@
     /* 第 6 欄 solid＝實體物件（石頭、鍋、符紙、炸彈、蛛網）：用實色畫（不加亮），亮地面才看得到 */
     const PJ = { ofuda: ['PR1', 'holy', 0.55, 1, 0, 1], paper_blade: ['PR2', 'holy', 0.6, 1, 0, 1], feather: ['PR3', 'wind', 0.65, 1], feathers: ['PR3', 'wind', 0.65, 1], fan_blade: ['WI1', 'wind', 0.75, 1],
       bomb: ['EX5', 'fire', 0.34, 0, 1, 1], boulder: ['IM9', 'earth', 0.65, 0, 1, 1], iron_pot: ['PR8', 'poison', 0.5, 0, 1, 1], venom: ['WA6', 'poison', 0.7, 1], fireball: ['FI1', 'fire', 0.95, 1], twin_tail_flame: ['FI1', 'fire', 0.85, 1],
-      ghost_flame: ['P2_1', 'ghost', 0.38, 0], silver_foxfire: ['P2_1', 'ghost', 0.38, 0], water_bullet: ['WA2', 'water', 0.7, 1], snowball: ['IC5', 'ice', 0.55, 1, 0, 1], spider_net: ['BD1', 'silk', 0.65, 1, 0, 1] };
+      ghost_flame: ['P2_1', 'ghost', 0.38, 0], silver_foxfire: ['P2_1', 'ghost', 0.38, 0], water_bullet: ['WA2', 'water', 0.7, 1], snowball: ['IC5', 'ice', 0.55, 1, 0, 1], spider_net: ['BD1', 'silk', 0.65, 1, 0, 1],
+      /* r3.601.0：夥伴投射物（第 7 欄＝自訂色盤；亮度比敵人低一級） */
+      p_shion: ['WA2', 'water', 0.85, 1, 0, 0, ['#3fb0d0', '#c8f0ff', '#0a2630']], p_enno: ['P2_1', 'ghost', 0.5, 0, 0, 0, ['#6cc850', '#d8f8c8', '#12260a']], p_enno_s: ['P2_1', 'ghost', 0.32, 0, 0, 0, ['#6cc850', '#d8f8c8', '#12260a']], p_enno_aka: ['P2_1', 'ghost', 0.5, 0, 0, 0, ['#e05a3a', '#ffd8c0', '#2a0a04']] };
     const SILK = ['#cfc8e0', '#f2eefa', '#1c1826'];
     const PJT = { fire: 'fire_ember', water: 'water_drop', ice: 'ice_snow', wind: 'wind_leaf', earth: 'wind_dust' };
     for (const k in PJ) PRE.push(PJ[k][0]);
@@ -278,7 +280,7 @@
     /* 外傳投射物（236／248／250 的 draw 呼叫）：名稱 → 同一套畫法；h＝存拖尾計數的物件 */
     function prjAt(name, h, x, sy, gy, vx, vy, t, life, e) { return drawPJ(PJ[name], h, x, sy, gy, vx, vy, t, life, e); }
     function drawPJ(d, p, x0, y0, gy, vx, vy, t, life, e) { if (!ELFX.on || !d || !EPI[d[0]]) { if (d) ep(d[0]); return false; }
-      const ctx = G.ctx, im = EPI[d[0]], P0 = d[1] === 'earth' ? ['#8a7458', '#c8b494', '#241a10'] : d[1] === 'silk' ? SILK : PALX(d[1]), P = [P0[0], mix(P0[0], '#ffffff', d[5] ? 0.25 : 0.35), P0[2]], k = HH() * S(gy) * (e ? TIER[tierOf(e)] || 1 : 1), w = d[2] * k, h = w * im.height / im.width, a = Math.max(0, Math.min(1, (life - t) / 8, t / 3));
+      const ctx = G.ctx, im = EPI[d[0]], P0 = d[6] ? d[6] : d[1] === 'earth' ? ['#8a7458', '#c8b494', '#241a10'] : d[1] === 'silk' ? SILK : PALX(d[1]), P = [P0[0], mix(P0[0], '#ffffff', d[5] ? 0.25 : 0.35), P0[2]], k = HH() * S(gy) * (e ? TIER[tierOf(e)] || 1 : 1), w = d[2] * k, h = w * im.height / im.width, a = Math.max(0, Math.min(1, (life - t) / 8, t / 3));
       const f = vx < 0 ? -1 : 1, x = x0, y = y0 - (d[3] ? 0 : h * 0.2), vl = Math.hypot(vx, vy) || 1, ux = vx / vl, uy = vy / vl;
       ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); if (d[3]) ctx.rotate(Math.atan2(vy, Math.abs(vx))); if (d[4]) ctx.rotate(t * 0.22); if (!d[3] && !d[4]) ctx.scale(1 + Math.sin(t * 0.5) * 0.06, 1);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.45 * a; ctx.drawImage(tint2(d[0], P[2]), -w * 0.55, -h * 0.55, w * 1.1, h * 1.1);
