@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
- * 舊版    : r3.286.0  (2026-12-01)　掉落一律是未淨化勾玉（詞綴撿到時就定好），砂狐「鑑定」換成勾玉；有三神器時 50% 多掉一顆；精煉、製作、分解搬到砂狐，選單只留玉匣／共鳴／玉銘／夥伴
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -213,7 +213,74 @@
   function reso6(e, big, crit) { const E = AG.E;
     if (E.pg6) { pgN = crit ? pgN + 1 : 0; if (pgN >= 5 && G.t >= pgCd) { pgN = 0; pgCd = G.t + 600 + 1800; if (G.BUFF) G.BUFF.add('critD', 100, 600); G.UI.toast('破軍共鳴：會心傷害 +100%（10 秒）'); SC.shake = Math.max(SC.shake || 0, 3); } }
     if (E.sp6) { spN = G.t - spLast < 120 ? spN + 1 : 1; spLast = G.t; if (spN >= 30 && G.t >= spCd) { spN = 0; spCd = G.t + 480 + 1800; spFast = G.t + 480; if (G.BUFF) { G.BUFF.add('aspd', 30, 480); G.BUFF.add('spd', 20, 480); } G.UI.toast('疾風共鳴：8 秒加速'); } }
-    if (big && G.t >= e6T) for (const k of ELK) if (E['e6_' + k]) { e6T = G.t + 60; elBurst(e, k); break; } }
+    for (const k of ELK) if (E['e6_' + k]) { if (E6.go(e, big, k)) break; if (!E6.on() && big && G.t >= e6T) { e6T = G.t + 60; elBurst(e, k); } break; } }
+  /* r3.603.0：屬性玉 6 顆追加攻擊（只算主角）。
+   * 觸發：重擊必定；普攻 20%（觸發後冷卻 0.5 秒）；技能／招式／奧義／秘傳每次施放第一下必定。每個動作只判定一次。
+   * 程度：小／中／大 70／25／5%，傷害 ×1／1.6／2.5、範圍 ×1／1.2／1.45。傷害＝倍率 × 主角攻擊 ×（1＋屬性攻擊%）。
+   * 火：近戰前方燃燒 5 秒（形狀依武器）／遠程命中爆炸＋短燃燒；雷：近戰落雷 1／2／3 道／遠程連鎖 2～4 隻；
+   * 冰：近戰前方冰原 4 秒（減速 40%、受傷 +15%）／遠程命中點小冰原；風：風刃 2／3／5 道穿透（遠程從命中點分裂）；水：近戰前方湧浪擊退／遠程命中水爆。
+   * 地面效果每種同時最多 3 個，滿了只打一次傷害不留地面（避免特效堆積卡頓）。 */
+  const E6 = (() => {
+    const EL = () => G.YSK && G.YSK.ELFX, on = () => { const L = EL(); return !!(L && L.on && L.KIND && L.T); }, Kp = y => HH() * SC.depth(y);
+    const LV = [1, 1.6, 2.5], SZ = [1, 1.2, 1.45], FLD = [], RN = () => G.RUNE; let cdN = 0;
+    const roll = () => { const r = Math.random(); return r < 0.05 ? 2 : r < 0.3 ? 1 : 0; };
+    const ok = o => o && o.st !== 'dead' && o.hp > 0 && !o.ally && !o.allyU && !o.prop && !o.bb_pass;
+    const boss = o => o.boss || o.bb;
+    function hit(o, m, k) { const E = AG.E; if (E.el) G.DZ.add(E.el / 100 * (G.FOES && G.FOES.elK ? G.FOES.elK(o, { [k]: 1 }) : 1)); G.damageOni(o, m, false, false, { rune: 1, mg: 1 }); }
+    const inC = (o, C) => C.some(c => Math.hypot(o.x - c.x, (o.y - c.y) * 1.6) < c.R);
+    const isR = () => /yumi|teppo/.test(G.WPN && G.WPN.curId ? G.WPN.curId() : '');
+    /* 近戰形狀：d＝前方距離、R＝半徑、dy＝上下（身高倍） */
+    const SH = { katana: [[1.1, 1.0, 0]], nodachi: [[1.3, 1.5, 0]], naginata: [[0.5, 1.05, -0.45], [1.3, 1.1, 0], [0.5, 1.05, 0.45]], yari: [[1.0, 0.65, 0], [2.1, 0.65, 0], [3.2, 0.65, 0]] };
+    function shape(s) { const w = G.WPN.curId(), L = SH[w] || SH.katana, f = H.face || 1, k = Kp(H.y);
+      return L.map(([d, R, dy]) => ({ x: H.x + f * d * s * k, y: H.y + dy * 0.6 * k, R: R * s * k })); }
+    function field(kind, C, life, tk) { const n = FLD.filter(z => z.kind === kind && z.end > G.t).length; if (n >= 3) return false;
+      const z = { kind, C, end: G.t + life }; FLD.push(z); while (FLD.length > 12) FLD.shift();
+      G.VX.custom(() => {}, life + 1, 'o', { step: (q, tt) => { if (tt % 30 === 0) for (const o of G.E) if (ok(o) && inC(o, C)) tk(o); } }); return true; }
+    const vis = (kind, C, life, P) => { const L = EL(); for (const c of C) L.KIND[kind](null, { p: P }, L.PAL[P], c.x, c.y, Kp(c.y), life, c.y, c.R / Kp(c.y) * 0.9); };
+    function burstAt(x, y, R, m, k, fn) { for (const o of G.E) if (ok(o) && Math.hypot(o.x - x, (o.y - y) * 1.6) < R) { hit(o, m, k); fn && fn(o); } }
+    /* ---- 火 ---- */
+    function fire(e, lv, rg) { const m = LV[lv], s = SZ[lv], burn = o => { const r = RN(); if (r && r.burn) r.burn(o); };
+      if (!rg) { const C = shape(s); if (field('fire', C, 300, o => hit(o, 0.2 * m, 'fire'))) vis('field', C, 300, 'fire'); else { for (const o of G.E) if (ok(o) && inC(o, C)) hit(o, 0.8 * m, 'fire'); vis('nova', C.slice(0, 1), 0, 'fire'); } return; }
+      const tp = G.WPN.curId() === 'teppo', k = Kp(e.y), R = (tp ? 1.3 : 0.9) * s * k, L = EL();
+      L.KIND.nova(null, { p: 'fire' }, L.PAL.fire, e.x, e.y, k, 0, e.y, R / k); burstAt(e.x, e.y, R * 1.2, 1.0 * m, 'fire', burn); if (lv) G.SC.shake = Math.max(G.SC.shake || 0, 3 + lv * 2);
+      const C = [{ x: e.x, y: e.y, R: R * 0.9 }]; if (field('fire', C, 120, o => hit(o, 0.2 * m, 'fire'))) vis('field', C, 120, 'fire'); }
+    /* ---- 雷 ---- */
+    function thunder(e, lv, rg) { const m = LV[lv], L = EL(), P = L.PAL.thunder, st = o => { const r = RN(); if (r && r.shock) r.shock(o); if (!boss(o)) o.stun = Math.max(o.stun || 0, 18); };
+      const strike = (o, i, R) => L.T.later(i * 5, () => { if (!ok(o)) return; const k = Kp(o.y); L.KIND.strike(null, {}, P, o.x, o.y, k, 0, o.y, R); hit(o, 0.9 * m, 'thunder'); st(o); });
+      if (!rg) { const n = lv + 1, k0 = Kp(H.y), T = G.E.filter(o => ok(o) && Math.hypot(o.x - H.x, (o.y - H.y) * 1.4) < 4.5 * k0).sort((a, b) => Math.hypot(a.x - H.x, a.y - H.y) - Math.hypot(b.x - H.x, b.y - H.y)).slice(0, n);
+        if (!T.length && e) T.push(e); T.forEach((o, i) => strike(o, i, 0.7 * SZ[lv])); return; }
+      const n = lv + 2, seen = new Set([e]), T = [e]; let c = e;
+      for (let i = 0; i < n; i++) { const k = Kp(c.y); let b = null, bd = 3.5 * k; for (const o of G.E) if (ok(o) && !seen.has(o)) { const d = Math.hypot(o.x - c.x, (o.y - c.y) * 1.4); if (d < bd) { bd = d; b = o; } } if (!b) break; seen.add(b); T.push(b); c = b; }
+      T.forEach((o, i) => strike(o, i, 0.5 * SZ[lv])); }
+    /* ---- 冰 ---- */
+    function ice(e, lv, rg) { const m = LV[lv], s = SZ[lv], tk = o => { o.__iceT = G.t + 35; o.db = o.db || {}; o.db.slow = Math.max(o.db.slow || 0, 40); o.db.slowT = Math.max(o.db.slowT || 0, 35); const r = RN(); if (r && r.frost) r.frost(o); };
+      const C = rg ? [{ x: e.x, y: e.y, R: 0.9 * s * Kp(e.y) }] : shape(s), life = rg ? 150 : 240;
+      for (const o of G.E) if (ok(o) && inC(o, C)) hit(o, 0.6 * m, 'ice');
+      if (field('ice', C, life, tk)) vis('pool', C, life, 'ice'); else vis('pool', C.slice(0, 1), 40, 'ice'); }
+    /* ---- 風 ---- */
+    function wind(e, lv, rg) { const n = [2, 3, 5][lv], m = [1, 1.2, 1.4][lv], f = H.face || 1, x0 = rg ? e.x : H.x + f * 0.3 * Kp(H.y), y0 = rg ? e.y : H.y, L = EL();
+      for (let i = 0; i < n; i++) { const b = { dy: n === 1 ? 0 : (i / (n - 1) - 0.5) * 0.8, t: -i * 2, hit: new Set(rg ? [e] : []) }, sp = 0.26, D = 5;
+        G.VX.custom((o, ctx) => { if (b.t < 0) return; const k = Kp(y0), x = x0 + f * b.t * sp * k, y = y0 + b.dy * k; L.prjAt('fan_blade', b, x, y - 0.55 * k, y, f * sp * k, 0, b.t, Math.round(D / sp) + 2, null); }, Math.round(D / sp) + 2 * n + 2, 'o',
+          { step: () => { b.t++; if (b.t < 0) return; const k = Kp(y0), x = x0 + f * b.t * sp * k, y = y0 + b.dy * k; for (const o of G.E) if (ok(o) && !b.hit.has(o) && Math.abs(o.x - x) < 0.35 * k * (o.ratio || 1) && Math.abs(o.y - y) < 0.4 * k) { b.hit.add(o); hit(o, 0.5 * m, 'wind'); } } }); } }
+    /* ---- 水 ---- */
+    function water(e, lv, rg) { const m = LV[lv], s = SZ[lv], L = EL(), P = L.PAL.water, kb = (o, dir) => { if (!boss(o)) o.kb = dir * HH() * SC.depth(o.y) / 3 / (o.ratio || 1); };
+      if (rg) { const k = Kp(e.y), R = 1.3 * s * k; L.T.part('WA8', e.x, e.y - 0.45 * R, 1.6 * R, { life: 520, col: P[0], mode: 'lighter', a: 0.85, grow: 0.15, fi: 0.05 }); L.T.part('WA8', e.x, e.y - 0.45 * R, 1.2 * R, { life: 420, col: P[1], mode: 'lighter', a: 0.9, fi: 0.05 });
+        L.T.ring(e.x, e.y, k, R / k, P, 420); L.T.pt('water_drop', e.x, e.y, k, 10, { sp: 6, rx: R / k }); burstAt(e.x, e.y, R, 1.0 * m, 'water', o => kb(o, Math.sign(o.x - e.x) || H.face || 1)); return; }
+      const f = H.face || 1, x0 = H.x + f * 0.4 * Kp(H.y), y0 = H.y, D = 3.5 * s, sp = 0.2, N = Math.round(D / sp), hs = new Set(), h = {}, nm = ['e6_wave', 'e6_wave2', 'e6_wave3'][lv];
+      G.VX.custom((o, ctx) => { const k = Kp(y0), t = h.t || 0; L.prjAt(nm, h, x0 + f * t * sp * k, y0 - 0.1 * k, y0, f * sp * k, 0, t, N, null); }, N + 1, 'o',
+        { step: () => { h.t = (h.t || 0) + 1; const k = Kp(y0), x = x0 + f * h.t * sp * k; for (const o of G.E) if (ok(o) && !hs.has(o) && Math.abs(o.x - x) < 0.5 * k * s * (o.ratio || 1) && Math.abs(o.y - y0) < 0.7 * k * s) { hs.add(o); hit(o, 1.0 * m, 'water'); kb(o, f); } } }); }
+    const FN = { fire, thunder, ice, wind, water };
+    /* 判定：每個動作只判一次；技能類第一下必定、重擊必定、普攻 20%（觸發後冷卻 30 格） */
+    function go(e, big, k) { if (!on() || !e) return false; const A = H.act, kind = A && A.kind, rg = isR(); let yes = false;
+      if (A && (kind === 'skill' || kind === 'ult')) { if (!A.__e6) yes = A.__e6 = 1; }
+      else if (A && kind === 'atk') { if (big) { if (!A.__e6) yes = A.__e6 = 1; } else if (!A.__e6 && !A.__e6r && G.t >= cdN) { A.__e6r = 1; if (Math.random() < 0.2) { yes = A.__e6 = 1; cdN = G.t + 30; } } }
+      else if (!A && rg) { if (big || (G.t >= cdN && Math.random() < 0.2)) { yes = true; cdN = G.t + 30; } }
+      else return true;   /* 其他來源（道具、地面傷害）不觸發 */
+      if (!yes) return true; try { FN[k](e, roll(), rg); } catch (x) { console.warn('e6', x); } return true; }
+    G.E6 = { go, FN, force: k => { for (const q of ELK) AG.E['e6_' + q] = q === k ? 1 : 0; } };   /* 測試用 */
+    return { go, on, FLD };
+  })();
+  /* r3.603.0：冰原內的敵人受傷 +15%（在 damageOni 掛鉤裡讀 __iceT） */
   const ELC = { fire: '255,120,60', wind: '120,230,180', thunder: '190,160,255', water: '90,160,240', ice: '170,225,255' };
   function elBurst(e0, k) { const x = e0.x, y = e0.y, R0 = HH() * SC.depth(y) * 1.6, RN = G.RUNE;
     try { G.VX.spark({ x, y, z: HH() * 0.4, n: 14, spd: 6, col: ELC[k] }); G.VX.s2('fx_dust', { x, y, k: 1.1, sy: 0.6, life: 20, a: 0.6 }); } catch (x2) {}
@@ -225,7 +292,7 @@
     if (!e || e.st === 'dead' || (opt && opt.mg)) return dm0.apply(this, arguments);
     if (opt && opt.party) { const v = opt.party.id && PE[opt.party.id]; if (v) G.DZ.add(v / 100); return dm0.apply(this, arguments); }
     const E = AG.E; if (E.el) G.DZ.add(E.el / 100 * (G.FOES ? G.FOES.elK(e, AG.cnt) : 1)); if (E.kik && kikS && G.t < kikT) G.DZ.add(E.kik * kikS / 100); if (E.dk && G.t < dkT) G.DZ.add(E.dk / 100);
-    if (E.vuln) G.DZ.vuln(E.vuln / 100); if (E.frzV && e.stun > 0) G.DZ.vuln(E.frzV / 100);
+    if (E.vuln) G.DZ.vuln(E.vuln / 100); if (e.__iceT > G.t) G.DZ.vuln(0.15); if (E.frzV && e.stun > 0) G.DZ.vuln(E.frzV / 100);
     const s2 = e.st2 || {}, raw = !(opt && (opt.rune || opt.dot)) && !G._bleedTick;
     if (E.rai && s2.sk > 0) G.DZ.add(E.rai / 100); if (E.kit && (s2.bn > 0 || e.bleed > 0)) G.DZ.add(E.kit / 100);   /* r3.512.0：雷鳴／狐火＝對感電／燃燒中的敵人增傷 */
     if (raw) { for (const k of ELK) if (E['wel_' + k]) G.DZ.add(0.10 * (G.FOES && G.FOES.elK ? G.FOES.elK(e, { [k]: 1 }) : 1));   /* 4 顆：武器攻擊帶屬性 */
