@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.614  (2026-12-10)　奇美拉蛇尾修正：掛點名稱錯誤導致蛇尾不畫、打不到；蛇咬補特效
+ * 版本    : r3.615  (2026-12-10)　奇美拉蛇尾判定改框整條蛇尾（原本只框蛇頭、揮刀碰不到）
+ * 舊版    : r3.614  (2026-12-10)　奇美拉蛇尾修正：掛點名稱錯誤導致蛇尾不畫、打不到；蛇咬補特效
  * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -139,8 +139,10 @@
   const pClip = P => CH.CL(P.an), pDone = P => { const c = pClip(P); return !c || c.loop ? false : (G.t - P.t0) * TK >= A.dur(c); };
   /* 部位掛點（本體目前格的 goat_mount／serpent_mount）＋判定框（世界座標） */
   function mountOf(e, key) { const sk = (key === 'serp' ? 'serpent' : key) + '_mount'; return CH.sock(e, sk, e.actor + '_' + (e.an === 'run' ? 'walk' : e.an)) || CH.sock(e, sk, 'cl_idle', 0); }   /* r3.614.0：蛇尾掛點名是 serpent_mount（原本找 serp_mount 找不到 → 蛇尾不畫、也打不到） */
-  function partBox(e, P, key) { const c = pClip(P), M = mountOf(e, key); if (!c || !c.hb || !M) return null; const i = idxAt(c, (G.t - P.t0) * TK, c.loop), b = c.hb[i]; if (!b) return null; const s = CH.sS(e.y) * (c.f[i][8] || 1), xs = [M[0] + e.face * b[0] * s, M[0] + e.face * b[2] * s];
+  function partBox(e, P, key) { const c = pClip(P), M = mountOf(e, key); if (!c || !c.hb || !M) return null; const i = idxAt(c, (G.t - P.t0) * TK, c.loop); let b = c.hb[i]; if (!b) return null;
+    if (key === 'serp') { const f = c.f[i]; b = [Math.min(b[0], -f[4]), Math.min(b[1], -f[5]), Math.max(b[2], f[2] - f[4]), Math.max(b[3], f[3] - f[5])]; }   /* r3.614.0：蛇尾判定原本只框蛇頭（36×27、在背上高處，揮刀碰不到）→ 改框整條蛇尾 */ const s = CH.sS(e.y) * (c.f[i][8] || 1), xs = [M[0] + e.face * b[0] * s, M[0] + e.face * b[2] * s];
     return [Math.min(...xs), M[1] + b[1] * s, Math.max(...xs), M[1] + b[3] * s]; }
+  B._chPB = (e, key) => partBox(e, e.enc.v[key], key);   /* 測試用 */
   function sever(e, key) { const v = e.enc.v, P = v[key]; P.alive = false; P.dying = 1; pset(P, key === 'goat' ? 'g_severed' : 's_severed'); e.actor = bodyPre(v); SC.shake = 8;
     G.UI.banner(key === 'goat' ? '山羊頭斷落' : '蛇尾斷落', !v.goat.alive && !v.serp.alive ? '奇美拉發狂了' : '另一個部位還在'); if (key === 'serp' && v.held) { v.held = 0; G.H._stn = 0; } }
   const chMV = {
