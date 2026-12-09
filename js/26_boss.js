@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
+ * Version : r3.595.0  (2026-12-09)　大招名稱字幕（頭目名＋招名，修羅標示）；頭目血條階段刻度（白＝階段、紅＝修羅以上才有，過了變暗）
+ * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.593.0  (2026-12-09)　頭目武器刀光（B 類約 30 招）：保留原刀光，打中處加新版衝擊（爪／咬紅色、血刃血色、刀槍鋼色）
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
- * 舊版    : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -203,7 +203,7 @@
   const alive = enc => enc.units.filter(e => e.st !== 'dead');
   function phase(enc) { const L = alive(enc); if (L.length >= 3) return 1; if (L.length === 2) return 2; const e = L[0]; return e && enc.diff >= 3 && e.hp < e.hpMax * 0.15 ? 4 : 3; }
   const mvOf = (e, k) => (e.D.mv && e.D.mv[k]) || MV[k];
-  function begin(e, k, extra) { if (e.ally && (B.ALLYBAN[e.enc.id] || []).includes(k)) return; e.mv = Object.assign({ k, t: 0 }, extra || {}); if (B.onBegin) B.onBegin(e, e.mv); BCUR = e.mv._big && !e.ally ? HR : tgtOf(e); e.st = 'atk'; TCUR = e; try { mvOf(e, k).go(e, e.mv); } finally { TCUR = null; } if (B.onBegun) B.onBegun(e, e.mv); }   // r3.94.0：大招固定瞄準主角
+  function begin(e, k, extra) { if (e.ally && (B.ALLYBAN[e.enc.id] || []).includes(k)) return; e.mv = Object.assign({ k, t: 0 }, extra || {}); if (B.onBegin) B.onBegin(e, e.mv); if (!e.ally && (e.mv._big || ULTK.test(k))) B._cap = { e, k, t0: G.t };   /* r3.595.0：大招字幕——接下來 3 格內的橫幅／提示文字當招名 */ BCUR = e.mv._big && !e.ally ? HR : tgtOf(e); e.st = 'atk'; TCUR = e; try { mvOf(e, k).go(e, e.mv); } finally { TCUR = null; } if (B.onBegun) B.onBegun(e, e.mv); }   // r3.94.0：大招固定瞄準主角
   function end(e) { const m = e.mv; if (m && mvOf(e, m.k).stop) mvOf(e, m.k).stop(e, m); e.mv = null; e.dizzy = 0; e.st = 'walk'; play(e, 'idle', true); }
   B.force = function (actor, k) { const e = B.enc && B.enc.units.find(u => u.actor === actor); if (!e || e.st === 'dead') return false;
     if (e.mv) end(e); if (k === 'heal') { const to = B.enc.units.find(u => u !== e && u.st !== 'dead') || e; begin(e, 'heal', { to }); }
@@ -506,7 +506,7 @@
   const loot0 = G.drawLoot; G.drawLoot = function (Z) { if (B.enc && B.enc.D.drawUnder) B.enc.D.drawUnder(B.enc); drawGround(); loot0(Z); };
   const draw0 = G.drawOni; G.drawOni = e => (e.bb ? drawUnit(e) : draw0(e));
   const dfx0 = G.drawFx; G.drawFx = function (Z) { drawProps(); dfx0(Z); drawBfx(); if (B.enc && B.enc.D.drawOver) B.enc.D.drawOver(B.enc); };
-  const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); if (B.enc && !B.enc.done && G.mode === 'play') drawBar(B.enc); };
+  const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); if (B.enc && !B.enc.done && G.mode === 'play') { drawBar(B.enc); drawCap(); } else CAP = null; };
   const enter0 = G.SC.enter.bind(G.SC); G.SC.enter = function (id, at) { for (const a of B.allies.slice()) B.allyEnd(a); B.allies = []; B.enc = null; B.fx = []; B.tg = []; B.zones = []; B.proj = []; B.props = []; return enter0(id, at); };
 
   /* ---------------- 繪製 ---------------- */
@@ -582,11 +582,39 @@
       const uu = A.get(f.u); if (!uu) continue; const x = f.follow ? f.follow.x : f.x, y = f.follow ? f.follow.y : f.y;
       const fr = A.frameAt(f.loop ? Object.assign({}, f.r, { loop: true }) : f.r, f.t * TK); A.draw(uu, fr, x, y, f.s, flip(f.face, f.nat), Math.min(1, (f.life - f.t) / 8) * (f.alpha || 1)); }
   }
+  /* ---------- r3.595.0：大招名稱字幕 ---------- */
+  const ULTK = /^(ult|hyakki|yako|storm|mugen|final|hasso|yakumo|taizan|judge|hourglass|kage|flag|net|dualSlam|raijin|hirasaka|wrath|abyss|ranbu|swarm|daisumo|eclipse|devour|rewind|prophecy|moon|transform)$/;
+  let CAP = null;
+  function capTake(txt, sub) { const c = B._cap; if (!c || !B.enc || G.t - c.t0 > 3 || !txt) return false; B._cap = null; const s = String(txt), i = s.lastIndexOf('　');
+    CAP = { who: i > 0 ? s.slice(0, i) : (c.e.name || B.enc.name || ''), name: (i > 0 ? s.slice(i + 1) : s).replace(/[！!]+$/, ''), sub: sub || '', t: 0, shura: B.enc.diff >= 3 }; return true; }
+  (function hk() { if (!G.UI || !G.UI.banner || !G.UI.toast) return setTimeout(hk, 60); const bn = G.UI.banner.bind(G.UI), ts = G.UI.toast.bind(G.UI);
+    G.UI.banner = function (t, sub) { if (capTake(t, sub)) return; return bn(t, sub); }; G.UI.toast = function (t) { if (capTake(t)) return; return ts.apply(G.UI, arguments); }; })();
+  /* 招式本身沒有跳文字的大招：用這張表補名稱 */
+  const UN = { 'kappa:ult': '河童大相撲', 'kappa:abyss': '淵主之皿', 'kyubi:ult': '殺生石', 'raiju:ult': '萬雷', 'raiju:raijin': '雷神降臨', 'oni:ult': '鬼王怒號', 'oni:hyakki': '百鬼召來', 'orochi:ult': '八岐連咬',
+    'osakabe:ult': '城之命數', 'shuten:ult': '鬼神大醉・業火', 'shuten:ranbu': '鬼神亂舞', 'tsuchigumo:ult': '千絲萬縷', 'tsuchigumo:swarm': '子蜘蛛大群', 'watatsumi:ult': '大海嘯', 'watatsumi:wrath': '海神之怒',
+    'izanami:ult': '千人之詛', 'izanami:hirasaka': '黃泉比良坂', 'omagatsuhi:ult': '天岩戶閉', 'omagatsuhi:eclipse': '日蝕連環', 'ibaraki:ult': '老婦之計', 'kama:storm': '鎌鼬嵐', 'kama:mugen': '鎌鼬嵐', 'doma:yako': '百鬼夜行札' };
+  function drawCap() { const P0 = B._cap; if (P0 && G.t - P0.t0 > 3) { B._cap = null; const nm = B.enc && (UN[B.enc.id + ':' + P0.k] || UN[P0.k]); if (nm) CAP = { who: P0.e.name || B.enc.name || '', name: nm, sub: '', t: 0, shura: B.enc.diff >= 3 }; }
+    const c = CAP; if (!c) return; c.t++; const L = 130, a = c.t < 10 ? c.t / 10 : c.t > L - 20 ? Math.max(0, (L - c.t) / 20) : 1; if (c.t > L) { CAP = null; return; }
+    const fs = G.FS(), cx = G.LW / 2, y = G.SAFE.t + 112 * fs, w = Math.min(G.LW * 0.8, 520), h = 46 * fs, k = 1 + 0.12 * Math.max(0, 1 - c.t / 10);
+    ctx.save(); ctx.globalAlpha = a; const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.addColorStop(0, 'rgba(8,4,4,0)'); g.addColorStop(0.2, 'rgba(8,4,4,.72)'); g.addColorStop(0.8, 'rgba(8,4,4,.72)'); g.addColorStop(1, 'rgba(8,4,4,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - w / 2, y - h / 2, w, h); const lg = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); lg.addColorStop(0, 'rgba(230,190,110,0)'); lg.addColorStop(0.5, 'rgba(230,190,110,.9)'); lg.addColorStop(1, 'rgba(230,190,110,0)');
+    ctx.fillStyle = lg; ctx.fillRect(cx - w / 2, y - h / 2, w, 1.2); ctx.fillRect(cx - w / 2, y + h / 2 - 1.2, w, 1.2);
+    G.txt(c.who + (c.shura ? '　修羅' : ''), cx, y - h * 0.24, 10, c.shura ? '#ff8a7a' : '#cdb98e', 'center');
+    ctx.translate(cx, y + h * 0.14); ctx.scale(k, k); G.txt(c.name, 0, 0, 20, '#fff2d0', 'center'); ctx.restore();
+    if (c.sub) G.txt(c.sub, cx, y + h / 2 + 12 * fs, 10, `rgba(235,225,205,${a.toFixed(2)})`, 'center'); }
+  /* ---------- r3.595.0：血條階段刻度（白＝階段、紅＝修羅以上才有的階段；過了變暗） ---------- */
+  const CH = [0.66, 0.33], PHT = { kappa: CH, kyubi: CH, raiju: CH, oni: CH, orochi: CH, osakabe: CH, shuten: CH, tsuchigumo: CH, watatsumi: CH, izanami: CH, ibaraki: CH, omagatsuhi: [0.7, 0.4],
+    doma: enc => enc.v && enc.v.cor ? [0.25] : [0.75], yoshitsune: [0.5], susanoo: [0.5], seimei: [0.5], ezo: [0.5], ezo_shadow: [0.5], ezo_shadow2: [0.5], gd_hraes: [0.5], gd_sigrun: [0.5], gd_oslin: [0.6, 0.25], gd_fenrir: [0.66, 0.33],
+    gd_jorm: [0.6, 0.25], gd_hel: [0.3], gd_loki: [0.6, 0.25], ts_chiyou: [0.6, 0.3], ts_oni: [0.3], vp_dracula: [0.6, 0.3], ol_minotaur: [0.5], ol_medusa: [0.75, 0.5], ol_sphinx: [0.5], ol_zeus: [0.7, 0.45] };
+  const SHT = /^(kappa|kyubi|raiju|oni|orochi|osakabe|shuten|tsuchigumo|watatsumi|izanami|ibaraki|omagatsuhi|doma|h_)/;
+  function ticks(enc) { let T = PHT[enc.id] || (/^h_/.test(enc.id) ? CH : /^(mb_|fumu_)/.test(enc.id) ? [/^fumu_/.test(enc.id) ? 0.55 : 0.5] : null); if (typeof T === 'function') T = T(enc); T = (T || []).map(p => [p, 0]);
+    if (enc.diff >= 3 && SHT.test(enc.id)) T.push([0.15, 1]); return T; }
   function drawBar(enc) {
     const w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2, y = G.SAFE.t + 58 * G.FS(); G.txt(enc.name, G.LW / 2, y - 10 * G.FS(), 13, '#f3d98a', 'center');   // r3.146.0：移到上方中央（任務列下方），不擋右下按鈕
-    const n = enc.units.length, gap = 6, sw = (w - gap * (n - 1)) / n;
+    const n = enc.units.length, gap = 6, sw = (w - gap * (n - 1)) / n, TK2 = ticks(enc);
     enc.units.forEach((e, i) => { const sx = x + i * (sw + gap); ctx.fillStyle = 'rgba(10,6,6,.8)'; ctx.fillRect(sx - 1, y - 1, sw + 2, 8);
       ctx.fillStyle = e.st === 'dead' ? '#555' : G.C.red; ctx.fillRect(sx, y, sw * G.hpR(e), 6);   /* r3.265.0：比例夾在 0～1，血條不超框 */
+      if (e.st !== 'dead') for (const [p, sh] of TK2) { const past = G.hpR(e) < p, tx = sx + sw * p; ctx.fillStyle = sh ? (past ? 'rgba(160,60,50,.6)' : '#ff6a50') : (past ? 'rgba(200,190,170,.35)' : 'rgba(255,245,220,.95)'); ctx.fillRect(tx - 1, y - 3, 2, 12); }
       if (n > 1 || e.name !== enc.name || e.broken) G.txt(e.name + (e.broken ? '（破鎌）' : ''), sx + sw / 2, y + 8 + 9 * G.FS(), 10, e.st === 'dead' ? '#888' : '#eadfc8', 'center'); });
     if (enc.stock < 3) G.txt('藥 ×' + enc.stock, x + w + 26, y + 3, 10, '#c9e7a8', 'center');
   }
