@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
+ * Version : r3.593.0  (2026-12-09)　頭目武器刀光（B 類約 30 招）：保留原刀光，打中處加新版衝擊（爪／咬紅色、血刃血色、刀槍鋼色）
+ * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
  * 舊版    : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
  * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
- * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -322,7 +322,7 @@
    * 種類：breath 噴吐／pillar 火柱／field 燃燒地帶／blast 爆炸／strike 落雷／ring 震波環／crack 地裂／impact 塵爆／splash 水花／spout 水柱、風柱、間歇泉／wave 浪／pool 毒池／ice 冰刺／gust 風壓 */
   const FP = { fire: ['#ff5a18', '#fff0c8', '#3a2418'], grudge: ['#b04bff', '#f3dcff', '#24143a'], fox: ['#35b4ff', '#e4f8ff', '#14303e'], thunder: ['#8fb8ff', '#f0f6ff', '#141c3a'], thunderV: ['#9a68ff', '#f6eeff', '#262040'],
     earth: ['#c49a5a', '#f0d9ad', '#2e2010'], water: ['#3f9be0', '#e2f5ff', '#1b384a'], sake: ['#c8a0e0', '#fff0ff', '#2a1a3a'], blood: ['#ff2f3c', '#ffd8d8', '#3a0c10'], poison: ['#62d23c', '#ecffcc', '#22361a'],
-    ice: ['#8fd8ff', '#ffffff', '#2a4454'], wind: ['#a8e6c4', '#ffffff', '#36463c'], sand: ['#d8b070', '#fff0d0', '#3a2a14'], holy: ['#ffd468', '#fffbe6', '#46381a'], roar: ['#d8c8a8', '#fff4e0', '#2a2218'], ward: ['#7fd0ff', '#eefaff', '#14303e'] };
+    ice: ['#8fd8ff', '#ffffff', '#2a4454'], claw: ['#ff6a4a', '#fff1e6', '#2a0e0a'], steel: ['#c9d3e4', '#ffffff', '#1a1a22'], wind: ['#a8e6c4', '#ffffff', '#36463c'], sand: ['#d8b070', '#fff0d0', '#3a2a14'], holy: ['#ffd468', '#fffbe6', '#46381a'], roar: ['#d8c8a8', '#fff4e0', '#2a2218'], ward: ['#7fd0ff', '#eefaff', '#14303e'] };
   const FXN = [
     /* 火焰 */ [/(^|_)fire_breath$|^io_fx_oni_fire$/, 'breath', n => /oni_fire/.test(n) ? 'grudge' : 'fire'],
     [/hellfire_(ball|burst)$|(^|_)ember_burst$|ember_release$/, 'blast', 'fire'], [/^fx_fire_pillar$/, 'pillar', 'fire'], [/^omagatsuhi_fire$/, 'pillar', 'fire'],
@@ -336,7 +336,10 @@
     /* 毒 */ [/^tsuchigumo_venom$|^shuten_poison$|^fx_miasma$|venom_splash$/, 'pool', 'poison'],
     /* 冰 */ [/^fx_ice_spike$|crystal_ground$/, 'ice', 'ice'],
     /* 風 */ [/^fx_wing_gale$|_fx_gale_wave$/, 'spout', 'wind'], [/^fx_sandstorm$/, 'spout', 'sand'], [/^fx_wing_gust$/, 'gust', 'blood'], [/^kama_storm_cuts$/, 'spout', 'wind'], [/^fx_wind_gather$/, 'spout', 'wind'],
-    /* 咆哮、震波環 */ [/roar_wave$|^omagatsuhi_roar$|howl_ring$|^fx_roar_ring$|^oniking_roar_wave$/, 'ring', n => /howl/.test(n) ? 'ice' : 'roar'], [/lament_ring$/, 'ring', 'ice'], [/ward_wave$/, 'ring', 'ward'] ];
+    /* 咆哮、震波環 */ [/roar_wave$|^omagatsuhi_roar$|howl_ring$|^fx_roar_ring$|^oniking_roar_wave$/, 'ring', n => /howl/.test(n) ? 'ice' : 'roar'], [/lament_ring$/, 'ring', 'ice'], [/ward_wave$/, 'ring', 'ward'],
+    /* r3.593.0：B 類武器刀光——舊圖保留，打擊點加新版衝擊（爪／咬＝爪色、血刃＝血色、其餘＝鋼色） */
+    [/blood_arc$|blood_blade/, 'arc', 'blood'], [/claw|bite_(snap|trace)|chase_bite|whip_arc|tail_(arc|slash)|leg_swish/, 'arc', 'claw'], [/sleeve$|spear_trail$|disaster_sweep$/, 'arc', 'steel'],
+    [/(_|^)(arc|slash|streak|streaks|wake|cleave|cleave_fx|swing|swish|thrust|spear_thrust|sword_hit|iai_slash|sheath_flash|cuts)$|sweep_arc|downslash/, 'arc', 'steel'] ];
   const FMIN = { pillar: 1.0, blast: 0.8, crack: 0.9, impact: 0.8, splash: 0.8, ring: 1.0, pool: 0.8, field: 0.7, ice: 0.7, strike: 0.8, spout: 0.8, wave: 0.9, gust: 0.9 };   /* 舊圖有的很小：新版給最小尺寸 */
   const FXNC = {}; const fxCls = n => { if (n in FXNC) return FXNC[n]; for (const [re, k, p] of FXN) if (re.test(n)) return (FXNC[n] = [k, typeof p === 'function' ? p(n) : p]); return (FXNC[n] = null); };
   let lastCrack = []; const crk0 = () => B.crack;
@@ -361,10 +364,13 @@
       case 'pool': K.pool(null, { p: 'poison' }, P, x, y, k, o.life || 150, y, Math.min(1.6, R * 0.8)); break;
       case 'ice': if (!t.ep('IC3')) return false; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; t.inked('IC3', x + Math.cos(a) * R * k * 0.45, y + Math.sin(a) * R * k * 0.18 - k * 0.3, k * 0.9, { life: 520, t: -i * 30, mode: 'lighter' }, P, 1); } t.pt('ice_snow', x, y, k, 6, { sp: 3 }); break;
       case 'gust': if (!t.ep('WI4')) return false; K.stamp(E, { im: ['WI4'], w: 2.4, fx: 0.6 }, P, x, y, k, 40, y, R / 1.2); break;
+      case 'arc': { if (!t.ep('IM1')) return false; if (B._arcT && G.t - B._arcT < 4) return false; B._arcT = G.t;   /* 同一刀多張圖只加一次 */
+        const nearH = Math.hypot(G.H.x - x, (G.H.y - y) * 1.4) < R * k * 1.1, px = nearH ? G.H.x : x + f * R * k * 0.35, py = nearH ? G.H.y - k * 0.55 : y, rr = Math.min(1.3, Math.max(0.6, R * 0.5));   /* 主角在刀光範圍內＝衝擊打在主角身上 */
+        t.later(5, () => { stp('IM1', px, py, k * rr * 2.0, P, { life: 280, a: 1 }); stp('IM7', px, py + k * 0.1, k * rr * 1.5, P, { life: 320, a: 0.6 }); t.pt(pk === 'claw' || pk === 'blood' ? 'fire_ember' : 'thunder_spark', px, py, k, 7, { sp: 7 }); }); return false; }   /* 回 false＝舊刀光照畫 */
       default: return false; }
     return true; };
   /* 預先載入常用零件 */
-  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
+  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
   B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; lastCrack = lastCrack.filter(q => G.t - q[2] < 30); lastCrack.push([x, y, G.t]); const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };
