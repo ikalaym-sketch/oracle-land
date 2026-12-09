@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 37_boss_izanami.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻冷手抓、近身、爆發黃泉包圍；八雷神改新版雷電
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.205.0  (2026-11-28)　r3.205.0：修正伊邪那美身體動畫每格的左右對位（不再抖）
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第十一章頭目「伊邪那美」（第十一章頭目地圖 W_R11_05），P3 原圖（白衣女神，面向右）。
  *           ‧ 場上三棵桃樹：必殺時桃樹發光，站進桃光就不受千人之詛。身邊常駐三團鬼火。
@@ -25,7 +25,7 @@
   const near = (x, y, r) => Math.hypot(H.x - x, (H.y - y) * 1.6) < r;
   const looking = e => H.face === (sgn(e.x - H.x) || H.face);             // 主角正面向女神
   const inPeach = v => v.peaches.some(p => near(p.lx, p.ly, p.r));
-  const bolt = (e, x, y) => { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.on && EL.KIND && EL.T && EL.T.ep('P1_1') && EL.KIND.strike(null, {}, EL.PAL.thunder, x, y, HH() * G.SC.depth(y), 0, y, 0.7) !== false) return null; return fx(e, N + '_thunder', x, y - HH() * 1.1, { s: HH() * 2.4 / 256 }); };   /* r3.581.0：新版雷電零件 */
+  const bolt = (e, x, y) => { if (B.fxNew && B.fxNew('fx_sky_bolt', x, y, HH() * G.SC.depth(y) * 1.6, 1)) { if (B.impactFx) B.impactFx(x, y, 0.8, ['#9a68ff', '#f0e6ff', '#1a1030']); return null; }   /* r3.618.0：八雷神改走新版落雷（原本 P1_1 沒預載，第一輪全空） */ const EL = G.YSK && G.YSK.ELFX; if (EL && EL.on && EL.KIND && EL.T && EL.T.ep('P1_1') && EL.KIND.strike(null, {}, EL.PAL.thunder, x, y, HH() * G.SC.depth(y), 0, y, 0.7) !== false) return null; return fx(e, N + '_thunder', x, y - HH() * 1.1, { s: HH() * 2.4 / 256 }); };   /* r3.581.0：新版雷電零件 */
   const MV = {
     /* 八雷神：預兆 0.8s（8 個落點圈，往主角方向排）→ 每 0.12s 落一道雷；整招最多中一次 */
     thunder: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'thunder'); const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.p = [];
@@ -57,7 +57,8 @@
     /* 必殺・千人之詛（三階）：桃樹發光 → 3.5s 後詛咒全場（不在桃光＝重擊＋詛咒減速 4s）→ 回氣破綻 2.5s */
     ult: { go(e, m) { play(e, 'ultimate'); G.UI.banner('必殺・千人之詛', '站進桃光！'); e.enc.v.light = S(3.5); },
       step(e, m) { const v = e.enc.v;
-        if (m.t === S(3.5)) { fx(e, N + '_curse', H.x, H.y - HH() * 0.6, { s: HH() * 2.4 / 256 }); if (!inPeach(v)) { if (hit(e, 2.2)) { v.cursed = S(4); G.UI.toast('被詛咒了——行動變慢'); } } else G.UI.toast('桃光擋下了詛咒'); v.light = 0; play(e, 'recover'); e.open = S(2.5); }
+        if (m.t < S(3.5) && m.t % 20 === 0 && B.inkFx) { B.inkFx('DV1', e.x, e.y - HH() * 0.9, HH() * (1.2 + m.t / S(3.5) * 1.6), ['#9a68ff', '#f0e6ff', '#1a1030'], { life: 520, spin: 0.03 }); B.streamFx(H.x, H.y - HH() * 0.6, e.x, e.y - HH() * 0.9, ['#9a68ff', '#f0e6ff', '#1a1030'], 0.5); }   /* r3.618.0：詛咒聚氣（越來越大）＋怨念從主角被吸 */
+        if (m.t === S(3.5)) { fx(e, N + '_curse', H.x, H.y - HH() * 0.6, { s: HH() * 2.4 / 256 }); if (B.inkFx) { B.inkFx('P2_5', H.x, H.y - HH() * 1.2, HH() * 1.4, ['#9a68ff', '#f0e6ff', '#1a1030'], { life: 700, rise: 20 }); B.inkFx('DV4', H.x, H.y - HH() * 0.5, HH() * 2.4, ['#9a68ff', '#f0e6ff', '#1a1030'], { life: 420 }); B.coneFx(e.x, e.y - HH() * 0.8, sgn(H.x - e.x) || 1, HH() * 1.4, ['#9a68ff', '#f0e6ff', '#1a1030'], 0.8); }   /* 詛咒落下 */ if (!inPeach(v)) { if (hit(e, 2.2)) { v.cursed = S(4); G.UI.toast('被詛咒了——行動變慢'); } } else G.UI.toast('桃光擋下了詛咒'); v.light = 0; play(e, 'recover'); e.open = S(2.5); }
         return m.t > S(3.7); },
       stop(e) { e.enc.v.light = 0; } },
     /* 無間・黃泉比良坂・三段回眸（四階） */
@@ -80,7 +81,7 @@
     const e = R(enc), v = enc.v; if (!e || e.st === 'dead') return;
     v.t++; if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; if (v.light > 0) v.light--; if (v.wPause > 0) v.wPause--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
     if (v.wOut > 0) v.wOut--;
-    for (const s of v.shots) { s.t++; if (s.t < 0) continue; const dx = H.x - s.x, dy = H.y - HH() * 0.5 - s.y, d = Math.hypot(dx, dy) || 1; s.x += dx / d * 2.6; s.y += dy / d * 2.0;
+    for (const s of v.shots) { s.t++; if (s.t < 0) continue; if (s.t % 6 === 0 && B.inkFx) B.inkFx('P2_1', s.x, s.y, HH() * 0.6, ['#9a68ff', '#f0e6ff', '#1a1030'], { life: 260, rise: 14, a: 0.9 });   /* r3.618.0：鬼火（紫焰） */ const dx = H.x - s.x, dy = H.y - HH() * 0.5 - s.y, d = Math.hypot(dx, dy) || 1; s.x += dx / d * 2.6; s.y += dy / d * 2.0;
       if (d < HH() * 0.45) { s.t = s.life; hit(e, 0.8); } }
     v.shots = v.shots.filter(s => s.t < s.life);
     let slow = v.cursed > 0 ? 0.6 : 1; if (v.cursed > 0) v.cursed--;

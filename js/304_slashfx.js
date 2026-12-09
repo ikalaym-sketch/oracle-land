@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
+ * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.570.0  (2026-12-09)　開放 addIm／hasIm：敵人特效零件（a/p/ep）由 205 載入後登記進來共用繪製
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -204,7 +204,7 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       { const VP = G.VX && G.VX.P; if (VP) for (const p of VP) if (p.sxr && !p.dead && Math.random() < 0.6) rTrail(p); }
       for (const T of TMR) T.t -= dms; for (const T of TMR.filter(T => T.t <= 0)) T.fn(); TMR = TMR.filter(T => T.t > 0); if (PSTOP) { G.hitstop = Math.max(G.hitstop || 0, PSTOP); PSTOP = 0; }
       inkStep(dms); for (const o of SL) if (o.kbH && !o.kbH.done) { const e = o.kbH.e; if (e && e.kb && Math.abs(e.kb) > Math.abs(o.kbH.kb)) o.kbH.kb = e.kb; if (e) e.kb = 0; }   /* 薙刀收尾：擊退壓到第二刀才放 */
-      PT = PT.filter(p => p.t < p.life); for (const o of IMP) { o.t += dms; if (o.at) { const q = o.at(); if (q) { o.x = q[0]; o.y = q[1]; } } } IMP = IMP.filter(o => o.t < o.life); }   /* r3.609.0：o.at 跟隨（白丸結界跟著主角） */
+      PT = PT.filter(p => p.t < p.life); for (const o of IMP) { o.t += dms; if (o.at) { const q = o.at(); if (q) { o.x = q[0]; o.y = q[1]; } else if (o.t < o.life - 80) o.t = o.life - 80; }   /* r3.618.0：跟隨對象消失＝快速淡出 */ } IMP = IMP.filter(o => o.t < o.life); }   /* r3.609.0：o.at 跟隨（白丸結界跟著主角） */
     /* 刀光沿途：刀勢甩飛＋刀光帶內碎屑＋刀尖掃地噴濺＋冰寒霧／火黑煙 */
     function slashEmit(o) { const d = o.d, S = o.S, E = EFX[o.el], U = S.u; if (!E || o.t < 0) return; const { q, h } = slHead(o, o.t), sg = Math.sign(d.a1 - d.a0);
       ngEmit(o, q, h, sg, U); elEmit(o, q, h, sg, U); inkFling(o, q, h, sg);

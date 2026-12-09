@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 35_boss_tsuchigumo.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻前腳刺、近身、爆發蛛網包圍
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.10.0  (2026-11-13)
@@ -37,7 +38,7 @@
     /* 吐絲縛身：預兆 0.7s（直線 5 身）→ 蛛絲射出，中招＝傷害＋定身 1.2s → 收招 0.5s */
     spit: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); m.L = front(e, HH() * 5); lane(m.L.x0, m.L.y0, m.L.x1, m.L.y1, HH() * 0.9, S(0.7), '235,235,220'); },
       step(e, m) { const v = e.enc.v;
-        if (m.t === S(0.7)) { v.silks.push(Object.assign({ t: 0, life: 22 }, m.L)); if (inLane(m.L.x0, m.L.y0, m.L.x1, m.L.y1, HH() * 0.5) && hit(e, 0.8)) bind(v, S(1.2)); }
+        if (m.t === S(0.7)) { v.silks.push(Object.assign({ t: 0, life: 22 }, m.L)); if (B.inkFx) { const L = m.L; B.inkFx('BD3', (L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2 - HH() * 0.5, Math.hypot(L.x1 - L.x0, L.y1 - L.y0) * 1.1, ['#e8e4d8', '#ffffff', '#2a2620'], { rot: Math.atan2(L.y1 - L.y0, L.x1 - L.x0), life: 520, sy: 0.6, sx0: 0.2, sx1: 1.05 }); }   /* r3.618.0：噴出蛛絲 */ if (inLane(m.L.x0, m.L.y0, m.L.x1, m.L.y1, HH() * 0.5) && hit(e, 0.8)) bind(v, S(1.2)); }
         return m.t > S(1.2); } },
     /* 窟頂落下：爬上窟頂（0.8s，消失、無敵）→ 影子追主角 1.6s → 鎖定 0.6s（落點圈）→ 落下判定 → 落地破綻 1.2s */
     drop: { go(e, m) { play(e, 'climb'); m.ph = 0; },
@@ -47,14 +48,14 @@
           if (k < S(1.6)) { const dx = H.x - s.x, dy = H.y - s.y, d = Math.hypot(dx, dy); if (d > 3) { s.x += dx / d * Math.min(d, 4.2); s.y += dy / d * Math.min(d, 4.2) * 0.8; } }
           else if (!s.lock) { s.lock = 1; const p = SC.snap(s.x, s.y, 'walk', 160) || [e.x, e.y]; s.x = p[0]; s.y = p[1]; circle(s.x, s.y, HH() * 1.7, S(0.6), '200,80,60'); }
           if (k >= S(1.6) + S(0.6)) { m.ph = 2; e.x = s.x; e.y = s.y; e.hide = 0; e.nobar = 0; v.shadow = null; e.face = sgn(H.x - e.x) || 1; play(e, 'drop');
-            fx(e, N + '_impact', e.x, e.y, { s: HH() * 3 / 256 }); SC.shake = 8; if (near(e.x, e.y, HH() * 1.7)) hit(e, 1.4); e.open = S(1.2); m.t0 = m.t; }
+            fx(e, N + '_impact', e.x, e.y, { s: HH() * 3 / 256 }); if (B.stompFx) B.stompFx(e.x, e.y, 2.0); SC.shake = 8;   /* r3.618.0：落地地裂 */ if (near(e.x, e.y, HH() * 1.7)) hit(e, 1.4); e.open = S(1.2); m.t0 = m.t; }
           return false; }
         return m.ph === 2 && m.t - m.t0 > S(1.3); },
       stop(e) { e.hide = 0; e.nobar = 0; e.enc.v.shadow = null; } },
     /* 蛛網投擲：預兆 0.9s（落點圈）→ 網球落地：留蛛網 8s，落點中招＝傷害＋定身 0.8s */
-    net: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); m.x = H.x; m.y = H.y; circle(m.x, m.y, HH() * 1.1, S(0.9), '235,235,220'); e.enc.v.balls.push({ sx: e.x + e.face * HH() * 0.6, sy: e.y, tx: m.x, ty: m.y, t: 0, life: S(0.9) }); },
+    net: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); m.x = H.x; m.y = H.y; circle(m.x, m.y, HH() * 1.1, S(0.9), '235,235,220'); e.enc.v.balls.push({ sx: e.x + e.face * HH() * 0.6, sy: e.y, tx: m.x, ty: m.y, t: 0, life: S(0.9) }); if (B.T5 && B.T5() && B.T5().ep('BD1')) { const T = B.T5(), g0 = G.t, N0 = S(0.9), sx = e.x + e.face * HH() * 0.6, sy = e.y, at = () => { const q = Math.min(1, (G.t - g0) / N0); return [sx + (m.x - sx) * q, sy + (m.y - sy) * q - HH() * (0.6 + 2.2 * q * (1 - q))]; }; T.part('BD1', sx, sy, HH() * 0.9, { life: N0 * 16.7, mode: 'source-over', col: '#f4f0e8', a: 1, at, spin: 0.04 }); } },   /* r3.618.0：網球拋出 */
       step(e, m) { const v = e.enc.v;
-        if (m.t === S(0.9)) { fx(e, N + '_web', m.x, m.y, { s: HH() * 2.2 / 256 }); addWeb(v, m.x, m.y, S(8)); if (near(m.x, m.y, HH() * 1.1) && hit(e, 0.6)) bind(v, S(0.8)); }
+        if (m.t === S(0.9)) { fx(e, N + '_web', m.x, m.y, { s: HH() * 2.2 / 256 }); if (B.inkFx) B.inkFx('BD2', m.x, m.y - HH() * 0.1, HH() * 2.4, ['#e8e4d8', '#ffffff', '#2a2620'], { sy: 0.45, life: 8000, fi: 0.02, fp: 6, a: 0.9 });   /* r3.618.0：地上蛛網（留 8 秒） */ addWeb(v, m.x, m.y, S(8)); if (near(m.x, m.y, HH() * 1.1) && hit(e, 0.6)) bind(v, S(0.8)); }
         return m.t > S(1.4); } },
     /* 產卵（二階）：0.5s 時放下 3 顆卵（場上已有 3 顆就不放），9s 後孵化 */
     lay: { go(e, m) { play(e, 'lay'); },
@@ -64,7 +65,7 @@
         m.end = dashEnd(e.x, e.y, m.dx, m.dy * 0.7, Math.max(0, Math.min(d - HH() * e.size * 0.8, HH() * 2.6))); lane(e.x, e.y, m.end[0], m.end[1], HH() * 1.0, S(0.5), '170,90,200'); },
       step(e, m) { if (m.t === S(0.5) - S(0.26)) play(e, 'bite');
         if (m.t > S(0.5) && m.t <= S(0.8)) { const q = (m.t - S(0.5)) / S(0.3); e.x += (m.end[0] - e.x) * Math.min(1, q * 1.5); e.y += (m.end[1] - e.y) * Math.min(1, q * 1.5); }
-        if (m.t === S(0.8)) { const hx = e.x + e.face * HH() * e.size * 0.7; fx(e, N + '_venom', hx, e.y - HH() * 0.3, { s: HH() * 1.6 / 256 }); if (near(hx, e.y, HH() * 0.9) && hit(e, 1.2)) { e.enc.v.venom = S(4); G.UI.toast('中毒了！'); } }
+        if (m.t === S(0.8)) { const hx = e.x + e.face * HH() * e.size * 0.7; fx(e, N + '_venom', hx, e.y - HH() * 0.3, { s: HH() * 1.6 / 256 }); if (B.biteFx) { B.biteFx(hx, e.y - HH() * 0.6, HH() * 1.4, e.face, ['#9a5ac8', '#f0dcff', '#1e0e2a']); B.fxNew('tsuchigumo_venom', hx, e.y, HH() * SC.depth(e.y) * 1.6, 1); }   /* r3.618.0：毒牙咬＋毒池 */ if (near(hx, e.y, HH() * 0.9) && hit(e, 1.2)) { e.enc.v.venom = S(4); G.UI.toast('中毒了！'); } }
         return m.t > S(1.4); } },
     /* 必殺・千絲萬縷（三階）：吹熄燭台只留 1 座 → 蛛絲由本體往外罩滿全場 4.5s → 結繭（全場傷害＋定身 1.5s）；
        期間點燃剩下的燭台＝燒斷蛛絲、破綻 4s＋受 6% 傷害 */
@@ -76,7 +77,8 @@
       step(e, m) { const v = e.enc.v;
         if (m.t === S(0.8)) play(e, 'spit');
         if (!v.ult) { if (!m.burnt) { m.burnt = 1; m.t0 = m.t; } return m.t - m.t0 > S(1.0); }
-        if (m.t >= S(4.5)) { const u = v.ult; v.ult = null; fx(e, N + '_cocoon', H.x, H.y, { s: HH() * 1.8 / 256 }); if (hit(e, 2.0)) bind(v, S(1.5), 1); u.c.hint = 0; m.t0 = m.t; m.burnt = 1; return false; }
+        if (v.ult && m.t % 8 === 0 && B.inkFx) { const a = Math.random() * 6.283, r = HH() * (2 + m.t / S(4.5) * 5); B.inkFx('BD3', e.x + Math.cos(a) * r / 2, e.y + Math.sin(a) * r * 0.25 - HH() * 0.5, r, ['#e8e4d8', '#ffffff', '#2a2620'], { rot: Math.atan2(Math.sin(a) * 0.5, Math.cos(a)), life: 1600, sy: 0.6, sx0: 0.1, sx1: 1, a: 0.85 }); if (m.t % 32 === 0) B.inkFx('BD2', e.x + Math.cos(a) * r * 0.8, e.y + Math.sin(a) * r * 0.3, HH() * 2.2, ['#e8e4d8', '#ffffff', '#2a2620'], { sy: 0.45, life: 2600, a: 0.8 }); }   /* r3.618.0：蛛絲往外罩滿 */
+        if (m.t >= S(4.5)) { const u = v.ult; v.ult = null; fx(e, N + '_cocoon', H.x, H.y, { s: HH() * 1.8 / 256 }); if (B.inkFx) { B.inkFx('BD1', H.x, H.y - HH() * 0.6, HH() * 1.6, ['#e8e4d8', '#ffffff', '#2a2620'], { life: 1500, grow: -0.2 }); B.inkFx('BD2', H.x, H.y - HH() * 0.5, HH() * 2.0, ['#e8e4d8', '#ffffff', '#2a2620'], { life: 1200 }); }   /* 結繭 */ if (hit(e, 2.0)) bind(v, S(1.5), 1); u.c.hint = 0; m.t0 = m.t; m.burnt = 1; return false; }
         return false; },
       stop(e) { const v = e.enc.v; if (v.ult) { v.ult.c.hint = 0; v.ult = null; } } },
     /* 無間・子蜘蛛大群・護卵（四階）：分三批放卵（每 1.2s 一顆，7s 孵化）→ 護卵 8s（只用刺擊）；卵在孵化前全清＝失衡 4s */

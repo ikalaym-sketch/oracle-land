@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
+ * 版本    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
- * 舊版    : r3.443.0  (2026-12-05)　競技場挑戰改由神殿的雅典娜對話選擇（拿掉挑戰者之門字牌）
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -225,8 +225,10 @@
         for (const [x, y] of m.M) { circle(x, y, kk(e) * 1.1, m.T, '255,230,120'); ZS.fxP('fx_mark_cloud', x, y - kk(e) * 2.6, { k: 1.0 }); } },
       step(e, m) { if (m.t === m.T) { SC.shake = 8; for (const [x, y] of m.M) { ZS.fxP('fx_sky_bolt', x, y, { k: 1.2 }); if (inCircle(x, y, kk(e) * 1.1)) hit(e, 1.3); } } return m.t >= m.L; } },
     stomp: { go(e, m) { play(e, 'thunder_stomp'); m.T = evT(ZS, 'zs_thunder_stomp', 0); m.L = ZS.dur('zs_thunder_stomp'); circle(e.x, e.y, kk(e) * 2.6, m.T, '255,230,120'); },
-      step(e, m) { if (m.t === m.T) { ZS.fxP('fx_thunder_ring', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 8; if (inCircle(e.x, e.y, kk(e) * 2.6)) { hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 2.0); } } return m.t >= m.L; } },
-    storm: { go(e, m) { play(e, 'storm_call'); m.T = evT(ZS, 'zs_storm_call', 0); m.L = ZS.dur('zs_storm_call'); }, step(e, m) { if (m.t === m.T) { stormOn(1); SC.shake = 10; G.UI.banner('雷雲籠罩了競技場', '落雷變多了'); } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.stompFx && B.stompFx(e.x, e.y, 2.6, ['#ffd468', '#fffbe6', '#46381a'])) { B.inkFx('P1_3', e.x, e.y - kk(e) * 0.3, kk(e) * 2.4, ['#ffd468', '#fffbe6', '#46381a'], { life: 420, sy: 0.7 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; B.T5().pt('thunder_spark', e.x + Math.cos(a) * kk(e) * 1.8, e.y + Math.sin(a) * kk(e) * 0.6, kk(e), 4, { sp: 6 }); } } else ZS.fxP('fx_thunder_ring', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 8;   /* r3.618.0：雷霆踏地＝地裂＋落地電爆＋電火花 */ if (inCircle(e.x, e.y, kk(e) * 2.6)) { hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 2.0); } } return m.t >= m.L; } },
+    storm: { go(e, m) { play(e, 'storm_call'); m.T = evT(ZS, 'zs_storm_call', 0); m.L = ZS.dur('zs_storm_call'); }, step(e, m) { if (m.t < m.T && m.t % 6 === 0 && B.inkFx) B.inkFx('P1_9', e.x, e.y - kk(e) * 1.2, kk(e) * (1 + m.t / m.T * 1.5), ['#ffd468', '#fffbe6', '#46381a'], { life: 300 });   /* r3.618.0：聚雷 */
+      if (m.t === m.T && B.fxNew) { for (const d of [-2.2, 0, 2.2]) B.fxNew('fx_sky_bolt', e.x + d * kk(e), e.y + (d ? 20 : 0), kk(e) * 2, 1); B.roarFx(e, ['#ffd468', '#fffbe6', '#46381a'], e.face); }   /* 召雷：三道天雷＋雷鳴 */
+      if (m.t === m.T) { stormOn(1); SC.shake = 10; G.UI.banner('雷雲籠罩了競技場', '落雷變多了'); } return m.t >= m.L; } },
     /* 金鷹：變身 → 盤旋 → 俯衝 ×3 → 還原 */
     eagle: { go(e, m) { play(e, 'eagle_form'); m.ph = 'form'; m.L = ZS.dur('zs_eagle_form'); m.n = 0; },
       step(e, m) { const k = kk(e), v = e.enc.v;
@@ -240,7 +242,8 @@
       stop(e) { e.ea = null; e.enc.v.lift = 0; } },
     intro: { go(e, m) { play(e, 'entrance'); m.T = evT(ZS, 'zs_entrance', 0); m.L = ZS.dur('zs_entrance'); }, step(e, m) { if (m.t === m.T) { ZS.fxP('fx_sky_bolt', e.x, e.y, { k: 1.5 }); SC.shake = 14; } return m.t >= m.L; } },
     die: { go(e, m) { e.ea = null; e.enc.v.lift = 0; stormOn(0); yieldMove(ZS, 'laugh').go(e, m); }, step(e, m) { return yieldMove(ZS, 'laugh').step(e, m); } } };
-  function zsBolt(e, a, z) { const p = ZS.sock(e, 'release') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 1.2]; e.enc.v.prj.push({ e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(a) * 9, vy: Math.sin(a) * 9 * 0.6, t: 0, life: 80, m: 1.0, hitFx: 'fx_bolt_hit' }); }
+  function zsBolt(e, a, z) { const p = ZS.sock(e, 'release') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 1.2]; const q = { e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(a) * 9, vy: Math.sin(a) * 9 * 0.6, t: 0, life: 80, m: 1.0, hitFx: 'fx_bolt_hit' }; e.enc.v.prj.push(q);
+    if (B.T5 && B.T5() && B.T5().ep('SL6')) { const T = B.T5(), at = () => q.dead ? null : [q.x - q.vx * 2, q.y - q.z], r = Math.atan2(q.vy, q.vx), k = kk(e); T.part('SL6', q.x, q.y - q.z, k * 2.2, { rot: r, life: 1300, mode: 'lighter', col: '#ffd468', a: 1, at, sy: 0.6, fi: 0.02, fp: 6 }); T.part('SL6', q.x, q.y - q.z, k * 1.6, { rot: r, life: 1300, mode: 'lighter', col: '#ffffff', a: 0.8, at, sy: 0.35, fi: 0.02, fp: 6 }); } }   /* r3.618.0：雷霆槍拖出金色電光 */
   B.reg('ol_zeus', base(ZS, '宙斯', '眾神之父', 'b_ol_zeus', { kit: { melee: { an: 'thunder_stomp', off: 0.6, r: 1.7, n: 1, part: 'TH1', w: 2.4, P: ['#8fb8ff', '#f0f6ff', '#141c3a'], m: 0.9, at0: 0.45, kb: 1.3 }, burst: { name: '宙斯　雷霆連擲！', seq: ['bolt', 'triple', 'bolt'] } }, hpK: 30, atkK: 2.2, actors: [{ id: 'zs', name: '宙斯', size: 1.6, moves: [] }], mv: zsMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; ZS.fxStep(); prjStep(v, ZS.fxP); if (endChk(enc, e, 'die')) return;
       if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.4); return; }

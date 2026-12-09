@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
+ * 版本    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.615  (2026-12-10)　奇美拉蛇尾判定改框整條蛇尾（原本只框蛇頭、揮刀碰不到）
  * 舊版    : r3.614  (2026-12-10)　奇美拉蛇尾修正：掛點名稱錯誤導致蛇尾不畫、打不到；蛇咬補特效
  * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
- * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -39,7 +39,7 @@
     return { U, CL, K, sS, tAt, dur, sock, fxs, fxP, fxStep, fxDraw, drawBody }; }
   const toward = e => { e.face = sgn(H.x - e.x) || e.face; };
   const kk = e => HH() * SC.depth(e.y);
-  const prjStep = (v, fxP) => { for (const p of v.prj) { p.t++; p.x += p.vx; p.y += p.vy; if (!p.dead && inCircle(p.x, p.y, HH() * 0.4)) { p.dead = 1; hit(p.e, p.m); if (p.hitFx) fxP(p.hitFx, p.x, p.y); } if (p.t > p.life || !SC.walkable(p.x, p.y)) p.dead = 1; } v.prj = v.prj.filter(p => !p.dead); };
+  const prjStep = (v, fxP) => { for (const p of v.prj) { p.t++; p.x += p.vx; p.y += p.vy; if (!p.dead && inCircle(p.x, p.y, HH() * 0.4)) { p.dead = 1; hit(p.e, p.m); if (p.hitFx) fxP(p.hitFx, p.x, p.y); if (p.onHit && B.inkFx) { B.inkFx('P3_4', p.x, p.y - HH() * 0.5, HH() * 1.0, ['#62d23c', '#ecffcc', '#22361a'], { life: 380 }); B.impactFx(p.x, p.y, 0.6, ['#62d23c', '#ecffcc', '#22361a']); } } if (p.t > p.life || !SC.walkable(p.x, p.y)) p.dead = 1; } v.prj = v.prj.filter(p => !p.dead); };
   /* 死亡：播完 death 停在指定格（不交給框架的 down） */
   function dieMove(name, hold) { return { go(e, m) { play(e, 'death'); m.L = name.dur(e.actor + '_death'); },
     step(e, m) { if (m.t >= m.L) { e.enc.v.dead = 1; e.mv = null; e.hp = 0; e.st = 'dead'; e.t = 0; e.at = 1e9; e.aloop = false; } return false; } }; }
@@ -97,7 +97,10 @@
 
   /* ============================ 美杜莎 ============================ */
   const MD = kit('b_ol_medusa');
-  const mdArrow = (e, p, ang, o) => e.enc.v.prj.push(Object.assign({ e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(ang) * 7.5, vy: Math.sin(ang) * 7.5 * 0.6, t: 0, life: 90, m: 0.8, rot: ang }, o || {}));
+  const mdArrow = (e, p, ang, o) => { const q = Object.assign({ e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(ang) * 7.5, vy: Math.sin(ang) * 7.5 * 0.6, t: 0, life: 90, m: 0.8, rot: ang }, o || {}); e.enc.v.prj.push(q);
+    if (B.T5 && B.T5() && B.T5().ep('PR5') && B.T5().ep('SL6')) { const T = B.T5(), at = () => q.dead ? null : [q.x, q.y - q.z], r = Math.atan2(q.vy, q.vx), k = kk(e);   /* r3.618.0：毒箭（箭身＋綠色拖光），命中濺毒 */
+      T.part('SL6', q.x, q.y - q.z, k * 1.6, { rot: r, life: 1500, mode: 'lighter', col: '#7bd860', a: 0.85, at, sy: 0.5, fi: 0.02, fp: 6 }); T.part('PR5', q.x, q.y - q.z, k * 0.9, { rot: r, life: 1500, mode: 'source-over', col: '#d8e8c8', a: 1, at, fi: 0.02, fp: 6 }); }
+    q.onHit = 1; return q; };
   const mdMV = {
     bow: { go(e, m) { toward(e); play(e, 'bow_shot'); m.T = MD.tAt('md_bow_shot', 5); m.L = MD.dur('md_bow_shot'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); lane(e.x, e.y, e.x + Math.cos(m.a) * kk(e) * 7, e.y + Math.sin(m.a) * kk(e) * 7 * 0.6, kk(e) * 0.35, m.T, '120,200,90'); },
       step(e, m) { if (m.t === m.T) { const p = MD.sock(e, 'bow', 'md_bow_shot', 5) || [e.x, e.y - kk(e)]; mdArrow(e, p, m.a, { m: 0.9 }); } return m.t >= m.L; } },
@@ -109,7 +112,7 @@
           const facing = Math.sign(e.x - G.H.x) === Math.sign(G.H.face || 1), hid = G.OL && G.OL.hidden(e.x, e.y, G.H.x, G.H.y);
           if (!m.done && facing && !hid && Math.hypot(G.H.x - e.x, G.H.y - e.y) < kk(e) * 9) { m.done = 1; G.H._stn = Math.max(G.H._stn || 0, 90); MD.fxP('fx_petrify', G.H.x, G.H.y); hit(e, 0.9); G.UI.toast('被石化了！'); } }
         if (m.t >= m.L) { begin(e, 'sorrow'); return false; } return false; } },
-    sorrow: { go(e, m) { play(e, 'sorrow'); m.L = MD.dur('md_sorrow'); e.vuln = 1; }, step(e, m) { return m.t >= m.L; }, stop(e) { e.vuln = 0; } },
+    sorrow: { go(e, m) { play(e, 'sorrow'); m.L = MD.dur('md_sorrow'); e.vuln = 1; }, step(e, m) { if (m.t % 18 === 0 && B.inkFx) B.inkFx('SP7', e.x + (Math.random() - 0.5) * kk(e) * 0.6, e.y - kk(e) * 0.9, kk(e) * 1.4, ['#6aa078', '#e0f0e4', '#101c14'], { life: 900, rise: 40, a: 0.8 }); return m.t >= m.L; },   /* r3.618.0：悲嘆——青灰哀煙升起（破綻期） */ stop(e) { e.vuln = 0; } },
     summon: { go(e, m) { play(e, 'summon_statues'); m.T = MD.tAt('md_summon_statues', 7); m.L = MD.dur('md_summon_statues'); },
       step(e, m) { if (m.t === m.T) { const n = G.E.filter(o => o.olSum && o.st !== 'dead' && o.hp > 0).length; const L = (G.OL && G.OL.L() && G.OL.L().O02 && G.OL.L().O02.covers) || []; let c = 0;
           for (const cv of L) { if (n + c >= 3 || c >= 2) break; const p = SC.snap(cv.pos[0] + 30, cv.pos[1] + 20, 'walk', 120); if (!p) continue; const o = G.spawnOni(p[0], p[1], 10, e.lv, 'ol_stone_warrior'); if (o) { o.olSum = 1; c++; } } } return m.t >= m.L; } },

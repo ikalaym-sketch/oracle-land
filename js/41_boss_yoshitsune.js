@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 41_boss_yoshitsune.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -43,20 +44,20 @@
         m.end = dashEnd(e.x, e.y, m.dx, m.dy * 0.7, HH() * 3.4); m.L = [e.x, e.y, e.x + m.dx * HH() * 4, e.y + m.dy * HH() * 4 * 0.7]; lane(...m.L, HH() * 0.9, S(0.6)); },
       step(e, m) { if (m.t === S(0.6) - S(0.28)) play(e, 'iai');
         if (m.t > S(0.6) && m.t <= S(0.75)) { const q = (m.t - S(0.6)) / S(0.15); e.x = m.x0 + (m.end[0] - m.x0) * q; e.y = m.y0 + (m.end[1] - m.y0) * q; }
-        if (m.t === S(0.7)) { fx(e, F('iai_slash'), (m.x0 + e.x) / 2, e.y - HH() * 0.6, { s: HH() * 3 / 256 }); if (inLane(...m.L, HH() * 0.55)) hit(e, 1.3); }
+        if (m.t === S(0.7)) { fx(e, F('iai_slash'), (m.x0 + e.x) / 2, e.y - HH() * 0.6, { s: HH() * 3 / 256 }); if (B.inkFx) { const L = Math.hypot(m.end[0] - m.x0, m.end[1] - m.y0) + HH(); B.inkFx('SL6', (m.x0 + m.end[0]) / 2, (m.y0 + m.end[1]) / 2 - HH() * 0.6, L * 1.1, ['#e8c060', '#fff6d8', '#2a2008'], { rot: Math.atan2((m.end[1] - m.y0), m.end[0] - m.x0), life: 420, sy: 0.5, sx0: 0.3, sx1: 1.1 }); B.inkFx('SL3', H.x, H.y - HH() * 0.6, HH() * 1.2, ['#e8c060', '#fff6d8', '#2a2008'], { life: 360 }); B.impactFx(m.x0, m.y0, 0.8, ['#e8c060', '#fff6d8', '#2a2008']); }   /* r3.618.0：居合一閃（直線刀光＋交叉斬痕） */ if (inLane(...m.L, HH() * 0.55)) hit(e, 1.3); }
         return m.t > S(1.3); } },
     combo: { go(e, m) { toward(e); play(e, 'idle', true); m.i = 0; m.t0 = 0; arc(e, m); },
       step(e, m) { const k = m.t - m.t0; if (k === S(0.45) - S(0.25)) play(e, 'diagonal_combo');
-        if (k === S(0.45)) { fx(e, F('combo_streaks'), m.cx, e.y - HH() * 0.6, { s: HH() * 2.2 / 256 }); if (near(m.cx, e.y, HH() * 1.2)) hit(e, 0.9); }
+        if (k === S(0.45)) { fx(e, F('combo_streaks'), m.cx, e.y - HH() * 0.6, { s: HH() * 2.2 / 256 }); if (B.slashFx) B.slashFx(m.cx, e.y - HH() * 0.7, HH() * 1.6, m.i % 2 ? -e.face : e.face, ['#e8c060', '#fff6d8', '#2a2008'], 'SL1', m.i % 2 ? 0.55 : -0.55);   /* r3.618.0：斜斬（一來一回） */ if (near(m.cx, e.y, HH() * 1.2)) hit(e, 0.9); }
         if (k === S(0.45) + S(0.2) && ++m.i < 2) { m.t0 = m.t; arc(e, m); return false; }
         return m.i >= 2 && k > S(0.45) + S(0.5); } },
     leap: { go(e, m) { toward(e); play(e, 'low_leap'); m.x0 = e.x; m.y0 = e.y; const p = SC.snap(H.x, H.y, 'walk', 120) || [H.x, H.y]; m.tx = p[0] - sgn(H.x - e.x) * HH() * 0.3; m.ty = p[1]; circle(m.tx, m.ty, HH() * 1.2, S(0.7)); },
       step(e, m) { if (m.t <= S(0.7)) { const q = m.t / S(0.7); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; e.lift = Math.sin(q * Math.PI) * HH() * 0.9; }
-        if (m.t === S(0.7)) { e.lift = 0; fx(e, F('leap_trail'), e.x, e.y - HH() * 0.4, { s: HH() * 2.4 / 256 }); fx(e, F('step_dust'), e.x, e.y, { s: HH() * 1.6 / 256 }); if (near(e.x, e.y, HH() * 1.2)) hit(e, 1.2); play(e, 'recover'); }
+        if (m.t === S(0.7)) { e.lift = 0; fx(e, F('leap_trail'), e.x, e.y - HH() * 0.4, { s: HH() * 2.4 / 256 }); fx(e, F('step_dust'), e.x, e.y, { s: HH() * 1.6 / 256 }); if (B.slashFx) { B.slashFx(e.x + e.face * HH() * 0.3, e.y - HH() * 0.7, HH() * 1.8, e.face, ['#e8c060', '#fff6d8', '#2a2008'], 'SL7', 0); B.stompFx(e.x, e.y, 1.2); }   /* r3.618.0：躍下劈落＋地裂 */ if (near(e.x, e.y, HH() * 1.2)) hit(e, 1.2); play(e, 'recover'); }
         return m.t > S(1.3); },
       stop(e) { e.lift = 0; } },
     sheath: { go(e, m) { play(e, 'reverse_sheath'); circle(e.x, e.y, HH() * 1.7, S(0.6)); },
-      step(e, m) { if (m.t === S(0.6)) { fx(e, F('sheath_flash'), e.x, e.y - HH() * 0.6, { s: HH() * 3 / 256 }); if (near(e.x, e.y, HH() * 1.7) && hit(e, 1.1)) knock(e, HH() * 0.8); } return m.t > S(1.1); } },
+      step(e, m) { if (m.t === S(0.6)) { fx(e, F('sheath_flash'), e.x, e.y - HH() * 0.6, { s: HH() * 3 / 256 }); if (B.inkFx) { B.inkFx('SL4', e.x, e.y - HH() * 0.4, HH() * 3.4, ['#e8c060', '#fff6d8', '#2a2008'], { sy: 0.5, life: 420, grow: 0.15 }); B.inkFx('SL9', e.x + e.face * HH() * 0.4, e.y - HH() * 0.8, HH() * 1.2, ['#e8c060', '#fff6d8', '#2a2008'], { life: 300 }); B.impactFx(e.x, e.y, 1.3, ['#e8c060', '#fff6d8', '#2a2008']); }   /* r3.618.0：逆手納刀——一圈刀環 */ if (near(e.x, e.y, HH() * 1.7) && hit(e, 1.1)) knock(e, HH() * 0.8); } return m.t > S(1.1); } },
     back: { go(e, m) { play(e, 'backstep'); const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.2, e.y, 'walk', 120) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; fx(e, F('step_dust'), e.x, e.y, { s: HH() * 1.4 / 256 }); },
       step(e, m) { if (m.t <= S(0.35)) { const q = m.t / S(0.35); e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } return m.t > S(0.65); } },
     /* 二階進場：卸盔 → 召喚四天王（一次）→ 祈禱 */
