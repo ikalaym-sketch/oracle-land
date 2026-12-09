@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 27_boss_kappa.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻張手推擠、甲殼滑行近身、爆發連射水砲
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -33,7 +34,7 @@
     if (m.t < t0) { e.at = Math.min(e.at, 130); if (opt && opt.chase) { walkTo(e, H.x - e.face * HH() * 1.5, H.y, 1.4 * spd(e)); e.face = sgn(H.x - e.x); m.pz.x0 = e.x; m.pz.y0 = m.pz.y1 = e.y; m.pz.x1 = e.x + e.face * HH() * 1.9; } return 0; }
     if (m.t === t0) e.at = 280;
     if (m.t === t0 + 6) { const rx = (H.x - e.x) * e.face, inR = rx > -10 && rx < HH() * 2.0 && Math.abs(H.y - e.y) < 30;
-      fx(e, N + '_push_impact', e.x + e.face * HH() * 1.3, e.y - HH() * 0.5, { s: sc(e) * 1.2 });
+      fx(e, N + '_push_impact', e.x + e.face * HH() * 1.3, e.y - HH() * 0.5, { s: sc(e) * 1.2 }); if (B.coneFx) { B.coneFx(e.x + e.face * HH() * 0.9, e.y - HH() * 0.6, e.face, HH() * 1.1, ['#3f9be0', '#e2f5ff', '#1b384a'], 0.8); B.impactFx(e.x + e.face * HH() * 1.4, e.y, 1.0, ['#9a8a5a', '#efe2c0', '#2a2010']); }   /* r3.620.0：張手推擠——掌風＋塵 */
       if (!inR) return 3;
       if (opt && opt.parry && (H.inv > 0 || (H.guard && sgn(e.x - H.x) === H.face))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - HH() * 0.55, H.face, 1.6); G.hitstop = 5; SC.shake = 5; return 2; }
       if (hit(e, (opt && opt.m) || 1.3)) { knock(e, HH() * 0.9); return 1; } return 3; }
@@ -63,7 +64,7 @@
       step(e, m) { const T = S(0.9);
         if (m.t < T) return false;
         if (m.t === T) play(e, 'roll', true);
-        if (!m.done) { const ok = !walkTo(e, m.ex, m.ey, m.sp) && Math.hypot(m.ex - e.x, m.ey - e.y) > m.sp; if (Math.abs(m.dx) > 0.1) e.face = sgn(m.dx);
+        if (!m.done) { const ok = !walkTo(e, m.ex, m.ey, m.sp) && Math.hypot(m.ex - e.x, m.ey - e.y) > m.sp; if (Math.abs(m.dx) > 0.1) e.face = sgn(m.dx); if ((m.t & 3) === 0 && B.impactFx) { B.impactFx(e.x - m.dx * HH() * 0.8, e.y, 0.9, ['#9a8a5a', '#efe2c0', '#2a2010']); if (B.inkFx) B.inkFx('P3_4', e.x - m.dx * HH() * 0.5, e.y - HH() * 0.2, HH() * 0.9, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 360, sy: 0.6 }); }   /* r3.620.0：甲殼翻滾——一路揚塵濺水 */
           if (!m.hit && inCircle(e.x, e.y, HH() * 0.85)) { m.hit = hit(e, 1.5); if (m.hit) knock(e, HH() * 0.6); }
           if (!ok) { m.done = m.t; splash(e, e.x + e.face * 20, e.y, 1.2); SC.shake = 5; play(e, 'idle', true); } return false; }
         return m.t > m.done + S(0.4); } },
@@ -125,7 +126,7 @@
     if (v.water) { v.water.t++; if (v.water.t > v.water.life) v.water = null; }
     const wl = waterLevel(v); if (wl > 0.5 && H.y < v.midY && v.px !== undefined && !H.act) { H.x = v.px + (H.x - v.px) * 0.6; H.y = v.py + (H.y - v.py) * 0.6; }
     v.px = H.x; v.py = H.y;
-    for (const j of v.jets) j.t++; v.jets = v.jets.filter(j => j.t < j.life);
+    for (const j of v.jets) { if (j.t % 4 === 0 && B.inkFx) { B.inkFx('P3_6', j.x + j.face * j.L * 0.5, j.gy - HH() * 0.5, j.L * 0.9, ['#3f9be0', '#e2f5ff', '#1b384a'], { f: j.face, life: 260, sy: 0.6, a: 0.8 }); B.inkFx('P3_4', j.x + j.face * j.L, j.gy - HH() * 0.3, HH() * 1.2, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 300 }); } j.t++; }   /* r3.620.0：水砲（水色水流＋盡頭水花，不再像冰） */ v.jets = v.jets.filter(j => j.t < j.life);
     for (const c of v.cols) c.t++; v.cols = v.cols.filter(c => c.t < c.life);
     if (v.aura) v.aura.t++;
     if (v.ring) v.ring.t++;

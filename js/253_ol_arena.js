@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * 版本    : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
+ * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
- * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -43,17 +43,18 @@
   const nlMV = {
     claw: { go(e, m) { play(e, 'walk', true); }, cut(e, m) { toward(e); play(e, 'claw_combo'); m.c = 1; m.t0 = m.t; m.H = [evT(NL, 'nl_claw_combo', 0), evT(NL, 'nl_claw_combo', 1)]; m.L = NL.dur('nl_claw_combo'); m.cx = e.x + e.face * kk(e) * 2.0; circle(m.cx, e.y, kk(e) * 1.4, m.H[0], '230,60,40'); },
       step(e, m) { const k = kk(e); if (!m.c) { if ((Math.abs(H.x - e.x) < k * 2.6 && Math.abs(H.y - e.y) < 40) || m.t > S(1.3) || walkTo(e, H.x - sgn(H.x - e.x) * k * 2.2, H.y, 2.6)) nlMV.claw.cut(e, m); return false; }
-        const q = m.t - m.t0; if (m.H.includes(q) && inCircle(m.cx, e.y, k * 1.4)) hit(e, 1.1); return q >= m.L; } },
+        const q = m.t - m.t0; if (m.H.includes(q) && B.clawFx) B.clawFx(m.cx, e.y - k * 0.6, k * 1.7, m.H.indexOf(q) ? -e.face : e.face, ['#d89a38', '#fff0c0', '#3a2810'], m.H.indexOf(q) ? 'CL8' : 'CL2');   /* r3.620.0：獅爪兩連 */
+        if (m.H.includes(q) && inCircle(m.cx, e.y, k * 1.4)) hit(e, 1.1); return q >= m.L; } },
     pounce: { go(e, m) { toward(e); play(e, 'leap_pounce'); const c = NL.CL('nl_leap_pounce'), a = c.airborne || [3, 8]; m.J0 = NL.tAt('nl_leap_pounce', a[0]); m.T = evT(NL, 'nl_leap_pounce', 0); m.L = NL.dur('nl_leap_pounce'); m.x0 = e.x; m.y0 = e.y;
         const p = SC.snap(H.x - e.face * kk(e) * 0.6, H.y, 'walk', 160) || [H.x, H.y]; m.tx = p[0]; m.ty = p[1]; m.hx = H.x; m.hy = H.y; circle(m.hx, m.hy, kk(e) * 1.5, m.T, '230,60,40'); },
       step(e, m) { if (m.t > m.J0 && m.t <= m.T) { const q = (m.t - m.J0) / (m.T - m.J0); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; }
-        if (m.t === m.T) { NL.fxP('fx_pounce_impact', e.x, e.y, { under: 1, k: 1.2 }); SC.shake = 9; if (inCircle(m.hx, m.hy, kk(e) * 1.5)) hit(e, 1.4); } return m.t >= m.L; } },
+        if (m.t === m.T) { NL.fxP('fx_pounce_impact', e.x, e.y, { under: 1, k: 1.2 }); if (B.stompFx) { B.stompFx(e.x + e.face * kk(e) * 0.8, e.y, 1.5, ['#d89a38', '#fff0c0', '#3a2810']); B.clawFx(m.hx, m.hy - kk(e) * 0.5, kk(e) * 1.6, e.face, ['#d89a38', '#fff0c0', '#3a2810'], 'CL8'); } SC.shake = 9; if (inCircle(m.hx, m.hy, kk(e) * 1.5)) hit(e, 1.4); } return m.t >= m.L; } },
     roar: { go(e, m) { toward(e); play(e, 'roar'); m.T = evT(NL, 'nl_roar', 0); m.L = NL.dur('nl_roar'); circle(e.x, e.y, kk(e) * 3.2, m.T, '240,200,120'); },
       step(e, m) { if (m.t === m.T) { const p = NL.sock(e, 'mouth') || [e.x + e.face * kk(e) * 2, e.y - kk(e) * 1.4]; NL.fxP('fx_roar_wave', p[0], p[1], { face: e.face, k: 1.3 }); SC.shake = 7;
           if (inCircle(e.x, e.y, kk(e) * 3.2)) { hit(e, 0.7); if (G.knockHero) G.knockHero(e.x, e.y, 2.4); } } return m.t >= m.L; } },
-    brk: { go(e, m) { play(e, 'armor_break'); const c = NL.CL('nl_armor_break'), lr = c.loop_range || [4, 8]; m.a0 = msTo(c, lr[0]); m.a1 = msTo(c, lr[1] + 1); m.L = S(6); e.enc.v.broken = 1; G.UI.toast('金皮失去光澤了——全力進攻！'); SC.shake = 6; },
+    brk: { go(e, m) { play(e, 'armor_break'); const c = NL.CL('nl_armor_break'), lr = c.loop_range || [4, 8]; m.a0 = msTo(c, lr[0]); m.a1 = msTo(c, lr[1] + 1); m.L = S(6); e.enc.v.broken = 1; G.UI.toast('金皮失去光澤了——全力進攻！'); SC.shake = 6; if (B.inkFx) { B.inkFx('IM6', e.x, e.y - kk(e) * 1.0, kk(e) * 2.6, ['#d89a38', '#fff0c0', '#3a2810'], { life: 700, grow: 0.3 }); B.inkFx('DV4', e.x, e.y - kk(e) * 1.0, kk(e) * 2.4, ['#d89a38', '#fff0c0', '#3a2810'], { life: 420 }); } },   /* r3.620.0：金皮碎裂（碎片噴散） */
       step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(NL.CL('nl_armor_break')) - m.a1) / TK); } if (m.t >= m.E) { begin(e, 'rst'); } return false; } },
-    rst: { go(e, m) { play(e, 'armor_restore'); m.L = NL.dur('nl_armor_restore'); e.enc.v.broken = 0; e.enc.v.poise = 0; }, step(e, m) { return m.t >= m.L; } },
+    rst: { go(e, m) { play(e, 'armor_restore'); m.L = NL.dur('nl_armor_restore'); e.enc.v.broken = 0; e.enc.v.poise = 0; if (B.inkFx) { B.inkFx('DV7', e.x, e.y - kk(e) * 1.0, kk(e) * 2.4, ['#d89a38', '#fff0c0', '#3a2810'], { life: 1000, rise: 40 }); B.inkFx('MA1', e.x, e.y - kk(e) * 1.0, kk(e) * 3.0, ['#d89a38', '#fff0c0', '#3a2810'], { life: 900, a: 0.6 }); } },   /* r3.620.0：金皮重新覆上（金光） */ step(e, m) { return m.t >= m.L; } },
     intro: intro(NL, 'entrance'), die: dieMove(NL) };
   B.reg('ol_nemean_lion', base(NL, '涅墨亞獅子', '刀槍不入的金獅', 'b_ol_nemean_lion', { kit: { melee: { an: 'claw_combo', off: 1.3, r: 1.8, n: 2, part: 'SL2', w: 2.6, P: ['#e8c050', '#fff4c8', '#3a2a08'], m: 0.9 }, close: { an: 'walk', at: 0.3, max: 4.4, v: 28, jump: 1, stop: 1.4 }, burst: { name: '涅墨亞獅子　金獅連爪！', seq: ['claw', 'pounce', 'claw'] } }, hpK: 22, atkK: 2.0, actors: [{ id: 'nl', name: '涅墨亞獅子', size: 2.0, moves: [] }], mv: nlMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; NL.fxStep(); if (endChk(enc, e, 'die')) return;

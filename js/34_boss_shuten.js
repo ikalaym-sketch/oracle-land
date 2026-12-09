@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 34_boss_shuten.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻金棒單擊、醉步近身、爆發節奏型；砸地加新版地裂
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -57,11 +58,11 @@
         return true; } },
     /* 酒霧（二階）：吸氣 0.8s（扇形）→ 噴酒霧 3s：霧中移動亂飄＋每 0.5s 傷害 */
     mist: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'mist'); m.ang = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); e.enc.v.fans.push({ x: e.x, y: e.y, ang: m.ang, r: HH() * 3.2, half: 0.5, t: 0, life: S(0.8) }); },
-      step(e, m) { if (m.t === S(0.8)) for (let i = 1; i <= 3; i++) e.enc.v.mists.push({ x: e.x + Math.cos(m.ang) * HH() * i, y: e.y + Math.sin(m.ang) * HH() * i / 1.6, r: HH() * 0.9, t: 0, life: S(3) });
+      step(e, m) { if (m.t === S(0.8)) for (let i = 1; i <= 3; i++) { const x = e.x + Math.cos(m.ang) * HH() * i, y = e.y + Math.sin(m.ang) * HH() * i / 1.6; e.enc.v.mists.push({ x, y, r: HH() * 0.9, t: 0, life: S(3) }); if (B.inkFx) { B.inkFx('P3_9', x, y - HH() * 0.5, HH() * 1.4, ['#7a3a98', '#c8a0d8', '#1a0a24'], { life: 3000, grow: 0.3, a: 0.4, mode: 'source-over', fi: 0.05, fp: 2 }); B.fxNew('shuten_poison', x, y, HH() * 1.4, 1); } }   /* r3.620.0：毒酒霧（紫色酒霧＋地面毒池） */
         return m.t > S(1.3); } },
     /* 四天王召喚（二階，兩波）：怒吼 → 叫出 2 隻鬼（同時最多 2） */
     summon: { go(e, m) { play(e, 'roar'); },
-      step(e, m) { if (m.t === S(0.5)) { const v = e.enc.v; v.minions = v.minions.filter(k => k.st !== 'dead'); v.waves++; fx(e, N + '_wave', e.x, e.y, { s: HH() * 3 / 90 });
+      step(e, m) { if (m.t === S(0.5)) { const v = e.enc.v; v.minions = v.minions.filter(k => k.st !== 'dead'); v.waves++; if (!(B.roarFx && B.roarFx(e, ['#d8402a', '#ffc0a0', '#3a0c08'], e.face))) fx(e, N + '_wave', e.x, e.y, { s: HH() * 3 / 90 });   /* r3.620.0：召喚怒吼 */
           for (let i = 0; i < 2 - v.minions.length; i++) { const p = SC.snap(e.x + (i ? 1 : -1) * HH() * 1.8, e.y + (i ? 30 : -30), 'open', 200) || [e.x, e.y]; const k = G.spawnOni(p[0], p[1], 20, Math.max(1, e.lv - 3), ['kurooni', 'shirooni', 'kioni', 'midorioni'][(v.waves * 2 + i) % 4]); if (k) v.minions.push(k); } }
         return m.t > S(1.2); } },
     /* 必殺・鬼神大醉・業火（三階）：大口灌酒 1.0s（持毒酒就會中毒中止）→ 怒吼 → 三道業火扇（各預兆 0.8s，轉向追人）→ 收招 1.0s */
@@ -75,9 +76,9 @@
     ranbu: { go(e, m) { m.n = 0; m.leg = null; G.UI.banner('鬼神亂舞', '把他引到酒灘上讓他滑倒'); },
       step(e, m) { if (!m.leg) { if (m.n >= 4) return m.t > (m.endT || 0) + S(0.8); const tx = H.x + sgn(H.x - e.x) * HH() * 2.5, ty = H.y; m.leg = { tx, ty, t: 0 }; play(e, 'drunk', true); lane(e.x, e.y, tx, ty, HH() * 0.9, S(0.6)); return false; }
         const L = m.leg; L.t++; if (L.t < S(0.6)) return false;
-        const arrived = walkTo(e, L.tx, L.ty, 5.2); if (near(e.x, e.y, HH() * 0.9) && !L.hit) { L.hit = 1; if (hit(e, 1.3)) knock(e, HH() * 0.6); }
+        const arrived = walkTo(e, L.tx, L.ty, 5.2); if ((L.t & 3) === 0 && B.impactFx) B.impactFx(e.x, e.y, 0.8, ['#d8402a', '#ffc0a0', '#3a0c08']); if (near(e.x, e.y, HH() * 0.9) && !L.hit) { L.hit = 1; if (B.slashFx) B.slashFx(H.x, H.y - HH() * 0.7, HH() * 1.8, e.face, ['#d8402a', '#ffc0a0', '#3a0c08'], 'SL7'); if (hit(e, 1.3)) knock(e, HH() * 0.6); }   /* r3.620.0：亂舞衝撞＋棍擊 */
         if (slip(e)) return true;
-        if (arrived || L.t > S(2.4)) { fx(e, N + '_wave', e.x, e.y, { s: HH() * 3 / 90 }); SC.shake = 6; if (near(e.x, e.y, HH() * 1.8)) hit(e, 1.0); m.leg = null; m.n++; m.endT = m.t; play(e, 'roar'); }
+        if (arrived || L.t > S(2.4)) { if (!(B.stompFx && B.stompFx(e.x, e.y, 1.6, ['#d8402a', '#ffc0a0', '#3a0c08']))) fx(e, N + '_wave', e.x, e.y, { s: HH() * 3 / 90 });   /* r3.620.0：亂舞每步踏地 */ SC.shake = 6; if (near(e.x, e.y, HH() * 1.8)) hit(e, 1.0); m.leg = null; m.n++; m.endT = m.t; play(e, 'roar'); }
         return false; } }
   };
   function fanHit(x, y, ang, r, half) { const dx = H.x - x, dy = (H.y - y) * 1.6, d = Math.hypot(dx, dy); if (d > r) return false; let a = Math.atan2(dy, dx) - ang; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < half; }
