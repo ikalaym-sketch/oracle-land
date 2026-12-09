@@ -1,15 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：三日月染成金色；與一印記放大
  * 舊版    : r3.199.0  (2026-11-28)　r3.199.0：蜻蛉切（水平長槍）、三日月、稻富、赤糸、與一改播手繪素材
- * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：名物演出改播手繪素材（鬼切、雷切、岩融、雪女、村正／酒吞／鬼丸、天狗、河童、九尾）
- * 舊版    : r3.196.0  (2026-11-28)　r3.196.0：15 件名物各自的演出（鬼切鬼面、雷切電弧、蜻蛉細槍光、三日月金新月、岩融地裂、扇靶、稻富連爆、村正妖氣、赤糸紅絲、天狗黑羽、河童水滴、雪女雪花、九尾狐火、酒吞酒氣、鬼丸吸魂）
- * 舊版    : r3.96.0  (2026-11-26)　r3.96.0：名物掉落等級吃目前難度（原本讀不到難度）
- * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：名物增傷改增傷區相加；村正改攻擊% 相加；觸發改每次出手 1 次＋內部冷卻
- * 舊版    : r3.61.0  (2026-11-24)
  * 變更    : r3.61.0 新增。名物（獨特裝備）15 件：
  *           ・神話底材＋固定名稱＋固定 5 條強化詞條（數值為同等級神話的 1.6 倍）＋2 條 Lv3 靈紋＋專屬特效。
  *           ・隨等級與難度變強：掉落等級＝主角等級＋難度加成（困難 +5、修羅 +12、無間 +20）；詞條與特效強度都跟著物品等級成長（特效 ×(1＋等級/100)）。
@@ -50,7 +46,7 @@
   function boost(it) { if (!it || !it.uq || it.mb2) return; it.mb2 = 1; it.aff = (it.aff || []).map(a => [a[0], Math.round(a[1] * upA(a[0]) * 10) / 10]); it.bv = up(1.2, 1.4); it.rk = up(1.2, 1.4); }
   (function mig(n) { n = n || 0; const d = G.SAVE && G.SAVE.data && G.SAVE.data.rpg; if (!d || !d.bag) { if (n < 600) setTimeout(() => mig(n + 1), 500); return; } let c = 0; for (const it of d.bag) if (it && it.uq && !it.mb2) { boost(it); c++; } for (const s in d.eq || {}) { const it = d.eq[s]; if (it && it.uq && !it.mb2) { boost(it); c++; } } if (c) { G.SAVE.markDirty(); try { R.recalc(); } catch (e) {} } setTimeout(() => mig(0), 3000); })();
   function make(id, lv) { const U = UQ[id]; if (!U) return null; lv = Math.max(1, Math.round(lv || R.d().lv)); const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = SLOTI[U[1]] * 16 + tier * 2 + 1, A = AFFB();
-    const aff = U[3].map(k => [k, Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.6 * upA(k) * 10) / 10]);   /* r3.509.0：名物詞條＝標準值 +20～40%（百分比類）／+20～50%（數值類），不再 ±25% */
+    const aff = U[3].map(k => [k, Math.round((G.RPG.affBase ? G.RPG.affBase(k, lv) : ((A[k] || ['', 1])[1]) * (1 + lv * 0.18)) * 1.6 * upA(k) * 10) / 10]);   /* r3.607.0：等級基本值 */   /* r3.509.0：名物詞條＝標準值 +20～40%（百分比類）／+20～50%（數值類），不再 ±25% */
     const it = R.make(tid, 5, lv, aff, null); it.uq = id; if (U[2]) it.wk = U[2]; it.rn = U[4].map(r => r.slice()); it.bv = up(1.2, 1.4); it.rk = up(1.2, 1.4); it.mb2 = 1; return it; }
   function drop(lv, x, y, why) { const id = UK[Math.floor(Math.random() * UK.length)], it = make(id, lv + diffOff()); if (!it) return null;
     G.LOOT.push({ x: x === undefined ? H.x + 30 : x, y: y === undefined ? H.y + 6 : y, t: 0, kind: 'item', it }); G.UI.banner('名物出現！', UQ[id][0] + (why ? '・' + why : '')); return it; }

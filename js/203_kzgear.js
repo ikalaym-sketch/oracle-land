@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/203_kzgear.js
- * 版本    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * 版本    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.312.0  (2026-12-02)　新增
  * 說明    : 軍功裝備（軍奉行・合戰商店）4 件，照 2026-12-02 挑選結果：
  *           ・采配（手，軍功 800）：夥伴傷害 +30%、夥伴受傷 −15%
@@ -23,7 +24,7 @@
     sashimono: { n: '旗指物', slot: 'head', p: 1500, aff: ['atk', 'spd', 'hp', 'critD'], d: '對精英、頭目傷害 +20%' } };
   const GK = Object.keys(GD);
   function make(id) { const g = GD[id]; if (!g) return null; const lv = Math.max(1, R.effLv ? R.effLv() : R.d().lv), tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = SLOTI[g.slot] * 16 + tier * 2 + 1, A = R.AFF || {};
-    const aff = g.aff.map(k => [k, Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.3 * (0.75 + Math.random() * 0.5) * 10) / 10]);   /* r3.506.0：±25% */
+    const aff = g.aff.map(k => [k, G.RPG.affVal ? G.RPG.affVal(k, lv, 1.3) : Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.3 * (0.75 + Math.random() * 0.5) * 10) / 10]);   /* r3.607.0 */   /* r3.506.0：±25% */
     const it = R.make(tid, 4, lv, aff, null); it.kzg = id; return it; }
   const nm0 = R.name.bind(R); R.name = function (it) { return it && it.kzg && GD[it.kzg] ? '【軍功】' + GD[it.kzg].n : nm0(it); };
   (function hkL() { if (!G.RUNE || !G.RUNE.lines) return setTimeout(hkL, 50); const l0 = G.RUNE.lines; G.RUNE.lines = function (it) { const L = l0.apply(this, arguments) || [];

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.568.0  (2026-12-09)　打怪節奏⑤：野外擊殺經驗依等級提高
+ * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * 舊版    : r3.568.0  (2026-12-09)　打怪節奏⑤：野外擊殺經驗依等級提高
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂、升級所需經驗 ÷0.6
  * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 舊版    : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
- * 舊版    : r3.400.0  (2026-12-01)　經驗曲線：Lv21起每級+2.5%；任務經驗主線35%／支線15%，高過章節上限再減半
  * 變更    : r3.10.0 名冊移除小青／鎌鼬三兄弟／霹靂（特殊招募取消）。
  * 變更    : r3.0.0 武器與技能移到 13_weapons（10 武器×9 招、熟練度）；舊打刀技能存檔自動轉換；升級技能點 +2；擊殺得熟練度。
  * 變更    : r2.2.0 掉落改為「錢＋打造素材為主、裝備少量」：裝備基礎機率 6%，可被「寶物發現」詞綴提高並提升品質；
@@ -38,6 +38,16 @@
   const TPL = [];   // 96 件：id = 部位序*16 + i；tier = i>>1；需求等級 = 1 + tier*5
   SLOT.forEach((s, si) => NAMES[s].forEach((n, i) => TPL.push({ id: si * 16 + i, slot: s, n, tier: i >> 1, req: 1 + (i >> 1) * 5 })));
   const AFF = { atk: ['攻擊', 1.6, ''], def: ['防禦', 1.4, ''], hp: ['生命', 9, ''], crit: ['會心率', 0.45, '%'], critD: ['會心傷害', 2.2, '%'], spd: ['移動速度', 0.5, '%'], cdr: ['冷卻縮減', 0.5, '%'], ls: ['吸血', 0.18, '%'], mf: ['寶物發現', 2.5, '%'], gf: ['金錢加成', 3, '%'] };
+  /* r3.607.0：詞條數值＝等級基本值（Lv1 保底 → Lv100 維持原本）× 0.8～1.2；R.affVal 統一計算（掉落、打造、任務、重鑄、洗鍊、特殊道具共用） */
+  const AFB = { atk: [3, 30], def: [3, 27], hp: [20, 171], crit: [1, 8.6], critD: [5, 42], spd: [1, 9.5], cdr: [1, 9.5], ls: [0.5, 3.4], mf: [6, 47], gf: [8, 57], gdr: [0.5, 2.9], gsdr: [0.8, 4.8], gdmg: [1, 6.7], gboss: [1.2, 8.6], gelite: [1.2, 8.6] };
+  const affBase = (k, lv) => { const b = AFB[k]; if (!b) return (AFF[k] ? AFF[k][1] : 1) * (1 + (lv || 1) * 0.18); const L = Math.max(1, Math.min(100, lv || 1)); return b[0] + (b[1] - b[0]) * (L - 1) / 99; };
+  const affVal = (k, lv, mul, roll) => Math.round(affBase(k, lv) * (roll === undefined ? 0.8 + Math.random() * 0.4 : roll) * (mul || 1) * 10) / 10;
+  /* 舊裝備換算：原本的隨機比例 r（0.75～1.25，打造加成會更高）→ 新的 0.2＋0.8r（0.8～1.2） */
+  function affMig(d) { if (!d || d.affv >= 2) return; d.affv = 2; const seen = new WeakSet();
+    const walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o)) { for (const x of o) walk(x); return; }
+      if (Array.isArray(o.aff) && typeof o.lv === 'number' && o.t !== undefined && o.q !== undefined) { o.aff.forEach(a => { if (!Array.isArray(a) || !AFF[a[0]] || typeof a[1] !== 'number') return; const ob = AFF[a[0]][1] * (1 + o.lv * 0.18), r = ob > 0 ? a[1] / ob : 1; a[1] = Math.round(affBase(a[0], o.lv) * (0.2 + 0.8 * r) * 10) / 10; }); if (o.affX && AFF[o.affX[0]]) { const ob = AFF[o.affX[0]][1] * (1 + o.lv * 0.18), r = ob > 0 ? o.affX[1] / ob : 1; o.affX[1] = Math.round(affBase(o.affX[0], o.lv) * (0.2 + 0.8 * r) * 10) / 10; } return; }
+      for (const k in o) if (o[k] && typeof o[k] === 'object' && k !== 'mg') walk(o[k]); };
+    walk(d); }
   const STATN = { atk: '攻擊', def: '防禦', hp: '生命', crit: '會心率', critD: '會心傷害', spd: '移動速度', cdr: '冷卻縮減', ls: '吸血', mf: '寶物發現', gf: '金錢加成' };
   /* 打造素材（城鎮鐵匠用，第四批開放打造） */
   const MATS = { iron: { n: '鐵砂', c: '#a9bccb' }, bone: { n: '妖骨', c: '#eadfc4' }, cloth: { n: '靈布', c: '#9fd8b4' }, jade: { n: '勾玉原石', c: '#7fd6e6' }, ember: { n: '鬼火炭', c: '#f09a66' } };
@@ -62,7 +72,7 @@
   const need = lv => Math.round(XPK * 40 * Math.pow(lv, 1.6) * (lv > 20 ? 1 + (lv - 20) * 0.025 : 1) * (lv < 20 ? 1 + (20 - lv) * 0.1 : 1));   /* r3.469.0：1～19 級升級需求提高（1 級 ×2.9 → 19 級 ×1.1） */   // r3.400.0：Lv21 起每級多 2.5%（Lv50 累計約 1.4 倍）
   let uid = 1;
   const needP = pk => Math.round(XPK * need0(100) * (1 + 0.03 * pk));   // r3.54.0 巔峰等級：Lv100 後每級所需經驗
-  const R = G.RPG = { MATS, QUAL, SLOT, SLOTN, GLYPH, TPL, AFF, STATN, SETS, COMP, need, needP, needNow: () => { const d = R.d(); return d.lv >= 100 ? needP(d.pk || 0) : need(d.lv); }, S: null,
+  const R = G.RPG = { MATS, QUAL, SLOT, SLOTN, GLYPH, TPL, AFF, AFB, affVal, affBase, STATN, SETS, COMP, need, needP, needNow: () => { const d = R.d(); return d.lv >= 100 ? needP(d.pk || 0) : need(d.lv); }, S: null,
     fresh() { return { lv: 1, exp: 0, gold: 0, sp: 2, qi: 0, weapon: 'katana', wp: { katana: { lv: 1, exp: 0 } }, wsk: {}, wslot: {}, eq: { weapon: R.make(0, 0, 1, [], null) }, bag: [], bagMax: 60, mats: {}, keys: {}, comp: { shiro: { lv: 1, exp: 0 } }, uid: 2 }; },
     d() { return G.SAVE.data ? G.SAVE.data.rpg : null; },   /* r3.564：開機時 09_main 最後才讀存檔，之前的計時器先回空（13 curId 等都會處理空值） */
     make(tid, q, lv, aff, set) { const t = TPL[tid]; const o = { u: uid++, t: tid, q, lv, aff, set, bv: Math.round((0.75 + Math.random() * 0.5) * 100) / 100 };   /* r3.506.0：bv＝基礎值 ±25%（舊裝備沒有＝1） */ try { const d = G.SAVE.data && G.SAVE.data.rpg; if (d) d.uid = uid; } catch (x) {} return o; },   /* r3.461.0：每次產生都記下編號（原本只在放進背包時記，直接塞進背包的獎勵裝備重開後會撞號） */
@@ -89,7 +99,7 @@
       const H = G.H, old = H.hpMax; H.hpMax = Math.round(s.hp); H.hp = Math.min(H.hpMax, H.hp + Math.max(0, H.hpMax - old));
       return s;
     },
-    init() { const S = G.SAVE.data; if (!S.rpg) S.rpg = R.fresh(); const d = S.rpg; d.mats = d.mats || {}; d.keys = d.keys || {}; uid = d.uid || 2;
+    init() { const S = G.SAVE.data; if (!S.rpg) S.rpg = R.fresh(); const d = S.rpg; d.mats = d.mats || {}; d.keys = d.keys || {}; uid = d.uid || 2; try { affMig(d); } catch (e) { console.warn('affMig', e); }
       { const all = (d.bag || []).concat(Object.values(d.eq || {}).filter(Boolean)), seen = new Set(); uid = Math.max(uid, 1 + Math.max(0, ...all.map(it => it.u || 0)));   /* r3.461.0：修舊存檔撞號：重複的編號重新給號（選 A 卻顯示 B 的原因） */
         for (const it of all) { if (!it.u || seen.has(it.u)) it.u = uid++; seen.add(it.u); } d.uid = uid; }
       d.weapon = d.weapon || 'katana'; d.wp = d.wp || { katana: { lv: 1, exp: 0 } }; d.wsk = d.wsk || {}; d.wslot = d.wslot || {};
@@ -108,7 +118,7 @@
       let tot = 0; const mf = (R.S && R.S.mf || 0) / 100, w = QUAL.map((q, i) => (tot += q.w * (i === 3 ? Math.min(2, 1 + lv * 0.02) : 1) * (i >= 4 ? 1 + mf / 3 : i >= 2 ? 1 + mf : 1), tot));   /* r3.506.0：傳說／神話不隨等級放大、寶物發現只算 1/3；稀品等級加成最多 ×2 */ let r = Math.random() * tot, q = 0; while (r > w[q]) q++;
       const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5) - (Math.random() < 0.35 ? 1 : 0))), slot = ri(0, 5), tid = slot * 16 + tier * 2 + ri(0, 1);
       const keys = Object.keys(AFF), aff = [];
-      for (let i = 0; i < QUAL[q].aff; i++) { const k = keys[ri(0, keys.length - 1)], base = AFF[k][1]; aff.push([k, Math.round(base * rnd(0.75, 1.25) * (1 + lv * 0.18) * 10) / 10]); }   /* r3.506.0：±25% */
+      for (let i = 0; i < QUAL[q].aff; i++) { const k = keys[ri(0, keys.length - 1)], base = AFF[k][1]; aff.push([k, affVal(k, lv)]); void base; }   /* r3.607.0：等級基本值 ±20% */
       const set = q >= 3 && region && Math.random() < 0.6 ? region : null;
       return R.make(tid, q, Math.max(1, lv + ri(-1, 1)), aff, set);
     },

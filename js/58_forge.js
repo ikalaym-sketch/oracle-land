@@ -1,30 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.500.0  (2026-12-06)　訓練場進場不自動問難度，改由天狗長老對話開始（295）
  * 舊版    : r3.480.0  (2026-12-01)　訓練場加離開選項；兩岸城渡船標記同步到渡口
  * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
- * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
- * 舊版    : r3.292.0  (2026-12-01)　妖怪村的九尾改用人形（尾巴在圖裡）
- * 舊版    : r3.286.2  (2026-12-01)　強化頁的上限說明會換行（大字時不再超出框）
- * 舊版    : r3.277.0  (2026-12-01)　小雪奉納選項只寫「奉納」，不顯示等級、費用、效果
- * 舊版    : r3.274.2  (2026-12-01)　UI v2：強化等動作格改漆木框
- * 舊版    : r3.274.1  (2026-12-01)　UI v2：動作格改和紙格；鎖定說明「不會被賣出」
- * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改用自己的新底圖與可走範圍（不再借禁林的圖），石台前的互動點移到 (1180,478)
- * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：鎌鼬次兄台詞配合風玉被奪
- * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：訓練場四段與全遊戲難度同一套
- * 舊版    : r3.224.0  (2026-11-28)　r3.224.0：訓練場經驗下修；等級超過本章上限後經驗 25%
- * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：里歐外型時誘敵分身用里歐的圖
- * 舊版    : r3.106.0  (2026-11-26)　r3.106.0：強化按鈕顯示並檢查難度素材（134_econ）
- * 舊版    : r3.102.0  (2026-11-26)　r3.102.0：勾玉改由 129_magatama（舊掉落停用、鍛冶舖勾玉分頁移除、鑲嵌改新清單）
- * 舊版    : r3.101.0  (2026-11-26)　r3.101.0：強化上限改依通關難度；孔數 +30 再一孔、上限 6
- * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：武器熟練、神社改攻擊% 相加；踏跳、同伴強化改增傷區
- * 舊版    : r3.88.0  （r3.88.0：妖玉交換（狐族長者）從兩岸城搬到妖怪村）
- * 舊版    : r3.83.0  （r3.83.0：妖怪村改說東邊出口　r3.63.0：強化改由 105_forge2（倍率成長、里程碑、保護／幸運符）、匯出 F.ui、強化預覽列）　r3.61.0：（r3.61.0：茶食攤／珍品升級說明（效果、品項、名物機率）　r3.57.0：（r3.57.0：強化頁物品卡可滑動　r3.53.0：店舖上限 Lv10、神社上限 Lv20（後期要素材）、神社里程碑、強化上限 +25　r3.39.0：鎌鼬次兄、三弟也搬進妖怪村　r3.33.0：訓練場難度選單不顯示倍率　r3.28.0：移除舊地圖遮罩修正（紅葉狐徑、炭里）　r3.24.0：勾玉表格＋一鍵合成；行商可升級；雜貨舖升級改賣價加成；背包上限 200）
- * 舊版    : r3.21.1  （r3.21.1：櫃守炭里東出口改到下方主道路）
- * 舊版    : r3.20.3  (2026-11-14)
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -104,7 +85,7 @@
     merge(key) { const gm = rd().gems || {}, [ty, t] = key.split(':'); if (+t >= 5 || (gm[key] || 0) < 3) return; if (!pay(150 * t)) return; gm[key] -= 3; const k2 = ty + ':' + (+t + 1); gm[k2] = (gm[k2] || 0) + 1; G.UI.toast(GEMS[ty][0] + '之勾玉 ' + (+t + 1) + ' 階 ×1'); },
     /* r3.506.0：可鎖多條（至少留 1 條），費用 ×2^鎖定數、鎖 3 條以上另收妖玉；未鎖的依原本條數全部重抽（±25%），該條淬鍊歸零 */
     reroll(it) { if (!it.aff.length) return G.UI.toast('沒有詞綴'); const L = lockOf(it); if (L.length >= it.aff.length) return G.UI.toast('至少要留一條不鎖'); const c = F.rerollCost(it); if (!pay(c.g, c.y)) return;
-      const AK = Object.keys(R.AFF); it.aff = it.aff.map((a, i) => { if (L.includes(i)) return a; const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aq) it.aq[i] = 0; return [k, Math.round(R.AFF[k][1] * (0.75 + Math.random() * 0.5) * (1 + it.lv * 0.18) * 10) / 10]; });
+      const AK = Object.keys(R.AFF); it.aff = it.aff.map((a, i) => { if (L.includes(i)) return a; const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aq) it.aq[i] = 0; return [k, R.affVal(k, it.lv)]; });
       R.recalc(); G.UI.toast('銘刻完成'); dirty(); },
     rerollCost(it) { const n = lockOf(it).length; return { g: Math.round(360 * (1 + it.lv / 10) * Math.pow(2, n)), y: n >= 3 ? n - 2 : 0, n }; },
     transfer(it, src) { if (!src || src === it || !src.aff.length || !it.aff.length) return; if (!pay(0, 3)) return; const d = rd();
@@ -220,8 +201,8 @@
     if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const c = F.craftCost(); if (!pay(c.g, c.y, c.m)) return;
     let it; for (let i = 0; i < 400; i++) { it = R.roll(lv, set); if (R.TPL[it.t].slot === sl) break; }
     const up = Math.random() < 0.15 + 0.03 * (shopLv('smith') - 1) ? 1 : 0; it.q = Math.min(4, F.cq + up); it.set = set;
-    const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, Math.round(R.AFF[k][1] * (0.75 + Math.random() * 0.5) * (1 + lv * 0.18) * 10) / 10]); }
-    if (F.caff && it.aff.length) { const base = R.AFF[F.caff][1]; it.aff[0] = [F.caff, Math.round(base * (1 + lv * 0.18) * 1.1 * (0.75 + Math.random() * 0.5) * 10) / 10]; }   /* r3.506.0：±25% */
+    const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, R.affVal(k, lv)]); }
+    if (F.caff && it.aff.length) { it.aff[0] = [F.caff, R.affVal(F.caff, lv, 1.1)]; }   /* r3.506.0：±25% */
     R.addItem(it); G.UI.banner('打造完成', R.name(it) + '（' + R.QUAL[it.q].n + (up ? '・品質提升！' : '') + '）'); dirty(); };
   function craftPage(L, top, lw, h, cx, cw) { const { box, scrollArea, clip, hit } = M.ui, d = rd(), SK = Object.keys(R.SETS);
     box(L, top, lw, h); T('套裝', L + 14, top + 22, 13, GOLD, 'left', G.FONT_S); const gy = top + 34, gh = h - 42, RH = 58, off = scrollArea('craftS', L, gy, lw, gh, SK.length * (RH + 6)); clip(L, gy, lw, gh);

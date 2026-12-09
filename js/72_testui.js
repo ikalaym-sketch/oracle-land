@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.597.0  (2026-12-09)　修正：測試跳章掃描台詞時會真的執行台詞（結局台詞寫入結局旗標 → 兩岸城變重建期），改成掃完還原
+ * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * 舊版    : r3.597.0  (2026-12-09)　修正：測試跳章掃描台詞時會真的執行台詞（結局台詞寫入結局旗標 → 兩岸城變重建期），改成掃完還原
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 舊版    : r3.495.0  (2026-12-06)　跳章：還沒加入的夥伴，心事任務不標完成
- * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -235,7 +235,7 @@
         u.head('生成裝備：品質'); u.grid(R().QUAL, 6, (q, bx, by, bw) => btn(bx, by, bw, u.RH, q.n, () => { CH.q = R().QUAL.indexOf(q); }, CH.q === R().QUAL.indexOf(q) ? 'on' : 'test'));
         u.head('生成裝備：武器種類（不選＝隨機部位）'); u.grid([[null, '隨機部位']].concat(W().LIST.map(w => [w.id, w.n])), u.cols === 3 ? 7 : 4, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.wk = k; }, T.wk === k ? 'on' : 'test'));
         u.grid([['生成 1 件', () => { let it; for (let i = 0; i < 200; i++) { it = R().roll(Math.max(1, d.lv), null); if (!T.wk || R().TPL[it.t].slot === 'weapon') break; } if (T.wk) it.wk = T.wk; it.q = CH.q; const Qd = R().QUAL[CH.q], keys = Object.keys(R().AFF); it.aff = [];
-          for (let i = 0; i < Qd.aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; it.aff.push([k, Math.round(R().AFF[k][1] * (1 + d.lv * 0.18) * 10) / 10]); } if (R().addItem(it)) done('獲得【' + Qd.n + '】' + R().name(it)); }],
+          for (let i = 0; i < Qd.aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; it.aff.push([k, R().affVal(k, d.lv, 1, 1)]); } if (R().addItem(it)) done('獲得【' + Qd.n + '】' + R().name(it)); }],
           ['三神器各 1 件', () => { for (const k of ['t_akaorochi', 't_komakin', 't_kinhannya']) { delete F()['jingi_' + R().TPL[G.ITEMS.JG[k]].jingi]; G.BOSS.onEnd({ id: k }); } }]], 2, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'k' + n)); } },
     /* r3.122.0：系統（難度、轉生、里歐、妖怪村、世界） */
     { draw(u) { const S0 = G.SAVE.data, d = R().d(), DF = G.GDIFF || [];

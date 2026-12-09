@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 14_cheat.js
- * Version : r3.7.0  (2026-11-13)
+ * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * 舊版    : r3.7.0  (2026-11-13)
  * 變更    : r3.7.0 測試頁加「顯示可走範圍」開關。
  * 變更    : r3.0.2 新增「動作檢視」：列出目前武器全部動作，點選即播放（檢查錨點／特效位置用）。
  * 變更    : r3.0.0 新增。選單「測試」分頁（舊版測試模式擴充版）：開關類＋一鍵指令。
@@ -29,7 +30,7 @@
     ['錢 +10000', () => { R().d().gold += 10000; done('錢 ' + R().d().gold); }],
     ['素材 +50', () => { const d = R().d(); for (const k in R().MATS) d.mats[k] = (d.mats[k] || 0) + 50; done('素材各 +50'); }],
     ['生成裝備', () => { const d = R().d(), it = R().roll(Math.max(1, d.lv), G.SC.def.region || 'wind'); it.q = CH.q; const Q = R().QUAL[CH.q];
-      const keys = Object.keys(R().AFF); it.aff = []; for (let i = 0; i < Q.aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; it.aff.push([k, Math.round(R().AFF[k][1] * (1 + d.lv * 0.18) * 10) / 10]); }
+      const keys = Object.keys(R().AFF); it.aff = []; for (let i = 0; i < Q.aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; it.aff.push([k, R().affVal(k, d.lv, 1, 1)]); }
       if (R().addItem(it)) done('獲得【' + Q.n + '】' + R().name(it)); }],
     ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }],
     ['生成妖怪 ×5', () => { const H = G.H; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, x = H.x + Math.cos(a) * 200, y = H.y + Math.sin(a) * 60; if (G.SC.walkable(x, y)) G.spawnOni(x, y, i * 20); } G.UI.toast('妖怪出現（' + G.E.length + '）'); }],
