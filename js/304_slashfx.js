@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * Version : r3.629  (2026-12-10)　迴旋刀光修正：整圈不再 4 格轉完（一段一段），改每格 ≤0.6 弧度、整圈拖尾、依半徑壓扁
+ * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.570.0  (2026-12-09)　開放 addIm／hasIm：敵人特效零件（a/p/ep）由 205 載入後登記進來共用繪製
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -580,11 +580,12 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
     /* ---------- 打刀招式／技／秘傳也改用新刀光（r3.523.0）：舊的 KF.smear／WFX.arc／VX.ribbon 參數換算成新網格刀光；受擊改新命中 ---------- */
     const KU = 230 / 0.9, nonNorm = () => { const A = G.H && G.H.act; return !!(A && (wid() === 'katana' || wid() === 'nodachi' || ((wid() === 'yari' || wid() === 'naginata') && (A.kind !== 'ult' || (A.mvx && A.mvx.hd)))) && !normAct() && ready()); };   /* r3.531.0：秘傳的 kind 也是 ult，要算進來（只排除真正的奧義） */   /* r3.529.0：薙刀（奧義除外）也換 */   /* r3.526.0：長槍（奧義除外）也換 */   /* r3.525.0：野太刀一起換 */
     function freeSlash(o) { const H = G.H, y = o.y === undefined ? H.y : o.y, U = uAt(y), f = o.f || o.face || H.face || 1, span = o.a1 - o.a0, tier = o.tier || (o.lv === 'heavy' ? 1 : 0) + (o.lv === 'hiden' ? 2 : 0);
-      const nd = wid() === 'nodachi', dur = Math.max(3, Math.min(10, o.dur || o.sw || 4)) * (nd ? 1.4 : wid() === 'naginata' ? 1.25 : 1), life = Math.max(dur + 6, o.life || dur + 10), W = nd ? WPN.nodachi : WPN.katana;   /* 野太刀：慢、大、重 */
+      const nd = wid() === 'nodachi', dur = Math.max(Math.max(3, Math.min(10, o.dur || o.sw || 4)) * (nd ? 1.4 : wid() === 'naginata' ? 1.25 : 1), Math.min(16, Math.abs(span) / 0.6)),   /* r3.629.0：大角度／整圈迴旋限制每格最多轉 0.6 弧度（整圈約 10 格，連續迴旋（大車輪每 10 格一圈）剛好接上）（原本整圈 4 格轉完＝每格跳 90°，看起來一段一段） */ life = Math.max(dur + 6, o.life || dur + 10), W = nd ? WPN.nodachi : WPN.katana;   /* 野太刀：慢、大、重 */
       const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU * (nd ? 1.12 : 1), sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * (nd ? 1.35 : 1.15), h0: 0.6, pk: 0.3, hq: 0.5,
-        tl: Math.min(Math.abs(span), o.trail || 2.4), D: dur * MS, hold: Math.max(nd ? 150 : 70, (life - dur) * MS * (nd ? 0.9 : 0.6)), tex: tier || nd ? 'fx_heavy' : 'fx_light', fv: tier || nd ? 1 : 0, ez: nd ? 'heavy' : undefined, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
+        tl: Math.abs(span) > 5.5 ? Math.abs(span) : Math.min(Math.abs(span), o.trail || 2.4),   /* r3.629.0：整圈迴旋拖尾＝整圈，轉完是一個完整的圓再收 */ D: dur * MS, hold: Math.max(nd ? 150 : 70, (life - dur) * MS * (nd ? 0.9 : 0.6)), tex: tier || nd ? 'fx_heavy' : 'fx_light', fv: tier || nd ? 1 : 0, ez: nd ? 'heavy' : undefined, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
       if (o.mai) { d.mai = 1; d.mai2 = 1; }
-      { const wd = wid(); if (Math.abs(span) > 5.5) { d.mai = 1; d.mai2 = 1; d.c[1] = Math.max(0.45 * KU, d.c[1]); d.c[2] = Math.min(d.c[2], 0.17); }   /* r3.605.0：整圈迴旋一律腰高、壓扁、後半圈在身後（不在腳下） */
+      if (Math.abs(span) > 5.5) d.hold = Math.max(d.hold, 160);   /* r3.629.0：整圈轉完停留一下 */
+      { const wd = wid(); if (Math.abs(span) > 5.5) { d.mai = 1; d.mai2 = 1; d.c[1] = Math.max(0.45 * KU, d.c[1]); d.c[2] = Math.max(0.14, Math.min(0.3, d.c[1] * 0.85 / Math.max(1, d.R))); }   /* r3.629.0：壓扁程度依半徑：前緣剛好在腳上方，不穿到地下 */   /* r3.605.0：整圈迴旋一律腰高、壓扁、後半圈在身後（不在腳下） */
         d.c[3] += rnd(-0.09, 0.09); d.R *= rnd(0.93, 1.07); d.c[1] += rnd(-6, 6);   /* r3.605.0：技能／招式刀光每次輕微變化（角度、大小、高度） */
         const FD = { katana: 50, naginata: 80, nodachi: 120 }[wd] || 80;   /* 連續斬擊一刀一刀：前一刀收掉的速度（打刀快、野太刀慢） */
         if (o.solo || (o.solo !== 0 && (wd === 'katana' || wd === 'nodachi'))) { d.solo = 1; for (const p of SL) if (p.d.solo && p.t > 50 && p.t < p.d.life) { const h = Math.max(0, p.t - p.d.D); if (h < p.d.hold) { p.d.hold = h; p.d.life = Math.min(p.d.life, p.d.D + h + FD); } } } }   /* r3.604.0：連續斬擊一刀一刀：新的一刀出來時，前一刀快速收掉 */   /* r3.604.0：迴旋刀光（後半圈畫在人物後面；不長第二圈、腳下不放圈） */
