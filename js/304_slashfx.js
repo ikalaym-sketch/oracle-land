@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
+ * Version : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
+ * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.570.0  (2026-12-09)　開放 addIm／hasIm：敵人特效零件（a/p/ep）由 205 載入後登記進來共用繪製
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
- * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -584,7 +584,10 @@ else{float ln=smoothstep(0.2,0.,v)*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float 
       const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU * (nd ? 1.12 : 1), sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * (nd ? 1.35 : 1.15), h0: 0.6, pk: 0.3, hq: 0.5,
         tl: Math.min(Math.abs(span), o.trail || 2.4), D: dur * MS, hold: Math.max(nd ? 150 : 70, (life - dur) * MS * (nd ? 0.9 : 0.6)), tex: tier || nd ? 'fx_heavy' : 'fx_light', fv: tier || nd ? 1 : 0, ez: nd ? 'heavy' : undefined, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
       if (o.mai) { d.mai = 1; d.mai2 = 1; }
-      if (o.solo) { d.solo = 1; for (const p of SL) if (p.d.solo && p.t >= 0 && p.t < p.d.life) { const h = Math.max(0, p.t - p.d.D); if (h < p.d.hold) { p.d.hold = h; p.d.life = Math.min(p.d.life, p.d.D + h + 80); } } }   /* r3.604.0：連續斬擊一刀一刀：新的一刀出來時，前一刀快速收掉 */   /* r3.604.0：迴旋刀光（後半圈畫在人物後面；不長第二圈、腳下不放圈） */
+      { const wd = wid(); if (Math.abs(span) > 5.5) { d.mai = 1; d.mai2 = 1; d.c[1] = Math.max(0.45 * KU, d.c[1]); d.c[2] = Math.min(d.c[2], 0.17); }   /* r3.605.0：整圈迴旋一律腰高、壓扁、後半圈在身後（不在腳下） */
+        d.c[3] += rnd(-0.09, 0.09); d.R *= rnd(0.93, 1.07); d.c[1] += rnd(-6, 6);   /* r3.605.0：技能／招式刀光每次輕微變化（角度、大小、高度） */
+        const FD = { katana: 50, naginata: 80, nodachi: 120 }[wd] || 80;   /* 連續斬擊一刀一刀：前一刀收掉的速度（打刀快、野太刀慢） */
+        if (o.solo || (o.solo !== 0 && (wd === 'katana' || wd === 'nodachi'))) { d.solo = 1; for (const p of SL) if (p.d.solo && p.t > 50 && p.t < p.d.life) { const h = Math.max(0, p.t - p.d.D); if (h < p.d.hold) { p.d.hold = h; p.d.life = Math.min(p.d.life, p.d.D + h + FD); } } } }   /* r3.604.0：連續斬擊一刀一刀：新的一刀出來時，前一刀快速收掉 */   /* r3.604.0：迴旋刀光（後半圈畫在人物後面；不長第二圈、腳下不放圈） */
       d.life = d.D + d.hold + 260; const sl = { d, S: { x: o.follow ? H.x : (o.x === undefined ? H.x : o.x), y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; SL.push(sl); ensureDrv(); return sl; }
     function genHit(e, lv) { const k = KY(e.y), U = uAt(e.y), el = curEl(), E = EFX[el], f = G.H.face || 1, x = e.x - f * 6 * U, y = e.y - 0.55 * k * Math.min(1.6, e.ratio || 1) - (e.lz || 0), big = lv === 'heavy' || lv === 'hiden';
       IMP.push({ k: 'star', x, y, t: 0, life: big ? 170 : 120, s: big ? 1.15 : 0.8, rot: rnd(0, PI), U, el }, { k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 200, rot: (f > 0 ? -0.6 : PI + 0.6) + rnd(-0.3, 0.3), s: big ? 0.5 : 0.4, sx0: 0.3, sx1: 1.15, mode: 'lighter', col: '#ffffff', ink: true, U, el });

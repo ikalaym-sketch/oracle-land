@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 308_kat_lv.js
- * Version : r3.527.0  (2026-12-08)　新增。打刀招式補上招式 Lv3／Lv5 效果與說明（原本只有踏步引刃、斜線截路、交鋒返脈有）：
+ * Version : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
+ * 舊版    : r3.527.0  (2026-12-08)　新增。打刀招式補上招式 Lv3／Lv5 效果與說明（原本只有踏步引刃、斜線截路、交鋒返脈有）：
  *           低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切；踏步引刃補 Lv5。
  *           做法：保留原本的招式（109／305），在出手格前後追加效果；每格對照，被換掉就寫回。
  * 依賴    : 109_katana（G.KT.ST）、305_kat_rework、304_slashfx（刀光走 KF.smear → 新刀光）、306（G.NDFX 揚塵／震飛）
@@ -36,19 +37,19 @@
       rising_disrupt: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 16); },
         post(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
           if (t === s + 1) { m.up = G.E.filter(e => alive(e) && (e.lz || 0) > 0 && Math.abs(e.x - H.x) < 2.0 * k); if (L >= 3) for (const e of m.up) KT.lift && KT.lift(e, 1.5); }
-          if (L >= 5 && t === s + 12) { sw(c, { a0: -1.4, a1: 1.1, sq: 0.9, rot: -0.3, r: 1.35, m: 1.3, lv: 'heavy' }); stop(5); shake(3); } } },
+          if (L >= 5 && t === s + 6) { sw(c, { a0: -1.4, a1: 1.1, sq: 0.9, rot: -0.3, r: 1.35, m: 1.3, lv: 'heavy' }); stop(5); shake(3); } } },
       turning_sweep: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 14); },
         post(c, t) { const s = S0(c), L = lv(), k = c.hh;
-          if (L >= 3 && t === s) { c.hit({ shape: 'ring', r: 1.9, r0: 1.4, m: 1.2, lv: 'mid', kind: 'cut' }); FX('ng_B2', H.x, H.y - 0.05 * k, { life: 420, s: 0.8, sy: 0.55, grow: 0.25, mode: 'lighter', a: 0.7, ink: 0.4, spin: 0.02 }); }
-          if (L >= 5 && t === s + 10) { sw(c, { a0: PI, a1: -PI * 1.02, shape: 'circle', hr: L >= 3 ? 1.9 : 1.45, sq: 0.38, r: L >= 3 ? 1.6 : 1.35, sw: 7, life: 16, trail: 3.6, m: 1.5 }); FX('ng_B3', H.x, H.y - 0.5 * k, { life: 420, s: 0.5, grow: 0.5, mode: 'lighter', a: 0.8, ink: 0.4, spin: -0.02 }); NF.dust(H.x, H.y, k, 1.0); shake(3); } } },
+          if (L >= 3 && t === s) { c.hit({ shape: 'ring', r: 1.9, r0: 1.4, m: 1.2, lv: 'mid', kind: 'cut' }); }
+          if (L >= 5 && t === s + 5) { sw(c, { a0: PI, a1: -PI * 1.02, shape: 'circle', hr: L >= 3 ? 1.9 : 1.45, sq: 0.38, r: L >= 3 ? 1.6 : 1.35, sw: 7, life: 16, trail: 3.6, m: 1.5 }); NF.dust(H.x, H.y, k, 1.0); shake(3); } } },
       arc_step: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 12); },
         post(c, t) { const s = S0(c), L = lv(), m = c.a.mvx;
           if (t === s && m.e && alive(m.e) && L >= 3) { m.e.stun = Math.max(m.e.stun || 0, 60); KT.tag && KT.tag(m.e, '暈', '#ffd76a'); }
-          if (L >= 5 && t === s + 9 && m.e) { sw(c, { a0: 1.0, a1: -2.0, sq: 0.6, rot: 0.2, r: 1.25, m: 1.6, lv: 'heavy', crit: true }); stop(5); } } },
+          if (L >= 5 && t === s + 4 && m.e) { sw(c, { a0: 1.0, a1: -2.0, sq: 0.6, rot: 0.2, r: 1.25, m: 1.6, lv: 'heavy', crit: true }); stop(5); } } },
       return_weave: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 14); },
         post(c, t) { const s = S0(c), L = lv();
           if (L >= 3 && t === s + 3) c.hit({ shape: 'sector', r: 1.3, arc: 2.4, m: 0.2, lv: 'light', kind: 'cut', def: 30 });
-          if (L >= 5 && t === s + 11) { sw(c, { a0: -2.6, a1: 1.0, r: 1.4, sq: 0.32, m: 1.4, lv: 'heavy', kb: 2.4 }); stop(5); shake(3); } } },
+          if (L >= 5 && t === s + 5) { sw(c, { a0: -2.6, a1: 1.0, r: 1.4, sq: 0.32, m: 1.4, lv: 'heavy', kb: 2.4 }); stop(5); shake(3); } } },
       downward_finish: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 3) c.a.T = Math.max(c.a.T, s + 10); },
         post(c, t) { const s = S0(c), L = lv(), k = c.hh; if (L < 3 || t !== s + 3) return; const x = H.x + c.f * 0.75 * k, y = H.y; NF.dust(x, y, k, 1.4); NF.chips(x, y, k, 0.9); shake(4);
           for (const e of c.hit({ shape: 'circle', x, y, r: 1.7, m: 0.9, lv: 'heavy', kind: 'blunt' }) || []) if (L >= 5) NF.fly(e, 1.0, 2.2, Math.sign(e.x - x) || c.f); } },

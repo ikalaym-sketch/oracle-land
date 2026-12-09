@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 170_wskill.js
- * Version : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
+ * Version : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
+ * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.522.0  (2026-12-08)　燕返：上斬真的挑起敵人；每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作）
  * 舊版    : r3.521.0  (2026-12-08)　一閃 Lv3 照說明改成命中才重置招式冷卻；居合斬 Lv5 說明補上暴擊率 +30%
- * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：一閃（及其他用到斬痕的招）：路徑白線、敵人身上白色斬痕改成普攻的刀光
  * 內容    : 三把武器共 23 招（千本櫻、櫻花亂舞與各奧義不動）：
  *           ・每招分「起手 → 主攻 → 停頓 → 收招」，時間單位 1/60 秒；Lv1／3／5／7／10 各有畫面看得到的加強。
  *           ・揮砍的弧線沿用普攻定案的畫法（168_wfx 的 arc，o.free）。
@@ -111,10 +111,10 @@ G.WSK = (function () {
    * ===================================================================== */
   const KAT = {
     /* 居合斬：收刀 → 拔斬，由左往右一記大橫劈。升級：先打普攻連段 → 後跳 → 往前衝出大橫劈 */
-    iai(c, t) { const lv = LV(c), kk = K(c.y), n = lv >= 10 ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : 0, t0 = n ? 6 + n * 8 + 22 : 14, R = lv >= 7 ? 3.2 : 2.6;
+    iai(c, t) { const lv = LV(c), kk = K(c.y), n = lv >= 10 ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : 0, t0 = n ? 6 + n * 5 + 22 : 14, R = lv >= 7 ? 3.2 : 2.6;
       if (t === 1) { c.a.T = t0 + 26 + (lv >= 10 ? 16 : 0); pts('drop', c.x, c.y - 0.5 * kk, kk, 5, { orb: 0.7, inward: 1, up: 0.4, life: 14, stag: 6 }); }
-      for (let i = 0; i < n; i++) if (t === 6 + i * 8) { c.move(0.12, 0); cut(c, { a0: i % 2 ? 0.95 : -1.9, a1: i % 2 ? -1.55 : 0.75, r: 1.5, sq: 0.8, rot: i % 2 ? 0.1 : -0.15, dur: 4 }, { r: 1.6, m: 0.5 }); }
-      if (n && t > 6 + n * 8 && t <= 6 + n * 8 + 8) { c.move(-1.3 / 8, 0); H.hop = Math.sin((t - 6 - n * 8) / 8 * Math.PI) * 0.3 * kk; if (t === 6 + n * 8 + 8) H.hop = 0; if (t % 3 === 0) c.ghost(8); }
+      for (let i = 0; i < n; i++) if (t === 6 + i * 5) { c.move(0.12, 0); cut(c, { a0: i % 2 ? 0.95 : -1.9, a1: i % 2 ? -1.55 : 0.75, r: 1.5, sq: 0.8, rot: i % 2 ? 0.1 : -0.15, dur: 4 }, { r: 1.6, m: 0.5 }); }
+      if (n && t > 6 + n * 5 && t <= 6 + n * 5 + 8) { c.move(-1.3 / 8, 0); H.hop = Math.sin((t - 6 - n * 5) / 8 * Math.PI) * 0.3 * kk; if (t === 6 + n * 5 + 8) H.hop = 0; if (t % 3 === 0) c.ghost(8); }
       if (n && t > t0 - 6 && t <= t0) { c.move(1.9 / 6, 0); c.inv(6); if (t % 2) c.ghost(8); }
       if (t === t0) { cut(c, { a0: -2.75, a1: 0.7, r: R, sq: 0.3, dur: 5 }, { r: R + 0.1, arc: 2.6, m: 2.4 * (lv >= 7 ? 1.2 : 1), lv: 'heavy', crit: Math.random() < 0.3 + (lv >= 5 ? 0.3 : 0), kb: 0.6 }); stop(8); shake(6); pts('drop', c.x + c.f * 1.6 * kk, c.y - 0.55 * kk, kk, 8, { dir: c.f > 0 ? 0 : Math.PI, spread: 0.7, sp: 4, life: 26 }); }
       if (lv >= 10 && t === t0 + 14) { cut(c, { a0: 0.7, a1: -2.75, r: R, sq: 0.3, dur: 5 }, { r: R + 0.1, arc: 2.6, m: 1.2, lv: 'heavy', kb: 1.2 }); shake(5); W.wave(c, { x: c.x + c.f * 0.6 * kk, y: c.y, f: c.f, dist: 3.5, dur: 18, sc: 1.1, m: 0.5, kb: 1 }); } },
@@ -126,13 +126,13 @@ G.WSK = (function () {
       if (t === tb) { stop(10); shake(6); for (const e of m.sk) { if (!alive(e)) continue; const k2 = m.n.get(e) || 1; marks(e, kk, 3 + k2 * 2); G.damageOni(e, 2.6 * c.mul, true, lv >= 5); for (let j = 1; j < k2; j++) c.later(j * 5, () => { if (alive(e)) G.damageOni(e, 1.0 * c.mul, true, false); }); pts('drop', e.x, e.y - 0.5 * kk, kk, 6 + k2 * 2, { sp: 3.4, up: 1.2, life: 28 }); c.a.mvx.hit = 1; }
         if (lv >= 3 && H.cd && m.sk.length) for (const q in H.cd) if (/^k:/.test(q)) H.cd[q] = 0; } },   /* r3.521.0：照說明——有命中才重置「招式鍵」冷卻（原本不論命中都重置閃身冷卻） */
     /* 燕返：上斬 → 下斬。升級：打完瞬移到目標身後再打一輪 */
-    tsubame(c, t) { const lv = LV(c), kk = K(c.y), rounds = lv >= 7 ? 3 : lv >= 5 ? 2 : 1, ex = lv >= 3, per = ex ? 34 : 24, m = c.a.mvx;
+    tsubame(c, t) { const lv = LV(c), kk = K(c.y), rounds = lv >= 7 ? 3 : lv >= 5 ? 2 : 1, ex = lv >= 3, per = ex ? 26 : 20, m = c.a.mvx;   /* r3.605.0：打刀每刀間距縮短 */
       if (t === 1) c.a.T = 6 + rounds * per + 12 + (lv >= 10 ? 14 : 0);
       { const rr = Math.max(0, Math.min(rounds - 1, Math.floor((t - 2) / per))); c.a.animMs = Math.max(0, t - (6 + rr * per) + 16) * (1000 / 60); }   /* r3.522.0：每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作） */
       for (let r = 0; r < rounds; r++) { const t0 = 6 + r * per; if (r && t === t0 - 4) { const e = near(c, 4, 1); if (e) blink(c, e, kk); }
         if (t === t0) { const hs = cut(c, { a0: 1.2, a1: -1.4, r: 1.6, sq: 1, dur: 4 }, { r: 1.7, arc: 2.0, m: 1.1, launch: 30 }); if (G.KT && G.KT.lift) for (const e of hs) G.KT.lift(e, 0.9); }   /* r3.522.0：上斬真的把敵人挑起（110 的浮空包裝會被本檔每格寫回蓋掉） */
-        if (t === t0 + 10) { cut(c, { a0: -2.1, a1: 0.95, r: 1.7, sq: 1, dur: 4 }, { r: 1.8, arc: 2.0, m: 1.2, lv: 'heavy', stun: 40, kb: 0.3 }); stop(4); shake(4); }
-        if (ex && t === t0 + 20) cut(c, { a0: -2.4, a1: 1.1, r: 1.8, sq: 0.42, dur: 4 }, { r: 1.9, arc: 2.4, m: 1.1 }); }
+        if (t === t0 + 6) { cut(c, { a0: -2.1, a1: 0.95, r: 1.7, sq: 1, dur: 4 }, { r: 1.8, arc: 2.0, m: 1.2, lv: 'heavy', stun: 40, kb: 0.3 }); stop(4); shake(4); }
+        if (ex && t === t0 + 12) cut(c, { a0: -2.4, a1: 1.1, r: 1.8, sq: 0.42, dur: 4 }, { r: 1.9, arc: 2.4, m: 1.1 }); }
       if (lv >= 10 && t === 6 + rounds * per + 4) { cut(c, { a0: -2.75, a1: 0.7, r: 2.4, sq: 0.32, dur: 5 }, { r: 2.5, arc: 2.6, m: 1.2, lv: 'heavy' }); shake(5); W.wave(c, { x: c.x + c.f * 0.6 * kk, y: c.y, f: c.f, dist: 5, dur: 22, sc: 1.1, m: 0.8, lv: 'heavy' }); } },
     /* 一息截隙：一記快斬；打在敵人出手的瞬間＝截隙，必爆擊並大量回氣。升級：截隙成功追加三連斬 */
     special_breath(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx;

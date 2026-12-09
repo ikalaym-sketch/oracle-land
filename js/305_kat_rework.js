@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 305_kat_rework.js
- * Version : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
+ * Version : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
+ * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.523.0  (2026-12-08)　交鋒返脈改蓄力架勢（不按鍵不移動就維持、5 秒後每 3 秒回 5% 生命、往上斜劈反擊；Lv3 減傷 +15% 30 秒、Lv5 可移動）
  * 舊版    : r3.522.0  (2026-12-08)　招式重做：踏步引刃橫斬（招式 Lv3 兩刀）、斜線截路（移動到位→橫斬大擊退，Lv3 退回原位、Lv5 擊退更遠）、低探貼地斬風波、回身分月左右翻轉＋旋轉氣流
  * 舊版    : r3.521.0  (2026-12-08)　新增。打刀重整：移除四個特技（一息截隙、半月歸鞘、返脈斷風、翻潮織刃）；舊存檔裝在技能欄的特技自動換成已學會的技；
@@ -36,7 +37,7 @@
     if (D.step_cut) D.step_cut.run = function (c, t) { const s = KT.ST(c), two = lv() >= 3; if (t === 1 && two) c.a.T = Math.max(c.a.T, s + 12);
       if (t >= 1 && t < s) { c.move(1.2 / (s - 1), 0); if (t % 2) c.ghost(10); }
       if (t === s) sw(c, { a0: -2.6, a1: 1.0, m: 1.7, kb: 1.0 });
-      if (two && t === s + 7) sw(c, { a0: 1.0, a1: -2.6, rot: 0.08, m: 1.1, kb: 1.2 }); };   /* Lv3：反手再橫斬一刀 */
+      if (two && t === s + 4) sw(c, { a0: 1.0, a1: -2.6, rot: 0.08, m: 1.1, kb: 1.2 }); };   /* Lv3：反手再橫斬一刀 */
     if (D.diagonal_lane) D.diagonal_lane.run = function (c, t) { const s = KT.ST(c), m = c.a.mvx, L = lv();
       if (t === 1) { const k = c.hh; m.p0 = [H.x, H.y]; m.dy = (G.IN.my || 0) > 0.2 ? 1 : (G.IN.my || 0) < -0.2 ? -1 : (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); if (L >= 3) c.a.T = Math.max(c.a.T, s + 16);
         let e = null, bd = 1e9; for (const q of G.E) { if (q.st === 'dead' || q.delay > 0) continue; const dx = (q.x - H.x) * c.f, d = Math.hypot(q.x - H.x, (q.y - H.y) * 1.5); if (dx > 0 && d < 2.8 * k && d < bd) { bd = d; e = q; } }
@@ -49,10 +50,10 @@
         FX('ng_D2', H.x + c.f * 0.9 * k, H.y - 0.08 * k, { f: c.f, t: -40, life: 620, s: 0.5, grow: 0.4, rise: 8, mode: 'source-over', col: '#b5a27c', a: 0.55 });
         const hs = c.hit({ shape: 'line', len: 1.9, w: 0.4, m: 1.5, slow: 40, lv: 'light', kind: 'pierce' }) || []; for (const e of hs) { G.KF.frost && G.KF.frost(e, 120); KT.tag && KT.tag(e, '緩速', '#9fd0ff'); } } };
     if (D.turning_sweep) D.turning_sweep.run = function (c, t) { const s = KT.ST(c), m = c.a.mvx;
-      if (t === 1) { m.f0 = H.face; FX('ng_B2', H.x, H.y - 0.05 * c.hh, { life: 520, s: 0.62, sy: 0.55, grow: 0.25, mode: 'lighter', a: 0.85, ink: 0.45, spin: 0.02 }); }   /* 腳下雙重旋轉氣流 */
+      if (t === 1) { m.f0 = H.face; }   /* r3.605.0：拿掉腳下旋轉氣流（迴旋不在腳下） */
       if (t > 1 && t < s) { if (t % 3 === 0) { H.face = -H.face; c.a.face0 = H.face; } }   /* 左右翻轉＝轉身 */
       if (t === s) { H.face = m.f0; c.a.face0 = m.f0; sw(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.45, sq: 0.38, r: 1.35, sw: 7, life: 16, trail: 3.6, m: 2.1 });
-        FX('ng_B3', H.x, H.y - 0.5 * c.hh, { life: 460, s: 0.5, grow: 0.5, mode: 'lighter', a: 0.8, ink: 0.4, spin: -0.02 }); KT.dust && KT.dust(H.x, H.y, 0.5, 8, 1.3); } };
+        KT.dust && KT.dust(H.x, H.y, 0.5, 8, 1.3); } };
   }
   boot();
 })();
