@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 91_pfx.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：石獅結界光罩改用 132 護罩（拿掉開場白色外框線、菱形小點、上升圓點）
  * 舊版    : r3.85.0  (2026-11-25)　r3.85.0：白丸／颯／葛葉／茨木／汐音（G.PFX2）不再疊本檔特效與投射光球，改由 120_pfx2
  * 舊版    : r3.50.0  (2026-11-18)　r3.50.0：結界光罩拿掉上緣實心亮段；同時只留一個光罩（重複觸發只延長）
  * 舊版    : r3.43.1  (2026-11-18)　r3.43.1：護擋特效改成石獅結界光罩（拿掉細線橢圓、金色 UI 圓環）
- * 舊版    : r3.42.0  (2026-11-18)
  * 變更    : r3.42.0 新增。8 位夥伴招式特效重做（原本素材包特效太小、太淡，幾乎看不到）。
  *           ・不改招式數值與判定，只在每個事件結算時（G.PEV.run）疊一層看得清楚的特效；原素材特效保留在底下。
  *           ・每位夥伴一套色系與手法：
@@ -77,7 +77,7 @@
   function onTaunt(P, ev) { for (let i = 0; i < 2; i++) VX.ring && VX.ring({ x: P.x, y: P.y, r1: (ev.r || 200) / HH(), life: 22, d: i * 8, col: '255,90,70', lw: 0.08 }); }
   function onMark(P, ev, c) { const e = tgOf(P, c); if (e) VX.s2 && VX.s2('fx_mark', { fx: () => [e.x, e.y], z: (e.ratio || 1) * 0.6, k: 0.8, life: 20, hold: Math.round((ev.dur || 6) * 60) - 20, add: 1 }); }
   function onSelf(P, ev) { const K = PAL[P.id]; VX.ring && VX.ring({ x: P.x, y: P.y, r1: 1.0, life: 16, col: K ? K.c : '255,255,255', lw: 0.09 }); VX.glow && VX.glow({ x: P.x, y: P.y, z: 0.6, r: 0.7, col: K ? K.c : '255,255,255', life: 14 }); }
-  function onHeal(P, ev) { const s = S(H.y); VX.pillar && VX.pillar({ x: H.x, y: H.y, h: 2.2, wk: 0.5 });
+  function onHeal(P, ev) { const H = G.PARTY && G.PARTY.healTarget ? G.PARTY.healTarget() : G.H, s = S(H.y); VX.pillar && VX.pillar({ x: H.x, y: H.y, h: 2.2, wk: 0.5 });   /* r3.596.0：畫在被補的人身上 */
     for (let i = 0; i < 8; i++) { const ox = rnd(-0.4, 0.4), d = i * 3; VX.custom((o, c) => { const q = o.t / o.life, h = HH() * s; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(150,255,200,' + (1 - q) + ')'; c.beginPath(); c.arc(H.x + ox * h, H.y - h * (0.2 + q * 1.2), 2.5 + 2 * (1 - q), 0, TAU); c.fill(); c.restore(); }, 40, 'o', { d }); }
     VX.glow && VX.glow({ x: H.x, y: H.y, z: 0.6, r: 0.7, col: '150,255,200', life: 24 }); }   // r3.43.0：拿掉 UI 圓環
   function onCleanse() { VX.sigil && VX.sigil({ x: H.x, y: H.y, kind: 'shrine', r: 0.9, life: 40 }); VX.glow && VX.glow({ x: H.x, y: H.y, z: 0.6, r: 0.6, col: '255,250,220', life: 16 }); }

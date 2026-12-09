@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
+ * 版本    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
@@ -33,7 +34,7 @@
     const fxDraw = under => { const u = U(); for (const f of fxs) { if (!!f.under !== !!under) continue; const c = CL(f.n); if (!c) continue; ctx.save(); ctx.translate(f.x, f.y); if (f.rot) ctx.rotate(f.rot); A.draw(u, A.frameAt(c, f.t * TK), 0, 0, sS(f.y) * f.k, f.face < 0, 1); ctx.restore(); } };
     function drawBody(e, shadowW) { const u = U(); if (!u) return false; if (e.hid || (e.st === 'dead' && e.gone)) return true; let n = e.an === 'run' ? 'walk' : e.an, c = CL(e.actor + '_' + n); if (!c) c = CL(e.actor + '_idle'); if (!c) return true;
       const i = idxAt(c, e.at, e.aloop || c.loop), fr = c.f[i], s = sS(e.y), fl = e.face < 0, a = e.alpha;
-      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * shadowW * SC.depth(e.y), HH() * shadowW * 0.25 * SC.depth(e.y), 0, 0, 6.283); ctx.fill(); ctx.restore();
+      ctx.save(); /* r3.596.0：拿掉頭目腳下的硬邊影子 */ ctx.restore();
       A.draw(u, fr, e.x, e.y, s, fl, a); if (e.flash > 0) { const w = A.white(u, fr), k = s * (fr[8] || 1); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, e.x - fr[4] * k, e.y - fr[5] * k, fr[2] * k, fr[3] * k); ctx.restore(); } return { c, i, s }; }
     return { U, CL, K, sS, tAt, dur, sock, fxs, fxP, fxStep, fxDraw, drawBody }; }
   const toward = e => { e.face = sgn(H.x - e.x) || e.face; };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 41_boss_yoshitsune.js
- * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -123,7 +124,7 @@
   /* ---------- 繪製 ---------- */
   function drawSelf(e) { if (!e.ret) return false; const u = A.get(e.ru); if (!u) return true;
     const r = u.act[e.ra + '_' + e.an2 + '_right3q'] || u.act[e.ra + '_idle_right3q'], fr = A.frameAt(Object.assign({}, r, { loop: /idle|walk/.test(e.an2) }), e.at2), s = sc(e);
-    ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.45, HH() * 0.12, 0, 0, 6.283); ctx.fill();
+    /* r3.596.0：拿掉頭目腳下的硬邊影子 */
     ctx.save(); ctx.globalAlpha = 0.92; A.draw(u, fr, e.x, e.y, s, flip(e.face, 1), 1); ctx.restore();
     const v = e.enc.v; if (v.emp) { const g = A.get('b_yoshitsune'), n = { benkei: 'benkei_weapon_glow', ise: 'ise_arrow_glow', kamei: 'kamei_oath_glow', kaison: 'kaison_ring_glow' }[e.ret], rr = g && g.act[F(n)];
       if (rr) A.draw(g, A.frameAt(Object.assign({}, rr, { loop: true }), G.t * TK), e.x, e.y - HH() * 0.4, HH() * 1.6 / 256, false, 0.8); }

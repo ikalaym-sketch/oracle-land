@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 99_partner6.js
- * Version : r3.293.4  (2026-12-01)　役小角的前鬼、後鬼只在戰鬥時現身（附近有敵人），敵人清光 3 秒後收回；對話、過場不出現
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.293.4  (2026-12-01)　役小角的前鬼、後鬼只在戰鬥時現身（附近有敵人），敵人清光 3 秒後收回；對話、過場不出現
  * 舊版    : r3.213.0  (2026-11-28)　r3.213.0：役小角的前鬼後鬼換地圖時直接出現在身邊
  * 舊版    : r3.59.0  (2026-11-24)
  * 變更    : r3.59.0 新增。夥伴第二批強化：
@@ -104,9 +105,7 @@
   function healFx(P, o, amt) { const VX = G.VX || {}, y = o.y - HH() * S(o.y) * ((o === H ? 1 : PY.DEF[o.id] ? PY.DEF[o.id].ratio : 1)) - 14;
     FL.push({ x: o.x, y, v: '+' + Math.round(amt), who: PY.DEF[P.id] ? PY.DEF[P.id].name : '', t: 0 });
     VX.ring && VX.ring({ x: o.x, y: o.y, r1: 1.2, life: 22, col: '120,255,150', lw: 0.1 });
-    if (o !== P) { const x0 = P.x, y0 = P.y - HH() * S(P.y) * 0.6, x1 = o.x, y1 = o.y - HH() * S(o.y) * 0.6;
-      VX.custom && VX.custom((q, g) => { const a = 1 - q.t / q.life; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(140,255,170,' + a * 0.7 + ')'; g.lineWidth = 4 * a + 1;
-        g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 40, x1, y1); g.stroke(); g.restore(); }, 20, 'o'); }
+    /* r3.596.0：拿掉補血者→被補者的綠色光束 */
     o.healGlow = 24; }
   function drawFloat() { for (let i = FL.length - 1; i >= 0; i--) { const f = FL[i]; f.t++; if (f.t > 70) { FL.splice(i, 1); continue; }
       const a = Math.min(1, (70 - f.t) / 20), y = f.y - f.t * 0.5, sc = f.t < 8 ? 1 + (8 - f.t) * 0.06 : 1; ctx.save(); ctx.globalAlpha = a; ctx.translate(f.x, y); ctx.scale(sc, sc);

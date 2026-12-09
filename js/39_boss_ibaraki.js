@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 39_boss_ibaraki.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照（fxK）
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻鬼爪、跳撲近身、爆發節奏型；門上落擊加新版地裂
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -139,13 +140,13 @@
   function drawSelf(e) { const u = U(); if (!u) return true; const v = e.enc.v;
     if (e.arm) { if (e.home) return true; const n = e.flying ? 'arm_fly' : e.an2 === 'punch' && e.pt === 0 ? 'arm_punch' : e.pt > 0 ? 'arm_idle' : e.an2 === 'crawl' ? 'arm_crawl' : 'arm_idle', r = u.act[N + '_' + n + '_right3q'];
       const fr = A.frameAt(Object.assign({}, r, { loop: n !== 'arm_punch' }), (G.t + e.idx) * TK), s = sc(e);
-      ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.45, HH() * 0.12, 0, 0, 6.283); ctx.fill();
+      /* r3.596.0：拿掉頭目腳下的硬邊影子 */
       A.draw(u, fr, e.x, e.y - (e.flying ? HH() * 0.4 : 0), s, flip(e.face, 1), e.alpha); if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 12; A.draw(u, fr, e.x, e.y, s, flip(e.face, 1), 0.5); ctx.restore(); }
       if (!e.cut) { const w = 40, y = e.y - HH() * 0.9; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp2) / e.hpMax2, 3); }
       return true; }
     if (e.fake || (!e.arm && v.dis)) { e.moving = e.tx !== undefined && Math.hypot(e.tx - e.x, e.ty - e.y) > 4;
       if (!e.fake) { const hs = u.act[N + (e.broken ? '_horn_shadow_arm_missing' : '_horn_shadow')].f[0]; A.draw(u, hs, e.x, e.y + 4, HH() * 1.3 / 232, flip(e.face, 1), 0.55); }
-      else { ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.4, HH() * 0.12, 0, 0, 6.283); ctx.fill(); }
+      else { /* r3.596.0：拿掉頭目腳下的硬邊影子 */ }
       babaDraw(e, u); return true; }
     return !!e.hide; }
   function drawUnder(enc) { const v = enc.v, u = U(); if (!u) return;

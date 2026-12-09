@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 25_walk.js
- * Version : r3.19.3  （r3.19.3：公開 WK.dist）
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.19.3  （r3.19.3：公開 WK.dist）
  * 舊版    : r3.8.3  (2026-11-13)
  * 變更    : r3.8.3 妖怪生成點一律校正到寬敞可走處（離邊 ≥2 格；否則找最近寬敞點），不再生在牆邊、水面或孤立小塊；
  *           遮罩已移除與出入口不相連的孤島（離主區 ≤3 格的大塊改接回）。
@@ -41,6 +42,17 @@
   function overlay() { const k = SC.def && SC.def.mask; if (!k) return null; if (ovId === SC.id) return ovC; const c = document.createElement('canvas'); c.width = k.w; c.height = k.h; const g = c.getContext('2d'), im = g.createImageData(k.w, k.h);
     for (let i = 0; i < k.w * k.h; i++) { const o = i * 4; if (k.m[i]) { const big = k.d[i] >= 3; im.data[o] = big ? 200 : 40; im.data[o + 1] = 230; im.data[o + 2] = big ? 60 : 80; im.data[o + 3] = 90; } else { im.data[o] = 230; im.data[o + 1] = 40; im.data[o + 2] = 40; im.data[o + 3] = 70; } }
     g.putImageData(im, 0, 0); ovC = c; ovId = SC.id; return c; }
+  /* r3.596.0：尋路（流場）——以主角所在格為起點，對可走遮罩做廣度搜尋；遠處的妖怪順著距離遞減的方向走，會繞過河、牆、崖，不會卡在原地或直線硬衝 */
+  const FL = { id: null, at: -1, t: -1e9, d: null };
+  function flowBuild() { const k = SC.def && SC.def.mask; if (!k) return null; const H = G.H, s = cell(k, H.x, H.y); if (s < 0) return FL.d;
+    if (FL.id === SC.id && FL.at === s && FL.d) return FL.d; if (FL.id === SC.id && G.t - FL.t < 20 && FL.d) return FL.d;
+    const N = k.w * k.h, D = FL.d && FL.d.length === N ? FL.d : new Int32Array(N); D.fill(-1); const Q = new Int32Array(N); let h = 0, tl = 0; D[s] = 0; Q[tl++] = s;
+    while (h < tl) { const i = Q[h++], x = i % k.w, y = (i / k.w) | 0, d = D[i] + 1; for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { if (!ox && !oy) continue; const nx = x + ox, ny = y + oy; if (nx < 0 || ny < 0 || nx >= k.w || ny >= k.h) continue; const j = ny * k.w + nx; if (D[j] >= 0 || k.m[j] !== 1) continue; if (ox && oy && (k.m[y * k.w + nx] !== 1 || k.m[ny * k.w + x] !== 1)) continue; D[j] = d; Q[tl++] = j; } }
+    FL.id = SC.id; FL.at = s; FL.t = G.t; FL.d = D; return D; }
+  /* 回傳往主角的下一步方向（單位向量），走不到或沒有遮罩回 null */
+  G.NAVF = { dir(x, y) { const k = SC.def && SC.def.mask, D = flowBuild(); if (!k || !D) return null; const i = cell(k, x, y); if (i < 0) return null; const cx = i % k.w, cy = (i / k.w) | 0; let b = D[i] >= 0 ? D[i] : 1e9, bx = 0, by = 0;
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { if (!ox && !oy) continue; const nx = cx + ox, ny = cy + oy; if (nx < 0 || ny < 0 || nx >= k.w || ny >= k.h) continue; const d = D[ny * k.w + nx]; if (d >= 0 && d < b) { b = d; bx = ox; by = oy; } }
+      if (!bx && !by) return null; const L = Math.hypot(bx, by); return [bx / L, by / L]; }, _d: () => FL };
   /* 妖怪生成：所有呼叫（自動重生、事件、劇情、頭目召喚）都先校正位置 */
   const sp0 = G.spawnOni;
   G.spawnOni = function (x, y, ...a) { if (SC.def && SC.def.mask && SC.room(x, y) < 2) { const p = SC.snap(x, y, 'open', 420) || SC.snap(x, y, 'walk', 700); if (p) { x = p[0]; y = p[1]; } } return sp0(x, y, ...a); };

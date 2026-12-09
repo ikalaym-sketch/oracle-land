@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
  * 舊版    : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
- * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
- * 舊版    : r3.522.0  (2026-12-06)　燕返挑起與每輪動作修正；踏步引刃橫斬、斜線截路、低探斬風波、回身分月重做
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -45,7 +44,12 @@ G.ONI_RATIO = 1.38;
 (function () {
   const ctx = G.ctx, H = G.H, SC = G.SC, A = G.ANIM, K = 1.4, DMG0 = 16, TK = 1000 / 60, RUN_MS = 600;   // RUN_MS：持續推多久從走轉跑
   const HITFX = { cut: 'weapon_cut_a', thrust: 'weapon_thrust_a', blunt: 'weapon_blunt_a' };
-  function tryMove(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy;
+  /* r3.596.0：一般妖怪離主角超過 5 個身高（或連續卡住）時，移動方向改照尋路（25_walk G.NAVF，會繞過河、牆、崖）；各種 AI 都走這裡，所以全部適用 */
+  function navAdj(o, dx, dy) { if (!G.NAVF || !o.type || o.ally || o.bb || o.boss || o.kz || o._rg || o.hwObj || o.fly) return null; const L = Math.hypot(dx, dy); if (L < 0.05) return null;
+    const far = Math.hypot(H.x - o.x, H.y - o.y) > G.HERO_H * 5; if (!far && !((o._stk || 0) > 12)) return null; const toward = (H.x - o.x) * dx + (H.y - o.y) * dy > 0; if (!toward && !far) return null;
+    if (!toward) return null; const f = G.NAVF.dir(o.x, o.y); return f ? [f[0] * L, f[1] * L] : null; }
+  function tryMove(o, dx, dy) { { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
+  function tryMove0(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy;
     if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; return true; } if (Math.abs(dx) > 0.05 && SC.walkable(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && SC.walkable(o.x, ny)) { o.y = ny; return true; }
     const L = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx); if (L > 0.3) { const sg = o.sl || 1; for (const r of [0.6 * sg, -0.6 * sg, 1.2 * sg, -1.2 * sg, 1.57 * sg, -1.57 * sg]) { const ax = o.x + Math.cos(a0 + r) * L, ay = o.y + Math.sin(a0 + r) * L; if (SC.walkable(ax, ay)) { o.x = ax; o.y = ay; o.sl = Math.sign(r); return true; } } }   /* r3.21.0：正面撞牆時沿牆滑開，不卡在矮屋／障礙角 */
     return false; }
@@ -328,7 +332,7 @@ G.ONI_RATIO = 1.38;
   };
   /* r3.557：怪物被打到「開著的出入口」前（主角追過去會換圖）→ 傳送回地圖中間。只處理 2 秒內被打過的怪（不動從邊上進場的波次）；頭目、合戰不處理 */
   function exitGuard(e) { if (e.flash > 0) e._lh = G.t; if (!(G.t - (e._lh || -1e9) < 120) || (G.t + (e.idx || 0)) % 6) return;
-    const d = SC.def; if (!d || !d.portals || e.boss || e.bb || SC.trans || (G.WARLITE && G.WARLITE())) return; const k = G.HERO_H * SC.depth(e.y) * 1.5;
+    const d = SC.def; if (!d || !d.portals || e.ally || e.allyU || SC.trans || (G.WARLITE && G.WARLITE())) return;   /* r3.596.0：頭目也送回中間 */ const k = G.HERO_H * SC.depth(e.y) * 1.5;
     for (const p of d.portals) { if (SC.lock[p.id] || !G.D.scenes[p.to]) continue; let near = false;
       if (p.rect) { const [x0, y0, x1, y1] = p.rect; near = e.x > x0 - k && e.x < x1 + k && e.y > y0 - k && e.y < y1 + k; }
       else if (p.line) { const [[lx, ya], [, yb]] = p.line; near = e.y >= Math.min(ya, yb) - k && e.y <= Math.max(ya, yb) + k && (p.id === 'west' ? e.x < lx + 22 + k : e.x > lx - 22 - k); }
@@ -361,7 +365,8 @@ G.ONI_RATIO = 1.38;
       if (Math.abs(dx) > 4) e.face = Math.sign(dx);
       e.cd--;
       if (Math.abs(dx) < reach - 14 && Math.abs(dy) < 26 && e.cd <= 0 && (!G.SLOT || G.SLOT.ok(e, T, false))) { e.st = 'atk'; e.t = 0; e.atkHit = false; e.hold = 0; const r = eRec(e, 'attack', 'atk'); e.atkMs = (r ? Math.max(600, A.dur(r)) : 966) * 1.45 * (e._cwu || 1); return; }   /* r3.564：2.1 → 1.45（判定提早約三成，雜兵約 0.45～0.7 秒出手；各難度的快慢倍率照舊乘上去） */   /* r3.214.0：普攻起手再放慢（1.6 → 2.1 倍，最短約 0.6 秒才判定）；地面預警拿掉後，原本的時間來不及看動作閃 */   // r3.20.3：出手放慢 1.6 倍（預警後約 0.5～0.8 秒才判定，可閃避）
-      const sp = (e.sm ? 1.25 : 1.05) /* r3.295.0 緩速改由 197_slow 整體放慢 */; tryMove(e, Math.abs(dx) > reach * 0.68 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0);
+      const sp = (e.sm ? 1.25 : 1.05) /* r3.295.0 緩速改由 197_slow 整體放慢 */; let mx = Math.abs(dx) > reach * 0.68 ? Math.sign(dx) * sp : 0, my = Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0;
+      tryMove(e, mx, my);
     } else if (e.st === 'atk') {
       const ms = e.t * TK, hitMs = e.atkMs * 0.48;
       if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; e.hold = 200; e.atkMs += 200;   /* r3.221.0：命中那一格停 0.2 秒再收招 */ SC.shake = 3 + 2 * rr; if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);   /* r3.197.0：普通近戰出手時有爪痕／揮擊弧光 */

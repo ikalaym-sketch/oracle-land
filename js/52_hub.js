@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.1  (2026-12-01)　委託人踱步時標記跟著人；名牌傳入名字
- * 舊版    : r3.278.1  (2026-12-01)　古冊改說「寫的是我做的事」
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -187,8 +187,8 @@
   function buildMarks(id, fresh) { const d = SC.def, L = []; const c = chOf(id);
     if (HUB.stoneHere(id) && G.NAV && G.NAV.ensureStone) G.NAV.ensureStone();   // 歸城＝祈願石（24_nav 擺放與互動）
     if (d.quest) { const s = d.start || pt('center'), back = G.SAVE.data.qret && G.D.scenes[G.SAVE.data.qret] ? G.SAVE.data.qret : 'hub_city';   // 任務地圖：返回原處
-      L.push({ id: 'back', x: s[0] + 80, y: s[1], label: '返回・' + ((G.D.scenes[back] || {}).name || '兩岸城'), kind: 'look', run: () => G.DLG.start([{ choice: [
-        { label: '回去', then: [act(() => travel(0, '你們沿著來時的路回去……', [], back))] }, { label: '留下', then: [] }] }]) }); }
+      L.push({ id: 'back', x: s[0] + 80, y: s[1], label: '返回・' + ((G.D.scenes[back] || {}).name || '兩岸城'), kind: 'look', run: () => { const L = G.EV && G.EV.bossLock && G.EV.bossLock(); if (L) return G.UI.toast(L);   /* r3.596.0：戰鬥中不能從任務地圖返回 */ G.DLG.start([{ choice: [
+        { label: '回去', then: [act(() => travel(0, '你們沿著來時的路回去……', [], back))] }, { label: '留下', then: [] }] }]); } }); }
     if (false && id === 'hub_mountain' && F().prologue) {   // r3.18.4：後山與封印禁林合併，不再需要「往封印禁林」
       const n = (d.nodes || {}).stone_stand || pt('center'); L.push({ id: 'seal', x: n[0] - 260, y: n[1] + 120, label: '往封印禁林', kind: 'look', run: () => travel(0, '小雪提著燈，帶你們走進後山深處……', [], 'Q_field_seal_forest') }); }
     if (id === 'hub_city') { const g = pt('center'), FP = (SC.snap && SC.snap(100, 652, 'open', 60)) || [100, 652];   // r3.128.3：時雨移到西邊往神社傳點下方（河邊難走）   // r3.55.0：時雨移到河岸渡口（原本擠在中央路口）

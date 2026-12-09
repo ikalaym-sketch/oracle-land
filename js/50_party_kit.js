@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 50_party_kit.js
- * Version : r3.575.0  (2026-12-09)　夥伴招式擊退 ×1.8、補擊飛（KBUP 表，8 位夥伴）
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.575.0  (2026-12-09)　夥伴招式擊退 ×1.8、補擊飛（KBUP 表，8 位夥伴）
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.154.0  (2026-11-27)　r3.154.0：夥伴招式特效放大 10%＋發光層，跟主角招式亮度一致
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：夥伴範圍（結界／束縛／冰霜等）拿掉外框橢圓線，改柔邊貼地漸層＋法陣素材
- * 舊版    : r3.58.0  (2026-11-24)　r3.58.0：事件支援 mkK／chK（見切、雷荷倍率）、fc（必暴擊）、風路 spd（滿級效果用，見 97_partner5）
- * 舊版    : r3.10.1  (2026-11-13)
  * 變更    : r3.10.1 unit/refH 改用顯示階段 P.stg。
  * 變更    : r3.10.0 新增。8 位夥伴的資料、13 招（五通道＋A/B 路線異式）與事件結算：
  *           ・白丸／颯／葛葉／茨木童子／汐音：招式片段與事件時點取自素材包（p_<id>_<階>：sk_<招>）。
@@ -202,7 +201,9 @@
     if (o.up && G.KT && G.KT.lift && !(e.lz > 0)) G.KT.lift(e, o.up);   /* r3.575.0：擊飛（浮空） */
     if (o.burn) e.burn = { n: o.burn, t: 60 }; };
   PY.debuffed = () => !!(G.BUFF && G.BUFF.debuffed && G.BUFF.debuffed());
-  PY.canHeal = () => !(PY.healWin > 0) && H.hp < H.hpMax;
+  /* r3.596.0：補血對象＝主角與在場夥伴中血量比例最低者（同一格內固定，特效與數字都對同一人） */
+  let HTC = null; PY.healTarget = () => { if (HTC && HTC.t === G.t) return HTC.o; let b = H, br = H.hp / H.hpMax; for (const Q of PY.list) { if (!Q || Q.st === 'down' || !(Q.hp > 0) || !Q.hpMax) continue; const r = Q.hp / Q.hpMax; if (r < br - 0.001) { br = r; b = Q; } } HTC = { t: G.t, o: b }; return b; };
+  PY.canHeal = () => { if (PY.healWin > 0) return false; const T = PY.healTarget(); return T.hp < T.hpMax; };
   const RUN = {
     hit(P, ev, c) { const e0 = alive(c.tg) ? c.tg : P.tg, def = PY.DEF[P.id];
       const cx = ev.ranged && e0 ? e0.x : P.x + P.face * (ev.r ? ev.r * 0.4 : def.reach * 0.6), cy = ev.ranged && e0 ? e0.y : P.y;
@@ -228,10 +229,10 @@
     armor(P, ev) { PY.armorT = Math.round(ev.dur * 60); },
     cleanse(P, ev) { if (PY.debuffed() && G.BUFF.cleanse) G.BUFF.cleanse(1); else PY.zones.push({ P, z: 'ward', x: H.x, y: H.y, r: 70, t: 0, life: 150, ev: { dr: 0.1, once: 1 }, hits: new Set() });   // 主角沒有異常：改給 2.5 秒一次 10% 減傷
       fxSpawn(P, ev.fx, H.x, H.y - HH() * 0.5, 1); PY.kpiAdd(P.id, 'cleanse', 1); },
-    heal(P, ev, c) { if (ev.win) PY.healWin = 720; const amt = Math.round(H.hpMax * ev.pct / 100 * (PY.nodeMul ? PY.nodeMul(P, c.ch) : 1)), h0 = H.hp;
+    heal(P, ev, c) { if (ev.win) PY.healWin = 720; const T = PY.healTarget(), base = T === H ? H.hpMax : T.hpMax, amt = Math.round(base * ev.pct / 100 * (PY.nodeMul ? PY.nodeMul(P, c.ch) : 1)), h0 = T.hp;   /* r3.596.0：補「主角＋夥伴裡血量比例最低」的那位 */
       if (P.st === 'down' || (ev.echo && P.hurtT > 0)) return;   // 餘音前受擊：未到的後段取消
-      H.hp = Math.min(H.hpMax, H.hp + amt); if (H.hp > h0) G.NUMS.push({ x: H.x, y: H.y - HH() - 10, v: '+' + (H.hp - h0), t: 0, heal: true });
-      fxSpawn(P, ev.fx, H.x, H.y - HH() * 0.55 * SC.depth(H.y), 1); PY.kpiAdd(P.id, 'heal', H.hp - h0); },
+      T.hp = Math.min(T.hpMax, T.hp + amt); if (T.hp > h0) G.NUMS.push({ x: T.x, y: T.y - HH() - 10, v: '+' + (T.hp - h0), t: 0, heal: true });
+      fxSpawn(P, ev.fx, T.x, T.y - HH() * 0.55 * SC.depth(T.y), 1); PY.kpiAdd(P.id, 'heal', T.hp - h0); },
     zone(P, ev, c) { const e = alive(c.tg) ? c.tg : P.tg; const x = ev.atHero ? H.x : ev.atTarget && e ? e.x : ev.z === 'ward' ? H.x : P.x + P.face * 120, y = ev.atHero ? H.y : ev.atTarget && e ? e.y : ev.z === 'ward' ? H.y : P.y;
       if (ev.z === 'ward' || ev.z === 'bind') { for (let i = PY.zones.length - 1; i >= 0; i--) if (PY.zones[i].P === P && (PY.zones[i].z === 'ward' || PY.zones[i].z === 'bind')) PY.zones.splice(i, 1); }   // 一地一印
       const Z = { P, z: ev.z, x, y, r: ev.r || 90, t: 0, life: Math.round(ev.dur * 60), ev, hits: new Set(), sid: c.sid, ch: c.ch }; PY.zones.push(Z);

@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.578.0  (2026-12-09)　颯（箭維持舊圖，疊推風線／風刃、標記眼光、羽毛爆散、旋風陣、四羽插地）、汐音（光柱＋水泡回復、歌聲波紋、水花命中、凍地冰柱環）改 Gemini 零件
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.578.0  (2026-12-09)　颯（箭維持舊圖，疊推風線／風刃、標記眼光、羽毛爆散、旋風陣、四羽插地）、汐音（光柱＋水泡回復、歌聲波紋、水花命中、凍地冰柱環）改 Gemini 零件
  * 舊版    : r3.577.0  (2026-12-09)　白丸（盾波／地刺／結界／咆哮環／地刺陣）、葛葉（符文＋狐火／回血光／咒陣結界／影縛／六方陣／召喚陣）改 Gemini 零件，身高 ×1.2
  * 舊版    : r3.576.0  (2026-12-09)　茨木童子、役小角特效改 Gemini 零件（拳／爪／踏／火柱／凶氣；杖／魂火／咒陣／旋風／護盾／召喚陣），身高 ×1.2
  * 舊版    : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
  * 舊版    : r3.556.0  (2026-12-08)　JS整理⑪：夥伴特效 121 併入 120
- * 舊版    : r3.87.0  (2026-11-25)　r3.87.0：VX.ring 全遊戲停用（原本只停用夥伴出招時），主角舊秘傳的薄荷綠圓環、鈍器命中圓環一起拿掉
- * 舊版    : r3.85.0  (2026-11-25)
  * 變更    : r3.85.0 新增。第 3 批：一般夥伴 5 位（白丸／颯／葛葉／茨木童子／汐音）特效改用現成素材（照素材總表的夥伴配對）。
  *           ・拿掉：91_pfx 的疊加特效與投射光球、97 出招腳下色環、99 嘲諷／補血圓環、區域橢圓外框（這 5 位）；所有夥伴的 VX.ring 一律不畫。
  *           ・偏白的原素材換掉：白丸肩撞、護擋十字星、震地煙團；颯命中、標記、風徑；汐音回復主光（白色像素 45%～96%）。
@@ -85,7 +84,13 @@
     if (ev.fx === 'heavy_quake') return false;   /* 大招另由 finale 畫 */
     if (!e) return false; N.st('TH8', e.x - f * 0.2 * N.KP(e.y), e.y - 0.5 * N.KP(e.y), 0.5, f, PP, { life: 260 });   /* 盾波圖是直的：寬 0.5 ≈ 高 1.2 身高 */ KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); return true; }
   function shiroGuard(P, proj) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('MA1')) return false; const PP = N.pal(SH);
-    N.st('MA1', H.x, H.y - 0.55 * N.KP(H.y), 1.5, 1, PP, { life: 800, a: 0.55 }); if (proj) N.st('P4_9', H.x + (P.face || 1) * 0.4 * N.KP(H.y), H.y - 0.6 * N.KP(H.y), 0.8, P.face || 1, PP, { life: 600 }); return true; }
+    if (G.KF && G.KF.add && !shiroGuard.on) { shiroGuard.on = 1; const L = 900;   /* r3.596.0：結界每格畫在主角腳下（跟著走），護衛結束就收 */
+      G.KF.add(L + 20, 'o', (ctx, u) => { const g = PY.hg, end = !g || g.n <= 0; if (end && !shiroGuard.endT) shiroGuard.endT = u; const fo = shiroGuard.endT ? Math.max(0, 1 - (u - shiroGuard.endT) / 14) : 1, fi = Math.min(1, u / 8), a = fo * fi;
+        if (a <= 0) { shiroGuard.on = 0; shiroGuard.endT = 0; return; } const k = N.KP(H.y), cx = H.x, cy = H.y - 0.55 * k, rx = 0.72 * k, ry = 0.95 * k, br = 1 + 0.03 * Math.sin(G.t * 0.15);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx, cy); ctx.scale(1, ry / rx); const gr = ctx.createRadialGradient(0, 0, rx * 0.55, 0, 0, rx * br); gr.addColorStop(0, 'rgba(230,200,130,0)'); gr.addColorStop(0.8, `rgba(230,200,130,${(0.16 * a).toFixed(3)})`); gr.addColorStop(1, `rgba(255,236,180,${(0.42 * a).toFixed(3)})`);
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx * br, 0, 6.283); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,232,170,${(0.5 * a).toFixed(3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(H.x, H.y, rx * 1.05, rx * 0.36, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }); }
+    if (proj) N.st('P4_9', H.x + (P.face || 1) * 0.4 * N.KP(H.y), H.y - 0.6 * N.KP(H.y), 0.8, P.face || 1, PP, { life: 600 }); return true; }
   function shiroTaunt(P, f) { const N = G.PFXN; if (!N || !N.T()) return false; const PP = N.pal(SH); for (let i = 0; i < 2; i++) N.T().ring(P.x, P.y, N.KP(P.y), 1.6 + i * 0.5, PP, 460, -i * 120); return false; }   /* 嘲諷：土黃環兩圈，加在弁慶立誓上（不取代） */
   function shiroBig(P, x, y, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('EA4')) return false; const PP = N.pal(SH), t = N.T();
     ['IM2', 'IM3', 'IM4'].forEach((n, i) => t.later(i * 4, () => N.st(n, x, y, 3.2, f, PP, { g: 1, lift: 0, sy: 0.6, life: 360 })));
@@ -115,7 +120,7 @@
   function hayaBig(P, x, y, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('WI6')) return; const PP = N.pal(HY), t = N.T(); t.later(12, () => { N.st('WI6', P.x + f * 2.4 * N.KP(P.y), P.y - 0.6 * N.KP(P.y), 4.0, f, PP, { life: 420, a: 0.8 }); N.st('WI3', x, y - 0.6 * N.KP(y), 2.0, f, PP, { life: 420 }); }); }
   function shionHitFx(P, e, B2) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep(B2 ? 'IC8' : 'P3_4')) return; N.st(B2 ? 'IC8' : 'P3_4', e.x, B2 ? e.y - 0.5 * N.KP(e.y) : e.y, B2 ? 1.0 : 1.1, 1, N.pal(B2 ? ICE : SN), { g: !B2, lift: 0.35, life: 320 }); }
   function shionHeal(P, sid) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('P4_7')) return false; const PP = N.pal(SN), t = N.T();
-    for (const Q of [H].concat(PY.list)) { if (!Q || (Q !== H && Q.hp <= 0)) continue; if (Q !== H && sid !== 'grandCombo' && sid !== 'A6') continue;
+    const HT0 = PY.healTarget ? PY.healTarget() : H; for (const Q of [H].concat(PY.list)) { if (!Q || (Q !== H && Q.hp <= 0)) continue; if (Q !== HT0 && sid !== 'grandCombo' && sid !== 'A6') continue;   /* r3.596.0：特效畫在被補的人身上 */
       N.st('P4_7', Q.x, Q.y - 1.1 * N.KP(Q.y), 0.8, 1, PP, { sy: 1.5, life: 900, a: 0.6 }); for (let i = 0; i < 5; i++) t.later(i * 5, () => t.part(i % 2 ? 'P3_1' : 'P4_8', Q.x + rnd(-0.4, 0.4) * N.KP(Q.y), Q.y - rnd(0.1, 0.6) * N.KP(Q.y), N.KP(Q.y) * rnd(0.12, 0.22), { life: 700, col: PP[1], mode: 'lighter', a: 0.9, rise: 60, fi: 0.2 })); }
     if (/A2|A3/.test(sid)) for (const d of [-1, 1]) N.st('IL3', P.x + d * 0.5 * N.KP(P.y), P.y - 0.7 * N.KP(P.y), 1.1, d, PP, { life: 600, a: 0.8 });   /* 小曲／清歌：歌聲波紋 */
     return true; }
@@ -139,7 +144,7 @@
     else if (ev.k === 'taunt' && id === 'shiro' && shiroTaunt(P, f)) {}
     else if (ev.k === 'taunt' && id === 'shiro') at('b_mb_benkei', 'benkei_vow_front', P.x, P.y, { z: 0.55, w: 1.6, flip: f < 0, life: 26 });
     else if (ev.k === 'heal' && id === 'shion' && shionHeal(P, sid)) {}
-    else if (ev.k === 'heal' && id === 'shion') { at('b_kappa', 'kappataisho_falls_column', H.x, H.y, { z: 1.0, w: 0.8, life: 30, a: 0.9 }); }
+    else if (ev.k === 'heal' && id === 'shion') { const T0 = PY.healTarget ? PY.healTarget() : H; at('b_kappa', 'kappataisho_falls_column', T0.x, T0.y, { z: 1.0, w: 0.8, life: 30, a: 0.9 }); }
     else if (ev.k === 'cleanse' && id === 'kuzuha' && kuzuCleanse()) {}
     else if (ev.k === 'cleanse' && id === 'kuzuha') { at('b_seimei', 'fx_seal_flash', H.x, H.y, { z: 0.5, w: 1.4, life: 24 }); at('b_katashiro', 'katashiro_purify_calm', H.x, H.y, { z: 0.6, w: 1.1, life: 30 }); }
     else if (ev.k === 'mark' && id === 'hayate') hayaMark(P, e);

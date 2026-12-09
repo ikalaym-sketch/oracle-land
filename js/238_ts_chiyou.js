@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/238_ts_chiyou.js
- * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 版本    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.384.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」B9 蚩尤（T03 金田城跡，三段）＋第 6、7 場＋守濱之鐙；指南車（暫代：石座＋人偶手臂）
@@ -164,7 +165,7 @@
   /* 本體：霧隱中不畫；影子兄弟略淡 */
   function drawSelf(e) { const u = U(); if (!u) return false; if (e.cyHid || e.alpha < 0.02) return true; const fr = B.api.frameOf(e, e.an, e.at, e.aloop) || B.api.frameOf(e, 'idle', G.t * TK, true); if (!fr) return true;
     const s = sc(e), fl = B.api.flip(e.face, e.D.nat), a = e.st === 'dead' ? (e.t > S(3) ? Math.max(0, 1 - (e.t - S(3)) / S(1)) : 1) : e.alpha * (e.cyFake ? 0.92 : 1);
-    if (e.enc.v.fog < 0.3) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.6 * SC.depth(e.y), HH() * 0.16 * SC.depth(e.y), 0, 0, 6.283); ctx.fill(); ctx.restore(); }   /* 霧裡不畫影子（不然影子會透出霧） */
+    if (e.enc.v.fog < 0.3) { ctx.save(); /* r3.596.0：拿掉頭目腳下的硬邊影子 */ ctx.restore(); }   /* 霧裡不畫影子（不然影子會透出霧） */
     A.draw(u, fr, e.x, e.y, s, fl, a); if (e.flash > 0 && !e.cyFake) { const w = A.white(u, fr), k = s * (fr[8] || 1); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, e.x - fr[4] * k, e.y - fr[5] * k, fr[2] * k, fr[3] * k); ctx.restore(); }
     return true; }
 

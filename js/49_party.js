@@ -1,18 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 舊版    : r3.301.0  (2026-12-01)　夥伴自動回血：附近沒敵人 3 秒後每秒 2%，城鎮／安全區每秒 10%
  * 舊版    : r3.296.0  (2026-12-01)　夥伴倒下的「扶起 %」只在主角靠近或正在扶時顯示
  * 舊版    : r3.289.0  (2026-12-01)　嘲諷中的夥伴在旁邊，一般妖怪馬上換目標（原本鎖定主角要等 3 秒）
  * 舊版    : r3.277.2  (2026-12-01)　沒有夥伴出戰時清掉夥伴留下的擋格、霸體、護陣（原本一直不掉血、不會被擊退）
- * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：夥伴戰鬥中調位置不再原地左右掉頭（面向敵人、左右差很小不轉、轉身延遲 0.2 秒）
- * 舊版    : r3.223.0  (2026-11-28)　r3.223.0：汐音移動改用滑行／衝刺動作
- * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：夥伴跟隨主角裝備 60%、升階改 Lv25／50 並加能力
- * 舊版    : r3.144.0  (2026-11-27)　r3.144.0：夥伴放招的名字改成左邊頭像血條旁的泡泡（統一字色、無符號；大連攜外框閃一下），頭上的字拿掉
- * 舊版    : r3.59.0  （r3.59.0：招式 noFit 不壓縮事件時點）　r3.58.0：出招名字依定位上色、大連攜字級 18
- * 舊版    : r3.21.0  （r3.21.0：夥伴沿牆滑開，卡住 0.75 秒跟到主角旁）
- * 舊版    : r3.19.2  （r3.19.2：滿版時夥伴頭像貼齊左側）
- * 舊版    : r3.10.1  (2026-11-13)
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -71,9 +64,10 @@
     if (!PY.list.length) return H;
     if (!e.bb && !e.boss) { const tp = PY.list.find(P => P.st !== 'down' && P.taunt > 0 && dist(e, P) < 260); if (tp && e.tgO !== tp) { e.tgO = tp; e.tgT = Math.max(e.tgT || 0, tp.taunt); } }   /* r3.289.0：嘲諷中的夥伴在旁邊 → 一般妖怪馬上換目標（原本鎖定主角的要等 3 秒才換） */
     if (e.tgT > 0 && e.tgO && (e.tgO === H || (e.tgO.st !== 'down' && PY.list.includes(e.tgO)))) { e.tgT--; return e.tgO; }
-    const t = TH(e); let best = H, bs = (t.hero || 0) + 400 / (dist(e, H) + 60) * 10;
-    for (const P of PY.list) { if (P.st === 'down') continue; const s = (t[P.id] || 0) + 400 / (dist(e, P) + 60) * 10 + (P.taunt > 0 && dist(e, P) < 260 ? 1e4 : 0);
-      if (s > bs * 1.2) { bs = s; best = P; } }
+    /* r3.596.0：跟合戰一樣以「距離近」為主、仇恨只加一點分（原本主角輸出高、仇恨大，又要多 20% 才換人 → 幾乎只打主角） */
+    const t = TH(e); let best = H, bs = (t.hero || 0) * 0.25 + 400 / (dist(e, H) + 60) * 10;
+    for (const P of PY.list) { if (P.st === 'down') continue; const s = (t[P.id] || 0) * 0.25 + 400 / (dist(e, P) + 60) * 10 + (P.taunt > 0 && dist(e, P) < 260 ? 1e4 : 0);
+      if (s > bs * 1.05) { bs = s; best = P; } }
     for (const k in t) t[k] *= 0.97;   // 每 3 秒衰減（本函式約每 0.5 秒～3 秒呼叫一次）
     e.tgO = best; e.tgT = 180; return best; };
 
@@ -191,8 +185,12 @@
 
   /* ---------- 繪製：與角色一起依 y 排序 ---------- */
   PY.add = L => { for (const P of PY.list) L.push({ y: P.y, pa: P }); };
+  /* r3.596.0：走路／跑步動作的圖畫得比站立大或小（葛葉 0.80～1.14 倍）→ 換動作時忽大忽小。依站立身高校正（只校正走跑，招式姿勢高低本來就不同） */
+  const CKC = new WeakMap(); function clipK(u, r) { let m = CKC.get(u); if (!m) { m = new Map(); CKC.set(u, m); const H0 = c => { const L = c.f.map(f => f[5] * (f[8] || 1)).sort((a, b) => a - b); return L[L.length >> 1]; }, id = u.act && u.act.idle;
+      if (id) { const h0 = H0(id); for (const n of ['walk', 'run']) { const c = u.act[n]; if (!c) continue; const k = h0 / H0(c); if (Math.abs(k - 1) > 0.06) m.set(c, Math.max(0.8, Math.min(1.3, n === 'run' ? Math.min(k, k * 0.96 + 0.04) : k))); } } }
+    return m.get(r) || 1; }
   PY.draw = function (P) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u || !P.r) return; const s = SC.depth(P.y);
-    const sc = HH() * def.ratio * s / def.refH(P), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
+    const sc = HH() * def.ratio * s / def.refH(P) * clipK(u, P.r), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
     { const w = 14 * s * Math.min(1.3, def.ratio + 0.25); if (G.shE) G.shE(ctx, P.x, P.y, w, w * 0.32); else { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(P.x, P.y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); } }
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
     A.draw(u, fr, P.x, P.y, sc, (P.face < 0) !== !!def.flip, a);

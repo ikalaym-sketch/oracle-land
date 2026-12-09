@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 33_boss_osakabe.js
- * Version : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
+ * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻扇擊、滑行近身、爆發紙門包圍
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -143,7 +144,7 @@
   /* ---------- 繪製 ---------- */
   function drawSelf(e) { if (!e.doll) return false; const u = U(); if (!u) return true;
     const n = e.st === 'dead' ? 'hurt' : e.st === 'hurt' ? 'hurt' : e.ds === 'atk' ? 'atk' : 'run', r = u.act[N + '_shiki_' + n + '_right3q'], fr = A.frameAt(n === 'run' ? Object.assign({}, r, { loop: true }) : r, n === 'atk' ? e.dt * TK : n === 'hurt' ? Math.min(599, e.t * TK) : G.t * TK + e.idx * 50), s = HH() * 0.75 / 200, a = e.st === 'dead' ? Math.max(0, 1 - e.t / 40) : 1;
-    ctx.fillStyle = 'rgba(30,20,10,.25)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.25, HH() * 0.08, 0, 0, 6.283); ctx.fill();
+    /* r3.596.0：拿掉頭目腳下的硬邊影子 */
     A.draw(u, fr, e.x, e.y, s, e.face < 0, a);
     if (e.st !== 'dead') { const w = 24, y = e.y - HH() * 0.95; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2, y, w, 3); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); }
     return true; }
