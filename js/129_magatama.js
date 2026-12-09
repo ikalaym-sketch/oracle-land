@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.606.0  (2026-12-09)　勾玉：屬性玉併入派系（屬性印）、數值保底、新鑲嵌頁；裝備技移到武器
+ * Version : r3.608  (2026-12-09)　砂狐新增刻印（隨機／指定屬性印）、精煉花費調高
+ * 舊版    : r3.608.0  (2026-12-09)　砂狐新增「刻印」（隨機：玉屑30＋錢2000；指定：妖玉5＋錢5000）；精煉花費調高
+ * 舊版    : r3.606.0  (2026-12-09)　勾玉：屬性玉併入派系（屬性印）、數值保底、新鑲嵌頁；裝備技移到武器
  * 舊版    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
- * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
- * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -359,21 +359,26 @@
     m.it[k] = (m.it[k] || 0) + n; dirty(); G.UI.toast('製作 ' + ITEMS[k][0] + ' ×' + n); }
   const TR = [1, 1, 0.85, 0.65, 0.45];   // 淬鍊成功率（升到 1～5 級）
   const OPS = {
-    temper: { n: '淬鍊', d: g => '全部數值 +6%（目前 +' + (g.lv || 0) + '／5）', c: g => Object.assign({ whet: (g.lv || 0) + 1, g: 100 * g.t * ((g.lv || 0) + 1) }, EC() ? EC().gemDM(g, 'temper') : {}), ok: g => (g.lv || 0) < 5, rate: g => TR[g.lv || 0],
+    temper: { n: '淬鍊', d: g => '全部數值 +6%（目前 +' + (g.lv || 0) + '／5）', c: g => Object.assign({ whet: (g.lv || 0) + 1, g: 300 * g.t * ((g.lv || 0) + 1) }, EC() ? EC().gemDM(g, 'temper') : {}), ok: g => (g.lv || 0) < 5, rate: g => TR[g.lv || 0],
       run(g) { const L = g.lv || 0; if (Math.random() < TR[L]) { g.lv = L + 1; return '淬鍊成功 +' + g.lv; } if (L >= 3) { if (have('guard') > 0) { use('guard', 1); return '淬鍊失敗（護玉符保住等級）'; } g.lv = L - 1; return '淬鍊失敗，掉到 +' + g.lv; } return '淬鍊失敗'; } },
-    rank: { n: '升品', d: g => g.q < 5 ? R.QUAL[g.q].n + ' → ' + R.QUAL[g.q + 1].n + '（全部數值 ×' + (QK[g.q + 1] / QK[g.q]).toFixed(2) + '）' : '已是神話', c: g => Object.assign({ marrow: g.q + 1, g: 300 * (g.q + 1) * g.t }, EC() ? EC().gemDM(g, 'rank') : {}), ok: g => g.q < 5,
+    rank: { n: '升品', d: g => g.q < 5 ? R.QUAL[g.q].n + ' → ' + R.QUAL[g.q + 1].n + '（全部數值 ×' + (QK[g.q + 1] / QK[g.q]).toFixed(2) + '）' : '已是神話', c: g => Object.assign({ marrow: g.q + 2, g: 1000 * g.t }, EC() ? EC().gemDM(g, 'rank') : {}), ok: g => g.q < 5,
       run(g) { g.q++; return '升品：' + R.QUAL[g.q].n; } },
-    wash: { n: '洗詞綴', d: g => '詞綴種類與數值重抽（' + nA(g) + ' 條）', c: () => ({ wash: 1, g: 150 }), ok: g => nA(g) > 0, run(g) { g.a = rollAff(g, nA(g)); return '詞綴已重洗'; } },
-    pure: { n: '純化品相', d: g => '品相 ' + g.f + '% → 重抽 75～125%，只升不降', c: () => ({ incense: 1, g: 100 }), ok: g => g.f < 125, run(g) { const f = g.f; g.f = Math.max(g.f, Math.round(rnd(75, 125))); return g.f > f ? '品相提升到 ' + g.f + '%' : '品相沒有變化'; } },
+    wash: { n: '洗詞綴', d: g => '詞綴種類與數值重抽（' + nA(g) + ' 條）', c: () => ({ wash: 2, g: 1500 }), ok: g => nA(g) > 0, run(g) { g.a = rollAff(g, nA(g)); return '詞綴已重洗'; } },
+    pure: { n: '純化品相', d: g => '品相 ' + g.f + '% → 重抽 75～125%，只升不降', c: () => ({ incense: 2, g: 2000 }), ok: g => g.f < 125, run(g) { const f = g.f; g.f = Math.max(g.f, Math.round(rnd(75, 125))); return g.f > f ? '品相提升到 ' + g.f + '%' : '品相沒有變化'; } },
     fuse: { n: '合成', d: g => { const n = mates(g).length; return '再用 2 顆同種同階（玉匣有 ' + n + ' 顆）→ ' + TN[Math.min(9, g.t + 1)] + '階' + (g.t >= mergeCap() ? '（上限 ' + mergeCap() + ' 階，通關更高難度開放）' : ''); },
-      c: g => Object.assign(g.t >= 4 ? { fuse: 1, g: 200 * g.t } : { g: 200 * g.t }, EC() ? EC().gemDM(g, 'fuse') : {}), ok: g => mates(g).length >= 2 && g.t < mergeCap(),
+      c: g => Object.assign(g.t >= 4 ? { fuse: 1, g: 600 * g.t } : { g: 600 * g.t }, EC() ? EC().gemDM(g, 'fuse') : {}), ok: g => mates(g).length >= 2 && g.t < mergeCap(),
       run(g) { const L = mates(g).sort((a, b) => a.q - b.q || a.f - b.f).slice(0, 2); for (const x of L) { take(x); if (x.q > g.q) g.q = x.q; if (x.f > g.f) g.f = x.f; if (!g.m && x.m) g.m = x.m; } g.t++; return '合成成功：' + TN[g.t] + '階'; } },
     seal: { n: '轉銘', d: g => { const s = S().src; return s ? '把「' + INSB[s.m][2] + '」從 ' + gName(s) + ' 轉到這顆' + (g.m ? '（覆蓋原本的 ' + INSB[g.m][2] + '）' : '') : (g.m ? '這顆已有玉銘；' : '') + '玉匣沒有可轉的玉銘'; },
       c: () => ({ seal: 1, g: 500 }), ok: g => !!S().src && S().src !== g, run(g) { const s = S().src; g.m = s.m; s.m = null; S().src = null; return '玉銘已轉移'; } } };
   const mates = g => data().inv.filter(x => x !== g && x.k === g.k && x.t === g.t && !x.lk);
-  const isDM = k => k.startsWith('dm:'), hv = k => isDM(k) ? EC().have(k) : have(k);
-  const opCost = c => Object.keys(c).map(k => k === 'g' ? '錢 ' + c.g : (isDM(k) ? EC().name(k) : ITEMS[k][0]) + ' ' + c[k] + '（有 ' + hv(k) + '）').join('・');
-  const opPay = c => { for (const k in c) if (k === 'g' ? rd().gold < c.g : hv(k) < c[k]) return false; for (const k in c) if (k === 'g') rd().gold -= c.g; else if (isDM(k)) EC().dmPay({ [k]: c[k] }); else use(k, c[k]); return true; };
+  const isDM = k => k.startsWith('dm:'), hv = k => isDM(k) ? EC().have(k) : k === 'dust' ? data().dust : k === 'yg' ? (rd().yg || 0) : have(k);   /* r3.608.0：刻印用玉屑／妖玉 */
+  const opCost = c => Object.keys(c).map(k => k === 'g' ? '錢 ' + c.g : (isDM(k) ? EC().name(k) : k === 'dust' ? '玉屑' : k === 'yg' ? '妖玉' : ITEMS[k][0]) + ' ' + c[k] + '（有 ' + hv(k) + '）').join('・');
+  const opPay = c => { for (const k in c) if (k === 'g' ? rd().gold < c.g : hv(k) < c[k]) return false; for (const k in c) if (k === 'g') rd().gold -= c.g; else if (isDM(k)) EC().dmPay({ [k]: c[k] }); else if (k === 'dust') data().dust -= c[k]; else if (k === 'yg') rd().yg -= c[k]; else use(k, c[k]); return true; };
+  /* r3.608.0：刻印——換掉或補上屬性印（派系、數值不變；福系不能刻） */
+  const noSeal = g => g.k === 'fuku' || g.k === 'seicho';
+  const ENG = { rnd: { n: '隨機刻印', c: () => ({ dust: 30, g: 2000 }), d: g => g.el ? '從另外 4 種屬性隨機換一個' : '隨機刻上 5 種屬性之一' }, pick: { n: '指定刻印', c: () => ({ yg: 5, g: 5000 }), d: () => '選一個屬性直接刻上' } };
+  function engrave(id, g, el) { if (!g || noSeal(g)) return; if (id === 'pick' && (!el || el === g.el)) return G.UI.toast('先選一個屬性'); if (!opPay(ENG[id].c())) return G.UI.toast('道具或錢不夠');
+    g.el = id === 'pick' ? el : pick(ELS.filter(k => k !== g.el)); S().pe = null; G.UI.toast('刻上〔' + K[g.el][1] + '〕印'); R.recalc(); dirty(); }
   function runOp(id, g) { const o = OPS[id]; if (!o.ok(g)) return; if (!opPay(o.c(g))) return G.UI.toast('道具或錢不夠'); G.UI.toast(o.run(g)); R.recalc(); dirty(); }
   function smashQ(q) { const m = data(); let n = 0, c = 0; m.inv = m.inv.filter(g => { if (g.q <= q && !g.lk && !g.m && K[g.k][0] !== 'h') { n += dustOf(g); c++; return false; } return true; }); m.dust += n; dirty(); G.UI.toast(c ? '分解 ' + c + ' 顆：玉屑 +' + n : '沒有可分解的'); }
 
@@ -407,11 +412,11 @@
         const n = G.AMB.list.find(q => (q.u && (q.u.key || q.u)) === 'n_sagitsune' || q.name === '砂狐'); if (!n || Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.4) > 170) return r0;
         r.call = 1; dirty(); n.face = G.H.x < n.x ? -1 : 1; G.DLG.start(ASK()); } catch (e) {} return r0; }; })();
   (function hkS() { const SH = G.SHOP; if (!SH || !SH.type) return setTimeout(hkS, 80);
-    const XT = () => data().on ? ['鑑定', '精煉', '製作'] : ['勾玉研究'];   /* r3.286.0：解封後砂狐負責鑑定、精煉、製作、分解 */
+    const XT = () => data().on ? ['鑑定', '精煉', '刻印', '製作'] : ['勾玉研究'];   /* r3.608.0：+刻印 */   /* r3.286.0：解封後砂狐負責鑑定、精煉、製作、分解 */
     const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio') for (const t of XT()) if (!L.includes(t)) L.push(t); return L; };
     const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { const t = SH.xtabs(ty)[tab - 2];
       if (t === '勾玉研究') return research(L, top, lw, h, cx, cw); if (t === '鑑定') return appraise(L, top, lw, h, cx, cw);
-      if (t === '精煉' || t === '製作') { const s = S(); s.ro = 0; return (t === '精煉' ? refineTab : craftTab)(L, top, cx + cw - L, h); }
+      if (t === '精煉' || t === '製作' || t === '刻印') { const s = S(); s.ro = 0; return (t === '精煉' ? refineTab : t === '刻印' ? engraveTab : craftTab)(L, top, cx + cw - L, h); }
       return xp0 ? xp0.apply(this, arguments) : undefined; }; })();
   /* 鑑定：未淨化勾玉 → 勾玉（詞綴在撿到時已經決定）；分解也在這裡 */
   function reveal(n) { const m = data(); let k = 0; while (k < n && m.un.length && m.inv.length < CAP) { const g = m.un.shift(); m.inv.push(g); k++; } dirty(); R.recalc();
@@ -564,6 +569,29 @@
       if (id === 'seal' && srcs.length) U.button(rx + rw - bw - 22 - 70, yy + (RH - 6 - 26) / 2, 64, 26, '換來源', () => { const k = srcs.indexOf(s.src); s.src = srcs[(k + 1) % srcs.length]; });
       U.button(rx + rw - bw - 18, yy + (RH - 6 - 32) / 2, bw, 32, o.n, ok ? () => runOp(id, g) : null, ok ? 'main' : 'off'); });
     ctx.restore(); }
+
+  /* r3.608.0：刻印 */
+  function engraveTab(x, y, w, h) { const s = S(), m = data(), d = rd(), lw = Math.round(Math.max(240, Math.min(w * 0.42, 430))), rx = x + lw + 8, rw = w - lw - 8;
+    U.box(x, y, lw, h); U.button(x + 10, y + 8, 120, 26, s.inc ? '含身上的 ✓' : '只看玉匣', () => { s.inc = s.inc ? 0 : 1; M.scroll.mgE = 0; }, s.inc ? 'main' : '');
+    const eqG = []; heroItems().forEach(it => (it.sock || []).forEach(g => g && eqG.push(g))); if (PY) pIds().forEach(id => pGems(id).forEach(g => g && eqG.push(g)));
+    const list = (s.inc ? sorted(eqG, 0) : []).concat(sorted(m.inv, s.so)); T('身上 ' + eqG.length + '・玉匣 ' + m.inv.length, x + lw - 12, y + 21, 10, C.sub, 'right');
+    grid('mgE', x, y + 40, lw, h - 46, list, g => g === s.sel, g => { s.sel = g; s.pe = null; });
+    U.box(rx, y, rw, h); const g = s.sel && locate(s.sel) ? s.sel : null;
+    TF('玉屑 ' + m.dust + '・妖玉 ' + (d.yg || 0) + '・錢 ' + d.gold, rx + 14, y + 16, rw - 28, 10, C.sub);
+    if (!g) { T('從左邊選一顆勾玉（身上的也可以直接刻印）', rx + rw / 2, y + h / 2, 13, C.dim, 'center'); return; }
+    header(rx + 12, y + 28, rw - 24, g); let yy = y + 28 + HDH() + 8; const bw = Math.min(110, rw * 0.26), f = fs();
+    if (noSeal(g)) { TF('福系勾玉不能刻印（福系沒有屬性印）。', rx + 18, yy + 14, rw - 36, 12, C.dim, 'left', 600); return; }
+    T('目前：' + (g.el ? K[g.el][1] + '印' : '無印'), rx + 18, yy + 8, 12, GOLD, 'left', G.FONT_S, 900); yy += 20;
+    [['rnd', Math.round(66 * f)], ['pick', Math.round(104 * f)]].forEach(([id, RH]) => { const o = ENG[id], c = o.c(), canPay = Object.keys(c).every(k => k === 'g' ? d.gold >= c.g : hv(k) >= c[k]), ok = canPay && (id === 'rnd' || (s.pe && s.pe !== g.el));
+      ctx.fillStyle = 'rgba(255,255,255,.04)'; G.rr(rx + 8, yy, rw - 20, RH - 6, 6); ctx.fill();
+      T(o.n, rx + 18, yy + 14 * f, 13, canPay ? GOLD : C.dim, 'left', G.FONT_S, 900); TF(o.d(g), rx + 18, yy + 32 * f, rw - bw - 44, 11, C.ink, 'left', 600);
+      if (id === 'pick') { const cs = Math.round(34 * f); ELS.forEach((k, j) => { const bx = rx + 18 + j * (cs + 6), by = yy + 42 * f, dis = k === g.el, on = s.pe === k;
+          ctx.fillStyle = on ? 'rgba(179,64,42,.35)' : 'rgba(255,255,255,.08)'; G.rr(bx, by, cs, cs, 6); ctx.fill(); if (on) { ctx.strokeStyle = '#d8573a'; ctx.lineWidth = 2; G.rr(bx, by, cs, cs, 6); ctx.stroke(); }
+          ctx.save(); if (dis) ctx.globalAlpha = 0.3; if (!elIco(k, bx + cs / 2, by + cs / 2, cs - 6)) T(K[k][1], bx + cs / 2, by + cs / 2, 12, C.ink, 'center'); ctx.restore();
+          if (!dis) U.hit(bx, by, cs, cs, () => { s.pe = s.pe === k ? null : k; }); }); }
+      TF(opCost(c), rx + 18, yy + RH - 16 * f, rw - bw - 44, 10, C.dim, 'left', 500);
+      U.button(rx + rw - bw - 18, yy + (RH - 6 - 32) / 2, bw, 32, '刻印', ok ? () => engrave(id, g, s.pe) : null, ok ? 'main' : 'off'); yy += RH; });
+    if (yy + 20 < y + h) TF('屬性印算屬性共鳴：同屬性 2 顆傷害提升、4 顆武器帶屬性、6 顆追加攻擊。', rx + 18, yy + 10, rw - 36, 10, C.sub, 'left', 500); }
 
   /* 製作 */
   function craftTab(x, y, w, h) { const m = data(), d = rd(), lw = Math.round(Math.max(240, Math.min(w * 0.38, 380))), rx = x + lw + 8, rw = w - lw - 8;
