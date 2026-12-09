@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 187_norm2.js
- * Version : r3.277.2  (2026-12-01)　頭目飛行物打中、飛完或戰鬥結束就消失
+ * Version : r3.621  (2026-12-10)　無間機制特效：封柱升起/碎裂、勾玉碎裂、斬結；形代返祓去巨圖
+ * 舊版    : r3.277.2  (2026-12-01)　頭目飛行物打中、飛完或戰鬥結束就消失
  * 舊版    : r3.272.0  (2026-11-30)　受擊三級：輕受擊不打斷第二下；重擊取消還沒出的第二下；破韌／倒地整招中斷
  * 舊版    : r3.270.1  (2026-11-30)　震地的地裂改用該頭目自己的圖集（酒吞、大禍津日神原本找不到圖）
  * 舊版    : r3.270.0  (2026-11-30)　普攻 A／B 套用到全部章節頭目、其他頭目與封務眾；新增衝撞、直線光束、召喚部下（鐵藏火槍兵）、咬中纏住（土蜘蛛）；大禍津日神依型態換招
@@ -46,7 +47,7 @@
     h_takemikazuchi: { takemikazuchi: [M('takemikazuchi_T01', C, 'weapon_cut_a', 'melee'), M('takemikazuchi_boss_T09', C, 'weapon_cut_b', 'melee')] },
     h_enno: { enno: [M('enno_E01', C, 'projectile_release_b', 'proj'), M('enno_E13', C, 'skill_light_pillar_a', 'fall')] },
     h_chigaeshi: { chigaeshi: [M('stone_palm', 'b_chigaeshi', 'chigaeshi_boundary_press', 'melee'), M('stone_array', 'b_chigaeshi', 'chigaeshi_mugen_gate_trace', 'fall')] },
-    h_katashiro: { katashiro: [M('staff_sweep', 'b_katashiro', 'katashiro_return_wave', 'melee', { far: 1 }), M('mugen_knot', 'b_katashiro', 'katashiro_disaster_sweep', 'melee', { far: 1 })] },
+    h_katashiro: { katashiro: [M('staff_sweep', 'b_katashiro', 'katashiro_return_wave', 'melee', { far: 1 })]   /* r3.620.0：mugen_knot 是設結施法，不是橫掃；移除巨型紙刃 */ },
     fumu_gensaku: { gensaku: [M('cancel_seals', C, 'projectile_arrow_a', 'proj'), M('baton_line', C, 'weapon_cut_a', 'melee')] },
     fumu_tetsuzo: { tetsuzo: [M('flag_command', X, 'fx_muzzle', 'summon', { foe: 'ashigun', n: 2 }), M('spear_thrust', C, 'weapon_thrust_a', 'melee', { far: 1 })] },
     fumu_toki: { toki: [M('horizontal_cut', C, 'weapon_cut_a', 'melee'), M('return_cut', C, 'weapon_cut_b', 'melee')] } };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 46_boss_hidden.js
- * Version : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * Version : r3.621  (2026-12-10)　無間機制特效：封柱升起/碎裂、勾玉碎裂、斬結；形代返祓去巨圖
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.10.0  (2026-11-13)
@@ -96,7 +97,7 @@
       stop(e) { e.enc.v.objs = e.enc.v.objs.filter(o => o.k !== 'jade'); } },
     /* 無間・千引封柱（道反）：3 根封柱，6 秒內打斷 2 根＝破勢 3 秒 */
     pillars: { go(e, m) { play(e, 'mugen_gate'); const v = e.enc.v; G.UI.banner('千引封關', '6 秒內打斷 2 根封柱！'); m.ps = [];
-        for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, p = SC.snap(e.x + Math.cos(a) * HH() * 3, e.y + Math.sin(a) * HH() * 1.4, 'walk', 120) || [e.x, e.y]; const o = { k: 'pillar', x: p[0], y: p[1], hp: 3, img: 'chigaeshi_pillar_intact', bimg: 'chigaeshi_pillar_relieved', s: HH() * 1.4 / 256 }; m.ps.push(o); v.objs.push(o); }
+        for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, p = SC.snap(e.x + Math.cos(a) * HH() * 3, e.y + Math.sin(a) * HH() * 1.4, 'walk', 120) || [e.x, e.y]; const o = { k: 'pillar', x: p[0], y: p[1], hp: 3, img: 'chigaeshi_pillar_intact', bimg: 'chigaeshi_pillar_relieved', s: HH() * 1.4 / 256 }; m.ps.push(o); v.objs.push(o); if (B.stompFx) B.stompFx(p[0], p[1], 1.0, ['#a89070', '#f0e4cc', '#221a10']); }   /* r3.620.0：封柱破土升起 */
         circle(e.x, e.y, HH() * 4.5, S(6), '200,170,120'); },
       step(e, m) { if (m.ps.filter(o => o.br).length >= 2) { e.open = S(3); play(e, 'hurt_ridge'); G.UI.banner('封柱斷了', '荒魂破勢'); return true; }
         if (m.t === S(6)) { fx(e, 'chigaeshi_gate_collapse', e.x, e.y - HH() * 0.4, { s: HH() * 6 / 226 }); if (near(e.x, e.y, HH() * 4.5)) hit(e, 2.0); } return m.t > S(6.4); },
@@ -105,7 +106,7 @@
     knots: { go(e, m) { play(e, 'mugen_knot'); const v = e.enc.v; G.UI.banner('綴結返祓', '斬斷外露的結就能停下'); const p = SC.snap(e.x + e.face * HH() * 1.4, e.y + 20, 'walk', 100) || [e.x, e.y];
         m.o = { k: 'knot', x: p[0], y: p[1], hp: 1, img: 'katashiro_knot_intact', bimg: 'katashiro_knot_cut', s: HH() * 0.8 / 256 }; v.objs.push(m.o); m.w = 0; },
       step(e, m) { if (m.o.br) { e.open = S(3); play(e, 'hurt_exposed'); G.UI.toast('結斷了——返祓停止'); return true; }
-        for (let i = 0; i < 3; i++) { const t0 = S(0.6 + i * 1.2); if (m.t === t0) circle(e.x, e.y, HH() * (2 + i * 0.8), S(0.9), '230,200,240'); if (m.t === t0 + S(0.9)) { fx(e, 'katashiro_return_wave', e.x, e.y - HH() * 0.3, { s: HH() * (4 + i * 1.6) / 118 }); if (near(e.x, e.y, HH() * (2 + i * 0.8))) hit(e, 1.0); } }
+        for (let i = 0; i < 3; i++) { const t0 = S(0.6 + i * 1.2); if (m.t === t0) circle(e.x, e.y, HH() * (2 + i * 0.8), S(0.9), '230,200,240'); if (m.t === t0 + S(0.9)) { { const R = HH() * (2 + i * 0.8), P = ['#d8b8e8', '#ffffff', '#2a1430']; if (B.inkFx) { B.inkFx('DV4', e.x, e.y - HH() * 0.3, R * 1.6, P, { life: 520, grow: 0.35 }); B.impactFx(e.x, e.y, 0.5 + i * 0.25, P); } else fx(e, 'katashiro_return_wave', e.x, e.y - HH() * 0.3, { s: HH() * (4 + i * 1.6) / 118 }); }   /* r3.620.0：舊返祓圖放到 7 倍蓋滿畫面→改紫白爆散 */ if (near(e.x, e.y, HH() * (2 + i * 0.8))) hit(e, 1.0); } }
         return m.t > S(4.4); },
       stop(e) { e.enc.v.objs = e.enc.v.objs.filter(o => o.k !== 'knot' || o.br); } }
   };
@@ -117,7 +118,7 @@
     if (e.an === 'hurt') { const hn = e.md.hurtN ? e.md.hurtN(e) : 'hit_light'; if (hn !== 'hurt') play(e, hn); }
     // 可破壞物件：主角出手打中
     if (H.act && H.act !== v.lastAct && /atk|skill|ult/.test(H.act.kind)) { v.lastAct = H.act; const hx = H.x + H.face * HH() * 0.4;
-      for (const o of v.objs) if (!o.br && Math.hypot(hx - o.x, (H.y - o.y) * 1.6) < HH() * 0.95) { o.hp--; o.fl = 8; if (o.hp <= 0) { o.br = 1; o.t = 0; if (o.onBreak) o.onBreak(); } } }
+      for (const o of v.objs) if (!o.br && Math.hypot(hx - o.x, (H.y - o.y) * 1.6) < HH() * 0.95) { o.hp--; o.fl = 8; if (B.impactFx) B.impactFx(o.x, o.y, 0.6); if (o.hp <= 0) { o.br = 1; o.t = 0; if (B.inkFx) { const P = o.k === 'jade' ? ['#8ae0a0', '#f0fff4', '#0c2a18'] : o.k === 'knot' ? ['#e8c8f0', '#ffffff', '#2a1430'] : ['#8a6a40', '#fff4d0', '#1a1208']; B.inkFx(o.k === 'knot' ? 'SL3' : 'IM6', o.x, o.y - HH() * 0.5, HH() * 2.2, P, { life: 640, grow: 0.3 }); B.inkFx('DV4', o.x, o.y - HH() * 0.6, HH() * 2.0, P, { life: 520, grow: 0.3 }); B.impactFx(o.x, o.y, 1.0, P); } if (o.onBreak) o.onBreak(); } } }   /* r3.620.0：打碎封柱／勾玉／斬結時碎裂特效 */
     if (!H.act) v.lastAct = null;
     for (const o of v.objs) { if (o.fl > 0) o.fl--; if (o.br) o.t = (o.t || 0) + 1; } v.objs = v.objs.filter(o => !o.br || o.t < 120 || o.keep);
     if (v.kids) v.kids = v.kids.filter(k => k.st !== 'dead');
