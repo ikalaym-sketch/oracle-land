@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/221_warnfx.js
- * 版本    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
+ * 版本    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
+ * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.359.0  (2026-12-04)　敵人／頭目預警 WebGL 化：地面預警壓在角色腳下、起手改紅色邊緣光、由內往外填滿、最後 0.2 秒脈動
@@ -48,6 +49,56 @@
     /* B：起手邊緣光——139 的 halo 每格標記，drawOni 時套上 */
     on: () => !!(G.GLR && G.GLR.on && G.GLR.pass && G.GLFX)
   };
+  /* ---------- r3.594.0：預警統一（一般怪＋頭目） ----------
+   * 顏色：危險一律紅；安全／該去的地方一律藍（柔光，不走低解析小畫布）。
+   * 近戰圓：紅框，半透明紅由外圈往中心收，填滿＝出招（不畫中心 X）。
+   * 飛行（從施放者出發、細的長條）：整條先亮，從施放者那端往目標逐漸消失，消失完＝出招。
+   * 地面長條（寬的、衝刺、落點路徑）：從起點往終點填滿＝出招。
+   * 同一人同一瞬間 3 個以上落點且排成一線 → 合成一條長條（以第一個落下的時間填滿）；不在一線上維持多落點。
+   * 扇形：由中心往外填滿（WF.fan）。 */
+  const RED = '232,58,42', SAFE = new Set(['255,255,255', '140,210,255', '150,230,255', '160,230,180', '170,230,200', '255,236,170', '255,190,200', '120,220,200']);
+  const isSafe = t => t.safe || SAFE.has(t.col);
+  const HHk = y => G.HERO_H * (G.SC && G.SC.depth ? G.SC.depth(y) : 1);
+  /* 合併：同一施放者、出現時間差 6 格內的圓 ≥3 且排成一線 */
+  function merge(L) { const out = [], used = new Set(), byE = new Map();
+    for (const t of L) { if (t.k !== 'circle' || !t.e || isSafe(t)) continue; const b = G.t - t.t; let g = byE.get(t.e); if (!g) byE.set(t.e, g = []); g.push([t, b]); }
+    for (const g of byE.values()) { if (g.length < 3) continue; g.sort((p, q) => p[1] - q[1]); const groups = []; for (const it of g) { const last = groups[groups.length - 1]; if (last && it[1] - last[0][1] <= 6) last.push(it); else groups.push([it]); }
+      for (const gr of groups) { if (gr.length < 3) continue; const T = gr.map(p => p[0]); let a = T[0], b = T[0], dm = -1;
+        for (const p of T) for (const q of T) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > dm) { dm = d; a = p; b = q; } }
+        const rM = Math.max(...T.map(p => p.r)), L2 = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L2, uy = (b.y - a.y) / L2;
+        if (L2 < rM * 2) continue; if (!T.every(p => Math.abs((p.x - a.x) * uy - (p.y - a.y) * ux) < rM * 0.9)) continue;
+        const q = Math.max(...T.map(p => p.t / p.life)), vis = Math.max(...T.map(p => p._v === undefined ? 1 : p._v));
+        T.forEach(p => used.add(p)); out.push({ k: 'lane', ground: 1, x0: a.x - ux * rM, y0: a.y - uy * rM, x1: b.x + ux * rM, y1: b.y + uy * rM, w: rM * 2 / 0.6, t: q, life: 1, _v: vis, e: a.e }); } }
+    for (const t of L) if (!used.has(t)) out.push(t); return out; }
+  /* 飛行判定：從施放者腳下出發、寬度不到 0.75 身 */
+  const isShot = t => !t.ground && t.k === 'lane' && t.e && Math.hypot(t.x0 - t.e.x, (t.y0 - t.e.y) * 1.5) < HHk(t.y0) * 0.9 && t.w * 0.6 < HHk(t.y0) * 0.75;
+  function safeDraw(c, x, y, rx, ry, a, label) { const g = 0.85 + 0.15 * Math.sin(G.t * 0.12); c.save();
+    const gr = c.createRadialGradient(x, y, 0, x, y, rx); gr.addColorStop(0, `rgba(120,200,255,${(0.30 * a * g).toFixed(3)})`); gr.addColorStop(0.65, `rgba(90,170,255,${(0.22 * a * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(70,150,255,0)');
+    c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y); c.fillStyle = gr; c.beginPath(); c.arc(x, y, rx, 0, 6.283); c.fill(); c.restore();
+    c.save(); c.lineCap = 'round'; for (const [w, k] of [[6, 0.18], [2, 0.9]]) { c.strokeStyle = `rgba(${k > 0.5 ? '200,235,255' : '90,170,255'},${(k * a * g).toFixed(3)})`; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, rx * 0.96, ry * 0.96, 0, 0, 6.283); c.stroke(); }
+    const s = (G.t * 0.02) % 1; c.strokeStyle = `rgba(200,235,255,${(0.5 * a * (1 - s)).toFixed(3)})`; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, rx * (0.4 + 0.55 * s), ry * (0.4 + 0.55 * s), 0, 0, 6.283); c.stroke(); c.restore();
+    if (label && G.txt) G.txt(label, x, y + ry + 12, 11, 'rgb(190,230,255)', 'center'); }
+  /* L：預警清單（k、x/y/r 或 x0..y1/w、t、life、e、col；_v＝可見度 0..1） */
+  WF.draw = function (ctx, L) { if (!L.length) return; const M = merge(L), D = [], S = [];
+    for (const t of M) { if (t.life && t.life < 18 && !t.ground && !isSafe(t)) continue; (isSafe(t) ? S : D).push(t); }   /* 不到 0.3 秒的短招不畫 */
+    /* 危險：底色合成一塊（不越疊越深）＋進度＋外框 */
+    for (const t of D) { const v = t._v === undefined ? 1 : t._v, q = Math.min(1, t.t / t.life); if (v <= 0) continue;
+      if (t.k === 'lane') { const hw = t.w * 0.3, pq = WF.prog(q); if (isShot(t)) { const s0 = pq; WF.lane(RED, 0, 0.16 * v, t.x0 + (t.x1 - t.x0) * s0, t.y0 + (t.y1 - t.y0) * s0, t.x1, t.y1, hw); }
+        else { WF.lane(RED, 0, 0.07 * v, t.x0, t.y0, t.x1, t.y1, hw); WF.lane(RED, 1, (0.16 + 0.16 * q) * v, t.x0, t.y0, t.x0 + (t.x1 - t.x0) * pq, t.y0 + (t.y1 - t.y0) * pq, hw); } }
+      else { WF.ell(RED, 0, 0.07 * v, t.x, t.y, t.r, t.r * 0.42); } }
+    WF.flush(ctx);
+    for (const t of D) { const v = t._v === undefined ? 1 : t._v, q = Math.min(1, t.t / t.life), pu = WF.pulse(t.life ? t : { t: 0, life: 99 }); if (v <= 0) continue; ctx.save();
+      if (t.k === 'lane') { const hw = t.w * 0.3, sh = isShot(t), s0 = sh ? WF.prog(q) : 0, x0 = t.x0 + (t.x1 - t.x0) * s0, y0 = t.y0 + (t.y1 - t.y0) * s0, dx = t.x1 - x0, dy = t.y1 - y0, Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln * hw, ny = dx / Ln * hw;
+        ctx.lineJoin = 'round'; for (const [w, k] of [[4, 0.16], [1.6, 0.75]]) { ctx.strokeStyle = `rgba(${RED},${Math.min(1, k * v * pu).toFixed(3)})`; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0 - nx, y0 - ny); ctx.lineTo(t.x1 - nx, t.y1 - ny); ctx.lineTo(t.x1 + nx, t.y1 + ny); ctx.lineTo(x0 + nx, y0 + ny); ctx.closePath(); ctx.stroke(); } }
+      else { const pq = WF.prog(q), w = t.r * pq;   /* 由外往內收：外圈畫一圈寬度＝已填的厚度 */
+        if (w > 0.5) { ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1, 0.42); ctx.strokeStyle = `rgba(${RED},${((0.2 + 0.14 * q) * v).toFixed(3)})`; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.5, t.r - w / 2), 0, 6.283); ctx.stroke(); ctx.restore(); }
+        for (const [lw, k] of [[4, 0.16], [1.6, 0.8]]) { ctx.strokeStyle = `rgba(${RED},${Math.min(1, k * v * pu).toFixed(3)})`; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r, t.r * 0.42, 0, 0, 6.283); ctx.stroke(); } }
+      ctx.restore(); }
+    /* 安全：藍色柔光圈 */
+    for (const t of S) { const v = t._v === undefined ? 1 : t._v; if (t.k === 'circle') safeDraw(ctx, t.x, t.y, t.r, t.r * 0.42, v); } };
+  /* 扇形：一律紅（由中心往外填滿）；場地標記（安全、點火、高處…）：一律藍 */
+  { const fan0 = WF.fan; WF.fan = (c, f, r, a0, a1) => fan0(c, f, r, a0, a1, RED); WF.mark = (c, x, y, rx, ry, col, on, label, t) => { if (!on) { safeDraw(c, x, y, rx * 0.45, ry * 0.45, 0.6); return; } safeDraw(c, x, y, rx, ry, 1, label); }; }
+
   /* r3.363.0：地面層路徑繪製改走 WebGL——頭目 drawUnder（河童淹水、各頭目地面陣）與 drawGround 原本用 2D 路徑填色，
    *  WebGL 開啟時落在上層、蓋住角色（白色半透明方塊）。cap(fn) 期間把路徑／填色指令轉畫到小畫布，遇到貼圖或結束時整張交給 WebGL（保持先後順序） */
   const PC = document.createElement('canvas'), PG = PC.getContext('2d'), FWD = ['beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'quadraticCurveTo', 'bezierCurveTo', 'fill', 'stroke', 'fillRect', 'strokeRect'];   /* 文字不轉（小畫布解析度低會糊），照舊畫在 2D 層 */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.591.0  (2026-12-09)　蘇爾特新大招「世界之火」：全場火海、3 座符文島安全；修羅以上兩波、第二波符文島崩裂換位
+ * 版本    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
+ * 舊版    : r3.591.0  (2026-12-09)　蘇爾特新大招「世界之火」：全場火海、3 座符文島安全；修羅以上兩波、第二波符文島崩裂換位
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.448.0  (2026-12-05)　英靈隊長開戰前多一句：靈氣越濃、英靈越強
- * 舊版    : r3.438.0  (2026-12-05)　神社的渡鴉改用烏鴉圖（原本是挑夫）
  * 說明    : 觸發：外傳通關（gd_end）＋英靈之證累計取得 200 以上 → 神社下雪（全地圖雪景，到決戰結束才停）。
  *           rg_m1 預兆（神社聽孫六）→ rg_m1a 守神社／rg_m1b 守港口（順序自由）→ rg_m2 渡鴉福金傳話（妖氣之縫直通奧丁大廳）
  *           → rg_m3 奧丁說明諸神黃昏 → rg_m4 世界樹丘陵英靈合戰（235）→ rg_m5 裂空之丘決戰：奧丁對魔狼演出、芙蕾雅帶奧丁退場，
@@ -116,6 +116,7 @@
   function wfDraw(s) { const f = s.wf; if (!f) return; const B1 = 150, B2 = 360, end = f.n > 1 ? B2 : B1, k = f.t < end ? Math.min(1, f.t / 90) : Math.max(0, 1 - (f.t - end) / 40), V = SC.view();
     ctx.save(); ctx.globalAlpha = 0.32 * k; ctx.fillStyle = '#ff4a10'; ctx.fillRect(SC.cam.x - V.vw / 2, SC.cam.y - V.vh / 2, V.vw, V.vh); ctx.restore();
     const pc = wim('G09_portal_lit'); for (const p of f.isl) { if (p.br && f.t > 260) continue; const dk = SC.depth(p.y), a = p.br ? Math.max(0, 1 - (f.t - 210) / 50) : 1;
+      if (!p.br && G.WARNFX) G.WARNFX.mark(ctx, p.x, p.y, HH() * 1.05 * dk, HH() * 0.42 * dk, '', true, null, f.t);   /* r3.594.0：安全區藍圈 */
       ctx.save(); ctx.globalAlpha = a; if (pc) { const w = HH() * 2.2 * dk, h = w * pc.naturalHeight / pc.naturalWidth; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.75 + 0.2 * Math.sin(G.t * 0.12)); ctx.drawImage(pc, p.x - w / 2, p.y - h / 2, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; }
       const st = wim(p.st); if (st) { const h = HH() * 1.15 * dk, w = h * st.naturalWidth / st.naturalHeight; ctx.drawImage(st, p.x - w / 2, p.y - h + h * 0.06, w, h); } ctx.restore(); } }
   function finalEnd() { const f = FB; FB = null; for (const id of NORN) { const a = f && f.al[id]; if (a && B.allies.includes(a)) B.allyEnd(a); } F().rg_final = 1; G.SAVE.markDirty(); if (f && f.onDone) f.onDone(); }
