@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/239_ts_oni.js
- * 版本    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
+ * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 舊版    : r3.490.0  (2026-12-01)　窟之鬼王對話改用自己的圖（不再借本篇鬼王）
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.385.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」B10 窟之鬼王（T06 鬼之窟古墳）＋景隆之弓專鍵＋第 11、12 場＋百合若之兜；結局後對馬、壹岐常駐妖怪
@@ -130,7 +131,9 @@
     A.draw(u, fr, e.x, e.y, s, fl, a); if (e.flash > 0) { const w = A.white(u, fr), kk = s * (fr[8] || 1); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, e.x - fr[4] * kk, e.y - fr[5] * kk, fr[2] * kk, fr[3] * kk); ctx.restore(); }
     return true; }
 
-  B.reg('ts_oni', { name: '窟之鬼王', sub: '百合若斬下的鬼', unit: UK, hpK: 22, atkK: 2.0, nat: 1, dir: 'r', ts: 1,
+  B.reg('ts_oni', { kit: { melee: e => ({ io: { an: 'club_sweep', off: 1.4, r: 1.9, n: 1, part: 'SL2', w: 2.8, P: ['#d8c8a8', '#fff4e0', '#2a2218'], m: 1.0, at0: 0.45, kb: 1.3 }, iob: { an: 'flail', off: 1.3, r: 1.8, n: 2, part: 'SL2', w: 2.6, P: ['#d8c8a8', '#fff4e0', '#2a2218'], m: 0.9 }, ioh: { an: 'chase_bite', off: 1.0, r: 1.4, n: 1, part: 'SL2', w: 2.0, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 0.8 } })[e.actor], close: e => e.actor === 'ioh' ? null : { an: 'run', at: 0.25, max: 4.2, v: 26 },
+      burst: { name: '鬼　怨念連擊！', seq: e => ({ io: ['sweep', 'stomp', 'sweep'], iob: ['flail', 'flail'], ioh: ['chase', 'spit'] })[e.actor] || ['__pause'] } },   /* r3.590.0：普攻／近身／爆發 */
+    name: '窟之鬼王', sub: '百合若斬下的鬼', unit: UK, hpK: 22, atkK: 2.0, nat: 1, dir: 'r', ts: 1,
     actors: [{ id: 'io', name: '窟之鬼王', size: 2.411, moves: [] }], mv: MV, director, drawOver, drawSelf,
     idle: e => { const enc = e.enc, v = enc && enc.v; if (!v) return false;
       if (e.actor === 'iob') { const h = head(enc); if (h && alive(h) && Math.hypot(h.x - e.x, h.y - e.y) > HH() * 2.5 && Math.hypot(H.x - e.x, (H.y - e.y) * 1.5) > HH() * 1.6) { if (e.an !== 'walk') play(e, 'walk', true); B.api.walkTo(e, h.x, h.y, v.rage ? 1.6 : 1.1); e.face = sgn(h.x - e.x) || e.face; return true; } }

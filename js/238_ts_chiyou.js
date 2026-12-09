@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/238_ts_chiyou.js
- * 版本    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
+ * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.384.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」B9 蚩尤（T03 金田城跡，三段）＋第 6、7 場＋守濱之鐙；指南車（暫代：石座＋人偶手臂）
  * 說明    : 一段（霧戰）：全場大霧，只看得見主角身邊一圈。蚩尤在霧裡移形換位，從四面丟兵器（戟直線、斧高拋、刀輪低空彎飛），
@@ -167,7 +168,8 @@
     A.draw(u, fr, e.x, e.y, s, fl, a); if (e.flash > 0 && !e.cyFake) { const w = A.white(u, fr), k = s * (fr[8] || 1); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, e.x - fr[4] * k, e.y - fr[5] * k, fr[2] * k, fr[3] * k); ctx.restore(); }
     return true; }
 
-  B.reg('ts_chiyou', { name: '蚩尤', sub: '大陸的戰神', unit: UK, hpK: 20, atkK: 1.9, nat: 1, dir: 'r', ts: 1, foes: ['hanba'],
+  B.reg('ts_chiyou', { kit: { melee: { an: 'twin_slash', off: 1.3, r: 1.8, n: 2, part: 'SL2', w: 2.6, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 0.95 }, close: { an: 'run', at: 0.25, max: 4.4, v: 28 }, burst: { name: '蚩尤　兵主亂舞！', seq: ['slash', 'throw', 'slash'] } },   /* r3.590.0：普攻／近身／爆發 */
+    name: '蚩尤', sub: '大陸的戰神', unit: UK, hpK: 20, atkK: 1.9, nat: 1, dir: 'r', ts: 1, foes: ['hanba'],
     actors: [{ id: 'cy', name: '蚩尤', size: 2.314, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf,
     idle: e => { if (e.cyFake) return true; if (e.cyHid) return true; return false; },
     preDamage(e) { if (e.cyFake) { if (e.alpha > 0.3) popFake(e); return true; } if (e.cyHid) return true; return false; },

@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0b10"><link rel="icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.589.0';
+(function () { var cur = 'r3.590.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -29,7 +29,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 </script>
 <canvas id="cv"></canvas>
 <div id="rot">請將裝置轉為橫向</div>
-<script src="js/00_core.js?v=r3.589.0"></script>
+<script src="js/00_core.js?v=r3.590.0"></script>
 <script src="js/12_anim.js?v=r3.509.4"></script>
 <script src="js/01_assets.js?v=r3.322.0"></script>
 <script src="js/02_scene.js?v=r3.564.0"></script>
@@ -249,22 +249,22 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/235_rg_war.js?v=r3.472.0"></script>
 <script src="js/236_ts_mobs.js?v=r3.573.0"></script>
 <script src="js/237_ts_story.js?v=r3.558.0"></script>
-<script src="js/238_ts_chiyou.js?v=r3.488.0"></script>
-<script src="js/239_ts_oni.js?v=r3.558.0"></script>
+<script src="js/238_ts_chiyou.js?v=r3.590.0"></script>
+<script src="js/239_ts_oni.js?v=r3.590.0"></script>
 <script src="js/240_gd_true.js?v=r3.387.0"></script>
 <script src="js/241_gd_art.js?v=r3.476.0"></script>
 <script src="js/242_rg_art.js?v=r3.451.0"></script>
 <script src="js/243_job2.js?v=r3.433.0"></script>
 <script src="js/244_rhythm.js?v=r3.390.0"></script>
 <script src="js/245_vp_base.js?v=r3.433.0"></script>
-<script src="js/246_vp_dracula.js?v=r3.392.0"></script>
+<script src="js/246_vp_dracula.js?v=r3.590.0"></script>
 <script src="js/247_vp_story.js?v=r3.488.0"></script>
 <script src="js/248_vp_mobs.js?v=r3.573.0"></script>
 <script src="js/249_ol_base.js?v=r3.394.0"></script>
 <script src="js/250_ol_mobs.js?v=r3.573.0"></script>
-<script src="js/251_ol_bosses.js?v=r3.562.0"></script>
+<script src="js/251_ol_bosses.js?v=r3.590.0"></script>
 <script src="js/252_ol_field.js?v=r3.429.0"></script>
-<script src="js/253_ol_arena.js?v=r3.511.0"></script>
+<script src="js/253_ol_arena.js?v=r3.590.0"></script>
 <script src="js/254_ol_story.js?v=r3.511.0"></script>
 <script src="js/255_xue_trip.js?v=r3.558.0"></script>
 <script src="js/256_items.js?v=r3.509.0"></script>

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外頭目（第 28 批）米諾陶洛斯（O01）、美杜莎（O02）、奇美拉（O03）
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
@@ -65,7 +66,8 @@
     frenzy: { go(e, m) { play(e, 'frenzy'); m.T = MN.tAt('mn_frenzy', 7); m.L = MN.dur('mn_frenzy'); }, step(e, m) { if (m.t === m.T) { const v = e.enc.v; v.berserk = 1; e.atk = Math.round(e.atk * 1.3); SC.shake = 8; wallUp(e.enc); v.wallT = S(15); G.UI.banner('米諾陶洛斯　狂暴', '攻擊更快、更痛；引牠撞上石牆'); } return m.t >= m.L; } },
     intro: { go(e, m) { play(e, 'entrance'); m.L = MN.dur('mn_entrance'); }, step(e, m) { return m.t >= m.L; } },
     die: dieMove(MN) };
-  B.reg('ol_minotaur', { name: '米諾陶洛斯', sub: '迷宮的囚徒', unit: 'b_ol_minotaur', hpK: 22, atkK: 2.0, nat: 1, dir: 'r', ol: 1, foes: [],
+  B.reg('ol_minotaur', { kit: { melee: { an: 'axe_combo', off: 1.4, r: 1.9, n: 2, part: 'SL2', w: 2.8, P: ['#d8c8a8', '#fff4e0', '#2a2218'], m: 0.95, kb: 1.2 }, close: { an: 'walk', at: 0.3, max: 4.0, v: 24 }, burst: { name: '米諾陶洛斯　狂斧三連！', seq: ['combo', 'slam', 'combo'] } },   /* r3.590.0：普攻／近身／爆發 */
+    name: '米諾陶洛斯', sub: '迷宮的囚徒', unit: 'b_ol_minotaur', hpK: 22, atkK: 2.0, nat: 1, dir: 'r', ol: 1, foes: [],
     actors: [{ id: 'mn', name: '米諾陶洛斯', size: 2.4, moves: [] }], mv: mnMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; MN.fxStep();
       for (const w of WALLS) w.t++; for (let i = WALLS.length - 1; i >= 0; i--) if (WALLS[i].st === 'sink' && WALLS[i].t > 50) WALLS.splice(i, 1);
@@ -108,7 +110,8 @@
           for (const cv of L) { if (n + c >= 3 || c >= 2) break; const p = SC.snap(cv.pos[0] + 30, cv.pos[1] + 20, 'walk', 120); if (!p) continue; const o = G.spawnOni(p[0], p[1], 10, e.lv, 'ol_stone_warrior'); if (o) { o.olSum = 1; c++; } } } return m.t >= m.L; } },
     intro: { go(e, m) { play(e, 'entrance'); m.L = MD.dur('md_entrance'); }, step(e, m) { return m.t >= m.L; } },
     die: dieMove(MD) };
-  B.reg('ol_medusa', { name: '美杜莎', sub: '石像之庭的女主人', unit: 'b_ol_medusa', hpK: 20, atkK: 1.9, nat: 1, dir: 'r', ol: 1, foes: ['ol_stone_warrior'],
+  B.reg('ol_medusa', { kit: { burst: { name: '美杜莎　蛇髮連射！', seq: ['bow', 'volley', 'bow'] } },   /* r3.590.0：普攻／近身／爆發 */
+    name: '美杜莎', sub: '石像之庭的女主人', unit: 'b_ol_medusa', hpK: 20, atkK: 1.9, nat: 1, dir: 'r', ol: 1, foes: ['ol_stone_warrior'],
     actors: [{ id: 'md', name: '美杜莎', size: 1.3, moves: [] }], mv: mdMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; MD.fxStep(); prjStep(v, MD.fxP); for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
       if (e.st === 'dead' || v.dying || v.dead) return; if (e.hp <= 1 && !v.dying) { v.dying = 1; if (e.mv) end(e); begin(e, 'die'); return; }
@@ -177,7 +180,8 @@
     if (v.mi && v.mi.t > 0) { v.mi.t--; if (v.mi.t % 30 === 0 && inCircle(v.mi.x, v.mi.y, k * 1.2)) hit(e, 0.3); } }
   function drawPart(e, P, key) { const c = pClip(P); if (!c) return; if (!P.alive && !P.dying && !P.rest) return; const M = mountOf(e, key); if (!M) return; const i = idxAt(c, (G.t - P.t0) * TK, c.loop); A.draw(CH.U(), c.f[i], M[0], M[1], CH.sS(e.y), e.face < 0, e.alpha);
     if (P.flash > 0) { P.flash--; const fr = c.f[i], w = A.white(CH.U(), fr), s2 = CH.sS(e.y) * (fr[8] || 1); ctx.save(); ctx.globalAlpha = P.flash / 8; if (e.face < 0) { ctx.translate(M[0] * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, M[0] - fr[4] * s2, M[1] - fr[5] * s2, fr[2] * s2, fr[3] * s2); ctx.restore(); } }
-  B.reg('ol_chimera', { name: '奇美拉', sub: '呂基亞的三頭獸', unit: 'b_ol_chimera', hpK: 24, atkK: 2.0, nat: 1, dir: 'r', ol: 1, foes: [],
+  B.reg('ol_chimera', { kit: { melee: { an: 'bite', off: 1.4, r: 1.8, n: 2, part: 'SL2', w: 2.6, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 0.9 }, close: { an: 'walk', at: 0.3, max: 4.4, v: 28, jump: 1, stop: 1.4 }, burst: { name: '奇美拉　三頭亂咬！', seq: ['bite', 'pounce', 'kick'] } },   /* r3.590.0：普攻／近身／爆發 */
+    name: '奇美拉', sub: '呂基亞的三頭獸', unit: 'b_ol_chimera', hpK: 24, atkK: 2.0, nat: 1, dir: 'r', ol: 1, foes: [],
     actors: [{ id: 'cl', name: '奇美拉', size: 2.2, moves: [] }], mv: chMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; CH.fxStep(); partsStep(enc);
       if (e.st === 'dead' || v.dying || v.dead) return; if (e.hp <= 1 && !v.dying) { v.dying = 1; if (e.mv) end(e); for (const P of [v.goat, v.serp]) if (P.alive) { pset(P, P === v.goat ? 'g_death_rest' : 's_death_rest'); P.rest = 1; } begin(e, 'die'); return; }

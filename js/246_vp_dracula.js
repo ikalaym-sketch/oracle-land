@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/246_vp_dracula.js
- * 版本    : r3.392.0  (2026-12-04)　新增：外傳二頭目「德古拉」（E06 王座廳，第 25 批素材）＋王座開場＋吊燈
+ * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 舊版    : r3.392.0  (2026-12-04)　新增：外傳二頭目「德古拉」（E06 王座廳，第 25 批素材）＋王座開場＋吊燈
  * 說明    : 王座：平時德古拉坐在王座上（坐姿待機，座位鎖在椅墊 (1448,404)）；開場＝坐姿召喚（第 8 格召喚陣）→ 起身（第 4 格後解除座位鎖）→ 走下臺階到 (1418,548) 開打。
  *           一段（>60%）貴族：血刃二連斬（第 5、9 格，劍尖位置出血刃）、地獄火（第 6～8 格三發扇形 −18°／0°／+18°，落地爆焰）、斗篷消失 → 背後現身接血刃。
  *           二段（60～30%）伯爵：加上蝙蝠化（穿過主角飛到另一側）、召喚騎士（最多 2 隻）、吸血（第 5～9 格循環；循環中被打＝中斷、播受擊）。
@@ -201,7 +202,9 @@
     if (e.flash > 0) { const w = A.white(u, fr), k = s * (fr[8] || 1); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, e.x - fr[4] * k, e.y - fr[5] * k, fr[2] * k, fr[3] * k); ctx.restore(); }
     return true; }
 
-  B.reg('vp_dracula', { name: '德古拉', sub: '瓦拉克古堡的主人', unit: UK, hpK: 24, atkK: 2.0, nat: 1, dir: 'r', vp: 1, foes: ['vp_knight'],
+  B.reg('vp_dracula', { kit: { melee: e => e.actor === 'dt' ? { an: 'claw_swipe', off: 1.5, r: 2.0, n: 2, part: 'SL2', w: 3.0, P: ['#c0203a', '#ffd0d8', '#2a0610'], m: 1.0 } : { an: 'blood_blade', off: 1.0, r: 1.5, n: 2, part: 'SL2', w: 2.2, P: ['#c0203a', '#ffd0d8', '#2a0610'], m: 0.8 }, close: e => e.actor === 'dt' ? null : { an: 'walk', at: 0.2, max: 4.0, v: 28 },
+      burst: { name: '德古拉　血宴連擊！', seq: e => e.actor === 'dt' ? ['claw', 'gust', 'claw'] : ['blade', 'hellfire', 'blade'] } },   /* r3.590.0：普攻／近身／爆發 */
+    name: '德古拉', sub: '瓦拉克古堡的主人', unit: UK, hpK: 24, atkK: 2.0, nat: 1, dir: 'r', vp: 1, foes: ['vp_knight'],
     actors: [{ id: 'dr', name: '德古拉', size: 1.2, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf,
     idle: e => !!(e.hid || (e.enc && e.enc.v && (e.enc.v.tf === 1 || e.enc.v.dying))),
     preDamage(e) { const v = e.enc && e.enc.v; return !!(e.hid || (v && (v.dying || v.dead || (e.mv && e.mv.k === 'transform')))); },

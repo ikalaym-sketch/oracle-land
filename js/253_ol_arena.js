@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 版本    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
+ * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.443.0  (2026-12-05)　競技場挑戰改由神殿的雅典娜對話選擇（拿掉挑戰者之門字牌）
  * 舊版    : r3.437.0  (2026-12-05)　金獅平衡：金皮減傷 50%、破綻門檻 4%、破綻 6 秒＋30%
  * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
@@ -54,7 +55,7 @@
       step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(NL.CL('nl_armor_break')) - m.a1) / TK); } if (m.t >= m.E) { begin(e, 'rst'); } return false; } },
     rst: { go(e, m) { play(e, 'armor_restore'); m.L = NL.dur('nl_armor_restore'); e.enc.v.broken = 0; e.enc.v.poise = 0; }, step(e, m) { return m.t >= m.L; } },
     intro: intro(NL, 'entrance'), die: dieMove(NL) };
-  B.reg('ol_nemean_lion', base(NL, '涅墨亞獅子', '刀槍不入的金獅', 'b_ol_nemean_lion', { hpK: 22, atkK: 2.0, actors: [{ id: 'nl', name: '涅墨亞獅子', size: 2.0, moves: [] }], mv: nlMV,
+  B.reg('ol_nemean_lion', base(NL, '涅墨亞獅子', '刀槍不入的金獅', 'b_ol_nemean_lion', { kit: { melee: { an: 'claw_combo', off: 1.3, r: 1.8, n: 2, part: 'SL2', w: 2.6, P: ['#e8c050', '#fff4c8', '#3a2a08'], m: 0.9 }, close: { an: 'walk', at: 0.3, max: 4.4, v: 28, jump: 1, stop: 1.4 }, burst: { name: '涅墨亞獅子　金獅連爪！', seq: ['claw', 'pounce', 'claw'] } }, hpK: 22, atkK: 2.0, actors: [{ id: 'nl', name: '涅墨亞獅子', size: 2.0, moves: [] }], mv: nlMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; NL.fxStep(); if (endChk(enc, e, 'die')) return;
       if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.4); return; }
       if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e);
@@ -67,6 +68,8 @@
     init(enc) { const e = enc.units[0]; enc.name = '刀槍不入的金獅　涅墨亞獅子'; e.face = 1; e.vh = 200; enc.v = { t: 0, prj: [], poise: 0 }; } }));
 
   /* ============================ 斯芬克斯 ============================ */
+  const stp = (n, x, y, w, P, o) => B.stp && B.stp(n, x, y, w, P, o), T5 = () => G.YSK && G.YSK.ELFX && G.YSK.ELFX.on && G.YSK.ELFX.T, EL5 = () => G.YSK && G.YSK.ELFX;
+  const SDP = ['#d8b070', '#fff0d0', '#3a2a14'], THP = ['#8fb8ff', '#f0f6ff', '#141c3a'];
   const SX = kit('b_ol_sphinx', 0.85), PL = { x: 844, y: 372, on: 0 };
   const plDraw = () => { if (!PL.on || SC.id !== 'O05') return; const im = img('sphinx_plinth'); if (!im) return; const s = 3.9 * HH() * SC.depth(PL.y) / 400; ctx.drawImage(im, PL.x - 192 * s, PL.y - 180 * s, 384 * s, 192 * s); };
   const plMount = () => { const s = 3.9 * HH() * SC.depth(PL.y) / 400; return [PL.x, PL.y - 108 * s]; };
@@ -74,6 +77,16 @@
     rest: { go(e, m) { play(e, 'rest_talk', true); e.x = PL.x; e.y = PL.y + 2; e.face = 1; e.enc.v.up = PL.y - plMount()[1]; }, step(e, m) { return false; } },
     rise: { go(e, m) { play(e, 'rise'); m.L = SX.dur('sx_rise'); m.x0 = e.x; m.y0 = e.y; m.u0 = e.enc.v.up || 0; m.tx = e.x; m.ty = e.y + kk(e) * 1.2; },
       step(e, m) { const q = Math.min(1, m.t / m.L), v = e.enc.v; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; v.up = m.u0 * (1 - q) * (1 - q); if (m.t >= m.L) { v.up = 0; PL.on = 0; return true; } return false; } },
+    /* r3.590.0：大招「沙漏崩落」（取代謎題）：以主角為中心切 8 塊，除了「安全那一塊」其餘依序塌陷；每 0.9 秒安全塊往旁邊移一格，跟著走就能躲。
+     * 一般 4 波；修羅以上 6 波，第 4 波安全塊一次跳兩格。結束破綻 2 秒 */
+    hourglass: { go(e, m) { play(e, 'sandstorm'); B.kit.burstCue(e, '斯芬克斯　沙漏崩落！'); m.cx = H.x; m.cy = H.y; m.n = e.enc.diff >= 3 ? 6 : 4; m.i = -1; m.s = Math.floor(Math.random() * 8); m.dir = Math.random() < 0.5 ? 1 : -1; const t5 = T5(); if (t5) t5.ep('IM7'); },
+      spots(m) { const R = [HH() * 1.15, HH() * 2.35], L = [[m.cx, m.cy, -1]]; for (let k = 0; k < 8; k++) { const a = k * 0.785 + 0.39; for (const r of R) L.push([m.cx + Math.cos(a) * r, m.cy + Math.sin(a) * r / 1.6, k]); } return L; },
+      step(e, m) { const W = S(0.9), q = m.t - S(0.5); if (q < 0) return false; const i = Math.floor(q / W), k = q % W;
+        if (i >= m.n) { if (!m.br) { m.br = 1; play(e, 'idle', true); B.kit.breach(e, 2.0); e.open = S(2.0); } return q > m.n * W + S(0.3); }
+        if (k === 0) { m.i = i; if (i > 0) m.s = (m.s + m.dir * (m.n === 6 && i === 3 ? 2 : 1) + 8) % 8; for (const p of sxMV.hourglass.spots(m)) if (p[2] !== m.s) circle(p[0], p[1], HH() * 0.72, W - 2, '220,170,90');
+          const a = m.s * 0.785 + 0.39; stp('P2_4', m.cx + Math.cos(a) * HH() * 1.75, m.cy + Math.sin(a) * HH() * 1.75 / 1.6, HH() * 1.4, ['#fff6d0', '#ffffff', '#5a4a20'], { sy: 0.42, life: 900, a: 0.7 }); if (i === 0) G.UI.toast('沙地在塌——跟著不亮的那一塊走！'); }
+        if (k === W - 2) { let h = 0; for (const p of sxMV.hourglass.spots(m)) if (p[2] !== m.s) { stp('IM7', p[0], p[1], HH() * 1.5, SDP, { g: 1, lift: 0.25, life: 380, a: 0.8 }); if (inCircle(p[0], p[1], HH() * 0.72)) h = 1; } SC.shake = Math.max(SC.shake || 0, 4); if (h) hit(e, 0.9); }
+        return false; } },
     claw: { go(e, m) { play(e, 'walk', true); }, cut(e, m) { toward(e); play(e, 'claw'); m.c = 1; m.t0 = m.t; m.T = evT(SX, 'sx_claw', 0); m.L = SX.dur('sx_claw'); m.cx = e.x + e.face * kk(e) * 1.9; circle(m.cx, e.y, kk(e) * 1.3, m.T, '230,60,40'); },
       step(e, m) { const k = kk(e); if (!m.c) { if ((Math.abs(H.x - e.x) < k * 2.4 && Math.abs(H.y - e.y) < 40) || m.t > S(1.2) || walkTo(e, H.x - sgn(H.x - e.x) * k * 2.0, H.y, 2.6)) sxMV.claw.cut(e, m); return false; }
         const q = m.t - m.t0; if (q === m.T && inCircle(m.cx, e.y, k * 1.3)) hit(e, 1.15); return q >= m.L; } },
@@ -86,12 +99,13 @@
         const p = SC.snap(H.x - e.face * kk(e) * 1.5, H.y, 'walk', 160) || [H.x, H.y]; m.tx = p[0]; m.ty = p[1]; circle(m.hx, m.hy, kk(e) * 1.4, m.T, '230,60,40'); },
       step(e, m) { if (m.t > m.J0 && m.t <= m.J1) { const q = (m.t - m.J0) / (m.J1 - m.J0); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; } if (m.t === m.T) { SC.shake = 8; if (inCircle(m.hx, m.hy, kk(e) * 1.4)) hit(e, 1.35); } return m.t >= m.L; } },
     die: { go(e, m) { e.enc.v.sand = 0; play(e, 'death'); m.T = evT(SX, 'sx_death', 0); m.L = SX.dur('sx_death'); }, step(e, m) { if (m.t === m.T) SX.fxP('fx_sand_dissolve', e.x, e.y - kk(e) * 0.6, { k: 1.4 }); if (m.t >= m.L) { e.enc.v.dead = 1; e.mv = null; e.hp = 0; e.st = 'dead'; e.t = 0; e.at = 1e9; e.aloop = false; e.gone = 1; } return false; } } };
-  B.reg('ol_sphinx', base(SX, '斯芬克斯', '謎語的守門者', 'b_ol_sphinx', { hpK: 22, atkK: 2.0, actors: [{ id: 'sx', name: '斯芬克斯', size: 1.6, moves: [] }], mv: sxMV,
+  B.reg('ol_sphinx', base(SX, '斯芬克斯', '謎語的守門者', 'b_ol_sphinx', { kit: { melee: { an: 'claw', off: 1.2, r: 1.7, n: 2, part: 'SL2', w: 2.4, P: ['#d8b070', '#fff0d0', '#3a2a14'], m: 0.85 }, close: { an: 'walk', at: 0.28, max: 4.4, v: 28, jump: 1, stop: 1.3 }, burst: { name: '斯芬克斯　風沙連擊！', seq: ['claw', 'dive', 'gale'] } }, hpK: 22, atkK: 2.0, actors: [{ id: 'sx', name: '斯芬克斯', size: 1.6, moves: [] }], mv: sxMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; SX.fxStep(); if (endChk(enc, e, 'die')) return;
       if (!v.intro) { v.intro = 1; begin(e, 'rest'); G.CAMLOOK = { x: PL.x, y: PL.y - 40 }; G.STORY.later(30, () => G.DLG.start([say('#ol_sphinx|斯芬克斯', '早上四隻腳，中午兩隻腳，晚上三隻腳……'), say('#ol_sphinx|斯芬克斯', '從前，每個走過我面前的旅人，我都會問這一題。答不出來的，就留下來陪我。'),
           say('#ol_sphinx|斯芬克斯', '後來，有個人答出來了。……之後，就再也沒有人來了。'), say('#ol_sphinx_fight|斯芬克斯', '（睜開眼睛，看著你）你呢？你走到晚上的時候，還會拿著那把劍嗎？'), say('#ol_sphinx_fight|斯芬克斯', '……算了。不用回答。用劍告訴我就好。')], () => { v.talked = 1; G.CAMLOOK = null; })); return; }
       if (e.mv && e.mv.k === 'rest' && v.talked) { end(e); begin(e, 'rise'); enc.cd = S(0.3); return; }
-      if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e); let L = d < k * 2.8 ? ['claw', 'claw', 'gale'] : ['dive', 'gale', 'claw'];
+      if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e); if (v.t > S(12) && !(v.hgCd > v.t)) { v.hgCd = v.t + S(enc.diff >= 3 ? 24 : 30); begin(e, 'hourglass'); enc.cd = S(1.0); return; }   /* r3.590.0 */
+      let L = d < k * 2.8 ? ['claw', 'claw', 'gale'] : ['dive', 'gale', 'claw'];
       if (!(v.sandCd > v.t)) { L = ['sand']; v.sandCd = v.t + S(e.hp < e.hpMax * 0.5 ? 14 : 20); } begin(e, pick(L)); enc.cd = S(rndA(0.8, 1.3)); },
     drawUnder(enc) { plDraw(); SX.fxDraw(true); },
     drawOver(enc) { SX.fxDraw(false); const v = enc.v; v.sa = (v.sa || 0) + ((v.sand ? 1 : 0) - (v.sa || 0)) * 0.05; if (v.sa > 0.02) { const { vw, vh } = SC.view(), x0 = SC.cam.x - vw / 2, y0 = SC.cam.y - vh / 2, hx = G.H.x, hy = G.H.y - HH() * 0.5;
@@ -121,7 +135,7 @@
   /* 眼睛：目前格的 eye 掛點（世界座標＋離地高） */
   function eyeAt(e) { const n = e.actor + '_' + (e.an === 'run' ? 'walk' : e.an), c = PP.CL(n); if (!c || !c.sk) return null; const i = idxAt(c, e.at, e.aloop || c.loop), o = c.sk[i] && c.sk[i].eye; if (!o) return null; const s = PP.sS(e.y) * (c.f[i][8] || 1);
     return { x: e.x + e.face * o[0] * s, y: e.y + o[1] * s, h: -o[1] * s, ok: o[3] && o[4] }; }
-  B.reg('ol_polyphemus', base(PP, '波呂斐摩斯', '獨眼的牧羊巨人', 'b_ol_polyphemus', { hpK: 24, atkK: 2.1, actors: [{ id: 'pp', name: '波呂斐摩斯', size: 2.6, moves: [] }], mv: ppMV,
+  B.reg('ol_polyphemus', base(PP, '波呂斐摩斯', '獨眼的牧羊巨人', 'b_ol_polyphemus', { kit: { melee: { an: 'staff_sweep', off: 1.8, r: 2.2, n: 1, part: 'SL2', w: 3.2, P: ['#d8c8a8', '#fff4e0', '#2a2218'], m: 1.0, at0: 0.5, kb: 1.4 }, burst: { name: '波呂斐摩斯　巨人亂打！', seq: ['sweep', 'stomp', 'sweep'] } }, hpK: 24, atkK: 2.1, actors: [{ id: 'pp', name: '波呂斐摩斯', size: 2.6, moves: [] }], mv: ppMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; PP.fxStep();
       for (const p of v.prj) { p.t++; const q = p.t / p.life; p.x = p.x0 + (p.tx - p.x0) * q; p.y = p.y0 + (p.ty - p.y0) * q - Math.sin(Math.PI * q) * kk(e) * 3; if (p.t >= p.life) { p.dead = 1; PP.fxP('fx_boulder_impact', p.tx, p.ty, { k: 1.2 }); SC.shake = 6; if (inCircle(p.tx, p.ty, kk(e) * 1.3)) hit(e, 1.3); } }
       v.prj = v.prj.filter(p => !p.dead);
@@ -172,7 +186,7 @@
       step(e, m) { if (m.t === m.P) Object.assign(OWL, { on: 1, st: 'perch', an: 'ow_land', t0: G.t, t: 0 }); if (OWL.on && OWL.st === 'perch') { const p = AT.sock(e, 'shield_rim') || [e.x, e.y - kk(e)]; OWL.x = p[0]; OWL.y = p[1]; OWL.gy = e.y; OWL.face = e.face; }
         if (m.t === m.O) { OWL.st = 'off'; OWL.an = 'ow_fly'; OWL.t0 = G.t; OWL.t = 0; } return m.t >= m.L; } },
     die: yieldMove(AT, 'yield') };
-  B.reg('ol_athena', base(AT, '雅典娜', '智慧與戰爭的女神', 'b_ol_athena', { hpK: 26, atkK: 2.1, actors: [{ id: 'at', name: '雅典娜', size: 1.15, moves: [] }], mv: atMV,
+  B.reg('ol_athena', base(AT, '雅典娜', '智慧與戰爭的女神', 'b_ol_athena', { kit: { melee: { an: 'spear_combo', off: 1.1, r: 1.5, n: 2, part: 'TH1', w: 2.2, P: ['#e8c050', '#fff4c8', '#3a2a08'], m: 0.85 }, close: { an: 'walk', at: 0.2, max: 4.2, v: 30 }, burst: { name: '雅典娜　戰神槍舞！', seq: ['combo', 'lunge', 'combo'] } }, hpK: 26, atkK: 2.1, actors: [{ id: 'at', name: '雅典娜', size: 1.15, moves: [] }], mv: atMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; AT.fxStep(); owlStep(enc);
       for (const p of v.prj) { p.t++; if (p.t === p.life) { AT.fxP('fx_light_spear', p.x, p.y, { k: 1.1 }); SC.shake = 4; if (inCircle(p.x, p.y, kk(e) * 1.1)) hit(e, 1.1); p.dead = 1; } } v.prj = v.prj.filter(p => !p.dead);
       if (endChk(enc, e, 'die')) { OWL.on = 0; v.marks.length = 0; return; }
@@ -191,6 +205,14 @@
   const ZS = kit('b_ol_zeus', 1.0), STORM = { on: 0 };
   const stormOn = on => { STORM.on = on; if (G.OL) G.OL.storm(!!on); };
   const zsMV = {
+    /* r3.590.0：大招「天譴」：雷網依序落下——三道橫線 → 三道直線 → 交叉兩道（每波預兆 0.9 秒）；修羅以上最後追加一次金鷹俯衝。結束破綻 2 秒 */
+    judge: { go(e, m) { play(e, 'storm_call'); B.kit.burstCue(e, '宙斯　天譴！'); m.cx = H.x; m.cy = H.y; m.w = 0; const R = HH() * 4.2, g = HH() * 1.3;
+        m.W = [[-1, 0, 1].map(o => [m.cx - R, m.cy + o * g * 0.6, m.cx + R, m.cy + o * g * 0.6]), [-1, 0, 1].map(o => [m.cx + o * g * 1.3, m.cy - R * 0.6, m.cx + o * g * 1.3, m.cy + R * 0.6]),
+          [[m.cx - R * 0.8, m.cy - R * 0.48, m.cx + R * 0.8, m.cy + R * 0.48], [m.cx - R * 0.8, m.cy + R * 0.48, m.cx + R * 0.8, m.cy - R * 0.48]]]; },
+      step(e, m) { const W = S(0.9), G0 = S(0.4); for (let w = 0; w < 3; w++) { const t0 = S(0.4) + w * (W + G0);
+          if (m.t === t0) { for (const L of m.W[w]) lane(...L, HH() * 0.45, W, '110,160,255'); if (w === 0) play(e, 'sky_strike'); }
+          if (m.t === t0 + W) { const EL = EL5(); let h = 0; for (const L of m.W[w]) { for (let i = 0; i <= 4; i++) { const x = L[0] + (L[2] - L[0]) * i / 4, y = L[1] + (L[3] - L[1]) * i / 4; if (EL && EL.KIND && EL.on) EL.KIND.strike(null, {}, THP, x, y, HH() * SC.depth(y) * 0.7, 30, y, 0.6); } if (inLane(...L, HH() * 0.45)) h = 1; } SC.shake = 6; if (h) hit(e, 1.0); } }
+        const end = S(0.4) + 3 * (W + G0); if (m.t === end) { if (e.enc.diff >= 3) e.enc.v.wantEagle = 1; else { B.kit.breach(e, 2.0); e.open = S(2.0); } } return m.t > end; } },
     bolt: { go(e, m) { toward(e); play(e, 'bolt_throw'); m.T = evT(ZS, 'zs_bolt_throw', 0); m.L = ZS.dur('zs_bolt_throw'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); lane(e.x, e.y, e.x + Math.cos(m.a) * kk(e) * 8, e.y + Math.sin(m.a) * kk(e) * 8 * 0.6, kk(e) * 0.4, m.T, '255,230,120'); },
       step(e, m) { if (m.t === m.T) zsBolt(e, m.a, 0); return m.t >= m.L; } },
     triple: { go(e, m) { toward(e); play(e, 'bolt_triple'); m.H = [0, 1, 2].map(j => evT(ZS, 'zs_bolt_triple', j)); m.L = ZS.dur('zs_bolt_triple'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); },
@@ -215,10 +237,12 @@
     intro: { go(e, m) { play(e, 'entrance'); m.T = evT(ZS, 'zs_entrance', 0); m.L = ZS.dur('zs_entrance'); }, step(e, m) { if (m.t === m.T) { ZS.fxP('fx_sky_bolt', e.x, e.y, { k: 1.5 }); SC.shake = 14; } return m.t >= m.L; } },
     die: { go(e, m) { e.ea = null; e.enc.v.lift = 0; stormOn(0); yieldMove(ZS, 'laugh').go(e, m); }, step(e, m) { return yieldMove(ZS, 'laugh').step(e, m); } } };
   function zsBolt(e, a, z) { const p = ZS.sock(e, 'release') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 1.2]; e.enc.v.prj.push({ e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(a) * 9, vy: Math.sin(a) * 9 * 0.6, t: 0, life: 80, m: 1.0, hitFx: 'fx_bolt_hit' }); }
-  B.reg('ol_zeus', base(ZS, '宙斯', '眾神之父', 'b_ol_zeus', { hpK: 30, atkK: 2.2, actors: [{ id: 'zs', name: '宙斯', size: 1.6, moves: [] }], mv: zsMV,
+  B.reg('ol_zeus', base(ZS, '宙斯', '眾神之父', 'b_ol_zeus', { kit: { melee: { an: 'thunder_stomp', off: 0.6, r: 1.7, n: 1, part: 'TH1', w: 2.4, P: ['#8fb8ff', '#f0f6ff', '#141c3a'], m: 0.9, at0: 0.45, kb: 1.3 }, burst: { name: '宙斯　雷霆連擲！', seq: ['bolt', 'triple', 'bolt'] } }, hpK: 30, atkK: 2.2, actors: [{ id: 'zs', name: '宙斯', size: 1.6, moves: [] }], mv: zsMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; ZS.fxStep(); prjStep(v, ZS.fxP); if (endChk(enc, e, 'die')) return;
       if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.4); return; }
       if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e); let L = d < k * 2.4 ? ['stomp', 'bolt', 'sky'] : ['bolt', 'triple', 'sky', 'bolt'];
+      if (v.wantEagle) { v.wantEagle = 0; begin(e, 'eagle'); enc.cd = S(0.5); return; }
+      if (v.t > S(14) && !(v.jgCd > v.t)) { v.jgCd = v.t + S(enc.diff >= 3 ? 26 : 32); begin(e, 'judge'); enc.cd = S(1.0); return; }   /* r3.590.0 天譴 */
       if (!STORM.on && e.hp < e.hpMax * 0.7) L = ['storm']; else if (!v.eg && e.hp < e.hpMax * 0.45) { v.eg = 1; v.egCd = v.t + S(22); L = ['eagle']; } else if (v.eg && v.egCd < v.t) { v.egCd = v.t + S(22); L = ['eagle']; }
       if (STORM.on && L[0] === 'bolt' && Math.random() < 0.4) L = ['sky']; begin(e, pick(L)); enc.cd = S(STORM.on ? rndA(0.5, 0.9) : rndA(0.8, 1.2)); },
     drawUnder() { ZS.fxDraw(true); },
