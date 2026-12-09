@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
+ * Version : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
+ * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.578.0  (2026-12-09)　颯（箭維持舊圖，疊推風線／風刃、標記眼光、羽毛爆散、旋風陣、四羽插地）、汐音（光柱＋水泡回復、歌聲波紋、水花命中、凍地冰柱環）改 Gemini 零件
  * 舊版    : r3.577.0  (2026-12-09)　白丸（盾波／地刺／結界／咆哮環／地刺陣）、葛葉（符文＋狐火／回血光／咒陣結界／影縛／六方陣／召喚陣）改 Gemini 零件，身高 ×1.2
  * 舊版    : r3.576.0  (2026-12-09)　茨木童子、役小角特效改 Gemini 零件（拳／爪／踏／火柱／凶氣；杖／魂火／咒陣／旋風／護盾／召喚陣），身高 ×1.2
- * 舊版    : r3.575.0  (2026-12-09)　源賴光、建御雷特效改 Gemini 零件（刀光、落雷三段、雷雲、電地紋、架勢陣），整體放大到身高 ×1.2；中心只混 25% 白
  * 變更    : r3.85.0 新增。第 3 批：一般夥伴 5 位（白丸／颯／葛葉／茨木童子／汐音）特效改用現成素材（照素材總表的夥伴配對）。
  *           ・拿掉：91_pfx 的疊加特效與投射光球、97 出招腳下色環、99 嘲諷／補血圓環、區域橢圓外框（這 5 位）；所有夥伴的 VX.ring 一律不畫。
  *           ・偏白的原素材換掉：白丸肩撞、護擋十字星、震地煙團；颯命中、標記、風徑；汐音回復主光（白色像素 45%～96%）。
@@ -85,12 +85,10 @@
     if (ev.fx === 'heavy_quake') return false;   /* 大招另由 finale 畫 */
     if (!e) return false; N.st('TH8', e.x - f * 0.2 * N.KP(e.y), e.y - 0.5 * N.KP(e.y), 0.5, f, PP, { life: 260 });   /* 盾波圖是直的：寬 0.5 ≈ 高 1.2 身高 */ KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); return true; }
   function shiroGuard(P, proj) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('MA1')) return false; const PP = N.pal(SH);
-    if (G.KF && G.KF.add && !shiroGuard.on) { shiroGuard.on = 1; const L = 900;   /* r3.596.0：結界每格畫在主角腳下（跟著走），護衛結束就收 */
-      G.KF.add(L + 20, 'o', (ctx, u) => { const g = PY.hg, end = !g || g.n <= 0; if (end && !shiroGuard.endT) shiroGuard.endT = u; const fo = shiroGuard.endT ? Math.max(0, 1 - (u - shiroGuard.endT) / 14) : 1, fi = Math.min(1, u / 8), a = fo * fi;
-        if (a <= 0) { shiroGuard.on = 0; shiroGuard.endT = 0; return; } const k = N.KP(H.y), cx = H.x, cy = H.y - 0.55 * k, rx = 0.72 * k, ry = 0.95 * k, br = 1 + 0.03 * Math.sin(G.t * 0.15);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx, cy); ctx.scale(1, ry / rx); const gr = ctx.createRadialGradient(0, 0, rx * 0.55, 0, 0, rx * br); gr.addColorStop(0, 'rgba(230,200,130,0)'); gr.addColorStop(0.8, `rgba(230,200,130,${(0.16 * a).toFixed(3)})`); gr.addColorStop(1, `rgba(255,236,180,${(0.42 * a).toFixed(3)})`);
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx * br, 0, 6.283); ctx.fill(); ctx.restore();
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,232,170,${(0.5 * a).toFixed(3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(H.x, H.y, rx * 1.05, rx * 0.36, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }); }
+    if (G.KF && G.KF.add && !shiroGuard.on) { shiroGuard.on = 1; let nx = 0; const tok = shiroGuard.tok = (shiroGuard.tok || 0) + 1;   /* r3.609.0：改回 Gemini 結界零件 MA1（r3.596 誤換成程式畫的漸層蛋），每 0.6 秒疊一層、跟著主角，護衛結束就停 */
+      const at = () => [H.x, H.y - 0.56 * N.KP(H.y)];
+      G.KF.add(2000, 'o', (ctx, u) => { if (tok !== shiroGuard.tok) return; const g = PY.hg; if (!g || g.n <= 0 || G.mode !== 'play') { shiroGuard.on = 0; shiroGuard.tok++; return; } if (u < nx) return; nx = u + 36;
+        N.st('MA1', H.x, H.y, 1.7, 1, PP, { z: 0.56, life: 1100, a: 0.6, at }); }); }
     if (proj) N.st('P4_9', H.x + (P.face || 1) * 0.4 * N.KP(H.y), H.y - 0.6 * N.KP(H.y), 0.8, P.face || 1, PP, { life: 600 }); return true; }
   function shiroTaunt(P, f) { const N = G.PFXN; if (!N || !N.T()) return false; const PP = N.pal(SH); for (let i = 0; i < 2; i++) N.T().ring(P.x, P.y, N.KP(P.y), 1.6 + i * 0.5, PP, 460, -i * 120); return false; }   /* 嘲諷：土黃環兩圈，加在弁慶立誓上（不取代） */
   function shiroBig(P, x, y, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('EA4')) return false; const PP = N.pal(SH), t = N.T();
@@ -252,7 +250,7 @@ try {
   const KP = y => HH() * S(y) * 1.2;   /* 夥伴特效基準：身高 ×1.2（原本素材多半只有 0.8～1.1 倍，太小） */
   /* 單格圖（三層：墨底／主色／淡核心）；n＝零件名，w＝身高倍，o.rot／o.g（貼地，往上抬半張） */
   function st(n, x, y, w, f, P, o) { const t = T(); if (!t || !t.ep(n)) return false; o = o || {}; const k = KP(y), W = w * k, yy = o.g ? y - t.hOf(n, W) * (o.lift === undefined ? 0.35 : o.lift) : y - (o.z || 0) * k;
-    t.inked(n, x, yy, W, { f, rot: o.rot || 0, life: o.life || 300, mode: 'lighter', fi: 0.05, fp: 2, sy: o.sy || 1 }, P, o.a || 0.85); return true; }
+    t.inked(n, x, yy, W, Object.assign({ f, rot: o.rot || 0, life: o.life || 300, mode: 'lighter', fi: 0.05, fp: 2, sy: o.sy || 1 }, o.at ? { at: o.at, fi: 0.25, fp: 1.4 } : {}), P, o.a || 0.85); return true; }
   const P_ = (P) => { const t = T(), c = PY_[P.id]; return c && t ? [c[0], t.mix(c[0], '#ffffff', 0.25), c[2]] : c; };   /* 中心只混 25% 白：淺色地面上不會一片白 */
   const CRK = ['#6a5038', '#a88a66', '#1a120a'];   /* 地裂用土色（白色地裂看起來像閃電） */
   PY_.ibaraki = ['#e2452a', '#ffd0a0', '#2a0a04']; PY_.enno = ['#7fd860', '#e4ffd2', '#12260a']; PY_.ennoS = ['#b07cff', '#efe2ff', '#1e1030'];
