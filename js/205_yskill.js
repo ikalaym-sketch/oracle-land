@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 版本    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.575.0  (2026-12-09)　ELFX.T：零件工具開放給夥伴特效（120_pfx2）共用
  * 舊版    : r3.574.0  (2026-12-09)　北歐小怪補技能（GD 表）：霜巨人冰息、火巨人火浪、黑暗精靈影縛、女先知詛咒、符文魔像震盪、海龍幼體毒池、女武神俯衝、英靈斧兵擲斧、穆斯貝爾噴發（rg_ 換色版同）
  * 舊版    : r3.573.0  (2026-12-09)　外傳怪（對馬／吸血鬼／奧林帕斯）18 種招式特效＋5 種投射物改 Gemini 圖（ELFX.ext／prjAt，236／248／250 的 fx() 與 draw 先問這裡）；弓箭維持舊圖；北歐小怪走通用 AI，已由普攻新特效涵蓋
  * 舊版    : r3.572.0  (2026-12-09)　特效不再一片白：物理招式／普攻照敵人屬性上色（沒屬性照爪／斬／鈍／刺），中心改主色混白、底下墊深色墨底；鈍器腳下改土色揚塵；投射物改單格圖（符紙、羽、扇刃、炸彈、石頭、鍋、毒液、火球、鬼火、水彈、雪球、蛛網），實體物件用實色畫；弓箭類維持舊圖
- * 舊版    : r3.571.0  (2026-12-09)　ELFX.melee：所有敵人普攻改單格圖（爪痕／斬擊弧／突刺／下砸），一般／菁英／頭目倍率；畫質 2 級起小怪只出命中星、3 級小怪用舊圖
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -138,7 +138,11 @@
       whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
     /* 體型級距（只放大特效，不改判定）：一般／菁英／頭目 */
     const TIER = { n: 1, e: 1.15, b: 1.4 }, tierOf = e => e.boss ? 'b' : e.elite ? 'e' : 'n';
-    const RK = G.FOERK = e => (e && !e.bb && e.ratio > 1) ? Math.min(2.0, e.ratio) : 1;   /* r3.596.0：大型怪特效與招式範圍依體型放大（上限 2 倍；頭目另有自己的尺寸） */
+    /* r3.599.0：特效與招式範圍倍率＝畫面上的實際身高 ÷ 主角身高（1.1）。原本用受擊體型 e.ratio、又鎖 2 倍 → 獨眼巨人畫面 2.8 身高、特效只有 1.6 倍。
+     * 超大型另設上限（太大會蓋滿整個畫面）：塔羅斯 4.0、克里特公牛 2.6、蘇爾特／獨眼巨人 2.5、穆斯貝爾 2.4、拉米亞／戈爾貢三姊妹 2.2 */
+    const RKT = { ol_talos: 4.0, ol_cretan_bull: 2.6, gd_surtr: 2.5, ol_cyclops: 2.5, gd_muspell: 2.4, ol_lamia: 2.2, ol_gorgon_sisters: 2.2 }, VHC = {};
+    const vh0 = ty => { if (ty in VHC) return VHC[ty]; const u = G.enemyUnit && G.enemyUnit(ty); if (!u || !u.act) return 0; const r = u.act.idle || u.act.walk || Object.values(u.act)[0]; if (!r) return 0; const hs = r.f.map(f => f[5] * (f[8] || 1)).sort((a, b) => a - b); return (VHC[ty] = hs[hs.length >> 1] / (u.vm || u.refE || 140)); };
+    const RK = G.FOERK = e => { if (!e || e.bb || e.boss || !e.type) return 1; const v = vh0(e.type); const vis = v ? v * (e.ratio || 1) * (G.EDK ? G.EDK(e) : 1) / 1.1 : (e.ratio || 1); const r0 = e.r0 || e.ratio || 1, cap = RKT[e.type] ? RKT[e.type] * (e.ratio || 1) / r0 : 2.2; return Math.max(1, Math.min(cap, vis)); };
     const SF = () => G.SLASHFX, KF = () => G.KF, rnd2 = rnd, TAU = Math.PI * 2;
     const ok = () => { const F = SF(); return F && F.ready && F.ready() && F.RS && F.addIm && KF() && KF().add; };
     const busy = () => { const n = SF().n; return n.imp + n.pt; }, CAP = 260;
@@ -303,7 +307,7 @@
       fx_gorgon_gust: { im: ['WI6'], p: 'gorgon', w: 2.2 }, fx_nostril_flame: { im: ['FI7'], p: 'fire', w: 1.4 }, fx_boulder_impact: { im: ['IM6', 'IM7'], p: 'earth', w: 1.8, g: 1, dt: 3, pt: 'chips' } };
     for (const k in EXT) EXT[k].im.forEach(n => PRE.push(n));
     function ext(name, x, y, o) { const c = EXT[name]; if (!ELFX.on || !c || !ok()) return false; if (!c.im.every(n => ep(n))) return false; if (Math.abs(x - G.H.x) > 1400) return true; o = o || {};
-      const P0 = PALX(c.p), P = [P0[0], mix(P0[0], '#ffffff', 0.45), P0[2]], f = o.flip ? -1 : 1, k = HH() * S(y), w = c.w * k;
+      const P0 = PALX(c.p), P = [P0[0], mix(P0[0], '#ffffff', 0.45), P0[2]], f = o.flip ? -1 : 1, k = HH() * S(y) * (o.sc || 1), w = c.w * k;   /* r3.599.0：o.sc＝體型倍率 */
       const one = (px, py, ff) => c.im.forEach((n, i) => later(i * (c.dt || 5), () => { const h = hOf(n, w), yy = c.g ? py - (c.lift === undefined ? 0.3 : c.lift) * h : py;
         inked(n, px + (c.ax ? ff * w * 0.45 : 0), yy, w, { f: ff, life: c.life || 340, mode: 'lighter', fi: 0.06, fp: 2, sy: c.sy || 1 }, P, c.a || 1); }));
       const at = () => { const fo = o.follow; return fo ? [fo.x, fo.y - (c.dy || 0) * k] : [x, y]; };

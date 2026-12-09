@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/236_ts_mobs.js
- * 版本    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
+ * 版本    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
+ * 舊版    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.383.0  (2026-12-04)　新增：對馬・壹岐篇 N30 元軍怨靈兵（長槍／弓／震天雷）專屬招式、爬出沙地登場
  * 說明    : 一、登場：怨靈兵出現時先播「爬出沙地」（約 1.2 秒，這段不動也不出手）。死亡動作已含化成海沫。
@@ -17,7 +18,7 @@
   const FXL = [], PRJ = [];
   const kOf = y => HH() * S(y);
   const scOf = (u, y) => HH() * S(y) / (u.vm || 196);   /* 特效與角色同一套像素比例 */
-  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1 }; FXL.push(it); return it; }
+  function fx(u, name, x, y, o) { const r = u && u.fx && u.fx[name]; if (!r) return null; o = o || {}; { const ce = G.CURFOE, rk = ce && G.FOERK ? G.FOERK(ce) : 1; if (rk > 1 && !o._rk) o = Object.assign({}, o, { k: (o.k || 1) * rk, sc: rk, _rk: 1 }); }   /* r3.599.0：特效依體型放大 */ { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.ext && EL.ext(name, x, y, o)) return null; }   /* r3.573.0：先用 Gemini 特效（205 ELFX.ext），沒接到才播舊圖 */ const it = { u, r, x, y, t: 0, life: o.life || Math.ceil(A.dur(r) / TK), loop: o.loop, flip: !!o.flip, k: o.k || 1, a: o.a || 1 }; FXL.push(it); return it; }
   const rel = (e, rec) => { const r = rec && rec.rel, s = e._sc || scOf(unit(e) || {}, e.y); return r ? [e.x + e.face * r[0] * s, r[1] * s] : [e.x + e.face * kOf(e.y) * 0.3, kOf(e.y) * 0.6]; };
   /* 動作時間：直接指定這一格要播到第幾毫秒 */
   const setMs = (m, ms) => { m.ak = 1; m.ta = m.t - ms / TK; };
