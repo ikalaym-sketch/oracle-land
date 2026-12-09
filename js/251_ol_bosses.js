@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
+ * 版本    : r3.614  (2026-12-10)　奇美拉蛇尾修正：掛點名稱錯誤導致蛇尾不畫、打不到；蛇咬補特效
+ * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.397.0  (2026-12-01)　競技場頭目5位（涅墨亞獅子／斯芬克斯／波呂斐摩斯／雅典娜／宙斯）＋挑戰者之門＋神殿神明待機
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -138,7 +138,7 @@
   const pset = (P, an) => { P.an = an; P.t0 = G.t; };
   const pClip = P => CH.CL(P.an), pDone = P => { const c = pClip(P); return !c || c.loop ? false : (G.t - P.t0) * TK >= A.dur(c); };
   /* 部位掛點（本體目前格的 goat_mount／serpent_mount）＋判定框（世界座標） */
-  function mountOf(e, key) { return CH.sock(e, key + '_mount', e.actor + '_' + (e.an === 'run' ? 'walk' : e.an)) || CH.sock(e, key + '_mount', 'cl_idle', 0); }
+  function mountOf(e, key) { const sk = (key === 'serp' ? 'serpent' : key) + '_mount'; return CH.sock(e, sk, e.actor + '_' + (e.an === 'run' ? 'walk' : e.an)) || CH.sock(e, sk, 'cl_idle', 0); }   /* r3.614.0：蛇尾掛點名是 serpent_mount（原本找 serp_mount 找不到 → 蛇尾不畫、也打不到） */
   function partBox(e, P, key) { const c = pClip(P), M = mountOf(e, key); if (!c || !c.hb || !M) return null; const i = idxAt(c, (G.t - P.t0) * TK, c.loop), b = c.hb[i]; if (!b) return null; const s = CH.sS(e.y) * (c.f[i][8] || 1), xs = [M[0] + e.face * b[0] * s, M[0] + e.face * b[2] * s];
     return [Math.min(...xs), M[1] + b[1] * s, Math.max(...xs), M[1] + b[3] * s]; }
   function sever(e, key) { const v = e.enc.v, P = v[key]; P.alive = false; P.dying = 1; pset(P, key === 'goat' ? 'g_severed' : 's_severed'); e.actor = bodyPre(v); SC.shake = 8;
@@ -179,9 +179,10 @@
       const behind = Math.sign(G.H.x - e.x) === -e.face && Math.abs(G.H.x - e.x) < k * 4 && Math.abs(G.H.y - e.y) < 50;
       if (s.an === 's_idle' && --s.cd <= 0 && behind) { const an = pick(['s_strike', 's_strike', 's_miasma', 's_grab_throw']); pset(s, an); s.cd = S(rndA(2.5, 4)); s.fired = []; s.hx = e.x - e.face * k * 2.6; circle(s.hx, e.y, k * 1.1, Math.round(msTo(CH.CL(an), an === 's_miasma' ? 6 : 5) / TK), '150,220,100'); }
       const c = pClip(s), tt = G.t - s.t0; if (c && c.evs && s.fired) c.evs.forEach((i, j) => { const T = Math.round(msTo(c, i) / TK); if (tt === T && !s.fired[j]) { s.fired[j] = 1;
+          if (s.an === 's_strike' && B.biteFx) B.biteFx(s.hx, e.y - k * 0.6, k * 1.2, -e.face, ['#7bc96f', '#e6ffd0', '#14280c']);   /* r3.614.0：蛇咬（綠） */
           if (s.an === 's_strike' && inCircle(s.hx, e.y, k * 1.1)) hit(e, 1.0);
           if (s.an === 's_miasma') { CH.fxP('fx_miasma', s.hx, e.y, { loop: 1, life: S(3), under: 1 }); v.mi = { x: s.hx, y: e.y, t: S(3) }; }
-          if (s.an === 's_grab_throw') { if (j === 0 && inCircle(s.hx, e.y, k * 1.1)) { v.held = 1; G.H._stn = Math.max(G.H._stn || 0, S(1)); G.UI.toast('被蛇尾纏住了'); } if (j === 1 && v.held) { v.held = 0; hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 2.5, [e.face, 0]); } } } }); }
+          if (s.an === 's_grab_throw') { if (j === 0 && inCircle(s.hx, e.y, k * 1.1)) { v.held = 1; G.H._stn = Math.max(G.H._stn || 0, S(1)); G.UI.toast('被蛇尾纏住了'); } if (j === 1 && v.held) { v.held = 0; hit(e, 1.2); if (B.impactFx) B.impactFx(G.H.x, G.H.y, 1.0); if (G.knockHero) G.knockHero(e.x, e.y, 2.5, [e.face, 0]); } } } }); }
     else if (s.dying && pDone(s)) s.dying = 0;
     if (v.mi && v.mi.t > 0) { v.mi.t--; if (v.mi.t % 30 === 0 && inCircle(v.mi.x, v.mi.y, k * 1.2)) hit(e, 0.3); } }
   function drawPart(e, P, key) { const c = pClip(P); if (!c) return; if (!P.alive && !P.dying && !P.rest) return; const M = mountOf(e, key); if (!M) return; const i = idxAt(c, (G.t - P.t0) * TK, c.loop); A.draw(CH.U(), c.f[i], M[0], M[1], CH.sS(e.y), e.face < 0, e.alpha);
