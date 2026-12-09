@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/223_gd_sigrun.js
- * 版本    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
+ * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.369.0  (2026-12-04)　新增：外傳頭目 B3「希格倫・墮落女武神」（G09 白鈴花原）
  * 說明    : 守勢：三連突（三次各判一次）、鈴花地雷（五朵，0.8 秒後各自爆開）、衝刺突擊。
@@ -97,7 +98,9 @@
     if (sp && v.spear) { const t = v.spear, q = Math.min(1, t.t / t.life), x = t.x0 + (t.x1 - t.x0) * q, y = t.y0 + (t.y1 - t.y0) * q, ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0);
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang); A.draw(u, sp.f[0], 0, 0, s, false, 1); ctx.restore(); } }
 
-  B.reg('gd_sigrun', { fxK: { fx_spear_trail: 1.8 },   /* r3.583.0：原招特效對照判定範圍放大 */
+  B.reg('gd_sigrun', { kit: { melee: { an: 'attack', off: 1.1, r: 1.5, n: 2, part: 'SL2', w: 2.0, P: ['#7fd0ff', '#eefaff', '#14303e'], m: 0.8 }, close: { an: 'charge', at: 0.22, max: 4.2, v: 30 },
+      burst: { name: '希格倫　女武神連槍！', seq: ['thrust', 'throw', 'thrust'] } },   /* r3.589.0：普攻／近身／爆發 */
+    fxK: { fx_spear_trail: 1.8 },   /* r3.583.0：原招特效對照判定範圍放大 */
     name: '希格倫', sub: '墮落女武神', unit: UK, foes: [], hpK: 13, atkK: 1.7, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: N, name: '希格倫', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf: e => !!e.gone,
     floor: e => (e.gone ? null : e.hpMax * 0.02),

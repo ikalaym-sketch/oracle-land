@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/226_gd_fenrir.js
- * 版本    : r3.381.0  (2026-12-01)　諸神黃昏：芬布爾之冬（守神社／港口、全圖下雪）、渡鴉、奧丁說明由來、英靈合戰（靈氣／本陣／6 兵種／6 戰略／符文石）、最終決戰（強化芬里爾→強化洛基→蘇爾特暫代，三女神同場助戰）、尾聲、回憶重打、冰火巨人入侵
+ * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.381.0  (2026-12-01)　諸神黃昏：芬布爾之冬（守神社／港口、全圖下雪）、渡鴉、奧丁說明由來、英靈合戰（靈氣／本陣／6 兵種／6 戰略／符文石）、最終決戰（強化芬里爾→強化洛基→蘇爾特暫代，三女神同場助戰）、尾聲、回憶重打、冰火巨人入侵
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B4「芬里爾」（G14 湖中孤島，三條魔繩、三段）
  * 說明    : 中央巨岩拴著三條魔繩，芬里爾只能在繩長範圍內活動（範圍外安全）。
  *           一段（三繩、半徑 270）：撲咬、前爪橫掃、嚎叫召兩隻霧狼（同場最多 4）。
@@ -134,7 +135,9 @@
     G.OCC.add = function (L) { oa(L); const enc = B.enc; if (enc && enc.D.props) for (const p of enc.D.props(enc)) L.push({ y: p.y, oc: p }); };
     G.OCC.draw = function (o) { return o && o.fn ? o.fn() : od(o); }; }
 
-  B.reg('gd_fenrir', { name: '芬里爾', sub: '魔狼', unit: UK, foes: ['gd_mistwolf'], hpK: 16, atkK: 1.75, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_fenrir', { kit: { melee: { an: 'claw', off: 1.6, r: 2.0, n: 2, part: 'SL2', w: 3.0, P: ['#7fd0ff', '#eefaff', '#14303e'], m: 1.0, kb: 1.2 }, close: { an: 'run', at: 0.28, max: 5.0, v: 30, jump: 1, stop: 1.6 },
+      burst: { name: '芬里爾　魔狼狂襲！', seq: ['bite', 'claw', 'rend'] } },   /* r3.589.0：普攻／近身／爆發 */
+    name: '芬里爾', sub: '魔狼', unit: UK, foes: ['gd_mistwolf'], hpK: 16, atkK: 1.75, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'fen', name: '芬里爾', size: 2.557, moves: [] }], mv: MV, director, drawUnder, drawOver, idle, props,
     floor: e => { const v = e.enc && e.enc.v; if (!v) return null; return v.ph === 1 ? e.hpMax * 0.66 : v.ph === 2 ? e.hpMax * 0.33 : null; },
     init(enc) { const e = R(enc), n = SC.def.nodes || {}, rk = n.rock || [836, 549]; enc.name = '魔狼 芬里爾';

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/227_gd_jorm.js
- * 版本    : r3.375.0  (2026-12-04)　新增：外傳頭目 B5「耶夢加得」（G15 暴風海礁岩，三段）
+ * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B5「耶夢加得」（G15 暴風海礁岩，三段）
  * 說明    : 巨蛇頭在礁岩左右兩側海面輪流出水：先冒泡預警 → 破水 → 竄咬／三連噴毒（落地留毒池）→ 露頭 2 秒（只有這時打得到）→ 潛回。潛水時會甩尾直線拍擊。
  *           二段（60%）：＋身體拱橋（橋上兩片逆鱗，兩片都打碎＝大傷害＋暈眩 3 秒）、巨浪（從一側掃過全場：站中央高處或翻滾閃過）。
  *           三段（25%）：＋環世之勒（蛇身沿礁岩外圈收緊，圈外是禁區；時限內打碎身上兩片逆鱗＝暈眩，逾時＝全場重擊）。
@@ -137,7 +138,8 @@
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = e.flash / 10; if (fl) { ctx.translate(v.wx * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, v.wx - fr[4] * s * (fr[8] || 1), v.wy - fr[5] * s * (fr[8] || 1), fr[2] * s * (fr[8] || 1), fr[3] * s * (fr[8] || 1)); ctx.restore(); }
     return true; }
 
-  B.reg('gd_jorm', { name: '耶夢加得', sub: '世界巨蛇', unit: UK, hpK: 17, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_jorm', { kit: { burst: { name: '耶夢加得　巨蛇連擊！', seq: ['head', 'tail', 'head'] } },   /* r3.589.0：普攻／近身／爆發 */
+    name: '耶夢加得', sub: '世界巨蛇', unit: UK, hpK: 17, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'jor', name: '耶夢加得', size: 4.797, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf,
     idle: e => { if (e.scl) return true; if (e.an !== 'idle' && !e.mv && e.alpha > 0) play(e, 'idle', true); return true; },
     preDamage(e) { if (e.scl) { breakScale(e); return true; } return false; },

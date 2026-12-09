@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
+ * Version : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
  * 舊版    : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
  * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.582.0  (2026-12-09)　fx() 記錄特效名稱、支援各頭目 D.fxK 逐招倍率
- * 舊版    : r3.581.0  (2026-12-09)　D.kit 通用：普攻／近身技／爆發（依序跑自己的招、加速、節奏型停頓、結束破綻）＋喘息依難度
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -355,8 +355,8 @@
   B.quakeStep = quakeStep;
   const kOf = (e, k) => { const o = (e.kit && e.kit[k]) || (e.D.kit && e.D.kit[k]);   /* r3.588.0：e.kit＝單位自己的設定（45 模板自動產生） */ return typeof o === 'function' ? o(e) : o; };
   const after = (e, t) => { if (e.enc) e.enc.cd = S(t); };
-  MV.__melee = { go() {}, step(e, m) { const o = kOf(e, 'melee'); if (!o || !B.kit.melee(e, m, o)) return !o; after(e, rnd(0.3, 0.5)); return true; } };
-  MV.__close = { go() {}, step(e, m) { const o = kOf(e, 'close'); if (!o) return true; B.kit.close(e, m, Object.assign({ then: '__melee' }, o)); return false; } };
+  MV.__melee = { go() {}, step(e, m) { const o = kOf(e, 'melee'); if (!o) { after(e, 0.3); return true; } if (!B.kit.melee(e, m, o)) return false; after(e, rnd(0.3, 0.5)); return true; } };
+  MV.__close = { go() {}, step(e, m) { const o = kOf(e, 'close'); if (!o) { after(e, 0.3); return true; } B.kit.close(e, m, Object.assign({ then: '__melee' }, o)); return false; } };
   /* 爆發：依序跑頭目自己的招（每招整體加速 ×1.33），招與招之間 0.3 秒；節奏型 '__pause' 停 0.6 秒；結束破綻 1.8 秒 */
   MV.__burst = { go(e, m) { const b = e.D.kit.burst; m.q = (typeof b.seq === 'function' ? b.seq(e) : b.seq).slice(); m.sub = null; m.gap = 0; B.kit.burstCue(e, b.name); },
     step(e, m) { if (m.gap > 0) { m.gap--; if (e.an !== 'idle' && clip(e, 'idle')) play(e, 'idle', true); return false; }
@@ -392,12 +392,12 @@
     breach(e, sec) { e._vulnT = G.t + S(sec); if (e.enc) e.enc.cd = Math.max(e.enc.cd || 0, S(sec)); },
     /* r3.581.0：通用（D.kit 設定）：在頭目「下一格就要選招」時先插入 普攻／近身技／爆發；其餘交回各頭目的 director。
      * D.kit = { melee: o 或 e=>o, close: o 或 e=>o, burst: { name, type, seq: [招名…] 或 e=>[…] } }；'__pause'＝停 0.6 秒（節奏型） */
-    pre(enc) { const D = enc.D && enc.D.kit; if (!D || enc.done) return; const e = enc.units.filter(u => u.st !== 'dead' && !u.ally && !u.clone && !u.head).sort((a, b) => Math.hypot(H.x - a.x, H.y - a.y) - Math.hypot(H.x - b.x, H.y - b.y))[0]; if (!e || e.mv || e.st === 'hurt' || e.inv > 0 || e.hide || e._vulnT > G.t) return;
+    pre(enc) { const D = enc.D && enc.D.kit; if (!D || enc.done) return; enc._kt = (enc._kt || 0) + 1;   /* r3.589.0：自己的計時（各頭目自訂指揮不會加 enc.t → 爆發原本永遠不觸發） */ const e = enc.units.filter(u => u.st !== 'dead' && !u.ally && !u.clone && !u.head).sort((a, b) => Math.hypot(H.x - a.x, H.y - a.y) - Math.hypot(H.x - b.x, H.y - b.y))[0]; if (!e || e.mv || e.st === 'hurt' || e.inv > 0 || e.hide || e._vulnT > G.t) return;
       if (enc.cd !== 1) return; const v = enc.v || (enc.v = {}), c = v._kc || (v._kc = { burst: S(8), close: 0 }); for (const k in c) if (c[k] > 0) c[k] -= 0;   /* 冷卻用時間戳 */
-      const now = enc.t, dist = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), hi = dI() >= 3, ok = k => !(c[k] > now);
+      const now = enc._kt, dist = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), hi = dI() >= 3, ok = k => !(c[k] > now);
       let k = null; if (D.burst && ok('burst') && dist < HH() * 4.5 && now > S(8) && (!D.burst.when || D.burst.when(e))) { k = '__burst'; c.burst = now + S(hi ? 14 : 21); }
-      else if (D.close && ok('close') && dist > HH() * 3.4) { k = '__close'; c.close = now + S(4.5); }
-      else if (D.melee && dist < HH() * 2.1 && Math.random() < 0.55) k = '__melee';
+      else if (D.close && ok('close') && dist > HH() * 3.4 && kOf(e, 'close')) { k = '__close'; c.close = now + S(4.5); }
+      else if (D.melee && dist < HH() * (1.6 + 0.4 * Math.min(2.5, e.size || 1)) && Math.random() < 0.55 && kOf(e, 'melee')) k = '__melee';   /* r3.589.0：設定回傳空＝這階段不用；大體型距離放寬 */
       if (!k) return; begin(e, k); enc.cd = S(99); },
     burstCue(e, name) { e.flash = 10; const t = T5(); if (t) t.star(e.x, chestY(e), HH() * e.size * 1.2, ['#ff4a3a', '#ffd0c8', '#2a0806'], 320); if (name) G.UI.toast(name); } };
   /* 計數：主角或夥伴在頭目身邊打中頭目；破綻中受傷 ×1.2 */

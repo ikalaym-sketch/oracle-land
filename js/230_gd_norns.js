@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/230_gd_norns.js
- * 版本    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
+ * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
  * 舊版    : r3.377.0  (2026-12-04)　新增：外傳頭目 B8「命運三女神」（G11 奧丁大廳，三人各自血量）
  * 說明    : 兀兒德（過去）：金線鞭擊、往昔之影（在你 3 秒前的位置出現你的殘影砍一刀）、回溯（第一位姊妹倒下 15 秒後，兀兒德還在＝倒下的姊妹回復 50% 血，一場一次）。
  *           薇兒丹蒂（現在）：梭子投擲、此刻之網（踩到移動減半）、牽絲（金線連住還活著的姊妹，受傷 ×0.6；打斷任一條線＝整組失效 6 秒）。
@@ -33,7 +34,29 @@
     return o ? [e.x + o[0] * s * e.face, e.y + o[1] * s] : [e.x + e.face * HH() * 0.3, e.y - HH() * 0.6]; };
   const proxies = () => G.E.filter(o => o.lnk && !o.gone);
 
+  const stp = (n, x, y, w, P, o) => B.stp && B.stp(n, x, y, w, P, o), T5 = () => G.YSK && G.YSK.ELFX && G.YSK.ELFX.on && G.YSK.ELFX.T;
+  const WP = ['#6fdcc0', '#e0fff6', '#0c2a22'], IP = ['#7fd0ff', '#eefaff', '#14303e'], GP = ['#62d23c', '#ecffcc', '#22361a'];
   const MV = {
+    /* ---------- r3.589.0：借北歐其他頭目的招（用女神自己的動作＋新版特效） ---------- */
+    /* 兀兒德・過往之風（借赫拉斯瓦爾格「強風」）：寬直線預兆 0.8 秒 → 強風把主角往外推 2 身＋小傷 */
+    gale: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'lash'); m.a = Math.atan2(H.y - e.y, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(m.a) * HH() * 7, e.y + Math.sin(m.a) * HH() * 7 * 0.6]; lane(...m.L, HH() * 1.2, S(0.8), '150,230,210'); },
+      step(e, m) { if (m.t === S(0.8)) { for (let i = 1; i <= 4; i++) stp('WI2', m.L[0] + (m.L[2] - m.L[0]) * i / 4.5, m.L[1] + (m.L[3] - m.L[1]) * i / 4.5 - HH() * 0.4, HH() * 1.2, WP, { life: 420, t: -i * 40 });
+          if (inLane(...m.L, HH() * 1.2)) { hit(e, 0.6); for (let i = 0; i < 10; i++) { const nx = H.x + Math.cos(m.a) * HH() * 0.2, ny = H.y + Math.sin(m.a) * HH() * 0.12; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } } } }
+        return m.t > S(1.3); } },
+    /* 薇兒丹蒂・晶絲羽（借希格倫「水晶羽」）：五道扇形細線預兆 0.7 秒 → 冰晶羽刃 */
+    feathers: { go(e, m) { const t5 = T5(); if (t5) t5.ep('IC3'); e.face = sgn(H.x - e.x) || e.face; play(e, 'shuttle'); const a0 = Math.atan2(H.y - e.y, H.x - e.x); m.Ls = [-0.5, -0.25, 0, 0.25, 0.5].map(o => [e.x, e.y, e.x + Math.cos(a0 + o) * HH() * 5.5, e.y + Math.sin(a0 + o) * HH() * 5.5 * 0.6]);
+        for (const L of m.Ls) lane(...L, HH() * 0.3, S(0.7), '170,220,255'); },
+      step(e, m) { if (m.t === S(0.7)) { let h = 0; for (const L of m.Ls) { for (let i = 1; i <= 3; i++) stp('IC3', L[0] + (L[2] - L[0]) * i / 3.3, L[1] + (L[3] - L[1]) * i / 3.3 - HH() * 0.3, HH() * 0.7, IP, { life: 300, t: -i * 30 }); if (inLane(...L, HH() * 0.3)) h = 1; } if (h) hit(e, 0.9); }
+        return m.t > S(1.2); } },
+    /* 薇兒丹蒂・命運毒滴（借洛基「毒滴」）：主角附近依序 3 個落點 → 新版毒池 */
+    venom: { go(e, m) { play(e, 'web'); m.P = []; },
+      step(e, m) { for (let i = 0; i < 3; i++) { const t0 = S(0.2 + i * 0.35); if (m.t === t0) { const p = SC.snap(H.x + (i - 1) * HH() * 0.6, H.y + (i % 2 ? 20 : -15), 'walk', 80) || [H.x, H.y]; m.P[i] = p; circle(p[0], p[1], HH() * 0.8, S(0.8), '120,220,90'); }
+          if (m.t === t0 + S(0.8)) { const p = m.P[i], EL = G.YSK && G.YSK.ELFX; if (EL && EL.KIND && T5()) EL.KIND.pool(null, { p: 'poison' }, GP, p[0], p[1], HH() * SC.depth(p[1]), S(2), p[1], 0.8); if (inCircle(p[0], p[1], HH() * 0.8)) hit(e, 0.7); } }
+        return m.t > S(0.9 + 0.8 + 0.2); } },
+    /* 詩蔻蒂・命運裂地（借芬里爾「裂地」）：直線預兆 0.8 秒 → 地裂由近到遠依序裂開 */
+    rend: { go(e, m) { const t5 = T5(); if (t5) { t5.ep('IM5'); t5.ep('IM7'); } e.face = sgn(H.x - e.x) || e.face; play(e, 'thrust'); const a = Math.atan2(H.y - e.y, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(a) * HH() * 6.5, e.y + Math.sin(a) * HH() * 6.5 * 0.6]; lane(...m.L, HH() * 0.7, S(0.8), '220,180,120'); },
+      step(e, m) { for (let i = 0; i < 5; i++) if (m.t === S(0.8) + i * 4) { const q = (i + 0.7) / 5.3; if (B.crack) B.crack(m.L[0] + (m.L[2] - m.L[0]) * q, m.L[1] + (m.L[3] - m.L[1]) * q, 1.2); SC.shake = Math.max(SC.shake || 0, 3); }
+        if (m.t === S(0.8) + 8 && inLane(...m.L, HH() * 0.7)) hit(e, 1.1); return m.t > S(1.4); } },
     /* ---------- 兀兒德 ---------- */
     lash: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'lash'); m.T = evT('urd_lash'); m.L = durT('urd_lash'); m.ang = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); m.len = HH() * 3.6;
         m.x1 = e.x + Math.cos(m.ang) * m.len; m.y1 = e.y + Math.sin(m.ang) * m.len / 1.6; lane(e.x, e.y, m.x1, m.y1, HH() * 0.4, m.T, '240,200,110'); },
@@ -70,7 +93,7 @@
           if (m.t >= m.t1 + durT('sku_dive')) return true; }
         return false; } }
   };
-  const KIT = { urd: ['lash', 'lash', 'echo'], ver: ['shuttle', 'web', 'shuttle'], sku: ['thrust', 'thrust', 'prophecy'] };
+  const KIT = { urd: ['lash', 'lash', 'echo', 'gale'], ver: ['shuttle', 'web', 'shuttle', 'feathers', 'venom'], sku: ['thrust', 'thrust', 'prophecy', 'rend'] };   /* r3.589.0：加入借來的招 */
 
   function director(enc) { const v = enc.v; v.t++; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; if (enc.cd > 0) enc.cd--;
     /* 主角 3 秒軌跡（往昔之影用） */
@@ -124,7 +147,10 @@
   function drawSelf(e) { return !!e.lnk; }
   function props(enc) { const u = U(); if (!u || SC.id !== 'G11') return []; return PROPS.map(([n, x, y]) => { const c = CL('nr_prop_' + n); return c && { y, fn: () => A.draw(u, c.f[0], x, y, 0.471 / c.k, false, 1) }; }).filter(Boolean); }
 
-  B.reg('gd_norns', { name: '命運三女神', sub: '兀兒德・薇兒丹蒂・詩蔻蒂', unit: UK, hpK: 6, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_norns', { kit: { melee: e => ({ urd: { an: 'lash', off: 1.0, r: 1.5, n: 1, part: 'SL2', w: 2.0, P: ['#e8c050', '#fff4c8', '#3a2a08'], m: 0.8 }, ver: { an: 'link', off: 0.9, r: 1.3, n: 1, part: 'TH1', w: 1.6, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.7, kb: 1.0 }, sku: { an: 'thrust', off: 1.1, r: 1.5, n: 2, part: 'TH1', w: 2.0, P: ['#7fd0ff', '#eefaff', '#14303e'], m: 0.8 } })[e.actor],
+      close: e => e.actor === 'sku' ? { an: 'run', at: 0.22, max: 4.0, v: 28 } : null,
+      burst: { name: '命運三女神　命運交織！', seq: e => ({ urd: ['lash', 'gale', 'lash'], ver: ['shuttle', 'feathers', 'shuttle'], sku: ['thrust', 'rend', 'thrust'] })[e.actor] } },   /* r3.589.0：普攻／近身／爆發 */
+    name: '命運三女神', sub: '兀兒德・薇兒丹蒂・詩蔻蒂', unit: UK, hpK: 6, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'urd', name: '兀兒德', size: 1.274, moves: [] }, { id: 'ver', name: '薇兒丹蒂', size: 1.192, moves: [] }, { id: 'sku', name: '詩蔻蒂', size: 1.294, moves: [] }],
     mv: MV, director, drawUnder, drawOver, drawSelf, props, idle: e => !!e.lnk,
     preDamage(e) { if (e.lnk) { snap(e.enc); return true; } return false; },

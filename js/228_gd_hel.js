@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/228_gd_hel.js
- * 版本    : r3.375.0  (2026-12-04)　新增：外傳頭目 B6「赫爾與加姆」（G16 冥界之門，三段）
+ * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B6「赫爾與加姆」（G16 冥界之門，三段）
  * 說明    : 一段：冥犬加姆出戰（撲咬、連續三撲、冥火吐息），赫爾坐在骨王座上每 15 秒一次「生死審判」。
  *           二段（加姆伏地）：赫爾離座下場（冥冰鐮橫掃、亡者之手 ×5 定身 1 秒、指甲碎片扇射），審判改每 10 秒。
  *           三段（赫爾 30%）：開啟冥界之門（門半開，亡魂從門洞飛向主角，可打散）；最後的審判——地面生死兩側連換三次。
@@ -128,7 +129,10 @@
     if (!e.soul) return false; const u = U(), so = CL('hel_fx_soul'); if (u && so && !e.gone) { A.draw(u, so.f[1 + ((e.t >> 3) % 4)], e.x, e.y - e.z, fS('hel_fx_soul', 0.3), e.x > H.x, 1);
       ctx.save(); ctx.fillStyle = 'rgba(20,30,40,0.25)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, HH() * 0.25, HH() * 0.08, 0, 0, 6.283); ctx.fill(); ctx.restore(); } return true; }
 
-  B.reg('gd_hel', { name: '赫爾與加姆', sub: '冥界女王', unit: UK, hpK: 9, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_hel', { kit: { melee: e => e.actor === 'garm' ? { an: 'bite', off: 1.3, r: 1.7, n: 2, part: 'SL2', w: 2.4, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 0.9 } : { an: 'scythe', off: 1.1, r: 1.6, n: 1, at0: 0.45, part: 'SL2', w: 2.4, P: ['#7fd0ff', '#eefaff', '#14303e'], m: 1.0, kb: 1.2 },
+      close: e => e.actor === 'garm' ? { an: 'run', at: 0.25, max: 4.6, v: 30, jump: 1, stop: 1.3 } : null,
+      burst: { name: '赫爾與加姆　冥界連擊！', seq: e => e.actor === 'garm' ? ['bite', 'pounce', 'bite'] : ['nails', 'hands', 'nails'] } },   /* r3.589.0：普攻／近身／爆發 */
+    name: '赫爾與加姆', sub: '冥界女王', unit: UK, hpK: 9, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'garm', name: '加姆', size: 1.853, moves: [] }, { id: 'hel', name: '赫爾', size: 1.3, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf,
     idle: e => { if (e.soul) return true; const v = e.enc && e.enc.v; if (e.actor === 'hel' && v && v.seat) { if (e.an !== 'throne_idle') play(e, 'throne_idle', true); e.face = 1; e.x = THRONE[0]; e.y = THRONE[1]; return true; } return false; },
     preDamage(e) { if (e.soul) { killSoul(e); return true; } return false; },

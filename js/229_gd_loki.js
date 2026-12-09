@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/229_gd_loki.js
- * 版本    : r3.375.0  (2026-12-04)　新增：外傳頭目 B7「洛基」（G13 世界樹頂・裂空之丘，外傳最終戰，三段）
+ * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B7「洛基」（G13 世界樹頂・裂空之丘，外傳最終戰，三段）
  * 說明    : 一段（詭計）：雙段短刀斬、三把火焰飛刀（扇射）、彈指分身（一真兩假，三人動作完全同步）。
  *           看影子分辨真假：光從左上來，真身的影子一定拖向右下；假身的影子方向不對。打假身＝被反彈少量傷害、假身消失；打中真身＝假身全散。
  *           二段（60%）：＋化為蒼蠅群追人（攻擊可打散，或甩開 4 秒）、變海豹滑行衝撞、和分身換位。
@@ -125,7 +126,9 @@
     return true; }
   function props(enc) { const u = U(); if (!u) return []; return ROOTS.map(([n, p, w]) => { const c = CL('prop_' + n); return c && { y: p[1], fn: () => A.draw(u, c.f[0], p[0], p[1], w * 1672 / 2048 / 512 / c.k, false, 1) }; }).filter(Boolean); }
 
-  B.reg('gd_loki', { name: '洛基', sub: '詭計之神', unit: UK, hpK: 18, atkK: 1.85, nat: 1, dir: 'r', gd: 1,
+  B.reg('gd_loki', { kit: { melee: { an: 'slash', off: 1.0, r: 1.5, n: 2, part: 'SL2', w: 2.0, P: ['#62d23c', '#ecffcc', '#22361a'], m: 0.8 }, close: { an: 'dash', at: 0.18, max: 4.4, v: 32 },
+      burst: { name: '洛基　詭計三連！', seq: ['knives', 'slash', 'knives'] } },   /* r3.589.0：普攻／近身／爆發 */
+    name: '洛基', sub: '詭計之神', unit: UK, hpK: 18, atkK: 1.85, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'lk', name: '洛基', size: 1.06, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf, props,
     idle: e => { if (e.fake) return true; if (fakes().length) { if (e.an !== 'idle') play(e, 'idle', true); if (Math.abs(H.x - e.x) > 20) e.face = sgn(H.x - e.x); return true; } return false; },   /* 有分身時真身也站定（三人同步） */
     preDamage(e) { const v = e.enc && e.enc.v; if (e.fake) { popFake(e, true); return true; }
