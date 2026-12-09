@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
+ * Version : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
+ * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.595.0  (2026-12-09)　大招名稱字幕（頭目名＋招名，修羅標示）；頭目血條階段刻度（白＝階段、紅＝修羅以上才有，過了變暗）
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.593.0  (2026-12-09)　頭目武器刀光（B 類約 30 招）：保留原刀光，打中處加新版衝擊（爪／咬紅色、血刃血色、刀槍鋼色）
- * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -373,13 +373,25 @@
   B.biteFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('CL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'CL6', x, y, kb * 0.9, P, { f: f || 1, life: 280, grow: -0.15 }); t.later(4, () => { if (t.ep('SL9')) inkPart(t, 'SL9', x, y, kb * 0.7, P, { life: 220 }); }); SC.shake = Math.max(SC.shake || 0, 4); return true; };
   B.slashFx = function (x, y, kb, f, P, n, rot) { const t = T5(); n = n || 'SL1'; if (!t || !t.ep(n)) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, n, x, y, kb * 1.3, P, { f: f || 1, rot: rot || 0, life: 260, grow: 0.1, sx0: 0.6, sx1: 1.1 }); return true; };
   B.thrustFx = function (x, y, kb, f, P) { const t = T5(); if (!t || !t.ep('SL6')) return false; P = P || palOf(bossNear(x, y), EARTH); inkPart(t, 'SL6', x + f * kb * 0.6, y, kb * 1.6, P, { f: f || 1, life: 240, sx0: 0.4, sx1: 1.15 }); return true; };
+  /* r3.613.0：火柱（實畫面只有一團主角高的火，不像柱）：地面噴發 EX8 → 拉長的火焰 FI4 三層往上疊（約 2.6 身高）→ 旋火 FI8 往上竄＋火星＋焦痕＋震動 */
+  B.pillarFx = function (x, y, H2, P) { const t = T5(); if (!t || !t.ep('FI4') || !t.ep('EX8')) return false; P = P || FP.fire; const k = HH() * SC.depth(y), h = k * (H2 || 2.6);
+    inkPart(t, 'EX8', x, y - k * 0.3, k * 1.6, P, { life: 420, grow: 0.2 });
+    for (let i = 0; i < 3; i++) t.later(i * 3, () => inkPart(t, 'FI4', x + (i - 1) * k * 0.12, y - h * (0.3 + i * 0.22), k * (1.1 - i * 0.18), P, { life: 760 - i * 80, sy: 1.6, grow: 0.15, fp: 1.6 }));
+    if (t.ep('FI8')) t.later(5, () => inkPart(t, 'FI8', x, y - h * 0.55, k * 0.9, P, { life: 640, sy: 1.5, rise: 30, grow: 0.2 }));
+    t.scorch(x, y, k, 0.8, P, 1600); t.pt('fire_ember', x, y - k * 0.6, k, 12, { sp: 6 }); SC.shake = Math.max(SC.shake || 0, 5); return true; };
+  /* r3.613.0：變身煙（茨木老婦之計等）：兩層往外翻的煙團 P3_9＋地面塵 */
+  B.smokeFx = function (x, y, kb, P) { const t = T5(); if (!t || !t.ep('P3_9')) return false; P = P || ['#8a7a8c', '#e8e0ea', '#1c161e'];
+    for (let i = 0; i < 3; i++) { const ox = (i - 1) * kb * 0.45, oy = i === 1 ? -kb * 0.35 : 0; t.later(i * 2, () => { t.part('P3_9', x + ox, y - kb * 0.5 + oy, kb * 1.4, { life: 1000, mode: 'source-over', col: t.mix(P[0], '#000000', 0.35), a: 0.95, grow: 0.7, fi: 0.05, fp: 1.2 });
+      t.part('P3_9', x + ox, y - kb * 0.58 + oy, kb * 1.2, { life: 900, mode: 'source-over', col: P[0], a: 0.9, grow: 0.65, fi: 0.05, fp: 1.2 }); }); } dust(t, x, y, kb * 1.6, P, { life: 700 }); return true; };
+  /* 雨：落地水花（P3_4）＋水珠 */
+  B.rainSplash = function (x, y) { const t = T5(); if (!t || !t.ep('P3_4')) return false; const k = HH() * SC.depth(y); t.part('P3_4', x, y - k * 0.1, k * 0.45, { life: 300, mode: 'lighter', col: '#b8d4f0', a: 0.55, sy: 0.6, grow: 0.3 }); return true; };
   B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
     o = o || {}; const [kd, pk] = c; if (o.gy !== undefined && /^(pillar|spout|strike)$/.test(kd)) y = Math.min(o.gy, y + HH() * SC.depth(y) * 2.5);   /* 直立類（火柱、水柱、落雷）：貼舊圖底部；平貼地面的（環、地裂、水花）舊圖中心就是地面 */
     const P = FP[pk] || FP.fire, k = HH() * SC.depth(y), R = Math.max(FMIN[kd] || 0.4, Math.min(5, (w || k * 1.6) / k / 2)), f = face || 1, E = { face: f, x, y }, K = EL.KIND;
     if (Math.abs(x - G.H.x) > 1400) return true;
     switch (kd) {
       case 'breath': if (!t.ep('P3_1')) return false; K.breath(E, { p: pk === 'fire' ? 'fire' : '', soul: pk !== 'fire' }, P, x - f * R * k * 0.2, y, k * 1.35, o.life || 50, y, R * 1.8 / 1.35); t.scorch(x + f * R * k * 0.8, y, k, R * 0.9, P, 1600); break;
-      case 'pillar': t.flame(x, y, k * R * 1.2, P, 700); t.flame(x + k * 0.12, y - k * R * 0.55, k * R * 0.95, P, 620, -50); t.flame(x - k * 0.1, y - k * R * 1.05, k * R * 0.7, P, 540, -100); t.flame(x + k * 0.2, y + 2, k * R * 0.8, P, 520, -60); t.scorch(x, y, k, R * 0.8, P, 1400); t.pt('fire_ember', x, y - k * 0.4, k, 6, { sp: 4 }); break;
+      case 'pillar': if (B.pillarFx(x, y, Math.max(2.2, Math.min(3.4, R * 1.6)), P)) break; t.flame(x, y, k * R * 1.2, P, 700); t.flame(x + k * 0.12, y - k * R * 0.55, k * R * 0.95, P, 620, -50); t.flame(x - k * 0.1, y - k * R * 1.05, k * R * 0.7, P, 540, -100); t.flame(x + k * 0.2, y + 2, k * R * 0.8, P, 520, -60); t.scorch(x, y, k, R * 0.8, P, 1400); t.pt('fire_ember', x, y - k * 0.4, k, 6, { sp: 4 }); break;
       case 'field': K.field(null, {}, P, x, y, k, o.life || 120, y, Math.min(1.4, R * 0.8)); break;
       case 'blast': if (!['EX2', 'EX3', 'EX4'].every(m => t.ep(m))) return false; K.stamp(E, { im: ['EX2', 'EX3', 'EX4'], dt: 5, w: 1.8, pt: pk === 'fire' ? 'ember' : '' }, P, x, y, k, 40, y, R / 0.9); if (pk === 'fire') t.scorch(x, y, k, R * 0.6, P, 1200); break;
       case 'strike': K.strike(null, {}, pk === 'thunder' ? FP.thunder : P, x, y, k, 30, y, Math.min(1.2, R * 0.7)); break;
@@ -402,7 +414,7 @@
       default: return false; }
     return true; };
   /* 預先載入常用零件 */
-  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
+  setTimeout(() => { const t = T5(); if (t) ['P3_1', 'IM1', 'IM6', 'IM8', 'CL2', 'CL5', 'CL6', 'CL8', 'SL1', 'SL2', 'SL6', 'SL7', 'SL9', 'FI4', 'FI8', 'EX8', 'FI5', 'P3_9', 'EX2', 'EX3', 'EX4', 'IM2', 'IM3', 'IM4', 'MA5', 'P1_9', 'IM5', 'IM7', 'P3_4', 'P3_6', 'IC3', 'WI2', 'WI4', 'WA4', 'P3_3', 'nd_flame'].forEach(n => { try { t.ep(n); } catch (x) {} }); }, 5000);
   B.crack = (x, y, k, o) => { const t = T5(); if (!t || !t.ep('IM5')) return false; lastCrack = lastCrack.filter(q => G.t - q[2] < 30); lastCrack.push([x, y, G.t]); const w = HH() * SC.depth(y) * (k || 1.5);
     stp('IM5', x, y, w, ['#6a5038', '#a88a66', '#1a120a'], { g: 1, lift: 0.2, life: (o && o.life) || 1100, a: 0.95 }); stp('IM7', x, y, w * 0.9, ['#b09a78', '#e8dcc4', '#2a2014'], { g: 1, lift: 0.3, life: 420, a: 0.7 });
     if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: Math.round(4 + (k || 1.5) * 2), spd: 1.1, up: 1.4 }); t.pt('wind_dust', x, y, HH() * SC.depth(y), 6, { sp: 5, rx: k || 1 }); return true; };

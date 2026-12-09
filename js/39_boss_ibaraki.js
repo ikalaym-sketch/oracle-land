@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 39_boss_ibaraki.js
- * Version : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
+ * Version : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
+ * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻鬼爪、跳撲近身、爆發節奏型；門上落擊加新版地裂
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。第五章章中頭目「茨木童子」（雙井水橋 W_R05_03，鬼王戰前一張），P3 原圖（面向右）。
  *           ‧ 原圖尺寸不一：攻擊類片段（爪／投擲／跳／拍）已在圖集放大 1.82 倍、倒地 1.35、斷臂受傷／拍地 1.25；斷臂 0.5、老婦 0.72。
@@ -67,11 +67,11 @@
     /* 羅城門之雨（二階）：12s 大雨＋視野變暗 */
     rain: { go(e, m) { play(e, 'idle', true); e.enc.v.rain = { t: 0, life: S(12) }; G.UI.banner('羅城門之雨', '視野變暗了'); }, step(e, m) { return m.t > S(0.8); } },
     /* 必殺・老婦之計（三階） */
-    ult: { go(e, m) { const v = e.enc.v; G.UI.banner('必殺・老婦之計', '找出有鬼角影子的本尊！'); fx(e, N + '_disguise_smoke', e.x, e.y - HH() * 0.5, { s: HH() * 2.4 / 95 });
+    ult: { go(e, m) { const v = e.enc.v; G.UI.banner('必殺・老婦之計', '找出有鬼角影子的本尊！'); if (!(B.smokeFx && B.smokeFx(e.x, e.y, HH() * SC.depth(e.y) * 1.2))) fx(e, N + '_disguise_smoke', e.x, e.y - HH() * 0.5, { s: HH() * 2.4 / 95 });
         v.dis = { t: 0, life: S(6) }; e.nobar = 1; v.fakes = [];
         for (let i = 0; i < 2; i++) { const p = SC.snap(e.x + (i ? 1 : -1) * HH() * 2.6, e.y + (i ? 25 : -25), 'open', 200) || [e.x + (i ? 60 : -60), e.y];
           const f = Object.assign({}, e, { fake: 1, mv: null, st: 'walk', boss: false, nobar: 1, hp: 1e9, hpMax: 1e9, x: p[0], y: p[1], idx: 30 + i, flash: 0, kb: 0, inv: 0, wt: rnd(0, 6) });
-          fx(e, N + '_disguise_smoke', f.x, f.y - HH() * 0.5, { s: HH() * 2.4 / 95 }); v.fakes.push(f); G.E.push(f); }
+          if (!(B.smokeFx && B.smokeFx(f.x, f.y, HH() * SC.depth(f.y) * 1.2))) fx(e, N + '_disguise_smoke', f.x, f.y - HH() * 0.5, { s: HH() * 2.4 / 95 }); v.fakes.push(f); G.E.push(f); }
         // 三人互換位置（本尊不一定在中間）
         const all = [e].concat(v.fakes), ps = all.map(o => [o.x, o.y]).sort(() => Math.random() - 0.5); all.forEach((o, i) => { o.x = ps[i][0]; o.y = ps[i][1]; }); },
       step(e, m) { const v = e.enc.v;
@@ -94,7 +94,7 @@
         return m.t > S(2.4); },
       stop(e) { const v = e.enc.v; v.fly = null; if (v.arm) { v.arm.flying = 0; v.arm.hold = 0; } } }
   };
-  function reveal(e, ok, quiet) { const v = e.enc.v; v.dis = null; e.nobar = 0; for (const f of v.fakes) { f.st = 'dead'; f.alpha = 0; fx(e, N + '_disguise_smoke', f.x, f.y - HH() * 0.5, { s: HH() * 2.4 / 95 }); }
+  function reveal(e, ok, quiet) { const v = e.enc.v; v.dis = null; e.nobar = 0; for (const f of v.fakes) { f.st = 'dead'; f.alpha = 0; if (!(B.smokeFx && B.smokeFx(f.x, f.y, HH() * SC.depth(f.y) * 1.2))) fx(e, N + '_disguise_smoke', f.x, f.y - HH() * 0.5, { s: HH() * 2.4 / 95 }); }
     G.E = G.E.filter(x => !v.fakes.includes(x)); v.fakes = []; fx(e, N + '_reveal_glow', e.x, e.y - HH() * 0.2, { s: HH() * 2.6 / 95 });
     if (ok) { e.open = S(3); play(e, 'hurt'); if (!quiet) G.UI.banner('識破了！', '茨木童子露出破綻'); } }
   /* 斷臂 */
@@ -115,7 +115,7 @@
   function director(enc) {
     const e = R(enc), v = enc.v; if (!e || e.st === 'dead') return;
     v.t++; if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--;
-    if (v.rain) { v.rain.t++; if (v.rain.t > v.rain.life) v.rain = null; }
+    if (v.rain) { v.rain.t++; if (v.rain.t > v.rain.life) v.rain = null; else if (v.rain.t % 3 === 0 && B.rainSplash) for (let i = 0; i < 2; i++) B.rainSplash(H.x + rnd(-1, 1) * HH() * 5, H.y + rnd(-0.6, 0.6) * HH() * 1.2); }   /* r3.613.0：雨落地水花 */
     if (v.dis) v.dis.t++;
     const a = v.arm; if (a) { armStep(a); if (a.cut && !a.alpha) { G.E = G.E.filter(x => x !== a); v.armX = a.x; v.armY = a.y; v.arm = null; e.shield = 0; } }
     const hp = e.hp / e.hpMax, ph = enc.diff >= 3 && hp < 0.15 ? 4 : hp < 0.33 ? 3 : hp < 0.66 ? 2 : 1;
@@ -156,8 +156,10 @@
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     if (v.fly && !(v.arm && v.arm.flying)) { const r = u.act[N + '_arm_fly_right3q'], fr = A.frameAt(r, v.fly.t * TK), dir = sgn((v.fly.echo ? e.x - v.fly.x : v.fly.x - e.x)) || 1; A.draw(u, fr, v.fly.x, v.fly.y - HH() * 0.5, sc(e), flip(dir, 1), v.fly.echo ? 0.45 : 1); }
     if (v.rain && !v.dis) { const q = Math.min(1, v.rain.t / 30, (v.rain.life - v.rain.t) / 30), g = ctx.createRadialGradient(H.x, H.y - HH() * 0.5, HH() * 2, H.x, H.y - HH() * 0.5, HH() * 5);
-      g.addColorStop(0, 'rgba(10,10,20,0)'); g.addColorStop(1, `rgba(10,10,20,${0.75 * q})`); ctx.save(); ctx.fillStyle = g; ctx.fillRect(H.x - 1600, H.y - 900, 3200, 1800);
-      const rf = A.frameAt(Object.assign({}, u.act[N + '_rain_screen'], { loop: true }), v.rain.t * TK); ctx.globalAlpha = 0.5 * q; for (let i = -2; i <= 2; i++) ctx.drawImage(u.imgs[rf[7]], rf[0], rf[1], rf[2], rf[3], H.x + i * HH() * 4 - HH() * 2, H.y - HH() * 4, HH() * 4, HH() * 5); ctx.restore(); }
+      g.addColorStop(0, `rgba(10,12,24,${0.25 * q})`); g.addColorStop(1, `rgba(10,12,24,${0.8 * q})`);   /* r3.613.0：整體偏暗＋外圈更暗 */ ctx.save(); ctx.fillStyle = g; ctx.fillRect(H.x - 1600, H.y - 900, 3200, 1800);
+      const rf = A.frameAt(Object.assign({}, u.act[N + '_rain_screen'], { loop: true }), v.rain.t * TK); ctx.globalAlpha = 0.5 * q; if (rf && u.imgs[rf[7] || 0]) for (let i = -2; i <= 2; i++) ctx.drawImage(u.imgs[rf[7] || 0], rf[0], rf[1], rf[2], rf[3], H.x + i * HH() * 4 - HH() * 2, H.y - HH() * 4, HH() * 4, HH() * 5);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); const cw = ctx.canvas.width, ch = ctx.canvas.height, L = ch * 0.07; ctx.globalAlpha = 0.5 * q; ctx.strokeStyle = '#d6e4f6'; ctx.lineWidth = Math.max(1, ch / 400); ctx.beginPath();
+      for (let i = 0; i < 110; i++) { const sx = (i * 137.5 + v.rain.t * 3.1 * (1 + (i % 3) * 0.2)) % (cw + L) - L * 0.25, sy = (i * 91.3 + v.rain.t * 12 * (1 + (i % 4) * 0.15)) % (ch + L) - L; ctx.moveTo(sx, sy); ctx.lineTo(sx - L * 0.25, sy + L); } ctx.stroke(); ctx.restore(); }   /* 螢幕座標畫雨絲，整個畫面都有 */   /* r3.613.0：斜雨絲 */
     if (v.dis) { const q = 1 - v.dis.t / v.dis.life; G.txt('老婦之計 ' + Math.ceil(q * 6), H.x, H.y - HH() * 1.5, 12, '#ffd76a', 'center'); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.2, 12, '#ffd76a', 'center'); }
 
@@ -173,7 +175,7 @@
       enc.cd = S(1.2); },
     finish(enc) { const v = enc.v; const L = v.fakes.concat(v.arm ? [v.arm] : []); for (const x of L) { x.st = 'dead'; x.alpha = 0; } G.E = G.E.filter(x => !L.includes(x)); v.fakes = []; v.arm = null; v.fly = null; v.rain = null; v.dis = null; },
     preDamage(e) { const v = e.enc.v; if (e.hide) return true;
-      if (e.fake) { if (v.dis && !e.poof) { e.poof = 1; fx(e, N + '_disguise_smoke', e.x, e.y - HH() * 0.5, { s: HH() * 2.4 / 95 }); G.UI.toast('是假的！'); hit(e.enc.units[0], 0.6); e.alpha = 0; e.st = 'dead'; v.fakes = v.fakes.filter(f => f !== e); G.E = G.E.filter(x => x !== e); } return true; }
+      if (e.fake) { if (v.dis && !e.poof) { e.poof = 1; if (!(B.smokeFx && B.smokeFx(e.x, e.y, HH() * SC.depth(e.y) * 1.2))) fx(e, N + '_disguise_smoke', e.x, e.y - HH() * 0.5, { s: HH() * 2.4 / 95 }); G.UI.toast('是假的！'); hit(e.enc.units[0], 0.6); e.alpha = 0; e.st = 'dead'; v.fakes = v.fakes.filter(f => f !== e); G.E = G.E.filter(x => x !== e); } return true; }
       if (e.arm) return !!(e.cut || e.home);
       if (v.dis) { reveal(e, 1); if (e.mv) { e.mv.won = e.mv.t; } return true; }
       return false; },

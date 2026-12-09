@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 44_boss_ezo.js
- * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * Version : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
+ * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -31,6 +32,11 @@
       step(e, m) { if (m.t === S(at) - S(0.3)) play(e, clip); if (m.t === S(at)) { fxs(e, f, m.cx, e.y - HH() * 0.5, HH() * r * 1.8); if (near(m.cx, e.y, HH() * r) && hit(e, mul) && kb) knock(e, HH() * kb); } return m.t > S(at + 0.5); } }; }
   function step(e, m, dist) { const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * dist, e.y + rnd(-25, 25), 'walk', 140) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; }
   const slide = (e, m, t0, dur) => { if (m.t > t0 && m.t <= t0 + dur) { const q = (m.t - t0) / dur; e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } };
+  /* r3.613.0：火靈護身——原本只有三顆小火靈繞圈。加：身上一層往上竄的火焰紗（跟著女神）、傷害範圍邊緣一圈地面火 */
+  function auraFx(e) { const t = G.YSK && G.YSK.ELFX && G.YSK.ELFX.on && G.YSK.ELFX.T; if (!t || !t.ep('FI8') || !t.ep('FI5')) return; const k = HH() * SC.depth(e.y), P = ['#ff6a1a', '#ffd9a0', '#3a1408'];
+    if (e.aura % 9 === 0) { const ox = (Math.random() - 0.5) * k * 0.5, at = () => [e.x + ox, e.y - k * 0.75];
+      t.part('FI8', e.x + ox, e.y - k * 0.75, k * 0.95, { life: 560, mode: 'lighter', col: P[0], a: 0.7, sy: 1.35, grow: 0.15, rise: 26, at }); t.part('FI8', e.x + ox, e.y - k * 0.75, k * 0.8, { life: 480, mode: 'lighter', col: P[1], a: 0.4, sy: 1.3, rise: 26, at }); }
+    if (e.aura % 14 === 0) { const a = Math.random() * 6.283, r = k * 1.9; t.part('FI5', e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.35, k * 0.8, { life: 700, mode: 'lighter', col: P[0], a: 0.75, grow: 0.1 }); } }
   const MV = {
     /* r3.587.0：修羅大招「雙神合擊」：女神在主角身後鋪火帶，熊靈震地把主角震向火帶；結束兩人破綻 2 秒 */
     dualSlam: { go(e, m) { toward(e); play(e, 'earth_slam'); circle(e.x, e.y, HH() * 2.6, S(1.3), '230,180,90'); },
@@ -53,7 +59,7 @@
     charge: { go(e, m) { play(e, 'charge_start'); fxs(e, 'charge_direction', e.x, e.y - HH() * 0.3, HH() * 2.4); },
       step(e, m) { if (m.t === S(0.74)) { toward(e); const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.dx = dx / d; m.dy = dy / d * 0.7; m.x0 = e.x; m.y0 = e.y; m.p = dashEnd(e.x, e.y, m.dx, m.dy, HH() * 7); lane(e.x, e.y, m.p[0], m.p[1], HH() * 1.4, S(0.4), '240,170,80'); }
         if (m.t === S(1.14)) play(e, 'charge_loop', true);
-        if (m.t > S(1.14) && !m.done) { const nx = e.x + m.dx * 9, ny = e.y + m.dy * 9; if (Math.hypot(m.p[0] - e.x, m.p[1] - e.y) < 10 || !SC.walkable(nx, ny)) { m.done = m.t; play(e, 'charge_brake'); fxs(e, 'brake_debris', e.x, e.y, HH() * 2.2); SC.shake = 4; } else { e.x = nx; e.y = ny; }
+        if (m.t > S(1.14) && !m.done) { const nx = e.x + m.dx * 9, ny = e.y + m.dy * 9; if (Math.hypot(m.p[0] - e.x, m.p[1] - e.y) < 10 || !SC.walkable(nx, ny)) { m.done = m.t; play(e, 'charge_brake'); fxs(e, 'brake_debris', e.x, e.y, HH() * 2.2); if (B.stompFx) B.stompFx(e.x + m.dx * HH() * 0.8, e.y, 1.4); SC.shake = 6; } else { e.x = nx; e.y = ny; if ((m.t & 5) === 0 && B.impactFx) B.impactFx(e.x - m.dx * HH() * 0.9, e.y, 0.7); }   /* r3.613.0：衝撞沿路塵浪、煞停地裂 */
           if (!m.hit && near(e.x, e.y, HH() * e.size * 0.7)) { m.hit = 1; if (hit(e, 1.5)) knock(e, HH() * 1.5); } }
         return m.done && m.t - m.done > S(0.8); } },
     slam: { go(e, m) { toward(e); play(e, 'earth_slam'); fxs(e, 'slam_warning', e.x + e.face * HH(), e.y, HH() * 2.4); const a = Math.atan2(H.y - e.y, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(a) * HH() * 7, e.y + Math.sin(a) * HH() * 7 * 0.6]; lane(...m.L, HH() * 1.2, S(0.58), '220,180,90'); },
@@ -91,7 +97,7 @@
     const L = alive(enc); if (!L.length) return;
     if (v.dual > 0) v.dual--; if (!v.solo && enc.diff >= 3 && L.length === 2 && v.t > S(10) && !(v.dual > 0) && L.every(u => !u.mv && !(u.open > 0) && u.st !== 'hurt')) {
       v.dual = S(30); const bear = L.find(u => u.actor === 'bear'), hr = L.find(u => u.actor === 'hearth'); if (bear && hr) { B.kit.burstCue(bear, '熊靈・爐火女神　雙神合擊！'); begin(hr, 'dualFire'); begin(bear, 'dualSlam'); hr.mv.big = bear.mv.big = 1; return; } }
-    for (const e of L) { if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; if (e.cdm > 0) e.cdm--; if (e.aura > 0) { if (--e.aura === 0) { play(e, 'aura_end'); fxs(e, 'aura_fade', e.x, e.y - HH() * 0.5, HH() * 2); } else if (e.aura % 30 === 0 && near(e.x, e.y, HH() * 1.9)) hit(e, 0.35); }
+    for (const e of L) { if (e.inv > 0) e.inv--; if (e.open > 0) e.open--; if (e.cdm > 0) e.cdm--; if (e.aura > 0) { if (--e.aura === 0) { play(e, 'aura_end'); fxs(e, 'aura_fade', e.x, e.y - HH() * 0.5, HH() * 2); } else if (e.aura % 30 === 0 && near(e.x, e.y, HH() * 1.9)) hit(e, 0.35); if (e.aura > 0) auraFx(e); }
       if (/^(hurt|idle|run|walk|stagger|down)$/.test(e.an)) play(e, e.an, e.aloop); }
     const busy = L.some(e => e.mv && e.mv.big);
     for (const e of L) {
