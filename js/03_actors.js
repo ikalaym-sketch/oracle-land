@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.627  (2026-12-10)　頭目／小頭目貼地圖邊緣、角落 1.5 秒自動傳回中間（原本只處理出入口）
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
  * 舊版    : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
- * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -348,7 +348,21 @@ G.ONI_RATIO = 1.38;
     const q = L.reduce((a, b) => Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(e.x - b.x, e.y - b.y) ? a : b), a0 = Math.atan2((e.y - q.y) * 1.3, e.x - q.x);
     for (const R of [400, 480, 600]) for (let k = 0; k < 8; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4, nx = q.x + Math.cos(a) * R, ny = q.y + Math.sin(a) * R / 1.3;   /* 先往原方向推，不行再轉角度；要避開所有 NPC 的保護區 */
       if (SC.walkable(nx, ny) && !dz(nx, ny)) { e.x = nx; e.y = ny; e.kb = 0; return; } } }
-  G.EGUARD = e => { if (e && e.st !== 'dead' && !(e.delay > 0) && e.hp > 0) { exitGuard(e); npcGuard(e); } };   /* r3.564：由 285_slots 最外層的 oniStep 每格呼叫（139 等會整個接管移動，基底不一定跑得到） */
+  /* r3.627.0：頭目／小頭目貼著地圖外框（含角落）連續 1.5 秒 → 傳送回地圖中間。
+     原本只有 exitGuard（只看「開著的出入口」），三女神那種沒出口的角落、邊緣完全不處理 → 一直卡在角落。
+     出招中先等招式放完；連續 4 秒都在出招就直接收招傳送。固定位置的頭目（八岐本體、耶夢加得、無敵演出中）不動。 */
+  const EDGE_SKIP = { orochi: 1, gd_jorm: 1 };
+  function edgeGuard(e) { if ((G.t + (e.idx || 0)) % 6) return; if (!(e.bb || e.boss) || e.ally || e.allyU || e.head || e.doll || e._rg || e.inv > 999 || e.noEdge || SC.trans || (G.WARLITE && G.WARLITE())) return;
+    if (e.enc && EDGE_SKIP[e.enc.id]) return; const d = SC.def; if (!d || !d.outer || !G.inPoly) { return; }
+    const k = G.HERO_H * SC.depth(e.y), mx = Math.max(110, k * 1.7), my = Math.max(34, k * 0.5), io = (x, y) => G.inPoly(x, y, d.outer);
+    if (io(e.x + mx, e.y) && io(e.x - mx, e.y) && io(e.x, e.y + my) && io(e.x, e.y - my)) { e._edgeT = 0; return; }
+    e._edgeT = (e._edgeT || 0) + 6; if (e._edgeT < 90 || (e.mv && e._edgeT < 240)) return;
+    if (e.mv && G.BOSS && G.BOSS.api && e.enc) { try { G.BOSS.api.end(e); } catch (x) { e.mv = null; } }
+    const c = (d.nodes && d.nodes.center) || [d.w / 2, (SC.y0 + SC.y1) / 2], side = Math.sign(c[0] - G.H.x) || 1, tx = Math.abs(G.H.x - c[0]) < k * 1.5 ? c[0] + side * k * 1.8 : c[0];
+    const q = (SC.snap && (SC.snap(tx, c[1], 'open', 300) || SC.snap(tx, c[1], 'walk', 400))) || null; if (!q) return;
+    if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 5 }); } catch (x) {} } e.x = q[0]; e.y = q[1]; e.kb = 0; e._edgeT = 0; e.face = Math.sign(G.H.x - e.x) || e.face;
+    if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 5 }); } catch (x) {} } }
+  G.EGUARD = e => { if (e && e.st !== 'dead' && !(e.delay > 0) && e.hp > 0) { exitGuard(e); edgeGuard(e); npcGuard(e); } };   /* r3.564：由 285_slots 最外層的 oniStep 每格呼叫（139 等會整個接管移動，基底不一定跑得到） */
   G.oniStep = function (e) {
     if (e.r0 && e.ratio > e.r0 * 1.35) e.ratio = e.r0 * 1.35;   /* r3.265.0：精英放大只算一次（各處精英化各乘 1.12～1.3，疊在同一隻上會越變越大）→ 上限＝原本體型 ×1.35 */
     if (e.delay > 0) { e.delay--; return; }
