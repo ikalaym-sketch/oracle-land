@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 170_wskill.js
- * Version : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
+ * Version : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
+ * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.522.0  (2026-12-08)　燕返：上斬真的挑起敵人；每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作）
  * 舊版    : r3.521.0  (2026-12-08)　一閃 Lv3 照說明改成命中才重置招式冷卻；居合斬 Lv5 說明補上暴擊率 +30%
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：一閃（及其他用到斬痕的招）：路徑白線、敵人身上白色斬痕改成普攻的刀光
- * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：說明與冷卻不論在哪個畫面都寫回
- * 舊版    : r3.230.0  (2026-11-28)　r3.230.0：新增。打刀（水）、野太刀（火）、薙刀（風／葉）的技與特技重新設計；野太刀「月輪」改名「地走」
  * 內容    : 三把武器共 23 招（千本櫻、櫻花亂舞與各奧義不動）：
  *           ・每招分「起手 → 主攻 → 停頓 → 收招」，時間單位 1/60 秒；Lv1／3／5／7／10 各有畫面看得到的加強。
  *           ・揮砍的弧線沿用普攻定案的畫法（168_wfx 的 arc，o.free）。
@@ -88,8 +87,9 @@ G.WSK = (function () {
       return fly(c, Object.assign({ r: 0.7 * sc, vis: (px, py, i) => { if (i % 3 === 0) pts('leaf', px, py - 0.5 * k, k, 2, { dir: f > 0 ? Math.PI : 0, spread: 0.9, sp: 1.2, life: 22, stag: 1 }); } }, o)); },
     /* 龍捲：生成 → 持續 → 消散，葉片繞著往上捲。follow＝跟著主角 */
     tornado(x, y, k, life, sc, d0, o) { sc = sc || 1; d0 = d0 || 0; o = o || {}; const hgt = k * 4.2 * sc, dy = 0.06 * k, pos = () => o.follow ? [H.x, H.y + dy] : o.p ? [o.p[0], o.p[1] + dy] : [x, y + dy], base = { by: 'h', at: pos }, AB = [0.5, 0.9], AL = [0.5, 0.79], AE = [0.5, 0.89];   /* 圖的底部有留白：三段各自對齊實際的底 */
-      AF().play('b_susanoo', 'fx_tornado_birth', Object.assign({ size: hgt * 0.76, tpf: 4, delay: d0, fade: 0, anc: AB }, base)); AF().play('b_susanoo', 'fx_tornado_loop', Object.assign({ size: hgt, anc: AL, tpf: 4, loop: Math.max(1, Math.round((life - 16) / 16)), delay: d0 + 16, fade: 0 }, base)); AF().play('b_susanoo', 'fx_tornado_end', Object.assign({ size: hgt * 0.79, anc: AE, tpf: 4, delay: d0 + 16 + Math.max(1, Math.round((life - 16) / 16)) * 16 }, base));
-      for (let i = 0; i * 22 < life; i++) G.STORY.later(d0 + i * 22, () => { const p = pos(); pts('leaf', p[0], p[1] - 0.2 * k, k, Math.round(5 * sc + 2), { orb: 0.75 * sc, up: 2.6, life: 44, spin: 1.8, ry: 0.1 }); }); } };
+      /* r3.604.0：o.grow＝龍捲由小變大（前 30% 加速長大，之後維持最大） */ const t0 = G.t + d0, gk = () => { if (!o.grow) return 1; const q = Math.max(0, Math.min(1, (G.t - t0) / Math.max(1, life * 0.3))); return 0.3 + 0.7 * q * q; }, SZ = v => o.grow ? () => v * gk() : v;
+      AF().play('b_susanoo', 'fx_tornado_birth', Object.assign({ size: SZ(hgt * 0.76), tpf: 4, delay: d0, fade: 0, anc: AB }, base)); AF().play('b_susanoo', 'fx_tornado_loop', Object.assign({ size: SZ(hgt), anc: AL, tpf: 4, loop: Math.max(1, Math.round((life - 16) / 16)), delay: d0 + 16, fade: 0 }, base)); AF().play('b_susanoo', 'fx_tornado_end', Object.assign({ size: SZ(hgt * 0.79), anc: AE, tpf: 4, delay: d0 + 16 + Math.max(1, Math.round((life - 16) / 16)) * 16 }, base));
+      for (let i = 0; i * 22 < life; i++) G.STORY.later(d0 + i * 22, () => { const p = pos(); pts('leaf', p[0], p[1] - 0.2 * k, k, Math.round((5 * sc + 2) * gk()), { orb: 0.75 * sc * gk(), up: 2.6, life: 44, spin: 1.8, ry: 0.1 }); }); } };
   /* ---------- 共用：斬擊＝弧線＋判定；找最近的敵人；瞬移到敵人另一側；敵人身上的斬痕 ---------- */
   const cut = (c, a, h) => { arc(c, a); return h ? c.hit(Object.assign({ shape: 'sector', kind: 'cut', lv: 'mid', arc: 2.3 }, h)) : []; };
   const near = (c, R, any) => { const k = K(H.y); let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e)) continue; const d = Math.hypot(e.x - H.x, (e.y - H.y) * 2); if (d > R * k || (!any && (e.x - H.x) * c.f < -0.3 * k)) continue; if (d < bd) { bd = d; b = e; } } return b; };
