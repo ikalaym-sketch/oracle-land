@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/238_ts_chiyou.js
- * 版本    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * 版本    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
@@ -57,7 +58,8 @@
   const MV = {
     /* 霧隱：化霧 → 移到主角四周 → 現身 */
     shift: { go(e, m) { play(e, 'fog_vanish'); m.A = durT('fog_vanish'); m.L = m.A + S(0.5) + durT('fog_appear'); e.cyHid = 0; },
-      step(e, m) { if (m.t === m.A) { e.cyHid = 1; const a = Math.random() * 6.283, r = HH() * rndA(3.4, 4.6), p = SC.snap(H.x + Math.cos(a) * r, H.y + Math.sin(a) * r * 0.45, 'walk', 220); if (p) { e.x = p[0]; e.y = p[1]; } e.face = sgn(H.x - e.x) || e.face; }
+      step(e, m) { if ((m.t === m.A || m.t === m.A + S(0.5)) && B.smokeFx) B.smokeFx(e.x, e.y, HH() * 1.2, ['#8a8478', '#e8e4dc', '#1a1814']);   /* r3.624.0：化霧／現身煙 */
+        if (m.t === m.A) { e.cyHid = 1; const a = Math.random() * 6.283, r = HH() * rndA(3.4, 4.6), p = SC.snap(H.x + Math.cos(a) * r, H.y + Math.sin(a) * r * 0.45, 'walk', 220); if (p) { e.x = p[0]; e.y = p[1]; } e.face = sgn(H.x - e.x) || e.face; }
         if (m.t === m.A + S(0.5)) { e.cyHid = 0; play(e, 'fog_appear'); } return m.t >= m.L; }, stop(e) { e.cyHid = 0; } },
     throw: { go(e, m) { const v = e.enc.v, k = m.kind || ['ji', 'axe', 'wheel'][v.ti++ % 3], n = 'throw_' + k; m.kind = k; e.face = sgn(H.x - e.x) || e.face; play(e, n); m.T = evT(n); m.L = durT(n);
         if (k === 'ji') { const a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.hypot(H.x - e.x, H.y - e.y) + HH() * 3; lane(e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L * 0.6, HH() * 0.45, m.T, '230,140,70'); }
@@ -69,16 +71,17 @@
         if (m.t === m.A) { e.cyHid = 1; const s = Math.random() < 0.5 ? -1 : 1, p = SC.snap(H.x + s * HH() * 1.7, H.y + rndA(-12, 12), 'walk', 160) || [H.x + s * HH() * 1.7, H.y]; e.x = p[0]; e.y = p[1]; e.face = -s;
           v.eyes = { x: e.x, y: e.y, t: 0 }; m.cx = e.x + e.face * HH() * 0.9; m.cy = e.y; circle(m.cx, m.cy, HH() * 1.0, S(0.9) + evT('twin_slash'), '230,60,50'); }
         if (m.t === m.W) { v.eyes = null; e.cyHid = 0; play(e, 'twin_slash'); m.H = CL('twin_slash').evs.map(i => m.W + msT('twin_slash', i)); m.L = m.W + durT('twin_slash'); }
-        if (m.H && m.H.includes(m.t) && inCircle(m.cx, m.cy, HH() * 1.0)) hit(e, 1.0); return m.L && m.t >= m.L; }, stop(e) { e.cyHid = 0; e.enc.v.eyes = null; } },
+        if (m.H && m.H.includes(m.t)) { const i = m.H.indexOf(m.t); if (B.slashFx) { B.slashFx(m.cx, m.cy - HH() * 0.55, HH() * 1.3, e.face, ['#c8502a', '#ffd8b0', '#2a1008'], i % 2 ? 'SL1' : 'SL2', i % 2 ? 0.5 : -0.2); B.impactFx(m.cx, m.cy, 0.6, ['#c8502a', '#ffd8b0', '#2a1008']); }   /* r3.624.0：霧中雙戟連斬 */ if (inCircle(m.cx, m.cy, HH() * 1.0)) hit(e, 1.0); } return m.L && m.t >= m.L; }, stop(e) { e.cyHid = 0; e.enc.v.eyes = null; } },
     slash: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; m.x0 = e.x; m.y0 = e.y; m.tx = H.x - e.face * HH() * 0.9; m.ty = H.y; const p = SC.snap(m.tx, m.ty, 'walk', 120); if (p) [m.tx, m.ty] = p;
         play(e, 'twin_slash'); m.H = CL('twin_slash').evs.map(i => msT('twin_slash', i)); m.L = durT('twin_slash'); m.cx = m.tx + e.face * HH() * 0.9; m.cy = m.ty; circle(m.cx, m.cy, HH() * 1.0, m.H[0]); },
       step(e, m) { if (m.t <= m.H[0]) { const q = m.t / m.H[0]; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; }
-        if (m.H.includes(m.t) && inCircle(m.cx, m.cy, HH() * 1.0)) hit(e, 1.05); return m.t >= m.L; } },
+        if (m.H.includes(m.t)) { const i = m.H.indexOf(m.t); if (B.slashFx) { B.slashFx(m.cx, m.cy - HH() * 0.55, HH() * 1.3, e.face, ['#c8502a', '#ffd8b0', '#2a1008'], i % 2 ? 'SL1' : 'SL2', i % 2 ? 0.5 : -0.2); B.impactFx(m.cx, m.cy, 0.6, ['#c8502a', '#ffd8b0', '#2a1008']); }   /* r3.624.0：雙戟連斬 */ if (inCircle(m.cx, m.cy, HH() * 1.0)) hit(e, 1.05); } return m.t >= m.L; } },
     /* 牛角衝撞：第 4～8 格衝刺 */
     charge: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'horn_charge'); const ev = CL('horn_charge').evs; m.A = msT('horn_charge', ev[0]); m.Bt = msT('horn_charge', ev[1] + 1); m.L = durT('horn_charge') + S(0.15);
         m.x0 = e.x; m.y0 = e.y; const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, L = Math.min(HH() * 6, d + HH() * 1.5); m.x1 = e.x + dx / d * L; m.y1 = e.y + dy / d * L; const p = SC.snap(m.x1, m.y1, 'walk', 200); if (p) [m.x1, m.y1] = p;
         lane(m.x0, m.y0, m.x1, m.y1, HH() * 0.8, m.A, '230,90,60'); },
-      step(e, m) { if (m.t > m.A && m.t <= m.Bt) { const q = (m.t - m.A) / (m.Bt - m.A); e.x = m.x0 + (m.x1 - m.x0) * q; e.y = m.y0 + (m.y1 - m.y0) * q; if (!m.hit && inCircle(e.x + e.face * HH() * 0.4, e.y, HH() * 0.7)) m.hit = hit(e, 1.3) || 1; }
+      step(e, m) { if (m.t === m.A + 1 && B.galeFx) B.galeFx(m.x0, m.y0, sgn(m.x1 - m.x0) || e.face, Math.hypot(m.x1 - m.x0, m.y1 - m.y0) / HH(), ['#c8502a', '#ffd8b0', '#2a1008'], 0.8);   /* r3.624.0：牛角衝撞塵風 */ if (m.t === m.Bt && B.impactFx) B.impactFx(e.x + e.face * HH() * 0.5, e.y, 1.0, ['#c8502a', '#ffd8b0', '#2a1008']);
+        if (m.t > m.A && m.t <= m.Bt) { const q = (m.t - m.A) / (m.Bt - m.A); e.x = m.x0 + (m.x1 - m.x0) * q; e.y = m.y0 + (m.y1 - m.y0) * q; if (!m.hit && inCircle(e.x + e.face * HH() * 0.4, e.y, HH() * 0.7)) m.hit = hit(e, 1.3) || 1; }
         return m.t >= m.L; } },
     storm: { go(e, m) { play(e, 'storm_call'); m.T = evT('storm_call'); m.L = durT('storm_call'); },
       step(e, m) { const v = e.enc.v; if (m.t === m.T) { v.stormT = S(10); G.UI.banner('召風雨', '橫向暴雨：看不清、被風往旁推'); SC.shake = Math.max(SC.shake || 0, 6); } return m.t >= m.L; } } };

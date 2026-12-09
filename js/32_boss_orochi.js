@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
+ * Version : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.265.0  (2026-11-30)　本體已判定倒下卻沒死時自動補刀，最多 1.5 秒內倒下
- * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：八頭預兆改用 tk0 × 難度預兆係數
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.7 新增。第六章頭目「八岐大蛇」（第六章頭目地圖 W_R06_07），P3 原圖。
  *           ‧ 本體盤在場中央不移動、不受傷；八個蛇頭各自是目標（每頭血量＝總血量 1/8），砍斷全部或總血量歸零即擊敗。
@@ -59,7 +59,11 @@
       h.tx = hx; h.ty = hy; h.tl = lift0 * 0.8; h.ex = h.ht < T ? 'windup' : h.ht < T + act ? 'breath' : 'idle0';
       if (h.ht === T) { const o = { e: h.body, h, t: 0, life: act, el: h.el }; v.breaths.push(o);
         if (h.el !== 'water' && fanHit(h.x, h.y, h.ang, h.R, h.half)) hit(h.body, h.el === 'fire' ? 1.3 : 0.9);
-        if (h.el === 'poison') v.res.push({ x: h.px, y: h.py, t: 0, life: S(2) }); }
+        if (h.el === 'poison') v.res.push({ x: h.px, y: h.py, t: 0, life: S(2) });
+        if (B.inkFx) { const k = HH(), c = Math.cos(h.ang), sn = Math.sin(h.ang) / 1.6;   /* r3.624.0：吐息落地層（火焰竄起／水花／毒霧），沿判定方向 */
+          if (h.el === 'fire') for (let i = 0; i < 3; i++) { const r = h.R * (0.45 + i * 0.22); B.inkFx('FI4', h.x + c * r, h.y + sn * r - k * 0.3, k * (1.0 + i * 0.15), ['#ff6a1a', '#fff0b0', '#3a1008'], { life: 520 + i * 80, grow: 0.2 }); }
+          else if (h.el === 'water') { const r = h.R * 0.9; B.inkFx('P3_4', h.x + c * r, h.y + sn * r - k * 0.3, k * 1.4, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 520, grow: 0.25 }); B.impactFx(h.x + c * r, h.y + sn * r, 0.7, ['#3f9be0', '#e2f5ff', '#1b384a']); }
+          else if (h.el === 'poison') B.smokeFx(h.px, h.py, k * 1.1, ['#9a5ac8', '#f0d8ff', '#1e0c2a']); } }
       if (h.el === 'water' && h.ht >= T && h.ht < T + act && (h.ht - T) % 12 === 0 && inLane(h.x, h.y, h.x + Math.cos(h.ang) * h.R, h.y + Math.sin(h.ang) * h.R / 1.6, HH() * 0.45)) hit(h.body, 0.45);
       if (h.ht > T + act + S(0.5)) setAct(h, 'idle'); }
     h.x += (h.tx - h.x) * 0.25; h.y += (h.ty - h.y) * 0.25; h.lift = h.tl;

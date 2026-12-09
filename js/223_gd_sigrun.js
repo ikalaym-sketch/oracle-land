@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/223_gd_sigrun.js
- * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 版本    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 舊版    : r3.369.0  (2026-12-04)　新增：外傳頭目 B3「希格倫・墮落女武神」（G09 白鈴花原）
@@ -31,7 +32,7 @@
     /* 三連突：前方長帶，三次命中各判一次 */
     thrust: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'attack'); const c = CL('attack'); m.H = (c && c.hits || [2, 4, 6]).map(i => msT('attack', i)); m.L = durT('attack');
         m.x1 = e.x + e.face * HH() * 2.3; lane(e.x, e.y, m.x1, e.y, HH() * 0.9, m.H[0], '230,90,70'); },
-      step(e, m) { const i = m.H.indexOf(m.t); if (i >= 0) { fx(e, N + '_fx_spear_trail', e.x + e.face * HH() * 2.0, e.y - HH() * 0.55 + (i - 1) * 6, { s: sc(e) * 0.8 }); if (inLane(e.x, e.y, m.x1, e.y, HH() * 0.5)) hit(e, 0.7); }
+      step(e, m) { const i = m.H.indexOf(m.t); if (i >= 0) { fx(e, N + '_fx_spear_trail', e.x + e.face * HH() * 2.0, e.y - HH() * 0.55 + (i - 1) * 6, { s: sc(e) * 0.8 }); if (B.thrustFx) B.thrustFx(e.x + e.face * HH() * 1.0, e.y - HH() * 0.55 + (i - 1) * 6, HH() * 1.2, e.face, ['#c890e8', '#fbefff', '#22122e']);   /* r3.624.0：槍刺線 */ if (inLane(e.x, e.y, m.x1, e.y, HH() * 0.5)) hit(e, 0.7); }
         return m.t >= m.L; } },
     /* 鈴花地雷：第 6 格在主角周圍種五朵，各自 0.8 秒後爆開 */
     bell: { go(e, m) { play(e, 'bell_field'); m.T = msT('bell_field', 5); m.L = durT('bell_field'); },
@@ -42,7 +43,7 @@
         m.x0 = e.x; m.y0 = e.y; const d = HH() * 4.2, dy = Math.max(-0.35, Math.min(0.35, (H.y - e.y) / Math.max(1, Math.abs(H.x - e.x)))); m.x1 = e.x + e.face * d; m.y1 = e.y + dy * d;
         const p = SC.snap(m.x1, m.y1, 'walk', 80); if (p) [m.x1, m.y1] = p; lane(m.x0, m.y0, m.x1, m.y1, HH() * 1.0, m.T, '230,90,70'); },
       step(e, m) { if (m.t >= m.a && m.t <= m.b) { const q = (m.t - m.a) / Math.max(1, m.b - m.a); e.x = m.x0 + (m.x1 - m.x0) * q; e.y = m.y0 + (m.y1 - m.y0) * q; }
-        if (m.t === m.T && inLane(m.x0, m.y0, m.x1, m.y1, HH() * 0.55)) hit(e, 1.3); return m.t >= m.L; } },
+        if (m.t === m.T) { if (B.galeFx) { B.galeFx(m.x0, m.y0, e.face, 4.2, ['#c890e8', '#fbefff', '#22122e'], 0.7); B.thrustFx(e.x + e.face * HH() * 0.6, e.y - HH() * 0.55, HH() * 1.5, e.face, ['#c890e8', '#fbefff', '#22122e']); }   /* r3.624.0：衝刺突擊 */ if (inLane(m.x0, m.y0, m.x1, m.y1, HH() * 0.55)) hit(e, 1.3); } return m.t >= m.L; } },
     /* 追蹤結晶羽：第 6 格從右翼放三支，各自轉向追人 */
     feathers: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'crystal_feathers'); m.T = msT('crystal_feathers', 5); m.L = durT('crystal_feathers'); },
       step(e, m) { if (m.t === m.T) { const p = evP(e, 'crystal_feathers', 'right_wing_fires_three'); for (let i = 0; i < 3; i++) { const a = (e.face > 0 ? 0 : Math.PI) + (i - 1) * 0.7 - 0.6; e.enc.v.shards.push({ e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2, t: 0, life: S(3.2) }); } }
@@ -50,7 +51,7 @@
     /* 空中擲槍：先標落點 → 第 8 格離手、第 10 格落地 → 地面紫晶 3 秒 → 第 12 格接回 */
     throw: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'spear_throw'); m.R = msT('spear_throw', 7); m.T = msT('spear_throw', 9); m.L = durT('spear_throw'); m.tx = H.x; m.ty = H.y; circle(m.tx, m.ty, HH() * 1.0, m.T, '200,140,235'); },
       step(e, m) { const v = e.enc.v; if (m.t === m.R) { const p = evP(e, 'spear_throw', 'spear_leaves_hand'); v.spear = { x0: p[0], y0: p[1], x1: m.tx, y1: m.ty, t: 0, life: Math.max(2, m.T - m.R) }; }
-        if (m.t === m.T) { v.spear = null; fx(e, N + '_fx_crystal_ground', m.tx, m.ty, { s: sc(e) * 0.9, life: S(3), loop: 1 }); G.SC.shake = Math.max(G.SC.shake || 0, 5); if (inCircle(m.tx, m.ty, HH() * 1.0)) hit(e, 1.5); v.zones.push({ e, x: m.tx, y: m.ty, t: 0, life: S(3) }); }
+        if (m.t === m.T) { v.spear = null; fx(e, N + '_fx_crystal_ground', m.tx, m.ty, { s: sc(e) * 0.9, life: S(3), loop: 1 }); if (B.inkFx) { B.inkFx('SL7', m.tx, m.ty - HH() * 0.55, HH() * 1.4, ['#c890e8', '#fbefff', '#22122e'], { life: 380, grow: 0.15 }); B.stompFx(m.tx, m.ty, 1.0, ['#c890e8', '#fbefff', '#22122e']); }   /* r3.624.0：擲槍落地 */ G.SC.shake = Math.max(G.SC.shake || 0, 5); if (inCircle(m.tx, m.ty, HH() * 1.0)) hit(e, 1.5); v.zones.push({ e, x: m.tx, y: m.ty, t: 0, life: S(3) }); }
         return m.t >= m.L; } },
     /* 悲嘆：鬆手跪地 → 兩輪花瓣衝擊環往外擴（環線經過才受傷）→ 破綻 3 秒（傷害 ×2） */
     lament: { go(e, m) { play(e, 'lament_start'); m.A = durT('lament_start'); m.B = m.A + durT('lament_loop') * 2; m.L = m.B + S(3); G.UI.banner('悲嘆', '花瓣衝擊環往外擴散——跳過它，再趁破綻反擊'); },

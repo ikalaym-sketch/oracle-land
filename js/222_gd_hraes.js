@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/222_gd_hraes.js
- * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 版本    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.370.0  (2026-12-01)　外傳頭目 奧斯林接入（G10）：人形杖擊／召喚人造小妖／符文牢籠／三色藥瓶／書頁；60% 變身墮落真身：三連斬／躍擊／胸核光束；25% 封印戰 20 秒（胸核正面×2、背面×0.3，逾時整場重來）
  * 舊版    : r3.368.0  (2026-12-04)　新增：外傳頭目 B1「赫拉斯瓦爾格・風之巨鷹」（G03 峽谷山頂）
@@ -37,12 +38,12 @@
         circle(m.tx, m.ty, HH() * 1.05, m.T); },
       step(e, m) { const c = CL('dive'), last = c && c.dx ? c.dx[c.ef] || 1 : 1, q = Math.min(1, Math.max(0, dxAt(e, 'dive', m.t) / (last * sc(e))));
         e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q;
-        if (m.t === m.T) { fx(e, N + '_fx_dive_impact', m.tx, m.ty, { s: sc(e) }); G.SC.shake = Math.max(G.SC.shake || 0, 6); if (inCircle(m.tx, m.ty, HH() * 1.05)) hit(e, 1.7); }
+        if (m.t === m.T) { fx(e, N + '_fx_dive_impact', m.tx, m.ty, { s: sc(e) }); if (B.stompFx) { B.stompFx(m.tx, m.ty, 1.2, ['#a8d0f0', '#f4fbff', '#14202e']); B.clawFx(m.tx, m.ty - HH() * 0.5, HH() * 1.2, e.face, ['#a8d0f0', '#f4fbff', '#14202e'], 'CL8'); }   /* r3.624.0：俯衝落地爪擊＋地裂 */ G.SC.shake = Math.max(G.SC.shake || 0, 6); if (inCircle(m.tx, m.ty, HH() * 1.05)) hit(e, 1.7); }
         return m.t >= m.L; } },
     /* 橫向強風：面向主角整排強風（預警長帶）→ 第 6 格命中並把人往後推 */
     gale: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'gale'); m.T = evT('gale'); m.L = durT('gale'); const [ox, oy] = [e.x, H.y]; m.x1 = ox + e.face * HH() * 7; m.y = oy;
         lane(ox, oy, m.x1, oy, HH() * 1.6, m.T, '170,205,235'); },
-      step(e, m) { if (m.t === m.T) { const p = evP(e, 'gale'); fx(e, N + '_fx_gale_wave', p[0], m.y - HH() * 0.4, { s: sc(e) * 0.9 });
+      step(e, m) { if (m.t === m.T) { const p = evP(e, 'gale'); fx(e, N + '_fx_gale_wave', p[0], m.y - HH() * 0.4, { s: sc(e) * 0.9 }); if (B.galeFx) B.galeFx(p[0], m.y, e.face, 6, ['#a8d0f0', '#f4fbff', '#14202e']);   /* r3.624.0：整排強風 */
           if (inLane(e.x, m.y, m.x1, m.y, HH() * 0.8)) { hit(e, 1.0); e.enc.v.push = { dx: e.face * 3.6, t: 22 }; } }
         return m.t >= m.L; } },
     /* 五枚羽刃：第 6 格從翼尖扇射五枚（-18°～18°） */
@@ -56,10 +57,10 @@
       step(e, m) { if (m.t >= m.L) { const v = e.enc.v; v.ph = 2; e.inv = 0; e.fly = 0; v.cd.rend = S(4); return true; } return false; } },
     /* 翼擊橫掃：前方大範圍 */
     sweep: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'wing_sweep'); m.T = evT('wing_sweep'); m.L = durT('wing_sweep'); m.cx = e.x + e.face * HH() * 1.3; m.cy = e.y; circle(m.cx, m.cy, HH() * 1.9, m.T); },
-      step(e, m) { if (m.t === m.T && inCircle(m.cx, m.cy, HH() * 1.9)) hit(e, 1.4); return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.slashFx) { B.slashFx(m.cx, m.cy - HH() * 0.6, HH() * 2.2, e.face, ['#a8d0f0', '#f4fbff', '#14202e'], 'SL2'); B.galeFx(e.x, m.cy, e.face, 2.6, ['#a8d0f0', '#f4fbff', '#14202e'], 0.8); }   /* r3.624.0：翼擊橫掃 */ if (inCircle(m.cx, m.cy, HH() * 1.9)) hit(e, 1.4); } return m.t >= m.L; } },
     /* 喙啄：近身單點重擊 */
     peck: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'peck'); m.T = evT('peck'); m.L = durT('peck'); const p = evP(e, 'peck'); m.cx = p[0]; m.cy = e.y; circle(m.cx, m.cy, HH() * 0.9, m.T); },
-      step(e, m) { if (m.t === m.T && inCircle(m.cx, m.cy, HH() * 0.9)) hit(e, 1.6); return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.thrustFx) { B.thrustFx(m.cx - e.face * HH() * 0.6, m.cy - HH() * 0.5, HH() * 1.2, e.face, ['#a8d0f0', '#f4fbff', '#14202e']); B.impactFx(m.cx, m.cy, 0.9, ['#a8d0f0', '#f4fbff', '#14202e']); }   /* r3.624.0：喙啄 */ if (inCircle(m.cx, m.cy, HH() * 0.9)) hit(e, 1.6); } return m.t >= m.L; } },
     /* 召喚雙旋風：各自慢慢追人 6 秒，碰到每 0.5 秒受傷 */
     whirl: { go(e, m) { play(e, 'whirlwind'); m.T = evT('whirlwind'); m.L = durT('whirlwind'); },
       step(e, m) { if (m.t === m.T) for (const k of [-1, 1]) { const x = e.x + k * HH() * 1.8, y = e.y + k * 18; e.enc.v.whirls.push({ e, x, y, t: 0, life: S(6), sp: 0.9 + Math.random() * 0.4 }); }
