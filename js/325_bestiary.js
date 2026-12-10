@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔名    : 325_bestiary.js
- * Version : r3.649.0  (2026-12-11)　妖怪圖鑑：攻擊動畫循環播放、待機攻擊同尺寸、拿掉招式
+ * Version : r3.651.0  (2026-12-11)　妖怪圖鑑全面修正：主體動作挑選（排除特效／零件／式神）、九尾尾巴與雷獸電尾、八岐八頭合成、影子對齊腳底、卡片改預算縮圖集、頁首重疊
+ * 舊版    : r3.649.0  (2026-12-11)　妖怪圖鑑：攻擊動畫循環播放、待機攻擊同尺寸、拿掉招式
  * 舊版    : r3.648.0  (2026-12-11)　源賴光改為男性（心事台詞、人物介紹）
  * 舊版    : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
  * 舊版    : r3.646.0  (2026-12-11)　妖怪圖鑑收集獎勵（勾玉/穿玉錐/5稱號）、討伐50加成+5%、測試頁圖鑑全開
@@ -47,17 +48,44 @@
     function unitOf(en, load) { let u = null; if (en.kind === 'y') { const id = en.ids[0]; u = id && G.enemyUnit ? G.enemyUnit(id) : null; if (!u && load && id && !asked[id] && G.ASSET && G.ASSET.enemies) { asked[id] = 1; G.ASSET.enemies([id]).catch(() => { asked[id] = 0; }); } }
       else { u = A.get(en.unit); if (!u && load && !asked[en.unit]) { asked[en.unit] = 1; A.load(en.unit).catch(() => { asked[en.unit] = 0; }); } }
       return u && u.ready !== false && u.act ? u : null; }
-    function actOf(u, en, kind) { const K = Object.keys(u.act), pick = re => K.find(k => re.test(k) && !/broken|dish|_fx|aura/.test(k)) || null;
-      if (kind === 'idle') return u.act.idle ? 'idle' : (en.D && en.D.idle && u.act[en.D.idle] ? en.D.idle : pick(/idle/)) || K[0];
-      if (kind === 'atk') return u.act.attack ? 'attack' : pick(/attack|atk|slash|strike|swing|claw|bite|punch|spit|push|thrust|slam/);
-      return u.act.skill ? 'skill' : pick(/skill|cast|special|roar|breath|summon|ult|storm/); }
+    /* r3.651.0：卡片牆改用預先算好的縮圖集（a/p/bst_thumbs.webp，112 格；組合頭目如八岐、九尾尾巴也都畫好），不必為了卡片載入每隻的圖集 */
+    const TI = {"c":112,"cols":16,"i":{"B:doma":0,"B:ezo":1,"B:ezo_shadow":2,"B:ezo_shadow2":3,"B:fumu_gensaku":4,"B:fumu_tetsuzo":5,"B:fumu_toki":6,"B:gd_fenrir":7,"B:gd_hel":8,"B:gd_hraes":9,"B:gd_jorm":10,"B:gd_loki":11,"B:gd_norns":12,"B:gd_oslin":13,"B:gd_sigrun":14,"B:gojo_benkei":15,"B:h_chigaeshi":16,"B:h_enno":17,"B:h_katashiro":18,"B:h_owl":19,"B:h_takemikazuchi":20,"B:h_yorimitsu":21,"B:ibaraki":22,"B:izanami":23,"B:kama":24,"B:kappa":25,"B:kyubi":26,"B:kyubi_h":27,"B:mb_fuji2":28,"B:mb_fuji3":29,"B:mb_izumo3":30,"B:mb_sky2":31,"B:mb_sky3":32,"B:ol_athena":33,"B:ol_chimera":34,"B:ol_medusa":35,"B:ol_minotaur":36,"B:ol_nemean_lion":37,"B:ol_polyphemus":38,"B:ol_sphinx":39,"B:ol_zeus":40,"B:omagatsuhi":41,"B:oni":42,"B:orochi":43,"B:osakabe":44,"B:raiju":45,"B:seimei":46,"B:shuten":47,"B:susanoo":48,"B:t_akaorochi":49,"B:t_kinhannya":50,"B:t_komakin":51,"B:ts_chiyou":52,"B:ts_oni":53,"B:tsuchigumo":54,"B:vp_dracula":55,"B:watatsumi":56,"B:yoshitsune":57,"Y001":58,"Y002":59,"Y003":60,"Y004":61,"Y005":62,"Y006":63,"Y007":64,"Y008":65,"Y009":66,"Y010":67,"Y011":68,"Y012":69,"Y013":70,"Y014":71,"Y015":72,"Y016":73,"Y017":74,"Y018":75,"Y019":76,"Y020":77,"Y021":78,"Y022":79,"Y023":80,"Y024":81,"Y025":82,"Y026":83,"Y027":84,"Y028":85,"Y029":86,"Y030":87,"Y031":88,"Y032":89,"Y033":90,"Y034":91,"Y035":92,"Y036":93,"Y037":94,"Y038":95,"Y039":96,"Y040":97,"Y041":98,"Y042":99,"Y043":100,"Y044":101,"Y045":102,"Y046":103,"Y047":104,"Y048":105,"Y049":106,"Y050":107,"Y051":108,"Y052":109,"Y053":110,"Y054":111,"Y055":112,"Y056":113,"Y057":114,"Y058":115,"Y059":116,"Y060":117,"Y061":118,"Y062":119,"Y063":120,"Y064":121,"Y065":122,"Y066":123,"Y067":124,"Y068":125,"Y069":126,"Y070":127,"Y071":128,"Y072":129,"Y073":130,"Y074":131,"Y075":132,"Y076":133,"Y077":134,"Y078":135,"Y079":136,"Y080":137,"Y081":138,"Y082":139,"Y083":140,"Y084":141,"Y085":142,"Y086":143,"Y087":144,"Y088":145,"Y089":146,"Y090":147,"Y091":148,"Y092":149,"Y093":150,"Y094":151,"Y095":152,"Y096":153,"Y097":154,"Y098":155,"Y099":156,"Y100":157,"Y101":158}}; let thI = null, thAsk = 0;
+    function cardThumb(code, x, y, w, h, sil) { const n = TI.i[code]; if (n == null) return false; if (!thI) { thI = G.IMG && G.IMG.bst_thumbs; if (!thI && !thAsk && G.ASSET && G.ASSET.img) { thAsk = 1; G.ASSET.img('bst_thumbs', 'a/p/bst_thumbs.webp?v=' + G.VER).catch(() => { thAsk = 0; }); } if (!thI) return false; }
+      const C = TI.c, sx = (n % TI.cols) * C, sy = Math.floor(n / TI.cols) * C, s = Math.min(w / C, h / C), dw = C * s, dh = C * s;
+      ctx.save(); if (sil) { ctx.filter = 'brightness(0)'; ctx.globalAlpha *= 0.32; } try { ctx.drawImage(thI, sx, sy, C, C, x + (w - dw) / 2, y + h - dh, dw, dh); } finally { ctx.restore(); } return true; }
+    /* r3.651.0：動作挑選改成「主體優先」：排除特效、零件（手臂、尾巴、蛇頭、蛇頸）、式神／分身、召喚物、王座／對話、倒地受擊等；
+     *  待機取「前綴_idle」那一個（例：ibaraki_idle_right3q、dr_idle、at_idle），攻擊只從同前綴、身高跟待機差不多的動作裡挑 */
+    const BAD = /(^|_)(fx|shared|part|arm|baba|shiki|doll|clone|puppet|sfox|aka|ao|garm|ow|throne|t|talk|tail|neck|head|god|dt|cg|iob|ioh|lks|osf|kh|jar|tiles?|pillar|steps|byobu|candle|panel|tile|orb|mirror|jade|sword|rod|pine|crag|hokora|drum|torii|maple|grock|toro|stake|sessho)(_|$)|broken|missing|dish|aura|_r$|loss|death|down|hurt|dizzy|stagger|entrance|recover|kneel|yield|defeat|transform|eagle|knockdown|getup|retreat|dodge|walk|run|dash|glide|crawl|fly|burst|glow|smoke|mist|motes|ring|cloud|bolt$|ball|stream|sigil|cue|tell|dust|release|trace|wave$|arc$|screen|impact|flame|field|shift|rest|rise|lament|sleep|perch|channel|hold|prayer|phase|summon_order|seal_slide|split|flies|wisps|exit|counter|enter|(^|_)(c|boss)(_|$)/;
+    const ATK = [/attack|atk/, /slash|strike|swing|claw|bite|punch|thrust|slam|cleave|sweep|lunge|combo|chain|whip|blade|spear|scythe|cut|pounce|stomp|throw|toss|stab|peck|iai|lance|lash|palm|baton|shot|volley|spin/, /_[A-Z]\d\d$/, /spit|push|beam|cast|roar|howl|breath|bolt|fire|curse|needle|fan|storm|ult/];
+    const PICK = new WeakMap();
+    function actOf(u, en, kind) { let m = PICK.get(u); if (!m) PICK.set(u, m = {}); if (kind in m) return m[kind]; const K = Object.keys(u.act), hOf = k => { const q = bbox(u, k); return q.up + q.dn; };
+      if (kind === 'idle') { let r = u.act.idle ? 'idle' : null;
+        if (!r) r = K.find(k => /^[a-z0-9]+(_p1)?_idle(_right3q|_left3q)?$/.test(k)) || K.find(k => /^[a-z0-9]+_p\d_idle(_right3q|_left3q)?$/.test(k)) || K.find(k => /idle/.test(k) && !BAD.test(k)) || K.find(k => /idle/.test(k)) || K[0];
+        return (m.idle = r); }
+      if (kind === 'atk') { if (en && en.code === 'B:orochi') return (m.atk = null); if (u.act.attack) return (m.atk = 'attack'); const id = actOf(u, en, 'idle'), pre = (id.match(/^([a-z0-9]+)_/) || [])[1], h0 = hOf(id);
+        const sfx = (id.match(/_(right3q|left3q)$/) || [])[0]; const C = K.filter(k => k !== id && !BAD.test(k) && (!pre || k.indexOf(pre + '_') === 0) && (!sfx || k.endsWith(sfx)) && u.act[k].f.length > 2 && (() => { const h = hOf(k); return h > h0 * 0.7 && h < h0 * 1.7; })());
+        const b0 = bbox(u, id), dif = k => { const q = bbox(u, k); return Math.abs(q.up + q.dn - h0) / h0 + Math.abs(q.l + q.r - b0.l - b0.r) / (b0.l + b0.r); };   /* 同一類裡挑外框跟待機最接近的（避免撲到畫面外的大動作） */
+        for (const re of ATK) { const M2 = C.filter(q => re.test(q)).sort((p, q) => dif(p) - dif(q)); if (M2.length) return (m.atk = M2[0]); } return (m.atk = null); }
+      return (m[kind] = null); }
     const BB = new WeakMap();
     function bbox(u, an) { let m = BB.get(u); if (!m) BB.set(u, m = {}); if (m[an]) return m[an]; const f = u.act[an].f; let up = 1, dn = 0, l = 1, r = 1;
       for (const q of f) { up = Math.max(up, q[5]); dn = Math.max(dn, q[3] - q[5]); l = Math.max(l, q[4]); r = Math.max(r, q[2] - q[4]); } return (m[an] = { up, dn, l, r }); }
-    function drawUnit(u, an, x, y, w, h, t, sil, bb) { const rec = u.act[an] || u.act.idle; if (!rec || !rec.f || !rec.f.length) return false; const b = bb || bbox(u, an in u.act ? an : 'idle'), sc = Math.min(h / (b.up + b.dn), w / (2 * Math.max(b.l, b.r)));
+    function drawUnit(u, an, x, y, w, h, t, sil, bb, en, shadow) { const rec = u.act[an] || u.act.idle; if (!rec || !rec.f || !rec.f.length) return false; const b = bb || bbox(u, an in u.act ? an : 'idle'), sc = Math.min(h / (b.up + b.dn), w / (2 * Math.max(b.l, b.r))) * (en && UB[en.id] ? 0.72 : 1);
       if (!rec.loop && t) { const tot = A.dur ? A.dur(rec) : 1000; t = t % (tot + 600); }   /* r3.649.0：攻擊這類不循環的動作，播完停 0.6 秒再重播 */
-      const fr = A.frameAt(rec, t), fy = y + h - b.dn * sc; if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); return false; }
-      ctx.save(); if (sil) { ctx.filter = 'brightness(0)'; ctx.globalAlpha *= 0.32; } try { A.draw(u, fr, x + w / 2, fy, sc, false, 1); } finally { ctx.restore(); } return true; }
+      const fr = A.frameAt(rec, t), fy = y + h - b.dn * sc, cx = x + w / 2; if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); return false; }
+      if (shadow) { ctx.fillStyle = 'rgba(90,60,30,.16)'; ctx.beginPath(); ctx.ellipse(cx, fy - 1, Math.max(14, (b.l + b.r) * sc * 0.42), Math.max(4, h * 0.035), 0, 0, 6.283); ctx.fill(); }   /* r3.651.0：影子跟著腳底 */
+      ctx.save(); if (sil) { ctx.filter = 'brightness(0)'; ctx.globalAlpha *= 0.32; }
+      try { const D = en && en.D; if (D && D.underBody && UB[en.id]) { try { D.underBody(UB[en.id](D, cx, fy), fr, sc, false, 1); } catch (x) {} }   /* 九尾的尾巴、雷獸王的電尾：用頭目自己的下層掛勾 */
+        A.draw(u, fr, cx, fy, sc, false, 1); } finally { ctx.restore(); } return true; }
+    const UB = { kyubi: (D, x, y) => ({ x, y, actor: D.actors[0].id, enc: { v: { tails: 9 } }, ph: 0, face: 1, D }), raiju: (D, x, y) => ({ x, y, actor: D.actors[0].id, enc: { v: {} }, ph: 0, face: 1, D, broken: 0 }) };
+    /* 八岐大蛇：本體＋八個頭＋蛇頸，直接借頭目的 drawSelf，在假的世界座標畫好再縮進舞台 */
+    function drawOrochi(u, x, y, w, h, sil) { const D = G.BOSS && G.BOSS.DEF.orochi; if (!D || !D.drawSelf) return false; const HH = G.HERO_H, BX = 0, BY = 0, k = HH / 80;
+      const body = { x: BX, y: BY, st: 'walk', an: 'idle', alpha: 1, t: 0, enc: { v: { heads: [] } } }, HX = [-290, -210, -125, -80, 80, 125, 210, 290], HY = [42, -30, 76, -40, -40, 76, -30, 42], EL = ['fire', 'water', 'poison', 'water', 'gold', 'poison', 'water', 'fire'];
+      for (let i = 0; i < 8; i++) body.enc.v.heads.push({ head: 1, i, el: EL[i], body, x: BX + HX[i] * k, y: BY + HY[i] * k * 0.6, lift: HH * 2, s: 'sleep', ex: i % 2 ? 'idle1' : 'idle0', st: 'walk', pt: 0, flash: 0, hp2: 1, hpMax2: 1 });
+      const W0 = 7.6 * HH, H0 = 4 * HH, sc = Math.min(w / W0, h / H0), T0 = G.BTGT, hx = T0 && T0.x;
+      ctx.save(); if (sil) { ctx.filter = 'brightness(0)'; ctx.globalAlpha *= 0.32; } ctx.translate(x + w / 2, y + h - 0.35 * HH * sc); ctx.scale(sc, sc);
+      try { if (T0) T0.x = 1e6; D.drawSelf(body); for (const hd of body.enc.v.heads) if (HY[hd.i] >= 0) D.drawSelf(hd); } catch (x) { console.warn('bst orochi', x); } finally { if (T0) T0.x = hx; ctx.restore(); } return true; }
+
     /* r3.649.0：待機、攻擊共用同一個框（取聯集），切換動作時大小、腳底位置不變 */
     function ubox(u, en) { const L = [actOf(u, en, 'idle'), actOf(u, en, 'atk')].filter(k => k && u.act[k]); let r = null; for (const k of L) { const q = bbox(u, k); r = r ? { up: Math.max(r.up, q.up), dn: Math.max(r.dn, q.dn), l: Math.max(r.l, q.l), r: Math.max(r.r, q.r) } : Object.assign({}, q); } return r; }
     /* ---------- 繪圖工具 ---------- */
@@ -142,7 +170,7 @@
       /* ---- 詳細 ---- */
       rr(dx, y0, dw, bh, 12, P.paper, P.line); const q = PL[cur], seen = p[cur] != null, hid = q.c === '隱藏' && !seen;
       const sw = Math.round(Math.min(dw * 0.40, 170 * f)), sh = Math.round(Math.min(bh * 0.56, 170 * f)), sx = dx + 10, sy = y0 + 10;
-      { const g = ctx.createLinearGradient(0, sy, 0, sy + sh); g.addColorStop(0, P.stage0); g.addColorStop(1, seen ? PCOL[q.c] + '40' : P.stage1); rr(sx, sy, sw, sh, 10, null, P.line); ctx.save(); G.rr(sx, sy, sw, sh, 10); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
+      { const g = ctx.createLinearGradient(0, sy, 0, sy + sh); g.addColorStop(0, P.stage0); g.addColorStop(1, seen ? PCOL[q.c] + '40' : P.stage1); rr(sx, sy, sw, sh, 10, null, P.line); ctx.save(); G.rr(sx, sy, sw, sh, 10); ctx.clip(); ctx.fillStyle = G.BST_BG || g; ctx.fillRect(sx, sy, sw, sh);
         const im = hid ? null : (seen ? bigImg(cur) : thumb(cur)) || thumb(cur); if (im) drawBust(im, sx + 4, sy + 6, sw - 8, sh - 6, !seen, false); else crest(sx + sw / 2, sy + sh / 2, sh * 0.24, seen ? q.n.slice(0, 1) : '？', '#e9dcc0', !seen); ctx.restore(); }
       const nx = sx + sw + 12, nw = dx + dw - nx - 10; let ny = sy + 2;
       { const tag = q.c; ctx.font = `900 ${10 * f}px ${G.FONT_S}`; const tw = ctx.measureText(tag).width / f + 12; rr(nx, ny, tw, 18, 4, PCOL[q.c]); T(tag, nx + tw / 2, ny + 9.5, 10, '#fff7ee', 'center', 900, G.FONT_S); }
@@ -176,7 +204,7 @@
         rr(rbx, y + 2, rbw, 28, 14, st.rw ? P.dark : P.paper, st.rw ? null : P.line); T('收集獎勵', rbx + rbw / 2, y + 16.5, 11, st.rw ? '#fff4dc' : P.ink, 'center', 800, G.FONT_S);
         if (nc) { ctx.fillStyle = P.red; ctx.beginPath(); ctx.arc(rbx + rbw - 9, y + 9, 6.5, 0, 6.283); ctx.fill(); T(String(nc), rbx + rbw - 9, y + 9.5, 8, '#fff', 'center', 900); }
         U.hit(rbx, y + 2, rbw, 28, () => { st.rw = !st.rw; }); tx = Math.max(tx, 0); }
-      { const pw = Math.min(180, x + w - 92 - 10 - tx - 8), px = x + w - 92 - 10 - pw; if (pw > 90) { T('收錄 ' + seenN + '／' + all + '　討伐 ' + killN, px + pw, y + 10, 10, P.sub, 'right', 700); rr(px, y + 21, pw, 6, 3, P.paper2, P.line); if (seenN) rr(px, y + 21, Math.max(6, pw * seenN / all), 6, 3, P.red); } }
+      { const pw = Math.min(180, x + w - 92 - 10 - tx - 8), px = x + w - 92 - 10 - pw; if (pw > 60) { T(fit('收錄 ' + seenN + '／' + all + '　討伐 ' + killN, pw, 10, 700), px + pw, y + 10, 10, P.sub, 'right', 700); rr(px, y + 21, pw, 6, 3, P.paper2, P.line); if (seenN) rr(px, y + 21, Math.max(6, pw * seenN / all), 6, 3, P.red); } }
       if (st.reg === 'ppl') { drawPpl(x, y, w, h, st); if (st.rw) rwPanel(x, y, w, h, st); return; }
       const E = L[st.reg], y0 = y + 38, bh = h - 38, gw = Math.round(Math.min(w * 0.5, Math.max(330, w * 0.46))), dx = x + gw + 10, dw = w - gw - 10;
       let cur = E.find(e => e.code === st.sel[st.reg]) || E[0]; if (cur) st.sel[st.reg] = cur.code;
@@ -184,9 +212,9 @@
       rr(x, y0, gw, bh, 12, P.paper2, P.line); const pad = 10, cols = Math.max(3, Math.floor((gw - pad * 2 + 8) / 78)), cw = (gw - pad * 2 - 8 * (cols - 1)) / cols, ch = Math.round(cw * 1.18), gy = y0 + pad, gh = bh - pad * 2;
       const tot = Math.ceil(E.length / cols) * (ch + 8), off = SA('bst:' + st.reg, x, gy, gw - 2, gh, tot); U.clip(x + 4, gy, gw - 8, gh);
       E.forEach((e, i) => { const cx = x + pad + (i % cols) * (cw + 8), cy = gy + Math.floor(i / cols) * (ch + 8) + off; if (cy > gy + gh || cy + ch < gy) return; const seen = !!b.s[e.code], kn = b.k[e.code] || 0, sel = e === cur;
-        rr(cx, cy, cw, ch, 9, sel ? P.redBg : P.card, sel ? P.red : P.line, sel ? 2 : 1); const ph = ch - 30, u = unitOf(e, false);
+        rr(cx, cy, cw, ch, 9, sel ? P.redBg : P.card, sel ? P.red : P.line, sel ? 2 : 1); const ph = ch - 30;
         if (seen) { const g = ctx.createLinearGradient(0, cy + 6, 0, cy + 6 + ph); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, HABC[(e.d && e.d.hab[0]) || ''] || '#eadcc0'); ctx.fillStyle = g; G.rr(cx + 5, cy + 5, cw - 10, ph, 6); ctx.fill(); }
-        if (!(u && drawUnit(u, actOf(u, e, 'idle'), cx + 6, cy + 10, cw - 12, ph - 8, 0, !seen))) crest(cx + cw / 2, cy + 5 + ph / 2, Math.min(cw, ph) * 0.3, seen ? e.n.slice(0, 1) : '？', HABC[(e.d && e.d.hab[0]) || ''] || '#e9dcc0', !seen);
+        if (!cardThumb(e.code, cx + 6, cy + 8, cw - 12, ph - 4, !seen)) crest(cx + cw / 2, cy + 5 + ph / 2, Math.min(cw, ph) * 0.3, seen ? e.n.slice(0, 1) : '？', HABC[(e.d && e.d.hab[0]) || ''] || '#e9dcc0', !seen);
         T(e.kind === 'y' ? e.code : '頭目', cx + 7, cy + 11, 8, seen ? P.sub : P.faint, 'left', 700);
         T(fit(seen ? e.n : '？？？', cw - 10, 11, 800), cx + cw / 2, cy + ch - 13, 11, seen ? P.ink : P.faint, 'center', 800, G.FONT_S);
         if (kn) { const sx = cx + cw - 12, sy = cy + 12; ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.18); rr(-9, -9, 18, 18, 4, null, 'rgba(179,64,42,.9)', 1.6); T('討', 0, 1, 10, 'rgba(179,64,42,.95)', 'center', 900, G.FONT_S); ctx.restore(); }
@@ -196,10 +224,9 @@
       rr(dx, y0, dw, bh, 12, P.paper, P.line); if (!cur) { T('沒有資料', dx + dw / 2, y0 + bh / 2, 12, P.sub, 'center'); return; }
       const seen = !!b.s[cur.code], kn = b.k[cur.code] || 0, lo = LORE[cur.code], u = unitOf(cur, seen);
       const sw = Math.round(Math.min(dw * 0.40, 170 * f)), sh = Math.round(Math.min(bh * 0.5, 150 * f)), sx = dx + 10, sy = y0 + 10;
-      { const g = ctx.createRadialGradient(sx + sw / 2, sy + sh * 0.72, 4, sx + sw / 2, sy + sh * 0.6, sw * 0.75); g.addColorStop(0, P.stage0); g.addColorStop(1, HABC[(cur.d && cur.d.hab[0]) || ''] || P.stage1); rr(sx, sy, sw, sh, 10, null, P.line); ctx.save(); G.rr(sx, sy, sw, sh, 10); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
-        ctx.fillStyle = 'rgba(90,60,30,.16)'; ctx.beginPath(); ctx.ellipse(sx + sw / 2, sy + sh - 16, sw * 0.32, 7, 0, 0, 6.283); ctx.fill();
+      { const g = ctx.createRadialGradient(sx + sw / 2, sy + sh * 0.72, 4, sx + sw / 2, sy + sh * 0.6, sw * 0.75); g.addColorStop(0, P.stage0); g.addColorStop(1, HABC[(cur.d && cur.d.hab[0]) || ''] || P.stage1); rr(sx, sy, sw, sh, 10, null, P.line); ctx.save(); G.rr(sx, sy, sw, sh, 10); ctx.clip(); ctx.fillStyle = G.BST_BG || g; ctx.fillRect(sx, sy, sw, sh);
         if (st.an === 'skill') st.an = 'idle'; const an = u ? (st.an === 'idle' ? actOf(u, cur, 'idle') : actOf(u, cur, st.an) || actOf(u, cur, 'idle')) : null;
-        if (!(u && an && drawUnit(u, an, sx + 8, sy + 10, sw - 16, sh - 24, now - (st.anT || 0), !seen, ubox(u, cur)))) { if (seen && !u) T('載入中…', sx + sw / 2, sy + sh / 2, 10, P.sub, 'center'); else crest(sx + sw / 2, sy + sh / 2 - 6, sh * 0.26, seen ? cur.n.slice(0, 1) : '？', '#e9dcc0', !seen); }
+        if (!(u && an && (cur.code === 'B:orochi' ? drawOrochi(u, sx + 6, sy + 10, sw - 12, sh - 20, !seen) : drawUnit(u, an, sx + 8, sy + 10, sw - 16, sh - 24, G.BST_BG ? 0 : now - (st.anT || 0), !seen, ubox(u, cur), cur, !G.BST_BG)))) { if (seen && !u) T('載入中…', sx + sw / 2, sy + sh / 2, 10, P.sub, 'center'); else crest(sx + sw / 2, sy + sh / 2 - 6, sh * 0.26, seen ? cur.n.slice(0, 1) : '？', '#e9dcc0', !seen); }
         ctx.restore(); }
       /* 動作切換 */
       const nx = sx + sw + 12, nw = dx + dw - nx - 10;
@@ -250,6 +277,6 @@
       T('全部收錄 ' + sn + '／' + all + '：稱號「妖怪博士」（生命 +5%、會心率 +2%）', px + 26, yy + 19.5, 10, got ? P.faint : P.ink, 'left', 800); T(got ? '已獲得' : sn >= all ? '已解鎖' : '未達成', px + pw - 26, yy + 19.5, 10, got || sn < all ? P.faint : P.red, 'right', 800); }
     M.PAGE['妖怪圖鑑'] = page;
     const g = M.GROUPS.find(q => q[0] === '任務'); if (g && !g[1].some(q => q[1] === '妖怪圖鑑')) g[1].push(['妖怪圖鑑', '妖怪圖鑑']);
-    G.BESTIARY = { PL, pd, pSee, data, see, lists, LORE };
+    G.BESTIARY = { PL, pd, pSee, data, see, lists, LORE, actOf };
   }
 })();
