@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 197_slow.js
- * Version : r3.295.0  (2026-12-01)　新增。緩速真的有感
+ * Version : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
+ * 舊版    : r3.295.0  (2026-12-01)　新增。緩速真的有感
  * 內容    : ・緩速照招式寫的百分比：值 >1 當百分比（40＝40%）、0～1 當比例（0.2＝20%）、1（只標記有緩速）＝40%；限制在 15%～60%。
  *           ・不只走路：整個動作一起變慢（移動、出招前搖、攻擊動作、頭目招式計時），做法跟冰凍的「累積器」一樣——每格只跑 (1－緩速%) 格。
  *             原本各處「走路 ×0.5」拿掉（03_actors、131_foes、139_foeai、158_hubwar2），避免走路被減兩次。
@@ -23,6 +24,6 @@
     const s = G.SC.depth(e.y), f = e.face || 1; ctx.save(); ctx.translate(-f * (6 + 10 * p) * s, 0); ctx.globalAlpha = 0.5; try { ctx.filter = 'grayscale(1) sepia(1) hue-rotate(175deg) saturate(6) brightness(1.15)'; } catch (x) {}
     try { d0.apply(this, arguments); } catch (x) {} ctx.restore();
     const r = d0.apply(this, arguments);
-    const y = e.y - G.HERO_H * (e.size || e.ratio || 1) * s - 6; ctx.save(); ctx.globalAlpha = 0.85; G.txt('緩速', e.x, y, 10 * s + 3, '#8fd0ff', 'center', G.FONT_S, 900); ctx.restore();
+    const y = e.y - G.HERO_H * (e.size || e.ratio || 1) * s - 6; if (!(G.STFX_V2 && G.STFX2)) { ctx.save(); ctx.globalAlpha = 0.85; G.txt('緩速', e.x, y, 10 * s + 3, '#8fd0ff', 'center', G.FONT_S, 900); ctx.restore(); }
     return r; };
 })();
