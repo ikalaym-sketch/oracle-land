@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 28_trial.js
- * Version : r3.109.0  (2026-11-26)　r3.109.0：試煉石的外框橢圓線改成地面柔光（石碑本體由 137_props 畫）
+ * Version : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
+ * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：試煉石的外框橢圓線改成地面柔光（石碑本體由 137_props 畫）
  * 舊版    : r3.59.0  (2026-11-24)　r3.59.0：試煉清單可捲動（9 個都看得到）、4 位隱藏王有專屬試煉場　r3.54.0：r3.54.0：三神器守門／形代／道反改在專屬試煉場開打；三神器試煉需先集齊 3 張藏寶圖碎片（散落在第 3／4／6 章地圖）
  * 舊版    : r3.9.0  (2026-11-13)
  * 變更    : r3.8.2 新增。神社後山（hub_mountain）試煉石：列出全部小頭目試煉與隱藏王試煉、解鎖條件；
@@ -34,13 +35,28 @@
   const fragOk = r => !JG[r[0]] || !!F()['trial_' + r[0]] || frags(JG[r[0]][0]) >= 3;
   const isOpen0 = r => !!(G.BOSS && G.BOSS.DEF[r[5]]) && (!!F()[r[6]] || !!OPEN[r[0]]);   // OPEN：測試用強制開放
   const isOpen = r => isOpen0(r) && fragOk(r);
+  /* r3.647.0：三態——0 隱藏（不列出）／1 傳聞（？？？＋線索）／2 開放。聽到傳聞 = flags.trh_<代號> */
+  const RUM = {   /* [聽到傳聞的條件, 傳聞台詞, 清單上的線索] */
+    komakin: [f => f.boss_W_R03_07, '狐路的老人說，八咫鏡從前有一對金色狛犬守著。……後山的磐座，最近夜裡會映出鏡光。', '磐座裡映出鏡光。'],
+    kinhannya: [f => f.boss_W_R04_07, '雷原那邊在傳，八尺瓊勾玉旁守著一張金色的般若面。……後山的石頭裡，聽得到勾玉碰撞的聲音。', '石裡傳來勾玉碰撞的聲音。'],
+    akaorochi: [f => f.boss_W_R06_07, '八岐大蛇倒下那天，有人看見一條赤色的蛇鑽進了後山。……牠盤著的，好像是一把劍。', '赤色的蛇影盤著一把劍。'],
+    yorimitsu: [f => f.boss_D_FUJI_04, '富士山下的人說，義經倒下那晚，樹海裡走出一個斬鬼的武者，一路往神社的方向去了。', '有人在等一場不帶殺意的試刀。'],
+    owl: [f => f.boss_D_EZO_04, '蝦夷的獵人說，熊靈睡下之後，雪原上空多了一雙不眨的眼睛。……後山的磐座上落了一根白羽。', '磐座上落著一根白羽。'],
+    takemikazuchi: [f => f.boss_D_SKY_04, '天空浮島落下的最後一道雷，打在後山的磐座上，到現在還沒散。……那不是普通的雷。', '磐座上的雷，一直沒有散。'],
+    enno: [f => f.boss_D_IZUMO_04, '出雲的巫女說，晴明敗了以後，有個帶著兩隻鬼的少女修驗者，往後山的方向去了。', '錫杖聲在山裡迴盪。'],
+    katashiro: [f => f.boss_W_R12_06, '（夢裡，紙人在磐座前一張一張站起來，對著你行禮……）', '紙人在夢裡行禮。'],
+    chigaeshi: [f => f.boss_W_R12_06, '（夢的最後，一塊大石在黑暗中低語：「門，還沒有關緊。」）', '大石在夢裡低語。']
+  };
+  const heard = r => !!F()['trh_' + r[0]] || !!F()['trial_' + r[0]] || !!OPEN[r[0]] || !!(G.PARTNER && G.PARTNER.REC[r[0]] && G.PARTNER.joined(r[0]));
+  const stOf = r => !heard(r) ? 0 : isOpen(r) ? 2 : 1;
+  const vis = () => LIST.filter(r => stOf(r) > 0);
   /* 開打：在後山磐座前 */
   function fight(r) { const B = G.BOSS, D = B.DEF[r[5]], p0 = stand() || [G.H.x, G.H.y]; M.close();
     const ar = ARENA[r[0]]; if (ar && G.D.scenes[ar] && G.SC.id !== ar) { T.pend = r; G.SAVE.data.qret = G.SC.id; G.HUB.travel(0, '試煉石亮起，光把你們帶往「' + G.D.scenes[ar].name + '」……', [], ar); return; }
     const lv = Math.max(r[7], G.RPG.d().lv || 1) + 2, want = G.SC.id; G.UI.toast('試煉開始……');
     Promise.all([B.load(r[5]), G.ASSET.enemies(D.foes || [])]).then(() => { if (G.SC.id !== want) return; const p = G.SC.snap(p0[0] + 220, p0[1], 'open', 300) || [p0[0] + 220, p0[1]];
       B.start(r[5], { x: p[0], y: p[1], lv, sub: '試煉・' + r[2], onWin: () => { const first = !F()['trial_' + r[0]]; F()['trial_' + r[0]] = 1; G.SAVE.markDirty(); G.UI.banner(first ? '試煉達成' : '再次達成', r[1]); if (r[2] === '隱藏王' && G.PARTNER) setTimeout(() => G.PARTNER.after(r[0]), 900); } }); }, e => { console.warn(e); G.UI.toast('試煉載入失敗'); }); }
-  const T = G.TRIAL = { sel: 0, LIST, OPEN, ARENA, JG, frags, fight: k => fight(LIST.find(r => r[0] === k)), open() { T.sel = 0; M.trial = 1; M.show(); } };
+  const T = G.TRIAL = { sel: 0, LIST, OPEN, ARENA, JG, RUM, stOf, vis, frags, fight: k => fight(LIST.find(r => r[0] === k)), open() { T.sel = 0; M.trial = 1; M.show(); } };
   const close0 = M.close.bind(M); M.close = function () { M.trial = 0; close0(); };
 
   const draw0 = M.draw;
@@ -52,18 +68,24 @@
     G.txt('磐座裡封著各地守護者的記憶。', L + 90 * fs(), Tp + SH / 2 + 1, 11, C.sub, 'left', G.FONT, 500);
     const top = Tp + SH + 12, h = B - top, lw = Math.min(330, (R - L) * 0.45), cx = L + lw + 10, cw = R - cx, RH = 50 * fs();
     box(L, top, lw, h); clip(L, top + 4, lw, h - 8);
-    const off = M.ui.scrollArea('trial', L, top + 4, lw, h - 8, LIST.length * (RH + 6) + 10);   // r3.59.0：清單可捲動（原本只看得到前 5 個）
-    LIST.forEach((rr, i) => { const [k, n, ty] = rr, yy = top + 6 + i * (RH + 6) + off, on = i === T.sel, ok = isOpen(rr), done = F()['trial_' + k]; if (yy + RH < top || yy > top + h) return;
+    const V = vis(); if (T.sel >= V.length) T.sel = 0;
+    if (!V.length) { ctx.restore(); box(cx, top, cw, h);
+      G.txt('磐座靜靜地立著。', L + lw / 2, top + h / 2 - 14, 13, '#a89a8f', 'center', G.FONT_S, 900); G.txt('隱約有神秘的力量在呼喚……', L + lw / 2, top + h / 2 + 12, 11, '#8a7f78', 'center', G.FONT, 600);
+      G.txt('還聽不清楚是誰的聲音。', cx + cw / 2, top + h / 2, 12, '#8a7f78', 'center', G.FONT, 600); return; }
+    const more = V.length < LIST.length, LN = V.length + (more ? 1 : 0);
+    const off = M.ui.scrollArea('trial', L, top + 4, lw, h - 8, LN * (RH + 6) + 10);   // r3.59.0：清單可捲動（原本只看得到前 5 個）
+    if (more) { const yy = top + 6 + V.length * (RH + 6) + off; G.txt('……還有別的力量在呼喚', L + 16, yy + RH * 0.5, 11, '#7a6f68', 'left', G.FONT, 600); }
+    V.forEach((rr, i) => { const [k, , ty] = rr, yy = top + 6 + i * (RH + 6) + off, on = i === T.sel, ok = isOpen(rr), done = F()['trial_' + k], n = ok ? rr[1] : '？？？'; if (yy + RH < top || yy > top + h) return;
       ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, yy, lw - 12, RH, 6); ctx.fill();
       G.txt(n, L + 16, yy + RH * 0.36, 14, ok ? C.ink : '#8a7f78', 'left', G.FONT_S, 900);
       G.txt(ty + '・' + (ok ? (done ? '已達成' : '可挑戰') : '未開放') + (G.PARTNER && G.PARTNER.REC[k] && G.PARTNER.joined(k) ? '・已入隊' : ''), L + 16, yy + RH * 0.74, 10, ok ? (done ? '#e3c27a' : '#86cf8f') : '#7a6f68', 'left', G.FONT, 700);
       hit(L + 6, Math.max(yy, top + 4), lw - 12, Math.min(yy + RH, top + h - 4) - Math.max(yy, top + 4), () => { T.sel = i; }); }); ctx.restore();
-    { const tot = LIST.length * (RH + 6) + 10; if (tot > h) { const bh = h * h / tot, by = top + (h - bh) * (-off) / (tot - h); ctx.fillStyle = 'rgba(227,194,122,.45)'; G.rr(L + lw - 5, by, 3, bh, 2); ctx.fill(); } }
-    box(cx, top, cw, h); const r = LIST[T.sel], ok = isOpen(r);
-    G.txt(r[1], cx + 16, top + 26, 17, ok ? C.gold : '#a89a8f', 'left', G.FONT_S, 900);
-    let yy = top + 54; G.wrap(r[4], cw - 32).forEach(l => { G.txt(l, cx + 16, yy, 12, C.ink, 'left', G.FONT, 500); yy += 20 * fs(); });
-    yy += 8; G.txt('類別：' + r[2], cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
-    G.txt('解鎖條件：' + r[3], cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
+    { const tot = LN * (RH + 6) + 10; if (tot > h) { const bh = h * h / tot, by = top + (h - bh) * (-off) / (tot - h); ctx.fillStyle = 'rgba(227,194,122,.45)'; G.rr(L + lw - 5, by, 3, bh, 2); ctx.fill(); } }
+    box(cx, top, cw, h); const r = V[T.sel], ok = isOpen(r);
+    G.txt(ok ? r[1] : '？？？', cx + 16, top + 26, 17, ok ? C.gold : '#a89a8f', 'left', G.FONT_S, 900);
+    let yy = top + 54; G.wrap(ok ? r[4] : '傳聞：' + RUM[r[0]][2], cw - 32).forEach(l => { G.txt(l, cx + 16, yy, 12, C.ink, 'left', G.FONT, 500); yy += 20 * fs(); });
+    yy += 8; G.txt('類別：' + (ok ? r[2] : '？？？'), cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
+    G.txt('解鎖條件：' + (isOpen0(r) ? r[3] : '？？？（繼續推進旅程）'), cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
     G.txt('建議等級：Lv ' + r[7] + ' 以上', cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 22 * fs();
     const jg = JG[r[0]]; if (jg && isOpen0(r) && !F()['trial_' + r[0]]) { const k = jg[0], n = frags(k); G.txt(jg[2] + '藏寶圖碎片　' + n + '／3' + (n < 3 ? '（第 ' + jg[1] + ' 章地圖上發光處）' : ''), cx + 16, yy, 11, n >= 3 ? '#86cf8f' : C.gold, 'left', G.FONT_S, 900);
       for (let i = 1; i <= 3; i++) if (G.drawIcon) G.drawIcon('item_key_' + k + '_map_' + i, cx + 16 + (i - 1) * 40 * fs(), yy + 8, 34 * fs(), F()['tmap_' + k + '_' + i] ? 1 : 0.22); yy += 48 * fs(); }
@@ -96,6 +118,21 @@
       const c = (G.SC.def.nodes && G.SC.def.nodes.center) || [G.SC.def.w / 2, G.SC.def.h * 0.6], p = (G.SC.snap && G.SC.snap(c[0] + [0, -320, 300, 120][i], c[1] + [0, 20, -10, 30][i], 'open', 260)) || c;
       G.HUB.marks.push({ id: key, tmap: 1, x: p[0], y: p[1], label: '發光的紙片', kind: 'look', main: false, run: () => { F()[key] = 1; G.SAVE.markDirty(); G.HUB.marks = G.HUB.marks.filter(m => m.id !== key);
         const n = frags(jg[0]); G.UI.banner(jg[2] + '藏寶圖碎片　' + n + '／3', n >= 3 ? '集齊了！回後山試煉石挑戰「' + r[1] + '」' : '還有 ' + (3 - n) + ' 張散落在第 ' + jg[1] + ' 章'); } }); } }
+  /* r3.647.0：條件達成後，回到神社／兩岸城／後山時由隊上夥伴（沒帶就白丸）轉述傳聞；夢境類由旁白＋小雪 */
+  const SAY = ['kuzuha', 'shion', 'hayate', 'ibaraki', 'enno', 'yorimitsu', 'takemikazuchi'];
+  let rtk = 0, calm = 0; const st1 = G.STORY.step.bind(G.STORY);
+  G.STORY.step = function () { st1(); if (++rtk % 50 || G.mode !== 'play' || !['hub_city', 'hub_shrine', 'hub_mountain'].includes(G.SC.id)) return;
+    if (G.DLG.active() || G.MENU.open || G.SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { calm = 0; return; }
+    if (++calm < 4) return;   /* 連續約 3 秒沒有其他對話／事件才說，免得被劇情蓋掉 */
+    const f = F(); for (const r of LIST) { const q = RUM[r[0]]; if (!q || heard(r) || !q[0](f)) continue; calm = 0; const ok1 = () => { f['trh_' + r[0]] = 1; G.SAVE.markDirty(); };
+      const P = G.PARTY, sl = (P && P.slots ? P.slots() : []) || [], who = SAY.find(id => sl.includes(id) && id !== r[0]) || 'shiro', dream = q[1][0] === '（';
+      G.DLG.start(dream ? [{ who: '', text: q[1] }, { who: 'xue', text: '……蒼真，你也夢到了嗎？後山的磐座，好像在叫我們。' }] : [{ who, text: q[1] }], () => { ok1(); G.UI.banner('試煉石', '後山的磐座，有新的力量在呼喚'); }); break; } };
+  /* 測試頁：試煉石傳聞 */
+  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._trh) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+      try { u.head('後山試煉石'); u.grid([['試煉傳聞全部聽到', () => { for (const q of LIST) F()['trh_' + q[0]] = 1; G.SAVE.markDirty(); G.UI.toast('試煉石：傳聞全開'); }],
+        ['試煉傳聞重置', () => { for (const q of LIST) delete F()['trh_' + q[0]]; G.SAVE.markDirty(); G.UI.toast('試煉石：傳聞重置（已達成的不受影響）'); }],
+        ['開啟試煉石', () => { G.MENU.close(); T.open(); }]], u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn)); } catch (x) {}
+      return r; }; I.page._trh = 1; })();
   const lt0 = G.drawLoot; G.drawLoot = function (Z) { lt0(Z); if (!G.HUB || !G.HUB.marks) return; for (const m of G.HUB.marks) { if (!m.tmap) continue; const a = 0.45 + 0.3 * Math.sin(G.t * 0.09), s = G.SC.depth(m.y);
       ctx.save(); ctx.fillStyle = `rgba(255,225,140,${a * 0.5})`; ctx.beginPath(); ctx.ellipse(m.x, m.y, 26 * s, 8 * s, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = `rgba(255,240,200,${a})`; ctx.beginPath(); ctx.arc(m.x, m.y - 14 * s - Math.sin(G.t * 0.07) * 4, 4 * s, 0, 6.283); ctx.fill(); ctx.restore(); } };
 })();
