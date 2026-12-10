@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.481.0  (2026-12-05)　顯示卡記憶體回收改成先丟 2 秒沒用的、正在用的容許超出到 1.5 倍（夥伴 2 隻時貼圖反覆重傳的大卡頓）
+ * 版本    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * 舊版    : r3.481.0  (2026-12-05)　顯示卡記憶體回收改成先丟 2 秒沒用的、正在用的容許超出到 1.5 倍（夥伴 2 隻時貼圖反覆重傳的大卡頓）
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
- * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
- * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
- * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
- * 舊版    : r3.351.0  (2026-12-04)　WebGL 繪圖層第一步：場景中的圖片（背景、角色、敵人、夥伴、遮擋、特效圖集）改由 WebGL 批次畫在下層
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -142,10 +139,11 @@
   /* r3.481.0：原本超過上限就把 2 格前才用過的圖也丟掉 → 夥伴 2 隻＋多種妖怪時，正在用的圖每幾格就被丟、再重新上傳（大卡頓）。
    *  改成：先丟 2 秒沒用的（武器圖頁 30 秒沒用才丟）；都還在用就容許超出，到上限 1.5 倍才丟最近沒用的 */
   function evict() { const cw = curW(), HARD = BUD * 1.5;
-    const pass = (idle, wIdle, to) => { if (GLR.mem <= to) return; const L = [...TX.entries()].filter(([im, e]) => SL.indexOf(e) < 0 && frameNo - e.f > (im.__k === cw ? wIdle : idle)).sort((a, b) => a[1].f - b[1].f);
+    const pass = (idle, wIdle, to) => { if (GLR.mem <= to) return; const L = [...TX.entries()].filter(([im, e]) => SL.indexOf(e) < 0 && frameNo - e.f > (im.__k === cw || GLR.KEEP.has(im.__k) ? wIdle : idle)).sort((a, b) => a[1].f - b[1].f);
       for (const [im, e] of L) { if (GLR.mem <= to) break; drop(e); } };
     pass(120, 1800, BUD * 0.85); if (GLR.mem > HARD) pass(1, 1e9, HARD * 0.9); GLR.tex = TX.size; }
-  function gc_() { const cw = curW(), roomy = GLR.mem < BUD * 0.6; for (const [im, e] of TX) if (SL.indexOf(e) < 0 && ((frameNo - e.f > 900 && !roomy && im.__k !== cw) || (e.src !== null && (SK(im.src) !== e.sk || !im.complete))) ) {   /* r3.459.0：記憶體還寬裕（6 成以下）就不丟久沒用的貼圖、目前武器不丟——避免再用時當格重新解壓 */ if (e.src !== null && SK(im.src) !== e.sk) TX.delete(im); else drop(e); } GLR.tex = TX.size; }
+  GLR.KEEP = new Set(['fx_common', 'x2_core', 'x2_boss', 'x3_ic', 'sx_st2']);   /* r3.639.0：戰鬥共用圖集比照目前武器，30 秒沒用才釋放（避免預載後馬上被釋放、開打又重傳） */
+  function gc_() { const cw = curW(), roomy = GLR.mem < BUD * 0.6; for (const [im, e] of TX) if (SL.indexOf(e) < 0 && ((frameNo - e.f > 900 && !roomy && im.__k !== cw && !GLR.KEEP.has(im.__k)) || (e.src !== null && (SK(im.src) !== e.sk || !im.complete))) ) {   /* r3.459.0：記憶體還寬裕（6 成以下）就不丟久沒用的貼圖、目前武器不丟——避免再用時當格重新解壓 */ if (e.src !== null && SK(im.src) !== e.sk) TX.delete(im); else drop(e); } GLR.tex = TX.size; }
   /* ---------- 攔截 2D 的 drawImage／clip／save／restore／fillRect ---------- */
   const di0 = ctx.drawImage, sv0 = ctx.save, rs0 = ctx.restore, cl0 = ctx.clip, fr0 = ctx.fillRect;
   /* 其他畫布的內容版本號（畫了東西就 +1），給上面判斷要不要重新上傳 */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具
+ * Version : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * 舊版    : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
  * 舊版    : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 變更    : r3.40.0 新增。靈紋 16 種、套裝 4 件招式 8 種、三神器 4 種、狀態異常（燃燒／冰凍／感電／破甲）、爆氣、增益圖示。
  *           ・公式：傷害＝主角攻擊 × 係數 × 靈紋等級倍率（Lv1 ×1.0／Lv2 ×1.3／Lv3 ×1.7）；可會心；不吃技能倍率與連段加成；敵防、難度照常。
  *             實作：G.damageOni(e, 係數×等級倍率, …, { rune: 1 })；rune 傷害不會再觸發靈紋（避免連鎖爆量）。
@@ -289,7 +289,9 @@
   const PET = { crane: [], fox: null, mag: [], ball: [], ballT: 0 }; G.RUNE.PET = PET;
   /* r3.197.0：身上帶著的靈紋／套裝／神器用到的手繪素材先備好（每半秒檢查一次，已載入的不會重讀） */
   function afxPre() { const L = []; if (lvOf('kaze')) L.push('lv_windslash'); if (lvOf('zan')) L.push('b_yoshitsune'); if (lvOf('shin')) L.push('b_ezo'); if (lvOf('rai') || ON.set.thunder || ON.set.onibi) L.push('b_izanami'); if (lvOf('den')) L.push('b_raiju'); if (lvOf('un')) L.push('p_hayate_fx'); if (lvOf('hyo')) L.push('p_shion_fx');
-    if (ON.jg.akaorochi) L.push('b_mb_akaorochi'); if (ON.set.tide) L.push('b_kappa'); if (ON.set.foxfire || lvOf('kitsu')) L.push('b_kyubi'); if (ON.set.mirror || ON.jg.komakin || ON.jg.kinhannya) L.push('b_mb_komakin'); if (lvOf('ha')) L.push('b_oni'); if (ON.set.wind) L.push('b_susanoo'); if (lvOf('ikari')) L.push('b_raiju'); if (lvOf('hyo')) L.push('fx_common'); AFX.pre(L); }
+    if (ON.jg.akaorochi) L.push('b_mb_akaorochi'); if (ON.set.tide) L.push('b_kappa'); if (ON.set.foxfire || lvOf('kitsu')) L.push('b_kyubi'); if (ON.set.mirror || ON.jg.komakin || ON.jg.kinhannya) L.push('b_mb_komakin'); if (lvOf('ha')) L.push('b_oni'); if (ON.set.wind) L.push('b_susanoo'); if (lvOf('ikari')) L.push('b_raiju'); if (lvOf('hyo')) L.push('fx_common');
+    { const d = G.SC.def; if (G.mode === 'play' && d && !(d.safe || d.hub || d.town)) L.push('fx_common', 'x2_core', 'x2_boss'); }   /* r3.639.0：可戰鬥地圖先載入戰鬥共用圖集（原本第一次出招／預警才載，當下頓 0.1～0.35 秒），解碼完由 WebGL 預先上傳 */
+    AFX.pre(L); }
   /* r3.293.3：隨身式神（紙鶴、狐、勾玉、風球）只在戰鬥時叫出來：附近有敵人才出現，敵人清光 3 秒後收回；對話、過場時不出現 */
   let lastF = -1e9;
   function petsOn() { const d = G.SC.def; if (G.mode !== 'play' || (G.DLG && G.DLG.active && G.DLG.active()) || G.SC.trans || (d && (d.safe || d.hub || d.town)) || (G.MENU && G.MENU.open)) return false;   /* r3.356.0：安全區、城鎮、選單中一律不出 */

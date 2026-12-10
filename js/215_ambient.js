@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
+ * 版本    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.338.0  (2026-12-01)　逐張地圖環境設定：199 張各自粒子／霧帶／色調／光影／地面材質（217_mapfx）；新增花瓣粒子、強風、遠雷、腳步與打擊揚塵／水圈
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-03)　天候粒子第二版：每種效果多種造型與動態、陣風、前中後三層景深；設定頁可關閉／調多寡
- * 舊版    : r3.329.0  (2026-12-03)　環境氛圍：天候粒子（依章節／地圖）、前景霧帶，被打擊吹開
  * 說明    : 1. 造型（開場先畫成小圖快取，之後每格只貼圖）：
  *              落葉 4 種葉形×4 色（有葉脈、亮邊）、紅葉 5 裂／7 裂×4 色、落灰 6 種碎片（部分帶餘燼紅邊）、
  *              雪 3 種（細點、柔光圓、六角小晶）、鬼火 3 色火焰（白芯漸層）、光點／火星／螢火各自的光暈。
@@ -139,7 +139,7 @@
   AX.push = function (x, y, pow) { if (!AX.on) return; const R = 90 + pow * 50; for (const p of AX.list) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d > R || d < 1) continue; const f = (1 - d / R) * pow * 5 * p.z; p.kx += dx / d * f; p.ky += dy / d * f * 0.7 - f * 0.25; } };
   /* ---------- 霧 ---------- */
   let FXA = null, FOGT = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 120); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { FXA = im; }).catch(() => {}); })();
-  let FOGC = null;
+  let FOGC = null, fogK = 0;
   function fogTex() { if (FOGT || !FXA) return FOGT; return (FOGT = mk(179, 69, g => { g.drawImage(FXA, 129, 335, 179, 69, 0, 0, 179, 69); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#f2efe8'; g.fillRect(0, 0, 179, 69); })); }
   const FOG = Array.from({ length: 5 }, (_, i) => ({ x: i / 5, y: 0.84 + (i % 2) * 0.06, w: 0.55 + (i % 3) * 0.2, sp: 0.00045 + (i % 3) * 0.00025, fx: i % 2 }));
   function draw() { const c = G.ctx, t = G.t; if (lvl() <= 0) return;
@@ -148,8 +148,9 @@
     if (AX.splash.length) { c.save(); c.strokeStyle = '#dfe8f2'; c.fillStyle = '#e8f0f8'; c.lineWidth = 0.8; for (const s of AX.splash) { const q = s.t / 18, r = 1.5 + q * 7; c.globalAlpha = 0.5 * (1 - q); c.beginPath(); c.ellipse(s.x, s.y, r, r * 0.3, 0, 0, 6.283); c.stroke();
         for (const [vx, vy] of s.d) { c.beginPath(); c.arc(s.x + vx * s.t, s.y + vy * s.t + 0.12 * s.t * s.t, 0.8, 0, 6.283); c.fill(); } } c.restore(); }
     const F = fogTex(); if (F && AX.fog > 0.01 && AX.fogN !== 0) {   /* r3.340.0：霧帶先疊在 1/3 解析度的小畫布，再一次貼上（原本 5 條各自全尺寸貼，重疊 5 層） */
-      const y0 = Math.floor(Hh() * 0.3), fw = Math.ceil(W() / 3), fh = Math.ceil((Hh() - y0) / 3); if (!FOGC) FOGC = document.createElement('canvas'); if (FOGC.width !== fw || FOGC.height !== fh) { FOGC.width = fw; FOGC.height = fh; } const g = FOGC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, fw, fh); g.setTransform(1 / 3, 0, 0, 1 / 3, 0, -y0 / 3);
-      for (const m of AX.fogN ? FOG.slice(0, AX.fogN) : FOG) { const w = W() * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W() + w) - w / 2, y = Hh() * m.y + Math.sin(t * 0.01 + m.x * 9) * 4; g.globalAlpha = AX.fog * 0.7; g.save(); g.translate(x, y); if (m.fx) g.scale(-1, 1); g.drawImage(F, -w / 2, -w * 0.16, w, w * 0.32); g.restore(); }
+      const y0 = Math.floor(Hh() * 0.3), fw = Math.ceil(W() / 3), fh = Math.ceil((Hh() - y0) / 3); if (!FOGC) FOGC = document.createElement('canvas'); let fresh = false; if (FOGC.width !== fw || FOGC.height !== fh) { FOGC.width = fw; FOGC.height = fh; fresh = true; }
+      if (fresh || (fogK = (fogK + 1) % 3) === 0) { const g = FOGC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, fw, fh); g.setTransform(1 / 3, 0, 0, 1 / 3, 0, -y0 / 3);   /* r3.639.0：霧帶移動很慢，每 3 格才重疊一次（原本每格重畫＋重新上傳顯示卡） */
+      for (const m of AX.fogN ? FOG.slice(0, AX.fogN) : FOG) { const w = W() * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W() + w) - w / 2, y = Hh() * m.y + Math.sin(t * 0.01 + m.x * 9) * 4; g.globalAlpha = AX.fog * 0.7; g.save(); g.translate(x, y); if (m.fx) g.scale(-1, 1); g.drawImage(F, -w / 2, -w * 0.16, w, w * 0.32); g.restore(); } }
       c.save(); c.globalAlpha = 1; c.imageSmoothingQuality = 'low'; c.drawImage(FOGC, 0, y0, W(), Hh() - y0); c.restore(); } }   /* 柔邊霧放大用低品質插值就夠（高品質在手機很貴） */
   /* 掛點：世界畫完（SC.end 前），換成畫面座標來畫；每格更新掛在 UI.step */
   (function hk() { if (!SC.end || !G.UI || !G.UI.step) return setTimeout(hk, 60);

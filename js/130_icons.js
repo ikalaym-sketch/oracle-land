@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 130_icons.js
- * Version : r3.107.0  (2026-11-26)　r3.107.0：觸發特效同時最多 24 組
+ * Version : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * 舊版    : r3.107.0  (2026-11-26)　r3.107.0：觸發特效同時最多 24 組
  * 舊版    : r3.103.0  (2026-11-26)
  * 變更    : r3.103.0 新增。Gemini 第 1～4 批圖示接入（tools/build_x3.py 產生 a/p/x3_ic.webp＋x3_ic.json，91 格，每格 128px）。
  *           ・G.ICO.draw(名, x, y, 寬, 高, 透明度)／drawC(名, 中心x, 中心y, 邊長, 透明度)：圖還沒載好回傳 false，呼叫端照舊用程式畫。
@@ -16,8 +17,9 @@
   let IDX = null, IMG = null, asked = 0;
   function need() { if (IDX && IMG) return true; if (asked) return false; asked = 1;
     fetch('a/p/x3_ic.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error('x3_ic.json ' + r.status); return r.json(); }).then(j => {
-      const im = new Image(); im.decoding = 'async'; im.onload = () => { IDX = j; IMG = im; }; im.onerror = () => { asked = 0; }; im.src = 'a/p/x3_ic.webp?v=' + G.VER; }).catch(() => { asked = 0; });
+      const im = new Image(); im.decoding = 'async'; im.onload = () => { const fin = () => { IDX = j; IMG = im; im.__k = 'x3_ic'; if (G.GLR && G.GLR.warm) G.GLR.warm(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.639.0：解碼完排進 WebGL 預先上傳（原本第一次畫增益圖示才上傳，頓一下） */ im.onerror = () => { asked = 0; }; im.src = 'a/p/x3_ic.webp?v=' + G.VER; }).catch(() => { asked = 0; });
     return false; }
+  (function kick() { if (G.mode === 'play') { setTimeout(need, 1500); return; } setTimeout(kick, 500); })();   /* r3.639.0：進遊戲後先載圖示圖集 */
   const has = n => need() && IDX.n[n] !== undefined;
   function draw(n, x, y, w, h, a, c) { if (!has(n)) return false; c = c || G.ctx; const i = IDX.n[n], C = IDX.cell, sx = (i % IDX.cols) * C, sy = Math.floor(i / IDX.cols) * C, s = Math.min(w, h);
     if (a !== undefined && a < 1) { c.save(); c.globalAlpha *= a; }

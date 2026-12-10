@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/221_warnfx.js
- * 版本    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
+ * 版本    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
  * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
@@ -15,12 +16,13 @@
 (function () {
   'use strict';
   const cv = G.cv, OC = document.createElement('canvas'), OG = OC.getContext('2d');
+  const WB = [1e9, 1e9, -1e9, -1e9], wb = (x, y) => { if (x < WB[0]) WB[0] = x; if (y < WB[1]) WB[1] = y; if (x > WB[2]) WB[2] = x; if (y > WB[3]) WB[3] = y; }, WCC = [document.createElement('canvas'), document.createElement('canvas')]; let wcI = 0;   /* r3.639.0：預警範圍（世界座標） */
   const GRP = new Map();   /* key＝顏色|層 → { p: Path2D, a } */
   const WF = G.WARNFX = {
-    begin() { GRP.clear(); },
+    begin() { GRP.clear(); WB[0] = WB[1] = 1e9; WB[2] = WB[3] = -1e9; },
     grp(col, layer, a) { const k = col + '|' + layer; let g = GRP.get(k); if (!g) { g = { col, layer, p: new Path2D(), a: 0 }; GRP.set(k, g); } g.a = Math.max(g.a, a); return g.p; },
-    ell(col, layer, a, x, y, rx, ry) { if (rx <= 0.5) return; const p = WF.grp(col, layer, a); p.moveTo(x + rx, y); p.ellipse(x, y, rx, ry, 0, 0, 6.283); p.closePath(); },
-    lane(col, layer, a, x0, y0, x1, y1, hw) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * hw, ny = dx / L * hw, p = WF.grp(col, layer, a);
+    ell(col, layer, a, x, y, rx, ry) { if (rx <= 0.5) return; const p = WF.grp(col, layer, a); wb(x - rx, y - ry); wb(x + rx, y + ry); p.moveTo(x + rx, y); p.ellipse(x, y, rx, ry, 0, 0, 6.283); p.closePath(); },
+    lane(col, layer, a, x0, y0, x1, y1, hw) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * hw, ny = dx / L * hw, p = WF.grp(col, layer, a); wb(x0 - nx, y0 - ny); wb(x0 + nx, y0 + ny); wb(x1 - nx, y1 - ny); wb(x1 + nx, y1 + ny);
       p.moveTo(x0 - nx, y0 - ny); p.lineTo(x1 - nx, y1 - ny); p.lineTo(x1 + nx, y1 + ny); p.lineTo(x0 + nx, y0 + ny); p.closePath(); },
     /* 進度：0→1 的緩動（前段快、後段慢，接近命中時看得出「快滿了」） */
     prog: q => 1 - Math.pow(1 - Math.max(0, Math.min(1, q)), 1.6),
@@ -32,7 +34,15 @@
       if (OC.width !== W || OC.height !== H) { OC.width = W; OC.height = H; } else { OG.setTransform(1, 0, 0, 1, 0, 0); OG.clearRect(0, 0, W, H); }
       const m = ctx.getTransform(); OG.setTransform(m.a * f, m.b * f, m.c * f, m.d * f, m.e * f, m.f * f);
       for (const g of L) { OG.fillStyle = `rgba(${g.col},${g.a.toFixed(3)})`; OG.fill(g.p, 'nonzero'); }
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(OC, 0, 0, cv.width, cv.height); ctx.restore(); GRP.clear(); },
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      /* r3.639.0：只裁有畫的範圍交給 WebGL（原本整張 422×195 有預警就每格上傳） */
+      const T = OG.getTransform(), cx = [WB[0], WB[2], WB[0], WB[2]], cy = [WB[1], WB[1], WB[3], WB[3]]; let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+      for (let i = 0; i < 4; i++) { const X = T.a * cx[i] + T.c * cy[i] + T.e, Y = T.b * cx[i] + T.d * cy[i] + T.f; X0 = Math.min(X0, X); Y0 = Math.min(Y0, Y); X1 = Math.max(X1, X); Y1 = Math.max(Y1, Y); }
+      const x0 = Math.max(0, Math.floor(X0) - 2), y0 = Math.max(0, Math.floor(Y0) - 2), x1 = Math.min(W, Math.ceil(X1) + 2), y1 = Math.min(H, Math.ceil(Y1) + 2), kx = cv.width / W, ky = cv.height / H;
+      if (isFinite(X0) && x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) < W * H * 0.6) { const w = x1 - x0, h = y1 - y0, c = WCC[wcI = 1 - wcI], cw = Math.min(W, Math.ceil(w / 32) * 32), ch = Math.min(H, Math.ceil(h / 32) * 32);
+        if (c.width < cw || c.height < ch || c.width > cw * 2 || c.height > ch * 2) { c.width = cw; c.height = ch; } const g = c.getContext('2d'); g.clearRect(0, 0, w + 1, h + 1); g.drawImage(OC, x0, y0, w, h, 0, 0, w, h); ctx.drawImage(c, 0, 0, w, h, x0 * kx, y0 * ky, w * kx, h * ky); }
+      else if (x1 > x0 && y1 > y0) ctx.drawImage(OC, 0, 0, cv.width, cv.height);
+      ctx.restore(); GRP.clear(); WB[0] = WB[1] = 1e9; WB[2] = WB[3] = -1e9; },
     /* r3.365.0：頭目地面標記共用畫法（取代平塗＋硬描邊）
      *  soft：柔邊橢圓（中心→邊緣漸淡）；ring：柔光外框（寬淡＋細亮兩道）；mark：場地標記（平常只有底部微光，on 時亮圈＋文字）；
      *  fan：扇形預警（淡底＋由內往外填滿＋最後 12 格脈動，呼叫端先 translate／scale 到扇心） */
@@ -104,15 +114,29 @@
   const PC = document.createElement('canvas'), PG = PC.getContext('2d'), FWD = ['beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'quadraticCurveTo', 'bezierCurveTo', 'fill', 'stroke', 'fillRect', 'strokeRect'];   /* 文字不轉（小畫布解析度低會糊），照舊畫在 2D 層 */
   const ST = ['globalAlpha', 'globalCompositeOperation', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'font', 'textAlign', 'textBaseline', 'filter'];
   let pf = 1, pDirty = false, capN = 0;
+  /* r3.639.0：記錄畫到的範圍（小畫布座標），交給 WebGL 時只裁那一塊上傳（原本整張 506×234 每格上傳 2～3 次） */
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9, bFull = false; const bRst = () => { bx0 = by0 = 1e9; bx1 = by1 = -1e9; bFull = false; };
+  const PTS = { moveTo: [0], lineTo: [0], quadraticCurveTo: [0, 2], bezierCurveTo: [0, 2, 4], arcTo: [0, 2] }, RAD = { arc: 2, ellipse: 2, arcTo: 4 };
+  function bAdd(k, a) { const m = PG.getTransform(), sc = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)), lw = (PG.lineWidth || 1) * sc + 3, pt = (x, y, r) => { if (!isFinite(x) || !isFinite(y)) { bFull = true; return; } const X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f, e = r * sc + lw; if (X - e < bx0) bx0 = X - e; if (Y - e < by0) by0 = Y - e; if (X + e > bx1) bx1 = X + e; if (Y + e > by1) by1 = Y + e; };
+    if (k === 'rect' || k === 'fillRect' || k === 'strokeRect' || k === 'roundRect') { const [x, y, w, h] = a; pt(x, y, 0); pt(x + w, y, 0); pt(x, y + h, 0); pt(x + w, y + h, 0); return; }
+    if (k === 'arc') { pt(a[0], a[1], a[2]); return; } if (k === 'ellipse') { pt(a[0], a[1], Math.max(a[2], a[3])); return; }
+    const P = PTS[k]; if (P) { for (const i of P) pt(a[i], a[i + 1], k === 'arcTo' ? a[4] || 0 : 0); return; }
+    if ((k === 'fill' || k === 'stroke') && a.length && typeof a[0] === 'object') bFull = true; }
+  const CC = [document.createElement('canvas'), document.createElement('canvas')]; let ccI = 0;
   function pSync(ctx) { const m = ctx.getTransform(); PG.setTransform(m.a * pf, m.b * pf, m.c * pf, m.d * pf, m.e * pf, m.f * pf); for (const k of ST) { const v = ctx[k]; if (PG[k] !== v) PG[k] = v; } const d = ctx.getLineDash(); if (d.length || PG.getLineDash().length) { PG.setLineDash(d); PG.lineDashOffset = ctx.lineDashOffset; } }
   function pFlush(ctx, di) { if (!pDirty) return; pDirty = false; const sv = { a: ctx.globalAlpha, o: ctx.globalCompositeOperation, f: ctx.filter, m: ctx.getTransform() };
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; di.call(ctx, PC, 0, 0, cv.width, cv.height);
-    ctx.setTransform(sv.m); ctx.globalAlpha = sv.a; ctx.globalCompositeOperation = sv.o; ctx.filter = sv.f; PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, PC.width, PC.height); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+    const W = PC.width, H = PC.height, x0 = Math.max(0, Math.floor(bx0)), y0 = Math.max(0, Math.floor(by0)), x1 = Math.min(W, Math.ceil(bx1)), y1 = Math.min(H, Math.ceil(by1)), kx = cv.width / W, ky = cv.height / H;
+    if (!bFull && x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) < W * H * 0.6) { const w = x1 - x0, h = y1 - y0, c = CC[ccI = 1 - ccI], cw = Math.min(W, Math.ceil(w / 32) * 32), ch = Math.min(H, Math.ceil(h / 32) * 32);
+      if (c.width < cw || c.height < ch || c.width > cw * 2 || c.height > ch * 2) { c.width = cw; c.height = ch; } const g = c.getContext('2d'); g.clearRect(0, 0, w + 1, h + 1); g.drawImage(PC, x0, y0, w, h, 0, 0, w, h);
+      di.call(ctx, c, 0, 0, w, h, x0 * kx, y0 * ky, w * kx, h * ky); }
+    else if (x1 > x0 && y1 > y0 || bFull) di.call(ctx, PC, 0, 0, cv.width, cv.height);
+    ctx.setTransform(sv.m); ctx.globalAlpha = sv.a; ctx.globalCompositeOperation = sv.o; ctx.filter = sv.f; PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, PC.width, PC.height); bRst(); }
   WF.cap = function (fn) { const ctx = G.ctx; if (capN || !WF.on()) return fn();
     pf = Math.min(0.6, Math.sqrt(700000 / (cv.width * cv.height))); const W = Math.max(1, Math.round(cv.width * pf)), H = Math.max(1, Math.round(cv.height * pf));
-    if (PC.width !== W || PC.height !== H) { PC.width = W; PC.height = H; } else { PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, W, H); }
+    if (PC.width !== W || PC.height !== H) { PC.width = W; PC.height = H; } else { PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, W, H); } bRst();
     const own = {}, di = ctx.drawImage; for (const k of FWD) { own[k] = Object.prototype.hasOwnProperty.call(ctx, k) ? ctx[k] : undefined; const pk = PG[k]; if (typeof pk !== 'function') continue;
-      ctx[k] = function () { pSync(ctx); if (/^(fill|stroke)/.test(k)) pDirty = true; return pk.apply(PG, arguments); }; }
+      ctx[k] = function () { pSync(ctx); if (/^(fill|stroke)/.test(k)) pDirty = true; bAdd(k, arguments); return pk.apply(PG, arguments); }; }
     const ownDI = Object.prototype.hasOwnProperty.call(ctx, 'drawImage') ? ctx.drawImage : undefined; ctx.drawImage = function () { pFlush(ctx, di); return di.apply(ctx, arguments); };
     capN = 1; try { return fn(); } finally { capN = 0; for (const k of FWD) { if (own[k] === undefined) delete ctx[k]; else ctx[k] = own[k]; } if (ownDI === undefined) delete ctx.drawImage; else ctx.drawImage = ownDI; pFlush(ctx, di); } };
   /* r3.360.0：妖怪招式殘留清理——頭目戰結束、換地圖時清掉；平常場上沒有敵人超過 2 秒也清（原本頭目被移走後，地面區／投射物沒人收） */
