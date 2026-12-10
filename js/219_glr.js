@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
+ * 版本    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
+ * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.481.0  (2026-12-05)　顯示卡記憶體回收改成先丟 2 秒沒用的、正在用的容許超出到 1.5 倍（夥伴 2 隻時貼圖反覆重傳的大卡頓）
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
- * 舊版    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -210,7 +210,10 @@
   /* r3.352.0：場景外的大量貼圖（水墨連擊字）也可借用下層：畫在場景圖之上、2D 上層之下 */
   /* r3.353.0：預先上傳貼圖（走近出口時預載的下一張地圖）；換場中或場上沒敵人時每格傳 1 張，其他時候每 15 格 1 張 */
   const WQ = []; GLR.warm = im => { if (im && GLR.ok && !TX.has(im) && WQ.indexOf(im) < 0) WQ.push(im); };
-  function warmStep() { if (!WQ.length || !GLR.ok) return; if (!(G.SC.trans || !G.E.length || !(frameNo % 15))) return; const im = WQ.shift(); if ((im instanceof HTMLImageElement || im.__hs) && im.complete && im.naturalWidth && im.naturalWidth <= MAXT && im.naturalHeight <= MAXT) tex(im); }
+  let still = 0;
+  /* r3.644.0：預先上傳只挑「看不出來」的時候：換場中、對話中、選單開著、或主角停住 0.5 秒以上（原本場上沒敵人就每格傳——在神社往出口走時，下一張地圖的底圖、路人圖一張 30～65ms，邊走邊卡） */
+  function warmStep() { const H = G.H, IN = G.IN; still = (IN && (IN.mx || IN.my)) || (H && H.act) ? 0 : still + 1; if (!WQ.length || !GLR.ok) return;
+    if (!(G.SC.trans || (G.DLG && G.DLG.active && G.DLG.active()) || (G.MENU && G.MENU.open) || still > 30)) return; const im = WQ.shift(); if ((im instanceof HTMLImageElement || im.__hs) && im.complete && im.naturalWidth && im.naturalWidth <= MAXT && im.naturalHeight <= MAXT) tex(im); }
   /* r3.355.0：受擊邊緣光——rim(圖片集合, [r,g,b] 0～1, 強度, 畫法)：只對該集合的圖套用 */
   const RIM = { on: false, set: null, c: [1, 1, 1], w: 0 };
   GLR.rim = function (set, c, w, fn) { if (!GLR.pass || !set) return fn(); const o = RIM.on, os = RIM.set, oc = RIM.c, ow = RIM.w; RIM.on = true; RIM.set = set; RIM.c = c; RIM.w = w; try { return fn(); } finally { RIM.on = o; RIM.set = os; RIM.c = oc; RIM.w = ow; } };

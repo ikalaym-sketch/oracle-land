@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.630  (2026-12-10)　勾玉單顆分解：玉匣詳情「鎖定」旁加「分解」（按兩次確認）
+ * Version : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
+ * 舊版    : r3.630  (2026-12-10)　勾玉單顆分解：玉匣詳情「鎖定」旁加「分解」（按兩次確認）
  * 舊版    : r3.608  (2026-12-09)　砂狐新增刻印（隨機／指定屬性印）、精煉花費調高
  * 舊版    : r3.608.0  (2026-12-09)　砂狐新增「刻印」（隨機：玉屑30＋錢2000；指定：妖玉5＋錢5000）；精煉花費調高
  * 舊版    : r3.606.0  (2026-12-09)　勾玉：屬性玉併入派系（屬性印）、數值保底、新鑲嵌頁；裝備技移到武器
  * 舊版    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -684,6 +684,9 @@
   function mtTargets() { const d = rd(); return R.SLOT.map(sl => ({ k: 'eq', sl, it: d.eq[sl] })).filter(o => o.it).concat(pIds().map(id => ({ k: 'pt', id }))); }
   function mtSocks(tg) { if (tg.k === 'eq') { const it = tg.it, n = (it.sock || []).length, hol = F.holes(it), L = []; for (let i = 0; i < Math.max(n, hol); i++) L.push(i < n ? { st: 'open', g: it.sock[i] } : { st: 'drill' }); if (Math.max(n, hol) < 6) L.push({ st: 'awl' }); return L; }
     const P = pGems(tg.id), ns = pSlots(tg.id); return [0, 1, 2, 3].map(i => i < ns ? { st: 'open', g: P[i] } : { st: 'plv', lv: i === 2 ? 30 : 60 }); }
+  /* r3.644.0：和紙介面會把顏色自動深淺反轉；鑲嵌頁的卡片底色改直接給和紙色（原本淺色底被反成灰黑，看起來像不能用、選到的反而最暗） */
+  const rawFill = c => { const V = G.UIV2; if (V && V.on) { V.raw++; try { ctx.fillStyle = c; } finally { V.raw--; } } else ctx.fillStyle = c; }, rawStroke = c => { const V = G.UIV2; if (V && V.on) { V.raw++; try { ctx.strokeStyle = c; } finally { V.raw--; } } else ctx.strokeStyle = c; };
+  const PAPER = { card: 'rgba(255,251,242,.92)', sel: 'rgba(253,231,214,1)', off: 'rgba(120,98,70,.10)', line: 'rgba(160,130,90,.55)', red: '#b3402a' };
   function mountTab(x, y, w, h) { const s = S(), m = data(), f = fs(), TG = mtTargets(); if (!TG.length) { U.box(x, y, w, h); T('還沒有裝備', x + w / 2, y + h / 2, 13, C.dim, 'center'); return; }
     if (!(s.mt < TG.length)) s.mt = 0; const tg = TG[s.mt], SK = mtSocks(tg); if (!(s.ms < SK.length) || SK[s.ms].st !== 'open') { const j = SK.findIndex(q => q.st === 'open'); s.ms = Math.max(0, j); }
     const cur = SK[s.ms] && SK[s.ms].st === 'open' ? SK[s.ms].g : null, hero = tg.k === 'eq', pg = s.mpg && m.inv.includes(s.mpg) ? s.mpg : (s.mpg = null);
@@ -706,7 +709,7 @@
     /* ① 裝備 */
     U.box(x, ty, lw, th); T('① 裝備', x + 12, ty + 16, 12, GOLD, 'left', G.FONT_S, 900); const eh = Math.round(46 * f), ey0 = ty + 30, eoff = SA('mtE', x, ey0, lw, th - 34, TG.length * (eh + 5) + 18); U.clip(x, ey0, lw - 8, th - 34);
     let lastK = ''; let yy = ey0 + eoff; TG.forEach((o, q) => { if (o.k !== lastK && o.k === 'pt') { T('夥伴（不算主角共鳴）', x + 12, yy + 8, 9, C.dim); yy += 16; } lastK = o.k; const sel = q === s.mt;
-      ctx.fillStyle = sel ? 'rgba(179,64,42,.16)' : 'rgba(255,255,255,.05)'; G.rr(x + 6, yy, lw - 20, eh, 7); ctx.fill(); if (sel) { ctx.fillStyle = '#b3402a'; ctx.fillRect(x + 6, yy + 4, 3, eh - 8); }
+      rawFill(sel ? PAPER.sel : PAPER.card); G.rr(x + 6, yy, lw - 20, eh, 7); ctx.fill(); if (sel) { rawStroke(PAPER.red); ctx.lineWidth = 1.6; G.rr(x + 6.5, yy + .5, lw - 21, eh - 1, 7); ctx.stroke(); rawFill(PAPER.red); ctx.fillRect(x + 6, yy + 4, 3, eh - 8); }
       if (o.k === 'eq') { U.tile(x + 12, yy + 4, eh - 8, o.it, false); TF(R.name(o.it), x + 12 + eh, yy + eh * 0.34, lw - eh - 30, 11, R.QUAL[o.it.q].c, 'left', 800); }
       else { ctx.fillStyle = '#3a2a1b'; G.rr(x + 12, yy + 4, eh - 8, eh - 8, 6); ctx.fill(); T(PY.DEF[o.id].name.slice(0, 1), x + 12 + (eh - 8) / 2, yy + eh / 2, 14, '#f0dcb2', 'center', G.FONT_S, 900); TF(PY.DEF[o.id].name, x + 12 + eh, yy + eh * 0.34, lw - eh - 30, 11, C.ink, 'left', 800); }
       mtSocks(o).forEach((q2, j) => { const dx = x + 12 + eh + j * 11 * f + 4, dy = yy + eh * 0.72, rr = 4 * f; ctx.beginPath(); ctx.arc(dx, dy, rr, 0, 6.283); if (q2.st === 'open' && q2.g) { ctx.fillStyle = q2.g.el ? ELC2[q2.g.el] : '#fff'; ctx.fill(); const fk = facG(q2.g); ctx.strokeStyle = fk ? GRP[fk].c : '#9b8869'; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.setLineDash(q2.st === 'open' ? [] : [2, 2]); ctx.strokeStyle = 'rgba(155,136,105,' + (q2.st === 'open' ? 0.9 : 0.5) + ')'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); } });
@@ -716,7 +719,7 @@
     T('穿玉錐 ' + (m.it.awl || 0), mx + mw - 12, ty + 16, 10, C.sub, 'right');
     const rows = th > 330 * f ? 2 : 1, cols = Math.max(3, Math.ceil(SK.length / rows)), gap = 8, cwS = (mw - 24 - gap * (cols - 1)) / cols, chS = Math.min(cwS * 1.25, (th - 80) / rows - gap), sy0 = ty + 30, soff = SA('mtS', mx, sy0, mw, th - 76, Math.ceil(SK.length / cols) * (chS + gap)); U.clip(mx, sy0, mw - 8, th - 76);
     SK.forEach((q2, i) => { const cx = mx + 12 + (i % cols) * (cwS + gap), cy = sy0 + Math.floor(i / cols) * (chS + gap) + soff, sel = i === s.ms && q2.st === 'open';
-      ctx.fillStyle = q2.st === 'open' ? (sel ? 'rgba(255,246,230,.95)' : 'rgba(255,250,240,.6)') : 'rgba(0,0,0,.06)'; G.rr(cx, cy, cwS, chS, 9); ctx.fill(); ctx.strokeStyle = sel ? '#b3402a' : 'rgba(160,130,90,.6)'; ctx.lineWidth = sel ? 2.4 : 1.2; if (q2.st !== 'open') ctx.setLineDash([4, 3]); G.rr(cx + .5, cy + .5, cwS - 1, chS - 1, 9); ctx.stroke(); ctx.setLineDash([]);
+      rawFill(q2.st === 'open' ? (sel ? PAPER.sel : PAPER.card) : PAPER.off); G.rr(cx, cy, cwS, chS, 9); ctx.fill(); rawStroke(sel ? PAPER.red : PAPER.line); ctx.lineWidth = sel ? 2.4 : 1.2; if (q2.st !== 'open') ctx.setLineDash([4, 3]); G.rr(cx + .5, cy + .5, cwS - 1, chS - 1, 9); ctx.stroke(); ctx.setLineDash([]);
       const g = q2.g, ic = Math.min(chS * 0.46, cwS * 0.5);
       if (q2.st === 'open' && g) { if (!(G.ICO && G.ICO.drawC(G.ICO.gem(g.k), cx + cwS / 2, cy + chS * 0.38, ic))) mag(cx + cwS / 2, cy + chS * 0.38, ic * 0.4, K[g.k][2], K[g.k][0] === 'h');
         const fk = facG(g); if (fk) { ctx.fillStyle = GRP[fk].c; G.rr(cx + 6, cy + 6, 34 * f, 15 * f, 7); ctx.fill(); T(GRP[fk].n, cx + 6 + 17 * f, cy + 6 + 7.5 * f, 9, '#fff', 'center', G.FONT_S, 900); }
@@ -726,17 +729,23 @@
       else { G.ICO && G.ICO.drawC('item_awl_gem', cx + cwS / 2, cy + chS * 0.4, ic * 0.7); T(q2.st === 'drill' ? '開孔' : q2.st === 'awl' ? (m.it.awl > 0 ? '用穿玉錐多開一孔' : '穿玉錐可多開一孔') : '夥伴 Lv' + q2.lv + ' 開放', cx + cwS / 2, cy + chS * 0.78, 9, C.dim, 'center'); }
       U.hit(cx, Math.max(cy, sy0), cwS, chS, () => { if (q2.st === 'open') { s.ms = i; s.mpg = null; } else if (q2.st === 'drill') F.drill(tg.it); else if (q2.st === 'awl' && m.it.awl > 0) useAwl(tg.it); }); });
     ctx.restore();
-    const iy = ty + th - 40; ctx.fillStyle = 'rgba(255,255,255,.35)'; G.rr(mx + 10, iy, mw - 20, 30, 6); ctx.fill();
+    const iy = ty + th - 40; rawFill(PAPER.card); G.rr(mx + 10, iy, mw - 20, 30, 6); ctx.fill();
     TF(pg ? '換上 ' + gName(pg) + '：' + gMain(pg) + ((pg.a || []).length ? '・' + pg.a.map(a => SN[a[0]] + ' +' + fmt(affV(pg, a)) + unit(a[0])).join('・') : '') + (cur ? '（替換要 ' + unCost(cur) + ' 錢）' : '') : cur ? '這個孔：' + gName(cur) + '　' + gMain(cur) + ((cur.a || []).length ? '・' + cur.a.map(a => SN[a[0]] + ' +' + fmt(affV(cur, a)) + unit(a[0])).join('・') : '') : '這個孔是空的，從右邊挑一顆', mx + 18, iy + 15, mw - 36, 10, C.ink);
     /* ③ 勾玉 */
     U.box(px, ty, pw, th); T('③ 勾玉', px + 12, ty + 16, 12, GOLD, 'left', G.FONT_S, 900); T('玉匣 ' + m.inv.length + '／' + CAP, px + pw - 12, ty + 16, 10, C.sub, 'right');
-    const fy = ty + 28, chw = (pw - 30) / 13; ['all'].concat(FAC).forEach((k, j) => { const bx = px + 10 + j * chw, on = (s.mf || 'all') === k; ctx.fillStyle = on ? '#5a3b1c' : 'rgba(255,255,255,.4)'; G.rr(bx, fy, chw - 4, 22, 11); ctx.fill(); T(k === 'all' ? '全' : FGL[k], bx + (chw - 4) / 2, fy + 11, 10, on ? '#fff' : (k === 'all' ? C.ink : GRP[k].c), 'center', G.FONT_S, 900); U.hit(bx, fy, chw - 4, 22, () => { s.mf = k; M.scroll.mtG = 0; }); });
-    const fy2 = fy, chw2 = chw; ['all'].concat(ELS, ['none']).forEach((k, j) => { const bx = px + 16 + (j + 6) * chw, on = (s.me || 'all') === k; ctx.fillStyle = on ? '#5a3b1c' : 'rgba(255,255,255,.4)'; G.rr(bx, fy2, chw2 - 4, 22, 11); ctx.fill(); if (ELS.includes(k)) { if (!elIco(k, bx + (chw2 - 4) / 2, fy2 + 11, Math.min(18, chw2 - 6))) T(K[k][1], bx + (chw2 - 4) / 2, fy2 + 11, 10, C.ink, 'center'); } else T(k === 'all' ? '全' : '無', bx + (chw2 - 4) / 2, fy2 + 11, 10, on ? '#fff' : C.ink, 'center', G.FONT_S, 900); U.hit(bx, fy2, chw2 - 4, 22, () => { s.me = k; M.scroll.mtG = 0; }); });
+    /* r3.644.0：派系／屬性篩選改成兩個下拉選單（原本 13 顆小圓鈕擠一排） */
+    const fy = ty + 28, fy2 = fy, ddw = (pw - 26) / 2, ok0 = g => hero || PALLOW.includes(g.k);
+    const fOpt = ['all'].concat(FAC).map(k => ({ k, n: k === 'all' ? '全部派系' : GRP[k].n, c: m.inv.filter(g => ok0(g) && (k === 'all' || facG(g) === k)).length }));
+    const eOpt = ['all'].concat(ELS, ['none']).map(k => ({ k, n: k === 'all' ? '全部屬性' : k === 'none' ? '無屬性' : K[k][1], c: m.inv.filter(g => ok0(g) && (k === 'all' || (k === 'none' ? !g.el : g.el === k))).length }));
+    const ddBtn = (bx, key, opts, cur0) => { const o = opts.find(q => q.k === cur0) || opts[0], op = s.mdd === key; rawFill(op ? PAPER.sel : PAPER.card); G.rr(bx, fy, ddw, 24, 7); ctx.fill(); rawStroke(op ? PAPER.red : PAPER.line); ctx.lineWidth = 1.2; G.rr(bx + .5, fy + .5, ddw - 1, 23, 7); ctx.stroke();
+      let tx = bx + 8; if (ELS.includes(o.k) && elIco(o.k, bx + 16, fy + 12, 18)) tx = bx + 28; else if (FAC.includes(o.k)) { ctx.fillStyle = GRP[o.k].c; ctx.beginPath(); ctx.arc(bx + 16, fy + 12, 8, 0, 6.283); ctx.fill(); T(FGL[o.k], bx + 16, fy + 13, 9, '#fff', 'center', G.FONT_S, 900); tx = bx + 28; }
+      TF(o.n, tx, fy + 12, ddw - (tx - bx) - 22, 10, C.ink, 'left', 800); T('▼', bx + ddw - 10, fy + 12, 9, C.sub, 'center'); U.hit(bx, fy, ddw, 24, () => { s.mdd = op ? null : key; }); };
+    ddBtn(px + 10, 'f', fOpt, s.mf || 'all'); ddBtn(px + 16 + ddw, 'e', eOpt, s.me || 'all');
     const mf = s.mf || 'all', me = s.me || 'all', L = sorted(m.inv.filter(g => (hero || PALLOW.includes(g.k)) && (mf === 'all' || facG(g) === mf) && (me === 'all' || (me === 'none' ? !g.el : g.el === me))), 0);
-    const ly0 = fy2 + 28, lh = th - (ly0 - ty) - 48, rh = Math.round(44 * f), loff = SA('mtG', px, ly0, pw, lh, L.length * (rh + 4)); U.clip(px, ly0, pw - 8, lh);
+    const ly0 = fy2 + 30, lh = th - (ly0 - ty) - 48, rh = Math.round(44 * f), loff = SA('mtG', px, ly0, pw, lh, L.length * (rh + 4)); U.clip(px, ly0, pw - 8, lh);
     if (!L.length) T(m.inv.length ? '沒有符合的勾玉' : '玉匣是空的', px + pw / 2, ly0 + 30, 11, C.dim, 'center');
     L.forEach((g, j) => { const yy2 = ly0 + j * (rh + 4) + loff; if (yy2 > ly0 + lh || yy2 + rh < ly0) return; const on = g === pg;
-      ctx.fillStyle = on ? 'rgba(179,64,42,.14)' : 'rgba(255,255,255,.45)'; G.rr(px + 8, yy2, pw - 24, rh, 7); ctx.fill(); if (on) { ctx.strokeStyle = '#b3402a'; ctx.lineWidth = 1.6; G.rr(px + 8.5, yy2 + .5, pw - 25, rh - 1, 7); ctx.stroke(); }
+      rawFill(on ? PAPER.sel : PAPER.card); G.rr(px + 8, yy2, pw - 24, rh, 7); ctx.fill(); if (on) { rawStroke(PAPER.red); ctx.lineWidth = 1.6; G.rr(px + 8.5, yy2 + .5, pw - 25, rh - 1, 7); ctx.stroke(); }
       if (!(G.ICO && G.ICO.drawC(G.ICO.gem(g.k), px + 10 + rh / 2, yy2 + rh / 2, rh - 6))) mag(px + 10 + rh / 2, yy2 + rh / 2, rh * 0.3, K[g.k][2], K[g.k][0] === 'h');
       TF(gName(g), px + 14 + rh, yy2 + rh * 0.3, pw - rh - 90, 10, R.QUAL[g.q].c, 'left', 800); TF(TN[g.t] + '階・' + gMain(g).split('・')[0], px + 14 + rh, yy2 + rh * 0.7, pw - rh - 90, 9, C.sub);
       if (g.el) elIco(g.el, px + pw - 30, yy2 + rh * 0.3, 18 * f);
@@ -749,7 +758,15 @@
     if (s.rp && GRP[s.rp]) { const k = s.rp, gp = GRP[k], n = gc[k] || 0, n2 = n + (dl[k] || 0), cw2 = Math.min(480, w * 0.58), chh = 128 * f, cx2 = Math.min(x + w - cw2 - 8, x + 40 + keys.indexOf(k) * cw), cy3 = y + RH + 4;
       U.box(cx2, cy3, cw2, chh); T(gp.n + (gp.el ? '屬性' : '派系') + '共鳴　身上 ' + n + ' 顆', cx2 + 12, cy3 + 16, 12, GOLD, 'left', G.FONT_S, 900);
       gp.fx.forEach((o, i) => { const v = (i + 1) * 2, yy3 = cy3 + 38 * f + i * 26 * f, got = n >= v, nx = !got && n2 >= v; T(v + ' 顆', cx2 + 14, yy3, 10, got ? GOLD : nx ? '#3f7d3a' : C.dim, 'left', G.FONT_S, 900); TF(fxTxt(o, 1, gp.n) + (nx ? '（鑲入後生效）' : ''), cx2 + 56, yy3, cw2 - 66, 10, got ? C.ink : nx ? '#3f7d3a' : C.dim); });
-      U.hit(cx2, cy3, cw2, chh, () => { s.rp = null; }); } }
+      U.hit(cx2, cy3, cw2, chh, () => { s.rp = null; }); }
+    /* 下拉選單展開（畫在最上層；點外面收起） */
+    if (s.mdd === 'f' || s.mdd === 'e') { const isF = s.mdd === 'f', opts = isF ? fOpt : eOpt, bx = isF ? px + 10 : px + 16 + ddw, avail = G.LH - 8 - (fy + 26), oh = Math.max(22, Math.min(28 * f, (Math.max(avail, G.LH * 0.6) - 8) / opts.length)), lh2 = opts.length * oh + 8, ly = Math.max(8, Math.min(fy + 26, G.LH - 8 - lh2));   /* 放不下就縮列高、往上移，整個清單都在畫面內 */
+      U.hit(x, y, w, h, () => { s.mdd = null; });
+      rawFill('rgba(60,40,20,.22)'); G.rr(bx + 2, ly + 3, ddw, lh2, 8); ctx.fill(); rawFill('rgba(255,251,242,1)'); G.rr(bx, ly, ddw, lh2, 8); ctx.fill(); rawStroke(PAPER.line); ctx.lineWidth = 1.2; G.rr(bx + .5, ly + .5, ddw - 1, lh2 - 1, 8); ctx.stroke();
+      opts.forEach((o, i) => { const oy = ly + 4 + i * oh, on = (isF ? (s.mf || 'all') : (s.me || 'all')) === o.k; if (on) { rawFill(PAPER.sel); G.rr(bx + 4, oy, ddw - 8, oh - 2, 6); ctx.fill(); }
+        let tx = bx + 12; if (ELS.includes(o.k) && elIco(o.k, bx + 22, oy + oh / 2, 20)) tx = bx + 36; else if (FAC.includes(o.k)) { ctx.fillStyle = GRP[o.k].c; ctx.beginPath(); ctx.arc(bx + 22, oy + oh / 2, 9, 0, 6.283); ctx.fill(); T(FGL[o.k], bx + 22, oy + oh / 2 + 1, 10, '#fff', 'center', G.FONT_S, 900); tx = bx + 36; }
+        T(o.n, tx, oy + oh / 2, 11, o.c ? C.ink : C.dim, 'left', G.FONT_S, 800); T(o.c + ' 顆', bx + ddw - 12, oy + oh / 2, 10, o.c ? C.sub : C.dim, 'right');
+        U.hit(bx, oy, ddw, oh, () => { if (isF) s.mf = o.k; else s.me = o.k; s.mdd = null; M.scroll.mtG = 0; }); }); } }
   const TABS = ['鑲嵌', '玉匣', '共鳴', '玉銘'], PAGES = [mountTab, boxTab, resoTab, insTab];   /* r3.606.0：新鑲嵌頁放第一；夥伴也在鑲嵌頁裡選 */   /* r3.286.0：精煉、製作、分解搬到砂狐（珍品屋）；選單只留鑲嵌與查看 */
   M.PAGE['勾玉'] = function (x, y, w, h) { data(); const s = S(); s.ro = 0; if (!data().on) return lockedPage(x, y, w, h);
     if (!G.UIV2) { const n = TABS.length, cw = Math.min(86, (w - 140 - 6 * (n - 1)) / n); TABS.forEach((t, i) => U.button(x + i * (cw + 6), y, cw, 28, t, () => { s.tab = i; }, i === s.tab ? 'main' : '')); }   /* r3.275.0：分頁改頂列下拉（M.OPTS） */
