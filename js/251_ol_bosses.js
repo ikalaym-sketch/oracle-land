@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.660.0  (2026-12-11)　宙斯魄力改造：雷槍粗雷光＋分叉＋落地雷爆、出手前手上聚雷；天雷改從上空劈下（畫面變暗＋閃白＋焦痕電紋）；雷踏地面放射電紋、擊飛加大、主角帶電；召雷三道巨雷、暴雨遠處雷閃；天譴加暗場；金鷹雷光尾跡；半血常駐電弧；王座待機不再忽大忽小並放慢淡入；共用神級特效 G.OLB.GX
+ * 版本    : r3.661.0  (2026-12-11)　宙斯特效改用現有素材：落雷 TD2＋P1_1/P1_2 補劈、雷爆 P1_8、聚雷 P1_5、雷槍 P1_4/P1_7、地面電網 P1_3/P1_9、地裂 IM5 放大（雷踏 4.6 倍）、焦痕 nd_scorch；拿掉自繪線條；保留閃白／變暗；墨底讓亮地面也看得清
+ * 舊版    : r3.660.0  (2026-12-11)　宙斯魄力改造：雷槍粗雷光＋分叉＋落地雷爆、出手前手上聚雷；天雷改從上空劈下（畫面變暗＋閃白＋焦痕電紋）；雷踏地面放射電紋、擊飛加大、主角帶電；召雷三道巨雷、暴雨遠處雷閃；天譴加暗場；金鷹雷光尾跡；半血常駐電弧；王座待機不再忽大忽小並放慢淡入；共用神級特效 G.OLB.GX
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.615  (2026-12-10)　奇美拉蛇尾判定改框整條蛇尾（原本只框蛇頭、揮刀碰不到）
  * 舊版    : r3.614  (2026-12-10)　奇美拉蛇尾修正：掛點名稱錯誤導致蛇尾不畫、打不到；蛇咬補特效
- * 舊版    : r3.612  (2026-12-09)　頭目特效修正第一批：咆哮改音波錐、踏地改地裂碎石、衝擊不再是白圓；熊靈、奇美拉、茨木童子補爪咬拳特效
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -224,39 +224,49 @@
       [['山羊', v.goat], ['蛇尾', v.serp]].forEach(([n, P], i) => { const x = W / 2 - 170 + i * 180, y = 92; c.save(); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x, y, 160, 9); c.fillStyle = P.alive ? (i ? '#7bc96f' : '#e0c46a') : '#555'; c.fillRect(x + 1, y + 1, 158 * Math.max(0, P.hp / P.hpMax), 7); c.restore(); G.txt(n + (P.alive ? '' : '（斷）'), x, y - 4, 10, '#f3ead8', 'left', G.FONT, 700); }); }; })();
 
   if (G.GDB) { G.GDB.L.ol_minotaur = { map: 'O01', at: [846, 630], name: '米諾陶洛斯' }; G.GDB.L.ol_medusa = { map: 'O02', at: [828, 648], name: '美杜莎' }; G.GDB.L.ol_chimera = { map: 'O03', at: [834, 612], name: '奇美拉' }; }
-  /* ---------- r3.660.0：神級特效 GX（宙斯起；北歐之後共用）：鋸齒雷電、天雷、地面電紋、焦痕、手上聚雷、畫面閃白／變暗 ---------- */
-  const GX = { Z: [], S: [], fl: 0, flC: '255,250,230', dim: 0, dimT: 0 };
-  const TH0 = ['#8fb8ff', '#f0f6ff', '#141c3a'];
-  function jag(z) { const n = z.seg, dx = z.x1 - z.x0, dy = z.y1 - z.y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, P = [[z.x0, z.y0]];
-    for (let i = 1; i < n; i++) { const t = i / n, o = (Math.random() * 2 - 1) * z.amp * L * Math.sin(Math.PI * t) * (z.taper ? 1 - t * 0.5 : 1); P.push([z.x0 + dx * t + nx * o, z.y0 + dy * t + ny * o * (z.sy || 1)]); }
-    P.push([z.x1, z.y1]); z.p = P; z.b = [];
-    for (let j = 0; j < z.br; j++) { const i = 1 + Math.floor(Math.random() * (n - 2)), q = P[i], a = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6), l = L * (0.15 + Math.random() * 0.25), B2 = [q];
-      for (let k = 1; k <= 4; k++) B2.push([q[0] + Math.cos(a) * l * k / 4 + (Math.random() - 0.5) * l * 0.25, q[1] + Math.sin(a) * l * k / 4 * (z.sy || 1) + (Math.random() - 0.5) * l * 0.25]); z.b.push(B2); } }
-  GX.zap = (x0, y0, x1, y1, o) => { const z = Object.assign({ x0, y0, x1, y1, t: 0, life: 12, w: 6, col: '255,222,120', core: '255,255,250', br: 2, seg: 12, amp: 0.1, rs: 2, a: 1 }, o || {}); GX.Z.push(z); if (GX.Z.length > 140) GX.Z.shift(); return z; };
+  /* ---------- r3.661.0：神級特效 GX——全部用現有素材（ep_ 零件：TD1/TD2 落雷、P1_1/P1_2 雷枝、P1_3/P1_9 地面電網、P1_4/P1_7 橫雷、P1_5 電球、P1_6 雷雲、P1_8 雷爆；
+   *   IM5 地裂（B.crack）、nd_scorch 焦痕、thunder_spark 粒子）；只有畫面閃白／變暗是整片蓋色。動畫：分段補劈、閃爍、擴散、殘光淡出 ---------- */
+  const GX = { fl: 0, flC: '255,250,230', dim: 0, dimT: 0, CH: [] };
+  const TH0 = ['#8fb8ff', '#f0f6ff', '#141c3a'], GOLD = ['#ffd468', '#fffbe6', '#46381a'];
+  const T5x = () => B.T5 && B.T5(), R2 = (a, b) => a + Math.random() * (b - a);
+  /* 一道雷（沿 x0,y0 → x1,y1）：直式素材（TD/P1_1/P1_2）轉到線的方向；外光＋亮核兩層、微微變粗，3～5 格後翻面補劈一次＝閃爍 */
+  function bolt(t, n, x0, y0, x1, y1, w, P, o) { o = o || {}; const L = Math.hypot(x1 - x0, y1 - y0) || 1, vert = /^(TD|P1_[12])/.test(n), rot = Math.atan2(y1 - y0, x1 - x0) - (vert ? Math.PI / 2 : 0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, fl = Math.random() < 0.5, r = SFw(n);
+    const px = vert ? L * r : L, sy = vert ? 1 : Math.min(1.6, (o.th || w || L * 0.2) / (L / r)), base = Object.assign({ rot, fl, mode: 'lighter', fi: 0.02, fp: 2, life: o.life || 300, sy }, vert ? { sx0: 0.55, sx1: 0.75 } : { grow: 0.08 });
+    t.part(n, cx, cy, px * 1.04, Object.assign({}, base, { mode: 'source-over', col: P[2], a: 0.55 * (o.a || 1), sy: sy * 1.15, fp: 3 }));   /* 墨底：亮地面上也看得清（同 26_boss inkPart） */
+    t.part(n, cx, cy, px, Object.assign({}, base, { col: P[0], a: 0.9 * (o.a || 1) }));
+    t.part(n, cx, cy, px * 0.92, Object.assign({}, base, { col: P[1], a: 0.8 * (o.a || 1), life: base.life * 0.7, sy: sy * 0.7 }));
+    if (!o.one) t.later(3 + (Math.random() * 3 | 0), () => t.part(n, cx + R2(-0.04, 0.04) * L, cy, px * 0.96, Object.assign({}, base, { fl: !fl, col: P[1], a: 0.75 * (o.a || 1), life: base.life * 0.55 }))); }
+  const SFw = n => { const F = G.SLASHFX; return F ? F.imW('ep_' + n) / Math.max(1, F.imH('ep_' + n)) : 0.6; };
   GX.flash = (a, col) => { GX.fl = Math.max(GX.fl, a); GX.flC = col || '255,250,230'; };
   GX.darken = (a, t) => { GX.dim = Math.max(GX.dimT > 0 ? GX.dim : 0, a); GX.dimT = Math.max(GX.dimT, t); };
-  GX.scar = (x, y, r, life) => { if (GX.S.length > 24) GX.S.shift(); const cr = []; for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, L = r * (0.5 + Math.random() * 0.6), P = [[0, 0]]; for (let k = 1; k <= 4; k++) P.push([Math.cos(a) * L * k / 4 + (Math.random() - 0.5) * r * 0.15, (Math.sin(a) * L * k / 4 + (Math.random() - 0.5) * r * 0.15) * 0.5]); cr.push(P); }
-    GX.S.push({ x, y, r, t: 0, life: life || S(1.6), cr }); };
-  /* 地面放射電紋：n 道，沿地面（y 壓扁） */
-  GX.cracks = (x, y, R, n, o) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.4, l = R * (0.7 + Math.random() * 0.4); GX.zap(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.5, Object.assign({ w: R * 0.03, life: 16, br: 1, seg: 8, amp: 0.16, sy: 0.5, taper: 1 }, o || {})); } };
-  /* 天雷：從上空劈下（有元素特效就疊 ELFX 落雷）＋閃白＋焦痕＋電紋 */
-  GX.godBolt = (x, y, s, o) => { o = o || {}; const k = HH() * SC.depth(y) * (s || 1), EL = G.YSK && G.YSK.ELFX;
-    if (EL && EL.KIND && EL.on) EL.KIND.strike(null, {}, o.P || TH0, x, y, k * 0.8, 30, y, 0.9);
-    const top = y - k * 7; for (let i = 0; i < 2; i++) GX.zap(x + (Math.random() - 0.5) * k * 0.6, top, x, y - k * 0.1, { w: k * (i ? 0.03 : 0.065), life: 14, br: 3, seg: 18, amp: 0.07, rs: 2, col: o.col || '200,220,255' });
-    GX.cracks(x, y, k * 1.3, 6, { col: o.col || '200,220,255' }); GX.scar(x, y, k * 0.9); GX.flash(o.fl == null ? 0.35 : o.fl); SC.shake = Math.max(SC.shake || 0, o.sh || 10); };
-  /* 手上聚雷：在 fn() 給的位置一直冒短電弧（fn 回 null＝結束） */
-  GX.charge = (fn, life, r, col) => { const c = { t: 0, life, fn, r, col: col || '255,226,130', ch: 1 }; GX.Z.push(c); return c; };
-  GX.step = () => { for (const z of GX.Z) { z.t++; if (z.ch && z.t % 2 === 0) { const p = z.fn(); if (!p) { z.t = z.life; continue; } const r = z.r * (0.6 + 0.4 * Math.min(1, z.t / 12)); for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, b = a + (Math.random() - 0.5) * 2; GX.zap(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, p[0] + Math.cos(b) * r * 0.2, p[1] + Math.sin(b) * r * 0.2, { w: r * 0.08, life: 4, br: 0, seg: 5, amp: 0.25, col: z.col }); } } }
-    GX.Z = GX.Z.filter(z => z.t < z.life); for (const q of GX.S) q.t++; GX.S = GX.S.filter(q => q.t < q.life); GX.fl *= 0.82; if (GX.fl < 0.02) GX.fl = 0; if (GX.dimT > 0 && --GX.dimT === 0) GX.dim = 0; };
-  const path = P => { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.stroke(); };
-  GX.drawUnder = () => { if (!GX.S.length) return; ctx.save(); for (const q of GX.S) { const a = Math.min(1, (q.life - q.t) / S(0.6)) * 0.75; ctx.translate(q.x, q.y); ctx.globalAlpha = a;
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, q.r); g.addColorStop(0, 'rgba(30,22,16,.55)'); g.addColorStop(0.6, 'rgba(40,30,22,.22)'); g.addColorStop(1, 'rgba(30,24,20,0)'); ctx.fillStyle = g; ctx.scale(1, 0.45); ctx.beginPath(); ctx.arc(0, 0, q.r, 0, 6.283); ctx.fill(); ctx.scale(1, 1 / 0.45);
-      ctx.strokeStyle = 'rgba(40,26,18,.5)'; ctx.lineWidth = Math.max(1, q.r * 0.018); for (const P of q.cr) path(P); if (q.t < S(0.5)) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,200,120,${0.6 * (1 - q.t / S(0.5))})`; ctx.lineWidth = Math.max(1, q.r * 0.03); for (const P of q.cr) path(P); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.translate(-q.x, -q.y); } ctx.restore(); };
-  GX.draw = () => { if (!GX.Z.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = ctx.lineJoin = 'round';
-    for (const z of GX.Z) { if (z.ch) continue; if (!z.p || z.t % z.rs === 0) jag(z); const f = 1 - z.t / z.life, a = z.a * (z.t < 2 ? 1 : f * (0.55 + 0.45 * Math.random()));
-      ctx.strokeStyle = `rgba(${z.col},${0.22 * a})`; ctx.lineWidth = z.w * 2.6; path(z.p); ctx.strokeStyle = `rgba(${z.col},${0.85 * a})`; ctx.lineWidth = z.w; path(z.p); ctx.strokeStyle = `rgba(${z.core},${a})`; ctx.lineWidth = Math.max(1, z.w * 0.35); path(z.p);
-      ctx.strokeStyle = `rgba(${z.col},${0.7 * a})`; ctx.lineWidth = Math.max(1, z.w * 0.45); for (const P of z.b) path(P); } ctx.restore(); };
+  /* 地裂＋電網：IM5 地裂放大（R＝身高倍數），上面鋪 P1_9／P1_3 電網擴散、雷火花往上噴 */
+  GX.cracks = (x, y, R, o) => { o = o || {}; const t = T5x(), k = HH() * SC.depth(y), P = o.P || TH0; if (B.crack) B.crack(x, y, R, { life: o.life || 1600 }); if (!t) return;
+    t.part('P1_9', x, y, k * R * 1.2, { sy: 0.42, life: 420, col: P[0], mode: 'lighter', a: 0.7, grow: 0.45, fi: 0.03, fp: 2, fl: Math.random() < 0.5 });
+    t.later(3, () => t.part('P1_3', x, y - k * 0.05, k * R * 0.9, { sy: 0.5, life: 320, col: P[1], mode: 'lighter', a: 0.6, grow: 0.3, fi: 0.03, fl: Math.random() < 0.5 }));
+    t.later(7, () => t.part('P1_9', x, y, k * R * 1.5, { sy: 0.36, life: 300, col: P[0], mode: 'lighter', a: 0.35, grow: 0.25, fp: 2 }));
+    t.pt('thunder_spark', x, y, k, Math.round(6 + R * 2), { sp: 8, rx: R * 0.6 }); };
+  /* 天雷：雷雲閃一下 → TD2 主雷由上往下拉長劈下 → P1_2／P1_1 補劈兩次 → P1_8 落點雷爆 → 地裂電網、焦痕、閃白、震動（有元素特效就再疊原本的元素落雷） */
+  GX.godBolt = (x, y, s, o) => { o = o || {}; const t = T5x(), k = HH() * SC.depth(y) * (s || 1), P = o.P || TH0;
+    if (!t) { if (o.fb) o.fb(x, y); GX.flash(o.fl == null ? 0.35 : o.fl); SC.shake = Math.max(SC.shake || 0, o.sh || 10); return; }
+    const top = y - k * 6.5; t.part('P1_6', x, top + k * 0.3, k * 2.6, { life: 520, col: '#7a88b8', mode: 'lighter', a: 0.35, grow: 0.12, fi: 0.1 });
+    bolt(t, 'TD2', x + R2(-0.2, 0.2) * k, top, x, y, k, P, { life: 460 });
+    t.later(4, () => bolt(t, 'P1_2', x + R2(-0.5, 0.5) * k, top + k, x + R2(-0.15, 0.15) * k, y, k, P, { life: 320, a: 0.85, one: 1 }));
+    t.later(9, () => bolt(t, 'P1_1', x + R2(-0.3, 0.3) * k, top + k * 0.5, x, y, k, P, { life: 260, a: 0.7, one: 1 }));
+    t.part('P1_8', x, y - k * 0.35, k * 1.2, { life: 240, col: P[0], mode: 'lighter', a: 0.75, grow: 0.5, fi: 0.02, spin: 0.02 });
+    t.part('P1_5', x, y - k * 0.2, k * 0.9, { life: 320, col: P[0], mode: 'lighter', a: 0.6, grow: 0.3, fi: 0.02 });
+    GX.cracks(x, y, o.R || 2.4 * (s || 1), { P }); t.scorch(x, y, k, 1.4, P, 1800);
+    const EL = G.YSK && G.YSK.ELFX; if (EL && EL.KIND && EL.on && !o.noEl) EL.KIND.strike(null, {}, P, x, y, k * 0.7, 30, y, 0.9);
+    GX.flash(o.fl == null ? 0.35 : o.fl); SC.shake = Math.max(SC.shake || 0, o.sh || 10); };
+  /* 橫雷（雷槍、天譴雷線、俯衝尾跡）：P1_4／P1_7 沿線方向 */
+  GX.line = (x0, y0, x1, y1, o) => { const t = T5x(); if (!t) return; o = o || {}; bolt(t, o.n || (Math.random() < 0.5 ? 'P1_4' : 'P1_7'), x0, y0, x1, y1, 0, o.P || GOLD, o); };
+  /* 聚雷：P1_5 電球跟著 fn() 位置由小變大、一直轉；雷火花往外噴。fn 回 null＝結束 */
+  GX.charge = (fn, life, r, P) => { const t = T5x(); if (!t) return; P = P || GOLD; const c = { t: 0, life, fn, r, P }; GX.CH.push(c);
+    const at = () => (c.t < c.life ? c.fn() : null); t.part('P1_5', 0, 0, r * 2.2, { at, life: life * 1000 / 60 + 80, col: P[0], mode: 'lighter', a: 0.95, grow: 0.6, spin: 0.05, fi: 0.05 });
+    t.part('P1_8', 0, 0, r * 1.6, { at, life: life * 1000 / 60 + 80, col: P[1], mode: 'lighter', a: 0.6, grow: 0.8, spin: -0.04, fi: 0.3 }); };
+  GX.step = () => { const t = T5x(); for (const c of GX.CH) { c.t++; if (t && c.t % 5 === 0 && c.t < c.life) { const p = c.fn(); if (p) t.pt('thunder_spark', p[0], p[1], c.r * 2, 2, { sp: 5, rx: 0.3 }); else c.t = c.life; } } GX.CH = GX.CH.filter(c => c.t < c.life);
+    GX.fl *= 0.82; if (GX.fl < 0.02) GX.fl = 0; if (GX.dimT > 0 && --GX.dimT === 0) GX.dim = 0; };
+  GX.pre = () => { const t = T5x(); if (t) for (const n of ['TD1', 'TD2', 'P1_1', 'P1_2', 'P1_3', 'P1_4', 'P1_5', 'P1_6', 'P1_7', 'P1_8', 'P1_9', 'IM5', 'IM6', 'IM7']) t.ep(n); };   /* 素材先載，第一次出招才不會缺圖 */
+  GX.reset = () => { GX.CH.length = 0; GX.dimT = 0; GX.dim = 0; GX.fl = 0; };
   GX.drawScreen = () => { if (!GX.fl && !GX.dimT) return; const V = SC.view(), x = SC.cam.x - V.vw / 2, y = SC.cam.y - V.vh / 2; ctx.save();
     if (GX.dimT) { ctx.fillStyle = `rgba(8,10,24,${GX.dim * Math.min(1, GX.dimT / 8)})`; ctx.fillRect(x, y, V.vw, V.vh); } if (GX.fl) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${GX.flC},${GX.fl})`; ctx.fillRect(x, y, V.vw, V.vh); } ctx.restore(); };
   G.OLB = { MN, MD, CH, WALLS, sever, partBox, kit, toward, kk, prjStep, dieMove, idxAt, msTo, GX };
