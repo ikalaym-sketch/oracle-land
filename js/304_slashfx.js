@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.650.0  (2026-12-11)　刀光：WebGL 被收回後自動恢復、單刀畫壞不再整個關掉刀光
+ * Version : r3.652.0  (2026-12-11)　普攻屬性刀光：普攻時間軸晚一格掛上時改為下一格補畫（修第一、三段刀光消失）
+ * 舊版    : r3.650.0  (2026-12-11)　刀光：WebGL 被收回後自動恢復、單刀畫壞不再整個關掉刀光
  * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
- * 舊版    : r3.629  (2026-12-10)　迴旋刀光修正：整圈不再 4 格轉完（一段一段），改每格 ≤0.6 弧度、整圈拖尾、依半徑壓扁
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -740,7 +740,10 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       sl.adj = sl.d; if (sl.el === 'thunder') { sl.d = Object.assign({}, sl.d, { hold: sl.d.hold * 0.35 }); sl.d.life = sl.d.D + sl.d.hold + 110; sl.adj = sl.d; } }   /* v2 雷：最快消失 */
     const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { const H = G.H, A = H.act;
         rtSwap(A);
-        if (A !== lastAct) { lastAct = A; pend = null; if (A && A.kind === 'atk' && (isKat() || isRng()) && normAct() && ready() && A.ev && A.ev.length) { if (isRng()) pend = null; else if (wid() === 'yari') { const ym = yPick(yIdx(A.name)); pend = { A, ym, y: 1, lead: yLead(ym), hitMs: A.ev[0].at * TKMS }; } else { const heavy = heavyOf(A.name), d0 = pick(heavy, yIdx(A.name)), hitMs = A.ev[0].at * TKMS; if (d0.D * d0.hq > hitMs - 10) d0.D = Math.max(60, (hitMs - 10) / d0.hq);   /* 前搖不夠長就把這一刀壓快一點，刀光仍在命中時剛好掃到 */
+        /* r3.652.0：85_normal 換時間軸（a.mvx.norm、ev 清空搬到 ev0）的那層包裝若在本層外面，普攻開始那一格這裡還看不到 mvx，
+         *  原本就直接記成「已處理」→ 那一刀沒有新刀光（掉成舊版 smear）。改成：開頭 3 格內還沒掛 mvx 就下一格再看；出手時間改讀 ev0 */
+        const EV = A && (A.ev && A.ev.length ? A.ev : A.ev0);
+        if (A !== lastAct && !(A && A.kind === 'atk' && (isKat() || isRng()) && (!normAct() || !ready()) && H.t <= 3)) { lastAct = A; pend = null; if (A && A.kind === 'atk' && (isKat() || isRng()) && normAct() && ready() && EV && EV.length) { if (isRng()) pend = null; else if (wid() === 'yari') { const ym = yPick(yIdx(A.name)); pend = { A, ym, y: 1, lead: yLead(ym), hitMs: EV[0].at * TKMS }; } else { const heavy = heavyOf(A.name), d0 = pick(heavy, yIdx(A.name)), hitMs = EV[0].at * TKMS; if (d0.D * d0.hq > hitMs - 10) d0.D = Math.max(60, (hitMs - 10) / d0.hq);   /* 前搖不夠長就把這一刀壓快一點，刀光仍在命中時剛好掃到 */
             pend = { A, d0, heavy, hitMs, lead: d0.D * d0.hq }; } } }
         if (pend && pend.A === A && !pend.done) { const el = H.t * TKMS - (pend.hitMs - pend.lead);
           if (el >= 0) { pend.done = 1; if (pend.rg) { rCharge(A); ensureDrv(); } else if (pend.y) { const o = ySpawn(pend.ym, H.x, H.y, H.face || 1); o.t = Math.min(el, pend.lead); for (const s2 of SL) if (s2.S === o.S) s2.t += o.t; } else { const d = pend.d0, sl = spawn(pend.heavy, H.x, H.y, H.face || 1, A.name); sl.d = d; v2adj(sl); sl.t = Math.min(el, pend.lead); } } } } catch (e) { console.warn('slashfx step', e); } return r; };
