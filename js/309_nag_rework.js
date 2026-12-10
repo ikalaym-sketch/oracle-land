@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 309_nag_rework.js
- * Version : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
+ * Version : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
+ * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.529.0  (2026-12-08)　新增。薙刀重整：
  *           ・移除四個特技（環流回刃、雙向斷陣、引群開路、立架截飛）。
@@ -169,6 +170,7 @@
     const hdOn = () => { const A = H.act; return W.curId() === 'naginata' && A && A.mvx && A.mvx.hd; };
     { const B0 = G.KF.bolt; G.KF.bolt = function (x0, y0, x1, y1) { if (hdOn() && SF.ready()) { const L = Math.hypot(x1 - x0, y1 - y0); SF.stab('ng_C1', x0, y0, 1, L, Math.atan2(y1 - y0, x1 - x0), { big: 1.2, life: 300, noFx: 1 }); FX('ng_E3', x1, y1, { life: 320, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); return; } return B0.apply(this, arguments); };
       const P0 = G.AFX.play; G.AFX.play = function (u, cl, o) { if (hdOn() && typeof cl === 'string' && cl.indexOf('fx_tornado') === 0 && o && SF.ready()) { const k = K(o.y), n = Math.max(1, Math.round((o.loop || 1) * 2));
+          if (SF.v2 && SF.v2()) { SF.vortex({ x: o.x, y: o.y, life: n * 520, R: 1.1 }); NF.dust(o.x, o.y, k, 1.0); return true; }   /* v2：龍捲旋渦改成該屬性粒子 */
           for (let i = 0; i < n; i++) { FX('ng_B3', o.x, o.y - 0.7 * k, { t: -i * 180, life: 520, s: 0.75, grow: 0.35, mode: 'lighter', a: 0.85, ink: 0.45, spin: 0.03 }); FX('ng_B2', o.x, o.y - 0.05 * k, { t: -i * 180, life: 520, s: 0.7, sy: 0.55, grow: 0.3, mode: 'lighter', a: 0.75, ink: 0.4, spin: -0.02 }); } NF.dust(o.x, o.y, k, 1.0); return true; }
         return P0.apply(this, arguments); }; }
     /* ================= r3.604.0：v3 技（嵐／千鳥／燕舞／旋風薙），V3() 開啟時取代 UR ================= */
