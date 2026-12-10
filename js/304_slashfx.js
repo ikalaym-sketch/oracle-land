@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.654.0  (2026-12-11)　野太刀火焰外圈改回原本大小（×0.65）
+ * Version : r3.655.0  (2026-12-11)　火／水刀光外圈每刀隨機 50%～100%；水外圈沿刀弧起伏；測試頁「刀光外圈」可調
+ * 舊版    : r3.654.0  (2026-12-11)　野太刀火焰外圈改回原本大小（×0.65）
  * 舊版    : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
  * 舊版    : r3.652.0  (2026-12-11)　普攻屬性刀光：普攻時間軸晚一格掛上時改為下一格補畫（修第一、三段刀光消失）
  * 舊版    : r3.650.0  (2026-12-11)　刀光：WebGL 被收回後自動恢復、單刀畫壞不再整個關掉刀光
  * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
- * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -40,7 +40,7 @@
     const ELK = ['fire', 'thunder', 'ice', 'wind', 'water'];
     if (G.SLASHFX_V2 === undefined) G.SLASHFX_V2 = true;   /* r3.632.0：屬性刀光 v2 正式啟用；設 G.SLASHFX_V2 = false 可切回舊版 */
     const V2 = () => !!G.SLASHFX_V2;
-    const curEl = () => { const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return 'none'; };   /* 預設無屬性；身上屬性勾玉 4 顆共鳴（wel_）才換成該屬性 */
+    const curEl = () => { if (G.SLTUNE && G.SLTUNE.force) return G.SLTUNE.force; const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return 'none'; };   /* 預設無屬性；身上屬性勾玉 4 顆共鳴（wel_）才換成該屬性 */
     const rampAt = (el, q) => { const r = RAMP[el]; for (let i = 1; i < r.length; i++) if (q <= r[i][0]) return r[i][1]; return r[r.length - 1][1]; };
     const hex3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
     /* ---------- 軌跡庫（試看頁的數值，單位＝試看頁像素，主角身高≈230；y 向下、以腳底為原點） ---------- */
@@ -86,7 +86,24 @@
       return [S.x + S.f * (px + dx * C - dy * Sn) * S.u, S.y + (py + dx * Sn + dy * C) * S.u]; }
     const Rof = (d, a) => d.R * (1 + (d.sp || 0) * Math.min(1.6, Math.max(0, (d.a1 - a) / (d.a1 - d.a0))));
     const pfW = (u, d) => { const k = d.pk || 0.03, h0 = d.h0 === undefined ? 0.85 : d.h0; if (u < k) { const t = u / k; return h0 + (1 - h0) * t * t * (3 - 2 * t); } return Math.pow(Math.max(0, 1 - (u - k) / (1 - k)), 0.8); };
-    const FRGo = o => FRG(o.el) * (G.SLASHFX_V2 && WSZ[o.wid] && WSZ[o.wid].fr || 1), FRG = el => el === 'fire' ? (G.SLASHFX_V2 ? 2.5 : 0.26) : el === 'water' ? (G.SLASHFX_V2 ? 1.2 : 0.22) : el === 'wind' ? (G.SLASHFX_V2 ? 0.6 : 0.34) : el === 'ice' && G.SLASHFX_V2 ? 0.35 : 0, ELKN = el => el === 'fire' ? 1 : el === 'water' ? 2 : el === 'ice' ? 3 : el === 'wind' ? 4 : 0;
+    /* r3.655.0：火／水外圈每刀隨機（設定值的 lo～hi 倍）＋水外圈沿刀弧起伏；數值可在 測試 › 開關 › 刀光外圈 調（存 SAVE.data.sltune） */
+    const TUNE0 = { fLo: 0.5, fHi: 1, wLo: 0.5, wHi: 1, amp: 0.4, wav: 2.5, rph: 1, sag: 34 };
+    const TU = () => { const d = G.SAVE && G.SAVE.data; if (!d) return TUNE0; return d.sltune || (d.sltune = Object.assign({}, TUNE0)); };
+    const frRoll = el => { const t = TU(); return el === 'fire' ? rnd(t.fLo, t.fHi) : el === 'water' ? rnd(t.wLo, t.wHi) : 1; };
+    const wvK = (o, a) => { if (o.el !== 'water' || !o.d) return 1; const t = TU(), d = o.d, q = (a - d.a0) / ((d.a1 - d.a0) || 1); return Math.max(0.05, 1 + t.amp * Math.sin(6.2832 * t.wav * q + (o.wph || 0))); };
+    G.SLTUNE = { TU, TUNE0, force: null };
+    /* 測試頁：刀光外圈調整 */
+    (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._slt) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+        try { const t = TU(), P = [['fLo', '火 隨機下限', 0.05, 0, 2], ['fHi', '火 隨機上限', 0.05, 0, 2], ['wLo', '水 隨機下限', 0.05, 0, 2], ['wHi', '水 隨機上限', 0.05, 0, 2], ['amp', '水 起伏幅度', 0.05, 0, 0.95], ['wav', '水 浪數', 0.25, 0.5, 6], ['sag', '水 收刀下垂', 4, 0, 120]];
+          const f2 = v => (Math.round(v * 100) / 100).toString(); u.head('刀光外圈（火／水）');
+          const L = []; for (const [key, nm, st, lo, hi] of P) { L.push(['－', () => { t[key] = Math.max(lo, Math.round((t[key] - st) * 100) / 100); if (key === 'fLo' || key === 'wLo') t[key] = Math.min(t[key], t[key === 'fLo' ? 'fHi' : 'wHi']); G.SAVE.markDirty(); }]);
+            L.push([nm + '　' + f2(t[key]), () => {}]); L.push(['＋', () => { t[key] = Math.min(hi, Math.round((t[key] + st) * 100) / 100); if (key === 'fHi' || key === 'wHi') t[key] = Math.max(t[key], t[key === 'fHi' ? 'fLo' : 'wLo']); G.SAVE.markDirty(); }]); }
+          L.push(['浪峰位置隨機：' + (t.rph ? '開' : '關'), () => { t.rph = t.rph ? 0 : 1; G.SAVE.markDirty(); }], ['預覽屬性：' + ({ fire: '火', water: '水' }[G.SLTUNE.force] || '照勾玉'), () => { const F = G.SLTUNE; F.force = F.force === null ? 'water' : F.force === 'water' ? 'fire' : null; }],
+            ['試砍 3 刀', () => { G.MENU.close(); let n = 0; const go = () => { G.IN.atk = true; if (++n < 3) G.STORY.later(16, go); }; G.STORY.later(20, go); }], ['恢復預設', () => { G.SAVE.data.sltune = Object.assign({}, TUNE0); G.SAVE.markDirty(); }]);
+          u.grid(L, 3, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn));
+          u.text('目前數值：' + JSON.stringify(t), G.C.ink); } catch (x) { console.warn('sltune page', x); }
+        return r; }; I.page._slt = 1; })();
+    const FRGo = o => FRG(o.el) * (G.SLASHFX_V2 && WSZ[o.wid] && WSZ[o.wid].fr || 1) * (o.frR || 1), FRG = el => el === 'fire' ? (G.SLASHFX_V2 ? 2.5 : 0.26) : el === 'water' ? (G.SLASHFX_V2 ? 1.2 : 0.22) : el === 'wind' ? (G.SLASHFX_V2 ? 0.6 : 0.34) : el === 'ice' && G.SLASHFX_V2 ? 0.35 : 0, ELKN = el => el === 'fire' ? 1 : el === 'water' ? 2 : el === 'ice' ? 3 : el === 'wind' ? 4 : 0;
     function edgeP(S, d, a, sc, u, fr) { const p = slP(S, d.c, a, Rof(d, a)), q = slP(S, d.c, a + 0.01, Rof(d, a + 0.01)), cc = slP(S, d.c, 0, 0); let nx = -(q[1] - p[1]), ny = q[0] - p[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
       if (nx * (cc[0] - p[0]) + ny * (cc[1] - p[1]) < 0) { nx = -nx; ny = -ny; } const w = d.bw * S.u * sc * pfW(u, d), ox = (sc - 1) * 60 * S.u + w * (fr || 0); return [p[0] - nx * ox, p[1] - ny * ox, p[0] + nx * w, p[1] + ny * w]; }
     const slHead = (o, t) => { const d = o.d, x = Math.min(1, Math.max(0, t / d.D)), q = ezOf(d)(x); return { q, h: d.a0 + (d.a1 - d.a0) * q, x }; };
@@ -182,8 +199,8 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       g.putImageData(d, 0, 0); return c; }
     const ready = () => !dead && texOK && nOK === IMN.length;
     /* 一道刀光：網格（外緣＝刀尖軌跡、內緣往弧心推 bw）→ WebGL 墨框／色帶／白芯三次 → 只貼回有畫到的範圍 */
-    function slMesh(o, t, sc, bk) { const d = o.d, S = o.S, { q, h, x } = slHead(o, t); if (d.wp.ease === 'heavy' || d.ez === 'heavy') sc *= 0.55 + 0.45 * Math.min(1, x / 0.55); const sg = Math.sign(d.a1 - d.a0), L = d.tl * Math.min(1, q * 1.3 + 0.05), N = 64, V = [], sag = V2() && o.el === 'water' && !d.free ? Math.pow(Math.max(0, (t - d.D - d.hold) / (d.life - d.D - d.hold)), 1.6) * 34 * S.u : 0; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (let j = 0; j < N; j++) { const u0 = j / N, u1 = (j + 1) / N, A = h - sg * L * u0, B = h - sg * L * u1, o0 = edgeP(S, d, A, sc, u0, FRGo(o)), o1 = edgeP(S, d, B, sc, u1, FRGo(o)); if (sag) { const s0 = sag * (0.35 + u0), s1 = sag * (0.35 + u1); o0[1] += s0; o0[3] += s0 * 0.8; o1[1] += s1; o1[3] += s1 * 0.8; }   /* v2 水：消散時整條浪受重力往下垮 */
+    function slMesh(o, t, sc, bk) { const d = o.d, S = o.S, { q, h, x } = slHead(o, t); if (d.wp.ease === 'heavy' || d.ez === 'heavy') sc *= 0.55 + 0.45 * Math.min(1, x / 0.55); const sg = Math.sign(d.a1 - d.a0), L = d.tl * Math.min(1, q * 1.3 + 0.05), N = 64, V = [], sag = V2() && o.el === 'water' && !d.free ? Math.pow(Math.max(0, (t - d.D - d.hold) / (d.life - d.D - d.hold)), 1.6) * TU().sag * S.u : 0; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (let j = 0; j < N; j++) { const u0 = j / N, u1 = (j + 1) / N, A = h - sg * L * u0, B = h - sg * L * u1, o0 = edgeP(S, d, A, sc, u0, FRGo(o) * wvK(o, A)), o1 = edgeP(S, d, B, sc, u1, FRGo(o) * wvK(o, B)); if (sag) { const s0 = sag * (0.35 + u0), s1 = sag * (0.35 + u1); o0[1] += s0; o0[3] += s0 * 0.8; o1[1] += s1; o1[3] += s1 * 0.8; }   /* v2 水：消散時整條浪受重力往下垮 */
         if (d.mai && (Math.sin((A + B) / 2) < 0) !== !!bk) continue;   /* 圓舞：上半圈＝身後（淡）、下半圈＝身前 */
         for (let k = 0; k < 4; k++) { const v0 = k / 4, v1 = (k + 1) / 4, P = (o, t) => [o[0] + (o[2] - o[0]) * t, o[1] + (o[3] - o[1]) * t], a0 = P(o0, v0), b0 = P(o0, v1), a1 = P(o1, v0), b1 = P(o1, v1);   /* 橫向切 4 條，避免梯形格子貼圖扭成放射條紋 */
           V.push(a0[0], a0[1], u0, v0, b0[0], b0[1], u0, v1, a1[0], a1[1], u1, v0, a1[0], a1[1], u1, v0, b0[0], b0[1], u0, v1, b1[0], b1[1], u1, v1); }
@@ -721,7 +738,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     /* ---------- 入口：普攻開始就排好刀光（刀光要在命中前就開始掃），命中時 smear 不再重畫 ---------- */
     let cur = null, pend = null, lastAct = null, LHE = null;
     function spawn(heavy, x, y, f, name) { const d = pick(heavy, yIdx(name)), S = { x, y, f, u: KY(y) * 0.9 / 230 }, sl = { d, S, el: curEl(), t: 0, si: name === 'normal_2' ? 1 : 0, tier: heavy ? 3 : name === 'normal_2' ? 1 : name === 'normal_3' ? 2 : 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? (d.heavy ? 14 : 9) : 0; if (V2()) for (const p of SL) if (!p.d.free && p.t > 0 && p.t < p.d.D + p.d.hold) p.t = p.d.D + p.d.hold;   /* v2：新一刀出現，舊刀立刻進入消散 */
-      SL.push(sl); sl.act = G.H && G.H.act; cur = sl; G.SLN = (G.SLN || 0) + 1; v2adj(sl); ensureDrv(); return sl; }
+      sl.frR = frRoll(sl.el); sl.wph = TU().rph ? rnd(0, 6.2832) : 0; SL.push(sl); sl.act = G.H && G.H.act; cur = sl; G.SLN = (G.SLN || 0) + 1; v2adj(sl); ensureDrv(); return sl; }
     /* r3.643.0：刀光命中——拿這一刀整段掃過的弧形（本體寬；有屬性再加外圈）跟敵人身體（腳到頭）比對，碰到就算命中。
      *  由 03 的普攻判定呼叫（原本的地面判定照留，兩者任一成立即可）。只在主角前方、上下深度 1.3 個身高內才算，避免打穿整排後方 */
     G.SLHIT = function (e, A) { const o = cur; if (!o || !o.d || !o.S || o.d.free || (A && o.act !== A) || !V2() || !ready()) return false;
@@ -731,7 +748,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       const fr = o.el && o.el !== 'none' ? FRGo(o) : 0, M = 40;
       for (let i = 0; i <= M; i++) { const a = d.a0 + (d.a1 - d.a0) * i / M, p = slP(S, d.c, a, Rof(d, a)), q = slP(S, d.c, a + 0.01, Rof(d, a + 0.01)), cc = slP(S, d.c, 0, 0);
         let nx = -(q[1] - p[1]), ny = q[0] - p[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * (cc[0] - p[0]) + ny * (cc[1] - p[1]) < 0) { nx = -nx; ny = -ny; }
-        const w = d.bw * S.u * 0.5, out = d.bw * S.u * fr * 0.4;   /* 看得到的範圍：本體約刀光網格寬的一半（刀尖亮邊＋墨色刀身），屬性外圈約外推寬度的 4 成 */
+        const w = d.bw * S.u * 0.5, out = d.bw * S.u * fr * wvK(o, a) * 0.4;   /* 看得到的範圍：本體約刀光網格寬的一半（刀尖亮邊＋墨色刀身），屬性外圈約外推寬度的 4 成 */
         for (let j = 0; j <= 6; j++) { const t = -out + (w + out) * j / 6, x = p[0] + nx * t, y = p[1] + ny * t; if (x >= X0 && x <= X1 && y >= Y0 && y <= Y1) return true; } }
       return false; };
     G.SLHIT.poly = function () { const o = cur; if (!o || !o.d) return null; const d = o.d, S = o.S, fr = o.el && o.el !== 'none' ? FRGo(o) : 0, O = [], I = [], C = [], Q = {};   /* 驗證用：判定範圍外緣／內緣／本體外緣 */
@@ -802,7 +819,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         d.c[3] += rnd(-0.09, 0.09); d.R *= rnd(0.93, 1.07); d.c[1] += rnd(-6, 6);   /* r3.605.0：技能／招式刀光每次輕微變化（角度、大小、高度） */
         const FD = { katana: 50, naginata: 80, nodachi: 120 }[wd] || 80;   /* 連續斬擊一刀一刀：前一刀收掉的速度（打刀快、野太刀慢） */
         if (o.solo || (o.solo !== 0 && (wd === 'katana' || wd === 'nodachi'))) { d.solo = 1; for (const p of SL) if (p.d.solo && p.t > 50 && p.t < p.d.life) { const h = Math.max(0, p.t - p.d.D); if (h < p.d.hold) { p.d.hold = h; p.d.life = Math.min(p.d.life, p.d.D + h + FD); } } } }   /* r3.604.0：連續斬擊一刀一刀：新的一刀出來時，前一刀快速收掉 */   /* r3.604.0：迴旋刀光（後半圈畫在人物後面；不長第二圈、腳下不放圈） */
-      d.life = d.D + d.hold + 260; const sl = { d, S: { x: o.follow ? H.x : (o.x === undefined ? H.x : o.x), y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; sl.tier = tier; SL.push(sl); v2adj(sl); ensureDrv(); return sl; }   /* v2：重擊／秘傳刀光 ×1.1 */
+      d.life = d.D + d.hold + 260; const sl = { d, S: { x: o.follow ? H.x : (o.x === undefined ? H.x : o.x), y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; sl.tier = tier; if (sl.frR == null) { sl.frR = frRoll(sl.el); sl.wph = TU().rph ? rnd(0, 6.2832) : 0; } SL.push(sl); v2adj(sl); ensureDrv(); return sl; }   /* v2：重擊／秘傳刀光 ×1.1 */
     function genHit(e, lv) { const k = KY(e.y), U = uAt(e.y), el = curEl(), E = EFX[el], f = G.H.face || 1, x = e.x - f * 6 * U, y = e.y - 0.55 * k * Math.min(1.6, e.ratio || 1) - (e.lz || 0), big = lv === 'heavy' || lv === 'hiden';
       IMP.push({ k: 'star', x, y, t: 0, life: big ? 170 : 120, s: big ? 1.15 : 0.8, rot: rnd(0, PI), U, el }, { k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 200, rot: (f > 0 ? -0.6 : PI + 0.6) + rnd(-0.3, 0.3), s: big ? 0.5 : 0.4, sx0: 0.3, sx1: 1.15, mode: 'lighter', col: '#ffffff', ink: true, U, el });
       if (big) IMP.push({ k: 'burst', x, y, t: 0, life: 280, s: 0.7, rot: rnd(-0.3, 0.3), U, el });
