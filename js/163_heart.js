@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.598.0  (2026-12-09)　心事泡泡保險：每次進地圖最多顯示 20 秒、同一位最多出現在 3 張地圖
+ * Version : r3.648.0  (2026-12-11)　源賴光改為男性（心事台詞、人物介紹）
+ * 舊版    : r3.598.0  (2026-12-09)　心事泡泡保險：每次進地圖最多顯示 20 秒、同一位最多出現在 3 張地圖
  * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
  * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
  * 舊版    : r3.407.0  (2026-12-01)　佩利翁之槍：重擊固定三連（原本槍氣，不再自畫）、補回阿魯卡多回血；夥伴心事在主線／事件中不開口
  * 舊版    : r3.275.2  (2026-12-01)　拿掉任務›心事；還沒到時候只留第一句
- * 舊版    : r3.275.0  (2026-12-01)　任務›心事 分頁；狀態改漆木牌；按鈕移右下
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -309,10 +309,10 @@ try {
   const FOG = 'W_R11_03'; let FR = null;
   const kiku1 = () => [nar('（霧裡站著一個人類少女，穿著很舊的農家衣服，手上拿著一束野菊。）'), say('ibaraki', '……阿菊？'), say('kiku', '小茨。妳的手臂……怎麼了？'), say('ibaraki', '被一個叫渡邊綱的人類砍掉的。……很久以前的事了。'), say('kiku', '妳還是那麼愛逞強。'),
     say('ibaraki', '（茨木轉向你，聲音很低。）……三百年前，我還是人類村子裡的孩子。長了角，大家都怕我，只有阿菊不怕。'), say('ibaraki', '後來領主說村子藏了鬼，放了火。我活下來了，阿菊沒有。'), say('ibaraki', '從那天起，我就恨人類。恨到現在。')]
-    .concat(inP('yorimitsu') ? [say('yorimitsu', '……渡邊綱，是我的家臣。'), say('ibaraki', '我知道。'), say('yorimitsu', '砍妳手臂的命令，是我下的。'), say('ibaraki', '我也知道。從妳入隊那天，就知道。'), say('yorimitsu', '那妳為何不動手。'),
-      say('ibaraki', '因為那天晚上，我也正要去殺人。綱砍的，是一隻要殺人的鬼。……砍得沒錯。'), say('ibaraki', '可是我要去殺的那個領主，放火燒了我的村子。妳的武士，護的是那種人。'), say('yorimitsu', '…………是。'),
-      { choice: [pick('賴光，妳欠她一句話。', 'ibaraki_a', 'sorry', [say('yorimitsu', '……茨木童子。那一刀，我不道歉。'), say('yorimitsu', '那個領主，我道歉。'), say('ibaraki', '……哼。分得真清楚。'), say('ibaraki', '……夠了。這樣就夠了。')]),
-        pick('這筆帳，妳們自己算。', 'ibaraki_a', 'duel', [say('ibaraki', '打完道摩，我跟妳打一場。輸的請酒。'), say('yorimitsu', '一言為定。')])] },
+    .concat(inP('yorimitsu') ? [say('yorimitsu', '……渡邊綱，是我的家臣。'), say('ibaraki', '我知道。'), say('yorimitsu', '砍妳手臂的命令，是我下的。'), say('ibaraki', '我也知道。從你入隊那天，就知道。'), say('yorimitsu', '那妳為何不動手。'),
+      say('ibaraki', '因為那天晚上，我也正要去殺人。綱砍的，是一隻要殺人的鬼。……砍得沒錯。'), say('ibaraki', '可是我要去殺的那個領主，放火燒了我的村子。你的武士，護的是那種人。'), say('yorimitsu', '…………是。'),
+      { choice: [pick('賴光，你欠她一句話。', 'ibaraki_a', 'sorry', [say('yorimitsu', '……茨木童子。那一刀，我不道歉。'), say('yorimitsu', '那個領主，我道歉。'), say('ibaraki', '……哼。分得真清楚。'), say('ibaraki', '……夠了。這樣就夠了。')]),
+        pick('這筆帳，你們自己算。', 'ibaraki_a', 'duel', [say('ibaraki', '打完道摩，我跟你打一場。輸的請酒。'), say('yorimitsu', '一言為定。')])] },
       say('kiku', '小茨，妳又在跟人吵架。'), say('ibaraki', '……沒有吵。')] : []);
   { const q = Q.by.c11_s_ibaraki; if (q) { q.desc = '黃泉的霧裡，茨木看見了一個不該在這裡的人。';
     q.steps = [{ t: 'look', map: FOG, at: 'center', dx: -100, label: '霧裡的少女', text: '在覆聲雙崖找茨木看見的人', lines: kiku1 },
@@ -345,7 +345,7 @@ try {
     { id: 'k3', q: 'c5_s_kuzuha', ok: () => safe() && inP('kuzuha') && inP('ibaraki'), L: () => [say('ibaraki', '妳是被人類養大的狐。'), say('kuzuha', '妳是被人類燒掉家的鬼。'), say('ibaraki', '……我們為什麼，都還站在人類這邊。'), say('kuzuha', '因為有人分我們炭啊。')].concat(D('c11_s_ibaraki') ? [say('ibaraki', '……我也有人分過。很久以前。一束花。')] : []) },
     { id: 'k4', q: 'c5_s_kuzuha', ok: () => safe() && !!F().ch12, L: () => C('kuzuha_end') === 'warm' ? [say('kuzuha', '蒼真。打完回來，灶我先點好。'), say('kuzuha', '……不、不是為了你。是大家都要吃飯。')] : [say('kuzuha', '蒼真。打完回來，我坐你旁邊吃飯。'), say('kuzuha', '……所以你要回來。')] },
     { id: 'i1', q: 'c11_s_ibaraki', ok: shrine, L: () => [nar('（茨木的角上，綁著一朵乾掉的野菊。）'), say('xue', '茨木，那個花……'), say('ibaraki', '不准碰。'), say('ibaraki', '……看可以。')] },
-    { id: 'i2', q: 'c11_s_ibaraki', ok: () => safe() && inP('ibaraki') && inP('yorimitsu') && !!C('ibaraki_a'), L: () => C('ibaraki_a') === 'sorry' ? [nar('（賴光把一壺酒放在茨木旁邊。兩個人都沒說話，各喝各的。）'), say('ibaraki', '……難喝。'), say('yorimitsu', '下次換妳帶。')] : [say('ibaraki', '喂。別死在道摩手上。'), say('ibaraki', '妳欠我一場。'), say('yorimitsu', '彼此彼此。')] },
+    { id: 'i2', q: 'c11_s_ibaraki', ok: () => safe() && inP('ibaraki') && inP('yorimitsu') && !!C('ibaraki_a'), L: () => C('ibaraki_a') === 'sorry' ? [nar('（賴光把一壺酒放在茨木旁邊。兩個人都沒說話，各喝各的。）'), say('ibaraki', '……難喝。'), say('yorimitsu', '下次換妳帶。')] : [say('ibaraki', '喂。別死在道摩手上。'), say('ibaraki', '你欠我一場。'), say('yorimitsu', '彼此彼此。')] },
     { id: 'i3', q: 'c11_s_ibaraki', ok: () => SC.id === 'hub_city', L: () => [nar('（一個人類小孩，盯著茨木的角看。）'), nar('（茨木蹲了下來。）'), say('ibaraki', '……不怕？'), say('孩子', '不怕。'), say('ibaraki', '…………'), say('ibaraki', '以前也有一個人，這樣說。')] });
 
   /* ---------- r3.218.0：補齊回響（再訪、鬼宴、招式喊話、結局片段） ---------- */
@@ -393,7 +393,7 @@ try {
     const L0 = s0.lines, askQ = (k, t, a, b) => [say('shuten', t), timed([pick(a, k, 'a', []), pick(b, k, 'b', [])], [setC(k, 'none'), act(() => { quiet++; }), nar('（賴光沒有回答。杯子裡的酒，晃了一下。）')])];
     s0.lines = () => [say('shuten', '……源賴光。'), say('yorimitsu', '酒吞童子。'), nar('（兩個人隔著篝火對望。周圍的鬼族，一下子全安靜了。）'), say('shuten', '三百年前，你帶著四天王上山，在酒裡下了毒，砍了我的頭。'), say('yorimitsu', '……是。'),
       say('shuten', '我不氣你砍我。打輸了，頭給你，天經地義。'), say('shuten', '我氣的是那杯酒。你坐在我的席上，喝我的酒，叫我一聲「主人家」——然後下毒。'),
-      nar('（酒吞倒了一杯酒，推過去。）'), say('shuten', '這杯，跟那晚一樣。我沒下毒。你敢不敢喝？'), nar('（賴光端起了杯子。酒吞開口問，她只有一口酒的時間可以回答。）'), act(() => { quiet = 0; })]
+      nar('（酒吞倒了一杯酒，推過去。）'), say('shuten', '這杯，跟那晚一樣。我沒下毒。你敢不敢喝？'), nar('（賴光端起了杯子。酒吞開口問，他只有一口酒的時間可以回答。）'), act(() => { quiet = 0; })]
       .concat(askQ('yori_q1', '那一晚，你有沒有猶豫？', '「沒有。」', '「有。」'), askQ('yori_q2', '再來一次，你還砍不砍？', '「砍。」', '「不知道。」'), askQ('yori_q3', '你恨不恨鬼？', '「恨過。」', '「不恨。」'))
       .concat([{ do: () => { const D2 = G.DLG; D2.list.splice(D2.i, 0, ...(quiet ? [say('shuten', '答不出來？'), say('shuten', '……也好。比說謊強。')] : [say('shuten', '……哈。'), say('shuten', '至少這次，你是看著我的眼睛喝的。')])); } },
         say('yorimitsu', '那時候，我相信鬼就是要斬的。童子切砍下去的時候，我一點都沒有猶豫。'), say('yorimitsu', '（賴光轉向你。）蒼真，這一刀……我該道歉嗎？')]);
@@ -402,7 +402,7 @@ try {
     q.steps = [{ t: 'look', map: ROAD, at: 'center', dx: -220, label: '路邊的石塔', text: '陪賴光走大江山的舊山道（1／2）', lines: [nar('（路邊有五座小石塔。四座刻了名字，一座沒有。）'), say('yorimitsu', '綱、金時、貞光、季武。我的四天王。'), say('yorimitsu', '第五座是我的。我自己立的。還沒刻字。'),
         { choice: [pick('為什麼給自己立塔？', 'yori_a', 'why', [say('yorimitsu', '砍下酒吞的頭那晚，我就該死在山上。'), say('yorimitsu', '……只是沒死成。')]), pick('他們，是怎麼走的？', 'yori_a', 'how', [say('yorimitsu', '老死的。在榻上。'), say('yorimitsu', '……只有我，被神留了下來，繼續當刀。')])] }] },
       { t: 'look', map: ROAD, at: 'center', dx: 240, label: '草裡的酒甕', text: '陪賴光走大江山的舊山道（2／2）', lines: [nar('（草叢裡倒著一只酒甕。甕口的封泥，早就裂了。）'), say('yorimitsu', '神便鬼毒酒。人喝了長力氣，鬼喝了動不了。'), say('yorimitsu', '那一晚，我們扮成迷路的山伏。酒吞開了門，給我們肉，給我們位子。'),
-        say('yorimitsu', '他把我們當客人。'), say('yorimitsu', '我把他當獵物。'), say('xue', '……賴光大人，妳的手握得好緊。')] }, s0]; } }
+        say('yorimitsu', '他把我們當客人。'), say('yorimitsu', '我把他當獵物。'), say('xue', '……賴光大人，你的手握得好緊。')] }, s0]; } }
 
   /* ============================ 建御雷 ============================ */
   const RAI = 'W_R04_05', NAMES = ['小鳴', '豆雷', '閃閃'], RN = () => C('rai_name') || '小雷獸'; let AP = null;
@@ -452,7 +452,7 @@ try {
   /* ============================ 回響 ============================ */
   const shrine = () => SC.id === 'hub_shrine', safe = () => HT.safe(), EC = HT.T && HT.T.echo;
   if (EC) EC.push(
-    { id: 'y1', q: 'pt_yorimitsu', ok: shrine, L: () => C('pt_yori') === 'sorry' ? [nar('（賴光在擦刀。酒吞的葫蘆，掛在她的腰上。）'), say('yorimitsu', '這酒，我還沒捨得開。'), say('yorimitsu', '……等一個配得上的日子。')] : [nar('（賴光在擦刀。旁邊放著兩個杯子。）'), say('yorimitsu', '一個是我的。'), say('yorimitsu', '另一個……等一個走正門的客人。')] },
+    { id: 'y1', q: 'pt_yorimitsu', ok: shrine, L: () => C('pt_yori') === 'sorry' ? [nar('（賴光在擦刀。酒吞的葫蘆，掛在他的腰上。）'), say('yorimitsu', '這酒，我還沒捨得開。'), say('yorimitsu', '……等一個配得上的日子。')] : [nar('（賴光在擦刀。旁邊放著兩個杯子。）'), say('yorimitsu', '一個是我的。'), say('yorimitsu', '另一個……等一個走正門的客人。')] },
     { id: 'y2', q: 'pt_yorimitsu', ok: () => safe() && inP('yorimitsu') && inP('ibaraki') && D('c11_s_ibaraki'), L: () => [say('yorimitsu', '茨木。綱的塔，我帶妳去看。'), say('yorimitsu', '要吐口水，隨妳。'), say('ibaraki', '……無聊。'), say('ibaraki', '……哪一座？')] },
     { id: 'y3', q: 'pt_yorimitsu', ok: () => SC.id === 'W_R08_05', L: () => [say('shuten', '又來？'), say('shuten', '這次帶下酒菜沒有。'), say('yorimitsu', '……下次。')] },
     { id: 'y4', q: 'pt_yorimitsu', ok: () => safe() && !!F().ch12, L: () => [say('yorimitsu', '童子切今天只砍一樣東西。'), say('yorimitsu', '砍完，我請大家喝酒。'), say('yorimitsu', '……沒下毒的。')] },
