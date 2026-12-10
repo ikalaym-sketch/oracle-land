@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
+ * Version : r3.650.0  (2026-12-11)　刀光：WebGL 被收回後自動恢復、單刀畫壞不再整個關掉刀光
+ * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.629  (2026-12-10)　迴旋刀光修正：整圈不再 4 格轉完（一段一段），改每格 ≤0.6 弧度、整圈拖尾、依半徑壓扁
- * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -93,7 +93,12 @@
     /* ---------- WebGL ---------- */
     let glc = null, gl = null, dead = 0, P2, buf2, U2 = {}, tSl = {}, tRamp = {}, tNz;
     try { glc = document.createElement('canvas'); gl = glc.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true }); } catch (e) { gl = null; }
-    if (!gl) dead = 1; else glc.addEventListener('webglcontextlost', () => { dead = 1; });
+    /* r3.650.0：手機顯示卡記憶體吃緊時瀏覽器會收回這個獨立的 WebGL；原本收回後 dead=1 永久沒有新刀光（只剩舊版 smear，要連按到某些段才看得到）。
+     *  改成：收回時先停畫，恢復後重建程式與貼圖。 */
+    if (!gl) dead = 1; else { glc.addEventListener('webglcontextlost', ev => { ev.preventDefault(); dead = 1; texOK = 0; }, false);
+      glc.addEventListener('webglcontextrestored', () => { try { U2 = {}; tSl = {}; tRamp = {}; if (nOK === IMN.length) texInit(); dead = 0; G.SLRST = (G.SLRST || 0) + 1; } catch (e) { console.warn('slashfx restore', e); } }, false); }
+    /* 單一刀光畫壞只丟掉那一刀，不再整個關掉（原本任何一次例外就 dead=1 到重開遊戲） */
+    let errN = 0; const bad = (o, e, w) => { if (errN++ < 5) console.warn(w, e); if (o && o.d) o.t = o.d.life + 1; };
     const VS = 'attribute vec2 p;attribute vec2 uv;uniform vec2 res;uniform vec3 m0;uniform vec3 m1;varying vec2 vUv;void main(){vUv=uv;vec2 c=vec2(m0.x*p.x+m0.y*p.y+m0.z,m1.x*p.x+m1.y*p.y+m1.z);gl_Position=vec4(c.x/res.x*2.-1.,1.-c.y/res.y*2.,0,1);}';
     const FS = `precision highp float;uniform sampler2D tex;uniform sampler2D ramp;uniform sampler2D nz;uniform float dis;uniform float now;uniform float len;uniform float mode;uniform float fv;uniform vec3 ink;uniform vec3 wgt;uniform float wk;uniform float elk;uniform float fr;uniform float hp;uniform float io;uniform float iw;uniform float v2;uniform float thn;uniform float tier;
 varying vec2 vUv;
@@ -185,7 +190,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         for (const p of [o0, o1]) { x0 = Math.min(x0, p[0], p[2]); x1 = Math.max(x1, p[0], p[2]); y0 = Math.min(y0, p[1], p[3]); y1 = Math.max(y1, p[1], p[3]); } }
       if (!V.length) x0 = y0 = x1 = y1 = 0; return { V, hp: (h - d.a0) * sg / d.tl, len: L / d.tl, dis: Math.max(0, (t - d.D - d.hold) / (d.life - d.D - d.hold)), bb: [x0, y0, x1, y1] }; }
     function drawSlash(ctx, o, t) { if (o.d.mai) drawSl(ctx, o, t, 0); else drawSl(ctx, o, t); }
-    function drawBack(ctx) { for (const o of SL) if (o.d.mai && o.t >= 0 && o.t < o.d.life) { try { drawSl(ctx, o, o.t, 1); } catch (e) { console.warn('slashfx back', e); dead = 1; } } }   /* 圓舞身後半圈：畫在地面層（人物之前），被人物擋住 */
+    function drawBack(ctx) { for (const o of SL) if (o.d.mai && o.t >= 0 && o.t < o.d.life) { try { drawSl(ctx, o, o.t, 1); } catch (e) { bad(o, e, 'slashfx back'); } } }   /* 圓舞身後半圈：畫在地面層（人物之前），被人物擋住 */
     function drawSl(ctx, o, t, bk) { const cv = ctx.canvas, M = ctx.getTransform(); if (glc.width !== cv.width || glc.height !== cv.height) { glc.width = cv.width; glc.height = cv.height; }
       const m = slMesh(o, t, 1, bk), mi = slMesh(o, t, o.d.wp.inkS, bk); if (!m.V.length || !mi.V.length) return; const bb = mi.bb, P = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
       const cs = [P(bb[0], bb[1]), P(bb[2], bb[1]), P(bb[0], bb[3]), P(bb[2], bb[3])], sx = Math.max(0, Math.floor(Math.min(...cs.map(p => p[0])) - 4)), sy = Math.max(0, Math.floor(Math.min(...cs.map(p => p[1])) - 4)),
@@ -618,7 +623,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     /* ---------- 繪製 ---------- */
     function draw(ctx) { const now = G.KF.now ? G.KF.now() * MS : 0;
       for (const o of IMP) if (o.k === 'patch' && o.t >= 0) drawImp(ctx, o);
-      for (const o of SL) if (o.t >= 0 && o.t < o.d.life) { try { drawSlash(ctx, o, o.t); } catch (e) { console.warn('slashfx draw', e); dead = 1; } if (o.el === 'thunder') drawZap(ctx, o); }
+      for (const o of SL) if (o.t >= 0 && o.t < o.d.life) { try { drawSlash(ctx, o, o.t); } catch (e) { bad(o, e, 'slashfx draw'); } if (o.el === 'thunder') drawZap(ctx, o); }
       for (const o of TH) yDraw(ctx, o);
       for (const o of YV) { if (o.t < 0) continue; const m = o.m, fd = o.t > m.D + m.hold ? 1 - (o.t - m.D - m.hold) / (m.life - m.D - m.hold) : 1; if (fd > 0) yTipFx(ctx, o, yTip(o, o.t), fd); }
       const VP = G.VX && G.VX.P; if (VP) for (const p of VP) if (p.sxr && !p.dead) { try { drawShot(p, ctx); } catch (e) { console.warn('slashfx shot', e); } }
@@ -712,7 +717,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     /* ---------- 入口：普攻開始就排好刀光（刀光要在命中前就開始掃），命中時 smear 不再重畫 ---------- */
     let cur = null, pend = null, lastAct = null, LHE = null;
     function spawn(heavy, x, y, f, name) { const d = pick(heavy, yIdx(name)), S = { x, y, f, u: KY(y) * 0.9 / 230 }, sl = { d, S, el: curEl(), t: 0, si: name === 'normal_2' ? 1 : 0, tier: heavy ? 3 : name === 'normal_2' ? 1 : name === 'normal_3' ? 2 : 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? (d.heavy ? 14 : 9) : 0; if (V2()) for (const p of SL) if (!p.d.free && p.t > 0 && p.t < p.d.D + p.d.hold) p.t = p.d.D + p.d.hold;   /* v2：新一刀出現，舊刀立刻進入消散 */
-      SL.push(sl); sl.act = G.H && G.H.act; cur = sl; v2adj(sl); ensureDrv(); return sl; }
+      SL.push(sl); sl.act = G.H && G.H.act; cur = sl; G.SLN = (G.SLN || 0) + 1; v2adj(sl); ensureDrv(); return sl; }
     /* r3.643.0：刀光命中——拿這一刀整段掃過的弧形（本體寬；有屬性再加外圈）跟敵人身體（腳到頭）比對，碰到就算命中。
      *  由 03 的普攻判定呼叫（原本的地面判定照留，兩者任一成立即可）。只在主角前方、上下深度 1.3 個身高內才算，避免打穿整排後方 */
     G.SLHIT = function (e, A) { const o = cur; if (!o || !o.d || !o.S || o.d.free || (A && o.act !== A) || !V2() || !ready()) return false;
