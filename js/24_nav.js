@@ -1,22 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
+ * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.305.1  (2026-12-01)　封印門關著時，任務欄寫出還缺的主線
  * 舊版    : r3.277.1  (2026-12-01)　調查範圍縮小、跟著景深
- * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：場景可標記不放祈願石
- * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：兩岸城不畫舊像素立牌
- * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：畫面邊緣出口箭頭改由右上面板的出口列顯示
- * 舊版    : r3.108.0  (2026-11-26)　r3.108.0：雜物打破時呼叫 G.BRKFX（特殊效果）；探索區最多 3 個
- * 舊版    : r3.107.1  (2026-11-26)　r3.107.1：城鎮不放可打破雜物；野外每張圖最多 2 個、分開擺放
- * 舊版    : r3.100.0  (2026-11-26)　r3.100.0：雜物打破後 1 秒消失，本次遊玩中同一地點不再出現
- * 舊版    : r3.43.2  （r3.43.2：出口底下的平塗黃橢圓改成柔光暈＋上升光點）
- * 舊版    : r3.30.2  （r3.30.2：拿掉出口旁的黑底名牌，只留地面光圈與箭頭；被封住的出口靠近時仍顯示「封・」）
- * 舊版    : r3.27.0  （r3.27.0：名牌縮小淡化；鎖住的出口靠近才顯示；名牌看得到就不畫邊緣箭頭）
- * 舊版    : r3.21.0  （r3.21.0：出口名牌避開頭像區與按鍵區）
- * 舊版    : r3.18.0  （r3.18.0：神社祈願石可奉納升級神社）
- * 舊版    : r3.11.1  (2026-11-14)
  * 變更    : r3.11.1 祈願石兼歸城點：章節第一站（與頭目已擊敗的頭目圖）一律放祈願石，互動多「回兩岸城」；
  *           位置改為固定（依地圖 id 決定，不再每次隨機）、靠路邊但底座完全在可走範圍內、從入口走得到、避開出口／NPC 站位。
  * 變更    : r3.7.0 重寫物件擺放：
@@ -152,7 +141,7 @@
       const avoid = [[G.H.x, G.H.y]].concat(d.portals.map(p => { const q = exitPt(p); return [q.x, q.y]; })); const q = stoneSpot(d, id, avoid); if (q) saveStone(u, 'save_shrine_' + rg + '_idle', q[0], q[1]); }); };
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (N.list.length && !G.NPC.includes(N.list[0])) G.NPC.push(...N.list.filter(o => !G.NPC.includes(o))); };
   const dn0 = G.drawNpc;
-  G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;   /* r3.169.0：兩岸城新圖不畫舊像素立牌（城南告示牌換新圖） */ const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
+  G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.save && G.OBJIMG) { const id = SC.id || '', pk = /^O\d/.test(id) ? 'obj_pray_greek' : /^E\d/.test(id) && !/無名之島/.test((G.D.scenes[id] || {}).name || '') ? 'obj_pray_west' : null; if (pk) { G.OBJIMG(n, pk); if (n._top) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07); ctx.fillStyle = `rgba(255,230,160,${a})`; ctx.beginPath(); ctx.arc(n.x, n._top + 8, 3 + a * 2, 0, 6.283); ctx.fill(); } return; } }   /* r3.658.0：外傳祈願臺（港口／希臘） */ if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;   /* r3.169.0：兩岸城新圖不畫舊像素立牌（城南告示牌換新圖） */ const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
     if (n.save && hh) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07), y = n.y - hh * 0.92; ctx.fillStyle = `rgba(255,230,160,${a})`; ctx.beginPath(); ctx.arc(n.x, y, 3 + a * 2, 0, 6.283); ctx.fill(); } };
   const st0 = G.STORY.step.bind(G.STORY);
   G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 44 * G.SC.depth(G.H.y), pick = null;

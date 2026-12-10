@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
+ * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
  * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
  * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.266.0  (2026-11-30)　調查物件圖片載入失敗時重試（舊灶等首次失敗後一直空白）；灶類載入中先畫灶形替代
- * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：精英氣焰／主角爆氣改用手繪火焰（身後實心火焰團＋身前火焰紗，8 格循環、依顏色染色）
  * 變更    : r3.40.0 新增。
  *           1. 氣紋（G.AURA）：ChatGPT 交付的手繪菁英氣焰（背焰一張＋前流兩縷），6 色（朱紅／金赭／青翠／蒼藍／藤紫／月白）。
  *              開機把底材依亮度上色一次（每色一張快取），之後逐格只 drawImage。原型模組改寫成遊戲內版本（不用 ES module）。
@@ -53,6 +53,12 @@
   /* ======================= 4. 調查物件 ======================= */
   /* r3.90.0：補對應（委託公告板採集、探索區調查點、各章「找線索」支線）；「pr:包:名」＝用場景物件包（pr_*）的圖 */
   /* r3.92.0：Gemini 補圖（a/p/objs/*.webp，主角身高＝256px） */
+  /* r3.658.0：第五批調查點物件（O14～O27、重出 R1～R5）；第三欄＝只在符合的地圖用 */
+  const OBJ5 = [[/^神池的石台$/, 'img:obj_god_pool_stand'], [/崖壁上的刻痕/, 'img:obj_cliff_carving'], [/梅乃婆婆的帳篷/, 'img:obj_tent_umeno'], [/文也的帳冊/, 'img:obj_ledger_desk'],
+    [/架瞭望竿/, 'img:obj_rb_watchpole'], [/^掛燈籠$/, 'img:obj_rb_lanterns'], [/^大樑$/, 'img:obj_rb_beam'], [/^清淤$/, 'img:obj_rb_mud'], [/種樹苗/, 'img:obj_rb_sapling'], [/貼護宅符/, 'img:obj_rb_talisman_post'],
+    [/最高的鷹架/, 'img:obj_rb_scaffold'], [/柚吉家的牆角/, 'img:obj_rb_wall_corner'], [/河邊的舊石/, 'img:obj_old_river_stone'], [/^靈脈點$/, 'img:obj_leyline_node'], [/倒下的路標/, 'img:obj_signpost_fallen'],
+    [/^小祠$/, 'img:obj_hokora_ts'], [/沙灘中央的巨石/, 'img:obj_isle_boulder_idle'], [/教堂廢墟/, 'img:obj_vp_diary'], [/獵人小屋的殘骸/, 'img:obj_hunter_cabin_wall'], [/回音石/, 'img:obj_echo_stone'],
+    [/溪邊/, 'img:obj_indoor_water_jar', () => /息絲/.test(((G.D.scenes || {})[G.SC.id] || {}).name || '')], [/蛛網下|粗蛛絲/, 'img:obj_silk_thread'], [/鳥居（[一二三]）/, 'img:obj_torii_foot_charm']];
   const OBJ3 = [[/鳥居（[一二三]）|^鳥居旁$/, 'img:obj_torii_small_a'], [/斷權鳥居/, 'img:obj_torii_broken'], [/稻草人/, 'img:obj_scarecrow'], [/水車旁/, 'img:obj_waterwheel_small'],
     [/舞台下/, 'img:obj_stage_edge'], [/雷脈閥/, 'img:obj_thunder_valve_off'], [/斷掉的刀/, 'img:obj_broken_katana'], [/^燈籠下$/, 'img:obj_lantern_pole_off'], [/^燈籠$/, 'img:obj_festival_lanterns'],
     [/宿場門口/, 'img:obj_post_gate_sign'], [/^草叢$/, 'img:obj_bush'], [/^探索・/, 'img:obj_explore_sign']];
@@ -69,8 +75,9 @@
     [/「天」之架/, 'obj_shelf_sign_ten'], [/「地」之架/, 'obj_shelf_sign_chi'], [/「人」之架/, 'obj_shelf_sign_jin'], [/書庫屋簷/, 'obj_crane_nest'], [/黑紙堆/, 'obj_paper_pile'], [/補給棚/, 'obj_crate_fallen'],
     [/短籤/, 'obj_tanzaku'], [/書頁/, 'obj_book_page'], [/密信/, 'obj_letter_secret'], [/^木材$/, 'obj_lumber'], [/^稻草$/, 'obj_lumber_b'], [/芒草絲|封印絲/, 'obj_silk_thread'],
     [/早潮/, 'obj_tide_pillar_dawn'], [/午潮/, 'obj_tide_pillar_noon'], [/夜潮/, 'obj_tide_pillar_night'], [/水軍的寶箱/, 'obj_sea_chest'], [/封印石/, 'obj_stone_shard'], [/匣子/, 'obj_relic_box'], [/鈴(?!緒)/, 'obj_bell_small']];
-  const objOf = l => { const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
-  G.OBJOF = objOf;   /* r3.395.0：給物件盤點用（調查點 → 物件圖） */
+  const objOf = l => { const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n, ok] of OBJ5) if (re.test(l || '') && (!ok || ok())) return n; for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
+  G.OBJOF = objOf;
+  G.OBJIMG = (n, k) => { const o = n.objd; n.objd = 'img:' + k; n.t = (n.t || 0) + 1; try { drawImg(n); } finally { n.objd = o; } };   /* r3.658.0：給祈願石換外傳樣式用 */   /* r3.395.0：給物件盤點用（調查點 → 物件圖） */
   let OL = [], tk = 0;
   /* r3.56.0：調查物件不擋在路中間——往最近的路邊（上或下）移，離邊界 34px；只移一次（m._rs） */
   function roadside(m) { if (m._rs) return; m._rs = 1; const W = (x, y) => SC.walkable(x, y); if (!W(m.x, m.y)) return; let best = null;

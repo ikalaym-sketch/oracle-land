@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * 版本    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
  * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
- * 舊版    : r3.401.0  (2026-12-04)　新增：兌換貨幣（獵魔徽章、神諭石）、限時道具 9 種、背包「道具」分頁、左上效果倒數
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -80,7 +80,12 @@
       for (const k of ks) { const t = (EN[k] || k) + ' ' + mmss(b[k].t), w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(x, y0, w, 15, 7.5); ctx.fill(); G.txt(t, x + 6, y0 + 8, 9.5, '#f3d98a', 'left', G.FONT, 700); x += w + 4; } } catch (x) {} }; })();
 
   /* ---------- 背包「道具」分頁 ---------- */
-  const icon = id => G.IMG[IT[id].ic] || null;   /* 圖示到了再接載入 */
+  /* r3.658.0：第二／三／六批圖示（兌換道具、貨幣、裝備技、外觀選單、劇情道具）放 a/ic2/*.webp（128px），用到才載；G.drawIcon 也認得這些名字 */
+  const IC2 = new Set(["icon_cur_hunter_badge", "icon_cur_oracle_stone", "icon_ol_holy_stone", "icon_skin_ol_hoplite", "icon_skin_vp_hunter", "icon_vp_diary", "icon_vp_photo", "item_gd_mead", "item_ol_ambrosia", "item_ol_apple", "item_ol_feather", "item_ol_nectar", "item_vp_ale", "item_vp_cross", "item_vp_holywater", "item_yg_maneki", "sk_eq_aegis", "sk_eq_ama", "sk_eq_beast", "sk_eq_ein", "sk_eq_foxfire", "sk_eq_gung", "sk_eq_mirror", "sk_eq_norn", "sk_eq_onibi", "sk_eq_tenmon", "sk_eq_thunder", "sk_eq_tide", "sk_eq_wind", "sk_eq_yojin", "sk_eq_yomi"]), ICA = {};
+  const ic2 = k => { if (!k || !IC2.has(k)) return null; const im = G.IMG && G.IMG[k]; if (im) return im; if (!ICA[k] && G.ASSET && G.ASSET.img) { ICA[k] = 1; G.ASSET.img(k, 'a/ic2/' + k + '.webp?v=' + G.VER).catch(() => { ICA[k] = 0; }); } return null; };
+  G.IC2 = ic2;
+  (function hk() { if (!G.drawIcon) return setTimeout(hk, 60); const d0 = G.drawIcon; G.drawIcon = function (k, x, y, s, al) { if (typeof k === 'string' && IC2.has(k)) { const im = ic2(k); if (!im) return false; const a0 = ctx.globalAlpha; if (al !== undefined) ctx.globalAlpha = a0 * al; ctx.drawImage(im, x, y, s, s); ctx.globalAlpha = a0; return true; } return d0.apply(this, arguments); }; })();
+  const icon = id => ic2(IT[id].ic) || G.IMG[IT[id].ic] || null;
   (function mn() { const M = G.MENU; if (!M || !M.PAGE || !M.GROUPS || !M.ui) return setTimeout(mn, 120);   /* 裝備 › 穿戴／背包／道具／素材 */
     const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(s => s[1] === '道具')) g[1].splice(2, 0, ['道具', '道具']); M.PAGE['道具'] = (x, y, w, h) => page(M, x, y, w, h); })();
   function page(M, x, y, w, h) { const U = M.ui, fs = G.FS(), c = inv(), ids = Object.keys(IT).filter(k => c[k] > 0), lw = Math.min(390, w * 0.58);

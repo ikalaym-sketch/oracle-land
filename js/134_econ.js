@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 134_econ.js
- * Version : r3.277.3  (2026-12-01)　素材格只放名字
+ * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.277.3  (2026-12-01)　素材格只放名字
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：素材頁改版（三類卡片、數量 0 變暗、點卡片看用途與取得方式）
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：掉落裝備只有稀品以上顯示名字
  * 舊版    : r3.106.0  (2026-11-26)
@@ -70,7 +71,11 @@
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.restore();
     if (beam) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y - r * 1.6); ctx.scale(0.22, 2.4); g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(' + c + ',' + 0.45 * a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.restore(); } }
-  function chest(U, tier, st, x, y, a) { const r = U.act['chest_village_' + tier + '_' + st], sh = U.act['chest_village_' + tier + '_shadow']; if (!r) return 0; const f = r.f[0], hk = HK[tier], sc = HH() * S(y) * hk / f[3];
+  const XR = { china: 1, norse: 1, greek: 1, gothic: 1 };   /* r3.658.0：外傳地圖掉的寶箱換成該地區的箱子 */
+  function chest(U, tier, st, x, y, a) { const P = G.PROPS, rx = P && P.crg ? P.crg() : 'village';
+    if (XR[rx]) { const U2 = G.ANIM.get('pr_' + rx), r2 = U2 && U2.act['chest_' + rx + '_' + tier + '_' + st], c2 = U2 && U2.act['chest_' + rx + '_' + tier + '_closed']; if (!U2 && P.need) P.need('pr_' + rx);
+      if (r2 && c2 && U2.imgs[0]) { const f = r2.f[0], sc = HH() * S(y) * HK[tier] / c2.f[0][3]; ctx.save(); ctx.fillStyle = `rgba(30,20,10,${0.3 * a})`; ctx.beginPath(); ctx.ellipse(x, y, c2.f[0][2] * sc * 0.42, c2.f[0][2] * sc * 0.12, 0, 0, 6.283); ctx.fill(); ctx.restore(); G.ANIM.draw(U2, f, x, y, sc, false, a); return f[2] * sc; } }
+    const r = U.act['chest_village_' + tier + '_' + st], sh = U.act['chest_village_' + tier + '_shadow']; if (!r) return 0; const f = r.f[0], hk = HK[tier], sc = HH() * S(y) * hk / f[3];
     if (sh && st === 'closed') G.ANIM.draw(U, sh.f[0], x, y, sc, false, 0.8 * a); G.ANIM.draw(U, f, x, y, sc, false, a); return f[2] * sc; }
   G.LOOTDRAW = function (l, Z) { const s = S(l.y), b = Math.max(0, 1 - l.t / 20), bob = Math.abs(Math.sin(l.t * 0.08 + l.x)) * 2, y = l.y - b * 26 - (l.t > 20 ? bob : 0), a = 0.55 + 0.45 * Math.sin(G.t * 0.12 + l.x);
     if (l.kind === 'gold') { if (!G.UI8 || !G.UI8.ready) return false; const sz = HH() * s * 0.3; ctx.save(); const sg = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, sz * 0.5); sg.addColorStop(0, 'rgba(30,20,10,.3)'); sg.addColorStop(1, 'rgba(30,20,10,0)');

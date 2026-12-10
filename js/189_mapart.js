@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
+ * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
  * 舊版    : r3.408.0  (2026-12-01)　道摩記憶殘頁：上方加紫色光球，靠近變亮
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
  * 舊版    : r3.276.2  (2026-12-01)　40 件物件重出版全部換上；宴廳客席（膳桌、坐墊、酒器、供盤）；物件效果（殘頁紫光浮動、測量樁搖晃、燈籠暖光、灰燼火星、熊靈與身影半透明、真鳥居月影、假鳥居狐火）
- * 舊版    : r3.276.1  (2026-12-01)　神社收容版用自己的可走範圍（帳篷、登記桌、醫護區、物資不可走）
- * 舊版    : r3.276.0  (2026-12-01)　新增。MAP_PROMPT_v7 第一批美術接入（地圖 3 張、物件 22 件、阿澄、阿吉）
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
  *           ・擺設（不能調查）：狐宴廳客席、礦坑口擔架、押運橋便當盒。
@@ -63,14 +62,32 @@
   for (const [x0, x1] of [[290, 450], [1222, 1382]]) for (const y of [500, 610, 720]) for (const x of [x0, x1]) { GUEST.push(['obj_banquet_guest_table', x, y]); GUEST.push(['obj_banquet_cushion', x + 78, y + 8]); }
   GUEST.push(['obj_banquet_sake_set', 370, 668], ['obj_banquet_sake_set', 1302, 558], ['obj_banquet_food_tray', 572, 462], ['obj_banquet_food_tray', 1100, 462]);   /* 兩區客席，中間留走道；茶杯（證據）在左區第一排 */
   const DOLLAT = { '米埠的米袋': [1430, 812, 'img:obj_carrier_rice'], '布街的黑布': [300, 612, 'img:obj_carrier_cloth'], '倉道的門縫': [1500, 322, 'img:obj_carrier_door'], '渡口的船頭': [1236, 640, 'img:obj_carrier_boat'], '雨廊的屋簷': [1078, 470, null] };
+  /* r3.658.0：兩岸城祭典（夜市／祭典夜＝HUBV night）：第六批 O32～O41，攤位用亮燈版；座標照 ASSET_NEEDS_v6 第十二節 */
+  const FEST = [['obj_fest_yagura_on', 808, 600], ['obj_fest_mikoshi', 815, 302], ['obj_fest_kohaku', 742, 300], ['obj_fest_kohaku', 888, 300],
+    ['obj_fest_nobori', 748, 420], ['obj_fest_nobori', 872, 420], ['obj_fest_nobori', 748, 540], ['obj_fest_nobori', 872, 540],
+    ['obj_fest_mask_stall_on', 330, 655], ['obj_fest_dango_stall_on', 640, 658], ['obj_fest_shooting_stall_on', 960, 662], ['obj_fest_pinwheel_stall', 400, 592]];
+  const TORO = [[1190, 470], [1215, 760], [1250, 860]];
+  const festOn = () => SC.id === 'hub_city' && !!G.HUBV && G.HUBV.state() === 'night';
   function build() { clear(); const id = SC.id;
+    if (festOn()) { for (const [k, x, y] of FEST) put(mk(k, x, y)); TORO.forEach(([x, y], i) => put(mk('obj_fest_toro', x, y, { _toro: [x, y, i * 2.1] }))); }
     if (id === 'W_R03_04') for (const [k, x, y] of GUEST) put(mk(k, x, y));
     if (id === 'W_R04_03' && (act('c4_m1') || (st('c4_m1') && st('c4_m1').done && !st('c4_m2')))) put(mk('obj_mine_stretcher', 430, 560));
     if (id === 'W_R06_02' && act('pt_enno')) { const d = SC.def || {}, p = (d.nodes || {}).west_arrival || d.start || [150, 600]; put(mk('obj_bento_box', p[0] + 150, p[1] + 20)); }
     if (id === 'hub_city') { const c = c7(); if (c) c.step.spots.forEach((sp, i) => { if (!((c.s.got || 0) & (1 << i))) return; const D = DOLLAT[sp.label]; if (!D) return;
         if (D[2]) put({ objd: D[2], x: D[0], y: D[1] + 2, name: '', t: 30, _ma: 1, _ash: sp.label }); else put(mk('obj_paper_doll_ash', D[0], D[1] + 2, { _ash: null, m: { label: '雨廊的屋簷' } })); }); } }
   let gk = '', tk = 0;
-  const key = () => { const c = c7(); return SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
+  /* 河燈籠緩慢漂流；煙火（黑底＝加色混合，畫在世界之後、介面之前） */
+  const FW = [], FWI = {}, fwImg = k => FWI[k] || (FWI[k] = (() => { const im = new Image(); im.src = 'a/p/objs/' + k + '.webp'; return im; })());
+  (function hkW() { if (!G.drawWorld) return setTimeout(hkW, 60); const w0 = G.drawWorld; G.drawWorld = function () { const r = w0.apply(this, arguments); try { fw(); } catch (e) {} return r; }; })();
+  function fw() { if (!festOn() || G.mode !== 'play') { FW.length = 0; return; } const now = performance.now();
+    for (const n of DEC) if (n._toro) { const [x, y, p] = n._toro, t = now / 1000 + p; n.x = x + Math.sin(t * 0.25) * 14; n.y = y + Math.sin(t * 0.6) * 3; }
+    if (FW.length < 3 && Math.random() < 0.012) FW.push({ k: 'fx_fireworks_' + 'abc'[Math.random() * 3 | 0], x: G.LW * (0.15 + Math.random() * 0.7), y: G.LH * (0.12 + Math.random() * 0.2), s: 0.55 + Math.random() * 0.4, t0: now });
+    const c = G.ctx; c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = FW.length - 1; i >= 0; i--) { const f = FW[i], u = (now - f.t0) / 2200; if (u >= 1) { FW.splice(i, 1); continue; } const im = fwImg(f.k); if (!im.complete || !im.naturalWidth) continue;
+      const g = 1 - Math.pow(1 - Math.min(1, u / 0.35), 3), sz = Math.min(G.LW, G.LH) * 0.42 * f.s * (0.25 + 0.75 * g);
+      c.globalAlpha = u < 0.35 ? 0.6 + 0.4 * g : Math.max(0, 1 - (u - 0.35) / 0.65); c.drawImage(im, f.x - sz / 2, f.y - sz / 2 + u * u * sz * 0.12, sz, sz); }
+    c.restore(); }
+  const key = () => { const c = c7(); return (festOn() ? 'F' : '') + SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY);
     G.STORY.onEnter = function (id) { try { if (id === 'hub_shrine') maskSet(refugeNow()); } catch (e) {} const r = en0(id); gk = ''; G.STORY.later(6, () => { try { gk = key(); build(); refuge(); npcs(); } catch (e) { console.warn('mapart', e); } }); return r; };
     const tick = () => { if (++tk % 20) return; try { const k = key(); if (k !== gk) { gk = k; build(); } for (const n of DEC) if (!G.NPC.includes(n)) G.NPC.push(n); if (tk % 40 === 0) npcs(); } catch (e) {} };

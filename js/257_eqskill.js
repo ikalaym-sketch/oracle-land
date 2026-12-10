@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/257_eqskill.js
- * 版本    : r3.606.0  (2026-12-09)　勾玉：屬性玉併入派系（屬性印）、數值保底、新鑲嵌頁；裝備技移到武器
+ * 版本    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.606.0  (2026-12-09)　勾玉：屬性玉併入派系（屬性印）、數值保底、新鑲嵌頁；裝備技移到武器
  * 舊版    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
  * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.429.0  (2026-12-05)　測試「技能無冷卻」也套用裝備技；英靈戰士腳下藍圈拿掉
- * 舊版    : r3.405.0  (2026-12-01)　獎勵裝備：奧林匹斯套裝4件、佩利翁之槍、阿魯卡多之劍、閃爍的金戒指＋兌換；裝備技埃癸斯之盾；召喚類沒敵人不發動
  * 說明    : 一、規則：套裝 4 件湊齊、三神器三件同時裝備 → 可用裝備技。原本 4 件自動發動的效果收進裝備技（88 的 ON.own／ON.set）。
  *               同時有兩個以上：選單「裝備 › 裝備技」選一個生效（rpg.esel）。按鍵在奧義鍵上方，只有可用時出現，顯示冷卻；鍵盤 P。
  *           二、裝備技（v6 第十一節）：
@@ -90,7 +90,7 @@
       return hs0.apply(this, arguments); }; })();
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (ESK.act.mirror_g > 0) { const n = RU.nearest(srcX !== undefined ? srcX : H.x, H.y, hz() * 6); if (n && (n._mr || 0) < G.t) { n._mr = G.t + 20; RU.mirrorFx && RU.mirrorFx(n); G.STORY.later(4, () => RU.dmg(n, 2.0, true)); } H.inv = Math.max(H.inv || 0, 10); return false; } return hh0.apply(this, arguments); };
   /* 按鍵：用 04 的 round 畫，名稱取前兩字 */
-  ESK.draw = function (b, round) { const s = ESK.cur(); if (!s || !b) return; const c = cdOf()[s.id] || 0; b.label = s.n.slice(0, 2); round(b, 'es', false, c ? c / sec(s.cd) : 0, '', c <= 0 && G.t % 120 < 60 && !!G.E.some(e => e && e.st !== 'dead' && !e.ally && e.hp > 0), false, null); };
+  ESK.draw = function (b, round) { const s = ESK.cur(); if (!s || !b) return; const c = cdOf()[s.id] || 0; b.label = s.n.slice(0, 2); round(b, 'es', false, c ? c / sec(s.cd) : 0, s.n.slice(0, 4), c <= 0 && G.t % 120 < 60 && !!G.E.some(e => e && e.st !== 'dead' && !e.ally && e.hp > 0), false, 'sk_eq_' + s.id); };   /* r3.658.0：按鍵圖示 a/ic2/sk_eq_*（沒載到就照舊顯示字） */
 
   /* ---------- 草薙劍：被動（攻速 +25%、移速 +15%、攻擊 +30%） ---------- */
   const kusa = () => !!(ON().jg && ON().jg.akaorochi);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/289_xshop.js
- * 版本    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 版本    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.484.0  (2026-12-06)　新增：外傳兌換店改用商店頁（原本全部塞在對話選項裡）
  * 說明    : ・三家：芙蕾雅（英靈之證，G11）、雅典娜（神諭石）、亞瑟（獵魔徽章，E02）。跟一般商店同一個畫面：左邊商品清單、右邊說明＋購入鍵；只有「購買」頁。
  *           ・商品：裝備（名物，照目前等級預覽；未解鎖顯示條件、按了提示）、外觀（已擁有＝售完）、限時道具（可一次買多個）。
@@ -19,7 +20,7 @@
     return { it, n: R.name(it) + (ok ? '' : '　🔒'), c: R.QUAL[it.q].c, sub: (ok ? '' : '🔒' + why + '・') + SLOTN(it) + '・Lv ' + it.lv, p: cost,
       buy: () => { if (!ok) { G.UI.toast('還不能換：' + why); return; } if (d().bag.length >= d().bagMax) { G.UI.toast('背包已滿'); return; } buyFn(); PV[id + ':' + lv()] = null; } }; }
   function skinRow(id) { const X = G.SKIN3X; if (!X || !X.SK[id]) return []; const s = X.SK[id], own = X.has(id);
-    return [{ n: '外觀：' + s.n, d: s.desc, ic: 'ui_icon_map_shop', p: s.cost, sub: own ? '已擁有' : '外觀・' + s.fac, sold: own, buy: () => { if (own) { G.UI.toast('已經擁有了'); return; } X.buy(id); } }]; }
+    return [{ n: '外觀：' + s.n, d: s.desc, ic: ({ hunter: 'icon_skin_vp_hunter', hoplite: 'icon_skin_ol_hoplite' })[id] || 'ui_icon_map_shop', p: s.cost, sub: own ? '已擁有' : '外觀・' + s.fac, sold: own, buy: () => { if (own) { G.UI.toast('已經擁有了'); return; } X.buy(id); } }]; }
   function itemRows(cur, pay) { const I = G.ITEMS; if (!I) return []; return Object.keys(I.IT).filter(k => I.IT[k].cur === cur).map(id => { const it = I.IT[id], have = I.inv()[id] || 0;
     return { n: it.n, d: it.d, ic: it.ic, p: it.p, sub: '持有 ' + have, multi: true,
       buy: (n = 1) => { n = Math.min(n, 99 - (I.inv()[id] || 0)); if (n <= 0) { G.UI.toast('最多帶 99 個'); return; } if (!pay(it.p * n, CURN[cur])) return; I.add(id, n); G.UI.toast('換到了 ' + it.n + ' ×' + n); } }; }); }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 137_props.js
- * Version : r3.264.0  (2026-11-29)　r3.264.0：後山改由 182_hill 畫封印石，不再放舊試煉石碑圖
+ * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改由 182_hill 畫封印石，不再放舊試煉石碑圖
  * 舊版    : r3.109.0  (2026-11-26)
  * 變更    : r3.109.0 新增。未使用物件上場（第 22 項討論結果）。
  *           1. 封印門：章節頭目圖的「封印門」互動點畫成該地區的封印門（pr_<地區>:door_*_seal_locked），解開後換成開門圖（本次進圖有效）。
@@ -19,6 +20,8 @@
   const REG = (d, id) => { d = d || SC.def || {}; id = id || SC.id; if (d.dungeon) return { EZO: 'snow', FUJI: 'volcano', IZUMO: 'izumo', SKY: 'sky' }[d.dungeon] || 'village'; if (id === 'hub_shrine') return 'shrine';
     const c = d.ch || 1; return c === 4 || c === 5 ? 'volcano' : c === 6 || c === 11 ? 'izumo' : c === 3 ? 'shrine' : 'village'; };
   const rg = () => REG(SC.def, SC.id), asked = {};
+  /* r3.658.0：外傳地區寶箱（第四批，只換寶箱）：對馬・壹岐＝china、北歐＝norse、希臘／無名之島＝greek、吸血鬼篇＝gothic */
+  const crg = () => { const id = SC.id || '', d = SC.def || {}; if (/^T\d/.test(id)) return 'china'; if (/^G\d/.test(id)) return 'norse'; if (/^O\d/.test(id)) return 'greek'; if (/^E\d/.test(id)) return /無名之島/.test(d.name || '') ? 'greek' : 'gothic'; return rg(); };
   const need = pk => { if (G.ANIM.get(pk) || asked[pk]) return; asked[pk] = 1; try { const q = G.ANIM.load(pk); if (q && q.catch) q.catch(() => { asked[pk] = 0; }); } catch (e) { asked[pk] = 0; } };
   /* ---------- 1／2. 物件對應 ---------- */
   G.OBJX = l => { if (l === '封印門') { const r = rg(); return 'pr:pr_' + r + ':door_' + r + '_seal_locked'; }
@@ -74,10 +77,10 @@
       g.addColorStop(0, `rgba(255,220,120,${a})`); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 6.283); c.fill(); c.restore(); }
     G.ANIM.draw(U, f, n.x, n.y, sc, false, n.alpha); }
   (function hookDraw() { if (!G.drawNpc) return setTimeout(hookDraw, 60); const d0 = G.drawNpc;
-    G.drawNpc = function (n) { if (n && n.prop && !n.mugenChest && /^chest_village_/.test(n.k || '')) { const r = rg(); if (r !== 'village') { const U = G.ANIM.get('pr_' + r), k2 = n.k.replace('village', r), rec = U && U.act[k2];
+    G.drawNpc = function (n) { if (n && n.prop && !n.mugenChest && /^chest_village_/.test(n.k || '')) { const r = crg(); if (r !== 'village') { const U = G.ANIM.get('pr_' + r), k2 = n.k.replace('village', r), rec = U && U.act[k2];
           if (rec) { const A = G.ANIM.draw, c = G.ctx; G.ANIM.draw = () => {}; c.save(); c.globalAlpha = 0; try { d0.apply(this, arguments); } finally { c.restore(); G.ANIM.draw = A; }
             if (G.NPC.includes(n)) drawChest(U, n, k2, rec); return; }
           need('pr_' + r); } }
       return d0.apply(this, arguments); }; })();
-  G.PROPS = { REG, rg, build, dispel, foxfire, list: () => DEC };
+  G.PROPS = { REG, rg, crg, need, build, dispel, foxfire, list: () => DEC };
 })();
