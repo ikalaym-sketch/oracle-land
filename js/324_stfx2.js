@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 324_stfx2.js
- * Version : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
+ * Version : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具
+ * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.635.0  (2026-12-10)　新增（試做）。狀態特效 v2：新零件圖集 sx_st2（I1～I3 冰、S1 火雷、S2 墨血甲、S3 狀態圖示、S4 增益圖示）程式組裝
  * 內容    : ・開關 G.STFX_V2（預設 true；設 false 退回舊版。true 時 88／172／197 的舊狀態畫法停用）。
@@ -130,7 +131,7 @@
   const DIC = [['curse', 'S6_6', '詛咒', '受到的傷害提高'], ['bind', 'S6_7', '束縛', '被抓住，無法行動'], ['bite', 'S6_8', '被咬住', '連打掙脫'], ['charm', 'S6_9', '魅惑', '身體被拉向敵人'], ['slow', 'S3_1', '緩速', '移動速度減半'], ['stun', 'S3_9', '定身', '無法移動與出手']];
   function heroDeb() { const L = [], H = G.H; for (const [k, ic, n, d] of DIC) { let t = k === 'stun' ? ((H && H._stn > 0 && !G.HDEB.left('bite') && !G.HDEB.left('bind')) ? H._stn : 0) : G.HDEB.left(k); if (t > 0) L.push({ ic, t, n, d }); } return L; }
   function heroBuf(qi) { const B = G.BUFF, L = [], seen = {}; const push = (ic, t) => { if (seen[ic]) { seen[ic].t = Math.max(seen[ic].t, t); return; } L.push(seen[ic] = { ic, t }); };
-    if (qi) push('S4_8', 1e9);
+    if (qi) push('S4_8', qi);
     if (B) for (const [k, ic] of BIC) { let t = 0; for (const q of (B.list ? B.list(k) : [])) if (!String(q.src || '').startsWith('tea:')) t = Math.max(t, q.t); if (t > 0) push(ic, t); }
     const I = G.ITEMS; if (I && I.buf) { const b = I.buf(); for (const e in b) if (b[e] && b[e].t > 0 && IIC[e]) push(IIC[e], b[e].t); }
     const d = G.RPG && G.RPG.d && G.RPG.d(), now = Date.now(); let tt = 0; if (d) for (const k in d.food || {}) { const f = d.food[k]; if (f && f[2] > now) tt = Math.max(tt, (f[2] - now) / 1000 * 60); } if (tt > 0) push('S6_5', tt);
@@ -138,8 +139,8 @@
   function icon(ic, x, y, sz, deb, t) { const ctx = G.ctx, bl = t < 120 && t > 0 ? 0.45 + 0.55 * (0.5 + 0.5 * Math.cos(G.t * 0.35)) : 1;   /* 剩 2 秒閃爍 */
     if (deb) { ctx.save(); ctx.globalAlpha = 0.85 * bl; ctx.fillStyle = 'rgba(28,10,16,.9)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz * 0.47, 0, 6.283); ctx.fill(); ctx.restore(); }
     P(ic, x + sz / 2, y + sz / 2, sz, { a: bl, col: deb ? '#ffb3b3' : '' }); }
-  function hud(qi, x, y) { if (!ON()) return false; const sz = 17, A = heroBuf(qi), D = heroDeb();
-    for (const o of A) { icon(o.ic, x, y - 1, sz, 0, o.t > 1e8 ? 0 : o.t); x += sz + 2; } if (D.length) x += 4; for (const o of D) { icon(o.ic, x, y - 1, sz, 1, o.t); x += sz + 2; } return true; }
+  function hud(qi, x, y) { if (!ON()) return false; const sz = 17, A = heroBuf(qi).sort((a, b) => a.t - b.t).slice(0, 4), D = heroDeb().slice(0, 5);   /* r3.638.0：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；點血條看全部 */
+    for (const o of D) { icon(o.ic, x, y - 1, sz, 1, o.t); x += sz + 2; } if (D.length && A.length) x += 4; for (const o of A) { icon(o.ic, x, y - 1, sz, 0, o.t); x += sz + 2; } return true; }   /* 減益排前面 */
   G.STFX2 = { on: ON, draw, P, PL, armorPop: (e, big) => { if (ON() && e) armorPop(e, hgt(e), big); }, hud, heroDeb, icon, BIC, IIC };
   if (G.STFX_V2) img();
 })();
