@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.628  (2026-12-10)　天狗名物：閃身／瞬步後不再在原地留旋風，改短風痕
+ * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.628  (2026-12-10)　天狗名物：閃身／瞬步後不再在原地留旋風，改短風痕
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
- * 舊版    : r3.200.0  (2026-11-28)　r3.200.0：三日月染成金色；與一印記放大
  * 變更    : r3.61.0 新增。名物（獨特裝備）15 件：
  *           ・神話底材＋固定名稱＋固定 5 條強化詞條（數值為同等級神話的 1.6 倍）＋2 條 Lv3 靈紋＋專屬特效。
  *           ・隨等級與難度變強：掉落等級＝主角等級＋難度加成（困難 +5、修羅 +12、無間 +20）；詞條與特效強度都跟著物品等級成長（特效 ×(1＋等級/100)）。
@@ -122,7 +122,7 @@
     return r; };
   /* ---------- 擊殺 ---------- */
   let oniSt = 0; const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (!on('onimaru') || (e && e.kz)) return; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.05); try { if (e && AFX().ok('b_ezo', 'fx_heat_embers')) { G.STORY.later(18, () => { vapor('sake', 4, 24); KU('ember', () => G.KF.glint(H.x + H.face * kk(H.y) * 0.4, H.y, 0.6, 0.4 + 0.12 * oniSt, 12)); }); } else if (e) { const sx = e.x, sy = e.y - kk(e.y) * 0.5; KFa(18, 'o', (c2, u) => { const w = FXR().wisp; if (!w) return; const q = u / 18, e2 = q * q, tx = H.x + H.face * kk(H.y) * 0.4, ty = H.y - kk(H.y) * 0.6, x = sx + (tx - sx) * e2, y = sy + (ty - sy) * e2 - Math.sin(q * Math.PI) * kk(H.y) * 0.5; w(c2, x, y, Math.atan2(ty - sy, tx - sx), kk(H.y) * 0.1, 'sake', 1 - Math.max(0, q - 0.8) / 0.2, 0, sx); }); G.STORY.later(18, () => KU('ember', () => { G.KF.glint(H.x + H.face * kk(H.y) * 0.4, H.y, 0.6, 0.4 + 0.12 * oniSt, 12); G.KF.light(H.x, H.y, 0.9, 14, 0.5, 0.6); })); } } catch (x) {}   /* 鬼丸：魂被吸進刀身，刀上一閃（層數越多越亮） */
-    oniSt = (G.BUFF.get('atk') > 0 && oniSt < 3) ? oniSt + 1 : 1; G.BUFF.v.atk = 0; G.BUFF.add('atk', Math.round(12 * oniSt * k(ON.onimaru)), 480); };
+    oniSt = (G.BUFF.list('atk').some(q => q.src === 'onimaru') && oniSt < 3) ? oniSt + 1 : 1; G.BUFF.add('atk', Math.round(12 * oniSt * k(ON.onimaru)), 480, 'onimaru'); };
   /* ---------- 每格：天狗、河童、九尾 ---------- */
   let wasDodge = false, tk = 0;
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); tk++; if (G.mode !== 'play' || !Object.keys(ON).length) return;

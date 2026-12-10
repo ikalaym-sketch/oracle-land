@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.500.0  (2026-12-06)　訓練場進場不自動問難度，改由天狗長老對話開始（295）
  * 舊版    : r3.480.0  (2026-12-01)　訓練場加離開選項；兩岸城渡船標記同步到渡口
  * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
- * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -325,7 +325,7 @@
 (function () {
   const S = G.SHOP, H = G.H, lv = ty => G.FORGE.shopLv(ty);
   const q0 = S.quick; S.quick = function () { const h0 = H.hp; q0.apply(S, arguments); const k = 0.10 * (lv('med') - 1); if (k > 0 && H.hp > h0) H.hp = Math.min(H.hpMax, H.hp + (H.hp - h0) * k); if (lv('med') >= 10 && H.hp > h0) H.inv = Math.max(H.inv, 180); };   // r3.53.0：每級 10%、Lv10 喝藥 3 秒無敵
-  const ad0 = G.BUFF.add.bind(G.BUFF); G.BUFF.add = function (k, v, t) { if (G.MENU.shop && S.type(G.MENU.shop) === 'tea') t = Math.round(t * (1 + 0.2 * (lv('tea') - 1))); return ad0(k, v, t); };
+  const ad0 = G.BUFF.add.bind(G.BUFF); G.BUFF.add = function (k, v, t, src) { if (G.MENU.shop && S.type(G.MENU.shop) === 'tea') t = Math.round(t * (1 + 0.2 * (lv('tea') - 1))); return ad0(k, v, t, src); };
   const sk0 = S.stock.bind(S); S.stock = function (id) { const s = sk0(id); if (s && /^(curio|peddler)$/.test(S.type(id)) && !s._up) { s._up = 1; const k = Math.min(1, 0.11 * (lv(S.type(id)) - 1)); for (const it of s.items) if (it && it.q < 5 && Math.random() < k) it.q++; } return s; };
 })();
 /* ---------- r3.20.0：新地圖——妖怪村（T_yokai，由兩岸城前往）＋古都晝／夜任務地圖（Q_kyoto_day／Q_kyoto_night） ----------

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/297_bufpop.js
- * 版本    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
+ * 版本    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
  * 舊版    : r3.507.1  (2026-12-06)　新增：點左上血條區看目前的增益與剩餘時間
  * 說明    : ・點血條／名字一帶（頭像以外）→ 浮窗列出：茶點（食／飲）、道具效果（256）、戰鬥中的短暫增益（G.BUFF）。
  *           ・浮窗開著時，點任何地方＝關閉（這一下不會變成攻擊或移動）；頭像仍是開選單。
@@ -18,7 +19,9 @@
     for (const k in d.food || {}) { const f = d.food[k], t = T.find(o => o.k === k); if (!f || !t || f[2] <= now) continue; used.add(f[0]);
       L.push([(t.c === 'food' ? '［食］' : '［飲］') + t.n, G.SHOP2.txt ? G.SHOP2.txt(t) : '', (f[2] - now) / 1000]); }
     const I = G.ITEMS; if (I && I.buf && I.IT) { const b = I.buf(); for (const e in b) { const o = b[e]; if (!o || !(o.t > 0) || !I.IT[o.id]) continue; const it = I.IT[o.id]; L.push([it.n, String(it.d).replace(/，\d+ 分鐘.*$|、?\d+ 分鐘$/, ''), o.t / 60]); } }
-    const B = G.BUFF; if (B) for (const k in B.t) { if (!(B.t[k] > 0) || !BN[k] || used.has(k)) continue; const v = B.v[k]; L.push(['戰鬥增益', BN[k] + (v ? ' +' + (Math.round(v * (v < 1 ? 100 : 1) * 10) / 10) + '%' : ''), B.t[k] / 60]); }
+    const B = G.BUFF, pc = v => (Math.round(v * (v < 1 ? 100 : 1) * 10) / 10); if (B) for (const k in B.t) { if (!BN[k] && k !== 'nextCrit') continue;   /* r3.636.0：每個來源各列一行（增益改成分來源計時、總和生效） */
+      for (const q of (B.list ? B.list(k) : [{ v: B.v[k], t: B.t[k] }])) { if (!(q.t > 0) || String(q.src || '').startsWith('tea:')) continue;
+        const nm = k === 'armor' ? '霸體（不被打斷）' : k === 'nextCrit' ? (q.v >= 100 ? '下一擊必會心' : '下一擊會心率 +' + pc(q.v) + '%') : BN[k] + (q.v ? ' +' + pc(q.v) + '%' : ''); L.push(['戰鬥增益', nm, q.t / 60]); } }
     return L; }
   function draw() { if (!P.on) return; if (G.mode !== 'play' || G.MENU.open || G.DLG.active()) { P.on = false; return; }
     const { x0, y0 } = xy(), L = rows(), fs = G.FS ? G.FS() : 1, rh = 34 * fs, w = Math.min(320, G.LW * 0.45), h = 30 * fs + Math.max(1, L.length) * rh + 8, x = x0 + 50, y = y0 + 50;
@@ -35,6 +38,6 @@
       if (G.mode === 'play' && !G.MENU.open && p && inR(p, hpR())) { P.on = true; return true; } return t0(p); }; })();
   /* 換圖時 G.BUFF 會清空 → 把還沒到期的茶點效果補回去 */
   (function he(n) { n = n || 0; const SC = G.SC; if (!SC || !SC.enter) { if (n < 200) setTimeout(() => he(n + 1), 100); return; } const e0 = SC.enter;
-    SC.enter = function () { const r = e0.apply(this, arguments); try { const d = G.RPG.d(), now = Date.now(); for (const k in d.food || {}) { const f = d.food[k]; if (f && f[2] > now && G.BUFF) G.BUFF.add(f[0], f[1], Math.round((f[2] - now) / 1000 * 60)); } } catch (x) {} P.on = false; return r; }; })();
+    SC.enter = function () { const r = e0.apply(this, arguments); try { const d = G.RPG.d(), now = Date.now(); for (const k in d.food || {}) { const f = d.food[k]; if (f && f[2] > now && G.BUFF) { const T = ((G.SHOP2 && G.SHOP2.TEA) || []).find(o => o.k === k); G.BUFF.add(f[0], f[1], Math.round((f[2] - now) / 1000 * 60), 'tea:' + (T ? T.c : k)); } } } catch (x) {} P.on = false; return r; }; })();
   G.BUFPOP = P;
 })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 15_skill.js
- * Version : r3.99.0  (2026-11-26)　r3.99.0：技能 Lv10「極」：範圍 +20%、多 1 段
+ * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.99.0  (2026-11-26)　r3.99.0：技能 Lv10「極」：範圍 +20%、多 1 段
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：對頭目／對妖怪加成改增傷區（G.DZ）
  * 舊版    : r3.12.0  (2026-11-14)
  * 變更    : r3.12.0 殘影尺寸套用每招尺寸校正（G.WPN.actK）。
@@ -22,11 +23,20 @@
     if (lv >= 3) ap(b.m3); if (lv >= 5) ap(b.m5); if (lv >= 10) { o.r = (o.r || 1.5) * 1.2; if (o.n) o.n += 1; }   // r3.99.0：Lv10 極：範圍 +20%、多 1 段
     o.dist = (o.d || 0) * (o.dist || 1); return o; }
   /* ---------- 增益與敵人狀態 ---------- */
-  const BUF = G.BUFF = { v: {}, t: {},
-    add(k, v, t) { BUF.v[k] = Math.max(BUF.v[k] || 0, v); BUF.t[k] = Math.max(BUF.t[k] || 0, t); },
-    get: k => BUF.t[k] > 0 ? BUF.v[k] || 0 : 0,
-    step() { for (const k in BUF.t) if (BUF.t[k] > 0 && --BUF.t[k] <= 0) BUF.v[k] = 0; },
-    clear() { BUF.v = {}; BUF.t = {}; } };
+  /* r3.636.0：增益改成「每個來源各自計時，生效值＝當下總和（上限 100）」。原本數值、時間各取最大，會把強而短＋弱而長拼成強又長。
+     ・同數值再加一次＝刷新該筆時間（同一招連放不會自己疊自己）；帶 src 的同來源＝取代（茶點、鬼丸）。
+     ・v／t 仍是彙總（v＝總和、t＝最長剩餘），舊程式直接改 v／t（計數用的 home、nextShot、nextCrit 用掉歸零）會被偵測到並收斂成單筆。 */
+  const BI = {}, SV = {}, ST = {}, CAP = 100;
+  const agg = k => { const L = BI[k] || []; let v = 0, t = 0; for (const o of L) if (o.t > 0) { v += o.v; t = Math.max(t, o.t); } BUF.v[k] = SV[k] = Math.min(CAP, v); BUF.t[k] = ST[k] = t; };
+  const sync = k => { if (BUF.v[k] === SV[k] && BUF.t[k] === ST[k]) return; const v = BUF.v[k] || 0, t = BUF.t[k] || 0; BI[k] = v > 0 && t > 0 ? [{ v, t, src: 'ext' }] : []; SV[k] = BUF.v[k]; ST[k] = BUF.t[k]; };
+  const BUF = G.BUFF = { v: {}, t: {}, I: BI, CAP,
+    add(k, v, t, src) { if (!(v > 0) || !(t > 0)) return; sync(k); const L = BI[k] || (BI[k] = []);
+      const o = L.find(q => src ? q.src === src : (!q.src && q.v === v)); if (o) { if (src) { o.v = v; o.t = t; } else o.t = Math.max(o.t, t); } else L.push({ v, t, src: src || '' }); agg(k); },
+    drop(k, src) { sync(k); if (BI[k]) { BI[k] = BI[k].filter(q => q.src !== src); agg(k); } },
+    get: k => { sync(k); return BUF.t[k] > 0 ? BUF.v[k] || 0 : 0; },
+    list: k => { sync(k); return (BI[k] || []).filter(q => q.t > 0 && q.v > 0); },
+    step() { for (const k in BUF.t) { sync(k); const L = BI[k]; if (!L || !L.length) continue; for (const o of L) o.t--; BI[k] = L.filter(o => o.t > 0); agg(k); } },
+    clear() { BUF.v = {}; BUF.t = {}; for (const k in BI) delete BI[k]; for (const k in SV) delete SV[k]; for (const k in ST) delete ST[k]; } };
   function deb(e, k, v, t) { e.db = e.db || {}; e.db[k] = Math.max(e.db[k] || 0, v); e.db[k + 'T'] = Math.max(e.db[k + 'T'] || 0, t); }
   G.enemyDebStep = e => { if (!e.db) return; for (const k in e.db) if (k.endsWith('T') && e.db[k] > 0 && --e.db[k] <= 0) e.db[k.slice(0, -1)] = 0; };
   /* 傷害包裝：倍率×技能倍率，處理暴擊／暈眩／擊退／降防／無視防禦／易傷 */
@@ -150,7 +160,7 @@
           const dur = B.dur || 60; a.T = Math.max(a.T, t0 + dur); a.stance = { from: 2, to: t0 + dur, m, crit: B.crit, reflect: B.reflect, qi: B.qi, shot: B.shot, fx: b.fx };
           push(2, () => fx(b.fx, H.x + H.face * 10, chest(), 1.6)); break; }
         case 'buff': push(t0, () => { const bb = B.buff || {}; for (const k in bb) if (k !== 't') BUF.add(k, B.atkX && k === 'atk' ? B.atkX : B.homeN && k === 'home' ? B.homeN : B.nextCrit && k === 'nextCrit' ? B.nextCrit : bb[k], bb.t);
-            if (B.buffCdr) BUF.add('cdr', B.buffCdr, bb.t); if (B.critD) BUF.add('critD', B.critD, bb.t); if (B.homeCrit) BUF.add('homeCrit', 1, bb.t); fx(b.fx, H.x, chest(), 2.2); G.UI.toast(s.n + '：效果發動'); }); break;
+            if (B.buffCdr) BUF.add('cdr', B.buffCdr, bb.t); if (B.critD) BUF.add('critD', B.critD, bb.t); fx(b.fx, H.x, chest(), 2.2); G.UI.toast(s.n + '：效果發動'); }); break;
         case 'qi': push(t0, () => { const d = G.RPG.d(); d.qi = Math.min(100, d.qi + (B.v || 30) * (B.qiX || 1)); if (B.buff) BUF.add('aspd', B.buff.aspd, B.buff.t); fx(b.fx, H.x, chest(), 2.2); G.UI.toast('氣 +' + Math.round((B.v || 30) * (B.qiX || 1))); }); break;
         case 'heal': push(t0, () => { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * (B.v || 10) / 100); if (B.buff) BUF.add('dr', B.buff.dr, B.buff.t); fx(b.fx, H.x, H.y - HH() * 0.3, 2.4); G.NUMS.push({ x: H.x, y: H.y - HH() - 6, v: '+' + Math.round(H.hpMax * (B.v || 10) / 100), gold: true, t: 0 }); }); break;
         case 'mark': push(t0, () => { const L = G.E.filter(e => alive(e) && inFront(e, HH() * (B.d || 6) * s0(), 60)).sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x));

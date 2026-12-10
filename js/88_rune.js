@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
+ * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
  * 舊版    : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
- * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
  * 變更    : r3.40.0 新增。靈紋 16 種、套裝 4 件招式 8 種、三神器 4 種、狀態異常（燃燒／冰凍／感電／破甲）、爆氣、增益圖示。
  *           ・公式：傷害＝主角攻擊 × 係數 × 靈紋等級倍率（Lv1 ×1.0／Lv2 ×1.3／Lv3 ×1.7）；可會心；不吃技能倍率與連段加成；敵防、難度照常。
  *             實作：G.damageOni(e, 係數×等級倍率, …, { rune: 1 })；rune 傷害不會再觸發靈紋（避免連鎖爆量）。
@@ -112,7 +112,7 @@
   function armor(e) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, 20); e.db.defT = Math.max(e.db.defT || 0, sec(5)); (e.st2 = e.st2 || {}).ha = sec(5); }
   G.STAT2 = { burn, frost, shock, armor };
   function statusStep() { for (const e of G.E) { const s = e.st2; if (!s) continue; if (e.st === 'dead') { e.st2 = null; continue; }
-      if (s.bnT > 0) { s.bnT--; if (s.bnT % 60 === 0) dmg(e, 0.2 * s.bn * LVM[lvOf('en') || 1] * ((ON.pw && ON.pw.en) || 1)); if (!s.bnT) s.bn = 0; }
+      if (s.bnT > 0) { s.bnT--; if (s.bnT % 60 === 0) dmg(e, 0.35 * s.bn * LVM[lvOf('en') || 1] * ((ON.pw && ON.pw.en) || 1)); if (!s.bnT) s.bn = 0; }
       if (s.frT > 0 && --s.frT === 0) s.fr = 0;
       if (s.frz > 0) { s.frz--; if (!s.frz && !(G.STFX_V2 && G.STFX2) && !(G.STFX && G.STFX.on())) s2('fx_ice_shell_break', { x: e.x, y: e.y - HH() * S(e.y) * 0.6, k: Math.max(0.8, (e.ratio || 1) * 0.9), life: 20 }); }
       if (s.sk > 0) s.sk--; if (s.ha > 0) s.ha--; } }
@@ -382,6 +382,9 @@
     const I = G.ITEMS; if (I && I.buf) { const b = I.buf(); for (const e in b) if (b[e] && b[e].t > 0 && IKJ[e]) L.push([null, IKJ[e][0], IKJ[e][1]]); }
     for (const it of L) { if (it[0]) { const R0 = u && u.fx && u.fx[it[0]]; if (!R0) continue; const fr = R0.f[0], s = 15 / Math.max(fr[2], fr[3]); ctx.drawImage(u.imgs[fr[7] || 0], fr[0], fr[1], fr[2], fr[3], x, y, fr[2] * s, fr[3] * s); } else chip(x, y, it[1], it[2]); x += 17; } }
 
+  /* r3.636.0：感電＝受到雷屬性傷害 +15%（武器帶雷屬性、或傷害標成雷屬性時）。頭目也吃 */
+  { const thun = opt => !!(opt && opt.el === 'thunder') || !!(G.MAGA && G.MAGA.AG && (G.MAGA.AG().E || {}).wel_thunder);
+    const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e.st2 && e.st2.sk > 0 && e.st !== 'dead' && !(opt && opt.party) && G.DZ && thun(opt)) G.DZ.add(0.15); return dm0.apply(this, arguments); }; }
   /* ======================= 掛勾 ======================= */
   let tick = 0;
   const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); try { if (++tick % 30 === 1) { if (!R.S || !ON._t) scan(); ON._t = 1; petSync(); afxPre(); } statusStep(); qiStep(); entStep(); petStep(); } catch (x) { console.warn('rune step', x); } };

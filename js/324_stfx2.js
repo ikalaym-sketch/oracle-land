@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 324_stfx2.js
- * Version : r3.635.0  (2026-12-10)　新增（試做）。狀態特效 v2：新零件圖集 sx_st2（I1～I3 冰、S1 火雷、S2 墨血甲、S3 狀態圖示、S4 增益圖示）程式組裝
+ * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.635.0  (2026-12-10)　新增（試做）。狀態特效 v2：新零件圖集 sx_st2（I1～I3 冰、S1 火雷、S2 墨血甲、S3 狀態圖示、S4 增益圖示）程式組裝
  * 內容    : ・開關 G.STFX_V2（預設 true；設 false 退回舊版。true 時 88／172／197 的舊狀態畫法停用）。
  *           ・冰凍：每隻敵人用種子組冰殼（底座＋側牆＋主塊＋頂蓋＋冰刺＋氣泡＋高光＋冷霧），由下往上結冰 0.25 秒；
  *             最後 0.4 秒長裂紋；解凍碎裂＝碎塊飛散＋粉末＋冰環＋殘冰。頭目只結下半身。
@@ -90,9 +91,11 @@
     for (let i = 0; i < 3; i++) { const a = -G.t * 0.09 + i * 2.094; P('S2_3', e.x + Math.cos(a) * rx * 0.95, cy + Math.sin(a) * rx * 0.33, w * 0.13, { col: INK, a: 0.65 * fade }); } }
   function drawBleed(e, m, h) { const w = h * 0.62; if ((G.t + m.sd) % 18 === 0) { const x = e.x + (rnd(G.t + e.x) - 0.5) * w * 0.6, y = e.y - h * (0.35 + 0.3 * rnd(G.t));
       pt('S2_5', x, y, w * 0.17, { vy: 0.6, g: 0.25, life: 28, gy: e.y + h * 0.02, col: BLD, a0: 0.95 }); pt('S2_6', x, e.y + h * 0.03, w * 0.5, { life: 70, col: BLD, a0: 0.75, sy: 0.4, fin: 0.35 }); } }
-  function armorPop(e, h) { const w = h * 0.62, y = e.y - h * 0.65;
-    pt('S2_9', e.x, y, w * 0.42, { life: 16, gw: 0.4, col: '#d8c8b0' });
-    for (let i = 0; i < 2; i++) pt(i ? 'S2_8' : 'S2_7', e.x, y, w * 0.26, { vx: (i ? 2.6 : -2.6), vy: -3.2, g: 0.32, vr: i ? 0.18 : -0.18, life: 34, gy: e.y + h * 0.03, col: '#cdb89a' }); }
+  function armorPop(e, h, big) { const w = h * 0.62, y = e.y - h * 0.65, n = big ? 6 : 2, k = big ? 1.5 : 1;   /* big＝頭目破防：甲片更多、更大，加地面碎屑 */
+    pt('S2_9', e.x, y, w * 0.42 * k, { life: big ? 24 : 16, gw: 0.4, col: '#d8c8b0' });
+    for (let i = 0; i < n; i++) { const a = -Math.PI * (0.15 + 0.7 * (i + 0.5) / n), sp = 2.6 + (big ? 2 * rnd(G.t + i) : 0);
+      pt(i % 2 ? 'S2_8' : 'S2_7', e.x, y, w * 0.26 * (big ? 1.2 : 1), { vx: Math.cos(a) * sp * (n === 2 ? 1 : 1.2), vy: Math.sin(a) * sp - 1, g: 0.32, vr: (i % 2 ? 0.18 : -0.18), life: 34 + (big ? 10 : 0), gy: e.y + h * 0.03, col: '#cdb89a' }); }
+    if (big) pt('I3_4', e.x, e.y, w * 1.4, { life: 30, gw: 0.4, col: '#b8a68a', a0: 0.8, sy: 0.6 }); }
   /* 頭上圖示列（非頭目）：緩速、易傷、標記、破甲、流血、燃燒、冰霜、感電、暈眩 */
   const ICO = [['S3_1', '#8fd0ff', e => e.db && e.db.slow > 0 && ((e.db.slowT || 0) > 0 || (e.slowT || 0) > 0)], ['S3_2', '#ff9a8a', e => e.db && e.db.vuln > 0],
     ['S3_3', '#ffd36a', e => e.db && e.db.mark > 0 && (e.db.markT || 0) > 0], ['S3_4', '#e0c49a', e => e.st2 && e.st2.ha > 0], ['S3_5', '#ff6a7a', e => e.bleed > 0],
@@ -119,6 +122,6 @@
   const d0 = G.drawOni; G.drawOni = function (e) { const s = e && e.st2; if (!(G.STFX_V2 && s && (s.frz > 0 || s.fr > 0) && e.st !== 'dead' && img())) return d0.apply(this, arguments);
     const ctx = G.ctx; ctx.save(); try { ctx.filter = s.frz > 0 ? 'saturate(0.35) brightness(1.15) hue-rotate(-10deg)' : FF[Math.min(2, s.fr)]; } catch (x) {} let r; try { r = d0.apply(this, arguments); } finally { ctx.restore(); } return r; };
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { draw(); } catch (x) { console.warn('stfx2', x); } return r; };
-  G.STFX2 = { on: ON, draw, P, PL };
+  G.STFX2 = { on: ON, draw, P, PL, armorPop: (e, big) => { if (ON() && e) armorPop(e, hgt(e), big); } };
   if (G.STFX_V2) img();
 })();

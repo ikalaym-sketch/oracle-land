@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 55_wpn_v2.js
- * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.342.0  (2026-12-01)　蒼真六武器新圖（各動作同比例、臉服裝統一；圖頁縮 0.75 存成 refH 180 控制記憶體）；薙刀／長槍／和弓加普攻第 3 段、火繩槍加第 2・3 段（連段＝普攻 1～3＋收招）；新圖不再套舊的每招尺寸校正，刃線／槍口錨點用舊 refH 換算
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：四把近戰普攻判定距離對齊新軌跡
  * 舊版    : r3.19.5  （r3.19.5：走／跑恢復逐動作校正，跑步不再變大；整體仍 ×0.9）
- * 舊版    : r3.18.2
- * 舊版    : r3.16.0  (2026-11-14)
  * 變更    : r3.12.0 新增。主角武器重做（依「武器招式重設計規格」，一次一種武器；本版：打刀）。
  *           ・身法全武器共用 3 種：閃身／瞬步／後跳（滑行、空蟬移除；舊存檔自動替換）。
  *           ・打刀招式 12→4：踏步引刃（突進）、回身分月（環身清場）、挑刃散勢（控制）、交鋒返脈（防守反擊）；舊存檔的招式鍵依類型換成新招。
@@ -253,7 +252,7 @@
     special_backshot: { t: 'back', d: 1.5, m: 1.0, shoot: 2, img: 'projectile_arrow_a', pd: 9, m3: { dist: 1.5 }, m5: { inv: 1 } },
     special_fan: { t: 'shot', n: 5, m: 0.7, d: 7, spread: 1.05, img: 'projectile_arrow_a', m3: { n: 2 }, m5: { kbP: 0.8 } },
     special_marked: { t: 'mark', mark: 15, dur: 300, d: 10, fx: 'skill_light_glyph_b', shootMark: 1, m3: { mark: 25 }, m5: { transfer: 1 } },
-    special_tracking: { t: 'buff', buff: { home: 3, t: 600 }, fx: 'skill_light_glyph_a', glow: 'blue', m3: { homeN: 5 }, m5: { homeCrit: 1 } },
+    special_tracking: { t: 'buff', buff: { home: 3, t: 600 }, fx: 'skill_light_glyph_a', glow: 'blue', m3: { homeN: 5 } },
     ultimate_tenkyu: { t: 'rain', n: 24, r: 5, m: 0.8, dur: 240, fx: 'hero_yumi_ultimate_fx', fx2: 'skyarrow', glow: 'gold', m3: { n: 12 }, m5: { pillar: 1 } },
     moving_shot: { t: 'back', d: 0.01, m: 1.1, shoot: 1, img: 'projectile_arrow_a', pd: 9, sideStep: 1, m3: { cdr: 0.8 }, m5: { inv: 1 } },
     piercing_shot: { t: 'shot', n: 1, m: 1.6, d: 11, img: 'projectile_arrow_a', pierce: 1, defdown: 10, debuffT: 0.8, impact: 1, trailP: 1, m3: { defdown: 15 }, m5: { defdown: 20 } },
@@ -316,8 +315,8 @@
       if ((P && P.bleed) || (a.B && a.B.bleed) || a.bleedNext) e.bleed = Math.max(e.bleed || 0, 180); }
     return dmg0.call(this, e, ...r); };
   const zs1 = SKB.step; SKB.step = function () { zs1.call(SKB);
-    for (const e of G.E) if (e.bleed > 0 && alive(e)) { e.bleed--; if (e.bleed % 30 === 0) { G._bleedTick = 1; dmg0(e, 0.12, false); G._bleedTick = 0; }
-      if (e.bleed % 8 === 0) VF('drip', { x: e.x + (Math.random() - 0.5) * 16, y: e.y - HH() * 0.6 * SC.depth(e.y) * (e.ratio || 1), vy: 0, g: e.y, life: 26 }); }
+    for (const e of G.E) if (e.bleed > 0 && alive(e)) { e.bleed--; if (e.bleed % 30 === 0) { G._bleedTick = 1; dmg0(e, 0.18, false); G._bleedTick = 0; }   /* r3.636.0：0.12→0.18（每秒 0.36） */
+      if (e.bleed % 8 === 0 && !(G.STFX_V2 && G.STFX2)) VF('drip', { x: e.x + (Math.random() - 0.5) * 16, y: e.y - HH() * 0.6 * SC.depth(e.y) * (e.ratio || 1), vy: 0, g: e.y, life: 26 }); }
     for (const z of G.ZONES) if (z.k === 'ebomb') { if (alive(z.e)) { z.x = z.e.x; z.y = z.e.y; } if (z.t % 20 === 1) VF('ring', { x: z.x, y: z.y, r: HH() * 0.5 * s0(), life: 14 });
       if (z.t === z.life - 1) { G.spawnFx('skill_light_pillar_a', 0, z.x, z.y - 20, 1, SC.depth(z.y) * 2.2); SC.shake = 6; if (alive(z.e)) SKB.hitE(z.e, z.a, z.m, { last: true, big: true }); } } };
   /* 斧旋風：進化後旋轉中可移動 */
