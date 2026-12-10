@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔名    : 325_bestiary.js
- * Version : r3.645.0  (2026-12-11)　新增：妖怪圖鑑（選單 › 任務 › 妖怪圖鑑）
+ * Version : r3.646.0  (2026-12-11)　妖怪圖鑑收集獎勵（勾玉/穿玉錐/5稱號）、討伐50加成+5%、測試頁圖鑑全開
+ * 舊版    : r3.645.0  (2026-12-11)　新增：妖怪圖鑑（選單 › 任務 › 妖怪圖鑑）
  * 內容    : ・分頁：日本／大陸／南蠻（G.YK 編號表 Y001～）、頭目（G.BOSS.DEF）。
  *           ・左：卡片牆（沒遇過＝剪影＋？？？；遇過＝名字；打倒過＝紅色「討」印）。圖集在記憶體裡才畫立繪，沒載入就畫名字印章（不為了縮圖去載圖集）。
  *           ・右：立繪舞台（可切換待機／攻擊／技能動作）、編號、名稱、讀音、分類、討伐數、首次遇見地點、出處、傳說、本作中的樣子、出沒地圖。
@@ -62,6 +63,37 @@
     function chip(x, y, t, c, bg) { ctx.font = `700 ${10 * fs()}px ${G.FONT}`; const w = ctx.measureText(t).width / fs() + 14; rr(x, y, w, 18, 9, bg || P.paper2, c ? null : P.line); T(t, x + w / 2, y + 9.5, 10, c || P.sub, 'center', 700); return w; }
     function crest(x, y, r, ch, col, dim) { const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); g.addColorStop(0, dim ? '#efe6d2' : '#fffaf0'); g.addColorStop(1, dim ? '#ddd0b4' : col); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = dim ? P.line : P.line2; ctx.lineWidth = 1.2; ctx.stroke(); T(ch, x, y + 1, r * 0.95, dim ? P.faint : P.dark, 'center', 900, G.FONT_S); }
     const HABC = { 山: '#e4d3b0', 城: '#e8d7c8', 鄉: '#efe0c2', 墓: '#dcd6cc', 森: '#d7e3c4', 冥: '#d9cfe0', 水: '#cfe0e6', 雷: '#e6e0c2', 天: '#d9e4ee', 野: '#e7dfc0', 海: '#cddfe8', 雪: '#e4ecf1', 卷: '#ead9c4', 洋: '#e0d6e4' };
+    /* ---------- 收集獎勵（r3.646.0） ---------- */
+    /* 依區域收錄數（遇見）領獎：勾玉、穿玉錐、稱號；全部收錄另有稱號。已領記在 bst.cl */
+    const RW = { jp: [[10, [['gem', 1]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [75, [['title', 'bst_jp'], ['awl', 2]]]],
+      cn: [[3, [['gem', 1]]], [6, [['title', 'bst_cn'], ['awl', 1]]]],
+      eu: [[5, [['gem', 1]]], [10, [['awl', 1]]], [20, [['title', 'bst_eu'], ['awl', 1]]]],
+      boss: [[10, [['gem', 2]]], [25, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [58, [['title', 'bst_boss'], ['awl', 2]]]] };
+    const TT = { bst_jp: ['百鬼通曉', '日本妖怪全部收錄', { atkP: 3 }, '攻擊 +3%'], bst_cn: ['山海經通', '大陸妖怪全部收錄', { critD: 6 }, '會心傷害 +6%'], bst_eu: ['南蠻見聞', '南蠻妖怪全部收錄', { mf: 20 }, '寶物發現 +20%'],
+      bst_boss: ['降魔錄', '頭目全部收錄', { atkP: 2, defP: 3 }, '攻擊 +2%、防禦 +3%'], bst_all: ['妖怪博士', '圖鑑全部收錄', { hpP: 5, crit: 2 }, '生命 +5%、會心率 +2%'] };
+    const cl = () => { const b = data(); return b.cl || (b.cl = {}); };
+    (function addT() { if (!G.TITLE || !G.TITLE.add) return setTimeout(addT, 300); for (const k in TT) { const q = TT[k]; G.TITLE.add([k, q[0], q[1], () => !!cl()['t:' + k], q[2], q[3]]); } })();
+    const seenIn = reg => lists()[reg].filter(e => data().s[e.code]).length;
+    const RWN = { gem: '勾玉', awl: '穿玉錐', title: '稱號' };
+    const rwTxt = r => r.map(([k, v]) => k === 'title' ? '「' + TT[v][0] + '」' : RWN[k] + '×' + v).join('・');
+    function claimable(reg) { const n = seenIn(reg); return RW[reg].filter(([need]) => n >= need && !cl()[reg + ':' + need]).length; }
+    const allN = () => { const L = lists(); return L.jp.length + L.cn.length + L.eu.length + L.boss.length; }, allSeen = () => Object.keys(data().s).filter(c => !/^B:/.test(c) || lists().boss.some(e => e.code === c)).length;
+    function give(r) { const MG = G.MAGA, lv = (G.RPG.d().lv || 1);
+      for (const [k, v] of r) { if (k === 'gem' && MG && MG.rollGem && MG.give) for (let i = 0; i < v; i++) { const g = MG.rollGem(lv + 10); if (g) MG.give(g, true); }
+        else if (k === 'awl' && MG && MG.data) { const m = MG.data(); m.it = m.it || {}; m.it.awl = (m.it.awl || 0) + v; }
+        else if (k === 'title') { cl()['t:' + v] = 1; } }
+      if (G.TITLE && G.TITLE.check) G.TITLE.check(); if (G.RPG.recalc) G.RPG.recalc(); G.SAVE.markDirty(); }
+    function claim(reg, need) { const k = reg + ':' + need, row = RW[reg].find(q => q[0] === need); if (!row || cl()[k] || seenIn(reg) < need) return; cl()[k] = 1; give(row[1]); G.UI.toast('圖鑑獎勵：' + rwTxt(row[1]).replace(/「/g, '稱號「')); }
+    function claimAll() { if (allSeen() >= allN() && !cl()['t:bst_all']) { cl()['t:bst_all'] = 1; give([]); G.UI.toast('圖鑑獎勵：稱號「妖怪博士」'); } }
+    /* 討伐加成：同一種妖怪打倒 50 隻，之後對牠的傷害 +5% */
+    const KB = 50; (function hkD() { if (!G.damageOni) return setTimeout(hkD, 300); const d0 = G.damageOni; G.damageOni = function (e, m) { try { if (e && !e.ally && !e.enc && typeof m === 'number') { const c = ykCode(e.type); if (c && (data().k[c] || 0) >= KB) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.05; return d0.apply(this, a); } } } catch (x) {} return d0.apply(this, arguments); }; })();
+    /* 測試頁：圖鑑全開 */
+    (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._bst) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+        try { u.head('妖怪圖鑑'); const all = () => { const L = lists(); return [...L.jp, ...L.cn, ...L.eu, ...L.boss]; };
+          u.grid([['圖鑑全開（遇見＋討伐 1）', () => { const b = data(); for (const e of all()) { b.s[e.code] = 1; b.k[e.code] = Math.max(1, b.k[e.code] || 0); b.f[e.code] = b.f[e.code] || (G.SC && G.SC.id) || ''; } G.SAVE.markDirty(); G.UI.toast('圖鑑全開'); }],
+            ['圖鑑討伐 50（加成測試）', () => { const b = data(); for (const e of all()) if (e.kind === 'y') { b.s[e.code] = 1; b.k[e.code] = Math.max(KB, b.k[e.code] || 0); } G.SAVE.markDirty(); G.UI.toast('妖怪全部討伐 50'); }],
+            ['圖鑑清空（含已領獎勵）', () => { const d = G.RPG.d(); d.bst = { s: {}, k: {}, f: {} }; G.SAVE.markDirty(); G.UI.toast('圖鑑已清空'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
+        return r; }; I.page._bst = 1; })();
     /* ---------- 頁面 ---------- */
     const t0 = performance.now();
     function page(x, y, w, h) { const V = G.UIV2; if (V && V.on && V.rawRun) return V.rawRun(() => draw(x, y, w, h)); return draw(x, y, w, h); }
@@ -71,7 +103,11 @@
       let tx = x; for (const [k, n] of REG) { const E = L[k], c = E.filter(e => b.s[e.code]).length, on = st.reg === k, lab = n + '　' + c + '／' + E.length; ctx.font = `800 ${12 * f}px ${G.FONT}`; const bw = ctx.measureText(lab).width / f + 26;
         rr(tx, y + 2, bw, 28, 14, on ? P.dark : P.paper, on ? null : P.line); T(n, tx + 13, y + 16.5, 12, on ? '#fff4dc' : P.ink, 'left', 800, G.FONT_S); T(c + '／' + E.length, tx + bw - 12, y + 16.5, 10, on ? '#e9d3a6' : P.sub, 'right', 700);
         U.hit(tx, y + 2, bw, 28, () => { st.reg = k; st.an = 'idle'; }); tx += bw + 6; }
-      { const pw = Math.min(200, x + w - tx - 10), px = x + w - pw; if (pw > 90) { T('收錄 ' + seenN + '／' + all + '　討伐 ' + killN, px + pw, y + 10, 10, P.sub, 'right', 700); rr(px, y + 21, pw, 6, 3, P.paper2, P.line); if (seenN) rr(px, y + 21, Math.max(6, pw * seenN / all), 6, 3, P.red); } }
+      { const rbw = 92, rbx = x + w - rbw, nc = REG.reduce((a, r) => a + claimable(r[0]), 0) + (allSeen() >= allN() && !cl()['t:bst_all'] ? 1 : 0);
+        rr(rbx, y + 2, rbw, 28, 14, st.rw ? P.dark : P.paper, st.rw ? null : P.line); T('收集獎勵', rbx + rbw / 2, y + 16.5, 11, st.rw ? '#fff4dc' : P.ink, 'center', 800, G.FONT_S);
+        if (nc) { ctx.fillStyle = P.red; ctx.beginPath(); ctx.arc(rbx + rbw - 9, y + 9, 6.5, 0, 6.283); ctx.fill(); T(String(nc), rbx + rbw - 9, y + 9.5, 8, '#fff', 'center', 900); }
+        U.hit(rbx, y + 2, rbw, 28, () => { st.rw = !st.rw; }); tx = Math.max(tx, 0); }
+      { const pw = Math.min(180, x + w - 92 - 10 - tx - 8), px = x + w - 92 - 10 - pw; if (pw > 90) { T('收錄 ' + seenN + '／' + all + '　討伐 ' + killN, px + pw, y + 10, 10, P.sub, 'right', 700); rr(px, y + 21, pw, 6, 3, P.paper2, P.line); if (seenN) rr(px, y + 21, Math.max(6, pw * seenN / all), 6, 3, P.red); } }
       const E = L[st.reg], y0 = y + 38, bh = h - 38, gw = Math.round(Math.min(w * 0.5, Math.max(330, w * 0.46))), dx = x + gw + 10, dw = w - gw - 10;
       let cur = E.find(e => e.code === st.sel[st.reg]) || E[0]; if (cur) st.sel[st.reg] = cur.code;
       /* ---- 卡片牆 ---- */
@@ -113,14 +149,35 @@
       const S = []; const sec = (title, body, opt) => S.push({ title, body, opt: opt || {} });
       if (!seen) sec('', ['還沒有遇見這個' + (cur.kind === 'b' ? '頭目' : '妖怪') + '。', cur.kind === 'y' ? '常出沒的地方：' + cur.d.hab.map(q => q + '地').join('、') : ''].filter(Boolean), { dim: 1 });
       else { if (lo) { sec('出處', [lo.src]); sec('傳說', lo.t, { bul: 1 }); sec('本作', [lo.g]); } else sec('', ['介紹整理中。'], { dim: 1 });
-        if (cur.kind === 'y') { const W = (YK.where(cur.ids[0]) || []).map(m => G.D.scenes[m] && G.D.scenes[m].name).filter(Boolean); if (W.length) sec('出沒地圖', [[...new Set(W)].join('、')]); } }
+        if (cur.kind === 'y') { const W = (YK.where(cur.ids[0]) || []).map(m => G.D.scenes[m] && G.D.scenes[m].name).filter(Boolean); if (W.length) sec('出沒地圖', [[...new Set(W)].join('、')]);
+          sec('討伐加成', [kn >= KB ? '已達成：對' + cur.n + '的傷害 +5%' : '打倒 ' + KB + ' 隻後，對' + cur.n + '的傷害 +5%（' + kn + '／' + KB + '）'], { dim: kn < KB }); } }
       /* 版面：先算高度 */
       const LH = 16, items = []; let hh = 0; for (const s of S) { if (s.title) { items.push({ k: 'h', t: s.title, y: hh }); hh += 20; } for (const p of s.body) { const ls = wrap(p, txw - (s.opt.bul ? 12 : 0), 11, 600); ls.forEach((l, j) => { items.push({ k: 'l', t: l, y: hh, bul: s.opt.bul && j === 0, ind: s.opt.bul ? 12 : 0, dim: s.opt.dim }); hh += LH; }); hh += s.opt.bul ? 3 : 0; } hh += 8; }
       const toff = SA('bst:d', dx, ty, dw - 4, th, hh); U.clip(dx + 4, ty, dw - 10, th);
       for (const it of items) { const yy = ty + it.y + toff; if (yy < ty - 20 || yy > ty + th + 4) continue;
         if (it.k === 'h') { rr(tx0, yy + 3, 3, 12, 1.5, P.red); T(it.t, tx0 + 9, yy + 10, 11, P.red, 'left', 900, G.FONT_S); }
         else { if (it.bul) { ctx.fillStyle = P.gold; ctx.beginPath(); ctx.arc(tx0 + 4, yy + 8, 2, 0, 6.283); ctx.fill(); } T(it.t, tx0 + it.ind, yy + 8, 11, it.dim ? P.sub : P.ink, 'left', 600); } }
-      ctx.restore(); }
+      ctx.restore();
+      if (st.rw) rwPanel(x, y, w, h, st); }
+    /* 收集獎勵面板（蓋在頁面上，點外面收起） */
+    function rwPanel(x, y, w, h, st) { claimAll(); U.hit(x, y, w, h, () => { st.rw = false; });
+      ctx.fillStyle = 'rgba(58,42,29,.28)'; G.rr(x, y + 36, w, h - 36, 12); ctx.fill();
+      const pw = Math.min(560, w - 40), ph = Math.min(h - 46, 318), px = x + (w - pw) / 2, py = y + 40; rr(px + 3, py + 4, pw, ph, 14, 'rgba(60,40,20,.18)'); rr(px, py, pw, ph, 14, P.paper, P.line2, 1.2); U.hit(px, py, pw, ph, () => {});
+      T('收集獎勵', px + 16, py + 18, 14, P.ink, 'left', 900, G.FONT_S); T('遇見過就算收錄，到達數量即可領取', px + 96, py + 18.5, 10, P.sub, 'left', 600);
+      rr(px + pw - 34, py + 8, 24, 22, 11, P.paper2, P.line); T('✕', px + pw - 22, py + 19.5, 11, P.sub, 'center', 800); U.hit(px + pw - 38, py + 4, 34, 30, () => { st.rw = false; });
+      let yy = py + 36; const rh = (ph - 36 - 40) / 4;
+      for (const [reg, nm] of REG) { const n = seenIn(reg), tot = lists()[reg].length, M2 = RW[reg];
+        const lw = 66; T(nm, px + 16, yy + rh / 2 - 9, 13, P.ink, 'left', 900, G.FONT_S); T(n + '／' + tot, px + 16, yy + rh / 2 + 7, 10, P.sub, 'left', 700);
+        rr(px + 16, yy + rh / 2 + 16, lw - 14, 4, 2, P.paper2); if (n) rr(px + 16, yy + rh / 2 + 16, Math.max(4, (lw - 14) * n / tot), 4, 2, P.red);
+        const gx = px + 16 + lw, cw = (pw - 32 - lw - 6 * 3) / 4, cy = yy + 3, ch = rh - 6;
+        M2.forEach(([need, r], i) => { const cx = gx + i * (cw + 6), got = !!cl()[reg + ':' + need], ok = n >= need && !got;
+          rr(cx, cy, cw, ch, 9, got ? P.paper2 : ok ? P.redBg : P.card, ok ? P.red : P.line, ok ? 1.6 : 1); T(need + ' 種', cx + 8, cy + 12, 11, got ? P.faint : P.ink, 'left', 900, G.FONT_S);
+          const rt = rwTxt(r); let rf = 9; ctx.font = '700 ' + (9 * G.FS()) + 'px ' + G.FONT; const mw = ctx.measureText(rt).width; if (mw > cw - 14) rf = Math.max(7, 9 * (cw - 14) / mw);
+          T(rt, cx + 8, cy + ch - 11, rf, got ? P.faint : r.some(q => q[0] === 'title') ? P.red : P.sub, 'left', 700);
+          const bw = 40, bx = cx + cw - bw - 6, by = cy + 4; if (got) T('已領取', cx + cw - 8, cy + 12, 9, P.faint, 'right', 800); else if (ok) { rr(bx, by, bw, 17, 8.5, P.red); T('領取', bx + bw / 2, by + 9, 10, '#fff7ee', 'center', 900); U.hit(cx, cy, cw, ch, () => claim(reg, need)); } else T('未達成', cx + cw - 8, cy + 12, 9, P.faint, 'right', 700); });
+        yy += rh; }
+      const all = allN(), sn = Math.min(all, allSeen()), got = !!cl()['t:bst_all']; rr(px + 16, yy + 4, pw - 32, 30, 9, got ? P.paper2 : sn >= all ? P.redBg : P.card, sn >= all && !got ? P.red : P.line);
+      T('全部收錄 ' + sn + '／' + all + '：稱號「妖怪博士」（生命 +5%、會心率 +2%）', px + 26, yy + 19.5, 10, got ? P.faint : P.ink, 'left', 800); T(got ? '已獲得' : sn >= all ? '已解鎖' : '未達成', px + pw - 26, yy + 19.5, 10, got || sn < all ? P.faint : P.red, 'right', 800); }
     M.PAGE['妖怪圖鑑'] = page;
     const g = M.GROUPS.find(q => q[0] === '任務'); if (g && !g[1].some(q => q[1] === '妖怪圖鑑')) g[1].push(['妖怪圖鑑', '妖怪圖鑑']);
     G.BESTIARY = { data, see, lists, LORE };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 103_title.js
- * Version : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
+ * Version : r3.646.0  (2026-12-11)　妖怪圖鑑收集獎勵（勾玉/穿玉錐/5稱號）、討伐50加成+5%、測試頁圖鑑全開
+ * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：配戴鈕右下
  * 舊版    : r3.274.1  (2026-12-01)　UI v2：稱號清單內容區改和紙
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：稱號攻擊% 改同區相加（R.addAtkP）
@@ -51,6 +52,7 @@
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); const sd = G.D.scenes[id]; if (sd && sd.explore) tt().ex[id] = 1; G.STORY.later(120, () => { try { check(); } catch (e) {} }); };
   /* 稱號頁 */
   const TL = G.TITLE = { T, check, name: () => BY[cur()][1], cur, sel: 0,
+    add(t) { if (!t || BY[t[0]]) return; T.push(t); BY[t[0]] = t; },   /* r3.646.0：其他模組加稱號（325 妖怪圖鑑） */
     open() { check(true); TL.sel = Math.max(0, T.findIndex(t => t[0] === cur())); M.title = 1; } };
   const close0 = M.close.bind(M); M.close = function () { M.title = 0; close0(); };
   const draw0 = M.draw; M.draw = function () { if (!M.title) return draw0.apply(this, arguments); const { box, button, hit, clip, scrollArea } = M.ui; M.hits = []; M.area = [];
