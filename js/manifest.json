@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.656.0",
+   "ver": "r3.657.0",
    "purpose": ""
   },
   {
@@ -1832,7 +1832,7 @@
    "f": "262_skin3.js",
    "on": true,
    "area": "",
-   "ver": "r3.509.0",
+   "ver": "r3.657.0",
    "purpose": "・圖集 a/p/sk_norse、sk_hoplite（標準 32 段：含 cast_1h 弓槍射擊、cast_2h 奧義）；尺寸與主角新圖"
   },
   {
