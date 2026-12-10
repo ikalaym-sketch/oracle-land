@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
+ * 版本    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
+ * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.481.0  (2026-12-05)　顯示卡記憶體回收改成先丟 2 秒沒用的、正在用的容許超出到 1.5 倍（夥伴 2 隻時貼圖反覆重傳的大卡頓）
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
- * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -131,7 +131,7 @@
     const W = isC || im.__hs ? im.width : im.naturalWidth, H = isC || im.__hs ? im.height : im.naturalHeight, pot = !(W & (W - 1)) && !(H & (H - 1)), MIP = (GL2 || pot) && !(im.__k && CHR.test(im.__k));   /* r3.459.0：角色圖集不建縮小備份（省 26% 顯示卡記憶體） */
     if (MIP) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    e = { t, W, H, src: isC || im.__hs ? null : im.src, sk: isC || im.__hs ? null : SK(im.src), live: 1, f: frameNo, v: im.__v, mip: MIP, b: W * H * (MIP ? 5.4 : 4) }; TX.set(im, e); if (e.sk) SRCM.set(e.sk, e); GLR.up++; GLR.mem += e.b; if (GLR.mem > BUD) evict(); return e; }
+    e = { t, W, H, src: isC || im.__hs ? null : im.src, sk: isC || im.__hs ? null : SK(im.src), live: 1, f: frameNo, v: im.__v, mip: MIP, b: W * H * (MIP ? 5.4 : 4) }; TX.set(im, e); if (e.sk) SRCM.set(e.sk, e); GLR.up++; if (!isC) GLR.upI = (GLR.upI || 0) + 1;   /* r3.642.0：圖片（非程式畫布）上傳累計，效能監看用 */ GLR.mem += e.b; if (GLR.mem > BUD) evict(); return e; }
   /* r3.358.0：顯示卡記憶體上限（約 160MB）：超過就從最久沒用的貼圖開始釋放（本格與上一格用過的不動） */
   /* r3.459.0：上限依手機記憶體：8GB 以上 320MB、4～6GB 240MB、其他（含讀不到）160MB；目前武器的圖頁永遠不釋放 */
   const DM = navigator.deviceMemory || 0, BUD = DM >= 8 ? 450e6 : DM >= 4 ? 240e6 : 160e6; GLR.mem = 0; GLR.BUD = BUD; GLR._TX = TX;
