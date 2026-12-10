@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * Version : r3.636.1  (2026-12-10)　頭目破防：防禦歸零改成防禦 −50%
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.512.0  (2026-12-06)　勾玉共鳴改系（破軍／鐵壁／疾風／血脈／火風雷水冰／福）、同素質疊加設上限、聖冥轉水火；靈紋：風刃多一段、雷擊、重斬、貫穿、護符、狐憑，勾玉輪＝共鳴+2
  * 舊版    : r3.477.0  (2026-12-05)　補 71 種未分類妖怪的類型；個體差異（生命±15/攻擊±8/移速±10/間隔±12/前搖±10%，菁英減半，體型±5%）
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
- * 舊版    : r3.450.0  (2026-12-01)　敵人依類型成長：生命／攻擊／防禦曲線（100 級後另算），攻擊、出手間隔、前搖、移速分類型；合戰士兵與英靈共用同一曲線
  *           普攻每秒傷害依武器實測校正（WF）；修正一般妖怪近戰不經 hurtHero，詛咒／吸血詞綴沒作用
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：護盾改用 132 護罩（半透明柔邊罩體＋氣流＋受擊漣漪，破盾碎裂飛散），不再換氣焰顏色
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：詞綴改畫在畫面下方精英血條上面（圖示＋名稱，護盾顯示剩餘值與血條上緣藍線）；護盾改用氣焰藍色（素材），拿掉程式橢圓；
@@ -143,8 +143,8 @@
         const tg = [80, 100 + 10 * c, 200, 260][t]; for (const e of enc.units) { e.fel = enc.fel; e._tgm = Math.round(tg / Math.sqrt(n)); e._tg = e._tgm; e._tgHit = 0; } } catch (x) { console.warn('boss tier', x); } return enc; }; }
   function tough(e, mult, big, pa) { if (!(e._tgm > 0) || e.st === 'dead' || G.t < (e._brkT || 0)) return; const d = 6 * Math.min(4, Math.max(0.3, mult || 1)) * (pa ? 0.5 : (BRK[wp()[0]] || 1) * (wid() === 'nodachi' ? 1.3 : 1)) * (big ? 1.5 : 1) * (fate('slayer') >= 10 ? 1.2 : 1);
     e._tg -= d; e._tgHit = G.t; if (e._tg > 0) return; e._tgm = Math.round(e._tgm * 1.25); e._tg = e._tgm; e._brkT = G.t + 240; e._ccRaw = 1; e.stun = Math.max(e.stun || 0, 30); e.open = Math.max(e.open || 0, 240);
-    /* r3.636.0：破韌倒地 → 破防：硬直 0.5 秒；4 秒內防禦歸零、受到傷害 +30%（頭目沒有倒地動作，原本的「倒地」名不副實） */
-    e.db = e.db || {}; e.db.def = 100; e.db.defT = Math.max(e.db.defT || 0, 240); e.db.vuln = Math.max(e.db.vuln || 0, 30); e.db.vulnT = Math.max(e.db.vulnT || 0, 240); e._pfT = G.t + 240;
+    /* r3.636.0：破韌倒地 → 破防：硬直 0.5 秒；4 秒內防禦 −50%、受到傷害 +30%（r3.636.1：原本歸零太強）（頭目沒有倒地動作，原本的「倒地」名不副實） */
+    e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, 50); e.db.defT = Math.max(e.db.defT || 0, 240); e.db.vuln = Math.max(e.db.vuln || 0, 30); e.db.vulnT = Math.max(e.db.vulnT || 0, 240); e._pfT = G.t + 240;
     G.UI.banner('破防！', (e.name || '頭目') + ' 防禦崩潰 4 秒'); SC.shake = Math.max(SC.shake || 0, 8); if (G.STFX2 && G.STFX2.armorPop && G.STFX_V2) G.STFX2.armorPop(e, true); else if (G.ICO) G.ICO.burst({ x: e.x, y: e.y }, 'fxp_rock_chip', 8, { z: 0.2, k: 1.3 }); }
   /* 韌性回復：5 秒沒被打，每秒回 4% */
   (function hk2() { if (!G.heroStep) return setTimeout(hk2, 50); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
