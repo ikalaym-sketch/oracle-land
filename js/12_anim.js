@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
+ * Version : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
+ * 舊版    : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
  * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
- * 舊版    : r3.267.1  (2026-11-30)　圖集載入後先背景解碼（第一次出現時不再卡一下）
- * 舊版    : r3.9.1  (2026-11-13)
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
  *           第一次用到才下載該包、之後瀏覽器快取（包名含內容雜湊，沒改的包改版也不重抓）；圖片以 blob 切片解碼，用到哪張才解哪張。
@@ -35,6 +34,15 @@
     /* 釋放 blob 網址（圖片丟棄時） */
     drop(im) { if (im && im.src && im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); }
   };
+  /* r3.641.0：低記憶體手機（讀到 8GB 以下，或讀不到＝iPhone 等）敵人、NPC 圖集解碼後縮成半尺寸（顯示卡與記憶體用量約 1/4）。
+   *  座標照舊用原尺寸：圖上記 __hs＝0.5，所有 drawImage 自動把來源範圍 ×0.5（WebGL 層在 219 處理）。設定頁可改 自動／開／關（重開生效） */
+  const HSK = /^(e_|n_)/; G.HALF = () => { const v = (G.SAVE && G.SAVE.data && G.SAVE.data.halfres) | 0; if (v === 1) return true; if (v === 2) return false; return !((navigator.deviceMemory || 0) >= 8); };
+  { const PD = CanvasRenderingContext2D.prototype, d0 = PD.drawImage; PD.drawImage = function (im) { const hs = im && im.__hs; if (!hs) return d0.apply(this, arguments); const n = arguments.length, a = arguments;
+      if (n >= 9) return d0.call(this, im, a[1] * hs, a[2] * hs, a[3] * hs, a[4] * hs, a[5], a[6], a[7], a[8]); if (n >= 5) return d0.apply(this, a); return d0.call(this, im, a[1], a[2], im.width / hs, im.height / hs); }; }
+  function halve(im, key) { if (!HSK.test(key) || !window.createImageBitmap || !G.HALF() || im.naturalWidth < 512) return Promise.resolve(im);
+    const W = im.naturalWidth, H = im.naturalHeight; return createImageBitmap(im, { resizeWidth: Math.ceil(W / 2), resizeHeight: Math.ceil(H / 2), resizeQuality: 'medium' }).then(bm => {
+      if (bm.width !== Math.ceil(W / 2)) { try { bm.close(); } catch (x) {} return im; }   /* 不支援縮放參數的瀏覽器：照用原圖 */
+      bm.__hs = bm.width / W; bm.complete = true; bm.naturalWidth = W; bm.naturalHeight = H; PK.drop(im); im.removeAttribute('src'); return bm; }).catch(() => im); }
   const IMC = new Map();
   const A = G.ANIM = { U: {}, wait: {}, wpnLRU: [], IDX: null,
     /* 載入一個單位：json＋全部分頁（首頁先，其他背景） */
@@ -49,7 +57,7 @@
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j), PP = {};
           const pg = i => PP[i] || (PP[i] = (() => { const src = u.pages[i]; if (src === undefined) return Promise.resolve(null); const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
             const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { const fin = () => { u.imgs[i] = im; im.__k = key; if (G.GLR && G.GLR.warm) G.GLR.warm(im); ok(im); };   /* r3.459.0：__k＝所屬圖集（WebGL 判斷要不要建縮小備份、要不要常駐） */ if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
+            im.onload = () => { const fin = () => halve(im, key).then(m => { u.imgs[i] = m; m.__k = key; if (G.GLR && G.GLR.warm) G.GLR.warm(m); ok(m); });   /* r3.459.0：__k＝所屬圖集（WebGL 判斷要不要建縮小備份、要不要常駐） */ if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
           /* r3.453.0：圖集有 lazy（主角武器重排後）→ 先只載常用頁（boot）就可以開始動；技能頁 2 秒後背景補載；其他動作的頁第一次畫到才載 */
           const LZ = u.lazy; u.pg = i => pg(i).catch(() => { delete PP[i]; });
           const first = LZ ? LZ.boot : u.pages.map((s, i) => i);
