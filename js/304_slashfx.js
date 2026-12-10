@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * Version : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
+ * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.629  (2026-12-10)　迴旋刀光修正：整圈不再 4 格轉完（一段一段），改每格 ≤0.6 弧度、整圈拖尾、依半徑壓扁
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
- * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -229,7 +229,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     function flake(x, y, vx, vy, U, n, big) { for (let i = 0; i < (n || 1); i++) IMP.push({ k: 'snow', sn: 1, x, y, vx: vx + rnd(-0.6, 0.6) * U, vy: vy + rnd(-0.6, 0.3) * U, t: 0, life: rnd(700, 1150), U, r: (big || Math.random() < 0.25 ? rnd(13, 19) : rnd(6, 10)), rot: rnd(0, TAU), vr: rnd(-0.03, 0.03), ph: rnd(0, TAU) }); }   /* v2 冰：六角雪結晶（主枝＋分叉、旋轉閃爍、緩緩飄落） */
     function sprP(el, key, x, y, vx, vy, U, o) { if (key === 'ice_shard' && V2()) { if (Math.random() < 0.6) flake(x, y, vx * 0.5, vy * 0.5, U, 1); return; } if ((key === 'wind_swirl' || key === 'wind_gust') && V2()) { if (key === 'wind_gust') { if (Math.random() < 0.5) leaf(x, y, vx, vy, U, 1); return; } leaf(x, y, vx, vy - 1.5 * U, U, 4); return; } const K = SPK[key], L = ATL_R[key]; if (!K || !L) return; const r = L[Math.floor(Math.random() * L.length)];
       if (V2()) { if (key === 'fire_smoke' && !(o && o.fz)) { if (Math.random() < 0.4) return; o = Object.assign({ life: rnd(360, 540), a: 0.18 }, o || {}); }   /* v2：黑煙少一點、短一點、淡一點 */
-        if (PT.length >= 100) { let i = PT.findIndex(p => p.key === 'fire_smoke' || p.key === 'wind_dust' || p.key === 'ice_snow'); if (i < 0) i = 0; PT.splice(i, 1); } }   /* v2：屬性粒子全場上限 100，先淘汰煙塵類 */
+        if (PT.length >= (FRN - BRF < 12 ? 200 : 100)) { let i = PT.findIndex(p => p.key === 'fire_smoke' || p.key === 'wind_dust' || p.key === 'ice_snow'); if (i < 0) i = 0; PT.splice(i, 1); } }   /* v2：屬性粒子全場上限 100，先淘汰煙塵類 */
       PT.push(Object.assign({ spr: r, key, x, y, vx: K.still ? 0 : vx, vy: K.still ? 0 : vy - (K.up ? rnd(0.5, 1.2) * U : 0), g: K.g, t: 0, life: rnd(K.life[0], K.life[1]), s: rnd(K.s[0], K.s[1]), U, rot: K.gust ? Math.atan2(vy, vx) : rnd(0, TAU), vr: rnd(-1, 1) * K.vr, el, q0: rnd(0, 0.2) }, o || {})); }
     function step(dms) { const k = dms / MS; if (k <= 0) return; FRN++;
       for (const o of SL) { if (o.bite > 0) { const b = Math.min(o.bite, dms); o.bite -= b; o.t += b * 0.35 + (dms - b); } else o.t += dms; }
@@ -629,11 +629,11 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
           ctx.restore(); continue; }
         const K = SPK[p.key], q = p.t / p.life;
         let a = (p.a || K.a || 1) * (q < 0.12 ? q / 0.12 : 1 - Math.pow((q - 0.12) / 0.88, 1.6)); if (K.flick) a *= Math.random() < 0.3 ? 0.25 : 1; if (a <= 0) continue;
-        const col = p.col ? p.col : K.col === 'ramp' ? rampAt(p.el, Math.min(1, p.q0 + q * 0.75)) : K.col === 'INK' ? (p.el === 'ice' ? '#d8f0ff' : EL[p.el].ink) : K.col, sc = p.s * 1.1 * (1 + (K.grow || 0) * q) * (p.big || 1) * p.U, w = p.spr[2] * sc, hh = p.spr[3] * sc;
+        const col = p.colF ? p.colF(q) : p.col ? p.col : K.col === 'ramp' ? rampAt(p.el, Math.min(1, p.q0 + q * 0.75)) : K.col === 'INK' ? (p.el === 'ice' ? '#d8f0ff' : EL[p.el].ink) : K.col, sc = p.s * 1.1 * (1 + (p.grow !== undefined ? p.grow : K.grow || 0) * q) * (p.big || 1) * p.U, w = p.spr[2] * sc, hh = p.spr[3] * sc;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         if (K.glow) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.6; ctx.drawImage(tint(atl, 'A', K.glow, p.spr), -w * 0.56, -hh * 0.56, w * 1.12, hh * 1.12); }
         if (K.edge) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * 0.75; const ik = tint(atl, 'A', EL[p.el].ink, p.spr), o2 = 1.6 * p.U; for (const [ox, oy] of [[o2, 0], [-o2, 0], [0, o2], [0, -o2]]) ctx.drawImage(ik, -w / 2 + ox, -hh / 2 + oy, w, hh); }
-        ctx.globalCompositeOperation = K.mode; ctx.globalAlpha = a * (p.fz ? 1.9 : p.key === 'fire_smoke' && p.el === 'ice' ? 0.8 : 1); ctx.drawImage(tint(atl, 'A', p.fz ? '#d8f0ff' : col, p.spr), -w / 2, -hh / 2, w, hh);
+        ctx.globalCompositeOperation = p.mode || K.mode; ctx.globalAlpha = a * (p.fz ? 1.9 : p.key === 'fire_smoke' && p.el === 'ice' ? 0.8 : 1); ctx.drawImage(tint(atl, 'A', p.fz ? '#d8f0ff' : col, p.spr), -w / 2, -hh / 2, w, hh);
         if (K.hi) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.45; ctx.drawImage(tint(atl, 'A', '#ffffff', p.spr), -w * 0.42, -hh * 0.48, w * 0.84, hh * 0.84); }
         ctx.restore(); } }
     /* 雷：刀光周圍跳動的電弧（每 40ms 重生＝閃爍） */
@@ -827,7 +827,24 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); if (fl) ctx.scale(-1, 1);
       for (const [col, mode, al, sc] of L) { const t = tint(im, img, col); ctx.globalCompositeOperation = mode; ctx.globalAlpha = al * a; ctx.drawImage(t, -w * sc / 2, -h * sc / 2, w * sc, h * sc); }
       ctx.restore(); }
-    G.SLASHFX = { burst: (x, y, k) => { try { if (V2() && ready()) v2Burst(curEl(), x, y, uAt(y), 1, k || 1); } catch (e) { } }, vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    /* 魔獸化火焰吐息：血紅火流（粒子錐形、越遠越寬越淡、根部金黃→深紅→黑煙）＋沿路地火＋尾端翻捲＋命中炸火 */
+    const hx2 = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], BLD = [[0, '#fff2c8'], [0.14, '#ffc24a'], [0.38, '#f0502a'], [0.62, '#b8142c'], [0.84, '#5a0a18'], [1, '#22060c']].map(([t, c]) => [t, hx2(c)]);
+    const bldCol = q => { let i = 1; while (i < BLD.length - 1 && BLD[i][0] < q) i++; const [t0, a] = BLD[i - 1], [t1, b] = BLD[i], u = Math.min(1, Math.max(0, (q - t0) / (t1 - t0))), c = a.map((v, j) => Math.round(v + (b[j] - v) * u)); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
+    let BRF = -99;
+    function breathTick(px, py, ang, L, gy, t) { if (!ready()) return; BRF = FRN;   /* 吐息期間粒子上限放寬到 200 */ const U = uAt(gy), ca = Math.cos(ang), sa = Math.sin(ang), n = 5;
+      for (let i = 0; i < n + 1; i++) { const core = i < 2, life = core ? rnd(220, 320) : rnd(400, 540), sp = L / (life / 16.7) * (core ? rnd(0.5, 0.65) : rnd(1.05, 1.35)), a = ang + rnd(-0.17, 0.17);   /* 焰心（疊加、短）＋火身（正常混色才出得來深紅，越飛越大） */
+        if (core) sprP('fire', 'fire_flame', px + ca * rnd(0, 8) * U, py + sa * rnd(0, 8) * U, Math.cos(a) * sp, Math.sin(a) * sp, U, { big: rnd(0.7, 1), life, g: -0.01, grow: 1.2, colF: q => bldCol(q * 0.45), rot: a + PI / 2, vr: rnd(-0.03, 0.03) });
+        else sprP('fire', 'fire_smoke', px + ca * rnd(0, 8) * U, py + sa * rnd(0, 8) * U, Math.cos(a) * sp, Math.sin(a) * sp, U, { big: rnd(0.7, 1.1), life, g: -0.012, grow: 2.6, colF: q => bldCol(0.18 + q * 0.82), mode: i % 2 ? 'lighter' : 'source-over', a: i % 2 ? 0.55 : 0.7, rot: rnd(0, TAU), vr: rnd(-0.03, 0.03) }); }   /* 火身用柔邊煙團上色（不會出現硬邊碎片），一半疊加提亮 */
+      if (Math.random() < 0.6) { const a = ang + rnd(-0.2, 0.2), sp = L / 28 * rnd(0.6, 1), sd = Math.random() < 0.5 ? -1 : 1; sprP('fire', 'fire_flame', px, py, Math.cos(a) * sp - sa * sd * U, Math.sin(a) * sp + ca * sd * U, U, { big: rnd(0.5, 0.8), life: rnd(300, 420), g: -0.06, grow: 0.8, colF: q => bldCol(0.2 + q * 0.6) }); }   /* 火流外緣竄出的小火舌 */
+      if (Math.random() < 0.7) { const a = ang + rnd(-0.18, 0.18), sp = L / 26 * rnd(0.7, 1.2); sprP('fire', 'fire_ember', px, py, Math.cos(a) * sp, Math.sin(a) * sp, U, { big: rnd(0.25, 0.45), g: 0.02, life: rnd(420, 640), colF: q => bldCol(0.15 + q * 0.5) }); }
+      if (t % 3 === 0) { const d = rnd(0.55, 1) * L, x = px + ca * d, y = py + sa * d; sprP('fire', 'fire_smoke', x, y - 10 * U, ca * rnd(1, 2) * U, -rnd(0.8, 1.6) * U, U, { big: rnd(0.8, 1.3), col: '#2a0a10', a: 0.34 }); }   /* 尾端黑紅煙 */
+      if (t % 2 === 0) { const d = rnd(0.35, 1) * L, x = px + ca * d; sprP('fire', 'fire_flame', x + rnd(-10, 10) * U, gy + rnd(-6, 6) * U, rnd(-1.2, 1.2) * U, -rnd(0.6, 1.4) * U, U, { big: rnd(0.45, 0.8), life: rnd(320, 520), g: -0.04, grow: 0.6, colF: q => bldCol(0.3 + q * 0.7), mode: 'source-over', a: 0.85 }); }   /* 沿路低矮地火 */
+      if (t % 4 === 0) { const x = px + ca * L, y = py + sa * L; for (let j = 0; j < 2; j++) sprP('fire', 'fire_flame', x + rnd(-14, 14) * U, y + rnd(-8, 8) * U, ca * rnd(0.3, 1) * U, -rnd(1.5, 3) * U, U, { big: rnd(0.9, 1.4), life: rnd(320, 460), g: -0.06, grow: 1.4, colF: q => bldCol(0.3 + q * 0.7), mode: 'source-over', a: 0.85 }); }   /* 射程尾端往上翻捲 */
+      if (t % 18 === 0) groundPatch('fire', px + ca * rnd(0.4, 0.95) * L, gy, U, 1, false);   /* 焦痕 */
+      ensureDrv(); }
+    function breathHit(x, y) { if (!ready()) return; const U = uAt(y); for (let j = 0; j < 7; j++) { const a = rnd(-PI, 0), sp = rnd(1.5, 4) * U; sprP('fire', 'fire_flame', x, y, Math.cos(a) * sp, Math.sin(a) * sp - U, U, { big: rnd(0.7, 1.1), life: rnd(240, 380), grow: 1, colF: q => bldCol(0.1 + q * 0.85) }); } for (let j = 0; j < 5; j++) sprP('fire', 'fire_ember', x, y, rnd(-3, 3) * U, -rnd(1, 4) * U, U, { big: rnd(0.25, 0.4), g: 0.12, life: rnd(300, 500), colF: q => bldCol(0.2 + q * 0.5) }); ensureDrv(); }
+    function breathEnd(px, py) { if (!ready()) return; const U = uAt(py); for (let j = 0; j < 4; j++) sprP('fire', 'fire_smoke', px + rnd(-6, 6) * U, py, rnd(-0.5, 1) * U, -rnd(0.6, 1.4) * U, U, { big: rnd(0.6, 1), col: '#2a0a10', a: 0.4 }); ensureDrv(); }
+    G.SLASHFX = { breath: breathTick, breathHit, breathEnd, bldCol, burst: (x, y, k) => { try { if (V2() && ready()) v2Burst(curEl(), x, y, uAt(y), 1, k || 1); } catch (e) { } }, vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

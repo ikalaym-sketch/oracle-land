@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 版本    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
+ * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
  * 舊版    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
  * 舊版    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
@@ -54,8 +55,9 @@
           const BB = G.BOSS; if (BB && BB.clawFx) { BB.clawFx(cx, H.y - k * 0.75, k * (last ? 1.5 : 1.25), H.face, ['#c8203a', '#ffd0d8', '#24060c'], last ? 'CL8' : 'CL2'); if (last) BB.stompFx(cx, H.y, 1.2, ['#c8203a', '#ffd0d8', '#24060c']); }   /* r3.626.0：同頭目標準：血色爪痕＋重擊地裂 */
           if (last) { SC.shake = Math.max(SC.shake || 0, 9); if (!(BB && BB.stompFx)) fxP('fx_dive_impact', cx, H.y, { k: 0.7 }); } else if (!(BB && BB.clawFx)) fxP('fx_blood_arc', cx, H.y - k * 0.8, { face: H.face, k: 0.8 }); } } },
     breath: { an: 'dt_fire_breath', go(m) { m.T0 = evT('dt_fire_breath', 0); m.T1 = m.T0 + sec(1.5); m.L = Math.max(dur('dt_fire_breath'), m.T1 + 10); },
-      step(m) { m.fire = m.t >= m.T0 && m.t < m.T1; if (m.fire && m.t % 12 === 0 && G.BOSS && G.BOSS.inkFx) { const k = HH() * SD(H.y), r = k * (1.8 + Math.random() * 3.4); G.BOSS.inkFx('FI4', H.x + H.face * r, H.y - k * 0.3, k * (0.9 + r / k * 0.08), ['#ff6a1a', '#fff0b0', '#3a1008'], { life: 520, grow: 0.2 }); }   /* r3.626.0：吐息沿路竄火 */
-        if (m.fire && m.t % 10 === 0) { const k = HH() * SD(H.y); for (const e of foes()) if (inLane(e, H.x, H.y, k * 5.5, 46, H.face)) { dmg(e, 0.6, false); if (G.RUNE && G.RUNE.burn) G.RUNE.burn(e); } }
+      step(m) { const SFb = G.SLASHFX && G.SLASHFX.breath && G.SLASHFX.v2 && G.SLASHFX.v2(); const was = m.fire; m.fire = m.t >= m.T0 && m.t < m.T1; if (was && !m.fire && SFb) G.SLASHFX.breathEnd(...mouth());   /* r3.634.0：收火冒煙 */
+        if (!SFb && m.fire && m.t % 12 === 0 && G.BOSS && G.BOSS.inkFx) { const k = HH() * SD(H.y), r = k * (1.8 + Math.random() * 3.4); G.BOSS.inkFx('FI4', H.x + H.face * r, H.y - k * 0.3, k * (0.9 + r / k * 0.08), ['#ff6a1a', '#fff0b0', '#3a1008'], { life: 520, grow: 0.2 }); }   /* r3.626.0：吐息沿路竄火 */
+        if (m.fire && m.t % 10 === 0) { const k = HH() * SD(H.y); for (const e of foes()) if (inLane(e, H.x, H.y, k * 5.5, 46, H.face)) { dmg(e, 0.6, false); if (G.RUNE && G.RUNE.burn) G.RUNE.burn(e); if (SFb) G.SLASHFX.breathHit(e.x, e.y - HH() * SD(e.y) * (e.ratio || 1) * 0.5); } }
         if (m.fire && m.an === 'dt_fire_breath') { const c = CL('dt_fire_breath'); if (c && m.t * TK > A.dur(c) * 0.75) m.hold = 1; } } },
     gust: { an: 'dt_wing_gust', go(m) { m.T = evT('dt_wing_gust', 0); },
       step(m) { if (m.t === m.T) { const k = HH() * SD(H.y); if (!(G.BOSS && G.BOSS.galeFx && G.BOSS.galeFx(H.x, H.y, H.face, 6, ['#c8203a', '#ffd0d8', '#24060c']))) fxP('fx_wing_gust', H.x + H.face * k * 1.2, H.y - k * 0.5, { face: H.face, k: 1.2 });   /* r3.626.0：翼風＝風壓（同德古拉頭目），不是火 */ SC.shake = Math.max(SC.shake || 0, 5);
@@ -82,7 +84,10 @@
       let t = m ? m.t * TK : G.t * TK; if (m && m.hold) { const c0 = c; t = A.dur(c0) * 0.62 + (G.t % 20) * TK * 0.5; }
       const fr = A.frameAt(c, t), s = SCL(); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(H.x, H.y, HH() * SD(H.y) * 0.65, HH() * SD(H.y) * 0.16, 0, 0, 6.283); ctx.fill(); ctx.restore();
       A.draw(U(), fr, H.x, H.y, s, H.face < 0, 1);
-      if (m && m.k === 'breath' && m.fire) { const p = mouth(), cf = CL('fx_fire_breath'); if (cf) {   /* r3.430.0：火從嘴巴斜斜噴到傷害範圍尾端（5.5 個身高），分 3 段接起來、越遠越大 */
+      if (m && m.k === 'breath' && G.SLASHFX && G.SLASHFX.breath && G.SLASHFX.v2 && G.SLASHFX.v2()) { const p = mouth(), k = HH() * SD(H.y), pre = m.t >= m.T0 - 12 && m.t < m.T0, on = m.fire;   /* r3.634.0：血紅火流（粒子錐形）取代三段貼圖；開口前嘴邊先聚火 */
+        if (on || pre) { const g = on ? 1 : (m.t - (m.T0 - 12)) / 12, r = k * (0.28 + 0.12 * g) * (0.9 + 0.1 * Math.sin(G.t * 0.7)), gr = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); gr.addColorStop(0, 'rgba(255,240,200,' + 0.9 * g + ')'); gr.addColorStop(0.4, 'rgba(255,120,50,' + 0.6 * g + ')'); gr.addColorStop(1, 'rgba(150,10,30,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.283); ctx.fill(); ctx.restore(); }
+        if (on && m.bt !== G.t) { m.bt = G.t; const ex = H.x + H.face * k * 5.5, ey = H.y - k * 0.05; G.SLASHFX.breath(p[0], p[1], Math.atan2(ey - p[1], ex - p[0]), Math.hypot(ex - p[0], ey - p[1]), H.y, G.t); } }
+      else if (m && m.k === 'breath' && m.fire) { const p = mouth(), cf = CL('fx_fire_breath'); if (cf) {   /* r3.430.0：火從嘴巴斜斜噴到傷害範圍尾端（5.5 個身高），分 3 段接起來、越遠越大 */
         const k = HH() * SD(H.y), ex = H.x + H.face * k * 5.5, ey = H.y - k * 0.05, dx = (ex - p[0]) * H.face, dy = ey - p[1], D = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), N = 3, W0 = cf.f[0][2] || 283;
         ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(H.face, 1); ctx.rotate(ang); for (let i = 0; i < N; i++) { const sc = D / N * 1.6 / W0 * (0.85 + 0.25 * i); A.draw(U(), A.frameAt(cf, G.t * TK + i * 170), D * i / N * 0.78, 0, sc, false, 1); } ctx.restore(); } } }; })();
   /* 特效（紅霧、爪痕、翼風、落地） */
