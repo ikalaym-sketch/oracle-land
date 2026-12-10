@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
+ * 版本    : r3.634.1  (2026-12-10)　魔獸吐息：嘴到火流之間補一道連續噴流（柔邊、擺動），火從嘴裡直接接出去
+ * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
  * 舊版    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
  * 舊版    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
- * 舊版    : r3.406.0  (2026-12-04)　新增：吸血鬼三件同時裝備——蝙蝠圍繞、裝備技「魔獸化」、德古拉特殊對話
  * 說明    : 條件：阿魯卡多之劍＋閃爍的金戒指＋外觀「父親的威光」。外觀圖還沒到，外觀有登錄之前先以前兩件判定（G.BEAST.set）。
  *           一、蝙蝠圍繞：附近有敵人時，3 群血蝙蝠（第 24 批 vp_bats，0.45 倍）繞著主角飛；每 1.5 秒撲向最近的敵人（攻擊 ×0.3）。沒有敵人時淡出。
  *           二、魔獸化（裝備技，180 秒）：紅霧 0.4 秒 → 德古拉真身（第 25 批 dt_ 動作，主角身高 1.8 倍）30 秒 → 紅霧變回。
@@ -86,6 +86,10 @@
       A.draw(U(), fr, H.x, H.y, s, H.face < 0, 1);
       if (m && m.k === 'breath' && G.SLASHFX && G.SLASHFX.breath && G.SLASHFX.v2 && G.SLASHFX.v2()) { const p = mouth(), k = HH() * SD(H.y), pre = m.t >= m.T0 - 12 && m.t < m.T0, on = m.fire;   /* r3.634.0：血紅火流（粒子錐形）取代三段貼圖；開口前嘴邊先聚火 */
         if (on || pre) { const g = on ? 1 : (m.t - (m.T0 - 12)) / 12, r = k * (0.28 + 0.12 * g) * (0.9 + 0.1 * Math.sin(G.t * 0.7)), gr = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); gr.addColorStop(0, 'rgba(255,240,200,' + 0.9 * g + ')'); gr.addColorStop(0.4, 'rgba(255,120,50,' + 0.6 * g + ')'); gr.addColorStop(1, 'rgba(150,10,30,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.283); ctx.fill(); ctx.restore(); }
+        if (on) { const ex = H.x + H.face * k * 5.5, ey = H.y - k * 0.05, an = Math.atan2(ey - p[1], ex - p[0]), Lj = Math.hypot(ex - p[0], ey - p[1]) * 0.34; ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(an); ctx.globalCompositeOperation = 'lighter';   /* r3.634.1：嘴到火流之間補一道連續噴流，火從嘴裡接出去 */
+          for (let i = 0; i < 4; i++) { const ph = G.t * 0.9 + i * 1.7, L = Lj * (0.75 + 0.25 * Math.sin(ph)), W = k * (0.05 + 0.035 * i) * (1 + 0.25 * Math.sin(ph * 1.3)), oy = Math.sin(ph * 0.8 + i) * k * 0.05, gj = ctx.createLinearGradient(0, 0, L, 0);
+            gj.addColorStop(0, 'rgba(255,245,210,' + (0.6 - i * 0.1) + ')'); gj.addColorStop(0.35, 'rgba(255,160,60,' + (0.38 - i * 0.06) + ')'); gj.addColorStop(0.75, 'rgba(210,40,40,' + (0.16 - i * 0.03) + ')'); gj.addColorStop(1, 'rgba(120,10,20,0)'); ctx.fillStyle = gj;
+            ctx.beginPath(); ctx.moveTo(0, -W * 0.2); ctx.quadraticCurveTo(L * 0.6, -W * 1.3 + oy, L, oy); ctx.quadraticCurveTo(L * 0.6, W * 1.3 + oy, 0, W * 0.2); ctx.closePath(); ctx.fill(); } ctx.restore(); }
         if (on && m.bt !== G.t) { m.bt = G.t; const ex = H.x + H.face * k * 5.5, ey = H.y - k * 0.05; G.SLASHFX.breath(p[0], p[1], Math.atan2(ey - p[1], ex - p[0]), Math.hypot(ex - p[0], ey - p[1]), H.y, G.t); } }
       else if (m && m.k === 'breath' && m.fire) { const p = mouth(), cf = CL('fx_fire_breath'); if (cf) {   /* r3.430.0：火從嘴巴斜斜噴到傷害範圍尾端（5.5 個身高），分 3 段接起來、越遠越大 */
         const k = HH() * SD(H.y), ex = H.x + H.face * k * 5.5, ey = H.y - k * 0.05, dx = (ex - p[0]) * H.face, dy = ey - p[1], D = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), N = 3, W0 = cf.f[0][2] || 283;
