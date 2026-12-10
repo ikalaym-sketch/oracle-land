@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 84_fxkit.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.36.0  (2026-11-17)
  * 變更    : r3.36.0 新增。手繪特效素材接入＋光龍。
  *           ・VX.spr：把素材包裡的手繪特效（共用包 fx_common、白丸／疾風／茨木的特效包）放進程式特效系統，可旋轉、壓扁、加亮、跟隨。
@@ -93,6 +94,7 @@
     c.later(life, () => { VX.spr({ u: 'p_hayate_fx', n: 'arrow_hit', x, y, z: 0.15, w: 1.1, life: 14 });
       VX.custom((q, ctx) => { const s = S(y), k = HH() * s; ctx.save(); ctx.translate(x, y - 0.04 * k); ctx.rotate(Math.atan2(h, -f * dx)); ctx.globalAlpha = Math.min(1, (q.life - q.t) / 12); VX.arrowShape(0.3 * k, 0.018 * k, o.col || '255,225,150', false); ctx.restore(); }, 40, 'g');   // 插地
       VX.smoke({ x, y, n: 1, r: 0.12, life: 22, a: 0.25, col: '170,160,150' });
-      if (o.pillar) { VX.pillar({ x, y, h: 3.4, w: 1.1, big: 1, life: 24 }); VX.sigil({ x, y, r: 0.7, life: 26 }); }
+      if (o.pillar) { VX.pillar({ x, y, h: 5, w: 1.6, big: 1.3, life: 36 }); VX.sigil({ x, y, r: 0.9, life: 36 }); }   /* r3.633.0：光柱加大、停留久一點 */
+      { const SF = G.SLASHFX; if (SF && SF.v2 && SF.v2() && Math.random() < (o.pillar ? 0.8 : 0.45)) SF.burst(x, y - 0.3 * G.HERO_H, o.pillar ? 0.9 : 0.55); }   /* v2：天降箭落地炸該屬性效果 */
       c.hit({ shape: 'circle', x, y, r: o.r || 0.75, m: o.m || 0.5, lv: o.pillar ? 'heavy' : 'mid', kind: 'arrow', col: o.col }); if (o.on) o.on(x, y); }); };
 })();

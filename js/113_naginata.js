@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 113_naginata.js
- * Version : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
+ * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.550.0  (2026-12-08)　JS整理⑥：薙刀招式/秘傳資料從79/81搬到113
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：颶燕的龍捲風改成手繪龍捲
- * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：立架拒拿掉梭形光（像一片大葉子），只留直立風條；立架截飛補風牆
  * 變更    : r3.76.0 新增。薙刀「沉重感的大範圍」（青碧 gale 色盤，用 111 元件）。
  *           範圍：招式／技的判定與刀光半徑 ×1.15、直線長度 ×1.1（招式資料不改，出招時套用）。
  *           份量：刀光更厚、掃得慢、殘留久；每次揮掃沿刀弧在地面推開風壓塵霧＋葉片；大範圍收招與秘傳落點鏡頭微微拉遠。
@@ -152,11 +152,13 @@ try {
           if (src && src.st !== 'dead') c.shoot('arrow', { m: 1.5, home: src, turn: 0.3, spd: 0.6, col: GC, lv: 'heavy' }); c.a.mvx.hit = 1; } } } };
   /* 奧義：大颶風（機制同原版；畫面改成柔光漏斗＋葉片與碎屑上捲＋底部揚塵，不再畫白色螺旋線） */
   DU.ultimate_daikufu = { run(c, t) { const lv = c.a.mvx.lv || 1, m = c.a.mvx, dur = 240, k = c.hh, SC2 = lv >= 3 ? 1.15 : 1;
-      if (t === 1) { VX.dim(dur, 0.35); m.p = [c.x + c.f * 1.5 * k, c.y];
-        Gl(() => KF().add(dur, 'o', (ctx, u) => { const [px, py] = m.p, kk = HH() * S(py), a = Math.min(1, u / 20) * Math.min(1, (dur - u) / 20), C = KF().PAL.gale; ctx.globalCompositeOperation = 'screen';
+      if (t === 1) { VX.dim(dur, 0.35); m.p = [c.x + c.f * 1.5 * k, c.y]; m.ps = [m.p]; if (lv >= 5) m.ps.push([c.x + c.f * 3.3 * k, c.y + 0.55 * k]);   /* r3.633.0：Lv5 第二道龍捲（錯開） */
+        { const SFv = G.SLASHFX; if (SFv && SFv.v2 && SFv.v2()) for (const P of m.ps) SFv.vortex({ pos: P, life: dur * 16.7, R: 1.3 * SC2 }); }   /* v2：龍捲帶該屬性粒子 */
+        Gl(() => KF().add(dur, 'o', (ctx, u) => { for (const P of (m.ps || [m.p])) { const [px, py] = P, kk = HH() * S(py), a = Math.min(1, u / 20) * Math.min(1, (dur - u) / 20), C = KF().PAL.gale; ctx.globalCompositeOperation = 'screen';
           for (let i = 0; i < 40; i++) { const q = i / 39, y = py - q * 4.6 * kk, r = (0.45 + 1.5 * q * q) * kk * SC2, an = u * 0.4 - q * 7 + i * 0.7; KF().spr(ctx, i % 4 ? C.T.gm : C.T.gl, px + Math.cos(an) * r, y + Math.sin(an) * r * 0.3, kk * (0.5 + q * 0.4), kk * 0.3, (0.22 + 0.2 * (1 - q)) * a); }
-          KF().spr(ctx, C.T.gd, px, py - 2 * kk, kk * 2.6 * SC2, kk * 4.6, 0.25 * a); })); }
+          KF().spr(ctx, C.T.gd, px, py - 2 * kk, kk * 2.6 * SC2, kk * 4.6, 0.25 * a); } })); }
       if (t > 1 && t < dur && m.p) { const tg = MV2.near(c, 8); const tx = lv >= 3 ? H.x + c.f * 1.2 * k : tg ? tg.x : m.p[0], ty = lv >= 3 ? H.y : tg ? tg.y : m.p[1]; m.p[0] += (tx - m.p[0]) * 0.02; m.p[1] += (ty - m.p[1]) * 0.02;
+        const P2 = m.ps && m.ps[1]; if (P2) { P2[0] += (m.p[0] + c.f * 1.8 * k - P2[0]) * 0.02; P2[1] += (m.p[1] + 0.55 * k - P2[1]) * 0.02; if (t % 15 === 0) c.hit({ shape: 'circle', x: P2[0], y: P2[1], r: 1.8 * SC2, m: 0.45, lv: 'mid', kind: 'cut' }); }
         if (t % 3 === 0) Gl(() => KF().leaves(m.p[0], m.p[1], 0.2, 3, { ang: Math.PI / 2, spread: 0.9, sp: 2.4, rx: 0.9, life: 40 }));
         if (t % 6 === 0) Gl(() => { for (let j = 0; j < 3; j++) KF().smear({ x: m.p[0], y: m.p[1], f: j % 2 ? 1 : -1, cy: 0.3 + j * 1.25, r: (0.6 + j * 0.55) * SC2, sq: 0.3, a0: Math.PI, a1: -Math.PI, w: 0.28 + j * 0.06, dur: 6, life: 14, trail: 5, tier: 1, motes: 0 }); });   // 漏斗：三層旋轉環形風刃 if (t % 8 === 0) Gl(() => KF().puff(m.p[0], m.p[1], 0.8, 26));
         if (t % 15 === 0) { c.hit({ shape: 'circle', x: m.p[0], y: m.p[1], r: 1.8 * SC2, m: 0.45, lv: 'mid', kind: 'cut' }); for (const e of G.E) if (e.st !== 'dead' && !e.bb && !e.boss && Math.hypot(e.x - m.p[0], (e.y - m.p[1]) * 1.6) < 2.6 * k) { e.x += (m.p[0] - e.x) * 0.15; e.y += (m.p[1] - e.y) * 0.15; } }

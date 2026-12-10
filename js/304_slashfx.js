@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
+ * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.629  (2026-12-10)　迴旋刀光修正：整圈不再 4 格轉完（一段一段），改每格 ≤0.6 弧度、整圈拖尾、依半徑壓扁
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
- * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -236,7 +236,9 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       for (const o of SL) slashEmit(o);
       SL = SL.filter(o => o.t < o.d.life);
       for (const o of TH) { o.t += dms; yStep(o); } TH = TH.filter(o => o.t < o.m.life);
-      fmStep(); for (const o of EMT) { o.t += dms; emStep(o, dms); } EMT = EMT.filter(o => o.t < o.life);
+      if (V2() && wid() === 'katana' && G.ZONES) for (const z of G.ZONES) if (z.k === 'rain' && Math.random() < 0.8) { const el = curEl(), U = uAt(z.y), k = KY(z.y), px = z.x + rnd(-1, 1) * (z.r || k * 3) * 0.8, py = z.y + rnd(-0.3, 0.3) * k - rnd(1.5, 3) * k;   /* v2：打刀櫻花雨（奧義 Lv5）加該屬性的落下粒子 */
+        if (el === 'fire') sprP('fire', 'fire_ember', px, py, rnd(-0.5, 0.5) * U, rnd(2, 4) * U, U, { big: rnd(0.3, 0.5), g: 0.1, life: rnd(500, 800) }); else if (el === 'water') sprP('water', 'water_drop', px, py, 0, rnd(3, 5) * U, U, { big: rnd(0.5, 0.9), g: 0.3, gy: z.y + rnd(-0.3, 0.3) * k }); else if (el === 'thunder') { if (Math.random() < 0.15) IMP.push({ k: 'zap', x: 0, y: 0, a: [px, py], b: [px + rnd(-20, 20) * U, z.y], t: 0, life: 120, U, el }); } else if (el === 'ice') flake(px, py, rnd(-0.3, 0.3) * U, rnd(1, 2) * U, U, 1); else if (el === 'wind') leaf(px, py, rnd(-1, 1) * U, rnd(1, 2) * U, U, 1); }
+      fmStep(); for (const o of EMT) { o.t += dms; emStep(o, dms); } EMT = EMT.filter(o => o.t < o.life); if (EMT.length || YV.length || FM.length) ensureDrv();   /* 長時間發射器（龍捲、劍陣等）期間維持繪製迴圈 */
       for (const o of YV) { o.t += dms; if (o.t >= 0) yV2(o, yTip(o, o.t), o.U); } YV = YV.filter(o => o.t < o.m.life);   /* v2 長槍秘傳：槍線／槍氣上的屬性效果 */
       for (const p of PT) { if (p.fol) { p.fol.t += dms; const pos = folPos(p.fol); if (pos) { p.t += dms; p.vx = (pos[0] - p.x) / k; p.vy = (pos[1] - p.y) / k; p.x = pos[0]; p.y = pos[1]; p.rot += 0.15 * k * p.fol.sp; continue; } p.fol = null; p.vx *= 0.6; p.vy *= 0.6; p.g = 0.04; }
         p.t += dms; const E = EL[p.el] || {}; if (E.swirl && !p.inkD) { const c = Math.cos(E.swirl * k), s = Math.sin(E.swirl * k), vx = p.vx; p.vx = vx * c - p.vy * s; p.vy = vx * s + p.vy * c; }
@@ -478,10 +480,10 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       else if (el === 'wind') leaf(px, py, vx * 1.5, vy, U, 1);
       else sprP('wind', 'wind_dust', px, py, vx, vy, U, { big: 0.5, col: '#5a5048' }); }
     function emAdd(o) { if (!V2() || !ready() || EMT.length > 10) return; EMT.push(Object.assign({ t: 0, el: curEl(), life: 800, R: 1.5 }, o)); ensureDrv(); }
-    function emStep(o, dms) { const H = G.H, x0 = o.follow ? H.x : o.x, y0 = o.follow ? H.y : o.y, U = uAt(y0), k = KY(y0), el = o.el, n = dms / 16.7, fade = Math.min(1, (o.life - o.t) / 200);
-      for (let i = 0; i < 2; i++) { if (Math.random() > 0.55 * n * fade) continue;
+    function emStep(o, dms) { const H = G.H, x0 = o.pos ? o.pos[0] : o.follow ? H.x : o.x, y0 = o.pos ? o.pos[1] : o.follow ? H.y : o.y, U = uAt(y0), k = KY(y0), el = o.el, n = dms / 16.7, fade = Math.min(1, (o.life - o.t) / 200);
+      for (let i = 0; i < (o.mode === 'vortex' ? 4 : 2); i++) { if (Math.random() > 0.55 * n * fade) continue;
         if (o.mode === 'vortex') { const an = rnd(0, TAU), rr = o.R * k * rnd(0.55, 1), px = x0 + Math.cos(an) * rr, py = y0 - rnd(0.1, 1.4) * k * 0.8 + Math.sin(an) * rr * 0.3, tx = -Math.sin(an), ty = Math.cos(an) * 0.3, sp = rnd(2, 4) * U;
-          if (el === 'fire') sprP('fire', 'fire_flame', px, py, tx * sp, ty * sp - rnd(1, 2) * U, U, { big: rnd(0.5, 0.9), life: rnd(260, 420) });
+          if (el === 'fire') sprP('fire', 'fire_flame', px, py, tx * sp, ty * sp - rnd(1, 2) * U, U, { big: rnd(0.9, 1.5), life: rnd(300, 480) });
           else if (el === 'water') sprP('water', 'water_drop', px, py, tx * sp, ty * sp - rnd(1, 2.5) * U, U, { big: rnd(0.5, 1), g: 0.25, gy: y0, col: Math.random() < 0.5 ? '#e4f5ff' : undefined });
           else if (el === 'thunder') { if (Math.random() < 0.5) IMP.push({ k: 'zap', x: 0, y: 0, a: [px, py], b: [px + tx * rnd(20, 40) * U, py + ty * rnd(20, 40) * U - rnd(-10, 10) * U], t: 0, life: rnd(90, 150), U, el }); else sprP('thunder', 'thunder_spark', px, py, tx * sp, ty * sp, U, { big: rnd(0.4, 0.7), life: rnd(70, 240) }); }
           else if (el === 'ice') flake(px, py, tx * sp * 0.6, ty * sp * 0.6 - 0.5 * U, U, 1);
@@ -503,7 +505,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     { const KF = G.KF;
       const mo0 = KF.moonShape; if (mo0) KF.moonShape = function (ctx, x, y, R, f, al, k) { if (V2() && ready() && al > 0.05) { try { moonFly(x, y, R, f, al, k); return; } catch (e) { console.warn('slashfx moon', e); } } return mo0.apply(this, arguments); };
       const ck0 = KF.crack; if (ck0) KF.crack = function (x, y, r, life) { const out = ck0.apply(this, arguments); try { const A = G.H && G.H.act; if (V2() && A && A.mvx && A.mvx.hd) emAdd({ mode: 'crack', x, y, R: Math.max(0.5, r || 1), life: Math.min(1400, (life || 40) * 16.7 * 0.6) }); } catch (e) { } return out; };   /* 秘傳地裂沿線冒屬性效果 */
-      const lv0 = KF.leaves; if (lv0) KF.leaves = function (x, y, z, n) { try { const A = G.H && G.H.act; if (V2() && ready() && wid() === 'naginata' && A && A.mvx && curEl() !== 'wind') { emAdd({ mode: 'crack', x, y, R: 0.8, life: 300 }); return; } } catch (e) { } return lv0.apply(this, arguments); }; }   /* 薙刀：非風屬性時葉片換成該屬性粒子 */
+      const lv0 = KF.leaves; if (lv0) KF.leaves = function (x, y, z, n) { try { const A = G.H && G.H.act; if (V2() && ready() && wid() === 'naginata' && A && curEl() !== 'wind') { emAdd({ mode: 'crack', x, y, R: 0.8, life: 300 }); return; } } catch (e) { } return lv0.apply(this, arguments); }; }   /* 薙刀：非風屬性時葉片換成該屬性粒子 */
     function yvAdd(x, y, dx, dy, L, Dms, holdms, big) { if (!V2() || !ready() || wid() !== 'yari' || YV.length > 12) return; const U = uAt(y), el = curEl(); YV.push({ m: { D: Dms, hold: holdms, life: Dms + holdms + 160, heavy: big > 1.3, len: L / U }, hx: x, hy: y, wa: Math.atan2(dy, dx), S: { x, y, f: dx >= 0 ? 1 : -1, u: U }, U, el, t: 0 }); ensureDrv(); }
     const hdOn = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.hd); };
     { const th0 = G.VX && G.VX.thrust; if (th0) G.VX.thrust = function (o) { const r = th0.apply(this, arguments); try { if (o && hdOn()) { const k = KY(o.y), cy = o.cy === undefined ? 0.55 : o.cy, f = o.face || 1, a = o.ang || 0; yvAdd(o.x, o.y - cy * k, f * Math.cos(a), Math.sin(a), (o.len || 1.6) * k, (o.ext || 3) * 16.7, Math.max(60, ((o.life || 12) - (o.ext || 3)) * 16.7 * 0.6), o.big || 1); } } catch (e) { } return r; }; }   /* v2：秘傳的突刺也套屬性槍尖與粒子 */
@@ -825,7 +827,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); if (fl) ctx.scale(-1, 1);
       for (const [col, mode, al, sc] of L) { const t = tint(im, img, col); ctx.globalCompositeOperation = mode; ctx.globalAlpha = al * a; ctx.drawImage(t, -w * sc / 2, -h * sc / 2, w * sc, h * sc); }
       ctx.restore(); }
-    G.SLASHFX = { vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    G.SLASHFX = { burst: (x, y, k) => { try { if (V2() && ready()) v2Burst(curEl(), x, y, uAt(y), 1, k || 1); } catch (e) { } }, vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();
