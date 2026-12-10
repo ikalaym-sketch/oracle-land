@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.652.0  (2026-12-11)　普攻屬性刀光：普攻時間軸晚一格掛上時改為下一格補畫（修第一、三段刀光消失）
+ * Version : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
+ * 舊版    : r3.652.0  (2026-12-11)　普攻屬性刀光：普攻時間軸晚一格掛上時改為下一格補畫（修第一、三段刀光消失）
  * 舊版    : r3.650.0  (2026-12-11)　刀光：WebGL 被收回後自動恢復、單刀畫壞不再整個關掉刀光
  * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
- * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -228,7 +228,11 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       const g = c.getContext('2d'); r ? g.drawImage(img, r[0], r[1], w, h, 0, 0, w, h) : g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, h); if (TC.size > 400) TC.clear(); TC.set(k, c); return c; }
     let PT = [], IMP = [], SL = [], drvEnd = -1, lastU = null;
     const clk = () => G.KF.now ? G.KF.now() : (G.t || 0);
-    function ensureDrv() { const nw = clk(); if (drvEnd > nw + 5) return; drvEnd = nw + 600; lastU = null; add(600, 'o', (ctx, u) => { const dt = lastU === null ? 0 : Math.max(0, u - lastU); lastU = u; step(dt * MS); draw(ctx); }); add(600, 'g', ctx => drawBack(ctx)); }
+    /* r3.653.0：驅動層（推進＋畫刀光）原本只看 drvEnd；特效同時超過 360 個時，76 會從最舊的開始丟——最舊的常常就是這一層，
+     *  丟掉後最多 0.6 秒刀光整個不畫（野太刀火焰層最多，最容易遇到）。改成：驅動層標記不可丟，並確認它還在清單裡 */
+    let drvO = null, drvB = null;
+    function ensureDrv() { const nw = clk(), L = G.VX && G.VX.L; if (drvEnd > nw + 5 && drvO && L && L.includes(drvO) && L.includes(drvB)) return; drvEnd = nw + 600; lastU = null;
+      drvO = add(600, 'o', (ctx, u) => { const dt = lastU === null ? 0 : Math.max(0, u - lastU); lastU = u; step(dt * MS); draw(ctx); }); drvB = add(600, 'g', ctx => drawBack(ctx)); if (drvO) drvO.keep = 1; if (drvB) drvB.keep = 1; }
     function leafOrb(o, aa, rad, U) { const d = o.d, sg = Math.sign(d.a1 - d.a0), p = slP(o.S, d.c, aa, rad); leaf(p[0], p[1], 0, 0, U, 1); const L = IMP[IMP.length - 1]; Object.assign(L, { orb: 1, S: o.S, c: d.c, ang: aa, rad, om: sg * rnd(0.0035, 0.007), rel: rnd(220, 480) }); }   /* 落葉沿斬擊弧線被風帶著繞一段再甩出 */
     function leaf(x, y, vx, vy, U, n) { for (let i = 0; i < (n || 1); i++) IMP.push({ k: 'leaf', lf: 1, x: x + rnd(-6, 6) * U, y: y + rnd(-6, 6) * U, vx: vx + rnd(-1, 1) * U, vy: vy + rnd(-1.2, 0.4) * U, t: 0, life: rnd(750, 1200), U, s: rnd(0.75, 1.25), rot: rnd(0, TAU), vr: rnd(-0.09, 0.09), ph: rnd(0, TAU), col: ['#c9a24a', '#8aa23c', '#b0662c', '#d8b860'][Math.floor(Math.random() * 4)] }); }   /* v2 風：落葉（翻轉＋左右飄＋緩落） */
     function flake(x, y, vx, vy, U, n, big) { for (let i = 0; i < (n || 1); i++) IMP.push({ k: 'snow', sn: 1, x, y, vx: vx + rnd(-0.6, 0.6) * U, vy: vy + rnd(-0.6, 0.3) * U, t: 0, life: rnd(700, 1150), U, r: (big || Math.random() < 0.25 ? rnd(13, 19) : rnd(6, 10)), rot: rnd(0, TAU), vr: rnd(-0.03, 0.03), ph: rnd(0, TAU) }); }   /* v2 冰：六角雪結晶（主枝＋分叉、旋轉閃爍、緩緩飄落） */
