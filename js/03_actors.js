@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.627  (2026-12-10)　頭目／小頭目貼地圖邊緣、角落 1.5 秒自動傳回中間（原本只處理出入口）
+ * Version : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
+ * 舊版    : r3.627  (2026-12-10)　頭目／小頭目貼地圖邊緣、角落 1.5 秒自動傳回中間（原本只處理出入口）
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
  * 舊版    : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
- * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -191,6 +191,7 @@ G.ONI_RATIO = 1.38;
       if (ev.shape === 'circle' || ev.shape === 'field') ok = Math.hypot(e.x - H.x - H.face * (ev.cx || 0) * G.HERO_H * s, dy * 1.8) < reach + 18 + bx;
       else if (ev.shape === 'line') ok = dx > -12 - bx && dx < reach + 22 + bx && ad < wdt + bx * 0.25;
       else ok = dx > -12 - bx && dx < reach + 22 + bx && ad < Math.max(30, reach * Math.sin(Math.min(1.5, (ev.arc || 1.2) / 2)) * 0.55) + bx * 0.25;
+      if (!ok && a.kind === 'atk' && G.SLHIT) try { ok = G.SLHIT(e, a); } catch (x) {}   /* r3.643.0：普攻另外用刀光實際掃過的形狀判定（含屬性外圈） */
       if (ok) { any++; if (md.pull) e.x += (H.x + H.face * 30 - e.x) * 0.5; G.damageOni(e, mult, big, md.crit && last); if (ev.kb) e.kb = H.face * ev.kb * G.HERO_H * s / 5 / (e.ratio || 1); if (md.stun && last) e.stun = 60; hitFx(e, wp); } }
     if (md.dot && last) G.FIELDS.push({ x: ev.shape === 'circle' || ev.shape === 'field' ? H.x : H.x + H.face * reach * 0.6, y: H.y, r: Math.max(50, reach * 0.7), t: 0, life: 180, mult: mult * 0.25, fx: a.elem || 'skill_fire_ground_a' });
     if (any) { G.hitstop = big ? 6 : 3; SC.shake = big ? 7 : 3; G.WPN.gainProf(1); if (G.HIMP) G.HIMP.onHit(a, big); }

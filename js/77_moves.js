@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 77_moves.js
- * Version : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
+ * Version : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
+ * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.202.0  (2026-11-28)　r3.202.0：秘傳書：已參悟的秘傳可直接整組放到連招鍵 1／2／3
  * 舊版    : r3.194.0  (2026-11-28)　偏低的招式傷害補到分級標準（野太刀 2、薙刀 2、長槍 4、和弓 2 招）；高的不動
  * 舊版    : r3.193.0  (2026-11-28)　鐵砲凝射傷害補到「連」的標準（1.66 → 1.99）
- * 舊版    : r3.184.0  (2026-11-28)　秘傳另外標記 mvx.hd（技能、特技不算秘傳演出）
- * 舊版    : r3.176.0  (2026-11-28)　r3.176.0：野太刀／薙刀／長槍／和弓／鐵砲的招式傷害分級補正（MV2.BAL）
- * 舊版    : r3.143.0  (2026-11-27)　r3.143.0：槍普攻直刺最多 3 個（由近到遠）；薙刀指定擊退也 ×1.3
- * 舊版    : r3.53.0  (2026-11-23)  r3.53.0：秘傳書一律顯示完整順序＋所在鍵位；取消店舖／神社升級給提示　r3.37.0：鐵砲槍口改用第二代素材；r3.35.0：U 定義可指定 kind；r3.36.0：射擊／槍口火光改從逐格錨點（W.muzzle）出現
  * 變更    : r3.34.0 新增。招式（組合技）新引擎＋秘傳連技（規格 VFX_SPEC v2.1 第二、三節）。
  *           ・招式池：每把武器 12 招（沿用 12 個動作圖），分類 起／連／收／架；熟練度 1–11 逐招解鎖。
  *           ・招式依「招式設計」演出：時間軸（第幾格做什麼）＋程式特效（76_vfx），命中判定與特效同一份路徑，不看人物圖的武器位置。
@@ -40,7 +37,9 @@
       later(n, fn) { G.STORY.later(n, () => { try { fn(c); } catch (x) { console.warn('mv2 later', x); } }); },
       at(dx, dz) { const k = HH() * S(H.y); return [H.x + a.face0 * dx * k, H.y, (dz || 0) * k]; },   // 主角相對點（前 dx、高 dz）
       /* 傷害：o={shape,r,arc,ang,len,w,x,y,back,m,lv,kind,kb,stun,launch,def,ign,crit,col,face,skip} */
-      hit(o) { let hits = VX.area(Object.assign({ face: a.face0 }, o)); if (!hits.length) return hits;
+      hit(o) { let hits = VX.area(Object.assign({ face: a.face0 }, o));
+        if (a.kind === 'atk' && G.SLHIT) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.hp <= 0 || (o.skip && o.skip.includes(e)) || hits.includes(e)) continue; try { if (G.SLHIT(e, a)) hits.push(e); } catch (x) {} }   /* r3.643.0：普攻再加刀光實際掃過的範圍（含屬性外圈） */
+        if (!hits.length) return hits;
         if (a.kind === 'atk' && o.shape === 'line' && G.WPN.curId() === 'yari' && hits.length > 3) { hits = hits.sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x)).slice(0, 3); }   /* r3.143.0：槍 貫穿最多 3 個 */ const lv0 = o.lv || 'light', lv = c.fin && lv0 === 'light' ? 'mid' : c.fin && lv0 === 'mid' ? 'heavy' : lv0;
         for (const e of hits) { const big = lv === 'heavy' || lv === 'hiden'; G.damageOni(e, (o.m || 1) * c.mul, big, !!o.crit, o.ign ? { ign: o.ign } : undefined);
           if (o.kb !== undefined) e.kb = (o.kbDir || a.face0) * o.kb * HH() * S(e.y) / 6 / (e.ratio || 1) * (G.WPN.TR ? G.WPN.TR.kb() : 1);

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
+ * Version : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
+ * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.629  (2026-12-10)　迴旋刀光修正：整圈不再 4 格轉完（一段一段），改每格 ≤0.6 弧度、整圈拖尾、依半徑壓扁
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
- * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -712,9 +712,25 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     /* ---------- 入口：普攻開始就排好刀光（刀光要在命中前就開始掃），命中時 smear 不再重畫 ---------- */
     let cur = null, pend = null, lastAct = null, LHE = null;
     function spawn(heavy, x, y, f, name) { const d = pick(heavy, yIdx(name)), S = { x, y, f, u: KY(y) * 0.9 / 230 }, sl = { d, S, el: curEl(), t: 0, si: name === 'normal_2' ? 1 : 0, tier: heavy ? 3 : name === 'normal_2' ? 1 : name === 'normal_3' ? 2 : 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? (d.heavy ? 14 : 9) : 0; if (V2()) for (const p of SL) if (!p.d.free && p.t > 0 && p.t < p.d.D + p.d.hold) p.t = p.d.D + p.d.hold;   /* v2：新一刀出現，舊刀立刻進入消散 */
-      SL.push(sl); cur = sl; v2adj(sl); ensureDrv(); return sl; }
+      SL.push(sl); sl.act = G.H && G.H.act; cur = sl; v2adj(sl); ensureDrv(); return sl; }
+    /* r3.643.0：刀光命中——拿這一刀整段掃過的弧形（本體寬；有屬性再加外圈）跟敵人身體（腳到頭）比對，碰到就算命中。
+     *  由 03 的普攻判定呼叫（原本的地面判定照留，兩者任一成立即可）。只在主角前方、上下深度 1.3 個身高內才算，避免打穿整排後方 */
+    G.SLHIT = function (e, A) { const o = cur; if (!o || !o.d || !o.S || o.d.free || (A && o.act !== A) || !V2() || !ready()) return false;
+      const H = G.H, k = SC.depth(e.y), HHk = G.HERO_H * k, d = o.d, S = o.S, bx = G.bodyX(e);
+      if ((e.x - H.x) * H.face < -12 - bx || Math.abs(e.y - H.y) > G.HERO_H * SC.depth(H.y) * 1.3) return false;
+      const hw = Math.max(bx + 0.3 * HHk, 0.22 * HHk), ht = HHk * (e.ratio || 1), X0 = e.x - hw, X1 = e.x + hw, Y0 = e.y - (e.lz || 0) - ht, Y1 = e.y - (e.lz || 0);
+      const fr = o.el && o.el !== 'none' ? FRGo(o) : 0, M = 40;
+      for (let i = 0; i <= M; i++) { const a = d.a0 + (d.a1 - d.a0) * i / M, p = slP(S, d.c, a, Rof(d, a)), q = slP(S, d.c, a + 0.01, Rof(d, a + 0.01)), cc = slP(S, d.c, 0, 0);
+        let nx = -(q[1] - p[1]), ny = q[0] - p[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * (cc[0] - p[0]) + ny * (cc[1] - p[1]) < 0) { nx = -nx; ny = -ny; }
+        const w = d.bw * S.u * 0.5, out = d.bw * S.u * fr * 0.4;   /* 看得到的範圍：本體約刀光網格寬的一半（刀尖亮邊＋墨色刀身），屬性外圈約外推寬度的 4 成 */
+        for (let j = 0; j <= 6; j++) { const t = -out + (w + out) * j / 6, x = p[0] + nx * t, y = p[1] + ny * t; if (x >= X0 && x <= X1 && y >= Y0 && y <= Y1) return true; } }
+      return false; };
+    G.SLHIT.poly = function () { const o = cur; if (!o || !o.d) return null; const d = o.d, S = o.S, fr = o.el && o.el !== 'none' ? FRGo(o) : 0, O = [], I = [], C = [], Q = {};   /* 驗證用：判定範圍外緣／內緣／本體外緣 */
+      for (let i = 0; i <= 40; i++) { const a = d.a0 + (d.a1 - d.a0) * i / 40, p = slP(S, d.c, a, Rof(d, a)), q = slP(S, d.c, a + 0.01, Rof(d, a + 0.01)), cc = slP(S, d.c, 0, 0);
+        let nx = -(q[1] - p[1]), ny = q[0] - p[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * (cc[0] - p[0]) + ny * (cc[1] - p[1]) < 0) { nx = -nx; ny = -ny; } const w = d.bw * S.u;
+        O.push([p[0] - nx * w * fr * 0.4, p[1] - ny * w * fr * 0.4]); C.push(p); I.push([p[0] + nx * w * 0.5, p[1] + ny * w * 0.5]); for (const f of [0.25, 0.5, 0.75]) (Q[f] = Q[f] || []).push([p[0] + nx * w * f, p[1] + ny * w * f]); for (const f of [0.25, 0.5]) (Q['o' + f] = Q['o' + f] || []).push([p[0] - nx * w * fr * f, p[1] - ny * w * fr * f]); } return { O, I, C, Q }; };
     /* v2 各武器刀光尺寸表（效果全武器共用，只差大小厚度；1＝沿用原本參數。野太刀原本已有厚 ×1.35、半徑 ×1.12） */
-    const WSZ = { katana: { bw: 1, R: 1, tl: 1 }, nodachi: { bw: 0.82, R: 1, tl: 1, fr: 0.65, ink: 0.55 },   /* 野太刀：刀光收 0.82、燃燒／浪等外緣 ×0.65、墨條 ×0.55 */ naginata: { bw: 1, R: 1, tl: 1 }, yari: { bw: 0.55, R: 0.85, tl: 1 } };   /* 長槍挑／壓弧：比打刀細、比野太刀小 */
+    const WSZ = { katana: { bw: 1, R: 1, tl: 1 }, nodachi: { bw: 0.82, R: 1, tl: 1, fr: 0.45, ink: 0.55 },   /* 野太刀：刀光收 0.82、燃燒／浪等外緣 ×0.65、墨條 ×0.55 */ naginata: { bw: 1, R: 1, tl: 1 }, yari: { bw: 0.55, R: 0.85, tl: 1 } };   /* 長槍挑／壓弧：比打刀細、比野太刀小 */
     function v2adj(sl) { if (!V2() || sl.adj === sl.d) return; const z = WSZ[sl.wid || (sl.wid = wid())] || WSZ.katana, tk = sl.tier >= (sl.d.free ? 1 : 2) ? 1.1 : 1; if (tk !== 1 || z.bw !== 1 || z.R !== 1 || z.tl !== 1) sl.d = Object.assign({}, sl.d, { bw: sl.d.bw * z.bw * tk, R: sl.d.R * z.R * tk, tl: sl.d.tl * z.tl });   /* v2：第 3 刀／重擊全屬性 ×1.1 */
       sl.adj = sl.d; if (sl.el === 'thunder') { sl.d = Object.assign({}, sl.d, { hold: sl.d.hold * 0.35 }); sl.d.life = sl.d.D + sl.d.hold + 110; sl.adj = sl.d; } }   /* v2 雷：最快消失 */
     const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { const H = G.H, A = H.act;
