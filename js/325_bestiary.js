@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔名    : 325_bestiary.js
- * Version : r3.648.0  (2026-12-11)　源賴光改為男性（心事台詞、人物介紹）
+ * Version : r3.649.0  (2026-12-11)　妖怪圖鑑：攻擊動畫循環播放、待機攻擊同尺寸、拿掉招式
+ * 舊版    : r3.648.0  (2026-12-11)　源賴光改為男性（心事台詞、人物介紹）
  * 舊版    : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
  * 舊版    : r3.646.0  (2026-12-11)　妖怪圖鑑收集獎勵（勾玉/穿玉錐/5稱號）、討伐50加成+5%、測試頁圖鑑全開
  * 舊版    : r3.645.0  (2026-12-11)　新增：妖怪圖鑑（選單 › 任務 › 妖怪圖鑑）
@@ -53,9 +54,12 @@
     const BB = new WeakMap();
     function bbox(u, an) { let m = BB.get(u); if (!m) BB.set(u, m = {}); if (m[an]) return m[an]; const f = u.act[an].f; let up = 1, dn = 0, l = 1, r = 1;
       for (const q of f) { up = Math.max(up, q[5]); dn = Math.max(dn, q[3] - q[5]); l = Math.max(l, q[4]); r = Math.max(r, q[2] - q[4]); } return (m[an] = { up, dn, l, r }); }
-    function drawUnit(u, an, x, y, w, h, t, sil) { const rec = u.act[an] || u.act.idle; if (!rec || !rec.f || !rec.f.length) return false; const b = bbox(u, an in u.act ? an : 'idle'), sc = Math.min(h / (b.up + b.dn), w / (2 * Math.max(b.l, b.r)));
+    function drawUnit(u, an, x, y, w, h, t, sil, bb) { const rec = u.act[an] || u.act.idle; if (!rec || !rec.f || !rec.f.length) return false; const b = bb || bbox(u, an in u.act ? an : 'idle'), sc = Math.min(h / (b.up + b.dn), w / (2 * Math.max(b.l, b.r)));
+      if (!rec.loop && t) { const tot = A.dur ? A.dur(rec) : 1000; t = t % (tot + 600); }   /* r3.649.0：攻擊這類不循環的動作，播完停 0.6 秒再重播 */
       const fr = A.frameAt(rec, t), fy = y + h - b.dn * sc; if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); return false; }
       ctx.save(); if (sil) { ctx.filter = 'brightness(0)'; ctx.globalAlpha *= 0.32; } try { A.draw(u, fr, x + w / 2, fy, sc, false, 1); } finally { ctx.restore(); } return true; }
+    /* r3.649.0：待機、攻擊共用同一個框（取聯集），切換動作時大小、腳底位置不變 */
+    function ubox(u, en) { const L = [actOf(u, en, 'idle'), actOf(u, en, 'atk')].filter(k => k && u.act[k]); let r = null; for (const k of L) { const q = bbox(u, k); r = r ? { up: Math.max(r.up, q.up), dn: Math.max(r.dn, q.dn), l: Math.max(r.l, q.l), r: Math.max(r.r, q.r) } : Object.assign({}, q); } return r; }
     /* ---------- 繪圖工具 ---------- */
     function rr(x, y, w, h, r, fill, line, lw) { G.rr(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = lw || 1; G.rr(x + .5, y + .5, w - 1, h - 1, r); ctx.stroke(); } }
     const T = (t, x, y, s, c, a, w, f) => G.txt(t, x, y, s, c || P.ink, a || 'left', f || G.FONT, w || 600);
@@ -194,13 +198,13 @@
       const sw = Math.round(Math.min(dw * 0.40, 170 * f)), sh = Math.round(Math.min(bh * 0.5, 150 * f)), sx = dx + 10, sy = y0 + 10;
       { const g = ctx.createRadialGradient(sx + sw / 2, sy + sh * 0.72, 4, sx + sw / 2, sy + sh * 0.6, sw * 0.75); g.addColorStop(0, P.stage0); g.addColorStop(1, HABC[(cur.d && cur.d.hab[0]) || ''] || P.stage1); rr(sx, sy, sw, sh, 10, null, P.line); ctx.save(); G.rr(sx, sy, sw, sh, 10); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
         ctx.fillStyle = 'rgba(90,60,30,.16)'; ctx.beginPath(); ctx.ellipse(sx + sw / 2, sy + sh - 16, sw * 0.32, 7, 0, 0, 6.283); ctx.fill();
-        const an = u ? (st.an === 'idle' ? actOf(u, cur, 'idle') : actOf(u, cur, st.an) || actOf(u, cur, 'idle')) : null;
-        if (!(u && an && drawUnit(u, an, sx + 8, sy + 10, sw - 16, sh - 24, now, !seen))) { if (seen && !u) T('載入中…', sx + sw / 2, sy + sh / 2, 10, P.sub, 'center'); else crest(sx + sw / 2, sy + sh / 2 - 6, sh * 0.26, seen ? cur.n.slice(0, 1) : '？', '#e9dcc0', !seen); }
+        if (st.an === 'skill') st.an = 'idle'; const an = u ? (st.an === 'idle' ? actOf(u, cur, 'idle') : actOf(u, cur, st.an) || actOf(u, cur, 'idle')) : null;
+        if (!(u && an && drawUnit(u, an, sx + 8, sy + 10, sw - 16, sh - 24, now - (st.anT || 0), !seen, ubox(u, cur)))) { if (seen && !u) T('載入中…', sx + sw / 2, sy + sh / 2, 10, P.sub, 'center'); else crest(sx + sw / 2, sy + sh / 2 - 6, sh * 0.26, seen ? cur.n.slice(0, 1) : '？', '#e9dcc0', !seen); }
         ctx.restore(); }
       /* 動作切換 */
       const nx = sx + sw + 12, nw = dx + dw - nx - 10;
-      if (seen && u) { const opt = [['idle', '待機'], ['atk', '攻擊'], ['skill', '招式']].filter(o => o[0] === 'idle' || actOf(u, cur, o[0])); const bw2 = Math.min(58, (nw - 6 * (opt.length - 1)) / opt.length);
-        opt.forEach((o, i) => { const bx = nx + i * (bw2 + 6), by = sy + sh - 22, on = st.an === o[0]; rr(bx, by, bw2, 22, 11, on ? P.dark : P.paper2, on ? null : P.line); T(o[1], bx + bw2 / 2, by + 11.5, 10, on ? '#fff4dc' : P.ink, 'center', 800); U.hit(bx, by, bw2, 22, () => { st.an = o[0]; }); }); }
+      if (seen && u) { const opt = actOf(u, cur, 'atk') ? [['idle', '待機'], ['atk', '攻擊']] : []; const bw2 = Math.min(58, (nw - 6 * (opt.length - 1)) / opt.length);
+        opt.forEach((o, i) => { const bx = nx + i * (bw2 + 6), by = sy + sh - 22, on = st.an === o[0]; rr(bx, by, bw2, 22, 11, on ? P.dark : P.paper2, on ? null : P.line); T(o[1], bx + bw2 / 2, by + 11.5, 10, on ? '#fff4dc' : P.ink, 'center', 800); U.hit(bx, by, bw2, 22, () => { st.an = o[0]; st.anT = performance.now() - t0; }); }); }
       /* 名稱區 */
       let ny = sy + 2;
       { const tag = cur.kind === 'y' ? cur.code : '頭目'; ctx.font = `900 ${10 * f}px ${G.FONT_S}`; const tw = ctx.measureText(tag).width / f + 12; rr(nx, ny, tw, 18, 4, P.red); T(tag, nx + tw / 2, ny + 9.5, 10, '#fff7ee', 'center', 900, G.FONT_S); if (lo && lo.r && seen) T(lo.r, nx + tw + 8, ny + 10, 10, P.sub, 'left', 600); }
