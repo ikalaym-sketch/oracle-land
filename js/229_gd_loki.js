@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/229_gd_loki.js
- * 版本    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B7「洛基」（G13 世界樹頂・裂空之丘，外傳最終戰，三段）
  * 說明    : 一段（詭計）：雙段短刀斬、三把火焰飛刀（扇射）、彈指分身（一真兩假，三人動作完全同步）。
@@ -14,6 +15,7 @@
 'use strict';
 (function () {
   const B = G.BOSS; if (!B || !B.api) return;
+  const GX = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), blow = (x, y, kb, up, dir) => { const g = GX(); if (g) g.blow(x, y, kb, up, dir); };   /* r3.663.0：神級特效／擊退震飛（251） */
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM;
   const { play, sc, fx, lane, circle, inLane, inCircle, hit, S, sgn, begin, TK, HH } = B.api, rndA = B.api.rnd;
   const UK = 'b_gd_loki', U = () => A.get(UK), R = enc => enc.units[0];
@@ -45,14 +47,14 @@
         m.cx = m.tx + e.face * HH() * 0.5; m.cy = H.y; m.y0 = e.y; circle(m.cx, m.cy, HH() * 0.95, m.H[0]); },
       step(e, m) { if (m.t <= m.H[0]) { const q = m.t / m.H[0]; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.cy - m.y0) * q; }
         if (m.H.includes(m.t) && B.slashFx) { const j = m.H.indexOf(m.t); B.slashFx(m.cx, m.cy - HH() * 0.6, HH() * 1.5, j % 2 ? -e.face : e.face, ['#ff7a2a', '#ffe0b0', '#2a1004'], j % 2 ? 'SL2' : 'SL1', j % 2 ? 0.3 : -0.3); }   /* r3.617.0：火刃斬 */
-        if (m.H.includes(m.t) && inCircle(m.cx, m.cy, HH() * 0.95)) hit(e, 0.9); return m.t >= m.L; } },
+        if (m.H.includes(m.t) && inCircle(m.cx, m.cy, HH() * 0.95)) { const last = m.t === m.H[m.H.length - 1]; hit(e, 0.9); blow(e.x, e.y, last ? 2.2 : 0.6, last ? 0.6 : 0, [e.face, 0]); } return m.t >= m.L; } },
     knives: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'knife_throw'); m.T = evT('knife_throw'); m.L = durT('knife_throw'); m.ang = Math.atan2((H.y - e.y) * 1.6, H.x - e.x);
         for (const d of [-16, 0, 16]) { const a = m.ang + d * Math.PI / 180, L0 = HH() * 6; lane(e.x, e.y, e.x + Math.cos(a) * L0, e.y + Math.sin(a) * L0 / 1.6, HH() * 0.3, m.T, '240,140,60'); } },
       step(e, m) { if (m.t === m.T) { const p = relP(e, 'knife_throw', CL('knife_throw').ef); for (const o of [e].concat(fakes())) { const an = o === e ? m.ang : Math.atan2((H.y - o.y) * 1.6, H.x - o.x); for (const d of [-16, 0, 16]) { const a = an + d * Math.PI / 180; e.enc.v.knives.push({ e, x: o.x, y: o.y, z: e.y - p[1], vx: Math.cos(a) * 6, vy: Math.sin(a) * 6 / 1.6, t: 0, life: 70, nf: o !== e }); } } }
         return m.t >= m.L; } },
     split: { go(e, m) { play(e, 'split'); m.T = evT('split'); m.L = durT('split'); },
       step(e, m) { const v = e.enc.v; if (m.t === m.T) { clearFakes(); const sl = SLOTS.map(p => SC.snap(p[0], p[1], 'walk', 160) || p), ri = Math.floor(Math.random() * 3), roles = ['false_left', 'false_back'];
-          for (const p of sl) v.smokes.push({ x: p[0], y: p[1], t: 0 }); let k = 0; sl.forEach((p, i) => { if (i === ri) { e.x = p[0]; e.y = p[1]; } else mkFake(e.enc, p[0], p[1], roles[k++]); });
+          for (const p of sl) { v.smokes.push({ x: p[0], y: p[1], t: 0 }); const t = T5x(); if (t) { t.part('FI3', p[0], p[1] - HH() * 0.6, HH() * 1.8, { life: 520, mode: 'lighter', col: '#7ad86a', a: 0.85, grow: 0.4, rise: 20, fi: 0.03 }); t.part('EX3', p[0], p[1] - HH() * 0.4, HH() * 1.3, { life: 380, mode: 'lighter', col: '#c8ffb0', a: 0.7, grow: 0.5 }); t.pt('fire_ember', p[0], p[1], HH(), 6, { sp: 6 }); } } { const g = GX(); if (g) g.flash(0.15, '200,255,190'); }   /* r3.663.0：分身＝三處綠焰爆開 */ let k = 0; sl.forEach((p, i) => { if (i === ri) { e.x = p[0]; e.y = p[1]; } else mkFake(e.enc, p[0], p[1], roles[k++]); });
           v.fakeT = S(12); e.face = sgn(H.x - e.x) || e.face; G.UI.toast('三個洛基——看影子拖向哪裡'); }
         return m.t >= m.L; } },
     flies: { go(e, m) { play(e, 'to_flies'); m.A = durT('to_flies'); m.L = m.A + S(4); m.p = 0; },
@@ -64,7 +66,7 @@
     seal: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'to_seal'); m.A = durT('to_seal'); m.x0 = e.x; m.y0 = e.y; const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, L = Math.max(d + HH() * 2, HH() * 5);
         m.tx = e.x + dx / d * L; m.ty = e.y + dy / d * L; const p = SC.snap(m.tx, m.ty, 'walk', 300); if (p) [m.tx, m.ty] = p; m.T = m.A + S(0.9); m.L = m.T + durT('from_seal'); lane(e.x, e.y, m.tx, m.ty, HH() * 0.5, m.A, '120,170,230'); },
       step(e, m) { if (m.t === m.A) play(e, 'seal_slide', true); if (m.t > m.A && m.t <= m.T) { const q = (m.t - m.A) / (m.T - m.A); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; if ((m.t & 3) === 0 && B.inkFx) { B.inkFx('P3_4', e.x, e.y - HH() * 0.25, HH() * 1.1, ['#5a9ad8', '#e8f6ff', '#0c1a2a'], { life: 420, sy: 0.7, grow: 0.3 }); B.impactFx(e.x - (m.tx - m.x0) / Math.max(1, m.T - m.A) * 4, e.y, 0.6, ['#78a8d8', '#e8f4ff', '#0c1a2a']); }   /* r3.617.0：海豹滑行水花 */
-          if (!m.hit && inCircle(e.x, e.y, HH() * 0.6)) { m.hit = hit(e, 1.2) || 1; if (B.impactFx) B.impactFx(H.x, H.y, 1.0, ['#78a8d8', '#e8f4ff', '#0c1a2a']); } }
+          if (!m.hit && inCircle(e.x, e.y, HH() * 0.6)) { m.hit = hit(e, 1.2) || 1; blow(e.x, e.y, 3.0, 1.0, [m.tx - m.x0, m.ty - m.y0]); if (B.impactFx) B.impactFx(H.x, H.y, 1.0, ['#78a8d8', '#e8f4ff', '#0c1a2a']); } }
         if (m.t === m.T) play(e, 'from_seal'); return m.t >= m.L; } },
     swap: { go(e, m) { const f = pick(fakes()); m.L = S(0.5); if (!f) return; const v = e.enc.v; v.smokes.push({ x: e.x, y: e.y, t: 0 }, { x: f.x, y: f.y, t: 0 }); [e.x, f.x] = [f.x, e.x]; [e.y, f.y] = [f.y, e.y]; G.UI.toast('換位了！'); },
       step(e, m) { return m.t >= m.L; } },

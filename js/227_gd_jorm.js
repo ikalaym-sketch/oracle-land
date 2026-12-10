@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/227_gd_jorm.js
- * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B5「耶夢加得」（G15 暴風海礁岩，三段）
  * 說明    : 巨蛇頭在礁岩左右兩側海面輪流出水：先冒泡預警 → 破水 → 竄咬／三連噴毒（落地留毒池）→ 露頭 2 秒（只有這時打得到）→ 潛回。潛水時會甩尾直線拍擊。
  *           二段（60%）：＋身體拱橋（橋上兩片逆鱗，兩片都打碎＝大傷害＋暈眩 3 秒）、巨浪（從一側掃過全場：站中央高處或翻滾閃過）。
@@ -12,6 +13,7 @@
 'use strict';
 (function () {
   const B = G.BOSS; if (!B || !B.api) return;
+  const GX = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), blow = (x, y, kb, up, dir) => { const g = GX(); if (g) g.blow(x, y, kb, up, dir); };   /* r3.663.0：神級特效／擊退震飛（251） */
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM;
   const { play, sc, fx, lane, circle, inLane, inCircle, hit, S, sgn, begin, TK, HH } = B.api, rndA = B.api.rnd;
   const UK = 'b_gd_jorm', U = () => A.get(UK), R = enc => enc.units[0];
@@ -77,10 +79,10 @@
         if (m.t >= m.L) { v.wave = null; return true; } return false; }, stop(e) { e.enc.v.wave = null; } },
     /* 環世之勒：外圈收緊，時限內打碎兩片逆鱗 */
     coil: { go(e, m) { const v = e.enc.v; show(e, 0); e.inv = 9999; clearScales(); v.coil = { t: 0, life: S(9), hit: 0 }; [3.86415896, -0.69115038].forEach((a, i) => { const o = mkScale(e.enc, 'c' + i, 0, 0, 0); o.ang = a; });
-        coilPos(v); G.UI.banner('環世之勒', '圈外是禁區——時限內打碎兩片逆鱗'); },
+        coilPos(v); G.UI.banner('環世之勒', '圈外是禁區——時限內打碎兩片逆鱗'); { const g = GX(), r = ring(v); if (g) { g.darken(0.3, S(1.2)); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, x = r.x + Math.cos(a) * r.rx, y = r.y + Math.sin(a) * r.ry; (T5x() ? T5x().later : (n, f) => f())(i * 3, () => g.cracks(x, y, 2.2, { P: ['#6fbf9a', '#e0fff0', '#0a2418'] })); } } G.SC.shake = Math.max(G.SC.shake || 0, 10); } },   /* r3.663.0：蛇身收圈＝圈線一路地裂 */
       step(e, m) { const v = e.enc.v, c = v.coil; if (!c) return true; c.t++; coilPos(v);
         const r = ring(v); if (c.t % 30 === 0 && !inEll(H.x, H.y, r)) hit(e, 0.5);
-        if (c.t >= c.life) { G.SC.shake = Math.max(G.SC.shake || 0, 14); hit(e, 3.0); G.UI.toast('被巨蛇勒緊了！'); v.coil = null; clearScales(); return true; } return false; },
+        if (c.t >= c.life) { G.SC.shake = Math.max(G.SC.shake || 0, 18); hit(e, 3.0); blow(H.x, H.y, 0, 1.8); { const g = GX(); if (g) { g.cracks(H.x, H.y, 3.6, { P: ['#6fbf9a', '#e0fff0', '#0a2418'] }); g.flash(0.3); } } G.UI.toast('被巨蛇勒緊了！'); v.coil = null; clearScales(); return true; } return false; },
       stop(e) { const v = e.enc.v; v.coil = null; clearScales(); } },
     /* 暈眩：頭擱在礁岩邊 3 秒（打得到） */
     stun: { go(e, m) { const v = e.enc.v; place(e, H.x < 650 ? 'l' : 'r'); show(e, 1); e.inv = 0; play(e, 'stunned', true); m.L = S(3); fx(e, 'fx_splash', v.wx, v.wy, { s: fS('fx_splash', 1.4) }); },

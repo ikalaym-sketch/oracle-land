@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/226_gd_fenrir.js
- * 版本    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
+ * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.381.0  (2026-12-01)　諸神黃昏：芬布爾之冬（守神社／港口、全圖下雪）、渡鴉、奧丁說明由來、英靈合戰（靈氣／本陣／6 兵種／6 戰略／符文石）、最終決戰（強化芬里爾→強化洛基→蘇爾特暫代，三女神同場助戰）、尾聲、回憶重打、冰火巨人入侵
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B4「芬里爾」（G14 湖中孤島，三條魔繩、三段）
  * 說明    : 中央巨岩拴著三條魔繩，芬里爾只能在繩長範圍內活動（範圍外安全）。
@@ -14,6 +15,7 @@
 'use strict';
 (function () {
   const B = G.BOSS; if (!B || !B.api) return;
+  const GX = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), blow = (x, y, kb, up, dir) => { const g = GX(); if (g) g.blow(x, y, kb, up, dir); };   /* r3.663.0：神級特效／擊退震飛（251） */
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM;
   const { play, sc, fx, lane, circle, inLane, inCircle, hit, S, sgn, begin, TK, HH } = B.api, rndA = B.api.rnd;
   const UK = 'b_gd_fenrir', U = () => A.get(UK), R = enc => enc.units[0];
@@ -40,10 +42,10 @@
     bite: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'bite'); m.T = msT('bite', CL('bite').ef); m.L = durT('bite'); m.x0 = e.x; m.y0 = e.y;
         const c = CL('bite'), j = c.jaw[c.ef], s = sc(e); m.cx = e.x + (c.dx[c.ef] * s + j[0] * s) * e.face; m.cy = e.y + (H.y - e.y) * 0.4; circle(m.cx, m.cy, HH() * 0.95, m.T); },
       step(e, m) { e.x = m.x0 + dxAt(e, 'bite', m.t) * e.face; e.y = m.y0 + (m.cy - m.y0) * Math.min(1, m.t / m.T); clampT(e.enc.v, e);
-        if (m.t === m.T && inCircle(m.cx, m.cy, HH() * 0.95)) hit(e, 1.3); return m.t >= m.L; } },
+        if (m.t === m.T) { if (B.biteFx) { B.biteFx(m.cx, m.cy - HH() * 0.5, HH() * 2.0, e.face, ['#a8c8e8', '#f0f8ff', '#18202a']); B.impactFx(m.cx, m.cy, 1.2, ['#a8c8e8', '#f0f8ff', '#18202a']); } if (inCircle(m.cx, m.cy, HH() * 0.95)) { hit(e, 1.3); blow(e.x, e.y, 2.4, 0.8, [e.face, 0]); } } return m.t >= m.L; } },   /* r3.663.0：巨口咬合＋擊飛 */
     claw: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'claw'); m.T = msT('claw', CL('claw').ef); m.L = durT('claw'); const p = locAt(e, 'claw', 'paw', CL('claw').ef);
         m.cx = p[0]; m.cy = e.y; circle(m.cx, m.cy, HH() * 1.25, m.T); },
-      step(e, m) { if (m.t === m.T && inCircle(m.cx, m.cy, HH() * 1.25)) hit(e, 1.1); return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.clawFx) B.clawFx(m.cx, m.cy - HH() * 0.6, HH() * 2.3, e.face, ['#a8c8e8', '#f0f8ff', '#18202a'], 'CL2'); if (B.crack) B.crack(m.cx, m.cy, 2.0); if (inCircle(m.cx, m.cy, HH() * 1.25)) { hit(e, 1.1); blow(m.cx - e.face * HH(), m.cy, 2.2, 0.5, [e.face, 0]); } } return m.t >= m.L; } },   /* r3.663.0：爪痕＋地裂＋擊退 */
     howl: { go(e, m) { play(e, 'howl'); m.T = msT('howl', CL('howl').ef); m.L = durT('howl'); },
       step(e, m) { if (m.t === m.T) { const v = e.enc.v; fx(e, 'fx_howl_ring', e.x, e.y, { s: fS('fx_howl_ring', 2) }); G.SC.shake = Math.max(G.SC.shake || 0, 4);
           const n = Math.min(2, 4 - wolves().length); for (let i = 0; i < n; i++) { const a = (i ? 0.6 : -0.6) + (e.face > 0 ? 0 : Math.PI), r = HH() * 2.2;
@@ -53,7 +55,7 @@
     rend: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'ground_rend'); m.T = msT('ground_rend', CL('ground_rend').ef); m.L = durT('ground_rend'); const p = locAt(e, 'ground_rend', 'paw', CL('ground_rend').ef);
         m.x0 = p[0]; m.y0 = e.y; m.ang = Math.atan2((H.y - e.y) * 1.6, (H.x - m.x0)); if (Math.cos(m.ang) * e.face < 0.3) m.ang = e.face > 0 ? 0 : Math.PI;
         m.len = fLen(e.enc.v, m.x0, m.y0, m.ang, HH() * 6); m.x1 = m.x0 + Math.cos(m.ang) * m.len; m.y1 = m.y0 + Math.sin(m.ang) * m.len / 1.6; lane(m.x0, m.y0, m.x1, m.y1, HH() * 0.5, m.T); },
-      step(e, m) { if (m.t === m.T) { e.enc.v.cracks.push({ x: m.x0, y: m.y0, ang: m.ang, len: m.len, t: 0, life: S(1.4) }); G.SC.shake = Math.max(G.SC.shake || 0, 6); if (inLane(m.x0, m.y0, m.x1, m.y1, HH() * 0.5)) hit(e, 1.4); }
+      step(e, m) { if (m.t === m.T) { e.enc.v.cracks.push({ x: m.x0, y: m.y0, ang: m.ang, len: m.len, t: 0, life: S(1.4) }); G.SC.shake = Math.max(G.SC.shake || 0, 9); { const t = T5x(); for (let i = 0; i < 5; i++) { const q = (i + 0.6) / 5.2, f = () => B.crack && B.crack(m.x0 + (m.x1 - m.x0) * q, m.y0 + (m.y1 - m.y0) * q, 1.6 + i * 0.25); if (t && i) t.later(i * 3, f); else f(); } if (t) t.later(15, () => GX() && GX().cracks(m.x1, m.y1, 2.8, { P: ['#a8c8e8', '#f0f8ff', '#18202a'] })); }   /* r3.663.0：裂地一路裂開、尾端炸開 */ if (inLane(m.x0, m.y0, m.x1, m.y1, HH() * 0.5)) { hit(e, 1.4); blow(H.x, H.y, 1.4, 1.3, [Math.cos(m.ang), Math.sin(m.ang)]); } }
         return m.t >= m.L; } },
     sword: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'sword_throw'); const c = CL('sword_throw'); m.T = msT('sword_throw', c.ef); m.L = durT('sword_throw');
         const j = locAt(e, 'sword_throw', 'jaw', c.ef); m.jx = j[0]; m.jy = j[1]; m.gy = e.y; const a = Math.atan2((H.y - e.y) * 1.6, H.x - m.jx); m.ang = a;
@@ -65,10 +67,10 @@
         m.x0 = SC.cam.x - V.vw / 2; m.vw = V.vw; m.y0 = SC.cam.y - V.vh / 2; m.vh = V.vh; v.dev = m; G.CAMLOOK = { x: SC.cam.x, y: SC.cam.y, fen: 1 };   /* 預警開始鎖定畫面（鏡頭不跟，才跑得到畫面邊緣） */ G.UI.toast('吞天——跑到畫面最左或最右！'); },
       step(e, m) { const V2 = SC.view(); m.x0 = SC.cam.x - V2.vw / 2; m.vw = V2.vw; m.y0 = SC.cam.y - V2.vh / 2; m.vh = V2.vh;   /* 鏡頭鎖住中心，但縮放可能變：每格依目前畫面重算 */
         if (m.t === m.C) play(e, 'devour');
-        if (m.t === m.T) { const u = (H.x - m.x0) / m.vw; G.SC.shake = Math.max(G.SC.shake || 0, 12); if (u > 0.12 && u < 0.88) hit(e, 2.6); }
+        if (m.t === m.T) { const u = (H.x - m.x0) / m.vw; G.SC.shake = Math.max(G.SC.shake || 0, 12); if (u > 0.12 && u < 0.88) { hit(e, 2.6); blow(H.x, H.y, 0, 1.6); } }
         if (m.t >= m.L) { unlock(e.enc.v); return true; } return false; }, stop(e) { unlock(e.enc.v); } },
     snap: { go(e, m) { e.inv = 9999; play(e, 'fetter_snap'); m.T = msT('fetter_snap', CL('fetter_snap').ef); m.L = durT('fetter_snap'); },
-      step(e, m) { const v = e.enc.v; if (m.t === m.T) { const cut = v.ph === 2 ? [2] : [0, 1]; for (const i of cut) { v.str[i] = 0; v.snaps.push({ i, t: 0 }); } G.SC.shake = Math.max(G.SC.shake || 0, 10);
+      step(e, m) { const v = e.enc.v; if (m.t === m.T) { const cut = v.ph === 2 ? [2] : [0, 1]; for (const i of cut) { v.str[i] = 0; v.snaps.push({ i, t: 0 }); } G.SC.shake = Math.max(G.SC.shake || 0, 16); { const g = GX(), t = T5x(); if (g) { g.cracks(e.x, e.y, 4.6, { P: ['#a8c8e8', '#f0f8ff', '#18202a'], life: 2200 }); g.flash(0.3); } if (B.roarFx) B.roarFx(e, ['#a8c8e8', '#f0f8ff', '#18202a'], e.face); if (t) for (let i = 0; i < 3; i++) t.later(i * 4, () => t.part('EX2', e.x + (Math.random() - 0.5) * HH() * 3, e.y - HH() * (0.5 + Math.random()), HH() * 1.6, { life: 360, mode: 'lighter', col: '#e8f4ff', a: 0.85, grow: 0.5, spin: 0.02 })); if (inCircle(e.x, e.y, HH() * 3)) blow(e.x, e.y, 3.6, 1.2); }   /* r3.663.0：魔繩崩斷＝地裂＋爆散＋咆哮、近身震飛 */
           G.UI.banner(v.ph === 2 ? '魔繩斷了一條' : '魔繩全斷', v.ph === 2 ? '活動範圍變大了' : '整座島都是牠的範圍'); if (v.ph === 3) say(LINES.free); }
         if (m.t >= m.L) { e.inv = 0; return true; } return false; } }
   };

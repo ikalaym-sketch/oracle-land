@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.662.0  (2026-12-11)　雅典娜魄力：光槍雨每標記 3 支＋地裂光爆＋震飛；突進金色速度線＋地裂＋擊退震飛；槍舞每刺光痕、末段擊退；盾擊地裂＋擊退震飛；貓頭鷹標記金色光環＋羽毛。宙斯招式補擊退／震飛（天雷、雷槍、雷踏、召雷追主角、天譴、金鷹、登場）；共用 GX.blow
+ * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 舊版    : r3.662.0  (2026-12-11)　雅典娜魄力：光槍雨每標記 3 支＋地裂光爆＋震飛；突進金色速度線＋地裂＋擊退震飛；槍舞每刺光痕、末段擊退；盾擊地裂＋擊退震飛；貓頭鷹標記金色光環＋羽毛。宙斯招式補擊退／震飛（天雷、雷槍、雷踏、召雷追主角、天譴、金鷹、登場）；共用 GX.blow
  * 舊版    : r3.661.0  (2026-12-11)　宙斯特效改用現有素材：落雷 TD2＋P1_1/P1_2 補劈、雷爆 P1_8、聚雷 P1_5、雷槍 P1_4/P1_7、地面電網 P1_3/P1_9、地裂 IM5 放大（雷踏 4.6 倍）、焦痕 nd_scorch；拿掉自繪線條；保留閃白／變暗；墨底讓亮地面也看得清
  * 舊版    : r3.660.0  (2026-12-11)　宙斯魄力改造：雷槍粗雷光＋分叉＋落地雷爆、出手前手上聚雷；天雷改從上空劈下（畫面變暗＋閃白＋焦痕電紋）；雷踏地面放射電紋、擊飛加大、主角帶電；召雷三道巨雷、暴雨遠處雷閃；天譴加暗場；金鷹雷光尾跡；半血常駐電弧；王座待機不再忽大忽小並放慢淡入；共用神級特效 G.OLB.GX
  * 舊版    : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
- * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -196,7 +196,7 @@
         if (m.t === m.O) { OWL.st = 'off'; OWL.an = 'ow_fly'; OWL.t0 = G.t; OWL.t = 0; } return m.t >= m.L; } },
     die: yieldMove(AT, 'yield') };
   B.reg('ol_athena', base(AT, '雅典娜', '智慧與戰爭的女神', 'b_ol_athena', { kit: { melee: { an: 'spear_combo', off: 1.1, r: 1.5, n: 2, part: 'TH1', w: 2.2, P: ['#e8c050', '#fff4c8', '#3a2a08'], m: 0.85 }, close: { an: 'walk', at: 0.2, max: 4.2, v: 30 }, burst: { name: '雅典娜　戰神槍舞！', seq: ['combo', 'lunge', 'combo'] } }, hpK: 26, atkK: 2.1, actors: [{ id: 'at', name: '雅典娜', size: 1.15, moves: [] }], mv: atMV,
-    director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; AT.fxStep(); GX.step(); owlStep(enc);
+    director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; AT.fxStep(); owlStep(enc);
       for (const p of v.prj) { p.t++; if (p.t === p.life) { AT.fxP('fx_light_spear', p.x, p.y, { k: p.main ? 1.3 : 0.9 }); const t = T5a(), k = kk(e); GX.cracks(p.x, p.y, p.main ? 2.2 : 1.3, { P: ATP }); if (t) { t.part('EX2', p.x, p.y - k * 0.5, k * (p.main ? 1.9 : 1.2), { life: 320, mode: 'lighter', col: '#ffe8a0', a: 0.85, grow: 0.5, fi: 0.02, spin: 0.01 }); t.scorch(p.x, p.y, k, p.main ? 1.1 : 0.7, ATP, 1500); } if (p.main) GX.flash(0.18); SC.shake = Math.max(SC.shake || 0, p.main ? 9 : 5);
         if (!v.rh && inCircle(p.x, p.y, kk(e) * 1.1)) { v.rh = 1; hit(e, 1.1); GX.blow(p.x, p.y, 1.6, 1.3); } p.dead = 1; } } if (!v.prj.length) v.rh = 0; v.prj = v.prj.filter(p => !p.dead);
       if (endChk(enc, e, 'die')) { OWL.on = 0; v.marks.length = 0; return; }
@@ -204,7 +204,7 @@
       if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e); let L = d < k * 2.4 ? ['combo', 'combo', 'guard', 'lunge'] : ['lunge', 'lunge', 'combo'];
       if (v.marks.length >= 3 && !OWL.on) L = ['rain']; else if (!(v.owlCd > v.t) && !OWL.on) { L = ['owl']; v.owlCd = v.t + S(16); } else if (!(v.gzCd > v.t) && v.t > S(8)) { L = ['gaze']; v.gzCd = v.t + S(13); }
       begin(e, pick(L)); enc.cd = S(rndA(0.6, 1.1)); },
-    drawUnder() { AT.fxDraw(true); }, drawOver() { AT.fxDraw(false); owlDraw(); GX.drawScreen(); }, drawSelf(e) { return !!AT.drawBody(e, 0.45); },
+    drawUnder() { AT.fxDraw(true); }, drawOver() { AT.fxDraw(false); owlDraw(); }, drawSelf(e) { return !!AT.drawBody(e, 0.45); },
     /* 神盾格擋：正面打到 → 不受傷、盾擊反擊；背後照常 */
     onDamage(e, d) { if (!e.guard) return false; if (sgn(G.H.x - e.x) !== e.face) return false; e.hp = Math.min(e.hpMax, e.hp + d); const p = AT.sock(e, 'aegis_face') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 0.7]; AT.fxP('fx_aegis_block', p[0], p[1], { face: e.face });
       if (!e.enc.v.tipG) { e.enc.v.tipG = 1; G.UI.toast('神盾擋下了——繞到背後'); } e.guard = 0; end(e); begin(e, 'counter'); return false; },
@@ -256,7 +256,7 @@
   function zsBolt(e, a, z) { const p = ZS.sock(e, 'release') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 1.2]; const q = { e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(a) * 9, vy: Math.sin(a) * 9 * 0.6, t: 0, life: 80, m: 1.0, hitFx: 'fx_bolt_hit' }; e.enc.v.prj.push(q);
     if (B.T5 && B.T5() && B.T5().ep('SL6')) { const T = B.T5(), at = () => q.dead ? null : [q.x - q.vx * 2, q.y - q.z], r = Math.atan2(q.vy, q.vx), k = kk(e); T.part('SL6', q.x, q.y - q.z, k * 2.2, { rot: r, life: 1300, mode: 'lighter', col: '#ffd468', a: 1, at, sy: 0.6, fi: 0.02, fp: 6 }); T.part('SL6', q.x, q.y - q.z, k * 1.6, { rot: r, life: 1300, mode: 'lighter', col: '#ffffff', a: 0.8, at, sy: 0.35, fi: 0.02, fp: 6 }); T.part('P1_4', q.x, q.y - q.z, k * 2.4, { rot: r, life: 1300, mode: 'lighter', col: '#ffd468', a: 0.95, at, sy: 0.9, fi: 0.02, fp: 2 }); T.part('P1_7', q.x, q.y - q.z, k * 2.0, { rot: r, life: 1300, mode: 'lighter', col: '#fffbe6', a: 0.9, at, sy: 0.8, fi: 0.02, fp: 2, fl: 1 }); } }   /* r3.661.0：雷槍本體加 P1_4／P1_7 橫雷，跟著槍飛 */   /* r3.618.0：雷霆槍拖出金色電光 */
   B.reg('ol_zeus', base(ZS, '宙斯', '眾神之父', 'b_ol_zeus', { kit: { melee: { an: 'thunder_stomp', off: 0.6, r: 1.7, n: 1, part: 'TH1', w: 2.4, P: ['#8fb8ff', '#f0f6ff', '#141c3a'], m: 0.9, at0: 0.45, kb: 1.3 }, burst: { name: '宙斯　雷霆連擲！', seq: ['bolt', 'triple', 'bolt'] } }, hpK: 30, atkK: 2.2, actors: [{ id: 'zs', name: '宙斯', size: 1.6, moves: [] }], mv: zsMV,
-    director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; ZS.fxStep(); GX.step(); const P0 = v.prj.slice(); prjStep(v, ZS.fxP);
+    director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; ZS.fxStep(); const P0 = v.prj.slice(); prjStep(v, ZS.fxP);
       for (const p of P0) { const k = kk(e), sp = Math.hypot(p.vx, p.vy) || 1, hx = p.x, hy = p.y - p.z; if (!v.prj.includes(p)) { boltHit(p.x, p.y, k); if (inCircle(p.x, p.y, HH() * 0.5)) GX.blow(p.x - p.vx, p.y - p.vy, 2.0, 0.5, [p.vx, p.vy]); continue; }
       }   /* 雷槍消失處雷爆（雷光本體見 zsBolt） */
       if (e.st !== 'dead' && e.hp < e.hpMax * 0.5 && v.t % 10 === 0 && !e.ea) { const k = kk(e), a = Math.random() * 6.283; const x0 = e.x + Math.cos(a) * k * 0.45, y0 = e.y - k * (0.4 + Math.random() * 1.3); GX.line(x0, y0, x0 + Math.cos(a + 1.6) * k * 0.6, y0 + Math.sin(a + 1.6) * k * 0.6, { n: 'P1_7', th: k * 0.3, life: 180, one: 1 }); }   /* 半血以下身上常駐電弧 */
@@ -270,7 +270,7 @@
       if (STORM.on && L[0] === 'bolt' && Math.random() < 0.4) L = ['sky']; begin(e, pick(L)); enc.cd = S(STORM.on ? rndA(0.5, 0.9) : rndA(0.8, 1.2)); },
     drawUnder() { ZS.fxDraw(true); },
     drawOver(enc) { const u = ZS.U(), c = ZS.CL('fx_bolt'); if (c) for (const p of enc.v.prj) { ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(Math.atan2(p.vy, p.vx)); A.draw(u, A.frameAt(c, p.t * TK), 0, 0, ZS.sS(p.y), false, 1); ctx.restore(); } ZS.fxDraw(false);
-      if (STORM.on) { const im = img('storm_' + (Math.floor(G.t * TK / 175) % 8)); if (im) { const { vw } = SC.view(), { vh } = SC.view(); ctx.drawImage(im, SC.cam.x - vw / 2, SC.cam.y - vh / 2, vw, vw * 192 / 1024); } } GX.drawScreen(); },
+      if (STORM.on) { const im = img('storm_' + (Math.floor(G.t * TK / 175) % 8)); if (im) { const { vw } = SC.view(), { vh } = SC.view(); ctx.drawImage(im, SC.cam.x - vw / 2, SC.cam.y - vh / 2, vw, vw * 192 / 1024); } } },
     drawSelf(e) { const v = e.enc.v; if (e.ea) { const c = ZS.CL(e.ea); if (!c) return true; const y = e.y - (v.lift || 0); ctx.save(); /* r3.596.0：拿掉頭目腳下的硬邊影子 */ ctx.restore();
         A.draw(ZS.U(), A.frameAt(c, (G.t - e.eat0) * TK), e.x, y, ZS.sS(e.y), e.face < 0, e.alpha); return true; } return !!ZS.drawBody(e, 0.5); },
     init(enc) { GX.pre(); const e = enc.units[0]; enc.name = '眾神之父　宙斯'; e.face = 1; e.vh = 180; stormOn(0); enc.v = { t: 0, prj: [], lift: 0 }; },

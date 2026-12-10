@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/228_gd_hel.js
- * 版本    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B6「赫爾與加姆」（G16 冥界之門，三段）
  * 說明    : 一段：冥犬加姆出戰（撲咬、連續三撲、冥火吐息），赫爾坐在骨王座上每 15 秒一次「生死審判」。
@@ -14,6 +15,7 @@
 'use strict';
 (function () {
   const B = G.BOSS; if (!B || !B.api) return;
+  const GX = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), blow = (x, y, kb, up, dir) => { const g = GX(); if (g) g.blow(x, y, kb, up, dir); };   /* r3.663.0：神級特效／擊退震飛（251） */
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM;
   const { play, sc, fx, lane, circle, inLane, inCircle, hit, S, sgn, begin, TK, HH } = B.api, rndA = B.api.rnd;
   const UK = 'b_gd_hel', U = () => A.get(UK);
@@ -37,10 +39,10 @@
     bite: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'bite'); m.T = evT('garm_bite'); m.L = durT('garm_bite'); m.x0 = e.x; m.y0 = e.y;
         m.tx = H.x - e.face * HH() * 0.4; m.ty = H.y; const p = loc(e, 'bite', 'muzzle', CL('garm_bite').ef); m.cx = m.tx + (p[0] - e.x) * 0.5; m.cy = m.ty; circle(m.cx, m.cy, HH() * 0.9, m.T); },
       step(e, m) { if (m.t <= m.T) { const q = m.t / m.T; e.x = m.x0 + (m.tx - m.x0) * q * 0.8; e.y = m.y0 + (m.ty - m.y0) * q * 0.8; }
-        if (m.t === m.T) { if (B.biteFx) B.biteFx(m.cx, m.cy - HH() * 0.5, HH() * 1.2, e.face, ['#e06a30', '#ffe0b0', '#2a0c06']);   /* r3.624.0：加姆咬擊 */ if (inCircle(m.cx, m.cy, HH() * 0.9)) hit(e, 1.2); } return m.t >= m.L; } },
+        if (m.t === m.T) { if (B.biteFx) B.biteFx(m.cx, m.cy - HH() * 0.5, HH() * 1.2, e.face, ['#e06a30', '#ffe0b0', '#2a0c06']);   /* r3.624.0：加姆咬擊 */ if (inCircle(m.cx, m.cy, HH() * 0.9)) { hit(e, 1.2); blow(m.cx - e.face * HH(), m.cy, 2.0, 0.6, [e.face, 0]); } } return m.t >= m.L; } },
     pounce: { go(e, m) { play(e, 'triple_pounce'); const c = CL('garm_triple_pounce'); m.H = c.evs.map(i => msT('garm_triple_pounce', i)); m.L = durT('garm_triple_pounce'); m.i = 0; aim(e, m); },
       step(e, m) { const T0 = m.i ? m.H[m.i - 1] : 0, T1 = m.H[m.i]; if (T1 !== undefined && m.t <= T1) { const q = (m.t - T0) / Math.max(1, T1 - T0); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; }
-        if (m.t === T1) { G.SC.shake = Math.max(G.SC.shake || 0, 4); if (B.stompFx) { B.stompFx(m.tx, m.ty, 0.9, ['#e06a30', '#ffe0b0', '#2a0c06']); B.clawFx(m.tx, m.ty - HH() * 0.5, HH() * 1.1, e.face, ['#e06a30', '#ffe0b0', '#2a0c06'], 'CL8'); }   /* r3.624.0：三連撲落地 */ if (inCircle(m.tx, m.ty, HH() * 0.95)) hit(e, 1.0); if (++m.i < 3) aim(e, m); }
+        if (m.t === T1) { G.SC.shake = Math.max(G.SC.shake || 0, 4); if (B.stompFx) { B.stompFx(m.tx, m.ty, 0.9, ['#e06a30', '#ffe0b0', '#2a0c06']); B.clawFx(m.tx, m.ty - HH() * 0.5, HH() * 1.1, e.face, ['#e06a30', '#ffe0b0', '#2a0c06'], 'CL8'); }   /* r3.624.0：三連撲落地 */ if (inCircle(m.tx, m.ty, HH() * 0.95)) { hit(e, 1.0); blow(m.tx, m.ty, m.i === 2 ? 2.4 : 0.8, m.i === 2 ? 1.0 : 0.3); } if (++m.i < 3) aim(e, m); }
         return m.t >= m.L; } },
     breath: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'fire_breath'); m.T = evT('garm_fire_breath'); m.H = S(1.6); m.L = m.T + m.H + S(0.4);
         const p = loc(e, 'fire_breath', 'muzzle', CL('garm_fire_breath').ef); m.mx = p[0]; m.my = p[1]; m.x1 = e.x + e.face * HH() * 4.6; lane(m.mx, e.y, m.x1, e.y, HH() * 0.7, m.T, '240,120,60'); },
@@ -54,13 +56,14 @@
       step(e, m) { const v = e.enc.v; if (m.t === m.T) { v.mark = { k: Math.random() < 0.5 ? 'life' : 'death', t: 0, T: S(2.2), e }; G.UI.toast(v.mark.k === 'life' ? '生之印——站到「生」那一側（枯白）' : '死之印——站到「死」那一側（青黑）'); }
         return m.t >= m.L; } },
     final: { go(e, m) { play(e, 'judgment'); m.T = evT('hel_judgment'); m.L = durT('hel_judgment'); },
-      step(e, m) { const v = e.enc.v; if (m.t === m.T) { v.mark = null; v.fj = { k: Math.random() < 0.5 ? 'life' : 'death', n: 0, t: 0, W: S(1.4), e }; G.UI.banner('最後的審判', '生死兩側連換三次'); }
+      step(e, m) { const v = e.enc.v; if (m.t === m.T) { v.mark = null; v.fj = { k: Math.random() < 0.5 ? 'life' : 'death', n: 0, t: 0, W: S(1.4), e }; G.UI.banner('最後的審判', '生死兩側連換三次');
+          { const g = GX(), t = T5x(); if (g) { g.darken(0.5, S(4.6)); g.flash(0.2, '200,230,255'); g.cracks(e.x, e.y, 3.6, { P: ['#4a8a9a', '#c8f0ff', '#061418'] }); } if (t) { t.part('DV1', e.x, e.y - HH() * 1.2, HH() * 4.2, { life: 4200, mode: 'lighter', col: '#6ab8c8', a: 0.55, spin: -0.012, grow: 0.15, fi: 0.15 }); t.part('DV1', e.x, e.y - HH() * 1.2, HH() * 2.6, { life: 4200, mode: 'lighter', col: '#e8f8ff', a: 0.45, spin: 0.02, fi: 0.2, fl: 1 }); } if (B.roarFx) B.roarFx(e, ['#4a8a9a', '#c8f0ff', '#061418'], e.face); } }   /* r3.663.0：審判開庭＝冥界漩渦＋暗場＋地裂 */
         return m.t >= m.L; } },
     descend: { go(e, m) { e.inv = 9999; play(e, 'descend'); m.L = durT('hel_descend'); m.x0 = e.x; m.y0 = e.y; const n = SC.def.nodes.hel; m.tx = n[0]; m.ty = n[1]; },
       step(e, m) { const q = Math.min(1, m.t / m.L); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; if (m.t >= m.L) { e.inv = 0; e.enc.v.seat = 0; e.nobar = 0; return true; } return false; } },
     scythe: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'scythe'); m.T = evT('hel_scythe'); m.L = durT('hel_scythe'); const p = loc(e, 'scythe', 'blade', CL('hel_scythe').ef);
         m.cx = (e.x + p[0]) / 2 + e.face * HH() * 0.3; m.cy = e.y; m.r = Math.max(HH() * 1.2, Math.abs(p[0] - e.x) * 0.8); circle(m.cx, m.cy, m.r, m.T, '150,210,255'); },
-      step(e, m) { if (m.t === m.T) { if (B.slashFx) { B.slashFx(m.cx, m.cy - HH() * 0.6, Math.max(HH() * 1.6, m.r * 1.1), e.face, ['#9ac8e8', '#eef8ff', '#101822'], 'SL2'); B.impactFx(m.cx + e.face * m.r * 0.4, m.cy, 0.8, ['#9ac8e8', '#eef8ff', '#101822']); }   /* r3.624.0：赫爾鐮刀 */ if (inCircle(m.cx, m.cy, m.r)) hit(e, 1.3); } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T) { if (B.slashFx) { B.slashFx(m.cx, m.cy - HH() * 0.6, Math.max(HH() * 1.6, m.r * 1.1), e.face, ['#9ac8e8', '#eef8ff', '#101822'], 'SL2'); B.impactFx(m.cx + e.face * m.r * 0.4, m.cy, 0.8, ['#9ac8e8', '#eef8ff', '#101822']); const t = T5x(); if (t) t.later(4, () => B.slashFx(m.cx + e.face * HH() * 0.3, m.cy - HH() * 0.5, Math.max(HH() * 2.2, m.r * 1.5), -e.face, ['#9ac8e8', '#eef8ff', '#101822'], 'SL4', 0.4)); if (B.crack) B.crack(m.cx + e.face * m.r * 0.6, m.cy, 1.8); }   /* r3.624.0：赫爾鐮刀；r3.663.0 加回斬大弧＋地裂 */ if (inCircle(m.cx, m.cy, m.r)) { hit(e, 1.3); blow(e.x, e.y, 2.6, 0.7, [e.face, 0]); } } return m.t >= m.L; } },
     hands: { go(e, m) { play(e, 'hands'); m.T = evT('hel_hands') + S(0.3); m.L = Math.max(durT('hel_hands'), m.T + S(0.8));
         m.pts = [[H.x, H.y]]; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + Math.random() * 0.6, r = HH() * rndA(1.2, 2.2); m.pts.push(SC.snap(H.x + Math.cos(a) * r, H.y + Math.sin(a) * r * 0.5, 'walk', 90) || [H.x, H.y]); }
         m.pts.forEach(p => circle(p[0], p[1], HH() * 0.6, m.T, '150,140,200')); },
@@ -71,7 +74,7 @@
       step(e, m) { if (m.t === m.T) for (const d of [-30, -15, 0, 15, 30]) { const a = m.ang + d * Math.PI / 180; e.enc.v.nails.push({ e, x: e.x, y: e.y, z: HH() * 0.7, vx: Math.cos(a) * 5.2, vy: Math.sin(a) * 5.2 / 1.6, a, t: 0, life: 75 }); }
         return m.t >= m.L; } },
     gate: { go(e, m) { e.inv = 9999; play(e, 'open_gate'); m.T = evT('hel_open_gate'); m.L = durT('hel_open_gate'); G.UI.banner('冥界之門', '亡魂從門裡飛出來——打散它們'); },
-      step(e, m) { const v = e.enc.v; if (m.t === m.T) { v.gate = 1; G.SC.shake = Math.max(G.SC.shake || 0, 8); } if (m.t >= m.L) { e.inv = 0; return true; } return false; } }
+      step(e, m) { const v = e.enc.v; if (m.t === m.T) { v.gate = 1; G.SC.shake = Math.max(G.SC.shake || 0, 14); const g = GX(), t = T5x(), gx = SOUL0[0], gy = SOUL0[1] + HH() * 2.6; if (g) { g.darken(0.4, S(1.6)); g.cracks(gx, gy, 4.2, { P: ['#4a8a9a', '#c8f0ff', '#061418'], life: 2400 }); } if (t) { t.part('DV1', gx, gy - HH() * 1.4, HH() * 4.6, { life: 2600, mode: 'lighter', col: '#4ab0c0', a: 0.7, spin: 0.015, grow: 0.25, fi: 0.08 }); t.part('MA2', gx, gy - HH() * 0.9, HH() * 3.2, { life: 1800, mode: 'lighter', col: '#a8e8ff', a: 0.75, grow: 0.2, fi: 0.05 }); for (let i = 0; i < 4; i++) t.later(i * 5, () => t.part('EX3', gx + (Math.random() - 0.5) * HH() * 2.5, gy - HH() * (0.3 + Math.random() * 1.2), HH() * 1.4, { life: 420, mode: 'lighter', col: '#88d8e8', a: 0.7, grow: 0.5 })); } if (inCircle(gx, gy, HH() * 3)) blow(gx, gy, 3.2, 1.3); }   /* r3.663.0：冥門開啟＝地裂＋冥火漩渦＋亡魂爆散、門前震飛 */ if (m.t >= m.L) { e.inv = 0; return true; } return false; } }
   };
   function aim(e, m) { m.x0 = e.x; m.y0 = e.y; const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, L = Math.min(d, HH() * 2.6); m.tx = e.x + dx / d * L; m.ty = e.y + dy / d * L;
     const p = SC.snap(m.tx, m.ty, 'walk', 80); if (p) [m.tx, m.ty] = p; e.face = sgn(dx) || e.face; circle(m.tx, m.ty, HH() * 0.95, (m.H[m.i] - (m.i ? m.H[m.i - 1] : 0)) || 20); }

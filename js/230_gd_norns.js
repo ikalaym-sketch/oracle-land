@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/230_gd_norns.js
- * 版本    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
  * 舊版    : r3.377.0  (2026-12-04)　新增：外傳頭目 B8「命運三女神」（G11 奧丁大廳，三人各自血量）
@@ -15,6 +16,7 @@
 'use strict';
 (function () {
   const B = G.BOSS; if (!B || !B.api) return;
+  const GX = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), blow = (x, y, kb, up, dir) => { const g = GX(); if (g) g.blow(x, y, kb, up, dir); };   /* r3.663.0：神級特效／擊退震飛（251） */
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM;
   const { play, sc, fx, lane, circle, inLane, inCircle, hit, S, sgn, begin, TK, HH } = B.api, rndA = B.api.rnd;
   const UK = 'b_gd_norns', U = () => A.get(UK);
@@ -42,13 +44,13 @@
     /* 兀兒德・過往之風（借赫拉斯瓦爾格「強風」）：寬直線預兆 0.8 秒 → 強風把主角往外推 2 身＋小傷 */
     gale: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'lash'); m.a = Math.atan2(H.y - e.y, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(m.a) * HH() * 7, e.y + Math.sin(m.a) * HH() * 7 * 0.6]; lane(...m.L, HH() * 1.2, S(0.8), '150,230,210'); },
       step(e, m) { if (m.t === S(0.8)) { for (let i = 1; i <= 4; i++) stp('WI2', m.L[0] + (m.L[2] - m.L[0]) * i / 4.5, m.L[1] + (m.L[3] - m.L[1]) * i / 4.5 - HH() * 0.4, HH() * 1.2, WP, { life: 420, t: -i * 40 });
-          if (inLane(...m.L, HH() * 1.2)) { hit(e, 0.6); for (let i = 0; i < 10; i++) { const nx = H.x + Math.cos(m.a) * HH() * 0.2, ny = H.y + Math.sin(m.a) * HH() * 0.12; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } } } }
+          if (inLane(...m.L, HH() * 1.2)) { hit(e, 0.6); blow(e.x, e.y, 3.2, 0.9, [Math.cos(m.a), Math.sin(m.a)]); } }
         return m.t > S(1.3); } },
     /* 薇兒丹蒂・晶絲羽（借希格倫「水晶羽」）：五道扇形細線預兆 0.7 秒 → 冰晶羽刃 */
     feathers: { go(e, m) { const t5 = T5(); if (t5) t5.ep('IC3'); e.face = sgn(H.x - e.x) || e.face; play(e, 'shuttle'); const a0 = Math.atan2(H.y - e.y, H.x - e.x); m.Ls = [-0.5, -0.25, 0, 0.25, 0.5].map(o => [e.x, e.y, e.x + Math.cos(a0 + o) * HH() * 5.5, e.y + Math.sin(a0 + o) * HH() * 5.5 * 0.6]);
         for (const L of m.Ls) lane(...L, HH() * 0.3, S(0.7), '170,220,255'); },
-      step(e, m) { if (m.t === S(0.7)) { let h = 0; for (const L of m.Ls) { for (let i = 1; i <= 3; i++) stp('IC3', L[0] + (L[2] - L[0]) * i / 3.3, L[1] + (L[3] - L[1]) * i / 3.3 - HH() * 0.3, HH() * 0.7, IP, { life: 300, t: -i * 30 }); if (inLane(...L, HH() * 0.3)) h = 1; } if (h) hit(e, 0.9); }
-        return m.t > S(1.2); } },
+      step(e, m) { if (m.t === S(0.7)) { let h = 0; for (const L of m.Ls) { for (let i = 1; i <= 3; i++) stp('IC3', L[0] + (L[2] - L[0]) * i / 3.3, L[1] + (L[3] - L[1]) * i / 3.3 - HH() * 0.3, HH() * 0.7, IP, { life: 300, t: -i * 30 }); if (inLane(...L, HH() * 0.3)) h = 1; } if (h) { hit(e, 0.9); blow(e.x, e.y, 1.8, 0.5); } for (const L of m.Ls) { const t = T5x(); if (t) t.part('IC3', L[2], L[3] - HH() * 0.3, HH() * 1.4, { life: 360, mode: 'lighter', col: '#cfeaff', a: 0.9, grow: 0.4, rot: Math.atan2(L[3] - L[1], L[2] - L[0]), fi: 0.03 }); } }
+        return m.t > S(1.2); } },   /* r3.663.0：羽刃加大、射程端冰晶爆開、擊退 */
     /* 薇兒丹蒂・命運毒滴（借洛基「毒滴」）：主角附近依序 3 個落點 → 新版毒池 */
     venom: { go(e, m) { play(e, 'web'); m.P = []; },
       step(e, m) { for (let i = 0; i < 3; i++) { const t0 = S(0.2 + i * 0.35); if (m.t === t0) { const p = SC.snap(H.x + (i - 1) * HH() * 0.6, H.y + (i % 2 ? 20 : -15), 'walk', 80) || [H.x, H.y]; m.P[i] = p; circle(p[0], p[1], HH() * 0.8, S(0.8), '120,220,90'); }
@@ -57,17 +59,17 @@
     /* 詩蔻蒂・命運裂地（借芬里爾「裂地」）：直線預兆 0.8 秒 → 地裂由近到遠依序裂開 */
     rend: { go(e, m) { const t5 = T5(); if (t5) { t5.ep('IM5'); t5.ep('IM7'); } e.face = sgn(H.x - e.x) || e.face; play(e, 'thrust'); const a = Math.atan2(H.y - e.y, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(a) * HH() * 6.5, e.y + Math.sin(a) * HH() * 6.5 * 0.6]; lane(...m.L, HH() * 0.7, S(0.8), '220,180,120'); },
       step(e, m) { for (let i = 0; i < 5; i++) if (m.t === S(0.8) + i * 4) { const q = (i + 0.7) / 5.3; if (B.crack) B.crack(m.L[0] + (m.L[2] - m.L[0]) * q, m.L[1] + (m.L[3] - m.L[1]) * q, 1.2); SC.shake = Math.max(SC.shake || 0, 3); }
-        if (m.t === S(0.8) + 8 && inLane(...m.L, HH() * 0.7)) hit(e, 1.1); return m.t > S(1.4); } },
+        if (m.t === S(0.8) + 8 && inLane(...m.L, HH() * 0.7)) { hit(e, 1.1); blow(H.x, H.y, 1.2, 1.3); } return m.t > S(1.4); } },
     /* ---------- 兀兒德 ---------- */
     lash: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'lash'); m.T = evT('urd_lash'); m.L = durT('urd_lash'); m.ang = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); m.len = HH() * 3.6;
         m.x1 = e.x + Math.cos(m.ang) * m.len; m.y1 = e.y + Math.sin(m.ang) * m.len / 1.6; lane(e.x, e.y, m.x1, m.y1, HH() * 0.4, m.T, '240,200,110'); },
-      step(e, m) { if (m.t === m.T) { const w = wrist(e); e.enc.v.threads.push({ x: w[0], y: w[1], ang: Math.atan2(m.y1 - e.y, m.x1 - e.x), len: m.len, t: 0 }); if (B.inkFx) { const a = Math.atan2(m.y1 - w[1] + HH() * 0.5, m.x1 - w[0]); B.inkFx('BD3', (w[0] + m.x1) / 2, (w[1] + m.y1 - HH() * 0.5) / 2, m.len * 1.05, ['#e8b84a', '#fff4d0', '#3a2a0a'], { rot: a, life: 380, sy: 0.5, sx0: 0.2, sx1: 1.05 }); B.impactFx(m.x1, m.y1, 0.8, ['#e8b84a', '#fff4d0', '#3a2a0a']); }   /* r3.617.0：命運金線鞭 */ if (inLane(e.x, e.y, m.x1, m.y1, HH() * 0.4)) hit(e, 1.0); }
+      step(e, m) { if (m.t === m.T) { const w = wrist(e); e.enc.v.threads.push({ x: w[0], y: w[1], ang: Math.atan2(m.y1 - e.y, m.x1 - e.x), len: m.len, t: 0 }); if (B.inkFx) { const a = Math.atan2(m.y1 - w[1] + HH() * 0.5, m.x1 - w[0]); B.inkFx('BD3', (w[0] + m.x1) / 2, (w[1] + m.y1 - HH() * 0.5) / 2, m.len * 1.05, ['#e8b84a', '#fff4d0', '#3a2a0a'], { rot: a, life: 380, sy: 0.5, sx0: 0.2, sx1: 1.05 }); B.impactFx(m.x1, m.y1, 0.8, ['#e8b84a', '#fff4d0', '#3a2a0a']); }   /* r3.617.0：命運金線鞭 */ if (inLane(e.x, e.y, m.x1, m.y1, HH() * 0.4)) { hit(e, 1.0); blow(e.x, e.y, 2.4, 0.4, [Math.cos(m.ang), Math.sin(m.ang)]); } }
         return m.t >= m.L; } },
     echo: { go(e, m) { play(e, 'echo'); m.T = evT('urd_echo'); m.L = durT('urd_echo'); },
       step(e, m) { const v = e.enc.v; if (m.t === m.T) { const p = v.hist[0]; if (p) { const cx = p.x + p.face * HH() * 0.6; v.echoes.push({ e, x: p.x, y: p.y, face: p.face, cx, cy: p.y, t: 0, T: S(0.6) }); circle(cx, p.y, HH() * 0.95, S(0.6), '240,210,140'); } }
         return m.t >= m.L; } },
     rewind: { go(e, m) { e.inv = 9999; play(e, 'rewind'); m.T = evT('urd_rewind'); m.L = durT('urd_rewind'); G.UI.banner('回溯', '兀兒德要把倒下的姊妹拉回來'); },
-      step(e, m) { const v = e.enc.v; if (m.t === m.T) { for (const u of e.enc.units) if (u !== e && u.st === 'dead') { u.st = 'walk'; u.hp = u.hpMax * 0.5; u.t = 0; u.alpha = 1; u.mv = null; play(u, 'idle', true); fx(u, 'nr_fx_rewind', u.x, u.y - HH() * 0.5, { s: fS('nr_fx_rewind', 0.25) }); if (B.inkFx) { B.inkFx('DV1', u.x, u.y - HH() * 0.6, HH() * 1.8, ['#e8b84a', '#fff4d0', '#3a2a0a'], { life: 900, spin: -0.006, grow: -0.3 }); B.streamFx(e.x, e.y - HH() * 0.8, u.x, u.y - HH() * 0.8, ['#e8b84a', '#fff4d0', '#3a2a0a']); } }   /* r3.617.0：時光倒流金漩＋金線拉回 */
+      step(e, m) { const v = e.enc.v; if (m.t === m.T) { { const t = T5x(), g = GX(); if (t) { t.part('DV1', e.x, e.y - HH() * 1.0, HH() * 3.0, { life: 1400, mode: 'lighter', col: '#e8b84a', a: 0.7, spin: -0.02, grow: -0.25, fi: 0.1 }); t.part('DV1', e.x, e.y - HH() * 1.0, HH() * 2.0, { life: 1400, mode: 'lighter', col: '#fff4d0', a: 0.5, spin: 0.03, grow: -0.3, fi: 0.15, fl: 1 }); } if (g) { g.darken(0.25, S(1)); g.flash(0.18, '255,240,200'); } }   /* r3.663.0：回溯一定有時光漩渦（逆轉縮小） */ for (const u of e.enc.units) if (u !== e && u.st === 'dead') { u.st = 'walk'; u.hp = u.hpMax * 0.5; u.t = 0; u.alpha = 1; u.mv = null; play(u, 'idle', true); fx(u, 'nr_fx_rewind', u.x, u.y - HH() * 0.5, { s: fS('nr_fx_rewind', 0.25) }); if (B.inkFx) { B.inkFx('DV1', u.x, u.y - HH() * 0.6, HH() * 1.8, ['#e8b84a', '#fff4d0', '#3a2a0a'], { life: 900, spin: -0.006, grow: -0.3 }); B.streamFx(e.x, e.y - HH() * 0.8, u.x, u.y - HH() * 0.8, ['#e8b84a', '#fff4d0', '#3a2a0a']); } }   /* r3.617.0：時光倒流金漩＋金線拉回 */
           say('兀兒德', '過去還沒有結束。'); }
         if (m.t >= m.L) { e.inv = 0; return true; } return false; } },
     /* ---------- 薇兒丹蒂 ---------- */
@@ -84,14 +86,14 @@
         m.tx = H.x - e.face * HH() * 1.1; m.ty = H.y; m.cx = H.x; m.cy = H.y; circle(m.cx, m.cy, HH() * 0.9, m.H[0]); },
       step(e, m) { if (m.t <= m.H[0]) { const q = m.t / m.H[0]; e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; }
         if (m.t < m.H[0] && (m.t & 3) === 0 && B.impactFx) B.impactFx(e.x - e.face * HH() * 0.4, e.y, 0.5, ['#8ab8e8', '#f0f8ff', '#10202e']);
-        if (m.H.includes(m.t)) { const p = wrist(e, 'tip'); if (B.thrustFx) B.thrustFx(p[0], p[1], HH() * 1.3, e.face, ['#8ab8e8', '#f0f8ff', '#10202e']);   /* r3.617.0：銀槍刺光＋突進塵 */ if (inCircle((p[0] + m.cx) / 2, m.cy, HH() * 0.9)) hit(e, 0.8); } return m.t >= m.L; } },
+        if (m.H.includes(m.t)) { const p = wrist(e, 'tip'); if (B.thrustFx) B.thrustFx(p[0], p[1], HH() * 1.3, e.face, ['#8ab8e8', '#f0f8ff', '#10202e']);   /* r3.617.0：銀槍刺光＋突進塵 */ if (inCircle((p[0] + m.cx) / 2, m.cy, HH() * 0.9)) { hit(e, 0.8); blow(e.x, e.y, m.t === m.H[m.H.length - 1] ? 2.4 : 0.6, 0, [e.face, 0]); } } return m.t >= m.L; } },
     /* 預言：第 7 格鎖定落點；俯衝第 9 格剛好在 2 秒後打到 */
     prophecy: { go(e, m) { play(e, 'prophecy'); m.T = evT('sku_prophecy'); m.L0 = durT('sku_prophecy'); m.p = 0; },
       step(e, m) { const v = e.enc.v;
         if (m.t === m.T) { m.mx = H.x; m.my = H.y; m.hitAt = m.t + S(2); v.marks.push({ x: m.mx, y: m.my, t: 0, life: S(2.2) }); m.dv = msT('sku_dive', CL('sku_dive').ef); m.go = m.hitAt - m.dv; }
         if (m.mx !== undefined && m.p === 0 && m.t >= Math.max(m.go, m.L0)) { m.p = 1; m.t1 = m.t; m.x0 = e.x; m.y0 = e.y; e.face = sgn(m.mx - e.x) || e.face; play(e, 'dive'); }
         if (m.p === 1) { const q = Math.min(1, (m.t - m.t1) / Math.max(1, m.hitAt - m.t1)); e.x = m.x0 + (m.mx - m.x0) * q; e.y = m.y0 + (m.my - m.y0) * q;
-          if (m.t === m.hitAt) { fx(e, 'nr_fx_skuld_dive', m.mx, m.my, { s: fS('nr_fx_skuld_dive', 0.45) }); G.SC.shake = Math.max(G.SC.shake || 0, 8); if (inCircle(m.mx, m.my, HH() * 1.2)) hit(e, 1.6); }
+          if (m.t === m.hitAt) { fx(e, 'nr_fx_skuld_dive', m.mx, m.my, { s: fS('nr_fx_skuld_dive', 0.45) }); G.SC.shake = Math.max(G.SC.shake || 0, 14); { const g = GX(); if (g) { g.cracks(m.mx, m.my, 3.4, { P: ['#8ab8e8', '#f0f8ff', '#10202e'] }); g.flash(0.25, '220,235,255'); } } if (inCircle(m.mx, m.my, HH() * 1.2)) { hit(e, 1.6); blow(m.mx, m.my, 2.4, 1.6); } }   /* r3.663.0：預言俯衝＝大地裂＋震飛 */
           if (m.t >= m.t1 + durT('sku_dive')) return true; }
         return false; } }
   };
