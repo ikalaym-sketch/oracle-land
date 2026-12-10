@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/248_vp_mobs.js
- * 版本    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
+ * 版本    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
+ * 舊版    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
  * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
@@ -54,7 +55,7 @@
     /* 新娘・血花瓣（普攻動作，三枚扇形） */
     vp_petal: { step(e, m) { const u = unit(e), k = kOf(e.y); if (m.t === m.W) for (const d of [-12, 0, 12]) { const a = m.a + d * Math.PI / 180; PRJ.push({ e, u, k: 'petal', x: e.x + e.face * k * 0.4, y: e.y, z: k * 0.75, vx: Math.cos(a) * 5.5, vy: Math.sin(a) * 5.5 * 0.6, t: 0, life: 70 }); } return play(m); } },
     /* 新娘・魅惑之吻：主角腳下霧，打中＝被拉向新娘 */
-    vp_charm: { step(e, m) { const F = U(), u = unit(e), k = kOf(e.y); if (m.t === m.W) { fx(u, 'fx_charm_mist', m.tx, m.ty - k * 0.5, { k: 1.2 }); if (F.inCirc(m.tx, m.ty, k * 0.9)) { F.hurt(e, 0.6, 0); ST.pullT = 90; ST.pullE = e; G.UI.toast('被魅惑了——身體不由自主地走過去'); } } return play(m); } },
+    vp_charm: { step(e, m) { const F = U(), u = unit(e), k = kOf(e.y); if (m.t === m.W) { fx(u, 'fx_charm_mist', m.tx, m.ty - k * 0.5, { k: 1.2 }); if (F.inCirc(m.tx, m.ty, k * 0.9)) { F.hurt(e, 0.6, 0); ST.pullT = 90; ST.pullE = e; G.HDEB && G.HDEB.set('charm', 90); G.UI.toast('被魅惑了——身體不由自主地走過去'); } } return play(m); } },
     /* 新娘・血霧雙分身 */
     vp_clone: { step(e, m) { const u = unit(e), k = kOf(e.y); if (m.t === m.W) for (const sd of [-1, 1]) { const p = SC.snap(e.x + sd * k * 1.4, e.y, 'walk', 160); if (!p) continue; fx(u, 'fx_mist_clone', p[0], p[1], { k: 1 });
           const c = G.spawnOni(p[0], p[1], 10, e.lv, e.type); if (c) { c.vpClone = G.t + 600; c.hp = c.hpMax = Math.round(e.hpMax * 0.12); c.alpha = 0.7; c._vpI = 1; c._vpR = 1; c._tsCd = G.t + 9999; } } return play(m); } },

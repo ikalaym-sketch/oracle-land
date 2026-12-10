@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
+ * 版本    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
+ * 舊版    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
  * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
  * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.575.0  (2026-12-09)　ELFX.T：零件工具開放給夥伴特效（120_pfx2）共用
- * 舊版    : r3.574.0  (2026-12-09)　北歐小怪補技能（GD 表）：霜巨人冰息、火巨人火浪、黑暗精靈影縛、女先知詛咒、符文魔像震盪、海龍幼體毒池、女武神俯衝、英靈斧兵擲斧、穆斯貝爾噴發（rg_ 換色版同）
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -387,7 +387,7 @@
         return m.t > Math.max(m.end, (m.ht || 0) + 16); } },
     grab: { start(e, c) { if (!startMv(e, c, 'grab', 'skill')) return false; U().circ(e, e.x + e.face * k0(e) * (c.cx || 0.5), e.y, k0(e) * c.r, e.mv.W); return true; },
       step(e, m) { const T = ticks(e, m), k = k0(e);
-        if (T.hit && !m.hold && inC(e.x + e.face * k * (m.c.cx || 0.5), e.y, k * m.c.r) && tgt() === G.H && G.H.hp > 0) { m.hold = m.t; const ug = unitOf(e); if (ug && ug.act.grab) { m.an = 'grab'; m.ak = 1; } stunH(m.c.hold); for (const v of T.ev) evFx(e, v, m.tx, m.ty); }
+        if (T.hit && !m.hold && inC(e.x + e.face * k * (m.c.cx || 0.5), e.y, k * m.c.r) && tgt() === G.H && G.H.hp > 0) { m.hold = m.t; const ug = unitOf(e); if (ug && ug.act.grab) { m.an = 'grab'; m.ak = 1; } stunH(m.c.hold); if (tgt() === G.H) G.HDEB && G.HDEB.set('bind', m.c.hold); for (const v of T.ev) evFx(e, v, m.tx, m.ty); }
         if (m.hold) { const dt = m.t - m.hold; if (dt % 22 === 10 && dt < m.c.hold) { const hp0 = G.H.hp; G.H.inv = 0; G.hurtHero(e.atk * m.c.m, e.x); e.hp = Math.min(e.hpMax, e.hp + Math.max(0, hp0 - G.H.hp) * m.c.heal); fx(e, 'drain', e.x + e.face * k * 0.45, e.y - k * 0.45); } return dt >= m.c.hold; }
         return m.t > m.end; } },
     summon: { start(e, c) { const sid = e.type + '_doll'; if (!G.enemyUnit(sid)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([sid]); return false; }

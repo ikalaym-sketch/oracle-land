@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/297_bufpop.js
- * 版本    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * 版本    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
  * 舊版    : r3.507.1  (2026-12-06)　新增：點左上血條區看目前的增益與剩餘時間
  * 說明    : ・點血條／名字一帶（頭像以外）→ 浮窗列出：茶點（食／飲）、道具效果（256）、戰鬥中的短暫增益（G.BUFF）。
@@ -17,19 +18,21 @@
   const BN = { atk: '攻擊', aspd: '出手速度', dr: '受到傷害降低', spd: '移動速度', mspd: '移動速度', crit: '會心率', ls: '吸血', armor: '防禦', cdr: '冷卻縮減', critD: '會心傷害', regen: '回復', armorP: '防禦' };
   function rows() { const L = [], d = G.RPG && G.RPG.d && G.RPG.d(); if (!d) return L; const now = Date.now(), T = (G.SHOP2 && G.SHOP2.TEA) || [], used = new Set();
     for (const k in d.food || {}) { const f = d.food[k], t = T.find(o => o.k === k); if (!f || !t || f[2] <= now) continue; used.add(f[0]);
-      L.push([(t.c === 'food' ? '［食］' : '［飲］') + t.n, G.SHOP2.txt ? G.SHOP2.txt(t) : '', (f[2] - now) / 1000]); }
-    const I = G.ITEMS; if (I && I.buf && I.IT) { const b = I.buf(); for (const e in b) { const o = b[e]; if (!o || !(o.t > 0) || !I.IT[o.id]) continue; const it = I.IT[o.id]; L.push([it.n, String(it.d).replace(/，\d+ 分鐘.*$|、?\d+ 分鐘$/, ''), o.t / 60]); } }
+      L.push([(t.c === 'food' ? '［食］' : '［飲］') + t.n, G.SHOP2.txt ? G.SHOP2.txt(t) : '', (f[2] - now) / 1000, 'S6_5']); }
+    const I = G.ITEMS; if (I && I.buf && I.IT) { const b = I.buf(); for (const e in b) { const o = b[e]; if (!o || !(o.t > 0) || !I.IT[o.id]) continue; const it = I.IT[o.id]; L.push([it.n, String(it.d).replace(/，\d+ 分鐘.*$|、?\d+ 分鐘$/, ''), o.t / 60, G.STFX2 && G.STFX2.IIC[e]]); } }
     const B = G.BUFF, pc = v => (Math.round(v * (v < 1 ? 100 : 1) * 10) / 10); if (B) for (const k in B.t) { if (!BN[k] && k !== 'nextCrit') continue;   /* r3.636.0：每個來源各列一行（增益改成分來源計時、總和生效） */
       for (const q of (B.list ? B.list(k) : [{ v: B.v[k], t: B.t[k] }])) { if (!(q.t > 0) || String(q.src || '').startsWith('tea:')) continue;
-        const nm = k === 'armor' ? '霸體（不被打斷）' : k === 'nextCrit' ? (q.v >= 100 ? '下一擊必會心' : '下一擊會心率 +' + pc(q.v) + '%') : BN[k] + (q.v ? ' +' + pc(q.v) + '%' : ''); L.push(['戰鬥增益', nm, q.t / 60]); } }
+        const nm = k === 'armor' ? '霸體（不被打斷）' : k === 'nextCrit' ? (q.v >= 100 ? '下一擊必會心' : '下一擊會心率 +' + pc(q.v) + '%') : BN[k] + (q.v ? ' +' + pc(q.v) + '%' : ''); const bi = G.STFX2 && G.STFX2.BIC.find(z => z[0] === k); L.push(['戰鬥增益', nm, q.t / 60, bi && bi[1]]); } }
+    if (G.STFX2 && G.STFX2.heroDeb) G.STFX2.heroDeb().reverse().forEach(o => L.unshift(['減益・' + o.n, o.d, o.t / 60, o.ic, 1]));   /* 減益排最前面 */   /* r3.637.0：主角減益 */
     return L; }
   function draw() { if (!P.on) return; if (G.mode !== 'play' || G.MENU.open || G.DLG.active()) { P.on = false; return; }
     const { x0, y0 } = xy(), L = rows(), fs = G.FS ? G.FS() : 1, rh = 34 * fs, w = Math.min(320, G.LW * 0.45), h = 30 * fs + Math.max(1, L.length) * rh + 8, x = x0 + 50, y = y0 + 50;
     ctx.save(); ctx.fillStyle = 'rgba(18,12,14,.92)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1.2; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
-    G.txt('目前的增益', x + 12, y + 16 * fs, 12, '#f3d98a', 'left', G.FONT_S, 900);
+    G.txt('目前的增益／減益', x + 12, y + 16 * fs, 12, '#f3d98a', 'left', G.FONT_S, 900);
     if (!L.length) G.txt('沒有生效中的增益', x + 12, y + 30 * fs + rh / 2, 11, '#b8ab94', 'left', G.FONT, 600);
     L.forEach((r, i) => { const yy = y + 30 * fs + i * rh; ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)'; G.rr(x + 6, yy, w - 12, rh - 4, 6); ctx.fill();
-      G.txt(r[0], x + 14, yy + rh * 0.3, 11, '#f3ead8', 'left', G.FONT, 800); G.txt(r[1], x + 14, yy + rh * 0.68, 9.5, '#cdbd9e', 'left', G.FONT, 600);
+      const ix = r[3] && G.STFX_V2 && G.STFX2 && G.STFX2.on() ? (G.STFX2.icon(r[3], x + 12, yy + (rh - 4) / 2 - 11, 22, r[4], 0), 30) : 0;   /* r3.637.0：每列左邊圖示 */
+      G.txt(r[0], x + 14 + ix, yy + rh * 0.3, 11, r[4] ? '#ffb3b3' : '#f3ead8', 'left', G.FONT, 800); G.txt(r[1], x + 14 + ix, yy + rh * 0.68, 9.5, '#cdbd9e', 'left', G.FONT, 600);
       G.txt(mmss(r[2]), x + w - 14, yy + rh * 0.45, 12, '#9fe0a8', 'right', G.FONT, 800); });
     ctx.restore(); P.box = { x, y, w, h }; }
   (function hk(n) { n = n || 0; const U = G.UI, HD = G.HUD2; if (!U || !U.draw || !HD || !HD.tap) { if (n < 300) setTimeout(() => hk(n + 1), 100); return; }
