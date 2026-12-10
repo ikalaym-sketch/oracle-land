@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.634.1  (2026-12-10)　魔獸吐息：嘴到火流之間補一道連續噴流（柔邊、擺動），火從嘴裡直接接出去
+ * 版本    : r3.634.2  (2026-12-10)　魔獸吐息：吐息定格時嘴巴位置改用畫面上同一格計算，火流不再越噴越偏離嘴巴
+ * 舊版    : r3.634.1  (2026-12-10)　魔獸吐息：嘴到火流之間補一道連續噴流（柔邊、擺動），火從嘴裡直接接出去
  * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
  * 舊版    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
- * 舊版    : r3.429.0  (2026-12-05)　魔獸化縮小（主角 1.8 倍 → 1.3 倍）；外觀判定改用「父親的威光」（hunter）
  * 說明    : 條件：阿魯卡多之劍＋閃爍的金戒指＋外觀「父親的威光」。外觀圖還沒到，外觀有登錄之前先以前兩件判定（G.BEAST.set）。
  *           一、蝙蝠圍繞：附近有敵人時，3 群血蝙蝠（第 24 批 vp_bats，0.45 倍）繞著主角飛；每 1.5 秒撲向最近的敵人（攻擊 ×0.3）。沒有敵人時淡出。
  *           二、魔獸化（裝備技，180 秒）：紅霧 0.4 秒 → 德古拉真身（第 25 批 dt_ 動作，主角身高 1.8 倍）30 秒 → 紅霧變回。
@@ -44,7 +44,8 @@
   const SCL = () => HH() * SD(H.y) / (400 * 0.3) * 0.43;   /* 真身原圖約 3 倍主角 → 1.3 倍（r3.429.0：1.8 太大） */
   const dur = n => { const c = CL(n); return c ? Math.round(A.dur(c) / TK) : 30; }, evT = (n, j) => { const c = CL(n); if (!c || !c.evs) return 10; let s = 0; for (let i = 0; i < c.evs[j] && i < c.f.length; i++) s += c.f[i][6]; return Math.max(1, Math.round(s / TK)); };
   const fxP = (n, x, y, o) => BE.fx.push(Object.assign({ n, x, y, t: 0, k: 1, face: 1 }, o || {}));
-  function mouth() { const c = CL(BE.mv ? BE.mv.an : 'dt_idle'); const t = BE.mv ? BE.mv.t * TK : G.t * TK; if (!c || !c.sk) return [H.x + H.face * HH() * 1.2, H.y - HH() * 1.4]; let i = 0, s = c.loop ? t % A.dur(c) : t; for (; i < c.f.length - 1; i++) { s -= c.f[i][6]; if (s < 0) break; }
+  function mouth() { const c = CL(BE.mv ? BE.mv.an : 'dt_idle'); let t = BE.mv ? BE.mv.t * TK : G.t * TK; if (c && BE.mv && BE.mv.hold) t = A.dur(c) * 0.62 + (G.t % 20) * TK * 0.5;   /* r3.634.2：吐息定格時嘴巴位置跟畫面同一格（原本照實際時間算，越後面越偏） */
+    if (!c || !c.sk) return [H.x + H.face * HH() * 1.2, H.y - HH() * 1.4]; let i = 0, s = c.loop ? t % A.dur(c) : t; for (; i < c.f.length - 1; i++) { s -= c.f[i][6]; if (s < 0) break; }
     const o = c.sk[i] && c.sk[i].mouth, fs = c.f[i][8] || 1; return o ? [H.x + H.face * o[0] * fs * SCL(), H.y + o[1] * fs * SCL()] : [H.x + H.face * HH() * 1.2, H.y - HH() * 1.4]; }
   const near = (x, y, r) => foes().filter(e => Math.hypot(e.x - x, (e.y - y) * 1.4) < r);
   const inLane = (e, x0, y0, len, w, f) => { const dx = (e.x - x0) * f; return dx > -20 && dx < len && Math.abs(e.y - y0) < w; };
