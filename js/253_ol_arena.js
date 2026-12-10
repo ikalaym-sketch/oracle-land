@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
+ * 版本    : r3.660.0  (2026-12-11)　宙斯魄力改造：雷槍粗雷光＋分叉＋落地雷爆、出手前手上聚雷；天雷改從上空劈下（畫面變暗＋閃白＋焦痕電紋）；雷踏地面放射電紋、擊飛加大、主角帶電；召雷三道巨雷、暴雨遠處雷閃；天譴加暗場；金鷹雷光尾跡；半血常駐電弧；王座待機不再忽大忽小並放慢淡入；共用神級特效 G.OLB.GX
+ * 舊版    : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
- * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -207,7 +207,11 @@
     finish() { OWL.on = 0; } }));
 
   /* ============================ 宙斯 ============================ */
-  const ZS = kit('b_ol_zeus', 1.0), STORM = { on: 0 };
+  const ZS = kit('b_ol_zeus', 1.0), STORM = { on: 0 }, GX = O.GX;
+  /* r3.660.0：宙斯魄力：出手前手上聚雷；雷槍拖粗雷光、落地雷爆＋電紋＋焦痕；天雷改從上空劈下；雷踏地面放射電紋、擊飛加大 */
+  const hand = e => ZS.sock(e, 'release') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 1.2];
+  const chargeHand = (e, m, T) => GX.charge(() => (e.mv === m && m.t < T ? hand(e) : null), T + 2, kk(e) * 0.42);
+  const boltHit = (x, y, k) => { GX.cracks(x, y, k * 1.5, 7); GX.scar(x, y, k * 0.8); GX.flash(0.22); SC.shake = Math.max(SC.shake || 0, 8); const T = B.T5 && B.T5(); if (T) T.pt('thunder_spark', x, y, k, 8, { sp: 7 }); };
   const stormOn = on => { STORM.on = on; if (G.OL) G.OL.storm(!!on); };
   const zsMV = {
     /* r3.590.0：大招「天譴」：雷網依序落下——三道橫線 → 三道直線 → 交叉兩道（每波預兆 0.9 秒）；修羅以上最後追加一次金鷹俯衝。結束破綻 2 秒 */
@@ -215,20 +219,21 @@
         m.W = [[-1, 0, 1].map(o => [m.cx - R, m.cy + o * g * 0.6, m.cx + R, m.cy + o * g * 0.6]), [-1, 0, 1].map(o => [m.cx + o * g * 1.3, m.cy - R * 0.6, m.cx + o * g * 1.3, m.cy + R * 0.6]),
           [[m.cx - R * 0.8, m.cy - R * 0.48, m.cx + R * 0.8, m.cy + R * 0.48], [m.cx - R * 0.8, m.cy + R * 0.48, m.cx + R * 0.8, m.cy - R * 0.48]]]; },
       step(e, m) { const W = S(0.9), G0 = S(0.4); for (let w = 0; w < 3; w++) { const t0 = S(0.4) + w * (W + G0);
-          if (m.t === t0) { for (const L of m.W[w]) lane(...L, HH() * 0.45, W, '110,160,255'); if (w === 0) play(e, 'sky_strike'); }
-          if (m.t === t0 + W) { const EL = EL5(); let h = 0; for (const L of m.W[w]) { for (let i = 0; i <= 4; i++) { const x = L[0] + (L[2] - L[0]) * i / 4, y = L[1] + (L[3] - L[1]) * i / 4; if (EL && EL.KIND && EL.on) EL.KIND.strike(null, {}, THP, x, y, HH() * SC.depth(y) * 0.7, 30, y, 0.6); } if (inLane(...L, HH() * 0.45)) h = 1; } SC.shake = 6; if (h) hit(e, 1.0); } }
+          if (m.t === t0) { for (const L of m.W[w]) lane(...L, HH() * 0.45, W, '110,160,255'); if (w === 0) { play(e, 'sky_strike'); GX.darken(0.4, S(0.4) + 3 * (W + G0)); } }
+          if (m.t === t0 + W) { const EL = EL5(); let h = 0; for (const L of m.W[w]) { for (let i = 0; i <= 4; i++) { const x = L[0] + (L[2] - L[0]) * i / 4, y = L[1] + (L[3] - L[1]) * i / 4; if (EL && EL.KIND && EL.on) EL.KIND.strike(null, {}, THP, x, y, HH() * SC.depth(y) * 0.7, 30, y, 0.6); } GX.zap(L[0], L[1], L[2], L[3], { w: HH() * 0.06, life: 14, br: 4, seg: 20, amp: 0.04, col: '170,200,255' }); if (inLane(...L, HH() * 0.45)) h = 1; } GX.flash(0.3, '220,230,255'); SC.shake = 10; if (h) hit(e, 1.0); } }
         const end = S(0.4) + 3 * (W + G0); if (m.t === end) { if (e.enc.diff >= 3) e.enc.v.wantEagle = 1; else { B.kit.breach(e, 2.0); e.open = S(2.0); } } return m.t > end; } },
-    bolt: { go(e, m) { toward(e); play(e, 'bolt_throw'); m.T = evT(ZS, 'zs_bolt_throw', 0); m.L = ZS.dur('zs_bolt_throw'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); lane(e.x, e.y, e.x + Math.cos(m.a) * kk(e) * 8, e.y + Math.sin(m.a) * kk(e) * 8 * 0.6, kk(e) * 0.4, m.T, '255,230,120'); },
+    bolt: { go(e, m) { toward(e); play(e, 'bolt_throw'); m.T = evT(ZS, 'zs_bolt_throw', 0); m.L = ZS.dur('zs_bolt_throw'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); lane(e.x, e.y, e.x + Math.cos(m.a) * kk(e) * 8, e.y + Math.sin(m.a) * kk(e) * 8 * 0.6, kk(e) * 0.4, m.T, '255,230,120'); chargeHand(e, m, m.T); },
       step(e, m) { if (m.t === m.T) zsBolt(e, m.a, 0); return m.t >= m.L; } },
-    triple: { go(e, m) { toward(e); play(e, 'bolt_triple'); m.H = [0, 1, 2].map(j => evT(ZS, 'zs_bolt_triple', j)); m.L = ZS.dur('zs_bolt_triple'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); },
+    triple: { go(e, m) { toward(e); play(e, 'bolt_triple'); m.H = [0, 1, 2].map(j => evT(ZS, 'zs_bolt_triple', j)); m.L = ZS.dur('zs_bolt_triple'); m.a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x); chargeHand(e, m, m.H[0]); },
       step(e, m) { const j = m.H.indexOf(m.t); if (j >= 0) zsBolt(e, m.a + [-0.22, 0, 0.22][j] * (e.face < 0 ? -1 : 1), 0); return m.t >= m.L; } },
     sky: { go(e, m) { play(e, 'sky_strike'); m.T = evT(ZS, 'zs_sky_strike', 1); m.L = ZS.dur('zs_sky_strike'); m.M = [[H.x, H.y]]; for (let i = 0; i < 2; i++) { const p = SC.snap(H.x + rndA(-1, 1) * kk(e) * 2.5, H.y + rndA(-1, 1) * 50, 'walk', 120); if (p) m.M.push(p); }
         for (const [x, y] of m.M) { circle(x, y, kk(e) * 1.1, m.T, '255,230,120'); ZS.fxP('fx_mark_cloud', x, y - kk(e) * 2.6, { k: 1.0 }); } },
-      step(e, m) { if (m.t === m.T) { SC.shake = 8; for (const [x, y] of m.M) { ZS.fxP('fx_sky_bolt', x, y, { k: 1.2 }); if (inCircle(x, y, kk(e) * 1.1)) hit(e, 1.3); } } return m.t >= m.L; } },
-    stomp: { go(e, m) { play(e, 'thunder_stomp'); m.T = evT(ZS, 'zs_thunder_stomp', 0); m.L = ZS.dur('zs_thunder_stomp'); circle(e.x, e.y, kk(e) * 2.6, m.T, '255,230,120'); },
-      step(e, m) { if (m.t === m.T) { if (B.stompFx && B.stompFx(e.x, e.y, 2.6, ['#ffd468', '#fffbe6', '#46381a'])) { B.inkFx('P1_3', e.x, e.y - kk(e) * 0.3, kk(e) * 2.4, ['#ffd468', '#fffbe6', '#46381a'], { life: 420, sy: 0.7 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; B.T5().pt('thunder_spark', e.x + Math.cos(a) * kk(e) * 1.8, e.y + Math.sin(a) * kk(e) * 0.6, kk(e), 4, { sp: 6 }); } } else ZS.fxP('fx_thunder_ring', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 8;   /* r3.618.0：雷霆踏地＝地裂＋落地電爆＋電火花 */ if (inCircle(e.x, e.y, kk(e) * 2.6)) { hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 2.0); } } return m.t >= m.L; } },
+      step(e, m) { if (m.t === m.T - 10) GX.darken(0.3, 22); if (m.t === m.T) { m.M.forEach(([x, y], i) => { GX.godBolt(x, y, 1.15, { fl: i ? 0 : 0.4, sh: 12 }); if (inCircle(x, y, kk(e) * 1.1)) hit(e, 1.3); }); } return m.t >= m.L; } },
+    stomp: { go(e, m) { play(e, 'thunder_stomp'); m.T = evT(ZS, 'zs_thunder_stomp', 0); GX.charge(() => (e.mv === m && m.t < m.T ? [e.x, e.y - kk(e) * 0.2] : null), m.T + 2, kk(e) * 0.9, '200,220,255'); m.L = ZS.dur('zs_thunder_stomp'); circle(e.x, e.y, kk(e) * 2.6, m.T, '255,230,120'); },
+      step(e, m) { if (m.t === m.T) { if (B.stompFx && B.stompFx(e.x, e.y, 2.6, ['#ffd468', '#fffbe6', '#46381a'])) { B.inkFx('P1_3', e.x, e.y - kk(e) * 0.3, kk(e) * 2.4, ['#ffd468', '#fffbe6', '#46381a'], { life: 420, sy: 0.7 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; B.T5().pt('thunder_spark', e.x + Math.cos(a) * kk(e) * 1.8, e.y + Math.sin(a) * kk(e) * 0.6, kk(e), 4, { sp: 6 }); } } else ZS.fxP('fx_thunder_ring', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 8;   /* r3.618.0：雷霆踏地＝地裂＋落地電爆＋電火花 */ GX.cracks(e.x, e.y, kk(e) * 2.8, 10, { w: kk(e) * 0.05, life: 20 }); GX.cracks(e.x, e.y, kk(e) * 1.6, 6, { col: '200,220,255', life: 14 }); GX.scar(e.x, e.y, kk(e) * 1.6); GX.flash(0.3); SC.shake = 14;
+        if (inCircle(e.x, e.y, kk(e) * 2.6)) { hit(e, 1.2); if (G.knockHero) G.knockHero(e.x, e.y, 3.2); GX.charge(() => [H.x, H.y - HH() * 0.5], S(0.6), HH() * 0.5, '200,220,255'); } } return m.t >= m.L; } },
     storm: { go(e, m) { play(e, 'storm_call'); m.T = evT(ZS, 'zs_storm_call', 0); m.L = ZS.dur('zs_storm_call'); }, step(e, m) { if (m.t < m.T && m.t % 6 === 0 && B.inkFx) B.inkFx('P1_9', e.x, e.y - kk(e) * 1.2, kk(e) * (1 + m.t / m.T * 1.5), ['#ffd468', '#fffbe6', '#46381a'], { life: 300 });   /* r3.618.0：聚雷 */
-      if (m.t === m.T && B.fxNew) { for (const d of [-2.2, 0, 2.2]) B.fxNew('fx_sky_bolt', e.x + d * kk(e), e.y + (d ? 20 : 0), kk(e) * 2, 1); B.roarFx(e, ['#ffd468', '#fffbe6', '#46381a'], e.face); }   /* 召雷：三道天雷＋雷鳴 */
+      if (m.t === 1) GX.darken(0.5, m.T + 12); if (m.t === m.T) { [-2.4, 0, 2.4].forEach((d, i) => GX.godBolt(e.x + d * kk(e), e.y + (d ? 24 : 0), 1.5, { fl: i === 1 ? 0.45 : 0, sh: 16 })); if (B.roarFx) B.roarFx(e, ['#ffd468', '#fffbe6', '#46381a'], e.face); }   /* 召雷：三道天雷＋雷鳴 */
       if (m.t === m.T) { stormOn(1); SC.shake = 10; G.UI.banner('雷雲籠罩了競技場', '落雷變多了'); } return m.t >= m.L; } },
     /* 金鷹：變身 → 盤旋 → 俯衝 ×3 → 還原 */
     eagle: { go(e, m) { play(e, 'eagle_form'); m.ph = 'form'; m.L = ZS.dur('zs_eagle_form'); m.n = 0; },
@@ -236,30 +241,35 @@
         if (m.ph === 'form') { if (m.t >= m.L) { const p = ZS.sock(e, 'form_center', 'zs_eagle_form', ZS.CL('zs_eagle_form').f.length - 1) || [e.x, e.y - k * 1.6]; v.lift = e.y - p[1]; e.ea = 'ze_fly'; e.eat0 = G.t; m.ph = 'fly'; m.t1 = m.t; } return false; }
         if (m.ph === 'fly') { v.lift += (k * 2.0 - v.lift) * 0.06; walkTo(e, H.x - sgn(H.x - e.x) * k * 3.5, H.y, 4.5); if (m.t - m.t1 > S(1.1)) { toward(e); e.ea = 'ze_dive'; e.eat0 = G.t; m.ph = 'dive'; m.t1 = m.t; m.D0 = evT(ZS, 'ze_dive', 0); m.T = evT(ZS, 'ze_dive', 1); m.D = ZS.dur('ze_dive');
             m.x0 = e.x; m.y0 = e.y; m.l0 = v.lift; const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1; m.tx = e.x + dx / d * (d + k); m.ty = e.y + dy / d * (d + k) * 0.7; lane(e.x, e.y, m.tx, m.ty, k * 0.8, m.T, '255,220,120'); } return false; }
-        if (m.ph === 'dive') { const q = m.t - m.t1; if (q > m.D0 && q <= m.T) { const r = (q - m.D0) / (m.T - m.D0), nx = m.x0 + (m.tx - m.x0) * r, ny = m.y0 + (m.ty - m.y0) * r; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } v.lift = m.l0 + (k * 0.5 - m.l0) * r; if (q % 3 === 0) ZS.fxP('fx_eagle_trail', e.x, e.y - v.lift, { face: e.face }); }
-          if (q === m.T && inLane(m.x0, m.y0, e.x, e.y, k * 0.9)) hit(e, 1.35); if (q >= m.D) { if (++m.n >= 3) { e.ea = 'ze_return'; e.eat0 = G.t; m.ph = 'ret'; m.t1 = m.t; m.D = ZS.dur('ze_return'); const c = ZS.CL('ze_return'), o = c.sk && c.sk[c.f.length - 1] && c.sk[c.f.length - 1].feet; m.l0 = v.lift; m.lf = o ? o[1] * ZS.sS(e.y) : k * 0.8; }
+        if (m.ph === 'dive') { const q = m.t - m.t1; if (q > m.D0 && q <= m.T) { const r = (q - m.D0) / (m.T - m.D0), nx = m.x0 + (m.tx - m.x0) * r, ny = m.y0 + (m.ty - m.y0) * r; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } v.lift = m.l0 + (k * 0.5 - m.l0) * r; if (q % 3 === 0) ZS.fxP('fx_eagle_trail', e.x, e.y - v.lift, { face: e.face }); if (m.px != null) GX.zap(m.px, m.py, e.x, e.y - v.lift, { w: k * 0.07, life: 10, br: 1, seg: 6, amp: 0.15 }); m.px = e.x; m.py = e.y - v.lift; }
+          if (q === m.T) { m.px = null; boltHit(e.x, e.y, k); if (inLane(m.x0, m.y0, e.x, e.y, k * 0.9)) hit(e, 1.35); } if (q >= m.D) { if (++m.n >= 3) { e.ea = 'ze_return'; e.eat0 = G.t; m.ph = 'ret'; m.t1 = m.t; m.D = ZS.dur('ze_return'); const c = ZS.CL('ze_return'), o = c.sk && c.sk[c.f.length - 1] && c.sk[c.f.length - 1].feet; m.l0 = v.lift; m.lf = o ? o[1] * ZS.sS(e.y) : k * 0.8; }
             else { e.ea = 'ze_rise'; e.eat0 = G.t; m.ph = 'fly'; m.t1 = m.t - S(0.5); } } return false; }
         if (m.ph === 'ret') { const q = m.t - m.t1; v.lift = m.l0 + (m.lf - m.l0) * Math.min(1, q / (m.D * 0.6)); if (q >= m.D) { e.ea = null; v.lift = 0; return true; } return false; } return false; },
       stop(e) { e.ea = null; e.enc.v.lift = 0; } },
-    intro: { go(e, m) { play(e, 'entrance'); m.T = evT(ZS, 'zs_entrance', 0); m.L = ZS.dur('zs_entrance'); }, step(e, m) { if (m.t === m.T) { ZS.fxP('fx_sky_bolt', e.x, e.y, { k: 1.5 }); SC.shake = 14; } return m.t >= m.L; } },
+    intro: { go(e, m) { play(e, 'entrance'); m.T = evT(ZS, 'zs_entrance', 0); m.L = ZS.dur('zs_entrance'); }, step(e, m) { if (m.t === m.T) { GX.godBolt(e.x, e.y, 1.8, { fl: 0.6, sh: 18 }); GX.darken(0.35, S(0.8)); } return m.t >= m.L; } },
     die: { go(e, m) { e.ea = null; e.enc.v.lift = 0; stormOn(0); yieldMove(ZS, 'laugh').go(e, m); }, step(e, m) { return yieldMove(ZS, 'laugh').step(e, m); } } };
   function zsBolt(e, a, z) { const p = ZS.sock(e, 'release') || [e.x + e.face * kk(e) * 0.6, e.y - kk(e) * 1.2]; const q = { e, x: p[0], y: e.y, z: e.y - p[1], vx: Math.cos(a) * 9, vy: Math.sin(a) * 9 * 0.6, t: 0, life: 80, m: 1.0, hitFx: 'fx_bolt_hit' }; e.enc.v.prj.push(q);
     if (B.T5 && B.T5() && B.T5().ep('SL6')) { const T = B.T5(), at = () => q.dead ? null : [q.x - q.vx * 2, q.y - q.z], r = Math.atan2(q.vy, q.vx), k = kk(e); T.part('SL6', q.x, q.y - q.z, k * 2.2, { rot: r, life: 1300, mode: 'lighter', col: '#ffd468', a: 1, at, sy: 0.6, fi: 0.02, fp: 6 }); T.part('SL6', q.x, q.y - q.z, k * 1.6, { rot: r, life: 1300, mode: 'lighter', col: '#ffffff', a: 0.8, at, sy: 0.35, fi: 0.02, fp: 6 }); } }   /* r3.618.0：雷霆槍拖出金色電光 */
   B.reg('ol_zeus', base(ZS, '宙斯', '眾神之父', 'b_ol_zeus', { kit: { melee: { an: 'thunder_stomp', off: 0.6, r: 1.7, n: 1, part: 'TH1', w: 2.4, P: ['#8fb8ff', '#f0f6ff', '#141c3a'], m: 0.9, at0: 0.45, kb: 1.3 }, burst: { name: '宙斯　雷霆連擲！', seq: ['bolt', 'triple', 'bolt'] } }, hpK: 30, atkK: 2.2, actors: [{ id: 'zs', name: '宙斯', size: 1.6, moves: [] }], mv: zsMV,
-    director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; ZS.fxStep(); prjStep(v, ZS.fxP); if (endChk(enc, e, 'die')) return;
+    director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; ZS.fxStep(); GX.step(); const P0 = v.prj.slice(); prjStep(v, ZS.fxP);
+      for (const p of P0) { const k = kk(e), sp = Math.hypot(p.vx, p.vy) || 1, hx = p.x, hy = p.y - p.z; if (!v.prj.includes(p)) { boltHit(p.x, p.y, k); continue; }
+        GX.zap(hx - p.vx / sp * k * 2.4, hy - p.vy / sp * k * 2.4, hx, hy, { w: k * 0.11 * (p.m || 1), life: 3, rs: 1, br: 2, seg: 9, amp: 0.12 }); }   /* r3.660.0：雷槍＝粗雷光＋分叉；消失處雷爆 */
+      if (e.st !== 'dead' && e.hp < e.hpMax * 0.5 && v.t % 7 === 0 && !e.ea) { const k = kk(e), a = Math.random() * 6.283; GX.zap(e.x + Math.cos(a) * k * 0.5, e.y - k * (0.5 + Math.random() * 1.2), e.x + Math.cos(a + 1) * k * 0.3, e.y - k * (0.4 + Math.random() * 1.4), { w: k * 0.03, life: 5, br: 0, seg: 6, amp: 0.3 }); }   /* 半血以下身上常駐電弧 */
+      if (STORM.on && v.t >= (v.thn || 0)) { v.thn = v.t + S(3 + Math.random() * 2); const V = SC.view(), x = SC.cam.x + (Math.random() - 0.5) * V.vw * 0.8, y0 = SC.cam.y - V.vh / 2; GX.zap(x, y0, x + (Math.random() - 0.5) * 60, y0 + V.vh * (0.2 + Math.random() * 0.15), { w: 3, life: 10, br: 3, seg: 12, amp: 0.12, col: '200,215,255', a: 0.8 }); GX.flash(0.18, '210,220,255'); }   /* 暴雨：遠處雷閃 */
+      if (endChk(enc, e, 'die')) return;
       if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.4); return; }
       if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), k = kk(e); let L = d < k * 2.4 ? ['stomp', 'bolt', 'sky'] : ['bolt', 'triple', 'sky', 'bolt'];
       if (v.wantEagle) { v.wantEagle = 0; begin(e, 'eagle'); enc.cd = S(0.5); return; }
       if (v.t > S(14) && !(v.jgCd > v.t)) { v.jgCd = v.t + S(enc.diff >= 3 ? 26 : 32); begin(e, 'judge'); enc.cd = S(1.0); return; }   /* r3.590.0 天譴 */
       if (!STORM.on && e.hp < e.hpMax * 0.7) L = ['storm']; else if (!v.eg && e.hp < e.hpMax * 0.45) { v.eg = 1; v.egCd = v.t + S(22); L = ['eagle']; } else if (v.eg && v.egCd < v.t) { v.egCd = v.t + S(22); L = ['eagle']; }
       if (STORM.on && L[0] === 'bolt' && Math.random() < 0.4) L = ['sky']; begin(e, pick(L)); enc.cd = S(STORM.on ? rndA(0.5, 0.9) : rndA(0.8, 1.2)); },
-    drawUnder() { ZS.fxDraw(true); },
+    drawUnder() { GX.drawUnder(); ZS.fxDraw(true); },
     drawOver(enc) { const u = ZS.U(), c = ZS.CL('fx_bolt'); if (c) for (const p of enc.v.prj) { ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(Math.atan2(p.vy, p.vx)); A.draw(u, A.frameAt(c, p.t * TK), 0, 0, ZS.sS(p.y), false, 1); ctx.restore(); } ZS.fxDraw(false);
-      if (STORM.on) { const im = img('storm_' + (Math.floor(G.t * TK / 175) % 8)); if (im) { const { vw } = SC.view(), { vh } = SC.view(); ctx.drawImage(im, SC.cam.x - vw / 2, SC.cam.y - vh / 2, vw, vw * 192 / 1024); } } },
+      if (STORM.on) { const im = img('storm_' + (Math.floor(G.t * TK / 175) % 8)); if (im) { const { vw } = SC.view(), { vh } = SC.view(); ctx.drawImage(im, SC.cam.x - vw / 2, SC.cam.y - vh / 2, vw, vw * 192 / 1024); } } GX.draw(); GX.drawScreen(); },
     drawSelf(e) { const v = e.enc.v; if (e.ea) { const c = ZS.CL(e.ea); if (!c) return true; const y = e.y - (v.lift || 0); ctx.save(); /* r3.596.0：拿掉頭目腳下的硬邊影子 */ ctx.restore();
         A.draw(ZS.U(), A.frameAt(c, (G.t - e.eat0) * TK), e.x, y, ZS.sS(e.y), e.face < 0, e.alpha); return true; } return !!ZS.drawBody(e, 0.5); },
     init(enc) { const e = enc.units[0]; enc.name = '眾神之父　宙斯'; e.face = 1; e.vh = 180; stormOn(0); enc.v = { t: 0, prj: [], lift: 0 }; },
-    finish(enc) { stormOn(0); for (const u of enc.units) u.ea = null; } }));
+    finish(enc) { stormOn(0); GX.Z.length = 0; GX.dimT = 0; GX.dim = 0; GX.fl = 0; for (const u of enc.units) u.ea = null; } }));
   /* 離開 O05：暴雨、石台、貓頭鷹一律清掉 */
   const en0 = SC.enter.bind(SC); SC.enter = function () { STORM.on = 0; PL.on = 0; OWL.on = 0; return en0.apply(this, arguments); };
 
@@ -294,14 +304,18 @@
 
   /* ============================ 神殿 O04：神明待機 ============================ */
   /* r3.398.0：說話時自動換說話動作；T4.rise＝起身（t_rise → 站立 t_stand_talk，站位 1030,394） */
+  const NRM = new Map(), nrm = (c, on) => { if (!on) return c.f.map(() => 1); let r = NRM.get(c); if (r) return r; const a = c.f.map(f => Math.sqrt(f[2] * f[3])), m = a.slice().sort((p, q) => p - q)[a.length >> 1]; r = a.map(v => m / v); NRM.set(c, r); return r; };
   const T4 = { rise: 0, stand: 0 }, spk = () => { const D = G.DLG; if (!D.active() || !D.list) return ''; const L = D.list[D.i]; return (L && L.who) || ''; };
   (function hkO() { const Oc = G.OCC; if (!Oc || !Oc.add) return setTimeout(hkO, 80); const oa = Oc.add.bind(Oc); Oc.add = function (L) { oa(L); if (SC.id !== 'O04') return;
       if (!ZS.U() && !T4.lz) { T4.lz = 1; Promise.resolve(A.load('b_ol_zeus')).catch(() => {}); } if (!AT.U() && !T4.la) { T4.la = 1; Promise.resolve(A.load('b_ol_athena')).catch(() => {}); }
       const w = spk(), sz = 0.18 / (ZS.K() || 1), sa = 0.18 / (AT.K() || 1);
       if (ZS.U()) { let n, ms; const rL = ZS.CL('zs_t_rise'), rd = rL ? A.dur(rL) : 1400, rt = T4.rise ? (G.t - T4.rise) * TK : -1;
         if (T4.rise && rt < rd) { n = 'zs_t_rise'; ms = rt; } else if (T4.rise || T4.stand) { n = 'zs_t_stand_talk'; ms = w === '宙斯' ? G.t * TK : 0; } else { n = w === '宙斯' ? 'zs_t_throne_talk' : 'zs_t_throne'; ms = G.t * TK; }
-        const c = ZS.CL(n); if (c) L.push({ y: 394, oc: { fn: () => { const i = idxAt(c, ms, c.loop), fr = c.f[i], o = c.sk && c.sk[i] && c.sk[i].seat, q = sz * (fr[8] || 1);
-          let x = 1030, y = 394; if (o) { x = 1028 - o[0] * q; y = 325 - o[1] * q; if (n === 'zs_t_rise') { const r = Math.min(1, ms / rd); x += (1030 - x) * r; y += (394 - y) * r; } } A.draw(ZS.U(), fr, x, y, sz, false, 1); } } }); }
+        /* r3.660.0：王座待機原圖每格大小差到 10%（看起來一縮一放）→ 依面積正規化成中位數、以座位為準縮放；待機放慢成每格 420ms 並和下一格交叉淡入 */
+        const c = ZS.CL(n); if (c) L.push({ y: 394, oc: { fn: () => { const idle = n === 'zs_t_throne', nk = nrm(c, idle), one = (i, a) => { const fr = c.f[i], o = c.sk && c.sk[i] && c.sk[i].seat, g = nk[i], q = sz * (fr[8] || 1) * g;
+            let x = 1030, y = 394; if (o) { x = 1028 - o[0] * q; y = 325 - o[1] * q; if (n === 'zs_t_rise') { const r = Math.min(1, ms / rd); x += (1030 - x) * r; y += (394 - y) * r; } } A.draw(ZS.U(), fr, x, y, sz * g, false, a); };
+          if (idle) { const per = 420, u = (G.t * TK) / per, i = Math.floor(u) % c.f.length, j = (i + 1) % c.f.length, f = u - Math.floor(u), e2 = f * f * (3 - 2 * f); one(i, 1); if (e2 > 0.02) one(j, e2); }
+          else one(idxAt(c, ms, c.loop), 1); } } }); }
       const ca = AT.CL(w === '雅典娜' ? 'at_t_talk' : 'at_t_stand'); if (ca) L.push({ y: 394, oc: { fn: () => { const i = idxAt(ca, G.t * TK, true); A.draw(AT.U(), ca.f[i], 1134, 394, sa, true, 1); } } }); }; })();
   const en1 = SC.enter.bind(SC); SC.enter = function () { T4.rise = 0; T4.stand = 0; return en1.apply(this, arguments); };
 
