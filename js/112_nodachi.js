@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 112_nodachi.js
- * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * Version : r3.633.1  (2026-12-10)　天地一刀劍陣改用現有素材：插地劍＝obj_relic_blade、陣圈＝核心圖集符陣 fx_sigil_onmyo（地面層）
+ * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：長線加長斬線與刀痕；開架補寒光與火星
- * 舊版    : r3.184.0  (2026-11-28)　鬼斬車最後一圈真的把妖怪甩飛（原本擊退量太小又被拉回）
  * 變更    : r3.77.0 擊退放大只套收招／技／秘傳／普攻，起手與連接招不放大（修正秘傳「天斷」第 2 段打不到、湊不出來）。
  *           r3.76.0 天地一刀的天裂降到 4.6 身高以內（原本在畫面外）。
  *           r3.75.0 暴力感：刀光掃過 3 格、殘留 26 格、更厚；秘傳／奧義落點加「衝擊格」（背景瞬間壓暗＋鏡頭推近＋重停頓）；擊退 ×1.5 並在地上拖出揚塵碎石；
@@ -303,19 +303,18 @@ try {
       ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < n; i++) KF().spr(ctx, C.T.gm, P[i][0], P[i][1], k * 0.9, k * 0.9, 0.5 * a);
       ctx.globalCompositeOperation = 'source-over'; for (const [w, col, al] of [[0.09, C.deep, 0.8], [0.05, C.mid, 0.95], [0.018, C.lite, 1]]) { ctx.fillStyle = 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'; ctx.beginPath();
         for (let i = 0; i < n; i++) ctx.lineTo(P[i][0] - w * k * (1 - i / n), P[i][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(P[i][0] + w * k * (1 - i / n), P[i][1]); ctx.closePath(); ctx.fill(); } })); }
-  /* r3.633.0：天地一刀 Lv5 劍陣：地上插 7 把屬性色光劍，殘留 5 秒，每 0.5 秒傷害陣內敵人 */
-  G.NDSF = function swordField(c, X) { const VX = G.VX, KFx = G.KF, y = c.y, k = KFx && KFx.K ? KFx.K(y) : G.HERO_H, mul = c.mul || 1, LIFE = 300, P = [], TAU = Math.PI * 2;
-    for (let i = 0; i < 7; i++) P.push({ x: X + (i - 3) * 0.8 * k, y: y + (i % 2 ? 0.22 : -0.12) * k, tilt: (Math.random() - 0.5) * 0.35, h: (0.85 + Math.random() * 0.35) * k, d: i * 2 });
-    const col = () => { const SF = G.SLASHFX, c0 = SF && SF.elCol && SF.elCol(0.3); return c0 || '#ffd9a0'; };
-    VX.custom((o, ctx) => { const a = Math.min(1, o.t / 8) * Math.min(1, (o.life - o.t) / 30), cc = col(); ctx.save();
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.35 * a; ctx.strokeStyle = cc; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, y + 0.05 * k, 3.1 * k, 0.55 * k, 0, 0, TAU); ctx.stroke();   /* 陣圈 */
-      for (const s of P) { const g = Math.min(1, Math.max(0, (o.t - s.d) / 6)); if (g <= 0) continue; const hh = s.h * g, tx = s.x + Math.sin(s.tilt) * hh, ty = s.y - Math.cos(s.tilt) * hh;
-        ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = cc; ctx.lineCap = 'round'; ctx.lineWidth = 0.09 * k; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tx, ty); ctx.stroke();   /* 光劍刃 */
-        ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * a) + ')'; ctx.lineWidth = 0.03 * k; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tx, ty); ctx.stroke();
-        ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(40,30,24,' + (0.9 * a) + ')'; ctx.lineWidth = 0.05 * k; const gx = s.x + Math.sin(s.tilt) * hh * 0.82, gy = s.y - Math.cos(s.tilt) * hh * 0.82; ctx.beginPath(); ctx.moveTo(gx - Math.cos(s.tilt) * 0.12 * k, gy - Math.sin(s.tilt) * 0.12 * k); ctx.lineTo(gx + Math.cos(s.tilt) * 0.12 * k, gy + Math.sin(s.tilt) * 0.12 * k); ctx.stroke();   /* 劍鍔 */
-        ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(tx, ty); ctx.lineWidth = 0.04 * k; ctx.stroke(); }   /* 劍柄 */
-      ctx.restore(); }, LIFE, 'o', { step: (o, tt) => { if (tt % 30 !== 15) return; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.delay > 0) continue; if (Math.abs(e.x - X) < 3.1 * k && Math.abs(e.y - y) < 0.7 * k) { G.damageOni(e, 0.3 * mul, false); VX.impact && VX.impact(e, 'light', 'cut'); } }
-        if (KFx && KFx.embers) { const s = P[Math.floor(Math.random() * P.length)]; KFx.embers(s.x, s.y, 0.1, 2, { up: 1.2 }); } } }); };
+  /* r3.633.1：天地一刀 Lv5 劍陣：用現有素材——陣圈＝核心圖集的符陣（VX.sigil／fx_sigil_onmyo），插地劍＝物件圖 obj_relic_blade；殘留 5 秒，每 0.5 秒傷害陣內敵人 */
+  let SWI = null; const swImg = () => { if (!SWI) { SWI = new Image(); SWI.src = 'a/p/objs/obj_relic_blade.webp?v=' + G.VER; } return SWI.complete && SWI.naturalWidth ? SWI : null; }; swImg();
+  G.NDSF = function swordField(c, X) { const VX = G.VX, KFx = G.KF, y = c.y, k = KFx && KFx.K ? KFx.K(y) : G.HERO_H, mul = c.mul || 1, LIFE = 300, P = [];
+    for (let i = 0; i < 7; i++) P.push({ x: X + (i - 3) * 0.8 * k, y: y + (i % 2 ? 0.22 : -0.12) * k, tilt: (Math.random() - 0.5) * 0.3, h: (0.85 + Math.random() * 0.3) * k, d: i * 2, fl: Math.random() < 0.5 });
+    VX.custom((o, ctx) => { if (VX.draw2) VX.draw2(ctx, 'fx_sigil_onmyo', 0, X, y, 3.2 * Math.min(1, o.t / 10), { add: 1, a: 0.75 * Math.min(1, (o.life - o.t) / 30), sy: 0.42, sy0: y }); }, LIFE, 'g');   /* 陣圈（地面層，不蓋住角色） */
+    VX.custom((o, ctx) => { const im = swImg(), a = Math.min(1, (o.life - o.t) / 30);
+      if (!im) return; ctx.save();
+      for (const s of P.slice().sort((p, q) => p.y - q.y)) { const g = Math.min(1, Math.max(0, (o.t - s.d) / 5)); if (g <= 0) continue; const h = s.h, w = h * im.naturalWidth / im.naturalHeight, drop = (1 - g) * 1.2 * k;   /* 由上落下插地 */
+        ctx.save(); ctx.translate(s.x, s.y - drop); ctx.rotate(s.tilt); if (s.fl) ctx.scale(-1, 1); ctx.globalAlpha = a * g; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(im, -w / 2, -h, w, h);
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * g * (0.22 + 0.12 * Math.sin(o.t * 0.2 + s.d)); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }   /* 刀身微光 */
+      ctx.restore(); }, LIFE, 'o', { step: (o, tt) => { if (tt === 2 + 2 * 6 && KFx && KFx.rocks) for (const s of P) KFx.rocks(s.x, s.y, 2, 0.6);
+        if (tt % 30 !== 15) return; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.delay > 0) continue; if (Math.abs(e.x - X) < 3.1 * k && Math.abs(e.y - y) < 0.7 * k) { G.damageOni(e, 0.3 * mul, false); VX.impact && VX.impact(e, 'light', 'cut'); } } } }); };
   DU.ultimate_tenchi = { run(c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx;
       if (t === 1) { VX.dim(90, 0.9); m.x = c.x + c.f * 1.6 * k; shot(c, c.x + c.f * 1.2 * k, c.y, 1.9, 1.75, 34); sun(c.x + c.f * 1.6 * k, c.y - 4.2 * k, 1.1 * k, 60);   /* r3.181.0：蓄力時鏡頭抬高、天上一輪赤日，天裂從日輪劈下 */ E(() => { KF().charge(c.x + c.f * 0.2 * k, c.y, 0.7, 14, 22); KF().light(c.x, c.y, 1.2, 24, 0.4); }); }
       const X = m.x; if (X === undefined) return;
