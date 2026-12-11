@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/261_soma_wpn.js
- * 版本    : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
+ * 版本    : r3.682.0  (2026-12-11)　普攻手感 v2 第二批：打刀、薙刀改 4 段（打刀第 4 段突刺收刀、薙刀第 3 段迴旋）；節奏對比（第二段較快、4 段武器第三段稍慢帶預備）；近戰收招開頭定住 6～8 格＋刀上金光再出手；打刀收招倍率 1.6→1.4、薙刀 1.9→1.7（補 4 段的總傷害）；野太刀刀光池加入長柄逆袈裟
+ * 舊版    : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
  * 舊版    : r3.418.0  (2026-12-05)　薙刀／長槍／和弓／火槍新動作圖接上（普攻改 3 段、節奏照動作圖、槍口／出箭點照新圖）
  * 舊版    : r3.412.0  (2026-12-04)　新增：蒼真打刀／野太刀新動作圖（30 段標準動作）接上
  * 說明    : ・圖集 w_katana／w_nodachi（v3）：舊招式名稱對到新標準動作（普攻 attack_1～3、招式 dash_attack／sweep／thrust…），見打包腳本對照表。
@@ -17,9 +18,12 @@
   /* 普攻 3 段 */
   const FIN = { katana: 'normal_3', nodachi: 'normal_3', naginata: 'combo_finisher_2', yari: 'combo_finisher_1', yumi: 'combo_finisher_1', teppo: 'combo_finisher_1' };
   for (const w in FIN) if (W.BY && W.BY[w]) W.BY[w].combo = ['normal_1', 'normal_2', FIN[w]];
+  /* r3.682.0：打刀、薙刀改 4 段（打刀：袈裟→逆袈裟→橫一文字→突刺收刀；薙刀：橫薙→返し→迴旋→挑上） */
+  if (W.BY && W.BY.katana) W.BY.katana.combo = ['normal_1', 'normal_2', 'normal_3', 'combo_finish_1'];
+  if (W.BY && W.BY.naginata) W.BY.naginata.combo = ['normal_1', 'normal_2', 'normal_3', 'combo_finisher_2'];
   /* 普攻時間軸（85_normal MV2.N）原本對 4 段：薙刀／長槍拿掉第 3 段（留收尾重擊）；火槍改成 一段、一段、散彈收尾 */
   (function nfix(n) { const N = G.MV2 && G.MV2.N; if (!N || !N.naginata || !N.yari || !N.teppo) { if ((n || 0) < 300) setTimeout(() => nfix((n || 0) + 1), 50); return; }
-    for (const w of ['naginata', 'yari']) { const L = N[w]; if (L.length === 4 && !L._s3) { L.splice(2, 1); L._s3 = 1; } }
+    for (const w of ['yari']) {   /* r3.682.0：薙刀保留第 3 段（迴旋） */ const L = N[w]; if (L.length === 4 && !L._s3) { L.splice(2, 1); L._s3 = 1; } }
     const T = N.teppo; if (T.length === 2 && !T._s3) { T.splice(1, 0, T[0]); T._s3 = 1; } })();
   /* 節奏：播放長度＝動作圖長度、收招不另外鎖 */
   (function rt() { const R = G.RHYTHM; if (!R) return setTimeout(rt, 60);
