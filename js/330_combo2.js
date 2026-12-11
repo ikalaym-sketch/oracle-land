@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.682.0  (2026-12-11)　普攻手感 v2 第二批：打刀、薙刀改 4 段（打刀第 4 段突刺收刀、薙刀第 3 段迴旋）；節奏對比（第二段較快、4 段武器第三段稍慢帶預備）；近戰收招開頭定住 6～8 格＋刀上金光再出手；打刀收招倍率 1.6→1.4、薙刀 1.9→1.7（補 4 段的總傷害）；野太刀刀光池加入長柄逆袈裟
+ * 版本    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
+ * 舊版    : r3.682.0  (2026-12-11)　普攻手感 v2 第二批：打刀、薙刀改 4 段（打刀第 4 段突刺收刀、薙刀第 3 段迴旋）；節奏對比（第二段較快、4 段武器第三段稍慢帶預備）；近戰收招開頭定住 6～8 格＋刀上金光再出手；打刀收招倍率 1.6→1.4、薙刀 1.9→1.7（補 4 段的總傷害）；野太刀刀光池加入長柄逆袈裟
  * 舊版    : r3.681.0  (2026-12-11)　新增：普攻手感 v2 第一批（依 claude/2026-12-11_1800_WEAPON_COMBO_FEEL_PLAN_v1）
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
@@ -56,4 +57,48 @@
   /* 刀光的停頓表同步 */
   (function sy() { const S = G.SLASHFX; if (!S || !S.WPN) return setTimeout(sy, 200); const W = S.WPN;
     if (W.katana) W.katana.stop = [3, 3, 10]; if (W.nodachi) W.nodachi.stop = [6, 7, 12]; if (W.naginata) W.naginata.stop = [4, 4, 9]; if (W.yari) W.yari.stop = [3, 3, 3, 10]; })();
+  /* ---------- r3.683.0 第三批：延遲分支（第二段打完停一下再按）＋收招長按蓄力 ----------
+     分支：第二段自然收招後 0.07～0.45 秒內再按普攻＝分支招（連按會直接接第三段，不會進分支）
+     蓄力：野太刀／長槍／和弓的收招，按住不放＝蓄力（0.33 秒一級，三級）；放開出招；滿級後 0.17 秒內放開＝完美（再 ×1.2）。蓄力中定在起手、野太刀霸體 */
+  const BRT = { katana: { clip: 'iai_basic', n: '居合・瞬', m: 1.6, stop: 10, shake: 5 }, nodachi: { clip: 'back_turn', n: '旋身斬', m: 1.3, stop: 8, shake: 4, circle: 1 },
+    naginata: { clip: 'reverse_whirl', n: '車輪', m: 0.7, stop: 3, shake: 1, loops: 3, circle: 1 }, yari: { clip: 'ground_sweep', n: '払い', m: 1.1, stop: 6, shake: 3, circle: 1, kb: 2.4 },
+    yumi: { clip: 'fan_release', n: '三連矢', m: 0.8, stop: 3, shake: 1, fan: [-0.26, 0, 0.26] }, teppo: { clip: 'close_scatter', n: '散彈', m: 1.25, stop: 8, shake: 5 } };
+  const CHG = { nodachi: 1, yari: 1, yumi: 1 }, CK = [1, 1.35, 1.7, 2.1], LVT = [20, 40, 60];
+  const BR = { until: -1, from: -1, loops: 0, def: null }; let prevA = null, prevIdx = -1;
+  function startBranch(def, again) { const ok = G.heroStartAct(def.clip, 'skill', { mult: def.m }); const a = H.act; if (!ok || !a) return false;
+    a.ev = a.ev.map(e => Object.assign({}, e, def.circle ? { shape: 'circle', reach: (e.reach || 50) * 1.15 } : {}, def.fan ? { angles: def.fan } : {}, def.kb ? { kb: def.kb } : {}));
+    a._cm2 = { stop: def.stop, onHit() { SC.shake = Math.max(SC.shake || 0, def.shake || 0); } }; H.combo = 99; if (!again) { BR.loops = (def.loops || 1) - 1; BR.def = def; if (G.UI && G.UI.pop) try { G.UI.pop(def.n); } catch (x) {} }
+    const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y); if (T && !again) T.part('P1_5', H.x, H.y - k * 0.55, k * 0.9, { life: 220, col: '#fff2c8', mode: 'lighter', a: 0.8, grow: 0.5 }); return true; }
+  const armor0 = () => { const GR = G.GROW; if (!GR || !GR.armor || GR.armor._cm2) return setTimeout(armor0, 200); const f0 = GR.armor; GR.armor = function () { const a = H.act; if (a && a._chg && !a._chg.rel && wid() === 'nodachi') return true; return f0.apply(this, arguments); }; GR.armor._cm2 = 1; }; armor0();
+  function chgFx(a, lv) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y), col = ['#ffd870', '#ff7040', '#ffffff'][lv - 1];
+    if (T) { T.part('P1_5', H.x, H.y - k * 0.5, k * (0.7 + lv * 0.25), { life: 260, col, mode: 'lighter', a: 0.9, grow: 0.5 }); }
+    SC.shake = Math.max(SC.shake || 0, lv + 1); if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }
+  (function hs2() { if (!G.heroStep) return setTimeout(hs2, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN, a = H.act;
+      if (CM.on) {
+        /* 蓄力中 */
+        if (a && a._chg && !a._chg.rel) { const c = a._chg; if (IN.down && IN.down('atk') && c.t < 120) { c.t++; for (let i = 0; i < 3; i++) if (c.t === LVT[i]) { c.lv = i + 1; if (c.lv === 3) c.t3 = c.t; chgFx(a, c.lv); }
+            if (c.t % 6 === 0) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y); if (T) T.pt('fire_ember', H.x, H.y - k * 0.3, k, 2 + c.lv, { sp: 2, rx: 0.8 }); }
+            IN.atk = false; return; }
+          c.rel = 1; c.perfect = c.lv === 3 && c.t - c.t3 <= 10; a.mult = (a.mult || 1) * CK[c.lv] * (c.perfect ? 1.2 : 1);
+          if (wid() === 'yari' && a.c && a.c.mv) { const mv = a.c.mv.slice(); mv[0] *= 1 + 0.5 * c.lv; a.c = Object.assign({}, a.c, { mv }); }
+          if (c.perfect) { G.flash = Math.max(G.flash || 0, 6); G.hitstop = Math.max(G.hitstop || 0, 4); } }
+        /* 分支 */
+        if (IN.atk && !a && BR.def === null && G.t <= BR.until && G.t - BR.from >= 4) { const def = BRT[wid()]; if (def) { IN.atk = false; BR.until = -1; startBranch(def); return; } }
+      }
+      const r = s0.apply(this, arguments), b = H.act;
+      if (CM.on) {
+        if (prevA && b !== prevA) { if (!b && prevA.kind === 'atk' && prevIdx === 1 && !prevA._chg) { BR.from = G.t; BR.until = G.t + 27; }
+          if (prevA._cm2 && BR.def) { if (BR.loops > 0 && !b) { BR.loops--; startBranch(BR.def, 1); } else if (!b || b !== prevA) { if (BR.loops <= 0) BR.def = null; } } }
+        if (b && b.kind === 'atk' && b !== prevA && isFin() && CHG[wid()] && !b._chg) { b._chg = { t: 0, lv: 0, rel: 0, hold: 0 }; if (!(G.IN.down && G.IN.down('atk'))) b._chg.rel = 1; else b._pre = 0; }
+        prevA = H.act; prevIdx = H.act && H.act.kind === 'atk' ? (H.combo || 0) : -1; }
+      return r; }; })();
+  /* 蓄力收招命中：野太刀 2 級以上＝霸王斬地裂、3 級＝再大一圈＋震飛；長槍穿透停頓 */
+  (function hk2() { if (!G.damageOni) return setTimeout(hk2, 90); const d0 = G.damageOni; G.damageOni = function (e) { const a = H.act, r = d0.apply(this, arguments);
+      try { const c = a && a._chg; if (c && c.rel && c.lv >= 1 && e && !c.fx) { c.fx = 1; const w = wid(), k = G.HERO_H * SC.depth(H.y), x = H.x + H.face * k * 0.9, GR = G.GRFX;
+          if (w === 'nodachi' && c.lv >= 2 && GR) { GR.crack(x, H.y, k, c.lv >= 3 ? 1.8 : 1.3, 150); GR.boom(x, H.y, k, c.lv >= 3 ? 1.5 : 1.0, 0); SC.shake = Math.max(SC.shake || 0, c.lv >= 3 ? 10 : 7); G.hitstop = Math.max(G.hitstop || 0, c.lv >= 3 ? 14 : 12);
+            if (c.lv >= 3) for (const o of G.E) if (o.st !== 'dead' && Math.hypot(o.x - x, (o.y - H.y) * 1.8) < k * 1.8) { o.kb = H.face * 6; o.air = Math.max(o.air || 0, 22); o.stun = Math.max(o.stun || 0, 22); } }
+          else if (w === 'yari') { G.hitstop = Math.max(G.hitstop || 0, 10 + c.lv); }
+          else if (w === 'yumi') { G.hitstop = Math.max(G.hitstop || 0, 4 + c.lv); } } } catch (x) {}
+      return r; }; })();
+  CM.BRT = BRT; CM.BR = BR;
 })();
