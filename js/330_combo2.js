@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
+ * 版本    : r3.689.0  (2026-12-12)　測試頁新增「普攻手感調整」：分支時間窗（0.30／0.45／0.60 秒）、蓄力每級（0.25／0.33／0.45 秒）、鐵砲裝填金色區間（15／22／35％），點一下切換、當場生效、存在本機
+ * 舊版    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
  * 舊版    : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
  * 舊版    : r3.686.0  (2026-12-12)　普攻手感 v2 平衡與修正：模擬六把武器 20 秒傷害後回調——打刀收招 1.4→1.6、納刀可直接按普攻接下一輪、居合・瞬 1.6→1.25；薙刀收招 1.7→1.9、車輪 0.7→0.9／圈；長槍払い 1.1→1.3；蓄力倍率依武器（野太刀 2.2、長槍 1.8、和弓 2.0，滿級）；修正：蓄力倍率對時間軸命中沒有作用、分支被打斷後永遠出不來、分支與裝填的計時改跟主角更新走；鐵砲裝填只算第一次按、區間外不再卡彈
  * 舊版    : r3.685.0  (2026-12-11)　普攻手感 v2 第五批：打刀第 4 段打完自動納刀（入鞘時對身邊敵人補一擊＋停頓）；薙刀收招挑上會挑飛；長槍第一段一按兩刺（第二刺 ×0.5）
  * 舊版    : r3.684.0  (2026-12-11)　普攻手感 v2 第四批：鐵砲收招「據え撃ち」（架槍定住 10 格、槍口拉出瞄準線再重炮）＋主動裝填（收招後頭上裝填條，金色區間按普攻＝快速裝填下一發 ×1.2，區間外按＝卡彈 0.3 秒）；修正：連段中的收招預備與接段點判斷（出招當下改用招名判斷收招）
- * 舊版    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -94,7 +94,7 @@
       }
       const r = s0.apply(this, arguments), b = H.act;
       if (CM.on) {
-        if (prevA && b !== prevA) { if (!b && prevA.kind === 'atk' && prevIdx === 1 && !prevA._chg) { BR.from = TKc(); BR.until = TKc() + 27; }
+        if (prevA && b !== prevA) { if (!b && prevA.kind === 'atk' && prevIdx === 1 && !prevA._chg) { BR.from = TKc(); BR.until = TKc() + CM.TUNE.brW; }
           if (prevA._cm2 && BR.def) { if (BR.loops > 0 && !b) { BR.loops--; startBranch(BR.def, 1); } else if (!b || b !== prevA) { if (BR.loops <= 0) BR.def = null; } } }
         if (b && b.kind === 'atk' && b !== prevA && isFin() && CHG[wid()] && !b._chg) { b._chg = { t: 0, lv: 0, rel: 0, hold: 0 }; if (!(G.IN.down && G.IN.down('atk'))) b._chg.rel = 1; else b._pre = 0; }
         prevA = H.act; prevIdx = H.act && H.act.kind === 'atk' ? (H.combo || 0) : -1; }
@@ -163,4 +163,14 @@
       try { const N = G.NUMS; if (CM.on && e && a && (a.kind === 'atk' || a._cm2) && N && N.length === n0 + 1) { const L = N[n0]; if (typeof L.v === 'number' && !L.crit && !L.hurt && !(e.hp <= 0)) { L._e = e;
             const P = N.find(q => q !== L && q._e === e && typeof q.v === 'number' && !q.crit && q.t < 18); if (P) { P.v += L.v; P.t = Math.min(P.t, 4); P.pop = G.t; N.pop(); } } } } catch (x) {}
       return r; }; })();
+  /* ---------- r3.689.0 測試頁「普攻手感調整」：手機上直接切換、當場生效（存在本機） ----------
+     分支時間窗 0.30／0.45／0.60 秒；蓄力每級 0.25／0.33／0.45 秒；裝填金色區間 15％／22％／35％ */
+  const TO = { brW: [18, 27, 36], lv: [15, 20, 27], zw: [0.15, 0.22, 0.35] }, TN = { brW: '分支時間窗', lv: '蓄力每級', zw: '裝填金色區間' };
+  CM.TUNE = { brW: 27, lv: 20, zw: 0.22 }; try { Object.assign(CM.TUNE, JSON.parse(localStorage.getItem('ol_cm2tune') || '{}')); } catch (x) {}
+  function applyTune() { const T = CM.TUNE; LVT[0] = T.lv; LVT[1] = T.lv * 2; LVT[2] = T.lv * 3; RL.z0 = 0.61 - T.zw / 2; RL.z1 = 0.61 + T.zw / 2; try { localStorage.setItem('ol_cm2tune', JSON.stringify(T)); } catch (x) {} }
+  applyTune();
+  const fmt = (k, v) => k === 'zw' ? Math.round(v * 100) + '%' : (v / 60).toFixed(2) + ' 秒';
+  (function hkT2() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT2, 400); if (I.page._cm2) return; const p0 = I.page; I.page = function (k, u) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+      try { u.head('普攻手感調整'); u.grid(Object.keys(TO).map(key => [TN[key] + '：' + fmt(key, CM.TUNE[key]) + '（點一下換）', () => { const L = TO[key], i = L.indexOf(CM.TUNE[key]); CM.TUNE[key] = L[(i + 1) % L.length]; applyTune(); G.UI.toast(TN[key] + ' → ' + fmt(key, CM.TUNE[key])); }])); } catch (x) {}
+      return r; }; I.page._cm2 = 1; })();
 })();
