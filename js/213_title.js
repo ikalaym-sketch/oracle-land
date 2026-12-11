@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.676.0  (2026-12-11)　首頁：拿掉「再點一次」與確認框提示字；選中的按鈕改成微微呼吸縮放（約 ±2.5%）表示可點
+ * 版本    : r3.678.0  (2026-12-11)　首頁開場：副標改成跟著筆走——筆頭越過某字約一個字寬，那個字才從墨裡浮出（墨灰微糊略大→米白清楚，浮出瞬間一點金光）；筆速放慢；開場時畫面壓暗、鏡頭慢慢推近；最後一字浮完後停 1 秒才淡黑進遊戲（點擊仍可跳過）
+ * 舊版    : r3.676.0  (2026-12-11)　首頁：拿掉「再點一次」與確認框提示字；選中的按鈕改成微微呼吸縮放（約 ±2.5%）表示可點
  * 舊版    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
  * 舊版    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
- * 舊版    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
@@ -84,7 +84,7 @@
   let GLOW = null; function glow() { if (GLOW) return GLOW; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,236,180,1)'); gr.addColorStop(0.35, 'rgba(255,214,140,.55)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return (GLOW = c); }
   function mist(L) { if (!A) return; const W = G.LW, Hh = G.LH, t = now(); for (const m of MIST[L]) { const w = W * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W + w) - w / 2, y = Hh * m.y + Math.sin(t * 0.3 + m.x * 9) * 4; spr(m.k, x, y, w, { col: '#f4f1ea', a: m.a, h: w * 0.32, fx: m.fx }); } }
   /* 背景：慢慢放大縮小（8 秒一輪、約 2%），裁切照畫面比例 */
-  TT.bg = function () { const im = G.IMG.title_bg || G.IMG.W_R01_04; if (!im) return; const t = now(), z = 1 + 0.012 + Math.sin(t * Math.PI / 4) * 0.012, s = Math.max(G.LW / im.width, G.LH / im.height) * z, w = im.width * s, h = im.height * s;
+  TT.bg = function () { const im = G.IMG.title_bg || G.IMG.W_R01_04; if (!im) return; const t = now(), push = TT.goT ? ease((t - TT.goT) / 3) * 0.045 : 0, z = 1 + 0.012 + Math.sin(t * Math.PI / 4) * 0.012 + push,   /* r3.678.0：開場時鏡頭慢慢推近 */ s = Math.max(G.LW / im.width, G.LH / im.height) * z, w = im.width * s, h = im.height * s;
     TT._bg = { s, w, h, ox: (G.LW - w) / 2, oy: (G.LH - h) / 2 }; ctx.drawImage(im, TT._bg.ox, TT._bg.oy, w, h); G.veil && G.veil(0.24); mist(0); mist(1); try { rays(); } catch (x) {} };
   TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(), dt = Math.min(0.05, Math.max(0, t - (HP.lt || t))); HP.lt = t; try { hpStep(dt); } catch (x) {}
     try { drawActors(); } catch (x) {} mist(2); const g = glow(), PT = hload('parts'), S = G.AMBX && G.AMBX.sprites ? G.AMBX.sprites() : null;
@@ -118,6 +118,7 @@
   TT.head = function () { const W = G.LW, Hh = G.LH, t = now(), TI = htint('title', '#f3e9d2'), TK = htint('title', '#0a0706'), I = TT.goT ? intro() : null, mv = I ? ease(I.e / 0.45) : 0;
     const tw0 = Math.min(Hh * 0.24 * 3.14, W * 0.5), s20 = Hh * 0.105, bx = TT.btnX || W * 0.74, cxg = TT.cxK ? W * TT.cxK : Math.min(W * 0.5 - s20 * 0.45, bx - 24 - tw0 / 2 - s20 * 0.9);
     const sc = 1 - 0.15 * mv, tw = tw0 * sc, th = tw * 0.318, cx = Math.max(tw / 2 + W * 0.06, cxg), ty = Hh * (TT.tyK || 0.31) - Hh * 0.07 * mv, x0 = cx - tw / 2, y0 = ty - th / 2, s2 = s20 * sc;
+    if (I) { const dk = ease(I.e / 0.8) * 0.3; if (dk > 0) { ctx.save(); ctx.globalAlpha = dk; ctx.fillStyle = '#0a0706'; ctx.fillRect(0, 0, W, Hh); ctx.restore(); } }   /* r3.678.0：開場時畫面壓暗（標題、墨帶在上面不受影響） */
     if (TI) { ctx.save(); ctx.globalAlpha = 0.8; ctx.filter = 'blur(4px)'; ctx.drawImage(TK, x0 + 3, y0 + 5, tw, th); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.drawImage(TI, x0, y0, tw, th); ctx.restore();
       const ph = (t % 6) / 1.1; if (ph < 1 && !I) { const GD = htint('title', '#ffd98a'), gx = x0 - 60 + (tw + 120) * ph; ctx.save(); ctx.beginPath(); ctx.moveTo(gx - 26, y0 - 10); ctx.lineTo(gx + 10, y0 - 10); ctx.lineTo(gx - 10, y0 + th + 10); ctx.lineTo(gx - 46, y0 + th + 10); ctx.clip(); ctx.globalAlpha = 0.7; ctx.drawImage(GD, x0, y0, tw, th); ctx.restore(); }
       const SE = htint('seal', '#b4261c'); if (SE) { ctx.save(); ctx.translate(x0 + tw * 0.99 + s2 * 0.42, y0 + th * 0.58); ctx.rotate(0.03); ctx.globalAlpha = 0.95; ctx.drawImage(SE, -s2 / 2, -s2 / 2, s2, s2 * SE.height / SE.width); ctx.restore(); } }
@@ -130,16 +131,16 @@
     if (f.end || f.ending || f.gameClear) return TAG[6]; let c = 1; try { c = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; } catch (x) {} if (c > 12) return TAG[6]; let r = TAG[1]; for (const T of TAG) if (T[0] >= 1 && T[0] < 99 && c >= T[0]) r = T; return r; };
   /* ---------- r3.674.0 進入遊戲開場：按鈕淡出→標題上移縮小→墨帶由左往右刷開（起筆積墨、先快後慢、乾筆飛白、收筆提尖、墨暈開）→副標逐字浮現→淡黑進場；點一下跳到淡黑 ----------
      完整版（同一組副標第一次）約 2.6 秒；之後短版約 1.5 秒 */
-  const PH = { full: { st: 0.35, sd: 0.75, l1: 0.95, l2: 1.35, ld: 0.5, fo: 2.3, end: 2.6 }, short: { st: 0.25, sd: 0.35, l1: 0.45, l2: 0.6, ld: 0.25, fo: 1.2, end: 1.45 } };
+  const PH = { full: { st: 0.3, sd: 1.7, cd: 0.45 }, short: { st: 0.2, sd: 1.0, cd: 0.3 } };   /* r3.678.0：st 起筆、sd 刷完、cd 每個字浮出時間；淡黑＝最後一字浮完＋1 秒（I.fo 動態） */
   function intro() { const I = TT.I; I.e = now() - TT.goT; return I; }
   TT.go = function (fn) { if (TT.goT) return; const T = TT.tag(), key = T[1]; let full = 1; try { full = localStorage.getItem('ol_tag_seen') !== key ? 1 : 0; localStorage.setItem('ol_tag_seen', key); } catch (x) {}
-    TT.goT = now(); TT.goFn = fn; TT.I = { T, P: full ? PH.full : PH.short, full, spl: null, e: 0 }; };
-  TT.skip = function () { const I = TT.I; if (!TT.goT || !I) return; const e = now() - TT.goT; if (e < I.P.fo) TT.goT = now() - I.P.fo; };
+    TT.goT = now(); TT.goFn = fn; TT.I = { T, P: full ? PH.full : PH.short, full, spl: null, e: 0, cs: {}, fo: 1e9 }; };
+  TT.skip = function () { const I = TT.I; if (!TT.goT || !I) return; const e = now() - TT.goT; if (e < I.fo) I.fo = e; };
   TT.btnA = () => TT.goT ? 0 : 1;   /* r3.675.0：第二次點擊後按鈕立刻消失（不淡出） */
   let BRS = null;
   function inkIntro(I) { const W = G.LW, Hh = G.LH, P = I.P, e = I.e, bw = Math.min(W * 0.62, Hh * 1.9), bh = Hh * 0.17, bx = W * 0.54 - bw / 2, by = Hh * 0.6 - bh / 2;
     if (!A) return; const u = (e - P.st) / P.sd; if (u <= 0) return;
-    const p = u >= 1 ? 1 : 1 - Math.pow(1 - u, 2.2), head = bx + bw * p;   /* 先快後慢 */
+    const p = u >= 1 ? 1 : 1 - Math.pow(1 - u, 1.35), head = bx + bw * p;   /* 略先快後慢（太快字會一次全出） */
     /* 起筆：積墨一團＋甩出墨點 */
     const k0 = Math.min(1, u * 4); spr('burst_a', bx + bh * 0.3, by + bh * 0.52, bh * 0.85 * (0.7 + 0.3 * k0), { col: '#0a0706', a: 0.45 * k0 });
     if (!I.spl) { I.spl = []; for (let i = 0; i < 9; i++) I.spl.push({ x: bx + bh * 0.2 + Math.random() * bh * 0.8, y: by + bh * (0.1 + Math.random() * 0.8), dx: -Math.random() * bh * 0.9, dy: (Math.random() - 0.5) * bh * 1.2, s: 3 + Math.random() * 7, k: 'p0' + (i % 4) }); }
@@ -156,12 +157,18 @@
     /* 筆尖：前緣沿路滴下的細墨點；收筆前段變乾 */
     if (u < 1 && Math.random() < 0.6) { I.drop = I.drop || []; if (I.drop.length < 26) I.drop.push({ x: head - fe * 0.4 + Math.random() * fe * 0.3, y: by + bh * (0.15 + Math.random() * 0.7), s: 1.5 + Math.random() * 3.5 * (1 - p), k: 'p0' + ((Math.random() * 4) | 0) }); }
     for (const d of I.drop || []) spr(d.k, d.x, d.y, d.s, { col: '#0a0706', a: 0.7 });
-    /* 副標：逐字由左到右浮現，墨灰→米白，從微糊變清楚 */
-    const fs = Math.max(14, Hh * 0.046); ctx.font = `700 ${fs * G.FS()}px ${G.FONT_S}`;
-    [[I.T[1], P.l1, bx + bw * 0.2, by + bh * 0.34], [I.T[2], P.l2, bx + bw * 0.32, by + bh * 0.72]].forEach(([tx, t0, lx, ly]) => { const q = (e - t0) / P.ld; if (q <= 0) return; const tw = ctx.measureText(tx).width, rv = Math.min(1, q);
-      ctx.save(); ctx.beginPath(); ctx.rect(lx - 4, ly - fs * 1.2, (tw + 8) * rv + fs, fs * 2.4); ctx.clip(); const cl = Math.min(1, q * 1.2);
-      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 5; if (cl < 1) ctx.filter = 'blur(' + ((1 - cl) * 2).toFixed(2) + 'px)';
-      const r = Math.round(90 + (241 - 90) * cl), gg = Math.round(80 + (228 - 80) * cl), bb = Math.round(70 + (200 - 70) * cl); G.txt(tx, lx, ly, fs, `rgb(${r},${gg},${bb})`, 'left', G.FONT_S, 700); ctx.restore(); }); }
+    /* r3.678.0 副標：跟著筆走——筆頭越過某個字約一個字寬時，那個字才從墨裡浮出（墨灰微糊、略大 → 米白清楚，浮出瞬間一點金光）；
+       最後一個字浮完後停 1 秒才淡黑進遊戲 */
+    const fs = Math.max(15, Hh * 0.05), fpx = fs * G.FS(); ctx.font = `700 ${fpx}px ${G.FONT_S}`; let all = 1, last = 0, n = 0;
+    [[I.T[1], bx + bw * 0.16, by + bh * 0.34], [I.T[2], bx + bw * 0.28, by + bh * 0.72]].forEach(([tx, lx, ly], li) => { let xx = lx;
+      for (const ch of tx) { const cw = ctx.measureText(ch).width, key = li + ':' + n++; if (I.cs[key] === undefined && head >= xx + cw + fpx) I.cs[key] = e; const t0 = I.cs[key];
+        if (t0 === undefined) { all = 0; xx += cw; continue; } const q = Math.min(1, (e - t0) / P.cd), qe = ease(q); last = Math.max(last, t0 + P.cd);
+        if (ch.trim() && qe > 0) { ctx.save(); ctx.globalAlpha = qe; const sc = 1.14 - 0.14 * qe, cx = xx + cw / 2; ctx.translate(cx, ly); ctx.scale(sc, sc); if (qe < 1) ctx.filter = 'blur(' + ((1 - qe) * 2.4).toFixed(2) + 'px)';
+          ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 6; const r = Math.round(70 + 171 * qe), g2 = Math.round(60 + 168 * qe), b2 = Math.round(52 + 148 * qe); G.txt(ch, 0, 0, fs, `rgb(${r},${g2},${b2})`, 'center', G.FONT_S, 700);
+          if (q < 1) { ctx.filter = 'none'; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.sin(q * Math.PI) * 0.55; ctx.shadowBlur = 0; G.txt(ch, 0, 0, fs, '#ffd98a', 'center', G.FONT_S, 700); }
+          ctx.restore(); }
+        xx += cw; } });
+    if (all && I.fo > 1e8) I.fo = last + 1.0; }
   /* 四周水墨暗角：左側、下緣用墨團和刷痕收邊 */
   function vignette() { const W = G.LW, Hh = G.LH, g = ctx.createRadialGradient(W * 0.55, Hh * 0.45, Hh * 0.35, W * 0.55, Hh * 0.45, Math.max(W, Hh) * 0.72); g.addColorStop(0, 'rgba(8,6,6,0)'); g.addColorStop(1, 'rgba(8,6,6,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
     if (!A) return; spr('burst_a', -Hh * 0.05, Hh * 1.02, Hh * 0.75, { col: '#0a0706', a: 0.55 }); spr('burst_c', -Hh * 0.12, Hh * 0.08, Hh * 0.55, { col: '#0a0706', a: 0.3, rot: 0.6 }); spr('brush_a', W * 0.32, Hh * 1.0, W * 0.75, { col: '#0a0706', a: 0.4, h: Hh * 0.12 }); spr('brush_b', W * 0.02, Hh * 0.55, Hh * 0.9, { col: '#0a0706', a: 0.35, rot: 1.45, h: Hh * 0.1 }); }
@@ -189,6 +196,7 @@
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
   TT.hit = (b) => { TT.press = { n: b.n, t: now(), b }; };
   /* ---------- 進遊戲：r3.337.0 拿掉斬切轉場，改成 0.3 秒淡出 ---------- */
-  function drawGo() { const I = TT.I, P = I ? I.P : { fo: 0, end: 0.3 }, e = now() - TT.goT; if (e >= P.end) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; TT.I = null; if (f) f(); return; }
-    const q = Math.max(0, (e - P.fo) / (P.end - P.fo)); if (q <= 0) return; ctx.save(); ctx.globalAlpha = q * q; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); }
+  function drawGo() { const I = TT.I, e = now() - TT.goT, fo = I ? I.fo : 0, end = fo + 0.3; if (e >= end) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; TT.I = null; if (f) f(); return; }
+    if (I && e > 8) I.fo = Math.min(I.fo, e);   /* 保險：素材沒載好時 8 秒內一定進遊戲 */
+    const q = Math.max(0, (e - fo) / 0.3); if (q <= 0) return; ctx.save(); ctx.globalAlpha = q * q; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); }
 })();
