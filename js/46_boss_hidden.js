@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 46_boss_hidden.js
- * Version : r3.621  (2026-12-10)　無間機制特效：封柱升起/碎裂、勾玉碎裂、斬結；形代返祓去巨圖
+ * Version : r3.672.0  (2026-12-11)　三神器守護大招補魄力：神鏡光束（長光柱＋光刃、反射光同樣放大、閃金白）、百鬼咒（中央黑紫漩渦逐漸變大、魂火往上飄，時間到暗場＋大地裂＋爆開＋震飛）、千引封關（石柱破土竄出＋地裂、柱旁會被頂飛，時間到崩落＝暗場＋大地裂）
+ * 舊版    : r3.621  (2026-12-10)　無間機制特效：封柱升起/碎裂、勾玉碎裂、斬結；形代返祓去巨圖
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -174,4 +175,37 @@
     for (const [s, img] of [[-1, 'komakin_mirror_a'], [1, 'komakin_mirror_b']]) { const p = SC.snap(e.x + s * HH() * 3.2, e.y - 30, 'walk', 140) || [e.x + s * 120, e.y];
       v.objs.push({ k: 'mirror', x: p[0], y: p[1], hp: 3, img, s: HH() * 1.3 / 256, keep: 1, onBreak: () => { if (v.objs.filter(o => o.k === 'mirror' && !o.br).length === 0) { e.open = S(3); play(e, 'stagger'); G.UI.banner('神鏡全碎', '鏡守露出破綻'); } } }); } };
   B.HIDDEN = { HID, FORM, TRI };
+  /* r3.672.0：三神器守護 ✗ 三招補魄力（只用現有 ep_ 零件；依 2026-12-11_0900 計畫第二批）
+   *   神鏡光束：TH1 長光柱＋SL6 光刃沿線拉開、反射那道也一樣；閃金白。
+   *   百鬼咒：5 秒內圈裡不斷冒 DV1 黑紫魂火往上飄；時間到暗場＋大地裂＋EX3 爆開。
+   *   千引封關：封柱 EA3 破土竄出＋地裂，柱旁的人被頂飛；時間到封關崩落＝暗場＋大地裂。 */
+  const GXo = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), kk = y => HH() * SC.depth(y);
+  const PG = { komakin: ['#ffd870', '#fffbe8', '#3a2808'], kinhannya: ['#a070e0', '#f0e0ff', '#1a0c28'], akaorochi: ['#ff5a2a', '#ffe0b0', '#2e0c06'], chigaeshi: ['#b89a70', '#f4ead4', '#221a10'] };
+  const palOf = e => PG[(e.enc.id || '').replace(/^[th]_/, '')] || PG.komakin;
+  function beamFx(e, L, P) { const X = GXo(), t = T5x(); if (!X || !t) return; const [x0, y0, x1, y1] = L, k = kk(y0);
+    X.line(x0, y0 - k * 0.5, x1, y1 - k * 0.5, { n: 'TH1', P, life: 420, a: 0.95 }); t.later(2, () => X.line(x0, y0 - k * 0.5, x1, y1 - k * 0.5, { n: 'SL6', P, life: 360, a: 0.7 }));
+    t.part('P1_5', x0, y0 - k * 0.5, k * 1.2, { life: 300, col: P[0], mode: 'lighter', a: 0.8, grow: 0.4, fi: 0.02 }); t.part('EX2', x1, y1 - k * 0.4, k * 1.4, { life: 360, col: P[0], mode: 'lighter', a: 0.8, grow: 0.3 }); X.flash(0.22, '255,240,190'); }
+  const st2 = MV.mini.step; MV.mini.step = function (e, m) { const s = m.s, k = m.t - m.t0;
+    if (s && s.c === 'beam' && k === m.at) { const P = palOf(e); if (m.L) beamFx(e, m.L, P); if (m.ref) beamFx(e, m.ref, P); SC.shake = Math.max(SC.shake || 0, 5); }
+    return st2(e, m); };
+  function jadeFx(e, m) { const t = T5x(), X = GXo(), P = palOf(e), R = HH() * 4, k0 = kk(e.y), late = m.t > S(4);
+    if (t && m.t % 30 === 1 && m.t < S(5)) t.part('DV1', e.x, e.y - k0 * 0.2, k0 * (2.4 + m.t / S(5) * 1.6), { sy: 0.5, life: 700, col: late ? '#d040b0' : '#7a30c0', mode: 'lighter', a: 0.7, ink: 0.45, spin: 0.05, grow: 0.15, fi: 0.2 });
+    if (t && m.t % 8 === 0 && m.t < S(5)) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R, x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r / 1.6, k = kk(y);
+      t.part(Math.random() < 0.5 ? 'DV7' : 'DV3', x, y - k * 0.4, k * (0.8 + Math.random() * 0.6), { life: 800, col: late ? '#f060d0' : '#a050e0', mode: 'lighter', a: 0.85, ink: 0.5, rise: k * 1.4, grow: 0.25, fi: 0.15, rot: -Math.PI / 2 }); }
+    if (X && m.t === S(4.2)) X.darken(0.4, S(1.2));
+    if (m.t === S(5) && !(m.js || []).every(o => o.br)) { if (X) { X.cracks(e.x, e.y, 3.6, { P }); X.flash(0.3, '230,160,255'); } if (t) { t.part('EX3', e.x, e.y - k0 * 0.6, k0 * 4.6, { life: 560, col: '#d070f0', mode: 'lighter', a: 0.95, ink: 0.5, grow: 0.35 }); t.part('DV4', e.x, e.y - k0 * 0.4, k0 * 3.8, { life: 600, col: '#8030c0', mode: 'lighter', a: 0.8, ink: 0.4, spin: 0.04, grow: 0.3 }); } SC.shake = Math.max(SC.shake || 0, 12); }
+  }
+  const jd = SP.jade, jStep = jd.step; jd.step = function (e, m) { jadeFx(e, m); return jStep.call(this, e, m); };
+  function pillarRise(e, m) { const t = T5x(), X = GXo(), P = palOf(e);
+    (m.ps || []).forEach((o, i) => { const k = kk(o.y); if (t) t.later(i * 4, () => { t.part('EA4', o.x, o.y - k * 0.55, k * 2.2, { life: 900, col: '#8a6a44', a: 1, ink: 0.65, rise: k * 0.5, grow: 0.08, fi: 0.06 }); t.part('EA8', o.x, o.y - k * 0.3, k * 1.8, { life: 600, col: P[1], a: 0.9, ink: 0.35, grow: 0.3 }); });
+      if (X) X.cracks(o.x, o.y, 2.0, { P }); if (Math.hypot(H.x - o.x, (H.y - o.y) * 1.6) < HH() * 1.0) { hit(e, 0.6); if (B.launchHero) B.launchHero(1.3); } });
+    SC.shake = Math.max(SC.shake || 0, 9); }
+  function pillarFx(e, m) { const X = GXo(), P = palOf(e); if (X && m.t === S(5.2)) X.darken(0.4, S(1.2));
+    if (m.t === S(6) && (m.ps || []).filter(o => o.br).length < 2) { if (X) { X.cracks(e.x, e.y, 3.8, { P }); X.flash(0.25); } const t = T5x(); if (t) { const k = kk(e.y); t.part('EA7', e.x, e.y - k * 0.4, k * 4.6, { life: 700, col: '#8a6a44', a: 1, ink: 0.6, grow: 0.25 }); t.part('EA8', e.x, e.y - k * 0.6, k * 3.4, { life: 600, col: P[1], a: 0.9, ink: 0.3, grow: 0.35 }); } SC.shake = Math.max(SC.shake || 0, 14); }
+  }
+  const pl = SP.pillars, pGo = pl.go, pStep = pl.step; pl.go = function (e, m) { pGo.call(this, e, m); pillarRise(e, m); };
+  pl.step = function (e, m) { pillarFx(e, m); return pStep.call(this, e, m); };
+  B.HIDDEN_FX = { beamFx, jadeFx, pillarRise, pillarFx, palOf };
+  /* 擊退表補特殊招（45 的 kbOf 看不到 m.sp） */
+  if (B.KBRULE) { const k0 = B.KBRULE.kbOf, KSP = { jade: [2, 1.5], pillars: [2, 1.3], knots: [2, 0], wisps: [1.2, 0] }; B.KBRULE.kbOf = (e, m) => (e.mv && e.mv.sp && KSP[e.mv.sp]) || k0(e, m); }
 })();
