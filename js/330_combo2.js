@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.685.0  (2026-12-11)　普攻手感 v2 第五批：打刀第 4 段打完自動納刀（入鞘時對身邊敵人補一擊＋停頓）；薙刀收招挑上會挑飛；長槍第一段一按兩刺（第二刺 ×0.5）
+ * 版本    : r3.686.0  (2026-12-12)　普攻手感 v2 平衡與修正：模擬六把武器 20 秒傷害後回調——打刀收招 1.4→1.6、納刀可直接按普攻接下一輪、居合・瞬 1.6→1.25；薙刀收招 1.7→1.9、車輪 0.7→0.9／圈；長槍払い 1.1→1.3；蓄力倍率依武器（野太刀 2.2、長槍 1.8、和弓 2.0，滿級）；修正：蓄力倍率對時間軸命中沒有作用、分支被打斷後永遠出不來、分支與裝填的計時改跟主角更新走；鐵砲裝填只算第一次按、區間外不再卡彈
+ * 舊版    : r3.685.0  (2026-12-11)　普攻手感 v2 第五批：打刀第 4 段打完自動納刀（入鞘時對身邊敵人補一擊＋停頓）；薙刀收招挑上會挑飛；長槍第一段一按兩刺（第二刺 ×0.5）
  * 舊版    : r3.684.0  (2026-12-11)　普攻手感 v2 第四批：鐵砲收招「據え撃ち」（架槍定住 10 格、槍口拉出瞄準線再重炮）＋主動裝填（收招後頭上裝填條，金色區間按普攻＝快速裝填下一發 ×1.2，區間外按＝卡彈 0.3 秒）；修正：連段中的收招預備與接段點判斷（出招當下改用招名判斷收招）
  * 舊版    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
  * 舊版    : r3.682.0  (2026-12-11)　普攻手感 v2 第二批：打刀、薙刀改 4 段（打刀第 4 段突刺收刀、薙刀第 3 段迴旋）；節奏對比（第二段較快、4 段武器第三段稍慢帶預備）；近戰收招開頭定住 6～8 格＋刀上金光再出手；打刀收招倍率 1.6→1.4、薙刀 1.9→1.7（補 4 段的總傷害）；野太刀刀光池加入長柄逆袈裟
@@ -46,7 +47,7 @@
   CM.onHit = null;   /* 改由 damageOni 統一處理 */
   /* ---------- r3.682.0 第二批：節奏對比（第二段較快、4 段武器第三段帶預備）＋收招前的預備停頓＋刀光池 ----------
      節奏表：[第一段, 中段, 收招, 收招後鎖, 收招倍率, 4 段武器第三段]（秒） */
-  const RT = { katana: [0.38, 0.32, 0.80, 0, 1.4, 0.44], nodachi: [0.62, 0.55, 1.35, 0, 2.2], naginata: [0.52, 0.45, 1.20, 0, 1.7, 0.62], yari: [0.42, 0.36, 1.05, 0, 1.8], yumi: [0.48, 0.42, 1.10, 0, 1.8], teppo: [0.55, 0.48, 1.40, 0, 2.3] };
+  const RT = { katana: [0.38, 0.32, 0.80, 0, 1.6, 0.44], nodachi: [0.62, 0.55, 1.35, 0, 2.2], naginata: [0.52, 0.45, 1.20, 0, 1.9, 0.62], yari: [0.42, 0.36, 1.05, 0, 1.8], yumi: [0.48, 0.42, 1.10, 0, 1.8], teppo: [0.55, 0.48, 1.40, 0, 2.3] };
   (function rt(n) { const R = G.RHYTHM; if (!R || (n || 0) < 3) return setTimeout(() => rt((n || 0) + 1), 400); for (const w in RT) if (R.T[w]) { R.T[w].length = 0; RT[w].forEach((v, i) => { R.T[w][i] = v; }); } })();
   /* 收招預備：近戰收招開頭定住 6 格＋刀上一點金光（讓「噠、噠、蓄——咚」成立）；射擊類由第四批處理 */
   const PRE = { katana: 6, nodachi: 8, naginata: 6, yari: 6 };
@@ -63,10 +64,10 @@
   /* ---------- r3.683.0 第三批：延遲分支（第二段打完停一下再按）＋收招長按蓄力 ----------
      分支：第二段自然收招後 0.07～0.45 秒內再按普攻＝分支招（連按會直接接第三段，不會進分支）
      蓄力：野太刀／長槍／和弓的收招，按住不放＝蓄力（0.33 秒一級，三級）；放開出招；滿級後 0.17 秒內放開＝完美（再 ×1.2）。蓄力中定在起手、野太刀霸體 */
-  const BRT = { katana: { clip: 'iai_basic', n: '居合・瞬', m: 1.6, stop: 10, shake: 5 }, nodachi: { clip: 'back_turn', n: '旋身斬', m: 1.3, stop: 8, shake: 4, circle: 1 },
-    naginata: { clip: 'reverse_whirl', n: '車輪', m: 0.7, stop: 3, shake: 1, loops: 3, circle: 1 }, yari: { clip: 'ground_sweep', n: '払い', m: 1.1, stop: 6, shake: 3, circle: 1, kb: 2.4 },
+  const BRT = { katana: { clip: 'iai_basic', n: '居合・瞬', m: 1.25, stop: 10, shake: 5 }, nodachi: { clip: 'back_turn', n: '旋身斬', m: 1.3, stop: 8, shake: 4, circle: 1 },
+    naginata: { clip: 'reverse_whirl', n: '車輪', m: 0.9, stop: 3, shake: 1, loops: 3, circle: 1 }, yari: { clip: 'ground_sweep', n: '払い', m: 1.3, stop: 6, shake: 3, circle: 1, kb: 2.4 },
     yumi: { clip: 'fan_release', n: '三連矢', m: 0.8, stop: 3, shake: 1, fan: [-0.26, 0, 0.26] }, teppo: { clip: 'close_scatter', n: '散彈', m: 1.25, stop: 8, shake: 5 } };
-  const CHG = { nodachi: 1, yari: 1, yumi: 1 }, CK = [1, 1.35, 1.7, 2.1], LVT = [20, 40, 60];
+  const CHG = { nodachi: 1, yari: 1, yumi: 1 }, CKW = { nodachi: [1, 1.35, 1.7, 2.2], yari: [1, 1.25, 1.5, 1.8], yumi: [1, 1.3, 1.6, 2.0] }, LVT = [20, 40, 60];   /* r3.686.0：蓄力倍率依武器（模擬後回調） */
   const BR = { until: -1, from: -1, loops: 0, def: null }; let prevA = null, prevIdx = -1;
   function startBranch(def, again) { const ok = G.heroStartAct(def.clip, 'skill', { mult: def.m }); const a = H.act; if (!ok || !a) return false;
     a.ev = a.ev.map(e => Object.assign({}, e, def.circle ? { shape: 'circle', reach: (e.reach || 50) * 1.15 } : {}, def.fan ? { angles: def.fan } : {}, def.kb ? { kb: def.kb } : {}));
@@ -76,27 +77,30 @@
   function chgFx(a, lv) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y), col = ['#ffd870', '#ff7040', '#ffffff'][lv - 1];
     if (T) { T.part('P1_5', H.x, H.y - k * 0.5, k * (0.7 + lv * 0.25), { life: 260, col, mode: 'lighter', a: 0.9, grow: 0.5 }); }
     SC.shake = Math.max(SC.shake || 0, lv + 1); if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }
-  (function hs2() { if (!G.heroStep) return setTimeout(hs2, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN, a = H.act;
+  CM.tk = 0; const TKc = () => CM.tk;   /* r3.686.0：自己的節拍計數（跟著主角更新走；停頓、暫停時不前進），分支與裝填都用它 */
+  (function hs2() { if (!G.heroStep) return setTimeout(hs2, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN, a = H.act; CM.tk++;
       if (CM.on) {
+        if (BR.def && !(a && a._cm2)) { BR.def = null; BR.loops = 0; }   /* r3.686.0：分支被打斷（受擊、換圖）時清掉，避免之後分支永遠出不來 */
         /* 蓄力中 */
         if (a && a._chg && !a._chg.rel) { const c = a._chg; if (IN.down && IN.down('atk') && c.t < 120) { c.t++; for (let i = 0; i < 3; i++) if (c.t === LVT[i]) { c.lv = i + 1; if (c.lv === 3) c.t3 = c.t; chgFx(a, c.lv); }
             if (c.t % 6 === 0) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y); if (T) T.pt('fire_ember', H.x, H.y - k * 0.3, k, 2 + c.lv, { sp: 2, rx: 0.8 }); }
             IN.atk = false; return; }
-          c.rel = 1; c.perfect = c.lv === 3 && c.t - c.t3 <= 10; a.mult = (a.mult || 1) * CK[c.lv] * (c.perfect ? 1.2 : 1);
+          c.rel = 1; c.perfect = c.lv === 3 && c.t - c.t3 <= 10; c.mul = (CKW[wid()] || CKW.yari)[c.lv] * (c.perfect ? 1.2 : 1);   /* r3.686.0：倍率改在 damageOni 乘（時間軸命中不讀 a.mult） */
           if (wid() === 'yari' && a.c && a.c.mv) { const mv = a.c.mv.slice(); mv[0] *= 1 + 0.5 * c.lv; a.c = Object.assign({}, a.c, { mv }); }
           if (c.perfect) { G.flash = Math.max(G.flash || 0, 6); G.hitstop = Math.max(G.hitstop || 0, 4); } }
+        if (a && a.name === 'sheathe' && a._cm2 && IN.atk && H.t > 10) { H.act = null; H.st = 'idle'; }   /* r3.686.0：納刀入鞘後可直接按普攻接下一輪 */
         /* 分支 */
-        if (IN.atk && !a && BR.def === null && G.t <= BR.until && G.t - BR.from >= 4) { const def = BRT[wid()]; if (def) { IN.atk = false; BR.until = -1; startBranch(def); return; } }
+        if (IN.atk && !a && BR.def === null && TKc() <= BR.until && TKc() - BR.from >= 4) { const def = BRT[wid()]; if (def) { IN.atk = false; BR.until = -1; startBranch(def); return; } }
       }
       const r = s0.apply(this, arguments), b = H.act;
       if (CM.on) {
-        if (prevA && b !== prevA) { if (!b && prevA.kind === 'atk' && prevIdx === 1 && !prevA._chg) { BR.from = G.t; BR.until = G.t + 27; }
+        if (prevA && b !== prevA) { if (!b && prevA.kind === 'atk' && prevIdx === 1 && !prevA._chg) { BR.from = TKc(); BR.until = TKc() + 27; }
           if (prevA._cm2 && BR.def) { if (BR.loops > 0 && !b) { BR.loops--; startBranch(BR.def, 1); } else if (!b || b !== prevA) { if (BR.loops <= 0) BR.def = null; } } }
         if (b && b.kind === 'atk' && b !== prevA && isFin() && CHG[wid()] && !b._chg) { b._chg = { t: 0, lv: 0, rel: 0, hold: 0 }; if (!(G.IN.down && G.IN.down('atk'))) b._chg.rel = 1; else b._pre = 0; }
         prevA = H.act; prevIdx = H.act && H.act.kind === 'atk' ? (H.combo || 0) : -1; }
       return r; }; })();
   /* 蓄力收招命中：野太刀 2 級以上＝霸王斬地裂、3 級＝再大一圈＋震飛；長槍穿透停頓 */
-  (function hk2() { if (!G.damageOni) return setTimeout(hk2, 90); const d0 = G.damageOni; G.damageOni = function (e) { const a = H.act, r = d0.apply(this, arguments);
+  (function hk2() { if (!G.damageOni) return setTimeout(hk2, 90); const d0 = G.damageOni; G.damageOni = function (e) { const a = H.act; if (a && a._chg && a._chg.rel && a._chg.mul > 1 && typeof arguments[1] === 'number') arguments[1] *= a._chg.mul; if (a && a._rl && typeof arguments[1] === 'number') arguments[1] *= 1.2; const r = d0.apply(this, arguments);
       try { const c = a && a._chg; if (c && c.rel && c.lv >= 1 && e && !c.fx) { c.fx = 1; const w = wid(), k = G.HERO_H * SC.depth(H.y), x = H.x + H.face * k * 0.9, GR = G.GRFX;
           if (w === 'nodachi' && c.lv >= 2 && GR) { GR.crack(x, H.y, k, c.lv >= 3 ? 1.8 : 1.3, 150); GR.boom(x, H.y, k, c.lv >= 3 ? 1.5 : 1.0, 0); SC.shake = Math.max(SC.shake || 0, c.lv >= 3 ? 10 : 7); G.hitstop = Math.max(G.hitstop || 0, c.lv >= 3 ? 14 : 12);
             if (c.lv >= 3) for (const o of G.E) if (o.st !== 'dead' && Math.hypot(o.x - x, (o.y - H.y) * 1.8) < k * 1.8) { o.kb = H.face * 6; o.air = Math.max(o.air || 0, 22); o.stun = Math.max(o.stun || 0, 22); } }
@@ -106,25 +110,25 @@
   CM.BRT = BRT; CM.BR = BR;
   /* ---------- r3.684.0 第四批：鐵砲「據え撃ち」＋主動裝填 ----------
      收招：開頭定住 10 格架槍，槍口往前拉一條瞄準線，再重炮（停頓 12）
-     裝填：收招打完出現 0.67 秒裝填條；條中金色區間按普攻＝快速裝填（下一發 ×1.2，頭上「裝填！」）；在區間外按＝卡彈 0.3 秒；不按＝正常 */
+     裝填：收招打完出現 0.67 秒裝填條；條中金色區間按普攻＝快速裝填（下一發 ×1.2，頭上「裝填！」）；只算第一次按，區間外按＝沒有加成（r3.686.0 拿掉卡彈） */
   PRE.teppo = 10;
   const RL = { on: 0, t0: 0, dur: 40, z0: 0.5, z1: 0.72, jam: -1, nextMul: 1 };
   const pop = (v, col) => G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 12, v, t: 0, col });
   (function hs3() { if (!G.heroStep) return setTimeout(hs3, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN;
       if (CM.on && wid() === 'teppo') {
-        if (G.t < RL.jam) IN.atk = false;
-        else if (RL.on) { const q = (G.t - RL.t0) / RL.dur; if (q > 1) RL.on = 0; else if (IN.atk) { IN.atk = false; RL.on = 0;
+        if (TKc() < RL.jam) IN.atk = false;
+        else if (RL.on) { const q = (TKc() - RL.t0) / RL.dur; if (q > 1) RL.on = 0; else if (IN.atk) { IN.atk = false; RL.on = 0;
             if (q >= RL.z0 && q <= RL.z1) { RL.nextMul = 1.2; pop('裝填！', '#ffd76a'); G.hitstop = Math.max(G.hitstop || 0, 2); if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }
-            else { RL.jam = G.t + 18; pop('卡彈', '#a8a8a8'); } } } }
+            else pop('慢了', '#a8a8a8'); } } }   /* r3.686.0：只算第一次按；區間外＝沒加成（不再卡彈，連按不吃虧） */
       const a0 = H.act, r = s0.apply(this, arguments), b = H.act;
-      if (CM.on && wid() === 'teppo') { if (a0 && a0.kind === 'atk' && a0._tpFin && b !== a0) { RL.on = 1; RL.t0 = G.t; }
-        if (b && b.kind === 'atk' && b !== a0) { if (isFin()) b._tpFin = 1; if (RL.nextMul > 1) { b.mult = (b.mult || 1) * RL.nextMul; RL.nextMul = 1; b._rl = 1; } } }
+      if (CM.on && wid() === 'teppo') { if (a0 && a0.kind === 'atk' && a0._tpFin && b !== a0) { RL.on = 1; RL.t0 = TKc(); }
+        if (b && b.kind === 'atk' && b !== a0) { if (isFin()) b._tpFin = 1; if (RL.nextMul > 1) { RL.nextMul = 1; b._rl = 1; } } }
       return r; }; })();
   (function ud() { if (!G.UI || !G.UI.draw) return setTimeout(ud, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments);
       try { if (G.mode === 'play' && CM.on && wid() === 'teppo') { const ctx = G.ctx, s = SC.depth(H.y), p = SC.toScreen(H.x, H.y - G.HERO_H * s * 1.15), a = H.act, Z = SC.view().Z;
           if (a && a._pre > 0 && a._tpFin) { const m = SC.toScreen(H.x + H.face * G.HERO_H * s * 0.5, H.y - G.HERO_H * s * 0.55), L = G.HERO_H * s * 4.2 * Z, k = 1 - a._pre / 10;
             ctx.save(); const gr = ctx.createLinearGradient(m.x, m.y, m.x + H.face * L, m.y); gr.addColorStop(0, 'rgba(255,214,120,' + (0.9 * k) + ')'); gr.addColorStop(1, 'rgba(255,120,60,0)'); ctx.strokeStyle = gr; ctx.lineWidth = 2.2 + 1.2 * k; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + H.face * L * (0.3 + 0.7 * k), m.y); ctx.stroke(); ctx.restore(); }
-          if (RL.on) { const q = Math.min(1, (G.t - RL.t0) / RL.dur), w = 64, h = 7, x = p.x - w / 2, y = p.y - 8; ctx.save(); ctx.fillStyle = 'rgba(14,10,8,.75)'; G.rr(x - 2, y - 2, w + 4, h + 4, 3); ctx.fill();
+          if (RL.on) { const q = Math.min(1, (TKc() - RL.t0) / RL.dur), w = 64, h = 7, x = p.x - w / 2, y = p.y - 8; ctx.save(); ctx.fillStyle = 'rgba(14,10,8,.75)'; G.rr(x - 2, y - 2, w + 4, h + 4, 3); ctx.fill();
             ctx.fillStyle = 'rgba(227,194,122,.85)'; ctx.fillRect(x + w * RL.z0, y, w * (RL.z1 - RL.z0), h); ctx.fillStyle = '#fff3d8'; ctx.fillRect(x + w * q - 1, y - 2, 2.5, h + 4);
             ctx.strokeStyle = 'rgba(227,194,122,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); G.txt('裝填', x - 6, y + h / 2, 10, '#e3c27a', 'right', G.FONT_S, 700); ctx.restore(); } } } catch (x) {}
       return r; }; })();
