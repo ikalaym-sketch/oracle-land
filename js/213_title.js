@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
+ * 版本    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
+ * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
  * 舊版    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 舊版    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
- * 舊版    : r3.326.0  (2026-12-02)　首頁改版第一步：墨刷按鈕、雲霧、光點與紅葉、副標墨帶、朱印、斬切轉場
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
@@ -100,6 +100,10 @@
       if (im) ctx.drawImage(im, -im.width / 2, -im.height / 2); else if (PT) ctx.drawImage(PT, (l.im % 4) * 128, 0, 128, 128, -11, -11, 22, 22); ctx.restore(); }
     ctx.restore(); try { vignette(); } catch (x) {}
   };
+  TT.panel = function (x, y, w, h) { ctx.save(); chamfer(x, y, w, h, 8); const gf = ctx.createLinearGradient(0, y, 0, y + h); gf.addColorStop(0, 'rgba(32,24,26,.95)'); gf.addColorStop(1, 'rgba(16,12,14,.95)'); ctx.fillStyle = gf; ctx.fill(); ctx.clip();
+    for (let i = 0; i < 10; i++) spr('p0' + (i % 4), x + 18 + i * 37 % (w - 30), y + h * (0.2 + (i * 0.37) % 0.7), 5 + (i % 3) * 4, { col: '#000', a: 0.5 }); ctx.restore();
+    ctx.save(); ctx.strokeStyle = '#e3c27a'; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.3; chamfer(x + 0.5, y + 0.5, w - 1, h - 1, 8); ctx.stroke(); ctx.globalAlpha = 0.35; ctx.lineWidth = 1; chamfer(x + 4.5, y + 4.5, w - 9, h - 9, 6); ctx.stroke(); ctx.restore();
+    spr('brush_c', x + w / 2, y + 54, w * 0.5, { col: '#e3c27a', a: 0.25, h: 4 }); };
   TT.over = function () { if (TT.goT) drawGo(); };
   TT.vig = vignette;
   /* ---------- 標題、朱印、副標墨帶 ---------- */
@@ -109,15 +113,55 @@
     g.globalAlpha = 1; g.drawImage(A, r1[0], r1[1], r1[2], r1[3], 0, h * 0.02, w, h * 0.96); g.globalAlpha = 0.8; g.drawImage(A, r1[0], r1[1], r1[2], r1[3], w * 0.02, h * 0.12, w * 0.96, h * 0.8); g.globalAlpha = 0.45; g.drawImage(A, r2[0], r2[1], r2[2], r2[3], w * 0.04, h * 0.02, w * 0.9, h * 0.6); g.globalAlpha = 0.35; g.drawImage(A, r3[0], r3[1], r3[2], r3[3], w * 0.1, h * 0.62, w * 0.85, h * 0.32);
     /* 左端收筆、右端飛白淡出；上下邊也柔一點 */ g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; const gx = g.createLinearGradient(0, 0, w, 0); gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(0.07, 'rgba(0,0,0,.9)'); gx.addColorStop(0.55, 'rgba(0,0,0,.85)'); gx.addColorStop(0.85, 'rgba(0,0,0,.45)'); gx.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gx; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c0908'; g.fillRect(0, 0, w, h); BAND = { w, h, c }; return c; }
-  TT.head = function () { const W = G.LW, Hh = G.LH, t = now(), TI = htint('title', '#f3e9d2'), TK = htint('title', '#0a0706');
-    const tw = Math.min(Hh * 0.24 * 3.14, W * 0.5), th = tw * 0.318, bx = TT.btnX || W * 0.74, cx = Math.max(tw / 2 + W * 0.06, Math.min(W * 0.46, bx - 30 - tw / 2)), ty = Hh * 0.31, x0 = cx - tw / 2, y0 = ty - th / 2;
+  /* r3.674.0：標題＋朱印整組置中（避開右側按鈕）；平常不畫副標墨帶——墨帶與副標改在「進入遊戲」開場（TT.go）才出現 */
+  const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  TT.head = function () { const W = G.LW, Hh = G.LH, t = now(), TI = htint('title', '#f3e9d2'), TK = htint('title', '#0a0706'), I = TT.goT ? intro() : null, mv = I ? ease(I.e / 0.45) : 0;
+    const tw0 = Math.min(Hh * 0.24 * 3.14, W * 0.5), s20 = Hh * 0.105, bx = TT.btnX || W * 0.74, cxg = TT.cxK ? W * TT.cxK : Math.min(W * 0.5 - s20 * 0.45, bx - 24 - tw0 / 2 - s20 * 0.9);
+    const sc = 1 - 0.15 * mv, tw = tw0 * sc, th = tw * 0.318, cx = Math.max(tw / 2 + W * 0.06, cxg), ty = Hh * (TT.tyK || 0.31) - Hh * 0.07 * mv, x0 = cx - tw / 2, y0 = ty - th / 2, s2 = s20 * sc;
     if (TI) { ctx.save(); ctx.globalAlpha = 0.8; ctx.filter = 'blur(4px)'; ctx.drawImage(TK, x0 + 3, y0 + 5, tw, th); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.drawImage(TI, x0, y0, tw, th); ctx.restore();
-      const ph = (t % 6) / 1.1; if (ph < 1) { const GD = htint('title', '#ffd98a'), gx = x0 - 60 + (tw + 120) * ph; ctx.save(); ctx.beginPath(); ctx.moveTo(gx - 26, y0 - 10); ctx.lineTo(gx + 10, y0 - 10); ctx.lineTo(gx - 10, y0 + th + 10); ctx.lineTo(gx - 46, y0 + th + 10); ctx.clip(); ctx.globalAlpha = 0.7; ctx.drawImage(GD, x0, y0, tw, th); ctx.restore(); }
-      const SE = htint('seal', '#b4261c'); if (SE) { const s2 = Hh * 0.105; ctx.save(); ctx.translate(x0 + tw * 0.99 + s2 * 0.42, y0 + th * 0.58); ctx.rotate(0.03); ctx.globalAlpha = 0.95; ctx.drawImage(SE, -s2 / 2, -s2 / 2, s2, s2 * SE.height / SE.width); ctx.restore(); } }
+      const ph = (t % 6) / 1.1; if (ph < 1 && !I) { const GD = htint('title', '#ffd98a'), gx = x0 - 60 + (tw + 120) * ph; ctx.save(); ctx.beginPath(); ctx.moveTo(gx - 26, y0 - 10); ctx.lineTo(gx + 10, y0 - 10); ctx.lineTo(gx - 10, y0 + th + 10); ctx.lineTo(gx - 46, y0 + th + 10); ctx.clip(); ctx.globalAlpha = 0.7; ctx.drawImage(GD, x0, y0, tw, th); ctx.restore(); }
+      const SE = htint('seal', '#b4261c'); if (SE) { ctx.save(); ctx.translate(x0 + tw * 0.99 + s2 * 0.42, y0 + th * 0.58); ctx.rotate(0.03); ctx.globalAlpha = 0.95; ctx.drawImage(SE, -s2 / 2, -s2 / 2, s2, s2 * SE.height / SE.width); ctx.restore(); } }
     else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 18; G.txt('神諭之地', cx, ty, 56, G.C.ink, 'center', G.FONT_S, 900); ctx.restore(); }
-    /* 副標墨帶：寬約標題 1.25 倍，兩行字靠左，第二行縮排 */
-    const bw = tw * 1.28, bh = Hh * 0.16, bxl = cx - bw * 0.46, by = ty + th * 0.5 + Hh * 0.025; if (A) { ctx.save(); ctx.globalAlpha = 0.82; ctx.drawImage(band(bw, bh), bxl, by, bw, bh); ctx.restore(); }
-    const fs = Math.max(13, Hh * 0.042); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 5; G.txt('珠碎裂，封將盡', bxl + bw * 0.16, by + bh * 0.33, fs, '#f1e4c8', 'left', G.FONT_S, 700); G.txt('人與妖，果如何', bxl + bw * 0.28, by + bh * 0.7, fs, '#f1e4c8', 'left', G.FONT_S, 700); ctx.restore(); };
+    if (I) inkIntro(I); };
+  /* ---------- r3.674.0 副標：依存檔進度換一組（沒存檔／章節段落／通關後） ---------- */
+  const TAG = [[0, '風起於谷，珠藏於社', '一劍未出，萬妖已醒'], [1, '風之谷外，河分兩岸', '人說妖惡，妖說人狂'], [3, '狐火引路，雷落無聲', '三器將現，封印將傾'], [5, '爐火未熄，八首猶鳴', '斬蛇之刃，亦映己心'],
+    [7, '紙人行禮，絲線牽心', '誰為傀儡，誰執其絲'], [10, '三潮退盡，黃泉門開', '生者回頭，死者引路'], [99, '珠已重圓，封已新結', '人與妖，同此山河']];
+  TT.tag = function () { const S = G.SAVE, has = S && S.has && S.has(), D = has ? S.data || {} : {}, f = D.flags || {}; if (!has) return TAG[0];
+    if (f.end || f.ending || f.gameClear) return TAG[6]; let c = 1; try { c = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; } catch (x) {} if (c > 12) return TAG[6]; let r = TAG[1]; for (const T of TAG) if (T[0] >= 1 && T[0] < 99 && c >= T[0]) r = T; return r; };
+  /* ---------- r3.674.0 進入遊戲開場：按鈕淡出→標題上移縮小→墨帶由左往右刷開（起筆積墨、先快後慢、乾筆飛白、收筆提尖、墨暈開）→副標逐字浮現→淡黑進場；點一下跳到淡黑 ----------
+     完整版（同一組副標第一次）約 2.6 秒；之後短版約 1.5 秒 */
+  const PH = { full: { st: 0.35, sd: 0.75, l1: 0.95, l2: 1.35, ld: 0.5, fo: 2.3, end: 2.6 }, short: { st: 0.25, sd: 0.35, l1: 0.45, l2: 0.6, ld: 0.25, fo: 1.2, end: 1.45 } };
+  function intro() { const I = TT.I; I.e = now() - TT.goT; return I; }
+  TT.go = function (fn) { if (TT.goT) return; const T = TT.tag(), key = T[1]; let full = 1; try { full = localStorage.getItem('ol_tag_seen') !== key ? 1 : 0; localStorage.setItem('ol_tag_seen', key); } catch (x) {}
+    TT.goT = now(); TT.goFn = fn; TT.I = { T, P: full ? PH.full : PH.short, full, spl: null, e: 0 }; };
+  TT.skip = function () { const I = TT.I; if (!TT.goT || !I) return; const e = now() - TT.goT; if (e < I.P.fo) TT.goT = now() - I.P.fo; };
+  TT.btnA = () => TT.goT && TT.I ? 1 - ease((now() - TT.goT) / 0.3) : 1;
+  let BRS = null;
+  function inkIntro(I) { const W = G.LW, Hh = G.LH, P = I.P, e = I.e, bw = Math.min(W * 0.62, Hh * 1.9), bh = Hh * 0.17, bx = W * 0.54 - bw / 2, by = Hh * 0.6 - bh / 2;
+    if (!A) return; const u = (e - P.st) / P.sd; if (u <= 0) return;
+    const p = u >= 1 ? 1 : 1 - Math.pow(1 - u, 2.2), head = bx + bw * p;   /* 先快後慢 */
+    /* 起筆：積墨一團＋甩出墨點 */
+    const k0 = Math.min(1, u * 4); spr('burst_a', bx + bh * 0.3, by + bh * 0.52, bh * 0.85 * (0.7 + 0.3 * k0), { col: '#0a0706', a: 0.45 * k0 });
+    if (!I.spl) { I.spl = []; for (let i = 0; i < 9; i++) I.spl.push({ x: bx + bh * 0.2 + Math.random() * bh * 0.8, y: by + bh * (0.1 + Math.random() * 0.8), dx: -Math.random() * bh * 0.9, dy: (Math.random() - 0.5) * bh * 1.2, s: 3 + Math.random() * 7, k: 'p0' + (i % 4) }); }
+    for (const d of I.spl) spr(d.k, d.x + d.dx * k0, d.y + d.dy * k0, d.s, { col: '#0a0706', a: 0.75 * k0 });
+    /* 筆身：真筆刷素材（brush_a 主筆＋brush_c 鬃毛紋）疊成一筆，用「斜向羽化」遮罩由左往右露出——前緣是斜的、帶鬃毛紋，不是直切 */
+    const c = BRS && BRS.w === Math.ceil(bw) && BRS.h === Math.ceil(bh) ? BRS : (BRS = (() => { const cv = document.createElement('canvas'), bc = document.createElement('canvas'); cv.width = bc.width = Math.ceil(bw); cv.height = bc.height = Math.ceil(bh);
+      const T = tint('#0a0706'), bg = bc.getContext('2d'), ra = R.brush_a, rc = R.brush_c, rb = R.brush_b; if (T) { bg.globalAlpha = 0.95; bg.drawImage(T, ra[0], ra[1], ra[2], ra[3], 0, bc.height * 0.04, bc.width, bc.height * 0.9); bg.globalAlpha = 0.7; bg.drawImage(T, rc[0], rc[1], rc[2], rc[3], bc.width * 0.04, bc.height * 0.5, bc.width * 0.98, bc.height * 0.42);
+        bg.globalAlpha = 0.45; bg.drawImage(T, rb[0], rb[1], rb[2], rb[3], bc.width * 0.02, bc.height * 0.0, bc.width * 0.9, bc.height * 0.5); }
+      return { c: cv, g: cv.getContext('2d'), base: bc, w: cv.width, h: cv.height }; })());
+    const g = c.g, fe = bw * 0.1, hx = head - bx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.w, c.h); g.drawImage(c.base, 0, 0); g.globalCompositeOperation = 'destination-in';
+    g.save(); g.translate(hx, c.h / 2); g.transform(1, 0, -0.45, 1, 0, 0); const gr = g.createLinearGradient(-fe, 0, 0, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-bw * 2, -c.h, bw * 2, c.h * 2); g.restore();
+    const soak = Math.max(0, Math.min(1, (e - P.st - P.sd) / 0.3));
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(c.c, bx, by); if (soak > 0) { ctx.globalAlpha = 0.2 * soak; ctx.filter = 'blur(3px)'; ctx.drawImage(c.c, bx - bw * 0.006 * soak, by - bh * 0.05 * soak, bw * (1 + 0.012 * soak), bh * (1 + 0.1 * soak)); ctx.filter = 'none'; } ctx.restore();
+    /* 筆尖：前緣沿路滴下的細墨點；收筆前段變乾 */
+    if (u < 1 && Math.random() < 0.6) { I.drop = I.drop || []; if (I.drop.length < 26) I.drop.push({ x: head - fe * 0.4 + Math.random() * fe * 0.3, y: by + bh * (0.15 + Math.random() * 0.7), s: 1.5 + Math.random() * 3.5 * (1 - p), k: 'p0' + ((Math.random() * 4) | 0) }); }
+    for (const d of I.drop || []) spr(d.k, d.x, d.y, d.s, { col: '#0a0706', a: 0.7 });
+    /* 副標：逐字由左到右浮現，墨灰→米白，從微糊變清楚 */
+    const fs = Math.max(14, Hh * 0.046); ctx.font = `700 ${fs * G.FS()}px ${G.FONT_S}`;
+    [[I.T[1], P.l1, bx + bw * 0.2, by + bh * 0.34], [I.T[2], P.l2, bx + bw * 0.32, by + bh * 0.72]].forEach(([tx, t0, lx, ly]) => { const q = (e - t0) / P.ld; if (q <= 0) return; const tw = ctx.measureText(tx).width, rv = Math.min(1, q);
+      ctx.save(); ctx.beginPath(); ctx.rect(lx - 4, ly - fs * 1.2, (tw + 8) * rv + fs, fs * 2.4); ctx.clip(); const cl = Math.min(1, q * 1.2);
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 5; if (cl < 1) ctx.filter = 'blur(' + ((1 - cl) * 2).toFixed(2) + 'px)';
+      const r = Math.round(90 + (241 - 90) * cl), gg = Math.round(80 + (228 - 80) * cl), bb = Math.round(70 + (200 - 70) * cl); G.txt(tx, lx, ly, fs, `rgb(${r},${gg},${bb})`, 'left', G.FONT_S, 700); ctx.restore(); }); }
   /* 四周水墨暗角：左側、下緣用墨團和刷痕收邊 */
   function vignette() { const W = G.LW, Hh = G.LH, g = ctx.createRadialGradient(W * 0.55, Hh * 0.45, Hh * 0.35, W * 0.55, Hh * 0.45, Math.max(W, Hh) * 0.72); g.addColorStop(0, 'rgba(8,6,6,0)'); g.addColorStop(1, 'rgba(8,6,6,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
     if (!A) return; spr('burst_a', -Hh * 0.05, Hh * 1.02, Hh * 0.75, { col: '#0a0706', a: 0.55 }); spr('burst_c', -Hh * 0.12, Hh * 0.08, Hh * 0.55, { col: '#0a0706', a: 0.3, rot: 0.6 }); spr('brush_a', W * 0.32, Hh * 1.0, W * 0.75, { col: '#0a0706', a: 0.4, h: Hh * 0.12 }); spr('brush_b', W * 0.02, Hh * 0.55, Hh * 0.9, { col: '#0a0706', a: 0.35, rot: 1.45, h: Hh * 0.1 }); }
@@ -125,23 +169,26 @@
   const pressed = b => TT.press && TT.press.n === b.n && now() - TT.press.t < 0.35;
   /* r3.333.0 按鈕（照示意圖）：深色半透明長方框＋金色雙線（四角微切角）；主按鈕金框最亮、右上飛出紅金筆刷；冒險模式框內帶墨點紋；從頭開始只留暗字＋淡底線 */
   const chamfer = (x, y, w, h, c) => { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath(); };
-  TT.btn = function (b) { if (!A) return false; const t = now(), pr = pressed(b), q = pr ? (now() - TT.press.t) / 0.35 : 1, x = b.x, y = b.y, w = b.w, h = b.h, cx = x + w / 2, cy = y + h / 2, glowA = pr ? 1 - q : 0;
-    if (b.dim) { spr('brush_c', cx, y + h - 3, w * 0.9, { col: '#e3c27a', a: 0.18, h: 6 }); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4; G.txt(b.n, cx, cy, 16, glowA ? '#e8dcc6' : '#8f8478', 'center', G.FONT_S, 900); ctx.restore(); return true; }
-    if (b.main) { spr('brush_b', x + w * 0.66, y + 2, w * 0.82, { col: '#a8261a', a: 0.9, rot: -0.14, h: h * 0.8 }); spr('brush_c', x + w * 0.74, y - 3, w * 0.62, { col: '#e8b64a', a: 0.7 + 0.15 * Math.sin(t * 2), rot: -0.2, h: h * 0.42 }); }
-    ctx.save(); chamfer(x, y, w, h, 5); const gf = ctx.createLinearGradient(0, y, 0, y + h); gf.addColorStop(0, b.main ? 'rgba(40,28,32,.92)' : 'rgba(30,24,26,.86)'); gf.addColorStop(1, b.main ? 'rgba(20,14,16,.92)' : 'rgba(16,12,14,.86)'); ctx.fillStyle = gf; ctx.fill(); ctx.clip();
-    if (!b.main) for (let i = 0; i < 6; i++) spr('p0' + (i % 4), x + 10 + i * 9 + (i % 2) * 4, y + h * (0.25 + (i % 3) * 0.25), 4 + (i % 3) * 3, { col: '#000', a: 0.55 });
-    if (glowA > 0) { ctx.globalAlpha = glowA * 0.45; ctx.fillStyle = '#fff6e4'; ctx.fillRect(x, y, w, h); } ctx.restore();
-    ctx.save(); ctx.strokeStyle = '#e3c27a'; ctx.globalAlpha = b.main ? 0.95 : 0.62; ctx.lineWidth = b.main ? 1.4 : 1; chamfer(x + 0.5, y + 0.5, w - 1, h - 1, 5); ctx.stroke(); ctx.globalAlpha = b.main ? 0.45 : 0.28; ctx.lineWidth = 1; chamfer(x + 3.5, y + 3.5, w - 7, h - 7, 3.5); ctx.stroke(); ctx.restore();
+  /* r3.674.0：按鈕兩段式——全部同字級同框；選中（第一次點）那顆放大、金框變亮、紅金筆刷，左邊提示「再點一次」；b.seal＝覆寫類按鈕左側小朱印 */
+  const SK = {};
+  TT.btn = function (b) { if (!A) return false; const BA = ctx.globalAlpha; if (BA < 0.02) return true; const t = now(), pr = pressed(b), q = pr ? (now() - TT.press.t) / 0.35 : 1, glowA = pr ? 1 - q : 0;
+    const k0 = SK[b.n] || 0, k = SK[b.n] = k0 + ((b.sel ? 1 : 0) - k0) * 0.25, hi = k > 0.5, W2 = b.w * (1 + 0.08 * k), H2 = b.h * (1 + 0.18 * k), cx = b.x + b.w / 2, cy = b.y + b.h / 2, x = cx - W2 / 2, y = cy - H2 / 2, w = W2, h = H2;
+    if (k > 0.05) { ctx.save(); ctx.globalAlpha *= k; spr('brush_b', x + w * 0.66, y + 2, w * 0.82, { col: '#a8261a', a: 0.9, rot: -0.14, h: h * 0.8 }); spr('brush_c', x + w * 0.74, y - 3, w * 0.62, { col: '#e8b64a', a: 0.7 + 0.15 * Math.sin(t * 2), rot: -0.2, h: h * 0.42 }); ctx.restore(); }
+    ctx.save(); chamfer(x, y, w, h, 5); const gf = ctx.createLinearGradient(0, y, 0, y + h); gf.addColorStop(0, hi ? 'rgba(40,28,32,.92)' : 'rgba(30,24,26,.82)'); gf.addColorStop(1, hi ? 'rgba(20,14,16,.92)' : 'rgba(16,12,14,.82)'); ctx.fillStyle = gf; ctx.fill(); ctx.clip();
+    if (!hi) for (let i = 0; i < 6; i++) spr('p0' + (i % 4), x + 10 + i * 9 + (i % 2) * 4, y + h * (0.25 + (i % 3) * 0.25), 4 + (i % 3) * 3, { col: '#000', a: 0.55 });
+    if (glowA > 0) { ctx.globalAlpha = BA * glowA * 0.45; ctx.fillStyle = '#fff6e4'; ctx.fillRect(x, y, w, h); } ctx.restore();
+    ctx.save(); ctx.strokeStyle = '#e3c27a'; ctx.globalAlpha = BA * (0.6 + 0.35 * k); ctx.lineWidth = 1 + 0.4 * k; chamfer(x + 0.5, y + 0.5, w - 1, h - 1, 5); ctx.stroke(); ctx.globalAlpha = BA * (0.28 + 0.17 * k); ctx.lineWidth = 1; chamfer(x + 3.5, y + 3.5, w - 7, h - 7, 3.5); ctx.stroke(); ctx.restore();
     if (glowA > 0) for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3, r = 10 + q * 46; spr('p0' + (i % 4), cx + Math.cos(an) * r * 1.6, cy + Math.sin(an) * r * 0.6, 6 + (i % 3) * 4, { a: (1 - q) * 0.85 }); }
-    const tc = b.main ? '#fff3d8' : '#ecdcbe', fs = b.main ? 19 : 17;
+    if (b.seal) { const SE = htint('seal', '#b4261c'), s2 = h * 0.42; if (SE) { ctx.save(); ctx.globalAlpha = BA * 0.9; ctx.drawImage(SE, x + 12, cy - s2 / 2, s2, s2 * SE.height / SE.width); ctx.restore(); } }
+    const tc = hi ? '#fff3d8' : '#e6d6b8', fs = 17 + 2 * k;
     if (b.icon === 'scroll') { const IC = htint('icons', '#e3c27a'); if (IC) { const r = ICO[0], iw = 22; ctx.drawImage(IC, r[0], r[1], r[2], r[3], x + w - iw - 10, cy - iw * r[3] / r[2] / 2, iw, iw * r[3] / r[2]); } }
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4; if (b.sub) { G.txt(b.n, cx, y + h * 0.42, fs, tc, 'center', G.FONT_S, 900); G.txt(b.sub, cx, y + h * 0.8, 9, G.C.dim, 'center', G.FONT, 600); } else G.txt(b.n, cx, cy + 1, fs, tc, 'center', G.FONT_S, 900); ctx.restore(); return true; };
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4; if (b.sub) { G.txt(b.n, cx, y + h * 0.42, fs, tc, 'center', G.FONT_S, 900); G.txt(b.sub, cx, y + h * 0.8, 9, G.C.dim, 'center', G.FONT, 600); } else G.txt(b.n, cx, cy + 1, fs, tc, 'center', G.FONT_S, 900);
+    if (k > 0.9 && !b.noHint) { ctx.globalAlpha = BA * (0.55 + 0.3 * Math.sin(t * 3)); G.txt('再點一次', x - 10, cy + 1, 11, '#e3c27a', 'right', G.FONT_S, 700); } ctx.restore(); return true; };
   /* 全螢幕：家紋圖示（四角往外的括號＋細圓） */
   TT.icon = function (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1, IC = htint('icons', '#e3c27a'); if (IC) { const q = ICO[1], w = r * 2.1; ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.5)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.drawImage(IC, q[0], q[1], q[2], q[3], cx - w / 2, cy - w * q[3] / q[2] / 2, w, w * q[3] / q[2]); ctx.restore(); return; } ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.stroke();
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
   TT.hit = (b) => { TT.press = { n: b.n, t: now(), b }; };
   /* ---------- 進遊戲：r3.337.0 拿掉斬切轉場，改成 0.3 秒淡出 ---------- */
-  TT.go = function (fn) { if (TT.goT) return; TT.goT = now(); TT.goFn = fn; };
-  function drawGo() { const q = (now() - TT.goT) / 0.3; if (q >= 1) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; if (f) f(); return; }
-    ctx.save(); ctx.globalAlpha = q * q; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); }
+  function drawGo() { const I = TT.I, P = I ? I.P : { fo: 0, end: 0.3 }, e = now() - TT.goT; if (e >= P.end) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; TT.I = null; if (f) f(); return; }
+    const q = Math.max(0, (e - P.fo) / (P.end - P.fo)); if (q <= 0) return; ctx.save(); ctx.globalAlpha = q * q; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); }
 })();
