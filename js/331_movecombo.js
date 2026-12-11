@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/331_movecombo.js
- * 版本    : r3.692.0  (2026-12-12)　第二批：招式本身動作（13 招加追擊段、納刀退居合收尾慢動作）
+ * 版本    : r3.693.0  (2026-12-12)　側突側跳改往前方敵人那一排靠（原本側跳離開、刺空）
+ *           r3.692.0  (2026-12-12)　第二批：招式本身動作（13 招加追擊段、納刀退居合收尾慢動作）
  *           r3.691.0  (2026-12-12)　新增：招式（12 招）連段系統第一批（依 claude/2026-12-12_0430_MOVE_COMBO_PLAN_v1）
  * 說明    : 讓招式一招接一招時敵人被「黏住」、連續挨打（格鬥遊戲連段感）。按鍵與冷卻不動。
  *           ・打中就能接：招式打中後 4 格即可按下一招（同鍵下一段或別的鍵）。
@@ -92,11 +93,14 @@
           if (best) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * 0.8; H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
         if (LONG.has(id) && ch) a._fast = 1; }
       if (a && a._mag && a._mag.n > 0) { H.x += a._mag.dx; H.y += a._mag.dy; a._mag.n--; }
-      const x0 = H.x, hit0 = new Map(); for (const e of G.E) hit0.set(e, e.kb);
+      const x0 = H.x, y0 = H.y, hit0 = new Map(); for (const e of G.E) hit0.set(e, e.kb);
       let r = s0.apply(this, arguments);
       /* 長蓄力：連段中快轉到出手前 */
       if (a && a._fast && H.act === a) { for (let i = 0; i < 7 && H.act === a && !(a._mc && a._mc.hit) && H.t < a.T - 30; i++) s0.apply(this, arguments); }
       if (a && H.act === a && isMv(a)) { const k = HH() * S(H.y), id = idOf(a), dx = H.x - x0;
+        /* 側突：側跳改成往前方最近敵人那一排靠（跳完槍頭對準），沒有敵人才照原方向側跳 */
+        if (id === 'side_gap' && H.t <= 10) { let tg = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.ally) continue; const rel = (e.x - H.x) * (a.face0 || H.face), dy = Math.abs(e.y - y0); if (rel > -k * 0.2 && rel < k * 2.6 && dy < k * 1.2 && rel + dy * 2 < bd) { bd = rel + dy * 2; tg = e; } }
+          if (tg) H.y = y0 + (tg.y - y0) * 0.35; }
         /* 後退招在連段中改原地 */
         if (a._mcChain && dx * (a.face0 || H.face) < 0) H.x = x0;
         /* 衝刺撞到敵人就停 */
