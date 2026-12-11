@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/331_movecombo.js
- * 版本    : r3.691.0  (2026-12-12)　新增：招式（12 招）連段系統第一批（依 claude/2026-12-12_0430_MOVE_COMBO_PLAN_v1）
+ * 版本    : r3.692.0  (2026-12-12)　第二批：招式本身動作（13 招加追擊段、納刀退居合收尾慢動作）
+ *           r3.691.0  (2026-12-12)　新增：招式（12 招）連段系統第一批（依 claude/2026-12-12_0430_MOVE_COMBO_PLAN_v1）
  * 說明    : 讓招式一招接一招時敵人被「黏住」、連續挨打（格鬥遊戲連段感）。按鍵與冷卻不動。
  *           ・打中就能接：招式打中後 4 格即可按下一招（同鍵下一段或別的鍵）。
  *           ・連段：招式打中後 0.6 秒內再出招打中＝連段數 +1；連段中被打的敵人持續硬直。
@@ -22,6 +23,35 @@
   const SLAM = new Set(['downward_finish', 'planted_break', 'sinking_leaf', 'shaft_break']);
   const LONG = new Set(['sinking_charge', 'focused_point', 'full_aim', 'steady_rifle']);
   const GAP = 36;   // 0.6 秒
+  /* ---------- 第二批：招式追擊段（第一下打中後才接，沿用原招方向的刀幕＝新刀光＋屬性）；d＝第一下後第幾格 ---------- */
+  const SL = (d, a0, a1, o) => Object.assign({ d, k: 's', a0, a1, r: 1.3, w: 0.4, sq: 1, sw: 4, life: 14, m: 0.45, lv: 'mid', arc: 2.4, kb: 0.4, hf: 2 }, o || {});
+  const TH = (d, o) => Object.assign({ d, k: 't', len: 1.7, w: 0.3, life: 10, m: 0.35, lv: 'light', kb: 0.3, hf: 1 }, o || {});
+  const HT = (d, o) => Object.assign({ d, k: 'h', shape: 'circle', r: 1.2, m: 0.5, lv: 'heavy', kb: 0.5 }, o || {});
+  const AR = (d, o) => Object.assign({ d, k: 'a', m: 0.4, spd: 0.42, range: 9, home: 1, turn: 0.15 }, o || {});
+  const FU = {
+    diagonal_lane: [SL(6, 1.0, -2.1, { sq: 0.8, rot: 0.25 })],                    // 斜線截路：斜下後反手斜上補一刀
+    low_probe: [SL(6, 1.1, -2.0, { cy: 0.5, r: 1.2 })],                          // 低探：低刺後上挑
+    turning_sweep: [SL(7, -2.2, 1.0, { back: 1, r: 1.4, sq: 0.6, shape: 'circle' })],   // 回身分月：轉身斬身後
+    arc_step: [SL(7, -2.0, 0.9, { r: 1.35 })],                                    // 弧步：繞側再斬
+    return_weave: [HT(8, { r: 1.1, m: 0.6 })],                                    // 返織：X 交叉點爆一下
+    leaving_cut: [HT(7, { m: 0.45, lv: 'mid' }), HT(13, { m: 0.6 })],             // 離刃：延遲斬連爆
+    side_wave: [SL(7, 1.0, -2.2, { r: 1.6, sq: 0.55, w: 0.45 })],                // 側浪：回掃
+    wide_leaf: [SL(7, -2.6, 1.3, { r: 1.7, sq: 0.5, cy: 0.35 })],                // 寬葉：第二片
+    around_diagonal: [SL(8, 2.4, -1.4, { r: 1.6, sq: 0.45, rot: -0.3 })],         // 環斜：反向斜環
+    reverse_leaf: [SL(7, -2.1, 1.0, { r: 1.5 })],                                // 反葉：正手補一刀
+    tip_probe: [TH(5), TH(10, { m: 0.45, lv: 'mid' })],                           // 點星：快刺 4 下
+    ground_sweep: [SL(7, 0.6, -0.6, { r: 1.8, sq: 0.3, cy: 0.12, w: 0.3 })],      // 薙地：回掃腳下
+    follow_shot: [AR(7, { m: 0.5 })],                                            // 追射：第 2 支追蹤箭
+  };
+  const IAI = new Set(['sheathed_retreat']);   // 居合收尾：打中＝慢動作＋大停頓
+  function follow(a, e) { const L = FU[idOf(a)], c = a.mvx && a.mvx.c; if (!L || !c) return; const t0 = H.t;
+    a._mcMin = Math.min(a.T, t0 + L[L.length - 1].d + 4);
+    for (const s of L) G.STORY.later(s.d, () => { if (H.act !== a && H.act) return; try {
+      if (s.k === 's') c.slash(Object.assign({}, s, { face: s.back ? -a.face0 : a.face0, col: '255,255,255', edge: '255,255,255' }));
+      else if (s.k === 't') c.thrust(Object.assign({}, s, { col: '255,255,255' }));
+      else if (s.k === 'h') { const k = HH() * S(H.y), x = e && e.st !== 'dead' ? e.x : H.x + a.face0 * k; c.hit(Object.assign({}, s, { x, y: e ? e.y : H.y })); }
+      else if (s.k === 'a') c.shoot('arrow', s);
+    } catch (x) { console.warn('mcombo fu', x); } }); }
   const isMv = a => a && a.mvx && !a.mvx.hiden && a.chainK !== undefined;
   const catOf = a => (a && a.mvx && a.mvx.def && a.mvx.def.cat) || '';
   const idOf = a => (a && a.name) || '';
@@ -36,7 +66,10 @@
       const r = d0.apply(this, arguments);
       try { a._mc.hit++; MC.last = MC.tk; MC.tg.add(e); e._mcT = MC.tk; e._mcCat = catOf(a); e._mcA = a;
         /* 提早接招：打中後 4 格 */
-        const c = a.c || (a.c = {}), t4 = H.t + 4; c.cx = [Math.min((c.cx && c.cx[0]) || a.T, t4), Math.min((c.cx && c.cx[1]) || a.T, t4)];
+        if (a._mc.hit === 1) { follow(a, e); const id1 = idOf(a);
+          if (IAI.has(id1)) { G.slowT = Math.max(G.slowT || 0, 14); G.hitstop = Math.max(G.hitstop || 0, 14); }
+        }
+        const c = a.c || (a.c = {}), t4 = Math.max(H.t + 4, a._mcMin || 0); c.cx = a._mcMin ? [a._mcMin, a._mcMin] : [Math.min((c.cx && c.cx[0]) || a.T, t4), Math.min((c.cx && c.cx[1]) || a.T, t4)];
         /* 硬直（頭目不鎖） */
         if (!e.boss && !e.bb) e.stun = Math.max(e.stun || 0, GAP);
         /* 停頓：起 3、連 4、收 10；連段加成 */
