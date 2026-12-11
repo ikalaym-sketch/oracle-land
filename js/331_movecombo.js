@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/331_movecombo.js
- * 版本    : r3.693.0  (2026-12-12)　側突側跳改往前方敵人那一排靠（原本側跳離開、刺空）
+ * 版本    : r3.694.0  (2026-12-12)　刀光：迴轉招疊環形素材（回身分月 ng_B2、回身／環斜 SL4、反旋 ng_B1→SL4）；長槍刺擊圖分開（長驅 TH1、點星／側突 TH2、雙穗 yr_tip、一點突 yr_pierce、昇穗加 TH8、石突加 SL9）；野太刀長線 yr_beam。全部經 304 依屬性上色
+ *           r3.693.0  (2026-12-12)　側突側跳改往前方敵人那一排靠（原本側跳離開、刺空）
  *           r3.692.0  (2026-12-12)　第二批：招式本身動作（13 招加追擊段、納刀退居合收尾慢動作）
  *           r3.691.0  (2026-12-12)　新增：招式（12 招）連段系統第一批（依 claude/2026-12-12_0430_MOVE_COMBO_PLAN_v1）
  * 說明    : 讓招式一招接一招時敵人被「黏住」、連續挨打（格鬥遊戲連段感）。按鍵與冷卻不動。
@@ -109,5 +110,28 @@
         /* 連段中起手／連接招擊退縮小 */
         if (catOf(a) !== '收') for (const e of G.E) if (e._mcT === MC.tk && e._mcA === a && e.kb && e.kb !== hit0.get(e)) e.kb *= 0.25; }
       return r; }; })();
+  /* ---------- 刀光（r3.694.0）：只換不合適的。迴轉招疊環形素材、刺擊招各用各的圖；全部走 304 上色（跟屬性） ---------- */
+  const STAB = { long_pierce: 'ep_TH1', tip_probe: 'ep_TH2', side_gap: 'ep_TH2', double_thrust: 'yr_tip', focused_point: 'yr_pierce', long_line: 'yr_beam' };
+  const SPIN = { turning_sweep: ['ng_B2'], back_turn: ['ep_SL4'], around_diagonal: ['ep_SL4'], reverse_whirl: ['ng_B1', 'ng_B1', 'ep_SL4'] };
+  const EXTRA = { rising_point: { img: 'ep_TH8', dx: 0.9, cy: 0.9, s: 1.05, rot: 0 }, shaft_break: { img: 'ep_SL9', dx: 0.85, cy: 0.2, s: 0.8, rot: 0 } };
+  (function fxb() { const SF = G.SLASHFX; if (!SF || !SF.addIm || !SF.free || !SF.stab || !SF.fxSpr || !G.VX || !G.VX.ribbon) return setTimeout(fxb, 80);
+    for (const n of ['SL4', 'SL9', 'TH1', 'TH2', 'TH8']) { const im = new Image(); im.onload = () => SF.addIm('ep_' + n, im); im.src = 'a/p/ep/' + n + '.webp'; }
+    const nm = () => (H.act && H.act.mvx && !H.act.mvx.hiden) ? H.act.name : '';
+    /* 迴轉：刀幕轉超過 5.5 弧度（整圈）就疊一張環，大小、高度、壓扁、傾斜跟刀幕一致 */
+    function ring(o) { const id = nm(), L = SPIN[id]; if (!L || !o || Math.abs((o.a1 || 0) - (o.a0 || 0)) < 5.5) return; const a = H.act, i = a._spin = (a._spin || 0) + 1, img = L[Math.min(i, L.length) - 1]; if (!SF.hasIm(img)) return;
+      const y0 = o.y === undefined ? H.y : o.y, k = HH() * S(y0), r = (o.r || 1.3) * k * (id === 'back_turn' ? 1.12 : 1), w = SF.imW(img), h = SF.imH(img), U = k * 0.9 / 230, sc = 2.1 * r / (w * U), sq = Math.max(0.28, Math.min(0.6, o.sq || 0.4)), sy = sq * w / h * 0.95, x = o.x === undefined ? H.x : o.x, cy = o.cy === undefined ? 0.55 : o.cy;
+      const big = img === 'ep_SL4' ? 1 : 0.8, life = Math.max(260, (o.life || 16) * 22);
+      SF.fxSpr(img, x, y0 - cy * k, { s: sc, sy, rot: (o.rot || 0) * (o.f || o.face || H.face || 1), life, mode: 'lighter', a: 0.85 * big, ink: 0.4, sx0: 0.55, sx1: 1, grow: 0.08, fi: 0.12 }); }
+    function extra(f) { const id = nm(), ex = EXTRA[id], a = H.act; if (!ex || !a || a._ex || !SF.hasIm(ex.img)) return; a._ex = 1; const k = HH() * S(H.y), U = k * 0.9 / 230; f = a.face0 || f || H.face;
+      SF.fxSpr(ex.img, H.x + f * ex.dx * k, H.y - ex.cy * k, { s: ex.s * k / (SF.imH(ex.img) * U), rot: ex.rot, f, life: 380, mode: 'lighter', a: 0.95, ink: 0.45, grow: 0.1, fi: 0.1 }); }
+    const fr0 = SF.free; SF.free = function (o) { try { ring(o); extra(o && o.f); } catch (x) {} return fr0.apply(this, arguments); };
+    const sm0 = G.KF && G.KF.smear; if (sm0) G.KF.smear = function (o) { try { ring(o); } catch (x) {} return sm0.apply(this, arguments); };
+    const rb0 = G.VX.ribbon; G.VX.ribbon = function (o) { try { if (o && (o.life || 0) > 0) ring(o); } catch (x) {} return rb0.apply(this, arguments); };
+    /* 刺擊：ng_C1 依招換圖；昇穗、石突再疊一張 */
+    const st0 = SF.stab; SF.stab = function (img, x0, y, f, L, ang, o) { const id = nm(); try {
+        if (img === 'ng_C1' && STAB[id] && SF.hasIm(STAB[id])) img = STAB[id];
+        extra(f);
+      } catch (x) {} return st0.call(this, img, x0, y, f, L, ang, o); };
+  })();
   /* ---------- 連段數顯示：沿用既有 COMBO 墨字（G.COMBO.n 若存在就同步） ---------- */
 })();
