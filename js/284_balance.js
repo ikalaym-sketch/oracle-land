@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/284_balance.js
- * 版本    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
+ * 版本    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
+ * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.469.0  (2026-12-05)　新增：戰鬥平衡契約（標準主角反推敵人、章節等級、難度等級倍率、級距加成、敵人減傷）
@@ -60,7 +61,20 @@
   const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };
   (function hkb() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkb, 50); const b0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => b0().then(r => { try { fix(); } catch (e) {} return r; }); })();
   setTimeout(() => { try { fix(); } catch (e) {} }, 1500);
-  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK };
+  /* ---------- 七、頭目契約（r3.665.0）：普通難度、同等級標準主角「持續普攻」幾秒打倒（小頭目 60／章節 180／外傳 300／隱藏 420 秒）
+   *   標準普攻輸出＝標準攻擊 × 1.4（含暴擊）× 每秒 2 下（打刀實測 1.98）；頭目減傷＝等級基礎＋難度（同雜兵），所以普通難度剛好是目標秒數，
+   *   困難以上靠等級倍率（×1.2／1.5／2）＋減傷（+10／20／30%）自然變長。攻擊：招式倍率 1＝打掉標準主角 10% 生命（扣主角減傷前），依級別 ×0.9／1／1.1／1.2。
+   *   套用：B.start 開打時（全部頭目引擎的頭目、世界頭目、五條再戰）；spawnOni 做出來的頭目（蘇爾特、霜巨人王、合戰大將、嵐丸殘影、野外首領）呼叫 G.BAL.applyBoss。多隻同場按原本血量比例分總血量。 */
+  const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 }, DPSK = 1.4 * 2.0, P1 = 0.10;
+  const MINI = /^(kama|ibaraki|ezo_shadow|mb_|gojo_benkei|fumu_|t_)/;
+  const tierOf = id => /^h_/.test(id) ? 'hid' : /^(gd_|ts_|vp_|ol_)/.test(id) ? 'gd' : MINI.test(id || '') ? 'mini' : 'ch';
+  const bossHP = (L, t) => TTK[t] * DPSK * std(L)[0] * (1 - baseMit(L)), bossAtk = (L, t) => { const s = std(L); return P1 * AK[t] * s[1] / (1 - s[2]); };
+  function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), hp = Math.round(bossHP(L, t) * (o.share == null ? 1 : o.share) * (o.k || 1));
+    e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossAtk(L, t) * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
+  (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 60); const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
+      try { if (enc && enc.units && enc.units.length) { const t = tierOf(id), U = enc.units.filter(u => !u.ally), sum = U.reduce((a, u) => a + (u.hpMax || 1), 0); for (const u of U) applyBoss(u, t, { share: (u.hpMax || 1) / sum }); enc.tier = t; } } catch (x) { console.warn('bal boss', x); }
+      return enc; }; })();
+  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, tierOf, bossHP, bossAtk, applyBoss, di };
 })();
 
 /* ===== r3.555 合併：原 296_gearbal.js 全文（逐字搬入；中間 285～295 都不碰裝備數值、擊殺掉落。原檔移到 js/_off 保留） ===== */
