@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
+ * Version : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
+ * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
- * 舊版    : r3.468.0  (2026-12-01)　合戰敵人目標：身邊士兵比主角近（或差不多）就先打士兵、遠程先射射程內士兵；弓／鐵砲出現比例約減半
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -168,20 +168,20 @@
   /* ---------- 開戰 ---------- */
   K.start = function (w, h) {
     const id = SC.id, M = MAP[id]; if (!M) return null; const d = SC.def, i = w.diff.i, lv = G.BAL ? Math.round(((G.RPG.effLv && G.RPG.effLv()) || G.RPG.d().lv) * G.BAL.wmul(w.diff)) : G.RPG.d().lv + w.diff.off;   /* r3.472.0：合戰＝主角有效等級 × 難度倍率 */
-    const c = { n: '守家', k: 'war', war: 1, kz: 1, lv, t: 0, h, w, M, id, diff: i, ph: 'prep', T: 3600, wave: 0, rice: 400 + 80 * gu('start'), bhpMax: 1, ulv: {}, blv: 0, rlv: 0, buf: {}, items: [], cdS: {}, endless: w.mode === 'endless', downs0: G.SAVE.data.flags.downs || 0, downs: 0,
+    const c = { n: '防衛', k: 'war', war: 1, kz: 1, lv, t: 0, h, w, M, id, diff: i, ph: 'prep', T: 3600, wave: 0, rice: 400 + 80 * gu('start'), bhpMax: 1, ulv: {}, blv: 0, rlv: 0, buf: {}, items: [], cdS: {}, endless: w.mode === 'endless', downs0: G.SAVE.data.flags.downs || 0, downs: 0,
       units: [], st: [], bags: [], fx: [], ekamon: (KS().kamon + 3) % 8, kills: 0, wkill: 0, spawnQ: [], cdU: {}, edit: false, gk: 0 };
     c.bhpMax = Math.round(refAtk(c) * 220 * (1 + 0.15 * gu('base'))); c.bhp = c.bhpMax; K.c = c; K.on = true; G.EV.cur = c;
     SC.lock.east = SC.lock.west = '合戰中，無法離開'; SC.auto = false; d.obstacles = [];
     c.slots = [];   /* r3.307.0：自由建造——建造點改成蓋下去才產生 */
     const all = M.human.concat(M.yokai, [M.boss, 'ninja', 'shikigami'], UK.map(k => UNIT[k].u));
     h.load(all).then(() => { c.ready = 1; });
-    G.UI.banner('合戰　守家・' + M.n, (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒（左下「建」選防禦物，點地圖放置）');
+    G.UI.banner('合戰　防衛・' + M.n, (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒（左下「建」選防禦物，點地圖放置）');
     c.obj = () => objText(c); c.step = () => step(c);
     return c;
   };
   function objText(c) { const W = c.endless ? '第 ' + Math.max(1, c.wave) + ' 波（無限）' : '第 ' + Math.max(1, c.wave) + '／8 波';
-    if (c.ph === 'prep') return '守家・布陣（' + Math.ceil(c.T / 60) + ' 秒）'; if (c.ph === 'rest') return '守家・' + W + ' 結束（休息 ' + Math.ceil(c.T / 60) + ' 秒）';
-    if (c.ph === 'wave') return '守家・' + W + '　守住' + (c.M.gate ? '城門' : '本陣'); return ''; }
+    if (c.ph === 'prep') return '防衛・布陣（' + Math.ceil(c.T / 60) + ' 秒）'; if (c.ph === 'rest') return '防衛・' + W + ' 結束（休息 ' + Math.ceil(c.T / 60) + ' 秒）';
+    if (c.ph === 'wave') return '防衛・' + W + '　守住' + (c.M.gate ? '城門' : '本陣'); return ''; }
   function win(c, why) { if (c.done) return; finishK(c, true, why); }
   function lose(c, why) { if (c.done) return; if (c.endless && c.wave > 8) return finishK(c, true, why + '・撐到第 ' + c.wave + ' 波'); finishK(c, false, why); }
   function finishK(c, ok, why) { const s = KS(), i = c.diff, pct = c.endless ? 1 : c.bhp / c.bhpMax, mk = [1, 1.5, 2, 3][i] * (c.endless ? 1 + Math.max(0, c.wave - 8) * 0.15 : 1);
@@ -193,7 +193,7 @@
     c.rank = !ok ? '' : pct >= 0.8 && !c.downs ? 'S' : pct >= 0.4 ? 'A' : 'B';
     for (const e of G.E) if (e.kz && e.st !== 'dead') { e.st = 'dead'; e.t = 0; e.hp = 0; }
     if (ok) { c.h.reward(c, 3 * (1 + i * 0.7) * (c.rank === 'S' ? 1.5 : 1), Math.min(4, 1 + i), 1 + i * 2); if (i >= 2) c.h.reward(c, 1, 4);   /* 地獄以上必掉一件傳說 */
-      if (Math.random() < [0.35, 0.5, 0.7, 1][i]) { let it = null; for (let k = 0; k < 60; k++) { it = G.RPG.roll(c.lv, 'wind'); if (it.q >= 2) break; } if (it) { if (it.q < 2) it.q = 2; it.set = 'yojin'; G.LOOT.push({ x: H.x + 30, y: H.y + 6, t: 0, kind: 'item', it }); } } c.h.finish(c, '守家　勝利　評價 ' + c.rank, (why ? why + '・' : '') + '軍功 +' + gk); }
+      if (Math.random() < [0.35, 0.5, 0.7, 1][i]) { let it = null; for (let k = 0; k < 60; k++) { it = G.RPG.roll(c.lv, 'wind'); if (it.q >= 2) break; } if (it) { if (it.q < 2) it.q = 2; it.set = 'yojin'; G.LOOT.push({ x: H.x + 30, y: H.y + 6, t: 0, kind: 'item', it }); } } c.h.finish(c, '防衛　勝利　評價 ' + c.rank, (why ? why + '・' : '') + '軍功 +' + gk); }
     else c.h.fail(c, why + '・軍功 +' + gk);
     c.res = { ok, t: 420 }; G.SAVE.markDirty(); }
 
@@ -276,7 +276,7 @@
       if (alive < (c.endless ? 40 : 32) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 300; } }   /* r3.358.0：出兵加快——每批 4／5／6、5 秒一批、場上上限 32（無盡 40） */
     /* 敵大將：陰陽大將召喚紙人 */
     const b = c.bossE; if (b && b.st !== 'dead' && (b.type === 'doma_ritualist' || b.type === 'doma_general') && --b.sumT <= 0) { b.sumT = 480; for (let k = 0; k < 2; k++) spawnFoe(c, 'shikigami', b.x + R(-60, 60), b.y + R(-20, 20)); G.UI.toast('陰陽大將召喚紙人'); }
-    if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限守家繼續'); }
+    if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限防衛繼續'); }
     /* 梯子出忍者 */
     for (const e of G.E) if (e.wo === 'ladder' && e.st !== 'dead' && --e.sT <= 0) { e.sT = 360; if (G.E.filter(q => q.fromL === e && q.st !== 'dead').length < 3) { const n = spawnFoe(c, 'ninja', e.x + R(-10, 10), e.y + 8); if (n) n.fromL = e; } }
     if (!c.spawnQ.length && !(c.bq && c.bq.length) && !G.E.some(e => e.kz && !e.wo && e.st !== 'dead')) { G.E.forEach(e => { if (e.wo && e.wo !== 'ladder' && e.wo !== 'ecannon' && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; e.t = 0; } });
@@ -887,7 +887,7 @@
     const by = y + 30 + rowsT * 15 + 6, n = Math.min(3, B.length), bw = (w - 16 - (n - 1) * 5) / n;
     B.forEach(([t, f, off, main], i) => button(x + 8 + (i % 3) * (bw + 5), by + Math.floor(i / 3) * 30, bw, 26, t, f, !!main, off)); }
   function phaseBar(c, cx, top) { const y = top + 32, L = [];
-    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限守家：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般守家：守住 8 波'); }, c.endless]); }
+    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限防衛：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般防衛：守住 8 波'); }, c.endless]); }
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);
     if (c.ph === 'prep' || c.ph === 'rest') L.push(['軍備', () => { K.menu = { k: 'bugyo', tab: 0 }; }]);
     if (c.endless && c.wave >= 8 && c.ph === 'rest') L.push(['收兵領賞', () => finishK(c, true, '收兵・撐到第 ' + c.wave + ' 波')]);
@@ -946,7 +946,7 @@
     else if (it === 'powder') { const e = densest(c, 150); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { VX.s2('fx_blast', { x, y, k: 2.4, life: 34 }); SC.shake = 4; hitArea(c, x, y, 170, 0.9, true); } }); } }
     VX.ring && VX.ring({ x: H.x, y: H.y, r1: 2.4, life: 24, col: '255,220,140', lw: 0.08 }); G.UI.banner(I.n, I.d); }
   function result(c) { const w = Math.min(360, G.LW - 40), h = 150, x = (G.LW - w) / 2, y = G.LH * 0.28; ctx.fillStyle = '#100b0d'; G.rr(x, y, w, h, 8); ctx.fill(); panel(x, y, w, h);
-    G.txt(c.res.ok ? '守家　勝利' : '守家　失敗', x + w / 2, y + 26, 18, c.res.ok ? '#e3c27a' : '#e07a6a', 'center', G.FONT_S, 900);
+    G.txt(c.res.ok ? '防衛　勝利' : '防衛　失敗', x + w / 2, y + 26, 18, c.res.ok ? '#e3c27a' : '#e07a6a', 'center', G.FONT_S, 900);
     if (c.rank) G.txt('評價　' + c.rank, x + w / 2, y + 58, 22, c.rank === 'S' ? '#f3d98a' : c.rank === 'A' ? '#9fc0e8' : '#cfc4b0', 'center', G.FONT_S, 900);
     G.txt('據點 ' + Math.round(c.bhp / c.bhpMax * 100) + '%・擊破 ' + c.kills + '・軍功 +' + (c.gkAll || 0) + (c.riceG ? '・兵糧換錢 +' + c.riceG : ''), x + w / 2, y + 92, 12, '#f3e8d2', 'center', G.FONT, 700);
     G.txt('獎勵自動收進背包・' + Math.ceil(c.res.t / 60) + ' 秒後回城', x + w / 2, y + 118, 10, '#cfc4b0', 'center', G.FONT, 600); button(x + w - 78, y + 8, 68, 24, '回城', () => { c.res.t = Math.min(c.res.t, 100); }, true); }
@@ -1021,7 +1021,7 @@
     G.txt('特性', cx + 14, yy, 12, '#e3c27a', 'left', G.FONT_S, 900); yy += 18;
     for (const [lv, t] of it.tr) { const got = it.L >= lv; G.txt((got ? '◆ ' : '◇ ') + 'Lv' + lv, cx + 14, yy, 11, got ? '#7fd36b' : '#8a7f74', 'left', G.FONT, 800);
       yy = wrapT(t, cx + 74, yy, cw - 88, 11, got ? '#f3e8d2' : '#a89c8a', 500, 16) + 4; }
-    if (tab === 4) { const b = s.best || {}; G.txt('無限守家最佳：紅葉河原 ' + (b.WAR_MOMIJI || 0) + ' 波・月夜城 ' + (b.WAR_MOON || 0) + ' 波', cx + 14, bot - 50, 10, '#a89c8a', 'left', G.FONT, 600); }
+    if (tab === 4) { const b = s.best || {}; G.txt('無限防衛最佳：紅葉河原 ' + (b.WAR_MOMIJI || 0) + ' 波・月夜城 ' + (b.WAR_MOON || 0) + ' 波', cx + 14, bot - 50, 10, '#a89c8a', 'left', G.FONT, 600); }
     if (it.L >= it.max) { G.txt('已滿級', cx + cw - 14, bot - 22, 13, '#e3c27a', 'right', G.FONT_S, 900); return; }
     const poor = d.gold < it.g || (s.gk || 0) < it.m, bw = Math.min(230, cw - 28);
     G.txt('費用　錢 ' + it.g + '・軍功 ' + it.m, cx + 14, bot - 22, 12, poor ? '#e07a6a' : '#f3d98a', 'left', G.FONT, 800);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 161_hud2.js
- * Version : r3.447.0  (2026-12-05)　分頁再點一次＝收起（只留分頁列），再點＝展開；收起狀態記在存檔 hudCol
+ * Version : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
+ * 舊版    : r3.447.0  (2026-12-05)　分頁再點一次＝收起（只留分頁列），再點＝展開；收起狀態記在存檔 hudCol
  * 舊版    : r3.265.0  (2026-11-30)　浮層（軍備等）開著時任務列不接觸控
  * 舊版    : r3.254.0  (2026-11-28)　r3.254.0：沒有世界事件、只有世界頭目時，事件頁也會列出世界頭目（點一下前往）
  * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：秘傳／奧義演出時面板淡出
@@ -64,6 +65,7 @@
     const evKey = L.ev.map(e => e.title).join('|'); if (evKey && evKey !== st.evKey && st.tab !== 'ev') st.blink = 240; st.evKey = evKey; if (st.blink > 0) st.blink--;
     const ex = col ? {} : exits(), EH = ex.L || ex.R ? 18 : 0;
     ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(X, T, W, TH + (col ? 0 : BH + 4) + EH, 7); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(X + .5, T + .5, W - 1, TH + (col ? -1 : BH + 3) + EH, 7); ctx.stroke();
+    if (G.SHGTUT) { const k = .5 + .5 * Math.sin(Date.now() / 160), hh = TH + (col ? 0 : BH + 4) + EH; ctx.save(); ctx.strokeStyle = `rgba(255,214,120,${.55 + .45 * k})`; ctx.lineWidth = 3; ctx.shadowColor = '#ffd678'; ctx.shadowBlur = 12 + 10 * k; G.rr(X - 2, T - 2, W + 4, hh + 4, 9); ctx.stroke(); ctx.restore(); }   /* r3.669.0：時雨教小地圖時外框閃金光 */
     /* 標題列 */
     const cw = 26, tw = (W - cw - 4) / 4;
     TABS.forEach(([k, n], i) => { const x = X + 2 + i * tw, on = st.tab === k, cnt = k === 'map' ? 1 : L[k].length, lit = k === 'map' || cnt > 0;
@@ -93,5 +95,6 @@
   HD.tap = function (p) { if (!st.box || !MM.show() || G.modalOn()) return false;   /* r3.265.0：軍備等浮層開著時，右上任務列不接觸控（原本按關閉會點穿到任務列） */ for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); return true; }
     if (MM.box && p.x >= MM.box.x && p.x <= MM.box.x + MM.box.w && p.y >= MM.box.y && p.y <= MM.box.y + MM.box.h) return false;   // 小地圖：交給 04_ui 開行旅繪圖
     const b = st.box; return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };
+  HD.drawTut = () => { try { draw(); } catch (e) { console.warn('hud2', e); } };   /* r3.669.0：時雨教學對話中也畫右上面板 */
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { draw(); } catch (e) { console.warn('hud2', e); } };
 })();
