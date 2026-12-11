@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 43_boss_seimei.js
- * Version : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
+ * Version : r3.673.0  (2026-12-11)　副本頭目補魄力：源義經（八艘飛落地地裂、末跳閃白大地裂；居合暗場＋閃白；躍斬大地裂；連斬末段地裂；念珠祈禱金色光柱＋漩渦）、素戔嗚尊（落雷改天雷、龍捲沿線捲起、突刺閃光、八雲斬暗場＋大地裂、神威橫斬整排地裂、收勢放風橫掃推開）、安倍晴明（泰山府君祭暗場＋四角光柱爆開＋地裂、扇加風刃、星陣開陣法陣＋地裂）
+ * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -130,4 +131,12 @@
     init(enc) { enc.v = { f: 1, cd: {}, shots: [], fans: [], cranes: [], kids: [], helpers: [], arr: null, bar: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },
     finish(enc) { const v = enc.v; const L = v.kids.concat(v.arr ? v.arr.kids : []); for (const k of L) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } for (const h of v.helpers) { h.st = 'dead'; h.alpha = 0; } G.E = G.E.filter(x => !v.helpers.includes(x)); v.helpers = []; v.shots = []; v.fans = []; v.cranes = []; v.arr = null; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
+  /* r3.673.0：副本頭目補魄力（依 2026-12-11_0900 計畫第三批；只用現有 ep_ 零件、GX 暗場／閃光／大地裂；擊退在 45 的 B.KBRULE） */
+  const GXo = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), kk = y => HH() * SC.depth(y);
+  const wrapS = (k, fn) => { const o = MV[k]; if (!o) return; const s0 = o.step; o.step = function (e, m) { const r = s0.call(this, e, m); try { fn(e, m); } catch (x) { console.warn('fx+', k, x); } return r; }; };
+  const PP = ['#a24bff', '#f3dcff', '#24143a'];
+  wrapS('taizan', (e, m) => { const X = GXo(), t = T5x(); if (X && m.t === S(1.5)) X.darken(0.4, S(1.1));
+    if (m.t === S(2.2)) { if (X) { X.cracks(m.cx, m.cy, 3.0, { P: PP }); X.flash(0.35, '220,180,255'); } if (t) for (let i = 0; i < 5; i++) if (i !== m.safe) { const [x, y] = m.P[i], k = kk(y); t.part('MA2', x, y - k * 1.3, k * 2.4, { life: 700, col: PP[0], mode: 'lighter', a: 0.9, ink: 0.35, rise: k * 0.8, fi: 0.1 }); t.part('EX2', x, y - k * 0.3, k * 1.6, { life: 420, col: PP[1], mode: 'lighter', a: 0.8, grow: 0.3 }); } } });
+  wrapS('fan', (e, m) => { const t = T5x(); if (!t || m.t !== S(0.6)) return; const x = e.x + Math.cos(m.a) * HH() * 1.6, y = e.y + Math.sin(m.a) * HH(), k = kk(y); t.part('WI3', x, y - k * 0.6, k * 3.2, { life: 520, col: '#d8c8ff', mode: 'lighter', a: 0.85, ink: 0.35, rot: m.a, sx0: 0.5, sx1: 1.2 }); });
+  wrapS('array', (e, m) => { const X = GXo(), t = T5x(); if (m.t !== S(0.64)) return; if (X) { X.flash(0.25, '220,180,255'); X.cracks(e.x, e.y, 2.4, { P: PP }); } if (t) { const k = kk(e.y); t.part('MA4', e.x, e.y - k * 0.1, k * 4, { sy: 0.45, life: 900, col: PP[0], mode: 'lighter', a: 0.8, ink: 0.3, spin: 0.02, fi: 0.15 }); } });
 })();

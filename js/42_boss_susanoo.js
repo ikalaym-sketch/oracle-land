@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 42_boss_susanoo.js
- * Version : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * Version : r3.673.0  (2026-12-11)　副本頭目補魄力：源義經（八艘飛落地地裂、末跳閃白大地裂；居合暗場＋閃白；躍斬大地裂；連斬末段地裂；念珠祈禱金色光柱＋漩渦）、素戔嗚尊（落雷改天雷、龍捲沿線捲起、突刺閃光、八雲斬暗場＋大地裂、神威橫斬整排地裂、收勢放風橫掃推開）、安倍晴明（泰山府君祭暗場＋四角光柱爆開＋地裂、扇加風刃、星陣開陣法陣＋地裂）
+ * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
@@ -109,4 +110,15 @@
     init(enc) { enc.v = { f: 1, cd: { wave: S(2), tornado: S(4), bolt: S(3) }, fans: [], waves: [], torn: [], big: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },
     finish(enc) { const v = enc.v; v.fans = []; v.waves = []; v.torn = []; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
+  /* r3.673.0：副本頭目補魄力（依 2026-12-11_0900 計畫第三批；只用現有 ep_ 零件、GX 暗場／閃光／大地裂；擊退在 45 的 B.KBRULE） */
+  const GXo = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), kk = y => HH() * SC.depth(y);
+  const wrapS = (k, fn) => { const o = MV[k]; if (!o) return; const s0 = o.step; o.step = function (e, m) { const r = s0.call(this, e, m); try { fn(e, m); } catch (x) { console.warn('fx+', k, x); } return r; }; };
+  const SP2 = ['#8ae0d0', '#f0fffa', '#0c2a28'], TP = ['#c8d8ff', '#ffffff', '#141a30'];
+  wrapS('bolt', (e, m) => { const X = GXo(); if (!X) return; for (let i = 0; i < 3; i++) if (m.t === S(0.3 + i * 0.5) + S(0.7) && m.p[i]) X.godBolt(m.p[i][0], m.p[i][1], 0.75, { P: TP, R: 1.8, fl: 0.25, sh: 7, noEl: 1 }); });
+  wrapS('tornado', (e, m) => { const t = T5x(); if (!t || m.t !== S(0.8)) return; const L = m.L; for (let i = 0; i <= 4; i++) { const q = i / 4, x = L[0] + (L[2] - L[0]) * q, y = L[1] + (L[3] - L[1]) * q, k = kk(y); t.later(i * 3, () => t.part('WI2', x, y - k * 0.9, k * 2.2, { life: 700, col: SP2[0], mode: 'lighter', a: 0.85, ink: 0.4, rise: k * 0.4, spin: 0.08, fi: 0.1 })); } SC.shake = Math.max(SC.shake || 0, 5); });
+  wrapS('thrust', (e, m) => { const X = GXo(); if (X && m.at && m.t === m.at) { X.flash(0.2); SC.shake = Math.max(SC.shake || 0, 5); } });
+  wrapS('yakumo', (e, m) => { const X = GXo(); if (!X) return; if (m.t === S(0.6)) X.darken(0.4, S(1.4)); if (m.t === S(1.0)) { X.cracks(e.x, e.y, 3.2, { P: SP2 }); X.flash(0.3, '220,255,245'); } if (m.kamui && m.t === S(2.8)) { X.flash(0.45); for (let i = 0; i <= 3; i++) X.cracks(m.kx0 + (m.kx1 - m.kx0) * i / 3, m.ky, 1.6, { P: SP2 }); } });
+  /* 暴風收勢：素戔嗚尊收劍時把周圍的風一次放掉——WI4／WI6 橫掃全場＋暗場，只推開、不扣血 */
+  wrapS('storm', (e, m) => { const t = T5x(), X = GXo(); if (m.t !== 2) return; if (X) X.darken(0.3, S(0.8)); if (t) for (const [dy, n] of [[-0.6, 'WI4'], [0.4, 'WI6']]) for (const s of [-1, 1]) { const k = kk(e.y); t.part(n, e.x + s * k * 2.4, e.y + dy * k - k * 0.5, k * 4.4, { life: 650, col: SP2[0], mode: 'lighter', a: 0.85, ink: 0.35, fl: s < 0, sx0: 0.5, sx1: 1.3 }); }
+    if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < HH() * 3.5 && G.knockHero) G.knockHero(e.x, e.y, 2.4); SC.shake = Math.max(SC.shake || 0, 6); });
 })();

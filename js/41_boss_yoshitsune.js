@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 41_boss_yoshitsune.js
- * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * Version : r3.673.0  (2026-12-11)　副本頭目補魄力：源義經（八艘飛落地地裂、末跳閃白大地裂；居合暗場＋閃白；躍斬大地裂；連斬末段地裂；念珠祈禱金色光柱＋漩渦）、素戔嗚尊（落雷改天雷、龍捲沿線捲起、突刺閃光、八雲斬暗場＋大地裂、神威橫斬整排地裂、收勢放風橫掃推開）、安倍晴明（泰山府君祭暗場＋四角光柱爆開＋地裂、扇加風刃、星陣開陣法陣＋地裂）
+ * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。富士山副本頭目「源義經」（D_FUJI_04 山頂鳥居），P3 原圖（面向右），兩階段（著甲／卸盔散髮）。
  *           ‧ 一階：居合斬（直線突進）／斜斬連段（兩記前方弧）／低躍斬（落點圈）／反手收刀（周身圈）／後撤（被貼身時）。
@@ -155,4 +155,15 @@
         e.st = e.mv ? 'atk' : 'walk'; return true; }
       if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
   function dismissAll(v) { for (const r of v.rets) { r.st = 'dead'; r.alpha = 0; } G.E = G.E.filter(x => !v.rets.includes(x)); v.rets = []; }
+  /* r3.673.0：副本頭目補魄力（依 2026-12-11_0900 計畫第三批；只用現有 ep_ 零件、GX 暗場／閃光／大地裂；擊退在 45 的 B.KBRULE） */
+  const GXo = () => G.OLB && G.OLB.GX, T5x = () => B.T5 && B.T5(), kk = y => HH() * SC.depth(y);
+  const wrapS = (k, fn) => { const o = MV[k]; if (!o) return; const s0 = o.step; o.step = function (e, m) { const r = s0.call(this, e, m); try { fn(e, m); } catch (x) { console.warn('fx+', k, x); } return r; }; };
+  const YP = ['#e8c060', '#fff6d8', '#2a2008'];
+  wrapS('hasso', (e, m) => { const k = m.t - m.s0, W = S(m.i ? 0.5 : 0.7), X = GXo(); if (k === W + 1 && X) X.cracks(e.x, e.y, m.i >= 7 ? 2.6 : 1.3, { P: YP }); if (k === W + 1 && m.i >= 7 && X) X.flash(0.25); });
+  wrapS('iai', (e, m) => { const X = GXo(); if (!X) return; if (m.t === S(0.55)) X.darken(0.35, S(0.4)); if (m.t === S(0.7)) { X.flash(0.45); SC.shake = Math.max(SC.shake || 0, 7); } });
+  wrapS('leap', (e, m) => { const X = GXo(); if (X && m.t === S(0.7)) { X.cracks(e.x, e.y, 2.6, { P: YP }); SC.shake = Math.max(SC.shake || 0, 8); } });
+  wrapS('combo', (e, m) => { const X = GXo(); if (X && m.i >= 1 && m.t - m.t0 === S(0.45)) X.cracks(m.cx, e.y, 1.2, { P: YP }); });
+  wrapS('praying', (e, m) => { const t = T5x(), k = kk(e.y); if (!t || m.t < S(1.1)) return;
+    if (m.t % 40 === 0) { t.part('MA2', e.x, e.y - k * 1.2, k * 2.6, { life: 900, col: '#f0d070', mode: 'lighter', a: 0.75, ink: 0.3, rise: k * 0.6, fi: 0.2 }); t.part('DV1', e.x, e.y - k * 0.1, k * 2.4, { sy: 0.45, life: 900, col: '#e8c060', mode: 'lighter', a: 0.6, ink: 0.3, spin: 0.04, fi: 0.2 }); }
+    if (m.t % 12 === 0) t.pt('fire_ember', e.x, e.y - k * 0.3, k, 3, { sp: 3, rx: 1.2 }); });
 })();
