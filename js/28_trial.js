@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 28_trial.js
- * Version : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
+ * Version : r3.670.0  (2026-12-11)　試煉石和風化：左側分頁（三神器守護／隱藏頭目）＋木札（印記、等級、討伐／可挑戰／傳聞章），右側和紙面板（試煉場或頭目所在地縮圖＋半身像、已討伐朱印、說明、解鎖條件、藏寶圖碎片、招募信物），底部邀請入隊＋進入試煉／再次挑戰
+ * 舊版    : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
  * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：試煉石的外框橢圓線改成地面柔光（石碑本體由 137_props 畫）
  * 舊版    : r3.59.0  (2026-11-24)　r3.59.0：試煉清單可捲動（9 個都看得到）、4 位隱藏王有專屬試煉場　r3.54.0：r3.54.0：三神器守門／形代／道反改在專屬試煉場開打；三神器試煉需先集齊 3 張藏寶圖碎片（散落在第 3／4／6 章地圖）
  * 舊版    : r3.9.0  (2026-11-13)
@@ -56,48 +57,42 @@
     const lv = Math.max(r[7], G.RPG.d().lv || 1) + 2, want = G.SC.id; G.UI.toast('試煉開始……');
     Promise.all([B.load(r[5]), G.ASSET.enemies(D.foes || [])]).then(() => { if (G.SC.id !== want) return; const p = G.SC.snap(p0[0] + 220, p0[1], 'open', 300) || [p0[0] + 220, p0[1]];
       B.start(r[5], { x: p[0], y: p[1], lv, sub: '試煉・' + r[2], onWin: () => { const first = !F()['trial_' + r[0]]; F()['trial_' + r[0]] = 1; G.SAVE.markDirty(); G.UI.banner(first ? '試煉達成' : '再次達成', r[1]); if (r[2] === '隱藏王' && G.PARTNER) setTimeout(() => G.PARTNER.after(r[0]), 900); } }); }, e => { console.warn(e); G.UI.toast('試煉載入失敗'); }); }
-  const T = G.TRIAL = { sel: 0, LIST, OPEN, ARENA, JG, RUM, stOf, vis, frags, fight: k => fight(LIST.find(r => r[0] === k)), open() { T.sel = 0; M.trial = 1; M.show(); } };
+  const T = G.TRIAL = { sel: 0, LIST, OPEN, ARENA, JG, RUM, stOf, vis, frags, fight: k => fight(LIST.find(r => r[0] === k)), open() { T.sel = 0; T.tab = ''; M.trial = 1; M.show(); } };
   const close0 = M.close.bind(M); M.close = function () { M.trial = 0; close0(); };
 
   const draw0 = M.draw;
-  M.draw = function () { if (!M.trial) return draw0(); const { box, button, hit, clip } = M.ui; M.hits = []; M.area = [];
-    ctx.fillStyle = 'rgba(10,7,9,.92)'; ctx.fillRect(0, 0, G.LW, G.LH);
-    const L = 12 + G.SAFE.l, Tp = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, R = G.LW - 12 - G.SAFE.r, SH = 34 * fs();
-    button(R - 84, Tp, 84, SH, '✕ 離開', () => M.close());
-    G.txt('試煉石', L + 6, Tp + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
-    G.txt('磐座裡封著各地守護者的記憶。', L + 90 * fs(), Tp + SH / 2 + 1, 11, C.sub, 'left', G.FONT, 500);
-    const top = Tp + SH + 12, h = B - top, lw = Math.min(330, (R - L) * 0.45), cx = L + lw + 10, cw = R - cx, RH = 50 * fs();
-    box(L, top, lw, h); clip(L, top + 4, lw, h - 8);
-    const V = vis(); if (T.sel >= V.length) T.sel = 0;
-    if (!V.length) { ctx.restore(); box(cx, top, cw, h);
-      G.txt('磐座靜靜地立著。', L + lw / 2, top + h / 2 - 14, 13, '#a89a8f', 'center', G.FONT_S, 900); G.txt('隱約有神秘的力量在呼喚……', L + lw / 2, top + h / 2 + 12, 11, '#8a7f78', 'center', G.FONT, 600);
-      G.txt('還聽不清楚是誰的聲音。', cx + cw / 2, top + h / 2, 12, '#8a7f78', 'center', G.FONT, 600); return; }
-    const more = V.length < LIST.length, LN = V.length + (more ? 1 : 0);
-    const off = M.ui.scrollArea('trial', L, top + 4, lw, h - 8, LN * (RH + 6) + 10);   // r3.59.0：清單可捲動（原本只看得到前 5 個）
-    if (more) { const yy = top + 6 + V.length * (RH + 6) + off; G.txt('……還有別的力量在呼喚', L + 16, yy + RH * 0.5, 11, '#7a6f68', 'left', G.FONT, 600); }
-    V.forEach((rr, i) => { const [k, , ty] = rr, yy = top + 6 + i * (RH + 6) + off, on = i === T.sel, ok = isOpen(rr), done = F()['trial_' + k], n = ok ? rr[1] : '？？？'; if (yy + RH < top || yy > top + h) return;
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, yy, lw - 12, RH, 6); ctx.fill();
-      G.txt(n, L + 16, yy + RH * 0.36, 14, ok ? C.ink : '#8a7f78', 'left', G.FONT_S, 900);
-      G.txt(ty + '・' + (ok ? (done ? '已達成' : '可挑戰') : '未開放') + (G.PARTNER && G.PARTNER.REC[k] && G.PARTNER.joined(k) ? '・已入隊' : ''), L + 16, yy + RH * 0.74, 10, ok ? (done ? '#e3c27a' : '#86cf8f') : '#7a6f68', 'left', G.FONT, 700);
-      hit(L + 6, Math.max(yy, top + 4), lw - 12, Math.min(yy + RH, top + h - 4) - Math.max(yy, top + 4), () => { T.sel = i; }); }); ctx.restore();
-    { const tot = LN * (RH + 6) + 10; if (tot > h) { const bh = h * h / tot, by = top + (h - bh) * (-off) / (tot - h); ctx.fillStyle = 'rgba(227,194,122,.45)'; G.rr(L + lw - 5, by, 3, bh, 2); ctx.fill(); } }
-    box(cx, top, cw, h); const r = V[T.sel], ok = isOpen(r);
-    G.txt(ok ? r[1] : '？？？', cx + 16, top + 26, 17, ok ? C.gold : '#a89a8f', 'left', G.FONT_S, 900);
-    let yy = top + 54; G.wrap(ok ? r[4] : '傳聞：' + RUM[r[0]][2], cw - 32).forEach(l => { G.txt(l, cx + 16, yy, 12, C.ink, 'left', G.FONT, 500); yy += 20 * fs(); });
-    yy += 8; G.txt('類別：' + (ok ? r[2] : '？？？'), cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
-    G.txt('解鎖條件：' + (isOpen0(r) ? r[3] : '？？？（繼續推進旅程）'), cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 20 * fs();
-    G.txt('建議等級：Lv ' + r[7] + ' 以上', cx + 16, yy, 11, C.sub, 'left', G.FONT, 500); yy += 22 * fs();
-    const jg = JG[r[0]]; if (jg && isOpen0(r) && !F()['trial_' + r[0]]) { const k = jg[0], n = frags(k); G.txt(jg[2] + '藏寶圖碎片　' + n + '／3' + (n < 3 ? '（第 ' + jg[1] + ' 章地圖上發光處）' : ''), cx + 16, yy, 11, n >= 3 ? '#86cf8f' : C.gold, 'left', G.FONT_S, 900);
-      for (let i = 1; i <= 3; i++) if (G.drawIcon) G.drawIcon('item_key_' + k + '_map_' + i, cx + 16 + (i - 1) * 40 * fs(), yy + 8, 34 * fs(), F()['tmap_' + k + '_' + i] ? 1 : 0.22); yy += 48 * fs(); }
-    if (!ok) G.txt(isOpen0(r) ? '集齊 3 張藏寶圖碎片後開放' : '尚未符合解鎖條件', cx + 16, yy + 8, 12, '#e07a6a', 'left', G.FONT, 700);
-    if (ARENA[r[0]] && ok) G.txt('試煉場：' + ((G.D.scenes[ARENA[r[0]]] || {}).name || ''), cx + 16, yy + 30, 11, C.sub, 'left', G.FONT, 500);
-    const P = G.PARTNER, rec = P && P.REC[r[0]];
-    if (rec && ok) { if (P.joined(r[0])) G.txt(rec.n + ' 已經是你的夥伴', cx + 16, yy + 8, 12, '#86cf8f', 'left', G.FONT, 700);
-      else { G.txt('招募信物（擊敗後集齊即可邀請）', cx + 16, yy + 8, 11, C.gold, 'left', G.FONT_S, 900); yy += 26 * fs();
-        for (const it of rec.items) { const [nm, need] = P.ITEM[it], n = P.n(it); G.txt('・' + nm + '　' + n + '／' + need, cx + 22, yy, 11, n >= need ? '#86cf8f' : C.ink, 'left', G.FONT, 500); yy += 19 * fs(); } } }
-    const bw = Math.min(200, (cw - 48) / 2), canJoin = rec && ok && F()['trial_' + r[0]] && !P.joined(r[0]) && P.ready(r[0]);
-    button(cx + 16, top + h - 50, bw, 36, ok ? '進入試煉' : '未開放', ok ? () => fight(r) : null, ok ? null : 'off');
-    if (rec && ok && !P.joined(r[0])) button(cx + 32 + bw, top + h - 50, bw, 36, '邀請入隊', canJoin ? () => { M.close(); P.join(r[0]); } : null, canJoin ? null : 'off');
+  /* r3.670.0：試煉石改用和風驛站版型（G.WAFU）——左：分頁（三神器守護／隱藏頭目）＋木札；右：和紙面板＝試煉場縮圖＋半身像、說明、條件、碎片／信物、進入試煉＋邀請入隊 */
+  const MK = { komakin: '鏡', kinhannya: '玉', akaorochi: '劍', yorimitsu: '賴', owl: '梟', takemikazuchi: '雷', enno: '役', katashiro: '紙', chigaeshi: '石' };
+  const SEC = [['god', '三神器守護', r => !!JG[r[0]]], ['hid', '隱藏頭目', r => !JG[r[0]]]];
+  const bustOf = r => { const D = G.BOSS && G.BOSS.DEF[r[5]]; return D ? 'bust_' + (D.bust || D.pid || (D.actors && D.actors[0] && D.actors[0].id) || r[0]) : null; };
+  M.draw = function () { if (!M.trial) return draw0(); M.hits = []; M.area = []; const WF = G.WAFU, P = G.PARTNER;
+    const F0 = WF.frame('試煉石', '磐座裡封著各地守護者的記憶'), { L, B, Rt } = F0, top = F0.top, h = B - top, lw = Math.min(310, (Rt - L) * 0.42), x = L + lw + 10, w = Rt - x, pad = 16;
+    const VA = vis(); if (!VA.length) { WF.paper(L, top, Rt - L, h); G.txt('磐座靜靜地立著。', (L + Rt) / 2, top + h / 2 - 14, 15, WF.INK, 'center', G.FONT_S, 900); G.txt('隱約有神秘的力量在呼喚……還聽不清楚是誰的聲音。', (L + Rt) / 2, top + h / 2 + 14, 12, WF.INK2, 'center', G.FONT, 600); return; }
+    if (!T.tab || !VA.some(SEC.find(q => q[0] === T.tab)[2])) T.tab = VA.some(SEC[0][2]) ? 'god' : 'hid';
+    const CH = 28 * fs(), tw = (lw - 6) / 2; SEC.forEach(([k, n, fn], i) => { const c = VA.filter(fn).length, all = LIST.filter(fn).length; WF.cap(L + i * (tw + 6), top, tw, CH, n + ' ' + c + '/' + all, T.tab === k, null, c > 0, () => { if (T.tab !== k) { T.tab = k; T.sel = 0; } }); });
+    const V = VA.filter(SEC.find(q => q[0] === T.tab)[2]); if (T.sel >= V.length) T.sel = 0;
+    const items = V.map(r => { const k = r[0], ok = isOpen(r), done = F()['trial_' + k], jn = P && P.REC[k] && P.joined(k);
+      return { mark: ok ? MK[k] || r[1][0] : '？', name: ok ? r[1] : '？？？', sub: ok ? r[2] + '・Lv ' + r[7] + (jn ? '・已入隊' : '') : '傳聞：' + RUM[k][2], open: ok, hot: ok && !done,
+        seal: done ? ['討伐', WF.SHU, true] : ok ? ['可挑戰', '#7fcf8a', false] : ['傳聞', '#a89a8f', false] }; });
+    const more = LIST.filter(SEC.find(q => q[0] === T.tab)[2]).length > V.length, lt = top + CH + 8, lh = h - CH - 8 - (more ? 22 : 0);
+    WF.tablets('trial', L, lt, lw, lh, items, T.sel, i => { T.sel = i; }); if (more) G.txt('……還有別的力量在呼喚', L + 10, B - 8, 11, '#7a6f68', 'left', G.FONT, 600);
+    /* 右：和紙面板 */
+    WF.paper(x, top, w, h); const r = V[T.sel], k = r[0], ok = isOpen(r), done = F()['trial_' + k], iw = w - pad * 2, ih = Math.min(130 * fs(), h * 0.34), ar = ARENA[k], thm = JG[k] ? ar : (G.D.scenes[r[6].slice(5)] ? r[6].slice(5) : ar), arN = ar && G.D.scenes[ar] ? G.D.scenes[ar].name : '';
+    WF.pic(thm, x + pad, top + pad, iw, ih, ok ? r[1] : '？？？', ok ? r[2] + (arN ? '・' + arN : '') : '磐座裡的聲音', ok ? bustOf(r) : null);
+    if (!ok) { ctx.save(); ctx.fillStyle = 'rgba(20,12,8,.45)'; G.rr(x + pad, top + pad, iw, ih, 5); ctx.fill(); ctx.restore(); }
+    if (done) WF.seal(x + pad + iw - 44, top + pad + 30, 30, '已討伐', WF.SHU, true);
+    let yy = top + pad + ih + 22; const bh = 38 * Math.min(1.1, fs()), by = top + h - pad - bh, lim = by - 10, ln = (t, sz, col, wt, f) => { if (yy < lim) G.txt(t, x + pad, yy, sz, col, 'left', f || G.FONT, wt || 600); yy += (sz + 7) * fs(); };
+    ctx.font = `600 ${12 * fs()}px ${G.FONT}`; G.wrap(ok ? r[4] : '傳聞：' + RUM[k][2], iw).slice(0, 3).forEach(l => ln(l, 12, WF.INK)); yy += 2;
+    ln('解鎖條件　' + (isOpen0(r) ? r[3] : '？？？（繼續推進旅程）'), 11, WF.INK2, 700); ln('建議等級　Lv ' + r[7] + ' 以上', 11, WF.INK2, 700);
+    const jg = JG[k], rec = P && P.REC[k];
+    if (jg && isOpen0(r) && !done) { const kk = jg[0], n = frags(kk); ln(jg[2] + '藏寶圖碎片　' + n + '／3' + (n < 3 ? '（第 ' + jg[1] + ' 章地圖上發光處）' : '・可開啟'), 11, n >= 3 ? '#3d7a4a' : WF.SHU, 900, G.FONT_S);
+      const s = 34 * fs(); if (yy + s < lim) { for (let i = 1; i <= 3; i++) if (G.drawIcon) G.drawIcon('item_key_' + kk + '_map_' + i, x + pad + s / 2 + (i - 1) * (s + 8), yy + s / 2 - 8, s, F()['tmap_' + kk + '_' + i] ? 1 : 0.22); yy += s + 4; } }
+    if (rec && ok) { if (P.joined(k)) ln(rec.n + ' 已經是你的夥伴', 12, '#3d7a4a', 900, G.FONT_S);
+      else { ln('招募信物（擊敗後集齊即可邀請）', 11, WF.SHU, 900, G.FONT_S); const parts = rec.items.map(it => { const [nm, need] = P.ITEM[it], n = P.n(it); return nm + ' ' + n + '／' + need; }); ln(parts.join('　'), 11, WF.INK, 700); } }
+    if (!ok) { yy = Math.max(yy, lim - 16); G.txt(isOpen0(r) ? '集齊 3 張藏寶圖碎片後開放' : '尚未符合解鎖條件', x + pad, by - 14, 12, WF.SHU, 'left', G.FONT, 700); }
+    const canJoin = rec && ok && done && !P.joined(k) && P.ready(k), showJ = rec && ok && !P.joined(k), jw = showJ ? Math.min(150 * fs(), iw * 0.34) : 0;
+    if (showJ) WF.btn(x + pad, by, jw, bh, '邀請入隊', canJoin ? () => { M.close(); P.join(k); } : null);
+    WF.btn(x + pad + (showJ ? jw + 10 : iw * 0.4), by, iw - (showJ ? jw + 10 : iw * 0.4), bh, ok ? (done ? '再次挑戰' : '進入試煉') : '未開放', ok ? () => fight(r) : null, true);
   };
 
   /* 磐座互動與光點 */
