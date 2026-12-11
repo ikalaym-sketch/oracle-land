@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/229_gd_loki.js
- * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 版本    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
+ * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B7「洛基」（G13 世界樹頂・裂空之丘，外傳最終戰，三段）
@@ -92,7 +93,7 @@
     begin(e, pick(L)); enc.cd = S(rndA(0.9, 1.4)); }
 
   function fxStep(enc) { const v = enc.v, e = R(enc);
-    for (const k of v.knives) { k.t++; if (k.t === 1 && B.T5 && B.T5() && B.T5().ep('SL6')) { const t = B.T5(), at = () => [k.x - k.vx * 3, k.y - k.z]; t.part('SL6', k.x, k.y - k.z, HH() * 1.3, { rot: Math.atan2(k.vy, k.vx), life: k.life * 16.7, mode: 'lighter', col: '#ff8a3a', a: k.nf ? 0.5 : 0.95, at, sy: 0.6, fi: 0.05, fp: 4 }); }   /* r3.617.0：飛刀拖焰 */ k.x += k.vx; k.y += k.vy; if (Math.abs(H.x - k.x) < HH() * 0.3 && Math.abs(H.y - k.y) < 16) { if (!k.nf) hit(k.e, 0.7); k.t = k.life; } }   /* 假身的飛刀只有樣子 */ v.knives = v.knives.filter(k => k.t < k.life);
+    for (const k of v.knives) { k.t++; if (k.t === 1 && B.T5 && B.T5() && B.T5().ep('SL6')) { const t = B.T5(), at = () => [k.x - k.vx * 3, k.y - k.z]; t.part('SL6', k.x, k.y - k.z, HH() * 1.3, { rot: Math.atan2(k.vy, k.vx), life: k.life * 16.7, mode: 'lighter', col: '#ff8a3a', a: k.nf ? 0.5 : 0.95, at, sy: 0.6, fi: 0.05, fp: 4 }); }   /* r3.617.0：飛刀拖焰 */ k.x += k.vx; k.y += k.vy; if (Math.abs(H.x - k.x) < HH() * 0.3 && Math.abs(H.y - k.y) < 16) { if (!k.nf) { hit(k.e, 0.7); blow(k.x - k.vx, k.y - k.vy, 1.2, 0, [k.vx, k.vy]); if (B.impactFx) B.impactFx(H.x, H.y, 0.8, ['#ff7a2a', '#ffe0b0', '#2a1004']); const t = T5x(); if (t) t.part('FI3', H.x, H.y - HH() * 0.6, HH() * 1.2, { life: 320, mode: 'lighter', col: '#ff9a4a', a: 0.85, grow: 0.4, rise: 16 }); } k.t = k.life; } }   /* r3.664.0：飛刀命中炸火、擊退 */   /* 假身的飛刀只有樣子 */ v.knives = v.knives.filter(k => k.t < k.life);
     for (const s of v.smokes) { if (s.t === 0 && B.smokeFx) B.smokeFx(s.x, s.y, HH() * SC.depth(s.y) * 1.1, ['#5aa060', '#e0f8d8', '#0c1a0c']); s.t++; }   /* r3.617.0：分身／換位煙 */ v.smokes = v.smokes.filter(s => s.t < 36);
     /* 火痕：纏身時每走一段留一塊，各自計時 */
     if (v.aura && e.st !== 'dead') { const last = v.trail[v.trail.length - 1]; if (!last || Math.hypot(e.x - last.x, e.y - last.y) > HH() * 0.6) v.trail.push({ x: e.x, y: e.y, t: 0, life: S(4), e }); }
@@ -101,7 +102,7 @@
       if (w.t >= S(12) || dmg >= e.hpMax * 0.15 || e.st === 'dead') { v.venom = null; G.UI.toast(dmg >= e.hpMax * 0.15 ? '打斷了毒滴之洞！' : '毒滴停了'); }
       else { if (--w.next <= 0) { const q = Math.min(1, w.t / S(12)); w.next = Math.round((1250 + (430 - 1250) * q) / TK); const a = Math.random() * 6.283, r = Math.random() < 0.5 ? 0 : HH() * rndA(0.6, 2);
           const p = SC.snap(H.x + Math.cos(a) * r, H.y + Math.sin(a) * r * 0.5, 'walk', 80) || [H.x, H.y]; w.drops.push({ x: p[0], y: p[1], t: 0, W: Math.round(850 / TK), F: Math.round(380 / TK) }); }
-        for (const d of w.drops) { d.t++; if (d.t === d.W + d.F) { if (inCircle(d.x, d.y, HH() * 0.55)) hit(e, 0.7); v.splash.push({ x: d.x, y: d.y, t: 0 }); if (B.fxNew) B.fxNew('fx_venom_splash', d.x, d.y, HH() * SC.depth(d.y) * 1.2, 1); }   /* r3.617.0：毒滴落地成毒池 */ } w.drops = w.drops.filter(d => d.t < d.W + d.F); } }
+        for (const d of w.drops) { d.t++; if (d.t === d.W + d.F) { if (inCircle(d.x, d.y, HH() * 0.55)) { hit(e, 0.7); blow(d.x, d.y, 0.8, 0.5); } { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.KIND && EL.on) EL.KIND.pool(null, { p: 'poison' }, ['#62d23c', '#ecffcc', '#22361a'], d.x, d.y, HH() * SC.depth(d.y), S(1.6), d.y, 0.6); const t = T5x(); if (t) t.part('P3_4', d.x, d.y - HH() * 0.3, HH() * 0.9, { life: 360, mode: 'lighter', col: '#8ae86a', a: 0.8, grow: 0.5, sy: 0.8 }); }   /* r3.664.0：毒滴落地＝毒池擴散＋濺起 */ v.splash.push({ x: d.x, y: d.y, t: 0 }); if (B.fxNew) B.fxNew('fx_venom_splash', d.x, d.y, HH() * SC.depth(d.y) * 1.2, 1); }   /* r3.617.0：毒滴落地成毒池 */ } w.drops = w.drops.filter(d => d.t < d.W + d.F); } }
     for (const s of v.splash) s.t++; v.splash = v.splash.filter(s => s.t < 30);
     if (e.st === 'dead' && !v.end) { v.end = 1; clearFakes(); v.venom = null; v.aura = 0; v.swarm = null; v.knives = []; say(LINES.defeat); } }
 

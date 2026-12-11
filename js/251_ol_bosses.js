@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 版本    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
+ * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.662.0  (2026-12-11)　雅典娜魄力：光槍雨每標記 3 支＋地裂光爆＋震飛；突進金色速度線＋地裂＋擊退震飛；槍舞每刺光痕、末段擊退；盾擊地裂＋擊退震飛；貓頭鷹標記金色光環＋羽毛。宙斯招式補擊退／震飛（天雷、雷槍、雷踏、召雷追主角、天譴、金鷹、登場）；共用 GX.blow
  * 舊版    : r3.661.0  (2026-12-11)　宙斯特效改用現有素材：落雷 TD2＋P1_1/P1_2 補劈、雷爆 P1_8、聚雷 P1_5、雷槍 P1_4/P1_7、地面電網 P1_3/P1_9、地裂 IM5 放大（雷踏 4.6 倍）、焦痕 nd_scorch；拿掉自繪線條；保留閃白／變暗；墨底讓亮地面也看得清
  * 舊版    : r3.660.0  (2026-12-11)　宙斯魄力改造：雷槍粗雷光＋分叉＋落地雷爆、出手前手上聚雷；天雷改從上空劈下（畫面變暗＋閃白＋焦痕電紋）；雷踏地面放射電紋、擊飛加大、主角帶電；召雷三道巨雷、暴雨遠處雷閃；天譴加暗場；金鷹雷光尾跡；半血常駐電弧；王座待機不再忽大忽小並放慢淡入；共用神級特效 G.OLB.GX
  * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
- * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -273,6 +273,6 @@
   GX.drawScreen = () => { if (!GX.fl && !GX.dimT) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const W = ctx.canvas.width, Hh = ctx.canvas.height;
     if (GX.dimT) { ctx.fillStyle = `rgba(8,10,24,${GX.dim * Math.min(1, GX.dimT / 8)})`; ctx.fillRect(0, 0, W, Hh); } if (GX.fl) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${GX.flC},${GX.fl})`; ctx.fillRect(0, 0, W, Hh); } ctx.restore(); };
   (function hkGX() { if (!G.drawWorld || !G.STORY || !G.STORY.step) return setTimeout(hkGX, 60); const w0 = G.drawWorld; G.drawWorld = function () { const r = w0.apply(this, arguments); try { GX.drawScreen(); } catch (e) {} return r; };
-    const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); try { if (G.mode === 'play') GX.step(); if ((!B.enc || B.enc.done) && (GX.dimT || GX.CH.length)) GX.reset(); } catch (e) {} }; })();
+    const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); try { if (G.mode === 'play') GX.step(); const E = B.enc; if (E && !E.done) GX._rs = 0; else if (E && E.done && !GX._rs) { GX._rs = 1; GX.reset(); }   /* 頭目戰結束時清一次（非頭目戰的演出，如蘇爾特，也能用） */ } catch (e) {} }; })();
   G.OLB = { MN, MD, CH, WALLS, sever, partBox, kit, toward, kk, prjStep, dieMove, idxAt, msTo, GX };
 })();

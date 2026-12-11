@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/242_rg_art.js
- * 版本    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
+ * 版本    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
+ * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.439.0  (2026-12-05)　符文石／本陣：圖頁未載好時改畫備用圖（原本整顆不見）
  * 舊版    : r3.388.0  (2026-12-04)　新增：諸神黃昏美術接入——英靈合戰本陣／符文石／火盆／盾牆／兵種與戰略圖示、火巨人王蘇爾特動作與場地特效
  * 說明    : 一、英靈合戰（235 呼叫）：G.RGART.camp(W)＝本陣三態（完整／受損 50% 以下／摧毀）＋兩側火盆循環＋盾牆（戰略「盾牆」期間）；
@@ -50,15 +51,15 @@
     try {
       if (e.st === 'dead') return;
       /* 熔岩池：新的一批出現時踩地 */
-      const nw = s.lava.filter(l => !st.pools.has(l)); if (nw.length) { nw.forEach(l => st.pools.add(l)); if (!e._an || e._an.u < G.t) play(e, 'lava_stomp', dur(e, 'lava_stomp')); }
+      const nw = s.lava.filter(l => !st.pools.has(l)); if (nw.length) { nw.forEach(l => st.pools.add(l)); if (!e._an || e._an.u < G.t) { play(e, 'lava_stomp', dur(e, 'lava_stomp')); G.STORY.later(24, () => { if (e.st === 'dead') return; const B = G.BOSS; if (B && B.stompFx) B.stompFx(e.x, e.y, 2.4, ['#ff7a2a', '#ffe0b0', '#2a1004']); const g = G.OLB && G.OLB.GX; if (g && Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < HH() * 2.6) g.blow(e.x, e.y, 2.4, 0.9); }); } }   /* r3.664.0：熔岩踩地＝地裂＋近身擊退震飛 */
       for (const l of st.pools) if (!s.lava.includes(l)) st.pools.delete(l);
       /* 第二段：插劍＋地裂 */
-      if (s.cracks && st.crack !== s.cracks) { st.crack = s.cracks; play(e, 'sword_plant', dur(e, 'sword_plant')); }
+      if (s.cracks && st.crack !== s.cracks) { st.crack = s.cracks; play(e, 'sword_plant', dur(e, 'sword_plant')); G.STORY.later(30, () => { const g = G.OLB && G.OLB.GX; if (!g || e.st === 'dead') return; g.cracks(e.x + e.face * HH() * 0.8, e.y, 5.2, { P: ['#ff7a2a', '#ffe0b0', '#2a1004'], life: 2600 }); g.darken(0.3, 50); g.flash(0.3, '255,170,90'); SC.shake = Math.max(SC.shake || 0, 16); if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < HH() * 3.2) g.blow(e.x, e.y, 3.4, 1.4); }); }   /* r3.664.0：插劍＝巨大地裂、近身震飛 */
       /* 第三段：世界之火（蓄力 180 格循環、之後釋放） */
       if (s.fire && st.fire !== s.fire) { st.fire = s.fire; play(e, 'world_fire_charge', 180); }
       if (s.fire && s.fire.t === 180) play(e, 'world_fire', dur(e, 'world_fire'));
       /* 炎劍橫掃：進攻擊第 7 格（600ms）出劍痕 */
-      if (e.st === 'atk' && st.atk !== e) { st.atk = e; G.STORY.later(36, () => { if (e.st !== 'dead') st && st.trails.push({ x: e.x + e.face * HH() * 1.3, y: e.y - HH() * 0.9, fl: e.face < 0, t0: G.t }); }); }
+      if (e.st === 'atk' && st.atk !== e) { st.atk = e; G.STORY.later(36, () => { if (e.st !== 'dead') { st && st.trails.push({ x: e.x + e.face * HH() * 1.3, y: e.y - HH() * 0.9, fl: e.face < 0, t0: G.t }); const B = G.BOSS; if (B && B.slashFx) B.slashFx(e.x + e.face * HH() * 1.5, e.y - HH() * 0.9, HH() * 3.0, e.face, ['#ff7a2a', '#ffe0b0', '#2a1004'], 'SL2'); if (B && B.crack) B.crack(e.x + e.face * HH() * 2, e.y, 2.2); const dx = (H.x - e.x) * e.face, g = G.OLB && G.OLB.GX; if (g && dx > 0 && dx < HH() * 3.2 && Math.abs(H.y - e.y) < HH() * 0.9) g.blow(e.x, e.y, 3.0, 0.7, [e.face, 0]); } }); }   /* r3.664.0：炎劍橫掃＝大火弧＋地裂＋擊退 */
       if (e.st !== 'atk') st.atk = 0;
       st.trails = st.trails.filter(t => G.t - t.t0 < 30);
       /* 召喚火巨人兵（第二段起） */

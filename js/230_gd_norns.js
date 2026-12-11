@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/230_gd_norns.js
- * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 版本    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
+ * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.379.0  (2026-12-01)　外傳後：奧丁試煉、英靈之證、芙蕾雅商店（北歐神話名物 12 件，隨等級＋巔峰成長）、諾倫之線助戰、港口／花原後續；三神器頻率改 30／60 秒並提高倍率
@@ -43,7 +44,7 @@
     /* ---------- r3.589.0：借北歐其他頭目的招（用女神自己的動作＋新版特效） ---------- */
     /* 兀兒德・過往之風（借赫拉斯瓦爾格「強風」）：寬直線預兆 0.8 秒 → 強風把主角往外推 2 身＋小傷 */
     gale: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'lash'); m.a = Math.atan2(H.y - e.y, H.x - e.x); m.L = [e.x, e.y, e.x + Math.cos(m.a) * HH() * 7, e.y + Math.sin(m.a) * HH() * 7 * 0.6]; lane(...m.L, HH() * 1.2, S(0.8), '150,230,210'); },
-      step(e, m) { if (m.t === S(0.8)) { for (let i = 1; i <= 4; i++) stp('WI2', m.L[0] + (m.L[2] - m.L[0]) * i / 4.5, m.L[1] + (m.L[3] - m.L[1]) * i / 4.5 - HH() * 0.4, HH() * 1.2, WP, { life: 420, t: -i * 40 });
+      step(e, m) { if (m.t === S(0.8)) { for (let i = 1; i <= 5; i++) stp('WI2', m.L[0] + (m.L[2] - m.L[0]) * i / 5.5, m.L[1] + (m.L[3] - m.L[1]) * i / 5.5 - HH() * 0.6, HH() * (1.4 + i * 0.15), WP, { life: 560, t: -i * 40 }); if (B.galeFx) B.galeFx(m.L[0], m.L[1], Math.sign(m.L[2] - m.L[0]) || 1, Math.hypot(m.L[2] - m.L[0], m.L[3] - m.L[1]), WP); { const t = T5x(); if (t) for (let i = 0; i < 6; i++) t.later(i * 3, () => t.pt('wind_leaf', m.L[0] + (m.L[2] - m.L[0]) * Math.random(), m.L[1] + (m.L[3] - m.L[1]) * Math.random(), HH(), 3, { sp: 8 })); }   /* r3.664.0：龍捲加大、風葉 */
           if (inLane(...m.L, HH() * 1.2)) { hit(e, 0.6); blow(e.x, e.y, 3.2, 0.9, [Math.cos(m.a), Math.sin(m.a)]); } }
         return m.t > S(1.3); } },
     /* 薇兒丹蒂・晶絲羽（借希格倫「水晶羽」）：五道扇形細線預兆 0.7 秒 → 冰晶羽刃 */
@@ -129,7 +130,7 @@
   function snap(enc) { const v = enc.v; if (!v.link || v.link.off > 0) return; const sg = segs(enc); v.snaps = sg.map(([a, b]) => ({ a: wrist(a), b: wrist(b), t: 0 })); v.link.off = S(6); clearLnk(); G.UI.toast('金線斷了！6 秒內正常傷害'); }
 
   function fxStep(enc) { const v = enc.v;
-    for (const s of v.shots) { s.t++; if (s.t === 1 && B.T5 && B.T5() && B.T5().ep('SL6')) { const t = B.T5(), at = () => [s.x - s.vx * 3, s.y - s.z]; t.part('SL6', s.x, s.y - s.z, HH() * 1.8, { rot: Math.atan2(s.vy, s.vx), life: s.life * 16.7, mode: 'lighter', col: '#c8a0ff', a: 1, at, sy: 0.6, fi: 0.05, fp: 4 }); }   /* r3.617.0：梭子拖紫光 */ s.x += s.vx; s.y += s.vy; if (Math.abs(H.x - s.x) < HH() * 0.3 && Math.abs(H.y - s.y) < 16) { hit(s.e, 0.8); s.t = s.life; } } v.shots = v.shots.filter(s => s.t < s.life);
+    for (const s of v.shots) { s.t++; if (s.t === 1 && B.T5 && B.T5() && B.T5().ep('SL6')) { const t = B.T5(), at = () => [s.x - s.vx * 3, s.y - s.z]; t.part('SL6', s.x, s.y - s.z, HH() * 1.8, { rot: Math.atan2(s.vy, s.vx), life: s.life * 16.7, mode: 'lighter', col: '#c8a0ff', a: 1, at, sy: 0.6, fi: 0.05, fp: 4 }); }   /* r3.617.0：梭子拖紫光 */ s.x += s.vx; s.y += s.vy; if (Math.abs(H.x - s.x) < HH() * 0.3 && Math.abs(H.y - s.y) < 16) { hit(s.e, 0.8); blow(s.x - s.vx, s.y - s.vy, 2.0, 0.4, [s.vx, s.vy]); if (B.thrustFx) B.thrustFx(H.x, H.y - HH() * 0.5, HH() * 1.4, Math.sign(s.vx) || 1, ['#c8a0ff', '#f4ecff', '#1c1030']); s.t = s.life; } }   /* r3.664.0：梭子貫穿光＋擊退 */ v.shots = v.shots.filter(s => s.t < s.life);
     for (const w of v.webs) w.t++; v.webs = v.webs.filter(w => w.t < w.life);
     for (const m of v.marks) m.t++; v.marks = v.marks.filter(m => m.t < m.life);
     for (const t of v.threads) t.t++; v.threads = v.threads.filter(t => t.t < 32);

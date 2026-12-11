@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/228_gd_hel.js
- * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 版本    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
+ * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B6「赫爾與加姆」（G16 冥界之門，三段）
@@ -39,7 +40,7 @@
     bite: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'bite'); m.T = evT('garm_bite'); m.L = durT('garm_bite'); m.x0 = e.x; m.y0 = e.y;
         m.tx = H.x - e.face * HH() * 0.4; m.ty = H.y; const p = loc(e, 'bite', 'muzzle', CL('garm_bite').ef); m.cx = m.tx + (p[0] - e.x) * 0.5; m.cy = m.ty; circle(m.cx, m.cy, HH() * 0.9, m.T); },
       step(e, m) { if (m.t <= m.T) { const q = m.t / m.T; e.x = m.x0 + (m.tx - m.x0) * q * 0.8; e.y = m.y0 + (m.ty - m.y0) * q * 0.8; }
-        if (m.t === m.T) { if (B.biteFx) B.biteFx(m.cx, m.cy - HH() * 0.5, HH() * 1.2, e.face, ['#e06a30', '#ffe0b0', '#2a0c06']);   /* r3.624.0：加姆咬擊 */ if (inCircle(m.cx, m.cy, HH() * 0.9)) { hit(e, 1.2); blow(m.cx - e.face * HH(), m.cy, 2.0, 0.6, [e.face, 0]); } } return m.t >= m.L; } },
+        if (m.t === m.T) { if (B.biteFx) { B.biteFx(m.cx, m.cy - HH() * 0.5, HH() * 1.9, e.face, ['#e06a30', '#ffe0b0', '#2a0c06']); B.impactFx(m.cx, m.cy, 1.1, ['#e06a30', '#ffe0b0', '#2a0c06']); const t = T5x(); if (t) t.part('FI3', m.cx, m.cy - HH() * 0.5, HH() * 1.4, { life: 360, mode: 'lighter', col: '#ff8a3a', a: 0.8, grow: 0.4, rise: 14 }); }   /* r3.664.0：咬擊加大＋火星 */   /* r3.624.0：加姆咬擊 */ if (inCircle(m.cx, m.cy, HH() * 0.9)) { hit(e, 1.2); blow(m.cx - e.face * HH(), m.cy, 2.0, 0.6, [e.face, 0]); } } return m.t >= m.L; } },
     pounce: { go(e, m) { play(e, 'triple_pounce'); const c = CL('garm_triple_pounce'); m.H = c.evs.map(i => msT('garm_triple_pounce', i)); m.L = durT('garm_triple_pounce'); m.i = 0; aim(e, m); },
       step(e, m) { const T0 = m.i ? m.H[m.i - 1] : 0, T1 = m.H[m.i]; if (T1 !== undefined && m.t <= T1) { const q = (m.t - T0) / Math.max(1, T1 - T0); e.x = m.x0 + (m.tx - m.x0) * q; e.y = m.y0 + (m.ty - m.y0) * q; }
         if (m.t === T1) { G.SC.shake = Math.max(G.SC.shake || 0, 4); if (B.stompFx) { B.stompFx(m.tx, m.ty, 0.9, ['#e06a30', '#ffe0b0', '#2a0c06']); B.clawFx(m.tx, m.ty - HH() * 0.5, HH() * 1.1, e.face, ['#e06a30', '#ffe0b0', '#2a0c06'], 'CL8'); }   /* r3.624.0：三連撲落地 */ if (inCircle(m.tx, m.ty, HH() * 0.95)) { hit(e, 1.0); blow(m.tx, m.ty, m.i === 2 ? 2.4 : 0.8, m.i === 2 ? 1.0 : 0.3); } if (++m.i < 3) aim(e, m); }
