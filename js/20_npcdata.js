@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npcdata.js
- * Version : r3.494.0  (2026-12-06)　「小太找回來了」等第一章路人台詞只在第 2～3（5）章出現（原本到結局後還在說）
+ * Version : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
+ * 舊版    : r3.494.0  (2026-12-06)　「小太找回來了」等第一章路人台詞只在第 2～3（5）章出現（原本到結局後還在說）
  * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：澄岳改用男性外觀（原本是老婆婆圖，跟和尚頭像不合）
  * 舊版    : r3.152.0  （r3.88.0：妖玉交換（狐族長者）搬到妖怪村）
  * 舊版    : r3.28.0  （r3.28.0：炭里居民搬到「炭里長屋」　r3.19.3：台詞中的「行腳抄錄人」改為流浪劍客）
- * 舊版    : r3.18.2  （r3.18.2：移除各地傳送役，只留兩岸城渡口時雨）
- * 舊版    : r3.11.1  (2026-11-14)
  * 變更    : r3.11.1 神社閒話：名冊／柱子改為尋人告示。
  * 變更    : r3.8.2 神社加鍛冶晴久（smith_shrine）；新增神社後山（hub_mountain）蝴蝶與烏鴉。
  * 變更    : r3.5.1 神社加 7 位參拜者＋貓；神社地點台詞。
@@ -28,7 +27,7 @@ G.NPCD = {
     n_stall_vendor: ['茶食攤', 'merchant'], n_handcart_porter: ['拉車的太助', 'porter'], n_p_iwakura: ['岩藏', 'smith'], n_p_kinu: ['阿絹', 'woman'], n_p_gohei: ['五平', 'farmer'],
     n_p_otoku: ['阿德婆婆', 'elder'], n_p_sayuri: ['小百合', 'woman'], n_p_heihachi: ['平八', 'worker'], n_t_human_townswoman: ['染布的阿紺', 'woman'], n_t_human_elder: ['茂兵衛爺', 'elder'],
     n_t_human_guard: ['巡檢孫六', 'guard'], n_t_human_carrier: ['挑夫太吉', 'porter'], n_t_fox_elder: ['狐族長者', 'fox'], n_t_kappa_mentor: ['河童長者', 'kappa'], n_t_tengu_elder: ['天狗長者', 'tengu'],
-    n_t_oni_veteran: ['鬼鍛冶權六', 'smith'], n_t_human_clerk: ['傳送役・時雨', 'clerk'],
+    n_t_oni_veteran: ['鬼鍛冶權六', 'smith'], n_t_human_clerk: ['時雨', 'clerk'],
     n_a_cat: ['貓'], n_a_dog: ['狗'], n_a_hen: ['母雞'], n_a_chick: ['小雞'], n_a_rooster: ['公雞'], n_a_sparrow: ['麻雀'], n_a_crow: ['烏鴉'], n_a_deer: ['鹿'], n_a_rabbit: ['兔子'],
     n_a_fox: ['狐狸'], n_a_tanuki: ['狸貓'], n_a_macaque: ['猴子'], n_a_pheasant: ['雉雞'], n_a_cow: ['牛'], n_a_packhorse: ['馱馬'], n_a_butterfly: ['蝴蝶'], n_a_dragonfly: ['蜻蜓']
   },

@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.505.0  (2026-12-06)　行旅繪圖據點加入河岸町、雪見社跡
+ * Version : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
+ * 舊版    : r3.505.0  (2026-12-06)　行旅繪圖據點加入河岸町、雪見社跡
  * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
- * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：小地圖可嵌入右上面板（MMAP.draw）
- * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：行旅繪圖右上加「結局走向」切換
- * 舊版    : r3.153.0  (2026-11-27)　r3.153.0：行旅繪圖（點右上小地圖打開；走過的地圖縮圖、可前往）＋右上小地圖＋時雨的委託解鎖自由前往
- * 舊版    : r3.66.0  (2026-11-24)
  * 變更    : r3.66.0 新增。兩岸城城南告示牌改成「街道路程圖」畫面（原本是對話選項＋◆／✓ 符號、每頁 5 個）：
  *           ・左：12 章直式木札（可捲動），左側圓印寫章數，右側蓋章表示狀態——朱印「進行中」、墨印「平定」、未開放＝暗木札「未踏」。
  *           ・右：和紙面板——該章地圖縮圖、敵人等級、主線／支線進度、目前任務地點、兩個探索區（可直接出發）。
@@ -44,6 +41,7 @@
     if (fill) { ctx.fillStyle = col; G.rr(-r, -r * 0.62, r * 2, r * 1.24, 4); ctx.fill(); }
     ctx.strokeStyle = col; ctx.lineWidth = 1.6; G.rr(-r + 2, -r * 0.62 + 2, r * 2 - 4, r * 1.24 - 4, 3); ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
     ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12); G.txt(txt, 0, 1, 11, fill ? '#fbeee0' : col, 'center', G.FONT_S, 900); ctx.restore(); }
+  RT.thumb = thumb; RT.seal = seal;   /* r3.668.0：給和風驛站（23 G.WAFU）共用 */
   function go(to, c, text) { const L = G.EV && G.EV.bossLock && G.EV.bossLock(); if (L) return G.UI.toast(L); M.close(); HUB.travel(c, text, [], to); }
   const draw0 = M.draw; M.draw = function () { if (!M.route) return draw0.apply(this, arguments); const { box, button, hit, scrollArea, clip } = M.ui; M.hits = []; M.area = [];
     ctx.fillStyle = 'rgba(10,7,9,.95)'; ctx.fillRect(0, 0, G.LW, G.LH);
@@ -192,9 +190,9 @@
   /* ---------- 時雨的委託：完成後解鎖「走過的地方都能去」 ---------- */
   const Q = G.QST, say = (who, text) => ({ who, text });
   if (Q && Q.add) Q.add({ id: 'side_atlas', ch: 2, after: 'c2_after', title: '行旅繪圖', desc: '傳送役時雨想畫一份各地的行旅繪圖。', reward: { exp: 160, gold: 150 },
-    giver: { map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '傳送役・時雨', pid: 'shigure', lines: [say('shigure', '蒼真大人，各地的路越來越亂，連驛馬都常走錯。'), say('shigure', '我想畫一份行旅繪圖，把走過的路都記下來。'), say('shigure', '能幫我到兩個地方立測量樁嗎？畫好之後，您走過的地方都能直接送您過去。')] },
+    giver: { map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '時雨', pid: 'shigure', lines: [say('shigure', '蒼真大人，各地的路越來越亂，連驛馬都常走錯。'), say('shigure', '我想畫一份行旅繪圖，把走過的路都記下來。'), say('shigure', '能幫我到兩個地方立測量樁嗎？畫好之後，您走過的地方都能直接送您過去。')] },
     steps: [{ t: 'look', map: 'W_R01_04', at: 'center', label: '立測量樁', text: '到竹海舊社立測量樁', lines: [say('soma', '（把時雨給的測量樁插進土裡，記下四周的地形。）')] },
       { t: 'look', map: 'W_R02_01', at: 'center', label: '立測量樁', text: '到共岸河堤立測量樁', lines: [say('soma', '（河堤的風很大，測量樁插深一點才站得穩。）')] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '傳送役・時雨', pid: 'shigure', text: '把記錄交給時雨', lines: [say('shigure', '辛苦了！有了這兩根樁，整張繪圖就對得起來了。'), say('shigure', '以後點右上的小地圖，就能打開行旅繪圖。走過的地方，都能直接前往。')] }],
+      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, u: 'n_t_human_clerk', name: '時雨', pid: 'shigure', text: '把記錄交給時雨', lines: [say('shigure', '辛苦了！有了這兩根樁，整張繪圖就對得起來了。'), say('shigure', '以後點右上的小地圖，就能打開行旅繪圖。走過的地方，都能直接前往。')] }],
     done() { F().atlas = 1; G.SAVE.markDirty(); G.UI.banner('行旅繪圖', '走過的地方都能直接前往'); } });
 })();
