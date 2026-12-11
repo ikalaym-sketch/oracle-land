@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.684.0  (2026-12-11)　普攻手感 v2 第四批：鐵砲收招「據え撃ち」（架槍定住 10 格、槍口拉出瞄準線再重炮）＋主動裝填（收招後頭上裝填條，金色區間按普攻＝快速裝填下一發 ×1.2，區間外按＝卡彈 0.3 秒）；修正：連段中的收招預備與接段點判斷（出招當下改用招名判斷收招）
+ * 版本    : r3.685.0  (2026-12-11)　普攻手感 v2 第五批：打刀第 4 段打完自動納刀（入鞘時對身邊敵人補一擊＋停頓）；薙刀收招挑上會挑飛；長槍第一段一按兩刺（第二刺 ×0.5）
+ * 舊版    : r3.684.0  (2026-12-11)　普攻手感 v2 第四批：鐵砲收招「據え撃ち」（架槍定住 10 格、槍口拉出瞄準線再重炮）＋主動裝填（收招後頭上裝填條，金色區間按普攻＝快速裝填下一發 ×1.2，區間外按＝卡彈 0.3 秒）；修正：連段中的收招預備與接段點判斷（出招當下改用招名判斷收招）
  * 舊版    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
  * 舊版    : r3.682.0  (2026-12-11)　普攻手感 v2 第二批：打刀、薙刀改 4 段（打刀第 4 段突刺收刀、薙刀第 3 段迴旋）；節奏對比（第二段較快、4 段武器第三段稍慢帶預備）；近戰收招開頭定住 6～8 格＋刀上金光再出手；打刀收招倍率 1.6→1.4、薙刀 1.9→1.7（補 4 段的總傷害）；野太刀刀光池加入長柄逆袈裟
  * 舊版    : r3.681.0  (2026-12-11)　新增：普攻手感 v2 第一批（依 claude/2026-12-11_1800_WEAPON_COMBO_FEEL_PLAN_v1）
@@ -128,4 +129,19 @@
             ctx.strokeStyle = 'rgba(227,194,122,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); G.txt('裝填', x - 6, y + h / 2, 10, '#e3c27a', 'right', G.FONT_S, 700); ctx.restore(); } } } catch (x) {}
       return r; }; })();
   CM.RL = RL;
+  /* ---------- r3.685.0 第五批：各武器收尾細節 ----------
+     打刀：第 4 段打完自動納刀（sheathe），入鞘那一刻對身邊敵人補一次小判定＋停頓 6
+     薙刀：收招（挑上）打中＝挑飛
+     長槍：第一段一按兩刺（打中後 5 格再補一刺 ×0.5，停頓 2） */
+  (function hs4() { if (!G.heroStep) return setTimeout(hs4, 60); const s0 = G.heroStep; G.heroStep = function () { const a0 = H.act, r = s0.apply(this, arguments), b = H.act;
+      try { if (CM.on && wid() === 'katana' && a0 && a0.kind === 'atk' && a0.name === 'combo_finish_1' && !b && !a0._sh) { a0._sh = 1;
+          if (G.heroStartAct('sheathe', 'skill', { mult: 0.4 })) { const sa = H.act; sa._cm2 = { stop: 6 }; G.STORY.later(9, () => { if (H.act !== sa) return; const s = SC.depth(H.y), R = G.HERO_H * s * 1.1; let n = 0;
+              for (const e of G.E) if (e.st !== 'dead' && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.8) < R) { G.damageOni(e, 0.4, false); n++; }
+              if (n) { G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = Math.max(SC.shake || 0, 2); } if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }); } } } catch (x) {}
+      return r; }; })();
+  (function hk5() { if (!G.damageOni) return setTimeout(hk5, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const a = H.act, r = d0.apply(this, arguments);
+      try { if (CM.on && a && e && e.st !== 'dead') { const w = wid();
+          if (w === 'naginata' && a.name === 'combo_finisher_2') { e.air = Math.max(e.air || 0, 18); e.stun = Math.max(e.stun || 0, 18); }
+          if (w === 'yari' && a.kind === 'atk' && a.name === 'normal_1' && !a._dj && !big) { a._dj = 1; G.STORY.later(5, () => { if (e.st !== 'dead' && e.hp > 0) { G.damageOni(e, (mult || 1) * 0.5, false); G.hitstop = Math.max(G.hitstop || 0, 2); } }); } } } catch (x) {}
+      return r; }; })();
 })();
