@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
+ * Version : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
+ * 舊版    : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
  * 舊版    : r3.655.0  (2026-12-11)　火／水刀光外圈每刀隨機 50%～100%；水外圈沿刀弧起伏；測試頁「刀光外圈」可調
  * 舊版    : r3.654.0  (2026-12-11)　野太刀火焰外圈改回原本大小（×0.65）
  * 舊版    : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
  * 舊版    : r3.652.0  (2026-12-11)　普攻屬性刀光：普攻時間軸晚一格掛上時改為下一格補畫（修第一、三段刀光消失）
- * 舊版    : r3.650.0  (2026-12-11)　刀光：WebGL 被收回後自動恢復、單刀畫壞不再整個關掉刀光
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -910,7 +910,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       ensureDrv(); }
     function breathHit(x, y) { if (!ready()) return; const U = uAt(y); for (let j = 0; j < 7; j++) { const a = rnd(-PI, 0), sp = rnd(1.5, 4) * U; sprP('fire', 'fire_flame', x, y, Math.cos(a) * sp, Math.sin(a) * sp - U, U, { big: rnd(0.7, 1.1), life: rnd(240, 380), grow: 1, colF: q => bldCol(0.1 + q * 0.85) }); } for (let j = 0; j < 5; j++) sprP('fire', 'fire_ember', x, y, rnd(-3, 3) * U, -rnd(1, 4) * U, U, { big: rnd(0.25, 0.4), g: 0.12, life: rnd(300, 500), colF: q => bldCol(0.2 + q * 0.5) }); ensureDrv(); }
     function breathEnd(px, py) { if (!ready()) return; const U = uAt(py); for (let j = 0; j < 4; j++) sprP('fire', 'fire_smoke', px + rnd(-6, 6) * U, py, rnd(-0.5, 1) * U, -rnd(0.6, 1.4) * U, U, { big: rnd(0.6, 1), col: '#2a0a10', a: 0.4 }); ensureDrv(); }
-    G.SLASHFX = { breath: breathTick, breathHit, breathEnd, bldCol, burst: (x, y, k) => { try { if (V2() && ready()) v2Burst(curEl(), x, y, uAt(y), 1, k || 1); } catch (e) { } }, vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
+    G.SLASHFX = { WPN, TR, breath: breathTick, breathHit, breathEnd, bldCol, burst: (x, y, k) => { try { if (V2() && ready()) v2Burst(curEl(), x, y, uAt(y), 1, k || 1); } catch (e) { } }, vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: A => { try { rCharge(A); } catch (e) { } }, rFire: A => { try { rFireFx(A, []); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, get n() { return { sl: SL.length, pt: PT.length, imp: IMP.length }; } };
   }
   boot();
 })();

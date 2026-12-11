@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
+ * Version : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
+ * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 舊版    : r3.627  (2026-12-10)　頭目／小頭目貼地圖邊緣、角落 1.5 秒自動傳回中間（原本只處理出入口）
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
  * 舊版    : r3.566.0  (2026-12-09)　打怪節奏③：一般敵人血量 ×0.65、攻擊 ×1.4
- * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -66,7 +66,8 @@ G.ONI_RATIO = 1.38;
   function startAct(name, kind, o) {
     const r = REC(name); if (!r) return false; if (!r._p && G.WPN.patchAct) G.WPN.patchAct(name, r); const T = ticksOf(r), hasEv = r.c && r.c.ev && r.c.ev.length;
     H.act = Object.assign({ name, r, c: r.c || null, T, ev: hasEv ? r.c.ev : (kind === 'atk' || kind === 'skill' || kind === 'ult' ? synthEvents(r, T) : []), ei: 0, kind, mult: 1, tier: 0 }, o || {});
-    H.st = kind; H.t = 0; H.hits = []; H.buf = false; if (G.AU && (kind === 'atk' || kind === 'skill' || kind === 'ult')) G.AU.sfx(G.WPN.curId() === 'teppo' ? 'shot' : G.WPN.curId() === 'yumi' ? 'bow' : 'swing'); return true; }
+    H.st = kind; H.t = 0; H.hits = []; H.buf = false; if (G.CMB2 && G.CMB2.onStart) try { G.CMB2.onStart(H.act, name, kind); } catch (x) { console.warn('cmb2', x); }   /* r3.681.0：普攻手感 v2（330_combo2）：踏步提前、接段點、柔性鎖定 */
+    if (G.AU && (kind === 'atk' || kind === 'skill' || kind === 'ult')) G.AU.sfx(G.WPN.curId() === 'teppo' ? 'shot' : G.WPN.curId() === 'yumi' ? 'bow' : 'swing'); return true; }
   G.heroStartAct = startAct;
   function canCancel(slot) { const a = H.act; if (!a) return true; if (a.kind === 'hurt') return false; const cx = a.c && a.c.cx;
     const at = cx && cx[slot] != null ? cx[slot] : a.T * 0.6; return H.t >= at; }
@@ -194,7 +195,7 @@ G.ONI_RATIO = 1.38;
       if (!ok && a.kind === 'atk' && G.SLHIT) try { ok = G.SLHIT(e, a); } catch (x) {}   /* r3.643.0：普攻另外用刀光實際掃過的形狀判定（含屬性外圈） */
       if (ok) { any++; if (md.pull) e.x += (H.x + H.face * 30 - e.x) * 0.5; G.damageOni(e, mult, big, md.crit && last); if (ev.kb) e.kb = H.face * ev.kb * G.HERO_H * s / 5 / (e.ratio || 1); if (md.stun && last) e.stun = 60; hitFx(e, wp); } }
     if (md.dot && last) G.FIELDS.push({ x: ev.shape === 'circle' || ev.shape === 'field' ? H.x : H.x + H.face * reach * 0.6, y: H.y, r: Math.max(50, reach * 0.7), t: 0, life: 180, mult: mult * 0.25, fx: a.elem || 'skill_fire_ground_a' });
-    if (any) { G.hitstop = big ? 6 : 3; SC.shake = big ? 7 : 3; G.WPN.gainProf(1); if (G.HIMP) G.HIMP.onHit(a, big); }
+    if (any) { G.hitstop = big ? 6 : 3; SC.shake = big ? 7 : 3; G.WPN.gainProf(1); if (G.HIMP) G.HIMP.onHit(a, big); if (G.CMB2 && G.CMB2.onHit) try { G.CMB2.onHit(a, big, any); } catch (x) {} }
   }
   /* 持續傷害區（極意：燃燒／流血／殘留…）：每 0.5 秒對範圍內敵人造成傷害 */
   G.FIELDS = [];
