@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.686.0  (2026-12-12)　普攻手感 v2 平衡與修正：模擬六把武器 20 秒傷害後回調——打刀收招 1.4→1.6、納刀可直接按普攻接下一輪、居合・瞬 1.6→1.25；薙刀收招 1.7→1.9、車輪 0.7→0.9／圈；長槍払い 1.1→1.3；蓄力倍率依武器（野太刀 2.2、長槍 1.8、和弓 2.0，滿級）；修正：蓄力倍率對時間軸命中沒有作用、分支被打斷後永遠出不來、分支與裝填的計時改跟主角更新走；鐵砲裝填只算第一次按、區間外不再卡彈
+ * 版本    : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
+ * 舊版    : r3.686.0  (2026-12-12)　普攻手感 v2 平衡與修正：模擬六把武器 20 秒傷害後回調——打刀收招 1.4→1.6、納刀可直接按普攻接下一輪、居合・瞬 1.6→1.25；薙刀收招 1.7→1.9、車輪 0.7→0.9／圈；長槍払い 1.1→1.3；蓄力倍率依武器（野太刀 2.2、長槍 1.8、和弓 2.0，滿級）；修正：蓄力倍率對時間軸命中沒有作用、分支被打斷後永遠出不來、分支與裝填的計時改跟主角更新走；鐵砲裝填只算第一次按、區間外不再卡彈
  * 舊版    : r3.685.0  (2026-12-11)　普攻手感 v2 第五批：打刀第 4 段打完自動納刀（入鞘時對身邊敵人補一擊＋停頓）；薙刀收招挑上會挑飛；長槍第一段一按兩刺（第二刺 ×0.5）
  * 舊版    : r3.684.0  (2026-12-11)　普攻手感 v2 第四批：鐵砲收招「據え撃ち」（架槍定住 10 格、槍口拉出瞄準線再重炮）＋主動裝填（收招後頭上裝填條，金色區間按普攻＝快速裝填下一發 ×1.2，區間外按＝卡彈 0.3 秒）；修正：連段中的收招預備與接段點判斷（出招當下改用招名判斷收招）
  * 舊版    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
  * 舊版    : r3.682.0  (2026-12-11)　普攻手感 v2 第二批：打刀、薙刀改 4 段（打刀第 4 段突刺收刀、薙刀第 3 段迴旋）；節奏對比（第二段較快、4 段武器第三段稍慢帶預備）；近戰收招開頭定住 6～8 格＋刀上金光再出手；打刀收招倍率 1.6→1.4、薙刀 1.9→1.7（補 4 段的總傷害）；野太刀刀光池加入長柄逆袈裟
- * 舊版    : r3.681.0  (2026-12-11)　新增：普攻手感 v2 第一批（依 claude/2026-12-11_1800_WEAPON_COMBO_FEEL_PLAN_v1）
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -100,7 +100,7 @@
         prevA = H.act; prevIdx = H.act && H.act.kind === 'atk' ? (H.combo || 0) : -1; }
       return r; }; })();
   /* 蓄力收招命中：野太刀 2 級以上＝霸王斬地裂、3 級＝再大一圈＋震飛；長槍穿透停頓 */
-  (function hk2() { if (!G.damageOni) return setTimeout(hk2, 90); const d0 = G.damageOni; G.damageOni = function (e) { const a = H.act; if (a && a._chg && a._chg.rel && a._chg.mul > 1 && typeof arguments[1] === 'number') arguments[1] *= a._chg.mul; if (a && a._rl && typeof arguments[1] === 'number') arguments[1] *= 1.2; const r = d0.apply(this, arguments);
+  (function hk2() { if (!G.damageOni) return setTimeout(hk2, 90); const d0 = G.damageOni; G.damageOni = function (e) { const a = (CM.curProj && CM.curProj.a) || H.act; if (a && a._chg && a._chg.rel && a._chg.mul > 1 && typeof arguments[1] === 'number') arguments[1] *= a._chg.mul; if (a && a._rl && typeof arguments[1] === 'number') arguments[1] *= 1.2; const r = d0.apply(this, arguments);
       try { const c = a && a._chg; if (c && c.rel && c.lv >= 1 && e && !c.fx) { c.fx = 1; const w = wid(), k = G.HERO_H * SC.depth(H.y), x = H.x + H.face * k * 0.9, GR = G.GRFX;
           if (w === 'nodachi' && c.lv >= 2 && GR) { GR.crack(x, H.y, k, c.lv >= 3 ? 1.8 : 1.3, 150); GR.boom(x, H.y, k, c.lv >= 3 ? 1.5 : 1.0, 0); SC.shake = Math.max(SC.shake || 0, c.lv >= 3 ? 10 : 7); G.hitstop = Math.max(G.hitstop || 0, c.lv >= 3 ? 14 : 12);
             if (c.lv >= 3) for (const o of G.E) if (o.st !== 'dead' && Math.hypot(o.x - x, (o.y - H.y) * 1.8) < k * 1.8) { o.kb = H.face * 6; o.air = Math.max(o.air || 0, 22); o.stun = Math.max(o.stun || 0, 22); } }
@@ -148,4 +148,14 @@
           if (w === 'naginata' && a.name === 'combo_finisher_2') { e.air = Math.max(e.air || 0, 18); e.stun = Math.max(e.stun || 0, 18); }
           if (w === 'yari' && a.kind === 'atk' && a.name === 'normal_1' && !a._dj && !big) { a._dj = 1; G.STORY.later(5, () => { if (e.st !== 'dead' && e.hp > 0) { G.damageOni(e, (mult || 1) * 0.5, false); G.hitstop = Math.max(G.hitstop || 0, 2); } }); } } } catch (x) {}
       return r; }; })();
+  /* ---------- r3.687.0 和弓：蓄力改用現成「拉滿瞄準」動作（full_aim）並停在拉弓進度；箭／子彈命中依射出的那一招給停頓＋火花 ---------- */
+  (function hs5() { if (!G.heroStep) return setTimeout(hs5, 60); const s0 = G.heroStep; G.heroStep = function () { const a = H.act, c = a && a._chg;
+      try { if (CM.on && c && wid() === 'yumi') { const u = G.ANIM.get('w_yumi'), fa = u && u.act && u.act.full_aim;
+          if (!c.rel && fa) { if (!c.r0) { c.r0 = a.r; a.r = fa; } const nat = G.ANIM.dur ? G.ANIM.dur(fa) : 600; a.animMs = Math.min(nat - 1, nat * 0.92 * Math.min(1, c.t / LVT[2])); }
+          else if (c.rel && c.r0) { a.r = c.r0; c.r0 = null; delete a.animMs; } } } catch (x) {}
+      return s0.apply(this, arguments); }; })();
+  CM.onProj = function (p, e) { const a = p && p.a; if (!CM.on || !a || (a.kind !== 'atk' && !a._cm2)) return; const wp = G.WPN.cur(), fin = wp && wp.combo && wp.combo[wp.combo.length - 1] === a.name, c = a._chg, w = wid();
+    const t = HST[w] || [2, 2, 6], v = a._cm2 ? a._cm2.stop : fin ? t[t.length - 1] + (c && c.rel ? (c.lv >= 3 ? 2 : c.lv) : 0) : t[0]; G.hitstop = Math.max(G.hitstop || 0, v);
+    const T5 = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(e.y); if (T5) T5.part('P1_5', e.x, e.y - k * 0.5, k * (fin ? 0.9 : 0.5), { life: 180, col: w === 'teppo' ? '#ffb070' : '#fff2c8', mode: 'lighter', a: 0.85, grow: 0.5 });
+    if (fin) SC.shake = Math.max(SC.shake || 0, c && c.perfect ? 6 : 3); };
 })();
