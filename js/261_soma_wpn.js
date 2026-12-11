@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/261_soma_wpn.js
- * 版本    : r3.418.0  (2026-12-05)　薙刀／長槍／和弓／火槍新動作圖接上（普攻改 3 段、節奏照動作圖、槍口／出箭點照新圖）
+ * 版本    : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
+ * 舊版    : r3.418.0  (2026-12-05)　薙刀／長槍／和弓／火槍新動作圖接上（普攻改 3 段、節奏照動作圖、槍口／出箭點照新圖）
  * 舊版    : r3.412.0  (2026-12-04)　新增：蒼真打刀／野太刀新動作圖（30 段標準動作）接上
  * 說明    : ・圖集 w_katana／w_nodachi（v3）：舊招式名稱對到新標準動作（普攻 attack_1～3、招式 dash_attack／sweep／thrust…），見打包腳本對照表。
  *           ・普攻：打刀改 3 段（一段、二段、重擊），出手／可接續／收招時間照動作圖（收招格畫在圖裡 → 不再另外鎖 0.1 秒）。
@@ -39,4 +40,7 @@
   (function pr(n) { const D = G.PARTY && G.PARTY.DEF; if (!D || !D.ibaraki) { if ((n || 0) < 300) setTimeout(() => pr((n || 0) + 1), 50); return; }
     const R = { hayate: 1.04, kuzuha: 0.99, ibaraki: 1.2, takemikazuchi: 1.2 }; for (const k in R) if (D[k]) D[k].ratio = R[k]; })();
   G.SOMAW = { v3 };
+  /* r3.666.0：測試頁「主角調色」開關（對齊新外觀畫風；切換後重新載入） */
+  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._hg) return; const p0 = I.page; I.page = function (k, u) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+      try { const HG = G.HGRADE; if (HG) { u.head('主角畫風'); u.grid([['主角調色：' + (HG.on() ? '開（點一下關閉）' : '關（點一下開啟）'), () => { HG.set(!HG.on()); try { G.SAVE.flush(); } catch (e) {} G.UI.toast('重新載入中…'); setTimeout(() => location.reload(), 400); }]]); } } catch (e) {} return r; }; I.page._hg = 1; })();
 })();

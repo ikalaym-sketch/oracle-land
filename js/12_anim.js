@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
+ * Version : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
+ * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
  * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
- * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
  *           第一次用到才下載該包、之後瀏覽器快取（包名含內容雜湊，沒改的包改版也不重抓）；圖片以 blob 切片解碼，用到哪張才解哪張。
@@ -22,6 +22,9 @@
 (function () {
   const ctx = G.ctx, BASE = 'a/p/';
   /* ---------- 素材包：小圖合併成 pk/*.wasm，第一次用到才下載整包（瀏覽器快取），圖片從包內切片解碼 ---------- */
+  /* r3.666.0：主角調色（黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）——離線產生在 a/p/g/，這裡只換讀取路徑；預設開 */
+  const HG = G.HGRADE = { re: /^w_(katana|nodachi|naginata|yari|yumi|teppo)$/, on() { try { return localStorage.getItem('ol_hgrade') !== '0'; } catch (e) { return true; } },
+    set(v) { try { localStorage.setItem('ol_hgrade', v ? '1' : '0'); } catch (e) {} } };
   const PK = G.PACK = { idx: {}, blobs: {},
     ready: fetch('a/packs.json?v=' + G.VER).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { PK.idx = j; }),
     blob(f) { return PK.blobs[f] || (PK.blobs[f] = fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.blob(); })
@@ -55,6 +58,7 @@
       if (A.wait[key]) return A.wait[key];
       const p = (json ? Promise.resolve(json) : fetch(BASE + key + '.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error(key + '.json ' + r.status); return r.json(); }))
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j), PP = {};
+          if (HG.on() && HG.re.test(key) && u.pages) u.pages = u.pages.map(x => 'g/' + x);   /* r3.666.0：蒼真六武器調色版（a/p/g/，對齊新外觀畫風）；原圖保留，測試頁可關 */
           const pg = i => PP[i] || (PP[i] = (() => { const src = u.pages[i]; if (src === undefined) return Promise.resolve(null); const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
             const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
             im.onload = () => { const fin = () => halve(im, key).then(m => { u.imgs[i] = m; m.__k = key; if (G.GLR && G.GLR.warm) G.GLR.warm(m); ok(m); });   /* r3.459.0：__k＝所屬圖集（WebGL 判斷要不要建縮小備份、要不要常駐） */ if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());

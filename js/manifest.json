@@ -5,14 +5,14 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.665.0",
+   "ver": "r3.666.0",
    "purpose": ""
   },
   {
    "f": "12_anim.js",
    "on": true,
    "area": "",
-   "ver": "r3.641.0",
+   "ver": "r3.666.0",
    "purpose": "圖集索引 a/p/*.json：{pages:[webp…], act:{名:{loop,hit,f:[[sx,sy,w,h,ax,ay,m"
   },
   {
@@ -1825,7 +1825,7 @@
    "f": "261_soma_wpn.js",
    "on": true,
    "area": "",
-   "ver": "r3.419.0",
+   "ver": "r3.666.0",
    "purpose": "・圖集 w_katana／w_nodachi（v3）：舊招式名稱對到新標準動作（普攻 attack_1～3、招式 dash_attack／s"
   },
   {
