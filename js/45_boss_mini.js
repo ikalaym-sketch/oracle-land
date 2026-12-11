@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 45_boss_mini.js
- * Version : r3.623  (2026-12-10)　隱藏王（源賴光、夜天梟王、建御雷）招式命中特效
+ * Version : r3.671.0  (2026-12-11)　頭目擊退／震飛第一批：副本小頭目、後山試煉守護、隱藏王依招式型別（前弧擊退、周身震飛、突進擊退、落點震飛、反擊擊退＋震飛）；源義經、素戔嗚尊、安倍晴明、熊靈・爐火女神逐招擊退／震飛表
+ * 舊版    : r3.623  (2026-12-10)　隱藏王（源賴光、夜天梟王、建御雷）招式命中特效
  * 舊版    : r3.622  (2026-12-10)　小頭目／試煉王／封務眾：每招專屬特效（色系、命中點）
  * 舊版    : r3.588.0  (2026-12-09)　隱藏王、試煉、副本小頭目：自動普攻與近身技；小頭目組合技；修羅無間招二連、無間三連
  * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：小頭目（三兄弟等）待機調站位：起步／停下遲滯、面向主角、轉身延遲 0.2 秒（不再原地左右掉頭）
  * 舊版    : r3.36.1  （r3.36.1：天空四聖獸放大 2.2～2.6 倍、招式範圍 ×1.5；r3.20.3：小頭目／隱藏王預兆延長 35%）
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。副本小頭目共用招式模板＋10 隻小頭目（兩兩一組）＋晴明召喚用的頭目分身。
  *           ‧ 模板：前方弧（arc）／周身圈（ring）／直線（lane，可帶突進）／落點（drop，可連落）／扇形多線（fan）／換位（shift）／架盾後震擊（guard）。
@@ -77,8 +77,8 @@
       if (s.jump) { m.jump = 1; m.x0 = e.x; m.y0 = e.y; m.tx = m.dx - sgn(H.x - e.x) * HH() * 0.2; m.ty = m.dy; } }
     else if (s.t === 'shift') { const sd = Math.random() < 0.5 ? 1 : -1, p = SC.snap(e.x + sgn(e.x - H.x) * HH() * 1.5, e.y + sd * HH() * 1.2, 'walk', 120) || [e.x, e.y]; m.dash = 1; m.x0 = e.x; m.y0 = e.y; m.end = p; m.at = S(0.3); } }
   function resolve(e, m, s) { GXON = GX[e.unit + ':' + s.c] || (GXT[e.unit] && GXT[e.unit][s.t]) ? 1 : 0; const k = e.unit === 'b_mb_benkei' || e.unit === 'b_mb_genbu' || e.unit === 'b_oni' ? 6 : 0; if (k) SC.shake = Math.max(SC.shake || 0, 4);
-    if (s.t === 'arc') { fxAt(e, s.f, m.cx, m.cy - HH() * 0.5, HH() * s.r * 1.8); if (near(m.cx, m.cy, HH() * s.r) && hit(e, s.m) && s.kb) knock(e, HH() * s.kb); }
-    else if (s.t === 'ring' || s.t === 'guard') { fxAt(e, s.f, e.x, e.y - HH() * 0.3, HH() * s.r * 2); if (near(e.x, e.y, HH() * s.r) && hit(e, s.m) && s.kb) knock(e, HH() * s.kb); }
+    if (s.t === 'arc') { fxAt(e, s.f, m.cx, m.cy - HH() * 0.5, HH() * s.r * 1.8); if (near(m.cx, m.cy, HH() * s.r)) hit(e, s.m); }
+    else if (s.t === 'ring' || s.t === 'guard') { fxAt(e, s.f, e.x, e.y - HH() * 0.3, HH() * s.r * 2); if (near(e.x, e.y, HH() * s.r)) hit(e, s.m); }
     else if (s.t === 'lane') { fxAt(e, s.f, (m.L[0] + m.L[2]) / 2, (m.L[1] + m.L[3]) / 2 - HH() * 0.5, HH() * (s.len || 3) * 0.8); if (s.proj) e.enc.v.mshots = (e.enc.v.mshots || []).concat([{ L: m.L, t: 0, life: 14, u: e.unit, n: s.proj }]); if (inLane(...m.L, HH() * s.w * 0.6)) hit(e, s.m); }
     else if (s.t === 'fan' || s.t === 'cross') { let h = 0; for (const L of m.Ls) { fxAt(e, s.f, (L[0] + L[2]) / 2, (L[1] + L[3]) / 2 - HH() * 0.5, HH() * s.len * 0.7); if (inLane(...L, HH() * s.w * 0.6)) h = 1; } if (h) hit(e, s.m); }
     else if (s.t === 'drop') { fxAt(e, s.f, m.dx, m.dy - HH() * 0.3, HH() * s.r * 2); if (near(m.dx, m.dy, HH() * s.r) && hit(e, s.m) && s.bind) e.enc.v.bindT = S(s.bind); }
@@ -222,4 +222,25 @@
   reg('mb_sky2', 'D_SKY_02', '天空浮島・小頭目', 'byakko', 'suzaku', '白虎', '朱雀');
   reg('mb_sky3', 'D_SKY_03', '天空浮島・小頭目', 'seiryu', 'genbu', '青龍', '玄武');
   reg('mb_izumo3', 'D_IZUMO_03', '出雲大社・小頭目', 'zenki', 'goki', '前鬼', '後鬼');
+  /* r3.671.0：擊退／震飛規則（依 2026-12-11_0900_DUNGEON_TRIAL_BOSS_PLAN_v1 第一批）
+   *   打中主角時（26_boss hit → B.onHeroHit）依招式決定 [擊退, 震飛]；霸體／架勢照 knockHero 原規則減免。同一招 0.25 秒內只觸發一次。
+   *   小頭目模板（含後山試煉守護、隱藏王）：依招式型別；s.kb 舊值（身高倍）改成擊退加成。
+   *   副本頭目（義經／素戔嗚／晴明／熊靈・爐火）：逐招表，未列出的依傷害倍率。 */
+  const KT = { arc: [2, 0], ring: [1.5, 1.0], guard: [1.5, 1.0], lane: [2.5, 0], drop: [0, 1.2], fan: [1.2, 0], cross: [1.2, 0], counter: [3, 0.8] };
+  const KBOSS = {
+    yoshitsune: { hasso: [1.2, 0.6], iai: [3, 0.4], combo: [2, 0], leap: [1.5, 1.2], sheath: [2, 0.5] },
+    susanoo: { thrust: [2.5, 0], wave: [2.2, 0.5], tornado: [1.5, 1.2], bolt: [1, 1.0], yakumo: [3, 1.2], storm: [2.5, 0.6] },
+    seimei: { talisman: [1.2, 0], fan: [1.5, 0], crane: [1.6, 0.4], taizan: [1.5, 1.5], array: [0.8, 0.8], summon: [1, 0] },
+    ezo: { dualSlam: [2, 1.4], dualFire: [1.2, 1.2], roar: [2.4, 0], bite: [2, 0], shove: [3, 0.4], charge: [3, 0.8], slam: [1.6, 1.2], bolt: [1.2, 0], sweep: [1.8, 0], pillar: [0.6, 1.3], ember: [2, 0.6], serpent: [1.5, 0.5] }
+  };
+  KBOSS.ezo_shadow = KBOSS.ezo_shadow2 = KBOSS.ezo;
+  const kbOf = (e, m) => { const mv = e.mv, id = e.enc && e.enc.id;
+    if (mv && mv.s && KT[mv.s.t]) { const k = KT[mv.s.t]; return [k[0] + (mv.s.kb || 0) * 1.5, k[1]]; }
+    if (mv && mv.q && mv.q[mv.j] && KT[mv.q[mv.j].t]) return KT[mv.q[mv.j].t];   // 無間連招
+    const T = KBOSS[id]; if (T) return (mv && T[mv.k]) || (m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0]);
+    if (e.md || /^(mb_|h_|t_)/.test(id || '')) return m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0];
+    return null; };
+  let kbT = -99; const ob0 = B.onHeroHit; B.onHeroHit = function (e, m) { if (ob0) ob0(e, m); if (!e || e.ally) return; const k = kbOf(e, m); if (!k || G.playT - kbT < 15) return; kbT = G.playT;
+    if (k[0] && G.knockHero) G.knockHero(e.x, e.y, k[0]); if (k[1] && B.launchHero) B.launchHero(k[1]); };
+  B.KBRULE = { KT, KBOSS, kbOf };
 })();
