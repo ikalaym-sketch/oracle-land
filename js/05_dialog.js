@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.441.0  (2026-12-05)　對話半身像：同一人換表情／造型只佔一格（原本左右各出現一個）
+ * Version : r3.696.0  (2026-12-12)　外傳半身像：33 張朝左的圖改反向（對話時都面向對方）；頭部偏小 7 張放大；牛頭人下移貼齊框
+ * 舊版    : r3.441.0  (2026-12-05)　對話半身像：同一人換表情／造型只佔一格（原本左右各出現一個）
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.290.0  (2026-12-01)　「雪」對到半身像 bust_yuki
  * 舊版    : r3.275.1  (2026-12-01)　對話記錄改和紙、斑馬條、✕ 返回
@@ -140,7 +141,13 @@
   function busts(D, L, x, y, w) { const P = bustP(), narr = !L.who || L.text[0] === '（';
     for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === idOf(L), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
       ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 18 - by + 4); ctx.clip();
-      if (s === 'R') { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); } ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
+      const key = String(c.f || '').replace(/^bust_/, ''), z = BZ[key], fl = (s === 'R') !== BFL.has(key);   /* r3.696.0：朝左的圖反向、頭太小的放大（以頭頂為準） */
+      if (fl) { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); }
+      if (z) { const zz = z[0], t = z[1] / 512, w2 = sz * zz; ctx.drawImage(im, bx - (w2 - sz) / 2, by + t * sz * (1 - zz) + (z[2] || 0) * sz, w2, w2); } else ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
+  /* r3.696.0：外傳半身像檢查（規格：3/4 側面朝右、頭頂留 8%）——以下 33 張畫成朝左，左側直接畫會背對對方，改成反向；頭部明顯偏小的 7 張以頭頂為基準放大；牛頭人整張浮空下移 */
+  const BFL = new Set(['ep_erik', 'ep_fisher', 'ep_guard', 'ep_isabella', 'ep_isabella_sad', 'ep_marco', 'ep_nun', 'ep_tavern', 'ep_vandermeer', 'gd_fenrir', 'gd_hraes', 'gd_loki', 'gd_odin', 'gd_oslin', 'gd_oslin_fallen', 'gd_sigrun', 'gd_sigrun_mark',
+    'ol_athena_battle', 'ol_chimera', 'ol_medusa', 'ol_medusa_gaze', 'ol_minotaur', 'ol_nemean_lion', 'ol_polyphemus', 'ol_sphinx', 'ol_sphinx_fight', 'ol_zeus', 'ol_zeus_laugh', 'sk_hoplite', 'sk_hunter', 'sk_norse', 'vp_dracula', 'vp_dracula_true']);
+  const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_kagetaka: [1.3, 31], ts_sukekuni: [1.3, 33], ol_athena: [1.25, 41], gd_skuld: [1.3, 8], gd_verdandi: [1.25, 4], ol_minotaur: [1, 41, 0.084] };
   /* r3.275.1：對話記錄改和紙卷：漆木牌標題、斑馬條、名字深色粗體；點任意處或 ✕ 返回 */
   function drawLog() { const UV = G.UIV2; if (!UV || !UV.card) return drawLog0();
     G.veil(0.7); const fs = G.FS(), W = Math.min(720, G.LW - 24 - G.SAFE.l - G.SAFE.r), x = (G.LW - W) / 2, y = 12 + G.SAFE.t, H = G.LH - 24 - G.SAFE.t - G.SAFE.b;
