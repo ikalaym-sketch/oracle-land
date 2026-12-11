@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
+ * 版本    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
+ * 舊版    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
  * 舊版    : r3.689.0  (2026-12-12)　測試頁新增「普攻手感調整」：分支時間窗（0.30／0.45／0.60 秒）、蓄力每級（0.25／0.33／0.45 秒）、鐵砲裝填金色區間（15／22／35％），點一下切換、當場生效、存在本機
  * 舊版    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
  * 舊版    : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
@@ -68,7 +69,7 @@
     naginata: { clip: 'reverse_whirl', n: '車輪', m: 0.9, stop: 3, shake: 1, loops: 3, circle: 1 }, yari: { clip: 'ground_sweep', n: '払い', m: 1.3, stop: 6, shake: 3, circle: 1, kb: 2.4 },
     yumi: { clip: 'fan_release', n: '三連矢', m: 0.8, stop: 3, shake: 1, fan: [-0.26, 0, 0.26] }, teppo: { clip: 'close_scatter', n: '散彈', m: 1.25, stop: 8, shake: 5 } };
   const CHG = { nodachi: 1, yari: 1, yumi: 1 }, CKW = { nodachi: [1, 1.35, 1.7, 2.2], yari: [1, 1.25, 1.5, 1.8], yumi: [1, 1.3, 1.6, 2.0] }, LVT = [20, 40, 60];   /* r3.686.0：蓄力倍率依武器（模擬後回調） */
-  const BR = { until: -1, from: -1, loops: 0, def: null }; let prevA = null, prevIdx = -1;
+  const PAUSE = 22; const BR = { until: -1, from: -1, loops: 0, def: null }; let prevA = null, prevIdx = -1;
   /* r3.690.0 分支刀光：交給 304 的新刀光（屬性顏色照普攻規則），只用現有軌跡；出刀對齊這招第一下打中的時間 */
   const BSL = { katana: [['yoko', 1]], nodachi: [['ndyoko', 0], ['ndgyaku', 0]], naginata: [['ngmai', 0]], yari: [['ngyoko', 0]] };
   function branchSlash(a) { const S = G.SLASHFX, L = BSL[wid()]; if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
@@ -83,7 +84,10 @@
   function chgFx(a, lv) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y), col = ['#ffd870', '#ff7040', '#ffffff'][lv - 1];
     if (T) { T.part('P1_5', H.x, H.y - k * 0.5, k * (0.7 + lv * 0.25), { life: 260, col, mode: 'lighter', a: 0.9, grow: 0.5 }); }
     SC.shake = Math.max(SC.shake || 0, lv + 1); if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }
-  CM.tk = 0; const TKc = () => CM.tk;   /* r3.686.0：自己的節拍計數（跟著主角更新走；停頓、暫停時不前進），分支與裝填都用它 */
+  CM.tk = 0; const TKc = () => CM.tk; CM.rt = 0;
+  (function rs() { if (!G.step) return setTimeout(rs, 60); const st0 = G.step; G.step = function () { CM.rt++; const IN = G.IN; if (IN && IN.atk && !CM._la) { CM.pkRp = CM.pkR || -99; CM.pkR = CM.rt; } CM._la = !!(IN && IN.atk);
+      try { const a = H.act, down = !!(IN && IN.down && IN.down('atk')), mine = CM.on && CM.pkR > (BR.s1R || 0) && a && a.kind === 'atk' && ((H.combo || 0) === 0 || a === BR.s2) && BRT[wid()];   /* 按住武裝：每個畫面格都算（打中停頓也算） */
+        BR.hHeld = !!(mine && down && BR.arm !== CM.pkR); BR.hT = BR.hHeld ? CM.rt - CM.pkR : 0; if (BR.hHeld && BR.hT >= 8) BR.arm = CM.pkR; } catch (x) {} return st0.apply(this, arguments); }; })();   /* r3.686.0：自己的節拍計數（跟著主角更新走；停頓、暫停時不前進），分支與裝填都用它 */
   (function hs2() { if (!G.heroStep) return setTimeout(hs2, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN, a = H.act; CM.tk++;
       if (CM.on) {
         if (BR.def && !(a && a._cm2)) { BR.def = null; BR.loops = 0; }   /* r3.686.0：分支被打斷（受擊、換圖）時清掉，避免之後分支永遠出不來 */
@@ -95,17 +99,28 @@
           if (wid() === 'yari' && a.c && a.c.mv) { const mv = a.c.mv.slice(); mv[0] *= 1 + 0.5 * c.lv; a.c = Object.assign({}, a.c, { mv }); }
           if (c.perfect) { G.flash = Math.max(G.flash || 0, 6); G.hitstop = Math.max(G.hitstop || 0, 4); } }
         if (a && a.name === 'sheathe' && a._cm2 && IN.atk && H.t > 10) { H.act = null; H.st = 'idle'; }   /* r3.686.0：納刀入鞘後可直接按普攻接下一輪 */
-        /* r3.690.0 按住派生：第二段是「按著不放」出手的（中途沒有再按），按滿 0.2 秒且已過打中那一格＝直接接分支 */
-        if (a && a.kind === 'atk' && (H.combo || 0) === 1 && BRT[wid()]) { if (BR.hAct !== a) { BR.hAct = a; BR.hHeld = !!(IN.down && IN.down('atk')); BR.hT = 0; }
-          if (BR.hHeld && IN.down && IN.down('atk') && !H.buf) { BR.hT++; const ev = (a.ev && a.ev[0]) || (a.ev0 && a.ev0[0]), at = ev ? ev.at : 8;
-            if (BR.hT >= 12 && H.t >= at && BR.def === null) { BR.hT = 0; BR.hHeld = false; H.act = null; H.st = 'idle'; IN.atk = false; startBranch(BRT[wid()]); return; } } else { BR.hHeld = false; BR.hT = 0; } }
-        else if (BR.hAct && a !== BR.hAct) { BR.hAct = null; BR.hT = 0; }
-        /* 分支 */
-        if (IN.atk && !a && BR.def === null && TKc() <= BR.until && TKc() - BR.from >= 0) { const def = BRT[wid()]; if (def) { IN.atk = false; BR.until = -1; startBranch(def); return; } }
+        /* r3.695.0 分支重做（依真人按法模擬）：
+           ・按住：第二段那一下按住超過 8 格（點按頂多 6 格）＝武裝；第二段一打中就接分支。
+           ・停頓：第二段打中後第 8～36 格內再按＝分支（四把一致，不用等動作播完）；更早按＝照常接第三段。 */
+        if (IN.atk) CM.pk = TKc();
+        if (a && a.kind === 'atk' && (H.combo || 0) === 0 && BR.s1 !== a) { BR.s1 = a; BR.s1Tk = TKc(); BR.s1R = CM.rt; }
+        if (a && a.kind === 'atk' && (H.combo || 0) === 1 && BRT[wid()] && BR.s2 !== a) { BR.s2 = a; BR.hitTk = -1; BR.from = -1; BR.until = -1; BR.cue = 0; }
+        if (a && a === BR.s2 && BR.hitTk < 0) { const ev = (a.ev && a.ev[0]) || (a.ev0 && a.ev0[0]), at = ev ? ev.at : 8; if (H.t >= at) { BR.hitTk = TKc(); const w0 = 0; BR.from = TKc() + w0; BR.until = TKc() + w0 + CM.TUNE.brW; } }
+        const s2on = BR.s2 && (a === BR.s2 || !a) && BR.def === null && BRT[wid()];
+        if (s2on && a === BR.s2 && BR.arm === CM.pkR && BR.arm > (BR.s1R || 0) && BR.hitTk >= 0 && !H.buf) { BR.s2 = null; BR.arm = -1; H.act = null; H.st = 'idle'; IN.atk = false; startBranch(BRT[wid()]); return; }
+        if (s2on && IN.atk && !H.buf && BR.from >= 0 && TKc() >= BR.from && TKc() <= BR.until && CM.pkR - CM.pkRp >= PAUSE) { BR.s2 = null; H.act = null; H.st = 'idle'; IN.atk = false; BR.until = -1; startBranch(BRT[wid()]); return; }
+        if (s2on && !BR.cue && BR.from >= 0 && TKc() >= BR.from && TKc() <= BR.until) { BR.cue = 1; const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), kk = G.HERO_H * SC.depth(H.y); if (T) T.part('P1_5', H.x, H.y - kk * 0.55, kk * 0.75, { life: 200, col: '#ffe6a8', mode: 'lighter', a: 0.7, grow: 0.4 }); }
+        if (BR.s2 && a && a !== BR.s2) BR.s2 = null;
+        /* r3.695.0 收尾中按攻擊＝記住；收尾打出 10 格後（或納刀中）自動從第一段重來 */
+        if (a && a.kind === 'atk' && isFin() && IN.atk && !(a._chg && !a._chg.rel)) { H._rebuf = 1; IN.atk = false; }
+        if (H._rebuf && a && a.kind === 'atk' && isFin()) { const ev = (a.ev && a.ev[a.ev.length - 1]) || (a.ev0 && a.ev0[0]), at = ev ? ev.at : 10; if (H.t >= at + 10 && !(a._chg && !a._chg.rel)) { H._rebuf = 0; H.act = null; H.st = 'idle'; IN.atk = true; } }
+        if (H._rebuf && a && a.name === 'sheathe' && H.t > 2) { H._rebuf = 0; H.act = null; H.st = 'idle'; IN.atk = true; }
+        if (H._rebuf && !a) { H._rebuf = 0; IN.atk = true; }
+        if (H._rebuf && a && a.kind !== 'atk' && a.name !== 'sheathe') H._rebuf = 0;
       }
       const r = s0.apply(this, arguments), b = H.act;
       if (CM.on) {
-        if (prevA && b !== prevA) { if (!b && prevA.kind === 'atk' && prevIdx === 1 && !prevA._chg) { BR.from = TKc(); BR.until = TKc() + CM.TUNE.brW; }
+        if (prevA && b !== prevA) { 
           if (prevA._cm2 && BR.def) { if (BR.loops > 0 && !b) { BR.loops--; startBranch(BR.def, 1); } else if (!b || b !== prevA) { if (BR.loops <= 0) BR.def = null; } } }
         if (b && b.kind === 'atk' && b !== prevA && isFin() && CHG[wid()] && !b._chg) { b._chg = { t: 0, lv: 0, rel: 0, hold: 0 }; if (!(G.IN.down && G.IN.down('atk'))) b._chg.rel = 1; else b._pre = 0; }
         prevA = H.act; prevIdx = H.act && H.act.kind === 'atk' ? (H.combo || 0) : -1; }
@@ -177,7 +192,7 @@
   /* ---------- r3.689.0 測試頁「普攻手感調整」：手機上直接切換、當場生效（存在本機） ----------
      分支時間窗 0.30／0.45／0.60 秒；蓄力每級 0.25／0.33／0.45 秒；裝填金色區間 15％／22％／35％ */
   const TO = { brW: [18, 30, 40], lv: [15, 20, 27], zw: [0.15, 0.22, 0.35] }, TN = { brW: '分支時間窗', lv: '蓄力每級', zw: '裝填金色區間' };
-  CM.TUNE = { brW: 30, lv: 20, zw: 0.22 }; try { Object.assign(CM.TUNE, JSON.parse(localStorage.getItem('ol_cm2tune') || '{}')); } catch (x) {}
+  CM.TUNE = { brW: 40, lv: 20, zw: 0.22 }; try { Object.assign(CM.TUNE, JSON.parse(localStorage.getItem('ol_cm2tune') || '{}')); } catch (x) {}
   function applyTune() { const T = CM.TUNE; LVT[0] = T.lv; LVT[1] = T.lv * 2; LVT[2] = T.lv * 3; RL.z0 = 0.61 - T.zw / 2; RL.z1 = 0.61 + T.zw / 2; try { localStorage.setItem('ol_cm2tune', JSON.stringify(T)); } catch (x) {} }
   applyTune();
   const fmt = (k, v) => k === 'zw' ? Math.round(v * 100) + '%' : (v / 60).toFixed(2) + ' 秒';
@@ -186,9 +201,9 @@
       return r; }; I.page._cm2 = 1; })();
   /* ---------- r3.690.0 斬鍵外圈亮光：分支時機到了＝金色外圈脈動；按住派生時外圈依按住進度畫一圈（不出招式名） ---------- */
   (function ud2() { if (!G.UI || !G.UI.draw || !G.UI.B) return setTimeout(ud2, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments);
-      try { const b = G.UI.B.atk; if (G.mode === 'play' && CM.on && b && !G.MENU.open) { const ctx = G.ctx, open = !H.act && BR.def === null && TKc() <= BR.until && BRT[wid()], hp = BR.hHeld && BR.hT > 0 ? Math.min(1, BR.hT / 12) : 0;
+      try { const b = G.UI.B.atk; if (G.mode === 'play' && CM.on && b && !G.MENU.open) { const ctx = G.ctx, open = BR.s2 && (H.act === BR.s2 || !H.act) && BR.def === null && BR.from >= 0 && TKc() >= BR.from && TKc() <= BR.until && BRT[wid()], armd = BR.arm === CM.pkR && H.act && H.act.kind === 'atk' && ((H.combo || 0) === 0 || H.act === BR.s2), hp = armd ? 1 : BR.hHeld && BR.hT > 0 ? Math.min(1, BR.hT / 8) : 0;
           if (open || hp) { const t = performance.now() / 1000, R = b.r + 6; ctx.save();
-            if (open) { const left = Math.max(0, (BR.until - TKc()) / (CM.TUNE.brW || 30)); ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 18); ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3; ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = 12;
+            if (open) { const left = Math.max(0, (BR.until - TKc()) / (BR.until - BR.from || 28)); ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 18); ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3; ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = 12;
               ctx.beginPath(); ctx.arc(b.x, b.y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke(); }
             if (hp) { ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffe6a8'; ctx.lineWidth = 3.5; ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(b.x, b.y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hp); ctx.stroke(); }
             ctx.restore(); } } } catch (x) {}
