@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
+ * 版本    : r3.676.0  (2026-12-11)　首頁：拿掉「再點一次」與確認框提示字；選中的按鈕改成微微呼吸縮放（約 ±2.5%）表示可點
+ * 舊版    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
  * 舊版    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
  * 舊版    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
- * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
@@ -172,7 +172,7 @@
   /* r3.674.0：按鈕兩段式——全部同字級同框；選中（第一次點）那顆放大、金框變亮、紅金筆刷，左邊提示「再點一次」；b.seal＝覆寫類按鈕左側小朱印 */
   const SK = {};
   TT.btn = function (b) { if (!A) return false; const BA = ctx.globalAlpha; if (BA < 0.02) return true; const t = now(), pr = pressed(b), q = pr ? (now() - TT.press.t) / 0.35 : 1, glowA = pr ? 1 - q : 0;
-    const k0 = SK[b.n] || 0, k = SK[b.n] = k0 + ((b.sel ? 1 : 0) - k0) * 0.25, hi = k > 0.5, W2 = b.w * (1 + 0.08 * k), H2 = b.h * (1 + 0.18 * k), cx = b.x + b.w / 2, cy = b.y + b.h / 2, x = cx - W2 / 2, y = cy - H2 / 2, w = W2, h = H2;
+    const k0 = SK[b.n] || 0, k = SK[b.n] = k0 + ((b.sel ? 1 : 0) - k0) * 0.25, hi = k > 0.5, br = 1 + 0.025 * k * Math.sin(t * 4.2), W2 = b.w * (1 + 0.08 * k) * br, H2 = b.h * (1 + 0.18 * k) * br,   /* r3.676.0：選中的按鈕微微呼吸縮放（取代「再點一次」字樣） */ cx = b.x + b.w / 2, cy = b.y + b.h / 2, x = cx - W2 / 2, y = cy - H2 / 2, w = W2, h = H2;
     if (k > 0.05) { ctx.save(); ctx.globalAlpha *= k; spr('brush_b', x + w * 0.66, y + 2, w * 0.82, { col: '#a8261a', a: 0.9, rot: -0.14, h: h * 0.8 }); spr('brush_c', x + w * 0.74, y - 3, w * 0.62, { col: '#e8b64a', a: 0.7 + 0.15 * Math.sin(t * 2), rot: -0.2, h: h * 0.42 }); ctx.restore(); }
     ctx.save(); chamfer(x, y, w, h, 5); const gf = ctx.createLinearGradient(0, y, 0, y + h); gf.addColorStop(0, hi ? 'rgba(40,28,32,.92)' : 'rgba(30,24,26,.82)'); gf.addColorStop(1, hi ? 'rgba(20,14,16,.92)' : 'rgba(16,12,14,.82)'); ctx.fillStyle = gf; ctx.fill(); ctx.clip();
     if (!hi) for (let i = 0; i < 6; i++) spr('p0' + (i % 4), x + 10 + i * 9 + (i % 2) * 4, y + h * (0.25 + (i % 3) * 0.25), 4 + (i % 3) * 3, { col: '#000', a: 0.55 });
@@ -183,7 +183,7 @@
     const tc = hi ? '#fff3d8' : '#e6d6b8', fs = 15 + 2 * k;
     if (b.icon === 'scroll') { const IC = htint('icons', '#e3c27a'); if (IC) { const r = ICO[0], iw = 22; ctx.drawImage(IC, r[0], r[1], r[2], r[3], x + w - iw - 10, cy - iw * r[3] / r[2] / 2, iw, iw * r[3] / r[2]); } }
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4; if (b.sub) { G.txt(b.n, cx, y + h * 0.42, fs, tc, 'center', G.FONT_S, 900); G.txt(b.sub, cx, y + h * 0.8, 9, G.C.dim, 'center', G.FONT, 600); } else G.txt(b.n, cx, cy + 1, fs, tc, 'center', G.FONT_S, 900);
-    if (k > 0.9 && !b.noHint) { ctx.globalAlpha = BA * (0.55 + 0.3 * Math.sin(t * 3)); G.txt('再點一次', x - 10, cy + 1, 11, '#e3c27a', 'right', G.FONT_S, 700); } ctx.restore(); return true; };
+    ctx.restore(); return true; };
   /* 全螢幕：家紋圖示（四角往外的括號＋細圓） */
   TT.icon = function (b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1, IC = htint('icons', '#e3c27a'); if (IC) { const q = ICO[1], w = r * 2.1; ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.5)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.drawImage(IC, q[0], q[1], q[2], q[3], cx - w / 2, cy - w * q[3] / q[2] / 2, w, w * q[3] / q[2]); ctx.restore(); return; } ctx.save(); ctx.fillStyle = 'rgba(14,10,12,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.stroke();
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
