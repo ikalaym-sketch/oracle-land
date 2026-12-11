@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
+ * 版本    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
+ * 舊版    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
  * 舊版    : r3.331.0  (2026-12-01)　首頁接上正式素材：書法標題＋金光、朱印、卷軸／家紋圖示、紅葉與光點、蒼真背影＋同伴 7 組動作（依解鎖隨機、不連續重複）
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
- * 舊版    : r3.327.0  (2026-12-01)　首頁進遊戲轉場：刀光掃過後畫面沿刀路裂成兩半滑開
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
@@ -135,7 +135,7 @@
   TT.go = function (fn) { if (TT.goT) return; const T = TT.tag(), key = T[1]; let full = 1; try { full = localStorage.getItem('ol_tag_seen') !== key ? 1 : 0; localStorage.setItem('ol_tag_seen', key); } catch (x) {}
     TT.goT = now(); TT.goFn = fn; TT.I = { T, P: full ? PH.full : PH.short, full, spl: null, e: 0 }; };
   TT.skip = function () { const I = TT.I; if (!TT.goT || !I) return; const e = now() - TT.goT; if (e < I.P.fo) TT.goT = now() - I.P.fo; };
-  TT.btnA = () => TT.goT && TT.I ? 1 - ease((now() - TT.goT) / 0.3) : 1;
+  TT.btnA = () => TT.goT ? 0 : 1;   /* r3.675.0：第二次點擊後按鈕立刻消失（不淡出） */
   let BRS = null;
   function inkIntro(I) { const W = G.LW, Hh = G.LH, P = I.P, e = I.e, bw = Math.min(W * 0.62, Hh * 1.9), bh = Hh * 0.17, bx = W * 0.54 - bw / 2, by = Hh * 0.6 - bh / 2;
     if (!A) return; const u = (e - P.st) / P.sd; if (u <= 0) return;
@@ -180,7 +180,7 @@
     ctx.save(); ctx.strokeStyle = '#e3c27a'; ctx.globalAlpha = BA * (0.6 + 0.35 * k); ctx.lineWidth = 1 + 0.4 * k; chamfer(x + 0.5, y + 0.5, w - 1, h - 1, 5); ctx.stroke(); ctx.globalAlpha = BA * (0.28 + 0.17 * k); ctx.lineWidth = 1; chamfer(x + 3.5, y + 3.5, w - 7, h - 7, 3.5); ctx.stroke(); ctx.restore();
     if (glowA > 0) for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3, r = 10 + q * 46; spr('p0' + (i % 4), cx + Math.cos(an) * r * 1.6, cy + Math.sin(an) * r * 0.6, 6 + (i % 3) * 4, { a: (1 - q) * 0.85 }); }
     if (b.seal) { const SE = htint('seal', '#b4261c'), s2 = h * 0.42; if (SE) { ctx.save(); ctx.globalAlpha = BA * 0.9; ctx.drawImage(SE, x + 12, cy - s2 / 2, s2, s2 * SE.height / SE.width); ctx.restore(); } }
-    const tc = hi ? '#fff3d8' : '#e6d6b8', fs = 17 + 2 * k;
+    const tc = hi ? '#fff3d8' : '#e6d6b8', fs = 15 + 2 * k;
     if (b.icon === 'scroll') { const IC = htint('icons', '#e3c27a'); if (IC) { const r = ICO[0], iw = 22; ctx.drawImage(IC, r[0], r[1], r[2], r[3], x + w - iw - 10, cy - iw * r[3] / r[2] / 2, iw, iw * r[3] / r[2]); } }
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4; if (b.sub) { G.txt(b.n, cx, y + h * 0.42, fs, tc, 'center', G.FONT_S, 900); G.txt(b.sub, cx, y + h * 0.8, 9, G.C.dim, 'center', G.FONT, 600); } else G.txt(b.n, cx, cy + 1, fs, tc, 'center', G.FONT_S, 900);
     if (k > 0.9 && !b.noHint) { ctx.globalAlpha = BA * (0.55 + 0.3 * Math.sin(t * 3)); G.txt('再點一次', x - 10, cy + 1, 11, '#e3c27a', 'right', G.FONT_S, 700); } ctx.restore(); return true; };
