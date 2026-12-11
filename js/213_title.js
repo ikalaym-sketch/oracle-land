@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.678.0  (2026-12-11)　首頁開場：副標改成跟著筆走——筆頭越過某字約一個字寬，那個字才從墨裡浮出（墨灰微糊略大→米白清楚，浮出瞬間一點金光）；筆速放慢；開場時畫面壓暗、鏡頭慢慢推近；最後一字浮完後停 1 秒才淡黑進遊戲（點擊仍可跳過）
+ * 版本    : r3.679.0  (2026-12-11)　首頁天氣依結局走向：陰天（被搶 2～3 顆玉或羈絆 -1）＝背景降飽和偏冷、霧加倍、無光束、光點紅葉減半；暴雨將至（結局走向暴雨或被搶 ≥4）＝再加三層斜雨＋水花、遠方閃電照亮山體＋輕震、副標換「烏雲壓山，玉落誰手／雨未至，心先寒」；暴雨結局通關後＝陰天細雨
+ * 舊版    : r3.678.0  (2026-12-11)　首頁開場：副標改成跟著筆走——筆頭越過某字約一個字寬，那個字才從墨裡浮出（墨灰微糊略大→米白清楚，浮出瞬間一點金光）；筆速放慢；開場時畫面壓暗、鏡頭慢慢推近；最後一字浮完後停 1 秒才淡黑進遊戲（點擊仍可跳過）
  * 舊版    : r3.676.0  (2026-12-11)　首頁：拿掉「再點一次」與確認框提示字；選中的按鈕改成微微呼吸縮放（約 ±2.5%）表示可點
  * 舊版    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
  * 舊版    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
- * 舊版    : r3.333.0  (2026-12-01)　首頁照示意圖重排：書法標題放大置中、朱印貼字旁、副標整條墨帶（右端飛白淡出）、按鈕改金框長方、角色依背景座標站位（同伴依關係與動作分站）、水墨暗角、拿掉全螢幕鈕
  * 說明    : 1. 畫面由後往前：背景（8 秒一輪輕微放大縮小）→ 遠雲霧 2 層 → 角色（之後接）→ 近雲霧 → 光點、紅葉 → 標題、副標 → 按鈕。
  *           2. 素材：水墨包 a/ui/ink_fx.webp（橫刷、淡墨煙、墨點、刀光），程式染色；沒載好就退回原本的膠囊按鈕。
  *           3. 按鈕：主要（繼續旅程／開始旅程）大一號、紅金墨刷＋金色雙線；一般用黑墨刷；從頭開始用淡墨、字調暗。
@@ -85,20 +85,39 @@
   function mist(L) { if (!A) return; const W = G.LW, Hh = G.LH, t = now(); for (const m of MIST[L]) { const w = W * m.w, x = ((m.x - t * m.sp) % 1 + 1) % 1 * (W + w) - w / 2, y = Hh * m.y + Math.sin(t * 0.3 + m.x * 9) * 4; spr(m.k, x, y, w, { col: '#f4f1ea', a: m.a, h: w * 0.32, fx: m.fx }); } }
   /* 背景：慢慢放大縮小（8 秒一輪、約 2%），裁切照畫面比例 */
   TT.bg = function () { const im = G.IMG.title_bg || G.IMG.W_R01_04; if (!im) return; const t = now(), push = TT.goT ? ease((t - TT.goT) / 3) * 0.045 : 0, z = 1 + 0.012 + Math.sin(t * Math.PI / 4) * 0.012 + push,   /* r3.678.0：開場時鏡頭慢慢推近 */ s = Math.max(G.LW / im.width, G.LH / im.height) * z, w = im.width * s, h = im.height * s;
-    TT._bg = { s, w, h, ox: (G.LW - w) / 2, oy: (G.LH - h) / 2 }; ctx.drawImage(im, TT._bg.ox, TT._bg.oy, w, h); G.veil && G.veil(0.24); mist(0); mist(1); try { rays(); } catch (x) {} };
+    const wx = TT.wx(), LT = WX.lt, sh = LT && t - LT.t > 0.45 && t - LT.t < 0.8 ? Math.sin((t - LT.t) * 60) * 2.5 * (0.8 - (t - LT.t)) / 0.35 : 0;
+    TT._bg = { s, w, h, ox: (G.LW - w) / 2 + sh, oy: (G.LH - h) / 2 }; ctx.drawImage(wx ? grey(im) : im, TT._bg.ox, TT._bg.oy, w, h);
+    if (wx && LT) { const q = t - LT.t, a = q < 0.08 ? 0.75 : q < 0.16 ? 0.15 : q < 0.24 ? 0.55 : Math.max(0, 0.55 - (q - 0.24) * 1.6); if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, TT._bg.ox, TT._bg.oy, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#c8d4ff'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); } }
+    G.veil && G.veil(0.24 + (wx ? 0.08 : 0)); mist(0); mist(1); if (wx) { mist(0); mist(1); } if (wx < 1) try { rays(); } catch (x) {} };
+  /* ---------- r3.679.0 首頁天氣：依結局走向／道摩搶走的玉——0 晴、1 陰天（被搶 2～3 或羈絆 -1；暴雨結局通關後＝雨後細雨）、2 暴雨將至（結局走向＝暴雨或被搶 ≥4）
+       陰：背景降飽和偏冷（先算好一張）、霧加倍、不畫光束、光點紅葉減半；暴雨：再加斜雨三層＋水花、遠方閃電照亮山體＋0.5 秒後輕震、陣風；副標換暴雨專屬 ---------- */
+  const WX = TT._wx = { v: 0, t: -9, rain: [], spl: [], lt: null, nl: 0 };
+  TT.wx = function () { const t = now(); if (t - WX.t < 2) return WX.v; WX.t = t; let v = 0; try { if (TT.wxK !== undefined) v = TT.wxK; else if (G.SAVE && G.SAVE.has && G.SAVE.has()) { const f = G.SAVE.data.flags || {}, clr = f.end || f.ending || f.gameClear;
+        if (clr) v = f.ending === 'storm' || (f.endSeen_storm && !f.endSeen_true) ? 1.5 : 0; else { const z = G.JW && G.JW.count ? G.JW.count() : { stolen: 0 }, E = G.ENDSTATE ? G.ENDSTATE() : { end: '', bond: 0 };
+          v = E.end === 'storm' || z.stolen >= 4 ? 2 : z.stolen >= 2 || E.bond <= -1 ? 1 : 0; } } } catch (x) { v = 0; } WX.v = v; return v; };
+  let GREY = null; function grey(im) { if (GREY && GREY.im === im) return GREY.c; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = 'saturate(.5) brightness(.78) contrast(1.05)'; g.drawImage(im, 0, 0); g.filter = 'none';
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#b8c4d4'; g.fillRect(0, 0, c.width, c.height); GREY = { im, c }; return c; }
+  function rainStep(dt, wx) { const W = G.LW, Hh = G.LH, k = amb(), n = Math.round((wx >= 2 ? 150 : wx >= 1.5 ? 45 : 0) * Math.min(1.2, k)); const R = WX.rain;
+    while (R.length < n) R.push({ x: Math.random() * (W + 200) - 40, y: Math.random() * Hh, z: [0.6, 0.85, 1.15][(Math.random() * 3) | 0] }); R.length = Math.min(R.length, n);
+    const wd = HP.wind || 0, gv = wx >= 2 ? 1 : 0.7; for (const p of R) { p.y += (520 + 380 * p.z) * gv * dt; p.x += (-140 + wd * 260) * p.z * dt; if (p.y > Hh * (0.55 + p.z * 0.35)) { if (p.z > 0.8 && Math.random() < 0.35) WX.spl.push({ x: p.x, y: p.y, t: 0 }); p.y = -20 - Math.random() * 60; p.x = Math.random() * (W + 200) - 40; } }
+    for (let i = WX.spl.length - 1; i >= 0; i--) { WX.spl[i].t += dt; if (WX.spl[i].t > 0.25) WX.spl.splice(i, 1); }
+    if (wx >= 2) { const t = now(); if (!WX.nl) WX.nl = t + 2 + Math.random() * 3; if (t > WX.nl) { WX.lt = { t }; WX.nl = t + 6 + Math.random() * 4; } } else WX.lt = null; }
+  function rainDraw(wx) { const R = WX.rain; if (!R.length) return; const wd = HP.wind || 0; ctx.save(); ctx.lineCap = 'round';
+    for (const p of R) { const L = (wx >= 2 ? 20 : 12) * p.z, dx = (-140 + wd * 260) / (520 + 380 * p.z) * L; ctx.globalAlpha = (wx >= 2 ? 0.32 : 0.22) * p.z; ctx.strokeStyle = '#d8e0ec'; ctx.lineWidth = 0.6 + 0.6 * p.z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - dx, p.y - L); ctx.stroke(); }
+    ctx.strokeStyle = '#e4ecf6'; for (const s2 of WX.spl) { const q = s2.t / 0.25; ctx.globalAlpha = 0.4 * (1 - q); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(s2.x, s2.y, 2 + q * 6, 0.8 + q * 1.6, 0, Math.PI, 0); ctx.stroke(); } ctx.restore(); }
   TT.fg = function () { const W = G.LW, Hh = G.LH, t = now(), dt = Math.min(0.05, Math.max(0, t - (HP.lt || t))); HP.lt = t; try { hpStep(dt); } catch (x) {}
     try { drawActors(); } catch (x) {} mist(2); const g = glow(), PT = hload('parts'), S = G.AMBX && G.AMBX.sprites ? G.AMBX.sprites() : null;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const b of HP.bokeh) { ctx.globalAlpha = b.a * (0.75 + 0.25 * Math.sin(t * 0.8 + b.ph)); const r = b.r * (1 + 0.06 * Math.sin(t * 0.5 + b.ph)); ctx.drawImage(g, b.x * W - r, b.y * Hh - r, r * 2, r * 2); }
-    let mi = 0; for (const m of HP.mote) { const a = Math.min(1, Math.sin(Math.min(1, Math.max(0, m.y)) * Math.PI) * 1.4) * (0.45 + 0.55 * Math.abs(Math.sin(t * m.tw + m.ph))) * (0.35 + m.z * 0.6), x = m.x * W, y = m.y * Hh, s = m.s * 5;
+    const wxv = TT.wx(); let mi = 0, mj = 0; for (const m of HP.mote) { if (wxv && (mj++ % 2)) continue; const a = Math.min(1, Math.sin(Math.min(1, Math.max(0, m.y)) * Math.PI) * 1.4) * (0.45 + 0.55 * Math.abs(Math.sin(t * m.tw + m.ph))) * (0.35 + m.z * 0.6), x = m.x * W, y = m.y * Hh, s = m.s * 5;
       ctx.globalAlpha = a; if (PT && m.z > 0.5) { const c = (mi++) % 4; ctx.drawImage(PT, c * 128, 128, 128, 128, x - s, y - s, s * 2, s * 2); } else ctx.drawImage(g, x - s * 0.7, y - s * 0.7, s * 1.4, s * 1.4);
       if (m.fl > 0) { const q = m.fl / 0.35, L = 10 * m.z * q; ctx.globalAlpha = q * 0.8; ctx.fillStyle = 'rgba(255,236,190,1)'; ctx.fillRect(x - L, y - 0.6, L * 2, 1.2); ctx.fillRect(x - 0.6, y - L, 1.2, L * 2); } }
     for (const p of HP.burst) { const q = p.t / p.life; ctx.globalAlpha = (1 - q) * 0.95; const s = p.s * (1 - q * 0.5) * 3; ctx.drawImage(g, p.x - s, p.y - s, s * 2, s * 2); }
     ctx.restore(); ctx.save();
-    for (const l of HP.leaf) { const x = l.x * W, y = l.y * Hh; if (y < -30) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(l.rot); ctx.scale(Math.cos(l.ph * 1.6) * 1.15 * l.z, (0.75 + 0.25 * Math.sin(l.ph)) * 1.25 * l.z); ctx.globalAlpha = 0.9;
+    let lj = 0; for (const l of HP.leaf) { const x = l.x * W, y = l.y * Hh; if (y < -30 || (wxv && (lj++ % 2))) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(l.rot); ctx.scale(Math.cos(l.ph * 1.6) * 1.15 * l.z, (0.75 + 0.25 * Math.sin(l.ph)) * 1.25 * l.z); ctx.globalAlpha = 0.9;
       const im = S ? (l.im % 3 ? S.maple : S.leaf)[l.im % (l.im % 3 ? S.maple.length : S.leaf.length)] : null;
       if (im) ctx.drawImage(im, -im.width / 2, -im.height / 2); else if (PT) ctx.drawImage(PT, (l.im % 4) * 128, 0, 128, 128, -11, -11, 22, 22); ctx.restore(); }
-    ctx.restore(); try { vignette(); } catch (x) {}
+    ctx.restore(); try { rainStep(dt, wxv); rainDraw(wxv); } catch (x) {} try { vignette(); } catch (x) {}
   };
   TT.panel = function (x, y, w, h) { ctx.save(); chamfer(x, y, w, h, 8); const gf = ctx.createLinearGradient(0, y, 0, y + h); gf.addColorStop(0, 'rgba(32,24,26,.95)'); gf.addColorStop(1, 'rgba(16,12,14,.95)'); ctx.fillStyle = gf; ctx.fill(); ctx.clip();
     for (let i = 0; i < 10; i++) spr('p0' + (i % 4), x + 18 + i * 37 % (w - 30), y + h * (0.2 + (i * 0.37) % 0.7), 5 + (i % 3) * 4, { col: '#000', a: 0.5 }); ctx.restore();
@@ -127,7 +146,7 @@
   /* ---------- r3.674.0 副標：依存檔進度換一組（沒存檔／章節段落／通關後） ---------- */
   const TAG = [[0, '風起於谷，珠藏於社', '一劍未出，萬妖已醒'], [1, '風之谷外，河分兩岸', '人說妖惡，妖說人狂'], [3, '狐火引路，雷落無聲', '三器將現，封印將傾'], [5, '爐火未熄，八首猶鳴', '斬蛇之刃，亦映己心'],
     [7, '紙人行禮，絲線牽心', '誰為傀儡，誰執其絲'], [10, '三潮退盡，黃泉門開', '生者回頭，死者引路'], [99, '珠已重圓，封已新結', '人與妖，同此山河']];
-  TT.tag = function () { const S = G.SAVE, has = S && S.has && S.has(), D = has ? S.data || {} : {}, f = D.flags || {}; if (!has) return TAG[0];
+  TT.tag = function () { const S = G.SAVE, has = S && S.has && S.has(), D = has ? S.data || {} : {}, f = D.flags || {}; if (!has) return TAG[0]; if (TT.wx() === 2) return [0, '烏雲壓山，玉落誰手', '雨未至，心先寒'];
     if (f.end || f.ending || f.gameClear) return TAG[6]; let c = 1; try { c = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; } catch (x) {} if (c > 12) return TAG[6]; let r = TAG[1]; for (const T of TAG) if (T[0] >= 1 && T[0] < 99 && c >= T[0]) r = T; return r; };
   /* ---------- r3.674.0 進入遊戲開場：按鈕淡出→標題上移縮小→墨帶由左往右刷開（起筆積墨、先快後慢、乾筆飛白、收筆提尖、墨暈開）→副標逐字浮現→淡黑進場；點一下跳到淡黑 ----------
      完整版（同一組副標第一次）約 2.6 秒；之後短版約 1.5 秒 */
