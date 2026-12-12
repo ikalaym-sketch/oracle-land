@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/255_xue_trip.js
- * 版本    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
+ * 版本    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 舊版    : r3.399.0  (2026-12-04)　新增：小雪進度對話（吸血鬼篇 K33～K39、希臘線 K40～K45）；神社選單合併成一項「聊聊旅途的事」
  * 說明    : ・神社找小雪：原本的「聊聊外傳的事」（北歐，231）、「聊聊島上的事」（對馬・壹岐，237）收進同一項「聊聊旅途的事」，
  *             點進去再選：北歐／對馬・壹岐／吸血鬼／希臘（只列已經有話可說的）。
@@ -13,7 +14,7 @@
 'use strict';
 (function () {
   const F = () => G.SAVE.data.flags, say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t });
-  const gdTrue = () => !!(F().endSeen_true || F().ending === 'true');
+  const gdTrue = () => !!((F().endSeen_true || F().ending === 'true') && F().ng2_done);   /* r3.713.0：雪與道滿要等「雪的歸來」之後才在場 */
   const tl = s => s.split('／').map(x => { const m = x.match(/^(〔真〕)?([^：]+)：(.*)$/); if (!m) return nar(x); return m[1] ? (gdTrue() ? say(m[2], m[3]) : null) : say(m[2], m[3]); }).filter(Boolean);
   const tru = s => s.split('／').map(x => { const m = x.match(/^〔真〕([^：]+)：(.*)$/); return m ? say(m[1], m[2]) : null; }).filter(Boolean);
   const fieldN = () => ['ol_minotaur', 'ol_medusa', 'ol_chimera'].filter(k => F()[k]).length;
@@ -45,6 +46,8 @@
       if (gd) sub.push({ label: '北歐', then: gd.then }); if (ts) sub.push({ label: '對馬・壹岐', then: ts.then });
       if (f.vp_open && VP.some(x => x[1]())) sub.push({ label: '吸血鬼', then: [run(() => pickLines(VP, 'vp_k'))] });
       if (f.ol_stone_seen && OL.some(x => x[1]())) sub.push({ label: '希臘', then: [run(() => pickLines(OL, 'ol_k'))] });
+      { const jl = () => { const L = [nar('（小雪翻開旅途日誌，一頁一頁念給你聽。）')]; for (const [K, key] of [[VP, 'vp_k'], [OL, 'ol_k']]) { const seen = f[key] || {}; for (const k of K.slice().reverse()) if (seen[k[0]] && k[1]()) L.push(...tl(k[2])); } return L.length > 1 ? L : null; };   /* r3.713.0：看過的旅途對話，都能回看 */
+        if ((f.vp_k && Object.keys(f.vp_k).length) || (f.ol_k && Object.keys(f.ol_k).length)) sub.push({ label: '翻旅途日誌', then: [run(jl)] }); }
       if (gdTrue() && (f.vp_preTrue || f.ol_preTrue) && !f.vpol_truek && trueLines()) sub.push({ label: '雪與道滿：海那邊的事', then: [run(() => { const l = trueLines(); if (l) { F().vpol_truek = 1; G.SAVE.markDirty(); } return l; })] });
       if (!sub.length) return L0;
       return [{ label: '聊聊旅途的事', then: [nar('（要聊哪一段旅途？）'), { choice: sub.concat([{ label: '算了', then: [] }]) }] }].concat(L0); }; })();

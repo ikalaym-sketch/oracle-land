@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 175_ch12.js
- * Version : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
+ * Version : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.306.4  (2026-12-01)　台詞改用人物編號（第五批：第 12 章對話陣列）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 內容    : ・立約殿：由來段之後，守住玉的看守者一個個趕來助陣（台詞依各章抉擇不同）；被奪的那章，那個方向沒有人來。
  *           ・打完道摩：分沒被吞掉／被寶珠吞掉兩種。沒被吞掉＝道摩把奪走的玉全部交出來（算追回，交給小雪保管）。
  *           ・最終抉擇三個選項加長（夥伴反應、代價說清楚）。
@@ -20,11 +20,10 @@
   const J = () => G.JW, st = c => (J() ? J().state(c) : 'safe'), rec = c => !!(J() && J().get(c) && J().get(c).rec);
   const T = A => A.filter(l => l && (!l[2] || (typeof l[2] === 'function' ? l[2]() : inP(l[2])))).map(l => say(l[0], l[1]));
   /* ---------- C. 看守者助陣（立約殿門前） ---------- */
-  function assist() { const L = [['', '（立約殿外，傳來一陣熟悉的聲音。）']]; let n = 0; const k = (c, kept, back, lost) => { const s = st(c); if (s === 'safe' || s === 'given') { n++; L.push(...(rec(c) ? back : kept)); } else L.push(...lost); };
+  function assist() { const L = [['', '（立約殿外，傳來一陣熟悉的聲音。）']]; let n = 0; const E = {}; const k = (c, kept, back, lost) => { const s = st(c); if (s === 'safe' || s === 'given') { n++; E[c] = { c, t: rec(c) ? 'back' : 'kept', L: rec(c) ? back : kept }; } else E[c] = { c, t: 'lost', L: lost }; };   /* r3.713.0：先收集，最後只演三段 */
     k(1, [['kamaitachi|鎌鼬長兄', '人類。我們說過，欠你一陣風。今天來還。']], [['kamaitachi|鎌鼬長兄', '人類。我們說過，欠你一陣風。今天來還。'], ['鎌鼬三弟', '風玉也想來！它在袋子裡一直轉！']], [['', '（杉影山的方向，沒有風吹來。）']]);
     k(2, C('c2_stone') === 'kappa' ? [['kappa_general', '封印石你交給了河童。這一仗，河童全族都在！']] : [['kappa_general', '河童來了！……雖然那天的石頭，你交錯了人。']], [['kappa_general', '水玉是你搶回來的。那天的事，我不提了。河童全族，都在！']], [['', '（共岸的河，今天很安靜。河童沒有來。）']]);
     k(3, [['kyubi', '那天你沒被符騙。今天，妾身也不會讓他騙你。']], [['kyubi', '狐火玉是你搶回來的。狐族的燈，今天為你點。']], [['', '（狐族的燈，今天沒有亮。）']]);
-    if (C('c3_bride') === 'follow') L.push(['kuzuha', '那張符……我帶來了。「器棲山社。星散十二」，是他自己寫的字。讓他自己看。', 'kuzuha']);
     k(4, C('c4_well') === 'seal' ? [['', '（遠方傳來一聲雷——雷獸來了。牠身後，跟著一群拿著工具的人。）'], ['礦場的工人', '礦場關了以後，我們在城裡找到了工作。今天，換我們來搬石頭！']] : [['', '（遠方傳來一聲雷——雷獸來了。）']],
       [['', '（雷獸低吼一聲，雷光繞著立約殿轉了一圈。）'], ['hayate', '雷獸大人說：玉是你搶回來的，牠記著！', 'hayate']], [['', '（雷原的方向，沒有任何聲音。）']]);
     k(5, [['溫羅', '守爐人回家了。鬼族的火，今天替你們燒。']], [['溫羅', '火玉是你搶回來的。……炭里的人，都在等你回去。']], [['', '（炭里的方向，沒有火光。頂罪的守爐人，到現在還沒回家。）'], ['ibaraki|茨木童子', '……鬼族沒有來。不是因為怕。', 'ibaraki']]);
@@ -35,6 +34,13 @@
       [['yatsuo', '絲玉回來了。……全國的絲，都在拉著你們。']], [['', '（蛛窟的絲，在風裡一根一根斷掉。）']]);
     k(10, st(10) === 'given' ? [['watatsumi', '潮玉在我這裡，很安全。今天，我把潮水借給你們。']] : [['watatsumi', '你拒絕了我。……所以，我來了。'], ['shion', '海神大人！', 'shion']], [['watatsumi', '潮玉回來了。這一次，我站在你們這邊。']], [['', '（海的方向，潮水退得好遠。）']]);
     k(11, [['izanami', '（光中傳來女神的聲音）魂玉裡的每一個人，都在替你們加油。']], [['izanami', '（光中傳來女神的聲音）魂玉回來了。……我也還記得你們。']], [['', '（黃泉的方向，一片漆黑。）']]);
+    { const all = Object.values(E), pick = [], add = e => { if (e && !pick.includes(e)) pick.push(e); };
+      add(E[1]);   /* 最早：杉影山（小太的地方） */
+      const lost = all.filter(e => e.t === 'lost' && e.c > 1); add(lost.find(e => e.L.length > 1) || lost[lost.length - 1]);   /* 最痛的一次失去：有人替缺席開口的那處，否則最近的一處 */
+      const help = all.filter(e => e.t !== 'lost' && e.c > 1); add(help.find(e => e.t === 'back') || help.find(e => e.L.length > 1) || help[help.length - 1]);   /* 最意外的援手：追回的那顆，否則帶著別人來的 */
+      pick.sort((a, b) => a.c - b.c); for (const e of pick) { L.push(...e.L); if (e.c === 1 && e.t !== 'lost') L.push(['kota', '蒼真哥哥！我跟著鎌鼬哥哥們來的！……娘說，我只能站最後面。']); }
+      if (all.length > pick.length) L.push(['', '（其他地方的人，也一個一個到了。誰來了、誰沒來，文也都記在書裡。）']); }
+    if (C('c3_bride') === 'follow') L.push(['kuzuha', '那張符……我帶來了。「器棲山社。星散十二」，是他自己寫的字。讓他自己看。', 'kuzuha']);
     L.push(n >= 7 ? ['shiro', '來了 ' + n + ' 個。……三百年來，第一次有這麼多人站在守珠者這邊。'] : n >= 4 ? ['shiro', '來了 ' + n + ' 個。不多，可是每一個都是自己願意來的。'] : ['shiro', '來的不多。……可是有來的，每一個都是真心的。']);
     L.push(['xue', '……大家都來了。我不是一個人。']); return T(L); }
   /* ---------- D. 打完道摩 ---------- */
@@ -122,9 +128,14 @@
     const act = fn => ({ do: fn }), ti = out.findIndex(isT), main = ti >= 0 ? out.slice(0, ti) : out, tail = ti >= 0 ? out.slice(ti + 1) : [];
     const PLACE = { 1: '杉影山', 2: '共岸', 3: '月下稻田', 4: '雷原', 5: '炭里', 6: '雲上試煉場', 7: '古都', 8: '鬼族之山', 9: '織殿', 10: '漁港', 11: '黃泉之門' };
     const add = [act(() => OV.set(1, '')), nar(end === 'true' ? '（幾個月後——）' : '（後來——）')];
+    const EP = [];
     for (let c = 1; c <= 11; c++) { const s = st(c); let L2 = null;
       if ((s === 'safe' || s === 'given') && (end === 'true' || nm) && fin !== 'break') L2 = T(fix(c === 10 && s === 'given' ? GIVEN10 : keptOf(c))); else if (s === 'stolen') L2 = [nar(LOST[c])].concat(c === 7 && C('c7_paper') === 'seal' ? [nar('（翻到河東第一戶那一頁，她停了筆。那一格，空著。）')] : []);
-      if (L2 && L2.length) add.push(act(() => OV.set(1, PLACE[c])), ...L2); }
+      if (L2 && L2.length) EP.push({ c, lost: s === 'stolen', L: L2 }); }
+    { const keep = new Set([1, 7]), lost = EP.filter(e => e.lost && !keep.has(e.c)), kept = EP.filter(e => !e.lost && !keep.has(e.c));   /* r3.713.0：尾聲只演 4 處（杉影山、古都、最近的一處缺口、最近的一處日常），其餘進文也的書 */
+      if (lost.length) keep.add(lost[lost.length - 1].c); if (kept.length) keep.add(kept[kept.length - 1].c);
+      for (const e of EP) if (keep.has(e.c)) add.push(act(() => OV.set(1, PLACE[e.c])), ...e.L);
+      if (EP.some(e => !keep.has(e.c))) add.push(act(() => OV.set(1, '')), nar('（其他地方後來的樣子，文也一頁一頁寫進了《神諭之地記》。）')); }
     if (tail.length) add.push(act(() => OV.set(1, end === 'storm' && fin !== 'break' ? '神社' : '神社')), ...tail);
     add.push(act(() => OV.set(1, '')));   /* 最後全黑，接結局圖 */
     const clr = act(() => { for (const e of G.E) if (e.st !== 'dead') { e.hp = 0; e.st = 'dead'; } G.PROJ = []; G.FIELDS = []; G.ZONES = []; });   /* r3.267.0：終擊後先收掉殘敵與彈幕 */

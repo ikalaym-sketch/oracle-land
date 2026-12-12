@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 74_endui.js
- * Version : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改「寶珠之玉」：每格畫手繪勾玉（依玉的顏色）、被奪貼黑符、追回金框，下方標玉名
+ * Version : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改「寶珠之玉」：每格畫手繪勾玉（依玉的顏色）、被奪貼黑符、追回金框，下方標玉名
  * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：結局走向改成行旅繪圖同款和紙面板：天候卡（只有圖示＋晴／雨／霧）、寶珠碎片 12 章、
  *           羈絆三卡（小雪好感／人妖羈絆／心結，下方只用章數小牌提示）、妖怪之友（8 位頭目好感 Lv＋鬼族）；選單位置改到「角色 › 結局走向」，行旅繪圖也能切過來。
  * 舊版    : r3.32.0  (2026-11-17)
@@ -27,7 +28,7 @@
   const ch = (k, ok, c, name, v) => { const x = CHC(k); return [c, name, x ? (x === ok ? 'ok' : 'no') : 'wait', v]; };
   const qd = (id, c, name, v) => [c, name, D(id) ? 'ok' : 'wait', v];
   function src() { return {
-    xue: [ch('c6_confess', 'confess', 6, '試煉中承認過錯', '+2'), qd('c7_s_xue', 7, '陪小雪逛城', '+2'), qd('c9_s_song', 9, '八絃的歌', '+1'), ch('c10_xue', 'refuse', 10, '拒絕海神的條件', '+2'), qd('c11_s_relic', 11, '遺物匣', '+1')],
+    xue: [ch('c6_confess', 'confess', 6, '試煉中承認過錯', '+2'), qd('c7_s_xue', 7, '陪小雪逛城', '+2'), qd('c9_s_song', 9, '八絃的歌', '+1'), [10, '海邊：替她拒絕或讓她自己說', CHC('c10_xue') ? 'ok' : 'wait', '+2'], qd('c11_s_relic', 11, '遺物匣', '+1')],
     bond: [ch('c2_stone', 'kappa', 2, '封印石的去向', '±1'), ch('c5_truth', 'truth', 5, '守爐人的真相', '±1'), ch('c8_feast', 'peace', 8, '鬼宴', '±1'), ch('c9_spider', 'spare', 9, '土蜘蛛的處置', '±1'), ch('c10_tide', 'refuse', 10, '潮汐的代價', '±1'),
       [1, '頭目委託 ' + BOSSQ().filter(q => D(q.id)).length + '／' + BOSSQ().length + '（每 4 件 +1）', bossBonus() >= 2 ? 'ok' : bossBonus() ? 'half' : 'wait', '+' + bossBonus()]],
     heart: [qd('c9_s_hayate', 9, '颯的心事', '+1'), qd('c10_s_shion', 10, '汐音的心事', '+1'), ch('c6_confess', 'confess', 6, '試煉中承認過錯', '+1')] }; }
@@ -76,13 +77,14 @@
     yy += ch + 18;
     /* 三條好感 */
     sec(X, yy, W, '羈絆'); yy += 16;
-    const rows = [['小雪好感', s.xue, 0, 10, [[6, SHU]], S.xue], ['人妖羈絆', s.bond, -7, 7, [[-2, '#6d7f96'], [2, SHU]], S.bond], ['心結', s.heart, 0, 3, [[2, SHU]], S.heart]];
+    const rows = [['小雪好感', s.xue, 0, 10, [[6, SHU]], S.xue], ['人妖羈絆', s.bond, -7, 7, [[-2, '#6d7f96'], [2, SHU]], S.bond], ['心結（真結局 3 取 2）', s.heart, 0, 3, [[2, SHU]], S.heart]];
+    { const HL = (G.HEART && G.HEART.L) || []; if (HL.length) rows.push(['八人心事（二周目）', HL.filter(h => D(h.qid)).length, 0, HL.length, [[HL.length, SHU]], HL.map(h => [+((Q.by[h.qid] && Q.by[h.qid].ch) || 12), h.who, D(h.qid) ? 'ok' : 'wait', '+1'])]); }   /* r3.713.0：兩套門檻分開看 */
     const n3 = W > 480 ? 3 : 1, gw = (W - (n3 - 1) * 10) / n3, rh = 84 * fs;
     rows.forEach(([t, v, lo, hi, mk, list], i) => { const gx = X + (i % n3) * (gw + 10), gy = yy + Math.floor(i / n3) * (rh + 10); card(gx, gy, gw, rh);
       G.txt(t, gx + 12, gy + 18 * fs, 13, INK, 'left', G.FONT_S, 900); G.txt((v > 0 && lo < 0 ? '+' : '') + v, gx + gw - 12, gy + 18 * fs, 16, INK, 'right', G.FONT_S, 900);
       bar(gx + 12, gy + 34 * fs, gw - 24, v, lo, hi, mk); let cx = gx + 12; const seen = {};
       for (const [cc, , st] of list) { const k = cc + st; if (seen[k]) continue; seen[k] = 1; if (cx > gx + gw - 30) break; cx += chip(cx, gy + rh - 28 * fs, cc, st === 'wait' && cc > c ? 'wait' : st); } });
-    yy += Math.ceil(3 / n3) * (rh + 10) + 8;
+    yy += Math.ceil(rows.length / n3) * (rh + 10) + 8;
     /* 妖怪之友 */
     sec(X, yy, W, '妖怪之友'); yy += 16;
     const YA = G.YAFF, list = VIL.map(([q, nm]) => [q, nm, +q.slice(1, q.indexOf('_'))]).concat([['oni', '鬼族', 12]]), cols = W > 480 ? 3 : 2, yw = (W - (cols - 1) * 10) / cols, yh = 54 * fs;
