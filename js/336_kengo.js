@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
+ * 版本    : r3.707.0  (2026-12-12)　圖集檔名可另指（敵方劍豪 n_ek_*）、開放 spec／won 給 339
+ * 舊版    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
  * 舊版    : r3.705.0  (2026-12-12)　新增：道場第四批——劍豪共用框架＋林崎甚助、塚原卜傳、伊東一刀齋（故事、決鬥、招式演出、師範處再戰）
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
@@ -33,8 +34,9 @@
   const DIFF = [null, { n: '普通', hp: 1, atk: 1, sp: 1 }, { n: '困難', hp: 1.3, atk: 1.2, sp: 1.05 }, { n: '修羅', hp: 1.7, atk: 1.45, sp: 1.1 }, { n: '無間', hp: 2.2, atk: 1.7, sp: 1.15 }];
 
   /* ---------- 圖集：地圖人物 n_kg_*、敵人 kg_* ---------- */
+  const FILE = {};   /* 敵方劍豪的圖集檔名是 n_ek_*（339 填） */
   function regFoe(k) { if (!G.ENEMY_IDX) return setTimeout(() => regFoe(k), 200); const id = 'kg_' + k; if (G.ENEMY_IDX[id]) return;
-    fetch('a/p/n_' + id + '.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
+    fetch('a/p/n_' + (FILE[k] || id) + '.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
       G.ENEMY_IDX[id] = { pages: j.pages, vm: j.refH, v2: 1, ratio: RAT[k], act: Object.assign({}, a, { attack: a.atk1, hit: a.hurt, death: a.kneel }) }; }).catch(() => {}); }
   for (const k in RAT) regFoe(k);
   const unit = e => G.enemyUnit(e.type);
@@ -167,7 +169,7 @@
       if (H.act && !e.ka && front(e, 1.6) && Math.random() < 0.25) { guardThen(e, 300, e => { faceHero(e); play(e, 'counter', { ak: 1.2, hits: [{ r: 1.7, m: 1.5, kb: 2, fx: e => arc(e, 1.6, RC, { a0: 1.4, a1: -1.2 }) }] }); }); return true; } return false; } };
 
   /* ---------- 共通思考 ---------- */
-  function kStep(e) { const D = M[e.kid]; if (!D) return; e.t++; if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb * 0.25; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.7; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
+  function kStep(e) { const D = M[e.kid]; if (!D) return; e.t++; if (D.tick) D.tick(e); if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb * 0.25; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.7; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     if (e.kDown) { if (e.st !== 'dead') { e.st = 'walk'; e._an = { n: 'kneel', t0: e.kDown, u: G.t + 99999 }; } return; }
     e.hurry = e.hp < e.hpMax * 0.5 ? (D.lowSpd || (e.kid === 'ittosai' ? 1.15 : 1)) : 1;
     if (e.stagT > 0) { e.stagT--; if (!e.stagT) e._an = null; return; }
@@ -247,7 +249,7 @@
     bokuden: { 白丸: '那個老頭子，很狡猾。我喜歡。', 葛葉: '把人丟在沙洲上……這招狐族也會用耶。', 茨木: '不打就贏，這種贏法我學不來。', 颯: '他站著不動的時候，比動起來還可怕。', 汐音: '那個浪人，後來有人去接他嗎？……有吧？', 賴光: '知道何時不戰，才是真正的兵法。', 役小角: '他走路的樣子，跟修驗的老前輩一樣。腳很穩。', 建御雷: '贏了，卻沒有傷到任何人。……這很難。' },
     ittosai: { 白丸: '搶來的刀，用起來不會順手的。', 葛葉: '師兄弟打成這樣……好難過。', 茨木: '那個善鬼，我記住他的臉了。', 颯: '典膳最後那一聲「是」，聲音在抖。', 汐音: '一刀齋爺爺明明很生氣，可是他沒有罵人。', 賴光: '流派傳的是心，不是刀。', 役小角: '師父被徒弟背叛……嗯，前鬼你不准學。', 建御雷: '刀可以搶，劍不能。' } };
   function partyLines(id) { const out = []; try { const P = G.PARTY, sl = (P && P.slots ? P.slots() : []) || []; for (const pid of sl) { if (!pid) continue; const def = (P.DEF && P.DEF[pid]) || {}, nm = def.name || def.n || '', key = Object.keys(PT[id]).find(k => nm.indexOf(k) >= 0); if (key) out.push(say(nm, PT[id][key])); } } catch (x) {} return out; }
-  function won(id) { const s = ks(id); s.won = 1; s.sc = 99; const o = st(); o.kg = o.kg || {}; o.kg[KGID[id]] = 1; DJ.win(id, 1); G.SAVE.markDirty(); }
+  function won(id) { const s = ks(id); s.won = 1; s.sc = 99; const o = st(); o.kg = o.kg || {}; if (KGID[id]) o.kg[KGID[id]] = 1; DJ.win(id, 1); G.SAVE.markDirty(); }
 
   const STORY = {
     hayashizaki: { ch: 2, rank: 1, by: '鬼塚', rumor: '聽說第二章那邊的海邊，有個劍士一直在問人「有沒有看到一個左手有疤的浪人」。', maps: ['W_R02_02', 'W_R02_04'],
@@ -280,7 +282,7 @@
       duel: { open: '一刀流，只有一招。一刀。但是這一刀，可以一直接下去。', post: [say('伊東一刀齋', '哈！痛快！'), say('伊東一刀齋', '善鬼那傢伙……以後會去找你們麻煩。他的刀不差，就是心歪了。'), nar('（學會心得「一刀」。小野善鬼加入敵方劍豪名單。）')] } } };
   KD.STORY = STORY;
   /* 給 338（後五位劍豪）用 */
-  Object.assign(KD, { M, PT, RAT, NAME, SHORT, KGID, NPCK, regFoe, U: { play, runAct, faceHero, walkTo, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, iaiLine, slashMark, bubble, front, hurt, near, K, S, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, ppl, unit, hitMs, totMs, TK } });
+  Object.assign(KD, { M, PT, RAT, NAME, SHORT, KGID, NPCK, FILE, regFoe, spec, outer, U: { play, runAct, faceHero, walkTo, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, iaiLine, slashMark, bubble, front, hurt, near, K, S, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, ppl, unit, hitMs, totMs, TK } });
 
   /* 傳聞：回道場時（一次一則） */
   const chDone = c => { try { return G.HUB.done ? G.HUB.done(c) : (G.HUB.cur() > c); } catch (x) { return false; } };
@@ -297,7 +299,7 @@
     if (s.sc < S0.scene.length) { const i = s.sc; return S0.scene[i](() => { s.sc = i + 1; G.SAVE.markDirty(); if (s.sc >= S0.scene.length) G.STORY.later(30, () => duel(id)); }); }
     duel(id); }
   function duel(id) { const S0 = STORY[id]; KD.start(id, { di: 1, open: S0.duel.open, onWin: () => { won(id); G.STORY.later(60, () => dlg(S0.duel.post.concat(partyLines(id)))); }, onLose: () => {} }); }
-  KD.run = run; KD.ks = ks;
+  KD.run = run; KD.ks = ks; KD.won = won;
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); clearNpc(); G.STORY.later(80, () => { rumor(); encounter(); }); };
 
   /* ======================= 師範處「劍豪再戰」 ======================= */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/337_kengo_gear.js
- * 版本    : r3.706.0  (2026-12-12)　劍豪專屬裝備第二批 5 件：蜻蛉之鉢金、無刀之手甲、物干竿、二天之鍔、新陰之羽織（固定特效＋裝備技）
+ * 版本    : r3.707.0  (2026-12-12)　敵方劍豪專屬裝備 5 件：吉岡染羽織、鐵環木刀、瓶割刀、天狗之一本齒、鎖鎌之鏈
+ * 舊版    : r3.706.0  (2026-12-12)　劍豪專屬裝備第二批 5 件：蜻蛉之鉢金、無刀之手甲、物干竿、二天之鍔、新陰之羽織（固定特效＋裝備技）
  * 舊版    : r3.705.0  (2026-12-12)　新增：劍豪專屬裝備（第一批 3 件）——居合之鞘、鹿島之草鞋、一刀之鍔
  * 說明    : 一、比照名物：固定名稱、固定 5 條強化詞條＋2 條 Lv3 靈紋，等級＝主角等級＋難度加成；特效強度 ×(1＋等級/100)×靈紋強度。名字顯示「【劍豪】」。
  *           二、掉落（336 決鬥打贏時呼叫 G.KENGO.gear）：
@@ -29,8 +30,13 @@
     kg_tekko: ['無刀之手甲', 'hands', null, ['def', 'hp', 'crit', 'atk', 'cdr'], [['goho', 3], ['mi', 3]], '無刀取冷卻 −50%；成功後下一擊 +100%，該敵人 10 秒攻擊 −30%｜裝備技「無刀取」：抓住前方一敵 450%＋暈 3 秒（頭目只受傷害）（15 秒）'],
     kg_monohoshi: ['物干竿', 'weapon', 'nodachi', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['kaze', 3], ['zan', 3]], '普攻最後一段打中後追加「燕返」120%｜裝備技「燕返・祕」：斬下、斬上各 750%，第二刀擊飛（20 秒）'],
     kg_niten: ['二天之鍔', 'charm', null, ['atk', 'spd', 'crit', 'hp', 'critD'], [['zan', 3], ['goho', 3]], '普攻每下追加副手短刀斬 40%；招式連段中受到的傷害 −25%｜裝備技「二天・擲刀」：擲刀貫穿直線 450%＋釘住 3 秒，接二刀交叉斬 900%（20 秒）'],
-    kg_haori: ['新陰之羽織', 'body', null, ['def', 'hp', 'hp', 'crit', 'cdr'], [['toki', 3], ['goho', 3]], '被攻擊時 15% 機率「轉」：不受傷，閃到側面反擊 200%（3 秒一次）｜裝備技「活人劍・轉」：2 秒內化解所有攻擊，每次反擊 375%（25 秒）'] };
-  const OF = { hayashizaki: 'kg_saya', bokuden: 'kg_waraji', ittosai: 'kg_tsuba', togo: 'kg_hachigane', sekishusai: 'kg_tekko', kojiro: 'kg_monohoshi', musashi: 'kg_niten', nobutsuna: 'kg_haori' };
+    kg_haori: ['新陰之羽織', 'body', null, ['def', 'hp', 'hp', 'crit', 'cdr'], [['toki', 3], ['goho', 3]], '被攻擊時 15% 機率「轉」：不受傷，閃到側面反擊 200%（3 秒一次）｜裝備技「活人劍・轉」：2 秒內化解所有攻擊，每次反擊 375%（25 秒）'],
+    kg_somebaori: ['吉岡染羽織', 'body', null, ['atk', 'crit', 'def', 'hp', 'spd'], [['zan', 3], ['en', 3]], '普攻第 2 段變三連袈裟斬（每下 50%）｜裝備技「京八流・連斬」：前進連斬 6 刀各 225%（20 秒）'],
+    kg_tetsuwa: ['鐵環木刀', 'weapon', 'nodachi', ['atk', 'critD', 'hp', 'def', 'crit'], [['shin', 3], ['ikari', 3]], '普攻第 3 段與最後一段暈眩 0.8 秒｜裝備技「鐵環砸地」：砸地 1350%，周圍暈 2 秒（25 秒）'],
+    kg_kamewari: ['瓶割刀', 'weapon', 'katana', ['atk', 'atk', 'critD', 'ls', 'crit'], [['ikari', 3], ['kon', 3]], '每擊殺攻擊 +6%（最多 10 層、10 秒）；生命低於 50% 時招式吸血 5%｜裝備技「瓶割」：劈落 1500%，無視護甲與架擋（20 秒）'],
+    kg_ipponba: ['天狗之一本齒', 'feet', null, ['spd', 'crit', 'critD', 'hp', 'cdr'], [['kaze', 3], ['toki', 3]], '閃身無敵時間 +50%，閃身後下一擊必定會心｜裝備技「天狗跳斬」：跳到最近的敵人頭上劈下 1200%＋衝擊（15 秒）'],
+    kg_kusari: ['鎖鎌之鏈', 'hands', null, ['atk', 'crit', 'cdr', 'hp', 'def'], [['den', 3], ['goho', 3]], '招式打中時 20% 甩鏈，把 3 身高內最近的另一個敵人拉到面前｜裝備技「鎖鎌・纏」：鏈纏直線第一個敵人拉回、束縛 2 秒（頭目 0.8 秒），接鐮刀斬 600%（15 秒）'] };
+  const OF = { hayashizaki: 'kg_saya', bokuden: 'kg_waraji', ittosai: 'kg_tsuba', togo: 'kg_hachigane', sekishusai: 'kg_tekko', kojiro: 'kg_monohoshi', musashi: 'kg_niten', nobutsuna: 'kg_haori', seijuro: 'kg_somebaori', denshichiro: 'kg_tetsuwa', zenki: 'kg_kamewari', tokaku: 'kg_ipponba', baiken: 'kg_kusari' };
   for (const k in GEAR) MB.UQ[k] = GEAR[k];   /* 不放進 UK：不會被一般名物隨機抽到 */
   const nm0 = R.name.bind(R); R.name = function (it) { if (it && it.uq && GEAR[it.uq]) return '【劍豪】' + GEAR[it.uq][0]; if (it && it.kgR && GEAR[it.kgR]) return GEAR[it.kgR][0]; return nm0(it); };
   const ON = id => (MB.ON() || {})[id];
@@ -50,7 +56,10 @@
   (function hkS() { if (!G.STORY || !G.STORY.step) return setTimeout(hkS, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
     if (!H.act && Math.abs(H.x - lx) < 0.5 && Math.abs(H.y - ly) < 0.5) still++; else if (!H.act) still = 0; lx = H.x; ly = H.y;
     const a = H.act; if (a && !a._kgS) { a._kgS = 1; a._still = still; still = 0; }
-    if (H.guard || (a && (a.kind === 'dodge' || a.kind === 'dash'))) lastDef = G.t; stepEsk(); }; })();
+    if (H.guard || (a && (a.kind === 'dodge' || a.kind === 'dash'))) lastDef = G.t;
+    const ib = ON('kg_ipponba'); if (ib && a && (a.kind === 'dodge' || a.kind === 'dash') && !a._ib) { a._ib = 1; H.inv = Math.max(H.inv || 0, Math.round((a.T || 24) * 0.5) + 12); X.crit = 1; }
+    stepEsk(); }; })();
+  { const R2 = G.RPG, k0 = R2.onKill.bind(R2); let kn = 0; R2.onKill = function (e) { k0(e); const it = ON('kg_kamewari'); if (it && e && !e.ally && G.BUFF) { G.BUFF.add('atk', 6, 600, 'kamewari' + (kn++ % 10)); } }; }
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 80); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
     if (!opt || !opt.party) { const a = H.act, Z = G.DZ;
       const sy = ON('kg_saya'); if (sy && a && a.kind === 'atk' && H.combo === 0 && (a._still || 0) >= 30) { fc = true; Z.add(1.5 * kOf(sy)); if (!a._iaiFx) { a._iaiFx = 1; const y = H.y - K(H.y) * 0.55; line(H.x, y, H.x + H.face * K(H.y) * 2.2, y, 4, '190,220,255', 14); } arguments[3] = true; }
@@ -58,6 +67,12 @@
       const hc = ON('kg_hachigane'); if (hc && a && a.kind === 'atk' && H.combo === 2) { Z.add(0.8 * kOf(hc)); if (!a._unyo) { a._unyo = 1; if (VX().crack) VX().crack({ x: e.x, y: e.y, r: 1.2, n: 8 }); SC.shake = Math.max(SC.shake || 0, 4); } }
       if (X.boost && !X.inExtra) { X.boost = 0; Z.add(1.0); }
       const nt = ON('kg_niten'); if (nt && a && a.kind === 'atk' && !X.inExtra && !a._nt) { a._nt = 1; const tg = e; G.STORY.later(5, () => extra(tg, 0.4 * kOf(nt), '255,240,220', 0)); }
+      const sb = ON('kg_somebaori'); if (sb && a && a.kind === 'atk' && H.combo === 1 && !X.inExtra && !a._sb) { a._sb = 1; const tg = e; for (let i = 1; i <= 2; i++) G.STORY.later(i * 5, () => extra(tg, 0.5 * kOf(sb), '255,120,90', i % 2)); }
+      const tw = ON('kg_tetsuwa'); if (tw && a && a.kind === 'atk' && !X.inExtra) { const W2 = G.WPN && G.WPN.cur && G.WPN.cur(), last2 = W2 && W2.combo ? W2.combo.length - 1 : 2; if ((H.combo === 2 || H.combo === last2) && !(e.boss || e.bb)) e.stun = Math.max(e.stun || 0, 48); }
+      const kw2 = ON('kg_kamewari'); if (kw2 && a && a.kind === 'skill' && H.hp < H.hpMax * 0.5) { const hp0 = e.hp; G.STORY.later(1, () => { const dd = hp0 - e.hp; if (dd > 0) H.hp = Math.min(H.hpMax, H.hp + dd * 0.05 * kOf(kw2)); }); }
+      if (X.crit) { X.crit = 0; arguments[3] = true; }
+      const ks2 = ON('kg_kusari'); if (ks2 && a && a.kind === 'skill' && !a._ks && Math.random() < 0.2) { a._ks = 1; let b = null, bd = 1e9; for (const q of G.E) { if (!alive(q) || q === e || q.boss || q.bb) continue; const dd = Math.hypot(q.x - H.x, q.y - H.y); if (dd < K(H.y) * 3 && dd < bd) { bd = dd; b = q; } }
+        if (b) { const tx = H.x + H.face * K(H.y) * 0.8; line(H.x, H.y - K(H.y) * 0.5, b.x, b.y - K(b.y) * 0.5, 2, '210,200,170', 10); if (SC.walkable(tx, H.y)) { b.x = tx; b.y = H.y + 4; } b.stun = Math.max(b.stun || 0, 30); } }
       const mh = ON('kg_monohoshi'); if (mh && a && a.kind === 'atk' && !X.inExtra && !a._mh) { const W = G.WPN && G.WPN.cur && G.WPN.cur(), last = W && W.combo ? W.combo.length - 1 : 2; if (H.combo === last) { a._mh = 1; const tg = e; G.STORY.later(8, () => extra(tg, 1.2 * kOf(mh), '220,200,255', 1)); } } }
     return d0.apply(this, arguments); }; })();
   const X = { boost: 0, inExtra: 0 };
@@ -119,6 +134,22 @@
       line(x0, y - K(y) * 0.55, x1, y - K(y) * 0.55, 3, '255,225,190', 14); for (const e of G.E) if (alive(e) && inLane(e, x0, x1, y)) { G.damageOni(e, 4.5 * k, false); if (!(e.boss || e.bb)) e.stun = Math.max(e.stun || 0, 180); }
       later(20, () => { const cx = H.x + H.face * K(H.y) * 0.9, cy = H.y - K(H.y) * 0.6, L = K(H.y) * 0.8; line(cx - L, cy - L, cx + L, cy + L, 5, '255,225,190', 16); line(cx - L, cy + L, cx + L, cy - L, 5, '255,225,190', 16); G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = 5;
         for (const e of G.E) if (front(e, 2.0)) G.damageOni(e, 9 * k, true, true); }); } },
+    { id: 'kg_kyo', n: '京八流・連斬', src: '吉岡染羽織', cd: 20, ok: () => !!ON('kg_somebaori'), run() { const it = ON('kg_somebaori'), k = it ? kOf(it) : 1; G.UI.banner('京八流・連斬', ''); H.inv = Math.max(H.inv || 0, 50);
+      for (let i = 0; i < 6; i++) later(1 + i * 6, () => { const f = H.face, y = H.y; let x1 = H.x; for (let j = 0; j < 4; j++) { const nx = x1 + f * K(y) * 0.45 / 4; if (SC.walkable(nx, y)) x1 = nx; } H.x = x1; arcFx(H, 1.6, '255,120,90', i % 2); for (const e of G.E) if (front(e, 1.7)) G.damageOni(e, 2.25 * k, i === 5); }); } },
+    { id: 'kg_tetsu', n: '鐵環砸地', src: '鐵環木刀', cd: 25, ok: () => !!ON('kg_tetsuwa'), run() { const it = ON('kg_tetsuwa'), k = it ? kOf(it) : 1; G.UI.banner('鐵環砸地', ''); H.inv = Math.max(H.inv || 0, 30);
+      later(14, () => { const x = H.x + H.face * K(H.y) * 0.9, y = H.y; if (VX().crack) VX().crack({ x, y, r: 2.2, n: 11 }); ring(x, y, 0.2, 2.2, '255,200,140', 22); SC.shake = 9; G.hitstop = Math.max(G.hitstop || 0, 7);
+        for (const e of G.E) if (alive(e) && Math.hypot(e.x - x, (e.y - y) * 1.5) < K(y) * 2.2) { G.damageOni(e, 13.5 * k, true); if (!(e.boss || e.bb)) e.stun = Math.max(e.stun || 0, 120); } }); } },
+    { id: 'kg_kame', n: '瓶割', src: '瓶割刀', cd: 20, ok: () => !!ON('kg_kamewari'), run() { const it = ON('kg_kamewari'), k = it ? kOf(it) : 1; G.UI.banner('瓶割', ''); H.inv = Math.max(H.inv || 0, 30);
+      later(10, () => { const x = H.x + H.face * K(H.y) * 0.9, y = H.y; line(x, y - K(y) * 1.4, x, y, 6, '200,120,255', 18); if (VX().crack) VX().crack({ x, y, r: 1.6, n: 9 }); SC.shake = 7; G.hitstop = Math.max(G.hitstop || 0, 6);
+        for (const e of G.E) if (front(e, 2.0)) G.damageOni(e, 15 * k, true, true, { ign: 100 }); }); } },
+    { id: 'kg_tengu', n: '天狗跳斬', src: '天狗之一本齒', cd: 15, ok: () => !!ON('kg_ipponba'), run() { const it = ON('kg_ipponba'), k = it ? kOf(it) : 1; let b = null, bd = 1e9; for (const q of G.E) { if (!alive(q)) continue; const dd = Math.hypot(q.x - H.x, q.y - H.y); if (dd < K(H.y) * 6 && dd < bd) { bd = dd; b = q; } }
+      G.UI.banner('天狗跳斬', ''); H.inv = Math.max(H.inv || 0, 40); if (VX().ghost) VX().ghost(14); const tx = b ? b.x - Math.sign(b.x - H.x || 1) * K(b.y) * 0.4 : H.x + H.face * K(H.y) * 2, ty = b ? b.y : H.y;
+      later(16, () => { if (SC.walkable(tx, ty)) { H.x = tx; H.y = ty; } if (b) H.face = Math.sign(b.x - H.x) || H.face; ring(H.x, H.y, 0.2, 1.6, '200,240,255', 20); SC.shake = 6; G.hitstop = Math.max(G.hitstop || 0, 5);
+        for (const e of G.E) if (alive(e) && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < K(H.y) * 1.6) G.damageOni(e, 12 * k, true, true); }); } },
+    { id: 'kg_matoi', n: '鎖鎌・纏', src: '鎖鎌之鏈', cd: 15, ok: () => !!ON('kg_kusari'), run() { const it = ON('kg_kusari'), k = it ? kOf(it) : 1, f = H.face, y = H.y, x0 = H.x, x1 = x0 + f * K(y) * 5; let b = null, bd = 1e9;
+      for (const e of G.E) if (alive(e) && inLane(e, x0, x1, y)) { const dd = Math.abs(e.x - x0); if (dd < bd) { bd = dd; b = e; } } G.UI.banner('鎖鎌・纏', b ? '' : '……');
+      line(x0, y - K(y) * 0.5, b ? b.x : x1, y - K(y) * 0.5, 2.5, '210,200,170', 14); if (!b) return; const tx = x0 + f * K(y) * 0.8; if (!(b.boss || b.bb) && SC.walkable(tx, b.y)) b.x = tx; b.stun = Math.max(b.stun || 0, (b.boss || b.bb) ? 48 : 120);
+      later(14, () => { arcFx(H, 1.7, '210,200,170'); if (alive(b)) G.damageOni(b, 6 * k, true); }); } },
     { id: 'kg_ten', n: '活人劍・轉', src: '新陰之羽織', cd: 25, ok: () => !!ON('kg_haori'), run() { G.UI.banner('活人劍・轉', '2 秒內化解所有攻擊'); ESKS.ten = G.t + 120; ring(H.x, H.y, 0.3, 2.0, '255,235,170', 120); } });
   (function reg() { const E = G.ESK; if (!E || !E.L) return setTimeout(reg, 200); for (const s of SK) if (!E.L.some(q => q.id === s.id)) E.L.push(s); })();
 

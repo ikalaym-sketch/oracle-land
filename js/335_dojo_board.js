@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/335_dojo_board.js
- * 版本    : r3.704.0  (2026-12-12)　新增：道場「稽古掛札」——可重複的道場委託
+ * 版本    : r3.707.0  (2026-12-12)　討伐令（敵方劍豪）：35% 換掉一張；到指定地圖單挑，或在合戰打倒他也算
+ * 舊版    : r3.704.0  (2026-12-12)　新增：道場「稽古掛札」——可重複的道場委託
  * 說明    : 一、位置：玄武館本館，名札牆下（地上標記「稽古掛札」）。入門後開放。
  *           二、規則：一次掛 3 張，接幾張都可以；3 張都完成後自動換新的 3 張（不看時間）。
  *           三、種類：
@@ -18,7 +19,7 @@
   const DJ = G.DOJO, SC = G.SC, H = G.H, HUB = G.HUB, R = G.RPG; if (!DJ || !HUB || !R) return;
   const say = (who, text) => ({ who, text }), act = fn => ({ do: fn }), DM = 'T_dojo', AT = [1154, 540];
   const N = { katada: '堅田', onizuka: '鬼塚', chizuru: '千鶴', shinpachi: '新八' }, DIS = Object.keys(N);
-  const TN = { kill: '同行討伐', ronin: '驅逐浪人', spar: '指導稽古', elite: '精英討伐' };
+  const TN = { kill: '同行討伐', ronin: '驅逐浪人', spar: '指導稽古', elite: '精英討伐', kengo: '討伐令' };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
   const BD = () => { const o = DJ.st(); return o.bd || (o.bd = { gen: 0, offer: [] }); };
   const nm = id => (G.D.scenes[id] && G.D.scenes[id].name) || id;
@@ -31,15 +32,17 @@
     const kinds = ['kill', 'ronin', 'spar', 'elite'].sort(() => Math.random() - 0.5).slice(0, 3);
     kinds.forEach((t, i) => { const map = t === 'spar' ? DM : rnd(P.length ? P : ['W_R01_03']), lv = Math.max(1, (G.D.scenes[map] || {}).lv || 1);
       b.offer.push({ id: b.gen + '_' + i, t, map, lv, who: rnd(DIS), n: t === 'kill' ? 8 + Math.floor(Math.random() * 5) : t === 'ronin' ? 6 : 1, k: 0, acc: 0, done: 0 }); });
+    const EK = DJ.kengoPool ? DJ.kengoPool() : [];   /* 339：敵方劍豪討伐令，35% 換掉一張 */
+    if (EK.length && Math.random() < 0.35) { const o = b.offer[b.offer.length - 1]; o.t = 'kengo'; o.who = rnd(EK); o.map = rnd(P.length ? P : ['W_R01_03']); o.lv = Math.max(1, (G.D.scenes[o.map] || {}).lv || 1); o.n = 1; }
     G.SAVE.markDirty(); }
   const ensure = () => { const b = BD(); if (!b.offer.length || b.offer.every(o => o.done)) make(); return b; };
-  const desc = o => o.t === 'kill' ? '和' + N[o.who] + '到「' + nm(o.map) + '」打倒妖怪 ' + o.n + ' 隻'
+  const desc = o => o.t === 'kengo' ? '敵方劍豪「' + (G.KENGO && G.KENGO.NAME[o.who] || o.who) + '」：到「' + nm(o.map) + '」單挑，或在下一場合戰打倒他' : o.t === 'kill' ? '和' + N[o.who] + '到「' + nm(o.map) + '」打倒妖怪 ' + o.n + ' 隻'
     : o.t === 'ronin' ? '到「' + nm(o.map) + '」趕走浪人一群（含浪人頭）' : o.t === 'spar' ? '在道場跟' + N[o.who] + '切磋並打贏' : '到「' + nm(o.map) + '」打倒出沒的精英';
   const act0 = () => BD().offer.filter(o => o.acc && !o.done);
 
   /* ---------- 報酬、進度 ---------- */
-  function reward(o) { const d = R.d(), lv = Math.max(o.lv, Math.min(d.lv || 1, o.lv + 6)), k = o.t === 'elite' ? 16 : o.t === 'ronin' ? 14 : o.t === 'spar' ? 8 : 10 + o.n * 0.4;
-    const exp = Math.round((10 + lv * 6) * k), gold = Math.round((20 + lv * 8) * (k / 3)), jade = o.t === 'ronin' || o.t === 'elite' ? 2 : 1;
+  function reward(o) { const d = R.d(), lv = Math.max(o.lv, Math.min(d.lv || 1, o.lv + 6)), k = o.t === 'kengo' ? 24 : o.t === 'elite' ? 16 : o.t === 'ronin' ? 14 : o.t === 'spar' ? 8 : 10 + o.n * 0.4;
+    const exp = Math.round((10 + lv * 6) * k), gold = Math.round((20 + lv * 8) * (k / 3)), jade = o.t === 'kengo' ? 4 : o.t === 'ronin' || o.t === 'elite' ? 2 : 1;
     R.gainExp(exp); d.gold = (d.gold || 0) + gold; d.mats = d.mats || {}; d.mats.jade = (d.mats.jade || 0) + jade; G.SAVE.markDirty();
     return '經驗 +' + exp + '　錢 +' + gold + '　妖玉 +' + jade; }
   function done(o) { o.done = 1; o.k = o.n; HUB.marks = (HUB.marks || []).filter(m => m.djb !== o.id); G.UI.banner('稽古掛札完成　' + TN[o.t], reward(o));
@@ -52,7 +55,11 @@
 
   /* ---------- 目標地圖：浪人、精英 ---------- */
   const spawned = {};
-  function setup() { for (const o of act0()) { if (o.map !== SC.id || (o.t !== 'ronin' && o.t !== 'elite') || spawned[o.id] === SC.id) continue; spawned[o.id] = SC.id;
+  DJ.bdKengoWin = id => { for (const o of act0()) if (o.t === 'kengo' && o.who === id) done(o); };
+  DJ.bdKengoWant = () => { const o = act0().find(x => x.t === 'kengo'); return o ? o.who : null; };
+  function setup() { for (const o of act0()) { if (o.t === 'kengo' && o.map === SC.id && spawned[o.id] !== SC.id && G.KENGO && !G.KENGO.on && G.mode === 'play' && !G.DLG.active()) { spawned[o.id] = SC.id;
+        G.STORY.later(60, () => { if (SC.id === o.map && !G.KENGO.on) G.KENGO.start(o.who, { di: 2, open: G.KENGO.RE[o.who], onWin: () => { if (G.KENGO.won) G.KENGO.won(o.who); DJ.win(o.who, 2); done(o); } }); }); continue; }
+      if (o.map !== SC.id || (o.t !== 'ronin' && o.t !== 'elite') || spawned[o.id] === SC.id) continue; spawned[o.id] = SC.id;
       const c = (SC.def.nodes && SC.def.nodes.center) || [SC.def.w / 2, SC.def.h * 0.6], n = o.n - o.k, lv = Math.max(o.lv, (R.d().lv || 1) - 2);
       const types = o.t === 'ronin' ? ['nobushi', 'bushi', 'yaribushi'] : null;
       const go = () => { if (SC.id !== o.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(c[0] + Math.cos(a) * 140, c[1] + Math.sin(a) * 50, 20 + i * 12, lv, types ? types[i % 3] : undefined); if (!e) continue; e.djb = o.id;
