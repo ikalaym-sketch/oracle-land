@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 305_kat_rework.js
- * Version : r3.734.0  (2026-12-13)　打刀 12 招／技能／秘傳改用設計形狀的屬性網格刀光（居合斬照原本）；迴旋用整圈網格；千本櫻、櫻花亂舞維持櫻色
+ * Version : r3.735.0  (2026-12-13)　打刀電光改手繪雷光（長槍同款），返脈・雷天雷改手繪落雷
+ * 舊版    : r3.734.0  (2026-12-13)　打刀 12 招／技能／秘傳改用設計形狀的屬性網格刀光（居合斬照原本）；迴旋用整圈網格；千本櫻、櫻花亂舞維持櫻色
  * 舊版    : r3.731.0  (2026-12-13)　打刀技能 4、秘傳 5、奧義櫻花亂舞換新刀光（千本櫻／櫻花亂舞固定櫻色）
  * 舊版    : r3.730.0  (2026-12-13)　12 招期間只擋刀光類元件，揚塵等照畫
  * 舊版    : r3.728.0  (2026-12-13)　打刀 12 招換新刀光（主段＋Lv3／Lv5 追加＋首中追擊、架勢看穿／反擊），屬性上色；原弧形刀光於這 12 招期間不畫
@@ -174,6 +175,7 @@
           if (id === 'sakuramai' && t === 2 && !a._ktU1) { a._ktU1 = 1; sp('U01', { pink: 1, lk: 3, k: 1.6 }); }
           if (hd === 'k_issen') { if (t === 6 && m.cx !== undefined) foc('A01', (H.x + m.cx) / 2, m.cy, H.face || 1, {}); if (t === 52) sp('F01', { k: 2, lk: 3 }); if (t === 60 && m.cx !== undefined) foc('S02', m.cx, m.cy, H.face || 1, { k: 1.3 }); }
           if (hd === 'k_bunshin' && m.p) { if (t === 66) foc('A01', m.p[0], m.p[1], H.face || 1, {}); if (t === 76) foc('P05', m.p[0], m.p[1], H.face || 1, { k: 1.4, lk: 3 }); }
+          if (hd === 'k_raimyaku' && t === 34 && G.YFX && G.YFX.strike) { const e = (m.L || [])[0], x = e ? e.x : H.x + (H.face || 1) * 1.4 * Hh(H.y), y = e ? e.y : H.y, k = Hh(y); G.YFX.strike(x, y, k, { sc: 2.0, warn: 0 }); G.YFX.strike(x + (H.face || 1) * 0.5 * k, y, k, { sc: 1.1, warn: 0, d0: 5 }); G.YFX.strike(x - (H.face || 1) * 0.5 * k, y, k, { sc: 1.0, warn: 0, d0: 9 }); }
           if (hd === 'k_raimyaku' && t === 34) { const e = (m.L || [])[0], x = e ? e.x : H.x + (H.face || 1) * 1.4 * Hh(H.y), y = e ? e.y : H.y; SX.ktSpr('F06', 0, 0, H.face || 1, { at: [x, y - 0.27 * Hh(y)], k: 1.4, lk: 3 }); }
           if (hd === 'k_chidori' && t === 22 && m.p) G.STORY.later(2, () => foc('P09', m.p[0], m.p[1], H.face || 1, { k: 1.6, lk: 3.5 })); } } catch (x) { console.warn('kt sk2', x); }
       return r; };
@@ -188,6 +190,10 @@
           else if (hd === 'k_chidori') { if (t <= 9) sp('M03', { k: 0.85 }); else sp(t < 18 ? 'P07' : 'P08', {}); }
         } catch (x) { console.warn('kt hd', x); }
         return {}; };
+      /* r3.735.0：打刀的電光不再用程式畫的折線——改用長槍同一套手繪雷光（G.YFX.tb）；返脈・雷的天雷改手繪落雷（G.YFX.strike） */
+      { const b0 = KF.bolt; if (b0 && !b0._kt) { KF.bolt = function (x0, y0, x1, y1, life, w, br) { const Y = G.YFX; if (!on() || !Y || !Y.tb) return b0.apply(this, arguments);
+            if (hdId() === 'k_raimyaku' && H.t >= 34) return;   /* 天雷由手繪落雷接手 */
+            const L = life || 12, sd = Math.random() * 1e3, len = Math.hypot(x1 - x0, y1 - y0); KF.add(L, 'o', (ctx, u) => Y.tb(ctx, x0, y0, x1, y1, sd + Math.floor(u / 3) * 5.7, 1 - Math.pow(Math.min(1, u / L), 2), (w || 2) * 1.4, len * 0.14, br || 1, 2)); }; KF.bolt._kt = 1; } }
       for (const nm of ['qi', 'moonShape']) { const f0 = KF[nm]; if (!f0) continue; KF[nm] = function () { const hd = hdId(); if (hd && HD.has(hd) && on()) return; return f0.apply(this, arguments); }; } }
     /* ---- 命中光：秘傳收尾、返脈連鎖；技能與奧義的白色通用斬擊圖換成屬性（櫻）色碎光 ---- */
     const d0 = G.damageOni; G.damageOni = function (e) { const r = d0.apply(this, arguments);

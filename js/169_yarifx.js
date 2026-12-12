@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 169_yarifx.js
- * Version : r3.237.0  (2026-11-28)　r3.237.0：長槍招式的電光全部改用普攻同一套手繪雷光（yr_bolt／yr_bolt2），程式電光只在圖集還沒載好時頂替
+ * Version : r3.735.0  (2026-12-13)　手繪落雷素材打刀也預載
+ * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：長槍招式的電光全部改用普攻同一套手繪雷光（yr_bolt／yr_bolt2），程式電光只在圖集還沒載好時頂替
  * 舊版    : r3.229.0  (2026-11-28)　r3.229.0：貼地的特效改畫在地面層（'g'）；原本用的 'u' 圖層不存在，預兆圈、雷痕、吸引圈、電痕都沒畫出來
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：新增。長槍四個技、四個特技重新設計（試作頁第三版定案＋不動構改成引雷）
  * 內容    : 長槍的技／特技／招式特效與八招的打法：
@@ -172,7 +173,7 @@ G.YFX = (function () {
       if (lv >= 10 && t === 30) for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.57, x = c.x + Math.cos(a) * 2.5 * kk, y = c.y + Math.sin(a) * 2.5 * kk * 0.45, th = strike(x, y, kk, { d0: i * 6, sc: rnd(0.9, 1.3), warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } } };
   /* 圖集：拿長槍時依序載入，之後每兩秒標記使用中 */
   const ART = ['b_izanami', 'b_raiju', 'b_susanoo']; let loading = 0;
-  setInterval(() => { try { if (G.mode !== 'play' || !G.WPN || !G.WPN.curId || G.WPN.curId() !== 'yari' || !G.ANIM) return; for (const k of ART) { const u = G.ANIM.get(k); if (u) u.lu = performance.now(); }
+  setInterval(() => { try { if (G.mode !== 'play' || !G.WPN || !G.WPN.curId || (G.WPN.curId() !== 'yari' && G.WPN.curId() !== 'katana') || !G.ANIM) return;   /* r3.735.0：打刀秘傳「返脈・雷」也用手繪落雷 */ for (const k of ART) { const u = G.ANIM.get(k); if (u) u.lu = performance.now(); }
       if (loading || ART.every(k => G.ANIM.get(k))) return; loading = 1; (async () => { for (const k of ART) if (!G.ANIM.get(k)) { try { await G.ANIM.load(k); } catch (e) { } } loading = 0; })(); } catch (e) { } }, 2000);
   return { thrust, swing, held, rise, guard, pierce, strike, spark, tb, RUN, ready: () => ART.every(k => G.ANIM && G.ANIM.get(k)) };
 })();
