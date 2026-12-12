@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.736.0  (2026-12-13)　打刀設計刀光：交接原圖攤平貼回原弧（形狀一致只放大），屬性色＋貼形光暈＋粒子；修正火屬性方塊、圓環後半圈（改深度排序）
+ * Version : r3.737.0  (2026-12-13)　打刀設計刀光尺寸：交接原尺寸×1.2，且不超過普攻最大刀光（寬2.34H／高1.52H），A08/M05/M07/S02等自動縮
+ * 舊版    : r3.736.0  (2026-12-13)　打刀設計刀光：交接原圖攤平貼回原弧（形狀一致只放大），屬性色＋貼形光暈＋粒子；修正火屬性方塊、圓環後半圈（改深度排序）
  * 舊版    : r3.734.0  (2026-12-13)　打刀招式設計刀光擬合成網格（ktArc）：形狀照交接設計、放大，屬性外圈與粒子跟普攻一樣
  * 舊版    : r3.733.0  (2026-12-13)　打刀招式／技能／秘傳／分支刀光改走普攻同一條網格（屬性外圈、粒子一致），只換新遮罩；命中元件加屬性粒子
  * 舊版    : r3.731.0  (2026-12-13)　打刀元件：前後分層（後片畫在人物之前）、飛行位移、固定櫻色
  * 舊版    : r3.730.0  (2026-12-13)　打刀元件兩層上色（屬性主色＋亮芯），分支等元件看得出屬性
- * 舊版    : r3.728.0  (2026-12-13)　打刀新刀光第二批：12 招主段、Lv3／Lv5 追加、首次命中追擊、架勢看穿與反擊，全部跟屬性上色
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -903,8 +903,9 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     const KTT = {}; function ktTexOf(id) { const n = 'ktd_' + id; if (tSl[n]) return n; const im = IM[n]; if (!im || !gl || !texOK) return null; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); tSl[n] = t; return n; }
     for (const id in KTA) { const im = new Image(); im.onload = () => { IM['ktd_' + id] = im; }; im.src = 'a/p/sx_ktd_' + id + '.png'; }
+    const KTK = {A01: 1.2, A02: 1.2, A03: 1.2, A04: 1.2, A05: 1.18, A06: 1.2, A07: 1.2, A08: 0.81, A09: 1.2, F07: 1.2, M01: 1.2, M02: 1.2, M03: 1.2, M04: 1.2, M05: 0.95, M06: 1.2, M07: 1.0, M08: 1.2, M09: 1.2, P01: 1.18, P02: 1.2, P03: 1.2, P04: 1.2, P05: 1.15, P06: 1.07, P07: 1.2, P08: 1.2, P09: 1.2, S01: 1.2, S02: 1.0, S03: 1.2, S07: 1.2, S08: 1.2, S09: 1.14, T01: 1.2, T02: 1.2};   /* r3.737.0：交接原尺寸 ×1.2，且不超過普攻最大刀光（寬 2.34H／高 1.52H） */
     function ktArc(id, x, y, f, o) { const A = KTA[id]; if (!A || !ready()) return null; const tx = ktTexOf(id); if (!tx) return null; o = o || {};
-      const k = 2.0 * (o.k || 1), U = uAt(y), heavy = /^(M07|S02|A09|P03|P05|P08|S08|M05|A08)$/.test(id) || o.heavy, ax = A[7], ay = A[8];
+      const k = KTK[id] || 1.2, U = uAt(y), heavy = /^(M07|S02|A09|P03|P05|P08|S08|M05|A08)$/.test(id) || o.heavy, ax = A[7], ay = A[8];
       const cx = (ax + (A[0] - ax) * k) * KU, cy = (ay + (A[1] - ay) * k) * KU, span = A[5] - A[4], dur = Math.max(3, Math.min(10, Math.abs(span) / 0.45 + (Math.abs(span) < 0.2 ? 3 : 0)));
       const d = { c: [cx, cy, A[2], 0, undefined, 0, 1, 1], a0: A[4], a1: A[5], R: A[3] * KU * k, sp: 0, bw: A[6] * KU * k, h0: 1, pk: 0.01, hq: 0.5, flat: 1,
         tl: Math.abs(span), D: dur * MS, hold: heavy ? 150 : 110, tex: tx, fv: 0, heavy, hm: [], wp: WPN.katana, free: 1, io: 0, iw: 0.15 };
