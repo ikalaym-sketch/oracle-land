@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
+ * Version : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
+ * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.571.0  (2026-12-09)　普攻特效改用 Gemini 單格圖（205 ELFX.melee）：爪／斬／刺／鈍分類，菁英頭目放大，畫質低時小怪減量
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
- * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -106,6 +106,7 @@
   const glide = (e, m, x, y, L, n) => { const v = m.v || (m.v = Math.max(1.2, L / n * 1.15)), dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy); if (d < 0.5) return true; const s = Math.min(d, v); return walkTo(e, e.x + dx / d * s, e.y + dy / d * s); };
   /* 招式表：pick(e,d) 回傳是否開始 */
   const NF = (d, y, f) => Math.max(10, Math.round(d / (2.75 * Math.min(f, f >= 1.3 ? 0.9 : 0.8) * S(y))));   /* r3.289.0：突進類一律主角跑速 ×0.8（巨體衝撞 ×0.9） */   /* r3.127.2：位移格數（主角跑速約 2.75×深度 px／格） */
+  const scr = e => (G.FOES_ONSCR ? G.FOES_ONSCR(e) : true);
   const MV = {
     /* 群聚：圍攻 */
     /* r3.127.2：位移招式統一速度：距離 ÷（主角跑速 × 倍率）＝格數；突進／跳撲／盾擊 1.1 倍、巨體衝撞 1.3 倍 */
@@ -126,14 +127,15 @@
         if (m.t === m.W + n) dust(e.x, e.y);
         if (m.t > m.W + n + 6) { if (!m.turn && H.hp > 0 && (el(e) || Math.random() < 0.25) && G.t >= (e._m2 || 0)) { e._m2 = G.t + cd2(e, 420); e.mv = null; MV.dash.start(e, 1); return false; } return true; } return false; } },
     /* 遠程：拋射 */
-    lob: { ok: (e, d) => d > 2.5 && d < 6.5, start(e) { const k = HH() * S(H.y), Wf = wk(e, 60), P = [];
+    /* r3.719.0：遠距離招式 4.5 身高內、而且敵人在畫面內才出 */
+    lob: { ok: (e, d) => d > 2.5 && d < 4.5 && scr(e), start(e) { const k = HH() * S(H.y), Wf = wk(e, 60), P = [];
         for (let i = 0; i < 3; i++) { const a = i * 2.094 + rnd(0, 1), r = i ? k * 0.55 : 0, x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r * 0.42; P.push([x, y]); }
         const C = [P.reduce((s, p) => s + p[0], 0) / 3, P.reduce((s, p) => s + p[1], 0) / 3]; circ(e, C[0], C[1], k * 1.0, Wf);   /* r3.269.0：三支箭合成一個預警範圍 */
         begin(e, 'rain', Wf, { P, C }); e._m2 = G.t + cd2(e, 420); } },
     rain: { step(e, m) { const k = HH() * S(H.y); if (m.t === Math.max(1, m.W - 14)) for (const p of m.P) fall(p[0], p[1], 14, k);
         if (m.t === m.W) { let hit = 0; for (const p of m.P) { dust(p[0], p[1]); if (G.AFX) for (let i = 0; i < 3; i++) G.AFX.play('x2_core', 'fx_arrow_s', { x: p[0] + rnd(-0.22, 0.22) * k, y: p[1] - k * 0.4 + rnd(-0.06, 0.06) * k, size: k * 0.95, by: 'w', ang: 1.5708 + rnd(-0.22, 0.22), tpf: 34, fade: 12, layer: 'o' });   /* r3.200.0：落地後箭插在地上半秒 */ if (!hit && (m.C ? inCirc(m.C[0], m.C[1], k * 1.0) : inCirc(p[0], p[1], k * 0.4))) { hit = 1; hurt(e, 0.7); } } } return m.t > m.W + 20; } },
     /* 術士：法球 */
-    orb: { ok: (e, d) => d > 1.6 && d < 7, start(e) { const k = HH() * S(e.y), Wf = wk(e, 48), a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x), L = Math.max(Math.min(dist(e), 6) * k, Math.hypot(H.x - e.x, (H.y - e.y) / 0.6));   /* r3.213.0：法球直飛後，瞄準線要真的通過主角起手時的位置（上下方向原本只走六成，靠追蹤補回來） */
+    orb: { ok: (e, d) => d > 1.6 && d < 4.5 && scr(e), start(e) { const k = HH() * S(e.y), Wf = wk(e, 48), a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x), L = Math.max(Math.min(dist(e), 6) * k, Math.hypot(H.x - e.x, (H.y - e.y) / 0.6));   /* r3.213.0：法球直飛後，瞄準線要真的通過主角起手時的位置（上下方向原本只走六成，靠追蹤補回來） */
         begin(e, 'cast', Wf, { a }); lane(e, e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L * 0.6, k * 0.3, Wf, MAG); e._m1 = G.t + 200; } },
     cast: { step(e, m) { if (m.t === m.W) { const n = el(e) ? 3 : 1; for (let i = 0; i < n; i++) orb(e, m.a + (i - (n - 1) / 2) * 0.35); } return m.t > m.W + 24; } },
     /* 術士：地爆 */
@@ -192,12 +194,12 @@
     equake: { ok: (e, d) => d < 1.8, start(e) { const k = HH() * S(e.y), Wf = wk(e, 50); begin(e, 'equakeS', Wf); circ(e, e.x, e.y, k * 1.4, Wf); e._m3 = G.t + 600; } },
     equakeS: { step(e, m) { const k = HH() * S(e.y) * Math.min(1.6, e.ratio || 1); if (m.t === m.W) { if (NM2().crack) NM2().crack(e.x, e.y, k * 2.2, 'fx_crack_m'); if (NM2().debris) NM2().debris(e.x, e.y, k, 12); G.SC.shake = Math.max(G.SC.shake || 0, 6); if (inCirc(e.x, e.y, HH() * S(e.y) * 1.4)) hurt(e, 1.3, 0.5); } return m.t > m.W + 26; } },
     /* 遠程菁英：三連射（扇形三箭） */
-    tri3: { ok: (e, d) => d > 2 && d < 7, start(e) { const k = HH() * S(e.y), Wf = wk(e, 46), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 6, P = [-0.25, 0, 0.25].map(o => [e.x + Math.cos(a + o) * L, e.y + Math.sin(a + o) * L * 0.6]);
+    tri3: { ok: (e, d) => d > 2 && d < 4.5 && scr(e), start(e) { const k = HH() * S(e.y), Wf = wk(e, 46), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 6, P = [-0.25, 0, 0.25].map(o => [e.x + Math.cos(a + o) * L, e.y + Math.sin(a + o) * L * 0.6]);
         begin(e, 'tri3S', Wf, { P }); for (const q of P) lane(e, e.x, e.y, q[0], q[1], k * 0.25, Wf); e._m3 = G.t + 540; } },
     tri3S: { step(e, m) { const k = HH() * S(e.y); if (m.t === m.W) { let hit = 0; for (const q of m.P) { const sx = e.x, sy = e.y - k * 0.5, dx = q[0] - sx, dy = q[1] - k * 0.5 - sy, an = Math.atan2(dy, dx);
             PX('x2_core', 'fx_arrow_f', { at: u => u > 16 ? null : [sx + dx * u / 16, sy + dy * u / 16, an], size: k * 0.8, by: 'w', tpf: 4, loop: 6 }); if (!hit && inLane(e.x, e.y, q[0], q[1], k * 0.35)) { hit = 1; hurt(e, 0.8); } } } return m.t > m.W + 20; } },
     /* 術士菁英：法陣（指定地點落下） */
-    sigil: { ok: (e, d) => d < 7, start(e) { const k = HH() * S(H.y), Wf = wk(e, 54); begin(e, 'sigilS', Wf, { tx: H.x, ty: H.y }); circ(e, H.x, H.y, k * 0.9, Wf); e._m3 = G.t + 600; } },
+    sigil: { ok: (e, d) => d < 4.5 && scr(e), start(e) { const k = HH() * S(H.y), Wf = wk(e, 54); begin(e, 'sigilS', Wf, { tx: H.x, ty: H.y }); circ(e, H.x, H.y, k * 0.9, Wf); e._m3 = G.t + 600; } },
     sigilS: { step(e, m) { const k = HH() * S(m.ty); if (m.t === m.W) { PX('x2_core', 'fx_sigil_onmyo', { x: m.tx, y: m.ty, size: k * 2, by: 'w', sy: 0.45, tpf: 4, layer: 'g' }); PX('fx_common', 'skill_dark_strike_a', { x: m.tx, y: m.ty, size: k * 1.4, by: 'h', anc: 'b', tpf: 3 }); if (inCirc(m.tx, m.ty, k * 0.9)) hurt(e, 1.2); } return m.t > m.W + 20; } },
     /* 巨體菁英：連踩（震地兩次） */
     stomp2: { ok: (e, d) => d < 2.4, start(e) { const k = HH() * S(e.y), Wf = wk(e, 54); begin(e, 'stomp2S', Wf); circ(e, e.x, e.y, k * 1.6, Wf); e._m3 = G.t + 600; } },
