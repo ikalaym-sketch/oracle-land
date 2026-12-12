@@ -5,7 +5,7 @@
 import sys, json, os, glob
 from PIL import Image
 src, key = sys.argv[1], sys.argv[2]; sc = float(sys.argv[3]) if len(sys.argv) > 3 else 0.5
-J = json.load(open(os.path.join(src, 'animation.json'))); AX, AY = 288, 550
+J = json.load(open(os.path.join(src, 'animation.json'))); AX, AY = (J.get('ground_anchor_px') or [288, 550])[:2]   # 依動作包的錨點（有的包畫布放大到 1024）
 acts = {k: v for k, v in (J.get('animations') or J).items() if isinstance(v, dict) and 'frames' in v}
 cells = []
 for a, v in acts.items():

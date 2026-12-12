@@ -1,10 +1,10 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.701.0  (2026-12-12)　新增：道場第二批——玄武館地圖、人物站位、第 1 章弟子事件、入門、升段試合、弟子切磋（依 DOJO_KENGO_PLAN_v5、DOJO_SCRIPT_v1/v2）
+ * 版本    : r3.702.0  (2026-12-12)　弟子四人換正式動作包（取代代用圖）
+ * 舊版    : r3.701.0  (2026-12-12)　新增：道場第二批——玄武館地圖、人物站位、第 1 章弟子事件、入門、升段試合、弟子切磋（依 DOJO_KENGO_PLAN_v5、DOJO_SCRIPT_v1/v2）
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
- *           二、人物（CAST）：玄齋已有動作包（n_dj_gensai、敵人圖 dj_gensai）；其他 4 位弟子先用代用圖：
- *               堅田＝守衛（n_t_human_guard／敵 bushi）、鬼塚＝運工（n_t_human_carrier／敵 nobushi）、千鶴＝千景（n_chikage／敵 akashinobi）、新八＝小太（n_kota／敵 bushi 縮 0.81）。
- *               之後動作包到了：python3 tools/pack_unit.py <資料夾> n_dj_<代號> → npcs.json 加一行 → 把 CAST 裡該人的 npc、foe 改成 'n_dj_<代號>'、'dj_<代號>'（同玄齋寫法），其他不用動。
+ *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
+ *               之後新人物：python3 tools/pack_unit.py <資料夾> n_<代號>（會讀動作包自己的畫布錨點）→ npcs.json 加一行 → RAT 加身高比例 → CAST 填 npc／foe。
  *           三、事件（全部只看 rpg.dojo，不受測試頁「跳劇情」影響；只有測試頁「道場」區塊會改段位）：
  *               ・第 1 章第 2 張地圖（W_R01_02）：未入門且還沒遇過 → 弟子正在打 1 隻妖怪；打倒後對話（期間不生怪），選擇後恢復生怪。
  *               ・入門：鬼塚帶到道場 → 玄齋 → 對新八（入門測試）→ 學會心眼、技 1。
@@ -24,10 +24,10 @@
   /* ---------- 二、人物 ---------- */
   const CAST = DJ.CAST = {
     gensai: { n: '嶽山玄齋', npc: 'n_dj_gensai', foe: 'dj_gensai', fs: 1, at: [1249, 448], pose: 'seiza' },
-    katada: { n: '堅田', npc: 'n_t_human_guard', foe: 'bushi', fs: 1, at: [1120, 540] },
-    onizuka: { n: '鬼塚', npc: 'n_t_human_carrier', foe: 'nobushi', fs: 1.1, at: [470, 505] },
-    chizuru: { n: '千鶴', npc: 'n_chikage', foe: 'akashinobi', fs: 0.95, at: [590, 500] },
-    shinpachi: { n: '新八', npc: 'n_kota', foe: 'bushi', fs: 0.81, at: [700, 500] } };
+    katada: { n: '堅田', npc: 'n_dj_katada', foe: 'dj_katada', fs: 1, at: [1120, 540] },
+    onizuka: { n: '鬼塚', npc: 'n_dj_onizuka', foe: 'dj_onizuka', fs: 1, at: [470, 505] },
+    chizuru: { n: '千鶴', npc: 'n_dj_chizuru', foe: 'dj_chizuru', fs: 1, at: [590, 500] },
+    shinpachi: { n: '新八', npc: 'n_dj_shinpachi', foe: 'dj_shinpachi', fs: 1, at: [700, 500] } };
   const HINT = {
     chizuru: ['打中就馬上按下一招，別等！', '先挑起來，再往下砸！', '招式可以接成一串，三個鍵輪著按看看。'],
     onizuka: ['第二下按住不放——看，招變了吧？', '停一下再按，也會變！', '蓄力的時候不要怕，撐住！'],
@@ -38,9 +38,12 @@
   const END = { onizuka: '再來一場！……不了，我腳在抖。', chizuru: '謝謝指教。下次我會贏。', katada: '還行。明天繼續。', shinpachi: '我有沒有進步？有吧？有吧！', gensai: '嗯。' };
 
   /* 玄齋的敵人圖（同一張圖集，動作改名對應敵人 idle／walk／attack／hit／death） */
-  (function regFoe() { if (!G.ENEMY_IDX) return setTimeout(regFoe, 200); if (G.ENEMY_IDX.dj_gensai) return;
-    fetch('a/p/n_dj_gensai.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
-      G.ENEMY_IDX.dj_gensai = { pages: j.pages, vm: j.refH, v2: 1, ratio: 0.975, act: Object.assign({}, a, { attack: a.atk1, hit: a.hurt, death: a.kneel }) }; }).catch(() => {}); })();
+  /* 敵人圖：同一張人物圖集，動作改名對應敵人 idle／walk／attack／hit／death（有動作包的人才建） */
+  const RAT = { gensai: 0.975, katada: 1, chizuru: 0.9375, shinpachi: 0.8125, onizuka: 1.1 };
+  (function regFoe() { if (!G.ENEMY_IDX) return setTimeout(regFoe, 200);
+    for (const k in RAT) { const id = 'dj_' + k; if (G.ENEMY_IDX[id]) continue;
+      fetch('a/p/n_' + id + '.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
+        G.ENEMY_IDX[id] = { pages: j.pages, vm: j.refH, v2: 1, ratio: RAT[k], act: Object.assign({}, a, { attack: a.atk1, hit: a.hurt, death: a.kneel }) }; }).catch(() => {}); } })();
 
   /* ---------- 一、地圖 ---------- */
   const SCN = {
@@ -59,10 +62,10 @@
   reg();
 
   /* ---------- 人物站位 ---------- */
-  const live = {};
-  function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (live[k] && G.NPC.includes(live[k])) continue; const c = CAST[k];
-      G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: c.pose ? 0 : 1, onTalk: () => talk(k) }).then(n => { if (!n) return; if (SC.id !== DM) { G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => {}); } }
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
+  const live = {}; let gen = 0;
+  function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (live[k] === 1 || (live[k] && G.NPC.includes(live[k]))) continue; const c = CAST[k], g = gen; live[k] = 1;   /* 1＝載入中，避免重複生；g＝進圖世代，換圖後才回來的就收掉 */
+      G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: c.pose ? 0 : 1, onTalk: () => talk(k) }).then(n => { if (!n) { delete live[k]; return; } if (SC.id !== DM || g !== gen) { if (g === gen) delete live[k]; G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => { delete live[k]; }); } }
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
 
   /* ---------- 三、對話 ---------- */
   const REQ = [0, 15, 30, 45, 60, 75];   /* 推薦條件暫代：主角等級（第三、四批任務／劍豪完成後換成正式條件） */
