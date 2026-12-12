@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.707.0  (2026-12-12)　圖集檔名可另指（敵方劍豪 n_ek_*）、開放 spec／won 給 339
+ * 版本    : r3.711.0  (2026-12-12)　谷底道摩說出雪的名字、雪見社紙鶴翻面「到」、卜傳道場接回風口
+ * 舊版    : r3.707.0  (2026-12-12)　圖集檔名可另指（敵方劍豪 n_ek_*）、開放 spec／won 給 339
  * 舊版    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
  * 舊版    : r3.705.0  (2026-12-12)　新增：道場第四批——劍豪共用框架＋林崎甚助、塚原卜傳、伊東一刀齋（故事、決鬥、招式演出、師範處再戰）
  * 說明    : 一、劍豪決鬥（G.KENGO）
@@ -298,7 +299,7 @@
   function run(id) { const S0 = STORY[id], s = ks(id);
     if (s.sc < S0.scene.length) { const i = s.sc; return S0.scene[i](() => { s.sc = i + 1; G.SAVE.markDirty(); if (s.sc >= S0.scene.length) G.STORY.later(30, () => duel(id)); }); }
     duel(id); }
-  function duel(id) { const S0 = STORY[id]; KD.start(id, { di: 1, open: S0.duel.open, onWin: () => { won(id); G.STORY.later(60, () => dlg(S0.duel.post.concat(partyLines(id)))); }, onLose: () => {} }); }
+  function duel(id) { const S0 = STORY[id]; KD.start(id, { di: 1, open: S0.duel.open, onWin: () => { won(id); G.STORY.later(60, () => dlg(S0.duel.post.concat(id === 'bokuden' && G.SAVE.data.flags.nest ? [蒼('……以前有個孩子喊我住手，我慢了一步。'), say('塚原卜傳', '所以你今天等了。……那就夠了。')] : [], partyLines(id)))); }, onLose: () => {} }); }
   KD.run = run; KD.ks = ks; KD.won = won;
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); clearNpc(); G.STORY.later(80, () => { rumor(); encounter(); }); };
 
