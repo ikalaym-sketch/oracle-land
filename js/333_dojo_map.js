@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.703.0  (2026-12-12)　升段推薦改由 334（任務＋劍豪）決定；對話選單加入委託
+ * 版本    : r3.704.0  (2026-12-12)　切磋勝利通知 335（稽古掛札）
+ * 舊版    : r3.703.0  (2026-12-12)　升段推薦改由 334（任務＋劍豪）決定；對話選單加入委託
  * 舊版    : r3.702.0  (2026-12-12)　弟子四人換正式動作包（取代代用圖）
  * 舊版    : r3.701.0  (2026-12-12)　新增：道場第二批——玄武館地圖、人物站位、第 1 章弟子事件、入門、升段試合、弟子切磋（依 DOJO_KENGO_PLAN_v5、DOJO_SCRIPT_v1/v2）
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
@@ -115,7 +116,7 @@
       G.DLG.start(R.post.concat([act(() => { o.r = r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　' + DJ.RANKN[o.r], R.note || ('技能等級上限 ' + DJ.CAP[o.r])); })])); }, DJ.RANKN[r + 1] + '試合'))])); }
 
   /* ---------- 弟子切磋 ---------- */
-  function spar(k) { G.DLG.start([say(id(k), OPEN[k]), act(() => duel([{ k, lv: 0 }], won => { G.DLG.start([say(id(k), END[k])]); if (won) { const d = G.RPG.d(); d.gold = (d.gold || 0) + 30 + (d.lv || 1) * 4; if (G.GROW && G.GROW.jobXp) try { G.GROW.jobXp(40); } catch (x) {} G.SAVE.markDirty(); } }))]); }
+  function spar(k) { G.DLG.start([say(id(k), OPEN[k]), act(() => duel([{ k, lv: 0 }], won => { G.DLG.start([say(id(k), END[k])]); if (won && DJ.onSpar) DJ.onSpar(k); if (won) { const d = G.RPG.d(); d.gold = (d.gold || 0) + 30 + (d.lv || 1) * 4; if (G.GROW && G.GROW.jobXp) try { G.GROW.jobXp(40); } catch (x) {} G.SAVE.markDirty(); } }))]); }
 
   /* ---------- 四、決鬥 ---------- */
   const DU = DJ.DUEL = { on: null };

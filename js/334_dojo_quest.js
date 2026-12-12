@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/334_dojo_quest.js
- * 版本    : r3.703.0  (2026-12-12)　新增：道場第三批——弟子／師範任務 D1～D7、M1～M3（台詞依 DOJO_SCRIPT_v1/v2）＋升段推薦條件
+ * 版本    : r3.704.0  (2026-12-12)　同行者也給 335 稽古掛札用（DJ.bdBuddy）
+ * 舊版    : r3.703.0  (2026-12-12)　新增：道場第三批——弟子／師範任務 D1～D7、M1～M3（台詞依 DOJO_SCRIPT_v1/v2）＋升段推薦條件
  * 說明    : 一、任務走既有任務系統（53_quest）：任務頁、指引箭頭、主線／支線分類照舊；委託人不在地圖上另生，改由道場裡的弟子／師範對話選單「委託」接（頭上金色「！」）。
  *           二、同行：D1 新八、D2 千鶴、D3 鬼塚、D5 千鶴、D6 鬼塚、D7 堅田、M2 玄齋——任務討伐步驟的地圖上會跟著主角打（不會受傷、不擋路）。
  *               D4 新八被圍在後山（站著發抖，不參戰）；M3 鐵藏用封務眾頭目圖，打到三成撤退。
@@ -112,10 +113,10 @@
   function drop(o) { if (o) G.NPC = G.NPC.filter(n => n !== o); return null; }
   (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
     const c = curDef(), d = c && c[0], s = c && c[1], fight = s && (s.t === 'kill' || s.t === 'fn' || s.t === 'goto');
-    const want = fight && d.buddy, wk = fight && d.kid;
-    if (bud && (!want || bud.k !== d.buddy || bud.sid !== SC.id)) bud = drop(bud);
+    const want = (fight && d.buddy) || (DJ.bdBuddy && DJ.bdBuddy()) || null, wk = fight && d.kid;   /* 335 稽古掛札的同行討伐也用這裡 */
+    if (bud && (!want || bud.k !== want || bud.sid !== SC.id)) bud = drop(bud);
     if (kid && (!wk || kid.sid !== SC.id)) kid = drop(kid);
-    if (want && !bud) bud = mk(d.buddy, H.x - (H.face || 1) * HH() * 1.2, H.y + 12);
+    if (want && !bud) bud = mk(want, H.x - (H.face || 1) * HH() * 1.2, H.y + 12);
     if (wk && !kid) { const p = SC.def.nodes && SC.def.nodes.center || [H.x + 200, H.y]; kid = mk('shinpachi', p[0], p[1] + 20, 1); }
     if (G.mode !== 'play' || G.DLG.active()) return; if (bud) budStep(bud); if (kid) budStep(kid); }; })();
 
