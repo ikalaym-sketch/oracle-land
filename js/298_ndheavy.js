@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/298_ndheavy.js
- * 版本    : r3.510.0  (2026-12-06)　新增：野太刀重擊感——招式／技／特技範圍 ×1.25、指定招式擊退或擊飛、命中震地與停頓、刀光放大改重斬
+ * 版本    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
+ * 舊版    : r3.510.0  (2026-12-06)　新增：野太刀重擊感——招式／技／特技範圍 ×1.25、指定招式擊退或擊飛、命中震地與停頓、刀光放大改重斬
  * 說明    : 只在拿野太刀、出招式（12 招）、技、特技時生效；普攻、秘傳、奧義不動。
  *           ・範圍：判定半徑／長度 ×1.25（VX.area 只有主角招式的 c.hit 會呼叫）。
  *           ・擊退／擊飛：依招式表 KB（kb＝往外推、up＝打上天，單位＝身高），命中後當格套上。
@@ -32,9 +33,11 @@
       if (VX.debris2) VX.debris2({ x, y, n: big ? 7 : 4, spd: big ? 1.2 : 0.9 });
       VX.spark({ x, y, z: 0.4 * HH() * S(y), n: big ? 14 : 8, spd: big ? 7 : 5, col: '255,190,110' });
       if (G.KF && G.KF.use && G.KF.puff) G.KF.use('ember', () => G.KF.puff(x, y, big ? 1.1 : 0.8)); } catch (x) { console.warn('ndheavy fx', x); } }
+  const FOLLOW = { advancing_weight: ['back_turn', 'sinking_charge'], low_ridge: ['advancing_weight'] };   /* r3.714.0：配方下一手是回身／沉蓄時，推進先別把人推走（單發照舊推遠） */
   function heavy(A, hits) { const k = keyOf(A), P = KB[k] || DEF, f = A.face0 || H.face;
+    let km = 1; try { if (FOLLOW[k] && A.chainK !== undefined && G.WPN.chain) { const nx = (G.WPN.chain(A.chainK) || [])[(A.seg || 0) + 1]; if (FOLLOW[k].includes(nx)) km = 0.15; } } catch (x) {}
     for (const e of hits) { if (!e || e.st === 'dead') continue; const r = e.ratio || 1, big = e.boss || e.bb || r >= 2.2;
-      if (P.kb && !big) { const v = f * P.kb * HH() * S(e.y) / 6 / r; if (Math.abs(v) > Math.abs(e.kb || 0)) e.kb = v; }
+      if (P.kb && !big) { const v = f * P.kb * km * HH() * S(e.y) / 6 / r; if (Math.abs(v) > Math.abs(e.kb || 0)) e.kb = v; }
       if (P.up && !big) lift(e, P.up); }
     const seg = A._ndSeg = (A._ndSeg || 0) + 1; if (seg > 6) return;   /* 多段招式：震動、地裂最多 6 次 */
     G.hitstop = Math.max(G.hitstop || 0, P.hs || 7); G.SC.shake = Math.max(G.SC.shake || 0, P.sh || 3);

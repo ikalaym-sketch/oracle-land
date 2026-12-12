@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/331_movecombo.js
- * 版本    : r3.694.0  (2026-12-12)　刀光：迴轉招疊環形素材（回身分月 ng_B2、回身／環斜 SL4、反旋 ng_B1→SL4）；長槍刺擊圖分開（長驅 TH1、點星／側突 TH2、雙穗 yr_tip、一點突 yr_pierce、昇穗加 TH8、石突加 SL9）；野太刀長線 yr_beam。全部經 304 依屬性上色
+ * 版本    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
+ * 舊版    : r3.694.0  (2026-12-12)　刀光：迴轉招疊環形素材（回身分月 ng_B2、回身／環斜 SL4、反旋 ng_B1→SL4）；長槍刺擊圖分開（長驅 TH1、點星／側突 TH2、雙穗 yr_tip、一點突 yr_pierce、昇穗加 TH8、石突加 SL9）；野太刀長線 yr_beam。全部經 304 依屬性上色
  *           r3.693.0  (2026-12-12)　側突側跳改往前方敵人那一排靠（原本側跳離開、刺空）
  *           r3.692.0  (2026-12-12)　第二批：招式本身動作（13 招加追擊段、納刀退居合收尾慢動作）
  *           r3.691.0  (2026-12-12)　新增：招式（12 招）連段系統第一批（依 claude/2026-12-12_0430_MOVE_COMBO_PLAN_v1）
@@ -89,15 +90,19 @@
   (function hs() { if (!G.heroStep) return setTimeout(hs, 60); const s0 = G.heroStep; G.heroStep = function () { MC.tk++; const a = H.act;
       if (!MC.on) return s0.apply(this, arguments);
       /* 新招開始 */
-      if (isMv(a) && !a._mcs) { a._mcs = 1; const ch = inChain(); a._mcChain = ch; const id = idOf(a);
+      if (isMv(a) && !a._mcs) { a._mcs = 1; const ch = inChain(); a._mcChain = ch; const id = idOf(a), pv = MC.prevId; MC.prevId = id;
+        const PUSH = ch && pv === 'advancing_weight';   /* r3.714.0：野太刀推進後接招——先收住被推遠的敵人，再多補一步（單發推進照舊推遠） */
+        if (PUSH) for (const e of MC.tg) if (e.st !== 'dead' && !e.boss && !e.bb) e.kb = (e.kb || 0) * 0.2;
         if (ch && catOf(a) !== '架') { let best = null, bd = 1e9; for (const e of MC.tg) if (e.st !== 'dead' && G.E.includes(e)) { const d = Math.abs(e.x - H.x) + Math.abs(e.y - H.y) * 1.5; if (d < bd) { bd = d; best = e; } }
-          if (best) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * 0.8; H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
+          if (best) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * (PUSH ? 1.8 : 0.8); H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
         if (LONG.has(id) && ch) a._fast = 1; }
       if (a && a._mag && a._mag.n > 0) { H.x += a._mag.dx; H.y += a._mag.dy; a._mag.n--; }
       const x0 = H.x, y0 = H.y, hit0 = new Map(); for (const e of G.E) hit0.set(e, e.kb);
       let r = s0.apply(this, arguments);
       /* 長蓄力：連段中快轉到出手前 */
-      if (a && a._fast && H.act === a) { for (let i = 0; i < 7 && H.act === a && !(a._mc && a._mc.hit) && H.t < a.T - 30; i++) s0.apply(this, arguments); }
+      if (a && a._fast && H.act === a) { const chg = () => !!(a.mvx && a.mvx.mode === 'ch');   /* r3.714.0：蓄力中 a.T 每格改成 t+30，舊條件永遠不成立 → 連段裡要等滿 3 秒；改成蓄力階段一律快轉（約 0.4 秒蓄滿） */
+        if (chg() && !a._fastTag) { a._fastTag = 1; G.NUMS && G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 12, v: '快蓄', t: 0, col: '#ffd76a' }); }
+        for (let i = 0; i < 7 && H.act === a && !(a._mc && a._mc.hit) && (chg() || H.t < a.T - 30); i++) s0.apply(this, arguments); }
       if (a && H.act === a && isMv(a)) { const k = HH() * S(H.y), id = idOf(a), dx = H.x - x0;
         /* 側突：側跳改成往前方最近敵人那一排靠（跳完槍頭對準），沒有敵人才照原方向側跳 */
         if (id === 'side_gap' && H.t <= 10) { let tg = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.ally) continue; const rel = (e.x - H.x) * (a.face0 || H.face), dy = Math.abs(e.y - y0); if (rel > -k * 0.2 && rel < k * 2.6 && dy < k * 1.2 && rel + dy * 2 < bd) { bd = rel + dy * 2; tg = e; } }

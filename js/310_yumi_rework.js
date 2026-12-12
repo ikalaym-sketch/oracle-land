@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.537.0  (2026-12-06)　破壞矢裂地改野太刀同款
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
@@ -111,7 +112,8 @@
       spread_shot(c, t) { swap(c, 'multi'); const s = S0(c), L = lv(), n = L >= 3 ? 7 : 5;
         if (t === s) for (let i = 0; i < n; i++) shot(c, { m: 0.5, ang: (i - (n - 1) / 2) * 0.16, range: 4, spd: 0.5, onHit: e => { if (L >= 5) { e.db = e.db || {}; e.db.slow = 40; e.slowT = 120; } } }, 0); },
       mark_aim(c, t) { swap(c, 'cast'); const s = S0(c), L = lv();
-        if (t === s) { const T = nearN(c, L >= 3 ? 2 : 1, 9); for (const e of T) { markE(e, L >= 5 ? 30 : 20); SF.fxSpr('ym_E2', e.x, e.y - 0.6 * K(e.y), { life: 500, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.3 }); } } },
+        if (t === s) { const T = nearN(c, L >= 3 ? 2 : 1, 9); for (const e of T) { markE(e, L >= 5 ? 30 : 20); SF.fxSpr('ym_E2', e.x, e.y - 0.6 * K(e.y), { life: 500, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.3 }); }
+          if (T.length) { const MV = G.MV2, h = MV && MV.hist[MV.hist.length - 1]; if (h && h.a === c.a) h.hit = 1; } } },   /* r3.714.0：標記到有效目標＝這一手算成功（同時標兩隻也只算一次；空放不算） */
       piercing_shot(c, t) { const s = S0(c), L = lv(); if (t === s - 8) charge(c);
         if (t === s) shot(c, { m: 1.6, pierce: 6, range: 11, spd: 0.55, def: L >= 3 ? 30 : 15, lv: 'mid', r: L >= 5 ? 1.8 : undefined }, L >= 5 ? 2 : 1); },
       full_aim(c, t) { const L = lv(), m = c.a.mvx, FULL = 180;

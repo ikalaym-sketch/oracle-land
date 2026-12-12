@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
+ * 版本    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
+ * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
  * 舊版    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
  * 舊版    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
  * 舊版    : r3.689.0  (2026-12-12)　測試頁新增「普攻手感調整」：分支時間窗（0.30／0.45／0.60 秒）、蓄力每級（0.25／0.33／0.45 秒）、鐵砲裝填金色區間（15／22／35％），點一下切換、當場生效、存在本機
  * 舊版    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
- * 舊版    : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
- * 舊版    : r3.686.0  (2026-12-12)　普攻手感 v2 平衡與修正：模擬六把武器 20 秒傷害後回調——打刀收招 1.4→1.6、納刀可直接按普攻接下一輪、居合・瞬 1.6→1.25；薙刀收招 1.7→1.9、車輪 0.7→0.9／圈；長槍払い 1.1→1.3；蓄力倍率依武器（野太刀 2.2、長槍 1.8、和弓 2.0，滿級）；修正：蓄力倍率對時間軸命中沒有作用、分支被打斷後永遠出不來、分支與裝填的計時改跟主角更新走；鐵砲裝填只算第一次按、區間外不再卡彈
- * 舊版    : r3.685.0  (2026-12-11)　普攻手感 v2 第五批：打刀第 4 段打完自動納刀（入鞘時對身邊敵人補一擊＋停頓）；薙刀收招挑上會挑飛；長槍第一段一按兩刺（第二刺 ×0.5）
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -92,6 +90,10 @@
   (function hs2() { if (!G.heroStep) return setTimeout(hs2, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN, a = H.act; CM.tk++;
       if (CM.on) {
         if (BR.def && !(a && a._cm2)) { BR.def = null; BR.loops = 0; }   /* r3.686.0：分支被打斷（受擊、換圖）時清掉，避免之後分支永遠出不來 */
+        /* r3.714.0：車輪等多圈分支——閃避先記住，到這一圈最後 10 格（圈與圈的交界）就退出，後面幾圈的傷害不再出 */
+        BR.dgP = BR.def && a && a._cm2 && (BR.def.loops || 1) > 1 && (IN.m1 || IN.m2) ? (IN.m1 ? 'm1' : 'm2') : null;   /* 先讓原本的取消規則處理；被吃掉才記住 */
+        if (BR.def && a && a._cm2 && BR.dg && H.t >= a.T - 10) { const k = BR.dg; BR.dg = null; BR.def = null; BR.loops = 0; H.act = null; H.st = 'idle'; IN[k] = true; }
+        else if (!(BR.def && a && a._cm2)) BR.dg = null;
         /* 蓄力中 */
         if (a && a._chg && !a._chg.rel) { const c = a._chg; if (IN.down && IN.down('atk') && c.t < 120) { c.t++; for (let i = 0; i < 3; i++) if (c.t === LVT[i]) { c.lv = i + 1; if (c.lv === 3) c.t3 = c.t; chgFx(a, c.lv); }
             if (c.t % 6 === 0) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y); if (T) T.pt('fire_ember', H.x, H.y - k * 0.3, k, 2 + c.lv, { sp: 2, rx: 0.8 }); }
@@ -121,8 +123,9 @@
       }
       const r = s0.apply(this, arguments), b = H.act;
       if (CM.on) {
+        if (BR.dgP && b === a && b && b._cm2) BR.dg = BR.dgP;
         if (prevA && b !== prevA) { 
-          if (prevA._cm2 && BR.def) { if (BR.loops > 0 && !b) { BR.loops--; startBranch(BR.def, 1); } else if (!b || b !== prevA) { if (BR.loops <= 0) BR.def = null; } } }
+          if (prevA._cm2 && BR.def) { if (BR.dg && !b) { const k = BR.dg; BR.dg = null; BR.def = null; BR.loops = 0; G.IN[k] = true; } else if (BR.loops > 0 && !b) { BR.loops--; startBranch(BR.def, 1); } else if (!b || b !== prevA) { if (BR.loops <= 0) BR.def = null; } } }
         if (b && b.kind === 'atk' && b !== prevA && isFin() && CHG[wid()] && !b._chg) { b._chg = { t: 0, lv: 0, rel: 0, hold: 0 }; if (!(G.IN.down && G.IN.down('atk'))) b._chg.rel = 1; else b._pre = 0; }
         prevA = H.act; prevIdx = H.act && H.act.kind === 'atk' ? (H.combo || 0) : -1; }
       return r; }; })();
@@ -144,9 +147,9 @@
   (function hs3() { if (!G.heroStep) return setTimeout(hs3, 60); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN;
       if (CM.on && wid() === 'teppo') {
         if (TKc() < RL.jam) IN.atk = false;
-        else if (RL.on) { const q = (TKc() - RL.t0) / RL.dur; if (q > 1) RL.on = 0; else if (IN.atk) { IN.atk = false; RL.on = 0;
+        else if (RL.on) { const q = (TKc() - RL.t0) / RL.dur; if (q > 1) RL.on = 0; else if (IN.atk) { IN.atk = false; RL.on = 0; RL.lastQ = q; RL.lastT = TKc(); RL.lastOk = q >= RL.z0 && q <= RL.z1;
             if (q >= RL.z0 && q <= RL.z1) { RL.nextMul = 1.2; pop('裝填！', '#ffd76a'); G.hitstop = Math.max(G.hitstop || 0, 2); if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }
-            else pop('慢了', '#a8a8a8'); } } }   /* r3.686.0：只算第一次按；區間外＝沒加成（不再卡彈，連按不吃虧） */
+            else pop(q < RL.z0 ? '太早' : '太晚', '#a8a8a8'); } } }   /* r3.714.0：分開太早／太晚，並在裝填條上留下這次按的位置 */   /* r3.686.0：只算第一次按；區間外＝沒加成（不再卡彈，連按不吃虧） */
       const a0 = H.act, r = s0.apply(this, arguments), b = H.act;
       if (CM.on && wid() === 'teppo') { if (a0 && a0.kind === 'atk' && a0._tpFin && b !== a0) { RL.on = 1; RL.t0 = TKc(); }
         if (b && b.kind === 'atk' && b !== a0) { if (isFin()) b._tpFin = 1; if (RL.nextMul > 1) { RL.nextMul = 1; b._rl = 1; } } }
@@ -155,6 +158,8 @@
       try { if (G.mode === 'play' && CM.on && wid() === 'teppo') { const ctx = G.ctx, s = SC.depth(H.y), p = SC.toScreen(H.x, H.y - G.HERO_H * s * 1.15), a = H.act, Z = SC.view().Z;
           if (a && a._pre > 0 && a._tpFin) { const m = SC.toScreen(H.x + H.face * G.HERO_H * s * 0.5, H.y - G.HERO_H * s * 0.55), L = G.HERO_H * s * 4.2 * Z, k = 1 - a._pre / 10;
             ctx.save(); const gr = ctx.createLinearGradient(m.x, m.y, m.x + H.face * L, m.y); gr.addColorStop(0, 'rgba(255,214,120,' + (0.9 * k) + ')'); gr.addColorStop(1, 'rgba(255,120,60,0)'); ctx.strokeStyle = gr; ctx.lineWidth = 2.2 + 1.2 * k; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + H.face * L * (0.3 + 0.7 * k), m.y); ctx.stroke(); ctx.restore(); }
+          if (!RL.on && RL.lastT != null && TKc() - RL.lastT < 36) { const w = 64, h = 7, x = p.x - w / 2, y = p.y - 8, al = 1 - (TKc() - RL.lastT) / 36; ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = 'rgba(14,10,8,.75)'; G.rr(x - 2, y - 2, w + 4, h + 4, 3); ctx.fill();
+            ctx.fillStyle = 'rgba(227,194,122,.85)'; ctx.fillRect(x + w * RL.z0, y, w * (RL.z1 - RL.z0), h); ctx.fillStyle = RL.lastOk ? '#7de08a' : '#ff6b5a'; ctx.fillRect(x + w * RL.lastQ - 1.5, y - 3, 3.5, h + 6); ctx.restore(); }
           if (RL.on) { const q = Math.min(1, (TKc() - RL.t0) / RL.dur), w = 64, h = 7, x = p.x - w / 2, y = p.y - 8; ctx.save(); ctx.fillStyle = 'rgba(14,10,8,.75)'; G.rr(x - 2, y - 2, w + 4, h + 4, 3); ctx.fill();
             ctx.fillStyle = 'rgba(227,194,122,.85)'; ctx.fillRect(x + w * RL.z0, y, w * (RL.z1 - RL.z0), h); ctx.fillStyle = '#fff3d8'; ctx.fillRect(x + w * q - 1, y - 2, 2.5, h + 4);
             ctx.strokeStyle = 'rgba(227,194,122,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); G.txt('裝填', x - 6, y + h / 2, 10, '#e3c27a', 'right', G.FONT_S, 700); ctx.restore(); } } } catch (x) {}
