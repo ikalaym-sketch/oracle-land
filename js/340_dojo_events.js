@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/340_dojo_events.js
- * 版本    : r3.708.0  (2026-12-12)　新增：道場第五批（二）——道場事件（踢館、劍豪來訪、鐵藏夜襲）、奪回兩岸城南方據點支援、城門迎接
+ * 版本    : r3.732.0  (2026-12-13)　同行者身高基準改用 refH
+ * 舊版    : r3.708.0  (2026-12-12)　新增：道場第五批（二）——道場事件（踢館、劍豪來訪、鐵藏夜襲）、奪回兩岸城南方據點支援、城門迎接
  * 說明    : 一、踢館：三段以後；每天（真實日期）3～5 次；進本館時、距離上次超過 3 分鐘才會來。
  *               來者隨機：浪人流派頭、吉岡門人、小野善鬼（打完一刀齋故事後才會來，用敵方劍豪決鬥）。先由鬼塚出戰落敗，再由主角接手（單挑）。
  *               勝：錢＋妖玉；敗：沒有懲罰（主角留 1 血）。
@@ -55,7 +56,7 @@
   const HELP = { hayashizaki: '聽到聲音就來了。', bokuden: '我老了，只能顧門口。', ittosai: '善鬼在不在？不在啊。那就砍這些。', togo: '喝啊啊啊——！', sekishusai: '不殺人的話，就交給我。這些不是人，交給你們。', kojiro: '鐵藏，你欠我的保鏢錢還沒給。', musashi: '……我剛好路過。', nobutsuna: '玄齋，我來看棋。' };
   const AL = [];
   function ally(id, x, y) { const o = { ally: 1, djB: 1, name: KD.NAME[id], hk: KD.RAT[id] || 1, nat: 1, x, y, face: 1, st: 'idle', t0: G.t, alpha: 0, cd: 40, k: id, sid: SC.id };
-    Promise.resolve(G.ANIM.load(KD.NPCK[id])).then(u => { if (!u || !u.act || !u.act.idle) return; o.u = u; const L = u.act.idle.f.map(f => f[5]).sort((p, q) => p - q); o.vh = L[L.length >> 1] || 200; o.clip = u.act.idle; }, () => 0); G.NPC.push(o); AL.push(o); return o; }
+    Promise.resolve(G.ANIM.load(KD.NPCK[id])).then(u => { if (!u || !u.act || !u.act.idle) return; o.u = u; const L = u.act.idle.f.map(f => f[5]).sort((p, q) => p - q); o.vh = u.refH || L[L.length >> 1] || 200;   /* r3.732.0：跟道場內 NPC／切磋同一身高基準 */ o.clip = u.act.idle; }, () => 0); G.NPC.push(o); AL.push(o); return o; }
   const alive = e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && G.E.includes(e);
   function allyStep(o) { if (!G.NPC.includes(o)) G.NPC.push(o); o.alpha = Math.min(1, o.alpha + 0.06); const u = o.u; if (!u) return;
     if (o.st === 'atk') { const ms = (G.t - o.t0) * 16.7, dur = G.ANIM.dur(o.clip) || 700; if (!o.hit && ms >= dur * 0.45) { o.hit = 1; if (alive(o.tg) && Math.abs(o.tg.x - o.x) < K(o.y) * 2) { G.damageOni(o.tg, 1.4, true); if (G.VX && G.VX.impact) G.VX.impact({ x: o.tg.x, y: o.tg.y, z: 0.6 }); } } if (ms >= dur) { o.st = 'idle'; o.clip = u.act.idle; o.t0 = G.t; o.cd = 30 + Math.random() * 30; } return; }

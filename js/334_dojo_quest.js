@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/334_dojo_quest.js
- * 版本    : r3.725.0  (2026-12-13)　道場任務：新八的小鬼任務改到第一章誓紙回舟灘
+ * 版本    : r3.732.0  (2026-12-13)　同行弟子身高基準改用 refH（跟道場內一致）
+ * 舊版    : r3.725.0  (2026-12-13)　道場任務：新八的小鬼任務改到第一章誓紙回舟灘
  * 舊版    : r3.704.0  (2026-12-12)　同行者也給 335 稽古掛札用（DJ.bdBuddy）
  * 舊版    : r3.703.0  (2026-12-12)　新增：道場第三批——弟子／師範任務 D1～D7、M1～M3（台詞依 DOJO_SCRIPT_v1/v2）＋升段推薦條件
  * 說明    : 一、任務走既有任務系統（53_quest）：任務頁、指引箭頭、主線／支線分類照舊；委託人不在地圖上另生，改由道場裡的弟子／師範對話選單「委託」接（頭上金色「！」）。
@@ -95,7 +96,7 @@
   let bud = null, kid = null;
   const curDef = () => { for (const d of QS) if (Q.active(d.id)) { const s = Q.cur(d.id); if (s && s.map === SC.id) return [d, s]; } return null; };
   function mk(k, x, y, still) { const o = { ally: 1, djB: 1, name: N[k] === '玄齋' ? '嶽山玄齋' : N[k], hk: RAT[k], nat: 1, x, y, face: 1, st: 'idle', t0: G.t, alpha: 0, cd: 60, still, k, sid: SC.id };
-    Promise.resolve(G.ANIM.load('n_dj_' + k)).then(u => { if (!u || !u.act || !u.act.idle) return; o.u = u; const L = u.act.idle.f.map(f => f[5]).sort((p, q) => p - q); o.vh = L[L.length >> 1] || 200;
+    Promise.resolve(G.ANIM.load('n_dj_' + k)).then(u => { if (!u || !u.act || !u.act.idle) return; o.u = u; const L = u.act.idle.f.map(f => f[5]).sort((p, q) => p - q); o.vh = u.refH || L[L.length >> 1] || 200;   /* r3.732.0：跟道場內 NPC／切磋同一身高基準 */
       o.clip = still ? (u.act.guard || u.act.idle) : u.act.idle; }, () => 0); G.NPC.push(o); return o; }
   const alive = e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && G.E.includes(e);
   function near(o) { let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e) || e._dj) continue; const d = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4); if (d < bd) { bd = d; b = e; } } return b; }

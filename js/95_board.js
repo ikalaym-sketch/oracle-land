@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
+ * Version : r3.732.0  (2026-12-13)　道場用兩岸城同款看板圖
+ * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
  * 舊版    : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
@@ -94,7 +95,7 @@
   /* r3.169.0：新告示牌圖（ChatGPT 手繪，去背）；兩岸城跟城南告示牌合併（65_maps 共用 G.SIGN） */
   const SIGN = new Image(); SIGN.src = 'a/board_notice.webp?v=' + G.VER;
   /* r3.339.0：依地圖換正面手繪看板（城南＝高札場、聚落＝茅草木板）；沒載到就退回舊圖 */
-  const SIGNM = { hub_city: 'board_city', W_R01_01: 'board_village' }, SIGNI = {};
+  const SIGNM = { hub_city: 'board_city', W_R01_01: 'board_village', T_dojo: 'board_city' }, SIGNI = {};
   for (const id in SIGNM) { const im = new Image(); im.src = 'a/' + SIGNM[id] + '.webp?v=' + G.VER; SIGNI[id] = im; }
   /* r3.348.0：看板改成跟人物一起依深度排序畫（G.OCC），不再被後方的人、前景屋簷蓋住或蓋到別人；bang＝頭上「！」高度（人高倍數） */
   const SQ = []; G.SIGN = function (x, y, hk, bang) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; if (SQ.length < 4) SQ.push({ x, y, hk, bang }); return true; };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.729.0  (2026-12-13)　本館換新圖（比例修正）：重描可走範圍、出入口、人物站位與巡場路線
+ * 版本    : r3.732.0  (2026-12-13)　進館時照本檔外框重建可走格；掛札看板有新委託時頭上「！」
+ * 舊版    : r3.729.0  (2026-12-13)　本館換新圖（比例修正）：重描可走範圍、出入口、人物站位與巡場路線
  * 舊版    : r3.726.0  (2026-12-13)　道場生活：弟子素振り／對打、師範代巡場、師範下座走動；稽古掛札畫出看板
  * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
  * 舊版    : r3.705.0  (2026-12-12)　師範「劍豪再戰」改由 336 提供
@@ -71,7 +72,10 @@
   const live = {}; let gen = 0;
   function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (live[k] === 1 || (live[k] && G.NPC.includes(live[k]))) continue; const c = CAST[k], g = gen; live[k] = 1;   /* 1＝載入中，避免重複生；g＝進圖世代，換圖後才回來的就收掉 */
       G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: 0, onTalk: () => talk(k) }).then(n => { if (!n) { delete live[k]; return; } if (SC.id !== DM || g !== gen) { if (g === gen) delete live[k]; G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => { delete live[k]; }); } }
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
+  function regrid(id) { const d = G.D && G.D.scenes && G.D.scenes[id], src = SCN[id], W = G.WALK; if (!d || !src || !W || !W.M) return; d.outer = JSON.parse(JSON.stringify(src.outer)); d.portals = JSON.parse(JSON.stringify(src.portals)); d.nodes = Object.assign({}, src.nodes);   /* r3.732.0：每次進館都照本檔外框重建可走格（舊快取外框只到地板中段） */
+    const s = 4, w = Math.ceil(d.w / s), h = Math.ceil(d.h / s), m = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inPoly(x * s + 2, y * s + 2, d.outer)) m[y * w + x] = 1;
+    const k = { w, h, s, m, portals: {} }; k.d = W.dist(k.m, k.w, k.h); W.M[id] = k; try { W.apply(id); } catch (x) {} if (SC.id === id) { SC.def = d; try { SC.y0 = Math.min(...d.outer.map(p => p[1])); SC.y1 = Math.max(...d.outer.map(p => p[1])); } catch (x) {} } }
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); gen++; if (id === DM || id === DY) regrid(id); for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
 
   /* ---------- 二之二、道場生活（r3.726.0）：弟子練習、師範代巡場、師範偶爾下座走動 ----------
    * AMB.step 之後接手動作與位置（ms 自己累加，不被 idle 重設）；主角靠近或對話中就停下面向主角；切磋隱藏中不管。
@@ -127,7 +131,7 @@
       n.st = 'idle'; n.lockAct = null; } }
   { const as0 = G.AMB.step; G.AMB.step = function () { as0.apply(this, arguments); try { lifeStep(); } catch (x) { console.warn('dojo life', x); } }; }
   /* 稽古掛札：在本館畫出看板（95_board 的 G.SIGN 會依深度排序畫） */
-  { const dm1 = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { if (SC.id === DM && G.SIGN && st().on && st().r >= 0) { const m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'djbd'); if (m) { G.SIGN(m.x, m.y, 1.5, 0); m.lh = 1.62; } } return dm1.apply(this, arguments); }; }
+  { const dm1 = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { if (SC.id === DM && G.SIGN && st().on && st().r >= 0) { const m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'djbd'); if (m) { const B = G.DOJO.board && G.DOJO.board.BD(), fresh = B && B.offer && B.offer.some(o => !o.acc && !o.done); G.SIGN(m.x, m.y, 1.5, fresh ? 1.9 : 0); m.lh = 1.62; } } return dm1.apply(this, arguments); }; }
 
   /* ---------- 三、對話 ---------- */
   const REQ = [0, 15, 30, 45, 60, 75];   /* 推薦條件暫代：主角等級（第三、四批任務／劍豪完成後換成正式條件） */
