@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 305_kat_rework.js
- * Version : r3.728.0  (2026-12-13)　打刀 12 招換新刀光（主段＋Lv3／Lv5 追加＋首中追擊、架勢看穿／反擊），屬性上色；原弧形刀光於這 12 招期間不畫
+ * Version : r3.730.0  (2026-12-13)　12 招期間只擋刀光類元件，揚塵等照畫
+ * 舊版    : r3.728.0  (2026-12-13)　打刀 12 招換新刀光（主段＋Lv3／Lv5 追加＋首中追擊、架勢看穿／反擊），屬性上色；原弧形刀光於這 12 招期間不畫
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.523.0  (2026-12-08)　交鋒返脈改蓄力架勢（不按鍵不移動就維持、5 秒後每 3 秒回 5% 生命、往上斜劈反擊；Lv3 減傷 +15% 30 秒、Lv5 可移動）
@@ -95,7 +96,8 @@
     const mine = () => { const a = H.act; return on() && a && (a._slx || MV.has(kid(a))); };
     /* 原本畫法關掉（只在這 12 招／分支期間） */
     { const KF = G.KF; for (const nm of ['smear', 'stab']) { const f0 = KF[nm]; if (!f0 || f0._kt) continue; KF[nm] = function () { if (mine()) return {}; return f0.apply(this, arguments); }; KF[nm]._kt = 1; }
-      const fs0 = SX.fxSpr; SX.fxSpr = function () { if (mine()) return; return fs0.apply(this, arguments); }; }
+      const SLI = new Set(['ng_D1', 'ng_B3', 'ng_B1', 'ng_B2']);   /* 只擋刀光／風波類元件；揚塵（ng_D2）等照畫 */
+      const fs0 = SX.fxSpr; SX.fxSpr = function (img) { if (mine() && SLI.has(img)) return; return fs0.apply(this, arguments); }; }
     const sp = (id, o) => SX.ktSpr(id, H.x, H.y, H.face || 1, o);
     const atP = (x, y, id, o) => SX.ktSpr(id, 0, 0, H.face || 1, Object.assign({ at: [x, y] }, o || {}));
     const onE = (e, id, o) => atP(e.x, e.y - Hh(e.y) * 0.55, id, o);

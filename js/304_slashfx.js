@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.728.0  (2026-12-13)　打刀新刀光第二批：12 招主段、Lv3／Lv5 追加、首次命中追擊、架勢看穿與反擊，全部跟屬性上色
+ * Version : r3.730.0  (2026-12-13)　打刀元件兩層上色（屬性主色＋亮芯），分支等元件看得出屬性
+ * 舊版    : r3.728.0  (2026-12-13)　打刀新刀光第二批：12 招主段、Lv3／Lv5 追加、首次命中追擊、架勢看穿與反擊，全部跟屬性上色
  * 舊版    : r3.727.0  (2026-12-13)　打刀普攻換新刀光：第 1、2 段十款隨機（L01～L10）、第 3 段斜落、第 4 段重弧 H01／H02 隨機；判定照刀光；元件 ktSpr（屬性上色）
  * 舊版    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
  * 舊版    : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
@@ -892,7 +893,10 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     for (const id in KTD) { const im = new Image(); im.onload = () => { IM['kt_' + id] = im; }; im.src = 'a/p/sx_kt_' + id + '.png'; }   /* 元件另外載（不卡刀光網格貼圖） */
     function ktSpr(id, x, y, f, o) { o = o || {}; const n = 'kt_' + id, D = KTD[id]; if (!ready() || !IM[n] || !D) return; const U = uAt(y), el = curEl(), Hh = G.HERO_H * SC.depth(y), im = IM[n];
       const k = o.k || 1, w = D[2] * Hh * k, s = w / (im.width * U), px = o.at ? o.at[0] : x + f * D[0] * Hh, py = o.at ? o.at[1] : y - D[1] * Hh;
-      RS(n, px, py, U, f, el, { s, sy: D[3] * (o.sy || 1), a: D[4] * (o.a || 1), life: D[5] * 16.7 * (o.lk || 2.2), fi: 0.12, col: o.col || rampAt(el, el === 'none' ? 0.5 : 0.3), ink: o.ink === undefined ? 0.4 : o.ink, rot: o.rot || 0, sx0: o.sx0, sx1: o.sx1, fl: o.fl, t: o.t0 || 0, mode: 'lighter' }); }
+      const base = { s, a: D[4] * (o.a || 1), life: D[5] * 16.7 * (o.lk || 2.2), fi: 0.12, rot: o.rot || 0, sx0: o.sx0, sx1: o.sx1, fl: o.fl, t: o.t0 || 0, mode: 'lighter' };   /* r3.730.0：兩層上色——外層屬性主色（含墨底）＋內層亮芯，屬性才看得出來 */
+      if (o.col) { RS(n, px, py, U, f, el, Object.assign({}, base, { sy: D[3] * (o.sy || 1), col: o.col, ink: o.ink === undefined ? 0.4 : o.ink })); return; }
+      RS(n, px, py, U, f, el, Object.assign({}, base, { sy: D[3] * (o.sy || 1), col: glowC(el), ink: o.ink === undefined ? 0.45 : o.ink }));
+      RS(n, px, py, U, f, el, Object.assign({}, base, { s: s * 0.97, sy: D[3] * (o.sy || 1) * 0.55, a: base.a * 0.75, col: coreC(el), ink: 0 })); }
     /* r3.527.0：直刺元件用——屬性色、沿刺線噴屬性粒子＋槍尖屬性命中光 */
     const elCol = q => { const el = curEl(); return el === 'none' ? null : rampAt(el, q === undefined ? 0.25 : q); };
     function stabFx(x0, y, f, L, ang) { if (!ready()) return; const el = curEl(), E = EFX[el], U = uAt(y), ca = Math.cos(ang || 0), sa = Math.sin(ang || 0), tx = x0 + f * ca * L, ty = y + sa * L;
