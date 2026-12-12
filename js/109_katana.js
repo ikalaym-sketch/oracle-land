@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 109_katana.js
- * Version : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
+ * Version : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
+ * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
  * 舊版    : r3.521.0  (2026-12-08)　離刃的月牙爆裂改成一定會觸發（原本常超過招式總長而沒爆）
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：匯出 BODY.perfect（修練 Lv10 見切）
  * 舊版    : r3.174.0  (2026-11-28)　r3.174.0：招式傷害分級調高（起約 1.2 倍普攻、連 1.5 倍、收 2.2 倍）；落斬收勢擊暈 1→0.5 秒並可砸落空中敵人；開架改「見切」；納刀退氣 +10→+5；一息截隙打斷回饋加強
  * 舊版    : r3.171.0  (2026-11-27)　r3.171.0：普攻第 4 段（迴旋收尾）補上殘月藍刀光（原本漏改，還是白色月牙）
- * 舊版    : r3.143.0  (2026-11-27)　r3.143.0：完美閃避記時間（H._pfT），打刀特性「反擊 +30%」用
  * 變更    : r3.74.0 普攻換成殘月藍（新增 MV2.N.katana：出手時間與倍率照動作圖事件，刀光改實心藍月牙、命中改藍色）。
  *           r3.73.0 全部招式／技／特技的特效改由 111_katana_fx 繪製：實心漸細刀光（刀幕不再畫，判定照舊）、突刺光、聚氣、刀鍔閃、架勢刀身光、緩速冰霧、地面揚霧＋局部光取代所有地面圈；斷風改實心月牙。
  *           r3.72.0 特效改藍系（深藍／中藍為主、白只留細刃芯），移除白色半橢圓架勢框、地面白線、全部 lighter 疊加；居合畫面縮為 1.3 身高（判定 1.8）；匯出 G.KT 給 110。
@@ -300,8 +300,8 @@ try {
   /* ---------- 身法：閃身／後跳分化＋完美閃避（全武器） ---------- */
   const BOD = G.BODY = { pf: 0 };
   (function hook() { if (!G.heroStep || !G.heroStartAct) return setTimeout(hook, 30); BOD.perfect = () => perfect();   /* r3.260.0：給修練「閃避強化」Lv10 用 */
-    const hs0 = G.heroStep; G.heroStep = function () { const a0 = H.act, cd0 = H.cd['m:dodge'] || 0, cb0 = H.cd['m:backstep'] || 0; const r = hs0.apply(this, arguments); const a = H.act;
-      if (a && a !== a0 && (a.kind === 'dodge')) { const by = (H.cd['m:backstep'] || 0) > cb0 ? 'backstep' : (H.cd['m:dodge'] || 0) > cd0 ? 'dodge' : 'other'; a.bd = by; a.t0 = G.t;
+    const hs0 = G.heroStep; G.heroStep = function () { const a0 = H.act, cd0 = H.cd['m:dodge'] || 0, cb0 = H.cd['m:backstep'] || 0, px = H.x, py = H.y; const r = hs0.apply(this, arguments); const a = H.act;
+      if (a && a !== a0 && (a.kind === 'dodge')) { a.ox = px; a.oy = py;   /* 閃避前的位置（完美判定用） */ const by = (H.cd['m:backstep'] || 0) > cb0 ? 'backstep' : (H.cd['m:dodge'] || 0) > cd0 ? 'dodge' : 'other'; a.bd = by; a.t0 = G.t;
         if (by === 'dodge' && a.name === 'backstep' && Math.hypot(G.IN.mx || 0, G.IN.my || 0) < 0.2) { a.dm = 0; a.side = (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); H.inv = Math.max(H.inv, 18); }   // 不推搖桿：原地側閃
         else if (by === 'backstep') { a.back = 1; a.land = 1; } }
       if (a && a.back && H.t <= 10) { const x = H.x - H.face * 0.075 * HH() * S(H.y); if (SC.walkable(x, H.y)) H.x = x; }   // 後跳：多退約 0.8 身
@@ -311,12 +311,15 @@ try {
       if (a && a.mvx && !a.mvx.hiden && H.t === 10 && !a.mvx.rec && (a.mvx.def.cat === '架' || a.mvx.def.noHit)) { a.mvx.hit = 1; MV2.onHit && MV2.onHit(a); }
       if (a0 && a0.land && a0 !== a) { G.BUFF.add('atk', 20, 60); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '攻 +20%', t: 0, col: '#ffd76a' }); }
       /* 完美閃避：閃身／後跳開始 10 格內，有近戰敵人正好出手 */
-      if (a && a.kind === 'dodge' && H.t <= 10 && !a.pf) { for (const e of G.E) { if (e.st === 'dead') continue; const was = e.__ah; e.__ah = !!e.atkHit; if (!was && e.atkHit && e.st === 'atk' && Math.abs(e.x - H.x) < 140 * S(H.y) && Math.abs(e.y - H.y) < 40) { a.pf = 1; perfect(); break; } } }
-      else for (const e of G.E) e.__ah = !!e.atkHit;
+      /* r3.720.0：完美閃避改由 G.FOEHIT（真的會打中原位置的那一刻）判定；這裡只做防連按：兩次閃避的保護起點至少隔 24 格 */
+      if (a && a !== a0 && a.kind === 'dodge') { if (G.t - (BOD.invT || -99) < 24) H.inv = Math.min(H.inv, 4); else BOD.invT = G.t; }
       return r; };
     /* 秘傳鍵外圈倒數 */
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const R = H.hidenRdy, B = G.UI.B; if (!R || !B || !R.max) return; const b = B['c' + (R.k + 1)]; if (!b) return; const ctx = G.ctx, q = Math.max(0, 1 - R.t / R.max);
       ctx.save(); ctx.strokeStyle = 'rgba(255,215,120,.95)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * q); ctx.stroke(); ctx.restore(); };
+    /* 完美判定：閃避開始後 W 格內，攻擊真的打到原位置（基礎 8 格；閃避強化 Lv5 +2）；差 1～3 格、有見切存量才補判；每次閃避最多一次 */
+    G.FOEHIT = function (e, srcX) { const a = H.act; if (!a || a.kind !== 'dodge' || a.pf || H.inv <= 0) return; const F = (G.GROW && G.GROW.F) || {}, W = 8 + (F.dodgeInv60 ? 2 : 0), dt = G.t - (a.t0 || G.t);
+      if (dt <= W) { a.pf = 1; perfect(); if (F.dodgeInv60) H.inv += 6; } else if (dt <= W + 3 && G.TRAIN10 && G.TRAIN10.mikiri && G.TRAIN10.mikiri()) { a.pf = 1; perfect(); } };
     function perfect() { BOD.pf++; H._pfT = G.t; H._pfU = 0; const k = HH() * S(H.y); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < 3.5 * k) { e.stun = Math.max(e.stun || 0, 24); e.flash = 4; }
       VX.dim && VX.dim(24, 0.4); VX.ghost && VX.ghost(18); KF().light(H.x, H.y, 1.4, 20, 0.55, 0.6); dust(H.x, H.y, 0.6, 10, 1.2, 30);
       G.NUMS.push({ x: H.x, y: H.y - k - 14, v: '見切', t: 0, col: '#9fd0ff' }); const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 10); G.BUFF.add('atk', 30, 60); G.hitstop = Math.max(G.hitstop || 0, 6); } })();

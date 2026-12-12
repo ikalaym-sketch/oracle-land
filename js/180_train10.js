@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 180_train10.js
- * Version : r3.261.0  (2026-11-29)　r3.261.0：拿掉「閃」鍵上方次數顯示；輔助類加 Lv10 極
+ * Version : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
+ * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：拿掉「閃」鍵上方次數顯示；輔助類加 Lv10 極
  * 舊版    : r3.260.0  (2026-11-29)　新增。修練 Lv10「極」：基礎／進階／身法各一個特殊被動（原本只有效果翻倍）
  * 內容    : ・身法：可儲存次數的特殊能力（每 N 秒獲得 1 次，最多存 M 次），技能鍵「閃」上方顯示剩餘次數。
  *             閃避強化＝見切（必定完美閃避）、衝刺＝疾風（穿過的敵人 150%＋硬直）、誘敵分身＝替身（抵銷一次傷害）、
@@ -51,6 +52,7 @@
   const CH = {}; const chOf = id => CH[id] || (CH[id] = { n: 0, t: 0 });
   const on = k => !!(GR.F && GR.F[k]);
   function use(id) { const c = chOf(id); if (c.n <= 0) return false; c.n--; return true; }
+  G.TRAIN10 = { mikiri: () => on('x_mikiri') && use('dodge') };
   const ST = { mv: 0, last: null, pf: 0, zan: 0, kin: 0, ren: 0, yoin: 0, ins: null, insN: 0, ton: 0, kongo: 0, cdFix: [] };
   function lane(f, len, w, mult, col) { const k = HH(), x0 = H.x, y0 = H.y; let n = 0; for (const e of G.E) { if (e.st === 'dead' || e.ally) continue; const dx = (e.x - x0) * f; if (dx < -k * 0.2 || dx > k * len || Math.abs(e.y - y0) > k * w) continue; G.damageOni(e, mult, true); n++; }
     try { G.WFX && G.WFX.arc && G.WFX.arc({ x: x0 + f * k * len * 0.45, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: len * 0.5, dur: 8 }, 1); } catch (x) {} return n; }
@@ -66,9 +68,9 @@
     if (ST.kin > 0) ST.kin--; if (ST.ren > 0) ST.ren--; if (ST.ton > 0) ST.ton--;
     /* 行動開始：閃避／衝刺／後跳 */
     const a = H.act; if (a && a !== ST.act) { ST.act = a;
-      if (a.kind === 'dodge') { if (on('x_mikiri') && !a.pf && B && B.perfect && use('dodge')) { a.pf = 1; B.perfect(); }
-        if (on('x_karumi') && use('light')) { let bk = null, bv = 0; for (const k in H.cd) if (!/^m:/.test(k) && H.cd[k] > bv) { bv = H.cd[k]; bk = k; } if (bk) { H.cd[bk] = Math.round(bv * 0.5); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '輕身', t: 0, col: '#bfe8ff' }); } }
-        if (on('x_hien') && (a.back || H.lastBody === 'backstep' || a.name === 'backstep') && use('leap')) { const f = H.face; G.STORY.later(6, () => { lane(f, 4.2, 0.45, 1.2); G.STORY.later(6, () => lane(f, 4.2, 0.45, 1.2)); }); } }
+      if (a.kind === 'dodge') {   /* r3.720.0：見切改成「差 1～3 格」才補判（109 FOEHIT 呼叫 G.TRAIN10.mikiri），不在起手直接觸發 */
+        if (on('x_karumi')) { let bk = null, bv = 0; for (const k in H.cd) if (!/^m:/.test(k) && H.cd[k] > bv) { bv = H.cd[k]; bk = k; } if (bk && use('light')) { H.cd[bk] = Math.round(bv * 0.5); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '輕身', t: 0, col: '#bfe8ff' }); } }
+        if (on('x_hien') && H.lastBody === 'backstep' && use('leap')) { const f = H.face; G.STORY.later(6, () => { lane(f, 4.2, 0.45, 1.2); G.STORY.later(6, () => lane(f, 4.2, 0.45, 1.2)); }); } }
       if (a.kind === 'dash' && on('x_shippu') && use('dash')) a.shippu = new Set(); }
     if (a && a.shippu) { const k = HH(); for (const e of G.E) { if (e.st === 'dead' || e.ally || a.shippu.has(e)) continue; if (Math.hypot(e.x - H.x, (e.y - H.y) * 1.6) < k * 0.9) { a.shippu.add(e); G.damageOni(e, 1.5, true); e.stun = Math.max(e.stun || 0, e.boss || e.bb ? 20 : 60); } } } }
   (function inst(n) { n = n || 0; if (!G.heroStep || (!(G.BODY && G.BODY.perfect) && n < 100)) return setTimeout(() => inst(n + 1), 60);   /* 等 109 先包好（後跳旗標 a.back 由 109 設） */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/243_job2.js
- * 版本    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
+ * 版本    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
+ * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.433.0  (2026-12-05)　外觀分頁：點清單換不了選取（被 sel.look 蓋回）→ 修正
  * 舊版    : r3.390.0  (2026-12-01)　職業調整（明王坦職、武士職業經驗、天照支援、修羅猛攻 15%）；普攻節奏依武器分（重擊倍率＋收招間隔、攻速縮短整套）
  * 舊版    : r3.389.0  (2026-12-04)　新增：職業系統改造（依 2026-12-04_1715_JOB_REWORK_PLAN_v2）＋職業頁重做＋外觀分頁
@@ -87,7 +88,7 @@
     if (!lo) { const L = jlv(cj.id), o = {}; for (const k in cj.per) o[k] = cj.per[k] * L; push(o);
       for (const a of cj.ab) if (learned(cj, a)) push(a[4]);
       for (let i = 0; i < GR.extSlots(); i++) { const k = j.ext[i]; if (!k || !GR.extList().includes(k)) continue; const [, a] = GR.abOf(k); push(a[4]); } }
-    for (const t of GR.TRAIN) { const lv = d().train[t.id] || 0; if (!lv || t.na) continue; const o = {}; for (const k in t.per) o[k] = t.per[k] * (GR.tEff ? GR.tEff(lv) : lv); if (lv >= 5 && t.lv5) o.rt = t.lv5; E.push(o); }
+    for (const t of GR.TRAIN) { const lv = d().train[t.id] || 0; if (!lv || t.na) continue; const o = {}; for (const k in t.per) o[k] = t.per[k] * (GR.tEff ? GR.tEff(lv) : lv); if (lv >= 5 && t.lv5) o.rt = t.lv5; E.push(o); const l10 = (GR.TB && GR.TB[t.id] && GR.TB[t.id].lv10) || t.lv10; if (lv >= 10 && l10) E.push({ rt: l10 }); }   /* r3.720.0：滿級特效原本在這裡被洗掉 */
     GR.JX = JX; return E; };
   /* 突破上限：所有 recalc 包裝之後再加（延後安裝，確保在最外層） */
   setTimeout(function hr() { const R0 = R(); if (!R0 || !R0.recalc) return setTimeout(hr, 100); const rc0 = R0.recalc;
