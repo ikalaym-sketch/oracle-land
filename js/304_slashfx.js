@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.737.0  (2026-12-13)　打刀設計刀光尺寸：交接原尺寸×1.2，且不超過普攻最大刀光（寬2.34H／高1.52H），A08/M05/M07/S02等自動縮
+ * Version : r3.737.1  (2026-12-13)　低探過亮：設計刀光加亮度係數，M03 斬風波 0.45、T01 0.6
+ * 舊版    : r3.737.0  (2026-12-13)　打刀設計刀光尺寸：交接原尺寸×1.2，且不超過普攻最大刀光（寬2.34H／高1.52H），A08/M05/M07/S02等自動縮
  * 舊版    : r3.736.0  (2026-12-13)　打刀設計刀光：交接原圖攤平貼回原弧（形狀一致只放大），屬性色＋貼形光暈＋粒子；修正火屬性方塊、圓環後半圈（改深度排序）
  * 舊版    : r3.734.0  (2026-12-13)　打刀招式設計刀光擬合成網格（ktArc）：形狀照交接設計、放大，屬性外圈與粒子跟普攻一樣
  * 舊版    : r3.733.0  (2026-12-13)　打刀招式／技能／秘傳／分支刀光改走普攻同一條網格（屬性外圈、粒子一致），只換新遮罩；命中元件加屬性粒子
  * 舊版    : r3.731.0  (2026-12-13)　打刀元件：前後分層（後片畫在人物之前）、飛行位移、固定櫻色
- * 舊版    : r3.730.0  (2026-12-13)　打刀元件兩層上色（屬性主色＋亮芯），分支等元件看得出屬性
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -207,7 +207,7 @@ else if(mode<0.5){vec3 c=texture2D(ramp,vec2(heat,.5)).rgb;float bc=0.5+io,br=te
     if(elk>3.5){float ia=0.,ga=0.;for(int si=0;si<4;si++){float fi=float(si),hs=fract(sin((fi+1.)*17.3+hp)*91.7),cv=0.08+0.27*fi+0.04*sin(u*6.+fi*2.),w=(si==0?0.1:si==2?0.035:0.05+0.04*hs)*(si==1||si==3?1.5:1.),o0=0.04*fi+0.1*hs,o1=0.55+0.4*fract(hs*7.3),seg=smoothstep(o0,o0+0.08,u)*smoothstep(o1,o1-0.2,u),br=smoothstep(0.3,0.5,texture2D(nz,vec2(u*1.3+hp+fi*0.31,fi*0.25+v*0.5)).r),ln=smoothstep(w,w*0.35,abs(v-cv))*seg;if(si==1||si==3)ga=max(ga,ln*0.7);else ia=max(ia,ln*mix(1.,br,0.4));}   /* v2 風：拆成幾道分開的細長墨線（乾筆）＋夾半透明淡綠綢帶 */
       c=mix(vec3(0.5,0.84,0.58),ink*0.8,ia/max(ia+ga,0.001));a=min(1.,max(ia,ga)*1.25)*edge*keep;}
     if(elk>2.5&&elk<3.5){c=mix(vec3(0.62,0.83,1.),vec3(1.),max(lip,0.2));a*=0.85;float be=smoothstep(0.16,0.,v)*0.5+smoothstep(0.8,1.,v);c=mix(c,vec3(0.3,0.58,0.92),be*0.65);a=max(a,be*0.75*edge*keep);   /* 淡藍邊：淺色地面也看得到 */float sp=smoothstep(0.82,0.86,texture2D(nz,vec2(u*20.+hp,v*8.)).r)*(0.5+0.5*sin(now*0.02+u*40.));c=mix(c,vec3(1.),sp);a=max(a,sp*edge*keep);}}   /* v2 冰：半透明淡青白霜帶＋閃光點 */
-a=clamp(a*(1.55+sm*0.5)*wgt.y,0.,1.)*hw;c*=gn;if(burn>0.){c=mix(c,vec3(1.,0.5,0.12),burn*0.85);a=max(a,burn*0.9*edge);}if(dsn>0.5)a=min(max(a,m*0.85*keep),clamp(m*1.6,0.,1.));gl_FragColor=vec4(c*a,a);}
+a=clamp(a*(1.55+sm*0.5)*wgt.y,0.,1.)*hw;c*=gn;if(burn>0.){c=mix(c,vec3(1.,0.5,0.12),burn*0.85);a=max(a,burn*0.9*edge);}if(dsn>0.5)a=min(max(a,m*0.85*keep),clamp(m*1.6,0.,1.))*clamp(wgt.y*1.18,0.,1.);gl_FragColor=vec4(c*a,a);}
 else{float ln=(thn>0.5&&v2>0.5?smoothstep(0.11,0.,v)*1.7:smoothstep(0.2,0.,v))*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float fl=elk<1.5&&elk>0.5?smoothstep(0.09,0.,u)*smoothstep(0.,0.6,v)*1.3:0.;if(fw>0.5||(v2>0.5&&elk>3.5))ln=smoothstep(0.09,0.,v)*1.5*pow(max(0.,1.-u*1.25),0.7)*(0.7+0.5*n);float hl=v2>0.5?smoothstep(0.07,0.,u)*smoothstep(0.3,0.,v)*(1.-dis)*1.8:0.;   /* v2：刀頭亮點 */
 float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&elk>3.5?smoothstep(0.25,0.,v)*0.25:1.)+ln*0.9+fl)*(1.-dis)*smoothstep(0.,0.04,u)*keep*wgt.z;vec3 c=mix(texture2D(ramp,vec2(0.12,.5)).rgb,vec3(1.),0.55);if(burn>0.){k+=burn*1.3*edge;c=mix(c,vec3(1.,0.62,0.2),burn);}if(dsn>0.5)k=min(k,clamp(m*1.4,0.,1.));gl_FragColor=vec4(c*k,k);}}`;   /* 試看頁 v29 刀光著色器：屬性外緣（沿弧錨定）、隨機墨帶、冰帶 */
     let texOK = 0;
@@ -246,7 +246,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       gl.uniform2f(U2.res, glc.width, glc.height); gl.uniform3f(U2.m0, M.a, M.c, M.e); gl.uniform3f(U2.m1, M.b, M.d, M.f); gl.uniform1f(U2.now, t);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tRamp[V2() && tRamp[o.el + '_v2'] ? o.el + '_v2' : o.el]); gl.uniform1i(U2.ramp, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tNz); gl.uniform1i(U2.nz, 2);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tSl[o.d.tex]); gl.uniform1i(U2.tex, 0); gl.uniform1f(U2.fv, o.d.fv); gl.uniform1f(U2.dsn, o.d.flat ? 1 : 0);
-      const ik = hex3(EL[o.el].ink).map(v => v * 0.9); gl.uniform3f(U2.ink, ik[0], ik[1], ik[2]); const wg = o.d.wp.wgt, bf = bk ? (o.d.flat ? 1 : 0.5) : 1, fk = o.el === 'thunder' ? (Math.random() < 0.3 ? 0.4 : 1.15) : 1; const tk = V2() && !o.d.free ? [0.72, 0.88, 1, 1.12][o.tier || 0] : 1; gl.uniform3f(U2.wgt, wg[0] * (V2() && WSZ[o.wid] && WSZ[o.wid].ink || 1), wg[1] * bf * fk * tk, wg[2] * bf * fk * tk);   /* v2：連段漸進（第 1 刀淡、收尾全開） */ gl.uniform1f(U2.wk, o.d.wp.wk);   /* 雷：刀光本體高頻明滅 */
+      const ik = hex3(EL[o.el].ink).map(v => v * 0.9); gl.uniform3f(U2.ink, ik[0], ik[1], ik[2]); const wg = o.d.wp.wgt, bf = bk ? (o.d.flat ? 1 : 0.5) : 1, fk = o.el === 'thunder' ? (Math.random() < 0.3 ? 0.4 : 1.15) : 1; const tk = V2() && !o.d.free ? [0.72, 0.88, 1, 1.12][o.tier || 0] : 1; const db = o.d.br || 1; gl.uniform3f(U2.wgt, wg[0] * (V2() && WSZ[o.wid] && WSZ[o.wid].ink || 1), wg[1] * bf * fk * tk * db, wg[2] * bf * fk * tk * db);   /* v2：連段漸進（第 1 刀淡、收尾全開） */ gl.uniform1f(U2.wk, o.d.wp.wk);   /* 雷：刀光本體高頻明滅 */
       gl.uniform1f(U2.elk, ELKN(o.el)); gl.uniform1f(U2.fr, FRGo(o)); gl.uniform1f(U2.hp, m.hp || 0); gl.uniform1f(U2.io, o.d.io || 0); gl.uniform1f(U2.iw, o.d.iw || 0.15); gl.uniform1f(U2.v2, V2() ? 1 : 0); gl.uniform1f(U2.thn, o.el === 'thunder' ? 1 : 0); gl.uniform1f(U2.tier, o.tier || 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf2); const lp = gl.getAttribLocation(P2, 'p'), lu = gl.getAttribLocation(P2, 'uv');
       for (const [md, cm, mm] of [[2, 'source-over', mi], [0, 'source-over', m], [1, 'lighter', m]]) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(U2.mode, md); md === 1 ? gl.blendFunc(gl.ONE, gl.ONE) : gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -904,11 +904,12 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); tSl[n] = t; return n; }
     for (const id in KTA) { const im = new Image(); im.onload = () => { IM['ktd_' + id] = im; }; im.src = 'a/p/sx_ktd_' + id + '.png'; }
     const KTK = {A01: 1.2, A02: 1.2, A03: 1.2, A04: 1.2, A05: 1.18, A06: 1.2, A07: 1.2, A08: 0.81, A09: 1.2, F07: 1.2, M01: 1.2, M02: 1.2, M03: 1.2, M04: 1.2, M05: 0.95, M06: 1.2, M07: 1.0, M08: 1.2, M09: 1.2, P01: 1.18, P02: 1.2, P03: 1.2, P04: 1.2, P05: 1.15, P06: 1.07, P07: 1.2, P08: 1.2, P09: 1.2, S01: 1.2, S02: 1.0, S03: 1.2, S07: 1.2, S08: 1.2, S09: 1.14, T01: 1.2, T02: 1.2};   /* r3.737.0：交接原尺寸 ×1.2，且不超過普攻最大刀光（寬 2.34H／高 1.52H） */
+    const KTBR = { M03: 0.45, T01: 0.6 };   /* r3.737.1：低探貼地斬風波（M03 大片實心）疊 T01 會過曝，壓亮度 */
     function ktArc(id, x, y, f, o) { const A = KTA[id]; if (!A || !ready()) return null; const tx = ktTexOf(id); if (!tx) return null; o = o || {};
       const k = KTK[id] || 1.2, U = uAt(y), heavy = /^(M07|S02|A09|P03|P05|P08|S08|M05|A08)$/.test(id) || o.heavy, ax = A[7], ay = A[8];
       const cx = (ax + (A[0] - ax) * k) * KU, cy = (ay + (A[1] - ay) * k) * KU, span = A[5] - A[4], dur = Math.max(3, Math.min(10, Math.abs(span) / 0.45 + (Math.abs(span) < 0.2 ? 3 : 0)));
       const d = { c: [cx, cy, A[2], 0, undefined, 0, 1, 1], a0: A[4], a1: A[5], R: A[3] * KU * k, sp: 0, bw: A[6] * KU * k, h0: 1, pk: 0.01, hq: 0.5, flat: 1,
-        tl: Math.abs(span), D: dur * MS, hold: heavy ? 150 : 110, tex: tx, fv: 0, heavy, hm: [], wp: WPN.katana, free: 1, io: 0, iw: 0.15 };
+        tl: Math.abs(span), D: dur * MS, hold: heavy ? 150 : 110, tex: tx, fv: 0, br: KTBR[id] || 1, heavy, hm: [], wp: WPN.katana, free: 1, io: 0, iw: 0.15 };
       if (Math.abs(span) > 5.5) { d.mai = 1; d.mai2 = 1; }
       d.life = d.D + d.hold + 260; const sl = { d, S: { x, y, f, u: U }, el: curEl(), t: 0, si: 0 }; sl.carry = EFX[sl.el] && EFX[sl.el].carry ? 6 : 0; sl.tier = heavy ? 1 : 0; sl.frR = 0.0001 + (G.KTFR === undefined ? 0 : G.KTFR) * (A[6] > 0.45 ? 0 : 1) * frRoll(sl.el) * Math.min(1, 0.13 * KU * k / Math.max(1, d.bw));   /* 屬性外圈寬度照筆畫粗細（不是整條貼圖帶寬） */ sl.wph = TU().rph ? rnd(0, 6.2832) : 0; SL.push(sl); sl.adj = sl.d; ensureDrv();
       if (o.mx) { const x0 = x, L = o.mx; G.KF.add(d.life / MS, 'o', (ctx, u) => { sl.S.x = x0 + L * eo3(Math.min(1, u / Math.max(1, (o.mxT || 14)))); }); }
