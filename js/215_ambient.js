@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * 版本    : r3.697.1  (2026-12-12)　開機時選單還沒建好會報錯（偶發）→ 先確認選單存在
+ * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.338.0  (2026-12-01)　逐張地圖環境設定：199 張各自粒子／霧帶／色調／光影／地面材質（217_mapfx）；新增花瓣粒子、強風、遠雷、腳步與打擊揚塵／水圈
@@ -155,5 +156,5 @@
   /* 掛點：世界畫完（SC.end 前），換成畫面座標來畫；每格更新掛在 UI.step */
   (function hk() { if (!SC.end || !G.UI || !G.UI.step) return setTimeout(hk, 60);
     const e0 = SC.end; SC.end = function () { if (AX.on && G.mode === 'play' && SC.id) { const ctx = G.ctx; ctx.save(); ctx.setTransform(G.cv.width / G.LW, 0, 0, G.cv.height / G.LH, 0, 0); try { draw(); } catch (x) { if (!AX.err) { AX.err = 1; console.warn('ambient', x); } } ctx.restore(); } return e0.apply(this, arguments); };
-    const s0 = G.UI.step; G.UI.step = function () { const r = s0.apply(this, arguments); if (AX.on && G.mode === 'play' && SC.id && !G.MENU.open) try { step(); } catch (x) { if (!AX.err2) { AX.err2 = 1; console.warn('ambient step', x); } } return r; }; })();
+    const s0 = G.UI.step; G.UI.step = function () { const r = s0.apply(this, arguments); if (AX.on && G.mode === 'play' && SC.id && !(G.MENU && G.MENU.open)) try { step(); } catch (x) { if (!AX.err2) { AX.err2 = 1; console.warn('ambient step', x); } } return r; }; })();
 })();
