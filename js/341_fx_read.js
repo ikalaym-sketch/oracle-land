@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/341_fx_read.js
- * 版本    : r3.716.0  (2026-12-13)　新增：戰鬥可讀性特效（依《六武器實戰評測》第一批美術細節）
+ * 版本    : r3.717.0  (2026-12-13)　架勢可讀性：架著＝刃上游光＋身前一彎淡光（鐵砲加淡準線），鬆開即消失；接住＝接觸點八道火花＋白芯，6 格後第二道亮線
+ * 舊版    : r3.716.0  (2026-12-13)　新增：戰鬥可讀性特效（依《六武器實戰評測》第一批美術細節）
  * 說明    : 不畫線框、不畫圓圈；一律用光點、塵、火星這類跟著動作走的短暫效果。
  *           1. 傷害數字：技能／奧義第 3 下起，一般小傷害不再個別跳字（合計與最後一擊照舊）；數字往敵人外側飄，碰到按鍵範圍自動讓開。
  *           2. 預示：天弓＝天上先落一道引導光到中心，邊緣零星落下光點；焙烙火矢＝落點先迸火星。（落脊的落點裂紋在 306）
@@ -90,5 +91,30 @@
         const m = a && a.mvx; if (m && m.mode === 'ch' && (a.name === 'full_aim' || a.name === 'steady_rifle')) { const q = Math.min(1, (m.ch || 0) / 180), L = 1.2 * k, gap = (1 - q) * 0.35 * k, ex = x + f * L, col = w === 'yumi' ? '255,236,190' : '255,200,120';
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = k * 0.028; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(' + col + ',.9)'; ctx.shadowBlur = k * 0.12; for (const sg of [-1, 1]) { const g = ctx.createLinearGradient(x, y, ex, y); g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + (0.55 + 0.45 * q) + ')'); ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(x + f * 0.1 * k, y + sg * gap * 0.6); ctx.lineTo(ex, y + sg * gap); ctx.stroke(); }
           if (q >= 1) softDot(ctx, ex, y, k * 0.09, 0.8 + 0.2 * Math.sin(G.t * 0.4), col); ctx.restore(); } } catch (x) {}
+      return r; }; })();
+  /* ---------- 5. 架勢（r3.717.0）：空架只留淡淡的「有效」光，真的接住才炸開；鬆開架勢立即消失 ---------- */
+  const isGuard = a => !!(a && (a.kind === 'guard' || (a.mvx && a.mvx.def && a.mvx.def.cat === '架')));
+  const GTIP = { katana: [0.55, 0.5], nodachi: [0.7, 0.55], naginata: [0.8, 0.6], yari: [0.95, 0.55], yumi: [0.45, 0.6], teppo: [0.7, 0.55] };
+  /* 接住：接觸點火花（八道短光）＋白芯一閃；6 格後沿出手方向再一道亮線（「第二道光」） */
+  function guardHit(e) { const k = HH() * S(H.y), f = H.face || 1, cx = e ? (H.x + e.x) / 2 : H.x + f * 0.5 * k, cy = (e ? Math.min(H.y, e.y) : H.y) - 0.55 * k;
+    add(16, (ctx, u) => { const q = u / 16; ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + 0.2, L0 = (0.08 + 0.5 * q) * k, L1 = L0 + (0.18 * (1 - q)) * k; ctx.strokeStyle = 'rgba(255,' + (220 + (i % 2) * 30) + ',170,' + (1 - q) + ')'; ctx.lineWidth = k * 0.022 * (1 - q * 0.6); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * L0, cy + Math.sin(an) * L0 * 0.8); ctx.lineTo(cx + Math.cos(an) * L1, cy + Math.sin(an) * L1 * 0.8); ctx.stroke(); }
+      softDot(ctx, cx, cy, k * (0.25 - 0.1 * q), 1 - q, '255,235,190'); });
+    add(22, (ctx, u) => { const t = u - 6; if (t < 0) return; const q = t / 16; if (q > 1) return; ctx.globalCompositeOperation = 'lighter'; const y = H.y - 0.55 * k, x0 = H.x - f * 0.2 * k, x1 = H.x + f * (0.3 + 1.6 * Math.min(1, q * 2)) * k;
+      const g = ctx.createLinearGradient(x0, y, x1, y); g.addColorStop(0, 'rgba(255,240,200,0)'); g.addColorStop(1, 'rgba(255,250,230,' + (1 - q) + ')'); ctx.strokeStyle = g; ctx.lineWidth = k * 0.04 * (1 - q * 0.5); ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(255,220,150,.9)'; ctx.shadowBlur = k * 0.2; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }); }
+  FX.guardHit = guardHit;
+  (function hkC() { const SK = G.SKB; if (!SK || !SK.counter || SK.counter._fx) return setTimeout(hkC, 120); const c0 = SK.counter; SK.counter = function (e) { const a = H.act, r = c0.apply(this, arguments); try { if (FX.on && r && isGuard(a) && !(a._fxG)) { a._fxG = 1; guardHit(e); } } catch (x) {} return r; }; SK.counter._fx = 1; })();
+  (function hkG() { if (!G.drawHero) return setTimeout(hkG, 80); const dh0 = G.drawHero; G.drawHero = function () { const r = dh0.apply(this, arguments);
+      try { const a = H.act; if (!FX.on || G.mode !== 'play' || !isGuard(a) || a._fxG) return r; const m = a.mvx || {}; if (m.mode === 'ctr' || m.ctr) return r;
+        const w = wid(), tp = GTIP[w] || GTIP.katana, ctx = G.ctx, k = HH() * S(H.y), f = H.face || 1, y0 = H.y - (H.hop || 0), t = H.t, inA = Math.min(1, t / 6), hx = H.x + f * 0.12 * k, hy = y0 - 0.5 * k, tx = H.x + f * tp[0] * k, ty = y0 - tp[1] * k;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        /* 武器沿刃一道慢慢游走的光（架著＝有效） */
+        const ph = (t % 48) / 48, px = hx + (tx - hx) * ph, py = hy + (ty - hy) * ph; softDot(ctx, px, py, k * 0.06, 0.55 * inA * Math.sin(ph * PI), '255,226,160');
+        /* 身前一彎很淡的光（正面才擋得住）：只在架勢成立時出現 */
+        const bx = H.x + f * 0.42 * k, by = y0 - 0.55 * k, g = ctx.createLinearGradient(bx, by - 0.5 * k, bx, by + 0.45 * k); g.addColorStop(0, 'rgba(255,230,170,0)'); g.addColorStop(0.5, 'rgba(255,236,190,' + (0.32 * inA * (0.85 + 0.15 * Math.sin(t * 0.15))) + ')'); g.addColorStop(1, 'rgba(255,230,170,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = k * 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(bx - f * 0.18 * k, by, 0.22 * k, 0.5 * k, 0, f > 0 ? -0.9 : PI - 0.9 + 0, f > 0 ? 0.9 : PI + 0.9); ctx.stroke();
+        /* 鐵砲肩架：一條淡準線 */
+        if (w === 'teppo') { const L = 1.4 * k, gg = ctx.createLinearGradient(tx, ty, tx + f * L, ty); gg.addColorStop(0, 'rgba(255,200,120,.35)'); gg.addColorStop(1, 'rgba(255,200,120,0)'); ctx.strokeStyle = gg; ctx.lineWidth = k * 0.012; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + f * L, ty); ctx.stroke(); }
+        ctx.restore(); } catch (x) {}
       return r; }; })();
 })();
