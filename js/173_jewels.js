@@ -1,17 +1,11 @@
 /* ============================================================
  * 檔名    : 173_jewels.js
- * Version : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
+ * Version : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
+ * 舊版    : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
  * 舊版    : r3.508.0  (2026-12-06)　搶玉統一：一章一個家臣一種偷法；拿掉黑紙鶴；第一章風玉開場前就被偷；狀態一句講完
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　祭壇第 12 格改成命玉（道摩交出才亮）
  * 舊版    : r3.279.0  (2026-12-01)　九尾被奪台詞同步
- * 舊版    : r3.265.0  (2026-11-30)　祭壇調查：白丸不再提早說出中間那格是小雪，只描述外觀
- * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：寶珠祭壇換新圖（11 個玉槽＋小雪鈴槽），玉放進槽裡
- * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：被奪改由封務眾搶玉（177）；道摩軍追回時家臣丟下玉；記下玉在誰手上
- * 舊版    : r3.241.0  (2026-11-28)　r3.241.0：結局收尾改由 175 逐顆玉說；文也那句只在真結局出現
- * 舊版    : r3.240.0  (2026-11-28)　r3.240.0：章末封印檢查插入玉的台詞（依旗標）
- * 舊版    : r3.239.0  (2026-11-29)　r3.239.0：守住／被奪／追回改用 174 的完整對話（含夥伴插話）；追回後要把玉交還給看守者（妖怪村）或小雪（神社）
- * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：新增。寶珠之玉（取代原本只有一行橫幅的寶珠碎片）
  * 內容    : ・11 顆玉（風、水、狐火、雷、火、約、言、鬼、絲、潮、魂）＋第 12 格＝小雪。每章頭目倒下時結算一次並記下（之後不再變）：
  *             第 1 章固定被奪；第 2～8 章看抉擇；第 9 章看谷底多快救回小雪；第 10 章獻給海神＝獻、拒絕＝守住；第 11 章看有沒有找到上一代巫女的遺物。
  *           ・被奪的玉可追回（全遊戲最多 3 顆，從最早被奪的開始）：道摩軍世界事件打完（每章 1 次）、晴明線放走式神、第 9 章 150 秒內救回小雪。
@@ -102,8 +96,10 @@
   /* ---------- 第 9 章：谷底多快救回小雪 ---------- */
   let t9 = null;
   (function hook9() { const q = Q.by && Q.by.c9_m3; if (!q || !G.STORY || !G.STORY.onEnter) return setTimeout(hook9, 120); if (q._jw) return; q._jw = 1;
-    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); if (id === 'Q_mountain_valley' && !Q.isDone('c9_m3') && t9 == null) t9 = G.t; return r; };
-    const d0 = q.done; q.done = function () { const r = d0 && d0.apply(this, arguments); if (t9 != null && F().jw9t == null) { F().jw9t = G.t - t9; mark(); if (F().jw9t <= 150 * 60) recover('ch9'); } t9 = null; return r; }; })();
+    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); if (id === 'Q_mountain_valley' && !Q.isDone('c9_m3') && t9 == null) t9 = 0; return r; };
+    /* r3.709.0：只算能操作的時間（STORY.step 在對話、選單、過場、停格時都不會跑）——讀對話慢不會被算成救得慢 */
+    const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); if (t9 != null && SC.id === 'Q_mountain_valley') t9++; };
+    const d0 = q.done; q.done = function () { const r = d0 && d0.apply(this, arguments); if (t9 != null && F().jw9t == null) { F().jw9t = t9; mark(); if (F().jw9t <= 150 * 60) recover('ch9'); } t9 = null; return r; }; })();
   /* ---------- 舊存檔補算 ---------- */
   function migrate() { const f = F(); if (f.jwMig) return; f.jwMig = 1; let oldStolen = 0;
     const OLD = { 2: 'c2_stone|east', 3: 'c3_bride|follow', 4: 'c4_well|divert', 5: 'c5_truth|silence', 6: 'c6_confess|deny', 8: 'c8_feast|raid', 10: 'c10_tide|refuse' };
