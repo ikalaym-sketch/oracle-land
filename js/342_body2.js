@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/342_body2.js
- * 版本    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
+ * 版本    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
+ * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
  * 舊版    : r3.719.0  (2026-12-13)　新增：三種身法（縮地、疾駆、霧隱）＋閃身／後跳／分身距離 ×1.35
  * 說明    : 身法仍是兩顆鍵，從清單裡選兩種。
@@ -65,6 +66,7 @@
   const CTR = { until: 0, armed: null };
   (function hkPf() { const B = G.BODY; if (!B || !B.perfect) return setTimeout(hkPf, 120); let pf0 = B.pf;
     setInterval(() => { if (B.pf !== pf0) { pf0 = B.pf; CTR.until = G.t + 36 + 2 * Math.min(TL('dodge'), 4); if (G.VX && G.VX.ghost) G.VX.ghost(16); flash(); if (G.CMB2 && G.CMB2.cue) G.CMB2.cue('kin'); } }, 16); })();
+  function thinLine() { const k = K(H.y), f = H.face || 1, y = H.y - 0.55 * k, x0 = H.x - f * 0.3 * k; if (G.VX && G.VX.custom) G.VX.custom((o, ctx) => { const q = o.t / 10; if (q > 1) return; const x1 = H.x + f * (0.4 + 1.6 * Math.min(1, q * 2.5)) * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(x0, y, x1, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,' + (1 - q) + ')'); ctx.strokeStyle = g; ctx.lineWidth = k * 0.02; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore(); }, 11, 'o'); }
   function flash() { const k = K(H.y), x = H.x, y = H.y - 0.62 * k; if (G.VX && G.VX.custom) G.VX.custom((o, ctx) => { const q = o.t / 10; if (q > 1) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.6); g.addColorStop(0, 'rgba(255,255,255,' + (0.85 * (1 - q)) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.6, 0, 6.283); ctx.fill(); ctx.restore(); }, 11, 'o'); }
   (function hkDm(n) { n = n || 0; if (!G.damageOni) { if (n < 300) setTimeout(() => hkDm(n + 1), 60); return; } const d0 = G.damageOni; G.damageOni = function (e, m) { const a = H.act; if (a && (a._ctr || a._chase) && typeof m === 'number') { const L = Array.from(arguments); L[1] = m * (a._ctr ? 1.8 : 1.2); return d0.apply(this, L); } return d0.apply(this, arguments); }; })(0);
   /* 瞬步：點按＝停在第一個敵人背後約半身並回望；按住＝全距離 */
@@ -75,24 +77,28 @@
     if (!P.turned && P.e && alive(P.e) && (H.x - P.e.x) * P.f > 0 && (P.lock || H.t >= a.T - 2)) { P.turned = 1; H.face = Math.sign(P.e.x - H.x) || H.face; CTR.chase = G.t + 24 + 3 * Math.max(0, Math.min(TL('dash'), 9) - 5); } }
   /* 後跳：往後推＝長跳（×1.4）；落地前 6 格內按普攻＝落地立刻出手（近戰補半步） */
   function backStart(a) { const IN = G.IN, k = K(H.y); let e = null, bd = 3 * k; for (const q of G.E) { if (!alive(q)) continue; const d = Math.hypot(q.x - H.x, (q.y - H.y) * 1.5); if (d < bd) { bd = d; e = q; } }   /* 後跳：背對最近的敵人跳開 */
-    if (e) { H.face = Math.sign(e.x - H.x) || H.face; a.face0 = H.face; } const f = H.face || 1; if (IN && (IN.mx || 0) * f < -0.3) a.dm = (a.dm != null ? a.dm : 1) * 1.4 * (1 + (((GR.A || {}).backDist) || 0) / 100); a._bk = 1; }
+    if (e) { H.face = Math.sign(e.x - H.x) || H.face; a.face0 = H.face; a._tg = e; } const f = H.face || 1; if (IN && (IN.mx || 0) * f < -0.3) a.dm = (a.dm != null ? a.dm : 1) * 1.4 * (1 + (((GR.A || {}).backDist) || 0) / 100); a._bk = 1; }
   let pendAtk = null;
 
   /* ---------- 每格：偵測身法開始 ---------- */
   let last = null;
   let spAct = null;
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 50); const s0 = G.heroStep; G.heroStep = function () { const atk0 = !!(G.IN && G.IN.atk), aPrev = H.act; const r = s0.apply(this, arguments);
-      try { const a = H.act; if (pendAtk && pendAtk !== a && !(a && a.kind === 'hurt')) { const pa = pendAtk; pendAtk = null; if (!a || a.kind !== 'dodge') { if (isMelee()) { const k = K(H.y); if (G.tryMove) G.tryMove(H, H.face * 0.3 * k, 0); } G.IN.atk = true; } }
+      try { const a = H.act; if (pendAtk && pendAtk !== a && !(a && a.kind === 'hurt')) { const pa = pendAtk; pendAtk = null; if (!a || a.kind !== 'dodge') { const w = W.curId ? W.curId() : '', tg = pa._tg; if (tg && alive(tg)) H.face = Math.sign(tg.x - H.x) || H.face;   /* r3.723.0：落地面向原目標（目標已死就維持面向） */
+          if (isMelee() && w !== 'yari') { const k = K(H.y); if (G.tryMove) G.tryMove(H, H.face * 0.3 * k, 0); } G.IN.atk = true; } }
         if (a && a !== last && (a.kind === 'dodge' || a.kind === 'dash')) { last = a; const id = H.lastBody; a._b2 = id;
           if (id === 'shukuchi') shukuchi(a); else if (id === 'kiri') kiri(a); else if (id === 'shunpo') shunpoStart(a); else if (id === 'backstep') backStart(a); }
         if (a && a._b2 === 'shunpo') { shunpoStep(a); spAct = a; }
         if (spAct && a !== spAct) { const P = spAct._sp; spAct = null; if (P && P.e && alive(P.e) && !P.turned && (H.x - P.e.x) * P.f > 0) { P.turned = 1; H.face = Math.sign(P.e.x - H.x) || H.face; CTR.chase = G.t + 24 + 3 * Math.max(0, Math.min(TL('dash'), 9) - 5); } }
         if (a && a._b2 === 'backstep' && aPrev === a) { if (atk0 && H.t >= a.T - 6) { a._bkAtk = 1; } if (a._bkAtk) pendAtk = a; }
         /* 閃身反擊：完美後窗口內按普攻 */
-        if (G.t < CTR.until && atk0 && a && a.kind === 'atk' && a !== aPrev && !a._ctr) { CTR.until = 0; const e = nearIn(H.face || 1, 2.5, 1.4) || nearIn(-(H.face || 1), 2.5, 1.4); if (e) { const k = K(e.y), dir = Math.sign(H.x - e.x) || -1, tx = e.x + dir * (0.6 * k + (G.bodyX ? G.bodyX(e) : 0)); const q = SC.walkable(tx, e.y) ? [tx, e.y] : ((SC.snap && SC.snap(tx, e.y, 'walk', 60)) || null); if (q) { H.x = q[0]; H.y = q[1]; } H.face = -dir; a.face0 = H.face; } a._ctr = 1; flash(); }
+        if (G.t < CTR.until && atk0 && a && a.kind === 'atk' && a !== aPrev && !a._ctr) { CTR.until = 0; const e = nearIn(H.face || 1, 2.5, 1.4) || nearIn(-(H.face || 1), 2.5, 1.4); if (e) { const k = K(e.y), dir = Math.sign(H.x - e.x) || -1, tx = e.x + dir * (0.6 * k + (G.bodyX ? G.bodyX(e) : 0)); const q = SC.walkable(tx, e.y) ? [tx, e.y] : ((SC.snap && SC.snap(tx, e.y, 'walk', 60)) || null); if (q) { H.x = q[0]; H.y = q[1]; } H.face = -dir; a.face0 = H.face; } a._ctr = 1; flash();
+          if ((W.curId ? W.curId() : '') === 'katana' && G.heroStartAct && G.heroStartAct('iai_basic', 'skill', { mult: 1 })) { H.act._ctr = 1; thinLine(); } }   /* r3.723.0：打刀的閃身反擊＝短居合（一條薄線） */
         if (G.t < CTR.until && atk0 && a && a.kind === 'dodge') pendAtk = a;
         if (CTR.chase && G.t < CTR.chase && a && a.kind === 'atk' && a !== aPrev) { a._chase = 1; CTR.chase = 0; }   /* 瞬步穿越後的追擊：下一刀 ×1.2 */   /* 閃避中按普攻：落地就出反擊 */
         if (a && a._b2 === 'shikku') shikkuStep(a);
+        /* r3.723.0：身法中保留連段——招式鍵接續與秘傳配方時間暫停（每次身法最多 24 格） */
+        if (a && (a.kind === 'dodge' || a.kind === 'dash')) { a._cp = (a._cp || 0) + 1; if (a._cp <= 24) { if (H.chainSt && H.chainSt.win > 0) H.chainSt.win++; const MV = G.MV2, hl = MV && MV.hist && MV.hist[MV.hist.length - 1]; if (hl && hl.tEnd) hl.tEnd++; if (H.hidenRdy && H.hidenRdy.end) H.hidenRdy.end++; } }
         if (a && a._lock) { H.x = a._lock[0]; H.y = a._lock[1]; }
         if (!a) last = null; } catch (x) { console.warn('body2', x); }
       return r; }; })();
