@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 180_train10.js
- * Version : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
+ * Version : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
+ * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：拿掉「閃」鍵上方次數顯示；輔助類加 Lv10 極
  * 舊版    : r3.260.0  (2026-11-29)　新增。修練 Lv10「極」：基礎／進階／身法各一個特殊被動（原本只有效果翻倍）
@@ -54,6 +55,14 @@
   const on = k => !!(GR.F && GR.F[k]);
   function use(id) { const c = chOf(id); if (c.n <= 0) return false; c.n--; return true; }
   const IKT = () => 300 - 15 * Math.max(0, Math.min(((rd().train || {}).sprint || 0), 9) - 5);   /* r3.722.0：疾走 Lv6～9 勢蓄滿每級 −0.25 秒（滿級 4 秒） */
+  /* r3.724.0：補上沒有實裝的 Lv5 效果
+     護體 Lv5：異常狀態時間 −50%（暈眩 _stn 多扣一格；其他異常的計時減半）
+     連段延伸 Lv5：普攻連段多 1 段（在收招前多插一次第二段動作） */
+  (function wardCombo() { if (!G.heroStep || !G.HDEB || !G.WPN) return setTimeout(wardCombo, 120); const lvOf = id => (((rd() && rd().train) || {})[id] || 0);
+    const hs0 = G.heroStep; G.heroStep = function () { if (lvOf('ward') >= 5 && H._stn > 0) H._stn = Math.max(0, H._stn - 1);
+      try { const w = G.WPN.cur(); if (w && w.combo) { if (!w._combo0) w._combo0 = w.combo.slice(); const want = lvOf('combo') >= 5 && w._combo0.length >= 3 ? w._combo0.slice(0, -1).concat([w._combo0[1], w._combo0[w._combo0.length - 1]]) : w._combo0; if (w.combo.length !== want.length && !(H.act && H.act.kind === 'atk')) w.combo = want.slice(); } } catch (x) {}
+      return hs0.apply(this, arguments); };
+    const st0 = G.HDEB.set; G.HDEB.set = function (k, f) { return st0.call(this, k, lvOf('ward') >= 5 ? Math.ceil(f / 2) : f); }; })();
   G.TRAIN10 = { mikiri: () => on('x_mikiri') && use('dodge') };
   const ST = { mv: 0, last: null, pf: 0, zan: 0, kin: 0, ren: 0, yoin: 0, ins: null, insN: 0, ton: 0, kongo: 0, cdFix: [] };
   function lane(f, len, w, mult, col) { const k = HH(), x0 = H.x, y0 = H.y; let n = 0; for (const e of G.E) { if (e.st === 'dead' || e.ally) continue; const dx = (e.x - x0) * f; if (dx < -k * 0.2 || dx > k * len || Math.abs(e.y - y0) > k * w) continue; G.damageOni(e, mult, true); n++; }
