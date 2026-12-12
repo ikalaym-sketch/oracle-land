@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 55_wpn_v2.js
- * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * Version : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.342.0  (2026-12-01)　蒼真六武器新圖（各動作同比例、臉服裝統一；圖頁縮 0.75 存成 refH 180 控制記憶體）；薙刀／長槍／和弓加普攻第 3 段、火繩槍加第 2・3 段（連段＝普攻 1～3＋收招）；新圖不再套舊的每招尺寸校正，刃線／槍口錨點用舊 refH 換算
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：四把近戰普攻判定距離對齊新軌跡
- * 舊版    : r3.19.5  （r3.19.5：走／跑恢復逐動作校正，跑步不再變大；整體仍 ×0.9）
  * 變更    : r3.12.0 新增。主角武器重做（依「武器招式重設計規格」，一次一種武器；本版：打刀）。
  *           ・身法全武器共用 3 種：閃身／瞬步／後跳（滑行、空蟬移除；舊存檔自動替換）。
  *           ・打刀招式 12→4：踏步引刃（突進）、回身分月（環身清場）、挑刃散勢（控制）、交鋒返脈（防守反擊）；舊存檔的招式鍵依類型換成新招。
@@ -65,6 +65,15 @@
   const BLADE_FX = /^(fx_tier_katana_|hero_katana_iai_fx_)/;
   const sp0 = G.spawnFx;
   G.spawnFx = function (name, tier, x, y, face, s) {
+    /* r3.738.0：打刀交接元件（櫻色）：千本櫻每圈 S04、最後一圈 S05；櫻花亂舞每刀 U02／U03 交錯、換位殘尾 U04、中段 U05、倒數第二刀 U09、末斬 U06＋U08＋落櫻 U07；命中碎光 F02（技能、秘傳＝屬性色，櫻＝櫻色） */
+    const KO = G.KT && G.KT.on && G.KT.on(), A = H.act, skid = A && A.sk && A.sk.id;
+    if (KO && name === 'weapon_cut_a' && A && (A._kt || skid === 'sakura' || skid === 'sakuramai')) { G.KT.kts('F02', 0, 0, face || H.face || 1, { at: [x, y], pink: skid === 'sakura' || skid === 'sakuramai' ? 1 : 0 }); return null; }
+    if (KO && A && name === 'hero_katana_sakura_fx_a') { A._kt = 1; A._kn = (A._kn || 0) + 1; G.KT.kts(A._kn >= ((W.lv('sakura') || 1) >= 10 ? 5 : 4) ? 'S05' : 'S04', H.x, H.y, H.face || 1, { pink: 1 }); }
+    if (KO && A && name === 'hero_katana_sakura_fx_b') { A._kt = 1; const n = (W.lv('sakuramai') || 1) >= 10 ? 12 : (W.lv('sakuramai') || 1) >= 3 ? 11 : 8, f = H.face || 1, i = A._kn = (A._kn || 0) + 1;
+      if (i === 1) G.KT.kts('U01', H.x, H.y, f, { pink: 1 }); if (A._kp) G.KT.kts('U04', A._kp[0], A._kp[1], A._kp[2], { pink: 1 }); A._kp = [H.x, H.y, f];
+      if (i >= n) { G.KT.kts('U06', 0, 0, f, { at: [x, y], pink: 1 }); G.KT.kts('U08', 0, 0, f, { at: [x, y], pink: 1 }); G.KT.kts('U07', H.x, H.y, f, { pink: 1 }); }
+      else if (i === n - 1) G.KT.kts('U09', H.x, H.y, f, { pink: 1 }); else if (i === Math.round(n / 2)) G.KT.kts('U05', H.x, H.y, f, { pink: 1 }); else G.KT.kts(i % 2 ? 'U02' : 'U03', H.x, H.y, f, { pink: 1 });
+      return VF('petalburst', { x, y, r: HH() * 0.6 * s0(), life: 18 }) && null; }
     if (name === 'hero_katana_sakura_fx_a') return VF('petalburst', { x, y, r: HH() * 1.2 * s0(), life: 22 }) && null;   // 千本櫻／櫻花亂舞：改用程式繪製的櫻花特效
     if (name === 'hero_katana_sakura_fx_b') { VF('slashline', { x0: x - HH() * 0.5 * s0(), y0: y - HH() * 0.3 * s0(), x1: x + HH() * 0.5 * s0(), y1: y + HH() * 0.3 * s0(), w: 4, life: 12, col: '255,190,215' }); VF('slashline', { x0: x - HH() * 0.5 * s0(), y0: y + HH() * 0.25 * s0(), x1: x + HH() * 0.5 * s0(), y1: y - HH() * 0.25 * s0(), w: 3, life: 12, col: '255,235,245' }); return VF('petalburst', { x, y, r: HH() * 0.6 * s0(), life: 18 }) && null; }
     if (name === 'hero_katana_sakura_fall') return VF('petalfall', { x, y: y + HH() * 0.6 * s0(), r: HH() * 1.2 * s0(), life: 60 }) && null;

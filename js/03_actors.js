@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.730.0  (2026-12-13)　打刀分支不放動作圖附帶的白色斬擊圖；命中特效可外部接管
+ * Version : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
- * 舊版    : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -177,7 +176,7 @@ G.ONI_RATIO = 1.38;
     const big = a.kind === 'atk' ? H.combo === wp.combo.length - 1 : last, area = md.area || 1;
     const bp = G.WPN.bladePt(), fxS = s * (a.kind === 'atk' ? 1.6 : 1.9) * Math.sqrt(area), fx0 = bp ? bp[0] : H.x + H.face * G.HERO_H * 0.45 * s, fy0 = bp ? bp[1] : H.y - G.HERO_H * 0.52 * s;
     if (G.WPN.onFire) G.WPN.onFire(ev, a, bp);
-    if (!(a._pf && a._pf.has(ev)) && !(a._slx && G.KTSLASH !== false && G.WPN.curId() === 'katana')) { const sf = spawnFx(a.efx || ev.effect, a.efx ? 0 : a.tier, fx0, fy0, H.face, fxS); if (bp && sf) { sf.act = a; sf.fol = 1; } }   /* r3.316.0：207 已提早放出刀光就不重放 */
+    if (!(a._pf && a._pf.has(ev)) && !(G.KTOWN && G.KTOWN(a))) { const sf = spawnFx(a.efx || ev.effect, a.efx ? 0 : a.tier, fx0, fy0, H.face, fxS); if (bp && sf) { sf.act = a; sf.fol = 1; } }   /* r3.316.0：207 已提早放出刀光就不重放 */
     if (G.HIMP) G.HIMP.onFire(ev, a);   // 刀光：刃線錨點，跟著刀身逐格移動（無資料才放胸前）
     if (a.elem && (last || a.ei === 1)) { const rr = (ev.reach || 50) * K * s * area; spawnFx(a.elem, 0, ev.shape === 'circle' || ev.shape === 'field' ? H.x : H.x + H.face * rr * 0.6, H.y - G.HERO_H * 0.45 * s, H.face, s * 1.6 * Math.sqrt(area)); }
     if (md.heal && last) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.08);
@@ -210,7 +209,7 @@ G.ONI_RATIO = 1.38;
     for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || H.hits.includes(e)) continue;
       if (Math.abs(e.x - H.x) < 34 && Math.abs(e.y - H.y) < 30) { H.hits.push(e); G.damageOni(e, 1.4, true); hitFx(e, wp); G.hitstop = 4; SC.shake = 5;
         if (G.GROW && G.GROW.F && G.GROW.F.dashHit) e.stun = Math.max(e.stun || 0, e.boss || e.bb ? 12 : 30); } } }   // r3.148.0：修練「衝刺」Lv5：穿過的敵人停頓（頭目 0.2 秒）
-  function hitFx(e, wp) { if (G.HITFX_HOOK) try { if (G.HITFX_HOOK(e, wp)) return; } catch (x) {} const s = SC.depth(e.y);   /* r3.730.0：可由外部接管（打刀分支命中改屬性色碎光） */ spawnFx(HITFX[wp.hitfx], 0, e.x - H.face * 6, e.y - G.HERO_H * 0.5 * e.ratio * s, H.face, s * 1.4);
+  function hitFx(e, wp) { if (G.KTOWN && G.KTOWN(H.act) && G.SLASHFX && G.SLASHFX.genHit) { G.SLASHFX.genHit(e, 'mid'); return; }   /* r3.738.0：打刀交接元件接管的動作，命中用普攻同款屬性命中 */ const s = SC.depth(e.y); spawnFx(HITFX[wp.hitfx], 0, e.x - H.face * 6, e.y - G.HERO_H * 0.5 * e.ratio * s, H.face, s * 1.4);
     for (let i = 0; i < 4; i++) G.FX.push({ k: 'spark', x: e.x - H.face * 8, y: e.y - 50 * s, vx: H.face * (1 + Math.random() * 3), vy: -1 - Math.random() * 2.5, t: 0, life: 18 }); }
   /* 圖集特效：先找武器包，再找共用包；技能等級 3／5 換 evolved／master 版。特效格的錨點＝圖片中心 → 中心放在 (x,y) */
   function spawnFx(name, tier, x, y, face, s) {
@@ -539,11 +538,11 @@ G.ONI_RATIO = 1.38;
   G.drawWorld = function () {
     const Z = SC.begin();
     SC.drawExits(); G.STORY.drawMarks(); G.drawLoot(Z); if (G.PEV) G.PEV.drawZones();
-    L.length = 0; L.push({ y: H.y, h: 1 });
+    L.length = 0; L.push({ y: H.y, h: 1 }); if (G.SLASHFX && G.SLASHFX.back) L.push({ y: H.y - 0.5, sfb: 1 });   /* r3.738.0：刀光身後層（圓環後半圈、分層元件後片）排在主角前一層 */
     for (const e of G.E) if (e.delay <= 0) L.push({ y: e.y, e });
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
-    L.sort((a, b) => a.y - b.y); for (const o of L) { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else G.drawHero(); }
+    L.sort((a, b) => a.y - b.y); for (const o of L) { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else G.drawHero(); }
     if (G.PEV) G.PEV.drawProj();
     G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }

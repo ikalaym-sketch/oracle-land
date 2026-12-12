@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.736.0  (2026-12-13)　打刀設計刀光：交接原圖攤平貼回原弧（形狀一致只放大），屬性色＋貼形光暈＋粒子；修正火屬性方塊、圓環後半圈（改深度排序）
- * 舊版    : r3.733.0  (2026-12-13)　打刀分支改回網格刀光（屬性跟普攻一樣）、命中改普攻同款屬性命中
- * 舊版    : r3.731.0  (2026-12-13)　打刀技能／奧義命中改屬性（櫻）色碎光
- * 舊版    : r3.730.0  (2026-12-13)　打刀分支命中改屬性色碎光
- * 舊版    : r3.727.0  (2026-12-13)　打刀分支換新元件（居合・瞬 S01＋T02、踏込 A06）、自動納刀鞘口 F01＋補擊碎光 F02、第 1 段命中碎光 F02
+ * 版本    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
+ * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
+ * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
+ * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
+ * 舊版    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -76,13 +76,9 @@
   const PAUSE = 22; const BR = { until: -1, from: -1, loops: 0, def: null }; let prevA = null, prevIdx = -1;
   /* r3.690.0 分支刀光：交給 304 的新刀光（屬性顏色照普攻規則），只用現有軌跡；出刀對齊這招第一下打中的時間 */
   const BSL = { katana: [['yoko', 1]], nodachi: [['ndyoko', 0], ['ndgyaku', 0]], naginata: [['ngmai', 0]], yari: [['ngyoko', 0]] };
-  /* r3.727.0：打刀分支改用新元件——居合・瞬＝拔刀短閃 S01＋殘線 T02；踏込＝停頓分支斬 A06（屬性上色由 304 ktSpr 處理） */
-  function ktBranch(a) { const S = G.SLASHFX; if (!S || !S.ktSpr || wid() !== 'katana' || G.KTSLASH === false || !S.hasIm('ktd_S01')) return false; a._slx = 1;
-    const ev = a.ev && a.ev[0], at = ev ? ev.at : 8, go = () => { if (H.act !== a) return; const f = H.face || 1;
-      if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, f, {}); S.ktSpr('T02', H.x, H.y, f, {}); } else S.ktSpr('A06', H.x, H.y, f, {}); };
-    if (at <= 2) go(); else G.STORY.later(at - 2, go); return true; }
-  G.HITFX_HOOK = (e, wp) => { const a = H.act, S = G.SLASHFX, sk = a && a.sk && a.sk.id; if (!a || !(a._slx || /^(iai|issen|tsubame|sakura|sakuramai)$/.test(sk || '')) || wid() !== 'katana' || G.KTSLASH === false || !S || !S.ktSpr) return false; if (sk === 'sakura' || sk === 'sakuramai') S.ktSpr('F02', 0, 0, H.face || 1, { k: 1.8, pink: 1, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); else if (S.genHit) S.genHit(e, a._slx ? 'heavy' : 'mid'); return true; };   /* r3.733.0：其他＝普攻同款屬性命中 */   /* r3.730.0：打刀分支命中＝屬性色碎光（原本白色通用斬擊圖） */
-  function branchSlash(a) { if (ktBranch(a)) return; const S = G.SLASHFX, L = BSL[wid()];   /* r3.736.0：打刀分支照交接設計（居合・瞬 S01＋T02、踏込 A06），304 轉成屬性網格 */   /* r3.733.0：打刀分支改回網格刀光（屬性效果跟普攻一樣，304 換新遮罩）：居合・瞬＝大橫斬、踏込＝短弧斬 */ if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
+  /* r3.738.0：打刀分支照交接（p.1）：居合・瞬＝拔斬 S01＋殘線 T02（交接表 0.35 透明、6 格收光）；踏込＝A06。在這一下打中前 2 格出；動作圖附帶的白色斬擊圖不放（G.KTOWN） */
+  function branchSlash(a) { const S = G.SLASHFX, L = BSL[wid()]; if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
+    if (wid() === 'katana' && G.KTSLASH !== false && S.ktSpr && S.hasIm('kt_S01')) { a._kt = 1; const at = ev ? ev.at : 8, go = () => { if (H.act !== a) return; const g = H.face || 1; if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, g); S.ktSpr('T02', H.x, H.y, g); } else S.ktSpr('A06', H.x, H.y, g); }; if (at <= 2) go(); else G.STORY.later(at - 2, go); return; }
     L.forEach(([k, hv], i) => { const lead = S.lead(k, !!hv), go = () => { if (H.act !== a) return; const o = S.spawnAs(k, !!hv, H.x, H.y, (i % 2 ? -f : f), a.name); if (o) o.t = Math.max(0, lead - Math.max(0, hitMs - (i * 120))); };
       const wait = Math.max(0, hitMs + i * 120 - lead); if (wait < 17) go(); else G.STORY.later(Math.round(wait / 1000 * 60), go); }); }
   (function sm() { const W = G.WFX; if (!W || !W.smear || W.smear._cm2) return setTimeout(sm, 300); for (const nm of ['smear', 'swing', 'stab', 'spear']) { const f0 = W[nm]; if (!f0) continue; W[nm] = function () { const a = H.act; if (CM.on && a && a._slx) return {}; return f0.apply(this, arguments); }; W[nm]._cm2 = 1; } })();
@@ -93,7 +89,7 @@
       if (!def.loops) a.c = Object.assign({}, a.c, { cx: [cx[0], Math.min(cx[1] != null ? cx[1] : a.T * 0.6, at + 20)] });
       if (!def.quick && ARMOR[wid()] && G.BUFF && G.BUFF.add) G.BUFF.add('armor', 1, Math.min(a.T, at + 6));
       if (!again) { CM.lastPath = def.quick ? 'pause' : 'hold'; if (CM.onPath) try { CM.onPath(CM.lastPath); } catch (x) {} } } try { branchSlash(a); } catch (x) {} if (!again) { BR.loops = (def.loops || 1) - 1; BR.def = def;  }
-    const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y); if (T && !again) T.part('P1_5', H.x, H.y - k * 0.55, k * 0.9, { life: 220, col: '#fff2c8', mode: 'lighter', a: 0.8, grow: 0.5 }); return true; }
+    const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y); if (T && !again) T.part('P1_5', H.x, H.y - k * 0.55, k * 0.9, { life: 220, col: (G.SLASHFX && G.SLASHFX.curEl && G.SLASHFX.curEl() !== 'none' && G.SLASHFX.ramp) ? G.SLASHFX.ramp(0.3) : '#fff2c8', mode: 'lighter', a: 0.8, grow: 0.5 }); return true; }   /* 分支成立提示（r3.683）：r3.738.0 改跟勾玉屬性色 */
   const armor0 = () => { const GR = G.GROW; if (!GR || !GR.armor || GR.armor._cm2) return setTimeout(armor0, 200); const f0 = GR.armor; GR.armor = function () { const a = H.act; if (a && a._chg && !a._chg.rel && wid() === 'nodachi') return true; return f0.apply(this, arguments); }; GR.armor._cm2 = 1; }; armor0();
   function chgFx(a, lv) { const T = G.BOSS && G.BOSS.T5 && G.BOSS.T5(), k = G.HERO_H * SC.depth(H.y), col = ['#ffd870', '#ff7040', '#ffffff'][lv - 1];
     if (T) { T.part('P1_5', H.x, H.y - k * 0.5, k * (0.7 + lv * 0.25), { life: 260, col, mode: 'lighter', a: 0.9, grow: 0.5 }); }
@@ -154,7 +150,7 @@
           else if (w === 'yari') { G.hitstop = Math.max(G.hitstop || 0, 10 + c.lv); }
           else if (w === 'yumi') { G.hitstop = Math.max(G.hitstop || 0, 4 + c.lv); } } } catch (x) {}
       return r; }; })();
-  CM.BRT = BRT; CM.BR = BR; CM.startBranch = startBranch; CM.BRP = BRP;   /* r3.727.0：測試用 */
+  CM.BRT = BRT; CM.BR = BR; CM.startBranch = startBranch;   /* 測試頁用 */
   /* ---------- r3.684.0 第四批：鐵砲「據え撃ち」＋主動裝填 ----------
      收招：開頭定住 10 格架槍，槍口往前拉一條瞄準線，再重炮（停頓 12）
      裝填：收招打完出現 0.67 秒裝填條；條中金色區間按普攻＝快速裝填（下一發 ×1.2，頭上「裝填！」）；只算第一次按，區間外按＝沒有加成（r3.686.0 拿掉卡彈） */
@@ -190,13 +186,12 @@
      長槍：第一段一按兩刺（打中後 5 格再補一刺 ×0.5，停頓 2） */
   (function hs4() { if (!G.heroStep) return setTimeout(hs4, 60); const s0 = G.heroStep; G.heroStep = function () { const a0 = H.act, r = s0.apply(this, arguments), b = H.act;
       try { if (CM.on && wid() === 'katana' && a0 && a0.kind === 'atk' && a0.name === 'combo_finish_1' && !b && !a0._sh) { a0._sh = 1;
-          if (G.heroStartAct('sheathe', 'skill', { mult: 0.4 })) { const sa = H.act, SX = G.SLASHFX; sa._cm2 = { stop: 6 }; G.STORY.later(7, () => { if (H.act === sa && SX && SX.ktSpr) SX.ktSpr('F01', H.x, H.y, H.face || 1, { k: 1.8, lk: 3 }); }); G.STORY.later(9, () => { if (H.act !== sa) return; const s = SC.depth(H.y), R = G.HERO_H * s * 1.1; let n = 0;
-              for (const e of G.E) if (e.st !== 'dead' && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.8) < R) { G.damageOni(e, 0.4, false); n++; if (SX && SX.ktSpr) SX.ktSpr('F02', 0, 0, H.face || 1, { k: 1.5, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); }
+          if (G.heroStartAct('sheathe', 'skill', { mult: 0.4 })) { const sa = H.act; sa._cm2 = { stop: 6 }; G.STORY.later(9, () => { if (H.act !== sa) return; const s = SC.depth(H.y), R = G.HERO_H * s * 1.1; let n = 0;
+              for (const e of G.E) if (e.st !== 'dead' && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.8) < R) { G.damageOni(e, 0.4, false); n++; }
               if (n) { G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = Math.max(SC.shake || 0, 2); } if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }); } } } catch (x) {}
       return r; }; })();
   (function hk5() { if (!G.damageOni) return setTimeout(hk5, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const a = H.act, r = d0.apply(this, arguments);
       try { if (CM.on && a && e && e.st !== 'dead') { const w = wid();
-          if (w === 'katana' && a.kind === 'atk' && a.name === 'normal_1' && G.KTSLASH !== false && G.SLASHFX && G.SLASHFX.ktSpr) { a._kf2 = a._kf2 || []; if (!a._kf2.includes(e)) { a._kf2.push(e); G.SLASHFX.ktSpr('F02', 0, 0, H.face || 1, { k: 1.4, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); } }   /* r3.727.0：打刀第 1 段打中補命中碎光 */
           if (w === 'naginata' && a.name === 'combo_finisher_2') { e.air = Math.max(e.air || 0, 18); e.stun = Math.max(e.stun || 0, 18); }
           if (w === 'yari' && a.kind === 'atk' && a.name === 'normal_1' && !a._dj && !big) { a._dj = 1; G.STORY.later(5, () => { if (e.st !== 'dead' && e.hp > 0) { G.damageOni(e, (mult || 1) * 0.5, false); G.hitstop = Math.max(G.hitstop || 0, 2); } }); } } } catch (x) {}
       return r; }; })();

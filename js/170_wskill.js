@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 170_wskill.js
- * Version : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
+ * Version : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * 舊版    : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
  * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
- * 舊版    : r3.522.0  (2026-12-08)　燕返：上斬真的挑起敵人；每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作）
  * 內容    : 三把武器共 23 招（千本櫻、櫻花亂舞與各奧義不動）：
  *           ・每招分「起手 → 主攻 → 停頓 → 收招」，時間單位 1/60 秒；Lv1／3／5／7／10 各有畫面看得到的加強。
  *           ・揮砍的弧線沿用普攻定案的畫法（168_wfx 的 arc，o.free）。
@@ -91,7 +91,9 @@ G.WSK = (function () {
       AF().play('b_susanoo', 'fx_tornado_birth', Object.assign({ size: SZ(hgt * 0.76), tpf: 4, delay: d0, fade: 0, anc: AB }, base)); AF().play('b_susanoo', 'fx_tornado_loop', Object.assign({ size: SZ(hgt), anc: AL, tpf: 4, loop: Math.max(1, Math.round((life - 16) / 16)), delay: d0 + 16, fade: 0 }, base)); AF().play('b_susanoo', 'fx_tornado_end', Object.assign({ size: SZ(hgt * 0.79), anc: AE, tpf: 4, delay: d0 + 16 + Math.max(1, Math.round((life - 16) / 16)) * 16 }, base));
       for (let i = 0; i * 22 < life; i++) G.STORY.later(d0 + i * 22, () => { const p = pos(); pts('leaf', p[0], p[1] - 0.2 * k, k, Math.round((5 * sc + 2) * gk()), { orb: 0.75 * sc * gk(), up: 2.6, life: 44, spin: 1.8, ry: 0.1 }); }); } };
   /* ---------- 共用：斬擊＝弧線＋判定；找最近的敵人；瞬移到敵人另一側；敵人身上的斬痕 ---------- */
-  const cut = (c, a, h) => { arc(c, a); return h ? c.hit(Object.assign({ shape: 'sector', kind: 'cut', lv: 'mid', arc: 2.3 }, h)) : []; };
+  /* r3.738.0：a.kt＝打刀交接元件（打刀刀光完整交接 p.7～9）；有元件時不畫弧形刀光，命中改屬性命中（G.KTOWN） */
+  const ktOn = () => !!(G.KT && G.KT.on && G.KT.on());
+  const cut = (c, a, h) => { if (a.kt && ktOn()) { c.a._kt = 1; G.KT.kts(a.kt, c.x, c.y, c.f); } else arc(c, a); return h ? c.hit(Object.assign({ shape: 'sector', kind: 'cut', lv: 'mid', arc: 2.3 }, h)) : []; };
   const near = (c, R, any) => { const k = K(H.y); let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e)) continue; const d = Math.hypot(e.x - H.x, (e.y - H.y) * 2); if (d > R * k || (!any && (e.x - H.x) * c.f < -0.3 * k)) continue; if (d < bd) { bd = d; b = e; } } return b; };
   const blink = (c, e, kk) => { const dir = Math.sign(e.x - H.x) || c.f, nx = e.x + dir * 0.95 * kk; c.ghost(12); if (G.SC.walkable(nx, e.y)) { H.x = nx; H.y = e.y; } H.face = -dir; c.a.face0 = H.face; c.inv(10); };
   /* r3.249.0：斬痕改用普攻的刀光（原本是白色細線）：敵人身上交錯幾道短刀弧，顏色／粒子照目前武器 */
@@ -121,19 +123,19 @@ G.WSK = (function () {
     /* 一閃：蓄力 → 瞬移穿過 → 收刀停一拍 → 被穿過的敵人身上斬痕同時爆開。升級：穿過去再穿回來 */
     issen(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx, pass = lv >= 10 ? 3 : lv >= 7 ? 2 : 1, tb = 22 + pass * 12 + 12;
       if (t === 1) { c.a.T = tb + 22; pts('drop', c.x, c.y - 0.5 * kk, kk, 8, { orb: 0.9, inward: 1, up: 0.5, life: 22, stag: 14 }); m.sk = []; m.n = new Map(); }
-      for (let p = 0; p < pass; p++) { const t0 = 22 + p * 12; if (t === t0) { if (p) { H.face = -H.face; c.a.face0 = H.face; } const x0 = c.x, y0 = c.y, f = c.f; G.STORY.later(4, () => G.WFX.arc({ x: x0 + f * 1.6 * kk, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: 1.7, dur: 4 }, 1.7));   /* r3.249.0：穿過的軌跡＝普攻的扁平水刀光（原本白色細線） */ }
+      for (let p = 0; p < pass; p++) { const t0 = 22 + p * 12; if (t === t0) { if (p) { H.face = -H.face; c.a.face0 = H.face; } const x0 = c.x, y0 = c.y, f = c.f; if (ktOn()) { c.a._kt = 1; G.STORY.later(4, () => G.KT.kts('S03', 0, 0, f, { at: [x0 + f * 1.6 * kk, y0 - 0.55 * kk] })); } else G.STORY.later(4, () => G.WFX.arc({ x: x0 + f * 1.6 * kk, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: 1.7, dur: 4 }, 1.7));   /* r3.249.0：穿過的軌跡＝普攻的扁平水刀光（原本白色細線） */ }
         if (t > t0 && t <= t0 + 5) { c.move(3.2 / 5, 0); c.ghost(12); c.inv(12); for (const e of G.E) if (alive(e) && Math.abs(e.x - H.x) < 0.6 * kk && Math.abs(e.y - H.y) < 0.5 * kk && (m.n.get(e) || 0) <= p) { m.n.set(e, p + 1); if (!m.sk.includes(e)) m.sk.push(e); e.stun = Math.max(e.stun || 0, 60); } } }
-      if (t === tb) { stop(10); shake(6); for (const e of m.sk) { if (!alive(e)) continue; const k2 = m.n.get(e) || 1; marks(e, kk, 3 + k2 * 2); G.damageOni(e, 2.6 * c.mul, true, lv >= 5); for (let j = 1; j < k2; j++) c.later(j * 5, () => { if (alive(e)) G.damageOni(e, 1.0 * c.mul, true, false); }); pts('drop', e.x, e.y - 0.5 * kk, kk, 6 + k2 * 2, { sp: 3.4, up: 1.2, life: 28 }); c.a.mvx.hit = 1; }
+      if (t === tb) { stop(10); shake(6); for (const e of m.sk) { if (!alive(e)) continue; const k2 = m.n.get(e) || 1; if (ktOn()) ['F04', 'F05', 'F09'].slice(0, k2).forEach((id, j) => { if (j) c.later(j * 5, () => G.KT.ktE(id, e, c.f)); else G.KT.ktE(id, e, c.f); }); else marks(e, kk, 3 + k2 * 2);   /* 交接：一閃結算 F04 → F05 → F09 */ G.damageOni(e, 2.6 * c.mul, true, lv >= 5); for (let j = 1; j < k2; j++) c.later(j * 5, () => { if (alive(e)) G.damageOni(e, 1.0 * c.mul, true, false); }); pts('drop', e.x, e.y - 0.5 * kk, kk, 6 + k2 * 2, { sp: 3.4, up: 1.2, life: 28 }); c.a.mvx.hit = 1; }
         if (lv >= 3 && H.cd && m.sk.length) for (const q in H.cd) if (/^k:/.test(q)) H.cd[q] = 0; } },   /* r3.521.0：照說明——有命中才重置「招式鍵」冷卻（原本不論命中都重置閃身冷卻） */
     /* 燕返：上斬 → 下斬。升級：打完瞬移到目標身後再打一輪 */
     tsubame(c, t) { const lv = LV(c), kk = K(c.y), rounds = lv >= 7 ? 3 : lv >= 5 ? 2 : 1, ex = lv >= 3, per = ex ? 26 : 20, m = c.a.mvx;   /* r3.605.0：打刀每刀間距縮短 */
       if (t === 1) c.a.T = 6 + rounds * per + 12 + (lv >= 10 ? 14 : 0);
       { const rr = Math.max(0, Math.min(rounds - 1, Math.floor((t - 2) / per))); c.a.animMs = Math.max(0, t - (6 + rr * per) + 16) * (1000 / 60); }   /* r3.522.0：每一輪重播一次上斬→下斬動作（原本整招拉長成一次慢動作） */
       for (let r = 0; r < rounds; r++) { const t0 = 6 + r * per; if (r && t === t0 - 4) { const e = near(c, 4, 1); if (e) blink(c, e, kk); }
-        if (t === t0) { const hs = cut(c, { a0: 1.2, a1: -1.4, r: 1.6, sq: 1, dur: 4 }, { r: 1.7, arc: 2.0, m: 1.1, launch: 30 }); if (G.KT && G.KT.lift) for (const e of hs) G.KT.lift(e, 0.9); }   /* r3.522.0：上斬真的把敵人挑起（110 的浮空包裝會被本檔每格寫回蓋掉） */
-        if (t === t0 + 6) { cut(c, { a0: -2.1, a1: 0.95, r: 1.7, sq: 1, dur: 4 }, { r: 1.8, arc: 2.0, m: 1.2, lv: 'heavy', stun: 40, kb: 0.3 }); stop(4); shake(4); }
-        if (ex && t === t0 + 12) cut(c, { a0: -2.4, a1: 1.1, r: 1.8, sq: 0.42, dur: 4 }, { r: 1.9, arc: 2.4, m: 1.1 }); }
-      if (lv >= 10 && t === 6 + rounds * per + 4) { cut(c, { a0: -2.75, a1: 0.7, r: 2.4, sq: 0.32, dur: 5 }, { r: 2.5, arc: 2.6, m: 1.2, lv: 'heavy' }); shake(5); W.wave(c, { x: c.x + c.f * 0.6 * kk, y: c.y, f: c.f, dist: 5, dur: 22, sc: 1.1, m: 0.8, lv: 'heavy' }); } },
+        if (t === t0) { const hs = cut(c, { a0: 1.2, a1: -1.4, r: 1.6, sq: 1, dur: 4, kt: 'S07' }, { r: 1.7, arc: 2.0, m: 1.1, launch: 30 }); if (G.KT && G.KT.lift) for (const e of hs) G.KT.lift(e, 0.9); }   /* r3.522.0：上斬真的把敵人挑起（110 的浮空包裝會被本檔每格寫回蓋掉） */
+        if (t === t0 + 6) { cut(c, { a0: -2.1, a1: 0.95, r: 1.7, sq: 1, dur: 4, kt: 'S08' }, { r: 1.8, arc: 2.0, m: 1.2, lv: 'heavy', stun: 40, kb: 0.3 }); stop(4); shake(4); }
+        if (ex && t === t0 + 12) cut(c, { a0: -2.4, a1: 1.1, r: 1.8, sq: 0.42, dur: 4, kt: 'S09' }, { r: 1.9, arc: 2.4, m: 1.1 }); }
+      if (lv >= 10 && t === 6 + rounds * per + 4) { cut(c, { a0: -2.75, a1: 0.7, r: 2.4, sq: 0.32, dur: 5, kt: 'S02' }, { r: 2.5, arc: 2.6, m: 1.2, lv: 'heavy' }); shake(5); W.wave(c, { x: c.x + c.f * 0.6 * kk, y: c.y, f: c.f, dist: 5, dur: 22, sc: 1.1, m: 0.8, lv: 'heavy' }); } },
     /* 一息截隙：一記快斬；打在敵人出手的瞬間＝截隙，必爆擊並大量回氣。升級：截隙成功追加三連斬 */
     special_breath(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx;
       if (t === 1) c.a.T = 34 + (lv >= 7 ? 14 : 0);

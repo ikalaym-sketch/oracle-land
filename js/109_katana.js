@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 109_katana.js
- * Version : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
+ * Version : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
  * 舊版    : r3.521.0  (2026-12-08)　離刃的月牙爆裂改成一定會觸發（原本常超過招式總長而沒爆）
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：匯出 BODY.perfect（修練 Lv10 見切）
- * 舊版    : r3.174.0  (2026-11-28)　r3.174.0：招式傷害分級調高（起約 1.2 倍普攻、連 1.5 倍、收 2.2 倍）；落斬收勢擊暈 1→0.5 秒並可砸落空中敵人；開架改「見切」；納刀退氣 +10→+5；一息截隙打斷回饋加強
  * 變更    : r3.74.0 普攻換成殘月藍（新增 MV2.N.katana：出手時間與倍率照動作圖事件，刀光改實心藍月牙、命中改藍色）。
  *           r3.73.0 全部招式／技／特技的特效改由 111_katana_fx 繪製：實心漸細刀光（刀幕不再畫，判定照舊）、突刺光、聚氣、刀鍔閃、架勢刀身光、緩速冰霧、地面揚霧＋局部光取代所有地面圈；斷風改實心月牙。
  *           r3.72.0 特效改藍系（深藍／中藍為主、白只留細刃芯），移除白色半橢圓架勢框、地面白線、全部 lighter 疊加；居合畫面縮為 1.3 身高（判定 1.8）；匯出 G.KT 給 110。
@@ -180,16 +180,22 @@ try {
   function stance(life) { KF().aura(life); }
   const tag = (e, t, col) => G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) * 1.25, v: t, t: 0, col });
   /* 刀幕（立即判定）＋主題 */
+  /* r3.738.0：打刀交接元件（打刀刀光完整交接）——招式刀光改用交接圖（o.kt＝元件編號），由 304 照交接表擺放、上色；首次命中的追擊元件 o.kfh＝[[格, 編號, 掛在敵人身上, 反向]] */
+  const KTON = () => G.KTSLASH !== false && G.WPN.curId() === 'katana' && !!(G.SLASHFX && G.SLASHFX.ktSpr && G.SLASHFX.hasIm && G.SLASHFX.hasIm('kt_M01'));
+  const kts = (id, x, y, f, o) => G.SLASHFX.ktSpr(id, x, y, f, o), ktE = (id, e, f) => { if (e && e.st !== 'dead') kts(id, 0, 0, f, { at: [e.x, e.y - HH() * S(e.y) * 0.55] }); };
+  const ktFH = (c, hs, L) => { if (!L || !hs || !hs.length || !KTON()) return; const e = hs[0], f = c.f; for (const [dt, id, onE, rev] of L) { const go = () => { if (!KTON()) return; if (onE) ktE(id, e, f); else kts(id, H.x, H.y, rev ? -f : f); }; if (dt <= 0) go(); else c.later(dt, go); } };
   const sl = (c, o) => { const O = Object.assign({ r: 1.25, w: 0.32, sq: 0.5, sw: 4, life: 13, a0: -2.2, a1: 0.9, trail: 2.3, hf: 0, lv: 'mid' }, o), tier = Math.min(2, (c.a.mvx && c.a.mvx.lv ? 1 : 0) + (O.lv === 'heavy' ? 1 : 0));   // 技／特技＋1、重擊＋1
-    KF().smear({ x: H.x, y: H.y, cy: 0.55, f: c.f, r: O.r, sq: O.sq, rot: O.rot || 0, a0: O.a0, a1: O.a1, w: O.w * (1.15 + tier * 0.12), dur: Math.max(3, O.sw), life: O.life + 4, trail: O.trail, tier, lit: 1 });
-    c.slash(Object.assign({}, O, { life: 0, shat: 0 })); };   // 判定沿用 c.slash（刀幕本身不畫）
+    if (O.kt && KTON()) kts(O.kt, H.x, H.y, O.ktf || c.f); else KF().smear({ x: H.x, y: H.y, cy: 0.55, f: c.f, r: O.r, sq: O.sq, rot: O.rot || 0, a0: O.a0, a1: O.a1, w: O.w * (1.15 + tier * 0.12), dur: Math.max(3, O.sw), life: O.life + 4, trail: O.trail, tier, lit: 1 });
+    c.slash(Object.assign({}, O, { life: 0, shat: 0, m: 0 }));   // 判定另外算（要拿到命中名單給追擊元件）
+    const hs = O.m ? (c.hit({ shape: O.shape || 'sector', r: O.hr || (O.r || 1.2) + 0.2, arc: O.arc || 2.2, ang: O.hang0 || 0, m: O.m, lv: O.lv, kind: O.kind || 'cut', kb: O.kb, stun: O.stun, launch: O.launch, def: O.def, ign: O.ign, crit: O.crit, col: O.hcol, len: O.len, w: O.lw, slow: O.slow, hang: O.cutAng }) || []) : [];
+    ktFH(c, hs, O.kfh); return hs; };
   const slH = (c, o) => { sl(c, Object.assign({}, o, { m: 0 })); return c.hit({ shape: o.shape || 'sector', r: o.hr || (o.r || 1.2) + 0.2, arc: o.arc || 2.2, m: o.m, lv: o.lv || 'mid', kind: 'cut', stun: o.stun, crit: o.crit }) || []; };   // 刀幕＋判定，回傳命中
-  const fx = (c, dx, r, ang, tier) => { const x = c.x + c.f * dx * c.hh; crescent(x, c.y, 0.55, c.f, r, ang, tier > 1 ? 22 : 15, tier > 1 ? 0.5 : 0.25); dust(x, c.y, 0.55, tier > 1 ? 10 : 5, tier > 1 ? 1.4 : 0.9); };
+  const fx = (c, dx, r, ang, tier) => { const x = c.x + c.f * dx * c.hh; if (KTON()) { dust(x, c.y, 0.55, tier > 1 ? 10 : 5, tier > 1 ? 1.4 : 0.9); return; } crescent(x, c.y, 0.55, c.f, r, ang, tier > 1 ? 22 : 15, tier > 1 ? 0.5 : 0.25); dust(x, c.y, 0.55, tier > 1 ? 10 : 5, tier > 1 ? 1.4 : 0.9); };
   const fin = (c, o) => (c.fin ? Object.assign(o, { crit: true, def: Math.max(o.def || 0, 15) }) : o);   // 起→連→收：收招必暴＋破防
   const near = (c, R) => { let b = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0) continue; const dx = (e.x - c.x) * c.f, d = Math.hypot(e.x - c.x, (e.y - c.y) * 1.5); if (dx > -0.3 * c.hh && d < R * c.hh && d < bd) { bd = d; b = e; } } return b; };
   function pass(c, x1, y1) { const s = 8; for (let i = 1; i <= s; i++) { const x = H.x + (x1 - H.x) / (s - i + 1), y = H.y + (y1 - H.y) / (s - i + 1); if (ok(x, y)) { H.x = x; H.y = y; } else break; } }   // 穿越（不受敵人阻擋）
   /* 架：期間被打→counter；沒被打→收架補斬 */
-  const guardRun = (o) => function (c, t) { if (t === 1) stance(c.a.T - 6); if (t === c.a.T - 6 && !c.a.mvx.ctr) { sl(c, { a0: -2.0, a1: 0.8, r: 1.15, m: 1.0 }); fx(c, 0.6, 0.9, 0, 1); } };
+  const guardRun = (o) => function (c, t) { if (t === 1) stance(c.a.T - 6); if (t === c.a.T - 6 && !c.a.mvx.ctr) { sl(c, { a0: -2.0, a1: 0.8, r: 1.15, m: 1.0, kt: 'M02' }); fx(c, 0.6, 0.9, 0, 1); } };
   const D = {
     step_cut: { n: '踏步引刃', cat: '起', cd: 24, T: 26, d: '踏步突進斬，拉近距離', run(c, t) { const s = ST(c); if (t >= 1 && t < s) { c.move(1.2 / (s - 1), 0); if (t % 2) c.ghost(10); }
         if (t === s) { sl(c, { a0: -2.0, a1: 0.8, sq: 0.7, rot: -0.35, m: 1.7, kb: 1.0 }); fx(c, 0.7, 1.0, -0.35, 1); } } },
@@ -201,38 +207,38 @@ try {
         if (t === s) { KF().stab({ x: c.x, y: c.y, f: c.f, len: 1.6, w: 0.11, cy: 0.3, dur: 2, life: 12 });
           const hs = c.hit({ shape: 'line', len: 1.75, w: 0.4, m: 1.5, slow: 40, lv: 'light', kind: 'pierce' }); for (const e of hs) { KF().frost(e, 120); tag(e, '緩速', '#9fd0ff'); } dust(c.x + c.f * 1.2 * c.hh, c.y, 0.25, 4, 0.7); } } },
     rising_disrupt: { n: '挑刃散勢', cat: '連', cd: 30, T: 28, d: '由下往上挑，把敵人挑上空中（接「落斬收勢」可把空中的敵人砸回地面）', run(c, t) { const s = ST(c);
-        if (t === s) { sl(c, { a0: 1.2, a1: -1.35, sq: 1, r: 1.1, m: 1.9, launch: 50 }); dust(c.x + c.f * 0.6 * c.hh, c.y, 0.9, 8, 1.2); } } },
+        if (t === s) { sl(c, { a0: 1.2, a1: -1.35, sq: 1, r: 1.1, m: 1.9, launch: 50, kt: 'M04' }); dust(c.x + c.f * 0.6 * c.hh, c.y, 0.9, 8, 1.2); } } },
     turning_sweep: { n: '回身分月', cat: '連', cd: 30, T: 32, d: '原地迴身一圈，前後敵人同時斬中', run(c, t) { const s = ST(c);
         if (t === s) { sl(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.45, sw: 7, life: 16, trail: 3.6, m: 2.1 }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.5, c.f, 1.1, 0, 16); crescent(c.x - c.f * 0.6 * c.hh, c.y, 0.5, -c.f, 1.1, 0, 16); dust(c.x, c.y, 0.5, 8, 1.3); } } },
     arc_step: { n: '弧步', cat: '連', cd: 30, T: 30, d: '弧線繞到敵人背後再斬，背擊傷害 ×1.3', run(c, t) { const s = ST(c), m = c.a.mvx;
         if (t === 1) { const e = near(c, 2.8); m.e = e; m.p0 = [c.x, c.y]; m.p1 = e ? [e.x + c.f * 0.75 * c.hh, e.y] : [c.x + c.f * 1.5 * c.hh, c.y]; m.side = (G.IN.my || 0) > 0 ? 1 : -1; }
         if (t >= 1 && t < s) { const u = t / (s - 1), [x0, y0] = m.p0, [x1, y1] = m.p1, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + m.side * Math.sin(u * Math.PI) * 0.55 * c.hh; if (ok(x, y)) { H.x = x; H.y = y; } if (t % 2) c.ghost(10); }
-        if (t === s) { if (m.e) { H.face = -c.a.face0; c.a.face0 = H.face; } sl(c, { a0: -1.8, a1: 1.0, sq: 0.55, r: 1.2, m: m.e ? 2.5 : 1.9, crit: !!m.e }); fx(c, 0.6, 1.0, 0.2, 1); if (m.e) tag(m.e, '背擊', '#ffd76a'); } } },
+        if (t === s) { if (m.e) { H.face = -c.a.face0; c.a.face0 = H.face; } sl(c, { a0: -1.8, a1: 1.0, sq: 0.55, r: 1.2, m: m.e ? 2.5 : 1.9, crit: !!m.e, kt: 'M06', kfh: [[2, 'F02', 1]] }); fx(c, 0.6, 1.0, 0.2, 1); if (m.e) tag(m.e, '背擊', '#ffd76a'); } } },
     return_weave: { n: '返織', cat: '連', cd: 30, T: 30, d: '往返兩斬，第二斬破防 15%', run(c, t) { const s = ST(c);
-        if (t === s - 4) { sl(c, { a0: -2.0, a1: 0.9, sq: 0.8, rot: -0.45, m: 1.0 }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.6, c.f, 0.9, -0.45, 14); }
-        if (t === s + 3) { sl(c, { a0: 2.0, a1: -0.9, sq: 0.8, rot: 0.45, m: 1.2, def: 15, cutAng: 0.6 }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.5, c.f, 0.9, 0.45, 14); dust(c.x + c.f * 0.6 * c.hh, c.y, 0.5, 5, 0.9); } } },
+        if (t === s - 4) { sl(c, { a0: -2.0, a1: 0.9, sq: 0.8, rot: -0.45, m: 1.0, kt: 'A02' }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.6, c.f, 0.9, -0.45, 14); }
+        if (t === s + 3) { sl(c, { a0: 2.0, a1: -0.9, sq: 0.8, rot: 0.45, m: 1.2, def: 15, cutAng: 0.6, kt: 'A03', kfh: [[1, 'F03', 1]] }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.5, c.f, 0.9, 0.45, 14); dust(c.x + c.f * 0.6 * c.hh, c.y, 0.5, 5, 0.9); } } },
     downward_finish: { n: '落斬收勢', cat: '收', cd: 48, T: 38, d: '躍起下劈，擊暈 0.5 秒；空中的敵人額外受一次會心並被砸回地面', run(c, t) { const s = ST(c);
         if (t >= 2 && t < s - 2) c.move(0.5 / (s - 4), 0); if (t === 3) c.ghost(14);
-        if (t === s) { sl(c, fin(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.3, w: 0.42, m: 3.2, lv: 'heavy', stun: 30, kb: 0.6, sw: 4 })); const x = c.x + c.f * 0.75 * c.hh;
+        if (t === s) { sl(c, fin(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.3, w: 0.42, m: 3.2, lv: 'heavy', stun: 30, kb: 0.6, sw: 4, kt: 'M07' })); const x = c.x + c.f * 0.75 * c.hh; if (KTON()) c.later(2, () => kts('F06', c.x, c.y, c.f));
           for (const e of G.E) if (e.st !== 'dead' && e.lz > 0 && Math.hypot(e.x - x, (e.y - c.y) * 1.5) < 1.7 * c.hh) { G.damageOni(e, 1.4 * c.mul, true); e.lzv = -14; tag(e, '墜', '#ffd76a'); KF().burst(e.x, e.y, 0.5 * (e.ratio || 1) + e.lz / (HH() * S(e.y)), 2); }   /* r3.174.0：挑飛的後續 */
           crescent(x, c.y, 0.7, c.f, 1.3, 1.25, 22, 0); scar(x, c.y, 0.02, 0.15 * c.f, 1.4, 40); dust(x, c.y, 0.2, 12, 1.4); KF().puff(x, c.y, 1.2); SC.shake = Math.max(SC.shake || 0, 4); stop(5); } } },
     leaving_cut: { n: '離刃', cat: '收', cd: 48, T: 38, d: '斬完立刻後退，0.4 秒後原地月牙爆裂', run(c, t) { const s = ST(c), m = c.a.mvx;
-        if (t === s) { sl(c, fin(c, { a0: -2.5, a1: 1.2, r: 1.35, w: 0.36, m: 1.2, sw: 5, arc: 2.8 })); m.p = [c.x + c.f * 0.85 * c.hh, c.y]; crescent(m.p[0], c.y, 0.55, c.f, 0.6, 0, 26, 0); }
+        if (t === s) { sl(c, fin(c, { a0: -2.5, a1: 1.2, r: 1.35, w: 0.36, m: 1.2, sw: 5, arc: 2.8, kt: 'M06', kfh: [[7, 'F04', 1], [13, 'F05', 1]] })); m.p = [c.x + c.f * 0.85 * c.hh, c.y]; crescent(m.p[0], c.y, 0.55, c.f, 0.6, 0, 26, 0); }
         if (t > s && t <= s + 9) c.move(-0.12, 0); if (t === s + 2) c.ghost(12);
-        if (t === Math.min(s + 24, c.a.T - 2)) { const [x, y] = m.p; crescent(x, y, 0.5, c.f, 1.4, 0, 20, 0);   /* r3.521.0：s+24 常超過招式總長 → 月牙爆裂沒觸發；改成最晚在收招前 2 格爆 */ crescent(x, y, 0.5, -c.f, 1.4, 0, 20, 0); dust(x, y, 0.5, 14, 1.6); KF().puff(x, y, 1); KF().light(x, y, 1.2, 16, 0.5, 0.5);
+        if (t === Math.min(s + 24, c.a.T - 2)) { const [x, y] = m.p; if (KTON()) kts('M08', 0, 0, c.f, { at: [x, y - 0.56 * HH() * S(y)] }); crescent(x, y, 0.5, c.f, 1.4, 0, 20, 0);   /* r3.521.0：s+24 常超過招式總長 → 月牙爆裂沒觸發；改成最晚在收招前 2 格爆 */ crescent(x, y, 0.5, -c.f, 1.4, 0, 20, 0); dust(x, y, 0.5, 14, 1.6); KF().puff(x, y, 1); KF().light(x, y, 1.2, 16, 0.5, 0.5);
           c.hit(fin(c, { shape: 'circle', x, y, r: 1.0, m: 2.0, lv: 'heavy', kind: 'cut' })); stop(4); } } },
     sheathed_retreat: { n: '納刀退', cat: '收', cd: 48, T: 40, d: '一刀後退步收刀：下一擊必暴、氣 +5', run(c, t) { const s = ST(c);
         if (t < s && t <= 10) c.move(-0.07, 0);
-        if (t === s) { sl(c, fin(c, { a0: -0.4, a1: 0.3, sq: 0.25, r: 1.6, w: 0.18, m: 2.2, sw: 2 })); scar(c.x + c.f * 0.9 * c.hh, c.y, 0.5, 0, 1.5, 22); }
-        if (t === c.a.T - 6) { G.BUFF.add('nextCrit', 100, 300); const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 5); KF().glint(c.x + c.f * 0.15 * c.hh, c.y, 0.45, 0.3, 12); dust(c.x + c.f * 0.15 * c.hh, c.y, 0.45, 6, 0.6); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '下一擊必暴', t: 0, col: '#ffd76a' }); } } },
+        if (t === s) { sl(c, fin(c, { a0: -0.4, a1: 0.3, sq: 0.25, r: 1.6, w: 0.18, m: 2.2, sw: 2, kt: 'A04' })); scar(c.x + c.f * 0.9 * c.hh, c.y, 0.5, 0, 1.5, 22); }
+        if (t === c.a.T - 6) { G.BUFF.add('nextCrit', 100, 300); const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 5); KF().glint(c.x + c.f * 0.15 * c.hh, c.y, 0.45, 0.3, 12); dust(c.x + c.f * 0.15 * c.hh, c.y, 0.45, 6, 0.6); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '下一擊必暴', t: 0, col: '#ffd76a' }); if (KTON()) kts('F01', c.x, c.y, c.f); } } },
     blade_receive: { n: '交鋒返脈', cat: '架', cd: 36, T: 34, d: '架刀：被打→反擊斬並擊暈；沒被打→收架補斬', run: guardRun({}),
-      counter(c, e) { c.a.mvx.ctr = 1; sl(c, { a0: -2.4, a1: 1.1, r: 1.4, w: 0.45, m: 3.0, lv: 'heavy', stun: 40, sw: 3 }); fx(c, 0.6, 1.3, 0, 2); tag(e, '返', '#bfe0ff'); stop(8); } },
+      counter(c, e) { c.a.mvx.ctr = 1; if (KTON()) kts('F08', H.x, H.y, c.f); sl(c, { a0: -2.4, a1: 1.1, r: 1.4, w: 0.45, m: 3.0, lv: 'heavy', stun: 40, sw: 3, kt: 'M09', kfh: [[2, 'F02', 1]] }); fx(c, 0.6, 1.3, 0, 2); tag(e, '返', '#bfe0ff'); stop(8); } },
     /* r3.174.0：原「開架」跟「交鋒返脈」幾乎一樣 → 改成「見切」：前 0.25 秒內被打＝繞到背後必暴一刀＋擊暈；之後才被打＝一般格擋反擊 */
     open_guard: { n: '見切', cat: '架', cd: 36, T: 36, d: '看穿出手：架起後 0.25 秒內被打→瞬間繞到敵人背後，必暴一刀並擊暈 1 秒；太晚才被打→一般反擊；沒被打→收架補斬', run: guardRun({ col: '190,215,255' }),
       counter(c, e) { c.a.mvx.ctr = 1; const perfect = H.t <= 15;
         if (perfect && e && e.st !== 'dead') { c.ghost(14); const bx = e.x + (e.x > H.x ? 1 : -1) * 0.7 * c.hh; if (ok(bx, e.y)) { H.x = bx; H.y = e.y; } H.face = e.x > H.x ? 1 : -1; c.a.face0 = H.face; H.inv = Math.max(H.inv || 0, 20);
-          sl(c, { a0: -2.4, a1: 1.1, r: 1.45, w: 0.46, m: 4.0, lv: 'heavy', crit: true, stun: 60, sw: 3 }); fx(c, 0.6, 1.4, 0, 2); KF().glint(H.x, H.y, 0.6, 0.6, 14); tag(e, '見切', '#ffd76a'); G.BUFF.add('nextCrit', 100, 300); SC.shake = Math.max(SC.shake || 0, 5); stop(14); }
-        else { sl(c, { a0: -2.0, a1: 0.9, r: 1.25, m: 1.6 }); fx(c, 0.6, 1.0, 0, 1); tag(e, '格擋', '#bfe0ff'); stop(8); } } }
+          if (KTON()) kts('F08', H.x, H.y, H.face); sl(c, { a0: -2.4, a1: 1.1, r: 1.45, w: 0.46, m: 4.0, lv: 'heavy', crit: true, stun: 60, sw: 3, kt: 'A05' }); fx(c, 0.6, 1.4, 0, 2); KF().glint(H.x, H.y, 0.6, 0.6, 14); tag(e, '見切', '#ffd76a'); G.BUFF.add('nextCrit', 100, 300); SC.shake = Math.max(SC.shake || 0, 5); stop(14); }
+        else { if (KTON()) kts('F08', H.x, H.y, c.f); sl(c, { a0: -2.0, a1: 0.9, r: 1.25, m: 1.6, kt: 'M02' }); fx(c, 0.6, 1.0, 0, 1); tag(e, '格擋', '#bfe0ff'); stop(8); } } }
   };
   /* 普攻（r3.74.0）：動作、出手時間、倍率照原本（動作圖事件），只把白色素材刀光換成殘月藍實心刀光＋藍色命中（原本走 03 的素材特效） */
   const NAT = (c, j) => { const e = c.a.ev0 && c.a.ev0[j || 0]; return e ? e.at : 8; }, NDM = (c, j) => { const e = c.a.ev0 && c.a.ev0[j || 0]; return e ? (e.m || 1) : 1; };
@@ -247,7 +253,8 @@ try {
         if (f2 > 0 && t === f2 - 2) nsl(c, { a0: 1.3, a1: -2.4, sq: 0.45, rot: 0.1, r: 1.55, w: 0.42, sw: 4, life: 15, m: NDM(c, 1), lv: 'heavy', kb: 0.5, arc: 2.6, hr: 1.6 }); } }];
   const regN = () => { if (MV2.N && MV2.N.katana !== NK) MV2.N.katana = NK; };
   function regMv() { MV2.reg('katana', D); const w = G.WPN.BY.katana; if (w) for (const m of w.mv) if (D[m.id]) { m.d = D[m.id].d; if (m.id === 'open_guard') m.n = '見切'; } }
-  G.KT = { arcBlade, dust, BL, ST, stop, tag, stance };   // 110_katana_hiden 共用
+  G.KT = { arcBlade, dust, BL, ST, stop, tag, stance, on: KTON, kts, ktE, ktFH };
+  G.KTOWN = a => !!(a && a._kt && KTON());   /* r3.738.0：這個動作的刀光由交接元件接管（03／207 不放動作圖附帶的白色斬擊圖、命中改屬性命中） */   // 110_katana_hiden 共用
   /* ---------- 技・特技 ---------- */
   const LV = c => c.a.mvx.lv || 1, U = {
     iai: { n: '居合斬', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), s = ST(c), R = lv >= 3 ? 2.2 : 1.8, RV = lv >= 3 ? 1.5 : 1.3;   // R＝判定、RV＝刀光大小

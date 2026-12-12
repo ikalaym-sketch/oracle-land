@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/342_body2.js
- * 版本    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
+ * 版本    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
  * 舊版    : r3.719.0  (2026-12-13)　新增：三種身法（縮地、疾駆、霧隱）＋閃身／後跳／分身距離 ×1.35
@@ -93,7 +94,7 @@
         if (a && a._b2 === 'backstep' && aPrev === a) { if (atk0 && H.t >= a.T - 6) { a._bkAtk = 1; } if (a._bkAtk) pendAtk = a; }
         /* 閃身反擊：完美後窗口內按普攻 */
         if (G.t < CTR.until && atk0 && a && a.kind === 'atk' && a !== aPrev && !a._ctr) { CTR.until = 0; const e = nearIn(H.face || 1, 2.5, 1.4) || nearIn(-(H.face || 1), 2.5, 1.4); if (e) { const k = K(e.y), dir = Math.sign(H.x - e.x) || -1, tx = e.x + dir * (0.6 * k + (G.bodyX ? G.bodyX(e) : 0)); const q = SC.walkable(tx, e.y) ? [tx, e.y] : ((SC.snap && SC.snap(tx, e.y, 'walk', 60)) || null); if (q) { H.x = q[0]; H.y = q[1]; } H.face = -dir; a.face0 = H.face; } a._ctr = 1; flash();
-          if ((W.curId ? W.curId() : '') === 'katana' && G.heroStartAct && G.heroStartAct('iai_basic', 'skill', { mult: 1 })) { H.act._ctr = 1; thinLine(); } }   /* r3.723.0：打刀的閃身反擊＝短居合（一條薄線） */
+          if ((W.curId ? W.curId() : '') === 'katana' && G.heroStartAct && G.heroStartAct('iai_basic', 'skill', { mult: 1 })) { H.act._ctr = 1; const S = G.SLASHFX; if (G.KTSLASH !== false && S && S.ktSpr && S.hasIm('kt_S01')) { const a = H.act, at = (a.ev && a.ev[0] ? a.ev[0].at : 8); a._kt = 1; G.STORY.later(Math.max(1, at - 2), () => { if (H.act === a) S.ktSpr('S01', H.x, H.y, H.face || 1); }); } else thinLine(); } }   /* r3.738.0：有交接元件時改拔斬 S01（屬性色），不放白色細線與動作圖白斬 */   /* r3.723.0：打刀的閃身反擊＝短居合（一條薄線） */
         if (G.t < CTR.until && atk0 && a && a.kind === 'dodge') pendAtk = a;
         if (CTR.chase && G.t < CTR.chase && a && a.kind === 'atk' && a !== aPrev) { a._chase = 1; CTR.chase = 0; }   /* 瞬步穿越後的追擊：下一刀 ×1.2 */   /* 閃避中按普攻：落地就出反擊 */
         if (a && a._b2 === 'shikku') shikkuStep(a);
