@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 306_nod_rework.js
- * Version : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
+ * Version : r3.716.0  (2026-12-13)　戰鬥可讀性：落脊向前躍斬＋落點碎石預示、天弓引導光、焙烙火星、傷害數字合併外飄避鍵、位移殘影塵、多段命中分級、槍口火星、準星合攏
+ * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
@@ -167,8 +168,16 @@
         if (t === s) { const x = H.x + c.f * 0.75 * k, y = H.y; slash(c, { a0: -1.95, a1: 1.1, r: 1.5, sq: 0.95, rot: -0.05, w: 0.5, dur: 4 }); split(x, y, k, 1.35); chips(x, y, k, 1.2); stop(8); shake(6);
           c.hit({ shape: 'circle', x, y, r: 1.35, m: 1.4, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 25 : 10, stun: L >= 5 ? 60 : 0 }); } },
       /* 落脊：躍起下劈，落地火焰；Lv3 火焰震波、Lv5 爆炸震飛 */
-      falling_ridge(c, t) { const s = S0(c), L = lv(), k = c.hh;
+      falling_ridge(c, t) { const m = c.a.mvx; if (m._s === undefined) { m._o = Math.max(2, Math.min(ST(c), c.a.T - 3)); m._s = Math.max(m._o, 22); c.a.T += m._s - m._o; }   /* r3.716.0：躍起需要時間——出手格延後到 22 格，動作圖照比例放慢 */
+        const s = S0(c), L = lv(), k = c.hh; c.a.animMs = (t < s ? t * m._o / s : m._o + (t - s)) * TK;
         if (t === 1 && L >= 3) c.a.T = Math.max(c.a.T, s + (L >= 5 ? 20 : 12));
+        /* r3.716.0：向前躍斬——往前跳約一個身長，最高點停一下再劈落；起跳時落點地面先浮出淡淡裂紋與小塵 */
+        if (t === 1) { let best = null, bd = 1e9; for (const e of G.E) { if (!e || e.st === 'dead' || e.ally) continue; const rel = (e.x - H.x) * c.f / k, dy = Math.abs(e.y - H.y) / k; if (rel > -0.2 && rel < 3.4 && dy < 0.9 && rel < bd) { bd = rel; best = e; } }
+          m._D = best ? Math.max(0, Math.min(1.25, bd - 1.0)) : 1.25; }   /* 前方有敵人：跳到剛好劈中的位置，不越過頭 */
+        { const D = m._D != null ? m._D : 1.25, up = 0.62, s1 = Math.max(2, Math.round(s * 0.55)), s2 = Math.max(s1 + 1, s - 3);
+          if (t === 1) { m._lx = H.x + c.f * (D + 1.1) * k; m._ly = H.y; if (G.FXREAD && G.FXREAD.landPrev) G.FXREAD.landPrev(m._lx, m._ly, s); }
+          if (t >= 1 && t < s) { c.move(D / (s - 1), 0); H.hop = t <= s1 ? Math.sin(t / s1 * PI / 2) * up * k : t <= s2 ? up * k * (1 - 0.06 * (t - s1) / Math.max(1, s2 - s1)) : up * k * 0.94 * Math.cos((t - s2) / Math.max(1, s - s2) * PI / 2); if (t === s1) c.ghost(10); }
+          if (t === s) H.hop = 0; }
         if (t === s) { const x = H.x + c.f * 1.1 * k, y = H.y, f = c.f; slash(c, { a0: -2.0, a1: 1.15, r: 1.7, sq: 0.95, rot: -0.08, w: 0.52, dur: 4 }); stop(8); shake(6);
           c.later(2, () => { split(x, y, k, 1.4); burst(x, y, k, 1.0); }); c.hit({ shape: 'line', len: 2.3, w: 0.55, m: 1.6, lv: 'heavy', kind: 'cut' });
           if (L >= 3) c.later(9, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; flame(x + Math.cos(a) * 1.3 * k, y + Math.sin(a) * 0.45 * k, k * 0.6, { life: 480 }); } embers(x, y, k, 10, 6); dust(x, y, k, 1.4); c.hit({ shape: 'circle', x, y, r: 1.6, m: 0.6, lv: 'heavy', kind: 'blunt' }); shake(4); });
