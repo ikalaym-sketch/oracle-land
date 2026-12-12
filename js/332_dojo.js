@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/332_dojo.js
- * 版本    : r3.700.0  (2026-12-12)　新增：道場制度第一批（系統）——依 claude/2026-12-12_1725_DOJO_KENGO_PLAN_v4
+ * 版本    : r3.701.0  (2026-12-12)　修：測試頁「道場」按鈕補上 grid 參數（之前按鈕沒畫出來）
+ * 舊版    : r3.700.0  (2026-12-12)　新增：道場制度第一批（系統）——依 claude/2026-12-12_1725_DOJO_KENGO_PLAN_v4
  * 說明    : 一、段位（d.dojo.r：-1 未入門、0 入門、1 初段 … 5 五段、6 免許皆傳）
  *               ・技能開放：技 1～4 依序在 入門／初段／二段／三段；奧義在五段。
  *               ・技能等級上限：入門 3、初段 4、二段 5、三段 6、四段 8、五段 9、免許皆傳 10。
@@ -158,11 +159,11 @@
       if (DJ.samu() && r >= 1) { const by = yy + 8 + 4 * (ch + 8) + 10; G.txt('武士段位被動：' + SAMU.slice(1, r + 1).filter(Boolean).map(q => q[0]).join('、'), x + 14, by, 11, '#9fd49f', 'left', G.FONT, 700, w - 28); } ctx.restore(); } })();
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._dj) return; const p0 = I.page; I.page = function (k, u) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
-    try { const o = D(); u.head('道場（第一批測試）');
+  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._dj) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+    try { const o = D(); u.head('道場（測試）');
       u.grid([['道場制度：' + (o.on ? '開' : '關'), () => { o.on = o.on ? 0 : 1; if (o.on && o.r < 0) o.r = 0; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],
         ['段位：' + (o.r < 0 ? '未入門' : RANKN[o.r]) + '（點一下升）', () => { o.on = 1; o.r = o.r >= 6 ? -1 : o.r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],
         ['心得全取得', () => { o.on = 1; KG.forEach(q => { o.kg[q.id] = 1; }); G.SAVE.markDirty(); }],
-        ['劍豪勝場：困難 5／修羅 13', () => { o.on = 1; Object.keys(KGN).forEach((id, i) => { o.kw[id] = i < 5 ? 3 : 3; }); G.SAVE.markDirty(); }]]); } catch (x) {}
+        ['劍豪勝場：困難 5／修羅 13', () => { o.on = 1; Object.keys(KGN).forEach((id, i) => { o.kw[id] = i < 5 ? 3 : 3; }); G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._dj = 1; })();
 })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
+ * 版本    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
+ * 舊版    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
  * 舊版    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
  * 舊版    : r3.689.0  (2026-12-12)　測試頁新增「普攻手感調整」：分支時間窗（0.30／0.45／0.60 秒）、蓄力每級（0.25／0.33／0.45 秒）、鐵砲裝填金色區間（15／22／35％），點一下切換、當場生效、存在本機
  * 舊版    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
@@ -196,8 +197,8 @@
   function applyTune() { const T = CM.TUNE; LVT[0] = T.lv; LVT[1] = T.lv * 2; LVT[2] = T.lv * 3; RL.z0 = 0.61 - T.zw / 2; RL.z1 = 0.61 + T.zw / 2; try { localStorage.setItem('ol_cm2tune', JSON.stringify(T)); } catch (x) {} }
   applyTune();
   const fmt = (k, v) => k === 'zw' ? Math.round(v * 100) + '%' : (v / 60).toFixed(2) + ' 秒';
-  (function hkT2() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT2, 400); if (I.page._cm2) return; const p0 = I.page; I.page = function (k, u) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
-      try { u.head('普攻手感調整'); u.grid(Object.keys(TO).map(key => [TN[key] + '：' + fmt(key, CM.TUNE[key]) + '（點一下換）', () => { const L = TO[key], i = L.indexOf(CM.TUNE[key]); CM.TUNE[key] = L[(i + 1) % L.length]; applyTune(); G.UI.toast(TN[key] + ' → ' + fmt(key, CM.TUNE[key])); }])); } catch (x) {}
+  (function hkT2() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT2, 400); if (I.page._cm2) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+      try { u.head('普攻手感調整'); u.grid(Object.keys(TO).map(key => [TN[key] + '：' + fmt(key, CM.TUNE[key]) + '（點一下換）', () => { const L = TO[key], i = L.indexOf(CM.TUNE[key]); CM.TUNE[key] = L[(i + 1) % L.length]; applyTune(); G.UI.toast(TN[key] + ' → ' + fmt(key, CM.TUNE[key])); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
       return r; }; I.page._cm2 = 1; })();
   /* ---------- r3.690.0 斬鍵外圈亮光：分支時機到了＝金色外圈脈動；按住派生時外圈依按住進度畫一圈（不出招式名） ---------- */
   (function ud2() { if (!G.UI || !G.UI.draw || !G.UI.B) return setTimeout(ud2, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments);

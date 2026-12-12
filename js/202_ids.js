@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/202_ids.js
- * 版本    : r3.441.0  (2026-12-01)　峽谷吊橋改用美術橋面疊圖（完好／斷）＋拒馬營火倒車落石；斷橋後左上小道往山頂、橋面與對岸不可走；對話同一人換表情只佔一格
+ * 版本    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
+ * 舊版    : r3.441.0  (2026-12-01)　峽谷吊橋改用美術橋面疊圖（完好／斷）＋拒馬營火倒車落石；斷橋後左上小道往山頂、橋面與對岸不可走；對話同一人換表情只佔一格
  * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-02)
@@ -29,7 +30,7 @@
   const ALIAS = { '東村・五平': 'gohei', '西村・真穗': 'maho', '渡船夫・宗八': 'sohachi', '武藏坊弁慶': 'benkei', '碼頭的河童大將': 'kappa_general', '東村的阿春': 'oharu', '旅籠的掌櫃': 'innkeeper', '織娘・八絃': 'yatsuo' };
   const NOBUST = { kit_weasel: '小鼬', stray_cow: '迷路的牛', post_landlady: '驛站的老闆娘', okyu: '阿久婆婆', post_elder: '宿場的老人', kamaitachi_trio: '鎌鼬三兄弟', last_shiki: '最後一隻式神', kijo: '鬼女',
     yokichi: '賣糰子的與吉', mosaku_bro: '茂作的哥哥', matabee: '老鐵匠・又兵衛', yosaku: '船頭・與作', gonta: '石工頭・權太', tea_stall: '茶食攤', tokichi: '木匠多吉', tokichi_wife: '多吉的妻子', otsune: '阿常婆婆',
-    sagikitsune: '鷺狐', heihachi_mother: '平八的娘', yoshian: '芳庵', orin: '阿鈴', orin_mother: '阿鈴的母親', old_fisher: '漁村的老漁夫', kozue: '梢葉' };
+    tenzen: '神子上典膳', shuzen: '坂上主膳', yoshioka_man: '吉岡門人', jo_ronin: '踢館浪人', sagikitsune: '鷺狐', heihachi_mother: '平八的娘', yoshian: '芳庵', orin: '阿鈴', orin_mother: '阿鈴的母親', old_fisher: '漁村的老漁夫', kozue: '梢葉' };
   for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } }
   for (const b in NOBUST) { const n = NOBUST[b]; if (!ID.CH[b]) ID.CH[b] = { id: b, n, bust: null, names: [n] }; ID.NM[n] = b; }
   /* ---------- 台詞：編號 → 顯示名＋半身像 ---------- */

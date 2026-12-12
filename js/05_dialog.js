@@ -1,24 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.696.0  (2026-12-12)　外傳半身像：33 張朝左的圖改反向（對話時都面向對方）；頭部偏小 7 張放大；牛頭人下移貼齊框
+ * Version : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
+ * 舊版    : r3.696.0  (2026-12-12)　外傳半身像：33 張朝左的圖改反向（對話時都面向對方）；頭部偏小 7 張放大；牛頭人下移貼齊框
  * 舊版    : r3.441.0  (2026-12-05)　對話半身像：同一人換表情／造型只佔一格（原本左右各出現一個）
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.290.0  (2026-12-01)　「雪」對到半身像 bust_yuki
  * 舊版    : r3.275.1  (2026-12-01)　對話記錄改和紙、斑馬條、✕ 返回
- * 舊版    : r3.266.0  (2026-11-30)　台詞可用 pid 直接指定半身像（角色 ID），同名不同人不再拿錯圖（第 7 章搬運工阿吉拿到河童阿吉的半身像）
- * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：封務眾三人（玄朔、鐵藏、朱鷺）的半身像
- * 舊版    : r3.255.1  (2026-11-28)　r3.255.1：半身像網址加版本號（換圖後不會一直顯示舊的快取圖）
- * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：新增半身像：嵐丸、澪、阿澄；阿菊換成農家少女的圖
- * 舊版    : r3.207.0  (2026-11-28)　r3.207.0：選項改排在對話框內下方（對話框、半身像、上一句台詞都留著；不再另開一個畫面、不畫長外框）
- * 舊版    : r3.166.0  (2026-11-27)　r3.166.0：選項上方已有台詞時不再顯示「你要怎麼做？」
- * 舊版    : r3.160.0  (2026-11-27)　r3.160.0：玄符（黑符的雙胞胎哥哥）共用黑符半身像
- * 舊版    : r3.157.2  (2026-11-27)　r3.157.2：對話開始前先等半身像載好（最多 0.6 秒），連選項分支一起預載——修正第一次出場（如五條大橋弁慶）沒有頭像
- * 舊版    : r3.157.0  (2026-11-27)　r3.157.0：接入 68 張對話半身像（a/bust，講話時才載入；茨木／景綱／晴明等簡稱也對得到）
- * 舊版    : r3.154.0  (2026-11-27)　r3.154.0：出選項時上方保留上一句台詞（誰在問、問什麼）
- * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：記錄對話結束時間（_endT，橫幅延後用）
- * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：對話改成半身頭像：框外上方站人，位置在一段對話內固定（蒼真右、對方左），講話的人亮、其他人暗；名字牌移到講話者那側；有底色的頭像自動去背
- * 舊版    : r3.90.0  (2026-11-26)　r3.90.0：選項框加寬（440→560）；選項文字太長先縮字、再分兩行，不再超出框
- * 舊版    : r2.0.0  (2026-11-10)
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -31,6 +18,11 @@
   const ctx = G.ctx, SPEED = [0.45, 0.8, 1.6];
   const FACE = { '蒼真': 'face_soma', '白丸': 'face_shiro', '小雪': 'face_xue', '阿松': 'face_matsu', '勘婆': 'face_okan', '權爺': 'face_gen', '小太': 'face_kota', '鐵心': 'face_smith' };
   /* r3.157.0：對話半身像（a/bust/bust_*.webp，512×512 去背、朝右）——講話時才載入，載好之前先用舊頭像 */
+  /* r3.701.0：道場與劍豪（人物編號＝半身像代號） */
+  const BN_DJ = { '嶽山玄齋': 'dj_gensai', '玄齋': 'dj_gensai', '堅田': 'dj_katada', '鬼塚': 'dj_onizuka', '千鶴': 'dj_chizuru', '新八': 'dj_shinpachi',
+    '林崎甚助': 'kg_hayashizaki', '甚助': 'kg_hayashizaki', '塚原卜傳': 'kg_bokuden', '卜傳': 'kg_bokuden', '伊東一刀齋': 'kg_ittosai', '一刀齋': 'kg_ittosai', '東郷重位': 'kg_togo', '重位': 'kg_togo',
+    '柳生石舟齋': 'kg_sekishusai', '石舟齋': 'kg_sekishusai', '佐佐木小次郎': 'kg_kojiro', '小次郎': 'kg_kojiro', '宮本武藏': 'kg_musashi', '武藏': 'kg_musashi', '上泉信綱': 'kg_nobutsuna', '信綱': 'kg_nobutsuna',
+    '吉岡清十郎': 'ek_seijuro', '清十郎': 'ek_seijuro', '吉岡傳七郎': 'ek_denshichiro', '傳七郎': 'ek_denshichiro', '小野善鬼': 'ek_zenki', '善鬼': 'ek_zenki', '根岸兔角': 'ek_tokaku', '兔角': 'ek_tokaku', '宍戶梅軒': 'ek_baiken', '梅軒': 'ek_baiken' };
   const BN = { '蒼真': 'soma', '小雪': 'xue', '白丸': 'shiro', '茨木童子': 'ibaraki', '茨木': 'ibaraki', '葛葉': 'kuzuha', '役小角': 'enno', '汐音': 'shion', '源賴光': 'yorimitsu', '颯': 'hayate',
     '建御雷': 'takemikazuchi', '小太': 'kota', '鐵心': 'smith', '阿松': 'matsu', '權爺': 'gen', '勘婆': 'okan', '文也': 'fumiya', '道摩': 'doma', '河童長者': 'kappa_elder', '須佐之男': 'susanoo',
     '酒吞童子': 'shuten', '酒吞': 'shuten', '綾小路景綱': 'kagetsuna', '景綱': 'kagetsuna', '茂兵衛爺': 'mohei', '狐族長者': 'fox_elder', '天狗長者': 'tengu_elder', '白衣的巫女': 'yuki', '雪': 'yuki', '平八': 'heihachi', '岩藏': 'iwakura',
@@ -125,7 +117,7 @@
   /* ---------- r3.145.0：半身頭像——位置在一段對話內固定（蒼真右、其他人左；第三人接替最久沒講話的一側），講話的人亮、其他人暗 ---------- */
   const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; if (FACE[n]) return FACE[n]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].name === n && PD[id].face) return PD[id].face; return null; };
   const BUST = {}; let castL = null, cast = { L: null, R: null };
-  D.BN = BN; D.castNow = () => cast;   /* r3.306.0：給 202_ids（人物總表、顯示編號）用 */
+  Object.assign(BN, BN_DJ); D.BN = BN; D.castNow = () => cast;   /* r3.306.0：給 202_ids（人物總表、顯示編號）用 */
   function bustImg(k, dim) { const im = G.IMG[k]; if (!im) return null; const c0 = BUST[k]; if (c0 && c0.src === im) return dim ? c0.d : c0.c;   /* 有底色的頭像去背一次後快取 */
     let c = im; try { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
       if (a[3] > 200) { const r0 = a[0], g0 = a[1], b0 = a[2]; for (let i = 0; i < a.length; i += 4) { const dd = Math.abs(a[i] - r0) + Math.abs(a[i + 1] - g0) + Math.abs(a[i + 2] - b0); if (dd < 30) a[i + 3] = 0; else if (dd < 60) a[i + 3] = Math.round((dd - 30) / 30 * 255); } x.putImageData(d, 0, 0); c = cv; } } catch (e) {}

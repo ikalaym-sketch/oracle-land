@@ -1,0 +1,172 @@
+/* ==========================================================================
+ * 檔案    : js/333_dojo_map.js
+ * 版本    : r3.701.0  (2026-12-12)　新增：道場第二批——玄武館地圖、人物站位、第 1 章弟子事件、入門、升段試合、弟子切磋（依 DOJO_KENGO_PLAN_v5、DOJO_SCRIPT_v1/v2）
+ * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
+ *           二、人物（CAST）：玄齋已有動作包（n_dj_gensai、敵人圖 dj_gensai）；其他 4 位弟子先用代用圖：
+ *               堅田＝守衛（n_t_human_guard／敵 bushi）、鬼塚＝運工（n_t_human_carrier／敵 nobushi）、千鶴＝千景（n_chikage／敵 akashinobi）、新八＝小太（n_kota／敵 bushi 縮 0.81）。
+ *               之後動作包到了：python3 tools/pack_unit.py <資料夾> n_dj_<代號> → npcs.json 加一行 → 把 CAST 裡該人的 npc、foe 改成 'n_dj_<代號>'、'dj_<代號>'（同玄齋寫法），其他不用動。
+ *           三、事件（全部只看 rpg.dojo，不受測試頁「跳劇情」影響；只有測試頁「道場」區塊會改段位）：
+ *               ・第 1 章第 2 張地圖（W_R01_02）：未入門且還沒遇過 → 弟子正在打 1 隻妖怪；打倒後對話（期間不生怪），選擇後恢復生怪。
+ *               ・入門：鬼塚帶到道場 → 玄齋 → 對新八（入門測試）→ 學會心眼、技 1。
+ *               ・升段試合：找堅田申請；推薦條件（第三、四批任務／劍豪完成前，暫以主角等級代替：初段 15、二段 30、三段 45、四段 60、五段 75；免許皆傳＝劍豪 8 位＋第 11 章）。
+ *               ・弟子切磋：找各弟子；打到對方 30% 血結束、主角不會死；戰中弟子喊操作提示。
+ *           四、決鬥：單挑（夥伴退場），對手 30% 血＝落敗跪下，主角 30% 血＝輸（不扣東西）。
+ * 存檔    : rpg.dojo.met（第 1 章遇過）、rpg.dojo.r（段位）
+ * 依賴    : 332_dojo（G.DOJO）、295_newmaps（河岸町）、20_npc（G.AMB）、49_party（DUEL.on solo）、53_quest（QST.load）、05_dialog、02_scene（auto 生怪）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const DJ = G.DOJO, H = G.H, SC = G.SC; if (!DJ) return;
+  const DM = 'T_dojo', DY = 'T_dojo_yard', KA = 'T_kawagishi', CH1 = 'W_R01_02';
+  const say = (who, text) => ({ who, text }), act = fn => ({ do: fn }), HH = () => G.HERO_H, S = y => SC.depth(y), st = () => DJ.st();
+  /* DJ.LIVE 維持 false：存檔入門後（rpg.dojo.on＝1）才對該存檔啟用制度，舊存檔不會突然鎖技能 */
+
+  /* ---------- 二、人物 ---------- */
+  const CAST = DJ.CAST = {
+    gensai: { n: '嶽山玄齋', npc: 'n_dj_gensai', foe: 'dj_gensai', fs: 1, at: [1249, 448], pose: 'seiza' },
+    katada: { n: '堅田', npc: 'n_t_human_guard', foe: 'bushi', fs: 1, at: [1120, 540] },
+    onizuka: { n: '鬼塚', npc: 'n_t_human_carrier', foe: 'nobushi', fs: 1.1, at: [470, 505] },
+    chizuru: { n: '千鶴', npc: 'n_chikage', foe: 'akashinobi', fs: 0.95, at: [590, 500] },
+    shinpachi: { n: '新八', npc: 'n_kota', foe: 'bushi', fs: 0.81, at: [700, 500] } };
+  const HINT = {
+    chizuru: ['打中就馬上按下一招，別等！', '先挑起來，再往下砸！', '招式可以接成一串，三個鍵輪著按看看。'],
+    onizuka: ['第二下按住不放——看，招變了吧？', '停一下再按，也會變！', '蓄力的時候不要怕，撐住！'],
+    katada: ['奧義條滿了就放，別存著。', '等我出完招再放，才打得到。', '技能有冷卻，按完記得換招式接。'],
+    shinpachi: ['師兄說，被打之前先閃！', '舉刀架住，再還手！', '被包圍的時候，先往旁邊跑！'],
+    gensai: ['慢了。', '眼睛不要看刀，看肩膀。', '……就是這樣。'] };
+  const OPEN = { onizuka: '來啊！今天我一定贏！', chizuru: '請指教。', katada: '把你上次的壞習慣改掉了沒有？', shinpachi: '師兄！我想到一招新的！', gensai: '來。' };
+  const END = { onizuka: '再來一場！……不了，我腳在抖。', chizuru: '謝謝指教。下次我會贏。', katada: '還行。明天繼續。', shinpachi: '我有沒有進步？有吧？有吧！', gensai: '嗯。' };
+
+  /* 玄齋的敵人圖（同一張圖集，動作改名對應敵人 idle／walk／attack／hit／death） */
+  (function regFoe() { if (!G.ENEMY_IDX) return setTimeout(regFoe, 200); if (G.ENEMY_IDX.dj_gensai) return;
+    fetch('a/p/n_dj_gensai.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
+      G.ENEMY_IDX.dj_gensai = { pages: j.pages, vm: j.refH, v2: 1, ratio: 0.975, act: Object.assign({}, a, { attack: a.atk1, hit: a.hurt, death: a.kneel }) }; }).catch(() => {}); })();
+
+  /* ---------- 一、地圖 ---------- */
+  const SCN = {
+    [DM]: { name: '玄武館・本館', w: 1672, h: 941, outer: [[92, 544], [208, 483], [224, 516], [352, 466], [1032, 466], [1095, 510], [1440, 510], [1493, 460], [1588, 515], [1588, 598], [1635, 675], [1635, 793], [1090, 793], [1020, 810], [1020, 941], [652, 941], [652, 810], [580, 793], [38, 793], [38, 667], [104, 596]],
+      obstacles: [], nodes: { south_arrival: [836, 850], west_arrival: [240, 600], center: [836, 640] }, start: [836, 850],
+      portals: [{ id: 'south', to: KA, rect: [652, 900, 1020, 941], arrival: [836, 850] }, { id: 'west', to: DY, rect: [90, 500, 200, 599], arrival: [240, 610] }] },
+    [DY]: { name: '玄武館・庭院', w: 1672, h: 941, outer: [[120, 571], [239, 518], [263, 428], [629, 401], [990, 394], [1266, 439], [1342, 486], [1414, 430], [1488, 391], [1574, 415], [1538, 455], [1488, 434], [1421, 507], [1442, 558], [1584, 640], [1534, 708], [1185, 731], [1155, 671], [1073, 671], [1055, 742], [1055, 941], [692, 941], [692, 742], [676, 671], [591, 671], [572, 737], [328, 737], [217, 682], [224, 612]],
+      obstacles: [], nodes: { east_arrival: [1440, 470], south_arrival: [870, 860], center: [800, 560] }, start: [1440, 470],
+      portals: [{ id: 'east', to: DM, rect: [1480, 395, 1578, 450], arrival: [1440, 470] }, { id: 'south', to: KA, rect: [692, 900, 1055, 941], arrival: [870, 860] }] } };
+  function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+  function reg() { const SS = G.D && G.D.scenes; if (!SS || !SS[KA]) return setTimeout(reg, 200);
+    for (const id in SCN) { if (SS[id]) continue; const d = JSON.parse(JSON.stringify(SCN[id])); Object.assign(d, { ch: 0, region: 'wind', town: true, safe: true }); SS[id] = d; if (G.WORLD && G.WORLD.meta) G.WORLD.meta[id] = { ch: 0, region: 'wind', town: true, safe: true };
+      const W = G.WALK; if (W && W.M) { const s = 4, w = Math.ceil(d.w / s), h = Math.ceil(d.h / s), m = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inPoly(x * s + 2, y * s + 2, d.outer)) m[y * w + x] = 1;
+        const k = { w, h, s, m, portals: {} }; k.d = W.dist(k.m, k.w, k.h); W.M[id] = k; try { W.apply(id); } catch (x) {} } }
+    const P = SS[KA].portals = SS[KA].portals || []; if (!P.find(p => p.id === 'dojo')) P.push({ id: 'dojo', to: DM, rect: [180, 468, 300, 504], arrival: [240, 548] }, { id: 'dojo_yard', to: DY, rect: [-99, -99, -98, -98], arrival: [240, 548] }); }   /* arrival＝在本圖的出現點；dojo_yard 只給庭院回來時定位用 */
+  reg();
+
+  /* ---------- 人物站位 ---------- */
+  const live = {};
+  function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (live[k] && G.NPC.includes(live[k])) continue; const c = CAST[k];
+      G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: c.pose ? 0 : 1, onTalk: () => talk(k) }).then(n => { if (!n) return; if (SC.id !== DM) { G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => {}); } }
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
+
+  /* ---------- 三、對話 ---------- */
+  const REQ = [0, 15, 30, 45, 60, 75];   /* 推薦條件暫代：主角等級（第三、四批任務／劍豪完成後換成正式條件） */
+  function canRank() { const r = st().r; if (r < 0 || r >= 6) return [false, '']; const lv = G.RPG.d().lv || 1;
+    if (r === 5) { const k = Object.keys(st().kw || {}).filter(id => /^(hayashizaki|bokuden|ittosai|togo|sekishusai|kojiro|musashi|nobutsuna)$/.test(id)).length, ch = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; return [k >= 8 && ch >= 12, '免許皆傳：擊敗八位劍豪（' + k + '／8）、主線第 11 章結束']; }
+    return [lv >= REQ[r + 1], DJ.RANKN[r + 1] + '推薦：主角等級 ' + REQ[r + 1] + '（目前 ' + lv + '）']; }
+  function talk(k) { const o = st(), r = o.r;
+    if (r < 0) { if (k === 'onizuka') return G.DLG.start([say('鬼塚', '喔！你來了！要入門的話，我帶你去見師範！'), { choice: [{ label: '入門', then: [act(() => G.STORY.later(1, entry))] }, { label: '再想想', then: [say('鬼塚', '想通了再來找我！')] }] }]);
+      const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
+    const L = [];
+    if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : '還不夠。' + why)])))] }); }
+    if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')] }); }
+    if (k !== 'gensai' || r >= 5) L.push({ label: '切磋', then: [act(() => G.STORY.later(1, () => spar(k)))] });
+    L.push({ label: '離開', then: [] });
+    G.DLG.start([say(id(k), k === 'gensai' ? '……什麼事。' : k === 'katada' ? '稽古不能停。有什麼事？' : k === 'onizuka' ? '師兄！今天也來打一場嗎！' : k === 'chizuru' ? '……有事嗎？' : '師兄！'), { choice: L }]); }
+  const id = k => k === 'gensai' ? '玄齋' : CAST[k].n;
+  function openKG() { try { const M = G.MENU; M.show(); M.goto('修練'); const n = M.OPTS['修練'].list().length; M.sel.tcat = n - 1; } catch (x) {} }
+
+  /* ---------- 入門 ---------- */
+  function entry() { if (SC.id !== DM) { G.HUB.travel(0, '鬼塚領著你們走進了玄武館……', [], DM); G.STORY.later(140, entry); return; }
+    G.DLG.start([say('鬼塚', '師範！我帶了一個人來！'), say('玄齋', '……聽見了。不用那麼大聲。'), say('玄齋', '你叫什麼名字？'), say('蒼真', '蒼真。'), say('玄齋', '那把刀，是你的？'),
+      say('蒼真', '家裡傳下來的。'), say('玄齋', '……嗯。新八，你跟他打一場。'), say('新八', '欸？我？'), say('玄齋', '用木刀。蒼真，你也用木刀。打到誰先站不穩為止。'), say('千鶴', '（小聲）師範是想看你怎麼對付比你弱的人。'),
+      act(() => duel([{ k: 'shinpachi', lv: -3 }], won => won ? G.DLG.start([say('新八', '哇啊……我連碰都碰不到……'), say('玄齋', '你剛才有好幾次可以直接打倒他，你都收手了。為什麼？'), say('蒼真', '他是小孩。'),
+        say('玄齋', '……那就好。刀很快的人很多，知道什麼時候不用砍的人很少。'), say('玄齋', '今天起，你是玄武館的人。先從最基本的學起。'),
+        act(() => { const o = st(); o.on = 1; o.r = Math.max(o.r, 0); o.met = 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　入門', '學會心眼・技 1 開放'); }),
+        say('堅田', '我是師範代堅田。之後的稽古由我負責。偷懶的話，我會讓你知道。'), say('新八', '師兄，你剛才好強！之後教我好不好？')]) : G.DLG.start([say('玄齋', '……再來一次。')]), '入門測試')) ]); }
+
+  /* ---------- 升段試合 ---------- */
+  const RK = [
+    { f: [{ k: 'chizuru' }], pre: [say('堅田', '你最近出去辦了不少事。師範說可以讓你試初段了。'), say('千鶴', '對手是我。不要以為我是女的就會讓你。')],
+      post: [say('千鶴', '……哼。比之前像樣多了。'), say('玄齋', '初段。從今天起，你可以在稽古場教新八了。'), say('新八', '真的嗎！')] },
+    { f: [{ k: 'onizuka' }], pre: [say('鬼塚', '終於輪到我了！我等這天很久了！'), say('堅田', '鬼塚，不准用全力把地板打穿。上次修了三天。')], post: [say('鬼塚', '哈哈哈！好痛！可是好爽快！'), say('玄齋', '二段。')] },
+    { f: [{ k: 'katada' }], pre: [say('堅田', '我不會手下留情。你要是輸了，下個月的掃除全歸你。'), say('新八', '師兄加油！地板很大喔！')], post: [say('堅田', '……可以。三段，名副其實。')] },
+    { f: [{ k: 'katada' }, { k: 'onizuka' }], pre: [say('玄齋', '四段，兩個一起上。'), say('鬼塚', '欸？師範，這樣不公平吧——對他不公平！'), say('玄齋', '真正的戰場，沒有人會排隊等你。'), say('堅田', '鬼塚，左邊。'), say('鬼塚', '好！')],
+      post: [say('玄齋', '四段。今天教你一件事——'), say('玄齋', '對方的刀砍過來的時候，你的刀也正在動，那就別躲。迎上去。')], note: '學會無刀取' },
+    { f: [{ k: 'gensai', lv: 6 }], pre: [say('玄齋', '今天我來。'), say('千鶴', '（小聲）師範已經五年沒有親自下場了……'), say('玄齋', '我只用七成。你要是連七成都接不住，就回去再練。')],
+      post: [say('玄齋', '……五段。'), say('玄齋', '你的奧義，我看過了。太急。從今天起，好好學。')], note: '奧義開放' },
+    { f: [{ k: 'gensai', lv: 12 }], pre: [say('玄齋', '今天，我用全力。'), say('千鶴', '師範……'), say('玄齋', '蒼真。你第一次來的時候，我問你那把刀是誰的。你說是家裡傳下來的。'),
+      say('玄齋', '我年輕的時候，跟著師父去過一次環谷神社。那裡的老神主給我們看過一把刀的刀路圖。'), say('玄齋', '說是三百年前，守在神社的一個劍士留下來的。'), say('玄齋', '你揮刀的方式，跟那張圖一模一樣。'),
+      say('玄齋', '我不知道那個劍士是誰。可是我知道，他的刀，是守人的刀。'), say('玄齋', '來。讓我看看，你守得住什麼。')],
+      post: [say('玄齋', '……我輸了。'), say('玄齋', '蒼真。免許皆傳。'), say('玄齋', '從今天起，你可以教別人了。'), say('新八', '師兄！第一個徒弟是我！'), say('鬼塚', '喂！我先來的！'), say('千鶴', '……恭喜。'),
+        say('堅田', '掃除的事，我會幫你跟新八說，以後他負責。'), say('新八', '欸——！')], note: '免許皆傳・可轉職劍聖' }];
+  function rankUp() { const o = st(), r = o.r, R = RK[r]; if (!R) return;
+    G.DLG.start(R.pre.concat([act(() => duel(R.f.map(q => ({ k: q.k, lv: (q.lv || 0) + r })), won => {
+      if (!won) return G.DLG.start([say('堅田', '起來。輸一次，不會死。準備好了再來申請。')]);
+      G.DLG.start(R.post.concat([act(() => { o.r = r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　' + DJ.RANKN[o.r], R.note || ('技能等級上限 ' + DJ.CAP[o.r])); })])); }, DJ.RANKN[r + 1] + '試合'))])); }
+
+  /* ---------- 弟子切磋 ---------- */
+  function spar(k) { G.DLG.start([say(id(k), OPEN[k]), act(() => duel([{ k, lv: 0 }], won => { G.DLG.start([say(id(k), END[k])]); if (won) { const d = G.RPG.d(); d.gold = (d.gold || 0) + 30 + (d.lv || 1) * 4; if (G.GROW && G.GROW.jobXp) try { G.GROW.jobXp(40); } catch (x) {} G.SAVE.markDirty(); } }))]); }
+
+  /* ---------- 四、決鬥 ---------- */
+  const DU = DJ.DUEL = { on: null };
+  function duel(L, done, ttl) { if (DU.on) return; const types = L.map(q => CAST[q.k].foe);
+    (G.QST.load(types) || Promise.resolve()).then(() => { const lv = G.RPG.d().lv || 1, foes = [];
+      G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {}   /* map：94_gojo 換圖才結束；downs0：不走五條的敗北 */
+      if (SC.id === DM) { H.x = 700; H.y = 680; H.face = 1; }   /* 本館：站到稽古場中央 */
+      const k = HH() * S(H.y); L.forEach((q, i) => { const c = CAST[q.k], n = live[q.k]; if (n) n.alpha = 0, n._djHide = 1;
+        const x = H.x + H.face * k * (1.6 + i * 0.6), y = H.y + (i ? 40 : 0), e = G.spawnOni(x, y, 0, Math.max(1, lv + (q.lv || 0)), c.foe); if (!e) return;
+        e.name = c.n; e._dj = 1; e._djk = q.k; e.face = -H.face; e.noDrop = 1; e.noExp = 1; if (c.fs !== 1) e.scale = (e.scale || 1) * c.fs; foes.push(e); });
+      DU.on = { foes, done, t: 0, hi: 0 }; G.STORY.later(2, () => G.UI.banner((ttl || '切磋') + '　' + L.map(q => CAST[q.k].n).join('・'), '木刀・打到對方站不穩為止')); }); }
+  function finish(won) { const D0 = DU.on; if (!D0) return; DU.on = null; for (const e of D0.foes) { const i = G.E.indexOf(e); if (i >= 0) G.E.splice(i, 1); }
+    for (const k in live) { const n = live[k]; if (n && n._djHide) { n.alpha = 1; n._djHide = 0; } }
+    G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {} H.hp = Math.max(H.hp, Math.round(H.hpMax * 0.3)); H.inv = 60; G.STORY.later(20, () => D0.done && D0.done(won)); }
+  /* 不會打死：對手扣到 30% 停、主角扣到 30% 停 */
+  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 80); const d0 = G.damageOni; G.damageOni = function (e) { if (!e || !e._dj) return d0.apply(this, arguments);
+    const pad = e.hpMax; e.hp += pad; const r = d0.apply(this, arguments); e.hp -= pad; if (e.st === 'dead') e.st = 'idle';
+    if (e.hp <= e.hpMax * 0.3) { e.hp = Math.ceil(e.hpMax * 0.3); e._djDown = 1; e.stun = 999; } return r; }; })();
+  (function hkT() { if (!G.GROW || !G.GROW.taken) return setTimeout(hkT, 80); const t0 = G.GROW.taken; G.GROW.taken = function (d) { let v = t0.apply(this, arguments); if (DU.on && H.hp - v < H.hpMax * 0.3) { v = Math.max(0, H.hp - Math.ceil(H.hpMax * 0.3)); DU.on.lost = 1; } return v; }; })();
+  (function hkS() { if (!G.step) return setTimeout(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); const D0 = DU.on; if (!D0 || G.mode !== 'play') return r;
+    D0.t++; if (D0.lost) { finish(false); return r; } if (D0.foes.length && D0.foes.every(e => e._djDown || !G.E.includes(e))) { finish(true); return r; }
+    if (D0.t % 300 === 120) { const e = D0.foes.find(q => !q._djDown && G.E.includes(q)); const L = e && HINT[e._djk]; if (L) bub(e, L[(D0.hi++) % L.length]); } return r; }; })();
+  /* 戰鬥中的提示泡泡 */
+  const BUB = []; function bub(e, t) { BUB.push({ e, t, life: 180 }); }
+  (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments);
+    try { const ctx = G.ctx; for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.toScreen(b.e.x, b.e.y - HH() * S(b.e.y) * 1.15), fs = 13 * G.FS(); p.y = Math.max(p.y, 170 + fs); p.x = Math.min(p.x, G.LW * 0.62);   /* 不壓到小地圖 */
+      ctx.save(); ctx.globalAlpha = Math.min(1, b.life / 20); ctx.font = '700 ' + fs + 'px ' + G.FONT; const w = ctx.measureText(b.t).width + 18; ctx.fillStyle = 'rgba(250,244,230,.95)'; G.rr(p.x - w / 2, p.y - fs - 14, w, fs + 14, 8); ctx.fill();
+      ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#3a2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.t, p.x, p.y - fs / 2 - 7); ctx.restore(); } } catch (x) {} return r; }; })();
+
+  /* ---------- 第 1 章：村裡的弟子 ---------- */
+  /* 有劇情怪還活著就先等（不動主線戰鬥），清空後才開始；結束後恢復原本的生怪狀態 */
+  let a0 = null;
+  function ch1() { const o = st(); if (SC.id !== CH1 || o.r >= 0 || o.met) { a0 = null; return; }
+    if (a0 === null) { a0 = SC.auto; SC.auto = false; if (a0) G.E = G.E.filter(e => e.ally); }   /* 一般生怪的圖：清掉雜兵直接開始；劇情控制的圖：停生怪、等劇情戰打完 */
+    if (G.DLG.active() || G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0)) return G.STORY.later(60, ch1);
+    { const k = HH() * S(H.y), q = (SC.snap && SC.snap(H.x + H.face * k * 3, H.y, 'open', 200)) || [H.x + H.face * k * 3, H.y], cx = q[0], cy = q[1], ppl = []; const T = [['onizuka', -0.9, -0.3], ['chizuru', -0.6, 0.5], ['shinpachi', -1.5, 0.2]];
+      T.forEach(([c, dx, dy]) => G.AMB.add(CAST[c].npc, cx + dx * k, cy + dy * k, { name: CAST[c].n, hold: 1, onTalk: () => {} }).then(n => { if (n) { n.face = 1; if (CAST[c].fs !== 1) n.r = (n.r || 1) * CAST[c].fs; ppl.push(n); } }).catch(() => {}));
+      const e = G.spawnOni(cx + k * 0.6, cy, 0, SC.def.lv || 1); if (!e) { SC.auto = a0; a0 = null; return; } e._djCh1 = 1; e.noDrop = 0;
+      G.UI.toast('前方有人在跟妖怪打鬥！');
+      const wait = () => { if (SC.id !== CH1) { a0 = null; for (const n of ppl) G.AMB.remove(n); return; } if (G.E.includes(e) && e.st !== 'dead' && e.hp > 0) return G.STORY.later(20, wait);
+        G.DLG.start([say('村民', '就是山那邊，晚上一直有怪聲……'), say('鬼塚', '放心！我們就是聽說這邊有妖怪，才特地從兩岸城趕過來的！'), say('千鶴', '……是師範叫我們來的。你別講得好像是自己要來。'),
+          say('新八', '啊！是那個在山裡打妖怪的劍士！'), say('鬼塚', '喔？就是你？我是兩岸城玄武館的鬼塚。這是千鶴，那個小不點是新八。'), say('新八', '我不是小不點！'), say('千鶴', '你的刀，是誰教的？'),
+          say('蒼真', '沒人教。自己揮出來的。'), say('千鶴', '……難怪。力氣很夠，可是浪費了一半。'), say('鬼塚', '千鶴說話就是這樣，別在意。不過說真的——要不要來我們道場看看？'), say('鬼塚', '師範很兇，但是很厲害。你要是學會了，打妖怪會輕鬆很多。'),
+          { choice: [{ label: '好，我去看看', then: [say('新八', '太好了！那我們一起回去！'), say('千鶴', '河岸町左邊那間掛著注連繩的大屋子就是。先說好，師範不是誰都收的。'), act(() => { o.met = 1; G.SAVE.markDirty(); G.STORY.later(30, entry); })] },
+            { label: '現在沒空', then: [say('鬼塚', '沒關係，想通了就到兩岸城的玄武館找我們。'), act(() => { o.met = 1; G.SAVE.markDirty(); })] }] },
+          act(() => { SC.auto = a0; a0 = null; SC.respawnT = 0; G.STORY.later(200, () => { for (const n of ppl) G.AMB.remove(n); }); })]); };
+      G.STORY.later(30, wait); } }
+
+  /* ---------- 測試頁：全武器技能／奧義學到（開關，存在 rpg.dojo.tall；開著時所有技能視為已開放、至少 Lv1，關掉就回到原本） ---------- */
+  (function hkW() { const W = G.WPN; if (!W || !W.unlocked) return setTimeout(hkW, 200); if (W._djT) return; W._djT = 1;
+    const u0 = W.unlocked.bind(W), l0 = W.lv.bind(W);
+    W.unlocked = function (s) { return st().tall ? true : u0(s); };
+    W.lv = function (sid, w) { const v = l0(sid, w); return st().tall ? Math.max(1, v) : v; }; })();
+  (function hkT2() { const I = G.ID; if (!I || !I.page || !I.page._dj) return setTimeout(hkT2, 500); if (I.page._dj2) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+    try { const o = st(); u.grid([['全武器技能／奧義學到：' + (o.tall ? '開' : '關'), () => { o.tall = o.tall ? 0 : 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],
+      ['傳送：玄武館', () => G.HUB.travel(0, '', [], DM)], ['道場：重置第 1 章事件', () => { o.met = 0; G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
+    return r; }; I.page._dj2 = 1; I.page._dj = 1; })();
+})();
