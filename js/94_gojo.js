@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
+ * Version : r3.699.0  (2026-12-12)　秘傳：打贏牛若丸先給一招；弁慶提示一次（舊存檔補發）；再戰掉落依難度 輕鬆5%／普通10%／困難25%／修羅60%／無間必掉；全學會改給錢與妖玉；再戰頁顯示機率
+ * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -31,6 +32,7 @@
   Object.assign(Q.STAT, { '弁慶': ['b_mb_benkei', 1.3, 'benkei_idle_right3q'], '武藏坊弁慶': ['b_mb_benkei', 1.3, 'benkei_idle_right3q'], '牛若丸': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'] });
   /* ---------- 2. 單挑／頭目戰共用 ---------- */
   const DU = G.DUEL = { on: null };
+  DU._t = () => ({ rematch, hintDrop, firstHiden, rpage, HDR });   /* r3.699.0：測試用 */
   const PY = G.PARTY;
   if (PY && PY.slots) { const sl0 = PY.slots; PY.slots = function () { return DU.on && DU.on.solo ? [null, null] : sl0.apply(this, arguments); }; }
   function fight(o) {   // o: { boss, name, sub, solo, lv, onWin, onLose }
@@ -77,8 +79,8 @@
         pre: [say('ushiwaka', '月亮正好。'), say('ushiwaka', '來吧——看你接不接得住！')] },
       { t: 'cut', map: MAP, lines: [say('ushiwaka', '……呼。好久沒有輸得這麼痛快了。'), say('benkei', '少主！'), say('ushiwaka', '少主？……你剛才叫我什麼？'),
         say('benkei', '能贏過我的人，弁慶就跟定了。從今天起，我是你的家臣！'), say('ushiwaka', '那剛好。這位劍士，我還想再比——弁慶，以後幫我在橋頭顧著。'),
-        say('benkei', '遵命！……劍士，以後想找誰再打一場，就到兩岸城的橋上找我。'), act(() => { F().ushiwaka = 1; F().gojoDone = 1; G.SAVE.markDirty(); })] }];
-    const d0 = qb.done; qb.done = function () { if (d0) d0.apply(this, arguments); F().ushiwaka = 1; F().gojoDone = 1; G.STORY.later(200, () => G.UI.banner('五條大橋', '兩岸城橋上的弁慶：可再戰已擊敗的頭目')); }; }
+        say('benkei', '遵命！……劍士，以後想找誰再打一場，就到兩岸城的橋上找我。'), act(() => { F().ushiwaka = 1; F().gojoDone = 1; G.SAVE.markDirty(); firstHiden(); })] }];
+    const d0 = qb.done; qb.done = function () { if (d0) d0.apply(this, arguments); F().ushiwaka = 1; F().gojoDone = 1; firstHiden(); G.STORY.later(200, () => G.UI.banner('五條大橋', '兩岸城橋上的弁慶：可再戰已擊敗的頭目')); }; }
   const qy = Q.by.c12_s_yoshitsune;
   if (qy && qy.steps[0]) { qy.steps[0] = { t: 'duel', map: MAP, boss: 'yoshitsune', name: '源義經', pid: 'yoshitsune', sub: '決戰前的比劍・單挑', text: '和義經單挑', solo: 1, lvUp: 3,
       _si: 0, P0: [say('ushiwaka', '——不，今天就用這個名字吧。源九郎義經。'), say('ushiwaka', '這次我不會留手。')],
@@ -90,15 +92,26 @@
     if (F().gojoDone && !seen.yoshitsune) out.push(['yoshitsune', '牛若丸（單挑）', '五條', 1]);
     if (seen.kyubi && B.DEF.kyubi_h) out.push(['kyubi_h', '白九尾・人形', '五條']);   /* r3.292.0：打過九尾就能在橋上挑戰她的人形 */
     return out; }
-  function reward(lv, k, name) { const R = G.RPG, d = R.d(); R.gainExp(Math.round((10 + lv * 6) * 12 * k)); d.gold += Math.round((40 + lv * 9) * 6 * k); d.yg = (d.yg || 0) + Math.round(2 * k);
+  function reward(lv, k, name, di) { const R = G.RPG, d = R.d(); R.gainExp(Math.round((10 + lv * 6) * 12 * k)); d.gold += Math.round((40 + lv * 9) * 6 * k); d.yg = (d.yg || 0) + Math.round(2 * k);
     let it = null; for (let i = 0; i < 160; i++) { it = R.roll(lv, SC.def.region || 'wind'); if (it.q >= (k >= 2.5 ? 4 : 3)) break; } if (it.q < 3) it.q = 3; R.addItem(it); G.SAVE.markDirty();
-    F().gojoWins = (F().gojoWins || 0) + 1; G.UI.banner('再戰勝利　' + name, '錢・妖玉 +' + Math.round(2 * k) + '・' + R.QUAL[it.q].n + '裝備'); hintDrop(k); }
-  /* r3.377.0：秘傳提示掉落（困難以上必掉、其他 35%）：優先目前武器還沒拿到提示的秘傳；拿到提示＝直接參悟，秘傳書顯示順序 */
-  function hintDrop(k) { const MV2 = G.MV2, W = G.WPN; if (!MV2 || !MV2.HD) return; if (k < 2 && Math.random() > 0.35) return; const d = G.RPG.d(); d.hiden = d.hiden || {}; d.hhint = d.hhint || {};
+    F().gojoWins = (F().gojoWins || 0) + 1; G.UI.banner('再戰勝利　' + name, '錢・妖玉 +' + Math.round(2 * k) + '・' + R.QUAL[it.q].n + '裝備'); hintDrop(di); }
+  /* r3.699.0：秘傳掉落依再戰難度（輕鬆 5%／普通 10%／困難 25%／修羅 60%／無間 必掉）；優先目前武器還沒拿到的秘傳；拿到＝直接參悟，秘傳書顯示順序。
+     force＝必給（牛若丸首勝）。全部秘傳都學會就改給錢與妖玉。回傳拿到的秘傳名稱 */
+  const HDR = [0.05, 0.10, 0.25, 0.60, 1];
+  function hintDrop(di, force) { const MV2 = G.MV2, W = G.WPN; if (!MV2 || !MV2.HD) return null; const R = G.RPG, d = R.d(); d.hiden = d.hiden || {}; d.hhint = d.hhint || {};
+    if (di === undefined || di === null) { const g = G.SAVE.data.gdiff; di = g === undefined ? 1 : g; }
+    if (!force && Math.random() >= (HDR[di] === undefined ? 0.1 : HDR[di])) return null;
     const cur = W.curId(), open = wid => (MV2.HD[wid] || []).filter(q => !d.hhint[q.id]); let L = open(cur);
-    if (!L.length) { for (const wid of Object.keys(MV2.HD)) { L = open(wid); if (L.length) break; } } if (!L.length) return;
-    const q = L[Math.floor(Math.random() * L.length)]; d.hhint[q.id] = 1; d.hiden[q.id] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.UI.banner('獲得秘傳提示', '學會「' + q.n + '」——秘傳書可看順序')); }
+    if (!L.length) { for (const wid of Object.keys(MV2.HD)) { L = open(wid); if (L.length) break; } }
+    if (!L.length) { if (force) return null; const lv = d.lv || 1; d.gold += Math.round((40 + lv * 9) * 4); d.yg = (d.yg || 0) + 3; G.SAVE.markDirty(); G.STORY.later(90, () => G.UI.banner('秘傳已全數參悟', '改得　錢・妖玉 +3')); return null; }
+    const q = L[Math.floor(Math.random() * L.length)]; d.hhint[q.id] = 1; d.hiden[q.id] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.UI.banner('悟得秘傳', '學會「' + q.n + '」——秘傳書可看出招順序')); return q.n; }
+  /* r3.699.0：打贏牛若丸（五條大橋支線月下單挑）先給一招秘傳；舊存檔在找弁慶時補發 */
+  function firstHiden() { if (F().gojoHd) return; F().gojoHd = 1; G.SAVE.markDirty(); hintDrop(0, true); }
   function rematch() { const L = beaten(); if (!L.length) return G.DLG.start([say('benkei', '你還沒打倒過什麼像樣的對手吧？打倒了再來找我。')]);
+    if (F().gojoDone && !F().gojoTip) { F().gojoTip = 1; const re = !F().gojoHd; if (re) firstHiden(); G.SAVE.markDirty();
+      return G.DLG.start([say('benkei', re ? '對了，少主託我轉交這個——那晚月下那一劍，他說你看得懂。' : '劍士，那晚跟少主一戰，你悟到了什麼吧？'),
+        say('benkei', '我跟你說，刀這種東西，越是跟強的人打，越會看見以前看不見的路。'), say('benkei', '來橋上再戰吧。對手越強，悟出別的秘傳的機會就越大——聽說打到無間，一次都不會落空。'),
+        { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '下次再說', then: [] }] }]); }
     G.DLG.start([say('benkei', '想跟誰再打一場？我在橋上替你擺好陣勢。'), { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '不了', then: [] }] }]); }
   /* r3.275.0：再戰頁（對話選「挑選對手」打開）：左已擊敗的頭目、右難度與獎勵、右下出戰 */
   let RS = 0, RT = 0;   /* r3.275.2：再戰難度＝遊戲難度（普通／困難／修羅／無間，數值照 73_diff），獎勵倍率＝該難度的錢倍率 */
@@ -118,7 +131,7 @@
       G.txt(n, rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); yy += 28 * fs;
       UV.plaque('難度', rx + P, yy); yy += 20 * fs + 6;
       UV.seg(rx + P, yy, rw - 2 * P, 34, RDI.map(i => ({ t: G.GDIFF[i].n, off: !ROPEN(i) })), RT, i => { RT = i; }); yy += 44;
-      [['敵人', '生命 ×' + G.GDIFF[di].hp + '・攻擊 ×' + G.GDIFF[di].atk + '・防禦 ×' + G.GDIFF[di].def, di > 1 ? C.RED : C.INK], ['獎勵', '錢與經驗 ×' + k, C.INK], ['另外', '妖玉 +' + Math.round(2 * k) + '、' + (k >= 2.5 ? '傳說' : '稀品') + '以上裝備', C.INK], ['出戰方式', solo ? '單挑（只有主角）' : '主角與夥伴', C.INK]]
+      [['敵人', '生命 ×' + G.GDIFF[di].hp + '・攻擊 ×' + G.GDIFF[di].atk + '・防禦 ×' + G.GDIFF[di].def, di > 1 ? C.RED : C.INK], ['獎勵', '錢與經驗 ×' + k, C.INK], ['另外', '妖玉 +' + Math.round(2 * k) + '、' + (k >= 2.5 ? '傳說' : '稀品') + '以上裝備、秘傳 ' + Math.round((HDR[di] === undefined ? 0.1 : HDR[di]) * 100) + '%', C.INK], ['出戰方式', solo ? '單挑（只有主角）' : '主角與夥伴', C.INK]]
         .forEach(([l, t, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t, c); yy += RH2 + 2; });
       const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '出戰', () => { M.close(); go(id, n, 0, k, solo, di); }, 'main'); } }); }
   function go(id, name, up, k, solo, d) { DU.pend = { id, name, up, k, solo, d }; G.SAVE.data.qret = SC.id; HUB.travel(0, '弁慶領著你們走上月下的五條大橋……', [], MAP); }
@@ -128,7 +141,7 @@
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (id !== MAP || !DU.pend) gdBack(); en0(id); end();
     if (id === MAP && DU.pend) { const p = DU.pend; DU.pend = null; if (p.d !== undefined) { const s = G.SAVE.data; if (s.gdRe === undefined) s.gdRe = s.gdiff === undefined ? 1 : s.gdiff; s.gdiff = p.d; G.SAVE.markDirty(); }
       G.STORY.later(70, () => { if (SC.id !== MAP) return gdBack(); const BL = G.BAL, lv = Math.max(1, Math.round((G.RPG.d().lv + p.up) * (BL && p.d !== undefined ? BL.DLV[p.d] || 1 : 1)));   /* r3.665.0：再戰等級＝主角等級 × 難度等級倍率（1／1.2／1.5／2） */
-        fight({ boss: p.id, name: p.name, sub: p.ev ? (p.evn || '五條月夜') : '五條大橋・再戰', solo: p.solo, map: MAP, lv, hpK: p.id === 'yoshitsune' ? 0.7 : 1, onWin: () => { gdBack(); reward(lv, p.k, p.name); if (p.ev) { const w = G.EV && G.EV.world(); if (w && w.k === (p.evk || 'gojo')) { w.done = 1; G.SAVE.markDirty(); } } } }); }); }
+        fight({ boss: p.id, name: p.name, sub: p.ev ? (p.evn || '五條月夜') : '五條大橋・再戰', solo: p.solo, map: MAP, lv, hpK: p.id === 'yoshitsune' ? 0.7 : 1, onWin: () => { gdBack(); reward(lv, p.k, p.name, p.d); if (p.ev) { const w = G.EV && G.EV.world(); if (w && w.k === (p.evk || 'gojo')) { w.done = 1; G.SAVE.markDirty(); } } } }); }); }
     if (id === 'hub_city') G.STORY.later(40, place); };
   /* 弁慶站在兩岸城橋上 */
   let BU = null, npc = null;
