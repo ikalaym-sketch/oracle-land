@@ -1,15 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.733.0  (2026-12-13)　打刀分支改回網格刀光（屬性跟普攻一樣）、命中改普攻同款屬性命中
+ * 版本    : r3.736.0  (2026-12-13)　打刀設計刀光：交接原圖攤平貼回原弧（形狀一致只放大），屬性色＋貼形光暈＋粒子；修正火屬性方塊、圓環後半圈（改深度排序）
+ * 舊版    : r3.733.0  (2026-12-13)　打刀分支改回網格刀光（屬性跟普攻一樣）、命中改普攻同款屬性命中
  * 舊版    : r3.731.0  (2026-12-13)　打刀技能／奧義命中改屬性（櫻）色碎光
  * 舊版    : r3.730.0  (2026-12-13)　打刀分支命中改屬性色碎光
  * 舊版    : r3.727.0  (2026-12-13)　打刀分支換新元件（居合・瞬 S01＋T02、踏込 A06）、自動納刀鞘口 F01＋補擊碎光 F02、第 1 段命中碎光 F02
  * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
- * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
- * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
- * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
- * 舊版    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
- * 舊版    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -81,12 +77,12 @@
   /* r3.690.0 分支刀光：交給 304 的新刀光（屬性顏色照普攻規則），只用現有軌跡；出刀對齊這招第一下打中的時間 */
   const BSL = { katana: [['yoko', 1]], nodachi: [['ndyoko', 0], ['ndgyaku', 0]], naginata: [['ngmai', 0]], yari: [['ngyoko', 0]] };
   /* r3.727.0：打刀分支改用新元件——居合・瞬＝拔刀短閃 S01＋殘線 T02；踏込＝停頓分支斬 A06（屬性上色由 304 ktSpr 處理） */
-  function ktBranch(a) { const S = G.SLASHFX; if (!S || !S.ktSpr || wid() !== 'katana' || G.KTSLASH === false || !S.hasIm('kt_S01')) return false; a._slx = 1;
+  function ktBranch(a) { const S = G.SLASHFX; if (!S || !S.ktSpr || wid() !== 'katana' || G.KTSLASH === false || !S.hasIm('ktd_S01')) return false; a._slx = 1;
     const ev = a.ev && a.ev[0], at = ev ? ev.at : 8, go = () => { if (H.act !== a) return; const f = H.face || 1;
-      if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, f, { sx0: 0.35, sx1: 1, a: 1.15, lk: 2.6 }); S.ktSpr('T02', H.x, H.y, f, { lk: 3 }); } else S.ktSpr('A06', H.x, H.y, f, { sx0: 0.5, sx1: 1 }); };
+      if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, f, {}); S.ktSpr('T02', H.x, H.y, f, {}); } else S.ktSpr('A06', H.x, H.y, f, {}); };
     if (at <= 2) go(); else G.STORY.later(at - 2, go); return true; }
   G.HITFX_HOOK = (e, wp) => { const a = H.act, S = G.SLASHFX, sk = a && a.sk && a.sk.id; if (!a || !(a._slx || /^(iai|issen|tsubame|sakura|sakuramai)$/.test(sk || '')) || wid() !== 'katana' || G.KTSLASH === false || !S || !S.ktSpr) return false; if (sk === 'sakura' || sk === 'sakuramai') S.ktSpr('F02', 0, 0, H.face || 1, { k: 1.8, pink: 1, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); else if (S.genHit) S.genHit(e, a._slx ? 'heavy' : 'mid'); return true; };   /* r3.733.0：其他＝普攻同款屬性命中 */   /* r3.730.0：打刀分支命中＝屬性色碎光（原本白色通用斬擊圖） */
-  function branchSlash(a) { const S = G.SLASHFX, L = wid() === 'katana' && a.name === 'step_cut' ? [['crc', 0]] : BSL[wid()];   /* r3.733.0：打刀分支改回網格刀光（屬性效果跟普攻一樣，304 換新遮罩）：居合・瞬＝大橫斬、踏込＝短弧斬 */ if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
+  function branchSlash(a) { if (ktBranch(a)) return; const S = G.SLASHFX, L = BSL[wid()];   /* r3.736.0：打刀分支照交接設計（居合・瞬 S01＋T02、踏込 A06），304 轉成屬性網格 */   /* r3.733.0：打刀分支改回網格刀光（屬性效果跟普攻一樣，304 換新遮罩）：居合・瞬＝大橫斬、踏込＝短弧斬 */ if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
     L.forEach(([k, hv], i) => { const lead = S.lead(k, !!hv), go = () => { if (H.act !== a) return; const o = S.spawnAs(k, !!hv, H.x, H.y, (i % 2 ? -f : f), a.name); if (o) o.t = Math.max(0, lead - Math.max(0, hitMs - (i * 120))); };
       const wait = Math.max(0, hitMs + i * 120 - lead); if (wait < 17) go(); else G.STORY.later(Math.round(wait / 1000 * 60), go); }); }
   (function sm() { const W = G.WFX; if (!W || !W.smear || W.smear._cm2) return setTimeout(sm, 300); for (const nm of ['smear', 'swing', 'stab', 'spear']) { const f0 = W[nm]; if (!f0) continue; W[nm] = function () { const a = H.act; if (CM.on && a && a._slx) return {}; return f0.apply(this, arguments); }; W[nm]._cm2 = 1; } })();

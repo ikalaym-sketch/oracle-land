@@ -1,15 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 305_kat_rework.js
- * Version : r3.735.0  (2026-12-13)　打刀電光改手繪雷光（長槍同款），返脈・雷天雷改手繪落雷
+ * Version : r3.736.0  (2026-12-13)　打刀設計刀光：交接原圖攤平貼回原弧（形狀一致只放大），屬性色＋貼形光暈＋粒子；修正火屬性方塊、圓環後半圈（改深度排序）
+ * 舊版    : r3.735.0  (2026-12-13)　打刀電光改手繪雷光（長槍同款），返脈・雷天雷改手繪落雷
  * 舊版    : r3.734.0  (2026-12-13)　打刀 12 招／技能／秘傳改用設計形狀的屬性網格刀光（居合斬照原本）；迴旋用整圈網格；千本櫻、櫻花亂舞維持櫻色
  * 舊版    : r3.731.0  (2026-12-13)　打刀技能 4、秘傳 5、奧義櫻花亂舞換新刀光（千本櫻／櫻花亂舞固定櫻色）
  * 舊版    : r3.730.0  (2026-12-13)　12 招期間只擋刀光類元件，揚塵等照畫
  * 舊版    : r3.728.0  (2026-12-13)　打刀 12 招換新刀光（主段＋Lv3／Lv5 追加＋首中追擊、架勢看穿／反擊），屬性上色；原弧形刀光於這 12 招期間不畫
- * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
- * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
- * 舊版    : r3.523.0  (2026-12-08)　交鋒返脈改蓄力架勢（不按鍵不移動就維持、5 秒後每 3 秒回 5% 生命、往上斜劈反擊；Lv3 減傷 +15% 30 秒、Lv5 可移動）
- * 舊版    : r3.522.0  (2026-12-08)　招式重做：踏步引刃橫斬（招式 Lv3 兩刀）、斜線截路（移動到位→橫斬大擊退，Lv3 退回原位、Lv5 擊退更遠）、低探貼地斬風波、回身分月左右翻轉＋旋轉氣流
- * 舊版    : r3.521.0  (2026-12-08)　新增。打刀重整：移除四個特技（一息截隙、半月歸鞘、返脈斷風、翻潮織刃）；舊存檔裝在技能欄的特技自動換成已學會的技；
  *                                     千本櫻、櫻花亂舞補上 Lv10 說明（範圍 +20%、多一段，原本有效果沒寫）。
  * 依賴    : 13_weapons（G.WPN.LIST／BY／slots／lv）、170_wskill（說明寫回在前）
  * ========================================================================== */
@@ -109,9 +105,9 @@
     const PLAN = {
       step_cut: L => [[0, () => sp('M01', { sx0: 0.45, sx1: 1 })]].concat(L >= 3 ? [[4, () => sp('M02', { sx0: 1, sx1: 0.4 })]] : []),
       diagonal_lane: () => [[0, () => sp('A01', { sx0: 0.5, sx1: 1 })]],
-      low_probe: L => [[0, a => { sp('M03', { sx0: 0.4, sx1: 1 }); if (L >= 3) sp('M03', { k: 0.8, at: [H.x + (H.face || 1) * 1.9 * Hh(H.y), H.y - 0.15 * Hh(H.y)] }); }]],
+      low_probe: L => [[0, a => { sp('M03', {}); sp('T01'); if (L >= 3) sp('M03', { k: 0.8, at: [H.x + (H.face || 1) * 1.9 * Hh(H.y), H.y - 0.15 * Hh(H.y)] }); }]],
       rising_disrupt: L => [[0, () => sp('M04', { sx0: 0.5, sx1: 1 })]].concat(L >= 5 ? [[6, () => sp('A07')]] : []),
-      turning_sweep: L => [[0, () => ring(L >= 3 ? 1.85 : 1.45)]].concat(L >= 5 ? [[5, () => ring(2.0, 0.3)]] : []),
+      turning_sweep: L => [[0, () => sp('M05', { k: L >= 3 ? 1.3 : 1 })]].concat(L >= 5 ? [[5, () => sp('A08')]] : []),
       arc_step: L => [[0, a => { sp('M06', { sx0: 0.5, sx1: 1 }); a._ktLock = !!(a.mvx && a.mvx.e); }]].concat(L >= 5 ? [[4, a => { if (a._ktLock) sp('M04'); }]] : []),
       return_weave: L => [[-4, () => sp('A02', { sx0: 0.5, sx1: 1, lk: 3 })], [3, () => sp('A03', { sx0: 0.5, sx1: 1 })]].concat(L >= 5 ? [[5, () => sp('A09')]] : []),
       downward_finish: L => [[0, a => { sp('M07', { sx0: 0.5, sx1: 1 }); const x = H.x + (H.face || 1) * 0.75 * Hh(H.y); a._ktG = [x, H.y]; atP(x, H.y - 0.27 * Hh(H.y), 'F06', { lk: 3 }); }]].concat(L >= 3 ? [[3, a => { const g = a._ktG; if (g) atP(g[0], g[1] - 0.27 * Hh(g[1]), 'F06', { k: 1.35, lk: 3 }); }]] : []),
@@ -121,7 +117,7 @@
       sheathed_retreat: L => [[0, () => { sp('A04', { sx0: 0.5, sx1: 1 }); if (L >= 5) sp('M03', { sx0: 0.4, sx1: 1 }); }], ['end6', () => sp('F01', { k: 1.8, lk: 3 })]],
       blade_receive: () => [['end6', a => { if (!a.mvx.ctr) sp('M02', { sx0: 0.5, sx1: 1 }); }]],
       open_guard: () => [['end6', a => { if (!a.mvx.ctr) sp('M02', { sx0: 0.5, sx1: 1, k: 0.85 }); }]] };
-    const FH = { diagonal_lane: [[6, (a, e) => sp('M02', { k: 0.85 })]], low_probe: [[6, (a, e) => sp('M04', { k: 0.8 })]], turning_sweep: [[7, a => SX.ktSpr('M02', H.x, H.y, -(a._ktF0 || H.face || 1), { k: 0.78 })]],
+    const FH = { diagonal_lane: [[6, (a, e) => sp('F07')]], low_probe: [[6, (a, e) => sp('F07')]], turning_sweep: [[7, a => SX.ktSpr('M02', H.x, H.y, -(a._ktF0 || H.face || 1), { k: 0.78 })]],
       arc_step: [[7, (a, e) => { sp('M06', { k: 0.78 }); if (e && e.st !== 'dead') onE(e, 'F02', { k: 1.4 }); }]], return_weave: [[8, (a, e) => e && onE(e, 'F03', { k: 1.2 })]],
       leaving_cut: [[7, (a, e) => e && onE(e, 'F04', { k: 1.3 })], [13, (a, e) => e && onE(e, 'F05', { k: 1.3 })]] };
     /* 排程：每格看目前的招式 */
@@ -165,7 +161,7 @@
         try {
           if (id === 'iai') { if (a === -1.9) spAt('A02', o.x, o.y, f, { sx0: 0.5, sx1: 1 }); else if (a === 0.95) spAt('A03', o.x, o.y, f, { sx0: 0.5, sx1: 1 }); else if (a === 0.7) spAt('A09', o.x, o.y, f, { sx0: 1, sx1: 0.4 }); else spAt('S02', o.x, o.y, f, { k: (o.r || 2.6) / 2.6, sx0: 0.35, sx1: 1, lk: 2.6 }); return; }
           if (id === 'tsubame') { spAt(a === 1.2 ? 'S07' : a === -2.1 ? 'S08' : a === -2.4 ? 'S09' : 'S02', o.x, o.y, f, { sx0: 0.5, sx1: 1, k: a === -2.75 ? 1.2 : 1 }); return; }
-          if (id === 'issen') { if (o.sq === 0.2 && a === -2.75) { foc('A01', o.x, o.y, f, { k: 1.1 }); foc('T02', o.x, o.y, f, { lk: 3.5 }); } return; }   /* 結算時的斬痕改由下方 F04／F05／F09 */
+          if (id === 'issen') { if (o.sq === 0.2 && a === -2.75) { foc('S03', o.x, o.y, f, {}); foc('T02', o.x, o.y, f, {}); } return; }   /* 結算時的斬痕改由下方 F04／F05／F09 */
         } catch (x) { console.warn('kt sk', x); }
         return a0.apply(this, arguments); }; }
     /* 一閃結算：每個被穿過的敵人依穿過次數 F04 → F05 → F09（間隔 5 格） */
@@ -173,8 +169,8 @@
       try { const a = H.act; if (a && on()) { const id = skId(), hd = hdId(), t = H.t, m = a.mvx || {};
           if (id === 'issen') { const pass = lvOf('issen') >= 10 ? 3 : lvOf('issen') >= 7 ? 2 : 1, tb = 22 + pass * 12 + 12; if (t === tb && !a._ktIs) { a._ktIs = 1; for (const e of m.sk || []) { const k2 = (m.n && m.n.get(e)) || 1; ['F04', 'F05', 'F09'].slice(0, k2).forEach((fid, j) => { const go = () => { if (e.st !== 'dead') onE(e, fid, { k: 2, lk: 3 }); }; if (j) G.STORY.later(j * 5, go); else go(); }); } } }
           if (id === 'sakuramai' && t === 2 && !a._ktU1) { a._ktU1 = 1; sp('U01', { pink: 1, lk: 3, k: 1.6 }); }
-          if (hd === 'k_issen') { if (t === 6 && m.cx !== undefined) foc('A01', (H.x + m.cx) / 2, m.cy, H.face || 1, {}); if (t === 52) sp('F01', { k: 2, lk: 3 }); if (t === 60 && m.cx !== undefined) foc('S02', m.cx, m.cy, H.face || 1, { k: 1.3 }); }
-          if (hd === 'k_bunshin' && m.p) { if (t === 66) foc('A01', m.p[0], m.p[1], H.face || 1, {}); if (t === 76) foc('P05', m.p[0], m.p[1], H.face || 1, { k: 1.4, lk: 3 }); }
+          if (hd === 'k_issen') { if (t === 6 && m.cx !== undefined) foc('S03', (H.x + m.cx) / 2, m.cy, H.face || 1, {}); if (t === 52) sp('F01', { k: 2, lk: 3 }); if (t === 60 && m.cx !== undefined) foc('P03', m.cx, m.cy, H.face || 1, {}); }
+          if (hd === 'k_bunshin' && m.p) { if (t === 66) foc('S03', m.p[0], m.p[1], H.face || 1, {}); if (t === 76) foc('P05', m.p[0], m.p[1], H.face || 1, { k: 1.4, lk: 3 }); }
           if (hd === 'k_raimyaku' && t === 34 && G.YFX && G.YFX.strike) { const e = (m.L || [])[0], x = e ? e.x : H.x + (H.face || 1) * 1.4 * Hh(H.y), y = e ? e.y : H.y, k = Hh(y); G.YFX.strike(x, y, k, { sc: 2.0, warn: 0 }); G.YFX.strike(x + (H.face || 1) * 0.5 * k, y, k, { sc: 1.1, warn: 0, d0: 5 }); G.YFX.strike(x - (H.face || 1) * 0.5 * k, y, k, { sc: 1.0, warn: 0, d0: 9 }); }
           if (hd === 'k_raimyaku' && t === 34) { const e = (m.L || [])[0], x = e ? e.x : H.x + (H.face || 1) * 1.4 * Hh(H.y), y = e ? e.y : H.y; SX.ktSpr('F06', 0, 0, H.face || 1, { at: [x, y - 0.27 * Hh(y)], k: 1.4, lk: 3 }); }
           if (hd === 'k_chidori' && t === 22 && m.p) G.STORY.later(2, () => foc('P09', m.p[0], m.p[1], H.face || 1, { k: 1.6, lk: 3.5 })); } } catch (x) { console.warn('kt sk2', x); }
@@ -183,11 +179,11 @@
     { const sm0 = KF.smear; KF.smear = function (o) { const hd = hdId(); if (!o || !hd || !HD.has(hd) || !on()) return sm0.apply(this, arguments);
         const a = H.act, m = a.mvx, t = H.t, f = o.f || H.face || 1; a._ktN = (a._ktN || 0) + 1;
         try {
-          if (hd === 'k_tsubame') { if (t >= 58) { sp('M07', { sx0: 0.5, sx1: 1 }); const L = 5.2 * Hh(H.y); SX.ktSpr('P01', H.x, H.y, f, { mx: f * L, mxq: 0.75, lk: 3, k: 1.6 }); } else if (!m.e || t === 20) sp('M06', { sx0: 0.5, sx1: 1 }); else sp(o.a0 > 0 ? 'P07' : 'P08', { sx0: 0.5, sx1: 1 }); }
+          if (hd === 'k_tsubame') { if (t >= 58) { sp('M07', { sx0: 0.5, sx1: 1 }); const L = 5.2 * Hh(H.y); SX.ktSpr('P01', H.x, H.y, f, { mx: f * L, mxT: 12 }); } else if (!m.e || t === 20) sp('M06', { sx0: 0.5, sx1: 1 }); else sp(o.a0 > 0 ? 'P07' : 'P08', { sx0: 0.5, sx1: 1 }); }
           else if (hd === 'k_issen') foc('P02', o.x, o.y, f, { sx0: 0.4, sx1: 1 });
-          else if (hd === 'k_bunshin') { if (t < 70) foc('P02', o.x, o.y, f, { fl: a._ktN % 2 ? 1 : 0 }); }
-          else if (hd === 'k_raimyaku') { if (t < 30) sp('M07', {}); }
-          else if (hd === 'k_chidori') { if (t <= 9) sp('M03', { k: 0.85 }); else sp(t < 18 ? 'P07' : 'P08', {}); }
+          else if (hd === 'k_bunshin') { if (t < 70) foc('P04', o.x, o.y, a._ktN % 2 ? -f : f, {}); }
+          else if (hd === 'k_raimyaku') { if (t < 30) sp('P06', {}); }
+          else if (hd === 'k_chidori') { if (t <= 9) sp('T01', {}); else sp(t < 18 ? 'P07' : 'P08', {}); }
         } catch (x) { console.warn('kt hd', x); }
         return {}; };
       /* r3.735.0：打刀的電光不再用程式畫的折線——改用長槍同一套手繪雷光（G.YFX.tb）；返脈・雷的天雷改手繪落雷（G.YFX.strike） */
