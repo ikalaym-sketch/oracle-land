@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/332_dojo.js
- * 版本    : r3.701.0  (2026-12-12)　修：測試頁「道場」按鈕補上 grid 參數（之前按鈕沒畫出來）
+ * 版本    : r3.706.0  (2026-12-12)　無刀取：冷卻倍率 DJ.mutoK、成功通知 DJ.onMuto（給 337 無刀之手甲）
+ * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「道場」按鈕補上 grid 參數（之前按鈕沒畫出來）
  * 舊版    : r3.700.0  (2026-12-12)　新增：道場制度第一批（系統）——依 claude/2026-12-12_1725_DOJO_KENGO_PLAN_v4
  * 說明    : 一、段位（d.dojo.r：-1 未入門、0 入門、1 初段 … 5 五段、6 免許皆傳）
  *               ・技能開放：技 1～4 依序在 入門／初段／二段／三段；奧義在五段。
@@ -82,11 +83,12 @@
       if (Math.random() * 100 < SHIN[Math.min(6, r)]) { spark(H.x + H.face * k * 0.35, y0, 0); return true; } return false; }
     if (r < 4 || Math.sign(srcX - H.x) !== H.face || tk < mutoCD) return false;   /* 無刀取：正面近戰 */
     const boss = e ? (e.boss || e.bb) : !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done);
-    mutoCD = tk + (r >= 6 ? 120 : 240);
+    mutoCD = tk + Math.round((r >= 6 ? 120 : 240) * (DJ.mutoK ? DJ.mutoK() : 1));   /* 337 無刀之手甲：冷卻 −50% */
     if (boss) { DJ._half = tk; return false; }   /* 頭目：不抵消，傷害減半（GROW.taken 讀 _half） */
     spark(H.x + H.face * k * 0.4, y0, 1);
     if (e) { e.stun = Math.max(e.stun || 0, 30); e.kb = (e.kb || 0) + H.face * 6; e.atkHit = true; }
     if (DJ.has('datto')) { H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.05)); if (e) e._djWeak = tk + 300; }
+    if (DJ.onMuto) DJ.onMuto(e);
     return true; };
   (function hk() { if (!G.hurtHero) return setTimeout(hk, 80); const h0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (DJ.parry(srcX, null, atk)) return false; return h0.apply(this, arguments); }; })();
 

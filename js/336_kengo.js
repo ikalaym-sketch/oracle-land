@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.705.0  (2026-12-12)　新增：道場第四批——劍豪共用框架＋林崎甚助、塚原卜傳、伊東一刀齋（故事、決鬥、招式演出、師範處再戰）
+ * 版本    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
+ * 舊版    : r3.705.0  (2026-12-12)　新增：道場第四批——劍豪共用框架＋林崎甚助、塚原卜傳、伊東一刀齋（故事、決鬥、招式演出、師範處再戰）
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -32,10 +33,10 @@
   const DIFF = [null, { n: '普通', hp: 1, atk: 1, sp: 1 }, { n: '困難', hp: 1.3, atk: 1.2, sp: 1.05 }, { n: '修羅', hp: 1.7, atk: 1.45, sp: 1.1 }, { n: '無間', hp: 2.2, atk: 1.7, sp: 1.15 }];
 
   /* ---------- 圖集：地圖人物 n_kg_*、敵人 kg_* ---------- */
-  (function regFoe() { if (!G.ENEMY_IDX) return setTimeout(regFoe, 200);
-    for (const k in RAT) { const id = 'kg_' + k; if (G.ENEMY_IDX[id]) continue;
-      fetch('a/p/n_' + id + '.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
-        G.ENEMY_IDX[id] = { pages: j.pages, vm: j.refH, v2: 1, ratio: RAT[k], act: Object.assign({}, a, { attack: a.atk1, hit: a.hurt, death: a.kneel }) }; }).catch(() => {}); } })();
+  function regFoe(k) { if (!G.ENEMY_IDX) return setTimeout(() => regFoe(k), 200); const id = 'kg_' + k; if (G.ENEMY_IDX[id]) return;
+    fetch('a/p/n_' + id + '.json?v=' + G.VER).then(r => r.json()).then(j => { const a = j.act;
+      G.ENEMY_IDX[id] = { pages: j.pages, vm: j.refH, v2: 1, ratio: RAT[k], act: Object.assign({}, a, { attack: a.atk1, hit: a.hurt, death: a.kneel }) }; }).catch(() => {}); }
+  for (const k in RAT) regFoe(k);
   const unit = e => G.enemyUnit(e.type);
   const hitMs = (rec, i) => { let t = 0; for (let k = 0; k < i && k < rec.f.length; k++) t += rec.f[k][6]; return t; };
   const totMs = rec => rec.f.reduce((s, f) => s + f[6], 0);
@@ -168,7 +169,7 @@
   /* ---------- 共通思考 ---------- */
   function kStep(e) { const D = M[e.kid]; if (!D) return; e.t++; if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb * 0.25; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.7; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     if (e.kDown) { if (e.st !== 'dead') { e.st = 'walk'; e._an = { n: 'kneel', t0: e.kDown, u: G.t + 99999 }; } return; }
-    e.hurry = e.kid === 'ittosai' && e.hp < e.hpMax * 0.5 ? 1.15 : 1;
+    e.hurry = e.hp < e.hpMax * 0.5 ? (D.lowSpd || (e.kid === 'ittosai' ? 1.15 : 1)) : 1;
     if (e.stagT > 0) { e.stagT--; if (!e.stagT) e._an = null; return; }
     if (e.guardT > 0) { e.guardT--; faceHero(e); if (!e.guardT) { e.ka = null; e._an = null; const f = e.gThen; e.gThen = null; if (f) f(e); } return; }
     if (D.waitStep) D.waitStep(e); if (D.pathCheck) D.pathCheck(e);
@@ -178,7 +179,7 @@
     const d = near(e), keep = D.keep * K(e.y);
     if (e.cd <= 0) { e.cnt = (e.cnt || 0) + 1; e.cd = Math.round(rnd(28, 55) / (e.sp || 1)); D.think(e); if (!e.ka) e.cd = 10; return; }
     faceHero(e); const ang = Math.atan2(e.y - H.y, e.x - H.x) + (e.orb || (e.orb = Math.random() < 0.5 ? 0.012 : -0.012)) * 8;
-    const tx = H.x + Math.cos(ang) * keep, ty = H.y + Math.sin(ang) * keep * 0.4; if (Math.abs(d - keep) > 12 || Math.random() < 0.3) walkTo(e, tx, ty, D.spd); else { e._an = null; e.st = 'walk'; } }
+    const tx = H.x + Math.cos(ang) * keep, ty = H.y + Math.max(-0.45, Math.min(0.45, Math.sin(ang) * 0.4)) * K(H.y);   /* 上下別離主角太遠（手機畫面會被按鍵擋住） */ if (Math.abs(d - keep) > 12 || Math.random() < 0.3) walkTo(e, tx, ty, D.spd); else { e._an = null; e.st = 'walk'; } }
 
   /* oniStep：劍豪全部自己控制 */
   /* 別的模組有的用輪詢晚一點才包 oniStep／damageOni（例：139 怪物 AI），會把劍豪接走；開打前確認自己在最外層 */
@@ -189,7 +190,7 @@
   /* 受傷：霸體、架擋、待勢、踉蹌、跪地 */
   function mkDmg(d0) { return function (e) { if (!e || !e.kid || !M[e.kid]) return d0.apply(this, arguments);
     if (e.kDown || e.st === 'dead') return; const hp0 = e.hp, ka = e.ka, an = e._an, fr = sgn(H.x - e.x) === e.face;
-    if (e.waitT && fr) { e.ka = null; spark(e.x + e.face * K(e.y) * 0.3, e.y, 14); M.bokuden.waitCut(e); return; }
+    if (e.waitT && fr) { e.ka = null; spark(e.x + e.face * K(e.y) * 0.3, e.y, 14); const D = M[e.kid]; (D.onWait || M.bokuden.waitCut).call(D, e); return; }   /* 待勢類（卜傳待勢、石舟齋無刀取、信綱活人劍）被打中 */
     e.hp += e.hpMax * 2; const r = d0.apply(this, arguments); e.hp -= e.hpMax * 2; let dmg = hp0 - e.hp;
     if (e.guardT > 0 && fr) { const back = Math.round(dmg * 0.85); e.hp += back; dmg -= back; spark(e.x + e.face * K(e.y) * 0.3, e.y, 10); }
     e.st = 'walk'; e.ka = ka; e._an = an; e.kb *= 0.25;
@@ -278,10 +279,12 @@
             say('伊東一刀齋', '（轉向蒼真）今天讓你看了難看的東西。補償你，跟我打一場吧。')], () => { clearNpc(); done(); })), 'w'))],
       duel: { open: '一刀流，只有一招。一刀。但是這一刀，可以一直接下去。', post: [say('伊東一刀齋', '哈！痛快！'), say('伊東一刀齋', '善鬼那傢伙……以後會去找你們麻煩。他的刀不差，就是心歪了。'), nar('（學會心得「一刀」。小野善鬼加入敵方劍豪名單。）')] } } };
   KD.STORY = STORY;
+  /* 給 338（後五位劍豪）用 */
+  Object.assign(KD, { M, PT, RAT, NAME, SHORT, KGID, NPCK, regFoe, U: { play, runAct, faceHero, walkTo, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, iaiLine, slashMark, bubble, front, hurt, near, K, S, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, ppl, unit, hitMs, totMs, TK } });
 
   /* 傳聞：回道場時（一次一則） */
   const chDone = c => { try { return G.HUB.done ? G.HUB.done(c) : (G.HUB.cur() > c); } catch (x) { return false; } };
-  const ready = id => { const S0 = STORY[id], o = st(); return o.on && o.r >= S0.rank && chDone(S0.ch); };
+  const ready = id => { const S0 = STORY[id], o = st(); return o.on && o.r >= S0.rank && chDone(S0.ch) && (!S0.need || S0.need()); };   /* need：例 武藏要先打贏小次郎 */
   function rumor() { if (SC.id !== 'T_dojo') return; for (const id in STORY) { const s = ks(id); if (s.ru || !ready(id)) continue; s.ru = 1; G.SAVE.markDirty(); const S0 = STORY[id];
       return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor), nar('（傳聞：' + NAME[id] + '。到「' + (G.D.scenes[S0.maps[0]] || {}).name + '」可能會遇到。）')]); else { s.ru = 0; } }); } }
   /* 遭遇：故事地圖每次 20%，沒遇到 +10%，第 5 次必遇 */
@@ -294,11 +297,11 @@
     if (s.sc < S0.scene.length) { const i = s.sc; return S0.scene[i](() => { s.sc = i + 1; G.SAVE.markDirty(); if (s.sc >= S0.scene.length) G.STORY.later(30, () => duel(id)); }); }
     duel(id); }
   function duel(id) { const S0 = STORY[id]; KD.start(id, { di: 1, open: S0.duel.open, onWin: () => { won(id); G.STORY.later(60, () => dlg(S0.duel.post.concat(partyLines(id)))); }, onLose: () => {} }); }
-  KD.run = run;
+  KD.run = run; KD.ks = ks;
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); clearNpc(); G.STORY.later(80, () => { rumor(); encounter(); }); };
 
   /* ======================= 師範處「劍豪再戰」 ======================= */
-  const RE = { hayashizaki: '又來？好，這次我拔快一點。', bokuden: '年輕人就是精神好。', ittosai: '哈！來吧！' };
+  const RE = KD.RE = { hayashizaki: '又來？好，這次我拔快一點。', bokuden: '年輕人就是精神好。', ittosai: '哈！來吧！' };
   DJ.rematch = function () { const L = Object.keys(STORY).filter(id => ks(id).won);
     if (!L.length) return [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')];
     return [say('玄齋', '想再跟誰打一場？我替你寫帖子請他們來。'), { choice: L.map(id => ({ label: NAME[id] + '（最高：' + (DIFF[st().kw[id] || 0] ? DIFF[st().kw[id]].n : '—') + '）', then: [{ choice: [1, 2, 3, 4].map(di => ({ label: DIFF[di].n,
