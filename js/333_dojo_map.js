@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.704.0  (2026-12-12)　切磋勝利通知 335（稽古掛札）
+ * 版本    : r3.705.0  (2026-12-12)　師範「劍豪再戰」改由 336 提供
+ * 舊版    : r3.704.0  (2026-12-12)　切磋勝利通知 335（稽古掛札）
  * 舊版    : r3.703.0  (2026-12-12)　升段推薦改由 334（任務＋劍豪）決定；對話選單加入委託
  * 舊版    : r3.702.0  (2026-12-12)　弟子四人換正式動作包（取代代用圖）
  * 舊版    : r3.701.0  (2026-12-12)　新增：道場第二批——玄武館地圖、人物站位、第 1 章弟子事件、入門、升段試合、弟子切磋（依 DOJO_KENGO_PLAN_v5、DOJO_SCRIPT_v1/v2）
@@ -79,7 +80,7 @@
       const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
     const L = DJ.qOpts ? DJ.qOpts(k) : [];   /* 334：委託／回報 */
     if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : '還不夠。' + why)])))] }); }
-    if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')] }); }
+    if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [act(() => G.STORY.later(1, () => G.DLG.start(DJ.rematch ? DJ.rematch() : [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')])))] });   /* 336 接手 */ }
     if (k !== 'gensai' || r >= 5) L.push({ label: '切磋', then: [act(() => G.STORY.later(1, () => spar(k)))] });
     L.push({ label: '離開', then: [] });
     G.DLG.start([say(id(k), k === 'gensai' ? '……什麼事。' : k === 'katada' ? '稽古不能停。有什麼事？' : k === 'onizuka' ? '師兄！今天也來打一場嗎！' : k === 'chizuru' ? '……有事嗎？' : '師兄！'), { choice: L }]); }

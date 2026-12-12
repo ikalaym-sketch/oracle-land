@@ -32,6 +32,7 @@ for c, p in zip(cells, pos):
     a = out['act'].setdefault(c[0], {'loop': bool(acts[c[0]].get('loop')), 'f': []})
     hf = acts[c[0]].get('hit_frames_1based') or []
     if hf: a['hit'] = hf[0] - 1
+    if len(hf) > 1: a['hits'] = [h - 1 for h in hf]   # 多段命中（例：一刀齋 line_rush）
     a['f'].append([p[0], p[1], c[2].width, c[2].height, round(c[3], 1), round(c[4], 1), c[5], 0])
 out['refH'] = round(J.get('standing_height_px', 390) * sc, 1); out['vm'] = out['refH']; out['v2'] = 1
 json.dump(out, open('a/p/%s.json' % key, 'w'), separators=(',', ':'))
