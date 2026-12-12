@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.730.0  (2026-12-13)　打刀元件兩層上色（屬性主色＋亮芯），分支等元件看得出屬性
+ * Version : r3.731.0  (2026-12-13)　打刀元件：前後分層（後片畫在人物之前）、飛行位移、固定櫻色
+ * 舊版    : r3.730.0  (2026-12-13)　打刀元件兩層上色（屬性主色＋亮芯），分支等元件看得出屬性
  * 舊版    : r3.728.0  (2026-12-13)　打刀新刀光第二批：12 招主段、Lv3／Lv5 追加、首次命中追擊、架勢看穿與反擊，全部跟屬性上色
  * 舊版    : r3.727.0  (2026-12-13)　打刀普攻換新刀光：第 1、2 段十款隨機（L01～L10）、第 3 段斜落、第 4 段重弧 H01／H02 隨機；判定照刀光；元件 ktSpr（屬性上色）
  * 舊版    : r3.690.0  (2026-12-12)　分支改好按：第二段按住不放 0.2 秒就直接出分支（按住派生）；停頓派生的時間窗改成第二段一收就開始、0.5 秒；分支時機到了斬鍵外圈亮金光（倒數一圈），按住時外圈依按住進度畫滿；拿掉招式名提示。分支刀光改用新版刀光（帶屬性顏色）：打刀居合＝橫一文字大刀光、野太刀旋身＝大橫掃正反兩刀、薙刀車輪＝每圈一刀舞、長槍払い＝橫薙；舊版通用刀痕不再出現
@@ -235,7 +236,8 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         for (const p of [o0, o1]) { x0 = Math.min(x0, p[0], p[2]); x1 = Math.max(x1, p[0], p[2]); y0 = Math.min(y0, p[1], p[3]); y1 = Math.max(y1, p[1], p[3]); } }
       if (!V.length) x0 = y0 = x1 = y1 = 0; return { V, hp: (h - d.a0) * sg / d.tl, len: L / d.tl, dis: Math.max(0, (t - d.D - d.hold) / (d.life - d.D - d.hold)), bb: [x0, y0, x1, y1] }; }
     function drawSlash(ctx, o, t) { if (o.d.mai) drawSl(ctx, o, t, 0); else drawSl(ctx, o, t); }
-    function drawBack(ctx) { for (const o of SL) if (o.d.mai && o.t >= 0 && o.t < o.d.life) { try { drawSl(ctx, o, o.t, 1); } catch (e) { bad(o, e, 'slashfx back'); } } }   /* 圓舞身後半圈：畫在地面層（人物之前），被人物擋住 */
+    function drawBack(ctx) { for (const o of IMP) if (o.back && o.t >= 0) { try { drawImp(ctx, o); } catch (e) {} }   /* r3.731.0：分層元件的後片（畫在人物之前） */
+      for (const o of SL) if (o.d.mai && o.t >= 0 && o.t < o.d.life) { try { drawSl(ctx, o, o.t, 1); } catch (e) { bad(o, e, 'slashfx back'); } } }   /* 圓舞身後半圈：畫在地面層（人物之前），被人物擋住 */
     function drawSl(ctx, o, t, bk) { const cv = ctx.canvas, M = ctx.getTransform(); if (glc.width !== cv.width || glc.height !== cv.height) { glc.width = cv.width; glc.height = cv.height; }
       const m = slMesh(o, t, 1, bk), mi = slMesh(o, t, o.d.wp.inkS, bk); if (!m.V.length || !mi.V.length) return; const bb = mi.bb, P = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
       const cs = [P(bb[0], bb[1]), P(bb[2], bb[1]), P(bb[0], bb[3]), P(bb[2], bb[3])], sx = Math.max(0, Math.floor(Math.min(...cs.map(p => p[0])) - 4)), sy = Math.max(0, Math.floor(Math.min(...cs.map(p => p[1])) - 4)),
@@ -676,7 +678,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       for (const o of TH) yDraw(ctx, o);
       for (const o of YV) { if (o.t < 0) continue; const m = o.m, fd = o.t > m.D + m.hold ? 1 - (o.t - m.D - m.hold) / (m.life - m.D - m.hold) : 1; if (fd > 0) yTipFx(ctx, o, yTip(o, o.t), fd); }
       const VP = G.VX && G.VX.P; if (VP) for (const p of VP) if (p.sxr && !p.dead) { try { drawShot(p, ctx); } catch (e) { console.warn('slashfx shot', e); } }
-      inkDraw(ctx); drawPT(ctx); for (const o of IMP) if (o.k !== 'patch' && o.t >= 0) drawImp(ctx, o); }
+      inkDraw(ctx); drawPT(ctx); for (const o of IMP) if (o.k !== 'patch' && !o.back && o.t >= 0) drawImp(ctx, o); }
     function drawPT(ctx) { const atl = IM.el_atlas; for (const p of PT) { if (p.inkD) { const q = p.t / p.life, ik = EL[p.el].ink; ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - q * q;
           if (p.inkD === 2) { const D = IM.fx_debris, cw = D.width / 4, ch = D.height / 2, r = rnd(4, 9) * 0 + (p.r * 2.4 + 3) * p.U; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.drawImage(tint(D, 'fx_debris', ik), (p.deb % 4) * cw, Math.floor(p.deb / 4) * ch, cw, ch, -r * 2, -r * 2, r * 4, r * 4); }
           else { ctx.fillStyle = ik; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * p.U * (1 + Math.hypot(p.vx, p.vy) / p.U * 0.25), p.r * p.U, Math.atan2(p.vy, p.vx), 0, TAU); ctx.fill(); }
@@ -752,7 +754,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         pass('#162a38', 1.12, 'source-over', 0.55); pass('#9fdcff', 1, 'source-over', 0.95); pass('#ffffff', 0.72, 'lighter', 1); }
       else if (o.k === 'rs') { const im0 = IM[o.img]; if (!im0) { ctx.restore(); return; } const col = o.col === 'INK' ? EL[o.el].ink : o.col || rampAt(o.el, 0.25), im = tint(im0, o.img, col), e = eo3(Math.min(1, q / 0.25)), fi = o.fi || 0.08;   /* 遠程元件：錨點 ax（0 左端、1 右端）、面向 fx */
         const sx = o.s * U * (o.sx0 !== undefined ? o.sx0 + (o.sx1 - o.sx0) * e : 1) * (1 + (o.grow || 0) * q), sy = o.s * U * (o.sy || 1) * (1 + (o.grow || 0) * q), A = (o.a || 1) * (q < fi ? q / fi : 1 - Math.pow((q - fi) / (1 - fi), o.fp || 1)), w = im.width * sx, h = im.height * sy, ax = o.ax === undefined ? 0.5 : o.ax;
-        ctx.translate(0, -(o.rise || 0) * q * U); if (o.fx) ctx.scale(o.fx, 1); ctx.rotate(o.rot + (o.spin || 0) * o.t); if (o.fl) ctx.scale(-1, 1);
+        ctx.translate((o.mx || 0) * eo3(Math.min(1, q / (o.mxq || 0.75))), -(o.rise || 0) * q * U); if (o.fx) ctx.scale(o.fx, 1); ctx.rotate(o.rot + (o.spin || 0) * o.t); if (o.fl) ctx.scale(-1, 1);   /* mx：飛行元件（世界座標位移量） */
         if (o.ink) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A * o.ink; ctx.drawImage(tint(im0, o.img, EL[o.el].ink), -w * ax - w * 0.03, -h * 0.58, w * 1.06, h * 1.16); }
         ctx.globalCompositeOperation = o.mode || 'lighter'; ctx.globalAlpha = A; ctx.drawImage(im, -w * ax, -h / 2, w, h); }
       else if (o.k === 'wring') { ctx.globalCompositeOperation = 'source-over'; ctx.scale(1, 0.26); const r = o.r * U * (0.3 + eo3(q) * 0.9), A = (1 - q) * 0.75; ctx.lineWidth = (3 * (1 - q) + 1) * U;   /* 水／冰：貼地同心波紋 */
@@ -891,12 +893,14 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     /* r3.727.0：打刀新元件（白色遮罩 → 屬性上色）：依交接表 xH／upH／widthH／縱比／不透明／格數擺放；壽命拉長 2.2 倍讓手機看得到 */
     const KTD = {"T01":[0.8,0.19,1.12,1,0.5,5],"T02":[0.85,0.55,1.45,1,0.35,6],"M01":[0.8,0.55,1.42,0.79,0.78,8],"M02":[0.88,0.55,1.07,0.83,0.77,7],"M03":[0.85,0.15,1.46,0.5,0.74,10],"M04":[0.83,0.65,1.22,1,0.88,9],"M05":[0,0.54,2.48,0.68,0.68,11],"M06":[0.86,0.57,1.13,1,0.82,8],"M07":[0.77,0.64,1.18,1,0.89,10],"M08":[1,0.56,0.63,1,0.8,9],"M09":[0.82,0.61,1.05,1,0.86,7],"A01":[0.8,0.55,1.68,0.77,0.76,9],"A02":[0.86,0.6,1.09,1,0.69,9],"A03":[0.86,0.6,1.09,1,0.74,8],"A04":[0.86,0.5,1.42,1,0.88,6],"A05":[0.74,0.62,1.16,1,0.81,8],"A06":[0.76,0.53,1.49,1,0.82,7],"A07":[0.85,0.77,1.07,1,0.83,7],"A08":[0,0.51,2.79,0.7,0.68,10],"A09":[0.86,0.57,1.56,1,0.8,7],"S01":[0.81,0.55,1.56,1,0.86,6],"S02":[0.84,0.62,1.95,0.87,0.58,10],"S03":[0.82,0.55,2.02,1,0.84,9],"S04":[0,0.53,2.15,0.62,0.61,8],"S05":[0,0.57,2.23,0.58,0.58,10],"S06":[1.13,0.53,1.3,1,0.81,22],"S07":[0.83,0.62,1.25,1,0.83,7],"S08":[0.81,0.62,1.29,1,0.86,7],"S09":[0.86,0.55,1.63,1,0.71,7],"P01":[1.23,0.64,0.75,1,0.88,16],"P02":[0.92,0.61,1.24,1,0.74,6],"P03":[0.95,0.57,1.77,0.76,0.84,9],"P04":[0.84,0.61,1.23,1,0.69,6],"P05":[0.87,0.62,1.26,1,0.71,9],"P06":[0.81,0.62,1.29,1,0.87,8],"P07":[0.83,0.61,1.14,1,0.84,7],"P08":[0.83,0.61,1.14,1,0.84,7],"P09":[0.89,0.58,1.02,1,0.65,5],"U01":[0,0.61,1,0.95,0.56,12],"U02":[0.81,0.6,1.2,1,0.76,6],"U03":[0.81,0.6,1.2,1,0.76,6],"U04":[-0.53,0.52,1.18,1,0.46,5],"U05":[0,0.57,1.92,0.63,0.58,8],"U06":[0.94,0.61,1.36,1,0.85,9],"U07":[0.22,0.62,1.28,1,0.46,32],"U08":[0.99,0.56,0.55,1,0.9,6],"U09":[0.8,0.5,1.79,0.8,0.66,7],"F01":[-0.12,0.47,0.36,1,0.93,4],"F02":[0.96,0.55,0.34,1,0.92,5],"F03":[0.96,0.55,0.6,1,0.9,6],"F04":[0.96,0.55,0.5,1,0.93,5],"F05":[0.96,0.55,0.49,1,0.93,6],"F06":[0.75,0.27,0.92,0.72,0.86,8],"F07":[0.8,0.57,0.97,1,0.83,7],"F08":[0.36,0.58,0.55,1,0.74,5],"F09":[0.98,0.56,0.74,1,0.91,6]};   /* 交接表：xH、upH、widthH、縱比、不透明、格數 */
     for (const id in KTD) { const im = new Image(); im.onload = () => { IM['kt_' + id] = im; }; im.src = 'a/p/sx_kt_' + id + '.png'; }   /* 元件另外載（不卡刀光網格貼圖） */
-    function ktSpr(id, x, y, f, o) { o = o || {}; const n = 'kt_' + id, D = KTD[id]; if (!ready() || !IM[n] || !D) return; const U = uAt(y), el = curEl(), Hh = G.HERO_H * SC.depth(y), im = IM[n];
+    const KTLY = { M05: 1, A08: 1, S04: 1, S05: 1, U01: 1, U05: 1 };   /* 有前後分層的元件 */
+    for (const id in KTLY) for (const sd of ['back', 'front']) { const im = new Image(); im.onload = () => { IM['kt_' + id + '_' + sd] = im; }; im.src = 'a/p/sx_kt_' + id + '_' + sd + '.png'; }
+    function ktSpr(id, x, y, f, o) { o = o || {}; if (KTLY[id] && !o._ly && IM['kt_' + id + '_back'] && IM['kt_' + id + '_front']) { ktSpr(id, x, y, f, Object.assign({}, o, { _ly: 'back' })); return ktSpr(id, x, y, f, Object.assign({}, o, { _ly: 'front' })); } const n = 'kt_' + id + (o._ly ? '_' + o._ly : ''), D = KTD[id]; if (!ready() || !IM[n] || !D) return; const U = uAt(y), el = curEl(), Hh = G.HERO_H * SC.depth(y), im = IM[n];
       const k = o.k || 1, w = D[2] * Hh * k, s = w / (im.width * U), px = o.at ? o.at[0] : x + f * D[0] * Hh, py = o.at ? o.at[1] : y - D[1] * Hh;
-      const base = { s, a: D[4] * (o.a || 1), life: D[5] * 16.7 * (o.lk || 2.2), fi: 0.12, rot: o.rot || 0, sx0: o.sx0, sx1: o.sx1, fl: o.fl, t: o.t0 || 0, mode: 'lighter' };   /* r3.730.0：兩層上色——外層屬性主色（含墨底）＋內層亮芯，屬性才看得出來 */
+      const base = { back: o._ly === 'back' ? 1 : 0, mx: o.mx || 0, mxq: o.mxq, s, a: D[4] * (o.a || 1), life: D[5] * 16.7 * (o.lk || 2.2), fi: 0.12, rot: o.rot || 0, sx0: o.sx0, sx1: o.sx1, fl: o.fl, t: o.t0 || 0, mode: 'lighter' };   /* r3.730.0：兩層上色——外層屬性主色（含墨底）＋內層亮芯，屬性才看得出來 */
       if (o.col) { RS(n, px, py, U, f, el, Object.assign({}, base, { sy: D[3] * (o.sy || 1), col: o.col, ink: o.ink === undefined ? 0.4 : o.ink })); return; }
-      RS(n, px, py, U, f, el, Object.assign({}, base, { sy: D[3] * (o.sy || 1), col: glowC(el), ink: o.ink === undefined ? 0.45 : o.ink }));
-      RS(n, px, py, U, f, el, Object.assign({}, base, { s: s * 0.97, sy: D[3] * (o.sy || 1) * 0.55, a: base.a * 0.75, col: coreC(el), ink: 0 })); }
+      RS(n, px, py, U, f, el, Object.assign({}, base, { sy: D[3] * (o.sy || 1), col: o.pink ? '#ec6fa2' : glowC(el), ink: o.ink === undefined ? (o.pink ? 0.25 : 0.45) : o.ink }));
+      RS(n, px, py, U, f, el, Object.assign({}, base, { s: s * 0.97, sy: D[3] * (o.sy || 1) * 0.55, a: base.a * 0.75, col: o.pink ? '#ffe4ef' : coreC(el), ink: 0 })); }   /* pink：千本櫻／櫻花亂舞固定櫻色 */
     /* r3.527.0：直刺元件用——屬性色、沿刺線噴屬性粒子＋槍尖屬性命中光 */
     const elCol = q => { const el = curEl(); return el === 'none' ? null : rampAt(el, q === undefined ? 0.25 : q); };
     function stabFx(x0, y, f, L, ang) { if (!ready()) return; const el = curEl(), E = EFX[el], U = uAt(y), ca = Math.cos(ang || 0), sa = Math.sin(ang || 0), tx = x0 + f * ca * L, ty = y + sa * L;
