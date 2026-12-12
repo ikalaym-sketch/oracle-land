@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/342_body2.js
- * 版本    : r3.719.0  (2026-12-13)　新增：三種身法（縮地、疾駆、霧隱）＋閃身／後跳／分身距離 ×1.35
+ * 版本    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
+ * 舊版    : r3.719.0  (2026-12-13)　新增：三種身法（縮地、疾駆、霧隱）＋閃身／後跳／分身距離 ×1.35
  * 說明    : 身法仍是兩顆鍵，從清單裡選兩種。
  *           ・縮地：瞬間移到最近的遠程（或術士）敵人面前；沒有遠程就找最近的敵人。起點留殘影。冷卻 4 秒。
  *           ・疾駆：按住身法鍵向前疾跑（最長 1 秒，搖桿可微調上下），正面飛來的箭和彈被刀風打散。冷卻 3 秒。
@@ -54,14 +55,43 @@
   /* 霧中：敵人不出手（近戰在 03 的 e.cd、遠程在 131 的 _fireT、特殊招在 139 的 _m1～3） */
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 80); const o0 = G.oniStep; G.oniStep = function (e) { if (e && e._kiriT && G.t < e._kiriT) { e.cd = Math.max(e.cd || 0, 2); e._fireT = Math.max(e._fireT || 0, G.t + 2); } return o0.apply(this, arguments); }; })();
 
+  /* ---------- r3.721.0 第二批：四種身法各自的專長 ---------- */
+  const isMelee = () => !/yumi|teppo/.test(W.curId ? W.curId() : '');
+  const keyHeld = id => { const IN = G.IN, sl = W.slots ? W.slots() : null; if (!sl || !IN || !IN.down) return false; const i = (sl.M || []).indexOf(id); if (i < 0) return false; return IN.down('m' + (i + 1)) || (IN.keys && (i ? IN.keys.has('l') : (IN.keys.has('k') || IN.keys.has('shift')))); };
+  function nearIn(f, maxK, dyK) { const k = K(H.y); let best = null, bd = 1e9; for (const e of G.E) { if (!alive(e)) continue; const rel = (e.x - H.x) * f, dy = Math.abs(e.y - H.y); if (rel < 0.1 * k || rel > maxK * k || dy > (dyK || 0.8) * k) continue; if (rel < bd) { bd = rel; best = e; } } return best; }
+  /* 閃身：完美後 0.6 秒內按普攻＝短反擊（貼到最近的敵人面前、這一刀 ×1.8）。提示：肩部殘影＋白閃＋「鏘」 */
+  const CTR = { until: 0, armed: null };
+  (function hkPf() { const B = G.BODY; if (!B || !B.perfect) return setTimeout(hkPf, 120); let pf0 = B.pf;
+    setInterval(() => { if (B.pf !== pf0) { pf0 = B.pf; CTR.until = G.t + 36; if (G.VX && G.VX.ghost) G.VX.ghost(16); flash(); if (G.CMB2 && G.CMB2.cue) G.CMB2.cue('kin'); } }, 16); })();
+  function flash() { const k = K(H.y), x = H.x, y = H.y - 0.62 * k; if (G.VX && G.VX.custom) G.VX.custom((o, ctx) => { const q = o.t / 10; if (q > 1) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.6); g.addColorStop(0, 'rgba(255,255,255,' + (0.85 * (1 - q)) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.6, 0, 6.283); ctx.fill(); ctx.restore(); }, 11, 'o'); }
+  (function hkDm(n) { n = n || 0; if (!G.damageOni) { if (n < 300) setTimeout(() => hkDm(n + 1), 60); return; } const d0 = G.damageOni; G.damageOni = function (e, m) { const a = H.act; if (a && a._ctr && typeof m === 'number') { const L = Array.from(arguments); L[1] = m * 1.8; return d0.apply(this, L); } return d0.apply(this, arguments); }; })(0);
+  /* 瞬步：點按＝停在第一個敵人背後約半身並回望；按住＝全距離 */
+  function shunpoStart(a) { const f = a.face0 || H.face || 1, e = nearIn(f, 2.2); a._sp = { f, e, tap: true }; }
+  function shunpoStep(a) { const P = a._sp; if (!P) return; const k = K(H.y);
+    if (H.t === 4) P.tap = !keyHeld('shunpo');
+    if (P.tap && P.e && alive(P.e)) { const stop = P.e.x + P.f * 0.4 * K(P.e.y); if ((H.x - stop) * P.f >= 0) { if (!P.lock) { P.lock = [stop, H.y]; } H.x = P.lock[0]; } }
+    if (!P.turned && P.e && alive(P.e) && (H.x - P.e.x) * P.f > 0 && (P.lock || H.t >= a.T - 2)) { P.turned = 1; H.face = Math.sign(P.e.x - H.x) || H.face; CTR.chase = G.t + 24; } }
+  /* 後跳：往後推＝長跳（×1.4）；落地前 6 格內按普攻＝落地立刻出手（近戰補半步） */
+  function backStart(a) { const IN = G.IN, k = K(H.y); let e = null, bd = 3 * k; for (const q of G.E) { if (!alive(q)) continue; const d = Math.hypot(q.x - H.x, (q.y - H.y) * 1.5); if (d < bd) { bd = d; e = q; } }   /* 後跳：背對最近的敵人跳開 */
+    if (e) { H.face = Math.sign(e.x - H.x) || H.face; a.face0 = H.face; } const f = H.face || 1; if (IN && (IN.mx || 0) * f < -0.3) a.dm = (a.dm != null ? a.dm : 1) * 1.4; a._bk = 1; }
+  let pendAtk = null;
+
   /* ---------- 每格：偵測身法開始 ---------- */
   let last = null;
-  (function hkH() { if (!G.heroStep) return setTimeout(hkH, 50); const s0 = G.heroStep; G.heroStep = function () { const r = s0.apply(this, arguments);
-      try { const a = H.act; if (a && a !== last && (a.kind === 'dodge' || a.kind === 'dash')) { last = a; const id = H.lastBody; a._b2 = id;
-          if (id === 'shukuchi') shukuchi(a); else if (id === 'kiri') kiri(a); }
+  let spAct = null;
+  (function hkH() { if (!G.heroStep) return setTimeout(hkH, 50); const s0 = G.heroStep; G.heroStep = function () { const atk0 = !!(G.IN && G.IN.atk), aPrev = H.act; const r = s0.apply(this, arguments);
+      try { const a = H.act; if (pendAtk && pendAtk !== a && !(a && a.kind === 'hurt')) { const pa = pendAtk; pendAtk = null; if (!a || a.kind !== 'dodge') { if (isMelee()) { const k = K(H.y); if (G.tryMove) G.tryMove(H, H.face * 0.3 * k, 0); } G.IN.atk = true; } }
+        if (a && a !== last && (a.kind === 'dodge' || a.kind === 'dash')) { last = a; const id = H.lastBody; a._b2 = id;
+          if (id === 'shukuchi') shukuchi(a); else if (id === 'kiri') kiri(a); else if (id === 'shunpo') shunpoStart(a); else if (id === 'backstep') backStart(a); }
+        if (a && a._b2 === 'shunpo') { shunpoStep(a); spAct = a; }
+        if (spAct && a !== spAct) { const P = spAct._sp; spAct = null; if (P && P.e && alive(P.e) && !P.turned && (H.x - P.e.x) * P.f > 0) { P.turned = 1; H.face = Math.sign(P.e.x - H.x) || H.face; } }
+        if (a && a._b2 === 'backstep' && aPrev === a) { if (atk0 && H.t >= a.T - 6) { a._bkAtk = 1; } if (a._bkAtk) pendAtk = a; }
+        /* 閃身反擊：完美後窗口內按普攻 */
+        if (G.t < CTR.until && atk0 && a && a.kind === 'atk' && a !== aPrev && !a._ctr) { CTR.until = 0; const e = nearIn(H.face || 1, 2.5, 1.4) || nearIn(-(H.face || 1), 2.5, 1.4); if (e) { const k = K(e.y), dir = Math.sign(H.x - e.x) || -1, tx = e.x + dir * (0.6 * k + (G.bodyX ? G.bodyX(e) : 0)); const q = SC.walkable(tx, e.y) ? [tx, e.y] : ((SC.snap && SC.snap(tx, e.y, 'walk', 60)) || null); if (q) { H.x = q[0]; H.y = q[1]; } H.face = -dir; a.face0 = H.face; } a._ctr = 1; flash(); }
+        if (G.t < CTR.until && atk0 && a && a.kind === 'dodge') pendAtk = a;   /* 閃避中按普攻：落地就出反擊 */
         if (a && a._b2 === 'shikku') shikkuStep(a);
         if (a && a._lock) { H.x = a._lock[0]; H.y = a._lock[1]; }
         if (!a) last = null; } catch (x) { console.warn('body2', x); }
       return r; }; })();
-  G.BODY2 = { DEFS, FOG };
+  G.BODY2 = { DEFS, FOG, CTR };
 })();
