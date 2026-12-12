@@ -478,6 +478,24 @@
           "text": "這一次，我要自己去當器，讓妳活下去。"
         },
         {
+          "who": "",
+          "text": "（小雪看了蒼真一眼。）",
+          "cond": {
+            "choice": {
+              "c4_dream2": "replace"
+            }
+          }
+        },
+        {
+          "who": "xue",
+          "text": "……這句話，我聽過。",
+          "cond": {
+            "choice": {
+              "c4_dream2": "replace"
+            }
+          }
+        },
+        {
           "who": "xue",
           "text": "你派人到神社抓我，現在卻說是救我？"
         },

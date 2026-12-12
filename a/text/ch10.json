@@ -747,7 +747,24 @@
           "who": "kuzuha",
           "text": "都在問她能做什麼，可有人問她想做什麼？",
           "cond": {
-            "party": "kuzuha"
+            "party": "kuzuha",
+            "notdone": "c5_s_kuzuha"
+          }
+        },
+        {
+          "who": "",
+          "text": "（葛葉拉了一下蒼真的袖子。）",
+          "cond": {
+            "party": "kuzuha",
+            "done": "c5_s_kuzuha"
+          }
+        },
+        {
+          "who": "kuzuha",
+          "text": "你那天陪我借火，有替我開口嗎？",
+          "cond": {
+            "party": "kuzuha",
+            "done": "c5_s_kuzuha"
           }
         },
         {

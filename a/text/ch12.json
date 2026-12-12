@@ -1648,6 +1648,26 @@
       "lines": [
         {
           "who": "",
+          "text": "（蒼真先把刀放回架上，才坐下。）",
+          "cond": {
+            "ending": "true",
+            "choice": {
+              "hs_stay": "stay"
+            }
+          }
+        },
+        {
+          "who": "",
+          "text": "（蒼真先把行囊放下，才坐下。）",
+          "cond": {
+            "ending": "true",
+            "choice": {
+              "hs_stay": "wander"
+            }
+          }
+        },
+        {
+          "who": "",
           "text": "（回到神社，小雪把自己的坐墊拉到桌邊。）",
           "cond": {
             "ending": "true"
@@ -1909,6 +1929,27 @@
         {
           "who": "soma",
           "text": "我想叫妳一聲，卻想不起該怎麼叫。",
+          "cond": {
+            "ending": "nameless"
+          }
+        },
+        {
+          "who": "shiro",
+          "text": "……小雪。",
+          "cond": {
+            "ending": "nameless"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "小……",
+          "cond": {
+            "ending": "nameless"
+          }
+        },
+        {
+          "who": "",
+          "text": "（第二個字，到了嘴邊就散了。白丸低下頭，沒有再叫。）",
           "cond": {
             "ending": "nameless"
           }
