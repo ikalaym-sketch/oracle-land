@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/335_dojo_board.js
- * 版本    : r3.707.0  (2026-12-12)　討伐令（敵方劍豪）：35% 換掉一張；到指定地圖單挑，或在合戰打倒他也算
+ * 版本    : r3.729.0  (2026-12-13)　稽古掛札移到新本館名札牆下
+ * 舊版    : r3.707.0  (2026-12-12)　討伐令（敵方劍豪）：35% 換掉一張；到指定地圖單挑，或在合戰打倒他也算
  * 舊版    : r3.704.0  (2026-12-12)　新增：道場「稽古掛札」——可重複的道場委託
  * 說明    : 一、位置：玄武館本館，名札牆下（地上標記「稽古掛札」）。入門後開放。
  *           二、規則：一次掛 3 張，接幾張都可以；3 張都完成後自動換新的 3 張（不看時間）。
@@ -17,7 +18,7 @@
 'use strict';
 (function () {
   const DJ = G.DOJO, SC = G.SC, H = G.H, HUB = G.HUB, R = G.RPG; if (!DJ || !HUB || !R) return;
-  const say = (who, text) => ({ who, text }), act = fn => ({ do: fn }), DM = 'T_dojo', AT = [1154, 540];
+  const say = (who, text) => ({ who, text }), act = fn => ({ do: fn }), DM = 'T_dojo', AT = [985, 318];
   const N = { katada: '堅田', onizuka: '鬼塚', chizuru: '千鶴', shinpachi: '新八' }, DIS = Object.keys(N);
   const TN = { kill: '同行討伐', ronin: '驅逐浪人', spar: '指導稽古', elite: '精英討伐', kengo: '討伐令' };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
