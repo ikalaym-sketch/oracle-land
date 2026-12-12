@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.702.0  (2026-12-12)　弟子四人換正式動作包（取代代用圖）
+ * 版本    : r3.703.0  (2026-12-12)　升段推薦改由 334（任務＋劍豪）決定；對話選單加入委託
+ * 舊版    : r3.702.0  (2026-12-12)　弟子四人換正式動作包（取代代用圖）
  * 舊版    : r3.701.0  (2026-12-12)　新增：道場第二批——玄武館地圖、人物站位、第 1 章弟子事件、入門、升段試合、弟子切磋（依 DOJO_KENGO_PLAN_v5、DOJO_SCRIPT_v1/v2）
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
  *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
@@ -69,13 +70,13 @@
 
   /* ---------- 三、對話 ---------- */
   const REQ = [0, 15, 30, 45, 60, 75];   /* 推薦條件暫代：主角等級（第三、四批任務／劍豪完成後換成正式條件） */
-  function canRank() { const r = st().r; if (r < 0 || r >= 6) return [false, '']; const lv = G.RPG.d().lv || 1;
+  function canRank() { const r = st().r; if (r < 0 || r >= 6) return [false, '']; if (DJ.req) return DJ.req(r);   /* 334 接手：任務＋劍豪推薦條件 */ const lv = G.RPG.d().lv || 1;
     if (r === 5) { const k = Object.keys(st().kw || {}).filter(id => /^(hayashizaki|bokuden|ittosai|togo|sekishusai|kojiro|musashi|nobutsuna)$/.test(id)).length, ch = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; return [k >= 8 && ch >= 12, '免許皆傳：擊敗八位劍豪（' + k + '／8）、主線第 11 章結束']; }
     return [lv >= REQ[r + 1], DJ.RANKN[r + 1] + '推薦：主角等級 ' + REQ[r + 1] + '（目前 ' + lv + '）']; }
   function talk(k) { const o = st(), r = o.r;
     if (r < 0) { if (k === 'onizuka') return G.DLG.start([say('鬼塚', '喔！你來了！要入門的話，我帶你去見師範！'), { choice: [{ label: '入門', then: [act(() => G.STORY.later(1, entry))] }, { label: '再想想', then: [say('鬼塚', '想通了再來找我！')] }] }]);
       const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
-    const L = [];
+    const L = DJ.qOpts ? DJ.qOpts(k) : [];   /* 334：委託／回報 */
     if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : '還不夠。' + why)])))] }); }
     if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')] }); }
     if (k !== 'gensai' || r >= 5) L.push({ label: '切磋', then: [act(() => G.STORY.later(1, () => spar(k)))] });
