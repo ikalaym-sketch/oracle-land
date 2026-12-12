@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
+ * 版本    : r3.727.0  (2026-12-13)　打刀分支換新元件（居合・瞬 S01＋T02、踏込 A06）、自動納刀鞘口 F01＋補擊碎光 F02、第 1 段命中碎光 F02
+ * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
  * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
  * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
  * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
@@ -76,7 +77,12 @@
   const PAUSE = 22; const BR = { until: -1, from: -1, loops: 0, def: null }; let prevA = null, prevIdx = -1;
   /* r3.690.0 分支刀光：交給 304 的新刀光（屬性顏色照普攻規則），只用現有軌跡；出刀對齊這招第一下打中的時間 */
   const BSL = { katana: [['yoko', 1]], nodachi: [['ndyoko', 0], ['ndgyaku', 0]], naginata: [['ngmai', 0]], yari: [['ngyoko', 0]] };
-  function branchSlash(a) { const S = G.SLASHFX, L = BSL[wid()]; if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
+  /* r3.727.0：打刀分支改用新元件——居合・瞬＝拔刀短閃 S01＋殘線 T02；踏込＝停頓分支斬 A06（屬性上色由 304 ktSpr 處理） */
+  function ktBranch(a) { const S = G.SLASHFX; if (!S || !S.ktSpr || wid() !== 'katana' || G.KTSLASH === false || !S.hasIm('kt_S01')) return false; a._slx = 1;
+    const ev = a.ev && a.ev[0], at = ev ? ev.at : 8, go = () => { if (H.act !== a) return; const f = H.face || 1;
+      if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, f, { sx0: 0.35, sx1: 1, a: 1.15, lk: 2.6 }); S.ktSpr('T02', H.x, H.y, f, { lk: 3 }); } else S.ktSpr('A06', H.x, H.y, f, { sx0: 0.5, sx1: 1 }); };
+    if (at <= 2) go(); else G.STORY.later(at - 2, go); return true; }
+  function branchSlash(a) { if (ktBranch(a)) return; const S = G.SLASHFX, L = BSL[wid()]; if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
     L.forEach(([k, hv], i) => { const lead = S.lead(k, !!hv), go = () => { if (H.act !== a) return; const o = S.spawnAs(k, !!hv, H.x, H.y, (i % 2 ? -f : f), a.name); if (o) o.t = Math.max(0, lead - Math.max(0, hitMs - (i * 120))); };
       const wait = Math.max(0, hitMs + i * 120 - lead); if (wait < 17) go(); else G.STORY.later(Math.round(wait / 1000 * 60), go); }); }
   (function sm() { const W = G.WFX; if (!W || !W.smear || W.smear._cm2) return setTimeout(sm, 300); for (const nm of ['smear', 'swing', 'stab', 'spear']) { const f0 = W[nm]; if (!f0) continue; W[nm] = function () { const a = H.act; if (CM.on && a && a._slx) return {}; return f0.apply(this, arguments); }; W[nm]._cm2 = 1; } })();
@@ -148,7 +154,7 @@
           else if (w === 'yari') { G.hitstop = Math.max(G.hitstop || 0, 10 + c.lv); }
           else if (w === 'yumi') { G.hitstop = Math.max(G.hitstop || 0, 4 + c.lv); } } } catch (x) {}
       return r; }; })();
-  CM.BRT = BRT; CM.BR = BR;
+  CM.BRT = BRT; CM.BR = BR; CM.startBranch = startBranch; CM.BRP = BRP;   /* r3.727.0：測試用 */
   /* ---------- r3.684.0 第四批：鐵砲「據え撃ち」＋主動裝填 ----------
      收招：開頭定住 10 格架槍，槍口往前拉一條瞄準線，再重炮（停頓 12）
      裝填：收招打完出現 0.67 秒裝填條；條中金色區間按普攻＝快速裝填（下一發 ×1.2，頭上「裝填！」）；只算第一次按，區間外按＝沒有加成（r3.686.0 拿掉卡彈） */
@@ -184,12 +190,13 @@
      長槍：第一段一按兩刺（打中後 5 格再補一刺 ×0.5，停頓 2） */
   (function hs4() { if (!G.heroStep) return setTimeout(hs4, 60); const s0 = G.heroStep; G.heroStep = function () { const a0 = H.act, r = s0.apply(this, arguments), b = H.act;
       try { if (CM.on && wid() === 'katana' && a0 && a0.kind === 'atk' && a0.name === 'combo_finish_1' && !b && !a0._sh) { a0._sh = 1;
-          if (G.heroStartAct('sheathe', 'skill', { mult: 0.4 })) { const sa = H.act; sa._cm2 = { stop: 6 }; G.STORY.later(9, () => { if (H.act !== sa) return; const s = SC.depth(H.y), R = G.HERO_H * s * 1.1; let n = 0;
-              for (const e of G.E) if (e.st !== 'dead' && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.8) < R) { G.damageOni(e, 0.4, false); n++; }
+          if (G.heroStartAct('sheathe', 'skill', { mult: 0.4 })) { const sa = H.act, SX = G.SLASHFX; sa._cm2 = { stop: 6 }; G.STORY.later(7, () => { if (H.act === sa && SX && SX.ktSpr) SX.ktSpr('F01', H.x, H.y, H.face || 1, { k: 1.8, lk: 3 }); }); G.STORY.later(9, () => { if (H.act !== sa) return; const s = SC.depth(H.y), R = G.HERO_H * s * 1.1; let n = 0;
+              for (const e of G.E) if (e.st !== 'dead' && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.8) < R) { G.damageOni(e, 0.4, false); n++; if (SX && SX.ktSpr) SX.ktSpr('F02', 0, 0, H.face || 1, { k: 1.5, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); }
               if (n) { G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = Math.max(SC.shake || 0, 2); } if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }); } } } catch (x) {}
       return r; }; })();
   (function hk5() { if (!G.damageOni) return setTimeout(hk5, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const a = H.act, r = d0.apply(this, arguments);
       try { if (CM.on && a && e && e.st !== 'dead') { const w = wid();
+          if (w === 'katana' && a.kind === 'atk' && a.name === 'normal_1' && G.KTSLASH !== false && G.SLASHFX && G.SLASHFX.ktSpr) { a._kf2 = a._kf2 || []; if (!a._kf2.includes(e)) { a._kf2.push(e); G.SLASHFX.ktSpr('F02', 0, 0, H.face || 1, { k: 1.4, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); } }   /* r3.727.0：打刀第 1 段打中補命中碎光 */
           if (w === 'naginata' && a.name === 'combo_finisher_2') { e.air = Math.max(e.air || 0, 18); e.stun = Math.max(e.stun || 0, 18); }
           if (w === 'yari' && a.kind === 'atk' && a.name === 'normal_1' && !a._dj && !big) { a._dj = 1; G.STORY.later(5, () => { if (e.st !== 'dead' && e.hp > 0) { G.damageOni(e, (mult || 1) * 0.5, false); G.hitstop = Math.max(G.hitstop || 0, 2); } }); } } } catch (x) {}
       return r; }; })();
