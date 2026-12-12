@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.731.0  (2026-12-13)　打刀技能／奧義命中改屬性（櫻）色碎光
+ * 版本    : r3.733.0  (2026-12-13)　打刀分支改回網格刀光（屬性跟普攻一樣）、命中改普攻同款屬性命中
+ * 舊版    : r3.731.0  (2026-12-13)　打刀技能／奧義命中改屬性（櫻）色碎光
  * 舊版    : r3.730.0  (2026-12-13)　打刀分支命中改屬性色碎光
  * 舊版    : r3.727.0  (2026-12-13)　打刀分支換新元件（居合・瞬 S01＋T02、踏込 A06）、自動納刀鞘口 F01＋補擊碎光 F02、第 1 段命中碎光 F02
  * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
@@ -84,8 +85,8 @@
     const ev = a.ev && a.ev[0], at = ev ? ev.at : 8, go = () => { if (H.act !== a) return; const f = H.face || 1;
       if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, f, { sx0: 0.35, sx1: 1, a: 1.15, lk: 2.6 }); S.ktSpr('T02', H.x, H.y, f, { lk: 3 }); } else S.ktSpr('A06', H.x, H.y, f, { sx0: 0.5, sx1: 1 }); };
     if (at <= 2) go(); else G.STORY.later(at - 2, go); return true; }
-  G.HITFX_HOOK = (e, wp) => { const a = H.act, S = G.SLASHFX, sk = a && a.sk && a.sk.id; if (!a || !(a._slx || /^(iai|issen|tsubame|sakura|sakuramai)$/.test(sk || '')) || wid() !== 'katana' || G.KTSLASH === false || !S || !S.ktSpr) return false; S.ktSpr('F02', 0, 0, H.face || 1, { k: 1.8, pink: sk === 'sakura' || sk === 'sakuramai' ? 1 : 0, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); return true; };   /* r3.730.0：打刀分支命中＝屬性色碎光（原本白色通用斬擊圖） */
-  function branchSlash(a) { if (ktBranch(a)) return; const S = G.SLASHFX, L = BSL[wid()]; if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
+  G.HITFX_HOOK = (e, wp) => { const a = H.act, S = G.SLASHFX, sk = a && a.sk && a.sk.id; if (!a || !(a._slx || /^(iai|issen|tsubame|sakura|sakuramai)$/.test(sk || '')) || wid() !== 'katana' || G.KTSLASH === false || !S || !S.ktSpr) return false; if (sk === 'sakura' || sk === 'sakuramai') S.ktSpr('F02', 0, 0, H.face || 1, { k: 1.8, pink: 1, at: [e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.55] }); else if (S.genHit) S.genHit(e, a._slx ? 'heavy' : 'mid'); return true; };   /* r3.733.0：其他＝普攻同款屬性命中 */   /* r3.730.0：打刀分支命中＝屬性色碎光（原本白色通用斬擊圖） */
+  function branchSlash(a) { const S = G.SLASHFX, L = wid() === 'katana' && a.name === 'step_cut' ? [['crc', 0]] : BSL[wid()];   /* r3.733.0：打刀分支改回網格刀光（屬性效果跟普攻一樣，304 換新遮罩）：居合・瞬＝大橫斬、踏込＝短弧斬 */ if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
     L.forEach(([k, hv], i) => { const lead = S.lead(k, !!hv), go = () => { if (H.act !== a) return; const o = S.spawnAs(k, !!hv, H.x, H.y, (i % 2 ? -f : f), a.name); if (o) o.t = Math.max(0, lead - Math.max(0, hitMs - (i * 120))); };
       const wait = Math.max(0, hitMs + i * 120 - lead); if (wait < 17) go(); else G.STORY.later(Math.round(wait / 1000 * 60), go); }); }
   (function sm() { const W = G.WFX; if (!W || !W.smear || W.smear._cm2) return setTimeout(sm, 300); for (const nm of ['smear', 'swing', 'stab', 'spear']) { const f0 = W[nm]; if (!f0) continue; W[nm] = function () { const a = H.act; if (CM.on && a && a._slx) return {}; return f0.apply(this, arguments); }; W[nm]._cm2 = 1; } })();

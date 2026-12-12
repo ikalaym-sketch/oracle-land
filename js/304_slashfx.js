@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * Version : r3.731.0  (2026-12-13)　打刀元件：前後分層（後片畫在人物之前）、飛行位移、固定櫻色
+ * Version : r3.733.0  (2026-12-13)　打刀招式／技能／秘傳／分支刀光改走普攻同一條網格（屬性外圈、粒子一致），只換新遮罩；命中元件加屬性粒子
+ * 舊版    : r3.731.0  (2026-12-13)　打刀元件：前後分層（後片畫在人物之前）、飛行位移、固定櫻色
  * 舊版    : r3.730.0  (2026-12-13)　打刀元件兩層上色（屬性主色＋亮芯），分支等元件看得出屬性
  * 舊版    : r3.728.0  (2026-12-13)　打刀新刀光第二批：12 招主段、Lv3／Lv5 追加、首次命中追擊、架勢看穿與反擊，全部跟屬性上色
  * 舊版    : r3.727.0  (2026-12-13)　打刀普攻換新刀光：第 1、2 段十款隨機（L01～L10）、第 3 段斜落、第 4 段重弧 H01／H02 隨機；判定照刀光；元件 ktSpr（屬性上色）
@@ -95,7 +96,8 @@
       const c = [cx + rnd(-6, 6), cy + rnd(-5, 5), sq, rot, undefined, 0, 1, js];
       return { k: 'kt' + vid, kv: vid, c, a0, a1, R, sp, bw, h0, pk, hq: b.hq, tl, D, tex: tx, fv, hold, life: heavy ? W.lifeH : W.lifeL, heavy,
         hm: heavy ? W.hmH : W.hmL[Math.floor(Math.random() * W.hmL.length)], wp: W, io, iw, noTier: 1 }; }
-    { const pk1 = pick; pick = function (h, i) { if (!FORCE && KTON()) try { return ktPick(h, i || 0); } catch (e) { console.warn('kt pick', e); } return pk1(h, i); }; }
+    { const pk1 = pick; pick = function (h, i) { if (!FORCE && KTON()) try { return ktPick(h, i || 0); } catch (e) { console.warn('kt pick', e); } const d = pk1(h, i); if (FORCE && KTON()) d.tex = ktTex(h); return d; }; }
+    function ktTex(heavy) { return heavy ? (Math.random() < 0.5 ? 'kt_H01' : 'kt_H02') : KTM[Math.floor(Math.random() * 10)]; }   /* r3.733.0：打刀的招式／技能／秘傳／分支刀光也走同一條網格（屬性外圈、粒子跟普攻一樣），只換成新遮罩 */
     const pick0 = pick; pick = function (h, i) { const d = pick0(h, i); d.life = Math.max(d.life, d.D + d.hold + 260); return d; };   /* 慢速長軌跡：保證收尾淡出時間 */
     /* 試看頁座標 → 世界座標：S＝{x,y 腳底, f 面向, u 每試看像素的世界長} */
     function slP(S, c, a, r) { const lx = Math.cos(a) * r, ly = Math.sin(a) * r * c[2], cs = Math.cos(c[3]), sn = Math.sin(c[3]); let x0 = c[0] + lx * cs - ly * sn, y0 = -c[1] + lx * sn + ly * cs;
@@ -854,6 +856,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       const d = { c: [0, (o.cy === undefined ? 0.55 : o.cy) * KU, o.sq === undefined ? 0.6 : o.sq, o.rot || 0, undefined, 0, 1, 1], a0: o.a0, a1: o.a1, R: (o.r || 1.2) * KU * (nd ? 1.12 : 1), sp: 0, bw: Math.min(1.1, o.w || 0.32) * KU * (nd ? 1.35 : 1.15), h0: 0.6, pk: 0.3, hq: 0.5,
         tl: Math.abs(span) > 5.5 ? Math.abs(span) : Math.min(Math.abs(span), o.trail || 2.4),   /* r3.629.0：整圈迴旋拖尾＝整圈，轉完是一個完整的圓再收 */ D: dur * MS, hold: Math.max(nd ? 150 : 70, (life - dur) * MS * (nd ? 0.9 : 0.6)), tex: tier || nd ? 'fx_heavy' : 'fx_light', fv: tier || nd ? 1 : 0, ez: nd ? 'heavy' : undefined, heavy: tier > 1, hm: [], wp: W, free: 1, io: rnd(-0.32, 0.32), iw: rnd(0.1, 0.2) };
       if (o.mai) { d.mai = 1; d.mai2 = 1; }
+      if (wid() === 'katana' && KTON() && !o.keepTex) { d.tex = ktTex(tier > 0 || o.lv === 'heavy'); d.fv = d.tex.startsWith('kt_H') ? 1 : 0; }
       if (Math.abs(span) > 5.5) d.hold = Math.max(d.hold, 160);   /* r3.629.0：整圈轉完停留一下 */
       { const wd = wid(); if (Math.abs(span) > 5.5) { d.mai = 1; d.mai2 = 1; d.c[1] = Math.max(0.45 * KU, d.c[1]); d.c[2] = Math.max(0.14, Math.min(0.3, d.c[1] * 0.85 / Math.max(1, d.R))); }   /* r3.629.0：壓扁程度依半徑：前緣剛好在腳上方，不穿到地下 */   /* r3.605.0：整圈迴旋一律腰高、壓扁、後半圈在身後（不在腳下） */
         d.c[3] += rnd(-0.09, 0.09); d.R *= rnd(0.93, 1.07); d.c[1] += rnd(-6, 6);   /* r3.605.0：技能／招式刀光每次輕微變化（角度、大小、高度） */
@@ -895,7 +898,9 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     for (const id in KTD) { const im = new Image(); im.onload = () => { IM['kt_' + id] = im; }; im.src = 'a/p/sx_kt_' + id + '.png'; }   /* 元件另外載（不卡刀光網格貼圖） */
     const KTLY = { M05: 1, A08: 1, S04: 1, S05: 1, U01: 1, U05: 1 };   /* 有前後分層的元件 */
     for (const id in KTLY) for (const sd of ['back', 'front']) { const im = new Image(); im.onload = () => { IM['kt_' + id + '_' + sd] = im; }; im.src = 'a/p/sx_kt_' + id + '_' + sd + '.png'; }
-    function ktSpr(id, x, y, f, o) { o = o || {}; if (KTLY[id] && !o._ly && IM['kt_' + id + '_back'] && IM['kt_' + id + '_front']) { ktSpr(id, x, y, f, Object.assign({}, o, { _ly: 'back' })); return ktSpr(id, x, y, f, Object.assign({}, o, { _ly: 'front' })); } const n = 'kt_' + id + (o._ly ? '_' + o._ly : ''), D = KTD[id]; if (!ready() || !IM[n] || !D) return; const U = uAt(y), el = curEl(), Hh = G.HERO_H * SC.depth(y), im = IM[n];
+    const KTHIT = { F02: 0, F03: 1, F04: 0, F05: 0, F06: 1, F09: 1, M08: 1 };   /* 命中／爆點元件：另外噴屬性粒子（跟普攻命中同一套） */
+    function ktSpr(id, x, y, f, o) { o = o || {}; if (id in KTHIT && !o.pink && !o._ly && !o._hp) { try { const el = curEl(), px = o.at ? o.at[0] : x, py = o.at ? o.at[1] : y, U = uAt(py); if (el !== 'none' && EFX[el]) elHit(el, px, py, U, !!KTHIT[id]); } catch (e) {} o = Object.assign({}, o, { _hp: 1 }); }
+      if (KTLY[id] && !o._ly && IM['kt_' + id + '_back'] && IM['kt_' + id + '_front']) { ktSpr(id, x, y, f, Object.assign({}, o, { _ly: 'back' })); return ktSpr(id, x, y, f, Object.assign({}, o, { _ly: 'front' })); } const n = 'kt_' + id + (o._ly ? '_' + o._ly : ''), D = KTD[id]; if (!ready() || !IM[n] || !D) return; const U = uAt(y), el = curEl(), Hh = G.HERO_H * SC.depth(y), im = IM[n];
       const k = o.k || 1, w = D[2] * Hh * k, s = w / (im.width * U), px = o.at ? o.at[0] : x + f * D[0] * Hh, py = o.at ? o.at[1] : y - D[1] * Hh;
       const base = { back: o._ly === 'back' ? 1 : 0, mx: o.mx || 0, mxq: o.mxq, s, a: D[4] * (o.a || 1), life: D[5] * 16.7 * (o.lk || 2.2), fi: 0.12, rot: o.rot || 0, sx0: o.sx0, sx1: o.sx1, fl: o.fl, t: o.t0 || 0, mode: 'lighter' };   /* r3.730.0：兩層上色——外層屬性主色（含墨底）＋內層亮芯，屬性才看得出來 */
       if (o.col) { RS(n, px, py, U, f, el, Object.assign({}, base, { sy: D[3] * (o.sy || 1), col: o.col, ink: o.ink === undefined ? 0.4 : o.ink })); return; }
