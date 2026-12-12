@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
+ * 版本    : r3.726.0  (2026-12-13)　道場生活：弟子素振り／對打、師範代巡場、師範下座走動；稽古掛札畫出看板
+ * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
  * 舊版    : r3.705.0  (2026-12-12)　師範「劍豪再戰」改由 336 提供
  * 舊版    : r3.704.0  (2026-12-12)　切磋勝利通知 335（稽古掛札）
  * 舊版    : r3.703.0  (2026-12-12)　升段推薦改由 334（任務＋劍豪）決定；對話選單加入委託
@@ -68,8 +69,64 @@
   /* ---------- 人物站位 ---------- */
   const live = {}; let gen = 0;
   function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (live[k] === 1 || (live[k] && G.NPC.includes(live[k]))) continue; const c = CAST[k], g = gen; live[k] = 1;   /* 1＝載入中，避免重複生；g＝進圖世代，換圖後才回來的就收掉 */
-      G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: c.pose ? 0 : 1, onTalk: () => talk(k) }).then(n => { if (!n) { delete live[k]; return; } if (SC.id !== DM || g !== gen) { if (g === gen) delete live[k]; G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => { delete live[k]; }); } }
+      G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: 0, onTalk: () => talk(k) }).then(n => { if (!n) { delete live[k]; return; } if (SC.id !== DM || g !== gen) { if (g === gen) delete live[k]; G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => { delete live[k]; }); } }
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
+
+  /* ---------- 二之二、道場生活（r3.726.0）：弟子練習、師範代巡場、師範偶爾下座走動 ----------
+   * AMB.step 之後接手動作與位置（ms 自己累加，不被 idle 重設）；主角靠近或對話中就停下面向主角；切磋隱藏中不管。
+   * 站位用 LIFE 表（換新本館圖後只改這裡的座標）。 */
+  const LIFE = {
+    chizuru: { at: [800, 525], face: 1, mode: 'suburi' },
+    onizuka: { at: [480, 565], face: 1, mode: 'pairA' },
+    shinpachi: { at: [610, 565], face: -1, mode: 'pairB' },
+    katada: { mode: 'patrol', pts: [[700, 620], [905, 585], [545, 640], [690, 540]] },
+    gensai: { mode: 'master', seat: [1249, 448], step: [1249, 540], pts: [[1010, 610], [760, 650], [930, 560]] } };
+  const TALK = {
+    katada: ['腰再低一點。', '刀不要只用手揮。', '呼吸跟著刀走。', '新八，腳！', '鬼塚，太用力了。', '千鶴，好。再來一百下。'],
+    gensai: ['……', '嗯。', '慢了。', '眼睛看肩膀。'],
+    onizuka: ['喝！', '再來！'], shinpachi: ['痛……再一次！', '師兄，慢一點……'], chizuru: ['……九十八、九十九。'] };
+  const LF = {}, rp = a => a[Math.floor(Math.random() * a.length)];
+  const hasA = (n, a) => !!(n.un && n.un.act && n.un.act[a]), durA = (n, a) => { const r = n.un && n.un.act && n.un.act[a]; return r ? r.f.reduce((t, f) => t + (f[6] || 100), 0) : 600; };
+  function setA(n, a, loop) { const L = LF[n.djc]; if (!hasA(n, a)) a = hasA(n, 'idle') ? 'idle' : a; if (L.a !== a) { L.a = a; L.ms = 0; L.loop = !!loop; } }
+  function walkTo(n, L, x, y, sp) { const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 3) { n.x = x; n.y = y; return true; }
+    const v = Math.min(d, sp * S(n.y)); n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 2) n.face = Math.sign(dx); setA(n, 'walk', 1); return false; }
+  function say1(n, k, p) { if (Math.random() < p && G.AMB.bubble) G.AMB.bubble(n, rp(TALK[k]), 120); }
+  function lifeStep() { if (SC.id !== DM || G.mode !== 'play') return;
+    for (const k in LIFE) { const n = live[k]; if (!n || n === 1 || !G.NPC.includes(n) || n._djHide) continue;
+      const C0 = LIFE[k], L = LF[k] || (LF[k] = { a: '', ms: 0, t: 60 + Math.random() * 120, ph: 0, i: 0 });
+      if (!L.init) { L.init = 1; if (C0.at) { n.x = C0.at[0]; n.y = C0.at[1]; n.px = n.x; n.py = n.y; n.face = C0.face; } }
+      L.ms += 16.7; L.t--;
+      const near = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5) < 70, busy = G.DLG && G.DLG.active();
+      if ((near || busy) && L.ph !== 'seat') { if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); setA(n, 'idle', 1); L.t = Math.max(L.t, 40); }
+      else if (C0.mode === 'suburi') {   /* 素振り：一二三段 → 喘口氣 */
+        if (L.ph === 'rest') { setA(n, 'idle', 1); if (L.t <= 0) { L.ph = 0; L.i = 0; } }
+        else { const a = ['atk1', 'atk2', 'atk3'][L.i % 3]; setA(n, a); if (L.ms >= durA(n, a)) { L.i++; L.a = ''; if (L.i >= 6 + Math.floor(Math.random() * 4)) { L.ph = 'rest'; L.t = 90 + Math.random() * 120; say1(n, k, 0.25); } } }
+        n.face = C0.face; }
+      else if (C0.mode === 'pairA' || C0.mode === 'pairB') {   /* 對打：鬼塚打、新八擋；偶爾換手；新八偶爾被打中 */
+        const P = LF.pair || (LF.pair = { t: 0, atk: 'onizuka', n: 0, hit: 0 }), me = C0.mode === 'pairA' ? 'onizuka' : 'shinpachi';
+        if (me === 'onizuka') { P.t++; if (P.t > 150) { P.t = 0; P.n++; P.hit = Math.random() < 0.3; if (P.n % 4 === 0) P.atk = P.atk === 'onizuka' ? 'shinpachi' : 'onizuka'; } }
+        n.face = C0.face; const ph = P.t;
+        if (ph < 40) setA(n, 'idle', 1);
+        else if (P.atk === me) { const a = me === 'onizuka' && P.n % 3 === 2 ? 'skill' : ['atk1', 'atk2'][P.n % 2]; if (ph < 40 + durA(n, a) / 16.7) setA(n, a); else setA(n, 'idle', 1); if (ph === 60) say1(n, k, 0.15); }
+        else { if (P.hit && ph >= 58 && ph < 58 + durA(n, 'hurt') / 16.7) setA(n, 'hurt'); else if (ph >= 44 && ph < 110) setA(n, 'guard', 1); else setA(n, 'idle', 1); } }
+      else if (C0.mode === 'patrol') {   /* 師範代：走到下一點 → 看著弟子講一句 → 下一點 */
+        if (L.ph === 'stop') { const tg = ['chizuru', 'onizuka', 'shinpachi'].map(q => live[q]).filter(q => q && q !== 1).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x))[0]; if (tg && Math.abs(tg.x - n.x) > 6) n.face = Math.sign(tg.x - n.x);
+          setA(n, L.t > 90 ? 'talk' : 'idle', 1); if (L.t <= 0) { L.ph = 0; L.i = (L.i + 1) % C0.pts.length; } }
+        else { const q = C0.pts[L.i]; if (walkTo(n, L, q[0], q[1], 0.55)) { L.ph = 'stop'; L.t = 200 + Math.random() * 160; say1(n, k, 0.6); } } }
+      else if (C0.mode === 'master') {   /* 師範：正坐 → 起身 → 下座走一圈看弟子 → 回座 */
+        if (!L.ph) { n.x = C0.seat[0]; n.y = C0.seat[1]; L.ph = 'seat'; L.t = 1500 + Math.random() * 1500; }
+        if (L.ph === 'seat') { if (near || busy) { if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); } else n.face = -1; setA(n, 'seiza', 1); if (L.t <= 0 && !busy && !near) { L.ph = 'up'; L.a = ''; } }
+        else if (L.ph === 'up') { setA(n, 'stand'); if (L.ms >= durA(n, 'stand')) { L.ph = 'go'; L.i = 0; L.path = [C0.step].concat(C0.pts.slice().sort(() => Math.random() - 0.5).slice(0, 2)); } }
+        else if (L.ph === 'go') { const q = L.path[L.i]; if (walkTo(n, L, q[0], q[1], 0.4)) { if (L.i === 0) L.i++; else { L.ph = 'watch'; L.t = 160 + Math.random() * 120; say1(n, k, 0.4); } } }
+        else if (L.ph === 'watch') { setA(n, 'idle', 1); n.face = n.x > 700 ? -1 : 1; if (L.t <= 0) { L.i++; L.ph = L.i < L.path.length ? 'go' : 'back'; } }
+        else if (L.ph === 'back') { const q = L.bi ? C0.seat : C0.step; if (walkTo(n, L, q[0], q[1], 0.4)) { if (!L.bi) L.bi = 1; else { L.bi = 0; L.ph = 'sit'; L.a = ''; } } }
+        else if (L.ph === 'sit') { setA(n, 'stand'); L.rev = 1; if (L.ms >= durA(n, 'stand')) { L.rev = 0; L.ph = 'seat'; L.t = 2400 + Math.random() * 2400; } } }
+      /* 套用：動畫時間自己算（反向播起身＝坐下） */
+      const rec = n.un && n.un.act && n.un.act[L.a]; if (rec) { const T = durA(n, L.a); let m = L.loop || rec.loop ? L.ms % T : Math.min(L.ms, T - 1); if (L.rev) m = T - 1 - m; n.act = L.a; n.ms = m; }
+      n.st = 'idle'; n.lockAct = null; } }
+  { const as0 = G.AMB.step; G.AMB.step = function () { as0.apply(this, arguments); try { lifeStep(); } catch (x) { console.warn('dojo life', x); } }; }
+  /* 稽古掛札：在本館畫出看板（95_board 的 G.SIGN 會依深度排序畫） */
+  { const dm1 = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { if (SC.id === DM && G.SIGN && st().on && st().r >= 0) { const m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'djbd'); if (m) { G.SIGN(m.x, m.y, 1.5, 0); m.lh = 1.62; } } return dm1.apply(this, arguments); }; }
 
   /* ---------- 三、對話 ---------- */
   const REQ = [0, 15, 30, 45, 60, 75];   /* 推薦條件暫代：主角等級（第三、四批任務／劍豪完成後換成正式條件） */
