@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/313_hitfeel.js
- * 版本    : r3.540.0  (2026-12-06)　取消插箭
+ * 版本    : r3.718.0  (2026-12-13)　架勢接住時拿掉「擋」字印
+ * 舊版    : r3.540.0  (2026-12-06)　取消插箭
  * 舊版    : r3.538.0  (2026-12-08)　新增：打擊回饋補強（Gemini 管線規劃書第四節）
  * 說明    : 1. 插箭：r3.540 取消（不再掛上）。
  *           2. 最後一擊：打倒精英／頭目時，背景壓暗一瞬、敵人身後炸開一團黑墨（慢動作沿用 214）。
@@ -45,11 +46,7 @@
     if (SF && SF.RS && SF.ready && SF.ready()) { SF.RS('tp_B1', x, y, { f: dir, life: 120, s: 0.6, col: '#fff2c8', a: 1, fi: 0.01 }); SF.RS('tp_B1', x, y, { f: dir, life: 180, s: 1.0, col: '#ffd27a', a: 0.6, fi: 0.01 });
       for (let i = 0; i < 3; i++) SF.RS('tp_B3', x + dir * k * rnd(0.05, 0.2), y + k * rnd(-0.15, 0.15), { f: dir, life: rnd(140, 220), s: rnd(0.18, 0.3), rot: rnd(0, 3), col: '#ffe6a8', a: 1 }); }
     if (G.VX.spark) G.VX.spark({ x, y: H.y, z: k * 0.6, n: 10, spd: 5, g: 0.2, life: 14, col: '255,225,160' });
-    const sx = x, sy = y - k * 0.55;   /* 「擋」字印：落下放大→定住→淡出 */
-    G.VX.custom((o, ctx) => { const t = o.t, p = Math.min(1, t / 6), sc = 1.7 - 0.7 * (1 - Math.pow(1 - p, 3)), a = t < 6 ? p : Math.max(0, 1 - (t - 34) / 16), fs = k * 0.34 * sc;
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(sx, sy); ctx.rotate(-0.08); ctx.font = '900 ' + Math.round(fs) + 'px ' + (G.FONT || 'serif'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.16; ctx.strokeStyle = 'rgba(28,20,14,0.85)'; ctx.strokeText('擋', 0, 0); ctx.fillStyle = '#ffe3a0'; ctx.fillText('擋', 0, 0);
-      if (t < 6) { ctx.globalAlpha = a * (1 - p) * 0.8; ctx.fillStyle = '#ffffff'; ctx.fillText('擋', 0, 0); } ctx.restore(); }, 50, 'o');
+    /* r3.718.0：拿掉「擋」字印（接住改由 341 的火花與第二道光表現） */
     zoomHold(0.05, 10); }
   (function hkC() { if (!G.SKB || !G.SKB.counter) return setTimeout(hkC, 80); const c0 = G.SKB.counter;
     G.SKB.counter = function (e) { const UI = G.UI, KT = G.KT, t0 = UI && UI.toast, g0 = KT && KT.tag; let r;
