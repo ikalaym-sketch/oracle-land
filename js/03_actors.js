@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
+ * Version : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
+ * 舊版    : r3.687.0  (2026-12-12)　和弓蓄力改用現成「拉滿瞄準」動作，隨蓄力進度慢慢拉弓；箭與子彈命中依射出的那一招給停頓（一般 2、收招 6、蓄力再 +1～2）＋命中火花，蓄力收招命中會震；蓄力倍率對射出去的箭也有效
  * 舊版    : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
  * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 舊版    : r3.627  (2026-12-10)　頭目／小頭目貼地圖邊緣、角落 1.5 秒自動傳回中間（原本只處理出入口）
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
- * 舊版    : r3.579.0  (2026-12-09)　主角畫面高度縮為小雪 ×1.1（×0.957），判定單位不變
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -391,7 +391,7 @@ G.ONI_RATIO = 1.38;
         if (T !== H) { const px = (T.x - e.x) * e.face; if (px > -10 && px < reach && Math.abs(T.y - e.y) < 30) G.PARTY.hurt(T, e.atk, e.x, e); }
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard) {   // 架勢中：格擋＋反擊
           if (G.GROW) G.GROW.onGuard(e); if (!(G.SKB && G.SKB.counter(e))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4); G.damageOni(e, 2.2, true); e.stun = 40; G.hitstop = 6; SC.shake = 6; } }
-        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god')) { iMark();
+        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god') && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();   /* r3.700.0：道場心法（心眼／無刀取）可抵消 */
           const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2))), d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
           G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
