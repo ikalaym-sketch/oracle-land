@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 305_kat_rework.js
- * Version : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
+ * Version : r3.728.0  (2026-12-13)　打刀 12 招換新刀光（主段＋Lv3／Lv5 追加＋首中追擊、架勢看穿／反擊），屬性上色；原弧形刀光於這 12 招期間不畫
+ * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.523.0  (2026-12-08)　交鋒返脈改蓄力架勢（不按鍵不移動就維持、5 秒後每 3 秒回 5% 生命、往上斜劈反擊；Lv3 減傷 +15% 30 秒、Lv5 可移動）
  * 舊版    : r3.522.0  (2026-12-08)　招式重做：踏步引刃橫斬（招式 Lv3 兩刀）、斜線截路（移動到位→橫斬大擊退，Lv3 退回原位、Lv5 擊退更遠）、低探貼地斬風波、回身分月左右翻轉＋旋轉氣流
@@ -80,5 +81,61 @@
     D.counter = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const u = G.WPN.unit(), R = u && u.act && u.act.counter; if (R) c.a.r = R; c.a.T = m.c0 + 34; KT.tag && KT.tag(e, '返', '#bfe0ff'); };   /* 換成反擊動作 */
     const MVD = '按下後不按其他鍵、不移動就一直架著蓄力；被打中往上斜劈反擊並擊暈；架超過 5 秒起每 3 秒回復 5% 生命；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動';
     setInterval(() => { if (D.d !== MVD) D.d = MVD; const B = G.WPN.BY.katana; if (B && B.mv) for (const q of B.mv) if (q.id === 'blade_receive' && q.d !== MVD) q.d = MVD; }, 2000); }
+  boot();
+})();
+/* ---------- r3.727.1 打刀 12 招換新刀光（打刀刀光完整交接 p.4～6）：
+ *  招式期間原本的弧形刀光（KF.smear、fxSpr、KF.stab）不畫，改依「主節點 S」出新元件；Lv3／Lv5 追加段與首次命中追擊各自排程；
+ *  全部白色遮罩由 304 ktSpr 依勾玉屬性上色。判定、傷害、位移照原招式。G.KTSLASH = false 可切回舊版。 ---------- */
+(function () {
+  function boot() { const MV2 = G.MV2, KT = G.KT, SX = G.SLASHFX; if (!MV2 || !MV2.D || !MV2.D.katana || !KT || !KT.ST || !G.KF || !G.KF.smear || !SX || !SX.ktSpr || !G.heroStep || !G.damageOni) return setTimeout(boot, 80);
+    const D = MV2.D.katana, H = G.H, SC = G.SC, W = G.WPN, lv = () => (W.mvLv ? W.mvLv() : 1), Hh = y => G.HERO_H * SC.depth(y);
+    const on = () => G.KTSLASH !== false && W.curId() === 'katana' && SX.hasIm && SX.hasIm('kt_M01');
+    const kid = a => { if (!a || !a.mvx || a.mvx.hiden) return null; if (a._kid === undefined) a._kid = Object.keys(D).find(k => D[k] === a.mvx.def) || null; return a._kid; };
+    const MV = new Set(['step_cut', 'diagonal_lane', 'low_probe', 'rising_disrupt', 'turning_sweep', 'arc_step', 'return_weave', 'downward_finish', 'leaving_cut', 'sheathed_retreat', 'blade_receive', 'open_guard']);
+    const mine = () => { const a = H.act; return on() && a && (a._slx || MV.has(kid(a))); };
+    /* 原本畫法關掉（只在這 12 招／分支期間） */
+    { const KF = G.KF; for (const nm of ['smear', 'stab']) { const f0 = KF[nm]; if (!f0 || f0._kt) continue; KF[nm] = function () { if (mine()) return {}; return f0.apply(this, arguments); }; KF[nm]._kt = 1; }
+      const fs0 = SX.fxSpr; SX.fxSpr = function () { if (mine()) return; return fs0.apply(this, arguments); }; }
+    const sp = (id, o) => SX.ktSpr(id, H.x, H.y, H.face || 1, o);
+    const atP = (x, y, id, o) => SX.ktSpr(id, 0, 0, H.face || 1, Object.assign({ at: [x, y] }, o || {}));
+    const onE = (e, id, o) => atP(e.x, e.y - Hh(e.y) * 0.55, id, o);
+    /* 主段與升級段：回傳 [[相對 S 的格, 函式]] */
+    const PLAN = {
+      step_cut: L => [[0, () => sp('M01', { sx0: 0.45, sx1: 1 })]].concat(L >= 3 ? [[4, () => sp('M02', { sx0: 1, sx1: 0.4 })]] : []),
+      diagonal_lane: () => [[0, () => sp('A01', { sx0: 0.5, sx1: 1 })]],
+      low_probe: L => [[0, a => { sp('M03', { sx0: 0.4, sx1: 1 }); sp('T01'); if (L >= 3) sp('M03', { k: 0.8, at: [H.x + (H.face || 1) * 1.9 * Hh(H.y), H.y - 0.15 * Hh(H.y)] }); }]],
+      rising_disrupt: L => [[0, () => sp('M04', { sx0: 0.5, sx1: 1 })]].concat(L >= 5 ? [[6, () => sp('A07')]] : []),
+      turning_sweep: L => [[0, () => sp('M05', { k: L >= 3 ? 1.3 : 1, a: 0.85 })]].concat(L >= 5 ? [[5, () => sp('A08', { a: 0.85 })]] : []),
+      arc_step: L => [[0, a => { sp('M06', { sx0: 0.5, sx1: 1 }); a._ktLock = !!(a.mvx && a.mvx.e); }]].concat(L >= 5 ? [[4, a => { if (a._ktLock) sp('M04'); }]] : []),
+      return_weave: L => [[-4, () => sp('A02', { sx0: 0.5, sx1: 1, lk: 3 })], [3, () => sp('A03', { sx0: 0.5, sx1: 1 })]].concat(L >= 5 ? [[5, () => sp('A09')]] : []),
+      downward_finish: L => [[0, a => { sp('M07', { sx0: 0.5, sx1: 1 }); const x = H.x + (H.face || 1) * 0.75 * Hh(H.y); a._ktG = [x, H.y]; atP(x, H.y - 0.27 * Hh(H.y), 'F06', { lk: 3 }); }]].concat(L >= 3 ? [[3, a => { const g = a._ktG; if (g) atP(g[0], g[1] - 0.27 * Hh(g[1]), 'F06', { k: 1.35, lk: 3 }); }]] : []),
+      leaving_cut: L => { const P = [[0, a => { sp('M06', { sx0: 0.5, sx1: 1 }); a._ktP = [H.x + (H.face || 1) * 0.85 * Hh(H.y), H.y, H.face || 1]; }]];
+        const boom = (a, rev) => { const p = a._ktP; if (!p) return; SX.ktSpr('M08', 0, 0, rev ? -p[2] : p[2], { at: [p[0], p[1] - 0.56 * Hh(p[1])], k: L >= 3 ? 1.5 : 1, lk: 3 }); };
+        P.push(['boom', a => boom(a, 0)]); if (L >= 5) P.push(['boom12', a => boom(a, 1)]); return P; },
+      sheathed_retreat: L => [[0, () => { sp('A04', { sx0: 0.5, sx1: 1 }); if (L >= 5) sp('M03', { sx0: 0.4, sx1: 1 }); }], ['end6', () => sp('F01', { k: 1.8, lk: 3 })]],
+      blade_receive: () => [['end6', a => { if (!a.mvx.ctr) sp('M02', { sx0: 0.5, sx1: 1 }); }]],
+      open_guard: () => [['end6', a => { if (!a.mvx.ctr) sp('M02', { sx0: 0.5, sx1: 1, k: 0.85 }); }]] };
+    const FH = { diagonal_lane: [[6, (a, e) => sp('F07')]], low_probe: [[6, (a, e) => sp('F07')]], turning_sweep: [[7, a => SX.ktSpr('M02', H.x, H.y, -(a._ktF0 || H.face || 1), { k: 0.78 })]],
+      arc_step: [[7, (a, e) => { sp('M06', { k: 0.78 }); if (e && e.st !== 'dead') onE(e, 'F02', { k: 1.4 }); }]], return_weave: [[8, (a, e) => e && onE(e, 'F03', { k: 1.2 })]],
+      leaving_cut: [[7, (a, e) => e && onE(e, 'F04', { k: 1.3 })], [13, (a, e) => e && onE(e, 'F05', { k: 1.3 })]] };
+    /* 排程：每格看目前的招式 */
+    const s0 = G.heroStep; G.heroStep = function () { const r = s0.apply(this, arguments);
+      try { const a = H.act, id = kid(a); if (a && id && MV.has(id) && on()) { const t = H.t;
+          if (!a._ktQ) { const S = KT.ST({ a }), L = lv(), T = a.T || 30; a._ktF0 = a.face0 || H.face; a._ktQ = (PLAN[id] ? PLAN[id](L) : []).map(([k, fn]) => ({ at: k === 'end6' ? T - 6 : k === 'boom' ? Math.min(S + 24, T - 2) : k === 'boom12' ? Math.min(S + 24, T - 2) + 12 : S + k, fn })); a._ktFH = [];
+            for (const q of a._ktQ) if (q.at >= T - 1) { q.done = 1; G.STORY.later(Math.max(1, q.at - t), () => { try { if (on()) q.fn(a); } catch (x) {} }); } }   /* 招式結束後才到的段（離刃 Lv5 反向月牙）改用計時 */
+          for (const q of a._ktQ) if (!q.done && t >= q.at) { q.done = 1; try { q.fn(a); } catch (x) { console.warn('kt mv', x); } }
+          for (const q of a._ktFH) if (!q.done && t >= q.at) { q.done = 1; try { q.fn(a, q.e); } catch (x) { console.warn('kt fh', x); } } }
+        /* 離刃的延遲爆裂可能在招式結束後：交給 later */
+      } catch (x) { console.warn('kt dir', x); } return r; };
+    /* 首次有效命中：登記追擊（每招一次） */
+    const d0 = G.damageOni; G.damageOni = function (e) { const a = H.act, r = d0.apply(this, arguments);
+      try { const id = kid(a); if (a && id && FH[id] && on() && a._ktFH && !a._ktHit && e && !e.ally) { a._ktHit = 1; const t = H.t; for (const [dt, fn] of FH[id]) { const q = { at: t + dt, fn, e }; if (dt + t >= (a.T || 99)) G.STORY.later(dt, () => { try { if (on()) fn(a, e); } catch (x) {} }); else a._ktFH.push(q); } } } catch (x) {}
+      return r; };
+    /* 架勢：擋下＝看穿一閃 F08；交鋒返脈反擊 M09；見切完美＝繞背 A05（Lv5 再 +10 格 M04），太晚＝小 M02 */
+    for (const id of ['blade_receive', 'open_guard']) { const d = D[id]; if (!d || !d.counter || d.counter._kt) continue; const c0 = d.counter;
+      d.counter = function (c, e) { const perfect = H.t <= (lv() >= 3 && id === 'open_guard' ? 24 : 15), r = c0.apply(this, arguments);
+        try { if (on()) { sp('F08', { k: 1.4, lk: 3 }); if (id === 'blade_receive') { G.STORY.later(2, () => sp('M09', { sx0: 0.5, sx1: 1 })); if (e) G.STORY.later(4, () => onE(e, 'F02', { k: 1.4 })); }
+            else if (perfect && e) { G.STORY.later(2, () => sp('A05', { sx0: 0.5, sx1: 1 })); if (lv() >= 5) G.STORY.later(10, () => sp('M04')); } else G.STORY.later(2, () => sp('M02', { k: 0.85 })); } } catch (x) {}
+        return r; }; d.counter._kt = 1; } }
   boot();
 })();
