@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
+ * Version : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
+ * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.500.0  (2026-12-06)　訓練場進場不自動問難度，改由天狗長老對話開始（295）
- * 舊版    : r3.480.0  (2026-12-01)　訓練場加離開選項；兩岸城渡船標記同步到渡口
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -265,11 +265,11 @@
     G.spawnFx && G.spawnFx('feedback_guard_a', 0, d.x, d.y - G.HERO_H * s * 0.5, 1, s * 2); G.SC.shake = Math.max(G.SC.shake, 5); };
   const kill = () => { if (!decoy) return; boom(decoy); decoy = null; };
   const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); const n = lv('decoy');
-    if (n) { kill(); const u = G.WPN.unit(); decoy = { x: H.x, y: H.y, st: 'decoy', life: 90 + 18 * n, t: 0, face: H.face, u: u && u.key, fr: G.heroFrame(), lv: (G.LEON && G.LEON.ghost && G.LEON.ghost({ y: H.y, face: H.face })) || null }; }   /* r3.202.0：里歐外型時，誘敵分身也用里歐的圖 */
+    if (n) { kill(); const u = G.WPN.unit(); decoy = { x: H.x, y: H.y, st: 'decoy', life: 90 + 12 * n, t: 0, face: H.face, u: u && u.key, fr: G.heroFrame(), lv: (G.LEON && G.LEON.ghost && G.LEON.ghost({ y: H.y, face: H.face })) || null }; }   /* r3.202.0：里歐外型時，誘敵分身也用里歐的圖 */
     if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30);
-    if (H.lastBody === 'backstep' && Fl().leapHit) GR.st.leapT = G.t + 60 + 20; };
+    if (H.lastBody === 'backstep' && Fl().leapHit) GR.st.leapT = G.t + 60 + 20 + 3 * Math.max(0, Math.min(lv('leap'), 9) - 5); };
   /* 敵人選目標：分身在附近時改打分身 */
-  if (PY) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => decoy && Math.hypot(e.x - decoy.x, e.y - decoy.y) < 300 ? decoy : tg0(e);
+  if (PY) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => decoy && Math.hypot(e.x - decoy.x, e.y - decoy.y) < 300 * (1 + 0.05 * Math.max(0, Math.min(lv('decoy'), 9) - 5)) ? decoy : tg0(e);
     const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P === decoy) { kill(); return true; } if (P && Fl().allyGuard) atk *= 0.8; return hu0(P, atk, ...r); }; }
   /* 傷害：同伴強化、踏跳 Lv5 */
   const dm0 = GR.dmgMul.bind(GR); GR.dmgMul = function (e) { let m = dm0(e); if (GR.st.leapT > G.t) { m += 0.3; GR.st.leapT = 0; } return m; };
@@ -277,7 +277,7 @@
   /* 每格：分身計時、自動服藥、低血回復、倒下站起 */
   let regenT = 0, lastHp = H.hp;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
-    if (decoy && ++decoy.t >= decoy.life) kill();
+    if (decoy && ++decoy.t >= decoy.life) decoy = null;   /* r3.722.0：自然消失只淡出，被打破才爆 */
     const P = A().autoPot; if (P && H.hp > 0 && H.hp < H.hpMax * (0.1 + 0.02 * P) && G.SHOP && !(G.SHOP.qcd > 0)) { const c = G.SHOP.cons(); if ((c.herb || 0) + (c.herb2 || 0) > 0) { G.SHOP.quick(); if (Fl().potInv) H.inv = Math.max(H.inv, 60); } }
     const R = A().regenLow; if (R && H.hp > 0 && H.hp < H.hpMax * 0.25 && ++regenT >= 60) { regenT = 0; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * R); }
     if (Fl().reviveGuard && lastHp < H.hpMax * 0.05 && H.hp >= H.hpMax * 0.99 && G.SAVE.data.flags.downs) { H.inv = Math.max(H.inv, 180); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, e.y - H.y) < 200) e.kb = Math.sign(e.x - H.x || 1) * 12; }

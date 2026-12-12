@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 180_train10.js
- * Version : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
+ * Version : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
+ * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：拿掉「閃」鍵上方次數顯示；輔助類加 Lv10 極
  * 舊版    : r3.260.0  (2026-11-29)　新增。修練 Lv10「極」：基礎／進階／身法各一個特殊被動（原本只有效果翻倍）
  * 內容    : ・身法：可儲存次數的特殊能力（每 N 秒獲得 1 次，最多存 M 次），技能鍵「閃」上方顯示剩餘次數。
@@ -52,6 +53,7 @@
   const CH = {}; const chOf = id => CH[id] || (CH[id] = { n: 0, t: 0 });
   const on = k => !!(GR.F && GR.F[k]);
   function use(id) { const c = chOf(id); if (c.n <= 0) return false; c.n--; return true; }
+  const IKT = () => 300 - 15 * Math.max(0, Math.min(((rd().train || {}).sprint || 0), 9) - 5);   /* r3.722.0：疾走 Lv6～9 勢蓄滿每級 −0.25 秒（滿級 4 秒） */
   G.TRAIN10 = { mikiri: () => on('x_mikiri') && use('dodge') };
   const ST = { mv: 0, last: null, pf: 0, zan: 0, kin: 0, ren: 0, yoin: 0, ins: null, insN: 0, ton: 0, kongo: 0, cdFix: [] };
   function lane(f, len, w, mult, col) { const k = HH(), x0 = H.x, y0 = H.y; let n = 0; for (const e of G.E) { if (e.st === 'dead' || e.ally) continue; const dx = (e.x - x0) * f; if (dx < -k * 0.2 || dx > k * len || Math.abs(e.y - y0) > k * w) continue; G.damageOni(e, mult, true); n++; }
@@ -59,7 +61,7 @@
   function tick() { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return; const tr = rd().train || {};
     for (const id in X) { const c = X[id][2]; if (!c || (tr[id] || 0) < 10) continue; const s = chOf(id); if (s.n >= c.m) { s.t = 0; continue; } if (++s.t >= sec(c.s)) { s.t = 0; s.n++; } }
     /* 勢：移動累積 */
-    if (on('x_ikioi')) { const L = ST.last; if (L && Math.hypot(H.x - L[0], H.y - L[1]) > 0.8) ST.mv = Math.min(300, ST.mv + 1); ST.last = [H.x, H.y]; if (ST.mv === 300 && !ST.mvT) { ST.mvT = 1; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢・滿', t: 0, col: '#9fe0ff' }); } }
+    if (on('x_ikioi')) { const L = ST.last; if (L && Math.hypot(H.x - L[0], H.y - L[1]) > 0.8) ST.mv = Math.min(IKT(), ST.mv + 1); ST.last = [H.x, H.y]; if (ST.mv >= IKT() && !ST.mvT) { ST.mvT = 1; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢・滿', t: 0, col: '#9fe0ff' }); } }
     /* 金剛：每 45 秒護盾 */
     if (on('x_kongo') && ++ST.kongo >= sec(45)) { ST.kongo = 0; const st = GR.st, v = Math.round(H.hpMax * 0.12); if ((st.shield || 0) < v) { st.shield = v; G.FX.push({ k: 'lvup', x: H.x, y: H.y, t: 0, life: 30 }); } }
     /* 殘心：完美閃避次數變化 */
@@ -92,7 +94,7 @@
     } catch (x) { console.warn(x); } };
   /* ---------- 武技 ---------- */
   const os0 = GR.onSkill.bind(GR); GR.onSkill = function (a, s, key) { const rq = rd().qi; os0(a, s, key); try { const isU = s && s.t === '奧義';
-      if (on('x_ikioi') && ST.mv >= 300 && !isU) { a.gm = (a.gm || 1) * 1.4; ST.mv = 0; ST.mvT = 0; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢 +40%', t: 0, col: '#9fe0ff' }); }
+      if (on('x_ikioi') && ST.mv >= IKT() && !isU) { a.gm = (a.gm || 1) * 1.4; ST.mv = 0; ST.mvT = 0; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢 +40%', t: 0, col: '#9fe0ff' }); }
       if (on('x_meikyo') && !isU && s && use('calm')) { ST.cdFix.push([s.id, 0]); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '明鏡', t: 0, col: '#cfe8ff' }); }
       if (on('x_kijin') && !isU && rq >= 100 && ST.kin <= 0) { ST.kin = sec(6); const f = H.face; G.STORY.later(8, () => lane(f, 5, 0.5, 2.0)); }
       if (on('x_renkan') && !isU && ST.ren <= 0) { const c = GR.st.chain || []; if (c.length >= 4 && new Set(c.slice(-4)).size === 4) { ST.ren = sec(10); for (const k in H.cd) if (!/^m:/.test(k) && k !== s.id) ST.cdFix.push([k, 0.7]); G.UI.toast('連環：武技冷卻 −30%'); } }
