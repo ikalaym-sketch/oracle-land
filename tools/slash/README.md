@@ -28,3 +28,7 @@ mkgif7.py（打刀）、mkgif8.py（長槍）：自動抓有動作的區段 → 
 
 ## 驗收（見 claude/2026-12-13_2320_SLASH_REMAKE_LESSONS_v1.md）
 外形對交接、在身前不穿身體、無白線／像素線、時機、多股不糊、各屬性抽查、console 無錯誤。
+
+## 薙刀（r3.742 試做）
+uwn_ng.py → gen3n／gen4n／ringn（環，輸出到 /tmp/ngp/pg_*，不直接寫進遊戲）→ simn2 比 IoU → 組 NGS／NGC（見 304）。
+注意：ringy.py（長槍）會直接寫 a/p/sx_yrp_*，給其他武器用前先改輸出路徑。

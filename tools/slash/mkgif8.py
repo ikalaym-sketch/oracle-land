@@ -1,7 +1,7 @@
 import glob, os, subprocess, sys
 from PIL import Image, ImageChops, ImageStat
 from concurrent.futures import ThreadPoolExecutor
-box=(200,0,1500,520); W=390; Hh=int(W*(box[3]-box[1])/(box[2]-box[0])); OUT='/home/claude/yrgif/g'; os.makedirs(OUT,exist_ok=True)
+box=(200,0,1500,520); W=390; Hh=int(W*(box[3]-box[1])/(box[2]-box[0])); OUT=os.environ.get('GOUT','/home/claude/yrgif/g'); os.makedirs(OUT,exist_ok=True)
 def seq(p): return sorted(glob.glob(f'/tmp/fy/{p}_[0-9][0-9].png'))
 def sc(fs):
     last=Image.open(fs[0]).convert('RGB').crop(box).resize((120,48))
