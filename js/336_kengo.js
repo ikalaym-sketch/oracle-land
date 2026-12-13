@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.711.0  (2026-12-12)　谷底道摩說出雪的名字、雪見社紙鶴翻面「到」、卜傳道場接回風口
+ * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 舊版    : r3.711.0  (2026-12-12)　谷底道摩說出雪的名字、雪見社紙鶴翻面「到」、卜傳道場接回風口
  * 舊版    : r3.707.0  (2026-12-12)　圖集檔名可另指（敵方劍豪 n_ek_*）、開放 spec／won 給 339
  * 舊版    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
  * 舊版    : r3.705.0  (2026-12-12)　新增：道場第四批——劍豪共用框架＋林崎甚助、塚原卜傳、伊東一刀齋（故事、決鬥、招式演出、師範處再戰）
@@ -208,7 +209,7 @@
   /* ---------- 開打／結束 ---------- */
   function spec(id, di) { const d = G.RPG.d(), lv = (d.lv || 1) + (d.pk || 0) + 30, D = DIFF[di || 1], base = (70 + 30 * (Math.min(lv, 100) - 1)) * 3 * HPK * 1.5;
     return { lv, hp: Math.round(base * D.hp), atk: Math.round((10 + 4 * (lv - 1)) * ATKK * D.atk), sp: D.sp }; }
-  KD.start = function (id, o) { o = o || {}; if (KD.on) return; outer(); const type = 'kg_' + id;
+  KD.start = function (id, o) { o = o || {}; if (KD.on) return; outer(); try { G.BESTIARY && G.BESTIARY.pSee(FILE[id] || 'kg_' + id); } catch (x) {}   /* r3.743.0：決鬥一開始就登錄人物圖鑑（敵方劍豪只用泡泡說話，不會經過對話框） */ const type = 'kg_' + id;
     (G.QST.load([type]) || Promise.resolve()).then(() => { const P = spec(id, o.di); G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {}
       const k = K(H.y), q = (SC.snap && SC.snap(H.x + H.face * k * 3.2, H.y, 'open', 200)) || [H.x + H.face * k * 3.2, H.y];
       const e = G.spawnOni(q[0], q[1], 0, P.lv, type); if (!e) { G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {} return; }
@@ -253,7 +254,7 @@
   function won(id) { const s = ks(id); s.won = 1; s.sc = 99; const o = st(); o.kg = o.kg || {}; if (KGID[id]) o.kg[KGID[id]] = 1; DJ.win(id, 1); G.SAVE.markDirty(); }
 
   const STORY = {
-    hayashizaki: { ch: 2, rank: 1, by: '鬼塚', rumor: '聽說第二章那邊的海邊，有個劍士一直在問人「有沒有看到一個左手有疤的浪人」。', maps: ['W_R02_02', 'W_R02_04'],
+    hayashizaki: { ch: 2, rank: 1, by: '鬼塚', rumor: '聽說南邊海邊那頭，有個劍士一直在問人「有沒有看到一個左手有疤的浪人」。', maps: ['W_R02_02', 'W_R02_04'],
       scene: [
         (done) => npc('hayashizaki', 2.4, 0).then(() => dlg([nar('（海邊，一個瘦長的劍士抓著浪人的領子。）'), say('林崎甚助', '左手有疤，四十多歲，叫坂上主膳。看過沒有？'), say('浪人', '沒、沒有！放開我！'),
           蒼('你在找人？'), say('林崎甚助', '找仇人。他殺了我爹。我找了十年。'), say('林崎甚助', '……你們看起來不像他的人。抱歉，打擾了。')], () => { clearNpc(); done(); })),
@@ -288,6 +289,8 @@
   /* 傳聞：回道場時（一次一則） */
   const chDone = c => { try { return G.HUB.done ? G.HUB.done(c) : (G.HUB.cur() > c); } catch (x) { return false; } };
   const ready = id => { const S0 = STORY[id], o = st(); return o.on && o.r >= S0.rank && chDone(S0.ch) && (!S0.need || S0.need()); };   /* need：例 武藏要先打贏小次郎 */
+  G.QST && G.QST.extra && G.QST.extra.push(() => Object.keys(STORY).filter(id => { const s = ks(id); return s.ru && !s.won; }).map(id => { const S0 = STORY[id], s = ks(id), m = S0.maps[Math.min(s.sc || 0, S0.maps.length - 1)];   /* r3.743.0：聽到的劍豪傳聞列進任務頁 */
+    return { kind: '劍豪傳聞', title: NAME[id], text: (s.sc ? '故事還沒完，再去那一帶走走' : S0.by + '說的那位劍士，也許就在那一帶'), map: m }; }));
   function rumor() { if (SC.id !== 'T_dojo') return; for (const id in STORY) { const s = ks(id); if (s.ru || !ready(id)) continue; s.ru = 1; G.SAVE.markDirty(); const S0 = STORY[id];
       return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor), nar('（傳聞：' + NAME[id] + '。到「' + (G.D.scenes[S0.maps[0]] || {}).name + '」可能會遇到。）')]); else { s.ru = 0; } }); } }
   /* 遭遇：故事地圖每次 20%，沒遇到 +10%，第 5 次必遇 */

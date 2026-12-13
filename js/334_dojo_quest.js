@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/334_dojo_quest.js
- * 版本    : r3.732.0  (2026-12-13)　同行弟子身高基準改用 refH（跟道場內一致）
+ * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 舊版    : r3.732.0  (2026-12-13)　同行弟子身高基準改用 refH（跟道場內一致）
  * 舊版    : r3.725.0  (2026-12-13)　道場任務：新八的小鬼任務改到第一章誓紙回舟灘
  * 舊版    : r3.704.0  (2026-12-12)　同行者也給 335 稽古掛札用（DJ.bdBuddy）
  * 舊版    : r3.703.0  (2026-12-12)　新增：道場第三批——弟子／師範任務 D1～D7、M1～M3（台詞依 DOJO_SCRIPT_v1/v2）＋升段推薦條件
@@ -85,17 +86,19 @@
   const KG8 = /^(hayashizaki|bokuden|ittosai|togo|sekishusai|kojiro|musashi|nobutsuna)$/;
   const kgN = () => Object.keys(st().kw || {}).filter(id => KG8.test(id)).length;
   DJ.req = function (r) { const R = REQ[r + 1]; if (!R) return [false, '']; const miss = [];
-    for (const id of R.q) if (!Q.isDone(id)) miss.push('「' + BY[id].title.replace(/^(道場|師範)・/, '') + '」');
-    const lv = G.RPG.d().lv || 1, kn = kgN();
-    if (R.k && kn < R.k && !(R.lv && lv >= R.lv)) miss.push('擊敗劍豪 ' + R.k + ' 位（' + kn + '／' + R.k + '）' + (R.lv ? '，或主角等級 ' + R.lv : ''));
-    if (R.ch) { const done = G.HUB && G.HUB.done ? G.HUB.done(R.ch) : ((G.HUB && G.HUB.cur && G.HUB.cur()) || 1) > R.ch; if (!done) miss.push('主線第 ' + R.ch + ' 章結束'); }
-    return [!miss.length, miss.length ? DJ.RANKN[r + 1] + '的推薦還差：' + miss.join('、') : '']; };
+    /* r3.743.0：講給玩家聽的話用堅田的口氣（不出現章節、等級、計數這類系統字眼） */
+    const qs = R.q.filter(id => !Q.isDone(id)).map(id => '「' + BY[id].title.replace(/^(道場|師範)・/, '') + '」');
+    const lv = G.RPG.d().lv || 1, kn = kgN(), CN = ['', '一', '兩', '三', '四', '五', '六', '七', '八'];
+    if (qs.length) miss.push('先把' + qs.join('、') + (qs.length > 1 ? '這幾件事' : '那件事') + '辦妥');
+    if (R.k && kn < R.k && !(R.lv && lv >= R.lv)) miss.push('外頭那些成名的劍豪，你還得再去會會' + CN[Math.min(8, R.k - kn)] + '位' + (R.lv ? '——不然就再多磨一陣子刀' : ''));
+    if (R.ch) { const done = G.HUB && G.HUB.done ? G.HUB.done(R.ch) : ((G.HUB && G.HUB.cur && G.HUB.cur()) || 1) > R.ch; if (!done) miss.push('眼前這場大亂沒平定之前，師範不會點頭'); }
+    return [!miss.length, miss.length ? miss.join('；') + '。' : '']; };
 
   /* ---------- 同行者（討伐步驟中跟著打） ---------- */
   const RAT = { gensai: 0.975, katada: 1, chizuru: 0.9375, shinpachi: 0.8125, onizuka: 1.1 };
   let bud = null, kid = null;
   const curDef = () => { for (const d of QS) if (Q.active(d.id)) { const s = Q.cur(d.id); if (s && s.map === SC.id) return [d, s]; } return null; };
-  function mk(k, x, y, still) { const o = { ally: 1, djB: 1, name: N[k] === '玄齋' ? '嶽山玄齋' : N[k], hk: RAT[k], nat: 1, x, y, face: 1, st: 'idle', t0: G.t, alpha: 0, cd: 60, still, k, sid: SC.id };
+  function mk(k, x, y, still) { const o = { ally: 1, djB: 1, name: N[k] === '玄齋' ? '嶽山玄齋' : N[k], hk: RAT[k] * (G.HVK || 1), nat: 1, x, y, face: 1, st: 'idle', t0: G.t, alpha: 0, cd: 60, still, k, sid: SC.id };
     Promise.resolve(G.ANIM.load('n_dj_' + k)).then(u => { if (!u || !u.act || !u.act.idle) return; o.u = u; const L = u.act.idle.f.map(f => f[5]).sort((p, q) => p - q); o.vh = u.refH || L[L.length >> 1] || 200;   /* r3.732.0：跟道場內 NPC／切磋同一身高基準 */
       o.clip = still ? (u.act.guard || u.act.idle) : u.act.idle; }, () => 0); G.NPC.push(o); return o; }
   const alive = e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && G.E.includes(e);

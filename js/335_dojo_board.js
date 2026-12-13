@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/335_dojo_board.js
- * 版本    : r3.732.0  (2026-12-13)　稽古掛札：看板圖與內容畫面改成跟兩岸城委託公告板一樣（全畫面木板＋和紙籤），移到後牆左側
+ * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 舊版    : r3.732.0  (2026-12-13)　稽古掛札：看板圖與內容畫面改成跟兩岸城委託公告板一樣（全畫面木板＋和紙籤），移到後牆左側
  * 舊版    : r3.729.0  (2026-12-13)　稽古掛札移到新本館名札牆下
  * 舊版    : r3.707.0  (2026-12-12)　討伐令（敵方劍豪）：35% 換掉一張；到指定地圖單挑，或在合戰打倒他也算
  * 舊版    : r3.704.0  (2026-12-12)　新增：道場「稽古掛札」——可重複的道場委託
@@ -52,6 +53,7 @@
   function prog(o) { o.k++; G.SAVE.markDirty(); if (o.k >= o.n) done(o); else G.UI.toast(TN[o.t] + '　' + o.k + '／' + o.n); }
   { const k0 = R.onKill.bind(R); R.onKill = function (e) { k0(e); if (!e || e.qid || e.train || e._dj) return;
       for (const o of act0()) { if (e.djb === o.id) prog(o); else if (o.t === 'kill' && SC.id === o.map && !e.djb) prog(o); } }; }
+  G.QST && G.QST.extra && G.QST.extra.push(() => act0().map(o => ({ kind: '稽古掛札', title: TN[o.t], text: desc(o) + (o.t === 'kill' || o.t === 'ronin' ? '（' + o.k + '／' + o.n + '）' : ''), map: o.t === 'spar' ? DM : o.map })));   /* r3.743.0：接下的掛札列進任務頁 */
   DJ.onSpar = k => { for (const o of act0()) if (o.t === 'spar' && o.who === k) done(o); };
   DJ.bdBuddy = () => { const o = act0().find(x => x.t === 'kill' && x.map === SC.id); return o ? o.who : null; };
 

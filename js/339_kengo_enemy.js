@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/339_kengo_enemy.js
- * 版本    : r3.707.0  (2026-12-12)　新增：道場第五批（一）——敵方劍豪 5 位（決鬥、招式演出）、合戰守家劍豪、討伐令
+ * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 舊版    : r3.707.0  (2026-12-12)　新增：道場第五批（一）——敵方劍豪 5 位（決鬥、招式演出）、合戰守家劍豪、討伐令
  * 說明    : 一、敵方劍豪（沿用 336 框架）
  *               ・吉岡清十郎（京八流）：快速袈裟連斬、京八流三連斬往前壓、突刺；側移、衝刺貼近。
  *               ・吉岡傳七郎（鐵環木刀）：體型大、走得慢；鐵環砸地（地裂、打斷）、大橫掃（身後也打得到）、蠻衝。
@@ -119,7 +120,7 @@
       const di = (c.diff || 0) + 1, S0 = KD.spec(id, di), k = K(H.y), x = H.x + (H.face || 1) * k * 3.5, q = (SC.snap && SC.snap(x, H.y, 'open', 260)) || [x, H.y];
       if (KD.outer) KD.outer(); const e = G.spawnOni(q[0], q[1], 0, S0.lv, type); if (!e) return; const hpK = P.r2 ? 1.5 : 1;
       Object.assign(e, { kid: id, name: KD.NAME[id], hp: Math.round(S0.hp * hpK), hpMax: Math.round(S0.hp * hpK), atk: S0.atk, lv: S0.lv, def: G.LVS.def(S0.lv), sp: S0.sp, noDrop: 1, noExp: 1, kz: 1, kzh: false, cd: 50, kgWar: { w, retreat: !P.r2 && w < 8 && id !== P.want } });
-      if (e.r0) e.ratio = e.r0 = KD.RAT[id]; P.e = e; G.UI.banner('敵方劍豪　' + KD.NAME[id], e.kgWar.retreat ? '打到三成就會撤退' : '出陣！'); bubble2(e, LINE[id].open); }); }
+      if (e.r0) e.ratio = e.r0 = KD.RAT[id]; P.e = e; try { G.BESTIARY && G.BESTIARY.pSee('ek_' + id); } catch (x) {} G.UI.banner('敵方劍豪　' + KD.NAME[id], e.kgWar.retreat ? '打到三成就會撤退' : '出陣！'); bubble2(e, LINE[id].open); }); }
   function bubble2(e, t) { G.STORY.later(20, () => { if (G.KENGO.on) return; KZ.bub = { e, t, life: 150 }; }); }
   (function hkS() { if (!G.step) return setTimeout(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); const K0 = G.KASSEN, c = K0 && K0.on && K0.c; if (KZ.bub && --KZ.bub.life <= 0) KZ.bub = null;
     if (!c || c.done) { if (KZ.on) { KZ.on = null; } return r; } if (G.mode !== 'play') return r;
