@@ -15,7 +15,7 @@ from PIL import Image
 
 ap = argparse.ArgumentParser(); ap.add_argument('mode'); ap.add_argument('src'); ap.add_argument('key')
 ap.add_argument('--ps', type=float, default=0.5); ap.add_argument('--alias', default=''); ap.add_argument('--extra', default='{}')
-ap.add_argument('--skip', default=''); ap.add_argument('--corrupt', default=''); ap.add_argument('--out', default='a/p')
+ap.add_argument('--skip', default=''); ap.add_argument('--corrupt', default=''); ap.add_argument('--root', default=''); ap.add_argument('--out', default='a/p')   # --root：換資料夾（八岐分身暴走 rage/frames）
 A = ap.parse_args(); ps = A.ps; src = A.src
 J = json.load(open(os.path.join(src, 'animation.json')))
 AX, AY = (J.get('anchor') or [288, 550])[:2]
@@ -27,6 +27,7 @@ PREFIX = ('e_' if A.mode == 'e' else 'n_') + A.key
 
 def fpath(seg, v, i):
     name = '%02d.png' % i
+    if A.root: return os.path.join(src, A.root, seg, name), (AX, AY)
     if WIDE and (i + 1) in (v.get('wide_frames') or []):
         return os.path.join(src, WIDE.get('path', 'wide/'), seg, name), WIDE['anchor']
     return os.path.join(src, v.get('path', 'frames/%s/' % seg), name), (AX, AY)
