@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 170_wskill.js
- * Version : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * Version : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
+ * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.681.0  (2026-12-11)　普攻手感 v2 第一批（330_combo2）：往前踏步一律在判定前完成；非收招段打中後 5 格就能接下一段；出招轉向最近的敵人、敵人稍遠時踏步加長；停頓依武器與段數分級（輕段 3～6、收招 9～12）；收招打死敵人有 0.25 秒慢動作；霸王斬地裂開放給野太刀蓄力收招使用
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.530.0  (2026-12-06)　和弓重整：移除四特技；三連矢改破壞矢、追魂矢改蓄力擊退→後跳→多支追魂矢、爆裂矢補 Lv7/10；12 招重做＋Lv3/Lv5＋說明；奧義落箭加倍；薙刀技能說明不再亂跳；金戒指分身出手補上刀光
- * 舊版    : r3.525.0  (2026-12-06)　野太刀重整：移除四特技；12 招重做＋招式 Lv3/Lv5＋說明；擊退加大、震飛＝上天往後飛；刀光改新刀光；燃燒改火焰元件多層粒子；黃色塵圈換地裂碎石揚塵；大車輪拿掉燃燒、Lv7 可移動
  * 內容    : 三把武器共 23 招（千本櫻、櫻花亂舞與各奧義不動）：
  *           ・每招分「起手 → 主攻 → 停頓 → 收招」，時間單位 1/60 秒；Lv1／3／5／7／10 各有畫面看得到的加強。
  *           ・揮砍的弧線沿用普攻定案的畫法（168_wfx 的 arc，o.free）。
@@ -177,9 +177,9 @@ G.WSK = (function () {
     /* 地走：兩刀起手 → 第三刀劈地，裂痕貼著地面一路往前竄 */
     skill_getsurin(c, t) { const lv = LV(c), kk = K(c.y);
       if (t === 1) c.a.T = 54;
-      if (t === 6) cut(c, { a0: -2.25, a1: 0.95, r: 1.85, sq: 0.95, dur: 5 }, { r: 1.95, m: 0.6 });
-      if (t === 16) cut(c, { a0: 1.05, a1: -2.0, r: 1.85, sq: 0.9, dur: 5 }, { r: 1.95, m: 0.6 });
-      if (t === 28) arc(c, { a0: -2.5, a1: 1.15, r: 2.1, sq: 1, dur: 5 });
+      if (t === 6) cut(c, { a0: -2.25, a1: 0.95, r: 1.85, sq: 0.95, dur: 5, msk: 'S04' }, { r: 1.95, m: 0.6 });
+      if (t === 16) cut(c, { a0: 1.05, a1: -2.0, r: 1.85, sq: 0.9, dur: 5, msk: 'S05' }, { r: 1.95, m: 0.6 });
+      if (t === 28) arc(c, { a0: -2.5, a1: 1.15, r: 2.1, sq: 1, dur: 5, msk: 'S06' });
       if (t === 32) { shake(5); stop(5); const f = c.f, x0 = c.x + f * 1.0 * kk, y0 = c.y, D = 5, n = 5, lanes = lv >= 3 ? [-0.9, 0.9] : [0]; GR.dust(x0, y0, kk, 1.0);
         for (const dy of lanes) { const sk = []; for (let i = 0; i < n; i++) { const x = x0 + f * (0.4 + i * D / n) * kk, y = y0 + dy * kk * (i + 1) / n, last = i === n - 1; c.later(i * 4, () => { GR.crack(x, y, kk, last ? 1.3 : 0.85 + 0.1 * i, 110); pts('ember', x, y - 0.1 * kk, kk, 3, { dir: -Math.PI / 2, spread: 0.7, sp: 2.4, life: 22 }); c.hit({ shape: 'circle', x, y, r: 0.85, m: 1.4, lv: 'heavy', kind: 'cut', launch: 30, skip: sk }).forEach(e => sk.push(e));
               if (last) { if (lv >= 10) { GR.boom(x, y, kk, 1.5); c.hit({ shape: 'circle', x, y, r: 1.6, m: 1.0, lv: 'heavy', kind: 'cut', launch: 50 }); } if (lv >= 7) GR.burn(c, x - f * D * 0.4 * kk, y, kk, 1.6, 90, 0.15, 6, 1); } });
@@ -188,9 +188,9 @@ G.WSK = (function () {
     skill_haousan(c, t) { const lv = LV(c), kk = K(c.y);
       if (t === 1) { c.a.T = 86 + (lv >= 7 ? 24 : 0); if (lv >= 3) c.inv(40); }
       if (t > 1 && t < 22 && t % 4 === 0) pts('ember', c.x, c.y - 0.1 * kk, kk, 3, { orb: 1.0, inward: 1, up: 1.8, life: 20, stag: 2 });
-      if (t > 22 && t <= 28) c.move(0.1, 0); if (t === 28) cut(c, { a0: -2.25, a1: 0.95, r: 1.9, sq: 0.95, dur: 5 }, { r: 2.0, m: 0.6 });
-      if (t > 38 && t <= 44) c.move(0.1, 0); if (t === 44) cut(c, { a0: 1.05, a1: -2.0, r: 1.9, sq: 0.9, dur: 5 }, { r: 2.0, m: 0.6 });
-      if (t === 58) arc(c, { a0: -2.5, a1: 1.15, r: 2.1, sq: 1, dur: 5 });
+      if (t > 22 && t <= 28) c.move(0.1, 0); if (t === 28) cut(c, { a0: -2.25, a1: 0.95, r: 1.9, sq: 0.95, dur: 5, msk: 'S04' }, { r: 2.0, m: 0.6 });
+      if (t > 38 && t <= 44) c.move(0.1, 0); if (t === 44) cut(c, { a0: 1.05, a1: -2.0, r: 1.9, sq: 0.9, dur: 5, msk: 'S05' }, { r: 2.0, m: 0.6 });
+      if (t === 58) arc(c, { a0: -2.5, a1: 1.15, r: 2.1, sq: 1, dur: 5, msk: 'S07' });
       if (t === 62) { const x = c.x + c.f * 1.2 * kk, y = c.y, f = c.f; GR.crack(x, y, kk, 1.6, 140); GR.boom(x, y, kk, 1.4, 1); stop(8); shake(8); c.hit({ shape: 'circle', x, y, r: 1.4, m: 2.4, lv: 'heavy', kind: 'blunt', kb: 1.5 });
         if (lv >= 5) GR.burn(c, x, y, kk, 1.4, 120, 0.3, 8);
         if (lv >= 7) { const nn = lv >= 10 ? 5 : 3; for (let i = 0; i < nn; i++) { const xx = x + f * (1.1 + i * 1.0) * kk, big = lv >= 10 && i === nn - 1; c.later(10 + i * 8, () => { GR.crack(xx, y, kk, big ? 1.5 : 0.9); GR.boom(xx, y, kk, big ? 1.8 : 0.9 + i * 0.1); c.hit({ shape: 'circle', x: xx, y, r: big ? 1.8 : 0.95, m: big ? 1.2 : 0.5, lv: 'heavy', kind: 'cut', launch: big ? 60 : 30 }); }); } } } },
@@ -198,10 +198,10 @@ G.WSK = (function () {
     skill_zantetsu(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx;
       if (t === 1) { c.a.T = 50 + (lv >= 7 ? 16 : 0) + (lv >= 10 ? 14 : 0); if (G.VX && G.VX.dim) G.VX.dim(26, 0.35); }
       if (t === 12) c.ghost(10);
-      if (t === 18) { const x = c.x + c.f * 1.1 * kk, y = c.y, f = c.f; arc(c, { a0: -2.3, a1: 1.0, r: 2.1, sq: 0.9, dur: 3 }); add(18, 'o', (ctx, u) => { const a = u < 8 ? 1 : 1 - (u - 8) / 10; ctx.strokeStyle = 'rgba(255,250,236,' + a + ')'; ctx.lineWidth = Math.max(1.2, kk * 0.03 * (1 - u / 18)); ctx.beginPath(); ctx.moveTo(x - f * 1.1 * kk, y - 1.5 * kk); ctx.lineTo(x + f * 0.9 * kk, y + 0.1 * kk); ctx.stroke(); });
+      if (t === 18) { const x = c.x + c.f * 1.1 * kk, y = c.y; arc(c, { a0: -2.3, a1: 1.0, r: 2.1, sq: 0.9, dur: 3, msk: 'S08' });   /* r3.739.0 斬鐵：白色直線拿掉 */
         stop(10); shake(7); m.hs = c.hit({ shape: 'sector', r: 2.1, arc: 2, m: 2.6, lv: 'heavy', kind: 'cut', ign: lv >= 3 ? 80 : 50 }); if (lv >= 5) for (const e of m.hs) if (e.boss && alive(e)) G.damageOni(e, 1.3 * c.mul, true, false, { ign: 80 }); GR.crack(x, y, kk, 0.9, 80); }
       if (lv >= 7 && m.hs) for (let i = 0; i < 3; i++) if (t === 34 + i * 6) for (const e of m.hs) if (alive(e)) { marks(e, kk, 3, '255,206,130'); G.damageOni(e, 0.3 * c.mul, i === 2, false, { ign: 80 }); pts('ember', e.x, e.y - 0.5 * kk, kk, 4, { sp: 2.6, up: 1, life: 22 }); }
-      if (lv >= 10 && t === 56) { cut(c, { a0: 1.05, a1: -2.2, r: 2.2, sq: 0.9, dur: 4 }, { r: 2.3, m: 1.0, lv: 'heavy', ign: 80, launch: 40 }); shake(6); stop(6); } },
+      if (lv >= 10 && t === 56) { cut(c, { a0: 1.05, a1: -2.2, r: 2.2, sq: 0.9, dur: 4, msk: 'S09' }, { r: 2.3, m: 1.0, lv: 'heavy', ign: 80, launch: 40 }); shake(6); stop(6); } },
     /* 轉背截路：轉身 → 反斬兩刀 */
     special_backline(c, t) { const lv = LV(c), kk = K(c.y);
       if (t === 1) c.a.T = 46 + (lv >= 7 ? 16 : 0);

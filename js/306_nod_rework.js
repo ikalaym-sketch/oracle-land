@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 306_nod_rework.js
- * Version : r3.716.0  (2026-12-13)　戰鬥可讀性：落脊向前躍斬＋落點碎石預示、天弓引導光、焙烙火星、傷害數字合併外飄避鍵、位移殘影塵、多段命中分級、槍口火星、準星合攏
+ * Version : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
+ * 舊版    : r3.716.0  (2026-12-13)　戰鬥可讀性：落脊向前躍斬＋落點碎石預示、天弓引導光、焙烙火星、傷害數字合併外飄避鍵、位移殘影塵、多段命中分級、槍口火星、準星合攏
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
  * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
- * 舊版    : r3.525.0  (2026-12-08)　新增。野太刀重整：
  *           ・移除四個特技（轉背截路、蓄勢破守、拔刀貫線、長刃離陣）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・12 招重做＋招式 Lv3／Lv5 效果＋說明；擊退整體加大；「震飛」＝打上天同時往後飛。
  *           ・特效：刀光一律走 304 的新刀光；燃燒／火焰改用火焰元件（sx_nd_*）多層疊（焦痕→外焰→內焰→火星→煙）；
@@ -85,6 +85,7 @@
 
     /* ================= 共用 ================= */
     const unitAct = n => { const u = W.unit(); return u && u.act && u.act[n]; };
+    /* r3.739.0 o.msk＝交接圖編號：外形照交接圖，其餘照原本這一刀（304 ndShape） */
     const slash = (c, o) => SF.free(Object.assign({ x: H.x, y: H.y, f: c.f, cy: 0.55, sq: 0.35, rot: 0, r: 1.5, w: 0.42, dur: 5, life: 18, trail: 2.6, lv: 'heavy' }, o));
     const hitS = (c, o) => c.hit(Object.assign({ shape: 'sector', r: 1.6, arc: 2.6, m: 1.0, lv: 'heavy', kind: 'cut' }, o)) || [];
     /* 震飛：打上天，同時往後飛（不是直上直下） */
@@ -116,27 +117,27 @@
       advancing_weight(c, t) { const s = S0(c), L = lv(), k = c.hh;
         if (t === 1 && L >= 5) G.BUFF.add('armor', 1, c.a.T);
         if (t < s) { c.move(0.07 * (L >= 3 ? 1.3 : 1), 0); if (t % 2) c.ghost(10); if (t % 4 === 1) dust(H.x - c.f * 0.2 * k, H.y, k, 0.45); }
-        if (t === s) { slash(c, { a0: -2.6, a1: 1.0, r: 1.55, sq: 0.34 }); hitS(c, { r: 1.65, m: 1.2 }); dust(H.x + c.f * 0.9 * k, H.y, k, 0.8); } },
+        if (t === s) { slash(c, { a0: -2.6, a1: 1.0, r: 1.55, sq: 0.34, msk: 'M01' }); hitS(c, { r: 1.65, m: 1.2 }); dust(H.x + c.f * 0.9 * k, H.y, k, 0.8); } },
       /* 側路：側移橫斬；Lv3 多一刀；Lv5 留火痕 */
       side_path(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         if (t === 1) { m.dy = (IN.my || 0) < -0.2 ? -1 : (IN.my || 0) > 0.2 ? 1 : (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); if (L >= 3) c.a.T = Math.max(c.a.T, s + 14); }
         if (t < s) { c.move(0, m.dy * 0.055); if (t % 2) c.ghost(10); }
-        if (t === s) { slash(c, { a0: -2.6, a1: 1.0, r: 1.45, sq: 0.36 }); hitS(c, { r: 1.5, m: 0.95 });
+        if (t === s) { slash(c, { a0: -2.6, a1: 1.0, r: 1.45, sq: 0.36, msk: 'M02' }); hitS(c, { r: 1.5, m: 0.95 });
           if (L >= 5) { const x = H.x + c.f * 1.0 * k, y = H.y; field(x, y, k, 0.9, 150, 0); for (let q = 1; q <= 5; q++) c.later(q * 30, () => c.hit({ shape: 'circle', x, y, r: 0.9, m: 0.15, lv: 'light', kind: 'cut' })); } }
-        if (L >= 3 && t === s + 8) { slash(c, { a0: 1.0, a1: -2.6, r: 1.45, sq: 0.3, rot: 0.08 }); hitS(c, { r: 1.5, m: 0.7 }); } },
+        if (L >= 3 && t === s + 8) { slash(c, { a0: 1.0, a1: -2.6, r: 1.45, sq: 0.3, rot: 0.08, msk: 'A04' }); hitS(c, { r: 1.5, m: 0.7 }); } },
       /* 黎明拔刀：蓄力→拔刀劈地，裂地往前竄＋碎石；Lv3 更長、Lv5 擊昏 */
       dawn_draw(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, N = 20;
         if (m.s0 === undefined) { m.s0 = ST(c); m.T0 = c.a.T; c.a.T = m.T0 + N; }
         const pre = Math.max(1, m.s0 - 3); if (t <= N) { c.a.animMs = t / N * pre * TK; if (t % 3 === 0) embers(H.x + c.f * 0.4 * k, H.y - 0.3 * k, k, 2, 2.5); if (t % 8 === 0) dust(H.x, H.y, k, 0.35 + t / N * 0.3); return; }
         c.a.animMs = (t - N + pre) * TK; const s = N + 3;
-        if (t === s) { slash(c, { a0: -1.95, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5, dur: 4 }); shake(5); stop(6);
+        if (t === s) { slash(c, { a0: -1.95, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5, dur: 4, msk: 'M03' }); shake(5); stop(6);
           const x0 = H.x, y = H.y, f = c.f, n = L >= 3 ? 8 : 5, sk = [];
           for (let i = 0; i < n; i++) c.later(i * 3, () => { const x = x0 + f * (0.9 + i * 0.62) * k; split(x, y, k, 0.75 + i * 0.06); for (const e of c.hit({ shape: 'circle', x, y, r: 0.75, m: i === n - 1 ? 0.9 : 0.55, lv: 'heavy', kind: 'blunt', stun: L >= 5 ? 75 : 0, skip: sk })) sk.push(e); if (i % 2 === 0) shake(3); }); } },
       /* 拖線：拖刀留下燃燒刀痕；Lv3 燒更久、Lv5 更寬 */
       dragging_line(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         m.pts = m.pts || [];
         if (t < s) { c.move(0.05, 0); if (t % 4 === 0) { const x = H.x + c.f * 0.85 * k; m.pts.push([x, H.y]); VX.s2('fx_crack_s', { x, y: H.y, k: 0.7, sy: 0.5, l: 'g', life: 50, a: 0.8, _nd: 1 }); embers(x, H.y, k, 3, 3); } }
-        if (t === s) { slash(c, { a0: -2.4, a1: 1.05, r: 1.5, sq: 0.42 }); hitS(c, { r: 1.55, m: 1.0 }); const life = L >= 3 ? 240 : 120, R = L >= 5 ? 0.75 : 0.5;
+        if (t === s) { slash(c, { a0: -2.4, a1: 1.05, r: 1.5, sq: 0.42, msk: 'M04' }); hitS(c, { r: 1.55, m: 1.0 }); const life = L >= 3 ? 240 : 120, R = L >= 5 ? 0.75 : 0.5;
           for (const [x, y] of m.pts) { field(x, y, k, R, life, 0); for (let q = 1; q * 20 <= life; q++) c.later(q * 20, () => c.hit({ shape: 'circle', x, y, r: R, m: 0.2, lv: 'light', kind: 'cut' })); } } },
       /* 低脊：貼地火浪；Lv3 兩道、Lv5 倒地 */
       low_ridge(c, t) { const s = S0(c), L = lv(), k = c.hh;
@@ -145,27 +146,27 @@
           SF.RS('nd_streak', x0, y - 0.18 * k, { f, s: sw, sy: 0.8, life: 520, col: F_MID, mode: 'lighter', a: 1, ink: 0.4, sx0: 0.25, sx1: 1.1, ax: 0 });
           for (let i = 0; i < 6; i++) c.later(i * 2, () => { const x = x0 + f * (0.4 + i * 0.4) * k; flame(x, y, k * (0.5 + i * 0.05), { life: 460 }); embers(x, y, k, 2, 3); if (i % 2) dust(x, y, k, 0.45); });
           const hs = c.hit({ shape: 'line', y, len: 2.6, w: 0.45, m: 1.1, slow: 40, lv: 'mid', kind: 'cut' }) || []; if (L >= 5) for (const e of hs) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#ffb070'); } };
-        if (t === s) { slash(c, { a0: -2.8, a1: 0.85, r: 1.45, sq: 0.24, cy: 0.28 }); wave(0); }
-        if (L >= 3 && t === s + 10) { slash(c, { a0: 0.85, a1: -2.8, r: 1.45, sq: 0.22, cy: 0.26 }); wave(0.12); } },
+        if (t === s) { slash(c, { a0: -2.8, a1: 0.85, r: 1.45, sq: 0.24, cy: 0.28, msk: 'M05' }); wave(0); }
+        if (L >= 3 && t === s + 10) { slash(c, { a0: 0.85, a1: -2.8, r: 1.45, sq: 0.22, cy: 0.26, msk: 'A07' }); wave(0.12); } },
       /* 回身：轉身大迴旋（前後兩邊）；Lv3 範圍更大、Lv5 多一圈 */
       back_turn(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('sweep'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx, R = L >= 3 ? 2.05 : 1.65;
         if (t === 1) { m.f0 = H.face; if (L >= 5) c.a.T = Math.max(c.a.T, s + 14); }   /* r3.605.0：拿掉腳下光圈 */
         if (t > 1 && t < s && t % 3 === 0) { H.face = -H.face; c.a.face0 = H.face; }
-        const spin = (mm) => { H.face = m.f0; c.a.face0 = m.f0; slash(c, { a0: PI, a1: -PI * 1.02, r: R * 0.95, sq: 0.38, dur: 7, life: 20, trail: 3.8 }); c.hit({ shape: 'circle', r: R, m: mm, lv: 'heavy', kind: 'cut' });
+        const spin = (mm) => { H.face = m.f0; c.a.face0 = m.f0; slash(c, { a0: PI, a1: -PI * 1.02, r: R * 0.95, sq: 0.38, dur: 7, life: 20, trail: 3.8, msk: (m.spn = (m.spn || 0) + 1) > 1 ? 'A05' : 'M06' }); c.hit({ shape: 'circle', r: R, m: mm, lv: 'heavy', kind: 'cut' });
           dust(H.x, H.y, k, R / 1.4); shake(4); };
         if (t === s) spin(1.3); if (L >= 5 && t === s + 10) spin(0.9); },
       /* 退峰：邊退邊三刀，最後挑空；Lv3 更高、Lv5 砸回地面 */
       retreat_peak(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx, B = Math.max(4, s - 4);
         if (t === 1) { m.up = []; if (L >= 5) c.a.T = Math.max(c.a.T, s + 22); }
         if (t < B) { c.move(-0.8 / B, 0); H.hop = Math.sin(t / B * PI) * 0.35 * k; } if (t === B) H.hop = 0;
-        if (t === s - 8) { slash(c, { a0: -2.5, a1: 0.9, r: 1.35, sq: 0.5, rot: -0.2, lv: 'mid' }); hitS(c, { r: 1.45, m: 0.5, lv: 'mid' }); }
-        if (t === s - 4) { slash(c, { a0: 0.9, a1: -2.5, r: 1.35, sq: 0.45, rot: 0.15, lv: 'mid' }); hitS(c, { r: 1.45, m: 0.5, lv: 'mid' }); }
-        if (t === s) { slash(c, { a0: 1.25, a1: -1.45, r: 1.55, sq: 0.9, rot: -0.3, w: 0.48 }); m.up = hitS(c, { r: 1.6, m: 1.0 }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); G.SLASHFX.fxSpr('ng_E3', H.x + c.f * 1.0 * k, H.y - 0.6 * k, { life: 420, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
-        if (L >= 5 && t === s + 16) { slash(c, { a0: -1.9, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5 }); stop(7); shake(6);
+        if (t === s - 8) { slash(c, { a0: -2.5, a1: 0.9, r: 1.35, sq: 0.5, rot: -0.2, lv: 'mid', msk: 'A09' }); hitS(c, { r: 1.45, m: 0.5, lv: 'mid' }); }
+        if (t === s - 4) { slash(c, { a0: 0.9, a1: -2.5, r: 1.35, sq: 0.45, rot: 0.15, lv: 'mid', msk: 'A06' }); hitS(c, { r: 1.45, m: 0.5, lv: 'mid' }); }
+        if (t === s) { slash(c, { a0: 1.25, a1: -1.45, r: 1.55, sq: 0.9, rot: -0.3, w: 0.48, msk: 'M07' }); m.up = hitS(c, { r: 1.6, m: 1.0 }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); G.SLASHFX.fxSpr('ng_E3', H.x + c.f * 1.0 * k, H.y - 0.6 * k, { life: 420, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
+        if (L >= 5 && t === s + 16) { slash(c, { a0: -1.9, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5, msk: 'A06' }); stop(7); shake(6);
           for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.damageOni(e, 0.9 * c.mul, true, false); c.later(4, () => { split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } },
       /* 定地破：刀砸地，碎石震飛、降防；Lv3 再降、Lv5 暈眩 */
       planted_break(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('slam'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh;
-        if (t === s) { const x = H.x + c.f * 0.75 * k, y = H.y; slash(c, { a0: -1.95, a1: 1.1, r: 1.5, sq: 0.95, rot: -0.05, w: 0.5, dur: 4 }); split(x, y, k, 1.35); chips(x, y, k, 1.2); stop(8); shake(6);
+        if (t === s) { const x = H.x + c.f * 0.75 * k, y = H.y; slash(c, { a0: -1.95, a1: 1.1, r: 1.5, sq: 0.95, rot: -0.05, w: 0.5, dur: 4, msk: 'M08' }); split(x, y, k, 1.35); chips(x, y, k, 1.2); stop(8); shake(6);
           c.hit({ shape: 'circle', x, y, r: 1.35, m: 1.4, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 25 : 10, stun: L >= 5 ? 60 : 0 }); } },
       /* 落脊：躍起下劈，落地火焰；Lv3 火焰震波、Lv5 爆炸震飛 */
       falling_ridge(c, t) { const m = c.a.mvx; if (m._s === undefined) { m._o = Math.max(2, Math.min(ST(c), c.a.T - 3)); m._s = Math.max(m._o, 22); c.a.T += m._s - m._o; }   /* r3.716.0：躍起需要時間——出手格延後到 22 格，動作圖照比例放慢 */
@@ -178,7 +179,7 @@
           if (t === 1) { m._lx = H.x + c.f * (D + 1.1) * k; m._ly = H.y; if (G.FXREAD && G.FXREAD.landPrev) G.FXREAD.landPrev(m._lx, m._ly, s); }
           if (t >= 1 && t < s) { c.move(D / (s - 1), 0); H.hop = t <= s1 ? Math.sin(t / s1 * PI / 2) * up * k : t <= s2 ? up * k * (1 - 0.06 * (t - s1) / Math.max(1, s2 - s1)) : up * k * 0.94 * Math.cos((t - s2) / Math.max(1, s - s2) * PI / 2); if (t === s1) c.ghost(10); }
           if (t === s) H.hop = 0; }
-        if (t === s) { const x = H.x + c.f * 1.1 * k, y = H.y, f = c.f; slash(c, { a0: -2.0, a1: 1.15, r: 1.7, sq: 0.95, rot: -0.08, w: 0.52, dur: 4 }); stop(8); shake(6);
+        if (t === s) { const x = H.x + c.f * 1.1 * k, y = H.y, f = c.f; slash(c, { a0: -2.0, a1: 1.15, r: 1.7, sq: 0.95, rot: -0.08, w: 0.52, dur: 4, msk: 'M09' }); stop(8); shake(6);
           c.later(2, () => { split(x, y, k, 1.4); burst(x, y, k, 1.0); }); c.hit({ shape: 'line', len: 2.3, w: 0.55, m: 1.6, lv: 'heavy', kind: 'cut' });
           if (L >= 3) c.later(9, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; flame(x + Math.cos(a) * 1.3 * k, y + Math.sin(a) * 0.45 * k, k * 0.6, { life: 480 }); } embers(x, y, k, 10, 6); dust(x, y, k, 1.4); c.hit({ shape: 'circle', x, y, r: 1.6, m: 0.6, lv: 'heavy', kind: 'blunt' }); shake(4); });
           if (L >= 5) c.later(17, () => { burst(x, y, k, 1.9); split(x, y, k, 1.5); stop(6); shake(8); for (const e of c.hit({ shape: 'circle', x, y, r: 2.3, m: 1.2, lv: 'heavy', kind: 'blunt' })) fly(e, 1.3, 2.6, Math.sign(e.x - x) || f); }); } },
@@ -193,7 +194,7 @@
             if (m.ch === FULL - 1) { tag('蓄滿！', '#ffcf7a'); G.KF.light && G.KF.light(H.x, H.y, 1.1, 16, 0.5, 0.5); }
             return; } }
         const u = t - m.g0; c.a.animMs = (u + pre) * TK; const big = m.full ? 1.5 : 1;
-        const cut = (rev, mm) => { slash(c, rev ? { a0: 1.0, a1: -2.6, r: 1.55 * big, sq: 0.42, w: 0.5 * big, rot: 0.06 } : { a0: -2.7, a1: 1.0, r: 1.6 * big, sq: 0.4, w: 0.52 * big, dur: 6 });
+        const cut = (rev, mm) => { slash(c, rev ? { a0: 1.0, a1: -2.6, r: 1.55 * big, sq: 0.42, w: 0.5 * big, rot: 0.06, msk: 'A01' } : { a0: -2.7, a1: 1.0, r: 1.6 * big, sq: 0.4, w: 0.52 * big, dur: 6, msk: 'A01' });
           const hs = hitS(c, { r: 1.7 * (m.full ? 1.4 : 1), arc: 2.8, m: mm * (m.full ? 1.6 : 1) }); if (m.full) for (const e of hs) fly(e, 1.4, 3.0, c.f); dust(H.x + c.f * 1.0 * k, H.y, k, 0.8 * big); stop(m.full ? 10 : 7); shake(m.full ? 8 : 5); };
         if (u === 3) cut(0, 2.0); if (L >= 5 && u === 14) cut(1, 1.2); },
       /* 長線：探海長刺（放大）；Lv3 射程 +30%、Lv5 穿透 */
@@ -212,7 +213,7 @@
             if (t % 20 === 1) embers(H.x + c.f * 0.5 * c.hh, H.y - 0.5 * c.hh, c.hh, 2, 2); return; }
           if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TK;
             if (u === 8) { const k = c.hh, y = H.y, x0 = H.x + c.f * 0.2 * k, sw = sc2s('ng_C1', 2.3 * k, y); SF.stab('ng_C1', x0, y - 0.55 * k, c.f, 2.3 * k, 0, { big: 1.3, life: 380 });
-              slash(c, { a0: -2.9, a1: 0.35, r: 1.4, sq: 0.18, w: 0.45, dur: 3 }); c.hit({ shape: 'line', len: 2.3, w: 0.5, m: 1.7, lv: 'heavy', kind: 'cut', stun: 30 }); stop(8); shake(5); } } };
+              slash(c, { a0: -2.9, a1: 0.35, r: 1.4, sq: 0.18, w: 0.45, dur: 3, msk: 'A03' }); c.hit({ shape: 'line', len: 2.3, w: 0.5, m: 1.7, lv: 'heavy', kind: 'cut', stun: 30 }); stop(8); shake(5); } } };
     G.NDRW = Object.assign({ opening_brace: 1 }, RUN);
     const GCTR = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('counter'); if (r) c.a.r = r; c.a.T = m.c0 + 30; KT.tag && KT.tag(e, '返', '#ffd9a0'); };
     const apply = () => { const D = MV2.D && MV2.D.nodachi; if (!D) return; for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * 版本    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
+ * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
  * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
  * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
  * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「普攻手感調整」按鈕補上 grid 參數（之前按鈕沒畫出來）
- * 舊版    : r3.695.0  (2026-12-12)　依真人按法模擬重做分支：第二下按住 8 格就武裝（可放開），第二段打中就接分支；第二段打中後 40 格內、且跟上一下隔 22 格以上（停頓）再按；連打（間隔 ≤ 15 格）不會誤觸＝分支（四把一致）；分支時段一開主角閃光；收尾中按攻擊會記住，收尾打出 10 格後自動重來
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -79,7 +79,8 @@
   /* r3.738.0：打刀分支照交接（p.1）：居合・瞬＝拔斬 S01＋殘線 T02（交接表 0.35 透明、6 格收光）；踏込＝A06。在這一下打中前 2 格出；動作圖附帶的白色斬擊圖不放（G.KTOWN） */
   function branchSlash(a) { const S = G.SLASHFX, L = BSL[wid()]; if (!S || !S.spawnAs || !L) return; a._slx = 1; const ev = a.ev && a.ev[0], hitMs = (ev ? ev.at : 8) * 1000 / 60, f = H.face || 1;
     if (wid() === 'katana' && G.KTSLASH !== false && S.ktSpr && S.hasIm('kt_S01')) { a._kt = 1; const at = ev ? ev.at : 8, go = () => { if (H.act !== a) return; const g = H.face || 1; if (a.name === 'iai_basic') { S.ktSpr('S01', H.x, H.y, g); S.ktSpr('T02', H.x, H.y, g); } else S.ktSpr('A06', H.x, H.y, g); }; if (at <= 2) go(); else G.STORY.later(at - 2, go); return; }
-    L.forEach(([k, hv], i) => { const lead = S.lead(k, !!hv), go = () => { if (H.act !== a) return; const o = S.spawnAs(k, !!hv, H.x, H.y, (i % 2 ? -f : f), a.name); if (o) o.t = Math.max(0, lead - Math.max(0, hitMs - (i * 120))); };
+    const nd = wid() === 'nodachi' && G.KTSLASH !== false && S.shape; if (nd) a._kt = 2;   /* r3.739.0 野太刀分支：旋身斬 B04／側薙 B05＋反手 A04 交接外形；動作圖附帶的白色斬擊不放（G.KTOWN） */
+    L.forEach(([k, hv], i) => { const lead = S.lead(k, !!hv), go = () => { if (H.act !== a) return; const o = S.spawnAs(k, !!hv, H.x, H.y, (i % 2 && !nd ? -f : f), a.name);   /* 野太刀：反手 A04 交接圖本身就是朝前的反手，不翻面 */ if (o) { o.t = Math.max(0, lead - Math.max(0, hitMs - (i * 120))); if (nd) S.shape(o, i ? 'A04' : a.name === 'back_turn' ? 'B04' : 'B05'); } };
       const wait = Math.max(0, hitMs + i * 120 - lead); if (wait < 17) go(); else G.STORY.later(Math.round(wait / 1000 * 60), go); }); }
   (function sm() { const W = G.WFX; if (!W || !W.smear || W.smear._cm2) return setTimeout(sm, 300); for (const nm of ['smear', 'swing', 'stab', 'spear']) { const f0 = W[nm]; if (!f0) continue; W[nm] = function () { const a = H.act; if (CM.on && a && a._slx) return {}; return f0.apply(this, arguments); }; W[nm]._cm2 = 1; } })();
   function startBranch(def, again) { const ok = G.heroStartAct(def.clip, 'skill', { mult: def.m }); const a = H.act; if (!ok || !a) return false;
