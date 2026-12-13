@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.711.0  (2026-12-12)　谷底道摩說出雪的名字、雪見社紙鶴翻面「到」、卜傳道場接回風口
  * 舊版    : r3.707.0  (2026-12-12)　圖集檔名可另指（敵方劍豪 n_ek_*）、開放 spec／won 給 339
  * 舊版    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
@@ -199,7 +200,7 @@
     if (e.guardT > 0 && fr) { const back = Math.round(dmg * 0.85); e.hp += back; dmg -= back; spark(e.x + e.face * K(e.y) * 0.3, e.y, 10); }
     e.st = 'walk'; e.ka = ka; e._an = an; e.kb *= 0.25;
     e.acc = (e.acc || 0) * Math.pow(0.985, G.t - (e.accT || G.t)) + dmg; e.accT = G.t;
-    if (e.acc > e.hpMax * 0.1 && !(ka && ka.armor)) { e.acc = 0; e.ka = null; e.waitT = 0; e.guardT = 0; e.stagT = 33; e._an = { n: 'hurt', t0: G.t, u: G.t + 34 }; }
+    if (e.acc > (e.stg || e.hpMax * 0.1) && !(ka && ka.armor)) {   /* r3.744.0：踉蹌門檻＝約 1.5 秒的標準輸出（血量照契約變多後，原本 10% 血量會永遠打不出踉蹌） */ e.acc = 0; e.ka = null; e.waitT = 0; e.guardT = 0; e.stagT = 33; e._an = { n: 'hurt', t0: G.t, u: G.t + 34 }; }
     if (e.hp <= 0) { e.hp = 1; e.kDown = G.t; e.ka = null; e._an = { n: 'kneel', t0: G.t, u: G.t + 99999 }; G.slowT = Math.max(G.slowT || 0, 40); if (VX() && VX().flash) VX().flash(2); }
     if (KD.on && !KD.on.mid && e.hp < e.hpMax * 0.5) { KD.on.mid = 1; const L = M[e.kid].line; bubble(e, L[0]); }
     return r; }; }
@@ -207,13 +208,19 @@
   (function hkT() { if (!G.GROW || !G.GROW.taken) return setTimeout(hkT, 80); const t0 = G.GROW.taken; G.GROW.taken = function () { let v = t0.apply(this, arguments); if (KD.on && H.hp - v < 1) { v = Math.max(0, H.hp - 1); KD.on.lost = 1; } return v; }; })();
 
   /* ---------- 開打／結束 ---------- */
-  function spec(id, di) { const d = G.RPG.d(), lv = (d.lv || 1) + (d.pk || 0) + 30, D = DIFF[di || 1], base = (70 + 30 * (Math.min(lv, 100) - 1)) * 3 * HPK * 1.5;
-    return { lv, hp: Math.round(base * D.hp), atk: Math.round((10 + 4 * (lv - 1)) * ATKK * D.atk), sp: D.sp }; }
+  /* r3.744.0 劍豪數值改照頭目契約（284）：血量＝同等級標準主角打完章節頭目的秒數（180 秒）×1.5，並補回「等級 +30」帶來的減傷；
+   *  攻擊＝章節頭目攻擊 × KATK（維持原本實測「一般斬一下約主角血量 13%」的手感，且隨等級成長；原本 100 級封頂、高等級只剩十幾秒就倒）。
+   *  tier：'ch' 決鬥（故事、再戰、踢館的善鬼）；'mini' 合戰守家（一場出場三次，60 秒 ×1.5）。 */
+  const KATK = 2.35;
+  function spec(id, di, tier) { const d = G.RPG.d(), h = Math.max(1, (d.lv || 1) + (d.pk || 0)), lv = h + 30, D = DIFF[di || 1], B = G.BAL, t = tier || 'ch';
+    if (!B || !B.bossHP) { const base = (70 + 30 * (Math.min(lv, 100) - 1)) * 3 * HPK * 1.5; return { lv, hp: Math.round(base * D.hp), atk: Math.round((10 + 4 * (lv - 1)) * ATKK * D.atk), sp: D.sp }; }
+    const hp = B.bossHP(h, t) * 1.5 * (1 - B.baseMit(lv)) / (1 - B.baseMit(h));
+    return { lv, hp: Math.round(hp * D.hp), atk: Math.round(B.bossAtk(h, t) * KATK * D.atk), sp: D.sp }; }
   KD.start = function (id, o) { o = o || {}; if (KD.on) return; outer(); try { G.BESTIARY && G.BESTIARY.pSee(FILE[id] || 'kg_' + id); } catch (x) {}   /* r3.743.0：決鬥一開始就登錄人物圖鑑（敵方劍豪只用泡泡說話，不會經過對話框） */ const type = 'kg_' + id;
     (G.QST.load([type]) || Promise.resolve()).then(() => { const P = spec(id, o.di); G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {}
       const k = K(H.y), q = (SC.snap && SC.snap(H.x + H.face * k * 3.2, H.y, 'open', 200)) || [H.x + H.face * k * 3.2, H.y];
       const e = G.spawnOni(q[0], q[1], 0, P.lv, type); if (!e) { G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {} return; }
-      Object.assign(e, { kid: id, name: NAME[id], hp: P.hp, hpMax: P.hp, atk: P.atk, lv: P.lv, def: G.LVS.def(P.lv), sp: P.sp, noDrop: 1, noExp: 1, _nobar: 1, cd: 50, face: sgn(H.x - q[0]) });
+      Object.assign(e, { kid: id, name: NAME[id], hp: P.hp, hpMax: P.hp, stg: P.hp / (270 * DIFF[o.di || 1].hp) * 1.5, atk: P.atk, lv: P.lv, def: G.LVS.def(P.lv), sp: P.sp, noDrop: 1, noExp: 1, _nobar: 1, cd: 50, face: sgn(H.x - q[0]) });
       if (e.r0) e.ratio = e.r0 = RAT[id];
       KD.on = { id, e, o, t: 0, hp0: H.hp }; H.hp = H.hpMax; G.UI.banner('劍豪　' + NAME[id], (o.di && o.di > 1 ? DIFF[o.di].n + '・' : '') + '單挑'); if (o.open) G.STORY.later(30, () => bubble(e, o.open)); }); };
   function finish(won) { const D0 = KD.on; if (!D0) return; KD.on = null; const e = D0.e; G.STORY.later(won ? 70 : 20, () => { const i = G.E.indexOf(e); if (i >= 0) G.E.splice(i, 1); G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {}

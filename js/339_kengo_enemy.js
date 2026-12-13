@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/339_kengo_enemy.js
- * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.707.0  (2026-12-12)　新增：道場第五批（一）——敵方劍豪 5 位（決鬥、招式演出）、合戰守家劍豪、討伐令
  * 說明    : 一、敵方劍豪（沿用 336 框架）
  *               ・吉岡清十郎（京八流）：快速袈裟連斬、京八流三連斬往前壓、突刺；側移、衝刺貼近。
@@ -117,9 +118,9 @@
     else { const P = pool.slice().sort(() => Math.random() - 0.5); L = [P[0], P[1 % P.length], P[2 % P.length]]; if (want && pool.includes(want)) L[2] = want; }
     G.SAVE.markDirty(); return { L, r2: w.round > 1, want, waves: { 3: 0, 6: 1, 8: 2 }, done: {}, e: null }; }
   function spawnWar(c, P, w) { const id = P.L[P.waves[w]], type = 'kg_' + id; if (!id || !LINE[id]) return; (G.QST.load([type]) || Promise.resolve()).then(() => { if (!G.KASSEN.c || G.KASSEN.c !== c || c.done) return;
-      const di = (c.diff || 0) + 1, S0 = KD.spec(id, di), k = K(H.y), x = H.x + (H.face || 1) * k * 3.5, q = (SC.snap && SC.snap(x, H.y, 'open', 260)) || [x, H.y];
+      const di = (c.diff || 0) + 1, S0 = KD.spec(id, di, 'mini'), k = K(H.y), x = H.x + (H.face || 1) * k * 3.5, q = (SC.snap && SC.snap(x, H.y, 'open', 260)) || [x, H.y];
       if (KD.outer) KD.outer(); const e = G.spawnOni(q[0], q[1], 0, S0.lv, type); if (!e) return; const hpK = P.r2 ? 1.5 : 1;
-      Object.assign(e, { kid: id, name: KD.NAME[id], hp: Math.round(S0.hp * hpK), hpMax: Math.round(S0.hp * hpK), atk: S0.atk, lv: S0.lv, def: G.LVS.def(S0.lv), sp: S0.sp, noDrop: 1, noExp: 1, kz: 1, kzh: false, cd: 50, kgWar: { w, retreat: !P.r2 && w < 8 && id !== P.want } });
+      Object.assign(e, { kid: id, name: KD.NAME[id], hp: Math.round(S0.hp * hpK), hpMax: Math.round(S0.hp * hpK), stg: S0.hp / 90 * 1.5, atk: S0.atk, lv: S0.lv, def: G.LVS.def(S0.lv), sp: S0.sp, noDrop: 1, noExp: 1, kz: 1, kzh: false, cd: 50, kgWar: { w, retreat: !P.r2 && w < 8 && id !== P.want } });
       if (e.r0) e.ratio = e.r0 = KD.RAT[id]; P.e = e; try { G.BESTIARY && G.BESTIARY.pSee('ek_' + id); } catch (x) {} G.UI.banner('敵方劍豪　' + KD.NAME[id], e.kgWar.retreat ? '打到三成就會撤退' : '出陣！'); bubble2(e, LINE[id].open); }); }
   function bubble2(e, t) { G.STORY.later(20, () => { if (G.KENGO.on) return; KZ.bub = { e, t, life: 150 }; }); }
   (function hkS() { if (!G.step) return setTimeout(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); const K0 = G.KASSEN, c = K0 && K0.on && K0.c; if (KZ.bub && --KZ.bub.life <= 0) KZ.bub = null;

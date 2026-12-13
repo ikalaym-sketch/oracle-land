@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/340_dojo_events.js
- * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　同行者身高基準改用 refH
  * 舊版    : r3.708.0  (2026-12-12)　新增：道場第五批（二）——道場事件（踢館、劍豪來訪、鐵藏夜襲）、奪回兩岸城南方據點支援、城門迎接
  * 說明    : 一、踢館：三段以後；每天（真實日期）3～5 次；進本館時、距離上次超過 3 分鐘才會來。
@@ -38,7 +39,7 @@
     G.STORY.later(40, () => G.DLG.start([say(n, '……玄武館，名不虛傳。告辭。'), say('千鶴', '門口的招牌，今天也保住了。'), nar('（錢 +' + g + '　妖玉 +2）')])); }
   function loseLines() { G.STORY.later(20, () => G.DLG.start([say('踢館者', '哼，不過如此。'), say('堅田', '起來。輸一次，不會死。下次贏回來。'), say('新八', '（幫鬼塚包紮）鬼塚師兄，你的頭好大，繃帶不夠……')])); }
   function duel(w) { (G.QST.load([w.type]) || Promise.resolve()).then(() => { const lv = (G.RPG.d().lv || 1) + 6, k = K(H.y), e = G.spawnOni(H.x + k * 3, H.y, 0, lv, w.type); if (!e) return;
-      e.hp = e.hpMax = Math.round(e.hpMax * 8); e.atk = Math.round(e.atk * 1.3); e.elite = w.n; e.name = w.n; e.ratio *= 1.1; e.noDrop = 1; e._djk = 1;
+      { const B = G.BAL, h = Math.max(1, (G.RPG.d().lv || 1) + (G.RPG.d().pk || 0)); if (B && B.bossHP) { e.hp = e.hpMax = Math.round(B.bossHP(h, 'mini') * 0.8); e.atk = Math.round(B.bossAtk(h, 'mini') * 1.6); } else { e.hp = e.hpMax = Math.round(e.hpMax * 8); e.atk = Math.round(e.atk * 1.3); } }   /* r3.744.0：踢館者照小頭目契約（約 48 秒） */ e.elite = w.n; e.name = w.n; e.ratio *= 1.1; e.noDrop = 1; e._djk = 1;
       G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {} KK.on = { e, w }; G.UI.banner('踢館　' + w.n, '單挑'); }); }
   function kkEnd(won) { const D0 = KK.on; KK.on = null; G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {} H.hp = Math.max(H.hp, Math.round(H.hpMax * 0.5)); H.inv = 60;
     const i = G.E.indexOf(D0.e); if (!won && i >= 0) G.E.splice(i, 1); if (won) winLines(D0.w.n); else loseLines(); }
