@@ -13,3 +13,8 @@
 - 新增 JS 必須先加進 js/manifest.json（決定順序與負責範圍），否則發佈會被擋。
 - 停用＝manifest 的 on 改 false（檔案移到 js/_off/ 保留），可隨時改回。
 - 整支重寫／合併：複製成新檔改，舊檔停用保留；小修正直接改負責檔，還原靠 git 版本。
+
+## 龍篇交接格式打包（r3.745.0）
+- `python3 tools/pack_seg.py e <角色資料夾> <代號> [--alias idle=move,...] [--corrupt <L3脈絡資料夾>]`：segments 格式 → a/p/e_<代號>_N.webp＋寫進 a/p/enemies.json（命中格、觸發格、特效事件、加寬格、offset_x/y 都會算進錨點）。
+- `python3 tools/pack_seg.py n <角色資料夾> <代號>`：地圖人物 → a/p/n_<代號>.json＋圖集（之後在 a/p/npcs.json 補 r＝身高 ÷400 ×1.047）。
+- `tools/corrupt.py`：腐化外觀（暗紫脈絡紋理＋皮膚偏灰紫＋外圍紫光），用 `--corrupt` 直接畫進圖集。

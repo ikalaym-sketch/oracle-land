@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/204_yokai.js
- * 版本    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
+ * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
  * 舊版    : r3.321.0  (2026-12-01)　妖怪第 3 批新圖（20 種＋換色、6 種新妖怪）、主角異常狀態、新招式；修正火車火焰地帶沒畫出來
  * 舊版    : r3.318.0  (2026-12-01)　妖怪第 2 批新圖（21 種＋換色、輪入道 Y101）、新招式：跳撲、舉盾反擊、骨堆重組、塗壁起身
- * 舊版    : r3.314.0  (2026-12-02)　妖怪編號表：100 種造型＋換色編號、分類、體型、棲地；新版圖（第 1 批）大小改照這張表
  * 說明    : 妖怪編號系統（跟人物編號同一套用法）。
  *           1. 造型編號 Y001～Y100（＝重製企劃的序號）；換色／換武器版加 -2、-3…，例：Y001＝鬼（黃）、Y001-2＝綠鬼、Y013-s＝式神召喚的小紙人。
  *              X01＝沒有列在企劃裡的舊怪（赤鬼）；Y101＝輪入道（企劃外追加，第 2 批交）。
@@ -49,7 +49,7 @@
 21|紫雷狼|assault|M|獸|雷|muraiju:紫雷狼
 22|一目小僧|grunt|S|人|鄉|hitotsume:一目小僧
 23|轆轤首|spirit|M|人|鄉|rokuro:轆轤首
-24|一反木綿|assault|M|浮|天|ittan:一反木綿
+24|一反木綿|assault|M|浮|天|ittan:一反木綿,ittan_hk:行列一反木綿
 25|塗壁|giant|L|器|野|nurikabe:塗壁
 26|絡新婦|spirit|L|蟲|森|jorogumo:絡新婦
 27|蜘蛛|swarm|S|蟲|森|kogumo:赤斑蜘蛛,kumohei:白骨蜘蛛
@@ -90,7 +90,7 @@
 62|子泣爺|spirit|S|人|野|konaki_jiji:子泣爺
 63|砂婆|spirit|S|人|野|sunakake_baba:砂婆
 64|釣瓶落|assault|M|器|森|tsurube_otoshi:釣瓶落
-65|朧車|assault|L|器|城|oboroguruma:朧車
+65|朧車|assault|L|器|城|oboroguruma:朧車,oboroguruma_hk:行列朧車
 66|手長足長|swarm|M|人|海|tenaga_ashinaga:手長足長
 67|濡女|assault|L|長|水|nure_onna:濡女
 68|大蝦蟇|giant|L|獸|水|oogama:大蝦蟇
@@ -126,16 +126,29 @@
 98|蛇髮女妖|spirit|M|長|洋|gorgon:蛇髮女妖
 99|無頭騎士|armor|L|獸|洋|dullahan:無頭騎士
 100|報喪女妖|spirit|M|浮|洋|banshee:報喪女妖
-101|輪入道|giant|L|器|城|wanyudo:輪入道`;
+101|輪入道|giant|L|器|城|wanyudo:輪入道,wanyudo_hk:行列輪入道
+102|狂骨|assault|M|人|墓 鄉|kyokotsu:狂骨
+103|琵琶牧牧|spirit|M|器|城 鄉|biwa_bokuboku:琵琶牧牧
+104|舞首|spirit|M|浮|海|maikubi:舞首
+105|一本踏鞴|giant|L|人|山|ippon_datara:一本踏鞴
+106|瀬戸大將|armor|M|器|城 鄉|setotaisho:瀬戸大將
+107|妖虎|assault|L|獸|山 森|yoko_tora:妖虎
+108|狂豬|assault|M|獸|山 野|kyocho:狂豬
+109|腐化足輕|grunt|M|人|海 野|fuka_ashigaru:腐化足輕
+110|腐化僧兵|armor|M|人|山 野|fuka_sohei:腐化僧兵
+111|腐化漁夫|ranged|M|人|海|fuka_ryoshi:腐化漁夫
+112|腐化樵夫|grunt|M|人|森 山|fuka_kikori:腐化樵夫
+113|腐化鍛冶|grunt|M|人|鄉 野|fuka_kaji:腐化鍛冶`;
   /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
-  const ART = {}; for (let i = 1; i <= 100; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : i <= 80 ? 4 : 5; ART[101] = 2;   /* 值＝第幾批換的新圖 */
+  const ART = {}; for (let i = 1; i <= 100; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : i <= 80 ? 4 : 5; ART[101] = 2; for (let i = 102; i <= 113; i++) ART[i] = 6;   /* 值＝第幾批換的新圖；r3.745.0：第 6 批＝龍篇 Y102～Y113 */
   const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392,
     21: 341, 22: 212, 23: 396, 24: 396, 25: 550, 26: 550, 27: 178, 28: 391, 29: 396, 30: 396, 31: 550, 32: 550, 33: 273, 34: 386, 35: 396, 36: 396, 37: 396, 38: 396, 39: 396, 40: 396, 101: 550,
     41: 394, 42: 394, 43: 394, 44: 394, 45: 394, 46: 394, 47: 322, 48: 393, 49: 414, 50: 551, 51: 459, 52: 394, 53: 394, 54: 551, 55: 394, 56: 551, 57: 394, 58: 394, 59: 394, 60: 394,
     61: 558, 62: 207, 63: 207, 64: 393, 65: 547, 66: 393, 67: 547, 68: 546, 69: 393, 70: 207, 71: 159, 72: 393, 73: 207, 74: 393, 75: 534, 76: 547, 77: 486, 78: 499, 79: 393, 80: 547,
-    81: 398, 82: 398, 83: 212, 84: 550, 85: 398, 86: 206, 87: 384, 88: 550, 89: 550, 90: 212, 91: 212, 92: 382, 93: 533, 94: 386, 95: 398, 96: 550, 97: 550, 98: 398, 99: 550, 100: 398 };
+    81: 398, 82: 398, 83: 212, 84: 550, 85: 398, 86: 206, 87: 384, 88: 550, 89: 550, 90: 212, 91: 212, 92: 382, 93: 533, 94: 386, 95: 398, 96: 550, 97: 550, 98: 398, 99: 550, 100: 398,
+    102: 389, 103: 399, 104: 474, 105: 598, 106: 368, 107: 432, 108: 258, 109: 412, 110: 449, 111: 396, 112: 404, 113: 404 };   /* r3.745.0：龍篇（舞首含浮空、一本踏鞴大型畫布） */
   const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
-  const org = n => n >= 81 && n <= 100 ? '歐美' : n >= 75 && n <= 80 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交 */
+  const org = n => n >= 81 && n <= 100 ? '歐美' : n >= 75 && n <= 80 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : n <= 113 ? 6 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交 */
   for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
     const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
     ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
@@ -156,7 +169,9 @@
   YK.skill = id => { const i = YK.I[id]; return i ? ov(i, 'sk') : undefined; };
   YK.pool = (o) => { o = o || {}; const out = []; for (const id in YK.I) { const i = YK.I[id], d = i.d; if (i.summon) continue;
       if (o.hab && !d.hab.includes(o.hab)) continue; if (o.role && (YK.role(id) !== o.role)) continue; if (o.sz && d.sz !== o.sz) continue; if (o.org && d.org !== o.org) continue; if (o.bt && d.bt !== o.bt) continue;
-      if (o.art && !YK.isNew(id)) continue; if (o.has !== false && !(G.ENEMY_IDX && G.ENEMY_IDX[id])) continue; if (o.base && i.v) continue; out.push(id); } return out; };
+      if (o.art && !YK.isNew(id)) continue; if (o.has !== false && !(G.ENEMY_IDX && G.ENEMY_IDX[id])) continue; if (o.base && i.v) continue;
+      if ((d.no > 101 || /_hk$/.test(id)) && !dragonOpen()) continue; out.push(id); } return out; };   /* r3.745.0：龍篇新怪與行列精英：守護之龍劇情結束前不進一般抽怪池 */
+  const dragonOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.dr_done); };
   YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foes || []).includes(id)) out.push(k); return out; };
   /* 定位：新版圖照企劃的定位（131 舊表、139 舊改分類之後才套，所以延後到地圖資料讀好） */
   function applyRole() { const F = G.FOES; if (!F || !F.CL) return false; for (const id in YK.I) { if (YK.isNew(id)) F.CL[id] = YK.role(id); const b = YK.I[id].d.ids[0]; if (F.EL && !F.EL[id] && F.EL[b]) F.EL[id] = F.EL[b]; } return true; }   /* 換色版沒寫屬性 → 跟本體 */

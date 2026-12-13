@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
+ * Version : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
  * 舊版    : r3.696.0  (2026-12-12)　外傳半身像：33 張朝左的圖改反向（對話時都面向對方）；頭部偏小 7 張放大；牛頭人下移貼齊框
  * 舊版    : r3.441.0  (2026-12-05)　對話半身像：同一人換表情／造型只佔一格（原本左右各出現一個）
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
- * 舊版    : r3.290.0  (2026-12-01)　「雪」對到半身像 bust_yuki
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -23,6 +23,8 @@
     '林崎甚助': 'kg_hayashizaki', '甚助': 'kg_hayashizaki', '塚原卜傳': 'kg_bokuden', '卜傳': 'kg_bokuden', '伊東一刀齋': 'kg_ittosai', '一刀齋': 'kg_ittosai', '東郷重位': 'kg_togo', '重位': 'kg_togo',
     '柳生石舟齋': 'kg_sekishusai', '石舟齋': 'kg_sekishusai', '佐佐木小次郎': 'kg_kojiro', '小次郎': 'kg_kojiro', '宮本武藏': 'kg_musashi', '武藏': 'kg_musashi', '上泉信綱': 'kg_nobutsuna', '信綱': 'kg_nobutsuna',
     '吉岡清十郎': 'ek_seijuro', '清十郎': 'ek_seijuro', '吉岡傳七郎': 'ek_denshichiro', '傳七郎': 'ek_denshichiro', '小野善鬼': 'ek_zenki', '善鬼': 'ek_zenki', '根岸兔角': 'ek_tokaku', '兔角': 'ek_tokaku', '宍戶梅軒': 'ek_baiken', '梅軒': 'ek_baiken' };
+  /* r3.745.0：百鬼夜行・龍篇（人物編號＝半身像代號 hk_*） */
+  const BN_HK = { '滑瓢': 'hk_nurarihyon', '白霙': 'hk_shirami', '千代丸': 'hk_chiyomaru', '鈴': 'hk_suzu', '八咫烏': 'hk_yatagarasu', '淵音': 'hk_fuchine', '赫灼': 'hk_kakushaku', '沙霧': 'hk_sagiri', '腐化巨龍': 'hk_iwamori', '磐守': 'hk_iwamori' };
   const BN = { '蒼真': 'soma', '小雪': 'xue', '白丸': 'shiro', '茨木童子': 'ibaraki', '茨木': 'ibaraki', '葛葉': 'kuzuha', '役小角': 'enno', '汐音': 'shion', '源賴光': 'yorimitsu', '颯': 'hayate',
     '建御雷': 'takemikazuchi', '小太': 'kota', '鐵心': 'smith', '阿松': 'matsu', '權爺': 'gen', '勘婆': 'okan', '文也': 'fumiya', '道摩': 'doma', '河童長者': 'kappa_elder', '須佐之男': 'susanoo',
     '酒吞童子': 'shuten', '酒吞': 'shuten', '綾小路景綱': 'kagetsuna', '景綱': 'kagetsuna', '茂兵衛爺': 'mohei', '狐族長者': 'fox_elder', '天狗長者': 'tengu_elder', '白衣的巫女': 'yuki', '雪': 'yuki', '平八': 'heihachi', '岩藏': 'iwakura',
@@ -117,7 +119,7 @@
   /* ---------- r3.145.0：半身頭像——位置在一段對話內固定（蒼真右、其他人左；第三人接替最久沒講話的一側），講話的人亮、其他人暗 ---------- */
   const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; if (FACE[n]) return FACE[n]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].name === n && PD[id].face) return PD[id].face; return null; };
   const BUST = {}; let castL = null, cast = { L: null, R: null };
-  Object.assign(BN, BN_DJ); D.BN = BN; D.castNow = () => cast;   /* r3.306.0：給 202_ids（人物總表、顯示編號）用 */
+  Object.assign(BN, BN_DJ, BN_HK); D.BN = BN; D.castNow = () => cast;   /* r3.306.0：給 202_ids（人物總表、顯示編號）用 */
   function bustImg(k, dim) { const im = G.IMG[k]; if (!im) return null; const c0 = BUST[k]; if (c0 && c0.src === im) return dim ? c0.d : c0.c;   /* 有底色的頭像去背一次後快取 */
     let c = im; try { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
       if (a[3] > 200) { const r0 = a[0], g0 = a[1], b0 = a[2]; for (let i = 0; i < a.length; i += 4) { const dd = Math.abs(a[i] - r0) + Math.abs(a[i + 1] - g0) + Math.abs(a[i + 2] - b0); if (dd < 30) a[i + 3] = 0; else if (dd < 60) a[i + 3] = Math.round((dd - 30) / 30 * 255); } x.putImageData(d, 0, 0); c = cv; } } catch (e) {}

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/202_ids.js
- * 版本    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
+ * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 舊版    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
  * 舊版    : r3.441.0  (2026-12-01)　峽谷吊橋改用美術橋面疊圖（完好／斷）＋拒馬營火倒車落石；斷橋後左上小道往山頂、橋面與對岸不可走；對話同一人換表情只佔一格
  * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -21,7 +22,7 @@
   const SC = G.SC, D = G.DLG; if (!D) return;
   const ID = G.ID = { CH: {}, NM: {}, show: false, OVR: { obj: {}, per: {} } };
   /* 有好幾個名字的人：主要顯示名（依台詞出現次數；雪以真名為主） */
-  const CANON = { ibaraki: '茨木', shuten: '酒吞童子', kagetsuna: '景綱', yuki: '雪', shigure: '時雨', gonroku: '鬼鍛冶權六', doman: '道滿', otoku: '阿德婆婆', migiwae: '汀江',
+  const CANON = { hk_iwamori: '磐守', ibaraki: '茨木', shuten: '酒吞童子', kagetsuna: '景綱', yuki: '雪', shigure: '時雨', gonroku: '鬼鍛冶權六', doman: '道滿', otoku: '阿德婆婆', migiwae: '汀江',
     magoroku: '孫六', okon: '阿紺', seimei: '安倍晴明', kamaitachi: '鎌鼬', arashimaru: '嵐丸的殘影', mio: '澪的回聲', hanbei: '半兵衛', takichi: '太吉', tasuke: '太助', kurofu: '玄符' };
   function build() { const BN = D.BN || {}; ID.CH = {}; ID.NM = {};
     for (const n in BN) { const b = BN[n]; const c = ID.CH[b] || (ID.CH[b] = { id: b, n: CANON[b] || n, bust: b, names: [] }); c.names.push(n); ID.NM[n] = b; } }

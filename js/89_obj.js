@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
+ * Version : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 舊版    : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
  * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
- * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 變更    : r3.40.0 新增。
  *           1. 氣紋（G.AURA）：ChatGPT 交付的手繪菁英氣焰（背焰一張＋前流兩縷），6 色（朱紅／金赭／青翠／蒼藍／藤紫／月白）。
  *              開機把底材依亮度上色一次（每色一張快取），之後逐格只 drawImage。原型模組改寫成遊戲內版本（不用 ES module）。
@@ -42,7 +42,7 @@
   /* ======================= 2. 菁英 ======================= */
   const palOf = e => e._pal || (e._pal = /無間|精英/.test(e.elite) && G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 4 ? 'violet' : e.qid || e.ev ? 'gold' : 'crimson');
   const size = e => { const h = HH() * (e.ratio || 1) * S(e.y) * 1.05; return [h * 0.8, h]; };
-  const dO = G.drawOni; G.drawOni = function (e) { const el = e && e.elite && !e.bb && !e.boss && e.st !== 'dead'; if (!el || !AU.ok) return dO.apply(this, arguments);
+  const dO = G.drawOni; G.drawOni = function (e) { const el = e && e.elite && !e.bb && !e.boss && !e.noAura && e.st !== 'dead';   /* r3.745.0：noAura＝不畫菁英氣焰（行列一反木綿：布身被火焰團蓋住） */ if (!el || !AU.ok) return dO.apply(this, arguments);
     const [w, h] = size(e), a = Math.min(1, (e.alpha === undefined ? 1 : e.alpha)) * Math.min(1, (e.t || 30) / 18), pal = palOf(e), y = e.y - (e.lift || 0);
     const f0 = ctx.filter; ctx.filter = 'none'; AU.back1(ctx, e.x, y, w, h, pal, a); ctx.filter = f0; const r = dO.apply(this, arguments); ctx.filter = 'none'; AU.front1(ctx, e.x, y, w, h, pal, a); ctx.filter = f0;   /* r3.635.0：氣焰不吃外層濾鏡（冰霜變色） */
     return r; };   // r3.104.1：頭上冠標拿掉（精英改看下方血條與詞綴）

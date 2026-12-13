@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.445.0  (2026-12-05)　合戰中（一般合戰、英靈合戰，見 272）畫質固定最低（3 級）
+ * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 舊版    : r3.445.0  (2026-12-05)　合戰中（一般合戰、英靈合戰，見 272）畫質固定最低（3 級）
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
  * 舊版    : r3.347.0  (2026-12-01)　外傳 G01～G14（13 張）與對馬壹岐 T01～T06 地圖接入：背景、可走範圍（依交接動線）、出入口串接、天候光影設定；暫為安全區不刷怪，劇情與物件之後接
- * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
- * 舊版    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
- * 舊版    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -25,7 +23,7 @@
   /* ---------- 1. 逐張地圖表（199 個場景 id；同一張底圖的場景設定相同；編號 M001～M164 依底圖，見專案文件 MAP_FX_TABLE_v2） ---------- */
   const TAB = {
     hub_city:'dust,mote|0.08|day|sun|stone|', hub_mountain:'maple,mote|0.2|warm|dapple|dirt|', hub_shrine:'maple,mote|0.12|warm|sun|stone|', hub_shrine_inner:'mote|0.05|interior|none|wood|h',
-    W_R01_01:'leaf,mote|0.15|day|sun|dirt|', W_R01_02:'leaf,mote|0.15|day|ray|dirt|', W_R01_03:'leaf,mote|0.25|day|ray|dirt|', W_R01_04:'leaf,mote|0.25|day|ray|dirt|',
+    W_R01_01:'leaf,mote|0.15|day|sun|dirt|', T_hk_coast:'spray,mote|0.2|night|none|sand|h', T_hk_coast_day:'spray,mote|0.15|dawn|ray|sand|', W_R01_02:'leaf,mote|0.15|day|ray|dirt|', W_R01_03:'leaf,mote|0.25|day|ray|dirt|', W_R01_04:'leaf,mote|0.25|day|ray|dirt|',
     W_R01_05:'dust,leaf|0.3|overcast|none|stone|W', W_R01_05B:'dust,leaf|0.3|overcast|none|stone|W', W_R01_06:'mote,fly|0.18|dusk|none|sand|', W_R01_07:'leaf,dust|0.15|day|sun|sand|W',
     W_R02_01:'leaf,mote|0.15|day|sun|dirt|', W_R02_02:'spray,mote|0.3|day|ray|sand|', W_R02_03:'fly,silk|0.45|swamp|none|mud|w', W_R02_04:'leaf,mote|0.18|day|sun|wood|',
     W_R02_05:'dust,mote|0.15|day|sun|dirt|', W_R02_06:'leaf,mote|0.15|day|dapple|dirt|', W_R02_07:'leaf,mote|0.15|day|sun|dirt|w', W_R02_07B:'leaf,mote|0.15|day|sun|dirt|w',
@@ -101,10 +99,11 @@
   const TONE = { day: [null, 0, 0.1], warm: ['255,190,130', 0.2, 0.12], dusk: ['255,178,130', 0.18, 0.26], night: ['96,110,165', 0.2, 0.32],
     cave: ['104,104,130', 0.15, 0.4], under: ['115,78,140', 0.16, 0.4], storm: ['112,128,160', 0.2, 0.3], overcast: ['178,186,194', 0.14, 0.16],
     snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
-    interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12] };
+    interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12],
+    yakou: ['18,30,92', 0.6, 0.6] };   /* r3.745.0：百鬼夜行之夜（白天的村子壓成深夜） */
   let TC = null, tcK = '';
   function toneTex(tn, w, h) { const T = TONE[tn] || TONE.day, k = tn + w + 'x' + h; if (TC && tcK === k) return TC; tcK = k;
-    TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
+    TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br || tn === 'yakou' ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
       if (T[2] > 0) { g.globalAlpha = T[2]; const r = Math.hypot(W, H) / 2, gr = g.createRadialGradient(W / 2, H * 0.55, r * 0.45, W / 2, H * 0.55, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }); return TC; }
   /* r3.340.0：自動畫質——自己量每格時間；連續卡就降一級、順很久再升一級。0 全開／1 關光束光斑日光、粒子 ×0.7、霧 3 條／2 關霧、粒子 ×0.5、貼圖中品質／3 關色調、粒子 ×0.3；合戰中至少 2 級 */
   const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0, upT: -1e9, hold: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
@@ -134,7 +133,9 @@
     for (let i = MF.rings.length - 1; i >= 0; i--) if (++MF.rings[i].t > MF.rings[i].L) MF.rings.splice(i, 1);
     if (c.flash) { if (MF.fl > 0) MF.fl--; if (--MF.flT <= 0) { MF.fl = 22; MF.flT = rnd(360, 840); } } }
   /* ---------- 畫 ---------- */
-  function draw() { const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
+  function draw() { const c = MF.cur; if (!c || SC.id !== MF.sid) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
+    if (c.tone === 'yakou' && (lvl() <= 0 || AQ.lv >= 3)) { ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); if (lvl() <= 0) return; }   /* r3.745.0：百鬼夜行的夜色是劇情需要，天候關掉／最低畫質也要畫 */
+    if (lvl() <= 0) return;
     /* 地面：塵、水圈（世界座標換畫面） */
     if (MF.puffs.length || MF.rings.length) { const gw = AX.glow; for (const p of MF.puffs) { const k = SC.depth(p.y), q = SC.toScreen(p.x, p.y), s = p.s * (1 + p.t / p.L * 1.4) * k * Z, a = p.a * Math.min(1, p.t / 4) * (1 - p.t / p.L);
         ctx.globalAlpha = a; const g = gw(p.col); ctx.drawImage(g, q.x - s, q.y - s * 0.7, s * 2, s * 1.4); }

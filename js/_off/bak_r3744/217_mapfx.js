@@ -1,0 +1,171 @@
+/* ==========================================================================
+ * 檔案    : js/217_mapfx.js
+ * 版本    : r3.445.0  (2026-12-05)　合戰中（一般合戰、英靈合戰，見 272）畫質固定最低（3 級）
+ * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
+ * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
+ * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
+ * 舊版    : r3.347.0  (2026-12-01)　外傳 G01～G14（13 張）與對馬壹岐 T01～T06 地圖接入：背景、可走範圍（依交接動線）、出入口串接、天候光影設定；暫為安全區不刷怪，劇情與物件之後接
+ * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
+ * 舊版    : r3.338.1  (2026-12-01)　同底圖場景設定統一（E05_1、E09_2、E05_2、A_HID_YORIMITSU）
+ * 舊版    : r3.338.0  (2026-12-03)　逐張地圖環境設定：199 張地圖各自的天候粒子、霧帶、色調、光影、地面材質
+ * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
+ *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
+ *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
+ *           3. 色調：14 種（暖、黃昏、夜、洞窟、黃泉、暴風、陰天、雪、高空、沼澤、紫霧、室內、冷、黎明），淡淡疊色＋暗角。
+ *           4. 光：日光（左上暖光暈）、光束（斜射光柱，慢慢晃）、樹影光斑（地面亮斑，跟著鏡頭）、主角補光、遠雷閃光（6～14 秒一次，亮度壓低）。
+ *           5. 地面：走路揚起對應顏色的塵（土、石、沙、雪、木、泥），濕地／水面改水圈；打中敵人時腳下也揚塵或濺水。
+ *           6. 跟著設定頁「天候效果」：關＝全部不畫；數量乘畫質。
+ * 依賴    : 215_ambient（AMBX：pick、E、glow、sprites）、02_scene（SC.end、toScreen、depth、view）、03_actors（damageOni）
+ * ========================================================================== */
+(function () {
+  'use strict';
+  const SC = G.SC, AX = G.AMBX, rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[(Math.random() * L.length) | 0];
+  if (!AX) return;
+  const lvl = () => { const D = G.SAVE && G.SAVE.data; const v = D && D.amb !== undefined ? D.amb : 2; return [0, 0.5, 1, 1.5][v] || 0; };
+  /* ---------- 1. 逐張地圖表（199 個場景 id；同一張底圖的場景設定相同；編號 M001～M164 依底圖，見專案文件 MAP_FX_TABLE_v2） ---------- */
+  const TAB = {
+    hub_city:'dust,mote|0.08|day|sun|stone|', hub_mountain:'maple,mote|0.2|warm|dapple|dirt|', hub_shrine:'maple,mote|0.12|warm|sun|stone|', hub_shrine_inner:'mote|0.05|interior|none|wood|h',
+    W_R01_01:'leaf,mote|0.15|day|sun|dirt|', W_R01_02:'leaf,mote|0.15|day|ray|dirt|', W_R01_03:'leaf,mote|0.25|day|ray|dirt|', W_R01_04:'leaf,mote|0.25|day|ray|dirt|',
+    W_R01_05:'dust,leaf|0.3|overcast|none|stone|W', W_R01_05B:'dust,leaf|0.3|overcast|none|stone|W', W_R01_06:'mote,fly|0.18|dusk|none|sand|', W_R01_07:'leaf,dust|0.15|day|sun|sand|W',
+    W_R02_01:'leaf,mote|0.15|day|sun|dirt|', W_R02_02:'spray,mote|0.3|day|ray|sand|', W_R02_03:'fly,silk|0.45|swamp|none|mud|w', W_R02_04:'leaf,mote|0.18|day|sun|wood|',
+    W_R02_05:'dust,mote|0.15|day|sun|dirt|', W_R02_06:'leaf,mote|0.15|day|dapple|dirt|', W_R02_07:'leaf,mote|0.15|day|sun|dirt|w', W_R02_07B:'leaf,mote|0.15|day|sun|dirt|w',
+    W_R03_01:'maple,mote|0.2|warm|dapple|dirt|', W_R03_02:'maple,mote|0.2|dusk|none|dirt|', W_R03_03:'maple,dust|0.15|warm|sun|dirt|', W_R03_04:'mote|0.05|interior|none|wood|h',
+    W_R03_05:'maple,wisp|0.25|night|none|dirt|h', W_R03_06:'maple,fly|0.22|night|none|dirt|h', W_R03_07:'maple,wisp|0.25|night|none|dirt|h', W_R04_01:'rain|0.3|storm|none|stone|wf',
+    W_R04_02:'rain|0.3|storm|none|stone|wf', W_R04_03:'maple,ember|0.2|night|none|dirt|h', W_R04_04:'dust|0.25|storm|none|stone|fW', W_R04_05:'dust|0.25|storm|none|stone|fW',
+    W_R04_06:'fly,mote|0.18|night|none|wood|h', W_R04_07:'dust,spray|0.25|storm|none|stone|f', W_R05_01:'ember,ash|0.25|overcast|none|dirt|', W_R05_02:'ember,maple|0.2|dusk|none|dirt|',
+    W_R05_03:'spray,leaf|0.22|overcast|none|wood|', W_R05_04:'ember,ash|0.25|overcast|none|stone|', W_R05_05:'ash,leaf|0.25|overcast|none|dirt|', W_R05_06:'ember,maple|0.18|dusk|none|dirt|',
+    W_R05_07:'ember,ash|0.25|overcast|none|stone|', W_R06_01:'snow,mote|0.35|snow|sun|snow|', W_R06_02:'snow,spray|0.35|snow|none|snow|', W_R06_03:'mote|0.05|warm|ray|wood|',
+    W_R06_04:'mote,silk|0.2|day|none|wood|', W_R06_05:'mote,dust|0.3|overcast|none|stone|', W_R06_06:'leaf,mote|0.3|day|sun|stone|', W_R06_07:'dust,mote|0.4|overcast|none|stone|W',
+    W_R07_01:'dust,leaf|0.15|overcast|none|stone|', W_R07_02:'dust,leaf|0.12|day|sun|dirt|', W_R07_03:'rain|0.25|overcast|none|stone|w', W_R07_04:'maple,mote|0.12|warm|sun|stone|',
+    W_R07_05:'rain|0.22|overcast|none|stone|w', W_R07_06:'dust,leaf|0.2|overcast|none|stone|w', W_R07_06B:'leaf|0.2|overcast|none|stone|', W_R07_07:'fly,mote|0.2|night|none|sand|h',
+    W_R08_01:'maple|0.18|warm|sun|dirt|', W_R08_02:'leaf,mote|0.2|day|ray|dirt|', W_R08_03:'maple|0.18|warm|sun|dirt|', W_R08_04:'maple,mote|0.18|warm|none|dirt|',
+    W_R08_05:'maple,ember|0.18|warm|none|dirt|', W_R08_06:'maple,fly|0.22|night|none|dirt|h', W_R08_07:'maple,dust|0.18|dusk|none|dirt|', W_R09_01:'silk,dust|0.3|violet|none|stone|fh',
+    W_R09_02:'silk,mote|0.12|warm|ray|wood|', W_R09_03:'silk,spray|0.3|violet|none|stone|', W_R09_04:'rain|0.3|overcast|none|stone|w', W_R09_05:'silk|0.2|violet|none|wood|h',
+    W_R09_06:'maple,mote|0.18|dusk|none|dirt|', W_R09_06B:'maple,mote|0.18|dusk|ray|stone|', W_R09_07:'silk,dust|0.35|cool|none|stone|', W_R10_01:'spray,mote|0.15|day|sun|sand|',
+    W_R10_02:'spray|0.3|overcast|ray|sand|W', W_R10_03:'spray|0.2|day|sun|sand|', W_R10_03B:'spray|0.2|day|sun|sand|', W_R10_04:'spray|0.18|day|sun|wood|',
+    W_R10_05:'spray,mote|0.2|day|sun|sand|', W_R10_06:'spray,mote|0.25|night|none|sand|wh', W_R10_06B:'spray|0.25|night|none|stone|wh', W_R10_07:'spray,mote|0.2|dusk|none|water|w',
+    W_R11_01:'wisp,ash|0.45|under|none|stone|h', W_R11_02:'ash,wisp|0.45|under|none|stone|', W_R11_03:'wisp,ash|0.45|under|none|stone|h', W_R11_04:'ash,wisp|0.5|under|none|stone|',
+    W_R11_05:'wisp,ash|0.5|under|none|stone|h', W_R11_06:'wisp,dust|0.3|cave|none|dirt|h', W_R11_07:'mote,leaf|0.25|day|ray|dirt|', W_R11_07B:'leaf,mote|0.2|dusk|none|dirt|',
+    W_R12_01:'mote,maple|0.25|night|none|stone|h', W_R12_02:'mote|0.08|warm|ray|wood|', W_R12_02B:'mote|0.1|interior|none|wood|h', W_R12_03:'mote,ash|0.25|night|none|stone|h',
+    W_R12_04:'mote|0.1|interior|none|wood|h', W_R12_05:'ash,dust|0.3|night|none|stone|hW', W_R12_06:'ash,dust|0.35|night|none|stone|fhW', W_R12_07:'petal,mote|0.2|dawn|ray|stone|',
+    W_R12_07B:'petal,mote|0.2|dawn|ray|stone|', A_HID_CHIGAESHI:'petal,dust|0.25|dusk|none|stone|', A_HID_ENNO:'mote,wisp|0.15|day|sun|sand|', A_HID_KATASHIRO:'mote,silk|0.08|warm|ray|wood|',
+    A_HID_OWL:'snow|0.35|snow|none|snow|', A_HID_TAKEMI:'mote,silk|0.45|sky|sun|stone|W', A_HID_YORIMITSU:'dust,snow|0.3|cool|sun|stone|W', A_TRIAL_KUSANAGI:'leaf,mote|0.2|dusk|ray|dirt|',
+    A_TRIAL_YASAKANI:'leaf,petal|0.15|warm|sun|dirt|', A_TRIAL_YATA:'mote|0.15|day|sun|stone|', BG_R09_TS01:'silk,dust|0.35|violet|none|stone|fh', BG_R11_IZ01:'wisp,ash|0.5|under|none|stone|',
+    D_EZO_01:'snow|0.35|snow|none|snow|', D_EZO_02:'snow|0.35|snow|none|snow|', D_EZO_03:'snow|0.45|snow|none|snow|W', D_EZO_04:'snow|0.35|snow|none|snow|',
+    D_FUJI_01:'leaf,mote|0.25|day|dapple|dirt|', D_FUJI_02:'dust,ash|0.2|day|sun|stone|W', D_FUJI_03:'ash,ember|0.35|cool|none|stone|W', D_FUJI_04:'dust,snow|0.3|cool|sun|stone|W',
+    D_IZUMO_01:'leaf,mote|0.15|day|sun|sand|', D_IZUMO_02:'mote,wisp|0.15|day|sun|sand|', D_IZUMO_03:'mote,wisp|0.15|day|sun|sand|', D_IZUMO_04:'mote,wisp|0.15|day|sun|sand|',
+    D_SKY_01:'mote,silk|0.45|sky|sun|stone|W', D_SKY_02:'mote,maple|0.45|sky|sun|stone|W', D_SKY_03:'mote,maple|0.45|sky|sun|stone|W', D_SKY_04:'mote,silk|0.45|sky|sun|stone|W',
+    D_TRAIN:'leaf,spray|0.2|day|sun|dirt|', E01_1:'leaf,mote|0.3|day|ray|dirt|', E01_2:'fly|0.3|night|none|dirt|h', E01_2B:'fly,wisp|0.3|night|none|dirt|h',
+    E02_1:'spray|0.2|day|sun|sand|', E02_2:'spray|0.2|day|sun|sand|', E03_1:'wisp,dust|0.25|cave|none|stone|h', E03_2:'spray,mote|0.3|day|ray|dirt|',
+    E03_2B:'spray,dust|0.25|cave|none|stone|h', E04_1:'dust,ember|0.2|cave|none|dirt|h', E04_2:'leaf,maple|0.2|day|dapple|stone|', E05_1:'leaf,dust|0.15|day|sun|stone|W',
+    E05_2:'leaf,spray|0.2|day|sun|dirt|', E06_1:'leaf,mote|0.25|day|sun|dirt|', E06_2:'ash,wisp|0.35|overcast|none|dirt|', E06_2B:'wisp,dust|0.25|cave|none|dirt|h',
+    E07_1:'dust,mote|0.2|cave|ray|stone|wh', E07_2:'fly|0.3|night|none|dirt|h', E07_2B:'fly,wisp|0.3|night|none|dirt|h', E08_1:'maple,mote|0.2|warm|ray|dirt|',
+    E08_2:'spray,mote|0.3|day|ray|dirt|', E08_2B:'spray,dust|0.25|cave|none|stone|h', E09_1:'silk,leaf|0.35|overcast|none|dirt|', E09_2:'leaf,mote|0.15|day|sun|dirt|',
+    E10_1:'spray,dust|0.25|cave|none|stone|wh', E10_2:'spray|0.2|day|sun|sand|', E11_1:'wisp,ash|0.4|under|none|stone|h', E11_2:'ash,wisp|0.35|overcast|none|dirt|',
+    E11_2B:'wisp,dust|0.25|cave|none|dirt|h', E12_1:'maple,mote|0.3|dusk|ray|stone|', E12_2:'maple,mote|0.35|day|sun|wood|W', N_EX01:'leaf,mote|0.3|day|ray|dirt|',
+    N_EX03:'wisp,dust|0.25|cave|none|stone|h', N_EX04:'dust,ember|0.2|cave|none|dirt|h', N_EX06:'leaf,mote|0.25|day|sun|dirt|', N_EX07:'dust,mote|0.2|cave|ray|stone|wh',
+    N_EX08:'maple,mote|0.2|warm|ray|dirt|', N_EX09:'silk,leaf|0.35|overcast|none|dirt|', N_EX10:'spray,dust|0.25|cave|none|stone|wh', N_EX11:'wisp,ash|0.4|under|none|stone|h',
+    N_EX12:'maple,mote|0.3|dusk|ray|stone|', Q_coast_cliff_muster:'spray|0.2|day|sun|sand|', Q_coast_supply_camp:'spray|0.2|day|sun|sand|', Q_field_seal_forest:'leaf,mote|0.25|day|dapple|dirt|',
+    Q_gojo_bridge_duel:'fly,mote|0.25|night|none|wood|h', Q_kyoto_day:'dust,maple|0.12|day|sun|dirt|', Q_kyoto_night:'mote,fly|0.15|night|none|dirt|h', Q_mountain_cedar:'leaf,mote|0.25|day|ray|dirt|',
+    Q_mountain_redcliff:'maple,mote|0.35|day|sun|wood|W', Q_mountain_valley:'leaf,spray|0.2|day|sun|dirt|', Q_night_rice:'fly|0.25|night|none|dirt|h', Q_night_susuki:'fly,leaf|0.25|night|none|dirt|hW',
+    Q_post_hakone:'maple,dust|0.12|warm|sun|stone|', Q_post_nikko:'leaf,mote|0.15|day|dapple|dirt|', Q_post_seki:'dust|0.1|day|sun|dirt|', Q_reef_naval_base:'spray|0.2|day|sun|sand|',
+    Q_road_cedar:'leaf,mote|0.25|day|ray|dirt|', Q_road_fuji:'leaf,dust|0.15|day|sun|stone|W', Q_road_moss:'leaf,maple|0.2|day|dapple|stone|', Q_road_pine:'leaf,dust|0.12|day|sun|dirt|',
+    Q_road_rice:'leaf,dust|0.12|warm|sun|dirt|', Q_road_willow:'leaf,mote|0.15|day|sun|dirt|', R07_OSAKABE_TRIAL:'mote,fly|0.25|night|none|stone|wh', T_akebi:'ember,dust|0.18|day|sun|dirt|',
+    T_ashihomura:'leaf,mote|0.15|day|sun|dirt|', T_kayamori:'ember,maple|0.18|warm|sun|dirt|', T_yokai:'leaf,mote|0.15|day|sun|dirt|', WAR_MOMIJI:'maple,ember|0.2|warm|sun|dirt|',
+    WAR_MOON:'fly,mote|0.25|night|none|dirt|h', X_HIDE1A:'fly|0.3|night|none|dirt|h', X_HIDE1B:'fly,wisp|0.3|night|none|dirt|h', X_HIDE2A:'spray,mote|0.3|day|ray|dirt|',
+    X_HIDE2B:'spray,dust|0.25|cave|none|stone|h', X_HIDE3A:'ash,wisp|0.35|overcast|none|dirt|', X_HIDE3B:'wisp,dust|0.25|cave|none|dirt|h',
+    /* r3.347.0：外傳 G01～G14、對馬壹岐 T01～T06 */
+    G01:'dust,leaf|0.35|overcast|none|dirt|', G02:'leaf,dust|0.35|overcast|none|dirt|W', G03:'leaf,dust|0.2|warm|ray|stone|W', G04:'mote,leaf|0.35|cool|ray|dirt|h',
+    G05:'leaf,dust|0.2|day|sun|dirt|', G06:'spray,dust|0.15|day|sun|dirt|', G07:'spray|0.3|overcast|none|sand|', G08:'spray|0.3|overcast|none|wood|W',
+    G09:'petal,mote|0.2|dusk|sun|grass|', G10:'mote|0.1|cool|ray|stone|', G12:'leaf,mote|0.15|day|dapple|grass|', G13:'ember,ash|0.3|dusk|none|grass|W',
+    G14:'mote|0.55|night|none|stone|h', T01:'spray,dust|0.4|overcast|none|sand|', T02:'spray,mote|0.3|day|sun|dirt|', T03:'dust,leaf|0.3|overcast|none|grass|W',
+    T04:'spray,dust|0.25|overcast|none|sand|', T05:'ember,ash|0.2|dusk|none|dirt|', T06:'dust,wisp|0.3|cave|none|stone|h',
+  };
+  const MF = G.MAPFX = { TAB, cur: null, sid: null, puffs: [], rings: [], fl: 0, flT: 400, dap: [], hx: null, hy: null, acc: 0 };
+  function parse(id) { const s = TAB[id]; if (!s) return null; const [p, f, t, l, g, o] = s.split('|');
+    return { parts: p.split(','), fog: +f, tone: t, light: l, ground: g, wet: o.includes('w') || g === 'water', wind: o.includes('W'), flash: o.includes('f'), hero: o.includes('h') }; }
+  MF.conf = parse;
+  AX.pick = function (id) { const c = parse(id); MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
+    if (!c) return null; AX.wk = c.wind ? 2.2 : 1;
+    if (c.light === 'dapple') for (let i = 0; i < 11; i++) MF.dap.push({ x: rnd(0, 1200), y: rnd(0.5, 0.95), w: rnd(34, 86), ph: rnd(0, 6.28), sp: rnd(0.6, 1.4) });
+    return [c.parts, c.fog]; };
+  /* ---------- 2. 花瓣 ---------- */
+  const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
+  let PET = null;
+  function petals() { if (PET) return PET; PET = ['#f6c9d6', '#f9dbe4', '#eeb4c6', '#fbe8ee', '#f3bccd'].map(col => mk(18, 20, (g, w, h) => { g.translate(w / 2, h / 2); const s = 7.5;
+      g.beginPath(); g.moveTo(0, s * 1.15); g.bezierCurveTo(s * 1.1, s * 0.4, s * 0.9, -s * 0.9, s * 0.22, -s * 1.1); g.lineTo(0, -s * 0.78); g.lineTo(-s * 0.22, -s * 1.1); g.bezierCurveTo(-s * 0.9, -s * 0.9, -s * 1.1, s * 0.4, 0, s * 1.15); g.closePath();
+      const gr = g.createLinearGradient(0, s, 0, -s); gr.addColorStop(0, '#fff4f6'); gr.addColorStop(1, col); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(214,130,160,.45)'; g.lineWidth = 0.6; g.stroke(); })); return PET; }
+  if (AX.E && AX.E.leaf) AX.E.petal = Object.assign({}, AX.E.leaf, { n: 14, make(p, init) { AX.E.leaf.make(p, init); p.img = pick(petals()); p.s *= 0.85; p.vy *= 0.75; } });
+  /* ---------- 3. 色調：[混合, 顏色, 濃度, 暗角] ---------- */
+  /* r3.340.0：色調改成一張快取圖（色調＋暗角合成、1/4 解析度、一般疊色），每格只貼 1 次；[色, 濃度, 暗角] */
+  const TONE = { day: [null, 0, 0.1], warm: ['255,190,130', 0.2, 0.12], dusk: ['255,178,130', 0.18, 0.26], night: ['96,110,165', 0.2, 0.32],
+    cave: ['104,104,130', 0.15, 0.4], under: ['115,78,140', 0.16, 0.4], storm: ['112,128,160', 0.2, 0.3], overcast: ['178,186,194', 0.14, 0.16],
+    snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
+    interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12] };
+  let TC = null, tcK = '';
+  function toneTex(tn, w, h) { const T = TONE[tn] || TONE.day, k = tn + w + 'x' + h; if (TC && tcK === k) return TC; tcK = k;
+    TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
+      if (T[2] > 0) { g.globalAlpha = T[2]; const r = Math.hypot(W, H) / 2, gr = g.createRadialGradient(W / 2, H * 0.55, r * 0.45, W / 2, H * 0.55, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }); return TC; }
+  /* r3.340.0：自動畫質——自己量每格時間；連續卡就降一級、順很久再升一級。0 全開／1 關光束光斑日光、粒子 ×0.7、霧 3 條／2 關霧、粒子 ×0.5、貼圖中品質／3 關色調、粒子 ×0.3；合戰中至少 2 級 */
+  const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0, upT: -1e9, hold: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
+  function aqSet(lv) { lv = Math.max(AQ.min, Math.min(3, lv)); if (lv === AQ.lv) return; AQ.lv = lv; AX.aqK = AQK[lv]; AX.fogN = AQF[lv]; AX.sid = null;
+    if ('ontouchstart' in window) { const cap = lv >= 2 ? 1.25 : 0; if ((G.DPRCAP || 0) !== cap) { G.DPRCAP = cap || undefined; if (G.resize) G.resize(); } } }   /* r3.350.0：手機 2 級起解析度降到 1.25 倍 */
+  (function aqLoop(ts) { if (AQ.last) { const dt = Math.min(100, ts - AQ.last); AQ.ema += (dt - AQ.ema) * 0.05;
+      if (G.mode === 'play' && !document.hidden && !AQ.lock) { if (AQ.ema > (G.GLR && G.GLR.on ? 30 : 25)) { AQ.good = 0; if (++AQ.bad > (G.GLR && G.GLR.on ? 150 : 90)) { AQ.bad = 0; if (AQ.lv < 3 && ts - AQ.upT < 60000) AQ.hold = 1; aqSet(AQ.lv + 1); } } else if (AQ.ema < 14 && !AQ.hold) { AQ.bad = 0; if (++AQ.good > 1200) { AQ.good = 0; if (AQ.lv > AQ.min) { AQ.upT = ts; aqSet(AQ.lv - 1); } } } else { AQ.bad = Math.max(0, AQ.bad - 1); } } }   /* r3.349.0：升級要更順（<14ms 持續 20 秒）；升級後 60 秒內又卡＝這台撐不住，本次遊戲不再升（避免順→升→卡→降一直循環） */
+    AQ.last = ts; const gq = G.SAVE && G.SAVE.data && G.SAVE.data.gfx, m = Math.max(G.WARLITE && G.WARLITE() ? 3 : G.KASSEN && G.KASSEN.on && G.KASSEN.c && !G.KASSEN.c.done ? 2 : 0, gq === 0 ? 2 : gq === 1 ? 1 : 0);   /* r3.349.0：設定「畫質」低＝至少 2 級、中＝至少 1 級 */   /* 合戰中至少 2 級 */ if (m !== AQ.min) { AQ.min = m; if (AQ.lv < m) aqSet(m); else if (!m && AQ.lv) { AQ.good = 0; } } requestAnimationFrame(aqLoop); })(0);
+  AX.aqK = 1; AX.fogN = 5; AQ.set = aqSet; if ('ontouchstart' in window) setTimeout(() => { if (!(G.GLR && G.GLR.ok) && AQ.lv < 1) aqSet(1); }, 2500);   /* r3.349.0：手機開局 1 級（不畫日光／光束／樹影光斑，這三層是全螢幕疊加） */
+  /* 2 級起圖片縮放改「中」品質（高品質在手機是三次插值，大量貼圖時很貴） */
+  (function hkR() { if (!G.render) return setTimeout(hkR, 60); const r0 = G.render; G.render = function () { if (AQ.lv >= 2) G.ctx.imageSmoothingQuality = 'medium'; return r0.apply(this, arguments); }; })();
+  let RAY = null;
+  function ray() { return RAY || (RAY = mk(64, 512, (g, w, h) => { const gx = g.createLinearGradient(0, 0, w, 0); gx.addColorStop(0, 'rgba(255,240,205,0)'); gx.addColorStop(0.5, 'rgba(255,240,205,1)'); gx.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gx; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-in'; const gy = g.createLinearGradient(0, 0, 0, h); gy.addColorStop(0, 'rgba(0,0,0,1)'); gy.addColorStop(0.7, 'rgba(0,0,0,.35)'); gy.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gy; g.fillRect(0, 0, w, h); })); }
+  /* ---------- 4. 地面材質：[顏色, 揚塵量] ---------- */
+  const GROUND = { dirt: ['190,152,108', 1], stone: ['172,166,157', 0.55], sand: ['220,200,160', 1.2], snow: ['244,246,250', 1.2], wood: ['206,188,152', 0.35], mud: ['112,94,72', 0.7], water: ['220,235,245', 0], grass: ['170,160,110', 0.5] };
+  const W = () => G.LW, Hh = () => G.LH;
+  function puff(x, y, n, big, dir) { const c = MF.cur; if (!c) return; const gd = GROUND[c.ground] || GROUND.dirt, k = (G.FXK || 1) * lvl();
+    if (c.wet) { if (MF.rings.length < 30) MF.rings.push({ x, y, t: 0, L: big ? 32 : 24, r: big ? 34 : 20, d: Array.from({ length: big ? 5 : 2 }, () => [rnd(-1.6, 1.6) + (dir || 0) * 0.8, rnd(-3.2, -1.6)]) }); if (c.ground === 'water' || c.ground === 'mud') return; }
+    const m = Math.round(n * gd[1] * Math.max(0.5, k)); for (let i = 0; i < m && MF.puffs.length < 70; i++) MF.puffs.push({ x: x + rnd(-6, 6), y: y + rnd(-2, 2), vx: ((dir || 0) * rnd(0.3, 1.2) + rnd(-0.5, 0.5)) * (big ? 1.6 : 1), vy: rnd(-0.45, -0.1), s: rnd(9, 15) * (big ? 1.6 : 1), t: 0, L: rnd(28, 44) * (big ? 1.3 : 1), col: gd[0], a: c.ground === 'snow' ? 0.7 : 0.55 }); }
+  MF.puff = puff;
+  /* ---------- 每格更新 ---------- */
+  function step() { const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const H = G.H;
+    if (H && H.x !== undefined) { if (MF.hx === null) { MF.hx = H.x; MF.hy = H.y; } const d = Math.hypot(H.x - MF.hx, H.y - MF.hy); if (d < 30) MF.acc += d; MF.hx = H.x; MF.hy = H.y;
+      const gap = H.run ? 24 : 32; if (MF.acc > gap) { MF.acc = 0; puff(H.x - (H.face || 1) * 4, H.y, H.run ? 3 : 2, false, -(H.face || 1)); } }
+    for (let i = MF.puffs.length - 1; i >= 0; i--) { const p = MF.puffs[i]; p.t++; p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.96; if (p.t > p.L) MF.puffs.splice(i, 1); }
+    for (let i = MF.rings.length - 1; i >= 0; i--) if (++MF.rings[i].t > MF.rings[i].L) MF.rings.splice(i, 1);
+    if (c.flash) { if (MF.fl > 0) MF.fl--; if (--MF.flT <= 0) { MF.fl = 22; MF.flT = rnd(360, 840); } } }
+  /* ---------- 畫 ---------- */
+  function draw() { const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
+    /* 地面：塵、水圈（世界座標換畫面） */
+    if (MF.puffs.length || MF.rings.length) { const gw = AX.glow; for (const p of MF.puffs) { const k = SC.depth(p.y), q = SC.toScreen(p.x, p.y), s = p.s * (1 + p.t / p.L * 1.4) * k * Z, a = p.a * Math.min(1, p.t / 4) * (1 - p.t / p.L);
+        ctx.globalAlpha = a; const g = gw(p.col); ctx.drawImage(g, q.x - s, q.y - s * 0.7, s * 2, s * 1.4); }
+      ctx.lineWidth = 1; for (const r of MF.rings) { const k = SC.depth(r.y), q = SC.toScreen(r.x, r.y), u = r.t / r.L, R = (2 + u * r.r) * k * Z, X = q.x, Y = q.y;
+        ctx.globalAlpha = 0.7 * (1 - u); ctx.lineWidth = 1.4; ctx.strokeStyle = '#e6f0f8'; ctx.beginPath(); ctx.ellipse(X, Y, R, R * 0.3, 0, 0, 6.283); ctx.stroke();
+        if (u < 0.6) { ctx.fillStyle = '#eef6ff'; for (const d of r.d) { const f = r.t; ctx.globalAlpha = 0.7 * (1 - u / 0.6); ctx.beginPath(); ctx.arc(X + d[0] * f * 0.7, Y + d[1] * f * 0.7 + 0.09 * f * f, 1.3, 0, 6.283); ctx.fill(); } } }
+      ctx.globalAlpha = 1; }
+    /* 色調＋暗角 */
+    if (AQ.lv < 3 && TONE[c.tone] && TONE[c.tone][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); }
+    /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0) {
+    if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */
+    if (c.light === 'ray') { const R = ray(); for (let i = 0; i < 5; i++) { const x0 = w * (0.08 + i * 0.19) + Math.sin(t * 0.004 + i * 1.7) * 18, a = 0.08 + 0.05 * Math.sin(t * 0.007 + i * 2.3);
+        ctx.save(); ctx.translate(x0, -20); ctx.rotate(-0.42); ctx.globalAlpha = Math.max(0.015, a); ctx.drawImage(R, -(22 + i * 7 % 18), 0, 44 + i * 9 % 30, h * 1.35); ctx.restore(); } }
+    if (c.light === 'dapple' && MF.dap.length) { const g = AX.glow('255,236,190'), cx = SC.cam.x * Z; for (const d of MF.dap) { const x = ((d.x - cx) % (w + 200) + w + 200) % (w + 200) - 100, y = h * d.y, a = 0.07 + 0.05 * Math.sin(t * 0.012 * d.sp + d.ph);
+        ctx.globalAlpha = a; ctx.drawImage(g, x - d.w / 2, y - d.w * 0.18, d.w, d.w * 0.36); } }
+    } if (c.hero && !(SC.def && SC.def.dark) && G.H && G.H.x !== undefined) { const H = G.H, k = SC.depth(H.y), q = SC.toScreen(H.x, H.y - G.HERO_H * 0.45 * k), r = G.HERO_H * 1.3 * k * Z;
+      ctx.globalAlpha = 0.16; ctx.drawImage(AX.glow('255,222,170'), q.x - r, q.y - r, r * 2, r * 2); }
+    ctx.restore();
+    /* 遠雷：兩下閃，亮度壓低 */
+    if (c.flash && MF.fl > 0) { const f = MF.fl, a = f > 16 ? (f - 16) / 6 : f > 10 ? 0 : f > 2 ? (f - 2) / 8 * 0.7 : 0; if (a > 0) { ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = a * 0.22; ctx.fillStyle = '#dfe6ff'; ctx.fillRect(0, 0, w, h); ctx.restore(); } } }
+  /* ---------- 掛點 ---------- */
+  (function hk() { if (!SC.end || !G.UI || !G.UI.step || !AX.pick) return setTimeout(hk, 60);
+    const e0 = SC.end; SC.end = function () { if (AX.on && G.mode === 'play' && SC.id) { const ctx = G.ctx; ctx.save(); ctx.setTransform(G.cv.width / G.LW, 0, 0, G.cv.height / G.LH, 0, 0); try { draw(); } catch (x) { if (!MF.err) { MF.err = 1; console.warn('mapfx', x); } } ctx.restore(); } return e0.apply(this, arguments); };
+    const s0 = G.UI.step; G.UI.step = function () { const r = s0.apply(this, arguments); if (AX.on && G.mode === 'play' && SC.id && !(G.MENU && G.MENU.open)) try { step(); } catch (x) { if (!MF.err2) { MF.err2 = 1; console.warn('mapfx step', x); } } return r; }; })();
+  /* r3.340.0：合戰中同一格命中超過 5 下（大砲、火矢雨等範圍傷害）→ 第 6 下起不出傷害數字、白閃、地面圈、音效、揚塵（G.AOE 給 206／208／214／216 判斷） */
+  let hfT = -1, hfN = 0;
+  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (G.t !== hfT) { hfT = G.t; hfN = 0; }
+      const over = !!(G.KASSEN && G.KASSEN.on) && ++hfN > 5, h0 = e && e.hp, n0 = G.NUMS ? G.NUMS.length : 0, fl0 = e ? e.flash || 0 : 0; let r;
+      if (over) { G.AOE = 1; try { r = d0.apply(this, arguments); } finally { G.AOE = 0; } if (G.NUMS && G.NUMS.length > n0) G.NUMS.length = n0; if (e && e.flash > fl0) e.flash = fl0; return r; }
+      r = d0.apply(this, arguments);
+      try { if (AX.on && MF.cur && lvl() > 0 && e && e.hp < h0 && e.x !== undefined) { const src = (opt && opt.party) || G.H, dir = src ? (Math.sign(e.x - src.x) || 1) : 0; puff(e.x, e.y, big ? 5 : 2, !!big, dir); } } catch (x) { /* 揚塵失敗不影響傷害 */ }
+      return r; }; })();
+})();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
+ * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
  * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
  * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
- * 舊版    : r3.575.0  (2026-12-09)　ELFX.T：零件工具開放給夥伴特效（120_pfx2）共用
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -63,7 +63,21 @@
     Y038: { k: 'leap', W: 42, r: 0.7, m: 1.2, kb: 0.5, cd: 480, rng: [1.5, 5.5] },
     Y039: { k: 'leap', W: 44, r: 0.6, m: 1.4, kb: 0.6, cd: 480, rng: [1.8, 6] },
     Y040: { k: 'nova', W: 46, r: 1.3, m: 1.0, stn: 36, cd: 540, rng: [0, 1.8] },
-    Y101: { k: 'leap', W: 46, r: 0.9, m: 1.3, kb: 0.7, wave: 3, cd: 540, rng: [1.2, 4.5] } };
+    Y101: { k: 'leap', W: 46, r: 0.9, m: 1.3, kb: 0.7, wave: 3, cd: 540, rng: [1.2, 4.5] },
+    /* r3.745.0：百鬼夜行・龍篇（Y102～Y113）。特效：有交接圖的照動畫事件播（rope_whip、sound_wave、三首火、quake_ring、shard_spray、harpoon_rope、spark_burst、dust_trail），
+     * 沒有的用 ELFX 零件（efx：腐化人形紫色刀光／劈砍、妖虎爪痕、狂豬撞擊塵土、一本踏鞴落地裂地）；alt＝第二招（妖虎咆哮）；col＝第一次倒下先碎裂再重組（瀬戸大將） */
+    Y102: { k: 'rope', W: 44, L: 2.6, w: 0.45, m: 0.7, stn: 30, cd: 540, rng: [1.1, 2.7] },
+    Y103: { k: 'beam', W: 46, L: 2.6, w: 0.9, m: 0.8, stn: 40, cd: 540, rng: [0.8, 2.8] },
+    Y104: { k: 'nova', W: 48, r: 1.35, m: 1.1, cd: 540, rng: [0, 1.6] },
+    Y105: { k: 'leap', W: 44, r: 1.1, m: 1.5, kb: 0.9, cd: 540, rng: [1.5, 5], efx: 'stomp' },
+    Y106: { k: 'beam', W: 44, L: 2.2, w: 0.8, m: 1.0, kb: 0.6, cd: 480, rng: [0.6, 2.4], col: 1, colA: 'shatter', colB: 'reform', dur: 110, hp: 0.5 },
+    Y107: { k: 'leap', W: 40, r: 0.9, m: 1.4, kb: 0.8, cd: 480, rng: [1.6, 5.5], efx: 'tiger_claw', alt: { k: 'nova', an: 'roar', W: 36, r: 2.0, m: 0.35, stn: 45, p: 0.35, rng: [0, 2.2], efx: 'bear_roar', efxAt: 'hit' } },
+    Y108: { k: 'charge', W: 40, L: 4.6, m: 1.3, kb: 0.9, stn: 20, cd: 480, rng: [1.5, 5.5], efx: 'cart_crash' },
+    Y109: { k: 'beam', W: 40, L: 2.3, w: 0.5, m: 1.1, kb: 0.5, cd: 420, rng: [0.6, 2.3], efx: 'fk_thrust' },
+    Y110: { k: 'melee', W: 46, r: 1.0, cx: 0.85, m: 1.2, kb: 0.6, cd: 480, rng: [0, 1.9], efx: 'fk_sweep' },
+    Y111: { k: 'rope', W: 42, L: 3.0, w: 0.4, m: 0.6, stn: 24, cd: 540, rng: [1.3, 3.1] },
+    Y112: { k: 'melee', W: 52, r: 0.95, cx: 0.9, m: 1.6, kb: 0.9, cd: 540, rng: [0, 1.8], efx: 'fk_chop' },
+    Y113: { k: 'melee', W: 44, r: 0.8, cx: 0.8, m: 1.3, kb: 0.5, cd: 450, rng: [0, 1.6], efx: 'fk_hammer' } };
   /* r3.574.0：北歐小怪（外傳 gd_）原本只有通用揮打，補每隻一招；efx＝命中瞬間播的特效（ELFX 表），沒有動畫事件 */
   const GD = {
     gd_frost_giant: { k: 'beam', W: 48, L: 2.6, w: 0.8, m: 0.9, stn: 24, cd: 480, rng: [0.8, 3], efx: 'frost_breath', efxAt: 'start' },
@@ -135,7 +149,11 @@
       gd_dive: { k: 'stamp', p: 'wind', im: ['WI5', 'TH6'], w: 2.6, fx: -0.2, dt: 10, a: 1.2 }, gd_axe: { k: 'stamp', p: 'steel', im: ['PR4', 'IM1'], w: 1.2, g: 1, lift: 0.3, dt: 8, pt: 'chips' },
       gd_warn: { k: 'stamp', p: 'fire', im: ['EX7'], w: 1.4, g: 1, lift: 0.2, life: 900, a: 0.8 },
       shrine_heal: { k: 'heal', p: 'holy', r: 1.2 }, protective_ward: { k: 'heal', p: 'holy', r: 1.0, dome: 1 }, regrowth: { k: 'heal', p: 'poison', r: 0.7 },
-      whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
+      whirlwind: { k: 'spout', p: 'wind', r: 0.9 }, spin_gust: { k: 'spout', p: 'wind', r: 0.8 },
+      /* r3.745.0：龍篇（腐化＝紫） */
+      fk_thrust: { k: 'stamp', p: 'curse', im: ['TH1', 'SL9'], w: 2.2, fx: 0.8, dt: 4 }, fk_sweep: { k: 'stamp', p: 'curse', im: ['SL1'], w: 2.6, fx: 0.55, pt: 'dust' },
+      fk_chop: { k: 'stamp', p: 'curse', im: ['SL7', 'IM5'], w: 2.2, fx: 0.6, g: 1, dt: 4, pt: 'chips' }, fk_hammer: { k: 'stamp', p: 'curse', im: ['IM1', 'IM6'], w: 2, fx: 0.6, g: 1, dt: 4, pt: 'chips' },
+      tiger_claw: { k: 'stamp', p: 'claw', im: ['CL2', 'CL1'], w: 2.4, fx: 0.45, dt: 5, pt: 'dust' } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
     /* 體型級距（只放大特效，不改判定）：一般／菁英／頭目 */
     const TIER = { n: 1, e: 1.15, b: 1.4 }, tierOf = e => e.boss ? 'b' : e.elite ? 'e' : 'n';
     /* r3.599.0：特效與招式範圍倍率＝畫面上的實際身高 ÷ 主角身高（1.1）。原本用受擊體型 e.ratio、又鎖 2 倍 → 獨眼巨人畫面 2.8 身高、特效只有 1.6 倍。
@@ -330,8 +348,8 @@
     if (sp === 'above_target' || sp === 'target_body') { const k = HH() * S(ty); return fx(e, ev.fx, tx, ty - k * (sp === 'above_target' ? 1.6 : 0.5)); }   /* r3.321.0 */
     if (sp === 'impact_ground') return fx(e, ev.fx, ev.ix !== undefined ? ev.ix : tx, ev.iy !== undefined ? ev.iy : ty, { g: 1 });
     let [x, y] = sp === 'caster_ground' ? [e.x, e.y] : sock(e, ev.d || [0, 0]); if (ev.wo) { x += e.face * ev.wo[0] * (e._sc || 0.5); y -= ev.wo[1] * (e._sc || 0.5); }
-    if (ev.lock || sp === 'caster_ground') return fx(e, ev.fx, x, y, sp === 'caster_ground' ? { g: 1 } : undefined);
-    return fx(e, ev.fx, x, y, { body: 1, at: () => e.st === 'dead' ? null : sock(e, ev.d || [0, 0]) }); }
+    if (ev.lock || sp === 'caster_ground') return fx(e, ev.fx, x, y, sp === 'caster_ground' ? { g: 1, k: ev.k } : { k: ev.k });   /* r3.745.0：k＝同一特效不同事件的倍率（腐化鍛冶火花） */
+    return fx(e, ev.fx, x, y, { body: 1, k: ev.k, at: () => e.st === 'dead' ? null : sock(e, ev.d || [0, 0]) }); }
   /* 投射物：從插槽飛出，鎖定出手當下的方向，打中目標 m 倍攻擊（m＝0：純特效，飛 1.6 個身高就淡出） */
   function shoot(e, ev, tx, ty, m) { const u = unitOf(e); if (!u) return; const r = u.fx[ev.fx], [x, y0] = sock(e, ev.d || [0, 0]), z = Math.max(0, e.y - y0), k = HH() * S(e.y), a = Math.atan2((ty - e.y), (tx - e.x)) + (ev.ang || 0) * Math.PI / 180 * (tx < e.x ? -1 : 1);
     PRJ.push({ e, u, r, n: ev.fx, x, y: e.y, z, vx: Math.cos(a), vy: Math.sin(a) * 0.6, sp: k * (m ? (conf(e) || {}).sp || 0.065 : 0.09), t: 0, life: m ? 150 : Math.round(1.6 / 0.09), m, root: m ? (conf(e) || {}).root || 0 : 0, sc: fxK(e, u) }); }
@@ -345,7 +363,7 @@
   function znDraw() { for (const z of ZN) { const fr = z.r.f[Math.floor(z.t / 5) % z.r.f.length], a = Math.min(1, z.t / 6, (z.life - z.t) / 20) * 0.9; A.draw(z.u, fr, z.x, z.y, z.sc, z.flip, a); } }
   /* ---------- 招式 ---------- */
   const k0 = e => HH() * S(e.y) * (G.FOERK ? G.FOERK(e) : 1);   /* r3.596.0：招式判定、預警跟特效一起依體型放大 */
-  function startMv(e, c, k, an, o) { const F = U(); if (!F) return false; const u = unitOf(e), rec = u && u.act[an]; if (!rec) return false;
+  function startMv(e, c, k, an, o) { const F = U(); if (!F) return false; if (c.an) an = c.an; const u = unitOf(e), rec = u && u.act[an]; if (!rec) return false;   /* r3.745.0：c.an＝第二招用別段動作（妖虎 roar） */
     const Wf = F.wk(e, c.W || 40), trg = rec.trgMs || (rec.hitMs && rec.hitMs[0]) || A.dur(rec) * 0.5, ak = trg / Math.max(1, Wf * TK);
     F.begin(e, 'ys_' + k, Wf, o); const m = e.mv; m.an = an; m.ak = ak; m.c = c; m.rec = rec; m.end = Wf + Math.ceil((A.dur(rec) - trg) / TK / ak) + 4; m.tx = F.tgt().x; m.ty = F.tgt().y; m.evi = 0; m.hi = 0; return true; }
   /* 這一格要觸發的事件／命中段（換算成招式時間） */
@@ -410,6 +428,12 @@
         if (T.hit && !m.hit) { m.hit = 1; const k = k0(e); if (inC(e.x, e.y, k * m.c.r)) hurt(e, m.c); SC.shake = Math.max(SC.shake || 0, 4); if (m.c.wave) { m.wx = e.x + e.face * k * m.c.wave; U().lane(e, e.x, e.y, m.wx, e.y, k * 0.7, 10); m.wt = m.t + 10; } }
         if (m.wt && m.t === m.wt && U().inLane(e.x, e.y, m.wx, e.y, k0(e) * 0.7)) hurt(e, m.c, 0.8);
         return m.t > Math.max(m.end, (m.wt || 0) + 4); } },
+    /* r3.745.0 甩繩拉近（狂骨的井繩、腐化漁夫的魚叉繩）：前方一條細長範圍，出手格打中 → 主角被拉到身前、短暫定身 */
+    rope: { start(e, c) { if (!startMv(e, c, 'rope', 'skill')) return false; const k = k0(e), m = e.mv; m.x1 = e.x + e.face * k * c.L; U().lane(e, e.x, e.y, m.x1, e.y, k * (c.w || 0.45), m.W); return true; },
+      step(e, m) { const T = ticks(e, m), k = k0(e), H = G.H; for (const v of T.ev) evFx(e, v, m.tx, m.ty);
+        if (T.hit && !m.pl && tgt() === H && H.hp > 0 && U().inLane(e.x, e.y, m.x1, e.y, k * (m.c.w || 0.45))) { hurt(e, m.c); stunH(m.c.stn); m.pl = { t: m.t, x0: H.x, y0: H.y, x1: e.x + e.face * k * 0.6, y1: e.y }; if (G.HDEB) G.HDEB.set('bind', m.c.stn); }
+        if (m.pl) { const q = Math.min(1, (m.t - m.pl.t) / 14), x = m.pl.x0 + (m.pl.x1 - m.pl.x0) * q, y = m.pl.y0 + (m.pl.y1 - m.pl.y0) * q; if (SC.walkable(x, y)) { H.x = x; H.y = y; } }
+        return m.t > m.end; } },
     /* 舉盾反擊：架擋窗內幾乎不受傷，被打到就強化反擊 */
     counter: { start(e, c) { if (!startMv(e, c, 'counter', 'skill')) return false; const m = e.mv, R = m.rec, gw = R.gw || [2, 5], at = i => Math.round(((R.f.slice(0, i).reduce((a, f) => a + f[6], 0)) / TK) / m.ak); m.g0 = at(gw[0]); m.g1 = at(gw[1] + 1); U().circ(e, e.x + e.face * k0(e) * 0.7, e.y, k0(e) * c.r, m.W); e._ua = 1; return true; },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty); if (m.t === m.g0) { e._dr = 0.9; e._drT = G.t + (m.g1 - m.g0); e._par = 0; }
@@ -417,10 +441,10 @@
         if (m.t > m.end) { e._ua = 0; return true; } return false; } },
     /* 散成骨堆（被動）：第一次被打倒時改成倒散，3 秒後重組、回 40% 血；每隻一次 */
     collapse: { start() { return false; },
-      step(e, m) { if (!m.c0) { m.c0 = 1; m.an = 'skill'; m.ak = 1; }
-        const u = unitOf(e), R = u.act.skill, tr = Math.ceil((R.trgMs || 0) / TK), hold = tr + m.c.dur;
-        if (m.t >= hold && !m.ra) { m.ra = m.t; m.an = 'reassemble'; m.ak = 1; m.ta = m.t; }
-        if (m.ra) { const ms = (m.t - m.ra) * TK; if (u.act.reassemble && ms < A.dur(u.act.reassemble)) { m.an = 'reassemble'; m.ta = m.ra; } else { e.hp = Math.max(e.hp, Math.round(e.hpMax * m.c.hp)); e._ivT = 0; e._ua = 0; return true; } }
+      step(e, m) { const a0 = m.c.colA || 'skill', a1 = m.c.colB || 'reassemble'; if (!m.c0) { m.c0 = 1; m.an = a0; m.ak = 1; }   /* r3.745.0：瀬戸大將用 shatter／reform */
+        const u = unitOf(e), R = u.act[a0], tr = Math.ceil((R.trgMs || 0) / TK), hold = tr + m.c.dur;
+        if (m.t >= hold && !m.ra) { m.ra = m.t; m.an = a1; m.ak = 1; m.ta = m.t; }
+        if (m.ra) { const ms = (m.t - m.ra) * TK; if (u.act[a1] && ms < A.dur(u.act[a1])) { m.an = a1; m.ta = m.ra; } else { e.hp = Math.max(e.hp, Math.round(e.hpMax * m.c.hp)); e._ivT = 0; e._ua = 0; return true; } }
         return false; } },
     ward: { start(e, c) { return startMv(e, c, 'ward', 'skill'); },
       step(e, m) { const T = ticks(e, m); for (const v of T.ev) evFx(e, v, m.tx, m.ty);
@@ -434,6 +458,7 @@
   const YSK = G.YSK = { SK, KIND, FXL, PRJ, ZN, fx, ELFX, I: { startMv, ticks, evFx, inC, hurt, stunH, k0, unitOf, fxK, conf, shoot, sock, nextAct, tgt },   /* r3.321.0：給 210 用 */
     tryS(e, d) { if (e.mv || e.st !== 'walk' || e.delay > 0 || e.stun > 0) return false; const c = conf(e); if (!c || !KIND[c.k]) return false;
       if (e._ys === undefined) { e._ys = G.t + rnd(150, 330); return false; } if (G.t < e._ys || G.t - lastS < 20) return false;
+      if (c.alt && d >= c.alt.rng[0] && d <= c.alt.rng[1] && Math.random() < (c.alt.p || 0.35)) { let ok2 = false; const c2 = Object.assign({}, c, c.alt, { alt: null }); try { ok2 = KIND[c2.k].start(e, c2); } catch (x) {} if (ok2) { lastS = G.t; e._ys = G.t + c.cd * (e.elite ? 0.6 : 1) + rnd(0, 120); return true; } }   /* r3.745.0：第二招 */
       if (!c.rng || d < c.rng[0] || d > c.rng[1]) return false; let ok = false;   /* r3.383.0：骨堆重組（Y035）沒有出招距離，原本這裡會丟錯 */ try { ok = KIND[c.k].start(e, c); } catch (x) { console.warn('yskill', e.type, x); }
       if (ok) { lastS = G.t; e._ys = G.t + c.cd * (e.elite ? 0.6 : 1) + rnd(0, 120); } else e._ys = G.t + 30; return ok; } };
   /* ---------- 每格：特效計時、投射物、火焰地帶；小紙人消散 ---------- */
@@ -450,9 +475,9 @@
       if (!e || e.st === 'dead') return d0.apply(this, arguments);
       if (e._ivT > G.t) return;   /* 骨堆中：打不到 */
       if (e._ua && e.mv && e.mv.k === 'ys_counter' && e._drT > G.t) e._par = 1;   /* 黃泉兵架擋窗內被打 → 反擊加強 */
-      const cc = !e._ra && !e.bb && !e.boss && conf(e), u0 = cc && cc.k === 'collapse' ? unitOf(e) : null, col = !!(u0 && u0.act && u0.act.skill && U()); if (col) e.hp += 1e9;   /* r3.509.2：沒有倒散動作的圖不走骨堆（原本會卡在 1 血、打不到） */
+      const cc = !e._ra && !e.bb && !e.boss && conf(e), u0 = cc && (cc.k === 'collapse' || cc.col) ? unitOf(e) : null, col = !!(u0 && u0.act && u0.act[cc.colA || 'skill'] && U()); if (col) e.hp += 1e9;   /* r3.509.2：沒有倒散動作的圖不走骨堆（原本會卡在 1 血、打不到） */
       if (col) { let r; try { r = d0.call(this, e, mult, big, fc, opt); } finally { e.hp -= 1e9; }
-        if (e.hp <= 0) { e._ra = 1; e._clT = G.t; e.hp = 1; e._ivT = G.t + 9999; e.flash = 0; const F = U(), u = unitOf(e); if (F && u && u.act.skill) { e.mv = null; F.begin(e, 'ys_collapse', 1); const m = e.mv; m.c = cc; m.rec = u.act.skill; m.an = 'skill'; m.ak = 1; e._ua = 1; } }
+        if (e.hp <= 0) { e._ra = 1; e._clT = G.t; e.hp = 1; e._ivT = G.t + 9999; e.flash = 0; const F = U(), u = unitOf(e), a0 = cc.colA || 'skill'; if (F && u && u.act[a0]) { e.mv = null; F.begin(e, 'ys_collapse', 1); const m = e.mv; m.c = cc; m.rec = u.act[a0]; m.an = a0; m.ak = 1; e._ua = 1; } }
         return r; }
       const dr = e._drT > G.t ? e._dr || 0 : 0, keep = e._ua && e.mv ? [e.st, e.t, e.mv] : null; const r = d0.call(this, e, mult * (1 - dr), big, fc, opt);
       if (keep && e.hp > 0) { e.st = keep[0]; e.t = keep[1]; e.mv = keep[2]; e.kb = 0; }
