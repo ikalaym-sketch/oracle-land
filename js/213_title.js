@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.698.0  (2026-12-12)　標題下方文字改七言對句（依進度 7 組＋暴雨路線 1 組）
+ * 版本    : r3.755.0  (2026-12-14)　首頁按鈕轉場最後一幀也蓋黑，修正進遊戲前首頁全亮閃一下
+ * 舊版    : r3.698.0  (2026-12-12)　標題下方文字改七言對句（依進度 7 組＋暴雨路線 1 組）
  * 舊版    : r3.680.0  (2026-12-11)　首頁陰天／暴雨：紅葉改成枯葉（只用葉片造型、降飽和＋褐色覆色，三種深淺）
  * 舊版    : r3.679.0  (2026-12-11)　首頁天氣依結局走向：陰天（被搶 2～3 顆玉或羈絆 -1）＝背景降飽和偏冷、霧加倍、無光束、光點紅葉減半；暴雨將至（結局走向暴雨或被搶 ≥4）＝再加三層斜雨＋水花、遠方閃電照亮山體＋輕震、副標換「烏雲壓山，玉落誰手／雨未至，心先寒」；暴雨結局通關後＝陰天細雨
  * 舊版    : r3.678.0  (2026-12-11)　首頁開場：副標改成跟著筆走——筆頭越過某字約一個字寬，那個字才從墨裡浮出（墨灰微糊略大→米白清楚，浮出瞬間一點金光）；筆速放慢；開場時畫面壓暗、鏡頭慢慢推近；最後一字浮完後停 1 秒才淡黑進遊戲（點擊仍可跳過）
@@ -218,7 +219,7 @@
     const s = r * 0.42, c = r * 0.22; ctx.lineWidth = 1.8; ctx.beginPath(); for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(cx + dx * s, cy + dy * (s - c)); ctx.lineTo(cx + dx * s, cy + dy * s); ctx.lineTo(cx + dx * (s - c), cy + dy * s); } ctx.stroke(); ctx.restore(); };
   TT.hit = (b) => { TT.press = { n: b.n, t: now(), b }; };
   /* ---------- 進遊戲：r3.337.0 拿掉斬切轉場，改成 0.3 秒淡出 ---------- */
-  function drawGo() { const I = TT.I, e = now() - TT.goT, fo = I ? I.fo : 0, end = fo + 0.3; if (e >= end) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; TT.I = null; if (f) f(); return; }
+  function drawGo() { const I = TT.I, e = now() - TT.goT, fo = I ? I.fo : 0, end = fo + 0.3; if (e >= end) { const f = TT.goFn; TT.goT = 0; TT.goFn = null; TT.I = null; ctx.save(); ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); if (f) f(); return; }   /* r3.755.0：最後一幀也蓋黑（原本這一幀直接露出全亮的首頁＝閃一下） */
     if (I && e > 8) I.fo = Math.min(I.fo, e);   /* 保險：素材沒載好時 8 秒內一定進遊戲 */
     const q = Math.max(0, (e - fo) / 0.3); if (q <= 0) return; ctx.save(); ctx.globalAlpha = q * q; ctx.fillStyle = '#0b0807'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); }
 })();

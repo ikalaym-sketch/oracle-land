@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.677.0  (2026-12-11)　首頁按鈕再縮小：框寬＝文字寬＋左右各一個字的距離、高約 2 個字
+ * Version : r3.755.0  (2026-12-14)　新遊戲直接進序幕起點（城裡），不再先進神社又自動換圖；載入畫面底色改成跟首頁淡出同一個黑
+ * 舊版    : r3.677.0  (2026-12-11)　首頁按鈕再縮小：框寬＝文字寬＋左右各一個字的距離、高約 2 個字
  * 舊版    : r3.676.0  (2026-12-11)　首頁：拿掉「再點一次」與確認框提示字；選中的按鈕改成微微呼吸縮放（約 ±2.5%）表示可點
  * 舊版    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
  * 舊版    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
@@ -49,7 +50,7 @@
   function begin(id, at) { const H = G.H; G.RPG.init(); H.hp = Math.min(H.hpMax, G.SAVE.data.hp || H.hpMax); H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     const run = () => { G.mode = 'play'; G.playT = 0; G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
     if (G.ANIM.get('w_' + wid)) run(); else { G.mode = 'load'; G.ANIM.useWeapon(wid).then(run, e => { console.warn(e); run(); }); } }
-  function fresh() { if (hasSave && G.SAVE.backup) G.SAVE.backup(); G.SAVE.newGame(); begin('hub_shrine', null); }   /* r3.265.0：覆寫前先把舊存檔備份一份（shinyu_remake_save_bak） */
+  function fresh() { if (hasSave && G.SAVE.backup) G.SAVE.backup(); G.SAVE.newGame(); const d = G.SAVE.data, sc = d && G.D.scenes[d.scene] ? d.scene : 'hub_shrine'; G.SC.def = G.D.scenes[sc]; begin(sc, sc !== 'hub_shrine' && d.x ? [d.x, d.y] : null); }   /* r3.755.0：新遊戲直接進存檔起點（序幕＝城裡）；原本先進神社再自動換到城裡＝畫面先亮一下又被墨蓋掉 */   /* r3.265.0：覆寫前先把舊存檔備份一份（shinyu_remake_save_bak） */
   /* r3.265.0：從頭開始的確認框——列出這份存檔的章節、等級；「保留進度」回標題、「覆寫並開始」才寫入 */
   function ask() { let c = 1, lv = 1, pk = 0; try { const d = G.SAVE.data || {}, r = d.rpg || {}; lv = r.lv || 1; pk = r.pk || 0; c = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; } catch (x) {}
     conf = { c, lv, pk, t: 0 }; sel = '保留進度'; layoutTitle(); }
@@ -79,7 +80,7 @@
   };
   G.render = function () {
     ctx.fillStyle = '#0d0b10'; ctx.fillRect(0, 0, G.LW, G.LH);
-    if (G.mode === 'load') { const p = G.ASSET.total ? G.ASSET.done / G.ASSET.total : 0;
+    if (G.mode === 'load') { const p = G.ASSET.total ? G.ASSET.done / G.ASSET.total : 0; ctx.fillStyle = '#080506'; ctx.fillRect(0, 0, G.LW, G.LH);   /* r3.755.0：載入畫面底色跟首頁淡出、序幕黑幕同一個黑，不再閃一下藍灰 */
       G.txt(err || '載入中…', G.LW / 2, G.LH / 2 - 14, 15, err ? G.C.red : G.C.sub, 'center');
       if (!err) { ctx.fillStyle = 'rgba(243,232,210,.15)'; G.rr(G.LW / 2 - 100, G.LH / 2 + 8, 200, 4, 2); ctx.fill(); ctx.fillStyle = G.C.gold; G.rr(G.LW / 2 - 100, G.LH / 2 + 8, 200 * p, 4, 2); ctx.fill(); }
       return; }

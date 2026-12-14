@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.754.0  (2026-12-14)　第二章追加：汐音四次相遇（入隊改到河童大將戰後）、古錢「香油錢的結」（古社跡任務圖＋粒子火焰＋道摩軍）、渡船「一條船，兩邊划」、夜巡「河堤的夜」＋大將自己說搬家；泥妖改土黃色史萊姆
+ * 版本    : r3.755.0  (2026-12-14)　第三章追加：最後一段路（狐嫁走完）、不是墨的味道（暗線第一步，補完被符迷住的野狐）、狐族的眼睛（葛葉與長老）；追加劇情對話改用 MEV.say（等空檔、被蓋掉會重播）
+ * 舊版    : r3.754.0  (2026-12-14)　第二章追加：汐音四次相遇（入隊改到河童大將戰後）、古錢「香油錢的結」（古社跡任務圖＋粒子火焰＋道摩軍）、渡船「一條船，兩邊划」、夜巡「河堤的夜」＋大將自己說搬家；泥妖改土黃色史萊姆
  * 舊版    : r3.753.0  (2026-12-14)　第一章收尾：權爺改成「你撿到的紙拿來給我看」（原本像是已經交給他）；指引改「把燒焦的紙給他看」；「後日談」標題跟著目前在做的事走，「回禮」「燒焦的收貨單」進行中時右上不再重複列；近況：孫六依權太下落三種、天狗長者依雷原井封／改道
  * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
@@ -105,6 +106,7 @@
    *       c2_after 後：古錢（小雪）、渡船（宗八，歸帆灣碼頭）；c2_post 後：夜巡（河童大將）；夜巡＋清淤都完成 → 大將搬家（c2_x_move）
    * 防錯：①～③只在還沒入隊時出現、隱藏在任務欄；入隊時把沒做完的①～③一起結掉；④沒見過①的玩家，入隊台詞改成自我介紹版。
    *       追加任務全是支線（不算開章門檻）；古社跡用任務專用圖（不出一般怪），中途離開再進門會重打。 */
+  const SAY = (L, cb) => (G.MEV && G.MEV.say ? G.MEV.say(L, cb) : G.DLG.start(typeof L === 'function' ? L() : L, cb));   /* r3.755.0：事件對話等空檔才播、被蓋掉會重播 */
   { const C = k => Q.choice(k), DN = id => Q.isDone(id), 汐 = t => say('shion', t), 將 = t => say('kappa_general', t), 宗 = t => say('sohachi', t);
     const noJoin = () => !F().join_shion;
     Q.STAT['河童大將'] = Q.STAT['河童大將'] || ['b_kappa', 1.1, 'kappataisho_idle_right3q'];
@@ -161,18 +163,18 @@
       clearTimeout(FT); FT = setTimeout(fireTick, 2500); }
     function fires(on) { FON = on ? 1 : 0; clearTimeout(FT); if (on) fireTick(); }
     function coinFight(done) { fires(true);
-      G.DLG.start([nar('（竹林深處，倒塌的鳥居底下、奉納庫門口，到處是火。穿黑衣的人正把東西往火裡丟。）'), say('道摩軍兵', '……被找到了。燒掉，什麼都別留。'), 雪('帳本！他們在燒東西！')], () => {
+      SAY([nar('（竹林深處，倒塌的鳥居底下、奉納庫門口，到處是火。穿黑衣的人正把東西往火裡丟。）'), say('道摩軍兵', '……被找到了。燒掉，什麼都別留。'), 雪('帳本！他們在燒東西！')], () => {
         const ok = () => G.MEV && G.MEV.fight; if (!ok()) return done();
         G.MEV.fight('擊退黑衣人', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 6 },
           { t: ['doma_shield_soldier', 'doma_archer'], n: 5, elite: '黑符的書役', eliteT: 'doma_ritualist', eliteSub: '替那位大人記帳的人', eliteK: 4 }], () => {
-          fires(false); G.DLG.start([nar('（火一處一處熄掉。奉納庫的門半開著，裡面的東西還沒燒完。）')], done); }); }); }
+          fires(false); SAY([nar('（火一處一處熄掉。奉納庫的門半開著，裡面的東西還沒燒完。）')], done); }); }); }
     /* 竹海舊社：走到門前（第 5 步以後）可以再進去 */
     (function hkXC() { if (!G.STORY || !G.STORY.onEnter || !G.HUB) return setTimeout(hkXC, 80); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments);
       G.STORY.later(45, () => { if (SC.id !== id) return; const s = (G.SAVE.data.qs || {}).c2_x_coin;
         if (id === 'W_R01_04' && s && !s.done && s.s >= 4) { const n = SC.def.nodes || {}, p = n.shrine_stand || n.center || [800, 600]; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xcoin_door');
           G.HUB.marks.push({ id: 'xcoin_door', x: p[0] + 40, y: p[1] - 10, label: '奉納庫的門', kind: 'look', main: false, run: () => { SC.trans = { t: 0, to: XC, at: null }; } }); }
         if (id === XC && s && !s.done && s.s > 4) fires(true); });   /* 戰鬥打完、還在調查：火已熄（不重點） */
-      if (id === XC && !(((G.SAVE.data.qs || {}).c2_x_coin || {}).s >= 4)) G.STORY.later(30, () => { if (SC.id === XC) G.DLG.start([nar('（古社跡裡什麼也沒有，只剩燒過的灰。）')]); });
+      if (id === XC && !(((G.SAVE.data.qs || {}).c2_x_coin || {}).s >= 4)) G.STORY.later(30, () => { if (SC.id === XC) SAY([nar('（古社跡裡什麼也沒有，只剩燒過的灰。）')]); });
       return r; }; })();
     { const L0 = Q.by.c2_x_coin.steps[3]; L0.lines = (f => () => f().concat([act(() => G.STORY.later(20, () => { if (SC.id === 'W_R01_04' && !SC.trans) SC.trans = { t: 0, to: XC, at: null }; }))]))(L0.lines); }
 
@@ -190,7 +192,7 @@
         { t: 'choice', map: BAY, at: 'west_arrival', dx: 170, u: 'n_sohachi', name: '渡船夫・宗八', pid: 'sohachi', key: 'c2_ferry', text: '浮網歸帆灣：第一班誰先划？', lines: Lx(宗('兩邊人都來了。第一班，誰先划？')),
           opts: [{ label: '東村先划', v: 'east', lines: [say('maho', '……好。下一班換我們。')] }, { label: '西村先划', v: 'west', lines: [say('gohei', '哼。那回程我划。')] },
             { label: '兩個人一起划', v: 'both', lines: [宗('一條船兩支槳，剛好。'), nar('（五平和真穗互看一眼，沒說話，拿起槳。）')] }] },
-        { t: 'fn', map: BAY, text: '護送第一班船', run: (q, done) => G.DLG.start(Lx(nar('（船剛離岸，河底冒出一團團黃色的泥。）'), () => F().join_shion ? [汐('水底那個……是黑符留下的味道。')] : [])(), () => {
+        { t: 'fn', map: BAY, text: '護送第一班船', run: (q, done) => SAY(Lx(nar('（船剛離岸，河底冒出一團團黃色的泥。）'), () => F().join_shion ? [汐('水底那個……是黑符留下的味道。')] : [])(), () => {
           if (!G.MEV || !G.MEV.fight) return done(); G.MEV.fight('護送第一班船', [slime(6), Object.assign(slime(5), { elite: '河底的大泥妖', eliteT: 'slime', eliteSub: '吸了黑符的泥', eliteK: 5 })], done); }) },
         { t: 'cut', map: 'W_R02_01', text: '共岸河堤：船靠岸', lines: Lx(nar('（船靠上共岸。兩村的人站在岸邊，沒人先開口。）'), () => DN('c2_s_song') ? [宗('河啊河，你從山上來，要往海裡去……'), 宗('路上別帶走孩子。')] : [],
           () => C('c2_ferry') === 'both' ? [say('gohei', '……划得還行嘛。'), say('maho', '你也是。')] : [say('gohei', '明天換你們。'), say('maho', '知道了。')], say('kappa_elder', '（從水裡探出頭）下次船底有泥，叫河童。'), flag('c2x_ferry')) }] });
@@ -203,7 +205,7 @@
         將('河童欠人類一次。你陪我去守一晚，看看是什麼東西。')) },
       steps: [
         { t: 'fn', map: 'W_R02_01', text: '共岸河堤：陪大將守夜', run: (q, done) => { night(true);
-          G.DLG.start([nar('（夜裡，東村的兩個年輕人提著燈籠，看到河童大將，腿都軟了。）'), say('東村青年', '河、河童！'), 將('怕什麼。今晚我替你們守。')], () => {
+          SAY([nar('（夜裡，東村的兩個年輕人提著燈籠，看到河童大將，腿都軟了。）'), say('東村青年', '河、河童！'), 將('怕什麼。今晚我替你們守。')], () => {
             if (!G.MEV || !G.MEV.fight) { night(false); return done(); }
             G.MEV.fight('守住河堤', [slime(5), slime(6), Object.assign(slime(5), { elite: '纏符的泥妖', eliteT: 'slime', eliteSub: '黑符燒剩的灰還在動', eliteK: 5 })], () => done()); }); } },
         { t: 'look', map: 'W_R02_01', at: 'center', dx: 60, label: '黑灰', text: '共岸河堤：看泥妖散掉的地方', lines: Lx(nar('（泥妖散掉的地方，留下一小撮黑灰。）'), 將('又是那張符。燒成灰了，還在作怪。'),
@@ -216,6 +218,65 @@
     (function hkMud() { if (!G.drawOni || !G.spawnOni) return setTimeout(hkMud, 80); const d0 = G.drawOni; G.drawOni = function (e) { if (!(e && e.mud)) return d0.apply(this, arguments); const c = G.ctx, f = c.filter; c.filter = 'sepia(1) saturate(1.6) hue-rotate(-12deg) brightness(0.82)'; try { return d0.apply(this, arguments); } finally { c.filter = f; } };
       const so0 = G.spawnOni; G.spawnOni = function (x, y, dl, lv, type) { const e = so0.apply(this, arguments); if (e && type === 'slime' && (SC.id === 'W_R02_01' || SC.id === 'W_R02_02' || SC.id === 'W_R02_05')) e.mud = 1; return e; }; })();
     { const m = Q.by.c2_b_mud; if (m && m.steps[0]) m.steps[0].foes = ['slime']; }
+  }
+
+  /* ============================ r3.755.0　第三章追加（台詞稿 2026-12-14_1915_CH3_ADDON_SCRIPT_v1） ============================
+   * A c3_x_wed「最後一段路」：後日談・狐嫁後，狐族長者（迎賓廳）→ 婚列外緣道護送（式神殘黨 2 波）→ 離席雙燈院新娘 → 狐社前庭送嫁
+   * B c3_x_trail「不是墨的味道」：後日談後，狐族長者（紅葉狐徑）→ 黑紙的異樣氣息 → 狐火鐘乳洞（沒做「被符迷住的野狐」要打）→ 老野狐 → 鳥居坂黑紙鶴指東北（暗線 trail3）
+   * D c3_x_kuzuha「狐族的眼睛」：九尾戰後，狐族長者（狐社前庭）→ 紅葉狐徑點三盞燈＋式神殘火 → 鳥居坂葛葉的話 → 狐社前庭長者給鈴繩
+   * 都是支線、不擋主線；葛葉身世（第五章心事）、器（第六章）不提。 */
+  { const DN = id => Q.isDone(id), 葛 = t => say('kuzuha', t), 長 = t => say('fox_elder', t), 嫁 = t => say('狐嫁新娘', t), 狐 = t => say('老野狐', t);
+    const aft3 = () => DN('c3_after'), shk = n => ({ t: ['shikigami', 'kitsunebi'], n });
+    const tagE = n => { if (n) { n._evc = 1; n.hold = true; n.noMerge = 1; } return n; };
+    const put = (u, dx, dy, name, face) => { const p = G.MEV ? G.MEV.at(dx, dy) : [SC.def.w / 2 + dx, 600 + dy]; return G.AMB ? G.AMB.add(u, p[0], p[1], { name, hold: true, noMerge: 1 }).then(n => { tagE(n); if (n) n.face = face || -1; return n; }) : Promise.resolve(null); };
+    const procession = () => Promise.all([put('n_fox_bride', 120, 10, '狐嫁新娘'), put('n_fox_lantern', 230, -20, '提燈的狐'), put('n_fox_lantern', 260, 26, '提燈的狐'), put('n_fox_parasol', 60, -10, '撐傘的侍女'), put('n_t_fox_elder', -60, 20, '狐族長者', 1)]);
+    const clearP = L => { for (const n of L || []) if (n && G.AMB) G.AMB.remove(n); };
+
+    /* ---------- A 最後一段路 ---------- */
+    Q.add({ id: 'c3_x_wed', ch: 3, title: '最後一段路', desc: '真新娘找回來了，狐族長者想請你把迎親隊護送到狐社。', reward: { exp: 300, gold: 220 },
+      giver: { map: 'W_R03_04', at: 'center', dx: -140, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: aft3, lines: Lx(長('新娘找回來了，可最後那段路，老身還是不放心。'), 長('式神逃了。紙散得那麼快，誰知道路上還剩多少。'), 長('再護一次吧。這回，讓她好好走到狐社。')) },
+      steps: [
+        { t: 'fn', map: 'W_R03_02', text: '婚列外緣道：護送迎親隊', run: (q, done) => procession().then(L => SAY(Lx(nar('（轎子剛起，路邊的草叢裡飄出幾張黑紙，一張一張立了起來。）'), 葛('沒散乾淨的。……牠們還想混進隊伍。'), 雪('我跟著轎子。你別讓牠們靠過來。'))(), () => {
+          if (!G.MEV || !G.MEV.fight) { clearP(L); return done(); }
+          G.MEV.fight('護送迎親隊', [shk(5), Object.assign(shk(4), { elite: '沒散乾淨的黑紙', eliteT: 'shikigami', eliteSub: '還想混進隊伍', eliteK: 4 })], () => SAY([nar('（黑紙燒成灰。迎親隊的燈籠，一盞都沒熄。）'), 長('走吧。前面就是雙燈院，讓新娘歇一下。')], () => { clearP(L); done(); })); })) },
+        { t: 'talk', map: 'W_R03_06', at: 'center', dx: 120, u: 'n_fox_bride', name: '狐嫁新娘', text: '離席雙燈院：和新娘說話', lines: Lx(nar('（新娘坐在雙燈下，手裡握著一個小鈴鐺。）'),
+          () => DN('c3_s2_b') ? [嫁('這個鈴，是你找回來的吧。'), 嫁('我娘以前出門，身上就掛著它。……那天聽到鈴聲，我以為她來送我了。')] : [嫁('我娘以前，也是從這條路嫁過來的。'), 嫁('她說，走到狐社前，一定要回頭看一眼。')],
+          嫁('我被關在鳥居後面睡著的時候，一直夢到有人學我的樣子走路。……醒來才知道，那不是夢。'), 雪('現在是妳自己在走了。')) },
+        { t: 'fn', map: 'W_R03_05', text: '狐社前庭：送新娘進狐社', run: (q, done) => Promise.all([procession(), put('n_hanasumi', 300, 40, '花澄')]).then(([L, h]) => SAY(Lx(nar('（迎親隊停在狐社前。新娘走到鳥居下，停了一步，回頭看了一眼來時的路。）'),
+          () => DN('c3_s_dance') ? [nar('（花澄在隊前起舞。最後一步，她也回頭——跟新娘同一個方向。）')] : [nar('（花澄在隊前起舞。最後一步，她回頭時頓了一下，像是突然明白了什麼。）')],
+          長('好了。……這樣才算嫁出去了。'), 葛('（看著新娘的背影）……狐族的路，原來是這樣走完的。'), 雪('蒼真，真好看。'), flag('c3x_wed'))(), () => { G.STORY.later(120, () => { clearP(L); clearP([h]); }); done(); })) }] });
+
+    /* ---------- B 不是墨的味道（暗線第一步） ---------- */
+    const CAVE = 'E03_1';
+    Q.add({ id: 'c3_x_trail', ch: 3, title: '不是墨的味道', desc: '假新娘留下的黑紙，到了夜裡會發涼。', reward: { exp: 300, gold: 200 },
+      giver: { map: 'W_R03_01', at: 'center', dx: 160, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: aft3, lines: Lx(長('那個假新娘散掉的紙，老身留了一片。'), 長('怪的是，它到了夜裡會發涼。放在狐火旁邊也一樣。'), 長('葛葉，妳的鼻子比老身好。你們看看。')) },
+      steps: [
+        { t: 'look', map: 'W_R03_01', at: 'center', dx: 60, label: '黑紙', text: '紅葉狐徑：看那片黑紙', lines: Lx(nar('（黑紙攤在石上。墨的味道很重，可是底下還壓著另一種味道。）'), 葛('墨味我記得。可是這個……不是墨。'), 雪('涼涼的。像摸到剛哭過的人的手。'),
+          葛('像是從活的東西身上，硬抽出來的。'), () => [say(shiroOn() ? 'shiro' : 'kuzuha', '……稻架那邊。前陣子發瘋的野狐，身上就是這個味道。')], 蒼('去看看。')) },
+        { t: 'fn', map: CAVE, text: '狐火鐘乳洞：找那些野狐', run: (q, done) => { if (DN('c3_s2_a')) return SAY([nar('（洞口，醒過來的野狐縮成一團，看到葛葉才慢慢抬起頭。）')], done);
+          SAY([nar('（洞裡的野狐眼睛發紅，背上貼著黑符。）'), 葛('別砍太深。牠們不是自己想這樣的。')], () => { if (!G.MEV || !G.MEV.fight) return done();
+            G.MEV.fight('打醒野狐', [{ t: ['yokyubi', 'kitsunebi'], n: 5 }, { t: ['yokyubi', 'kitsunebi_ao'], n: 4, elite: '貼著黑符的老野狐', eliteT: 'yokyubi', eliteSub: '還記得回家的路', eliteK: 4 }],
+              () => { const qs = G.SAVE.data.qs = G.SAVE.data.qs || {}; if (Q.by.c3_s2_a && !DN('c3_s2_a')) qs.c3_s2_a = { s: Q.by.c3_s2_a.steps.length, k: 0, done: 1 }; G.SAVE.markDirty(); done(); }); }); } },
+        { t: 'talk', map: CAVE, at: 'center', dx: 120, u: 'n_a_fox', name: '老野狐', text: '狐火鐘乳洞：問醒過來的老野狐', lines: Lx(狐('……是穿黑衣服的人。'), 狐('他們把我們關在籠子裡，拿符貼著，吸走一點東西。'),
+          狐('吸完，就把我們放了。……可是貼了符的那幾隻，回來以後一直認不得路。'), 葛('吸走什麼？'), 狐('妖氣。……就像放了一點血。'), 雪('所以那張黑紙上的涼，是牠們的？'), 蒼('式神是拿抽出來的妖氣做的。'), 狐('關我們的地方很遠。籠子很多，不只狐狸。')) },
+        { t: 'look', map: 'W_R03_07', at: 'center', dx: 40, label: '鳥居上的紙鶴', text: '契約鳥居坂：鳥居上的黑紙鶴', lines: Lx(nar('（鳥居的頂上，卡著一隻黑紙鶴。翅膀破了一半，還在微微地動。）'), 葛('跟那天飛走的那隻，是同一種。'),
+          nar('（紙鶴掙了兩下，翅膀指向東北。）'), 雪('東北……雷原的方向。'), 蒼('先記著。牠們從哪裡來，會再遇到的。'), flag('trail3')) }] });
+
+    /* ---------- D 狐族的眼睛 ---------- */
+    Q.add({ id: 'c3_x_kuzuha', ch: 3, title: '狐族的眼睛', desc: '狐族的長老們，不太放心葛葉跟著人類。', reward: { exp: 280, gold: 200 },
+      giver: { map: 'W_R03_05', at: 'center', dx: -160, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: () => DN('c3_post') || DN('c3_after'), lines: Lx(長('九尾大人叫葛葉跟著你。老身不反對。'), 長('可是其他幾個老的，嘴上不說，心裡在嘀咕。'),
+        長('狐族的孩子跟人類走，走著走著，就不回來了。'), 葛('……我會回來。'), 長('那就讓他們看看。狐徑上的迎路燈，都是年輕一輩點的。今年妳去點。')) },
+      steps: [
+        { t: 'gather', map: 'W_R03_01', text: '紅葉狐徑：點迎路燈', spots: [
+          { at: 'west_arrival', dx: 200, label: '迎路燈', lines: Lx(葛('左邊這盞，是給走夜路的人。')) },
+          { at: 'center', label: '迎路燈', lines: Lx(葛('中間這盞，是給迷路的狐狸。')) },
+          { at: 'east_arrival', dx: -200, label: '迎路燈', lines: Lx(葛('最後這盞……給還沒想好要不要回家的。')) }] },
+        { t: 'fn', map: 'W_R03_01', text: '紅葉狐徑：趕走式神殘火', run: (q, done) => SAY([nar('（燈一亮，林子裡飄出幾團黑色的火。）'), 葛('沒散乾淨的式神。……正好，讓那些老的看看。')], () => {
+          if (!G.MEV || !G.MEV.fight) return done(); G.MEV.fight('趕走式神殘火', [shk(6)], done); }) },
+        { t: 'cut', map: 'W_R03_07', text: '契約鳥居坂：聽葛葉說話', lines: Lx(葛('蒼真，你知道我為什麼答應九尾大人嗎？'), 蒼('她叫妳跟著。'), 葛('她叫，我可以不聽。'),
+          葛('我想看看，人類是怎麼待我們的。……不是聽別人說，是自己看。'), 葛('你在迎親隊裡沒有亂砍，九尾大人打完你還收著刀。……我想再多看一點。'), 雪('那妳看完了，要記得回來告訴長老。'), 葛('……嗯。這個不用妳說。')) },
+        { t: 'talk', map: 'W_R03_05', at: 'center', dx: -160, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '狐社前庭：回報狐族長者', lines: Lx(長('燈點得很好。那幾個老的，今天一句話都沒說。'),
+          長('（把一條繫著小鈴的紅繩交給葛葉）狐族出遠門的，都帶這個。走到哪裡，鈴一響，就知道是自己人。'), 葛('（綁在手腕上）……我會回來的。'), flag('c3x_kuzuha')) }] });
   }
 
   /* ============================ 結局之後：夥伴回到各自的地方 ============================ */
