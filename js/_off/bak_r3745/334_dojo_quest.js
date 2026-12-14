@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/334_dojo_quest.js
- * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　同行弟子身高基準改用 refH（跟道場內一致）
  * 舊版    : r3.725.0  (2026-12-13)　道場任務：新八的小鬼任務改到第一章誓紙回舟灘
  * 舊版    : r3.704.0  (2026-12-12)　同行者也給 335 稽古掛札用（DJ.bdBuddy）
@@ -145,7 +146,7 @@
     return r; }; })();
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj2) return setTimeout(hkT, 500); if (I.page._dj3) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj2) return setTimeout(hkT, 500); if (I.page._dj3) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { const qs = () => (G.SAVE.data.qs = G.SAVE.data.qs || {}), fin = ids => { for (const id of ids) qs()[id] = { s: Q.by[id].steps.length, k: 0, done: 1, t: Date.now() }; G.SAVE.markDirty(); try { Q.build(); } catch (x) {} };
       u.grid([['道場任務全部完成', () => { fin(QS.map(d => d.id)); G.UI.toast('道場任務 10 條已完成'); }],
         ['道場任務重置', () => { for (const d of QS) delete qs()[d.id]; G.SAVE.markDirty(); try { Q.build(); } catch (x) {} G.UI.toast('道場任務已重置'); }],

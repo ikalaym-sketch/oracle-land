@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.749.0  (2026-12-14)　切磋測試入口 DUEL.test；道場五人共用步伐、擊昏技、震波
+ * 版本    : r3.752.0  (2026-12-14)　師範「劍豪再戰」改開再戰頁；出任務的弟子不在道場（DJ.away／uncast）、後日談
+ * 舊版    : r3.749.0  (2026-12-14)　切磋測試入口 DUEL.test；道場五人共用步伐、擊昏技、震波
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
@@ -68,7 +69,7 @@
 
   /* ---------- 人物站位 ---------- */
   const live = {}; let gen = 0;
-  function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (live[k] === 1 || (live[k] && G.NPC.includes(live[k]))) continue; const c = CAST[k], g = gen; live[k] = 1;   /* 1＝載入中，避免重複生；g＝進圖世代，換圖後才回來的就收掉 */
+  function cast() { if (SC.id !== DM || !G.AMB) return; for (const k in CAST) { if (DJ.away && DJ.away(k)) continue;   /* r3.752.0：跟主角出任務的弟子不在道場 */ if (live[k] === 1 || (live[k] && G.NPC.includes(live[k]))) continue; const c = CAST[k], g = gen; live[k] = 1;   /* 1＝載入中，避免重複生；g＝進圖世代，換圖後才回來的就收掉 */
       G.AMB.add(c.npc, c.at[0], c.at[1], { name: c.n, hold: 1, pace: 0, onTalk: () => talk(k) }).then(n => { if (!n) { delete live[k]; return; } if (SC.id !== DM || g !== gen) { if (g === gen) delete live[k]; G.AMB.remove(n); return; } n.djc = k; n.onTalk = () => talk(k);   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */ n.face = k === 'gensai' || k === 'katada' ? -1 : 1; if (c.pose) { n.act = c.pose; n.lockAct = c.pose; } if (c.fs !== 1) n.r = (n.r || 1) * c.fs; live[k] = n; }).catch(() => { delete live[k]; }); } }
   function regrid(id) { const d = G.D && G.D.scenes && G.D.scenes[id], src = SCN[id], W = G.WALK; if (!d || !src || !W || !W.M) return; d.outer = JSON.parse(JSON.stringify(src.outer)); d.portals = JSON.parse(JSON.stringify(src.portals)); d.nodes = Object.assign({}, src.nodes);   /* r3.732.0：每次進館都照本檔外框重建可走格（舊快取外框只到地板中段） */
     const s = 4, w = Math.ceil(d.w / s), h = Math.ceil(d.h / s), m = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inPoly(x * s + 2, y * s + 2, d.outer)) m[y * w + x] = 1;
@@ -136,14 +137,15 @@
   function canRank() { const r = st().r; if (r < 0 || r >= 6) return [false, '']; if (DJ.req) return DJ.req(r);   /* 334 接手：任務＋劍豪推薦條件 */ const lv = G.RPG.d().lv || 1;
     if (r === 5) { const k = Object.keys(st().kw || {}).filter(id => /^(hayashizaki|bokuden|ittosai|togo|sekishusai|kojiro|musashi|nobutsuna)$/.test(id)).length, ch = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; return [k >= 8 && ch >= 12, '八位劍豪都要過手，眼前這場大亂也得先平定。']; }
     return [lv >= REQ[r + 1], '再多練一陣子。']; }
-  function talk(k) { const o = st(), r = o.r;
+  DJ.uncast = k => { const n = live[k]; if (n && n !== 1 && G.AMB) G.AMB.remove(n); delete live[k]; };   /* r3.752.0：接下同行任務後，那位弟子馬上離開道場 */
+  function talk(k) { const o = st(), r = o.r; { const af = r >= 0 && DJ.after && DJ.after(k); if (af) return G.DLG.start(af, () => G.STORY.later(1, () => talk(k))); }   /* r3.752.0：後日談 */
     if (r < 0) { if (k === 'onizuka') return G.DLG.start([say('鬼塚', '喔！你來了！要入門的話，我帶你去見師範！'), { choice: [{ label: '入門', then: [act(() => G.STORY.later(1, entry))] }, { label: '再想想', then: [say('鬼塚', '想通了再來找我！')] }] }]);
       const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
     const L = DJ.qOpts ? DJ.qOpts(k) : [];   /* 334：委託／回報 */
     if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : '還不夠。' + why)])))] }); }
     if (k === 'gensai' && G.CMB2 && G.CMB2.lesson) L.push({ label: '稽古・普攻的三條路', then: [say('玄齋', '普攻不是只有一條路。連點、壓住、停半拍——三種按法，三種刀。'), say('玄齋', '不用對手。對著空氣出刀就好。'),
       act(() => G.STORY.later(1, () => G.CMB2.lesson(() => { G.SAVE.data.flags.dj_brLesson = 1; G.SAVE.markDirty(); G.DLG.start([say('玄齋', '……三條路都走過了。'), say('玄齋', '壓住的，重；停一下的，快。看場面選。')]); })))] });   /* r3.715.0 */
-    if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [act(() => G.STORY.later(1, () => G.DLG.start(DJ.rematch ? DJ.rematch() : [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')])))] });   /* 336 接手 */ }
+    if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [act(() => G.STORY.later(1, () => DJ.rpage ? DJ.rpage() : G.DLG.start(DJ.rematch ? DJ.rematch() : [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')])))] });   /* r3.752.0：改開再戰頁 */   /* 336 接手 */ }
     if (k !== 'gensai' || r >= 5) L.push({ label: '切磋', then: [act(() => G.STORY.later(1, () => spar(k)))] });
     L.push({ label: '離開', then: [] });
     G.DLG.start([say(id(k), k === 'gensai' ? '……什麼事。' : k === 'katada' ? '稽古不能停。有什麼事？' : k === 'onizuka' ? '師兄！今天也來打一場嗎！' : k === 'chizuru' ? '……有事嗎？' : '師兄！'), { choice: L }]); }

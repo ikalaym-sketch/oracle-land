@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/337_kengo_gear.js
- * 版本    : r3.751.0  (2026-12-14)　劍豪裝備技 13 招：自畫線／圈／弧換成招式素材（突刺光痕、刀光素材、義經居合斬、裂地爆裂、風壓、水花、鎖鏈），架勢改成身上護光；每招加主角出招動作
+ * 版本    : r3.752.0  (2026-12-14)　匯出 KENGO.GEAROF 給再戰頁顯示專屬裝備名
+ * 舊版    : r3.751.0  (2026-12-14)　劍豪裝備技 13 招：自畫線／圈／弧換成招式素材（突刺光痕、刀光素材、義經居合斬、裂地爆裂、風壓、水花、鎖鏈），架勢改成身上護光；每招加主角出招動作
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.707.0  (2026-12-12)　敵方劍豪專屬裝備 5 件：吉岡染羽織、鐵環木刀、瓶割刀、天狗之一本齒、鎖鎌之鏈
  * 舊版    : r3.706.0  (2026-12-12)　劍豪專屬裝備第二批 5 件：蜻蛉之鉢金、無刀之手甲、物干竿、二天之鍔、新陰之羽織（固定特效＋裝備技）
@@ -48,6 +49,7 @@
   const diffOff = di => [0, 0, 5, 12, 20][di || 1];
   function give(it, why) { if (!it) return; G.LOOT.push({ x: H.x + 30, y: H.y + 6, t: 0, kind: 'item', it }); G.UI.banner(why, R.name(it)); }
   function rare(id, lv) { const it = MB.make(id, lv); if (!it) return null; delete it.uq; delete it.rn; it.kgR = id; it.q = 3; it.aff = (it.aff || []).slice(0, R.QUAL[3].aff); it.bv = 1; it.rk = 1; return it; }
+  G.KENGO.GEAROF = OF;   /* r3.752.0：給再戰頁顯示專屬裝備名 */
   G.KENGO.gear = function (kid, di) { const id = OF[kid]; if (!id) return; const o = DJ.st(), got = (o.kgg = o.kgg || {}), lv = (R.d().lv || 1) + diffOff(di);
     if (di >= 3 && !got[kid]) { got[kid] = 1; G.SAVE.markDirty(); give(MB.make(id, lv), '劍豪專屬裝備！'); return; }
     if (di >= 3) { let it = null; for (let i = 0; i < 120; i++) { it = R.roll(lv, (SC.def && SC.def.region) || 'wind'); if (it && it.q >= 4) break; } if (it && it.q < 4) it.q = 4; give(it, '劍豪的謝禮'); return; }

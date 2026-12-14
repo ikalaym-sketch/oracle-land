@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/335_dojo_board.js
- * 版本    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　稽古掛札：看板圖與內容畫面改成跟兩岸城委託公告板一樣（全畫面木板＋和紙籤），移到後牆左側
  * 舊版    : r3.729.0  (2026-12-13)　稽古掛札移到新本館名札牆下
  * 舊版    : r3.707.0  (2026-12-12)　討伐令（敵方劍豪）：35% 換掉一張；到指定地圖單挑，或在合戰打倒他也算
@@ -122,7 +123,7 @@
   DJ.board = { BD, make, open, act: act0 };
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj3) return setTimeout(hkT, 500); if (I.page._dj4) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj3) return setTimeout(hkT, 500); if (I.page._dj4) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { u.grid([['稽古掛札：換新 3 張', () => { make(); G.UI.toast('稽古掛札已換新'); }], ['稽古掛札：全部完成', () => { for (const o of ensure().offer.slice()) if (!o.done) { o.acc = 1; done(o); } }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._dj4 = 1; I.page._dj3 = 1; I.page._dj2 = 1; I.page._dj = 1; })();
 })();
