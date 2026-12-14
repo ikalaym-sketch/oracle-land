@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/343_hyakki.js
- * 版本    : r3.747.0  (2026-12-14)　劇情九：海邊白天版、淵音常駐；篇章完成後淵音／白霙／滑瓢多一層選單（346）；百鬼夜行世界事件給百鬼燈芯
+ * 版本    : r3.749.0  (2026-12-14)　人物身高照出圖身高表（G.HKH）：千代丸、鈴、靠著睡的兩人改回孩子身高，滑瓢、白霙劇情與協戰同高
+ * 舊版    : r3.747.0  (2026-12-14)　劇情九：海邊白天版、淵音常駐；篇章完成後淵音／白霙／滑瓢多一層選單（346）；百鬼夜行世界事件給百鬼燈芯
  * 舊版    : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
  * 舊版    : r3.745.0  (2026-12-14)　新增：百鬼夜行・龍篇第一批（百鬼夜行、海邊平原、新妖怪、行列精英）
  * 說明    : 一、開放：第 12 章任一結局看完（flags.gameClear 或 flags.ending）。
@@ -201,7 +202,7 @@
   /* 劇情一：百鬼之後 */
   function story1() { const W = HW(); setNight(true); F().hk_s1 = 1; G.SAVE.markDirty(); if (G.TITLE) G.TITLE.check();
     let nu = null, sh = null, cr = null; const ex = Math.min(SC.def.w - 120, H.x + 420);
-    W.add('n_hk_nurarihyon', ex + 80, H.y, '滑瓢', { hk: 1 }).then(n => { nu = n; face(n, -1); if (n) W.npcGo(n, H.x + 150, H.y, 1.4); });
+    W.add('n_hk_nurarihyon', ex + 80, H.y, '滑瓢', { hk: hkOf('n_hk_nurarihyon') }).then(n => { nu = n; face(n, -1); if (n) W.npcGo(n, H.x + 150, H.y, 1.4); });
     W.run([{ wait: 90 },
       { say: () => clean([nar('（行列停了下來。最後一盞燈籠底下，有人慢慢走出來。）'),
         say('hk_nurarihyon', '……一百。數得真準。'), say('soma', '你是誰？'),
@@ -209,7 +210,7 @@
         say('hk_nurarihyon', '本來只是借路。沒想到隊伍裡混進了不聽話的東西，還讓你們動了刀。'),
         say('soma', '牠們不是你的人？'),
         say('hk_nurarihyon', '一半是，一半已經不是了。（他看著地上散去的黑霧）被地底的東西咬過，就認不得自己是誰。')]) },
-      { fn: () => { W.add('n_hk_shirami', ex + 60, H.y + 30, '白霙', { hk: 1 }).then(n => { sh = n; face(n, -1); if (n) W.npcGo(n, H.x + 230, H.y + 24, 1.6); }); }, wait: 70 },
+      { fn: () => { W.add('n_hk_shirami', ex + 60, H.y + 30, '白霙', { hk: hkOf('n_hk_shirami') }).then(n => { sh = n; face(n, -1); if (n) W.npcGo(n, H.x + 230, H.y + 24, 1.6); }); }, wait: 70 },
       { say: () => clean([say('hk_shirami', '大人，報告晚了。海邊的結界，今晚又裂了兩寸。'),
         say('hk_nurarihyon', '知道了。……這位是我的副將，白霙。人們叫她雪女。'),
         say('hk_shirami', '（點頭）……謝謝你們沒有把清醒的孩子也一起砍了。'),
@@ -223,7 +224,7 @@
         nar('（沉默。遠處傳來一聲很低、很長的聲音，像大地在喘氣。）'),
         say('hk_nurarihyon', '我本來不想把人類扯進來。……可是你們剛才那一手，我想借。'),
         say('soma', '說吧，要去哪裡。'), say('hk_nurarihyon', '（笑）爽快。……八咫烏！')]) },
-      { fn: () => { W.add('n_hk_yatagarasu', H.x - 40, H.y - 40, '八咫烏', { hk: 1 }).then(n => { cr = n; if (n) { n.x = H.x - 30; n.y = Math.min(SC.y1 - 10, H.y + 60); lock(n, 'land'); n.face = 1; } }); SC.shake = 6; }, wait: 80 },
+      { fn: () => { W.add('n_hk_yatagarasu', H.x - 40, H.y - 40, '八咫烏', { hk: hkOf('n_hk_yatagarasu') }).then(n => { cr = n; if (n) { n.x = H.x - 30; n.y = Math.min(SC.y1 - 10, H.y + 60); lock(n, 'land'); n.face = 1; } }); SC.shake = 6; }, wait: 80 },
       { fn: () => lock(cr, 'perch'), say: () => clean([nar('（夜空裡響起一聲鴉鳴。三隻腳的巨鳥從雲裡落下，翅膀把村口的燈籠全吹滅了。）'),
         say('hk_nurarihyon', '海邊平原。我們的結界在那裡。上去吧，牠飛得很穩。'),
         say('shiro', '……我不喜歡飛。'), say('hk_nurarihyon', '那就閉上眼睛。牠不會讓你掉下去的。')]) },
@@ -231,9 +232,11 @@
       () => { setNight(false); G.HUB.travel(0, '八咫烏的翅膀一振，村子的燈火就落到了腳下……', [nu, sh, cr].filter(n => n && n !== 1), CO); }); }
 
   /* 劇情二：海邊平原 */
+  /* r3.749.0 身高照人物出圖身高表（成年男 400＝主角 1.047）：孩子、靠著睡的兩人原本都畫成大人高 */
+  const HKH = G.HKH = { n_hk_nurarihyon: 1.073, n_hk_shirami: 0.968, n_hk_fuchine: 0.995, n_hk_chiyomaru: 0.667, n_hk_suzu: 0.615, n_hk_sleep_pair: 0.42, n_hk_yatagarasu: 1 }, hkOf = u => HKH[u] || 1;
   const CAST = { nu: ['n_hk_nurarihyon', '滑瓢', 640, 560, -1], sh: ['n_hk_shirami', '白霙', 470, 560, 1], ch: ['n_hk_chiyomaru', '千代丸', 520, 516, 1], su: ['n_hk_suzu', '鈴', 578, 516, -1], cr: ['n_hk_yatagarasu', '八咫烏', 900, 640, -1], fu: ['n_hk_fuchine', '淵音', 1180, 560, 1], sp: ['n_hk_sleep_pair', '千代丸與鈴', 560, 520, 1] };
   const live = {}; let gen = 0;
-  function cast(list) { const g = gen; return Promise.all(list.map(k => { if (live[k]) return live[k]; const c = CAST[k]; return G.AMB.add(c[0], c[2], c[3], { name: c[1], hold: 1, pace: 0, hk: 1, onTalk: () => talk(k) }).then(n => { if (!n || g !== gen || SC.id !== CO) { if (n) G.AMB.remove(n); return null; } n.face = c[4]; n.hk = 1; n.onTalk = () => talk(k); live[k] = n;   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */
+  function cast(list) { const g = gen; return Promise.all(list.map(k => { if (live[k]) return live[k]; const c = CAST[k]; return G.AMB.add(c[0], c[2], c[3], { name: c[1], hold: 1, pace: 0, hk: hkOf(c[0]), onTalk: () => talk(k) }).then(n => { if (!n || g !== gen || SC.id !== CO) { if (n) G.AMB.remove(n); return null; } n.face = c[4]; n.hk = hkOf(c[0]); n.onTalk = () => talk(k); live[k] = n;   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */
       if (k === 'ch' || k === 'su') lock(n, F().hk_s2 ? 'idle' : 'clap'); if (k === 'cr') lock(n, 'perch'); if (k === 'fu') lock(n, 'float_idle'); if (k === 'sp') lock(n, 'sleep_pair'); return n; }); })); }
   function story2() { const W = HW(); if (!W || W.sc) return; H.x = 300; H.y = 640; H.face = 1;
     cast(['nu', 'sh', 'ch', 'su']).then(() => W.run([{ wait: 30 },

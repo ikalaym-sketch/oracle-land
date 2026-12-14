@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/338_kengo2.js
- * 版本    : r3.706.0  (2026-12-12)　新增：道場第四批（二）——東郷重位、柳生石舟齋、佐佐木小次郎、宮本武藏、上泉信綱（故事、決鬥、招式演出、再戰）
+ * 版本    : r3.749.0  (2026-12-14)　東郷蜻蛉蓄力光改用須佐之男蓄劍素材
+ * 舊版    : r3.706.0  (2026-12-12)　新增：道場第四批（二）——東郷重位、柳生石舟齋、佐佐木小次郎、宮本武藏、上泉信綱（故事、決鬥、招式演出、再戰）
  * 說明    : 一、沿用 336 的劍豪框架（G.KENGO.U 工具、霸體、踉蹌、跪地、單挑、再戰、傳聞與遭遇）；本檔只放五位的招式、故事與台詞。
  *           二、招式
  *               ・東郷重位（示現流）：蜻蛉架勢大吼蓄力（霸體、地面震動）→ 雲耀直劈（縱向光柱＋大地裂＋停格）；連續劈打三段往前壓；不架擋，被打就更兇地往前砍；半血以下雲耀連兩次。
@@ -36,7 +37,7 @@
       end: e => play(e, 'atk2', { ak: 1.1, mv: [[60, 300, 0.4]], hits: [{ r: 1.65, m: 1.1, kb: 1.5, fx: e => { arc(e, 1.6, C.togo, { a0: -2.1, a1: 0.7, sq: 0.85 }); SC.shake = 3; } }] }) }); },
     kakari(e) { faceHero(e); play(e, 'kakari', { armor: 1, mv: [[100, 1200, 1.9, 0, 1]], hits: [0, 1, 2].map(i => ({ r: 1.6, m: i < 2 ? 0.8 : 1.3, kb: i < 2 ? 0.6 : 2.5, fx: e => { arc(e, 1.5 + i * 0.1, C.togo, { a0: -2.1, a1: 0.7, sq: 0.85, life: 10 }); SC.shake = 2 + i * 2; if (i === 2) crack(e.x + e.face * K(e.y) * 0.8, e.y, 1.0); } })) }); },
     tonbo(e, low, again) { faceHero(e); const hold = (low ? 500 : rnd(750, 1100)) / (e.sp || 1), n = Math.round(hold / TK); bubble(e, '喝啊啊啊——！');
-      fx((q, c) => { const x = e.x, y = e.y - K(e.y) * 0.9, a = 0.25 + 0.25 * Math.sin(q.t * 0.6); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, K(e.y) * 1.1); g.addColorStop(0, 'rgba(255,120,60,' + a + ')'); g.addColorStop(1, 'rgba(255,60,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, K(e.y) * 1.1, 0, 6.283); c.fill(); c.restore(); if (q.t % 10 === 0) SC.shake = Math.max(SC.shake || 0, 2); }, n);
+      if (G.AFX) G.AFX.play('b_susanoo', 'fx_sword_charge', { at: () => [e.x, e.y], size: K(e.y) * 2.2, by: 'h', anc: 'b', add: 1, tint: '255,190,120', tpf: 4, loop: Math.max(1, Math.round(n / 16)) }); for (let i = 0; i < n; i += 10) G.STORY.later(i, () => { SC.shake = Math.max(SC.shake || 0, 2); });
       ring(e.x, e.y, 0.3, 2.2, '255,150,90', n, 3); lane(e, 2.4, 1.0, n, '255,90,40');
       play(e, 'tonbo', { armor: 1, ms: hold, cut: hold, end: e => this.unpyo(e, low && !again) }); },
     unpyo(e, twice) { faceHero(e); play(e, 'unpyo', { armor: 1, mv: [[120, 420, 1.5, 0, 1]], hits: [{ r: 2.1, m: 2.8, kb: 3, brk: 1, fx: e => { vbeam(e, '255,170,120', 1.6); crack(e.x + e.face * K(e.y) * 0.8, e.y, 1.9); SC.shake = 9; G.hitstop = Math.max(G.hitstop || 0, 7); flash(2); dust(e.x + e.face * K(e.y), e.y, 8); } }],

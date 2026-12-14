@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.748.0  (2026-12-14)　測試頁重整成 8 頁：開關／進度（含守護之龍篇、道場劍豪）／戰鬥（含世界、動作檢視）／角色／裝備（專屬裝備分組）／素材（讀素材總表）／地圖／刀光；去掉重複按鈕
+ * 版本    : r3.749.0  (2026-12-14)　測試頁捲動時，被蓋到的按鈕只在看得到的範圍可按（不再連按到上方膠囊下面的按鈕）；外觀全部解鎖含原本三套
+ * 舊版    : r3.748.0  (2026-12-14)　測試頁重整成 8 頁：開關／進度（含守護之龍篇、道場劍豪）／戰鬥（含世界、動作檢視）／角色／裝備（專屬裝備分組）／素材（讀素材總表）／地圖／刀光；去掉重複按鈕
  * 舊版    : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.597.0  (2026-12-09)　修正：測試跳章掃描台詞時會真的執行台詞（結局台詞寫入結局旗標 → 兩岸城變重建期），改成掃完還原
@@ -149,7 +150,8 @@
     let yy = y + 8 + off; const head = t => { yy += 6; G.txt(t, cx, yy + 9, 12, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(227,194,122,.25)'; ctx.fillRect(cx + tw + 10, yy + 9, Math.max(0, cw - tw - 10), 1); yy += 24; };
     const grid = (list, n, f) => { const bw = (cw - (n - 1) * gap) / n; list.forEach((it, k) => f(it, cx + (k % n) * (bw + gap), yy + Math.floor(k / n) * (RH + gap), bw)); yy += Math.ceil(list.length / n) * (RH + gap) + 4; };
     const text = (t, col) => { ctx.font = `500 ${11 * fs}px ${G.FONT}`; for (const l of G.wrap(String(t), cw - 4)) { G.txt(l, cx + 2, yy + 9, 11, col || C.sub, 'left', G.FONT, 500); yy += 17 * fs; } yy += 3; };
-    const y0 = yy; PAGES[i].draw({ cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0;
+    const hit0 = M.ui.hit; M.ui.hit = function (hx, hy, hw, hh, fn) { const t = Math.max(hy, VIS[0]), b = Math.min(hy + hh, VIS[1]); if (b - t < 4) return; return hit0.call(this, hx, t, hw, b - t, fn); };   /* r3.749.0：按鈕被捲到上方膠囊／下緣底下時，只在看得到的那一段才能按（原本點上方膠囊會連按到被蓋住的按鈕） */
+    try { const y0 = yy; PAGES[i].draw( { cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0; } finally { M.ui.hit = hit0; }
     ctx.restore(); VIS = null; };
   (function hkO() { if (!M.OPTS) return setTimeout(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
   const OLD = [
@@ -218,7 +220,7 @@
           ['職業全部升滿', () => { const GR = G.GROW, j = GR.jd(); for (const jb of GR.JOBS) { j.lv[jb.id] = jb.max; j.xp[jb.id] = 0; } F().tJobAll = 1; R().recalc(); G.SAVE.markDirty(); done('七個職業全部滿級（不看章節，都能轉職）'); }],
           ['巔峰 +50', () => { d.pk = (d.pk || 0) + 50; d.pp = (d.pp || 0) + 50; R().recalc(); done('巔峰 ' + d.pk); }],
           ['夥伴技能點 +20', () => { const rb = S0.rb || (S0.rb = { n: 0, pb: 0, hist: [] }); rb.pb = (rb.pb || 0) + 20; done('每位夥伴技能點 +20'); }],
-          ['外觀全部解鎖', () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; F().sk_dragon = 1; done('外傳外觀 3 套、磐守龍鎧 已解鎖（角色 › 職業）'); }]];
+          ['外觀全部解鎖', () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; F().sk_dragon = 1; F().sk_old3 = 1; done('斯特恩、蒙特、拉薩姆、外傳外觀 3 套、磐守龍鎧 已解鎖（角色 › 職業）'); }]];
         u.grid(L, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'i' + n));
         u.head('難度（目前：' + ((DF[S0.gdiff === undefined ? 1 : S0.gdiff] || {}).n || '?') + '）'); u.grid(DF.map((q, i) => [q.n, i]), Math.min(5, u.cols + 2), ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { S0.gdiff = i; done('難度：' + n); }, (S0.gdiff === undefined ? 1 : S0.gdiff) === i ? 'on' : 'save', 'df' + i));
         const rb = S0.rb || { n: 0 }; u.head('轉生輪次（目前第 ' + ((rb.n || 0) + 1) + ' 輪；敵人等級 +' + (G.REBIRTH ? G.REBIRTH.bonus() : 0) + '）');

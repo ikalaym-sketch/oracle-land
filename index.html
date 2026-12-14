@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="神諭之地"><link rel="apple-touch-icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.748.0';
+(function () { var cur = 'r3.749.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -42,7 +42,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
   el.style.display = 'block'; var off = function () { el.style.display = 'none'; }; el.addEventListener('pointerdown', off); setTimeout(off, 6000);
 } catch (e) {} })();
 </script>
-<script src="js/00_core.js?v=r3.748.0"></script>
+<script src="js/00_core.js?v=r3.749.0"></script>
 <script src="js/12_anim.js?v=r3.666.0"></script>
 <script src="js/01_assets.js?v=r3.322.0"></script>
 <script src="js/02_scene.js?v=r3.564.0"></script>
@@ -116,7 +116,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/69_items.js?v=r3.607.0"></script>
 <script src="js/70_ending.js?v=r3.300.0"></script>
 <script src="js/71_dungeon.js?v=r3.277.1"></script>
-<script src="js/72_testui.js?v=r3.748.0"></script>
+<script src="js/72_testui.js?v=r3.749.0"></script>
 <script src="js/73_diff.js?v=r3.581.0"></script>
 <script src="js/74_endui.js?v=r3.713.0"></script>
 <script src="js/75_partyup.js?v=r3.33.0"></script>
@@ -204,7 +204,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/173_jewels.js?v=r3.709.0"></script>
 <script src="js/174_jwtalk.js?v=r3.508.0"></script>
 <script src="js/175_ch12.js?v=r3.713.0"></script>
-<script src="js/176_skin2.js?v=r3.508.2"></script>
+<script src="js/176_skin2.js?v=r3.749.0"></script>
 <script src="js/177_fumu.js?v=r3.508.0"></script>
 <script src="js/178_fumu2.js?v=r3.586.0"></script>
 <script src="js/179_eqgrow.js?v=r3.506.0"></script>
@@ -326,7 +326,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/301_gdfoes.js?v=r3.511.0"></script>
 <script src="js/302_runefx.js?v=r3.512.0"></script>
 <script src="js/303_eqsk2.js?v=r3.531.0"></script>
-<script src="js/304_slashfx.js?v=r3.742.0"></script>
+<script src="js/304_slashfx.js?v=r3.749.0"></script>
 <script src="js/305_kat_rework.js?v=r3.738.0"></script>
 <script src="js/306_nod_rework.js?v=r3.739.0"></script>
 <script src="js/307_yari_rework.js?v=r3.741.0"></script>
@@ -341,18 +341,18 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/330_combo2.js?v=r3.748.0"></script>
 <script src="js/331_movecombo.js?v=r3.714.0"></script>
 <script src="js/332_dojo.js?v=r3.748.0"></script>
-<script src="js/333_dojo_map.js?v=r3.748.0"></script>
+<script src="js/333_dojo_map.js?v=r3.749.0"></script>
 <script src="js/334_dojo_quest.js?v=r3.748.0"></script>
 <script src="js/335_dojo_board.js?v=r3.748.0"></script>
-<script src="js/336_kengo.js?v=r3.748.0"></script>
-<script src="js/338_kengo2.js?v=r3.706.0"></script>
+<script src="js/336_kengo.js?v=r3.749.0"></script>
+<script src="js/338_kengo2.js?v=r3.749.0"></script>
 <script src="js/339_kengo_enemy.js?v=r3.748.0"></script>
 <script src="js/340_dojo_events.js?v=r3.748.0"></script>
 <script src="js/337_kengo_gear.js?v=r3.748.0"></script>
 <script src="js/341_fx_read.js?v=r3.717.0"></script>
 <script src="js/342_body2.js?v=r3.738.0"></script>
-<script src="js/343_hyakki.js?v=r3.747.0"></script>
-<script src="js/344_dragon_story.js?v=r3.747.0"></script>
+<script src="js/343_hyakki.js?v=r3.749.0"></script>
+<script src="js/344_dragon_story.js?v=r3.749.0"></script>
 <script src="js/345_dragon_boss.js?v=r3.747.0"></script>
 <script src="js/346_dragon_gear.js?v=r3.747.0"></script>
 <script src="js/09_main.js?v=r3.677.0"></script>

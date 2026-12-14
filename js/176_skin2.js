@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * Version : r3.508.2  (2026-12-06)　原本三個外觀只在測試全部解鎖時出現；新外觀未取得不顯示取得方式
+ * 版本    : r3.749.0  (2026-12-14)　原本三套外觀（斯特恩、蒙特、拉薩姆）可由測試頁「外觀全部解鎖」打開（旗標 sk_old3）；所有外觀畫面身高統一 1.12
+ * 舊版    : r3.508.2  (2026-12-06)　原本三個外觀只在測試全部解鎖時出現；新外觀未取得不顯示取得方式
  * 舊版    : r3.435.0  (2026-12-05)　外觀跑步／跳躍格高度校到主角比例（原本跑起來縮一截）、跑步一輪長度對齊主角
  * 舊版    : r3.433.0  (2026-12-05)　外觀清單：狀態改逐列判斷（原本全部顯示使用中）、未解鎖列顯示取得方式
  * 舊版    : r3.424.0  (2026-12-05)　外觀可各自設解鎖條件（IDS[id].lock／how）；新動作包（idle～cast_2h 標準 32 段）的招式改對到同類動作
@@ -25,7 +26,7 @@
   const F = () => G.SAVE.data.flags || {};
   let clT = -1e9, clV = false;
   const unlocked = () => { if (Math.abs(G.t - clT) >= 120) { clT = G.t; const f = F(); clV = !!f.gameClear || Object.keys(f).some(k => /^clear_/.test(k) && f[k]); } return clV || !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock); };
-  const testOn = () => !!(G.CHEAT && G.CHEAT.on && G.CHEAT.on.unlock);   /* r3.508.2：原本三個外觀（斯特恩／蒙特／拉薩姆）只在測試的「全部解鎖」開啟時出現 */
+  const testOn = () => !!(G.CHEAT && G.CHEAT.on && G.CHEAT.on.unlock) || !!F().sk_old3;   /* r3.749.0：測試頁「外觀全部解鎖」也打開原本三套（存檔旗標 sk_old3） */   /* r3.508.2：原本三個外觀（斯特恩／蒙特／拉薩姆）只在測試的「全部解鎖」開啟時出現 */
   const okId = id => IDS[id] && (IDS[id].lock ? (IDS[id].lock() || testOn()) : testOn());
   const listed = id => IDS[id] && (IDS[id].lock ? true : testOn());   /* 新外觀一直列出（未取得只顯示？？？）；原本三個不在清單 */
   void unlocked;   /* r3.424.0：外觀各自的解鎖條件 */

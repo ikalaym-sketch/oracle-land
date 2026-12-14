@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/344_dragon_story.js
- * 版本    : r3.747.0  (2026-12-14)　第三批：龍內部通道（心跳）、心室（晶體心臟、淨化）；劇情七（決戰＋復活＋須佐之男）、劇情八（人形→龍形、淵音介入）；輸了重來會清掉舊頭目
+ * 版本    : r3.749.0  (2026-12-14)　劇情與常駐人物身高讀 G.HKH
+ * 舊版    : r3.747.0  (2026-12-14)　第三批：龍內部通道（心跳）、心室（晶體心臟、淨化）；劇情七（決戰＋復活＋須佐之男）、劇情八（人形→龍形、淵音介入）；輸了重來會清掉舊頭目
  * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——龍尾、龍身前、龍身後、龍頭（地圖、機關、劇情三～六）
  * 說明    : 一、地圖（交接 H02～H05，1672×941，可走範圍照交接 walkable_outline_px）
  *               HK_H02 龍尾 ↔ HK_H03 龍身前 ↔ HK_H04 龍身後 ↔ HK_H05 龍頭；海邊平原東邊沙灘（劇情二之後開）→ 龍尾。龍頭中央裂縫（往龍內部）第三批開。
@@ -107,7 +108,7 @@
       Object.assign(e, { elite: null, hp, hpMax: hp, atk: 0, stun: 1e9, delay: 0, alpha: 1, ratio: sz / 105, r0: sz / 105, face: fl ? -1 : 1, noLoot: 1, noDrop: 1, noExp: 1, name: '腐化結晶', hkC: 1 }); e.x = root[0]; e.y = root[1]; return e; }).filter(Boolean); return DS.cry; }); }
 
   /* ======================= 三、劇情 ======================= */
-  const NPC = (u, name, x, y, face) => HW().add(u, x, y, name, { hk: 1 }).then(n => { if (n) n.face = face || -1; return n; });
+  const NPC = (u, name, x, y, face) => HW().add(u, x, y, name, { hk: (G.HKH && G.HKH[u]) || 1 }).then(n => { if (n) n.face = face || -1; return n; });
   const gone = n => { if (n && G.AMB) G.AMB.remove(n); };
   function dropAlly() { const a = DS.ally; if (a) { a.st = 'dead'; a.t = 61; a.hp = 0; } DS.ally = null; }
   function dropSu() { const s = DS.su; DS.su = null; if (s && G.BOSS && G.BOSS.allies.includes(s)) G.BOSS.allyEnd(s); }
@@ -226,7 +227,7 @@
         G.STORY.later(90, () => { if (SC.id !== M7) return; G.DLG.start([say('hk_nurarihyon', '回去吧。……讓八咫烏送我們到海邊。')], () => G.HUB.travel(0, '八咫烏穿過裂縫，把你們載回海邊……', [], CO)); }); }); }
   /* 劇情之後的常駐：白霙守在龍身後、滑瓢在龍頭裂縫旁 */
   const LIVE = {}; let gen = 0;
-  function stay() { const id = SC.id, g = gen; const put = (k, u, nm, x, y, f, lines) => { if (LIVE[k]) return; LIVE[k] = 1; G.AMB.add(u, x, y, { name: nm, hold: 1, pace: 0, hk: 1 }).then(n => { if (!n || g !== gen || SC.id !== id) { if (n) G.AMB.remove(n); return; } n.face = f; n.hk = 1; n.onTalk = () => G.DLG.start([say(nm === '白霙' ? 'hk_shirami' : 'hk_nurarihyon', pick(lines))]); LIVE[k] = n; }); };
+  function stay() { const id = SC.id, g = gen; const put = (k, u, nm, x, y, f, lines) => { if (LIVE[k]) return; LIVE[k] = 1; G.AMB.add(u, x, y, { name: nm, hold: 1, pace: 0, hk: (G.HKH && G.HKH[u]) || 1 }).then(n => { if (!n || g !== gen || SC.id !== id) { if (n) G.AMB.remove(n); return; } n.face = f; n.hk = (G.HKH && G.HKH[u]) || 1; n.onTalk = () => G.DLG.start([say(nm === '白霙' ? 'hk_shirami' : 'hk_nurarihyon', pick(lines))]); LIVE[k] = n; }); };
     if (id === M4 && F().dr_m3) put('sh', 'n_hk_shirami', '白霙', 210, 600, 1, ['退路我守著。', '冰撐得住。……你別回頭。', '那個人有沒有好好吃飯？']);
     if (id === M5 && F().dr_m4 && !F().dr_m6) put('nu', 'n_hk_nurarihyon', '滑瓢', 980, 660, -1, ['下面很深。……準備好了再下去。', '牠在做惡夢。我聽得到。', '那兩個蛇，在等我們。']); }
 
