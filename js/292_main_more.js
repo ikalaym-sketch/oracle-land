@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.753.0  (2026-12-14)　第一章收尾：權爺改成「你撿到的紙拿來給我看」（原本像是已經交給他）；指引改「把燒焦的紙給他看」；「後日談」標題跟著目前在做的事走，「回禮」「燒焦的收貨單」進行中時右上不再重複列；近況：孫六依權太下落三種、天狗長者依雷原井封／改道
+ * 版本    : r3.754.0  (2026-12-14)　第二章追加：汐音四次相遇（入隊改到河童大將戰後）、古錢「香油錢的結」（古社跡任務圖＋粒子火焰＋道摩軍）、渡船「一條船，兩邊划」、夜巡「河堤的夜」＋大將自己說搬家；泥妖改土黃色史萊姆
+ * 舊版    : r3.753.0  (2026-12-14)　第一章收尾：權爺改成「你撿到的紙拿來給我看」（原本像是已經交給他）；指引改「把燒焦的紙給他看」；「後日談」標題跟著目前在做的事走，「回禮」「燒焦的收貨單」進行中時右上不再重複列；近況：孫六依權太下落三種、天狗長者依雷原井封／改道
  * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹海舊社撿到燒焦紙的那一段
@@ -98,6 +99,124 @@
     const q = Q.by.c2_m2, st = q && (q.steps.find(s => s && s._si === 0) || q.steps[0]); if (!st || st._c1x) return; st._c1x = 1; const l0 = st.lines;
     st.lines = function () { const L = [].concat(typeof l0 === 'function' ? l0.apply(this, arguments) : (l0 || [])); if (!F().c1x_receipt) return L;
       const i = L.findIndex(l => l && /黑符？/.test(String(l.text))); if (i >= 0) L.splice(i + 1, 0, 蒼('……黑符。竹海舊社那張燒剩的紙，也是黑的。'), 雪('……是同一種東西？')); return L; }; })();
+
+  /* ============================ r3.754.0　第二章追加（台詞稿 2026-12-14_1720_CH2_ADDON_SCRIPT_v1） ============================
+   * 順序：c2_m1 → 汐音①（歸帆灣）→ c2_m2 → 汐音②（水閘木橋）→ c2_m3 選石 → 汐音③（救田阡陌）→ 河童大將戰 → c2_post 汐音④入隊 → c2_after
+   *       c2_after 後：古錢（小雪）、渡船（宗八，歸帆灣碼頭）；c2_post 後：夜巡（河童大將）；夜巡＋清淤都完成 → 大將搬家（c2_x_move）
+   * 防錯：①～③只在還沒入隊時出現、隱藏在任務欄；入隊時把沒做完的①～③一起結掉；④沒見過①的玩家，入隊台詞改成自我介紹版。
+   *       追加任務全是支線（不算開章門檻）；古社跡用任務專用圖（不出一般怪），中途離開再進門會重打。 */
+  { const C = k => Q.choice(k), DN = id => Q.isDone(id), 汐 = t => say('shion', t), 將 = t => say('kappa_general', t), 宗 = t => say('sohachi', t);
+    const noJoin = () => !F().join_shion;
+    Q.STAT['河童大將'] = Q.STAT['河童大將'] || ['b_kappa', 1.1, 'kappataisho_idle_right3q'];
+    const SH = (id, need, map, at, dx, text, lines) => Q.add({ id, ch: 2, title: '河邊的少女', desc: '共岸的見習巫女。', silent: true, postBoss: true, hideIf: () => true, need: () => noJoin() && need(),
+      steps: [{ t: 'talk', map, at, dx, u: null, name: '汐音', pid: 'shion', text, lines }] });
+    SH('c2_sh1', () => DN('c2_m1'), 'W_R02_02', 'center', 140, '浮網歸帆灣：碼頭邊的少女', Lx(nar('（碼頭邊，一個少女蹲著，手放在水面上，閉著眼睛。）'), 汐('……噓。等一下。'),
+      汐('水在生氣。不是河自己生氣，是有人逼它往不想去的地方走。'), 蒼('妳聽得見？'), 汐('我叫汐音，共岸的見習巫女。……只是見習的。'), 汐('我娘以前也是。她說，水會把它看到的事記下來。'),
+      雪('那斷橋那邊，水記得什麼？'), 汐('繩子。很多條繩子，在半夜。'), 汐('你們在查橋的事吧？我在河邊等你們。有新的消息，我也聽聽。'), flag('shion_m1')));
+    SH('c2_sh2', () => DN('c2_m2') && DN('c2_sh1'), 'W_R02_04', 'center', 180, '水閘木橋：汐音在橋邊', Lx(汐('那張符一碰到水，水就縮起來，像被燙到。'), 蒼('黑衣人用它控水？'),
+      汐('不只。是讓河以為自己本來就該往那邊流。……騙它的。'), 汐('五平和真穗吵成那樣，其實也是被騙的吧。'), flag('shion_m2')));
+    SH('c2_sh3', () => !!C('c2_stone') && DN('c2_sh2'), 'W_R02_05', 'center', -160, '救田阡陌：汐音在田埂上', Lx(() => C('c2_stone') === 'kappa'
+      ? [汐('河回到原來的路，水聲變輕了。'), 汐('可是東村的田還泡著。……五平那邊，你要親自去說。')]
+      : [汐('閘修好了，田會乾。可是河童的窩……水會記得這件事。'), 汐('我不是說你錯。只是以後，要有人替河童那一邊聽一聽。')], flag('shion_m3')));
+    /* ④入隊：接在 87 的河童大將戰後對話（87 呼叫 G.C2SHION()） */
+    G.C2SHION = () => { if (F().join_shion) return []; const met = DN('c2_sh1');
+      const fin = act(() => { Q.join('shion'); const qs = G.SAVE.data.qs = G.SAVE.data.qs || {}; for (const k of ['c2_sh1', 'c2_sh2', 'c2_sh3']) if (!DN(k)) qs[k] = { s: 1, k: 0, done: 1 }; G.SAVE.markDirty(); if (Q.build) Q.build(); });
+      return met ? [汐('（從坡上跑下來）河不哭了。……我第一次聽見它笑。'), 汐('蒼真，我想跟你們走。'), 汐('河裡的哭聲停了，海那邊還沒有。我娘以前常說，海裡有她放不下的東西。'),
+        蒼('山路不比河邊。'), 汐('我會治傷，也能辨水路。……腳會抖，可是不會停。'), 雪('蒼真，讓她來吧。'), fin]
+        : [nar('（一個穿巫女服的少女從坡上跑下來，差點滑倒。）'), 汐('河不哭了……是你們做的？'), 汐('我叫汐音，共岸的見習巫女。我聽得見水聲裡的情緒。'), 汐('河裡的哭聲停了，海那邊還沒有。我娘以前常說，海裡有她放不下的東西。'),
+          汐('讓我跟你們走吧。我會治傷，也能辨水路。'), 蒼('山路不比河邊。'), 汐('……腳會抖，可是不會停。'), 雪('蒼真，讓她來吧。'), fin]; };
+
+    /* ---------- B 古錢：香油錢的結（跨章暗線第一段） ---------- */
+    const XC = 'Q_XCOIN', XB = 'X_HIDE1B';
+    Q.add({ id: 'c2_x_coin', ch: 2, title: '香油錢的結', desc: '黑衣人在關宿付的是古錢。小雪想知道那是哪裡來的。', reward: { exp: 260, gold: 200 },
+      giver: { map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', need: () => DN('c2_after'), lines: Lx(雪('蒼真，關宿的掌櫃說，黑衣人付的是很舊的古錢。'), 雪('黑符、麻繩，現在又是古錢……我想知道那些錢是哪裡來的。'), 蒼('去問掌櫃，看他還有沒有留著。')) },
+      steps: [
+        { t: 'talk', map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', pid: 'innkeeper', text: '關宿：問掌櫃還有沒有古錢', lines: Lx(say('innkeeper', '黑衣人的錢？……有。我留了一枚沒花。'),
+          say('innkeeper', '總覺得拿著不吉利，又捨不得丟。你們要就拿去。'), nar('（取得「乾淨的古錢」。錢孔上穿著一小段紅繩。）'), flag('c2coin')) },
+        { t: 'talk', map: 'hub_city', at: 'center', dx: -60, dy: -60, u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '兩岸城：請文也看古錢', lines: Lx(say('fumiya', '這是……三百年前的錢。早就不能用了。'),
+          say('fumiya', '奇怪的是，太乾淨了。沒磨過、沒生鏽，像一直收在箱子裡。'), 蒼('誰會收著三百年的錢不花？'), say('fumiya', '這我就不知道了。……錢孔上這段紅繩，你們看過嗎？')) },
+        { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '神社：把古錢拿給小雪看', lines: Lx(雪('（接過來，看著紅繩）……這個結。'), 雪('神社綁香油錢，都是這樣綁的。我每年過年都要綁好幾百串。'),
+          白('……不只現在。三百年前就是這個綁法。'), 白('竹海那裡，以前有一座分社。香油錢都收在分社的奉納庫。'), 白('分社廢掉以後，那扇門就沒人開過。'),
+          蒼('那張燒焦的收貨單，也是在竹海舊社撿到的。'), 雪('……我們去看看。')) },
+        { t: 'look', map: 'W_R01_04', at: 'shrine_stand', label: '藤蔓下的木門', text: '竹海舊社：找奉納庫的門', lines: Lx(nar('（本殿後面的石壁上，有一道被藤蔓蓋住的木門。門上的封條是新的，黑色。）'),
+          白('封條是新貼的。有人進出過。'), 蒼('進去。')) },
+        { t: 'fn', map: XC, text: '古社跡：擊退黑衣人', run: (q, done) => coinFight(done) },
+        { t: 'gather', map: XC, text: '古社跡：調查留下的東西', spots: [
+          { at: [520, 600], label: '麻繩堆', lines: Lx(nar('（成捆的麻繩堆在角落，和砂狐說的一樣多。）'), 雪('共岸的橋，就是用這些拖斷的。')) },
+          { at: [860, 560], label: '半張單據', lines: Lx(nar('（硃砂罐旁，壓著一張被撕掉一半的收貨單。）'), 蒼('……跟竹海撿到的那半張，對得起來。'), 白('這裡就是他們收貨的地方。')) },
+          { at: [1180, 620], label: '燒了一半的帳冊', lines: Lx(nar('（帳冊上寫著地名：共岸、狐路、雷原……後面還有好幾頁被撕掉了。）'), 雪('共岸已經出事了。下面這些，是接下來的地方？'), 蒼('帳冊帶走。'),
+            nar('（取得「黑衣人的帳冊」。）'), act(() => { F().dmbook = Math.max(F().dmbook || 0, 1); G.SAVE.markDirty(); })) }] },
+        { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社跟小雪說', lines: Lx(雪('三百年前的錢，從神社的分社流出去……'), 白('能開那扇門的，只有當年在神社待過的人。'),
+          雪('……道摩？'), 白('別急著說名字。先記下來。'), 蒼('帳冊上下一個地方是狐路。……到時候再看。'), flag('c2x_coin')) }] });
+    /* 古社跡（任務專用圖：用祕境「竹林深處的古社跡」的圖與可走範圍；不出一般怪；西邊出口回竹海舊社） */
+    function regXC() { if (!G.D || !G.D.scenes) return false; const S = G.D.scenes, b = S[XB]; if (!b || S[XC]) return !!S[XC]; const n = Object.assign({}, b.nodes || {}), st = (b.start || [70, 560]).slice(), back = (S.W_R01_04 && S.W_R01_04.nodes && (S.W_R01_04.nodes.shrine_stand || S.W_R01_04.nodes.center)) || [800, 600];
+      S[XC] = Object.assign({}, b, { name: '竹林深處的古社跡', nodes: n, start: st, explore: 0, hidden: 0, quest: 1, safe: true, town: false, lv: Math.max(8, (S.W_R02_06 && S.W_R02_06.lv) || 12), spawn: null, foes: [], portals: [{ id: 'west', to: 'W_R01_04', line: [[24, st[1] - 70], [24, st[1] + 70]], arrival: back }] });
+      if (G.WORLD) G.WORLD.meta[XC] = { ch: 2, quest: 1, safe: true, lv: S[XC].lv, spawn: [0, 0], foes: [], mats: [], region: 'wind' };
+      const M = G.WALK && G.WALK.M; if (M && M[XB]) { M[XC] = Object.assign({}, M[XB], { portals: {} }); try { G.WALK.apply(XC); } catch (e) {} }
+      if (G.EXPLORE && G.EXPLORE.IMG) G.EXPLORE.IMG[XC] = G.EXPLORE.IMG[XB] || XB; return true; }
+    (function rg() { let ok = false; try { ok = regXC(); } catch (e) { ok = false; } if (!ok) setTimeout(rg, 300); })();
+    /* 地上的火：戰鬥火焰（ELFX 零件組合 fire_wave＝粒子圖：火舌＋火星＋煙＋焦痕），不傷人；每 2.5 秒在同一點續一次；打完停止、自然燒完 */
+    const FIRES = [[250, 690], [380, 545], [560, 650], [760, 560], [960, 700], [1150, 560], [1340, 680], [1500, 580]]; let FON = 0, FT = 0;
+    function fireTick() { if (!FON || SC.id !== XC) { FON = 0; return; } const E = G.YSK && G.YSK.ELFX; if (E && E.go && !G.DLG.active()) for (const [x, y] of FIRES) { const o = { x, y, face: 1, mv: {}, kind: 'oni', hp: 1, st: 'idle' }; try { E.go(o, 'fire_wave', x, y, { g: 1 }, 170); } catch (e) {} }
+      clearTimeout(FT); FT = setTimeout(fireTick, 2500); }
+    function fires(on) { FON = on ? 1 : 0; clearTimeout(FT); if (on) fireTick(); }
+    function coinFight(done) { fires(true);
+      G.DLG.start([nar('（竹林深處，倒塌的鳥居底下、奉納庫門口，到處是火。穿黑衣的人正把東西往火裡丟。）'), say('道摩軍兵', '……被找到了。燒掉，什麼都別留。'), 雪('帳本！他們在燒東西！')], () => {
+        const ok = () => G.MEV && G.MEV.fight; if (!ok()) return done();
+        G.MEV.fight('擊退黑衣人', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 6 },
+          { t: ['doma_shield_soldier', 'doma_archer'], n: 5, elite: '黑符的書役', eliteT: 'doma_ritualist', eliteSub: '替那位大人記帳的人', eliteK: 4 }], () => {
+          fires(false); G.DLG.start([nar('（火一處一處熄掉。奉納庫的門半開著，裡面的東西還沒燒完。）')], done); }); }); }
+    /* 竹海舊社：走到門前（第 5 步以後）可以再進去 */
+    (function hkXC() { if (!G.STORY || !G.STORY.onEnter || !G.HUB) return setTimeout(hkXC, 80); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments);
+      G.STORY.later(45, () => { if (SC.id !== id) return; const s = (G.SAVE.data.qs || {}).c2_x_coin;
+        if (id === 'W_R01_04' && s && !s.done && s.s >= 4) { const n = SC.def.nodes || {}, p = n.shrine_stand || n.center || [800, 600]; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xcoin_door');
+          G.HUB.marks.push({ id: 'xcoin_door', x: p[0] + 40, y: p[1] - 10, label: '奉納庫的門', kind: 'look', main: false, run: () => { SC.trans = { t: 0, to: XC, at: null }; } }); }
+        if (id === XC && s && !s.done && s.s > 4) fires(true); });   /* 戰鬥打完、還在調查：火已熄（不重點） */
+      if (id === XC && !(((G.SAVE.data.qs || {}).c2_x_coin || {}).s >= 4)) G.STORY.later(30, () => { if (SC.id === XC) G.DLG.start([nar('（古社跡裡什麼也沒有，只剩燒過的灰。）')]); });
+      return r; }; })();
+    { const L0 = Q.by.c2_x_coin.steps[3]; L0.lines = (f => () => f().concat([act(() => G.STORY.later(20, () => { if (SC.id === 'W_R01_04' && !SC.trans) SC.trans = { t: 0, to: XC, at: null }; }))]))(L0.lines); }
+
+    /* ---------- A1 共用渡船 ---------- */
+    const BAY = 'W_R02_02', slime = n => ({ t: ['slime'], n });
+    Q.add({ id: 'c2_x_ferry', ch: 2, title: '一條船，兩邊划', desc: '橋沒了，宗八想讓渡船兩村共用。', reward: { exp: 240, gold: 180 },
+      giver: { map: BAY, at: 'west_arrival', dx: 170, u: 'n_sohachi', name: '渡船夫・宗八', pid: 'sohachi', need: () => DN('c2_after'), lines: Lx(宗('橋拆了，大家過河全靠我這條船。'),
+        宗('可是東村的不坐西村划的，西村的不坐東村划的。……我一個人，一天划不了幾趟。'), 宗('你幫我去問問，兩邊肯不肯各出一個人，輪班划？')) },
+      steps: [
+        { t: 'talk', map: 'W_R02_01', at: 'center', dx: -80, u: 'n_p_gohei', name: '東村・五平', pid: 'gohei', text: '共岸河堤：問五平', lines: Lx(() => C('c2_stone') === 'kappa'
+          ? [say('gohei', '……石頭給了河童，田到現在還濕著。'), say('gohei', '要我出人可以。第一班讓我們先划。不然村裡的人嚥不下去。')]
+          : [say('gohei', '輪班？行啊，我們閘修好了，有人手。'), say('gohei', '可是第一班要我們先划，這口氣我得爭。')]) },
+        { t: 'talk', map: 'T_ashihomura', at: 'center', u: 'n_maho', name: '西村・真穗', pid: 'maho', text: '葦穗村：問真穗', lines: Lx(say('maho', '出人可以。可是第一班？憑什麼是他們。'),
+          say('maho', '我們的田也淹了一半。'), say('maho', '……算了。你們說了算。你覺得公平就好。')) },
+        { t: 'choice', map: BAY, at: 'west_arrival', dx: 170, u: 'n_sohachi', name: '渡船夫・宗八', pid: 'sohachi', key: 'c2_ferry', text: '浮網歸帆灣：第一班誰先划？', lines: Lx(宗('兩邊人都來了。第一班，誰先划？')),
+          opts: [{ label: '東村先划', v: 'east', lines: [say('maho', '……好。下一班換我們。')] }, { label: '西村先划', v: 'west', lines: [say('gohei', '哼。那回程我划。')] },
+            { label: '兩個人一起划', v: 'both', lines: [宗('一條船兩支槳，剛好。'), nar('（五平和真穗互看一眼，沒說話，拿起槳。）')] }] },
+        { t: 'fn', map: BAY, text: '護送第一班船', run: (q, done) => G.DLG.start(Lx(nar('（船剛離岸，河底冒出一團團黃色的泥。）'), () => F().join_shion ? [汐('水底那個……是黑符留下的味道。')] : [])(), () => {
+          if (!G.MEV || !G.MEV.fight) return done(); G.MEV.fight('護送第一班船', [slime(6), Object.assign(slime(5), { elite: '河底的大泥妖', eliteT: 'slime', eliteSub: '吸了黑符的泥', eliteK: 5 })], done); }) },
+        { t: 'cut', map: 'W_R02_01', text: '共岸河堤：船靠岸', lines: Lx(nar('（船靠上共岸。兩村的人站在岸邊，沒人先開口。）'), () => DN('c2_s_song') ? [宗('河啊河，你從山上來，要往海裡去……'), 宗('路上別帶走孩子。')] : [],
+          () => C('c2_ferry') === 'both' ? [say('gohei', '……划得還行嘛。'), say('maho', '你也是。')] : [say('gohei', '明天換你們。'), say('maho', '知道了。')], say('kappa_elder', '（從水裡探出頭）下次船底有泥，叫河童。'), flag('c2x_ferry')) }] });
+
+    /* ---------- D 夜巡河堤＋大將搬家 ---------- */
+    const BEND = 'W_R02_06';
+    function night(on) { const MF = G.MAPFX; if (!MF || !MF.TAB) return; const id = SC.id; if (on) { if (!night.k) night.k = [id, MF.TAB[id]]; MF.TAB[id] = 'wisp,mote|0.22|yakou|none|dirt|h'; } else if (night.k) { MF.TAB[night.k[0]] = night.k[1]; night.k = null; } if (G.AMBX) G.AMBX.sid = null; }
+    Q.add({ id: 'c2_x_patrol', ch: 2, title: '河堤的夜', desc: '河童大將說，這幾晚河堤有怪聲。', reward: { exp: 240, gold: 160 },
+      giver: { map: BEND, at: 'center', dx: 140, dy: -20, u: null, name: '河童大將', pid: 'kappa_general', need: () => !!F().boss_W_R02_06 && (DN('c2_post') || DN('c2_after')), lines: Lx(將('這幾晚，河堤那邊有怪聲。東村的人說是河童，我們可沒去。'),
+        將('河童欠人類一次。你陪我去守一晚，看看是什麼東西。')) },
+      steps: [
+        { t: 'fn', map: 'W_R02_01', text: '共岸河堤：陪大將守夜', run: (q, done) => { night(true);
+          G.DLG.start([nar('（夜裡，東村的兩個年輕人提著燈籠，看到河童大將，腿都軟了。）'), say('東村青年', '河、河童！'), 將('怕什麼。今晚我替你們守。')], () => {
+            if (!G.MEV || !G.MEV.fight) { night(false); return done(); }
+            G.MEV.fight('守住河堤', [slime(5), slime(6), Object.assign(slime(5), { elite: '纏符的泥妖', eliteT: 'slime', eliteSub: '黑符燒剩的灰還在動', eliteK: 5 })], () => done()); }); } },
+        { t: 'look', map: 'W_R02_01', at: 'center', dx: 60, label: '黑灰', text: '共岸河堤：看泥妖散掉的地方', lines: Lx(nar('（泥妖散掉的地方，留下一小撮黑灰。）'), 將('又是那張符。燒成灰了，還在作怪。'),
+          say('東村青年', '……謝、謝謝。我回去跟大家說，昨晚是河童守的堤。'), act(() => night(false))) },
+        { t: 'talk', map: BEND, at: 'center', dx: 140, dy: -20, u: null, name: '河童大將', pid: 'kappa_general', text: '河灣小徑：跟大將說', lines: Lx(將('好。今晚算是還了一點。'), flag('c2x_patrol')) }] });
+    Q.add({ id: 'c2_x_move', ch: 2, title: '大將的新家', desc: '河看起來安全了。', silent: true, postBoss: true, need: () => DN('c2_x_patrol') && DN('c2_b_mud') && !F().yv_c2_b_mud,
+      steps: [{ t: 'talk', map: BEND, at: 'center', dx: 140, dy: -20, u: null, name: '河童大將', pid: 'kappa_general', text: '河灣小徑：河童大將有話要說', lines: Lx(將('泥清乾淨了，河堤也有人守了。這條河，看起來安全了。'),
+        將('我聽說妖怪村那邊有一片好水。……我搬過去。'), 將('河童長者會留在這裡。要找我，就到妖怪村來。'), 將('下次見面，比一場相撲。'), act(() => { F().yv_c2_b_mud = 1; G.SAVE.markDirty(); G.UI.banner('河童大將', '搬到了妖怪村'); })) }] });
+    /* 泥妖：史萊姆調成土黃色（mud 波次與清淤任務） */
+    (function hkMud() { if (!G.drawOni || !G.spawnOni) return setTimeout(hkMud, 80); const d0 = G.drawOni; G.drawOni = function (e) { if (!(e && e.mud)) return d0.apply(this, arguments); const c = G.ctx, f = c.filter; c.filter = 'sepia(1) saturate(1.6) hue-rotate(-12deg) brightness(0.82)'; try { return d0.apply(this, arguments); } finally { c.filter = f; } };
+      const so0 = G.spawnOni; G.spawnOni = function (x, y, dl, lv, type) { const e = so0.apply(this, arguments); if (e && type === 'slime' && (SC.id === 'W_R02_01' || SC.id === 'W_R02_02' || SC.id === 'W_R02_05')) e.mud = 1; return e; }; })();
+    { const m = Q.by.c2_b_mud; if (m && m.steps[0]) m.steps[0].foes = ['slime']; }
+  }
 
   /* ============================ 結局之後：夥伴回到各自的地方 ============================ */
   const after = () => Q.isDone('c12_end');
