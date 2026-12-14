@@ -1,7 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/294_yokai_more.js
- * 版本    : r3.501.0  (2026-12-06)　頭目「以前的事」改白話、加長，拿掉「第幾章」用語；須佐之男／綿津見依當時抉擇換說法
- * 舊版    : r3.499.0  (2026-12-06)　新增：妖怪村補強
+ * 版本    : r3.758.0  (2026-12-14)　頭目選單可由 G.YMX[名字] 追加項目（須佐之男「大蛇從哪裡來」）
+ * 舊版    : r3.501.0  (2026-12-06)　頭目「以前的事」改白話、加長，拿掉「第幾章」用語；須佐之男／綿津見依當時抉擇換說法
  * 說明    : ・頭目對話改成選單：聊聊／最近有什麼麻煩嗎？／（好感 Lv3）說說以前的事／離開。
  *             「麻煩」＝這位頭目的委託（66：清精英）或事件（142：失控、找東西、追世界頭目），有進行中的委託就顯示進度／回報。
  *             進村時隨機跳出的頭目事件只留「外敵來襲」（整村的事）；其餘改由玩家問了才開始。
@@ -142,6 +142,7 @@
   function past(n) { const f = F(), k = 'ylv3_' + n; G.DLG.start(PAST[n](), () => { if (!f[k]) { f[k] = 1; G.SAVE.markDirty(); G.UI.toast(n + '：好感劇情「以前的事」'); addPastLine(); } }); }
   function menu(n, run0) { const o = [{ label: '聊聊', then: [later(() => chat(n, run0))] }, { label: '最近有什麼麻煩嗎？', then: [later(() => trouble(n, run0))] }];
     if (PAST[n] && lvOf(n) >= 3) o.push({ label: F()['ylv3_' + n] ? '再聽一次以前的事' : '說說以前的事', then: [later(() => past(n))] });
+    try { if (G.YMX && G.YMX[n]) o.push(...(G.YMX[n]() || [])); } catch (e) {}   /* r3.758.0：其他檔可替頭目選單加項目 */
     o.push({ label: '離開', then: [] });
     const g = GREET[n] || '……'; G.DLG.start([/^（/.test(g) ? nar(g) : say(n, g), { choice: o }]); }
   (function hk() { if (!G.STORY || !G.STORY.step || !G.UI) return setTimeout(hk, 100); const s0 = G.STORY.step.bind(G.STORY);
