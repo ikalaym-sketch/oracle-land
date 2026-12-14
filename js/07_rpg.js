@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * Version : r3.753.0  (2026-12-14)　salvage 鎖定的裝備一律不分解
+ * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.568.0  (2026-12-09)　打怪節奏⑤：野外擊殺經驗依等級提高
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂、升級所需經驗 ÷0.6
@@ -130,7 +131,7 @@
       const rq = R.reqOf(it); if (rq > d.lv) { G.UI.toast('需要等級 ' + rq); return false; }   /* r3.260.0：需求＝取得時的主角等級（it.rq），不超過款式需求 */
       d.bag.splice(i, 1); if (d.eq[t.slot]) d.bag.push(d.eq[t.slot]); d.eq[t.slot] = it; R.recalc(); G.SAVE.markDirty(); return true; },
     unequip(slot) { const d = R.d(); if (!d.eq[slot] || slot === 'weapon') return; if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } d.bag.push(d.eq[slot]); d.eq[slot] = null; R.recalc(); G.SAVE.markDirty(); },
-    salvage(i) { const d = R.d(), it = d.bag[i]; if (!it) return 0; const g = R.value(it); d.bag.splice(i, 1); d.gold += g; G.SAVE.markDirty(); return g; },
+    salvage(i) { const d = R.d(), it = d.bag[i]; if (!it || it.lk) return 0;   /* r3.753.0：鎖定的任何入口都不分解 */ const g = R.value(it); d.bag.splice(i, 1); d.gold += g; G.SAVE.markDirty(); return g; },
     salvageBelow(q) { const d = R.d(); let g = 0; d.bag = d.bag.filter(it => { if (it.q <= q && !it.set && !it.lk) {   /* r3.147.0：鎖定的不分解 */ g += R.value(it); return false; } return true; }); d.gold += g; G.SAVE.markDirty(); return g; },
     /* 敵人死亡結算 */
     onKill(e) { const lv = e.lv || 1, d = R.d();

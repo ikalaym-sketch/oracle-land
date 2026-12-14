@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * Version : r3.753.0  (2026-12-14)　掃墳回響 id 改 h6b（原與還白羽共用 h6），舊檔一次性轉換
+ * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.648.0  (2026-12-11)　源賴光改為男性（心事台詞、人物介紹）
@@ -221,6 +222,8 @@ try {
     { id: 's5', q: 'c10_s_shion', ok: () => safe() && !!F().ch12, L: () => [say('shion', '蒼真。巫女服，我縫好了。'), say('shion', '袖子……真的歪了。'), say('shion', '可是穿起來，很暖。'), say('shion', '打完以後，我想穿著它，去海邊給娘看。……你也來。')] }];
   let enT = 0, fired = 0, doneAt = 0; const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { enT = G.t; fired = 0; return en0(id); };
   function echo() { if (fired || G.t - enT < 160 || G.t - doneAt < 600 || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || G.E.some(e => e.st !== 'dead')) return;
+    /* r3.753.0：掃墳回響原本與還白羽共用 id h6，舊檔若在破關前就有 he_h6，那一定是掃墳 → 轉成 h6b */
+    if (F().he_h6 && !F().he_h6b && !F().he_h6m) { F().he_h6m = 1; if (!(F().gameClear || F().ending)) { F().he_h6b = 1; delete F().he_h6; } }
     for (const e of EC) { if (F()['he_' + e.id] || !D(e.q)) continue; const hp = Q.by[e.q] && Q.by[e.q].heart; if (hp && G.PARTY && !G.PARTY.joined(hp)) continue; if (!e.ok()) continue;   /* r3.495.0：夥伴還沒加入（或已退出）不播回響 */ F()['he_' + e.id] = true; fired = 1; G.DLG.start(e.L(), () => G.SAVE.markDirty()); return; } }
   for (const id of ['c9_s_hayate', 'c10_s_shion']) { const q = Q.by[id], d0 = q && q.done; if (q) q.done = function () { doneAt = G.t; fired = 1; d0 && d0.apply(this, arguments); }; }
 
@@ -351,7 +354,7 @@ try {
 
   /* ---------- r3.218.0：補齊回響（再訪、鬼宴、招式喊話、結局片段） ---------- */
   if (EC) EC.push(
-    { id: 'h6', q: 'c9_s_hayate', ok: () => SC.id === 'W_R04_04', L: () => [say('tengu_elder', '……他叫你掃墳？'), say('hayate', '嗯。'), say('tengu_elder', '哼。'), say('tengu_elder', '那我這把老骨頭，也去一趟。……只是順路。')] },
+    { id: 'h6b', q: 'c9_s_hayate', ok: () => SC.id === 'W_R04_04', L: () => [say('tengu_elder', '……他叫你掃墳？'), say('hayate', '嗯。'), say('tengu_elder', '哼。'), say('tengu_elder', '那我這把老骨頭，也去一趟。……只是順路。')] },
     { id: 's6', q: 'c10_s_shion', ok: () => SC.id === 'W_R10_01', L: () => [say('migiwae', '哭過了？'), say('shion', '嗯。'), say('migiwae', '那就好。眼睛腫的樣子，也像她。'), say('shion', '……婆婆！')] },
     { id: 'i4', q: 'c11_s_ibaraki', ok: () => safe() && inP('kuzuha') && inP('ibaraki') && !D('c5_s_kuzuha'), L: () => [say('kuzuha', '茨木，妳角上那朵花……'), say('ibaraki', '人類給的。'), say('kuzuha', '……人類也會給妳東西？'), say('ibaraki', '很久以前。一束。'), say('ibaraki', '……我到現在才敢戴。')] });
   { const q = Q.by.c8_m3, s = q && q.steps.find(x => x.t === 'choice'); if (s) { const L0 = s.lines; s.lines = () => { const L = (typeof L0 === 'function' ? L0() : L0).slice(), i = L.findIndex(x => x && (G.WN ? G.WN(x) : x.who) === '葛葉' && /鬼族的宴席上/.test(x.text || ''));   // 鬼宴：葛葉的話依抉擇加長

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.697.1  (2026-12-12)　iPhone：加入主畫面後以 App 模式開啟（沒有網址列、狀態列透明）；用 LINE 等 App 內建瀏覽器開啟時提示改用 Safari 或加入主畫面；Safari 未加入主畫面時提示一次（6 秒或點一下消失）。修正開機偶發錯誤（場景氛圍在選單建立前執行）
+ * Version : r3.753.0  (2026-12-14)　測試頁獨立存檔 shinyu_remake_save_test（首次複製正式存檔）
+ * 舊版    : r3.697.1  (2026-12-12)　iPhone：加入主畫面後以 App 模式開啟（沒有網址列、狀態列透明）；用 LINE 等 App 內建瀏覽器開啟時提示改用 Safari 或加入主畫面；Safari 未加入主畫面時提示一次（6 秒或點一下消失）。修正開機偶發錯誤（場景氛圍在選單建立前執行）
  * 舊版    : r3.697.0  (2026-12-12)　iPhone：加入主畫面後以 App 模式開啟（沒有網址列、狀態列透明）；用 LINE 等 App 內建瀏覽器開啟時，提示改用 Safari 或加入主畫面；Safari 未加入主畫面時提示一次（6 秒或點一下消失）
  * 舊版    : r3.673.0  (2026-12-11)　副本頭目補魄力：源義經（八艘飛落地地裂、末跳閃白大地裂；居合暗場＋閃白；躍斬大地裂；連斬末段地裂；念珠祈禱金色光柱＋漩渦）、素戔嗚尊（落雷改天雷、龍捲沿線捲起、突刺閃光、八雲斬暗場＋大地裂、神威橫斬整排地裂、收勢放風橫掃推開）、安倍晴明（泰山府君祭暗場＋四角光柱爆開＋地裂、扇加風刃、星陣開陣法陣＋地裂）
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
@@ -28,7 +29,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.752.0',
+  VER: 'r3.753.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -65,7 +66,10 @@ window.G = {
   G.backdrop = (img, dark) => { const s = Math.max(G.LW / img.width, G.LH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, (G.LW - w) / 2, (G.LH - h) / 2, w, h); if (dark) G.veil(dark); };
 
   /* ---------- 存檔：開機讀 1 次；markDirty 後於安全時機合併寫入 ---------- */
-  const KEY = 'shinyu_remake_save', SV = 1;
+  /* r3.753.0：測試頁用獨立存檔（第一次開測試頁時複製正式存檔當起點），測試亂調不會寫回正式存檔 */
+  const MAINKEY = 'shinyu_remake_save', TST = /test\.html$/i.test(location.pathname || ''), KEY = TST ? MAINKEY + '_test' : MAINKEY, SV = 1;
+  if (TST) try { if (!localStorage.getItem(KEY) && localStorage.getItem(MAINKEY)) localStorage.setItem(KEY, localStorage.getItem(MAINKEY)); } catch (e) {}
+  G.SAVEKEY = KEY;
   G.SAVE = {
     data: null, dirty: false,
     fresh() { return { v: SV, scene: 'hub_shrine', x: 0, y: 0, hp: 120, flags: {}, cleared: {}, zoom: 2, textSpeed: 1, font: 1, log: [], rpg: null }; },

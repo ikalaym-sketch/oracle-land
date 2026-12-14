@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
+ * 版本    : r3.753.0  (2026-12-14)　第一章收尾：權爺改成「你撿到的紙拿來給我看」（原本像是已經交給他）；指引改「把燒焦的紙給他看」；「後日談」標題跟著目前在做的事走，「回禮」「燒焦的收貨單」進行中時右上不再重複列；近況：孫六依權太下落三種、天狗長者依雷原井封／改道
+ * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹海舊社撿到燒焦紙的那一段
  * 舊版    : r3.557.0  (2026-12-08)　怪物被打到出入口送回地圖中間；結局後夥伴（含白丸）離隊、找回前不能編隊、心事不主動開口；心事泡泡只出現一次
@@ -41,8 +42,8 @@
         say('matsu', '蒼真，留下來吃晚飯吧。這一次，換我們謝謝你。'), nar('（那天晚上，聚落的燈點得比平常久。）'), flag('c1x_gift')) }] });
   function Lx(...a) { return () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]); }
 
-  Q.add({ id: 'c1_x2', ch: 1, main: true, after: 'c1_x1', title: '燒焦的收貨單', desc: '權爺把那張燒焦的紙看了一整夜。', reward: { exp: 110, gold: 100 },
-    giver: { map: 'hub_shrine', at: 'archive_stand', u: null, name: '權爺', pid: 'gen', lines: () => [say('gen', '年輕人，過來。'), say('gen', '你從竹海舊社帶回來、交給我的那張燒焦的紙，我看了一整夜。'),
+  Q.add({ id: 'c1_x2', ch: 1, main: true, after: 'c1_x1', title: '燒焦的收貨單', desc: '把在竹海舊社撿到的燒焦的紙，拿給認得城裡字據的權爺看。', reward: { exp: 110, gold: 100 },
+    giver: { map: 'hub_shrine', at: 'archive_stand', u: null, name: '權爺', pid: 'gen', lines: () => [say('gen', '年輕人，過來。小太的事，聽說了。'), say('gen', '……阿松說，你在竹海舊社撿到一張燒焦的紙？拿來給我看看。'), 蒼('在這裡。燒掉了一大半，字太小，我認不出來。'), nar('（權爺把紙湊到燈下，戴上老花鏡，看了很久。）'),
       say('gen', '是收貨單。上面還看得出幾個字——「風玉一」、「舊社交貨」，最後一行燒掉了一半……「兩岸」。'), 蒼('兩岸城？'), say('gen', '我年輕時見過這種紙。是城裡大商家用的。'),
       say('gen', '舊社那邊，應該還有東西沒燒乾淨。你再去看一眼。'), ...S(白('……我鼻子也一起去。'))()] },
     steps: [
@@ -67,8 +68,10 @@
       delete X1.after; X1.need = () => { const s = Q.state('c1_after'); return !!s && (!!s.done || s.s >= 1); };   // 聚落團聚演完就能接「回禮」
       const s1 = A1.steps[1], m1 = s1.map, t1 = s1.text, wait = () => !DN('c1_x2') && !(Q.state('c1_after') || {}).done;
       Object.defineProperty(s1, 'map', { get: () => wait() ? '__c1wait' : m1, set: v => {}, configurable: true });   // 兩件事做完前，小雪的報告不出現
-      Object.defineProperty(s1, 'text', { get: () => !wait() ? t1 : !DN('c1_x1') ? '回聚落找阿松（小太有事想拜託你）' : Q.state('c1_x2') ? '先把燒焦收貨單的事查完' : '回神社找權爺（他在看那張燒焦的紙）', set: v => {}, configurable: true });
+      Object.defineProperty(s1, 'text', { get: () => !wait() ? t1 : !DN('c1_x1') ? '回聚落找阿松（小太有事想拜託你）' : Q.state('c1_x2') ? '先把燒焦收貨單的事查完' : '回神社找權爺（把燒焦的紙給他看）', set: v => {}, configurable: true });
       /* 收貨單交完 → 直接接著向小雪報告（同一段對話，不用再點一次） */
+      { const T0 = A1.title; Object.defineProperty(A1, 'title', { get: () => { const st = Q.state('c1_after'); if (!st || st.done || !(st.s >= 1)) return T0; return wait() ? (!DN('c1_x1') ? '後日談・小太的心願' : '後日談・燒焦的紙') : '後日談・向小雪報告'; }, set: v => {}, configurable: true }); }   /* r3.753.0：標題跟著目前在做的事走 */
+      A1.hideIf = () => wait() && (Q.active('c1_x1') || Q.active('c1_x2'));   /* r3.753.0：「回禮」「燒焦的收貨單」進行中時，右上不再同時列「後日談・回家」 */
       const d2 = X2.done; X2.done = function () { if (d2) d2.apply(this, arguments); G.STORY.later(40, () => { if (G.SC.id !== m1 || G.DLG.list) return; Q.build(); const m = Q.marks.find(k => k.id === 'c1_after:s'); if (m && m.run) m.run(); }); };
       /* 石狛犬的夜 → 直接去後山做封印檢查（不再另外邀一次） */
       const d3 = X3.done; X3.done = function () { if (d3) d3.apply(this, arguments); F().xi_1 = 1; G.SAVE.markDirty(); G.STORY.later(40, () => { if (G.DLG.list) return; G.SC.trans = { t: 0, to: 'hub_mountain', at: null };
@@ -170,6 +173,10 @@
     時雨: ['傳送陣，現在大多用來送貨。和平的時候，就是這麼無聊。', '北方的織娘捎信來了，說雪原開了花。', '要去哪裡？……啊，不是要傳送啊。'],
     河童大將: ['恩人！碼頭的生意好得不得了！', '綿津見大人說，海也安靜了。', '來，喝一杯！這次河童請客！'],
     孫六: ['巡檢的工作，現在大多是幫人找貓。', '城門外，鬼族和人類的孩子在比賽跑步。我當裁判。', '……權太的事，我一直想跟他道歉。後來道過了。他請我喝了酒。'] };
+  /* r3.753.0：近況依選擇變化——權太下落（說真話/補登出獄/死在牢裡）、雷原井封或改道 */
+  try { const QQ = G.QST, gon = () => QQ.choice('c5_truth') === 'truth' ? 'free' : QQ.isDone('c6_s_record') ? 'out' : 'dead';
+    Object.defineProperty(NEWS.孫六, 2, { get: () => gon() === 'free' ? '……權太的事，我一直想跟他道歉。後來道過了。他請我喝了酒。' : gon() === 'out' ? '……權太出獄那天，我去牢門口等他。他沒罵我，只叫我以後查案查仔細一點。' : '……權太的事，我每年都去他的墳前站一下。道歉這種話，已經來不及說了。', configurable: true });
+    Object.defineProperty(NEWS.天狗長者, 0, { get: () => QQ.choice('c4_well') === 'divert' ? '雷原的雷脈改道以後，礦場還開著。雷，現在都往山頂引。' : '雷原的井封得很好。雷，現在只打在山頂上。', configurable: true }); } catch (e) {}
   const ALIAS = { 巡檢孫六: '孫六', 鬼鍛冶權六: '權六', 綾小路景綱: '景綱', '傳送役・時雨': '時雨', 碼頭的河童大將: '河童大將' };
   const nkey = s => { const t = String(s || '').replace(/^[◇談・\s]+/, ''); return NEWS[t] ? t : ALIAS[t] || null; };
   const ni = {};
