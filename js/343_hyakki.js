@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/343_hyakki.js
- * 版本    : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
+ * 版本    : r3.747.0  (2026-12-14)　劇情九：海邊白天版、淵音常駐；篇章完成後淵音／白霙／滑瓢多一層選單（346）；百鬼夜行世界事件給百鬼燈芯
+ * 舊版    : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
  * 舊版    : r3.745.0  (2026-12-14)　新增：百鬼夜行・龍篇第一批（百鬼夜行、海邊平原、新妖怪、行列精英）
  * 說明    : 一、開放：第 12 章任一結局看完（flags.gameClear 或 flags.ending）。
  *           二、第一次（劇情）：回到第一章的藥路水車聚落（W_R01_01）→ 天黑、阿松說起村口的告示 → 百鬼夜行開始。
@@ -230,10 +231,10 @@
       () => { setNight(false); G.HUB.travel(0, '八咫烏的翅膀一振，村子的燈火就落到了腳下……', [nu, sh, cr].filter(n => n && n !== 1), CO); }); }
 
   /* 劇情二：海邊平原 */
-  const CAST = { nu: ['n_hk_nurarihyon', '滑瓢', 640, 560, -1], sh: ['n_hk_shirami', '白霙', 470, 560, 1], ch: ['n_hk_chiyomaru', '千代丸', 520, 516, 1], su: ['n_hk_suzu', '鈴', 578, 516, -1], cr: ['n_hk_yatagarasu', '八咫烏', 900, 640, -1] };
+  const CAST = { nu: ['n_hk_nurarihyon', '滑瓢', 640, 560, -1], sh: ['n_hk_shirami', '白霙', 470, 560, 1], ch: ['n_hk_chiyomaru', '千代丸', 520, 516, 1], su: ['n_hk_suzu', '鈴', 578, 516, -1], cr: ['n_hk_yatagarasu', '八咫烏', 900, 640, -1], fu: ['n_hk_fuchine', '淵音', 1180, 560, 1], sp: ['n_hk_sleep_pair', '千代丸與鈴', 560, 520, 1] };
   const live = {}; let gen = 0;
   function cast(list) { const g = gen; return Promise.all(list.map(k => { if (live[k]) return live[k]; const c = CAST[k]; return G.AMB.add(c[0], c[2], c[3], { name: c[1], hold: 1, pace: 0, hk: 1, onTalk: () => talk(k) }).then(n => { if (!n || g !== gen || SC.id !== CO) { if (n) G.AMB.remove(n); return null; } n.face = c[4]; n.hk = 1; n.onTalk = () => talk(k); live[k] = n;   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */
-      if (k === 'ch' || k === 'su') lock(n, F().hk_s2 ? 'idle' : 'clap'); if (k === 'cr') lock(n, 'perch'); return n; }); })); }
+      if (k === 'ch' || k === 'su') lock(n, F().hk_s2 ? 'idle' : 'clap'); if (k === 'cr') lock(n, 'perch'); if (k === 'fu') lock(n, 'float_idle'); if (k === 'sp') lock(n, 'sleep_pair'); return n; }); })); }
   function story2() { const W = HW(); if (!W || W.sc) return; H.x = 300; H.y = 640; H.face = 1;
     cast(['nu', 'sh', 'ch', 'su']).then(() => W.run([{ wait: 30 },
       { say: () => clean([nar('（海風很冷。結界的兩根朱柱之間，兩個小孩正在拍手唱歌。）'),
@@ -266,8 +267,25 @@
   const TALK = { nu: () => [say('hk_nurarihyon', pick(['浪退得很慢。……急也沒用。', '飯糰？……三天前的，不要了。', '那排岩峰，是牠的背。']))],
     sh: () => [say('hk_shirami', pick(['結界我看著。你先顧好自己。', '大人又在偷懶。', '孩子們睡了。小聲一點。']))],
     ch: () => [say('hk_chiyomaru', pick(['我一點都不累！', '鈴睡著的時候，我一個人拍。']))], su: () => [say('hk_suzu', pick(['狗狗呢？', '手鞠歌，你會唱嗎？']))],
-    cr: () => [nar('（八咫烏歪著頭看你，額前的太陽紋閃了一下。）')] };
-  function talk(k) { if (k === 'cr') return G.DLG.start(TALK.cr(), crowMenu); const f = TALK[k]; if (f) G.DLG.start(f()); }
+    cr: () => [nar('（八咫烏歪著頭看你，額前的太陽紋閃了一下。）')], fu: () => [say('hk_fuchine', pick(['那孩子睡得很好。……你聽，浪聲變慢了。', '我會一直在這裡。夢的邊上，總要有人守著。', '海面上那排岩峰，是牠的背。牠在夢裡翻了個身，很輕。']))] };
+  /* 守護之龍劇情後：海邊換成白天的底圖（天亮了），常駐三人＋座敷童子＋八咫烏 */
+  const day = () => !!F().dr_done || !!F().dr_m6;
+  function dayBase() { if (!day()) return Promise.resolve(); const MF = G.MAPFX; if (MF && MF.TAB && MF.TAB.T_hk_coast_day) MF.TAB[CO] = MF.TAB.T_hk_coast_day;
+    return G.ASSET.img('T_hk_coast_day', 'a/m/T_hk_coast_day.webp').then(im => { G.IMG[CO + '_base'] = im; bgSt = -1; }, () => {}); }
+  /* 劇情九　海邊平原（後日談） */
+  function story9() { const W = HW(); if (!W || W.sc) return; H.x = 330; H.y = 640; H.face = 1;
+    cast(['nu', 'sh', 'sp', 'fu', 'cr']).then(() => W.run([{ wait: 40 },
+      { say: () => clean([nar('（天亮了。結界的朱柱下，千代丸和鈴靠在一起睡著。）'), say('hk_shirami', '……回來了。'), say('hk_nurarihyon', '回來了。飯糰呢？'), say('hk_shirami', '新的。在帳篷裡。'),
+        say('hk_fuchine', '（站在海邊，身影比在心室時清楚一點）我會留在這裡。那孩子睡著的時候，總要有人守著牠的夢。'),
+        say('hk_nurarihyon', '地脈的苦水還會流下去。只要禍津之氣沒散乾淨，就會一直流。'), say('hk_shirami', '我們留在這裡。妖怪從海裡爬上來，就在這裡擋住。'),
+        say('soma', '一直守？'), say('hk_nurarihyon', '一直守。……我們本來就是在夜裡走路的。守夜，我們最會。'),
+        雪('那我們會常來。帶飯糰來。', '……下次來，我叼飯糰來。'), say('hk_suzu', '（醒來）有飯糰？'), say('hk_chiyomaru', '（揉眼睛）……我也要。'),
+        say('hk_nurarihyon', '蒼真。'), say('hk_nurarihyon', '你們需要幫忙的時候，喊一聲。不管在哪裡，百鬼夜行都會借路過去。'), say('hk_shirami', '……我也會去。'),
+        say('hk_nurarihyon', '你剛才不是說要留在這裡——'), say('hk_shirami', '你一個人去，一定又會忘了吃飯。'),
+        nar('（滑瓢笑了。海面上，那排岩峰靜靜的，像一條睡著的龍的背。）'), say('hk_fuchine', '（遞出一片岩色的鱗）這是那孩子的鱗。帶著它。那孩子的力量，會保護你們。')]) }],
+      () => { const f = F(); f.dr_done = 1; G.SAVE.markDirty(); if (live.sp) { G.AMB.remove(live.sp); delete live.sp; } cast(['ch', 'su']); if (G.DRAGON && G.DRAGON.reward) G.DRAGON.reward('done');
+        G.UI.banner('守護之龍', '巨龍睡回去了　百鬼夜行開始在各地借路'); })); }
+  function talk(k) { if (k === 'cr') return G.DLG.start(TALK.cr(), crowMenu); const f = TALK[k], M = F().dr_done && G.DRGEAR && G.DRGEAR.menu && G.DRGEAR.menu[k]; if (f) G.DLG.start(f(), M ? () => G.STORY.later(4, M) : undefined); }   /* 篇章完成後：淵音／白霙／滑瓢多一層選單（346） */
   function crowMenu() { G.DLG.start([say('hk_nurarihyon', '要回去的話，讓八咫烏送你。'), { choice: [
       { label: '回藥路水車聚落', then: [act(() => G.HUB.travel(0, '八咫烏把你們放在村口……', [], VIL))] },
       { label: '回神社', then: [act(() => G.HUB.travel(0, '八咫烏繞著神社飛了一圈才落下……', [], 'hub_shrine'))] },
@@ -282,7 +300,7 @@
     if (w && !w.done && now < w.until) { if (SC.id === w.map && calm()) { w.done = 1; G.SAVE.markDirty(); start({ pool: POOL_C.concat(POOL_V), sub: '今夜的行列從這裡借路', onWin: () => wevWin(), onFail: () => {} }); } return; }
     if (now - (f.hk_wT || 0) < WEV_GAP || !calm()) return; const L = wideMaps(); if (!L.length) return; const m = pick(L); f.hk_w = { map: m, until: now + WEV_WIN }; f.hk_wT = now; G.SAVE.markDirty();
     G.UI.banner('世界事件：百鬼夜行', '今夜百鬼借道「' + ((G.D.scenes[m] || {}).name || '') + '」'); }
-  function wevWin() { const L = lv(), ex = Math.round(80 * L), gd = Math.round(30 * L); if (G.RPG && G.RPG.gainExp) G.RPG.gainExp(ex); if (G.RPG) { G.RPG.d().gold += gd; G.SAVE.markDirty(); } G.UI.banner('百鬼夜行', '行列走遠了　經驗 +' + ex + '　錢 +' + gd); }
+  function wevWin() { const L = lv(), ex = Math.round(80 * L), gd = Math.round(30 * L); if (G.RPG && G.RPG.gainExp) G.RPG.gainExp(ex); if (G.RPG) { G.RPG.d().gold += gd; G.SAVE.markDirty(); } if (G.DRGEAR) G.DRGEAR.wick(3); G.UI.banner('百鬼夜行', '行列走遠了　經驗 +' + ex + '　錢 +' + gd); }
   HK.test = k => { if (k === 'world') { F().dr_done = 1; F().hk_wT = 0; F().hk_w = null; } else if (k === 'night') start({ onWin: () => G.UI.toast('數完了'), onFail: () => G.UI.toast('超時') }); else if (k === 'coast') { F().hk_s1 = 1; G.HUB.travel(0, '', [], CO); } else if (k === 'reset') { for (const x of ['hk_s0', 'hk_s1', 'hk_s2a', 'hk_s2']) delete F()[x]; } };
   HK.start = start; HK.stop = stop; HK.elite = (t, nm) => { const o = HK.on; if (!o) return; G.QST.load([t]).then(() => { const e = mkElite(t, nm || t, 0); if (e) { o.elites.push(e); o.eSp = 2; } }); };
 
@@ -290,7 +308,7 @@
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in live) delete live[k]; bgSt = -1;
     if (HK.on && id !== HK.on.map) { HK.on = null; setNight(false); }
-    if (id === CO) { obLoad().then(() => { G.STORY.later(2, () => bgState(0)); }); G.STORY.later(30, () => { if (SC.id !== CO) return; if (F().hk_s1 && !F().hk_s2) { if (F().hk_s2a) retry2(); else story2(); } else cast(['nu', 'sh', 'ch', 'su', 'cr']); }); }
+    if (id === CO) { Promise.all([obLoad(), dayBase()]).then(() => { G.STORY.later(2, () => bgState(0)); }); G.STORY.later(30, () => { if (SC.id !== CO) return; const f = F(); if (f.hk_s1 && !f.hk_s2) { if (f.hk_s2a) retry2(); else story2(); } else if (f.dr_m6 && !f.dr_done) story9(); else cast(['nu', 'sh', 'ch', 'su', 'cr'].concat(f.dr_done ? ['fu'] : [])); }); }
     else if (id === VIL && open() && !F().hk_s1) { obLoad(); G.STORY.later(45, () => { if (SC.id !== VIL || HK.on || (G.HW && G.HW.sc)) return; if (!F().hk_s0) story0(); else retry0(); }); } };
   /* 防守戰：沒跟主角纏鬥的腐化妖怪往結界走（不然站遠一點結界就永遠不會被碰到） */
   function march(f) { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return; const g = f.guard; for (const e of G.E) { if (!e.hwq || e.st !== 'walk' || e.hp <= 0 || e.mv || e.stun > 0) continue;

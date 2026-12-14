@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/344_dragon_story.js
- * 版本    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——龍尾、龍身前、龍身後、龍頭（地圖、機關、劇情三～六）
+ * 版本    : r3.747.0  (2026-12-14)　第三批：龍內部通道（心跳）、心室（晶體心臟、淨化）；劇情七（決戰＋復活＋須佐之男）、劇情八（人形→龍形、淵音介入）；輸了重來會清掉舊頭目
+ * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——龍尾、龍身前、龍身後、龍頭（地圖、機關、劇情三～六）
  * 說明    : 一、地圖（交接 H02～H05，1672×941，可走範圍照交接 walkable_outline_px）
  *               HK_H02 龍尾 ↔ HK_H03 龍身前 ↔ HK_H04 龍身後 ↔ HK_H05 龍頭；海邊平原東邊沙灘（劇情二之後開）→ 龍尾。龍頭中央裂縫（往龍內部）第三批開。
  *               野外地圖：腐化人形＋龍篇妖怪；等級 100 起（主角更高就跟主角）。
@@ -24,7 +25,7 @@
   const say = (who, text) => ({ who, text }), nar = t => say('', t), act = fn => ({ do: fn }), clean = L => L.filter(Boolean);
   const xueHere = () => !(F().ending === 'storm' && !F().endBreak), 雪 = (t, alt) => xueHere() ? say('xue', t) : (alt ? say('shiro', alt) : null);
   const HW = () => G.HW, DRB = () => G.DRB;
-  const CO = 'T_hk_coast', M2 = 'HK_H02', M3 = 'HK_H03', M4 = 'HK_H04', M5 = 'HK_H05';
+  const CO = 'T_hk_coast', M2 = 'HK_H02', M3 = 'HK_H03', M4 = 'HK_H04', M5 = 'HK_H05', M6 = 'HK_H06', M7 = 'HK_H07';
   const DS = G.DRAGON = {};
 
   /* ======================= 一、地圖 ======================= */
@@ -39,14 +40,21 @@
     [M4]: { name: '龍身後', lv: 102, outer: [[0, 544], [172, 514], [258, 486], [446, 472], [546, 450], [777, 430], [872, 416], [1042, 420], [1192, 399], [1422, 380], [1540, 383], [1671, 369], [1671, 640], [1510, 662], [1435, 690], [1292, 705], [1198, 759], [1062, 769], [921, 789], [785, 812], [574, 817], [417, 828], [265, 821], [0, 785]],
       portals: [{ id: 'west', to: M3, rect: R(0, 560, 60, 80), arrival: [1556, 600] }, { id: 'east', to: M5, rect: R(1612, 564, 60, 72), arrival: [116, 600] }] },
     [M5]: { name: '龍頭', lv: 103, outer: [[0, 477], [207, 453], [341, 452], [463, 456], [658, 440], [874, 438], [1031, 446], [1210, 458], [1303, 444], [1494, 454], [1618, 471], [1644, 538], [1649, 680], [1621, 782], [1508, 816], [1293, 805], [1114, 836], [957, 831], [843, 854], [716, 835], [526, 833], [406, 820], [265, 837], [124, 823], [0, 810]],
-      portals: [{ id: 'west', to: M4, rect: R(0, 560, 60, 80), arrival: [1556, 600] }] } };
+      portals: [{ id: 'west', to: M4, rect: R(0, 560, 60, 80), arrival: [1556, 600] }, { id: 'crack', to: M6, rect: R(762, 618, 148, 54), arrival: [120, 660] }] },
+    /* 第三批：龍內部通道（心跳越往內越快）、心室（晶體心臟） */
+    [M6]: { name: '龍內部・通道', lv: 104, at: [120, 660], outer: [[0, 449], [164, 433], [282, 410], [489, 425], [571, 411], [746, 397], [961, 423], [1082, 397], [1258, 388], [1386, 389], [1566, 351], [1671, 346], [1671, 778], [1500, 799], [1296, 815], [1044, 846], [809, 866], [583, 848], [406, 821], [277, 852], [133, 841], [0, 827]],
+      portals: [{ id: 'west', to: M5, rect: R(0, 620, 60, 80), arrival: [640, 700] }, { id: 'east', to: M7, rect: R(1612, 620, 60, 80), arrival: [129, 660] }] },
+    [M7]: { name: '心室', lv: 105, at: [129, 660], safe: 1, outer: [[0, 637], [67, 583], [162, 533], [285, 481], [492, 457], [665, 438], [895, 438], [1142, 452], [1320, 469], [1482, 501], [1593, 550], [1645, 609], [1641, 683], [1576, 755], [1430, 799], [1208, 845], [960, 879], [751, 884], [540, 861], [308, 826], [166, 794], [75, 748], [0, 716]],
+      portals: [{ id: 'west', to: M6, rect: R(0, 646, 60, 56), arrival: [1550, 660] }] } };
+  FO[M6] = ['fuka_sohei', 'fuka_ashigaru', 'fuka_kaji', 'kyokotsu']; FO[M7] = [];
   function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
   function grid(id, d) { const W = G.WALK; if (!W || !W.M) return; const s = 4, w = Math.ceil(d.w / s), h = Math.ceil(d.h / s), m = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inPoly(x * s + 2, y * s + 2, d.outer)) m[y * w + x] = 1;
     const k = { w, h, s, m, portals: {} }; k.d = W.dist(k.m, k.w, k.h); W.M[id] = k; try { W.apply(id); } catch (x) {} }
   (function reg() { const SS = G.D && G.D.scenes; if (!SS || !SS[CO] || !G.WALK || !G.WALK.M || !G.WORLD || !G.WORLD.ready || !G.WORLD.meta) return setTimeout(reg, 250);
-    for (const id in MAPS) { if (SS[id]) continue; const m = MAPS[id], meta = { ch: 0, region: 'wind', town: false, lv: m.lv, spawn: [4, 6], foes: FO[id] };
-      const d = { name: m.name, w: 1672, h: 941, outer: m.outer, obstacles: [], nodes: { spawn_west: [116, 600], spawn_east: [1556, 600], center: [836, 620] }, start: [116, 600], portals: m.portals };
+    for (const id in MAPS) { if (SS[id]) continue; const m = MAPS[id], at = m.at || [116, 600], meta = { ch: 0, region: 'wind', town: false, lv: m.lv, spawn: m.safe ? [0, 0] : [4, 6], foes: FO[id] };
+      if (m.safe) meta.safe = true;
+      const d = { name: m.name, w: 1672, h: 941, outer: m.outer, obstacles: [], nodes: { spawn_west: at, spawn_east: [1556, at[1]], center: [836, 620] }, start: at, portals: m.portals };
       Object.assign(d, meta); SS[id] = d; G.WORLD.meta[id] = meta; grid(id, d); }
     const C = SS[CO]; if (C && !C.portals.find(p => p.id === 'east')) C.portals.push({ id: 'east', to: M2, rect: R(1480, 506, 90, 34), arrival: [116, 600] }); })();
   /* 交接座標的物件：結晶、脈絡、巨眼（ob_hkr 圖集） */
@@ -58,7 +66,11 @@
   /* ======================= 二、機關 ======================= */
   const BR = { t: 0, glow: 0, frz: 0, frzT: 0 };
   const period = () => SC.id === M4 ? 480 : 720;
-  function mechStep() { const id = SC.id; if (!MAPS[id] || G.mode !== 'play' || (G.DLG && G.DLG.active())) return; BR.t++;
+  /* 心跳：通道越往東越快（70 → 42 格一下）；心室跟晶體心臟同一個節奏（960 毫秒） */
+  const HB = { t: 0, n: 0, fl: 0 };
+  function beat() { const id = SC.id; if (id !== M6 && id !== M7) return; const per = id === M7 ? 58 : Math.round(70 - 28 * Math.max(0, Math.min(1, H.x / SC.def.w)));
+    if (++HB.t >= per) { HB.t = 0; HB.n++; HB.fl = 16; SC.shake = Math.max(SC.shake || 0, id === M7 ? 1.5 : (G.DRB && G.DRB.on ? 1.5 : 2.5)); } if (HB.fl > 0) HB.fl--; }
+  function mechStep() { const id = SC.id; if (!MAPS[id] || G.mode !== 'play' || (G.DLG && G.DLG.active())) return; beat(); if (id === M6 || id === M7) return; BR.t++;
     if (BR.t % period() === 0) { SC.shake = Math.max(SC.shake || 0, 3); BR.glow = 150; }
     if (BR.glow > 0) BR.glow--;
     if (id === M4) { const sh = DS.ally && DS.ally.map === M4 && DS.ally.st !== 'dead'; if (sh && ++BR.frzT % 900 === 600) { BR.frz = 360; if (G.AMB && G.AMB.bubble && DS.allyN) G.AMB.bubble(DS.allyN, '凍住了。快走。', 90); try { G.YSK.ELFX.go(H, 'ice_spires', H.x, H.y, { g: 1 }, 50); } catch (x) {} } if (BR.frz > 0) BR.frz--;
@@ -67,7 +79,18 @@
       for (const e of DS.cry) { e.stun = 1e9; e.kb = 0; if (e.st !== 'dead' && e.hp < e.hpMax * 0.5 && (!e._an || e._an.n !== 'crack')) e._an = { n: 'crack', t0: G.t, u: G.t + 1e6 }; } } }
   function segD(px, py, s) { const [x0, y0, x1, y1] = s, dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L)); return Math.hypot(px - (x0 + dx * t), py - (y0 + dy * t)); }
   /* 地面層：脈絡、碎掉的結晶、巨眼 */
-  function drawGround() { const id = SC.id; if (!MAPS[id] || !OB || !OBI) return; const c = G.ctx;
+  let HC = null, HCI = null; const hcLoad = () => HC ? Promise.resolve() : Promise.all([fetch('a/p/ob_hkc.json?v=' + G.VER).then(r => r.json()), G.ASSET.img('ob_hkc', 'a/p/ob_hkc.webp')]).then(([j, im]) => { HC = j; HCI = im; });
+  const HMS = [100, 66, 62, 75, 65, 70, 72, 65, 75, 85, 105, 120], HTOT = HMS.reduce((a, b) => a + b, 0);
+  DS.drops = [];   /* 落在地上的鱗（劇情七） */
+  function drawInner() { const id = SC.id, c = G.ctx; if ((id !== M6 && id !== M7) || !HC || !HCI) return;
+    if (HB.fl > 0 && SC.img && !SC.img._hk) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 * HB.fl / 16; c.drawImage(SC.img, 0, 0, SC.def.w, SC.def.h); c.restore(); }   /* 牆面跟著心跳亮一下（同一張底圖疊亮） */
+    if (id === M7) { const pure = !!F().dr_m6 || DS.pure; let r;
+      if (pure) r = HC.purified; else { let ms = ((HB.n * 58 + HB.t) * TK) % HTOT, i = 0; while (ms >= HMS[i]) { ms -= HMS[i]; i++; } r = HC['heart' + i]; }
+      const sc = pure ? 1 + 0.015 * Math.sin(G.t * 0.11) : 1, w = 310 * sc; c.drawImage(HCI, r[0], r[1], r[2], r[3], 836 - w / 2, 213 - w / 2, w, w);
+      if (pure || HB.fl > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = pure ? 0.25 + 0.1 * Math.sin(G.t * 0.11) : 0.35 * HB.fl / 16; c.drawImage(HCI, r[0], r[1], r[2], r[3], 836 - w / 2, 213 - w / 2, w, w); c.restore(); } }
+    for (const d of DS.drops) { const r = HC[d.n]; if (!r) continue; const t = Math.min(1, (G.t - d.t0) / 40), y = d.y - 90 * (1 - t) * (1 - t), s = 56 * S(d.y); c.save(); c.globalAlpha = Math.min(1, t * 2);
+      c.drawImage(HCI, r[0], r[1], r[2], r[3], d.x - s / 2, y - s, s, s); if (t >= 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 + 0.2 * Math.sin(G.t * 0.2); c.drawImage(HCI, r[0], r[1], r[2], r[3], d.x - s / 2, y - s, s, s); } c.restore(); } }
+  function drawGround() { const id = SC.id; drawInner(); if (!MAPS[id] || !OB || !OBI) return; const c = G.ctx;
     if (id === M4) { const g = BR.glow > 0 ? Math.min(1, BR.glow / 30, (150 - BR.glow + 10) / 20) : 0, ice = BR.frz > 0;
       VEIN.forEach(([i, x, y, a]) => { c.save(); c.translate(x, y); c.rotate(a * Math.PI / 180); const r0 = OB['vein' + i]; c.globalAlpha = 0.7; c.drawImage(OBI, r0[0], r0[1], r0[2], r0[3], 0, -64, 512, 128);
         const r1 = OB['vein' + i + (ice ? 'i' : 'g')]; if (ice || g > 0) { c.globalAlpha = ice ? 0.5 : 0.85 * g * (0.75 + 0.25 * Math.sin(G.t * 0.3)); c.drawImage(OBI, r1[0], r1[1], r1[2], r1[3], 0, -64, 512, 128); } c.restore(); }); }
@@ -87,11 +110,14 @@
   const NPC = (u, name, x, y, face) => HW().add(u, x, y, name, { hk: 1 }).then(n => { if (n) n.face = face || -1; return n; });
   const gone = n => { if (n && G.AMB) G.AMB.remove(n); };
   function dropAlly() { const a = DS.ally; if (a) { a.st = 'dead'; a.t = 61; a.hp = 0; } DS.ally = null; }
+  function dropSu() { const s = DS.su; DS.su = null; if (s && G.BOSS && G.BOSS.allies.includes(s)) G.BOSS.allyEnd(s); }
+  function suJoin(x, y) { return G.BOSS.load('susanoo').then(() => { dropSu(); DS.su = G.BOSS.allyStart('susanoo', { x, y, hpk: 2, name: '須佐之男' }); return DS.su; }, () => null); }
+  const tag = (n, a) => { if (n) { n.hkA = a; n.hkT0 = G.t; } };   /* 指定 NPC 動作（343 的 drawNpc 掛勾負責畫） */
   function solo(on) { SC.auto = !on && !SC.def.safe; if (on) for (const e of G.E) if (e.st !== 'dead' && !e.hkb && !e.hkC) { e.hp = 0; e.st = 'dead'; e.t = 99; e.alpha = 0; e.noLoot = 1; } }
   function lockExits(msg) { for (const p of SC.def.portals) if (msg) SC.lock[p.id] = msg; else if (SC.lock[p.id]) delete SC.lock[p.id]; }
   function waves(title, W, from, done) { G.HW.startFight2({ map: SC.id, title, label: '第', from, waves: W, onWin: done }); }
   const E2 = () => [[1500, 520], [1560, 640], [1500, 760]];
-  function lose(retry) { G.DLG.start([nar('（膝蓋撐不住，腳下的岩鱗又起伏了一次。）'), say('hk_nurarihyon', '……先退一步。牠們不會跑。'), { choice: [{ label: '再來一次', then: [act(() => G.STORY.later(30, retry))] }, { label: '先喘口氣', then: [act(() => { lockExits(null); solo(false); })] }] }]); }
+  function lose(retry) { if (G.DRB.purge) G.DRB.purge(); dropAlly(); dropSu(); G.DLG.start([nar('（膝蓋撐不住，腳下的岩鱗又起伏了一次。）'), say('hk_nurarihyon', '……先退一步。牠們不會跑。'), { choice: [{ label: '再來一次', then: [act(() => G.STORY.later(30, retry))] }, { label: '先喘口氣', then: [act(() => { lockExits(null); solo(false); })] }] }]); }
   /* 劇情三：龍尾 */
   function s3() { const W = HW(); if (!W || W.sc) return; solo(true); lockExits('腳下的地面還在起伏'); H.x = 300; H.y = 600; H.face = 1; let nu = null;
     NPC('n_hk_nurarihyon', 220, 620, 1).then(n => { nu = n; });
@@ -149,21 +175,73 @@
       { fn: () => { if (e) G.E = G.E.filter(o => o !== e); F().dr_m4 = 1; G.SAVE.markDirty(); try { G.YSK.ELFX.go(H, 'inward_vortex', 836, 645, { g: 1 }, 120); } catch (x) {} },
         say: [nar('（人影散開，平台中央裂開一道縫，裡面透出心跳般的光。巨眼慢慢闔上，再睜開時，瞳孔變回了金色。）'), say('hk_nurarihyon', '牠的心在下面。……那兩個蛇，也在下面。')] }],
       () => { gone(nu); lockExits(null); solo(false); stay(); G.UI.banner('龍頭', '裂縫深處，傳來很慢的心跳'); }); }
+  /* 劇情七：龍內部・通道（八岐分身決戰；兩人倒下 → 復活一次＋須佐之男加入） */
+  function s7() { const W = HW(); if (!W || W.sc) return; solo(true); lockExits('心跳聲越來越近'); H.x = 380; H.y = 660; H.face = 1; let nu = null; NPC('n_hk_nurarihyon', 250, 690, 1).then(n => { nu = n; });
+    W.run([{ wait: 50 }, { say: () => clean([nar('（牆壁像岩層，又像肉。每隔一陣子，整條通道就亮一下、暗一下。）'), say('shiro', '心跳。越來越快。')]) }], () => s7a(nu)); }
+  function s7a(nu) { DRB().twins({ map: M6, final: 1, floor: 0.001, hpK: 1.3, onEnd: r => r === 'floor' ? s7b(nu) : lose(() => s7a(nu)) }).then(D => { if (!D) return; D.pause = 1; for (const e of D.list) e._an = { n: 'rise', t0: G.t, u: G.t + 60 };
+      HW().run([{ wait: 60 }, { say: [say('hk_kakushaku', '歡迎。這是牠的身體裡面。也是我們的胃裡面。'), say('hk_sagiri', '你們走到這裡，就不用回去了。'), say('hk_nurarihyon', '……讓開。'),
+        say('hk_kakushaku', '不讓。這條龍的力量，我們吃定了。'), say('hk_sagiri', '吃完了，八頭就能重新長齊。')] }],
+        () => { gone(nu); nu = null; DS.ally = G.DRB.ally('n_hk_nurarihyon', '滑瓢', 1.073, { x: H.x - 60, y: H.y + 20, seq: ['atk1', 'atk2', 'atk3', 'skill1', 'skill3'], fx: 'cross_cut', atkK: 2.4 }); D.pause = 0; }); }); }
+  function s7b() { const list = G.E.filter(e => e.hkb && e.st !== 'dead'); for (const e of list) e._an = { n: 'down', t0: G.t, u: G.t + 1e6 };
+    HW().run([{ wait: 40 }, { say: [say('hk_kakushaku', '……哈……還沒完……'), say('hk_sagiri', '地脈……還在流……')] },
+      { fn: () => { for (const e of list) { e._an = { n: 'rise', t0: G.t, u: G.t + 60 }; try { G.YSK.ELFX.go(e, 'dark_wave', e.x, e.y, { g: 1 }, 60); } catch (x) {} } SC.shake = 6; }, wait: 50,
+        say: [nar('（兩人身上的鱗痕亮起，傷口裡湧出紫光，重新站了起來。）')] },
+      { fn: () => { SC.shake = 10; try { G.YSK.ELFX.go(H, 'lightning_strike', H.x - 120, H.y - 10, { g: 1 }, 60); G.YSK.ELFX.go(H, 'blast', H.x - 120, H.y - 10, { g: 1 }, 40); } catch (x) {} suJoin(H.x - 120, H.y - 10); }, wait: 40,
+        say: [nar('（一道雷從通道上方劈下。）'), say('susanoo', '——八頭的殘渣，也敢在龍腹裡撒野。'), say('hk_kakushaku', '須……佐之男……'), say('susanoo', '蒼真。這兩頭，算我的。你們只管砍。')] }],
+      () => { const R = DRB().revive(list, { map: M6, final: 1, onEnd: r => r === 'floor' ? s7c(list) : lose(() => { dropSu(); s7a(null); }) }); if (R) R.pause = 0; G.UI.banner('八岐分身', '鱗痕亮了——兩人一起暴走'); }); }
+  function s7c(list) { for (const e of list) e._an = { n: 'down', t0: G.t, u: G.t + 1e6 }; dropAlly();
+    HW().run([{ wait: 40 }, { say: [say('hk_sagiri', '……好冷……原來……被吃掉的……是我們……'), say('hk_kakushaku', '……下次……別再叫醒我們了……')] },
+      { fn: () => { for (const e of list) { e._an = { n: 'sink', t0: G.t, u: G.t + 1e6 }; DS.drops.push({ n: 'scale_' + e.tw, x: e.x, y: e.y, t0: G.t + 40 }); } }, wait: 70 },
+      { fn: () => { G.E = G.E.filter(e => !list.includes(e)); }, say: [nar('（兩人化成兩片濕透的鱗，落在地上。）'), say('susanoo', '（收劍）八岐已經不在了。剩下的，只是被喊醒的影子。'), say('susanoo', '前面是心室。……我陪你們到最後。')] },
+      { fn: () => { DS.drops.length = 0; if (DS.reward) DS.reward('twins'); }, wait: 10 }],
+      () => { dropSu(); F().dr_m5 = 1; G.SAVE.markDirty(); lockExits(null); solo(false); stay(); G.UI.banner('龍內部・通道', '撿起兩片鱗　往心室走'); }); }
+  /* 劇情八：心室（淵音；腐化巨龍人形 → 龍形；淵音介入兩次） */
+  function s8() { const W = HW(); if (!W || W.sc) return; solo(true); lockExits('心臟的光一明一暗'); H.x = 420; H.y = 700; H.face = 1; let nu = null, fu = null;
+    Promise.all([NPC('n_hk_nurarihyon', 290, 730, 1), NPC('n_hk_fuchine', 836, 520, -1)]).then(([a, b]) => { nu = a; fu = b; tag(fu, 'float_idle'); }); suJoin(330, 650);
+    W.run([{ wait: 60 }, { fn: () => { G.CAMFOCUS = { x: 836, y: 240, until: G.t + 420 }; }, say: () => clean([nar('（圓形的大廳。中央懸著一顆巨大的晶體心臟，裡面有一團光，被紫黑色的霧一圈一圈纏住。）'), nar('（心臟每跳一次，整個大廳就亮一次。）')]) },
+      { fn: () => { tag(fu, 'talk'); }, say: () => clean([say('hk_fuchine', '……你們來了。'), say('soma', '你是？'), say('hk_fuchine', '我是那孩子睡著以前，留在這裡的一點點心。……叫我淵音。'),
+        say('hk_fuchine', '那孩子撐著這座島，撐了千年。牠很累，可是一直不肯放手。'), say('hk_fuchine', '現在，地底的苦水流進來了。牠想醒來把苦水吐掉。可是牠一醒，島就會跟著翻過去。'),
+        say('hk_nurarihyon', '淵音大人，還有辦法嗎？'), say('hk_fuchine', '只能先讓牠安靜下來。……用力量壓住牠，我才能把腐化的部分洗掉。'), say('hk_fuchine', '對不起。我要請你們，去打一個很溫柔的孩子。')]) }],
+      () => { tag(fu, 'float_idle'); s8a(nu, fu); }); }
+  function s8a(nu, fu) { DS.fu = fu; DRB().iwamori({ map: M7, floor: 0.001, big: 1.25, x: 1060, y: 640, onEnd: r => r === 'floor' ? s8b() : lose(() => { suJoin(H.x - 100, H.y); s8a(null, DS.fu); }) }).then(D => { if (!D) return; D.pause = 1; const e = D.list[0]; if (e) { e.alpha = 1; e.face = -1; }
+      SC.shake = 8; try { G.YSK.ELFX.go(H, 'dark_wave', 1060, 640, { g: 1 }, 60); } catch (x) {}
+      HW().run([{ wait: 30 }, { say: [nar('（心臟裡的紫霧爆開。腐化巨龍的人影從心臟前站起，比在龍頭時更大。）'), say('hk_iwamori', '……淵音……？'), say('hk_fuchine', '是我。'),
+          say('hk_iwamori', '……我控制不了……手……自己在動……'), say('hk_fuchine', '我知道。……他們會幫你停下來。'), say('hk_iwamori', '……對不起……')] }],
+        () => { gone(nu); DS.ally = G.DRB.ally('n_hk_nurarihyon', '滑瓢', 1.073, { x: H.x - 60, y: H.y - 20, seq: ['atk1', 'atk2', 'atk3', 'skill1', 'skill3'], fx: 'cross_cut', atkK: 2.4 }); D.pause = 0; }); }); }
+  function s8b() { const e = G.E.find(o => o.hkb && o.st !== 'dead' && o.type === 'hkb_iwamori'); if (e) e._an = { n: 'fade', t0: G.t, u: G.t + 1e6 };
+    HW().run([{ wait: 70 }, { fn: () => { if (e) G.E = G.E.filter(o => o !== e); SC.shake = 12; }, wait: 30, say: [nar('（大廳兩側的岩壁裂開。）')] }], () => s8c()); }
+  function s8c() { DRB().dragon({ map: M7, onCall: (k, go) => { const fu = DS.fu; tag(fu, 'call');
+        G.DLG.start(k === 0 ? [say('hk_fuchine', '磐守！看著我！')] : [say('hk_fuchine', '你答應過要撐到最後的！'), say('susanoo', '就是現在！')], () => { tag(fu, 'float_idle'); go(); G.UI.banner('', '龍頭停住了——紫色的瞳孔閃過一點金色'); }); },
+      onEnd: r => r === 'floor' ? s8d() : lose(() => { DRB().clear(); suJoin(H.x - 100, H.y); s8c(); }) }).then(D => { if (!D) return; D.pause = 1;
+      HW().run([{ wait: 80 }, { say: [say('hk_iwamori', '吼——！')] }], () => { D.pause = 0; }); }); }
+  function s8d() { const D = G.DRB.on; dropAlly(); if (D) G.DRB.dragonCalm(D); DS.pure = 0; const fu = DS.fu;
+    HW().run([{ wait: 60, say: [nar('（龍頭慢慢垂下。紫霧從岩縫裡退出去，像潮水退潮。）')] },
+      { fn: () => { tag(fu, 'pray'); }, say: [say('hk_fuchine', '……須佐之男大人。'), say('susanoo', '嗯。'), nar('（兩人一左一右站到心臟前。淵音雙手合十，須佐之男以劍尖抵地。）'), say('hk_fuchine', '高天原の……（念誦的聲音很低，像在哄孩子睡覺）')] },
+      { fn: () => { DS.pure = 1; G.CAMFOCUS = { x: 836, y: 240, until: G.t + 480 }; try { G.YSK.ELFX.go(H, 'inward_vortex', 836, 300, { g: 1 }, 120); } catch (x) {} if (D) D.head.vis = 0; }, wait: 60,
+        say: [nar('（心臟裡的紫霧一圈一圈散開。裡面的金光變亮，又慢慢暗下來，變成很穩的節奏。）'), say('hk_iwamori', '……淵音……我可以……再睡一下嗎……'), say('hk_fuchine', '睡吧。這次，有人會幫你看著。')] },
+      { fn: () => { G.DRB.clear(); G.E = G.E.filter(e => !e.hkb); tag(fu, 'float_idle'); }, say: () => clean([nar('（大廳安靜下來。只剩很慢、很深的心跳聲。）'), say('susanoo', '……島不會沉了。至少，這一千年。'), say('hk_nurarihyon', '（坐到地上）……累死了。'),
+          雪('（看著心臟）牠在做夢嗎？', '（看著心臟）……牠在做夢嗎？'), say('hk_fuchine', '在做一個好夢。……夢裡，有你們。')]) },
+      { fn: () => { if (DS.reward) DS.reward('dragon'); }, wait: 10 }],
+      () => { dropSu(); F().dr_m6 = 1; G.SAVE.markDirty(); lockExits(null); solo(false); G.UI.banner('心室', '巨龍睡回去了　八咫烏在海邊等你們');
+        G.STORY.later(90, () => { if (SC.id !== M7) return; G.DLG.start([say('hk_nurarihyon', '回去吧。……讓八咫烏送我們到海邊。')], () => G.HUB.travel(0, '八咫烏穿過裂縫，把你們載回海邊……', [], CO)); }); }); }
   /* 劇情之後的常駐：白霙守在龍身後、滑瓢在龍頭裂縫旁 */
   const LIVE = {}; let gen = 0;
   function stay() { const id = SC.id, g = gen; const put = (k, u, nm, x, y, f, lines) => { if (LIVE[k]) return; LIVE[k] = 1; G.AMB.add(u, x, y, { name: nm, hold: 1, pace: 0, hk: 1 }).then(n => { if (!n || g !== gen || SC.id !== id) { if (n) G.AMB.remove(n); return; } n.face = f; n.hk = 1; n.onTalk = () => G.DLG.start([say(nm === '白霙' ? 'hk_shirami' : 'hk_nurarihyon', pick(lines))]); LIVE[k] = n; }); };
     if (id === M4 && F().dr_m3) put('sh', 'n_hk_shirami', '白霙', 210, 600, 1, ['退路我守著。', '冰撐得住。……你別回頭。', '那個人有沒有好好吃飯？']);
-    if (id === M5 && F().dr_m4) put('nu', 'n_hk_nurarihyon', '滑瓢', 980, 660, -1, ['下面很深。……準備好了再下去。', '牠在做惡夢。我聽得到。', '那兩個蛇，在等我們。']); }
+    if (id === M5 && F().dr_m4 && !F().dr_m6) put('nu', 'n_hk_nurarihyon', '滑瓢', 980, 660, -1, ['下面很深。……準備好了再下去。', '牠在做惡夢。我聽得到。', '那兩個蛇，在等我們。']); }
 
   /* ======================= 四、掛勾 ======================= */
   const en0 = G.STORY.onEnter.bind(G.STORY);
-  G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in LIVE) delete LIVE[k]; BR.t = 0; BR.glow = 0; BR.frz = 0; DS.cry = null; DS.wait = null; if (DS.ally && DS.ally.map !== id) DS.ally = null;
+  G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in LIVE) delete LIVE[k]; BR.t = 0; BR.glow = 0; BR.frz = 0; HB.t = 0; HB.fl = 0; DS.cry = null; DS.wait = null; DS.drops.length = 0; DS.su = null; DS.pure = 0; if (DS.ally && DS.ally.map !== id) DS.ally = null;
+    if (id === M5 && !F().dr_m4) SC.lock.crack = '岩縫還是閉著的'; if (id === M6 && !F().dr_m5) SC.lock.west = '回頭的路被肉壁擠住了'; if (id === M6 || id === M7) hcLoad();
     if (id === CO && !F().hk_s2) SC.lock.east = '浪還沒退，路還沒露出來';
     if (!MAPS[id]) return; obLoad();
     G.STORY.later(40, () => { if (SC.id !== id || (G.HW && G.HW.sc)) return; const f = F();
-      if (id === M2 && !f.dr_m1) s3(); else if (id === M3 && f.dr_m1 && !f.dr_m2) s4(); else if (id === M4 && f.dr_m2 && !f.dr_m3) s5(); else if (id === M5 && f.dr_m3 && !f.dr_m4) s6(); else stay();
+      if (id === M2 && !f.dr_m1) s3(); else if (id === M3 && f.dr_m1 && !f.dr_m2) s4(); else if (id === M4 && f.dr_m2 && !f.dr_m3) s5(); else if (id === M5 && f.dr_m3 && !f.dr_m4) s6(); else if (id === M6 && f.dr_m4 && !f.dr_m5) s7(); else if (id === M7 && f.dr_m5 && !f.dr_m6) s8(); else stay();
+      if (id === M6 && !f.dr_m5) SC.lock.east = '前面的肉壁在收縮';
       if ((id === M3 && !f.dr_m1) || (id === M4 && !f.dr_m2) || (id === M5 && !f.dr_m3)) { for (const p of SC.def.portals) if (p.id === 'east') SC.lock.east = '前面的岩鱗還在震動'; } }); };
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { mechStep(); if (DS.wait && DS.wait() && !(G.HW && G.HW.sc)) { const n = DS.next; DS.wait = null; n && n(); } } catch (x) { console.warn('dragon', x); } };
   (function hkD() { if (!G.drawLoot) return setTimeout(hkD, 60); const d0 = G.drawLoot; G.drawLoot = function () { try { drawGround(); } catch (x) {} return d0.apply(this, arguments); }; })();
-  DS.test = k => { const f = F(); f.gameClear = 1; f.hk_s0 = f.hk_s1 = f.hk_s2 = 1; const m = { tail: [M2, 0], front: [M3, 1], back: [M4, 2], head: [M5, 3] }[k]; if (!m) return; for (let i = 1; i <= 4; i++) f['dr_m' + i] = i <= m[1] ? 1 : 0; G.SC.trans = { t: 0, to: m[0], at: [300, 620] }; };
+  DS.test = k => { const f = F(); f.gameClear = 1; f.hk_s0 = f.hk_s1 = f.hk_s2 = 1; const m = { tail: [M2, 0], front: [M3, 1], back: [M4, 2], head: [M5, 3], tunnel: [M6, 4], heart: [M7, 5], after: [CO, 6] }[k]; if (!m) return; for (let i = 1; i <= 6; i++) f['dr_m' + i] = i <= m[1] ? 1 : 0; if (k === 'after') f.dr_done = 0; G.SC.trans = { t: 0, to: m[0], at: [300, 660] }; };
+  DS.M = { M6, M7 };
 })();

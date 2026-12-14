@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 版本    : r3.747.0  (2026-12-14)　粒子新增：寬帶吐息 band（腐化巨龍紫魂火、巨龍吐息金光，越遠越寬）、光劍用 glint／trail；KIND 多傳 o（呼叫參數）
+ * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
  * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
@@ -153,7 +154,10 @@
       /* r3.745.0：龍篇（腐化＝紫） */
       fk_thrust: { k: 'stamp', p: 'curse', im: ['TH1', 'SL9'], w: 2.2, fx: 0.8, dt: 4 }, fk_sweep: { k: 'stamp', p: 'curse', im: ['SL1'], w: 2.6, fx: 0.55, pt: 'dust' },
       fk_chop: { k: 'stamp', p: 'curse', im: ['SL7', 'IM5'], w: 2.2, fx: 0.6, g: 1, dt: 4, pt: 'chips' }, fk_hammer: { k: 'stamp', p: 'curse', im: ['IM1', 'IM6'], w: 2, fx: 0.6, g: 1, dt: 4, pt: 'chips' },
-      tiger_claw: { k: 'stamp', p: 'claw', im: ['CL2', 'CL1'], w: 2.4, fx: 0.45, dt: 5, pt: 'dust' } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
+      tiger_claw: { k: 'stamp', p: 'claw', im: ['CL2', 'CL1'], w: 2.4, fx: 0.45, dt: 5, pt: 'dust' },
+      /* r3.747.0：龍篇第三批——寬帶吐息（腐化巨龍＝紫魂火；巨龍吐息＝金光，越遠越寬）、光劍陣（閃光、拖尾、命中、光柱） */
+      dr_band_curse: { k: 'band', p: 'curse', soul: 1 }, dr_band_holy: { k: 'band', p: 'holy' },
+      holy_burst: { k: 'nova', p: 'holy', r: 0.6 }, holy_strike: { k: 'strike', p: 'holy', r: 0.5 }, holy_glint: { k: 'glint', p: 'holy', r: 0.5 }, holy_trail: { k: 'trail', p: 'holy', r: 0.3 } };   /* 樹根（root_snare／roots）：舊圖的根圈比零件組合清楚，維持舊圖 */
     /* 體型級距（只放大特效，不改判定）：一般／菁英／頭目 */
     const TIER = { n: 1, e: 1.15, b: 1.4 }, tierOf = e => e.boss ? 'b' : e.elite ? 'e' : 'n';
     /* r3.599.0：特效與招式範圍倍率＝畫面上的實際身高 ÷ 主角身高（1.1）。原本用受擊體型 e.ratio、又鎖 2 倍 → 獨眼巨人畫面 2.8 身高、特效只有 1.6 倍。
@@ -259,6 +263,19 @@
         else part('P4_7', x, y - 1.1 * k, Math.min(1.2, 0.6 * R) * k, { sy: 1.5, life: Math.max(700, L * TK), col: P[0], mode: 'lighter', a: 0.5, grow: 0.1, fi: 0.15 });
         loop(L, 3, 6, () => { const [px, py] = inEl(x, y, R * 0.8, k); if (!part('P4_8', px, py - 0.3 * k, k * rnd2(0.18, 0.3), { life: rnd2(550, 750), col: Math.random() < 0.5 ? P[0] : P[1], mode: 'lighter', a: 0.95, rise: 70, fi: 0.2 }))
           rs('nd_spark', px, py - 0.3 * k, k * rnd2(0.4, 0.6), { life: rnd2(550, 750), col: P[0], mode: 'lighter', a: 0.95, rise: 70, grow: 0.2, fi: 0.2 }); }); },
+      /* 寬帶吐息：o.f 方向、o.L 長度、o.W0→o.W1 起點→末端寬度（身高）、o.my 嘴的高度（前 1/4 段從嘴往帶子中線彎過去）、o.adv 噴到最遠要幾格 */
+      band(e, c, P, x, y, k, life, gy, R, o) { o = o || {}; const f = o.f || e.face || 1, L = (o.L || 8) * k, W0 = (o.W0 || 2) * k, W1 = (o.W1 || o.W0 || 2) * k, my = o.my === undefined ? y : o.my, adv = o.adv || 14, T = Math.max(30, life);
+        const at = q => { const d = q * L, bend = Math.min(1, q * 4), half = 0.5 * (W0 + (W1 - W0) * q) * (0.35 + 0.65 * bend); return [x + f * d, my + (y - my) * bend, half]; };
+        loop(T, 1, 1, u => { const front = Math.min(1, (u + 1) / adv), rq = () => Math.max(Math.random(), Math.random() * 0.6) * front;   /* 前段密、尾段疏 */
+          for (let n = 0; n < 2; n++) { const q = rq(), [px, cy, half] = at(q); rs('fx_soft', px, cy + rnd2(-0.6, 0.6) * half, k * rnd2(1.6, 2.4) * (0.8 + q * 0.6), { sy: 0.55, life: rnd2(380, 520), col: P[0], mode: 'lighter', a: 0.5, grow: 0.35, fi: 0.2 }); }
+          for (let n = 0; n < 3; n++) { const q = rq(), [px, cy, half] = at(q), py = cy + rnd2(-1, 1) * half * 0.85, w = k * rnd2(0.7, 1.2) * (0.8 + q * 0.6);
+            if (c.soul) soul(px, py, w * 0.8, P, rnd2(340, 480), 12); else wisp(px, py, w, P, rnd2(320, 460), 10);
+            if (Math.random() < 0.35) rs('nd_spark', px, py - 0.25 * k, w * 0.9, { life: 380, col: P[1], mode: 'lighter', a: 0.95, rise: 22, grow: 0.3, fi: 0.2 }); }
+          if (u % 3 === 0) { const [px, cy, half] = at(rq()); mist(px, cy + rnd2(-0.5, 0.5) * half, k, 1.3, P); }
+          if (u % 6 === 0) { const [px, cy, half] = at(0.2 + Math.random() * 0.8 * front); scorch(px, cy + rnd2(-0.4, 0.4) * half, k, 1.3, P, 1600, c.p === 'holy'); }
+          if (u % 3 === 0) pt(c.p === 'holy' ? 'fire_ember' : 'thunder_spark', at(front)[0], at(front)[1], k, 3, { sp: 5, rx: 1.5 }); }); },
+      glint(e, c, P, x, y, k, life, gy, R) { star(x, y, R * k, P, 220); rs('nd_spark', x, y, R * k * 1.2, { life: 300, col: P[1], mode: 'lighter', a: 1, grow: 0.5, fi: 0.1 }); },
+      trail(e, c, P, x, y, k, life, gy, R) { wisp(x, y + R * k * 0.3, R * k, P, rnd2(170, 240), 0); if (Math.random() < 0.4) rs('nd_spark', x, y, R * k * 0.8, { life: 220, col: P[1], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.15 }); },
       roots(e, c, P, x, y, k, life, gy, R) { scorch(x, y, k, R * 1.3, P, 1400); for (let i = 0; i < 7; i++) later(i * 3, () => { const a = i / 7 * TAU + rnd2(-0.3, 0.3), px = x + Math.cos(a) * R * 0.9 * k, py = y + Math.sin(a) * R * 0.35 * k, n = i % 2 ? 'P4_3' : 'EA1', w = k * rnd2(0.8, 1.15);   /* 樹根：用實色（不加亮），淺色地面才看得到 */
           part(n, px, py - hOf(n, w) * 0.4, w, { life: 900, col: '#5a3d22', mode: 'source-over', a: 0.95, sx0: 0.4, sx1: 1, fi: 0.06, fp: 3, fl: Math.cos(a) < 0 }); part(n, px, py - hOf(n, w) * 0.4, w, { life: 700, col: '#8fd46a', mode: 'lighter', a: 0.35, sx0: 0.4, sx1: 1, fi: 0.06 }); });
         pt('wind_leaf', x, y, k, 5, { sp: 4, rx: R }); } };
@@ -271,7 +288,7 @@
       const ground = /^(field|pool|sigil|strike|heal|spout|nova|roots|cloud)$/.test(c.k);
       let X = p[0], Y = c.k === 'cry' || c.k === 'stamp' || c.k === 'breath' ? p[1] : ground ? gy : p[1];
       if (c.k === 'stamp' && m.cx !== undefined && !o.g && c.fx === undefined) X = m.cx;
-      try { if (KIND[c.k](e, c, P, X, Y, k, L, gy, Rr) === false) return false; } catch (er) { console.warn('ELFX', name, er); return false; }
+      try { if (KIND[c.k](e, c, P, X, Y, k, L, gy, Rr, o) === false) return false; } catch (er) { console.warn('ELFX', name, er); return false; }
       return true; }
     /* r3.571.0：普攻（139 meleeFx 呼叫）：依攻擊類型配單格圖；畫質 2 級起一般小怪只出命中星，3 級（合戰）一般小怪退回舊圖 */
     const MEL = { claw: [['CL1'], ['CL2'], ['CL5']], cut: [['SL1'], ['SL2']], thrust: [['TH1']], blunt: [['IM1']], arc: [['SL2'], ['SL1']] }, MELB = { claw: ['CL8', 'CL1'], cut: ['SL4'], thrust: ['TH2'], blunt: ['IM1', 'IM5'], arc: ['SL4'] };

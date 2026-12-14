@@ -27,10 +27,11 @@ PREFIX = ('e_' if A.mode == 'e' else 'n_') + A.key
 
 def fpath(seg, v, i):
     name = '%02d.png' % i
-    if A.root: return os.path.join(src, A.root, seg, name), (AX, AY)
+    sa = tuple(v.get('anchor') or (AX, AY))   # 段自己的錨點（磐守龍形：龍頭 (0,512)、岩爪 (0,988)）
+    if A.root: return os.path.join(src, A.root, seg, name), sa
     if WIDE and (i + 1) in (v.get('wide_frames') or []):
         return os.path.join(src, WIDE.get('path', 'wide/'), seg, name), WIDE['anchor']
-    return os.path.join(src, v.get('path', 'frames/%s/' % seg), name), (AX, AY)
+    return os.path.join(src, v.get('path', 'frames/%s/' % seg), name), sa
 
 cells = []   # (kind, name, idx, img, ax, ay, ms)
 COR = None

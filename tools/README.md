@@ -18,3 +18,9 @@
 - `python3 tools/pack_seg.py e <角色資料夾> <代號> [--alias idle=move,...] [--corrupt <L3脈絡資料夾>]`：segments 格式 → a/p/e_<代號>_N.webp＋寫進 a/p/enemies.json（命中格、觸發格、特效事件、加寬格、offset_x/y 都會算進錨點）。
 - `python3 tools/pack_seg.py n <角色資料夾> <代號>`：地圖人物 → a/p/n_<代號>.json＋圖集（之後在 a/p/npcs.json 補 r＝身高 ÷400 ×1.047）。
 - `tools/corrupt.py`：腐化外觀（暗紫脈絡紋理＋皮膚偏灰紫＋外圍紫光），用 `--corrupt` 直接畫進圖集。
+
+## r3.747.0　龍篇第三批素材
+- sk_dragon（外觀・戴盔版 20 動作）：Dragon_09 的 sk_dragon/helmet → 逐格裁切 ×0.4 → a/p/sk_dragon.json＋_s0.webp（refH 161.6，tip＝刀尖相對腳底）。
+- fx_drgear（光劍陣＋巨龍吐息）：Dragon_10 的 fx_lightsword（×0.5，錨點 64,356）、fx_breath_dragon_particle（×0.5，白色遮罩染 #FFDB95，錨點 768,384，嘴 1042,458）、fx_breath_dragon/beam（×0.5，錨點 0,256）。
+- 圖示 a/p/ic_dr_armor／ic_dr_kakushaku／ic_dr_sagiri（128）；半身像 a/bust/bust_soma_dragon.webp（512）。
+- e_hkb_dragon（腐化巨龍龍形，ps 0.35）：pack_seg.py 每段可指定 anchor（龍頭 0,512、岩爪 0,988）。
