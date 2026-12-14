@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/339_kengo_enemy.js
- * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.707.0  (2026-12-12)　新增：道場第五批（一）——敵方劍豪 5 位（決鬥、招式演出）、合戰守家劍豪、討伐令
  * 說明    : 一、敵方劍豪（沿用 336 框架）
@@ -140,7 +141,7 @@
   KD.war = { W, plan, KZ };
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._kg) return setTimeout(hkT, 500); if (I.page._ek) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._kg) return setTimeout(hkT, 500); if (I.page._ek) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { u.head('敵方劍豪（第五批測試）'); u.grid(KD.EN.map(id => ['決鬥：' + KD.NAME[id], () => { G.MENU && G.MENU.close && G.MENU.close(); G.STORY.later(20, () => KD.start(id, { di: 2, open: LINE[id].open, onWin: () => { KD.won(id); DJ.win(id, 2); } })); }])
       .concat([['合戰劍豪：第二輪', () => { const w = W(); w.round = 2; w.used = []; G.SAVE.markDirty(); G.UI.toast('下一場合戰起是第二輪'); }], ['合戰劍豪：重置', () => { DJ.st().war = { round: 1, used: [] }; G.SAVE.markDirty(); G.UI.toast('已重置'); }]]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._ek = 1; I.page._kgg = 1; I.page._kg = 1; I.page._dj4 = 1; I.page._dj3 = 1; I.page._dj2 = 1; I.page._dj = 1; })();

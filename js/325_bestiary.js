@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔名    : 325_bestiary.js
- * Version : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * Version : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.651.0  (2026-12-11)　妖怪圖鑑全面修正：主體動作挑選（排除特效／零件／式神）、九尾尾巴與雷獸電尾、八岐八頭合成、影子對齊腳底、卡片改預算縮圖集、頁首重疊
- * 舊版    : r3.649.0  (2026-12-11)　妖怪圖鑑：攻擊動畫循環播放、待機攻擊同尺寸、拿掉招式
  * 內容    : ・分頁：日本／大陸／南蠻（G.YK 編號表 Y001～）、頭目（G.BOSS.DEF）。
  *           ・左：卡片牆（沒遇過＝剪影＋？？？；遇過＝名字；打倒過＝紅色「討」印）。圖集在記憶體裡才畫立繪，沒載入就畫名字印章（不為了縮圖去載圖集）。
  *           ・右：立繪舞台（可切換待機／攻擊／技能動作）、編號、名稱、讀音、分類、討伐數、首次遇見地點、出處、傳說、本作中的樣子、出沒地圖。
@@ -122,7 +122,7 @@
     /* 討伐加成：同一種妖怪打倒 50 隻，之後對牠的傷害 +5% */
     const KB = 50; (function hkD() { if (!G.damageOni) return setTimeout(hkD, 300); const d0 = G.damageOni; G.damageOni = function (e, m) { try { if (e && !e.ally && !e.enc && typeof m === 'number') { const c = ykCode(e.type); if (c && (data().k[c] || 0) >= KB) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.05; return d0.apply(this, a); } } } catch (x) {} return d0.apply(this, arguments); }; })();
     /* 測試頁：圖鑑全開 */
-    (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._bst) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+    (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._bst) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'prog') return r;
         try { u.head('妖怪圖鑑'); const all = () => { const L = lists(); return [...L.jp, ...L.cn, ...L.eu, ...L.boss]; };
           u.grid([['圖鑑全開（遇見＋討伐 1）', () => { const b = data(); for (const e of all()) { b.s[e.code] = 1; b.k[e.code] = Math.max(1, b.k[e.code] || 0); b.f[e.code] = b.f[e.code] || (G.SC && G.SC.id) || ''; } G.SAVE.markDirty(); G.UI.toast('圖鑑全開'); }],
             ['圖鑑討伐 50（加成測試）', () => { const b = data(); for (const e of all()) if (e.kind === 'y') { b.s[e.code] = 1; b.k[e.code] = Math.max(KB, b.k[e.code] || 0); } G.SAVE.markDirty(); G.UI.toast('妖怪全部討伐 50'); }],

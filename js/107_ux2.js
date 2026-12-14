@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
+ * Version : r3.748.0  (2026-12-14)　任務頁頁籤合併成「進行中｜可接｜已完成」（主線／支線／委託用清單色標區分）；本章沒有任務時自動看全部章節
+ * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
@@ -44,7 +45,7 @@
    * 存檔：rpg.qtab（類型）、rpg.qch（章節：null＝本章、'all'＝全部、數字）、rpg.qsel（選中任務）、rpg.qold（前章展開）。 */
   const started = q => !!((G.SAVE.data.qs || {})[q.id]), done = q => Q.isDone(q.id), cur = () => (G.HUB && G.HUB.cur ? G.HUB.cur() : 1);
   const kind = q => q.main ? 'main' : q.boss ? 'boss' : 'side', KN = { main: '主線', side: '支線', boss: '委託' }, KC = { main: ['#9a6a1c', '#fff4dc'], side: ['#4f7a3a', '#f2fbe8'], boss: ['#3d6688', '#eaf4ff'] };
-  const TABS0 = [['all', '全部', q => !done(q)], ['main', '主線', q => q.main && !done(q)], ['side', '支線', q => !q.main && !q.boss && !done(q)], ['boss', '委託', q => q.boss && !q.main && !done(q)], ['open', '可接', q => false], ['done', '已完成', q => done(q)]];
+  const TABS0 = [['all', '進行中', q => !done(q)], ['open', '可接', q => false], ['done', '已完成', q => done(q)]];   /* r3.748.0：主線／支線／委託不再分頁籤，清單裡用色標區分 */
   let TABS = TABS0; const tabsNow = () => (TABS = G.BOOK && G.BOOK.has() ? TABS0.concat([['book', '神諭之地記', q => false]]) : TABS0);
   const P = { ink: '#2a1d10', sub: '#5a4632', faint: '#8a7660', line: 'rgba(90,64,36,.22)', sel: 'rgba(156,106,44,.16)', selL: '#9c6a2c', bar: 'rgba(90,64,36,.18)', barF: '#b5782c', red: '#a8321e' };
   const chOf = q => q.ch || 0, chLab = c => c === 'all' ? '全部章節' : c ? (G.HUB && G.HUB.chName ? G.HUB.chName(c) : '第' + c + '章') : '其他';
@@ -62,7 +63,10 @@
     const all = Q.L.filter(started), C0 = cur(), tr = d.track && d.track !== 'off' ? d.track : (Q.pinned && Q.pinned() ? Q.pinned().id : null);
     const top = y + 10, RW = 34 * Math.min(1.15, fs);
     /* 章節選單＋指引設定 */
-    const chs = [...new Set(all.map(chOf).concat([C0]))].filter(k => k).sort((a, b) => a - b), selCh = d.qch === 'all' ? 'all' : (d.qch && chs.includes(d.qch) ? d.qch : C0);
+    const chs = [...new Set(all.map(chOf).concat([C0]))].filter(k => k).sort((a, b) => a - b);
+    /* r3.748.0：預設看本章；本章沒有這一類任務、其他章有 → 直接看全部章節（不再只剩「前面章節還有 N 件」） */
+    const autoAll = !d.qch && tab[0] !== 'open' && tab[0] !== 'book' && !all.some(q => tab[2](q) && (chOf(q) === C0 || !chOf(q))) && all.some(q => tab[2](q));
+    const selCh = d.qch === 'all' || autoAll ? 'all' : (d.qch && chs.includes(d.qch) ? d.qch : C0);
     const nOpenCh = k => all.filter(q => chOf(q) === k && !done(q)).length, chItems = chs.map(k => chLab(k) + (nOpenCh(k) ? '・' + nOpenCh(k) + ' 件' : '')).concat(['全部章節']);
     const noCh = tab[0] === 'open' || tab[0] === 'book';
     if (UV && UV.dropdown && !noCh) UV.dropdown('qch', x + 12, top, Math.min(300 * fs, w * 0.42), RW - 4, '章節', chItems, selCh === 'all' ? chs.length : chs.indexOf(selCh), j => { d.qch = j >= chs.length ? 'all' : (chs[j] === C0 ? null : chs[j]); d.qsel = null; M.scroll.qst = 0; G.SAVE.markDirty(); });
@@ -72,7 +76,7 @@
     if (tab[0] === 'book' && G.BOOK) { G.BOOK.page(x, by, w, y + h - by - 6); return; }
     /* 清單資料 */
     const inCh = q => selCh === 'all' || chOf(q) === selCh || !chOf(q), L = order(all.filter(q => tab[2](q) && inCh(q)), tr);   /* r3.743.0：不屬於章節的任務（道場等）每一章都看得到 */
-    const XT = tab[0] === 'all' || tab[0] === 'boss' ? [].concat(...(Q.extra || []).map(f => { try { return f() || []; } catch (x) { return []; } })) : [];   /* 道場稽古掛札、劍豪傳聞 */
+    const XT = tab[0] === 'all' ? [].concat(...(Q.extra || []).map(f => { try { return f() || []; } catch (x) { return []; } })) : [];   /* 道場稽古掛札、劍豪傳聞 */
     const older = selCh === C0 && tab[0] !== 'done' ? order(all.filter(q => tab[2](q) && chOf(q) && chOf(q) < C0), tr) : [];
     let sel = Q.by[d.qsel] && started(Q.by[d.qsel]) ? Q.by[d.qsel] : null; if (!sel || !(L.includes(sel) || older.includes(sel))) sel = L[0] || null;
     const lw = Math.floor(w * 0.46), lx = x + 8, lh = y + h - by - 8, dx = x + lw + 18, dw = w - lw - 26;
@@ -82,7 +86,7 @@
     const totalH = rows * IH + (older.length ? GH - IH : 0) + 10, off = U.scrollArea('qst', lx, by, lw, lh, totalH); U.clip(lx, by, lw, lh); let yy = by + 4 + off;
     const vis = (a, b) => b > by && a < by + lh;
     raw(() => {
-      if (!L.length && !older.length && !XT.length) G.txt(tab[0] === 'done' ? '還沒有完成的任務。' : '這裡目前沒有任務。換個章節或分類看看。', lx + lw / 2, by + 40, 12, P.sub, 'center', G.FONT_S, 700);
+      if (!L.length && !older.length && !XT.length) G.txt(tab[0] === 'done' ? '還沒有完成的任務。' : '這裡目前沒有任務。換個章節看看。', lx + lw / 2, by + 40, 12, P.sub, 'center', G.FONT_S, 700);
       const item = (q, tag) => { const s = Q.state(q.id) || { s: 0 }, dn = done(q), k = kind(q), y0 = yy, on = q === sel, isTr = q.id === tr;
         if (vis(y0, y0 + IH)) { if (on) { c.fillStyle = P.sel; G.rr(lx, y0, lw - 6, IH - 4, 6); c.fill(); c.fillStyle = P.selL; c.fillRect(lx, y0 + 6, 3, IH - 16); }
           let bx = lx + 12; if (isTr) { G.txt('★', bx, y0 + IH * 0.3, 13, P.red, 'left', G.FONT_S, 900); bx += 16 * fs; }
@@ -134,7 +138,7 @@
       if (sq) U.button(dx + 8, yb, Math.min(240 * fs, dw - 16), btnH, '查看支線：' + sq.title, () => { d.qsel = sq.id; G.SAVE.markDirty(); }, 'main'); }
     else if (!dn && sel.id !== 'story_main') U.button(dx + dw - 8 - 150 * fs, yb, 150 * fs, btnH, isTr ? '取消追蹤' : '追蹤這個任務', () => { d.track = isTr ? null : sel.id; G.SAVE.markDirty(); }, isTr ? null : 'main');
   };
-  M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length + (k === 'all' || k === 'boss' ? [].concat(...(Q.extra || []).map(g => { try { return g() || []; } catch (x) { return []; } })).length : 0)), '#e3c27a']); },
+  M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length + (k === 'all' ? [].concat(...(Q.extra || []).map(g => { try { return g() || []; } catch (x) { return []; } })).length : 0)), '#e3c27a']); },
     get: () => { tabsNow(); const d = G.RPG.d(), i = TABS.findIndex(t => t[0] === d.qtab); return i < 0 ? 0 : i; }, set: i => { const d = G.RPG.d(); d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); } };
 })();
 /* ---------- r3.277.1：劇情章節（第 1 章等用劇情腳本推進、沒有任務資料）的主線也列進任務 ----------

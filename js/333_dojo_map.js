@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　進館時照本檔外框重建可走格；掛札看板有新委託時頭上「！」
  * 舊版    : r3.729.0  (2026-12-13)　本館換新圖（比例修正）：重描可走範圍、出入口、人物站位與巡場路線
  * 舊版    : r3.726.0  (2026-12-13)　道場生活：弟子素振り／對打、師範代巡場、師範下座走動；稽古掛札畫出看板
- * 舊版    : r3.715.0  (2026-12-12)　普攻分支：按住／停頓分兩招、時間窗 1 秒、提示改武器光點＋音效＋震動、分支命中後可閃、蓄力三段刻度、改名、道場稽古
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
  *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
  *               之後新人物：python3 tools/pack_unit.py <資料夾> n_<代號>（會讀動作包自己的畫布錨點）→ npcs.json 加一行 → RAT 加身高比例 → CAST 填 npc／foe。
@@ -237,7 +237,7 @@
     const u0 = W.unlocked.bind(W), l0 = W.lv.bind(W);
     W.unlocked = function (s) { return st().tall ? true : u0(s); };
     W.lv = function (sid, w) { const v = l0(sid, w); return st().tall ? Math.max(1, v) : v; }; })();
-  (function hkT2() { const I = G.ID; if (!I || !I.page || !I.page._dj) return setTimeout(hkT2, 500); if (I.page._dj2) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT2() { const I = G.ID; if (!I || !I.page || !I.page._dj) return setTimeout(hkT2, 500); if (I.page._dj2) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { const o = st(); u.grid([['全武器技能／奧義學到：' + (o.tall ? '開' : '關'), () => { o.tall = o.tall ? 0 : 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],
       ['傳送：玄武館', () => G.HUB.travel(0, '', [], DM)], ['道場：重置第 1 章事件', () => { o.met = 0; G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._dj2 = 1; I.page._dj = 1; })();

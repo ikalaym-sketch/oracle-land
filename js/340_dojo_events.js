@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/340_dojo_events.js
- * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　同行者身高基準改用 refH
  * 舊版    : r3.708.0  (2026-12-12)　新增：道場第五批（二）——道場事件（踢館、劍豪來訪、鐵藏夜襲）、奪回兩岸城南方據點支援、城門迎接
@@ -103,7 +104,7 @@
     if (id === DM) G.STORY.later(140, () => { if (yashu()) return; if (kickStart()) return; visit(); }); if (id === 'hub_city') gate(); };
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._ek) return setTimeout(hkT, 500); if (I.page._dev) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._ek) return setTimeout(hkT, 500); if (I.page._dev) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { u.grid([['踢館：馬上來一次', () => { const o = st(); o.r = Math.max(3, o.r); o.on = 1; const kk = kick(); kk.n = 0; kk.last = 0; G.MENU.close(); if (SC.id === DM) { const r0 = Math.random; Math.random = () => 0; try { kickStart(); } finally { Math.random = r0; } } else G.HUB.travel(0, '', [], DM); }],
       ['鐵藏夜襲：重置', () => { st().yashu = 0; G.SAVE.markDirty(); G.UI.toast('下次進本館（M3 完成後）會觸發'); }], ['奪回支援：重置對話', () => { F().dj_hw7 = 0; F().dj_gate = 0; G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._dev = 1; I.page._ek = 1; I.page._kgg = 1; I.page._kg = 1; I.page._dj4 = 1; I.page._dj3 = 1; I.page._dj2 = 1; I.page._dj = 1; })();

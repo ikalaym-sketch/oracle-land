@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * Version : r3.748.0  (2026-12-14)　赤糸威大鎧的反彈：改成胸口射出紅光粒子飛回攻擊者炸開（0.3 秒一次），不再把紅繩圖拉長成粗紅帶
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.628  (2026-12-10)　天狗名物：閃身／瞬步後不再在原地留旋風，改短風痕
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
@@ -67,6 +68,14 @@
   const rdmg = (e, m, big) => { if (alive(e)) G.damageOni(e, m, !!big, false, { rune: 1 }); };
   const area = (x, y, r, m, skip) => { for (const q of G.E) if (alive(q) && q !== skip && Math.hypot(q.x - x, (q.y - y) * 1.6) < r) rdmg(q, m, true); };
   /* ====================== r3.196.0 名物演出（每件一個辨識用的小演出；觸發時才出現） ====================== */
+  /* r3.748.0：赤糸威大鎧的反彈：主角胸口射出紅光粒子（ELFX blood_trail），8 格飛到攻擊者，炸開（blood_burst）時才扣血 */
+  const AKA = { cd: 0 };
+  function akaShot(e, m) { const kk0 = G.HERO_H * SC.depth(H.y), x0 = H.x, y0 = H.y - kk0 * 0.6, T = 8; let t = 0;
+    const efx = (n, x, y, o, l) => { try { G.YSK.ELFX.go(H, n, x, y, Object.assign({}, o || {}), l || 30); } catch (x) {} };
+    efx('blood_trail', x0, y0, {}, 14); efx('blood_trail', x0 + (e.x > x0 ? 1 : -1) * kk0 * 0.2, y0, {}, 14);
+    if (G.VX && G.VX.custom) G.VX.custom(() => {}, T + 2, 'o', { step: () => { t++; const q = Math.min(1, t / T), tx = e.x, ty = e.y - G.HERO_H * SC.depth(e.y) * 0.5, x = x0 + (tx - x0) * q, y = y0 + (ty - y0) * q - kk0 * 0.35 * Math.sin(q * Math.PI);
+      efx('blood_trail', x, y, {}, 12); if (t === T) { efx('blood_burst', e.x, e.y, { g: 1 }, 30); if (e.st !== 'dead' && e.hp > 0) rdmg(e, m); } } });
+    else rdmg(e, m); }
   const FXR = () => G.RFX || {}, KU = (pal, fn) => { const f = FXR().KU; if (f) f(pal, fn); }, KFa = (l, ly, d, st) => { const f = FXR().KFa; return f && f(l, ly, d, st); }, rgb = (c, a) => 'rgba(' + c + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')', TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), kk = y => HH() * S(y);
   const AFX = () => (G.AFX || { play: (a, b, o) => { if (o && o.fb) o.fb(); return false; }, fr: () => false, ok: () => false, pre: () => {} });   /* r3.197.0：手繪素材播放器（88_rune 提供） */
   const fxT = {}; const every = (id, n) => { if ((fxT[id] || 0) > G.t) return false; fxT[id] = G.t + n; return true; };
@@ -117,7 +126,7 @@
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (on('muramasa')) atk *= 1.15; if (on('shuten') && H.hp < H.hpMax * 0.4) atk *= 0.75;
     const h0 = H.hp, r = hh0.call(this, atk, srcX);
     if (on('akaito') && H.hp < h0) { let b = null, bd = 200; for (const q of G.E) if (alive(q)) { const d = Math.abs(q.x - (srcX === undefined ? H.x : srcX)) + Math.abs(q.y - H.y); if (d < bd) { bd = d; b = q; } }
-      if (b) { rdmg(b, 0.6 * k(ON.akaito) * (h0 - H.hp) / Math.max(1, R.S.atk)); { const tx = b.x, ty = b.y; /* r3.199.0：赤糸＝手繪的紅繩（帶符紙）從鎧上甩向攻擊者 */ if (!AFX().play('b_katashiro', 'katashiro_tether_trace', { tpf: 4, by: 'w', anc: [0.04, 0.5], size: () => Math.max(kk(H.y) * 1.4, Math.hypot(tx - H.x, ty - H.y) * 1.05), at: () => { const kq = kk(H.y), dx = tx - H.x, dy = (ty - kq * 0.5) - (H.y - kq * 0.6), lf = dx < 0, an = Math.atan2(dy, dx); return [H.x, H.y - kq * 0.6, lf ? Math.PI - an : an]; }, flip: tx < H.x })) KFa(14, 'o', (c2, u) => { const kq = kk(H.y), x0 = H.x, y0 = H.y - kq * 0.6, x1 = tx, y1 = ty - kq * 0.5, q = Math.min(1, u / 5), a = 1 - Math.max(0, u - 6) / 8, ex = x0 + (x1 - x0) * q, ey = y0 + (y1 - y0) * q; c2.lineCap = 'round'; for (const [w, col, al] of [[0.07, '50,6,6', 0.6], [0.04, '226,40,40', 1], [0.014, '255,220,200', 1]]) { c2.strokeStyle = rgb(col, al * a); c2.lineWidth = Math.max(0.8, w * kq); c2.beginPath(); c2.moveTo(x0, y0); c2.quadraticCurveTo((x0 + ex) / 2, Math.min(y0, ey) - kq * 0.35 * Math.sin(u * 0.5), ex, ey); c2.stroke(); } c2.fillStyle = rgb('226,40,40', a); for (let i = 1; i < 4; i++) { const v = i / 4; c2.beginPath(); c2.arc(x0 + (ex - x0) * v, y0 + (ey - y0) * v - kq * 0.17 * Math.sin(v * Math.PI), Math.max(1, kq * 0.03), 0, TAU); c2.fill(); } }); KU('ember', () => G.KF.glint(H.x, H.y, 0.6, 0.5, 10)); } } }   /* 赤糸威：鎧上的紅絲射向攻擊者 */
+      if (b && G.t >= (AKA.cd || 0)) { AKA.cd = G.t + 18; const m = 0.6 * k(ON.akaito) * (h0 - H.hp) / Math.max(1, R.S.atk); akaShot(b, m); } }   /* r3.748.0：赤糸威＝鎧上射出一團紅光粒子飛回攻擊者炸開（0.3 秒一次）；原本把紅繩圖拉長到攻擊者，距離遠時糊成一條粗紅帶 */
     if (on('muramasa') && H.hp < h0 && every('mura2', 20)) vapor('mura', 6, 22, 0.1);   /* 村正：受傷時妖氣反噬 */
     return r; };
   /* ---------- 擊殺 ---------- */

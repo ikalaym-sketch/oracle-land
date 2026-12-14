@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/332_dojo.js
- * 版本    : r3.706.0  (2026-12-12)　無刀取：冷卻倍率 DJ.mutoK、成功通知 DJ.onMuto（給 337 無刀之手甲）
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.706.0  (2026-12-12)　無刀取：冷卻倍率 DJ.mutoK、成功通知 DJ.onMuto（給 337 無刀之手甲）
  * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「道場」按鈕補上 grid 參數（之前按鈕沒畫出來）
  * 舊版    : r3.700.0  (2026-12-12)　新增：道場制度第一批（系統）——依 claude/2026-12-12_1725_DOJO_KENGO_PLAN_v4
  * 說明    : 一、段位（d.dojo.r：-1 未入門、0 入門、1 初段 … 5 五段、6 免許皆傳）
@@ -161,7 +162,7 @@
       if (DJ.samu() && r >= 1) { const by = yy + 8 + 4 * (ch + 8) + 10; G.txt('武士段位被動：' + SAMU.slice(1, r + 1).filter(Boolean).map(q => q[0]).join('、'), x + 14, by, 11, '#9fd49f', 'left', G.FONT, 700, w - 28); } ctx.restore(); } })();
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._dj) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._dj) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { const o = D(); u.head('道場（測試）');
       u.grid([['道場制度：' + (o.on ? '開' : '關'), () => { o.on = o.on ? 0 : 1; if (o.on && o.r < 0) o.r = 0; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],
         ['段位：' + (o.r < 0 ? '未入門' : RANKN[o.r]) + '（點一下升）', () => { o.on = 1; o.r = o.r >= 6 ? -1 : o.r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],

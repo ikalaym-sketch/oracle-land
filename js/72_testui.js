@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * Version : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
+ * Version : r3.748.0  (2026-12-14)　測試頁重整成 8 頁：開關／進度（含守護之龍篇、道場劍豪）／戰鬥（含世界、動作檢視）／角色／裝備（專屬裝備分組）／素材（讀素材總表）／地圖／刀光；去掉重複按鈕
+ * 舊版    : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.597.0  (2026-12-09)　修正：測試跳章掃描台詞時會真的執行台詞（結局台詞寫入結局旗標 → 兩岸城變重建期），改成掃完還原
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
@@ -23,7 +24,7 @@
   const ctx = G.ctx, C = G.C, M = G.MENU, CH = G.CHEAT; if (!M || !CH) return;
   const R = () => G.RPG, W = () => G.WPN, Q = () => G.QST, F = () => G.SAVE.data.flags, HUB = () => G.HUB;
   const T = G.TESTUI = { tab: 0, ch: 1, q: null, mg: 0, conf: null, confT: 0, wk: null, ts: 1, step1: 0, anchor: false };
-  const TABS = ['開關', '進度', '戰鬥', '角色道具', '地圖', '刀光'];   /* r3.656.0：刀光（304 依屬性調外圈） */   /* r3.306.0：10 頁合併成 5 頁（內容不變，只搬位置） */
+  const TABS = ['開關', '進度', '戰鬥', '角色', '裝備', '素材', '地圖', '刀光'];   /* r3.748.0：角色道具拆成角色／裝備／素材 */   /* r3.656.0：刀光（304 依屬性調外圈） */   /* r3.306.0：10 頁合併成 5 頁（內容不變，只搬位置） */
   const done = t => { G.SAVE.markDirty(); G.UI.toast(t); };
   /* ---------- 按鈕：藍＝測試、橘＝改存檔（要確認）、金＝選中 ---------- */
   let VIS = null;
@@ -208,44 +209,54 @@
         if (G.HUBV) { u.head('兩岸城外觀（目前：' + (G.HUBV.cur || '白天') + '）'); u.grid(G.HUBV.opts, u.cols === 3 ? 5 : 4, ([n, v], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.HUBV.set(v); if (G.SC.id !== 'hub_city') G.SC.trans = { t: 0, to: 'hub_city', at: null }; }, G.HUBV.force === v ? 'on' : 'test')); } } },   // r3.129.0
     { draw(u) { const spawn = (n, el) => { const foes = (G.WORLD.meta[G.SC.id] || {}).foes || G.SC.def.foes || ['akaoni']; Promise.resolve(G.ASSET.enemies(foes)).then(() => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, x = G.H.x + Math.cos(a) * 220, y = G.H.y + Math.sin(a) * 70; if (!G.SC.walkable(x, y)) continue; const e = G.spawnOni(x, y, i * 15, null, foes[i % foes.length]); if (e && el) { e.elite = '精英'; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.atk = Math.round(e.atk * 1.3); e.ratio *= 1.15; } } G.UI.toast('生成 ' + n + (el ? ' 精英' : ' 隻')); }); M.close(); };
         u.head('生成'); if (G.GDB) u.grid(Object.keys(G.GDB.L).map(k => ['外傳頭目：' + G.GDB.L[k].name, () => { M.close(); G.GDB.start(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save')); u.grid([['一般怪 ×5', () => spawn(5)], ['精英 ×1', () => spawn(1, 1)], ['本圖頭目重生', () => { const id = G.SC.id; delete F()['boss_' + id]; if (G.SAVE.data.bossT) delete G.SAVE.data.bossT[id]; M.close(); G.SC.trans = { t: 0, to: id, at: null }; }, 'save'],
-          ['世界事件（本圖）', () => { G.SAVE.data.wev = { k: 'invade', map: G.SC.id, until: Date.now() + 20 * 60000, done: 0, test: 1 }; M.close(); G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'save'], ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }]], u.cols,
+          ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }]], u.cols,
           ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n)); } },
-    { draw(u) { const d = R().d(); u.head('角色（會改存檔）');
+    /* r3.748.0：角色（等級、技能點、熟練、職業、巔峰、夥伴技能點、外觀、難度、轉生、里歐） */
+    { draw(u) { const d = R().d(), S0 = G.SAVE.data, DF = G.GDIFF || []; u.head('角色（會改存檔）');
         const L = [['等級 +10', () => { for (let i = 0; i < 10 && d.lv < 100; i++) { d.lv++; d.sp += 2; } d.exp = 0; R().recalc(); G.H.hp = G.H.hpMax; done('Lv ' + d.lv); }], ['等級 100', () => { d.sp += (100 - d.lv) * 2; d.lv = 100; d.exp = 0; R().recalc(); done('Lv 100'); }], ['技能點 +20', () => { d.sp += 20; done('技能點 ' + d.sp); }],
-          ['錢 +100 萬', () => { d.gold += 1000000; done('錢 ' + G.fmtN(d.gold)); }], ['素材各 +50', () => { for (const k in R().MATS) d.mats[k] = (d.mats[k] || 0) + 50; done('素材各 +50'); }], ['此武器熟練滿', () => { const p = W().prof(); p.lv = W().PROF_MAX; p.exp = 0; done('熟練度滿'); }],
-          ['職業全部升滿', () => { const GR = G.GROW, j = GR.jd(); for (const jb of GR.JOBS) { j.lv[jb.id] = jb.max; j.xp[jb.id] = 0; } G.SAVE.data.flags.tJobAll = 1; R().recalc(); G.SAVE.markDirty(); done('七個職業全部滿級（不看章節，都能轉職）'); }]];
-        u.grid(L, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'i' + n));
-        /* r3.122.0：新系統的道具 */
-        const MG = G.MAGA, Y = G.YAFF, ME = G.MEIBUTSU, L2 = [['妖玉 +1000', () => { d.yg = (d.yg || 0) + 1000; done('妖玉 ' + d.yg); }],
-          ['難度素材各 +50', () => { const m = d.dm || (d.dm = { reisa: 0, yosho: 0, shura: 0, mugen: 0 }); for (const k of ['reisa', 'yosho', 'shura', 'mugen']) m[k] = (m[k] || 0) + 50; done('靈砂／妖晶／修羅之魂／無間之核 各 +50'); }],
-          ['藥品各 +20', () => { const c = d.cons || (d.cons = { herb: 0, herb2: 0 }); for (const k in c) c[k] = (c[k] || 0) + 20; done('藥品各 +20'); }],
+          ['錢 +100 萬', () => { d.gold += 1000000; done('錢 ' + G.fmtN(d.gold)); }], ['此武器熟練滿', () => { const p = W().prof(); p.lv = W().PROF_MAX; p.exp = 0; done('熟練度滿'); }], ['全武器熟練滿', () => { for (const w of W().LIST) { const p = W().prof(w.id); p.lv = W().PROF_MAX; p.exp = 0; } done('全部武器熟練度滿'); }],
+          ['職業全部升滿', () => { const GR = G.GROW, j = GR.jd(); for (const jb of GR.JOBS) { j.lv[jb.id] = jb.max; j.xp[jb.id] = 0; } F().tJobAll = 1; R().recalc(); G.SAVE.markDirty(); done('七個職業全部滿級（不看章節，都能轉職）'); }],
           ['巔峰 +50', () => { d.pk = (d.pk || 0) + 50; d.pp = (d.pp || 0) + 50; R().recalc(); done('巔峰 ' + d.pk); }],
-          ['夥伴技能點 +20', () => { const s = G.SAVE.data, rb = s.rb || (s.rb = { n: 0, pb: 0, hist: [] }); rb.pb = (rb.pb || 0) + 20; done('每位夥伴技能點 +20'); }],
-          ['鎌鼬之羽', () => { F().kamaFeather = 1; done('獲得 鎌鼬之羽'); }]];
-        if (MG && MG.data) L2.push(['勾玉隨機 ×10', () => { const m = MG.data(); m.on = 1; for (let i = 0; i < 10; i++) MG.give(MG.rollGem(Math.max(1, d.lv)), true); done('勾玉 +10（玉匣）'); }],
-          ['玉屑 +500・精煉材料各 +50', () => { const m = MG.data(); m.on = 1; m.dust = (m.dust || 0) + 500; for (const k of ['whet', 'marrow', 'fuse', 'wash', 'guard', 'incense', 'seal']) m.it[k] = (m.it[k] || 0) + 50; done('玉屑 +500、精煉材料各 +50'); }]);
-        if (ME && ME.make) { const own = () => { const S = new Set(); for (const it of d.bag.concat(Object.values(d.eq || {}))) if (it && it.uq) S.add(it.uq); return S; },
-            giveAll = re => { const o = own(); let n = 0, full = 0; for (const k of Object.keys(ME.UQ).filter(k => re.test(k))) { if (o.has(k)) continue; const it = ME.make(k, R().effLv ? R().effLv() : d.lv); if (it && R().addItem(it)) n++; else full++; } done('獲得 ' + n + ' 件' + (full ? '（背包滿，' + full + ' 件沒放進去）' : '')); };
-          L2.push(['外傳裝備全拿（北歐、吸血鬼、希臘）＋外傳外觀 3 套', () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; G.SAVE.markDirty(); giveAll(/^(gd|vp|ol)_/); }], ['名物全拿（本篇）', () => giveAll(/^(?!(gd|vp|ol)_)/)]); }
-        if (G.ITEMS) L2.push(['外傳道具各 +10、貨幣各 +500', () => { for (const k in G.ITEMS.IT) G.ITEMS.add(k, 10); for (const k in G.ITEMS.CUR) d[k] = (d[k] || 0) + 500; done('道具各 +10；獵魔徽章、神諭石、英靈之證、妖玉 各 +500'); }]);
-        if (MG && MG.data) L2.push(['未淨化勾玉 +50', () => { const m = MG.data(); for (let k = 0; k < 50; k++) m.un.push(MG.rollGem(Math.max(1, d.lv))); done('未淨化勾玉 +50'); }], ['開啟砂狐鑑定', () => { MG.data().on = 1; done('砂狐可以鑑定了'); }]);
-        if (ME && ME.make) L2.push(['名物 1 件（隨機）', () => { const ks = Object.keys(ME.UQ), it = ME.make(ks[Math.floor(Math.random() * ks.length)], d.lv); if (it && R().addItem(it)) done('獲得名物【' + R().name(it) + '】'); }]);
-        if (Y && Y.gifts) L2.push(['妖怪村禮物各 +5', () => { const g = Y.gifts(); for (const k in Y.GIFT) g[k] = (g[k] || 0) + 5; done('每位頭目的禮物 +5'); }]);
-        u.head('新系統道具'); u.grid(L2, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'n' + n));
-        u.head('生成裝備：品質'); u.grid(R().QUAL, 6, (q, bx, by, bw) => btn(bx, by, bw, u.RH, q.n, () => { CH.q = R().QUAL.indexOf(q); }, CH.q === R().QUAL.indexOf(q) ? 'on' : 'test'));
-        u.head('生成裝備：武器種類（不選＝隨機部位）'); u.grid([[null, '隨機部位']].concat(W().LIST.map(w => [w.id, w.n])), u.cols === 3 ? 7 : 4, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.wk = k; }, T.wk === k ? 'on' : 'test'));
-        u.grid([['生成 1 件', () => { let it; for (let i = 0; i < 200; i++) { it = R().roll(Math.max(1, d.lv), null); if (!T.wk || R().TPL[it.t].slot === 'weapon') break; } if (T.wk) it.wk = T.wk; it.q = CH.q; const Qd = R().QUAL[CH.q], keys = Object.keys(R().AFF); it.aff = [];
-          for (let i = 0; i < Qd.aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; it.aff.push([k, R().affVal(k, d.lv, 1, 1)]); } if (R().addItem(it)) done('獲得【' + Qd.n + '】' + R().name(it)); }],
-          ['三神器各 1 件', () => { for (const k of ['t_akaorochi', 't_komakin', 't_kinhannya']) { delete F()['jingi_' + R().TPL[G.ITEMS.JG[k]].jingi]; G.BOSS.onEnd({ id: k }); } }]], 2, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'k' + n)); } },
-    /* r3.122.0：系統（難度、轉生、里歐、妖怪村、世界） */
-    { draw(u) { const S0 = G.SAVE.data, d = R().d(), DF = G.GDIFF || [];
+          ['夥伴技能點 +20', () => { const rb = S0.rb || (S0.rb = { n: 0, pb: 0, hist: [] }); rb.pb = (rb.pb || 0) + 20; done('每位夥伴技能點 +20'); }],
+          ['外觀全部解鎖', () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; F().sk_dragon = 1; done('外傳外觀 3 套、磐守龍鎧 已解鎖（角色 › 職業）'); }]];
+        u.grid(L, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'i' + n));
         u.head('難度（目前：' + ((DF[S0.gdiff === undefined ? 1 : S0.gdiff] || {}).n || '?') + '）'); u.grid(DF.map((q, i) => [q.n, i]), Math.min(5, u.cols + 2), ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { S0.gdiff = i; done('難度：' + n); }, (S0.gdiff === undefined ? 1 : S0.gdiff) === i ? 'on' : 'save', 'df' + i));
         const rb = S0.rb || { n: 0 }; u.head('轉生輪次（目前第 ' + ((rb.n || 0) + 1) + ' 輪；敵人等級 +' + (G.REBIRTH ? G.REBIRTH.bonus() : 0) + '）');
         u.grid([0, 1, 2, 3, 4], 5, (n, bx, by, bw) => btn(bx, by, bw, u.RH, '第 ' + (n + 1) + ' 輪', () => { const r = S0.rb || (S0.rb = { n: 0, pb: 0, hist: [] }); r.n = n; done('轉生輪次：第 ' + (n + 1) + ' 輪'); }, (rb.n || 0) === n ? 'on' : 'save', 'rb' + n));
         const LE = G.LEON; if (LE) { const ld = LE.SAV(); u.head('里歐（外觀 Lv ' + ld.lv + '・技能點 ' + ld.pt + (F().leonOpen ? '・已解鎖' : '') + '）');
           u.grid([['解鎖里歐', () => { F().leonOpen = 1; LE.boot(); done('里歐外觀已解鎖（選單 › 角色 › 職業 › 最下面）'); }], ['外觀 Lv +10', () => { ld.lv = Math.min(100, ld.lv + 10); ld.pt += 20; done('里歐外觀 Lv ' + ld.lv); }],
-            ['技能點 +20', () => { ld.pt += 20; done('里歐技能點 ' + ld.pt); }], ['已開放招式全部 Lv5', () => { const m = LE.META; if (!m) return G.UI.toast('里歐素材載入中，稍後再按'); let n = 0; for (const c in m) if (LE.open(c)) { ld.sk[c] = 5; n++; } ld.lv = Math.max(ld.lv, 95); done(n + ' 招 → Lv5'); }], ['TP／氣 全滿', () => { ld.tp = 100; G.RPG.d().qi = 100; done('TP 100・氣 100'); }]],
-            u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'le' + n)); }
+            ['技能點 +20', () => { ld.pt += 20; done('里歐技能點 ' + ld.pt); }], ['已開放招式全部 Lv5', () => { const m = LE.META; if (!m) return G.UI.toast('里歐素材載入中，稍後再按'); let n = 0; for (const c in m) if (LE.open(c)) { ld.sk[c] = 5; n++; } ld.lv = Math.max(ld.lv, 95); done(n + ' 招 → Lv5'); }], ['TP／氣 全滿', () => { ld.tp = 100; d.qi = 100; done('TP 100・氣 100'); }]],
+            u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'le' + n)); } } },
+    /* r3.748.0：裝備（生成一般裝備＋專屬裝備分組：一組一顆「全拿」，點組名展開單件） */
+    { draw(u) { const d = R().d(), ME = G.MEIBUTSU;
+        u.head('生成裝備：品質'); u.grid(R().QUAL, 6, (q, bx, by, bw) => btn(bx, by, bw, u.RH, q.n, () => { CH.q = R().QUAL.indexOf(q); }, CH.q === R().QUAL.indexOf(q) ? 'on' : 'test'));
+        u.head('生成裝備：武器種類（不選＝隨機部位）'); u.grid([[null, '隨機部位']].concat(W().LIST.map(w => [w.id, w.n])), u.cols === 3 ? 7 : 4, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.wk = k; }, T.wk === k ? 'on' : 'test'));
+        u.grid([['生成 1 件', () => { let it; for (let i = 0; i < 200; i++) { it = R().roll(Math.max(1, d.lv), null); if (!T.wk || R().TPL[it.t].slot === 'weapon') break; } if (T.wk) it.wk = T.wk; it.q = CH.q; const Qd = R().QUAL[CH.q], keys = Object.keys(R().AFF); it.aff = [];
+          for (let i = 0; i < Qd.aff; i++) { const k = keys[Math.floor(Math.random() * keys.length)]; it.aff.push([k, R().affVal(k, d.lv, 1, 1)]); } if (R().addItem(it)) done('獲得【' + Qd.n + '】' + R().name(it)); }],
+          ['三神器各 1 件', () => { for (const k of ['t_akaorochi', 't_komakin', 't_kinhannya']) { delete F()['jingi_' + R().TPL[G.ITEMS.JG[k]].jingi]; G.BOSS.onEnd({ id: k }); } }]], 2, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'k' + n));
+        if (!ME || !ME.make) return; const own = () => { const S = new Set(); for (const it of d.bag.concat(Object.values(d.eq || {}))) if (it && it.uq) S.add(it.uq); return S; };
+        const give = ks => { const o = own(); let n = 0, full = 0; for (const k of ks) { if (o.has(k)) continue; const it = ME.make(k, R().effLv ? R().effLv() : d.lv); if (it && R().addItem(it)) n++; else full++; } done('獲得 ' + n + ' 件' + (full ? '（背包滿，' + full + ' 件沒放進去）' : '')); };
+        const UQ = Object.keys(ME.UQ), GRP = [['本篇名物', UQ.filter(k => !/^(gd|vp|ol|kg|dr)_/.test(k)), null], ['外傳（北歐、吸血鬼、希臘）', UQ.filter(k => /^(gd|vp|ol)_/.test(k)), () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; }],
+          ['劍豪', UQ.filter(k => /^kg_/.test(k)), null], ['守護之龍', UQ.filter(k => /^dr_/.test(k)), () => { F().sk_dragon = 1; }]];
+        u.head('專屬裝備（點組名展開單件）'); T.gx = T.gx || {};
+        for (const [g, ks, ex] of GRP) { if (!ks.length) continue; const o = own(), have = ks.filter(k => o.has(k)).length;
+          u.grid([[g + '（' + have + '／' + ks.length + '）' + (T.gx[g] ? '　▲' : '　▼'), () => { T.gx[g] = !T.gx[g]; }, 'test'], ['全拿', () => { if (ex) ex(); give(ks); }, 'save']], 2, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.gx[g] && k === 'test' ? 'on' : k, 'gx' + g + n));
+          if (T.gx[g]) u.grid(ks, u.cols, (k, bx, by, bw) => btn(bx, by, bw, u.RH, (o.has(k) ? '✓ ' : '') + ME.UQ[k][0], () => give([k]), 'save', 'gi' + k)); }
+        u.grid([['名物 1 件（隨機）', () => { const ks = UQ.filter(k => !/^(kg|dr)_/.test(k)), it = ME.make(ks[Math.floor(Math.random() * ks.length)], d.lv); if (it && R().addItem(it)) done('獲得名物【' + R().name(it) + '】'); }, 'save'],
+          ['光劍陣強化到滿（5 把）', () => { F().dr_sw = 2; done('光劍陣：5 把'); }, 'save']], 2, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'gz' + n)); } },
+    /* r3.748.0：素材（讀素材總表：全部／各類 +100；重要道具＝直接取得）＋道具 */
+    { draw(u) { const d = R().d(), MR = G.ECON && G.ECON.MATREG, MG = G.MAGA; if (!MR) { u.text('素材總表載入中'); return; }
+        const addCat = (L, n) => { for (const q of L) MR.add(q, q.key ? 1 : n); };
+        u.head('素材（數字＝目前持有）'); u.grid([['全部素材 +100', () => { addCat(MR.REG, 100); done('全部素材 +100'); }, 'save']], 1, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'mall'));
+        for (const c of MR.CATS) { const L = MR.of(c); if (!L.length) continue; u.text(c + '：' + L.map(q => MR.nameOf(q) + ' ' + q.get()).join('、'));
+          u.grid([[c + (L[0].key ? '　取得' : '　+100'), () => { addCat(L, 100); done(c + (L[0].key ? ' 已取得' : ' +100')); }, 'save']], 2, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'mc' + c)); }
+        u.head('道具'); const L2 = [['藥品各 +20', () => { const c = d.cons || (d.cons = { herb: 0, herb2: 0 }); for (const k in c) c[k] = (c[k] || 0) + 20; done('藥品各 +20'); }]];
+        if (G.ITEMS && G.ITEMS.IT) L2.push(['外傳道具各 +10', () => { for (const k in G.ITEMS.IT) G.ITEMS.add(k, 10); done('外傳道具各 +10'); }]);
+        if (MG && MG.data) L2.push(['勾玉隨機 ×10', () => { const m = MG.data(); m.on = 1; for (let i = 0; i < 10; i++) MG.give(MG.rollGem(Math.max(1, d.lv)), true); done('勾玉 +10（玉匣）'); }],
+          ['未淨化勾玉 +50', () => { const m = MG.data(); for (let k = 0; k < 50; k++) m.un.push(MG.rollGem(Math.max(1, d.lv))); done('未淨化勾玉 +50'); }], ['開啟砂狐鑑定', () => { MG.data().on = 1; done('砂狐可以鑑定了'); }]);
+        u.grid(L2, u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'n' + n)); } },
+    /* r3.748.0：世界（妖怪村、世界事件、世界頭目）——原本在「系統」頁 */
+    { draw(u) { const S0 = G.SAVE.data;
         const YV = G.YVENT, Y = G.YAFF; if (YV && YV.R) { u.head('妖怪村（入住 ' + YV.residents().length + '／' + YV.R.length + '）');
           const goV = fn => () => { const sv = S0.yev || (S0.yev = { cd: {} }); sv.cd = {}; sv.find = null; sv.hunt = null; M.close(); G.DLG.list = null; const run = () => { const ok = fn(); if (ok === false) G.UI.toast('條件不足（入住頭目不夠或事件進行中）'); };
             if (G.SC.id === 'T_yokai') G.STORY.later(10, run); else { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; G.STORY.later(150, run); } };
@@ -255,8 +266,17 @@
             u.cols, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k || 'test', 'yv' + n)); }
         const EVX = G.EVX; if (EVX && EVX.WEV) { u.head('世界事件（在目前地圖觸發）');
           u.grid(Object.keys(EVX.WEV).filter(k => EVX.WEV[k] && EVX.WEV[k].n && EVX.WEV[k].T), u.cols, (k, bx, by, bw) => btn(bx, by, bw, u.RH, (EVX.WEV[k].T ? '【' + EVX.WEV[k].T + '】' : '') + EVX.WEV[k].n, () => { S0.wev = { k, map: G.SC.id, until: Date.now() + 10 * 60000, done: 0, test: 1 }; M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: G.SC.id, at: null }; }, 'test')); }
+        if (G.HYAKKI) u.grid([['【百鬼夜行】在目前地圖開始', () => { M.close(); G.HYAKKI.test('night'); }]], 1, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f));
         const WB = G.WB2, BD = G.BOSS && G.BOSS.DEF; if (WB && BD) { const L = WB.pool(); u.head('世界頭目（目前可出現 ' + L.length + ' 隻；點了直接前往）'); if (!L.length) u.text('第 3 章以後、打過該章頭目才會進入名單', C.sub);
           u.grid(L, u.cols, (q, bx, by, bw) => btn(bx, by, bw, u.RH, (q.ph ? '幻影・' : '') + (BD[q.id] ? BD[q.id].name : q.id), () => { const t = Date.now(); S0.wb2 = { id: q.id, map: q.maps[0], n: (q.ph ? '幻影・' : '') + BD[q.id].name, ph: q.ph, until: t + 15 * 60000, next: t + 30 * 60000, done: 0 }; M.close(); G.DLG.list = null; WB.goBoss(); }, 'test')); } } },
+    /* r3.748.0：守護之龍篇（百鬼夜行 → 海邊 → 龍身各段 → 心室 → 後日談） */
+    { draw(u) { const DS = G.DRAGON, HK = G.HYAKKI; if (!DS || !HK) return; const f = F(); u.head('守護之龍篇（目前：' + (f.dr_done ? '已完成' : f.dr_m6 ? '心室之後' : f.dr_m1 ? '龍身上' : f.hk_s2 ? '海邊之後' : f.hk_s0 ? '百鬼夜行之後' : '未開始') + '）');
+        const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
+        u.grid([['百鬼夜行（第一章村子）', go(() => { f.gameClear = 1; for (const x of ['hk_s0', 'hk_s1', 'hk_s2a', 'hk_s2']) delete f[x]; G.SC.trans = { t: 0, to: 'W_R01_01', at: null }; })], ['海邊平原', go(() => HK.test('coast'))],
+          ['龍尾', go(() => DS.test('tail'))], ['龍身前', go(() => DS.test('front'))], ['龍身後', go(() => DS.test('back'))], ['龍頭', go(() => DS.test('head'))], ['龍內部・通道', go(() => DS.test('tunnel'))], ['心室', go(() => DS.test('heart'))], ['後日談（海邊白天）', go(() => DS.test('after'))],
+          ['篇章完成（百鬼夜行變世界事件）', () => { HK.test('world'); done('守護之龍篇完成'); }], ['篇章重置', () => { for (const k of Object.keys(f)) if (/^(hk_|dr_)/.test(k)) delete f[k]; done('守護之龍篇已重置'); }]],
+          u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'dr' + n));
+        u.text('跳到某段會把前面的旗標補齊並傳送過去；劇情會自動開始。'); } },
     /* r3.286.0：最近更新——第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿 */
     { draw(u) { const f = F(), S0 = G.SAVE.data, N = G.NG2, MG = G.MAGA, Qs = Q(), go = id => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; };
         const B = (L, n) => u.grid(L, n || u.cols, ([t, fn, k, key], bx, by, bw) => btn(bx, by, bw, u.RH, t, fn, k, key));
@@ -291,6 +311,11 @@
   ];
   /* r3.306.0：新分頁＝舊頁依序接起來；ID＝編號工具（202_ids 提供） */
   const IDP = k => ({ draw(u) { const I = G.ID; if (I && I.page) I.page(k, u, btn); } });
-  const GROUP = [[OLD[0], IDP('tools')], [OLD[1], OLD[2], OLD[9]], [OLD[3], OLD[4], OLD[6]], [OLD[7], OLD[8]], [OLD[5], IDP('list')], [IDP('slash')]];
+  const [P_TOG, P_JUMP, P_CHOICE, P_WPN, P_PARTY, P_MAP, P_SPAWN, P_CHAR, P_GEAR, P_MATS, P_WORLD, P_ARC, P_NG2] = OLD;   /* r3.748.0：8 頁（開關／進度／戰鬥／角色／裝備／素材／地圖／刀光） */
+  /* 動作檢視（原 14_cheat）：目前武器全部動作，點了關選單播一次，不造成傷害 */
+  const P_ACT = { draw(u) { const un = W().unit(), acts = un ? Object.keys(un.act).sort() : []; if (!acts.length) return; u.head('動作檢視（點了關選單並播放 1 次，不造成傷害）'); T.actO = T.actO || 0;
+      u.grid([['動作清單（' + acts.length + '）' + (T.actO ? '　▲' : '　▼'), () => { T.actO = !T.actO; }]], 1, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.actO ? 'on' : 'test'));
+      if (T.actO) u.grid(acts, u.cols + 1, (n, bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.H.face = G.H.face || 1; G.heroStartAct(n, 'skill', { ev: [] }); })); } };
+  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, IDP('combat')], [P_CHAR], [P_GEAR, IDP('gear')], [P_MATS], [P_MAP, IDP('list')], [IDP('slash')]];
   const PAGES = GROUP.map(L => ({ draw(u) { for (const pg of L) pg.draw(u); } }));
 })();

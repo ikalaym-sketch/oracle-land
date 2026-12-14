@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 28_trial.js
- * Version : r3.670.0  (2026-12-11)　試煉石和風化：左側分頁（三神器守護／隱藏頭目）＋木札（印記、等級、討伐／可挑戰／傳聞章），右側和紙面板（試煉場或頭目所在地縮圖＋半身像、已討伐朱印、說明、解鎖條件、藏寶圖碎片、招募信物），底部邀請入隊＋進入試煉／再次挑戰
+ * Version : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.670.0  (2026-12-11)　試煉石和風化：左側分頁（三神器守護／隱藏頭目）＋木札（印記、等級、討伐／可挑戰／傳聞章），右側和紙面板（試煉場或頭目所在地縮圖＋半身像、已討伐朱印、說明、解鎖條件、藏寶圖碎片、招募信物），底部邀請入隊＋進入試煉／再次挑戰
  * 舊版    : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
  * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：試煉石的外框橢圓線改成地面柔光（石碑本體由 137_props 畫）
  * 舊版    : r3.59.0  (2026-11-24)　r3.59.0：試煉清單可捲動（9 個都看得到）、4 位隱藏王有專屬試煉場　r3.54.0：r3.54.0：三神器守門／形代／道反改在專屬試煉場開打；三神器試煉需先集齊 3 張藏寶圖碎片（散落在第 3／4／6 章地圖）
@@ -123,7 +124,7 @@
       const P = G.PARTY, sl = (P && P.slots ? P.slots() : []) || [], who = SAY.find(id => sl.includes(id) && id !== r[0]) || 'shiro', dream = q[1][0] === '（';
       G.DLG.start(dream ? [{ who: '', text: q[1] }, { who: 'xue', text: '……蒼真，你也夢到了嗎？後山的磐座，好像在叫我們。' }] : [{ who, text: q[1] }], () => { ok1(); G.UI.banner('試煉石', '後山的磐座，有新的力量在呼喚'); }); break; } };
   /* 測試頁：試煉石傳聞 */
-  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._trh) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._trh) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'prog') return r;
       try { u.head('後山試煉石'); u.grid([['試煉傳聞全部聽到', () => { for (const q of LIST) F()['trh_' + q[0]] = 1; G.SAVE.markDirty(); G.UI.toast('試煉石：傳聞全開'); }],
         ['試煉傳聞重置', () => { for (const q of LIST) delete F()['trh_' + q[0]]; G.SAVE.markDirty(); G.UI.toast('試煉石：傳聞重置（已達成的不受影響）'); }],
         ['開啟試煉石', () => { G.MENU.close(); T.open(); }]], u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn)); } catch (x) {}

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 134_econ.js
- * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * Version : r3.748.0  (2026-12-14)　素材總表：八類（打造／通用／難度／勾玉／外傳兌換／篇章／妖怪村禮物／重要道具）統一登記，素材頁與測試頁共用；缺圖先用替代圖
+ * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.277.3  (2026-12-01)　素材格只放名字
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：素材頁改版（三類卡片、數量 0 變暗、點卡片看用途與取得方式）
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：掉落裝備只有稀品以上顯示名字
@@ -94,33 +95,63 @@
         glow(o.x, o.y - 10 - q * 14, HH() * S(o.y) * 0.4 * (1 + q * 0.5), o.col, 1 - q, false); chest(U, o.tier, 'open', o.x, o.y - q * 14, 1 - q); }
       return r; }; })();
   /* ---------- 選單 › 裝備 › 素材 ---------- */
+  /* ---------- r3.748.0：素材總表——所有素材／貨幣／禮物／重要道具登記在這裡；素材頁、測試頁都從這裡讀 ----------
+   * 每項：id、n 名稱、cat 分類、ic 圖示（ui 圖集／x3 圖集／ic2 名／'ic2x:檔名'＝a/ic2/檔名.webp）、fb 缺圖時的替代圖、get() 數量、add(n)、use 用途、src 哪裡取得。
+   * 存檔欄位不動（各系統原本存哪就存哪），這裡只是統一讀寫。 */
+  const CATS = ['打造素材', '通用材料', '難度素材', '勾玉材料', '外傳兌換', '篇章素材', '妖怪村禮物', '重要道具'];
+  const REG = [], reg = o => { if (!REG.some(q => q.id === o.id)) REG.push(o); };
+  const RD = () => R.d(), MG = () => (G.MAGA && G.MAGA.data ? G.MAGA.data() : null), YF = () => G.YAFF, num = v => Math.max(0, Math.floor(v || 0));
+  { const MI = { iron: 'item_material_tamahagane', bone: 'item_material_ceramic', cloth: 'item_material_fiber', jade: 'item_key_jade_light', ember: 'item_material_ember' };
+    for (const k of Object.keys(R.MATS)) reg({ id: k, n: R.MATS[k].n, c: R.MATS[k].c, cat: '打造素材', ic: MI[k], get: () => RD().mats[k] || 0, add: n => { RD().mats[k] = (RD().mats[k] || 0) + n; },
+      use: '強化、打造、升級鍛冶鋪', src: k === 'ember' ? '野外寶箱' : '各章野外的妖怪（打倒時約一半機率掉素材）、寶箱' });
+    reg({ id: 'yg', n: '妖玉', c: '#9fe0ef', cat: '通用材料', ic: 'item_key_jade_water', get: () => RD().yg || 0, add: n => { RD().yg = (RD().yg || 0) + n; }, use: '妖玉交換所、重鑄詞條、商店立即換貨', src: '世界事件、世界頭目、合戰' });
+    reg({ id: 'stone', n: '精煉石', c: '#cfd8e0', cat: '通用材料', ic: 'item_material_radiance', get: () => (RD().fm && RD().fm.stone) || 0, add: n => { const d = RD(); d.fm = d.fm || {}; d.fm.stone = (d.fm.stone || 0) + n; }, use: '強化 +11 以上', src: '分解精品以上的裝備、鍛冶鋪購買' });
+    const DI = { reisa: ['強化 +21 以上、高階勾玉', '普通以上難度的頭目'], yosho: ['強化 +21 以上、高階勾玉', '困難以上難度的頭目'], shura: ['強化 +21 以上、高階勾玉', '修羅以上難度的頭目'], mugen: ['強化 +21 以上、高階勾玉', '無間難度的頭目'] };
+    for (const k of Object.keys(DM)) reg({ id: k, n: DM[k][0], c: DM[k][2], cat: '難度素材', ic: DM[k][1], get: () => dm()[k] || 0, add: n => { dm()[k] = (dm()[k] || 0) + n; }, use: DI[k][0], src: DI[k][1] });
+    const GI = { whet: ['玉砥石', 'item_gem_whetstone'], marrow: ['玉髓', 'item_gem_marrow'], fuse: ['合玉符', 'item_gem_fuse_charm'], wash: ['洗玉水', 'item_gem_wash'], guard: ['護玉符', 'item_gem_guard_charm'], incense: ['純化香', 'item_gem_purify_incense'], seal: ['轉銘印', 'item_gem_transfer_seal'] };
+    reg({ id: 'dust', n: '玉屑', c: '#bfe8cf', cat: '勾玉材料', ic: 'ic2x:item_gem_dust', fb: 'item_gem_marrow', get: () => { const m = MG(); return m ? m.dust || 0 : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.dust = (m.dust || 0) + n; } }, use: '勾玉淬鍊、升品、合成、刻印', src: '分解勾玉、砂狐鑑定' });
+    GI.awl = ['穿玉錐', 'item_awl_gem'];
+    for (const k in GI) reg({ id: 'g_' + k, n: GI[k][0], c: '#cfe7d8', cat: '勾玉材料', ic: GI[k][1], get: () => { const m = MG(); return m ? (m.it[k] || 0) : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.it[k] = (m.it[k] || 0) + n; } }, use: '勾玉精煉（玉匣）', src: '用玉屑、素材在玉匣製作' });
+    reg({ id: 'vpk', n: '獵魔徽章', c: '#e0b0b0', cat: '外傳兌換', ic: 'icon_cur_hunter_badge', get: () => RD().vpk || 0, add: n => { RD().vpk = (RD().vpk || 0) + n; }, use: '吸血鬼外傳：亞瑟兌換', src: '吸血鬼外傳的任務與頭目' });
+    reg({ id: 'olk', n: '神諭石', c: '#cfe0ff', cat: '外傳兌換', ic: 'icon_cur_oracle_stone', get: () => RD().olk || 0, add: n => { RD().olk = (RD().olk || 0) + n; }, use: '希臘外傳：雅典娜兌換', src: '希臘外傳的任務與頭目' });
+    reg({ id: 'eiyu', n: '英靈之證', c: '#f0d08a', cat: '外傳兌換', ic: 'ic2x:icon_cur_eiyu', fb: 'item_accessory_yata', get: () => RD().eiyu || 0, add: n => { const d = RD(); d.eiyu = (d.eiyu || 0) + n; d.eiyuTot = (d.eiyuTot || 0) + n; }, use: '北歐外傳：芙蕾雅的商店', src: '北歐外傳的任務與頭目' });
+    const DRM = k => { const d = RD(); return d.drm || (d.drm = { scale: 0, cry: 0, wick: 0 }); };
+    reg({ id: 'dr_scale', n: '磐鱗片', c: '#d8c8a0', cat: '篇章素材', ic: 'ic2x:ic_iwa_scale', fb: 'item_material_mythic_core', get: () => DRM().scale || 0, add: n => { DRM().scale += n; }, use: '淵音：強化光劍陣、再鍛磐守の龍鎧', src: '龍身上的腐化妖怪' });
+    reg({ id: 'dr_cry', n: '腐化結晶', c: '#c095f0', cat: '篇章素材', ic: 'ic2x:ic_corrupt_crystal', fb: 'mat_yoshou', get: () => DRM().cry || 0, add: n => { DRM().cry += n; }, use: '淵音：再鍛磐守の龍鎧', src: '腐化人形（守護之龍之後各地都會掉）、結界守備' });
+    reg({ id: 'dr_wick', n: '百鬼燈芯', c: '#bfe4ff', cat: '篇章素材', ic: 'ic2x:ic_hyakki_wick', fb: 'item_accessory_lantern', get: () => DRM().wick || 0, add: n => { DRM().wick += n; }, use: '滑瓢：換八岐飾品、宵鳴', src: '百鬼夜行（各地借路的那一晚）、結界守備' });
+    const GF = { '鎌鼬長兄': 'onigiri', '河童大將': 'cucumber', '九尾': 'aburaage', '雷獸': 'thunder_candy', '須佐之男': 'izumo_sake', '長壁姬': 'washi', '酒吞童子': 'daiginjo', '綿津見': 'coral' };
+    for (const who in GF) reg({ id: 'gift_' + GF[who], who, nf: () => { const Y = YF(); return ((Y && Y.GIFT && Y.GIFT[who]) || '禮物'); }, n: null, c: '#f0c8a0', cat: '妖怪村禮物', ic: 'ic2x:gift_' + GF[who], fb: 'ui_icon_material_bag',
+      get: () => { const Y = YF(); return Y && Y.gifts ? Y.gifts()[who] || 0 : 0; }, add: n => { const Y = YF(); if (Y && Y.gifts) { const g = Y.gifts(); g[who] = (g[who] || 0) + n; } }, use: '送給' + who + '（妖怪村，天狗長者）', src: who + '的章節地圖打怪掉落；天狗長者用素材換' });
+    reg({ id: 'k_feather', n: '鎌鼬之羽', c: '#d8e8ee', cat: '重要道具', ic: 'ic2x:item_key_kama_feather', fb: 'item_material_gale', key: 1, get: () => (G.SAVE.data.flags.kamaFeather ? 1 : 0), add: () => { G.SAVE.data.flags.kamaFeather = 1; }, use: '鎌鼬的羽毛：空中多一段跳躍', src: '第 1 章「鎌鼬的巡山」' }); }
+  const nameOf = q => q.n || (q.nf ? q.nf() : q.id);
+  /* 圖示：x3 圖集（G.ICO）→ ui 圖集／ic2（G.drawIcon）→ a/ic2/ 新圖（ic2x:）→ 替代圖 */
+  const IX = {}; const ixImg = n => { let o = IX[n]; if (!o) { o = IX[n] = { im: new Image(), bad: 0 }; o.im.onerror = () => { o.bad = 1; }; o.im.src = 'a/ic2/' + n + '.webp?v=' + G.VER; } return o.bad ? false : (o.im.complete && o.im.naturalWidth ? o.im : null); };
+  function drawIc(ic, cx, cy, sz, a, fb) { if (!ic) return false;
+    if (ic.startsWith('ic2x:')) { const im = ixImg(ic.slice(5)); if (im) { const a0 = ctx.globalAlpha; if (a !== undefined) ctx.globalAlpha = a0 * a; ctx.drawImage(im, cx - sz / 2, cy - sz / 2, sz, sz); ctx.globalAlpha = a0; return true; } return fb ? drawIc(fb, cx, cy, sz, a) : false; }
+    if (G.ICO && G.ICO.has && G.ICO.has(ic)) return G.ICO.drawC(ic, cx, cy, sz, a);
+    return !!G.drawIcon(ic, cx - sz / 2, cy - sz / 2, sz, a) || (fb ? drawIc(fb, cx, cy, sz, a) : false); }
+  const MATREG = { CATS, REG, reg, nameOf, drawIc, of: cat => REG.filter(q => q.cat === cat), add: (q, n) => { q.add(n); G.SAVE.markDirty(); } };
   (function hookMenu() { const M = G.MENU; if (!M || !M.PAGE || !M.PAGE['素材']) return setTimeout(hookMenu, 80); const T = G.txt, C = G.C;
-    /* r3.147.0：素材頁改版——三類卡片（打造素材／通用材料／難度素材），數量 0 的變暗排後面；點卡片看用途與來源 */
-    const MI = { iron: 'item_material_tamahagane', bone: 'item_material_ceramic', cloth: 'item_material_fiber', jade: 'item_key_jade_light', ember: 'item_material_ember' };
-    const INFO = { iron: ['強化、打造、升級鍛冶鋪', '各章野外的妖怪（打倒時約一半機率掉素材）、寶箱'], bone: ['強化、打造、升級鍛冶鋪', '各章野外的妖怪、寶箱'], cloth: ['強化、打造、升級鍛冶鋪', '各章野外的妖怪、寶箱'],
-      jade: ['強化、打造、升級鍛冶鋪', '各章野外的妖怪、寶箱'], ember: ['強化、打造、升級鍛冶鋪', '野外寶箱'], yg: ['妖玉交換所、重鑄詞條、商店立即換貨', '世界事件、世界頭目、合戰'],
-      stone: ['強化 +11 以上', '分解精品以上的裝備、鍛冶鋪購買'], reisa: ['強化 +21 以上、高階勾玉', '普通以上難度的頭目'], yosho: ['強化 +21 以上、高階勾玉', '困難以上難度的頭目'],
-      shura: ['強化 +21 以上、高階勾玉', '修羅以上難度的頭目'], mugen: ['強化 +21 以上、高階勾玉', '無間難度的頭目'] };
-    M.PAGE['素材'] = function (x, y, w, h) { const d = R.d(), U = M.ui, lw = Math.round(w * 0.64), rx = x + lw + 10, rw = w - lw - 10;
-      const CATS = [['打造素材', Object.keys(R.MATS).map(k => [k, MI[k], R.MATS[k].n, d.mats[k] || 0, R.MATS[k].c])],
-        ['通用材料', [['yg', 'item_key_jade_water', '妖玉', d.yg || 0, '#9fe0ef'], ['stone', 'item_material_radiance', '精煉石', (d.fm && d.fm.stone) || 0, '#cfd8e0']]],
-        ['難度素材', Object.keys(DM).map(k => [k, DM[k][1], DM[k][0], dm()[k] || 0, DM[k][2]])]];
-      for (const c of CATS) c[1].sort((a, b) => (b[3] > 0) - (a[3] > 0));
-      const all = [].concat(...CATS.map(c => c[1])); if (!all.some(q => q[0] === M.sel.mat)) M.sel.mat = all[0][0]; const S1 = all.find(q => q[0] === M.sel.mat);
-      U.box(x, y, lw, h); const cols = lw >= 480 ? 3 : 2, cw = (lw - 24 - 8 * (cols - 1)) / cols, RH = 50, icon = (ic, cx, cy, sz, a) => !!ic && ((ic.startsWith('mat_') && G.ICO && G.ICO.drawC(ic, cx, cy, sz, a)) || (!ic.startsWith('mat_') && G.drawIcon(ic, cx - sz / 2, cy - sz / 2, sz, a)));
-      let tot = 0; for (const c of CATS) tot += 26 + Math.ceil(c[1].length / cols) * (RH + 6) + 4;
+    /* r3.748.0：素材頁＝素材總表（八類卡片，數量 0 的變暗排後面；點卡片看用途與來源） */
+    M.PAGE['素材'] = function (x, y, w, h) { const U = M.ui, lw = Math.round(w * 0.64), rx = x + lw + 10, rw = w - lw - 10;
+      const cats = CATS.map(c => [c, MATREG.of(c).map(q => [q, q.get()])]).filter(c => c[1].length);
+      for (const c of cats) c[1].sort((a, b) => (b[1] > 0) - (a[1] > 0));
+      const all = [].concat(...cats.map(c => c[1])); if (!all.some(q => q[0].id === M.sel.mat)) M.sel.mat = all[0][0].id; const S1 = all.find(q => q[0].id === M.sel.mat);
+      U.box(x, y, lw, h); const cols = lw >= 480 ? 3 : 2, cw = (lw - 24 - 8 * (cols - 1)) / cols, RH = 50;
+      let tot = 0; for (const c of cats) tot += 26 + Math.ceil(c[1].length / cols) * (RH + 6) + 4;
       const off = U.scrollArea('mats', x, y + 4, lw, h - 8, tot + 8); U.clip(x, y + 4, lw, h - 8); let yy = y + 10 + off;
-      for (const [cn, L] of CATS) { T(cn, x + 14, yy + 10, 13, C.gold, 'left', G.FONT_S, 900); yy += 24;
-        L.forEach((q, i) => { const [k, ic, nm, n, col] = q, bx = x + 12 + (i % cols) * (cw + 8), by = yy + Math.floor(i / cols) * (RH + 6), on = k === M.sel.mat, z = n <= 0;
+      for (const [cn, L] of cats) { T(cn, x + 14, yy + 10, 13, C.gold, 'left', G.FONT_S, 900); yy += 24;
+        L.forEach(([q, n], i) => { const bx = x + 12 + (i % cols) * (cw + 8), by = yy + Math.floor(i / cols) * (RH + 6), on = q.id === M.sel.mat, z = n <= 0;
+          if (by + RH < y || by > y + h) return;
           ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.045)'; G.rr(bx, by, cw, RH, 8); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(243,217,138,.8)'; ctx.lineWidth = 1.2; G.rr(bx + .5, by + .5, cw - 1, RH - 1, 8); ctx.stroke(); }
-          const iw = icon(ic, bx + 22, by + RH / 2, 32, z ? 0.4 : 1) ? 40 : 8;
-          { const [t, s] = G.UIV2 && G.UIV2.fit ? G.UIV2.fit(nm, cw - iw - 14, 13, 900) : [nm, 13]; T(t, bx + 6 + iw, by + RH / 2 + 1, s, z ? C.dim : (col || C.ink), 'left', G.FONT_S, 900); }   /* r3.277.3：左邊只放名字（數量、用途看右邊） */
-          if (by + RH > y + 4 && by < y + h - 4) U.hit(bx, Math.max(by, y + 4), cw, RH, () => { M.sel.mat = k; }); });
+          const iw = drawIc(q.ic, bx + 22, by + RH / 2, 32, z ? 0.4 : 1, q.fb) ? 40 : 8, nm = nameOf(q);
+          { const [t, s] = G.UIV2 && G.UIV2.fit ? G.UIV2.fit(nm, cw - iw - 14, 13, 900) : [nm, 13]; T(t, bx + 6 + iw, by + RH / 2 + 1, s, z ? C.dim : (q.c || C.ink), 'left', G.FONT_S, 900); }
+          if (by + RH > y + 4 && by < y + h - 4) U.hit(bx, Math.max(by, y + 4), cw, RH, () => { M.sel.mat = q.id; }); });
         yy += Math.ceil(L.length / cols) * (RH + 6) + 4; }
       ctx.restore();
-      U.box(rx, y, rw, h); if (!S1) return; const [k, ic, nm, n, col] = S1; let ty = y + 20;
-      if (icon(ic, rx + rw / 2, ty + 26, 52, 1)) ty += 60; T(nm, rx + rw / 2, ty, 16, col || C.gold, 'center', G.FONT_S, 900); ty += 22; T('持有 × ' + n, rx + rw / 2, ty, 12, C.ink, 'center', G.FONT, 700); ty += 26;
+      U.box(rx, y, rw, h); if (!S1) return; const [q, n] = S1, nm = nameOf(q); let ty = y + 20;
+      if (drawIc(q.ic, rx + rw / 2, ty + 26, 52, 1, q.fb)) ty += 60; T(nm, rx + rw / 2, ty, 16, q.c || C.gold, 'center', G.FONT_S, 900); ty += 22; T(q.key ? (n ? '已取得' : '未取得') : '持有 × ' + n, rx + rw / 2, ty, 12, C.ink, 'center', G.FONT, 700); ty += 26;
       ctx.font = `500 ${12 * G.FS()}px ${G.FONT}`; const para = (lab, t) => { T(lab, rx + 14, ty, 12, C.gold, 'left', G.FONT_S, 900); ty += 18; for (const l of G.wrap(t, rw - 28)) { T(l, rx + 14, ty, 12, C.ink, 'left', G.FONT, 500); ty += 18; } ty += 8; };
-      if (INFO[k]) { para('用途', INFO[k][0]); para('哪裡取得', INFO[k][1]); } }; })();
-  G.ECON = { DM, dm, have, name, dmOk, dmPay, dmTxt, enDM, gemDM };
+      if (q.use) para('用途', q.use); if (q.src) para('哪裡取得', q.src); }; })();
+  G.ECON = { DM, dm, have, name, dmOk, dmPay, dmTxt, enDM, gemDM, MATREG };
 })();

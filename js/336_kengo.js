@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.711.0  (2026-12-12)　谷底道摩說出雪的名字、雪見社紙鶴翻面「到」、卜傳道場接回風口
  * 舊版    : r3.707.0  (2026-12-12)　圖集檔名可另指（敵方劍豪 n_ek_*）、開放 spec／won 給 339
  * 舊版    : r3.706.0  (2026-12-12)　開放共用工具給 338（後五位劍豪）
- * 舊版    : r3.705.0  (2026-12-12)　新增：道場第四批——劍豪共用框架＋林崎甚助、塚原卜傳、伊東一刀齋（故事、決鬥、招式演出、師範處再戰）
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -321,7 +321,7 @@
       then: [say('玄齋', di >= 2 ? '……難度這麼高？好，有骨氣。' : '先熱熱身也好。'), act(() => G.STORY.later(30, () => { if (SC.id === 'T_dojo') { H.x = 700; H.y = 680; H.face = 1; } KD.start(id, { di, open: RE[id], onWin: () => { DJ.win(id, di); G.STORY.later(40, () => dlg([say('玄齋', '不錯。')])); } }); }))] })).concat([{ label: '算了', then: [] }]) }] })).concat([{ label: '算了', then: [] }]) }]; };
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj4) return setTimeout(hkT, 500); if (I.page._kg) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj4) return setTimeout(hkT, 500); if (I.page._kg) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { u.head('劍豪（第四批測試）'); const L = Object.keys(STORY);
       u.grid(L.map(id => ['決鬥：' + NAME[id], () => { G.MENU && G.MENU.close && G.MENU.close(); G.STORY.later(20, () => KD.start(id, { di: 1, open: STORY[id].duel.open, onWin: () => won(id) })); }])
         .concat(L.map(id => ['故事下一場：' + SHORT[id] + '（' + Math.min(ks(id).sc, 9) + '）', () => { const s = ks(id); s.ru = 1; G.MENU && G.MENU.close && G.MENU.close(); const S0 = STORY[id], m = s.sc < S0.maps.length ? S0.maps[s.sc] : S0.maps[S0.maps.length - 1]; KD.force = 1; if (SC.id === m) G.STORY.later(20, () => run(id)); else G.HUB.travel(0, '', [], m); }]))
