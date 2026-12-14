@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/343_hyakki.js
- * 版本    : r3.755.0  (2026-12-14)　G.MEV.say：事件對話不被其他對話蓋掉；地圖事件遇到世界頭目／有怪的世界事件先等
+ * 版本    : r3.760.0  (2026-12-15)　百鬼前兆改 5 次：先在一般地圖遇到白霙／滑瓢，選一起去再到探索地圖打（照阿斯蒙德）；河岸聚落那段做過第 5 次就不再介紹白霙
+ * 舊版    : r3.755.0  (2026-12-14)　G.MEV.say：事件對話不被其他對話蓋掉；地圖事件遇到世界頭目／有怪的世界事件先等
  * 舊版    : r3.753.0  (2026-12-14)　百鬼前兆三次地圖事件（hkpre1～3）＋劇情一開場依見過幾次分支；地圖事件小引擎 G.MEV（外傳兄妹共用）
  * 舊版    : r3.749.0  (2026-12-14)　人物身高照出圖身高表（G.HKH）：千代丸、鈴、靠著睡的兩人改回孩子身高，滑瓢、白霙劇情與協戰同高
  * 舊版    : r3.747.0  (2026-12-14)　劇情九：海邊白天版、淵音常駐；篇章完成後淵音／白霙／滑瓢多一層選單（346）；百鬼夜行世界事件給百鬼燈芯
@@ -359,29 +360,59 @@
 
   /* ---------- 百鬼前兆（hkpre1～3）：滑瓢、白霙在處理發狂的同伴 ---------- */
   const NU = t => say('hk_nurarihyon', t), SH = t => say('hk_shirami', t), SH0 = t => say('hk_shirami|白衣的女子', t), NU0 = t => say('hk_nurarihyon|羽織的老人', t), done = k => { F()[k] = 1; G.SAVE.markDirty(); };
-  const hd = c => !!(G.HUB && G.HUB.done && G.HUB.done(c));
+  const hd = c => (HK._pc || 0) >= c || !!(G.HUB && G.HUB.done && G.HUB.done(c));   /* HK._pc：測試頁跳前兆時當作已完成到第幾章 */
   const POOLX = ['karakasa', 'chochin', 'kitsunebi', 'kyokotsu', 'biwa_bokuboku', 'maikubi'];
   const wv = (n, k) => ({ t: POOLX.slice(k % 3, k % 3 + 3), n });
-  MEV.add({ id: 'hkpre1', u: 'n_hk_shirami', name: '白衣的女子', hk: hkOf('n_hk_shirami'), dx: 300, r: 260,
-    when: () => hd(6) && !F().hkpre1 && !F().hk_s0, on: id => id === 'E06_1',
-    auto: e => MEV.say([nar('（林道中間站著一個穿白和服的女子。她腳邊的地上結了一層薄冰，四周的草叢沙沙作響。）'), SH0('別砍那隻小的。牠是嚇到了，不是壞。')], () =>
-      MEV.fight('發狂的妖怪', [wv(5, 0), Object.assign(wv(4, 1), { elite: '狂亂的小鬼頭', eliteT: 'amanojaku', eliteSub: '眼睛紅得認不出自己', eliteK: 3 })], () =>
-        MEV.say([nar('（她走過去，用袖子把倒在地上的小妖怪眼睛蓋起來。）'), SH0('……最近發瘋的越來越多。不是牠們想這樣。'), SH0('謝了。我得把牠們帶回去。'), say('soma', '妳是誰？'), SH0('路過的。'), nar('（冷風吹過，人就不見了。）')],
-          () => { done('hkpre1'); MEV.rm(e); }))) });
-  MEV.add({ id: 'hkpre2', u: 'n_hk_nurarihyon', name: '喝茶的老人', hk: hkOf('n_hk_nurarihyon'), dx: 260, r: 240,
-    when: () => hd(9) && !F().hkpre2 && !F().hk_s0, on: id => id === 'W_R09_07',
-    auto: e => MEV.say([nar('（路邊的石頭上，一個穿羽織的老人跟幾隻小妖在喝茶。）'), NU0('喲，年輕人，要不要來一杯？'), nar('（一隻小妖的眼睛突然變紅，把茶碗打翻。林子裡湧出一群。）'), NU0('哎，茶都灑了。')], () =>
-      MEV.fight('發狂的妖怪', [wv(5, 0), wv(5, 1), Object.assign(wv(4, 2), { elite: '發狂的老狸', eliteT: 'baketanuki', eliteSub: '剛剛還在倒茶', eliteK: 4 })], () => {
-        const L = [NU('我叫滑瓢，帶著一群夜裡走路的傢伙。'), NU('這陣子，好好的妖怪說瘋就瘋。我們在查，還沒查出個所以然。')];
-        if (F().hkpre1) L.push(nar('（樹後走出一個穿白和服的女子。）'), SH0('又是你。'), NU('認識？那正好，下次再一起喝茶。'));
-        MEV.say(L, () => { done('hkpre2'); MEV.bye(e._n, 1); e._n = null; }); })) });
+  /* r3.760.0：前兆改成 5 次「一般地圖遇到 → 選一起去 → 探索地圖打 → 說幾句離開」（照 225 阿斯蒙德）；台詞依 2026-12-15_0015_HYAKKI_PRELUDE_SCRIPT_v1。
+     旗標：hkpre1（見過白霙）、hkpre2（跟滑瓢喝過茶）意思不變；新增 hkpre_s2、hkpre_n2、hkpre_j；hkgo＝選了一起去、還沒打完的那一次 */
+  const HUMX = /^(doma_|bandit|sanzoku|ashi|ronin|samurai|kage|taisho|akashinobi|ninja|kunoichi|sohei|nobushi|yaribushi|kuroonmyo)/;
+  const exFoes = () => { const T = (SC.def.foes || []).filter(t => !HUMX.test(t) && (!G.ENEMY_IDX || G.ENEMY_IDX[t])); return T.length ? T : POOLX.slice(0, 3); };
+  const noS = () => !F().hk_s0;
+  const PRE = [
+    { k: 1, fk: 'hkpre1', u: 'n_hk_shirami', nm: '白衣的女子', meet: 'W_R06_04', ex: 'E06_1', need: () => hd(5) && !F().hkpre1, waves: [5, 5], elite: ['狂亂的小鬼頭', 'amanojaku', '眼睛紅得認不出自己'],
+      talk: () => [nar('（迴廊的柱子底下結了一層薄冰。一個穿白和服的女子蹲著，在看地上的爪痕。）'), SH0('……人類。'), SH0('這附近的妖怪，前幾天還好好的。今天早上，一隻接一隻往斷崖那邊跑，眼睛都是紅的。'), SH0('我一個人追，追不完。')],
+      no: () => [SH0('……那我自己去。')], go: () => [SH0('別砍那隻小的。牠是嚇到了，不是壞。')],
+      end: () => [nar('（她走過去，用袖子把倒在地上的小妖怪眼睛蓋起來。）'), SH0('……最近發瘋的越來越多。不是牠們想這樣。'), say('soma', '妳是誰？'), SH0('路過的。……謝了。'), nar('（冷風吹過，人就不見了。）')] },
+    { k: 2, fk: 'hkpre_s2', u: 'n_hk_shirami', nm: '白衣的女子', meet: 'W_R07_02', ex: 'E07_2', need: () => hd(6) && !!F().hkpre1 && !F().hkpre_s2, waves: [5, 6], elite: ['燒紅的螢火群頭', 'kitsunebi', '亮到看不見自己'],
+      talk: () => [nar('（糧庫的門縫裡結著霜。白衣的女子站在米袋堆旁邊。）'), SH0('又是你。'), SH0('竹林裡的螢火妖，昨晚整群亂飛，把一個孩子引進去了。孩子我帶出來了，螢火還在裡面發瘋。')],
+      no: () => [SH0('……我在這裡等到天黑。')], go: () => [SH0('螢火別打散。散了，就回不了家。')],
+      end: () => [nar('（竹林慢慢暗下來，剩下的螢火一點一點飛回竹葉底下。）'), SH('我叫白霙。……上次沒說。'), say('soma', '發瘋的，到底是怎麼回事？'), SH('不知道。只知道是從下面來的。'), nar('（她用腳尖點了點地。）'), SH('我得回去報告。……我家大人，比我會說話。')] },
+    { k: 3, fk: 'hkpre2', u: 'n_hk_nurarihyon', nm: '羽織的老人', meet: 'W_R09_07', ex: 'E09_1', need: () => hd(8) && !F().hkpre2, waves: [5, 5, 4], elite: ['發狂的老狸', 'baketanuki', '剛剛還在倒茶'],
+      talk: () => clean([nar('（崖邊茶屋的長凳上，一個穿羽織的老人跟幾隻小妖在喝茶。）'), NU0('喲，年輕人，要不要來一杯？'), NU0('……喝之前，先幫老人家一個忙。峽谷裡的蜘蛛，昨天開始不認人了。我這幾個小的，有親戚在裡面。'),
+        F().hkpre_s2 ? NU0('白霙說，神社的劍士不會亂砍。我就厚著臉來問了。') : null]),
+      no: () => [NU0('茶我替你留著。')], go: () => [NU0('網別全砍斷。牠們醒了，還得住。')],
+      end: () => [NU('我叫滑瓢，帶著一群夜裡走路的傢伙。'), NU('這陣子，好好的妖怪說瘋就瘋。我們在查，還沒查出個所以然。'), NU('回去吧，茶涼了。……下次再喝。')] },
+    { k: 4, fk: 'hkpre_n2', u: 'n_hk_nurarihyon', nm: '滑瓢', meet: 'W_R10_01', ex: 'E10_1', need: () => hd(9) && !!F().hkpre2 && !F().hkpre_n2, waves: [5, 6, 5], elite: ['敲石的大海坊主', 'umibozu', '一直往下敲'],
+      talk: () => [nar('（碼頭邊，滑瓢蹲著看退潮後的岩洞，手裡還端著茶碗。）'), NU('又見面了。……上次的茶，你還欠我一杯。'), NU('海蝕洞裡，有東西晚上在敲石頭。漁夫說是浪，我說不是。')],
+      no: () => [NU('那我再喝一碗等你。')], go: () => [NU('聽。……不是浪聲。')],
+      end: () => [nar('（洞底的石頭上，留著一圈一圈的裂紋，像是從下面被頂上來的。）'), NU('……往下的。都是往下的。'),
+        ...(F().hkpre1 ? [nar('（白霙從洞口走進來。）'), SH('大人，海邊那邊，我們的人說晚上又聽到了。'), NU('知道了。……蒼真，這是我的副將。你們見過了吧。')] : [NU('我有個副將在海邊守著。下次介紹給你。')]),
+        say('soma', '海邊在守什麼？'), NU('現在說，你也聽不懂。……時候到了，我會來找你。')] },
+    { k: 5, fk: 'hkpre_j', u: 'n_hk_nurarihyon', nm: '滑瓢', two: 1, meet: 'W_R11_02', ex: 'E11_1', need: () => hd(10) && !!F().hkpre_n2 && !F().hkpre_j, waves: [6, 6, 5], elite: ['從地底爬上來的東西', 'skelred', '認不得自己是誰'],
+      talk: () => [nar('（崖徑上，滑瓢和白霙站在路邊。遠處的岩窟口冒著黑霧。）'), NU('蒼真。來得正好。'), SH('岩窟裡的妖怪，全瘋了。一隻都沒剩。'), NU('這次，我們兩個也一起進去。')],
+      no: () => [SH('……別太久。')], go: () => [NU('白霙，左邊。蒼真，前面交給你。')],
+      end: () => [nar('（黑霧散了。岩窟最深處的地上，有一道很長的裂縫，裡面很暗，聽得到很低的聲音，像有東西在喘氣。）'), SH('……又近了一點。'), NU('蒼真，等你手上的事做完——'),
+        NU('我們的隊伍，要借你們的路走一趟。到時候，會有人去找你。'), nar('（兩人往黑霧散去的方向走了。）')] }];
+  const sh2 = (e, dx) => { const p = mAt(dx, 30), id = SC.id; HW().add('n_hk_shirami', p[0], p[1], '白霙', { hk: hkOf('n_hk_shirami') }).then(n => { if (!n) return; if (SC.id !== id) return G.AMB.remove(n); e._sh = n; n.face = -1; n._evc = 1; }); };
+  const byeAll = e => { MEV.bye(e._n, 1); MEV.bye(e._sh, 1); e._n = e._sh = null; };
+  for (const a of PRE) {
+    MEV.add({ id: 'hkp' + a.k + 'm', u: a.u, name: a.nm, hk: hkOf(a.u), dx: 300, place: a.two ? e => sh2(e, 400) : undefined,
+      when: () => noS() && a.need() && F().hkgo !== a.k, on: id => id === a.meet,
+      talk: e => G.DLG.start(a.talk().concat([{ choice: [{ label: '一起去', then: [act(() => { F().hkgo = a.k; G.SAVE.markDirty(); SC.trans = { t: 0, to: a.ex, at: null }; })] }, { label: '下次吧', then: a.no() }] }])) });
+    MEV.add({ id: 'hkp' + a.k + 'x', u: a.u, name: a.k === 3 ? '羽織的老人' : a.k === 1 || a.k === 2 ? '白衣的女子' : '滑瓢', hk: hkOf(a.u), dx: 160, r: 420, place: a.two ? e => sh2(e, 60) : undefined,
+      when: () => noS() && F().hkgo === a.k && !F()[a.fk], on: id => id === a.ex,
+      auto: e => MEV.say(a.go(), () => { const ft = exFoes(), W = a.waves.map(n => ({ t: ft, n })); Object.assign(W[W.length - 1], { elite: a.elite[0], eliteT: G.ENEMY_IDX && !G.ENEMY_IDX[a.elite[1]] ? ft[0] : a.elite[1], eliteSub: a.elite[2], eliteK: 2 + a.k });
+        MEV.fight('發狂的妖怪', W, () => MEV.say(a.end(), () => { F().hkgo = 0; done(a.fk); byeAll(e); })); }) }); }
+  /* 測試頁：跳到第 n 次（補齊前面的旗標、傳送到一般地圖） */
+  HK.pre = n => { const f = F(); delete f.hk_s0; f.hkgo = 0; const K = ['hkpre1', 'hkpre_s2', 'hkpre2', 'hkpre_n2', 'hkpre_j']; K.forEach((k, i) => { if (i < n - 1) f[k] = 1; else delete f[k]; });
+    const a = PRE[n - 1]; HK._pc = [5, 6, 8, 9, 10][n - 1]; G.SAVE.markDirty(); SC.trans = { t: 0, to: a.meet, at: null }; };
   MEV.add({ id: 'hkpre3', u: 'n_hk_nurarihyon', name: () => F().hkpre2 ? '滑瓢' : '羽織的老人', hk: hkOf('n_hk_nurarihyon'), dx: 280, r: 250,
     when: () => open() && !F().hkpre3 && !F().hk_s0, on: id => id === 'T_kawagishi',
-    place: e => { const p = mAt(360, 30), id = SC.id; HW().add('n_hk_shirami', p[0], p[1], '白衣的女子', { hk: hkOf('n_hk_shirami') }).then(n => { if (!n) return; if (SC.id !== id) return G.AMB.remove(n); e._sh = n; n.face = -1; n._evc = 1; }); },
+    place: e => { const p = mAt(360, 30), id = SC.id; HW().add('n_hk_shirami', p[0], p[1], F().hkpre_s2 ? '白霙' : '白衣的女子', { hk: hkOf('n_hk_shirami') }).then(n => { if (!n) return; if (SC.id !== id) return G.AMB.remove(n); e._sh = n; n.face = -1; n._evc = 1; }); },
     auto: e => {
-      MEV.say([nar('（河堤上，' + (F().hkpre2 ? '滑瓢' : '羽織的老人') + '和白衣的女子站在路邊。遠處，幾隻妖怪搖搖晃晃地走過來，眼睛是紅的。）'), (F().hkpre2 ? NU : NU0)('……又來了。年輕人，搭把手。')], () =>
+      MEV.say([nar('（河堤上，' + (F().hkpre2 ? '滑瓢' : '羽織的老人') + '和' + (F().hkpre_s2 ? '白霙' : '白衣的女子') + '站在路邊。遠處，幾隻妖怪搖搖晃晃地走過來，眼睛是紅的。）'), F().hkpre2 ? NU('……又來了。蒼真，搭把手。') : NU0('……又來了。年輕人，搭把手。')], () =>
         MEV.fight('混進隊伍的發狂妖怪', [Object.assign(wv(6, 0), { elite: '發狂的提燈', eliteT: 'chochin', eliteSub: '跟著隊伍走了三百年', eliteK: 3 })], () =>
-          MEV.say(clean([F().hkpre2 ? NU('這位是白霙，我的副將。') : NU('我叫滑瓢。這位是白霙，我的副將。'), NU('過幾天，我們的隊伍要借路，經過你們那個水車聚落。'), NU('隊伍一長，就怕又混進發瘋的。到時候，可以幫個忙嗎？'),
+          MEV.say(clean([F().hkpre_j ? NU('說好的，來借路了。') : F().hkpre2 ? NU('這位是白霙，我的副將。') : NU('我叫滑瓢。這位是白霙，我的副將。'), NU('過幾天，我們的隊伍要借路，經過你們那個水車聚落。'), NU('隊伍一長，就怕又混進發瘋的。到時候，可以幫個忙嗎？'),
             SH('……我會先去跟村子裡的人打招呼，別讓他們嚇到。'), say('soma', '好。')]), () => { done('hkpre3'); MEV.bye(e._n, 1); MEV.bye(e._sh, 1); e._n = e._sh = null; }))); } });
 
 })();
