@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/337_kengo_gear.js
- * 版本    : r3.707.0  (2026-12-12)　敵方劍豪專屬裝備 5 件：吉岡染羽織、鐵環木刀、瓶割刀、天狗之一本齒、鎖鎌之鏈
+ * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 舊版    : r3.707.0  (2026-12-12)　敵方劍豪專屬裝備 5 件：吉岡染羽織、鐵環木刀、瓶割刀、天狗之一本齒、鎖鎌之鏈
  * 舊版    : r3.706.0  (2026-12-12)　劍豪專屬裝備第二批 5 件：蜻蛉之鉢金、無刀之手甲、物干竿、二天之鍔、新陰之羽織（固定特效＋裝備技）
  * 舊版    : r3.705.0  (2026-12-12)　新增：劍豪專屬裝備（第一批 3 件）——居合之鞘、鹿島之草鞋、一刀之鍔
  * 說明    : 一、比照名物：固定名稱、固定 5 條強化詞條＋2 條 Lv3 靈紋，等級＝主角等級＋難度加成；特效強度 ×(1＋等級/100)×靈紋強度。名字顯示「【劍豪】」。
@@ -154,7 +155,7 @@
   (function reg() { const E = G.ESK; if (!E || !E.L) return setTimeout(reg, 200); for (const s of SK) if (!E.L.some(q => q.id === s.id)) E.L.push(s); })();
 
   /* ---------- 測試頁 ---------- */
-  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._kg) return setTimeout(hkT, 500); if (I.page._kgg) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'tools') return r;
+  (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._kg) return setTimeout(hkT, 500); if (I.page._kgg) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'none') return r;   /* r3.748.0：劍豪裝備改由測試頁「裝備」分頁的專屬裝備分組提供 */
     try { u.grid(Object.keys(OF).map(kid => ['取得：' + GEAR[OF[kid]][0] + '（完整）', () => { const it = MB.make(OF[kid], R.d().lv || 1); if (R.addItem(it)) G.UI.toast('已放進背包：' + R.name(it)); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._kgg = 1; I.page._kg = 1; I.page._dj4 = 1; I.page._dj3 = 1; I.page._dj2 = 1; I.page._dj = 1; })();
 })();

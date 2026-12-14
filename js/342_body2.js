@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/342_body2.js
- * 版本    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
+ * 版本    : r3.751.0  (2026-12-14)　身法：閃身反擊備用短居合、完美閃身白閃、貼近光痕、火花改用素材；霧隱的霧改用素材（九尾分身煙＋酒吞霧），有裝霧隱才預載
+ * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
@@ -36,8 +37,7 @@
     if (best) { const dir = Math.sign(H.x - best.x) || -(H.face || 1), tx = best.x + dir * (0.75 * K(best.y) + (G.bodyX ? G.bodyX(best) : 0)), ty = best.y; const q = (SC.snap && SC.snap(tx, ty, 'walk', 90)) || [tx, ty];
       if (SC.walkable(q[0], q[1])) { H.x = q[0]; H.y = q[1]; } H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; dust(H.x, H.y, 1.2); }
     H.inv = Math.max(H.inv || 0, 18); a.T = Math.min(a.T, H.t + 8); if (best) a._lock = [H.x, H.y];
-    const x1 = H.x, y1 = H.y; if (G.VX && G.VX.custom && !far) G.VX.custom((o, ctx) => { const q = o.t / 12; if (q > 1) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(x0, y0 - 0.5 * k, x1, y1 - 0.5 * k); g.addColorStop(0, 'rgba(255,240,210,0)'); g.addColorStop(1, 'rgba(255,248,230,' + (0.8 * (1 - q)) + ')');
-      ctx.strokeStyle = g; ctx.lineWidth = k * 0.05 * (1 - q * 0.7); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0 - 0.5 * k); ctx.lineTo(x1, y1 - 0.5 * k); ctx.stroke(); ctx.restore(); }, 13, 'o'); }
+    const x1 = H.x, y1 = H.y, U = G.KENGO && G.KENGO.U; if (U && U.beam && !far) U.beam(x0, y0 - 0.5 * k, x1, y1 - 0.5 * k, 3, '230,240,255', 12); }   /* r3.751.0：貼近光痕改突刺光痕素材 */
 
   /* ---------- 疾駆 ---------- */
   const heldBody = () => { const IN = G.IN, sl = W.slots ? W.slots() : null; if (!sl || !IN || !IN.down) return false; const i = (sl.M || []).indexOf('shikku'); if (i < 0) return false; return IN.down('m' + (i + 1)) || (IN.keys && IN.keys.has(i ? 'l' : 'k')); };
@@ -46,15 +46,19 @@
     if (hold) { const sp = k * 0.11, ny = H.y + (IN && IN.my ? IN.my * k * 0.03 : 0); if (G.tryMove) G.tryMove(H, f * sp, ny - H.y); else { H.x += f * sp; H.y = ny; } if (a._sk % 3 === 0 && G.VX && G.VX.ghost) G.VX.ghost(8); if (a._sk % 5 === 0) dust(H.x - f * 0.3 * k, H.y, 0.6);
       /* 刀風：正面的飛行道具打散 */
       for (const P of (G.EPROJ || [])) { if (P.dead) continue; const rel = (P.x - H.x) * f; if (rel > -0.2 * k && rel < 1.1 * k && Math.abs(P.y - H.y) < 0.45 * k) { P.dead = 1; spark(P.x, P.y - (P.z || 0.5 * k)); } } } }
-  function spark(x, y) { const k = K(y); if (G.VX && G.VX.custom) G.VX.custom((o, ctx) => { const q = o.t / 12; if (q > 1) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283, L0 = 0.05 * k + 0.3 * k * q, L1 = L0 + 0.12 * k * (1 - q); ctx.strokeStyle = 'rgba(255,236,190,' + (1 - q) + ')'; ctx.lineWidth = k * 0.018; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * L0, y + Math.sin(an) * L0 * 0.8); ctx.lineTo(x + Math.cos(an) * L1, y + Math.sin(an) * L1 * 0.8); ctx.stroke(); } ctx.restore(); }, 13, 'o'); }
+  function spark(x, y) { if (G.spawnFx) G.spawnFx('feedback_guard_a', 0, x, y, H.face || 1, SC.depth(y)); }   /* r3.751.0：火花用格擋素材 */
 
   /* ---------- 霧隱 ---------- */
   const FOG = { until: 0, x: 0, y: 0 };
+  setInterval(() => { let sl = null; try { sl = W.slots ? W.slots() : null; } catch (_) {} const A = G.AFX; if (!A || !A.pre || !sl || (sl.M || []).indexOf('kiri') < 0) return; if (!A.ok('b_kyubi', 'kyubi_clone_smoke') || !A.ok('b_shuten', 'shuten_mist')) A.pre(['b_kyubi', 'b_shuten']); }, 3000);   /* 有裝霧隱才預載兩張煙霧圖（約 1.6MB；換地圖會被清掉，所以每 3 秒看一次） */
   function kiri(a) { const k = K(H.y); a.dm = 0.35; FOG.until = G.t + 60; FOG.x = H.x; FOG.y = H.y; H.inv = Math.max(H.inv || 0, 14);
     for (const e of G.E) { if (!alive(e)) continue; if (Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) > 6.5 * k) continue; e.cd = Math.max(e.cd || 0, 60); e._fireT = Math.max(e._fireT || 0, G.t + 60); for (const m of ['_m1', '_m2', '_m3']) e[m] = Math.max(e[m] || 0, G.t + 60); e._kiriT = G.t + 60; }
-    if (G.VX && G.VX.smoke) G.VX.smoke({ x: H.x, y: H.y, z: k * 0.4, n: 14, r: 1.2, col: '200,200,205', life: 70 });
-    if (G.VX && G.VX.custom) { const x = H.x, y = H.y, P = []; for (let i = 0; i < 9; i++) P.push([rnd(-0.9, 0.9) * k, rnd(-0.3, 0.3) * k, rnd(0.35, 0.6) * k, rnd(0, 6.28)]);
-      G.VX.custom((o, ctx) => { const q = o.t / 70; if (q > 1) return; ctx.save(); for (const [dx, dy, r, ph] of P) { const rr = r * (0.7 + 0.6 * Math.min(1, q * 3)), a = 0.38 * (q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85), cx = x + dx + Math.sin(o.t * 0.04 + ph) * 0.1 * k, cy = y - 0.4 * k + dy - q * 0.3 * k; const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(222,222,228,' + a + ')'); g.addColorStop(1, 'rgba(222,222,228,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.fill(); } ctx.restore(); }, 71, 'o'); } }
+    /* r3.751.0：霧改用素材——白色煙團（九尾分身煙）＋四周飄霧（酒吞霧），不再自畫圓形漸層 */
+    const AF = G.AFX; if (AF) { const x = H.x, y = H.y; if (AF.pre) AF.pre(['b_kyubi', 'b_shuten']);
+      for (const [dx, dy, d, sz] of [[0, 0.05, 0, 2.6], [-1.1, 0.1, 3, 2.2], [1.1, -0.05, 5, 2.2], [-0.5, -0.3, 9, 2.0], [0.6, 0.3, 12, 2.0], [0, -0.1, 20, 2.4], [-0.9, 0.2, 30, 2.0], [0.9, 0.0, 38, 2.0], [0, 0.1, 48, 2.2]])
+        AF.play('b_kyubi', 'kyubi_clone_smoke', { x: x + dx * k, y: y + dy * k + 0.15 * k, size: k * sz, anc: 'b', tpf: 8, delay: d, a: 0.9, flip: dx < 0 });
+      for (const [dx, dy, d, fl] of [[-1.0, 0.05, 0, 0], [1.0, -0.05, 4, 1], [0, 0.25, 10, 0], [-0.6, -0.25, 18, 1], [0.7, 0.25, 26, 0], [-0.2, -0.05, 34, 1], [0.4, 0.1, 44, 0]])
+        AF.play('b_shuten', 'shuten_mist', { x: x + dx * k, y: y + dy * k - 0.3 * k, size: k * rnd(2.4, 3.0), tpf: 7, delay: d, flip: !!fl }); } }
   /* 霧中：敵人不出手（近戰在 03 的 e.cd、遠程在 131 的 _fireT、特殊招在 139 的 _m1～3） */
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 80); const o0 = G.oniStep; G.oniStep = function (e) { if (e && e._kiriT && G.t < e._kiriT) { e.cd = Math.max(e.cd || 0, 2); e._fireT = Math.max(e._fireT || 0, G.t + 2); } return o0.apply(this, arguments); }; })();
 
@@ -67,8 +71,9 @@
   const CTR = { until: 0, armed: null };
   (function hkPf() { const B = G.BODY; if (!B || !B.perfect) return setTimeout(hkPf, 120); let pf0 = B.pf;
     setInterval(() => { if (B.pf !== pf0) { pf0 = B.pf; CTR.until = G.t + 36 + 2 * Math.min(TL('dodge'), 4); if (G.VX && G.VX.ghost) G.VX.ghost(16); flash(); if (G.CMB2 && G.CMB2.cue) G.CMB2.cue('kin'); } }, 16); })();
-  function thinLine() { const k = K(H.y), f = H.face || 1, y = H.y - 0.55 * k, x0 = H.x - f * 0.3 * k; if (G.VX && G.VX.custom) G.VX.custom((o, ctx) => { const q = o.t / 10; if (q > 1) return; const x1 = H.x + f * (0.4 + 1.6 * Math.min(1, q * 2.5)) * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(x0, y, x1, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,' + (1 - q) + ')'); ctx.strokeStyle = g; ctx.lineWidth = k * 0.02; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore(); }, 11, 'o'); }
-  function flash() { const k = K(H.y), x = H.x, y = H.y - 0.62 * k; if (G.VX && G.VX.custom) G.VX.custom((o, ctx) => { const q = o.t / 10; if (q > 1) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.6); g.addColorStop(0, 'rgba(255,255,255,' + (0.85 * (1 - q)) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.6, 0, 6.283); ctx.fill(); ctx.restore(); }, 11, 'o'); }
+  /* r3.751.0：短居合＝收刀閃光＋居合斬（義經素材），不再自畫細線 */
+  function thinLine() { const k = K(H.y), f = H.face || 1, y = H.y - 0.55 * k, AF = G.AFX; if (!AF) return; AF.play('b_yoshitsune', 'fx_yoshitsune_iai_slash', { x: H.x + f * 0.9 * k, y, size: k * 2.2, flip: f < 0, add: 1, tpf: 3 }); const U = G.KENGO && G.KENGO.U; if (U && U.beam) U.beam(H.x - f * 0.3 * k, y, H.x + f * 2.0 * k, y, 3, '235,240,255', 10); }
+  function flash() { const k = K(H.y), AF = G.AFX; if (AF) AF.play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: H.x, y: H.y - 0.62 * k, size: k * 1.3, add: 1, tpf: 3 }); }
   (function hkDm(n) { n = n || 0; if (!G.damageOni) { if (n < 300) setTimeout(() => hkDm(n + 1), 60); return; } const d0 = G.damageOni; G.damageOni = function (e, m) { const a = H.act; if (a && (a._ctr || a._chase) && typeof m === 'number') { const L = Array.from(arguments); L[1] = m * (a._ctr ? 1.8 : 1.2); return d0.apply(this, L); } return d0.apply(this, arguments); }; })(0);
   /* 瞬步：點按＝停在第一個敵人背後約半身並回望；按住＝全距離 */
   function shunpoStart(a) { const f = a.face0 || H.face || 1, e = nearIn(f, 2.2); a._sp = { f, e, tap: true }; }
