@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.758.0  (2026-12-14)　第六章追加：關宿的路（剿山賊＋道摩軍殘黨）、壓壞的車（暗線第四步）；須佐之男選單加「大蛇從哪裡來」
+ * 版本    : r3.759.0  (2026-12-14)　第八章追加：瀑布裏的岩屋（暗線最後一步：舊籠「取一分，放」／新籠「取至盡」，充滿迷霧的深谷）
+ * 舊版    : r3.758.0  (2026-12-14)　第六章追加：關宿的路（剿山賊＋道摩軍殘黨）、壓壞的車（暗線第四步）；須佐之男選單加「大蛇從哪裡來」
  * 舊版    : r3.757.0  (2026-12-14)　第五章追加：留給鬼族的位置（說真話）／牢裡的湯（頂罪）、黑燈籠的客人（暗線第三步）、鬼族的炭
  * 舊版    : r3.756.0  (2026-12-14)　第四章追加：下山的路（封井）／雷去了哪裡（改道）、祈雨的陰陽師（暗線第二步）、雷原的天空（颯）；追加劇情的過場改成等空檔才播（不會在世界頭目打到一半時插進來）
  * 舊版    : r3.755.0  (2026-12-14)　第三章追加：最後一段路（狐嫁走完）、不是墨的味道（暗線第一步，補完被符迷住的野狐）、狐族的眼睛（葛葉與長老）；追加劇情對話改用 MEV.say（等空檔、被蓋掉會重播）
@@ -460,6 +461,56 @@
     const SUSA2 = () => [須('八岐只是睡著。牠是從地底深處的深淵爬上來的。'), 須('入口在哪，沒有人知道。'), 須('聽到「深淵」，記得告訴我。')];
     /* 須佐之男的頭目選單（294）多一項「大蛇從哪裡來」：不另開對話點，避免跟 294 的選單搶 */
     G.YMX = G.YMX || {}; G.YMX['須佐之男'] = () => F().yv_c6_b_sword ? [{ label: '大蛇從哪裡來', then: [act(() => G.STORY.later(2, () => SAY(F().susa_abyss ? SUSA2() : SUSA())))] }] : [];
+  }
+
+  /* ============================ 第八章追加（r3.759.0）============================
+   * c8_x_cave「瀑布裏的岩屋」：後日談・宴盟後，紅葉茶屋酒醒的醉鬼 → 祕境・霧瀑祕谷找入口 → 岩屋（任務專用圖，底圖＝瀑布裏的岩屋）3 波＋封符術士
+   *   → 調查舊籠／舊木牌／新籠 → 老河童：以前「取一分，放」、這一兩年「取至盡」；吸乾的被帶去充滿迷霧的深谷（trail_cave、trail8）
+   *   台詞依 2026-12-14_2325_CH8_ADDON_SCRIPT_v1。白丸不接「戴烏帽的」。
+   */
+  { const DN = id => Q.isDone(id), 醉 = t => say('醉鬼', t), 河 = t => say('老河童', t), 茨 = t => say('ibaraki', t), 葛 = t => say('kuzuha', t), 汐 = t => say('shion', t);
+    const inP = id => ((G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []) || []).includes(id), t6 = () => !!F().trail6;
+    const FIGHT = (title, W, done) => (G.MEV && G.MEV.fight ? G.MEV.fight(title, W, done) : done());
+    const XV = 'Q_XCAVE', XVB = 'X_HIDE2B', XA = 'E08_2';
+    const goCave = () => G.STORY.later(20, () => { if (!SC.trans) SC.trans = { t: 0, to: XV, at: null }; });
+    Q.add({ id: 'c8_x_cave', ch: 8, title: '瀑布裏的岩屋', desc: '酒醒的醉鬼說，那晚在瀑布後面看見一排籠子。', reward: { exp: 460, gold: 340 },
+      giver: { map: 'W_R08_03', at: 'center', dx: 140, u: 'n_t_oni_veteran', name: '酒醒的醉鬼', pid: null, need: () => DN('c8_after'), lines: Lx(醉('（從屋頂上爬下來）……神社的劍士。上回那件事，丟臉。'),
+        醉('有件事，我一直以為是喝醉做的夢。'), 醉('那晚在祕谷裡亂走，走到瀑布後面。石頭裡有個洞，洞裡排著一列籠子。'), 醉('籠子裡關的，是我們山裡的東西。河童、狐、小天狗……一個個軟趴趴的，動都不動。'),
+        醉('門口站著穿黑衣的。我腿一軟，就跑回來了。……酒醒以後，越想越不像夢。'), () => t6() ? [蒼('霧裡的瀑布聲……太吉說的就是這裡。')] : [雪('黑衣人……是道摩軍。')],
+        () => inP('ibaraki') ? [茨('山裡的東西被關著，鬼族居然沒人知道。……走。')] : []) },
+      steps: [
+        { t: 'look', map: XA, at: 'center', dx: 520, label: '石壁後的水聲', text: '霧瀑祕谷：找瀑布後面的入口', lines: Lx(nar('（霧很濃，水聲就在旁邊，卻看不到瀑布。）'), () => t6() ? [蒼('車痕一路往北，進了這片霧。')] : [],
+          雪('水聲是從石壁後面來的。'), nar('（蒼真撥開石壁上的藤，後面露出一道被水簾遮住的洞口。）'), () => inP('kuzuha') ? [葛('……那種涼。一路上沾在黑紙上、黑符上的，就是這個。')] : [], act(goCave)) },
+        { t: 'fn', map: XV, text: '岩屋：擊退看守', run: (q, done) => SAY([nar('（岩屋裡點著冥火燈，沒有一點熱氣。燈後面，一排木籠子。）'), say('道摩軍兵', '誰！……這裡不准外人進！')], () =>
+          FIGHT('擊退岩屋的看守', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 5 }, { t: ['doma_shield_soldier', 'doma_spear_soldier', 'doma_archer'], n: 6 },
+            { t: ['doma_shield_soldier', 'doma_archer'], n: 5, elite: '封符術士', eliteT: 'doma_ritualist', eliteSub: '玄朔大人的符，不准碰', eliteK: 4 }], () => SAY([雪('先開籠子。……他們還有氣。')], done))) },
+        { t: 'gather', map: XV, text: '岩屋：調查籠子', spots: [
+          { at: [1380, 600], label: '最裡面的舊籠', lines: Lx(nar('（最裡面的幾個籠子是空的。繩子沒有被割斷，是一個結一個結解開的，捲好放在地上。）'), 雪('……解開的人，很細心。')) },
+          { at: [980, 560], label: '石壁上的舊木牌', lines: Lx(nar('（牆上釘著一排褪色的木牌：「河童一，取一分，放。」「狐二，取一分，放。」最舊的幾十塊，全寫著「放」。）'), 蒼('只取一分，就放走。')) },
+          { at: [520, 640], label: '新籠與新木牌', lines: Lx(nar('（靠門口的是新做的籠子，鎖頭也是新的。木牌上的字很新：「取至盡」「大人令：不足，再取。」）'), nar('（籠子裡的小狐趴在地上，連抬頭的力氣都沒有。）'),
+            () => inP('shion') ? [汐('別急著抱起來。……先讓牠喘口氣。')] : [], 雪('……同一個地方，寫的字卻不一樣。')) }] },
+        { t: 'talk', map: XV, at: 'center', dx: 260, dy: -30, u: 'n_t_kappa_mentor', name: '老河童', pid: null, text: '岩屋：跟老河童說話', lines: Lx(nar('（角落的籠子裡，一隻很老的河童扶著木條站起來。）'),
+          河('……你們不是穿黑衣的。'), 蒼('來帶你們出去。'), 河('我被抓過兩次。第一次，是很多年前。'), 河('那時候，他們只吸一點，吸完就放我們回山。'), 河('有個戴烏帽的，話很少，每次都會替我們把繩子解開。'),
+          河('這一兩年，不一樣了。'), 河('大人說不夠，還要更多。吸一次不夠，就關著，再吸。'), 河('被吸乾的……就被帶走了。帶去一個充滿迷霧的深谷。'), 雪('深谷……在哪裡？'),
+          河('不知道。霧太濃，被帶進去的，沒有一個回來過。'), 雪('……以前會放走，現在卻吸到乾。'), 蒼('是同一個人下的令？'), 河('我只知道，木牌上寫的，都是「大人」。'),
+          nar('（被放出來的妖怪互相扶著，一個一個走出瀑布。）'), 河('劍士，謝了。'), () => inP('ibaraki') ? [茨('道摩的帳，又多一筆。')] : [], flag('trail8'), flag('trail_cave')) }] });
+    /* 岩屋（任務專用圖：用祕境「瀑布裏的岩屋」的圖與可走範圍；不出一般怪；西邊出口回霧瀑祕谷 E08_2） */
+    function regXV() { if (!G.D || !G.D.scenes) return false; const S = G.D.scenes, b = S[XVB]; if (!b || !S[XA]) return false; if (S[XV]) return true;
+      const st = (b.start || [70, 560]).slice(), back = (S[XA].nodes && S[XA].nodes.center) || [836, 610];
+      S[XV] = Object.assign({}, b, { name: '瀑布裏的岩屋', nodes: Object.assign({}, b.nodes || {}), start: st, explore: 0, hidden: 0, quest: 1, safe: true, town: false, lv: (G.WORLD && G.WORLD.meta[XA] && G.WORLD.meta[XA].lv) || 64, spawn: null, foes: [],
+        portals: [{ id: 'west', to: XA, line: [[24, st[1] - 70], [24, st[1] + 70]], arrival: back }] });
+      if (G.WORLD) G.WORLD.meta[XV] = { ch: 8, quest: 1, safe: true, lv: S[XV].lv, spawn: [0, 0], foes: [], mats: [], region: 'wind' };
+      const M = G.WALK && G.WALK.M; if (M && M[XVB]) { M[XV] = Object.assign({}, M[XVB], { portals: {} }); try { G.WALK.apply(XV); } catch (e) {} }
+      if (G.EXPLORE && G.EXPLORE.IMG) G.EXPLORE.IMG[XV] = G.EXPLORE.IMG[XVB] || XVB;
+      if (G.MAPFX && G.MAPFX.TAB && G.MAPFX.TAB[XVB]) G.MAPFX.TAB[XV] = G.MAPFX.TAB[XVB]; return true; }
+    (function rg() { let ok = false; try { ok = regXV(); } catch (e) { ok = false; } if (!ok) setTimeout(rg, 300); })();
+    /* 霧瀑祕谷：找到入口以後（第 2 步起）可以再進岩屋；岩屋在還沒輪到時只是空洞 */
+    (function hkXV() { if (!G.STORY || !G.STORY.onEnter || !G.HUB) return setTimeout(hkXV, 80); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments);
+      G.STORY.later(45, () => { if (SC.id !== id || id !== XA) return; const s = (G.SAVE.data.qs || {}).c8_x_cave; if (!s || s.done || !(s.s >= 1)) return;
+        const n = SC.def.nodes || {}, p = n.center || [836, 610]; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xcave_door');
+        G.HUB.marks.push({ id: 'xcave_door', x: p[0] + 520, y: p[1] - 10, label: '水簾後的洞口', kind: 'look', main: false, run: () => { SC.trans = { t: 0, to: XV, at: null }; } }); });
+      if (id === XV && !(((G.SAVE.data.qs || {}).c8_x_cave || {}).s >= 1)) G.STORY.later(30, () => { if (SC.id === XV) SAY([nar('（岩屋裡空蕩蕩的，只剩水聲。）')]); });
+      return r; }; })();
   }
 
   /* ============================ 結局之後：夥伴回到各自的地方 ============================ */
