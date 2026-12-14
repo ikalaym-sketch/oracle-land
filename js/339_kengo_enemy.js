@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/339_kengo_enemy.js
- * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 版本    : r3.750.0  (2026-12-14)　敵方劍豪第二批：傳七郎鈍器改砸地碎石（不用刀光）、梅軒鎖鏈加粗拖水光＋命中水花＋轉鏈、兔角天狗跳起落風壓與殘影、善鬼抓到時雷閃與摔地
+ * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.707.0  (2026-12-12)　新增：道場第五批（一）——敵方劍豪 5 位（決鬥、招式演出）、合戰守家劍豪、討伐令
@@ -24,6 +25,9 @@
   const KD = G.KENGO, DJ = G.DOJO, H = G.H, SC = G.SC; if (!KD || !KD.U || !DJ) return;
   const U = KD.U, { play, faceHero, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, slashMark, bubble, front, hurt, near, K, rnd, fx, TK } = U;
   const VX = () => G.VX || {}, flash = n => { if (VX().flash) VX().flash(n || 1); };
+  /* r3.750.0：招式素材特效（ELFX），用出招者本人當來源（大小跟體型走） */
+  const EL = (e, n, x, y, o, l) => { try { const mv0 = e.mv; e.mv = e.mv || {}; G.YSK.ELFX.go(e, n, x, y, Object.assign({ g: 1 }, o || {}), l || 40); e.mv = mv0; } catch (_) {} };
+  const fwd = (e, d) => e.x + e.face * K(e.y) * d;
   const EN = { seijuro: ['吉岡清十郎', '清十郎', 1], denshichiro: ['吉岡傳七郎', '傳七郎', 1.1], zenki: ['小野善鬼', '善鬼', 1.1], tokaku: ['根岸兔角', '兔角', 1], baiken: ['宍戶梅軒', '梅軒', 1] };
   for (const k in EN) { KD.NAME[k] = EN[k][0]; KD.SHORT[k] = EN[k][1]; KD.RAT[k] = EN[k][2]; KD.FILE[k] = 'ek_' + k; KD.NPCK[k] = 'n_ek_' + k; KD.regFoe(k); }
   KD.EN = Object.keys(EN);
@@ -51,11 +55,11 @@
   M.denshichiro = { spd: 1.6, keep: 1.7, line: LINE.denshichiro.mid,
     think(e) { const d = near(e) / K(e.y), r = Math.random(); if (d > 3) return r < 0.5 ? this.charge(e) : null;
       if (r < 0.35) return this.combo(e); if (r < 0.65) return this.smash(e); if (r < 0.9) return this.sweep(e); return this.charge(e); },
-    combo(e) { faceHero(e); play(e, 'atk1', { mv: [[60, 300, 0.3]], hits: [{ r: 1.8, m: 1.1, kb: 1, fx: e => arc(e, 1.7, C.den, { a0: -1.8, a1: 0.8, sq: 0.6 }) }], cut: 520,
-      end: e => play(e, 'atk3', { armor: 1, mv: [[200, 500, 0.4]], hits: [{ r: 2.0, m: 1.5, kb: 3, fx: e => { arc(e, 1.9, C.den, { a0: -2.0, a1: 1.5, sq: 0.45 }); SC.shake = 5; dust(e.x + e.face * K(e.y), e.y, 5); } }] }) }); },
+    combo(e) { faceHero(e); play(e, 'atk1', { mv: [[60, 300, 0.3]], hits: [{ r: 1.8, m: 1.1, kb: 1, fx: e => { EL(e, 'kick_impact', fwd(e, 1.0), e.y); dust(fwd(e, 1.0), e.y); SC.shake = 3; } }], cut: 520,
+      end: e => play(e, 'atk3', { armor: 1, mv: [[200, 500, 0.4]], hits: [{ r: 2.0, m: 1.5, kb: 3, fx: e => { EL(e, 'bone_crush', fwd(e, 1.0), e.y); crack(fwd(e, 1.0), e.y, 1.1); SC.shake = 6; G.hitstop = Math.max(G.hitstop || 0, 4); dust(fwd(e, 1.0), e.y, 5); } }] }) }); },
     smash(e) { faceHero(e); bubble(e, '砸爛你！'); ring(e.x + e.face * K(e.y) * 1.1, e.y, 1.6, 0.2, '255,120,80', 30, 3);
-      play(e, 'iron_smash', { armor: 1, mv: [[100, 450, 0.6]], hits: [{ r: 2.1, m: 2.2, kb: 2, brk: 1, fx: e => { const x = e.x + e.face * K(e.y) * 1.1; crack(x, e.y, 2.0); ring(x, e.y, 0.2, 2.0, '255,200,140', 20, 5); SC.shake = 9; G.hitstop = Math.max(G.hitstop || 0, 7); dust(x, e.y, 8); flash(1); } }] }); },
-    sweep(e) { faceHero(e); play(e, 'iron_sweep', { armor: 1, hits: [{ r: 2.3, back: 1.6, m: 1.6, kb: 3, fx: e => { arc(e, 2.3, C.den, { a0: -0.6, a1: 3.4, sq: 0.3, cy: 0.4, life: 16 }); SC.shake = 5; dust(e.x, e.y, 6); } }] }); },
+      play(e, 'iron_smash', { armor: 1, mv: [[100, 450, 0.6]], hits: [{ r: 2.1, m: 2.2, kb: 2, brk: 1, fx: e => { const x = e.x + e.face * K(e.y) * 1.1; crack(x, e.y, 2.0); EL(e, 'cart_crash', x, e.y); EL(e, 'press_dust', x, e.y, {}, 50); ring(x, e.y, 0.2, 2.0, '255,200,140', 20, 5); SC.shake = 9; G.hitstop = Math.max(G.hitstop || 0, 7); dust(x, e.y, 8); flash(1); } }] }); },
+    sweep(e) { faceHero(e); play(e, 'iron_sweep', { armor: 1, hits: [{ r: 2.3, back: 1.6, m: 1.6, kb: 3, fx: e => { EL(e, 'cart_crash', fwd(e, 1.1), e.y); EL(e, 'cart_crash', fwd(e, -1.0), e.y); EL(e, 'tail_dust', e.x, e.y); SC.shake = 5; dust(e.x, e.y, 6); } }] }); },
     charge(e) { faceHero(e); lane(e, 3.2, 1.0, 24, '255,150,90'); play(e, 'dash', { ak: 0.9, armor: 1, mv: [[120, 440, 3.0, (H.y - e.y) * 0.9, 1]], hits: [{ at: 300, r: 1.4, m: 1.2, kb: 3, fx: e => dust(e.x, e.y, 6) }], end: e => this.combo(e) }); },
     react(e) { return false; } };
 
@@ -68,7 +72,7 @@
     brute(e) { faceHero(e); play(e, 'brute_combo', { armor: 1, mv: [[100, 1000, 2.0, 0, 1]], hits: [0, 1, 2, 3].map(i => ({ r: 1.6, m: i < 3 ? 0.65 : 1.4, kb: i < 3 ? 0.4 : 3, fx: e => { arc(e, 1.5, C.zen, { a0: i % 2 ? 1.3 : -1.8, a1: i % 2 ? -1.2 : 1.0, sq: 0.55, life: 10 }); if (i === 3) { SC.shake = 6; G.hitstop = 4; crack(e.x + e.face * K(e.y) * 0.8, e.y, 1.1); } } })) }); },
     grab(e) { faceHero(e); bubble(e, '抓到你了！'); lane(e, 2.6, 0.8, 22, '200,120,255');
       play(e, 'grab', { armor: 1, mv: [[200, 520, 2.2, (H.y - e.y) * 0.8, 1]], hits: [{ r: 1.4, m: 1.8, kb: 0, brk: 1, fx: e => { spark(e.x + e.face * K(e.y) * 0.5, e.y, 12); },
-        onHit: e => { G.STORY.later(10, () => { H.x = e.x + e.face * K(e.y) * 0.9; SC.shake = 7; dust(H.x, H.y, 8); crack(H.x, H.y, 1.0); G.hitstop = 6; }); } }] }); },
+        onHit: e => { G.hitstop = Math.max(G.hitstop || 0, 6); EL(e, 'lightning_strike', H.x, H.y); flash(1); G.STORY.later(10, () => { H.x = e.x + e.face * K(e.y) * 0.9; SC.shake = 8; dust(H.x, H.y, 8); crack(H.x, H.y, 1.0); EL(e, 'cart_crash', H.x, H.y); G.hitstop = 6; }); } }] }); },
     react(e) { if (H.act && !e.ka && front(e, 1.8) && Math.random() < 0.3) { this.brute(e); return true; } return false; } };
 
   /* ---------- 根岸兔角 ---------- */
@@ -77,27 +81,31 @@
     combo(e) { faceHero(e); play(e, 'atk1', { ak: 1.3, mv: [[60, 300, 0.45]], hits: [{ r: 1.55, m: 0.85, fx: e => arc(e, 1.4, C.tok, { a0: -1.6, a1: 0.9 }) }], cut: 400,
       end: e => play(e, 'atk2', { ak: 1.3, mv: [[60, 300, 0.4]], hits: [{ r: 1.55, m: 0.9, fx: e => arc(e, 1.4, C.tok, { a0: 1.2, a1: -1.0 }) }], cut: 400, end: e => Math.random() < 0.6 ? backStep(e, 1.5, () => this.leap(e)) : null }) }); },
     leap(e) { faceHero(e); bubble(e, '上面！'); const tx = H.x, ty = H.y, x0 = e.x, y0 = e.y; ring(tx, ty, 1.4, 0.2, '170,230,255', 40, 3);
-      play(e, 'tengu_leap', { armor: 1, hits: [{ r: 1.3, back: 1.0, m: 1.9, kb: 2.5, brk: 1, fx: e => { ring(e.x, e.y, 0.2, 1.8, '200,240,255', 20, 5); dust(e.x, e.y, 8); SC.shake = 6; G.hitstop = 5; } }] });
+      EL(e, 'wing_gust', e.x, e.y); play(e, 'tengu_leap', { armor: 1, hits: [{ r: 1.3, back: 1.0, m: 1.9, kb: 2.5, brk: 1, fx: e => { ring(e.x, e.y, 0.2, 1.8, '200,240,255', 20, 5); EL(e, 'spin_gust', e.x, e.y); EL(e, 'leaf_smoke', e.x, e.y, {}, 50); dust(e.x, e.y, 8); SC.shake = 6; G.hitstop = 5; } }] });
       const a = e.ka; if (a) a.mv = []; e.leapF = { x0, y0, tx: tx - e.face * K(ty) * 0.3, ty, t0: G.t }; },
     leapStep(e) { const L = e.leapF; if (!L || !e.ka || e.ka.an !== 'tengu_leap') { e.leapF = null; e.lift = 0; return; } const el = (G.t - e.ka.t0) * TK * e.ka.ak, k = Math.max(0, Math.min(1, (el - 250) / 450));
-      e.x = L.x0 + (L.tx - L.x0) * k; e.y = L.y0 + (L.ty - L.y0) * k; if (G.t % 3 === 0 && k > 0 && k < 1) ghost(e, 10); },
+      e.x = L.x0 + (L.tx - L.x0) * k; e.y = L.y0 + (L.ty - L.y0) * k; if (G.t % 3 === 0 && k > 0 && k < 1) ghost(e, 12, 1); },
     high(e) { faceHero(e); play(e, 'high_guard_cut', { armor: 1, mv: [[150, 450, 0.6]], hits: [{ r: 1.8, m: 1.5, kb: 2, fx: e => { arc(e, 1.7, C.tok, { a0: -2.2, a1: 0.7, sq: 0.8 }); G.hitstop = 3; } }] }); },
     react(e) { if (H.act && !e.ka && front(e, 1.7) && Math.random() < 0.35) { backStep(e, 1.8, () => this.leap(e)); return true; } return false; } };
 
   /* ---------- 宍戶梅軒 ---------- */
   const chainImg = new Image(); chainImg.src = 'a/p/kg_fx_chain.webp?v=' + (G.VER || 1);
   function chainFx(e, len, life) { const x = e.x + e.face * K(e.y) * 0.3, y = e.y - K(e.y) * 0.6, f = e.face; fx((q, c) => { if (!chainImg.complete) return; const k = q.t < life * 0.4 ? q.t / (life * 0.4) : 1 - (q.t - life * 0.4) / (life * 0.6), L = len * K(e.y) * Math.max(0, k), fr = Math.floor(q.t / 2) % 8;
-      c.save(); c.translate(x, y); c.scale(f, 1); c.drawImage(chainImg, (fr % 2) * 307, Math.floor(fr / 2) * 72, 307, 72, 0, -K(e.y) * 0.12, Math.max(1, L), K(e.y) * 0.24); c.restore(); }, life); }
+      c.save(); c.translate(x, y); c.scale(f, 1); c.drawImage(chainImg, (fr % 2) * 307, Math.floor(fr / 2) * 72, 307, 72, 0, -K(e.y) * 0.2, Math.max(1, L), K(e.y) * 0.4); c.restore(); }, life);
+    EL(e, 'water_jet', x, e.y, {}, life + 8); }   /* r3.750.0：鎖鏈加粗、拖水色光尾 */
+  /* r3.750.0：轉鏈：鎖鏈繞身體轉一圈（同一張鎖鏈圖） */
+  function chainSpin(e) { const y = e.y - K(e.y) * 0.5, life = 20; fx((q, c) => { if (!chainImg.complete) return; const a = q.t / life * Math.PI * 2.2 * e.face, L = 1.9 * K(e.y), fr = Math.floor(q.t / 2) % 8, al = q.t < life * 0.7 ? 1 : 1 - (q.t - life * 0.7) / (life * 0.3);
+      c.save(); c.globalAlpha = Math.max(0, al); c.translate(e.x, y); c.scale(1, 0.45); c.rotate(a); c.drawImage(chainImg, (fr % 2) * 307, Math.floor(fr / 2) * 72, 307, 72, 0, -K(e.y) * 0.2, L, K(e.y) * 0.4); c.restore(); }, life); }
   M.baiken = { spd: 2.1, keep: 2.6, line: LINE.baiken.mid,
     think(e) { const d = near(e) / K(e.y), r = Math.random(); if (d > 4.5) return dashIn(e, null, 3.0);
       if (d > 2.0 && r < 0.55) return this.chain(e); if (d < 1.8 && r < 0.45) return this.spin(e); if (r < 0.75) return this.combo(e); return backStep(e, 1.4, () => this.chain(e)); },
     combo(e) { faceHero(e); play(e, 'atk1', { ak: 1.15, mv: [[60, 300, 0.4]], hits: [{ r: 1.7, m: 0.95, fx: e => arc(e, 1.5, C.bai, { a0: -1.6, a1: 0.9 }) }], cut: 440,
       end: e => play(e, 'atk3', { ak: 1.1, mv: [[200, 500, 0.4]], hits: [{ r: 1.9, m: 1.2, kb: 2, fx: e => { arc(e, 1.8, C.bai, { a0: -1.8, a1: 1.4, sq: 0.4 }); SC.shake = 3; } }] }) }); },
     chain(e) { faceHero(e); bubble(e, '過來！'); lane(e, 4.2, 0.6, 22, '210,200,170');
-      play(e, 'chain_throw', { armor: 1, hits: [{ r: 4.3, m: 1.0, kb: 0, fx: e => chainFx(e, 4.2, 22), onHit: e => { const tx = e.x + e.face * K(e.y) * 1.0; for (let i = 0; i < 8; i++) G.STORY.later(i, () => { const nx = H.x + (tx - H.x) * 0.3; if (SC.walkable(nx, H.y)) H.x = nx; }); H.act = null; G.STORY.later(12, () => { e.ka = null; this.pull(e); }); } }] }); },
+      play(e, 'chain_throw', { armor: 1, hits: [{ r: 4.3, m: 1.0, kb: 0, fx: e => chainFx(e, 4.2, 22), onHit: e => { const tx = e.x + e.face * K(e.y) * 1.0; EL(e, 'landing_splash', H.x, H.y); G.hitstop = Math.max(G.hitstop || 0, 4); for (let i = 0; i < 8; i++) G.STORY.later(i, () => { const nx = H.x + (tx - H.x) * 0.3; if (SC.walkable(nx, H.y)) H.x = nx; if (i % 3 === 0) dust(H.x, H.y); }); H.act = null; G.STORY.later(12, () => { e.ka = null; this.pull(e); }); } }] }); },
     pull(e) { faceHero(e); play(e, 'pull_cut', { armor: 1, hits: [{ r: 1.8, m: 1.6, kb: 2.5, fx: e => { arc(e, 1.7, C.bai, { a0: 1.4, a1: -1.6, sq: 0.6 }); G.hitstop = 5; SC.shake = 4; } }] }); },
     spin(e) { faceHero(e); bubble(e, '轉起來了！'); ring(e.x, e.y, 2.0, 0.3, '210,200,170', 22, 3);
-      play(e, 'spin', { armor: 1, hits: [{ r: 1.9, back: 1.9, m: 1.5, kb: 3, fx: e => { arc(e, 1.9, C.bai, { a0: -3.2, a1: 3.1, sq: 0.32, cy: 0.5, life: 18 }); SC.shake = 4; } }] }); },
+      play(e, 'spin', { armor: 1, hits: [{ r: 1.9, back: 1.9, m: 1.5, kb: 3, fx: e => { EL(e, 'waterspout', e.x, e.y, {}, 36); EL(e, 'spin_gust', e.x, e.y); chainSpin(e); SC.shake = 4; } }] }); },
     react(e) { if (H.act && !e.ka && front(e, 1.6) && Math.random() < 0.35) { this.spin(e); return true; } return false; } };
 
   /* 兔角跳躍：每格位置（336 kStep 會呼叫 tick） */
