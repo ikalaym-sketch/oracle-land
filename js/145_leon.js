@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
+ * Version : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
+ * 舊版    : r3.761.0  (2026-12-15)　里歐 TP 條跟著新的左上面板位置
+ * 舊版    : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：里歐技能頁學會／升級鈕右下、拿掉設為按鍵
- * 舊版    : r3.274.1  (2026-12-01)　UI v2：里歐按鍵配置標題
- * 舊版    : r3.251.0  (2026-11-28)　r3.251.0：職業頁的里歐改成兩頁：特性＋人物動畫／職業技能，右下 ◀ 1／2 ▶ 切換
  *           晶術：特效與判定 ×1.6、動畫 ×1.25 倍速、放完第一段 0.35 秒後在目標附近再放一次（傷害加倍）；
  *           黑火殘留（淨破滅燒闇／魔人滅殺闇／真神煉獄剎／魔神煉獄殺）：收招後黑火留 3 秒，每 0.5 秒燒總傷害 8%；開里歐外觀時 武器 › 技能／按鍵 改顯示里歐面板
  * 舊版    : r3.124.0  (2026-11-26)　r3.124.0：招式表照原版更正（名稱／類型／說明／段數）；冷卻改 TP（上限 100，特技 6・晶術 10・奧義 14，秘奧義用「氣」100）；
@@ -95,7 +95,7 @@
   W.slots = function () { const s = sl0.apply(this, arguments); if (!HUD || !on()) return s; ensureMV(); const d = SAV(); return Object.assign({}, s, { A: d.sp[0] ? 'lv:' + d.sp[0] : null, B: d.sp[1] ? 'lv:' + d.sp[1] : null }); };
   W.ult = function () { if (!HUD || !on()) return ul0.apply(this, arguments); ensureMV(); const c = SAV().ult; return c ? W.cur().SK['lv:' + c] || null : null; };
   const ud0 = G.UI.draw; G.UI.draw = function () { HUD = 1; try { ud0.apply(this, arguments); } finally { HUD = 0; } if (on()) drawTP(); };
-  function drawTP() { const x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t, bw = 150, x = x0 + 52, y = y0 + 43, v = SAV().tp / TPMAX;   /* 氣量表下方、區域標籤上方 */
+  function drawTP() { const x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t, HB = G.UI.HPB, bw = HB ? HB.bw : 150, x = HB ? HB.bx : x0 + 52, y = HB ? HB.qy + HB.qh + 3 : y0 + 43, v = SAV().tp / TPMAX;   /* r3.761.0：跟著新的左上面板 */   /* 氣量表下方、區域標籤上方 */
     ctx.fillStyle = 'rgba(12,8,10,.75)'; ctx.fillRect(x - 1, y - 1, bw + 2, 5); ctx.fillStyle = '#3f8fd8'; ctx.fillRect(x, y, bw * v, 3);
     G.txt('TP ' + Math.floor(SAV().tp), x + bw + 6, y + 1.5, 9, '#a8d8ff', 'left', G.FONT, 900); }
   /* 普攻命中 +3（同一下對同一敵人只算一次） */

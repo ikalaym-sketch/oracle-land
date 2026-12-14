@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.671.0  (2026-12-11)　頭目擊退／震飛第一批：副本小頭目、後山試煉守護、隱藏王依招式型別（前弧擊退、周身震飛、突進擊退、落點震飛、反擊擊退＋震飛）；源義經、素戔嗚尊、安倍晴明、熊靈・爐火女神逐招擊退／震飛表
+ * Version : r3.762.0  (2026-12-15)　頭目卡（名字、％、階段、多頭目分格、施法金框）＋提示列（B.HINTS：招式｜該做什麼｜倒數；B.CSTAT：卡片狀態）；頭目戰收起右上面板
+ * 舊版    : r3.761.0  (2026-12-15)　頭目血條避開左上加寬的主角面板
+ * 舊版    : r3.671.0  (2026-12-11)　頭目擊退／震飛第一批：副本小頭目、後山試煉守護、隱藏王依招式型別（前弧擊退、周身震飛、突進擊退、落點震飛、反擊擊退＋震飛）；源義經、素戔嗚尊、安倍晴明、熊靈・爐火女神逐招擊退／震飛表
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
  * 舊版    : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
@@ -570,7 +572,9 @@
   const loot0 = G.drawLoot; G.drawLoot = function (Z) { if (B.enc && B.enc.D.drawUnder) B.enc.D.drawUnder(B.enc); drawGround(); loot0(Z); };
   const draw0 = G.drawOni; G.drawOni = e => (e.bb ? drawUnit(e) : draw0(e));
   const dfx0 = G.drawFx; G.drawFx = function (Z) { drawProps(); dfx0(Z); drawBfx(); if (B.enc && B.enc.D.drawOver) B.enc.D.drawOver(B.enc); };
-  const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); if (B.enc && !B.enc.done && G.mode === 'play') { drawBar(B.enc); drawCap(); } else CAP = null; };
+  const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { const on = !!(B.enc && !B.enc.done && G.mode === 'play'), Sd = G.SAVE.data;
+    if (on && B._hc === undefined) { B._hc = Sd.hudCol || 0; Sd.hudCol = 1; } else if (!on && B._hc !== undefined && !(B.enc && !B.enc.done)) { Sd.hudCol = B._hc; B._hc = undefined; }   /* r3.762.0：頭目戰收起右上面板，結束恢復 */
+    if (!on) G.UI.BCARD = null; ui0(); if (on) { drawBar(B.enc); if (curHint(B.enc)) CAP = null; else drawCap(); } else CAP = null; };   /* r3.762.0：有提示列的招式，不再另外跳大字幕（招式、動作、倒數合成一列） */
   const enter0 = G.SC.enter.bind(G.SC); G.SC.enter = function (id, at) { for (const a of B.allies.slice()) B.allyEnd(a); B.allies = []; B.enc = null; B.fx = []; B.tg = []; B.zones = []; B.proj = []; B.props = []; return enter0(id, at); };
 
   /* ---------------- 繪製 ---------------- */
@@ -673,18 +677,41 @@
   const SHT = /^(kappa|kyubi|raiju|oni|orochi|osakabe|shuten|tsuchigumo|watatsumi|izanami|ibaraki|omagatsuhi|doma|h_)/;
   function ticks(enc) { let T = PHT[enc.id] || (/^h_/.test(enc.id) ? CH : /^(mb_|fumu_)/.test(enc.id) ? [/^fumu_/.test(enc.id) ? 0.55 : 0.5] : null); if (typeof T === 'function') T = T(enc); T = (T || []).map(p => [p, 0]);
     if (enc.diff >= 3 && SHT.test(enc.id)) T.push([0.15, 1]); return T; }
+  /* r3.762.0：頭目卡（介面改版第二版）：名字、％、階段刻度在一張卡；多頭目分格（倒下變暗、施法中的那隻金框）；
+   * 卡片下方一列提示：招式名｜玩家該做什麼｜倒數（B.HINTS[頭目:招式]，讀招式實際進度）；沒有提示時顯示 B.CSTAT[頭目]（例：狐火護盾還能擋幾下） */
+  B.HINTS = B.HINTS || {}; B.CSTAT = B.CSTAT || {};
+  B.HINTS['kama:heal'] = (e, m) => m.t < S(1.2) && m.to ? { n: '止血藥', a: '打斷' + (e.name || '') + '，阻止' + (m.to.name || '') + '回血', left: S(1.2) - m.t, tot: S(1.2), cast: e } : null;
+  function curHint(enc) { for (const e of enc.units) { if (e.st === 'dead' || !e.mv) continue; const f = B.HINTS[enc.id + ':' + e.mv.k]; if (!f) continue; let h = null; try { h = f(e, e.mv, enc); } catch (x) {} if (h) return h; } return null; }
   function drawBar(enc) {
-    const w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2, y = G.SAFE.t + 58 * G.FS(); G.txt(enc.name, G.LW / 2, y - 10 * G.FS(), 13, '#f3d98a', 'center');   // r3.146.0：移到上方中央（任務列下方），不擋右下按鈕
-    const n = enc.units.length, gap = 6, sw = (w - gap * (n - 1)) / n, TK2 = ticks(enc);
-    enc.units.forEach((e, i) => { const sx = x + i * (sw + gap); ctx.fillStyle = 'rgba(10,6,6,.8)'; ctx.fillRect(sx - 1, y - 1, sw + 2, 8);
-      ctx.fillStyle = e.st === 'dead' ? '#555' : G.C.red; ctx.fillRect(sx, y, sw * G.hpR(e), 6);   /* r3.265.0：比例夾在 0～1，血條不超框 */
-      if (e.st !== 'dead') for (const [p, sh] of TK2) { const past = G.hpR(e) < p, tx = sx + sw * p; ctx.fillStyle = sh ? (past ? 'rgba(160,60,50,.6)' : '#ff6a50') : (past ? 'rgba(200,190,170,.35)' : 'rgba(255,245,220,.95)'); ctx.fillRect(tx - 1, y - 3, 2, 12); }
-      if (n > 1 || e.name !== enc.name || e.broken) G.txt(e.name + (e.broken ? '（破鎌）' : ''), sx + sw / 2, y + 8 + 9 * G.FS(), 10, e.st === 'dead' ? '#888' : '#eadfc8', 'center'); });
-    if (enc.stock < 3) G.txt('藥 ×' + enc.stock, x + w + 26, y + 3, 10, '#c9e7a8', 'center');
-    /* r3.625.0：頭目身上的狀態改成血條下方的文字標籤（原本頭上星星、碎甲片、全身電光）。部位（八岐蛇頭等 e.body）算在本體 */
-    const FS = G.FS(), named = n > 1 || enc.units.some(e => e.name !== enc.name || e.broken), ty = y + (named ? 8 + 9 * FS + 10 : 14), hgt = 18 * FS; ctx.font = `700 ${10 * FS}px ${G.FONT}`;
-    enc.units.forEach((u, i) => { if (u.st === 'dead') return; const L = stTags([u].concat((G.E || []).filter(q => q.body === u && q.st !== 'dead'))); if (!L.length) return;   /* 多位頭目：各自標在自己的血條下方 */
-      const ws = L.map(q => ctx.measureText(q[0]).width + 14 * FS), tot = ws.reduce((a, b) => a + b, 0) + 4 * (L.length - 1); let cx = x + i * (sw + gap) + sw / 2 - tot / 2;
+    const FS = G.FS(), { x, w } = G.UI.bossBar(), y = G.SAFE.t + 7, U = enc.units, n = U.length, multi = n > 1 || U.some(e => e.name !== enc.name || e.broken), TK2 = ticks(enc), hint = curHint(enc);
+    const h = multi ? 50 : 42, ico = enc.fel ? 18 : 0, gap = 8, sw = (w - 20 - gap * (n - 1)) / n, sx = i => x + 10 + i * (sw + gap), barY = multi ? y + 25 : y + 22, barH = multi ? 10 : 11;
+    G.UI.BCARD = { x, w, y, h, barY, barH, sw, sx, n, icon: [x + 10 + 7, y + 11], bot: y + h };
+    ctx.fillStyle = 'rgba(14,16,20,.92)'; G.rr(x, y, w, h, 9); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 9); ctx.stroke();
+    const bar = (bx, bw, e) => { const r = e.st === 'dead' ? 0 : Math.max(0, Math.min(1, G.hpR(e))); ctx.fillStyle = 'rgba(0,0,0,.6)'; G.rr(bx, barY, bw, barH, 4); ctx.fill();
+      if (r > 0) { const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#9e2a22'); g.addColorStop(1, '#d8503a'); ctx.fillStyle = g; G.rr(bx, barY, bw * r, barH, 4); ctx.fill(); }
+      if (e.st !== 'dead') for (const [p, sh] of TK2) { const past = r < p; ctx.fillStyle = sh ? (past ? 'rgba(160,60,50,.6)' : '#ff6a50') : (past ? 'rgba(200,190,170,.35)' : 'rgba(255,245,220,.95)'); ctx.fillRect(bx + bw * p - 1, barY - 2, 2, barH + 4); } };
+    if (!multi) { const e = U[0]; G.txt(enc.name, x + 10 + ico, y + 11, 12, '#f3d98a', 'left', G.FONT_S, 900); G.txt(Math.round(Math.max(0, Math.min(1, G.hpR(e))) * 100) + '%', x + w - 10, y + 11, 12, '#f3e8d2', 'right', G.FONT, 900);
+      const ph = TK2.filter(([p]) => G.hpR(e) < p).length; if (TK2.length) G.txt('第 ' + (ph + 1) + ' 階段', x + w / 2, y + 11, 10, '#cdb98e', 'center', G.FONT, 700); bar(x + 10, w - 20, e); }
+    else U.forEach((e, i) => { const bx = sx(i), dead = e.st === 'dead', on = hint && hint.cast === e;
+      if (on) { ctx.strokeStyle = `rgba(243,184,90,${0.7 + 0.3 * Math.sin(G.t * 0.25)})`; ctx.lineWidth = 1.5; G.rr(bx - 4, y + 4, sw + 8, h - 8, 6); ctx.stroke(); }
+      G.txt((e.name || '') + (e.broken ? '（破鎌）' : ''), bx + (i === 0 ? ico : 0), y + 13, 10.5, dead ? '#777' : on ? '#ffd27a' : '#f3e8d2', 'left', G.FONT_S, 900);
+      G.txt(dead ? '倒下' : Math.round(Math.max(0, Math.min(1, G.hpR(e))) * 100) + '%', bx + sw, y + 13, 10, dead ? '#777' : '#f3e8d2', 'right', G.FONT, 800); bar(bx, sw, e); });
+    /* 提示列／卡片狀態 ＋ 敵方藥量 */
+    let ry = y + h + 4; const st = !hint && B.CSTAT[enc.id] ? (() => { try { return B.CSTAT[enc.id](enc); } catch (x) { return null; } })() : null, row = hint || st;
+    const stockW = enc.stock < 3 ? 0 : 0;
+    if (row) { const rw = Math.min(w, 330), rx = x + (w - rw) / 2, rh = 22; ctx.fillStyle = hint ? 'rgba(40,24,14,.94)' : 'rgba(14,20,34,.92)'; G.rr(rx, ry, rw, rh, 8); ctx.fill(); ctx.strokeStyle = hint ? '#d9a55a' : '#7fb0e8'; ctx.lineWidth = 1; G.rr(rx + .5, ry + .5, rw - 1, rh - 1, 8); ctx.stroke();
+      G.txt(row.n, rx + 10, ry + 11.5, 10.5, hint ? '#ffd27a' : '#bfe0ff', 'left', G.FONT_S, 900); ctx.font = `900 ${10.5 * FS}px ${G.FONT_S}`; const nw = ctx.measureText(row.n).width;
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(rx + 16 + nw, ry + 5, 1, rh - 10);
+      G.txt(row.a, rx + 22 + nw, ry + 11.5, 10.5, '#f3e8d2', 'left', G.FONT_S, 900);
+      if (row.pips) { const [k, m] = row.pips; for (let i = 0; i < m; i++) { const px = rx + rw - 14 - (m - 1 - i) * 12, py = ry + 11; ctx.fillStyle = i < k ? '#9fd8ff' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill(); } }
+      if (hint && hint.left != null) { G.txt((Math.max(0, hint.left) / 60).toFixed(1) + ' 秒', rx + rw - 10, ry + 11.5, 10.5, '#ffd27a', 'right', G.FONT, 900); if (hint.tot) { ctx.fillStyle = '#d9a55a'; ctx.fillRect(rx + 6, ry + rh - 3, (rw - 12) * Math.max(0, Math.min(1, 1 - hint.left / hint.tot)), 2); } }
+      ry += rh + 4; }
+    if (enc.stock < 3) { const t = (U.length > 1 ? '敵方藥' : '藥') + ' ×' + enc.stock; ctx.font = `700 ${10 * FS}px ${G.FONT}`; const tw = ctx.measureText(t).width + 14; ctx.fillStyle = 'rgba(14,16,20,.85)'; G.rr(x + w - tw, y + h + 4 + (row ? 26 : 0), tw, 16, 8); ctx.fill(); G.txt(t, x + w - tw / 2, y + h + 12 + (row ? 26 : 0), 10, '#c9e7a8', 'center', G.FONT, 700); }
+    G.UI.BCARD.bot = ry;
+    /* r3.625.0：頭目身上的狀態改成文字標籤。部位（八岐蛇頭等 e.body）算在本體；r3.762.0：放在頭目卡（與提示列）下方 */
+    const ty = ry + (enc.stock < 3 && !row ? 20 : 0), hgt = 18 * FS; ctx.font = `700 ${10 * FS}px ${G.FONT}`;
+    U.forEach((u, i) => { if (u.st === 'dead') return; const L = stTags([u].concat((G.E || []).filter(q => q.body === u && q.st !== 'dead'))); if (!L.length) return;
+      const ws = L.map(q => ctx.measureText(q[0]).width + 14 * FS), tot = ws.reduce((a, b) => a + b, 0) + 4 * (L.length - 1); let cx = (multi ? sx(i) + sw / 2 : x + w / 2) - tot / 2;
       L.forEach((q, j) => { ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(cx, ty, ws[j], hgt, hgt / 2); ctx.fill(); ctx.strokeStyle = q[1]; ctx.lineWidth = 1; G.rr(cx, ty, ws[j], hgt, hgt / 2); ctx.stroke();
         G.txt(q[0], cx + ws[j] / 2, ty + hgt / 2 + 1, 10, q[1], 'center', G.FONT, 700); cx += ws[j] + 4; }); });
   }

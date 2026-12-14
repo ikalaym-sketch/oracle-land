@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
+ * Version : r3.762.0  (2026-12-15)　戰鬥小牌在頭目戰時排到頭目卡下方
+ * 舊版    : r3.761.0  (2026-12-15)　介面改版第一版：左上面板（頭像、名字＋血量、生命條加粗含剛損失、氣力等寬）、經驗條移到最下緣、危急邊緣淡紅、奧義就緒、區域等級移右上；按鍵排列改（閃貼普攻、招式內圈、奧義外圈上方），仍跟按鍵位置五段
+ * 舊版    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
  * 舊版    : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.448.0  (2026-12-05)　英靈合戰中左上區域等級顯示敵人實際等級（主角有效等級＋50）
@@ -29,19 +31,21 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
        * q＝0～1；圓心往角落移、內外圈半徑縮小、外圈各鍵角度微調（避免互相重疊或被螢幕下緣切掉）。 */
       const q = Math.max(0, Math.min(4, (G.SAVE && G.SAVE.data && G.SAVE.data.pad) || 0)) / 4, mix = (a, b) => a + (b - a) * q;
       const cx = R - 50 + 26 * q, cy = Bt - 50 + 24 * q, ring = (an, d) => [cx + Math.cos(an * Math.PI / 180) * d, cy - Math.sin(an * Math.PI / 180) * d];
+      /* r3.761.0：按鍵排列照介面改版（2026-12-15_0450_HUD_REVAMP_PLAN）：閃身貼普攻、三個招式在內圈、技能與奧義在外圈；仍跟著「按鍵位置」五段收縮 */
+      const put = (k, an, d, r, label) => { const [x, y] = ring(an, d); B[k] = { x, y, r, label }; };
       B.atk = { x: cx, y: cy, r: 40, label: '斬' };
-      [[180, 'c1'], [135, 'c2'], [90, 'c3']].forEach(([an, k], i) => { const [x, y] = ring(an, mix(80, 66)); B[k] = { x, y, r: 22, label: '招' }; });   // 內圈：招式（組合技）
-      { const [x, y] = ring(mix(197, 188), mix(156, 118)); B.m1 = { x, y, r: 23, label: '閃' }; }   // 外圈下：身法
-      { const [x, y] = ring(mix(168, 165), mix(160, 122)); B.m2 = { x, y, r: 23, label: '身' }; }
-      { const [x, y] = ring(mix(133, 138), mix(160, 122)); B.skA = { x, y, r: 24, label: '技' }; }  // 外圈上：技
-      { const [x, y] = ring(mix(104, 108), mix(156, 122)); B.skB = { x, y, r: 24, label: '技' }; }
-      { const [x, y] = ring(73, mix(150, 118)); B.ult = { x: Math.min(x, cx + 16), y, r: 24, label: '奧' }; }
-      { const [x, y] = ring(150, mix(222, 184)); B.es = { x, y, r: 24, label: '裝' }; }   // r3.403.0：裝備技
+      put('m1', mix(186, 190), mix(84, 72), 25, '閃');
+      [[150, 152], [117, 120], [84, 88]].forEach(([a0, a1], i) => put('c' + (i + 1), mix(a0, a1), mix(88, 76) - (i === 1 ? 0 : 2), 22, '招'));
+      put('m2', mix(190, 180), mix(150, 128), 23, '身');
+      put('skA', mix(160, 162), mix(150, 128), 24, '技');
+      put('skB', mix(135, 137), mix(154, 132), 24, '技');
+      put('ult', mix(107, 110), mix(156, 134), 27, '奧');
+      put('es', mix(162, 164), mix(208, 178), 23, '裝');   // r3.403.0：裝備技
       B.talk = { x: R - 160, y: Bt - 300, w: 150, h: 32 };   // r3.27.0：縮小上移，不壓技能鍵
       B.menu = { x: R - 58, y: T, w: 58, h: 30 };
       B.zoom = { x: R - 136, y: T, w: 70, h: 30 };
-      B.potion = { x: B.m1.x - 58, y: B.m1.y, r: B.m1.r };
-      B.feather = { x: B.potion.x - 54, y: B.potion.y, r: B.m1.r };   /* r3.110.0：鎌鼬之羽（138_feather） */   // r3.24.0：與「閃」同大小、同高度   // r3.19.3：藥鍵改圓形，放在「閃」左邊
+      B.potion = { x: B.m2.x - 54, y: Math.min(B.m2.y + 6, Bt - 24), r: 22 };   /* r3.761.0：藥、羽排在瞬步左邊，不超出畫面下緣 */
+      B.feather = { x: B.potion.x - 50, y: B.potion.y, r: 22 };   /* r3.110.0：鎌鼬之羽（138_feather） */   // r3.24.0：與「閃」同大小、同高度   // r3.19.3：藥鍵改圓形，放在「閃」左邊
     },
     /* r3.145.0：訊息排隊——同一時間 1 個橫幅＋1 個提示；後來的排隊（同文字不重複），排隊中顯示時間縮短 */
     bq: [], tq: [],
@@ -60,6 +64,8 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   };
   const hit = (p, b) => b.r ? (p.x - b.x) ** 2 + (p.y - b.y) ** 2 <= (b.r + 8) ** 2 : p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   UI.hit = hit;
+  /* r3.761.0：頭目血條的位置（26_boss、131_foes 共用）：置中，但不壓到左上主角面板、不壓到右上面板 */
+  UI.bossBar = () => { let w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2; const L0 = (UI.PR || 0) + 8, R0 = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * 0.27) - 8; if (x < L0) { x = L0; w = Math.max(160, Math.min(w, R0 - x)); } return { x, w }; };
   /* r3.402.0：技能鍵顯示條件——招式鍵：第一段已解鎖；身法：有設定；技 A／B、奧義：已學會 */
   UI.vis = k => { try { const W = G.WPN; if (!W || k === 'atk') return true; if (G.BEAST && G.BEAST.on()) return /^(c[123]|m[12])$/.test(k);
       if (G.LEON && G.LEON.on && G.LEON.on() && /^(c[123]|skA|skB|ult)$/.test(k)) { const d = G.LEON.SAV(); return k[0] === 'c' ? !!(d.keys[+k[1] - 1] || [])[0] : k === 'ult' ? !!d.ult : !!d.sp[k === 'skA' ? 0 : 1]; }   /* r3.631.0：里歐外觀時依里歐的按鍵設定顯示（原本照主角武器判斷 → 技 A／B、奧義、招式 2／3 被藏起來＝晶術、秘奧義按不到） */
@@ -151,27 +157,46 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   }
   UI.draw = function () {
     const H = G.H, rd = G.RPG.d(), x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t;
-    ctx.save(); ctx.beginPath(); ctx.arc(x0 + 22, y0 + 22, 21, 0, 6.283); ctx.fillStyle = '#1a1418'; ctx.fill(); ctx.clip(); { const im = G.IMG.face_soma, w = im.width || 128, h = im.height || 128; ctx.drawImage(im, w * 0.27, h * 0.1, w * 0.62, h * 0.62, x0 + 1, y0 + 1, 42, 42); } ctx.restore();   /* r3.507.1：頭像裡的人像放大（裁臉部） */
-    ctx.strokeStyle = C.gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x0 + 22, y0 + 22, 21.5, 0, 6.283); ctx.stroke();
-    ctx.fillStyle = 'rgba(12,8,10,.8)'; G.rr(x0 + 4, y0 + 36, 36, 14, 7); ctx.fill(); G.txt(rd.pk ? '巔' + rd.pk : 'Lv' + rd.lv, x0 + 22, y0 + 43.5, 9, rd.pk ? '#ffb27a' : C.gold, 'center', G.FONT, 900);
-    G.txt('蒼真', x0 + 52, y0 + 9, 13, C.ink, 'left', G.FONT_S, 900);
-    const bw = 150, lowHp = H.hp < H.hpMax * 0.3 && (G.t >> 3) % 2; bar(x0 + 52, y0 + 20, bw, 8, H.hp / H.hpMax, lowHp ? '#ff5a40' : '#b8342a', lowHp ? '#ffb080' : '#e8684a');   /* r3.64.0：血條加粗、低血量閃爍 */
-    G.txt(Math.ceil(H.hp) + '／' + H.hpMax, x0 + 58 + bw, y0 + 24, 12, H.hp < H.hpMax * 0.3 ? '#ff8a7a' : C.ink, 'left', G.FONT, 800);
-    bar(x0 + 52, y0 + 31, bw, 3, rd.exp / G.RPG.needNow(), '#a88a3a', '#f0d27a');
-    bar(x0 + 52, y0 + 38, bw * 0.6, 4, rd.qi / 100, '#c06a8a', '#ffc0d6'); if (rd.qi >= 100) G.txt('氣滿', x0 + 58 + bw * 0.6, y0 + 40, 9, '#ffc0d6', 'left', G.FONT, 900);
+    /* r3.761.0：左上照介面改版：深色面板包住頭像、名字＋血量一列、生命條（剛損失的血淺橘色）、氣力條等寬；經驗條移到畫面最下緣；區域等級移到右上面板下方 */
+    const PR = UI.PR = 8 + Math.min(G.SAFE.l, 6) + 288, low = H.hp < H.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
+    if (low) { const a = 0.11 + 0.05 * Math.sin(G.t * 0.12), g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.35, G.LW / 2, G.LH / 2, G.LW * 0.62);   /* 危急：畫面四周淡紅 */
+      g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); }
+    { const px = x0 - 3, py = y0 - 5, pw = PR - px, ph = 60, cx = px + 31, cy = py + 30, cr = 26;
+      ctx.fillStyle = 'rgba(14,16,20,.88)'; G.rr(px, py, pw, ph, 12); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.28)'; ctx.lineWidth = 1; G.rr(px + .5, py + .5, pw - 1, ph - 1, 12); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.fillStyle = '#1a1418'; ctx.fill(); ctx.clip(); { const im = G.IMG.face_soma, w = im.width || 128, h = im.height || 128; ctx.drawImage(im, w * 0.27, h * 0.1, w * 0.62, h * 0.62, cx - cr, cy - cr, cr * 2, cr * 2); } ctx.restore();
+      ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, cr + .5, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = 'rgba(12,8,10,.92)'; G.rr(cx - 17, cy + cr - 6, 34, 14, 7); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.6)'; ctx.lineWidth = 1; G.rr(cx - 17, cy + cr - 6, 34, 14, 7); ctx.stroke();
+      G.txt(rd.pk ? '巔' + rd.pk : 'Lv ' + rd.lv, cx, cy + cr + 1, 9, rd.pk ? '#ffb27a' : C.gold, 'center', G.FONT, 900);
+      const bx = px + 72, bw = pw - 72 - 36, by = py + 26, bh = 10, qy = by + bh + 6, qh = 7; UI.HPB = { bx, bw, by, qy, qh, py, ph };
+      G.txt('蒼真', bx, py + 15, 13, C.ink, 'left', G.FONT_S, 900);
+      G.txt(Math.ceil(H.hp).toLocaleString() + ' / ' + H.hpMax.toLocaleString(), bx + bw, py + 15, 11, low ? '#ff8a7a' : C.ink, 'right', G.FONT, 800);
+      const L = UI._loss || (UI._loss = { hp: H.hp, last: H.hp, t: 0 }); if (H.hp > L.last || L.last == null) L.hp = H.hp; else if (H.hp < L.last) L.t = G.t + 48; if (G.t > L.t) L.hp += (H.hp - L.hp) * 0.15; if (L.hp < H.hp) L.hp = H.hp; L.last = H.hp;
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; G.rr(bx, by, bw, bh, 5); ctx.fill();
+      ctx.fillStyle = '#e8a46a'; G.rr(bx, by, bw * Math.max(0, Math.min(1, L.hp / H.hpMax)), bh, 5); ctx.fill();
+      const hg = ctx.createLinearGradient(bx, 0, bx + bw, 0); hg.addColorStop(0, '#c0392b'); hg.addColorStop(1, low ? '#ff7a50' : '#e8684a');
+      ctx.fillStyle = hg; G.rr(bx, by, bw * Math.max(0, Math.min(1, H.hp / H.hpMax)), bh, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(14,16,20,.75)'; for (let i = 1; i < 4; i++) ctx.fillRect(bx + bw * i / 4 - 1, by, 2, bh);
+      if (low) G.txt('危急', bx + bw + 5, by + 5, 10, '#ff8a7a', 'left', G.FONT, 900);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; G.rr(bx, qy, bw, qh, 3.5); ctx.fill();
+      const qg = ctx.createLinearGradient(bx, 0, bx + bw, 0); qg.addColorStop(0, '#1e9a9a'); qg.addColorStop(1, full ? '#a8fff4' : '#62e0d8');
+      ctx.fillStyle = qg; G.rr(bx, qy, bw * Math.min(1, rd.qi / 100), qh, 3.5); ctx.fill();
+      ctx.fillStyle = 'rgba(14,16,20,.6)'; for (let i = 1; i < 4; i++) ctx.fillRect(bx + bw * i / 4 - 1, qy, 2, qh);
+      G.txt(full ? '氣滿' : '氣 ' + Math.floor(rd.qi), bx + bw + 5, qy + 3.5, 10, full ? '#a8fff4' : '#62e0d8', 'left', G.FONT, 900); }
+    { const eh = 3, ey = G.LH - eh - G.SAFE.b; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, ey, G.LW, eh); ctx.fillStyle = '#d8b25a'; ctx.fillRect(0, ey, G.LW * Math.max(0, Math.min(1, rd.exp / G.RPG.needNow())), eh); }   /* 經驗條：畫面最下緣 */
     { const d = G.SC.def || {}, df = G.SAVE.data.diff, safe = (d.safe || d.town) && !(G.TRAIN && G.TRAIN.on) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);   /* r3.430.0：有敵人就不顯示安全區（外傳 E03～E05 戰線） */   // r3.19.1：地圖等級與難度
       /* r3.296.0：合戰有自己的上方戰況列，不再顯示區域等級；副本難度蓋過全遊戲難度（不再「普通＋普通」）；頭目戰中不顯示「安全區」 */
       const gd = G.GDIFF ? G.GDIFF.cur() : null, war = G.EV && G.EV.cur && G.EV.cur.war ? G.EV.cur : (G.KASSEN && G.KASSEN.on && G.KASSEN.c && G.KASSEN.c.id === G.SC.id ? G.KASSEN.c : null), inBoss = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done), dn = df ? df : gd,
         tag = war ? '' : G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? (inBoss ? '' : '安全區') : '區域 Lv ' + (G.RGWAR && G.RGWAR.on && G.RGWAR.on() ? G.RGWAR.W().lv : war && war.lv ? war.lv : G.FOEAI ? G.FOEAI.lvOf() : (d.lv || 1)) + '　難度 ' + (dn ? dn.n : '普通');
-      if (tag) {   /* r3.146.0：原「敵 Lv・普通」看不懂 */   /* r3.32.0：全遊戲難度＋副本難度 */ ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const tw2 = ctx.measureText(tag).width + 14;
-      ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(x0 + 52, y0 + 46, tw2, 16, 8); ctx.fill(); G.txt(tag, x0 + 59, y0 + 54.5, 10, safe ? '#8fd38f' : df ? df.c : gd && gd.n !== '普通' ? gd.c : C.sub, 'left', G.FONT, 700); } }
+      if (tag) {   /* r3.761.0：移到右上面板下方（沒有右上面板時放右上角） */ ctx.font = `700 ${10 * FS}px ${G.FONT}`; const tw2 = ctx.measureText(tag).width + 16, tx = G.LW - 10 - G.SAFE.r - tw2, ty = (G.HUD2 && G.HUD2.bot ? G.HUD2.bot : 10 + G.SAFE.t + 32) + 4;
+        ctx.fillStyle = 'rgba(14,16,20,.82)'; G.rr(tx, ty, tw2, 17, 8.5); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.3)'; ctx.lineWidth = 1; G.rr(tx + .5, ty + .5, tw2 - 1, 16, 8); ctx.stroke();
+        G.txt(tag, tx + tw2 / 2, ty + 9, 10, safe ? '#8fd38f' : df ? df.c : gd && gd.n !== '普通' ? gd.c : C.sub, 'center', G.FONT, 700); } }
     const obj = G.HUD2 ? null : G.STORY.objective();   // r3.168.0：任務改在右上面板
-    if (obj) { ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`; const mw = B.zoom.x - 8 - (x0 + 250) - 30; let ob = obj; while (ob.length > 6 && ctx.measureText(ob).width > mw) ob = ob.slice(0, -2) + '…';   /* r3.21.0：太長截斷，不壓血條 */
-      const obj2 = ob, ow = ctx.measureText(ob).width + 30, ox = Math.min(B.zoom.x - ow - 8, Math.max((G.LW - ow) / 2, x0 + 250));
+    if (obj) { ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`; const mw = B.zoom.x - 8 - (PR + 8) - 30; let ob = obj; while (ob.length > 6 && ctx.measureText(ob).width > mw) ob = ob.slice(0, -2) + '…';   /* r3.21.0：太長截斷，不壓血條 */
+      const obj2 = ob, ow = ctx.measureText(ob).width + 30, ox = Math.min(B.zoom.x - ow - 8, Math.max((G.LW - ow) / 2, PR + 8));
       ctx.fillStyle = 'rgba(12,8,10,.6)'; G.rr(ox, y0 + 3, ow, 26, 13); ctx.fill(); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(ox + 12, y0 + 11); ctx.lineTo(ox + 16, y0 + 16); ctx.lineTo(ox + 12, y0 + 21); ctx.lineTo(ox + 8, y0 + 16); ctx.fill();
       G.txt(obj2, ox + 21, y0 + 16, 12, C.ink); }
     if (!G.HUD2) { pill(B.zoom, '視角：' + G.ZOOMS[G.SAVE.data.zoom].n); pill(B.menu, '☰ 選單'); }
-    else { B.menu = { x: x0 - 4, y: y0 - 4, w: 52, h: 58 }; const bx = x0 + 38, by = y0 + 5; ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();   // r3.168.0：點頭像開選單（右上角小☰）
+    else { B.menu = { x: x0 - 4, y: y0 - 6, w: 66, h: 62 }; const bx = x0 + 50, by = y0 + 3; ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();   // r3.168.0：點頭像開選單（右上角小☰）
       ctx.fillStyle = C.gold; for (let i = -1; i <= 1; i++) ctx.fillRect(bx - 4, by + i * 2.6 - 0.6, 8, 1.3); } if (G.SHOP) G.SHOP.hud(B.potion); if (G.FEATHER) G.FEATHER.hud(B.feather);
     drawGuide();
     if (IN.stick) { const s = IN.stick; ctx.strokeStyle = 'rgba(243,232,210,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 46, 0, 6.283); ctx.stroke();
@@ -190,6 +215,8 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (!bst) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
     if (G.ESK && !bst) G.ESK.draw(B.es, round);   /* r3.403.0：裝備技鍵 */
     const us = W.ult(), ultOk = us && W.lv(us.id) > 0; if (ultOk && !bst) round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
+    if (ultOk && !bst && rd.qi >= 100) { const b = B.ult, a = 0.6 + 0.4 * Math.sin(G.t * 0.15); ctx.strokeStyle = `rgba(255,214,120,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke();   /* r3.761.0：奧義就緒 */
+      ctx.fillStyle = 'rgba(12,8,10,.85)'; G.rr(b.x - 26, b.y + b.r + 3, 52, 14, 7); ctx.fill(); G.txt('奧義就緒', b.x, b.y + b.r + 10.5, 9, '#ffd678', 'center', G.FONT, 900); }
     if (false) { const b = B.talk, a = 0.82 + 0.18 * Math.sin(G.t * 0.15), lab = (UI.near.kind === 'look' ? '調查・' : '談・') + UI.near.label;   // r3.100.0：右上互動鈕取消，改用斬鍵
       ctx.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; b.w = Math.min(220, ctx.measureText(lab).width + 30); b.x = G.LW - 16 - G.SAFE.r - b.w;
       ctx.globalAlpha = a; ctx.fillStyle = 'rgba(150,92,36,.92)'; G.rr(b.x, b.y, b.w, b.h, 16); ctx.fill(); ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 2; G.rr(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 15); ctx.stroke(); ctx.globalAlpha = 1;
@@ -197,7 +224,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     /* r3.204.0：普攻鍵上方不再顯示「一段／二段…」（跟其他按鍵不協調） */
     if (UI.ban && !(G.DLG._endT && G.t - G.DLG._endT < 120)) { const T = UI.ban.t, a = Math.max(0, Math.min(1, T / 20, (170 - T) / 20)); ctx.globalAlpha = a;
       if (G.HUD2 && G.E && G.E.some(e => e.st !== 'dead' && !(e.delay > 0))) {   /* r3.172.0：戰鬥中的橫幅（招式名、提示）縮成上方小牌，不再橫過整個畫面蓋住戰鬥 */
-        ctx.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const w1 = ctx.measureText(UI.ban.text).width; ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const w2 = UI.ban.sub ? ctx.measureText(UI.ban.sub).width + 14 : 0, w = w1 + w2 + 28, x = (G.LW - w) / 2, y = y0 - 2;
+        ctx.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const w1 = ctx.measureText(UI.ban.text).width; ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const w2 = UI.ban.sub ? ctx.measureText(UI.ban.sub).width + 14 : 0, w = w1 + w2 + 28, x = (G.LW - w) / 2, y = UI.BCARD ? UI.BCARD.bot + 2 : y0 - 2;   /* r3.762.0：頭目戰時排在頭目卡下方 */
         ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(x, y, w, 24, 12); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, 23, 12); ctx.stroke();
         G.txt(UI.ban.text, x + 14, y + 12.5, 14, C.ink, 'left', G.FONT_S, 900); if (UI.ban.sub) G.txt(UI.ban.sub, x + 14 + w1 + 14, y + 13, 10, C.gold, 'left', G.FONT, 700); ctx.globalAlpha = 1; } else {
       const y = G.LH * 0.3, gr = ctx.createLinearGradient(0, 0, G.LW, 0); gr.addColorStop(0, 'rgba(10,6,8,0)'); gr.addColorStop(.5, 'rgba(10,6,8,.72)'); gr.addColorStop(1, 'rgba(10,6,8,0)');

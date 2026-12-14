@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
+ * Version : r3.762.0  (2026-12-15)　頭目韌性條、屬性圖示跟著頭目卡
+ * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.1  (2026-12-10)　頭目破防：防禦歸零改成防禦 −50%
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
@@ -180,8 +181,8 @@
       G.txt(t, cx + 24, cy + 1, 10, k === 'shield' && b._sh > 0 ? '#9fd8ff' : '#e3c27a', 'left', G.FONT, 700); cx += cw + 4; }
     if (b._sh > 0) { c.fillStyle = 'rgba(150,210,255,.95)'; c.fillRect(x, y - 2, w * Math.min(1, b._sh / b.hpMax), 3); } };
   const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); const enc = B && B.enc; if (!enc || enc.done || G.mode !== 'play' || !enc.units) return; const c = G.ctx;
-    const w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2, y = G.SAFE.t + 58 * G.FS(), n = enc.units.length,   /* r3.146.0：跟著頭目血條移到上方 */ gap = 6, sw = (w - gap * (n - 1)) / n;
-    enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = x + i * (sw + gap); c.fillStyle = 'rgba(10,6,6,.8)'; c.fillRect(sx - 1, y + 6, sw + 2, 4); c.fillStyle = G.t < (e._brkT || 0) ? '#fff2b0' : '#e3b84a'; c.fillRect(sx, y + 7, sw * Math.max(0, e._tg) / e._tgm, 2); });
-    const tl = TIER[enc.tier] || '', ic = enc.fel && G.ICO && G.ICO.drawC('ico_el_' + enc.fel, x + 7, y - 10 * G.FS(), 15) ? 17 : 0; /* r3.296.0：不再顯示頭目分級文字（中頭目／隱藏頭目…），只留屬性圖示 */ void tl; };
+    const BC = G.UI.BCARD; if (!BC) return; const n = enc.units.length, one = BC.n === 1 && n === 1;   /* r3.762.0：跟著頭目卡：韌性條在各自血條正下方、屬性圖示在名字左邊 */
+    enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(10,6,6,.8)'; c.fillRect(sx - 1, y, sw + 2, 4); c.fillStyle = G.t < (e._brkT || 0) ? '#fff2b0' : '#e3b84a'; c.fillRect(sx, y + 1, sw * Math.max(0, e._tg) / e._tgm, 2); });
+    if (enc.fel && G.ICO) G.ICO.drawC('ico_el_' + enc.fel, BC.icon[0], BC.icon[1], 15); };   /* r3.296.0：不顯示頭目分級文字，只留屬性圖示 */
   G.FOES = { WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
 })();

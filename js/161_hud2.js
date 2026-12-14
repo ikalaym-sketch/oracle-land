@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 161_hud2.js
- * Version : r3.753.0  (2026-12-14)　右上任務面板支援 hideIf（暫時不列）
+ * Version : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
+ * 舊版    : r3.761.0  (2026-12-15)　HD.bot：面板下緣，給左上移過來的區域等級標籤對齊
+ * 舊版    : r3.753.0  (2026-12-14)　右上任務面板支援 hideIf（暫時不列）
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.447.0  (2026-12-05)　分頁再點一次＝收起（只留分頁列），再點＝展開；收起狀態記在存檔 hudCol
  * 舊版    : r3.265.0  (2026-11-30)　浮層（軍備等）開著時任務列不接觸控
- * 舊版    : r3.254.0  (2026-11-28)　r3.254.0：沒有世界事件、只有世界頭目時，事件頁也會列出世界頭目（點一下前往）
- * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：秘傳／奧義演出時面板淡出
- * 舊版    : r3.168.0  (2026-11-27)
  * 變更    : r3.168.0 新增。右上整合面板（取代右上「視角／選單」鈕、上方主線橫幅、世界事件長條、畫面邊緣出口箭頭）。
  *           ・標題列四個分頁：地圖／事件／主線／任務（有內容就亮燈，事件新出現時閃）＋右端鏡頭鍵（近／中／遠）。
  *           ・地圖：小地圖（點一下開行旅繪圖）。
@@ -59,12 +58,12 @@
   function syncTab() { if (st.sid === SC.id && st.tab) return; st.sid = SC.id; st.tab = town() ? 'map' : (S().hudTab || 'main'); }
   function setTab(k) { st.tab = k; if (!town()) { S().hudTab = k; G.SAVE.markDirty(); } }
   /* ---------- 畫 ---------- */
-  function draw() { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; if (!MM.show()) return; syncTab();
+  function draw() { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null; if (!MM.show()) return; syncTab();   /* r3.761.0：HD.bot＝面板下緣（左上的區域等級移到這下面） */
     const cine = G.VX && G.VX.dimT > 0 ? 1 : 0; st.fade = (st.fade || 0) + (cine - (st.fade || 0)) * 0.2; if (st.fade > 0.95) { st.box = null; return; } ctx.save(); ctx.globalAlpha = 1 - st.fade;   /* r3.172.0：秘傳／奧義演出（畫面壓暗）時右上面板淡出，不擋演出 */
     const L = lists(), fs = G.FS(), W = Math.min(236, G.LW * 0.27), R = G.LW - 10 - G.SAFE.r, X = R - W, T = 10 + G.SAFE.t, TH = 24, cur = st.tab === 'map' ? null : L[st.tab],
       col = !!S().hudCol, BH = col ? 0 : !cur ? (MM.cv ? 18 + Math.min(80, (W - 8) * MM.cv.height / MM.cv.width) : 90) : Math.max(26, Math.min(3, cur.length) * 27 + (cur.length > 3 ? 16 : 4));   // 任務分頁高度跟著條數（最多 3 條）
     const evKey = L.ev.map(e => e.title).join('|'); if (evKey && evKey !== st.evKey && st.tab !== 'ev') st.blink = 240; st.evKey = evKey; if (st.blink > 0) st.blink--;
-    const ex = col ? {} : exits(), EH = ex.L || ex.R ? 18 : 0;
+    const ex = col ? {} : exits(), EH = ex.L || ex.R ? 18 : 0; HD.bot = T + TH + (col ? 0 : BH + 4) + EH;
     ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(X, T, W, TH + (col ? 0 : BH + 4) + EH, 7); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(X + .5, T + .5, W - 1, TH + (col ? -1 : BH + 3) + EH, 7); ctx.stroke();
     if (G.SHGTUT) { const k = .5 + .5 * Math.sin(Date.now() / 160), hh = TH + (col ? 0 : BH + 4) + EH; ctx.save(); ctx.strokeStyle = `rgba(255,214,120,${.55 + .45 * k})`; ctx.lineWidth = 3; ctx.shadowColor = '#ffd678'; ctx.shadowBlur = 12 + 10 * k; G.rr(X - 2, T - 2, W + 4, hh + 4, 9); ctx.stroke(); ctx.restore(); }   /* r3.669.0：時雨教小地圖時外框閃金光 */
     /* 標題列 */

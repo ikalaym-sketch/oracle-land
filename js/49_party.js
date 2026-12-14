@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.611  (2026-12-09)　夥伴動作大小：拿掉走跑自動校正，改逐動作大小表
+ * Version : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
+ * 舊版    : r3.761.0  (2026-12-15)　戰鬥畫面夥伴頭像照介面改版（深色底板、單一生命條、連攜改外圈弧）
+ * 舊版    : r3.611  (2026-12-09)　夥伴動作大小：拿掉走跑自動校正，改逐動作大小表
  * 舊版    : r3.610  (2026-12-09)　白丸走跑大小還原（四足不做外框高度校正）
  * 舊版    : r3.602.0  (2026-12-09)　葛葉施法動作大小修正
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
- * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
- * 舊版    : r3.301.0  (2026-12-01)　夥伴自動回血：附近沒敵人 3 秒後每秒 2%，城鎮／安全區每秒 10%
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -207,18 +207,21 @@
   /* ---------- 戰鬥畫面頭像：點＝指令；連攜條滿＝大連攜 ---------- */
   const BTN = [], FREQ = {};
   PY.hud = function () { BTN.length = 0; const x0 = Math.min(G.SAFE.l, 6) + 8, y0 = G.SAFE.t + 84;
-    PY.list.forEach((P, i) => { const def = PY.DEF[P.id], x = x0, y = y0 + i * 58, r = 22, cx = x + r, cy = y + r, ready = P.link >= 100, cd = P.cd.cmd || 0, cdm = PY.cdOf(P, 'command') || 1;
-      BTN.push({ x, y, w: r * 2 + 40, h: r * 2, P });
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fillStyle = 'rgba(16,10,14,.8)'; ctx.fill(); ctx.clip();
+    PY.list.forEach((P, i) => { const def = PY.DEF[P.id], x = x0 + 2, y = y0 + i * 58, r = 21, cx = x + r + 1, cy = y + r + 1, ready = P.link >= 100, cd = P.cd.cmd || 0, cdm = PY.cdOf(P, 'command') || 1;
+      /* r3.761.0：照介面改版：深色長底板、單一生命條；連攜改成頭像外圈弧（滿＝金圈）；下方一行：大連攜／冷卻秒數／指令 */
+      BTN.push({ x, y, w: r * 2 + 70, h: r * 2, P });
+      ctx.fillStyle = 'rgba(14,16,20,.78)'; G.rr(x - 3, y + 3, 116, r * 2 - 4, r - 2); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fillStyle = 'rgba(16,10,14,.9)'; ctx.fill(); ctx.clip();
       const im = G.IMG[def.face]; if (!im && !FREQ[def.face]) { FREQ[def.face] = 1; G.ASSET.img(def.face, 'a/' + def.face + '.webp').catch(() => {}); } if (im) ctx.drawImage(im, cx - r, cy - r, r * 2, r * 2); else G.txt(def.name[0], cx, cy + 1, 18, '#f3e8d2', 'center', G.FONT_S, 900);
       if (P.st === 'down') { ctx.fillStyle = 'rgba(40,0,0,.6)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
-      if (cd > 0) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -1.571, -1.571 + 6.283 * cd / cdm); ctx.fill(); }
+      if (cd > 0) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -1.571, -1.571 + 6.283 * cd / cdm); ctx.fill(); }
       ctx.restore();
-      ctx.lineWidth = ready ? 3 : 1.5; ctx.strokeStyle = ready ? `rgba(255,214,90,${0.6 + 0.4 * Math.sin(G.t * 0.2)})` : 'rgba(227,194,122,.7)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.stroke();
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x + r * 2 + 6, y + 8, 40, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(x + r * 2 + 6, y + 8, 40 * P.hp / P.hpMax, 5);
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x + r * 2 + 6, y + 17, 40, 4); ctx.fillStyle = ready ? '#ffd65a' : '#6fb7ff'; ctx.fillRect(x + r * 2 + 6, y + 17, 40 * P.link / 100, 4);
-      G.txt(ready ? '大連攜' : cd > 0 ? Math.ceil(cd / 60) + '秒' : '指令', x + r * 2 + 6, y + 33, 10, ready ? '#ffd65a' : '#d8c9b0', 'left');
-      bubble(P, x + r * 2 + 6 + 40 + 10, y + 14); }); };
+      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(80,80,90,.8)'; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, 6.283); ctx.stroke();
+      if (ready) { ctx.strokeStyle = `rgba(255,214,90,${0.7 + 0.3 * Math.sin(G.t * 0.2)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, 6.283); ctx.stroke(); }
+      else if (P.link > 0) { ctx.strokeStyle = '#5fb8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, -1.571, -1.571 + 6.283 * P.link / 100); ctx.stroke(); }
+      const hx = cx + r + 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; G.rr(hx, y + 12, 52, 5, 2.5); ctx.fill(); ctx.fillStyle = '#7fd36b'; G.rr(hx, y + 12, 52 * Math.max(0, Math.min(1, P.hp / P.hpMax)), 5, 2.5); ctx.fill();
+      G.txt(ready ? '大連攜' : cd > 0 ? Math.ceil(cd / 60) + ' 秒' : '指令', hx, y + 28, 11, ready ? '#ffd65a' : '#e8dcc6', 'left', G.FONT_S, 900);
+      bubble(P, hx + 52 + 14, y + 14); }); };
   /* r3.144.0：放招泡泡——血條右邊，尖角指向頭像；彈出 0.15 秒、停約 1 秒、淡出 0.3 秒；大連攜外框閃一下 */
   function bubble(P, bx, by) { const S = P.say; if (!S || !(S.t > 0)) return; S.t--; const age = 70 - S.t, k = Math.min(1, age / 9), a = Math.min(1, S.t / 18), fs = G.FS ? G.FS() : 1;
     ctx.save(); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(S.n).width, w = tw + 18, h = 22 * Math.max(1, fs * 0.9), sc = 0.7 + 0.3 * (1 - Math.pow(1 - k, 3));

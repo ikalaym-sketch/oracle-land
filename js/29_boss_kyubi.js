@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 29_boss_kyubi.js
- * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * Version : r3.762.0  (2026-12-15)　殺生石：最近的淨化樁標「往這裡」＋腳邊箭頭、進圈改「已入圈」；頭目卡提示列（殺生石倒數、狐火護盾還能擋幾下）
+ * 舊版    : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.580.0  (2026-12-09)　樣本：普攻九尾短鞭、跳撲近身、爆發（遠近型：狐火→跳撲→迴旋鞭）、喘息依難度；反震＝咒陣結界
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
@@ -231,9 +232,17 @@
     refl(e, fr, s, fl, a); }
   function refl(e, fr, s, fl, a) { const u = A.get(e.unit); if (!u || !e.enc.v.clones.length || e.clone) return; ctx.save(); ctx.globalAlpha = 0.22 * a; ctx.translate(e.x, e.y); ctx.scale(fl ? -1 : 1, -0.45);   // 本體倒影
       ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -fr[4] * s, -fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
+  /* r3.762.0：殺生石跑位提示——最近的淨化樁標「往這裡」（雙框＋主角腳邊箭頭），進圈後改「已入圈」；三根都有效，不鎖方向 */
+  function stakeSt(v) { let inI = -1, nI = -1, nd = 1e9; v.stakes.forEach((s, i) => { const d = Math.hypot(H.x - s.x, (H.y - s.y) * 1.6); if (d < HH() * 0.9 && inI < 0) inI = i; if (d < nd) { nd = d; nI = i; } }); return { inI, nI }; }
+  function stakeRec(v, s, i, st) { if (st.inI >= 0 || i !== st.nI) return; const k = 0.5 + 0.5 * Math.sin(G.t * 0.2); ctx.save(); ctx.strokeStyle = `rgba(150,210,255,${0.55 + 0.45 * k})`; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(s.x, s.y, HH() * 0.9 + 6 + 3 * k, (HH() * 0.9 + 6 + 3 * k) * 0.42, 0, 0, 6.283); ctx.stroke(); ctx.restore(); }
+  function heroArrow(v, st) { if (st.inI >= 0 || st.nI < 0) return; const s = v.stakes[st.nI], an = Math.atan2((s.y - H.y) * 1.6, s.x - H.x), r = HH() * 0.45; ctx.save(); ctx.translate(H.x + Math.cos(an) * r, H.y + Math.sin(an) * r * 0.42); ctx.rotate(Math.atan2(Math.sin(an) * 0.42, Math.cos(an)));
+    ctx.globalAlpha = 0.7 + 0.3 * Math.sin(G.t * 0.25); ctx.fillStyle = '#9fd8ff'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-4, -8); ctx.lineTo(0, 0); ctx.lineTo(-4, 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if (G.BOSS && G.BOSS.HINTS) { G.BOSS.HINTS['kyubi:ult'] = (e, m) => { const v = e.enc.v; if (!v.stakes.length || m.t >= S(2.25)) return null; const st = stakeSt(v); return { n: '殺生石', a: st.inI >= 0 ? '已入圈，保持位置' : '進入任一淨化樁光圈', left: S(2.25) - m.t, tot: S(2.25) }; };
+    G.BOSS.CSTAT.kyubi = enc => { const sh = enc.v && enc.v.sh; return sh && sh.rel < 0 && sh.hp > 0 ? { n: '狐火護盾', a: '還能擋 ' + sh.hp + ' 下', pips: [sh.hp, 3] } : null; }; }
   function drawUnder(enc) { const v = enc.v, u = U(), e = real(enc); if (!u || !e) return;
     if (v.stone) { const r = u.act[N + '_sessho']; A.draw(u, r.f[0], v.stone.x, v.stone.y, sc(e) * 1.1, false, Math.min(1, v.stone.t / 15)); }
-    for (const s of v.stakes) { G.WARNFX.mark(ctx, s.x, s.y, HH() * 0.9, HH() * 0.9 * 0.42, '255,236,170', true, '安全', s.t); A.draw(u, u.act[N + '_stake'].f[0], s.x, s.y, sc(e) * 0.8, false, 1); } }
+    if (v.stakes.length) { const st = stakeSt(v); v.stakes.forEach((s, i) => { stakeRec(v, s, i, st); G.WARNFX.mark(ctx, s.x, s.y, HH() * 0.9, HH() * 0.9 * 0.42, '255,236,170', true, i === st.inI ? '已入圈' : st.inI < 0 && i === st.nI ? '往這裡' : '安全', s.t); A.draw(u, u.act[N + '_stake'].f[0], s.x, s.y, sc(e) * 0.8, false, 1); }); heroArrow(v, st); } }
   function drawOver(enc) { const v = enc.v, u = U(), e = real(enc); if (!u || !e) return;
     const fr0 = u.act[N + '_fox_fire'];
     const hu = HU();
@@ -255,6 +264,7 @@
         A.draw(u, f, x, y - HH() * 0.3, sc(e) * 0.45, Math.sin(ang) > 0, a); } }
     if (v.mist) { const m = v.mist, a = Math.min(1, m.t / 15, (m.life - m.t) / 20), f = A.frameAt(u.act[N + '_poison_mist'], Math.min(400, m.t * TK)), s = SC.def.w / f[2] * 0.36;
       for (let x = 120; x < SC.def.w; x += f[2] * s * 0.8) for (const y of [SC.y0 + 30, (SC.y0 + SC.y1) / 2, SC.y1]) A.draw(u, f, x, y, s, false, 0.85 * a);
+      { const st = stakeSt(v); v.stakes.forEach((s, i) => stakeRec(v, s, i, st)); heroArrow(v, st); }
       for (const s of v.stakes) { ctx.save(); ctx.strokeStyle = 'rgba(255,240,190,.95)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(s.x, s.y, HH() * 0.9, HH() * 0.9 * 0.42, 0, 0, 6.283); ctx.stroke(); ctx.restore(); A.draw(u, u.act[N + '_stake'].f[0], s.x, s.y, sc(e) * 0.8, false, 1); } }   // 淨化樁在毒霧上方仍看得見
     if (v.charm > 0 && G.t % 20 < 10) G.txt('魅惑', H.x, H.y - HH() * 1.2, 11, '#ff9ad5', 'center');
   }
