@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
+ * Version : r3.762.1  (2026-12-15)　白丸結界：迴圈被清掉後會卡住不再出現（只看到碎殼），改用心跳判斷，被清掉就重開
+ * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.578.0  (2026-12-09)　颯（箭維持舊圖，疊推風線／風刃、標記眼光、羽毛爆散、旋風陣、四羽插地）、汐音（光柱＋水泡回復、歌聲波紋、水花命中、凍地冰柱環）改 Gemini 零件
@@ -85,9 +86,10 @@
     if (ev.fx === 'heavy_quake') return false;   /* 大招另由 finale 畫 */
     if (!e) return false; N.st('TH8', e.x - f * 0.2 * N.KP(e.y), e.y - 0.5 * N.KP(e.y), 0.5, f, PP, { life: 260 });   /* 盾波圖是直的：寬 0.5 ≈ 高 1.2 身高 */ KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); return true; }
   function shiroGuard(P, proj) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('MA1')) return false; const PP = N.pal(SH);
-    if (G.KF && G.KF.add && !shiroGuard.on) { shiroGuard.on = 1; let nx = 0; const tok = shiroGuard.tok = (shiroGuard.tok || 0) + 1;   /* r3.609.0：改回 Gemini 結界零件 MA1（r3.596 誤換成程式畫的漸層蛋），每 0.6 秒疊一層、跟著主角，護衛結束就停 */
+    if (shiroGuard.on && !(G.t - (shiroGuard.hb || 0) < 12)) shiroGuard.on = 0;   /* r3.762.1：結界迴圈被清掉（換場、特效上限 360 時最舊的先被移除）就重開；原本 on 卡在 1，之後再也不畫結界，只剩碎殼（P4_9） */
+    if (G.KF && G.KF.add && !shiroGuard.on) { shiroGuard.on = 1; shiroGuard.hb = G.t; let nx = 0; const tok = shiroGuard.tok = (shiroGuard.tok || 0) + 1;   /* r3.609.0：改回 Gemini 結界零件 MA1（r3.596 誤換成程式畫的漸層蛋），每 0.6 秒疊一層、跟著主角，護衛結束就停 */
       const at = () => [H.x, H.y - 0.56 * N.KP(H.y)];
-      G.KF.add(2000, 'o', (ctx, u) => { if (tok !== shiroGuard.tok) return; const g = PY.hg; if (!g || g.n <= 0 || G.mode !== 'play') { shiroGuard.on = 0; shiroGuard.tok++; return; } if (u < nx) return; nx = u + 36;
+      G.KF.add(2000, 'o', (ctx, u) => { if (tok !== shiroGuard.tok) return; shiroGuard.hb = G.t; const g = PY.hg; if (!g || g.n <= 0 || G.mode !== 'play') { shiroGuard.on = 0; shiroGuard.tok++; return; } if (u < nx) return; nx = u + 36;
         N.st('MA1', H.x, H.y, 1.7, 1, PP, { z: 0.56, life: 1100, a: 0.6, at }); }); }
     if (proj) N.st('P4_9', H.x + (P.face || 1) * 0.4 * N.KP(H.y), H.y - 0.6 * N.KP(H.y), 0.8, P.face || 1, PP, { life: 600 }); return true; }
   function shiroTaunt(P, f) { const N = G.PFXN; if (!N || !N.T()) return false; const PP = N.pal(SH); for (let i = 0; i < 2; i++) N.T().ring(P.x, P.y, N.KP(P.y), 1.6 + i * 0.5, PP, 460, -i * 120); return false; }   /* 嘲諷：土黃環兩圈，加在弁慶立誓上（不取代） */
