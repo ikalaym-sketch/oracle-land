@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.762.0  (2026-12-15)　頭目卡（名字、％、階段、多頭目分格、施法金框）＋提示列（B.HINTS：招式｜該做什麼｜倒數；B.CSTAT：卡片狀態）；頭目戰收起右上面板
+ * Version : r3.763.0  (2026-12-15)　神州頭目鑿齒、九嬰、相柳頭目卡 50% 狂暴刻度
+ * 舊版    : r3.762.0  (2026-12-15)　頭目卡（名字、％、階段、多頭目分格、施法金框）＋提示列（B.HINTS：招式｜該做什麼｜倒數；B.CSTAT：卡片狀態）；頭目戰收起右上面板
  * 舊版    : r3.761.0  (2026-12-15)　頭目血條避開左上加寬的主角面板
  * 舊版    : r3.671.0  (2026-12-11)　頭目擊退／震飛第一批：副本小頭目、後山試煉守護、隱藏王依招式型別（前弧擊退、周身震飛、突進擊退、落點震飛、反擊擊退＋震飛）；源義經、素戔嗚尊、安倍晴明、熊靈・爐火女神逐招擊退／震飛表
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
@@ -673,7 +674,7 @@
   /* ---------- r3.595.0：血條階段刻度（白＝階段、紅＝修羅以上才有的階段；過了變暗） ---------- */
   const CH = [0.66, 0.33], PHT = { kappa: CH, kyubi: CH, raiju: CH, oni: CH, orochi: CH, osakabe: CH, shuten: CH, tsuchigumo: CH, watatsumi: CH, izanami: CH, ibaraki: CH, omagatsuhi: [0.7, 0.4],
     doma: enc => enc.v && enc.v.cor ? [0.25] : [0.75], yoshitsune: [0.5], susanoo: [0.5], seimei: [0.5], ezo: [0.5], ezo_shadow: [0.5], ezo_shadow2: [0.5], gd_hraes: [0.5], gd_sigrun: [0.5], gd_oslin: [0.6, 0.25], gd_fenrir: [0.66, 0.33],
-    gd_jorm: [0.6, 0.25], gd_hel: [0.3], gd_loki: [0.6, 0.25], ts_chiyou: [0.6, 0.3], ts_oni: [0.3], vp_dracula: [0.6, 0.3], ol_minotaur: [0.5], ol_medusa: [0.75, 0.5], ol_sphinx: [0.5], ol_zeus: [0.7, 0.45] };
+    gd_jorm: [0.6, 0.25], gd_hel: [0.3], gd_loki: [0.6, 0.25], ts_chiyou: [0.6, 0.3], ts_oni: [0.3], vp_dracula: [0.6, 0.3], ol_minotaur: [0.5], sz_zaochi: [0.5], sz_jiuying: [0.5], sz_xiangliu: [0.5], sz_dafeng: [0.5], sz_fengxi: [0.5], sz_xiushe: [0.5], sz_taotie: [0.5], sz_qiongqi: [0.5], sz_taowu: [0.5], sz_hundun: [0.5], ol_medusa: [0.75, 0.5], ol_sphinx: [0.5], ol_zeus: [0.7, 0.45] };
   const SHT = /^(kappa|kyubi|raiju|oni|orochi|osakabe|shuten|tsuchigumo|watatsumi|izanami|ibaraki|omagatsuhi|doma|h_)/;
   function ticks(enc) { let T = PHT[enc.id] || (/^h_/.test(enc.id) ? CH : /^(mb_|fumu_)/.test(enc.id) ? [/^fumu_/.test(enc.id) ? 0.55 : 0.5] : null); if (typeof T === 'function') T = T(enc); T = (T || []).map(p => [p, 0]);
     if (enc.diff >= 3 && SHT.test(enc.id)) T.push([0.15, 1]); return T; }

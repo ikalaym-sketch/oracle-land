@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔名    : 325_bestiary.js
- * Version : r3.754.0  (2026-12-14)　汐音條目：浮網歸帆灣初遇、河童大將戰後才同行
+ * Version : r3.763.0  (2026-12-15)　圖鑑分類「大陸／中國」改名「神州大陸」
+ * 舊版    : r3.754.0  (2026-12-14)　汐音條目：浮網歸帆灣初遇、河童大將戰後才同行
  * 舊版    : r3.753.0  (2026-12-14)　圖鑑去掉第八章；茨木改阿菊條目（避免與賴光決鬥選項矛盾）；汐音母親改「自己走進海裡」
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
@@ -26,7 +27,7 @@
     /* ---------- 配色（真實色，不經反色） ---------- */
     const P = { ink: '#3a2a1d', sub: '#7d6650', faint: '#b3a083', paper: '#fdf9f0', paper2: '#f3ead7', card: '#fbf5e7', line: '#d9c7a2', line2: '#c9b48c', red: '#b3402a', redBg: '#fbe8dd', dark: '#4a3322', gold: '#a8782a', stage0: '#f8f0dd', stage1: '#e6d6b4', crest: '#e9dcc0' };
     const ROLE = { grunt: '雜兵', armor: '重甲', swarm: '群聚', spirit: '術士', assault: '突擊', giant: '巨體', ranged: '遠程' }, SZ = { S: '小型', M: '中型', L: '大型' };
-    const REG = [['jp', '日本', '日本'], ['cn', '大陸', '中國'], ['eu', '南蠻', '歐美'], ['boss', '頭目']];
+    const REG = [['jp', '日本', '日本'], ['cn', '神州大陸', '神州大陸'], ['eu', '南蠻', '歐美'], ['boss', '頭目']];
     const fs = () => G.FS ? G.FS() : 1;
     /* ---------- 存檔 ---------- */
     const data = () => { const d = G.RPG.d(); return d.bst || (d.bst = { s: {}, k: {}, f: {} }); };
@@ -42,7 +43,7 @@
     /* ---------- 條目 ---------- */
     let LIST = null;
     function lists() { if (LIST) return LIST; LIST = { jp: [], cn: [], eu: [], boss: [] };
-      for (const code of Object.keys(YK.D).sort()) { const d = YK.D[code], reg = d.org === '中國' ? 'cn' : d.org === '歐美' ? 'eu' : 'jp'; LIST[reg].push({ code, kind: 'y', n: d.n, d, ids: d.ids || [] }); }
+      for (const code of Object.keys(YK.D).sort()) { const d = YK.D[code], reg = d.org === '神州大陸' ? 'cn' : d.org === '歐美' ? 'eu' : 'jp'; LIST[reg].push({ code, kind: 'y', n: d.n, d, ids: d.ids || [] }); }
       const D = (G.BOSS && G.BOSS.DEF) || {}; for (const id of Object.keys(D)) { const q = D[id]; if (!q || !q.name || !q.unit || /^gdn_/.test(id)) continue; LIST.boss.push({ code: 'B:' + id, kind: 'b', n: q.name, sub: q.sub, id, unit: q.unit, D: q }); }
       return LIST; }
     /* 立繪：只用已在記憶體的圖集；選到的那一隻才載入 */

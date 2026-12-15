@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.748.0  (2026-12-14)　紅色粒子 blood_trail／blood_burst（赤糸威大鎧反彈）
+ * 版本    : r3.763.0  (2026-12-15)　神州・山海經妖怪 43 種的技能（Y114～Y156；鑽地＝blink、沙鬼弓兵箭 sz_arrow；沿用現有招式種類與 ELFX 特效）
+ * 舊版    : r3.748.0  (2026-12-14)　紅色粒子 blood_trail／blood_burst（赤糸威大鎧反彈）
  * 舊版    : r3.747.0  (2026-12-14)　粒子新增：寬帶吐息 band（腐化巨龍紫魂火、巨龍吐息金光，越遠越寬）、光劍用 glint／trail；KIND 多傳 o（呼叫參數）
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
@@ -79,7 +80,51 @@
     Y110: { k: 'melee', W: 46, r: 1.0, cx: 0.85, m: 1.2, kb: 0.6, cd: 480, rng: [0, 1.9], efx: 'fk_sweep' },
     Y111: { k: 'rope', W: 42, L: 3.0, w: 0.4, m: 0.6, stn: 24, cd: 540, rng: [1.3, 3.1] },
     Y112: { k: 'melee', W: 52, r: 0.95, cx: 0.9, m: 1.6, kb: 0.9, cd: 540, rng: [0, 1.8], efx: 'fk_chop' },
-    Y113: { k: 'melee', W: 44, r: 0.8, cx: 0.8, m: 1.3, kb: 0.5, cd: 450, rng: [0, 1.6], efx: 'fk_hammer' } };
+    Y113: { k: 'melee', W: 44, r: 0.8, cx: 0.8, m: 1.3, kb: 0.5, cd: 450, rng: [0, 1.6], efx: 'fk_hammer' },
+    /* r3.763.0：神州・山海經（Y114～Y133）。特效全部用現有 ELFX；命中格照交接 animation.json */
+    Y114: { k: 'nova', W: 50, r: 1.7, m: 0.9, stn: 30, cd: 600, rng: [0, 2.2], efx: 'inward_vortex' },
+    Y115: { k: 'charge', W: 40, L: 4.6, m: 1.2, kb: 0.6, cd: 480, rng: [1.5, 5.5], efx: 'gd_dive', efxAt: 'start' },
+    Y116: { k: 'melee', W: 42, r: 1.3, cx: 0.6, m: 0.45, kb: 0.3, cd: 480, rng: [0, 2.0], efx: 'tiger_claw' },
+    Y117: { k: 'charge', W: 46, L: 3.6, m: 1.3, kb: 0.8, stn: 20, cd: 540, rng: [1.2, 4.5], efx: 'stomp_wave' },
+    Y118: { k: 'nova', W: 50, r: 1.8, m: 1.0, stn: 40, cd: 600, rng: [0, 2.2], efx: 'thunder_call' },
+    Y119: { k: 'charge', W: 44, L: 4.8, m: 1.4, kb: 1.0, cd: 540, rng: [1.5, 5.5], efx: 'rush_dust' },
+    Y120: { k: 'ground', W: 52, r: 0.95, m: 0.6, cd: 540, rng: [1, 6], efx: 'poison_pool' },
+    Y121: { k: 'beam', W: 44, L: 3.0, w: 0.6, m: 1.0, cd: 480, rng: [0.8, 3.2], efx: 'firebreath', efxAt: 'start' },
+    Y122: { k: 'leap', W: 44, r: 1.0, m: 1.4, kb: 0.8, cd: 540, rng: [1.5, 5], efx: 'stomp' },
+    Y123: { k: 'charge', W: 48, L: 5.6, m: 1.5, kb: 1.1, stn: 20, cd: 600, rng: [2, 6], efx: 'charge', efxAt: 'start' },
+    Y124: { k: 'beam', W: 40, L: 2.6, w: 0.5, m: 1.3, kb: 0.6, cd: 450, rng: [0.6, 2.8], efx: 'rush_dust' },
+    Y125: { k: 'leap', W: 42, r: 0.9, m: 1.3, kb: 0.6, cd: 480, rng: [1.5, 5], efx: 'tiger_claw' },
+    Y126: { k: 'beam', W: 46, L: 3.2, w: 0.7, m: 0.8, stn: 30, cd: 540, rng: [0.8, 3.4], efx: 'wail', efxAt: 'start' },
+    Y127: { k: 'ground', W: 52, r: 1.1, m: 0.7, cd: 540, rng: [1, 6], efx: 'drought' },
+    Y128: { k: 'melee', W: 44, r: 0.95, cx: 0.8, m: 0.55, kb: 0.4, cd: 450, rng: [0, 1.8], efx: 'club_sweep' },
+    Y129: { k: 'spin', W: 46, r: 1.3, m: 1.2, kb: 0.8, cd: 540, rng: [0, 1.8], efx: 'stomp' },
+    Y130: { k: 'ground', W: 50, r: 0.8, m: 1.2, cd: 540, rng: [1.5, 6], efx: 'ice_spires' },
+    Y131: { k: 'grab', W: 40, r: 0.6, cx: 0.7, m: 0.5, n: 2, heal: 0, hold: 45, cd: 540, rng: [0, 1.6] },
+    Y132: { k: 'blink', W: 36, r: 0.7, m: 1.3, cd: 480, rng: [1.5, 5], efx: 'tiger_claw' },
+    Y133: { k: 'ground', W: 50, r: 1.0, m: 0.7, cd: 540, rng: [1, 6], efx: 'waterspout' },
+    Y134: { k: 'grab', W: 40, r: 0.7, cx: 0.8, m: 0.5, n: 2, heal: 0, hold: 50, cd: 600, rng: [0, 1.8] },
+    Y135: { k: 'ground', W: 50, r: 1.0, m: 0.8, kb: 0.5, cd: 540, rng: [1, 6], efx: 'dark_wave' },
+    Y136: { k: 'grab', W: 40, r: 0.75, cx: 0.9, m: 0.45, n: 3, heal: 0, hold: 60, cd: 600, rng: [0, 2.0], efx: 'coil_pressure' },
+    Y137: { k: 'melee', W: 44, r: 1.2, cx: 0.8, m: 0.7, kb: 0.6, cd: 480, rng: [0, 2.0], efx: 'cart_crash' },
+    Y138: { k: 'nova', W: 50, r: 2.0, m: 1.0, stn: 40, cd: 600, rng: [0, 2.4], efx: 'bear_roar', efxAt: 'start' },
+    Y139: { k: 'spin', W: 44, r: 1.5, m: 0.3, kb: 0.3, cd: 540, rng: [0, 2.0], efx: 'tail_dust' },
+    Y140: { k: 'beam', W: 46, L: 2.8, w: 1.0, m: 0.9, kb: 1.4, cd: 540, rng: [0.6, 3.0], efx: 'wing_gust' },
+    Y141: { k: 'melee', W: 40, r: 1.0, cx: 0.9, m: 0.5, kb: 0.4, cd: 450, rng: [0, 1.9], efx: 'shoulder_impact' },
+    Y142: { k: 'blink', W: 30, r: 0.7, m: 1.2, cd: 540, rng: [1.5, 5], efx: 'burrow_dust' },
+    Y143: { k: 'proj', W: 34, m: 0.5, sp: 0.09, cd: 480, rng: [1.5, 7] },
+    Y144: { k: 'blink', W: 30, r: 0.9, m: 1.3, kb: 0.6, cd: 600, rng: [1.5, 6], efx: 'burrow_dust' },
+    Y145: { k: 'blink', W: 30, r: 1.0, m: 1.5, kb: 0.8, cd: 660, rng: [1.5, 7], efx: 'mandible_soil' },
+    Y146: { k: 'beam', W: 50, L: 3.2, w: 0.9, m: 0.6, stn: 45, cd: 600, rng: [0.8, 3.4], efx: 'rot_mist', efxAt: 'start' },
+    Y147: { k: 'leap', W: 40, r: 0.7, m: 1.2, kb: 0.5, cd: 480, rng: [1.5, 4.5], efx: 'cross_cut' },
+    Y148: { k: 'charge', W: 44, L: 4.2, m: 1.4, kb: 1.0, cd: 540, rng: [1.5, 5], efx: 'rush_dust' },
+    Y149: { k: 'nova', W: 46, r: 1.9, m: 0.6, kb: 2.2, cd: 600, rng: [0, 2.4], efx: 'whirlwind' },
+    Y150: { k: 'proj', W: 34, m: 0.7, sp: 0.09, cd: 480, rng: [1.5, 7] },
+    Y151: { k: 'beam', W: 46, L: 3.6, w: 1.0, m: 0.9, kb: 1.0, cd: 540, rng: [0.8, 3.8], efx: 'dark_wave', efxAt: 'start' },
+    Y152: { k: 'spin', W: 46, r: 1.4, m: 0.9, kb: 0.8, cd: 540, rng: [0, 2.0], efx: 'spin_gust' },
+    Y153: { k: 'nova', W: 50, r: 2.0, m: 0.8, stn: 40, cd: 600, rng: [0, 2.4], efx: 'fear_cry', efxAt: 'start' },
+    Y154: { k: 'ground', W: 50, r: 1.3, m: 0.9, kb: 0.6, cd: 540, rng: [1, 6], efx: 'waterspout' },
+    Y155: { k: 'nova', W: 44, r: 1.8, m: 0.7, stn: 50, cd: 600, rng: [0, 2.2], efx: 'holy_burst' },
+    Y156: { k: 'blink', W: 30, r: 0.9, m: 0.8, cd: 540, rng: [1.5, 5], efx: 'chaos_swap' } };
   /* r3.574.0：北歐小怪（外傳 gd_）原本只有通用揮打，補每隻一招；efx＝命中瞬間播的特效（ELFX 表），沒有動畫事件 */
   const GD = {
     gd_frost_giant: { k: 'beam', W: 48, L: 2.6, w: 0.8, m: 0.9, stn: 24, cd: 480, rng: [0.8, 3], efx: 'frost_breath', efxAt: 'start' },
@@ -304,7 +349,7 @@
       return true; }
     /* r3.572.0：投射物改單格圖（弓箭類不在表上，維持舊圖）：[圖, 色系, 寬(身高倍), 順著飛行方向轉, 自轉] */
     /* 第 6 欄 solid＝實體物件（石頭、鍋、符紙、炸彈、蛛網）：用實色畫（不加亮），亮地面才看得到 */
-    const PJ = { ofuda: ['PR1', 'holy', 0.55, 1, 0, 1], paper_blade: ['PR2', 'holy', 0.6, 1, 0, 1], feather: ['PR3', 'wind', 0.65, 1], feathers: ['PR3', 'wind', 0.65, 1], fan_blade: ['WI1', 'wind', 0.75, 1],
+    const PJ = { sz_arrow: ['PR5', 'steel', 0.6, 1, 0, 1], ofuda: ['PR1', 'holy', 0.55, 1, 0, 1], paper_blade: ['PR2', 'holy', 0.6, 1, 0, 1], feather: ['PR3', 'wind', 0.65, 1], feathers: ['PR3', 'wind', 0.65, 1], fan_blade: ['WI1', 'wind', 0.75, 1],
       bomb: ['EX5', 'fire', 0.34, 0, 1, 1], boulder: ['IM9', 'earth', 0.65, 0, 1, 1], iron_pot: ['PR8', 'poison', 0.5, 0, 1, 1], venom: ['WA6', 'poison', 0.7, 1], fireball: ['FI1', 'fire', 0.95, 1], twin_tail_flame: ['FI1', 'fire', 0.85, 1],
       ghost_flame: ['P2_1', 'ghost', 0.38, 0], silver_foxfire: ['P2_1', 'ghost', 0.38, 0], water_bullet: ['WA2', 'water', 0.7, 1], snowball: ['IC5', 'ice', 0.55, 1, 0, 1], spider_net: ['BD1', 'silk', 0.65, 1, 0, 1],
       /* r3.601.0：夥伴投射物（第 7 欄＝自訂色盤；亮度比敵人低一級） */

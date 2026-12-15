@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
+ * Version : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
+ * 舊版    : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
  * 舊版    : r3.754.0  (2026-12-14)　河童大將搬去妖怪村改由 292 c2_x_move（夜巡＋清淤都完成），不再由夥伴轉告
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
@@ -404,7 +405,7 @@
     const diff = alt => [{ who: '天狗長老', text: '要多強的？' }, { choice: TD.map(([n], i) => ({ label: n, then: [{ do: () => { TR.d = i; TR.alt = alt ? altPool() : null; TR.on = true; TR.cd = 30; G.UI.banner((alt ? '不明妖氣・' : '訓練開始・') + n, '從左邊出口離開'); } }] })) }];
     TR.ask = () => G.DLG.start([{ who: '天狗長老', text: '有幾股不屬於這裡的妖氣……你要挑戰看看嗎？' }, { choice: [{ label: '一般挑戰', then: diff(0) }, { label: '挑戰不明妖氣', then: diff(1) }, { label: '不挑戰', then: [{ who: '天狗長老', text: '想打的時候再來。' }] }] }]); };   /* r3.500.0：進場不自動問；改找天狗長老（295） */
   G.TRAIN = TR;   /* r3.480.0：可以不開打（要走妖氣之縫等） */
-  function altPool() { const Y = G.YK; if (!Y || !Y.pool) return null; const L = Math.random() < 0.5 ? Y.pool({ org: '歐美', art: 1 }) : Y.pool({ org: '中國', art: 1 }); return L && L.length ? L : null; }
+  function altPool() { const Y = G.YK; if (!Y || !Y.pool) return null; const L = Math.random() < 0.5 ? Y.pool({ org: '歐美', art: 1 }) : Y.pool({ org: '神州大陸', art: 1 }); return L && L.length ? L : null; }
   const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (!TR.on || G.SC.id !== 'D_TRAIN' || G.DLG.active()) return;
     if (--TR.cd > 0) return; TR.cd = 45; const alive = G.E.filter(e => e.st !== 'dead').length; if (alive >= 6 + (TR.d >= 2 ? 2 : 0)) return;
     const P = TR.alt || TR.pool, t = P[Math.floor(Math.random() * P.length)], lv = G.RPG.d().lv + TD[TR.d][1], H = G.H;

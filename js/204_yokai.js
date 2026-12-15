@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/204_yokai.js
- * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 版本    : r3.763.0  (2026-12-15)　終章・神州大陸 山海經妖怪第 7 批（Y114～Y156：SZ-1～SZ-5 共 43 種＋菁英外觀 6 種）；出身「中國」改名「神州大陸」；終章開放前不進抽怪池
+ * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.325.0  (2026-12-01)　妖怪第 5 批新圖（Y081～Y100 西方）、新招式與被動；訓練場改成一般挑戰／挑戰不明妖氣（整場西方或中國妖怪）再選難度
  * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
@@ -11,7 +12,7 @@
  *              X01＝沒有列在企劃裡的舊怪（赤鬼）；Y101＝輪入道（企劃外追加，第 2 批交）。
  *           2. 每種造型的分類：定位 role（群聚 swarm／雜兵 grunt／突擊 assault／遠程 ranged／術士 spirit／重甲 armor／巨體 giant）、
  *              體型 sz（S 小／M 中／L 大）、形態 form（人形／四足／浮空／飛行／長身／多足／器物）、
- *              出身 org（日本／中國／歐美）、棲地 hab（山 森 水 海 野 鄉 城 墓 冥 天 雷 雪 卷 洋，冒險模式抽怪用）、批次 bt、新圖 art（1＝已換新版圖）。
+ *              出身 org（日本／神州大陸／歐美）、棲地 hab（山 森 水 海 野 鄉 城 墓 冥 天 雷 雪 卷 洋，冒險模式抽怪用）、批次 bt、新圖 art（1＝已換新版圖）。
  *           3. 查詢：YK.find('Y001'／'kioni'／'綠鬼'／'鬼') → 造型；YK.of('midorioni') → 該代號的資料（含編號、顯示名、分類）；
  *              YK.pool({ hab: '山', role: 'assault', sz: 'M', art: 1, org: '日本' }) → 符合條件的代號清單（冒險模式用）；
  *              YK.where('kioni') → 會出現在哪些地圖（讀地圖的 foes，自動）。
@@ -138,20 +139,68 @@
 110|腐化僧兵|armor|M|人|山 野|fuka_sohei:腐化僧兵
 111|腐化漁夫|ranged|M|人|海|fuka_ryoshi:腐化漁夫
 112|腐化樵夫|grunt|M|人|森 山|fuka_kikori:腐化樵夫
-113|腐化鍛冶|grunt|M|人|鄉 野|fuka_kaji:腐化鍛冶`;
+113|腐化鍛冶|grunt|M|人|鄉 野|fuka_kaji:腐化鍛冶
+114|狍鴞|giant|L|獸|山 野|sz_paoxiao:狍鴞
+115|蠱雕|assault|L|飛|山 天|sz_gudiao:蠱雕
+116|猙|assault|L|獸|山 野|sz_zheng:猙
+117|朱厭|armor|L|人|山 森|sz_zhuyan:朱厭
+118|夔|giant|L|獸|雷 海|sz_kui:夔
+119|獓狠|giant|L|獸|山 野|sz_aoyin:獓狠
+120|蜚|spirit|L|獸|野 鄉|sz_fei:蜚
+121|畢方|ranged|L|飛|山 森|sz_bifang:畢方
+122|窫窳|giant|L|獸|水 野|sz_yayu:窫窳
+123|犀渠|armor|L|獸|山 野|sz_xiqu:犀渠
+124|駮|assault|L|獸|山 野|sz_bo:駮
+125|諸犍|assault|L|獸|山 野|sz_zhujian:諸犍
+126|鳴蛇|ranged|L|飛|山|sz_mingshe:鳴蛇
+127|肥遺|spirit|L|長|山|sz_feiyi:肥遺
+128|猾褢|grunt|L|人|山|sz_huahuai:猾褢
+129|并封|giant|L|獸|山|sz_bingfeng:并封
+130|雪怪|giant|L|人|雪|sz_xueguai:雪怪
+131|玃如|assault|L|獸|雪|sz_jueru:玃如
+132|孟極|assault|L|獸|雪|sz_mengji:孟極
+133|夫諸|spirit|L|獸|雪 水|sz_fuzhu:夫諸
+134|梟陽|armor|L|人|森 山|sz_xiaoyang:梟陽
+135|化蛇|spirit|L|獸|森 水|sz_huashe:化蛇
+136|蝮虫|giant|L|長|森|sz_fuhui:蝮虫
+137|屏蓬|giant|L|獸|森 山|sz_pingpeng:屏蓬
+138|開明獸|giant|L|獸|天 山|sz_kaiming:開明獸,sz_kaiming_elite:開明獸・菁英
+139|陸吾|armor|L|獸|天 山|sz_luwu:陸吾,sz_luwu_elite:陸吾・菁英
+140|英招|assault|L|飛|天 山|sz_yingzhao:英招
+141|土螻|assault|L|獸|天 山|sz_toulou:土螻
+142|沙鬼刀兵|grunt|M|人|野|sz_shagui_blade:沙鬼刀兵
+143|沙鬼弓兵|ranged|M|人|野|sz_shagui_bow:沙鬼弓兵
+144|沙鬼騎兵|assault|L|長|野|sz_shagui_rider:沙鬼騎兵
+145|大蚖|giant|L|長|野|sz_dayuan:大蚖,sz_dayuan_elite:大蚖・菁英
+146|蜃|spirit|L|長|野 水|sz_shen:蜃,sz_shen_elite:蜃・菁英
+147|九黎戰士|grunt|M|人|野 山|sz_jiuli:九黎戰士
+148|銅頭鐵額|armor|L|人|野 山|sz_tongtou:銅頭鐵額,sz_tongtou_elite:銅頭鐵額・菁英
+149|飛廉|spirit|L|飛|野 山|sz_feilian:飛廉
+150|鮫人|ranged|M|人|水 海|sz_jiaoren:鮫人
+151|蛟|assault|L|長|水 海|sz_jiao:蛟
+152|旋龜|armor|L|獸|水|sz_xuangui:旋龜
+153|九鳳|spirit|L|飛|冥 天|sz_jiufeng:九鳳,sz_jiufeng_elite:九鳳・菁英
+154|天吳|giant|L|獸|冥 水|sz_tianwu:天吳
+155|燭陰（幼）|spirit|L|長|冥|sz_zhuyin:燭陰（幼）
+156|帝江之影|spirit|L|飛|冥|sz_dijiang:帝江之影`;   /* r3.763.0：終章・神州大陸 山海經妖怪 SZ-1 通用 12 種（Y114～Y125）、SZ-2 天京山脈 4＋長白山 4（Y126～Y133）、SZ-3 神農架 4＋崑崙 4（Y134～Y141）、SZ-4 西北荒漠 5＋涿鹿 3（Y142～Y149）、SZ-5 醉仙湖 3＋妖界 4（Y150～Y156）；菁英外觀＝換色版（-2） */
   /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
-  const ART = {}; for (let i = 1; i <= 100; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : i <= 80 ? 4 : 5; ART[101] = 2; for (let i = 102; i <= 113; i++) ART[i] = 6;   /* 值＝第幾批換的新圖；r3.745.0：第 6 批＝龍篇 Y102～Y113 */
+  const ART = {}; for (let i = 1; i <= 100; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : i <= 80 ? 4 : 5; ART[101] = 2; for (let i = 102; i <= 113; i++) ART[i] = 6; for (let i = 114; i <= 156; i++) ART[i] = 7;   /* 值＝第幾批換的新圖；r3.745.0：第 6 批＝龍篇 Y102～Y113 */
   const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392,
     21: 341, 22: 212, 23: 396, 24: 396, 25: 550, 26: 550, 27: 178, 28: 391, 29: 396, 30: 396, 31: 550, 32: 550, 33: 273, 34: 386, 35: 396, 36: 396, 37: 396, 38: 396, 39: 396, 40: 396, 101: 550,
     41: 394, 42: 394, 43: 394, 44: 394, 45: 394, 46: 394, 47: 322, 48: 393, 49: 414, 50: 551, 51: 459, 52: 394, 53: 394, 54: 551, 55: 394, 56: 551, 57: 394, 58: 394, 59: 394, 60: 394,
     61: 558, 62: 207, 63: 207, 64: 393, 65: 547, 66: 393, 67: 547, 68: 546, 69: 393, 70: 207, 71: 159, 72: 393, 73: 207, 74: 393, 75: 534, 76: 547, 77: 486, 78: 499, 79: 393, 80: 547,
     81: 398, 82: 398, 83: 212, 84: 550, 85: 398, 86: 206, 87: 384, 88: 550, 89: 550, 90: 212, 91: 212, 92: 382, 93: 533, 94: 386, 95: 398, 96: 550, 97: 550, 98: 398, 99: 550, 100: 398,
-    102: 389, 103: 399, 104: 474, 105: 598, 106: 368, 107: 432, 108: 258, 109: 412, 110: 449, 111: 396, 112: 404, 113: 404 };   /* r3.745.0：龍篇（舞首含浮空、一本踏鞴大型畫布） */
+    102: 389, 103: 399, 104: 474, 105: 598, 106: 368, 107: 432, 108: 258, 109: 412, 110: 449, 111: 396, 112: 404, 113: 404,
+    114: 784, 115: 706, 116: 627, 117: 784, 118: 862, 119: 862, 120: 706, 121: 627, 122: 862, 123: 784, 124: 706, 125: 706, 126: 784, 127: 784, 128: 627, 129: 862, 130: 862, 131: 706, 132: 627, 133: 706,
+    134: 862, 135: 706, 136: 862, 137: 862, 138: 1019, 139: 1019, 140: 784, 141: 706, 142: 510, 143: 510, 144: 862, 145: 1098, 146: 941, 147: 510, 148: 784, 149: 784,
+    150: 510, 151: 1019, 152: 862, 153: 1019, 154: 1019, 155: 941, 156: 784 };   /* r3.763.0：神州（body＝遊戲身高×392：交接圖下倍率 1.6～2.2） */   /* r3.745.0：龍篇（舞首含浮空、一本踏鞴大型畫布） */
   const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
-  const org = n => n >= 81 && n <= 100 ? '歐美' : n >= 75 && n <= 80 ? '中國' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : n <= 113 ? 6 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交 */
+  const org = n => n >= 81 && n <= 100 ? '歐美' : (n >= 75 && n <= 80) || (n >= 114 && n <= 199) ? '神州大陸' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : n <= 113 ? 6 : n <= 199 ? 7 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交 */
   for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
     const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
     ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
+  /* r3.763.0：神州菁英外觀（交接另畫，已含 1.3 倍與暗色氣場）：身高照交接、不進抽怪池（由戰鬥指定出場） */
+  for (const [id, h] of [['sz_kaiming_elite', 3.38], ['sz_luwu_elite', 3.38], ['sz_dayuan_elite', 3.64], ['sz_shen_elite', 3.12], ['sz_tongtou_elite', 2.6], ['sz_jiufeng_elite', 3.38]]) if (YK.I[id]) { YK.I[id].h = h; YK.I[id].ea = 1; }
   YK.I.shikigami_doll = { id: 'shikigami_doll', code: 'Y013-s', n: '小紙人', d: YK.D.Y013, v: 's', summon: 1, h: 0.55, role: 'swarm' };
   YK.I.tesso_doll = { id: 'tesso_doll', code: 'Y070-s', n: '小鼠', d: YK.D.Y070, v: 's', summon: 1, h: 0.45, role: 'swarm' };   /* r3.324.0：鐵鼠召喚 */
   /* 名字索引（造型名、換色名都能找） */
@@ -168,9 +217,10 @@
   YK.cls = id => { const i = YK.I[id]; if (!i || !YK.isNew(id)) return null; const sz = ov(i, 'sz') || i.d.sz; return sz === 'S' ? '小' : sz === 'L' ? '大' : '人'; };
   YK.skill = id => { const i = YK.I[id]; return i ? ov(i, 'sk') : undefined; };
   YK.pool = (o) => { o = o || {}; const out = []; for (const id in YK.I) { const i = YK.I[id], d = i.d; if (i.summon) continue;
-      if (o.hab && !d.hab.includes(o.hab)) continue; if (o.role && (YK.role(id) !== o.role)) continue; if (o.sz && d.sz !== o.sz) continue; if (o.org && d.org !== o.org) continue; if (o.bt && d.bt !== o.bt) continue;
+      if (i.ea) continue; if (o.hab && !d.hab.includes(o.hab)) continue; if (o.role && (YK.role(id) !== o.role)) continue; if (o.sz && d.sz !== o.sz) continue; if (o.org && d.org !== o.org) continue; if (o.bt && d.bt !== o.bt) continue;
       if (o.art && !YK.isNew(id)) continue; if (o.has !== false && !(G.ENEMY_IDX && G.ENEMY_IDX[id])) continue; if (o.base && i.v) continue;
-      if ((d.no > 101 || /_hk$/.test(id)) && !dragonOpen()) continue; out.push(id); } return out; };   /* r3.745.0：龍篇新怪與行列精英：守護之龍劇情結束前不進一般抽怪池 */
+      if ((d.no > 101 || /_hk$/.test(id)) && !dragonOpen()) continue; if (d.no >= 114 && !szOpen()) continue; out.push(id); } return out; };   /* r3.763.0：神州山海經妖怪：終章開放（旗標 sz_open）前不進抽怪池 */   /* r3.745.0：龍篇新怪與行列精英：守護之龍劇情結束前不進一般抽怪池 */
+  const szOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.sz_open); };
   const dragonOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.dr_done); };
   YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foes || []).includes(id)) out.push(k); return out; };
   /* 定位：新版圖照企劃的定位（131 舊表、139 舊改分類之後才套，所以延後到地圖資料讀好） */

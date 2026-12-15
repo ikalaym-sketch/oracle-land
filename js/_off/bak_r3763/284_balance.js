@@ -1,0 +1,126 @@
+/* ==========================================================================
+ * 檔案    : js/284_balance.js
+ * 版本    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
+ * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
+ * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
+ * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
+ * 舊版    : r3.469.0  (2026-12-05)　新增：戰鬥平衡契約（標準主角反推敵人、章節等級、難度等級倍率、級距加成、敵人減傷）
+ * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
+ *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
+ *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
+ *               雜兵血量 ＝ 5 × 標準攻擊 × 1.4（實測普通攻擊平均倍率，含暴擊）×（1 − 基礎減傷）÷ EHP（03 再乘 EHP）。
+ *               雜兵攻擊 ＝ 0.07 × 標準生命 ÷（1 − 主角減傷）。各族群（131 CLS）、大小、菁英、頭目倍率照舊另乘。
+ *               G.LVS（敵人、合戰士兵、英靈、守軍共用的成長曲線）改成照這張表，兩邊一起對齊。
+ *           三、敵人減傷 ＝ 等級基礎（1 級 10% → 100 級 30% → 300 級 50%，之後 50%）＋ 難度（輕鬆 −5／普通 0／困難 +10／修羅 +20／無間 +30%）
+ *               ＋ 級距（敵人比主角高：每級距 +3%；比主角低：每級距 −3%），合計 0～90%。換算回 def（傷害公式 def/(def+80)）。
+ *           四、級距：等級差四捨五入到 5 級一級（差 3～7＝1 級距、8～12＝2…），每級距敵人攻擊 ±3%、減傷 ±3%，最多 ±50%。
+ *           五、章節等級（方案 A）：主線整章共用「底線／固定」——主角低於底線＝底線、在中間＝主角等級、高於固定＝固定；頭目＝固定＋5。
+ *               外傳整區共用：北歐 60／80、對馬 80／92、吸血鬼 80／92、希臘 92／100。
+ *               轉生等級先加（＋20／＋50／＋75／＋100），再乘難度等級倍率（輕鬆 0.85／普通 1／困難 1.2／修羅 1.5／無間 2）。
+ *           六、難度原本的血、攻、防倍率拿掉（73 表改 1）；速度、精英機率、狂暴、掉落照舊。
+ * 依賴    : 03_actors（G.LVS、spawnOni、EHP）、73_diff（GDIFF）、139_foeai（lvOf 改呼叫本檔）、144_rebirth（REBIRTH.bonus）、265_gdlv（外傳等級改本檔）
+ * ========================================================================== */
+'use strict';
+(function () {
+  /* ---------- 一、標準主角表（等級, 攻擊, 生命, 主角減傷） ---------- */
+  const STD = [[1, 25, 121, 0.06], [5, 42, 193, 0.09], [10, 70, 294, 0.11], [15, 107, 374, 0.12], [20, 160, 464, 0.12], [25, 207, 662, 0.19], [30, 273, 848, 0.21],
+    [40, 453, 1134, 0.24], [50, 616, 1607, 0.30], [60, 745, 2089, 0.34], [70, 904, 2691, 0.37], [80, 1073, 3098, 0.37], [90, 1365, 3622, 0.37], [100, 1678, 4293, 0.42],
+    [130, 1981, 6066, 0.45], [160, 2175, 6355, 0.44], [200, 2589, 7391, 0.39], [250, 2751, 8780, 0.36]];
+  function std(L) { L = Math.max(1, L); let a = STD[0], b = STD[STD.length - 1]; if (L >= b[0]) { const r = L / b[0]; return [b[1] * r, b[2] * r, b[3]]; }
+    for (let i = 1; i < STD.length; i++) if (L <= STD[i][0]) { a = STD[i - 1]; b = STD[i]; break; } const t = (L - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
+  /* ---------- 二、三、契約與減傷 ---------- */
+  const HITS = 5, PCT = 0.07, HK = 1.4;
+  const baseMit = L => L <= 100 ? 0.10 + 0.20 * (Math.max(1, L) - 1) / 99 : L <= 300 ? 0.30 + 0.20 * (L - 100) / 200 : 0.50;
+  const DMIT = [-0.05, 0, 0.10, 0.20, 0.30], DLV = [0.85, 1, 1.2, 1.5, 2];
+  const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
+  const defOf = m => 80 * m / Math.max(0.05, 1 - m);
+  const L0 = Object.assign({}, G.LVS);
+  G.LVS.hp = L => HITS * std(L)[0] * HK * (1 - baseMit(L)) / (G.EHP || 2.5);
+  G.LVS.atk = L => { const s = std(L); return PCT * s[1] / (1 - s[2]); };
+  G.LVS.def = L => defOf(baseMit(L));
+  /* ---------- 四、級距 ---------- */
+  const heroLv = () => (G.RPG && G.RPG.effLv ? G.RPG.effLv() : (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1);
+  const band = d => Math.max(-16, Math.min(16, Math.sign(d) * Math.round(Math.abs(d) / 5)));   /* 差 3～7＝1、8～12＝2…；±16 級距＝±48%（上限 50%） */
+  /* r3.472.0：挑戰內容（副本、合戰、丘陵合戰）用自己的難度：傳送役 普通／困難／地獄／無間 → 等級 ×1／×1.2／×1.5／×2、減傷 0／+10／+20／+30%（不疊全域難度）；丘陵合戰固定修羅級 */
+  const WOFF = { 0: 1, 12: 2, 28: 3, 45: 4 }, wIdx = D => (D && WOFF[D.off]) || (D && D.i !== undefined ? Math.min(4, D.i + 1) : 1), wmul = D => DLV[wIdx(D)] || 1;
+  function ctxIdx(e) { try { if (e._rg || (G.RGWAR && G.RGWAR.on && G.RGWAR.on())) return 3; const K = G.KASSEN; if (K && K.c && !K.c.done && K.c.w && G.SC.id === K.c.id) return wIdx(K.c.w.diff);
+      const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return di(); }
+  (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
+    G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
+        const b = band((e.lv || 1) - heroLv()), m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+  /* ---------- 五、章節等級 ---------- */
+  const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
+  const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
+  function range(id) { if (!id) return null; let m = /^W_R(\d\d)_/.exec(id); if (m) return CH[+m[1]] || null;
+    m = /^E(\d\d)_(\d)(B?)$/.exec(id); if (m) { const r = CH[+m[1]]; if (!r) return null; const a = 3 + (m[3] || ((+m[1] === 2 || +m[1] === 5) && m[2] === '2') ? 3 : 0); return [r[0] + a, r[1] + a]; }   /* r3.507.1：探索、祕境也用底線／固定（該章 +3，深處再 +3） */ m = /^([GTEO])\d\d$/.exec(id); return m ? GD[m[1]] : null; }
+  const rb = () => (G.REBIRTH && G.REBIRTH.bonus()) || 0;
+  const mapLv = id => { const r = range(id); if (!r) return null; const h = (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], h)) + rb()) * DLV[di()])); };
+  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((r[1] + 5 + rb()) * DLV[di()])); };
+  function fix() { const S = G.D && G.D.scenes; if (!S) return; for (const id in S) { const d = S[id]; if (!d || d._lv2 || !range(id)) continue;
+      let base = d.lv; Object.defineProperty(d, 'lv', { configurable: true, enumerable: true, get: () => mapLv(id), set(v) { base = v; } }); Object.defineProperty(d, '_lv2', { value: 1 }); d._lvDesign = () => base; } }
+  const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };
+  (function hkb() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkb, 50); const b0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => b0().then(r => { try { fix(); } catch (e) {} return r; }); })();
+  setTimeout(() => { try { fix(); } catch (e) {} }, 1500);
+  /* ---------- 七、頭目契約（r3.665.0）：普通難度、同等級標準主角「持續普攻」幾秒打倒（小頭目 60／章節 180／外傳 300／隱藏 420 秒）
+   *   標準普攻輸出＝標準攻擊 × 1.4（含暴擊）× 每秒 2 下（打刀實測 1.98）；頭目減傷＝等級基礎＋難度（同雜兵），所以普通難度剛好是目標秒數，
+   *   困難以上靠等級倍率（×1.2／1.5／2）＋減傷（+10／20／30%）自然變長。攻擊：招式倍率 1＝打掉標準主角 10% 生命（扣主角減傷前），依級別 ×0.9／1／1.1／1.2。
+   *   套用：B.start 開打時（全部頭目引擎的頭目、世界頭目、五條再戰）；spawnOni 做出來的頭目（蘇爾特、霜巨人王、合戰大將、嵐丸殘影、野外首領）呼叫 G.BAL.applyBoss。多隻同場按原本血量比例分總血量。 */
+  const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 }, DPSK = 1.4 * 2.0, P1 = 0.10;
+  const MINI = /^(kama|ibaraki|ezo_shadow|mb_|gojo_benkei|fumu_|t_)/;
+  const tierOf = id => /^h_/.test(id) ? 'hid' : /^(gd_|ts_|vp_|ol_)/.test(id) ? 'gd' : MINI.test(id || '') ? 'mini' : 'ch';
+  const bossHP = (L, t) => TTK[t] * DPSK * std(L)[0] * (1 - baseMit(L)), bossAtk = (L, t) => { const s = std(L); return P1 * AK[t] * s[1] / (1 - s[2]); };
+  function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), hp = Math.round(bossHP(L, t) * (o.share == null ? 1 : o.share) * (o.k || 1));
+    e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossAtk(L, t) * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
+  (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 60); const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
+      try { if (enc && enc.units && enc.units.length) { const t = tierOf(id), U = enc.units.filter(u => !u.ally), sum = U.reduce((a, u) => a + (u.hpMax || 1), 0); for (const u of U) applyBoss(u, t, { share: (u.hpMax || 1) / sum }); enc.tier = t; } } catch (x) { console.warn('bal boss', x); }
+      return enc; }; })();
+  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, tierOf, bossHP, bossAtk, applyBoss, di };
+})();
+
+/* ===== r3.555 合併：原 296_gearbal.js 全文（逐字搬入；中間 285～295 都不碰裝備數值、擊殺掉落。原檔移到 js/_off 保留） ===== */
+try {
+(function () {
+  const R = G.RPG; if (!R || !R.itemStats) return;
+  /* ---------- 單一詞條上限（實際數值：品質、淬鍊都算進去） ---------- */
+  const CAPA = { atk: 80, def: 60, hp: 400, crit: 8, critD: 40, spd: 8, cdr: 8, ls: 3, mf: 40, gf: 50, gdr: 4, gsdr: 6, gdmg: 8, gboss: 10, gelite: 10 };
+  const QMOf = it => { const Q = G.FORGE && G.FORGE.QM; return Q ? Q[it.q] || 1 : 1; };
+  R.AFFCAP = CAPA;
+  R.affLine = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const L = i === 'x' ? 0 : ((it.aq || [])[i] || 0); return a[1] * (QMOf(it) + 0.1 * L); };
+  R.affShow = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const c = it.uq ? 0 : CAPA[a[0]], v = R.affLine(it, i); return Math.round((c ? Math.min(c, v) : v) * 10) / 10; };
+  const is0 = R.itemStats; R.itemStats = function (it) { const o = is0.apply(this, arguments); if (!it || !it.aff || it.uq) return o;   /* r3.509.0：名物、兌換品沒有上限 */
+    const idx = it.aff.map((a, i) => i); if (it.affX) idx.push('x');
+    for (const i of idx) { const a = i === 'x' ? it.affX : it.aff[i], c = CAPA[a[0]]; if (!c) continue; const v = R.affLine(it, i); if (v > c && o[a[0]] != null) o[a[0]] = Math.round((o[a[0]] - (v - c)) * 10) / 10; }
+    return o; };
+
+  /* ---------- 妖怪訓練場：掉落只有道具或錢 ---------- */
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = L => L[Math.floor(Math.random() * L.length)];
+  /* [名稱, 最低難度, 權重, 給法] 難度：0 普通／1 困難／2 修羅／3 無間 */
+  const mg = () => { const d = R.d(); return d.mg && d.mg.on ? d.mg : null; };
+  const giveMg = (k, n) => () => { const m = mg(); if (!m) return null; m.it[k] = (m.it[k] || 0) + n; return n; };
+  const POOL = [
+    ['精煉石', 0, 30, () => { const d = R.d(), f = d.fm || (d.fm = { stone: 0, guard: 0, luck: 0 }); const n = rnd(1, 2); f.stone += n; return n; }],
+    ['素材', 0, 30, (e) => { const k = pick(Object.keys(R.MATS)), n = rnd(2, 4); G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'mat', id: k, n }); return -1; }],
+    ['玉屑', 0, 20, () => { const m = mg(); if (!m) return null; const n = rnd(5, 12); m.dust = (m.dust || 0) + n; return n; }],
+    ['玉砥石', 0, 14, giveMg('whet', 1)], ['洗玉水', 0, 10, giveMg('wash', 1)], ['純化香', 0, 8, giveMg('incense', 1)],
+    ['玉髓', 1, 8, giveMg('marrow', 1)], ['合玉符', 1, 6, giveMg('fuse', 1)], ['護玉符', 1, 5, giveMg('guard', 1)],
+    ['妖玉', 1, 6, () => { const d = R.d(); d.yg = (d.yg || 0) + 1; return 1; }],
+    ['轉銘印', 2, 3, giveMg('seal', 1)],
+    ['靈砂', 1, 5, e => { G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'dm', id: 'reisa', n: 1 }); return -1; }],
+    ['妖晶', 2, 3, e => { G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'dm', id: 'yosho', n: 1 }); return -1; }],
+    ['修羅之魂', 3, 1.5, e => { G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'dm', id: 'shura', n: 1 }); return -1; }],
+    ['穿玉錐', 3, 0.3, giveMg('awl', 1)]];
+  function trainDrop(e) { const T = G.TRAIN, d = T ? T.d || 0 : 0, lv = e.lv || R.d().lv;
+    if (Math.random() < 0.30 + 0.05 * d) { const L = POOL.filter(p => p[1] <= d), tot = L.reduce((a, p) => a + p[2], 0);
+      for (let k = 0; k < 6; k++) { let x = Math.random() * tot, p = L[0]; for (const q of L) { if ((x -= q[2]) <= 0) { p = q; break; } }
+        const n = p[3](e); if (n == null) continue; if (n > 0) G.UI.toast(p[0] + ' +' + n); G.SAVE.markDirty(); return; } }
+    G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'gold', v: Math.round((rnd(4, 8) + lv * 3) * (1 + ((R.S && R.S.gf) || 0) / 100)) }); }
+  /* 最後一層包裝：訓練中的擊殺，把其他系統這一下丟出來的掉落收掉，改成上面的規則 */
+  (function hk(n) { n = n || 0; if (!G.TRAIN || !G.LOOT) { if (n < 200) setTimeout(() => hk(n + 1), 100); return; }
+    setTimeout(() => { const k0 = R.onKill; R.onKill = function (e) { const T = G.TRAIN; if (!(e && e.train && T && T.on && G.SC.id === 'D_TRAIN')) return k0.apply(this, arguments);
+      const n0 = G.LOOT.length, r = k0.apply(this, arguments); G.LOOT.splice(n0); try { trainDrop(e); } catch (x) { console.warn('train drop', x); } return r; }; }, 3000); })();
+  /* ---------- 茶點放進背包「道具」頁（101 買、256 使用） ---------- */
+  (function tea(n) { n = n || 0; const I = G.ITEMS, S2 = G.SHOP2; if (!I || !I.IT || !S2 || !S2.TEA) { if (n < 200) setTimeout(() => tea(n + 1), 120); return; }
+    for (const f of S2.TEA) I.IT['tea_' + f.k] = { n: f.n, e: 'tea', tea: f.k, get d() { return (S2.txt ? S2.txt(f) : f.u) + '，' + (S2.mins ? S2.mins() : 10) + ' 分鐘（' + (f.c === 'food' ? '食物' : '飲品') + '同時只能有一種）'; }, ic: f.ic }; })();
+  G.GEARBAL = { CAPA, POOL, trainDrop };
+})();
+} catch (e) { console.error('284_balance 原296_gearbal段', e); }

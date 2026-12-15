@@ -15,15 +15,18 @@ from PIL import Image
 
 ap = argparse.ArgumentParser(); ap.add_argument('mode'); ap.add_argument('src'); ap.add_argument('key')
 ap.add_argument('--ps', type=float, default=0.5); ap.add_argument('--alias', default=''); ap.add_argument('--extra', default='{}')
-ap.add_argument('--skip', default=''); ap.add_argument('--corrupt', default=''); ap.add_argument('--root', default=''); ap.add_argument('--out', default='a/p')   # --root：換資料夾（八岐分身暴走 rage/frames）
+ap.add_argument('--skip', default=''); ap.add_argument('--corrupt', default=''); ap.add_argument('--root', default=''); ap.add_argument('--out', default='a/p'); ap.add_argument('--pre', default='')   # --root：換資料夾（八岐分身暴走 rage/frames）
 A = ap.parse_args(); ps = A.ps; src = A.src
 J = json.load(open(os.path.join(src, 'animation.json')))
+if not J.get('segments') and isinstance(J.get('animations'), dict):   # r3.763.0：神州（SZ）交接格式＝animations＋anchor_px、frames 是檔名清單 → 轉成 segments
+    J['anchor'] = J.get('anchor_px'); J['segments'] = {k: {'frames': len(v['frames']), 'frame_ms': v.get('frame_ms'), 'loop': v.get('loop'), 'path': os.path.dirname(v['frames'][0]) + '/',
+        'hit_frames': v.get('hit_frames'), 'trigger_frame': v.get('trigger_frame'), 'hold_last': v.get('hold_last'), 'anchor': v.get('anchor_px'), 'sockets': v.get('sockets'), 'clip': v.get('ground_clip_fraction')} for k, v in J['animations'].items()}
 AX, AY = (J.get('anchor') or [288, 550])[:2]
 WIDE = J.get('wide') or {}
 SEG = J.get('segments') or {}
 SKIP = set(x for x in A.skip.split(',') if x)
 ALIAS = dict(x.split('=') for x in A.alias.split(',') if x)   # 遊戲動作名=交接段名
-PREFIX = ('e_' if A.mode == 'e' else 'n_') + A.key
+PREFIX = ('e_' if A.mode == 'e' else 'b_' if A.mode == 'b' else 'n_') + A.key   # r3.763.0：b＝頭目（寫進 bosses.json，動作名加 --pre 前綴）
 
 def fpath(seg, v, i):
     name = '%02d.png' % i
@@ -58,6 +61,9 @@ for seg, v in SEG.items():
             p, (ax, ay) = fpath(seg, v, i)
             if not (WIDE and (i + 1) in (v.get('wide_frames') or [])): ax = ax - ox[i]
         im = Image.open(p).convert('RGBA')
+        cf = (v.get('clip') or [0] * n)[i] if v.get('clip') else 0
+        if cf:   # r3.763.0：鑽地（ground_clip_fraction）：整張圖往下移「可見高度×比例」，腳底線以下裁掉（1＝完全入地）
+            bb = im.getbbox(); dh = round((ay - bb[1]) * cf) if bb else 0; c2 = Image.new('RGBA', im.size); c2.paste(im, (0, dh)); im = c2.crop((0, 0, im.width, int(ay))); c2 = Image.new('RGBA', (im.width, int(ay) + 2)); c2.paste(im, (0, 0)); im = c2
         add('a', seg, i, im, ax, ay - oy[i], fms[i])
 
 # ---------- 特效 ----------
@@ -151,6 +157,15 @@ if A.mode == 'e':
     out['vm'] = round(bh * ps, 1); out['bodyH'] = bh
     E = json.load(open('a/p/enemies.json')); E[A.key] = out
     json.dump(E, open('a/p/enemies.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+elif A.mode == 'b':   # r3.763.0：頭目圖集（26_boss／kit 讀法：act[前綴_段]、sk＝每格掛點（相對腳底、圖集像素）、evs＝命中格（0 起算）、K＝縮放）
+    pre = (A.pre + '_') if A.pre else ''
+    for seg, a in act.items():
+        v = SEG.get(seg) or {}; sa = v.get('anchor') or (AX, AY)
+        if v.get('sockets'): a['sk'] = [{n: [round((q[0] - sa[0]) * ps, 1), round((q[1] - sa[1]) * ps, 1)] for n, q in d.items()} for d in v['sockets']]
+        if 'hit' in a: a['evs'] = a['hit']
+    out = {'pages': names, 'K': ps, 'bodyH': J.get('body_h_px'), 'act': {pre + k: v for k, v in act.items()}}
+    E = json.load(open('a/p/bosses.json')); E[PREFIX] = out
+    json.dump(E, open('a/p/bosses.json', 'w'), ensure_ascii=False, separators=(',', ':')); bh = J.get('body_h_px')
 else:
     bh = J.get('body_h_px') or 400
     out = {'pages': names, 'refH': round(bh * ps, 1), 'vm': round(bh * ps, 1), 'v2': 1, 'act': act}
