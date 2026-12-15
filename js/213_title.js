@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.755.0  (2026-12-14)　首頁按鈕轉場最後一幀也蓋黑，修正進遊戲前首頁全亮閃一下
+ * 版本    : r3.764.0  (2026-12-16)　標題下對句的第二句往右多錯開（0.28 → 0.42 墨跡寬），兩句排成明顯的斜階梯
+ * 舊版    : r3.755.0  (2026-12-14)　首頁按鈕轉場最後一幀也蓋黑，修正進遊戲前首頁全亮閃一下
  * 舊版    : r3.698.0  (2026-12-12)　標題下方文字改七言對句（依進度 7 組＋暴雨路線 1 組）
  * 舊版    : r3.680.0  (2026-12-11)　首頁陰天／暴雨：紅葉改成枯葉（只用葉片造型、降飽和＋褐色覆色，三種深淺）
  * 舊版    : r3.679.0  (2026-12-11)　首頁天氣依結局走向：陰天（被搶 2～3 顆玉或羈絆 -1）＝背景降飽和偏冷、霧加倍、無光束、光點紅葉減半；暴雨將至（結局走向暴雨或被搶 ≥4）＝再加三層斜雨＋水花、遠方閃電照亮山體＋輕震、副標換「烏雲壓山，玉落誰手／雨未至，心先寒」；暴雨結局通關後＝陰天細雨
@@ -183,7 +184,7 @@
     /* r3.678.0 副標：跟著筆走——筆頭越過某個字約一個字寬時，那個字才從墨裡浮出（墨灰微糊、略大 → 米白清楚，浮出瞬間一點金光）；
        最後一個字浮完後停 1 秒才淡黑進遊戲 */
     const fs = Math.max(15, Hh * 0.05), fpx = fs * G.FS(); ctx.font = `700 ${fpx}px ${G.FONT_S}`; let all = 1, last = 0, n = 0;
-    [[I.T[1], bx + bw * 0.16, by + bh * 0.34], [I.T[2], bx + bw * 0.28, by + bh * 0.72]].forEach(([tx, lx, ly], li) => { let xx = lx;
+    [[I.T[1], bx + bw * 0.16, by + bh * 0.34], [I.T[2], bx + bw * 0.42, by + bh * 0.72]].forEach(([tx, lx, ly], li) => { let xx = lx;
       for (const ch of tx) { const cw = ctx.measureText(ch).width, key = li + ':' + n++; if (I.cs[key] === undefined && head >= xx + cw + fpx) I.cs[key] = e; const t0 = I.cs[key];
         if (t0 === undefined) { all = 0; xx += cw; continue; } const q = Math.min(1, (e - t0) / P.cd), qe = ease(q); last = Math.max(last, t0 + P.cd);
         if (ch.trim() && qe > 0) { ctx.save(); ctx.globalAlpha = qe; const sc = 1.14 - 0.14 * qe, cx = xx + cw / 2; ctx.translate(cx, ly); ctx.scale(sc, sc); if (qe < 1) ctx.filter = 'blur(' + ((1 - qe) * 2.4).toFixed(2) + 'px)';

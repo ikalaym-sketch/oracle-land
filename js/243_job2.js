@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/243_job2.js
- * 版本    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
+ * 版本    : r3.764.0  (2026-12-16)　外觀分頁：「原本外觀」改名「武士」（第二行寫原本外觀）；右側改成跟其他外觀同一版型（標題「武士」＋說明＋右上按鈕＋全身動作預覽），拿掉半身像
+ * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.433.0  (2026-12-05)　外觀分頁：點清單換不了選取（被 sel.look 蓋回）→ 修正
  * 舊版    : r3.390.0  (2026-12-01)　職業調整（明王坦職、武士職業經驗、天照支援、修羅猛攻 15%）；普攻節奏依武器分（重擊倍率＋收招間隔、攻速縮短整套）
@@ -274,13 +275,19 @@
   let lookRestore;   /* r3.433.0：點清單是在畫面之外觸發（寫進 sel.job），下一格又被 sel.look 蓋掉 → 換不了外觀。偵測 sel.job 被點過就收進 sel.look */
   M.PAGE['外觀'] = function (x, y, w, h) { if (!chain) return; if (lookRestore !== undefined && M.sel.job !== lookRestore.v) { M.sel.look = M.sel.job; M.sel.job = lookRestore.v; } const JS = GR.JOBS.slice(), keep = GR.JOBS.filter(q => q.id === 'samurai'), sj = M.sel.job, j = jd(), n0 = M.hits.length;
     GR.JOBS.length = 0; keep.forEach(q => GR.JOBS.push(q)); M.sel.job = M.sel.look || 'samurai';
-    const tx0 = G.txt; G.txt = function (t) { if (typeof t === 'string') { if (/^職業總等級/.test(t)) arguments[0] = '外觀（只換樣子，招式與能力不變）'; else if (t === '武士') arguments[0] = '原本外觀'; else if (/^Lv \d+／100$/.test(t)) arguments[0] = '蒼真'; else if (t === '目前' || t === '可轉職' || t === '已滿級') arguments[0] = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) ? '使用中' : '可換'; } return tx0.apply(this, arguments); };
+    const tx0 = G.txt; G.txt = function (t) { if (typeof t === 'string') { if (/^職業總等級/.test(t)) arguments[0] = '外觀（只換樣子，招式與能力不變）'; else if (/^Lv \d+／100$/.test(t)) arguments[0] = '原本外觀'; else if (t === '目前' || t === '可轉職' || t === '已滿級') arguments[0] = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) ? '使用中' : '可換'; } return tx0.apply(this, arguments); };
     try { chain.call(this, x, y, w, h); } finally { G.txt = tx0; M.sel.look = M.sel.job; M.sel.job = sj; lookRestore = { v: sj }; GR.JOBS.length = 0; JS.forEach(q => GR.JOBS.push(q)); }
-    if (!M.sel.look || M.sel.look === 'samurai') RAW(() => { const lw = Math.min(280, w * 0.44), rx = x + lw + 10, rw = w - lw - 10, U = UV();
-      M.hits = M.hits.filter((b, q) => q < n0 || b.x < rx - 2); if (U && U.on) { U.card(rx, y, rw, h); U.plaque('原本外觀', rx + 12, y + 10, 13); }
-      const im = G.IMG.face_soma0 || G.IMG.face_soma; if (im) ctx.drawImage(im, rx + 16, y + 44, 96, 96);
-      G.txt('蒼真原本的樣子。', rx + 126, y + 62, 13, '#2a1d10', 'left', G.FONT, 700); G.txt('換回來之後，招式、能力照目前職業與武器。', rx + 126, y + 86, 11, '#5a4a38', 'left', G.FONT, 600);
-      const using = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) && !(G.SKIN2 && G.SKIN2.cur && G.SKIN2.cur());
-      M.ui.button(rx + rw - 140, y + h - 44, 124, 30, using ? '使用中' : '換回原本外觀', using ? null : () => { if (G.LEON && G.LEON.on && G.LEON.on() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin('samurai'); R().recalc(); G.UI.toast('外觀：原本的蒼真'); }, using ? 'off' : 'main'); })(); };
+    if (!M.sel.look || M.sel.look === 'samurai') (() => { const lw = Math.min(280, w * 0.44), rx = x + lw + 10, rw = w - lw - 10, C = G.C, A = G.ANIM;
+      M.hits = M.hits.filter((b, q) => q < n0 || b.x < rx - 2); ctx.fillStyle = '#16100f'; ctx.fillRect(rx, y, rw, h); M.ui.box(rx, y, rw, h);   /* 不走 RAW：讓羊皮紙主題照常換色（同 176 panel） */
+      /* r3.764.0：跟其他外觀同一版型（176_skin2 panel）：標題、右上按鈕、說明、全身預覽 */
+      let yy = y + 20; G.txt('武士', rx + 14, yy, 16, C.gold, 'left', G.FONT, 900);
+      const using = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) && !(G.SKIN2 && G.SKIN2.cur && G.SKIN2.cur()), bw = Math.round(104 * Math.max(1, G.FS()));
+      M.ui.button(rx + rw - bw - 10, yy - 12, bw, 26, using ? '外觀使用中' : '換此外觀', using ? null : () => { if (G.LEON && G.LEON.on && G.LEON.on() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin('samurai'); R().recalc(); G.UI.toast('外觀：武士'); }, using ? 'main' : '');
+      yy += 24; ctx.font = `600 ${11 * G.FS()}px ${G.FONT}`; for (const l of G.wrap('紅頭帶、朱紅鎧甲的武士。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', rw - 28)) { G.txt(l, rx + 14, yy, 11, C.ink, 'left', G.FONT, 600); yy += 17 * G.FS(); }
+      /* 預覽：主角本身的動作（待機＋普攻輪播），用目前武器 */
+      const u = G.WPN && G.WPN.unit && G.WPN.unit(), py = y + h - 16, ph = Math.min(h - (yy - y) - 30, 170); if (!u || !A || ph < 60) return;
+      const seq = ['idle', 'attack_1', 'attack_2', 'attack_3'].filter(k => u.act[k]); if (!seq.length) return;
+      const tt = performance.now(), per = 1600, rec = u.act[seq[Math.floor(tt / per) % seq.length]], fr = A.frameAt(rec, rec.loop ? tt % per : (tt % per) * 1.2), sc = ph * 0.78 / (u.refH || 130), cx = rx + rw * 0.42;
+      ctx.save(); ctx.beginPath(); ctx.rect(rx + 2, yy, rw - 4, py - yy + 8); ctx.clip(); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(cx, py, 22, 7, 0, 0, 6.283); ctx.fill(); A.draw(u, fr, cx, py, sc, false, 1); ctx.restore(); })(); };
   G.JOB2 = { NJ, need, migrate, J, pick: i => { pick = i === null ? null : { i }; } };
 })();

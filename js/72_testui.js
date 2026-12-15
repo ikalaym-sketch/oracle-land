@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.760.0  (2026-12-15)　守護之龍篇加「前兆 1～5」跳轉鈕
+ * 版本    : r3.764.0  (2026-12-16)　測試頁新增「終章・神州大陸」：地圖 39 張跳轉、物件狀態切換 12 種、10 隻頭目
+ * 舊版    : r3.760.0  (2026-12-15)　守護之龍篇加「前兆 1～5」跳轉鈕
  * 舊版    : r3.749.0  (2026-12-14)　測試頁捲動時，被蓋到的按鈕只在看得到的範圍可按（不再連按到上方膠囊下面的按鈕）；外觀全部解鎖含原本三套
  * 舊版    : r3.748.0  (2026-12-14)　測試頁重整成 8 頁：開關／進度（含守護之龍篇、道場劍豪）／戰鬥（含世界、動作檢視）／角色／裝備（專屬裝備分組）／素材（讀素材總表）／地圖／刀光；去掉重複按鈕
  * 舊版    : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
@@ -282,6 +283,15 @@
           ['篇章完成（百鬼夜行變世界事件）', () => { HK.test('world'); done('守護之龍篇完成'); }], ['篇章重置', () => { for (const k of Object.keys(f)) if (/^(hk_|dr_)/.test(k)) delete f[k]; done('守護之龍篇已重置'); }]],
           u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'dr' + n));
         u.text('跳到某段會把前面的旗標補齊並傳送過去；劇情會自動開始。'); } },
+    /* r3.764.0：終章・神州大陸（地圖第 1 批、頭目） */
+    { draw(u) { const Z = G.SZM; if (!Z) return; const f = F(); u.head('終章・神州大陸（終章旗標 sz_open：' + (f.sz_open ? '開' : '關') + '）');
+        const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
+        u.grid(Z.IDS.map(id => [id.slice(2) + ' ' + Z.SCN[id].name, id]), u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.go(id)), 'test', 'sz' + id));
+        u.text('物件狀態（切換後換圖生效）：');
+        u.grid([['貨車翻倒', 'sz_cart'], ['寨門破', 'sz_gate'], ['結界石柱亮', 'sz_ward'], ['陣盤亮', 'sz_array'], ['寶箱開', 'sz_chest1'], ['冰柱碎', 'sz_ice'], ['丹爐亮', 'sz_dan'], ['神器台空', 'sz_relic'], ['荒漠傳點', 'sz_portal'], ['石壇破', 'sz_altar'], ['石封開', 'sz_seal'], ['深淵門開', 'sz_abyss']], u.cols, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n + (f[k] ? '✓' : ''), () => { f[k] = f[k] ? 0 : 1; done(n + (f[k] ? '：開' : '：關')); }, 'save', 'szf' + k));
+        u.text('頭目（在目前地圖開打）：');
+        u.grid([['鑿齒', 'sz_zaochi'], ['九嬰', 'sz_jiuying'], ['相柳', 'sz_xiangliu'], ['大風', 'sz_dafeng'], ['封豨', 'sz_fengxi'], ['修蛇', 'sz_xiushe'], ['饕餮', 'sz_taotie'], ['窮奇', 'sz_qiongqi'], ['檮杌', 'sz_taowu'], ['混沌', 'sz_hundun']],
+          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.boss(id)), 'test', 'szb' + id)); } },
     /* r3.286.0：最近更新——第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿 */
     { draw(u) { const f = F(), S0 = G.SAVE.data, N = G.NG2, MG = G.MAGA, Qs = Q(), go = id => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; };
         const B = (L, n) => u.grid(L, n || u.cols, ([t, fn, k, key], bx, by, bw) => btn(bx, by, bw, u.RH, t, fn, k, key));
