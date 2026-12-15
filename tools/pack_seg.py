@@ -19,7 +19,8 @@ ap.add_argument('--skip', default=''); ap.add_argument('--corrupt', default='');
 A = ap.parse_args(); ps = A.ps; src = A.src
 J = json.load(open(os.path.join(src, 'animation.json')))
 if not J.get('segments') and isinstance(J.get('animations'), dict):   # r3.763.0：神州（SZ）交接格式＝animations＋anchor_px、frames 是檔名清單 → 轉成 segments
-    J['anchor'] = J.get('anchor_px'); J['segments'] = {k: {'frames': len(v['frames']), 'frame_ms': v.get('frame_ms'), 'loop': v.get('loop'), 'path': os.path.dirname(v['frames'][0]) + '/',
+    J['anchor'] = J.get('anchor_px') or J.get('ground_anchor_px');   # r3.765.0：百姓交接寫 ground_anchor_px（768 寬畫布錨點 384）
+    J['segments'] = {k: {'frames': len(v['frames']), 'frame_ms': v.get('frame_ms'), 'loop': v.get('loop'), 'path': os.path.dirname(v['frames'][0]) + '/',
         'hit_frames': v.get('hit_frames'), 'trigger_frame': v.get('trigger_frame'), 'hold_last': v.get('hold_last'), 'anchor': v.get('anchor_px'), 'sockets': v.get('sockets'), 'clip': v.get('ground_clip_fraction')} for k, v in J['animations'].items()}
 AX, AY = (J.get('anchor') or [288, 550])[:2]
 WIDE = J.get('wide') or {}

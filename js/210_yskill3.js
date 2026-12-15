@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/210_yskill3.js
- * 版本    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
+ * 版本    : r3.765.0  (2026-12-16)　史萊姆分裂：小史萊姆繼承母體的任務／事件／守點歸屬，兩隻都死才算擊殺 1 隻（修「河童的清淤」換成史萊姆後計數不動）
+ * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
  * 舊版    : r3.321.0  (2026-12-02)　妖怪第 3 批（Y041～Y060）技能、新妖怪行為、主角異常狀態
@@ -154,6 +155,8 @@
         return r; }
       if (e._ivT > G.t) return; return d0.apply(this, arguments); }; })();
   /* 藏起來（鑽地中）不畫 */
+  /* r3.765.0：小史萊姆死亡：同家族不是最後一隻＝這次不算任務擊殺（53_quest 計數看 e.qid）；導引照樣指到小史萊姆 */
+  (function hkKl() { const R = G.RPG; if (!R || !R.onKill) return setTimeout(hkKl, 50); const k1 = R.onKill; R.onKill = function (e) { if (e && e._fam && !e._famD) { e._famD = 1; if (--e._fam.n > 0) { const q = e.qid; e.qid = null; try { return k1.apply(this, arguments); } finally { e.qid = q; } } } return k1.apply(this, arguments); }; })();
   (function hkDr() { if (!G.drawOni) return setTimeout(hkDr, 50); const dw = G.drawOni; G.drawOni = function (e) { if (e && e._hid) return; return dw.apply(this, arguments); }; })();
 })();
 
@@ -452,9 +455,10 @@ try {
       if (e.hp > 0) return r;
       const u = unitOf(e), Sp = u && u.act.split, n = Sp ? Math.ceil(A.dur(Sp) / TK) : 20; e._ns = 1; e.hp = 1; e.mv = null; e.st = 'walk'; e._ivT = G.t + n + 2; e.stun = n + 2; e._an = { n: 'split', t0: G.t, u: G.t + n + 2 }; e.noLoot = 1;
       e._spT = G.t + n; return r; }; })();
-  function splitNow(e) { e._spT = 0; const k = k0(e); Y.fx(e, 'gel', e.x, e.y);
+  function splitNow(e) { e._spT = 0; const k = k0(e), fam = { n: 0 }; Y.fx(e, 'gel', e.x, e.y);
         for (const dx of [-0.45, 0.45]) { const x = e.x + dx * k * (e.ratio || 1), y = e.y; const o = G.spawnOni(SC.walkable(x, y) ? x : e.x, y, 0, e.lv, e.type); if (!o) continue;
-          o._ns = 1; o._p5 = 'Y091'; o.ratio = o.r0 = (e.r0 || e.ratio) * 0.55; o.hp = o.hpMax = Math.max(1, Math.round(e.hpMax * 0.35)); o.atk = Math.round(e.atk * 0.6); o._seenT = G.t; o.delay = 0; o.train = e.train; }
+          o._ns = 1; o._p5 = 'Y091'; o.ratio = o.r0 = (e.r0 || e.ratio) * 0.55; o.hp = o.hpMax = Math.max(1, Math.round(e.hpMax * 0.35)); o.atk = Math.round(e.atk * 0.6); o._seenT = G.t; o.delay = 0; o.train = e.train;
+          /* r3.765.0：小史萊姆繼承母體歸屬（任務、事件、守點）；兩隻都死才算擊殺 1 隻 */ o._root = e._root || e; if (e.ev) o.ev = 1; if (e._evc) o._evc = e._evc; if (e.mud) o.mud = 1; if (e.qid) { o.qid = e.qid; o._fam = fam; fam.n++; } }
     e._gone = 1; e.hp = 0; e.st = 'dead'; e.t = 999; }
   (function hkDr() { if (!G.drawOni) return setTimeout(hkDr, 50); const dw = G.drawOni; G.drawOni = function (e) { if (e && e._gone) return; return dw.apply(this, arguments); }; })();
 })();
