@@ -1,13 +1,14 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.767.0  (2026-12-16)　新增：終章・神州大陸 劇情第一批——盤古少女前兆三段、序章五場、第一段琅琊港、第二段天京外圍（台詞照 SZ_PRELUDE／CH1／CH2 台詞稿）
+ * 版本    : r3.769.0  (2026-12-16)　阿鳶、昭寧換成正式圖（黎鳶漁家衣服版、昭寧公主）
+ * 舊版    : r3.767.0  (2026-12-16)　新增：終章・神州大陸 劇情第一批——盤古少女前兆三段、序章五場、第一段琅琊港、第二段天京外圍（台詞照 SZ_PRELUDE／CH1／CH2 台詞稿）
  * 說明    : 一、站位劇情（stage）：同場人物全部生出來、圖載好、走到定點才開始講話（HW.run 的 until；逾時 10 秒直接放到定點）。
  *              人物兩種：新人物用單位圖（u，HW.add）；舊人物用名字（who，借 87 的 Q.stand）。主角走近焦點人物（near）才開始，或進圖就開始（near＝null）。
  *           二、前兆（不進任務）：前兆一 兩岸城（第十章、淪陷前）、前兆二 神社（守住避難所後、奪回前）、前兆三 港口 G06（奪回後）；終章沒開時，港口的阿鳶只說一句。
  *           三、任務（章節 17「終章　神州大陸」）：sz_pre 序章（港口 → 對馬金田城跡 → 出雲晴明 → 出航準備 → 船上 → 琅琊港）、sz1 到天京的路引、sz1_dock 碼頭工頭、
  *              sz2 天京的城門（官道翻車＋山賊兩波、洛千機登場協戰、茶館說書、藥鋪、城門昭寧、裴文正委託、屋頂、夥伴心事）。
  *           四、往返：序章完成後，港口 G06 與琅琊港 SZ01 碼頭都有伊莎貝拉，可以搭船來回。琅琊港往東（官道）要拿到路引才開。
- *           五、代用圖（到了一次換）：阿鳶＝黎鳶現有圖（漁家衣服版未到）；昭寧公主＝富家夫人圖＋客棧老闆娘半身像（第二段起；藥師的臉第二段也會出現，所以不用藥師）。只改下面 STAND_IN 兩行。
+ *           五、代用圖（r3.769.0 已換成正式圖：阿鳶＝黎鳶漁家衣服版 n_sz_liyuan_fisher、昭寧＝n_sz_zhaoning）。原註記：阿鳶＝黎鳶現有圖（漁家衣服版未到）；昭寧公主＝富家夫人圖＋客棧老闆娘半身像（第二段起；藥師的臉第二段也會出現，所以不用藥師）。只改下面 STAND_IN 兩行。
  * 旗標    : sz2_road／sz2_town／sz2_gate／sz2_quest／sz2_roof／sz_heart_2／sz_promise_lib；sz_cart（官道貨車翻倒）；szp1／szp2／szp3（前兆）、sz_open（終章開放）、sz_pre1／sz_pre_ts／sz_pre_seimei／sz_pre_quest／sz_pre_done、sz1_land／sz1_owner／sz1_dock／sz1_coast／sz1_pass、sz_heart_1；szv（去過的神州地圖）
  * 依賴    : 53_quest（Q.add／fn／kill）、87_story2（Q.stand）、157_hubwar（HW.add／npcGo／run until）、349_sz_folk（神州人物編號）、348_sz_maps、52_hub（章節）
  * ========================================================================== */
@@ -28,7 +29,7 @@
   const DN = id => Q.isDone(id);
 
   /* ---------- 代用圖（到了一次換） ---------- */
-  const STAND_IN = { ayuan: { u: 'n_sz_liyuan', bust: 'liyuan' }, zhaoning: { u: 'n_sz_folk_lady', bust: 'sz_folk_innkeeper' } };
+  const STAND_IN = { ayuan: { u: 'n_sz_liyuan_fisher', bust: 'liyuan_fisher' }, zhaoning: { u: 'n_sz_zhaoning', bust: 'zhaoning' } };   /* r3.769.0：正式圖到了（黎鳶漁家衣服版、昭寧公主） */
   const U_AY = STAND_IN.ayuan.u;
   (function reg() { const BN = G.DLG && G.DLG.BN, ID = G.ID; if (!BN || !ID || !ID.CH) return setTimeout(reg, 60);
     ID.CH.sz_ayuan = { id: 'sz_ayuan', n: '阿鳶', bust: STAND_IN.ayuan.bust, names: ['阿鳶'] }; ID.NM['阿鳶'] = 'sz_ayuan';
