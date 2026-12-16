@@ -1,0 +1,287 @@
+/* ==========================================================================
+ * 檔案    : js/347_sz_boss.js
+ * 版本    : r3.763.0  (2026-12-15)　終章・神州大陸頭目：鑿齒、九嬰、相柳（手寫）；大風、封豨、修蛇、四凶（饕餮／窮奇／檮杌／混沌）（資料驅動 mkBoss）
+ * 說明    : 鑿齒（畫面身高 2.6 個主角；交接設定 3.5 在手機橫向畫面會超出上緣）：盾撞（前方近身、擊退）、長矛三連刺（前方直線三段）、齒鑿衝鋒（低頭直線貫穿）、長矛橫掃一圈（周身兩段）、盾砸地（周身震波、震飛）。
+ *           血量 50%：咆哮進入狂暴——攻擊 +25%、出招間隔縮短，加入「舉盾架勢」：架盾期間受傷 −90%，架盾時被打到 → 架勢結束時盾擊反擊（周身、擊退震飛）；
+ *           沒被打 → 只收盾（玩家等他放下就好）。提示列（B.HINTS）：衝鋒、砸地、架勢顯示「該做什麼＋倒數」。
+ *           特效全部用現有粒子（26 的 slashFx／impactFx／stompFx／roarFx），位置取交接的掛點（spear_tip、shield_front、tooth_tip）。
+ * 素材    : a/p/bosses.json b_sz_zaochi（zc_）、b_sz_jiuying（jy_）、b_sz_xiangliu（xl_）（tools/pack_seg.py b 模式，K＝0.3，sk＝每格掛點）；半身像 a/bust/bust_zaochi／jiuying／xiangliu.webp
+ * 介面    : G.BOSS.load(id).then(() => G.BOSS.start(id, { x, y, onWin }))，id＝sz_zaochi／sz_jiuying／sz_xiangliu；地圖還沒做，先由測試呼叫
+ * 依賴    : 26_boss（B.reg、B.api、HINTS）、284_balance（tierOf：sz_＝外傳級 300 秒）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const B = G.BOSS; if (!B || !B.api) return;
+  const SC = G.SC, A = G.ANIM, H = G.BTGT || G.H;
+  const { play, circle, lane, inCircle, inLane, hit, S, sgn, begin, end, walkTo, dashEnd, sc, TK, HH } = B.api, rnd = B.api.rnd;
+  const pick = L => L[(Math.random() * L.length) | 0], kk = e => HH() * SC.depth(e.y);
+  const UK = 'b_sz_zaochi', CL = n => { const u = A.get(UK); return u && u.act['zc_' + n]; };
+  const tAt = (n, i) => { const c = CL(n); if (!c) return 30; let s = 0; for (let k = 0; k < i && k < c.f.length; k++) s += c.f[k][6]; return Math.max(1, Math.round(s / TK)); };
+  const dur = n => { const c = CL(n); return c ? Math.round(A.dur(c) / TK) : 30; };
+  /* 掛點（交接的每格掛點，相對腳底、圖集像素）→ 畫面座標 */
+  const sock = (e, name, n, i) => { const c = CL(n); const o = c && c.sk && c.sk[i] && c.sk[i][name]; if (!o) return null; const s = sc(e) * (c.f[i][8] || 1); return [e.x + e.face * o[0] * s, e.y + o[1] * s]; };
+  const tgt = () => G.BTGT || G.H;
+  const toward = e => { const T = tgt(); e.face = sgn(T.x - e.x) || e.face; };
+  const P = { steel: ['#d8c8a8', '#fff4e0', '#2a2218'], blood: ['#e8402a', '#ffd0b0', '#2a0806'], earth: ['#c9a57a', '#fff0d6', '#3a2a18'] };
+  const blow = (x, y, kb, up) => { if (kb && G.knockHero) G.knockHero(x, y, kb); if (up && B.launchHero) B.launchHero(up); };
+
+  const MV = {
+    /* 盾撞：前方近身一下（第 6 格），擊退 */
+    shield: { go(e, m) { toward(e); play(e, 'attack1'); m.T = tAt('attack1', 5); m.L = dur('attack1'); const k = kk(e); m.cx = e.x + e.face * k * 1.5; circle(m.cx, e.y, k * 1.5, m.T); },
+      step(e, m) { if (m.t === m.T) { const k = kk(e), p = sock(e, 'shield_front', 'attack1', 5) || [m.cx, e.y - k];
+          if (B.impactFx) B.impactFx(p[0], e.y, 1.2, P.steel); SC.shake = Math.max(SC.shake || 0, 5); if (inCircle(m.cx, e.y, k * 1.5) && hit(e, 1.1)) blow(e.x, e.y, 1.2, 0); } return m.t >= m.L; } },
+    /* 長矛三連刺：前方直線（第 5／8／11 格各判定一次） */
+    thrust: { go(e, m) { toward(e); play(e, 'attack2'); m.H = [4, 7, 10].map(i => tAt('attack2', i)); m.L = dur('attack2'); const k = kk(e); m.x1 = e.x + e.face * k * 3.4; lane(e.x, e.y, m.x1, e.y, k * 0.45, m.H[0]); },
+      step(e, m) { const j = m.H.indexOf(m.t); if (j >= 0) { const k = kk(e), p = sock(e, 'spear_tip', 'attack2', [4, 7, 10][j]) || [m.x1, e.y - k * 1.2];
+          if (B.slashFx) B.slashFx(p[0], p[1], k * 1.4, e.face, P.steel, 'SL9', 0); if (inLane(e.x, e.y, m.x1, e.y, k * 0.45)) hit(e, j === 2 ? 0.9 : 0.6); } return m.t >= m.L; } },
+    /* 齒鑿衝鋒：低頭直線衝刺（第 4～9 格移動），撞到即擊退 */
+    charge: { go(e, m) { toward(e); play(e, 'skill1'); const T = tgt(), k = kk(e), dx = T.x - e.x, dy = T.y - e.y, d = Math.hypot(dx, dy) || 1; m.ux = dx / d; m.uy = dy / d * 0.6;
+        [m.ex, m.ey] = dashEnd(e.x, e.y, m.ux, m.uy, k * 6.5); m.sx = e.x; m.sy = e.y; m.A = tAt('skill1', 3); m.Bt = tAt('skill1', 9); m.L = dur('skill1'); lane(e.x, e.y, m.ex, m.ey, k * 0.75, m.A); },
+      step(e, m) { if (m.t > m.A && m.t <= m.Bt) { const q = (m.t - m.A) / (m.Bt - m.A), k = kk(e); e.x = m.sx + (m.ex - m.sx) * q; e.y = m.sy + (m.ey - m.sy) * q;
+          if ((m.t & 3) === 0 && B.impactFx) B.impactFx(e.x - e.face * k * 0.8, e.y, 0.7, P.earth);
+          if (!m.hit && inCircle(e.x + e.face * k * 0.7, e.y, k * 0.9)) { m.hit = 1; if (hit(e, 1.4)) { blow(e.x, e.y, 1.6, 0.8); const p = sock(e, 'tooth_tip', 'skill1', 6); if (B.impactFx) B.impactFx(p ? p[0] : tgt().x, tgt().y, 1.1, P.blood); } } }
+        return m.t >= m.L; } },
+    /* 長矛橫掃一圈：周身兩段（第 5、11 格） */
+    sweep: { go(e, m) { toward(e); play(e, 'skill2'); m.H = [4, 10].map(i => tAt('skill2', i)); m.L = dur('skill2'); circle(e.x, e.y, kk(e) * 2.6, m.H[0]); },
+      step(e, m) { const j = m.H.indexOf(m.t); if (j >= 0) { const k = kk(e); if (B.slashFx) B.slashFx(e.x, e.y - k * 0.8, k * 2.6, j ? -e.face : e.face, P.steel, 'SL2', j ? 0.25 : -0.2); if (B.impactFx) B.impactFx(e.x, e.y, 1.0, P.earth);
+          if (inCircle(e.x, e.y, k * 2.6) && hit(e, 0.85) && j) blow(e.x, e.y, 1.0, 0); } return m.t >= m.L; } },
+    /* 盾砸地：周身大震波（第 7 格），震飛 */
+    slam: { go(e, m) { play(e, 'skill3'); m.T = tAt('skill3', 6); m.L = dur('skill3'); circle(e.x, e.y, kk(e) * 3.0, m.T); },
+      step(e, m) { if (m.t === m.T) { const k = kk(e), p = sock(e, 'shield_front', 'skill3', 6) || [e.x + e.face * k, e.y]; if (!(B.stompFx && B.stompFx(p[0], e.y, 2.6, P.earth)) && B.impactFx) B.impactFx(p[0], e.y, 2.0, P.earth); SC.shake = 10;
+          if (inCircle(e.x, e.y, k * 3.0) && hit(e, 1.3)) blow(e.x, e.y, 0.8, 1.2); } return m.t >= m.L; } },
+    /* 舉盾架勢（狂暴後）：第 4～8 格架盾（受傷 −90%）；架盾時被打到 → 第 9 格盾擊反擊 */
+    guard: { go(e, m) { toward(e); play(e, 'enrage'); m.G0 = tAt('enrage', 3); m.G1 = tAt('enrage', 7); m.C = tAt('enrage', 8); m.L = dur('enrage'); m.blk = 0; },
+      step(e, m) { e.guard = m.t >= m.G0 && m.t < m.G1 ? 1 : 0;
+        if (m.t === m.G1 - 1 && m.blk) circle(e.x, e.y, kk(e) * 2.4, m.C - m.t);
+        if (m.t === m.C && m.blk) { const k = kk(e), p = sock(e, 'shield_front', 'enrage', 8) || [e.x + e.face * k, e.y]; if (B.impactFx) B.impactFx(p[0], e.y, 1.8, P.blood); if (B.roarFx) B.roarFx(e, P.blood, e.face); SC.shake = 9;
+          if (inCircle(e.x, e.y, k * 2.4) && hit(e, 1.6)) blow(e.x, e.y, 1.5, 1.0); }
+        return m.t >= m.L; },
+      stop(e) { e.guard = 0; } },
+    /* 狂暴：咆哮（第 5 格） */
+    rage: { go(e, m) { play(e, 'roar'); m.T = tAt('roar', 4); m.L = dur('roar'); },
+      step(e, m) { if (m.t === m.T) { const v = e.enc.v; v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, P.blood, e.face); G.UI.banner('鑿齒　狂暴', '牠舉起盾的時候別打，等盾放下'); } return m.t >= m.L; } },
+    intro: { go(e, m) { toward(e); play(e, 'roar'); m.T = tAt('roar', 4); m.L = dur('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, P.earth, e.face); return m.t >= m.L; } }
+  };
+
+  B.reg('sz_zaochi', { name: '鑿齒', sub: '十大兇獸', unit: UK, hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_zaochi',
+    actors: [{ id: 'zc', name: '鑿齒', size: 2.6, moves: [] }], mv: MV,
+    director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return;
+      if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
+      if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
+      if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
+      let L = d < k * 2.2 ? ['shield', 'thrust', 'sweep', 'slam'] : d < k * 3.6 ? ['thrust', 'thrust', 'sweep', 'charge'] : ['charge', 'charge', 'thrust'];
+      if (v.rage && d < k * 3.6 && (v.gcd || 0) <= v.t) L = L.concat(['guard', 'guard']);
+      let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (kx === 'guard') v.gcd = v.t + S(7);
+      begin(e, kx); enc.cd = S(v.rage ? rnd(0.5, 0.9) : rnd(0.9, 1.4)); },
+    onDamage(e, d) { const m = e.mv; if (e.guard && m && m.k === 'guard') { e.hp = Math.min(e.hpMax, e.hp + d * 0.9); if (!m.blk) { m.blk = 1; G.UI.toast('打在盾上了——鑿齒要反擊！'); } return true; } return false; },
+    init(enc) { const e = enc.units[0]; enc.name = '十大兇獸　鑿齒'; e.face = -1; enc.v = { t: 0 }; } });
+
+  /* ============================ 共用（九嬰、相柳） ============================ */
+  const mk = (UK2, PRE) => { const cl = n => { const u = A.get(UK2); return u && u.act[PRE + '_' + n]; };
+    const at = (n, i) => { const c = cl(n); if (!c) return 30; let s = 0; for (let k = 0; k < i && k < c.f.length; k++) s += c.f[k][6]; return Math.max(1, Math.round(s / TK)); };
+    const du = n => { const c = cl(n); return c ? Math.round(A.dur(c) / TK) : 30; };
+    const sk = (e, name, n, i) => { const c = cl(n); const o = c && c.sk && c.sk[i] && c.sk[i][name]; if (!o) return null; const s2 = sc(e) * (c.f[i][8] || 1); return [e.x + e.face * o[0] * s2, e.y + o[1] * s2]; };
+    return { at, du, sk }; };
+  const efx = (e, n, x, y, o, life) => { try { G.YSK.ELFX.go(e, n, x, y, o || {}, life || 50); } catch (x2) {} };
+  const zoneStep = v => { for (const z of v.zones) { z.t++; if (z.t > 0 && z.t % 30 === 0 && inCircle(z.x, z.y, z.r)) hit(z.e, z.m); } v.zones = v.zones.filter(z => z.t < z.life); };
+
+  /* ============================ 九嬰（崑崙瑤池） ============================
+   * 前爪拍擊、雙首交叉咬（前方近身）；火首吐息（前方長條、紅首 1／5／9 噴火）、水首吐息（前方長條、藍首 2／6／8 噴水、擊退）、九首齊吼（周身大圈、震飛）；
+   * 50% 狂暴：攻擊 +25%、加「水火同吐」（前方寬帶、紅藍首同時） */
+  const JY = mk('b_sz_jiuying', 'jy'), FIRE = ['#ff5a18', '#fff0c8', '#3a2418'], WATER = ['#3f9be0', '#e2f5ff', '#1b384a'];
+  const jyBreath = (e, m, an, heads, fx) => { for (const h of heads) { const p = JY.sk(e, 'mouth_' + h, an, 5) || [e.x + e.face * kk(e) * 1.5, e.y - kk(e) * 2]; efx(e, fx, p[0], Math.max(p[1], e.y - kk(e) * 0.8), { f: e.face }, 70); } };   /* 吐息貼近地面那條預警帶（嘴太高會從主角頭上飛過） */
+  const JMV = {
+    claw: { go(e, m) { toward(e); play(e, 'attack1'); m.T = JY.at('attack1', 5); m.L = JY.du('attack1'); const k = kk(e); m.cx = e.x + e.face * k * 1.8; circle(m.cx, e.y, k * 1.8, m.T); },
+      step(e, m) { if (m.t === m.T) { const k = kk(e); if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.6, k * 2.2, e.face, P.steel, 'SL2', 0.3); if (B.impactFx) B.impactFx(m.cx, e.y, 1.3, P.earth); SC.shake = 6; if (inCircle(m.cx, e.y, k * 1.8) && hit(e, 1.1)) blow(e.x, e.y, 1.2, 0); } return m.t >= m.L; } },
+    cross: { go(e, m) { toward(e); play(e, 'attack2'); m.T = JY.at('attack2', 5); m.L = JY.du('attack2'); const k = kk(e); m.cx = e.x + e.face * k * 2.0; circle(m.cx, e.y, k * 2.0, m.T); },
+      step(e, m) { if (m.t === m.T) { const k = kk(e); for (const h of [6, 9]) { const p = JY.sk(e, 'mouth_' + h, 'attack2', 5); if (p && B.impactFx) B.impactFx(p[0], e.y, 1.0, h === 6 ? WATER : FIRE); } if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.9, k * 2.4, e.face, FIRE, 'SL3', 0); SC.shake = 6; if (inCircle(m.cx, e.y, k * 2.0)) hit(e, 1.2); } return m.t >= m.L; } },
+    fire: { go(e, m) { toward(e); play(e, 'skill1'); m.T = JY.at('skill1', 5); m.L = JY.du('skill1'); const k = kk(e); m.x1 = e.x + e.face * k * 6.5; lane(e.x, e.y, m.x1, e.y, k * 0.9, m.T, '240,110,40'); },
+      step(e, m) { if (m.t === m.T) { jyBreath(e, m, 'skill1', [1, 5, 9], 'firebreath'); SC.shake = 5; } if (m.t >= m.T && m.t < m.T + 36 && (m.t - m.T) % 12 === 0 && inLane(e.x, e.y, m.x1, e.y, kk(e) * 0.9)) hit(e, 0.5); return m.t >= m.L; } },
+    water: { go(e, m) { toward(e); play(e, 'skill2'); m.T = JY.at('skill2', 5); m.L = JY.du('skill2'); const k = kk(e); m.x1 = e.x + e.face * k * 6.5; lane(e.x, e.y, m.x1, e.y, k * 0.9, m.T, '70,150,230'); },
+      step(e, m) { if (m.t === m.T) { jyBreath(e, m, 'skill2', [2, 6, 8], 'water_jet'); SC.shake = 5; if (inLane(e.x, e.y, m.x1, e.y, kk(e) * 0.9) && hit(e, 1.3)) blow(e.x, e.y, 2.0, 0); } return m.t >= m.L; } },
+    roar9: { go(e, m) { play(e, 'skill3'); m.T = JY.at('skill3', 5); m.L = JY.du('skill3'); circle(e.x, e.y, kk(e) * 3.2, m.T); },
+      step(e, m) { if (m.t === m.T) { if (B.roarFx) B.roarFx(e, FIRE, e.face); if (B.stompFx) B.stompFx(e.x, e.y, 2.8, WATER); SC.shake = 10; if (inCircle(e.x, e.y, kk(e) * 3.2) && hit(e, 1.1)) blow(e.x, e.y, 0.6, 1.3); } return m.t >= m.L; } },
+    both: { go(e, m) { toward(e); play(e, 'enrage'); m.T = JY.at('enrage', 6); m.L = JY.du('enrage'); const k = kk(e); m.x1 = e.x + e.face * k * 7; lane(e.x, e.y, m.x1, e.y, k * 1.4, m.T, '200,90,160'); },
+      step(e, m) { if (m.t === m.T) { jyBreath(e, m, 'enrage', [1, 5, 9], 'firebreath'); jyBreath(e, m, 'enrage', [2, 6, 8], 'water_jet'); SC.shake = 10; if (inLane(e.x, e.y, m.x1, e.y, kk(e) * 1.4) && hit(e, 1.8)) blow(e.x, e.y, 2.2, 0.8); } return m.t >= m.L; } },
+    rage: { go(e, m) { play(e, 'roar'); m.T = JY.at('roar', 4); m.L = JY.du('roar'); },
+      step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, FIRE, e.face); G.UI.banner('九嬰　狂暴', '水火同吐——看到紫色長條就往旁邊閃'); } return m.t >= m.L; } },
+    intro: { go(e, m) { toward(e); play(e, 'roar'); m.T = JY.at('roar', 4); m.L = JY.du('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, WATER, e.face); return m.t >= m.L; } } };
+  B.reg('sz_jiuying', { name: '九嬰', sub: '十大兇獸', unit: 'b_sz_jiuying', hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_jiuying',
+    actors: [{ id: 'jy', name: '九嬰', size: 3.0, moves: [] }], mv: JMV,
+    director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return;
+      if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
+      if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
+      if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
+      let L = d < k * 2.6 ? ['claw', 'cross', 'cross', 'roar9'] : ['fire', 'water', 'fire', 'water', 'roar9'];
+      if (v.rage && d > k * 1.5 && (v.bcd || 0) <= v.t) L = L.concat(['both', 'both']);
+      let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (kx === 'both') v.bcd = v.t + S(8);
+      if ((kx === 'claw' || kx === 'cross') && d > k * 2.2) { walkTo(e, T.x - sgn(T.x - e.x) * k * 1.8, T.y, 3); }
+      begin(e, kx); enc.cd = S(v.rage ? rnd(0.6, 1.0) : rnd(1.0, 1.5)); },
+    init(enc) { const e = enc.units[0]; enc.name = '十大兇獸　九嬰'; e.face = -1; enc.v = { t: 0 }; } });
+
+  /* ============================ 相柳（真綠洲） ============================
+   * 單首突咬（前方）、三首連咬（前方三段）、九首輪咬（九次，每次咬主角當下的位置，預兆 0.5 秒）、毒沼（主角附近 3 處毒池 4 秒）、九首齊吐（前方扇形三條）；
+   * 50% 狂暴：攻擊 +25%、加「毒雨」（主角周圍 6 處落點、落地留毒池） */
+  const XL = mk('b_sz_xiangliu', 'xl'), POI = ['#62d23c', '#ecffcc', '#22361a'];
+  const pool = (e, x, y, r, life) => { e.enc.v.zones.push({ e, x, y, r, t: 0, life, m: 0.35 }); efx(e, 'poison_pool', x, y, { g: 1 }, life); };
+  const XMV = {
+    bite: { go(e, m) { toward(e); play(e, 'attack1'); m.T = XL.at('attack1', 5); m.L = XL.du('attack1'); const k = kk(e); m.x1 = e.x + e.face * k * 3.2; lane(e.x, e.y, m.x1, e.y, k * 0.6, m.T); },
+      step(e, m) { if (m.t === m.T) { const p = XL.sk(e, 'mouth_5', 'attack1', 5); if (B.impactFx) B.impactFx(p ? p[0] : m.x1, e.y, 1.1, POI); if (inLane(e.x, e.y, m.x1, e.y, kk(e) * 0.6) && hit(e, 1.1)) blow(e.x, e.y, 1.0, 0); } return m.t >= m.L; } },
+    bite3: { go(e, m) { toward(e); play(e, 'attack2'); m.H = [4, 7, 10].map(i => XL.at('attack2', i)); m.L = XL.du('attack2'); const k = kk(e); m.x1 = e.x + e.face * k * 3.4; lane(e.x, e.y, m.x1, e.y, k * 0.7, m.H[0]); },
+      step(e, m) { const j = m.H.indexOf(m.t); if (j >= 0) { const p = XL.sk(e, 'mouth_' + [3, 6, 9][j], 'attack2', [4, 7, 10][j]); if (B.impactFx) B.impactFx(p ? p[0] : m.x1, e.y, 0.9, POI); if (inLane(e.x, e.y, m.x1, e.y, kk(e) * 0.7)) hit(e, 0.6); } return m.t >= m.L; } },
+    nine: { go(e, m) { toward(e); play(e, 'skill1'); m.H = [4, 6, 8, 10, 12, 14, 16, 18, 20].map(i => XL.at('skill1', i)); m.L = XL.du('skill1'); m.P = []; },
+      step(e, m) { const T = tgt(), k = kk(e); m.H.forEach((h, i) => { if (m.t === Math.max(1, h - 30)) { m.P[i] = [T.x, T.y]; circle(T.x, T.y, k * 0.85, h - m.t); } });
+        const j = m.H.indexOf(m.t); if (j >= 0 && m.P[j]) { const [x, y] = m.P[j]; if (B.impactFx) B.impactFx(x, y, 0.9, POI); SC.shake = 3; if (inCircle(x, y, k * 0.85)) hit(e, 0.55); } return m.t >= m.L; } },
+    swamp: { go(e, m) { play(e, 'skill2'); m.T = XL.at('skill2', 6); m.L = XL.du('skill2'); const T = tgt(), k = kk(e); m.P = [[T.x, T.y], [T.x + k * 1.6, T.y + 30], [T.x - k * 1.6, T.y - 30]]; for (const [x, y] of m.P) circle(x, y, k * 1.0, m.T, '120,200,90'); },
+      step(e, m) { if (m.t === m.T) { const k = kk(e); for (const [x, y] of m.P) { pool(e, x, y, k * 1.0, S(4)); } if (m.P.some(([x, y]) => inCircle(x, y, k * 1.0))) hit(e, 0.8); } return m.t >= m.L; } },
+    fan: { go(e, m) { toward(e); play(e, 'skill3'); m.T = XL.at('skill3', 6); m.L = XL.du('skill3'); const k = kk(e); m.A = [-0.4, 0, 0.4].map(a => [e.x + e.face * Math.cos(a) * k * 6, e.y + Math.sin(a) * k * 6 * 0.6]); for (const [x, y] of m.A) lane(e.x, e.y, x, y, k * 0.55, m.T, '120,200,90'); },
+      step(e, m) { if (m.t === m.T) { for (const h of [2, 5, 8]) { const p = XL.sk(e, 'mouth_' + h, 'skill3', 6); if (p) efx(e, 'ox_poison', p[0], Math.max(p[1], e.y - kk(e) * 0.8), { f: e.face }, 70); } SC.shake = 6; if (m.A.some(([x, y]) => inLane(e.x, e.y, x, y, kk(e) * 0.55))) hit(e, 1.2); } return m.t >= m.L; } },
+    rain: { go(e, m) { play(e, 'enrage'); m.T = XL.at('enrage', 7); m.L = XL.du('enrage'); const T = tgt(), k = kk(e); m.P = [[T.x, T.y]]; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = k * rnd(1.2, 3.2); m.P.push([T.x + Math.cos(a) * r, T.y + Math.sin(a) * r * 0.5]); } for (const [x, y] of m.P) circle(x, y, k * 0.8, m.T + 20, '120,200,90'); },
+      step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, POI, e.face); if (m.t === m.T + 20) { const k = kk(e); for (const [x, y] of m.P) { if (B.impactFx) B.impactFx(x, y, 0.8, POI); pool(e, x, y, k * 0.8, S(3)); } SC.shake = 6; if (m.P.some(([x, y]) => inCircle(x, y, k * 0.8))) hit(e, 1.0); } return m.t >= Math.max(m.L, m.T + 24); } },
+    rage: { go(e, m) { play(e, 'roar'); m.T = XL.at('roar', 4); m.L = XL.du('roar'); },
+      step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, POI, e.face); G.UI.banner('相柳　狂暴', '毒雨——看地上的綠圈閃開，別站在毒池裡'); } return m.t >= m.L; } },
+    intro: { go(e, m) { toward(e); play(e, 'roar'); m.T = XL.at('roar', 4); m.L = XL.du('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, POI, e.face); return m.t >= m.L; } } };
+  B.reg('sz_xiangliu', { name: '相柳', sub: '十大兇獸', unit: 'b_sz_xiangliu', hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_xiangliu',
+    actors: [{ id: 'xl', name: '相柳', size: 3.3, moves: [] }], mv: XMV,
+    director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; zoneStep(v); if (enc.cd > 0) enc.cd--; if (e.st === 'dead') { v.zones.length = 0; return; }
+      if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
+      if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
+      if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
+      let L = d < k * 3.0 ? ['bite', 'bite3', 'bite3', 'nine', 'swamp'] : ['nine', 'fan', 'fan', 'swamp'];
+      if (v.rage && (v.rcd || 0) <= v.t) L = L.concat(['rain', 'rain']);
+      let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (kx === 'rain') v.rcd = v.t + S(9);
+      begin(e, kx); enc.cd = S(v.rage ? rnd(0.6, 1.0) : rnd(1.0, 1.5)); },
+    finish(enc) { if (enc.v && enc.v.zones) enc.v.zones.length = 0; },
+    init(enc) { const e = enc.units[0]; enc.name = '十大兇獸　相柳'; e.face = -1; enc.v = { t: 0, zones: [] }; } });
+
+  /* ============================ 資料驅動頭目（大風、封豨、修蛇、四凶） ============================
+   * 每招＝{ an 動作, k 種類, ev 事件格（交接 events.frame−1）, …參數 }；種類：
+   *   front 前方圓（cx 距離、r 半徑）　self 周身圓　lane 前方直線（L、w）　dash 衝向主角（ev[0] 起跑、ev[末] 停；碰到即撞）
+   *   aim 打主角當下位置（每個事件前 0.5 秒標圈）　gust 推開（全場風，持續推、定時小傷）　pull 吸入（把主角往嘴拉，ev[末] 咬合）
+   *   （swap／grab／pull／burrow 一律對主角本人，不對夥伴）
+   *   swap 與主角換位（ev[0] 換、之後的事件打周身）　grab 吞噬（ev[0] 咬住、ev[1] 傷害、ev[2] 甩出；抓不到就只咬一下）
+   *   burrow 鑽地（ev[0] 入地、ev[1] 從主角腳下冒出、ev[2] 命中）　ring 盤身圍場（大圈全場傷，只有貼近本體 safe 半徑內安全）
+   * m＝傷害倍率（每個事件）、kb 擊退、up 震飛、fx 特效（slash／impact／stomp／roar／或 ELFX 名稱）、pal 色盤、n＋a＝提示列（招式名＋該做什麼） */
+  const PAL = { earth: P.earth, steel: P.steel, blood: P.blood, wind: ['#bfe0e8', '#ffffff', '#24343a'], poison: POI, dark: ['#8a5ad0', '#efe0ff', '#1c1028'], fire: FIRE, water: WATER };
+  const doFx = (e, m, x, y, k) => { const c = m.c, pal = PAL[c.pal] || P.earth; for (const f of [].concat(c.fx || 'impact')) {
+      if (f === 'slash') { if (B.slashFx) B.slashFx(x, y - k * 0.7, k * (c.r || 1.6) * 1.2, e.face, pal, 'SL2', 0.2); }
+      else if (f === 'impact') { if (B.impactFx) B.impactFx(x, y, 1.2, pal); } else if (f === 'stomp') { if (!(B.stompFx && B.stompFx(x, y, 2.4, pal)) && B.impactFx) B.impactFx(x, y, 1.8, pal); }
+      else if (f === 'roar') { if (B.roarFx) B.roarFx(e, pal, e.face); } else efx(e, f, x, y, { g: 1, f: e.face }, 60); } };
+  const KD = {
+    front: { go(e, m, k) { m.cx = e.x + e.face * k * (m.c.cx || 1.6); circle(m.cx, e.y, k * m.c.r, m.E[0]); }, ev(e, m, k, j) { doFx(e, m, m.cx, e.y, k); return inCircle(m.cx, e.y, k * m.c.r); } },
+    self: { go(e, m, k) { circle(e.x, e.y, k * m.c.r, m.E[0]); }, ev(e, m, k) { doFx(e, m, e.x, e.y, k); return inCircle(e.x, e.y, k * m.c.r); } },
+    lane: { go(e, m, k) { m.x1 = e.x + e.face * k * m.c.L; lane(e.x, e.y, m.x1, e.y, k * m.c.w, m.E[0]); }, ev(e, m, k) { doFx(e, m, (e.x + m.x1) / 2, e.y, k); return inLane(e.x, e.y, m.x1, e.y, k * m.c.w); } },
+    dash: { go(e, m, k) { const T = tgt(), dx = T.x - e.x, dy = T.y - e.y, d = Math.hypot(dx, dy) || 1; [m.ex, m.ey] = dashEnd(e.x, e.y, dx / d, dy / d * 0.6, k * m.c.L); m.sx = e.x; m.sy = e.y; lane(e.x, e.y, m.ex, m.ey, k * (m.c.w || 0.8), m.E[0]); },
+      step(e, m, k) { const a = m.E[0], b = m.E[m.E.length - 1]; if (m.t > a && m.t <= b) { const q = (m.t - a) / (b - a); e.x = m.sx + (m.ex - m.sx) * q; e.y = m.sy + (m.ey - m.sy) * q; if ((m.t & 3) === 0 && B.impactFx) B.impactFx(e.x - e.face * k * 0.8, e.y, 0.7, P.earth);
+          if (!m.hit && inCircle(e.x + e.face * k * 0.8, e.y, k * 1.0)) { m.hit = 1; if (hit(e, m.c.m)) blow(e.x, e.y, m.c.kb || 1.4, m.c.up || 0); } } }, ev(e, m, k, j) { if (j === m.E.length - 1) doFx(e, m, e.x + e.face * k, e.y, k); return false; } },
+    aim: { go(e, m, k) { m.P = []; }, step(e, m, k) { const T = tgt(); m.E.forEach((h, i) => { if (m.t === Math.max(1, h - 30)) { m.P[i] = [T.x, T.y]; circle(T.x, T.y, k * m.c.r, h - m.t); } }); },
+      ev(e, m, k, j) { const p = m.P[j]; if (!p) return false; doFx(e, m, p[0], p[1], k); return inCircle(p[0], p[1], k * m.c.r); } },
+    gust: { go(e, m, k) { }, step(e, m, k) { if (m.t >= m.E[0] && m.t < m.E[0] + (m.c.dur || 90)) { const T = tgt(); if (G.knockHero && (m.t & 7) === 0) G.knockHero(e.x, e.y, m.c.push || 0.5); if ((m.t - m.E[0]) % 30 === 0 && Math.random() < 0.7) efx(e, 'whirlwind', T.x, T.y, { g: 1 }, 40); } },
+      ev(e, m, k) { doFx(e, m, e.x, e.y, k); return Math.hypot(tgt().x - e.x, tgt().y - e.y) < k * (m.c.r || 9); } },
+    pull: { go(e, m, k) { circle(e.x + e.face * k * 1.2, e.y, k * 1.5, m.E[m.E.length - 1]); }, step(e, m, k) { const T = G.H; if (m.t < m.E[m.E.length - 1] && T.hp > 0 && !(G.H.inv > 0 && G.H.dodge)) { const dx = e.x + e.face * k * 1.2 - T.x, dy = e.y - T.y, d = Math.hypot(dx, dy) || 1; if (d > k * 0.5) { const v = Math.min(d, k * 0.045 * (m.c.pw || 1)); T.x += dx / d * v; T.y += dy / d * v * 0.6; } if ((m.t & 15) === 0) efx(e, 'inward_vortex', e.x + e.face * k * 1.2, e.y, { g: 1 }, 40); } },
+      ev(e, m, k, j) { if (j < m.E.length - 1) return false; doFx(e, m, e.x + e.face * k * 1.2, e.y, k); return inCircle(e.x + e.face * k * 1.2, e.y, k * 1.5); } },
+    swap: { go(e, m, k) { }, ev(e, m, k, j) { if (j === 0) { const T = G.H, x = e.x, y = e.y; efx(e, 'chaos_swap', x, y, { g: 1 }, 50); efx(e, 'chaos_swap', T.x, T.y, { g: 1 }, 50); e.x = T.x; e.y = T.y; T.x = x; T.y = y; toward(e); if (m.E.length > 1) circle(e.x, e.y, k * m.c.r, m.E[1] - m.t); return false; }
+        doFx(e, m, e.x, e.y, k); return inCircle(e.x, e.y, k * m.c.r); } },
+    grab: { go(e, m, k) { m.cx = e.x + e.face * k * (m.c.cx || 1.6); circle(m.cx, e.y, k * 1.1, m.E[0]); },
+      step(e, m, k) { if (m.held) { const p = [e.x + e.face * k * 1.0, e.y]; G.H.x += (p[0] - G.H.x) * 0.3; G.H.y += (p[1] - G.H.y) * 0.3; G.H._stn = Math.max(G.H._stn || 0, 4); } },
+      ev(e, m, k, j) { if (j === 0) { if (Math.hypot(G.H.x - m.cx, (G.H.y - e.y) * 1.5) < k * 1.1 && G.H.hp > 0) { m.held = 1; G.UI.toast('被' + (e.enc.name || '').split('　').pop() + '咬住了！連按攻擊掙脫'); } else doFx(e, m, m.cx, e.y, k); return !m.held && inCircle(m.cx, e.y, k * 1.1); }
+        if (!m.held) return false; if (j === m.E.length - 1) { m.held = 0; blow(e.x, e.y, 1.8, 1.0); doFx(e, m, G.H.x, G.H.y, k); return true; } return true; } },
+    burrow: { go(e, m, k) { }, step(e, m, k) { if (m.t === m.E[1] - 30) { const T = G.H; m.px = T.x; m.py = T.y; circle(T.x, T.y, k * m.c.r, 30); } },
+      ev(e, m, k, j) { if (j === 0) { efx(e, 'burrow_dust', e.x, e.y, { g: 1 }, 50); return false; } if (j === 1) { if (m.px != null) { e.x = m.px; e.y = m.py; } efx(e, 'burrow_dust', e.x, e.y, { g: 1 }, 50); return false; }
+        doFx(e, m, e.x, e.y, k); return inCircle(e.x, e.y, k * m.c.r); } },
+    ring: { go(e, m, k) { circle(e.x, e.y, k * m.c.r, m.E[1]); circle(e.x, e.y, k * m.c.safe, m.E[1], '90,200,120'); },
+      ev(e, m, k, j) { if (j === 0) return false; doFx(e, m, e.x, e.y, k); const d = Math.hypot(tgt().x - e.x, (tgt().y - e.y) * 1.5); return j === 1 && d < k * m.c.r && d > k * m.c.safe; } } };
+  const mkMove = (B2, c) => ({ go(e, m) { if (c.k !== 'swap') toward(e); m.c = c; play(e, c.an); m.E = c.ev.map(i => B2.at(c.an, i)); m.L = Math.max(B2.du(c.an), m.E[m.E.length - 1] + 2); KD[c.k].go(e, m, kk(e)); },
+    step(e, m) { const k = kk(e), K = KD[c.k]; if (K.step) K.step(e, m, k); const j = m.E.indexOf(m.t);
+      if (j >= 0) { const hitOk = K.ev(e, m, k, j); if (c.sh) SC.shake = Math.max(SC.shake || 0, c.sh); if (hitOk && hit(e, c.m)) blow(e.x, e.y, c.kb || 0, c.up || 0); } return m.t >= m.L; },
+    stop(e, m) { if (m && m.held) { m.held = 0; } } });
+  const mkBoss = (id, o) => { const B2 = mk('b_sz_' + id, o.pre), MV2 = {};
+    for (const [n, c] of Object.entries(o.mv)) MV2[n] = mkMove(B2, c);
+    MV2.rage = { go(e, m) { play(e, 'roar'); m.T = B2.at('roar', 4); m.L = B2.du('roar'); }, step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, PAL[o.pal] || P.blood, e.face); G.UI.banner(o.name + '　狂暴', o.rageTip); } return m.t >= m.L; } };
+    MV2.intro = { go(e, m) { toward(e); play(e, 'roar'); m.T = B2.at('roar', 4); m.L = B2.du('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, PAL[o.pal] || P.earth, e.face); return m.t >= m.L; } };
+    B.reg('sz_' + id, { name: o.name, sub: o.sub || '十大兇獸', unit: 'b_sz_' + id, hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_' + id,
+      actors: [{ id: o.pre, name: o.name, size: o.size, moves: [] }], mv: MV2,
+      director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return; if (o.tick) o.tick(enc, e);
+        if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
+        if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
+        if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
+        let L = (d < k * (o.near || 2.6) ? o.close : o.far).slice(); if (v.rage && (v.ecd || 0) <= v.t) L = L.concat(['enrage', 'enrage']);
+        let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (kx === 'enrage') v.ecd = v.t + S(8);
+        begin(e, kx); enc.cd = S(v.rage ? rnd(0.6, 1.0) : rnd(1.0, 1.5)); },
+      onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = -1; enc.v = { t: 0 }; } });
+    if (B.HINTS) for (const [n, c] of Object.entries(o.mv)) if (c.n) B.HINTS['sz_' + id + ':' + n] = (e, m) => { const end2 = m.E ? m.E[m.E.length - 1] : 0, nx = m.E ? m.E.find(t => t > m.t) : null; return nx != null ? { n: c.n, a: c.a, left: (c.k === 'aim' || c.k === 'gust' ? end2 : nx) - m.t, tot: end2, cast: e } : null; };
+  };
+  /* 事件格（ev）＝交接 events.frame − 1 */
+  mkBoss('dafeng', { pre: 'df', name: '大風', size: 3.0, pal: 'wind', rageTip: '全場強風——逆著風往牠身邊靠', near: 2.6,
+    close: ['attack1', 'attack2', 'skill1', 'skill3'], far: ['skill2', 'skill2', 'skill3', 'skill1'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [5], cx: 1.7, r: 1.7, m: 1.1, kb: 1.0, fx: 'slash', pal: 'steel' },
+      attack2: { an: 'attack2', k: 'front', ev: [5], cx: 1.4, r: 2.0, m: 1.0, kb: 1.6, fx: ['wing_gust', 'impact'], pal: 'wind' },
+      skill1: { an: 'skill1', k: 'self', ev: [6], r: 3.4, m: 0.8, kb: 2.6, fx: ['whirlwind', 'stomp'], pal: 'wind', sh: 6, n: '振翅颶風', a: '離開紅圈' },
+      skill2: { an: 'skill2', k: 'dash', ev: [3, 7], L: 6.5, w: 0.9, m: 1.4, kb: 1.4, up: 0.8, fx: 'stomp', pal: 'wind', sh: 8, n: '高空俯衝', a: '往側邊閃開' },
+      skill3: { an: 'skill3', k: 'aim', ev: [6, 9, 11], r: 0.9, m: 0.7, up: 0.9, fx: 'whirlwind', pal: 'wind', n: '召龍捲', a: '一直移動，別停下' },
+      enrage: { an: 'enrage', k: 'gust', ev: [5], dur: 100, push: 0.6, r: 3.0, m: 0.9, fx: ['roar', 'whirlwind'], pal: 'wind', sh: 8, n: '全場強風', a: '逆著風往牠身邊靠' } } });
+  mkBoss('fengxi', { pre: 'fx', name: '封豨', size: 2.6, pal: 'earth', rageTip: '連續衝鋒兩次——第一次閃開後別放鬆', sub: '十大兇獸', near: 2.4,
+    close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['skill1', 'skill1', 'skill2'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [5], cx: 1.6, r: 1.6, m: 1.1, up: 1.0, fx: 'slash', pal: 'steel' },
+      attack2: { an: 'attack2', k: 'front', ev: [5], cx: 1.4, r: 1.6, m: 1.2, kb: 0.8, fx: 'stomp', sh: 5 },
+      skill1: { an: 'skill1', k: 'dash', ev: [4, 6, 9], L: 7, w: 0.9, m: 1.5, kb: 1.8, fx: 'stomp', sh: 8, n: '長距離衝鋒', a: '往側邊閃開' },
+      skill2: { an: 'skill2', k: 'self', ev: [6], r: 3.2, m: 1.3, up: 1.2, fx: ['stomp', 'stomp_wave'], sh: 10, n: '人立踏地', a: '離開紅圈' },
+      skill3: { an: 'skill3', k: 'front', ev: [3, 6, 8], cx: 1.6, r: 1.6, m: 0.6, up: 0.6, fx: 'slash', pal: 'steel' },
+      enrage: { an: 'enrage', k: 'dash', ev: [4, 9], L: 8, w: 1.0, m: 1.7, kb: 2.0, up: 0.8, fx: 'stomp', sh: 9, n: '連續衝鋒', a: '往側邊閃開' } } });
+  mkBoss('xiushe', { pre: 'xs', name: '修蛇', size: 3.6, pal: 'poison', rageTip: '牠會鑽進地底——看到腳下的紅圈立刻跑開', near: 3.0,
+    close: ['attack1', 'attack2', 'skill1', 'skill3', 'skill2'], far: ['skill3', 'skill2', 'attack1'],
+    mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 4.0, w: 0.8, m: 1.2, kb: 1.0, fx: 'impact', pal: 'poison' },
+      attack2: { an: 'attack2', k: 'self', ev: [5], r: 2.8, m: 1.0, kb: 1.4, fx: ['tail_dust', 'impact'] },
+      skill1: { an: 'skill1', k: 'grab', ev: [6, 8, 10], cx: 1.8, m: 0.8, fx: 'impact', pal: 'poison', n: '吞噬', a: '別站在牠嘴前' },
+      skill2: { an: 'skill2', k: 'ring', ev: [4, 6, 10], r: 5.0, safe: 1.6, m: 1.2, fx: ['stomp', 'poison_pool'], pal: 'poison', sh: 8, n: '盤身圍場', a: '貼到牠身邊（綠圈內）' },
+      skill3: { an: 'skill3', k: 'lane', ev: [6], L: 5.5, w: 1.1, m: 1.3, up: 1.0, fx: ['stomp', 'stone_crack'], sh: 8, n: '甩尾掀地', a: '往側邊閃開' },
+      enrage: { an: 'enrage', k: 'burrow', ev: [2, 6, 8], r: 1.4, m: 1.7, up: 1.4, fx: 'stomp', sh: 10, n: '鑽地突現', a: '看腳下紅圈，立刻跑開' } } });
+  mkBoss('taotie', { pre: 'tt', name: '饕餮', size: 2.6, pal: 'dark', rageTip: '吸入接連咬——被拉近時往反方向跑', sub: '四凶', near: 2.4,
+    close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['skill1', 'skill1', 'skill2'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.6, r: 1.6, m: 1.2, kb: 0.8, fx: 'impact', pal: 'dark' },
+      attack2: { an: 'attack2', k: 'front', ev: [5], cx: 1.5, r: 1.5, m: 1.2, fx: 'impact', pal: 'dark' },
+      skill1: { an: 'skill1', k: 'pull', ev: [7, 11], pw: 1.0, m: 1.5, kb: 1.4, fx: 'impact', pal: 'dark', n: '吸入漩渦', a: '往反方向跑' },
+      skill2: { an: 'skill2', k: 'pull', ev: [4, 8], pw: 0.8, m: 1.3, kb: 1.0, fx: 'impact', pal: 'dark', n: '吸入後咬合', a: '往反方向跑' },
+      skill3: { an: 'skill3', k: 'front', ev: [3, 6, 9], cx: 1.6, r: 1.6, m: 0.6, fx: 'impact', pal: 'dark' },
+      enrage: { an: 'enrage', k: 'pull', ev: [3, 6, 9], pw: 1.3, m: 0.9, kb: 1.2, fx: ['impact', 'inward_vortex'], pal: 'dark', sh: 6, n: '吸入連咬', a: '往反方向跑' } } });
+  mkBoss('qiongqi', { pre: 'qq', name: '窮奇', size: 2.6, pal: 'blood', rageTip: '振翅連撲——落點會跟著你', sub: '四凶', near: 2.4,
+    close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['skill1', 'skill3', 'attack2'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.6, r: 1.5, m: 1.1, fx: 'slash', pal: 'blood' },
+      attack2: { an: 'attack2', k: 'front', ev: [5], cx: 1.8, r: 1.7, m: 1.2, kb: 0.8, fx: ['slash', 'impact'], pal: 'blood' },
+      skill1: { an: 'skill1', k: 'aim', ev: [7, 9], r: 1.2, m: 0.9, kb: 1.0, fx: ['wing_gust', 'impact'], pal: 'blood', sh: 6, n: '振翅俯衝', a: '一直移動，別停下' },
+      skill2: { an: 'skill2', k: 'self', ev: [6], r: 3.0, m: 1.1, kb: 1.6, fx: ['wing_gust', 'stomp'], pal: 'wind', sh: 7, n: '雙翼下壓', a: '離開紅圈' },
+      skill3: { an: 'skill3', k: 'aim', ev: [4, 8], r: 1.1, m: 0.9, fx: ['wing_gust', 'slash'], pal: 'blood', n: '翼風追撲', a: '一直移動，別停下' },
+      enrage: { an: 'enrage', k: 'aim', ev: [2, 4, 9], r: 1.2, m: 0.9, kb: 0.8, fx: ['wing_gust', 'impact'], pal: 'blood', sh: 6, n: '振翅連撲', a: '一直移動，別停下' } } });
+  /* 檮杌：被動硬化——每次實際受擊疊一層減傷（每層 −8%，最多 6 層）；3 秒沒被打就掉光；滿層時播一次硬化演出（不加層） */
+  mkBoss('taowu', { pre: 'tw', name: '檮杌', size: 2.6, pal: 'earth', rageTip: '硬化衝撞——牠越被打越硬，停手一下讓硬化退掉', sub: '四凶', near: 2.4,
+    close: ['attack1', 'attack2', 'skill3'], far: ['skill2', 'skill2', 'skill3'],
+    tick(enc, e) { const v = enc.v; if (v.hs && v.t - (v.ht || 0) > S(3)) { v.hs = 0; G.UI.toast('檮杌的硬化退了'); } },
+    onDamage(e, d) { const v = e.enc.v; if (!v) return false; const red = Math.min(0.48, (v.hs || 0) * 0.08); if (red) e.hp = Math.min(e.hpMax, e.hp + d * red); v.ht = v.t; if ((v.hs || 0) < 6) { v.hs = (v.hs || 0) + 1; if (v.hs === 6 && !e.mv) { begin(e, 'harden'); G.UI.toast('檮杌硬化到極限——先停手'); } } return false; },
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.6, r: 1.6, m: 1.2, kb: 1.0, fx: 'impact' },
+      attack2: { an: 'attack2', k: 'front', ev: [5], cx: 1.6, r: 1.6, m: 1.1, up: 1.0, fx: 'impact' },
+      harden: { an: 'skill1', k: 'self', ev: [7], r: 0.01, m: 0, fx: 'stone_crack' },
+      skill2: { an: 'skill2', k: 'dash', ev: [4, 6, 9], L: 6, w: 0.9, m: 1.4, kb: 1.6, fx: 'stomp', sh: 8, n: '壓肩衝撞', a: '往側邊閃開' },
+      skill3: { an: 'skill3', k: 'front', ev: [4, 8], cx: 1.6, r: 1.7, m: 0.8, kb: 0.8, fx: 'impact' },
+      enrage: { an: 'enrage', k: 'dash', ev: [3, 6, 9], L: 7, w: 1.0, m: 1.6, kb: 1.8, up: 0.6, fx: ['stomp', 'stone_crack'], sh: 9, n: '硬化衝撞', a: '往側邊閃開' } } });
+  mkBoss('hundun', { pre: 'hd', name: '混沌', size: 2.6, pal: 'blood', rageTip: '換位亂流——被換到牠身邊後立刻跑開', sub: '四凶', near: 2.4,
+    close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['skill1', 'skill3', 'skill1'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.5, r: 1.6, m: 1.2, kb: 1.0, fx: 'impact' },
+      attack2: { an: 'attack2', k: 'front', ev: [5], cx: 1.4, r: 1.8, m: 1.1, up: 0.8, fx: 'impact' },
+      skill1: { an: 'skill1', k: 'swap', ev: [7], r: 1.6, m: 0, fx: 'chaos_swap', n: '混亂換位', a: '注意你的位置被換走' },
+      skill2: { an: 'skill2', k: 'self', ev: [6], r: 3.0, m: 1.1, kb: 1.4, fx: ['whirlwind', 'stomp'], pal: 'wind', sh: 7, n: '四翼亂流', a: '離開紅圈' },
+      skill3: { an: 'skill3', k: 'swap', ev: [4, 8], r: 1.8, m: 1.3, kb: 1.2, fx: ['chaos_swap', 'impact'], n: '換位撞擊', a: '換位後立刻跑開' },
+      enrage: { an: 'enrage', k: 'swap', ev: [4, 7, 9], r: 2.6, m: 0.9, kb: 1.4, fx: ['whirlwind', 'impact'], pal: 'wind', sh: 8, n: '換位亂流', a: '換位後立刻跑開' } } });
+
+  /* 提示列：招式｜該做什麼｜倒數 */
+  if (B.HINTS) {
+    B.HINTS['sz_zaochi:charge'] = (e, m) => m.t < m.A ? { n: '齒鑿衝鋒', a: '往側邊閃開', left: m.A - m.t, tot: m.A, cast: e } : null;
+    B.HINTS['sz_zaochi:slam'] = (e, m) => m.t < m.T ? { n: '盾砸地', a: '離開紅圈', left: m.T - m.t, tot: m.T, cast: e } : null;
+    const H2 = (n, a, key) => (e, m) => m.t < m[key] ? { n, a, left: m[key] - m.t, tot: m[key], cast: e } : null;
+    B.HINTS['sz_jiuying:fire'] = H2('火首吐息', '往側邊閃開', 'T'); B.HINTS['sz_jiuying:water'] = H2('水首吐息', '往側邊閃開', 'T');
+    B.HINTS['sz_jiuying:roar9'] = H2('九首齊吼', '離開紅圈', 'T'); B.HINTS['sz_jiuying:both'] = H2('水火同吐', '往側邊閃開', 'T');
+    B.HINTS['sz_xiangliu:nine'] = (e, m) => m.t < m.H[8] ? { n: '九首輪咬', a: '一直移動，別停下', left: m.H[8] - m.t, tot: m.H[8], cast: e } : null;
+    B.HINTS['sz_xiangliu:swamp'] = H2('毒沼', '離開綠圈，別站在毒池裡', 'T'); B.HINTS['sz_xiangliu:fan'] = H2('九首齊吐', '站到兩條之間或繞到側邊', 'T');
+    B.HINTS['sz_xiangliu:rain'] = (e, m) => m.t < m.T + 20 ? { n: '毒雨', a: '閃開地上的綠圈', left: m.T + 20 - m.t, tot: m.T + 20, cast: e } : null;
+    B.HINTS['sz_zaochi:guard'] = (e, m) => m.t < m.C ? { n: '舉盾架勢', a: m.blk ? '要反擊了，快離開' : '別打盾，等牠放下', left: m.C - m.t, tot: m.C, cast: e } : null;
+  }
+})();

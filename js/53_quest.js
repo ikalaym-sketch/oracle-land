@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.752.0  (2026-12-14)　任務討伐步驟支援 eliteT（頭目種類）、eliteR（頭目體型）；抵達劇情同一步驟只播一次
+ * 版本    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
+ * 舊版    : r3.752.0  (2026-12-14)　任務討伐步驟支援 eliteT（頭目種類）、eliteR（頭目體型）；抵達劇情同一步驟只播一次
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　任務頭上記號抬高（1.45→1.62 個身高）
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
@@ -36,6 +37,9 @@
   Q.add = function (q) { q.steps = q.steps || []; q.steps.forEach((s, i) => { if (s && s._si === undefined) s._si = i; pidFill(s); }); pidFill(q.giver); Q.L.push(q); Q.by[q.id] = q; return q; };   /* r3.266.0：_si＝步驟原本的位置。之後各模組插入新步驟（試刀、推理、護送…）時，a/text 的 cN_mM:sK 台詞仍對回原本那一步，不會掛到插進來的步驟上 */
   Q.state = id => st(id);
   Q.isDone = id => !!(st(id) && st(id).done);
+  /* r3.767.0：這張圖有沒有任務在進行（主線、支線、委託的目前步驟在這張圖，或這張圖上還有沒播的走近劇情）。世界事件、世界頭目、劍豪都會避開 */
+  Q.mapBusy = id => { for (const q of Q.L) { const s = st(q.id); if (!s || s.done) continue; const c = q.steps[s.s]; if (c && c.map === id) return true; }
+    return id === SC.id && Q.marks.some(m => m.near && !m.fired && !m.dead); };
   Q.active = id => { const s = st(id); return !!(s && !s.done); };
   const avail = q => !st(q.id) && (!q.ch || HUB.open(q.ch) || q.ch <= HUB.cur()) && (!q.after || [].concat(q.after).every(Q.isDone)) && (!q.need || q.need());
   Q.avail = avail;   /* r3.215.0：給任務頁「可接」用 */

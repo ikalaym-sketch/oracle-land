@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.753.0  (2026-12-14)　文也、小雪台詞去掉「第十章／第十一章」
+ * Version : r3.767.0  (2026-12-16)　劇情步驟加 until／late：等人到齊、圖載好才開始講話（逾時直接放到定點）；HW.arrived
+ * 舊版    : r3.753.0  (2026-12-14)　文也、小雪台詞去掉「第十章／第十一章」
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
@@ -90,9 +91,11 @@
   function nextBeat() { const S = HW.sc; if (!S) return; const b = S.q.shift(); if (!b) { HW.sc = null; S.done && S.done(); return; } S.b = b; S.t = 0;
     try { b.fn && b.fn(); } catch (e) { console.warn('hw beat', e); }
     if (b.say) { S.b = null; G.DLG.start(typeof b.say === 'function' ? b.say() : b.say, nextBeat); return; }
+    if (b.until && !b.wait) b.wait = 600;   /* r3.767.0：until＝等條件成立（人到齊、圖載好）才往下；wait＝最多等幾格，逾時先叫 late（把人直接放到定點）再往下 */
     if (!b.wait) nextBeat(); }
   HW.foe = (type, x, y, o) => { const e = G.spawnOni(x, y, 0, Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2), type); if (!e) return null; e.delay = 0; e.stun = 1e9; e.hwa = 1; e.st = 'walk'; e.face = (o && o.face) || -1;
     if (o) Object.assign(e, o); HW.actors.push(e); return e; };
+  HW.arrived = (...L) => L.every(n => { const o = typeof n === 'function' ? n() : n; return !!(o && !o.march && (o.u || o.npc || o.anim)); });   /* r3.767.0：人都生出來、圖載好、走到定點（npcGo 到了會把 march 歸 0） */
   HW.go = (e, x, y, sp) => { if (e) { e._tx = x; e._ty = y; e._sp = sp || 1.6; } };
   HW.kill = e => { if (e && e.st !== 'dead') { e.st = 'dead'; e.t = 0; e.hold = undefined; e.hp = 0; } };
   HW.hit = e => { if (e && e.st !== 'dead') { e.st = 'atk'; e.t = 0; e.atkMs = 900; e.atkHit = true; } };
@@ -107,7 +110,8 @@
     if (S && S.b && S.b.wait && G.mode === 'play' && !G.DLG.active() && !G.MENU.open && !G.SC.trans) { G.UI.step(); G.playT++; S.t++;
       const IN = G.IN; IN.stick = null; IN.mx = IN.my = 0; for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult']) IN[k] = false;
       actorTick(); if (AMB) AMB.bubs = []; try { S.b.tick && S.b.tick(S.t); } catch (e) { console.warn('hw tick', e); }
-      G.NPCLIFE.step(); G.SC.step(); G.fxStep(); if (S.t >= S.b.wait) nextBeat(); return; }
+      G.NPCLIFE.step(); G.SC.step(); G.fxStep(); const ok = !!(S.b.until && (() => { try { return S.b.until(); } catch (e) { return false; } })());
+      if (ok || S.t >= S.b.wait) { if (S.b.until && !ok && S.b.late) try { S.b.late(); } catch (e) { console.warn('hw late', e); } nextBeat(); } return; }
     return step0.apply(this, arguments); }; })();   /* 09_main 在本檔之後才定義 G.step */
   /* 居民演員：走到某處 */
   HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && AMB.remove(m)) : (m => { m.hold = true; m.march = 0; }); };

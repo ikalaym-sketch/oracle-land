@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.754.0  (2026-12-14)　河童大將戰後接汐音入隊（G.C2SHION）
+ * Version : r3.767.0  (2026-12-16)　走近觸發的劇情：同場人物全部站好、圖載好才開始對話（最多等 10 秒）；第二章交給河童那條的戰後台詞改成蛟幼體
+ * 舊版    : r3.754.0  (2026-12-14)　河童大將戰後接汐音入隊（G.C2SHION）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 舊版    : r3.293.5  (2026-12-01)　頭目友軍（好感助陣等）交給頭目繪製：原本整隻不畫，只看得到招式
@@ -60,7 +61,7 @@
   /* ---------- 站位人物 ---------- */
   function stand(spec, x, y, m) { const p = (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
     const nm = spec.who || spec.name, same = n => n && n.name && nm && (n.name === nm || (G.CAST && G.CAST.same(n.name, nm)));
-    if (nm) { const here = G.NPC.find(n => same(n) && !n.ally && !(m.sts || []).includes(n)); if (here) { m.reuse = 1; return here; } }   // 地圖上本來就站著這個人 → 直接用他
+    if (nm) { const here = G.NPC.find(n => same(n) && !n.ally && !(m.sts || []).includes(n)); if (here) { m.reuse = 1; (m.re = m.re || []).push(here); return here; } }   // 地圖上本來就站著這個人 → 直接用他
     if (spec.anim) { const o = { anim: spec.anim, hk: spec.hk || 1, nat: spec.nat || 1, name: spec.name, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o);
       Promise.resolve(A.load(spec.anim)).then(u => { if (!u || !u.act || m.dead) return; o.u = u; o.clip = u.act[spec.clip] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; }, () => 0); return o; }
     const f = G.STAGE && G.STAGE.find(spec.who); if (!f) return null;
@@ -68,11 +69,14 @@
     if (f.k === 'amb') { if (!G.AMB) return null; G.AMB.add(f.u, p[0], p[1], { name: spec.who, hold: true }).then(n => { if (!n) return; if (m.dead) { G.AMB.remove(n); return; } (m.ns = m.ns || []).push(n); n.face = H.x < n.x ? -1 : 1; if (m.spec === spec) m.n0 = n; }); return null; }
     const key = f.key && f.key(); if (!key) return null;
     return stand({ anim: key, clip: f.cn, hk: f.hk || 1, nat: f.nat || 1, name: spec.who }, p[0], p[1], m); }
+  Q.stand = stand;   /* r3.767.0：給 350 神州劇情用（依名字把舊人物站到定點） */
   function point(c) { const d = SC.def, n = d.nodes || {}, b = n[c.at] || n.center || d.start || [d.w / 2, d.h * 0.66]; return [b[0] + (c.dx || 0), b[1] + (c.dy || 0)]; }
   Q.nearCut = function (q, step, s) { const c = NEAR[q.id + ':' + s.s] || step.near; if (!c) return false; if (!step.text) step.text = c.who ? '和' + c.who + '說話' : '查看' + (c.label || '');
     let [x, y] = point(c); for (let k = 0; k < 4 && Q.marks.concat(G.HUB && G.HUB.marks || []).some(o => o.x > -999 && Math.hypot(o.x - x, (o.y - y) * 1.4) < 70); k++) x += 90;   // 與其他互動點錯開
     const m = { id: q.id + ':near', q, x, y, label: c.label || c.who || '……', kind: c.who ? 'talk' : 'look', qmark: '…', main: !!q.main, near: 1, main0: c };
-    m.run = () => { if (m.fired) return; m.fired = 1; G.UI.near = null; const L = typeof step.lines === 'function' ? step.lines() : (step.lines || []); G.DLG.start(L, () => Q.next(q.id)); };
+    m.need = (c.who ? 1 : 0) + (c.with || []).length; m.t0 = G.t;   /* r3.767.0：同場的人都站好、圖都載好才開始對話（最多等 10 秒，避免某人載不到卡死） */
+    m.ready = () => (m.sts || []).filter(o => o.npc || o.u).length + (m.ns || []).length + (m.re || []).length >= m.need || G.t - m.t0 > 600;
+    m.run = () => { if (m.fired || !m.ready()) return; m.fired = 1; G.UI.near = null; const L = typeof step.lines === 'function' ? step.lines() : (step.lines || []); G.DLG.start(L, () => Q.next(q.id)); };
     Q.marks.push(m);
     if (c.who) { m.spec = { who: c.who }; const o = stand(m.spec, x, y, m); if (o) { m.st0 = o; if (m.reuse) { x = m.x = o.x; y = m.y = o.y; } } }
     for (const w of c.with || []) stand(w.anim ? Object.assign({}, w) : { who: w.who }, x + (w.dx || 0), y + (w.dy || 0), m);
@@ -83,7 +87,7 @@
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
     if (++tk % 4) return; for (const m of Q.marks) if (m.sts && !m.dead) for (const n of m.sts) if (!G.NPC.includes(n)) G.NPC.push(n);
     if (busy()) return; const R = HH() * SC.depth(H.y) * 2.6;
-    for (const m of Q.marks) if (m.near && !m.fired && !m.dead) { const n = m.n0 || m.st0, x = n ? n.x : m.x, y = n ? n.y : m.y; const d = Math.hypot(H.x - x, (H.y - y) * 1.4); if (d >= R) m.armed = 1; else if (d < R && m.armed) { m.run(); break; } } };   // 要從外面走進來才觸發（原地站著可點對話鈕）
+    for (const m of Q.marks) if (m.near && !m.fired && !m.dead) { const n = m.n0 || m.st0, x = n ? n.x : m.x, y = n ? n.y : m.y; const d = Math.hypot(H.x - x, (H.y - y) * 1.4); if (d >= R) m.armed = 1; else if (d < R && m.armed && m.ready()) { m.run(); break; } } };   // 要從外面走進來才觸發（原地站著可點對話鈕）
 
   /* ======================= 2. 戰後定點：章節頭目 ======================= */
   const T1 = () => (G.STORY_T1 && G.STORY_T1.kamaWin) || [say('shiro', '先把孩子帶回家。')];
@@ -92,8 +96,10 @@
       near: { at: 'alcove_forecourt', who: null, label: '巢邊的鎌鼬', with: [{ anim: 'b_kama', clip: 'kama1_idle_left3q', hk: 1.1, nat: -1, name: '鎌鼬長兄', pid: 'kamaitachi' }, { anim: 'b_kama', clip: 'kama2_idle_left3q', hk: 1.0, nat: -1, name: '鎌鼬次兄', dx: 64, dy: 14 }, { anim: 'b_kama', clip: 'kama3_idle_left3q', hk: 0.95, nat: -1, name: '鎌鼬三弟', dx: 124, dy: -6 }, { who: '小太', dx: -70, dy: 8 }] },
       lines: () => T1(), done() { F().nest = true; G.HUB && G.HUB.chapterClear(1); } },
     { ch: 2, map: 'W_R02_06', boss: 'boss_W_R02_06', name: '河童大將', pid: 'kappa_general', next: '回共岸河堤，告訴兩村的人', near: { at: 'center', dx: 140, dy: -20, who: '河童大將' },
-      lines: () => [say('kappa_general', '（大將背上的黑符化成灰，眼裡的紅光一點一點退去。）……咕……頭好痛。'), say('kappa_general', '人類？……是你把那張符撕下來的？'), say('soma', '是誰貼的？'),
-        say('kappa_general', '一個穿黑衣的陰陽師。他說河灣的水，要往他指的地方流。……我不肯，他就把符拍在我背上。'), say('kappa_general', '之後的事，我只記得河在哭。田淹了嗎？村子……還在嗎？'),
+      lines: () => [...(C('c2_stone') === 'kappa' ? [say('kappa_general', '（河童大將站在淺灘上喘氣，身上全是蛟的爪痕。）……咕。人類，你們來得正好。'), say('soma', '那隻蛟背上的符，是誰貼的？'),   /* r3.767.0：交給河童那條打的是蛟幼體 */
+          say('kappa_general', '一個穿黑衣的陰陽師。他說河灣的水，要往他指的地方流。……那隻小蛟本來很乖，符一貼上去，牠就瘋了。'), say('kappa_general', '我一個人在水裡攔了三天，攔不住。田淹了嗎？村子……還在嗎？')]
+        : [say('kappa_general', '（大將背上的黑符化成灰，眼裡的紅光一點一點退去。）……咕……頭好痛。'), say('kappa_general', '人類？……是你把那張符撕下來的？'), say('soma', '是誰貼的？'),
+        say('kappa_general', '一個穿黑衣的陰陽師。他說河灣的水，要往他指的地方流。……我不肯，他就把符拍在我背上。'), say('kappa_general', '之後的事，我只記得河在哭。田淹了嗎？村子……還在嗎？')]),
         C('c2_stone') === 'kappa' ? say('kappa_elder', '（河童們從蘆葦裡冒出頭來。）大將！村子沒事！是這位人類帶著我們找到封印石的！') : say('shiro', '東村的水閘撐住了。再晚一天，就難說了。'),
         say('kappa_general', '……河童欠人類一次。這條河，我會親自導回原來的河道。'), say('kappa_general', '告訴兩岸的人——水不是誰的，是大家的。吵架的力氣，留著修橋吧。'),
         say('shiro', '黑衣陰陽師……跟上游被移走的封印石，是同一個人。'), ...(G.C2SHION ? G.C2SHION() : []), say('soma', '先回共岸河堤。五平和真穗還在等消息。')] },   /* r3.754.0：汐音在這裡提出加入 */

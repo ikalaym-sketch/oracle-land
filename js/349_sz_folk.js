@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.765.0  (2026-12-16)　新增：終章・神州大陸 百姓 29 種＋驛站馬車、渡船（區域之間移動，選單照時雨）
+ * 版本    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
+ * 舊版    : r3.766.0  (2026-12-16)　人物編號：神州半身像（百姓 6、第一批人物 13＋洛千機冷笑、屠剛附身）補進 G.ID，台詞用人物編號就對得到半身像
+ * 舊版    : r3.765.0  (2026-12-16)　新增：終章・神州大陸 百姓 29 種＋驛站馬車、渡船（區域之間移動，選單照時雨）
  * 說明    : 一、百姓（a/p/n_sz_folk_*，出圖方第 1～3 批）：照 2026-12-16_0120_SZ_FOLK_ART_PROMPT 的據點表放進 8 個據點。
  *              走 20_npc（G.AMB）原本的配置：h＝走動的人、s＝商店（雜貨 goods／藥 med／兵器 smith）；專屬動作由 20_npc 隨機播。
  *              職業台詞、地點台詞、路人對話都用神州專用的（進神州地圖時換掉日本那套路人對話，離開換回）。
@@ -8,6 +10,7 @@
  *              點車夫／船夫：搭馬車（渡船）／送我去任務的地方／不了。出發：甩鞭（撐篙）→ 車船往右駛出 → 換圖。
  *              去過的據點才會出現在目的地；測試頁旗標 sz_t_all＝全部開放。附近有妖怪、頭目戰時不能搭。
  *           三、半身像：雜貨商、藥師、鐵匠、驛站車夫、渡船船夫、客棧老闆娘（a/bust/bust_sz_folk_*）。
+ *           四、人物編號：CH＝預設半身像（名字對到這張）；ALT＝同一人的另一張（洛千機冷笑 luo_qianji_sneer、屠剛附身 sz_tu_gang_possessed），台詞寫 who:'luo_qianji_sneer' 才用。
  * 介面    : G.SZF = { TOWN, POST, open(id), ride(to, kind) }
  * 依賴    : 20_npc（G.AMB、G.NPCD、G.SHOPTALK）、348_sz_maps（G.SZM.SCN）、48_occlude（OCC.add 排序）、05_dialog（DLG.BN）
  * ========================================================================== */
@@ -26,7 +29,15 @@
     herder: ['牧人', 'sz_high'], highland_woman: ['高原婦人', 'sz_high'], highland_elder: ['高原老人', 'sz_high'] };
   for (const k in NM) D.UNIT[u(k)] = NM[k];
   D.UNIT.n_sz_carriage = ['驛站馬車']; D.UNIT.n_sz_ferry = ['渡船'];
-  if (G.DLG && G.DLG.BN) for (const k of ['grocer', 'herbalist', 'smith', 'driver', 'boatman', 'innkeeper']) G.DLG.BN[NM[k][0]] = 'sz_folk_' + k;
+  /* ---------- 人物編號＝半身像編號（202_ids 在載入時就建好表，這裡另外補進 G.ID，台詞可寫 who:'luo_qianji'） ---------- */
+  const CH = { sz_folk_grocer: '雜貨商', sz_folk_herbalist: '藥師', sz_folk_smith: '鐵匠', sz_folk_driver: '驛站車夫', sz_folk_boatman: '渡船船夫', sz_folk_innkeeper: '客棧老闆娘',
+    liyuan: '黎鳶', pei_wenzheng: '裴文正', li_changge: '李長歌', luo_qianji: '洛千機', sz_tu_gang: '屠剛', sz_bandit_second: '二當家',
+    sz_port_official: '港口官員', sz_ship_owner: '船行老闆', sz_dock_foreman: '碼頭工頭', sz_gate_officer: '守門官', sz_teahouse_owner: '茶館老闆', sz_clerk: '書吏', sz_caravan_boss: '商隊老闆' };
+  /* 同一人另一張半身像（劇情指定才用）：洛千機冷笑、屠剛附身——編號不同、名字相同，不搶預設 */
+  const ALT = { luo_qianji_sneer: '洛千機', sz_tu_gang_possessed: '屠剛' };
+  (function reg() { const BN = G.DLG && G.DLG.BN, ID = G.ID; if (!BN) return;
+    for (const id in CH) { BN[CH[id]] = id; if (ID) { ID.CH[id] = { id, n: CH[id], bust: id, names: [CH[id]] }; ID.NM[CH[id]] = id; } }
+    if (ID) for (const id in ALT) ID.CH[id] = { id, n: ALT[id], bust: id, names: [] }; })();
 
   /* ---------- 各據點配置（照據點表） ---------- */
   const SHOP3 = id => [[u('grocer'), 'goods_' + id], [u('herbalist'), 'med_' + id], [u('smith'), 'smith_' + id]];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
+ * Version : r3.767.0  (2026-12-16)　世界事件避開：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖（任務做完才補發）
+ * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.466.0  (2026-12-01)　五條大橋：場上有敵人時出口鎖住
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
@@ -152,8 +153,11 @@
     [6, 'W_R06_04', 'kioni', '鬼王'], [7, 'W_R07_05', 'kagemusha', '影武者'], [8, 'W_R08_05', 'ushioni', '牛鬼'], [9, 'W_R09_05', 'jorogumo', '絡新婦'], [10, 'W_R10_05', 'oumibozu', '綿津見大神'],
     [11, 'W_R11_04', 'skelred', '赤骨將'], [12, 'W_R12_04', 'hoikazuchi', '火雷大神']];
   EV.WBOSS = WBOSS;
+  /* r3.767.0：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖，不放世界事件 */
+  const busyX = id => { const Q = G.QST, b = S().wb2; return !!((Q && Q.mapBusy && Q.mapBusy(id)) || (b && !b.done && b.until > Date.now() && b.map === id) || (G.KENGO && G.KENGO.on && SC.id === id)); };
+  EV.busyX = busyX;
   EV.world = function () { const s = S(), now = Date.now(); let w = s.wev; if (w && w.until > now) return w;
-    const P = AM.P(), seen = s.seen || {}, maps = []; for (let c = 2; c <= Math.min(12, P); c++) (G.WORLD.chapters[c] || []).forEach(id => { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && seen[id]) maps.push(id); });
+    const P = AM.P(), seen = s.seen || {}, maps = []; for (let c = 2; c <= Math.min(12, P); c++) (G.WORLD.chapters[c] || []).forEach(id => { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && seen[id] && !busyX(id)) maps.push(id); });
     if (!maps.length) ['W_R01_03', 'W_R01_04'].forEach(id => { if (seen[id]) maps.push(id); });
     const towns = TOWNS.filter(t => t[1] <= P && seen[t[0]]).map(t => t[0]);   // 只挑已到訪的地圖／城鎮
     const ks = Object.keys(WEV).filter(k => (!WEV[k].p || P >= WEV[k].p) && (!WEV[k].need || WEV[k].need()) && (WEV[k].map ? !!seen[WEV[k].map] : WEV[k].town ? towns.length : maps.length));   // r3.54.0：固定地圖／條件
@@ -201,12 +205,12 @@
     if (S().war && S().war.map === id && G.WARP) { const w = S().war; EV.mul = w.diff; EV.cur = G.WARP.battle(w, { reward, finish, fail, waves, wave, alive, spot, elite, load, foesOf, has, rnd }); return; }
     /* 世界事件 */
     const w = EV.world();
-    if (w.map === id && !w.done && (P >= 2 || F().nest) && (d.safe || G.STORY.autoSpawnOk(id))) { const def = WEV[w.k]; const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, H), world: 1 }); if (c) { G.UI.banner('世界事件：' + def.n, def.d(id)); return; } }
+    if (w.map === id && !w.done && !busyX(id) && (P >= 2 || F().nest) && (d.safe || G.STORY.autoSpawnOk(id))) { const def = WEV[w.k]; const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, H), world: 1 }); if (c) { G.UI.banner('世界事件：' + def.n, def.d(id)); return; } }
     /* 世界頭目 */
     EV.wbWorld(); wbSpawn(id);   // 只在宣告的地圖、有效時間內出現
     if (EV.force) { const def = RAND.find(e => e.k === EV.force); EV.force = null; if (def) { begin(def); return; } }   // 測試用
     /* 隨機事件（野外） */
-    if (d.safe || d.boss || d.dungeon || !d.spawn) return; if (!G.STORY.autoSpawnOk(id)) return;
+    if (d.safe || d.boss || d.dungeon || !d.spawn) return; if (!G.STORY.autoSpawnOk(id) || busyX(id)) return;
     if (EV.cool > 0) { EV.cool--; return; } if (Math.random() >= 0.25) return;
     const ch = d.ch || 1, L = RAND.filter(e => (!e.ch || (ch >= e.ch[0] && ch <= e.ch[1])) && (!e.p || P >= e.p)); let tot = 0; L.forEach(e => tot += e.w); let r = Math.random() * tot;
     const def = L.find(e => (r -= e.w) < 0) || L[0]; if (begin(def)) EV.cool = 1;
@@ -214,7 +218,7 @@
   /* r3.54.0：世界事件補發——人已在該圖、任務波次／劇情結束後、被任務打斷 → 條件成立時開始（原本只在進圖瞬間判斷） */
   EV.tryWorld = function () { const id = SC.id, d = G.D.scenes[id], w = EV.world(); if (!d || !w.k || w.done || w.map !== id || !F().prologue) return;
     const c0 = EV.cur; if (c0 && !c0.done) { if (c0.world && G.QWAVE && G.QWAVE.on) EV.cur = null; return; }   // 任務波次把事件打斷：放掉，之後重來
-    if ((G.QWAVE && G.QWAVE.on) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open)) return;
+    if ((G.QWAVE && G.QWAVE.on) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || busyX(id)) return;   /* r3.767.0：任務做完才補發 */
     if (!w.test && (!(AM.P() >= 2 || F().nest) || !(d.safe || G.STORY.autoSpawnOk(id)))) return;   /* r3.298.3：測試選單叫出的世界事件不受「第 2 章後才開放」限制 */
     const def = WEV[w.k]; for (const e of G.E) if (!e.qid && !e.bb && !e.boss && !e.ev) { e.hp = 0; e.st = 'dead'; }
     const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, heroLv()), world: 1 }); if (c) G.UI.banner('世界事件：' + def.n, def.d(id)); };

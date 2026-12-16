@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/347_sz_boss.js
- * 版本    : r3.763.0  (2026-12-15)　終章・神州大陸頭目：鑿齒、九嬰、相柳（手寫）；大風、封豨、修蛇、四凶（饕餮／窮奇／檮杌／混沌）（資料驅動 mkBoss）
+ * 版本    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
+ * 舊版    : r3.766.0  (2026-12-16)　加黑虎寨主・屠剛（人形頭目，窮奇附身；猛虎劈直線、虎嘯震開、狂暴連斬）；mkBoss 可自訂半身像、血量倍率
+ * 舊版    : r3.763.0  (2026-12-15)　終章・神州大陸頭目：鑿齒、九嬰、相柳（手寫）；大風、封豨、修蛇、四凶（饕餮／窮奇／檮杌／混沌）（資料驅動 mkBoss）
  * 說明    : 鑿齒（畫面身高 2.6 個主角；交接設定 3.5 在手機橫向畫面會超出上緣）：盾撞（前方近身、擊退）、長矛三連刺（前方直線三段）、齒鑿衝鋒（低頭直線貫穿）、長矛橫掃一圈（周身兩段）、盾砸地（周身震波、震飛）。
  *           血量 50%：咆哮進入狂暴——攻擊 +25%、出招間隔縮短，加入「舉盾架勢」：架盾期間受傷 −90%，架盾時被打到 → 架勢結束時盾擊反擊（周身、擊退震飛）；
  *           沒被打 → 只收盾（玩家等他放下就好）。提示列（B.HINTS）：衝鋒、砸地、架勢顯示「該做什麼＋倒數」。
@@ -199,7 +201,7 @@
     for (const [n, c] of Object.entries(o.mv)) MV2[n] = mkMove(B2, c);
     MV2.rage = { go(e, m) { play(e, 'roar'); m.T = B2.at('roar', 4); m.L = B2.du('roar'); }, step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, PAL[o.pal] || P.blood, e.face); G.UI.banner(o.name + '　狂暴', o.rageTip); } return m.t >= m.L; } };
     MV2.intro = { go(e, m) { toward(e); play(e, 'roar'); m.T = B2.at('roar', 4); m.L = B2.du('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, PAL[o.pal] || P.earth, e.face); return m.t >= m.L; } };
-    B.reg('sz_' + id, { name: o.name, sub: o.sub || '十大兇獸', unit: 'b_sz_' + id, hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_' + id,
+    B.reg('sz_' + id, { name: o.name, sub: o.sub || '十大兇獸', unit: 'b_sz_' + id, hpK: o.hpK || 22, atkK: o.atkK || 2.0, nat: 1, dir: 'r', foes: o.foes || [], bust: o.bust || 'bust_' + id,
       actors: [{ id: o.pre, name: o.name, size: o.size, moves: [] }], mv: MV2,
       director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return; if (o.tick) o.tick(enc, e);
         if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
@@ -211,6 +213,15 @@
       onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = -1; enc.v = { t: 0 }; } });
     if (B.HINTS) for (const [n, c] of Object.entries(o.mv)) if (c.n) B.HINTS['sz_' + id + ':' + n] = (e, m) => { const end2 = m.E ? m.E[m.E.length - 1] : 0, nx = m.E ? m.E.find(t => t > m.t) : null; return nx != null ? { n: c.n, a: c.a, left: (c.k === 'aim' || c.k === 'gust' ? end2 : nx) - m.t, tot: end2, cast: e } : null; };
   };
+  /* r3.766.0：黑虎寨主・屠剛（人形頭目，窮奇附身）：虎嘯＝貼身震開（防一直貼著打）；狂暴後加連斬三段 */
+  mkBoss('tu_gang', { pre: 'tg', name: '屠剛', size: 1.3, pal: 'steel', rageTip: '連斬三段——第一刀之後還有兩刀，別急著貼上去', sub: '黑虎寨主', near: 1.9, bust: 'bust_sz_tu_gang_possessed', hpK: 16,
+    close: ['attack1', 'attack2', 'attack3', 'skill2'], far: ['skill1', 'attack3', 'skill1'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.2, r: 1.2, m: 1.0, fx: 'slash', pal: 'steel' },
+      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.2, r: 1.3, m: 1.1, kb: 0.5, up: 0.8, fx: 'slash', pal: 'steel' },
+      attack3: { an: 'attack3', k: 'front', ev: [7], cx: 1.4, r: 1.5, m: 1.4, kb: 1.2, fx: ['slash', 'impact'], pal: 'steel', sh: 5 },
+      skill1: { an: 'skill1', k: 'lane', ev: [7], L: 4.0, w: 0.9, m: 1.5, kb: 1.4, fx: ['slash', 'stomp'], pal: 'steel', sh: 7, n: '猛虎劈', a: '往上下閃開' },
+      skill2: { an: 'roar', k: 'self', ev: [7], r: 2.4, m: 0.8, kb: 2.2, fx: ['roar', 'stomp'], pal: 'blood', sh: 6, n: '虎嘯', a: '離開紅圈' },
+      enrage: { an: 'enrage', k: 'front', ev: [3, 6, 9], cx: 1.3, r: 1.4, m: 0.8, kb: 0.6, fx: 'slash', pal: 'blood', n: '連斬', a: '退開，等三刀砍完' } } });
   /* 事件格（ev）＝交接 events.frame − 1 */
   mkBoss('dafeng', { pre: 'df', name: '大風', size: 3.0, pal: 'wind', rageTip: '全場強風——逆著風往牠身邊靠', near: 2.6,
     close: ['attack1', 'attack2', 'skill1', 'skill3'], far: ['skill2', 'skill2', 'skill3', 'skill1'],

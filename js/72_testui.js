@@ -1,16 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.765.0  (2026-12-16)　測試頁「終章・神州大陸」加旗標「神州據點全開（驛站）」（sz_t_all）
+ * 版本    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
+ * 舊版    : r3.766.0  (2026-12-16)　測試頁「終章・神州大陸」加神州人物預覽（逐段播動作）、屠剛頭目、二當家、洛千機／屠剛兩種半身像
+ * 舊版    : r3.765.0  (2026-12-16)　測試頁「終章・神州大陸」加旗標「神州據點全開（驛站）」（sz_t_all）
  * 舊版    : r3.764.0  (2026-12-16)　測試頁新增「終章・神州大陸」：地圖 39 張跳轉、物件狀態切換 12 種、10 隻頭目
  * 舊版    : r3.760.0  (2026-12-15)　守護之龍篇加「前兆 1～5」跳轉鈕
  * 舊版    : r3.749.0  (2026-12-14)　測試頁捲動時，被蓋到的按鈕只在看得到的範圍可按（不再連按到上方膠囊下面的按鈕）；外觀全部解鎖含原本三套
- * 舊版    : r3.748.0  (2026-12-14)　測試頁重整成 8 頁：開關／進度（含守護之龍篇、道場劍豪）／戰鬥（含世界、動作檢視）／角色／裝備（專屬裝備分組）／素材（讀素材總表）／地圖／刀光；去掉重複按鈕
- * 舊版    : r3.656.0  (2026-12-11)　雷刀光：連續主電弧、分層、分岔、閃爍退場與殘電火花，刀身不再斷三截；測試新增「刀光」分頁（依屬性調整），火／水預設改用調好的值
- * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
- * 舊版    : r3.597.0  (2026-12-09)　修正：測試跳章掃描台詞時會真的執行台詞（結局台詞寫入結局旗標 → 兩岸城變重建期），改成掃完還原
- * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
- * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
- * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -292,7 +287,20 @@
         u.grid([['貨車翻倒', 'sz_cart'], ['寨門破', 'sz_gate'], ['結界石柱亮', 'sz_ward'], ['陣盤亮', 'sz_array'], ['寶箱開', 'sz_chest1'], ['冰柱碎', 'sz_ice'], ['丹爐亮', 'sz_dan'], ['神器台空', 'sz_relic'], ['荒漠傳點', 'sz_portal'], ['石壇破', 'sz_altar'], ['石封開', 'sz_seal'], ['深淵門開', 'sz_abyss'], ['神州據點全開（驛站）', 'sz_t_all']], u.cols, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n + (f[k] ? '✓' : ''), () => { f[k] = f[k] ? 0 : 1; done(n + (f[k] ? '：開' : '：關')); }, 'save', 'szf' + k));
         u.text('頭目（在目前地圖開打）：');
         u.grid([['鑿齒', 'sz_zaochi'], ['九嬰', 'sz_jiuying'], ['相柳', 'sz_xiangliu'], ['大風', 'sz_dafeng'], ['封豨', 'sz_fengxi'], ['修蛇', 'sz_xiushe'], ['饕餮', 'sz_taotie'], ['窮奇', 'sz_qiongqi'], ['檮杌', 'sz_taowu'], ['混沌', 'sz_hundun']],
-          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.boss(id)), 'test', 'szb' + id)); } },
+          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.boss(id)), 'test', 'szb' + id));
+        /* r3.766.0：神州人物預覽——點人物＝在主角旁邊放一個（同一人再點＝換下一段動作，頭上顯示段名）；屠剛＝頭目戰、二當家＝敵人 */
+        u.text('神州人物（點一次放到旁邊，再點換下一段動作）：');
+        const PV = T.szPv || (T.szPv = {}), AM = G.AMB;
+        const pv = (uid, nm) => () => { M.close(); G.DLG.list = null; const n0 = PV[uid];
+          if (n0 && AM.list.includes(n0)) { const L = Object.keys(n0.un.act); n0._pi = ((n0._pi || 0) + 1) % L.length; const a = L[n0._pi]; n0.hold = true; n0.st = 'act'; n0.act = a; n0.ms = 0; n0.chat = false; G.UI.toast(nm + '：' + a); return; }
+          const i = Object.keys(PV).length % 6; AM.add(uid, G.H.x + 70 + (i % 3) * 70, G.H.y + (i < 3 ? -30 : 40), { name: nm, hold: true }).then(n => { if (n) { PV[uid] = n; n.face = -1; } }); };
+        u.grid([['黎鳶', 'n_sz_liyuan'], ['李長歌', 'n_sz_li_changge'], ['洛千機', 'n_sz_luo_qianji'], ['裴文正', 'n_sz_pei_wenzheng'], ['屠剛（劇情用）', 'n_sz_tu_gang'], ['港口官員', 'n_sz_port_official'], ['船行老闆', 'n_sz_ship_owner'],
+          ['碼頭工頭', 'n_sz_dock_foreman'], ['守門官', 'n_sz_gate_officer'], ['茶館老闆', 'n_sz_teahouse_owner'], ['書吏', 'n_sz_clerk'], ['商隊老闆', 'n_sz_caravan_boss'], ['被擄的青年', 'n_sz_hostage_m'], ['被擄的姑娘', 'n_sz_hostage_f']],
+          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, pv(id, n), 'test', 'szp' + id));
+        u.grid([['頭目：黑虎寨主・屠剛', () => Z.boss('sz_tu_gang')], ['敵人：二當家 ×2', () => G.ASSET.enemies(['sz_bandit_second']).then(() => { for (let i = 0; i < 2; i++) G.spawnOni(G.H.x + 260, G.H.y + (i ? 40 : -40), 10, Math.max(G.SC.def.lv || 1, 110), 'sz_bandit_second'); })],
+          ['半身像：洛千機（正氣→冷笑）', () => G.DLG.start([{ who: 'luo_qianji', text: '在下洛千機。路過而已。' }, { who: 'luo_qianji_sneer', text: '……路過而已。' }])],
+          ['半身像：屠剛（附身→清醒）', () => G.DLG.start([{ who: 'sz_tu_gang_possessed', text: '吼——！' }, { who: 'sz_tu_gang', text: '……我、我剛剛在做什麼？' }])]],
+          u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(fn), 'test', 'szx' + n)); } },
     /* r3.286.0：最近更新——第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿 */
     { draw(u) { const f = F(), S0 = G.SAVE.data, N = G.NG2, MG = G.MAGA, Qs = Q(), go = id => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; };
         const B = (L, n) => u.grid(L, n || u.cols, ([t, fn, k, key], bx, by, bw) => btn(bx, by, bw, u.RH, t, fn, k, key));

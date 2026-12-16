@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.752.0  (2026-12-14)　劍豪再戰改成挑戰頁（DJ.rpage，跟五條大橋再戰同一種畫面）：左已擊敗名單可捲動、右難度／敵人倍率／獎勵／最高紀錄、出戰
+ * 版本    : r3.767.0  (2026-12-16)　劍豪傳聞避開：支線／委託進行中、世界事件、世界頭目在這張圖時不出
+ * 舊版    : r3.752.0  (2026-12-14)　劍豪再戰改成挑戰頁（DJ.rpage，跟五條大橋再戰同一種畫面）：左已擊敗名單可捲動、右難度／敵人倍率／獎勵／最高紀錄、出戰
  * 舊版    : r3.749.0  (2026-12-14)　劍豪刀光全改素材特效；新增步伐（間合、突進殘影、閃避無敵、反擊）、擊昏技（預警、3 秒免疫、追擊上限）、震波（近身連打 7 下震開）
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
@@ -380,7 +381,8 @@
   function rumor() { if (SC.id !== 'T_dojo') return; for (const id in STORY) { const s = ks(id); if (s.ru || !ready(id)) continue; s.ru = 1; G.SAVE.markDirty(); const S0 = STORY[id];
       return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor), nar('（傳聞：' + NAME[id] + '。到「' + (G.D.scenes[S0.maps[0]] || {}).name + '」可能會遇到。）')]); else { s.ru = 0; } }); } }
   /* 遭遇：故事地圖每次 20%，沒遇到 +10%，第 5 次必遇 */
-  function busy() { return (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || KD.on || G.DLG.active() || (G.QST && G.QST.L.some(q => q.main && G.QST.active(q.id) && G.QST.cur(q.id) && G.QST.cur(q.id).map === SC.id)); }
+  function busy() { const E = G.EV, w = G.SAVE.data.wb2, c = E && E.cur; return (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || KD.on || G.DLG.active() || (G.QST && G.QST.mapBusy ? G.QST.mapBusy(SC.id) : G.QST.L.some(q => q.main && G.QST.active(q.id) && G.QST.cur(q.id) && G.QST.cur(q.id).map === SC.id))
+      || !!(c && !c.done) || !!(w && !w.done && w.until > Date.now() && w.map === SC.id); }   /* r3.767.0：主線以外的任務、世界事件、世界頭目在這張圖時也不出 */
   function encounter() { for (const id in STORY) { const S0 = STORY[id], s = ks(id); if (!s.ru || s.won) continue; const i = s.sc; if (i >= S0.scene.length + 1) continue;
       const map = i < S0.scene.length ? S0.maps[i] : S0.maps[S0.maps.length - 1]; if (SC.id !== map || busy()) continue;
       const p = Math.min(1, 0.2 + 0.1 * s.miss) + (s.miss >= 4 ? 1 : 0); if (!KD.force && Math.random() >= p) { s.miss++; G.SAVE.markDirty(); continue; } s.miss = 0; KD.force = 0;

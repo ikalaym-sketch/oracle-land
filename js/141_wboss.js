@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 141_wboss.js
- * Version : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
+ * Version : r3.767.0  (2026-12-16)　世界頭目／頭目幻影避開：有任務在進行的圖不挑；已經挑到但任務、世界事件、劍豪在進行時，等做完再出
+ * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.268.0  (2026-11-30)　世界頭目獎勵等級改看有效等級
  * 舊版    : r3.254.0  (2026-11-28)　r3.254.0：世界頭目提醒不再另畫紅條（會疊在夥伴頭像上、換地圖也不消失），改由小地圖「事件」頁顯示與點擊前往
  * 舊版    : r3.115.0  (2026-11-26)　r3.115.0：鎌鼬幻影可出現在第 1 章地圖（第 1 章地圖不檢查自動生怪）
@@ -25,7 +26,7 @@
   const CHB = { kama: 1 }, END = [['h_katashiro', [7]], ['h_chigaeshi', [11, 12]]], P = () => (G.AMB && G.AMB.P ? G.AMB.P() : 1), done = () => !!F().boss_W_R12_06;
   /* 舊世界頭目停用 */
   EV.wbWorld = () => null; EV.wbNow = () => null;
-  const fieldMaps = chs => { const s = S().seen || {}, out = []; for (const c of chs) for (const id of (G.WORLD.chapters[c] || (c === 1 ? ['W_R01_03', 'W_R01_04'] : []))) { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && !d.town && s[id] && (c === 1 || G.STORY.autoSpawnOk(id))) out.push(id); } return out; };
+  const fieldMaps = chs => { const s = S().seen || {}, out = []; for (const c of chs) for (const id of (G.WORLD.chapters[c] || (c === 1 ? ['W_R01_03', 'W_R01_04'] : []))) { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && !d.town && s[id] && (c === 1 || G.STORY.autoSpawnOk(id)) && !(G.QST.mapBusy && G.QST.mapBusy(id))) out.push(id); } return out; };   /* r3.767.0：有任務在進行的圖不挑 */
   function chOf(id, D) { if (CHB[id]) return CHB[id]; const m = D && D.map && /^W_R(\d\d)_/.exec(D.map[0] || ''); return m ? +m[1] : 0; }
   function pool() { const L = [], seen = S().seen || {}, all = []; for (let c = 2; c <= Math.min(12, P()); c++) all.push(c);
     for (const [id, dm] of MINI) if (B.DEF[id] && seen[dm]) { const maps = fieldMaps(all); if (maps.length) L.push({ id, maps, ph: 0 }); }
@@ -44,7 +45,9 @@
   /* ---------- 開打 ---------- */
   let armT = 0;
   function arm(id) { const b = now(); if (!b || b.map !== id || armT) return; armT = 1; G.STORY.later(150, () => { armT = 0; fight(id); }); }
+  const evHere = id => { const w = S().wev, c = EV.cur; return !!((c && !c.done && c.world) || (w && !w.done && w.until > Date.now() && w.map === id && c && !c.done)); };
   function fight(id) { const b = now(); if (!b || b.map !== id || SC.id !== id || (B.enc && !B.enc.done)) return; const D = B.DEF[b.id]; if (!D) return;
+    if ((G.QST.mapBusy && G.QST.mapBusy(id)) || evHere(id) || (G.KENGO && G.KENGO.on) || G.DLG.active()) { G.STORY.later(600, () => { if (SC.id === id) arm(id); }); return; }   /* r3.767.0：這張圖有任務、世界事件或劍豪在進行：等做完再出 */
     G.UI.toast('強大的氣息逼近了……'); const want = SC.id;
     Promise.resolve(B.load(b.id)).then(() => G.ASSET.enemies(D.foes || [])).then(() => { if (SC.id !== want || !now()) return; const p = (SC.snap && SC.snap(H.x + 260, H.y, 'open', 320)) || [H.x + 260, H.y];
       const lv = (SC.def.lv || 1) + 3, enc = B.start(b.id, { x: p[0], y: p[1], lv, sub: '世界頭目', onWin: () => win(b) }); if (!enc) return;
