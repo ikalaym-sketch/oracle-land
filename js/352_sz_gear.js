@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/352_sz_gear.js
- * 版本    : r3.777.0  (2026-12-16)　勾玉圖示改用既有的神器圖示 ic_sz_relic_01～10、牛魔王／撒旦武器圖示（不另出圖）
+ * 版本    : r3.780.0  (2026-12-16)　菁英戰術（快速移動／閃避／反擊、重甲鐵壁、大型壓制）、神州世界事件 6 種＋世界頭目、山海經妖怪對話戰 9 隻＋互動 6 種
+ * 舊版    : r3.779.0  (2026-12-16)　修正：0 格的計時永遠不會觸發（混鐵棍第一下連震沒打出來），計時至少 1 格
+ * 舊版    : r3.777.0  (2026-12-16)　勾玉圖示改用既有的神器圖示 ic_sz_relic_01～10、牛魔王／撒旦武器圖示（不另出圖）
  * 舊版    : r3.776.0  (2026-12-16)　重寫：終章獎勵改成「器魂勾玉」12 顆（十神器＋混鐵棍、墮天大劍），掛在原本的勾玉系統（秘法類，每件裝備限 1 顆）
  * 舊版    : r3.774.0  (2026-12-16)　十件神器＋兩把名物武器做成名物裝備（已停用，備份 js/_off/bak_r3775/352_sz_gear.js）
  * 說明    : 一、取得：只能用鎮妖塔代幣換（351 守塔老兵）。器冢打贏第 N 層＝開放第 N 件神器；混鐵棍＝打倒牛魔王、墮天大劍＝打倒撒旦。
@@ -23,7 +25,7 @@
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally;
   const HK = () => G.HERO_H * SC.depth(H.y), isBoss = e => !!(e && (e.boss || e.bb));
   const near = (x, y, r) => G.E.filter(e => alive(e) && Math.hypot(e.x - x, (e.y - y) * 1.6) < r);
-  const later = (f, fn) => { if (G.STORY && G.STORY.later) G.STORY.later(f, fn); else setTimeout(fn, f * 17); };
+  const later = (f, fn) => { f = Math.max(1, Math.round(f)); if (G.STORY && G.STORY.later) G.STORY.later(f, fn); else setTimeout(fn, f * 17); };   /* r3.779.0：0 格的計時永遠不會觸發（06 的計時器是先減再比 0），至少 1 格 */
   const ST = {}, st = (k, v) => { const o = ST[k] || (ST[k] = { n: 0, v: 0 }); o.n++; o.v += v || 0; };   /* 測試用：觸發次數／總量 */
   const hit = (e, m, big, key) => { if (!alive(e)) return 0; const h0 = e.hp; G.damageOni(e, m, !!big, false, { rune: 1 }); const d = Math.max(0, h0 - Math.max(0, e.hp)); if (key) st(key, d); return d; };
   const kbAway = (e, ox, v) => { const dir = Math.sign(e.x - ox) || H.face || 1; e.kb = dir * (isBoss(e) ? Math.min(v, 6) : v) / (e.ratio || 1); };
