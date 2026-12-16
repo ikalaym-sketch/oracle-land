@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
+ * 版本    : r3.782.0  (2026-12-17)　測試頁終章依分頁拆開：進度＝任務跳轉（24 個＋全破）、挑戰全開／重置；戰鬥＝頭目、世界事件、世界頭目；裝備＝器魂勾玉（1／5／9 階）、名物多「終章」組（龍紋玉）；素材＝代幣、器紋；地圖＝地圖、物件狀態、人物
+ * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　測試頁「終章・神州大陸」加神州人物預覽（逐段播動作）、屠剛頭目、二當家、洛千機／屠剛兩種半身像
  * 舊版    : r3.765.0  (2026-12-16)　測試頁「終章・神州大陸」加旗標「神州據點全開（驛站）」（sz_t_all）
  * 舊版    : r3.764.0  (2026-12-16)　測試頁新增「終章・神州大陸」：地圖 39 張跳轉、物件狀態切換 12 種、10 隻頭目
  * 舊版    : r3.760.0  (2026-12-15)　守護之龍篇加「前兆 1～5」跳轉鈕
- * 舊版    : r3.749.0  (2026-12-14)　測試頁捲動時，被蓋到的按鈕只在看得到的範圍可按（不再連按到上方膠囊下面的按鈕）；外觀全部解鎖含原本三套
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -29,7 +29,7 @@
   let VIS = null;
   /* r3.209.0：測試頁改成跟選單其他頁同一套樣式——深色底＋細金框的按鈕（選中＝金褐底）、金色小標＋分隔線、左側直排清單。
    * 會改存檔的按鈕右上有橘點，按一次變「再按一次確認」（2 秒內再按才執行）；不再用整片藍色／橘色大按鈕。 */
-  function btn(x, y, w, h, label, f, kind, key) { if (VIS && (y + h < VIS[0] || y > VIS[1])) return; kind = kind || 'test'; const conf = kind === 'save' && T.conf === key && G.t - T.confT < 120, on = kind === 'on' || conf, off = kind === 'off' || !f;
+  function btn(x, y, w, h, label, f, kind, key) { (T.lb || (T.lb = {}))[String(label)] = f;   /* r3.782.0：自動測試用：按鈕名 → 動作 */ if (VIS && (y + h < VIS[0] || y > VIS[1])) return; kind = kind || 'test'; const conf = kind === 'save' && T.conf === key && G.t - T.confT < 120, on = kind === 'on' || conf, off = kind === 'off' || !f;
     ctx.fillStyle = on ? 'rgba(150,92,36,.92)' : off ? 'rgba(255,255,255,.02)' : 'rgba(255,255,255,.06)'; G.rr(x, y, w, h, 7); ctx.fill(); ctx.strokeStyle = on ? 'rgba(255,238,200,.75)' : off ? 'rgba(227,194,122,.12)' : 'rgba(227,194,122,.38)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 7); ctx.stroke();
     const fs = G.FS(); let t = conf ? '再按一次確認' : String(label), sz = 13; ctx.font = `700 ${sz * fs}px ${G.FONT}`; while (sz > 10 && ctx.measureText(t).width > w - 14) { sz--; ctx.font = `700 ${sz * fs}px ${G.FONT}`; } if (ctx.measureText(t).width > w - 14) { while (t.length > 2 && ctx.measureText(t + '…').width > w - 14) t = t.slice(0, -1); t += '…'; }
     G.txt(t, x + w / 2, y + h / 2 + 1, sz, off ? C.dim : on ? '#fff3d6' : C.ink, 'center', G.FONT, 700);
@@ -236,8 +236,8 @@
           ['三神器各 1 件', () => { for (const k of ['t_akaorochi', 't_komakin', 't_kinhannya']) { delete F()['jingi_' + R().TPL[G.ITEMS.JG[k]].jingi]; G.BOSS.onEnd({ id: k }); } }]], 2, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save', 'k' + n));
         if (!ME || !ME.make) return; const own = () => { const S = new Set(); for (const it of d.bag.concat(Object.values(d.eq || {}))) if (it && it.uq) S.add(it.uq); return S; };
         const give = ks => { const o = own(); let n = 0, full = 0; for (const k of ks) { if (o.has(k)) continue; const it = ME.make(k, R().effLv ? R().effLv() : d.lv); if (it && R().addItem(it)) n++; else full++; } done('獲得 ' + n + ' 件' + (full ? '（背包滿，' + full + ' 件沒放進去）' : '')); };
-        const UQ = Object.keys(ME.UQ), GRP = [['本篇名物', UQ.filter(k => !/^(gd|vp|ol|kg|dr)_/.test(k)), null], ['外傳（北歐、吸血鬼、希臘）', UQ.filter(k => /^(gd|vp|ol)_/.test(k)), () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; }],
-          ['劍豪', UQ.filter(k => /^kg_/.test(k)), null], ['守護之龍', UQ.filter(k => /^dr_/.test(k)), () => { F().sk_dragon = 1; }]];
+        const UQ = Object.keys(ME.UQ), GRP = [['本篇名物', UQ.filter(k => !/^(gd|vp|ol|kg|dr|sz)_/.test(k)), null], ['外傳（北歐、吸血鬼、希臘）', UQ.filter(k => /^(gd|vp|ol)_/.test(k)), () => { if (G.SKIN3) for (const k in G.SKIN3.SK) F()['sk_' + k] = 1; }],
+          ['劍豪', UQ.filter(k => /^kg_/.test(k)), null], ['守護之龍', UQ.filter(k => /^dr_/.test(k)), () => { F().sk_dragon = 1; }], ['終章', UQ.filter(k => /^sz_/.test(k)), null]];   /* r3.782.0：終章（龍紋玉） */
         u.head('專屬裝備（點組名展開單件）'); T.gx = T.gx || {};
         for (const [g, ks, ex] of GRP) { if (!ks.length) continue; const o = own(), have = ks.filter(k => o.has(k)).length;
           u.grid([[g + '（' + have + '／' + ks.length + '）' + (T.gx[g] ? '　▲' : '　▼'), () => { T.gx[g] = !T.gx[g]; }, 'test'], ['全拿', () => { if (ex) ex(); give(ks); }, 'save']], 2, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.gx[g] && k === 'test' ? 'on' : k, 'gx' + g + n));
@@ -279,28 +279,28 @@
           ['篇章完成（百鬼夜行變世界事件）', () => { HK.test('world'); done('守護之龍篇完成'); }], ['篇章重置', () => { for (const k of Object.keys(f)) if (/^(hk_|dr_)/.test(k)) delete f[k]; done('守護之龍篇已重置'); }]],
           u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'dr' + n));
         u.text('跳到某段會把前面的旗標補齊並傳送過去；劇情會自動開始。'); } },
-    /* r3.764.0：終章・神州大陸（地圖第 1 批、頭目） */
-    { draw(u) { const Z = G.SZM; if (!Z) return; const f = F(); u.head('終章・神州大陸（終章旗標 sz_open：' + (f.sz_open ? '開' : '關') + '）');
-        const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
-        u.grid(Z.IDS.map(id => [id.slice(2) + ' ' + Z.SCN[id].name, id]), u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.go(id)), 'test', 'sz' + id));
-        u.text('物件狀態（切換後換圖生效）：');
-        u.grid([['貨車翻倒', 'sz_cart'], ['寨門破', 'sz_gate'], ['結界石柱亮', 'sz_ward'], ['陣盤亮', 'sz_array'], ['寶箱開', 'sz_chest1'], ['冰柱碎', 'sz_ice'], ['丹爐亮', 'sz_dan'], ['神器台空', 'sz_relic'], ['荒漠傳點', 'sz_portal'], ['石壇破', 'sz_altar'], ['石封開', 'sz_seal'], ['深淵門開', 'sz_abyss'], ['神州據點全開（驛站）', 'sz_t_all']], u.cols, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n + (f[k] ? '✓' : ''), () => { f[k] = f[k] ? 0 : 1; done(n + (f[k] ? '：開' : '：關')); }, 'save', 'szf' + k));
-        u.text('頭目（在目前地圖開打）：');
-        u.grid([['鑿齒', 'sz_zaochi'], ['九嬰', 'sz_jiuying'], ['相柳', 'sz_xiangliu'], ['大風', 'sz_dafeng'], ['封豨', 'sz_fengxi'], ['修蛇', 'sz_xiushe'], ['饕餮', 'sz_taotie'], ['窮奇', 'sz_qiongqi'], ['檮杌', 'sz_taowu'], ['混沌', 'sz_hundun']],
-          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.boss(id)), 'test', 'szb' + id));
-        /* r3.766.0：神州人物預覽——點人物＝在主角旁邊放一個（同一人再點＝換下一段動作，頭上顯示段名）；屠剛＝頭目戰、二當家＝敵人 */
-        u.text('神州人物（點一次放到旁邊，再點換下一段動作）：');
-        const PV = T.szPv || (T.szPv = {}), AM = G.AMB;
-        const pv = (uid, nm) => () => { M.close(); G.DLG.list = null; const n0 = PV[uid];
-          if (n0 && AM.list.includes(n0)) { const L = Object.keys(n0.un.act); n0._pi = ((n0._pi || 0) + 1) % L.length; const a = L[n0._pi]; n0.hold = true; n0.st = 'act'; n0.act = a; n0.ms = 0; n0.chat = false; G.UI.toast(nm + '：' + a); return; }
-          const i = Object.keys(PV).length % 6; AM.add(uid, G.H.x + 70 + (i % 3) * 70, G.H.y + (i < 3 ? -30 : 40), { name: nm, hold: true }).then(n => { if (n) { PV[uid] = n; n.face = -1; } }); };
-        u.grid([['黎鳶', 'n_sz_liyuan'], ['李長歌', 'n_sz_li_changge'], ['洛千機', 'n_sz_luo_qianji'], ['裴文正', 'n_sz_pei_wenzheng'], ['屠剛（劇情用）', 'n_sz_tu_gang'], ['港口官員', 'n_sz_port_official'], ['船行老闆', 'n_sz_ship_owner'],
-          ['碼頭工頭', 'n_sz_dock_foreman'], ['守門官', 'n_sz_gate_officer'], ['茶館老闆', 'n_sz_teahouse_owner'], ['書吏', 'n_sz_clerk'], ['商隊老闆', 'n_sz_caravan_boss'], ['被擄的青年', 'n_sz_hostage_m'], ['被擄的姑娘', 'n_sz_hostage_f']],
-          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, pv(id, n), 'test', 'szp' + id));
-        u.grid([['頭目：黑虎寨主・屠剛', () => Z.boss('sz_tu_gang')], ['敵人：二當家 ×2', () => G.ASSET.enemies(['sz_bandit_second']).then(() => { for (let i = 0; i < 2; i++) G.spawnOni(G.H.x + 260, G.H.y + (i ? 40 : -40), 10, Math.max(G.SC.def.lv || 1, 110), 'sz_bandit_second'); })],
-          ['半身像：洛千機（正氣→冷笑）', () => G.DLG.start([{ who: 'luo_qianji', text: '在下洛千機。路過而已。' }, { who: 'luo_qianji_sneer', text: '……路過而已。' }])],
-          ['半身像：屠剛（附身→清醒）', () => G.DLG.start([{ who: 'sz_tu_gang_possessed', text: '吼——！' }, { who: 'sz_tu_gang', text: '……我、我剛剛在做什麼？' }])]],
-          u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(fn), 'test', 'szx' + n)); } },
+    /* r3.764.0：終章・神州大陸　r3.782.0：這裡只放進度與挑戰；地圖／人物→「地圖」、頭目／世界事件→「戰鬥」、勾玉／名物→「裝備」、代幣／器紋→「素材」 */
+    { draw(u) { const f = F(); u.head('終章・神州大陸：進度與挑戰（sz_open：' + (f.sz_open ? '開' : '關') + '）');
+        if (!T.szFL && !T.szFLing) { T.szFLing = 1; Promise.all(['js/350_sz_story.js', 'js/351_sz_story2.js'].map(p => fetch(p + '?t=' + Date.now()).then(r => r.text()))).then(A => {
+            const out = { '': [] }, re = /flag\('(\w+)'\)|F\(\)\.(\w+) = 1\b/g, SKIP = /^(zy_|qz_|hb_|nm_|sa_|szg_|szy_|szb)/; let cur = '';
+            for (const s of A) for (const part of s.split(/Q\.add\(\{ id: '/)) { const m = /^(\w+)'/.exec(part); if (m && part !== s.split(/Q\.add\(\{ id: '/)[0]) { cur = m[1]; out[cur] = out[cur] || []; }
+              for (const x of part.matchAll(re)) { const k = x[1] || x[2]; if (!SKIP.test(k) && !out[cur].includes(k)) out[cur].push(k); } }
+            T.szFL = out; }).catch(() => { T.szFLing = 0; }); }
+        const szQ = () => Q().L.filter(o => o.ch === 17), FL = T.szFL;
+        const szJump = id => { const q = Q().by[id]; if (!q || !FL) return G.UI.toast(FL ? '找不到任務' : '旗標表還在讀，等一下'); f.sz_open = 1; T.jump(q, -1);
+          const f2 = F(), qs = G.SAVE.data.qs || {}, SV = f2.szv = f2.szv || {}, SN = G.SAVE.data.seen = G.SAVE.data.seen || {};
+          for (const k of FL[''] || []) f2[k] = 1; f2.sz_open = 1;
+          for (const o of szQ()) { const ok = !!(qs[o.id] && qs[o.id].done); for (const k of FL[o.id] || []) { if (ok) f2[k] = 1; else delete f2[k]; }
+            if (ok) for (const st of o.steps || []) if (st && /^SZ\d/.test(st.map || '')) SV[st.map] = SN[st.map] = 1; }
+          SV.SZ01 = SN.SZ01 = 1; G.SAVE.markDirty(); };
+        u.text('進度跳轉（之前的任務算完成、劇情旗標補齊，傳到這個任務的起點）' + (FL ? '' : '　讀取中…') + '：');
+        u.grid(szQ().map(o => [(o.main ? '' : '［支］') + o.title, o.id]), u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => szJump(id), 'save', 'szj' + id));
+        u.grid([['終章全破（尾聲後）', () => { szJump('szep'); const qs = G.SAVE.data.qs; qs.szep = { s: 0, done: 1 }; for (const k of FL ? FL.szep || [] : []) F()[k] = 1; F().sz_end = 1; done('終章：已全破'); }]],
+          1, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'szjall'));
+        u.text('挑戰：鎮妖塔 ' + (f.zy_floor || 0) + '／15 層・器冢 ' + (f.qz_floor || 0) + '／10 層' + (f.qz_clear ? '（全破）' : '') + '・牛魔王 ' + (f.nm_clear ? '✓' : '✗') + '・撒旦 ' + (f.sa_clear ? '✓' : '✗') + '・代幣 ' + (f.zy_tok || 0));
+        u.grid([['挑戰全開（塔、器冢、隱藏頭目）', () => { Object.assign(f, { zy_floor: 15, zy_top: 1, qz_open: 1, qz_told: 1, qz_floor: 10, qz_clear: 1, nm_clear: 1, sa_clear: 1 }); done('挑戰全開'); }],
+          ['挑戰重置', () => { for (const k of Object.keys(f)) if (/^(zy_(?!tok)|qz_(?!marks)|nm_clear|sa_clear|hb_rp)/.test(k)) delete f[k]; done('挑戰已重置'); }],
+          ], u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'szc' + n)); } },
     /* r3.286.0：最近更新——第二輪隱藏線、砂狐勾玉、第 10～12 章新劇情、神社內殿 */
     { draw(u) { const f = F(), S0 = G.SAVE.data, N = G.NG2, MG = G.MAGA, Qs = Q(), go = id => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; };
         const B = (L, n) => u.grid(L, n || u.cols, ([t, fn, k, key], bx, by, bw) => btn(bx, by, bw, u.RH, t, fn, k, key));
@@ -336,10 +336,49 @@
   /* r3.306.0：新分頁＝舊頁依序接起來；ID＝編號工具（202_ids 提供） */
   const IDP = k => ({ draw(u) { const I = G.ID; if (I && I.page) I.page(k, u, btn); } });
   const [P_TOG, P_JUMP, P_CHOICE, P_WPN, P_PARTY, P_MAP, P_SPAWN, P_CHAR, P_GEAR, P_MATS, P_WORLD, P_ARC, P_NG2] = OLD;   /* r3.748.0：8 頁（開關／進度／戰鬥／角色／裝備／素材／地圖／刀光） */
+  /* r3.782.0：終章與守護之龍篇，依分頁拆開（地圖／戰鬥／裝備／素材） */
+  const P_SZMAP = { draw(u) { const Z = G.SZM; if (!Z) return; const f = F(); u.head('終章・神州大陸：地圖與人物');
+        const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
+        u.grid(Z.IDS.map(id => [id.slice(2) + ' ' + Z.SCN[id].name, id]), u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.go(id)), 'test', 'sz' + id));
+        u.text('物件狀態（切換後換圖生效）：');
+        u.grid([['貨車翻倒', 'sz_cart'], ['寨門破', 'sz_gate'], ['結界石柱亮', 'sz_ward'], ['陣盤亮', 'sz_array'], ['寶箱開', 'sz_chest1'], ['冰柱碎', 'sz_ice'], ['丹爐亮', 'sz_dan'], ['神器台空', 'sz_relic'], ['荒漠傳點', 'sz_portal'], ['石壇破', 'sz_altar'], ['石封開', 'sz_seal'], ['深淵門開', 'sz_abyss'], ['神州據點全開（驛站）', 'sz_t_all']], u.cols, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n + (f[k] ? '✓' : ''), () => { f[k] = f[k] ? 0 : 1; done(n + (f[k] ? '：開' : '：關')); }, 'save', 'szf' + k));
+        /* r3.766.0：神州人物預覽——點人物＝在主角旁邊放一個（同一人再點＝換下一段動作，頭上顯示段名）；屠剛＝頭目戰、二當家＝敵人 */
+        u.text('神州人物（點一次放到旁邊，再點換下一段動作）：');
+        const PV = T.szPv || (T.szPv = {}), AM = G.AMB;
+        const pv = (uid, nm) => () => { M.close(); G.DLG.list = null; const n0 = PV[uid];
+          if (n0 && AM.list.includes(n0)) { const L = Object.keys(n0.un.act); n0._pi = ((n0._pi || 0) + 1) % L.length; const a = L[n0._pi]; n0.hold = true; n0.st = 'act'; n0.act = a; n0.ms = 0; n0.chat = false; G.UI.toast(nm + '：' + a); return; }
+          const i = Object.keys(PV).length % 6; AM.add(uid, G.H.x + 70 + (i % 3) * 70, G.H.y + (i < 3 ? -30 : 40), { name: nm, hold: true }).then(n => { if (n) { PV[uid] = n; n.face = -1; } }); };
+        u.grid([['黎鳶', 'n_sz_liyuan'], ['李長歌', 'n_sz_li_changge'], ['洛千機', 'n_sz_luo_qianji'], ['裴文正', 'n_sz_pei_wenzheng'], ['屠剛（劇情用）', 'n_sz_tu_gang'], ['港口官員', 'n_sz_port_official'], ['船行老闆', 'n_sz_ship_owner'],
+          ['碼頭工頭', 'n_sz_dock_foreman'], ['守門官', 'n_sz_gate_officer'], ['茶館老闆', 'n_sz_teahouse_owner'], ['書吏', 'n_sz_clerk'], ['商隊老闆', 'n_sz_caravan_boss'], ['被擄的青年', 'n_sz_hostage_m'], ['被擄的姑娘', 'n_sz_hostage_f']],
+          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, pv(id, n), 'test', 'szp' + id));
+        u.grid([['半身像：洛千機（正氣→冷笑）', () => G.DLG.start([{ who: 'luo_qianji', text: '在下洛千機。路過而已。' }, { who: 'luo_qianji_sneer', text: '……路過而已。' }])],
+          ['半身像：屠剛（附身→清醒）', () => G.DLG.start([{ who: 'sz_tu_gang_possessed', text: '吼——！' }, { who: 'sz_tu_gang', text: '……我、我剛剛在做什麼？' }])]],
+          u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(fn), 'test', 'szx' + n)); } };
+  const P_SZWAR = { draw(u) { const Z = G.SZM; if (!Z) return; u.head('終章・神州大陸：頭目與世界事件');
+        const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
+        u.text('頭目（在目前地圖開打）：');
+        u.grid([['鑿齒', 'sz_zaochi'], ['九嬰', 'sz_jiuying'], ['相柳', 'sz_xiangliu'], ['大風', 'sz_dafeng'], ['封豨', 'sz_fengxi'], ['修蛇', 'sz_xiushe'], ['饕餮', 'sz_taotie'], ['窮奇', 'sz_qiongqi'], ['檮杌', 'sz_taowu'], ['混沌', 'sz_hundun']],
+          u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.boss(id)), 'test', 'szb' + id));
+        u.grid([['頭目：黑虎寨主・屠剛', () => Z.boss('sz_tu_gang')], ['敵人：二當家 ×2', () => G.ASSET.enemies(['sz_bandit_second']).then(() => { for (let i = 0; i < 2; i++) G.spawnOni(G.H.x + 260, G.H.y + (i ? 40 : -40), 10, Math.max(G.SC.def.lv || 1, 110), 'sz_bandit_second'); })]], u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(fn), 'test', 'szx' + n));
+        const WV = G.SZWEV;
+        if (WV) { u.text('世界事件（傳到該地圖並立即開始）：');
+          u.grid(Object.keys(WV.D).map(k => [WV.D[k].n, k]), u.cols, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => { const mp = (WV.D[k].maps || [])[0]; WV.force(k, mp); if (mp) G.SC.trans = { t: 0, to: mp, at: null }; }), 'test', 'szw' + k));
+          u.text('世界頭目（要在神州地圖，在目前地圖出現）：');
+          u.grid(['饕餮', '檮杌', '夔王的幻影', '九嬰的幻影', '相柳的幻影', '修蛇的幻影', '鑿齒', '封豨'].map((n, i) => [n, i]), u.cols, ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => { if (!/^SZ\d/.test(G.SC.id)) return G.UI.toast('先到神州地圖'); WV.forceWb(i); }), 'test', 'szwb' + i)); } } };
+  const P_SZGEAR = { draw(u) { const RL = G.SZRELIC; u.head('終章・神州大陸：器魂勾玉（12 顆）');
+        u.text('器魂勾玉要先在「進度」按「挑戰全開」才買得到。');
+        const relAll = t => { if (!RL) return; const mg = G.MAGA && G.MAGA.data(); if (mg && !mg.on) mg.on = 1;   /* 勾玉系統還沒開（新存檔）→ 買的會變未淨化 */ let n = 0; for (const k of RL.IDS) { if (!RL.find(k)) RL.buy(k); const g = RL.find(k); if (!g) continue; while (g.t < Math.min(t, RL.tMax()) && RL.up(k)) {} n++; } done('器魂勾玉 ' + n + ' 顆・' + t + ' 階'); };
+        u.grid([['器魂勾玉 12 顆（1 階）', () => relAll(1)], ['全部升到 5 階', () => relAll(5)], ['全部升到 9 階', () => relAll(9)]],
+          u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'szi' + n)); } };
+  const P_SZMATS = { draw(u) { const f = F(), MKK = ['kongtong', 'shennong', 'fuxi', 'nuwa', 'kunlun', 'lianyao', 'haotian', 'donghuang', 'pangu', 'xuanyuan'];
+        u.head('終章・神州大陸：代幣 ' + (f.zy_tok || 0) + '・器紋 ' + Object.keys(f.qz_marks || {}).length + '／10');
+        u.grid([['代幣 +100', () => { f.zy_tok = (f.zy_tok || 0) + 100; done('代幣 ' + f.zy_tok); }],
+          ['器紋 10 種全拿', () => { const m = f.qz_marks = f.qz_marks || {}; for (const k of MKK) m[k] = 1; f.qz_told = 1; done('器紋 10／10'); }]],
+          u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'szm' + n)); } };
   /* 動作檢視（原 14_cheat）：目前武器全部動作，點了關選單播一次，不造成傷害 */
   const P_ACT = { draw(u) { const un = W().unit(), acts = un ? Object.keys(un.act).sort() : []; if (!acts.length) return; u.head('動作檢視（點了關選單並播放 1 次，不造成傷害）'); T.actO = T.actO || 0;
       u.grid([['動作清單（' + acts.length + '）' + (T.actO ? '　▲' : '　▼'), () => { T.actO = !T.actO; }]], 1, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.actO ? 'on' : 'test'));
       if (T.actO) u.grid(acts, u.cols + 1, (n, bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.H.face = G.H.face || 1; G.heroStartAct(n, 'skill', { ev: [] }); })); } };
-  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, IDP('combat')], [P_CHAR], [P_GEAR, IDP('gear')], [P_MATS], [P_MAP, IDP('list')], [IDP('slash')]];
+  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, P_SZWAR, IDP('combat')], [P_CHAR], [P_GEAR, P_SZGEAR, IDP('gear')], [P_MATS, P_SZMATS], [P_MAP, P_SZMAP, IDP('list')], [IDP('slash')]];   /* r3.782.0：終章／龍篇拆到對應分頁 */
   const PAGES = GROUP.map(L => ({ draw(u) { for (const pg of L) pg.draw(u); } }));
 })();

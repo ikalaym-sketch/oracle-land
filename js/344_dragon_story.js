@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/344_dragon_story.js
- * 版本    : r3.749.0  (2026-12-14)　劇情與常駐人物身高讀 G.HKH
+ * 版本    : r3.782.0  (2026-12-17)　行旅繪圖新增「外傳　守護之龍」（篇章完成後開，龍尾～龍頭）
+ * 舊版    : r3.749.0  (2026-12-14)　劇情與常駐人物身高讀 G.HKH
  * 舊版    : r3.747.0  (2026-12-14)　第三批：龍內部通道（心跳）、心室（晶體心臟、淨化）；劇情七（決戰＋復活＋須佐之男）、劇情八（人形→龍形、淵音介入）；輸了重來會清掉舊頭目
  * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——龍尾、龍身前、龍身後、龍頭（地圖、機關、劇情三～六）
  * 說明    : 一、地圖（交接 H02～H05，1672×941，可走範圍照交接 walkable_outline_px）
@@ -245,4 +246,10 @@
   (function hkD() { if (!G.drawLoot) return setTimeout(hkD, 60); const d0 = G.drawLoot; G.drawLoot = function () { try { drawGround(); } catch (x) {} return d0.apply(this, arguments); }; })();
   DS.test = k => { const f = F(); f.gameClear = 1; f.hk_s0 = f.hk_s1 = f.hk_s2 = 1; const m = { tail: [M2, 0], front: [M3, 1], back: [M4, 2], head: [M5, 3], tunnel: [M6, 4], heart: [M7, 5], after: [CO, 6] }[k]; if (!m) return; for (let i = 1; i <= 6; i++) f['dr_m' + i] = i <= m[1] ? 1 : 0; if (k === 'after') f.dr_done = 0; G.SC.trans = { t: 0, to: m[0], at: [300, 660] }; };
   DS.M = { M6, M7 };
+  /* r3.782.0：行旅繪圖「守護之龍篇」（第 18 組）：篇章完成後，龍尾～龍頭走過的能直接去（龍內部、心室不列） */
+  (function hn() { const HB = G.HUB; if (!HB || !HB.chName || !HB.maxCh || !HB.ids) return setTimeout(hn, 90);
+    const DRM = [M2, M3, M4, M5], c0 = HB.chName, o0 = HB.open, ids0 = HB.ids, f0 = HB.firstOf, ch0 = HB.chOf, m0 = HB.maxCh;
+    HB.chName = c => c === 18 ? '外傳　守護之龍' : c0(c); HB.open = c => c === 18 ? !!F().dr_done : o0(c);
+    HB.ids = c => c === 18 ? DRM.slice() : ids0(c); HB.firstOf = c => c === 18 ? M2 : f0(c);
+    HB.chOf = id => DRM.includes(id) ? 18 : ch0(id); HB.maxCh = () => F().dr_done ? Math.max(18, m0()) : m0(); })();
 })();
