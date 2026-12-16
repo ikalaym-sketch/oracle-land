@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/348_sz_maps.js
- * 版本    : r3.772.0  (2026-12-16)　地圖狀態圖：九黎寨深夜、醉仙湖滿月薄冰（劇情到那段自動換、圖裡旗標變了也換）；湖心亭（日／夜）、崑崙八卦台；新敵人加進天京以外各區出怪（冰蠶、欽原、魑魅、雨師妾）
+ * 版本    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
+ * 舊版    : r3.775.0  (2026-12-16)　SZ_Redraw 接入：SZ12 融冰版啟用（金丹後到湖面重新結冰）、SZ31 鐘被取走後、SZ38／SZ39 結界破（第十八段到第十九段打完）；物件：古木石門開關、八卦台就位版、蛟骨、天池冰裂縫兩態、赫爾那場的浮空盤古斧
+ * 舊版    : r3.772.0  (2026-12-16)　地圖狀態圖：九黎寨深夜、醉仙湖滿月薄冰（劇情到那段自動換、圖裡旗標變了也換）；湖心亭（日／夜）、崑崙八卦台；新敵人加進天京以外各區出怪（冰蠶、欽原、魑魅、雨師妾）
  * 舊版    : r3.770.0  (2026-12-16)　九黎寨往祭祀地：涿鹿決戰（第十四段）前走楓林版 SZ35b、之後走決戰版 SZ35（原本寫反）；楓林版祭壇加封印石壇（第八段解封前完整、解封後破）；天池湖心裂縫通岩漿洞（第十段 sz10_lake 起）；陣法廳陣中央⇄妖界外域（第十一段 sz11_xiaoling 起）；機關城陣盤／齒輪照墨家支線旗標換圖
  * 舊版    : r3.769.1  (2026-12-16)　新地圖入口照台詞稿旗標開（墨家谷、鮫人村、器冢、火焰山、深淵最底藏起來；鎮妖塔、天京地底、機關城閘門鎖住提示）；天京城門夜晚版、九黎寨往楓林版自動換；湖岸棋桌、楓林前景
  * 舊版    : r3.769.0  (2026-12-16)　補件地圖 14 張（SZ40～SZ52、SZ35b）＋陣眼、機關陣盤／齒輪／閘門、鮫人珠、工作台、棋桌（入口等劇情接）
- * 舊版    : r3.767.0  (2026-12-16)　港外海岸加望海石（第一段劇情）
- * 舊版    : r3.764.0  (2026-12-16)　終章・神州大陸 地圖 39 張（SZ01～SZ39）＋事件物件、擺設與調查點接入（物件進圖才載）；舊世界事件在神州不顯示；區內串接，區與區之間等劇情（世界地圖／船）再接
  * 說明    : 一、地圖：SZ01～SZ10（a/m/SZxx.webp，1672×941）。可走範圍照圖描（外框多邊形 → 執行時算可走格，同 333_dojo_map）。
  *              路線（由左往右）：港外海岸 SZ02 ← 琅琊港 SZ01 → 官道 SZ03 → 外圍城鎮 SZ04 → 山道 SZ06 → 賊寨 SZ07（死路）
  *                外圍城鎮 SZ04 後方雙闕之間的城門 → 天京城內 SZ05（只從城門進出）
@@ -141,15 +141,20 @@
   /* 物件：[地圖, 圖, x, y（底部中心）, 條件] */
   /* r3.772.0：地圖狀態圖（SZV2_01）：劇情進行到那一段就換背景（a/m/<圖>_<狀態>.webp，構圖同原圖、可走範圍沿用）；在圖裡旗標變了也會換（先載好再換，不會黑一下）
    *   SZ27 醉仙湖滿月薄冰＝第十二段滿月那晚到天亮；SZ34 九黎寨深夜＝第八段夜路那一場 */
-  const BGS = { /* SZ12 融冰版先不啟用：冰面變深水，但可走範圍就是湖面 → 人站在水上（圖已放 a/m/SZ12_melt.webp，等可走範圍定案） */ SZ27: () => F().sz_heart_12 && !F().sz12_tower ? 'moon' : '', SZ34: () => F().sz8_lullaby && !F().sz8_night ? 'night' : '' };
+  /* r3.775.0（SZ_Redraw）：SZ12 融冰重畫版啟用（後湖化開、前景冰面照舊可走）＝拿到金丹後到第十段湖面重新結冰；SZ31 鐘被取走後；SZ38／SZ39 第十八段結界破到第十九段打完 */
+  const BGS = { SZ12: () => F().sz_dan && !F().sz10_ice ? 'melt' : '', SZ31: () => F().sz11_bell ? 'nobell' : '', SZ38: () => F().sz18_start && !F().sz19_done ? 'broken' : '', SZ39: () => F().sz18_start && !F().sz19_done ? 'broken' : '', SZ27: () => F().sz_heart_12 && !F().sz12_tower ? 'moon' : '', SZ34: () => F().sz8_lullaby && !F().sz8_night ? 'night' : '' };
   (function bg() { const AS = G.ASSET; if (!AS || !AS.img) return setTimeout(bg, 60); const i0 = AS.img.bind(AS);
     AS.img = function (k, src) { const fn = BGS[k]; if (!fn) return i0(k, src); const s = fn(); const im = G.IMG[k]; if (im && im._st !== s) delete G.IMG[k];
       return i0(k, s ? 'a/m/' + k + '_' + s + '.webp' : src).then(i => { if (i) i._st = s; return i; }); };
-    const en0 = SC.enter; SC.enter = function (id, at) { const fn = BGS[id]; if (fn) { const d = G.D.scenes[id], im = G.IMG[id]; if (d && d._ready && (!im || im._st !== fn())) d._ready = false; } return en0.call(this, id, at); };
+    const en0 = SC.enter; SC.enter = function (id, at) { AXE.on = 0; const fn = BGS[id]; if (fn) { const d = G.D.scenes[id], im = G.IMG[id]; if (d && d._ready && (!im || im._st !== fn())) d._ready = false; } return en0.call(this, id, at); };
     let busy = 0; setInterval(() => { const id = SC.id, fn = BGS[id]; if (!fn || busy || SC.trans) return; const s = fn(), im = G.IMG[id]; if (!im || im._st === s) return; busy = 1;
       const tmp = new Image(); tmp.onload = () => { busy = 0; if (SC.id !== id) return; tmp._st = s; G.IMG[id] = tmp; SC.img = tmp; }; tmp.onerror = () => { busy = 0; }; tmp.src = (s ? 'a/m/' + id + '_' + s : 'a/m/' + id) + '.webp?v=' + G.VER; }, 500); })();
   const IM = {}; const img = n => { let im = IM[n]; if (!im) { im = IM[n] = new Image(); im.src = 'a/sz/props/' + n + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
   const f = k => !!F()[k], nf = k => !F()[k];
+  /* r3.775.0：八卦台就位版、蛟骨位置、盤古斧（351 第八段赫爾那場用 G.SZAXE 開關）、古木石門凹槽位置（351 放藥草的光點用 G.SZDOOR.sock(i)） */
+  const Q25F = () => f('sz15_five') && nf('sz16_price'), Q24P = [1250, 470];
+  const AXE = G.SZAXE = { on: 0, x: 900, y: 380, a: 1, dy: () => Math.sin(G.t / 22) * 6 };
+  G.SZDOOR = { sock: i => { const S = [[307, 404], [309, 312], [399, 268], [512, 251], [625, 268], [715, 312], [717, 404]][i], k = 0.1615; return [1500 - 393 * k + (S[0] - 119) * k, 500 - 860 * k + (S[1] - 40) * k]; } };
   const O = [['SZ03', 'SZO1_cart_intact', 980, 606, () => nf('sz_cart')], ['SZ03', 'SZO1_cart_overturned', 980, 606, () => f('sz_cart')],
     ['SZ07', 'SZO2_gate_closed', 530, 432, () => nf('sz_gate')], ['SZ07', 'SZO2_gate_broken', 530, 432, () => f('sz_gate')],
     ['SZ09', 'SZO3_pillar_off', 959, 492, () => nf('sz_ward')], ['SZ09', 'SZO3_pillar_on', 959, 492, () => f('sz_ward')],
@@ -212,7 +217,11 @@
     ['SZ35', 'obj_sz_P92', 600, 492], ['SZ35', 'obj_sz_P66', 300, 492],
     ['SZ40', 'obj_sz_Q20', 724, 610],   /* r3.769.0：墨家工作台 */
     ['SZ27', 'obj_sz_Q21_day', 1180, 522, () => !BGS.SZ27()], ['SZ27', 'obj_sz_Q21_night', 1180, 522, () => !!BGS.SZ27()],   /* r3.772.0：湖心亭（SZV2_01；滿月那晚點燈） */
-    ['SZ19', 'obj_sz_Q25_empty', 840, 660],   /* r3.772.0：崑崙殿中央的八卦台（神器放上去用光點） */
+    ['SZ19', 'obj_sz_Q25_empty', 840, 660, () => !Q25F()], ['SZ19', 'obj_sz_Q25_full', 840, 660, Q25F],   /* r3.772.0：崑崙殿中央的八卦台；r3.775.0：五件放上去（第十五段）到李長歌付代價（第十六段）之間換就位版 */
+    ['SZ15', 'obj_sz_Q22_closed', 1500, 500, () => nf('sz9_door')], ['SZ15', 'obj_sz_Q22_open', 1500, 500, () => f('sz9_door')],   /* r3.775.0：古木石門（七個凹槽） */
+    ['SZ12', 'obj_sz_Q26_crack', 830, 701, () => nf('sz10_lake')], ['SZ12', 'obj_sz_Q26_open', 830, 701, () => f('sz10_lake')],   /* r3.775.0：天池冰裂縫入口（中心對齊 (830,675)；平放） */
+    ['SZ29', 'obj_sz_Q24', Q24P[0], Q24P[1]],   /* r3.775.0：蛟骨 */
+    ['SZ35b', 'obj_sz_Q23', 900, 380, () => AXE.on, () => AXE],   /* r3.775.0：赫爾從黑氣裡浮出的盤古斧（只在那一場；上下飄、跟著她沉下去） */
     ['SZ27', 'obj_sz_Q16', 1180, 530],   /* r3.769.1：湖心亭的棋桌（台詞稿：湖心亭不另出地圖，用棋桌＋湖岸） */
     ['SZ35b', 'obj_sz_Q17', 120, 925], ['SZ35b', 'obj_sz_Q17', 1560, 925],   /* r3.769.1：楓林版前景楓樹（左右兩角） */
     ['SZ36', 'obj_sz_P69', 500, 446], ['SZ36', 'obj_sz_P70', 1200, 446],
@@ -221,8 +230,9 @@
     ['SZ39', 'obj_sz_P73', 350, 466], ['SZ39', 'obj_sz_P74', 650, 466], ['SZ39', 'obj_sz_P75', 1300, 466], ['SZ39', 'obj_sz_P76', 200, 466], ['SZ39', 'obj_sz_P91_lit', 1150, 466]];
   O.push(...D);
   const on = o => SC.id === o[0] && (!o[4] || o[4]());
-  const FLAT = { SZO4_disc_off: 1, SZO4_disc_on: 1, obj_sz_P04_lit: 1, obj_sz_P91_lit: 1, obj_sz_Q25_empty: 1 };   /* 平放在地上的：先畫，不跟人物排序 */
-  function drawO(o) { const im = img(o[1]); if (!im) return; const c = G.ctx, w = im.width * 0.5, h = im.height * 0.5; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.drawImage(im, o[2] - w / 2, o[3] - h, w, h); c.restore(); }
+  const FLAT = { SZO4_disc_off: 1, SZO4_disc_on: 1, obj_sz_P04_lit: 1, obj_sz_P91_lit: 1, obj_sz_Q25_empty: 1, obj_sz_Q26_crack: 1, obj_sz_Q26_open: 1 };   /* 平放在地上的：先畫，不跟人物排序 */
+  function drawO(o) { const im = img(o[1]); if (!im) return; const c = G.ctx, w = im.width * 0.5, h = im.height * 0.5, m = o[5] ? o[5]() : null, x = m && m.x != null ? m.x : o[2], y = (m && m.y != null ? m.y : o[3]) + (m && m.dy ? m.dy() : 0);
+    c.save(); c.globalAlpha = m && m.a != null ? Math.max(0, Math.min(1, m.a)) : 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.drawImage(im, x - w / 2, y - h, w, h); c.restore(); }
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (Ls) { oa(Ls); if (!SCN[SC.id]) return; for (const o of O) if (on(o)) Ls.push({ y: FLAT[o[1]] ? -1e6 : o[3], oc: { fn: () => drawO(o) } }); }; })();
   /* 只在進圖時載該圖的物件（不在開機時全載，避免拖慢） */

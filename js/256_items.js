@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
+ * 版本    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
+ * 舊版    : r3.773.0  (2026-12-16)　終章道具進背包（劇情道具照旗標同步、消耗道具可用）；道具頁可捲動、劇情道具不能使用
+ * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　效果倒數改到新的左上面板正下方
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
- * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
- * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -52,7 +52,7 @@
   const EN = { exp: '經驗', revive: '護身', undead: '聖水', atkdef: '攻防', drop: '掉寶', jxp: '職業', prof: '熟練', gold: '金錢' };
   const inv = () => d().itm = d().itm || {}, buf = () => d().ibuf = d().ibuf || {};
   const on = e => { const b = buf()[e]; return b && b.t > 0 ? b : null; }, val = e => { const b = on(e); return b ? IT[b.id].v : 0; };
-  function use(id) { const n = inv()[id] || 0, it = IT[id]; if (!n || !it) return false;
+  function use(id) { const n = inv()[id] || 0, it = IT[id]; if (!n || !it || it.key) return false;
     if (it.tea) { if (!G.SHOP2 || !G.SHOP2.eatK) return false; inv()[id] = n - 1; if (!inv()[id]) delete inv()[id]; G.SHOP2.eatK(it.tea); G.SAVE.markDirty(); return true; }   /* r3.506.0：茶點（同類食／飲只留一種） */
     inv()[id] = n - 1; if (!inv()[id]) delete inv()[id];
     buf()[it.e] = { id, t: it.m * MIN }; G.SAVE.markDirty(); G.UI.toast('使用了' + it.n + '：' + it.d); return true; }
@@ -88,19 +88,23 @@
   const icon = id => ic2(IT[id].ic) || G.IMG[IT[id].ic] || null;
   (function mn() { const M = G.MENU; if (!M || !M.PAGE || !M.GROUPS || !M.ui) return setTimeout(mn, 120);   /* 裝備 › 穿戴／背包／道具／素材 */
     const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(s => s[1] === '道具')) g[1].splice(2, 0, ['道具', '道具']); M.PAGE['道具'] = (x, y, w, h) => page(M, x, y, w, h); })();
-  function page(M, x, y, w, h) { const U = M.ui, fs = G.FS(), c = inv(), ids = Object.keys(IT).filter(k => c[k] > 0), lw = Math.min(390, w * 0.58);
-    U.box(x, y, lw, h); const rh = 44 * fs; let yy = y + 10;
+  function page(M, x, y, w, h) { if (G.SZITEMS && (M._szSync = (M._szSync || 0) + 1) % 30 === 1) G.SZITEMS.sync();   /* r3.773.0：終章劇情道具照旗標同步（每 30 格一次） */
+    const U = M.ui, fs = G.FS(), c = inv(), ids = Object.keys(IT).filter(k => c[k] > 0).sort((a, b) => (IT[a].key ? 1 : 0) - (IT[b].key ? 1 : 0)), lw = Math.min(390, w * 0.58);   /* 能用的排前面，劇情道具排後面 */
+    U.box(x, y, lw, h); const rh = 44 * fs, off = U.scrollArea ? U.scrollArea('itm', x, y + 6, lw, h - 12, ids.length * rh + 8) : 0; let yy = y + 10 + off;   /* r3.773.0：道具多了可以捲動 */
+    if (U.clip) U.clip(x, y + 4, lw, h - 8);
     if (!ids.includes(M.sel.itm)) M.sel.itm = ids[0];
-    for (const id of ids) { const it = IT[id], sel = M.sel.itm === id; ctx.fillStyle = sel ? 'rgba(243,217,138,.18)' : 'rgba(255,255,255,.04)'; G.rr(x + 8, yy, lw - 16, rh - 6, 8); ctx.fill();
+    for (const id of ids) { const it = IT[id], sel = M.sel.itm === id; if (yy < y - rh || yy > y + h) { yy += rh; continue; } ctx.fillStyle = sel ? 'rgba(243,217,138,.18)' : 'rgba(255,255,255,.04)'; G.rr(x + 8, yy, lw - 16, rh - 6, 8); ctx.fill();
       const im = icon(id), s = rh - 14; if (im) ctx.drawImage(im, x + 14, yy + 4, s, s); else if (it.tea && G.drawIcon && it.ic) G.drawIcon(it.ic, x + 14, yy + 4, s); else { ctx.fillStyle = 'rgba(240,138,160,.35)'; G.rr(x + 14, yy + 4, s, s, 6); ctx.fill(); G.txt(it.n[0], x + 14 + s / 2, yy + 4 + s / 2, 14, '#fff3e0', 'center', G.FONT, 900); }
-      G.txt(it.n, x + 22 + s, yy + rh * 0.32, 12, '#f3ead8', 'left', G.FONT, 700); G.txt(it.d, x + 22 + s, yy + rh * 0.62, 9.5, '#b8ab94', 'left', G.FONT, 500);
+      G.txt(it.n, x + 22 + s, yy + rh * 0.32, 12, it.key ? '#d9c79a' : '#f3ead8', 'left', G.FONT, 700); G.txt(it.key ? '劇情道具' : it.d, x + 22 + s, yy + rh * 0.62, 9.5, '#b8ab94', 'left', G.FONT, 500);
       G.txt('×' + c[id], x + lw - 18, yy + rh * 0.4, 12, '#f3d98a', 'right', G.FONT, 700); U.hit(x + 8, yy, lw - 16, rh - 6, () => { M.sel.itm = id; }); yy += rh; }
+    if (U.clip) ctx.restore();
     if (!ids.length) G.txt('沒有道具。用各地的貨幣，可以在兌換處換到。', x + lw / 2, y + 40, 11, '#9a8f7c', 'center');
     const cx = x + lw + 10, cw = w - lw - 10; U.box(cx, y, cw, h); let ty = y + 22;
     const sel = M.sel.itm && IT[M.sel.itm];
     if (sel) { G.txt(sel.n, cx + 16, ty, 15, '#f3ead8', 'left', G.FONT, 900); ty += 26; G.txt(sel.d, cx + 16, ty, 11, '#d8cbb0', 'left', G.FONT, 500); ty += 20;
-      G.txt('同一種效果不疊加，再用會重新計時。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 26;
-      U.button(cx + 16, ty, 120, 30, '使用', () => use(M.sel.itm), 'main'); ty += 50; }
+      if (sel.key) { G.txt('劇情道具：收在身上，不能使用。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 30; }   /* r3.773.0 */
+      else { G.txt('同一種效果不疊加，再用會重新計時。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 26;
+      U.button(cx + 16, ty, 120, 30, '使用', () => use(M.sel.itm), 'main'); ty += 50; } }
     G.txt('目前的效果', cx + 16, ty, 12, '#f3d98a', 'left', G.FONT, 700); ty += 20; const b = buf(); let any = false;
     for (const e in b) { if (!(b[e].t > 0)) continue; any = true; G.txt(IT[b[e].id].n + '　' + mmss(b[e].t), cx + 16, ty, 11, '#e8dcc4', 'left', G.FONT, 500); ty += 18; }
     if (!any) G.txt('（沒有）', cx + 16, ty, 11, '#9a8f7c', 'left', G.FONT, 500);

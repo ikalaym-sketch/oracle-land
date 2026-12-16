@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
+ * Version : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
+ * 舊版    : r3.776.0  (2026-12-16)　器魂勾玉：K[k][5]='sz' 的勾玉顯示完整名稱、分行說明、限定武器種類；不能精煉／合成／刻印（只能用鎮妖塔代幣升級）
+ * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.630  (2026-12-10)　勾玉單顆分解：玉匣詳情「鎖定」旁加「分解」（按兩次確認）
  * 舊版    : r3.608  (2026-12-09)　砂狐新增刻印（隨機／指定屬性印）、精煉花費調高
  * 舊版    : r3.608.0  (2026-12-09)　砂狐新增「刻印」（隨機：玉屑30＋錢2000；指定：妖玉5＋錢5000）；精煉花費調高
- * 舊版    : r3.606.0  (2026-12-09)　勾玉：屬性玉併入派系（屬性印）、數值保底、新鑲嵌頁；裝備技移到武器
- * 舊版    : r3.603.0  (2026-12-09)　屬性玉 6 顆追加攻擊：火雷冰風水（重擊必定、普攻 20%、技能第一下）
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -104,9 +104,11 @@
   const resV = g => K[g.k][0] === 'e' ? 0.25 * g.t * mOf(g) : 0;
   function gStats(g) { const o = {}, k = K[g.k]; if (k[0] !== 'h') o[k[3]] = mainV(g); if (k[0] === 'e') o.res = resV(g); if (g.el) { o.el = (o.el || 0) + elV(g); o.res = (o.res || 0) + sealRes(g); }   /* 屬性印 */
     for (const a of g.a || []) o[a[0]] = (o[a[0]] || 0) + affV(g, a); return o; }
-  const gName = g => (GOF[g.k] && GRP[GOF[g.k]] && !GRP[GOF[g.k]].el && GRP[GOF[g.k]].n !== K[g.k][1] ? GRP[GOF[g.k]].n + '・' : '') + (K[g.k][0] === 'h' ? K[g.k][1] + '秘玉' : K[g.k][1] + '之勾玉') + (g.el ? '〔' + K[g.el][1] + '〕' : '');   /* r3.606.0：派系・名〔屬性印〕 */
+  /* r3.776.0：終章器魂勾玉（352 登記）：K[k][5]＝'sz'、K[k][6]＝完整名稱、K[k][7]＝限定武器種類；HI[k][3](g)＝依品階的說明；不掉落、不能精煉／合成／刻印 */
+  const SPX = g => !!(g && K[g.k] && K[g.k][5] === 'sz');
+  const gName = g => SPX(g) ? K[g.k][6] : (GOF[g.k] && GRP[GOF[g.k]] && !GRP[GOF[g.k]].el && GRP[GOF[g.k]].n !== K[g.k][1] ? GRP[GOF[g.k]].n + '・' : '') + (K[g.k][0] === 'h' ? K[g.k][1] + '秘玉' : K[g.k][1] + '之勾玉') + (g.el ? '〔' + K[g.el][1] + '〕' : '');   /* r3.606.0：派系・名〔屬性印〕 */
   const sealTxt = g => g.el ? '・' + K[g.el][1] + '印：' + K[g.el][1] + '屬性傷害 +' + fmt(elV(g)) + '%・全抗 +' + fmt(sealRes(g)) + '%' : '';
-  const gMain = g => { const k = K[g.k]; if (k[0] === 'h') return HI[g.k][2](fmt(mainV(g))) + sealTxt(g); return (k[0] === 'e' ? k[1] : '') + SN[k[3]] + ' +' + fmt(mainV(g)) + (k[3] === 'mf' ? '' : '%') + (k[0] === 'e' ? '・全抗 +' + fmt(resV(g)) + '%' : '') + sealTxt(g); };
+  const gMain = g => { const k = K[g.k]; if (SPX(g)) return HI[g.k][3](g); if (k[0] === 'h') return HI[g.k][2](fmt(mainV(g))) + sealTxt(g); return (k[0] === 'e' ? k[1] : '') + SN[k[3]] + ' +' + fmt(mainV(g)) + (k[3] === 'mf' ? '' : '%') + (k[0] === 'e' ? '・全抗 +' + fmt(resV(g)) + '%' : '') + sealTxt(g); };
   const unit = s => s === 'mf' || s === 'gf' ? '' : '%';
   const insTxt = (q, L) => '玉銘・' + q[2] + '：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * L) + unit(q[3]);
   const dustOf = g => Math.max(1, Math.round(g.t * (g.q + 1) * 2 * (K[g.k][0] === 'h' ? 1.5 : 1)));
@@ -173,7 +175,7 @@
   const take = g => { const m = data(), i = m.inv.indexOf(g); if (i >= 0) m.inv.splice(i, 1); };
   const putBack = g => { const m = data(); if (m.inv.length < CAP) m.inv.push(g); else m.dust += dustOf(g); };
   const unCost = g => 30 * g.t;
-  function canItem(it, i, g) { if (K[g.k][0] === 'h' && (it.sock || []).some((x, j) => x && j !== i && K[x.k][0] === 'h')) return '每件裝備只能鑲 1 顆秘法勾玉'; return ''; }
+  function canItem(it, i, g) { if (SPX(g) && K[g.k][7] && it.wk !== K[g.k][7]) return '只能鑲在' + ({ naginata: '薙刀', nodachi: '野太刀' }[K[g.k][7]] || K[g.k][7]) + '上'; if (K[g.k][0] === 'h' && (it.sock || []).some((x, j) => x && j !== i && K[x.k][0] === 'h')) return '每件裝備只能鑲 1 顆秘法勾玉'; return ''; }
   function sockIn(it, i, g) { if (!it.sock || i >= it.sock.length) return G.UI.toast('這個孔還沒打開'); const why = canItem(it, i, g); if (why) return G.UI.toast(why);
     const old = it.sock[i]; if (old) { if (rd().gold < unCost(old)) return G.UI.toast('替換需要 ' + unCost(old) + ' 錢'); rd().gold -= unCost(old); putBack(old); }
     take(g); it.sock[i] = g; R.recalc(); dirty(); G.UI.toast('鑲嵌：' + gName(g)); return true; }
@@ -375,7 +377,8 @@
   const opCost = c => Object.keys(c).map(k => k === 'g' ? '錢 ' + c.g : (isDM(k) ? EC().name(k) : k === 'dust' ? '玉屑' : k === 'yg' ? '妖玉' : ITEMS[k][0]) + ' ' + c[k] + '（有 ' + hv(k) + '）').join('・');
   const opPay = c => { for (const k in c) if (k === 'g' ? rd().gold < c.g : hv(k) < c[k]) return false; for (const k in c) if (k === 'g') rd().gold -= c.g; else if (isDM(k)) EC().dmPay({ [k]: c[k] }); else if (k === 'dust') data().dust -= c[k]; else if (k === 'yg') rd().yg -= c[k]; else use(k, c[k]); return true; };
   /* r3.608.0：刻印——換掉或補上屬性印（派系、數值不變；福系不能刻） */
-  const noSeal = g => g.k === 'fuku' || g.k === 'seicho';
+  for (const q in OPS) { const ok0 = OPS[q].ok; OPS[q].ok = g => !SPX(g) && (ok0 ? ok0(g) : true); }   /* r3.776.0：器魂勾玉只能用鎮妖塔代幣升級 */
+  const noSeal = g => SPX(g) || g.k === 'fuku' || g.k === 'seicho';
   const ENG = { rnd: { n: '隨機刻印', c: () => ({ dust: 30, g: 2000 }), d: g => g.el ? '從另外 4 種屬性隨機換一個' : '隨機刻上 5 種屬性之一' }, pick: { n: '指定刻印', c: () => ({ yg: 5, g: 5000 }), d: () => '選一個屬性直接刻上' } };
   function engrave(id, g, el) { if (!g || noSeal(g)) return; if (id === 'pick' && (!el || el === g.el)) return G.UI.toast('先選一個屬性'); if (!opPay(ENG[id].c())) return G.UI.toast('道具或錢不夠');
     g.el = id === 'pick' ? el : pick(ELS.filter(k => k !== g.el)); S().pe = null; G.UI.toast('刻上〔' + K[g.el][1] + '〕印'); R.recalc(); dirty(); }
@@ -491,10 +494,10 @@
       if (K[g.k][0] === 'h' || K[cmp.k][0] === 'h') line('秘法：' + (K[g.k][0] === 'h' ? K[g.k][1] : '無') + '（原：' + (K[cmp.k][0] === 'h' ? K[cmp.k][1] : '無') + '）', C.sub, 11, 600);
       if (g.m !== cmp.m) line('玉銘：' + (g.m ? INSB[g.m][2] : '無') + '（原：' + (cmp.m ? INSB[cmp.m][2] : '無') + '）', C.sub, 11, 600);
       if (g.k !== cmp.k) line('共鳴：' + ((GRP[GOF[cmp.k]] || {}).n || K[cmp.k][1]) + ' −1、' + ((GRP[GOF[g.k]] || {}).n || K[g.k][1]) + ' +1', C.sub, 11, 600); }
-    if (K[g.k][0] === 'h') line(gMain(g), C.ink, 12, 800);
+    if (SPX(g)) { for (const [t2, c2, s2] of HI[g.k][4](g)) line(t2, c2 || C.ink, s2 || 12, 700); } else if (K[g.k][0] === 'h') line(gMain(g), C.ink, 12, 800);   /* r3.776.0：器魂勾玉分行說明 */
     if ((g.a || []).length) { line('詞綴（' + nA(g) + ' 條・預算 ' + BUD[nA(g)][0] + '%＋' + BUD[nA(g)][1] + '%×' + nA(g) + '）', GOLD, 11, 800);
       for (const a of g.a) line((SPK.includes(a[0]) ? '◆ ' : '・') + SN[a[0]] + ' +' + fmt(affV(g, a)) + unit(a[0]), SPK.includes(a[0]) ? '#f3d98a' : C.ink, 12, 700); }
-    else line('無詞綴（主效果 160%）', C.dim, 11, 500);
+    else if (!SPX(g)) line('無詞綴（主效果 160%）', C.dim, 11, 500);
     if (g.m) line(insTxt(INSB[g.m], g.t) + '（' + INSB[g.m][1] + '）', '#f3c44a', 12, 800);
     { const gk = GOF[g.k], n = (AG.gc || {})[gk] || 0; if (gk) line('共鳴：' + GRP[gk].n + '系　身上 ' + n + ' 顆' + (n >= 2 ? '（' + (n >= 6 ? 3 : n >= 4 ? 2 : 1) + ' 段生效）' : '') + '　2／4／6 顆生效', C.sub, 11, 500); }
     if (K[g.k][0] === 'h') line('秘法：每件裝備限 1 顆；同名只取最高', C.sub, 11, 500);
@@ -789,7 +792,7 @@
       TF(gName(g) + '　' + TN[g.t] + '階・' + R.QUAL[g.q].n, xx + RH, yy + (RH - 4) * 0.32, cw - RH - 8, 11, R.QUAL[g.q].c, 'left', 800);
       TF(gMain(g) + ((g.a || []).length ? '・詞綴 ' + g.a.length : '') + (g.m ? '・玉銘' : ''), xx + RH, yy + (RH - 4) * 0.72, cw - RH - 8, 10, C.sub, 'left', 600);
       U.hit(xx, Math.max(yy, t0), cw, RH - 4, () => { sockIn(it, i, g); close(); }); }); ctx.restore(); }
-  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop, AG: () => AG, K, INS, RS, GRP, MCAP,
+  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop, AG: () => AG, K, HI, SPX, heroItems, INS, RS, GRP, MCAP,
     glyph: g => (g && K[g.k] ? K[g.k][1][0] : '玉'),
     sumGem() { const o = {}; for (const k in AG.st) o[k] = { nm: SN[k] + (unit(k) && SN[k].indexOf('%') < 0 ? '（%）' : ''), v: AG.st[k], n: '' }; return o; } });
   function MG() { return G.MAGA || (G.MAGA = {}); }
