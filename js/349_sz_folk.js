@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
+ * 版本    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
+ * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物半身像登記（女媧、伏羲、凌寒、姜芷、黎素心、蒙驍、壺公、赫連漠等 17 名＋假身、附身）；戍卒換拒馬關官兵圖；獵戶、漁夫改用編號（名字跟道場任務重複）
+ * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　人物編號：神州半身像（百姓 6、第一批人物 13＋洛千機冷笑、屠剛附身）補進 G.ID，台詞用人物編號就對得到半身像
  * 舊版    : r3.765.0  (2026-12-16)　新增：終章・神州大陸 百姓 29 種＋驛站馬車、渡船（區域之間移動，選單照時雨）
  * 說明    : 一、百姓（a/p/n_sz_folk_*，出圖方第 1～3 批）：照 2026-12-16_0120_SZ_FOLK_ART_PROMPT 的據點表放進 8 個據點。
@@ -28,13 +30,16 @@
     innkeeper: ['客棧老闆娘', 'sz_inn'], waiter: ['店小二', 'sz_inn'], drinker: ['醉客', 'sz_inn'], jiuli_hunter: ['九黎獵手', 'sz_jiuli'], jiuli_weaver: ['九黎織布婦', 'sz_jiuli'], jiuli_child: ['九黎孩童', 'sz_jiuli'],
     herder: ['牧人', 'sz_high'], highland_woman: ['高原婦人', 'sz_high'], highland_elder: ['高原老人', 'sz_high'] };
   for (const k in NM) D.UNIT[u(k)] = NM[k];
-  D.UNIT.n_sz_carriage = ['驛站馬車']; D.UNIT.n_sz_ferry = ['渡船'];
+  D.UNIT.n_sz_carriage = ['驛站馬車']; D.UNIT.n_sz_frontier_soldier = NM.frontier;   /* r3.771.0：戍卒換成拒馬關官兵的圖（Chara03） */ D.UNIT.n_sz_ferry = ['渡船'];
   /* ---------- 人物編號＝半身像編號（202_ids 在載入時就建好表，這裡另外補進 G.ID，台詞可寫 who:'luo_qianji'） ---------- */
   const CH = { sz_folk_grocer: '雜貨商', sz_folk_herbalist: '藥師', sz_folk_smith: '鐵匠', sz_folk_driver: '驛站車夫', sz_folk_boatman: '渡船船夫', sz_folk_innkeeper: '客棧老闆娘',
     liyuan: '黎鳶', pei_wenzheng: '裴文正', li_changge: '李長歌', luo_qianji: '洛千機', sz_tu_gang: '屠剛', sz_bandit_second: '二當家',
-    sz_port_official: '港口官員', sz_ship_owner: '船行老闆', sz_dock_foreman: '碼頭工頭', sz_gate_officer: '守門官', sz_teahouse_owner: '茶館老闆', sz_clerk: '書吏', sz_caravan_boss: '商隊老闆' };
+    sz_port_official: '港口官員', sz_ship_owner: '船行老闆', sz_dock_foreman: '碼頭工頭', sz_gate_officer: '守門官', sz_teahouse_owner: '茶館老闆', sz_clerk: '書吏', sz_caravan_boss: '商隊老闆',
+    /* r3.771.0：第 2、3 批人物（Chara02／03） */
+    nuwa: '女媧', fuxi: '伏羲', linghan: '凌寒仙子', jiang_zhi: '姜芷', sz_old_nurse: '婆婆', sz_village_chief: '村老', sz_kunlun_page: '崑崙仙童', meng_xiao: '蒙驍', sz_vice_general: '副將',
+    sz_frontier_scout: '斥候', li_suxin: '黎素心', sz_cook: '伙夫', sz_jiuli_elder: '長老', sz_jiuli_shaman: '巫祝', sz_jiuli_guard: '守封印的戰士', hugong: '壺公', sz_helian_mo: '赫連漠' };
   /* 同一人另一張半身像（劇情指定才用）：洛千機冷笑、屠剛附身——編號不同、名字相同，不搶預設 */
-  const ALT = { luo_qianji_sneer: '洛千機', sz_tu_gang_possessed: '屠剛' };
+  const ALT = { luo_qianji_sneer: '洛千機', sz_tu_gang_possessed: '屠剛', linghan_fake: '女仙', li_suxin_possessed: '黎素心', sz_folk_hunter: '獵戶', sz_folk_fisher: '漁夫', sz_jiuli_oldman: '老人' };   /* r3.771.0：獵戶、漁夫名字跟道場任務重複 → 只用編號叫 */
   (function reg() { const BN = G.DLG && G.DLG.BN, ID = G.ID; if (!BN) return;
     for (const id in CH) { BN[CH[id]] = id; if (ID) { ID.CH[id] = { id, n: CH[id], bust: id, names: [CH[id]] }; ID.NM[CH[id]] = id; } }
     if (ID) for (const id in ALT) ID.CH[id] = { id, n: ALT[id], bust: id, names: [] }; })();
@@ -47,7 +52,7 @@
     SZ05: { h: [u('scholar'), u('constable'), u('storyteller'), u('lady')], s: [[u('grocer'), 'goods_sz05']] },
     SZ11: { h: [u('hunter')] },
     SZ14: { h: [u('herbfarmer'), u('herbgirl'), u('villageelder')], s: SHOP3('sz14') },
-    SZ22: { h: [u('frontier'), u('westtrader'), u('cameleer')], s: SHOP3('sz22') },
+    SZ22: { h: ['n_sz_frontier_soldier', u('westtrader'), u('cameleer')], s: SHOP3('sz22') },
     SZ28: { h: [u('innkeeper'), u('waiter'), u('drinker'), u('fisher')], s: SHOP3('sz28') },
     SZ34: { h: [u('jiuli_hunter'), u('jiuli_weaver'), u('jiuli_child')], s: SHOP3('sz34') },
     SZ38: { h: [u('herder'), u('highland_woman'), u('highland_elder')], s: SHOP3('sz38') } };

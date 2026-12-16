@@ -1,10 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/347_sz_boss.js
- * 版本    : r3.769.1  (2026-12-16)　牛魔王半血變大白牛、撒旦半血白羽轉黑羽（同一場換圖換招、血量補滿）；北歐三頭目深淵版（芬里爾召爬行者、蘇爾特斷劍重燃、洛基命運之線）
+ * 版本    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
+ * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物接入：赫連漠、壺公正式頭目（赫連漠沉沙＝沉＋出、召沙鬼；壺公收／放／壺中天地）
+ * 舊版    : r3.770.0  (2026-12-16)　切磋戰（掉到三成血就收手、雙方都不倒）；洛千機切磋（第五段，不信他才有）
+ * 舊版    : r3.769.1  (2026-12-16)　牛魔王半血變大白牛、撒旦半血白羽轉黑羽（同一場換圖換招、血量補滿）；北歐三頭目深淵版（芬里爾召爬行者、蘇爾特斷劍重燃、洛基命運之線）
  * 舊版    : r3.769.0  (2026-12-16)　神州補件頭目 23 種登記：夔王、蚩尤（盤古斧）、機關衛士・首、克洛諾斯、許珀里翁、伊阿珀托斯、牛魔王（人形／大白牛）、撒旦（白羽／黑羽）、器冢十大神器化身（半血覺醒＋絕招）；mkBoss 可換登場／狂暴動作、狂暴後追加招式；特效全部用現有粒子
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
- * 舊版    : r3.766.0  (2026-12-16)　加黑虎寨主・屠剛（人形頭目，窮奇附身；猛虎劈直線、虎嘯震開、狂暴連斬）；mkBoss 可自訂半身像、血量倍率
- * 舊版    : r3.763.0  (2026-12-15)　終章・神州大陸頭目：鑿齒、九嬰、相柳（手寫）；大風、封豨、修蛇、四凶（饕餮／窮奇／檮杌／混沌）（資料驅動 mkBoss）
  * 說明    : 鑿齒（畫面身高 2.6 個主角；交接設定 3.5 在手機橫向畫面會超出上緣）：盾撞（前方近身、擊退）、長矛三連刺（前方直線三段）、齒鑿衝鋒（低頭直線貫穿）、長矛橫掃一圈（周身兩段）、盾砸地（周身震波、震飛）。
  *           血量 50%：咆哮進入狂暴——攻擊 +25%、出招間隔縮短，加入「舉盾架勢」：架盾期間受傷 −90%，架盾時被打到 → 架勢結束時盾擊反擊（周身、擊退震飛）；
  *           沒被打 → 只收盾（玩家等他放下就好）。提示列（B.HINTS）：衝鋒、砸地、架勢顯示「該做什麼＋倒數」。
@@ -208,6 +209,11 @@
     enc.D = N; enc.id = 'sz_' + nid; e.D = N; e.def0 = a0; e.actor = a0.id; e.name = a0.name; e.unit = N.unit; e.type = 'b_sz_' + nid; e.size = e.ratio = a0.size;
     if (idle) e.vh = idle.f.map(f => f[5]).sort((p, q) => p - q)[idle.f.length >> 1];
     e.mv = null; e.st = 'walk'; e.hp = e.hpMax; e.flash = 0; if (N.init) N.init(enc); enc.cd = S(0.3); play(e, 'idle', true); G.UI.banner(enc.name, ''); };
+  /* r3.770.0：切磋戰結束（頭目或主角先掉到三成）：直接收場，頭目播收招（loss），主角血量墊到三成 */
+  const duelEnd = e => { const enc = e.enc; if (!enc || enc.done) return; if (e.mv) end(e); e.hp = Math.max(e.hp, 1); enc.done = true; enc.winT = 0; e.st = 'walk'; play(e, 'idle', true);
+    B.tg.length = 0; B.zones.length = 0; B.proj.length = 0; const Hh = G.H; Hh.hp = Math.max(Hh.hp, Math.round(Hh.hpMax * 0.3)); G.UI.banner('切磋結束', ''); };
+  (function hkD() { if (!G.hurtHero) return setTimeout(hkD, 80); const h0 = G.hurtHero; G.hurtHero = function () { const r = h0.apply(this, arguments); const enc = B.enc, Hh = G.H;
+      if (enc && !enc.done && enc.v && enc.v.duel && Hh.hp < Hh.hpMax * 0.3) { Hh.hp = Math.round(Hh.hpMax * 0.3); enc.v.duelEnd = 1; } return r; }; })();
   const mkBoss = (id, o) => { const B2 = mk('b_sz_' + id, o.pre), MV2 = {};
     for (const [n, c] of Object.entries(o.mv)) MV2[n] = mkMove(B2, c);
     const RA = o.rageAn || 'roar', IA = o.introAn || 'roar', RL = o.rageL || ['enrage'];   /* r3.769.0：狂暴／登場動作可換（神器化身＝phase_shift 覺醒、大白牛沒有 roar）；狂暴後追加的招式清單 */
@@ -220,12 +226,13 @@
       actors: [{ id: o.pre, name: o.name, size: o.size, moves: [] }], mv: MV2,
       director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return; if (o.tick) o.tick(enc, e);
         if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
-        if (!v.rz && e.hp <= e.hpMax * (o.next ? o.next.at || 0.5 : 0.5)) { v.rz = 1; if (e.mv) end(e); begin(e, o.next ? 'phase' : 'rage'); enc.cd = S(0.8); return; }
+        if (o.duel && !enc.done && (e.hp <= e.hpMax * o.duel || v.duelEnd)) { duelEnd(e); return; }   /* r3.770.0：切磋戰——誰先掉到三成血就結束，雙方都不倒 */
+        if (!o.duel && !v.rz && e.hp <= e.hpMax * (o.next ? o.next.at || 0.5 : 0.5)) { v.rz = 1; if (e.mv) end(e); begin(e, o.next ? 'phase' : 'rage'); enc.cd = S(0.8); return; }
         if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
         let L = (d < k * (o.near || 2.6) ? o.close : o.far).slice(); if (v.rage && (v.ecd || 0) <= v.t) L = L.concat(RL, RL);
         let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (RL.includes(kx)) v.ecd = v.t + S(8);
         begin(e, kx); enc.cd = S(v.rage ? rnd(0.6, 1.0) : rnd(1.0, 1.5)); },
-      onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = e.face || -1; enc.v = { t: 0 }; if (o.next && B.load) B.load('sz_' + o.next.id); if (o.foes && G.ASSET) try { G.ASSET.enemies(o.foes); } catch (x) {} } });
+      onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = e.face || -1; enc.v = { t: 0, duel: !!o.duel }; if (o.next && B.load) B.load('sz_' + o.next.id); if (o.foes && G.ASSET) try { G.ASSET.enemies(o.foes); } catch (x) {} } });
     if (B.HINTS) for (const [n, c] of Object.entries(o.mv)) if (c.n) B.HINTS['sz_' + id + ':' + n] = (e, m) => { const end2 = m.E ? m.E[m.E.length - 1] : 0, nx = m.E ? m.E.find(t => t > m.t) : null; return nx != null ? { n: c.n, a: c.a, left: (c.k === 'aim' || c.k === 'gust' ? end2 : nx) - m.t, tot: end2, cast: e } : null; };
   };
   /* r3.766.0：黑虎寨主・屠剛（人形頭目，窮奇附身）：虎嘯＝貼身震開（防一直貼著打）；狂暴後加連斬三段 */
@@ -237,6 +244,24 @@
       skill1: { an: 'skill1', k: 'lane', ev: [7], L: 4.0, w: 0.9, m: 1.5, kb: 1.4, fx: ['slash', 'stomp'], pal: 'steel', sh: 7, n: '猛虎劈', a: '往上下閃開' },
       skill2: { an: 'roar', k: 'self', ev: [7], r: 2.4, m: 0.8, kb: 2.2, fx: ['roar', 'stomp'], pal: 'blood', sh: 6, n: '虎嘯', a: '離開紅圈' },
       enrage: { an: 'enrage', k: 'front', ev: [3, 6, 9], cx: 1.3, r: 1.4, m: 0.8, kb: 0.6, fx: 'slash', pal: 'blood', n: '連斬', a: '退開，等三刀砍完' } } });
+  /* r3.771.0：沙王・赫連漠（人形頭目，旱魃麾下）：沙暴斬直線、插刀召沙鬼（最多 4 隻）、沉沙（沉進沙裡、從主角腳下冒出；sinkrise＝沉＋出兩段接起來） */
+  mkBoss('helian_mo', { pre: 'hl', name: '赫連漠', size: 1.33, pal: 'earth', sub: '沙王', near: 1.9, bust: 'bust_sz_helian_mo', hpK: 16, foes: ['sz_shagui_blade'], rageAn: 'skill2',
+    rageTip: '沉沙——他沉進沙裡，會從你腳下冒出來，一直移動', close: ['attack1', 'attack2', 'attack3', 'skill1'], far: ['skill1', 'skill2', 'skill3'], rageL: ['skill3'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.2, r: 1.2, m: 1.0, fx: 'slash', pal: 'earth' },
+      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.2, r: 1.3, m: 1.1, kb: 0.5, fx: 'slash', pal: 'earth' },
+      attack3: { an: 'attack3', k: 'front', ev: [6], cx: 1.4, r: 1.5, m: 1.3, kb: 1.0, fx: ['slash', 'impact'], pal: 'earth', sh: 5 },
+      skill1: { an: 'skill1', k: 'lane', ev: [7], L: 4.2, w: 0.9, m: 1.5, kb: 1.2, fx: ['slash', 'stomp'], pal: 'earth', sh: 7, n: '沙暴斬', a: '往上下閃開' },
+      skill2: { an: 'skill2', k: 'self', ev: [5], r: 1.8, m: 0.6, kb: 1.6, fx: ['stomp', 'roar'], pal: 'earth', sh: 5, sum: { t: 'sz_shagui_blade', n: 2 }, n: '召沙鬼', a: '離開紅圈，先清沙鬼' },
+      skill3: { an: 'sinkrise', k: 'burrow', ev: [8, 11, 15], r: 1.4, m: 1.4, up: 0.8, fx: 'stomp', pal: 'earth', sh: 6, n: '沉沙', a: '一直移動' } } });
+  /* r3.771.0：壺公（煉妖壺的老人，考驗者）：杖打＋大壺撞、收（壺口吸人）、放（吐出小妖）、壺中天地（坐壺旋轉） */
+  mkBoss('hugong', { pre: 'hg', name: '壺公', size: 0.96, pal: 'jade', sub: '煉妖壺', near: 1.8, bust: 'bust_hugong', hpK: 14, foes: ['sz_huashe'], rageAn: 'skill3',
+    rageTip: '壺中天地——坐上壺頂轉起來，離開紅圈', close: ['attack1', 'attack2', 'attack3', 'skill3'], far: ['skill1', 'skill2', 'skill1'], rageL: ['skill3'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [4], cx: 1.0, r: 1.1, m: 0.9, fx: 'impact', pal: 'jade' },
+      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.1, r: 1.2, m: 1.0, kb: 0.6, fx: 'impact', pal: 'jade' },
+      attack3: { an: 'attack3', k: 'front', ev: [6], cx: 1.3, r: 1.4, m: 1.2, kb: 1.0, fx: ['impact', 'stomp'], pal: 'jade', sh: 4 },
+      skill1: { an: 'skill1', k: 'pull', ev: [5, 10], pw: 0.8, m: 1.2, kb: 1.4, fx: ['inward_vortex', 'impact'], pal: 'dark', n: '收', a: '往外跑，別被吸進壺口' },
+      skill2: { an: 'skill2', k: 'self', ev: [6], r: 1.5, m: 0.5, kb: 1.2, fx: ['dark_wave'], pal: 'dark', sum: { t: 'sz_huashe', n: 2 }, n: '放', a: '先清吐出來的妖' },
+      skill3: { an: 'skill3', k: 'self', ev: [4, 8], r: 2.0, m: 0.8, kb: 1.0, fx: ['spin_gust', 'impact'], pal: 'jade', sh: 4, n: '壺中天地', a: '離開紅圈' } } });
   /* 事件格（ev）＝交接 events.frame − 1 */
   mkBoss('dafeng', { pre: 'df', name: '大風', size: 3.0, pal: 'wind', rageTip: '全場強風——逆著風往牠身邊靠', near: 2.6,
     close: ['attack1', 'attack2', 'skill1', 'skill3'], far: ['skill2', 'skill2', 'skill3', 'skill1'],
@@ -462,6 +487,16 @@
       skill2: { an: 'dash', k: 'dash', ev: [1, 5], L: 5, w: 0.7, m: 1.1, kb: 1.0, fx: ['lightning_dash', 'slash'], pal: 'dark', n: '突刺', a: '往側邊閃開' },
       skill3: { an: 'flame_aura', k: 'self', ev: [5], r: 2.2, m: 1.0, kb: 1.4, fx: ['fire_burst', 'dark_wave'], pal: 'fire', n: '火焰護身', a: '離開紅圈' },
       enrage: { an: 'fate_burn', k: 'self', ev: [9], r: 3.4, m: 1.4, kb: 1.8, fx: ['dark_wave', 'blast'], pal: 'dark', sh: 10, n: '命運之線', a: '離開紅圈' } } });
+
+  /* r3.770.0：洛千機切磋（第五段，不信他才有）：用他的人物圖；掉到三成血就收手 */
+  mkBoss('luo_duel', { pre: 'ld', name: '洛千機', sub: '切磋', size: 1.0, pal: 'blood', near: 1.6, bust: 'bust_luo_qianji', hpK: 6, atkK: 0.9, duel: 0.3, introAn: 'roar',
+    close: ['attack1', 'attack2', 'attack3', 'skill2'], far: ['skill1', 'skill3', 'attack3'],
+    mv: { attack1: { an: 'atk1', k: 'front', ev: [4], cx: 1.0, r: 1.0, m: 0.8, fx: 'slash', pal: 'blood' },
+      attack2: { an: 'atk2', k: 'front', ev: [4], cx: 1.0, r: 1.1, m: 0.8, kb: 0.4, fx: 'slash', pal: 'blood' },
+      attack3: { an: 'atk3', k: 'lane', ev: [6], L: 2.6, w: 0.5, m: 1.0, kb: 0.8, fx: ['fk_thrust', 'impact'], pal: 'steel' },
+      skill1: { an: 'skill1', k: 'lane', ev: [6], L: 3.6, w: 0.6, m: 1.1, kb: 1.0, fx: ['fk_thrust', 'fire_burst'], pal: 'fire', n: '龍頭突刺', a: '往上下閃開' },
+      skill2: { an: 'skill2', k: 'self', ev: [5, 7, 8], r: 1.6, m: 0.5, kb: 0.4, fx: ['spin_gust', 'slash'], pal: 'blood', n: '紅纓連掃', a: '退開' },
+      skill3: { an: 'skill3', k: 'aim', ev: [9], r: 1.0, m: 1.2, up: 0.8, fx: ['stomp', 'fire_burst'], pal: 'fire', n: '落槍', a: '離開腳下的圈' } } });
 
   /* 提示列：招式｜該做什麼｜倒數 */
   if (B.HINTS) {

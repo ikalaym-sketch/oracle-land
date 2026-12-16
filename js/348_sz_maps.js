@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/348_sz_maps.js
- * 版本    : r3.769.1  (2026-12-16)　新地圖入口照台詞稿旗標開（墨家谷、鮫人村、器冢、火焰山、深淵最底藏起來；鎮妖塔、天京地底、機關城閘門鎖住提示）；天京城門夜晚版、九黎寨往楓林版自動換；湖岸棋桌、楓林前景
+ * 版本    : r3.772.0  (2026-12-16)　地圖狀態圖：九黎寨深夜、醉仙湖滿月薄冰（劇情到那段自動換、圖裡旗標變了也換）；湖心亭（日／夜）、崑崙八卦台；新敵人加進天京以外各區出怪（冰蠶、欽原、魑魅、雨師妾）
+ * 舊版    : r3.770.0  (2026-12-16)　九黎寨往祭祀地：涿鹿決戰（第十四段）前走楓林版 SZ35b、之後走決戰版 SZ35（原本寫反）；楓林版祭壇加封印石壇（第八段解封前完整、解封後破）；天池湖心裂縫通岩漿洞（第十段 sz10_lake 起）；陣法廳陣中央⇄妖界外域（第十一段 sz11_xiaoling 起）；機關城陣盤／齒輪照墨家支線旗標換圖
+ * 舊版    : r3.769.1  (2026-12-16)　新地圖入口照台詞稿旗標開（墨家谷、鮫人村、器冢、火焰山、深淵最底藏起來；鎮妖塔、天京地底、機關城閘門鎖住提示）；天京城門夜晚版、九黎寨往楓林版自動換；湖岸棋桌、楓林前景
  * 舊版    : r3.769.0  (2026-12-16)　補件地圖 14 張（SZ40～SZ52、SZ35b）＋陣眼、機關陣盤／齒輪／閘門、鮫人珠、工作台、棋桌（入口等劇情接）
  * 舊版    : r3.767.0  (2026-12-16)　港外海岸加望海石（第一段劇情）
  * 舊版    : r3.764.0  (2026-12-16)　終章・神州大陸 地圖 39 張（SZ01～SZ39）＋事件物件、擺設與調查點接入（物件進圖才載）；舊世界事件在神州不顯示；區內串接，區與區之間等劇情（世界地圖／船）再接
@@ -43,13 +45,13 @@
       foes: ['sz_huahuai', 'sz_bingfeng', 'sz_paoxiao'] },
     SZ08: { name: '山脈洞穴', lv: 118, outer: L(402, 860), portals: [W_('SZ06'), E_('SZ09')], foes: ['sz_fei', 'sz_yayu', 'sz_feiyi'] },
     SZ09: { name: '地下宮殿入口', lv: 120, outer: L(428, 860), portals: [W_('SZ08'), E_('SZ10')], foes: ['sz_aoyin', 'sz_kui', 'sz_bingfeng'] },
-    SZ10: { name: '地下宮殿・陣法廳', lv: 121, outer: [[0, 482], [1500, 482], [1500, 905], [0, 905]], portals: [W_('SZ09')] },
+    SZ10: { name: '地下宮殿・陣法廳', lv: 121, outer: [[0, 482], [1500, 482], [1500, 905], [0, 905]], portals: [W_('SZ09'), { id: 'array', to: 'SZ30', rect: [790, 484, 920, 520], arrival: [855, 580] }] },   /* r3.770.0：陣中央往妖界（第十一段見到禽小鈴後） */
     /* ---- 第 2 批：長白山、神農架、崑崙 ---- */
-    SZ11: { name: '長白山雪原', lv: 122, outer: L(498, 820), portals: [E_('SZ12')], foes: ['sz_xueguai', 'sz_jueru', 'sz_mengji', 'sz_fuzhu'] },
-    SZ12: { name: '天池冰面', lv: 123, outer: [[0, 458], [1478, 458], [1530, 650], [1580, 840], [0, 840]], portals: [W_('SZ11')] },
+    SZ11: { name: '長白山雪原', lv: 122, outer: L(498, 820), portals: [E_('SZ12')], foes: ['sz_xueguai', 'sz_jueru', 'sz_mengji', 'sz_fuzhu', 'sz_bingcan'] },
+    SZ12: { name: '天池冰面', lv: 123, outer: [[0, 458], [1478, 458], [1530, 650], [1580, 840], [0, 840]], portals: [W_('SZ11'), { id: 'crack', to: 'SZ13', rect: [770, 650, 890, 700], arrival: [830, 610] }] },   /* r3.770.0：湖心裂縫往岩漿洞（第十段起） */
     SZ13: { name: '天池岩漿洞', lv: 124, outer: L(410, 870), portals: [W_('SZ12'), { id: 'door', to: 'SZ46', rect: [740, 410, 940, 440], arrival: [840, 480] }] },
     SZ14: { name: '神農架入口村', lv: 125, town: 1, outer: L(486, 830), portals: [E_('SZ15')] },
-    SZ15: { name: '神農架原始林', lv: 126, outer: L(492, 860), portals: [W_('SZ14'), E_('SZ16')], foes: ['sz_xiaoyang', 'sz_huashe', 'sz_fuhui', 'sz_pingpeng'] },
+    SZ15: { name: '神農架原始林', lv: 126, outer: L(492, 860), portals: [W_('SZ14'), E_('SZ16')], foes: ['sz_xiaoyang', 'sz_huashe', 'sz_fuhui', 'sz_pingpeng', 'sz_qinyuan'] },
     SZ16: { name: '古木內部・煉藥遺跡', lv: 127, outer: L(452, 900), portals: [W_('SZ15')] },
     SZ17: { name: '崑崙山下', lv: 128, outer: L(462, 860), portals: [E_('SZ18')], foes: ['sz_kaiming', 'sz_yingzhao', 'sz_toulou'] },
     SZ18: { name: '崑崙山道', lv: 129, outer: L(458, 850), portals: [W_('SZ17'), E_('SZ19')], foes: ['sz_luwu', 'sz_yingzhao', 'sz_toulou'] },
@@ -66,10 +68,10 @@
     SZ27: { name: '醉仙湖岸', lv: 138, outer: L(472, 870), portals: [E_('SZ28'), { id: 'lake', to: 'SZ45', rect: [160, 472, 340, 500], arrival: [250, 540] }], foes: ['sz_jiaoren', 'sz_jiao', 'sz_xuangui'] },
     SZ28: { name: '湖岸客棧', lv: 139, town: 1, outer: L(462, 870), portals: [W_('SZ27')] },
     SZ29: { name: '水中月', lv: 140, outer: [[0, 458], [1590, 458], [1610, 840], [0, 840]], portals: [W_('SZ28')] },
-    SZ30: { name: '妖界・外域', lv: 141, outer: L(412, 860), portals: [W_('SZ32'), E_('SZ31')], foes: ['sz_jiufeng', 'sz_tianwu', 'sz_zhuyin', 'sz_dijiang'] },
+    SZ30: { name: '妖界・外域', lv: 141, outer: L(412, 860), portals: [W_('SZ32'), E_('SZ31'), { id: 'array', to: 'SZ10', rect: [790, 826, 920, 858], arrival: [855, 780] }], foes: ['sz_jiufeng', 'sz_tianwu', 'sz_zhuyin', 'sz_dijiang'] },
     SZ31: { name: '妖界・壺心', lv: 143, outer: [[0, 442], [1540, 442], [1590, 890], [0, 890]], portals: [W_('SZ30')] },
     SZ32: { name: '妖界・迷霧谷', lv: 142, outer: L(452, 860), portals: [E_('SZ30')], foes: ['sz_tianwu', 'sz_dijiang', 'sz_jiufeng'] },
-    SZ33: { name: '涿鹿平原', lv: 144, outer: L(422, 880), portals: [E_('SZ34')], foes: ['sz_jiuli', 'sz_tongtou', 'sz_feilian'] },
+    SZ33: { name: '涿鹿平原', lv: 144, outer: L(422, 880), portals: [E_('SZ34')], foes: ['sz_jiuli', 'sz_tongtou', 'sz_feilian', 'sz_chimei', 'sz_yushiqie'] },
     SZ34: { name: '九黎寨', lv: 145, town: 1, outer: L(452, 870), portals: [W_('SZ33'), E_('SZ35')] },
     SZ35: { name: '蚩尤祭祀地', lv: 146, outer: L(478, 850), portals: [W_('SZ34')] },
     SZ36: { name: '青藏高原', lv: 147, outer: L(432, 850), portals: [E_('SZ37')], foes: ['sz_paoxiao', 'sz_aoyin', 'sz_kui'] },
@@ -112,15 +114,15 @@
   const busy = id => { const Q = G.QST; if (Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === id && s.t !== 'fn'; })) return true; if (Q && Q.hold) return true; return !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done); };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   /* r3.769.1：新地圖的入口（照各段台詞稿的旗標）。cond 不成立：msg＝null → 入口藏起來（不顯示、走不進去）；有 msg → 鎖住並提示 */
-  const GATE = { SZ06: { valley: [() => F().sz11_xiaoling, null] }, SZ27: { lake: [() => F().sz12_pavilion, null] }, SZ13: { door: [() => F().qz_open, null] },
+  const GATE = { SZ12: { crack: [() => F().sz10_lake, null] }, SZ10: { array: [() => F().sz11_xiaoling, null] }, SZ06: { valley: [() => F().sz11_xiaoling, null] }, SZ27: { lake: [() => F().sz12_pavilion, null] }, SZ13: { door: [() => F().qz_open, null] },
     SZ24: { fire: [() => F().nm_token, null] }, SZ39: { crack: [() => F().sa_open, null] },
     SZ05: { east: [() => F().wr_done, '城北的鎮妖塔還封著。'] }, SZ44: { east: [() => F().wr_clue, '先在城裡找找，大家為什麼都睡著了。'] },
     SZ41: { east: [() => F().sz_mgate || F().mo_outer, '閘門關著——要先讓工坊裡的機關動起來。'] } };
-  /* 會換目的地的出口：一個月後到萬人大陣破陣前，天京城門通往夜晚版（SZ44）；涿鹿決戰起，九黎寨往祭祀地改走楓林版（SZ35b） */
+  /* 會換目的地的出口：一個月後到萬人大陣破陣前，天京城門通往夜晚版（SZ44）；涿鹿決戰前九黎寨往祭祀地走楓林版（SZ35b），決戰起改走決戰版（SZ35） */
   const night = () => { const f = F(); return !!(f.szm_done && !f.wr_dawn); };
   function exits() { const S = G.D && G.D.scenes; if (!S) return; const f = F();
     const g = S.SZ04 && S.SZ04.portals.find(p => p.id === 'gate'); if (g) g.to = night() ? 'SZ44' : 'SZ05';
-    const z = S.SZ34 && S.SZ34.portals.find(p => p.id === 'east'); if (z) z.to = f.sz14_plain ? 'SZ35b' : 'SZ35';
+    const z = S.SZ34 && S.SZ34.portals.find(p => p.id === 'east'); if (z) z.to = f.sz14_plain ? 'SZ35' : 'SZ35b';
     for (const id in GATE) { const d = S[id]; if (!d) continue; for (const p of d.portals) { const G2 = GATE[id][p.id]; if (!G2 || G2[1]) continue; if (p.rect) { if (!p._r) p._r = p.rect.slice(); p.rect = G2[0]() ? p._r.slice() : [-99, -99, -98, -98]; } } } }
   G.SZM_EXITS = exits;
   G.STORY.onEnter = function (id) { try { exits(); } catch (x) {} const r = en0.apply(this, arguments); const c = SCN[id]; if (!c) return r; preO(id);
@@ -137,6 +139,15 @@
     EV.enter = function (id) { if (!SCN[id]) return e0.call(EV, id); const c = EV.cool; EV.cool = 2; try { return e0.call(EV, id); } finally { EV.cool = c; } }; })();
 
   /* 物件：[地圖, 圖, x, y（底部中心）, 條件] */
+  /* r3.772.0：地圖狀態圖（SZV2_01）：劇情進行到那一段就換背景（a/m/<圖>_<狀態>.webp，構圖同原圖、可走範圍沿用）；在圖裡旗標變了也會換（先載好再換，不會黑一下）
+   *   SZ27 醉仙湖滿月薄冰＝第十二段滿月那晚到天亮；SZ34 九黎寨深夜＝第八段夜路那一場 */
+  const BGS = { /* SZ12 融冰版先不啟用：冰面變深水，但可走範圍就是湖面 → 人站在水上（圖已放 a/m/SZ12_melt.webp，等可走範圍定案） */ SZ27: () => F().sz_heart_12 && !F().sz12_tower ? 'moon' : '', SZ34: () => F().sz8_lullaby && !F().sz8_night ? 'night' : '' };
+  (function bg() { const AS = G.ASSET; if (!AS || !AS.img) return setTimeout(bg, 60); const i0 = AS.img.bind(AS);
+    AS.img = function (k, src) { const fn = BGS[k]; if (!fn) return i0(k, src); const s = fn(); const im = G.IMG[k]; if (im && im._st !== s) delete G.IMG[k];
+      return i0(k, s ? 'a/m/' + k + '_' + s + '.webp' : src).then(i => { if (i) i._st = s; return i; }); };
+    const en0 = SC.enter; SC.enter = function (id, at) { const fn = BGS[id]; if (fn) { const d = G.D.scenes[id], im = G.IMG[id]; if (d && d._ready && (!im || im._st !== fn())) d._ready = false; } return en0.call(this, id, at); };
+    let busy = 0; setInterval(() => { const id = SC.id, fn = BGS[id]; if (!fn || busy || SC.trans) return; const s = fn(), im = G.IMG[id]; if (!im || im._st === s) return; busy = 1;
+      const tmp = new Image(); tmp.onload = () => { busy = 0; if (SC.id !== id) return; tmp._st = s; G.IMG[id] = tmp; SC.img = tmp; }; tmp.onerror = () => { busy = 0; }; tmp.src = (s ? 'a/m/' + id + '_' + s : 'a/m/' + id) + '.webp?v=' + G.VER; }, 500); })();
   const IM = {}; const img = n => { let im = IM[n]; if (!im) { im = IM[n] = new Image(); im.src = 'a/sz/props/' + n + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
   const f = k => !!F()[k], nf = k => !F()[k];
   const O = [['SZ03', 'SZO1_cart_intact', 980, 606, () => nf('sz_cart')], ['SZ03', 'SZO1_cart_overturned', 980, 606, () => f('sz_cart')],
@@ -152,13 +163,14 @@
     ['SZ21', 'obj_sz_O09', 781, 417, () => nf('sz_relic')], ['SZ21', 'obj_sz_O09_empty', 781, 417, () => f('sz_relic')],
     ['SZ24', 'obj_sz_P04_lit', 867, 636, () => f('sz_portal')],
     ['SZ35', 'obj_sz_O10', 921, 382, () => nf('sz_altar')], ['SZ35', 'obj_sz_O10_broken', 921, 382, () => f('sz_altar')],
+    ['SZ35b', 'obj_sz_O10', 900, 400, () => nf('sz8_unseal')], ['SZ35b', 'obj_sz_O10_broken', 900, 400, () => f('sz8_unseal')],   /* r3.770.0：第八段聖母用血解封 */
     ['SZ37', 'obj_sz_O11', 836, 438, () => nf('sz_seal')], ['SZ37', 'obj_sz_O11_open', 836, 438, () => f('sz_seal')],
     ['SZ39', 'obj_sz_O12', 975, 458, () => nf('sz_abyss')], ['SZ39', 'obj_sz_O12_open', 975, 458, () => f('sz_abyss')],
     /* r3.769.0：天京地底三個陣眼（sz_eye1～3＝已破）、機關城陣盤／齒輪／閘門（sz_mgate＝開）、鮫人珠（sz_pearl＝取走）；落點照交接試排 */
     ['SZ43', 'obj_sz_Q11_lit', 352, 557, () => nf('sz_eye1')], ['SZ43', 'obj_sz_Q11_broken', 352, 557, () => f('sz_eye1')],
     ['SZ43', 'obj_sz_Q11_lit', 844, 557, () => nf('sz_eye2')], ['SZ43', 'obj_sz_Q11_broken', 844, 557, () => f('sz_eye2')],
     ['SZ43', 'obj_sz_Q11_lit', 1331, 557, () => nf('sz_eye3')], ['SZ43', 'obj_sz_Q11_broken', 1331, 557, () => f('sz_eye3')],
-    ['SZ41', 'obj_sz_Q12_000', 814, 640], ['SZ41', 'obj_sz_Q13_stop', 370, 522],
+    ['SZ41', 'obj_sz_Q12_000', 814, 640, () => nf('mo_dial')], ['SZ41', 'obj_sz_Q12_090', 814, 640, () => f('mo_dial')], ['SZ41', 'obj_sz_Q13_stop', 370, 522, () => nf('mo_gear')], ['SZ41', 'obj_sz_Q13_turn_02', 370, 522, () => f('mo_gear')],   /* r3.770.0：墨家支線——陣盤轉到乾南、齒輪接上 */
     ['SZ41', 'obj_sz_Q14_closed', 1410, 548, () => nf('sz_mgate')], ['SZ41', 'obj_sz_Q14_open', 1410, 548, () => f('sz_mgate')],
     ['SZ45', 'obj_sz_Q15_pearl', 774, 644, () => nf('sz_pearl')], ['SZ45', 'obj_sz_Q15_empty', 774, 644, () => f('sz_pearl')]];
   /* 擺設與調查點（r3.764.0 擺放草案，使用者確認）：[地圖, 圖, x, 底線 y] */
@@ -199,6 +211,8 @@
     ['SZ34', 'obj_sz_P89', 800, 466], ['SZ34', 'obj_sz_P66', 350, 466], ['SZ34', 'obj_sz_P67', 1100, 466], ['SZ34', 'obj_sz_P68', 1350, 466], ['SZ34', 'obj_sz_P23_lit', 600, 466],
     ['SZ35', 'obj_sz_P92', 600, 492], ['SZ35', 'obj_sz_P66', 300, 492],
     ['SZ40', 'obj_sz_Q20', 724, 610],   /* r3.769.0：墨家工作台 */
+    ['SZ27', 'obj_sz_Q21_day', 1180, 522, () => !BGS.SZ27()], ['SZ27', 'obj_sz_Q21_night', 1180, 522, () => !!BGS.SZ27()],   /* r3.772.0：湖心亭（SZV2_01；滿月那晚點燈） */
+    ['SZ19', 'obj_sz_Q25_empty', 840, 660],   /* r3.772.0：崑崙殿中央的八卦台（神器放上去用光點） */
     ['SZ27', 'obj_sz_Q16', 1180, 530],   /* r3.769.1：湖心亭的棋桌（台詞稿：湖心亭不另出地圖，用棋桌＋湖岸） */
     ['SZ35b', 'obj_sz_Q17', 120, 925], ['SZ35b', 'obj_sz_Q17', 1560, 925],   /* r3.769.1：楓林版前景楓樹（左右兩角） */
     ['SZ36', 'obj_sz_P69', 500, 446], ['SZ36', 'obj_sz_P70', 1200, 446],
@@ -207,7 +221,7 @@
     ['SZ39', 'obj_sz_P73', 350, 466], ['SZ39', 'obj_sz_P74', 650, 466], ['SZ39', 'obj_sz_P75', 1300, 466], ['SZ39', 'obj_sz_P76', 200, 466], ['SZ39', 'obj_sz_P91_lit', 1150, 466]];
   O.push(...D);
   const on = o => SC.id === o[0] && (!o[4] || o[4]());
-  const FLAT = { SZO4_disc_off: 1, SZO4_disc_on: 1, obj_sz_P04_lit: 1, obj_sz_P91_lit: 1 };   /* 平放在地上的：先畫，不跟人物排序 */
+  const FLAT = { SZO4_disc_off: 1, SZO4_disc_on: 1, obj_sz_P04_lit: 1, obj_sz_P91_lit: 1, obj_sz_Q25_empty: 1 };   /* 平放在地上的：先畫，不跟人物排序 */
   function drawO(o) { const im = img(o[1]); if (!im) return; const c = G.ctx, w = im.width * 0.5, h = im.height * 0.5; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.drawImage(im, o[2] - w / 2, o[3] - h, w, h); c.restore(); }
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (Ls) { oa(Ls); if (!SCN[SC.id]) return; for (const o of O) if (on(o)) Ls.push({ y: FLAT[o[1]] ? -1e6 : o[3], oc: { fn: () => drawO(o) } }); }; })();

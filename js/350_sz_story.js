@@ -1,6 +1,9 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.769.0  (2026-12-16)　阿鳶、昭寧換成正式圖（黎鳶漁家衣服版、昭寧公主）
+ * 版本    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
+ * 舊版    : r3.771.0  (2026-12-16)　站位人物固定姿勢 hold（躺著、冰封、跪著；非循環停最後一格）、cast 的 act／lift（躺在床上）
+ * 舊版    : r3.770.0  (2026-12-16)　神州劇情第二批：第三段「黑虎寨」（山道、賊寨二當家、救人質、屠剛→窮奇二連戰、殺或放屠剛、洞穴塌陷洛千機離隊、夔王、三塊封印石、地震、回天京書庫）
+ * 舊版    : r3.769.0  (2026-12-16)　阿鳶、昭寧換成正式圖（黎鳶漁家衣服版、昭寧公主）
  * 舊版    : r3.767.0  (2026-12-16)　新增：終章・神州大陸 劇情第一批——盤古少女前兆三段、序章五場、第一段琅琊港、第二段天京外圍（台詞照 SZ_PRELUDE／CH1／CH2 台詞稿）
  * 說明    : 一、站位劇情（stage）：同場人物全部生出來、圖載好、走到定點才開始講話（HW.run 的 until；逾時 10 秒直接放到定點）。
  *              人物兩種：新人物用單位圖（u，HW.add）；舊人物用名字（who，借 87 的 Q.stand）。主角走近焦點人物（near）才開始，或進圖就開始（near＝null）。
@@ -43,18 +46,22 @@
   function spawn(s) { const m = { s, C: {}, sts: [], ns: [], re: [], id: SC.id, t0: G.t, fired: 0, armed: 0 };
     for (const c of s.cast) { const at = c.from || c.at, p = snap(at[0], at[1]);
       const kept = c.u && AMB().list.find(n => n.sz && n.u === c.u && !n._szM && G.NPC.includes(n));   /* 上一段留在場上的同一個人：直接接著用（走到新位置），不會出現兩個 */
-      if (kept) { kept._szM = m; m.C[c.k] = kept; const q = snap(c.at[0], c.at[1]); if (Math.hypot(kept.x - q[0], kept.y - q[1]) > 24) HW().npcGo(kept, q[0], q[1], c.sp || 2); else if (c.face) kept.face = c.face; }
-      else if (c.u) HW().add(c.u, p[0], p[1], c.name, { hk: c.hk }).then(n => { if (!n) return; if (m.dead || SC.id !== m.id) { AMB().remove(n); return; } n.sz = 1; n._szM = m; n.face = c.face || (H.x < n.x ? -1 : 1);
+      if (kept) { kept._szM = m; m.C[c.k] = kept; hold(kept, c.act); const q = snap(c.at[0], c.at[1]); if (Math.hypot(kept.x - q[0], kept.y - q[1]) > 24) HW().npcGo(kept, q[0], q[1], c.sp || 2); else if (c.face) kept.face = c.face; }
+      else if (c.u) HW().add(c.u, p[0], p[1], c.name, { hk: c.hk }).then(n => { if (!n) return; if (m.dead || SC.id !== m.id) { AMB().remove(n); return; } n.sz = 1; n._szM = m; n.face = c.face || (H.x < n.x ? -1 : 1); if (c.act) hold(n, c.act); if (c.lift) { n._szLift = c.lift; n.x = c.at[0]; n.y = c.at[1]; }   /* r3.771.0：cast 的 act＝一開場就擺好的姿勢（躺著、冰封、跪著） */
         if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } m.C[c.k] = n; });
+      else if (c.glow) { const o = { name: c.name, x: p[0], y: p[1], face: c.face || -1, npc: { glow: 1 }, szGlow: c.glow, noName: 1 }; G.NPC.push(o); m.C[c.k] = o; (m.sts = m.sts || []).push(o); }   /* r3.770.0：還沒有圖的神祇＝只有光（不借別人的圖，免得認錯人） */
+      else if (c.anim && /^e_/.test(c.anim)) Promise.resolve(G.ASSET && G.ASSET.enemies([c.anim.slice(2)])).then(() => { if (m.dead || SC.id !== m.id) return; const o = Q.stand({ anim: c.anim, hk: c.hk || 1, nat: c.nat || 1, name: c.name, clip: c.clip }, p[0], p[1], m);   /* r3.770.0：妖怪圖當站位人物：先載妖怪圖集 */
+          if (o) { m.C[c.k] = o; if (c.face) o.face = c.face; } });
       else if (c.who || c.anim) { const spec = c.anim ? { anim: c.anim, hk: c.hk || 1, nat: c.nat || 1, name: c.name || c.who, clip: c.clip } : { who: c.who }; const o = Q.stand(spec, p[0], p[1], m);
         if (o) { m.C[c.k] = o; if (c.ghost) o.szGhost = 1; if (c.face) o.face = c.face; } else m.wantAmb = (m.wantAmb || []).concat([[c.k, c.who]]); } }
     return m; }
   const ready = m => { for (const [k, w] of m.wantAmb || []) if (!m.C[k]) { const n = m.ns.find(o => o.name === w); if (n) m.C[k] = n; }
     return m.s.cast.every(c => okO(m.C[c.k])); };
-  const settle = o => { if (o && o.amb && !o.march) { o.st = 'idle'; o.act = 'idle'; o.ms = 0; } };   /* 走到了：換回站姿（對話中路人不會自己換，不然會停在跨步那一格） */
-  const arrived = m => { const ok = Object.values(m.C).every(o => okO(o) && !o.march); if (ok) Object.values(m.C).forEach(settle); return ok; };
+  const settle = o => { if (o && o.amb) o.alpha = 1; if (o && o.amb && !o.march) { o.st = 'idle'; o.act = 'idle'; o.ms = 0; } };   /* r3.770.0：路人淡入在對話中會停住（只剩 0.1 透明）→ 到位就直接顯示 */   /* 走到了：換回站姿（對話中路人不會自己換，不然會停在跨步那一格） */
+  const arrived = m => { const ok = Object.values(m.C).every(o => okO(o) && !o.march); if (ok) Object.values(m.C).forEach(settle); for (const o of m.ns || []) if (o && o.amb) o.alpha = 1; return ok; };
   function late(m) { for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; const q = snap(c.at[0], c.at[1]); o.x = q[0]; o.y = q[1]; o.march = 0; o.hold = true; o.st = 'idle'; } }
   function clear(m, all) { m.dead = 1; for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; if (!all && (m.s.keep || []).includes(c.k)) { o._szM = null; continue; } if (o.amb) AMB().remove(o); else G.NPC = G.NPC.filter(x => x !== o); }
+    for (const o of m.sts || []) if (o && !o.amb) G.NPC = G.NPC.filter(x => x !== o);
     for (const n of m.ns) if (n && !Object.values(m.C).includes(n)) AMB().remove(n); }
   function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s;
     const beats = [{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }].concat(s.beats(m.C, m));   /* 剛打完倒下的敵人：05 對話開始時會直接躺平 */
@@ -74,8 +81,27 @@
       const n = m.C[m.s.near]; if (!n) return; const d = Math.hypot(H.x - n.x, (H.y - n.y) * 1.4), R = m.s.r || 150;
       if (d >= R) { m.armed = 1; if (d < R + 90) G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; }
       else if (m.armed || !m.s.walkIn) fire(m); }; })();
+  /* r3.770.0：鏡頭跟著講話的人——畫面只有約 350 寬，講話的人離主角太遠就把鏡頭移到兩人中間（只動自己設的 CAMLOOK，別的系統設的不碰） */
+  function camFrame() { const m = ST.cur, D = G.DLG, own = G.CAMLOOK && G.CAMLOOK.sz;
+    if (!m || m.dead || !m.fired || m.id !== SC.id || !D.active() || !D.list) { if (own) G.CAMLOOK = null; return; }
+    if (G.CAMLOOK && !own) return; const L0 = D.list[D.i], who = L0 && L0.who;
+    const all = Object.values(m.C).filter(o => o && G.NPC.includes(o) && o.alpha !== 0 && !(o.alpha < 0.01)); if (!all.length) return;
+    const sp = who && all.find(n => n.name === who || (G.CAST && G.CAST.same && G.CAST.same(n.name, who)));
+    let tx, ty; if (sp) { tx = sp.x; ty = sp.y; } else if (!who) { tx = all.reduce((s, o) => s + o.x, 0) / all.length; ty = all.reduce((s, o) => s + o.y, 0) / all.length; } else return;   /* 講話的人在場 → 主角和他之間；旁白 → 主角和全場人物的中心之間 */
+    const vw = SC.view().vw, dx = tx - H.x; if (Math.abs(dx) < vw * 0.36 && Math.abs(ty - H.y) < 160) { if (own) G.CAMLOOK = null; return; }
+    const cx = Math.abs(dx) <= vw * 0.7 ? H.x + dx * 0.5 : tx - Math.sign(dx) * vw * 0.3;   /* 太遠就以講話的人為主（主角可以出畫面） */
+    G.CAMLOOK = { x: cx, y: (H.y + ty) / 2 - 40, sz: 1 }; }
+  (function hkCam() { if (!SC.camTarget || !SC.view) return setTimeout(hkCam, 80); const ct0 = SC.camTarget.bind(SC);   /* 對話中 STORY.step 不跑 → 掛在鏡頭目標上，每格算 */
+    SC.camTarget = function () { try { camFrame(); } catch (e) {} return ct0(); }; })();
   /* 演出用小工具 */
   const npcGo = (n, x, y, sp, gone) => { if (n) { const q = snap(x, y); HW().npcGo(n, q[0], q[1], sp || 2, gone); } };
+  /* r3.771.0：固定姿勢 hold(人, 動作)：畫的時候換成這個動作（不跑完就換回待機；非循環的停在最後一格）；hold(人) 取消 */
+  const hold = (n, a) => { if (!n) return; if (a && n.un && n.un.act && n.un.act[a]) { n._szAct = a; n._szMs = 0; } else n._szAct = null; };
+  (function hd() { const d0 = G.drawNpc; if (!d0) return setTimeout(hd, 80); G.drawNpc = function (n) { const rec = n && n._szAct && n.un && n.un.act && n.un.act[n._szAct]; if (!rec && !(n && n._szLift)) return d0.apply(this, arguments);
+      const c = G.ctx, lf = (n._szLift || 0) * SC.depth(n.y); if (lf) { c.save(); c.translate(0, -lf); }   /* _szLift：畫高一點（躺在床上），排序仍照腳底 */
+      if (!rec) { try { return d0.apply(this, arguments); } finally { if (lf) c.restore(); } }
+      const du = rec.f.reduce((s, f) => s + f[6], 0); n._szMs = (n._szMs || 0) + 16.7; n._szMs = rec.loop ? n._szMs % du : Math.min(n._szMs, du - 1);
+      const a0 = n.act, m0 = n.ms; n.act = n._szAct; n.ms = n._szMs; try { return d0.apply(this, arguments); } finally { n.act = a0; n.ms = m0; if (lf) c.restore(); } }; })();
   const pose = (n, a) => { if (n && n.un && n.un.act && n.un.act[a]) { n.st = 'act'; n.act = a; n.ms = 0; } };
   const faceTo = (n, o) => { if (n && o) n.face = o.x < n.x ? -1 : 1; };
   const bye = (n, dir) => { if (!n) return; const d = SC.def; npcGo(n, dir > 0 ? Math.min(d.w - 30, n.x + 760) : Math.max(30, n.x - 760), n.y, 2.4, true); };
@@ -97,6 +123,9 @@
     if (id === 'SZ03' && !f.sz2_road) SC.lock.east = '貨車還翻在路上，先幫幫那個商人。';
     if (id === 'SZ04' && !f.sz2_gate) SC.lock.gate = '守門官在查路引，排隊的人很多。';
     if (id === 'SZ04' && !f.sz2_quest) SC.lock.east = '先進天京城裡看看。';
+    if (id === 'SZ06' && !f.sz3_tiger) SC.lock.cave = '洞口黑漆漆的。先去黑虎寨。';   /* r3.770.0：第三段 */
+    if (id === 'SZ09' && !f.sz11_open) SC.lock.east = '宮殿深處的門被落石堵住了。';
+    if (G.SZK) for (const lk of G.SZK.LOCKS) { try { lk(id, f); } catch (e) { console.warn('sz lock', e); } }
     if (id !== 'SZ03' && G.SZSTORY && G.SZSTORY.luoDrop) G.SZSTORY.luoDrop();
     G.STORY.later(50, () => { if (SC.id === id && !busy()) freeScenes(); }); }
 
@@ -404,6 +433,120 @@
             P('enno', '前鬼在書肆偷看了一本畫冊，被老闆追了三條街。後鬼說他活該。'), P('takemikazuchi', '這座城的天，太亮了。燈火遮住了星星。')) }],
         done: () => flag('sz_heart_2') })] });
 
+  /* ======================= 五之三、第三段　天京山脈（任務 sz3；台詞稿 2026-12-16_0550_SZ_CH3_MOUNTAIN_SCRIPT_v1） ======================= */
+  const 二 = t => say('sz_bandit_second', t), 屠 = t => say('sz_tu_gang', t), 屠魔 = t => say('sz_tu_gang_possessed', t), 質女 = t => say('被擄的姑娘', t), 質男 = t => say('被擄的青年', t);
+  /* 頭目步驟（同 225）：進圖後開打，打贏才往下 */
+  const bossStep = (map, id, text, at) => ({ t: 'fn', map, text, run(q, done) { const B = G.BOSS, D = B && B.DEF[id]; if (!D) { done(); return; }
+      Promise.resolve(B.load(id)).then(() => G.ASSET.enemies(D.foes || [])).then(() => { if (SC.id !== map) return; const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x, G.H.y], p = at || [c[0] + 180, c[1]];
+        B.start(id, { x: p[0], y: p[1], lv: Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) + 2), onWin: () => G.STORY.later(30, done) }); }); } });
+  /* 洛千機協戰：從站位的人換成地圖友軍（打完下一段再站回來） */
+  const luoFight = (m, k) => ({ fn: () => { const n = m.C[k || 'lu']; if (n) { luoJoin(n.x, n.y); AMB().remove(n); delete m.C[k || 'lu']; } }, wait: 5 });
+  Q.add({ id: 'sz3', ch: 17, main: true, after: 'sz2', title: '黑虎寨', desc: '跟著洛千機，從沒人守的小路上山。', reward: { exp: 2400, gold: 1600 },
+    steps: [
+      /* 第一場　沒人守的小路 */
+      fn('SZ06', '天京山道：洛千機帶路', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [260, 660], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [380, 630], face: -1 }],
+        beats: (C, m) => [{ say: L(洛('大路上有三道哨。走這邊，從溪谷繞上去，直接到寨子後門。'), X('你怎麼知道後門？'), 洛('上次接活的時候，被他們追著跑了一整晚。（笑）逃跑的路，記得最清楚。'),
+            nar('（溪谷裡，一條長著六隻腳的蛇從石縫爬出來。）'), P('kuzuha', '肥遺……書上說，牠一出現就會大旱。'), 洛('牠出現的時候，通常已經在旱了。……這座山，最近不太對。')) }, luoFight(m)],
+        done: () => flag('sz3_path') }),
+      { t: 'kill', map: 'SZ06', at: [800, 640], text: '天京山道：擊退山裡的妖怪', n: 6, foes: ['sz_feiyi', 'sz_huahuai'] },
+      /* 第二場　黑虎寨 */
+      fn('SZ07', '黑虎寨：從後門進去', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [280, 660], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [380, 630], face: 1 }],
+        beats: (C, m) => [{ fn: () => luoDrop(), say: L(nar('（寨子很安靜。安靜得不像有幾百個人住的地方。）'), 鳶('……好臭。'), P('ibaraki', '血的味道。不是人的。是野獸。'),
+            二('（從木樓上跳下來，兩把短刀在手上轉）從後門進來？誰告訴你們的？'), 洛('（舉手）我。'), 二('……是你！上次那個紅頭髮的！'), 二('寨主說了，再看到你，就把你的頭掛在門上。'), 洛('寨主說的話這麼多，你都記得？')) }, luoFight(m)] }),
+      { t: 'kill', map: 'SZ07', at: [820, 640], text: '黑虎寨：打倒二當家', n: 6, foes: ['sz_bandit_second'], elite: '二當家', eliteT: 'sz_bandit_second', eliteR: 1.15, eliteSub: '黑虎寨' },
+      fn('SZ07', '黑虎寨：籠子裡的人', { near: 'hf', r: 190, label: '木籠',
+        cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [980, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [880, 620], face: 1 }, { k: 'hf', u: 'n_sz_hostage_f', name: '被擄的姑娘', at: [1220, 600], face: -1 }, { k: 'hm', u: 'n_sz_hostage_m', name: '被擄的青年', at: [1300, 620], face: -1 }],
+        keep: ['ay', 'lu'],
+        beats: C => [{ fn: () => { luoDrop(); pose(C.hf, 'bound'); pose(C.hm, 'bound'); }, say: L(二('（跪倒，喘氣）……寨主……寨主以前不是這樣的……'), 蒼('什麼意思？'), 二('以前寨主只搶貨，不殺人。三個月前，他從山上回來，眼睛就變紅了……'),
+            二('他開始吃生肉。開始……把抓來的人關在籠子裡。'), nar('（寨子深處傳來哭聲。木籠裡關著一對年輕男女，手被麻繩綁著。）')) },
+          { fn: () => { pose(C.hf, 'freed'); pose(C.hm, 'freed'); }, say: L(鳶('（一把扯開木籠的門）別怕。'), 質女('你們……你們不是山賊？'), 質男('快走！寨主會聽到——他聽得到所有聲音——'),
+            nar('（寨子正中央，一聲像老虎又不像老虎的吼聲。整座木寨都在震。）')) },
+          { fn: () => { SC.shake = 8; bye(C.hf, -1); bye(C.hm, -1); }, wait: 40 }],
+        done: () => flag('sz3_camp') }),
+      /* 第三場　黑虎與窮奇 */
+      fn('SZ07', '聚義廳前：黑虎寨主', { near: null,
+        cast: [{ k: 'tg', u: 'n_sz_tu_gang', name: '屠剛', at: [1150, 560], face: -1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [900, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [820, 620], face: 1 }],
+        beats: C => [{ say: L(nar('（一個頭上紋著黑老虎的大漢坐在虎皮椅上。他的眼睛是紅的，背後的影子有一對黑色的翅膀。）'), 屠魔('……後門。（慢慢站起來）我說過，後門要有人守。'), 屠魔('守後門的人呢？'),
+            二('（在後面喊）寨主！醒醒啊！寨主！'), 屠魔('（歪著頭）……醒？我從來沒有這麼清醒過。'), 屠魔('我聽得到山裡每一隻老鼠的心跳。我聞得到你們身上……（看向阿鳶，鼻子動了動）……喔？'), 屠魔('好香。……那個小姑娘，留下來。')) },
+          { fn: () => { if (C.lu) { npcGo(C.lu, 960, 630, 2.6); pose(C.lu, 'guard'); } }, wait: 30 },
+          { say: L(洛('（槍尖一轉，擋在阿鳶前面）這個不行。')) }], keep: ['ay', 'lu'] }),
+      bossStep('SZ07', 'sz_tu_gang', '聚義廳前：打倒屠剛', [1150, 600]),
+      fn('SZ07', '聚義廳前：從屠剛背上撕出來的東西', { near: null,
+        cast: [{ k: 'tg', u: 'n_sz_tu_gang', name: '屠剛', at: [1150, 600], face: -1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [880, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [960, 630], face: 1 }],
+        beats: C => [{ fn: () => pose(C.tg, 'down'), say: L(屠魔('（單膝跪地，抱著頭）……出去……從我身體裡……出去……！'), nar('（他的背裂開一道黑光。一隻長著翅膀的猛虎從他背上撕出來，落在屋頂上。）'), X('那是……！'),
+            P('kuzuha', '窮奇。四凶之一。專門吃好人、幫壞人的那隻。'), nar('（窮奇張開翅膀，對著底下的人吼了一聲。）')) }, { fn: () => { SC.shake = 10; }, wait: 20 }], keep: ['ay', 'lu', 'tg'] }),
+      bossStep('SZ07', 'sz_qiongqi', '聚義廳前：打倒窮奇', [1250, 600]),
+      fn('SZ07', '聚義廳前：屠剛怎麼處置', { near: null,
+        cast: [{ k: 'tg', u: 'n_sz_tu_gang', name: '屠剛', at: [1150, 600], face: -1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [880, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [1240, 540], face: -1 }],
+        beats: C => [{ fn: () => pose(C.tg, 'down'), say: L(nar('（窮奇化成黑煙，被風吹散。屠剛躺在地上，紋身褪成灰色，眼睛恢復成普通人的顏色。）'), 屠('（喘著氣）……我……做了什麼……'), 二('寨主！'),
+            屠('（看著自己的手）……籠子。我把人關進籠子……'), 蒼('那股力量，是哪裡來的？'), 屠('三個月前……我在山上被官兵追，一個人逃到山頂。'), 屠('有個人坐在石頭上等我。看不清臉……聲音很好聽，一直在笑。'),
+            屠('他給我一塊黑色的石頭，說「吞下去，你就再也不會輸了」。'), 屠('（苦笑）……我吞了。然後就什麼都不記得了。'), nar('（洛千機靠在柱子上，沒有說話。）'), 鳶('……一直在笑的人。'),
+            P('yorimitsu', '這個男人做的事，不能全怪那塊石頭。可是也不能全怪他。'),
+            { choice: [
+              { label: '殺了屠剛', then: [{ do: () => { F().sz_tugang = 'kill'; G.SAVE.markDirty(); } }, 蒼('（拔刀）……那些被你關進籠子的人，不會說「不能全怪你」。'), 屠('（閉上眼睛）……動手吧。這樣比較乾淨。'),
+                nar('（屠剛倒下。二當家跪在旁邊，沒有出聲。）'), 二('……寨子散了。兄弟們，各自回家吧。')] },
+              { label: '放了屠剛', then: [{ do: () => { F().sz_tugang = 'spare'; G.SAVE.markDirty(); } }, 蒼('（收刀）你走吧。把寨子散了，把搶來的東西還回去。'), 屠('（愣住）……你不殺我？'),
+                蒼('殺你的那塊石頭已經碎了。剩下的，你自己還。'), 屠('（慢慢跪下，對著寨子裡的木籠磕了一個頭）……屠剛這條命，記下了。'), 二('寨主……'), 屠('不是寨主了。……走，把籠子拆了。')] }] }) },
+          { fn: () => { if (F().sz_tugang === 'spare') { C.tg.st = 'idle'; bye(C.tg, 1); } else if (C.tg) C.tg.alpha = 0.0001; }, wait: 30 }],
+        done: () => flag('sz3_tiger'), keep: ['ay', 'lu'] }),
+      /* 第四場　深坑 */
+      fn('SZ08', '山脈洞穴：往宮殿走', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [260, 660], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [380, 630], face: 1 }],
+        beats: (C, m) => [{ say: L(洛('二當家說，寨主三個月前就是從這個洞的方向下山的。'), 洛('洞裡往下走，有一座很老的宮殿。山下的人都說那是「天京的根」。'), X('……你又知道？'), 洛('（聳肩）槍客嘛，到處聽故事。'),
+            nar('（洞越走越深。牆上開始出現刻痕——跟墜子不一樣的花紋，是一個一個方形的印。）')) }, luoFight(m)] }),
+      { t: 'kill', map: 'SZ08', at: [800, 640], text: '山脈洞穴：擊退洞裡的妖怪', n: 6, foes: ['sz_fei', 'sz_yayu'] },
+      fn('SZ08', '山脈洞穴：地面塌陷', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [1100, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [1000, 620], face: 1 }],
+        beats: C => [{ fn: () => { luoDrop(); SC.shake = 6; }, say: L(nar('（腳下一陣晃動。阿鳶站的那塊地面裂開了。）'), 鳶('——！'), 洛('小心！')) },
+          { fn: () => { npcGo(C.ay, 900, 650, 3); pose(C.lu, 'fall'); SC.shake = 10; }, wait: 10 },
+          { until: () => !C.ay.march && (settle(C.ay), true), late: () => { C.ay.x = 900; C.ay.march = 0; settle(C.ay); }, wait: 240 },
+          { fn: () => { if (C.lu) C.lu.alpha = 0.0001; }, say: L(nar('（洛千機一把將阿鳶推回蒼真那邊。他自己腳下的地面整塊塌下去。）'), 蒼('洛千機！'), nar('（黑暗裡傳來很遠很遠的落地聲。然後什麼都聽不到了。）'),
+            鳶('（趴在坑邊）洛千機！洛千機——！'), X('……太深了。下不去。'), P('hayate', '底下有風。很深，可是有出口。……他不一定死了。'), 鳶('（握緊拳頭，手在發抖）……他是為了推開我。'), 蒼('往下走。找別的路下去。')) }],
+        done: () => flag('sz3_fall') }),
+      /* 第五場　守印的巨獸 */
+      fn('SZ09', '地下宮殿入口：青銅大門', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [300, 660], face: 1 }],
+        beats: () => [{ say: L(nar('（洞底是一座半埋在岩石裡的古老宮殿。青銅大門緊閉，門前站著一排青銅鑄成的人偶，眼睛是空的。）'), P('enno', '這些不是神像。……是機關。有人做的。'),
+            nar('（大門前，一隻只有一條腿的巨獸慢慢站起來。牠的皮像生了銅綠的青銅，眼睛一隻像太陽、一隻像月亮。）'), X('一條腿……是夔。'), P('takemikazuchi', '牠吼起來，會是雷。'),
+            nar('（夔王低下頭，聞了聞空氣。牠的視線越過蒼真，停在阿鳶身上。牠停了很久。）'), nar('（然後牠抬起頭，吼了一聲。洞頂的石頭紛紛落下。）')) }, { fn: () => { SC.shake = 9; }, wait: 20 }], keep: ['ay'] }),
+      bossStep('SZ09', 'sz_kui_king', '地下宮殿入口：打倒守護巨獸・夔王', [1150, 620]),
+      fn('SZ09', '地下宮殿入口：夔王趴下了', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [900, 640], face: 1 }],
+        beats: () => [{ say: L(nar('（夔王跪倒，沒有死。牠用頭輕輕頂了一下青銅大門，然後趴下，閉上眼睛。）'), 鳶('……牠不是要殺我們。'), X('牠在守這扇門。守了很久很久。'),
+            nar('（青銅大門上有三塊圓形的封印石，每塊刻著不同的方位，都轉錯了方向。）'), P('enno', '做這個機關的人，很講道理。只要照著印的方向轉，就會開。')) }], keep: ['ay'] }),
+      { t: 'look', map: 'SZ09', at: [1060, 470], label: '左邊的封印石', text: '轉正三塊封印石　1／3', lines: [nar('（封印石轉了半圈，跟門上的方印紋對齊了。石頭亮了一下。）')] },
+      { t: 'look', map: 'SZ09', at: [1150, 470], label: '中間的封印石', text: '轉正三塊封印石　2／3', lines: [nar('（第二塊封印石轉正。大門上的方印紋又亮起一個。）')] },
+      { t: 'look', map: 'SZ09', at: [1240, 470], label: '右邊的封印石', text: '轉正三塊封印石　3／3', lines: [nar('（第三塊封印石轉正。三個方印紋一起亮起來。門開了一條縫。）')] },
+      fn('SZ09', '地下宮殿入口：整座山在搖', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [1000, 640], face: 1 }],
+        beats: C => [{ fn: () => { flag('sz_ward'); SC.shake = 14; }, say: L(nar('（——整座山在搖。）'), nar('（不是一下、兩下。是從很深很深的地底，一路往上翻。）'), X('蒼真！洞要塌了！'),
+            nar('（宮殿的大門被震開。裡面最深處，有一座空空的石台——上面什麼都沒有。）'), 鳶('（被搖得站不穩）那個石台……本來有東西……'), nar('（門兩邊的青銅人偶，一個接一個，睜開了眼睛。）'),
+            P('ibaraki', '那些人偶在動——！'), 蒼('走！先出去！')) },
+          { fn: () => { SC.shake = 16; }, wait: 30 },
+          { say: L(nar('（一行人從山腳的岩縫裡爬出來。天快亮了。回頭看，整座山的半邊塌了下去。）'), nar('（遠處的林子裡，幾個青銅人偶搖搖晃晃地往山外走去。）')) }],
+        done: () => { flag('sz3_quake'); G.STORY.later(10, () => { if (SC.id === 'SZ09') SC.trans = { t: 0, to: 'SZ06', at: [420, 600] }; }); } }),
+      /* 第六場　被刮掉的名字 */
+      fn('SZ05', '天京城內：回報地下宮殿的事', { near: 'zn', r: 210, label: '昭寧公主',
+        cast: [{ k: 'zn', u: U_ZN, name: '昭寧公主', at: [760, 610], face: 1 }, { k: 'pe', u: 'n_sz_pei_wenzheng', name: '裴文正', at: [880, 600], face: -1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [640, 650], face: 1 },
+          { k: 'hf', u: 'n_sz_hostage_f', name: '被擄的姑娘', at: [420, 620], face: 1 }, { k: 'hm', u: 'n_sz_hostage_m', name: '被擄的青年', at: [340, 640], face: 1 }],
+        beats: (C, m) => [{ say: L(質女('是你們！謝謝……謝謝你們！'), 質男('我們回家了。真的回家了。')) },
+          { fn: () => { bye(C.hf, -1); bye(C.hm, -1); }, wait: 20 },
+          { say: L(() => F().sz_tugang === 'spare' ? [昭('你放了屠剛？（想了很久）……我想親自去見他一面。問他，為什麼要把人關進籠子。')]
+              : [昭('……屠剛死了。（沉默）我會讓人把寨子裡的人一個一個問清楚。被逼的，就放回家。')],
+            裴('（臉色很差）昨晚的地震，整座城都感覺到了。'), 裴('剛剛宮裡收到消息……山裡的地下宮殿，本來供著「崆峒印」——天京建城時就在的神器，傳說是龍族的寶物。'), 裴('印不見了。石台是空的。'),
+            蒼('我們到的時候，石台已經是空的。'), 裴('（看著他）……我相信你們。可是朝中有人不會信。'), 昭('誰敢說是他們拿的，我第一個不答應。'),
+            鳶('（小聲）……那個時候，地震是從底下開始的。不是山自己在動。好像有人在下面，把什麼東西拉開了。')) },
+          { say: L(昭('說好的。跟我來。'), nar('（宮中書庫。竹簡和絲帛一層一層疊到屋頂。昭寧踩著木梯，抽出一卷很舊的地圖。）'), 昭('找到了。……這個花紋，跟妳的墜子一樣。'), 昭('上面寫著，這是「西南山裡的一個古老部族」的紋。'),
+            鳶('族名呢？'), 昭('（把絲帛攤開，族名的地方被刀刮掉了）……被刮掉了。很久以前就被刮掉了。'), 裴('（低聲）打輸的那一邊，名字常常會被刮掉。'), 鳶('（手指按在被刮掉的地方）……西南。'),
+            昭('我會再幫妳找。書庫很大，總會有別的記載。')) },
+          { fn: () => { HW().add('n_sz_clerk', 1500, 560, '書吏', {}).then(n => { if (!n) return; n.sz = 1; m.C.cl = n; m.ns.push(n); npcGo(n, 990, 620, 2.8); }); }, wait: 10 },
+          { until: () => m.C.cl && !m.C.cl.march && (settle(m.C.cl), true), late: () => { const n = m.C.cl; if (n) { n.x = 990; n.y = 620; n.march = 0; settle(n); } }, wait: 360 },
+          { fn: () => faceTo(m.C.cl, C.zn), say: L(吏('（跑進來）小、小姐！城門口有個紅頭髮的人，一身都是灰，說要找東邊來的劍士！')) },
+          { fn: () => { npcGo(C.ay, 260, 640, 3); HW().add(U_LUO, 60, 630, '洛千機', {}).then(n => { if (!n) return; n.sz = 1; m.C.lu = n; m.ns.push(n); npcGo(n, 180, 630, 2); }); }, wait: 10 },
+          { until: () => m.C.lu && !m.C.lu.march && !C.ay.march && (settle(m.C.lu), settle(C.ay), true), late: () => { const n = m.C.lu; if (n) { n.x = 180; n.y = 630; n.march = 0; settle(n); } C.ay.x = 260; C.ay.march = 0; settle(C.ay); }, wait: 420 },
+          { fn: () => { faceTo(C.ay, m.C.lu); faceTo(m.C.lu, C.ay); }, say: L(nar('（洛千機靠在牆上，衣服破了好幾處，臉上都是土，看到阿鳶，笑了。）'), 洛('喲。……沒事吧，小姑娘？'), 鳶('（停在他面前，眼眶紅了）……你才是。'),
+            洛('我在底下繞了一整晚。（拍拍身上的灰）底下很深，有一座很大的宮殿，然後地就開始搖，我就一路往上爬，爬到天亮。'), 蒼('你在底下，有看到什麼嗎？'),
+            洛('（看著他，笑容沒變）黑漆漆的，什麼都看不到。……怎麼，你們看到了什麼？'), 蒼('一座空的石台。'), 洛('空的啊。（嘆氣）那可麻煩了。'), 洛('對了，小姑娘的墜子，有查到什麼嗎？'),
+            鳶('西南山裡的古老部族……名字被刮掉了。'), 洛('（想了一下）這樣的話……我聽過一個傳說。北邊的長白山上，有一位女仙，活了很久很久，天下的古事她都知道。'), 洛('去問她，說不定比翻書快。'),
+            X('長白山……很遠嗎？'), 洛('有點遠。（伸懶腰）不過，我陪你們去。反正我也閒著。'), P('kuzuha', '（小聲）……他掉下去的時候，風是往下吹的。可是他說他往上爬了一整晚。'),
+            P('hayate', '（小聲）底下有出口的。我說過。……他只是找到了而已吧。')) }],
+        done: () => { flag('sz3_done'); flag('sz_lib1'); } })] });
+
   /* ======================= 六、往返：伊莎貝拉（序章之後常駐兩邊碼頭） ======================= */
   FREE.push({ id: 'sz_isa_g06', map: 'G06', when: () => !!F().sz_pre_done, near: 'is', r: 130, label: '伊莎貝拉', repeat: 1, walkIn: 1, cast: [{ k: 'is', u: 'n_ep_isabella', name: '伊莎貝拉', at: [1300, 630], face: -1 }],
     beats: () => [{ say: [伊('要去神州？'), { choice: [{ label: '出航（琅琊港）', then: [伊('好。升帆。'), go('SZ01', [1300, 470])] }, { label: '再等一下', then: [伊('想好了再來。')] }] }] }] });
@@ -411,4 +554,7 @@
     beats: () => [{ say: [伊('要回去的話，跟我說。'), { choice: [{ label: '回兩岸城的港口', then: [伊('好。風是往東吹的。'), go('G06', [1250, 640])] }, { label: '再待一下', then: [伊('別跑太遠，小姑娘也是。')] }] }] }] });
 
   G.SZSTORY = Object.assign(G.SZSTORY || {}, { stage: ST.stage, free: FREE });
+  /* r3.770.0：第四段以後寫在 351_sz_story2（同一套站位劇情與小工具，從這裡交出去） */
+  G.SZK = { Q, F, SC, H, act, HW, AMB, say, nar, L, X, P, PN, team, xueHere, flag, go, fn, bossStep, ST, FREE, pose, hold, npcGo, bye, faceTo, settle, snap, luoJoin, luoDrop, luoFight,
+    U_AY, U_LUO, U_ZN, STAND_IN, LOCKS: [], 蒼, 鳶, 雪, 洛, 昭, 裴, 吏, 屠, 二 };
 })();

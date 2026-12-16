@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 07_rpg.js
- * Version : r3.753.0  (2026-12-14)　salvage 鎖定的裝備一律不分解
+ * Version : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
+ * 舊版    : r3.770.0  (2026-12-16)　神州（沒有套裝的區域）掉寶不帶套裝；名字讀不到套裝時不報錯
+ * 舊版    : r3.753.0  (2026-12-14)　salvage 鎖定的裝備一律不分解
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.568.0  (2026-12-09)　打怪節奏⑤：野外擊殺經驗依等級提高
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
- * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂、升級所需經驗 ÷0.6
- * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
- * 舊版    : r3.461.0  (2026-12-01)　裝備撞號修正（選 A 顯示 B）：產生時就記編號、舊存檔重複編號重新給號；G01 西出口恢復通往峽谷吊橋（原本被『章節第一張回兩岸城』改掉）
  * 變更    : r3.10.0 名冊移除小青／鎌鼬三兄弟／霹靂（特殊招募取消）。
  * 變更    : r3.0.0 武器與技能移到 13_weapons（10 武器×9 招、熟練度）；舊打刀技能存檔自動轉換；升級技能點 +2；擊殺得熟練度。
  * 變更    : r2.2.0 掉落改為「錢＋打造素材為主、裝備少量」：裝備基礎機率 6%，可被「寶物發現」詞綴提高並提升品質；
@@ -78,7 +77,7 @@
     d() { return G.SAVE.data ? G.SAVE.data.rpg : null; },   /* r3.564：開機時 09_main 最後才讀存檔，之前的計時器先回空（13 curId 等都會處理空值） */
     make(tid, q, lv, aff, set) { const t = TPL[tid]; const o = { u: uid++, t: tid, q, lv, aff, set, bv: Math.round((0.75 + Math.random() * 0.5) * 100) / 100 };   /* r3.506.0：bv＝基礎值 ±25%（舊裝備沒有＝1） */ try { const d = G.SAVE.data && G.SAVE.data.rpg; if (d) d.uid = uid; } catch (x) {} return o; },   /* r3.461.0：每次產生都記下編號（原本只在放進背包時記，直接塞進背包的獎勵裝備重開後會撞號） */
     tpl(it) { return TPL[it.t]; },
-    name(it) { return (it.set ? SETS[it.set].n + '・' : '') + TPL[it.t].n; },
+    name(it) { return (it.set && SETS[it.set] ? SETS[it.set].n + '・' : '') + TPL[it.t].n; },
     /* 單件裝備屬性＝部位基礎×品質倍率×(1+等級成長)＋詞綴 */
     itemStats(it) { const t = TPL[it.t], q = QUAL[it.q], o = {}, b = BASE[t.slot](t.tier), g = 1 + (Math.min(100, it.lv) - 1) * 0.04 + Math.max(0, it.lv - 100) * 0.012;   // r3.105.0：100 級以後每級 +1.2%
       for (const k in b) o[k] = b[k] * q.m * g * (it.bv || 1);
@@ -120,7 +119,7 @@
       const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5) - (Math.random() < 0.35 ? 1 : 0))), slot = ri(0, 5), tid = slot * 16 + tier * 2 + ri(0, 1);
       const keys = Object.keys(AFF), aff = [];
       for (let i = 0; i < QUAL[q].aff; i++) { const k = keys[ri(0, keys.length - 1)], base = AFF[k][1]; aff.push([k, affVal(k, lv)]); void base; }   /* r3.607.0：等級基本值 ±20% */
-      const set = q >= 3 && region && Math.random() < 0.6 ? region : null;
+      const set = q >= 3 && region && SETS[region] && Math.random() < 0.6 ? region : null;   /* r3.770.0：沒有套裝的區域（神州 sz）不帶套裝，否則名字讀不到會報錯 */
       return R.make(tid, q, Math.max(1, lv + ri(-1, 1)), aff, set);
     },
     addItem(it) { const d = R.d(); if (d.bag.length >= d.bagMax) { const g = R.value(it); d.gold += g; G.UI.toast('背包已滿，自動分解　錢 +' + g); return false; }

@@ -162,7 +162,7 @@ elif A.mode == 'b':   # r3.763.0：頭目圖集（26_boss／kit 讀法：act[前
     pre = (A.pre + '_') if A.pre else ''
     for seg, a in act.items():
         v = SEG.get(seg) or {}; sa = v.get('anchor') or (AX, AY)
-        if v.get('sockets'): a['sk'] = [{n: [round((q[0] - sa[0]) * ps, 1), round((q[1] - sa[1]) * ps, 1)] for n, q in d.items()} for d in v['sockets']]
+        if v.get('sockets'): a['sk'] = [{n: [round((q[0] - sa[0]) * ps, 1), round((q[1] - sa[1]) * ps, 1)] for n, q in d.items() if q} for d in v['sockets']]   # r3.771.0：掛點可能是 null（遮住）
         if 'hit' in a: a['evs'] = a['hit']
     out = {'pages': names, 'K': ps, 'bodyH': J.get('body_h_px'), 'act': {pre + k: v for k, v in act.items()}}
     E = json.load(open('a/p/bosses.json')); E[PREFIX] = out
