@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.767.0  (2026-12-16)　任務傳送回兩岸城落在城南出入口
+ * Version : r3.768.0  (2026-12-16)　時雨教學改成走到時雨旁邊才開始（原本一進城就自動開始，搶在城南衛兵開場前）
+ * 舊版    : r3.767.0  (2026-12-16)　任務傳送回兩岸城落在城南出入口
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
@@ -221,8 +222,15 @@
       { choice: [{ label: '我知道了', then: [act(end)] }, { label: '再說一次', then: [act(() => { G.SHGTUT = 0; shgTut(n, after); })] }] }];
     G.DLG.start(L); }
   HUB.shgTut = shgTut;
-  function tutTry(k) { if (F().shg_tut || SC.id !== 'hub_city') return; const busy = SC.trans || G.DLG.active() || (G.STORY && G.STORY.cut) || G.MENU.open || G.E.some(e => e.st !== 'dead');
-    if (busy) { if (k < 600) G.STORY.later(30, () => tutTry(k + 1)); return; } shgTut(null); }
+  /* r3.768.0：時雨教學改成「走到時雨旁邊才開始」（跟其他開場一樣）；原本一進城 90 格就自動開始，會搶在城南衛兵的開場前面。
+     要從外面走進來才算（一進城就站在旁邊不算）；城裡還有沒播的走近劇情、對話中、戰鬥中都先等。 */
+  let tutArm = 0, tutGen = 0;
+  function tutTry(g) { if (g !== tutGen || F().shg_tut || SC.id !== 'hub_city') return; G.STORY.later(20, () => tutTry(g));
+    const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop); if (!sg) return;
+    const d = Math.hypot(G.H.x - sg.x, (G.H.y - sg.y) * 1.4), R = G.HERO_H * SC.depth(G.H.y) * 1.8;
+    if (d >= R) { tutArm = 1; return; } if (!tutArm) return;
+    const Q = G.QST, busy = SC.trans || G.DLG.active() || (G.STORY && G.STORY.cut) || G.MENU.open || G.E.some(e => e.st !== 'dead') || HUB.card || (G.HW && G.HW.sc) || (Q && Q.marks.some(m => m.near && !m.fired && !m.dead));
+    if (busy) return; tutArm = 0; sg.face = G.H.x < sg.x ? -1 : 1; shgTut(sg); }
   HUB.toYokai = toYokai;
 
   /* ---------- 5. 下一步導引 ---------- */
@@ -262,7 +270,7 @@
 
   /* ---------- 6. 接上遊戲迴圈 ---------- */
   const en0 = G.STORY.onEnter.bind(G.STORY);
-  G.STORY.onEnter = function (id) { relink(); en0(id); if (id === 'hub_city' && !F().shg_tut) G.STORY.later(90, () => tutTry(0));   /* r3.669.0：時雨教學 */ buildMarks(id, true); gKey = ''; lastDone = null;
+  G.STORY.onEnter = function (id) { relink(); en0(id); if (id === 'hub_city' && !F().shg_tut) { tutArm = 0; const g = ++tutGen; G.STORY.later(30, () => tutTry(g)); }   /* r3.768.0：時雨教學＝走到時雨旁邊才開始 */ buildMarks(id, true); gKey = ''; lastDone = null;
     const c = HUB.cur();
     if ((id === 'hub_city' || id === 'hub_shrine') && F().prologue && HUB.pending(c) && OP[c].at === id)
       G.STORY.later(c === 1 ? 50 : 40, () => { if (SC.id === id && !G.DLG.active()) runOpening(c); }); };
