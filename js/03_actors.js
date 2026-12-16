@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
+ * Version : r3.784.0  (2026-12-17)　傷害數字取整數：主角受傷在減傷倍率後四捨五入；數字顯示（fmtN）與文字裡的長小數一律取整
+ * 舊版    : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
- * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -305,7 +305,7 @@ G.ONI_RATIO = 1.38;
     const box = e ? (e._pc || (e._pc = {})) : PCD; if ((box[key] || -1e9) > G.t) return false; box[key] = G.t + (cd || 0); return true; };
   G.PROC.n = 0;
   /* r3.105.0：傷害數字 1 萬以上顯示「萬」（1.2萬、35萬；1 億以上「億」） */
-  G.fmtN = v => typeof v !== 'number' || Math.abs(v) < 1e4 ? v : Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(Math.abs(v) < 1e9 ? 1 : 0).replace(/\.0$/, '') + '億' : (v / 1e4).toFixed(Math.abs(v) < 1e5 ? 1 : 0).replace(/\.0$/, '') + '萬';
+  G.fmtN = v => typeof v !== 'number' ? v : Math.abs(v) < 1e4 ? Math.round(v) :   /* r3.784.0：小數（倍率算出來的）一律四捨五入 */ Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(Math.abs(v) < 1e9 ? 1 : 0).replace(/\.0$/, '') + '億' : (v / 1e4).toFixed(Math.abs(v) < 1e5 ? 1 : 0).replace(/\.0$/, '') + '萬';
   G.damageOni = function (e, mult, big, forceCrit, opt) {
     if (e.st === 'dead') return;
     const pa = opt && opt.party, S0 = G.RPG.S, S = pa ? { atk: opt.atk, crit: opt.crit, critD: opt.critD, ls: 0 } : S0, BF = pa ? null : G.BUFF, nc = BF ? BF.get('nextCrit') : 0, db = e.db || {};
@@ -331,7 +331,7 @@ G.ONI_RATIO = 1.38;
     if (!iOK() || H.hp <= 0 || cheat('god')) return false; iMark();
     const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, fr = Math.sign(srcX - H.x) === H.face, gd = H.guard && fr;
     let d = Math.max(1, Math.round(atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (gd ? 0.3 : 1)));
-    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } H.hp = Math.max(0, H.hp - d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
+    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));   /* r3.784.0：減傷倍率後取整數 */ H.hp = Math.max(0, H.hp - d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
     if (gd) G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4);
     else if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = Math.sign(srcX - H.x) || H.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }
     G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; return true;
@@ -490,7 +490,7 @@ G.ONI_RATIO = 1.38;
   /* ---------- 特效／數字（上限 160 個，避免大招堆太多拖慢） ---------- */
   G.fxStep = function () {
     if (G.FX.length) { let bp; for (const f of G.FX) { f.t++; if (f.fol && H.act === f.act && (bp = bp || G.WPN.bladePt())) { f.x += (bp[0] - f.x) * 0.6; f.y += (bp[1] - f.y) * 0.6; } } G.FX = G.FX.filter(f => f.t < f.life); if (G.FX.length > 160) G.FX.splice(0, G.FX.length - 160); }
-    if (G.NUMS.length) { for (const n of G.NUMS) { n.t++; n.y -= 0.6; } G.NUMS = G.NUMS.filter(n => n.t < 50); }
+    if (G.NUMS.length) { for (const n of G.NUMS) { if (!n.t && typeof n.v === 'string' && /\d\.\d{3}/.test(n.v)) n.v = n.v.replace(/\d+\.\d{3,}/g, m => String(Math.round(+m)));   /* r3.784.0：文字裡的長小數（+12.3400000001）取整數 */ n.t++; n.y -= 0.6; } G.NUMS = G.NUMS.filter(n => n.t < 50); }
     G.projStep();
   };
   G.drawFx = function (Z) {
