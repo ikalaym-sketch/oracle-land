@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.782.0",
+   "ver": "r3.783.0",
    "purpose": ""
   },
   {
@@ -460,7 +460,7 @@
    "f": "63_text.js",
    "on": true,
    "area": "",
-   "ver": "r3.710.0",
+   "ver": "r3.783.0",
    "purpose": "新增。對話擴寫匯入（a/text/chNN.json，格式見交接包 00 說明）。"
   },
   {

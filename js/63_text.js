@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 63_text.js
- * Version : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
+ * Version : r3.783.0  (2026-12-17)　小雪封印檢查：邀請或自己走進後山，都直接站到封印石下方並自動開始（不用從入口往上跑）
+ * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.493.0  (2026-12-06)　重要劇情（抉擇、頭目前後、後日談、結局）出戰夥伴都能接話，不再只留一位
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
- * 舊版    : r3.282.0  (2026-12-01)　跟隊插話精簡：同一位夥伴連說的句子一起保留
  * 變更    : r3.26.0 新增。對話擴寫匯入（a/text/chNN.json，格式見交接包 00 說明）。
  *           ・任務 slot（qid:giver／:sN／:sN:optM／:sN:spotM／:after、doma:qid）→ 開機時直接換掉任務資料的台詞（函式，播放當下才判斷條件）。
  *           ・寫死在流程裡的台詞（06_story_ch1／52_hub／11_npclife）→ 對話開始時，以「第一句原文」比對，整段連續台詞換掉；選項與動作保留。
@@ -95,6 +95,9 @@
   const xePend = () => { for (let c = 1; c <= 12; c++) { const s = T.slots['xue_end:ch' + String(c).padStart(2, '0')];
       if (s && G.HUB.done(c) && !F()['xe_' + c] && Q.L.filter(q => q.ch === c && q.main).every(q => Q.isDone(q.id))) return { c, s }; } return null; };
   const xeStand = () => { const n = G.SC.def && G.SC.def.nodes; return n && n.stone_stand; };
+  /* r3.783.0：封印檢查一律直接到封印石下方（不再從後山入口往上跑） */
+  const xeBelow = () => { const d = G.D.scenes.hub_mountain, n = d && d.nodes && d.nodes.stone_stand; return n ? [n[0] - 10, n[1] + 150] : null; };
+  const xeDrop = () => { const t = xeBelow(); if (!t) return; const p = G.SC.walkable && G.SC.walkable(t[0], t[1]) ? t : (G.SC.snap && G.SC.snap(t[0], t[1], 'walk', 200)); if (p) { G.H.x = p[0]; G.H.y = p[1]; G.H.face = 1; } };
   /* r3.56.0：後山封印石旁固定站一個小雪（不靠跟隨），找她說話才開始；對話時鏡頭移到封印石 */
   let xeN = null;
   const xeSpot = () => { const n = xeStand(); if (!n) return null; return (G.SC.snap && G.SC.snap(n[0] - 110, n[1] - 30, 'open', 120)) || [n[0] - 110, n[1] - 30]; };
@@ -112,9 +115,10 @@
   let XA = 0;
   function xeInvite() { const p = xePend(); if (!p || G.DLG.list || busyQ('hub_shrine') || (G.HUB.pending && G.HUB.pending(p.c + 1) && false)) return;
     if (p.c >= 11) { G.STORY.later(30, () => { if (G.SC.id === 'hub_shrine' && xePend()) xeRun(); }); return; }
-    G.DLG.start([{ who: '小雪', text: '……封印石那邊，我想去看看。陪我一起去吧。' }], () => { XA = p.c; G.SC.trans = { t: 0, to: 'hub_mountain', at: null }; }); }
+    G.DLG.start([{ who: '小雪', text: '……封印石那邊，我想去看看。陪我一起去吧。' }], () => { XA = p.c; G.SC.trans = { t: 0, to: 'hub_mountain', at: xeBelow() }; }); }
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); G.CAMLOOK = null; xeN = null; if (id !== 'hub_shrine' && id !== 'hub_mountain') return;
+    if (id === 'hub_mountain' && xePend() && !busyQ('hub_mountain')) { if (!XA) xeDrop(); XA = XA || xePend().c; }   /* r3.783.0：自己走進後山也一樣：站到封印石下方、直接開始 */
     G.STORY.later(80, () => { if (G.SC.id !== id || !xePend()) { XA = 0; return; }
       if (id === 'hub_shrine') { xeInvite(); return; } xePlace(); if (XA) { XA = 0; G.STORY.later(30, () => { if (G.SC.id === 'hub_mountain' && xePend() && !G.DLG.list) xeRun(); }); } }); };
   let xiT = 0; (function hkInv() { if (!G.STORY || !G.STORY.step) return setTimeout(hkInv, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (G.SC.id === 'hub_shrine' && ++xiT % 45 === 0 && !G.DLG.list && G.mode === 'play' && xePend() && !G.SC.trans) { const p = xePend(); if (!F()['xi_' + p.c]) { F()['xi_' + p.c] = 1; xeInvite(); } } }; })();   /* 在神社報告完（同一張圖）時也邀一次 */
