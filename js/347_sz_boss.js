@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/347_sz_boss.js
- * 版本    : r3.769.0  (2026-12-16)　神州補件頭目 23 種登記：夔王、蚩尤（盤古斧）、機關衛士・首、克洛諾斯、許珀里翁、伊阿珀托斯、牛魔王（人形／大白牛）、撒旦（白羽／黑羽）、器冢十大神器化身（半血覺醒＋絕招）；mkBoss 可換登場／狂暴動作、狂暴後追加招式；特效全部用現有粒子
+ * 版本    : r3.769.1  (2026-12-16)　牛魔王半血變大白牛、撒旦半血白羽轉黑羽（同一場換圖換招、血量補滿）；北歐三頭目深淵版（芬里爾召爬行者、蘇爾特斷劍重燃、洛基命運之線）
+ * 舊版    : r3.769.0  (2026-12-16)　神州補件頭目 23 種登記：夔王、蚩尤（盤古斧）、機關衛士・首、克洛諾斯、許珀里翁、伊阿珀托斯、牛魔王（人形／大白牛）、撒旦（白羽／黑羽）、器冢十大神器化身（半血覺醒＋絕招）；mkBoss 可換登場／狂暴動作、狂暴後追加招式；特效全部用現有粒子
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　加黑虎寨主・屠剛（人形頭目，窮奇附身；猛虎劈直線、虎嘯震開、狂暴連斬）；mkBoss 可自訂半身像、血量倍率
  * 舊版    : r3.763.0  (2026-12-15)　終章・神州大陸頭目：鑿齒、九嬰、相柳（手寫）；大風、封豨、修蛇、四凶（饕餮／窮奇／檮杌／混沌）（資料驅動 mkBoss）
@@ -197,23 +198,34 @@
       ev(e, m, k, j) { if (j === 0) return false; doFx(e, m, e.x, e.y, k); const d = Math.hypot(tgt().x - e.x, (tgt().y - e.y) * 1.5); return j === 1 && d < k * m.c.r && d > k * m.c.safe; } } };
   const mkMove = (B2, c) => ({ go(e, m) { if (c.k !== 'swap') toward(e); m.c = c; play(e, c.an); m.E = c.ev.map(i => B2.at(c.an, i)); m.L = Math.max(B2.du(c.an), m.E[m.E.length - 1] + 2); KD[c.k].go(e, m, kk(e)); },
     step(e, m) { const k = kk(e), K = KD[c.k]; if (K.step) K.step(e, m, k); const j = m.E.indexOf(m.t);
-      if (j >= 0) { const hitOk = K.ev(e, m, k, j); if (c.sh) SC.shake = Math.max(SC.shake || 0, c.sh); if (hitOk && hit(e, c.m)) blow(e.x, e.y, c.kb || 0, c.up || 0); } return m.t >= m.L; },
+      if (j >= 0) { const hitOk = K.ev(e, m, k, j); if (c.sh) SC.shake = Math.max(SC.shake || 0, c.sh); if (hitOk && hit(e, c.m)) blow(e.x, e.y, c.kb || 0, c.up || 0);
+        if (c.sum && j === 0 && G.spawnOni) { const live = G.E.filter(q => q.type === c.sum.t && q.st !== 'dead').length;   /* r3.769.1：召喚小怪（芬里爾召深淵之物）：場上最多 4 隻 */
+          for (let i = 0; i < Math.min(c.sum.n, 4 - live); i++) { const x = e.x + (i ? -1 : 1) * k * (1.2 + i * 0.4), y = e.y + (i % 2 ? 30 : -20), sp = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]; const q = G.spawnOni(sp[0], sp[1], 10, e.lv, c.sum.t); if (q) efx(q, 'dark_wave', q.x, q.y, { g: 1 }, 40); } } } return m.t >= m.L; },
     stop(e, m) { if (m && m.held) { m.held = 0; } } });
+  const REGD = {};   /* r3.769.1：登記過的頭目定義（換階段用） */
+  /* 換階段（牛魔王人形 → 大白牛、撒旦白羽 → 黑羽）：同一場戰鬥裡換成另一個頭目的圖與招式，血量補滿當作新的一條，重播登場 */
+  const swapTo = (e, nid) => { const N = REGD['sz_' + nid]; if (!N) return; const enc = e.enc, u = A.get(N.unit); if (!u) return; const a0 = N.actors[0], idle = u.act[a0.id + '_idle_' + N.dir] || u.act[a0.id + '_idle'];
+    enc.D = N; enc.id = 'sz_' + nid; e.D = N; e.def0 = a0; e.actor = a0.id; e.name = a0.name; e.unit = N.unit; e.type = 'b_sz_' + nid; e.size = e.ratio = a0.size;
+    if (idle) e.vh = idle.f.map(f => f[5]).sort((p, q) => p - q)[idle.f.length >> 1];
+    e.mv = null; e.st = 'walk'; e.hp = e.hpMax; e.flash = 0; if (N.init) N.init(enc); enc.cd = S(0.3); play(e, 'idle', true); G.UI.banner(enc.name, ''); };
   const mkBoss = (id, o) => { const B2 = mk('b_sz_' + id, o.pre), MV2 = {};
     for (const [n, c] of Object.entries(o.mv)) MV2[n] = mkMove(B2, c);
     const RA = o.rageAn || 'roar', IA = o.introAn || 'roar', RL = o.rageL || ['enrage'];   /* r3.769.0：狂暴／登場動作可換（神器化身＝phase_shift 覺醒、大白牛沒有 roar）；狂暴後追加的招式清單 */
     MV2.rage = { go(e, m) { play(e, RA); m.T = B2.at(RA, o.rageAt || 4); m.L = B2.du(RA); }, step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, PAL[o.pal] || P.blood, e.face); if (o.onRage) o.onRage(e); G.UI.banner(o.name + (o.rageWord || '　狂暴'), o.rageTip); } return m.t >= m.L; } };
     MV2.intro = { go(e, m) { toward(e); play(e, IA); m.T = B2.at(IA, 4); m.L = B2.du(IA); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, PAL[o.pal] || P.earth, e.face); return m.t >= m.L; } };
-    B.reg('sz_' + id, { name: o.name, sub: o.sub || '十大兇獸', unit: 'b_sz_' + id, hpK: o.hpK || 22, atkK: o.atkK || 2.0, nat: 1, dir: 'r', foes: o.foes || [], bust: o.bust || 'bust_' + id,
+    if (o.next) MV2.phase = { go(e, m) { const nx = o.next; play(e, nx.an); m.S = B2.at(nx.an, nx.f || 6); m.L = B2.du(nx.an); e.inv = 1; G.UI.banner(o.name, nx.tip || ''); },
+      step(e, m) { if (m.t === m.S) { SC.shake = 9; for (const f of [].concat(o.next.fx || 'blast')) efx(e, f, e.x, e.y, { g: 1, f: e.face }, 60); } if (m.t >= m.L) { e.inv = 0; swapTo(e, o.next.id); return true; } return false; },
+      stop(e) { e.inv = 0; } };
+    B.reg('sz_' + id, REGD['sz_' + id] = { name: o.name, sub: o.sub || '十大兇獸', unit: 'b_sz_' + id, hpK: o.hpK || 22, atkK: o.atkK || 2.0, nat: 1, dir: 'r', foes: o.foes || [], bust: o.bust || 'bust_' + id,
       actors: [{ id: o.pre, name: o.name, size: o.size, moves: [] }], mv: MV2,
       director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return; if (o.tick) o.tick(enc, e);
         if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
-        if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
+        if (!v.rz && e.hp <= e.hpMax * (o.next ? o.next.at || 0.5 : 0.5)) { v.rz = 1; if (e.mv) end(e); begin(e, o.next ? 'phase' : 'rage'); enc.cd = S(0.8); return; }
         if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
         let L = (d < k * (o.near || 2.6) ? o.close : o.far).slice(); if (v.rage && (v.ecd || 0) <= v.t) L = L.concat(RL, RL);
         let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (RL.includes(kx)) v.ecd = v.t + S(8);
         begin(e, kx); enc.cd = S(v.rage ? rnd(0.6, 1.0) : rnd(1.0, 1.5)); },
-      onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = -1; enc.v = { t: 0 }; } });
+      onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = e.face || -1; enc.v = { t: 0 }; if (o.next && B.load) B.load('sz_' + o.next.id); if (o.foes && G.ASSET) try { G.ASSET.enemies(o.foes); } catch (x) {} } });
     if (B.HINTS) for (const [n, c] of Object.entries(o.mv)) if (c.n) B.HINTS['sz_' + id + ':' + n] = (e, m) => { const end2 = m.E ? m.E[m.E.length - 1] : 0, nx = m.E ? m.E.find(t => t > m.t) : null; return nx != null ? { n: c.n, a: c.a, left: (c.k === 'aim' || c.k === 'gust' ? end2 : nx) - m.t, tot: end2, cast: e } : null; };
   };
   /* r3.766.0：黑虎寨主・屠剛（人形頭目，窮奇附身）：虎嘯＝貼身震開（防一直貼著打）；狂暴後加連斬三段 */
@@ -338,6 +350,7 @@
       enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.0, m: 1.0, kb: 1.8, fx: ['roar', 'stone_crack'], pal: 'earth', sh: 8, n: '泰坦怒吼', a: '離開紅圈' } } });
   /* 牛魔王（人形）：交接沒有 enrage 段 → 狂暴後追加連擊與火場；變身成大白牛（transform）留到火焰山劇情接 */
   mkBoss('niumo', { pre: 'nm', name: '牛魔王', size: 2.6, pal: 'fire', sub: '平天大聖', near: 2.2, bust: 'bust_niumo', hpK: 24, rageTip: '混鐵棍連擊——三下打完才能貼上去',
+    next: { id: 'niumo_bull', at: 0.5, an: 'transform', f: 12, fx: ['fire_burst', 'heat_wave'], tip: '現出原形' },   /* r3.769.1：半血變身成大白牛（同一場，血量補滿成第二條） */
     close: ['attack1', 'attack2', 'skill1'], far: ['skill2', 'skill3', 'skill2'], rageL: ['skill1', 'skill3'],
     mv: { attack1: { an: 'attack1', k: 'front', ev: [5], cx: 1.4, r: 1.8, m: 1.2, kb: 1.0, fx: ['club_sweep', 'slash'], pal: 'steel' },
       attack2: { an: 'attack2', k: 'front', ev: [6], cx: 1.5, r: 1.6, m: 1.4, up: 1.0, fx: ['stomp', 'stone_crack'], pal: 'earth', sh: 7 },
@@ -353,6 +366,7 @@
       enrage: { an: 'enrage', k: 'self', ev: [5, 10], r: 4.0, m: 0.9, kb: 1.2, fx: ['fire_burst', 'heat_wave'], pal: 'fire', sh: 10, n: '火場', a: '離開紅圈' } } });
   /* 撒旦：白羽（第一階段）／黑羽（第二、三階段＝審判）兩套圖；階段切換留到深淵劇情接，這裡先各自登記 */
   mkBoss('satan', { pre: 'st', name: '撒旦', size: 3.6, pal: 'holy', sub: '白羽', near: 2.8, bust: 'bust_satan', hpK: 28, rageAn: 'phase_shift', rageAt: 11, rageWord: '　羽色轉黑', rageTip: '翅膀燒黑了——羽刃會更密',
+    next: { id: 'satan_fallen', at: 0.5, an: 'phase_shift', f: 12, fx: ['dark_wave', 'blast'], tip: '羽色轉黑' },   /* r3.769.1：三階段＝白羽 → 黑羽（半血換圖）→ 黑羽半血後加「審判」 */
     close: ['attack1', 'attack2', 'skill1'], far: ['skill1', 'skill1', 'attack2'], rageL: ['skill1'],
     mv: { attack1: { an: 'attack1', k: 'front', ev: [6], cx: 1.6, r: 1.8, m: 1.3, kb: 0.8, fx: ['slash', 'holy_glint'], pal: 'holy' },
       attack2: { an: 'attack2', k: 'front', ev: [7], cx: 1.6, r: 2.2, m: 1.1, kb: 1.6, fx: ['wing_gust', 'holy_burst'], pal: 'holy', sh: 6 },
@@ -423,6 +437,31 @@
     skill2: { an: 'skill2', k: 'lane', ev: [6], L: 6.0, w: 0.9, m: 1.4, kb: 1.2, fx: ['holy_trail', 'holy_strike'], pal: 'holy', n: '劍氣', a: '往上下閃開' },
     skill3: { an: 'skill3', k: 'front', ev: [5], cx: 1.5, r: 2.2, m: 1.3, kb: 1.6, fx: ['blade_dance', 'slash'], pal: 'holy', sh: 6 },
     skill4: { an: 'skill4', k: 'swap', ev: [6, 9], r: 2.4, m: 1.7, kb: 1.6, fx: ['holy_glint', 'cross_cut'], pal: 'holy', sh: 9, n: '日月分身', a: '換位後立刻跑開' } }, { near: 2.0 });
+
+  /* r3.769.1：北歐三頭目・深淵版（地淵戰場／無盡深淵用）：原本的走路、普攻沿用外傳圖（併進 b_sz_ab_* 圖集，比例已對齊），新增深淵招式 */
+  mkBoss('ab_fenrir', { pre: 'af', name: '芬里爾', sub: '深淵', size: 2.4, pal: 'dark', near: 2.4, bust: 'bust_gd_fenrir_abyss', hpK: 26, introAn: 'howl', rageAn: 'howl', foes: ['sz_abyss_crawler'],
+    rageTip: '深淵長嚎——會叫出爬行者，先清小的', close: ['attack1', 'attack2', 'skill2'], far: ['skill1', 'skill3', 'skill3'], rageL: ['enrage', 'skill3'],
+    mv: { attack1: { an: 'bite', k: 'front', ev: [5], cx: 1.4, r: 1.4, m: 1.2, kb: 0.8, fx: ['impact', 'tiger_claw'], pal: 'dark' },
+      attack2: { an: 'claw', k: 'front', ev: [4], cx: 1.3, r: 1.6, m: 1.1, fx: ['tiger_claw', 'slash'], pal: 'dark' },
+      skill1: { an: 'ground_rend', k: 'lane', ev: [6], L: 5, w: 1.0, m: 1.4, up: 0.8, fx: ['stone_crack', 'dark_wave'], pal: 'dark', sh: 7, n: '裂地', a: '往上下閃開' },
+      skill2: { an: 'chain_lash', k: 'self', ev: [5], r: 2.8, m: 1.2, kb: 1.6, fx: ['gd_shadow_bind', 'dark_wave'], pal: 'dark', sh: 6, n: '斷鎖橫掃', a: '離開紅圈' },
+      skill3: { an: 'pounce_twice', k: 'aim', ev: [4, 11], r: 1.3, m: 1.1, kb: 0.8, fx: ['tiger_claw', 'dark_wave'], pal: 'dark', sh: 6, n: '連撲', a: '一直移動，別停下' },
+      enrage: { an: 'abyss_howl', k: 'self', ev: [6], r: 3.2, m: 0.9, kb: 1.8, fx: ['roar', 'dark_wave'], pal: 'dark', sh: 8, sum: { t: 'sz_abyss_crawler', n: 2 }, n: '深淵長嚎', a: '離開紅圈，先清爬行者' } } });
+  mkBoss('ab_surtr', { pre: 'as', name: '蘇爾特', sub: '深淵', size: 2.6, pal: 'fire', near: 2.4, bust: 'bust_gd_surtr_abyss', hpK: 28, introAn: 'summon', rageAn: 'sword_reforge', rageAt: 10, rageWord: '　斷劍重燃',
+    rageTip: '劍重新燒起來了——火柱和劍雨會連著來', close: ['attack1', 'attack2', 'skill2'], far: ['skill1', 'skill2', 'skill1'], rageL: ['enrage', 'skill1'],
+    mv: { attack1: { an: 'sword_sweep', k: 'front', ev: [6], cx: 1.5, r: 2.0, m: 1.3, kb: 1.0, fx: ['slash', 'fire_wave'], pal: 'fire' },
+      attack2: { an: 'lava_stomp', k: 'self', ev: [5], r: 2.8, m: 1.2, up: 0.8, fx: ['stomp', 'eruption'], pal: 'fire', sh: 8, n: '熔岩踏地', a: '離開紅圈' },
+      skill1: { an: 'blade_rain', k: 'aim', ev: [6, 8, 10], r: 1.1, m: 0.9, fx: ['fire_burst', 'heat_wave'], pal: 'fire', n: '劍雨', a: '一直移動，別停下' },
+      skill2: { an: 'magma_rise', k: 'aim', ev: [5], r: 1.8, m: 1.4, up: 1.0, fx: ['eruption', 'fire_burst'], pal: 'fire', sh: 8, n: '熔岩柱', a: '離開腳下的圈' },
+      enrage: { an: 'world_fire', k: 'self', ev: [6], r: 4.2, m: 1.3, kb: 1.4, fx: ['fire_wave', 'heat_wave'], pal: 'fire', sh: 10, n: '焚世之火', a: '離開紅圈' } } });
+  mkBoss('ab_loki', { pre: 'al', name: '洛基', sub: '終局', size: 1.15, pal: 'dark', near: 1.6, bust: 'bust_gd_loki_abyss', hpK: 30, introAn: 'merge', rageAn: 'fate_burn', rageAt: 10, rageWord: '　撕開命運之線',
+    rageTip: '命運之線燒起來了——飛刀會更密，別站在原地', close: ['attack1', 'skill3', 'attack1'], far: ['attack2', 'skill1', 'skill2'], rageL: ['skill1', 'enrage'],
+    mv: { attack1: { an: 'slash', k: 'front', ev: [3, 6], cx: 0.9, r: 1.1, m: 0.7, kb: 0.4, fx: ['slash', 'cross_cut'], pal: 'dark' },
+      attack2: { an: 'knife_throw', k: 'lane', ev: [5], L: 5, w: 0.6, m: 1.0, fx: ['cross_cut', 'fire_burst'], pal: 'fire', n: '飛刀', a: '往上下閃開' },
+      skill1: { an: 'abyss_daggers', k: 'aim', ev: [6, 8, 10], r: 0.9, m: 0.8, fx: ['dark_wave', 'cross_cut'], pal: 'dark', n: '深淵飛刀', a: '一直移動，別停下' },
+      skill2: { an: 'dash', k: 'dash', ev: [1, 5], L: 5, w: 0.7, m: 1.1, kb: 1.0, fx: ['lightning_dash', 'slash'], pal: 'dark', n: '突刺', a: '往側邊閃開' },
+      skill3: { an: 'flame_aura', k: 'self', ev: [5], r: 2.2, m: 1.0, kb: 1.4, fx: ['fire_burst', 'dark_wave'], pal: 'fire', n: '火焰護身', a: '離開紅圈' },
+      enrage: { an: 'fate_burn', k: 'self', ev: [9], r: 3.4, m: 1.4, kb: 1.8, fx: ['dark_wave', 'blast'], pal: 'dark', sh: 10, n: '命運之線', a: '離開紅圈' } } });
 
   /* 提示列：招式｜該做什麼｜倒數 */
   if (B.HINTS) {

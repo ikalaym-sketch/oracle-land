@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/348_sz_maps.js
- * 版本    : r3.769.0  (2026-12-16)　補件地圖 14 張（SZ40～SZ52、SZ35b）＋陣眼、機關陣盤／齒輪／閘門、鮫人珠、工作台、棋桌（入口等劇情接）
+ * 版本    : r3.769.1  (2026-12-16)　新地圖入口照台詞稿旗標開（墨家谷、鮫人村、器冢、火焰山、深淵最底藏起來；鎮妖塔、天京地底、機關城閘門鎖住提示）；天京城門夜晚版、九黎寨往楓林版自動換；湖岸棋桌、楓林前景
+ * 舊版    : r3.769.0  (2026-12-16)　補件地圖 14 張（SZ40～SZ52、SZ35b）＋陣眼、機關陣盤／齒輪／閘門、鮫人珠、工作台、棋桌（入口等劇情接）
  * 舊版    : r3.767.0  (2026-12-16)　港外海岸加望海石（第一段劇情）
  * 舊版    : r3.764.0  (2026-12-16)　終章・神州大陸 地圖 39 張（SZ01～SZ39）＋事件物件、擺設與調查點接入（物件進圖才載）；舊世界事件在神州不顯示；區內串接，區與區之間等劇情（世界地圖／船）再接
  * 說明    : 一、地圖：SZ01～SZ10（a/m/SZxx.webp，1672×941）。可走範圍照圖描（外框多邊形 → 執行時算可走格，同 333_dojo_map）。
@@ -35,9 +36,9 @@
     SZ03: { name: '天京外圍官道', lv: 112, outer: L(448, 868), portals: [W_('SZ01'), E_('SZ04')], foes: ['sz_zheng', 'sz_bo', 'sz_xiqu'] },
     SZ04: { name: '天京外圍城鎮', lv: 113, town: 1, outer: L(482, 862), portals: [W_('SZ03'), E_('SZ06'),
       { id: 'gate', to: 'SZ05', rect: [1365, 470, 1465, 500], arrival: [1415, 540] }] },
-    SZ05: { name: '天京城內', lv: 114, town: 1, outer: L(510, 868), portals: [W_('SZ04')] },
+    SZ05: { name: '天京城內', lv: 114, town: 1, outer: L(510, 868), portals: [W_('SZ04'), E_('SZ49')] },
     SZ06: { name: '天京山道', lv: 115, outer: L(448, 832), portals: [W_('SZ04'), E_('SZ07'),
-      { id: 'cave', to: 'SZ08', rect: [1480, 432, 1585, 462], arrival: [1530, 500] }], foes: ['sz_huahuai', 'sz_feiyi', 'sz_mingshe', 'sz_zhuyan'] },
+      { id: 'cave', to: 'SZ08', rect: [1480, 432, 1585, 462], arrival: [1530, 500] }, { id: 'valley', to: 'SZ40', rect: [60, 448, 220, 476], arrival: [140, 520] }], foes: ['sz_huahuai', 'sz_feiyi', 'sz_mingshe', 'sz_zhuyan'] },
     SZ07: { name: '賊寨', lv: 117, outer: [[0, 430], [1530, 430], [1575, 600], [1612, 852], [0, 852]], portals: [W_('SZ06')],
       foes: ['sz_huahuai', 'sz_bingfeng', 'sz_paoxiao'] },
     SZ08: { name: '山脈洞穴', lv: 118, outer: L(402, 860), portals: [W_('SZ06'), E_('SZ09')], foes: ['sz_fei', 'sz_yayu', 'sz_feiyi'] },
@@ -46,7 +47,7 @@
     /* ---- 第 2 批：長白山、神農架、崑崙 ---- */
     SZ11: { name: '長白山雪原', lv: 122, outer: L(498, 820), portals: [E_('SZ12')], foes: ['sz_xueguai', 'sz_jueru', 'sz_mengji', 'sz_fuzhu'] },
     SZ12: { name: '天池冰面', lv: 123, outer: [[0, 458], [1478, 458], [1530, 650], [1580, 840], [0, 840]], portals: [W_('SZ11')] },
-    SZ13: { name: '天池岩漿洞', lv: 124, outer: L(410, 870), portals: [W_('SZ12')] },
+    SZ13: { name: '天池岩漿洞', lv: 124, outer: L(410, 870), portals: [W_('SZ12'), { id: 'door', to: 'SZ46', rect: [740, 410, 940, 440], arrival: [840, 480] }] },
     SZ14: { name: '神農架入口村', lv: 125, town: 1, outer: L(486, 830), portals: [E_('SZ15')] },
     SZ15: { name: '神農架原始林', lv: 126, outer: L(492, 860), portals: [W_('SZ14'), E_('SZ16')], foes: ['sz_xiaoyang', 'sz_huashe', 'sz_fuhui', 'sz_pingpeng'] },
     SZ16: { name: '古木內部・煉藥遺跡', lv: 127, outer: L(452, 900), portals: [W_('SZ15')] },
@@ -58,11 +59,11 @@
     /* ---- 第 3 批：西北、醉仙湖、妖界、涿鹿、高原與終局 ---- */
     SZ22: { name: '拒馬關', lv: 133, town: 1, outer: L(482, 880), portals: [E_('SZ23')] },
     SZ23: { name: '關下山谷', lv: 134, outer: L(458, 850), portals: [W_('SZ22'), E_('SZ24')], foes: ['sz_shagui_blade', 'sz_shagui_bow'] },
-    SZ24: { name: '西北荒漠', lv: 135, outer: L(442, 850), portals: [W_('SZ23'), E_('SZ25'), { id: 'oasis', to: 'SZ26', rect: [-99, -99, -98, -98], arrival: [867, 700] }],
+    SZ24: { name: '西北荒漠', lv: 135, outer: L(442, 850), portals: [W_('SZ23'), E_('SZ25'), { id: 'oasis', to: 'SZ26', rect: [-99, -99, -98, -98], arrival: [867, 700] }, { id: 'fire', to: 'SZ51', rect: [1300, 442, 1460, 470], arrival: [1380, 500] }],
       foes: ['sz_shagui_blade', 'sz_shagui_bow', 'sz_shagui_rider', 'sz_dayuan'] },
     SZ25: { name: '海市蜃樓綠洲', lv: 136, outer: L(462, 870), portals: [W_('SZ24')], foes: ['sz_shen', 'sz_shagui_blade', 'sz_shagui_bow'] },
     SZ26: { name: '真綠洲', lv: 137, outer: [[0, 472], [1520, 472], [1520, 860], [0, 860]], portals: [W_('SZ24')], foes: ['sz_dayuan', 'sz_shen'] },
-    SZ27: { name: '醉仙湖岸', lv: 138, outer: L(472, 870), portals: [E_('SZ28')], foes: ['sz_jiaoren', 'sz_jiao', 'sz_xuangui'] },
+    SZ27: { name: '醉仙湖岸', lv: 138, outer: L(472, 870), portals: [E_('SZ28'), { id: 'lake', to: 'SZ45', rect: [160, 472, 340, 500], arrival: [250, 540] }], foes: ['sz_jiaoren', 'sz_jiao', 'sz_xuangui'] },
     SZ28: { name: '湖岸客棧', lv: 139, town: 1, outer: L(462, 870), portals: [W_('SZ27')] },
     SZ29: { name: '水中月', lv: 140, outer: [[0, 458], [1590, 458], [1610, 840], [0, 840]], portals: [W_('SZ28')] },
     SZ30: { name: '妖界・外域', lv: 141, outer: L(412, 860), portals: [W_('SZ32'), E_('SZ31')], foes: ['sz_jiufeng', 'sz_tianwu', 'sz_zhuyin', 'sz_dijiang'] },
@@ -74,21 +75,21 @@
     SZ36: { name: '青藏高原', lv: 147, outer: L(432, 850), portals: [E_('SZ37')], foes: ['sz_paoxiao', 'sz_aoyin', 'sz_kui'] },
     SZ37: { name: '高原封印地', lv: 148, outer: L(462, 870), portals: [W_('SZ36'), E_('SZ38')] },
     SZ38: { name: '香格里拉', lv: 149, town: 1, outer: L(482, 895), portals: [W_('SZ37'), E_('SZ39')] },
-    SZ39: { name: '地淵戰場・無盡深淵大門', lv: 150, outer: [[0, 452], [1540, 452], [1540, 895], [0, 895]], portals: [W_('SZ38')] },
+    SZ39: { name: '地淵戰場・無盡深淵大門', lv: 150, outer: [[0, 452], [1540, 452], [1540, 895], [0, 895]], portals: [W_('SZ38'), { id: 'crack', to: 'SZ52', rect: [860, 452, 1060, 480], arrival: [960, 520] }] },
     /* ---- r3.769.0 補件：機關城、天京地底／夜、鮫人村、器冢、鎮妖塔、蚩尤祭祀地楓林版、隱藏頭目（入口都等劇情接；先只有回程出口） ---- */
-    SZ40: { name: '墨家機關谷', lv: 140, town: 1, outer: L(400, 860), portals: [E_('SZ41')] },
+    SZ40: { name: '墨家機關谷', lv: 140, town: 1, outer: L(400, 860), portals: [W_('SZ06'), E_('SZ41')] },
     SZ41: { name: '機關城・外工坊', lv: 141, outer: L(410, 860), portals: [W_('SZ40'), E_('SZ42')], foes: ['sz_jiguan_guard'] },
     SZ42: { name: '機關城・核心', lv: 142, outer: [[0, 415], [1560, 415], [1560, 860], [0, 860]], portals: [W_('SZ41')] },
-    SZ43: { name: '天京地底・陣眼', lv: 116, outer: L(478, 860), portals: [W_('SZ05')] },
-    SZ44: { name: '天京城內・夜', lv: 114, town: 1, outer: L(510, 868), portals: [W_('SZ04')] },
+    SZ43: { name: '天京地底・陣眼', lv: 116, outer: L(478, 860), portals: [W_('SZ44')] },
+    SZ44: { name: '天京城內・夜', lv: 114, town: 1, outer: L(510, 868), portals: [W_('SZ04'), E_('SZ43')] },
     SZ45: { name: '鮫人村', lv: 139, town: 1, outer: L(392, 870), portals: [W_('SZ27')] },
-    SZ46: { name: '器冢・入口', lv: 151, outer: L(478, 860), portals: [E_('SZ47')] },
+    SZ46: { name: '器冢・入口', lv: 151, outer: L(478, 860), portals: [W_('SZ13'), E_('SZ47')] },
     SZ47: { name: '器冢・層', lv: 152, outer: L(462, 860), portals: [W_('SZ46'), E_('SZ48')] },
     SZ48: { name: '器冢・最深處', lv: 160, outer: [[0, 470], [1560, 470], [1560, 860], [0, 860]], portals: [W_('SZ47')] },
-    SZ49: { name: '鎮妖塔・塔底', lv: 151, town: 1, outer: L(478, 870), portals: [E_('SZ50')] },
+    SZ49: { name: '鎮妖塔・塔底', lv: 151, town: 1, outer: L(478, 870), portals: [W_('SZ05'), E_('SZ50')] },
     SZ50: { name: '鎮妖塔・塔層', lv: 152, outer: L(478, 870), portals: [W_('SZ49')] },
     SZ35b: { name: '蚩尤祭祀地・楓林', lv: 146, outer: L(478, 850), portals: [W_('SZ34')] },
-    SZ51: { name: '火焰山・芭蕉谷', lv: 160, outer: L(472, 880), portals: [W_('SZ22')] },
+    SZ51: { name: '火焰山・芭蕉谷', lv: 160, outer: L(472, 880), portals: [W_('SZ24')] },
     SZ52: { name: '無盡深淵・最底', lv: 170, outer: [[0, 472], [1560, 472], [1560, 900], [0, 900]], portals: [W_('SZ39')] } };
   const IDS = Object.keys(SCN);
   /* 山道從洞穴回來時要落在洞口：洞穴的西出口指回山道，山道的 cave 口 arrival 就是落點（同 333 的做法：對方圖用 to 對到本圖的口） */
@@ -110,7 +111,20 @@
   /* 出怪：同 264_gdroam——進圖後等妖怪圖到齊再交給 autoSpawn；頭目戰、任務中不生 */
   const busy = id => { const Q = G.QST; if (Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === id && s.t !== 'fn'; })) return true; if (Q && Q.hold) return true; return !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done); };
   const en0 = G.STORY.onEnter.bind(G.STORY);
-  G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); const c = SCN[id]; if (!c) return r; preO(id);
+  /* r3.769.1：新地圖的入口（照各段台詞稿的旗標）。cond 不成立：msg＝null → 入口藏起來（不顯示、走不進去）；有 msg → 鎖住並提示 */
+  const GATE = { SZ06: { valley: [() => F().sz11_xiaoling, null] }, SZ27: { lake: [() => F().sz12_pavilion, null] }, SZ13: { door: [() => F().qz_open, null] },
+    SZ24: { fire: [() => F().nm_token, null] }, SZ39: { crack: [() => F().sa_open, null] },
+    SZ05: { east: [() => F().wr_done, '城北的鎮妖塔還封著。'] }, SZ44: { east: [() => F().wr_clue, '先在城裡找找，大家為什麼都睡著了。'] },
+    SZ41: { east: [() => F().sz_mgate || F().mo_outer, '閘門關著——要先讓工坊裡的機關動起來。'] } };
+  /* 會換目的地的出口：一個月後到萬人大陣破陣前，天京城門通往夜晚版（SZ44）；涿鹿決戰起，九黎寨往祭祀地改走楓林版（SZ35b） */
+  const night = () => { const f = F(); return !!(f.szm_done && !f.wr_dawn); };
+  function exits() { const S = G.D && G.D.scenes; if (!S) return; const f = F();
+    const g = S.SZ04 && S.SZ04.portals.find(p => p.id === 'gate'); if (g) g.to = night() ? 'SZ44' : 'SZ05';
+    const z = S.SZ34 && S.SZ34.portals.find(p => p.id === 'east'); if (z) z.to = f.sz14_plain ? 'SZ35b' : 'SZ35';
+    for (const id in GATE) { const d = S[id]; if (!d) continue; for (const p of d.portals) { const G2 = GATE[id][p.id]; if (!G2 || G2[1]) continue; if (p.rect) { if (!p._r) p._r = p.rect.slice(); p.rect = G2[0]() ? p._r.slice() : [-99, -99, -98, -98]; } } } }
+  G.SZM_EXITS = exits;
+  G.STORY.onEnter = function (id) { try { exits(); } catch (x) {} const r = en0.apply(this, arguments); const c = SCN[id]; if (!c) return r; preO(id);
+    try { const L0 = GATE[id]; if (L0) for (const k in L0) if (L0[k][1] && !L0[k][0]()) SC.lock[k] = L0[k][1]; } catch (x) {}
     try { const d = G.D.scenes[id]; if (d && G.WALK && G.WALK.M && !G.WALK.M[id]) grid(id, d); } catch (x) {}
     if (c.foes) { try { G.ASSET.enemies(c.foes); } catch (e) {} const t0 = G.t;
       const wait = () => { if (SC.id !== id) return; if (!c.foes.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait); if (busy(id)) return;
@@ -184,7 +198,9 @@
     ['SZ33', 'obj_sz_P58', 500, 436], ['SZ33', 'obj_sz_P38', 1200, 436],
     ['SZ34', 'obj_sz_P89', 800, 466], ['SZ34', 'obj_sz_P66', 350, 466], ['SZ34', 'obj_sz_P67', 1100, 466], ['SZ34', 'obj_sz_P68', 1350, 466], ['SZ34', 'obj_sz_P23_lit', 600, 466],
     ['SZ35', 'obj_sz_P92', 600, 492], ['SZ35', 'obj_sz_P66', 300, 492],
-    ['SZ40', 'obj_sz_Q20', 724, 610],   /* r3.769.0：墨家工作台（棋桌 Q16、楓樹 Q17 等劇情定位置再擺） */
+    ['SZ40', 'obj_sz_Q20', 724, 610],   /* r3.769.0：墨家工作台 */
+    ['SZ27', 'obj_sz_Q16', 1180, 530],   /* r3.769.1：湖心亭的棋桌（台詞稿：湖心亭不另出地圖，用棋桌＋湖岸） */
+    ['SZ35b', 'obj_sz_Q17', 120, 925], ['SZ35b', 'obj_sz_Q17', 1560, 925],   /* r3.769.1：楓林版前景楓樹（左右兩角） */
     ['SZ36', 'obj_sz_P69', 500, 446], ['SZ36', 'obj_sz_P70', 1200, 446],
     ['SZ37', 'obj_sz_P90', 500, 476], ['SZ37', 'obj_sz_P69', 1300, 476],
     ['SZ38', 'obj_sz_P72', 600, 496], ['SZ38', 'obj_sz_P70', 350, 496], ['SZ38', 'obj_sz_P71_lit', 900, 496], ['SZ38', 'obj_sz_P69', 1150, 496], ['SZ38', 'obj_sz_P28', 1350, 496], ['SZ38', 'obj_sz_P26', 800, 496],

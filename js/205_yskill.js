@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.769.0  (2026-12-16)　神州補件敵人技能 Y157～Y162（衛士肩弩、投石、拳鬥衝撞、重盾反擊、爬行者撲擊、觸鬚地裂；特效用現有 ELFX）
+ * 版本    : r3.769.1  (2026-12-16)　深淵觸鬚固定在地裂上不走（出場播冒出動作）
+ * 舊版    : r3.769.0  (2026-12-16)　神州補件敵人技能 Y157～Y162（衛士肩弩、投石、拳鬥衝撞、重盾反擊、爬行者撲擊、觸鬚地裂；特效用現有 ELFX）
  * 舊版    : r3.763.0  (2026-12-15)　神州・山海經妖怪 43 種的技能（Y114～Y156；鑽地＝blink、沙鬼弓兵箭 sz_arrow；沿用現有招式種類與 ELFX 特效）
  * 舊版    : r3.748.0  (2026-12-14)　紅色粒子 blood_trail／blood_burst（赤糸威大鎧反彈）
  * 舊版    : r3.747.0  (2026-12-14)　粒子新增：寬帶吐息 band（腐化巨龍紫魂火、巨龍吐息金光，越遠越寬）、光劍用 glint／trail；KIND 多傳 o（呼叫參數）
@@ -566,4 +567,9 @@
       if (e && e.st === 'atk' && !e.mv && e.atkHit && !e._aev) { e._aev = 1; const u = unitOf(e), R = u && u.v2 && u.y2 && u.act.attack; if (R && R.ev) { const T = U() ? U().tgt() : G.H; for (const v of R.ev) evFx(e, v, T.x, T.y); } }
       else if (e && e.st !== 'atk') e._aev = 0; return r; }; })();
   (function hkK() { const R = G.RPG; if (!R || !R.onKill) return setTimeout(hkK, 80); const k0 = R.onKill.bind(R); R.onKill = function (e) { if (e && e.noLoot) return; return k0(e); }; })();
+  /* r3.769.1：深淵觸鬚固定在冒出來的地裂上不走（交接：不接 walk）：出場先播 emerge、這段時間不出手；之後每格拉回原位（擊退也不動） */
+  (function hkT() { if (!G.oniStep || !G.enemyUnit) return setTimeout(hkT, 80); const s0 = G.oniStep;
+    G.oniStep = function (e) { if (!e || e.type !== 'sz_abyss_tendril') return s0.apply(this, arguments);
+      if (e.hx === undefined) { e.hx = e.x; e.hy = e.y; const u = G.enemyUnit(e.type), r = u && u.act.emerge; if (r) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'emerge', t0: G.t + (e.delay || 0), u: G.t + (e.delay || 0) + n }; e.stun = Math.max(e.stun || 0, n); } }
+      const r = s0.apply(this, arguments); if (e.st !== 'dead') { e.x = e.hx; e.y = e.hy; e.kb = 0; } return r; }; })();
 })();
