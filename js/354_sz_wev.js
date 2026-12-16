@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/354_sz_wev.js
- * 版本    : r3.780.0  (2026-12-16)　朱厭結緣後，拒馬關攻關少一波（355）
+ * 版本    : r3.781.0  (2026-12-16)　山賊殘部（先借本傳山賊）、放走屠剛的護送少一次埋伏、世界頭目鑿齒／封豨、器紋 5%、兇獸懸賞、昭寧的龍紋玉（飾品）
+ * 舊版    : r3.780.0  (2026-12-16)　朱厭結緣後，拒馬關攻關少一波（355）
  * 舊版    : r3.778.0  (2026-12-16)　新增：神州世界事件與世界頭目（FINALE_SHENZHOU_PLAN v3 11.13）
  * 說明    : 一、開放：「一個月」結束（szm_done）後；只在神州地圖出現（本傳、外傳的世界事件照舊只在原本的地圖）。
  *              每 10 分鐘輪替一次、同類型不連續；只挑去過的地圖。右上提醒、點了傳送都照原本的世界事件。
@@ -41,6 +42,10 @@
         X.waves(c, [[SG, 7, { cx: p[0], cy: p[1] }], [['sz_shagui_bow', 'sz_shagui_rider'], 8, { cx: p[0], cy: p[1] }], [SG, 5, { cx: p[0], cy: p[1], elite: 'sz_shagui_rider', ek: 8, onE: e => { e.name = '沙鬼百夫長'; } }]],
           () => { X.reward(c, 4, 2, 3); X.finish(c, '剿滅沙鬼兵營', '妖玉 +3'); });
         c.obj = () => '沙鬼兵營（第 ' + (c.wi + 1) + '／3 波）'; } },
+    sz_bandit: { n: '山賊殘部', T: '剿滅', maps: ['SZ06', 'SZ07'], d: m => '黑虎寨的殘黨又在「' + nm(m) + '」聚起來了', start(c) { const p = X.spot(260, 420), B = X.BANDIT;   /* r3.781.0：先借本傳的山賊圖 */
+        X.waves(c, [[B, 7, { cx: p[0], cy: p[1] }], [['bandit_archer', 'bandit_axe'], 8, { cx: p[0], cy: p[1] }], [B, 5, { cx: p[0], cy: p[1], elite: 'bandit_leader', ek: 8, onE: e => { e.name = '殘黨頭目'; } }]],
+          () => { X.reward(c, 4, 2, 3); X.finish(c, '剿滅山賊殘部', '妖玉 +3'); });
+        c.obj = () => '山賊殘部（第 ' + (c.wi + 1) + '／3 波）'; } },
     sz_rescue: { n: '官兵圍攻精英', T: '救援', maps: ['SZ03', 'SZ23'], d: m => '「' + nm(m) + '」的官兵正在圍攻一隻大妖怪', start(c) { rescueStart(c); } },
     sz_snatch: { n: '搶回寶物', T: '奪還', maps: ['SZ27', 'SZ33'], d: m => m === 'SZ27' ? '水虎搶走了鮫人的珠子！' : '魑魅搶走了九黎的祭品！', start(c) { snatchStart(c); } },
     sz_escort: { n: '護送商隊', T: '護送', maps: ['SZ03', 'SZ24'], d: m => '商隊要穿過「' + nm(m) + '」，需要人護送', start(c) { escortStart(c); } } };
@@ -84,8 +89,8 @@
   /* 護送 */
   const CART = { on: 0, x: 0, y: 0, ms: 0, go: 0 };
   function escortStart(c) { const w = SC.def.w || 1672, y = 680; Object.assign(CART, { on: 1, x: 140, y, ms: 0, go: 0, hp: 100, end: w - 160 }); if (!A.get('n_sz_carriage')) A.load('n_sz_carriage').catch(() => {});
-    c.amb = [0.3, 0.6, 0.85]; c.ai = 0; c.keepSpawn = 0; c.esc = 1;
-    G.DLG.start([{ who: '商隊的車夫', text: '路上不太平……拜託跟緊一點。' }]);
+    const spare = F().sz_tugang && F().sz_tugang !== 'kill'; c.amb = spare ? [0.4, 0.8] : [0.3, 0.6, 0.85]; c.ai = 0; c.keepSpawn = 0; c.esc = 1;
+    G.DLG.start(spare ? [{ who: '商隊的車夫', text: '屠剛的驛站派了人帶路，說繞開了一段山路。' }, { who: '商隊的車夫', text: '……那個人，以前是山賊吧？現在倒是挺可靠的。' }] : [{ who: '商隊的車夫', text: '路上不太平……拜託跟緊一點。' }]);
     c.obj = () => '護送商隊：' + Math.round((CART.x - 140) / (CART.end - 140) * 100) + '%　車耐久 ' + Math.max(0, Math.ceil(CART.hp)) + '%';
     c.step = () => { if (c.done) return; const near = Math.abs(H.x - CART.x) < HK(CART.y) * 4, busy = G.E.some(e => e.ev && e.st !== 'dead' && e.hp > 0);
       CART.go = near && !busy ? 1 : 0; if (CART.go) CART.x += 0.9; CART.ms += 1000 / 60;
@@ -116,26 +121,52 @@
     if (SC.id === tgt) { if (EV.tryWorld) EV.tryWorld(); return; } if (G.HUB && G.HUB.travel) G.HUB.travel(0, '你們趕往「' + nm(tgt) + '」……', [], tgt); else SC.trans = { t: 0, to: tgt }; };
 
   /* ---------- 三、世界頭目 ---------- */
-  const WB = [['taotie', '饕餮', 0], ['taowu', '檮杌', 0], ['sz_kui_king', '夔王的幻影', 1], ['sz_jiuying', '九嬰的幻影', 1], ['sz_xiangliu', '相柳的幻影', 1], ['sz_xiushe', '修蛇的幻影', 1]];
+  const WB = [['taotie', '饕餮', 0], ['taowu', '檮杌', 0], ['sz_kui_king', '夔王的幻影', 1], ['sz_jiuying', '九嬰的幻影', 1], ['sz_xiangliu', '相柳的幻影', 1], ['sz_xiushe', '修蛇的幻影', 1], ['sz_zaochi', '鑿齒', 2], ['sz_fengxi', '封豨', 2]];
   const WBMAP = ['SZ03', 'SZ06', 'SZ11', 'SZ15', 'SZ18', 'SZ23', 'SZ24', 'SZ27', 'SZ33', 'SZ36'];
   const beaten = id => { try { return G.SZZY && G.SZZY.open().some(z => z[0] === id); } catch (_) { return false; } };
   function wbNow() { const b = S().szwb; return b && !b.done && b.until > Date.now() ? b : null; }
   function wbWorld(force) { if (!open()) return null; const s = S(), now = Date.now(); let b = s.szwb; if (b && now < b.next && !force) return wbNow();
-    const seen = s.seen || {}, maps = WBMAP.filter(m => seen[m] && G.D.scenes[m]), L = WB.filter(q => q[2] ? (G.BOSS && G.BOSS.DEF[q[0]] && beaten(q[0])) : X.has(q[0]));
+    const seen = s.seen || {}, maps = WBMAP.filter(m => seen[m] && G.D.scenes[m]), L = WB.filter(q => q[2] === 2 ? !!(G.BOSS && G.BOSS.DEF[q[0]]) : q[2] ? (G.BOSS && G.BOSS.DEF[q[0]] && beaten(q[0])) : X.has(q[0]));
     if (!maps.length || !L.length) { s.szwb = { next: now + 5 * 60000, done: 1, until: 0 }; return null; }
     const q = rnd(L), map = rnd(maps); b = s.szwb = { id: q[0], n: q[1], ph: q[2], map, until: now + 15 * 60000, next: now + 30 * 60000, done: 0 }; G.SAVE.markDirty();
     if (G.mode === 'play' && inSZ()) G.UI.banner('世界頭目現身：' + q[1], '出現在「' + nm(map) + '」・15 分鐘內有效'); if (SC.id === map) wbSpawn(map); return b; }
   let wbBusy = 0;
   function wbSpawn(id) { const b = wbNow(); if (!b || b.map !== id || wbBusy || G.E.some(e => e.szwb && e.st !== 'dead') || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return; wbBusy = 1;
     const lv = Math.max((G.D.scenes[id] || {}).lv || 1, G.RPG.effLv ? G.RPG.effLv() : G.RPG.d().lv) + 3, p = X.spot(260, 380);
-    const done = () => { const bb = S().szwb; if (bb) bb.done = 1; G.SAVE.markDirty(); X.reward({ lv }, 6, 3, 6); G.UI.banner('世界頭目　' + b.n, '討伐成功・妖玉 +6'); wbBusy = 0; };
+    const done = () => { const bb = S().szwb; if (bb) bb.done = 1; G.SAVE.markDirty(); X.reward({ lv }, 6, 3, 6); G.UI.banner('世界頭目　' + b.n, '討伐成功・妖玉 +6'); wbBusy = 0; wbWon(b.id, b.n, lv); };
     if (b.ph) { Promise.resolve(G.BOSS.load(b.id)).then(() => G.STORY.later(140, () => { if (SC.id !== id) { wbBusy = 0; return; } G.UI.banner('世界頭目　' + b.n, '打倒過的頭目，影子回來了');
       G.BOSS.start(b.id, { x: p[0], y: p[1], lv, onWin: done }); })); return; }
     X.load([b.id]).then(() => G.STORY.later(140, () => { if (SC.id !== id) { wbBusy = 0; return; } const e = G.spawnOni(p[0], p[1], 30, lv, b.id); e.szwb = 1; e.boss = true; e.name = b.n; e.ratio *= 1.5; e.hp = e.hpMax = Math.round(e.hpMax * 25); e.atk = Math.round(e.atk * 1.8);
       G.UI.banner('世界頭目　' + b.n, '強大的氣息……'); wbBusy = 0; })); }
-  const ok0 = G.RPG.onKill; G.RPG.onKill = function (e) { const r = ok0.apply(this, arguments); try { if (e && e.szwb) { const bb = S().szwb; if (bb && !bb.done) { bb.done = 1; G.SAVE.markDirty(); X.reward({ lv: e.lv || 1 }, 6, 3, 6); G.UI.banner('世界頭目　' + bb.n, '討伐成功・妖玉 +6'); } } } catch (_) {} return r; };
+  const ok0 = G.RPG.onKill; G.RPG.onKill = function (e) { const r = ok0.apply(this, arguments); try { if (e && e.szwb) { const bb = S().szwb; if (bb && !bb.done) { bb.done = 1; G.SAVE.markDirty(); X.reward({ lv: e.lv || 1 }, 6, 3, 6); G.UI.banner('世界頭目　' + bb.n, '討伐成功・妖玉 +6'); wbWon(bb.id, bb.n, e.lv || 1); } } } catch (_) {} return r; };
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { if (CART.on && id !== SC.id) CART.on = 0; if (G.SZM.SCN[id]) { wbBusy = 0; wbWorld(); wbSpawn(id); } } catch (_) {} };
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (G.t % 600 === 300 && inSZ()) { szWorld(); wbWorld(); } if (CART.on && (!EV.cur || !EV.cur.esc) && G.t % 60 === 0) CART.on = 0;
     const c = EV.cur, w = S().szw; if (c && c.done && c.world && w && !w.done && w.map === SC.id && inSZ()) { w.done = 1; G.SAVE.markDirty(); } };
-  G.SZWEV = { D, szWorld, wbWorld, wbNow, CART, force: (k, map) => { S().szw = { k, map, until: Date.now() + 10 * 60000, done: 0, test: 1 }; G.SAVE.markDirty(); }, forceWb: i => { const q = WB[i]; S().szwb = { id: q[0], n: q[1], ph: q[2], map: SC.id, until: Date.now() + 9e5, next: Date.now() + 18e5, done: 0 }; wbBusy = 0; wbSpawn(SC.id); } };   /* 測試用 */
+  /* r3.781.0：懸賞（昭寧在天京城內收）＋器紋 5% */
+  const BT = () => S().szb || (S().szb = { cnt: {}, claim: [] });
+  function wbWon(id, n, lv) { const b = BT(); b.cnt[id] = (b.cnt[id] || 0) + 1; if (F().ep_tianjing) { b.claim.push({ id, n, lv }); G.UI.toast('去天京找昭寧領懸賞'); } G.SAVE.markDirty();
+    if (Math.random() < 0.05 && G.SZMK && G.SZMK.give) G.SZMK.give(); }
+  const BS = { s: 0 };
+  function bountyPanel() { const UV = G.UIV2; if (!UV || !UV.openNpc) return; BS.s = 0;
+    UV.openNpc({ glyph: '賞', title: '昭寧・兇獸懸賞', right: () => '待領 ' + BT().claim.length + ' 份', draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui, b = BT(), now = wbNow();
+      const lw = Math.floor((w - 8) * 0.44), rx = x + lw + 8, rw = w - lw - 8, P = 12, RH = Math.max(34, 34 * fs); UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
+      const top = y + 8, lh = h - 16, tot = WB.length * (RH + 2), off = U.scrollArea('npcL', x, top, lw, lh, tot); U.clip(x + 2, top, lw - 4, lh);
+      WB.forEach((q, i) => { const yy = top + off + i * (RH + 2), on = i === BS.s, rx0 = x + 8, rw0 = lw - 16; if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
+        const tag = now && now.id === q[0] ? '出沒中' : (b.cnt[q[0]] ? '討伐 ' + b.cnt[q[0]] : '—'), pw = UV.plaque(tag, rx0 + 10, yy + (RH - 19 * fs) / 2, 11); G.txt(q[1], rx0 + 18 + pw, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, 700);
+        M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: RH, f: () => { BS.s = i; } }); });
+      ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
+      const q = WB[BS.s], RH2 = Math.max(26, 26 * fs); let yy = y + P; G.txt(q[1], rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); yy += 30 * fs;
+      [['現在', now && now.id === q[0] ? '出沒在「' + nm(now.map) + '」・剩 ' + Math.max(0, Math.ceil((now.until - Date.now()) / 60000)) + ' 分' : '沒有消息'], ['討伐', (b.cnt[q[0]] || 0) + ' 次'], ['懸賞', '每次：錢與妖玉（照頭目等級）'], ['待領', b.claim.length + ' 份']]
+        .forEach(([l, t], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t); yy += RH2 + 2; });
+      const bw = 110, bh = 36; if (now && now.id === q[0]) UV.button(rx + P, y + h - P - bh, bw, bh, '前往', () => { M.close(); if (G.HUB && G.HUB.travel) G.HUB.travel(0, '你們趕往「' + nm(now.map) + '」……', [], now.map); else SC.trans = { t: 0, to: now.map }; });
+      if (b.claim.length) UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '領賞（' + b.claim.length + '）', () => { const L2 = b.claim.splice(0); let g = 0, y2 = 0; for (const c of L2) { g += Math.round(300 + (c.lv || 100) * 40); y2 += 3; }
+        G.RPG.d().gold += g; G.RPG.d().yg = (G.RPG.d().yg || 0) + y2; G.SAVE.markDirty(); G.UI.banner('兇獸懸賞', '錢 +' + g + '・妖玉 +' + y2); }, 'main'); } }); }
+  /* 昭寧的龍紋玉（飾品，名物）：對世界頭目、兇獸、頭目 +15% */
+  (function jade() { const MB = G.MEIBUTSU, R = G.RPG; if (!MB || !MB.UQ || !MB.make || !R.addItem) return setTimeout(jade, 150);
+    MB.UQ.sz_dragonjade = ['昭寧的龍紋玉', 'charm', null, ['hp', 'def', 'crit', 'atk', 'cdr'], [['goho', 3], ['tsuru', 3]], '對世界頭目、兇獸、頭目的傷害 +15%'];
+    const on = () => { const it = R.d().eq && R.d().eq.charm; return !!(it && it.uq === 'sz_dragonjade'); };
+    const do0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { if (e && on() && !(opt && opt.party) && (e.szwb || e.boss || e.bb) && G.DZ) G.DZ.add(0.15); return do0.apply(this, arguments); };
+    setInterval(() => { try { const f = F(); if (!G.SAVE.data.rpg || !f.ep_tianjing || f.szg_dragonjade) return; const d = R.d(); if (d.bag.length >= d.bagMax) return;
+        const it = MB.make('sz_dragonjade', R.effLv ? R.effLv() : d.lv); if (!it) return; R.addItem(it); f.szg_dragonjade = 1; G.SAVE.markDirty(); G.UI.banner('取得　昭寧的龍紋玉', '飾品，已放進背包'); } catch (_) {} }, 3000); })();
+  G.SZWEV = { bountyPanel, BT, wbWon, D, szWorld, wbWorld, wbNow, CART, force: (k, map) => { S().szw = { k, map, until: Date.now() + 10 * 60000, done: 0, test: 1 }; G.SAVE.markDirty(); }, forceWb: i => { const q = WB[i]; S().szwb = { id: q[0], n: q[1], ph: q[2], map: SC.id, until: Date.now() + 9e5, next: Date.now() + 18e5, done: 0 }; wbBusy = 0; wbSpawn(SC.id); } };   /* 測試用 */
 })();
