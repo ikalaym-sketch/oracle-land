@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 66_lines.js
- * Version : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
+ * Version : r3.793.0  (2026-12-17)　路人台詞逐鍵合併（修神州路人無台詞）；戰鬥喊話抽籤袋、分段、新增精英現身／連殺
+ * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.111.0  (2026-11-26)　r3.111.0：妖怪委託精英：困難以上等級改由 139_foeai 換算（避免主角等級加兩次）
  * 舊版    : r3.29.0  (2026-11-16)
  * 變更    : r3.29.0 新增。匯入三份補充台詞（a/text/npc_daily.json、party_banter.json、battle_yokai.json）。
@@ -16,13 +17,14 @@
 (function () {
   const B = G.BANTER, T = G.TEXT, PY = G.PARTY, R = G.RPG, HUB = G.HUB, F = () => G.SAVE.data.flags; if (!B || !T) return;
   const PN = { shiro: '白丸', hayate: '颯', kuzuha: '葛葉', ibaraki: '茨木童子', shion: '汐音', yorimitsu: '源賴光', takemikazuchi: '建御雷', enno: '役小角' };
-  const ok = l => !l.cond || T.ok(l.cond), nm = id => (G.D.scenes[id] || {}).name || id, rnd = a => a[Math.floor(Math.random() * a.length)];
+  const ok = l => (!l.t || l.t.includes(B.tier())) && (!l.cond || T.ok(l.cond)), nm = id => (G.D.scenes[id] || {}).name || id, rnd = a => a[Math.floor(Math.random() * a.length)];
   const LN = G.LINES = { npc: 0, banter: 0, battle: 0, yokai: 0 };
   /* ---------- 1. 路人 ---------- */
-  function npc(d) { const D = G.NPCD; if (!D || !d) return; for (const k of ['ROLE', 'GREET', 'CONV', 'SHOPHI']) if (d[k]) D[k] = d[k]; D.CONV._ = D.CONV._ || []; LN.npc = 1; }
+  /* r3.793.0：按身分／地點逐鍵覆蓋，不整份換掉（整份換會把 349 神州路人的台詞一起清掉） */
+  function npc(d) { const D = G.NPCD; if (!D || !d) return; for (const k of ['ROLE', 'GREET', 'CONV', 'SHOPHI']) if (d[k]) Object.assign(D[k] = D[k] || {}, d[k]); D.CONV._ = D.CONV._ || []; LN.npc = 1; }
   /* ---------- 2. 夥伴閒聊 ---------- */
   function banter(d) { if (!d || !d.lines) return;
-    for (const id in d.lines) { const s = d.lines[id], o = B.L[id] || (B.L[id] = { face: null, name: PN[id] || id }); for (const k of ['idle', 'enter', 'home', 'stage', 'lvup', 'loot']) if (s[k]) o[k] = s[k]; delete o.place; }
+    for (const id in d.lines) { const s = d.lines[id], o = B.L[id] || (B.L[id] = { face: null, name: PN[id] || id }); for (const k of ['idle', 'enter', 'home', 'stage', 'ctx', 'lvup', 'loot']) if (s[k]) o[k] = s[k]; delete o.place; }
     if (Array.isArray(d.pairs) && d.pairs.length) { B.PAIR.length = 0; for (const p of d.pairs) B.PAIR.push(p); } LN.banter = 1; }
   /* ---------- 3. 戰鬥喊話 ---------- */
   const BT = {}, last = {}; let bcd = 0, bagCd = 0, wpnPend = 0;
@@ -31,7 +33,7 @@
   const party = () => (PY && PY.slots ? PY.slots() : []).filter(id => id && BT[id] && joined(id));
   function bark(tag, who, force, ex) { if (G.mode !== 'play' || B.cur || G.DLG.active()) return false; if (bcd > 0 && !force) return false;
     const c = (who ? [who] : party()).filter(id => id !== ex && party().includes(id) && (BT[id][tag] || []).some(ok)); if (!c.length) return false;
-    const id = rnd(c), L = BT[id][tag].filter(ok); let l; for (let i = 0; i < 4; i++) { l = rnd(L); if (l.text !== last[id]) break; } last[id] = l.text;
+    const id = rnd(c), L = BT[id][tag].filter(ok), l = B.bagPick('b:' + id + ':' + tag + ':' + B.tier(), L); last[id] = l.text;   /* r3.793.0：抽籤袋，整輪說完才重複 */
     const cd0 = B.cd; if (!B.say(id, l.text, true)) return false; B.cd = Math.max(cd0, 6 * 60); bcd = 8 * 60; return true; }
   G.LINES.bark = bark;
   const BN = { '白九尾': '九尾', '雷獸王': '雷獸', '綿津見大神': '綿津見', '大禍津日神': '大禍津日' };   // 頭目註冊名 → 台詞 tag 名
@@ -42,7 +44,11 @@
     if (kind === 'clear') { const H = G.H, r = H.hp / H.hpMax; return void bark(r < 0.35 ? 'close' : r > 0.85 ? 'easy' : 'clear', null, true); }
     if (kind === 'boss') { const e = G.BOSS && G.BOSS.enc; if (e && bark('boss:' + (BN[e.name] || e.name), null, true)) return; return void bark('start', null, true); }
     return tr0(kind, force); };
-  const k0 = R.onKill.bind(R); R.onKill = function (e) { k0(e); try { yKill(e); if (!e || e.bb || !LN.battle || Math.random() > 0.3) return; if (G.E.some(o => o !== e && o.st !== 'dead' && o.delay <= 0)) bark('kill'); } catch (x) {} };
+  /* r3.793.0：連殺（4 秒內倒 3 隻以上）、精英現身也會喊 */
+  let kills = [];
+  const k0 = R.onKill.bind(R); R.onKill = function (e) { k0(e); try { yKill(e); if (!e || e.bb || !LN.battle) return; kills = kills.filter(t => G.t - t < 240); kills.push(G.t);
+    if (kills.length >= 3) { kills = []; if (bark('multi', null, true)) return; }
+    if (Math.random() > 0.3) return; if (G.E.some(o => o !== e && o.st !== 'dead' && o.delay <= 0)) bark('kill'); } catch (x) {} };
   if (PY && PY.cast) { const c0 = PY.cast; PY.cast = function (P, mv) { const r = c0.apply(this, arguments); if (r && mv === 'grandCombo' && P) bark('ult', P.id, true); return r; }; }
   if (G.WPN && G.WPN.equip) { const w0 = G.WPN.equip.bind(G.WPN); G.WPN.equip = function (id) { const a = G.WPN.curId && G.WPN.curId(), r = w0(id); if (id !== a && G.mode === 'play') wpnPend = 30; return r; }; }
   const eq0 = R.equip.bind(R); R.equip = function (i) { const it = R.d().bag[i], r = eq0(i); if (r && it && R.TPL[it.t] && R.TPL[it.t].slot === 'weapon') wpnPend = 30; return r; };
@@ -50,6 +56,7 @@
   const bn0 = G.UI.banner.bind(G.UI); G.UI.banner = function (t) { bn0.apply(G.UI, arguments); if (t === '暴走的蛟幼體') setTimeout(() => { B.cur = null; bark('boss:暴走的蛟幼體', null, true); }, 1200); };   // 第二章交給河童的路線不經過頭目開場
   const st0 = B.step.bind(B); B.step = function () { st0(); if (bcd > 0) bcd--; if (bagCd > 0) bagCd--;
     if (wpnPend > 0 && !G.MENU.open && --wpnPend === 0) bark('weapon', null, true);
+    if (LN.battle && G.t % 30 === 0 && G.mode === 'play') { const H = G.H, el = G.E.find(o => o.elite && !o.eliteSaid && o.st !== 'dead' && o.delay <= 0 && Math.hypot(o.x - H.x, o.y - H.y) < 520); if (el) { el.eliteSaid = 1; bark('elite', null, true); } }
     if (!LN.battle || !PY || !PY.list) return;
     for (const P of PY.list) { const dn = P.st === 'down';
       if (P.wasDown && !dn) bark('revive', null, true, P.id); P.wasDown = dn;

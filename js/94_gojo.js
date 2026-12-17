@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.699.0  (2026-12-12)　秘傳：打贏牛若丸先給一招；弁慶提示一次（舊存檔補發）；再戰掉落依難度 輕鬆5%／普通10%／困難25%／修羅60%／無間必掉；全學會改給錢與妖玉；再戰頁顯示機率
+ * Version : r3.793.0  (2026-12-17)　封城～奪回作戰期間弁慶／牛若丸／九尾不在橋上
+ * 舊版    : r3.699.0  (2026-12-12)　秘傳：打贏牛若丸先給一招；弁慶提示一次（舊存檔補發）；再戰掉落依難度 輕鬆5%／普通10%／困難25%／修羅60%／無間必掉；全學會改給錢與妖玉；再戰頁顯示機率
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
- * 舊版    : r3.292.0  (2026-12-01)　橋上再戰可選人形九尾；世界事件「狐火月夜」
  * 變更    : r3.54.0 新增。第 7 章大型支線「五條大橋」重做＋單挑模式＋弁慶再戰＋世界事件「五條月夜」。
  *           ・c7_s_benkei 改 5 段：守橋開場 → 擊敗武藏坊弁慶（b_mb_benkei 真圖集，橫掃／踏震／架勢）→ 牛若丸登場
  *             → 月下決鬥（單挑：夥伴退場、只剩主角；敵＝b_yoshitsune 招式組）→ 收尾（弁慶成為家臣、開放再戰）。
@@ -147,10 +146,13 @@
   let BU = null, npc = null;
   const BRIDGE = [1370, 622];   // r3.86.0：兩岸城東側主道上的朱橋（原本放在中央廣場西側，不在橋上）
   const onBridge = dx => { const x = BRIDGE[0] + dx, y = BRIDGE[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q && Math.hypot(q[0] - x, q[1] - y) < 40 ? q : [x, y]; };
-  function place() { if (SC.id !== 'hub_city' || !F().gojoDone) return; const p = onBridge(-90);
+  /* r3.793.0：封城～奪回作戰期間，弁慶、牛若丸、狐火事件都不在橋上 */
+  const cityWar = () => { try { return /^(sealed|w6|base|battle)$/.test(G.HW && G.HW.phase ? G.HW.phase() : ''); } catch (e) { return false; } };
+  const warClear = () => { G.NPC = G.NPC.filter(n => !n.gojo); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !/^(gojo|gojo_ev|kit_ev)$/.test(m.id)); };
+  function place() { if (SC.id !== 'hub_city' || !F().gojoDone || cityWar()) return; const p = onBridge(-90);
     G.ANIM.load('b_mb_benkei').then(u => { if (SC.id !== 'hub_city') return; BU = u; G.NPC = G.NPC.filter(n => n.gojo !== 'b'); npc = { anim: 1, gojo: 'b', u, clip: u.act.benkei_idle_right3q, hk: 1.3, x: p[0], y: p[1], face: 1, name: '弁慶', pid: 'benkei' }; G.NPC.push(npc);
       HUB.marks = HUB.marks.filter(m => m.id !== 'gojo'); HUB.marks.push({ id: 'gojo', x: p[0], y: p[1], label: '弁慶・橋上再戰', kind: 'look', main: false, run: rematch }); }, () => 0); }
-  let tk = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls1(); if (++tk % 30) return; duelMarks();
+  let tk = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls1(); if (++tk % 30) return; if (SC.id === 'hub_city' && cityWar()) { warClear(); return; } duelMarks();
     if (SC.id === 'hub_city' && F().gojoDone && HUB.marks && !HUB.marks.some(m => m.id === 'gojo') && G.ANIM.get('b_mb_benkei')) place();
     if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'gojo_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'gojo' && !w.done && w.map === 'hub_city' && F().gojoDone) yoshi(); }
     if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'kit_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'kitsune' && !w.done) kit(); } };   // r3.86.0：離開再回來／讀檔後牛若丸補回橋上

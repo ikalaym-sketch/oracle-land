@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
+ * Version : r3.793.0  (2026-12-17)　上色剪影 drawTint（劇情黑影用）
+ * 舊版    : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.454.0  (2026-12-01)　圖頁解碼後預先上傳 WebGL；武器技能頁改成空檔（對話／換場／無敵人／瀏覽器閒置）才補載，10 秒保底
- * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
  *           第一次用到才下載該包、之後瀏覽器快取（包名含內容雜湊，沒改的包改版也不重抓）；圖片以 blob 切片解碼，用到哪張才解哪張。
@@ -94,6 +94,11 @@
       ctx.save(); if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
       if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
+    /* r3.793.0：上色剪影（劇情黑影用）：同一套快取，鍵含顏色 */
+    drawTint(u, fr, x, y, sc, flip, alpha, col) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg) u.pg(fr[7] || 0); return; } if (fr[8]) sc *= fr[8];
+      const k = u.key + ':' + fr[7] + ':' + fr[0] + ',' + fr[1] + ':' + col; let c = WHITE.get(k);
+      if (!c) { c = document.createElement('canvas'); c.width = fr[2]; c.height = fr[3]; const g = c.getContext('2d'); g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, fr[2], fr[3]); WHITE.set(k, c); if (WHITE.size > 240) WHITE.delete(WHITE.keys().next().value); }
+      ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(c, x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
     /* 受擊白閃剪影：每格做一次，上限 240 格（LRU） */
     white(u, fr) { if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); const c = document.createElement('canvas'); c.width = c.height = 1; return c; }   /* r3.453.0：頁還沒載 → 回空白、不快取 */
       const k = u.key + ':' + fr[7] + ':' + fr[0] + ',' + fr[1]; let c = WHITE.get(k);

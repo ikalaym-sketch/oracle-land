@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 119_banter2.js
- * Version : r3.486.0  (2026-12-01)　夥伴不在場／合戰中不說話
+ * Version : r3.793.0  (2026-12-17)　閒聊分七段進度（神州再分三段）＋場景台詞；抽籤袋整輪說完才重複；對話組可分段
+ * 舊版    : r3.486.0  (2026-12-01)　夥伴不在場／合戰中不說話
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.84.0  (2026-11-25)
  * 變更    : r3.84.0 新增。第 2 批：夥伴對話＋D5。
@@ -26,11 +27,14 @@
   const busy = () => G.mode !== 'play' || B.cur || (B.queue && B.queue.length) || G.DLG.active() || (G.MENU && G.MENU.open) || (G.STORY && G.STORY.cut) || G.SC.trans;
   const fighting = () => G.E.some(e => e.st !== 'dead' && !(e.delay > 0) && !e.npc && !e.train);
   let bag = [], lastPair = -1e9, nextWalk = 0, pendT = 0, wasFight = false, lastScene = null;
-  function usable(c, p) { const sp = [...new Set(c.map(l => l[0]))], have = sp.filter(id => p.includes(id)); return have.length >= 2 || (sp.length === 2 && have.length === 2); }
+  /* r3.793.0：對話組可寫成 { t:[進度段], c:條件, l:[[id,句]…] }（舊的純陣列照用） */
+  const PL = c => Array.isArray(c) ? c : c.l, gate = c => Array.isArray(c) || ((!c.t || !B.tier || c.t.includes(B.tier())) && (!c.c || !G.TEXT || G.TEXT.ok(c.c)));
+  function usable(c, p) { if (!gate(c)) return false; c = PL(c); const sp = [...new Set(c.map(l => l[0]))], have = sp.filter(id => p.includes(id)); return have.length >= 2 || (sp.length === 2 && have.length === 2); }
   function pair() { if (busy() || fighting() || G.t - lastPair < 40 * 60) return false; const p = party(); if (p.length < 2) return false;
     if (!bag.length) bag = B.PAIR.map((_, i) => i).sort(() => Math.random() - 0.5);
     for (let n = bag.length; n > 0; n--) { const i = bag.shift(), c = B.PAIR[i]; if (!c || !usable(c, p)) { bag.push(i); continue; }
-      const lines = c.map(([id, t]) => [p.includes(id) ? id : HERO, t]); B.queue = lines.slice(1); B.say(lines[0][0], lines[0][1], true); lastPair = G.t; return true; }
+      if (B.pairT && G.t - (B.pairT[PL(c)[0][1]] || -1e9) < 15 * 3600) { bag.push(i); continue; } if (B.pairT) B.pairT[PL(c)[0][1]] = G.t;
+      const lines = PL(c).map(([id, t]) => [p.includes(id) ? id : HERO, t]); B.queue = lines.slice(1); B.say(lines[0][0], lines[0][1], true); lastPair = G.t; return true; }
     return false; }
   B.pairNow = pair;
   const st0 = B.step; B.step = function () { st0.apply(this, arguments); if (G.mode !== 'play') return;

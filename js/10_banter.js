@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 10_banter.js
- * Version : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
+ * Version : r3.793.0  (2026-12-17)　閒聊分七段進度（神州再分三段）＋場景台詞；抽籤袋整輪說完才重複；對話組可分段
+ * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　左上面板加寬，閒聊避開範圍跟著加寬
  * 舊版    : r3.486.0  (2026-12-01)　夥伴不在場／合戰中不說話
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：夥伴頭上泡泡位置平滑、上下位置一句只決定一次（不再上下飄）
- * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：閒聊框不再壓左上頭像欄：頭上框會壓到就改畫在腳下；講話的人不在畫面上時改到上方中央；有橫幅時閒聊延後開始
  * 變更    : r3.9.0 名冊可擴充（B.extra：隱藏夥伴）；閒聊依劇情進度（前／中／後期／通關後）與所在區域（place）換台詞；新增 boss 觸發。
  * 說明    : 夥伴閒聊——待機太久、進入地圖、開戰、低血量、升級、清場、撿到稀有裝備、回到神社時，
  *           隊伍中的夥伴會說一句話（畫面左上、頭像＋對話泡泡，約 4 秒）。
@@ -54,8 +54,22 @@
   B.war = () => { try { if (G.KASSEN && typeof G.KASSEN.on === 'function' && G.KASSEN.on()) return true; const W = G.RGWAR && G.RGWAR.W && G.RGWAR.W(); return !!(W && !W.done); } catch (x) { return false; } };
   B.here = id => { if (B.war()) return false; const PY = G.PARTY; if (!PY || !PY.list) return true; return PY.list.some(m => m.id === id && m.st !== 'down' && !m.rest && m.x > -999); };
   /* 劇情進度：前期（1–4 章）／中期（5–8）／後期（9–12）／通關後 */
-  B.stage = () => { const f = G.SAVE.data.flags; if (f.boss_W_R12_06) return 'post'; let c = 1; for (let i = 12; i >= 1; i--) if (f['ch' + i]) { c = i; break; } return c >= 9 ? 'late' : c >= 5 ? 'mid' : 'early'; };
-  const pick = (id, arr) => { if (!arr || !arr.length) return null; let s; for (let i = 0; i < 4; i++) { s = arr[Math.floor(Math.random() * arr.length)]; if (s !== B.last[id]) break; } B.last[id] = s; return s; };
+  /* r3.793.0：進度改成七段——t1（1–3 章）t2（4–6）t3（7–9）t4（10–12）t5（通關後）t6／t6b／t6c（人在神州）t7（神州回來後）；舊鍵 early/mid/late/post 仍可用 */
+  const inSZ = () => !!(G.SZM && G.SZM.SCN && G.SC && G.SZM.SCN[G.SC.id]), szEnd = () => !!(G.QST && G.QST.isDone && G.QST.isDone('szep'));
+  B.tier = () => { const f = G.SAVE.data.flags; if (inSZ()) { const d = G.QST && G.QST.isDone; return d && d('sz16') ? 't6c' : d && d('sz6') ? 't6b' : 't6'; }   /* 神州再分三段：阿鳶被帶走前／後／洛千機真相後 */ if (szEnd()) return 't7'; if (f.boss_W_R12_06) return 't5'; let c = 1; for (let i = 12; i >= 1; i--) if (f['ch' + i]) { c = i; break; } return c >= 10 ? 't4' : c >= 7 ? 't3' : c >= 4 ? 't2' : 't1'; };
+  B.stage = () => { const t = B.tier(); return t === 't1' ? 'early' : t === 't2' ? 'mid' : t === 't3' || t === 't4' ? 'late' : 'post'; };
+  /* 場景類別（依地圖名）：雪／海／洞／林／黃泉／沙 */
+  const CTX = [['snow', /雪|冰|天池/], ['yomi', /黃泉|冥界/], ['sea', /海|港|灣|潮|礁|濱|浦|灘|漁|湖/], ['cave', /洞|窟|岩屋|坑道|地底|地下/], ['desert', /荒漠|綠洲|沙/], ['forest', /林|竹|杉|森/]];
+  B.ctx = () => { const n = ((G.D.scenes[G.SC.id] || {}).name) || ''; const c = CTX.find(([, re]) => re.test(n)); return c ? c[0] : null; };
+  /* 抽籤袋：同一池整輪抽完才重洗，換池（台詞變多／換段）就重洗 */
+  const BAG = B.bag = {}; B.pairT = {};
+  B.bagPick = (key, arr) => { if (!arr || !arr.length) return null; let b = BAG[key];
+    if (!b || b.n !== arr.length || b.f !== arr[0] || !b.o.length) { const o = arr.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+      if (b && b.lastI != null && o.length > 1 && o[o.length - 1] === b.lastI) [o[0], o[o.length - 1]] = [o[o.length - 1], o[0]]; const lastI = b ? b.lastI : null; b = BAG[key] = { n: arr.length, f: arr[0], o, lastI }; }
+    const i = b.o.pop(); b.lastI = i; return arr[i]; };
+  const pick = (id, arr, k) => { const s = B.bagPick(id + ':' + (k || 'x'), arr); if (s) B.last[id] = s; return s; };
+  const pairOk = (c, p) => { const L = Array.isArray(c) ? c : c.l; if (!L.every(([id]) => p.includes(id))) return false; if (Array.isArray(c)) return true;
+    return (!c.t || c.t.includes(B.tier())) && (!c.c || !G.TEXT || G.TEXT.ok(c.c)); };
   B.say = function (id, text, force) {
     if (!text || (!force && (B.cur || B.cd > 0))) return false;
     B.cur = { id, text, t: 0, life: Math.max(200, 90 + text.length * 7) }; B.cd = 25 * 60; return true;
@@ -65,11 +79,14 @@
     const p = party(); if (!p.length || G.mode !== 'play') return;
     if (kind === 'enter') { const sid = G.SC.id, reg = sid.slice(0, 5); if (sid === 'hub_shrine' && !G.SAVE.data.flags.matsu) return;   // 剛開場不說「回來了」
       for (const id of p) { const e = L[id].enter, lines = e[sid] || e[reg]; if (!lines) continue;
-        const key = id + sid; if (B.seen[key] && Math.random() < 0.6) continue; B.seen[key] = 1; if (B.say(id, pick(id, lines), true)) return; } return; }
-    if (kind === 'idle' && p.length >= 2 && Math.random() < 0.3) { const ok = PAIR.filter(c => c.every(([id]) => p.includes(id))); if (ok.length) { B.queue = ok[Math.floor(Math.random() * ok.length)].slice(); const [id, t] = B.queue.shift(); B.say(id, t, true); return; } }
-    const id = p[Math.floor(Math.random() * p.length)], st = L[id].stage, arr = (L[id][kind] || []).concat(kind === 'idle' && st ? st[B.stage()] || [] : []);
-    if (kind === 'idle' && L[id].place && L[id].place[G.SC.id.slice(0, 5)] && Math.random() < 0.4) { B.say(id, pick(id, L[id].place[G.SC.id.slice(0, 5)]), force); return; }
-    B.say(id, pick(id, arr), force);
+        const key = id + sid; if (B.seen[key] && Math.random() < 0.6) continue; B.seen[key] = 1; if (B.say(id, pick(id, lines, 'e' + sid), true)) return; } return; }
+    if (kind === 'idle' && p.length >= 2 && Math.random() < 0.35) { const ok = PAIR.filter(c => pairOk(c, p) && !(G.t - (B.pairT[(Array.isArray(c) ? c : c.l)[0][1]] || -1e9) < 15 * 3600)); if (ok.length) { const c = B.bagPick('pair:' + p.slice().sort().join('+') + ':' + B.tier(), ok); B.pairT[(Array.isArray(c) ? c : c.l)[0][1]] = G.t;   /* 同一組對話 15 分鐘內不再說 */ B.queue = (Array.isArray(c) ? c : c.l).slice(); const [id, t] = B.queue.shift(); B.say(id, t, true); return; } }
+    const id = p[Math.floor(Math.random() * p.length)];
+    if (kind === 'idle') { const o = L[id], st = o.stage || {}, tr = B.tier(), tl = st[tr] || st[B.stage()] || [], cx = B.ctx(), cl = cx && o.ctx ? o.ctx[cx] || [] : [];
+      if (cl.length && Math.random() < 0.3) { B.say(id, pick(id, cl, 'c' + cx), force); return; }
+      if (tl.length && Math.random() < 0.6) { B.say(id, pick(id, tl, tr), force); return; }   /* 這一段的劇情台詞優先 */
+      B.say(id, pick(id, o.idle, 'idle'), force); return; }
+    B.say(id, pick(id, L[id][kind], kind), force);
   };
   B.step = function () {
     if (B.cd > 0) B.cd--;

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.789.0  (2026-12-17)　水車村救人：按下救人點即收起標記，打怪時不會重複觸發同一處
+ * Version : r3.793.0  (2026-12-17)　念名字的黑影改成居民真人剪影；封城期間城南告示牌也收掉
+ * 舊版    : r3.789.0  (2026-12-17)　水車村救人：按下救人點即收起標記，打怪時不會重複觸發同一處
  * 舊版    : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
  * 舊版    : r3.767.0  (2026-12-16)　劇情步驟加 until／late：等人到齊、圖載好才開始講話（逾時直接放到定點）；HW.arrived
  * 舊版    : r3.753.0  (2026-12-14)　文也、小雪台詞去掉「第十章／第十一章」
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
- * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -340,11 +340,11 @@
     if (HW.pendNext && id === ID) { const d = HW.pendNext; HW.pendNext = null; G.STORY.later(10, d); } };
   function marksTick() { HW.prune && HW.prune(); if (HW.w5mark && AC('hw5') && Q.state('hw5') && Q.state('hw5').s === 0) HW.w5mark();
     if (HW.w3marks && AC('hw3') && SC.id === 'W_R01_01' && HUB.marks && !HUB.marks.some(m => m.hw3) && !HW.fight && !HW.sc && !G.DLG.active()) HW.w3marks(); }
-  /* 封鎖～奪回前：城裡只留攻防篇的標記（其他委託人跟居民一起避難去了），城南告示牌保留 */
+  /* 封鎖～奪回前：城裡只留攻防篇的標記（其他委託人跟居民一起避難去了）；r3.793.0：城南告示牌也收掉 */
   const WAR = () => { const p = HW.phase(); return p === 'sealed' || p === 'w6' || p === 'base' || p === 'battle'; };
   HW.prune = function () { try { if (SC.id === ID && WAR()) {
       for (const m of Q.marks) if (m.q && !/^hw|^c11_m/.test(m.q.id)) { if (m.n && AMB) AMB.remove(m.n); m.dead = 1; }
-      Q.marks = Q.marks.filter(m => !m.dead); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.dead && (m.q ? /^hw|^c11_m/.test(m.q.id) : m.id === 'south' || m.hw)); } } catch (e) { console.warn('hw prune', e); } };
+      Q.marks = Q.marks.filter(m => !m.dead); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.dead && (m.q ? /^hw|^c11_m/.test(m.q.id) : m.hw)); } } catch (e) { console.warn('hw prune', e); } };
 })();
 
 /* ===== r3.560 合併：原 158_hubwar2.js 全文（逐字搬入；本來就緊鄰載入，順序不變。原檔移到 js/_off 保留） ===== */
@@ -669,7 +669,7 @@ try {
   SC.room = function (x, y) { if (W8.zone && SC.id === ID && !inZ(x, y)) return 0; return rm0(x, y); };
   function safeOff() { const d = SC.def; if (!d._hwS) d._hwS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; if (W8.lv0 === undefined) { W8.lv0 = d.lv; d.lv = Math.max(d.lv || 1, (G.RPG.d().lv || 1) - 1); } if (G.AMB) { G.AMB.bubs = []; G.AMB.chatT = 99999; } }
   function safeOn() { const d = SC.def; if (d && d._hwS) { d.safe = d._hwS.safe; d.town = d._hwS.town; delete d._hwS; } if (d && W8.lv0 !== undefined) { d.lv = W8.lv0; W8.lv0 = undefined; } if (G.AMB) G.AMB.chatT = 400; }
-  function stopAll() { if (W8.shadows.length) G.CAMLOOK = null; W8.gOn = 0; W8.zone = false; W8.fight = false; W8.boss = null; W8.shadows = []; W8.shout = null; HW.fight = null; G.E = G.E.filter(e => !e.hwq && !e.hw8); safeOn(); }
+  function stopAll() { if (W8.shadows.length) { G.CAMLOOK = null; shRm(); } W8.gOn = 0; W8.zone = false; W8.fight = false; W8.boss = null; W8.shadows = []; W8.shout = null; HW.fight = null; G.E = G.E.filter(e => !e.hwq && !e.hw8); safeOn(); }
   const shout = (who, text) => { W8.shout = { who, text, t: 200 }; };
   const loadAllies = () => Promise.all(['b_kama', 'b_kappa'].map(k => Promise.resolve(A.load && A.load(k)).catch(() => 0)));
   function allies(at) { const W = W7.W, [x, y] = at; if (W.allies.length) { W.allies.forEach((a, i) => { const o = a.amb || a; if (!o) return; o.x = x + (i % 2 ? 1 : -1) * (80 + i * 22); o.y = y + (i % 3 - 1) * 26; }); return; }
@@ -708,10 +708,13 @@ try {
   /* 50%：屋頂上的黑影＝沒救到的人；文也念名字驅散 */
   const SHD = [[652, 372], [688, 430], [650, 492], [948, 372], [912, 430], [950, 492], [748, 318], [872, 318]];   /* 廣場兩側的屋簷下、城門階前 */
   const NAMES = ['茂作', '阿春', '清吉', '小六', '阿鶴', '源三', '彌助', '阿文'];
-  function readNames() { W8.shadows = SHD.map(([x, y]) => ({ x, y, a: 0, go: 0 })); G.CAMLOOK = { x: 800, y: 430 };   /* 鏡頭拉遠：看得到兩側的黑影 */ const pop = () => { const s = W8.shadows.find(o => !o.go); if (s) s.go = 1; };
+  /* r3.793.0：黑影改用城裡居民的真人剪影（原本畫的是頭＋鐘形色塊） */
+  const SHU = ['n_t_human_carrier', 'n_t_human_townswoman', 'n_t_human_elder', 'n_t_human_guard', 'n_t_human_townswoman', 'n_t_human_carrier', 'n_t_human_clerk', 'n_t_human_elder'];
+  const shRm = () => { const L = W8.shadows.map(o => o.n).filter(Boolean); if (!L.length) return; G.NPC = G.NPC.filter(n => !L.includes(n)); if (G.AMB) G.AMB.list = G.AMB.list.filter(n => !L.includes(n)); };
+  function readNames() { W8.shadows = SHD.map(([x, y], i) => { const o = { x, y, a: 0, go: 0, n: null }; HW.add(SHU[i], x, y, '', { shade: 0.001, face: x < 800 ? 1 : -1 }).then(n => { if (n) { if (W8.shadows.includes(o)) o.n = n; else { G.NPC = G.NPC.filter(q => q !== n); if (G.AMB) G.AMB.list = G.AMB.list.filter(q => q !== n); } } }); return o; }); G.CAMLOOK = { x: 800, y: 430 };   /* 鏡頭拉遠：看得到兩側的黑影 */ const pop = () => { const s = W8.shadows.find(o => !o.go); if (s) s.go = 1; };
     G.DLG.start([say('大禍津日神・幻影', '（城裡所有的屋頂上，站起一排黑色的人影）……看看。這些都是你沒救到的人。'), 雪('……那件衣服，是城東染坊的……'),
       say('magoroku', '（大喊）不要看！那不是他們！他們的名字，文也記著！記著的人，就沒有被奪走！'), say('fumiya', '（翻開帳冊，手在抖，聲音卻越來越大）……'),
-      ...NAMES.flatMap(n => [say('fumiya', n + '——'), act(pop)]), nar('（每念一個名字，一個黑影就散掉。最後一個黑影散掉時，幻影的臉裂開了一道縫。）'), say('fumiya', '……一個都沒漏。')], () => { W8.shadows = []; G.CAMLOOK = null; }); }
+      ...NAMES.flatMap(n => [say('fumiya', n + '——'), act(pop)]), nar('（每念一個名字，一個黑影就散掉。最後一個黑影散掉時，幻影的臉裂開了一道縫。）'), say('fumiya', '……一個都沒漏。')], () => { shRm(); W8.shadows = []; G.CAMLOOK = null; }); }
   function winBoss() { const done = W8.done; W8.done = null; W8.fight = false; W8.boss = null; HW.fight = null;
     G.DLG.start([say('大禍津日神・幻影', '……有趣。人類，用「名字」來對付我。'), say('大禍津日神・幻影', '我在終焉高台等你們。到那時……你們還記得多少名字？'),
       nar('（臉碎裂了。北方的妖穴被白光吞沒。）'), act(() => { W8.zone = false; W8.dawn = 1; for (const n of HW.props) if (n.hwF === 'n' && n.hwimg) n.hwimg = n.hwimg.replace('_on', '_off'); }),
@@ -796,9 +799,7 @@ try {
       const h = (x0, x1, y) => { const p = SC.toScreen(x0, y), q = SC.toScreen(x1, y), hh = 80 * Z; c.drawImage(wm, p.x, p.y - hh, q.x - p.x, hh); };
       const v = (x, y0, y1) => { const p = SC.toScreen(x, y0), q = SC.toScreen(x, y1), w = 46 * Z; c.drawImage(wm, p.x - w / 2, p.y - 70 * Z, w, q.y - p.y + 70 * Z); };
       v(ZR[0] - 10, 520, 660); v(ZR[2] + 10, 300, 660); h(ZR[0] - 10, ZR[2] + 10, ZR[3] + 22); c.restore(); }
-    for (const s of W8.shadows) { if (s.go) s.a = Math.max(0, s.a - 0.04); else s.a = Math.min(1, s.a + 0.03); if (s.a <= 0) continue; const p = SC.toScreen(s.x, s.y), k = 52 * Z;
-      c.save(); c.globalAlpha = 0.8 * s.a; c.fillStyle = '#0b0610'; c.beginPath(); c.ellipse(p.x, p.y - k * 1.55, k * 0.2, k * 0.24, 0, 0, 6.283); c.fill(); c.beginPath(); c.moveTo(p.x - k * 0.34, p.y); c.quadraticCurveTo(p.x - k * 0.3, p.y - k * 1.3, p.x, p.y - k * 1.35); c.quadraticCurveTo(p.x + k * 0.3, p.y - k * 1.3, p.x + k * 0.34, p.y); c.closePath(); c.fill();
-      if (s.go) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,240,200,${0.5 * s.a})`; c.beginPath(); c.arc(p.x, p.y - k * 0.8, k * (1.4 - s.a), 0, 6.283); c.fill(); } c.restore(); }
+    for (const s of W8.shadows) { if (s.go) s.a = Math.max(0, s.a - 0.025); else s.a = Math.min(1, s.a + 0.03); if (s.n) s.n.shade = Math.max(0.001, s.a); }   /* 黑影本體由 20_npc 畫（真人剪影），這裡只管淡入淡出 */
     if (W8.dawn > 0) { W8.dawn = Math.min(1.6, W8.dawn + 0.004); const a = Math.max(0, Math.min(1, W8.dawn) * (W8.dawn > 1.2 ? (1.6 - W8.dawn) / 0.4 : 1)), g = c.createLinearGradient(0, 0, 0, G.LH);
       g.addColorStop(0, `rgba(255,190,120,${0.35 * a})`); g.addColorStop(1, 'rgba(255,220,170,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } }
   /* 幻影：紫色殘影 */

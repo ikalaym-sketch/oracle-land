@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
+ * Version : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
+ * 舊版    : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
  * 舊版    : r3.787.0  (2026-12-17)　野外有怪時躲開的規則不再套用在任務人物（原本任務 NPC 附近有怪就整個消失、只剩名牌）
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.376.0  (2026-12-01)　助戰頭目、妖怪村防守友軍被「戰鬥中城民退場」一起藏起來（只剩招式特效）→ 友軍不退場
- * 舊版    : r3.367.0  (2026-12-01)　城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目戰，不只世界事件），城裡的人全部退場，清完 3 秒後回來
  * 變更    : r3.30.0 新增。一人一實體＋委託選單。
  *           ・別名：名字一邊是另一邊的結尾／開頭（兩字以上），或「・」後半相同 → 視為同一人（五平＝東村・五平、景綱＝綾小路景綱、茨木＝茨木童子）。
  *           ・任務／劇情要加一個人到地圖時（G.AMB.add），同圖已有同名的人 → 直接借用他（不另生）；同時加兩次也只生一個。
@@ -38,8 +38,8 @@
   AM.remove = function (n) { if (n && n.keep) return; if (n && !n.qnew && n.amb) { n.borrowed = Math.max(0, (n.borrowed || 1) - 1); return; } return rm0(n); };   // 借來的路人不收掉
   /* ---------- 2. 委託選單 ---------- */
   const marksOf = n => { const out = []; for (const m of Q.marks) { if (!m.q || !(m.x > -999) || !m.run) continue; if (m.n === n || ((m.pid && pidOf(n) ? m.pid === pidOf(n) : same(m.label, n.name)) && Math.hypot(m.x - n.x, m.y - n.y) < 140)) if (!out.some(o => o.q === m.q)) out.push(m); } return out; };
-  function chat(n) { const P = G.AMB && G.STORY && G.HUB ? Math.min(13, G.HUB.cur()) : 1, pool = ((D && D.ROLE[n.role]) || []).filter(l => P >= l[0] && P <= l[1]).map(l => l[2]);
-    if (!pool.length) return [{ who: n.name, text: '……（點點頭）' }]; const t = pool[(n.li = (n.li || Math.floor(Math.random() * pool.length)) + 1) % pool.length];
+  function chat(n) { const t = G.AMB && G.AMB.roleLine ? G.AMB.roleLine(n) : null;   /* r3.793.0：跟路人共用同一套進度與輪播 */
+    if (!t) return [{ who: n.name, text: '……（點點頭）' }];
     return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s }); }
   function talk(n) { const ms = marksOf(n), later = f => [{ do: () => G.STORY.later(2, f) }];
     if (ms.length === 1 && !n.shop) { G.UI.near = null; ms[0].run(); return; }

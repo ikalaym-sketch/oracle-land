@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/344_dragon_story.js
- * 版本    : r3.782.0  (2026-12-17)　行旅繪圖新增「外傳　守護之龍」（篇章完成後開，龍尾～龍頭）
+ * 版本    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
+ * 舊版    : r3.782.0  (2026-12-17)　行旅繪圖新增「外傳　守護之龍」（篇章完成後開，龍尾～龍頭）
  * 舊版    : r3.749.0  (2026-12-14)　劇情與常駐人物身高讀 G.HKH
  * 舊版    : r3.747.0  (2026-12-14)　第三批：龍內部通道（心跳）、心室（晶體心臟、淨化）；劇情七（決戰＋復活＋須佐之男）、劇情八（人形→龍形、淵音介入）；輸了重來會清掉舊頭目
  * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——龍尾、龍身前、龍身後、龍頭（地圖、機關、劇情三～六）
@@ -175,7 +176,7 @@
   function s6e() { const e = G.E.find(o => o.hkb && o.st !== 'dead'); dropAlly(); if (e) e._an = { n: 'down', t0: G.t, u: G.t + 1e6 }; let nu = null; NPC('n_hk_nurarihyon', H.x + 120, H.y, 1).then(n => { nu = n; });
     HW().run([{ wait: 60 }, { say: [say('hk_iwamori', '……痛……走開……')] }, { fn: () => { if (e) e._an = { n: 'fade', t0: G.t, u: G.t + 1e6 }; SC.shake = 6; }, wait: 110 },
       { fn: () => { if (e) G.E = G.E.filter(o => o !== e); F().dr_m4 = 1; G.SAVE.markDirty(); try { G.YSK.ELFX.go(H, 'inward_vortex', 836, 645, { g: 1 }, 120); } catch (x) {} },
-        say: [nar('（人影散開，平台中央裂開一道縫，裡面透出心跳般的光。巨眼慢慢闔上，再睜開時，瞳孔變回了金色。）'), say('hk_nurarihyon', '牠的心在下面。……那兩個蛇，也在下面。')] }],
+        say: [nar('（人影散開，平台中央裂開一道縫，裡面透出心跳般的光。巨眼慢慢闔上，再睜開時，瞳孔變回了金色。）'), say('hk_nurarihyon', '牠的心在下面。……那兩條蛇，也在下面。')] }],
       () => { gone(nu); lockExits(null); solo(false); stay(); G.UI.banner('龍頭', '裂縫深處，傳來很慢的心跳'); }); }
   /* 劇情七：龍內部・通道（八岐分身決戰；兩人倒下 → 復活一次＋須佐之男加入） */
   function s7() { const W = HW(); if (!W || W.sc) return; solo(true); lockExits('心跳聲越來越近'); H.x = 380; H.y = 660; H.face = 1; let nu = null; NPC('n_hk_nurarihyon', 250, 690, 1).then(n => { nu = n; });
@@ -218,7 +219,7 @@
       HW().run([{ wait: 80 }, { say: [say('hk_iwamori', '吼——！')] }], () => { D.pause = 0; }); }); }
   function s8d() { const D = G.DRB.on; dropAlly(); if (D) G.DRB.dragonCalm(D); DS.pure = 0; const fu = DS.fu;
     HW().run([{ wait: 60, say: [nar('（龍頭慢慢垂下。紫霧從岩縫裡退出去，像潮水退潮。）')] },
-      { fn: () => { tag(fu, 'pray'); }, say: [say('hk_fuchine', '……須佐之男大人。'), say('susanoo', '嗯。'), nar('（兩人一左一右站到心臟前。淵音雙手合十，須佐之男以劍尖抵地。）'), say('hk_fuchine', '高天原の……（念誦的聲音很低，像在哄孩子睡覺）')] },
+      { fn: () => { tag(fu, 'pray'); }, say: [say('hk_fuchine', '……須佐之男大人。'), say('susanoo', '嗯。'), nar('（兩人一左一右站到心臟前。淵音雙手合十，須佐之男以劍尖抵地。）'), say('hk_fuchine', '高天原的……（念誦的聲音很低，像在哄孩子睡覺）')] },
       { fn: () => { DS.pure = 1; G.CAMFOCUS = { x: 836, y: 240, until: G.t + 480 }; try { G.YSK.ELFX.go(H, 'inward_vortex', 836, 300, { g: 1 }, 120); } catch (x) {} if (D) D.head.vis = 0; }, wait: 60,
         say: [nar('（心臟裡的紫霧一圈一圈散開。裡面的金光變亮，又慢慢暗下來，變成很穩的節奏。）'), say('hk_iwamori', '……淵音……我可以……再睡一下嗎……'), say('hk_fuchine', '睡吧。這次，有人會幫你看著。')] },
       { fn: () => { G.DRB.clear(); G.E = G.E.filter(e => !e.hkb); tag(fu, 'float_idle'); }, say: () => clean([nar('（大廳安靜下來。只剩很慢、很深的心跳聲。）'), say('susanoo', '……島不會沉了。至少，這一千年。'), say('hk_nurarihyon', '（坐到地上）……累死了。'),
