@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.796.0  (2026-12-18)　任務追蹤章名依當下任務決定；外傳結束後清掉殘留任務
+ * Version : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
+ * 舊版    : r3.796.0  (2026-12-18)　任務追蹤章名依當下任務決定；外傳結束後清掉殘留任務
  * 舊版    : r3.748.0  (2026-12-14)　任務頁頁籤合併成「進行中｜可接｜已完成」（主線／支線／委託用清單色標區分）；本章沒有任務時自動看全部章節
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
- * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 變更    : r3.65.0 新增。試玩回饋第二批：
  *           1. 出怪分散：地圖自動出怪（含探索區波次）改成「分段」放置——地圖橫向切成 n 段，每段 1 隻，
  *              互相至少 140px（找不到就放寬到 100、60），有遮罩的地圖只選寬敞點（不會再被拉到同一塊空地）。
@@ -47,6 +47,10 @@
   const TABS0 = [['all', '進行中', q => !done(q)], ['open', '可接', q => false], ['done', '已完成', q => done(q)]];   /* r3.748.0：主線／支線／委託不再分頁籤，清單裡用色標區分 */
   let TABS = TABS0; const tabsNow = () => (TABS = G.BOOK && G.BOOK.has() ? TABS0.concat([['book', '神諭之地記', q => false]]) : TABS0);
   const P = { ink: '#2a1d10', sub: '#5a4632', faint: '#8a7660', line: 'rgba(90,64,36,.22)', sel: 'rgba(156,106,44,.16)', selL: '#9c6a2c', bar: 'rgba(90,64,36,.18)', barF: '#b5782c', red: '#a8321e' };
+  /* r3.797.0：章節選單分「本篇／外傳／終章」頁籤（章節太多，後面的選不到）；沒有進行中任務的章節變淡 */
+  const chGrp = (chs, nOpen) => { const nm = c => (G.HUB && G.HUB.chName ? G.HUB.chName(c) : '') || '', kind = c => /^外傳/.test(nm(c)) ? 1 : /^終章/.test(nm(c)) || c >= 16 ? 2 : 0;
+    const GS = ['本篇', '外傳', '終章'].map((name, k) => { const idx = chs.map((c, i) => kind(c) === k ? i : -1).filter(i => i >= 0), n = idx.reduce((s, i) => s + nOpen(chs[i]), 0); return { name, idx, badge: n ? n + ' 件' : '' }; }).filter(g => g.idx.length);
+    return { groups: GS, extra: chs.length, dim: i => i < chs.length && !nOpen(chs[i]) }; };
   const chOf = q => q.ch || 0, chLab = c => c === 'all' ? '全部章節' : c ? (G.HUB && G.HUB.chName ? G.HUB.chName(c) : '第' + c + '章') : '其他';
   const nmMap = id => (G.D.scenes[id] || {}).name || '';
   const stepTx = (q, s) => { const st = q.steps[s.s]; if (!st) return ''; return Q.stepText ? Q.stepText(q, st, s) : (st.text || q.title); };
@@ -68,7 +72,7 @@
     const selCh = d.qch === 'all' || autoAll ? 'all' : (d.qch && chs.includes(d.qch) ? d.qch : C0);
     const nOpenCh = k => all.filter(q => chOf(q) === k && !done(q)).length, chItems = chs.map(k => chLab(k) + (nOpenCh(k) ? '・' + nOpenCh(k) + ' 件' : '')).concat(['全部章節']);
     const noCh = tab[0] === 'open' || tab[0] === 'book';
-    if (UV && UV.dropdown && !noCh) UV.dropdown('qch', x + 12, top, Math.min(300 * fs, w * 0.42), RW - 4, '章節', chItems, selCh === 'all' ? chs.length : chs.indexOf(selCh), j => { d.qch = j >= chs.length ? 'all' : (chs[j] === C0 ? null : chs[j]); d.qsel = null; M.scroll.qst = 0; G.SAVE.markDirty(); });
+    if (UV && UV.dropdown && !noCh) UV.dropdown('qch', x + 12, top, Math.min(300 * fs, w * 0.42), RW - 4, '章節', chItems, selCh === 'all' ? chs.length : chs.indexOf(selCh), j => { d.qch = j >= chs.length ? 'all' : (chs[j] === C0 ? null : chs[j]); d.qsel = null; M.scroll.qst = 0; G.SAVE.markDirty(); }, chGrp(chs, nOpenCh));
     if (UV && UV.dropdown) { const gi = d.track === 'off' ? 1 : 0; UV.dropdown('qgd', x + w - 12 - 170 * fs, top, 170 * fs, RW - 4, '指引', ['自動追蹤', '關閉指引'], gi, j => { d.track = j ? 'off' : null; G.SAVE.markDirty(); }); }
     const by = top + RW + 6;
     if (tab[0] === 'open' && G.HEART) { G.HEART.openPage(x, by, w, y + h - by - 6); return; }

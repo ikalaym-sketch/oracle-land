@@ -1,12 +1,11 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.277.2  (2026-12-01)　夥伴詳細視窗加「專長」分頁
+ * Version : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
+ * 舊版    : r3.277.2  (2026-12-01)　夥伴詳細視窗加「專長」分頁
  * 舊版    : r3.275.2  (2026-12-01)　分段鈕字固定中字
  * 舊版    : r3.275.1  (2026-12-01)　軍備視窗最後畫
  * 舊版    : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
  * 舊版    : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
- * 舊版    : r3.273.1  (2026-12-01)　下拉選單元件；詳細視窗
- * 舊版    : r3.273.0  (2026-12-01)　新增。選單 UI v2 共用外觀：和紙卡、漆木按鈕／牌子、內容區自動換成深字
  * 內容    : ・內容區（選單分頁、店舖內容）開啟 UIV2.begin()～end() 時：
  *             1. 沒指定底色的 box() → 和紙卡（米白底＋紙紋＋淡金框）。
  *             2. button() → 主按鈕＝漆木金框；一般＝淡框深字；不能按＝淡色。
@@ -172,12 +171,29 @@
 (function () {
   const ctx = G.ctx, M = G.MENU, UV = G.UIV2; if (!M || !UV) return; const fs = () => G.FS(), INK = '#2a1d10';
   UV.dd = null;
-  UV.dropdown = function (key, x, y, w, h, prefix, items, cur, set) { const open = UV.dd && UV.dd.key === key;
+  UV.dropdown = function (key, x, y, w, h, prefix, items, cur, set, opt) { const open = UV.dd && UV.dd.key === key;
     UV.rawRun(() => { G.rr(x, y, w, h, 6); ctx.fillStyle = open ? '#f3e9d4' : '#eadfc7'; ctx.fill(); ctx.strokeStyle = open ? '#b8442f' : 'rgba(90,60,30,.42)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke();
       ctx.font = `700 ${12 * fs()}px ${G.FONT}`; let t = (prefix ? prefix + '：' : '') + (items[cur] || ''); while (t.length > 2 && ctx.measureText(t).width > w - 30) t = t.slice(0, -2) + '…';
       G.txt(t, x + 10, y + h / 2 + 1, 12, INK, 'left', G.FONT, 700); G.txt(open ? '▴' : '▾', x + w - 12, y + h / 2 + 1, 12, '#4a3726', 'center', G.FONT, 700); });
-    M.hits.push({ x, y, w, h, f: () => { UV.dd = open ? null : { key, x, y, w, h, items, cur, set }; } }); };
+    M.hits.push({ x, y, w, h, f: () => { const GS = opt && opt.groups, gc = GS ? GS.findIndex(G0 => G0.idx.includes(cur)) : 0, g = gc >= 0 ? gc : GS ? Math.max(0, GS.findIndex(G0 => G0.badge)) : 0;   /* 選「全部」時先開有進行中任務的頁籤 */ UV.dd = open ? null : { key, x, y, w, h, items, cur, set, opt, g }; } }); };
+  /* r3.797.0：選項太多（章節）→ 分頁籤＋多欄；沒分組的選單太長也自動分欄，不會超出畫面選不到 */
+  function drawG() { const D = UV.dd, o = D.opt || {}, GS = o.groups || [{ name: '', idx: D.items.map((_, i) => i) }], gi = Math.min(D.g || 0, GS.length - 1), grp = GS[gi], IH = 30 * fs(), LH = G.LH, LW = G.LW;
+    const TH = GS.length > 1 ? 34 * fs() : 0, ex = o.extra != null ? 1 : 0, cw0 = Math.max(D.w, 200 * fs()), maxH = LH - 24, per = Math.max(1, Math.floor((maxH - TH - 12 - ex * IH) / IH)), nc = Math.max(1, Math.ceil(grp.idx.length / per)), rows = Math.ceil(grp.idx.length / nc);
+    const w = Math.min(LW - 12, Math.max(cw0 * nc, GS.length * 92 * fs())), cw = w / nc, ph = TH + rows * IH + ex * IH + 12; let py = D.y + D.h + 3; if (py + ph > LH - 6) py = Math.max(6, LH - 6 - ph); const px = Math.max(6, Math.min(D.x, LW - w - 6));
+    M.hits = [{ x: 0, y: 0, w: LW, h: LH, f: () => { UV.dd = null; } }, { x: px, y: py, w, h: ph, f: () => {} }]; M.area = [];
+    UV.rawRun(() => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; G.rr(px, py, w, ph, 8); ctx.fillStyle = '#efe5d0'; ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(176,138,74,.8)'; ctx.lineWidth = 1; G.rr(px + .5, py + .5, w - 1, ph - 1, 8); ctx.stroke(); });
+    if (TH) { const tw = (w - 8) / GS.length; GS.forEach((G0, i) => { const tx = px + 4 + i * tw, on = i === gi;
+      if (on) UV.lacquer(tx + 2, py + 4, tw - 4, TH - 6, 5); UV.rawRun(() => G.txt(G0.name + (G0.badge ? '・' + G0.badge : ''), tx + tw / 2, py + 4 + (TH - 6) / 2, 13, on ? '#fff3d6' : INK, 'center', G.FONT, 800));
+      M.hits.push({ x: tx, y: py + 2, w: tw, h: TH, f: () => { D.g = i; } }); }); }
+    grp.idx.forEach((i, k) => { const col = Math.floor(k / rows), r = k % rows, ix = px + 4 + col * cw, iy = py + TH + 4 + r * IH, on = i === D.cur, dim = o.dim && o.dim(i);
+      if (on) UV.lacquer(ix, iy, cw - 8, IH - 2, 5); else UV.zebra(r + 1, ix, iy, cw - 8, IH - 2);
+      UV.rawRun(() => G.txt(D.items[i], ix + 10, iy + IH / 2, 13, on ? '#fff3d6' : dim ? '#9a8a74' : INK, 'left', G.FONT, on ? 800 : dim ? 500 : 700));
+      M.hits.push({ x: ix, y: iy, w: cw - 8, h: IH, f: () => { UV.dd = null; D.set(i); } }); });
+    if (ex) { const iy = py + ph - IH - 4, on = D.cur === o.extra; if (on) UV.lacquer(px + 4, iy, w - 8, IH - 2, 5); else UV.rawRun(() => { ctx.fillStyle = 'rgba(120,88,48,.14)'; G.rr(px + 4, iy, w - 8, IH - 2, 5); ctx.fill(); });
+      UV.rawRun(() => G.txt(D.items[o.extra], px + w / 2, iy + IH / 2, 13, on ? '#fff3d6' : INK, 'center', G.FONT, 800)); M.hits.push({ x: px, y: iy, w, h: IH, f: () => { UV.dd = null; D.set(o.extra); } }); } }
   function draw() { const D = UV.dd, IH = 30 * fs(), n = D.items.length, ph = n * IH + 8, LH = G.LH, w = Math.max(D.w, 120 * fs());
+    if ((D.opt && D.opt.groups) || ph > LH - 12) return drawG();
     let py = D.y + D.h + 3; if (py + ph > LH - 6) py = Math.max(6, D.y - ph - 3); const px = Math.min(D.x, G.LW - w - 6);
     M.hits = [{ x: 0, y: 0, w: G.LW, h: LH, f: () => { UV.dd = null; } }]; M.area = [];
     UV.rawRun(() => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; G.rr(px, py, w, ph, 8); ctx.fillStyle = '#efe5d0'; ctx.fill(); ctx.restore();

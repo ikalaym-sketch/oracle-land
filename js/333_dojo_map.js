@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.752.0  (2026-12-14)　師範「劍豪再戰」改開再戰頁；出任務的弟子不在道場（DJ.away／uncast）、後日談
+ * 版本    : r3.797.0  (2026-12-18)　切磋給職業經驗；升段後老師稽古（招式各 +1 級）
+ * 舊版    : r3.752.0  (2026-12-14)　師範「劍豪再戰」改開再戰頁；出任務的弟子不在道場（DJ.away／uncast）、後日談
  * 舊版    : r3.749.0  (2026-12-14)　切磋測試入口 DUEL.test；道場五人共用步伐、擊昏技、震波
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
- * 舊版    : r3.732.0  (2026-12-13)　進館時照本檔外框重建可走格；掛札看板有新委託時頭上「！」
- * 舊版    : r3.729.0  (2026-12-13)　本館換新圖（比例修正）：重描可走範圍、出入口、人物站位與巡場路線
- * 舊版    : r3.726.0  (2026-12-13)　道場生活：弟子素振り／對打、師範代巡場、師範下座走動；稽古掛札畫出看板
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
  *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
  *               之後新人物：python3 tools/pack_unit.py <資料夾> n_<代號>（會讀動作包自己的畫布錨點）→ npcs.json 加一行 → RAT 加身高比例 → CAST 填 npc／foe。
@@ -179,10 +177,23 @@
   function rankUp() { const o = st(), r = o.r, R = RK[r]; if (!R) return;
     G.DLG.start(R.pre.concat([act(() => duel(R.f.map(q => ({ k: q.k, lv: (q.lv || 0) + r })), won => {
       if (!won) return G.DLG.start([say('堅田', '起來。輸一次，不會死。準備好了再來申請。')]);
-      G.DLG.start(R.post.concat([act(() => { o.r = r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　' + DJ.RANKN[o.r], R.note || ('技能等級上限 ' + DJ.CAP[o.r])); })])); }, DJ.RANKN[r + 1] + '試合'))])); }
+      G.DLG.start(R.post.concat([act(() => { o.r = r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　' + DJ.RANKN[o.r], R.note || ('技能等級上限 ' + DJ.CAP[o.r])); })]), () => G.STORY.later(90, () => teach(r + 1))); }, DJ.RANKN[r + 1] + '試合'))])); }
+  /* r3.797.0：升段後的稽古——老師親自教一招，目前這把武器已學會的招式各 +1 級（不超過新段位的上限、不花技能點） */
+  const TEACH = [null,
+    [say('堅田', '初段了。那今天起，教你收刀。'), say('堅田', '你的招式打完，刀總是停在外面。對面要是還站著，你就空了一拍。'), say('堅田', '最後一下砍完，刀尖回到對方的喉嚨。……對，再一次。'), say('堅田', '一百次。做完再走。')],
+    [say('鬼塚', '師兄！二段了！我教你我最拿手的！'), say('鬼塚', '踩下去！不是用腳尖，是整個腳掌！地板會響，刀才會重！'), say('堅田', '……鬼塚，地板。'), say('鬼塚', '我、我很小力了啦！'), say('鬼塚', '師兄你也來！一、二——踩！')],
+    [say('堅田', '三段。招式已經會了，現在要讓它變成你的。'), say('堅田', '同一招，對著木樁打三百次。第一百次會累，第兩百次會煩，第三百次——'), say('堅田', '手會自己動。那才叫型。'), say('新八', '（小聲）師兄，我幫你數！')],
+    [say('千鶴', '師範教了你怎麼迎上去。我教你另一半。'), say('千鶴', '什麼時候不要迎。'), say('千鶴', '對方的刀比你長，就往裡走半步；比你短，就退半步。間合不是量出來的，是感覺出來的。'), say('千鶴', '……來，拿長木刀的是我。你試試。')],
+    [say('玄齋', '奧義不是一招。是你整個人。'), say('玄齋', '你出奧義之前，會先吸一口氣。對手也看得到。'), say('玄齋', '把那口氣藏起來。吸的時候，刀已經在路上了。'), say('玄齋', '……再來。這次，我看不到你吸氣。')],
+    [say('玄齋', '最後一課。'), say('玄齋', '新八，過來。蒼真，你來教他今天那一招。'), say('新八', '欸！師兄要教我了嗎！'), say('玄齋', '教人的時候，你會發現自己哪裡還不懂。'), say('玄齋', '那些不懂的地方，就是你接下來要走的路。')]];
+  function teach(r) { const L = TEACH[r]; if (!L) return; G.DLG.start(L.concat([act(() => { const W = G.WPN, d = G.RPG.d(); if (!W || !W.LIST) return; const cap = DJ.CAP[r] || 10; d.wsk = d.wsk || {}; let n = 0;
+      for (const sk of ((W.cur() && W.cur().sk) || [])) { const lv = W.lv(sk.id); if (lv >= 1 && lv < cap) { d.wsk[W.key(sk.id)] = lv + 1; n++; } }
+      G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); if (G.VX && G.VX.ring) G.VX.ring({ x: H.x, y: H.y, r1: 2.2, life: 28, col: '255,220,150' });
+      G.UI.banner('稽古　' + DJ.RANKN[r], n ? '這把武器已學會的招式各升 1 級（' + n + ' 招）' : '先學會招式，下次稽古就能升級'); })])); }
+  DJ.teach = teach;
 
   /* ---------- 弟子切磋 ---------- */
-  function spar(k) { G.DLG.start([say(id(k), OPEN[k]), act(() => duel([{ k, lv: 0, h: 1.0, a: 0.9 }], won => { G.DLG.start([say(id(k), END[k])]); if (won && DJ.onSpar) DJ.onSpar(k); if (won) { const d = G.RPG.d(); d.gold = (d.gold || 0) + 30 + (d.lv || 1) * 4; if (G.GROW && G.GROW.jobXp) try { G.GROW.jobXp(40); } catch (x) {} G.SAVE.markDirty(); } }))]); }
+  function spar(k) { G.DLG.start([say(id(k), OPEN[k]), act(() => duel([{ k, lv: 0, h: 1.0, a: 0.9 }], won => { G.DLG.start([say(id(k), END[k])]); if (won && DJ.onSpar) DJ.onSpar(k); if (won) { const d = G.RPG.d(); d.gold = (d.gold || 0) + 30 + (d.lv || 1) * 4; try { G.JXP && G.JXP.pct && G.JXP.pct(k === 'gensai' ? 0.10 : k === 'katada' ? 0.05 : 0.02, '切磋　' + id(k)); } catch (x) {}   /* r3.797.0：切磋給職業經驗（門生 2%／師範代 5%／師範 10%） */ G.SAVE.markDirty(); } }))]); }
 
   /* ---------- 四、決鬥 ---------- */
   const DU = DJ.DUEL = { on: null, test: (k, cb) => duel([{ k, lv: 0, h: 1.0, a: 0.9 }], cb || (() => {})) };

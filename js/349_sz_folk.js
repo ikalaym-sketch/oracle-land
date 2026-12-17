@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
+ * 版本    : r3.797.0  (2026-12-18)　車夫、船夫選單不再被一般閒聊蓋掉（馬車可以搭了）；新增區域站 8 處（走過或劇情到了就開），目的地改在選單頁（據點／區域／任務）
+ * 舊版    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
  * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物半身像登記（女媧、伏羲、凌寒、姜芷、黎素心、蒙驍、壺公、赫連漠等 17 名＋假身、附身）；戍卒換拒馬關官兵圖；獵戶、漁夫改用編號（名字跟道場任務重複）
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　人物編號：神州半身像（百姓 6、第一批人物 13＋洛千機冷笑、屠剛附身）補進 G.ID，台詞用人物編號就對得到半身像
@@ -94,6 +95,11 @@
     SZ28: { car: [260, 520], drv: [420, 528], boat: [1200, 452], man: [1050, 486] },
     SZ34: { car: [1230, 510], drv: [1070, 518] },
     SZ38: { car: [1250, 540], drv: [1090, 548] } };
+  /* r3.797.0：區域站——送到該區第一張地圖；該區任何一張地圖走過，或那一段劇情已開始就開放（舊存檔直接補開） */
+  const AREA = [['SZ05', '天京城內', ['SZ05', 'SZ43', 'SZ44'], 'sz2'], ['SZ06', '天京山道', ['SZ06', 'SZ07', 'SZ08', 'SZ09', 'SZ10'], 'sz3'], ['SZ11', '長白山雪原', ['SZ11', 'SZ12', 'SZ13'], 'sz4'],
+    ['SZ17', '崑崙山下', ['SZ17', 'SZ18', 'SZ19', 'SZ20', 'SZ21'], 'sz6'], ['SZ33', '涿鹿平原', ['SZ33', 'SZ35', 'SZ35b'], 'sz8'], ['SZ27', '醉仙湖岸', ['SZ27', 'SZ29', 'SZ45'], 'sz12'],
+    ['SZ40', '墨家機關谷', ['SZ40', 'SZ41', 'SZ42'], 'mo'], ['SZ36', '青藏高原', ['SZ36', 'SZ37'], 'sz16']];
+  const areaOpen = A0 => !!(F().sz_t_all || A0[2].some(m => F()['sz_v_' + m]) || ((G.SAVE.data.qs || {})[A0[3]]));
   const SEEN = id => 'sz_t_' + id;
   const opened = id => !!(F()[SEEN(id)] || F().sz_t_all);
   const VEH = {};   /* 目前地圖上的車船：{ car:{x,y,ms,go,vx}, boat:{…} } */
@@ -103,8 +109,8 @@
     VEH.car = { u: 'n_sz_carriage', x: P.car[0], y: P.car[1], ms: Math.random() * 1600, go: 0, vx: 0 };
     if (P.boat) VEH.boat = { u: 'n_sz_ferry', x: P.boat[0], y: P.boat[1], ms: 0, go: 0, vx: 0 };
     for (const k of units) if (!A.get(k)) A.load(k).catch(() => {});
-    G.AMB.add(u('driver'), P.drv[0], P.drv[1], { name: '驛站車夫', hold: true, onTalk: n => talk(n, 'car') }).then(n => { if (n) { n.face = P.drv[0] < P.car[0] ? 1 : -1; strip(n); } });
-    if (P.man) G.AMB.add(u('boatman'), P.man[0], P.man[1], { name: '渡船船夫', hold: true, onTalk: n => talk(n, 'boat') }).then(n => { if (n) { n.face = -1; strip(n); } }); }
+    G.AMB.add(u('driver'), P.drv[0], P.drv[1], { name: '驛站車夫', hold: true, onTalk: n => talk(n, 'car'), fer: 1, ferTalk: n => talk(n || G.AMB.list.find(o => o.name === '驛站車夫'), 'car') }).then(n => { if (n) { n.face = P.drv[0] < P.car[0] ? 1 : -1; strip(n); } });
+    if (P.man) G.AMB.add(u('boatman'), P.man[0], P.man[1], { name: '渡船船夫', hold: true, onTalk: n => talk(n, 'boat'), fer: 1, ferTalk: n => talk(n || G.AMB.list.find(o => o.name === '渡船船夫'), 'boat') }).then(n => { if (n) { n.face = -1; strip(n); } }); }
   /* 甩鞭、撐篙只在出發時播：從隨機動作裡拿掉 */
   function strip(n) { const a = n.un && n.un.act; if (!a || n.un._sz) return; n.un._sz = { whip_up: a.whip_up, punt: a.punt }; delete a.whip_up; delete a.punt; }
 
@@ -115,14 +121,22 @@
     for (const id in TOWN) { if (id === here || !opened(id) || !G.D.scenes[id]) continue; if (kind === 'boat' && !POST[id].man) continue; L.push(id); } return L; }
   function questSpots() { const Q = G.QST, qs = G.SAVE.data.qs || {}, S = G.SZM && G.SZM.SCN, out = [];
     if (!Q || !S) return out; for (const q of Q.L) { const s = qs[q.id]; if (!s || s.done) continue; const st = q.steps && q.steps[s.s]; if (st && st.map && S[st.map] && st.map !== SC.id && !out.includes(st.map)) out.push(st.map); } return out; }
+  /* r3.797.0：目的地改在選單頁（頁籤：據點／區域／任務），不擠在對話框裡 */
   function talk(n, kind) { const who = n.name, b = busy(); if (b) { G.DLG.start([say(who, b)]); return; }
-    const L = dests(kind), nm = id => (G.SZM && G.SZM.SCN[id] && G.SZM.SCN[id].name) || TOWN[id];
-    const pick = () => L.length ? [say(who, kind === 'boat' ? '水路平穩，坐穩了就好。要去哪裡？' : '要去哪裡？'), { choice: L.map(id => ({ label: nm(id), then: later(() => ride(id, kind)) })).concat([{ label: '不了', then: [] }]) }]
-      : [say(who, '你們還沒去過別的據點。等走過了，我再送你們過去。')];
-    const trip = () => { const Q = questSpots(); return Q.length ? [say(who, '任務要去的地方？我送你們到附近。'), { choice: Q.slice(0, 6).map(id => ({ label: nm(id), then: later(() => ride(id, kind)) })).concat([{ label: '不了', then: [] }]) }]
-      : [say(who, '目前沒有聽說要去哪裡辦事。')]; };
-    G.DLG.start([say(who, kind === 'boat' ? '要搭船嗎？' : '要搭車嗎？'), { choice: [{ label: kind === 'boat' ? '搭渡船' : '搭馬車', then: later(() => G.DLG.start(pick())) },
-      { label: '送我去任務的地方', then: later(() => G.DLG.start(trip())) }, { label: '不了', then: [] }] }]); }
+    G.DLG.start([say(who, kind === 'boat' ? '要搭船嗎？水路平穩，坐穩了就好。' : '要搭車嗎？要去哪裡，說一聲。'), { choice: [{ label: kind === 'boat' ? '搭渡船' : '搭馬車', then: later(() => pickPage(kind)) }, { label: '不了', then: [] }] }]); }
+  const PG = { tab: 0 };
+  function pickPage(kind) { const UV = G.UIV2, M = G.MENU; if (!UV || !UV.openNpc) return;
+    const nm = id => (G.SZM && G.SZM.SCN[id] && G.SZM.SCN[id].name) || TOWN[id] || id, boat = kind === 'boat';
+    const tabs = boat ? ['據點'] : ['據點', '區域', '任務']; PG.tab = Math.min(PG.tab, tabs.length - 1);
+    const list = t => { if (t === 0) return Object.keys(TOWN).filter(id => G.D.scenes[id] && (!boat || POST[id].man)).map(id => ({ id, n: TOWN[id], ok: opened(id) && id !== SC.id, why: id === SC.id ? '在這裡' : opened(id) ? '' : '還沒去過' }));
+      if (t === 1) return AREA.filter(A0 => G.D.scenes[A0[0]]).map(A0 => ({ id: A0[0], n: A0[1], ok: areaOpen(A0) && A0[0] !== SC.id, why: A0[0] === SC.id ? '在這裡' : areaOpen(A0) ? '' : '還沒去過' }));
+      return questSpots().map(id => ({ id, n: nm(id), ok: true, why: '' })); };
+    UV.openNpc({ glyph: boat ? '舟' : '驛', title: boat ? '渡船・要去哪裡' : '驛站馬車・要去哪裡', draw(x, y, w, h) { const fs = G.FS(), C = UV.C || {}, P = 12, th = 30 * fs, tw = Math.min(120 * fs, (w - 2 * P) / tabs.length);
+        UV.card(x, y, w, h); tabs.forEach((t, i) => { UV.button(x + P + i * (tw + 6), y + P, tw, th, t, () => { PG.tab = i; }, i === PG.tab ? 'main' : null); });
+        const L = list(PG.tab), cols = w > 560 * fs ? 3 : 2, gap = 8, bw = (w - 2 * P - gap * (cols - 1)) / cols, bh = 44 * fs, y0 = y + P + th + 12;
+        if (!L.length) G.txt(PG.tab === 2 ? '目前沒有要去辦事的地方。' : '還沒有可以去的地方。', x + w / 2, y0 + 30 * fs, 13, C.SUB || '#4a3726', 'center', G.FONT, 600);
+        L.forEach((o, i) => { const bx = x + P + (i % cols) * (bw + gap), by = y0 + Math.floor(i / cols) * (bh + gap); UV.button(bx, by, bw, bh, o.n + (o.why ? '（' + o.why + '）' : ''), () => { if (!o.ok) return G.UI.toast(o.why === '在這裡' ? '已經在這裡了' : '還沒去過那裡'); M.close(); G.STORY.later(4, () => ride(o.id, kind)); }, o.ok ? null : 'off'); });
+        if (PG.tab === 1) G.txt('區域站：送到該區的第一張地圖。那裡沒有車站，回程走到附近據點，或用小地圖回去。', x + P, y + h - P - 6, 11, C.SUB || '#4a3726', 'left', G.FONT, 600); } }); }
 
   /* ---------- 出發：甩鞭／撐篙 → 往右駛出 → 換圖 ---------- */
   let riding = 0;
@@ -131,7 +145,7 @@
     if (who && who.un && who.un._sz) { const k = kind === 'boat' ? 'punt' : 'whip_up', a = who.un._sz[k]; if (a) { who.un.act[k] = a; who.act = k; who.ms = 0; who.st = 'act'; who.face = 1; } if (kind === 'boat' && V) { who.x = V.x + 70; who.y = V.y - 2; V.rider = who; } }   /* 船夫跳上船尾撐篙，跟著船走 */
     G.UI.toast(kind === 'boat' ? '渡船離岸了……' : '馬車出發了……');
     G.STORY.later(30, () => { if (V) { V.go = 1; V.ms = 0; } });
-    const P2 = POST[to], at = P2 ? (kind === 'boat' && P2.man ? [P2.man[0] - 40, P2.man[1] + 70] : [P2.drv[0] + 30, P2.drv[1] + 80]) : null;   /* 到站：站在車夫（船夫）旁邊 */
+    const P2 = POST[to], sc2 = G.D.scenes[to], cn = sc2 && sc2.nodes && (sc2.nodes.center || sc2.nodes.start), at = P2 ? (kind === 'boat' && P2.man ? [P2.man[0] - 40, P2.man[1] + 70] : [P2.drv[0] + 30, P2.drv[1] + 80]) : cn ? [cn[0], cn[1]] : null;   /* 區域站：地圖中央（不落在傳送點上） */   /* 到站：站在車夫（船夫）旁邊 */
     G.STORY.later(80, () => { SC.trans = { t: 0, to, at }; G.STORY.later(60, () => { riding = 0; }); }); }
 
   /* ---------- 畫車船（跟人物一起排前後） ---------- */
@@ -147,7 +161,8 @@
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { const sz = !!(G.SZM && G.SZM.SCN && G.SZM.SCN[id]); swapConv(sz); const r = en0.apply(this, arguments);
     if (TOWN[id] && !F()[SEEN(id)]) { F()[SEEN(id)] = 1; G.SAVE.markDirty(); }
+    if (sz && !F()['sz_v_' + id]) { F()['sz_v_' + id] = 1; G.SAVE.markDirty(); }
     spawnPost(id); return r; };
 
-  G.SZF = { TOWN, POST, VEH, open: opened, ride, talk };
+  G.SZF = { TOWN, POST, VEH, AREA, open: opened, areaOpen, ride, talk, pickPage };
 })();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
+ * 版本    : r3.797.0  (2026-12-18)　修行之書（直接加職業經驗）；目前的效果也列出茶點
+ * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
  * 舊版    : r3.773.0  (2026-12-16)　終章道具進背包（劇情道具照旗標同步、消耗道具可用）；道具頁可捲動、劇情道具不能使用
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　效果倒數改到新的左上面板正下方
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
- * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -53,6 +53,9 @@
   const inv = () => d().itm = d().itm || {}, buf = () => d().ibuf = d().ibuf || {};
   const on = e => { const b = buf()[e]; return b && b.t > 0 ? b : null; }, val = e => { const b = on(e); return b ? IT[b.id].v : 0; };
   function use(id) { const n = inv()[id] || 0, it = IT[id]; if (!n || !it || it.key) return false;
+    if (it.jb) { const GR = G.GROW, j = GR && GR.jd && GR.jd(), jc = j && j.cur, job = GR && GR.JB && GR.JB[jc], L = j && (j.lv[jc] || 1);   /* r3.797.0：修行之書——直接加目前等級所需的 N%（不吃加成） */
+      if (!job || L >= job.max) { G.UI.toast('這個職業已經練到頂了'); return false; } inv()[id] = n - 1; if (!inv()[id]) delete inv()[id];
+      const v = Math.max(1, Math.round(GR.need(L) * it.jb)); GR._raw = 1; try { GR.gainJxp(v); } finally { GR._raw = 0; } G.UI.toast('讀完' + it.n + '：職業經驗 +' + v); G.SAVE.markDirty(); return true; }
     if (it.tea) { if (!G.SHOP2 || !G.SHOP2.eatK) return false; inv()[id] = n - 1; if (!inv()[id]) delete inv()[id]; G.SHOP2.eatK(it.tea); G.SAVE.markDirty(); return true; }   /* r3.506.0：茶點（同類食／飲只留一種） */
     inv()[id] = n - 1; if (!inv()[id]) delete inv()[id];
     buf()[it.e] = { id, t: it.m * MIN }; G.SAVE.markDirty(); G.UI.toast('使用了' + it.n + '：' + it.d); return true; }
@@ -63,7 +66,7 @@
         if (++tk % 600 === 0) G.SAVE.markDirty(); } } catch (x) {} return hs0.apply(this, arguments); }; })();
   /* 效果 */
   const ge0 = R.gainExp.bind(R); R.gainExp = function (n) { const v = val('exp'); return ge0(v ? Math.round(n * (1 + v / 100)) : n); };
-  (function gj() { const GR = G.GROW; if (!GR || !GR.gainJxp) return setTimeout(gj, 80); const j0 = GR.gainJxp.bind(GR); GR.gainJxp = function (n) { const v = val('jxp'); return j0(v ? n * (1 + v / 100) : n); };
+  (function gj() { const GR = G.GROW; if (!GR || !GR.gainJxp) return setTimeout(gj, 80); const j0 = GR.gainJxp.bind(GR); GR.gainJxp = function (n) { const v = GR._raw ? 0 : val('jxp'); return j0(v ? n * (1 + v / 100) : n); };
     if (GR.spdBonus) { const s0 = GR.spdBonus; GR.spdBonus = function () { return s0.apply(this, arguments) + (on('drop') ? 15 : 0); }; } })();
   (function gp() { const W = G.WPN; if (!W || !W.gainProf) return setTimeout(gp, 80); const p0 = W.gainProf; W.gainProf = function (n, id) { const v = val('prof'); return p0.call(W, v ? Math.round(n * (1 + v / 100)) : n, id); }; })();
   const ok0 = R.onKill; R.onKill = function () { const g = val('gold'), m = val('drop'), S = R.S; if ((!g && !m) || !S) return ok0.apply(this, arguments); S.gf = (S.gf || 0) + g; S.mf = (S.mf || 0) + m; try { return ok0.apply(this, arguments); } finally { S.gf -= g; S.mf -= m; } };
@@ -107,6 +110,8 @@
       U.button(cx + 16, ty, 120, 30, '使用', () => use(M.sel.itm), 'main'); ty += 50; } }
     G.txt('目前的效果', cx + 16, ty, 12, '#f3d98a', 'left', G.FONT, 700); ty += 20; const b = buf(); let any = false;
     for (const e in b) { if (!(b[e].t > 0)) continue; any = true; G.txt(IT[b[e].id].n + '　' + mmss(b[e].t), cx + 16, ty, 11, '#e8dcc4', 'left', G.FONT, 500); ty += 18; }
+    try { const S2 = G.SHOP2, fd = d().food || {}, BI = G.BUFF && G.BUFF.I; if (S2 && BI) for (const c of ['food', 'drink']) { const f = S2.TEA.find(o => o.c === c && fd[o.k]); if (!f) continue;   /* r3.797.0：茶點（食物／飲品）也列出來 */
+        const o = (BI[f.b] || []).find(q => q.src === 'tea:' + c && q.t > 0); if (!o) continue; any = true; G.txt(f.n + '　' + mmss(o.t), cx + 16, ty, 11, '#e8dcc4', 'left', G.FONT, 500); ty += 18; } } catch (x) {}
     if (!any) G.txt('（沒有）', cx + 16, ty, 11, '#9a8f7c', 'left', G.FONT, 500);
     ty = y + h - 40; G.txt('獵魔徽章 ' + coin('vpk') + '　神諭石 ' + coin('olk'), cx + 16, ty, 10, '#b8ab94', 'left', G.FONT, 500); G.txt('英靈之證 ' + coin('eiyu') + '　妖玉 ' + coin('yg'), cx + 16, ty + 18, 10, '#b8ab94', 'left', G.FONT, 500); }
 

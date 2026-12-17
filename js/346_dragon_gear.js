@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/346_dragon_gear.js
- * 版本    : r3.747.0  (2026-12-14)　新增：守護之龍篇的裝備、素材、外觀、協戰、每日委託；吐息改粒子流（長 10、寬 2.5→5 身高）；光劍蓄勢／弧線拖光／刺穿折返／齊射
+ * 版本    : r3.797.0  (2026-12-18)　滑瓢＆白霙協戰：頭目戰必來、35%、冷卻 90 秒；百鬼借路／雪華／斷影
+ * 舊版    : r3.747.0  (2026-12-14)　新增：守護之龍篇的裝備、素材、外觀、協戰、每日委託；吐息改粒子流（長 10、寬 2.5→5 身高）；光劍蓄勢／弧線拖光／刺穿折返／齊射
  * 說明    : 一、專屬裝備（比照名物：固定名稱、固定詞條＋2 條 Lv3 靈紋；不進一般名物隨機池）
  *               ・磐守の龍鎧（身）：光劍陣（常駐）＋裝備技「巨龍吐息」。擊敗腐化巨龍取得（同時解鎖外觀「磐守龍鎧」）。
  *               ・赫灼の火繩／沙霧の濡れ注連（護符）：通道決戰後取得。宵鳴（護符）：百鬼夜行之後，找滑瓢拿。
@@ -10,7 +11,7 @@
  *               範圍＝嘴前方 10 身高、寬 2.5→5 身高（越遠越寬）；龍影跟著主角走，方向固定在出手時。龍影＝dr_emerge／dr_breath／dr_disperse；吐息＝ELFX 寬帶粒子（dr_band_holy）。
  *           四、素材（存 rpg.drm）：磐鱗片（龍身地圖的腐化妖怪 25%）、腐化結晶（腐化人形 15%，篇章完成後各地也會掉）、百鬼燈芯（世界事件百鬼夜行通關 +3、結界守備 +2）。
  *               用途：淵音＝強化光劍陣／再鍛龍鎧；滑瓢＝百鬼燈芯換飾品。
- *           五、協戰「滑瓢＆白霙」：篇章完成後，頭目戰開始或附近 4 隻以上敵人時 20% 兩人一起現身幫打 30 秒（冷卻 4 分鐘）。
+ *           五、協戰「滑瓢＆白霙」（r3.797.0 改）：頭目戰一定來、附近 4 隻以上敵人 35%，冷卻 90 秒；每 6 秒輪流放招（百鬼借路／雪華），頭目大招打斷一次（斷影）。原：20%、冷卻 4 分鐘 秒（冷卻 4 分鐘）。
  *           六、每日委託「結界守備」：海邊找白霙，一天一次，兩波防守。
  * 存檔    : flags.dr_g1（分身飾品已給）、dr_g2（龍鎧已給）、sk_dragon（外觀）、dr_sw（光劍強化 0～2）、hk_yoi（宵鳴已拿）、hk_daily（日期）；rpg.drm={scale,cry,wick}
  * 依賴    : 100_meibutsu（UQ、make、ON）、257_eqskill（ESK.L）、176_skin2（SKIN2.IDS）、281_mapally（MALLY）、345_dragon_boss（DRB.ally）、343_hyakki、344_dragon_story、157_hubwar（startFight2）
@@ -135,10 +136,33 @@
     go() { const D = G.DRB; if (!D || !D.ally) return; this.off(); const k = K(H.y);
       this.list = [D.ally('n_hk_nurarihyon', '滑瓢', 1.073, { x: H.x - H.face * k * 1.2, y: H.y - 20, seq: ['atk1', 'atk2', 'atk3', 'skill1', 'skill3'], fx: 'cross_cut', atkK: 2.4 }),
         D.ally('n_hk_shirami', '白霙', 0.968, { x: H.x - H.face * k * 1.2, y: H.y + 24, seq: ['atk1', 'atk2', 'atk3', 'skill1', 'skill2'], fx: 'ice_spires', atkK: 2.0 })].filter(Boolean);
-      if (!this.list.length) return; this.until = G.t + 1800; this.cd = G.t + 14400; efx('dark_wave', H.x - H.face * k * 1.2, H.y, { g: 1 }, 50); G.UI.banner('百鬼夜行借路', '滑瓢與白霙來助陣'); },
-    step() { if (this.list.length && (G.t >= this.until || quiet())) this.off(); if (!F().dr_done || quiet() || this.list.length || G.t < this.cd || (G.DRB && G.DRB.on) || (G.HW && G.HW.sc) || G.HYAKKI && G.HYAKKI.on) return;
-      if (++this.chk % 300) return; const k = K(H.y), boss = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done, n = G.E.filter(e => alive(e) && Math.hypot(e.x - H.x, e.y - H.y) < k * 6).length;
-      if ((boss || n >= 4) && this.ready() && Math.random() < 0.2) this.go(); } };
+      if (!this.list.length) return; this.until = G.t + 1800; this.cd = G.t + 5400; this.sk = G.t + 90; this.nx = 0; this.cut = 0; efx('dark_wave', H.x - H.face * k * 1.2, H.y, { g: 1 }, 50); G.UI.banner('百鬼夜行借路', '滑瓢與白霙來助陣');
+      const f = F(); if (!f.dr_duoTip) { f.dr_duoTip = 1; G.SAVE.markDirty(); G.STORY.later(150, () => G.UI.toast('滑瓢「百鬼借路」：把妖怪拖到一起，還會打斷頭目的大招一次。白霙「雪華」：凍住周圍的敵人，給全隊一層冰盾。')); } },
+    /* r3.797.0：兩人的招式（每 6 秒輪流）——滑瓢「百鬼借路」：整群拖到他面前＋重擊，頭目放大招時打斷一次；白霙「雪華」：冰柱環＋凍住 3 秒（頭目 1 秒）＋全隊冰盾 */
+    nu(n) { const k = K(n.y), fx = n.x + (n.face || H.face) * k * 1.4, fy = n.y, L = G.E.filter(e => alive(e) && Math.hypot(e.x - fx, (e.y - fy) * 1.4) < k * 6);
+      G.UI.banner('滑瓢　百鬼借路', '「行列要過了。……讓個路吧。」'); efx('dark_wave', n.x, n.y, { g: 1 }, 60); efx('inward_vortex', fx, fy, {}, 55);
+      for (let i = 0; i < 6; i++) G.STORY.later(i * 3, () => efx('bat_swarm', fx + (Math.random() - 0.5) * k * 3, fy - k * (0.3 + Math.random() * 0.6), {}, 40));
+      for (const e of L) { e._pull = { x: fx + (Math.random() - 0.5) * k * 0.8, y: fy + (Math.random() - 0.5) * k * 0.4, t: 18 }; }
+      G.STORY.later(20, () => { if (G.SC) G.SC.shake = Math.max(G.SC.shake || 0, 7); efx('cross_cut', fx, fy - k * 0.4, {}, 40); efx('blood_burst', fx, fy - k * 0.3, {}, 45);
+        for (const e of L) if (alive(e)) { G.damageOni(e, e.boss || e.bb ? 3 : 4.5, true, false, { rune: 1 }); e.stun = Math.max(e.stun || 0, e.boss || e.bb ? 0 : 40); } }); },
+    yu(n) { const k = K(n.y), L = G.E.filter(e => alive(e) && Math.hypot(e.x - H.x, (e.y - H.y) * 1.4) < k * 6);
+      G.UI.banner('白霙　雪華', '「……別動。凍著，比較不痛。」'); efx('frost_breath', n.x, n.y - k * 0.4, {}, 50);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; G.STORY.later(i * 2, () => efx('ice_spires', H.x + Math.cos(a) * k * 2.2, H.y + Math.sin(a) * k * 0.9, { g: 1 }, 48)); }
+      G.STORY.later(16, () => { for (const e of L) if (alive(e)) { const s = e.st2 = e.st2 || {}, b = e.boss || e.bb; G.damageOni(e, b ? 2 : 3, true, false, { rune: 1 }); s.fr = 0; s.frz = Math.max(s.frz || 0, b ? 60 : 180); s.frzCd = G.t + 360; }
+        const GR = G.GROW; if (GR && GR.st) GR.st.shield = Math.max(GR.st.shield || 0, Math.round(H.hpMax * 0.2)); efx('protective_ward', H.x, H.y, { g: 1 }, 60); G.UI.toast('冰盾：擋下最大生命 20% 的傷害'); }); },
+    /* 頭目放大招（有預警範圍）→ 滑瓢從影子裡一刀斬斷，每次現身限一次 */
+    cutBoss() { const B = G.BOSS, enc = B && B.enc; if (this.cut || !enc || enc.done) return; const nu = this.list[0]; if (!nu || nu.st === 'dead') return;
+      const e = enc.units.find(u => u && u.st !== 'dead' && u.mv && (u.mv._big || (B.zones && B.zones.length) || (B.tg && B.tg.length))); if (!e || (e.mv.t || 0) < 8) return; this.cut = 1;
+      const k = K(e.y); nu.x = e.x - (e.face || 1) * k * 0.9; nu.y = e.y + 4; efx('dark_wave', nu.x, nu.y, { g: 1 }, 40); G.STORY.later(6, () => { efx('cross_cut', e.x, e.y - k * 0.6, {}, 40); efx('blade_dance', e.x, e.y - k * 0.5, {}, 45); if (G.SC) G.SC.shake = 10; });
+      e.mv = null; e.st = 'hurt'; e.t = 0; e.stun = Math.max(e.stun || 0, 90); B.zones.length = 0; B.tg.length = 0; G.damageOni(e, 4, true, true, { rune: 1 });
+      G.UI.banner('滑瓢　斷影', '「那一招——借我收下了。」'); },
+    step() { if (this.list.length && (G.t >= this.until || quiet())) this.off();
+      if (this.list.length) { for (const e of G.E) { const p = e._pull; if (!p) continue; if (!alive(e) || --p.t <= 0) { e._pull = null; continue; } e.x += (p.x - e.x) * 0.22; e.y += (p.y - e.y) * 0.22; }
+        try { this.cutBoss(); } catch (x) {} if (G.t >= this.sk) { const nu = this.list[0], yu = this.list[1], i = this.nx++ % 2, n = i ? yu : nu; this.sk = G.t + 360; if (n && n.st !== 'dead') try { i ? this.yu(n) : this.nu(n); } catch (x) { console.warn('duo sk', x); } } return; }
+      if (!F().dr_done || quiet() || (G.DRB && G.DRB.on) || (G.HW && G.HW.sc) || G.HYAKKI && G.HYAKKI.on) return;
+      if (++this.chk % 60) return; const k = K(H.y), enc = G.BOSS && G.BOSS.enc, boss = enc && !enc.done && !enc.ally, n = G.E.filter(e => alive(e) && Math.hypot(e.x - H.x, e.y - H.y) < k * 6).length;
+      if (!this.ready()) return; if (boss && this.lastEnc !== enc) { this.lastEnc = enc; this.go(); return; }   /* 頭目戰一定來（不看冷卻） */
+      if (G.t < this.cd) return; if (n >= 4 && Math.random() < 0.35) this.go(); } };
   DG.duo = () => { DUO.cd = 0; DUO.ld = 0; DUO.ready(); setTimeout(() => DUO.go(), 600); };
 
   /* ======================= 每日委託「結界守備」 ======================= */
