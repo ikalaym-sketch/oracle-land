@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.789.0  (2026-12-17)　劇情順序：need 的 !isDone 不當前置（跳神社的難民不再把城內爭奪～重建標完成）
+ * 版本    : r3.792.0  (2026-12-17)　劇情順序：need 的 state() 也算前置（第一章回禮排到後日談後）；劇情頭目圖旗標照章節設；諸神黃昏線補英靈與外傳通關
+ * 舊版    : r3.789.0  (2026-12-17)　劇情順序：need 的 !isDone 不當前置（跳神社的難民不再把城內爭奪～重建標完成）
  * 舊版    : r3.785.0  (2026-12-17)　測試頁「戰鬥」加八岐大蛇異常紀錄
  * 舊版    : r3.782.0  (2026-12-17)　測試頁終章依分頁拆開：進度＝任務跳轉（24 個＋全破）、挑戰全開／重置；戰鬥＝頭目、世界事件、世界頭目；裝備＝器魂勾玉（1／5／9 階）、名物多「終章」組（龍紋玉）；素材＝代幣、器紋；地圖＝地圖、物件狀態、人物
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　測試頁「終章・神州大陸」加神州人物預覽（逐段播動作）、屠剛頭目、二當家、洛千機／屠剛兩種半身像
- * 舊版    : r3.765.0  (2026-12-16)　測試頁「終章・神州大陸」加旗標「神州據點全開（驛站）」（sz_t_all）
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -63,9 +63,10 @@
   let ORDC = null, ORDN = -1;
   function ordOf(Qs) { if (ORDC && ORDN === Qs.L.length) return ORDC; ORDN = Qs.L.length; ORDC = ordOf0(Qs); return ORDC; }   /* 選單每格都會畫 → 快取 */
   function ordOf0(Qs) { const by = Qs.by, out = new Map(); let n = 0; const chs = [...new Set(Qs.L.map(o => o.ch || 0))].sort((a, b) => a - b);
-    const pm = new Map(), isPost = (o, d) => { if (!o) return false; if (pm.has(o.id)) return pm.get(o.id); let v = !!o.postBoss; if (!v && (d || 0) < 20) v = [].concat(o.after || []).some(a => by[a] && by[a].ch === o.ch && isPost(by[a], (d || 0) + 1)); pm.set(o.id, v); return v; };   /* 接在後日談後面的（例：c11_def）也算頭目後 */
+    const sref = o => [...String(o.need || '').matchAll(/(!\s*)?(?:\w+\.)?state\('(\w+)'\)/g)].filter(x => !x[1]).map(x => x[2]);   /* r3.792.0：need 裡寫 Q.state('x')（例：c1_x1 回禮等 c1_after 進行到第二步）也算前置 */
+    const pm = new Map(), isPost = (o, d) => { if (!o) return false; if (pm.has(o.id)) return pm.get(o.id); let v = !!o.postBoss; if (!v && (d || 0) < 20) v = [].concat(o.after || [], sref(o)).some(a => by[a] && by[a].ch === o.ch && isPost(by[a], (d || 0) + 1)); pm.set(o.id, v); return v; };   /* 接在後日談後面的（例：c11_def）也算頭目後 */
     for (const c of chs) for (const post of [false, true]) { const L = Qs.L.filter(o => o.main && o.ch === c && isPost(o) === post && o.id !== 'story_main'), done = new Set(), ids = new Set(L.map(o => o.id));
-      let guard = 0; while (done.size < L.length && guard++ < 500) { for (const o of L) { if (done.has(o.id)) continue; const m = /^c(\d+)_after$/.exec(o.id), pre = [].concat(o.after || [], m ? ['c' + m[1] + '_post'] : [], [...String(o.need || '').matchAll(/(!\s*)?(?:\w+\.)?isDone\('(\w+)'\)/g)].filter(x => !x[1]).map(x => x[2])).filter(a => ids.has(a));   /* need 裡寫的 Q.isDone('x') 也算前置（例：c4_dream 等 c4_after） */   /* 戰後對話（_post）在後日談（_after）之前（87：後日談等它完成） */ if (pre.every(a => done.has(a))) { done.add(o.id); out.set(o.id, n++); } } }   /* r3.789.0：need 裡的「!isDone(x)」是互斥條件不是前置（c11_def 寫 !isDone('hw7') → 原本排到城內爭奪之後，跳神社的難民會把 hw7～9 標完成、一做完就第十一章完） */
+      let guard = 0; while (done.size < L.length && guard++ < 500) { for (const o of L) { if (done.has(o.id)) continue; const m = /^c(\d+)_after$/.exec(o.id), pre = [].concat(o.after || [], sref(o), m ? ['c' + m[1] + '_post'] : [], [...String(o.need || '').matchAll(/(!\s*)?(?:\w+\.)?isDone\('(\w+)'\)/g)].filter(x => !x[1]).map(x => x[2])).filter(a => ids.has(a));   /* need 裡寫的 Q.isDone('x') 也算前置（例：c4_dream 等 c4_after） */   /* 戰後對話（_post）在後日談（_after）之前（87：後日談等它完成） */ if (pre.every(a => done.has(a))) { done.add(o.id); out.set(o.id, n++); } } }   /* r3.789.0：need 裡的「!isDone(x)」是互斥條件不是前置（c11_def 寫 !isDone('hw7') → 原本排到城內爭奪之後，跳神社的難民會把 hw7～9 標完成、一做完就第十一章完） */
       for (const o of L) if (!out.has(o.id)) out.set(o.id, n++); }
     T.isPost = o => isPost(o); return out; }
   T.ordOf = () => ordOf(Q());
@@ -85,10 +86,11 @@
     /* r3.511.0：目標章與之後的頭目旗標：之前跳到後面留下的要清掉（否則進頭目圖直接播戰後）；目標是後日談／頭目後的任務 → 這章頭目算打過（章節才算完成） */
     { const BT = G.SAVE.data.bossT = G.SAVE.data.bossT || {}; for (let c = Math.min(q.ch, 13); c <= 12; c++) { const b = HUB().bossOf(c); if (!b) continue; delete f['clear' + c];
         if (c === q.ch && (q.postBoss || (ORD.has(q.id) && T.isPost && T.isPost(q)))) { f['boss_' + b] = 1; BT[b] = Date.now(); } else { delete f['boss_' + b]; delete BT[b]; } }
-      if (q.ch === 1) { if (q.postBoss && q.id !== 'c1_post') f.nest = 1; else delete f.nest; if (q.postBoss) f.kamaBeat = 1; } }   /* 第一章：鎌鼬戰後對話在後山之前（要 kamaBeat、不要 nest） */
+      if (q.ch === 1) { const pq = q.postBoss || (T.isPost && T.isPost(q)); if (pq && q.id !== 'c1_post') f.nest = 1; else delete f.nest; if (pq) f.kamaBeat = 1; } }   /* 第一章：鎌鼬戰後對話在後山之前（要 kamaBeat、不要 nest） */
     /* r3.511.0：章中頭目（例：第五章爐殿前的茨木）同樣處理：之前章節的算打過，目標章以後的清掉 */
     for (let c = 1; c <= 12; c++) for (const id of HUB().ids(c) || []) { const d = G.D.scenes[id]; if (!d || !d.boss || id === HUB().bossOf(c)) continue; if (c < q.ch) f['boss_' + id] = 1; else delete f['boss_' + id]; }
-    for (const id in G.D.scenes) { const d = G.D.scenes[id]; if (d && d.boss && d.ch && d.ch <= 12 && d.ch < q.ch) f['boss_' + id] = 1; }   /* 不在章節地圖表裡的頭目圖（試煉、副本）也算打過 */
+    for (const id in G.D.scenes) { const d = G.D.scenes[id]; if (d && d.boss && d.ch && d.ch <= 12 && d.ch < q.ch) f['boss_' + id] = 1; }
+    { const pq = q.postBoss || (T.isPost && T.isPost(q)); for (const m in (G.BOSS && G.BOSS.MAP) || {}) { const d = G.D.scenes[m], c = d && d.ch; if (!c || c > 12 || m === HUB().bossOf(c)) continue; if (c < q.ch || (c === q.ch && pq)) f['boss_' + m] = 1; else if (c >= q.ch) delete f['boss_' + m]; } } for (const [o, n] of G.BALIAS || []) { if (f['boss_' + n]) f['boss_' + o] = 1; else delete f['boss_' + o]; }   /* r3.792.0：劇情頭目圖（九尾 W_R03_07、長壁姬 W_R07_07、八絃 W_R09_07…）也照章節設；原本只設章節頭目圖 → 跳後日談・狐嫁／紙與海／網時條件不成立 */   /* 不在章節地圖表裡的頭目圖（試煉、副本）也算打過 */
     for (const [k, c, id] of JOIN) { if (q.ch >= c) { if (!f[k]) { f[k] = 1; if (id && G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin(id); } } }
     for (const o of Qs.L) if (o !== q && o.heart && G.PARTY && !G.PARTY.joined(o.heart) && qs[o.id]) delete qs[o.id];   /* r3.495.0：還沒加入的夥伴，心事不算完成（原本跳章會把役小角等隱藏夥伴的心事標完成 → 回響對話在神社、第六章跳出來） */
     const st = si >= 0 ? q.steps[si] : (q.giver || q.steps[0]), map = (st && st.map) || HUB().firstOf(q.ch);   /* r3.488.0：沒有委託人的任務（如諸神黃昏）走第一步的地圖 */
@@ -96,6 +98,7 @@
     if (map === G.SC.id) G.STORY.later(90, () => { G.SC.trans = { t: 0, to: map, at: null }; });
     /* r3.372.0：跳章時，之前各章的地圖都算走過（行旅繪圖能直接去）；本章第一張也算；外傳＝通關 */
     { const SN = G.SAVE.data.seen = G.SAVE.data.seen || {}; for (let c = 1; c <= Math.min(12, q.ch); c++) { const L = c < q.ch ? (HUB().ids(c) || []) : [HUB().firstOf(c)]; for (const id of L) if (id) SN[id] = 1; }
+      if (/^rg_/.test(q.id)) { const dd = G.RPG.d(); dd.eiyuTot = Math.max(dd.eiyuTot || 0, 200); }   /* r3.792.0：諸神黃昏線要英靈 200（gd_end 在下面旗標整理後設） */
       if (q.ch >= 14) { f.gd_end = 1; for (const id of HUB().ids(13) || []) SN[id] = 1; }   /* r3.423.0：對馬／吸血鬼／希臘＝北歐外傳已通關 */
       if (q.ch >= 16) f.ol_stone_seen = 1; else delete f.ol_stone_seen; if (q.ch < 14) delete f.gd_end;
       for (let c = 14; c < q.ch; c++) for (const id of HUB().ids(c) || []) SN[id] = 1;
@@ -124,7 +127,7 @@
     { const s = qs[q.id]; if (s && s.s > 0) collect(Object.assign({}, q, { giver: q.giver, steps: q.steps.slice(0, s.s), sets: null }), on); }   /* r3.511.0：目標任務已走過的步驟也補 */
     const kv = k => { const m = /^(\w+)=(\d+)$/.exec(k); return m ? [m[1], +m[2]] : [k, 1]; };   /* sets 可寫 'ol_ar=5'（計數型旗標） */
     const ALL = gdFlags(Qs); for (const k of Object.keys(f)) delete f[k]; Object.assign(f, SNAP); try { const d = G.RPG && G.RPG.d && G.RPG.d(); if (d) { const o = JSON.parse(D0); for (const k of Object.keys(d)) if (!(k in o)) delete d[k]; Object.assign(d, o); } } catch (x) {}
-    for (const k of ALL) if (!on.has(k) && !KEEP.test(kv(k)[0])) delete f[kv(k)[0]]; for (const k of on) { const [a, v] = kv(k); if (!KEEP.test(a)) f[a] = v; } if (q.ch >= 14 || Qs.L.some(o => o.ch >= 14 && qs[o.id] && qs[o.id].done)) f.gd_end = 1;
+    for (const k of ALL) if (!on.has(k) && !KEEP.test(kv(k)[0])) delete f[kv(k)[0]]; for (const k of on) { const [a, v] = kv(k); if (!KEEP.test(a)) f[a] = v; } if (q.ch >= 14 || /^rg_/.test(q.id) || Qs.L.some(o => o.ch >= 14 && qs[o.id] && qs[o.id].done)) f.gd_end = 1;   /* r3.792.0：諸神黃昏線（rg_）也要北歐外傳已通關 */
     if (/^rg_/.test(q.id)) { const d = R().d(); d.eiyuTot = Math.max(d.eiyuTot || 0, 200); } }
   T.jump = jump;
   const GDN = { 13: '北歐', 14: '對馬', 15: '吸血鬼', 16: '希臘' };
