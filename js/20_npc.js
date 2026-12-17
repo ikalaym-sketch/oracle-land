@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
+ * Version : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
  * 舊版    : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
  * 舊版    : r3.787.0  (2026-12-17)　AMB.add：圖集有但路人索引沒登記的人物，現場補索引（不再整個人不出現）
  * 舊版    : r3.732.0  (2026-12-13)　頭上記號與頭頂間距加大
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
- * 舊版    : r3.414.0  (2026-12-01)　主角新圖放大 12%（身形變瘦後看起來偏小）；任務／跟隨人物跨圖時淡入不會卡在半透明
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -126,7 +126,7 @@
         if (--n.t <= 0) { const ex = extras(n), r = Math.random();
           if (ex.length && r < 0.3) { n.st = 'act'; play(n, ex[Math.floor(Math.random() * ex.length)]); }
           else { const t = pickTarget(n); if (t) { n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; } else n.t = 60; } } }
-      else if (n.st === 'act') { const rec = n.un.act[n.act]; if (!rec || (!rec.loop && n.ms >= A.dur(rec)) || (rec.loop && n.ms > 2600)) { n.st = 'idle'; n.t = 80 + Math.random() * 240; } }
+      else if (n.st === 'act') { const rec = n.un.act[n.act]; if (rec && n.lock === n.act) { if (!rec.loop) n.ms = Math.min(n.ms, A.dur(rec) - 1); } else if (!rec || (!rec.loop && n.ms >= A.dur(rec)) || (rec.loop && n.ms > 2600)) { n.st = 'idle'; n.t = 80 + Math.random() * 240; } }
       else if (n.st === 'walk' || n.st === 'meet') { const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy), sp = n.spd * SC.depth(n.y);
         play(n, moveAct(n)); if (Math.abs(dx) > 2) n.face = Math.sign(dx);
         if (d <= sp) { n.x = n.tx; n.y = n.ty; if (n.st === 'meet') { n.st = 'talk'; } else { n.st = 'idle'; n.t = 90 + Math.random() * 300; if (n.onArrive) n.onArrive(n); } }

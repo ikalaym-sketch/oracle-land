@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/362_sz_scnfx.js
- * 版本    : r3.799.0  (2026-12-18)　頭目站位（need，身高照實際人形換算）、對話中特效也會播、假施放者讓特效是招式大小、B 級演出表（cue）、演出敵人在劇情結束時收掉；C 級與加強演出表；找人時優先找看得到的（含地圖友軍、過場演員）
+ * 版本    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * 舊版    : r3.799.0  (2026-12-18)　頭目站位（need，身高照實際人形換算）、對話中特效也會播、假施放者讓特效是招式大小、B 級演出表（cue）、演出敵人在劇情結束時收掉；C 級與加強演出表；找人時優先找看得到的（含地圖友軍、過場演員）
  * 舊版    : r3.798.0  (2026-12-18)　新增：劇情演出指令（終章劇情對話裡「寫了動作、畫面沒演」的地方用）
  * 內容    : G.SZFX
  *           ・foes(types, n, o)：對話中生出演出用的敵人（_scn：不打人、不掉寶、不算任務擊殺）。o.at＝圍繞點、o.r 半徑、o.from＝從哪裡跑進來
@@ -21,14 +22,14 @@
   /* ELFX 以「施放者」決定大小：拿一個假的頭目級施放者（有 mv、boss），特效才會是招式大小；圖集第一次用時還沒到 → 一開始先預載 */
   const AC = { x: 0, y: 0, mv: { k: 'scn' }, boss: 1, face: 1, _ysk: null };
   let FXT = 0;
-  const fx = (n, x, y, o, life) => { FXT = Math.max(FXT, (life || 45) + 20); try { AC.x = x; AC.y = y; G.YSK.ELFX.go(AC, n, x, y, Object.assign({ g: 1 }, o || {}), life || 45); } catch (e) {} };
+  const fx = (n, x, y, o, life) => { FXT = Math.max(FXT, (life || 45) + 20); if (SC.cam && G.DLG.active()) { const hw = SC.view().vw * 0.42; x = Math.max(SC.cam.x - hw, Math.min(SC.cam.x + hw, x)); }   /* r3.800.0：對話中特效拉回畫面內（落在鏡頭外等於沒演） */ try { const c = Object.assign({}, AC, { x, y, mv: { k: 'scn' } }); G.YSK.ELFX.go(c, n, x, y, Object.assign({ g: 1 }, o || {}), life || 45); } catch (e) {} };   /* r3.800.0：每次特效各用一個假施放者（共用一個會讓前面的特效跟著跳到最後一個位置）*/
   const USE = ['holy_trail', 'cross_cut', 'blade_dance', 'wing_gust', 'holy_glint', 'holy_burst', 'blood_burst', 'burrow_dust', 'dark_wave', 'fire_burst', 'fire_wave', 'lightning_strike', 'bone_crush', 'drop_dust', 'press_dust', 'kick_impact', 'stomp_wave', 'howl', 'eruption', 'grudge_fire', 'rot_mist', 'fear_cry', 'heat_wave', 'blast', 'whirlwind', 'blood_trail', 'inward_vortex', 'bat_swarm', 'ice_spires', 'frost_breath', 'protective_ward', 'waterspout', 'gd_rune', 'thunderbolt', 'holy_strike', 'stone_crack', 'water_jet', 'landing_splash', 'wall_impact', 'rush_dust', 'kick_impact'];
   (function pre() { const E = G.YSK && G.YSK.ELFX; if (!E || !E.R || !E.ep) return setTimeout(pre, 300); for (const n of USE) { const c = E.R[n]; if (c && c.im) c.im.forEach(i => { try { E.ep(i); } catch (e) {} }); } })();
   const TQ0 = [];
   const later = (t, f) => { TQ0.push({ t: Math.max(1, t | 0), f }); };
   const L = [];   /* 演出敵人 */
   const live = e => e && e.st !== 'dead' && G.E.includes(e);
-  const pose = (n, a) => { if (n && n.un && n.un.act && n.un.act[a]) { n.st = 'act'; n.act = a; n.ms = 0; return true; } if (n && n.anim && n.u && n.u.act) { const k = Object.keys(n.u.act).find(q => q === a || q.endsWith('_' + a) || q.indexOf(a) >= 0); if (k) { n.clip = n.u.act[k]; n.ms = 0; return true; } } return false; };   /* 頭目圖集站位（anim）：找名字含這個動作的片段 */
+  const pose = (n, a) => { if (n && n.un && n.un.act && n.un.act[a]) { n.st = 'act'; n.act = a; n.ms = 0; n.lock = 0; if (a === 'down' || a === 'kneel') { n.lock = a; n.ms = G.ANIM.dur(n.un.act[a]) - 1; } return true; } if (n && n.anim && n.u && n.u.act) { const k = Object.keys(n.u.act).find(q => q === a || q.endsWith('_' + a) || q.indexOf(a) >= 0); if (k) { n.clip = n.u.act[k]; n.ms = 0; return true; } } return false; };   /* 頭目圖集站位（anim）：找名字含這個動作的片段 */
   function kill(e, how, dir) { if (!live(e)) return; const k = K(e.y); e.kb = (dir || (e.x > H.x ? 1 : -1)) * k * 0.5; e.hp = 0; e.st = 'dead'; e.t = 0; e.stun = 0;
     fx(how === 'smoke' ? 'dark_wave' : how === 'light' ? 'holy_burst' : 'burrow_dust', e.x, e.y - k * 0.2, { g: 1 }, 40); if (how !== 'smoke') fx('blood_burst', e.x, e.y - k * 0.45, {}, 30); }
   const S = G.SZFX = {
@@ -55,7 +56,8 @@
       if (o.fade) later((o.delay || 18) + 10, () => { n.alpha = 0; }); },
     quake(v) { SC.shake = Math.max(SC.shake || 0, v || 10); const k = K(H.y); for (let i = 0; i < 5; i++) later(i * 5, () => fx(i % 2 ? 'drop_dust' : 'press_dust', H.x + (Math.random() - 0.5) * k * 6, H.y - k * (0.5 + Math.random()), { g: 1 }, 40)); },
     clash(a, b, o) { o = o || {}; const x = a && b ? (a.x + b.x) / 2 : (a || b).x, y = a && b ? (a.y + b.y) / 2 : (a || b).y, k = K(y); if (a) pose(a, o.a || 'guard'); if (b) pose(b, o.b || 'atk1');
-      later(6, () => { fx('kick_impact', x, y - k * 0.55, {}, 30); fx('holy_glint', x, y - k * 0.6, {}, 26); G.hitstop = 8; SC.shake = Math.max(SC.shake || 0, 7); G.flash = 4; }); },
+      later(6, () => { fx('kick_impact', x, y - k * 0.55, {}, 40); fx('cross_cut', x, y - k * 0.6, {}, 45); fx('blast', x, y - k * 0.5, {}, 45); G.hitstop = 3; SC.shake = Math.max(SC.shake || 0, 9); G.flash = 6; });
+      later(14, () => { fx('holy_burst', x, y - k * 0.6, {}, 45); fx('stomp_wave', x, y, { g: 1 }, 45); S.quake(6); }); },   /* r3.800.0：對撞加大、兩段（原本太小太短，停格又吃掉特效） */
     arrive(x, y, o) { o = o || {}; const k = K(y); G.flash = 8; SC.shake = Math.max(SC.shake || 0, o.shake || 12); fx(o.fx || 'stomp_wave', x, y, { g: 1 }, 50); fx('dark_wave', x, y, { g: 1 }, 50); later(6, () => fx('drop_dust', x, y, { g: 1 }, 40)); if (o.roar) later(10, () => fx('howl', x, y - k * 0.8, {}, 40)); if (o.h) { fx(o.top || 'holy_glint', x, y - k * o.h * 0.7, {}, 40); later(8, () => fx(o.top2 || 'fire_burst', x, y - k * o.h * 0.55, {}, 45)); } },   /* o.h＝身高（主角倍數）：上半身也冒光 */
     /* 演出鏡頭：看向這個點一段時間（不被對話鏡頭改掉），時間到才放開 */
     /* 往演出敵人那一群推過去：目標＝敵群中心再往外 dist */
@@ -75,7 +77,8 @@
     clear() { for (const e of L) if (live(e)) { e.hp = 0; e.st = 'dead'; e.t = 0; fx('dark_wave', e.x, e.y, { g: 1 }, 30); } L.length = 0; } };
 
   /* ---------- B 級：劇本裡「衝過來」「撞」的地方，一個名字一段演出（351／350 用 { do: () => G.SZFX.cue('名字') }） ---------- */
-  const front = d => [H.x + H.face * (d || 320), H.y];
+  const sky = () => SC.cam ? SC.cam.y - SC.view().vh * 0.28 : H.y - 260;
+  const front = d => { d = d || 320; const v = SC.view(), cx = SC.cam ? SC.cam.x : H.x, dir = Math.abs(H.x - cx) > 40 ? (H.x < cx ? 1 : -1) : H.face, x = cx + dir * Math.min(d, v.vw * 0.28); return [x, H.y]; };   /* r3.800.0：放在畫面裡、主角的另一側（不再固定離主角 320，常跑到畫面外或被立繪擋住）*/
   const CUE = {
     bandit2: () => { const [x, y] = front(360); S.foes(['sz_bandit_second'], 8, { at: [x, y], r: 220, from: [x + H.face * 260, y - 140] }); S.quake(4); },
     snow: () => { const [x, y] = front(340); burstR(x, y, 'frost_breath', 3); S.foes(['sz_xueguai', 'sz_mengji'], 6, { at: [x, y], r: 240, from: [x + H.face * 300, y] }); },
@@ -90,7 +93,7 @@
     moonFoes: () => { const [x, y] = front(320); burstR(x, y, 'holy_glint', 4); S.foes(['sz_shuihu', 'sz_jiao'], 6, { at: [x, y], r: 230, from: [x, y + 160] }); },
     shieldRock: () => { const [x, y] = front(260); for (let i = 0; i < 3; i++) later(i * 8, () => { fx('stone_crack', x + (i - 1) * 90, y - 120, {}, 40); fx('protective_ward', H.x, H.y, {}, 40); S.quake(8); }); },
     shieldHole: () => { fx('protective_ward', H.x, H.y, {}, 60); fx('blast', H.x + H.face * 200, H.y - 80, {}, 45); S.quake(12); G.flash = 6; later(30, () => { fx('holy_burst', H.x - 120, H.y - 120, {}, 50); fx('holy_burst', H.x + 120, H.y - 120, {}, 50); }); },
-    goldCloud: () => { const [x, y] = front(300); fx('holy_glint', x, y - 260, {}, 50); later(6, () => fx('holy_trail', x, y - 200, {}, 50)); }
+    goldCloud: () => { const [x] = front(300), y = sky(); fx('holy_glint', x, y, {}, 60); fx('holy_burst', x, y + 20, {}, 60); later(6, () => fx('holy_trail', x, y + 60, {}, 60)); }
   };
   function burstR(x, y, n, k) { for (let i = 0; i < (k || 3); i++) later(i * 5, () => fx(n, x + (Math.random() - 0.5) * 300, y + (Math.random() - 0.5) * 80, {}, 45)); }
 
@@ -100,26 +103,27 @@
     waterDeep: () => { const [x, y] = front(220); fx('waterspout', x, y, {}, 50); later(10, () => fx('holy_glint', x, y - 30, {}, 40)); },
     bloodDoor: () => { const [x, y] = front(160); fx('blood_burst', x, y - 120, {}, 40); later(12, () => { fx('holy_glint', x, y - 160, {}, 50); fx('holy_burst', x, y - 140, {}, 50); S.quake(4); }); },
     circle: () => { const [x, y] = front(300); fx('gd_rune', x, y, {}, 70); fx('dark_wave', x, y, {}, 50); },
-    cloudCity: () => { const [x, y] = front(360); fx('wing_gust', x, y - 260, {}, 50); later(8, () => fx('holy_glint', x, y - 320, {}, 60)); },
+    cloudCity: () => { const [x] = front(360), y = sky(); fx('wing_gust', x, y, {}, 60); fx('holy_burst', x, y - 40, {}, 60); later(8, () => fx('holy_glint', x, y - 60, {}, 60)); later(14, () => fx('holy_glint', x - 120, y + 20, {}, 60)); },   /* r3.800.0：天空位置照鏡頭算 */
     iceStair: () => { const [x, y] = front(240); fx('stone_crack', x, y, {}, 45); fx('ice_spires', x + 40, y + 10, {}, 45); S.quake(5); },
     roar: () => { const [x, y] = front(320); fx('howl', x, y - 120, {}, 45); S.quake(12); later(6, () => fx('drop_dust', x, y, {}, 40)); },
     shadowHit: () => { const [x, y] = front(260); fx('dark_wave', x, y, {}, 45); later(8, () => { fx('kick_impact', x - H.face * 80, y - 60, {}, 35); S.quake(6); }); },
     crack: () => { const [x, y] = front(280); fx('stone_crack', x, y, {}, 50); fx('dark_wave', x, y - 20, {}, 50); },
     seal: () => { const [x, y] = at('凌寒仙子', 200); fx('holy_burst', x, y - 40, {}, 55); later(10, () => fx('protective_ward', x, y, {}, 55)); },
     fireSplit: () => { const [x, y] = front(300); fx('fire_wave', x - 120, y, { fx: -1 }, 50); fx('fire_wave', x + 120, y, { fx: 1 }, 50); fx('dark_wave', x, y - 60, {}, 45); },
-    qiongqi: () => { const [x, y] = at('屠剛', 260); fx('dark_wave', x, y - 60, {}, 50); later(6, () => { fx('blood_burst', x, y - 120, {}, 40); fx('wing_gust', x, y - 200, {}, 45); S.quake(10); G.flash = 6; }); },
+    qiongqi: () => { const [x, y] = at('屠剛', 260); fx('dark_wave', x, y - 60, {}, 50); later(6, () => { fx('blood_burst', x, y - 120, {}, 40); fx('wing_gust', x, y - 200, {}, 45); S.quake(10); G.flash = 6; });
+      later(10, () => { const q = S.need('窮奇', 'b_sz_qiongqi', 2.2, 0); if (q) { q.x = x + (H.x < x ? 1 : -1) * 220; q.y = y - 20; q.face = H.x < q.x ? -1 : 1; S.arrive(q.x, q.y, { h: 2.2, top: 'wing_gust', top2: 'dark_wave', shake: 8 }); } }); },   /* 窮奇真的從他背上撕出來、落在旁邊 */
     collapse: () => { const n = S.who('洛千機'); const [x, y] = n ? [n.x, n.y] : front(200); fx('stone_crack', x, y, {}, 50); later(6, () => { fx('drop_dust', x, y, {}, 45); fx('press_dust', x, y - 20, {}, 45); S.quake(12); if (n) S.fall(n, { delay: 4 }); }); },
-    luoFly: () => { const n = S.who('洛千機'); if (!n) return; const dir = n.x > H.x ? 1 : -1; fx('kick_impact', n.x, n.y - 60, {}, 35); G.hitstop = 8; S.dash(n, n.x + dir * 260, n.y - 10, { trail: 'dark_wave', start: 'blood_burst', end: 'drop_dust', clip: 'hurt', frames: 8 }); },
+    luoFly: () => { const n = S.who('洛千機'); if (!n) return; const dir = n.x > H.x ? 1 : -1; fx('kick_impact', n.x, n.y - 60, {}, 35); G.hitstop = 8; S.dash(n, n.x + dir * 260, n.y - 10, { trail: 'dark_wave', start: 'blood_burst', end: 'drop_dust', clip: 'hurt', frames: 8 }); later(22, () => { fx('rot_mist', n.x, n.y - 40, {}, 50); n.alpha = 0.0001; for (const o of (G.MALLY && G.MALLY.list) || []) if (o.name === '洛千機' && o.map === SC.id) o.szHide = 1; }); },   /* r3.800.0：先飛出去再消失在霧裡（地圖上的洛千機同伴也一起收起來）*/
     heroFly: () => { fx('kick_impact', H.x, H.y - 60, {}, 40); fx('dark_wave', H.x, H.y - 40, {}, 40); G.hitstop = 12; G.flash = 8; S.quake(14); },
     liWave: () => { const n = S.who('李長歌'), t = at('蚩尤', 400); if (n) S.wave(n, t[0], t[1], { steps: 12, band: 1.4 }); },
     clashLi: () => { const a = S.who('李長歌'), b = S.who('蚩尤'); S.clash(a, b, { a: 'skill1', b: 'atk1' }); if (a && b) later(4, () => fx('holy_trail', (a.x + b.x) / 2, a.y - 60, {}, 40)); },
-    zeusBolt: () => { const z = S.who('宙斯'), t = at('許珀里翁', 380); if (z) fx('thunderbolt', (z.x + t[0]) / 2, (z.y + t[1]) / 2 - 80, {}, 35); later(6, () => { fx('lightning_strike', t[0], t[1], {}, 45); fx('bone_crush', t[0], t[1] - 220, {}, 45); S.quake(12); G.flash = 8; }); },
+    zeusBolt: () => { const z = S.who('宙斯'), t = at('許珀里翁', 380); if (z) { fx('thunderbolt', z.x, z.y, {}, 30); fx('thunderbolt', (z.x + t[0]) / 2, (z.y + t[1]) / 2, {}, 35); } for (let i = 0; i < 8; i++) later(3 + i * 4, () => fx(i % 2 ? 'thunderbolt' : 'lightning_strike', t[0] + ((i * 37) % 120 - 60), t[1], {}, 50)); later(8, () => { fx('blast', t[0], t[1] - 260, {}, 60); fx('holy_burst', t[0], t[1] - 260, {}, 60); fx('bone_crush', t[0], t[1] - 220, {}, 50); S.quake(14); G.flash = 10; G.hitstop = 8; }); later(20, () => { fx('blast', t[0] - 60, t[1] - 200, {}, 50); S.quake(8); }); },   /* r3.800.0：雷矛加強：落點連打＋日輪位置爆開（雷擊本身很短，靠連打撐住畫面）*/
     iapRock: () => { const s0 = at('伊阿珀托斯', 420); for (let i = 0; i < 6; i++) later(i * 4, () => { const x = s0[0] + (H.x - s0[0]) * i / 6; fx('stone_crack', x, s0[1], {}, 40); fx('stomp_wave', x, s0[1], {}, 36); if (i % 2) S.quake(6); }); },
     hypLance: () => { for (let i = 0; i < 6; i++) later(i * 4, () => fx('holy_strike', H.x + (Math.random() - 0.5) * 500, H.y + (Math.random() - 0.5) * 80, {}, 40)); later(20, () => S.quake(8)); },
     scythe: () => { const k0 = at('克洛諾斯', 380); fx('cross_cut', (k0[0] + H.x) / 2, H.y - 120, {}, 45); later(4, () => { fx('blade_dance', (k0[0] + H.x) / 2, H.y - 100, {}, 45); S.quake(14); G.flash = 8; G.hitstop = 10; }); },
-    timeStop: () => { G.flash = 10; G.hitstop = 20; fx('holy_glint', H.x, H.y - 120, {}, 60); fx('protective_ward', H.x, H.y, {}, 60); }
+    timeStop: () => { const cx = SC.cam ? SC.cam.x : H.x, vw = SC.view().vw, k0 = at('克洛諾斯', 380); G.flash = 12; fx('gd_rune', cx, H.y + 10, {}, 90); fx('holy_burst', cx, H.y - 150, {}, 60); fx('inward_vortex', k0[0], k0[1] - 120, {}, 70); for (let i = 0; i < 6; i++) later(i * 6, () => fx('holy_glint', cx + (((i * 53) % 100) / 100 - 0.5) * vw * 0.7, H.y - 100 - ((i * 37) % 120), {}, 50)); },   /* r3.800.0：時停：畫面中央地上一圈時紋＋四處閃光 */
   });
-  S.cue = k => { try { CUE[k] && CUE[k](); } catch (e) { console.warn('szfx cue', k, e); } };
+  S.cue = k => { const D = G.DLG; if (D && D.list) G.BUSTHIDE = { list: D.list, i: D.i };   /* r3.800.0：演出這兩句旁白先收起半身像，特效不被擋 */ try { CUE[k] && CUE[k](); } catch (e) { console.warn('szfx cue', k, e); } };
   /* 演出敵人：劇情場面（對話與走位）結束就收掉（化煙），不跟正式戰鬥的敵人混在一起 */
   (function hkEnd() { let was = false; const chk = () => { const on = !!((G.DLG && G.DLG.active()) || (G.HW && G.HW.sc)); if (was && !on && L.some(live)) S.clear(); was = on; }; setInterval(() => { try { chk(); } catch (e) {} }, 200); })();
   /* 跑進來的演出敵人：每格往目標點走（對話中照樣動） */

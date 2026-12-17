@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 版本    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.483.0  (2026-12-01)　世界樹女神對話、名牌抬高、阿斯蒙德與詩蔻蒂清怪
  * 舊版    : r3.463.0  (2026-12-05)　新增：地圖友軍（會打怪的士兵）
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
@@ -49,7 +50,7 @@
     if (--s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); } } }
   function move(s, tx, ty, k) { const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 6) { s.mv = 0; return; } const sp = 1.6 * SC.depth(s.y), nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
     if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; s.face = Math.sign(dx) || s.face; s.mv = 1; }
-  function draw(s) { const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
+  function draw(s) { if (s.szHide) { if (G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene()) return; s.szHide = 0; }   /* r3.800.0：終章劇情演出中被打飛／退場的同伴先不畫，劇情結束再出現 */ const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
     const I = clip(un, 'idle', s) || X.idle, c = s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
     if (!c) return; const fr = A.frameAt(c, s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK); const ref = un.refH || un.vm || un.refE || 140;
     const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);

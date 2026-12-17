@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.799.0  (2026-12-18)　劇情鏡頭：叫出來的大型角色入鏡、放不下時再拉遠（最多 2.4 倍）；山賊第二波真的衝下來；C 級與加強演出（窮奇撕出、地面塌陷）
+ * 版本    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * 舊版    : r3.799.0  (2026-12-18)　劇情鏡頭：叫出來的大型角色入鏡、放不下時再拉遠（最多 2.4 倍）；山賊第二波真的衝下來；C 級與加強演出（窮奇撕出、地面塌陷）
  * 舊版    : r3.798.0  (2026-12-18)　對話鏡頭改整段固定（大家都入鏡；有人走出畫面才重新取景）G.SZSTORY.scene()＝這張圖正在演終章劇情；屠剛倒下補演出
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住；終章對話鏡頭加緩衝（不再拉遠拉近來回抖）、劇情人物名牌不再閃爍
  * 舊版    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
  * 舊版    : r3.771.0  (2026-12-16)　站位人物固定姿勢 hold（躺著、冰封、跪著；非循環停最後一格）、cast 的 act／lift（躺在床上）
- * 舊版    : r3.770.0  (2026-12-16)　神州劇情第二批：第三段「黑虎寨」（山道、賊寨二當家、救人質、屠剛→窮奇二連戰、殺或放屠剛、洞穴塌陷洛千機離隊、夔王、三塊封印石、地震、回天京書庫）
- * 舊版    : r3.769.0  (2026-12-16)　阿鳶、昭寧換成正式圖（黎鳶漁家衣服版、昭寧公主）
- * 舊版    : r3.767.0  (2026-12-16)　新增：終章・神州大陸 劇情第一批——盤古少女前兆三段、序章五場、第一段琅琊港、第二段天京外圍（台詞照 SZ_PRELUDE／CH1／CH2 台詞稿）
  * 說明    : 一、站位劇情（stage）：同場人物全部生出來、圖載好、走到定點才開始講話（HW.run 的 until；逾時 10 秒直接放到定點）。
  *              人物兩種：新人物用單位圖（u，HW.add）；舊人物用名字（who，借 87 的 Q.stand）。主角走近焦點人物（near）才開始，或進圖就開始（near＝null）。
  *           二、前兆（不進任務）：前兆一 兩岸城（第十章、淪陷前）、前兆二 神社（守住避難所後、奪回前）、前兆三 港口 G06（奪回後）；終章沒開時，港口的阿鳶只說一句。
@@ -66,7 +64,15 @@
   function clear(m, all) { m.dead = 1; for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; if (!all && (m.s.keep || []).includes(c.k)) { o._szM = null; continue; } if (o.amb) AMB().remove(o); else G.NPC = G.NPC.filter(x => x !== o); }
     for (const o of m.sts || []) if (o && !o.amb) G.NPC = G.NPC.filter(x => x !== o);
     for (const n of m.ns) if (n && !Object.values(m.C).includes(n)) AMB().remove(n); }
-  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s;
+  /* r3.800.0：劇情開場時主角離演出的人太遠（剛進圖、站在地圖邊）→ 先把主角和夥伴帶到人群旁邊，面向他們，鏡頭才拍得到 */
+  function gather(m) { const L = ((m.s && m.s.cast) || []).map(c => [m.C[c.k], c.at]).filter(([o, at]) => o && o.x > -999 && G.NPC.includes(o) && at).map(([o, at]) => ({ x: at[0], y: at[1] })); if (!L.length) return;   /* r3.800.0：用站位終點算（從畫面外走進來的人，現在位置還在地圖邊，會把主角帶到出口上被傳走） */
+    const cx = L.reduce((a, o) => a + o.x, 0) / L.length, cy = L.reduce((a, o) => a + o.y, 0) / L.length, k = G.HERO_H * SC.depth(cy);
+    if (Math.abs(H.x - cx) < k * 3.2 && Math.abs(H.y - cy) < k * 1.2) return; const xs = L.map(o => o.x), W = (SC.def && SC.def.w) || 2400, ok = x => x > 300 && x < W - 300; let dir = H.x < cx ? -1 : 1, edge = dir < 0 ? Math.min(...xs) : Math.max(...xs);
+    if (!ok(edge + dir * k * 1.6)) { dir = -dir; edge = dir < 0 ? Math.min(...xs) : Math.max(...xs); }   /* 太靠地圖邊（出口）就站另一邊 */
+    const p = (SC.snap && SC.snap(edge + dir * k * 1.6, cy + 10, 'walk', 200)) || [edge + dir * k * 1.6, cy + 10]; H.x = p[0]; H.y = p[1]; H.face = -dir; H.st = 'idle';
+    for (const P of (G.PARTY && G.PARTY.list) || []) { P.x = H.x + dir * k * (0.7 + Math.random() * 0.6); P.y = H.y + (Math.random() - 0.5) * 30; P.face = -dir; }
+    if (SC.snapCam) SC.snapCam(); }
+  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; try { if (!s.noGather) gather(m); } catch (e) {}
     const beats = [{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }].concat(s.beats(m.C, m));   /* 剛打完倒下的敵人：05 對話開始時會直接躺平 */
     HW().run(beats, () => { if (s.repeat) { m.fired = 0; m.armed = 0; } else { clear(m); if (ST.cur === m) ST.cur = null; } try { s.done && s.done(m.C); } catch (e) { console.warn('sz done', e); } }); }
   /* 同一張圖同時有兩段（例：主線＋碼頭工頭）：排隊，前一段演完再擺下一段；常駐的人（伊莎貝拉）讓位給任務劇情 */
@@ -112,7 +118,7 @@
       if (!rec) { try { return d0.apply(this, arguments); } finally { if (lf) c.restore(); } }
       const du = rec.f.reduce((s, f) => s + f[6], 0); n._szMs = (n._szMs || 0) + 16.7; n._szMs = rec.loop ? n._szMs % du : Math.min(n._szMs, du - 1);
       const a0 = n.act, m0 = n.ms; n.act = n._szAct; n.ms = n._szMs; try { return d0.apply(this, arguments); } finally { n.act = a0; n.ms = m0; if (lf) c.restore(); } }; })();
-  const pose = (n, a) => { if (n && n.un && n.un.act && n.un.act[a]) { n.st = 'act'; n.act = a; n.ms = 0; } };
+  const pose = (n, a, k) => { if (!n) return; if (n.un && n.un.act && n.un.act[a]) { n.st = 'act'; n.act = a; n.ms = 0; n.lock = a === 'down' || a === 'kneel' ? a : 0; if (n.lock) n.ms = G.ANIM.dur(n.un.act[a]) - 1; } else if (!n.un && (k || 0) < 40) setTimeout(() => pose(n, a, (k || 0) + 1), 100); };   /* r3.800.0：倒地／跪下停在最後一格，不會自己站回來；對話中人物不更新動畫，直接跳到倒地那格 */
   const faceTo = (n, o) => { if (n && o) n.face = o.x < n.x ? -1 : 1; };
   const bye = (n, dir) => { if (!n) return; const d = SC.def; npcGo(n, dir > 0 ? Math.min(d.w - 30, n.x + 760) : Math.max(30, n.x - 760), n.y, 2.4, true); };
     /* 對馬鏽影：同一張蚩尤圖，壓暗、半透明、偏青銅色 */
