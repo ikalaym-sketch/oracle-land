@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
+ * Version : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
+ * 舊版    : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
  * 舊版    : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
  * 舊版    : r3.754.0  (2026-12-14)　河童大將搬去妖怪村改由 292 c2_x_move（夜巡＋清淤都完成），不再由夥伴轉告
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
- * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
- * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
- * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
- * 舊版    : r3.500.0  (2026-12-06)　訓練場進場不自動問難度，改由天狗長老對話開始（295）
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -207,21 +204,57 @@
     const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, R.affVal(k, lv)]); }
     if (F.caff && it.aff.length) { it.aff[0] = [F.caff, R.affVal(F.caff, lv, 1.1)]; }   /* r3.506.0：±25% */
     R.addItem(it); G.UI.banner('打造完成', R.name(it) + '（' + R.QUAL[it.q].n + (up ? '・品質提升！' : '') + '）'); dirty(); };
-  function craftPage(L, top, lw, h, cx, cw) { const { box, scrollArea, clip, hit } = M.ui, d = rd(), SK = Object.keys(R.SETS);
-    box(L, top, lw, h); T('套裝', L + 14, top + 22, 13, GOLD, 'left', G.FONT_S); const gy = top + 34, gh = h - 42, RH = 58, off = scrollArea('craftS', L, gy, lw, gh, SK.length * (RH + 6)); clip(L, gy, lw, gh);
-    SK.forEach((k, i) => { const s = R.SETS[k], y = gy + i * (RH + 6) + off, op = setOpen(k); if (y > gy + gh || y + RH < gy) return; panel(L + 8, y, lw - 16, RH, F.cset === k);
-      T(s.n + (op ? '' : '　（未解鎖）'), L + 18, y + 18, 13, op ? INK : DIM, 'left', G.FONT_S); T('2 件：' + s.d2, L + 18, y + 36, 10, op ? DIM : 'rgba(163,151,131,.5)'); T('4 件：' + s.d4, L + 18, y + 50, 10, op ? DIM : 'rgba(163,151,131,.5)');
-      hit(L + 8, Math.max(y, gy), lw - 16, RH, () => { F.cset = k; }); }); ctx.restore();
-    box(cx, top, cw, h); let y = top + 12; y = chips(cx + 12, y, cw - 24, R.SLOT.map((k, i) => [i, R.GLYPH[k]]), i => F.cs === i, i => { F.cs = i; }, 30);
-    T('保底品質', cx + 14, y + 12, 11, DIM); y = chips(cx + 80, y, Math.min(240, cw - 92), QG.map(q => [q[0], q[1], QC(q[0])]), q => F.cq === q, q => { F.cq = q; });
-    const AK = ['atk', 'def', 'hp', 'crit', 'critD', 'cdr', 'ls'].filter(k => R.AFF[k]); T('指定詞綴', cx + 14, y + 12, 11, DIM);
-    y = chips(cx + 80, y, cw - 92, [[null, '不指定']].concat(AK.map(k => [k, R.AFF[k][0].slice(0, 2)])), k => F.caff === k, k => { F.caff = k; });
-    const c = F.craftCost(), s = R.SETS[F.cset], have = Object.values(d.eq).filter(it => it && it.set === F.cset).length; y += 6;
-    T('預覽：' + s.n + '・' + R.SLOTN[R.SLOT[F.cs]] + '　' + R.QUAL[F.cq].n + ' 以上・詞綴 ' + R.QUAL[F.cq].aff + ' 條' + (F.caff ? '（含 ' + R.AFF[F.caff][0] + '）' : ''), cx + 14, y + 8, 12, QC(F.cq)); y += 22;
-    T('目前身上 ' + s.n + ' ' + have + ' 件', cx + 14, y + 8, 11, DIM); y += 24;
-    const need = [['錢', c.g, d.gold], ['妖玉', c.y, d.yg || 0]].concat(Object.keys(c.m).map(k => [R.MATS[k].n, c.m[k], d.mats[k] || 0]));
-    need.forEach(([n, v, hv], i) => { const bx = cx + 14 + (i % 2) * ((cw - 28) / 2); T(n + '　' + hv + '／' + v, bx, y + 8 + Math.floor(i / 2) * 20, 12, hv >= v ? OK : BAD); });
-    const ok = need.every(([, v, hv]) => hv >= v) && setOpen(F.cset); act(cx + cw - 214, top + h - 62, 200, 52, '打造', setOpen(F.cset) ? '' : '套裝未解鎖', () => F.craft(), ok, true); }
+  /* r3.789.0：打造頁重排——左：套裝卡（名稱＋身上件數徽章／未解鎖章節、2 件／4 件效果）；右：部位／品質／詞綴三列固定標籤（全名、自動換行）、成品預覽卡、素材表、打造鈕 */
+  const fit = (t, w, sz, wt) => { ctx.font = `${wt || 700} ${sz * G.FS()}px ${G.FONT}`; if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  let VIS = null;   /* 右欄可見範圍（捲動時，看不到的晶片不接點擊） */
+  function wchips(x, y, w, list, cur, pick, hh) { const fs = G.FS(); hh = hh || Math.round(26 * fs); ctx.font = `700 ${12 * fs}px ${G.FONT_S}`; let xx = x, yy = y;
+    for (const [k, n, col] of list) { const cw = Math.max(40 * fs, ctx.measureText(n).width + 16 * fs); if (xx > x && xx + cw > x + w) { xx = x; yy += hh + 5; } const on = cur(k);
+      panel(xx, yy, cw, hh, on, col && on ? col : null); T(n, xx + cw / 2, yy + hh / 2 + 1, 12, on ? (col || GOLD) : DIM, 'center', G.FONT_S); if (!VIS || (yy >= VIS[0] - 2 && yy + hh <= VIS[1] + 2)) M.ui.hit(xx, yy, cw, hh, () => pick(k)); xx += cw + 5; ctx.font = `700 ${12 * fs}px ${G.FONT_S}`; }
+    return yy + hh + 8; }
+  function craftPage(L, top, lw, h, cx, cw) { const { box, scrollArea, clip, hit } = M.ui, d = rd(), SK = Object.keys(R.SETS), fs = G.FS();
+    const nEq = k => Object.values(d.eq).filter(it => it && it.set === k).length;
+    box(L, top, lw, h); T('套裝', L + 14, top + 20, 13, GOLD, 'left', G.FONT_S); T('點選要打造的套裝', L + lw - 14, top + 20, 10, DIM, 'right');
+    const gy = top + 34, gh = h - 40, RH = Math.round(66 * fs), off = scrollArea('craftS', L, gy, lw, gh, SK.length * (RH + 6) + 4); clip(L, gy, lw, gh);
+    SK.forEach((k, i) => { const s = R.SETS[k], y = gy + i * (RH + 6) + off, op = setOpen(k), n = nEq(k); if (y > gy + gh || y + RH < gy) return; const x0 = L + 8, w0 = lw - 16;
+      panel(x0, y, w0, RH, F.cset === k); if (!op) { ctx.fillStyle = 'rgba(60,50,40,.18)'; G.rr(x0, y, w0, RH, 8); ctx.fill(); }
+      const badge = op ? '身上 ' + n + '／4' : '第 ' + setCh(s) + ' 章開放'; ctx.font = `700 ${10 * fs}px ${G.FONT}`; const bw = ctx.measureText(badge).width + 14 * fs, bh = 17 * fs, bx = x0 + w0 - bw - 10, by = y + 9;
+      ctx.fillStyle = !op ? 'rgba(120,110,100,.35)' : n >= 4 ? 'rgba(80,140,70,.55)' : n >= 2 ? 'rgba(170,120,40,.5)' : 'rgba(110,80,50,.22)'; G.rr(bx, by, bw, bh, bh / 2); ctx.fill(); T(badge, bx + bw / 2, by + bh / 2 + 1, 10, op ? INK : DIM, 'center');
+      T(fit(s.n, bx - x0 - 20, 14, 900), x0 + 12, y + 18, 14, op ? INK : DIM, 'left', G.FONT_S);
+      const c2 = op && n >= 2 ? OK : op ? DIM : 'rgba(163,151,131,.55)', c4 = op && n >= 4 ? OK : op ? DIM : 'rgba(163,151,131,.55)';
+      T('2 件', x0 + 12, y + RH * 0.58, 10, op ? GOLD : DIM); T(fit(s.d2, w0 - 64 * fs, 11), x0 + 12 + 36 * fs, y + RH * 0.58, 11, c2);
+      T('4 件', x0 + 12, y + RH * 0.84, 10, op ? GOLD : DIM); T(fit(s.d4, w0 - 64 * fs, 11), x0 + 12 + 36 * fs, y + RH * 0.84, 11, c4);
+      hit(x0, Math.max(y, gy), w0, Math.min(RH, gy + gh - Math.max(y, gy)), () => { F.cset = k; }); }); ctx.restore();
+    box(cx, top, cw, h); const LBW = Math.round(48 * fs), rx = cx + 14 + LBW, rw = cw - 28 - LBW, ROW = Math.round(26 * fs), BH = Math.round(42 * Math.min(fs, 1.15)), BAR = BH + 18, vh = h - BAR;
+    const roff = scrollArea('craftR', cx, top, cw, vh, F._crH || 0); clip(cx, top, cw, vh); VIS = [top, top + vh]; let y = top + 12 + roff;
+    const lab = (t, yy) => T(t, cx + 14, yy + ROW / 2 + 1, 12, GOLD, 'left', G.FONT_S);
+    lab('部位', y); y = wchips(rx, y, rw, R.SLOT.map((k, i) => [i, R.SLOTN[k]]), i => F.cs === i, i => { F.cs = i; }, ROW);
+    lab('品質', y); y = wchips(rx, y, rw, QG.map(q => [q[0], q[1] + ' 以上', QC(q[0])]), q => F.cq === q, q => { F.cq = q; }, ROW);
+    const AK = ['atk', 'def', 'hp', 'crit', 'critD', 'cdr', 'ls'].filter(k => R.AFF[k]);
+    lab('詞綴', y); y = wchips(rx, y, rw, [[null, '隨機']].concat(AK.map(k => [k, R.AFF[k][0]])), k => F.caff === k, k => { F.caff = k; }, ROW);
+    ctx.strokeStyle = 'rgba(150,110,60,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx + 14, y + 1); ctx.lineTo(cx + cw - 14, y + 1); ctx.stroke(); y += 10;
+    /* 成品預覽卡 */
+    const c = F.craftCost(), s = R.SETS[F.cset], sl = R.SLOT[F.cs], have = nEq(F.cset), PH = Math.round(66 * fs), ts = PH - 14;
+    panel(cx + 12, y, cw - 24, PH, false); const tk = Object.keys(R.TPL).filter(t => R.TPL[t].slot === sl), tpl = tk.length ? tk.reduce((a, t) => Math.abs((R.TPL[t].lv || 1) - d.lv) < Math.abs((R.TPL[a].lv || 1) - d.lv) ? t : a, tk[0]) : null;
+    if (tpl) M.ui.tile(cx + 19, y + 7, ts, { t: tpl, q: F.cq, lv: d.lv, set: F.cset, aff: [] }, false);
+    const px = cx + 19 + ts + 12, pw = cw - 24 - ts - 30;
+    T(fit(s.n + '・' + R.SLOTN[sl], pw, 14, 900), px, y + PH * 0.27, 14, QC(F.cq), 'left', G.FONT_S);
+    T(fit(R.QUAL[F.cq].n + ' 以上・詞綴 ' + R.QUAL[F.cq].aff + ' 條' + (F.caff ? '（必含 ' + R.AFF[F.caff][0] + '）' : '（隨機）'), pw, 11), px, y + PH * 0.55, 11, INK);
+    const nx = Math.min(4, have + 1), hint = have >= 4 ? '套裝已滿 4 件' : nx === 2 ? '打造後觸發 2 件效果' : nx === 4 ? '打造後觸發 4 件效果' : '再 ' + ((nx < 2 ? 2 : 4) - nx) + ' 件觸發下一段效果';
+    T(fit('套裝 ' + have + ' → ' + nx + '／4　' + hint, pw, 11), px, y + PH * 0.82, 11, nx === 2 || nx === 4 ? OK : DIM); y += PH + 10;
+    /* 素材表 */
+    const need = [['錢', c.g, d.gold], ['妖玉', c.y, d.yg || 0]].concat(Object.keys(c.m).map(k => [R.MATS[k].n, c.m[k], d.mats[k] || 0, R.MATS[k].c]));
+    const MH = Math.round(24 * fs), COL = cw - 30 > 300 * fs ? 2 : 1, mw = COL === 2 ? (cw - 30) / 2 : cw - 24, wan = v => v >= 100000 ? (v / 10000).toFixed(v >= 1e6 ? 0 : 1) + '萬' : '' + v; T('所需素材', cx + 14, y + 8, 12, GOLD, 'left', G.FONT_S); y += 18;
+    need.forEach(([n, v, hv, col], i) => { const bx = cx + 12 + (i % COL) * (mw + 6), by = y + Math.floor(i / COL) * (MH + 5), ok = hv >= v;
+      ctx.fillStyle = ok ? 'rgba(110,80,50,.08)' : 'rgba(190,70,50,.12)'; G.rr(bx, by, mw, MH, 6); ctx.fill();
+      ctx.fillStyle = col || (n === '錢' ? '#e3c27a' : '#9fe0ef'); ctx.beginPath(); ctx.arc(bx + 12, by + MH / 2, 4 * fs, 0, 6.3); ctx.fill();
+      T(n, bx + 22, by + MH / 2 + 1, 12, INK); T((ok ? '✓ ' : '✗ ') + wan(hv) + '／' + v, bx + mw - 10, by + MH / 2 + 1, 12, ok ? OK : BAD, 'right'); });
+    F._crH = y + Math.ceil(need.length / COL) * (MH + 5) + 8 - (top + roff); ctx.restore(); VIS = null;
+    if ((M.scroll.craftR || 0) < (F._crH || 0) - vh - 2 && G.UIV2 && G.UIV2.more) G.UIV2.more(cx + 1, top + vh, cw - 2);   /* 下面還有素材 */
+    ctx.strokeStyle = 'rgba(150,110,60,.35)'; ctx.beginPath(); ctx.moveTo(cx + 10, top + vh + 0.5); ctx.lineTo(cx + cw - 10, top + vh + 0.5); ctx.stroke();
+    const ok = need.every(([, v, hv]) => hv >= v) && setOpen(F.cset), miss = need.filter(([, v, hv]) => hv < v).map(q => q[0]);
+    const BW = Math.min(220, (cw - 28) * 0.55);
+    T(fit(s.n + '・' + R.SLOTN[sl] + '・' + R.QUAL[F.cq].n, cw - BW - 44, 12), cx + 16, top + vh + BAR / 2 - 7, 12, QC(F.cq), 'left', G.FONT_S); T('錢 ' + wan(d.gold) + '／' + c.g, cx + 16, top + vh + BAR / 2 + 10, 10, d.gold >= c.g ? DIM : BAD);
+    act(cx + cw - BW - 12, top + vh + (BAR - BH) / 2, BW, BH, '打造', !setOpen(F.cset) ? '套裝未解鎖' : miss.length ? (miss.length > 2 ? '缺 ' + miss.length + ' 項素材' : '缺：' + miss.join('、')) : '錢 ' + c.g + (c.y ? '・妖玉 ' + c.y : ''), () => F.craft(), ok, true); }
   /* ---------- 賣出：品質晶片＋確認 ---------- */
   F.sq = { 0: 1, 1: 1 };
   F.sellBar = function (L, y, w) { const d = rd(), L2 = d.bag.filter(it => F.sq[it.q] && !it.set && !it.lk), g = L2.reduce((a, it) => a + R.value(it), 0);

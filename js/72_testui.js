@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.785.0  (2026-12-17)　測試頁「戰鬥」加八岐大蛇異常紀錄
+ * 版本    : r3.789.0  (2026-12-17)　劇情順序：need 的 !isDone 不當前置（跳神社的難民不再把城內爭奪～重建標完成）
+ * 舊版    : r3.785.0  (2026-12-17)　測試頁「戰鬥」加八岐大蛇異常紀錄
  * 舊版    : r3.782.0  (2026-12-17)　測試頁終章依分頁拆開：進度＝任務跳轉（24 個＋全破）、挑戰全開／重置；戰鬥＝頭目、世界事件、世界頭目；裝備＝器魂勾玉（1／5／9 階）、名物多「終章」組（龍紋玉）；素材＝代幣、器紋；地圖＝地圖、物件狀態、人物
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　測試頁「終章・神州大陸」加神州人物預覽（逐段播動作）、屠剛頭目、二當家、洛千機／屠剛兩種半身像
  * 舊版    : r3.765.0  (2026-12-16)　測試頁「終章・神州大陸」加旗標「神州據點全開（驛站）」（sz_t_all）
- * 舊版    : r3.764.0  (2026-12-16)　測試頁新增「終章・神州大陸」：地圖 39 張跳轉、物件狀態切換 12 種、10 隻頭目
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -65,7 +65,7 @@
   function ordOf0(Qs) { const by = Qs.by, out = new Map(); let n = 0; const chs = [...new Set(Qs.L.map(o => o.ch || 0))].sort((a, b) => a - b);
     const pm = new Map(), isPost = (o, d) => { if (!o) return false; if (pm.has(o.id)) return pm.get(o.id); let v = !!o.postBoss; if (!v && (d || 0) < 20) v = [].concat(o.after || []).some(a => by[a] && by[a].ch === o.ch && isPost(by[a], (d || 0) + 1)); pm.set(o.id, v); return v; };   /* 接在後日談後面的（例：c11_def）也算頭目後 */
     for (const c of chs) for (const post of [false, true]) { const L = Qs.L.filter(o => o.main && o.ch === c && isPost(o) === post && o.id !== 'story_main'), done = new Set(), ids = new Set(L.map(o => o.id));
-      let guard = 0; while (done.size < L.length && guard++ < 500) { for (const o of L) { if (done.has(o.id)) continue; const m = /^c(\d+)_after$/.exec(o.id), pre = [].concat(o.after || [], m ? ['c' + m[1] + '_post'] : [], [...String(o.need || '').matchAll(/isDone\('(\w+)'\)/g)].map(x => x[1])).filter(a => ids.has(a));   /* need 裡寫的 Q.isDone('x') 也算前置（例：c4_dream 等 c4_after） */   /* 戰後對話（_post）在後日談（_after）之前（87：後日談等它完成） */ if (pre.every(a => done.has(a))) { done.add(o.id); out.set(o.id, n++); } } }
+      let guard = 0; while (done.size < L.length && guard++ < 500) { for (const o of L) { if (done.has(o.id)) continue; const m = /^c(\d+)_after$/.exec(o.id), pre = [].concat(o.after || [], m ? ['c' + m[1] + '_post'] : [], [...String(o.need || '').matchAll(/(!\s*)?(?:\w+\.)?isDone\('(\w+)'\)/g)].filter(x => !x[1]).map(x => x[2])).filter(a => ids.has(a));   /* need 裡寫的 Q.isDone('x') 也算前置（例：c4_dream 等 c4_after） */   /* 戰後對話（_post）在後日談（_after）之前（87：後日談等它完成） */ if (pre.every(a => done.has(a))) { done.add(o.id); out.set(o.id, n++); } } }   /* r3.789.0：need 裡的「!isDone(x)」是互斥條件不是前置（c11_def 寫 !isDone('hw7') → 原本排到城內爭奪之後，跳神社的難民會把 hw7～9 標完成、一做完就第十一章完） */
       for (const o of L) if (!out.has(o.id)) out.set(o.id, n++); }
     T.isPost = o => isPost(o); return out; }
   T.ordOf = () => ordOf(Q());

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
+ * Version : r3.789.0  (2026-12-17)　設定新增「效能」分頁：效能監看、敵人／NPC 圖、顯示卡圖片、WebGL 繪圖移出「遊戲」
+ * 舊版    : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
- * 舊版    : r3.344.0  (2026-12-01)　主角職業外觀暫停（劍聖等六職全套動作與舊職業待機外觀都不顯示，存檔裡選了職業外觀自動換回武士）；里歐與純外觀（拉薩姆等）照舊
  * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
  * 變更    : r3.8.2 地圖頁據點加「神社後山」。
  * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
@@ -372,7 +372,7 @@
   };
   M.OPTS = M.OPTS || {};
   const TCAT = [['基礎', '#e3c27a'], ['進階', '#e0866a'], ['輔助', '#86cf8f'], ['身法', '#6fb0f0']];
-  M.OPTS['設定'] = { list: () => [['畫面', '#e3c27a'], ['聲音', '#e3c27a'], ['遊戲', '#e3c27a']], get: () => M.sel.setAcc || 0, set: j => { M.sel.setAcc = j; M.scroll.setAcc = 0; } };   /* r3.286.0 */
+  M.OPTS['設定'] = { list: () => [['畫面', '#e3c27a'], ['聲音', '#e3c27a'], ['遊戲', '#e3c27a'], ['效能', '#e3c27a']], get: () => M.sel.setAcc || 0, set: j => { M.sel.setAcc = j; M.scroll.setAcc = 0; } };   /* r3.286.0 */
   M.OPTS['修練'] = { list: () => TCAT, get: () => M.sel.tcat || 0, set: j => { M.sel.tcat = j; M.scroll.train = 0; } };
   M.OPTS['背包'] = { list: () => [['全部', '#e3c27a'], ['武器', '#e0866a'], ['頭', '#6fb0f0'], ['胴', '#86cf8f'], ['手', '#c095f0'], ['足', '#e0c068'], ['御守', '#7fd6e6']],
     get: () => M.filter + 1, set: j => { M.filter = j - 1; M.scroll.bag = 0; } };
@@ -461,9 +461,9 @@
       seg('畫質', ['低', '中', '高'], D.gfx === undefined ? 2 : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* r3.330.0：215 天候粒子、214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];   /* r3.332.0：216_sfx 讀 D.sfxV */
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
-    for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
+    const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|NPC 圖|顯示卡|WebGL/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }   /* r3.789.0：效能監看、圖片尺寸、顯示卡、WebGL 改到「效能」分頁 */
     /* r3.273.0：UI v2——畫面／聲音／遊戲改成風琴（一次展開一區；收起時列出目前的選擇） */
-    const U = G.UIV2, touch = 'ontouchstart' in window, FH = Math.min(36 * fs(), 40), foot = FH + 8, GR3 = [['畫面', SCR], ['聲音', SND], ['遊戲', GAME]];
+    const U = G.UIV2, touch = 'ontouchstart' in window, FH = Math.min(36 * fs(), 40), foot = FH + 8, GR3 = [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]];
     if (!(M.sel.setAcc >= 0 && M.sel.setAcc < GR3.length)) M.sel.setAcc = 0;   /* r3.286.0：改成分頁（頂列「分頁」下拉選），一次只畫一頁，不再有風琴標題 */
     const open = M.sel.setAcc, HB = 0, cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(24 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
     box(x, y, w, h - foot - 4); const tot = (GR3[open] ? GR3[open][1].length * RH + 6 : 0);

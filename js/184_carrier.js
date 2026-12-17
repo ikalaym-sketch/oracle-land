@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 184_carrier.js
- * Version : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
+ * Version : r3.789.0  (2026-12-17)　全境動員補上開章條件，不再在第十一章頭目後提早出現
+ * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.266.0  (2026-11-30)　新增。調查點承載物（人／物指定）、暫用物件、第 12 章送行與動員順序、宴廳三證、任務名稱與台詞修正
  * 內容    : ・承載物（給 61_qwave 的 sp.carrier）：
@@ -31,6 +32,7 @@
     if (by.c12_m1._cr) return; by.c12_m1._cr = 1;
     /* 第 12 章：動員 → 鳥居送行 → 鎮災社（舊存檔：已完成鳥居的人照樣接得上） */
     by.c12_m2.after = undefined; by.c12_m1.after = 'c12_m2'; by.c12_m3.after = ['c12_m1', 'c12_m2'];
+    { const n1 = by.c12_m1.need; if (n1 && !by.c12_m2.need) by.c12_m2.need = n1; }   /* r3.789.0：順序對調後開章條件（進入第十二章）也要跟著搬到第一個任務，否則第十一章頭目一倒「全境動員」就冒出來、排在神社的難民／城內爭奪之前 */
     const sp12 = by.c12_m1.steps[0] && by.c12_m1.steps[0].spots; if (sp12) { [['shiro'], ['kuzuha', 'hayate'], ['shion', 'ibaraki']].forEach((ids, i) => { if (sp12[i]) sp12[i].carrier = { who: null, cast: cast(ids) }; }); }
     /* 夜市：吵架的兩個人站在點上 */
     for (const st of by.c8_s_market.steps) for (const sp of st.spots || []) if (sp.label === '吵架的兩個人') sp.carrier = { who: '人類的攤販', cast: () => ['鬼族的攤販'] };
