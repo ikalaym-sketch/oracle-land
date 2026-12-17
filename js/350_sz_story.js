@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.798.0  (2026-12-18)　對話鏡頭改整段固定（大家都入鏡；有人走出畫面才重新取景）G.SZSTORY.scene()＝這張圖正在演終章劇情；屠剛倒下補演出
+ * 版本    : r3.799.0  (2026-12-18)　劇情鏡頭：叫出來的大型角色入鏡、放不下時再拉遠（最多 2.4 倍）；山賊第二波真的衝下來；C 級與加強演出（窮奇撕出、地面塌陷）
+ * 舊版    : r3.798.0  (2026-12-18)　對話鏡頭改整段固定（大家都入鏡；有人走出畫面才重新取景）G.SZSTORY.scene()＝這張圖正在演終章劇情；屠剛倒下補演出
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住；終章對話鏡頭加緩衝（不再拉遠拉近來回抖）、劇情人物名牌不再閃爍
  * 舊版    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
  * 舊版    : r3.771.0  (2026-12-16)　站位人物固定姿勢 hold（躺著、冰封、跪著；非循環停最後一格）、cast 的 act／lift（躺在床上）
@@ -94,11 +95,12 @@
     if (!m || m.dead || !m.fired || !D.active() || !D.list) { if (own && ++CFI.n > 90) { G.CAMLOOK = null; CFI.n = 0; } return; }   /* 同一場戲的兩段對話之間（走位、特效）先停在原處，不來回跑；超過 1.5 秒才放開 */
     CFI.n = 0;
     if (G.CAMLOOK && !own) return;
-    const all = Object.values(m.C).filter(o => o && G.NPC.includes(o) && o.alpha !== 0 && !(o.alpha < 0.01) && o.x > -999); if (!all.length) return;
+    const all = Object.values(m.C).concat((m.sts || []).filter(o => o && o._szShow)).filter(o => o && G.NPC.includes(o) && o.alpha !== 0 && !(o.alpha < 0.01) && o.x > -999); if (!all.length) return;   /* r3.798.0：劇情演出叫出來的大型角色也要入鏡 */
     let x0 = H.x, x1 = H.x, y0 = H.y, y1 = H.y; for (const o of all) { x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); y0 = Math.min(y0, o.y); y1 = Math.max(y1, o.y); }
-    const vw = SC.view().vw, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 40;
+    const tall = all.reduce((t, o) => Math.max(t, o._szShow ? (o.hk || 1) : 1), 1), vw = SC.view().vw, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 40 - (tall > 1.5 ? G.HERO_H * SC.depth(y1) * (tall - 1) * 0.35 : 0);   /* 有很高的角色：鏡頭往上抬 */
     if (!own) { if (all.every(o => Math.abs(o.x - H.x) < vw * 0.36) && y1 - y0 < 160) return; G.CAMLOOK = { x: cx, y: cy, sz: 1 }; return; }
-    const L = G.CAMLOOK, half = vw * 0.44; if (x0 < L.x - half || x1 > L.x + half) { L.x = cx; L.y = cy; } }
+    const L = G.CAMLOOK, half = vw * 0.44; if (x0 < L.x - half || x1 > L.x + half) { L.x = cx; L.y = cy; }
+    const need = (x1 - x0) * 1.15 + G.HERO_H; if (need > vw && (L.z || 1.3) < 2.4) L.z = Math.min(2.4, (L.z || 1.3) * 1.012); }   /* 放不下：慢慢再拉遠（最多 2.4 倍），全部入鏡為止 */
   (function hkCam() { if (!SC.camTarget || !SC.view) return setTimeout(hkCam, 80); const ct0 = SC.camTarget.bind(SC);   /* 對話中 STORY.step 不跑 → 掛在鏡頭目標上，每格算 */
     SC.camTarget = function () { try { camFrame(); } catch (e) {} return ct0(); }; })();
   /* 演出用小工具 */
@@ -234,7 +236,7 @@
         cast: [{ k: 'se', who: '安倍晴明', at: [756, 560] }, { k: 'ay', u: U_AY, name: '阿鳶', at: [600, 600], face: 1 }],
         beats: () => [{ say: L(nar('（陣中央，晴明面前擺著一盆水。他沒有回頭。）'), say('seimei', '西邊的海，這個月起了三次霧。……你們從對馬來。'), 蒼('你知道？'), say('seimei', '水告訴我的。（轉身，看見阿鳶，停了一下）……這位是？'),
             鳶('兩岸城漁港的阿鳶。'), say('seimei', '漁港的人，身上不會有這麼老的氣味。……把妳手上的東西給我看看。'), nar('（阿鳶遞出石斧墜子。晴明沒有接，只是把它放進水盆。）'),
-            nar('（水面一下子變得很深，深到看不見底。盆底浮出一道裂開的光。）'), say('seimei', '……'), X('晴明大人？'), say('seimei', '這不是這片土地的東西。'),
+            { do: () => { if (G.SZFX) G.SZFX.cue('waterDeep'); } }, nar('（水面一下子變得很深，深到看不見底。盆底浮出一道裂開的光。）'), say('seimei', '……'), X('晴明大人？'), say('seimei', '這不是這片土地的東西。'),
             say('seimei', '形狀是斧，可是不是砍樹的斧，也不是打仗的斧。這是開天的斧——把天和地分開的那一把，留下來的「形」。'), 蒼('（拿出青銅的鏽）對馬那個影子，看著這個墜子說了「盤古」。'),
             say('seimei', '（把鏽也放進水裡。水面發出很輕的聲響，像遠處有人在敲青銅）'), say('seimei', '這鏽是一縷殘念。本來的主人，還在別的地方好好活著。'),
             say('seimei', '殘念會醒，是因為本體醒了。本體會醒，是因為有人在大陸那邊，動了很老的封印。'), 鳶('……有人在叫我，就是因為這樣？'),
@@ -364,7 +366,7 @@
     LUO.a = M.spawn({ map: SC.id, x, y, u: U_LUO, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: '洛千機', hk: 0.96, cl: { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' },
       hfx: (s) => { const q = ['atk1', 'atk2', 'atk3', 'skill1']; s.cl.attack = q[(q.indexOf(s.cl.attack) + 1) % q.length]; } }); }
   function luoDrop() { const M = G.MALLY, a = LUO.a; LUO.a = null; if (M && a) { const i = M.list.indexOf(a); if (i >= 0) M.list.splice(i, 1); } }
-  G.SZSTORY = Object.assign(G.SZSTORY || {}, { luoDrop, scene: () => !!(ST.cur && !ST.cur.dead && ST.cur.id === SC.id) });   /* r3.798.0：scene()＝這張圖正在演終章劇情（外傳場景自己畫的人物先收起來，不重複） */
+  G.SZSTORY = Object.assign(G.SZSTORY || {}, { luoDrop, scene: () => !!(ST.cur && !ST.cur.dead && ST.cur.id === SC.id), cur: () => ST.cur });   /* r3.798.0：scene()＝這張圖正在演終章劇情（外傳場景自己畫的人物先收起來，不重複） */
   /* 神州的山賊：一般山賊圖還沒到，先用二當家的圖，名牌寫「山賊」 */
   (function rn() { const sp0 = G.spawnOni; if (!sp0) return setTimeout(rn, 80); G.spawnOni = function () { const e = sp0.apply(this, arguments); if (e && e.type === 'sz_bandit_second' && /^SZ0[3-7]$/.test(SC.id) && !e.boss) e.name = '山賊'; return e; }; })();
   Q.add({ id: 'sz2', ch: 17, main: true, after: 'sz1', title: '天京的城門', desc: '拿著路引，沿官道往天京走。', reward: { exp: 1800, gold: 1200 },
@@ -378,7 +380,7 @@
             商('別！別碰！他們說好了，車翻了就在這裡等，他們會來「收」……'), 蒼('他們？'), nar('（坡上傳來口哨聲。十幾個蒙面的山賊從林子裡衝下來。）'), 賊('喲，今天多了幾個送貨的！')) }] }),
       { t: 'kill', map: 'SZ03', at: [1000, 640], text: '官道：擊退山賊', n: 6, foes: ['sz_bandit_second'] },
       fn('SZ03', '官道：山賊叫了後面的人', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [900, 650], face: 1 }, { k: 'cb', u: 'n_sz_caravan_boss', name: '商隊老闆', at: [1050, 630], face: -1 }], keep: ['ay', 'cb'],
-        beats: (C, m) => [{ say: L(賊('（退到坡上，吹口哨）兄弟們！硬點子！叫後面的上來！'), nar('（第二波山賊衝下來，數量比剛才多一倍。）'), nar('（坡頂上有人吹了一聲口哨，跟山賊吹的一模一樣。山賊們一起回頭。）')) },
+        beats: (C, m) => [{ say: L(賊('（退到坡上，吹口哨）兄弟們！硬點子！叫後面的上來！'), { do: () => { if (G.SZFX) G.SZFX.cue('bandit2'); } }, nar('（第二波山賊衝下來，數量比剛才多一倍。）'), nar('（坡頂上有人吹了一聲口哨，跟山賊吹的一模一樣。山賊們一起回頭。）')) },
           { fn: () => { HW().add(U_LUO, 1380, 470, '洛千機', {}).then(n => { if (!n) return; n.sz = 1; m.C.lu = n; m.ns.push(n); npcGo(n, 1120, 600, 2.6); }); }, wait: 10 },
           { until: () => m.C.lu && !m.C.lu.march && (settle(m.C.lu), true), late: () => { const n = m.C.lu; if (n) { n.x = 1120; n.y = 600; n.march = 0; settle(n); } }, wait: 420 },
           { fn: () => faceTo(m.C.lu, H), say: L(nar('（一個紅髮的男人從坡上跳下來，手裡的長槍槍頭是一顆青銅龍頭，龍嘴下面掛著一束紅纓。）'), 洛('抱歉抱歉，學得太像了。')) },
@@ -485,7 +487,7 @@
       bossStep('SZ07', 'sz_tu_gang', '聚義廳前：打倒屠剛', [1150, 600]),
       fn('SZ07', '聚義廳前：從屠剛背上撕出來的東西', { near: null,
         cast: [{ k: 'tg', u: 'n_sz_tu_gang', name: '屠剛', at: [1150, 600], face: -1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [880, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [960, 630], face: 1 }],
-        beats: C => [{ fn: () => pose(C.tg, 'down'), say: L(屠魔('（單膝跪地，抱著頭）……出去……從我身體裡……出去……！'), nar('（他的背裂開一道黑光。一隻長著翅膀的猛虎從他背上撕出來，落在屋頂上。）'), X('那是……！'),
+        beats: C => [{ fn: () => pose(C.tg, 'down'), say: L(屠魔('（單膝跪地，抱著頭）……出去……從我身體裡……出去……！'), { do: () => { if (G.SZFX) G.SZFX.cue('qiongqi'); } }, nar('（他的背裂開一道黑光。一隻長著翅膀的猛虎從他背上撕出來，落在屋頂上。）'), X('那是……！'),
             P('kuzuha', '窮奇。四凶之一。專門吃好人、幫壞人的那隻。'), nar('（窮奇張開翅膀，對著底下的人吼了一聲。）')) }, { fn: () => { SC.shake = 10; }, wait: 20 }], keep: ['ay', 'lu', 'tg'] }),
       bossStep('SZ07', 'sz_qiongqi', '聚義廳前：打倒窮奇', [1250, 600]),
       fn('SZ07', '聚義廳前：屠剛怎麼處置', { near: null,
@@ -510,7 +512,7 @@
         beats: C => [{ fn: () => { luoDrop(); SC.shake = 6; }, say: L(nar('（腳下一陣晃動。阿鳶站的那塊地面裂開了。）'), 鳶('——！'), 洛('小心！')) },
           { fn: () => { npcGo(C.ay, 900, 650, 3); pose(C.lu, 'fall'); SC.shake = 10; }, wait: 10 },
           { until: () => !C.ay.march && (settle(C.ay), true), late: () => { C.ay.x = 900; C.ay.march = 0; settle(C.ay); }, wait: 240 },
-          { fn: () => { if (C.lu) C.lu.alpha = 0.0001; }, say: L(nar('（洛千機一把將阿鳶推回蒼真那邊。他自己腳下的地面整塊塌下去。）'), 蒼('洛千機！'), nar('（黑暗裡傳來很遠很遠的落地聲。然後什麼都聽不到了。）'),
+          { fn: () => { if (C.lu) C.lu.alpha = 0.0001; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('collapse'); } }, nar('（洛千機一把將阿鳶推回蒼真那邊。他自己腳下的地面整塊塌下去。）'), 蒼('洛千機！'), nar('（黑暗裡傳來很遠很遠的落地聲。然後什麼都聽不到了。）'),
             鳶('（趴在坑邊）洛千機！洛千機——！'), X('……太深了。下不去。'), P('hayate', '底下有風。很深，可是有出口。……他不一定死了。'), 鳶('（握緊拳頭，手在發抖）……他是為了推開我。'), 蒼('往下走。找別的路下去。')) }],
         done: () => flag('sz3_fall') }),
       /* 第五場　守印的巨獸 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.798.0  (2026-12-18)　目的地頁改成地圖縮圖卡片（同行旅繪圖）、任務要去的據點沒去過也能搭、野怪在場也能搭
+ * 版本    : r3.799.0  (2026-12-18)　馬車照劇情進度開站（沒去過的新任務區也能搭），任務頁加列可接任務的第一站
+ * 舊版    : r3.798.0  (2026-12-18)　目的地頁改成地圖縮圖卡片（同行旅繪圖）、任務要去的據點沒去過也能搭、野怪在場也能搭
  * 舊版    : r3.797.0  (2026-12-18)　車夫、船夫選單不再被一般閒聊蓋掉（馬車可以搭了）；新增區域站 8 處（走過或劇情到了就開），目的地改在選單頁（據點／區域／任務）
  * 舊版    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
  * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物半身像登記（女媧、伏羲、凌寒、姜芷、黎素心、蒙驍、壺公、赫連漠等 17 名＋假身、附身）；戍卒換拒馬關官兵圖；獵戶、漁夫改用編號（名字跟道場任務重複）
@@ -100,9 +101,13 @@
   const AREA = [['SZ05', '天京城內', ['SZ05', 'SZ43', 'SZ44'], 'sz2'], ['SZ06', '天京山道', ['SZ06', 'SZ07', 'SZ08', 'SZ09', 'SZ10'], 'sz3'], ['SZ11', '長白山雪原', ['SZ11', 'SZ12', 'SZ13'], 'sz4'],
     ['SZ17', '崑崙山下', ['SZ17', 'SZ18', 'SZ19', 'SZ20', 'SZ21'], 'sz6'], ['SZ33', '涿鹿平原', ['SZ33', 'SZ35', 'SZ35b'], 'sz8'], ['SZ27', '醉仙湖岸', ['SZ27', 'SZ29', 'SZ45'], 'sz12'],
     ['SZ40', '墨家機關谷', ['SZ40', 'SZ41', 'SZ42'], 'mo'], ['SZ36', '青藏高原', ['SZ36', 'SZ37'], 'sz16']];
-  const areaOpen = A0 => !!(F().sz_t_all || A0[2].some(m => F()['sz_v_' + m]) || ((G.SAVE.data.qs || {})[A0[3]]));
+  /* r3.799.0：照劇情進度開——走過、或劇情已經走到那一段（最遠開始過的終章任務＋下一段）就能搭，沒去過的新任務區也能直接去 */
+  const ORD = ['sz_pre', 'sz1', 'sz1_dock', 'sz2', 'sz3', 'sz4', 'sz5', 'sz6', 'szm', 'sz7', 'sz8', 'sz9', 'sz10', 'sz11', 'mo', 'sz12', 'sz13', 'sz14', 'sz15', 'wr', 'sz16', 'sz17', 'sz18', 'sz19', 'szep'];
+  const TQ = { SZ01: 'sz1', SZ04: 'sz2', SZ14: 'sz5', SZ22: 'sz7', SZ34: 'sz8', SZ28: 'sz12', SZ38: 'sz17' };
+  const reach = q => { const qs = G.SAVE.data.qs || {}; let far = -1; ORD.forEach((k, i) => { if (qs[k]) far = i; }); const i = ORD.indexOf(q); return i >= 0 && i <= far + 1 && (i <= far || !!(G.QST && G.QST.by[q] && (!G.QST.by[q].after || [].concat(G.QST.by[q].after).every(a => G.QST.isDone(a))))); };
+  const areaOpen = A0 => !!(F().sz_t_all || A0[2].some(m => F()['sz_v_' + m]) || reach(A0[3]));
   const SEEN = id => 'sz_t_' + id;
-  const opened = id => !!(F()[SEEN(id)] || F().sz_t_all);
+  const opened = id => !!(F()[SEEN(id)] || F().sz_t_all || F()['sz_v_' + id] || (TQ[id] && reach(TQ[id])));
   const VEH = {};   /* 目前地圖上的車船：{ car:{x,y,ms,go,vx}, boat:{…} } */
   const units = ['n_sz_carriage', 'n_sz_ferry'];
 
@@ -121,7 +126,9 @@
   function dests(kind) { const here = SC.id, L = [];
     for (const id in TOWN) { if (id === here || !opened(id) || !G.D.scenes[id]) continue; if (kind === 'boat' && !POST[id].man) continue; L.push(id); } return L; }
   function questSpots() { const Q = G.QST, qs = G.SAVE.data.qs || {}, S = G.SZM && G.SZM.SCN, out = [];
-    if (!Q || !S) return out; for (const q of Q.L) { const s = qs[q.id]; if (!s || s.done) continue; const st = q.steps && q.steps[s.s]; if (st && st.map && S[st.map] && st.map !== SC.id && !out.includes(st.map)) out.push(st.map); } return out; }
+    if (!Q || !S) return out; for (const q of Q.L) { const s = qs[q.id]; if (!s || s.done) continue; const st = q.steps && q.steps[s.s]; if (st && st.map && S[st.map] && st.map !== SC.id && !out.includes(st.map)) out.push(st.map); }
+    for (const k of ORD) { const q = Q.by[k]; if (!q || qs[k] || !reach(k)) continue; const st = q.steps && q.steps[0]; if (st && st.map && S[st.map] && st.map !== SC.id && !out.includes(st.map)) out.push(st.map); }   /* r3.799.0：可接但還沒開始的終章任務，第一步的地方也列出來 */
+    return out; }
   /* r3.797.0：目的地改在選單頁（頁籤：據點／區域／任務），不擠在對話框裡 */
   function talk(n, kind) { const who = n.name, b = busy(); if (b) { G.DLG.start([say(who, b)]); return; }
     G.DLG.start([say(who, kind === 'boat' ? '要搭船嗎？水路平穩，坐穩了就好。' : '要搭車嗎？要去哪裡，說一聲。'), { choice: [{ label: kind === 'boat' ? '搭渡船' : '搭馬車', then: later(() => pickPage(kind)) }, { label: '不了', then: [] }] }]); }

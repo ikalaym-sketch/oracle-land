@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.220.0  (2026-11-28)　r3.220.0：兩岸城鏡頭拉近（配合人物比例縮小）
+ * Version : r3.799.0  (2026-12-18)　CAMLOOK.z：劇情鏡頭可以拉得更遠
+ * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：兩岸城鏡頭拉近（配合人物比例縮小）
  * 舊版    : r3.206.0  (2026-11-28)　r3.206.0：鏡頭微調倍率（五段）
  * 舊版    : r3.184.0  (2026-11-28)　秘傳鏡頭（拉遠、對焦）只套用在秘傳，一般技能與特技不套用
  * 舊版    : r3.177.0  (2026-11-28)　r3.177.0：秘傳時鏡頭拉遠 22%
@@ -28,7 +29,7 @@
   function targetVis() { const b = baseVis();
     if (G.CAMZOOM && G.t < G.CAMZOOM.until && H.act && H.act.mvx && H.act.mvx.hiden) return b * G.CAMZOOM.k;   /* r3.179.0：個別秘傳指定鏡頭距離 */
     if (H.act && H.act.mvx && H.act.mvx.hd) return b * 1.22;   /* r3.177.0：秘傳時鏡頭拉遠，演出放得下 */
-    if (G.CAMLOOK) return b * 1.3;   // r3.56.0：看向指定點（封印石）時拉遠，人和石頭都入鏡
+    if (G.CAMLOOK) return b * (G.CAMLOOK.z || 1.3);   /* r3.798.0：CAMLOOK.z＝要拉多遠（劇情鏡頭放不下全部人物時再拉遠） */   // r3.56.0：看向指定點（封印石）時拉遠，人和石頭都入鏡
     if (G.STORY && G.STORY.cut) return b;
     if (G.DLG && G.DLG.active()) return b * TALK;
     const s = SC.depth(H.y), R = G.HERO_H * s * 6, L = (G.E || []).filter(e => e.st !== 'dead' && !(e.delay > 0) && Math.hypot(e.x - H.x, (e.y - H.y) * 1.4) < R);

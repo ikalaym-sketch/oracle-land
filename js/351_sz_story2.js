@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/351_sz_story2.js
- * 版本    : r3.798.0  (2026-12-18)　背靠背：蒙驍會出手（破陣槍）；李長歌綠洲出場：沙鬼真的圍上來、兩道劍氣推過去；A 級劇情補演出（相擊、地震、登場、倒下等 11 處）
+ * 版本    : r3.799.0  (2026-12-18)　A／B 級劇情演出：首、克洛諾斯、許珀里翁等頭目在劇情中站出來；雪原、冰裂縫、九鳳、帝江、鮫人、蛟、水中月、結界受擊等 14 處演出；C 級與加強演出 20 處（血抹寶庫門、陣法、浮城、雷矛、岩刺、光矛、鐮刀、時間停止、通關後回顧段等）
+ * 舊版    : r3.798.0  (2026-12-18)　背靠背：蒙驍會出手（破陣槍）；李長歌綠洲出場：沙鬼真的圍上來、兩道劍氣推過去；A 級劇情補演出（相擊、地震、登場、倒下等 11 處）
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
  * 舊版    : r3.781.0  (2026-12-16)　挑戰改成本傳五條大橋的再戰頁：鎮妖塔（守塔老兵）、器魂再戰（凌寒，在器冢・層開打、打完回凌寒身邊）、隱藏頭目再戰（崑崙深處的伏羲，在火焰山／深淵最底開打、打完回伏羲身邊），可選難度、代幣 ×1／1.5／2／3；代幣兌換改店舖頁；北歐修樹根的洛千機常駐；昭寧常駐天京（兇獸懸賞）
  * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
@@ -59,7 +60,7 @@
         done: () => flag('sz4_hut') }),
       /* 第二場　大風 */
       fn('SZ11', '長白山雪原深處：繞圈的風', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [900, 620], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [1000, 600], face: 1 }],
-        beats: (C, m) => [{ say: L(P('hayate', '風不對。不是從山上吹下來的。是在繞圈。'), P('hayate', '……有東西在上面，用翅膀攪。'), nar('（雪原上的雪被捲起來。雪魈和白狼從雪霧裡一群一群衝出來。）'),
+        beats: (C, m) => [{ say: L(P('hayate', '風不對。不是從山上吹下來的。是在繞圈。'), P('hayate', '……有東西在上面，用翅膀攪。'), { do: () => { if (G.SZFX) G.SZFX.cue('snow'); } }, nar('（雪原上的雪被捲起來。雪魈和白狼從雪霧裡一群一群衝出來。）'),
             洛('先把小的清掉。大的……應該快來了。')) }, luoFight(m)] }),
       { t: 'kill', map: 'SZ11', at: [1000, 640], text: '長白山雪原：擊退雪魈和白狼', n: 7, foes: ['sz_xueguai', 'sz_jueru', 'sz_mengji'] },
       fn('SZ11', '長白山雪原深處：遮住半邊天的鳥', { near: null, cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [900, 620], face: 1 }],
@@ -224,7 +225,7 @@
       /* 第四場　開天的記憶 */
       fn('SZ21', '瑤池寶庫：白玉大門', { near: 'ay', r: 230, label: '白玉大門',
         cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [640, 640], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [480, 650], face: 1 }],
-        beats: (C, m) => [{ say: L(nar('（石階盡頭，一扇白玉大門。門上刻著一個男人用雙手撐開天地。）'), nar('（阿鳶把手按在門上，咬破手指，把血抹在門中央。）'), nar('（血順著刻紋流開。整扇門亮起來，慢慢往內打開。）'),
+        beats: (C, m) => [{ say: L(nar('（石階盡頭，一扇白玉大門。門上刻著一個男人用雙手撐開天地。）'), { do: () => { if (G.SZFX) G.SZFX.cue('bloodDoor'); } }, nar('（阿鳶把手按在門上，咬破手指，把血抹在門中央。）'), nar('（血順著刻紋流開。整扇門亮起來，慢慢往內打開。）'),
             nar('（白玉的架子，一層一層。最深處的石台上，放著四樣東西：一面圓鏡、一塊五色的石頭、一張古琴，和一把幾乎跟人一樣高的石斧。）'), X('那把斧……跟阿鳶的墜子，是同一個形狀。')) },
           { fn: () => npcGo(C.ay, 720, 610, 1.8), wait: 10 }, { until: () => !C.ay.march && (settle(C.ay), true), late: () => { C.ay.x = 720; C.ay.y = 610; C.ay.march = 0; settle(C.ay); }, wait: 300 },
           { fn: () => { SC.shake = 4; }, say: L(nar('（阿鳶伸手碰了斧柄。——畫面變白。）'), nar('（很久很久以前。一片什麼都沒有的混沌。一個巨人舉起斧，往下劈。天往上升，地往下沉。）'),
@@ -240,9 +241,9 @@
           { fn: () => { npcGo(C.lu, 760, 640, 3.2); pose(C.lu, 'dash'); }, wait: 20 },
           { say: L(洛('（槍尖直刺過去）放開她！'), nar('（黑影頭也不回，反手一揮。）')) },
           { fn: () => { fx(C.lu, 'dark_wave', 40); pose(C.lu, 'fall'); SC.shake = 10; }, wait: 30 },
-          { fn: () => { if (C.lu) C.lu.alpha = 0.0001; }, say: L(nar('（洛千機被打飛出去，撞進寶庫邊緣的白霧裡，不見了。只有槍上的紅纓，在霧邊晃了一下。）'), 蒼('洛千機！'),
+          { fn: () => { if (C.lu) C.lu.alpha = 0.0001; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('luoFly'); } }, nar('（洛千機被打飛出去，撞進寶庫邊緣的白霧裡，不見了。只有槍上的紅纓，在霧邊晃了一下。）'), 蒼('洛千機！'),
             影('（看著蒼真，金綠色的眼睛彎起來）我不是說過嗎——這一帶的人，手腳不乾淨。'), nar('（蒼真愣住了。）'), 影('好好睡吧，東邊來的劍士。')) },
-          { fn: () => { SC.shake = 16; fx(K.H, 'dark_wave', 40); }, say: L(nar('（黑影一掌打在蒼真胸口。蒼真往後飛，撞破寶庫崩開的牆——外面是懸崖。）'), X('蒼真——！！'), 鳶('蒼真！！')) },
+          { fn: () => { SC.shake = 16; fx(K.H, 'dark_wave', 40); }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('heroFly'); } }, nar('（黑影一掌打在蒼真胸口。蒼真往後飛，撞破寶庫崩開的牆——外面是懸崖。）'), X('蒼真——！！'), 鳶('蒼真！！')) },
           { fn: () => { if (C.ay) C.ay.alpha = 0.0001; if (m.C.sh) { const s0 = m.C.sh; G.NPC = G.NPC.filter(n => n !== s0); } }, say: L(nar('（下墜。雲。風。）'), nar('（黑畫面。風聲越來越遠。）'), 蒼('（……阿鳶。）'), 蒼('（那句話……他說過。在官道上，他說過一模一樣的話。）'),
             nar('（很遠很遠的地方，有人在嘆氣。）'), say('sz_nuwa', '（聲音）……真是的。'), say('sz_nuwa', '（聲音）這孩子，掉得還真深。'), say('sz_nuwa', '（聲音）……撈到了。')) }],
         done: () => { flag('sz6_vault'); flag('sz6_fall'); F().sz_ayuan_gone = 1; F().sz_luo_gone = 1; G.SAVE.markDirty(); G.STORY.later(20, () => { if (SC.id === 'SZ21') SC.trans = { t: 0, to: 'SZ19', at: [760, 640] }; }); } })] });
@@ -445,8 +446,8 @@
   const helianStep = (() => { const b = bossStep('SZ26', 'sz_helian_mo', '真綠洲：打倒沙王・赫連漠', [1150, 640]), r0 = b.run;
     b.run = (q, done) => { r0(q, done); G.STORY.later(20, () => { if (SC.id === 'SZ26') allyJoin('li', U_LI, '李長歌', 850, 640); }); let i = 0;
       const w = () => { const B = G.BOSS, enc = B && B.enc; if (SC.id !== 'SZ26') return; if (!enc || enc.id !== 'sz_helian_mo') { G.STORY.later(20, w); return; } if (enc.done || i) return; const e = enc.units[0];
-        if (e && e.hp <= e.hpMax * 0.5 && e.hp > 0 && !G.DLG.active()) { i = 1; G.DLG.start(L({ do: () => { const S = G.SZFX; if (S) S.clash(S.who('李長歌'), S.who('赫連漠'), { a: 'guard', b: 'skill1' }); } }, nar('（李長歌拔出劍，擋下赫連漠的一戟。劍身上的日月星辰，在陽光下閃了一下。）'), 赫('（停住了。眼睛裡的綠霧，散開了一點點）……這把劍。'),
-          赫('……陛下的劍？'), 赫('陛下……陛下親自來了嗎？雨……雨停了嗎？蚩尤……'), nar('（李長歌看著他，沒有說話。）'), { do: () => { const S = G.SZFX, b = S && S.who('赫連漠'); if (b) { S.burst(b.x, b.y - 40, 'rot_mist', 60); S.burst(b.x, b.y, 'fear_cry', 50); } } }, nar('（綠霧又湧回赫連漠的眼睛裡。他抱著頭，嘶吼。）'), 赫('——守住！！不准退！！'),
+        if (e && e.hp <= e.hpMax * 0.5 && e.hp > 0 && !G.DLG.active()) { i = 1; G.DLG.start(L({ do: () => { const S = G.SZFX; if (S) S.clash(S.who('李長歌'), S.need('赫連漠', 'b_sz_helian_mo', 1.33, 260), { a: 'guard', b: 'skill1' }); } }, nar('（李長歌拔出劍，擋下赫連漠的一戟。劍身上的日月星辰，在陽光下閃了一下。）'), 赫('（停住了。眼睛裡的綠霧，散開了一點點）……這把劍。'),
+          赫('……陛下的劍？'), 赫('陛下……陛下親自來了嗎？雨……雨停了嗎？蚩尤……'), nar('（李長歌看著他，沒有說話。）'), { do: () => { const S = G.SZFX, b = S && S.need('赫連漠', 'b_sz_helian_mo', 1.33, 260); if (b) { S.burst(b.x, b.y - 40, 'rot_mist', 60); S.burst(b.x, b.y, 'fear_cry', 50); } } }, nar('（綠霧又湧回赫連漠的眼睛裡。他抱著頭，嘶吼。）'), 赫('——守住！！不准退！！'),
           P('kuzuha', '他身上有一股藥味……很好聞的藥味。跟神女手心的味道一樣。'), X('……神農鼎。有人用神農鼎，把他叫醒了。'))()); return; } G.STORY.later(6, w); }; G.STORY.later(60, w); }; return b; })();
   const HELIAN = (at, face, clip) => ({ k: 'hl', u: 'n_sz_helian_mo', name: '赫連漠', at, face, act: clip === 'hurt' ? 'down' : null });   /* r3.771.0：赫連漠站位（正式圖；打完＝單膝跪地停住） */
   const spare = () => F().sz_tugang === 'spare', killed = () => F().sz_tugang === 'kill';
@@ -649,7 +650,7 @@
             蚩('（聲音在發抖——不是怕，是興奮）黃帝的劍！！'), 蚩('哈哈哈哈！幾千年了，又見到你了！你的主人呢？那個用車子跟我打仗的傢伙呢？！'), 李('不認識。我只是個喝酒的。'),
             蚩('喝酒的？（大笑）拿著那把劍，說自己只是喝酒的！'), 李('（劍尖往前一送）回去。')) },
           { fn: () => { pose(C.li, 'skill1'); fx(C.li, 'holy_glint', 60); const n = m.C.cy; if (n) { fx(n, 'stomp_wave', 50); n.x += 90; if (n.u) n.clip = n.u.act.cy_hurt || n.clip; } G.SC.shake = 6; }, wait: 30 },
-          { fn: () => { const n = m.C.cy; if (n && n.u) n.clip = n.u.act.cy_idle; }, say: L(nar('（一道劍氣劈開楓林，把蚩尤推回祭壇邊緣。蚩尤的青銅面具裂開一道縫。）'), 蚩('（摸著面具的裂縫，笑得更大聲）……好！好劍！'), 蚩('可是今天，我手上的東西配不上它。'),
+          { fn: () => { const n = m.C.cy; if (n && n.u) n.clip = n.u.act.cy_idle; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('liWave'); } }, nar('（一道劍氣劈開楓林，把蚩尤推回祭壇邊緣。蚩尤的青銅面具裂開一道縫。）'), 蚩('（摸著面具的裂縫，笑得更大聲）……好！好劍！'), 蚩('可是今天，我手上的東西配不上它。'),
             蚩('（往後退進楓林的霧裡）下次見面，我會拿著一把配得上這把劍的東西。'), 蚩('在這片平原上，再打一次！我們兩個的仗，還沒打完！')) },
           { fn: () => { const n = m.C.cy; if (n && n.u) n.clip = n.u.act.cy_fog_vanish || n.clip; fx(n, 'dark_wave', 50); }, wait: 40 },
           { fn: () => bGone(m, 'cy'), say: L(nar('（蚩尤消失在霧裡。）'), 李('（收劍，劍尖垂下來，手在微微發抖）……'), 蒼('你沒事吧？'), 李('（笑，臉色有點白）沒事。……這把劍，揮一次，好像就會拿走我一點什麼。')) }],
@@ -748,7 +749,7 @@
         beats: (C, m) => [{ say: L(nar('（一隻山𤢖抱著還魂草不放，對著他們齜牙。）'), P('shiro', '牠不是要打。牠是在保護那株草。'),
             { choice: [
               { label: '拿肉乾跟牠換', then: [{ do: () => { F().sz9_ape = 'trade'; G.SAVE.markDirty(); } }, nar('（山𤢖聞了聞肉乾，把還魂草放在地上，叼著肉乾跑了。）')] },
-              { label: '打倒牠', then: [{ do: () => { F().sz9_ape = 'fight'; G.SAVE.markDirty(); } }, nar('（山𤢖把還魂草往身後一藏，撲了過來。）')] }] }) },
+              { label: '打倒牠', then: [{ do: () => { F().sz9_ape = 'fight'; G.SAVE.markDirty(); } }, { do: () => { if (G.SZFX) G.SZFX.cue('shanxiao'); } }, nar('（山𤢖把還魂草往身後一藏，撲了過來。）')] }] }) },
           { fn: () => { if (F().sz9_ape === 'trade') { const n = C.sx; if (n) { npcGo(n, 1700, 600); } } else { AMB().remove(C.sx); delete m.C.sx; } }, wait: 30 }] }),
       ckill(() => F().sz9_ape === 'fight', { map: 'SZ15', at: [1000, 620], text: '神農架原始林：打倒山𤢖', n: 1, foes: ['sz_xiaoyang'], elite: '山𤢖', eliteT: 'sz_xiaoyang', eliteR: 1.2, eliteSub: '抱著還魂草的山中猿妖' }),
       { t: 'fn', map: 'SZ15', text: '神農架原始林：還魂草', run: (q, done) => { const f = F(); (f.sz9_herbs = f.sz9_herbs || {}).還魂草 = 1; G.SAVE.markDirty(); G.UI.toast('取得　還魂草（手記：第七日）　7／7'); G.STORY.later(30, done); } },
@@ -818,12 +819,12 @@
       /* 第二場　冰與火之間 */
       fn('SZ13', '湖心裂縫：冰與火之間', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [300, 660], face: 1 }],
         beats: (C, m) => [{ say: L(nar('（湖心，冰層裂開一道很深的縫。往下看，一半是藍白色的冰壁，一半是暗紅色的光。）'), P('kuzuha', '冷的和熱的……在打架。'), P('shiro', '下面有人的味道。很淡，很冷。……像雪。'),
-            nar('（沿著冰壁往下。冰裡鑽出一群渾身冒著蒸氣的妖怪，發了瘋一樣撲過來。）')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
+            { do: () => { if (G.SZFX) G.SZFX.cue('steam'); } }, nar('（沿著冰壁往下。冰裡鑽出一群渾身冒著蒸氣的妖怪，發了瘋一樣撲過來。）')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
       { t: 'kill', map: 'SZ13', at: [700, 660], text: '天池岩漿洞：擊退被熱氣逼瘋的妖怪', n: 7, foes: ['sz_bingcan', 'sz_xueguai'] },   /* r3.772.0：冰蠶正式圖 */
       /* 第三場　撞牆的蛇 */
       fn('SZ13', '天池岩漿洞：撞冰牆的黑蛇', { near: null, cast: [{ k: 'lh', glow: 'ice', name: '凌寒仙子', at: ICEW, face: 1 }],
         beats: () => [{ say: L(李('（擦掉臉上的汗，又被冰凍得發抖）一邊熱一邊冷……這種地方，酒都會壞。'), nar('（巨大的洞窟。洞的一邊是一面很厚的冰牆，像瀑布一樣從洞頂垂下來；另一邊是翻滾的熔岩。）'), nar('（冰牆的正中央，封著一個人影。）'),
-            nar('（熔岩裡，一條巨大的黑蛇一次一次地撞向冰牆。每撞一次，冰牆就裂開一道縫，又慢慢合起來。）'), P('kuzuha', '修蛇……！羿斬的六害之一。牠能一口吞下一頭象。'), X('牠在撞冰牆——要把裡面的人撞出來！'),
+            { do: () => { if (G.SZFX) G.SZFX.cue('icewall'); } }, nar('（熔岩裡，一條巨大的黑蛇一次一次地撞向冰牆。每撞一次，冰牆就裂開一道縫，又慢慢合起來。）'), P('kuzuha', '修蛇……！羿斬的六害之一。牠能一口吞下一頭象。'), X('牠在撞冰牆——要把裡面的人撞出來！'),
             李('（拔劍）不，是要把裡面的火放出來。冰牆破了，這座山就醒了。')) }] }),
       xiusheStep,
       /* 第四場　冰柱裡的人 */
@@ -879,7 +880,7 @@
     steps: [
       /* 第一場　陣法廳的小姑娘 */
       fn('SZ10', '陣法廳：活的陣', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [520, 660], face: 1 }],
-        beats: (C, m) => [{ say: L(nar('（地下宮殿塌了一半。往深處走，大廳地上刻著一個巨大的圓陣，陣的中央一圈一圈地亮著暗綠色的光。）'), P('enno', '……這個陣，是活的。另一邊有東西在呼吸。'),
+        beats: (C, m) => [{ say: L({ do: () => { if (G.SZFX) G.SZFX.cue('circle'); } }, nar('（地下宮殿塌了一半。往深處走，大廳地上刻著一個巨大的圓陣，陣的中央一圈一圈地亮著暗綠色的光。）'), P('enno', '……這個陣，是活的。另一邊有東西在呼吸。'),
             nar('（喀啦、喀啦。一具青銅人偶從柱子後面搖搖晃晃地走出來，手臂上的戟對著他們。）'), X('是那天地震的時候，睜開眼睛的人偶！')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
       { t: 'kill', map: 'SZ10', at: [1000, 640], text: '陣法廳：擋下失控的青銅機關衛士', n: 3, foes: ['sz_jiguan_guard'] },
       fn('SZ10', '陣法廳：抱住人偶的小女孩', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', from: [1450, 600], at: [1060, 640], face: -1 }, { k: 'li', u: U_LI, name: '李長歌', at: [760, 660], face: 1 }],
@@ -896,7 +897,7 @@
       fn('SZ30', '妖界・外域：彎的天', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [700, 700], face: 1 }],
         beats: (C, m) => [{ say: L(nar('（紫色的草原。天空不是平的——是彎的，像一個倒扣的碗。碗的內側，隱約刻著很大很大的青銅花紋：一張饕餮的臉。）'), P('hayate', '……風在繞圈。這裡沒有邊。往哪裡吹，最後都會回到這裡。'),
             P('shion', '水也是。每一條小溪，都往中間流。'), P('kuzuha', '天上那張臉……我在哪裡看過。鼎上？還是壺上？'), 李('（抬頭看了很久，喝了一口酒）……我們好像在什麼東西的「裡面」。'),
-            nar('（一隻有九個人頭的大鳥從天上俯衝下來。）')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
+            { do: () => { if (G.SZFX) G.SZFX.cue('jiufeng'); } }, nar('（一隻有九個人頭的大鳥從天上俯衝下來。）')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
       { t: 'kill', map: 'SZ30', at: [1000, 640], text: '妖界・外域：打倒九鳳', n: 3, foes: ['sz_jiufeng'], elite: '九鳳', eliteT: 'sz_jiufeng_elite', eliteR: 1.3, eliteSub: '九個人頭的大鳥' },
       fn('SZ30', '妖界・外域：沒有臉的舞者', { near: 'dj', r: 280, label: '跳舞的影子', cast: [{ k: 'dj', anim: 'e_sz_dijiang', clip: 'idle', hk: 0.9, nat: 1, name: '帝江', at: [1150, 620], face: -1 }],
         beats: (C, m) => [{ fn: () => allyDrop('li'), say: L(nar('（草原中央，一團黃色的、像布袋一樣的東西在跳舞。牠有六隻腳、四片翅膀，沒有臉。）'), nar('（牠停下來，轉向他們——雖然沒有臉，卻像是在看。）'),
@@ -905,7 +906,7 @@
               { label: '「你跳得很好。」', then: [{ do: () => { F().sz11_dijiang = 1; G.SAVE.markDirty(); } }, 帝('（愣了很久，然後高興得原地轉了三圈）……跳得很好！'), 帝('從來沒有人看我跳舞。大家都在找我的臉，找不到就跑了。'),
                 帝('你們要去壺……去中間的話，往有鐘聲的地方走。'), nar('（牠又開始跳舞。）')] },
               { label: '「你沒有臉。」', then: [{ do: () => { F().sz11_dijiang = 0; G.SAVE.markDirty(); } }, 帝('（不動了）……嗯。我知道。'), nar('（牠慢慢跳走了。）')] },
-              { label: '打倒牠', then: [{ do: () => { F().sz11_dijiang = -1; G.SAVE.markDirty(); } }, nar('（帝江鼓起翅膀，撲了過來。）')] }] }) },
+              { label: '打倒牠', then: [{ do: () => { F().sz11_dijiang = -1; G.SAVE.markDirty(); } }, { do: () => { if (G.SZFX) G.SZFX.cue('dijiang'); } }, nar('（帝江鼓起翅膀，撲了過來。）')] }] }) },
           { fn: () => { const n = m.C.dj; if (!n) return; if (F().sz11_dijiang === 0) npcGo(n, 1700, 600); else if (F().sz11_dijiang === -1) { G.NPC = G.NPC.filter(o => o !== n); delete m.C.dj; } }, wait: 30 }] }),
       ckill(() => F().sz11_dijiang === -1, { map: 'SZ30', at: [1150, 620], text: '妖界・外域：打倒帝江', n: 1, foes: ['sz_dijiang'], elite: '帝江', eliteT: 'sz_dijiang', eliteR: 1.2, eliteSub: '沒有臉的舞者' }),
       { t: 'fn', map: 'SZ30', text: '妖界・外域：往有鐘聲的地方走', run: (q, done) => { flag('sz11_outer'); G.UI.toast(F().sz11_dijiang === 1 ? '往有鐘聲的地方走——東邊是壺心；西邊的迷霧谷，河往上流' : '東邊是壺心；西邊的迷霧谷，河往上流'); G.STORY.later(20, done); } },
@@ -1001,7 +1002,7 @@
             nar('（村子的入口，一個鮫人拿著珊瑚矛擋在路上。他看到他們，突然哭了起來。眼淚一掉出來，就變成一顆一顆的珍珠，落在沙上。）'), 鮫('……又是陸上的人。'), 鮫('你們是來搶珍珠的吧。每一個陸上的人，都是來看我們哭的。'),
             { choice: [
               { label: '「我們不要珍珠。」（撿起珍珠還給他）', then: [{ do: () => { F().sz12_jiao = 1; G.SAVE.markDirty(); } }, 鮫('（愣住，看著手裡的珍珠）……還給我？'), 鮫('（擦掉眼淚，這次沒有變成珍珠）……進去吧。族長在等。')] },
-              { label: '打倒他', then: [{ do: () => { F().sz12_jiao = 0; G.SAVE.markDirty(); } }, nar('（鮫人握緊珊瑚矛，衝了過來。）')] }] }) },
+              { label: '打倒他', then: [{ do: () => { F().sz12_jiao = 0; G.SAVE.markDirty(); } }, { do: () => { if (G.SZFX) G.SZFX.cue('jiaoren'); } }, nar('（鮫人握緊珊瑚矛，衝了過來。）')] }] }) },
           { fn: () => { const n = m.C.jr; if (!n) return; if (F().sz12_jiao === 1) npcGo(n, 200, 640); else { G.NPC = G.NPC.filter(o => o !== n); delete m.C.jr; } }, wait: 30 }] }),
       ckill(() => F().sz12_jiao === 0, { map: 'SZ45', at: [600, 620], text: '鮫人村：打倒擋路的鮫人', n: 1, foes: ['sz_jiaoren'], elite: '鮫人', eliteT: 'sz_jiaoren', eliteR: 1.1, eliteSub: '拿珊瑚矛的守衛' }),
       fn('SZ45', '鮫人村：族長的貝殼屋', { near: 'jc', r: 260, label: '鮫人族長', cast: [{ k: 'jc', u: 'n_sz_jiao_chief', name: '鮫人族長', at: [1060, 600], face: -1 }, { k: 'jg', u: 'n_sz_jiao_girl', name: '鮫人少女', at: [1180, 610], face: -1 }],
@@ -1012,11 +1013,11 @@
       /* 第四場　蛟 */
       fn('SZ45', '湖心珊瑚台：盤在台上的蛟', { near: null, cast: [{ k: 'jo', anim: 'e_sz_jiao', clip: 'idle', hk: 1.0, nat: 1, name: '蛟', at: [900, 640], face: -1 }, { k: 'li', u: U_LI, name: '李長歌', from: [100, 620], at: [500, 650], face: 1 }],
         beats: (C, m) => [{ say: L(nar('（湖心的湖底，一座白珊瑚堆成的高台。台上放著一顆發著暖光的大珍珠。）'), nar('（一條像蛇又像龍的巨大生物盤在台上，鱗片是青黑色的，頭上有一對還沒長完的角。）'),
-            李('（從上面游下來，頭髮還亂的）……睡了一覺，你們就跑到湖底來了。'), P('kuzuha', '蛟……還沒化成龍的蛟。牠想吃那顆珠子，化成龍。'), nar('（蛟張開嘴，一道冰冷的水流衝過來。）')) },
+            李('（從上面游下來，頭髮還亂的）……睡了一覺，你們就跑到湖底來了。'), P('kuzuha', '蛟……還沒化成龍的蛟。牠想吃那顆珠子，化成龍。'), { do: () => { if (G.SZFX) G.SZFX.cue('jiaoBreath'); } }, nar('（蛟張開嘴，一道冰冷的水流衝過來。）')) },
           { fn: () => { const n = m.C.jo; if (n) { G.NPC = G.NPC.filter(o => o !== n); delete m.C.jo; } fx({ x: 900, y: 600, face: -1 }, 'water_jet', 40); }, wait: 5 }] }),
       eliteBoss('SZ45', 'sz_jiao', '蛟', '想吞下暖潮珠化龍的蛟', [900, 640], 14, 1.6, 1),
       fn('SZ45', '湖心珊瑚台：吞下去的珠子', { near: null, cast: [{ k: 'jc', u: 'n_sz_jiao_chief', name: '鮫人族長', from: [1500, 600], at: [1060, 610], face: -1 }, { k: 'jg', u: 'n_sz_jiao_girl', name: '鮫人少女', from: [1550, 620], at: [1180, 620], face: -1 }],
-        beats: () => [{ fn: () => { allyDrop('li'); F().sz_pearl = 1; G.SAVE.markDirty(); }, say: L(nar('（蛟被打得撞在珊瑚台上。牠回過頭，一口把台上的暖潮珠吞了下去。）'), X('珠子——！'),
+        beats: () => [{ fn: () => { allyDrop('li'); F().sz_pearl = 1; G.SAVE.markDirty(); }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('jiaoHit'); } }, nar('（蛟被打得撞在珊瑚台上。牠回過頭，一口把台上的暖潮珠吞了下去。）'), X('珠子——！'),
             nar('（蛟發出最後一聲長嘯，身體一軟，沉進湖底最深的黑暗裡。）'), nar('（湖水一下子變冷了。頭頂上，傳來喀啦、喀啦的聲音——湖面在結冰。）'),
             族('（游過來，臉色發白）……沉到「水中月」那一帶去了。'), 族('那裡太深了。只有滿月的晚上，月光照得到那裡。'), 少2('（抓著族長的手）……湖會凍住嗎？我們……會被關在冰下面嗎？'),
             蒼('滿月是什麼時候？'), 族('……三天後。'), 蒼('三天後，我們去拿回來。')) }],
@@ -1043,7 +1044,7 @@
           { fn: () => goMap('SZ29', [300, 640]), wait: 5 }] }),
       fn('SZ29', '水中月：倒過來的水', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [460, 660], face: 1 }],
         beats: (C, m) => [{ say: L(nar('（往下潛。四周是銀白色的光，上下左右都是月亮。分不清哪裡是水、哪裡是天。）'), P('shion', '……這裡的水，是倒過來的。往上流，往月亮流。'),
-            nar('（月光裡鑽出一群妖怪，身上的鱗片反射著月光。）')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
+            { do: () => { if (G.SZFX) G.SZFX.cue('moonFoes'); } }, nar('（月光裡鑽出一群妖怪，身上的鱗片反射著月光。）')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
       { t: 'kill', map: 'SZ29', at: [900, 660], text: '水中月：擊退月光裡的妖怪', n: 8, foes: ['sz_shuihu', 'sz_jiaoren'] },   /* r3.772.0：水虎正式圖 */
       fn('SZ29', '水中月：蛟的骨頭與昊天塔', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [760, 660], face: 1 }, { k: 'sg', glow: 'holy', name: '湖心亭的仙人', at: [1000, 500], face: -1 }],
         beats: C => [{ fn: () => allyDrop('li'), say: L(nar('（最深處。蛟的骨頭沉在月光的底部，已經只剩一副空殼。骨頭中間，一顆暖光的珍珠靜靜地浮著。）')) },
@@ -1145,11 +1146,11 @@
             鈴('可是一輩子都不動的機關，好可憐喔。'), 鈴('它們被造出來，就是想做點什麼吧。'), 李('（坐在她旁邊）……被造出來，就想做點什麼。'), 李('（看著自己的劍）這話，我好像也聽人說過。')) }],
         done: () => { flag('mo_outer'); if (G.SZM_EXITS) G.SZM_EXITS(); } }),
       fn('SZ42', '機關城・核心：首', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', at: [560, 650], face: 1 }],
-        beats: () => [{ say: L(nar('（圓形的大廳。中央一根巨大的齒輪柱，一直往上延伸到看不見的黑暗裡。柱子前面，蹲著一具比其他衛士大好幾倍的青銅巨人。四隻手臂，胸口的爐柵裡透出紅光。）'), 鈴('……「首」。'),
-            { do: () => { const S = G.SZFX; if (!S) return; const b = S.who('機關衛士・首'); S.arrive(b ? b.x : H.x + 300, b ? b.y : H.y, { fx: 'eruption', shake: 10 }); } }, nar('（首的眼睛亮了。它站起來，四隻手臂一起舉起。爐柵裡的火猛地竄高。）'), 鈴('它也在找！它也不知道要守什麼！'), 鈴('別打核心！打手臂、打腳！讓它停下來就好！')) }] }),
+        beats: () => [{ say: L({ do: () => { const S = G.SZFX; if (S) S.need('機關衛士・首', 'b_sz_jiguan_chief', 3.0, 360); } }, nar('（圓形的大廳。中央一根巨大的齒輪柱，一直往上延伸到看不見的黑暗裡。柱子前面，蹲著一具比其他衛士大好幾倍的青銅巨人。四隻手臂，胸口的爐柵裡透出紅光。）'), 鈴('……「首」。'),
+            { do: () => { const S = G.SZFX; if (!S) return; const b = S.need('機關衛士・首', 'b_sz_jiguan_chief', 3.0, 360); S.arrive(b ? b.x : H.x + 300, b ? b.y : H.y, { fx: 'eruption', shake: 10, h: 3.0, top: 'holy_glint', top2: 'fire_burst' }); } }, nar('（首的眼睛亮了。它站起來，四隻手臂一起舉起。爐柵裡的火猛地竄高。）'), 鈴('它也在找！它也不知道要守什麼！'), 鈴('別打核心！打手臂、打腳！讓它停下來就好！')) }] }),
       chiefStep,
       fn('SZ42', '機關城・核心：守印。印失，守人。', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', at: [700, 640], face: 1 }],
-        beats: (C, m) => [{ fn: () => { allyDrop('ql'); if (F().mo_chief === 'calm') bStand(m, 'jc', 'b_sz_jiguan_chief', 'jc_kneel_idle', '機關衛士・首', 900, 600, -1, 0.9); }, say: L(() => F().mo_chief === 'break' ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.who('機關衛士・首'), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; S.burst(x, y - 140, 'blast', 50); S.later(10, () => { S.burst(x, y, 'bone_crush', 60); S.burst(x, y, 'press_dust', 50); G.SC.shake = 12; }); if (b) S.fall(b, { delay: 12, how: 'parts' }); } }, nar('（首的爐柵碎開，火熄了。巨大的身體慢慢倒下，散成一地零件。）'), 鈴('（跪在零件中間，撿起一塊銅板，念出上面的字）……「守印。印失，守人。」'),
+        beats: (C, m) => [{ fn: () => { allyDrop('ql'); if (F().mo_chief === 'calm') bStand(m, 'jc', 'b_sz_jiguan_chief', 'jc_kneel_idle', '機關衛士・首', 900, 600, -1, 0.9); }, say: L(() => F().mo_chief === 'break' ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('機關衛士・首', 'b_sz_jiguan_chief', 3.0, 360), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; S.burst(x, y - 140, 'blast', 50); S.later(10, () => { S.burst(x, y, 'bone_crush', 60); S.burst(x, y, 'press_dust', 50); G.SC.shake = 12; }); if (b) S.fall(b, { delay: 12, how: 'parts' }); } }, nar('（首的爐柵碎開，火熄了。巨大的身體慢慢倒下，散成一地零件。）'), 鈴('（跪在零件中間，撿起一塊銅板，念出上面的字）……「守印。印失，守人。」'),
               鈴('……它本來，是要去守人的。'), 鈴('（擦掉眼淚）……沒關係。它的命令板還在。我可以把這塊板子，裝到別的衛士身上。'), nar('（城裡的衛士一具一具停下來——命令斷了，它們只是站著，不動了。）')]
             : [nar('（首的四隻手臂垂下，膝蓋跪地。胸口的火變小了，可是還亮著。）'), 鈴('（衝上去，爬到它胸口的位置，用小錘撬開一塊銅板）……找到了！命令板！'), nar('（小鈴看著銅板上的字，愣住了。）'), X('寫著什麼？')(),
               鈴('（小聲念）「守印。」'), 鈴('「印失——守人。」'), 鈴('……祖師爺早就寫好了。印不見了，就去守人。'), 鈴('可是這一行字，被震歪了。它讀不到後半句。'), 鈴('（用小錘一下一下把銅板敲平）……好了。'),
@@ -1204,7 +1205,7 @@
           { fn: () => { npcGo(C.li, 900, 630); }, wait: 30 },
           { fn: () => { pose(C.li, 'skill1'); fx(C.li, 'holy_glint', 50); const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_roar; fx(n, 'dark_wave', 40); }, say: L(nar('（李長歌拔劍。劍身上的日月星辰亮了起來。）'), nar('（蚩尤舉斧。斧刃上的星光，也亮了起來。）'), nar('（兩人同時衝出去。）')) },
           { fn: () => { pose(C.li, 'atk1'); const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_attack1; fx(C.li, 'holy_trail', 40); fx(n, 'kick_impact', 30); G.SC.shake = 6; }, wait: 25 },
-          { fn: () => pose(C.li, 'idle'), say: L(nar('（第一擊。劍氣和斧光撞在一起，整片楓林往外彎了一下。）'), 李('（後退兩步，甩甩頭）……奇怪。'), 李('剛才那家客棧的酒……是什麼味道來著？')) },
+          { fn: () => pose(C.li, 'idle'), say: L({ do: () => { if (G.SZFX) G.SZFX.cue('clashLi'); } }, nar('（第一擊。劍氣和斧光撞在一起，整片楓林往外彎了一下。）'), 李('（後退兩步，甩甩頭）……奇怪。'), 李('剛才那家客棧的酒……是什麼味道來著？')) },
           { fn: () => { pose(C.li, 'atk2'); const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_attack2; fx(n, 'stone_crack', 40); G.SC.shake = 8; }, wait: 25 },
           { fn: () => pose(C.li, 'idle'), say: L(nar('（第二擊。地面裂開一道縫。）'), 蚩2('好劍！好劍！幾千年了！'), 李('（喘氣）……那個老闆娘……叫什麼名字……'), X('（摀住嘴）……三娘。柳三娘！'), 李('（笑）……對。三娘。'), nar('（李長歌又揮出第三劍。）')) },
           { fn: () => { pose(C.li, 'skill2'); const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_skill1; fx(n, 'stomp_wave', 50); fx(C.li, 'kick_impact', 30); G.SC.shake = 12; }, wait: 20 },
@@ -1216,7 +1217,7 @@
         done: () => flag('sz14_duel') }),
       bossLines('SZ35', 'sz_chiyou_axe', '蚩尤祭祀地：打倒蚩尤（盤古斧）', [1000, 620], [
         [0.7, [蚩2('（斧插進地中央，雙手往兩邊推）——天在上！地在下！'), X('往上跳！快！')]],
-        [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.who('蚩尤'), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; for (let i = 0; i < 6; i++) S.later(i * 6, () => S.burst(x + (i - 2.5) * 120, y - 30 + (i % 2) * 40, 'grudge_fire', 60)); S.later(30, () => S.burst(x, y - 120, 'bone_crush', 50)); } }, nar('（楓林全部燒成暗紅色。蚩尤的青銅面具整片裂開，露出底下的臉——一張很老、很累，卻在笑的臉。）'), 蚩2('哈哈哈哈！好！好！就是這樣！再來！'), 蚩2('上一次，我輸給一輛車！這一次——')]],
+        [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('蚩尤', 'b_sz_chiyou_axe', 2.2, 320), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; for (let i = 0; i < 6; i++) S.later(i * 6, () => S.burst(x + (i - 2.5) * 120, y - 30 + (i % 2) * 40, 'grudge_fire', 60)); S.later(30, () => S.burst(x, y - 120, 'bone_crush', 50)); } }, nar('（楓林全部燒成暗紅色。蚩尤的青銅面具整片裂開，露出底下的臉——一張很老、很累，卻在笑的臉。）'), 蚩2('哈哈哈哈！好！好！就是這樣！再來！'), 蚩2('上一次，我輸給一輛車！這一次——')]],
         [0.15, [蚩2('（消失在楓葉裡）……你看得到我嗎？')]]]),
       fn('SZ35', '蚩尤祭祀地：一群人', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [560, 650], face: 1 }, { k: 'su', u: U_SU, name: '黎素心', at: [420, 620], face: 1 }, { k: 'w1', u: U_GRD, name: '九黎戰士', at: [320, 660], face: 1 }, { k: 'w2', u: U_GRD, name: '九黎戰士', at: [260, 610], face: 1 }],
         beats: (C, m) => [{ fn: () => bStand(m, 'cy', 'b_sz_chiyou_axe', 'ca_down', '蚩尤', 1000, 620, -1, 1.25), wait: 5 }, { until: () => m.C.cy && m.C.cy.u, late: () => 0, wait: 300 },
@@ -1449,14 +1450,14 @@
     steps: [
       { t: 'fn', map: 'SZ38', text: '香格里拉：先替天京解決大陣（昭寧公主的信）', run: (q, done) => { if (F().wr_done) { G.STORY.later(10, done); return; } G.UI.toast('天京那邊還有事——先去天京，看看昭寧公主的信'); } },
       fn('SZ38', '香格里拉：雲上的城', { near: null, cast: GODS2().concat([{ k: 'gd', u: 'n_sz_divine_guard', name: '守堡的神兵', at: [1100, 560], face: -1 }, { k: 'ly', u: U_LY, name: '黎鳶', at: [640, 640], face: 1 }, KG([520, 620], 1), LIa([720, 660])]),
-        beats: (C, m) => [{ say: L(nar('（高原的盡頭，雲海裡浮出一座白色的城。城牆是石頭砌的，城門上掛著很舊的旗，旗上畫著很多不同的神紋——有北方的符文、西方的月桂、東方的雲雷。）'), 黎('（抬頭看著城）……好漂亮。'),
+        beats: (C, m) => [{ say: L({ do: () => { if (G.SZFX) G.SZFX.cue('cloudCity'); } }, nar('（高原的盡頭，雲海裡浮出一座白色的城。城牆是石頭砌的，城門上掛著很舊的旗，旗上畫著很多不同的神紋——有北方的符文、西方的月桂、東方的雲雷。）'), 黎('（抬頭看著城）……好漂亮。'),
             神兵('（在城門口行禮，聲音像石頭在說話）女媧大人。伏羲大人。……又見面了。'), 媧('（摸著城門上的舊旗）……還在。'), 媧('上古諸神之戰的時候，這裡是眾神的營地。北方的神、西方的神、我們，一起住在這座城裡。'),
             羲('那扇門，就在城門口的正下方。我們守著門，打了最後一仗。'), 羲('（看著城門外的雲海）……現在，又要在這裡打一次了。'), P('hayate', '……城門外面，風是往下吹的。很深很深的下面。')) },
           { fn: () => { kgClip(m, 'walk'); npcGo(m.C.kg, 900, 600); }, wait: 30 }, { fn: () => { kgClip(m, 'wobble'); G.SC.shake = 3; }, say: L(壺('（機關身體搖搖晃晃走進城門，撞到門柱）……哎喲。幾千年了，門檻還是這麼高。')) }],
         done: () => flag('sz17_arrive') }),
       fn('SZ38', '香格里拉城頭：灰色的羽毛', { near: null, cast: [{ k: 'at', who: '雅典娜', from: [1500, 560], at: [1000, 600], face: -1 }],
         beats: () => [{ fn: () => fx({ x: G.H.x, y: G.H.y - 60, face: 1 }, 'wing_gust', 40), say: L(nar('（蒼真拿出雅典娜給的那根灰白羽毛，丟向天空。）'), nar('（羽毛在風裡轉了三圈，化成一隻貓頭鷹，往西邊飛去。）'),
-            nar('（過了一會兒，西邊的雲裂開一道金色的縫。一排銅盾、銅槍的戰士，從縫裡一個接一個走出來。最前面，一個穿著戰裝的女神放下頭盔的護頰。）'), 雅('東方的劍士。……我說過，奧林匹斯的大門永遠為你開著。'),
+            { do: () => { if (G.SZFX) G.SZFX.cue('goldCloud'); } }, nar('（過了一會兒，西邊的雲裂開一道金色的縫。一排銅盾、銅槍的戰士，從縫裡一個接一個走出來。最前面，一個穿著戰裝的女神放下頭盔的護頰。）'), 雅('東方的劍士。……我說過，奧林匹斯的大門永遠為你開著。'),
             雅('（看著香格里拉的城牆）……原來是這裡。父親說過，很久以前，他跟著一群東方的神，在一座雲上的城裡打過一仗。'), 雅('父親晚一點到。他說他要「先跟一個人打招呼」。'), X('……一個人？'), 雅('（嘴角一動）……北方的那一位。')) }],
         done: () => flag('sz17_athena') }),
       fn('SZ38', '香格里拉城門：兩個眾神之父', { near: null, cast: [{ k: 'od', who: '奧丁', from: [200, 600], at: [760, 600], face: 1 }, { k: 'fr', who: '芙蕾雅', from: [150, 630], at: [660, 630], face: 1 }, { k: 'at', who: '雅典娜', at: [1150, 610], face: -1 }],
@@ -1525,7 +1526,7 @@
         godsUp();
         HWo.startFight2({ map: 'SZ39', title: '守住結界', label: '第 ' + a + '～' + b + ' 段：第', from: FROM, guard: Object.assign({}, GUARD), waves,
           onWin: () => { const L2 = after && after(); if (L2 && L2.length) G.DLG.start(L(...L2)(), () => G.STORY.later(20, done)); else G.STORY.later(20, done); },
-          onFail: () => G.DLG.start(L(nar('（結界被撞出一個大洞——女媧和伏羲咬著牙，把光一點一點補回去。）'), 羲('……再來一次。這一段，重新守。'))(), () => G.STORY.later(40, go)) }); sup(); };
+          onFail: () => G.DLG.start(L({ do: () => { if (G.SZFX) G.SZFX.cue('shieldHole'); } }, nar('（結界被撞出一個大洞——女媧和伏羲咬著牙，把光一點一點補回去。）'), 羲('……再來一次。這一段，重新守。'))(), () => G.STORY.later(40, go)) }); sup(); };
       /* 盟友的回響：〔給金丹〕姜芷每 20 秒補主角與結界一成；墨家衛士守兩側（不拆＝每 10 秒補結界 2、拆＝1） */
       const sup = () => { let k = 0; const w = () => { const f = HWo.fight; if (!f || f.map !== 'SZ39' || SC.id !== 'SZ39') return; if (G.DLG.active()) { G.STORY.later(30, w); return; } k++;
           if (F().mo_vow && k % 10 === 0) f.dur = Math.min(100, f.dur + (F().mo_chief === 'break' ? 1 : 2));
@@ -1589,7 +1590,7 @@
           { fn: () => { fx(m.C.sr, 'fire_burst', 40); bGone(m, 'sr'); bGone(m, 'lk'); }, wait: 10 }],
         done: () => flag('sz18_w10') }),
       waveChunk(11, 13, () => [宙('（站在城牆最高處，一直看著門）……門縫，大了一點。'), 守2('（看著衛士一具一具擋在結界前）……祖師爺。您看見了嗎。這叫守。'), 鈴('（坐在衛士肩膀上丟齒輪）爺爺！第三具的腳快掉了！')]),
-      waveChunk(14, 15, () => [nar('（泰坦眷屬的投石打在結界上。結界整片晃了一下，裂開好幾道。）'), nar('（女媧跪下一隻膝蓋。）'), 羲('女媧！'), 媧('（撐著站起來）……哥哥那時候，撐的比這個重。'),
+      waveChunk(14, 15, () => [{ do: () => { if (G.SZFX) G.SZFX.cue('shieldRock'); } }, nar('（泰坦眷屬的投石打在結界上。結界整片晃了一下，裂開好幾道。）'), nar('（女媧跪下一隻膝蓋。）'), 羲('女媧！'), 媧('（撐著站起來）……哥哥那時候，撐的比這個重。'),
         pill2() ? 姜2('（跑到女媧身後，雙手按在她背上）——回來！') : X('（跪在結界邊，雙手合十）……拜託，撐住。')()]),
       waveChunk(16, 17, () => [F().sz_tugang === 'spare' ? 屠2('（大刀砍翻一個冰巨人）……還債的！往前！') : null, 昭('（臉上都是灰）……天京的兵，沒有一個退！')]),
       waveChunk(18, 19, () => [黎('（站在結界裡，抓著墜子）……他要來了。'), 黎('他身上……有洛千機的味道。')]),
@@ -1628,7 +1629,7 @@
       { t: 'fn', map: 'SZ39', text: '地淵戰場・第 30 波：擋下赫爾召出的冥界亡者', run: (q, done) => { const HWo = G.HW; if (!HWo || !HWo.startFight2) { done(); return; } const m = { C: {}, sts: [] };
           bStand(m, 'hl', 'b_gd_hel', 'hel_throne_cast', '赫爾', 1150, 560, -1, 1.1);
           const go = () => HWo.startFight2({ map: 'SZ39', title: '赫爾的冥界', label: '第', from: FROM, guard: Object.assign({}, GUARD), waves: [{ t: ['sz_abyss_crawler', 'gd_frost_giant'], n: 6, lv: 5 }, { t: ['sz_abyss_crawler'], n: 5, lv: 5, elite: '冥界的守門犬', eliteT: 'gd_frost_giant', eliteSub: '赫爾的僕從', eliteK: 6 }],
-            onWin: () => { bGone(m, 'hl'); G.STORY.later(20, done); }, onFail: () => G.DLG.start(L(nar('（結界被撞出一個大洞——女媧和伏羲咬著牙，把光一點一點補回去。）'))(), () => G.STORY.later(40, go)) });
+            onWin: () => { bGone(m, 'hl'); G.STORY.later(20, done); }, onFail: () => G.DLG.start(L({ do: () => { if (G.SZFX) G.SZFX.cue('shieldHole'); } }, nar('（結界被撞出一個大洞——女媧和伏羲咬著牙，把光一點一點補回去。）'))(), () => G.STORY.later(40, go)) });
           go(); } },
       fn('SZ39', '地淵戰場・第 30 波：蘇爾特', { near: null, cast: [{ k: 'ly', u: U_LY, name: '黎鳶', at: [760, 640], face: 1 }, { k: 'iz', who: '伊邪那美', at: [860, 600] }, { k: 'fy', who: '芙蕾雅', at: [880, 660] }],
         beats: (C, m) => [{ fn: () => bStand(m, 'hl', 'b_gd_hel', 'hel_down', '赫爾', 1050, 620, -1, 1.1), wait: 5 }, { until: () => m.C.hl && m.C.hl.u, late: () => 0, wait: 300 },
@@ -1637,7 +1638,7 @@
           { fn: () => { fx({ x: 975, y: 560, face: -1 }, 'eruption', 60); G.SC.shake = 12; bStand(m, 'sr', 'b_sz_ab_surtr', 'as_idle', '蘇爾特', 1000, 600, -1, 1.9); }, wait: 10 }, { until: () => m.C.sr && m.C.sr.u, late: () => 0, wait: 300 },
           { say: L(nar('（整個深谷燒了起來。蘇爾特從火裡站起來——比前兩次都大。他的劍，上下兩截的火，合成了同一種顏色。）'), 蘇('……第三次。'), 蘇('九個國度……神州……奧林匹斯……全部燒乾淨。'), 蘇('舊的燒乾淨了……新的世界，才長得出來。'),
             蘇('這是我被生下來的意義。……最後的那一把火。'), 芙('（握著蒼真腰上那半截斷劍，斷劍燙得發紅）……蘇爾特。'), 芙('你的劍，上一次斷在樹頂。你說「火不會滅，只是睡」。'), 芙('可是世界還沒有走到最後。……這裡的人，還想活下去。'), 芙('那就繼續睡吧。'),
-            { do: () => { const S = G.SZFX; if (!S) return; const b = S.who('蘇爾特'); S.burst(H.x, H.y - 60, 'fire_burst', 50); if (b) { S.burst(b.x, b.y - 80, 'heat_wave', 60); S.later(10, () => S.burst((H.x + b.x) / 2, H.y - 80, 'fire_wave', 50)); } } }, nar('（蒼真拔出「蘇爾特的斷劍」，劍上的舊火跟蘇爾特手上的火互相拉扯。）'), 蘇('……這半截……')) }, { fn: () => bGone(m, 'sr'), wait: 2 }] }),
+            { do: () => { const S = G.SZFX; if (!S) return; const b = S.need('蘇爾特', 'b_sz_ab_surtr', 2.6, 340); S.burst(H.x, H.y - 60, 'fire_burst', 50); if (b) { S.burst(b.x, b.y - 80, 'heat_wave', 60); S.later(10, () => S.burst((H.x + b.x) / 2, H.y - 80, 'fire_wave', 50)); } } }, nar('（蒼真拔出「蘇爾特的斷劍」，劍上的舊火跟蘇爾特手上的火互相拉扯。）'), 蘇('……這半截……')) }, { fn: () => bGone(m, 'sr'), wait: 2 }] }),
       bossStep('SZ39', 'sz_ab_surtr', '地淵戰場・第 30 波：打倒蘇爾特（完全體）', [1000, 620]),
       fn('SZ39', '地淵戰場・第 30 波：洛基', { near: null, cast: [{ k: 'fy', who: '芙蕾雅', at: [620, 620] }, { k: 'od', who: '奧丁', at: [740, 600] }].concat(NORNS(860).slice(0, 3)),
         beats: (C, m) => [{ say: L(nar('（蘇爾特的劍，從中間再斷一次。兩截劍落進深谷。）'), 蘇('（沉進火裡）……又……睡了……'), 芙('（接過蒼真手上的斷劍，把它丟進深谷，跟另外兩截一起）……睡吧。'), nar('（火熄了。深谷安靜下來。）')) },
@@ -1679,33 +1680,33 @@
           { fn: () => TITAN(m, 'ia', 'b_sz_iapetus', 'ia_idle', '伊阿珀托斯', 1050, 580, 1.4), wait: 5 }, { until: () => m.C.ia && m.C.ia.u, late: () => 0, wait: 300 },
           { say: L(nar('（門裡，走出第一個。下半身跟岩石長在一起的巨人，石盔遮住半張臉，手上一根倒鉤長槍。）'), 媧('（撐著站起來）……伊阿珀托斯。')) },
           { fn: () => TITAN(m, 'hy', 'b_sz_hyperion', 'hp_idle', '許珀里翁', 1220, 620, 1.4), wait: 5 }, { until: () => m.C.hy && m.C.hy.u, late: () => 0, wait: 300 },
-          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.who('許珀里翁'); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 40, { fx: 'holy_burst' }); } }, nar('（第二個。全身像曬白的大理石，背後一圈裂開的銅日輪，長髮像凝固的金子。）'), 羲('許珀里翁……'), 雅('（握緊長槍）父親——'), 宙('（往前一步，擋在雅典娜前面）……我知道。'),
+          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('許珀里翁', 'b_sz_hyperion', 3.0, 320); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 40, { fx: 'holy_burst', h: 3.0, top: 'holy_glint', top2: 'holy_burst' }); } }, nar('（第二個。全身像曬白的大理石，背後一圈裂開的銅日輪，長髮像凝固的金子。）'), 羲('許珀里翁……'), 雅('（握緊長槍）父親——'), 宙('（往前一步，擋在雅典娜前面）……我知道。'),
             nar('（門裡，傳來一個很低、很慢的聲音。每一個字之間，都隔著很長很長的時間。）'), 聲2('…………兒…………子…………'), nar('（宙斯全身僵住。）'), 奧('（拄著長槍，站到宙斯旁邊）……我陪你。'), 宙('（看了奧丁一眼）……你的家務事呢？'),
             奧('掉進門裡了。（握緊長槍）先處理你的。'), 宙('（深吸一口氣，雷光從腳底往上爬）……凡人的劍士。'), 宙('結界破了。你們先退到城門後面。'), 蒼('一起——'), 宙('（回頭，眼睛裡全是雷）這是我的家務事。'), 宙('……讓我先試一次。')) }],
         done: () => flag('sz19_open') }),
       fn('SZ39', '無盡深淵：苦戰', { near: null, cast: [{ k: 'zs', who: '宙斯', at: [820, 620] }, { k: 'od', who: '奧丁', at: [760, 600] }, { k: 'fy', who: '芙蕾雅', at: [520, 620] }, { k: 'at', who: '雅典娜', at: [460, 600] }],
         beats: (C, m) => [{ fn: () => { TITAN(m, 'ia', 'b_sz_iapetus', 'ia_idle', '伊阿珀托斯', 1050, 580, 1.4); TITAN(m, 'hy', 'b_sz_hyperion', 'hp_idle', '許珀里翁', 1220, 620, 1.4); }, wait: 5 }, { until: () => m.C.ia && m.C.ia.u && m.C.hy && m.C.hy.u, late: () => 0, wait: 300 },
-          { fn: () => { const n = m.C.ia; n.clip = n.u.act.ia_skill1; fx({ x: 900, y: 600, face: -1 }, 'bamboo_spikes', 50); G.SC.shake = 8; }, say: L(nar('（伊阿珀托斯往前走一步，大地就裂一道。他把倒鉤長槍往地上一插——一整排岩刺從地底竄出來，往城門直衝過去。）'), 奧('（長槍在地上一頓）——英靈殿！'),
+          { fn: () => { const n = m.C.ia; n.clip = n.u.act.ia_skill1; fx({ x: 900, y: 600, face: -1 }, 'bamboo_spikes', 50); G.SC.shake = 8; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('iapRock'); } }, nar('（伊阿珀托斯往前走一步，大地就裂一道。他把倒鉤長槍往地上一插——一整排岩刺從地底竄出來，往城門直衝過去。）'), 奧('（長槍在地上一頓）——英靈殿！'),
             nar('（英靈戰士們舉起圓盾，排成一道牆，擋住岩刺。盾牆被撞得往後滑了十幾步。）'), 奧('（獨自走出盾牆，長槍斜指著伊阿珀托斯）……刺穿者。'), nar('（石盔底下，只看得到一張緊閉的嘴。）'), 奧('我的槍，不會刺偏。')) },
           { fn: () => { const n = m.C.ia; n.clip = n.u.act.ia_hurt; fx(n, 'holy_trail', 40); fx(n, 'stone_crack', 40); }, say: L(nar('（奧丁擲槍。長槍在空中拉出一道金光，正中伊阿珀托斯的石盔——石盔碎開，槍尖從後腦穿出去。英靈戰士歡呼。）'), nar('（伊阿珀托斯沒有倒。）'),
             nar('（他伸手，把插在頭上的長槍慢慢拔出來。石頭的臉上，裂縫裡透出紫光。他把槍反手一擲——）')) },
           { fn: () => { const n = m.C.ia; n.clip = n.u.act.ia_idle; C.od.x -= 120; fx(C.od, 'drop_dust', 40); G.SC.shake = 8; }, say: L(nar('（奧丁接住自己的槍，被槍上的力氣推得往後滑，一路滑進岩地裡，半個身體被埋進碎石。）'), 芙('奧丁！'), 奧2('（從碎石裡撐起來，嘴角流血）……不錯。很久沒有被自己的槍打到了。')) },
-          { fn: () => { const n = m.C.hy; n.clip = n.u.act.hp_skill1; for (let i = 0; i < 4; i++) fx({ x: 500 + i * 120, y: 560, face: -1 }, 'holy_strike', 40); }, say: L(nar('（許珀里翁抬起手。背後的日輪轉起來，射出一道一道白色的光矛，往城門落下。）'), 宙('（往上一跳，雷光在空中炸開）——奧林匹斯！'),
+          { fn: () => { const n = m.C.hy; n.clip = n.u.act.hp_skill1; for (let i = 0; i < 4; i++) fx({ x: 500 + i * 120, y: 560, face: -1 }, 'holy_strike', 40); }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('hypLance'); } }, nar('（許珀里翁抬起手。背後的日輪轉起來，射出一道一道白色的光矛，往城門落下。）'), 宙('（往上一跳，雷光在空中炸開）——奧林匹斯！'),
             nar('（奧林匹斯戰士們舉起銅盾，光矛打在盾上，銅盾一面一面熔掉。）'), 宙('（落在許珀里翁面前）……叔叔。'), 許('（第一次開口，聲音像正午的太陽一樣刺眼）……宙斯。你長大了。'), 許('你把我們推進黑暗的那一天，我發過誓。我要讓你也嘗嘗，看不見光的滋味。'),
             宙('（舉手，雷霆在掌心凝成一根長矛）……那你應該先看清楚，我手上拿的是什麼。')) },
-          { fn: () => { const n = m.C.hy; fx(n, 'lightning_strike', 50); n.clip = n.u.act.hp_hurt; G.SC.shake = 10; }, say: L(nar('（宙斯擲出雷矛。雷劈在許珀里翁背後的日輪上——日輪從中間裂成兩半。）'), 雅('（握拳）父親！')) },
+          { fn: () => { const n = m.C.hy; fx(n, 'lightning_strike', 50); n.clip = n.u.act.hp_hurt; G.SC.shake = 10; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('zeusBolt'); } }, nar('（宙斯擲出雷矛。雷劈在許珀里翁背後的日輪上——日輪從中間裂成兩半。）'), 雅('（握拳）父親！')) },
           { fn: () => { const n = m.C.hy; n.clip = n.u.act.hp_skill2; fx(C.zs, 'fire_burst', 60); }, say: L(nar('（裂成兩半的日輪，沒有掉下來。兩半同時燒起白色的火，從左右兩邊夾向宙斯。）'), nar('（宙斯被白火吞沒。火散開的時候，他半邊身體焦黑，單膝跪在地上。）'), 雅('——父親！！'),
             宙('（撐著站起來）……沒事。（咳出一口煙）……叔叔，你的火，還是那麼燙。')) },
           { fn: () => { const n = m.C.hy; n.clip = n.u.act.hp_idle; TITAN(m, 'kr', 'b_sz_kronos', 'kr_walk', '克洛諾斯', 1100, 520, 1.6); fx({ x: 975, y: 520, face: -1 }, 'dark_wave', 60); }, wait: 10 }, { until: () => m.C.kr && m.C.kr.u, late: () => 0, wait: 300 },
-          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_idle; }, say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.who('克洛諾斯'); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 60, { roar: 1, shake: 14 }); } }, nar('（大門裡，灰色的光往外推了一步。一個比山還高的老人，慢慢走出來。灰色的鬍子和頭髮，末端像煙一樣散開。全身是龜裂的大理石和青銅，裂縫裡全是紫光。手腕上掛著斷掉的鐐銬，手上握著一把跟他一樣高的彎鐮刀。胸前，嵌著一個裂開的青銅日晷，正在慢慢轉。）'),
+          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_idle; }, say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 60, { roar: 1, shake: 14, h: 3.6, top: 'dark_wave', top2: 'holy_burst' }); } }, nar('（大門裡，灰色的光往外推了一步。一個比山還高的老人，慢慢走出來。灰色的鬍子和頭髮，末端像煙一樣散開。全身是龜裂的大理石和青銅，裂縫裡全是紫光。手腕上掛著斷掉的鐐銬，手上握著一把跟他一樣高的彎鐮刀。胸前，嵌著一個裂開的青銅日晷，正在慢慢轉。）'),
             nar('（他每走一步，四周的聲音就慢一拍。）'), 克('……兒……子。'), 宙('（站直，焦黑的那半邊身體在發抖）……父親。'), 克('你……把我……關進……黑暗。'), 克('我在……黑暗裡……數時間。……一……二……三……'), 克('數到……忘了……為什麼要數。'),
             克('（低頭，看著宙斯）……預言……還記得嗎……'), 克('「你的孩子……會推翻你。」'), 克('我……沒有吞下你。……所以……我輸了。'), 克('這一次……（鐮刀慢慢舉起來）……我不會……再漏掉。'), 宙('（雷光從全身炸開）——奧丁！'), 奧2('（從碎石裡衝出來，長槍對準日晷）——在！')) },
           { fn: () => { const n = m.C.kr; fx(n, 'lightning_strike', 50); fx(n, 'holy_trail', 40); n.clip = n.u.act.kr_hurt; G.SC.shake = 12; }, say: L(nar('（雷霆和長槍，同時打在克洛諾斯胸前的日晷上。日晷上，裂開第二道縫。）'), 克('（低頭看著胸口的裂縫，很久）……好……'), 克('……很好……')) },
-          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_skill3 || n.clip; fx(n, 'holy_burst', 60); }, say: L(nar('（日晷亮了。——所有的聲音都消失了。）'), nar('（風停在半空。英靈戰士舉到一半的盾停住。雅典娜往前衝的腳步停住。從天上落下的光點停住。宙斯停住。奧丁停住。）'),
+          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_skill3 || n.clip; fx(n, 'holy_burst', 60); }, say: L(nar('（日晷亮了。——所有的聲音都消失了。）'), { do: () => { if (G.SZFX) G.SZFX.cue('timeStop'); } }, nar('（風停在半空。英靈戰士舉到一半的盾停住。雅典娜往前衝的腳步停住。從天上落下的光點停住。宙斯停住。奧丁停住。）'),
             nar('（只有克洛諾斯在動。他慢慢地，慢慢地，彎下腰，伸出手，抓住宙斯。他張開嘴。）'), nar('（停住的世界裡，只有一個人的眼睛還在動——奧丁唯一的那隻眼睛。）'), 奧2('（用盡全身的力氣，手指動了一下）……'),
             nar('（長槍從奧丁手上飛出去——慢得像在水裡——刺進克洛諾斯抓著宙斯的那隻手腕。時間，重新開始流。克洛諾斯的手一鬆。宙斯掉下來。）'), 克('（看著手腕上的長槍，又看著奧丁）……你……也有……一隻眼睛……在數時間……')) },
           { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_attack1; G.SC.shake = 14; fx(C.zs, 'kick_impact', 40); fx(C.od, 'kick_impact', 40); C.zs.x = 240; C.od.x = 180; }, wait: 30 },
-          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_idle; }, say: L(nar('（鐮刀一揮。奧丁和宙斯，一起被打飛——飛過深谷、飛過結界的廢墟，重重摔在香格里拉的城門前。）'), nar('（芙蕾雅衝過去抱住奧丁。雅典娜跪在宙斯旁邊。）'), 雅('父親……父親！'),
+          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_idle; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('scythe'); } }, nar('（鐮刀一揮。奧丁和宙斯，一起被打飛——飛過深谷、飛過結界的廢墟，重重摔在香格里拉的城門前。）'), nar('（芙蕾雅衝過去抱住奧丁。雅典娜跪在宙斯旁邊。）'), 雅('父親……父親！'),
             宙('（躺在地上，看著天空，喘氣）……哈。'), 宙('……還是……打不過。'), 奧2('（咳出血，笑了一下）……我們兩個加起來……也只打裂他一道縫。'), 奧2('（轉頭，看著蒼真）……人間的劍士。'), 奧2('……換你了。')) },
           { fn: () => { bGone(m, 'ia'); bGone(m, 'hy'); bGone(m, 'kr'); }, wait: 2 }],
         done: () => flag('sz19_gods') }),
@@ -1720,20 +1721,20 @@
       bossStep('SZ39', 'sz_iapetus', '無盡深淵：打倒伊阿珀托斯', [1000, 620]),
       fn('SZ39', '無盡深淵：時間之王', { near: null, cast: NORNS(700).concat([{ k: 'ly', u: U_LY, name: '黎鳶', at: [820, 660], face: 1 }]),
         beats: (C, m) => [{ fn: () => TITAN(m, 'kr', 'b_sz_kronos', 'kr_idle', '克洛諾斯', 1100, 560, 1.6), wait: 5 }, { until: () => m.C.kr && m.C.kr.u, late: () => 0, wait: 300 },
-          { say: L(伊阿('（跪下，石盔滾落）……刺穿……我的……是凡人……'), nar('（兩個泰坦倒在門前，身體一點一點變回石頭。）'), 克('（睜開眼睛）……終於……'), 克('……輪到……我了。'),
+          { say: L(伊阿('（跪下，石盔滾落）……刺穿……我的……是凡人……'), { do: () => { const S = G.SZFX; if (S) S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380); } }, nar('（兩個泰坦倒在門前，身體一點一點變回石頭。）'), 克('（睜開眼睛）……終於……'), 克('……輪到……我了。'),
             nar('（克洛諾斯往前走。每走一步，地上的草就枯掉、又長出來、又枯掉。）'), 克('……凡人。'), 克('我在……黑暗裡……數了……很久……'), 克('一個……東方的女孩……一直在叫……「媽媽」……（看向黎鳶）……是妳。'), nar('（黎鳶愣住了。）'),
             克('妳的血……開了門。……謝謝。'), 黎('（握緊墜子，發抖，然後往前一步）……那我就用這個血，把門關回去。'), 克('（第一次，笑了。笑聲很慢、很老）……很多人……說過……一樣的話。'),
             兀('（往前一步）……時間之王。'), 兀('我是「過去」。'), 薇('我是「現在」。'), 詩('（摘下薄紗）……我是「未來」。'), 兀('你的鐮刀割的是時間。'), 兀('那就看看——割不割得斷，我們三個織的線。')) }, { fn: () => bGone(m, 'kr'), wait: 2 }] }),
       lockBoss('SZ39', 'sz_kronos', '無盡深淵：擋住克洛諾斯', [1100, 600], 0.05, [
         [0.7, [nar('（日晷亮了。世界停住——）'), 兀('（雙手抓住一根看不見的線）……過去，留住！'), 薇('此刻……不准停！'), 詩('未來——繼續走！'), nar('（三女神手上的線一起發光。停住的世界裡，蒼真和他身邊的人，還能動。）')]],
-        [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.who('克洛諾斯'), x = b ? b.x : H.x + 260, y = b ? b.y : H.y; S.dash(H, x - 90, y, { trail: 'holy_trail', end: 'bone_crush', how: 'light' }); S.later(14, () => { S.burst(x, y - 150, 'cross_cut', 40); S.burst(x, y - 150, 'holy_burst', 50); }); } }, nar('（蒼真的刀砍在日晷的第二道縫上。日晷整個碎開。）'), 克('（低頭看著碎掉的日晷）……時間……'), 克('（抬頭，裂縫全亮，聲音第一次變快）——我不要再數了！！')]],
+        [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380), x = b ? b.x : H.x + 260, y = b ? b.y : H.y; S.dash(H, x - 90, y, { trail: 'holy_trail', end: 'bone_crush', how: 'light' }); S.later(14, () => { S.burst(x, y - 150, 'cross_cut', 40); S.burst(x, y - 150, 'holy_burst', 50); }); } }, nar('（蒼真的刀砍在日晷的第二道縫上。日晷整個碎開。）'), 克('（低頭看著碎掉的日晷）……時間……'), 克('（抬頭，裂縫全亮，聲音第一次變快）——我不要再數了！！')]],
         [0.15, [克('……我吞下……五個孩子……'), 克('……再吞……幾個……也一樣……')]]]),
       fn('SZ39', '無盡深淵：最後一擊', { near: null, cast: [{ k: 'ly', u: U_LY, name: '黎鳶', at: [940, 560], face: 1 }, LIa([700, 640])],
         beats: (C, m) => [{ fn: () => { allyDrop('li'); flag('sz19_kronos_fight'); TITAN(m, 'kr', 'b_sz_kronos', 'kr_down', '克洛諾斯', 1150, 600, 1.6); }, wait: 5 }, { until: () => m.C.kr && m.C.kr.u, late: () => 0, wait: 300 },
-          { say: L(nar('（克洛諾斯跪下一隻膝蓋。他看著門前的黎鳶——她已經站在門口，雙手按在青銅門上，想把門推回去。）'), 克('……鑰匙……'), 克('（舉起鐮刀，用最後的力氣，往黎鳶揮下去）——'), 蒼('黎鳶——！！'), nar('（太遠了。來不及。）')) },
+          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const k = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380); S.pose && 0; if (k) S.kneel(k); } }, nar('（克洛諾斯跪下一隻膝蓋。他看著門前的黎鳶——她已經站在門口，雙手按在青銅門上，想把門推回去。）'), 克('……鑰匙……'), 克('（舉起鐮刀，用最後的力氣，往黎鳶揮下去）——'), 蒼('黎鳶——！！'), nar('（太遠了。來不及。）')) },
           { fn: () => { const n = m.C.kr; if (n.u) n.clip = n.u.act.kr_attack2; if (trustLuo()) { fx({ x: 975, y: 500, face: 1 }, 'blood_trail', 50); HW().add(U_LUO, 1000, 570, '洛千機', {}).then(o => { if (!o) return; o.sz = 1; o.szGhost = 1; m.C.lu = o; m.ns.push(o); o.face = 1; }); }
               else { npcGo(C.li, 1000, 570); } }, wait: 30 },
-          { say: L(() => trustLuo() ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.who('克洛諾斯'), x = b ? b.x : H.x + 300; S.burst(x + 200, H.y - 60, 'blood_trail', 50); S.later(8, () => S.burst(x, H.y - 80, 'fire_burst', 40)); } }, nar('（門裡的灰色深處——洛基跌下去的那個方向——突然衝出一道紅色的光。）'), nar('（光落在黎鳶前面，變成一個紅頭髮的身影——洛千機。半透明的，像隨時會散掉。）'), nar('（洛千機抓起掉在地上的一根鐵鍊，擋在黎鳶前面。）'),
+          { say: L(() => trustLuo() ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380), x = b ? b.x : H.x + 300; S.burst(x + 200, H.y - 60, 'blood_trail', 50); S.later(8, () => S.burst(x, H.y - 80, 'fire_burst', 40)); } }, nar('（門裡的灰色深處——洛基跌下去的那個方向——突然衝出一道紅色的光。）'), nar('（光落在黎鳶前面，變成一個紅頭髮的身影——洛千機。半透明的，像隨時會散掉。）'), nar('（洛千機抓起掉在地上的一根鐵鍊，擋在黎鳶前面。）'),
               { do: () => { const S = G.SZFX; if (!S) return; const n = S.who('洛千機') || S.who('黎鳶'), x = n ? n.x : H.x + 200, y = n ? n.y : H.y; S.burst(x, y - 120, 'cross_cut', 40); S.later(6, () => { S.burst(x, y - 100, 'holy_burst', 60); G.hitstop = 10; G.SC.shake = 10; }); } }, nar('（鐮刀砍在鐵鍊上。鐵鍊斷了。洛千機的身影，從肩膀到腰，裂開一道光。）'), 洛('（回頭，對黎鳶笑——跟官道上第一次見面一模一樣）……喲。'), 洛('沒事吧，小姑娘？'), 黎('（哭出聲）……洛千機……'), 洛('（看向蒼真）……我說過的吧。'),
               洛('你信我的那一部分……不是假的。'), 洛('（身影慢慢散開，還在笑）……以前替妳扛布包。這次……換我扛這個。')]
             : [nar('（李長歌衝了出去。他什麼都不記得，可是他的腳，比他的腦子快。）'), nar('（軒轅劍擋在鐮刀前面。劍身上的日月星辰，裂開一道縫。）'), 李('（被鐮刀的力氣壓得膝蓋陷進地裡，回頭看黎鳶）……我不知道妳是誰。'), 李('可是劍說，要護著妳。'), 黎('（哭著用力推門）……謝謝……')]) },
@@ -1935,7 +1936,7 @@
         return pre.concat((() => {
         const n = markN(); if (F().qz_open) return [凌('門開著。打不贏，就回來。')].concat((F().qz_floor || 0) > 0 ? [凌('打過的那些器魂，我也可以替你們再叫醒一次。'), { choice: [{ label: '再戰器魂', then: [{ do: () => G.STORY.later(2, qzPanel) }] }, { label: '不用', then: [] }] }] : []);
         if (n >= 10) return [nar('（十枚器紋在她手心排成一圈，一枚一枚亮起來。）'), 凌('……齊了。'), 凌('我先說清楚。下面那些，不是神器本身，是神器留下的「魂」。'), 凌('它們記得上古那一場仗。記得那時候拿著它們的人的樣子。'), 凌('所以，它們會變成那個樣子，來試你們。'),
-          凌('……它們不會手下留情。打不贏，就回來。我會一直開著門。'), nar('（天池底下的冰，裂開一道往下的階梯。）'), { do: () => { F().qz_open = 1; G.SAVE.markDirty(); if (G.SZM_EXITS) G.SZM_EXITS(); } }];
+          凌('……它們不會手下留情。打不贏，就回來。我會一直開著門。'), { do: () => { if (G.SZFX) G.SZFX.cue('iceStair'); } }, nar('（天池底下的冰，裂開一道往下的階梯。）'), { do: () => { F().qz_open = 1; G.SAVE.markDirty(); if (G.SZM_EXITS) G.SZM_EXITS(); } }];
         if (!n) return [凌('門關上以後，有五道光沉進了地底。……它們留下的紋路，散在這片大陸上。'), 凌('找齊了，就拿來給我看。'), { do: () => { if (!F().qz_told) { F().qz_told = 1; G.SAVE.markDirty(); G.UI.toast('器紋開始出現了——打倒各地的妖怪，有機會撿到'); } } }];
         const miss = MKORD.filter(k => !marks()[k]).map(k => MKAREA[k]); return [凌('（看著你手上的器紋）……還差' + miss.length + '枚。'), 凌(miss.slice(0, 3).join('、') + (miss.length > 3 ? '……' : '') + '那邊的，還沒找到。那些地方的妖怪身上，常沾著神器的味道。'), 凌('不用急。它們在下面，等了幾千年了，不差這幾天。')]; })()); }) }] });
   /* ---------- 器冢：十層，器冢・層（SZ47）每進一次打下一層；第十層在最深處（SZ48） ---------- */
@@ -1980,8 +1981,8 @@
   FREE.push(qzScene('SZ47', f => f < 9), qzScene('SZ48', f => f === 9));
   K.LOCKS.push((id, f) => { if (id === 'SZ47' && (f.qz_floor || 0) < 9) SC.lock.east = '下一層的門還關著——先打倒這一層的化身。'; if (id === 'SZ46' && f.qz_open && !f.qz_floor) G.STORY.later(40, () => G.UI.toast('器冢：往東，第一層')); });
   /* ---------- 鎮妖塔：每打倒一個終章頭目多一層；塔層（SZ50）每進一次打下一層 ---------- */
-  const ZY = [['sz_tu_gang', 'sz3', [say('屠剛的影子', '黑虎寨的地盤，誰敢踩？')]], ['sz_kui_king', 'sz2', [nar('（一聲巨吼，地面震動。）')]], ['sz_dafeng', 'sz4', [nar('（大風的影子張開翅膀，整層的燈一起熄滅。）')]],
-    ['sz_jiuying', 'sz6', [nar('（九個頭同時尖叫。）')]], ['sz_xiangliu', 'sz7', [nar('（九個頭吐毒，水池冒泡。）')]], ['sz_xiushe', 'sz10', [nar('（黑蛇的影子一次一次撞著塔壁。）')]], ['sz_hundun', 'wr_eyes', [nar('（一團沒有臉的影子，撞向最靠近的東西。）')]],
+  const ZY = [['sz_tu_gang', 'sz3', [say('屠剛的影子', '黑虎寨的地盤，誰敢踩？')]], ['sz_kui_king', 'sz2', [{ do: () => { if (G.SZFX) G.SZFX.cue('roar'); } }, nar('（一聲巨吼，地面震動。）')]], ['sz_dafeng', 'sz4', [nar('（大風的影子張開翅膀，整層的燈一起熄滅。）')]],
+    ['sz_jiuying', 'sz6', [nar('（九個頭同時尖叫。）')]], ['sz_xiangliu', 'sz7', [nar('（九個頭吐毒，水池冒泡。）')]], ['sz_xiushe', 'sz10', [{ do: () => { if (G.SZFX) G.SZFX.cue('icewall'); } }, nar('（黑蛇的影子一次一次撞著塔壁。）')]], ['sz_hundun', 'wr_eyes', [{ do: () => { if (G.SZFX) G.SZFX.cue('shadowHit'); } }, nar('（一團沒有臉的影子，撞向最靠近的東西。）')]],
     ['sz_jiguan_chief', 'mo_core', [nar('（青銅巨人的影子舉起四隻手臂。）')]], ['sz_chiyou_axe', 'sz14_axe', [say('蚩尤的影子', '九黎的戰士，不會跪。')]], ['sz_ab_fenrir', 'sz16_fenrir', [nar('（巨狼的影子對天嚎叫。）')]],
     ['sz_ab_surtr', 'sz18_w10', [say('蘇爾特的影子', '舊的燒乾淨了，新的才長得出來。')]],
     ['sz_ab_loki', 'sz18_done', [nar('（塔層裡，一個紅金色頭髮的影子坐在欄杆上，晃著腳。）'), say('洛基的影子', '哎呀。又見面了。'), say('洛基的影子', '別緊張，我只是影子。真正的我，在深淵底下。'), say('洛基的影子', '（笑）……他應該很想念你們吧。'),
@@ -2175,7 +2176,7 @@
     beats: () => [{ say: L(少2('芭蕉扇的葉子？我們村子的湖底，長著一棵很老的芭蕉。'), 少2('聽奶奶說，那是很久以前，鐵扇公主路過時種下的。'), 少2('（摘下一片葉子）上次你們沒有搶我們的珍珠。這個，送你們。')) }], done: () => { flag('nm_leaf'); toastItem('芭蕉扇葉'); } });
   FREE.push({ id: 'sznm3', map: 'SZ51', when: () => !FB.on && F().nm_token && !F().nm_clear, near: null, cast: [],
     beats: (C, m) => [{ fn: () => bStand(m, 'nm', 'b_sz_niumo', 'nm_idle', '牛魔王', 1050, 600, -1, 1.5), wait: 5 }, { until: () => m.C.nm && m.C.nm.u, late: () => 0, wait: 300 },
-      { say: L(nar('（整座山都是火。火牆前，平天令發出黑色的光，火往兩邊分開。）'), X('好熱……'), P('hayate', '這裡的風，全是燙的。'), nar('（山頂。一個牛頭人身的巨大魔王，坐在黑鐵王座上，手邊靠著一根混鐵棍。頭上戴著黑鐵冠。）'), 牛('……平天令。'),
+      { say: L({ do: () => { if (G.SZFX) G.SZFX.cue('fireSplit'); } }, nar('（整座山都是火。火牆前，平天令發出黑色的光，火往兩邊分開。）'), X('好熱……'), P('hayate', '這裡的風，全是燙的。'), nar('（山頂。一個牛頭人身的巨大魔王，坐在黑鐵王座上，手邊靠著一根混鐵棍。頭上戴著黑鐵冠。）'), 牛('……平天令。'),
         牛('幾百年了，還有人敢拿著我的令牌，走上我的山。'), 牛('（站起來，比你們高三倍）你們是誰？'), 蒼('從海的那一邊來的。'), 牛('（大笑）海的那一邊？哈！我還以為是那隻猴子又回來了！'),
         牛('這座山的火，是當年那隻猴子大鬧天宮，踢翻了太上老君的煉丹爐，爐磚掉下來燒成的。'), 牛('我老婆的芭蕉扇，扇一下就能滅火。……可是最近，山腳下裂開一道縫，冒出一根燒著的灰羽毛。'), 牛('扇子扇不熄它。老君爐的火燒不掉它。我只好坐在這裡壓著。'),
         牛('（舉起混鐵棍）可是我也好幾百年，沒有好好打一場了！'), 牛('來吧！讓我看看，海那邊的人，骨頭有多硬！')) },
@@ -2186,7 +2187,7 @@
   /* ---------- 撒旦 ---------- */
   const 撒 = t => say('sz_satan_who', t), 撒2 = t => say('sz_satan_f', t), saReady = () => F().nm_clear && F().zy_clear && F().qz_clear;
   FREE.push({ id: 'szsa0', map: 'SZ39', when: () => saReady() && !F().sa_open, near: null, cast: [{ k: 'ly', u: U_LY, name: '黎鳶', from: [1000, 560], at: [760, 620], face: -1 }, LH2([600, 600]), standIn('nw', 'nuwa', '女媧', [520, 620], 1)],
-    beats: () => [{ say: L(nar('（香格里拉。深谷底下的青銅大門。門前的地上，裂開一道細細的縫。縫裡，冒出灰色的煙。）'), 黎('（守在門前，看到你們，跑過來）蒼真！小雪！'), 黎('這道縫，三天前出現的。不是門——是門旁邊的地。'),
+    beats: () => [{ say: L({ do: () => { if (G.SZFX) G.SZFX.cue('crack'); } }, nar('（香格里拉。深谷底下的青銅大門。門前的地上，裂開一道細細的縫。縫裡，冒出灰色的煙。）'), 黎('（守在門前，看到你們，跑過來）蒼真！小雪！'), 黎('這道縫，三天前出現的。不是門——是門旁邊的地。'),
         黎('我每天都守著，可是……我不敢下去。下面，好像有東西在看我。'), nar('（灰燼之羽、深淵之鑰，在蒼真身上一起發熱。）'), 凌('（從後面走來）……羽毛、鑰匙、十件神器的力量。三樣都在你們身上。'), 凌('這道縫，是為你們開的。'),
         媧('（出現在蒼真身後，臉色很難看）……下面比泰坦睡的地方還深。'), 媧('我跟伏羲，從來沒有去過那麼深的地方。'), 媧('……要回來。一定要回來。'), 黎('我在上面守著。你們上來的時候，我第一個拉你們。')) }],
     done: () => { flag('sa_open'); if (G.SZM_EXITS) G.SZM_EXITS(); } });
@@ -2203,7 +2204,7 @@
           撒2('（笑了一下，很淡）……也許，我也只是忘了怎麼往上走。'), 撒2('走吧。趁我的翅膀還沒散完，路還亮著。'), nar('（散成灰的羽毛，往上飄，變成一條發亮的路。）'), nar('（霧的很遠處，傳來一聲笑。紅頭髮的影子，坐在黑暗裡，沒有追上來。）')], () => { flag('sa_back'); goMap('SZ39', [960, 540]); })); }, wait: 2 }] });
   FREE.push({ id: 'szsa2', map: 'SZ39', when: () => F().sa_back && !F().sa_clear, near: null, cast: [{ k: 'ly', u: U_LY, name: '黎鳶', at: [960, 560], face: 1 }, LH2([1100, 580]), standIn('nw', 'nuwa', '女媧', [800, 600], 1)],
     beats: () => [{ say: L(nar('（裂縫口。黎鳶趴在地上，手伸得長長的。）'), 黎('（抓住蒼真的手，用力一拉）……上來了！'), 黎('（哭著笑）我就說，我第一個拉你們！'), 媧('（鬆了一口氣，閉上眼睛）……回來了。'),
-        nar('（凌寒把手按在裂縫上，五色的光流進去。裂縫慢慢合起來。）'), 凌('……這次，連縫都沒有了。'), X('（坐在地上，看著上面的天）……天好亮。')) }],
+        { do: () => { if (G.SZFX) G.SZFX.cue('seal'); } }, nar('（凌寒把手按在裂縫上，五色的光流進去。裂縫慢慢合起來。）'), 凌('……這次，連縫都沒有了。'), X('（坐在地上，看著上面的天）……天好亮。')) }],
     done: () => { flag('sa_clear'); delete F().sa_open; G.SAVE.markDirty(); if (G.SZM_EXITS) G.SZM_EXITS(); toastItem('墮天大劍'); G.UI.banner('稱號「深淵之底」', ''); titleNow(); } });
 
   /* ======================= 地圖事件（台詞稿 2026-12-16_0950_SZ_MAPEVENT_SCRIPT_v1 v1.1） =======================
