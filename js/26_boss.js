@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.763.0  (2026-12-15)　神州頭目鑿齒、九嬰、相柳頭目卡 50% 狂暴刻度
+ * Version : r3.798.0  (2026-12-18)　一般怪借用頭目招式的預警，打完不再留在地上
+ * 舊版    : r3.763.0  (2026-12-15)　神州頭目鑿齒、九嬰、相柳頭目卡 50% 狂暴刻度
  * 舊版    : r3.762.0  (2026-12-15)　頭目卡（名字、％、階段、多頭目分格、施法金框）＋提示列（B.HINTS：招式｜該做什麼｜倒數；B.CSTAT：卡片狀態）；頭目戰收起右上面板
  * 舊版    : r3.761.0  (2026-12-15)　頭目血條避開左上加寬的主角面板
  * 舊版    : r3.671.0  (2026-12-11)　頭目擊退／震飛第一批：副本小頭目、後山試煉守護、隱藏王依招式型別（前弧擊退、周身震飛、突進擊退、落點震飛、反擊擊退＋震飛）；源義經、素戔嗚尊、安倍晴明、熊靈・爐火女神逐招擊退／震飛表
@@ -277,7 +278,7 @@
     ALLY = false; for (const p of B.props) { p.t++; ALLY = !!(p.e && p.e.ally); if (p.dmg && p.t === p.dmg.at && inLane(p.dmg.x0, p.dmg.y0, p.dmg.x1, p.dmg.y1, HH() * 0.5)) hit(p.e, 1.5);
       if (p.n === 'kama_bamboo_fall' && p.t === p.hold + 20) B.props.push({ n: 'kama_bamboo_regrow', x: p.x, y: p.y, face: p.face, t: 0, hold: S(0.8), s: p.s, e: p.e }); }
     B.props = B.props.filter(p => p.t < p.hold + 20);
-    ALLY = false; for (const t of B.tg) t.t += t.e ? tkOf(t.e) : 1; B.tg = B.tg.filter(t => t.t < t.life);
+    ALLY = false; for (const t of B.tg) t.t += t.e ? tkOf(t.e) : 1; B.tg = B.tg.filter(t => t.t < t.life && !(t.e && !t.e.enc && (t.e.st === 'dead' || !(t.e.hp > 0))));
     for (const f of B.fx) f.t++; B.fx = B.fx.filter(f => f.life === undefined || f.t < f.life);
   }
 
@@ -531,7 +532,7 @@
 
   /* ---------------- 掛勾 ---------------- */
   const step0 = G.oniStep; G.oniStep = e => (e.bb ? stepUnit(e) : step0(e));
-  const fx0 = G.fxStep; G.fxStep = function () { fx0(); if (B.enc || B.fx.length || B.proj.length || B.allies.length) { encStep(); allyStep(); projStep(); } };
+  const fx0 = G.fxStep; G.fxStep = function () { fx0(); if (B.enc || B.fx.length || B.proj.length || B.allies.length || B.tg.length || B.zones.length || B.props.length) { encStep(); allyStep(); projStep(); } };   /* r3.798.0：一般怪借用頭目招式的預警（沒有頭目戰時）也要倒數，不然打完會一直留在地上 */
   /* ---------------- r3.117.0：友軍頭目（用原本招式打敵人） ---------------- */
   B.allyStart = function (id, o) { o = o || {}; const D = DEF[id], u = D && A.get(D.unit); if (!u) return null; if (G.VX && G.VX.x2) G.VX.x2('x2_boss');
     const n = D.actors.length, hpT = Math.round(HR.hpMax * 3 * (o.hpk || 1)), enc = { id, D, units: [], stock: 3, diff: 0, cd: S(1.5), trioCd: S(14), ultCd: S(4), stormCd: 0, done: false, t: 0, name: o.name || D.name, v: {}, ally: 1, life: o.life || 0 };

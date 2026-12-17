@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.794.0  (2026-12-17)　打造稀品要靈砂3、傳說要靈砂6＋妖晶2；珍品屋升級說明改
+ * Version : r3.798.0  (2026-12-18)　熟練 12 級以後的攻擊成長放緩
+ * 舊版    : r3.794.0  (2026-12-17)　打造稀品要靈砂3、傳說要靈砂6＋妖晶2；珍品屋升級說明改
  * 舊版    : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
  * 舊版    : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
  * 舊版    : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
@@ -57,7 +58,7 @@
   const nm0 = R.name; R.name = it => nm0(it) + (it.en ? ' +' + it.en : '');
   /* ---------- 角色攻擊成長（在職業加成前） ---------- */
   const ap0 = GR.apply.bind(GR);
-  GR.apply = function (s) { const d = rd(), p = W.prof(); s.atk += (d.lv - 1) + 2 * p.lv; s._atkP = (s._atkP || 0) + (G.DOJO && G.DOJO.gated() ? 20 / 12 : 3) * p.lv + 1.5 * (shrineLv() - 1);   /* r3.700.0：道場制度下熟練度＝該武器傷害，每級 +1.67%，12 級 +20% */ const sk = 1 + 0.015 * (shrineLv() - 1); s.hp *= sk; s.def *= sk;   // r3.53.0：神社每級也加生命、防禦
+  GR.apply = function (s) { const d = rd(), p = W.prof(); const pl = Math.min(12, p.lv), px = Math.max(0, p.lv - 12), gt = G.DOJO && G.DOJO.gated(); s.atk += (d.lv - 1) + 2 * pl + 0.5 * px; s._atkP = (s._atkP || 0) + (gt ? 20 / 12 : 3) * pl + (gt ? 0.15 : 0.25) * px + 1.5 * (shrineLv() - 1);   /* r3.798.0：熟練 12 級以後成長放緩（每級攻擊 +0.5、傷害 +0.15%） */   /* r3.700.0：道場制度下熟練度＝該武器傷害，每級 +1.67%，12 級 +20% */ const sk = 1 + 0.015 * (shrineLv() - 1); s.hp *= sk; s.def *= sk;   // r3.53.0：神社每級也加生命、防禦
     const n = shrineLv(); if (n >= 10) { s.mf += 20; s.gf += 20; } if (n >= 20) s.cdr += 8; s.gf += 6 * Math.max(0, shopLv('goods') - 5); return ap0(s); };
   /* ---------- 受傷上限 ---------- */
   const tk0 = GR.taken.bind(GR); GR.taken = (d, o) => Math.min(tk0(d, o), Math.ceil(G.H.hpMax * 0.4));

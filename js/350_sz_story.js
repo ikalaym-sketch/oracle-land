@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住；終章對話鏡頭加緩衝（不再拉遠拉近來回抖）、劇情人物名牌不再閃爍
+ * 版本    : r3.798.0  (2026-12-18)　對話鏡頭改整段固定（大家都入鏡；有人走出畫面才重新取景）G.SZSTORY.scene()＝這張圖正在演終章劇情；屠剛倒下補演出
+ * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住；終章對話鏡頭加緩衝（不再拉遠拉近來回抖）、劇情人物名牌不再閃爍
  * 舊版    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
  * 舊版    : r3.771.0  (2026-12-16)　站位人物固定姿勢 hold（躺著、冰封、跪著；非循環停最後一格）、cast 的 act／lift（躺在床上）
  * 舊版    : r3.770.0  (2026-12-16)　神州劇情第二批：第三段「黑虎寨」（山道、賊寨二當家、救人質、屠剛→窮奇二連戰、殺或放屠剛、洞穴塌陷洛千機離隊、夔王、三塊封印石、地震、回天京書庫）
@@ -85,16 +86,19 @@
       if (d >= R) { m.armed = 1; if (d < R + 90) { G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; ST.nearK = { k: G.UI.near, m, until: tk + 4 }; } }
       else if (m.armed || !m.s.walkIn) fire(m); }; })();
   /* r3.770.0：鏡頭跟著講話的人——畫面只有約 350 寬，講話的人離主角太遠就把鏡頭移到兩人中間（只動自己設的 CAMLOOK，別的系統設的不碰） */
+  /* r3.798.0：對話鏡頭改成「整段固定」——開場算一次：主角＋場上人物都在畫面裡就不動；放不下才移到大家的中間（畫面拉遠），
+   *  之後不跟著講話的人跑；只有人走出畫面時才重新取景一次。對話結束才放開。 */
+  const CFI = { n: 0 };
   function camFrame() { const m = ST.cur, D = G.DLG, own = G.CAMLOOK && G.CAMLOOK.sz;
-    if (!m || m.dead || !m.fired || m.id !== SC.id || !D.active() || !D.list) { if (own) G.CAMLOOK = null; return; }
-    if (G.CAMLOOK && !own) return; const L0 = D.list[D.i], who = L0 && L0.who;
-    const all = Object.values(m.C).filter(o => o && G.NPC.includes(o) && o.alpha !== 0 && !(o.alpha < 0.01)); if (!all.length) return;
-    const sp = who && all.find(n => n.name === who || (G.CAST && G.CAST.same && G.CAST.same(n.name, who)));
-    let tx, ty; if (sp) { tx = sp.x; ty = sp.y; } else if (!who) { tx = all.reduce((s, o) => s + o.x, 0) / all.length; ty = all.reduce((s, o) => s + o.y, 0) / all.length; } else return;   /* 講話的人在場 → 主角和他之間；旁白 → 主角和全場人物的中心之間 */
-    const vw = SC.view().vw, dx = tx - H.x, hk = own ? 0.9 / 1.3 : 1;   /* r3.796.0：鏡頭看向講話的人時畫面會拉遠 1.3 倍 → 畫面變寬又判定「不用看」→ 拉回 → 又判定要看……一直來回＝畫面抖。已經在看的人，要靠得更近才放開 */
-    if (Math.abs(dx) < vw * 0.36 * hk && Math.abs(ty - H.y) < 160 * (own ? 0.85 : 1)) { if (own) G.CAMLOOK = null; return; }
-    const cx = Math.abs(dx) <= vw * 0.7 ? H.x + dx * 0.5 : tx - Math.sign(dx) * vw * 0.3;   /* 太遠就以講話的人為主（主角可以出畫面） */
-    G.CAMLOOK = { x: cx, y: (H.y + ty) / 2 - 40, sz: 1 }; }
+    if (m && m.id !== SC.id || CFI.map !== SC.id) { CFI.map = SC.id; if (own) G.CAMLOOK = null; CFI.n = 0; return; }   /* 換圖：馬上放開 */
+    if (!m || m.dead || !m.fired || !D.active() || !D.list) { if (own && ++CFI.n > 90) { G.CAMLOOK = null; CFI.n = 0; } return; }   /* 同一場戲的兩段對話之間（走位、特效）先停在原處，不來回跑；超過 1.5 秒才放開 */
+    CFI.n = 0;
+    if (G.CAMLOOK && !own) return;
+    const all = Object.values(m.C).filter(o => o && G.NPC.includes(o) && o.alpha !== 0 && !(o.alpha < 0.01) && o.x > -999); if (!all.length) return;
+    let x0 = H.x, x1 = H.x, y0 = H.y, y1 = H.y; for (const o of all) { x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); y0 = Math.min(y0, o.y); y1 = Math.max(y1, o.y); }
+    const vw = SC.view().vw, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 40;
+    if (!own) { if (all.every(o => Math.abs(o.x - H.x) < vw * 0.36) && y1 - y0 < 160) return; G.CAMLOOK = { x: cx, y: cy, sz: 1 }; return; }
+    const L = G.CAMLOOK, half = vw * 0.44; if (x0 < L.x - half || x1 > L.x + half) { L.x = cx; L.y = cy; } }
   (function hkCam() { if (!SC.camTarget || !SC.view) return setTimeout(hkCam, 80); const ct0 = SC.camTarget.bind(SC);   /* 對話中 STORY.step 不跑 → 掛在鏡頭目標上，每格算 */
     SC.camTarget = function () { try { camFrame(); } catch (e) {} return ct0(); }; })();
   /* 演出用小工具 */
@@ -360,7 +364,7 @@
     LUO.a = M.spawn({ map: SC.id, x, y, u: U_LUO, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: '洛千機', hk: 0.96, cl: { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' },
       hfx: (s) => { const q = ['atk1', 'atk2', 'atk3', 'skill1']; s.cl.attack = q[(q.indexOf(s.cl.attack) + 1) % q.length]; } }); }
   function luoDrop() { const M = G.MALLY, a = LUO.a; LUO.a = null; if (M && a) { const i = M.list.indexOf(a); if (i >= 0) M.list.splice(i, 1); } }
-  G.SZSTORY = Object.assign(G.SZSTORY || {}, { luoDrop });
+  G.SZSTORY = Object.assign(G.SZSTORY || {}, { luoDrop, scene: () => !!(ST.cur && !ST.cur.dead && ST.cur.id === SC.id) });   /* r3.798.0：scene()＝這張圖正在演終章劇情（外傳場景自己畫的人物先收起來，不重複） */
   /* 神州的山賊：一般山賊圖還沒到，先用二當家的圖，名牌寫「山賊」 */
   (function rn() { const sp0 = G.spawnOni; if (!sp0) return setTimeout(rn, 80); G.spawnOni = function () { const e = sp0.apply(this, arguments); if (e && e.type === 'sz_bandit_second' && /^SZ0[3-7]$/.test(SC.id) && !e.boss) e.name = '山賊'; return e; }; })();
   Q.add({ id: 'sz2', ch: 17, main: true, after: 'sz1', title: '天京的城門', desc: '拿著路引，沿官道往天京走。', reward: { exp: 1800, gold: 1200 },
@@ -492,7 +496,7 @@
             P('yorimitsu', '這個男人做的事，不能全怪那塊石頭。可是也不能全怪他。'),
             { choice: [
               { label: '殺了屠剛', then: [{ do: () => { F().sz_tugang = 'kill'; G.SAVE.markDirty(); } }, 蒼('（拔刀）……那些被你關進籠子的人，不會說「不能全怪你」。'), 屠('（閉上眼睛）……動手吧。這樣比較乾淨。'),
-                nar('（屠剛倒下。二當家跪在旁邊，沒有出聲。）'), 二('……寨子散了。兄弟們，各自回家吧。')] },
+                { do: () => { if (G.SZFX) G.SZFX.fall(C.tg); } }, nar('（屠剛倒下。二當家跪在旁邊，沒有出聲。）'), 二('……寨子散了。兄弟們，各自回家吧。')] },
               { label: '放了屠剛', then: [{ do: () => { F().sz_tugang = 'spare'; G.SAVE.markDirty(); } }, 蒼('（收刀）你走吧。把寨子散了，把搶來的東西還回去。'), 屠('（愣住）……你不殺我？'),
                 蒼('殺你的那塊石頭已經碎了。剩下的，你自己還。'), 屠('（慢慢跪下，對著寨子裡的木籠磕了一個頭）……屠剛這條命，記下了。'), 二('寨主……'), 屠('不是寨主了。……走，把籠子拆了。')] }] }) },
           { fn: () => { if (F().sz_tugang === 'spare') { C.tg.st = 'idle'; bye(C.tg, 1); } else if (C.tg) C.tg.alpha = 0.0001; }, wait: 30 }],

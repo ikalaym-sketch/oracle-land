@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 77_moves.js
- * Version : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
+ * Version : r3.798.0  (2026-12-18)　秘傳倍率依武器熟練度分段提高
+ * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
@@ -88,6 +89,10 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.6, b.x, b.y, b.r * 2); g.addColorStop(0, 'rgba(255,90,70,' + (0.55 + 0.35 * p) + ')'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 2, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(255,230,200,' + (0.6 + 0.4 * p) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4 + p * 3, 0, 6.283); ctx.stroke(); ctx.restore();
       G.txt('秘', b.x, b.y - b.r - 12, 13, '#ffdcc8', 'center', G.FONT_S, 900); }; })();
+  /* r3.798.0：秘傳倍率跟武器熟練度分段：4／8／12／25／50／75／100 級 → +15／30／50／60／70／85／100% */
+  const HDT = [[100, 2.0], [75, 1.85], [50, 1.7], [25, 1.6], [12, 1.5], [8, 1.3], [4, 1.15]];
+  function hdProf() { const W = G.WPN, lv = W && W.prof ? W.prof().lv : 1; for (const [L, k] of HDT) if (lv >= L) return k; return 1; }
+  MV2.hdProf = hdProf;
   function begin(a, d, hiden) { const prev = MV2.hist[MV2.hist.length - 1], recent = prev && G.playT - prev.tEnd <= 60;
     let mul = (a.mult || 1) / (a.seg === 2 ? 1.2 : 1), fin = false;   /* 03_actors 第 3 段 ×1.2 改由分類加成取代 */ if (!hiden && recent) { if (d.cat === '連' && prev.cat === '起') mul *= 1.1; if (d.cat === '收' && (prev.cat === '連' || prev.cat === '起')) { mul *= prev.cat === '連' ? 1.3 : 1.15; fin = prev.cat === '連'; } }
     if (!hiden && d.cat && MV2.BAL) { const B = MV2.BAL[W.curId()], D0 = MV2.D[W.curId()] || {}, id = B && Object.keys(D0).find(k => D0[k] === d); if (id && B[id]) mul *= B[id]; }   /* r3.176.0：招式傷害分級（起≈普攻 1.25 倍、連 1.45 倍、收 2.2 倍；實測後逐招補正） */
@@ -99,7 +104,7 @@
   /* ---------- 秘傳發動 ---------- */
   function startHiden(R) { const hd = (MV2.HD[R.wid] || []).find(x => x.id === R.id); H.hidenRdy = null; if (!hd) return;
     H.act = null; H.st = 'idle'; if (!G.heroStartAct(hd.clip, 'ult', { mult: 1 })) G.heroStartAct(W.cur().combo[0], 'ult', { mult: 1 });
-    const a = H.act; a.chainK = R.k; begin(a, hd, true); a.mvx.hd = 1; a.mvx.mul = (G.GROW ? G.GROW.mvMul() : 1);
+    const a = H.act; a.chainK = R.k; begin(a, hd, true); a.mvx.hd = 1; a.mvx.mul = (G.GROW ? G.GROW.mvMul() : 1) * hdProf();
     H.inv = Math.max(H.inv, hd.T + 6); MV2.hist = [];
     if (R.test) { G.UI.banner('秘傳・' + hd.n, '（測試施放）'); return; }
     const d = rd(); d.hiden = d.hiden || {}; const first = !d.hiden[hd.id]; d.hiden[hd.id] = 1; if (first) { G.SAVE.markDirty(); G.UI.banner('秘傳・' + hd.n, '參悟了新的秘傳連技'); } else G.UI.banner('秘傳・' + hd.n, ''); }

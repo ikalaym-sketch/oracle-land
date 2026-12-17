@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 101_shop2.js
- * Version : r3.797.0  (2026-12-18)　靈紋石說明改成找孫六
+ * 版本    : r3.798.0  (2026-12-18)　茶點新增 8 種（雙效果：櫻餅、玄米茶、御手洗糰子、焙茶、大福、梅昆布茶、金平糖、宇治金時）
+ * 舊版    : r3.797.0  (2026-12-18)　靈紋石說明改成找孫六
  * 舊版    : r3.794.0  (2026-12-17)　珍品屋：精品2＋稀品套裝1，傳說貨架Lv3起機率出現、神話／名物機率下修
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
@@ -33,13 +34,23 @@
     { k: 'kuzuyu', c: 'drink', n: '葛湯', b: 'regen', v: 2, u: '每 5 秒回復生命 {v}%', ic: 'item_consumable_lampoil', L: 5 },
     { k: 'kintsuba', c: 'food', n: '金鍔', b: 'gold', v: 25, u: '金錢 +{v}%、寶物發現 +{h}%', ic: 'item_consumable_roadmeal', L: 5 },
     { k: 'warabi', c: 'food', n: '蕨餅', b: 'mspd', v: 12, u: '移動速度 +{v}%', ic: 'item_consumable_anchorincense', L: 7 },
-    { k: 'yokan', c: 'food', n: '栗羊羹', b: 'armorP', v: 10, u: '防禦 +{v}%', ic: 'item_consumable_roadmeal', L: 7 } ];
-  const effK = () => 1 + 0.06 * (lv('tea') - 1), val = f => Math.round(f.v * effK() * 10) / 10, txt = f => f.u.replace('{v}', val(f)).replace('{h}', Math.round(val(f) * 0.6));
+    { k: 'yokan', c: 'food', n: '栗羊羹', b: 'armorP', v: 10, u: '防禦 +{v}%', ic: 'item_consumable_roadmeal', L: 7 },
+    /* r3.798.0：新增 8 種（兩種效果；b2／v2） */
+    { k: 'sakuramochi', c: 'food', n: '櫻餅', b: 'atk', v: 5, b2: 'crit', v2: 3, u: '攻擊 +{v}%、會心率 +{v2}%', ic: 'item_consumable_roadmeal', L: 2 },
+    { k: 'genmaicha', c: 'drink', n: '玄米茶', b: 'exp', v: 8, b2: 'gold', v2: 8, u: '經驗 +{v}%、金錢 +{v2}%', ic: 'item_consumable_lampoil', L: 2 },
+    { k: 'mitarashi', c: 'food', n: '御手洗糰子', b: 'aspd', v: 6, b2: 'mspd', v2: 6, u: '攻速 +{v}%、移動速度 +{v2}%', ic: 'item_consumable_roadmeal', L: 4 },
+    { k: 'hojicha', c: 'drink', n: '焙茶', b: 'dr', v: 5, b2: 'regen', v2: 1, u: '受到傷害 −{v}%、每 5 秒回復生命 {v2}%', ic: 'item_consumable_lampoil', L: 4 },
+    { k: 'daifuku', c: 'food', n: '大福', b: 'armorP', v: 8, b2: 'dr', v2: 4, u: '防禦 +{v}%、受到傷害 −{v2}%', ic: 'item_consumable_anchorincense', L: 6 },
+    { k: 'umekobu', c: 'drink', n: '梅昆布茶', b: 'cdr', v: 6, b2: 'critD', v2: 10, u: '冷卻時間 −{v}%、會心傷害 +{v2}%', ic: 'item_consumable_lampoil', L: 6 },
+    { k: 'konpeito', c: 'food', n: '金平糖', b: 'gold', v: 15, b2: 'exp', v2: 10, u: '金錢 +{v}%、經驗 +{v2}%', ic: 'item_consumable_anchorincense', L: 8 },
+    { k: 'ujikintoki', c: 'drink', n: '宇治金時', b: 'atk', v: 5, b2: 'cdr', v2: 5, b3: 'crit', v3: 5, b4: 'dr', v4: 5, u: '攻擊 +{v}%、冷卻 −{v2}%、會心率 +{v3}%、受到傷害 −{v4}%', ic: 'item_consumable_lampoil', L: 10 } ];
+  const EX = f => [[f.b, f.v, ''], [f.b2, f.v2, '2'], [f.b3, f.v3, '3'], [f.b4, f.v4, '4']].filter(q => q[0]);   /* r3.798.0：多效果 */
+  const effK = () => 1 + 0.06 * (lv('tea') - 1), val = f => Math.round(f.v * effK() * 10) / 10, vx = (f, v) => Math.round(v * effK() * 10) / 10, txt = f => f.u.replace('{v}', val(f)).replace('{h}', Math.round(val(f) * 0.6)).replace('{v2}', vx(f, f.v2 || 0)).replace('{v3}', vx(f, f.v3 || 0)).replace('{v4}', vx(f, f.v4 || 0));
   const mins = () => Math.round(10 * (1 + 0.2 * (lv('tea') - 1)));   /* 茶食攤等級：時間 +20%／級 */
   const price = f => Math.round((26 + 7 * P()) * (f.L >= 5 ? 1.6 : f.L >= 3 ? 1.3 : 1));
   function eat(f) { const d = rd(); d.food = d.food || {};
-    for (const o of TEA) if (o.c === f.c && d.food[o.k]) { G.BUFF.drop(o.b, 'tea:' + f.c); delete d.food[o.k]; }   // 同類（食物／飲品）只留一種
-    const v = val(f); G.BUFF.add(f.b, v, Math.round(BUFT * (1 + 0.2 * (lv('tea') - 1))), 'tea:' + f.c);   /* r3.507.1：從背包吃也吃得到茶食攤等級的時間加成 */ d.food[f.k] = [f.b, v, Date.now() + BUFT * 1000 / 60 * (1 + 0.2 * (lv('tea') - 1))]; G.SAVE.markDirty(); G.UI.toast('吃了' + f.n + '：' + txt(f)); }
+    for (const o of TEA) if (o.c === f.c && d.food[o.k]) { for (const [b, , sx] of EX(o)) G.BUFF.drop(b, 'tea:' + f.c + sx); delete d.food[o.k]; }   // 同類（食物／飲品）只留一種
+    const v = val(f), T0 = Math.round(BUFT * (1 + 0.2 * (lv('tea') - 1))); for (const [b, v0, sx] of EX(f)) G.BUFF.add(b, sx ? vx(f, v0) : v, T0, 'tea:' + f.c + sx);   /* r3.507.1：從背包吃也吃得到茶食攤等級的時間加成 */ d.food[f.k] = [f.b, v, Date.now() + BUFT * 1000 / 60 * (1 + 0.2 * (lv('tea') - 1))]; G.SAVE.markDirty(); G.UI.toast('吃了' + f.n + '：' + txt(f)); }
   S.teaList = pay => { const L = lv('tea'), d = rd(); const cur = c => { const o = TEA.find(t => t.c === c && d.food && d.food[t.k] && d.food[t.k][2] > Date.now()); return o ? o.n : '無'; };
     return TEA.map(f => { const open = L >= f.L, have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: open ? txt(f) + '（' + mins() + ' 分鐘）' : '茶食攤 Lv' + f.L + ' 開放', ic: f.ic, p: price(f), sub: open ? txt(f) + '・持有 ' + have() : '茶食攤 Lv' + f.L + ' 開放', multi: open,
       buy: (n = 1) => { if (!open) return G.UI.toast('茶食攤升到 Lv' + f.L + ' 才有'); n = Math.min(n, 99 - have()); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(price(f) * n)) return; if (G.ITEMS && G.ITEMS.add) { G.ITEMS.add('tea_' + f.k, n); G.UI.toast('買了' + f.n + ' ×' + n); } else eat(f); } }; }); };   /* r3.506.0：茶點放進背包，不再當場吃 */

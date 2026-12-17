@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
+ * Version : r3.798.0  (2026-12-18)　行旅繪圖地圖多時改成捲動（縮圖不再縮小）
+ * 舊版    : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
@@ -143,11 +144,12 @@
     const fr = free(); ctx.fillStyle = fr ? 'rgba(90,140,80,.18)' : 'rgba(107,74,44,.12)'; G.rr(x + pad, top + pad, w - pad * 2, 22, 5); ctx.fill();
     G.txt(fr ? '走過的地方都能直接前往' : '目前能前往：據點、安全區、各章起點　｜　完成時雨的委託「行旅繪圖」後，走過的地方都能去', x + pad + 8, top + pad + 11.5, 10, fr ? '#2f5a2c' : INK2, 'left', G.FONT, 700);
     if (!RT.pick || !ids.includes(RT.pick)) RT.pick = ids.find(i => SN[i]) || ids[0];
-    const COLS = 5, gap = 8, gy = top + pad + 32, bh = 52, cw = (w - pad * 2 - gap * (COLS - 1)) / COLS, rows = Math.max(1, Math.ceil(ids.length / COLS)), avail = top + h - pad - bh - 8 - gy, chh = Math.min(cw * 0.5, avail / rows - 22);
-    const pos = ids.map((id, i) => { const r = Math.floor(i / COLS), k = i % COLS, col = r % 2 && c > 0 ? COLS - 1 - k : k; return [x + pad + col * (cw + gap), gy + r * (chh + 22)]; });
+    const COLS = 5, gap = 8, gy = top + pad + 32, bh = 52, cw = (w - pad * 2 - gap * (COLS - 1)) / COLS, rows = Math.max(1, Math.ceil(ids.length / COLS)), avail = top + h - pad - bh - 8 - gy, chh = Math.min(cw * 0.5, avail - 22);   /* r3.798.0：地圖太多不再縮小，改成可捲動 */
+    const gTot = rows * (chh + 22), gOff = gTot > avail ? scrollArea('atlasR', x + pad, gy - 4, w - pad * 2, avail + 4, gTot + 4) : 0; if (gTot > avail) clip(x + pad - 4, gy - 4, w - pad * 2 + 8, avail + 4);
+    const pos = ids.map((id, i) => { const r = Math.floor(i / COLS), k = i % COLS, col = r % 2 && c > 0 ? COLS - 1 - k : k; return [x + pad + col * (cw + gap), gy + gOff + r * (chh + 22)]; });
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(138,90,44,.7)'; ctx.lineWidth = 2; ctx.beginPath();
     pos.forEach(([px, py], i) => { const X = px + cw / 2, Y = py + chh / 2; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); if (c > 0) ctx.stroke(); ctx.restore();
-    ids.forEach((id, i) => { const [px, py] = pos[i], d = G.D.scenes[id] || {}, vis = !!SN[id], here = id === G.SC.id, ok = canGo(id, c), pk = id === RT.pick, q = vis && qOf(id);
+    ids.forEach((id, i) => { const [px, py] = pos[i]; if (gTot > avail && (py + chh + 22 < gy - 4 || py > gy + avail)) return; const d = G.D.scenes[id] || {}, vis = !!SN[id], here = id === G.SC.id, ok = canGo(id, c), pk = id === RT.pick, q = vis && qOf(id);
       ctx.fillStyle = pk ? SHU : '#5a3e28'; G.rr(px - 2, py - 2, cw + 4, chh + 4, 5); ctx.fill();
       ctx.save(); G.rr(px, py, cw, chh, 4); ctx.clip(); const im = vis ? thumb(id) : null;
       if (im) { const s2 = Math.max(cw / im.width, chh / im.height); ctx.drawImage(im, px + (cw - im.width * s2) / 2, py + (chh - im.height * s2) / 2, im.width * s2, im.height * s2); } else { ctx.fillStyle = vis ? '#b9a988' : '#6a5e52'; ctx.fillRect(px, py, cw, chh); }
@@ -159,7 +161,8 @@
       ctx.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; let n = vis ? (SHORT[id] || nm(id)) : '？？？'; while (n.length > 2 && ctx.measureText(n).width > cw - (vis && !here ? 42 : 2)) n = n.slice(0, -1);
       G.txt(n, px + 1, py + chh + 10, 11, vis ? INK : '#9a8a78', 'left', G.FONT_S, 900);
       if (vis && !here) G.txt(ok ? '可前往' : '未解鎖', px + cw, py + chh + 10, 9, ok ? '#3f7a3a' : '#9a8a78', 'right', G.FONT, 700);
-      hit(px, py, cw, chh + 18, () => { RT.pick = id; }); });
+      if (gTot <= avail || (py >= gy - 4 && py + chh <= gy + avail)) hit(px, py, cw, chh + 18, () => { RT.pick = id; }); });
+    if (gTot > avail) ctx.restore();
     /* 下：資訊＋前往 */
     const by = top + h - pad - bh, id = RT.pick, d = G.D.scenes[id] || {}, vis = !!SN[id], q = vis && qOf(id), mt = (G.WORLD.meta || {})[id] || {};
     ctx.strokeStyle = 'rgba(107,74,44,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + pad, by - 4); ctx.lineTo(x + w - pad, by - 4); ctx.stroke();

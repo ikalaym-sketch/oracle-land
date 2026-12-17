@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.797.0  (2026-12-18)　車夫、船夫選單不再被一般閒聊蓋掉（馬車可以搭了）；新增區域站 8 處（走過或劇情到了就開），目的地改在選單頁（據點／區域／任務）
+ * 版本    : r3.798.0  (2026-12-18)　目的地頁改成地圖縮圖卡片（同行旅繪圖）、任務要去的據點沒去過也能搭、野怪在場也能搭
+ * 舊版    : r3.797.0  (2026-12-18)　車夫、船夫選單不再被一般閒聊蓋掉（馬車可以搭了）；新增區域站 8 處（走過或劇情到了就開），目的地改在選單頁（據點／區域／任務）
  * 舊版    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
  * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物半身像登記（女媧、伏羲、凌寒、姜芷、黎素心、蒙驍、壺公、赫連漠等 17 名＋假身、附身）；戍卒換拒馬關官兵圖；獵戶、漁夫改用編號（名字跟道場任務重複）
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
@@ -116,7 +117,7 @@
 
   /* ---------- 對話選單 ---------- */
   const say = (who, text) => ({ who, text }), later = f => [{ do: () => G.STORY.later(2, f) }];
-  function busy() { if (G.EV && G.EV.bossLock && G.EV.bossLock()) return '頭目戰中，走不開。'; if ((G.E || []).some(e => e.st !== 'dead' && !e.gone && Math.abs(e.x - G.H.x) < 900)) return '附近有妖怪，先把牠們解決吧。'; return null; }
+  function busy() { if (G.EV && G.EV.bossLock && G.EV.bossLock()) return '頭目戰中，走不開。'; if (G.TRAVEL_BUSY) { const t = G.TRAVEL_BUSY(); if (t && !/劇情進行中/.test(t)) return t; } return null; }   /* r3.798.0：跟行旅繪圖一樣——只擋頭目戰、波次、城戰（一般野怪在場也能搭） */
   function dests(kind) { const here = SC.id, L = [];
     for (const id in TOWN) { if (id === here || !opened(id) || !G.D.scenes[id]) continue; if (kind === 'boat' && !POST[id].man) continue; L.push(id); } return L; }
   function questSpots() { const Q = G.QST, qs = G.SAVE.data.qs || {}, S = G.SZM && G.SZM.SCN, out = [];
@@ -125,18 +126,35 @@
   function talk(n, kind) { const who = n.name, b = busy(); if (b) { G.DLG.start([say(who, b)]); return; }
     G.DLG.start([say(who, kind === 'boat' ? '要搭船嗎？水路平穩，坐穩了就好。' : '要搭車嗎？要去哪裡，說一聲。'), { choice: [{ label: kind === 'boat' ? '搭渡船' : '搭馬車', then: later(() => pickPage(kind)) }, { label: '不了', then: [] }] }]); }
   const PG = { tab: 0 };
-  function pickPage(kind) { const UV = G.UIV2, M = G.MENU; if (!UV || !UV.openNpc) return;
-    const nm = id => (G.SZM && G.SZM.SCN[id] && G.SZM.SCN[id].name) || TOWN[id] || id, boat = kind === 'boat';
-    const tabs = boat ? ['據點'] : ['據點', '區域', '任務']; PG.tab = Math.min(PG.tab, tabs.length - 1);
-    const list = t => { if (t === 0) return Object.keys(TOWN).filter(id => G.D.scenes[id] && (!boat || POST[id].man)).map(id => ({ id, n: TOWN[id], ok: opened(id) && id !== SC.id, why: id === SC.id ? '在這裡' : opened(id) ? '' : '還沒去過' }));
-      if (t === 1) return AREA.filter(A0 => G.D.scenes[A0[0]]).map(A0 => ({ id: A0[0], n: A0[1], ok: areaOpen(A0) && A0[0] !== SC.id, why: A0[0] === SC.id ? '在這裡' : areaOpen(A0) ? '' : '還沒去過' }));
-      return questSpots().map(id => ({ id, n: nm(id), ok: true, why: '' })); };
-    UV.openNpc({ glyph: boat ? '舟' : '驛', title: boat ? '渡船・要去哪裡' : '驛站馬車・要去哪裡', draw(x, y, w, h) { const fs = G.FS(), C = UV.C || {}, P = 12, th = 30 * fs, tw = Math.min(120 * fs, (w - 2 * P) / tabs.length);
-        UV.card(x, y, w, h); tabs.forEach((t, i) => { UV.button(x + P + i * (tw + 6), y + P, tw, th, t, () => { PG.tab = i; }, i === PG.tab ? 'main' : null); });
-        const L = list(PG.tab), cols = w > 560 * fs ? 3 : 2, gap = 8, bw = (w - 2 * P - gap * (cols - 1)) / cols, bh = 44 * fs, y0 = y + P + th + 12;
-        if (!L.length) G.txt(PG.tab === 2 ? '目前沒有要去辦事的地方。' : '還沒有可以去的地方。', x + w / 2, y0 + 30 * fs, 13, C.SUB || '#4a3726', 'center', G.FONT, 600);
-        L.forEach((o, i) => { const bx = x + P + (i % cols) * (bw + gap), by = y0 + Math.floor(i / cols) * (bh + gap); UV.button(bx, by, bw, bh, o.n + (o.why ? '（' + o.why + '）' : ''), () => { if (!o.ok) return G.UI.toast(o.why === '在這裡' ? '已經在這裡了' : '還沒去過那裡'); M.close(); G.STORY.later(4, () => ride(o.id, kind)); }, o.ok ? null : 'off'); });
-        if (PG.tab === 1) G.txt('區域站：送到該區的第一張地圖。那裡沒有車站，回程走到附近據點，或用小地圖回去。', x + P, y + h - P - 6, 11, C.SUB || '#4a3726', 'left', G.FONT, 600); } }); }
+  /* r3.798.0：目的地頁改成行旅繪圖樣式——地圖縮圖卡片（頁籤：據點／區域／任務）＋下方資訊與「出發」；任務要去的據點就算還沒去過也能搭 */
+  function pickPage(kind) { const UV = G.UIV2, M = G.MENU, RT = G.ROUTE; if (!UV || !UV.openNpc) return;
+    const nm = id => (G.SZM && G.SZM.SCN[id] && G.SZM.SCN[id].name) || TOWN[id] || id, boat = kind === 'boat', QS = questSpots();
+    const tabs = boat ? ['據點'] : ['據點', '區域', '任務']; PG.tab = Math.min(PG.tab, tabs.length - 1); PG.pick = null;
+    const list = t => { if (t === 0) return Object.keys(TOWN).filter(id => G.D.scenes[id] && (!boat || POST[id].man)).map(id => { const q = QS.includes(id), op = opened(id) || q; return { id, n: TOWN[id], ok: op && id !== SC.id, q, why: id === SC.id ? '現在' : op ? '' : '還沒去過' }; });
+      if (t === 1) return AREA.filter(A0 => G.D.scenes[A0[0]]).map(A0 => { const q = A0[2].some(m => QS.includes(m)), op = areaOpen(A0) || q; return { id: A0[0], n: A0[1], ok: op && A0[0] !== SC.id, q, why: A0[0] === SC.id ? '現在' : op ? '' : '還沒去過' }; });
+      return QS.map(id => ({ id, n: nm(id), ok: true, q: true, why: '' })); };
+    const tag = (x, y, t, col) => { const c = G.ctx; c.font = `900 ${9 * G.FS()}px ${G.FONT}`; const w = c.measureText(t).width + 10; c.fillStyle = col; G.rr(x, y, w, 15, 4); c.fill(); G.txt(t, x + w / 2, y + 8, 9, '#fbf4e6', 'center', G.FONT, 900); return w + 4; };
+    UV.openNpc({ glyph: boat ? '舟' : '驛', title: boat ? '渡船・要去哪裡' : '驛站馬車・要去哪裡', draw(x, y, w, h) { const c = G.ctx, fs = G.FS(), P = 12, th = 28 * fs, tw = Math.min(110 * fs, (w - 2 * P) / tabs.length);
+        UV.card(x, y, w, h); tabs.forEach((t, i) => { UV.button(x + P + i * (tw + 6), y + P, tw, th, t, () => { PG.tab = i; PG.pick = null; }, i === PG.tab ? 'main' : null); });
+        const L = list(PG.tab), bh = 50 * fs, y0 = y + P + th + 10, avail = y + h - P - bh - 8 - y0, COLS = Math.max(3, Math.min(5, Math.floor((w - 2 * P) / (150 * fs)))), gap = 8, cw = (w - 2 * P - gap * (COLS - 1)) / COLS;
+        const rows = Math.max(1, Math.ceil(L.length / COLS)), chh = Math.max(30, Math.min(cw * 0.48, avail / rows - 22));
+        if (!PG.pick || !L.some(o => o.id === PG.pick)) PG.pick = (L.find(o => o.ok) || L[0] || {}).id;
+        if (!L.length) G.txt(PG.tab === 2 ? '目前沒有要去辦事的地方。' : '還沒有可以去的地方。', x + w / 2, y0 + 40, 13, '#4a3726', 'center', G.FONT, 600);
+        UV.rawRun(() => L.forEach((o, i) => { const px = x + P + (i % COLS) * (cw + gap), py = y0 + Math.floor(i / COLS) * (chh + 22), pk = o.id === PG.pick, vis = o.why !== '還沒去過';
+          c.fillStyle = pk ? '#b8322a' : '#5a3e28'; G.rr(px - 2, py - 2, cw + 4, chh + 4, 5); c.fill(); c.save(); G.rr(px, py, cw, chh, 4); c.clip();
+          const im = vis && RT && RT.thumb ? RT.thumb(o.id) : null; if (im) { const s2 = Math.max(cw / im.width, chh / im.height); c.drawImage(im, px + (cw - im.width * s2) / 2, py + (chh - im.height * s2) / 2, im.width * s2, im.height * s2); } else { c.fillStyle = vis ? '#b9a988' : '#6a5e52'; c.fillRect(px, py, cw, chh); }
+          if (!o.ok && vis) { c.fillStyle = 'rgba(232,220,194,.45)'; c.fillRect(px, py, cw, chh); } c.restore();
+          if (!vis) G.txt('未踏', px + cw / 2, py + chh / 2 + 1, 14, '#efe6d4', 'center', G.FONT_S, 900);
+          let tx = px + 4; if (o.why === '現在') tx += tag(tx, py + 4, '現在', '#3478b8'); if (o.q) tx += tag(tx, py + 4, '任務', '#b8862a'); if (TOWN[o.id]) tag(tx, py + 4, '據點', '#4a7a46');
+          c.font = `900 ${11 * fs}px ${G.FONT_S}`; let n = o.n; while (n.length > 2 && c.measureText(n).width > cw - 4) n = n.slice(0, -1); G.txt(n, px + 1, py + chh + 10, 11, vis ? '#2a1d16' : '#9a8a78', 'left', G.FONT_S, 900);
+          M.hits.push({ x: px, y: py, w: cw, h: chh + 18, f: () => { PG.pick = o.id; } }); }));
+        const o = L.find(q => q.id === PG.pick), by = y + h - P - bh; if (!o) return;
+        UV.rawRun(() => { c.strokeStyle = 'rgba(107,74,44,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + P, by - 4); c.lineTo(x + w - P, by - 4); c.stroke(); });
+        const sc = (G.SZM && G.SZM.SCN[o.id]) || {}, bw = Math.min(180 * fs, w * 0.3);
+        G.txt(o.n, x + P + 2, by + 14, 15, '#2a1d16', 'left', G.FONT_S, 900);
+        G.txt(o.why === '還沒去過' ? '還沒去過' : (TOWN[o.id] ? '據點・可以休息、補給' : '區域 Lv ' + (sc.lv || '?')) + (PG.tab === 1 ? '　（區域站沒有車站，回程走到附近據點或用小地圖）' : ''), x + P + 2, by + 33, 10, '#5b4636', 'left', G.FONT, 600);
+        if (o.q) G.txt('◆ 任務要去的地方', x + P + 2, by + 46, 10, '#9a6a1c', 'left', G.FONT, 700);
+        UV.button(x + w - P - bw, by + 6, bw, bh - 12, o.ok ? '出發・' + o.n : o.why === '現在' ? '就在這裡' : '還沒去過', () => { if (!o.ok) return G.UI.toast(o.why === '現在' ? '已經在這裡了' : '還沒去過那裡'); const b = busy(); if (b) return G.UI.toast(b); M.close(); G.STORY.later(4, () => ride(o.id, kind)); }, o.ok ? 'main' : 'off'); } }); }
 
   /* ---------- 出發：甩鞭／撐篙 → 往右駛出 → 換圖 ---------- */
   let riding = 0;

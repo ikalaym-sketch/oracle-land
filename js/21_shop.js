@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * Version : r3.794.0  (2026-12-17)　珍品鋪一般貨架只到精品
+ * 版本    : r3.798.0  (2026-12-18)　雜貨舖依等級多賣：經驗香、修行之書、武運符、熟練砥石、護身符、職業經驗符、靈紋石
+ * 舊版    : r3.794.0  (2026-12-17)　珍品鋪一般貨架只到精品
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
@@ -154,13 +155,20 @@
       return MATK.map(k => ({ n: R1.MATS[k].n + ' ×5', d: '鍛冶舖強化／打造用素材', ic: MATIC[k], c: R1.MATS[k].c, p: (6 + 2 * P()) * 5 * GK, have: d.mats[k] || 0, multi: true, sub: '持有 ' + (d.mats[k] || 0),
         buy: (n = 1) => { if (!pay((6 + 2 * P()) * 5 * GK * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R1.MATS[k].n + ' +' + 5 * n); } }))
         .concat(d.bagMax < (G.FORGE ? G.FORGE.bagCap() : 120) ? [{ n: '背包擴充', d: '背包容量 +10 格（目前 ' + d.bagMax + '，最多 ' + (G.FORGE ? G.FORGE.bagCap() : 120) + '）', ic: 'ui_icon_material_bag', p: 300 * GK * (up + 1), sub: '目前 ' + d.bagMax + ' 格',
-          buy: () => { if (!pay(300 * GK * (up + 1))) return; d.bagMax += 10; G.UI.toast('背包擴充到 ' + d.bagMax + ' 格'); } }] : []); }
+          buy: () => { if (!pay(300 * GK * (up + 1))) return; d.bagMax += 10; G.UI.toast('背包擴充到 ' + d.bagMax + ' 格'); } }] : []).concat(goodsX(pay)); }
     const st = S.stock(id); if (!st) return [];
     const extra = ty === 'peddler' ? ['ember', 'jade'].map(k => ({ n: R().MATS[k].n + ' ×5（便宜）', d: '行商特價素材', ic: MATIC[k], c: R().MATS[k].c, p: (3 + P()) * 5, sub: '持有 ' + (d.mats[k] || 0), multi: true,
       buy: (n = 1) => { if (!pay((3 + P()) * 5 * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R().MATS[k].n + ' +' + 5 * n); } })) : [];
     return st.items.map((it, i) => it ? { it, n: R().name(it), c: R().QUAL[it.q].c, sub: R().QUAL[it.q].n + '・' + R().SLOTN[R().TPL[it.t].slot] + '・Lv ' + it.lv, p: price(it, ty),
       buy: () => { if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } if (!pay(price(it, ty), CUR(ty))) return; st.items[i] = null; R().addItem(it); G.UI.toast('買到 ' + R().name(it)); } } : null).filter(Boolean).concat(extra).concat(S.xrows ? S.xrows(ty, id, pay) : []);   // r3.61.0：xrows＝珍品屋刷新／特殊道具
   }
+  /* r3.798.0：雜貨舖依等級多賣消耗品（道具在 358_jxp 定義；靈紋石存在合戰資料 kz.stone） */
+  const GX = [[2, 'g_incense', 600], [3, 'jx_book_s', 900], [4, 'g_buun', 900], [5, 'g_whet', 900], [6, 'g_omamori', 1500], [7, 'jx_charm', 2500], [8, 'jx_book_m', 3000], [9, 'stone', 18000], [10, 'jx_book_l', 9000]];
+  function goodsX(pay) { const I = G.ITEMS, L = G.FORGE ? G.FORGE.shopLv('goods') : 1, mul = 0.6 + 0.1 * P(), inv = I ? I.inv() : {}, ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} });
+    return GX.map(([lv, id, base]) => { const it = id === 'stone' ? { n: '靈紋石', d: '找孫六（合戰商店）重洗一條靈紋', ic: 'item_material_radiance' } : I && I.IT[id]; if (!it) return null; const open = L >= lv, p = id === 'stone' ? base : Math.round(base * mul / 10) * 10, have = id === 'stone' ? ks.stone || 0 : inv[id] || 0;
+      return { n: it.n, d: open ? it.d : '雜貨舖 Lv' + lv + ' 開放', ic: it.ic, p, sub: open ? '持有 ' + have : '雜貨舖 Lv' + lv + ' 開放', multi: open && id !== 'stone',
+        buy: (n = 1) => { if (!open) return G.UI.toast('雜貨舖升到 Lv' + lv + ' 才有'); if (id === 'stone') { if (!pay(p)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); return G.UI.toast('靈紋石 +1'); }
+          n = Math.min(n, 99 - have); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(p * n)) return; I.add(id, n); G.UI.toast('買了' + it.n + ' ×' + n); } }; }).filter(Boolean); }
   function sellPage(L, top, lw, h, cx, cw) { if (G.UIV2 && G.UIV2.on && G.FORGE && G.FORGE.sellPage2) return G.FORGE.sellPage2(L, top, lw, h, cx, cw);   /* r3.274.1：UI v2 賣出頁 */
     const { box, hit, scrollArea, clip, itemCard, tile } = M.ui, d = rd(), ts = 44 * fs(), gap = 6, cols = Math.max(3, Math.floor((lw - 20 + gap) / (ts + gap)));
     box(L, top, lw, h); const rows = Math.ceil(d.bag.length / cols), gy = top + 10, gh = h - 62, off = scrollArea('shopS', L, gy, lw, gh, rows * (ts + gap)); clip(L, gy, lw, gh);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.793.0  (2026-12-17)　技能說明拿掉 Lv6～10 每級傷害那行
+ * Version : r3.798.0  (2026-12-18)　熟練度傷害顯示配合 100 級
+ * 舊版    : r3.793.0  (2026-12-17)　技能說明拿掉 Lv6～10 每級傷害那行
  * 舊版    : r3.753.0  (2026-12-14)　穿戴頁候選裝備鎖定時分解按鈕停用
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
@@ -191,7 +192,7 @@
       const wp = L[sel], p = W.prof(wp.id), cx = x + lw + 10, cw = w - lw - 10; box(cx, y, cw, h);
       G.txt(wp.n, cx + 16, y + 26, 20, C.ink, 'left', G.FONT_S, 900); G.txt(wp.style + '　普攻 ' + wp.combo.length + ' 段', cx + 16, y + 52, 12, C.gold, 'left', G.FONT, 700);
       ctx.font = `500 ${12 * fs()}px ${G.FONT}`; let yy = y + 76; G.wrap('特性：' + wp.trait, cw - 32).forEach(l => { G.txt(l, cx + 16, yy, 12, C.ink, 'left', G.FONT, 500); yy += 19 * fs(); });
-      yy += 4; const need = W.profNeed(p.lv); G.txt('熟練度 Lv ' + p.lv + '／' + W.PROF_MAX + (p.lv < W.PROF_MAX ? '　' + p.exp + '／' + need : '　已滿') + (G.DOJO && G.DOJO.gated() ? '　此武器傷害 +' + Math.round(p.lv * 20 / 12) + '%' : ''), cx + 16, yy, 12, C.sub, 'left', G.FONT, 700); yy += 12;
+      yy += 4; const need = W.profNeed(p.lv); G.txt('熟練度 Lv ' + p.lv + '／' + W.PROF_MAX + (p.lv < W.PROF_MAX ? '　' + p.exp + '／' + need : '　已滿') + (G.DOJO && G.DOJO.gated() ? '　此武器傷害 +' + Math.round(Math.min(12, p.lv) * 20 / 12 + Math.max(0, p.lv - 12) * 0.15) + '%' : ''), cx + 16, yy, 12, C.sub, 'left', G.FONT, 700); yy += 12;
       ctx.fillStyle = 'rgba(255,255,255,.08)'; G.rr(cx + 16, yy, cw - 32, 5, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(cx + 16, yy, (cw - 32) * (p.lv >= W.PROF_MAX ? 1 : p.exp / need), 5, 3); ctx.fill(); yy += 20;
       for (const s of wp.sk) { if (yy > y + h - 56) break; const ok = p.lv >= s.u; G.txt((ok ? '・' : '－') + s.n + '（' + s.t + '）', cx + 18, yy, 11, ok ? C.ink : C.dim, 'left', G.FONT, 500);
         G.txt(ok ? 'Lv ' + W.lv(s.id, wp.id) : '熟練 ' + s.u, cx + cw - 18, yy, 10, ok ? C.gold : C.dim, 'right', G.FONT, 700); yy += 17 * fs(); }

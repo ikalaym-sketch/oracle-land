@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.796.0  (2026-12-17)　新增。任務演出兩套共用系統：施法守點（ritual）、護送隊（convoy）
+ * Version : r3.798.0  (2026-12-18)　守護對象可以一起打（npc.fight：近身輪砍、每 5 下範圍大招）
+ * 舊版    : r3.796.0  (2026-12-17)　新增。任務演出兩套共用系統：施法守點（ritual）、護送隊（convoy）
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -78,6 +79,18 @@
       G.UI.banner(o.title || '收回寶珠之力', o.sub || '別讓敵人靠近小雪');
       if (o.lines && o.lines.start) say(R, o.lines.start, 260); });
   }
+  /* r3.798.0：o.npc.fight＝守護對象自己也會打（背靠背）：近身的敵人輪流砍，每第 5 下放一次範圍大招（現有特效）。
+   *  fight: { q:[普攻動作], sk:大招動作, fx:大招特效, n:大招名, line:喊話 } */
+  function npcFight(r) { const n = r.npcN, F = r.o.npc && r.o.npc.fight; if (!n || !F) return; if ((r.fT = (r.fT == null ? 60 : r.fT) - 1) > 0) return;
+    const k = HH(n.y), L = r.list.filter(e => alive(e) && Math.hypot(e.x - n.x, (e.y - n.y) * 1.4) < k * 1.6).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x)); if (!L.length) { r.fT = 20; return; }
+    const big = (r.fN = (r.fN || 0) + 1) % 5 === 0, e = L[0], Q = F.q || ['atk1', 'atk2', 'atk3'], clip = big ? (F.sk || Q[0]) : Q[r.fN % Q.length], a = n.un && n.un.act;
+    n.face = e.x < n.x ? -1 : 1; if (a && a[clip]) { n.act = clip; n.ms = 0; n.st = 'act'; }
+    const fx = (nm, x, y, life) => { try { G.YSK.ELFX.go(H, nm, x, y, {}, life || 40); } catch (x2) {} };
+    G.STORY.later(big ? 16 : 10, () => { if (!R || R !== r) return;
+      if (big) { fx(F.fx || 'whirlwind', n.x, n.y, 46); if (G.SC) G.SC.shake = Math.max(G.SC.shake || 0, 7); for (const q of L) if (alive(q)) { G.damageOni(q, 2.8, true, false, { party: { face: n.face } }); if (!(q.boss || q.bb)) q.kb = (q.x > n.x ? 1 : -1) * k * 0.35; }
+        if (F.n) G.UI.banner(r.o.npc.name + '　' + F.n, F.line || ''); }
+      else if (alive(e)) { G.damageOni(e, 1.4, false, false, { party: { face: n.face } }); fx('cross_cut', e.x, e.y - k * 0.45, 26); } });
+    r.fT = big ? 80 : 42; }
   function say(r, t, life) { if (!t) return; if (typeof t === 'object' && t.who) { if (t.who !== 'xue' || r.caster.ghost) return inParty(t.who) ? party(t.who, t.text) : G.UI.toast(t.text); t = t.text; } if (r.caster.ghost) return inParty(r.o.voice) ? party(r.o.voice, t) : G.UI.toast(t); bub(r.caster, t, life || 220); }
   /* 雷擊：陣附近的敵人頭上先出預警圈，約 0.7 秒後落雷打下去（符把雷引到敵人身上） */
   function bolt(r) { const k = HH(r.p[1]), L = r.list.filter(e => alive(e) && Math.hypot(e.x - r.p[0], (e.y - r.p[1]) * 1.4) < k * 3.2); if (!L.length) return;
@@ -100,6 +113,7 @@
     const chOk = !r.o.channel || Math.hypot(H.x - r.p[0], (H.y - r.p[1]) * 1.4) < HH(r.p[1]) * 2.3;
     if (r.o.channel && !chOk && !(r.chT > 0)) { r.chT = 420; G.UI.toast(r.o.lines && r.o.lines.far || '靠近一點才能動手'); } if (r.chT > 0) r.chT--;
     if (chOk && !r.o.wave) r.prog = Math.min(100, r.prog + r.rate * (near && !r.o.guard ? Math.max(0.35, 0.8 - near * 0.15) : 1)); r.near = near;
+    npcFight(r);
     const hit = hitsOn(r.list, r.p[0], r.p[1], HH(r.p[1]) * 1.25);
     if (hit && r.o.guard) { r.hp = Math.max(0, r.hp - (r.o.hitDmg || 6) * hit); r.hitFx = 18; r.caster.flash = 10; const k = HH(r.p[1]); play('x2_core', 'fx_hit_blunt', { x: r.p[0], y: r.p[1] - k * 0.25, size: k * 0.6, by: 'h', tpf: 2 });
       if (!(r.cry > 0)) { r.cry = 300; say(r, (r.o.lines && r.o.lines.hit) || '……！', 140); } if (r.hp <= 0) return ritFail(); }

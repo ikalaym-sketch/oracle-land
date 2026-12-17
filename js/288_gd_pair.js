@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/288_gd_pair.js
- * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 版本    : r3.798.0  (2026-12-18)　終章劇情演出時，泉邊女神不算場景人物
+ * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
  * 舊版    : r3.483.0  (2026-12-06)　新增：北歐主線結束後，阿斯蒙德（紅甲）、詩蔻蒂在外傳地圖清怪；世界樹泉邊兀兒德、薇兒丹蒂可對話
@@ -50,7 +51,7 @@
       for (const u of [cur.a, cur.s]) if (u) u.face = H.x < u.x ? -1 : 1;
       G.DLG.start(L.slice()); } catch (x) {} }, 200);
   /* 對話時舞台不要另外生這兩人；花原原本站著的兩人在他們出現時不顯示 */
-  (function hs() { if (!G.STAGEHERE) return setTimeout(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = () => { const L = s0(); if (here()) L.push('阿斯蒙德', '詩蔻蒂'); if (SC.id === 'G12' && F().gd_truth) L.push('兀兒德', '薇兒丹蒂'); return L; }; })();
+  (function hs() { if (!G.STAGEHERE) return setTimeout(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = () => { const L = s0(); if (here()) L.push('阿斯蒙德', '詩蔻蒂'); if (SC.id === 'G12' && F().gd_truth && !(G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene())) L.push('兀兒德', '薇兒丹蒂'); return L; }; })();
   setInterval(() => { try { if (SC.id !== 'G09' || !here() || !G.HUB || !G.HUB.marks) return; for (const m of G.HUB.marks) if (m.id === 'gdasm') m.x = -9999; } catch (x) {} }, 300);
   /* ---------- 二、世界樹泉邊的兩位女神 ---------- */
   const st = () => { const f = F(); return f.gd_end ? 2 : f.gd_beasts ? 1 : 0; };
