@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 167_pskill.js
- * Version : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
+ * Version : r3.795.0  (2026-12-17)　葛葉狐火結界的六角陣對準敵人腳下中央（改用陣中心對位、只用完整的兩格）
+ * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.289.0  (2026-12-01)　嘲諷鈴只畫在真的被白丸引走的一般妖怪頭上（頭目不畫）
  * 舊版    : r3.277.2  (2026-12-01)　專長移到詳細視窗
  * 舊版    : r3.267.1  (2026-11-30)　進圖不再預載頭目圖集（備用特效改成用到才載）
  * 舊版    : r3.265.0  (2026-11-30)　狐火結界的藍色六角：圖的對齊點原本在環的後緣，整圈畫到敵人腳前（看起來偏離、貼在腳下）→ 改成環中心對腳底（x2_pt.json），大小跟著敵人體型
- * 舊版    : r3.233.0  (2026-11-28)　r3.233.0：白丸護盾只用新圖（拿掉頂替用的金狛犬神鏡，原本兩個會同時出現）；縮成主角高度、80% 不透明、放主角前方並跟著轉向；放招時顯示 1 秒，之後擋下攻擊才跳出來
  * 內容    : 1. 專長（每位兩個，看夥伴等級開放；夥伴頁「屬性」分頁下方列出）：
  *              白丸　鎮守：自己受傷 −30%，主角在他身邊受傷 −10%｜反震：替主角擋下攻擊時，震回去一次
  *              颯　　遠射：離目標越遠越痛（最多 +30%）｜看破：每 12 秒標記目標，主角下一擊必定會心
@@ -104,7 +104,7 @@
         const sh = find('shiro'); if (sh && sh.taunt > 0 && G.t % 60 === 0) for (const e of foes) if (e.tgO === sh && e.tgT > 0 && !e.bb && !e.boss) { const k = HH(e.y) * (e.ratio || 1); nfx('mark_taunt', { tpf: 58, size: HH(e.y) * 0.32, by: 'h', at: () => alive(e) ? [e.x, e.y - k * 1.12, 0] : null }); } }   /* 被白丸引走的敵人頭上掛鈴 */
       if (!foes.length) return;
       const hy = find('hayate'); if (hy && has('hayate', 2) && alive(hy.tg) && ready('mark', 720)) { const e = hy.tg, k = HH(e.y); e._hmk = 600; nfx('fx_hayate_mark', { tpf: 8, loop: 18, size: k * 0.55, by: 'h', anc: 'b', at: () => alive(e) && e._hmk > 0 ? [e.x, e.y - k * (e.ratio || 1) * 1.05, 0] : null }, () => fx('p_hayate_fx', 'read_mark', { tpf: 3, size: k * (e.ratio || 1) * 1.7, at: () => alive(e) ? [e.x, e.y - k * (e.ratio || 1) * 0.5, 0] : null, hold: 30 })); say(hy.x, hy.y - HH(hy.y) * 1.3, '看破', '#bfe8ff'); }
-      const kz = find('kuzuha'); if (kz && has('kuzuha', 2) && foes.some(e => dist(e, H) < 190) && ready('kzfield', 900)) { for (const e of foes) if (dist(e, H) < 190) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, 240); nfx('fx_kuzuha_bind', { size: HH(e.y) * 1.25 * Math.min(1.6, e.ratio || 1), by: 'w', tpf: 6, loop: 6, layer: 'g', fin: 6, fade: 12, at: () => alive(e) ? [e.x, e.y, 0] : null }, () => fx('b_kyubi', 'kyubi_fox_fire', { x: e.x, y: e.y - HH(e.y) * 0.3, size: HH(e.y) * 0.9, by: 'h', tpf: 4, loop: 2 })); } nfx('fx_kuzuha_cleanse', { size: HH(H.y) * 1.5, by: 'h', tpf: 4, at: () => [H.x, H.y - HH(H.y) * 0.55, 0] }); say(kz.x, kz.y - HH(kz.y) * 1.3, '狐火結界', '#9fd8ff'); }
+      const kz = find('kuzuha'); if (kz && has('kuzuha', 2) && foes.some(e => dist(e, H) < 190) && ready('kzfield', 900)) { for (const e of foes) if (dist(e, H) < 190) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, 240); nfx('fx_kuzuha_bind', { size: HH(e.y) * 1.25 * Math.min(1.6, e.ratio || 1), by: 'w', anc: [0.495, 0.649], fr: [0, 1], tpf: 6, loop: 18, layer: 'g', fin: 6, fade: 12,   /* r3.795.0：對位點改成六角陣中心（原本用整組圖的外框中心，陣往下偏）；第 3～5 格的陣被畫歪、下緣切掉，只用完整的 1、2 格輪播 */ at: () => alive(e) ? [e.x, e.y, 0] : null }, () => fx('b_kyubi', 'kyubi_fox_fire', { x: e.x, y: e.y - HH(e.y) * 0.3, size: HH(e.y) * 0.9, by: 'h', tpf: 4, loop: 2 })); } nfx('fx_kuzuha_cleanse', { size: HH(H.y) * 1.5, by: 'h', tpf: 4, at: () => [H.x, H.y - HH(H.y) * 0.55, 0] }); say(kz.x, kz.y - HH(kz.y) * 1.3, '狐火結界', '#9fd8ff'); }
       const en = find('enno'); if (en && has('enno', 2) && ready('shiki', 480)) { const L = foes.filter(e => dist(e, en) < 420).sort((a, b) => dist(a, en) - dist(b, en)).slice(0, 2);
         L.forEach((e, i) => { const k = HH(e.y) * (e.ratio || 1); G.STORY.later(i * 14 + 2, () => { if (!alive(e) || !find('enno')) return; nfx(i ? 'fx_goki_claw' : 'fx_zenki_claw', { x: e.x, y: e.y - k * 0.5, size: k * 1.6, by: 'h', flip: i === 1, tpf: 3 }, () => fx('fx_common', 'weapon_claw_a', { x: e.x, y: e.y - k * 0.5, size: k * 1.5, by: 'h', flip: i === 1, tpf: 3, tint: i ? '110,160,255' : '255,110,90' })); inFx++; try { PY.dmg(en, e, 1.2, { ch: 'autonomous', big: 1 }); } finally { inFx--; } say(e.x, e.y - k - 8, i ? '後鬼' : '前鬼', i ? '#9fc0ff' : '#ff9a86'); }); }); }
       const so = find('shion'); if (so) { const hm = H.hpMax || 1;

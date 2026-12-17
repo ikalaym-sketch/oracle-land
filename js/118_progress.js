@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 118_progress.js
- * Version : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
+ * Version : r3.795.0  (2026-12-17)　掉落等級只看主角有效等級（本級＋巔峰），難度加成只加一次（原本加兩次）
+ * 舊版    : r3.372.0  (2026-12-01)　測試跳章：之前各章地圖都算走過（行旅繪圖可直接前往）、本章第一張也算；跳到外傳不再誤觸結局片尾；行旅繪圖新增「外傳・來自遠方的神話」（G01～G10，大船除外）；測試選單章節多一格「外」
  * 舊版    : r3.268.0  (2026-11-30)　新增 R.effLv（本級＋全部巔峰），掉落等級改用它
  * 舊版    : r3.83.0  (2026-11-25)
  * 變更    : r3.83.0 新增。掉落與進度（待辦 D1～D3）：
@@ -40,7 +41,7 @@
   const DB = [0, 0, 5, 12, 20];   // 輕鬆／普通／困難／修羅／無間
   let inDrop = 0;
   R.effLv = () => { const d = R.d() || {}; return (d.lv || 1) + (d.pk || 0); };   /* r3.268.0：有效等級＝本級＋全部巔峰（敵人、掉落、名物成長、事件共用） */
-  function dropLv(lv) { const hero = R.effLv(), gi = G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1; return Math.max(lv, hero) + (DB[gi] || 0); }
+  function dropLv(lv) { void lv; void DB; return R.effLv(); }   /* r3.795.0：擊殺／頭目掉落等級只看主角有效等級（本級＋巔峰），不看敵人等級；難度加成（困難 +5／修羅 +12／無間 +20）由 73_diff 加一次（原本這裡也加，等於加兩次） */
   const ok0 = R.onKill.bind(R); R.onKill = function () { inDrop++; try { return ok0.apply(this, arguments); } finally { inDrop--; } };
   (function be() { if (!G.BOSS || !G.BOSS.onEnd) return setTimeout(be, 100); const oe = G.BOSS.onEnd; G.BOSS.onEnd = function () { inDrop++; try { return oe.apply(this, arguments); } finally { inDrop--; } }; })();
   R.dropLv = dropLv;
