@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.782.0  (2026-12-17)　測試頁終章依分頁拆開：進度＝任務跳轉（24 個＋全破）、挑戰全開／重置；戰鬥＝頭目、世界事件、世界頭目；裝備＝器魂勾玉（1／5／9 階）、名物多「終章」組（龍紋玉）；素材＝代幣、器紋；地圖＝地圖、物件狀態、人物
+ * 版本    : r3.785.0  (2026-12-17)　測試頁「戰鬥」加八岐大蛇異常紀錄
+ * 舊版    : r3.782.0  (2026-12-17)　測試頁終章依分頁拆開：進度＝任務跳轉（24 個＋全破）、挑戰全開／重置；戰鬥＝頭目、世界事件、世界頭目；裝備＝器魂勾玉（1／5／9 階）、名物多「終章」組（龍紋玉）；素材＝代幣、器紋；地圖＝地圖、物件狀態、人物
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 舊版    : r3.766.0  (2026-12-16)　測試頁「終章・神州大陸」加神州人物預覽（逐段播動作）、屠剛頭目、二當家、洛千機／屠剛兩種半身像
  * 舊版    : r3.765.0  (2026-12-16)　測試頁「終章・神州大陸」加旗標「神州據點全開（驛站）」（sz_t_all）
  * 舊版    : r3.764.0  (2026-12-16)　測試頁新增「終章・神州大陸」：地圖 39 張跳轉、物件狀態切換 12 種、10 隻頭目
- * 舊版    : r3.760.0  (2026-12-15)　守護之龍篇加「前兆 1～5」跳轉鈕
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -337,6 +337,11 @@
   const IDP = k => ({ draw(u) { const I = G.ID; if (I && I.page) I.page(k, u, btn); } });
   const [P_TOG, P_JUMP, P_CHOICE, P_WPN, P_PARTY, P_MAP, P_SPAWN, P_CHAR, P_GEAR, P_MATS, P_WORLD, P_ARC, P_NG2] = OLD;   /* r3.748.0：8 頁（開關／進度／戰鬥／角色／裝備／素材／地圖／刀光） */
   /* r3.782.0：終章與守護之龍篇，依分頁拆開（地圖／戰鬥／裝備／素材） */
+  /* r3.785.0：八岐異常紀錄（蛇頭被判死／消失／沒有頭打得到時自動記；回報用） */
+  const P_ORO = { draw(u) { const L = G.SAVE.data.oroLog || []; u.head('八岐大蛇異常紀錄（' + L.length + ' 筆）');
+      if (!L.length) { u.text('目前沒有紀錄。'); return; }
+      for (const r of L.slice().reverse()) u.text(r.at + '　' + r.map + '　原因：' + r.why + '　本體 ' + r.hp + '%　第 ' + r.ph + ' 階　本場：' + (r.cur ? '是' : '否') + '　本體數 ' + r.bodies + '　Lv' + r.lv + '　難度 ' + r.gd + '｜頭：' + r.heads + '｜開打：' + r.starts);
+      u.grid([['清除紀錄', () => { delete G.SAVE.data.oroLog; G.SAVE.markDirty(); G.UI.toast('已清除'); }]], 1, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'test', 'orolog')); } };
   const P_SZMAP = { draw(u) { const Z = G.SZM; if (!Z) return; const f = F(); u.head('終章・神州大陸：地圖與人物');
         const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
         u.grid(Z.IDS.map(id => [id.slice(2) + ' ' + Z.SCN[id].name, id]), u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => Z.go(id)), 'test', 'sz' + id));
@@ -379,6 +384,6 @@
   const P_ACT = { draw(u) { const un = W().unit(), acts = un ? Object.keys(un.act).sort() : []; if (!acts.length) return; u.head('動作檢視（點了關選單並播放 1 次，不造成傷害）'); T.actO = T.actO || 0;
       u.grid([['動作清單（' + acts.length + '）' + (T.actO ? '　▲' : '　▼'), () => { T.actO = !T.actO; }]], 1, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.actO ? 'on' : 'test'));
       if (T.actO) u.grid(acts, u.cols + 1, (n, bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.H.face = G.H.face || 1; G.heroStartAct(n, 'skill', { ev: [] }); })); } };
-  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, P_SZWAR, IDP('combat')], [P_CHAR], [P_GEAR, P_SZGEAR, IDP('gear')], [P_MATS, P_SZMATS], [P_MAP, P_SZMAP, IDP('list')], [IDP('slash')]];   /* r3.782.0：終章／龍篇拆到對應分頁 */
+  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, P_SZWAR, P_ORO, IDP('combat')], [P_CHAR], [P_GEAR, P_SZGEAR, IDP('gear')], [P_MATS, P_SZMATS], [P_MAP, P_SZMAP, IDP('list')], [IDP('slash')]];   /* r3.782.0：終章／龍篇拆到對應分頁 */
   const PAGES = GROUP.map(L => ({ draw(u) { for (const pg of L) pg.draw(u); } }));
 })();

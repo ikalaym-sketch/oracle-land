@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 32_boss_orochi.js
- * Version : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
+ * Version : r3.785.0  (2026-12-17)　蛇頸外框一筆畫完（蛇身不再疊出黑圓）；蛇頭被判死／移出／推遠或沒有頭打得到 3 秒 → 自動修回並記錄（save.oroLog）；同場重複開打時舊的整組收掉
+ * 舊版    : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
  * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.584.0  (2026-12-09)　鎌鼬三兄弟普攻／近身／爆發、八岐大蛇蛇頭快咬與三頭連咬；竹斬、藥霧、撲咬、盤絞特效換新
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.510.1  (2026-12-06)　蛇頭血池跟著本體實際最大血量（無間砍完 8 頭只掉不到 5%）
- * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.7 新增。第六章頭目「八岐大蛇」（第六章頭目地圖 W_R06_07），P3 原圖。
  *           ‧ 本體盤在場中央不移動、不受傷；八個蛇頭各自是目標（每頭血量＝總血量 1/8），砍斷全部或總血量歸零即擊敗。
@@ -86,6 +86,15 @@
     const b = R(enc), v = enc.v; if (!b || b.st === 'dead') return;
     /* r3.265.0：本體已判定倒下（fin）卻沒死＝當下那一擊被擋掉（無敵幀、援軍狀態等）→ 每 20 格補一次，最後直接倒下，不會卡在 1 血 */
     if (b.fin) { b.finT = (b.finT || 0) + 1; if (b.finT % 20 === 1) { b.inv = 0; b.hp = Math.min(b.hp, 1); G.damageOni(b, 99, true); } if (b.st !== 'dead' && b.finT > 90) { b.hp = 0; b.st = 'dead'; b.t = 0; b.mv = null; } if (b.st === 'dead') return; }
+    /* r3.785.0：保險＋異常紀錄。蛇頭被別的系統當成小怪處理（判死、移出 G.E、推遠）、或沒有任何頭打得到 → 先記下當時狀態（給回報用），再修回來，不會卡關 */
+    { const why = []; for (const h of v.heads) { if (h.st === 'dead' || !(h.hp > 0)) why.push(h.i + ':dead'); if (!G.E.includes(h)) why.push(h.i + ':gone'); if (!isFinite(h.hp2)) why.push(h.i + ':nan');
+        const [hx, hy] = home(h); if (Math.hypot(h.x - hx, h.y - hy) > HH() * 8) why.push(h.i + ':far'); }
+      const can = v.heads.some(h => !/^(sleep|cut|wake)$/.test(h.s) && h.st !== 'dead' && G.E.includes(h));
+      v.noHit = can ? 0 : (v.noHit || 0) + 1; if (v.noHit === S(3)) why.push('noTarget');
+      if (why.length) { oroLog(enc, why);
+        for (const h of v.heads) { if (h.st === 'dead' || !(h.hp > 0)) { h.st = 'walk'; h.hp = h.hpMax = 1e9; h.t = 0; h.mv = null; } if (!G.E.includes(h)) G.E.push(h); if (!isFinite(h.hp2)) { h.hp2 = h.hpMax2 * 0.4; }
+          const [hx, hy] = home(h); if (Math.hypot(h.x - hx, h.y - hy) > HH() * 8) { h.x = hx; h.y = hy; } }
+        if (why.includes('noTarget')) { const h = v.heads.find(x => x.s === 'sleep') || v.heads.find(x => x.s === 'cut'); if (h) { if (h.s === 'cut') h.hp2 = h.hpMax2 * 0.4; h.awake = 1; setAct(h, 'wake'); } v.noHit = 0; } } }
     v.t++; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; if (v.brT > 0 && --v.brT === 0 && B.kit) { B.kit.breach(b, 1.8); }   /* r3.584.0：三頭連咬後本體破綻 */
     for (const h of v.heads) stepHead(h);
     /* r3.625.0：保險：醒著的頭全斷（且不會再生）但還有頭在睡 → 叫醒，避免卡關 */
@@ -143,7 +152,7 @@
       tex = u.act[N + '_neck_' + (h.el === 'gold' ? 'scale' : h.el)].f[0], img = u.imgs[tex[7]], NS = 16, u0 = 0.1, u1 = 0.9;
     const P = []; for (let i = 0; i <= NS; i++) { const t = i / NS, m = 1 - t; P.push([m * m * m * x0 + 3 * m * m * t * x1 + 3 * m * t * t * x2 + t * t * t * x3, m * m * m * y0 + 3 * m * m * t * y1 + 3 * m * t * t * y2 + t * t * t * y3]); }
     ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(22,16,12,.22)';
-    for (let i = 1; i <= NS; i++) { ctx.lineWidth = W0 + (W1 - W0) * i / NS + 2; ctx.beginPath(); ctx.moveTo(P[i - 1][0], P[i - 1][1]); ctx.lineTo(P[i][0], P[i][1]); ctx.stroke(); }
+    ctx.lineJoin = 'round'; ctx.lineWidth = (W0 + W1) / 2 + 2; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i <= NS; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.stroke();   /* r3.785.0：外框改一筆畫完（原本每段各畫一次、圓頭互相疊 → 半透明疊出一顆顆黑圓） */
     const sw = tex[2] * (u1 - u0) / NS;
     for (let i = 1; i <= NS; i++) { const [px, py] = P[i - 1], [qx, qy] = P[i], L = Math.hypot(qx - px, qy - py), w = W0 + (W1 - W0) * (i - 0.5) / NS;
       ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(qy - py, qx - px)); ctx.drawImage(img, tex[0] + tex[2] * u0 + sw * (i - 1), tex[1] + 1, sw, tex[3] - 2, -1, -w / 2, L + 2, w); ctx.restore(); }
@@ -195,6 +204,14 @@
     if (v.qi) { v.qi.t++; const fr = A.frameAt(u.act[N + '_sword_qi'], Math.min(539, v.qi.t * 18)); for (const l of v.qi.L) { const L = Math.hypot(l[2] - l[0], l[3] - l[1]); ctx.save(); ctx.translate(l[0], l[1]); ctx.rotate(Math.atan2(l[3] - l[1], l[2] - l[0])); ctx.scale(-1, 1); ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], -L, -HH() * 0.5, L, HH()); ctx.restore(); } } }
 
   B.OROCHI = { bite, breath, setAct };   // 測試用
+  /* r3.785.0：異常紀錄（存檔 oroLog，最多 5 筆；測試頁「戰鬥」可看）＋頭目開打紀錄。另：同一場八岐還沒打完又被開一場（重複開打）→ 舊的整組收掉，不留沒人指揮的頭 */
+  const SL = [], oroLog = (enc, why) => { try { const b = R(enc), v = enc.v, sv = G.SAVE.data, L = sv.oroLog = sv.oroLog || [];
+      L.push({ at: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' '), map: SC.id, why: why.join(','), hp: Math.round(100 * b.hp / b.hpMax), ph: v.ph, cur: B.enc === enc ? 1 : 0, bodies: G.E.filter(e => e.type === 'b_orochi' && !e.head && e.st !== 'dead').length,
+        heads: v.heads.map(h => h.i + h.s[0] + (h.st === 'dead' ? 'D' : '') + (G.E.includes(h) ? '' : 'G') + Math.round(100 * h.hp2 / h.hpMax2)).join(' '), starts: SL.slice(-4).join(' / '), lv: (G.RPG.d() || {}).lv, gd: sv.gdiff === undefined ? 1 : sv.gdiff });
+      if (L.length > 5) L.splice(0, L.length - 5); G.SAVE.markDirty(); } catch (x) { console.warn('oroLog', x); } };
+  { const bs = B.start; B.start = function (id) { SL.push(id + '@' + SC.id + '#' + G.t); if (SL.length > 8) SL.shift(); const old = B.enc;
+      if (old && !old.done && old.id === 'orochi' && old.v && old.v.heads) { try { oroLog(old, ['restart:' + id]); old.done = true; if (old.D.finish) old.D.finish(old); } catch (x) {} G.E = G.E.filter(e => !old.units.includes(e)); }
+      return bs.apply(this, arguments); }; }
   B.reg('orochi', { fxK: { bite_impact: 1.4 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
     name: '八岐大蛇', sub: '八頭八尾之主', unit: 'b_orochi', hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', map: ['W_R06_07'],
     actors: [{ id: N, name: '八岐大蛇', size: 2.4, moves: [] }], mv: MV, director, drawSelf, drawUnder, drawOver,
