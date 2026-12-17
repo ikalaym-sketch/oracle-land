@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
+ * Version : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
+ * 舊版    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
  * 舊版    : r3.789.0  (2026-12-17)　任務「可接」改卡片（委託人頭像、前往直接傳到委託人旁）
  * 舊版    : r3.753.0  (2026-12-14)　掃墳回響 id 改 h6b（原與還白羽共用 h6），舊檔一次性轉換
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
- * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -283,8 +283,12 @@ try {
         { choice: [pick('白丸，你想見誰？', 'shiro_a', 'ask', [say('shiro', '……一個叫我等的人。')]), pick('不想說也沒關係。', 'shiro_a', 'rest', [say('shiro', '……要說。不說，門不會開。')])] },
         say('shiro', '三百年前，我還是一隻小狗。被丟在神社的石階下，是一個穿白衣的巫女撿到我的。'), say('shiro', '她叫雪。……跟小雪一樣的名字，一樣的臉。'),
         say('shiro', '走進寶珠的那天晚上，她摸著我的頭說：「白丸，幫我守著門。等我回來。」'), say('shiro', '我就一直守著。守到變成了妖，守到忘記自己原本是什麼樣子。'), say('shiro', '……她沒有回來。')] },
-      { t: 'hold', map: GATE, at: 'center', sec: 30, waves: 3, n: 3, text: '守住門前 30 秒，一隻都不能過去', lines: [nar('（門縫透出白光。「沒說完的話」化成了影子，從四周湧過來。）'), say('shiro', '蒼真。門開之前，一隻都不能過去。'),
-        act(() => { later(90, () => { if (SC.id === GATE) G.UI.toast('白丸：「三百年，我一步都沒退過。」'); }); later(60 * 21, () => { if (SC.id === GATE && Q.hold && Q.hold.q === q) G.UI.toast('白丸：「……門，在動。」'); }); })] },
+      /* r3.796.0：「沒說完的話」化成的影子衝向試煉場的門；門有安危條、剩餘秒數，門縫的白光隨時間變亮（356 ritual 守護模式，無施法者） */
+      { t: 'fn', map: GATE, at: 'center', text: '守住門前 30 秒，一隻都不能過去', run: (q, done) => { if (!G.QSTAGE) return done(); const me = q.steps.find(x => x.text === '守住門前 30 秒，一隻都不能過去'), c = (SC.def.nodes || {}).center || [836, 692];
+        G.QSTAGE.ritual({ map: GATE, p: (SC.snap && SC.snap(c[0], c[1] - 60, 'walk', 200)) || [c[0], c[1] - 60], caster: false, guard: 1, dur: 30, hitDmg: 6, foes: (SC.def.foes || []).slice(0, 2), maxN: 5, every: 360, elite: false, marks: [], shards: false, inflow: true, fin: 'calm', cam: 1.8,
+          sigil: 'fx_sigil_shrine', sigK: 0.9, tint: '235,240,255', sfx: ['fx_foeorb', 'dark', '60,60,80', 1.0], intro: me && me.lines, title: '守住門前', sub: '一隻都不能過去', barLabel: '門', failTitle: '影子衝進門裡了', doneTitle: '門開了', voice: 'shiro',
+          lines: { hit: { who: 'shiro', text: '……過去了一隻！' }, near: '影子撲向門了！' } }, done); }, lines: [nar('（門縫透出白光。「沒說完的話」化成了影子，從四周湧過來。）'), say('shiro', '蒼真。門開之前，一隻都不能過去。'),
+        act(() => { later(90, () => { if (SC.id === GATE) G.UI.toast('白丸：「三百年，我一步都沒退過。」'); }); later(60 * 21, () => { if (SC.id === GATE && ((Q.hold && Q.hold.q === q) || (G.QSTAGE && G.QSTAGE.R))) G.UI.toast('白丸：「……門，在動。」'); }); })] },
       { t: 'cut', map: GATE, lines: [nar('（門開了一道縫。一個白衣的巫女，站在光裡。）'), say('yuki|雪的殘影', '……白丸？'), say('yuki|雪的殘影', '長這麼大了。我撿到你的時候，你還沒有我的手掌大。'), say('shiro', '…………'),
         say('shiro', '妳說，等妳回來。'), say('yuki|雪的殘影', '嗯。我說了。'), say('yuki|雪的殘影', '對不起。那句話，是我怕你跟進來，才說的。'), say('shiro', '……我知道。'), say('shiro', '明知道妳不會回來，我還是等了三百年。'),
         say('xue', '（小雪躲在你背後，看著那張跟自己一樣的臉。）……她，是我嗎？'), say('yuki|雪的殘影', '不是喔。妳是妳。只是剛好，也有一隻很固執的狗。'),
@@ -453,7 +457,8 @@ try {
           { choice: NAMES.map(n => pick(n, 'rai_name', n, [])) }, { do: () => { const D2 = G.DLG; D2.list.splice(D2.i, 0, say('takemikazuchi', '……' + RN() + '。'), nar('（建御雷很小聲、很小聲地，唸了一次。）')); } }, say('xue', '啊——雷妖！牠們聞到' + '牠身上的雷了！')], a.done); } } }
   { const q = Q.by.pt_takemi; if (q) { const c0 = q.steps[0], h0 = q.steps[1];
     h0.text = '守住小雷獸 30 秒'; h0.lines = () => [say('takemikazuchi', '雷妖們要來搶牠了。牠身上的雷，還很純。'), say('takemikazuchi', '蒼真，幫我守住牠。不用讓牠喜歡我。'),
-      act(() => { later(90, () => { if (SC.id === RAI) G.UI.toast('建御雷：「' + RN() + '！不要看我！看蒼真！」'); }); later(60 * 21, () => { if (SC.id === RAI && Q.hold && Q.hold.q === q) { G.UI.toast('建御雷用背擋下了劈向' + RN() + '的雷：「——這種雷，不痛。」'); SC.shake = 6; } }); })];
+      act(() => { later(90, () => { if (SC.id === RAI) G.UI.toast('建御雷：「' + RN() + '！不要看我！看蒼真！」'); }); later(60 * 21, () => { const QR = G.QSTAGE && G.QSTAGE.R; if (SC.id === RAI && ((Q.hold && Q.hold.q === q) || QR)) { G.UI.toast('建御雷用背擋下了劈向' + RN() + '的雷：「——這種雷，不痛。」'); SC.shake = 6;
+        if (QR && G.AFX) { const [x, y] = QR.p, k = G.HERO_H * SC.depth(y); G.AFX.play('x2_boss', 'fx_warn_circle', { x, y, size: k * 1.5, by: 'w', sy: 0.45, tpf: 6, loop: 6, layer: 'g', a: 0.9, tint: '255,225,120', fb: () => {} }); G.AFX.play('fx_common', 'skill_lightning_strike_b', { x: x + k * 0.3, y, size: k * 2.4, by: 'h', anc: 'b', tpf: 2, add: 1, fb: () => {} }); } } }); })];   /* r3.796.0：守點改成 356 守護模式後也要觸發 */
     q.steps = [{ t: 'cut', map: RAI, lines: [nar('（一隻只有貓那麼大的小雷獸，躲在岩石後面，全身的毛都豎起來了。）'), say('takemikazuchi', '……就是牠。我一靠近，牠就發抖。'), say('takemikazuchi', '雷獸王是我的舊識。我把牠跟雷脈一起封起來的時候，這孩子還在蛋裡。'), say('takemikazuchi', '牠大概記得，是我讓牠的爹再也沒回來。'), say('xue', '建御雷大人……')] },
       { t: 'fn', map: RAI, text: '慢慢靠近岩石後的小雷獸', run: apRun }, h0,
       { t: 'cut', map: RAI, lines: () => [nar('（雷妖散了。' + RN() + '從岩石後面探出頭，看看你，又看看建御雷。）'), nar('（然後牠慢慢走過去，用頭蹭了蹭建御雷的腳。）'), say('takemikazuchi', '（建御雷蹲下來，小心翼翼地伸出手。他的手指在發抖。）'), say('takemikazuchi', '牠……不怕了？'),

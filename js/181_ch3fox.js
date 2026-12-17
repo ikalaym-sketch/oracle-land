@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 181_ch3fox.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：換上正式素材：狐嫁新娘（待機／走路／鞠躬／點符）、提燈隨從、撐傘侍女、浮空狐火燈籠、紙片碎散
  * 舊版    : r3.263.0  (2026-11-29)　新增。第三章狐嫁：畫面上補出迎親隊與新娘、揭穿／跟蹤的實際演出與去向
  * 內容    : ・迎親隊（狐族長者＋4 隻提燈狐＋新娘）：紅葉狐徑、稻架農家、婚列迎賓廳，第 3 章主線進行到那裡時站在畫面上。
@@ -46,8 +47,7 @@
   /* ---------- 依進度擺迎親隊 ---------- */
   function stage(id) { clear(); BUR = []; if (!G.AMB || !G.AMB.add) return; if (/^W_R03_0[1345]$/.test(id)) ['n_fox_bride', 'n_fox_lantern', 'n_fox_parasol', 'fx_c3fox', 'fx_c3burst'].forEach(k => G.ANIM.load(k).catch(() => {}));
     if (id === 'W_R03_01' && at('c3_m1', 0)) { const c = node('center'); bride(c[0] + 150, c[1] + 10, 1); foxes(c[0] + 150, c[1] + 10, 4, -1); }
-    else if (id === 'W_R03_03' && at('c3_m1', 1)) { const c = node('west_arrival'); bride(c[0] + 230, c[1], 1); foxes(c[0] + 230, c[1], 4, 1); }
-    else if (id === 'W_R03_04' && (at('c3_m1', 2) || (sv('c3_m2') && !done('c3_m2')))) { const c = node('center'); bride(c[0] + 80, c[1] - 40, 1); foxes(c[0] + 80, c[1] - 40, 4, 1); }
+    else if (id === 'W_R03_04' && (at('c3_m1', 4) || (sv('c3_m2') && !done('c3_m2')))) { const c = node('center'); bride(c[0] + 80, c[1] - 40, 1); foxes(c[0] + 80, c[1] - 40, 4, 1); }
     else if (id === 'W_R03_04' && at('c3_after', 0)) { const c = node('center'); bride(c[0] + 60, c[1], 0); foxes(c[0] + 60, c[1], 4, 1); }
     else if (id === 'W_R03_05' && at('c3_m3', 0) && C('c3_bride') === 'follow' && !F().c3walk) { /* 由 fn 步驟演出 */ } }
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); PAP = []; MINE = []; G.STORY.later(40, () => { if (SC.id === id) try { stage(id); } catch (x) { console.warn('c3', x); } }); return r; };

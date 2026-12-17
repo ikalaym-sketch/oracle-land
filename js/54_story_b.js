@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.753.0  (2026-12-14)　鬼宴揭穿毒酒時，酒吞補一句三百年前的毒酒
+ * Version : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
+ * 舊版    : r3.753.0  (2026-12-14)　鬼宴揭穿毒酒時，酒吞補一句三百年前的毒酒
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
- * 舊版    : r3.283.0  (2026-12-01)　小太想學劍：說明拿掉「長大了」
  * 變更    : r3.11.0 新增。第三～四章後日談；第五～八章主線、抉擇、支線、頭目委託、回訪。
  *           頭目對應：第五章 茨木童子（中途，W_R05_03）→ 鬼王（W_R05_07）；第六章 八岐大蛇；第七章 長壁姬；第八章 酒吞童子。
  * 依賴    : 53_quest（G.QST）、54_story_a。
@@ -47,7 +46,11 @@
           say('kuzuha', '那時候你說先別揭穿，跟著看牠去哪裡。老實說，我心裡有點不服氣，覺得你太慢了。'), say('kuzuha', '可是現在想想，要是那晚就把式神打散，我們根本不會認得這個筆跡。'),
           say('soma', '偷火種的，跟在狐社動手腳的，是同一夥人。那他的手下會怎麼走？'), say('kuzuha', '這種符一路上都要補墨。林間坂又濕又暗，墨會暈開，寫符的人最討厭那種路。'),
           say('kuzuha', '他們一定走峠道的乾路，直接上爐殿。我們不用在林子裡追，去爐殿前面堵他們就好。'), say('teahouse_granny', '……你們這些年輕人，說的話我一句都聽不懂。路上小心啊，甘酒錢下次再算。')] : [])] },
-      { t: 'kill', map: 'Q_road_moss', at: 'center', n: 5, foes: ['kasha', 'onichochin'], text: '在苔石林間坂追上運火種的手下', skip: () => C('c3_bride') === 'follow' },
+      /* r3.796.0：改成真的追——三輛火車（抱著黑燈籠的手下）往林子出口跑，鬼提燈攔路；打到的會回頭纏鬥，跑到出口會從後面再冒出來（356 chase） */
+      { t: 'fn', map: 'Q_road_moss', at: 'center', text: '在苔石林間坂追上運火種的手下', skip: () => C('c3_bride') === 'follow', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.chase({ map: 'Q_road_moss', exit: 'east_arrival', runners: { foes: ['kasha'], n: 3 }, escort: { foes: ['onichochin'], n: 3 }, orb: 'dark', orbTint: '120,90,160', pal: 'ember',
+          title: '追上運火種的手下', sub: '他們抱著黑燈籠往林子深處跑', barLabel: '抓到運火種的手下', gotText: '攔下一個', escTitle: '跑掉一個！', doneTitle: '運火種的手下全攔下了',
+          lines: { start: ['xue', '抱著黑燈籠的那幾個！別讓他們跑了！'], esc: ['shiro', '跑了一個……又從林子後面鑽出來了。'] } }, done); } },
       { t: 'kill', map: 'W_R05_04', at: 'center', n: 6, foes: ['kasha', 'onichochin'], elite: '黑符陰陽師', text: '突破爐殿前庭' },
       { t: 'look', map: 'W_R05_04', at: 'center', dx: 100, label: '冥火的灰', text: '調查冥火的灰', lines: [say('soma', '（地上有一圈黑色的灰，灰裡寫著字：「火已送山門，器之爐將成。」）'), say('shiro', '器之爐……是要讓誰承住火玉？'), ...雪('「器之爐」……'), ...蒼('他們要用炭里的火，煉什麼東西。')] }] });
   Q.add({ id: 'c5_m4', ch: 5, main: true, after: 'c5_m3', title: '山門古鳥居', desc: '火種被帶到了山門。', reward: { exp: 120 },
@@ -72,7 +75,12 @@
   Q.add({ id: 'c5_after', ch: 5, main: true, postBoss: true, silent: true, title: '後日談・火祭', need: () => F().boss_W_R05_07, reward: { exp: 200 },
     steps: [{ t: 'cut', map: 'W_R05_01', lines: () => [say('fuyuno', '共灶的火回來了！今晚是火祭！'), C('c5_truth') === 'truth' ? say('oni_keeper', '（權太站在灶前，和村人一起添柴。）') : say('fuyuno', '……權太沒有回來。灶前，空了一個位置。'), ...丸('火的味道……很暖。')] },
       { t: 'cut', map: 'hub_shrine', lines: [...雪('（深夜，神社外傳來腳步聲。）', '……蒼真，有人來了。很多人。'), say('kurofu|黑符陰陽師', '把守珠的巫女交出來。'), ...蒼('……休想。')] },
-      { t: 'hold', map: 'hub_shrine', at: 'center', sec: 40, waves: 3, n: 4, foes: ['kuroonmyo', 'kageshinobi'], text: '守住神社', label: '拜殿前', lines: [...雪('他們的目標是我……蒼真！')] },
+      /* r3.796.0：黑符陰陽師要的是小雪——敵人衝著她去，她撐著結界；畫面上方是小雪的安危和剩餘秒數（356 ritual 守護模式） */
+      { t: 'fn', map: 'hub_shrine', at: 'center', text: '守住神社', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.ritual({ map: 'hub_shrine', at: 'xue_stand', cam: 1.5, guard: 1, dur: 40, hitDmg: 4, foes: ['kuroonmyo', 'kageshinobi'], maxN: 5, every: 420, pose: 'gate_hold', marks: [], shards: false, inflow: false, fin: 'calm',
+          sigK: 0.7, sigA: 0.8, tint: '200,225,255', sfx: ['fx_foeorb', 'dark', '90,70,110', 0.9], intro: [...雪('他們的目標是我……蒼真！')],
+          title: '守住神社', sub: '黑符陰陽師要的是小雪', barLabel: '小雪', failTitle: '小雪被抓走了', doneTitle: '黑符陰陽師退了',
+          lines: { hit: '……！結界……撐不住了……', near: '他們衝著小雪去了！' } }, done); } },
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '確認小雪平安', lines: [...雪('……謝謝你。', '他們說的「器之爐」……是要把我放進去煉。', '蒼真，我是不是……很危險的東西？'), ...蒼('妳是小雪。就這樣。')] }] });
   Q.add({ id: 'c5_b_forge', ch: 5, boss: true, postBoss: true, title: '鬼王的爐', desc: '鬼王想用祖先的火，替鬼族重新打一把刀。', reward: { gold: 260, exp: 260, item: [5, 3] },
     giver: { map: 'W_R05_07', at: 'center', u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', need: () => F().boss_W_R05_07, lines: [say('gonroku', '我是城裡的鬼鍛冶權六。鬼王大人要我替他打一把刀。'), say('gonroku', '材料在爐殿和山門附近。人類，你肯幫鬼打刀嗎？')] },
@@ -88,7 +96,13 @@
       { t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '到狐路的鳥居坂（第三卷）', lines: [say('fox_elder', '第三卷，狐族替神社保管了三百年。'), say('fox_elder', '九尾大人說，該交給守珠者的守護者了。'), say('soma', '（卷末寫著：「器滿之日，珠成神，器歸無。」）'), ...雪('……器歸無。')] }] });
   Q.add({ id: 'c6_m2', ch: 6, main: true, after: 'c6_m1', title: '關宿的避難者', desc: '道摩引發山崩，旅人被困在山路上。', reward: { exp: 280, gold: 180 },
     steps: [{ t: 'talk', map: 'Q_post_seki', at: 'center', dx: 140, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '到關宿本陣找到受困的旅人', lines: [say('takichi', '山崩了！路全斷了，後面還有十幾個人！'), say('takichi', '黑衣人在山上放火符……他們說，是要「斷了守珠者的退路」。')] },
-      { t: 'kill', map: 'Q_road_pine', at: 'center', n: 6, foes: ['sohei', 'komaishi'], elite: '黑符的僧兵', text: '護送旅人走松並木古道，擊退放火符的人', escort: { u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi' } },
+      /* r3.796.0：太吉帶著受困的旅人真的走過古道；放火符的人沿路丟火符（地上先出橘色預警圈再燒起來，隊伍會停）；僧兵兩次攔路，第二次帶「黑符的僧兵」（356 convoy＋strikes fire） */
+      { t: 'fn', map: 'Q_road_pine', at: 'center', text: '護送旅人走松並木古道，擊退放火符的人', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.convoy({ map: 'Q_road_pine', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.68, title: '護送旅人', sub: '放火符的人就在山上', barLabel: '旅人安危', failTitle: '旅人們被衝散了', hitOrb: ['x2_core', 'fx_dust'],
+          members: [{ u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_townswoman', name: '旅人', off: 0.6, dy: -14 }, { u: 'n_t_human_elder', name: '旅人', off: 1.1, dy: 16 }, { u: 'n_handcart_porter', name: '旅人', off: 1.7, dy: -6 }],
+          strikes: { kind: 'fire', every: 280, warn: 60, dmg: 0.07 },
+          ambush: [{ at: 0.3, foes: ['sohei', 'komaishi'], n: 4, side: 'front', title: '放火符的人', sub: '僧兵擋在路上' }, { at: 0.7, foes: ['sohei', 'komaishi'], n: 4, elite: 1, title: '黑符的僧兵', sub: '火符就是他放的' }],
+          lines: { start: '大家跟緊！別往山邊靠！', wait: '大俠！我們跟不上了！', low: '有人被燒到了！', strike: '火符！停下來，別過去！', end: '過了這段……就看得到城了。' } }, done); } },
       { t: 'talk', map: 'hub_city', at: 'west_arrival', dx: 200, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '把旅人平安帶回城', lines: [say('takichi', '到了……真的到了。'), say('takichi', '這份恩情，我挑一輩子的擔子也還不完。')] }] });
   Q.add({ id: 'c6_m3', ch: 6, main: true, after: 'c6_m2', title: '承認之心', desc: '八岐吞食立約者的過錯。試煉前，要先面對自己。', reward: { exp: 300, gold: 200 },
     steps: [{ t: 'choice', map: 'W_R06_05', at: 'center', u: 'n_chogaku', name: '澄岳', pid: 'chogaku', key: 'c6_confess', text: '在試煉場前，承認一個過錯嗎？', lines: () => [say('chogaku', '試煉場的規矩：進門前，說出你這一路上做錯的一件事。'), say('chogaku', '說了，八岐吞下的「過」就少一分。不說……'),
@@ -176,7 +190,12 @@
       { t: 'talk', map: 'W_R08_03', at: 'center', u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', text: '在紅葉茶屋聽鬼族的條件', lines: [say('oni_envoy', '鬼族的條件：山是我們的家，人類不得再砍山裡的神木。'), say('oni_envoy', '還有——鬼族要能進城買鹽。我們也要吃飯。')] },
       { t: 'gather', map: 'W_R08_04', text: '在山路宿場說服雙方各讓一步', spots: [{ at: 'west_arrival', dx: 160, label: '人類代表', lines: [say('rep_human', '……鹽，可以讓他們買。山路，可以共用。')] }, { at: 'east_arrival', dx: -160, label: '鬼族代表', lines: [say('rep_oni', '……神木以外的樹，人類可以砍。鬼族不下山搶東西。')] }] }] });
   Q.add({ id: 'c8_m2', ch: 8, main: true, after: 'c8_m1', title: '暗中的刺客', desc: '有人在宴前埋伏。', reward: { exp: 340, gold: 220 },
-    steps: [{ t: 'kill', map: 'Q_post_nikko', at: 'center', n: 6, foes: ['nobushi', 'bandit_archer'], elite: '道摩的刺客', text: '護送景綱經杉並木驛站，擊退刺客', escort: { u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna' } },
+    /* r3.796.0：景綱帶著兩名護衛走過驛站；刺客先從兩側埋伏、再從前方截殺（第二次帶「道摩的刺客」）（356 convoy） */
+    steps: [{ t: 'fn', map: 'Q_post_nikko', at: 'center', text: '護送景綱經杉並木驛站，擊退刺客', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.convoy({ map: 'Q_post_nikko', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.75, title: '護送景綱', sub: '宴前有人埋伏', barLabel: '景綱安危', failTitle: '景綱被刺客纏住了', hitOrb: ['x2_core', 'fx_hit_blunt'],
+          members: [{ u: 'n_t_human_guard', name: '護衛', off: -0.6, dy: -12 }, { u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_guard', name: '護衛', off: 0.7, dy: 14 }],
+          ambush: [{ at: 0.3, foes: ['nobushi', 'bandit_archer'], n: 4, title: '埋伏！', sub: '樹後有人' }, { at: 0.68, foes: ['nobushi', 'bandit_archer'], n: 4, side: 'front', elite: 1, title: '道摩的刺客', sub: '衝著景綱來的' }],
+          lines: { start: '走吧。宴前的路，我想親自走一遍。', wait: '別離太遠。刺客等的就是落單的人。', low: '……刀擦過去了。我沒事，繼續。', end: '……到驛站了。這些刺客身上，應該帶著什麼。' } }, done); } },
       { t: 'look', map: 'Q_post_nikko', at: 'center', dx: 100, label: '刺客的密信', text: '讀刺客的密信', lines: [say('soma', '（密信：「宴中下毒於酒吞之杯，嫁禍人類，令兩族永戰。」）'), say('kagetsuna', '……道摩想讓我們打起來。'), ...丸('酒裡的毒……我聞得出來。')] }] });
   Q.add({ id: 'c8_m3', ch: 8, main: true, after: 'c8_m2', title: '赴宴', desc: '宴盟山上的和談。', reward: { exp: 360, gold: 260 },
     steps: [{ t: 'choice', map: 'T_akebi', at: 'center', u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', key: 'c8_feast', text: '要赴宴和談，還是突襲鬼宴？', lines: () => [say('gonroku', '宴席就在山上。酒吞大人已經在等了。'), say('magoroku|巡檢孫六', '這是天大的機會！趁他們喝酒，一口氣打上去，山就是我們的了！'),

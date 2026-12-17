@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
+ * 版本    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住；終章對話鏡頭加緩衝（不再拉遠拉近來回抖）、劇情人物名牌不再閃爍
+ * 舊版    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
  * 舊版    : r3.771.0  (2026-12-16)　站位人物固定姿勢 hold（躺著、冰封、跪著；非循環停最後一格）、cast 的 act／lift（躺在床上）
  * 舊版    : r3.770.0  (2026-12-16)　神州劇情第二批：第三段「黑虎寨」（山道、賊寨二當家、救人質、屠剛→窮奇二連戰、殺或放屠剛、洞穴塌陷洛千機離隊、夔王、三塊封印石、地震、回天京書庫）
  * 舊版    : r3.769.0  (2026-12-16)　阿鳶、昭寧換成正式圖（黎鳶漁家衣服版、昭寧公主）
@@ -74,12 +75,14 @@
   const busy = () => G.mode !== 'play' || G.DLG.active() || SC.trans || (HW() && (HW().sc || HW().fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.MENU && G.MENU.open);
   (function hk() { if (!G.STORY || !G.STORY.step || !G.STORY.onEnter || !G.HW || !G.AMB || !Q.stand) return setTimeout(hk, 80);
     const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (ST.cur) { ST.cur.dead = 1; ST.cur = null; } ST.q.length = 0; const r = en0.apply(this, arguments); onEnter(id); return r; };
-    const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); if (++tk % 4) return; const m = ST.cur; if (!m || m.dead || m.id !== SC.id) { if (tk % 60 === 0 && !busy()) freeScenes(); return; }
+    const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); const nk = ST.nearK;   /* r3.796.0：判定每 4 格才跑一次，名牌只在那一格出現 → 瘋狂閃爍；其他 3 格沿用同一個名牌 */
+      if (nk && (nk.until <= tk || nk.m !== ST.cur || nk.m.fired || busy())) ST.nearK = null; else if (nk && (!G.UI.near || G.UI.near.amb)) G.UI.near = nk.k;
+      if (++tk % 4) return; const m = ST.cur; if (!m || m.dead || m.id !== SC.id) { if (tk % 60 === 0 && !busy()) freeScenes(); return; }
       for (const o of Object.values(m.C)) if (o && !o.amb && !G.NPC.includes(o)) G.NPC.push(o);   /* 舊人物站位：被別的系統清掉就補回 */
       if (m.fired || busy()) return; if (!ready(m)) return;
       if (!m.s.near) { fire(m); return; }
       const n = m.C[m.s.near]; if (!n) return; const d = Math.hypot(H.x - n.x, (H.y - n.y) * 1.4), R = m.s.r || 150;
-      if (d >= R) { m.armed = 1; if (d < R + 90) G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; }
+      if (d >= R) { m.armed = 1; if (d < R + 90) { G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; ST.nearK = { k: G.UI.near, m, until: tk + 4 }; } }
       else if (m.armed || !m.s.walkIn) fire(m); }; })();
   /* r3.770.0：鏡頭跟著講話的人——畫面只有約 350 寬，講話的人離主角太遠就把鏡頭移到兩人中間（只動自己設的 CAMLOOK，別的系統設的不碰） */
   function camFrame() { const m = ST.cur, D = G.DLG, own = G.CAMLOOK && G.CAMLOOK.sz;
@@ -88,7 +91,8 @@
     const all = Object.values(m.C).filter(o => o && G.NPC.includes(o) && o.alpha !== 0 && !(o.alpha < 0.01)); if (!all.length) return;
     const sp = who && all.find(n => n.name === who || (G.CAST && G.CAST.same && G.CAST.same(n.name, who)));
     let tx, ty; if (sp) { tx = sp.x; ty = sp.y; } else if (!who) { tx = all.reduce((s, o) => s + o.x, 0) / all.length; ty = all.reduce((s, o) => s + o.y, 0) / all.length; } else return;   /* 講話的人在場 → 主角和他之間；旁白 → 主角和全場人物的中心之間 */
-    const vw = SC.view().vw, dx = tx - H.x; if (Math.abs(dx) < vw * 0.36 && Math.abs(ty - H.y) < 160) { if (own) G.CAMLOOK = null; return; }
+    const vw = SC.view().vw, dx = tx - H.x, hk = own ? 0.9 / 1.3 : 1;   /* r3.796.0：鏡頭看向講話的人時畫面會拉遠 1.3 倍 → 畫面變寬又判定「不用看」→ 拉回 → 又判定要看……一直來回＝畫面抖。已經在看的人，要靠得更近才放開 */
+    if (Math.abs(dx) < vw * 0.36 * hk && Math.abs(ty - H.y) < 160 * (own ? 0.85 : 1)) { if (own) G.CAMLOOK = null; return; }
     const cx = Math.abs(dx) <= vw * 0.7 ? H.x + dx * 0.5 : tx - Math.sign(dx) * vw * 0.3;   /* 太遠就以講話的人為主（主角可以出畫面） */
     G.CAMLOOK = { x: cx, y: (H.y + ty) / 2 - 40, sz: 1 }; }
   (function hkCam() { if (!SC.camTarget || !SC.view) return setTimeout(hkCam, 80); const ct0 = SC.camTarget.bind(SC);   /* 對話中 STORY.step 不跑 → 掛在鏡頭目標上，每格算 */
@@ -242,7 +246,11 @@
         beats: () => [{ say: L(與('晴明大人那邊，問到了？'), 蒼('要去大陸。越快越好。'), 與('（嘆氣）我就知道。……文書我已經在寫了，可是上面要我交代兩件事。'),
             與('第一，外海這幾天有東西在攔船，三艘漁船回不來。不清乾淨，上面不會放任何船出去。'), 與('第二，伊莎貝拉要三個月的糧。港口的米倉剛被淹過一次，我湊不出來。'),
             鳶('糧食我去搬。漁港的人我都認識，我去問。'), 與('……妳一個人？'), 鳶('搬東西的話，一個人就夠了。')) }] }),
-      { t: 'kill', map: 'G07', at: [980, 660], text: '海岸：清除攔船的怪物', n: 8, foes: ['gd_sea_wyrmling', 'gd_draugr'], elite: '攔船的海妖', eliteT: 'gd_sea_wyrmling', eliteR: 1.35, eliteSub: '三艘漁船就是被牠攔下的' },
+      /* r3.796.0：被攔下的漁船擱在岸邊，海妖從水裡爬上來撞船——清完這一群（含攔船的海妖）才算保住（356 ritual 守護＋一波清完，船用 G01_boat 圖） */
+      { t: 'fn', map: 'G07', at: [980, 660], text: '海岸：清除攔船的怪物', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.ritual({ map: 'G07', p: [980, 640], prop: { k: 'szboat', src: 'a/gd/props/G01_boat.webp', wk: 2.6, base: 0.85 }, caster: false, guard: 1, wave: { foes: ['gd_sea_wyrmling', 'gd_draugr'], n: 8, elite: 1 }, hitDmg: 3, dist: 340,
+          sigil: false, aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.3, sfx: ['b_kappa', 'kappataisho_water_splash', undefined, 1.2],
+          title: '清除攔船的怪物', sub: '三艘漁船就是被牠們攔下的', barLabel: '漁船', failTitle: '漁船被撞碎了', doneTitle: '外海清乾淨了', lines: { hit: { who: 'shiro', text: '船身被撞了！' }, near: '海妖撲向漁船了！' } }, done); } },
       /* 清完外海 → 收完糧（太吉推著米車走進港口，走到了才講話） */
       fn('G06', '港口：回報與力', { near: 'yo', r: 170, label: '與力',
         cast: [{ k: 'yo', u: 'n_gd_magistrate', name: '與力', at: [1000, 650], face: 1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [1120, 650], face: -1 }],

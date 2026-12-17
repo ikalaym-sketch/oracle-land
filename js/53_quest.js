@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.789.0  (2026-12-17)　封印門條件排除接在頭目後任務後面的主線（神社的難民、石狛犬的夜）
+ * 版本    : r3.796.0  (2026-12-18)　頭目／妖怪當委託人改用戰鬥圖待機站著：源義經、安倍晴明、道摩、河童大將、鬼女、傘妖、鎌鼬
+ * 舊版    : r3.789.0  (2026-12-17)　封印門條件排除接在頭目後任務後面的主線（神社的難民、石狛犬的夜）
  * 舊版    : r3.787.0  (2026-12-17)　任務人物一定有身體：任務點是人但沒指定外觀、旁邊也沒人 → 依同名外觀／本人圖集／頭目外觀／身分通用村民補一個，跟任務點一起收；傘妖借唐傘、無名武士借骸骨兵的待機動作、仙鶴借役小角的鶴（摺翼待機）
  * 舊版    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
  * 舊版    : r3.752.0  (2026-12-14)　任務討伐步驟支援 eliteT（頭目種類）、eliteR（頭目體型）；抵達劇情同一步驟只播一次
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
- * 舊版    : r3.732.0  (2026-12-13)　任務頭上記號抬高（1.45→1.62 個身高）
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -77,7 +77,9 @@
   const run = (lines, cb) => G.DLG.start(typeof lines === 'function' ? lines() : lines, cb);
   /* r3.18.3：沒有路人圖的委託人（頭目／夥伴）→ 用頭目／夥伴圖集的待機動作站在標記處 */
   const PU = id => () => { const D = G.PARTY && G.PARTY.DEF && G.PARTY.DEF[id]; return D ? D.unit({ id }) : null; };
-  const STAT = { '鎌鼬長兄': ['b_kama', 1.15, 'kama1_idle_left3q', -1], '小鼬': ['b_kama', 0.55, 'kama1_idle_left3q', -1], '草叢': ['b_kama', 0.45, 'kama1_idle_left3q', -1], '長壁姬': ['b_osakabe', 1.1, 'osakabe_idle_right3q'], '雷獸': ['b_raiju', 1.0], '須佐之男': ['b_susanoo', 1.2], '綿津見': ['b_watatsumi', 1.2], '汐音': [PU('shion'), 1], '颯': [PU('hayate'), 1] };
+  const STAT = { '鎌鼬長兄': ['b_kama', 1.15, 'kama1_idle_left3q', -1], '小鼬': ['b_kama', 0.55, 'kama1_idle_left3q', -1], '草叢': ['b_kama', 0.45, 'kama1_idle_left3q', -1], '長壁姬': ['b_osakabe', 1.1, 'osakabe_idle_right3q'], '雷獸': ['b_raiju', 1.0], '須佐之男': ['b_susanoo', 1.2], '綿津見': ['b_watatsumi', 1.2], '汐音': [PU('shion'), 1], '颯': [PU('hayate'), 1],
+    /* r3.796.0：頭目／妖怪當委託人：一樣用戰鬥圖的待機動作站著（e:＝敵人圖集） */
+    '源義經': ['b_yoshitsune', 1.1, 'yoshitsune_idle_right3q'], '安倍晴明': ['b_seimei', 1.1, 'seimei_p1_idle'], '道摩': ['b_doma', 1.1, 'doma_idle'], '河童大將': ['b_kappa', 1.0, 'kappataisho_idle_right3q'], '鬼女': ['e:kijo', 1.0, 'idle'], '傘妖': ['e:karakasa', 0.9, 'idle'], '鎌鼬': ['b_kama', 1.15, 'kama1_idle_left3q', -1], '鎌鼬三兄弟': ['b_kama', 1.15, 'kama1_idle_left3q', -1] };
   /* r3.19.5：夥伴加入過場——夥伴先從畫面邊緣跑到主角身邊，到了才開始對話 */
   Q.STAT = STAT;   // r3.21.0：給 59_stage 對話登場用
   const RUNIN = { '汐音': 'shion', '颯': 'hayate', '葛葉': 'kuzuha', '茨木童子': 'ibaraki' };
@@ -90,7 +92,7 @@
       const tx = H.x + side * 56, ty = H.y + 4; let n = 0; const step = () => { const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (d < 6 || ++n > 240) { o.clip = idle; o.face = -side; done(); return; }
         o.x += dx / d * Math.min(d, 4.2); o.y += dy / d * Math.min(d, 4.2); o.face = Math.sign(dx) || o.face; G.STORY.later(1, step); }; step(); }, () => done()); }
   function statue(m, [k, hk, cn, nat], name) { const key = typeof k === 'function' ? k() : k; if (!key) return; const o = { anim: key, hk, nat: nat || 1, name, x: m.x, y: m.y, face: G.H.x < m.x ? -1 : 1 }; m.st = o; G.NPC.push(o);
-    Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; const c = (cn && u.act[cn] && cn) || Object.keys(u.act).find(n => /idle|stand|wait/.test(n)) || Object.keys(u.act)[0]; o.clip = u.act[c]; o.u = u;
+    Promise.resolve(/^e:/.test(key) ? G.ASSET.enemies([key.slice(2)]).then(() => G.enemyUnit(key.slice(2))) : G.ANIM.load(key)).then(u => { if (!u || !u.act) return; const c = (cn && u.act[cn] && cn) || Object.keys(u.act).find(n => /idle|stand|wait/.test(n)) || Object.keys(u.act)[0]; o.clip = u.act[c]; o.u = u;
       const pid = G.PARTY && Object.keys(G.PARTY.DEF).find(i => G.PARTY.DEF[i].name === name); if (pid) { const D = G.PARTY.DEF[pid]; o.hk = D.ratio * (u.refH || 130) / (D.refH({ id: pid }) || 130); } }, () => 0); }   // r3.56.0：夥伴當委託人時大小與戰鬥一致
   function addNpc(q, step, key, u, name, onTalk, label) { pidFill(step);
     const p = u ? free(P(step)) : P(step); const m = { id: key, q, x: p[0], y: p[1], label: label || name, pid: step.pid || (G.ID && G.ID.NM[name]) || null, kind: 'talk', run: onTalk, qmark: /:giver$/.test(key) ? '!' : '?', main: !!q.main };   /* r3.307.4：任務點記住是哪個人（人物編號） */

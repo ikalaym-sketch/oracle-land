@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.748.0  (2026-12-14)　任務頁頁籤合併成「進行中｜可接｜已完成」（主線／支線／委託用清單色標區分）；本章沒有任務時自動看全部章節
+ * Version : r3.796.0  (2026-12-18)　任務追蹤章名依當下任務決定；外傳結束後清掉殘留任務
+ * 舊版    : r3.748.0  (2026-12-14)　任務頁頁籤合併成「進行中｜可接｜已完成」（主線／支線／委託用清單色標區分）；本章沒有任務時自動看全部章節
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
- * 舊版    : r3.510.2  (2026-12-06)　外傳與本傳主線並行：本傳主線不再被收起、追蹤本傳優先（外傳地圖例外）、長期繳交任務不自動追蹤、測試完成這步優先本傳
- * 舊版    : r3.293.1  (2026-12-01)　選單開著時操作成功的黑色提示不顯示（失敗、需要注意的照常）
  * 變更    : r3.65.0 新增。試玩回饋第二批：
  *           1. 出怪分散：地圖自動出怪（含探索區波次）改成「分段」放置——地圖橫向切成 n 段，每段 1 隻，
  *              互相至少 140px（找不到就放寬到 100、60），有遮罩的地圖只選寬敞點（不會再被拉到同一塊空地）。
@@ -150,7 +149,16 @@
   const cur = () => (G.HUB && G.HUB.cur ? G.HUB.cur() : 1);
   const st = { t: 'fn', map: '__story', run: () => {} }; Object.defineProperty(st, 'text', { get: () => mainObj().replace(/^【主線】/, '') || '繼續前進' });
   const q = Q.add({ id: ID, main: true, title: '主線', desc: '', need: () => false, steps: [st] });
-  Object.defineProperty(q, 'ch', { get: cur }); Object.defineProperty(q, 'title', { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(cur()) : '主線') });
+  /* r3.796.0：本傳 12 章都完成後 HUB.cur() 固定回 13 → 主線追蹤標題一直顯示「外傳　來自遠方的神話」（終章、其他外傳也一樣）。
+   *   改成：本傳沒做完照舊；做完後看「目前這張圖上的主線步驟」屬於哪一章，沒有就用進行中主線裡章數最大的那條。 */
+  const ctxCh = () => { const c = cur(); if (c < 13) return c; try { const qs = G.SAVE.data.qs || {}, id = G.SC && G.SC.id, L = Q.L.filter(x => x !== q && x.main && x.ch >= 13 && Q.active(x.id));
+      const on = L.find(x => { const s = x.steps && x.steps[(qs[x.id] || {}).s || 0]; return s && s.map === id; }); if (on) return on.ch;
+      const top = L.slice().sort((a, b) => b.ch - a.ch)[0]; if (top) return top.ch; const m = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (m && m.ch >= 13) return m.ch; } catch (e) {} return c; };
+  Object.defineProperty(q, 'ch', { get: ctxCh }); Object.defineProperty(q, 'title', { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(ctxCh()) : '主線') });
+  /* r3.796.0：外傳已完結（gd_end）卻還掛著「進行中」的外傳主線（舊存檔／跳章測試留下的）→ 補記為完成，不再出現在追蹤裡 */
+  (function gdFix() { const sv = G.SAVE && G.SAVE.data; if (!sv || !sv.flags) return setTimeout(gdFix, 500); if (sv.flags.gd_end) { const qs = sv.qs = sv.qs || {}; let n = 0;
+      for (const x of Q.L) if (x.ch === 13 && x.main && /^gd_m/.test(x.id) && qs[x.id] && !qs[x.id].done) { qs[x.id] = { s: x.steps.length, k: 0, done: 1, t: Date.now() }; n++; } if (n && G.SAVE.markDirty) G.SAVE.markDirty(); }
+    setTimeout(gdFix, 5000); })();
   /* 導引不追這一筆（它本身就是劇情目標，追它會繞回自己） */
   const p0 = Q.pinned; Q.pinned = function () { const qs = G.SAVE.data.qs, keep = qs && qs[ID]; if (keep) delete qs[ID]; try { const r = p0.apply(this, arguments); if (keep && r && r.main && r.ch >= 13 && !Q.inGd() && !G.SAVE.data.flags.gameClear && G.RPG.d().track !== r.id) return null;   /* r3.511.0：本篇通關後不擋 */ return r; }   /* r3.510.2：本傳還有劇情目標、人不在外傳地圖 → 不自動追外傳（指引回到本傳劇情） */ finally { if (keep) qs[ID] = keep; } };
   let tk = 0; (function hk() { if (!G.NPCLIFE || !G.NPCLIFE.step) return setTimeout(hk, 80); const l0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = l0.apply(this, arguments);

@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 178_fumu2.js
- * Version : r3.586.0  (2026-12-09)　封務旗陣、封陣改用現有素材：軍旗＝合戰敵方旗、封札＝鳥居護符
+ * Version : r3.796.0  (2026-12-18)　道摩部下不再繼承頭目鎖血（打得死）
+ * 舊版    : r3.586.0  (2026-12-09)　封務旗陣、封陣改用現有素材：軍旗＝合戰敵方旗、封札＝鳥居護符
  * 舊版    : r3.585.0  (2026-12-09)　封務眾三人：普攻、衝刺近身、新大招（影縫連斬／封務旗陣／封陣・四方，修羅版加強）
  * 舊版    : r3.579.0  (2026-12-09)　封務眾身高校正：朱鷺 1.06、玄朔 1.11、鐵藏 1.21（主角畫面高＝1.056）
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
- * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 內容    : ・單挑：斷權鳥居＝鐵藏（夥伴談話做完後）、五證映心殿＝朱鷺、鎮災社群＝玄朔（守點打完後）。
  *             開打前說自己為什麼跟道摩，打完說退場的話。用 45 小頭目招式模板（有預兆、有破綻）。
  *           ・立約殿：道摩血量剩一半時無敵，三人衝進來一起打；三人都倒下才解除無敵。
@@ -182,8 +182,9 @@
     RUSH = { enc, dm, hs: [], done: 0, t: 0, mj }; dm.inv = 1e9; if (dm.mv) { try { B.api.end(dm); } catch (x) {} }
     Promise.all(ks.map(k => B.load('fumu_' + k))).then(() => { if (!RUSH || RUSH.enc !== B.enc) return;
       const hp = Math.round(dm.hpMax * (mj ? 0.11 : 0.09));
+      /* r3.796.0：家臣由 MN.helper 從道摩複製，原本連道摩的階段鎖血 D.floor（血量 45% 以下鎖住）也繼承 → 三人永遠打不死、道摩永遠無敵。floor 清掉。 */
       ks.forEach((k, i) => { const p = SC.snap(G.H.x + (i - 1) * HH() * 2.6, G.H.y + [-40, 50, -10][i], 'open', 300) || [G.H.x + (i - 1) * 90, G.H.y]; const h = MN.helper(dm, k, p[0], p[1], hp); if (!h) return;
-        h.D = Object.assign({}, h.D, { mv: Object.assign({}, h.D.mv, FMV), kit: KIT[k], idle: e => fIdle(e) || MN.idle(e), onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; }, preDamage: e => MN.preGuard(e) });
+        h.D = Object.assign({}, h.D, { floor: null, mv: Object.assign({}, h.D.mv, FMV), kit: KIT[k], idle: e => fIdle(e) || MN.idle(e), onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; }, preDamage: e => MN.preGuard(e) });
         h.name = NM[k]; h.atk = Math.round(dm.atk * (mj ? 0.75 : 0.6)); h.fumuK = k; h.mcd = S(1.5 + i * 0.8); h.face = G.H.x < h.x ? -1 : 1; RUSH.hs.push(h); });
       RUSH.hs.forEach(h => { h.mates = RUSH.hs; });
       const L = [nar('（立約殿的門被撞開。三道身影擋在道摩身前。）')];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 137_props.js
- * Version : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
+ * Version : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
+ * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改由 182_hill 畫封印石，不再放舊試煉石碑圖
  * 舊版    : r3.109.0  (2026-11-26)
  * 變更    : r3.109.0 新增。未使用物件上場（第 22 項討論結果）。
@@ -33,10 +34,12 @@
   const drop = n => { DEC = DEC.filter(q => q !== n); G.NPC = G.NPC.filter(q => q !== n); };
   const clear = () => { G.NPC = G.NPC.filter(n => !n._dec); DEC = []; };
   const ctr = () => { const d = SC.def, n = d.nodes || {}; return n.center || d.start || [d.w / 2, d.h * 0.66]; };
+  const VDX = [-470, 470, 0];   /* 三個雷脈閥的位置（相對地圖中央）：356 的「守住鎮雷符」照這個順序一個一個關 */
   const VALVE = 'W_R04_05', TORII = 'W_R03_07', vDone = () => !!(G.QST && G.QST.isDone && G.QST.isDone('c4_m3'));
   function build() { clear(); const id = SC.id, d = SC.def; if (!d) return; need('pr_' + rg());
     const L = F().lit || {}; for (const k in L) if (k.indexOf(id + '|') === 0) put(mk(L[k][2], L[k][0], L[k][1]));
-    if (id === VALVE) { const c = ctr(); put(mk(vDone() ? 'img:obj_thunder_valve_off' : 'img:obj_thunder_valve_on', c[0], c[1] - 40, { valve: 1 })); }
+    if (id === VALVE) { const c = ctr(), n = vDone() ? 3 : (F().c4valve || 0);   /* r3.796.0：三個雷脈閥（左、右、中）；任務中一個一個關 */
+      VDX.forEach((dx, i) => { const p = (SC.snap && SC.snap(c[0] + dx, c[1] - 40 + (dx ? 30 : 0), 'walk', 160)) || [c[0] + dx, c[1] - 40]; put(mk(i < n ? 'img:obj_thunder_valve_off' : 'img:obj_thunder_valve_on', p[0], p[1], { valve: 1, vi: i })); }); }
     if (id === 'hub_mountain' && !G.HILL) { const p = d.nodes && d.nodes.stone_stand; if (p) put(mk('img:obj_hidden_boss_seal', p[0], p[1] - 4)); }
     if (id === TORII) torii(); }
   /* ---------- 6. 假鳥居 ---------- */
@@ -82,5 +85,5 @@
             if (G.NPC.includes(n)) drawChest(U, n, k2, rec); return; }
           need('pr_' + r); } }
       return d0.apply(this, arguments); }; })();
-  G.PROPS = { REG, rg, crg, need, build, dispel, foxfire, list: () => DEC };
+  G.PROPS = { REG, rg, crg, need, build, dispel, foxfire, list: () => DEC, valves: () => DEC.filter(n => n.valve).sort((a, b) => a.vi - b.vi) };
 })();

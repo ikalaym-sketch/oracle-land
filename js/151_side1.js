@@ -1,12 +1,11 @@
 /* =====================================================================
  * 151_side1.js
- * 版本    : r3.753.0  (2026-12-14)　文也《神諭之地記》去掉第N章口吻；平八、鬼族孩子依任務完成與否；千景權太出獄分句
+ * 版本    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
+ * 舊版    : r3.753.0  (2026-12-14)　文也《神諭之地記》去掉第N章口吻；平八、鬼族孩子依任務完成與否；千景權太出獄分句
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
  * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
- * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 說明    : 劇情補完・支線第 1 批。
  *           1. 劇情支線 6 條（第 2～7 章）：
  *              c2_s_kid 河童與東村的孩子（依第 2 章封印石給誰分兩條）／c3_s_ascetic 山裡的修行者（役小角線索）／
@@ -451,7 +450,11 @@ try {
     steps: [{ t: 'cut', map: 'W_R04_05', lines: [nar('（一隻只有貓那麼大的小雷獸，躲在岩石後面，全身的毛都豎起來了。）'), say('takemikazuchi', '……就是牠。我一靠近，牠就發抖。'),
         say('takemikazuchi', '雷獸王是我的舊識。我把牠跟雷脈一起封起來的時候，這孩子還在蛋裡。'), say('takemikazuchi', '牠大概記得，是我讓牠的爹再也沒回來。'),
         say('xue', '建御雷大人……'), say('takemikazuchi', '雷妖們要來搶牠了。牠身上的雷，還很純。……蒼真，幫我守住牠。不用讓牠喜歡我。')] },
-      { t: 'hold', map: 'W_R04_05', at: 'center', sec: 30, waves: 3, n: 3, text: '守住小雷獸 30 秒' },
+      /* r3.796.0：雷妖衝著小雷獸去（不是原地守點）；小雷獸會怕得發抖、被打到白閃；畫面上方顯示小雷獸安危與剩餘秒數（356 ritual 守護模式） */
+      { t: 'fn', map: 'W_R04_05', at: 'center', text: '守住小雷獸 30 秒', run: (q, done) => { if (!G.QSTAGE) return done(); const me = q.steps.find(x => x.text === '守住小雷獸 30 秒'), intro = me && me.lines ? (typeof me.lines === 'function' ? me.lines() : me.lines) : null, c = (SC.def.nodes || {}).center || [836, 600], p = (SC.snap && SC.snap(c[0] - 260, c[1] + 40, 'walk', 200)) || [c[0] - 260, c[1] + 40];
+        G.QSTAGE.ritual({ map: 'W_R04_05', p, intro, pet: { type: 'muraiju', k: 0.2 }, guard: 1, dur: 30, hitDmg: 5, foes: ['naruikazuchi', 'enemy_raiju'], maxN: 4, every: 360, elite: false, sigil: 'fx_sigil_raiden', sigK: 0.45, sigA: 0.45, tint: '170,210,255', cam: 0.8, aura: false, shards: false, inflow: false, marks: [], fin: 'calm',
+          sfx: ['b_gd_eqfx', 'fx_thunder_hit', '200,220,255', 0.8], title: '守住小雷獸', sub: '雷妖要搶牠身上的雷', barLabel: '小雷獸', failTitle: '小雷獸被抓走了', doneTitle: '雷妖散了', voice: 'takemikazuchi',
+          lines: { start: { who: 'takemikazuchi', text: '……別讓牠們碰到那孩子。' }, hit: { who: 'takemikazuchi', text: '那孩子在發抖……快！' }, near: '雷妖撲向小雷獸了！' } }, done); } },
       { t: 'cut', map: 'W_R04_05', lines: [nar('（雷妖散了。小雷獸從岩石後面探出頭，看看你，又看看建御雷。）'), nar('（然後牠慢慢走過去，用頭蹭了蹭建御雷的腳。）'),
         say('takemikazuchi', '（建御雷蹲下來，小心翼翼地伸出手。他的手指在發抖。）'), say('takemikazuchi', '……蒼真。我發過誓，雷要用來守人。'), say('takemikazuchi', '這孩子，我也守。')] }],
     done() { F().raiPet = 1; G.UI.banner('守住了小雷獸', '牠留在建御雷身邊'); } });   /* r3.459.0：小雷獸的支援效果全部拿掉（落雷、建御雷 +30%） */

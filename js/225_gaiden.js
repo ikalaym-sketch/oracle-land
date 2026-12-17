@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.768.0  (2026-12-16)　外傳開頭改成到兩岸城城門口找孫六（人站在帳篷前，走過去說話才開始）；台詞改成孫六本人說；主線未完時文也站在孫六旁邊、本人留話
+ * 版本    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
+ * 舊版    : r3.768.0  (2026-12-16)　外傳開頭改成到兩岸城城門口找孫六（人站在帳篷前，走過去說話才開始）；台詞改成孫六本人說；主線未完時文也站在孫六旁邊、本人留話
  * 舊版    : r3.753.0  (2026-12-14)　外傳前兆：莉莉安（第五～七章一般地圖自言自語）、阿斯蒙德三趟探索圖找最後一片碎片；井邊、大船依前兆分支
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
- * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
- * 舊版    : r3.480.0  (2026-12-01)　訓練場加離開選項；兩岸城渡船標記同步到渡口
- * 舊版    : r3.479.0  (2026-12-05)　兩岸城渡口渡船夫移到中間橋下方渡口
  * 說明    : 第七章結束後（r3.386.0 起；原本要主線通關），回神社開始。任務章節顯示為「外傳」。
  *           入口：兩岸城（城門口找孫六，r3.768.0 起；原本在神社）→ 兩岸城渡口（渡船夫）→ G01 河岸荒村；G06 港口（船長）→ G08 大船；妖怪村訓練場（天狗長者）→ G09 白鈴花原。
  *           回程：G01 棧橋渡船夫、G06 港口船長、G09 起點傳送光，都能回兩岸城／神社。
@@ -56,6 +54,9 @@
     const ids0 = H.ids, f0 = H.firstOf, ch0 = H.chOf; H.ids = c => c === 13 ? GDM.slice() : ids0(c); H.firstOf = c => c === 13 ? 'G01' : f0(c); H.chOf = id => GDM.includes(id) ? 13 : ch0(id); H.maxCh = () => OPEN() ? 13 : 12; })();   /* 外傳＝第 13 組：第七章結束即開放 */
 
   const LIL = { u: 'n_gd_lilian', name: '莉莉安' };
+  /* r3.796.0：任務演出（356）共用 */
+  const QS = (o, done) => { if (!G.QSTAGE) return done(); G.QSTAGE.ritual(o, done); };
+  const GLOW = { sigil: 'fx_sigil_shrine', sigK: 0.7, sigA: 0.7, tint: '255,225,140', aura: true, shards: false, inflow: false, marks: [] };   /* 莉莉安控制不住的金色靈氣 */
   const FO = { village: ['gd_draugr', 'gd_lost_soul'], bridge: ['gd_draugr', 'gd_ulfhednar'], forest: ['gd_dark_elf', 'gd_volva', 'gd_ulfhednar'], plain: ['gd_draugr', 'gd_ulfhednar', 'gd_einherjar_axe'],
     coast: ['gd_sea_wyrmling', 'gd_draugr'], ship: ['gd_einherjar_sword', 'gd_draugr', 'gd_ulfhednar'], ley: ['gd_draugr', 'gd_ulfhednar', 'gd_dark_elf', 'gd_einherjar_sword'] };
   /* 頭目步驟：進圖播完前段台詞後開打，打贏才往下 */
@@ -85,14 +86,21 @@
         say('gd_ferryman|渡船夫', '漁村的人說，晚上看見海上有燈，一盞一盞往岸邊漂。……我是不信啦。')],
         opts: [{ label: '出發', v: 'go', lines: [say('gd_ferryman|渡船夫', '坐穩囉。'), go('G01')] }] },
       { t: 'cut', map: 'G01', lines: L(nar('（村子一片死寂。房子半毀，門板上有爪痕。）'), T({ shiro: '沒有人的味道。……只剩一個。在前面。' }), nar('（少女被三隻怪物逼到井邊。）')) },
-      { t: 'kill', map: 'G01', text: '救下井邊的少女', n: 3, foes: FO.village },
+      /* r3.796.0：少女被三隻怪逼在井邊——怪是衝著她去的，打倒三隻才算救下（356 ritual 守護＋一波清完） */
+      { t: 'fn', map: 'G01', text: '救下井邊的少女', run: (q, done) => QS({ map: 'G01', at: 'center', npc: { u: 'n_gd_lilian', name: '少女', face: -1 }, guard: 1, wave: { foes: FO.village, n: 3, side: -1 }, hitDmg: 5, dist: 240, sigil: false, aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.4,
+        title: '救下井邊的少女', sub: '三隻怪物逼著她', barLabel: '少女', failTitle: '來不及了', doneTitle: '救下來了', lines: { hit: '……！', near: '怪物撲向少女了！' } }, done) },
       { t: 'talk', map: 'G01', u: 'n_gd_lilian', name: '莉莉安', text: '和少女說話', lines: L(蒼('沒事了。受傷了嗎？'), 莉('……謝謝你們。我沒事。'), () => F().gdpre_lil ? [莉('……又是你們。上次我說自己找得到，結果還是迷路了。')] : [], 莉('我叫莉莉安。從很遠的地方來。'), 莉('我要去港口，找我哥哥。'),
         莉('他有一樣很重要的東西，要交給我。……一定要拿到。'), 蒼('港口現在很危險。'), 莉('我知道。所以更要去。'), nar('（莉莉安的小貓從她身後探出頭。）'), 莉('牠叫灰灰。不咬人的。'),
         moment({ shiro: '這孩子的味道……像下過雪的早上。乾淨得不像這裡的人。', kuzuha: '她身上的靈氣好乾淨……乾淨得不像人。', ibaraki: '小鬼，妳身上發光知道嗎？難怪怪物都追著妳。', hayate: '風在她身邊轉彎。……這不是普通的孩子。',
           shion: '她的眼睛，像天晴時的海。可是好像很久沒有笑了。', yorimitsu: '異國的孩子，獨自穿過戰場。這份膽量，大人也未必有。', enno: '前鬼、後鬼，你們躲什麼？……原來是怕她。有意思。', takemikazuchi: '（看著她頭頂）……她頭上有天。不是這片天。' }),
         莉('拜託你們，帶我去港口。我不會拖累你們。'), 蒼('一起走吧。'), nar('（莉莉安加入同行。往西是峽谷吊橋。）'), flag('gd_village')) },
       { t: 'cut', map: 'G02', escort: LIL, lines: [nar('（吊橋前，士兵們正護著村民後退。）'), say('gd_soldier_cpt|士兵隊長', '退後！村民先過橋！'), say('gd_soldier_cpt|士兵隊長', '你們是……神社的人？太好了，幫個忙！')] },
-      { t: 'hold', map: 'G02', escort: LIL, text: '守住吊橋', sec: 40, waves: 3, n: 3, foes: FO.bridge },
+      /* r3.796.0：守住橋頭——村民一個一個從路障後面走上吊橋撤走（上方顯示過橋人數），怪物衝的是橋頭（356 ritual 守護＋撤離） */
+      { t: 'fn', map: 'G02', escort: LIL, text: '守住吊橋', run: (q, done) => QS({ map: 'G02', p: [640, 600], caster: false, guard: 1, dur: 40, hitDmg: 5, foes: FO.bridge, maxN: 4, every: 380, elite: false, dist: 300, side: -1,   /* 怪只從左邊地上來（右邊是吊橋） */
+        sigil: 'fx_ally_circle', sigilU: 'x2_boss', sigK: 0.8, sigA: 0.8, tint: '255,225,160', aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.5,
+        evac: { units: ['n_t_human_townswoman', 'n_t_human_elder', 'n_t_human_carrier', 'n_t_human_townswoman'], name: '村民', from: [430, 640], to: [705, 575], every: 130 },
+        title: '守住吊橋', sub: '村民還在過橋', barLabel: r => '橋頭　過橋 ' + (r.evN || 0) + ' 人', failTitle: '怪物衝上橋了', doneTitle: '村民都過橋了',
+        lines: { hit: { who: 'shiro', text: '橋頭被撞了！' }, near: '怪物衝向橋頭了！' } }, done) },
       { t: 'cut', map: 'G02', escort: LIL, lines: L(say('gd_soldier_cpt|士兵隊長', '……這些怪，刀砍下去像砍到冰。'), say('gd_soldier_cpt|士兵隊長', '我們先把村民送去港口。你們跟在後面，小心點。'), nar('（士兵與村民過了橋。）'),
         T({ shiro: '剛才那些東西，打起來不像妖怪。比較像……被誰做出來的。' }), 莉('（小聲）……是他的東西。'), 蒼('妳認得？'), 莉('……我們快過橋吧。'),
         nar('（一陣強風。對岸的崖邊，一隻灰白巨鷹緩緩升起。）'), say('巨鷹', '渺小的人啊……你們身上纏著不該有的魔力。'), say('巨鷹', '會礙事。這座橋，就到此為止。'),
@@ -106,14 +114,21 @@
   Q.add({ id: 'gd_m2', ch: 13, main: true, after: 'gd_m1', title: '靈氣與路障', desc: '帶著莉莉安穿過密林，到港口去。', reward: { exp: 420, gold: 300 },
     steps: [
       { t: 'cut', map: 'G04', escort: LIL, lines: L(nar('（莉莉安身邊忽然浮起金色光點。）'), 莉('……對不起。我、我控制不住。'), T({ shiro: '怪物聞過來了。四面八方。' })) },
-      { t: 'kill', map: 'G04', escort: LIL, at: [420, 640], text: '擊退被靈氣引來的怪物（1／3）', n: 3, foes: FO.forest, elite: '霧林獵手', eliteSub: '被靈氣引來的菁英' },
+      /* r3.796.0：怪物是被莉莉安身上的金色靈氣引來的——牠們衝著她去，她站在光裡，三波各帶一隻菁英（356 ritual 守護＋一波清完） */
+      { t: 'fn', map: 'G04', escort: LIL, at: [420, 640], text: '擊退被靈氣引來的怪物（1／3）', run: (q, done) => QS(Object.assign({ map: 'G04', p: [420, 640], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+        title: '被靈氣引來的怪物（1／3）', sub: '霧林獵手跟著光過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
       { t: 'cut', map: 'G04', escort: LIL, lines: [莉('每次心裡很亂，它就會跑出來。'), 蒼('在擔心哥哥？'), 莉('……嗯。')] },
-      { t: 'kill', map: 'G04', escort: LIL, text: '擊退被靈氣引來的怪物（2／3）', n: 3, foes: FO.forest, elite: '密林咒歌者', eliteSub: '被靈氣引來的菁英' },
+      { t: 'fn', map: 'G04', escort: LIL, at: null, text: '擊退被靈氣引來的怪物（2／3）', run: (q, done) => QS(Object.assign({ map: 'G04', at: 'center', npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+        title: '被靈氣引來的怪物（2／3）', sub: '密林咒歌者在唱歌', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
       { t: 'cut', map: 'G04', escort: LIL, lines: [莉('你們為什麼還願意帶著我？我一直在把怪物叫過來。'), 蒼('妳一個人走，牠們只會更多。'), 莉('……（小聲）跟他好像。')] },
-      { t: 'kill', map: 'G04', escort: LIL, at: [1260, 630], text: '擊退被靈氣引來的怪物（3／3）', n: 3, foes: FO.forest, elite: '狼皮狂戰士頭目', eliteSub: '被靈氣引來的菁英' },
+      { t: 'fn', map: 'G04', escort: LIL, at: [1260, 630], text: '擊退被靈氣引來的怪物（3／3）', run: (q, done) => QS(Object.assign({ map: 'G04', p: [1260, 630], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+        title: '被靈氣引來的怪物（3／3）', sub: '狼皮狂戰士頭目衝過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
       { t: 'cut', map: 'G04', lines: [nar('（金色光點慢慢散去。往東是沿岸平原。）'), flag('gd_forest')] },
       { t: 'cut', map: 'G05', escort: LIL, lines: [nar('（路障前，港口的士兵正在苦撐。）'), say('gd_soldier|士兵', '增援？神社的？……謝天謝地！')] },
-      { t: 'hold', map: 'G05', escort: LIL, text: '守住路障', sec: 45, waves: 3, n: 4, foes: FO.plain },
+      /* r3.796.0：真的守路障——怪物衝的是路障本身，上方「路障」安危條與剩餘秒數（356 ritual 守護，無施法者） */
+      { t: 'fn', map: 'G05', escort: LIL, text: '守住路障', run: (q, done) => QS({ map: 'G05', p: [971, 530], caster: false, guard: 1, dur: 45, hitDmg: 4, foes: FO.plain, maxN: 5, every: 400, elite: true, dist: 380,
+        sigil: 'fx_ally_circle', sigilU: 'x2_boss', sigK: 0.9, sigA: 0.7, tint: '255,225,160', aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.6,
+        title: '守住路障', sub: '港口的士兵快撐不住了', barLabel: '路障', failTitle: '路障被衝破了', doneTitle: '撐住了', lines: { hit: { who: 'shiro', text: '路障在晃！' }, near: '怪物衝向路障了！' } }, done) },
       { t: 'talk', map: 'G05', u: 'n_gd_soldier', name: '守路障的士兵', text: '和守路障的士兵說話', lines: [say('gd_soldier|士兵', '呼……多虧你們。'), say('gd_soldier|士兵', '港口還在，可是撐不了多久。番所的大人一直在等援手。'),
         say('gd_soldier|士兵', '港裡的武士派出去好幾批了，追那艘船的、守海岸的……一個都沒回來。'), say('gd_soldier|士兵', '往右走就是港口。去番所找與力大人吧。'), flag('gd_barricade')] }] });
 
@@ -128,12 +143,18 @@
       { t: 'cut', map: 'G05', escort: LIL, lines: [say('gd_soldier|士兵', '啊，你們要去海岸？等等——'), say('gd_soldier|士兵', '剛才我在高處看見，怪物抓著一個人往大船那邊去。'), say('gd_soldier|士兵', '金頭髮的年輕人。不是這附近的人。'),
         nar('（莉莉安臉色一白。）'), 莉('……金頭髮。'), 蒼('莉莉安？'), 莉('沒事。我們快去。'), flag('gd_brother_taken')] },
       { t: 'cut', map: 'G07', escort: LIL, lines: [莉('（停在沙灘上）……港口那邊，感覺不到他的氣息了。'), 莉('被抓走了嗎……那他身上的那個東西……'), 蒼('什麼東西？'), 莉('如果那個被搶走，就來不及了。'), nar('（崖洞前，怪物正要砸毀小船。）')] },
-      { t: 'kill', map: 'G07', escort: LIL, text: '保住崖洞裡的小船', n: 4, foes: FO.coast },
+      /* r3.796.0：怪物正要砸小船——牠們衝的是船（船身安危條），四隻打完才算保住（356 ritual 守護＋一波清完，船用崖洞的小船圖） */
+      { t: 'fn', map: 'G07', escort: LIL, text: '保住崖洞裡的小船', run: (q, done) => QS({ map: 'G07', p: [1313, 500], caster: false, guard: 1, wave: { foes: FO.coast, n: 4, side: -1 }, hitDmg: 5, dist: 320,
+        sigil: false, aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.2, title: '保住小船', sub: '怪物要把船砸爛', barLabel: '小船', failTitle: '小船被砸爛了', doneTitle: '船還在',
+        lines: { hit: { who: 'shiro', text: '船板被敲裂了！' }, near: '怪物在砸船了！' } }, done) },
       { t: 'cut', map: 'G07', lines: L(T({ shiro: '船還在。破了一點，還能浮。' }), nar('（把小船拖回港口。）')) },
       { t: 'choice', map: 'G06', at: 'center', dx: 240, u: 'n_gd_captain', name: '船長', key: 'gd_sail', text: '碼頭：請船長出航', lines: [say('船長', '找回來了？好樣的！'), say('船長', '要出發的話，現在就走。夜裡牠們最多。')],
         opts: [{ label: '現在出發', v: 'go', lines: [flag('gd_boat'), go('G08')] }] },
       { t: 'cut', map: 'G08', lines: [nar('（甲板上，一名金髮少年被怪物包圍，手持長劍苦戰。）'), 莉('哥哥！'), say('金髮少年', '……莉莉安？妳不該來！')] },
-      { t: 'kill', map: 'G08', text: '和金髮少年一起殺出重圍', n: 5, foes: FO.ship },
+      /* r3.796.0：金髮少年被怪物圍在甲板中央——怪先衝他，你殺進去解圍（356 ritual 守護＋一波清完） */
+      { t: 'fn', map: 'G08', text: '和金髮少年一起殺出重圍', run: (q, done) => QS({ map: 'G08', at: 'center', npc: { u: 'n_gd_asmund', name: '金髮少年', face: -1 }, guard: 1, wave: { foes: FO.ship, n: 5, elite: 1 }, hitDmg: 3, dist: 260,
+        sigil: false, aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.3, title: '殺出重圍', sub: '金髮少年被包圍了', barLabel: '金髮少年', failTitle: '少年倒下了', doneTitle: '包圍解開了',
+        lines: { hit: '……還撐得住！', near: '怪物圍住他了！' } }, done) },
       { t: 'cut', map: 'G08', lines: [dyn(阿(''), () => F().gdpre_asm3 ? '……是你們。地底那次，謝了。我叫阿斯蒙德。' : '……謝謝。我叫阿斯蒙德。你們照顧她了，對吧。'), dyn(阿(''), () => '（從皮袋取出一片發光的金色碎片）莉莉安，拿著。這是妳要找的。' + (F().gdpre_asm3 ? '……這是他們幫我找到的。' : '')), 阿('絕對不能被搶走。他就是為了這個——'),
         nar('（巨鷹從天而降，爪子掠過，奪走碎片。）'), 阿('！'), nar('（甲板另一頭，一名銀灰髮的男子緩步走出。巨鷹把碎片放進他手中。）'), 奧('失禮了。'), 奧('各位的靈氣……太吵了，會打擾到我。'),
         莉('奧斯林……！'), 奧('好久不見。妳現在的樣子，還真是……小。'), 蒼('把東西還來。'), 奧('別擔心。醒來時，一切都會結束。'),

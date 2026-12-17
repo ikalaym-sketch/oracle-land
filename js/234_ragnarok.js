@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * 版本    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
+ * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.591.0  (2026-12-09)　蘇爾特新大招「世界之火」：全場火海、3 座符文島安全；修羅以上兩波、第二波符文島崩裂換位
- * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  * 說明    : 觸發：外傳通關（gd_end）＋英靈之證累計取得 200 以上 → 神社下雪（全地圖雪景，到決戰結束才停）。
  *           rg_m1 預兆（神社聽孫六）→ rg_m1a 守神社／rg_m1b 守港口（順序自由）→ rg_m2 渡鴉福金傳話（妖氣之縫直通奧丁大廳）
  *           → rg_m3 奧丁說明諸神黃昏 → rg_m4 世界樹丘陵英靈合戰（235）→ rg_m5 裂空之丘決戰：奧丁對魔狼演出、芙蕾雅帶奧丁退場，
@@ -29,6 +29,7 @@
   const T = t => () => { const L = ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]); return say(L.length ? PN[L[0]] : '白丸', t); };
   const L = (...a) => () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]);
   const FOE = ['gd_frost_giant', 'gd_fire_giant', 'gd_draugr', 'gd_dark_elf'];
+  const QS = (o, done) => { if (!G.QSTAGE) return done(); G.QSTAGE.ritual(o, done); };   /* r3.796.0：任務演出（356） */
 
   /* ---------- 英靈之證累計 ---------- */
   let lastE = null; setInterval(() => { try { const r = d(); if (!r) return; const e = r.eiyu || 0; if (lastE !== null && e > lastE) { r.eiyuTot = (r.eiyuTot || 0) + (e - lastE); G.SAVE.markDirty(); } lastE = e; } catch (x) {} }, 1000);
@@ -47,9 +48,15 @@
       雪('（伸手接住雪花）好冷……這雪不會化。'), () => gdTrue() ? say('雪', '不是這片天下的雪。是從很北的地方吹來的。') : say('白丸', '雪裡有狼的味道。很大的狼。'),
       say('孫六', '還有……港口那邊傳話來，海上漂來好多冰塊，冰塊上站著人。很高、很高的人。'), T('神社也來了。兩邊都有。'), 雪('蒼真，港口交給你。神社……我們一起守。'), flag('rg_open')) }] });
   Q.add({ id: 'rg_m1a', ch: 13, main: true, after: 'rg_m1', title: '芬布爾之冬・守神社', desc: '冰巨人爬上了神社的石階。', reward: { exp: 600, gold: 400 },
-    steps: [{ t: 'hold', map: 'hub_shrine', text: '守住神社', sec: 45, waves: 3, n: 4, foes: FOE }, { t: 'cut', map: 'hub_shrine', lines: [雪('退了……可是雪還在下。'), flag('rg_shrine')] }] });
+    /* r3.796.0：冰巨人爬上石階，衝著撐結界的小雪去——結界是冰藍色的（356 ritual 守護模式） */
+    steps: [{ t: 'fn', map: 'hub_shrine', text: '守住神社', run: (q, done) => QS({ map: 'hub_shrine', at: 'xue_stand', cam: 1.5, guard: 1, dur: 45, hitDmg: 4, foes: FOE, maxN: 4, every: 420, pose: 'gate_hold', marks: [], shards: false, inflow: false, fin: 'calm',
+      sigK: 0.8, sigA: 0.8, tint: '185,225,255', sfx: ['x2_st', 'chill', '200,235,255', 1.2], title: '守住神社', sub: '冰巨人爬上了石階', barLabel: '小雪', failTitle: '結界被冰封住了', doneTitle: '冰巨人退了',
+      lines: { start: '……冷得手都麻了。可是我撐得住。', hit: '……！結界、結冰了……', near: '冰巨人衝著小雪去了！' } }, done) }, { t: 'cut', map: 'hub_shrine', lines: [雪('退了……可是雪還在下。'), flag('rg_shrine')] }] });
   Q.add({ id: 'rg_m1b', ch: 13, main: true, after: 'rg_m1', title: '芬布爾之冬・守港口', desc: '冰塊上的巨人登岸了。', reward: { exp: 600, gold: 400 },
-    steps: [{ t: 'hold', map: 'G06', text: '守住港口', sec: 45, waves: 3, n: 4, foes: FOE },
+    /* r3.796.0：巨人從冰塊上登岸，衝向碼頭——守住碼頭（上方「碼頭」安危條與剩餘秒數；356 ritual 守護，無施法者） */
+    steps: [{ t: 'fn', map: 'G06', text: '守住港口', run: (q, done) => QS({ map: 'G06', p: [1050, 540], caster: false, guard: 1, dur: 45, hitDmg: 4, foes: FOE, maxN: 4, every: 420, elite: true, dist: 380,
+      sigil: 'fx_ally_circle', sigilU: 'x2_boss', sigK: 0.9, sigA: 0.75, tint: '185,225,255', aura: false, shards: false, inflow: false, marks: [], fin: 'calm', cam: 1.5, sfx: ['x2_st', 'chill', '200,235,255', 1.2],
+      title: '守住港口', sub: '冰塊上的巨人登岸了', barLabel: '碼頭', failTitle: '碼頭被踩爛了', doneTitle: '巨人退回海上了', lines: { hit: { who: 'shiro', text: '碼頭的木板塌了一塊！' }, near: '巨人衝向碼頭了！' } }, done) },
       { t: 'cut', map: 'G06', lines: [say('船長', '好傢伙，那些巨人一腳就能踩扁一條船。……還好有你們。'), say('與力', '冰巨人說了一句話，我聽不懂。好像是……「冬天，終於來了」。'), flag('rg_port')] }] });
   Q.add({ id: 'rg_m2', ch: 13, main: true, after: ['rg_m1a', 'rg_m1b'], title: '渡鴉', desc: '一隻黑色的渡鴉在找你。', reward: { exp: 500, gold: 300 },
     steps: [{ t: 'choice', map: 'hub_shrine', at: 'xue_stand', dx: 120, u: 'n_a_crow', name: '渡鴉', key: 'rg_raven', text: '神社：鳥居上的渡鴉', lines: L(nar('（一隻黑色渡鴉落在鳥居上，抖掉翅膀上的雪。）'), 鴉('人間的劍士。'), 雪('烏、烏鴉說話了！'),

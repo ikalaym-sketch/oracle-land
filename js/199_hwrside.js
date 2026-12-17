@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/199_hwrside.js
- * 版本    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
+ * 版本    : r3.796.0  (2026-12-18)　任務演出第十～十二章：鹽車護送、淨化亡魂（追逐＋淨化）、白丸守夜城門、黃泉黑霧加粒子；追逐逃兵改由演出自己推進
+ * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
@@ -21,6 +22,10 @@
     o.giver.map = ID; o.giver.need = open(pid); o.steps.forEach(s => { s.map = s.map || ID; }); Q.add(o); };
 
   /* ---------- 白丸：守夜的門 ---------- */
+  const GATEW = (i, foes, dur, text, sub) => ({ t: 'fn', at: [810, 360], text, run: (q, done) => { if (!G.QSTAGE) return done();
+    G.QSTAGE.ritual({ map: ID, p: [810, 372], caster: false, guard: 1, dur, hitDmg: 6, foes, maxN: 4, every: 300, elite: i === 1, marks: [], shards: false, inflow: false, aura: false, fin: 'calm', cam: 1.6,
+      sigil: 'fx_ally_circle', sigilU: 'x2_boss', sigK: 0.7, sigA: 0.8, tint: '255,220,160', title: text, sub, barLabel: '城門', failTitle: '倉庫又被翻了', doneTitle: i ? '天快亮了' : '小妖退了', voice: 'shiro',
+      lines: { start: { who: 'shiro', text: i ? '……又來了。這次是一群。' : '來了。站著，看，有東西來就咬。' }, hit: { who: 'shiro', text: '木樁被撞了！' }, near: '有東西衝向城門了！' } }, done); } });
   add('shiro', { id: 'hwp_shiro', title: '復興・守夜的門', desc: '清理中的倉庫夜裡常被翻。景綱想請白丸守一晚城門。', done: gift({ iron: 10, bone: 10 }),
     giver: { at: [810, 330], u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', lines: () => [
       nar('（城門口。新門板還沒裝上，只用兩根木樁頂著。）'),
@@ -29,8 +34,8 @@
       say('kagetsuna', '（看了白丸一眼）你的主人說過，你在山腳那間舊社，守了很多年門。'), say('shiro', '主人？……是同伴。'),
       say('shiro', '守門不用想。站著，看，有東西來就咬。'), 蒼('今晚我陪你。'), say('shiro', '……隨你。別睡著。')] },
     steps: [
-      { t: 'kill', at: [810, 360], n: 4, foes: ['gaki', 'chochin'], text: '守住城門（第一波）' },
-      { t: 'kill', at: [700, 420], n: 4, foes: ['banditanuki', 'inugami'], text: '守住城門（第二波）' },
+      /* r3.796.0：真的守門——小妖、狸衝向頂著門的木樁；上方「城門」安危條與剩餘秒數；第二波狸群裡有一隻帶頭的（356 ritual 守護模式，無施法者） */
+      GATEW(0, ['gaki', 'chochin'], 25, '守住城門（第一波）', '小妖來翻倉庫了'), GATEW(1, ['banditanuki', 'inugami'], 30, '守住城門（第二波）', '一群狸，帶頭的那隻最大'),
       { t: 'talk', at: [810, 330], u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', text: '天亮了，回報景綱', lines: () => [
         nar('（天快亮了。白丸趴在木樁下，耳朵還豎著。）'),
         say('kagetsuna', '……一整夜？'), 蒼('兩波。小妖跟一群狸，翻倉庫的是牠們。'),

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.793.0  (2026-12-17)　夥伴三階外觀逐動作大小重量（取代舊表，修葛葉等動作忽大忽小）
+ * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * 舊版    : r3.793.0  (2026-12-17)　夥伴三階外觀逐動作大小重量（取代舊表，修葛葉等動作忽大忽小）
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　戰鬥畫面夥伴頭像照介面改版（深色底板、單一生命條、連攜改外圈弧）
  * 舊版    : r3.611  (2026-12-09)　夥伴動作大小：拿掉走跑自動校正，改逐動作大小表
  * 舊版    : r3.610  (2026-12-09)　白丸走跑大小還原（四足不做外框高度校正）
- * 舊版    : r3.602.0  (2026-12-09)　葛葉施法動作大小修正
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -61,6 +61,7 @@
   const TH = e => e.th || (e.th = { hero: 0 });
   PY.threat = (e, who, v) => { const t = TH(e); t[who] = (t[who] || 0) + v; };
   PY.targetOf = function (e) {   // 回傳 G.H 或夥伴實體
+    const LU = G.QLURE && G.QLURE(e); if (LU) { e.tgO = LU; e.tgT = 30; return LU; }   /* r3.796.0：任務演出（356）要保護的施法者／隊伍 */
     if (!PY.list.length) return H;
     if (!e.bb && !e.boss) { const tp = PY.list.find(P => P.st !== 'down' && P.taunt > 0 && dist(e, P) < 260); if (tp && e.tgO !== tp) { e.tgO = tp; e.tgT = Math.max(e.tgT || 0, tp.taunt); } }   /* r3.289.0：嘲諷中的夥伴在旁邊 → 一般妖怪馬上換目標（原本鎖定主角的要等 3 秒才換） */
     if (e.tgT > 0 && e.tgO && (e.tgO === H || (e.tgO.st !== 'down' && PY.list.includes(e.tgO)))) { e.tgT--; return e.tgO; }
@@ -72,7 +73,7 @@
     e.tgO = best; e.tgT = 180; return best; };
 
   /* ---------- 夥伴受傷／倒地／救起 ---------- */
-  PY.hurt = function (P, atk, srcX, src) { if (!P || P.st === 'down' || P.inv > 0) return false;
+  PY.hurt = function (P, atk, srcX, src) { if (P && P.lure) { P.hits = (P.hits || 0) + 1; return false; }   /* r3.796.0：打到任務要保護的施法者／隊伍（356 計數） */ if (!P || P.st === 'down' || P.inv > 0) return false;
     const s = PY.stats(P.id), d = Math.max(1, Math.round(atk * (1 - s.def / (s.def + 60)) * (1 - (P.dr || 0)) * (0.9 + Math.random() * 0.2)));
     P.hp -= d; P.inv = 20; P.hurtT = 18; G.NUMS.push({ x: P.x, y: P.y - HH() * PY.DEF[P.id].ratio - 6, v: d, hurt: true, t: 0 }); kpi(P.id, 'taken', d);
     if (P.hp <= 0) { P.hp = 0; P.st = 'down'; P.down = 0; P.rev = 0; play(P, PY.DEF[P.id].downClip, false); P.cur = null; G.UI.toast(PY.DEF[P.id].name + ' 倒下了──靠近 2 秒可扶起'); }

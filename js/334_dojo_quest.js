@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/334_dojo_quest.js
- * 版本    : r3.752.0  (2026-12-14)　道場任務改五段（接任務→到現場→2～3 波＋名牌頭目→結尾→後日談），D4 換成「新八的第一把真刀」；同行弟子出任務時不在道場；同行喊話；舊存檔進行中的道場任務從頭開始
+ * 版本    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
+ * 舊版    : r3.752.0  (2026-12-14)　道場任務改五段（接任務→到現場→2～3 波＋名牌頭目→結尾→後日談），D4 換成「新八的第一把真刀」；同行弟子出任務時不在道場；同行喊話；舊存檔進行中的道場任務從頭開始
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　同行弟子身高基準改用 refH（跟道場內一致）
  * 舊版    : r3.725.0  (2026-12-13)　道場任務：新八的小鬼任務改到第一章誓紙回舟灘
- * 舊版    : r3.704.0  (2026-12-12)　同行者也給 335 稽古掛札用（DJ.bdBuddy）
- * 舊版    : r3.703.0  (2026-12-12)　新增：道場第三批——弟子／師範任務 D1～D7、M1～M3（台詞依 DOJO_SCRIPT_v1/v2）＋升段推薦條件
  * 說明    : 一、任務走既有任務系統（53_quest）：任務頁、指引箭頭、主線／支線分類照舊；委託人不在地圖上另生，改由道場裡的弟子／師範對話選單「委託」接（頭上金色「！」）。
  *           二、同行：D1 新八、D2 千鶴、D3 鬼塚、D5 千鶴、D6 鬼塚、D7 堅田、M2 玄齋——任務討伐步驟的地圖上會跟著主角打（不會受傷、不擋路）。
  *               D4 新八被圍在後山（站著發抖，不參戰）；M3 鐵藏用封務眾頭目圖，打到三成撤退。
@@ -28,6 +27,11 @@
   const END = (map, lines) => ({ t: 'goto', map, lines });
   /* r3.752.0：任務改五段（接任務→到現場→2～3 波＋名牌頭目→結尾→後日談）；台詞依 DOJO_QUEST_SCRIPT_v3。D4 換成「新八的第一把真刀」（同行，不再失蹤） */
   const ARR = (map, lines) => ({ t: 'goto', map, lines });
+  /* r3.796.0：護送的一段路（356 convoy）；stay＝走到這段終點就停住，下一段從這裡接著走 */
+  const MEDMEM = [{ u: 'n_t_human_clerk', name: '藥舖學徒', off: 0, dy: 6, lead: 1 }, { u: 'n_t_human_carrier', name: '挑藥箱的', off: 0.7, dy: -12 }];
+  const LEG = (map, path, amb, text, stay) => ({ t: 'fn', map, text, djLeg: 1, run: (q, done) => { if (!G.QSTAGE) return done(); if (G.AMB) G.AMB.list.filter(n => n._medLeg).forEach(n => G.AMB.remove(n));
+    G.QSTAGE.convoy({ map, path, members: MEDMEM, speed: 0.7, stay, title: '護送藥箱', sub: '炭里有人在等藥', barLabel: '藥箱安危', failTitle: '藥箱被打翻了', hitOrb: ['x2_core', 'fx_dust'], ambush: [amb],
+      lines: { start: '走、走中間……', wait: '蒼真先生，別、別走太快……', low: '藥箱被撞到了！', end: stay ? '……還、還有一段。' : '……到了！炭里就在前面！' } }, L => { for (const n of L || []) n._medLeg = 1; done(); }); } });
   const QS = [
     { id: 'dj_d1', by: 'shinpachi', r: 0, buddy: 'shinpachi', title: '道場・回舟灘的小鬼', desc: '新八想去趕走誓紙回舟灘偷漁網的小鬼，可是一個人有點怕。',
       lines: [say('新八', '師兄！誓紙回舟灘那邊，有小鬼在偷漁夫的網！'), say('鬼塚', '小鬼？一拳就飛了吧。'), say('新八', '可、可是有很多隻……我一個人有點怕……'), say('堅田', '怕是對的。知道怕，才會看清楚。蒼真，你陪他去。')],
@@ -82,8 +86,10 @@
     { id: 'dj_d7', by: 'katada', r: 3, buddy: 'katada', title: '道場・送藥到炭里', desc: '藥舖要送一批藥到炭里，路上有鬼族的散兵。',
       lines: [say('堅田', '藥舖要送一批藥到炭里。路上最近有鬼族的散兵。'), say('堅田', '我跟你一起去。'), say('鬼塚', '堅田師兄親自出門？'), say('堅田', '炭里有人在等藥。等不起。')],
       steps: [ARR('W_R05_07', [say('藥舖學徒', '堅田先生……前面的路上，有好多鬼……'), say('堅田', '箱子抱好。我們走中間，你走我們後面。'), say('堅田', '蒼真，我守左，你守右。別追太遠。')]),
-        K('W_R05_07', 7, ['kurooni', 'shirooni'], { text: '護送：打退鬼族遊兵（第一波）' }), K('W_R05_07', 8, ['kurooni', 'kanakuma'], { text: '護送：打退鬼族遊兵（第二波）' }),
-        K('W_R05_07', 7, ['kurooni', 'shirooni'], { text: '護送：打退鬼族遊兵（第三波）', elite: '燒炭的鬼頭', eliteSub: '鬼族的遊兵頭', eliteT: 'ushioni', eliteR: 1.2 }),
+        /* r3.796.0：三波改成三段護送——學徒和挑藥箱的照路走，每段路上遇一次遊兵（356 convoy；步驟數不變，舊存檔不受影響） */
+        LEG('W_R05_07', ['west_arrival', [600, 645]], { at: 0.4, foes: ['kurooni', 'shirooni'], n: 5, title: '鬼族遊兵', sub: '別讓牠們碰到藥箱' }, '護送：打退鬼族遊兵（第一波）', 1),
+        LEG('W_R05_07', [[600, 645], [1000, 641]], { at: 0.35, foes: ['kurooni', 'kanakuma'], n: 5, side: 'front', title: '前面又來了', sub: '堅田守左，你守右' }, '護送：打退鬼族遊兵（第二波）', 1),
+        LEG('W_R05_07', [[1000, 641], 'east_arrival'], { at: 0.3, foes: ['kurooni', 'shirooni'], n: 5, elite: 1, title: '燒炭的鬼頭', sub: '鬼族的遊兵頭' }, '護送：打退鬼族遊兵（第三波）', 0),
         END('W_R05_07', [nar('（炭里的老婆婆接過藥。）'), say('老婆婆', '孫子的燒，總算能退了……'), say('堅田', '我年輕的時候，也像鬼塚一樣衝。是師範把我打醒的。'), say('堅田', '現在換我看著他們。……這比自己打還累。'), say('堅田', '可是，看到這種臉，就覺得值得。')])],
       bark: [['守住，別追。', '右邊！', '這隻我來壓，你砍。'], '……好。'],
       after: [say('堅田', '炭里送了一袋炭來。說是謝禮。……今年冬天，道場不會冷了。')] },
@@ -176,8 +182,8 @@
   /* r3.752.0：同行喊話（每波開打一句、頭目倒下一句） */
   const BK = { key: '', boss: null };
   function say2(o, t) { if (!o || !o.u || !t || !G.AMB || !G.AMB.bubs) return; const px = { get x() { return o.x; }, get y() { return o.y; }, r: o.hk, un: o.u }; G.AMB.bubs = G.AMB.bubs.filter(b => !b.n || b.n.un !== o.u); G.AMB.bubs.push({ n: px, text: t, t: 0, life: 110 + t.length * 7 }); }
-  function barkStep(d, s) { if (!d || !s || s.t !== 'kill') { BK.key = ''; BK.boss = null; return; } const i = d.steps.indexOf(s), key = d.id + ':' + i + ':' + SC.id;
-    if (BK.key !== key) { BK.key = key; BK.boss = null; const w = d.steps.slice(0, i).filter(x => x.t === 'kill').length, L = (d.bark && d.bark[0]) || []; if (bud && L[w]) G.STORY.later(40, () => say2(bud, L[w])); }
+  function barkStep(d, s) { if (!d || !s || (s.t !== 'kill' && !s.djLeg)) { BK.key = ''; BK.boss = null; return; } const i = d.steps.indexOf(s), key = d.id + ':' + i + ':' + SC.id;
+    if (BK.key !== key) { BK.key = key; BK.boss = null; const w = d.steps.slice(0, i).filter(x => x.t === 'kill' || x.djLeg).length, L = (d.bark && d.bark[0]) || []; if (bud && L[w]) G.STORY.later(40, () => say2(bud, L[w])); }
     if (!s.elite) return; const e = G.E.find(x => x.qid === d.id && x.elite === s.elite); if (e && e.hp > 0 && e.st !== 'dead') { BK.boss = e; return; }
     if (BK.boss && !BK.boss.on) { BK.boss.on = 1; if (bud && d.bark && d.bark[1]) say2(bud, d.bark[1]); if (d.bossLine) G.STORY.later(20, () => G.DLG.start([say(s.elite, d.bossLine)])); } }
   /* 舊存檔：任務改成五段後步驟編號變了——進行中的道場任務從頭開始（已完成的不動） */

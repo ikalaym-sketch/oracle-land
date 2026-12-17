@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
+ * 版本    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
+ * 舊版    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
  * 舊版    : r3.759.1  (2026-12-14)　追加劇情台詞對齊：第六章小雪列舉改成實際找到的東西、沒走暗線時不提籠子；第八章醉鬼沒做過「茶屋的醉鬼」改說法、老河童改「最近」「再也沒見過」
  * 舊版    : r3.759.0  (2026-12-14)　第八章追加：瀑布裏的岩屋（暗線最後一步：舊籠「取一分，放」／新籠「取至盡」，充滿迷霧的深谷）
  * 舊版    : r3.758.0  (2026-12-14)　第六章追加：關宿的路（剿山賊＋道摩軍殘黨）、壓壞的車（暗線第四步）；須佐之男選單加「大蛇從哪裡來」
  * 舊版    : r3.757.0  (2026-12-14)　第五章追加：留給鬼族的位置（說真話）／牢裡的湯（頂罪）、黑燈籠的客人（暗線第三步）、鬼族的炭
- * 舊版    : r3.756.0  (2026-12-14)　第四章追加：下山的路（封井）／雷去了哪裡（改道）、祈雨的陰陽師（暗線第二步）、雷原的天空（颯）；追加劇情的過場改成等空檔才播（不會在世界頭目打到一半時插進來）
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
  *             c1_x1「回禮」阿松 → 風口護巢灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
  *             c1_x2「燒焦的收貨單」權爺 → 竹海舊社調查、擊退被黑符引來的赤鬼 → 神社小雪（接第二章的黑符、水閘）
@@ -189,8 +189,17 @@
         { t: 'choice', map: BAY, at: 'west_arrival', dx: 170, u: 'n_sohachi', name: '渡船夫・宗八', pid: 'sohachi', key: 'c2_ferry', text: '浮網歸帆灣：第一班誰先划？', lines: Lx(宗('兩邊人都來了。第一班，誰先划？')),
           opts: [{ label: '東村先划', v: 'east', lines: [say('maho', '……好。下一班換我們。')] }, { label: '西村先划', v: 'west', lines: [say('gohei', '哼。那回程我划。')] },
             { label: '兩個人一起划', v: 'both', lines: [宗('一條船兩支槳，剛好。'), nar('（五平和真穗互看一眼，沒說話，拿起槳。）')] }] },
-        { t: 'fn', map: BAY, text: '護送第一班船', run: (q, done) => SAY(Lx(nar('（船剛離岸，河底冒出一團團黃色的泥。）'), () => F().join_shion ? [汐('水底那個……是黑符留下的味道。')] : [])(), () => {
-          if (!G.MEV || !G.MEV.fight) return done(); G.MEV.fight('護送第一班船', [slime(6), Object.assign(slime(5), { elite: '河底的大泥妖', eliteT: 'slime', eliteSub: '吸了黑符的泥', eliteK: 5 })], done); }) },
+        /* r3.796.0：護送第一班船改成真的划船——渡船沿岸邊水道從碼頭划到灣東，主角在岸上跟著；泥妖冒泡、從水裡濺上岸撲船；划到底河底黑泥被淨化（356 convoy 船模式） */
+        { t: 'fn', map: BAY, text: '護送第一班船', run: (q, done) => {
+          if (!G.QSTAGE) return done(); const ch = C('c2_ferry'), row = ch === 'west' ? 'maho' : 'gohei';
+          G.QSTAGE.convoy({ map: BAY, path: [[420, 452], [660, 456], [860, 452]], speed: 0.55, title: '護送第一班船', sub: '在岸上跟著船走，別讓泥妖撲上船', barLabel: '船身', failTitle: '船被泥妖掀翻了',
+            boat: { k: 'ferry', src: 'a/gd/props/G07_boat.webp', wk: 2.6, base: 0.8, shore: 62 },
+            members: [{ u: 'n_sohachi', name: '渡船夫・宗八', pid: 'sohachi', off: -0.75, lead: 1 }, { u: row === 'maho' ? 'n_maho' : 'n_p_gohei', name: row === 'maho' ? '西村・真穗' : '東村・五平', pid: row, off: 0.05 },
+              { u: row === 'maho' ? 'n_p_gohei' : 'n_maho', name: row === 'maho' ? '東村・五平' : '西村・真穗', pid: row === 'maho' ? 'gohei' : 'maho', off: 0.7, face: -1 }],
+            ambush: [{ at: 0.28, foes: ['slime'], n: 4, title: '河底冒泥了', sub: '泥妖從水裡爬上岸', dlg: Lx(nar('（船剛划開，河底冒出一團團黃色的泥。）'), () => F().join_shion ? [汐('水底那個……是黑符留下的味道。')] : [])() },
+              { at: 0.68, foes: ['slime'], n: 5, elite: 1, title: '河底的大泥妖', sub: '吸了黑符的泥' }],
+            doneToast: '第一班船平安划過了', lines: { start: '坐穩了。岸上的，跟著船走。', wait: '岸上的，別走遠！船停在這裡等你。', low: '船底進水了！快把牠們打下去！', end: '……泥散了。水又是清的了。' },
+            outro: Lx(nar('（船划過的地方，河底的黃泥一點一點散開。水面又映出天空。）')) }, done); } },
         { t: 'fn', map: 'W_R02_01', text: '共岸河堤：船靠岸', run: (q, done) => SAY(Lx(nar('（船靠上共岸。兩村的人站在岸邊，沒人先開口。）'), () => DN('c2_s_song') ? [宗('河啊河，你從山上來，要往海裡去……'), 宗('路上別帶走孩子。')] : [],
           () => C('c2_ferry') === 'both' ? [say('gohei', '……划得還行嘛。'), say('maho', '你也是。')] : [say('gohei', '明天換你們。'), say('maho', '知道了。')], say('kappa_elder', '（從水裡探出頭）下次船底有泥，叫河童。'), flag('c2x_ferry')), done) }] });
 
@@ -228,18 +237,28 @@
     const put = (u, dx, dy, name, face) => { const p = G.MEV ? G.MEV.at(dx, dy) : [SC.def.w / 2 + dx, 600 + dy]; return G.AMB ? G.AMB.add(u, p[0], p[1], { name, hold: true, noMerge: 1 }).then(n => { tagE(n); if (n) n.face = face || -1; return n; }) : Promise.resolve(null); };
     const procession = () => Promise.all([put('n_fox_bride', 120, 10, '狐嫁新娘'), put('n_fox_lantern', 230, -20, '提燈的狐'), put('n_fox_lantern', 260, 26, '提燈的狐'), put('n_fox_parasol', 60, -10, '撐傘的侍女'), put('n_t_fox_elder', -60, 20, '狐族長者', 1)]);
     const clearP = L => { for (const n of L || []) if (n && G.AMB) G.AMB.remove(n); };
+    const WEDMEM = [{ u: 'n_fox_lantern', name: '提燈的狐', off: -1.0, dy: -14, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈的狐', off: -0.55, dy: 18, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
+      { u: 'n_fox_bride', name: '狐嫁新娘', off: 0.5, dy: -6 }, { u: 'n_fox_parasol', name: '撐傘的侍女', off: 0.9, dy: -12 }];
 
     /* ---------- A 最後一段路 ---------- */
     Q.add({ id: 'c3_x_wed', ch: 3, title: '最後一段路', desc: '真新娘找回來了，狐族長者想請你把迎親隊護送到狐社。', reward: { exp: 300, gold: 220 },
       giver: { map: 'W_R03_04', at: 'center', dx: -140, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: aft3, lines: Lx(長('新娘找回來了，可最後那段路，老身還是不放心。'), 長('式神逃了。紙散得那麼快，誰知道路上還剩多少。'), 長('再護一次吧。這回，讓她好好走到狐社。')) },
       steps: [
-        { t: 'fn', map: 'W_R03_02', text: '婚列外緣道：護送迎親隊', run: (q, done) => procession().then(L => SAY(Lx(nar('（轎子剛起，路邊的草叢裡飄出幾張黑紙，一張一張立了起來。）'), 葛('沒散乾淨的。……牠們還想混進隊伍。'), 雪('我跟著轎子。你別讓牠們靠過來。'))(), () => {
-          if (!G.MEV || !G.MEV.fight) { clearP(L); return done(); }
-          G.MEV.fight('護送迎親隊', [shk(5), Object.assign(shk(4), { elite: '沒散乾淨的黑紙', eliteT: 'shikigami', eliteSub: '還想混進隊伍', eliteK: 4 })], () => SAY([nar('（黑紙燒成灰。迎親隊的燈籠，一盞都沒熄。）'), 長('走吧。前面就是雙燈院，讓新娘歇一下。')], () => { clearP(L); done(); })); })) },
+        /* r3.796.0：改成真的護送——迎親隊照隊形從西走到東；黑紙式神兩次伏擊（第二次帶菁英），會往隊伍裡擠（356 convoy） */
+        { t: 'fn', map: 'W_R03_02', text: '婚列外緣道：護送迎親隊', run: (q, done) => { if (!G.QSTAGE) return done();
+          G.QSTAGE.convoy({ map: 'W_R03_02', path: ['west_arrival', 'center', 'east_arrival'], members: WEDMEM, speed: 0.72, title: '護送迎親隊', sub: '最後一段路，別讓黑紙靠近隊伍', barLabel: '迎親隊安危', failTitle: '迎親隊被打散了',
+            sfx: ['fx_foeorb', 'dark', '90,70,110', 0.9],
+            ambush: [{ at: 0.3, foes: ['shikigami', 'kitsunebi'], n: 4, title: '黑紙立起來了', sub: '沒散乾淨的式神', dlg: Lx(nar('（轎子剛起，路邊的草叢裡飄出幾張黑紙，一張一張立了起來。）'), 葛('沒散乾淨的。……牠們還想混進隊伍。'), 雪('我跟著轎子。你別讓牠們靠過來。'))() },
+              { at: 0.68, foes: ['shikigami', 'kitsunebi'], n: 5, side: 'front', elite: 1, title: '沒散乾淨的黑紙', sub: '還想混進隊伍' }],
+            lines: { start: '走吧。這回讓她好好走完。', wait: '劍士，別走太遠，隊伍跟不上。', low: '燈要滅了！撐住！', end: '……燈一盞都沒熄。' },
+            outro: Lx(nar('（黑紙燒成灰。迎親隊的燈籠，一盞都沒熄。）'), 長('走吧。前面就是雙燈院，讓新娘歇一下。')) }, done); } },
         { t: 'talk', map: 'W_R03_06', at: 'center', dx: 120, u: 'n_fox_bride', name: '狐嫁新娘', text: '離席雙燈院：和新娘說話', lines: Lx(nar('（新娘坐在雙燈下，手裡握著一個小鈴鐺。）'),
           () => DN('c3_s2_b') ? [嫁('這個鈴，是你找回來的吧。'), 嫁('我娘以前出門，身上就掛著它。……那天聽到鈴聲，我以為她來送我了。')] : [嫁('我娘以前，也是從這條路嫁過來的。'), 嫁('她說，走到狐社前，一定要回頭看一眼。')],
           嫁('我被關在鳥居後面睡著的時候，一直夢到有人學我的樣子走路。……醒來才知道，那不是夢。'), 雪('現在是妳自己在走了。')) },
-        { t: 'fn', map: 'W_R03_05', text: '狐社前庭：送新娘進狐社', run: (q, done) => Promise.all([procession(), put('n_hanasumi', 300, 40, '花澄')]).then(([L, h]) => SAY(Lx(nar('（迎親隊停在狐社前。新娘走到鳥居下，停了一步，回頭看了一眼來時的路。）'),
+        /* r3.796.0：迎親隊從前庭入口一路走到鳥居下（不再直接出現在鳥居前），停下後才接送嫁 */
+        { t: 'fn', map: 'W_R03_05', text: '狐社前庭：送新娘進狐社', run: (q, done) => (G.QSTAGE ? new Promise(r => { const c = (SC.def.nodes || {}).center || [SC.def.w / 2, 600];
+          G.QSTAGE.convoy({ map: 'W_R03_05', path: ['west_arrival', [c[0] - 40, c[1] + 10]], members: WEDMEM, speed: 0.6, stay: 1, title: '送嫁', sub: '陪迎親隊走到狐社', barLabel: '迎親隊',
+            lines: { start: '到了。……最後幾步，慢慢走。', wait: '劍士，一起走到鳥居下吧。' } }, r); }) : procession()).then(L => put('n_hanasumi', 300, 40, '花澄').then(h => [L, h])).then(([L, h]) => SAY(Lx(nar('（迎親隊停在狐社前。新娘走到鳥居下，停了一步，回頭看了一眼來時的路。）'),
           () => DN('c3_s_dance') ? [nar('（花澄在隊前起舞。最後一步，她也回頭——跟新娘同一個方向。）')] : [nar('（花澄在隊前起舞。最後一步，她回頭時頓了一下，像是突然明白了什麼。）')],
           長('好了。……這樣才算嫁出去了。'), 葛('（看著新娘的背影）……狐族的路，原來是這樣走完的。'), 雪('蒼真，真好看。'), flag('c3x_wed'))(), () => { G.STORY.later(120, () => { clearP(L); clearP([h]); }); done(); })) }] });
 
@@ -294,8 +313,15 @@
           { at: 'west_arrival', dx: 220, label: '鎬頭', lines: Lx(平('這把是我爹傳下來的。……下了山，大概用不上了。')) },
           { at: 'center', dx: -160, label: '繩索', lines: Lx(say('礦工', '繩子留著。哪天要蓋房子，綁鷹架也用得到。')) },
           { at: 'east_arrival', dx: -220, label: '平八的行李', lines: Lx(() => DN('c4_s2_b') ? [平('娘縫的新平安符，我一直帶著。……這回下山，要好好拿給她看。')] : [平('娘給的平安符，掉在坑裡了。……算了，人出來就好。')]) }] },
-        { t: 'fn', map: 'W_R04_01', text: '運鐵崖道：護送工人下山', run: (q, done) => SAY(Lx(nar('（崖道上，幾隻雷獸幼獸蹲在路中間，身上還帶著電。）'), 颯('井封了，牠們找不到地方放雷，脾氣正差。'), 平('我們走後面。蒼真大人，前面拜託了。')), () =>
-          FIGHT('護送工人下山', [rj(5), Object.assign(rj(4), { elite: '沒地方去的雷獸幼獸', eliteT: 'muraiju', eliteSub: '井封了，雷沒地方放', eliteK: 4 })], () => SAY([颯('……牠們也是被趕出來的。跟你們一樣。')], done))) },
+        /* r3.796.0：工人推著行李真的走下崖道；雷獸幼獸攔路兩次（第二次帶菁英）；路上隨機落雷預警，隊伍停下等雷打完（356 convoy＋strikes） */
+        { t: 'fn', map: 'W_R04_01', text: '運鐵崖道：護送工人下山', run: (q, done) => { if (!G.QSTAGE) return done();
+          G.QSTAGE.convoy({ map: 'W_R04_01', path: ['east_arrival', 'center', 'west_arrival'], speed: 0.7, title: '護送工人下山', sub: '跟著隊伍走，雷打下來前先停', barLabel: '工人安危', failTitle: '工人們被衝散了', hitOrb: ['b_gd_eqfx', 'fx_thunder_hit'],
+            members: [{ u: 'n_p_heihachi', name: '平八', pid: 'heihachi', off: 0, dy: 10, lead: 1 }, { u: 'n_t_human_carrier', name: '礦工', off: 0.6, dy: -16 }, { u: 'n_handcart_porter', name: '推車的礦工', off: 1.15, dy: 18 }, { u: 'n_t_human_carrier', name: '礦工', off: 1.7, dy: -8 }],
+            strikes: { every: 300, warn: 66, dmg: 0.08 }, sfx: ['b_gd_eqfx', 'fx_thunder_hit', '255,230,150', 0.8],
+            ambush: [{ at: 0.25, foes: ['muraiju', 'naruikazuchi'], n: 4, side: 'front', title: '雷獸幼獸擋在路上', sub: '身上還帶著電', dlg: Lx(nar('（崖道上，幾隻雷獸幼獸蹲在路中間，身上還帶著電。）'), 颯('井封了，牠們找不到地方放雷，脾氣正差。'), 平('我們走後面。蒼真大人，前面拜託了。'))() },
+              { at: 0.65, foes: ['muraiju', 'naruikazuchi'], n: 4, elite: 1, title: '沒地方去的雷獸幼獸', sub: '井封了，雷沒地方放' }],
+            lines: { start: '走了。東西抓緊，別回頭。', wait: '蒼真大人！我們跟不上了！', low: '有人被電到了！', strike: '停！前面要打雷了！', end: '……下山了。真的下山了。' },
+            outro: Lx(颯('……牠們也是被趕出來的。跟你們一樣。')) }, done); } },
         { t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_sayuri', name: '小百合', pid: 'sayuri', text: '兩岸城：平八回家', lines: Lx(nar('（城門口。小百合一看到平八，跑了過來，又在三步外停住。）'), say('sayuri', '……哥。'),
           平('我回來了。……井封了，以後不下坑了。'), nar('（平八的娘從後面走過來，什麼都沒說，先把平八的袖子拍乾淨。）'), say('heihachi_mother|平八的娘', '下山的路，有沒有打雷？'), 平('有。……可我沒怕。'),
           say('sayuri', '騙人。'), 平('（笑）……有一點。'), 平('工作的事，我會自己去找。娘，今晚先吃飯。'), flag('c4x_after')) }] });
@@ -348,6 +374,8 @@
    * C c5_x_coal「鬼族的炭」：後日談＋鬼王戰後，權六 → 五職輪值坡野盜 → 共灶冬乃收炭
    * 不演人和鬼同桌吃飯（第十二章結局）；權太只演到探監。 */
   { const DN = id => Q.isDone(id), C = k => Q.choice(k), 冬 = t => say('fuyuno', t), 權 = t => say('oni_keeper|權太', t), 六 = t => say('gonroku', t), 婆 = t => say('teahouse_granny', t), 葛 = t => say('kuzuha', t);
+    const COALMEM = [{ u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', off: 0, dy: 8, lead: 1 }, { u: 'n_handcart_porter', name: '推炭車的', off: 0.75, dy: -10 }, { u: 'n_t_human_carrier', name: '挑炭的', off: 1.4, dy: 14 }],
+      clearP = L => { for (const n of L || []) if (n && G.AMB) G.AMB.remove(n); };   /* r3.796.0：炭車護送隊 */
     const aft5 = () => DN('c5_after'), truth = () => C('c5_truth') === 'truth', silence = () => C('c5_truth') === 'silence';
     const FIGHT = (title, W, done) => (G.MEV && G.MEV.fight ? G.MEV.fight(title, W, done) : done());
     const inP = id => ((G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []) || []).includes(id);
@@ -396,12 +424,17 @@
         lines: Lx(六('鬼王大人說，火種回來了，該輪到鬼族守約了。'), 六('三百年前，灶是人類出柴，鬼族出炭。……今年，我們先送。'),
           () => truth() ? [六('你放了權太。這車炭，鬼族心甘情願。')] : [六('權太還在牢裡。……可鬼王大人說，約是約，人是人。先送。')]) },
       steps: [
-        { t: 'fn', map: 'W_R05_06', text: '五職輪值坡：護送炭車', run: (q, done) => SAY(Lx(nar('（炭車走到坡上，路邊的樹後跳出一群拿刀的人。）'), say('野盜', '鬼的炭？正好，賣給人類還能多賺一筆！'), 六('……又是你們。')), () =>
-          FIGHT('護送炭車', [{ t: ['sanzoku', 'bandit_knife'], n: 5 }, { t: ['bandit_axe', 'bandit_knife'], n: 4, elite: '搶炭的頭子', eliteT: 'bandit_leader', eliteSub: '專搶鬼族的貨', eliteK: 4 }], done)) },
-        { t: 'fn', map: 'W_R05_01', text: '炭火共灶街：把炭送到', run: (q, done) => SAY(Lx(nar('（炭車停在村口。村人站在遠處，沒有人上前。）'), 六('……鬼族的炭。要不要，你們說。'),
+        /* r3.796.0：炭車真的走下坡（權六帶頭、推車的跟著）；野盜從兩側、前方分兩次搶炭；到炭里時隊伍從村口走進來停在灶前（356 convoy） */
+        { t: 'fn', map: 'W_R05_06', text: '五職輪值坡：護送炭車', run: (q, done) => { if (!G.QSTAGE) return done();
+          G.QSTAGE.convoy({ map: 'W_R05_06', path: ['east_arrival', 'center', 'west_arrival'], members: COALMEM, speed: 0.62, title: '護送炭車', sub: '炭車走得慢，跟緊', barLabel: '炭車安危', failTitle: '炭車被搶了', hitOrb: ['x2_core', 'fx_dust'],
+            ambush: [{ at: 0.3, foes: ['sanzoku', 'bandit_knife'], n: 4, title: '野盜！', sub: '要搶鬼族的炭', dlg: Lx(nar('（炭車走到坡上，路邊的樹後跳出一群拿刀的人。）'), say('野盜', '鬼的炭？正好，賣給人類還能多賺一筆！'), 六('……又是你們。'))() },
+              { at: 0.68, foes: ['bandit_axe', 'bandit_knife'], n: 4, side: 'front', elite: 1, title: '搶炭的頭子', sub: '專搶鬼族的貨' }],
+            lines: { start: '走。炭車慢，別催。', wait: '人類，跟上。車停著是靶。', low: '車輪被砍了一刀！', end: '……過了坡，就是炭里。' } }, done); } },
+        { t: 'fn', map: 'W_R05_01', text: '炭火共灶街：把炭送到', run: (q, done) => (G.QSTAGE ? new Promise(r => { const c = (SC.def.nodes || {}).center || [836, 722];
+          G.QSTAGE.convoy({ map: 'W_R05_01', path: ['east_arrival', [c[0] + 160, c[1]]], members: COALMEM, speed: 0.55, stay: 1, title: '把炭送到', sub: '炭車進村了', barLabel: '炭車', lines: { start: '……到了。' } }, r); }) : Promise.resolve([])).then(L => SAY(Lx(nar('（炭車停在村口。村人站在遠處，沒有人上前。）'), 六('……鬼族的炭。要不要，你們說。'),
           nar('（冬乃從灶前走出來，捲起袖子，抱起最上面那一籃。）'), 冬('要。'), 冬('三十年前，灶就是這樣燒起來的。……我小時候見過。'),
           () => truth() ? [nar('（權太從人群裡走出來，接過第二籃。）'), 權('……我來搬。')] : [nar('（冬乃把第二籃放在灶前那個空著的位置旁邊，沒有說話。）')],
-          六('……哼。回去跟鬼王大人說，人類收了。'), flag('c5x_coal')), done) }] });
+          六('……哼。回去跟鬼王大人說，人類收了。'), flag('c5x_coal'))(), () => { G.STORY.later(120, () => clearP(L)); done(); })) }] });
   }
 
   /* ============================ r3.758.0　第六章追加（台詞稿 2026-12-14_2235_CH6_ADDON_SCRIPT_v1） ============================

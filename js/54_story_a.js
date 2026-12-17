@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
+ * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.413.0  (2026-12-01)　第三章月下金稻田打完補收尾：假新娘變回紙人；揭穿路線在此拿到半張符，跟隨路線不重複；任務步驟可加 outro 台詞
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.410.0  (2026-12-01)　兩岸城：安神香調查點移開，不再和蘋果糖名牌重疊
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -109,9 +109,21 @@
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: [...雪('黑符上的「道」……我想起來了。', '神社的古冊裡記載過，一位很久以前離開神社的陰陽師——道摩。', '如果真是他……他要的，大概不只是封印。')] }] });
 
   /* ======================= 第三章 ======================= */
+  const C3MEM = [{ u: 'n_fox_lantern', name: '提燈狐', off: -1.0, dy: -14, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈狐', off: -0.55, dy: 18, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
+    { u: 'n_fox_bride', name: '新娘', off: 0.5, dy: -6 }, { u: 'n_fox_parasol', name: '撐傘狐', off: 0.9, dy: -12 }, { u: 'n_a_fox', name: '隨行狐', off: 1.45, dy: 24 }, { u: 'n_a_fox', name: '隨行狐', off: 1.85, dy: -16 }];
+  const C3W = { start: '走吧，腳步放慢。新娘的步子亂不得。', wait: '劍士，別走太遠，隊伍跟不上。', low: '撐住！燈不能滅！' };
+  const c3leg = (map, text, path, ambush, end, lines) => ({ t: 'fn', map, at: path[0], text, run: (q, done) => { if (G.C3FOX) try { G.C3FOX.stage(map); } catch (x) {}
+    const s = q.steps.find(x => x.map === map && x.t === 'fn'), L = s && s.lines ? (typeof s.lines === 'function' ? s.lines() : s.lines) : null;
+    G.QSTAGE.convoy({ map, path, members: C3MEM, speed: 0.75, title: '護送迎親隊', sub: '跟著隊伍走，別讓狐火靠近', barLabel: '迎親隊安危', failTitle: '迎親隊被打散了',
+      ambush: ambush.map(a => Object.assign({}, a, L && a.useLines ? { dlg: L } : {})), lines: Object.assign({ end }, C3W), outro: lines }, done); } });
+  const C3LEGS = () => [
+    c3leg('W_R03_01', '護送迎親隊走過紅葉狐徑', ['center', 'east_arrival'], [{ at: 0.45, foes: ['kitsunebi'], n: 3, side: 'front', title: '假的狐火！', sub: '別讓它們靠近隊伍', line: '……那狐火的顏色不對！不是我們點的！' }], '過了這段，就是外緣道。'),
+    c3leg('W_R03_02', '護送迎親隊走過婚列外緣道', ['west_arrival', 'center', 'east_arrival'], [{ at: 0.3, foes: ['kitsunebi', 'yokyubi'], n: 3, title: '狐火又來了', sub: '從兩側包過來', line: '靠緊！別讓隊伍斷開！' }, { at: 0.72, foes: ['kitsunebi'], n: 4, side: 'front', title: '前面也有', sub: '先清出一條路', pline: ['shiro', '……前面那團，味道跟剛才一樣。'] }], '前面是稻架，再撐一下。'),
+    c3leg('W_R03_03', '擊退襲擊隊伍的狐火，護送到迎賓廳', ['west_arrival', 'center', 'east_arrival'], [{ at: 0.42, foes: ['kitsunebi', 'yokyubi'], n: 5, elite: 1, useLines: 1, title: '狐火從稻架兩側竄出', sub: '守住迎親隊' }], '……到了。迎賓廳就在前面。')];
   Q.add({ id: 'c3_m1', ch: 3, main: true, title: '迎親隊', desc: '護送狐族的迎親隊走過狐路。', reward: { exp: 200, gold: 120 }, need: () => F().ch3,
     steps: [{ t: 'talk', map: 'W_R03_01', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '和迎親隊會合', lines: [say('fox_elder', '隊伍裡有十二隻狐，可老身數了三次，都是十三。'), say('fox_elder', '多出來的那個，混在隊伍裡。我分不出來。'), ...丸('交給我。……味道不對的，我聞得出來。')] },
-      { t: 'kill', map: 'W_R03_03', at: 'center', n: 5, foes: ['kitsunebi', 'yokyubi'], text: '擊退襲擊隊伍的狐火', escort: { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder' } },
+      /* r3.796.0：護送改成真的走——迎親隊照隊形走過紅葉狐徑 → 婚列外緣道 → 稻架農家，路上遇伏（356 convoy） */
+      ...C3LEGS(),
       { t: 'talk', map: 'W_R03_04', at: 'center', dx: -100, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '在婚列迎賓廳找花澄', lines: [say('hanasumi', '我是來替狐嫁祭跳舞的。'), say('hanasumi', '……可是新娘大人，從進門到現在，一次都沒有眨眼。'), ...雪('沒有眨眼……')] }] });
   Q.add({ id: 'c3_m2', ch: 3, main: true, after: 'c3_m1', title: '沒有影子的新娘', desc: '新娘似乎不是狐。', reward: { exp: 200, gold: 100 },
     steps: [{ t: 'gather', map: 'W_R03_04', text: '查證新娘的破綻', spots: [{ at: 'center', dx: 80, label: '燈籠下', lines: [say('soma', '（燈籠下，新娘站過的地方……沒有影子。）')] }, { at: 'west_arrival', dx: 120, label: '茶杯', lines: [say('soma', '（她的茶杯一滴都沒動過，杯底黏著一點黑色的紙屑。）')] }, { at: 'east_arrival', dx: -100, label: '喜帕', lines: [say('soma', '（喜帕上沾著淡淡的墨味。）'), ...雪('是式神。用紙做的。')] }] },
@@ -162,7 +174,15 @@
       { t: 'look', map: 'Q_mountain_redcliff', at: 'center', label: '赤壁的雷紋石', text: '在赤壁雲棧的小祠旁找雷紋石', lines: [say('soma', '（石頭表面浮著細細的雷紋，摸上去，指尖發麻。）'), ...丸('這東西……在叫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '把雷紋石交給澄岳', lines: [say('chogaku', '（澄岳磨墨、落筆，一張符一口氣寫成。）'), say('chogaku', '拿去。記住——符只能壓，不能消。真正的問題，是那口井。')] }] });
   Q.add({ id: 'c4_m3', ch: 4, main: true, after: 'c4_m2', title: '三個雷脈閥', desc: '在雷鳴高原貼符，關掉雷脈閥。', reward: { exp: 260, gold: 160 },
-    steps: [{ t: 'hold', map: 'W_R04_05', at: 'center', sec: 45, waves: 3, n: 4, foes: ['enemy_raiju', 'naruikazuchi'], text: '守住鎮雷符', label: '雷脈閥', lines: [say('hayate', '符貼上了！可是雷獸全被引過來了！'), ...蒼('撐住，等符燒完。')] },
+    /* r3.796.0：三個雷脈閥一個一個貼符守住（左→右→中），符燒完落雷關閥；雷獸撲符、陣邊有落雷預警打敵人（356 ritual 無施法者＋雷擊） */
+    steps: [{ t: 'fn', map: 'W_R04_05', at: 'center', text: '守住鎮雷符', run: (q, done) => { const V = () => (G.PROPS && G.PROPS.valves && G.PROPS.valves()) || [], F2 = () => G.SAVE.data.flags;
+      const go = i => { const v = V()[i]; if (!G.QSTAGE || !v) return done(); const N = ['一', '二', '三'][i];
+        G.QSTAGE.ritual({ map: 'W_R04_05', caster: false, p: [v.x, v.y + 34], dur: 22, foes: ['enemy_raiju', 'naruikazuchi'], maxN: 4, every: 300, elite: i === 2, dist: 360, sigil: 'fx_sigil_raiden', tint: '255,226,140', sigK: 0.8, sigA: 0.6, cam: 1.7, bolts: 130, marks: [50], shards: false, inflow: false, fin: 'bolt',
+          sfx: ['b_gd_eqfx', 'fx_thunder_hit', '255,230,150', 0.9], title: '守住鎮雷符（' + N + '／三）', sub: '符燒完之前，別讓雷獸撲上去', barLabel: '鎮雷符', doneTitle: '雷脈閥關上了（' + N + '／三）', voice: 'hayate',
+          lines: { near: '雷獸撲向符了！快把牠們引開', hit: '符被撞歪了！', 50: i === 0 ? { who: 'hayate', text: '燒一半了！雷脈在往回縮！' } : i === 1 ? { who: 'hayate', text: '這個也快了！' } : { who: 'hayate', text: '最後一個……撐住！' } },
+          intro: i === 0 ? [say('hayate', '符貼上了！可是雷獸全被引過來了！'), ...蒼('撐住，等符燒完。')] : null,
+          onSeal: () => { F2().c4valve = i + 1; G.SAVE.markDirty(); if (G.PROPS && G.PROPS.build) G.PROPS.build(); } }, () => i < 2 ? G.STORY.later(40, () => go(i + 1)) : done()); };
+      go(Math.min(2, G.SAVE.data.flags.c4valve || 0)); } },
       { t: 'choice', map: 'W_R04_05', at: 'center', dx: -100, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', key: 'c4_well', text: '雷井要怎麼處理？', lines: [say('heihachi', '符壓住了。可是那口井……'), say('heihachi', '封了井，礦場就沒了。我們幾百個人，要靠什麼吃飯？'), say('tengu_elder', '不封，雷脈遲早再破。下一次，就不只是工棚。')],
         opts: [{ label: '封井', v: 'seal', lines: [say('heihachi', '……好吧。命比飯碗重要。'), say('tengu_elder', '明智的選擇。')] },
           { label: '把雷脈改道，礦場繼續開', v: 'divert', lines: [say('tengu_elder', '改道？……可以做，但雷會往別處去。'), say('heihachi', '只要能開工，我們什麼都願意做！')] }] }] });

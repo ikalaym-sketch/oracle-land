@@ -1,11 +1,11 @@
 /* =====================================================================
  * 149_main1.js
- * 版本    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
+ * 版本    : r3.796.0  (2026-12-18)　任務演出第六～九章：護送旅人（火符）、守門（白丸）、護送宗八、護送景綱、救出織娘（割蛛絲）；預警圈改用地面紅圈
+ * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
- * 舊版    : r3.266.0  (2026-11-30)　搬運工阿吉的台詞指定自己的半身像 ID（不再拿到河童阿吉的圖）
  * 說明    : 劇情補完・主線第 1 批（第 4、6、7、8 章）。
  *           ‧ 第 4 章「夢中的後山」（c4_dream）：小雪的夢，白衣的巫女問 3 題，答案決定小雪醒來的話；伏筆第 11 章遺物（後山封印石下的匣子，c11_s_relic）。
  *           ‧ 第 6 章「古約的幻影」：卸扣回身坡（W_R06_06）隨機 3 隻前章頭目幻影（60% 血），各留一句古約。
@@ -121,7 +121,14 @@
   function escort(q, done) { G.DLG.start([nar('（巷子的盡頭傳來喊聲。一個中年船夫抱著船槳，被幾個紙兵逼到牆角。）'), say('sohachi', '別、別過來！我只是個撐船的！'),
       say('soma', '宗八？你怎麼在這裡？'), say('sohachi', '是你們！……長壁姬把渡口所有的船都燒了，只剩我藏起來的那一艘。'),
       say('sohachi', '要去月下船渡，只能搭我的船。可是那些紙兵一直跟著我……'), say('xue', '我們陪你過去。你跟緊蒼真，不要停下來。'),
-      say('sohachi', '……好。我這條老命，就交給你們了。')], () => esStart(done)); }
+      say('sohachi', '……好。我這條老命，就交給你們了。')], () => G.QSTAGE ? esConvoy(done) : esStart(done)); }
+  /* r3.796.0：改用 356 護送隊——紙兵會衝著宗八去、宗八遇敵會停下縮著；上方「宗八安危」條；結尾台詞照舊 */
+  function esConvoy(done) { G.QSTAGE.convoy({ map: EMAP, path: ['west_arrival', 'center', 'east_arrival'], speed: 0.8, title: '護送渡船夫', sub: '紙兵一直跟著宗八', barLabel: '宗八安危', failTitle: '宗八倒下了', hitOrb: ['x2_core', 'fx_hit_blunt'],
+      members: [{ u: 'n_sohachi', name: '宗八', pid: 'sohachi', off: 0, lead: 1 }], sfx: ['fx_foeorb', 'dark', '230,225,210', 0.8],
+      ambush: [0.12, 0.45, 0.75].map((at, i) => ({ at, foes: (SC.def.foes && SC.def.foes.length ? SC.def.foes : ['kunoichi', 'kinkasa']).slice(0, 2), n: 3 + i, side: i === 1 ? 'front' : undefined, elite: i === 2, title: '紙兵追上來了', sub: '第 ' + (i + 1) + ' 波' })),
+      lines: { start: '……走、走吧。', wait: '等、等等我！', low: '紙、紙割到手了……', end: '……到了。到了！' },
+      outro: [say('sohachi', '（宗八扶著牆喘了好一會兒，才把船槳扛回肩上。）'), say('sohachi', '船就藏在前面的蘆葦裡。今晚月亮很亮，看得見水路。'),
+        say('sohachi', '……我撐了一輩子的船，第一次有人為了我這種小人物拚命。'), say('xue', '宗八先生的船，是我們唯一的路呀。'), say('sohachi', '哈……說得也是。上船吧。這一趟，不收錢。')] }, done); }
   function esStart(done) { const d = SC.def, n0 = d.nodes || {}, a = n0.west_arrival || [124, 545], b = n0.east_arrival || [d.w - 124, 545];
     const s0 = SC.snap(a[0] + 80, a[1], 'open', 120) || a;
     G.AMB.add('n_sohachi', s0[0], s0[1], { name: '宗八', pid: 'sohachi', hold: true }).then(n => { if (!n) return; n.keep = 1; n.x = s0[0]; n.y = s0[1]; const bb = SC.snap(b[0] - 60, b[1], 'open', 160) || b; ES = { n, a: s0, b: bb, hp: 100, wave: 0, done, t: 0, P: path(s0, bb), pi: 0 }; G.UI.banner('護送宗八', '帶他走到巷子東口（倒下就重來）'); }); }
@@ -274,11 +281,16 @@ try {
 
   /* ================= 第 11 章：不能回頭 ================= */
   const XMAP = 'W_R11_02'; let XF = null;
-  function escape(q, done) { G.DLG.start([nar('（崖徑的左邊，黑色的霧像潮水一樣湧了上來。霧經過的地方，草葉一瞬間就枯成了灰。）'),
+  function escape(q, done) { for (const u of ['x2_core', 'fx_foeorb']) if (!G.ANIM.get(u)) G.ANIM.load(u).catch(() => {}); G.DLG.start([nar('（崖徑的左邊，黑色的霧像潮水一樣湧了上來。霧經過的地方，草葉一瞬間就枯成了灰。）'),
       say('shiro', '是黃泉的氣！碰到就會被拖下去——蒼真，往右跑，不要回頭！'), say('xue', '（小雪抱緊懷裡發光的封印碎石。）我、我跟得上！'),
       say('soma', '抓緊我。一口氣衝到崖徑的盡頭！')], () => { const d = SC.def, a = (d.nodes || {}).west_arrival || [150, d.h * 0.75], b = (d.nodes || {}).east_arrival || [d.w - 150, a[1]];
       XF = { x: Math.min(H.x - 260, a[0] - 120), v: 1.15, end: b[0] - 30, wave: 0, done, t: 0, dmgT: 0 }; G.UI.banner('不能回頭', '黃泉的黑霧從後面追來了——往右邊跑！'); }); }
-  function xfStep() { const f = XF; if (SC.id !== XMAP) { XF = null; return; } if (G.DLG.active()) return; f.t++;
+  /* r3.796.0：黑霧前緣加粒子——翻湧的黑煙、飄起的冥火、被吞掉的草葉化灰（原本只有一片漸層） */
+  function xfFx(f) { const A = G.AFX; if (!A) return; const y0 = SC.y0 || 400, y1 = SC.y1 || 800, k = G.HERO_H || 90, P = (u, c, o) => A.play(u, c, Object.assign({ fb: () => {} }, o));
+    if (f.t % 5 === 0) { const y = y0 + Math.random() * (y1 - y0), x = f.x + 20 + Math.random() * 50; P('x2_core', 'fx_smoke', { x, y: y - k * 0.4, size: k * (1.4 + Math.random()), by: 'w', tpf: 4, a: 0.85, tint: '40,10,60' }); }
+    if (f.t % 9 === 0) { const y = y0 + Math.random() * (y1 - y0), x = f.x + Math.random() * 40; P('fx_foeorb', 'dark', { x, y: y - k * 0.6, size: k * 0.35, tpf: 4, loop: 3, add: 1, tint: '150,90,220', at: u => [x + u * 0.6, y - k * 0.6 - u * 0.9, 0] }); }
+    if (f.t % 23 === 0) { const y = y0 + Math.random() * (y1 - y0), x = f.x + 30; P('fx_common', 'skill_dark_core_a', { x, y: y - k * 0.3, size: k * 0.9, by: 'w', tpf: 3, a: 0.7 }); } }
+  function xfStep() { const f = XF; if (SC.id !== XMAP) { XF = null; return; } if (G.DLG.active()) return; f.t++; try { xfFx(f); } catch (x) {}
     f.x += f.v * (H.x - f.x > 520 ? 1.6 : 1);
     if (H.x < f.x + 20 && H.hp > 0 && ++f.dmgT >= 12) { f.dmgT = 0; const d = Math.max(1, Math.round(H.hpMax * 0.01)); H.hp = Math.max(1, H.hp - d); G.NUMS.push({ x: H.x, y: H.y - (G.HERO_H || 90), v: d, t: 0, c: '#b58cff' }); if (f.t % 60 < 12) G.UI.toast('被黑霧追上了！快往右跑！'); }
     if (H.x < f.x - 60) H.x = f.x - 60;   // 不能回頭

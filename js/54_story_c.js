@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.753.0  (2026-12-14)　黃泉回聲：補登過證詞的權太不再說「死在牢裡」；颯台詞改「族裡說他是叛徒」
+ * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * 舊版    : r3.753.0  (2026-12-14)　黃泉回聲：補登過證詞的權太不再說「死在牢裡」；颯台詞改「族裡說他是叛徒」
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
- * 舊版    : r3.283.0  (2026-12-01)　全境動員：城戰打過的河童、狐族改由天狗傳話；小太任務改名「出陣前的劍」
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -32,7 +31,11 @@
       { t: 'hold', map: 'W_R03_03', at: 'center', sec: 30, waves: 2, n: 4, foes: ['kogumo', 'kumohei'], text: '回狐路的稻架農家剪斷第三條絲', label: '粗蛛絲' }] });
   Q.add({ id: 'c9_m2', ch: 9, main: true, after: 'c9_m1', title: '北方的織娘', desc: '絲線指向北方的雪原。', reward: { exp: 380, gold: 260 },
     steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口找時雨，前往雪原', lines: [say('shigure', '這幾夜港口都封了。你那團線上結的是北岸的霜，我認得那片淺灘。'), say('shigure', '……不過，絲線指著那裡的話，我就破例一次。')] },
-      { t: 'kill', map: 'D_EZO_03', at: 'center', n: 6, foes: ['jorogumo', 'kumohei'], elite: '絡新婦', text: '在寒風雪原救出織娘' },
+      /* r3.796.0：織娘被蛛絲裹在雪原中央——靠近她才能割斷絲線（進度條），蜘蛛兵一直撲上來重新纏絲；過半時絡新婦現身；割完繭破、織娘脫身（356 ritual channel＋wrap） */
+      { t: 'fn', map: 'D_EZO_03', at: 'center', text: '在寒風雪原救出織娘', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.ritual({ map: 'D_EZO_03', at: 'center', npc: { u: 'n_chikage', name: '織娘・八絃', face: 1 }, channel: 1, wrap: 1, dur: 32, foes: ['kumohei', 'jorogumo'], maxN: 5, every: 420, sigil: false, aura: false, shards: false, inflow: false, marks: [25, 50, 75], fin: 'free', cam: 1.4,
+          title: '救出織娘', sub: '靠近她，割斷蛛絲', barLabel: '割斷蛛絲', doneTitle: '救出織娘了', voice: 'xue',
+          lines: { far: '靠近織娘才能割斷蛛絲！', near: '蜘蛛又在纏絲了！', hit: '……絲、又纏上來了……', 25: { who: 'xue', text: '斷了一根！再來！' }, 50: { who: 'shiro', text: '大的來了。……絡新婦。' }, 75: { who: 'xue', text: '快好了，撐住！' } } }, done); } },
       { t: 'talk', map: 'D_EZO_03', at: 'center', dx: -100, u: 'n_chikage', name: '織娘・八絃', text: '和織娘說話', lines: [say('yatsuo', '……你們來了。'), say('yatsuo', '土蜘蛛要我織一張網，網住全國的封印，把力量全部拉到一個地方。'), say('yatsuo', '那個地方是深山的谷底盆地。……道摩在那裡等著。')] }] });
   Q.add({ id: 'c9_m3', ch: 9, main: true, after: 'c9_m2', title: '谷底的道摩', desc: '第一次正面面對道摩。', reward: { exp: 420, gold: 300 },
     steps: [{ t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '（谷底盆地的中央，一個穿黑衣的陰陽師靜靜站著。）……終於見面了，守珠者的守護者。'), say('doma', '我叫道摩。三百年前，我也是神社的人。'), say('doma', '我親眼看著初代的器走進寶珠，消失。……那時候，誰也沒有救她。'), say('doma', '所以這一次，我要自己成為器。讓那個孩子……活下去。'), ...雪('……什麼？'), say('doma', '可惜，你們不會相信我。')] },
@@ -86,7 +89,12 @@
       { t: 'talk', map: 'W_R10_05', at: 'center', dx: -100, u: null, name: '汐音', pid: 'shion', text: '在珊庭和汐音說話', lines: [say('shion', '……她不是被帶走的。是自己去的。'), say('shion', '我一直以為，她拋下了我。'), say('shion', '（汐音輕聲唱起那首河歌。海面上，有人和她一起唱。）')] }] });
   Q.add({ id: 'c10_s_salt', ch: 10, title: '運鹽', desc: '漁港的鹽要運到寄居地。', reward: { gold: 300, exp: 300 },
     giver: { map: 'W_R10_01', at: 'east_arrival', dx: -160, u: 'n_handcart_porter', name: '拉車的太助', pid: 'tasuke', lines: [say('tasuke', '寄居地那邊缺鹽缺得緊。'), say('tasuke', '可是山路上有山賊，我一個人不敢去。')] },
-    steps: [{ t: 'kill', map: 'Q_road_rice', at: 'center', n: 5, foes: ['nobushi', 'bandit_leader'], text: '經杉影金稻古道，清除山賊', escort: { u: 'n_handcart_porter', name: '拉車的太助', pid: 'tasuke' } },
+    /* r3.796.0：太助拉著鹽車真的走過古道；山賊先在前面攔路、再從兩側包抄（第二次帶山賊頭）（356 convoy） */
+    steps: [{ t: 'fn', map: 'Q_road_rice', at: 'center', text: '經杉影金稻古道，清除山賊', run: (q, done) => { if (!G.QSTAGE) return done();
+        G.QSTAGE.convoy({ map: 'Q_road_rice', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.62, title: '護送鹽車', sub: '山賊盯上鹽了', barLabel: '鹽車安危', failTitle: '鹽車被搶了', hitOrb: ['x2_core', 'fx_dust'],
+          members: [{ u: 'n_handcart_porter', name: '拉車的太助', pid: 'tasuke', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_carrier', name: '漁港的人', off: 0.8, dy: -12 }],
+          ambush: [{ at: 0.3, foes: ['nobushi'], n: 4, side: 'front', title: '山賊攔路', sub: '要鹽還是要命' }, { at: 0.68, foes: ['nobushi', 'bandit_leader'], n: 4, elite: 1, title: '山賊頭', sub: '從兩側包過來' }],
+          lines: { start: '走、走吧。車輪有點歪，慢慢來。', wait: '大俠，等等我！車太重了！', low: '鹽袋破了一個口！', end: '……過了！前面就是寄居地！' } }, done); } },
       { t: 'talk', map: 'T_akebi', at: 'center', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '把鹽送到寄居地', lines: [say('mohei', '鹽！有鹽就能醃菜過冬了！')] }] });
   Q.add({ id: 'c10_after', ch: 10, main: true, postBoss: true, silent: true, title: '後日談・潮', need: () => F().boss_W_R10_07, reward: { exp: 320 },
     steps: [{ t: 'cut', map: 'W_R10_01', lines: [say('migiwae', '潮回來了！船能出海了！'), say('watatsumi', '（遠方的海面上，傳來低沉的聲音。）……人類。若你守不住她，我會親自來接。'), ...丸('……海神也喜歡小雪。')] }],
@@ -137,7 +145,12 @@
       { t: 'talk', map: 'W_R04_04', at: 'center', u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '請天狗長者助陣', lines: [say('tengu_elder', '天上的風，會替你們開道。')] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '請鬼鍛冶權六助陣', lines: () => [F().oniFriend ? say('gonroku', '鬼族的刀，磨好了。酒吞大人也在山下等你。') : say('gonroku', '鬼族……還在猶豫。我一個人跟你去。')] }] });
   Q.add({ id: 'c12_m3', ch: 12, main: true, after: 'c12_m2', title: '鎮災社群', desc: '收回散落的寶珠之力。', reward: { exp: 520, gold: 420 },
-    steps: [{ t: 'hold', map: 'W_R12_03', at: 'center', sec: 50, waves: 4, n: 5, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], text: '守住鎮災社，讓小雪收回寶珠之力', label: '鎮災社', lines: [...雪('給我一點時間……我要把散掉的力量收回來。')] }] });
+    /* r3.796.0：守點改成真的施法（356 ritual）：小雪在陣中收回寶珠之力，進度條、碎玉飛回、敵人衝向小雪 */
+    steps: [{ t: 'fn', map: 'W_R12_03', at: 'center', text: '守住鎮災社，讓小雪收回寶珠之力', label: '鎮災社', lines: [...雪('給我一點時間……我要把散掉的力量收回來。')],
+      run: (q, done) => { const s = q.steps[0]; G.QSTAGE.ritual({ map: 'W_R12_03', at: 'center', dur: 75, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], title: '收回寶珠之力', sub: '別讓道摩軍靠近小雪',
+        intro: typeof s.lines === 'function' ? s.lines() : s.lines, lines: { start: '……開始了。', hit: '……唔！', near: '道摩軍靠近陣了，收回的速度變慢！',
+          25: { who: 'xue', text: '第一份……回來了。' }, 50: { who: 'shiro', text: '別讓他們碰到陣！她快一半了！' }, 75: { who: 'xue', text: '還差一點……我撐得住。' } },
+        outro: [...雪('……都回來了。散掉的力量，全部。'), ...蒼('手還冷嗎？'), ...雪('不冷。……走吧，去立約殿。')] }, done); } }] });
   /* r3.238.0：第 12 章「由來」——立約殿門前，白丸把整個故事從頭說完（打道摩前） */
   const ORIGIN = () => { const z = G.JW ? G.JW.count() : { safe: 9, majin: 0 }, hs3 = !!(Q.isDone && Q.isDone('hs_3')); return [say('', '（立約殿的門前。風停了，四周靜得聽得見心跳。）'),   /* r3.282.0：由來段縮短（古約、地脈已在第 6、11 章講過） */
     say('shiro', '進去之前，有件事該說了。……三百年了。'),
