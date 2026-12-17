@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * 版本    : r3.787.0  (2026-12-17)　劇情夜晚自動夜色；下一步提示不再在劇情換圖時亂跳；任務人物一定有身體（含仙鶴、傘妖、無名武士）；野外任務人物不再因附近有怪而消失；路人索引缺漏自動補
+ * 舊版    : r3.786.0  (2026-12-17)　劇情夜晚：對話開頭寫夜裡／深夜…或任務這一步寫明入夜時，白天的圖整張壓成夜色（對話與接著那場打完就恢復）
+ * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.445.0  (2026-12-05)　合戰中（一般合戰、英靈合戰，見 272）畫質固定最低（3 級）
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
- * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
- * 舊版    : r3.347.0  (2026-12-01)　外傳 G01～G14（13 張）與對馬壹岐 T01～T06 地圖接入：背景、可走範圍（依交接動線）、出入口串接、天候光影設定；暫為安全區不刷怪，劇情與物件之後接
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -100,7 +100,7 @@
     cave: ['104,104,130', 0.15, 0.4], under: ['115,78,140', 0.16, 0.4], storm: ['112,128,160', 0.2, 0.3], overcast: ['178,186,194', 0.14, 0.16],
     snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
     interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12],
-    yakou: ['18,30,92', 0.6, 0.6] };   /* r3.745.0：百鬼夜行之夜（白天的村子壓成深夜） */
+    yakou: ['18,30,92', 0.6, 0.6], story: ['18,28,84', 0.68, 0.62] };   /* r3.786.0：story＝劇情夜晚（白天的圖在夜晚劇情時壓暗） */   /* r3.745.0：百鬼夜行之夜（白天的村子壓成深夜） */
   let TC = null, tcK = '';
   function toneTex(tn, w, h) { const T = TONE[tn] || TONE.day, k = tn + w + 'x' + h; if (TC && tcK === k) return TC; tcK = k;
     TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br || tn === 'yakou' ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
@@ -144,7 +144,8 @@
         if (u < 0.6) { ctx.fillStyle = '#eef6ff'; for (const d of r.d) { const f = r.t; ctx.globalAlpha = 0.7 * (1 - u / 0.6); ctx.beginPath(); ctx.arc(X + d[0] * f * 0.7, Y + d[1] * f * 0.7 + 0.09 * f * f, 1.3, 0, 6.283); ctx.fill(); } } }
       ctx.globalAlpha = 1; }
     /* 色調＋暗角 */
-    if (AQ.lv < 3 && TONE[c.tone] && TONE[c.tone][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); }
+    const tn = MF.nt === SC.id ? 'story' : c.tone;   /* r3.786.0：劇情夜晚優先（低畫質也畫，只有一層） */
+    if ((AQ.lv < 3 || tn === 'story') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
     /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0) {
     if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */
@@ -169,4 +170,18 @@
       r = d0.apply(this, arguments);
       try { if (AX.on && MF.cur && lvl() > 0 && e && e.hp < h0 && e.x !== undefined) { const src = (opt && opt.party) || G.H, dir = src ? (Math.sign(e.x - src.x) || 1) : 0; puff(e.x, e.y, big ? 5 : 2, !!big, dir); } } catch (x) { /* 揚塵失敗不影響傷害 */ }
       return r; }; })();
+  /* r3.786.0：劇情夜晚。對話開頭的旁白寫「夜裡／深夜／夜深了／入夜…」，而這張圖本身是白天 → 對話期間（含對話後接著打的那一場）整張圖壓成夜色；
+     對話結束、該場的敵人清完（或離開這張圖）就恢復。夢境、回憶不算。已經是夜晚的圖（夜間底圖、夜色調）不重複處理。 */
+  { const NIGHT = /^（[^）]{0,10}(夜裡|深夜|夜深|入夜|夜晚|晚上|今晚|夜風|夜空|月下|十五的夜|古都的夜|隔天夜裡)/, NOT = /夢|回憶|想起|那年|以前|小時候|（夜巡之酒/;
+    const isNightMap = id => { const c = MF.sid === id ? MF.cur : null; return /night|_n$/i.test(id) || (c && /night|yakou|cave|under/.test(c.tone || '')) || (id === 'hub_mountain' && G.XE && G.XE.pend && G.XE.pend()) || (id === 'hub_city' && G.HUBV && G.HUBV.cur === 'night'); };
+    const nightList = L => { if (!Array.isArray(L)) return false; for (let i = 0; i < Math.min(3, L.length); i++) { const l = L[i]; const t = l && typeof l.text === 'string' ? l.text : ''; if (!t || (l.who && l.who !== '')) continue; if (NIGHT.test(t) && !NOT.test(t.slice(0, 14))) return true; } return false; };
+    /* 任務這一步本身寫明是夜裡（例：「入夜後，去看看小雪」），旁白沒寫也算 */
+    const nightStep = () => { try { const g = G.QST && G.QST.guide && G.QST.guide(); return !!(g && /入夜|夜裡|深夜|夜深|今晚|夜晚/.test(g.text || '')); } catch (x) { return false; } };
+    let base = null, idle = 0;
+    (function hk() { const D = G.DLG; if (!D || !D.start || !G.STORY || !G.STORY.step) return setTimeout(hk, 80);
+      const st0 = D.start.bind(D); D.start = function (L) { try { if (!MF.nt && (nightList(L) || nightStep()) && !isNightMap(SC.id)) { MF.nt = SC.id; base = new Set(G.E); idle = 0; } } catch (x) {} return st0.apply(this, arguments); };
+      const sp0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sp0(); if (!MF.nt) return; if (MF.nt !== SC.id) { MF.nt = null; base = null; return; }
+        const fight = G.E.some(e => !base.has(e) && !e.ally && e.st !== 'dead' && e.hp > 0) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.QWAVE && G.QWAVE.on);
+        if (G.DLG.list || G.STORY.cut || SC.trans || fight) { idle = 0; return; } if (++idle > 90) { MF.nt = null; base = null; } }; })();
+    MF.night = on => { MF.nt = on ? SC.id : null; base = new Set(G.E); idle = 0; }; }
 })();

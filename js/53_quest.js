@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
+ * 版本    : r3.787.0  (2026-12-17)　任務人物一定有身體：任務點是人但沒指定外觀、旁邊也沒人 → 依同名外觀／本人圖集／頭目外觀／身分通用村民補一個，跟任務點一起收；傘妖借唐傘、無名武士借骸骨兵的待機動作、仙鶴借役小角的鶴（摺翼待機）
+ * 舊版    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
  * 舊版    : r3.752.0  (2026-12-14)　任務討伐步驟支援 eliteT（頭目種類）、eliteR（頭目體型）；抵達劇情同一步驟只播一次
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　任務頭上記號抬高（1.45→1.62 個身高）
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
- * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -270,4 +268,30 @@
           yy += RH * 2.2; } }
       c.restore(); };
     }
+  /* r3.787.0：任務人物一定有身體。任務點是「人」（對話對象、收集點的人物），但這一步沒有指定外觀、也沒有現成的人站在旁邊 → 補一個身體。
+     外觀依序找：同名人物在別的任務裡用過的外觀 → 頭目／特殊外觀表 → 依身分（代表、婆婆、老人、士兵、河童、狐、天狗、鬼、商人…）的通用村民。
+     夥伴（小雪、白丸等跟著走的人）、物件（石頭、符紙…）、找不到合適外觀的妖怪不補。換步驟／換圖時跟任務點一起收掉。 */
+  { const BODY = { '武藏坊弁慶': ['b_mb_benkei', 1.3, 'benkei_idle_right3q'], '弁慶': ['b_mb_benkei', 1.3, 'benkei_idle_right3q'], '源義經': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'],
+      '牛若丸': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'], '九尾': ['b_kyubi_h', 1.1, 'kyubih_idle_right3q'], '道摩': ['b_doma', 1.0], '時雨': ['n_t_human_clerk', 1, null, 1],
+      '酒吞童子': ['b_shuten', 1.1], '玄朔': ['b_fumu_gensaku', 1.0], '鐵藏': ['b_fumu_tetsuzo', 1.0], '朱鷺': ['b_fumu_toki', 1.0], '鎌鼬三兄弟': ['b_kama', 0.9, 'kama1_idle_left3q', -1],
+      '傘妖': ['e:karakasa', 0.75], '仙鶴': ['b_enno', 1.6, 'enno_ao_wing_guard'], '無名武士': ['e:skel', 0.5] };   /* e:＝借妖怪圖集的待機動作 */
+    const ROLE = [[/代表|使者|使節/, n => /鬼/.test(n) ? 'n_t_oni_veteran' : 'n_t_human_clerk'], [/河童/, 'n_t_kappa_mentor'], [/狐/, 'n_t_fox_elder'], [/天狗/, 'n_t_tengu_elder'], [/鬼(?!火)/, 'n_t_oni_veteran'],
+      [/婆|娘|阿[^修]|女|妻|母|姊|姐|妹/, 'n_t_human_townswoman'], [/爺|老人|長者|翁|住持|和尚/, 'n_t_human_elder'], [/兵|武士|衛|守|巡檢|浪人|門人|師範/, 'n_t_human_guard'], [/商|掌櫃|船夫|船頭|漁|工|匠|夫|販|攤|行商|孩子|少年/, 'n_t_human_carrier']];
+    const PARTYP = { xue: 1, shiro: 1, soma: 1 }, OBJ = /調查|石|符|紙|碑|門|井|箱|祠|燈|木札|看板|告示|殘頁|痕|足跡|樹|花|草|水|火堆|壺|甕|刀|劍|鏡|玉|鈴|旗|船$/;
+    let N2U = null; const n2u = () => { if (N2U) return N2U; N2U = {}; for (const q of Q.L) for (const s of [q.giver].concat(q.steps || [])) if (s && s.u && s.name && !N2U[s.name]) N2U[s.name] = s.u; return N2U; };
+    const NOBODY = {};   /* 劇情寫明不是一般人的（盔甲骸骨…）不套通用村民 */
+    const person = (m, name) => { if (!name || OBJ.test(name) || NOBODY[name]) return false; const pid = m.pid || (G.ID && G.ID.NM[name]); if (pid && (PARTYP[pid] || (G.PARTY && G.PARTY.DEF && G.PARTY.DEF[pid]))) return false;
+      return !!(pid || n2u()[name] || BODY[name] || ROLE.some(([re]) => re.test(name))); };
+    const roleU = name => { for (const [re, u] of ROLE) if (re.test(name)) return typeof u === 'function' ? u(name) : u; return null; };
+    function bodyFor(m) { const name = m.label; if (m._bd || m.n || m.st || m.dead || !(m.x > -999) || !person(m, name)) return; m._bd = 1;
+      const pid = m.pid || (G.ID && G.ID.NM[name]); if ((G.NPC || []).some(n => n && !n.hid && !n.evOff && (n.name === name || (pid && n.pid === pid)) && Math.hypot(n.x - m.x, n.y - m.y) < 160)) return;   // 旁邊已經有這個人
+      const own = pid && ((G.AMB && G.AMB.idx && G.AMB.idx['n_' + pid]) || (G.ANIM.IDX && G.ANIM.IDX['n_' + pid])) ? 'n_' + pid : null;   /* 人物編號有同名圖集（n_編號）就用本人 */
+      const u = n2u()[name] || own || (!BODY[name] && !STAT[name] ? roleU(name) : null);
+      if (u && G.AMB) { G.AMB.add(u, m.x, m.y, { name, pid, hold: true, pace: 1, px: m.x, py: m.y, onTalk: () => { if (Q.marks.includes(m) && m.run) { G.UI.near = null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; } m.n = n; n.face = G.H.x < n.x ? -1 : 1; }); return; }
+      const sp = BODY[name] || STAT[name]; if (!sp) return;
+      if (/^e:/.test(sp[0])) { const ty = sp[0].slice(2); Promise.resolve(G.ASSET.enemies([ty])).then(() => { const un = G.enemyUnit(ty); if (!un || !un.act || m.dead || !Q.marks.includes(m)) return;
+          const o = { anim: 'e_' + ty, u: un, clip: un.act.idle || un.act[Object.keys(un.act)[0]], hk: sp[1] || 1, nat: 1, name, x: m.x, y: m.y, face: G.H.x < m.x ? -1 : 1 }; m.st = o; G.NPC.push(o); }, () => 0); return; }
+      statue(m, sp, name); }
+    let bt = 0; (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (++bt % 30 || SC.trans) return; for (const m of Q.marks) { try { bodyFor(m); } catch (x) { console.warn('qbody', x); } } }; })();
+    Q.bodyFor = bodyFor; }
 })();

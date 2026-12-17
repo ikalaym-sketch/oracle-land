@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.732.0  (2026-12-13)　頭上記號與頭頂間距加大
+ * Version : r3.787.0  (2026-12-17)　AMB.add：圖集有但路人索引沒登記的人物，現場補索引（不再整個人不出現）
+ * 舊版    : r3.732.0  (2026-12-13)　頭上記號與頭頂間距加大
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.414.0  (2026-12-01)　主角新圖放大 12%（身形變瘦後看起來偏小）；任務／跟隨人物跨圖時淡入不會卡在半透明
  * 舊版    : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
- * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
- * 舊版    : r3.353.0  (2026-12-01)　WebGL 第三步：一批 8 張貼圖（合戰 140 批→6 批）、濾鏡（灰階／棕褐／色相／飽和／亮度／對比）改 WebGL、角色與掉落物影子改貼圖（順序正確）、走近出口先預載下一張地圖並預先上傳貼圖、火山類地圖熱浪扭曲
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -75,7 +74,11 @@
         act: 'idle', ms: Math.random() * 2000, spd: (SPD[u] || (role === 'child' ? 0.68 : role === 'porter' ? 0.42 : 0.52)), R: shop ? 0 : I.an ? 150 : 280, gcd: 0, li: 0, alpha: 0, fly: FLY[u] ? 40 + Math.random() * 30 : 0 };
     if (shop) n.face = p[0] < SC.def.w / 2 ? 1 : -1; return n; }
   /* 事件用：臨時加一個路人／動物（o 可帶 name、shop、onTalk、hold、follow、onArrive…） */
-  AM.add = function (u, x, y, o) { const id = G.SC.id; return A.load(u).then(() => { if (G.SC.id !== id || !AM.idx[u]) return null; const n = Object.assign(mk(u, [x, y], o && o.shop), o || {}); AM.list.push(n); G.NPC.push(n); return n; }); };
+  /* r3.787.0：圖集有、但路人索引（npcs.json）沒登記的人物 → 依圖集現場補一筆，不再整個人不出現（例：道滿 n_doman） */
+  const idxFix = (u, o) => { if (!AM.idx || AM.idx[u]) return; const un = A.get(u); if (!un || !un.act) return; const acts = Object.keys(un.act); if (!acts.length) return;
+    if (!un.act.idle) un.act.idle = un.act[acts.find(k => /idle|stand|wait/.test(k)) || acts[0]]; if (!un.act.walk) un.act.walk = un.act[acts.find(k => /walk|run/.test(k))] || un.act.idle;
+    AM.idx[u] = { n: (o && o.name) || u, an: false, r: 0.96, acts }; console.warn('npc idx fix', u); };
+  AM.add = function (u, x, y, o) { const id = G.SC.id; return A.load(u).then(() => { if (AM.idx) idxFix(u, o); if (G.SC.id !== id || !AM.idx || !AM.idx[u]) return null; const n = Object.assign(mk(u, [x, y], o && o.shop), o || {}); AM.list.push(n); G.NPC.push(n); return n; }); };
   AM.remove = function (n) { AM.list = AM.list.filter(q => q !== n); const i = G.NPC.indexOf(n); if (i >= 0) G.NPC.splice(i, 1); AM.bubs = AM.bubs.filter(b => b.n !== n); };
   /* ---------- 動作取格 ---------- */
   const has = (n, a) => !!n.un.act[a];

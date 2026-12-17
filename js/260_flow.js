@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/260_flow.js
- * 版本    : r3.767.0  (2026-12-16)　祈願、任務傳送回兩岸城統一落在城南出入口（走不到就移到最近能走的地方）；合戰結束照舊在時雨旁邊
+ * 版本    : r3.787.0  (2026-12-17)　劇情夜晚自動夜色；下一步提示不再在劇情換圖時亂跳；任務人物一定有身體（含仙鶴、傘妖、無名武士）；野外任務人物不再因附近有怪而消失；路人索引缺漏自動補
+ * 舊版    : r3.786.0  (2026-12-17)　下一步前往：劇情自己在換圖（行旅卡片、過場）時不問；問了還沒選人就被帶過去 → 收掉選項
+ * 舊版    : r3.767.0  (2026-12-16)　祈願、任務傳送回兩岸城統一落在城南出入口（走不到就移到最近能走的地方）；合戰結束照舊在時雨旁邊
  * 舊版    : r3.413.0  (2026-12-01)　第三章月下金稻田打完補收尾：假新娘變回紙人；揭穿路線在此拿到半張符，跟隨路線不重複；任務步驟可加 outro 台詞
  * 舊版    : r3.411.0  (2026-12-04)　新增：任務動線——下一步在別張圖時直接問要不要前往；回城落點（祈願歸城＝往神社出入口右側、合戰結束＝時雨旁邊）
  * 說明    : 一、任務步驟完成後，下一步在別張圖，而且目前不在該章的地圖上（夜間／外出地圖、祕境、兩岸城、合戰）：
@@ -30,8 +32,10 @@
   let pend = null;
   G.QFLOW = function (q) { const st = Q.cur(q.id), pv = q.steps[q.steps.indexOf(st) - 1]; if (pv && pv.outro) G.STORY.later(20, () => G.DLG.start(typeof pv.outro === 'function' ? pv.outro() : pv.outro));   /* r3.413.0：步驟收尾台詞（outro） */ if (!st || !st.map || st.map === SC.id || !G.D.scenes[st.map]) return; if (sameCh(SC.id, st.map)) return; pend = { q, st, t: G.t }; G.STORY.later(pv && pv.outro ? 45 : 30, ask); };
   function ask() { const p = pend; if (!p) return; if (Q.cur(p.q.id) !== p.st || SC.id === p.st.map) { pend = null; return; }
-    if (G.DLG.active() || SC.trans || (G.MENU && G.MENU.open) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { if (G.t - p.t < 60 * 60) G.STORY.later(30, ask); else pend = null; return; }
+    if (G.DLG.active() || SC.trans || HUB.card || G.STORY.cut || (G.MENU && G.MENU.open) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) {   /* r3.786.0：劇情自己在換圖（行旅卡片 HUB.card、過場）時不問 */ if (G.t - p.t < 60 * 60) G.STORY.later(30, ask); else pend = null; return; }
     pend = null; const to = p.st.map, at = target(p.st), txt = p.st.text || p.q.title;
-    G.DLG.start([nar('（下一步：' + txt + '）'), { choice: [{ label: '前往' + nm(to), then: [{ do: () => { if (Q.cur(p.q.id) === p.st) SC.trans = { t: 0, to, at, keep: 1 }; } }] }, { label: '先留下', then: [] }] }]); }
+    G.DLG.start([nar('（下一步：' + txt + '）'), { choice: [{ label: '前往' + nm(to), then: [{ do: () => { if (Q.cur(p.q.id) === p.st && SC.id !== to) SC.trans = { t: 0, to, at, keep: 1 }; } }] }, { label: '先留下', then: [] }] }]); shown = { list: G.DLG.list, to }; }
+  /* r3.786.0：問完還沒選、人已經被劇情帶到那張圖（或換到別張）→ 收掉這個選項，不會「到了後山還問要不要去後山」 */
+  let shown = null; { const e1 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = e1(id); if (shown) { if (G.DLG.list === shown.list) { G.DLG.list = null; G.DLG.choice = null; } shown = null; } return r; }; }
   G.FLOW = { ask, target };
 })();
