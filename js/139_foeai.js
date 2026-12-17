@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
+ * Version : r3.790.0  (2026-12-17)　妖怪遠程彈種：依妖怪換圖（狐火、鬼火、符咒、羽、網、水、火、毒、針、冰、黑球）＋招式隨機（直射、扇形、追蹤、拋物、貫穿）
+ * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.571.0  (2026-12-09)　普攻特效改用 Gemini 單格圖（205 ELFX.melee）：爪／斬／刺／鈍分類，菁英頭目放大，畫質低時小怪減量
- * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -140,8 +140,15 @@
         if (m.t === m.W) { let hit = 0; for (const p of m.P) { dust(p[0], p[1]); if (G.AFX) for (let i = 0; i < 3; i++) G.AFX.play('x2_core', 'fx_arrow_s', { x: p[0] + rnd(-0.22, 0.22) * k, y: p[1] - k * 0.4 + rnd(-0.06, 0.06) * k, size: k * 0.95, by: 'w', ang: 1.5708 + rnd(-0.22, 0.22), tpf: 34, fade: 12, layer: 'o' });   /* r3.200.0：落地後箭插在地上半秒 */ if (!hit && (m.C ? inCirc(m.C[0], m.C[1], k * 1.0) : inCirc(p[0], p[1], k * 0.4))) { hit = 1; hurt(e, 0.7); } } } return m.t > m.W + 20; } },
     /* 術士：法球 */
     orb: { ok: (e, d) => d > 1.6 && d < 4.5 && scr(e), start(e) { const k = HH() * S(e.y), Wf = wk(e, 48), a = Math.atan2((H.y - e.y) / 0.6, H.x - e.x), L = Math.max(Math.min(dist(e), 6) * k, Math.hypot(H.x - e.x, (H.y - e.y) / 0.6));   /* r3.213.0：法球直飛後，瞄準線要真的通過主角起手時的位置（上下方向原本只走六成，靠追蹤補回來） */
-        begin(e, 'cast', Wf, { a }); lane(e, e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L * 0.6, k * 0.3, Wf, MAG); e._m1 = G.t + 200; } },
-    cast: { step(e, m) { if (m.t === m.W) { const n = el(e) ? 3 : 1; for (let i = 0; i < n; i++) orb(e, m.a + (i - (n - 1) / 2) * 0.35); } return m.t > m.W + 24; } },
+        const st = styOf(e), P = STY[st].p.filter(q => q !== e._lp || STY[st].p.length < 2), pt = P[Math.floor(Math.random() * P.length)]; e._lp = pt;   /* r3.790.0：彈種依妖怪、招式隨機輪換（不連出同一招） */
+        begin(e, 'cast', Wf, { a, pt, tx: H.x, ty: H.y });
+        if (pt === 'lob') circ(e, H.x, H.y, k * 0.5, Wf + 30, MAG); else if (pt === 'seek') lane(e, e.x, e.y, e.x + Math.cos(a) * L * 0.45, e.y + Math.sin(a) * L * 0.27, k * 0.2, Wf, MAG);
+        else if (pt === 'fan3') for (const da of [-0.3, 0, 0.3]) lane(e, e.x, e.y, e.x + Math.cos(a + da) * L, e.y + Math.sin(a + da) * L * 0.6, k * 0.2, Wf, MAG);
+        else lane(e, e.x, e.y, e.x + Math.cos(a) * L * (pt === 'pierce' ? 1.4 : 1), e.y + Math.sin(a) * L * 0.6 * (pt === 'pierce' ? 1.4 : 1), k * (pt === 'pierce' ? 0.18 : 0.3), Wf, MAG); e._m1 = G.t + 200; } },
+    cast: { step(e, m) { if (m.t === m.W) { const pt = m.pt || 'line';
+        if (pt === 'fan3') { const n = el(e) ? 5 : 3; for (let i = 0; i < n; i++) orb(e, m.a + (i - (n - 1) / 2) * 0.3, { pt, m: 0.7 }); }
+        else if (pt === 'lob') orb(e, m.a, { pt, tx: m.tx, ty: m.ty, m: 1.1 });
+        else { const n = el(e) && pt === 'line' ? 3 : 1; for (let i = 0; i < n; i++) orb(e, m.a + (i - (n - 1) / 2) * 0.35, { pt, m: pt === 'seek' ? 0.8 : pt === 'pierce' ? 0.9 : 1 }); } } return m.t > m.W + 24; } },
     /* 術士：地爆 */
     burst: { ok: (e, d) => d > 1.5 && d < 7, start(e) { const k = HH() * S(H.y), Wf = wk(e, 54), x = H.x, y = H.y; begin(e, 'boom', Wf, { x, y, r: k * 0.75 }); circ(e, x, y, k * 0.75, Wf, MAG); e._m2 = G.t + cd2(e, 420); } },
     boom: { step(e, m) { if (m.t === m.W) { boomFx(m.x, m.y, m.r); if (inCirc(m.x, m.y, m.r)) hurt(e, 1.3, 0.8, m.x, m.y); } return m.t > m.W + 24; } },
@@ -250,18 +257,43 @@
   /* ---------- 箭雨、法球、爆裂（程式繪製：漸層柔邊，不畫外框線） ---------- */
   function fall(x, y, n, k) { const VX = G.VX; if (!VX || !VX.custom) return; for (let i = 0; i < 3; i++) { const ox = rnd(-0.15, 0.15) * k, dl = i * 2;
       VX.custom((q, c) => { if (q.t < dl) return; const u = Math.min(1, (q.t - dl) / (n - dl)), z = (1 - u) * k * 2.2; if (G.AFX && z > 2) G.AFX.fr('b_mb_ise', 'ise_yoshimori_arrow_trail', 1 + Math.floor(q.t / 3) % 2, x + ox, y - z - k * 0.75, { size: k * 1.5, by: 'w', ang: 1.5708, a: 0.85 });   /* r3.200.0：箭雨的箭放大、拖光痕 */ if (G.AFX && G.AFX.fr('x2_core', 'fx_arrow_s', 0, x + ox, y - z - k * 0.42, { size: k * 0.95, by: 'w', ang: 1.5708 })) return;   /* r3.199.0：箭雨的箭＝手繪箭矢 */ c.save(); c.translate(x + ox, y - z); c.rotate(1.5708); if (VX.arrow2) VX.arrow2(c, k * 0.55, '', false); c.restore(); }, n, 'o'); } }
-  function orb(e, a) { const k = HH() * S(e.y); ORB.push({ e, tg: H, x: e.x + e.face * k * 0.3, y: e.y, z: k * 0.6, a, sp: k * 0.04, t: 0, life: 200, atk: e.atk, tr: [] }); }
+  /* r3.790.0：妖怪遠程彈種——圖＝fx_foeorb（各頭目飛行彈剪成的小圖集，tools/pack_foeorb.py）
+     p＝可用招式：line 直射／fan3 扇形三連／seek 慢速追蹤（前 1.5 秒會轉彎）／lob 拋物落點（地上先出圈）／pierce 貫穿快彈
+     r＝圖的朝向：dir 依飛行方向轉／tail 火焰尾巴拖在後面／spin 自轉／up 不轉；hit＝落地或命中時播的圖 */
+  const STY = {
+    fox: { a: 'fox', sz: 1.0, r: 'dir', p: ['line', 'seek', 'fan3'] }, wisp: { a: 'wisp', sz: 0.95, r: 'dir', p: ['seek', 'line', 'fan3'] },
+    talisman: { a: 'talisman', sz: 0.8, r: 'dir', p: ['pierce', 'fan3', 'line'], hit: 'tal_hit' }, fan: { a: 'fan', sz: 0.75, r: 'dir', p: ['fan3', 'pierce', 'line'] },
+    feather: { a: 'feather', sz: 0.85, r: 'dir', p: ['fan3', 'pierce'] }, net: { a: 'net', sz: 0.6, r: 'spin', p: ['lob', 'line'] },
+    water: { a: 'water', sz: 0.95, r: 'dir', p: ['line', 'pierce', 'lob'] }, fire: { a: 'fire', sz: 0.6, r: 'tail', p: ['line', 'lob', 'fan3'], hit: 'fire' },
+    poison: { a: 'poison', sz: 0.7, r: 'up', p: ['lob', 'seek'], hit: 'poison' }, needle: { a: 'needle', sz: 0.7, r: 'dir', p: ['pierce', 'fan3'] },
+    ice: { a: 'needle', sz: 0.7, r: 'dir', tint: '150,210,255', p: ['pierce', 'lob'], hit: 'ice' }, dark: { a: 'dark', sz: 0.8, r: 'up', p: ['line', 'seek', 'lob'] } };
+  const STY_T = [[/kitsune|kyubi|yokyubi|kuda/, 'fox'], [/tengu|feilian/, 'fan'], [/jiufeng|cockatrice|karasu|harpy|feiyi|stymph/, 'feather'], [/jorogumo|kumo/, 'net'],
+    [/isoonna|ningyo|shen\b|shen_|fuzhu|umibozu|kappa|siren/, 'water'], [/hanba|zhuyin|yamauba|kasha|chochin/, 'fire'], [/gorgon|huashe|sunakake|fuhai/, 'poison'],
+    [/yukionna|yuki/, 'ice'], [/biwa|domeki|yushiqie|maikubi/, 'needle'], [/doma|kurofu|onmyo|miko|shikigami|gensaku|volva/, 'talisman'], [/onryo|banshee|rokuro|aoandon|baku|kodama|konaki|bride|villager/, 'wisp']];
+  const FEL = { fire: 'fire', ice: 'ice', wind: 'fan', holy: 'talisman', thunder: 'needle' };
+  const styOf = e => e._sty || (e._sty = (STY_T.find(r => r[0].test(e.type || '')) || [])[1] || FEL[e.fel] || 'dark');
+  function orb(e, a, o) { o = o || {}; const k = HH() * S(e.y), pt = o.pt || 'line', st = styOf(e), x0 = e.x + e.face * k * 0.3;
+    const q = { e, tg: H, x: x0, y: e.y, z: k * 0.6, a, sp: k * 0.04 * (pt === 'pierce' ? 2 : pt === 'seek' ? 0.7 : 1), t: 0, life: pt === 'pierce' ? 120 : pt === 'seek' ? 230 : 200, atk: Math.round(e.atk * (o.m || 1)), tr: [], pt, st };
+    if (pt === 'lob') { q.x0 = x0; q.y0 = e.y; q.tx = o.tx; q.ty = o.ty; q.life = 42; q.lr = k * 0.5; } ORB.push(q); }
+  function hitFx(o, x, y, k) { const s = STY[o.st] || STY.dark; if (s.hit && AX() && AX().play('fx_foeorb', s.hit, { x, y, size: k * (s.hit === 'ice' ? 0.9 : 0.75), by: 'h', anc: 'b', tpf: 3, tint: s.tint })) { G.SC.shake = Math.max(G.SC.shake || 0, 3); return; } boomFx(x, y, k * 0.3); }
   function boomFx(x, y, r) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 4); if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_talisman', 5, { z: 0.2 });
     if (AX() && AX().play('b_doma', 'domac_devouring_domain_fx', { x, y, size: r * 3, by: 'w', anc: [0.5, 0.8], tpf: 3 })) return;   /* 地爆＝道摩的手繪咒域 */
     if (VX && VX.custom) VX.custom((q, c) => { const u = q.t / q.life, R = r * (0.5 + u * 0.8), a = (1 - u) * 0.85; c.save(); c.translate(x, y); c.scale(1, 0.42); c.globalCompositeOperation = 'lighter';
       const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(235,210,255,${a})`); g.addColorStop(0.45, `rgba(170,90,255,${a * 0.7})`); g.addColorStop(1, 'rgba(90,30,160,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 6.283); c.fill(); c.restore();
       c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const an = i * 1.2566 + q.t * 0.05, hx = x + Math.cos(an) * r * 0.5 * u, hy = y - u * r * 1.2 - i * 3; const g2 = c.createRadialGradient(hx, hy, 0, hx, hy, r * 0.25); g2.addColorStop(0, `rgba(210,160,255,${a * 0.8})`); g2.addColorStop(1, 'rgba(120,50,200,0)'); c.fillStyle = g2; c.beginPath(); c.arc(hx, hy, r * 0.25, 0, 6.283); c.fill(); } c.restore(); }, 26, 'o'); }
-  function orbStep() { for (let i = ORB.length - 1; i >= 0; i--) { const o = ORB[i]; o.t++; /* r3.213.0：術士的法球不再追蹤，照發射時瞄準的方向直飛（原本會一路轉彎追主角） */
-      o.x += Math.cos(o.a) * o.sp; o.y += Math.sin(o.a) * o.sp * 0.6; o.tr.push([o.x, o.y]); if (o.tr.length > 8) o.tr.shift(); const k = HH() * S(o.y);
+  function orbStep() { for (let i = ORB.length - 1; i >= 0; i--) { const o = ORB[i]; o.t++; /* r3.213.0：直射照發射時瞄準的方向直飛；r3.790.0：追蹤彈只在前 90 格慢慢轉彎、拋物彈落地才判定 */
       const T = o.tg && o.tg !== G.H && o.tg.st !== 'down' && o.tg.hp > 0 ? o.tg : G.H;   /* r3.289.0：瞄準夥伴的法球打夥伴 */
-      if (Math.abs(T.x - o.x) < k * 0.28 && Math.abs(T.y - o.y) < 20 && T.hp > 0) { if (T === G.H) G.hurtHero(o.atk, o.x); else if (G.PARTY) G.PARTY.hurt(T, o.atk, o.x, o.e); boomFx(o.x, o.y, k * 0.3); ORB.splice(i, 1); continue; }
-      if (o.t > o.life || !SC.walkable(o.x, o.y)) { if (o.t <= o.life) boomFx(o.x, o.y, k * 0.25); ORB.splice(i, 1); } } }
+      const hurt = () => { if (T === G.H) G.hurtHero(o.atk, o.x); else if (G.PARTY) G.PARTY.hurt(T, o.atk, o.x, o.e); };
+      if (o.pt === 'lob') { const u = o.t / o.life, k = HH() * S(o.ty); o.x = o.x0 + (o.tx - o.x0) * u; o.y = o.y0 + (o.ty - o.y0) * u; o.z = k * 0.6 * (1 - u) + Math.sin(u * Math.PI) * k * 1.6;
+        if (o.t >= o.life) { if (T.hp > 0 && Math.hypot(T.x - o.tx, (T.y - o.ty) * 1.6) < o.lr) hurt(); hitFx(o, o.tx, o.ty, k); ORB.splice(i, 1); } continue; }
+      if (o.pt === 'seek' && o.t < 90 && T.hp > 0) { const want = Math.atan2((T.y - o.y) / 0.6, T.x - o.x); let d = want - o.a; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; o.a += Math.max(-0.03, Math.min(0.03, d)); }
+      o.x += Math.cos(o.a) * o.sp; o.y += Math.sin(o.a) * o.sp * 0.6; o.tr.push([o.x, o.y]); if (o.tr.length > 8) o.tr.shift(); const k = HH() * S(o.y);
+      if (!o.hit && Math.abs(T.x - o.x) < k * 0.28 && Math.abs(T.y - o.y) < 20 && T.hp > 0) { hurt(); if (o.pt === 'pierce') { o.hit = 1; continue; } hitFx(o, o.x, o.y, k); ORB.splice(i, 1); continue; }
+      if (o.t > o.life || !SC.walkable(o.x, o.y)) { if (o.t <= o.life) hitFx(o, o.x, o.y, k * 0.8); ORB.splice(i, 1); } } }
   function orbDraw() { const c = G.ctx; for (const o of ORB) { const k = HH() * S(o.y), R = k * 0.13, a = Math.min(1, (o.life - o.t) / 15);
+      const sy = STY[o.st] || STY.dark, va = Math.atan2(Math.sin(o.a) * 0.6, Math.cos(o.a)), R2 = AX() && AX().rec('fx_foeorb', sy.a), nf = R2 ? R2[1].f.length : 1, fi = sy.a === 'dark' ? (o.t < 4 ? 0 : 1 + Math.floor(o.t / 5) % 2) : Math.floor(o.t / 4) % nf;
+      const vang = o.pt === 'lob' ? Math.atan2(o.ty - o.y0, o.tx - o.x0) : va, op = sy.r === 'dir' ? { ang: Math.cos(vang) < 0 ? Math.PI - vang : vang, flip: Math.cos(vang) < 0 } : sy.r === 'tail' ? { ang: vang + Math.PI * 1.5 } : sy.r === 'spin' ? { ang: o.t * 0.15 } : { flip: Math.cos(vang) < 0 };
+      if (R2 && AX().fr('fx_foeorb', sy.a, fi, o.x, o.y - o.z, Object.assign({ size: k * sy.sz * (o.pt === 'pierce' ? 1.15 : 1), a, tint: sy.tint }, op))) { c.save(); c.fillStyle = `rgba(30,10,40,${0.18 * a})`; c.beginPath(); c.ellipse(o.x, o.y, R * 1.2, R * 0.4, 0, 0, 6.283); c.fill(); c.restore(); continue; }   /* r3.790.0：彈種圖 */
       if (AX() && AX().fr('b_omagatsuhi', 'omagatsuhi_dark_orb', o.t < 4 ? 0 : 1 + Math.floor(o.t / 5) % 2, o.x, o.y - o.z, { size: k * 0.8, flip: Math.cos(o.a) < 0, a })) { c.save(); c.fillStyle = `rgba(30,10,40,${0.18 * a})`; c.beginPath(); c.ellipse(o.x, o.y, R * 1.2, R * 0.4, 0, 0, 6.283); c.fill(); c.restore(); continue; }   /* 法球＝大禍津日的手繪黑球 */
       c.save(); c.globalCompositeOperation = 'lighter';
       o.tr.forEach((p, i) => { const f = (i + 1) / o.tr.length, rr = R * (0.4 + 0.6 * f); const g = c.createRadialGradient(p[0], p[1] - o.z, 0, p[0], p[1] - o.z, rr); g.addColorStop(0, `rgba(190,120,255,${0.35 * f * a})`); g.addColorStop(1, 'rgba(110,40,200,0)'); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1] - o.z, rr, 0, 6.283); c.fill(); });
@@ -315,7 +347,7 @@
   G.FOEAI = { MODE, on, lvOf, ADD, KIT, MV, W, ORB, tryMove, patch, meleeFx, shock, boomFx, orb, GAPM,
     U: { begin, finish, lane, circ, hurt, inLane, inCirc, dust, glide, NF, wk, cd2, dist, walkTo, el, tgt: () => H } };   /* r3.314.0：給 205_yskill 用 */
   /* r3.197.0：場上有哪類敵人，就先備好那類招式的手繪素材（每秒看一次；已載入的不重讀） */
-  setInterval(() => { try { if (G.mode !== 'play' || !G.AFX || !G.E.length) return; const L = {}; for (const e of G.E) { const c = e._fc; if (c === 'ranged') L.b_mb_ise = 1; if (c === 'spirit') { L.b_omagatsuhi = 1; L.b_doma = 1; } else if (c === 'giant') L.b_ibaraki = 1; if (c && c !== 'spirit' && c !== 'ranged' && !CLAW.test(e.type || '')) L.b_mb_benkei = 1; } G.AFX.pre(Object.keys(L)); } catch (x) {} }, 1000);
+  setInterval(() => { try { if (G.mode !== 'play' || !G.AFX || !G.E.length) return; const L = {}; for (const e of G.E) { const c = e._fc; if (c === 'ranged') L.b_mb_ise = 1; if (c === 'spirit') { L.fx_foeorb = 1; L.b_doma = 1; } else if (c === 'giant') L.b_ibaraki = 1; if (c && c !== 'spirit' && c !== 'ranged' && !CLAW.test(e.type || '')) L.b_mb_benkei = 1; } G.AFX.pre(Object.keys(L)); } catch (x) {} }, 1000);
   /* ---------- r3.154.0：受擊後仰＋敵人互相推開 ---------- */
   /* 受擊後仰：重擊（big）打中一般妖怪 → 往被打的方向後仰約 0.2 秒（12 格）；頭目、大型單位不仰 */
   (function hkLean() { if (!G.damageOni || !G.drawOni) return setTimeout(hkLean, 50);
