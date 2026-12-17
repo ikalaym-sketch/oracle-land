@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
+ * Version : r3.788.0  (2026-12-17)　第十章潮汐重做：60 秒一階；水只淹低處可走地面與海側（岩石房子不淹）、流動波紋、閃光、水邊浪花；人物腳邊水面與水波；避潮台木台圖、退潮海箱（水退到才出現）；計時移到右上，滿潮前 5 秒預告
+ * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.278.1  (2026-12-01)　道摩橫幅改「連替她撐一夜都不夠」
  * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
  * 舊版    : r3.244.0  (2026-11-28)　r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
  * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
- * 舊版    : r3.125.0  (2026-11-26)　r3.125.0：潮汐也套用第 10 章新插入的 B 段地圖（W_R10_03B／06B）
- * 舊版    : r3.62.0  (2026-11-24)
  * 變更    : r3.62.0 新增。F 項目第一批：
  *           1. 寶珠碎片：每章一片。章節頭目打倒時結算——壞抉擇（頭目變強的那一邊）＝被道摩奪走；第 10 章獻給海神＝獻；其他＝守住。
  *              道摩軍世界事件沒打完就離開＝道摩多奪 1 片（最多 3 片）。角色頁顯示進度；被奪 4 片以上＝魔化路線。
@@ -63,26 +62,70 @@
       { who: 'doma', text: '黃泉之力……加上被你們弄丟的碎片。夠了，夠我站上立約殿了。' }, { who: 'xue', text: '……他身上的氣，已經不是人了。' }])); }
     if (TIDE.on) { const d = SC.def, n = d.nodes || {}, c = n.center || [d.w / 2, (SC.y0 + SC.y1) / 2];
       for (const dx of [-320, 300]) { const p = (SC.snap && SC.snap(c[0] + dx, SC.y0 + (SC.y1 - SC.y0) * 0.3, 'open', 240)) || [c[0] + dx, SC.y0 + 60]; TIDE.seat.push(p); } } }
-  const LOW = () => SC.y1 - (SC.y1 - SC.y0) * 0.28, CYC = 5400;
-  const tidePh = () => { const t = (G.t % CYC); return t < 1800 ? 0 : t < 3600 ? 1 : 2; };   // 0 早潮 1 滿潮 2 退潮
+  /* r3.788.0：潮汐重做。一輪 180 秒（早潮 60／滿潮 60／退潮 60）。
+     水形：每張圖先把可走區域取樣成 16px 格；水位以下的「可走地面」＋「海那一側（每欄最低可走處以下）」才淹，岩石、屋子、高處保持乾的。
+     畫法：格子遮罩放大（自然柔邊）→ 水色漸層 → 兩層流動波紋 → 閃光點；水邊一圈浪花。人物站在水裡：腳邊蓋一圈水面＋走動時水波。
+     避潮台用木台圖（obj_stage_edge），台上不會淹；退潮寶物用海箱（x2_obj obj_sea_chest）。計時移到右上區域等級下方，漲潮前 5 秒預告。 */
+  const PHL = 3600, CYC = PHL * 3, GS = 16, HH = () => G.HERO_H;
+  const tidePh = () => { const t = (G.t % CYC); return t < PHL ? 0 : t < PHL * 2 ? 1 : 2; };   // 0 早潮 1 滿潮 2 退潮
   const PHN = ['早潮', '滿潮', '退潮'];
-  function tideStep() { if (!TIDE.on || SC.trans || G.DLG.active()) return; const ph = tidePh(), low = LOW();
-    if (ph !== TIDE.ph) { TIDE.ph = ph; G.UI.toast(ph === 1 ? '滿潮了！低處會淹水，快上避潮台' : ph === 2 ? '退潮了。低處好像露出了什麼' : '早潮。海水慢慢漲上來');
-      if (ph === 2) { let p = null; for (let k = 0; k < 40 && !p; k++) { const x = 160 + Math.random() * (SC.def.w - 320), y = low + 20 + Math.random() * (SC.y1 - low - 30); if (SC.walkable(x, y)) p = [x, y]; } TIDE.gift = p ? { x: p[0], y: p[1] } : null; } else TIDE.gift = null; }
-    const onSeat = TIDE.seat.some(p => Math.hypot(H.x - p[0], (H.y - p[1]) * 1.5) < 70), wet = H.y > low;
-    if (ph === 1 && wet && !onSeat) { TIDE.slow = 10; if (G.t % 60 === 0 && H.hp > 1) H.hp = Math.max(1, H.hp - H.hpMax * 0.01); }
+  const LOW = () => SC.y1 - (SC.y1 - SC.y0) * 0.34;
+  const lvlNow = () => { const ph = tidePh(), q = (G.t % PHL) / PHL; return ph === 0 ? q : ph === 1 ? 1 : 1 - q; };
+  const topY = lvl => SC.y1 + 50 - (SC.y1 + 50 - LOW()) * lvl;
+  const WG = { id: null, cw: 0, ch: 0, walk: null, lastW: null, water: null, top: 1e9, mc: null, edge: [], seatR: 90 };
+  function wgInit() { const d = SC.def, cw = Math.ceil(d.w / GS), ch = Math.ceil(d.h / GS), walk = new Uint8Array(cw * ch), lastW = new Int16Array(cw).fill(-1);
+    for (let r = 0; r < ch; r++) for (let c = 0; c < cw; c++) { const x = c * GS + GS / 2, y = r * GS + GS / 2; if (SC.walkable(x, y)) { walk[r * cw + c] = 1; lastW[c] = r; } }
+    Object.assign(WG, { id: SC.id, cw, ch, walk, lastW, water: new Uint8Array(cw * ch), top: 1e9, mc: null, edge: [] }); }
+  function wgUpdate(top) { if (WG.id !== SC.id) wgInit(); if (Math.abs(top - WG.top) < GS / 2 && WG.mc) return; WG.top = top; const { cw, ch, walk, lastW, water } = WG;
+    const r0 = Math.max(0, Math.floor(top / GS)); water.fill(0);
+    for (let c = 0; c < cw; c++) { const lw = lastW[c]; for (let r = r0; r < ch; r++) { const i = r * cw + c; if (walk[i] || (lw >= 0 && r > lw)) water[i] = 1; } }
+    for (const p of TIDE.seat) { const cx = Math.floor(p[0] / GS), cy = Math.floor(p[1] / GS), R = Math.ceil(WG.seatR / GS); for (let r = cy - R; r <= cy + R; r++) for (let c = cx - R * 2; c <= cx + R * 2; c++) if (r >= 0 && c >= 0 && r < ch && c < cw && Math.hypot((c - cx) * 0.5, r - cy) <= R) water[r * cw + c] = 0; }
+    const mc = WG.mc || (WG.mc = document.createElement('canvas')); mc.width = cw; mc.height = ch; const g = mc.getContext('2d'), im = g.createImageData(cw, ch);
+    for (let i = 0; i < water.length; i++) if (water[i]) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
+    const E = WG.edge = []; for (let c = 0; c < cw; c++) for (let r = r0; r < ch; r++) { const i = r * cw + c; if (water[i] && (r === 0 || !water[i - cw])) { E.push([c * GS + GS / 2, r * GS + 2, (c * 37) % 100]); break; } } }
+  const wetAt = (x, y) => { if (!TIDE.on || WG.id !== SC.id || !WG.water) return false; const c = Math.floor(x / GS), r = Math.floor(y / GS); return c >= 0 && r >= 0 && c < WG.cw && r < WG.ch && !!WG.water[r * WG.cw + c]; };
+  /* 波紋圖（一次產生、可平鋪） */
+  let RP = null; function ripple() { if (RP) return RP; const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.strokeStyle = 'rgba(225,245,255,.55)'; g.lineCap = 'round';
+    for (let k = 0; k < 26; k++) { const y = Math.random() * 96, x = Math.random() * 256, L = 18 + Math.random() * 46, a = 2 + Math.random() * 3; g.lineWidth = 0.8 + Math.random() * 1.4; g.globalAlpha = 0.35 + Math.random() * 0.5; g.beginPath();
+      for (let i = 0; i <= 12; i++) { const px = x + L * i / 12, py = y + Math.sin(i / 12 * Math.PI) * -a; i ? g.lineTo(px % 256, py) : g.moveTo(px % 256, py); } g.stroke(); } return (RP = c); }
+  let OC = null; const SEAT_IM = new Image(); SEAT_IM.src = 'a/p/objs/obj_stage_edge.webp?v=' + G.VER;
+  function tideDraw() { if (!TIDE.on || WG.id !== SC.id && !SC.def) return; const lvl = lvlNow(), top = topY(lvl); wgUpdate(top); if (!WG.mc) return;
+    const ph = tidePh(), W = SC.def.w, Hh = WG.ch * GS, sc = 2, ow = WG.cw * sc, oh = WG.ch * sc, oc = OC || (OC = document.createElement('canvas')); if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
+    const g = oc.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, ow, oh); g.imageSmoothingEnabled = true; g.drawImage(WG.mc, 0, 0, ow, oh);
+    g.globalCompositeOperation = 'source-in'; const ty = top / GS * sc, gr = g.createLinearGradient(0, ty, 0, oh); gr.addColorStop(0, 'rgba(120,195,225,' + (0.38 + 0.12 * lvl) + ')'); gr.addColorStop(0.35, 'rgba(60,140,195,' + (0.5 + 0.12 * lvl) + ')'); gr.addColorStop(1, 'rgba(25,80,140,' + (0.62 + 0.1 * lvl) + ')'); g.fillStyle = gr; g.fillRect(0, 0, ow, oh);
+    if (!(G.AQ && G.AQ.lv >= 3)) { g.globalCompositeOperation = 'source-atop'; const rp = ripple(), s1 = 0.55;
+      for (const [sp, al, k] of [[0.35, 0.45, 1], [-0.22, 0.3, 0.7]]) { g.globalAlpha = al; const pw = 256 * s1 * k, ph2 = 96 * s1 * k, ox = ((G.t * sp) % pw + pw) % pw; for (let y = Math.floor(ty / ph2) * ph2; y < oh; y += ph2) for (let x = -ox; x < ow; x += pw) g.drawImage(rp, x, y + Math.sin(G.t * 0.02 + y) * 1.5, pw, ph2); }
+      g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 26; k++) { const x = ((k * 97 + Math.floor(G.t / 50) * 131) % ow), y = ty + ((k * 53 + Math.floor(G.t / 50) * 71) % Math.max(1, oh - ty)), a = Math.max(0, Math.sin((G.t + k * 23) * 0.09)); if (a > 0.6) { g.globalAlpha = (a - 0.6) * 2; g.fillRect(x, y, 1.2, 1.2); } } g.globalAlpha = 1; }
+    g.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, ow, oh, 0, 0, WG.cw * GS, Hh);
+    /* 水邊浪花（柔光點，隨波前後） */
+    ctx.globalCompositeOperation = 'lighter'; for (const e of WG.edge) { const w = Math.sin(G.t * 0.045 + e[2]) , a = 0.16 + 0.12 * (w + 1) / 2, y = e[1] + w * 3; ctx.fillStyle = 'rgba(235,248,255,' + a + ')'; ctx.beginPath(); ctx.ellipse(e[0], y, GS * 0.9, 3.2, 0, 0, 6.283); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+    /* 避潮台 */
+    for (const p of TIDE.seat) { if (SEAT_IM.complete && SEAT_IM.naturalWidth) { const k = HH() * SC.depth(p[1]) * 1.7 / SEAT_IM.naturalWidth, w = SEAT_IM.naturalWidth * k, h = SEAT_IM.naturalHeight * k; if (ph === 1) { const gl = ctx.createRadialGradient(p[0], p[1], 4, p[0], p[1], w * 0.6); gl.addColorStop(0, 'rgba(255,225,140,.35)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 0.6, w * 0.22, 0, 0, 6.283); ctx.fill(); } ctx.drawImage(SEAT_IM, p[0] - w / 2, p[1] - h * 0.72, w, h); } }
+    /* 退潮寶物：海箱＋光 */
+    const gf = TIDE.gift; if (gf && !wetAt(gf.x, gf.y)) { const a = 0.45 + 0.25 * Math.sin(G.t * 0.1), gl = ctx.createRadialGradient(gf.x, gf.y - 6, 2, gf.x, gf.y - 6, 34); gl.addColorStop(0, 'rgba(255,236,160,' + a + ')'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gf.x, gf.y - 6, 34, 0, 6.283); ctx.fill();
+      if (!(G.AFX && G.AFX.fr('x2_obj', 'obj_sea_chest', 0, gf.x, gf.y, { size: HH() * SC.depth(gf.y) * 0.4, by: 'w', anc: 'b' }))) { ctx.fillStyle = 'rgba(255,230,140,.9)'; ctx.beginPath(); ctx.arc(gf.x, gf.y - 8, 6, 0, 6.283); ctx.fill(); } }
+    ctx.restore(); }
+  /* 人物站在水裡：腳邊一圈水面（蓋住腳）＋走動時水波 */
+  function wade(x, y, k, mov) { if (!wetAt(x, y)) return; const s = SC.depth(y), rw = HH() * s * 0.3 * (k || 1), rh = rw * 0.26, lvl = lvlNow();
+    ctx.save(); const gr = ctx.createRadialGradient(x, y, 1, x, y, rw); gr.addColorStop(0, 'rgba(80,160,205,' + (0.34 + 0.16 * lvl) + ')'); gr.addColorStop(0.7, 'rgba(80,160,205,' + (0.2 + 0.1 * lvl) + ')'); gr.addColorStop(1, 'rgba(70,150,200,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x, y - rh * 0.2, rw, rh, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(230,248,255,' + (0.35 + 0.2 * Math.sin(G.t * 0.12 + x)) + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, y - rh * 0.2, rw * 0.82, rh * 0.8, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore();
+    if (mov && G.VX && G.VX.ring && G.t % 16 === 0) G.VX.ring({ x, y, r0: 0.15, r1: 0.7, lw: 0.05, life: 26, col: '215,240,255' }); }
+  (function hkW() { if (!G.drawOni || !G.drawNpc || !G.drawHero || !G.PARTY || !G.PARTY.draw) return setTimeout(hkW, 80);
+    const o0 = G.drawOni; G.drawOni = function (e) { const r = o0.apply(this, arguments); if (TIDE.on && e && e.st !== 'dead' && !e.bb && !e.fly) try { wade(e.x, e.y, (e.ratio || 1) * 0.9, e.st === 'walk'); } catch (x) {} return r; };
+    const n0 = G.drawNpc; G.drawNpc = function (n) { const r = n0.apply(this, arguments); if (TIDE.on && n && (n.u || n.anim || n.npc) && !n.prop && !n.objd && !n.evOff && !n.fly) try { wade(n.x, n.y, 0.9, n.st === 'walk' || n.walking); } catch (x) {} return r; };
+    const h0 = G.drawHero; G.drawHero = function () { const r = h0.apply(this, arguments); if (TIDE.on) try { wade(H.x, H.y, 1, !!(H.mv || H.st === 'walk' || H.st === 'run' || Math.abs(H.vx || 0) > 0.5)); } catch (x) {} return r; };
+    const p0 = G.PARTY.draw; G.PARTY.draw = function (P) { const r = p0.apply(this, arguments); if (TIDE.on && P) try { wade(P.x, P.y, 0.9, P.st === 'walk' || P.st === 'run'); } catch (x) {} return r; }; })();
+  function tideStep() { if (!TIDE.on || SC.trans || G.DLG.active()) return; const ph = tidePh();
+    if (ph !== TIDE.ph) { TIDE.ph = ph; G.UI.toast(ph === 1 ? '滿潮了！低處淹水（變慢、慢慢扣血），快上避潮台' : ph === 2 ? '退潮了。退下去的地方好像露出了什麼' : '早潮。海水慢慢漲上來');
+      if (ph === 2) { let p = null; const low = LOW(); for (let k = 0; k < 60 && !p; k++) { const x = 160 + Math.random() * (SC.def.w - 320), y = low + 20 + Math.random() * (SC.y1 - low - 30); if (SC.walkable(x, y)) p = [x, y]; } TIDE.gift = p ? { x: p[0], y: p[1] } : null; } else TIDE.gift = null; }
+    { const left = PHL - (G.t % PHL); if (ph === 0 && left === 300) G.UI.toast('5 秒後滿潮！'); }
+    const onSeat = TIDE.seat.some(p => Math.hypot(H.x - p[0], (H.y - p[1]) * 1.5) < 70), wet = wetAt(H.x, H.y) && !onSeat;
+    if (wet) TIDE.slow = 10; if (ph === 1 && wet && G.t % 60 === 0 && H.hp > 1) H.hp = Math.max(1, H.hp - H.hpMax * 0.01);
     if (ph === 1 && onSeat && G.t % 60 === 0 && H.hp < H.hpMax) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01);
-    const g = TIDE.gift; if (g && Math.hypot(H.x - g.x, (H.y - g.y) * 1.5) < 40) { TIDE.gift = null; const lv = G.RPG.d().lv; G.LOOT.push({ x: g.x, y: g.y, t: 0, kind: 'gold', v: 40 + lv * 9 });
+    const g = TIDE.gift; if (g && !wetAt(g.x, g.y) && Math.hypot(H.x - g.x, (H.y - g.y) * 1.5) < 40) {   /* 水退到寶物那裡才看得到、撿得到 */ TIDE.gift = null; const lv = G.RPG.d().lv; G.LOOT.push({ x: g.x, y: g.y, t: 0, kind: 'gold', v: 40 + lv * 9 });
       const mk = Object.keys(G.RPG.MATS); G.LOOT.push({ x: g.x + 12, y: g.y, t: 0, kind: 'mat', id: mk[Math.floor(Math.random() * mk.length)], n: 3 }); if (Math.random() < 0.35) G.LOOT.push({ x: g.x - 12, y: g.y, t: 0, kind: 'item', it: G.RPG.roll(lv, 'water') }); G.UI.toast('退潮後的寶物！'); } }
-  function tideDraw() { if (!TIDE.on) return; const ph = tidePh(), q = (G.t % 1800) / 1800, low = LOW(), W = SC.def.w;
-    const lvl = ph === 0 ? q : ph === 1 ? 1 : 1 - q, top = SC.y1 + 40 - (SC.y1 + 40 - low) * lvl;   // 水面高度
-    ctx.save(); const g = ctx.createLinearGradient(0, top, 0, SC.y1 + 60); g.addColorStop(0, 'rgba(70,160,230,' + (0.14 + 0.1 * lvl) + ')'); g.addColorStop(1, 'rgba(30,100,170,' + (0.24 + 0.12 * lvl) + ')');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, SC.y1 + 200); for (let x = 0; x <= W; x += 40) ctx.lineTo(x, top + Math.sin(x * 0.02 + G.t * 0.05) * 4); ctx.lineTo(W, SC.y1 + 200); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(230,250,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x <= W; x += 40) ctx[x ? 'lineTo' : 'moveTo'](x, top + Math.sin(x * 0.02 + G.t * 0.05) * 4); ctx.stroke();
-    for (const p of TIDE.seat) { const a = ph === 1 ? 0.7 : 0.35; ctx.fillStyle = 'rgba(240,220,150,' + a * 0.35 + ')'; ctx.strokeStyle = 'rgba(240,220,150,' + a + ')'; ctx.beginPath(); ctx.ellipse(p[0], p[1], 64, 20, 0, 0, 6.283); ctx.fill(); ctx.stroke(); }
-    const gf = TIDE.gift; if (gf) { const a = 0.5 + 0.3 * Math.sin(G.t * 0.1); ctx.fillStyle = 'rgba(255,230,140,' + a + ')'; ctx.beginPath(); ctx.arc(gf.x, gf.y - 10, 6, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,230,140,' + a * 0.6 + ')'; ctx.beginPath(); ctx.ellipse(gf.x, gf.y, 22, 7, 0, 0, 6.283); ctx.stroke(); }
-    ctx.restore();
-    for (const p of TIDE.seat) if (G.SC.toScreen) { /* 名牌畫在 UI 層 */ } }
   const dl0 = G.drawLoot; G.drawLoot = function (Z) { try { tideDraw(); } catch (e) {} return dl0.apply(this, arguments); };
   /* ---------- 第 12 章天空 ---------- */
   const SKY = { crimson: ['rgba(120,20,20,.28)', 'ash'], true: ['rgba(255,236,190,.12)', null], storm: ['rgba(20,30,50,.38)', 'rain'], nameless: ['rgba(255,170,140,.16)', null] };
@@ -95,11 +138,14 @@
         const x = p.x * G.LW, y = p.y * G.LH; if (fx === 'rain') { ctx.strokeStyle = 'rgba(190,210,240,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); ctx.stroke(); }
         else { ctx.fillStyle = 'rgba(60,40,40,.6)'; ctx.fillRect(x, y, 2, 2); } }
       ctx.restore(); }
-    if (TIDE.on && G.mode === 'play') { const ph = tidePh(), left = Math.ceil((1800 - G.t % 1800) / 60); ctx.save(); ctx.fillStyle = 'rgba(10,20,30,.6)'; G.rr(G.LW / 2 - 70, 54 + G.SAFE.t, 140, 20, 10); ctx.fill(); ctx.restore();
-      G.txt('潮汐：' + PHN[ph] + '（' + left + ' 秒）', G.LW / 2, 64 + G.SAFE.t, 11, ph === 1 ? '#7fd0ff' : '#cfe6f5', 'center', G.FONT, 800);
-      for (const p of TIDE.seat) { const s = SC.toScreen(p[0], p[1] - 30); if (s.x > 0 && s.x < G.LW) G.txt('避潮台', s.x, s.y, 10, '#f3d98a', 'center', G.FONT, 800); } }
+    if (TIDE.on && G.mode === 'play') { const ph = tidePh(), left = Math.ceil((PHL - G.t % PHL) / 60), FS = G.FS ? G.FS() : 1, tag = '潮汐　' + PHN[ph] + '　' + left + ' 秒';   /* r3.788.0：移到右上區域等級下方 */
+      ctx.save(); ctx.font = `800 ${10 * FS}px ${G.FONT}`; const tw = ctx.measureText(tag).width + 26, tx = G.LW - 10 - (G.SAFE.r || 0) - tw, ty = (G.HUD2 && G.HUD2.bot ? G.HUD2.bot : 10 + G.SAFE.t + 32) + 25;
+      ctx.fillStyle = 'rgba(10,22,34,.82)'; G.rr(tx, ty, tw, 17, 8.5); ctx.fill(); const q = (G.t % PHL) / PHL; ctx.fillStyle = ph === 1 ? 'rgba(90,180,240,.55)' : 'rgba(120,180,210,.35)'; G.rr(tx + 2, ty + 13, Math.max(2, (tw - 4) * (1 - q)), 2.5, 1.2); ctx.fill();
+      ctx.strokeStyle = 'rgba(127,208,255,.4)'; ctx.lineWidth = 1; G.rr(tx + .5, ty + .5, tw - 1, 16, 8); ctx.stroke(); ctx.restore();
+      G.txt(tag, tx + tw / 2, ty + 8, 10, ph === 1 ? '#7fd0ff' : '#cfe6f5', 'center', G.FONT, 800);
+      for (const p of TIDE.seat) { const s = SC.toScreen(p[0], p[1] - HH() * SC.depth(p[1]) * 0.7); if (s.x > 0 && s.x < G.LW) G.txt('避潮台', s.x, s.y, 10, '#f3d98a', 'center', G.FONT, 800); } }
     return ud0.apply(this, arguments); };
   if (G.GROW && G.GROW.spdBonus) { const sb0 = G.GROW.spdBonus; G.GROW.spdBonus = function () { return sb0.apply(this, arguments) - (TIDE.slow > 0 ? 30 : 0); }; }   // 滿潮淹水：移速 −30
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); tk++; if (TIDE.slow > 0) TIDE.slow--; try { tideStep(); } catch (e) { console.warn('tide', e); } };
-  G.FSTORY = { TIDE, tidePh, sky };
+  G.FSTORY = { TIDE, tidePh, sky, wetAt };
 })();

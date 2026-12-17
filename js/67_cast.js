@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.787.0  (2026-12-17)　野外有怪時躲開的規則不再套用在任務人物（原本任務 NPC 附近有怪就整個消失、只剩名牌）
+ * Version : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
+ * 舊版    : r3.787.0  (2026-12-17)　野外有怪時躲開的規則不再套用在任務人物（原本任務 NPC 附近有怪就整個消失、只剩名牌）
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 舊版    : r3.376.0  (2026-12-01)　助戰頭目、妖怪村防守友軍被「戰鬥中城民退場」一起藏起來（只剩招式特效）→ 友軍不退場
  * 舊版    : r3.367.0  (2026-12-01)　城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目戰，不只世界事件），城裡的人全部退場，清完 3 秒後回來
- * 舊版    : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
  * 變更    : r3.30.0 新增。一人一實體＋委託選單。
  *           ・別名：名字一邊是另一邊的結尾／開頭（兩字以上），或「・」後半相同 → 視為同一人（五平＝東村・五平、景綱＝綾小路景綱、茨木＝茨木童子）。
  *           ・任務／劇情要加一個人到地圖時（G.AMB.add），同圖已有同名的人 → 直接借用他（不另生）；同時加兩次也只生一個。
@@ -112,10 +112,10 @@
   const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || D.CAST[SC.id] || FIGHT.test(G.EV.cur.n || '')));
   /* r3.284.0：戰鬥類世界事件在安全區／城鎮：所有人（含店家、傳送役、任務要找的人、頭目住民）直接消失；事件結束、地圖上沒有敵人 3 秒後才回來，不淡入 */
   let quietT = 0; const hostile = () => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);
-  const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.allyU || n.ally || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco;
+  const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.allyU || n.ally || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco || n.hwimg || n.hwA;
   function evSync() { const ev = evOn(), fight0 = ev && FIGHT.test(G.EV.cur.n || ''), war = fight0 && SC.def && !(G.HW && (G.HW.sc || G.HW.fight));   /* r3.306.6：任何地圖的戰鬥事件都一樣：人物全部退場 */
     /* r3.367.0：城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目，不只世界事件）→ 一樣全員退場 */
-    const townish = !!(SC.def && (SC.def.safe || SC.def.town || D.CAST[SC.id] || /^(hub_|T_)/.test(SC.id))), raid = townish && !(G.HW && (G.HW.sc || G.HW.fight)) && hostile();
+    const townish = !!(SC.def && (SC.def.safe || SC.def.town || D.CAST[SC.id] || /^(hub_|T_)/.test(SC.id))), raid = townish && !(G.HW && G.HW.sc) && hostile();   /* r3.788.0：城戰防守（HW.fight，如守住避難所）也讓住民退場；HW 道具／盟友不在此列 */
     if (war || raid || (quietT > 0 && hostile())) quietT = 180; else if (quietT > 0) quietT -= 15;
     const hideAll = quietT > 0; if (hideAll) { for (const n of G.NPC) { if (ownEv(n) || !n.name && !n.anim && !n.u) continue; if (!n.evOff) { n.evOff = 1; n.hold0 = n.hold; n.hold = true; n.st = n.st === 'walk' ? 'idle' : n.st; } } }
     else for (const n of G.NPC) if (n.evOff === 1 && !AM.list.includes(n)) { n.evOff = 0; }

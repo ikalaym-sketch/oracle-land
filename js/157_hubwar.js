@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.767.0  (2026-12-16)　劇情步驟加 until／late：等人到齊、圖載好才開始講話（逾時直接放到定點）；HW.arrived
+ * Version : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
+ * 舊版    : r3.767.0  (2026-12-16)　劇情步驟加 until／late：等人到齊、圖載好才開始講話（逾時直接放到定點）；HW.arrived
  * 舊版    : r3.753.0  (2026-12-14)　文也、小雪台詞去掉「第十章／第十一章」
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
- * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -214,11 +212,13 @@
       ['chief', 'east_arrival', -120, '山路口', () => [say('village_chief', '（被人扶著）……不是鬼。最後那一個……不是鬼。是個穿紅衣的女人，頭上有角，她在哭。')], null, 0]];
     const left = () => spots.filter(x => !s3[x[0]]);
     function marks() { if (!HUB.marks || SC.id !== 'W_R01_01') return; HUB.marks = HUB.marks.filter(m => !m.hw3); if (HW.fight || HW.sc) return;
+      if (!left().length) { if (AC('hw3') && (!HW.w3bz || G.t - HW.w3bz > 600)) { HW.w3bz = G.t; boss(); } return; }   /* r3.788.0：鬼女戰中斷（離開／倒下）回來後重新出現，避免四處救完卻卡關 */
       for (const [k, node, dx, label, lines, foes, n] of left()) { if (k === 'chief' && left().length > 1) continue; const p0 = (SC.def.nodes || {})[node] || SC.def.start, p = [p0[0] + dx, p0[1]];
         HUB.marks.push({ id: 'hw3:' + k, hw3: 1, x: p[0], y: p[1], label: '救人・' + label, kind: 'look', main: true, run: () => G.DLG.start(lines(), () => { s3[k] = 1; G.SAVE.markDirty();
           if (k === 'chief') return boss(); if (foes) wave(foes, n, marks); else marks(); }) }); } }
     HW.w3marks = marks;
-    function boss() { const p = (SC.def.nodes || {}).east_arrival || [1510, 665]; Q.load(['kijo']).then(() => {
+    function boss() { const p = (SC.def.nodes || {}).east_arrival || [1510, 665]; HW.w3bz = G.t; Q.load(['kijo']).then(() => {
+      if (SC.id !== 'W_R01_01') return; for (let i = G.E.length - 1; i >= 0; i--) if (G.E[i].type === 'kijo' && G.E[i].elite === '鬼女') G.E.splice(i, 1);   /* r3.788.0：清掉前一次殘留的鬼女 */
       const e = HW.foe('kijo', p[0] - 40, p[1], { face: -1 }); if (e) { e.elite = '鬼女'; e.stun = 1e9; }
       G.DLG.start([nar('（鬼女從山路走下來，披頭散髮，手裡抓著一件小孩的衣服。）'), say('鬼女', '……還給我。我的孩子……被黑水捲走了。你們人類的河，把我的孩子捲走了……'),
         ...P('ibaraki', '茨木', '（擋在前面）……我認得妳。妳是住在杉影古道的那一家。'), ...P('ibaraki', '茨木', '妳的孩子要是被河捲走，那不是人類幹的。是黃泉。……可是妳現在要殺的，是人類的孩子。'),
