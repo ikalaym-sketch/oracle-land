@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * Version : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
+ * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.505.0  (2026-12-06)　行旅繪圖據點加入河岸町、雪見社跡
- * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 變更    : r3.66.0 新增。兩岸城城南告示牌改成「街道路程圖」畫面（原本是對話選項＋◆／✓ 符號、每頁 5 個）：
  *           ・左：12 章直式木札（可捲動），左側圓印寫章數，右側蓋章表示狀態——朱印「進行中」、墨印「平定」、未開放＝暗木札「未踏」。
  *           ・右：和紙面板——該章地圖縮圖、敵人等級、主線／支線進度、目前任務地點、兩個探索區（可直接出發）。
@@ -95,7 +95,7 @@
   /* ======================================================================
    * r3.153.0：行旅繪圖（點右上小地圖打開）＋右上小地圖
    * ・左：據點＋12 章木札；右：和紙面板＝該章走過的地圖縮圖（照路線蛇形排列、虛線相連）＋下方資訊與「前往」。
-   * ・前往規則：完成時雨的委託前＝據點、安全區、各章第一張；完成後＝走過的地圖都能去。附近有妖怪、頭目戰、波次中不能用。
+   * ・前往規則：完成時雨的委託前＝據點、安全區、各章第一張；完成後＝走過的地圖都能去。頭目戰、任務波次、城戰／防守戰、劇情中不能用（r3.791.0 起一般野怪在場可用）。
    * ・小地圖：進圖時把地圖縮成一張小圖（只做一次），每格只畫幾個點。
    * ====================================================================== */
   const F = () => G.SAVE.data.flags, seen = () => G.SAVE.data.seen || (G.SAVE.data.seen = {});
@@ -106,7 +106,11 @@
   const isSafe = id => isHub(id) && !(G.ROAMIDS && G.ROAMIDS.has(id));   /* r3.482.0：外傳會出怪的野外不標安全區（仍可直接前往） */
   const listOf = c => (c === 0 ? HUBL : HUB.ids(c)).filter(id => G.D.scenes[id]);
   const canGo = (id, c) => seen()[id] && id !== G.SC.id && (free() || isHub(id) || (c > 0 && HUB.firstOf(c) === id));
-  function busy() { const L = G.EV && G.EV.bossLock && G.EV.bossLock(); if (L) return L; if (G.QWAVE && G.QWAVE.on) return '妖怪還沒退散，先把牠們打完吧'; if (G.E.some(e => e.st !== 'dead' && e.hp > 0)) return '附近還有妖怪，打完再走吧'; return ''; }
+  /* r3.791.0：一般野怪、精英在場也能旅行；只擋頭目戰、任務波次、城戰／防守戰、劇情對話中 */
+  function busy() { const L = G.EV && G.EV.bossLock && G.EV.bossLock(); if (L) return L; if (G.E.some(e => e.boss && e.st !== 'dead' && e.hp > 0)) return '頭目戰中，無法移動';
+    if (G.QWAVE && G.QWAVE.on) return '妖怪還沒退散，先把牠們打完吧'; if (G.HW && (G.HW.fight || G.HW.sc || (G.HW.w7 && G.HW.w7.on))) return (G.HW.fight && G.HW.fight.title ? G.HW.fight.title : '城戰') + '中，無法移動';
+    if ((G.STORY && G.STORY.cut) || (G.DLG && G.DLG.active()) || (G.HUB && G.HUB.card)) return '劇情進行中，無法移動'; return ''; }
+  G.TRAVEL_BUSY = busy;
   function qOf(id) { const Q = G.QST, qs = G.SAVE.data.qs || {}; if (!Q) return null; for (const q of Q.L) { const s = qs[q.id]; if (!s || s.done) continue; const st = q.steps[s.s]; if (st && st.map === id) return q; } return null; }
   RT.atlas = function (c) { RT.tab = ''; const here = G.SC.id, hc = HUB.chOf(here); RT.ac = c !== undefined ? c : (isHub(here) && !hc ? 0 : hc || 0); RT.pick = here; M.route = 2; M.scroll.atlasL = Math.max(0, (RT.ac - 2) * 52); M.show(); };
   function goAtlas(id) { const b = busy(); if (b) return G.UI.toast(b); M.close(); HUB.travel(0, '你們循著行旅繪圖，往「' + nm(id) + '」去……', [], id); }

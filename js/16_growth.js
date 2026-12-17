@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.789.0  (2026-12-17)　設定新增「效能」分頁：效能監看、敵人／NPC 圖、顯示卡圖片、WebGL 繪圖移出「遊戲」
+ * Version : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
+ * 舊版    : r3.789.0  (2026-12-17)　設定新增「效能」分頁：效能監看、敵人／NPC 圖、顯示卡圖片、WebGL 繪圖移出「遊戲」
  * 舊版    : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
- * 舊版    : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
  * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
  * 變更    : r3.8.2 地圖頁據點加「神社後山」。
  * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
@@ -429,17 +429,17 @@
       G.txt(n, x + RH + 2, yy + RH / 2, 13, open ? C.ink : C.dim, 'left', G.FONT_S, 900); if (!open) G.txt('未開放', x + lw - 14, yy + RH / 2, 10, C.dim, 'right', G.FONT, 500);
       M.ui.hit(x + 6, Math.max(y + 4, yy + 2), lw - 12, RH - 4, () => { M.sel.map = i; }); });
     ctx.restore();
-    const cx = x + lw + 10, cw = w - lw - 10, bw = Math.min(340, cw - 28), busy = G.E.some(e => e.st !== 'dead'); box(cx, y, cw, h);
+    const cx = x + lw + 10, cw = w - lw - 10, bw = Math.min(340, cw - 28), bz = G.TRAVEL_BUSY ? G.TRAVEL_BUSY() : (G.E.some(e => e.st !== 'dead') ? '戰鬥中無法移動' : ''), busy = !!bz; box(cx, y, cw, h);   /* r3.791.0：跟行旅繪圖同一套規則，野怪在場可傳送 */
     const go = id => { const L = G.EV && G.EV.bossLock(); if (L) { G.UI.toast(L); return; } M.close(); G.SC.trans = { t: 0, to: id, at: null }; };
     const row = (id, by, lab, bx, bww) => { const sc = G.D.scenes[id], ok = seen[id], here = id === G.SC.id;
       button(bx || cx + 14, by, bww || bw, RH, (lab || (sc ? sc.name : id)) + (here ? '（目前位置）' : ok ? '' : '（未到訪）'), ok && !here && !busy ? () => go(id) : null, here ? 'main' : ok && !busy ? '' : 'off'); };
-    const note = busy ? '戰鬥中無法移動' : '只能前往去過的地點';
+    const note = busy ? bz : '只能前往去過的地點';
     if (sel === 0) { G.txt('據點（神社・城鎮）', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); if (G.FORGE) G.txt('神社 Lv ' + G.FORGE.shrineLv() + '　鍛冶舖 Lv ' + G.FORGE.shopLv('smith') + '　雜貨舖 Lv ' + G.FORGE.shopLv('goods'), cx + cw - 14, y + 20, 11, '#8fd38f', 'right', G.FONT, 700); G.txt(note, cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500);
       const two = cw > 500, bw2 = two ? (cw - 38) / 2 : bw, HINT = { hub_shrine: '', hub_mountain: '試煉場', W_R01_01: '第一章', T_ashihomura: '第二章', W_R05_05: '第五章', hub_city: '第七章', T_akebi: '第八章' };
       const LH = HUBS.slice().sort((a, b) => (!seen[a]) - (!seen[b])), top = y + 56, vh = y + h - top - 6, off = scrollArea('mapH', cx, top, cw, vh, LH.length * (RH + 8)); clip(cx, top, cw, vh);   // r3.19.2：單欄、去過的在前
       LH.forEach((id, i) => { const yy = top + i * (RH + 8) + off, nm = (G.D.scenes[id] || {}).name || id; if (yy > top + vh || yy + RH < top) return; row(id, yy, seen[id] || !HINT[id] ? nm : nm + '・' + HINT[id], cx + 14, cw - 28); }); ctx.restore(); }
     else if (sel <= CHAP.length) { const [n, first] = CHAP[sel - 1]; G.txt(n, cx + 14, y + 20, 15, first ? C.gold : C.dim, 'left', G.FONT_S, 900);
-      if (first) { G.txt('傳送到本章第一張地圖；其他地圖請從這裡走過去。' + (busy ? '（戰鬥中無法移動）' : ''), cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500); row(first, y + 60);
+      if (first) { G.txt('傳送到本章第一張地圖；其他地圖請從這裡走過去。' + (busy ? '（' + bz + '）' : ''), cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500); row(first, y + 60);
         const ids = sel === 1 ? ['W_R01_02', 'W_R01_03', 'W_R01_04', 'W_R01_05', 'W_R01_05B', 'W_R01_06', 'W_R01_07'] : (G.WORLD.chapters[sel] || []); let ty = y + 60 + RH + 22;   // 本章路線（由西往東）
         G.txt('本章路線（由西往東；● 已到過）', cx + 14, ty, 12, C.gold, 'left', G.FONT_S, 900); ty += 22 * fs();
         const parts = ids.map(id => (seen[id] ? '● ' : '○ ') + ((G.D.scenes[id] || {}).name || id) + (G.D.scenes[id] && G.D.scenes[id].safe ? '（城鎮）' : G.D.scenes[id] && G.D.scenes[id].boss ? '（頭目）' : ''));
@@ -447,7 +447,7 @@
       else G.txt('尚未開放：主線推進到此章後解鎖', cx + 14, y + 44, 11, C.dim, 'left', G.FONT, 500); }
     else if (sel === CHAP.length + 1) { G.txt('合戰', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); G.txt('殲滅戰／守城戰／限時討伐：請到兩岸城渡口找時雨選擇模式與難度。', cx + 14, y + 44, 11, C.sub, 'left', G.FONT, 500); }
     else { const lv = G.RPG.d().lv, all = G.CHEAT && G.CHEAT.on.map;
-      G.txt('祕境', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); G.txt('Lv 40 起開放；在妖怪村找河童長者帶路、選難度' + (busy ? '（戰鬥中無法移動）' : ''), cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500);
+      G.txt('祕境', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); G.txt('Lv 40 起開放；在妖怪村找河童長者帶路、選難度' + (busy ? '（' + bz + '）' : ''), cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500);
       DUNG.forEach(([k, n], i) => { const id = 'D_' + k + '_01', need = (G.WORLD.meta[id] && G.WORLD.meta[id].lv) || 40, ok = seen[id] || all || lv >= Math.min(40, need), by = y + 60 + i * (RH + 10);
         button(cx + 14, by, bw, RH, n + '　建議 Lv ' + need + (ok ? '' : '（Lv 40 解鎖）'), ok && !busy && G.D.scenes[id] ? () => { seen[id] = 1; go(id); } : null, ok && !busy ? '' : 'off'); }); }
   };
