@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/284_balance.js
- * 版本    : r3.763.0  (2026-12-15)　神州大陸頭目（sz_）照外傳級 300 秒
+ * 版本    : r3.794.0  (2026-12-17)　整體難度上調：雜兵血量×3.4、頭目×3.0（實測校正）；等級倍率 困難1.5／修羅2／無間4；難度等級差不算級距；精英血攻再×1.5；獎勵等級上限主角+10／20／30
+ * 舊版    : r3.763.0  (2026-12-15)　神州大陸頭目（sz_）照外傳級 300 秒
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
- * 舊版    : r3.469.0  (2026-12-05)　新增：戰鬥平衡契約（標準主角反推敵人、章節等級、難度等級倍率、級距加成、敵人減傷）
  * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
  *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
  *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
@@ -32,11 +32,14 @@
   /* ---------- 二、三、契約與減傷 ---------- */
   const HITS = 5, PCT = 0.07, HK = 1.4;
   const baseMit = L => L <= 100 ? 0.10 + 0.20 * (Math.max(1, L) - 1) / 99 : L <= 300 ? 0.30 + 0.20 * (L - 100) / 200 : 0.50;
-  const DMIT = [-0.05, 0, 0.10, 0.20, 0.30], DLV = [0.85, 1, 1.2, 1.5, 2];
+  const DMIT = [-0.05, 0, 0.10, 0.20, 0.30], DLV = [0.85, 1, 1.5, 2, 4];   /* r3.794.0：等級倍率 困難 1.2→1.5、修羅 1.5→2、無間 2→4 */
+  /* r3.794.0：實測校正——標準主角表只算掉落裝備，實際玩家（熟練度、暴擊、職業等）普攻 2～3 下就打死雜兵、一招打掉 1.5 隻。
+   *   雜兵血量 ×3.4（實測正常玩家普攻約 9 下）、頭目血量 ×3.0（實測普攻每秒輸出約為契約的 3 倍）。精英另外 ×1.5 血量與攻擊（見下方）。 */
+  const CAL = 3.4, BCAL = 3.0, ELK = 1.5, RCAP = [0, 0, 10, 20, 30];
   const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
   const defOf = m => 80 * m / Math.max(0.05, 1 - m);
   const L0 = Object.assign({}, G.LVS);
-  G.LVS.hp = L => HITS * std(L)[0] * HK * (1 - baseMit(L)) / (G.EHP || 2.5);
+  G.LVS.hp = L => CAL * HITS * std(L)[0] * HK * (1 - baseMit(L)) / (G.EHP || 2.5);
   G.LVS.atk = L => { const s = std(L); return PCT * s[1] / (1 - s[2]); };
   G.LVS.def = L => defOf(baseMit(L));
   /* ---------- 四、級距 ---------- */
@@ -48,7 +51,7 @@
       const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return di(); }
   (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
     G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
-        const b = band((e.lv || 1) - heroLv()), m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+        const b = band(Math.round((e.lv || 1) / (DLV[ctxIdx(e)] || 1)) - heroLv()),   /* r3.794.0：難度造成的等級差不算級距（只算地圖本身比主角高或低） */ m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
   /* ---------- 五、章節等級 ---------- */
   const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
   const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
@@ -69,13 +72,20 @@
   const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 }, DPSK = 1.4 * 2.0, P1 = 0.10;
   const MINI = /^(kama|ibaraki|ezo_shadow|mb_|gojo_benkei|fumu_|t_)/;
   const tierOf = id => /^h_/.test(id) ? 'hid' : /^(gd_|ts_|vp_|ol_|sz_)/.test(id) ? 'gd' : MINI.test(id || '') ? 'mini' : 'ch';
-  const bossHP = (L, t) => TTK[t] * DPSK * std(L)[0] * (1 - baseMit(L)), bossAtk = (L, t) => { const s = std(L); return P1 * AK[t] * s[1] / (1 - s[2]); };
+  const bossHP = (L, t) => BCAL * TTK[t] * DPSK * std(L)[0] * (1 - baseMit(L)), bossAtk = (L, t) => { const s = std(L); return P1 * AK[t] * s[1] / (1 - s[2]); };
   function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), hp = Math.round(bossHP(L, t) * (o.share == null ? 1 : o.share) * (o.k || 1));
     e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossAtk(L, t) * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
   (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 60); const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
       try { if (enc && enc.units && enc.units.length) { const t = tierOf(id), U = enc.units.filter(u => !u.ally), sum = U.reduce((a, u) => a + (u.hpMax || 1), 0); for (const u of U) applyBoss(u, t, { share: (u.hpMax || 1) / sum }); enc.tier = t; } } catch (x) { console.warn('bal boss', x); }
       return enc; }; })();
-  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, tierOf, bossHP, bossAtk, applyBoss, di };
+  /* r3.794.0：精英（任何來源標成精英的雜兵）血量、攻擊再 ×1.5，只套一次 */
+  (function hkE() { if (!G.STORY || !G.STORY.step) return setTimeout(hkE, 60); const st0 = G.STORY.step.bind(G.STORY);
+    G.STORY.step = function () { st0(); if (G.t % 10) return; for (const e of G.E) if (e.elite && !e._el15 && !e.boss && !e.bb && !e.ally && e.st !== 'dead') { e._el15 = 1; const r = e.hpMax ? e.hp / e.hpMax : 1; e.hpMax = Math.round(e.hpMax * ELK); e.hp = Math.round(e.hpMax * r); e.atk = Math.round(e.atk * ELK); } }; })();
+  /* r3.794.0：獎勵等級上限——經驗、錢、裝備等級最多比主角高 10／20／30 級（困難／修羅／無間）；放在最外層，擊殺結算時暫時換成上限等級 */
+  (function hkR() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkR, 50); const b0 = G.ASSET.boot.bind(G.ASSET);
+    G.ASSET.boot = () => b0().then(r => { const R = G.RPG, k0 = R.onKill; R.onKill = function (e) { const cap = e && !e.boss ? RCAP[ctxIdx(e)] : 0; if (!cap || !e.lv) return k0.apply(this, arguments);
+        const lv0 = e.lv, top = heroLv() + cap; if (lv0 <= top) return k0.apply(this, arguments); e.lv = top; try { return k0.apply(this, arguments); } finally { e.lv = lv0; } }; return r; }); })();
+  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, CAL, BCAL, ELK, RCAP, tierOf, bossHP, bossAtk, applyBoss, di };
 })();
 
 /* ===== r3.555 合併：原 296_gearbal.js 全文（逐字搬入；中間 285～295 都不碰裝備數值、擊殺掉落。原檔移到 js/_off 保留） ===== */

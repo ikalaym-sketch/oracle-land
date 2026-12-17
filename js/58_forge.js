@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
+ * Version : r3.794.0  (2026-12-17)　打造稀品要靈砂3、傳說要靈砂6＋妖晶2；珍品屋升級說明改
+ * 舊版    : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
  * 舊版    : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
  * 舊版    : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
  * 舊版    : r3.754.0  (2026-12-14)　河童大將搬去妖怪村改由 292 c2_x_move（夜巡＋清淤都完成），不再由夥伴轉告
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
- * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -155,7 +155,7 @@
     if (name === '升級') { box(L, top, cx + cw - L, h); const n = shopLv(ty), c = shopCost(n), up = l => Math.max(0, l - 5),   // r3.53.0：Lv10＋後期效果
         eff = l => ty === 'smith' ? '打造高品質 +' + 3 * (l - 1) + '%' + (up(l) ? '、強化成功率 +' + 2 * up(l) + '%' : '')
           : ty === 'goods' ? '武器裝備賣價 +' + 8 * (l - 1) + '%' + (up(l) ? '、打怪金錢 +' + 6 * up(l) + '%' : '') : ty === 'med' ? '藥效 +' + 10 * (l - 1) + '%' + (l >= 10 ? '、喝藥後 3 秒無敵' : '')
-          : ty === 'tea' ? '茶食時間 +' + 20 * (l - 1) + '%・效果 +' + 6 * (l - 1) + '%・品項 ' + (l >= 7 ? 12 : l >= 5 ? 10 : l >= 3 ? 8 : 6) : ty === 'curio' ? '神話機率 ' + (8 + 3 * l) + '%・名物機率 ' + (6 + 3 * l) + '%' + (l >= 3 ? '・6 格' : '・5 格') + (l >= 5 ? '・名物鑑定書' : '') : '貨架品質提升機率 ' + Math.min(100, 11 * (l - 1)) + '%';   // r3.61.0
+          : ty === 'tea' ? '茶食時間 +' + 20 * (l - 1) + '%・效果 +' + 6 * (l - 1) + '%・品項 ' + (l >= 7 ? 12 : l >= 5 ? 10 : l >= 3 ? 8 : 6) : ty === 'curio' ? '傳說貨架 ' + (l >= 3 ? (25 + 5 * l) + '%' : 'Lv3 開放') + '・名物機率 ' + (3 + 1.5 * l) + '%' + (l >= 3 ? '・6 格' : '・5 格') + (l >= 5 ? '・名物鑑定書' : '') : '貨架品質提升機率 ' + Math.min(100, 11 * (l - 1)) + '%';   // r3.61.0
       T(({ smith: '鍛冶舖', goods: '雜貨舖', med: '藥舖', tea: '茶食攤', curio: '珍品', peddler: '行商' }[ty] || '店舖') + '　Lv ' + n + '／10', L + 20, top + 32, 18, GOLD, 'left', G.FONT_S); T('目前：' + eff(n), L + 20, top + 64, 13);
       if (n < 10) { T('下一級：' + eff(n + 1), L + 20, top + 90, 13, OK); act(L + 20, top + 112, 300, 52, '升級店舖', costTxt(c), () => F.upShop(ty), canPay(c), true); } else T('已達最高等級', L + 20, top + 90, 13, OK); return; }
     if (name === '勾玉') { const gm = d.gems || (d.gems = {}), TY = Object.keys(GEMS), rh = Math.min(52, (h - 46) / TY.length), cw5 = (lw - 108) / 5;   /* r3.24.0：勾玉改成表格（一列一種、1～5 階） */
@@ -196,9 +196,10 @@
   const QG = [[2, '精品', 1], [3, '稀品', 2.5], [4, '傳說', 6]];
   F.cq = 2; F.cs = 0; F.cset = Object.keys(R.SETS)[0]; F.caff = null;
   F.craftCost = () => { const qm = QG.find(q => q[0] === F.cq)[2], lv = rd().lv, [m1, m2] = setMats(F.cset), n = Math.round(8 * qm);
-    return { g: Math.round(300 * (1 + lv / 10) * ({ 2: 2, 3: 6, 4: 20 }[F.cq] || qm)), y: Math.round(2 * qm) + (F.caff ? 3 : 0), m: { [m1]: n, [m2]: n } }; };
+    return { g: Math.round(300 * (1 + lv / 10) * ({ 2: 2, 3: 6, 4: 20 }[F.cq] || qm)), y: Math.round(2 * qm) + (F.caff ? 3 : 0), m: { [m1]: n, [m2]: n }, dm: ({ 3: { reisa: 3 }, 4: { reisa: 6, yosho: 2 } })[F.cq] || {} }; };   /* r3.794.0：稀品要靈砂、傳說要靈砂＋妖晶（頭目掉落） */
+  const DMN = { reisa: '靈砂', yosho: '妖晶' }, dmS = () => rd().dm || {};
   F.craft = function () { const d = rd(), sl = R.SLOT[F.cs], set = F.cset, lv = d.lv; if (!setOpen(set)) return G.UI.toast('還沒解鎖這個套裝的區域');
-    if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const c = F.craftCost(); if (!pay(c.g, c.y, c.m)) return;
+    if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const c = F.craftCost(); const lackD = Object.keys(c.dm).find(k => (dmS()[k] || 0) < c.dm[k]); if (lackD) return G.UI.toast(DMN[lackD] + '不夠（需要 ' + c.dm[lackD] + '）'); if (!pay(c.g, c.y, c.m)) return; for (const k in c.dm) d.dm[k] -= c.dm[k];
     let it; for (let i = 0; i < 400; i++) { it = R.roll(lv, set); if (R.TPL[it.t].slot === sl) break; }
     const up = Math.random() < 0.15 + 0.03 * (shopLv('smith') - 1) ? 1 : 0; it.q = Math.min(4, F.cq + up); it.set = set;
     const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, R.affVal(k, lv)]); }
@@ -242,7 +243,7 @@
     const nx = Math.min(4, have + 1), hint = have >= 4 ? '套裝已滿 4 件' : nx === 2 ? '打造後觸發 2 件效果' : nx === 4 ? '打造後觸發 4 件效果' : '再 ' + ((nx < 2 ? 2 : 4) - nx) + ' 件觸發下一段效果';
     T(fit('套裝 ' + have + ' → ' + nx + '／4　' + hint, pw, 11), px, y + PH * 0.82, 11, nx === 2 || nx === 4 ? OK : DIM); y += PH + 10;
     /* 素材表 */
-    const need = [['錢', c.g, d.gold], ['妖玉', c.y, d.yg || 0]].concat(Object.keys(c.m).map(k => [R.MATS[k].n, c.m[k], d.mats[k] || 0, R.MATS[k].c]));
+    const need = [['錢', c.g, d.gold], ['妖玉', c.y, d.yg || 0]].concat(Object.keys(c.m).map(k => [R.MATS[k].n, c.m[k], d.mats[k] || 0, R.MATS[k].c])).concat(Object.keys(c.dm).map(k => [DMN[k], c.dm[k], dmS()[k] || 0, k === 'yosho' ? '#c095f0' : '#9fd8ff']));
     const MH = Math.round(24 * fs), COL = cw - 30 > 300 * fs ? 2 : 1, mw = COL === 2 ? (cw - 30) / 2 : cw - 24, wan = v => v >= 100000 ? (v / 10000).toFixed(v >= 1e6 ? 0 : 1) + '萬' : '' + v; T('所需素材', cx + 14, y + 8, 12, GOLD, 'left', G.FONT_S); y += 18;
     need.forEach(([n, v, hv, col], i) => { const bx = cx + 12 + (i % COL) * (mw + 6), by = y + Math.floor(i / COL) * (MH + 5), ok = hv >= v;
       ctx.fillStyle = ok ? 'rgba(110,80,50,.08)' : 'rgba(190,70,50,.12)'; G.rr(bx, by, mw, MH, 6); ctx.fill();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 101_shop2.js
- * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * Version : r3.794.0  (2026-12-17)　珍品屋：精品2＋稀品套裝1，傳說貨架Lv3起機率出現、神話／名物機率下修
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 舊版    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.278.0  (2026-12-01)　妖玉計價的品項標明貨幣
- * 舊版    : r3.61.0  (2026-11-24)
  * 變更    : r3.61.0 新增。茶屋與珍品屋重做。
  *           ・茶屋 12 品：食物 8 種（攻擊／會心率／會心傷害／吸血／經驗／金錢＋寶物／移速／防禦）＋飲品 4 種（冷卻／減傷／攻速／回血）。
  *             食物、飲品各可同時吃一種（同類換新會取代）；效果 10 分鐘，換地圖不消失。
@@ -56,13 +56,12 @@
     for (let k = 0; k < 400; k++) { it = R.roll(lvv, o.set ? SETK[Math.floor(Math.random() * SETK.length)] : null); if (it.q >= q) break; }
     if (it.q < q) it.q = q; if (it.q > 5) it.q = 5; if (o.set && !it.set) it.set = SETK[Math.floor(Math.random() * SETK.length)]; if (G.RUNE && G.RUNE.ensure) { delete it.rn; G.RUNE.ensure(it); } return it; }
   function genCurio() { const d = rd(), L = lv('curio'), lvv = d.lv + 2, out = [];
-    out.push(roll(4, lvv));                                         // 傳說保底
-    out.push(roll(3, lvv, { set: 1 }));                             // 套裝
-    out.push(roll(Math.random() < 0.5 ? 4 : 3, lvv));               // 稀品～傳說（傳說帶靈紋）
-    out.push(roll(Math.random() < 0.08 + 0.03 * L ? 5 : 4, lvv));   // 神話機率
-    const uq = d.uqTicket || Math.random() < 0.06 + 0.03 * L; if (d.uqTicket) d.uqTicket = 0;
-    out.push(uq && G.MEIBUTSU ? G.MEIBUTSU.make(G.MEIBUTSU.UK[Math.floor(Math.random() * G.MEIBUTSU.UK.length)], lvv) : roll(4, lvv));
-    if (L >= 3) out.push(roll(4, lvv, { set: 1 }));
+    /* r3.794.0：稀品以上改成少量：精品 2 件＋稀品（套裝）1 件；傳說只有店等級 3 以上、機率出現；神話更少 */
+    out.push(roll(2, lvv)); out.push(roll(2, lvv));
+    out.push(roll(3, lvv, { set: 1 }));
+    if (L >= 3 && Math.random() < 0.25 + 0.05 * L) out.push(roll(Math.random() < 0.02 + 0.01 * L ? 5 : 4, lvv));
+    const uq = d.uqTicket || Math.random() < 0.03 + 0.015 * L; if (d.uqTicket) d.uqTicket = 0;
+    if (uq && G.MEIBUTSU) out.push(G.MEIBUTSU.make(G.MEIBUTSU.UK[Math.floor(Math.random() * G.MEIBUTSU.UK.length)], lvv));
     return out; }
   const st0 = S.stock.bind(S); S.stock = function (id) { if (S.type(id) !== 'curio') return st0(id); const d = rd(); d.shop = d.shop || {}; let s = d.shop[id];
     if (!s || !s.at || Date.now() - s.at > SIX) { s = d.shop[id] = { at: Date.now(), items: genCurio(), n: 0, _up: 1 }; G.SAVE.markDirty(); } return s; };
