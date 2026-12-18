@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 101_shop2.js
- * 版本    : r3.798.0  (2026-12-18)　茶點新增 8 種（雙效果：櫻餅、玄米茶、御手洗糰子、焙茶、大福、梅昆布茶、金平糖、宇治金時）
+ * 版本    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 舊版    : r3.809.0  (2026-12-18)　茶屋20種茶食改用各自圖示 ic_tea_*
+ * 舊版    : r3.798.0  (2026-12-18)　茶點新增 8 種（雙效果：櫻餅、玄米茶、御手洗糰子、焙茶、大福、梅昆布茶、金平糖、宇治金時）
  * 舊版    : r3.797.0  (2026-12-18)　靈紋石說明改成找孫六
  * 舊版    : r3.794.0  (2026-12-17)　珍品屋：精品2＋稀品套裝1，傳說貨架Lv3起機率出現、神話／名物機率下修
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
- * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
- * 舊版    : r3.506.0  (2026-12-06)　茶點買了放進背包，從「裝備 › 道具」使用
- * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 變更    : r3.61.0 新增。茶屋與珍品屋重做。
  *           ・茶屋 12 品：食物 8 種（攻擊／會心率／會心傷害／吸血／經驗／金錢＋寶物／移速／防禦）＋飲品 4 種（冷卻／減傷／攻速／回血）。
  *             食物、飲品各可同時吃一種（同類換新會取代）；效果 10 分鐘，換地圖不消失。
@@ -22,28 +21,28 @@
   const S = G.SHOP, R = G.RPG, H = G.H; if (!S || !R) return;
   const rd = () => R.d(), lv = ty => (G.FORGE ? G.FORGE.shopLv(ty) : 1), P = () => (G.AMB ? G.AMB.P() : 1), BUFT = 36000;
   /* ---------- 1. 茶屋 ---------- */
-  const TEA = [
-    { k: 'dango', c: 'food', n: '三色糰子', b: 'atk', v: 8, u: '攻擊 +{v}%', ic: 'item_consumable_roadmeal', L: 1 },
-    { k: 'onigiri', c: 'food', n: '梅子飯糰', b: 'crit', v: 6, u: '會心率 +{v}%', ic: 'item_consumable_anchorincense', L: 1 },
-    { k: 'matcha', c: 'drink', n: '熱抹茶', b: 'cdr', v: 8, u: '冷卻時間 −{v}%', ic: 'item_consumable_lampoil', L: 1 },
-    { k: 'mugicha', c: 'drink', n: '冰麥茶', b: 'dr', v: 8, u: '受到傷害 −{v}%', ic: 'item_consumable_lampoil', L: 1 },
-    { k: 'taiyaki', c: 'food', n: '鯛魚燒', b: 'critD', v: 20, u: '會心傷害 +{v}%', ic: 'item_consumable_roadmeal', L: 1 },
-    { k: 'kashiwa', c: 'food', n: '柏餅', b: 'exp', v: 15, u: '經驗 +{v}%', ic: 'item_consumable_roadmeal', L: 1 },
-    { k: 'amazake', c: 'drink', n: '甘酒', b: 'aspd', v: 10, u: '攻速 +{v}%', ic: 'item_consumable_lampoil', L: 3 },
-    { k: 'kusamochi', c: 'food', n: '草餅', b: 'ls', v: 3, u: '吸血 +{v}%', ic: 'item_consumable_anchorincense', L: 3 },
-    { k: 'kuzuyu', c: 'drink', n: '葛湯', b: 'regen', v: 2, u: '每 5 秒回復生命 {v}%', ic: 'item_consumable_lampoil', L: 5 },
-    { k: 'kintsuba', c: 'food', n: '金鍔', b: 'gold', v: 25, u: '金錢 +{v}%、寶物發現 +{h}%', ic: 'item_consumable_roadmeal', L: 5 },
-    { k: 'warabi', c: 'food', n: '蕨餅', b: 'mspd', v: 12, u: '移動速度 +{v}%', ic: 'item_consumable_anchorincense', L: 7 },
-    { k: 'yokan', c: 'food', n: '栗羊羹', b: 'armorP', v: 10, u: '防禦 +{v}%', ic: 'item_consumable_roadmeal', L: 7 },
+  const TEA = [   /* r3.809.0：20 種茶食各自圖示 ic_tea_*（a/ic2） */
+    { k: 'dango', c: 'food', n: '三色糰子', b: 'atk', v: 8, u: '攻擊 +{v}%', ic: 'ic_tea_dango', L: 1 },
+    { k: 'onigiri', c: 'food', n: '梅子飯糰', b: 'crit', v: 6, u: '會心率 +{v}%', ic: 'ic_tea_onigiri', L: 1 },
+    { k: 'matcha', c: 'drink', n: '熱抹茶', b: 'cdr', v: 8, u: '冷卻時間 −{v}%', ic: 'ic_tea_matcha', L: 1 },
+    { k: 'mugicha', c: 'drink', n: '冰麥茶', b: 'dr', v: 8, u: '受到傷害 −{v}%', ic: 'ic_tea_mugicha', L: 1 },
+    { k: 'taiyaki', c: 'food', n: '鯛魚燒', b: 'critD', v: 20, u: '會心傷害 +{v}%', ic: 'ic_tea_taiyaki', L: 1 },
+    { k: 'kashiwa', c: 'food', n: '柏餅', b: 'exp', v: 15, u: '經驗 +{v}%', ic: 'ic_tea_kashiwa', L: 1 },
+    { k: 'amazake', c: 'drink', n: '甘酒', b: 'aspd', v: 10, u: '攻速 +{v}%', ic: 'ic_tea_amazake', L: 3 },
+    { k: 'kusamochi', c: 'food', n: '草餅', b: 'ls', v: 3, u: '吸血 +{v}%', ic: 'ic_tea_kusamochi', L: 3 },
+    { k: 'kuzuyu', c: 'drink', n: '葛湯', b: 'regen', v: 2, u: '每 5 秒回復生命 {v}%', ic: 'ic_tea_kuzuyu', L: 5 },
+    { k: 'kintsuba', c: 'food', n: '金鍔', b: 'gold', v: 25, u: '金錢 +{v}%、寶物發現 +{h}%', ic: 'ic_tea_kintsuba', L: 5 },
+    { k: 'warabi', c: 'food', n: '蕨餅', b: 'mspd', v: 12, u: '移動速度 +{v}%', ic: 'ic_tea_warabi', L: 7 },
+    { k: 'yokan', c: 'food', n: '栗羊羹', b: 'armorP', v: 10, u: '防禦 +{v}%', ic: 'ic_tea_yokan', L: 7 },
     /* r3.798.0：新增 8 種（兩種效果；b2／v2） */
-    { k: 'sakuramochi', c: 'food', n: '櫻餅', b: 'atk', v: 5, b2: 'crit', v2: 3, u: '攻擊 +{v}%、會心率 +{v2}%', ic: 'item_consumable_roadmeal', L: 2 },
-    { k: 'genmaicha', c: 'drink', n: '玄米茶', b: 'exp', v: 8, b2: 'gold', v2: 8, u: '經驗 +{v}%、金錢 +{v2}%', ic: 'item_consumable_lampoil', L: 2 },
-    { k: 'mitarashi', c: 'food', n: '御手洗糰子', b: 'aspd', v: 6, b2: 'mspd', v2: 6, u: '攻速 +{v}%、移動速度 +{v2}%', ic: 'item_consumable_roadmeal', L: 4 },
-    { k: 'hojicha', c: 'drink', n: '焙茶', b: 'dr', v: 5, b2: 'regen', v2: 1, u: '受到傷害 −{v}%、每 5 秒回復生命 {v2}%', ic: 'item_consumable_lampoil', L: 4 },
-    { k: 'daifuku', c: 'food', n: '大福', b: 'armorP', v: 8, b2: 'dr', v2: 4, u: '防禦 +{v}%、受到傷害 −{v2}%', ic: 'item_consumable_anchorincense', L: 6 },
-    { k: 'umekobu', c: 'drink', n: '梅昆布茶', b: 'cdr', v: 6, b2: 'critD', v2: 10, u: '冷卻時間 −{v}%、會心傷害 +{v2}%', ic: 'item_consumable_lampoil', L: 6 },
-    { k: 'konpeito', c: 'food', n: '金平糖', b: 'gold', v: 15, b2: 'exp', v2: 10, u: '金錢 +{v}%、經驗 +{v2}%', ic: 'item_consumable_anchorincense', L: 8 },
-    { k: 'ujikintoki', c: 'drink', n: '宇治金時', b: 'atk', v: 5, b2: 'cdr', v2: 5, b3: 'crit', v3: 5, b4: 'dr', v4: 5, u: '攻擊 +{v}%、冷卻 −{v2}%、會心率 +{v3}%、受到傷害 −{v4}%', ic: 'item_consumable_lampoil', L: 10 } ];
+    { k: 'sakuramochi', c: 'food', n: '櫻餅', b: 'atk', v: 5, b2: 'crit', v2: 3, u: '攻擊 +{v}%、會心率 +{v2}%', ic: 'ic_tea_sakuramochi', L: 2 },
+    { k: 'genmaicha', c: 'drink', n: '玄米茶', b: 'exp', v: 8, b2: 'gold', v2: 8, u: '經驗 +{v}%、金錢 +{v2}%', ic: 'ic_tea_genmaicha', L: 2 },
+    { k: 'mitarashi', c: 'food', n: '御手洗糰子', b: 'aspd', v: 6, b2: 'mspd', v2: 6, u: '攻速 +{v}%、移動速度 +{v2}%', ic: 'ic_tea_mitarashi', L: 4 },
+    { k: 'hojicha', c: 'drink', n: '焙茶', b: 'dr', v: 5, b2: 'regen', v2: 1, u: '受到傷害 −{v}%、每 5 秒回復生命 {v2}%', ic: 'ic_tea_hojicha', L: 4 },
+    { k: 'daifuku', c: 'food', n: '大福', b: 'armorP', v: 8, b2: 'dr', v2: 4, u: '防禦 +{v}%、受到傷害 −{v2}%', ic: 'ic_tea_daifuku', L: 6 },
+    { k: 'umekobu', c: 'drink', n: '梅昆布茶', b: 'cdr', v: 6, b2: 'critD', v2: 10, u: '冷卻時間 −{v}%、會心傷害 +{v2}%', ic: 'ic_tea_umekobu', L: 6 },
+    { k: 'konpeito', c: 'food', n: '金平糖', b: 'gold', v: 15, b2: 'exp', v2: 10, u: '金錢 +{v}%、經驗 +{v2}%', ic: 'ic_tea_konpeito', L: 8 },
+    { k: 'ujikintoki', c: 'drink', n: '宇治金時', b: 'atk', v: 5, b2: 'cdr', v2: 5, b3: 'crit', v3: 5, b4: 'dr', v4: 5, u: '攻擊 +{v}%、冷卻 −{v2}%、會心率 +{v3}%、受到傷害 −{v4}%', ic: 'ic_tea_ujikintoki', L: 10 } ];
   const EX = f => [[f.b, f.v, ''], [f.b2, f.v2, '2'], [f.b3, f.v3, '3'], [f.b4, f.v4, '4']].filter(q => q[0]);   /* r3.798.0：多效果 */
   const effK = () => 1 + 0.06 * (lv('tea') - 1), val = f => Math.round(f.v * effK() * 10) / 10, vx = (f, v) => Math.round(v * effK() * 10) / 10, txt = f => f.u.replace('{v}', val(f)).replace('{h}', Math.round(val(f) * 0.6)).replace('{v2}', vx(f, f.v2 || 0)).replace('{v3}', vx(f, f.v3 || 0)).replace('{v4}', vx(f, f.v4 || 0));
   const mins = () => Math.round(10 * (1 + 0.2 * (lv('tea') - 1)));   /* 茶食攤等級：時間 +20%／級 */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
+ * Version : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 舊版    : r3.808.0  (2026-12-18)　頭目打最近的（主角或地圖盟友），每1.5秒重選
+ * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
  * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  * 舊版    : r3.798.0  (2026-12-18)　一般怪借用頭目招式的預警，打完不再留在地上
  * 舊版    : r3.763.0  (2026-12-15)　神州頭目鑿齒、九嬰、相柳頭目卡 50% 狂暴刻度
- * 舊版    : r3.762.0  (2026-12-15)　頭目卡（名字、％、階段、多頭目分格、施法金框）＋提示列（B.HINTS：招式｜該做什麼｜倒數；B.CSTAT：卡片狀態）；頭目戰收起右上面板
- * 舊版    : r3.761.0  (2026-12-15)　頭目血條避開左上加寬的主角面板
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -34,8 +34,8 @@
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H;
   const foes = () => G.E.filter(o => o.st !== 'dead' && o.hp > 0 && !o.train && !o.ally && !o.doll && o.alpha !== 0);
   const allyTgt = e => { let b = null, bd = 1e9; for (const o of foes()) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.6); if (d < bd) { bd = d; b = o; } } return b; };
-  const malT = e => { if (!e || e.ally || !G.MALLY) return null; if (!(G.t < (e._mtT || 0))) { e._mtT = G.t + 240; e._mt = null; if (Math.random() < 0.35) { let b = null, bd = HH() * 5; for (const s of mal()) { const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; b = s; } } e._mt = b; } }
-    const t = e._mt; return t && G.MALLY.list.includes(t) && t.st !== 'dead' && t.hp > 0 && !t.off ? t : null; };   /* r3.806.0：頭目每 4 秒有 35% 改打附近的地圖盟友 */
+  const malT = e => { if (!e || e.ally || !G.MALLY) return null; if (!(G.t < (e._mtT || 0))) { e._mtT = G.t + 90; e._mt = null; const L = mal(); if (L.length) { let b = null, bd = HR.hp > 0 ? Math.hypot(HR.x - e.x, (HR.y - e.y) * 1.4) : 1e9; for (const s of L) { const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; b = s; } } e._mt = b; } }
+    const t = e._mt; return t && G.MALLY.list.includes(t) && t.st !== 'dead' && t.hp > 0 && !t.off ? t : null; };   /* r3.808.0：頭目也打最近的（主角或地圖盟友），每 1.5 秒重選 */
   const tgtOf = e => e && e.ally ? (allyTgt(e) || HR) : malT(e) || (G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY())) ? G.PARTY.targetOf(e) : HR);   // r3.19.2：誘敵分身
   let IN = [], INT = -1;   // 本格範圍判定命中的對象（主角／夥伴）
   const rnd = (a, b) => a + Math.random() * (b - a), sgn = v => (v < 0 ? -1 : 1);

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
+ * Version : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
+ * 舊版    : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
- * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -963,7 +963,8 @@
   K._t = { dispatch: k => K.c && dispatch(K.c, k), build: (i, k) => K.c && build(K.c, K.c.slots[i], k), tap, upU: k => K.c && upU(K.c, k), nameSkill: () => K.c && nameSkill(K.c), BRT, UBR, upB: (b, br) => K.c && upB(K.c, b, br), bT, uT, bStats: b => K.c && bStats(K.c, b), aim: (x, y) => K.c && aimAt(K.c, x, y) };
   /* ---------- 軍奉行（兩岸城） ---------- */
   /* 合戰商店：靈紋石（軍功 80：重洗一條靈紋，等級依裝備品質重骰）、兵種書（提前解鎖：盾／鐵砲 150、忍者／武者 300） */
-  const JXS = [['jx_book_s', 40], ['jx_book_m', 120], ['jx_book_l', 300], ['jx_charm', 100]];   /* r3.797.0：修行（道具在 358_jxp） */
+  const JXS = [['jx_book_s', 40], ['jx_book_m', 120], ['jx_book_l', 300], ['jx_charm', 100]];
+  const ICI = {}, icImg = k => { if (!k) return null; if (G.IC2) { const im = G.IC2(k); if (im) return im; } let im = ICI[k]; if (!im) { im = ICI[k] = new Image(); im.src = 'a/ic2/' + k + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };   /* r3.810.0：修行頁道具圖示 */   /* r3.797.0：修行（道具在 358_jxp） */
   const STONE = 80, BOOK = { shield: 150, gun: 150, ninja: 300, samurai: 300 };
   function runeItems() { const d = G.RPG.d(), L = []; for (const k of G.RPG.SLOT) { const it = d.eq[k]; if (it && G.RUNE) { G.RUNE.ensure(it); if (it.rn && it.rn.length) L.push([it, '身上']); } }
     for (const it of d.bag) { if (G.RUNE) G.RUNE.ensure(it); if (it.rn && it.rn.length) L.push([it, '背包']); } return L; }
@@ -974,9 +975,13 @@
     G.txt('購買（軍功）', x + 16, top + 6, 12, '#e3c27a', 'left', G.FONT_S, 900);
     const KG = G.KZGEAR, sg = K.menu.sg | 0; if (KG) { button(x + lw - 100, top - 4, 46, 20, '道具', () => { K.menu.sg = 0; }, !sg); button(x + lw - 50, top - 4, 46, 20, '裝備', () => { K.menu.sg = 1; }, sg === 1); }
     button(x + lw - 150, top - 4, 46, 20, '修行', () => { K.menu.sg = 2; }, sg === 2);   /* r3.797.0：修行之書、職業經驗符 */
-    if (sg === 2) { let gy = top + 18; const IT = G.ITEMS && G.ITEMS.IT, inv = G.ITEMS ? G.ITEMS.inv() : {}; for (const [id, c] of JXS) { const it = IT && IT[id]; if (!it) continue;
-        button(x + 16, gy, lw - 8, 30, it.n + '　軍功 ' + c + '（持有 ' + (inv[id] || 0) + '）', () => { if ((s.gk || 0) < c) return G.UI.toast('軍功不足'); if ((inv[id] || 0) >= 99) return G.UI.toast('最多帶 99 個'); s.gk -= c; G.ITEMS.add(id, 1); G.UI.toast('換到了 ' + it.n); }, false, (s.gk || 0) < c);
-        G.txt(it.d, x + 20, gy + 40, 10, '#cfc4b0', 'left', G.FONT, 600); gy += 54; } }
+    if (sg === 2) { const IT = G.ITEMS && G.ITEMS.IT, inv = G.ITEMS ? G.ITEMS.inv() : {}, L = JXS.filter(q => IT && IT[q[0]]), per = Math.max(1, Math.floor((y + h - top - 30) / 54)), np = Math.ceil(L.length / per), jp = Math.min(K.menu.jp | 0, np - 1); K.menu.jp = jp;   /* r3.810.0：加道具圖示（按鈕左側）；放不下就分頁 */
+      let gy = top + 18; for (const [id, c] of L.slice(jp * per, jp * per + per)) { const it = IT[id], off = (s.gk || 0) < c;
+        button(x + 16, gy, lw - 8, 30, '', () => { if ((s.gk || 0) < c) return G.UI.toast('軍功不足'); if ((inv[id] || 0) >= 99) return G.UI.toast('最多帶 99 個'); s.gk -= c; G.ITEMS.add(id, 1); G.UI.toast('換到了 ' + it.n); }, false, off);
+        const im = icImg(it.ic); if (im) { const a0 = ctx.globalAlpha; if (off) ctx.globalAlpha = a0 * 0.55; ctx.drawImage(im, x + 21, gy + 2, 26, 26); ctx.globalAlpha = a0; }
+        G.txt(it.n + '　軍功 ' + c + '（持有 ' + (inv[id] || 0) + '）', x + 16 + 30 + (lw - 8 - 30) / 2, gy + 15, 11, off ? '#9a8f7c' : '#f3e8d2', 'center', G.FONT_S, 800);
+        G.txt(it.d, x + 20, gy + 40, 10, '#cfc4b0', 'left', G.FONT, 600); gy += 54; }
+      if (np > 1) { const py = y + h - 30; button(x + 16, py, 36, 22, '▲', () => { K.menu.jp = Math.max(0, jp - 1); }, false, jp <= 0); button(x + 58, py, 36, 22, '▼', () => { K.menu.jp = Math.min(np - 1, jp + 1); }, false, jp >= np - 1); G.txt((jp + 1) + '／' + np, x + 104, py + 11, 10, '#a89c8a', 'left', G.FONT, 600); } }
     else
     if (KG && sg === 1) { let gy = top + 18; for (const id of KG.GK) { const g = KG.GD[id], has = KG.have(id), c = KG.price(id);   /* r3.312.0：軍功裝備 */
         button(x + 16, gy, lw - 8, 30, has ? g.n + '　已擁有' : g.n + '（' + ({ hands: '手', body: '胴', charm: '御守', head: '頭' })[g.slot] + '）　軍功 ' + c, () => KG.buy(id), false, has || (s.gk || 0) < c);

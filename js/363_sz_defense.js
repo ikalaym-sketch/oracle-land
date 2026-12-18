@@ -1,10 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/363_sz_defense.js
- * 版本    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
+ * 版本    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 舊版    : r3.809.0  (2026-12-18)　終章所有地圖：敵人打最近的（主角／隊伍／地圖盟友），結界只在地淵戰場
+ * 舊版    : r3.808.0  (2026-12-18)　地淵戰場：敵人打最近的（主角或盟友），拿掉被主角打過就鎖主角；盟友受傷×1.3
+ * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
- * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
- * 舊版    : r3.801.0  (2026-12-18)　新增：終章「地淵戰場」守結界——盟友上場、結界線、敵人分區分批
  * 內容    : ・結界：x=300 的一道直線（北邊谷緣到南邊亂石坡），用現有護盾特效沿線排開；敵人打到結界扣耐久，打到的地方有裂光。
  *           ・盟友（地圖友軍 MALLY）分三路＋結界前＋後方：
  *               北側谷緣：阿斯蒙德＋英靈戰士；正面大門前：須佐之男、雅典娜；南側亂石坡：李長歌（＋饒過的屠剛）＋天京兵；
@@ -78,7 +79,7 @@
     const n = { _ally: s, get x() { return s.x; }, get y() { return s.y; }, r: (c.tagH || 1.25) + 0.12, un: { refH: 1 } }; B.push({ n, text: c.bark[i], t: 0, life: 140 + c.bark[i].length * 7 }); }
 
   /* 數值照地圖等級（跟同等級敵人同一套成長曲線，不看主角等級：主角很強或很弱都不會讓盟友一碰就倒／打不動） */
-  const AHP = 0.35, AAT = 1.2, AIN = 2.2;   /* r3.806.0：盟友血量／攻擊／受傷倍率（實測：主角不動時，一波約 40 秒清完，有名號的盟友約 2 波會退場一次） */
+  const AHP = 0.35, AAT = 1.2, AIN = 1.3;   /* r3.806.0：盟友血量／攻擊／受傷倍率（實測：主角不動時，一波約 40 秒清完，有名號的盟友約 2 波會退場一次） */
   function spawnOne(c) { const M = G.MALLY; if (!M) return null; const q = (SC.snap && SC.snap(c.at[0], c.at[1], 'walk', 160)) || c.at, lv = Math.max(SC.def.lv || 150, (G.RPG && G.RPG.d().lv) || 1);
     const pk = (G.RPG && G.RPG.d().pk) || 0, PF = 1.2 * (1 + 0.017 * pk);   /* r3.806.0：敵人血量跟巔峰拉高（284），盟友攻擊同步；盟友血量 ×AHP 讓受傷看得出來 */
     const s = M.spawn({ map: MAP, u: c.u, x: q[0], y: q[1], lv, hpK: c.hpK * AHP, atkK: c.atkK * 1.8 * AAT * PF, ak: 1, rg: !!c.rg, leash: K(q[1]) * (c.leash || 5), name: c.name, hk: c.hk || 1, fitH: c.fitH || 0, cl: c.cl || null, hfx: c.hfx || null, face: 1 });
@@ -98,10 +99,13 @@
       else if (!s.off) s.hp = Math.min(s.hpMax, s.hp + s.hpMax * 0.35); });   /* 段落之間喘口氣：回三成五 */ }
 
   /* ---------- 敵人鎖定：盟友 → 結界（主角在旁邊／被主角打過就照舊打主角） ---------- */
-  G.LURE2 = e => { if (!D.on || !e.hwq || SC.id !== MAP) return null; if (e._hAgg > 0) return null; const k = K(e.y), dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4);
-    let best = null, bd = 1e9; for (const s of D.allies) { if (s.off || s.st === 'dead' || s.map !== MAP) continue; const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; best = s; } }
-    if (best && bd < k * 3.6 && bd < dh * 0.95) return best; if (dh < k * 2.6) return null;
-    const t = e._bt || (e._bt = { lure: 1, x: BX, y: e.y, onHit: atk => barrierHit(e, atk) }); t.x = BX + K(e.y) * 0.25; t.y = e.y; return t; };
+  const ALS = () => SC.id === MAP ? D.allies : (G.MALLY ? G.MALLY.list.filter(s => s.map === SC.id && !s.scHide0) : []);   /* r3.809.0：終章所有地圖的地圖盟友都算 */
+  const lureOK = s => { if (!s.onHit) { s.lure = 1; s.noTick = 1; s.onHit = atk => { if (!s.off && s.st !== 'dead' && G.MALLY) G.MALLY.hurt(s, Math.max(1, atk * AIN * (0.85 + Math.random() * 0.3))); }; } return s; };
+  G.LURE2 = e => { if (!/^SZ/.test(SC.id || '') || e.ally || e.bb || e.boss) return null; const AL = ALS(); if (!AL.length) return null; const k = K(e.y), dh = H.hp > 0 ? Math.hypot(H.x - e.x, (H.y - e.y) * 1.4) : 1e9;   /* r3.808.0：跟本傳一樣打最近的（主角或盟友），不再被主角打過就只追主角 */
+    if (e._ltT > G.t && e._lt !== undefined) { const c = e._lt; if (c === null || (c && !c.off && c.st !== 'dead' && c.hp > 0)) return c; }   /* 每 0.5 秒重選一次，避免目標來回跳 */
+    let best = null, bd = 1e9; for (const s of AL) { if (s.off || s.st === 'dead' || s.hp <= 0 || s.map !== SC.id) continue; const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; best = s; } }
+    e._ltT = G.t + 30; if (best && bd < dh) return (e._lt = lureOK(best)); if (dh < k * 4 || SC.id !== MAP || !D.on || !e.hwq) return (e._lt = null);
+    const t = e._bt || (e._bt = { lure: 1, x: BX, y: e.y, onHit: atk => barrierHit(e, atk) }); t.x = BX + K(e.y) * 0.25; t.y = e.y; return (e._lt = t); };
   function barrierHit(e, atk) { const f = D.f; if (!f || G.HW.fight !== f) return; f.dur -= (e.elite ? 1.4 : 0.5); const k = K(e.y);
     if (G.t - D.hitT > 12) { D.hitT = G.t; wfx('kick_impact', BX + 10, e.y - k * 0.5, 30); BAR.hit(e.y); SC.shake = Math.max(SC.shake || 0, 2); } }
 

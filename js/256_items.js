@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.797.0  (2026-12-18)　修行之書（直接加職業經驗）；目前的效果也列出茶點
+ * 版本    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 舊版    : r3.810.0  (2026-12-18)　目前的效果：每列圖示＋名稱＋剩餘時間，茶食標食／飲，多了框內捲動
+ * 舊版    : r3.809.0  (2026-12-18)　IC2 新增5件一般道具與20種茶食圖示
+ * 舊版    : r3.797.0  (2026-12-18)　修行之書（直接加職業經驗）；目前的效果也列出茶點
  * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
  * 舊版    : r3.773.0  (2026-12-16)　終章道具進背包（劇情道具照旗標同步、消耗道具可用）；道具頁可捲動、劇情道具不能使用
- * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
- * 舊版    : r3.761.0  (2026-12-15)　效果倒數改到新的左上面板正下方
- * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -84,7 +84,7 @@
 
   /* ---------- 背包「道具」分頁 ---------- */
   /* r3.658.0：第二／三／六批圖示（兌換道具、貨幣、裝備技、外觀選單、劇情道具）放 a/ic2/*.webp（128px），用到才載；G.drawIcon 也認得這些名字 */
-  const IC2 = new Set(["icon_cur_hunter_badge", "icon_cur_oracle_stone", "icon_ol_holy_stone", "icon_skin_ol_hoplite", "icon_skin_vp_hunter", "icon_vp_diary", "icon_vp_photo", "item_gd_mead", "item_ol_ambrosia", "item_ol_apple", "item_ol_feather", "item_ol_nectar", "item_vp_ale", "item_vp_cross", "item_vp_holywater", "item_yg_maneki", "sk_eq_aegis", "sk_eq_ama", "sk_eq_beast", "sk_eq_ein", "sk_eq_foxfire", "sk_eq_gung", "sk_eq_mirror", "sk_eq_norn", "sk_eq_onibi", "sk_eq_tenmon", "sk_eq_thunder", "sk_eq_tide", "sk_eq_wind", "sk_eq_yojin", "sk_eq_yomi"]), ICA = {};
+  const IC2 = new Set(["icon_cur_hunter_badge", "icon_cur_oracle_stone", "icon_ol_holy_stone", "icon_skin_ol_hoplite", "icon_skin_vp_hunter", "icon_vp_diary", "icon_vp_photo", "item_gd_mead", "item_ol_ambrosia", "item_ol_apple", "item_ol_feather", "item_ol_nectar", "item_vp_ale", "item_vp_cross", "item_vp_holywater", "item_yg_maneki", "sk_eq_aegis", "sk_eq_ama", "sk_eq_beast", "sk_eq_ein", "sk_eq_foxfire", "sk_eq_gung", "sk_eq_mirror", "sk_eq_norn", "sk_eq_onibi", "sk_eq_tenmon", "sk_eq_thunder", "sk_eq_tide", "sk_eq_wind", "sk_eq_yojin", "sk_eq_yomi", "item_g_incense", "item_g_buun", "item_g_whet", "item_g_omamori", "item_jx_charm", "ic_tea_dango", "ic_tea_onigiri", "ic_tea_matcha", "ic_tea_mugicha", "ic_tea_taiyaki", "ic_tea_kashiwa", "ic_tea_amazake", "ic_tea_kusamochi", "ic_tea_kuzuyu", "ic_tea_kintsuba", "ic_tea_warabi", "ic_tea_yokan", "ic_tea_sakuramochi", "ic_tea_genmaicha", "ic_tea_mitarashi", "ic_tea_hojicha", "ic_tea_daifuku", "ic_tea_umekobu", "ic_tea_konpeito", "ic_tea_ujikintoki"]), ICA = {};   /* r3.809.0：+5 一般道具、+20 茶食 */
   const ic2 = k => { if (!k || !IC2.has(k)) return null; const im = G.IMG && G.IMG[k]; if (im) return im; if (!ICA[k] && G.ASSET && G.ASSET.img) { ICA[k] = 1; G.ASSET.img(k, 'a/ic2/' + k + '.webp?v=' + G.VER).catch(() => { ICA[k] = 0; }); } return null; };
   G.IC2 = ic2;
   (function hk() { if (!G.drawIcon) return setTimeout(hk, 60); const d0 = G.drawIcon; G.drawIcon = function (k, x, y, s, al) { if (typeof k === 'string' && IC2.has(k)) { const im = ic2(k); if (!im) return false; const a0 = ctx.globalAlpha; if (al !== undefined) ctx.globalAlpha = a0 * al; ctx.drawImage(im, x, y, s, s); ctx.globalAlpha = a0; return true; } return d0.apply(this, arguments); }; })();
@@ -108,11 +108,18 @@
       if (sel.key) { G.txt('劇情道具：收在身上，不能使用。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 30; }   /* r3.773.0 */
       else { G.txt('同一種效果不疊加，再用會重新計時。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 26;
       U.button(cx + 16, ty, 120, 30, '使用', () => use(M.sel.itm), 'main'); ty += 50; } }
-    G.txt('目前的效果', cx + 16, ty, 12, '#f3d98a', 'left', G.FONT, 700); ty += 20; const b = buf(); let any = false;
-    for (const e in b) { if (!(b[e].t > 0)) continue; any = true; G.txt(IT[b[e].id].n + '　' + mmss(b[e].t), cx + 16, ty, 11, '#e8dcc4', 'left', G.FONT, 500); ty += 18; }
+    G.txt('目前的效果', cx + 16, ty, 12, '#f3d98a', 'left', G.FONT, 700); ty += 12; const b = buf(), R = [];   /* r3.810.0：每列＝圖示＋名稱＋剩餘時間（右對齊）；多了在框內捲動 */
+    for (const e in b) { if (!(b[e].t > 0) || !IT[b[e].id]) continue; R.push({ im: icon(b[e].id), n: IT[b[e].id].n, t: b[e].t }); }
     try { const S2 = G.SHOP2, fd = d().food || {}, BI = G.BUFF && G.BUFF.I; if (S2 && BI) for (const c of ['food', 'drink']) { const f = S2.TEA.find(o => o.c === c && fd[o.k]); if (!f) continue;   /* r3.797.0：茶點（食物／飲品）也列出來 */
-        const o = (BI[f.b] || []).find(q => q.src === 'tea:' + c && q.t > 0); if (!o) continue; any = true; G.txt(f.n + '　' + mmss(o.t), cx + 16, ty, 11, '#e8dcc4', 'left', G.FONT, 500); ty += 18; } } catch (x) {}
-    if (!any) G.txt('（沒有）', cx + 16, ty, 11, '#9a8f7c', 'left', G.FONT, 500);
+        const o = (BI[f.b] || []).find(q => q.src === 'tea:' + c && q.t > 0); if (!o) continue; R.push({ im: ic2(f.ic), n: f.n, t: o.t, tag: c === 'food' ? '食' : '飲' }); } } catch (x) {}
+    const fs2 = G.FS(), rh2 = Math.round(26 * fs2), top2 = ty, bot2 = y + h - 50, vh2 = Math.max(rh2, bot2 - top2);
+    if (!R.length) G.txt('（沒有）', cx + 16, ty + 10, 11, '#9a8f7c', 'left', G.FONT, 500);
+    else { const off2 = U.scrollArea ? U.scrollArea('itmfx', cx + 8, top2, cw - 16, vh2, R.length * rh2 + 4) : 0; if (U.clip) U.clip(cx + 8, top2, cw - 16, vh2); let yy = top2 + off2;
+      for (const r of R) { if (yy + rh2 >= top2 && yy <= top2 + vh2) { const s2 = rh2 - 8; ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(cx + 12, yy + 2, cw - 24, rh2 - 4, 6); ctx.fill();
+          if (r.im) ctx.drawImage(r.im, cx + 16, yy + 4, s2, s2); else { ctx.fillStyle = 'rgba(240,138,160,.35)'; G.rr(cx + 16, yy + 4, s2, s2, 4); ctx.fill(); G.txt(r.n[0], cx + 16 + s2 / 2, yy + 4 + s2 / 2, 10, '#fff3e0', 'center', G.FONT, 900); }
+          G.txt(r.n + (r.tag ? '（' + r.tag + '）' : ''), cx + 22 + s2, yy + rh2 / 2, 11, '#e8dcc4', 'left', G.FONT, 600); G.txt(mmss(r.t), cx + cw - 18, yy + rh2 / 2, 11, '#f3d98a', 'right', G.FONT, 700); }
+        yy += rh2; }
+      if (U.clip) ctx.restore(); if (R.length * rh2 + 4 > vh2) G.txt('↕ 可捲動', cx + cw - 18, top2 - 8, 9, '#9a8f7c', 'right', G.FONT, 500); }
     ty = y + h - 40; G.txt('獵魔徽章 ' + coin('vpk') + '　神諭石 ' + coin('olk'), cx + 16, ty, 10, '#b8ab94', 'left', G.FONT, 500); G.txt('英靈之證 ' + coin('eiyu') + '　妖玉 ' + coin('yg'), cx + 16, ty + 18, 10, '#b8ab94', 'left', G.FONT, 500); }
 
   /* ---------- 兌換 ---------- */
