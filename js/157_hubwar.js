@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.796.0  (2026-12-18)　任務演出第十～十二章：鹽車護送、淨化亡魂（追逐＋淨化）、白丸守夜城門、黃泉黑霧加粒子；追逐逃兵改由演出自己推進
+ * Version : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
+ * 舊版    : r3.796.0  (2026-12-18)　任務演出第十～十二章：鹽車護送、淨化亡魂（追逐＋淨化）、白丸守夜城門、黃泉黑霧加粒子；追逐逃兵改由演出自己推進
  * 舊版    : r3.793.0  (2026-12-17)　念名字的黑影改成居民真人剪影；封城期間城南告示牌也收掉
  * 舊版    : r3.789.0  (2026-12-17)　水車村救人：按下救人點即收起標記，打怪時不會重複觸發同一處
  * 舊版    : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
- * 舊版    : r3.767.0  (2026-12-16)　劇情步驟加 until／late：等人到齊、圖載好才開始講話（逾時直接放到定點）；HW.arrived
- * 舊版    : r3.753.0  (2026-12-14)　文也、小雪台詞去掉「第十章／第十一章」
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -121,12 +121,20 @@
   HW.startFight2 = o => { HW.fight = Object.assign({ w: -1, gap: 60, dur: 100, alive: 0 }, o); G.UI.banner(o.title, o.sub || ''); };
   function fightEnd() { const d = SC.def; if (d && d._hwS) { d.safe = d._hwS.safe; d.town = d._hwS.town; delete d._hwS; } }
   function spawnWave(f) { const W = f.waves[f.w], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + (W.lv || 0), list = [].concat(W.t), ty = [...list, W.eliteT].filter(Boolean);
-    Q.load(ty).then(() => { if (HW.fight !== f) return; for (let i = 0; i < W.n; i++) { const p = f.from[i % f.from.length], e = G.spawnOni(p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 40, 10 + i * 14, lv, list[i % list.length]); if (e) e.hwq = 1; }
+    /* r3.801.0：W.zones＝出現區（矩形 [x0,y0,x1,y1] 輪流抽點）、W.batch＝分幾批湧上來（每批隔 W.gap 格，場上超過 f.cap 隻就等）、f.onSpawn(x,y,e)＝出場演出、f.onWave(第幾波)；沒給就照舊 */
+    const pt = i => { if (W.zones && W.zones.length) { const z = W.zones[i % W.zones.length]; for (let k = 0; k < 12; k++) { const x = z[0] + Math.random() * (z[2] - z[0]), y = z[1] + Math.random() * (z[3] - z[1]); if (!SC.walkable || SC.walkable(x, y)) return [x, y]; } return [(z[0] + z[2]) / 2, (z[1] + z[3]) / 2]; } const p = f.from[i % f.from.length]; return [p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 40]; };
+    const one = (i, dl) => { const p = pt(i), e = G.spawnOni(p[0], p[1], dl, lv, list[i % list.length]); if (e) { e.hwq = 1; if (f.onSpawn) try { f.onSpawn(p[0], p[1], e); } catch (x) {} } };
+    if (f.onWave) try { f.onWave(f.w + 1, f); } catch (x) {}
+    Q.load(ty).then(() => { if (HW.fight !== f) return; const nb = Math.max(1, W.batch || 1), per = Math.ceil(W.n / nb); f.pend = [];
+      for (let b = 0; b < nb; b++) { const ids = []; for (let i = b * per; i < Math.min(W.n, (b + 1) * per); i++) ids.push(i); if (!b) ids.forEach((i, j) => one(i, 10 + j * 8)); else f.pend.push({ at: G.t + b * (W.gap || 240), ids }); }
       if (W.elite) { const p = f.from[0], e = G.spawnOni(p[0], p[1], 30, lv + 2, W.eliteT); if (e) { e.hwq = 1; e.hp = e.hpMax = Math.round(e.hpMax * (W.eliteK || 4)); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = W.elite; G.UI.banner(W.elite, W.eliteSub || '強敵出現'); if (W.onElite) W.onElite(e); } }
-      f.spawned = 1; }); f.spawned = 0; G.UI.toast((f.label || '第') + ' ' + (f.w + 1) + '／' + f.waves.length + ' 波'); }
+      f.spawned = f.pend.length ? 0 : 1; }); f.spawned = 0; G.UI.toast((f.label || '第') + ' ' + (f.w + 1) + '／' + f.waves.length + ' 波'); }
   function fightStep() { const f = HW.fight; if (!f) return; if (SC.id !== f.map) { HW.fight = null; return; }
     const live = G.E.filter(e => e.hwq && e.st !== 'dead' && e.hp > 0); f.alive = live.length;
-    if (f.guard) { const g = f.guard; for (const e of live) if (Math.hypot(e.x - g.x, (e.y - g.y) * 1.5) < g.r) f.dur -= 0.045; if (f.dur <= 0) { const cb = f.onFail; HW.fight = null; for (const e of live) { e.st = 'dead'; e.t = 0; e.hp = 0; } cb && cb(); return; } }
+    if (f.pend && f.pend.length) { const P = f.pend[0]; if (G.t >= P.at && live.length < (f.cap || 99)) { f.pend.shift(); P.ids.forEach((i, j) => { const W = f.waves[f.w], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + (W.lv || 0), list = [].concat(W.t), z = W.zones && W.zones.length ? W.zones[i % W.zones.length] : null;
+        let x, y; if (z) { x = z[0] + Math.random() * (z[2] - z[0]); y = z[1] + Math.random() * (z[3] - z[1]); } else { const p = f.from[i % f.from.length]; x = p[0] + (Math.random() - 0.5) * 80; y = p[1] + (Math.random() - 0.5) * 40; }
+        const e = G.spawnOni(x, y, 10 + j * 8, lv, list[i % list.length]); if (e) { e.hwq = 1; if (f.onSpawn) try { f.onSpawn(x, y, e); } catch (q) {} } }); if (!f.pend.length) f.spawned = 1; } }   /* r3.801.0：後面幾批 */
+    if (f.guard) { const g = f.guard; if (g.r > 0) for (const e of live) if (Math.hypot(e.x - g.x, (e.y - g.y) * 1.5) < g.r) f.dur -= 0.045; if (f.dur <= 0) { const cb = f.onFail; HW.fight = null; for (const e of live) { e.st = 'dead'; e.t = 0; e.hp = 0; } cb && cb(); return; } }
     if (f.w < 0 || (f.spawned && !live.length)) { if (--f.gap > 0) return; f.gap = 90; f.w++; if (f.w >= f.waves.length) { HW.fight = null; const cb = f.onWin; G.STORY.later(30, () => cb && cb()); return; } spawnWave(f); } }
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { fightStep(); } catch (e) { console.warn('hw fight', e); }
     if (G.t % 30 === 0) marksTick(); };

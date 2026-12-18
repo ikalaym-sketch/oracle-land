@@ -1,15 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.798.0  (2026-12-18)　一般怪借用頭目招式的預警，打完不再留在地上
+ * Version : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
+ * 舊版    : r3.798.0  (2026-12-18)　一般怪借用頭目招式的預警，打完不再留在地上
  * 舊版    : r3.763.0  (2026-12-15)　神州頭目鑿齒、九嬰、相柳頭目卡 50% 狂暴刻度
  * 舊版    : r3.762.0  (2026-12-15)　頭目卡（名字、％、階段、多頭目分格、施法金框）＋提示列（B.HINTS：招式｜該做什麼｜倒數；B.CSTAT：卡片狀態）；頭目戰收起右上面板
  * 舊版    : r3.761.0  (2026-12-15)　頭目血條避開左上加寬的主角面板
  * 舊版    : r3.671.0  (2026-12-11)　頭目擊退／震飛第一批：副本小頭目、後山試煉守護、隱藏王依招式型別（前弧擊退、周身震飛、突進擊退、落點震飛、反擊擊退＋震飛）；源義經、素戔嗚尊、安倍晴明、熊靈・爐火女神逐招擊退／震飛表
- * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
- * 舊版    : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤
- * 舊版    : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
- * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
- * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -232,7 +228,7 @@
 
   /* r3.38.0：節奏。enc.tk＝預兆倍速、enc.ck＝出招間隔倍率；預兆期間＝自己放的危險區還沒結束 */
   function tempo(enc) { if (enc.tk !== undefined) return; const ex = /^(mb_|h_|t_)/.test(enc.id), hi = G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 3;
-    enc.tk0 = ex ? 1 : hi ? 1 / 1.15 : 1 / 1.35; enc.tk = 1; enc.ck = (ex ? 1 : hi ? 1.1 : 1.2) * (enc.D && enc.D.kit ? [1.3, 1.0, 0.9, 0.75, 0.6][Math.max(0, Math.min(4, dI()))] : 1); }   /* r3.581.0：有 kit 的頭目喘息依難度 */   // r3.94.0：預兆改逐招（m._k／m._W，123_btempo），tk0 只當舊手感基準
+    enc.tk0 = ex ? 1 : hi ? 1 : 1 / 1.15; enc.tk = 1; enc.ck = [1.0, 0.75, 0.65, 0.55, 0.45][Math.max(0, Math.min(4, dI()))]; }   /* r3.803.0：出招間隔依難度縮短（簡單 1.0、普通 0.75、困難 0.65、修羅 0.55、無間 0.45；原本普通還放慢 1.2 倍）；預兆放慢只留普通以下 1.15 */   /* r3.581.0：有 kit 的頭目喘息依難度 */   // r3.94.0：預兆改逐招（m._k／m._W，123_btempo），tk0 只當舊手感基準
   const tkOf = e => { const m = e.mv; return m && m._k < 1 && m.t < m._W ? m._k : 1; };
   B.tempo = e => tkOf(e);
   function idleStep(e) {   // 沒在出招：與主角保持 2.5–4 身距，散開站位
@@ -255,7 +251,7 @@
       if (k < 1) { e.at -= TK * (1 - k); e.tacc = (e.tacc || 0) + k; if (e.tacc < 1) return; e.tacc -= 1; }
       TCUR = e; m.t++; const done = mvOf(e, m.k).step(e, m); TCUR = null; if (done) { end(e); if (e.enc && e.enc.tk0 < 1) e.rec = S(0.2); } return; }
     if (e.rec > 0) { e.rec--; return; }
-    if (e.stun > 0) { e.stun--; return; }
+    if (e.stun > 0) { if (e.stun < 1e8 && !(e._stunOK > G.t)) e.stun = 0; else { e.stun--; return; } }   /* r3.803.0：頭目霸體——主角的招式不會讓頭目暈眩硬直（劇情／機制要停住的用 1e8 以上或 e._stunOK） */
     if (e.D.idle && e.D.idle(e)) return;
     idleStep(e);
   }
@@ -287,6 +283,8 @@
     if (enc.done) { const k = ++enc.winT; if (k === 42) enc.units.forEach(e => { if (clip(e, 'loss')) play(e, 'loss'); });
       if (k === 156) { enc.units.forEach(e => e.alpha = 0); G.E = G.E.filter(x => !enc.units.includes(x));   /* r3.39.0：戰後清掉頭目單位（陰影殘留） */ B.enc = null; B.fx.length = 0; B.props.length = 0; enc.onWin && enc.onWin(); } return; }
     if (G.mode !== 'play' || G.DLG.active()) return;
+    for (const u of enc.units) { if (u.stun > 0 && u.stun < 1e8 && !(u._stunOK > G.t)) u.stun = 0; if (u._openEnd && G.t >= u._openEnd) { u.open = 0; u._openEnd = 0; }   /* r3.803.0：霸體；破綻照時間結束（原本只有第 1～12 章頭目自己倒數，其他頭目破韌一次就永遠停在破綻） */
+      if (!u._desp && !u.ally && u.st !== 'dead' && u.hp > 0 && u.hp <= u.hpMax * 0.25 && !(enc.v && enc.v.duel)) { u._desp = 1; u.atk = Math.round(u.atk * 1.2); enc.ck = (enc.ck || 1) * 0.8; SC.shake = Math.max(SC.shake || 0, 10); if (B.roarFx) B.roarFx(u, null, u.face); u.flash = 12; } }   /* r3.803.0：剩兩成五血＝拚命：攻擊 +20%、出招再快兩成 */
     tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震；r3.581.0：普攻／近身／爆發 */
     if (enc.ck !== 1 && enc.cd > c0 + 1 && enc.cd < S(60)) enc.cd = Math.round(enc.cd * enc.ck);   // r3.38.0：出招間隔放慢
     // 長兄破鎌：暈眩中累積傷害達最大血量 18%
@@ -471,11 +469,13 @@
         e._vulnT = G.t + S(1); }
       return m.t > S(0.6) + S(1.0); } };
   const BIGK = /ult|hyakki|burst|__burst|yako|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
-  function quakeStep(enc) { if (!enc || enc.done || !enc.qh) return; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
-    if (enc.qcd > 0 || enc.qh.length < qN(enc) || qType(enc) === null || (enc.D && enc.D.noQuake)) return;
+  function quakeStep(enc) { if (!enc || enc.done) return; enc.qh = enc.qh || []; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
+    /* r3.803.0：貼身計時——主角待在任一頭目身邊（約 1.6＋0.5×體型 個身高）連續 3 秒，就算打中次數不夠也震開 */
+    const near = alive(enc).some(u => !u.ally && Math.hypot(u.x - HR.x, (u.y - HR.y) * 1.6) < HH() * (1.6 + 0.5 * (u.size || 1))); enc.melT = near ? (enc.melT || 0) + 1 : Math.max(0, (enc.melT || 0) - 3);
+    if (enc.qcd > 0 || (enc.qh.length < qN(enc) && enc.melT < S(3)) || qType(enc) === null || (enc.D && enc.D.noQuake)) return;
     const L = alive(enc).filter(e => !e.ally); if (!L.length) return; const e = L.sort((a, b) => Math.hypot(a.x - HR.x, a.y - HR.y) - Math.hypot(b.x - HR.x, b.y - HR.y))[0];
-    if (e.inv > 0 || e.open > 0 || e.stun > 0 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;
-    if (e.mv) end(e); enc.qh.length = 0; enc.qcd = S(10); begin(e, '__quake'); }
+    if (e.inv > 0 || e.open > 0 || e.stun >= 1e8 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;
+    if (e.mv) end(e); enc.qh.length = 0; enc.melT = 0; enc.qcd = S(8); begin(e, '__quake'); }   /* r3.803.0：冷卻 10 → 8 秒 */
   B.quakeStep = quakeStep;
   const kOf = (e, k) => { const o = (e.kit && e.kit[k]) || (e.D.kit && e.D.kit[k]);   /* r3.588.0：e.kit＝單位自己的設定（45 模板自動產生） */ return typeof o === 'function' ? o(e) : o; };
   const after = (e, t) => { if (e.enc) e.enc.cd = S(t); };

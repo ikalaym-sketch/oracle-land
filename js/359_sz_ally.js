@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/359_sz_ally.js
- * 版本    : r3.797.0  (2026-12-18)　新增：終章劇情友軍強化＋專屬大招
+ * 版本    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
+ * 舊版    : r3.797.0  (2026-12-18)　新增：終章劇情友軍強化＋專屬大招
  * 內容    : ・終章的劇情友軍（地圖友軍 MALLY：李長歌、洛千機、禽小鈴、蒙驍……）攻擊 ×1.6。
  *           ・每人一招專屬大招：附近 5 個身高內有敵人時，每 7～9 秒放一次（播技能動作＋現有特效，不另外畫線）。
  *             李長歌「青蓮劍氣」：往前三道劍氣，直線上的敵人各中一次。
@@ -16,7 +18,7 @@
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0;
   const efx = (n, x, y, o, life) => { try { G.YSK.ELFX.go(H, n, x, y, o || {}, life || 50); } catch (x) {} };
   const hit = (s, e, m, big) => { try { G.damageOni(e, s.ak * m, big !== false, false, { party: { face: s.face, mally: 1 }, atk: s.atkFn ? s.atkFn() : s.atk, crit: 15, critD: 180 }); } catch (x) {} };
-  const pose = (s, a) => { const un = G.ANIM.get(s.u); if (un && un.act && un.act[a] && s.cl) { s.cl = Object.assign({}, s.cl, { attack: a }); s.st = 'atk'; s.t = 0; s.hit = 1; } };
+  const pose = (s, a) => { const un = G.ANIM.get(s.u); if (un && un.act && un.act[a] && s.cl) { const a0 = s._atk0 || (s._atk0 = s.cl.attack); s.cl = Object.assign({}, s.cl, { attack: a }); s.st = 'atk'; s.t = 0; s.hit = 1; G.STORY.later(90, () => { if (s.cl && s.cl.attack === a) s.cl = Object.assign({}, s.cl, { attack: a0 }); }); } };   /* r3.801.0：放完招換回普攻動作（原本一放招就一直用招式動作普攻） */
   const near = (s, r) => G.E.filter(e => alive(e) && Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) < r);
   const shake = v => { SC.shake = Math.max(SC.shake || 0, v); };
   const SIG = {
@@ -29,6 +31,17 @@
         G.STORY.later(16, () => { efx('lightning_strike', x1, y1, { g: 1 }, 40); shake(10); }); } },
     '禽小鈴': { cd: 480, n: '木鳶連弩', line: '「木鳶，出發！……啊，方向反了——沒事，轉回來了！」', run(s, L) { const k = K(s.y); pose(s, 'skill1'); efx('wing_gust', s.x, s.y - k * 0.5, {}, 40);
         L.slice(0, 4).forEach((e, i) => G.STORY.later(10 + i * 6, () => { if (!alive(e)) return; efx('blast', e.x, e.y - k * 0.2, { g: 1 }, 40); hit(s, e, 3); shake(5); })); } },
+    /* r3.801.0：守結界的盟友 */
+    '須佐之男': { cd: 460, n: '天叢雲・颶風', line: '「正面，交給我！」', run(s, L) { const k = K(s.y), f = s.face = (L[0].x > s.x ? 1 : -1); pose(s, 'susanoo_p2_overhead'); try { G.AFX.play('b_susanoo', 'fx_tornado_birth', { x: s.x + f * k * 1.4, y: s.y, size: k * 2.2, by: 'w', tpf: 3 }); } catch (x) {}
+        for (let i = 0; i < 3; i++) G.STORY.later(10 + i * 8, () => { const x = s.x + f * k * (1.4 + i * 1.1); try { G.AFX.play('b_susanoo', 'fx_tornado_loop', { x, y: s.y, size: k * 2.2, by: 'w', tpf: 3 }); } catch (q) {}
+          for (const e of G.E) if (alive(e) && Math.abs(e.x - x) < k * 1.1 && Math.abs(e.y - s.y) < k * 0.7 && e._su !== G.t) { e._su = G.t; hit(s, e, 2.6); if (!(e.boss || e.bb)) e.kb = f * k * 0.3; } shake(6); }); } },
+    '雅典娜': { cd: 480, n: '光之槍雨', line: '「正面，我和須佐一起。」', run(s, L) { const k = K(s.y); pose(s, 'at_spear_rain');
+        L.slice(0, 6).forEach((e, i) => G.STORY.later(12 + i * 5, () => { if (!alive(e)) return; try { G.AFX.play('b_ol_athena', 'fx_light_spear', { x: e.x, y: e.y, size: k * 1.8, by: 'h', anc: 'b', tpf: 3 }); } catch (q) {} hit(s, e, 2.4); efx('holy_glint', e.x, e.y - k * 0.5, {}, 30); })); G.STORY.later(30, () => shake(6)); } },
+    '阿斯蒙德': { cd: 420, n: '英靈之劍', line: '「英靈殿的人，跟上！」', run(s, L) { const k = K(s.y), f = s.face = (L[0].x > s.x ? 1 : -1); pose(s, 'attack2');
+        for (let i = 0; i < 2; i++) G.STORY.later(8 + i * 9, () => { const B = G.BOSS, P = ['#d84a3a', '#ffe0d0', '#2a0c08'], x = s.x + f * k * 1.1; if (B && B.slashFx) B.slashFx(x, s.y - k * 0.55, k * 1.6, f, P, i ? 'SL2' : 'SL1');
+          for (const e of G.E) if (alive(e) && (e.x - s.x) * f > -10 && Math.abs(e.x - s.x) < k * 2 && Math.abs(e.y - s.y) < k * 0.6) hit(s, e, 2); shake(5); }); } },
+    '屠剛': { cd: 480, n: '開山刀', line: '「還債的！往前！」', run(s) { const k = K(s.y); pose(s, 'skill1'); efx('whirlwind', s.x, s.y, { g: 1 }, 44);
+        G.STORY.later(10, () => { efx('stomp_wave', s.x, s.y, { g: 1 }, 40); shake(8); for (const e of near(s, k * 2.2)) { hit(s, e, 2.8); if (!(e.boss || e.bb)) e.kb = (e.x > s.x ? 1 : -1) * k * 0.35; } }); } },
     '蒙驍': { cd: 480, n: '破陣槍', line: '「拒馬關的槍，只往前！」', run(s) { const k = K(s.y); pose(s, 'skill1'); efx('whirlwind', s.x, s.y, { g: 1 }, 44); efx('stomp_wave', s.x, s.y, { g: 1 }, 40);
         G.STORY.later(8, () => { shake(8); for (const e of near(s, k * 2.4)) { hit(s, e, 3); if (!(e.boss || e.bb)) e.kb = (e.x > s.x ? 1 : -1) * k * 0.4; } }); } } };
   const BT = {};

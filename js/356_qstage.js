@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.798.0  (2026-12-18)　守護對象可以一起打（npc.fight：近身輪砍、每 5 下範圍大招）
+ * Version : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
+ * 舊版    : r3.798.0  (2026-12-18)　守護對象可以一起打（npc.fight：近身輪砍、每 5 下範圍大招）
  * 舊版    : r3.796.0  (2026-12-17)　新增。任務演出兩套共用系統：施法守點（ritual）、護送隊（convoy）
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
@@ -36,7 +38,7 @@
 
   /* ---------- 敵人鎖定 ---------- */
   let LURE = null;   // { lure:1, x, y, st, kind:'rit'|'conv' }
-  G.QLURE = e => (e && e._flee && !(e._aggT > 0) && alive(e) ? e._flee : LURE && e && e._lure && !(e._aggT > 0) && alive(e) ? LURE : null);   /* _flee：追逐戰裡逃跑的敵人，目標是出口 */
+  G.QLURE = e => (e && e._flee && !(e._aggT > 0) && alive(e) ? e._flee : LURE && e && e._lure && !(e._aggT > 0) && alive(e) ? LURE : (G.LURE2 && e && G.LURE2(e)) || null);   /* r3.801.0：LURE2＝終章守結界（363）：敵人去打盟友或結界 */   /* _flee：追逐戰裡逃跑的敵人，目標是出口 */
   function lureTick(list) { for (const e of list) { if (!alive(e)) continue; if (e.flash > 0 && e._hpSeen !== undefined && e.hp < e._hpSeen) e._aggT = 300; e._hpSeen = e.hp; if (e._aggT > 0) { e._aggT--; if (e.tgO === LURE || (e._flee && e.tgO === e._flee)) { e.tgO = null; e.tgT = 0; } } } }
   /* 敵人「打到」施法者／隊伍：出手那一下（atkHit 變 true）且在攻擊距離內 */
   /* 敵人打到施法者／隊伍：敵人出手時目標是 LURE → 49 PY.hurt 把次數記在 LURE.hits（近戰、招式、飛彈都算） */

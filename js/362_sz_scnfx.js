@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/362_sz_scnfx.js
- * 版本    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * 版本    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
+ * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.799.0  (2026-12-18)　頭目站位（need，身高照實際人形換算）、對話中特效也會播、假施放者讓特效是招式大小、B 級演出表（cue）、演出敵人在劇情結束時收掉；C 級與加強演出表；找人時優先找看得到的（含地圖友軍、過場演員）
  * 舊版    : r3.798.0  (2026-12-18)　新增：劇情演出指令（終章劇情對話裡「寫了動作、畫面沒演」的地方用）
  * 內容    : G.SZFX
@@ -33,7 +35,7 @@
   function kill(e, how, dir) { if (!live(e)) return; const k = K(e.y); e.kb = (dir || (e.x > H.x ? 1 : -1)) * k * 0.5; e.hp = 0; e.st = 'dead'; e.t = 0; e.stun = 0;
     fx(how === 'smoke' ? 'dark_wave' : how === 'light' ? 'holy_burst' : 'burrow_dust', e.x, e.y - k * 0.2, { g: 1 }, 40); if (how !== 'smoke') fx('blood_burst', e.x, e.y - k * 0.45, {}, 30); }
   const S = G.SZFX = {
-    L, later: (t, f) => later(t, f),
+    L, later: (t, f) => later(t, f), fx: (n, x, y, o, life) => fx(n, x, y, o, life),   /* r3.801.0：給 363 守結界用 */
     foes(types, n, o) { o = o || {}; const T = [].concat(types), lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1)), c = o.at || [H.x + 300, H.y], r = o.r || 260, out = [];
       if (o.cam !== false) S.cam((H.x + c[0]) / 2, (H.y + c[1]) / 2 - K(H.y) * 0.4, o.camT || 150);   /* 鏡頭帶到主角和衝進來的敵人中間 */
       return Promise.resolve(G.ASSET && G.ASSET.enemies ? G.ASSET.enemies(T) : 0).catch(() => 0).then(() => {
@@ -91,8 +93,15 @@
     jiaoBreath: () => { const n = S.who('蛟'), x = n ? n.x : front(340)[0], y = n ? n.y : H.y; for (let i = 0; i < 5; i++) later(i * 3, () => fx('water_jet', x + (H.x - x) * i / 5, y - 40, {}, 36)); later(16, () => { fx('landing_splash', H.x, H.y, {}, 40); S.quake(5); }); },
     jiaoHit: () => { const n = S.who('蛟'), x = n ? n.x : front(340)[0], y = n ? n.y : H.y; fx('wall_impact', x, y, {}, 45); fx('landing_splash', x, y, {}, 45); S.quake(10); G.hitstop = 6; },
     moonFoes: () => { const [x, y] = front(320); burstR(x, y, 'holy_glint', 4); S.foes(['sz_shuihu', 'sz_jiao'], 6, { at: [x, y], r: 230, from: [x, y + 160] }); },
-    shieldRock: () => { const [x, y] = front(260); for (let i = 0; i < 3; i++) later(i * 8, () => { fx('stone_crack', x + (i - 1) * 90, y - 120, {}, 40); fx('protective_ward', H.x, H.y, {}, 40); S.quake(8); }); },
-    shieldHole: () => { fx('protective_ward', H.x, H.y, {}, 60); fx('blast', H.x + H.face * 200, H.y - 80, {}, 45); S.quake(12); G.flash = 6; later(30, () => { fx('holy_burst', H.x - 120, H.y - 120, {}, 50); fx('holy_burst', H.x + 120, H.y - 120, {}, 50); }); },
+    /* r3.801.0：地淵戰場的結界在 x=300 一道直線（363）；演出都打在線上 */
+    barrierUp: () => { for (let i = 0; i < 7; i++) later(i * 5, () => { fx('protective_ward', 300, 492 + i * 64, {}, 60); if (i % 2) fx('holy_glint', 300, 470 + i * 64, {}, 40); }); },
+    barrierCrack: () => { const y = Math.max(520, Math.min(840, H.y)); fx('kick_impact', 300, y - 70, {}, 40); fx('stone_crack', 300, y - 40, {}, 50); fx('protective_ward', 300, y, {}, 50); S.quake(10);
+      later(34, () => { for (let i = 0; i < 4; i++) later(i * 4, () => { fx('holy_trail', 300, y - 120 + i * 50, {}, 40); fx('holy_glint', 300, y - 100 + i * 50, {}, 36); }); }); },   /* 拳頭打出裂痕 → 伏羲矩尺一劃補回去 */
+    shieldRock: () => { for (let i = 0; i < 4; i++) later(i * 7, () => { const y = 520 + i * 95; fx('bone_crush', 300, y - 60, {}, 45); fx('stone_crack', 300, y - 30, {}, 45); fx('protective_ward', 300, y, {}, 40); S.quake(9); });
+      later(30, () => { const w = S.who('女媧'); if (w) S.kneel(w); }); },   /* 巨石砸在結界上，女媧跪下一隻膝蓋 */
+    shieldDark: () => { for (let i = 0; i < 3; i++) later(i * 8, () => { const y = 560 + i * 120; fx('dark_wave', 330, y, {}, 50); fx('rot_mist', 310, y - 60, {}, 55); fx('stone_crack', 300, y, {}, 45); S.quake(7); }); later(26, () => { G.flash = 6; }); },   /* 觸手從地裂竄出打在結界上 */
+    potYokai: () => { const p = S.who('壺公'), x0 = p ? p.x : 250, y0 = p ? p.y : 690; fx('inward_vortex', x0, y0 - 80, {}, 40); for (let i = 0; i < 4; i++) later(8 + i * 6, () => { fx('bat_swarm', 300, 560 + i * 80, {}, 45); fx('holy_glint', 300, 540 + i * 80, {}, 36); }); },   /* 壺口飛出小妖補破口 */
+    shieldHole: () => { const y = Math.max(520, Math.min(840, H.y)); fx('protective_ward', 300, y, {}, 60); fx('blast', 300, y - 80, {}, 45); S.quake(12); G.flash = 6; later(30, () => { fx('holy_burst', 300, y - 160, {}, 50); fx('holy_burst', 300, y + 40, {}, 50); }); },
     goldCloud: () => { const [x] = front(300), y = sky(); fx('holy_glint', x, y, {}, 60); fx('holy_burst', x, y + 20, {}, 60); later(6, () => fx('holy_trail', x, y + 60, {}, 60)); }
   };
   function burstR(x, y, n, k) { for (let i = 0; i < (k || 3); i++) later(i * 5, () => fx(n, x + (Math.random() - 0.5) * 300, y + (Math.random() - 0.5) * 80, {}, 45)); }

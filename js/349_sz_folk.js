@@ -1,13 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.799.0  (2026-12-18)　馬車照劇情進度開站（沒去過的新任務區也能搭），任務頁加列可接任務的第一站
+ * 版本    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.800.1  (2026-12-18)　終章馬車／渡船：解鎖改看任務前置（支線墨家沒接也能去醉仙湖）；對話鏡頭可往地圖下緣外走，站最下面的人不躲在對話框後
+ * 舊版    : r3.799.0  (2026-12-18)　馬車照劇情進度開站（沒去過的新任務區也能搭），任務頁加列可接任務的第一站
  * 舊版    : r3.798.0  (2026-12-18)　目的地頁改成地圖縮圖卡片（同行旅繪圖）、任務要去的據點沒去過也能搭、野怪在場也能搭
  * 舊版    : r3.797.0  (2026-12-18)　車夫、船夫選單不再被一般閒聊蓋掉（馬車可以搭了）；新增區域站 8 處（走過或劇情到了就開），目的地改在選單頁（據點／區域／任務）
  * 舊版    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
- * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物半身像登記（女媧、伏羲、凌寒、姜芷、黎素心、蒙驍、壺公、赫連漠等 17 名＋假身、附身）；戍卒換拒馬關官兵圖；獵戶、漁夫改用編號（名字跟道場任務重複）
- * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
- * 舊版    : r3.766.0  (2026-12-16)　人物編號：神州半身像（百姓 6、第一批人物 13＋洛千機冷笑、屠剛附身）補進 G.ID，台詞用人物編號就對得到半身像
- * 舊版    : r3.765.0  (2026-12-16)　新增：終章・神州大陸 百姓 29 種＋驛站馬車、渡船（區域之間移動，選單照時雨）
  * 說明    : 一、百姓（a/p/n_sz_folk_*，出圖方第 1～3 批）：照 2026-12-16_0120_SZ_FOLK_ART_PROMPT 的據點表放進 8 個據點。
  *              走 20_npc（G.AMB）原本的配置：h＝走動的人、s＝商店（雜貨 goods／藥 med／兵器 smith）；專屬動作由 20_npc 隨機播。
  *              職業台詞、地點台詞、路人對話都用神州專用的（進神州地圖時換掉日本那套路人對話，離開換回）。
@@ -104,7 +102,7 @@
   /* r3.799.0：照劇情進度開——走過、或劇情已經走到那一段（最遠開始過的終章任務＋下一段）就能搭，沒去過的新任務區也能直接去 */
   const ORD = ['sz_pre', 'sz1', 'sz1_dock', 'sz2', 'sz3', 'sz4', 'sz5', 'sz6', 'szm', 'sz7', 'sz8', 'sz9', 'sz10', 'sz11', 'mo', 'sz12', 'sz13', 'sz14', 'sz15', 'wr', 'sz16', 'sz17', 'sz18', 'sz19', 'szep'];
   const TQ = { SZ01: 'sz1', SZ04: 'sz2', SZ14: 'sz5', SZ22: 'sz7', SZ34: 'sz8', SZ28: 'sz12', SZ38: 'sz17' };
-  const reach = q => { const qs = G.SAVE.data.qs || {}; let far = -1; ORD.forEach((k, i) => { if (qs[k]) far = i; }); const i = ORD.indexOf(q); return i >= 0 && i <= far + 1 && (i <= far || !!(G.QST && G.QST.by[q] && (!G.QST.by[q].after || [].concat(G.QST.by[q].after).every(a => G.QST.isDone(a))))); };
+  const reach = q => { const qs = G.SAVE.data.qs || {}, Q = G.QST, o = Q && Q.by[q]; if (qs[q]) return true; if (!o) return false; const i = ORD.indexOf(q); if (ORD.slice(i + 1).some(k => qs[k])) return true; return (!o.after || [].concat(o.after).every(a => Q.isDone(a))) && (!o.need || !!o.need()); };   /* r3.800.1：不再照 ORD 順序卡（墨家是支線，沒接就把醉仙湖卡住）——開始過、後面的任務開始過、或前置任務都完成（可接）就開 */
   const areaOpen = A0 => !!(F().sz_t_all || A0[2].some(m => F()['sz_v_' + m]) || reach(A0[3]));
   const SEEN = id => 'sz_t_' + id;
   const opened = id => !!(F()[SEEN(id)] || F().sz_t_all || F()['sz_v_' + id] || (TQ[id] && reach(TQ[id])));
@@ -189,5 +187,5 @@
     if (sz && !F()['sz_v_' + id]) { F()['sz_v_' + id] = 1; G.SAVE.markDirty(); }
     spawnPost(id); return r; };
 
-  G.SZF = { TOWN, POST, VEH, AREA, open: opened, areaOpen, ride, talk, pickPage };
+  G.SZF = { TOWN, POST, VEH, AREA, open: opened, areaOpen, ride, talk, pickPage, reach, questSpots };
 })();

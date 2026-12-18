@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/347_sz_boss.js
- * 版本    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
+ * 版本    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
+ * 舊版    : r3.802.0  (2026-12-18)　終章頭目強化：芬里爾、蘇爾特、洛基、許珀里翁、伊阿珀托斯、克洛諾斯每招專屬特效＋新招（吞噬、插劍熔岩、焚世半場、分身、五神器、日落、回溯、收割）、連段、護衛；赫爾亡者之手＋生死審判；安全圈顏色修正
+ * 舊版    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
  * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物接入：赫連漠、壺公正式頭目（赫連漠沉沙＝沉＋出、召沙鬼；壺公收／放／壺中天地）
  * 舊版    : r3.770.0  (2026-12-16)　切磋戰（掉到三成血就收手、雙方都不倒）；洛千機切磋（第五段，不信他才有）
  * 舊版    : r3.769.1  (2026-12-16)　牛魔王半血變大白牛、撒旦半血白羽轉黑羽（同一場換圖換招、血量補滿）；北歐三頭目深淵版（芬里爾召爬行者、蘇爾特斷劍重燃、洛基命運之線）
- * 舊版    : r3.769.0  (2026-12-16)　神州補件頭目 23 種登記：夔王、蚩尤（盤古斧）、機關衛士・首、克洛諾斯、許珀里翁、伊阿珀托斯、牛魔王（人形／大白牛）、撒旦（白羽／黑羽）、器冢十大神器化身（半血覺醒＋絕招）；mkBoss 可換登場／狂暴動作、狂暴後追加招式；特效全部用現有粒子
- * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
  * 說明    : 鑿齒（畫面身高 2.6 個主角；交接設定 3.5 在手機橫向畫面會超出上緣）：盾撞（前方近身、擊退）、長矛三連刺（前方直線三段）、齒鑿衝鋒（低頭直線貫穿）、長矛橫掃一圈（周身兩段）、盾砸地（周身震波、震飛）。
  *           血量 50%：咆哮進入狂暴——攻擊 +25%、出招間隔縮短，加入「舉盾架勢」：架盾期間受傷 −90%，架盾時被打到 → 架勢結束時盾擊反擊（周身、擊退震飛）；
  *           沒被打 → 只收盾（玩家等他放下就好）。提示列（B.HINTS）：衝鋒、砸地、架勢顯示「該做什麼＋倒數」。
@@ -195,13 +195,60 @@
     burrow: { go(e, m, k) { }, step(e, m, k) { if (m.t === m.E[1] - 30) { const T = G.H; m.px = T.x; m.py = T.y; circle(T.x, T.y, k * m.c.r, 30); } },
       ev(e, m, k, j) { if (j === 0) { efx(e, 'burrow_dust', e.x, e.y, { g: 1 }, 50); return false; } if (j === 1) { if (m.px != null) { e.x = m.px; e.y = m.py; } efx(e, 'burrow_dust', e.x, e.y, { g: 1 }, 50); return false; }
         doFx(e, m, e.x, e.y, k); return inCircle(e.x, e.y, k * m.c.r); } },
-    ring: { go(e, m, k) { circle(e.x, e.y, k * m.c.r, m.E[1]); circle(e.x, e.y, k * m.c.safe, m.E[1], '90,200,120'); },
+    ring: { go(e, m, k) { circle(e.x, e.y, k * m.c.r, m.E[1]); circle(e.x, e.y, k * m.c.safe, m.E[1], '160,230,180').safe = 1; },   /* r3.802.0：安全圈要用 221 認得的安全色，不然一律畫成紅色 */
       ev(e, m, k, j) { if (j === 0) return false; doFx(e, m, e.x, e.y, k); const d = Math.hypot(tgt().x - e.x, (tgt().y - e.y) * 1.5); return j === 1 && d < k * m.c.r && d > k * m.c.safe; } } };
-  const mkMove = (B2, c) => ({ go(e, m) { if (c.k !== 'swap') toward(e); m.c = c; play(e, c.an); m.E = c.ev.map(i => B2.at(c.an, i)); m.L = Math.max(B2.du(c.an), m.E[m.E.length - 1] + 2); KD[c.k].go(e, m, kk(e)); },
+  /* ============ r3.802.0：終章頭目強化——共用特效與新招式種類 ============
+   * 特效一律用現有素材：26 的 slashFx／impactFx／stompFx／crack／inkFx、251 的 GX（地裂電紋、天雷、閃白、變暗、擊飛）、ELFX 招式動畫（eruption、holy_strike…）。 */
+  const GXo = () => G.OLB && G.OLB.GX, T5o = () => B.T5 && B.T5(), CST = (x, y) => ({ x, y, face: 1, mv: { k: 'scn' }, boss: 1 });   /* CST＝在某點放招式特效用的假施放者（頭目級大小） */
+  const XF = {
+    /* 一條地裂：沿線冒裂石（ELFX stone_crack），只在終點放一次 26 的大地裂（B.crack 很亮，同時好幾個會把畫面洗白） */
+    crackLine(x0, y0, x1, y1, k, P, n) { n = n || 4; for (let i = 1; i <= n; i++) { const q = i / n, x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q; setTimeout(() => { efx(CST(x, y), 'stone_crack', x, y, { g: 1 }, 45); if (i === n) { if (B.crack) B.crack(x, y, k * 0.9, { life: 1400 }); if (B.impactFx) B.impactFx(x, y, 0.9, P); } }, i * 40); } },
+    pillar(e, x, y, k, P, n) { efx(e, n || 'eruption', x, y, { g: 1 }, 60); if (B.stompFx) B.stompFx(x, y, 1.6, P); const g = GXo(); if (g) g.cracks(x, y, 1.6, { P }); },
+    /* 一次好幾根時用輕版（只有招式動畫＋地裂），避免疊加發光把畫面整片洗白 */
+    pillarL(e, x, y, k, P, n, d) { setTimeout(() => { efx(e, n || 'eruption', x, y, { g: 1 }, 55); efx(CST(x, y), 'stone_crack', x, y, { g: 1 }, 45); }, (d || 0) * 16); },
+    bolt(x, y, s, P) { const g = GXo(); if (g) g.godBolt(x, y, s || 1, { P, sh: 8, fl: 0.25 }); },
+    ring(e, x, y, R, P) { if (B.stompFx) B.stompFx(x, y, R, P); const g = GXo(); if (g) g.cracks(x, y, R * 0.8, { P }); },
+    burn(e, pts, r, life, P, n) { const k = HH() * SC.depth(pts[0][1]); for (const [x, y] of pts) B.zones.push({ k: 'burn', e, x, y, t: 0, life, r: k * r, every: 30 });   /* 地上留著燒：每 0.5 秒碰到就受傷 */
+      let t = 0; const lp = () => { if (!B.enc || B.enc.done || (t += 12) > life) return; const p = pts[Math.floor(Math.random() * pts.length)]; efx(e, n || 'fire_burst', p[0] + (Math.random() - 0.5) * k * r, p[1] + (Math.random() - 0.5) * k * r * 0.5, { g: 1 }, 40); G.STORY.later(12, lp); }; lp(); } };
+  Object.assign(KD, {
+    /* 三道扇形直線（飛刀、鏡光） */
+    fan: { go(e, m, k) { const T = tgt(), a0 = Math.atan2(T.y - e.y, T.x - e.x), sp = m.c.sp || 0.3; m.L3 = [-sp, 0, sp].map(d => [e.x + Math.cos(a0 + d) * k * m.c.L, e.y + Math.sin(a0 + d) * k * m.c.L * 0.6]); m.L3.forEach(p => lane(e.x, e.y, p[0], p[1], k * m.c.w, m.E[0])); },
+      ev(e, m, k) { let h = false; for (const p of m.L3) { doFx(e, m, (e.x + p[0]) / 2, (e.y + p[1]) / 2, k); if (inLane(e.x, e.y, p[0], p[1], k * m.c.w)) h = true; } return h; } },
+    /* 一圈一圈往外擴（大地翻起、琴音）：第 j 個事件打第 j 圈的環帶 */
+    rings: { go(e, m, k) { m.cx = e.x; m.cy = e.y; m.c.R.forEach((r, i) => circle(e.x, e.y, k * r, m.E[i])); },
+      ev(e, m, k, j) { const r = k * m.c.R[j], r0 = j ? k * m.c.R[j - 1] * 0.8 : 0, d = Math.hypot(tgt().x - m.cx, (tgt().y - m.cy) * 1.5); return d < r && d >= r0; } },
+    /* 從身上往六個方向裂開（插劍熔岩） */
+    radial: { go(e, m, k) { const D6 = [[1, 0], [-1, 0], [0.75, 0.45], [-0.75, 0.45], [0.75, -0.45], [-0.75, -0.45]]; m.R6 = D6.map(([dx, dy]) => [e.x + dx * k * m.c.L, e.y + dy * k * m.c.L * 0.6]); m.R6.forEach(p => lane(e.x, e.y, p[0], p[1], k * m.c.w, m.E[0])); },
+      ev(e, m, k) { let h = false; for (const p of m.R6) if (inLane(e.x, e.y, p[0], p[1], k * m.c.w)) h = true; return h; } },
+    /* 半場燒起來（焚世之火）：主角那一側整片，之後留著燒 */
+    half: { go(e, m, k) { const T = tgt(); m.sd = T.x < e.x ? -1 : 1; m.x1 = e.x + m.sd * k * 11; lane(e.x, e.y, m.x1, e.y, k * 3.2, m.E[0]); },
+      ev(e, m, k) { const pts = []; for (let i = 1; i <= 7; i++) for (const dy of [-k * 1.3, 0, k * 1.3]) pts.push([e.x + m.sd * k * 1.5 * i, e.y + dy * 0.6]); XF.burn(e, pts, 1.0, S(5), PAL.fire, 'fire_burst'); return inLane(e.x, e.y, m.x1, e.y, k * 3.2); } },
+    /* 日落：畫面變暗，只有三個光圈裡安全，圈外每 0.5 秒受傷 */
+    sunset: { go(e, m, k) { const T = tgt(); m.safe = [[T.x - k * 2.2, T.y], [T.x + k * 2.4, T.y + 30], [T.x, T.y - 60]].map(([x, y]) => (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]); },
+      step(e, m, k) { if (m.t < m.E[0]) return; const el = m.t - m.E[0], g = GXo(); if (el === 0 && g) g.darken(0.62, S(m.c.hold || 5)); if (el % 50 === 0) for (const [x, y] of m.safe) { circle(x, y, k * 1.15, 50, '255,236,170').safe = 1; efx(e, 'holy_glint', x, y - k * 0.3, { g: 1 }, 40); }
+        if (el > 30 && el % 30 === 0) { const T = tgt(), ok = m.safe.some(([x, y]) => Math.hypot(T.x - x, (T.y - y) * 1.5) < k * 1.15); if (!ok && hit(e, 0.32)) efx(e, 'holy_strike', T.x, T.y, { g: 1 }, 40); } },
+      ev(e, m, k) { return false; } },
+    /* 時間回溯：撐 3 秒，期間沒被打掉 3% 血 → 回 8% 血 */
+    rewind: { go(e, m, k) { m.h0 = e.hp; m.J = m.E[0] + S(m.c.hold || 3) - 2; circle(e.x, e.y, k * 1.8, m.J, '170,120,230'); efx(e, 'reverse_curse', e.x, e.y, { g: 1 }, 80); },
+      step(e, m, k) { if (m.t === m.E[0]) play(e, m.c.an, true); if (m.t % 20 === 0 && m.t < m.J) efx(e, 'inward_vortex', e.x, e.y - k * 0.6, { g: 1 }, 30);
+        if (m.t === m.J) { if (m.h0 - e.hp < e.hpMax * 0.03) { e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.08); efx(e, 'holy_burst', e.x, e.y - k, { g: 1 }, 60); const g = GXo(); if (g) g.flash(0.2, '200,170,255'); G.UI.toast('時間倒回去了——傷口不見了'); }
+          else { if (B.impactFx) B.impactFx(e.x, e.y, 2, PAL.dark); SC.shake = 10; G.UI.toast('打斷了！'); } } },
+      ev(e, m, k) { return false; } },   /* 撐 hold 秒（播 roar 動作），期間被打掉 3% 血就算打斷 */
+    /* 分身（洛基）：瞬移到三個點之一，另外兩點留殘影，殘影各丟一道飛刀 */
+    split: { go(e, m, k) { const T = tgt(), P3 = [[T.x - k * 3, T.y - 20], [T.x + k * 3, T.y + 20], [T.x + (Math.random() < 0.5 ? -1 : 1) * k * 1.5, T.y - k * 1.6]].map(([x, y]) => (SC.snap && SC.snap(x, y, 'walk', 220)) || [x, y]);
+        const i0 = Math.floor(Math.random() * 3); efx(e, 'rot_mist', e.x, e.y - k * 0.4, { g: 1 }, 40); e.x = P3[i0][0]; e.y = P3[i0][1]; toward(e); m.ph = P3.filter((_, i) => i !== i0); efx(e, 'dark_wave', e.x, e.y, { g: 1 }, 40);
+        const u = A.get(e.unit), cl = u && (u.act.al_idle_r || u.act.al_idle), s0 = sc(e), live = m.E[m.E.length - 1] + 10;
+        if (G.VX && G.VX.custom && cl) for (const p of m.ph) { const f = T.x < p[0]; let t = 0; G.VX.custom(() => { if (++t > live || !B.enc || B.enc.done) return; A.draw(u, A.frameAt(cl, G.t * TK), p[0], p[1], s0, f, 0.55); }, live); }
+        for (const p of m.ph) lane(p[0], p[1], T.x, T.y, k * 0.55, m.E[0]); m.tg = [T.x, T.y]; },
+      ev(e, m, k, j) { let h = false; for (const p of m.ph) { if (j === 0) { if (B.slashFx) B.slashFx((p[0] + m.tg[0]) / 2, (p[1] + m.tg[1]) / 2 - k * 0.4, k * 1.6, p[0] < m.tg[0] ? 1 : -1, PAL.dark, 'SL6'); efx(e, 'cross_cut', m.tg[0], m.tg[1] - k * 0.4, { g: 1 }, 40); if (inLane(p[0], p[1], m.tg[0], m.tg[1], k * 0.55)) h = true; }
+          else efx(e, 'rot_mist', p[0], p[1] - k * 0.4, { g: 1 }, 40); } return h; } } });
+  /* r3.802.0：c.gx(e, m, k, j)＝每個事件的專屬特效（地裂、火柱、光矛…照頭目配色、打在招式落點）；c.hold＝招式持續秒數（日落、回溯這種要撐一段時間的）；c.then＝接著出的下一招（連段） */
+  const mkMove = (B2, c) => ({ go(e, m) { if (c.k !== 'swap') toward(e); m.c = c; play(e, c.an); m.E = c.ev.map(i => B2.at(c.an, i)); m.L = Math.max(B2.du(c.an), m.E[m.E.length - 1] + 2, c.hold ? m.E[0] + S(c.hold) : 0); KD[c.k].go(e, m, kk(e)); },
     step(e, m) { const k = kk(e), K = KD[c.k]; if (K.step) K.step(e, m, k); const j = m.E.indexOf(m.t);
-      if (j >= 0) { const hitOk = K.ev(e, m, k, j); if (c.sh) SC.shake = Math.max(SC.shake || 0, c.sh); if (hitOk && hit(e, c.m)) blow(e.x, e.y, c.kb || 0, c.up || 0);
+      if (j >= 0) { const hitOk = K.ev(e, m, k, j); if (c.gx) try { c.gx(e, m, k, j); } catch (x) { console.warn('gx', c.an, x); } if (c.sh) SC.shake = Math.max(SC.shake || 0, c.sh); if (hitOk && hit(e, c.m)) blow(e.x, e.y, c.kb || 0, c.up || 0);
         if (c.sum && j === 0 && G.spawnOni) { const live = G.E.filter(q => q.type === c.sum.t && q.st !== 'dead').length;   /* r3.769.1：召喚小怪（芬里爾召深淵之物）：場上最多 4 隻 */
-          for (let i = 0; i < Math.min(c.sum.n, 4 - live); i++) { const x = e.x + (i ? -1 : 1) * k * (1.2 + i * 0.4), y = e.y + (i % 2 ? 30 : -20), sp = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]; const q = G.spawnOni(sp[0], sp[1], 10, e.lv, c.sum.t); if (q) efx(q, 'dark_wave', q.x, q.y, { g: 1 }, 40); } } } return m.t >= m.L; },
+          for (let i = 0; i < Math.min(c.sum.n, 4 - live); i++) { const x = e.x + (i ? -1 : 1) * k * (1.2 + i * 0.4), y = e.y + (i % 2 ? 30 : -20), sp = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]; const q = G.spawnOni(sp[0], sp[1], 10, e.lv, c.sum.t); if (q) efx(q, 'dark_wave', q.x, q.y, { g: 1 }, 40); } } }
+      const fin = m.t >= m.L; if (fin && c.then && e.enc && e.enc.v) e.enc.v.next = [].concat(c.then)[Math.floor(Math.random() * [].concat(c.then).length)]; return fin; },
     stop(e, m) { if (m && m.held) { m.held = 0; } } });
   const REGD = {};   /* r3.769.1：登記過的頭目定義（換階段用） */
   /* 換階段（牛魔王人形 → 大白牛、撒旦白羽 → 黑羽）：同一場戰鬥裡換成另一個頭目的圖與招式，血量補滿當作新的一條，重播登場 */
@@ -228,10 +275,14 @@
         if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
         if (o.duel && !enc.done && (e.hp <= e.hpMax * o.duel || v.duelEnd)) { duelEnd(e); return; }   /* r3.770.0：切磋戰——誰先掉到三成血就結束，雙方都不倒 */
         if (!o.duel && !v.rz && e.hp <= e.hpMax * (o.next ? o.next.at || 0.5 : 0.5)) { v.rz = 1; if (e.mv) end(e); begin(e, o.next ? 'phase' : 'rage'); enc.cd = S(0.8); return; }
+        if (o.escort && !v.duel) { const es = o.escort; if (v.t % S(es.every || 18) === 0 && G.spawnOni) { const live = G.E.filter(q => q.esc === e && q.st !== 'dead' && q.hp > 0).length;   /* r3.802.0：頭目帶護衛（每隔一陣子從頭目身邊冒出幾隻，場上最多 cap 隻） */
+            for (let i = 0; i < Math.min(es.n || 2, (es.cap || 6) - live); i++) { const k2 = kk(e), x = e.x + (Math.random() - 0.5) * k2 * 4, y = e.y + (Math.random() - 0.5) * 120, sp = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y], q = G.spawnOni(sp[0], sp[1], 10 + i * 8, e.lv, pick([].concat(es.t)));
+              if (q) { q.esc = e; q.hwq = 1; efx(q, es.fx || 'dark_wave', q.x, q.y, { g: 1 }, 40); } } } }
+        if (v.next && !e.mv && e.st !== 'hurt') { const nx = v.next; v.next = null; begin(e, nx); enc.cd = S(v.rage ? 0.25 : 0.4); return; }   /* r3.802.0：連段：上一招收招直接接下一招 */
         if (e.mv || enc.cd > 0 || e.st === 'hurt') return; const T = tgt(), d = Math.hypot(T.x - e.x, (T.y - e.y) * 1.5), k = kk(e);
         let L = (d < k * (o.near || 2.6) ? o.close : o.far).slice(); if (v.rage && (v.ecd || 0) <= v.t) L = L.concat(RL, RL);
         let kx = pick(L); if (kx === v.last && Math.random() < 0.6) kx = pick(L); v.last = kx; if (RL.includes(kx)) v.ecd = v.t + S(8);
-        begin(e, kx); enc.cd = S(v.rage ? rnd(0.6, 1.0) : rnd(1.0, 1.5)); },
+        begin(e, kx); enc.cd = Math.random() < 0.5 ? S(0.15) : S(v.rage ? rnd(0.5, 0.8) : rnd(0.8, 1.2)); },   /* r3.803.0：一半機率收招直接接下一招（連段） */
       onDamage: o.onDamage, init(enc) { const e = enc.units[0]; enc.name = (o.sub || '十大兇獸') + '　' + o.name; e.face = e.face || -1; enc.v = { t: 0, duel: !!o.duel }; if (o.next && B.load) B.load('sz_' + o.next.id); if (o.foes && G.ASSET) try { G.ASSET.enemies(o.foes); } catch (x) {} } });
     if (B.HINTS) for (const [n, c] of Object.entries(o.mv)) if (c.n) B.HINTS['sz_' + id + ':' + n] = (e, m) => { const end2 = m.E ? m.E[m.E.length - 1] : 0, nx = m.E ? m.E.find(t => t > m.t) : null; return nx != null ? { n: c.n, a: c.a, left: (c.k === 'aim' || c.k === 'gust' ? end2 : nx) - m.t, tot: end2, cast: e } : null; };
   };
@@ -349,30 +400,36 @@
       skill2: { an: 'skill2', k: 'lane', ev: [4, 6, 8, 10], L: 4.6, w: 1.0, m: 0.6, fx: ['fire_wave', 'heat_wave'], pal: 'fire', n: '開爐噴火', a: '往上下閃開' },
       skill3: { an: 'skill3', k: 'grab', ev: [6, 7, 8], cx: 2.6, m: 0.9, fx: ['impact', 'coil_pressure'], pal: 'steel', n: '鎖鏈抓人', a: '別站在牠正前方' },
       enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.0, m: 1.0, kb: 1.6, fx: ['blast', 'fire_burst'], pal: 'fire', sh: 9, n: '外殼炸開', a: '離開紅圈' } } });
-  mkBoss('kronos', { pre: 'kr', name: '克洛諾斯', size: 3.6, pal: 'dark', sub: '泰坦之王', near: 2.8, bust: 'bust_kronos', hpK: 30, rageTip: '日晷碎了——時間停住會更頻繁，被停住時別貼在他身邊',
-    close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['attack2', 'skill1', 'skill3'], rageL: ['skill1', 'enrage'],
-    mv: { attack1: { an: 'attack1', k: 'front', ev: [5], cx: 1.8, r: 2.0, m: 1.3, kb: 1.0, fx: ['slash', 'dark_wave'], pal: 'dark' },
-      attack2: { an: 'attack2', k: 'lane', ev: [4], L: 5.0, w: 0.8, m: 1.1, kb: 0.8, fx: ['gd_shadow_bind', 'impact'], pal: 'dark', n: '鎖鏈甩打', a: '往上下閃開' },
-      skill1: { an: 'skill1', k: 'aim', ev: [4, 7], r: 1.8, m: 0.8, fx: ['gd_rune', 'reverse_curse'], pal: 'dark', sh: 6, n: '時間停住', a: '離開腳下的圈' },
-      skill2: { an: 'skill2', k: 'grab', ev: [6, 8, 9], cx: 2.0, m: 1.2, fx: ['drain', 'impact'], pal: 'dark', n: '吞噬', a: '別站在他手邊' },
-      skill3: { an: 'skill3', k: 'lane', ev: [6], L: 4.6, w: 1.3, m: 1.6, kb: 1.4, fx: ['dark_wave', 'slash'], pal: 'dark', sh: 8, n: '斜劈收割', a: '往上下閃開' },
-      enrage: { an: 'enrage', k: 'self', ev: [6, 9], r: 3.8, m: 0.9, kb: 1.6, fx: ['dark_wave', 'stomp_wave'], pal: 'dark', sh: 10, n: '日晷破裂', a: '離開紅圈' } } });
+  /* r3.802.0：克洛諾斯強化：斜劈收割改成整排橫掃（很長很寬，只能往上下閃）、鎖鏈甩打接收割、新招「時間回溯」（撐 3 秒，沒打斷就回血）、日晷破裂兩圈地裂；帶泰坦眷屬護衛 */
+  mkBoss('kronos', { pre: 'kr', name: '克洛諾斯', size: 3.6, pal: 'dark', sub: '泰坦之王', near: 2.8, bust: 'bust_kronos', hpK: 40, atkK: 2.4, rageTip: '日晷碎了——時間停住和回溯會更頻繁，回溯時一定要打斷他',
+    escort: { t: ['sz_titan_fist', 'sz_titan_shield'], n: 2, every: 20, cap: 4, fx: 'dark_wave' },
+    close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['attack2', 'skill1', 'skill3', 'skill4'], rageL: ['skill1', 'enrage', 'skill4'],
+    mv: { attack1: { an: 'attack1', k: 'front', ev: [5], cx: 1.8, r: 2.0, m: 1.3, kb: 1.2, fx: ['slash', 'dark_wave'], pal: 'dark', gx: (e, m, k) => { if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.7, k * 2.8, e.face, PAL.dark, 'SL2', 0.2); XF.crackLine(e.x, e.y, m.cx + e.face * k, e.y, k, PAL.dark, 3); } },
+      attack2: { an: 'attack2', k: 'lane', ev: [4], L: 6.0, w: 0.8, m: 1.1, kb: 0.8, fx: ['gd_shadow_bind', 'impact'], pal: 'dark', n: '鎖鏈甩打', a: '往上下閃開', then: 'skill3', gx: (e, m, k) => { const g = GXo(); if (g) g.line(e.x, e.y - k * 0.5, m.x1, e.y - k * 0.4, { P: PAL.dark }); XF.crackLine(e.x, e.y, m.x1, e.y, k, PAL.dark, 4); } },
+      skill1: { an: 'skill1', k: 'aim', ev: [4, 7, 10], r: 1.8, m: 0.8, fx: ['gd_rune', 'reverse_curse'], pal: 'dark', sh: 6, n: '時間停住', a: '離開腳下的圈', gx: (e, m, k, j) => { const p = m.P[j]; if (p) XF.ring(e, p[0], p[1], 1.8, PAL.dark); } },
+      skill2: { an: 'skill2', k: 'grab', ev: [6, 8, 9], cx: 2.0, m: 1.3, fx: ['drain', 'impact'], pal: 'dark', n: '吞噬', a: '別站在他手邊' },
+      skill3: { an: 'skill3', k: 'lane', ev: [6], L: 10, w: 1.7, m: 1.7, kb: 1.6, up: 0.8, fx: ['dark_wave', 'slash'], pal: 'dark', sh: 12, n: '收割', a: '整排都會砍到——往上或往下閃', gx: (e, m, k) => { if (B.slashFx) for (let i = 1; i <= 2; i++) setTimeout(() => B.slashFx(e.x + e.face * k * (i * 3 - 0.8), e.y - k * 0.6, k * 3.4, e.face, PAL.dark, i % 2 ? 'SL1' : 'SL2', 0.15), i * 70); XF.crackLine(e.x, e.y, m.x1, e.y, k * 1.3, PAL.dark, 6); } },
+      skill4: { an: 'roar', k: 'rewind', ev: [3, 11], hold: 3.2, m: 0, fx: ['reverse_curse'], pal: 'dark', n: '時間回溯', a: '快打斷他——不然傷口會倒回去' },
+      enrage: { an: 'enrage', k: 'rings', ev: [6, 9, 12], R: [1.8, 3.2, 4.6], m: 1.0, kb: 1.6, up: 0.8, fx: ['dark_wave', 'stomp_wave'], pal: 'dark', sh: 10, n: '日晷破裂', a: '地裂一圈一圈往外——等它過去', gx: (e, m, k, j) => { XF.ring(e, m.cx, m.cy, m.c.R[j], PAL.dark); if (!j) { const g = GXo(); if (g) g.darken(0.3, S(2.5)); } } } } });
   mkBoss('hyperion', { pre: 'hp', name: '許珀里翁', size: 3.0, pal: 'holy', sub: '泰坦・日之神', near: 2.6, bust: 'bust_hyperion', rageTip: '日輪狂暴——光矛和落日會連著來',
-    close: ['attack1', 'attack2', 'skill3'], far: ['skill1', 'skill2', 'skill3'], rageL: ['skill2', 'enrage'],
-    mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 3.6, w: 0.7, m: 1.3, kb: 1.0, fx: ['holy_strike', 'holy_trail'], pal: 'holy' },
-      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.5, r: 1.9, m: 1.1, kb: 0.8, fx: ['slash', 'holy_glint'], pal: 'holy' },
-      skill1: { an: 'skill1', k: 'aim', ev: [3, 7, 11], r: 1.0, m: 0.8, fx: ['holy_strike', 'holy_burst'], pal: 'holy', n: '光矛三連投', a: '一直移動，別停下' },
-      skill2: { an: 'skill2', k: 'aim', ev: [8], r: 2.2, m: 1.6, up: 1.0, fx: ['fire_burst', 'heat_wave'], pal: 'fire', sh: 10, n: '日輪落下', a: '離開腳下的大圈' },
-      skill3: { an: 'skill3', k: 'dash', ev: [3, 4, 8], L: 6.5, w: 0.9, m: 1.4, kb: 1.6, fx: ['stomp', 'holy_trail'], pal: 'holy', sh: 7, n: '衝鋒', a: '往側邊閃開' },
-      enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.4, m: 1.1, kb: 1.6, fx: ['holy_burst', 'fire_wave'], pal: 'holy', sh: 9, n: '日輪爆發', a: '離開紅圈' } } });
+    close: ['attack1', 'attack2', 'skill3'], far: ['skill1', 'skill2', 'skill3', 'skill4'], rageL: ['skill2', 'enrage', 'skill4'],
+    escort: { t: ['sz_titan_sling', 'sz_titan_fist'], n: 2, every: 22, cap: 4, fx: 'holy_glint' }, hpK: 34, atkK: 2.3,
+    mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 4.6, w: 0.7, m: 1.3, kb: 1.0, fx: ['holy_strike', 'holy_trail'], pal: 'holy', then: 'attack2', gx: (e, m, k) => { if (B.thrustFx) B.thrustFx((e.x + m.x1) / 2, e.y - k * 0.6, k * 3, e.face, PAL.holy); XF.crackLine(e.x, e.y, m.x1, e.y, k, PAL.holy, 3); } },
+      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.5, r: 1.9, m: 1.1, kb: 1.0, fx: ['slash', 'holy_glint'], pal: 'holy', gx: (e, m, k) => { if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.7, k * 2.4, e.face, PAL.holy, 'SL1'); } },
+      skill1: { an: 'skill1', k: 'aim', ev: [3, 7, 11], r: 1.1, m: 0.9, fx: ['holy_strike', 'holy_burst'], pal: 'holy', n: '光矛三連投', a: '一直移動，別停下', gx: (e, m, k, j) => { const p = m.P[j]; if (p) XF.bolt(p[0], p[1], 0.9, PAL.holy); } },
+      skill2: { an: 'skill2', k: 'aim', ev: [8], r: 2.4, m: 1.7, up: 1.2, fx: ['fire_burst', 'heat_wave'], pal: 'fire', sh: 12, n: '日輪落下', a: '離開腳下的大圈', gx: (e, m, k) => { const p = m.P[0]; if (!p) return; XF.ring(e, p[0], p[1], 2.4, PAL.fire); XF.burn(e, [p, [p[0] - k * 1.2, p[1]], [p[0] + k * 1.2, p[1]]], 1.0, S(3), PAL.fire); const g = GXo(); if (g) g.flash(0.2, '255,220,150'); } },
+      skill3: { an: 'skill3', k: 'dash', ev: [3, 4, 8], L: 8, w: 0.9, m: 1.4, kb: 1.6, fx: ['stomp', 'holy_trail'], pal: 'holy', sh: 8, n: '衝鋒', a: '往側邊閃開，地上會燒', gx: (e, m, k, j) => { if (j === m.E.length - 1) { const pts = []; for (let i = 0; i <= 4; i++) pts.push([m.sx + (m.ex - m.sx) * i / 4, m.sy + (m.ey - m.sy) * i / 4]); XF.burn(e, pts, 0.8, S(3), PAL.holy, 'holy_strike'); } } },
+      skill4: { an: 'roar', k: 'sunset', ev: [4], hold: 5.5, m: 0, fx: ['holy_burst'], pal: 'holy', n: '日落', a: '天黑了——躲進光圈裡' },
+      enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.6, m: 1.2, kb: 1.8, up: 1.0, fx: ['holy_burst', 'fire_wave'], pal: 'holy', sh: 10, n: '日輪爆發', a: '離開紅圈', gx: (e, m, k) => { XF.ring(e, e.x, e.y, 3.6, PAL.holy); for (let i = 0; i < 4; i++) setTimeout(() => efx(e, 'holy_strike', e.x + Math.cos(i * 1.57) * k * 2.6, e.y + Math.sin(i * 1.57) * k * 1.2, { g: 1 }, 50), i * 90); } } } });
   mkBoss('iapetus', { pre: 'ia', name: '伊阿珀托斯', size: 3.0, pal: 'earth', sub: '泰坦・槍之神', near: 2.6, bust: 'bust_iapetus', rageTip: '大地翻起——岩刺會整排冒出來，往側邊閃',
     close: ['attack1', 'attack2', 'skill3'], far: ['skill1', 'skill2', 'skill1'], rageL: ['skill3', 'enrage'],
-    mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 3.8, w: 0.7, m: 1.3, kb: 1.0, fx: ['fk_thrust', 'impact'], pal: 'steel' },
-      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.5, r: 1.9, m: 1.1, kb: 1.0, fx: ['fk_sweep', 'slash'], pal: 'steel' },
-      skill1: { an: 'skill1', k: 'lane', ev: [5], L: 6.5, w: 0.9, m: 1.4, up: 1.0, fx: ['stone_crack', 'eruption'], pal: 'earth', sh: 8, n: '插地裂岩', a: '往上下閃開' },
-      skill2: { an: 'skill2', k: 'aim', ev: [6], r: 1.2, m: 1.4, kb: 1.0, fx: ['fk_thrust', 'stone_crack'], pal: 'steel', sh: 6, n: '投槍', a: '離開腳下的圈' },
-      skill3: { an: 'skill3', k: 'self', ev: [5], r: 3.4, m: 1.3, up: 1.2, fx: ['eruption', 'stomp_wave'], pal: 'earth', sh: 10, n: '大地翻起', a: '離開紅圈' },
-      enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.0, m: 1.0, kb: 1.8, fx: ['roar', 'stone_crack'], pal: 'earth', sh: 8, n: '泰坦怒吼', a: '離開紅圈' } } });
+    escort: { t: ['sz_titan_shield', 'sz_titan_fist'], n: 2, every: 22, cap: 4, fx: 'drop_dust' }, hpK: 34, atkK: 2.3,
+    mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 4.6, w: 0.7, m: 1.3, kb: 1.0, fx: ['fk_thrust', 'impact'], pal: 'steel', then: 'attack2', gx: (e, m, k) => { if (B.thrustFx) B.thrustFx((e.x + m.x1) / 2, e.y - k * 0.6, k * 3, e.face, PAL.steel); XF.crackLine(e.x, e.y, m.x1, e.y, k, P.earth, 3); } },
+      attack2: { an: 'attack2', k: 'front', ev: [4], cx: 1.5, r: 2.0, m: 1.1, kb: 1.2, fx: ['fk_sweep', 'slash'], pal: 'steel', gx: (e, m, k) => { if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.6, k * 2.6, e.face, PAL.steel, 'SL2'); } },
+      skill1: { an: 'skill1', k: 'lane', ev: [5, 9], L: 8, w: 0.9, m: 1.3, up: 1.0, fx: ['stone_crack', 'eruption'], pal: 'earth', sh: 9, n: '插地裂岩', a: '往上下閃開，岩刺會冒兩次', gx: (e, m, k, j) => { XF.crackLine(e.x, e.y, m.x1, e.y, k * 1.2, P.earth, 6); for (let i = 1; i <= 4; i++) efx(e, j ? 'eruption' : 'stone_crack', e.x + e.face * k * i * 1.8, e.y, { g: 1 }, 50); } },
+      skill2: { an: 'skill2', k: 'aim', ev: [4, 6, 8], r: 1.3, m: 1.2, kb: 1.0, fx: ['fk_thrust', 'stone_crack'], pal: 'steel', sh: 7, n: '投槍', a: '三支槍連著落下——一直移動', gx: (e, m, k, j) => { const p = m.P[j]; if (p) { XF.pillar(e, p[0], p[1], k, P.earth, 'stone_crack'); if (B.thrustFx) B.thrustFx(p[0], p[1] - k * 0.8, k * 2, 1, PAL.steel); } } },
+      skill3: { an: 'skill3', k: 'rings', ev: [5, 8, 11], R: [1.6, 3.0, 4.4], m: 1.2, up: 1.2, fx: ['eruption', 'stomp_wave'], pal: 'earth', sh: 10, n: '大地翻起', a: '一圈一圈往外翻——等圈過去再貼上去', gx: (e, m, k, j) => { XF.ring(e, m.cx, m.cy, m.c.R[j], P.earth); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + j; XF.pillarL(e, m.cx + Math.cos(a) * k * m.c.R[j], m.cy + Math.sin(a) * k * m.c.R[j] * 0.5, k, P.earth, 'eruption', i * 2); } } },
+      enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.2, m: 1.0, kb: 2.0, up: 1.0, fx: ['roar', 'stone_crack'], pal: 'earth', sh: 10, n: '泰坦怒吼', a: '離開紅圈', gx: (e, m, k) => { XF.ring(e, e.x, e.y, 3.2, P.earth); if (B.roarFx) B.roarFx(e, P.earth, e.face); } } } });
   /* 牛魔王（人形）：交接沒有 enrage 段 → 狂暴後追加連擊與火場；變身成大白牛（transform）留到火焰山劇情接 */
   mkBoss('niumo', { pre: 'nm', name: '牛魔王', size: 2.6, pal: 'fire', sub: '平天大聖', near: 2.2, bust: 'bust_niumo', hpK: 24, rageTip: '混鐵棍連擊——三下打完才能貼上去',
     next: { id: 'niumo_bull', at: 0.5, an: 'transform', f: 12, fx: ['fire_burst', 'heat_wave'], tip: '現出原形' },   /* r3.769.1：半血變身成大白牛（同一場，血量補滿成第二條） */
@@ -464,29 +521,47 @@
     skill4: { an: 'skill4', k: 'swap', ev: [6, 9], r: 2.4, m: 1.7, kb: 1.6, fx: ['holy_glint', 'cross_cut'], pal: 'holy', sh: 9, n: '日月分身', a: '換位後立刻跑開' } }, { near: 2.0 });
 
   /* r3.769.1：北歐三頭目・深淵版（地淵戰場／無盡深淵用）：原本的走路、普攻沿用外傳圖（併進 b_sz_ab_* 圖集，比例已對齊），新增深淵招式 */
-  mkBoss('ab_fenrir', { pre: 'af', name: '芬里爾', sub: '深淵', size: 2.4, pal: 'dark', near: 2.4, bust: 'bust_gd_fenrir_abyss', hpK: 26, introAn: 'howl', rageAn: 'howl', foes: ['sz_abyss_crawler'],
-    rageTip: '深淵長嚎——會叫出爬行者，先清小的', close: ['attack1', 'attack2', 'skill2'], far: ['skill1', 'skill3', 'skill3'], rageL: ['enrage', 'skill3'],
-    mv: { attack1: { an: 'bite', k: 'front', ev: [5], cx: 1.4, r: 1.4, m: 1.2, kb: 0.8, fx: ['impact', 'tiger_claw'], pal: 'dark' },
-      attack2: { an: 'claw', k: 'front', ev: [4], cx: 1.3, r: 1.6, m: 1.1, fx: ['tiger_claw', 'slash'], pal: 'dark' },
-      skill1: { an: 'ground_rend', k: 'lane', ev: [6], L: 5, w: 1.0, m: 1.4, up: 0.8, fx: ['stone_crack', 'dark_wave'], pal: 'dark', sh: 7, n: '裂地', a: '往上下閃開' },
-      skill2: { an: 'chain_lash', k: 'self', ev: [5], r: 2.8, m: 1.2, kb: 1.6, fx: ['gd_shadow_bind', 'dark_wave'], pal: 'dark', sh: 6, n: '斷鎖橫掃', a: '離開紅圈' },
-      skill3: { an: 'pounce_twice', k: 'aim', ev: [4, 11], r: 1.3, m: 1.1, kb: 0.8, fx: ['tiger_claw', 'dark_wave'], pal: 'dark', sh: 6, n: '連撲', a: '一直移動，別停下' },
-      enrage: { an: 'abyss_howl', k: 'self', ev: [6], r: 3.2, m: 0.9, kb: 1.8, fx: ['roar', 'dark_wave'], pal: 'dark', sh: 8, sum: { t: 'sz_abyss_crawler', n: 2 }, n: '深淵長嚎', a: '離開紅圈，先清爬行者' } } });
-  mkBoss('ab_surtr', { pre: 'as', name: '蘇爾特', sub: '深淵', size: 2.6, pal: 'fire', near: 2.4, bust: 'bust_gd_surtr_abyss', hpK: 28, introAn: 'summon', rageAn: 'sword_reforge', rageAt: 10, rageWord: '　斷劍重燃',
-    rageTip: '劍重新燒起來了——火柱和劍雨會連著來', close: ['attack1', 'attack2', 'skill2'], far: ['skill1', 'skill2', 'skill1'], rageL: ['enrage', 'skill1'],
-    mv: { attack1: { an: 'sword_sweep', k: 'front', ev: [6], cx: 1.5, r: 2.0, m: 1.3, kb: 1.0, fx: ['slash', 'fire_wave'], pal: 'fire' },
-      attack2: { an: 'lava_stomp', k: 'self', ev: [5], r: 2.8, m: 1.2, up: 0.8, fx: ['stomp', 'eruption'], pal: 'fire', sh: 8, n: '熔岩踏地', a: '離開紅圈' },
-      skill1: { an: 'blade_rain', k: 'aim', ev: [6, 8, 10], r: 1.1, m: 0.9, fx: ['fire_burst', 'heat_wave'], pal: 'fire', n: '劍雨', a: '一直移動，別停下' },
-      skill2: { an: 'magma_rise', k: 'aim', ev: [5], r: 1.8, m: 1.4, up: 1.0, fx: ['eruption', 'fire_burst'], pal: 'fire', sh: 8, n: '熔岩柱', a: '離開腳下的圈' },
-      enrage: { an: 'world_fire', k: 'self', ev: [6], r: 4.2, m: 1.3, kb: 1.4, fx: ['fire_wave', 'heat_wave'], pal: 'fire', sh: 10, n: '焚世之火', a: '離開紅圈' } } });
-  mkBoss('ab_loki', { pre: 'al', name: '洛基', sub: '終局', size: 1.15, pal: 'dark', near: 1.6, bust: 'bust_gd_loki_abyss', hpK: 30, introAn: 'merge', rageAn: 'fate_burn', rageAt: 10, rageWord: '　撕開命運之線',
-    rageTip: '命運之線燒起來了——飛刀會更密，別站在原地', close: ['attack1', 'skill3', 'attack1'], far: ['attack2', 'skill1', 'skill2'], rageL: ['skill1', 'enrage'],
-    mv: { attack1: { an: 'slash', k: 'front', ev: [3, 6], cx: 0.9, r: 1.1, m: 0.7, kb: 0.4, fx: ['slash', 'cross_cut'], pal: 'dark' },
-      attack2: { an: 'knife_throw', k: 'lane', ev: [5], L: 5, w: 0.6, m: 1.0, fx: ['cross_cut', 'fire_burst'], pal: 'fire', n: '飛刀', a: '往上下閃開' },
-      skill1: { an: 'abyss_daggers', k: 'aim', ev: [6, 8, 10], r: 0.9, m: 0.8, fx: ['dark_wave', 'cross_cut'], pal: 'dark', n: '深淵飛刀', a: '一直移動，別停下' },
-      skill2: { an: 'dash', k: 'dash', ev: [1, 5], L: 5, w: 0.7, m: 1.1, kb: 1.0, fx: ['lightning_dash', 'slash'], pal: 'dark', n: '突刺', a: '往側邊閃開' },
-      skill3: { an: 'flame_aura', k: 'self', ev: [5], r: 2.2, m: 1.0, kb: 1.4, fx: ['fire_burst', 'dark_wave'], pal: 'fire', n: '火焰護身', a: '離開紅圈' },
-      enrage: { an: 'fate_burn', k: 'self', ev: [9], r: 3.4, m: 1.4, kb: 1.8, fx: ['dark_wave', 'blast'], pal: 'dark', sh: 10, n: '命運之線', a: '離開紅圈' } } });
+  /* r3.802.0：芬里爾強化：爪→咬連段、斷鎖橫掃後接撲咬、裂地整條地裂、新招「深淵吞噬」（橫衝全場再回咬）、長嚎讓畫面變暗並叫出爬行者；帶爬行者護衛 */
+  mkBoss('ab_fenrir', { pre: 'af', name: '芬里爾', sub: '深淵', size: 2.4, pal: 'dark', near: 2.4, bust: 'bust_gd_fenrir_abyss', hpK: 34, atkK: 2.3, introAn: 'howl', rageAn: 'howl', foes: ['sz_abyss_crawler'],
+    escort: { t: ['sz_abyss_crawler'], n: 2, every: 16, cap: 5 },
+    rageTip: '深淵長嚎——會叫出爬行者，先清小的', close: ['attack1', 'attack2', 'skill2'], far: ['skill1', 'skill3', 'skill4'], rageL: ['enrage', 'skill3', 'skill4'],
+    mv: { attack1: { an: 'bite', k: 'front', ev: [5], cx: 1.4, r: 1.4, m: 1.2, kb: 0.8, fx: ['impact', 'tiger_claw'], pal: 'dark', gx: (e, m, k) => { if (B.inkFx) B.inkFx('SL7', m.cx, e.y - k * 0.5, k * 1.4, PAL.dark, { life: 260 }); XF.crackLine(e.x, e.y, m.cx + e.face * k, e.y, k, PAL.dark, 2); } },
+      attack2: { an: 'claw', k: 'front', ev: [4], cx: 1.3, r: 1.6, m: 1.1, fx: ['tiger_claw', 'slash'], pal: 'dark', then: 'attack1', gx: (e, m, k) => { if (B.slashFx) { B.slashFx(m.cx, e.y - k * 0.6, k * 1.8, e.face, PAL.dark, 'SL1'); B.slashFx(m.cx, e.y - k * 0.4, k * 1.6, e.face, PAL.dark, 'SL2', 0.3); } } },
+      skill1: { an: 'ground_rend', k: 'lane', ev: [6], L: 7, w: 1.0, m: 1.4, up: 0.9, fx: ['stone_crack', 'dark_wave'], pal: 'dark', sh: 9, n: '裂地', a: '往上下閃開', gx: (e, m, k) => { XF.crackLine(e.x, e.y, m.x1, e.y, k * 1.2, PAL.dark, 6); const g = GXo(); if (g) g.flash(0.15, '200,170,255'); } },
+      skill2: { an: 'chain_lash', k: 'self', ev: [5], r: 2.8, m: 1.2, kb: 1.6, fx: ['gd_shadow_bind', 'dark_wave'], pal: 'dark', sh: 8, n: '斷鎖橫掃', a: '離開紅圈', then: 'skill3', gx: (e, m, k) => { XF.ring(e, e.x, e.y, 2.8, PAL.dark); if (B.slashFx) for (const f of [1, -1]) B.slashFx(e.x + f * k * 1.4, e.y - k * 0.5, k * 2.4, f, PAL.dark, 'SL6'); } },
+      skill3: { an: 'pounce_twice', k: 'aim', ev: [4, 11], r: 1.3, m: 1.1, kb: 0.8, fx: ['tiger_claw', 'dark_wave'], pal: 'dark', sh: 6, n: '連撲', a: '一直移動，別停下', gx: (e, m, k, j) => { const p = m.P[j]; if (p) { XF.ring(e, p[0], p[1], 1.6, PAL.dark); if (B.inkFx) B.inkFx('SL9', p[0], p[1] - k * 0.4, k * 1.2, PAL.dark, { life: 240 }); } } },
+      skill4: { an: 'devour_charge', k: 'dash', ev: [2, 4, 7], L: 9, w: 1.1, m: 1.6, kb: 1.8, up: 1.0, fx: ['dark_wave', 'impact'], pal: 'dark', sh: 9, n: '深淵吞噬', a: '往側邊閃開，牠會回頭咬', then: 'attack1', gx: (e, m, k, j) => { if (j === m.E.length - 1) { XF.ring(e, e.x, e.y, 2.2, PAL.dark); const g = GXo(); if (g) g.flash(0.2, '180,140,255'); } } },
+      enrage: { an: 'abyss_howl', k: 'self', ev: [6], r: 3.4, m: 0.9, kb: 1.8, fx: ['roar', 'dark_wave'], pal: 'dark', sh: 10, sum: { t: 'sz_abyss_crawler', n: 3 }, n: '深淵長嚎', a: '離開紅圈，先清爬行者', gx: (e, m, k) => { const g = GXo(); if (g) g.darken(0.4, S(3)); XF.ring(e, e.x, e.y, 3.4, PAL.dark); } } } });
+  /* r3.802.0：蘇爾特強化：火劍橫掃後地上留火牆、熔岩踏地整圈地裂、劍雨變五連（落點火柱＋焦痕）、新招「插劍熔岩」（六個方向裂開）、焚世之火＝主角那半場燒起來（要跑到另一半）；帶火巨人兵護衛 */
+  mkBoss('ab_surtr', { pre: 'as', name: '蘇爾特', sub: '深淵', size: 2.6, pal: 'fire', near: 2.4, bust: 'bust_gd_surtr_abyss', hpK: 36, atkK: 2.3, introAn: 'summon', rageAn: 'sword_reforge', rageAt: 10, rageWord: '　斷劍重燃',
+    escort: { t: ['gd_fire_giant'], n: 1, every: 22, cap: 3, fx: 'fire_burst' },
+    rageTip: '劍重新燒起來了——火柱和劍雨會連著來', close: ['attack1', 'attack2', 'skill3'], far: ['skill1', 'skill2', 'skill3'], rageL: ['enrage', 'skill1', 'skill3'],
+    mv: { attack1: { an: 'sword_sweep', k: 'front', ev: [6], cx: 1.5, r: 2.2, m: 1.3, kb: 1.2, fx: ['slash', 'fire_wave'], pal: 'fire', then: ['attack2', 'skill2'],
+        gx: (e, m, k) => { if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.7, k * 3.0, e.face, PAL.fire, 'SL2', 0.2); const pts = [0, 1, 2].map(i => [m.cx + e.face * k * (i * 0.9 - 0.6), e.y + (i - 1) * 24]); XF.burn(e, pts, 0.9, S(3.5), PAL.fire, 'fire_burst'); } },
+      attack2: { an: 'lava_stomp', k: 'self', ev: [5], r: 3.0, m: 1.2, up: 1.0, fx: ['stomp', 'eruption'], pal: 'fire', sh: 10, n: '熔岩踏地', a: '離開紅圈', gx: (e, m, k) => { XF.ring(e, e.x, e.y, 3.0, PAL.fire); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; XF.pillarL(e, e.x + Math.cos(a) * k * 2.4, e.y + Math.sin(a) * k * 1.2, k, PAL.fire, 'eruption', i * 3); } } },
+      skill1: { an: 'blade_rain', k: 'aim', ev: [4, 6, 8, 10, 12], r: 1.1, m: 0.9, fx: ['fire_burst', 'heat_wave'], pal: 'fire', n: '劍雨', a: '一直移動，別停下', gx: (e, m, k, j) => { const p = m.P[j]; if (p) { XF.pillarL(e, p[0], p[1], k, PAL.fire, 'fire_burst'); if (B.impactFx) B.impactFx(p[0], p[1], 0.9, PAL.fire); const t = T5o(); if (t && t.scorch) t.scorch(p[0], p[1], k, 1.0, PAL.fire, 1600); } } },
+      skill2: { an: 'magma_rise', k: 'aim', ev: [5], r: 1.9, m: 1.4, up: 1.2, fx: ['eruption', 'fire_burst'], pal: 'fire', sh: 10, n: '熔岩柱', a: '離開腳下的圈', gx: (e, m, k) => { const p = m.P[0]; if (p) { XF.pillar(e, p[0], p[1], k, PAL.fire, 'eruption'); XF.burn(e, [p], 1.4, S(3), PAL.fire, 'eruption'); } } },
+      skill3: { an: 'sword_plant', k: 'radial', ev: [7], L: 6, w: 0.8, m: 1.5, up: 1.0, fx: ['fire_burst'], pal: 'fire', sh: 10, n: '插劍熔岩', a: '站到裂縫之間', gx: (e, m, k) => { m.R6.forEach((p, i) => { setTimeout(() => { efx(CST((e.x + p[0]) / 2, (e.y + p[1]) / 2), 'stone_crack', (e.x + p[0]) / 2, (e.y + p[1]) / 2, { g: 1 }, 45); efx(e, 'fire_wave', (e.x + p[0]) / 2, (e.y + p[1]) / 2, { g: 1 }, 40); }, i * 60); XF.pillarL(e, p[0], p[1], k, PAL.fire, 'eruption', 8 + i * 4); }); } },
+      enrage: { an: 'world_fire', k: 'half', ev: [8], m: 1.6, kb: 1.4, up: 0.8, fx: ['fire_wave', 'heat_wave'], pal: 'fire', sh: 12, n: '焚世之火', a: '跑到另一半邊', gx: (e, m, k) => { const g = GXo(); if (g) { g.flash(0.2, '255,170,90'); g.darken(0.25, S(4)); } } } } });
+  /* r3.802.0：洛基強化：飛刀改三道扇形、突刺後接雙斬、新招「分身」（瞬移＋兩個殘影各丟一刀）；狂暴後五件神器輪流發動——
+   *   鼎＝落點燒起來、印＝封住（被打中定住 1 秒）、鏡＝三道光（鏡面期間打他會被反彈一成傷害）、石＝五顆落石、琴＝三圈音波；帶分身槍客的影子（深淵爬行者）護衛 */
+  const LOKI_MIR = e => { e.mir = G.t + S(4); efx(e, 'holy_glint', e.x, e.y - kk(e) * 0.6, { g: 1 }, 60); };
+  mkBoss('ab_loki', { pre: 'al', name: '洛基', sub: '終局', size: 1.15, pal: 'dark', near: 1.6, bust: 'bust_gd_loki_abyss', hpK: 40, atkK: 2.3, introAn: 'merge', rageAn: 'fate_burn', rageAt: 10, rageWord: '　撕開命運之線',
+    escort: { t: ['sz_abyss_crawler'], n: 2, every: 20, cap: 4 },
+    rageTip: '五件神器開始轉了——每一件都不一樣，看清楚再躲', close: ['attack1', 'skill3', 'skill4'], far: ['attack2', 'skill1', 'skill2', 'skill4'], rageL: ['a_ding', 'a_yin', 'a_jing', 'a_shi', 'a_qin', 'enrage'],
+    onDamage: (e, d) => { if (e.mir && G.t < e.mir && G.hurtHero) { G.hurtHero(Math.max(1, d * 0.1), e.x); efx(e, 'holy_glint', G.H.x, G.H.y - kk(e) * 0.6, { g: 1 }, 30); } return false; },
+    mv: { attack1: { an: 'slash', k: 'front', ev: [3, 6], cx: 0.9, r: 1.2, m: 0.8, kb: 0.5, fx: ['slash', 'cross_cut'], pal: 'dark', gx: (e, m, k, j) => { if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.6, k * 1.6, e.face, PAL.dark, j ? 'SL2' : 'SL1'); } },
+      attack2: { an: 'knife_throw', k: 'fan', ev: [5], L: 6, w: 0.5, sp: 0.28, m: 1.0, fx: ['cross_cut', 'fire_burst'], pal: 'fire', n: '飛刀', a: '站到刀和刀之間', gx: (e, m, k) => { for (const p of m.L3) if (B.thrustFx) B.thrustFx((e.x + p[0]) / 2, (e.y + p[1]) / 2 - k * 0.5, k * 2.2, p[0] > e.x ? 1 : -1, PAL.fire); } },
+      skill1: { an: 'abyss_daggers', k: 'aim', ev: [4, 6, 8, 10], r: 0.9, m: 0.8, fx: ['dark_wave', 'cross_cut'], pal: 'dark', n: '深淵飛刀', a: '一直移動，別停下', gx: (e, m, k, j) => { const p = m.P[j]; if (p && B.inkFx) B.inkFx('SL9', p[0], p[1] - k * 0.4, k * 1.1, PAL.dark, { life: 220 }); } },
+      skill2: { an: 'dash', k: 'dash', ev: [1, 5], L: 6, w: 0.7, m: 1.1, kb: 1.0, fx: ['lightning_dash', 'slash'], pal: 'dark', n: '突刺', a: '往側邊閃開', then: 'attack1' },
+      skill3: { an: 'flame_aura', k: 'self', ev: [5], r: 2.3, m: 1.0, kb: 1.6, up: 0.6, fx: ['fire_burst', 'dark_wave'], pal: 'fire', n: '火焰護身', a: '離開紅圈', gx: (e, m, k) => XF.ring(e, e.x, e.y, 2.3, PAL.fire) },
+      skill4: { an: 'split', k: 'split', ev: [7, 11], m: 1.1, kb: 0.8, fx: ['dark_wave'], pal: 'dark', n: '分身', a: '殘影會丟刀——看紅線閃開', then: ['skill2', 'attack2'] },
+      a_ding: { an: 'flame_aura', k: 'aim', ev: [6], r: 1.8, m: 1.2, up: 0.8, fx: ['fire_burst'], pal: 'fire', sh: 8, n: '神農鼎', a: '離開腳下的圈，地上會一直燒', gx: (e, m, k) => { const p = m.P[0]; if (p) { XF.pillar(e, p[0], p[1], k, PAL.fire, 'eruption'); XF.burn(e, [p, [p[0] - k, p[1]], [p[0] + k, p[1]]], 1.0, S(4), PAL.fire); } } },
+      a_yin: { an: 'fate_burn', k: 'aim', ev: [6, 10], r: 1.5, m: 0.8, fx: ['gd_rune'], pal: 'jade', n: '崆峒印', a: '被印住會定住——離開圈', gx: (e, m, k, j) => { const p = m.P[j]; if (!p) return; efx(e, 'gd_rune', p[0], p[1], { g: 1 }, 60); if (Math.hypot(G.H.x - p[0], (G.H.y - p[1]) * 1.5) < k * 1.5) G.H._stn = Math.max(G.H._stn || 0, 60); } },
+      a_jing: { an: 'knife_throw', k: 'fan', ev: [5], L: 7, w: 0.6, sp: 0.4, m: 1.1, fx: ['holy_strike'], pal: 'holy', n: '崑崙鏡', a: '別打他——鏡面會反彈', gx: (e, m, k) => { LOKI_MIR(e); const g = GXo(); if (g) for (const p of m.L3) g.line(e.x, e.y - k * 0.5, p[0], p[1] - k * 0.5, { P: PAL.holy }); } },
+      a_shi: { an: 'abyss_daggers', k: 'aim', ev: [4, 6, 8, 10, 12], r: 1.2, m: 0.9, up: 0.6, fx: ['bone_crush'], pal: 'earth', n: '女媧石', a: '石頭會一顆一顆落下，一直跑', gx: (e, m, k, j) => { const p = m.P[j]; if (p) { XF.pillarL(e, p[0], p[1], k, P.earth, 'bone_crush'); efx(e, 'drop_dust', p[0], p[1], { g: 1 }, 40); } } },
+      a_qin: { an: 'merge', k: 'rings', ev: [5, 8, 11], R: [1.6, 3.0, 4.4], m: 0.9, kb: 1.2, fx: ['howl'], pal: 'jade', sh: 6, n: '伏羲琴', a: '音波一圈一圈往外——等圈過去再進去', gx: (e, m, k, j) => { XF.ring(e, m.cx, m.cy, m.c.R[j], PAL.jade); efx(e, 'howl', m.cx, m.cy, { g: 1 }, 40); } },
+      enrage: { an: 'fate_burn', k: 'self', ev: [9], r: 3.6, m: 1.4, kb: 1.8, up: 1.0, fx: ['dark_wave', 'blast'], pal: 'dark', sh: 12, n: '命運之線', a: '離開紅圈', gx: (e, m, k) => { XF.ring(e, e.x, e.y, 3.6, PAL.dark); const g = GXo(); if (g) { g.flash(0.2, '200,160,255'); g.darken(0.3, S(2)); } } } } });
 
   /* r3.770.0：洛千機切磋（第五段，不信他才有）：用他的人物圖；掉到三成血就收手 */
   mkBoss('luo_duel', { pre: 'ld', name: '洛千機', sub: '切磋', size: 1.0, pal: 'blood', near: 1.6, bust: 'bust_luo_qianji', hpK: 6, atkK: 0.9, duel: 0.3, introAn: 'roar',

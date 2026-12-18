@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.799.0  (2026-12-18)　CAMLOOK.z：劇情鏡頭可以拉得更遠
+ * Version : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.800.1  (2026-12-18)　終章馬車／渡船：解鎖改看任務前置（支線墨家沒接也能去醉仙湖）；對話鏡頭可往地圖下緣外走，站最下面的人不躲在對話框後；一般對話也固定取景（講話的人在畫面外時，把這段對話的人和主角一起框進來）
+ * 舊版    : r3.799.0  (2026-12-18)　CAMLOOK.z：劇情鏡頭可以拉得更遠
  * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：兩岸城鏡頭拉近（配合人物比例縮小）
  * 舊版    : r3.206.0  (2026-11-28)　r3.206.0：鏡頭微調倍率（五段）
  * 舊版    : r3.184.0  (2026-11-28)　秘傳鏡頭（拉遠、對焦）只套用在秘傳，一般技能與特技不套用
- * 舊版    : r3.177.0  (2026-11-28)　r3.177.0：秘傳時鏡頭拉遠 22%
- * 舊版    : r3.176.0  (2026-11-28)　r3.176.0：秘傳通用演出鏡頭（主角與敵人群中間、挑飛時上移）
- * 舊版    : r3.173.0  (2026-11-28)　r3.173.0：G.CAMFOCUS 演出鏡頭（期間內鏡頭對準指定點）
- * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：G.CAMLOOK 時拉遠
- * 舊版    : r3.17.0  (2026-11-14)
  * 變更    : r3.17.0 新增。鏡頭三項優化：
  *           A. 依地圖調預設距離：城鎮／神社（hub_、T_）自動拉近 18%；「遠／中／近」仍可手動切換（在各地圖基準上再調）。
  *           B. 情境自動鏡頭：對話時拉近成特寫（−20%）；戰鬥時依附近敵人分布自動拉遠把敵人框進畫面（最多 +30%），
@@ -45,7 +42,8 @@
       const k = G.HERO_H * SC.depth(H.y); let n = 0, sx = 0, sy = 0, up = 0; for (const e of G.E || []) { if (e.st === 'dead' || e.delay > 0 || Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) > 6 * k) continue; n++; sx += e.x; sy += e.y; up = Math.max(up, e.lz || 0); }
       if (n) { const fx = H.x * 0.4 + sx / n * 0.6, fy = H.y * 0.4 + sy / n * 0.6 - 0.45 * k - Math.min(1.2 * k, up * 0.6); st.fx = st.fx === undefined ? fx : st.fx + (fx - st.fx) * 0.08; st.fy = st.fy === undefined ? fy : st.fy + (fy - st.fy) * 0.08; F = { x: st.fx, y: st.fy }; } } else if (!F) { st.fx = st.fy = undefined; }
     const x = F ? F.x : H.x + st.lead * vw, y = F ? F.y : H.y - 40 + st.leadY * vh;
-    return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 : Math.max(vh / 2, Math.min(d.h - vh / 2, y)) }; };
+    const ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0;   /* r3.800.0：對話時鏡頭可往地圖下緣外多走一點（會被對話框蓋住），站在地圖最下面的人才不會躲在對話框後面 */
+    return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 + ob : Math.max(vh / 2, Math.min(d.h - vh / 2 + ob, y)) }; };
   const sn0 = SC.snapCam.bind(SC);
   SC.snapCam = function () { st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
   const sp0 = SC.step.bind(SC);
@@ -56,4 +54,21 @@
       st.lead += (ux * k - st.lead) * 0.035; st.leadY += (uy * k * 0.5 + talk - st.leadY) * 0.035; }
     sp0(); };
   G.CAM = st;
+  /* r3.800.1：一般對話也固定取景——這段對話講過話、人在附近的角色和主角都入鏡（講話的人在畫面外時才接手；終章劇情另由 350 管） */
+  const DLF = { list: null, who: new Set(), n: 0 };
+  function dlgFrame() { const D = G.DLG, own = G.CAMLOOK && G.CAMLOOK.dl;
+    const sz = G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene();
+    if (!D || !D.active() || !D.list || sz || G.mode !== 'play') { if (own && ++DLF.n > 45) { G.CAMLOOK = null; DLF.n = 0; } if (!D || !D.active()) DLF.list = null; return; }
+    DLF.n = 0; if (G.CAMLOOK && !own) return; if ((G.STORY && G.STORY.cut) || (G.CAMFOCUS && G.t < G.CAMFOCUS.until)) return;
+    if (DLF.list !== D.list) { DLF.list = D.list; DLF.who = new Set(); }
+    const L = D.list[D.i]; if (L && L.who) DLF.who.add(L.who);
+    const vw = SC.view().vw, pool = G.NPC.concat(G.E || [], (G.HW && G.HW.actors) || []), all = [];
+    for (const nm of DLF.who) { const o = pool.find(q => q && q.name === nm && q.x > -999 && !(q.alpha < 0.3) && q.st !== 'dead' && Math.abs(q.x - H.x) < vw * 1.4 && Math.abs(q.y - H.y) < 500); if (o) all.push(o); }
+    if (!all.length) return;
+    let x0 = H.x, x1 = H.x, y0 = H.y, y1 = H.y; for (const o of all) { x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); y0 = Math.min(y0, o.y); y1 = Math.max(y1, o.y); }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 40;
+    if (!own) { if (all.every(o => Math.abs(o.x - H.x) < vw * 0.38)) return; G.CAMLOOK = { x: cx, y: cy, dl: 1, z: 1 }; return; }
+    const C = G.CAMLOOK, half = vw * 0.44; if (x0 < C.x - half || x1 > C.x + half) { C.x = cx; C.y = cy; }
+    if ((x1 - x0) * 1.15 + G.HERO_H > vw && C.z < 2) C.z = Math.min(2, C.z * 1.012); }   /* 放不下：慢慢拉遠（最多 2 倍） */
+  (function hk() { if (G.mode !== 'title' && G.mode !== 'play') return setTimeout(hk, 200); const c0 = SC.camTarget.bind(SC); SC.camTarget = function () { try { dlgFrame(); } catch (e) {} return c0(); }; })();   /* 全部檔案載完（到標題畫面）才掛，保證在最外層，放開鏡頭的判斷每格都會跑 */
 })();
