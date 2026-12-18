@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/364_foe_poise.js
- * 版本    : r3.807.0  (2026-12-18)　新增：一般怪／菁英的霸體、閃避、震開（頭目機制縮小版）
+ * 版本    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
+ * 舊版    : r3.807.0  (2026-12-18)　新增：一般怪／菁英的霸體、閃避、震開（頭目機制縮小版）
  * 說明    : 一、菁英韌性（霸體）
  *              ・韌性 16 點（困難以上 ×1.3；天命破陣 10 級 ×0.7）；普攻扣 1、重擊 2.5、技能 2.5×倍率（上限 2 倍）、夥伴／盟友 0.5。
  *              ・韌性還在：任何攻擊都打不出硬直（擊退 ×0.3），暈眩時間減半；身上金色輪廓。
@@ -78,7 +79,7 @@
   /* ---------- 四、包抄 ---------- */
   const FLP = [0.15, 0.3, 0.5, 0.7, 0.7], RNG = c => c === 'ranged' || c === 'spirit';
   function flank(e) { const t = G.t; if (e.elite || RNG(e._fc) || e.st !== 'walk' || e.stun > 0 || H.hp <= 0) { e._flk = 0; return false; }
-    if (G.PARTY && G.PARTY.list.length && G.PARTY.targetOf && G.PARTY.targetOf(e) !== H) { e._flk = 0; return false; }
+    if (G.PARTY && G.PARTY.targetOf && (G.PARTY.list.length || (G.QLURE && G.QLURE(e))) && G.PARTY.targetOf(e) !== H) { e._flk = 0; return false; }   /* r3.812.0：目標是終章盟友／任務保護對象時不包抄主角 */
     const k = K(e.y), d = dist(e) / k;
     if (!e._flk) { if (d > 3.2 || (e._flkN || 0) > t) return false; e._flkN = t + 150;
       const n = G.E.reduce((c, o) => c + (o !== e && OKF(o) && !RNG(o._fc) && dist(o) < k * 3.2 ? 1 : 0), 0);

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/285_slots.js
- * 版本    : r3.807.0  (2026-12-18)　困難以上近戰名額+1；外圈繞得更近
+ * 版本    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
+ * 舊版    : r3.807.0  (2026-12-18)　困難以上近戰名額+1；外圈繞得更近
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.470.0  (2026-12-05)　新增：出手名額
@@ -31,7 +32,7 @@
   function free(e, t, rk) { const k = keyOf(t); if (!k || typeof k !== 'object') return true; const s = M.get(k); if (!s) return true; const r = rk !== undefined ? rk : isR(e), L = r ? s.r : s.m, kd = kindOf(t), cap = (kd === 'hero' ? HCAP[di()] : CAP[kd])[r ? 1 : 0];
     let n = 0; for (const [o, x] of L) if (x >= G.t && o.st !== 'dead' && o.hp > 0 && o !== e) n++; return n < cap; }
   /* ---------- 沒拿到名額：退到外圈、慢慢繞（各自起步時間、速度、方向、停頓都不同），每隔一陣子看有沒有空位 ---------- */
-  const tgtOf = e => (G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY()) || (G.SUPT && G.SUPT().length)) ? G.PARTY.targetOf(e) : G.H);
+  const tgtOf = e => (G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY()) || (G.SUPT && G.SUPT().length) || (G.QLURE && G.QLURE(e))) ? G.PARTY.targetOf(e) : G.H);   /* r3.812.0：補上 QLURE（終章盟友、任務保護對象），等名額時繞目前的目標，不再一律繞主角 */
   function circle(e) { e.t++; if (e.flash > 0) e.flash--; G.enemyDebStep && G.enemyDebStep(e); const T = tgtOf(e); if (!T) { e._wt = 0; return; }
     if (e.cd > 0) e.cd--; const SC = G.SC, k = G.HERO_H * SC.depth(T.y), dx = e.x - T.x, dy = e.y - T.y;
     if (G.t >= e._rt) { e._rt = G.t + RT[di()] * (0.7 + Math.random() * 0.6); if (free(e, T) && Math.random() < 0.4 + 0.12 * di()) { e._wt = 0; return; } }   /* 有空位也不一定馬上上，錯開輪替 */
