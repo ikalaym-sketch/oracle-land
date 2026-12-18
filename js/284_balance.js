@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/284_balance.js
- * 版本    : r3.794.0  (2026-12-17)　整體難度上調：雜兵血量×3.4、頭目×3.0（實測校正）；等級倍率 困難1.5／修羅2／無間4；難度等級差不算級距；精英血攻再×1.5；獎勵等級上限主角+10／20／30
+ * 版本    : r3.805.0  (2026-12-18)　雜兵／精英血量：契約5→6刀、×(1+0.017×巔峰等級)；精英血量不再額外×1.5（攻擊照舊）
+ * 舊版    : r3.794.0  (2026-12-17)　整體難度上調：雜兵血量×3.4、頭目×3.0（實測校正）；等級倍率 困難1.5／修羅2／無間4；難度等級差不算級距；精英血攻再×1.5；獎勵等級上限主角+10／20／30
  * 舊版    : r3.763.0  (2026-12-15)　神州大陸頭目（sz_）照外傳級 300 秒
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
- * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
  *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
  *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
@@ -36,6 +36,7 @@
   /* r3.794.0：實測校正——標準主角表只算掉落裝備，實際玩家（熟練度、暴擊、職業等）普攻 2～3 下就打死雜兵、一招打掉 1.5 隻。
    *   雜兵血量 ×3.4（實測正常玩家普攻約 9 下）、頭目血量 ×3.0（實測普攻每秒輸出約為契約的 3 倍）。精英另外 ×1.5 血量與攻擊（見下方）。 */
   const CAL = 3.4, BCAL = 3.0, ELK = 1.5, RCAP = [0, 0, 10, 20, 30];
+  const HK2 = 6 / HITS, PKH = 0.017, ELH = 1;   /* r3.805.0：雜兵契約 5→6 刀（只套敵人，不動盟友／士兵共用的 LVS）；巔峰每級 +1.7% 血量（實測：巔峰 100 名物全身，普通雜兵 7～9 刀） */
   const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
   const defOf = m => 80 * m / Math.max(0.05, 1 - m);
   const L0 = Object.assign({}, G.LVS);
@@ -51,6 +52,7 @@
       const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return di(); }
   (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
     G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
+        if (!e._pkH && !(e.hwObj || e.kz || e.train || e.ally)) { e._pkH = 1; const pk = (G.RPG && G.RPG.d() && G.RPG.d().pk) || 0, k = HK2 * (1 + PKH * pk); e.hpMax = Math.max(1, Math.round(e.hpMax * k)); e.hp = Math.max(1, Math.round(e.hp * k)); }   /* r3.805.0：雜兵／精英血量＝契約 6 刀（×1.2）×（1＋0.017×巔峰等級）；頭目不套 */
         const b = band(Math.round((e.lv || 1) / (DLV[ctxIdx(e)] || 1)) - heroLv()),   /* r3.794.0：難度造成的等級差不算級距（只算地圖本身比主角高或低） */ m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
   /* ---------- 五、章節等級 ---------- */
   const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
@@ -80,7 +82,7 @@
       return enc; }; })();
   /* r3.794.0：精英（任何來源標成精英的雜兵）血量、攻擊再 ×1.5，只套一次 */
   (function hkE() { if (!G.STORY || !G.STORY.step) return setTimeout(hkE, 60); const st0 = G.STORY.step.bind(G.STORY);
-    G.STORY.step = function () { st0(); if (G.t % 10) return; for (const e of G.E) if (e.elite && !e._el15 && !e.boss && !e.bb && !e.ally && e.st !== 'dead') { e._el15 = 1; const r = e.hpMax ? e.hp / e.hpMax : 1; e.hpMax = Math.round(e.hpMax * ELK); e.hp = Math.round(e.hpMax * r); e.atk = Math.round(e.atk * ELK); } }; })();
+    G.STORY.step = function () { st0(); if (G.t % 10) return; for (const e of G.E) if (e.elite && !e._el15 && !e.boss && !e.bb && !e.ally && e.st !== 'dead') { e._el15 = 1; const r = e.hpMax ? e.hp / e.hpMax : 1; e.hpMax = Math.round(e.hpMax * ELH); e.hp = Math.round(e.hpMax * r); e.atk = Math.round(e.atk * ELK); } }; })();   /* r3.805.0：精英血量不再額外 ×1.5（雜兵已跟巔峰拉高），攻擊照舊 ×1.5 */
   /* r3.794.0：獎勵等級上限——經驗、錢、裝備等級最多比主角高 10／20／30 級（困難／修羅／無間）；放在最外層，擊殺結算時暫時換成上限等級 */
   (function hkR() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkR, 50); const b0 = G.ASSET.boot.bind(G.ASSET);
     G.ASSET.boot = () => b0().then(r => { const R = G.RPG, k0 = R.onKill; R.onKill = function (e) { const cap = e && !e.boss ? RCAP[ctxIdx(e)] : 0; if (!cap || !e.lv) return k0.apply(this, arguments);

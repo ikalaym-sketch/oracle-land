@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * Version : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
+ * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.784.0  (2026-12-17)　傷害數字取整數：主角受傷在減傷倍率後四捨五入；數字顯示（fmtN）與文字裡的長小數一律取整
  * 舊版    : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
- * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
- * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -74,10 +74,15 @@ G.ONI_RATIO = 1.38;
 
   /* 按鍵：atk 普攻｜c1–c3 招式（組合技）｜skA skB 技／特技｜m1 m2 身法｜ult 奧義 */
   const KEYS = ['c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult'];
+  /* r3.804.0：招式耗氣（同一招式鍵第 1／2／3 招＝8／10／12，秘傳另耗 15；防禦類免費；不夠就不能出）。招式傷害 ×1.15 補償；招式／秘傳命中不回氣；附近沒敵人時每秒回 5 */
+  const QI = G.MVQI = { cost: [8, 10, 12], hiden: 15, dmg: 1.15, need: (seg, mv) => (mv && mv.k === 'guard') || cheat('qi') ? 0 : QI.cost[seg] || 0,
+    short() { if (G.t - (QI._t || -999) > 50) { QI._t = G.t; G.UI.toast('「氣」不足'); } },
+    mvHit() { const a = H.act; return !!(a && (a.chainK != null || (a.mvx && a.mvx.hiden))); },
+    regen(rd) { if (G.t % 30 || rd.qi >= 100) return; const near = G.E.some(e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900); if (!near) rd.qi = Math.min(100, rd.qi + 2.5); } };
   G.heroStep = function () {
     if (G.LEON && G.LEON.CUR) return;   /* r3.126.0：里歐招式由 145 自己步進 */
     const IN = G.IN, W = G.WPN, R = G.RPG, rd = R.d(); let mx = IN.mx, my = IN.my; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-    H.t++; if (H.chainSt && H.chainSt.win > 0) H.chainSt.win--; if (H.inv > 0) H.inv--; if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 0) H.cd[k]--;
+    H.t++; QI.regen(rd); if (H.chainSt && H.chainSt.win > 0) H.chainSt.win--; if (H.inv > 0) H.inv--; if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 0) H.cd[k]--;
     if (cheat('qi')) rd.qi = 100; if (cheat('god')) H.hp = H.hpMax;
     const free = H.st === 'idle' || H.st === 'walk', face = () => { if (Math.abs(mx) > 0.2) H.face = Math.sign(mx); };
     const wp = W.cur(), u = U();
@@ -99,8 +104,8 @@ G.ONI_RATIO = 1.38;
         let seg = cs && cs.k === ci && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0;
         const mv = wp.MV[ch[seg]]; if (!mv) continue;
         if (!W.mvOk(mv)) continue;   /* r3.402.0：鍵已隱藏，不再跳提示 */
-        const ck = 'k:' + ci; if (!seg && (H.cd[ck] || 0) > 0) continue; face();
-        if (startAct(mv.id, mv.k === 'guard' ? 'guard' : 'skill', { mult: (G.GROW ? G.GROW.mvMul() : 1) * (seg === 2 ? 1.2 : 1), chainK: ci, seg })) {
+        const ck = 'k:' + ci; if (!seg && (H.cd[ck] || 0) > 0) continue; const qc = QI.need(seg, mv); if (rd.qi < qc) { QI.short(); continue; } face();   /* r3.804.0：招式耗氣，不夠就不能出 */
+        if (startAct(mv.id, mv.k === 'guard' ? 'guard' : 'skill', { mult: (G.GROW ? G.GROW.mvMul() : 1) * (seg === 2 ? 1.2 : 1) * QI.dmg, chainK: ci, seg })) { rd.qi = Math.max(0, rd.qi - qc);
           if (G.SKB && G.SKB.get(W.curId(), mv.id)) G.SKB.start(H.act, mv, W.mvLv(mv));   // 招式：有行為表就走行為引擎（判定／三階）
           if (!seg) CD(ck, Math.round(W.chainCd(ci) * (G.GROW ? G.GROW.mvCdMul() : 1)));
           H.chainSt = { k: ci, i: seg, win: H.act.T + 45 }; }   // 收招後 0.5 秒內再按＝下一段；第 3 段 ×1.2
@@ -314,7 +319,7 @@ G.ONI_RATIO = 1.38;
     const def = e.def * (1 - ((opt && opt.ign) || 0) / 100) * (1 - (db.def || 0) / 100), up = (BF && BF.get('atk') ? (100 + (S._atkP || 0) + BF.get('atk')) / (100 + (S._atkP || 0)) : 1) * (1 + inc) * (1 + vu);
     const d = cheat('kill') ? Math.ceil(e.hp) : Math.max(1, Math.round(S.atk * mult * up * (1 - def / (def + 80)) * (crit ? (S.critD + (BF ? BF.get('critD') : 0)) / 100 : 1) * (0.92 + Math.random() * 0.16)));
     if (BF && BF.get('ls')) H.hp = Math.min(H.hpMax, H.hp + d * BF.get('ls') / 100);
-    const rd = G.RPG.d(); if (!pa) { rd.qi = Math.min(100, rd.qi + (big ? 5 : 3)); H.lastHit = e; if (G.PARTY) { G.PARTY.threat(e, 'hero', d); if (big) G.PARTY.onHeroBig(e); } }
+    const rd = G.RPG.d(); if (!pa) { if (!QI.mvHit()) rd.qi = Math.min(100, rd.qi + (big ? 5 : 3));   /* r3.804.0：招式／秘傳命中不回氣 */ H.lastHit = e; if (G.PARTY) { G.PARTY.threat(e, 'hero', d); if (big) G.PARTY.onHeroBig(e); } }
     if (S.ls > 0) H.hp = Math.min(H.hpMax, H.hp + d * S.ls / 100);
     e.hp -= d; e.flash = 8; e.kb = (pa ? pa.face : H.face) * (big ? 7 : 3.5) / e.ratio;
     if (!(e.st === 'atk' && !big)) { e.st = 'hurt'; e.t = 0; }

@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 186_tune.js
- * Version : r3.389.0  (2026-12-01)　職業改造：五職 Lv100、每 10 級一個能力（7 被動＋3 專屬）、兼修 3～5 格、職業數值突破上限；職業頁重做；外觀分頁
+ * Version : r3.805.0  (2026-12-18)　停用困難以上敵人血攻倍率（與284等級倍率重複疊加）；會心上限與防禦常數保留
+ * 舊版    : r3.389.0  (2026-12-01)　職業改造：五職 Lv100、每 10 級一個能力（7 被動＋3 專屬）、兼修 3～5 格、職業數值突破上限；職業頁重做；外觀分頁
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.268.1  (2026-11-30)　新增。困難／修羅／無間手感：會心傷害隱藏上限、主角防禦常數看有效等級、敵人血量與攻擊階梯倍率
  * 內容    : ・會心傷害隱藏上限 200%（主角與夥伴；畫面上的數值也會停在 200%）。
@@ -38,7 +39,7 @@
   G.DEFK = () => 60 + 9 * (eff() - 1);
   /* ---------- 敵人倍率 ---------- */
   const skip = e => !e || e.hwObj || e.kz || e.train || e.ally || e.wo === 'hw';
-  function tune(e, kind) { if (e._t4 || skip(e)) return; e._t4 = 1; if (gi() < 2) return;
+  function tune(e, kind) { if (e._t4 || skip(e)) return; e._t4 = 1; return;   /* r3.805.0：停用——困難以上的血攻倍率已由 284 等級倍率＋減傷負責，再疊會變成雜兵一刀、精英幾十刀 */ if (gi() < 2) return;
     const h = mul(HP, kind), a = mul(AT, kind), r = e.hpMax > 0 ? e.hp / e.hpMax : 1;
     e.hpMax = Math.max(1, Math.round(e.hpMax * h)); e.hp = Math.max(1, Math.round(e.hpMax * r)); e.atk = Math.max(1, Math.round(e.atk * a)); e._tk = kind; }
   const kindOf = e => e.bb || e.boss || e.wb ? 'b' : e.elite ? 'e' : 'n';

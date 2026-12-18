@@ -1,6 +1,8 @@
 /* ==========================================================================
  * 檔案    : js/363_sz_defense.js
- * 版本    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 版本    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　新增：終章「地淵戰場」守結界——盟友上場、結界線、敵人分區分批
  * 內容    : ・結界：x=300 的一道直線（北邊谷緣到南邊亂石坡），用現有護盾特效沿線排開；敵人打到結界扣耐久，打到的地方有裂光。
  *           ・盟友（地圖友軍 MALLY）分三路＋結界前＋後方：
@@ -98,7 +100,7 @@
     if (best && bd < k * 3.6 && bd < dh * 0.95) return best; if (dh < k * 2.6) return null;
     const t = e._bt || (e._bt = { lure: 1, x: BX, y: e.y, onHit: atk => barrierHit(e, atk) }); t.x = BX + K(e.y) * 0.25; t.y = e.y; return t; };
   function barrierHit(e, atk) { const f = D.f; if (!f || G.HW.fight !== f) return; f.dur -= (e.elite ? 1.4 : 0.5); const k = K(e.y);
-    if (G.t - D.hitT > 12) { D.hitT = G.t; wfx('kick_impact', BX + 10, e.y - k * 0.5, 30); wfx('protective_ward', BX, e.y, 40); SC.shake = Math.max(SC.shake || 0, 2); } }
+    if (G.t - D.hitT > 12) { D.hitT = G.t; wfx('kick_impact', BX + 10, e.y - k * 0.5, 30); BAR.hit(e.y); SC.shake = Math.max(SC.shake || 0, 2); } }
 
   /* ---------- 盟友大招 ---------- */
   const inLane = (y0, r) => G.E.filter(e => alive(e) && Math.abs(e.y - y0) < r && e.x > BX);
@@ -127,7 +129,32 @@
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); try { tick(); } catch (e) { console.warn('szdef', e); } };
   function tick() { const f = G.HW && G.HW.fight; if (!D.on) return; if (SC.id !== MAP) { D.on = 0; D.allies = []; return; } if (!f || f !== D.f) { if (!f) D.f = null; return; }
     for (const e of G.E) { if (!e.hwq) continue; if (e._hp0 !== undefined && e.hp < e._hp0 && Math.hypot(H.x - e.x, (H.y - e.y) * 1.4) < K(e.y) * 2.4) e._hAgg = 180; else if (e._hAgg > 0) e._hAgg--; e._hp0 = e.hp; }
-    if (G.t - D.visT >= 20) { D.visT = G.t; D.vi = ((D.vi || 0) + 1) % 7; const y = 492 + D.vi * 64 + (Math.random() - 0.5) * 20; wfx('protective_ward', BX, y, 70); if (D.vi % 2) wfx('holy_glint', BX + (Math.random() - 0.5) * 20, 480 + Math.random() * 400, 40); }   /* 結界：沿線一段一段亮（小尺寸，不擋畫面） */
+    if (G.t - D.visT >= 40) { D.visT = G.t; wfx('holy_glint', BX + (Math.random() - 0.5) * 20, 480 + Math.random() * 400, 40); }   /* r3.804.0：光牆改正式圖（BAR），只留零星光點 */
     if (f.w >= 5 && --D.rockT <= 0) { D.rockT = 600 + Math.random() * 300; rock(); } }
+  /* ---------- 結界光牆（r3.804.0 正式圖：七段、待機／受擊／碎裂／低耐久裂紋；加亮疊加） ---------- */
+  const SY = [470, 538, 607, 675, 743, 812, 880], BI = {}, bim = n => { let i = BI[n]; if (!i) { i = BI[n] = new Image(); i.src = 'a/sz/fx/fx_sz_barrier_' + n + '.webp?v=' + G.VER; } return i.complete && i.naturalWidth ? i : null; };
+  const AN = { idle: [160, 160, 160, 160, 160, 160], hit: [60, 60, 80, 100, 120], crack: [120, 160, 160, 160], fracture: [1] }, AL = { idle: 0.22, hit: 0.5, crack: 0.5, fracture: 0.36 };
+  const fr = (a, ms) => { const L = AN[a]; let t = 0; for (let i = 0; i < L.length; i++) { t += L[i]; if (ms < t) return i; } return -1; };   /* -1＝播完 */
+  const BAR = { seg: SY.map(() => ({ a: 'idle', t0: 0, gone: 0, inT: 0 })), shT: 0 };
+  const sh = () => SC.id === MAP && ((F().sz18_bar && !F().sz_abyss) || D.on);
+  const near = y => { let b = 0; for (let i = 1; i < 7; i++) if (Math.abs(SY[i] - y) < Math.abs(SY[b] - y)) b = i; return b; };
+  const ms = () => G.t * 1000 / 60;
+  BAR.up = () => { F().sz18_bar = 1; G.SAVE.markDirty(); BAR.seg.forEach((g, i) => { g.a = 'idle'; g.gone = 0; g.inT = G.t + i * 5; }); BAR.shT = 0; ['idle', 'hit', 'crack', 'fracture'].forEach(bim); };
+  BAR.hit = y => { const g = BAR.seg[near(y)]; if (!g.gone && g.a === 'idle') { g.a = 'hit'; g.t0 = ms(); } };
+  BAR.crack = (y, hold) => { const g = BAR.seg[near(y)]; if (g.gone) return; g.a = 'crack'; g.t0 = ms(); if (hold) g.gone = G.t + 36 + hold; };   /* hold＞0：破洞（隱藏該段 hold 格後補回） */
+  BAR.shatter = () => { F().sz18_bar = 0; G.SAVE.markDirty(); BAR.shT = ms(); BAR.seg.forEach(g => { g.a = 'crack'; g.t0 = BAR.shT; g.gone = 0; }); };
+  function drawSeg(i) { const g = BAR.seg[i], y = SY[i], k = K(y), sc = 2.2 * k / 610, w = 256 * 2 * sc, h = 384 * 2 * sc, c = G.ctx, now = ms();
+    if (g.inT > G.t) return; const fin = Math.min(1, (G.t - g.inT) / 20);
+    if (BAR.shT) { const f = fr('crack', now - BAR.shT); if (f < 0 || f >= 3) return; one(c, 'crack', f, y, w, h, AL.crack); return; }   /* 全碎：第四格＝待機原樣，不播，直接移除 */
+    if (g.gone > G.t && g.a !== 'crack') return;
+    let a = g.a, f = a === 'idle' ? -1 : fr(a, now - g.t0);
+    if (a !== 'idle' && (f < 0 || (a === 'crack' && f === 3 && g.gone > G.t))) { if (g.gone > G.t) return; g.a = a = 'idle'; }   /* 播完回待機；破洞中隱藏 */
+    if (a === 'idle') f = Math.floor((now / 160 + i) % 6);
+    one(c, a, f, y, w, h, AL[a] * fin);
+    if (a === 'idle' && D.f && D.f.dur < 30) one(c, 'fracture', 0, y, w, h, AL.fracture * fin); }
+  function one(c, a, f, y, w, h, al) { const im = bim(a); if (!im) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = al; c.drawImage(im, f * 256, 0, 256, 384, BX - w / 2, y - h * 700 / 768, w, h); c.restore(); }
+  (function hk() { const OC = G.OCC; if (!OC || !OC.add) return setTimeout(hk, 80); const oa = OC.add.bind(OC);
+    OC.add = function (Ls) { oa(Ls); try { if (!sh() && !BAR.shT) return; if (BAR.shT && ms() - BAR.shT > 600) { if (SC.id !== MAP || F().sz_abyss) return; BAR.shT = 0; } if (SC.id !== MAP) return; for (let i = 0; i < 7; i++) { const j = i; Ls.push({ y: SY[j] + 1, oc: { fn: () => drawSeg(j) } }); } } catch (e) {} }; })();
+  G.SZBAR = BAR;
   G.SZDEF = { begin, waves, ZONES, on: () => D.on, D };
 })();

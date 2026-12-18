@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/349_sz_folk.js
- * 版本    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 版本    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * 舊版    : r3.803.1  (2026-12-18)　馬車/渡船搭乘鎖改時間鎖：換場清空 later 導致搭一次後無法再搭
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.800.1  (2026-12-18)　終章馬車／渡船：解鎖改看任務前置（支線墨家沒接也能去醉仙湖）；對話鏡頭可往地圖下緣外走，站最下面的人不躲在對話框後
  * 舊版    : r3.799.0  (2026-12-18)　馬車照劇情進度開站（沒去過的新任務區也能搭），任務頁加列可接任務的第一站
  * 舊版    : r3.798.0  (2026-12-18)　目的地頁改成地圖縮圖卡片（同行旅繪圖）、任務要去的據點沒去過也能搭、野怪在場也能搭
- * 舊版    : r3.797.0  (2026-12-18)　車夫、船夫選單不再被一般閒聊蓋掉（馬車可以搭了）；新增區域站 8 處（走過或劇情到了就開），目的地改在選單頁（據點／區域／任務）
- * 舊版    : r3.772.0  (2026-12-16)　九黎老人（說災星的）半身像用編號叫
  * 說明    : 一、百姓（a/p/n_sz_folk_*，出圖方第 1～3 批）：照 2026-12-16_0120_SZ_FOLK_ART_PROMPT 的據點表放進 8 個據點。
  *              走 20_npc（G.AMB）原本的配置：h＝走動的人、s＝商店（雜貨 goods／藥 med／兵器 smith）；專屬動作由 20_npc 隨機播。
  *              職業台詞、地點台詞、路人對話都用神州專用的（進神州地圖時換掉日本那套路人對話，離開換回）。
@@ -163,13 +163,13 @@
 
   /* ---------- 出發：甩鞭／撐篙 → 往右駛出 → 換圖 ---------- */
   let riding = 0;
-  function ride(to, kind) { if (riding || !G.D.scenes[to]) return; const b = busy(); if (b) return G.UI.toast(b); riding = 1;
+  function ride(to, kind) { if (riding > G.t || !G.D.scenes[to]) return; const b = busy(); if (b) return G.UI.toast(b); riding = G.t + 240;   /* r3.803.1：以時間鎖代替 later 解鎖（換場會清空 later，舊寫法搭一次後就再也搭不了） */
     const V = kind === 'boat' ? (VEH.boat || null) : VEH.car, who = G.AMB.list.find(n => n.u === u(kind === 'boat' ? 'boatman' : 'driver'));
     if (who && who.un && who.un._sz) { const k = kind === 'boat' ? 'punt' : 'whip_up', a = who.un._sz[k]; if (a) { who.un.act[k] = a; who.act = k; who.ms = 0; who.st = 'act'; who.face = 1; } if (kind === 'boat' && V) { who.x = V.x + 70; who.y = V.y - 2; V.rider = who; } }   /* 船夫跳上船尾撐篙，跟著船走 */
     G.UI.toast(kind === 'boat' ? '渡船離岸了……' : '馬車出發了……');
     G.STORY.later(30, () => { if (V) { V.go = 1; V.ms = 0; } });
     const P2 = POST[to], sc2 = G.D.scenes[to], cn = sc2 && sc2.nodes && (sc2.nodes.center || sc2.nodes.start), at = P2 ? (kind === 'boat' && P2.man ? [P2.man[0] - 40, P2.man[1] + 70] : [P2.drv[0] + 30, P2.drv[1] + 80]) : cn ? [cn[0], cn[1]] : null;   /* 區域站：地圖中央（不落在傳送點上） */   /* 到站：站在車夫（船夫）旁邊 */
-    G.STORY.later(80, () => { SC.trans = { t: 0, to, at }; G.STORY.later(60, () => { riding = 0; }); }); }
+    G.STORY.later(80, () => { SC.trans = { t: 0, to, at }; }); }
 
   /* ---------- 畫車船（跟人物一起排前後） ---------- */
   function drawV(v) { const un = A.get(v.u); if (!un || !un.act) return; const rec = un.act[v.go ? 'go' : 'idle'] || un.act.idle; if (!rec) return;
