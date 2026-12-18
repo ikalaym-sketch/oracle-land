@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 版本    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.483.0  (2026-12-01)　世界樹女神對話、名牌抬高、阿斯蒙德與詩蔻蒂清怪
- * 舊版    : r3.463.0  (2026-12-05)　新增：地圖友軍（會打怪的士兵）
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -26,7 +26,9 @@
       mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, hfx: o.hfx || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
     if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
     L.push(s); return s; }
-  const foes = () => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
+  const foes = () => { const L = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
+    const B = G.BOSS && G.BOSS.enc; if (B && !B.done && B.units) for (const u of B.units) if (u && !u.ally && u.st !== 'dead' && u.hp > 0 && u.alpha !== 0 && !L.includes(u)) L.push(u);   /* r3.806.0：頭目也算目標（原本頭目不在 G.E，盟友完全不打頭目） */
+    return L; };
   const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
   const clip = (un, n, s) => (s && s.cl && un && un.act && un.act[s.cl[n]]) || clip0(un, n);   /* r3.483.0：o.cl＝動作名對照（外傳頭目圖集 sku_idle 等） */
   function hurt(s, d) { if (s.hp <= 0 || s.off) return; s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
@@ -36,7 +38,7 @@
     if (s.st === 'hurt') { if (s.t > 14) { s.st = 'idle'; s.t = 0; } return; }
     if (s.st === 'atk') { const c = clip(un, 'attack', s), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK;
       if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg; if (e && e.st !== 'dead' && e.hp > 0) {
-          G.damageOni(e, (s.rg ? 1.4 : 1) * s.ak, false, false, { party: { face: s.face, mally: 1 }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
+          G.damageOni(e, (s.rg ? 1.4 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1 }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.hfx) { try { s.hfx(s, e, k); } catch (x) {} } else if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }   /* r3.626.0：o.hfx＝自訂命中特效（外傳清怪 NPC） */
       if (ms >= dur) { s.st = 'idle'; s.t = 0; s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }
     if (s.cd > 0) s.cd--;
@@ -44,7 +46,7 @@
     if (s.off) { s.tg = null; move(s, s.hx, s.hy, k); return; }   /* r3.801.0：退場（363）：走回結界裡待著，不參戰 */
     if (s.ret) { if (s.hp < s.hpMax && s.t % 60 === 0) s.hp = Math.min(s.hpMax, s.hp + s.hpMax * 0.03); if (s.hp >= s.hpMax * 0.7) s.ret = 0; else { move(s, s.hx, s.hy, k); return; } }
     /* 找目標：守備範圍內最近 */
-    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 30 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash) continue; const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } } s.tg = b; }
+    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 30 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;   /* r3.806.0：頭目站得遠，守備範圍放寬 */ const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } } s.tg = b; }
     const e = s.tg; if (!e) { move(s, s.hx, s.hy, k); return; }
     const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.55 + bx, dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
     s.face = Math.sign(dx) || s.face;

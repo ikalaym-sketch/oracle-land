@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.798.0  (2026-12-18)　熟練度傷害顯示配合 100 級
+ * Version : r3.806.0  (2026-12-18)　選單按鈕區裁進捲動範圍：捲動後露出一半的列不再蓋住分頁列（道具捲動後按不到素材/勾玉）
+ * 舊版    : r3.798.0  (2026-12-18)　熟練度傷害顯示配合 100 級
  * 舊版    : r3.793.0  (2026-12-17)　技能說明拿掉 Lv6～10 每級傷害那行
  * 舊版    : r3.753.0  (2026-12-14)　穿戴頁候選裝備鎖定時分解按鈕停用
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
- * 舊版    : r3.274.2  (2026-12-01)　UI v2：裝備卡決定鈕一律右下（漆木）；狀態總覽拿掉套裝列；武器換上鈕右下
- * 舊版    : r3.274.1  (2026-12-01)　UI v2：狀態總覽照設計稿（半身像卡＋等級／經驗／錢／稱號；三個重點數值＋身上）；背包比較改三欄、▲▼ 對齊
  * 變更    : r3.9.0 隱藏夥伴（join_ 旗標）可顯示；沒有頭像時畫名字首字。
  * 變更    : r3.4.0 背包部位篩選移到上方子選項列（17_menu2）；匯出 tile／itemCard 給商店用。
  * 變更    : r3.0.4 技能頁加入招式（12 招，可設招1–3）與身法（可設身法1–2）。
@@ -27,7 +26,9 @@
     close() { this.open = false; G.SAVE.flush(); }
   };
   const R = () => G.RPG, fs = () => G.FS();
-  const hit = (x, y, w, h, f) => M.hits.push({ x, y, w, h, f });
+  /* r3.806.0：按鈕區域裁進目前的捲動裁切範圍（clip）——原本捲動清單裡露出一半的列，按鈕區會蓋到上方分頁列（道具捲動後按不到素材／勾玉） */
+  const CS = []; let SD = 0; { const sv = ctx.save, rs = ctx.restore; ctx.save = function () { SD++; return sv.apply(this, arguments); }; ctx.restore = function () { SD = Math.max(0, SD - 1); while (CS.length && CS[CS.length - 1].d > SD) CS.pop(); return rs.apply(this, arguments); }; }
+  const hit = (x, y, w, h, f) => { const c = CS.length && CS[CS.length - 1]; if (c && performance.now() - c.t < 100) { const x2 = Math.min(x + w, c.x + c.w), y2 = Math.min(y + h, c.y + c.h); x = Math.max(x, c.x); y = Math.max(y, c.y); w = x2 - x; h = y2 - y; if (w <= 0 || h <= 0) return; } M.hits.push({ x, y, w, h, f }); };
   const C = G.C;
   function box(x, y, w, h, fill, line) { const U = G.UIV2; if (U && U.on && !fill) return U.card(x, y, w, h); ctx.fillStyle = fill || 'rgba(22,15,19,.94)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = line || 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
   function button(x, y, w, h, label, f, kind) {
@@ -47,7 +48,7 @@
   }
   /* 可捲動區：回傳 y 偏移；內容高 total */
   function scrollArea(key, x, y, w, h, total) { const max = Math.max(0, total - h); M.scroll[key] = Math.max(0, Math.min(max, M.scroll[key] || 0)); M.area = M.area || []; M.area.push({ key, x, y, w, h, max }); return -M.scroll[key]; }
-  function clip(x, y, w, h) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); }
+  function clip(x, y, w, h) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); const p = CS.length && CS[CS.length - 1]; if (p && performance.now() - p.t < 100) { const x2 = Math.min(x + w, p.x + p.w), y2 = Math.min(y + h, p.y + p.h); x = Math.max(x, p.x); y = Math.max(y, p.y); w = Math.max(0, x2 - x); h = Math.max(0, y2 - y); } CS.push({ x, y, w, h, d: SD, t: performance.now() }); }
   function statLine(k, v) { const a = R().AFF[k]; return (R().STATN[k] || k) + '　+' + v + (a ? a[2] : ''); }
 
   /* r3.147.0：新拿到的裝備標記（背包紅點，點過消失） */

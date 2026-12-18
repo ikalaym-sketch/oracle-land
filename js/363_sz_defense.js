@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/363_sz_defense.js
- * 版本    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * 版本    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
+ * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　新增：終章「地淵戰場」守結界——盟友上場、結界線、敵人分區分批
@@ -77,10 +78,12 @@
     const n = { _ally: s, get x() { return s.x; }, get y() { return s.y; }, r: (c.tagH || 1.25) + 0.12, un: { refH: 1 } }; B.push({ n, text: c.bark[i], t: 0, life: 140 + c.bark[i].length * 7 }); }
 
   /* 數值照地圖等級（跟同等級敵人同一套成長曲線，不看主角等級：主角很強或很弱都不會讓盟友一碰就倒／打不動） */
+  const AHP = 0.35, AAT = 1.2, AIN = 2.2;   /* r3.806.0：盟友血量／攻擊／受傷倍率（實測：主角不動時，一波約 40 秒清完，有名號的盟友約 2 波會退場一次） */
   function spawnOne(c) { const M = G.MALLY; if (!M) return null; const q = (SC.snap && SC.snap(c.at[0], c.at[1], 'walk', 160)) || c.at, lv = Math.max(SC.def.lv || 150, (G.RPG && G.RPG.d().lv) || 1);
-    const s = M.spawn({ map: MAP, u: c.u, x: q[0], y: q[1], lv, hpK: c.hpK, atkK: c.atkK * 1.8, ak: 1, rg: !!c.rg, leash: K(q[1]) * (c.leash || 5), name: c.name, hk: c.hk || 1, fitH: c.fitH || 0, cl: c.cl || null, hfx: c.hfx || null, face: 1 });
+    const pk = (G.RPG && G.RPG.d().pk) || 0, PF = 1.2 * (1 + 0.017 * pk);   /* r3.806.0：敵人血量跟巔峰拉高（284），盟友攻擊同步；盟友血量 ×AHP 讓受傷看得出來 */
+    const s = M.spawn({ map: MAP, u: c.u, x: q[0], y: q[1], lv, hpK: c.hpK * AHP, atkK: c.atkK * 1.8 * AAT * PF, ak: 1, rg: !!c.rg, leash: K(q[1]) * (c.leash || 5), name: c.name, hk: c.hk || 1, fitH: c.fitH || 0, cl: c.cl || null, hfx: c.hfx || null, face: 1 });
     if (!s) return null; s._c = c; s.lure = 1; s.noTick = 1; s.scHide = 1; s.tag = c.tag ? 1 : 0; s.tagH = c.tagH || 1.22 * (c.hk || 1); s.home = q.slice(); s.lane = c.lane;
-    s.onHit = (atk, src) => { if (s.off || s.st === 'dead') return; M.hurt(s, Math.max(1, atk * 0.75 * (0.85 + Math.random() * 0.3))); if (!s._half && s.hp < s.hpMax * 0.5 && s.tag) { s._half = 1; bark(s, 1); } };
+    s.onHit = (atk, src) => { if (s.off || s.st === 'dead') return; M.hurt(s, Math.max(1, atk * AIN * (0.85 + Math.random() * 0.3))); if (!s._half && s.hp < s.hpMax * 0.5 && s.tag) { s._half = 1; bark(s, 1); } };
     s.onDown = s2 => { if (c.soldier) { s2.hp = 0; s2.st = 'dead'; s2.t = 0; return; } s2.off = 1; s2.back = D.ci + 2; s2.tg = null; const b = BENCH[c.lane]; s2.hx = b[0] + (Math.random() - 0.5) * 40; s2.hy = b[1] + (Math.random() - 0.5) * 40; bark(s2, 2); fx('rot_mist', s2.x, s2.y - K(s2.y) * 0.4, 40);
       const o = F().szdef || (F().szdef = {}); o[c.name] = s2.back; };
     return s; }
@@ -104,7 +107,7 @@
 
   /* ---------- 盟友大招 ---------- */
   const inLane = (y0, r) => G.E.filter(e => alive(e) && Math.abs(e.y - y0) < r && e.x > BX);
-  const hit = (s, e, m) => { try { G.damageOni(e, m, true, false, { party: { face: 1, mally: 1 }, atk: s ? s.atk : (G.LVS ? G.LVS.atk(SC.def.lv || 150) * 2 : 500), crit: 10, critD: 160 }); } catch (x) {} };
+  const hit = (s, e, m) => { try { G.damageOni(e, m * (e.bb || e.boss ? 0.15 : 1), true, false, { party: { face: 1, mally: 1 }, atk: s ? s.atk : (G.LVS ? G.LVS.atk(SC.def.lv || 150) * 2 : 500), crit: 10, critD: 160 }); } catch (x) {} };
   const who = n => D.allies.find(s => s._c && s._c.name === n && !s.off && s.st !== 'dead');
   function onWave(w, f) {
     if (w === 5) G.STORY.later(300, () => { const s = who('須佐之男'); if (!s || !D.on) return; s._c.bark && bark(s, 0); const L = inLane(LANE.C, 150), k = K(LANE.C);
