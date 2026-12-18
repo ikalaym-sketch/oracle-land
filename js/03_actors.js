@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * Version : r3.807.0  (2026-12-18)　一般怪近戰背擊+25%；出手動作最短0.55秒
+ * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.784.0  (2026-12-17)　傷害數字取整數：主角受傷在減傷倍率後四捨五入；數字顯示（fmtN）與文字裡的長小數一律取整
  * 舊版    : r3.746.0  (2026-12-14)　百鬼夜行・龍篇第二批：龍尾、龍身前、龍身後、龍頭（呼吸／脈絡／結晶／巨眼機關、劇情三～六）、八岐分身、腐化巨龍人形、白霙與滑瓢協戰
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -389,7 +389,7 @@ G.ONI_RATIO = 1.38;
     if (e.st === 'walk') {
       if (Math.abs(dx) > 4) e.face = Math.sign(dx);
       e.cd--;
-      if (Math.abs(dx) < reach - 14 && Math.abs(dy) < 26 && e.cd <= 0 && (!G.SLOT || G.SLOT.ok(e, T, false))) { e.st = 'atk'; e.t = 0; e.atkHit = false; e.hold = 0; const r = eRec(e, 'attack', 'atk'); e.atkMs = (r ? Math.max(600, A.dur(r)) : 966) * 1.45 * (e._cwu || 1); return; }   /* r3.564：2.1 → 1.45（判定提早約三成，雜兵約 0.45～0.7 秒出手；各難度的快慢倍率照舊乘上去） */   /* r3.214.0：普攻起手再放慢（1.6 → 2.1 倍，最短約 0.6 秒才判定）；地面預警拿掉後，原本的時間來不及看動作閃 */   // r3.20.3：出手放慢 1.6 倍（預警後約 0.5～0.8 秒才判定，可閃避）
+      if (Math.abs(dx) < reach - 14 && Math.abs(dy) < 26 && e.cd <= 0 && (!G.SLOT || G.SLOT.ok(e, T, false))) { e.st = 'atk'; e.t = 0; e.atkHit = false; e.hold = 0; const r = eRec(e, 'attack', 'atk'); e.atkMs = Math.max(550, (r ? Math.max(600, A.dur(r)) : 966) * 1.45 * (e._cwu || 1)); return; }   /* r3.807.0：最短 0.55 秒（難度加快後仍看得到動作） */   /* r3.564：2.1 → 1.45（判定提早約三成，雜兵約 0.45～0.7 秒出手；各難度的快慢倍率照舊乘上去） */   /* r3.214.0：普攻起手再放慢（1.6 → 2.1 倍，最短約 0.6 秒才判定）；地面預警拿掉後，原本的時間來不及看動作閃 */   // r3.20.3：出手放慢 1.6 倍（預警後約 0.5～0.8 秒才判定，可閃避）
       const sp = (e.sm ? 1.25 : 1.05) /* r3.295.0 緩速改由 197_slow 整體放慢 */; let mx = Math.abs(dx) > reach * 0.68 ? Math.sign(dx) * sp : 0, my = Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0;
       tryMove(e, mx, my);
     } else if (e.st === 'atk') {
@@ -402,7 +402,7 @@ G.ONI_RATIO = 1.38;
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard) {   // 架勢中：格擋＋反擊
           if (G.GROW) G.GROW.onGuard(e); if (!(G.SKB && G.SKB.counter(e))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4); G.damageOni(e, 2.2, true); e.stun = 40; G.hitstop = 6; SC.shake = 6; } }
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god') && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();   /* r3.700.0：道場心法（心眼／無刀取）可抵消 */
-          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2))), d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
+          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),   /* r3.807.0：背擊 +25% */ d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
           G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (45 + Math.random() * 45) * (e._cit || 1); }   /* r3.564：出手後冷卻 70～140 → 45～90 格 */

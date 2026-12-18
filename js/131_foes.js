@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
+ * Version : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度
+ * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  * 舊版    : r3.762.0  (2026-12-15)　頭目韌性條、屬性圖示跟著頭目卡
  * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.1  (2026-12-10)　頭目破防：防禦歸零改成防禦 −50%
- * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  *           普攻每秒傷害依武器實測校正（WF）；修正一般妖怪近戰不經 hurtHero，詛咒／吸血詞綴沒作用
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：護盾改用 132 護罩（半透明柔邊罩體＋氣流＋受擊漣漪，破盾碎裂飛散），不再換氣焰顏色
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：詞綴改畫在畫面下方精英血條上面（圖示＋名稱，護盾顯示剩餘值與血條上緣藍線）；護盾改用氣焰藍色（素材），拿掉程式橢圓；
@@ -64,7 +64,7 @@
     if (C[1] !== 1) { e.hpMax = Math.max(1, Math.round(e.hpMax * C[1])); e.hp = Math.min(e.hpMax, Math.round(e.hp * C[1])); } e.def = (e.def || 0) * C[2]; e._csp = C[3]; e._kbk = C[4]; e.atk = Math.round((e.atk || 0) * C[5]); e._cit = C[6]; e._cwu = C[7];
     /* r3.477.0：個體差異——類型倍率附近隨機（平均不變）：生命 ±15%、攻擊 ±8%、移速 ±10%、出手間隔 ±12%、前搖 ±10%；菁英範圍減半；生命高的體型略大（±5%） */
     const q = e.elite ? 0.5 : 1, v = a => 1 + (Math.random() * 2 - 1) * a * q, rh = v(0.15), ra = v(0.08), rs = v(0.10), ri = v(0.12), rw = v(0.10);
-    e.hpMax = Math.max(1, Math.round(e.hpMax * rh)); e.hp = Math.min(e.hpMax, Math.round(e.hp * rh)); e.atk = Math.round((e.atk || 0) * ra); e._csp *= rs; e._cit *= ri; e._cwu *= rw;
+    e.hpMax = Math.max(1, Math.round(e.hpMax * rh)); e.hp = Math.min(e.hpMax, Math.round(e.hp * rh)); e.atk = Math.round((e.atk || 0) * ra); e._csp *= rs; e._cit *= ri; e._cwu *= rw; { const i = gi(); e._cwu *= [1.1, 1, 0.9, 0.8, 0.7][i] || 1; e._cit *= [1.2, 1, 0.85, 0.75, 0.65][i] || 1; }   /* r3.807.0：難度影響出手動作／間隔 */
     if (e.ratio) e.ratio *= 1 + (rh - 1) / 3; e._rv = [rh, ra, rs, ri, rw]; if (e.elite) e._rvh = 1; }
   /* r3.105.0：困難以上，自然出怪時提高遠程／突擊比例（只從本圖已載入的妖怪挑）：困難 10％、修羅 20％、無間 30％ */
   const MORE = [0, 0, 0.1, 0.2, 0.3];
@@ -72,8 +72,9 @@
     const e = sp0.apply(this, arguments); try { if (e && !e.train && !e.kz) initFoe(e); } catch (x) { console.warn('foe', x); } return e; };
   if (G.GDIFF && G.GDIFF.spOf) { const so0 = G.GDIFF.spOf; G.GDIFF.spOf = e => so0(e) * ((e && e._csp) || 1) * (e && e._dash > G.t ? 2.2 : 1); }
   /* ---------- 精英詞綴 ---------- */
-  const AFX = { swift: '迅捷', iron: '鐵壁', berserk: '狂暴', shield: '護盾', split: '分裂', leech: '吸血', curse: '詛咒', element: '元素', summon: '召喚' }, AK = Object.keys(AFX);
-  const NAF = [0, 0, 1, 2, 3], AF = [], FXE = { fire: 'fxp_ember_leaf', ice: 'fxp_ice_shard', thunder: 'fxp_rock_chip', wind: 'fxp_feather_jade', holy: 'fxp_talisman', dark: 'fxp_petal_spider' };
+  const AFX = { swift: '迅捷', iron: '鐵壁', berserk: '狂暴', shield: '護盾', split: '分裂', leech: '吸血', curse: '詛咒', element: '元素', summon: '召喚', blink: '瞬影', combo: '連擊', command: '統率', thorns: '荊棘', undying: '不屈', scorch: '焦土' }, AK = Object.keys(AFX);   /* r3.807.0：+6 種（瞬影／連擊／統率／荊棘／不屈／焦土） */
+  const AIC = { blink: 'swift', combo: 'berserk', command: 'summon', thorns: 'curse', undying: 'leech', scorch: 'element' }, aic = k => 'ico_elite_' + (AIC[k] || k);   /* 新詞綴借現有圖示 */
+  const NAF = [0, 1, 2, 2, 3],   /* r3.807.0：普通 1、困難 2（原 0／1） */ AF = [], FXE = { fire: 'fxp_ember_leaf', ice: 'fxp_ice_shard', thunder: 'fxp_rock_chip', wind: 'fxp_feather_jade', holy: 'fxp_talisman', dark: 'fxp_petal_spider' };
   const fk = () => (fate('breaker') >= 10 ? 0.7 : 1);
   function initAff(e, extra) { e._afi = 1; if (e._summ || e.bb || e.boss || e.kz) return; const n = Math.min(4, (NAF[gi()] || 0) + (extra || 0)); if (!n) return; /* r3.108.0：extra＝額外詞綴（封印精英） */ const L = AK.slice(), a = [];
     for (let i = 0; i < n && L.length; i++) a.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); e._af = a; const k = fk();
@@ -87,6 +88,14 @@
     if (has(e, 'berserk') && !e._bz && e.hp < e.hpMax * 0.5) { e._bz = 1; e.atk = Math.round(e.atk * (1 + 0.4 * k)); e._csp = (e._csp || 1) * (1 + 0.2 * k); pop(e, '狂暴', '#ff6a50'); }
     if (has(e, 'shield') && !(e._sh > 0) && t >= (e._shT || 0)) { e._sh = e._shM = Math.round(e.hpMax * 0.15 * k); e._shT = 1e12; e._shA = G.t; pop(e, '護盾', '#9fd8ff'); }   // r3.104.1：破盾後才開始算 10 秒
     if (has(e, 'leech') && e.hp < e.hpMax && t % 60 === 0) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.006 * k);
+    if (has(e, 'combo')) { if (e._pst === 'atk' && e.st !== 'atk' && e.st !== 'dead') { if (!e._cmb) { e._cmb = 1; e.cd = 6; } else e._cmb = 0; } e._pst = e.st; }   /* 連擊：每次出手後馬上再補一下 */
+    if (has(e, 'thorns')) { if (!e._thN) e._thN = t + 300; if (t >= e._thN && !(e._thA > t)) { e._thA = t + 30 + 120; e._thN = t + 480; e._thS = t + 30; pop(e, '荊棘', '#ff8a9a'); e.flash = 10; }
+      if (e._thA > t && t >= (e._thS || 0) && t % 12 === 0 && G.ICO) G.ICO.burst({ x: e.x, y: e.y }, 'fxp_petal_spider', 2, { z: 0.4 }); }   /* 荊棘：預兆 0.5 秒後反傷 2 秒 */
+    if (has(e, 'scorch')) { const P = e._scP = (e._scP || []).filter(q => t < q.e); if (e.st === 'walk' && t % 30 === 0 && P.length < 6) P.push({ x: e.x, y: e.y, e: t + 180 });
+      for (const q of P) { if (t % 15 === 0 && G.ICO) G.ICO.burst({ x: q.x, y: q.y }, 'fxp_ember_leaf', 1, { z: 0.1 }); if (t % 30 === 0 && Math.hypot(H.x - q.x, (H.y - q.y) * 1.6) < HH() * S(q.y) * 0.45) G.hurtHero(e.atk * 0.25 * k, q.x); } }   /* 焦土：走過留火 3 秒 */
+    if (has(e, 'command') && t % 60 === 0) { const r = HH() * S(e.y) * 4; for (const o of G.E) if (o !== e && !o.elite && !o.bb && !o.boss && !o.ally && o.st !== 'dead' && Math.hypot(o.x - e.x, o.y - e.y) < r) o._cmdT = t + 70; if (t % 120 === 0 && G.ICO) G.ICO.burst({ x: e.x, y: e.y }, 'fxp_talisman', 4, { z: 0.6 }); }
+    if (has(e, 'blink') && (e._blT || 0) <= t && e.st !== 'atk' && !(e.stun > 0) && near(e, 6) && !near(e, 1.5)) { const k2 = HH() * S(H.y), bx = H.x - (H.face || 1) * k2 * 0.8;   /* 瞬影：閃到主角背後 */
+      if (SC.walkable(bx, H.y)) { e._blT = t + Math.round(360 / k); if (G.ICO) G.ICO.burst({ x: e.x, y: e.y }, 'fxp_petal_spider', 6, { z: 0.5 }); e.x = bx; e.y = H.y; e.face = H.face || 1; e.cd = 0; e.flash = 10; pop(e, '瞬影', '#c8a0ff'); } }
     if (t < e._nx) return; e._nx = t + 60;
     if (has(e, 'element') && (e._elT || 0) <= t && near(e, 2.2)) { e._elT = t + 420; G.hurtHero(e.atk * 0.9 * k, e.x); if (G.ICO) G.ICO.burst({ x: e.x, y: e.y }, FXE[e.fel] || 'fxp_rock_chip', 6, { z: 0.3 }); pop(e, ELN[e.fel] + '爆', '#ffd08a'); }
     if (has(e, 'summon') && (e._smT || 0) <= t) { e._smT = t + 720; const mine = G.E.filter(o => o._own === e && o.st !== 'dead' && o.hp > 0).length, n = Math.min(Math.round(2 * k), 4 - mine);
@@ -97,7 +106,7 @@
   /* 突擊類衝刺 */
   function dash(e) { if (e._fc !== 'assault' || e.st === 'atk' || (e._dashT || 0) > G.t) return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) / (HH() * S(e.y));
     if (d > 1.5 && d < 4) { e._dash = G.t + 30; e._dashT = G.t + 240; } }
-  const os0 = G.oniStep; G.oniStep = function (e) { if (e && !e.bb && !e.boss) { if (!e._fc && !e.kz && !e.train) initFoe(e); if (e.elite && e._rv && !e._rvh) { e._rvh = 1; const R = e._rv, h = x => (1 + (x - 1) / 2) / x; e.hpMax = Math.max(1, Math.round(e.hpMax * h(R[0]))); e.hp = Math.min(e.hpMax, Math.round(e.hp * h(R[0]))); e.atk = Math.round(e.atk * h(R[1])); e._csp *= h(R[2]); e._cit *= h(R[3]); e._cwu *= h(R[4]); }   /* r3.477.0：菁英（出生後才標記）個體差異減半 */ if (e.elite && !e._afi) initAff(e); if (e._fc === 'assault' && G.t % 15 === 0) dash(e);
+  const os0 = G.oniStep; G.oniStep = function (e) { if (e && e._cmdT > G.t && e.cd > 0) e.cd -= 0.2;   /* r3.807.0：統率範圍內出手間隔 −20%（多扣 0.2 格） */ if (e && !e.bb && !e.boss) { if (!e._fc && !e.kz && !e.train) initFoe(e); if (e.elite && e._rv && !e._rvh) { e._rvh = 1; const R = e._rv, h = x => (1 + (x - 1) / 2) / x; e.hpMax = Math.max(1, Math.round(e.hpMax * h(R[0]))); e.hp = Math.min(e.hpMax, Math.round(e.hp * h(R[0]))); e.atk = Math.round(e.atk * h(R[1])); e._csp *= h(R[2]); e._cit *= h(R[3]); e._cwu *= h(R[4]); }   /* r3.477.0：菁英（出生後才標記）個體差異減半 */ if (e.elite && !e._afi) initAff(e); if (e._fc === 'assault' && G.t % 15 === 0) dash(e);
       if (e._fc === 'ranged' && !e.kz && ranged(e)) return; }
     const hp0 = H.hp, r = os0.apply(this, arguments); if (e && H.hp < hp0 && (e._af || G.t < curseT)) heroHit(e, hp0 - H.hp, true); return r; };
   /* ---------- r3.105.0：遠程妖怪——保持距離、射箭（6 個身高內接手，太近會後退） ---------- */
@@ -153,7 +162,16 @@
   (function hk2() { if (!G.heroStep) return setTimeout(hk2, 50); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
       if (G.t % 30 === 0 && B && B.enc && !B.enc.done) for (const e of B.enc.units) if (e._tgm > 0 && e._tg < e._tgm && G.t - (e._tgHit || 0) > 300) e._tg = Math.min(e._tgm, e._tg + e._tgm * 0.02); return r; }; })();
   /* ---------- 傷害：相剋、破甲、鐵壁、護盾、韌性、擊退抗性 ---------- */
-  const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (!e || e.st === 'dead' || (opt && (opt.party || opt.mg)) || G._bleedTick) { const r = dm0.apply(this, arguments); if (e && opt && opt.party && (e.bb || e.boss)) tough(e, mult, big, 1); return r; }
+  const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e._cmdT > G.t && !e.elite) mult *= 0.85;   /* r3.807.0：統率範圍內受傷 −15% */
+    if (e && e._af && e.st !== 'dead' && (has(e, 'undying') && !e._und || (has(e, 'thorns') && e._thA > G.t && G.t >= (e._thS || 0)))) { const BUF = e.hpMax * 1000, h0 = e.hp; e.hp += BUF; let r;   /* 不屈／荊棘：先墊血量算出實際傷害 */
+      try { r = dmIn.call(this, e, mult, big, fc, opt); } finally { const dealt = Math.max(0, h0 + BUF - e.hp); e.hp = h0 - dealt;
+        if (e.st === 'dead' && e.hp > 0) e.st = 'walk';
+        if (has(e, 'thorns') && e._thA > G.t && G.t >= (e._thS || 0) && dealt > 0 && !(opt && (opt.party || opt.mg))) G.hurtHero(dealt * 0.3 * fk(), e.x);
+        if (e.hp <= 0 && has(e, 'undying') && !e._und) { e._und = 1; e.hp = Math.round(e.hpMax * 0.3); e.st = 'walk'; e.t = 0; e.flash = 14; pop(e, '不屈', '#ffe08a'); if (G.ICO) G.ICO.burst({ x: e.x, y: e.y }, 'fxp_talisman', 8, { z: 0.6 }); }
+        else if (e.hp <= 0 && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; e.t = 0; G.RPG.onKill(e); G.STORY.onKill(e); } }
+      return r; }
+    return dmIn.call(this, e, mult, big, fc, opt); };
+  function dmIn(e, mult, big, fc, opt) { if (!e || e.st === 'dead' || (opt && (opt.party || opt.mg)) || G._bleedTick) { const r = dm0.apply(this, arguments); if (e && opt && opt.party && (e.bb || e.boss)) tough(e, mult, big, 1); return r; }
     /* r3.105.0：普攻（H.act.kind＝atk）乘 WF 每秒傷害校正 */
     const [ty, pen] = wp(); let m = mult * (H.act && H.act.kind === 'atk' ? (WF[wid()] || 1) : 1); const c = e._fc || (e.bb || e.boss ? (e.size >= 1.4 ? 'giant' : '') : ''); const tm = (c && TY[c] && TY[c][ty]) || 1; m *= tm; if (e._dr) m *= 1 - e._dr;
     if (pen) opt = Object.assign({}, opt || {}, { ign: Math.min(60, ((opt && opt.ign) || 0) + pen) });
@@ -176,12 +194,12 @@
     const c = G.ctx, w = Math.min(360, G.LW * 0.42), x = (G.LW - w) / 2, y = G.LH - 34 - G.SAFE.b, cy = y - 18 - 15; let cx = x - 8;
     c.font = `700 ${10 * G.FS()}px ${G.FONT}`;
     for (const k of b._af) { const t = AFX[k] + (k === 'shield' && b._sh > 0 ? ' ' + Math.round(b._sh) : ''), tw = c.measureText(t).width, cw = 24 + tw + 8;
-      c.fillStyle = 'rgba(12,8,10,.72)'; G.rr(cx, cy - 12, cw, 24, 12); c.fill(); if (G.ICO) G.ICO.drawC('ico_elite_' + k, cx + 12, cy, 20);
+      c.fillStyle = 'rgba(12,8,10,.72)'; G.rr(cx, cy - 12, cw, 24, 12); c.fill(); if (G.ICO) G.ICO.drawC(aic(k), cx + 12, cy, 20);
       G.txt(t, cx + 24, cy + 1, 10, k === 'shield' && b._sh > 0 ? '#9fd8ff' : '#e3c27a', 'left', G.FONT, 700); cx += cw + 4; }
     if (b._sh > 0) { c.fillStyle = 'rgba(150,210,255,.95)'; c.fillRect(x, y - 2, w * Math.min(1, b._sh / b.hpMax), 3); } };
   const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); const enc = B && B.enc; if (!enc || enc.done || G.mode !== 'play' || !enc.units) return; const c = G.ctx;
     const BC = G.UI.BCARD; if (!BC) return; const n = enc.units.length, one = BC.n === 1 && n === 1;   /* r3.762.0：跟著頭目卡：韌性條在各自血條正下方、屬性圖示在名字左邊 */
     enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(10,6,6,.8)'; c.fillRect(sx - 1, y, sw + 2, 4); c.fillStyle = G.t < (e._brkT || 0) ? '#fff2b0' : '#e3b84a'; c.fillRect(sx, y + 1, sw * Math.max(0, e._tg) / e._tgm, 2); });
     if (enc.fel && G.ICO) G.ICO.drawC('ico_el_' + enc.fel, BC.icon[0], BC.icon[1], 15); };   /* r3.296.0：不顯示頭目分級文字，只留屬性圖示 */
-  G.FOES = { WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
+  G.FOES = { aic, WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
 })();
