@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * Version : r3.814.0  (2026-12-19)　天下爭霸：親自操作要讀按住的鍵（鍵盤狀態也記進 G.IN.keys）
+ * 舊版    : r3.813.0  (2026-12-19)　觸控、滑鼠、滾輪、鍵盤在天下爭霸模式改交給 G.TK
+ * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥小牌在頭目戰時排到頭目卡下方
  * 舊版    : r3.761.0  (2026-12-15)　介面改版第一版：左上面板（頭像、名字＋血量、生命條加粗含剛損失、氣力等寬）、經驗條移到最下緣、危急邊緣淡紅、奧義就緒、區域等級移右上；按鍵排列改（閃貼普攻、招式內圈、奧義外圈上方），仍跟按鍵位置五段
- * 舊版    : r3.683.0  (2026-12-11)　普攻手感 v2 第三批：延遲分支——第二段打完停一下再按＝打刀居合・瞬／野太刀旋身斬／薙刀車輪（連轉三圈）／長槍払い／和弓三連矢／鐵砲散彈；收招長按蓄力（野太刀、長槍、和弓）：三級、每級閃光震動，滿級後 0.17 秒內放開＝完美加成；野太刀蓄力中霸體，2 級以上落地用霸王斬地裂＋爆土、3 級震飛；長槍蓄越久踏越遠
- * 舊版    : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
  * 變更    : r3.10.0 點擊先判斷夥伴頭像（49_party）。
  * 變更    : r3.6.0 主線指引箭頭在右側時不低於畫面 36%（避免壓到技能鍵）。
  * 變更    : r3.4.0 右上「選單」下方加「藥」快捷鍵（21_shop）。
@@ -81,6 +81,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); const p = toL(e); IN.lastAct = G.t;
     if (G.mode === 'title' || G.mode === 'end') { G.MAIN.tap(p); return; }
+    if (G.mode === 'tenka') { G.TK.down(p, e.pointerId); return; }   /* r3.813.0：天下爭霸 */
     if (G.DLG.active()) { G.DLG.tap(p); return; }
     if (G.mode !== 'play') return;
     if (G.MENU.open) { G.MENU.down(p); return; }
@@ -98,14 +99,14 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) if (UI.vis(k) && hit(p, B[k])) {   /* r3.402.0：沒學會／沒設定的鍵隱藏，也點不到 */ IN[k] = true; ptr.set(e.pointerId, k); return; }
     if (p.x < G.LW * 0.55 && !IN.stick) { IN.stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y }; ptr.set(e.pointerId, 'stick'); }
   }, { passive: false });
-  window.addEventListener('pointermove', e => { if (G.MENU && G.MENU.open) { G.MENU.move(toL(e)); return; }
+  window.addEventListener('pointermove', e => { if (G.mode === 'tenka') { G.TK.move(toL(e), e.pointerId); return; } if (G.MENU && G.MENU.open) { G.MENU.move(toL(e)); return; }
     const s = IN.stick; if (!s || s.id !== e.pointerId) return; const p = toL(e), dx = p.x - s.ox, dy = p.y - s.oy, d = Math.hypot(dx, dy), R = 46;
     if (d > R) { s.ox = p.x - dx / d * R; s.oy = p.y - dy / d * R; } s.x = p.x; s.y = p.y; }, { passive: false });
-  const up = e => { if (G.MENU && G.MENU.open) G.MENU.up(toL(e)); if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null; ptr.delete(e.pointerId); };
+  const up = e => { if (G.mode === 'tenka') { G.TK.up(toL(e), e.pointerId); return; } if (G.MENU && G.MENU.open) G.MENU.up(toL(e)); if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null; ptr.delete(e.pointerId); };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { if (G.MENU && G.MENU.open) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); } }, { passive: false });
+  cv.addEventListener('wheel', e => { if (G.mode === 'tenka') { e.preventDefault(); G.TK.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; } if (G.MENU && G.MENU.open) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); } }, { passive: false });
   window.addEventListener('blur', () => { IN.stick = null; IN.keys.clear(); ptr.clear(); });
-  window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (e.repeat && 'jkluioe 123'.includes(k)) return; IN.keys.add(k);
+  window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (G.mode === 'tenka') { IN.keys.add(k); G.TK.key(k); return; }   /* r3.814.0：天下爭霸親自操作要知道按住哪些鍵 */ if (e.repeat && 'jkluioe 123'.includes(k)) return; IN.keys.add(k);
     const play = G.mode === 'play' && !G.DLG.active();
     if (play && !G.MENU.open) { const map = { j: 'atk', k: 'm1', shift: 'm1', l: 'm2', u: 'skA', i: 'skB', o: 'ult', p: 'es', 1: 'c1', 2: 'c2', 3: 'c3' }; if (k === 'j' && actNear()) { G.STORY.interact(UI.near); return; } if (map[k]) IN[map[k]] = true; if (k === 'e' && UI.near) G.STORY.interact(UI.near); }
     if ((k === 'escape' || k === 'm' || k === 'tab') && play) { e.preventDefault(); if (G.MENU.open) G.MENU.close(); else G.MENU.show(); }

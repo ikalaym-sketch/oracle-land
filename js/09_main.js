@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.755.0  (2026-12-14)　新遊戲直接進序幕起點（城裡），不再先進神社又自動換圖；載入畫面底色改成跟首頁淡出同一個黑
+ * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.813.0  (2026-12-19)　冒險模式入口改名「天下爭霸」並開放；step／render 接上天下爭霸模式
+ * 舊版    : r3.755.0  (2026-12-14)　新遊戲直接進序幕起點（城裡），不再先進神社又自動換圖；載入畫面底色改成跟首頁淡出同一個黑
  * 舊版    : r3.677.0  (2026-12-11)　首頁按鈕再縮小：框寬＝文字寬＋左右各一個字的距離、高約 2 個字
  * 舊版    : r3.676.0  (2026-12-11)　首頁：拿掉「再點一次」與確認框提示字；選中的按鈕改成微微呼吸縮放（約 ±2.5%）表示可點
  * 舊版    : r3.675.0  (2026-12-11)　首頁：第二次點擊或確認從頭開始後，按鈕立刻消失（不淡出）；右下按鈕框縮小（寬約畫面 20%、高 34、字 15）
- * 舊版    : r3.674.0  (2026-12-11)　首頁改版：按鈕全部同大小、兩段式點擊（第一次放大＋提示再點一次，第二次才執行；開啟時預設選中繼續旅程）；標題＋朱印整組置中；平常不顯示副標墨帶，進入遊戲時才播開場（按鈕淡出、標題上移縮小、真筆刷墨帶斜向羽化刷開＋起筆積墨與墨點＋墨暈、副標逐字浮現，可點擊跳過；同一組第一次完整版、之後短版）；副標依存檔進度七組；從頭開始確認框改和風樣式（小朱印取代刺眼紅色）
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
- * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 變更    : r3.10.0 主迴圈加入夥伴出戰（G.PARTY.step）。
  * 變更    : r3.9.1 主迴圈加入劇情過場（G.STORY.cutStep）：過場中不處理玩家輸入、妖怪與出口。
  * 變更    : r3.5.1 修正：開局／讀檔先等目前武器圖集載入才進場（原本存檔武器≠打刀時，從頭開始主角不見且不能動）。
@@ -35,12 +34,14 @@
     end() { G.mode = 'end'; G.endT = 0; G.SAVE.flush(); }
   };
   /* r3.300.0：按鈕改右側由上到下（左邊留給首頁圖）；全破後多「冒險模式」（準備中）與「回憶」 */
+  const TST = /test\.html$/i.test(location.pathname || '');
   const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
   /* r3.326.0：首頁改版——主要按鈕放最上面、大一號；全破後的冒險模式、旅程回憶在中間；從頭開始放最後、調暗；整組靠右下。全螢幕改右上家紋圖示 */
   const go = f => () => (G.HOME && G.HOME.go ? G.HOME.go(f) : f());
   function layoutTitle() { const fz = 15 * G.FS(), gap = 10, w = (ctx.font = `900 ${fz}px ${G.FONT_S}`, Math.ceil(Math.max(ctx.measureText('繼續旅程').width, ctx.measureText('旅程回憶').width + 26) + fz * 2)),   /* r3.677.0：框寬＝字寬＋左右各一個字 */ x = G.LW - G.SAFE.r - 18 - w;   /* r3.333.0：照示意圖——按鈕長方框、整組貼右下；拿掉全螢幕鈕（開啟時已自動全螢幕） */
     const L = [hasSave ? { n: '繼續旅程', f: go(cont), main: 1, h: 44 } : { n: '開始旅程', f: go(fresh), main: 1, h: 44 }];
-    if (cleared()) L.push({ n: '冒險模式', sub: '準備中', f: () => G.UI.toast('冒險模式準備中，敬請期待') }, { n: '旅程回憶', icon: 'scroll', f: openMemo });
+    if (cleared() || TST) L.push({ n: '天下爭霸', f: go(() => G.TK.enter()) });   /* r3.813.0：冒險模式改名「天下爭霸」並開放；測試頁一律顯示 */
+    if (cleared()) L.push({ n: '旅程回憶', icon: 'scroll', f: openMemo });
     if (hasSave) L.push({ n: '從頭開始', f: ask });
     L.forEach(b => { b.h = Math.round(fz * 2.1); b.sel = b.n === sel; });   /* r3.674.0：全部同大小；選中的那顆畫的時候放大 */
     const hs = L.map(b => b.h || 40), tot = hs.reduce((a, v) => a + v, 0) + gap * (L.length - 1), y0 = Math.max(56 + G.SAFE.t, G.LH - G.SAFE.b - 20 - tot);
@@ -62,6 +63,7 @@
   G.step = function () {
     G.UI.step();
     if (G.mode === 'end') { G.endT++; return; }
+    if (G.mode === 'tenka') { G.TK.step(); return; }   /* r3.813.0：天下爭霸 */
     if (G.mode !== 'play') return;
     G.playT++;
     if (G.DLG.active()) { G.DLG.step(); G.SC.step(); return; }
@@ -85,6 +87,7 @@
       if (!err) { ctx.fillStyle = 'rgba(243,232,210,.15)'; G.rr(G.LW / 2 - 100, G.LH / 2 + 8, 200, 4, 2); ctx.fill(); ctx.fillStyle = G.C.gold; G.rr(G.LW / 2 - 100, G.LH / 2 + 8, 200 * p, 4, 2); ctx.fill(); }
       return; }
     if (G.mode === 'title') return drawTitle();
+    if (G.mode === 'tenka') { G.TK.draw(); G.UI.drawToast(); G.CHEAT && G.CHEAT.drawFps(); return; }   /* r3.813.0：天下爭霸自己畫，不畫本傳場景 */
     G.drawWorld();
     if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) G.UI.draw(); else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
     if (G.mode === 'end') drawEnd();

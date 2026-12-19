@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；頭目招式打中夥伴／地圖盟友照招式表擊退、震飛；震開也震飛夥伴與盟友；貼身計時算夥伴、盟友
  * 舊版    : r3.808.0  (2026-12-18)　頭目打最近的（主角或地圖盟友），每1.5秒重選
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
  * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  * 舊版    : r3.798.0  (2026-12-18)　一般怪借用頭目招式的預警，打完不再留在地上
- * 舊版    : r3.763.0  (2026-12-15)　神州頭目鑿齒、九嬰、相柳頭目卡 50% 狂暴刻度
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -84,12 +84,14 @@
     return mark(who().filter(o => { const t = Math.max(0, Math.min(1, ((o.x - x0) * dx + (o.y - y0) * 1.6 * dy) / L2)); const px = x0 + dx * t, py = y0 * 1.6 + dy * t;
       return Math.hypot(o.x - px, o.y * 1.6 - py) < w; })); }
   const inCircle = (x, y, r) => mark(who().filter(o => Math.hypot(o.x - x, (o.y - y) * 1.6) < r));
+  /* 夥伴／地圖盟友被頭目招式打中：跟主角一樣擊退、震飛（招式表有就照表，沒有照倍率：重招 2.2＋震飛 0.8、中 1.6、輕 1） */
+  const akb = (e, o, m) => { if (!G.knockAlly || !e) return; let k = null; try { k = B.KBRULE && B.KBRULE.kbOf(e, m); } catch (x) {} if (!k) k = m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0]; G.knockAlly(o, e.x, e.y, k[0], k[1]); };
   /* 傷害：本格有範圍判定 → 打範圍內所有人；否則打目前目標 */
   const hit = (e, m) => { const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
     for (const o of L) { if (!o) continue; if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }
       if (o.ally) { o.hp = Math.max(0, o.hp - e.atk * m * 0.6); o.flash = 8; r = true; continue; }
-      if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * m * 0.5); continue; }   /* r3.806.0：打到地圖盟友（不回傳 true，避免主角被誤判擊退） */
-      if (o === HR) { const h = G.hurtHero(e.atk * m, e.x); if (h && B.onHeroHit) try { B.onHeroHit(e, m); } catch (x) { console.warn('kb', x); } r = h || r; } else r = G.PARTY.hurt(o, e.atk * m, e.x, e) || r; } IN = []; return r; };   /* r3.671.0：打中主角後交給 B.onHeroHit 決定擊退／震飛 */
+      if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * m * 0.5); akb(e, o, m); continue; }   /* r3.806.0：打到地圖盟友（不回傳 true，避免主角被誤判擊退） */
+      if (o === HR) { const h = G.hurtHero(e.atk * m, e.x); if (h && B.onHeroHit) try { B.onHeroHit(e, m); } catch (x) { console.warn('kb', x); } r = h || r; } else { const h = G.PARTY.hurt(o, e.atk * m, e.x, e); if (h) akb(e, o, m); r = h || r; } } IN = []; return r; };   /* r3.671.0：打中主角後交給 B.onHeroHit 決定擊退／震飛 */
   function walkTo(e, tx, ty, sp) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < sp) return true;
     const nx = e.x + dx / d * sp, ny = e.y + dy / d * sp * 0.7; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } else if (SC.walkable(nx, e.y)) e.x = nx; else return true;
     if (Math.abs(dx) > 3) e.face = sgn(dx); return false; }
@@ -469,13 +471,14 @@
       if (m.t === S(0.6)) { qFx(m.typ, e.x, e.y, m.R);
         for (const o of who()) { if (Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) > m.R) continue;
           if (o === HR) { if (G.hurtHero(e.atk * 0.4, e.x)) { if (G.knockHero) G.knockHero(e.x, e.y, 2.4); launchHero(0.7); } }
-          else if (G.PARTY && G.PARTY.list.includes(o)) { G.PARTY.hurt(o, e.atk * 0.4, e.x, e); o.kbv = { x: (Math.sign(o.x - e.x) || 1) * HH() * 0.5, y: 0 }; } }
+          else if (G.PARTY && G.PARTY.list.includes(o)) { G.PARTY.hurt(o, e.atk * 0.4, e.x, e); if (G.knockAlly) { o._kbG = 0; G.knockAlly(o, e.x, e.y, 2.4, 0.7); } }
+          else if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * 0.4 * 0.5); if (G.knockAlly) { o._kbG = 0; G.knockAlly(o, e.x, e.y, 2.4, 0.7); } } }   /* 震開：夥伴、地圖盟友一起震飛 */
         e._vulnT = G.t + S(1); }
       return m.t > S(0.6) + S(1.0); } };
   const BIGK = /ult|hyakki|burst|__burst|yako|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
   function quakeStep(enc) { if (!enc || enc.done) return; enc.qh = enc.qh || []; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
     /* r3.803.0：貼身計時——主角待在任一頭目身邊（約 1.6＋0.5×體型 個身高）連續 3 秒，就算打中次數不夠也震開 */
-    const near = alive(enc).some(u => !u.ally && Math.hypot(u.x - HR.x, (u.y - HR.y) * 1.6) < HH() * (1.6 + 0.5 * (u.size || 1))); enc.melT = near ? (enc.melT || 0) + 1 : Math.max(0, (enc.melT || 0) - 3);
+    const ppl = [HR].concat(G.PARTY ? G.PARTY.list.filter(P => P.st !== 'down') : [], mal()), near = alive(enc).some(u => !u.ally && ppl.some(o => Math.hypot(u.x - o.x, (u.y - o.y) * 1.6) < HH() * (1.6 + 0.5 * (u.size || 1))));   /* 主角、夥伴、地圖盟友任一人貼身都算 */ enc.melT = near ? (enc.melT || 0) + 1 : Math.max(0, (enc.melT || 0) - 3);
     if (enc.qcd > 0 || (enc.qh.length < qN(enc) && enc.melT < S(3)) || qType(enc) === null || (enc.D && enc.D.noQuake)) return;
     const L = alive(enc).filter(e => !e.ally); if (!L.length) return; const e = L.sort((a, b) => Math.hypot(a.x - HR.x, a.y - HR.y) - Math.hypot(b.x - HR.x, b.y - HR.y))[0];
     if (e.inv > 0 || e.open > 0 || e.stun >= 1e8 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;

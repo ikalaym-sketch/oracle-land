@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭；被擊退／震飛時不能行動、畫在空中高度
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.793.0  (2026-12-17)　夥伴三階外觀逐動作大小重量（取代舊表，修葛葉等動作忽大忽小）
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
- * 舊版    : r3.761.0  (2026-12-15)　戰鬥畫面夥伴頭像照介面改版（深色底板、單一生命條、連攜改外圈弧）
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -135,6 +135,7 @@
     const s = PY.stats(P.id); if (P.hpMax !== Math.round(s.hp)) { const r = P.hp / P.hpMax; P.hpMax = Math.round(s.hp); P.hp = Math.round(P.hpMax * r); }
     stageWatch(P);
     if (P.st === 'down') { P.ms += TK; downStep(P); return; }
+    if (P.air || P._kbT > G.t) { P.ms += TK; return; }   /* 被擊退／震飛：落地前不能行動 */
     if (P.cur) { castStep(P); return; }
     if (P.after && P.ms < A.dur(P.r || {}) ) { P.ms += TK; return; } P.after = null;
     const def = PY.DEF[P.id], fdx = H.x - P.x, fd = Math.hypot(fdx, H.y - P.y);
@@ -197,7 +198,7 @@
     const sc = HH() * def.ratio * s / def.refH(P) * clipK(u, P.r, def.unit(P)), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
     { const w = 14 * s * Math.min(1.3, def.ratio + 0.25); if (G.shE) G.shE(ctx, P.x, P.y, w, w * 0.32); else { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(P.x, P.y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); } }
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
-    A.draw(u, fr, P.x, P.y, sc, (P.face < 0) !== !!def.flip, a);
+    A.draw(u, fr, P.x, P.y - (P.air ? P.air.z : 0), sc, (P.face < 0) !== !!def.flip, a);
     /* r3.144.0：招式名改在左上頭像旁的泡泡顯示（PY.hud） */
     if (P.st === 'down' && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = P.rev / 120; G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
     else if (P.hp < P.hpMax) { const w = 34, y = P.y - HH() * def.ratio * s * 1.05 - 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(P.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(P.x - w / 2, y, w * P.hp / P.hpMax, 3); } };

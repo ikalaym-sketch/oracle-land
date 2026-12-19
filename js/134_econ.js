@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 134_econ.js
- * Version : r3.748.0  (2026-12-14)　素材總表：八類（打造／通用／難度／勾玉／外傳兌換／篇章／妖怪村禮物／重要道具）統一登記，素材頁與測試頁共用；缺圖先用替代圖
+ * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.748.0  (2026-12-14)　素材總表：八類（打造／通用／難度／勾玉／外傳兌換／篇章／妖怪村禮物／重要道具）統一登記，素材頁與測試頁共用；缺圖先用替代圖；掉落名牌同一處往上疊開
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.277.3  (2026-12-01)　素材格只放名字
  * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：素材頁改版（三類卡片、數量 0 變暗、點卡片看用途與取得方式）
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：掉落裝備只有稀品以上顯示名字
- * 舊版    : r3.106.0  (2026-11-26)
  * 變更    : r3.106.0 新增。平衡第 10 步（經濟）＋掉落物改圖。
  *           ・收入：打怪錢不依等級差遞減（使用者決議）；頭目擊敗另掉「30 隻同級怪」的錢（分 6 堆）；巔峰每 1 級，打怪與頭目的錢 +0.5%。
  *           ・難度素材（rpg.dm）：
@@ -78,15 +78,16 @@
       if (r2 && c2 && U2.imgs[0]) { const f = r2.f[0], sc = HH() * S(y) * HK[tier] / c2.f[0][3]; ctx.save(); ctx.fillStyle = `rgba(30,20,10,${0.3 * a})`; ctx.beginPath(); ctx.ellipse(x, y, c2.f[0][2] * sc * 0.42, c2.f[0][2] * sc * 0.12, 0, 0, 6.283); ctx.fill(); ctx.restore(); G.ANIM.draw(U2, f, x, y, sc, false, a); return f[2] * sc; } }
     const r = U.act['chest_village_' + tier + '_' + st], sh = U.act['chest_village_' + tier + '_shadow']; if (!r) return 0; const f = r.f[0], hk = HK[tier], sc = HH() * S(y) * hk / f[3];
     if (sh && st === 'closed') G.ANIM.draw(U, sh.f[0], x, y, sc, false, 0.8 * a); G.ANIM.draw(U, f, x, y, sc, false, a); return f[2] * sc; }
-  G.LOOTDRAW = function (l, Z) { const s = S(l.y), b = Math.max(0, 1 - l.t / 20), bob = Math.abs(Math.sin(l.t * 0.08 + l.x)) * 2, y = l.y - b * 26 - (l.t > 20 ? bob : 0), a = 0.55 + 0.45 * Math.sin(G.t * 0.12 + l.x);
+  const LB = []; let LBF = -1; G.LOOTDRAW = function (l, Z) { const s = S(l.y), b = Math.max(0, 1 - l.t / 20), bob = Math.abs(Math.sin(l.t * 0.08 + l.x)) * 2, y = l.y - b * 26 - (l.t > 20 ? bob : 0), a = 0.55 + 0.45 * Math.sin(G.t * 0.12 + l.x);
     if (l.kind === 'gold') { if (!G.UI8 || !G.UI8.ready) return false; const sz = HH() * s * 0.3; ctx.save(); const sg = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, sz * 0.5); sg.addColorStop(0, 'rgba(30,20,10,.3)'); sg.addColorStop(1, 'rgba(30,20,10,0)');
       ctx.translate(l.x, l.y); ctx.scale(1, 0.3); ctx.translate(-l.x, -l.y); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(l.x, l.y, sz * 0.5, 0, 6.283); ctx.fill(); ctx.restore();
       ctx.save(); ctx.translate(l.x, y - sz * 0.15); ctx.scale(Math.max(0.12, Math.abs(Math.cos(G.t * 0.09 + l.x))), 1); const ok = G.drawIcon('ui_icon_coin', -sz / 2, -sz, sz); ctx.restore(); return ok; }
     const U = need(); if (!U) return false; const tier = tierOf(l), col = colOf(l), hk = HK[tier], r0 = HH() * s * hk;
     glow(l.x, y - r0 * 0.35, r0 * 1.05, col, 0.55 + 0.45 * a, tier !== 'normal');
     const w = chest(U, tier, 'closed', l.x, y, 1); if (!w) return false;
-    if ((l.kind === 'item' && l.it.q >= 3) || l.kind === 'key' || l.kind === 'dm') { const lab =   /* r3.145.0：裝備只有稀品以上顯示名字（凡品～精品看寶箱顏色） */ l.kind === 'item' ? R.name(l.it) : l.kind === 'dm' ? DM[l.id][0] + ' ×' + l.n : l.name; ctx.save(); ctx.translate(l.x, y - r0 * 1.15 - 8); ctx.scale(1 / Z, 1 / Z);
-      ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const tw = ctx.measureText(lab).width + 12; ctx.fillStyle = 'rgba(12,8,10,.75)'; G.rr(-tw / 2, -10, tw, 20, 10); ctx.fill();
+    if ((l.kind === 'item' && l.it.q >= 3) || l.kind === 'key' || l.kind === 'dm') { const lab =   /* r3.145.0：裝備只有稀品以上顯示名字（凡品～精品看寶箱顏色） */ l.kind === 'item' ? R.name(l.it) : l.kind === 'dm' ? DM[l.id][0] + ' ×' + l.n : l.name; ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const tw = ctx.measureText(lab).width + 12; let ly = y - r0 * 1.15 - 8;
+      if (LBF !== G.t) { LBF = G.t; LB.length = 0; } for (let k = 0; k < 8 && LB.some(q => Math.abs(q[0] - l.x) * Z < (q[2] + tw) / 2 + 4 && Math.abs(q[1] - ly) * Z < 22); k++) ly -= 22 / Z; LB.push([l.x, ly, tw]);   /* 掉落名牌：同一處的往上疊開，不重疊 */
+      ctx.save(); ctx.translate(l.x, ly); ctx.scale(1 / Z, 1 / Z); ctx.fillStyle = 'rgba(12,8,10,.75)'; G.rr(-tw / 2, -10, tw, 20, 10); ctx.fill();
       ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, 0, 1); ctx.restore(); }
     return true; };
   /* 開箱：打開的箱子往上淡出（畫在地面層之上） */

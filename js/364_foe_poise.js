@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/364_foe_poise.js
- * 版本    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
+ * 版本    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角；菁英震開：夥伴、盟友貼身也觸發，範圍內一起震飛
  * 舊版    : r3.807.0  (2026-12-18)　新增：一般怪／菁英的霸體、閃避、震開（頭目機制縮小版）
  * 說明    : 一、菁英韌性（霸體）
  *              ・韌性 16 點（困難以上 ×1.3；天命破陣 10 級 ×0.7）；普攻扣 1、重擊 2.5、技能 2.5×倍率（上限 2 倍）、夥伴／盟友 0.5。
@@ -68,13 +69,15 @@
   function pushTick(e) { const t = G.t, c = e._fc; if (!(e.elite || PUSHC(c))) return;
     if (e._pushT) { if (t < e._pushT) return; e._pushT = 0; doPush(e); return; }
     if ((e._puCd || 0) > t || e.stun > 0 || e._pm || (e._pbT > t)) { e._ct = 0; return; }
-    const near = dist(e) < (G.bodyX ? G.bodyX(e) : 0) + K(e.y) * 0.9; e._ct = near ? (e._ct || 0) + 1 : Math.max(0, (e._ct || 0) - 2);
+    const rr = (G.bodyX ? G.bodyX(e) : 0) + K(e.y) * 0.9, near = dist(e) < rr || allies().some(o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < rr);   /* 夥伴、盟友貼身也算 */ e._ct = near ? (e._ct || 0) + 1 : Math.max(0, (e._ct || 0) - 2);
     const many = e.elite && (e._hq || []).filter(x => t - x < 120).length >= 6;
     if (e._ct >= 120 || many) { e._pushT = t + 24; e._ct = 0; e._hq = []; e.st = 'walk'; e.t = 0; e.face = Math.sign(H.x - e.x) || e.face; } }
   function doPush(e) { const k = K(e.y), R = (G.bodyX ? G.bodyX(e) : 0) + k * 1.6; e._puCd = G.t + pushCd(e); ST.push++;
     const B = G.BOSS; try { if (!(B && B.stompFx && B.stompFx(e.x, e.y, R))) elx('rush_dust', e.x, e.y, 30, e.face); } catch (_) {}
     SC.shake = Math.max(SC.shake || 0, 7);
-    if (dist(e) < R) { const hit = G.hurtHero(e.atk * 0.5, e.x); if (hit !== false && G.knockHero) G.knockHero(e.x, e.y, 2.4); } }
+    if (dist(e) < R) { const hit = G.hurtHero(e.atk * 0.5, e.x); if (hit !== false && G.knockHero) G.knockHero(e.x, e.y, 2.4); }
+    for (const o of allies()) { if (Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) >= R) continue; if (G.MALLY && G.MALLY.list.includes(o)) G.MALLY.hurt(o, e.atk * 0.25); else if (G.PARTY && G.PARTY.hurt) G.PARTY.hurt(o, e.atk * 0.5, e.x, e); if (G.knockAlly) { o._kbG = 0; G.knockAlly(o, e.x, e.y, 2.4, 0.5); } } }
+  const allies = () => (G.PARTY ? G.PARTY.list.filter(P => P.st !== 'down') : []).concat(G.MALLY ? G.MALLY.list.filter(s => s.map === SC.id && s.st !== 'dead' && !s.off) : []);
 
   /* ---------- 四、包抄 ---------- */
   const FLP = [0.15, 0.3, 0.5, 0.7, 0.7], RNG = c => c === 'ranged' || c === 'spirit';

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.792.0  (2026-12-17)　劇情順序：need 的 state() 也算前置（第一章回禮排到後日談後）；劇情頭目圖旗標照章節設；諸神黃昏線補英靈與外傳通關
+ * 版本    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.792.0  (2026-12-17)　劇情順序：need 的 state() 也算前置（第一章回禮排到後日談後）；劇情頭目圖旗標照章節設；諸神黃昏線補英靈與外傳通關；測試頁按鈕最寬 230、放得下就多排欄位（不再撐滿整列）
  * 舊版    : r3.789.0  (2026-12-17)　劇情順序：need 的 !isDone 不當前置（跳神社的難民不再把城內爭奪～重建標完成）
  * 舊版    : r3.785.0  (2026-12-17)　測試頁「戰鬥」加八岐大蛇異常紀錄
  * 舊版    : r3.782.0  (2026-12-17)　測試頁終章依分頁拆開：進度＝任務跳轉（24 個＋全破）、挑戰全開／重置；戰鬥＝頭目、世界事件、世界頭目；裝備＝器魂勾玉（1／5／9 階）、名物多「終章」組（龍紋玉）；素材＝代幣、器紋；地圖＝地圖、物件狀態、人物
  * 舊版    : r3.767.0  (2026-12-16)　神州劇情第一批（前兆、序章、琅琊港、天京外圍）；劇情等人到齊才開講；沒半身像的人講話名牌置中；對話開始倒下敵人直接躺平；第二章蛟幼體打完接水玉；有任務的圖不出世界事件／頭目幻影／劍豪；回城落在城南
- * 舊版    : r3.766.0  (2026-12-16)　測試頁「終章・神州大陸」加神州人物預覽（逐段播動作）、屠剛頭目、二當家、洛千機／屠剛兩種半身像
  * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
@@ -149,7 +149,7 @@
     if (!(T.tab >= 0 && T.tab < TABS.length)) T.tab = 0; M.ui.box(x, y, w, h); T.hh = T.hh || {}; const i = T.tab;
     const H0 = (T.hh[i] || 900) + 16, off = M.ui.scrollArea('tui', x, y + 4, w, h - 8, H0); M.ui.clip(x, y + 4, w, h - 8); VIS = [y + 4, y + h - 4];
     let yy = y + 8 + off; const head = t => { yy += 6; G.txt(t, cx, yy + 9, 12, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(227,194,122,.25)'; ctx.fillRect(cx + tw + 10, yy + 9, Math.max(0, cw - tw - 10), 1); yy += 24; };
-    const grid = (list, n, f) => { const bw = (cw - (n - 1) * gap) / n; list.forEach((it, k) => f(it, cx + (k % n) * (bw + gap), yy + Math.floor(k / n) * (RH + gap), bw)); yy += Math.ceil(list.length / n) * (RH + gap) + 4; };
+    const grid = (list, n, f) => { const BW = Math.round(230 * fs), bw = Math.min(BW, (cw - (n - 1) * gap) / n); if (list.length > n) n = Math.max(n, Math.min(list.length, Math.floor((cw + gap) / (bw + gap))));   /* 按鈕最寬 230，不再撐滿整列；放得下就多排幾欄 */ list.forEach((it, k) => f(it, cx + (k % n) * (bw + gap), yy + Math.floor(k / n) * (RH + gap), bw)); yy += Math.ceil(list.length / n) * (RH + gap) + 4; };
     const text = (t, col) => { ctx.font = `500 ${11 * fs}px ${G.FONT}`; for (const l of G.wrap(String(t), cw - 4)) { G.txt(l, cx + 2, yy + 9, 11, col || C.sub, 'left', G.FONT, 500); yy += 17 * fs; } yy += 3; };
     const hit0 = M.ui.hit; M.ui.hit = function (hx, hy, hw, hh, fn) { const t = Math.max(hy, VIS[0]), b = Math.min(hy + hh, VIS[1]); if (b - t < 4) return; return hit0.call(this, hx, t, hw, b - t, fn); };   /* r3.749.0：按鈕被捲到上方膠囊／下緣底下時，只在看得到的那一段才能按（原本點上方膠囊會連按到被蓋住的按鈕） */
     try { const y0 = yy; PAGES[i].draw( { cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0; } finally { M.ui.hit = hit0; }

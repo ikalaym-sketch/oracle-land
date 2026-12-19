@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.789.0  (2026-12-17)　匯出 bustKey 給任務頁頭像
  * 舊版    : r3.767.0  (2026-12-16)　說話的人沒有半身像時名字牌放中間（旁邊的半身像照常變暗）；對話開始時，倒下中的敵人直接躺平
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
- * 舊版    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -92,14 +92,15 @@
     if (this.choice) { const ch = this.choice, n = ch.length, fs = G.FS(), b0 = box(); let pv = null; for (let q = this.i - 1; q >= 0; q--) { const qq = this.list[q]; if (qq && qq.text) { pv = qq; break; } }
       const x = b0.x, w = b0.w, tx = x + 22, inW = w - 44, narr = !pv || !pv.who || pv.text[0] === '（'; ctx.font = `${narr ? 500 : 700} ${16 * fs}px ${G.FONT}`; const lines = (pv ? G.wrap(pv.text, x + w - tx - 26) : ['你要怎麼做？']).slice(0, 2);
       ctx.font = `900 ${15 * fs}px ${G.FONT_S}`; const ws = ch.map(c => ctx.measureText(c.label).width + 40 * fs), mx = Math.max(...ws), gap = 10;
-      const cols = mx <= (inW - gap * (n - 1)) / n ? n : mx <= (inW - gap) / 2 ? 2 : 1, rows = Math.ceil(n / cols), RH = Math.round((cols === 1 ? 32 : 30) * fs), optH = rows * RH + (rows - 1) * 6;
+      const CW = Math.round(230 * fs), CWL = Math.min(inW, Math.round(380 * fs)), per = Math.max(1, Math.floor((inW + gap) / (CW + gap)));   /* 選項固定寬（不隨畫面撐開）：短的 230、長的 380 兩行，整組置中 */
+      const long = mx > CW, cols = long ? (n > 1 && 2 * CWL + gap <= inW ? 2 : 1) : Math.min(n, per, n === 4 ? 2 : n), cw0 = long ? CWL : CW, rows = Math.ceil(n / cols), RH = Math.round((long ? 40 : 32) * fs), optH = rows * RH + (rows - 1) * 6;
       const h = Math.max(b0.h, Math.round(26 + lines.length * 25 * fs + 10 + optH + 14)), y = b0.y + b0.h - h, pl = pv || { who: null, text: '' };
       busts(this, pl, x, y, w);
       const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(20,14,18,.93)'); g.addColorStop(1, 'rgba(10,7,10,.97)'); ctx.fillStyle = g; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.55)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
       const side = stage(this, pl), P = bustP(); if (pl.who) { ctx.font = `900 15px ${G.FONT_S}`; const nw = ctx.measureText(pl.who).width + 22, nx = side === 'R' ? x + w - P * 1.05 : side === 'L' ? x + P * 0.5 : (cast.L || cast.R) ? x + (w - nw) / 2 : tx - 4;   /* r3.767.0：說話的人沒有半身像、旁邊又有別人的半身像（變暗）時，名字牌放中間，不像是旁邊那張在講話 */ ctx.fillStyle = G.C.gold; G.rr(nx, y - 13, nw, 26, 13); ctx.fill(); G.txt(pl.who, nx + nw / 2, y, 15, '#1a1014', 'center', G.FONT_S, 900); }
       lines.forEach((ln, q) => G.txt(ln, tx, y + 34 + q * 25 * fs, 16, narr ? '#d6c9b2' : '#f6eddb', 'left', G.FONT, narr ? 500 : 700));
-      const oy = y + h - 14 - optH, cw = (inW - gap * (cols - 1)) / cols, R = []; ctx.fillStyle = 'rgba(227,194,122,.22)'; ctx.fillRect(tx, oy - 8, inW, 1);
-      ch.forEach((c, k) => { const col = k % cols, row = Math.floor(k / cols), bx = tx + col * (cw + gap), by = oy + row * (RH + 6), pulse = 0.5 + 0.5 * Math.sin(G.t * 0.12 + k * 0.9); R.push({ x: bx, y: by - 3, w: cw, h: RH + 6 });
+      const oy = y + h - 14 - optH, cw = cw0, gx = tx + (inW - (cw * cols + gap * (cols - 1))) / 2, R = []; ctx.fillStyle = 'rgba(227,194,122,.22)'; ctx.fillRect(tx, oy - 8, inW, 1);
+      ch.forEach((c, k) => { const col = k % cols, row = Math.floor(k / cols), rn = Math.min(cols, n - row * cols), bx = gx + (cols - rn) * (cw + gap) / 2 + col * (cw + gap), by = oy + row * (RH + 6), pulse = 0.5 + 0.5 * Math.sin(G.t * 0.12 + k * 0.9); R.push({ x: bx, y: by - 3, w: cw, h: RH + 6 });
         ctx.fillStyle = 'rgba(255,255,255,.06)'; G.rr(bx, by, cw, RH, 6); ctx.fill(); G.txt('◆', bx + 14 * fs, by + RH / 2 + 1, 10, `rgba(243,217,138,${(0.55 + 0.45 * pulse).toFixed(2)})`, 'center', G.FONT, 700);
         if (ws[k] > cw) choiceLabel(c.label, { x: bx + 22 * fs, y: by, w: cw - 26 * fs, h: RH }); else G.txt(c.label, bx + 28 * fs, by + RH / 2 + 1, 15, G.C.ink, 'left', G.FONT_S, 900); });
       this.CR = { n, r: R }; const B = this.B; B.log = { x: x + w - 64, y: y - 30, w: 56, h: 24 }; B.skip = null; G.UI.pill(B.log, '記錄');

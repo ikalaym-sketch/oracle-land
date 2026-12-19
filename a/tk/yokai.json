@@ -1,0 +1,763 @@
+{
+"_說明": "地方妖怪兵（2026-12-19 TENKA_YOKAI_TROOPS v2）：區→[{k 敵人代號, n 名稱, at 屬性（槍盾弓鐵砲忍武靈巨＝yari tate yumi teppo nin musha rei kyo）, t 等級 1 一般／2 精銳／3 強大}]",
+"reg": {
+"C": [
+{
+"k": "hitotsume",
+"n": "一目小僧",
+"at": "yari",
+"t": 1
+},
+{
+"k": "rokuro",
+"n": "轆轤首",
+"at": "rei",
+"t": 1
+},
+{
+"k": "konaki_jiji",
+"n": "子泣爺",
+"at": "rei",
+"t": 1
+},
+{
+"k": "futakuchi_onna",
+"n": "二口女",
+"at": "musha",
+"t": 1
+},
+{
+"k": "gashadokuro",
+"n": "餓者髑髏",
+"at": "kyo",
+"t": 3
+}
+],
+"D": [
+{
+"k": "doma_ritualist",
+"n": "道摩符兵",
+"at": "rei",
+"t": 1
+},
+{
+"k": "doma_spear_soldier",
+"n": "道摩槍兵",
+"at": "yari",
+"t": 1
+},
+{
+"k": "doma_shield_soldier",
+"n": "道摩盾兵",
+"at": "tate",
+"t": 1
+},
+{
+"k": "kagemusha",
+"n": "影武者",
+"at": "musha",
+"t": 2
+},
+{
+"k": "doma_general",
+"n": "道摩大將",
+"at": "musha",
+"t": 3
+}
+],
+"W": [
+{
+"k": "aokappa",
+"n": "青河童",
+"at": "musha",
+"t": 1
+},
+{
+"k": "kodama",
+"n": "木魂",
+"at": "rei",
+"t": 1
+},
+{
+"k": "umibozu",
+"n": "海坊主",
+"at": "kyo",
+"t": 2
+}
+],
+"01": [
+{
+"k": "kioni",
+"n": "黃鬼",
+"at": "yari",
+"t": 1
+},
+{
+"k": "onihei",
+"n": "赤鎧鬼",
+"at": "tate",
+"t": 1
+},
+{
+"k": "karakasa",
+"n": "唐傘",
+"at": "musha",
+"t": 1
+},
+{
+"k": "kodama",
+"n": "木魂",
+"at": "rei",
+"t": 1
+}
+],
+"02": [
+{
+"k": "aokappa",
+"n": "青河童",
+"at": "musha",
+"t": 1
+},
+{
+"k": "banditanuki",
+"n": "槍狸",
+"at": "yari",
+"t": 1
+},
+{
+"k": "chadanuki",
+"n": "刀狸",
+"at": "musha",
+"t": 1
+},
+{
+"k": "shirooni",
+"n": "白鎧鬼",
+"at": "tate",
+"t": 2
+}
+],
+"03": [
+{
+"k": "kitsunebi",
+"n": "狐火",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "yokyubi",
+"n": "妖狐",
+"at": "rei",
+"t": 1
+},
+{
+"k": "kijo",
+"n": "鬼女",
+"at": "musha",
+"t": 1
+},
+{
+"k": "mikoshi_nyudo",
+"n": "見越入道",
+"at": "kyo",
+"t": 2
+}
+],
+"04": [
+{
+"k": "enemy_raiju",
+"n": "雷獸",
+"at": "musha",
+"t": 1
+},
+{
+"k": "kuroikazuchi",
+"n": "黑雷",
+"at": "musha",
+"t": 1
+},
+{
+"k": "tsuchiikazuchi",
+"n": "土雷",
+"at": "tate",
+"t": 1
+},
+{
+"k": "fushiikazuchi",
+"n": "伏雷",
+"at": "musha",
+"t": 2
+},
+{
+"k": "oikazuchi",
+"n": "大雷",
+"at": "musha",
+"t": 3
+}
+],
+"05": [
+{
+"k": "yoioni",
+"n": "醉鬼",
+"at": "yari",
+"t": 1
+},
+{
+"k": "onichochin",
+"n": "鬼提燈",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "kasha",
+"n": "火車",
+"at": "musha",
+"t": 2
+}
+],
+"08": [
+{
+"k": "tsurube_otoshi",
+"n": "釣瓶落",
+"at": "musha",
+"t": 1
+},
+{
+"k": "akachochin",
+"n": "赤提燈",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "hihi",
+"n": "狒狒",
+"at": "kyo",
+"t": 3
+}
+],
+"06": [
+{
+"k": "komaishi",
+"n": "石狛犬",
+"at": "tate",
+"t": 1
+},
+{
+"k": "yuki_doji",
+"n": "雪童子",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "yukionna",
+"n": "雪女",
+"at": "rei",
+"t": 2
+},
+{
+"k": "ushioni",
+"n": "牛鬼",
+"at": "kyo",
+"t": 2
+}
+],
+"07": [
+{
+"k": "karakasa",
+"n": "唐傘",
+"at": "musha",
+"t": 1
+},
+{
+"k": "chochin",
+"n": "提燈",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "hitotsume",
+"n": "一目小僧",
+"at": "yari",
+"t": 1
+},
+{
+"k": "futakuchi_onna",
+"n": "二口女",
+"at": "musha",
+"t": 2
+}
+],
+"09": [
+{
+"k": "kumohei",
+"n": "白骨蜘蛛",
+"at": "musha",
+"t": 1
+},
+{
+"k": "kogumo",
+"n": "赤斑蜘蛛",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "ubume",
+"n": "產女",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "kijo",
+"n": "鬼女",
+"at": "musha",
+"t": 2
+},
+{
+"k": "ushioni",
+"n": "牛鬼",
+"at": "kyo",
+"t": 3
+}
+],
+"10": [
+{
+"k": "aokappa",
+"n": "青河童",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_jiaoren",
+"n": "鮫人",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "sz_xuangui",
+"n": "旋龜",
+"at": "tate",
+"t": 1
+},
+{
+"k": "umibozu",
+"n": "海坊主",
+"at": "kyo",
+"t": 2
+}
+],
+"11": [
+{
+"k": "skel",
+"n": "骷髏槍兵",
+"at": "yari",
+"t": 1
+},
+{
+"k": "skelgun",
+"n": "骷髏鐵砲",
+"at": "teppo",
+"t": 1
+},
+{
+"k": "yomigun",
+"n": "黃泉兵",
+"at": "tate",
+"t": 2
+}
+],
+"12": [
+{
+"k": "chionryo",
+"n": "血怨靈",
+"at": "rei",
+"t": 1
+},
+{
+"k": "baku",
+"n": "獏",
+"at": "rei",
+"t": 1
+},
+{
+"k": "gaki",
+"n": "餓鬼",
+"at": "musha",
+"t": 1
+}
+],
+"13": [
+{
+"k": "gd_einherjar_sword",
+"n": "英靈戰士・劍",
+"at": "musha",
+"t": 1
+},
+{
+"k": "gd_einherjar_axe",
+"n": "英靈戰士・斧",
+"at": "yari",
+"t": 1
+},
+{
+"k": "gd_ulfhednar",
+"n": "狼戰士",
+"at": "musha",
+"t": 2
+},
+{
+"k": "gd_frost_giant",
+"n": "霜巨人",
+"at": "kyo",
+"t": 3
+}
+],
+"14": [
+{
+"k": "ts_yuan_spear",
+"n": "元軍槍兵",
+"at": "yari",
+"t": 1
+},
+{
+"k": "ts_yuan_bow",
+"n": "元軍弓兵",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "ts_yuan_bomb",
+"n": "元軍火藥兵",
+"at": "teppo",
+"t": 2
+},
+{
+"k": "skel",
+"n": "骷髏兵",
+"at": "yari",
+"t": 1
+}
+],
+"15": [
+{
+"k": "vp_villager_m",
+"n": "吸血鬼化村民",
+"at": "musha",
+"t": 1
+},
+{
+"k": "vp_bats",
+"n": "血蝙蝠群",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "vp_ghoul",
+"n": "食屍鬼",
+"at": "musha",
+"t": 1
+},
+{
+"k": "vp_werewolf",
+"n": "狼人",
+"at": "musha",
+"t": 2
+}
+],
+"16": [
+{
+"k": "ol_spartoi",
+"n": "龍牙兵",
+"at": "yari",
+"t": 1
+},
+{
+"k": "ol_centaur",
+"n": "半人馬弓手",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "ol_stone_warrior",
+"n": "石化戰士",
+"at": "tate",
+"t": 2
+},
+{
+"k": "ol_cyclops",
+"n": "獨眼巨人兵",
+"at": "kyo",
+"t": 2
+}
+],
+"17": [
+{
+"k": "sz_gudiao",
+"n": "蠱雕",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_zheng",
+"n": "猙",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_jiaoren",
+"n": "鮫人",
+"at": "yumi",
+"t": 1
+}
+],
+"18": [
+{
+"k": "sz_bo",
+"n": "駮",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_xiqu",
+"n": "犀渠",
+"at": "tate",
+"t": 2
+},
+{
+"k": "sz_mingshe",
+"n": "鳴蛇",
+"at": "yumi",
+"t": 1
+}
+],
+"28": [
+{
+"k": "sz_jiguan_guard",
+"n": "機關衛士",
+"at": "tate",
+"t": 1
+},
+{
+"k": "sz_jiguan_kogong",
+"n": "機關弩手",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "sz_jiguan_guard_elite",
+"n": "青銅機關衛士",
+"at": "kyo",
+"t": 2
+}
+],
+"19": [
+{
+"k": "sz_zhuyan",
+"n": "朱厭",
+"at": "tate",
+"t": 1
+},
+{
+"k": "sz_mingshe",
+"n": "鳴蛇",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "sz_fei",
+"n": "蜚",
+"at": "rei",
+"t": 1
+},
+{
+"k": "sz_bingfeng",
+"n": "并封",
+"at": "kyo",
+"t": 2
+},
+{
+"k": "sz_yayu",
+"n": "窫窳",
+"at": "kyo",
+"t": 3
+}
+],
+"20": [
+{
+"k": "sz_xueguai",
+"n": "雪怪",
+"at": "kyo",
+"t": 1
+},
+{
+"k": "sz_mengji",
+"n": "孟極",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_huashe",
+"n": "化蛇",
+"at": "rei",
+"t": 1
+}
+],
+"27": [
+{
+"k": "sz_xiaoyang",
+"n": "梟陽",
+"at": "tate",
+"t": 1
+},
+{
+"k": "sz_qinyuan",
+"n": "欽原",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_fuhui",
+"n": "蝮虫",
+"at": "kyo",
+"t": 1
+}
+],
+"21": [
+{
+"k": "sz_fuzhu",
+"n": "夫諸",
+"at": "rei",
+"t": 1
+},
+{
+"k": "sz_jueru",
+"n": "玃如",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_bingcan",
+"n": "冰蠶",
+"at": "kyo",
+"t": 2
+}
+],
+"24": [
+{
+"k": "sz_jiaoren",
+"n": "鮫人",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "sz_shuihu",
+"n": "水虎",
+"at": "musha",
+"t": 2
+},
+{
+"k": "sz_xuangui",
+"n": "旋龜",
+"at": "tate",
+"t": 1
+}
+],
+"22": [
+{
+"k": "sz_yingzhao",
+"n": "英招",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_toulou",
+"n": "土螻",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_feiyi",
+"n": "肥遺",
+"at": "rei",
+"t": 1
+}
+],
+"25": [
+{
+"k": "sz_zhuyin",
+"n": "燭陰（幼）",
+"at": "rei",
+"t": 1
+},
+{
+"k": "sz_chimei",
+"n": "魑魅",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_pingpeng",
+"n": "屏蓬",
+"at": "kyo",
+"t": 2
+}
+],
+"23": [
+{
+"k": "sz_shagui_blade",
+"n": "沙鬼刀兵",
+"at": "musha",
+"t": 1
+},
+{
+"k": "sz_shagui_bow",
+"n": "沙鬼弓兵",
+"at": "yumi",
+"t": 1
+},
+{
+"k": "sz_wangliang",
+"n": "魍魎",
+"at": "rei",
+"t": 1
+},
+{
+"k": "sz_shagui_rider",
+"n": "沙鬼騎兵",
+"at": "musha",
+"t": 2
+},
+{
+"k": "sz_bashe",
+"n": "巴蛇",
+"at": "kyo",
+"t": 3
+}
+],
+"26": [
+{
+"k": "sz_jiuli",
+"n": "九黎戰士",
+"at": "yari",
+"t": 1
+},
+{
+"k": "sz_kui",
+"n": "夔",
+"at": "kyo",
+"t": 1
+},
+{
+"k": "sz_tongtou",
+"n": "銅頭鐵額",
+"at": "tate",
+"t": 2
+},
+{
+"k": "sz_aoyin",
+"n": "獓狠",
+"at": "kyo",
+"t": 2
+}
+]
+}
+}

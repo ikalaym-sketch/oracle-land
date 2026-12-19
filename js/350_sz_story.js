@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.811.0  (2026-12-18)　常駐服務型人物（船長、凌寒、守塔老兵、伏羲、昭寧…）走近只出對話鈕，不自動開口
+ * 版本    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 舊版    : r3.811.0  (2026-12-18)　常駐服務型人物（船長、凌寒、守塔老兵、伏羲、昭寧…）走近只出對話鈕，不自動開口；自動開場的常駐段落（器魂再戰、隱藏頭目再戰、鎮妖塔重打）演完就收掉，修開打台詞一直重播；常駐人物對話鈕範圍縮到身邊（最多 140，原本半徑＋90）
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.799.0  (2026-12-18)　劇情鏡頭：叫出來的大型角色入鏡、放不下時再拉遠（最多 2.4 倍）；山賊第二波真的衝下來；C 級與加強演出（窮奇撕出、地面塌陷）
- * 舊版    : r3.798.0  (2026-12-18)　對話鏡頭改整段固定（大家都入鏡；有人走出畫面才重新取景）G.SZSTORY.scene()＝這張圖正在演終章劇情；屠剛倒下補演出
  * 說明    : 一、站位劇情（stage）：同場人物全部生出來、圖載好、走到定點才開始講話（HW.run 的 until；逾時 10 秒直接放到定點）。
  *              人物兩種：新人物用單位圖（u，HW.add）；舊人物用名字（who，借 87 的 Q.stand）。主角走近焦點人物（near）才開始，或進圖就開始（near＝null）。
  *           二、前兆（不進任務）：前兆一 兩岸城（第十章、淪陷前）、前兆二 神社（守住避難所後、奪回前）、前兆三 港口 G06（奪回後）；終章沒開時，港口的阿鳶只說一句。
@@ -74,11 +74,11 @@
     if (SC.snapCam) SC.snapCam(); }
   function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; try { if (!s.noGather) gather(m); } catch (e) {}
     const beats = [{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }].concat(s.beats(m.C, m));   /* 剛打完倒下的敵人：05 對話開始時會直接躺平 */
-    HW().run(beats, () => { if (s.repeat) { m.fired = 0; m.armed = 0; } else { clear(m); if (ST.cur === m) ST.cur = null; } try { s.done && s.done(m.C); } catch (e) { console.warn('sz done', e); } }); }
+    HW().run(beats, () => { if (s.repeat && s.near) { m.fired = 0; m.armed = 0; } else {   /* 自動開場（near 空）的常駐段落演完就收掉，下次由 freeScenes 重新看 when，免得一打完又重播開場 */ clear(m); if (ST.cur === m) ST.cur = null; } try { s.done && s.done(m.C); } catch (e) { console.warn('sz done', e); } }); }
   /* 同一張圖同時有兩段（例：主線＋碼頭工頭）：排隊，前一段演完再擺下一段；常駐的人（伊莎貝拉）讓位給任務劇情 */
   ST.q = [];
   ST.stage = (s, done) => { const c = ST.cur; if (c && !c.dead && c.id === SC.id) { if (c.s.free && !s.free) clear(c, true); else { ST.q.push([s, done, SC.id]); return null; } }
-    const m = ST.cur = spawn(Object.assign({}, s, { done: C => { s.done && s.done(C); done && done(); if (!s.repeat) G.STORY.later(20, nextQ); } })); return m; };
+    const m = ST.cur = spawn(Object.assign({}, s, { done: C => { s.done && s.done(C); done && done(); if (!s.repeat || !s.near) G.STORY.later(20, nextQ); } })); return m; };
   function nextQ() { while (ST.q.length) { const [s, done, id] = ST.q.shift(); if (id !== SC.id) continue; if (ST.cur && !ST.cur.dead && ST.cur.id === SC.id) { ST.q.unshift([s, done, id]); return; } ST.stage(s, done); return; } if (!busy()) freeScenes(); }
   const busy = () => G.mode !== 'play' || G.DLG.active() || SC.trans || (HW() && (HW().sc || HW().fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.MENU && G.MENU.open);
   (function hk() { if (!G.STORY || !G.STORY.step || !G.STORY.onEnter || !G.HW || !G.AMB || !Q.stand) return setTimeout(hk, 80);
@@ -91,7 +91,7 @@
       if (!m.s.near) { fire(m); return; }
       const n = m.C[m.s.near]; if (!n) return; const d = Math.hypot(H.x - n.x, (H.y - n.y) * 1.4), R = m.s.r || 150;
       const tapOnly = m.s.repeat && m.s.near;   /* r3.811.0：常駐的服務型人物（船長、凌寒、守塔老兵、伏羲、昭寧…）走近只出「對話」，點了才開始 */
-      if (d >= R || tapOnly) { m.armed = 1; if (d < R + 90) { G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; ST.nearK = { k: G.UI.near, m, until: tk + 4 }; } }
+      if (d >= R || tapOnly) { m.armed = 1; if (d < (tapOnly ? Math.min(R, 140) : R + 90)) {   /* 常駐人物：走到身邊（最多 140）才出對話鈕 */ G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; ST.nearK = { k: G.UI.near, m, until: tk + 4 }; } }
       else if (m.armed || !m.s.walkIn) fire(m); }; })();
   /* r3.770.0：鏡頭跟著講話的人——畫面只有約 350 寬，講話的人離主角太遠就把鏡頭移到兩人中間（只動自己設的 CAMLOOK，別的系統設的不碰） */
   /* r3.798.0：對話鏡頭改成「整段固定」——開場算一次：主角＋場上人物都在畫面裡就不動；放不下才移到大家的中間（畫面拉遠），
