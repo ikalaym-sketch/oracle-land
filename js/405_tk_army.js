@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/405_tk_army.js
- * 版本    : r3.814.0  (2026-12-19)　新增：徵兵、訓練、城防、駐軍糧耗、傷兵歸隊（2A）；城牆每回合修回（x.wall）；買來的設施每回合修；研發效果（募兵、全石牆、練兵法、訓練經驗、城牆修復、傷兵）；英雄系統（412）接入；訓練量乘校場的相鄰加成（420）；寫入城的旬報（徵兵、訓練、城防）；新建築：馬廄徵兵上限、見張櫓城防經驗、瓦窯修牆、藥院傷兵；部隊斷糧（沒補給第 2 回合起每回合少一成）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；募兵 ×1.3、兵餉（每 3 回合，發不出逃兵）；駐軍上限＝本丸×100＋兵營×100 隊；預算 TK.budget／保留 TK.reserve
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　新增：徵兵、訓練、城防、駐軍糧耗、傷兵歸隊（2A）；城牆每回合修回（x.wall）；買來的設施每回合修；研發效果（募兵、全石牆、練兵法、訓練經驗、城牆修復、傷兵）；英雄系統（412）接入；訓練量乘校場的相鄰加成（420）；寫入城的旬報（徵兵、訓練、城防）；新建築：馬廄徵兵上限、見張櫓城防經驗、瓦窯修牆、藥院傷兵；部隊斷糧（沒補給第 2 回合起每回合少一成）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；募兵 ×1.3、兵餉（每 3 回合，發不出逃兵）；駐軍上限＝本丸×100＋兵營×100 隊；預算 TK.budget／保留 TK.reserve；城防設施每回合工期倒數、受損修回
  * 說明    : 天下爭霸——軍備（純邏輯，不碰畫面）。數值在 numbers.json 的 mil（全部暫定，等平衡時一起調）。
  *           兵種 6 種：槍 yari、盾 tate、弓 yumi、鐵砲 teppo、忍者 nin、武者 musha；1 隊＝100 兵。
  *           駐軍：每個據點 x.tr＝{兵種: 隊數}；傷兵 x.wd＝[[兵種, 隊數, 剩幾回合]]，到期併回。
@@ -90,6 +91,7 @@ G.TK = G.TK || {};
     for (const id in S.X) { const x = S.X[id]; x.rc = 0;
       if (x.wall) { const f = (((m.siege && m.siege.wallFix) || 0.25) + TK.TV(x.o, 'wallFix')) * (1 + TK.bonus(x, 'wallFix'));   /* 瓦窯 */   /* 補天 */ x.wall = x.wall.map(L => L.map(v => Math.min(1, v + f))); if (x.wall.every(L => L.every(v => v >= 1))) x.wall = null; }   /* 城牆每回合修回一部分 */
       if (x.bx) { const f = (m.siege && m.siege.wallFix) || 0.25; x.bx.forEach(q => { q.r = Math.min(1, q.r + f); }); }   /* 合戰買來留下的設施也一起修 */
+      if (x.dfx && TK.DFX) TK.DFX.turnX(x);   /* 城防設施：工期倒數、受損的修回一部分 */
       if (x.wd && x.wd.length) { const wt = TK.TV(x.o, 'woundT') + Math.min(3, Math.round(TK.bonus(x, 'wdT')));   /* 藥院 */ x.wd = x.wd.filter(w => { if (--w[2] - wt > 0) return true; if (x.o) x.tr[w[0]] = (x.tr[w[0]] || 0) + w[1]; return false; }); }
       if (x.o && !(x.o in need)) need[x.o] = TK.upkeepOf(x.o); }
     for (const a of S.A) { if (TK.supplied && !TK.supplied(a)) { a.ns = (a.ns || 0) + 1; if (a.ns >= 2) { for (const k in a.tr) a.tr[k] = Math.max(0, a.tr[k] - Math.max(1, Math.round(a.tr[k] * 0.1))); TK.addTr(a.tr, {}); if (a.u) a.u.forEach(u => { u.c = Math.min(u.c, a.tr[u.k] || 0); }); } } else a.ns = 0; }   /* 斷糧：第 2 回合起每回合少一成 */

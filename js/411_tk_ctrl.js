@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/411_tk_ctrl.js
- * 版本    : r3.814.0  (2026-12-19)　新增：親自操作（2B-3a：8 鍵、切換武將、武將放招 AI、軍令、修繕／整備）；2B-3c 借用特效：招式表第 5 欄＋奧義 ux，S.fx 的 k:"sp"；軍令「購器」（合戰內買攻城器具）；守方購設、攻方大砲；軍令選單改用木牌、漆盒面板；軍令改三分頁（行動／軍略／購買）、可拖曳捲動；軍略 11 種（基本／研發／勢力）；行動分全軍／戰況／本隊；電腦方戰況；軍令「召喚」分頁（推薦／近戰／遠程／特殊／常用）、電腦召喚；研發效果（軍略冷卻、修繕成本、召喚靈力）；英雄效果（蒼真換武器的招式、武將攻速／多打／距離、火攻加成）；行動方針、軍略改用圖示（icon_act_*、icon_st_*，沒圖的照舊用字）；探索：軍令裡的兵糧袋；424 軍令「援兵」按鈕
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　新增：親自操作（2B-3a：8 鍵、切換武將、武將放招 AI、軍令、修繕／整備）；2B-3c 借用特效：招式表第 5 欄＋奧義 ux，S.fx 的 k:"sp"；軍令「購器」（合戰內買攻城器具）；守方購設、攻方大砲；軍令選單改用木牌、漆盒面板；軍令改三分頁（行動／軍略／購買）、可拖曳捲動；軍略 11 種（基本／研發／勢力）；行動分全軍／戰況／本隊；電腦方戰況；軍令「召喚」分頁（推薦／近戰／遠程／特殊／常用）、電腦召喚；研發效果（軍略冷卻、修繕成本、召喚靈力）；英雄效果（蒼真換武器的招式、武將攻速／多打／距離、火攻加成）；行動方針、軍略改用圖示（icon_act_*、icon_st_*，沒圖的照舊用字）；探索：軍令裡的兵糧袋；424 軍令「援兵」按鈕；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）
  * 說明    : 天下爭霸——即時戰鬥的親自操作（邏輯＋操作介面；戰場本體在 409、畫面在 414）。
  *           ・開戰面板選「親自操作」→ CT.begin：玩家這一方的武將由玩家操作其中一位，其他武將照 AI 打。
  *           ・移動：左側拖曳＝搖桿（鍵盤 WASD／方向鍵）。
@@ -192,12 +193,13 @@ G.TK = G.TK || {};
   function aiYk(S, si) { if (S.t % 90 || !S.sp) return; const all = BT().ykList(S, si); if (!all.length) return; const C = TK.D.N.mil.yk, cnt = (S.ykN || [{}, {}])[si];
     const y = recYk(S, si, all).find(q => S.sp[si] >= BT().ykCost(S, si, q) && (cnt[q.t] || 0) < C.lim[q.t - 1]); if (y) BT().summon(S, si, y); }
   CT.favYk = (S, si, k) => { const L = favOf(S, si), i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else { if (L.length >= 6) L.shift(); L.push(k); } };
-  function aiStrat(S, si) { if (S.side[si].f === TK.S.pf || S.t % 120) return; const mine = S.men.filter(u => u.side === si && alive(u)); if (mine.length < 4) return;
+  function aiStrat(S, si) { if (S.side[si].f === TK.S.pf || S.t % 120) return;
+    if (S.t > 900 && BT().wiOf) { const W = BT().wiOf(S, si).filter(q => !q.used), cnt = s2 => S.men.filter(u => u.side === s2 && alive(u)).length; if (W.length && (cnt(si) < cnt(1 - si) * 1.1 || S.t > 3600)) BT().useItem(S, si, W[0].k); }   /* 電腦：開打 15 秒後，兵力不佔優就用道具 */ const mine = S.men.filter(u => u.side === si && alive(u)); if (mine.length < 4) return;
     if (mine.filter(u => u.st === 'atk').length / mine.length > 0.5) { const R = resOf(S, si), k = ['geki', 'kenshu'].find(q => !(stCd(S, si)[q] > 0)); if (k && R && R.food > 1500) CT.strat(S, si, k); } }   /* 電腦：過半在交戰、糧有餘才用基本軍略 */
   /* 面板：行動、軍略（分頁：基本／研發／勢力）、購買；卡片 3 欄、超過兩列可上下拖曳 */
   function drawPane(S, c, x, K, ink, mr) { const cols = 3, cw = 96, ch = 56, gap = 5, pw = cols * cw + (cols - 1) * gap + 20, ph = (c.pane === 'buy' ? 52 : 58) + 2 * ch + gap + 8, px = mr[0] - pw - 8, py = mr[1], si = c.si;   /* 一次顯示兩列，多的上下拖曳；面板不壓到 8 鍵 */
     if (!K.nine('ui_panel_lacquer', px, py, pw, ph, 0.35)) { x.fillStyle = 'rgba(28,16,12,.92)'; G.rr(px, py, pw, ph, 8); x.fill(); }
-    L.pane = [px, py, pw, ph]; const title = { act: '行動方針', strat: '軍略', yk: '召喚妖怪兵', buy: si === 0 ? '購買攻城器具' : '購買防禦設施' }[c.pane];
+    L.pane = [px, py, pw, ph]; const title = { act: '行動方針', strat: '軍略', yk: '召喚妖怪兵', wi: '戰前道具', buy: si === 0 ? '購買攻城器具' : '購買防禦設施' }[c.pane];
     K.h3('ui_title_plate', px + 8, py + 6, pw - 16, 24); G.txt(title, px + pw / 2, py + 18, 12, '#f0d896', 'center', G.FONT_S, 900);
     let items = [], info = '', gold = null, sp = null;
     const tabRow = (T, cur, set, tw) => T.forEach(([k, t], i) => { tw = tw || 66; const r = [px + 12 + i * tw, py + 34, tw - 4, 20], on = cur === k; L.tabs.push({ r, k, set }); if (!K.h3(on ? 'ui_tab_on' : 'ui_tab_off', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? '#c9a45c' : 'rgba(255,255,255,.1)'; G.rr(r[0], r[1], r[2], r[3], 4); x.fill(); }
@@ -220,6 +222,7 @@ G.TK = G.TK || {};
       sp = Math.floor(S.sp ? S.sp[si] : 0);
       items = L0.map(y => { const cost = BT().ykCost(S, si, y), full = (cnt[y.t] || 0) >= C.lim[y.t - 1]; return { n: y.n, icon: 'yk:' + y.k, tier: y.t, star: fav.includes(y.k), dis: full || sp < cost, spc: cost, poor: sp < cost, at: y.at, key: y.k, tap: () => { const w = BT().summon(S, si, y); if (w) G.UI && G.UI.toast(w); } }; });
       if (!items.length) info = c.ytab === 'fav' ? '長按卡片加入常用' : '尚無可召喚的妖怪兵'; }
+    else if (c.pane === 'wi') { const W = BT().wiOf(S, si); items = W.map(q => ({ n: q.d.n, gl: q.d.g, dis: q.used, cost: ['icon_cmd_gunji', q.n], tap: () => { const w = BT().useItem(S, si, q.k); if (w) G.UI && G.UI.toast(w); } })); if (!items.length) info = '這一戰沒有帶道具'; }   /* 戰前道具：每種每戰一次 */
     else { const I = si === 0 ? BT().buyInfo(S) : BT().dbuyInfo(S), left = I.max - I.n; gold = ['icon_gold', I.gold];
       info = I.cd > 0 && left ? '冷卻 ' + Math.ceil(I.cd / 60) + ' 秒' : '本戰可再買 ' + left + ' 次';
       items = I.ks.map(k => { const pr = I.price(k); return { n: I.name(k), icon: k, dis: !left || I.gold < pr || I.cd > 0, poor: I.gold < pr, cost: ['icon_gold', pr], tap: () => { const w = si === 0 ? BT().buyEng(S, k) : BT().buyBld(S, k); if (w) G.UI && G.UI.toast(w); } }; }); }
@@ -262,7 +265,7 @@ G.TK = G.TK || {};
     if (!K.h3('ui_title_plate', mr[0], mr[1], mr[2], mr[3])) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(mr[0], mr[1], mr[2], mr[3], 5); x.fill(); }
     G.txt('軍令', mr[0] + mr[2] / 2, mr[1] + mr[3] / 2 + 1, 13, c.menu ? '#ffe9a8' : '#f0d896', 'center', G.FONT_S, 900);
     L.pane = null; L.tabs = []; L.items = [];
-    if (c.menu) { const tabs = [['act', '行動'], ['strat', '軍略'], ['yk', '召喚']]; if (S.sg) tabs.push(['buy', '購買']);
+    if (c.menu) { const tabs = [['act', '行動'], ['strat', '軍略'], ['yk', '召喚']]; if (BT().wiOf && BT().wiOf(S, c.si).length) tabs.push(['wi', '道具']); if (S.sg) tabs.push(['buy', '購買']);
       tabs.forEach(([k, t], i) => { const r = [mr[0] + 4, mr[1] + 34 + i * 30, 78, 26], on = c.pane === k; L.ml.push({ r, pane: k });
         if (!K.h3(on ? 'ui_btn_wood_sel' : 'ui_btn_wood_n', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? 'rgba(150,40,30,.88)' : 'rgba(18,12,10,.78)'; G.rr(r[0], r[1], r[2], r[3], 5); x.fill(); }
         G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 12, on ? '#7a1e10' : ink, 'center', G.FONT_S, 900); });

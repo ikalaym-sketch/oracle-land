@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/425_tk_deal.js
- * 版本    : r3.814.0  (2026-12-20)　新增：外交談條件（雙方同一套規則）——同盟／停戰／通商／請求出兵附帶條件、對方評估、還價、每年進貢、電腦帶條件提議、電腦請玩家出兵（承諾與履行）；成功率改跟交涉值一致
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-20)　新增：外交談條件（雙方同一套規則）——同盟／停戰／通商／請求出兵附帶條件、對方評估、還價、每年進貢、電腦帶條件提議、電腦請玩家出兵（承諾與履行）；成功率改跟交涉值一致；約定城主：有空城自動任命，6 回合沒兌現忠誠 −15
  * 說明    : 天下爭霸——交涉條件。
  *           條件 deal＝{ give:{gold,food,iron}, ask:{gold,food,iron}, tri（每年進貢金，只用在同盟） }：give＝提議方給、ask＝提議方要。
  *           價值（金換算）：金 1、糧 0.5、鐵 1.5、每年進貢 ×3（同盟 3 年）。
@@ -56,6 +57,12 @@ G.TK = G.TK || {};
 
   /* ---------- 每回合：進貢、出兵承諾 ---------- */
   DL.turn = function (ev) { const s = S(), N = D().N;
+    /* 約定城主（登用時答應的）：有空城（沒有城主、不是主城）就自動任命；6 回合內沒兌現 → 忠誠 −15，約定作廢 */
+    for (const n in s.H) { const h = s.H[n]; if (!h.wantLord || !h.f || h.dead || h.cap) { if (h.wantLord && (!h.f || h.dead)) delete h.wantLord; continue; }
+      if (Object.values(s.X).some(x => x.lord === n)) { delete h.wantLord; delete h.wantT; continue; } h.wantT = h.wantT || s.t;
+      const free = TK.citiesOf(h.f).find(id => !s.X[id].lord && s.F[h.f].capId !== id);
+      if (free && TK.setLord(h.f, free, n) === true) { delete h.wantLord; delete h.wantT; if (h.f === s.pf) TK.log(free, { k: 'lordP', hn: n }); continue; }
+      if (s.t - h.wantT >= 6) { h.loy = Math.max(0, (h.loy || 0) - 15); delete h.wantLord; delete h.wantT; if (h.f === s.pf) TK.log(h.at || s.F[h.f].capId, { k: 'lordX', hn: n }); } }
     if (s.t % N.turnsPerYear === 0) for (const k in s.R) { const r = s.R[k], q = r.tri; if (!q) continue; const [a, b] = k.split('|');
       if (!TK.allied(a, b) || !s.F[q.from] || !s.F[q.from].alive) { r.tri = null; continue; } const R = s.F[q.from].res, v = Math.min(R.gold || 0, q.v); R.gold -= v; s.F[q.to].res.gold += v;
       if (q.from === s.pf || q.to === s.pf) ev.push({ k: 'tri', f: q.from === s.pf ? q.to : q.from, v, out: q.from === s.pf }); }

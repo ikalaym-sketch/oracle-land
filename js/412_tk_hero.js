@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.814.0  (2026-12-19)　新增：英雄系統（等級經驗、成長、忠誠與野心、叛逃、特性、名物、賞賜、訪才登用、俘虜登用率、學習特性）；茶屋提高登用率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　新增：英雄系統（等級經驗、成長、忠誠與野心、叛逃、特性、名物、賞賜、訪才登用、俘虜登用率、學習特性）；茶屋提高登用率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；武將關係值（初始依出身、宿敵；同隊加成、登用、勝仗 +3、同城不和掉忠誠）
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
  *           武將狀態 S.H[名]：lv 等級、xp 經驗、gr[5] 成長加值、loy 忠誠、amb 野心（隱藏）、tr[] 特性、it[] 名物、low 忠誠偏低回合數、learn 學習中。
  *           能力：TK.hs(名)＝原始＋成長＋名物＋魅力類特性（單項上限 100）。上陣時另外加「武力 +10」類（hv 的 g 範圍）。
@@ -93,10 +94,20 @@ G.TK = G.TK || {};
   TK.takeItem = function (f, n, t) { const h = H(n), s = S().F[f]; if (!h || h.f !== f) return '不是我方武將'; const i = h.it.indexOf(t); if (i < 0) return '沒有這件名物';
     h.it.splice(i, 1); s.items.push(t); h.loy = Math.max(0, h.loy - 5); TK.hBump(); return true; };
 
+  /* ---------- 武將關係值（−100～100）：S.HR['甲|乙']；沒記錄時依出身算初始值：同家 +30、宿敵 −50、其他 0 ---------- */
+  const RIV = [['源賴光', '酒吞童子'], ['源賴光', '茨木童子'], ['安倍晴明', '道滿'], ['安倍晴明', '道摩'], ['素戔嗚尊', '八岐大蛇'], ['宙斯', '克洛諾斯'], ['奧丁', '芬里爾'], ['雅典娜', '美杜莎'], ['建御雷', '雷獸王'], ['蒼真', '道摩'], ['源義經', '武藏坊弁慶']].filter(q => q[0] !== '源義經');
+  const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a), HB0 = () => { const m = {}; for (const h of TK.D.H || []) m[h.n] = h.f || ''; return m; }; let HBM = null;
+  TK.hrel = function (a, b) { if (!a || !b || a === b) return 0; const R = S().HR = S().HR || {}, k = rk(a, b); if (R[k] !== undefined) return R[k]; HBM = HBM || HB0();
+    if (RIV.some(q => (q[0] === a && q[1] === b) || (q[0] === b && q[1] === a))) return -50; return HBM[a] && HBM[a] === HBM[b] ? 30 : 0; };
+  TK.hrelAdd = function (a, b, v) { if (!a || !b || a === b) return; const R = S().HR = S().HR || {}, k = rk(a, b); R[k] = Math.max(-100, Math.min(100, TK.hrel(a, b) + v)); };
+  TK.hrelList = (n, L) => (L || Object.keys(S().H)).filter(q => q !== n && S().H[q] && !S().H[q].dead).map(q => [q, TK.hrel(n, q)]);
+  TK.hrelArmyK = L => { let hi = false, lo = false; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const v = TK.hrel(L[i], L[j]); if (v >= 60) hi = true; if (v <= -40) lo = true; } return (hi ? 0.1 : 0) - (lo ? 0.1 : 0); };   /* 同隊：交好 +10%、不和 −10% */
+  TK.hrelTurn = function () { const s = S(); for (const id in s.X) { const x = s.X[id]; if (!x.city || !x.o) continue; const L = Object.keys(s.H).filter(n => s.H[n].f === x.o && s.H[n].at === id && !s.H[n].cap && !s.H[n].dead);
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (TK.hrel(L[i], L[j]) <= -60) for (const n of [L[i], L[j]]) if (!TK.isLord(n)) s.H[n].loy = Math.max(0, s.H[n].loy - 1); } };   /* 同城不和：忠誠慢慢掉 */
   /* ---------- 登用 ---------- */
   TK.hireBonus = (f, n) => TK.hv(n, 'hire', 'a') + TK.TV(f, 'hire');
   TK.visitRate = function (f, env, t) { const c = TK.hs(env)[4], a = H(t).amb || 50, big = Math.min(0.15, TK.citiesOf(f).length * 0.02);
-    return Math.max(0.05, Math.min(0.95, 0.15 + (c - 50) / 150 + (100 - a) / 250 + big + TK.hireBonus(f, env) + (S().X[H(t).at] ? TK.bonus(S().X[H(t).at], 'visit') : 0))); };   /* 茶屋 */
+    return Math.max(0.05, Math.min(0.95, 0.15 + (c - 50) / 150 + (100 - a) / 250 + big + TK.hireBonus(f, env) + TK.hrel(env, t) / 500 + (S().X[H(t).at] ? TK.bonus(S().X[H(t).at], 'visit') : 0))); };   /* 茶屋 */
   TK.wildAt = f => Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && S().X[h.at] && S().X[h.at].o === f; });
   TK.visit = function (f, env, t) { const s = S().F[f], h = H(t), e = H(env);
     if (!h || h.f || h.dead || h.cap) return '不是在野武將'; if (!S().X[h.at] || S().X[h.at].o !== f) return '要在我方領地才能拜訪';

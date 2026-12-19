@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.814.0  (2026-12-19)　新增：城內生活（城內改版計畫 v1 第五～七節、v3 第 5 期）：小事件 30 種、居民對話、武將對話（建言、閒談、私事、指派）；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；對話沒有半身像改用角色圖裁的半身；對話半身像：不說話改變暗（不透明）、朝左的半身像（bl）自動反轉；匯出 CL.drawBust；Q5 圖接入（A6 介面零件、新行人、季節樹、特色建築動件、居民半身像）；武將對話改成武將主動開口（私事／建言照辦／閒聊）；CL.scene：外交、人事結果對話場景（dlg_hall 背景）；對話選項固定寬 190 置中；建言建造直接選好空地；武將專屬閒聊台詞 own（40 人 49 句，五成機率）
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　新增：城內生活（城內改版計畫 v1 第五～七節、v3 第 5 期）：小事件 30 種、居民對話、武將對話（建言、閒談、私事、指派）；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；對話沒有半身像改用角色圖裁的半身；對話半身像：不說話改變暗（不透明）、朝左的半身像（bl）自動反轉；匯出 CL.drawBust；Q5 圖接入（A6 介面零件、新行人、季節樹、特色建築動件、居民半身像）；武將對話改成武將主動開口（私事／建言照辦／閒聊）；CL.scene：外交、人事結果對話場景（dlg_hall 背景）；對話選項固定寬 190 置中；建言建造直接選好空地；武將專屬閒聊台詞 own（40 人 49 句，五成機率）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；閒聊改多句對話（性格 32 段、專屬台詞＋回應），左邊固定勢力主；閒聊加忠誠改 6 回合一次 +1、80 以上不加；私事 3→8 種、36 回合不重複、台詞加長；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）；談判／登用對話加多：開場依友好或野心、我方來意、答覆分大成功／差一點、我方收尾；談判中對方反應 5 段＋期望材料台詞
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
  *           小事件：每回合每座我方城 20% 出一件（同城最多 2 件，3 回合沒處理就消失），存在 S.CE[城]＝[{ k, t0, tile, a, b }]；
  *             城內畫面在事件格上冒「！」氣泡，點了開對話演出；選項花資源或派武將判定（看能力，畫面只顯示 有把握／難說／勉強）；
@@ -47,7 +48,7 @@ G.TK = G.TK || {};
     missionary: x => bAt(x, 'minato').length || bAt(x, 'shuku').length, pirates: x => bAt(x, 'minato').length, amagoi: x => TK.season() === 1 && x.dev.agr < 600, hunter: () => true, rhyme: x => x.dev.sec < 60, oldblade: () => true, roninbrawl: x => x.dev.sec < 70,
     smuggle: x => bAt(x, 'minato').length, caravan: x => bAt(x, 'minato').length || x.dev.com >= 600, refugee: x => bAt(x, 'minato').length && warNear() };
   const TILE = { loan: 'ta', amagoi: 'ta', tomb: 'ta', escort: 'ichi', seized: 'ichi', tourney: 'kojo', forgefire: 'kaji', pirates: 'minato', missionary: 'minato', canal: 'ta', seed: 'ta', harvest: 'ta', shop: 'ichi', rats: 'souko', scholar: 'kenkyu', master: 'kaji', deserter: 'heiei', smuggle: 'minato', caravan: 'minato', refugee: 'minato' };
-  const HEROEV = { quarrel: 1, home: 1, bond: 1, manor: 1 };
+  const HEROEV = { quarrel: 1, home: 1, bond: 1, manor: 1, study: 1, wed: 1, debt: 1, glory: 1, gift: 1 };
   function tileFor(id, k) { const x = S().X[id], cg = TK.CG; if (HEROEV[k]) return '6,6';
     if (k === 'craft' && x.q) return x.q.t || (x.q.k === 'b' && x.b[x.q.i] && x.b[x.q.i].t) || '6,6';
     const bs = TILE[k] ? bAt(x, TILE[k]) : []; if (bs.length) return pick(bs).t;
@@ -103,9 +104,11 @@ G.TK = G.TK || {};
     X.push({ x: 0, y: 0, w: W, h: Hh, t: 'bigClose', f: () => { const s = S(); if (s.BQ && s.BQ.length) { p.o = s.BQ.shift(); } else X.back(); } }); };
 
   /* 私事：這名武將有沒有想說的事（右側頭像冒「！」） */
-  CL.pv = function (n, id) { const h = H(n), x = S().X[id]; if (!h || TK.isLord(n) || h.pvT === S().t || CL.active(id).some(e => HEROEV[e.k])) return null;
+  CL.pv = function (n, id) { const h = H(n), x = S().X[id]; if (!h || TK.isLord(n) || h.pvT === S().t || h.pvL > S().t - 12 || CL.active(id).some(e => HEROEV[e.k])) return null;
     const due = [...(n + Math.floor(S().t / 9))].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, 7) % 4 === 0; if (!due) return null;   /* 每季約四分之一的人有私事 */
-    if (x.lord === n && h.amb >= 60 && h.loy >= 50) return 'manor'; if (h.loy < 70) return 'home'; return null; };
+    const done = h.pvK || {}, ok = k => J.EB[k] && !(done[k] > S().t - 36), L = [];   /* 同一件私事 36 回合內不重複 */
+    if (x.lord === n && h.amb >= 60 && h.loy >= 50) L.push('manor'); if (h.loy < 70) L.push('home'); if (h.lv < 30) L.push('study'); if (h.loy >= 60) L.push('wed', 'debt'); if (h.amb >= 55) L.push('glory'); if (h.loy >= 80) L.push('gift');
+    const C2 = L.filter(ok); if (!C2.length) return null; const k = C2[[...(n + S().t)].reduce((a, ch) => (a * 17 + ch.charCodeAt(0)) % 991, 3) % C2.length]; return k; };
 
   /* ---------- 判定與結果 ---------- */
   const chance = (n, chk) => { if (chk[0] === 'luck') return 0.5; const s = TK.hs(n), v = chk.reduce((a, i) => a + s[i], 0) / chk.length; return Math.max(0.1, Math.min(0.95, (v - 35) / 55)); };
@@ -129,6 +132,10 @@ G.TK = G.TK || {};
       else if (k === 'stoneOr') { s.res.stone = (s.res.stone || 0) + v; out.push('石 +' + v); }
       else if (k === 'rel') { const g = ev.f || foes()[0]; if (g) { const r = TK.rel(f, g); r.fr = Math.max(0, Math.min(100, r.fr + v)); out.push(fname(g) + ' 友好 ' + (v > 0 ? '+' : '') + v); } }
       else if (k === 'rest') { const h = H(who); if (h) h.busy = 1; }
+      else if (k === 'sp') { s.spB = { u: S().t + 6, v }; out.push('下一場合戰靈力 +' + v); }   /* 妖怪留下的靈氣：6 回合內下一場合戰開場靈力加成 */
+      else if (k === 'spy') { const g = ev.f || foes()[0]; if (g) { s.spyOn = { f: g, u: S().t + v }; out.push(fname(g) + ' 的情報全部看得到（' + v + ' 回合）'); } }   /* 間諜招供：看得到那一家所有據點 */
+      else if (k === 'clue') { const L2 = Object.keys(S().X).filter(q => { if (D().S[q].city || (S().X[q].o && S().X[q].o !== f) || !TK.EXP || TK.EXP.isTrial(q)) return false; const r = D().S[q].r, ok = rr => (D().RS[rr] || []).some(z => S().X[z].o === f); return ok(r) || (D().R[r].adj || []).some(ok); }), q = L2.length ? pick(L2) : null; if (q) { s.clue = { id: q, u: S().t + 24 }; out.push('石板指向「' + M().siteName(q) + '」：去探索就能找到名物'); } }   /* 名物線索 */
+      else if (k === 'xp') { if (who && TK.gainXp) { TK.gainXp(who, v); out.push(who + ' 經驗 +' + v); } }
       else if (k === 'hire') { const h = H(ev.a), lead = lordOf(id); if (h && !h.f) { const r = Math.min(0.95, (TK.visitRate ? TK.visitRate(f, lead, ev.a) : 0.4) + 0.25); if (rnd() < r) { h.f = f; h.at = id; h.loy = Math.round(55 + TK.hs(lead)[4] * 0.3); h.low = 0; if (TK.hBump) TK.hBump(); out.push(ev.a + ' 加入'); } else return null; } } }
     return out; }
 
@@ -141,10 +148,12 @@ G.TK = G.TK || {};
     else if (n) { const z = s * 0.56, px = x0 + (s - z) / 2, py = y0 + s * 0.18; X.box(px - 4, py - 4, z + 8, z + 8, '#efe6d2', '#854f0b', 4); TK.PORT.draw(n, px, py, z, z); }
     c.restore(); }
   CL.drawBust = (...a) => drawBust(...a);
+  CL.dline = (ks, f, seed, LL) => { if (!J || !J.dlg) return ''; const k = ks.find(q => J.dlg[q] && J.dlg[q].length); if (!k) return ''; const st = f && S().F[f] && S().F[f].capId ? M().rsty(D().S[S().F[f].capId].r) : 'jp', cu = st === 'jp' || st === 'cn' ? st : 'west', L2 = J.dlg[k]; return fill(L2[Math.abs(seed | 0) % L2.length], { L: LL || J.ht[cu] }); };   /* 426 談判畫面的即時反應（固定種子，不閃動） */
   /* 外交、人事結果的對話場景：o＝{ f（看哪一家的主城決定大廳）, L, R（武將名）, k（city_life.json dlg 的台詞鍵）, v（台詞變數）, pre（先說的一句：[側, 鍵]）, back } */
   CL.scene = function (o) { if (!J || !J.dlg) return false; const st = o.f && S().F[o.f] && S().F[o.f].capId ? M().rsty(D().S[S().F[o.f].capId].r) : 'jp', cu = st === 'jp' || st === 'cn' ? st : 'west';
     const v = Object.assign({ L: J.ht[cu] }, o.v || {}), side = n => n ? { n, bu: hBust(n), lab: n } : { n: '', bu: null }, seq = [];
-    for (const [s2, k] of (o.pre ? [o.pre] : []).concat([[o.side || 'R', o.k]])) { const L2 = J.dlg[k]; if (L2 && L2.length) seq.push({ s: s2, t: fill(pick(L2), v) }); }
+    const kOf = k => Array.isArray(k) ? k.find(q => J.dlg[q] && J.dlg[q].length) : k, pre = o.pre ? (Array.isArray(o.pre[0]) ? o.pre : [o.pre]) : [];   /* 多句：pre／post 可放多組 [說話方, 台詞組]；台詞組可給候選陣列，取第一個有的 */
+    for (const [s2, k0] of pre.concat([[o.side || 'R', o.k]], o.post || [])) { const L2 = J.dlg[kOf(k0)]; if (L2 && L2.length) seq.push({ s: s2, t: fill(pick(L2), v) }); }
     if (!seq.length) return false; X.panel({ k: 'talk', i: 0, seq, bgS: 'dlg_hall_' + (['cn', 'no', 'go', 'gr'].includes(st) ? st : 'jp'), L: side(o.L), R: side(o.R), back: o.back !== undefined ? o.back : U.V.pnl, after: o.after || null }); return true; };   /* 426 談判畫面共用 */
   const OPT_W = 190;   /* 對話選項按鈕最大寬度 */
   function talkDraw(p) { const c = ctx(), W = G.LW, Hh = G.LH, bg = p.bgS ? M().img(p.bgS, 'scene') : p.id ? bgImg(p.id) : null;
@@ -156,12 +165,12 @@ G.TK = G.TK || {};
     if (p.title) { c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(p.title).width + 28; X.box(W / 2 - tw / 2, G.SAFE.t + 10, tw, 26, 'rgba(26,15,12,.86)', '#c9a45c', 13); G.txt(p.title, W / 2, G.SAFE.t + 23.5, 12, '#f0d896', 'center', G.FONT_S, 900); }
     X.push({ x: 0, y: 0, w: W, h: Hh, t: 'talkAdv', f: () => { if (p.i < p.seq.length) { p.i++; if (p.i >= p.seq.length && p.after) { const f = p.after; p.after = null; f(p); } } else if (!p.opts) X.back(); } });
     if (p.i < p.seq.length) { const who = ln.s === 'L' ? p.L : p.R, nm = who.lab || who.n || ''; if (nm) { c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(nm).width + 26, nx = ln.s === 'L' ? bx + 20 : bx + bw - 20 - tw; if (!K.nine('ui_nameplate', nx, by - 13, tw, 24, 0.5)) X.box(nx, by - 13, tw, 24, '#5a2a14', '#c9a45c', 4); G.txt(nm, nx + tw / 2, by - 0.5, 13, '#f6ecd6', 'center', G.FONT_S, 900); }
-      X.para(ln.t, bx + 26, by + 26, bw - 52, 15, P.ink, 21); G.txt('▼', bx + bw - 22, by + bh - 16, 11, 'rgba(133,79,11,' + (0.5 + 0.5 * Math.sin(G.t / 8)) + ')', 'center'); }
+      X.para(ln.t, bx + 26, by + 26, bw - 52, 15, P.ink, 21); G.txt('▼', bx + bw - 22, by + bh - 16, 12, 'rgba(133,79,11,' + (0.5 + 0.5 * Math.sin(G.t / 8)) + ')', 'center'); }
     else if (p.opts) { const L = p.opts, n = L.length, cols = n > 3 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols), gw = 12, ow = Math.min(OPT_W, (bw - 40 - gw * (cols - 1)) / cols), gx0 = bx + (bw - (ow * cols + gw * (cols - 1))) / 2,   /* 選項固定寬（最多 OPT_W），整組置中 */ ask = p.ask, top = ask ? 30 : 0, oh = rows > 1 ? (ask ? 32 : 36) : 46, oy = by + top + (bh - top - rows * oh - (rows - 1) * 6) / 2; if (ask) G.txt(ask, bx + 26, by + 20, 13, P.ink, 'left', G.FONT_S, 900);
       L.forEach((o, i) => { const ox = gx0 + (i % cols) * (ow + gw), yy = oy + Math.floor(i / cols) * (oh + 6); const go = () => { if (o.off) { X.toast(o.why || ''); return; } p.opts = null; p.ask = null; o.f(p); };
         if (K.nine(o.off ? 'ui_choice_off' : o.main ? 'ui_choice_p' : 'ui_choice_n', ox, yy, ow, oh, 0.5)) { if (!o.sub) G.txt(o.t, ox + ow / 2, yy + oh / 2 + 1, 13, o.off ? '#5a5048' : '#2a1d12', 'center', G.FONT_S, 900); X.push({ x: ox, y: yy, w: ow, h: oh, t: 'opt' + i, f: go }); } else X.btn(ox, yy, ow, oh, o.sub ? '' : o.t, go, { fs: 13, main: o.main ? 1 : 0, off: !!o.off, why: o.why });   /* Q5 選項底圖 */
-        if (o.sub) { const tc = o.off ? '#5a5048' : '#2a1d12'; if (rows > 1) { G.txt(X.fit(o.t, ow - 100, 13), ox + 30, yy + oh / 2 + 1, 13, tc, 'left', G.FONT_S, 900); G.txt(o.sub, ox + ow - 30, yy + oh / 2 + 1, 11, o.subc || '#6a4a20', 'right', G.FONT_S, 900); }   /* 文字避開選項圖兩端裝飾 */
-          else { G.txt(o.t, ox + ow / 2, yy + oh / 2 - 6, 13, tc, 'center', G.FONT_S, 900); G.txt(o.sub, ox + ow / 2, yy + oh / 2 + 9, 10, o.subc || '#6a4a20', 'center', G.FONT, 900); } } }); }
+        if (o.sub) { const tc = o.off ? '#5a5048' : '#2a1d12'; if (rows > 1) { G.txt(X.fit(o.t, ow - 100, 13), ox + 30, yy + oh / 2 + 1, 13, tc, 'left', G.FONT_S, 900); G.txt(o.sub, ox + ow - 30, yy + oh / 2 + 1, 12, o.subc || '#6a4a20', 'right', G.FONT_S, 900); }   /* 文字避開選項圖兩端裝飾 */
+          else { G.txt(o.t, ox + ow / 2, yy + oh / 2 - 6, 13, tc, 'center', G.FONT_S, 900); G.txt(o.sub, ox + ow / 2, yy + oh / 2 + 9, 12, o.subc || '#6a4a20', 'center', G.FONT, 900); } } }); }
     else if (p.res && p.res.length) { G.txt(p.res.join('　'), bx + bw / 2, by + bh / 2, 13, P.acc, 'center', G.FONT_S, 900); } }
   U.ext.talk = talkDraw;
   const seqOf = (lines, v) => lines.map(s => { const m = /^([vh]):(.*)$/.exec(s); return { s: m && m[1] === 'h' ? 'L' : 'R', t: fill(m ? m[2] : s, v) }; });
@@ -211,7 +220,7 @@ G.TK = G.TK || {};
     p._say = { w, text: resLine(p.id, w.r), t0: now }; };
   CL.sayDraw = function (q, p) { const sy = p._say; if (!sy || G.t - sy.t0 > 180 || !sy.w._s) { if (sy && G.t - sy.t0 > 180) p._say = null; return; } const [X0, Y0] = sy.w._s, c = ctx();
     c.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const t = sy.text.length > 18 ? sy.text.slice(0, 17) + '…' : sy.text, w = c.measureText(t).width + 18, x0 = Math.max(4, Math.min(G.LW - w - 4, X0 - w / 2)), y0 = Y0 - 30 * q.z - 30;
-    if (K.nine('ui_bubble_say', x0, y0, w, 24, 0.5)) K.fix('ui_bubble_tail', X0 - 6, y0 + 21, 12, 7); else { X.box(x0, y0, w, 22, 'rgba(255,250,236,.95)', '#6a4a20', 10); c.fillStyle = 'rgba(255,250,236,.95)'; c.beginPath(); c.moveTo(X0 - 5, y0 + 21); c.lineTo(X0, y0 + 28); c.lineTo(X0 + 5, y0 + 21); c.fill(); } G.txt(t, x0 + w / 2, y0 + 12, 11, '#2a1d12', 'center', G.FONT_S, 900); };
+    if (K.nine('ui_bubble_say', x0, y0, w, 24, 0.5)) K.fix('ui_bubble_tail', X0 - 6, y0 + 21, 12, 7); else { X.box(x0, y0, w, 22, 'rgba(255,250,236,.95)', '#6a4a20', 10); c.fillStyle = 'rgba(255,250,236,.95)'; c.beginPath(); c.moveTo(X0 - 5, y0 + 21); c.lineTo(X0, y0 + 28); c.lineTo(X0 + 5, y0 + 21); c.fill(); } G.txt(t, x0 + w / 2, y0 + 12, 12, '#2a1d12', 'center', G.FONT_S, 900); };
 
   /* ---------- 武將對話 ---------- */
   const htype = n => { const s = TK.hs(n), a = (H(n) || {}).amb || 50; return s[1] >= 80 && a >= 60 ? '好戰' : s[1] >= 75 && s[4] >= 60 ? '豪爽' : s[2] >= 80 && a >= 60 ? '狡猾' : a >= 80 ? '高傲' : s[4] < 40 ? '陰沉' : s[1] < 40 && s[0] < 45 ? '膽小' : s[0] >= 70 || s[2] >= 70 ? '沉穩' : '溫和'; };
@@ -225,13 +234,17 @@ G.TK = G.TK || {};
   function doAdv(p, k) { if (k === 'd') { p.tab = 'd'; p.sel = null; p.mode = null; } else if (/^build:/.test(k)) { const b = k.slice(6), t = TK.CG.best(p.id, b); if (t) { p.mode = 'build'; p.bt = t; p.pick = b; p.sel = null; p.tab = 'b'; } }   /* 直接選好最佳空地與建築 */ else if (k === 'mil') X.panel({ k: 'mil', back: p }); else if (k === 'trade') X.panel({ k: 'trade', tab: 'mk', back: p }); else if (k === 'tech') X.panel({ k: 'tech', br: 'nai', back: p }); else if (k === 'dipl') X.panel({ k: 'dipl', back: p }); }
   /* 點城內武將：武將主動開口——有私事先說私事（直接進事件選項）；否則六成給當下的建言（照辦／再說），其餘閒聊（每回合第一次聊忠誠 +1–3），點一下就結束 */
   CL.heroTalk = function (p, n) { if (!J) { X.panel({ k: 'heroes', sel: n, back: p }); return; } const id = p.id, cu = cul(id), h = H(n), ty = htype(n), v = { L: J.ht[cu], C: M().siteName(id) }, ld = lordOf(id);
-    const R0 = { n, bu: hBust(n), lab: n }, L0 = TK.isLord(n) ? { n: '', bu: null } : { n: ld === n ? '' : ld, bu: ld === n ? null : hBust(ld), lab: ld === n ? '' : ld };
+    const FL = D().FB[pf()].lead, R0 = { n, bu: hBust(n), lab: n }, L0 = n === FL ? { n: '', bu: null } : { n: FL, bu: hBust(FL), lab: FL };   /* 左邊＝勢力主（玩家），右邊＝說話的武將 */
     const pv = CL.pv(n, id);
-    if (pv && J.EB[pv]) { h.pvT = S().t; const list = (S().CE = S().CE || {})[id] = CL.active(id); const ev = make(id, pv); ev.a = n; list.push(ev);
-      openTalk({ id, L: L0, R: R0, seq: seqOf([J.hero.ask.yes[0]].map(s2 => 'v:' + s2), v), after: () => { X.back(); CL.open(p, list.indexOf(ev)); } }, p); return; }
+    if (pv && J.EB[pv]) { h.pvT = S().t; (h.pvK = h.pvK || {})[pv] = S().t; h.pvL = S().t; const list = (S().CE = S().CE || {})[id] = CL.active(id); const ev = make(id, pv); ev.a = n; list.push(ev);
+      openTalk({ id, L: L0, R: R0, seq: seqOf([pick(J.hero.ask.yes)].map(s2 => 'v:' + s2), v), after: () => { X.back(); CL.open(p, list.indexOf(ev)); } }, p); return; }
     const [at, ak] = advice(id);
-    if (ak && rnd() < 0.6) { openTalk({ id, L: L0, R: R0, seq: [{ s: 'R', t: at }], after: q => { q.opts = [{ t: '就照你說的辦', main: 1, f: () => { X.back(); doAdv(p, ak); } }, { t: '再說吧', f: () => X.back() }]; } }, p); return; }
-    let r = null; if (h.chatT !== S().t && !TK.isLord(n)) { h.chatT = S().t; const g = 1 + Math.floor(rnd() * 3); h.loy = Math.min(TK.loyCap ? TK.loyCap(n) : 100, h.loy + g); r = ['忠誠 +' + g]; }
-    const ow = J.hero.own && J.hero.own[n], t = h.loy < 50 && !TK.isLord(n) ? pick(J.hero.low[ty]) : rnd() < 0.3 && h.loy >= 85 ? pick(J.hero.high[ty]) : ow && rnd() < 0.5 ? pick(ow) : pick(J.hero.chat[ty]);   /* 專屬台詞（依武將名）五成機率 */
-    openTalk({ id, L: L0, R: R0, seq: [{ s: 'R', t: fill(t, v) }], after: q => { if (r) q.res = r; } }, p); };
+    if (ak && h.advT !== S().t && rnd() < 0.45) { h.advT = S().t; openTalk({ id, L: L0, R: R0, seq: [{ s: 'R', t: at }], after: q => { q.opts = [{ t: '就照你說的辦', main: 1, f: () => { X.back(); doAdv(p, ak); } }, { t: '再說吧', f: () => X.back() }]; } }, p); return; }
+    let r = null; if (!TK.isLord(n) && !(h.chatT > S().t - 6) && h.loy < 80) { h.chatT = S().t; h.loy = Math.min(TK.loyCap ? TK.loyCap(n) : 100, h.loy + 1); r = ['忠誠 +1']; }   /* 閒聊加忠誠：同一人 6 回合一次、+1、80 以上不加 */
+    const ow = J.hero.own && J.hero.own[n], cv = J.hero.convo && J.hero.convo[ty], solo = !L0.n, low = h.loy < 50 && !TK.isLord(n);
+    let lines;   /* 閒聊改成一來一往：多句對話（性格）、專屬台詞＋回應；忠誠低、高時用原本的單句 */
+    if (low) lines = ['v:' + pick(J.hero.low[ty])]; else if (rnd() < 0.25 && h.loy >= 85) lines = ['v:' + pick(J.hero.high[ty]), pick(J.hero.ack)];
+    else if (ow && rnd() < 0.4) lines = ['v:' + pick(ow), pick(J.hero.ack)]; else if (cv && cv.length) { const i = (h.cvI = ((h.cvI == null ? Math.floor(rnd() * cv.length) : h.cvI) + 1) % cv.length); lines = cv[i]; } else lines = ['v:' + pick(J.hero.chat[ty])];
+    if (solo) lines = lines.filter(q => !/^h:/.test(q));
+    openTalk({ id, L: L0, R: R0, seq: seqOf(lines, v), after: q => { if (r) q.res = r; } }, p); };
 })();

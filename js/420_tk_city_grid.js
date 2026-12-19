@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/420_tk_city_grid.js
- * 版本    : r3.814.0  (2026-12-19)　新增：城內俯視格子（城內改版計畫 v3 第 1 期的純邏輯）；第 2 期：相鄰加成、地塊特性、拆除、移建、清林；寫入城的旬報（拆除、移建、清林）；特色建築放進城內（x.ft，CG.feats／featTile，bAt 標 −3，不能移）；水岸那一排不蓋城牆（CG.isShore）
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　新增：城內俯視格子（城內改版計畫 v3 第 1 期的純邏輯）；第 2 期：相鄰加成、地塊特性、拆除、移建、清林；寫入城的旬報（拆除、移建、清林）；特色建築放進城內（x.ft，CG.feats／featTile，bAt 標 −3，不能移）；水岸那一排不蓋城牆（CG.isShore）；町屋數改看人口絕對值（numbers.city.houseFull 24000 才蓋滿），開局約三成；電腦每 12 回合重排城內建築（aiLayout）
  * 說明    : 天下爭霸——城內格子（純邏輯，不碰畫面）。畫面在 419。
  *           格子 13×13，(i,j) 為 0–12，本丸 3×3 在中央（d≤1，d＝max(|i−6|,|j−6|)）。原圖座標：x＝1440＋(i−j)×96、y＝288＋(i+j)×48。
  *           本丸影響範圍 R＝本丸 Lv＋1（d≤R）；大手道＝i＝6 或 j＝6 的格子；小路存在 x.rd（格子鍵陣列）；清掉的林存在 x.clr。
@@ -135,7 +136,7 @@ G.TK = G.TK || {};
   CG.houses = function (id) { const x = TK.S.X[id], L = [], pc = TK.popCap(x) || 1;
     for (let i = 0; i < NN; i++) for (let j = 0; j < NN; j++) if (CG.can(id, i, j) === true) L.push([i, j]);
     L.sort((p, q) => (Math.min(Math.abs(p[0] - C), Math.abs(p[1] - C)) - Math.min(Math.abs(q[0] - C), Math.abs(q[1] - C))) || dOf(p[0], p[1]) - dOf(q[0], q[1]) || p[0] - q[0] || p[1] - q[1]);
-    return L.slice(0, Math.floor(L.length * Math.min(1, x.pop / pc))).map(([i, j]) => key(i, j)); };
+    const full = (TK.D.N.city && TK.D.N.city.houseFull) || 24000; return L.slice(0, Math.floor(L.length * Math.min(1, x.pop / pc, x.pop / full))).map(([i, j]) => key(i, j)); };   /* 町屋看人口絕對值（houseFull 才蓋滿），開局不再像發展好的城 */
 
   /* ---------- 小路 ---------- */
   CG.road = function (f, id, i, j) { const x = TK.S.X[id], k = key(i, j); if (!TK.own(x, f)) return '不是自己的領地';
@@ -158,6 +159,10 @@ G.TK = G.TK || {};
     const j2 = ok === 'swap' ? CG.bAt(x)[tile] : -1, cost = CG.moveCost(x, b); if (j2 >= 0) { const c2 = CG.moveCost(x, x.b[j2]); cost.gold += c2.gold; cost.wood += c2.wood; }
     if (!TK.afford(f, cost)) return '資源不足：' + TK.costTxt(cost); cmd1(f); TK.pay(f, cost);
     const t0 = b.t; b.t = tile; b.off = TK.S.t + 1; if (j2 >= 0) { x.b[j2].t = t0; x.b[j2].off = TK.S.t + 1; } if (f === TK.S.pf) TK.log(id, { k: 'mv', b: b.k, sw: j2 >= 0 ? x.b[j2].k : '' }); return true; };
+  /* 電腦：每 12 回合每座城挑加成提升最多的一棟移建一次（提升 ≥5% 才搬） */
+  CG.aiLayout = function (f) { for (const id of TK.citiesOf(f)) { const x = TK.S.X[id]; if (!x.b || x.q) continue; let bi = -1, bt = null, bg = 0.05;
+      x.b.forEach((b, i) => { if (!b || !b.t || b.k === 'minato' || (b.off && TK.S.t < b.off)) return; const t2 = CG.best(id, b.k); if (!t2) return; const g = CG.bon(id, b.k, t2, b.lv, i).tot - CG.bonOf(x, i).tot; if (g > bg) { bg = g; bi = i; bt = t2; } });
+      if (bi >= 0 && CG.move(f, id, bi, bt) === true) { if (TK.S.F[f].cmd <= 0) return; } } };
   CG.clear = function (f, id, i, j) { const x = TK.S.X[id], t = CG.terAt(id, i, j); if (t !== 'forest' && t !== 'bamboo') return '這格不是樹林'; if (!CG.inR(x, i, j)) return '本丸影響範圍外';
     if (!TK.own(x, f)) return '不是自己的領地'; const c = { gold: CN().clearGold || 200 }; if (TK.S.F[f].cmd <= 0) return '命令不足'; if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);
     cmd1(f); TK.pay(f, c); TK.S.F[f].res.wood = (TK.S.F[f].res.wood || 0) + (CN().clearWood || 300); (x.clr = x.clr || []).push(key(i, j)); if (f === TK.S.pf) TK.log(id, { k: 'clr' }); return true; };

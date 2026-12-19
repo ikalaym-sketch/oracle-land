@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/402_tk_map.js
- * 版本    : r3.814.0  (2026-12-19)　天下爭霸：區的文化查詢（M.rsty，攻城換圖用）；特色建築繪製 M.feat（城內畫面用）；外交與貿易（417）接入；D 期：戰爭迷霧（暗雲、隱藏占領與敵軍）、行軍／來襲箭頭（沿路線）、來襲警示圖示、斷糧標記、小地圖 M.drawMini
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：區的文化查詢（M.rsty，攻城換圖用）；特色建築繪製 M.feat（城內畫面用）；外交與貿易（417）接入；D 期：戰爭迷霧（暗雲、隱藏占領與敵軍）、行軍／來襲箭頭（沿路線）、來襲警示圖示、斷糧標記、小地圖 M.drawMini；大地圖旗子加寬加長、字往下
  * 舊版    : r3.813.0  (2026-12-19)　新增：天下圖、區域圖繪製與鏡頭
  * 說明    : 天下爭霸——天下圖、區域圖的繪製與鏡頭（拖曳、滾輪／雙指縮放，最小倍率＝鋪滿畫面）。
  *           天下圖：底圖 tenka_world（1792×1024）→ 各區勢力色淡染 → 陸路（細白線）、海路（藍虛線）→ 直式名條＋家紋圓章（家紋圖未到前用勢力色圓章＋勢力首字）。
@@ -54,11 +55,11 @@ G.TK = G.TK || {};
     for (let y = 0; y <= H; y += 128) { c.moveTo(x0, y0 + y * z); c.lineTo(x0 + W * z, y0 + y * z); }
     c.stroke(); return false; }
   /* 直式名條＋家紋圓章 */
-  M.banner = function (sx, sy, text, col, crest, sel) { const c = ctx(), n = text.length, w = 18, h = n * 13 + 16, x = sx - w / 2, y = sy - h - 16;   /* 原圖 40×240：左帶 (4,16) 寬 6，字心 x=24 */
+  M.banner = function (sx, sy, text, col, crest, sel) { const c = ctx(), n = text.length, w = 21, h = n * 15 + 26, x = sx - w / 2, y = sy - h - 16;   /* 字放大後：旗子加寬加長、字往下（不被上緣裝飾切到） */   /* 原圖 40×240：左帶 (4,16) 寬 6，字心 x=24 */
     if (TK.KIT && TK.KIT.v3('ui_banner_v', x, y, w, h)) { c.fillStyle = col; c.fillRect(x + 1.8, y + 7, 2.7, h - 9); }
     else { c.fillStyle = 'rgba(20,14,12,.86)'; c.fillRect(x, y, w, h); c.fillStyle = col; c.fillRect(x, y, 3, h); }
     if (sel) { c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.5; c.strokeRect(x - 1, y - 1, w + 2, h + 2); }
-    for (let i = 0; i < n; i++) G.txt(text[i], x + w * 0.6, y + 13 + i * 13, 11, '#f6ecd6', 'center', G.FONT_S, 900);
+    for (let i = 0; i < n; i++) G.txt(text[i], x + w * 0.6, y + 20 + i * 15, 11, '#f6ecd6', 'center', G.FONT_S, 900);
     M.crest(sx, sy - 9, 10, col, crest); };
   /* 家紋圓章：勢力色圓底＋白色家紋圖（圖未載好用勢力首字） */
   M.crest = function (cx, cy, r, col, crest) { const c = ctx(); c.beginPath(); c.arc(cx, cy, r * 0.875, 0, 7); c.fillStyle = col; c.fill();

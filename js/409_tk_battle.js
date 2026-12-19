@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/409_tk_battle.js
- * 版本    : r3.814.0  (2026-12-19)　新增：即時戰鬥（2B-1 戰場核心＋2B-2 攻城：城牆、城門、防禦設施、本陣、攻城器具）；S.fx 可帶 life、技能遠擊落點換借用特效；物見櫓改擺近端凸出段；牆傷留到下一仗（x.wall）；BT.buyInfo／buyEng；守方買設施、攻方大砲、續戰（army.eng、x.bx）；軍略全軍狀態 S.sb、狐火 frz；戰況傷退補血 retreat()；靈力、妖怪兵召喚 BT.summon、8 屬性克制；研發效果（兵種、設施、器具、城牆、專屬科技戰場效果、靈力、場上部隊上限）；英雄效果（武將能力、本隊、在場武將、特殊特性的合戰事件）；大合戰牆數改看本丸 Lv（siege.linesHm 1／1／2／2／3），最外道階＝城防 Lv、往內每道＋1 階、生命 ×1.25；探索戰：分波、整備、時間到撤退（422）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；衝車：受傷 ×0.75、對城門城牆 ×1.5、城門破了改撞牆段
+ * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 舊版    : r3.814.0  (2026-12-19)　新增：即時戰鬥（2B-1 戰場核心＋2B-2 攻城：城牆、城門、防禦設施、本陣、攻城器具）；S.fx 可帶 life、技能遠擊落點換借用特效；物見櫓改擺近端凸出段；牆傷留到下一仗（x.wall）；BT.buyInfo／buyEng；守方買設施、攻方大砲、續戰（army.eng、x.bx）；軍略全軍狀態 S.sb、狐火 frz；戰況傷退補血 retreat()；靈力、妖怪兵召喚 BT.summon、8 屬性克制；研發效果（兵種、設施、器具、城牆、專屬科技戰場效果、靈力、場上部隊上限）；英雄效果（武將能力、本隊、在場武將、特殊特性的合戰事件）；大合戰牆數改看本丸 Lv（siege.linesHm 1／1／2／2／3），最外道階＝城防 Lv、往內每道＋1 階、生命 ×1.25；探索戰：分波、整備、時間到撤退（422）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；衝車：受傷 ×0.75、對城門城牆 ×1.5、城門破了改撞牆段；有神社的城守城靈力 ×1.5（開場與回復）；夜之王：德古拉在場全軍吸血 5%；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）；城的防禦設施改照城防設施格（427）擺：照蓋的等級、上一仗的耐久，戰後寫回（毀了＝0）
  * 說明    : 天下爭霸——即時戰鬥模擬（純邏輯，畫面在 414）。士兵行為照本傳合戰（93_kassen）：
  *           ・座標＝據點地圖的像素（sites.json 的 bf：可走範圍），戰場高度取寬度的 30%（置中）。攻方從左、守方從右進場。
  *           ・1 隊＝100 兵＝場上 3 名士兵（各自有血量、目標、冷卻）；每方場上最多 6 隊，其餘後援，整隊倒下才補下一隊（輪流從各將部隊補）。
@@ -69,11 +70,12 @@ G.TK = G.TK || {};
   BT.start = function (p) { const b = TK.battleOf(p); if (!b) return null; rs = (TK.S.t * 7919 + (p.a || p.A || 1)) | 0 || 1;
     const F = BT.field(b), walls = b.k === 'siege', S = BT.b = { p, info: b, F, t: 0, men: [], gen: [], teams: [], shots: [], done: null, side: [], fx: [] };
     S.tmax = (walls ? (F.big ? SG().tBig : SG().tSmall) : 180) * 60;
-    S.tv = [b.A, b.B].map(sd => TK.sideTV ? TK.sideTV(sd.f, sd.H || (sd.u || []).map(u => u.n)) : TK.tvAll ? TK.tvAll(sd.f) : {});   /* 研發＋在場武將的效果（412） */ S.ter = (TK.D.N.terr || {})[b.r] || 'plain';   /* 研發效果、地形 */
+    S.tv = [b.A, b.B].map(sd => TK.sideTV ? TK.sideTV(sd.f, sd.H || (sd.u || []).map(u => u.n)) : TK.tvAll ? TK.tvAll(sd.f) : {});   /* 研發＋在場武將的效果（412） */ S.ter = (TK.D.N.terr || {})[b.r] || 'plain';   /* 同隊武將關係 */ [b.A, b.B].forEach((sd, i) => { const L = (sd.H || (sd.u || []).map(u => u.n) || []).filter(Boolean), v = TK.hrelArmyK ? TK.hrelArmyK(L) : 0; if (v) S.tv[i] = Object.assign({}, S.tv[i], { allAtk: ((S.tv[i] || {}).allAtk || 0) + v }); });   /* 夜之王（德古拉）：在場就全軍吸血 */ [b.A, b.B].forEach((sd, i) => { const v = (sd.H || (sd.u || []).map(u => u.n) || []).reduce((t, n) => t + (TK.hv ? TK.hv(n, 'night', 'x') : 0), 0); if (v) S.tv[i] = Object.assign({}, S.tv[i], { steal: ((S.tv[i] || {}).steal || 0) + v }); });   /* 研發效果、地形 */
     if (walls) buildSiege(S, b, TK.S.A.find(a => a.id === p.a));
+    { const arm = id => TK.S.A.find(a => a.id === id); const aA = arm(p.a || p.A), aB = p.B ? arm(p.B) : null; S.wiK = [b.A.f ? wiPick(b.A.f, aA && aA.wi) : [], b.B.f ? wiPick(b.B.f, aB && aB.wi) : []]; }   /* 帶進來的道具種類 */
     [['A', b.A, false], ['B', b.B, walls]].forEach(([id, sd, isDef], si) => {
       const U = unitsOf(sd), k = sideK(sd, isDef, b, walls);
-      (S.stance = S.stance || ['safe', 'safe']); S.sp = S.sp || [0, 1].map(i => YK().sp.start + TVs(S, i, 'spStart'));
+      (S.stance = S.stance || ['safe', 'safe']); if (!S.spK) { const xs = b.site && TK.S.X[b.site]; S.spK = [1, xs && xs.city && (xs.b || []).some(q => q && q.k === 'jinja' && q.t) ? 1.5 : 1]; }   /* 有神社的城守城：靈力 ×1.5 */ S.sp = S.sp || [0, 1].map(i => { const f2 = [b.A, b.B][i].f, fs2 = f2 && TK.S.F[f2], sb2 = fs2 && fs2.spB && fs2.spB.u >= TK.S.t ? fs2.spB.v : 0; if (sb2) delete fs2.spB; return (YK().sp.start + TVs(S, i, 'spStart') + sb2) * S.spK[i]; });   /* 城內事件「妖怪作亂」留下的靈氣 */
       const fe = sd.f && TK.S.F[sd.f] && TK.S.F[sd.f].feast ? 1 + TVs(S, si, 'feast') : 1;   /* 鬼宴：上一場打贏 */
       S.side[si] = { id, f: sd.f, U, lv: sd.f ? TK.S.F[sd.f].lv : null, k: k * fe, freeze: b.amb && b.amb !== id ? Math.round(180 * (1 + TVs(S, 1 - si, 'ambT')) + TVs(S, 1 - si, 'ambAdd')) : 0, t0: U.reduce((a, u) => a + u.left, 0), rr: 0, nt: 0, spCd: 0 };
       U.forEach((u, i) => { if (!u.n) return; const h = HB(u.n), hs = TK.hs ? TK.hs(u.n) : h.s, hx = TK.hU ? TK.hU(u.n) : {}; u.lead = hs[0]; u.hx = hx; const y = F.y0 + (F.y1 - F.y0) * (i + 0.5) / Math.max(1, U.length);
@@ -106,16 +108,17 @@ G.TK = G.TK || {};
     const lastL = sg.lines[sg.lines.length - 1], last = xs[xs.length - 1], at = (dx, y) => [LX(lastL, y) + dx, y];
     sg.front = () => sg.lines.find(L => L.P.every(p => p.hp > 0)) || sg.lines[sg.lines.length - 1];
     sg.base = { cap: 1, x: bx, y: by, hp: 1, side: 1, n: 0, need: C.capSec * 60 * (1 + TVs(S, 1, 'capNeed')), r: C.capR };
-    const mkB = (k, x, y) => { const v = TVs(S, 1, 'bl_' + k), lv = 1 + Math.min(2, v), br = v >= 3 ? 1.2 : 1, pw = (1 + 0.25 * (lv - 1)) * br * (1 + TVs(S, 1, 'bldPw')), hp = (C.bHp[k] || 500) * mult * (1 + 0.3 * (lv - 1)) * br * (k === 'camp' || k === 'depot' ? 1 : 1 + TVs(S, 1, 'bldHp')); y = cl(y, F.y0 + 16, F.y1 - 16);   /* 柵壘、櫓術、陣營、火計：設施 Lv2–3（生命 +30%、效果 +25%／級）；英靈殿：設施耐久 */
-      sg.B.push({ str: 1, bld: 1, k, x, y, hp, max: hp, lv, pw, side: 1, cd: 30 + Math.floor(rnd() * 60), solid: k === 'fence' ? 34 : 0 }); };
+    const mkB = (k, x, y, o) => { const v = TVs(S, 1, 'bl_' + k), lv = o ? Math.max(1, Math.min(1 + Math.min(2, v), o.lv)) : 1 + Math.min(2, v), br = v >= 3 && lv >= 3 ? 1.2 : 1, pw = (1 + 0.25 * (lv - 1)) * br * (1 + TVs(S, 1, 'bldPw')), hp = (C.bHp[k] || 500) * mult * (1 + 0.3 * (lv - 1)) * br * (k === 'camp' || k === 'depot' ? 1 : 1 + TVs(S, 1, 'bldHp')); y = cl(y, F.y0 + 16, F.y1 - 16);   /* 柵壘、櫓術、陣營、火計：設施 Lv2–3（生命 +30%、效果 +25%／級）；英靈殿：設施耐久 */
+      sg.B.push({ str: 1, bld: 1, k, x, y, hp, max: hp, lv, pw, side: 1, cd: 30 + Math.floor(rnd() * 60), solid: k === 'fence' ? 34 : 0, dfi: o ? o.i : undefined, r0: o && o.r < 1 ? o.r : undefined }); };   /* o＝城防設施格（427）：照蓋的等級、記住是哪一格、上一仗的耐久 */
     /* 設施格：牆後到本陣之間；擋路類（柵、逆茂木、撒菱、油壺）放在城門正後方 */
-    const n = C.slots[lv - 1], ks = C.defPri.filter(k => C.defLv[k] <= lv).slice(0, n), path = ['fence', 'abatis', 'caltrop', 'oil'];
+    const DR = x.city && TK.DFX ? TK.DFX.ready(b.site) : null, n = C.slots[lv - 1], ks = DR ? DR.map(o => o.q.k) : C.defPri.filter(k => C.defLv[k] <= lv).slice(0, n), path = ['fence', 'abatis', 'caltrop', 'oil'];   /* 城：照城防設施格（427）；村莊、資源地：依城防等級自動擺 */
+    const dO = i => DR ? { lv: DR[i].q.lv, r: DR[i].q.r, i: DR[i].i } : undefined;
     const gy = F.big ? 862 : cy, d = bx - last, P1 = [], P2 = [];
     if (F.big) { P1.push(at(110, gy), at(230, gy - 60), at(230, gy + 70)); P2.push(at(170, 690), at(170, 1080), at(340, 760), at(340, 1010)); }
     else { const h = F.y1 - F.y0; P1.push(at(d * 0.3, gy), at(d * 0.55, gy + h * 0.12)); P2.push(at(d * 0.45, gy - h * 0.3), at(d * 0.45, gy + h * 0.32), at(d * 0.7, gy - h * 0.2)); }
     const TP = lastL.P.filter(p => p.t && p.bot > F.y0 + 40 && p.top < F.y1 - 40);   /* 炮台：優先擺在最裡面那道牆的凸出段上（凸出段被打破，炮台也跟著毀）；物見櫓放牆內地面 */
-    for (const k of ks) { if (k === 'cannon' && TP.length) { const p = TP.pop();   /* 近端的凸出段：遠端的會被城門樓擋住 */ const ty = cl(p.yc, F.y0 + 16, F.y1 - 16); mkB(k, LX(lastL, ty) - TW / 2, ty); sg.B[sg.B.length - 1].onP = p; continue; }
-      const q = (path.includes(k) ? P1 : P2).shift() || P2.shift() || P1.shift(); if (q) mkB(k, q[0], q[1]); }
+    ks.forEach((k, ki) => { if (k === 'cannon' && TP.length) { const p = TP.pop();   /* 近端的凸出段：遠端的會被城門樓擋住 */ const ty = cl(p.yc, F.y0 + 16, F.y1 - 16); mkB(k, LX(lastL, ty) - TW / 2, ty, dO(ki)); sg.B[sg.B.length - 1].onP = p; return; }
+      const q = (path.includes(k) ? P1 : P2).shift() || P2.shift() || P1.shift() || (() => { const y2 = F.y0 + 40 + (ki % 5) * (F.y1 - F.y0 - 80) / 4; return at((F.big ? 300 : 90) + (ki % 2) * 60, y2); })(); mkB(k, q[0], q[1], dO(ki)); });   /* 格數多時，多出來的排在最內側牆後 */
     if (F.big) { mkB('camp', 2560, 720); mkB('depot', 2560, 1090); }
     engOf(army, S).forEach((k, i) => sg.eng.push({ str: 1, eng: 1, k, lv: 1, side: 0, x: F.x0 - 80 - i * 90, y: cy + (i ? 70 : -70), face: 1, st: 'walk', t: 0, cd: 0, mv: 1, use: 0 }));
     sg.mkB = mkB; sg.lastL = lastL;
@@ -159,7 +162,7 @@ G.TK = G.TK || {};
   /* 開戰面板用：城牆道數、牆種、設施數、器具 */
   const MATN = ['木柵', '木寨', '夯土', '石牆', '石垣'];
   BT.preview = function (pe) { const b = TK.battleOf(pe); if (!b || b.k !== 'siege') return null; const x = TK.S.X[b.site], C = SG(), lv = cl(x.def.lv, 1, 5), big = !!x.city;
-    return { lines: big ? C.lines[lv - 1] : 1, mat: MATN[lv - 1], bld: C.defPri.filter(k => C.defLv[k] <= lv).slice(0, C.slots[lv - 1]).length + (big ? 2 : 0), eng: engOf(TK.S.A.find(a => a.id === pe.a), { tv: [TK.tvAll(b.A.f)] }).map(k => C.eng[k].n), dmg: x.wall ? Math.round((1 - x.wall.flat().reduce((q, v) => q + v, 0) / Math.max(1, x.wall.flat().length)) * 100) : 0 }; };   /* dmg＝牆傷 % */
+    return { lines: big ? C.lines[lv - 1] : 1, mat: MATN[lv - 1], bld: (big && TK.DFX ? TK.DFX.ready(b.site).length : C.defPri.filter(k => C.defLv[k] <= lv).slice(0, C.slots[lv - 1]).length) + (big ? 2 : 0), eng: engOf(TK.S.A.find(a => a.id === pe.a), { tv: [TK.tvAll(b.A.f)] }).map(k => C.eng[k].n), dmg: x.wall ? Math.round((1 - x.wall.flat().reduce((q, v) => q + v, 0) / Math.max(1, x.wall.flat().length)) * 100) : 0 }; };   /* dmg＝牆傷 % */
   const pieceAt = (L, y) => L.P.find(p => y >= p.top && y < p.bot) || null;
   /* 能不能通過這一段：破口兩邊都能過；雲梯讓攻方過；守方可以走自己城裡的城門（最外面那道除外，不出城） */
   const passable = (p, u) => p.hp <= 0 || (u.side === 0 && p.lad && p.lad.hp > 0 && p.lad.st === 'set' && p.lad.use > 0) || (u.side === 1 && p.g && p.L.i > 0);
@@ -203,6 +206,17 @@ G.TK = G.TK || {};
     const hx = u.hx || {}; u.dmg *= 1 + (V['atk_' + k] || 0) + wa + mt + (V.allAtk || 0) + (V.allAtkM || 0) + (hx['atk_' + k] || 0) + (hx.atkU || 0) + (u.yk ? V.ykAtk || 0 : 0); u.max *= 1 + (V['hp_' + k] || 0); u.sp *= 1 + (hx.spdU || 0); u.hp = u.max; u.sp *= 1 + (V.spd || 0); if (u.cdMax) u.cdMax = Math.round(u.cdMax * (1 - (V['aspd_' + k] || 0))); return u; }
   BT.ykCost = function (S, si, y) { const c = YK().cost[y.t - 1]; return Math.round(c * (1 - Math.min(0.6, TVs(S, si, 'ykCost'))) * (y.n && y.n.includes('鬼') ? 1 - TVs(S, si, 'oniCost') : 1)); };
   const ykDef = k => { for (const r in TK.D.YT) { const y = TK.D.YT[r].find(q => q.k === k); if (y) return y; } return null; };
+  /* ---------- 戰前道具（numbers.warItem）：出陣選的種類（a.wi）／守方自動帶庫存最多的 2 種；用了才從勢力倉扣 ---------- */
+  const WI = () => (TK.D.N.warItem || {}).list || {};
+  BT.wiOf = (S, si) => { const f = S.side[si].f, inv = f && TK.S.F[f] ? TK.S.F[f].wi || {} : {}; return ((S.wiK || [])[si] || []).filter(k => WI()[k] && (inv[k] || 0) > 0).map(k => ({ k, n: inv[k], d: WI()[k], used: !!(S.wiU && S.wiU[si][k]) })); };
+  BT.useItem = function (S, si, k) { const it = BT.wiOf(S, si).find(q => q.k === k); if (!it) return '沒有這個道具'; if (it.used) return '這一戰已經用過了'; const f = S.side[si].f, inv = TK.S.F[f].wi, d = it.d;
+    inv[k]--; (S.wiU = S.wiU || [{}, {}])[si][k] = 1; const sb = (S.sb = S.sb || [{}, {}]), FR = 60, mine = S.men.concat(S.gen).filter(u => u.side === si && alive(u)), foes = S.men.concat(S.gen).filter(u => u.side !== si && alive(u));
+    if (k === 'drum') sb[si].aspd = Math.max(sb[si].aspd || 0, d.s * FR); else if (k === 'sake') sb[si].iatk = d.s * FR; else if (k === 'armor') sb[si].idef = d.s * FR; else if (k === 'smoke') sb[1 - si].slow = d.s * FR;
+    else if (k === 'pill') for (const u of mine) u.hp = Math.min(u.max, u.hp + u.max * 0.3);
+    else if (k === 'powder' && foes.length) { let best = foes[0], bn = 0; for (const u of foes) { const nn = foes.filter(q => Math.hypot(q.x - u.x, q.y - u.y) < 120).length; if (nn > bn) { bn = nn; best = u; } } S.shots.push({ x: best.x - 400 * (si ? -1 : 1), y: best.y, tx: best.x, ty: best.y, t: 0, T: 36, k: 4, aoe: 130, tgt: { side: 1 - si, x: best.x, y: best.y, hp: 0 }, dmg: 120 }); }
+    S.fx.push({ k: 'heal', txt: d.n, x: mine[0] ? mine[0].x : 0, y: mine[0] ? mine[0].y : 0, t: 0 }); if (G.UI && S.side[si].f === TK.S.pf) G.UI.toast(d.n + '：' + d.d); return null; };
+  const wiPick = (f, want) => { const inv = (TK.S.F[f] && TK.S.F[f].wi) || {}; return (want && want.length ? want : Object.keys(inv).sort((a, b) => (inv[b] || 0) - (inv[a] || 0))).filter(k => (inv[k] || 0) > 0).slice(0, (TK.D.N.warItem || {}).max || 2); };
+  BT.wiPick = wiPick;
   BT.ykList = function (S, si) { const f = S.side[si].f; if (!f) return []; const out = [], seen = new Set();   /* 擁有的區（主城、沒城＝全部據點）的妖怪兵 */
     for (const r in TK.D.YT) if (TK.regOwner(r) === f) for (const y of TK.D.YT[r]) if (!seen.has(y.k)) { seen.add(y.k); out.push(Object.assign({ r }, y)); } return out; };
   BT.summon = function (S, si, y) { const C = YK(), t = y.t - 1, cost = BT.ykCost(S, si, y); if (S.done) return '戰鬥已結束';
@@ -233,7 +247,7 @@ G.TK = G.TK || {};
   /* 軍略的全軍狀態（411）：S.sb[side]＝{ atk, def, spd, aspd }＝剩餘格數 */
   const SB = (S, si, k) => S.sb && S.sb[si] && S.sb[si][k] > 0;
   /* 受傷：src＝出手的人（研發：減傷、破邪、背水、狂暴、吸血、麻痺、中毒；陣亡：替命、全滅後的英靈／沙鬼／骷髏重組、食屍鬼、凶煞回血） */
-  function hurt(S, e, dmg, src) { if (e && e.side !== undefined && SB(S, e.side, 'def')) dmg *= 0.8; if (e && e.eng && e.k === 'ram') dmg *= (SG().eng.ram.def || 1);   /* 衝車有頂棚：受傷減少 */ if (!alive(e) || e.inv > 0 || e.ud > 0) return;
+  function hurt(S, e, dmg, src) { if (e && e.side !== undefined && SB(S, e.side, 'def')) dmg *= 0.8; if (e && e.side !== undefined && SB(S, e.side, 'idef')) dmg *= 0.7;   /* 鐵甲符 */ if (e && e.eng && e.k === 'ram') dmg *= (SG().eng.ram.def || 1);   /* 衝車有頂棚：受傷減少 */ if (!alive(e) || e.inv > 0 || e.ud > 0) return;
     const es = e.side, ss = src && src.side !== undefined && src.side !== es ? src.side : -1, ex = e.hx || {}, sx = (src && src.hx) || {};
     if (es !== undefined && !e.str) { dmg *= 1 - TVs(S, es, 'def_' + e.k) - (ex['def_' + e.k] || 0) - (ex.defU || 0) - TVs(S, es, 'allDef');   /* 研發、方陣；盾術、胸甲；神諭之子 */
       if (S.sg && es === 1) dmg *= 1 - (ex.defSiege || 0) - TVs(S, 1, 'defSiegeM');   /* 鐵壁、東皇鐘 */
@@ -265,7 +279,7 @@ G.TK = G.TK || {};
     if (T.yk && /^skel/.test(T.yk) && !T.re && TVs(S, si, 'skelRe') && ykDef(T.yk)) { const n = ykTeam(S, si, ykDef(T.yk), TVs(S, si, 'skelRe')); if (n) n.re = 1; return; }
     if (T.yk) return;   /* 召喚出來的不再轉化 */
     if (rnd() < TVs(S, si, 'einher')) ykFree(S, si, 'gd_einherjar_sword'); else if (rnd() < TVs(S, si, 'sandRe')) ykFree(S, si, 'sz_shagui_blade'); else if (rnd() < TVs(S, si, 'skelRaise')) ykFree(S, si, 'skel'); }   /* 英靈、沙鬼、黃泉之主 */
-  function hit(S, u, e) { const cu = u.gen ? 1 : counter(u.k, e.k); let dmg = u.dmg * (S.rev && S.rev[u.side] > 0 ? 1 / cu : cu) * (u.buf > 0 ? 1.25 : 1) * (SB(S, u.side, 'atk') ? 1.15 : 1);   /* buf：411 號令 */
+  function hit(S, u, e) { const cu = u.gen ? 1 : counter(u.k, e.k); let dmg = u.dmg * (S.rev && S.rev[u.side] > 0 ? 1 / cu : cu) * (u.buf > 0 ? 1.25 : 1) * (SB(S, u.side, 'atk') ? 1.15 : 1) * (SB(S, u.side, 'iatk') ? 1.25 : 1);   /* 鬼神酒 */   /* buf：411 號令 */
     if (e.str && u.rg) dmg *= SG().structK; if (u.side === 1 && nearB(S, 'brazier', u, 200)) dmg *= 1.2;
     if (u.rg) S.shots.push({ x: u.x + u.face * 14, y: u.y, tx: e.x, ty: e.pc ? cl(u.y, e.top, e.bot) : e.y, t: 0, T: u.rg === 1 ? 26 : 10, k: u.rg, tgt: e, dmg, o: u, f: u.face });   /* o＝射手（414 依兵圖的發射點畫起點） */ else hurt(S, e, dmg, u); }
   function tryMove(S, u, dx, dy) { const F = S.F; let nx = cl(u.x + dx, F.x0 - 40, F.x1 + 40), ny = cl(u.y + dy, F.y0, F.y1);
@@ -291,7 +305,7 @@ G.TK = G.TK || {};
       const PX = e.pc ? LX(e.L, cl(u.y, e.top, e.bot)) : 0, ps = e.pc ? (Math.sign(u.x - PX) || -1) : 0, pe = e.pc ? (ps < 0 ? e.hl : e.hr) : 0;
       const inR = e.cap ? false : e.pc ? (Math.abs(PX - u.x) - pe + HW <= reach && (u.rg || (u.y >= e.top - 10 && u.y <= e.bot + 10))) : (dd <= reach && Math.abs(dy) < (u.rg ? 400 : 30));
       if (inR) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hitDone = false; u.atkT = e; } return; }
-      let sp = u.sp * (u.spk || 1) * (SB(S, u.side, 'spd') ? 1.3 : 1), ln = (u.j | 0) % 3 - 1, ax, ay;
+      let sp = u.sp * (u.spk || 1) * (SB(S, u.side, 'spd') ? 1.3 : 1) * (SB(S, u.side, 'slow') ? 0.6 : 1),   /* 狼煙：緩速 */ ln = (u.j | 0) % 3 - 1, ax, ay;
       if (S.sg && u.side === 0) { if (nearB(S, 'caltrop', u, 70)) sp *= 0.6; if (nearB(S, 'abatis', u, 50)) sp *= 0.5; const wb = TVs(S, 1, 'web'); if (wb && S.sg.B.some(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot' && Math.hypot(b.x - u.x, (b.y - u.y) * 1.4) < 140)) sp *= 1 - wb; }   /* 蛛網 */
       if (e.cap) { ax = e.x + ((u.j | 0) % 5 - 2) * 30; ay = e.y + ln * 40; }
       else if (e.pc) { ay = cl(u.y, Math.max(e.top + 12, S.F.y0), Math.min(e.bot - 12, S.F.y1)); ax = LX(e.L, ay) + ps * (u.rg ? u.reach * 0.8 : pe + 4); }
@@ -367,7 +381,7 @@ G.TK = G.TK || {};
       if (S.F.big && t % 3600 === 1800 && TVs(S, si, 'zeus') && foes.length) { const c = foes[Math.floor(rnd() * foes.length)]; for (const u of foes) if (Math.hypot(u.x - c.x, (u.y - c.y) * 1.4) < 140) hurt(S, u, u.max * 0.3); S.fx.push({ k: 'boom', x: c.x, y: c.y, t: 0 }); }
       if (t % 1800 === 900 && TVs(S, si, 'chaos')) { const T = S.teams.filter(q => q.side === o && q.men.some(alive)); const q = T[Math.floor(rnd() * T.length)]; if (q) for (const u of q.men) u.frz = Math.max(u.frz || 0, 300); } }
     if (S.rev) for (let i = 0; i < 2; i++) if (S.rev[i] > 0) S.rev[i]--; }
-  BT.step = function () { if (BT.b && BT.b.sp && !BT.b.done) for (let i = 0; i < 2; i++) spAdd(BT.b, i, YK().sp.regen / 60); if (BT.b && BT.b.sb) for (const o of BT.b.sb) for (const k in o) if (o[k] > 0) o[k]--; const sg0 = BT.b && BT.b.sg; if (sg0) { if (sg0.buyCd > 0) sg0.buyCd--; if (sg0.dbuyCd > 0) sg0.dbuyCd--; } const S = BT.b; if (!S || S.done) return; S.t++; if (TK.CTRL) TK.CTRL.step(S);
+  BT.step = function () { if (BT.b && BT.b.sp && !BT.b.done) for (let i = 0; i < 2; i++) spAdd(BT.b, i, YK().sp.regen / 60 * ((BT.b.spK && BT.b.spK[i]) || 1)); if (BT.b && BT.b.sb) for (const o of BT.b.sb) for (const k in o) if (o[k] > 0) o[k]--; const sg0 = BT.b && BT.b.sg; if (sg0) { if (sg0.buyCd > 0) sg0.buyCd--; if (sg0.dbuyCd > 0) sg0.dbuyCd--; } const S = BT.b; if (!S || S.done) return; S.t++; if (TK.CTRL) TK.CTRL.step(S);
     if (TK.REIN) { TK.REIN.step(S); TK.REIN.ai(S); }   /* 424：援兵到達、電腦叫援兵 */
     for (const sd of S.side) { if (sd.freeze > 0) sd.freeze--; if (sd.spCd > 0) sd.spCd--; }
     if (S.t % 60 === 0) for (const u of S.men.concat(S.gen)) { if (!alive(u)) continue; if (u.psn > 0) { u.psn -= 60; hurt(S, u, u.max * u.psv); } const rg = TVs(S, u.side, 'regen') + (S.ter === 'harbor' ? TVs(S, u.side, 'harborRegen') : 0); if (rg && alive(u)) u.hp = Math.min(u.max, u.hp + u.max * rg); }   /* 中毒、本草／人魚之歌、潮音 */
@@ -401,6 +415,7 @@ G.TK = G.TK || {};
       TK.addTr(sd.tr, {}); });
     if (S.sg && b.site) { const X = TK.S.X[b.site], C = SG(), aw = S.done.win === 'A' && !S.done.retreat, ar = TK.S.A.find(a => a.id === S.p.a);   /* 續戰：攻方勝＝留下的買來器具跟著部隊；守方買的設施留在城裡（攻下＝耐久減半，歸新城主） */
       if (ar) ar.eng = aw ? S.sg.eng.filter(e => e.buy && alive(e) && e.st !== 'dead' && e.st !== 'set' && !e.used).map(e => ({ k: e.k, r: Math.round(e.hp / e.max * 100) / 100 })) : [];
+      if (X.dfx) for (const q of S.sg.B) if (q.dfi !== undefined && X.dfx[q.dfi]) X.dfx[q.dfi].r = q.hp > 0 ? Math.max(0.05, Math.round(q.hp / q.max * (aw ? 0.5 : 1) * 100) / 100) : 0;   /* 城防設施格：耐久留到下一仗，毀了要修 */
       const kb = S.sg.B.filter(q => q.buy && q.hp > 0).map(q => ({ k: q.k, r: Math.round(q.hp / q.max * (aw ? 0.5 : 1) * 100) / 100 })).sort((p, q) => q.r - p.r).slice(0, C.keepB || 2); X.bx = kb.length ? kb : null; }
     if (S.sg && b.site) { const W = S.sg.lines.map(L => L.P.map(p => Math.round(p.hp / p.max * 100) / 100)); TK.S.X[b.site].wall = W.some(r => r.some(v => v < 1)) ? W : null; }   /* 牆傷留到下一仗 */
     const ev = TK.resolve(S.p, { win: S.done.win, dA: d.A, dB: d.B, capt: Object.keys(S.capt || {}).map(si => S.side[si].f).filter(Boolean) }); BT.b = null; return ev; };   /* capt：用了軍略「生擒」的一方 */
