@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/432_tk_zone.js
- * 版本    : r3.819.0  (2026-12-21)　新增：組合町 30 種與 2×2 地標（成立判定、町加成、地標建造／升級／休眠、專屬功能）
+ * 版本    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻
+ * 舊版    : r3.819.0  (2026-12-21)　新增：組合町 30 種與 2×2 地標（成立判定、町加成、地標建造／升級／休眠、專屬功能）；r3.820：接上地標 450、地形 55、17×17 底圖、道路與橋、民居 75 張新圖；地標可壓過小路與可開墾地形
  * 說明    : 天下爭霸——組合町（純邏輯）。資料在 a/tk/zones.json。
  *           成立：同一個相連塊（上下左右相連的建築）裡各種建築的數量達到 need；城下町（_adj）＝武家町、商人町兩個單類町相鄰。
  *           町加成 zb：成立就生效；同一個鍵多個組合町只取最高。地標加成 lb：地標蓋好、組合町還在才生效，Lv2 ×1.5、Lv3 ×2，各地標相加。
@@ -57,14 +58,20 @@ G.TK = G.TK || {};
   Z.cost = lv => Object.assign({}, ((ZD && ZD.lmCost) || [])[lv - 1] || { gold: 3000 });
   Z.time = (lv, x) => Math.max(1, (((ZD && ZD.lmTime) || [4, 5, 6])[lv - 1] || 4) - (Z.ffn(x.o, 'buildFast') ? 1 : 0));
   Z.tileOk = function (id, zid, t) { const x = S().X[id], o = Z.combos(x).find(q => q.z.id === zid); if (!o) return '組合町還沒成立';
-    const cs = Z.cells(t); for (const k of cs) { const [i, j] = CG().unkey(k), r = CG().can(id, i, j); if (r !== true) return r; }
-    const adj = cs.some(k => { const [i, j] = CG().unkey(k); return N4.some(([a, b]) => o.tiles.includes(CG().key(i + a, j + b))); }); return adj ? true : '要緊鄰' + o.z.n; };
+    const cs = Z.cells(t); for (const k of cs) { const [i, j] = CG().unkey(k); if (Z.cellOk(id, i, j)) continue; const r = CG().can(id, i, j); if (r !== true) return r; }
+    const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const adj = cs.some(k => { const [i, j] = CG().unkey(k); return N8.some(([a, b]) => o.tiles.includes(CG().key(i + a, j + b))); }); return adj ? true : '要靠近' + o.z.n; };
+  /* 地標可以壓過小路、可開墾的地形（蓋的時候自動開墾、小路改道） */
+  Z.cellOk = function (id, i, j) { const x = S().X[id], k = CG().key(i, j); if (CG().d(i, j) <= 1 || CG().axis(i, j) || CG().d(i, j) > CG().reach(x)) return false; if (CG().bAt(x)[k] !== undefined || CG().isRb(x, i, j)) return false;
+    if (CG().isRd(x, i, j)) return true; const t = CG().terAt(id, i, j); return !!(t && CG().CLR[t]); };
+  Z.prep = function (id, t) { const x = S().X[id]; for (const k of Z.cells(t)) { const [i, j] = CG().unkey(k); if (CG().isRd(x, i, j)) x.rd.splice(x.rd.indexOf(k), 1); const tt = CG().terAt(id, i, j); if (tt && CG().CLR[tt]) (x.clr = x.clr || []).push(k); }
+    (x.b || []).forEach(b => { if (b && b.t) { b.ar = 0; } }); };
   Z.canBuild = function (f, id, zid) { const x = S().X[id], z = ZN[zid]; if (!z) return '沒有這種地標'; if (!TK.own(x, f)) return '不是自己的領地'; if (!Z.active(x, zid)) return z.n + '還沒成立';
     if ((x.lm || []).some(l => l.z === zid) || Z.lmQ(x).some(q => q.z === zid)) return '這座城已經有' + z.ln; if (Z.lmCount(x) >= Z.lmMax(x)) return '本丸等級不足（地標上限 ' + Z.lmMax(x) + ' 座）';
     if (TK.freeSlot(x) < 0) return '建築已達上限'; if (TK.qFull(x)) return '同時施工已滿'; return true; };
   Z.build = function (f, id, zid, t, sup) { const x = S().X[id], ok = Z.canBuild(f, id, zid); if (ok !== true) return ok; const tk = Z.tileOk(id, zid, t); if (tk !== true) return tk;
     const c = Z.cost(1); if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c); if (S().F[f].cmd <= 0) return '命令不足';
-    S().F[f].cmd--; TK.pay(f, c); const q = { k: 'lm', z: zid, to: 1, left: Z.time(1, x), t }; TK.qAdd(x, q); CG().autoRoad(id, t); if (TK.JOB && sup) TK.JOB.sup(f, q, sup, c); if (f === S().pf) TK.log(id, { k: 'lmst', z: zid }); return true; };
+    S().F[f].cmd--; TK.pay(f, c); Z.prep(id, t); const q = { k: 'lm', z: zid, to: 1, left: Z.time(1, x), t }; TK.qAdd(x, q); CG().autoRoad(id, t); (x.b || []).forEach(b => { if (b && b.t) CG().autoRoad(id, b.t); }); if (TK.JOB && sup) TK.JOB.sup(f, q, sup, c); if (f === S().pf) TK.log(id, { k: 'lmst', z: zid }); return true; };
   Z.upNeed = (x, l) => { const o = Z.combos(x).find(q => q.z.id === l.z); if (!o) return 99; const L = o.tiles.map(t => (x.b.find(b => b && b.t === t) || {}).lv || 1); return L.reduce((a, b) => a + b, 0) / Math.max(1, L.length); };
   Z.canUp = function (f, id, zid) { const x = S().X[id], l = (x.lm || []).find(q => q.z === zid); if (!l) return '還沒蓋'; if (l.lv >= 3) return '最高等級'; if (!Z.active(x, zid)) return '休眠中';
     if (Z.lmQ(x).some(q => q.z === zid)) return '工程中'; const need = ((ZD && ZD.lmUp) || [2, 4])[l.lv - 1]; if (Z.upNeed(x, l) < need) return '町內建築平均要 Lv' + need; if (TK.qFull(x)) return '同時施工已滿'; return true; };

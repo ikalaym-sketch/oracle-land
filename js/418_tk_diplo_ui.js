@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/418_tk_diplo_ui.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　新增：外交畫面（勢力名單、關係、8 種交涉、選使者）、貿易畫面（市場匯率走勢、商人、通商與商路）；提議彈窗；交涉改成左右排；外交行動、貿易分頁加第三批圖示；425 交涉條件編輯、還價、電腦提議顯示條件與還價；談判改用 426 畫面（交涉、還價）；外交／人事結果做成對話場景（TK.CL.scene）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）
  * 說明    : 天下爭霸——外交、貿易畫面。面板登記在 TK.UI.ext：dipl 外交、dact 交涉（選禮物／目標＋使者）、trade 貿易（分頁 mk 市場、mc 商人、rt 通商與商路）。
@@ -45,7 +46,8 @@ G.TK = G.TK || {};
     G.txt('城 ' + TK.citiesOf(g).length + '・據點 ' + (TK.sitesOf(g).length - TK.citiesOf(g).length) + '・武將 ' + TK.heroesOf(g).length + (TK.ports(g) ? '・港口 ' + TK.ports(g) : ''), tx, top + 64, 12, C.sub);
     const P = Math.max(1, TK.facPower(me)), Q = TK.facPower(g), k = Q / (P + Q);
     G.txt('國力', tx, top + 84, 12, C.ink, 'left', G.FONT_S, 900); { const bx = tx + 36, bw = dw - (bx - dx) - 60; c.fillStyle = '#3a6aa8'; G.rr(bx, top + 80, bw, 8, 4); c.fill(); c.fillStyle = fd.col; G.rr(bx + bw * (1 - k), top + 80, bw * k, 8, 4); c.fill(); G.txt('×' + (Q / P).toFixed(2), bx + bw + 8, top + 84, 12, Q > P ? C.red : C.ok, 'left', G.FONT, 900); }
-    G.txt('友好度', dx + 14, top + 124, 12, C.ink, 'left', G.FONT_S, 900); { const bx = dx + 70, bw = dw - 130; bar(bx, top + 119, bw, 10, r.fr / 100, frCol(r.fr)); for (const m of [50, 70]) { c.fillStyle = 'rgba(30,20,14,.55)'; c.fillRect(bx + bw * m / 100, top + 116, 1.5, 16); } G.txt(String(r.fr), bx + bw + 10, top + 124, 13, frCol(r.fr), 'left', G.FONT, 900); }
+    G.txt('友好度', dx + 14, top + 124, 12, C.ink, 'left', G.FONT_S, 900); { const bx = dx + 70, bw = dw - 200; bar(bx, top + 119, bw, 10, r.fr / 100, frCol(r.fr)); for (const m of [50, 70]) { c.fillStyle = 'rgba(30,20,14,.55)'; c.fillRect(bx + bw * m / 100, top + 116, 1.5, 16); } G.txt(String(r.fr), bx + bw + 10, top + 124, 13, frCol(r.fr), 'left', G.FONT, 900); }
+    { const cr = TK.cred(me, g); G.txt('信用 ' + cr, dx + dw - 14, top + 124, 12, cr >= 60 ? C.ok : cr < 30 ? C.red : C.ink, 'right', G.FONT_S, 900); }   /* r3.819 */
     if (r.pt) G.txt('通商中　每回合金 +' + TK.ptGold(me, g), dx + 14, top + 146, 12, C.ok, 'left', G.FONT, 900);
     { const others = Object.keys(S().F).filter(q => q !== g && q !== me && S().F[q].alive), A2 = others.filter(q => TK.allied(g, q)), W2 = others.filter(q => TK.relOf(g, q).k === 'war'), ly = top + (r.pt ? 168 : 150);   /* 對方和別家的關係 */
       G.txt('同盟', dx + 14, ly, 12, C.ink, 'left', G.FONT_S, 900); A2.slice(0, 6).forEach((q, i) => { crest(q, dx + 60 + i * 26, ly, 10); }); if (!A2.length) G.txt('—', dx + 56, ly, 12, C.dim);

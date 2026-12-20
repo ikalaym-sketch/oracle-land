@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/420_tk_city_grid.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：接上地標 450、地形 55、17×17 底圖、道路與橋、民居 75 張新圖；地標可壓過小路與可開墾地形
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：城內俯視格子（城內改版計畫 v3 第 1 期的純邏輯）；第 2 期：相鄰加成、地塊特性、拆除、移建、清林；寫入城的旬報（拆除、移建、清林）；特色建築放進城內（x.ft，CG.feats／featTile，bAt 標 −3，不能移）；水岸那一排不蓋城牆（CG.isShore）；町屋數改看人口絕對值（numbers.city.houseFull 24000 才蓋滿），開局約三成；電腦每 12 回合重排城內建築（aiLayout）
@@ -33,15 +34,15 @@ G.TK = G.TK || {};
   /* ---------- 地形格（種子隨機） ---------- */
   const TT = ['forest', 'bamboo', 'hill', 'rock', 'mine', 'quarry', 'lake', 'onsen'];
   /* 地形帶（d≥7）：依地形權重分群（種子 Voronoi），留 2–3 成草地；可開墾的種類在 CLR（開墾得到的資源） */
-  const BT = ['forest', 'grove', 'thicket', 'hill', 'rock', 'boulder', 'reed', 'wild', 'lake', 'bamboo'];
-  const BW = { plain: [2, 3, 1, 1, .5, 1, 1, 4, 1, 1], river: [2, 2, 1, .5, .5, 1, 4, 2, 2, 1], forest: [6, 3, 3, 1, 1, 1, .5, 1, .5, 2], harbor: [2, 2, 2, 1, 1, 2, 3, 2, 1, .5],
-    snow: [4, 2, 2, 2, 2, 2, .5, 1, 1, 0], desert: [.5, .5, 3, 2, 3, 3, 0, 3, .5, 0], yokai: [4, 3, 2, 1, 1, 1, 2, 2, 1, 1], nordic: [5, 2, 2, 2, 2, 3, 1, 1, 1, 0] };
-  const CLR = { forest: ['wood', 300], bamboo: ['wood', 250], grove: ['wood', 200], thicket: ['wood', 120], boulder: ['stone', 200], reed: ['food', 150], wild: ['food', 200] };
+  const BT = ['forest', 'grove', 'thicket', 'hill', 'rock', 'boulder', 'reed', 'wild', 'lake', 'bamboo', 'fallen', 'ruin', 'pond', 'cliff'];
+  const BW = { plain: [2, 3, 1, 1, .5, 1, 1, 4, 1, 1, 1, 1, 1, .3], river: [2, 2, 1, .5, .5, 1, 4, 2, 2, 1, 1, .5, 2, .2], forest: [6, 3, 3, 1, 1, 1, .5, 1, .5, 2, 2, .5, .5, .5], harbor: [2, 2, 2, 1, 1, 2, 3, 2, 1, .5, .5, 1, 1, .5],
+    snow: [4, 2, 2, 2, 2, 2, .5, 1, 1, 0, 1, 1, .5, 1.5], desert: [.5, .5, 3, 2, 3, 3, 0, 3, .5, 0, .3, 2, .2, 1], yokai: [4, 3, 2, 1, 1, 1, 2, 2, 1, 1, 1.5, 1.5, 1, .5], nordic: [5, 2, 2, 2, 2, 3, 1, 1, 1, 0, 1.5, .5, .5, 1.5] };
+  const CLR = { forest: ['wood', 300], bamboo: ['wood', 250], grove: ['wood', 200], thicket: ['wood', 120], boulder: ['stone', 200], reed: ['food', 150], wild: ['food', 200], fallen: ['wood', 150], ruin: ['stone', 150] };
   CG.CLR = CLR;
   const WT = { plain: [3, 1, 2, 1, 1, 1, 2, .2], river: [2, 2, 1, 1, .5, 1, 3, .2], forest: [5, 2, 3, 3, 2, 2, 1, .5], harbor: [2, 1, 1, 2, .5, 1, 1, .2],
     snow: [3, 0, 2, 3, 2, 1, 1, 1], desert: [.5, 0, 2, 4, 2, 3, 1, 0], yokai: [3, 1, 2, 2, 1, 1, 2, .5], nordic: [4, 0, 2, 3, 2, 1, 2, 1] };
   const MAXN = { lake: 1, mine: 2, quarry: 2, onsen: 1 };
-  CG.TN = { forest: '森林', bamboo: '竹林', hill: '小山', rock: '岩山', mine: '礦山', quarry: '石場', lake: '湖泊', onsen: '溫泉', grove: '林地', thicket: '灌木叢', boulder: '巨岩', reed: '蘆葦地', wild: '荒地' };
+  CG.TN = { forest: '森林', bamboo: '竹林', hill: '小山', rock: '岩山', mine: '礦山', quarry: '石場', lake: '湖泊', onsen: '溫泉', grove: '林地', thicket: '灌木叢', boulder: '巨岩', reed: '蘆葦地', wild: '荒地', fallen: '倒木', ruin: '古蹟', pond: '池塘', cliff: '斷崖' };
   const TCACHE = {};
   function rng(s) { let r = (s % 2147483646) + 1; return () => (r = (r * 16807) % 2147483647) / 2147483647; }
   const seedOf = id => [...id].reduce((a, ch) => (a * 131 + ch.charCodeAt(0)) % 2147483647, 97);
@@ -181,7 +182,7 @@ G.TK = G.TK || {};
   CG.autoRoad = function (id, tile) { const x = TK.S.X[id]; if (!x || !tile) return; const [ti, tj] = unkey(tile); if (CG.linked(id, ti, tj)) return;
     const goal = (i, j) => dOf(i, j) <= 1 || CG.isRoad(x, i, j) || CG.isRd(x, i, j) || CG.isRb(x, i, j), bAt = CG.bAt(x), Rv = CG.reach(x);
     const cost = (i, j) => { if (i < 0 || j < 0 || i >= NN || j >= NN || dOf(i, j) > Rv) return 0; const k = key(i, j); if (k === tile || bAt[k] !== undefined) return 0; const t = CG.terAt(id, i, j);
-      if (t === 'lake' || t === 'reed') return 4; if (t && t !== 'hill') return 0; return 1; };   /* 樹林、岩山不能過；湖、蘆葦＝架橋 */
+      if (t === 'lake' || t === 'reed' || t === 'pond') return 4; if (t && t !== 'hill') return 0; return 1; };   /* 樹林、岩山不能過；湖、蘆葦＝架橋 */
     const D = {}, P = {}, Q = [[0, tile]]; D[tile] = 0; let end = null;
     while (Q.length) { Q.sort((a, b) => a[0] - b[0]); const [dd, k] = Q.shift(); if (dd > D[k]) continue; const [i, j] = unkey(k);
       if (k !== tile && goal(i, j)) { end = k; break; }

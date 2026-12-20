@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/419_tk_city_ui.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：接上地標 450、地形 55、17×17 底圖、道路與橋、民居 75 張新圖；地標可壓過小路與可開墾地形
  * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.818.2：修練所專屬圖
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
- * 舊版    : r3.814.0  (2026-12-19)　改寫：城內畫面改成俯視格子（城內改版計畫 v3 第 1 期）；舊側面版備份在 _off/bak_r3792/419_tk_city_ui_side.js；第 2 期：建築圖紙（4 欄卡片＋加成預覽）、建造預覽與影響範圍發光（綠＝加成、紅＝減成）、移建／互換、拆除確認、清林；名牌最後畫；城名直條加家紋；第 3 期：接入城內俯視素材三批（底圖、地表、道路、建築、本丸、城牆零件、地形、格子提示），狀態看得見（攤販、燈籠、巡邏、祭典、田地季節擺設、庫存堆、駐軍、船、破口煙與殘骸、治安低的破屋流民）、四季樹、冬雪、黃昏燈火、行人；第 4 期：頂列勢力主頭像、日期；左側快捷鈕（武將、登用、軍事、開發、城主、小路）；右側城內武將頭像列（忠誠弧、城主標記）；右下即時訊息（最近 3 則，點了開旬報）；下方分頁：設施一覽（點列跳格）、收支（逐項來源）、旬報（最近 10 件）；面板上拖曳＝捲動；第 5 期接 421：事件「！」氣泡、點行人說話、點武將頭像開對話（有私事的頭像冒「！」）、祭典事件的畫面；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；城內鏡頭遠中近按鈕；紀錄：兵餉不足；開發頁加賞賜；Q5 圖接入（A6 介面零件、新行人、季節樹、特色建築動件、居民半身像）；右側武將欄間距 60、可上下拖曳；建築圖紙改固定高度可捲動；旬報：依約就任城主／約定沒兌現；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；城內行人：腳步照距離換格、靠路邊偏移固定（轉彎不跳）、路口偶爾停下；頂部資源顯示倉庫上限、旬報「倉庫放不下」；城防設施：左側「城防」鈕、點城門也能開；城防頁（設施卡：升級、修理、更換、蓋新設施）；左側鈕改成固定間距＋上下拖曳（同武將欄）；城名旗只在剛進城時顯示約 3 秒後淡出
  * 說明    : 天下爭霸——城內畫面。邏輯在 420（TK.CG）。面板登記在 TK.UI.ext.city。
  *           場景（原圖 2880×1728，鏡頭 p.cam＝{x,y,z}：畫面中央對準的原圖座標與縮放）：
  *             底圖 2880×1728（四周鏡像補滿）→ 每圈地表（地表階 1–4）→ 範圍外壓暗 → 湖 → 大手道、小路、城外道路 → 冬天積雪疊色 →
@@ -70,13 +70,17 @@ G.TK = G.TK || {};
     c.moveTo(P2[0][0], P2[0][1]); for (let i = 1; i < 4; i++) c.lineTo(P2[i][0], P2[i][1]); c.closePath(); }
   function terName(ter, t, i, j, big, sea) { const sn = ter === 'snow' || sea === 3, h = (i * 7 + j * 13) % 2;
     switch (t) { case 'forest': return ter === 'snow' || ter === 'nordic' || ter === 'yokai' ? 'tile_forest_' + ter + (h ? '_b' : '') : ter === 'desert' ? 'tile_forest_desert' : 'tile_forest_' + (h ? 'b' : 'a');
-      case 'bamboo': return 'tile_bamboo'; case 'hill': return sn ? 'tile_hill_snow' : 'tile_hill'; case 'rock': return ter === 'desert' ? 'tile_rockhill_desert' : 'tile_rockhill';
+      case 'bamboo': return sn && ci('tile_bamboo_snow') ? 'tile_bamboo_snow' : 'tile_bamboo'; case 'hill': return sn ? 'tile_hill_snow' : 'tile_hill'; case 'rock': return ter === 'desert' ? 'tile_rockhill_desert' : 'tile_rockhill';
       case 'mine': return sn ? 'tile_mine_iron_snow' : 'tile_mine_iron'; case 'quarry': return 'tile_mine_stone'; case 'onsen': return 'tile_onsen';
-      case 'grove': return ci('tile_grove' + (sn ? '_snow' : '')) ? 'tile_grove' + (sn ? '_snow' : '') : terName(ter, 'forest', i, j + 1, big, sea);   /* r3.819 地形帶：新圖沒到前用現有的圖 */
+      case 'grove': if (!sn && ter === 'yokai' && ci('tile_yokai_mist')) return 'tile_yokai_mist'; if (!sn && ter !== 'desert' && (i * 5 + j * 3) % 6 === 0 && ci('tile_sakura_grove')) return 'tile_sakura_grove'; if (!sn && ter !== 'desert' && (i * 5 + j * 3) % 6 === 3 && ci('tile_maple_grove')) return 'tile_maple_grove'; return ci('tile_grove' + (sn ? '_snow' : '')) ? 'tile_grove' + (sn ? '_snow' : '') : terName(ter, 'forest', i, j + 1, big, sea);   /* r3.819 地形帶：新圖沒到前用現有的圖 */
       case 'thicket': return ci('tile_thicket' + (sn ? '_snow' : '')) ? 'tile_thicket' + (sn ? '_snow' : '') : ter === 'desert' ? 'tile_forest_desert' : 'tile_bamboo';
       case 'boulder': return ci('tile_boulder' + (sn ? '_snow' : '')) ? 'tile_boulder' + (sn ? '_snow' : '') : ter === 'desert' ? 'tile_rockhill_desert' : 'tile_rockhill';
       case 'reed': return ci('tile_reed' + (sn ? '_snow' : '')) ? 'tile_reed' + (sn ? '_snow' : '') : sn ? 'tile_lake_s_snow' : 'tile_lake_s';
-      case 'wild': return ci('tile_wildfield' + (sn ? '_snow' : '')) ? 'tile_wildfield' + (sn ? '_snow' : '') : 'prop_haystack';
+      case 'fallen': return ci('tile_fallen' + (sn ? '_snow' : '')) ? 'tile_fallen' + (sn ? '_snow' : '') : 'prop_timber_2';
+      case 'ruin': return ci('tile_ruin' + (sn ? '_snow' : '')) ? 'tile_ruin' + (sn ? '_snow' : '') : 'prop_stone_2';
+      case 'pond': return ci('tile_pond' + (sn ? '_snow' : '')) ? 'tile_pond' + (sn ? '_snow' : '') : 'tile_lake_s';
+      case 'cliff': return ci('tile_cliff' + (sn ? '_snow' : '')) ? 'tile_cliff' + (sn ? '_snow' : '') : 'tile_rockhill';
+      case 'wild': if (ter === 'desert' && ci('tile_desert_dune')) return 'tile_desert_dune'; return ci('tile_wildfield' + (sn ? '_snow' : '')) ? 'tile_wildfield' + (sn ? '_snow' : '') : 'prop_haystack';
       case 'lake': return big ? (sn ? 'tile_lake_l_snow' : 'tile_lake_l') : sn ? 'tile_lake_s_snow' : ter === 'desert' ? 'tile_lake_s_desert' : ter === 'yokai' ? 'tile_lake_s_yokai' : 'tile_lake_s'; } return null; }
   const wallN = (st, tier, part) => 'wall_' + (tier <= 1 ? 'fence' : tier === 2 ? 'stockade' : st + '_' + ['earth', 'stone', 'bastion'][tier - 3]) + '_' + part;
   /* Q5 A6 介面零件：有圖用圖，沒圖照原本程式畫 */
@@ -117,17 +121,21 @@ G.TK = G.TK || {};
     if (!p.t0) p.t0 = G.t; const dusk = Math.max(0, Math.min(1, (G.t - p.t0 - 1200) / 3600));   /* 打開 20 秒後開始轉黃昏，再 60 秒到底 */
     c.fillStyle = '#1e2418'; c.fillRect(0, 0, G.LW, G.LH);
     /* 底圖：2880×1728，四周鏡像補滿（縮小時不露底） */
-    const base = ci('city_base_' + ter) || ci('city_base_plain');
-    if (base) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const X0 = sx(q, a * SW), Y0 = sy(q, b * SH), w = SW * q.z, h = SH * q.z; if (X0 > G.LW || Y0 > G.LH || X0 + w < 0 || Y0 + h < 0) continue;
+    const b17 = ci('city_base17_' + ter) || ci('city_base17_plain'), base = b17 || ci('city_base_' + ter) || ci('city_base_plain'), BW2 = b17 ? 3712 : SW, BH2 = b17 ? 2176 : SH, BX = b17 ? 1440 - 1856 : 0, BY = b17 ? 864 - 1088 : 0;   /* r3.819：17×17 底圖，中心格對齊本丸 */
+    if (base) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const X0 = sx(q, BX + a * BW2), Y0 = sy(q, BY + b * BH2), w = BW2 * q.z, h = BH2 * q.z; if (X0 > G.LW || Y0 > G.LH || X0 + w < 0 || Y0 + h < 0) continue;
       c.save(); c.translate(X0 + (a ? w : 0), Y0 + (b ? h : 0)); c.scale(a ? -1 : 1, b ? -1 : 1); c.drawImage(base, 0, 0, w, h); c.restore(); }
     /* 地表：每圈一層，越內圈越精緻；r3.819：畫進快取畫布（換城、升本丸、換季、開墾、縮放級距變了才重畫） */
-    { const s0 = Math.min(0.75, Math.ceil(q.z * 4) / 4), gk = [id, hm, R, cg.reach(x), gc, sea, ter, (x.clr || []).length, s0, [1, 2, 3, 4].map(n => ci('ground_' + gc + '_' + n) ? 1 : 0).join('')].join('|'), X0 = 1440 - NN() * 96, Y0 = 864 - NN() * 48, GW = NN() * 192, GH = NN() * 96;
+    { const s0 = Math.min(0.75, Math.ceil(q.z * 4) / 4), gk = [id, hm, R, cg.reach(x), gc, sea, ter, (x.clr || []).length, s0, [1, 2, 3, 4].map(n => ci('ground_' + gc + '_' + n) ? 1 : 0).join('') + (ci('ground_wild_meadow') ? 1 : 0) + (ci('ground_clear_stumps') ? 1 : 0), Math.min(4, Math.floor((G.t - (p.t0 || G.t)) / 45))]   /* 剛打開前 3 秒每 0.75 秒重畫一次，等材質載完 */.join('|'), X0 = 1440 - NN() * 96, Y0 = 864 - NN() * 48, GW = NN() * 192, GH = NN() * 96;
       let GK = p._gnd; if (!GK || GK.k !== gk) { const cv = (GK && GK.cv) || document.createElement('canvas'); cv.width = Math.ceil(GW * s0); cv.height = Math.ceil(GH * s0);
         const c2 = cv.getContext('2d'), sv = [G.ctx, G.LW, G.LH], q2 = { ox: -X0 * s0, oy: -Y0 * s0, z: s0 }; c2.clearRect(0, 0, cv.width, cv.height); G.ctx = c2; G.LW = cv.width; G.LH = cv.height;
         try { ((q) => { const c = c2;
     for (let d = R; d >= 1; d--) { const tr = d <= 1 ? 4 : cg.gTier(x, d); c.save(); c.beginPath(); diamond(c, q, d); if (d > 1) diamond(c, q, d - 1); c.clip('evenodd'); isoFill(q, 'ground_' + gc + '_' + tr); c.restore(); }
     { const Rv = cg.reach(x), wg = sea === 3 || ter === 'snow' ? '_snow' : '';   /* 牆外到可蓋範圍：野地地表；再外面壓暗 */
-      for (let d = CC(); d > R; d--) { c.save(); c.beginPath(); diamond(c, q, d); diamond(c, q, d - 1); c.clip('evenodd'); if (!isoFill(q, 'ground_wild_' + (d > 6 ? 'tallgrass' : 'meadow') + wg)) isoFill(q, 'ground_' + gc + '_1'); c.restore(); }
+      for (let d = CC(); d > R; d--) { c.save(); c.beginPath(); diamond(c, q, d); diamond(c, q, d - 1); c.clip('evenodd'); const WG = { plain: ['meadow', 'tallgrass'], river: ['meadow', 'marsh'], forest: ['moss', 'leaves'], harbor: ['meadow', 'sand'], desert: ['sand', 'scrub'], snow: ['meadow', 'tallgrass'], nordic: ['scrub', 'gravel'], yokai: ['moss', 'dirt'] }[ter] || ['meadow', 'tallgrass'];
+        if (!isoFill(q, 'ground_wild_' + WG[d > 6 ? 1 : 0] + wg)) isoFill(q, 'ground_' + gc + '_1'); c.restore(); }
+      { const CK2 = { forest: 'stumps', bamboo: 'stumps', grove: 'stumps', thicket: 'stumps', fallen: 'stumps', boulder: 'rubble', ruin: 'rubble', reed: 'drained', wild: 'tilled' };   /* 開墾過的格子 */
+        for (const k2 of x.clr || []) { const kd = CK2[cg.clrOf(id, k2)]; if (!kd) continue; const [i, j] = cg.unkey(k2), P4 = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([a, b]) => { const [x2, y2] = cg.pos(i + a, j + b); return [sx(q, x2), sy(q, y2)]; });
+          c.save(); c.beginPath(); P4.forEach(([x2, y2], n) => (n ? c.lineTo(x2, y2) : c.moveTo(x2, y2))); c.closePath(); c.clip(); isoFill(q, 'ground_clear_' + kd + wg); c.restore(); } }
       c.save(); c.beginPath(); diamond(c, q, CC()); diamond(c, q, Rv); c.fillStyle = 'rgba(10,8,4,.28)'; c.fill('evenodd'); c.restore(); c.save(); c.beginPath(); diamond(c, q, Rv); diamond(c, q, R); c.fillStyle = 'rgba(10,8,4,.12)'; c.fill('evenodd'); c.restore(); }
           })(q2); } finally { [G.ctx, G.LW, G.LH] = sv; } GK = p._gnd = { k: gk, cv }; }
       c.drawImage(GK.cv, sx(q, X0), sy(q, Y0), GW * q.z, GH * q.z); }
@@ -140,20 +148,22 @@ G.TK = G.TK || {};
     if (ter === 'harbor' || ter === 'river') { for (let s2 = wl; s2 <= hiR; s2++) WT.set(cg.key(wl, s2), s2 === wl && ter === 'harbor' ? 'out' : 'u'); if (ter === 'harbor') for (let s2 = wl + 1; s2 <= hiR; s2++) WT.set(cg.key(s2, wl), 'v'); }
     WT.forEach((kind, k2) => { const [i, j] = cg.unkey(k2); water(q, i, j, kind, ter, sea); });
     /* 道路：大手道（本丸 Lv3 碎石、Lv5 石板）、小路（土路）、外郭門外接城外道路 */
-    const NS = new Set(), isR = (i, j) => (cg.isRoad(x, i, j) || cg.isRd(x, i, j) || cg.isRb(x, i, j)), outR = (i, j) => cg.axis(i, j) && cg.d(i, j) > R && cg.d(i, j) <= CC();
+    const XR = [], NS = new Set(), isR = (i, j) => (cg.isRoad(x, i, j) || cg.isRd(x, i, j) || cg.isRb(x, i, j)), outR = (i, j) => cg.axis(i, j) && cg.d(i, j) > R && cg.d(i, j) <= CC();
     const rMain = ci('road_' + gc + '_' + (hm >= 5 ? 3 : hm >= 3 ? 2 : 1)), rDirt = ci('road_path_' + gc) || ci('road_' + gc + '_1'), rBig = ci('road_big_' + gc) || ci('road_' + gc + '_3') || rMain;
     for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const on = isR(i, j), ou = outR(i, j); if (!on && !ou) continue; NS.add(cg.key(i, j)); const wet = WT.has(cg.key(i, j)) || cg.terAt(id, i, j) === 'lake' || cg.terAt(id, i, j) === 'reed';
-      if (wet) { const [mx, my] = cg.pos(i, j), hz = cg.isRd(x, i - 1, j) || cg.isRd(x, i + 1, j) || cg.isRb(x, i - 1, j) || cg.isRb(x, i + 1, j) || (cg.axis(i, j) && j === CC()); put(q, cg.isRb(x, i, j) && ci('bridge_big_stone') ? 'bridge_big_stone' : hm >= 3 ? 'bridge_stone' : 'bridge_wood', mx, my, { fl: !hz }); continue; }   /* 過水的路＝橋（本丸 Lv3 起石橋） */
+      if (wet) { const [mx, my] = cg.pos(i, j), hz = cg.isRd(x, i - 1, j) || cg.isRd(x, i + 1, j) || cg.isRb(x, i - 1, j) || cg.isRb(x, i + 1, j) || (cg.axis(i, j) && j === CC()); const bg = cg.isRb(x, i, j) && ci('bridge_big_stone'), bn0 = bg ? 'bridge_big_stone' : hm >= 3 ? 'bridge_stone' : 'bridge_wood', sn2 = !bg && (sea === 3 || ter === 'snow') ? '_snow' : '', bn1 = bn0 + sn2 + (hz ? '' : '_l'); if (ci(bn1)) put(q, bn1, mx, my); else put(q, bn0, mx, my, { fl: !hz }); continue; }   /* r3.819：兩個方向、雪地版 */   /* 過水的路＝橋（本丸 Lv3 起石橋） */
       const im = cg.isRb(x, i, j) ? rBig : ou || !cg.isRoad(x, i, j) ? rDirt : rMain; if (!im) continue;
       const cn = (a, b) => { const ni = i + a, nj = j + b; return cg.d(ni, nj) <= 1 || isR(ni, nj) || outR(ni, nj) || ((ou || cg.d(i, j) === CC()) && (ni < 0 || nj < 0 || ni > NN() - 1 || nj > NN() - 1)); };
       const eu = (cn(1, 0) ? 0.5 : 0.25) + ((ou || cg.d(i, j) === CC()) && (i === 0 || i === NN() - 1) && j === CC() ? 0.6 : 0), su = (cn(-1, 0) ? -0.5 : -0.25) - ((ou || cg.d(i, j) === CC()) && i === 0 && j === CC() ? 0.6 : 0);
       const ev = (cn(0, 1) ? 0.5 : 0.25) + ((ou || cg.d(i, j) === CC()) && j === NN() - 1 && i === CC() ? 0.6 : 0), sv = (cn(0, -1) ? -0.5 : -0.25) - ((ou || cg.d(i, j) === CC()) && j === 0 && i === CC() ? 0.6 : 0);
       const hu = cn(1, 0) || cn(-1, 0), hv = cn(0, 1) || cn(0, -1);
-      if (hu || !hv) roadStrip(q, im, i, j, 0, su, eu); if (hv) roadStrip(q, im, i, j, 1, sv, ev); if (hu && hv) roadPatch(q, im, i, j); }
+      if (hu || !hv) roadStrip(q, im, i, j, 0, su, eu); if (hv) roadStrip(q, im, i, j, 1, sv, ev); if (hu && hv) roadPatch(q, im, i, j);
+      if (cg.isRb(x, i, j) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => cg.isRb(x, i + a, j + b) || cg.isRoad(x, i + a, j + b)).length >= 3) XR.push([i, j]); }   /* 大路路口：路標 */
     if (wint) { c.fillStyle = 'rgba(238,244,252,.34)'; c.fillRect(0, 0, G.LW, G.LH); }   /* 冬天積雪 */
     /* 依地基 y 排序的物件 */
     const L = [], PL = [], LI = [], bAt = cg.bAt(x), HS = cg.houses(id), H = new Set(HS), ht = hm >= 4 ? 3 : hm >= 2 ? 2 : 1, used = new Set();
     const prop = (n, u, v, o) => { const [mx, my] = cg.pos(u, v); L.push({ y: my + ((o && o.dy) || 0), f: () => put(q, n, mx, my, Object.assign({ cb: 1 }, o)) }); };
+    XR.forEach(([i, j]) => prop('road_big_cross_' + gc, i, j, { dy: -2 }));
     const bTiles = k2 => (x.b || []).map(b => b && b.k === k2 && b.t && !(b.off > S().t) ? cg.unkey(b.t) : null).filter(Boolean);
     const lowSec = x.o && sec < 30, ruin = new Set(lowSec ? HS.filter((h, n) => n % 3 === 1) : []);
     for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const d = cg.d(i, j); if (d <= 1 || WT.has(cg.key(i, j))) continue; const k = cg.key(i, j), [mx, my] = cg.pos(i, j), t = cg.terAt(id, i, j);
@@ -165,7 +175,7 @@ G.TK = G.TK || {};
       if (bi === -4) { used.add(k); const ZO = TK.ZONE, l = (x.lm || []).find(o => o.t === k), qq = l ? null : ZO.lmQ(x).find(o => o.to === 1 && o.t === k); if (!l && !qq) continue;   /* r3.819：2×2 地標只在左上格畫一次 */
         const zid = (l || qq).z, z = ZO.of(zid) || {}, lv = l ? l.lv : 1, [cx2, cy2] = cg.pos(i + 0.5, j + 0.5), [, by2] = cg.pos(i + 1, j + 1), dorm = l && !ZO.active(x, zid), up = TK.qs(x).some(o => o.k === 'lm' && o.z === zid && o.to > 1);
         L.push({ y: by2, f: () => { const n2 = 'city_lm_' + zid + '_' + st + '_' + lv, k1 = Object.keys(z.need || {})[0] || 'ichi';
-          if (qq) put(q, 'site_scaffold', cx2, cy2, { sc: 1.9 }); else if (!put(q, n2, cx2, cy2 + 24, { al: dorm ? 0.55 : undefined })) { put(q, bName(k1, st, Math.max(1, lv * 2 - 1)), cx2, cy2, { sc: 1.75, al: dorm ? 0.55 : undefined }); }
+          if (qq) put(q, 'site_scaffold', cx2, cy2, { sc: 1.9 }); else if (!put(q, n2, cx2, cy2, { al: dorm ? 0.55 : undefined, hits, hk: k })) { put(q, bName(k1, st, Math.max(1, lv * 2 - 1)), cx2, cy2, { sc: 1.75, al: dorm ? 0.55 : undefined }); }
           if (up) put(q, 'site_scaffold', cx2 + 60, cy2, { al: 0.9 }); const w2 = 300 * q.z, X0 = sx(q, cx2), Y0 = sy(q, cy2); hits.push([[X0 - w2 / 2, Y0 - w2 * 0.6, w2, w2 * 0.75], k]);
           if (q.z >= 0.3 || p.sel === k) PL.push(() => plaque(q, cx2, cy2 + 60, z.ln || '', qq ? 0 : lv, qq || up ? 'work' : null, p.sel === k)); } }); continue; }
       if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((D().N.city || {}).feat || {})[fq.id] || [''], fn = 'city_feat_' + fq.id; used.add(k);   /* 特色建築：俯視圖到之前用側面圖縮小 */
