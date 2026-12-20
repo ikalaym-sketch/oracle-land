@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.817.1  (2026-12-21)　主迴圈防當：出錯不再黑屏，自動救回並記錄
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；主迴圈防當：任何錯誤不再讓畫面停成黑屏（記錄、底部顯示 10 秒、連續出錯自動救回）
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；天下爭霸的仗（430 TK.LIVE.on）時的判斷
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友會打頭目、會被頭目打、守結界盟友數值重調；選單捲動清單的按鈕不再蓋住分頁列（道具捲動後素材/勾玉按不動）
- * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 變更    : r3.17.1 版本號（記憶體回收，修正長時間遊玩後黑屏回首頁）。
  * 變更    : r3.17.0 版本號（鏡頭：地圖預設距離、情境自動鏡頭、移動前導）。
  * 變更    : r3.16.0 版本號（野太刀／薙刀／鎖鎌重做；千本櫻特效）。
@@ -28,7 +28,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.817.0',
+  VER: 'r3.817.1',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -89,10 +89,16 @@ window.G = {
   /* ---------- 主迴圈：固定 60Hz 邏輯、每個畫面幀繪製 1 次 ---------- */
   let last = 0, acc = 0;
   G.start = function () {
-    const frame = ts => { if (!last) last = ts; acc += Math.min(100, ts - last); last = ts;
-      while (acc >= 1000 / 60) { G.t++; G.step(); acc -= 1000 / 60; }
-      ctx.setTransform(cv.width / G.LW, 0, 0, cv.height / G.LH, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      G.render(); requestAnimationFrame(frame); };
+    const frame = ts => { requestAnimationFrame(frame); if (!last) last = ts; acc += Math.min(100, ts - last); last = ts;   /* 先排下一幀：任何錯誤都不會讓主迴圈停掉（停掉＝整片黑畫面） */
+      try { while (acc >= 1000 / 60) { G.t++; G.step(); acc -= 1000 / 60; } } catch (e) { acc = 0; G.crash(e, 'step'); }
+      try { ctx.setTransform(cv.width / G.LW, 0, 0, cv.height / G.LH, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; G.render(); } catch (e) { G.crash(e, 'render'); }
+      if (G.ERRN && G.t - errT < 600) { try { ctx.setTransform(cv.width / G.LW, 0, 0, cv.height / G.LH, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, G.LH - 16, G.LW, 16); ctx.fillStyle = '#e8c070'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(G.ERRS.slice(0, 160), 6, G.LH - 8); } catch (e) {} } };
+    /* 錯誤：記下來（localStorage shinyu_lasterr）、畫面底部一行顯示；同一處連續出錯就自動救回（合戰→撤退回天下爭霸；天下爭霸→關面板回大地圖） */
+    let errRun = 0, errT = 0;
+    G.crash = function (e, where) { const msg = where + ': ' + ((e && e.message) || e) + ' @ ' + String((e && e.stack) || '').split('\n').slice(1, 4).map(x => x.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ');
+      if (G.t - errT > 5) errRun = 0; errT = G.t; errRun++; G.ERRN = (G.ERRN || 0) + 1; G.ERRS = msg; if (G.ERRN < 4) console.error(msg);
+      try { localStorage.setItem('shinyu_lasterr', G.VER + ' ' + new Date().toISOString() + ' ' + msg); } catch (e2) {}
+      if (errRun === 30) { try { const TK = G.TK; if (TK && TK.LIVE && TK.LIVE.on) TK.LIVE.abort(); else if (G.mode === 'tenka' && TK && TK.UI) { TK.UI.V.pnl = null; TK.UI.open('world'); } else if (G.UI) G.UI.toast('畫面出錯，已記錄'); } catch (e3) {} errRun = 0; } };
     requestAnimationFrame(frame);
   };
 })();
