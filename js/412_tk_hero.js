@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；在野武將記得你的恩情（h.fav）時，登用成功率 +20%（36 回合）
@@ -148,12 +149,30 @@ G.TK = G.TK || {};
   /* ---------- 登用 ---------- */
   TK.hireBonus = (f, n) => TK.hv(n, 'hire', 'a') + TK.TV(f, 'hire');
   TK.visitRate = function (f, env, t) { const c = TK.hs(env)[4], a = H(t).amb || 50, big = Math.min(0.15, TK.citiesOf(f).length * 0.02);
-    return Math.max(0.05, Math.min(0.95, 0.15 + (c - 50) / 150 + (100 - a) / 250 + big + TK.hireBonus(f, env) + TK.hrel(env, t) / 500 + (H(t).fav && H(t).fav.f === f && H(t).fav.u >= S().t ? 0.2 : 0) + (S().X[H(t).at] ? TK.bonus(S().X[H(t).at], 'visit') : 0))); };   /* 茶屋 */
-  TK.wildAt = f => Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && S().X[h.at] && S().X[h.at].o === f; });
+    const st = TK.hs(t), sum = st.reduce((u, v) => u + v, 0), fame = Math.max(0, Math.min(0.12, (sum - 360) / 500)), tries = Math.min(0.15, ((H(t).vf || {})[f] || 0) * 0.03);   /* r3.823：名將難、多次拜訪累積好感 */
+    return Math.max(0.03, Math.min(0.9, 0.04 + (c - 50) / 450 + (100 - a) / 700 + Math.min(0.04, big) - fame + tries + TK.hireBonus(f, env) + TK.hrel(env, t) / 500 + (H(t).fav && H(t).fav.f === f && H(t).fav.u >= S().t ? 0.2 : 0) + (S().X[H(t).at] ? TK.bonus(S().X[H(t).at], 'visit') : 0))); };   /* 茶屋 */
+  /* ---------- r3.823：在野武將——會移動、要相鄰才能登用、要先知道才看得到 ---------- */
+  const regOf = id => (id && D().S[id] ? D().S[id].r : null);
+  TK.reachRegs = f => { const own = new Set(TK.sitesOf(f).map(regOf)), V = new Set(own); own.forEach(r => (D().R[r].adj || []).forEach(q => V.add(q))); return V; };   /* 自己的區＋相鄰的區 */
+  TK.wildReach = (f, n) => { const h = H(n); return !!(h && h.at && TK.reachRegs(f).has(regOf(h.at))); };
+  TK.wildKnown = (f, n) => !!((H(n).kn || {})[f]);
+  TK.wildKnow = (f, n) => { const h = H(n); if (!h || h.f || h.dead) return; (h.kn = h.kn || {})[f] = { t: S().t, at: h.at }; };
+  TK.wildCd = (f, n) => Math.max(0, (((H(n).cd2 || {})[f]) || -99) - S().t);   /* 拜訪失敗後隔幾回合才能再去 */
+  TK.wildOk = function (f, n, needKnow) { const h = H(n); if (!h || h.f || h.dead || h.cap) return '不是在野武將'; if (needKnow && !TK.wildKnown(f, n)) return '不知道他在哪裡';
+    if (!TK.wildReach(f, n)) return '他不在我方領地或相鄰的區'; const cd = TK.wildCd(f, n); if (cd > 0) return '他還不想見我們（' + cd + ' 回合）'; return true; };
+  TK.wildFail = (f, n) => { const h = H(n); (h.cd2 = h.cd2 || {})[f] = S().t + 6; (h.vf = h.vf || {})[f] = (h.vf[f] || 0) + 1; };
+  TK.wildAt = f => Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && TK.wildReach(f, n) && TK.wildCd(f, n) <= 0; });
+  /* 每季移動一次：一半的在野武將移到相鄰區（或同區）的據點，城、宿場、茶屋比較受歡迎；知道的人只記得最後看到的地方 */
+  TK.wildMove = function () { const s = S(); if (s.t % 9 !== 4) return; const ids = Object.keys(s.X);
+    for (const n in s.H) { const h = s.H[n]; if (h.f || h.dead || h.cap || !h.at || rnd() > 0.5) continue; const r0 = regOf(h.at), R2 = new Set([r0].concat(D().R[r0] ? D().R[r0].adj || [] : [])), L = ids.filter(id => R2.has(regOf(id)) && id !== h.at);
+      if (!L.length) continue; let tot = 0; const W = L.map(id => { const x = s.X[id], w = (x.city ? 3 : 1) * ((x.b || []).some(b => b && (b.k === 'shuku' || b.k === 'chaya')) ? 1.5 : 1); tot += w; return w; });
+      let k = rnd() * tot, i = 0; for (; i < L.length - 1; i++) { k -= W[i]; if (k <= 0) break; } h.at = L[i]; }
+    for (const f in s.F) { if (!s.F[f].alive) continue; const spy = TK.citiesOf(f).some(id => TK.bonus(s.X[id], 'spy') > 0) || (TK.ZONE && TK.ZONE.ffn(f, 'intelAll'));   /* 忍者屋敷、忍びの里：看得到的區裡的在野武將 */
+      if (!spy) continue; const V = TK.visRegs ? TK.visRegs(f) : new Set(); for (const n in s.H) { const h = s.H[n]; if (!h.f && !h.dead && !h.cap && h.at && V.has(regOf(h.at))) TK.wildKnow(f, n); } } };
   TK.visit = function (f, env, t) { const s = S().F[f], h = H(t), e = H(env);
-    if (!h || h.f || h.dead || h.cap) return '不是在野武將'; if (!S().X[h.at] || S().X[h.at].o !== f) return '要在我方領地才能拜訪';
+    { const ok = TK.wildOk(f, t, f === S().pf); if (ok !== true) return ok; }
     if (!e || e.f !== f || e.busy || e.arm) return '武將本回合已行動'; if (h.tried === S().t) return '本回合已經拜訪過'; if (s.cmd <= 0) return '命令不足';
-    s.cmd--; e.busy = 1; h.tried = S().t; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); if (rnd() >= TK.visitRate(f, env, t)) return false;
+    s.cmd--; e.busy = 1; h.tried = S().t; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); if (rnd() >= TK.visitRate(f, env, t)) { TK.wildFail(f, t); return false; }
     h.f = f; h.loy = Math.round(55 + TK.hs(env)[4] * 0.3); h.low = 0; TK.hBump(); return true; };
   /* 俘虜登用（406 TK.judge 呼叫）：看勢力主魅力 */
   TK.capRate = function (by, n) { const L = D().FB[by].lead, c = TK.hs(L)[4], a = H(n).amb || 50;
@@ -195,7 +214,7 @@ G.TK = G.TK || {};
   /* ---------- 電腦 ---------- */
   TK.aiHero = function (f) { const s = S(), fs = s.F[f]; if (!fs || !fs.alive) return;
     for (const n of TK.heroesOf(f)) { if (fs.cmd <= 1) break; const h = s.H[n]; if (TK.isLord(n) || h.loy >= 50 || fs.res.gold < 3000) continue; TK.reward(f, n, h.loy < 35 ? 'g1000' : 'g500'); }
-    if (fs.cmd > 1) { const W = TK.wildAt(f); if (W.length && rnd() < 0.4) { const env = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0]; if (env) TK.visit(f, env, W[0]); } }
+    if (fs.cmd > 2) { const W = TK.wildAt(f); if (W.length && rnd() < 0.12) {   /* r3.823：電腦不再每回合狂拜訪 */ const env = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0]; if (env) TK.visit(f, env, W[0]); } }
     if (fs.cmd > 2 && fs.res.gold > 6000 && rnd() < 0.15) { const L = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm && !s.H[n].learn && s.H[n].tr.length < TR().max && TK.canLearnAt(n));
       for (const n of L) { const t = TR().gen.find(q => TK.learnOk(n, q.n) === true && !q.e.every(e => e[2] === 'x')); if (t && TK.learn(f, n, t.n) === true) break; } }
     TK.shurenAI(f); };

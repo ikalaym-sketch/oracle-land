@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/404_tk_city.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.813.0  (2026-12-19)　新增：內政（開發、建築、據點、城主、委任）；英雄系統（412）接入；420 城內格子：建築上限改 numbers.city.cap（6–18），新建物蓋在格子 tile（省略時自動挑位置），x.b[i].t＝格子；寫入城的旬報（開發、開工、升級、任命城主）；瓦窯縮短工期；升城時放特色建築；遷都 TK.moveCap；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；經濟：升級費 lv^1.8、本丸兵營工坊 ×1.2；升級倍率表 1/2/3.5/5/7；賞賜人民（TK.reward）
@@ -38,7 +39,9 @@ G.TK = G.TK || {};
   TK.qAdd = (x, j) => { TK.qs(x).push(j); x.q = x.qs[0]; };
   TK.qBld = (x, i) => TK.qs(x).find(q => (i === -1 ? q.k === 'hm' : q.k === 'b' && q.i === i)) || null;   /* 這棟建築正在施工的那一項 */
   TK.qTile = (x, t) => TK.qs(x).find(q => q.k === 'b' && q.to === 1 && q.t === t) || null;   /* 這一格正在新建的那一項 */
-  TK.freeSlot = x => { if (x.b.filter(Boolean).length + TK.qs(x).filter(q => q.k === 'b' && q.to === 1).length + (TK.ZONE ? TK.ZONE.lmCount(x) : 0) >= TK.slots(x)) return -1; const j = x.b.findIndex(b => !b); return j >= 0 ? j : x.b.length; };   /* 陣列索引只是編號，位置在 b.t */
+  TK.freeSlot = x => { if (x.b.filter(Boolean).length + TK.qs(x).filter(q => q.k === 'b' && q.to === 1).length + (TK.ZONE ? TK.ZONE.lmCount(x) : 0) >= TK.slots(x)) return -1; return TK.freeIdx(x); };
+  /* r3.823：同一回合排好幾棟新建築，各自要拿不同的編號（原本都拿到同一格，完工時互相蓋掉） */
+  TK.freeIdx = (x, skip) => { const used = new Set(TK.qs(x).filter(q => q.k === 'b' && q.to === 1 && q !== skip).map(q => q.i)); for (let j = 0; ; j++) if (!x.b[j] && !used.has(j)) return j; };   /* 陣列索引只是編號，位置在 b.t */
 
   function useCmd(f) { const s = FS(f); if (s.cmd <= 0) return '命令不足'; s.cmd--; return true; }
   function chk(f, x, c) { if (!TK.own(x, f)) return '不是自己的領地'; if (TK.qFull(x)) return '同時施工已滿（' + TK.qs(x).length + '／' + TK.qMax(x) + '）'; if (FS(f).cmd <= 0) return '命令不足'; if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c); return true; }
@@ -108,7 +111,7 @@ G.TK = G.TK || {};
   /* ---------- 工程推進（每回合結算時呼叫） ---------- */
   TK.workStep = function (x) { const L = TK.qs(x); if (!L.length) return []; const done = [];   /* 所有工程同時推進；回傳這回合完工的清單 */
     for (const q of L.slice()) { if (--q.left > 0) continue; L.splice(L.indexOf(q), 1); done.push(q);
-      if (q.k === 'b') { if (q.to === 1) x.b[q.i] = { k: q.b, lv: 1, t: q.t }; else if (x.b[q.i]) x.b[q.i].lv = q.to; }
+      if (q.k === 'b') { if (q.to === 1) { if (x.b[q.i]) q.i = TK.freeIdx(x, q); x.b[q.i] = { k: q.b, lv: 1, t: q.t }; }   /* 舊存檔：編號撞到就換一個空的 */ else if (x.b[q.i]) x.b[q.i].lv = q.to; }
       else if (q.k === 'hm') x.hm = q.to;
       else if (q.k === 'pb') x.pb = q.to;
       else if (q.k === 'lv') x.lv = q.to;
