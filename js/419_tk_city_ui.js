@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/419_tk_city_ui.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　改寫：城內畫面改成俯視格子（城內改版計畫 v3 第 1 期）；舊側面版備份在 _off/bak_r3792/419_tk_city_ui_side.js；第 2 期：建築圖紙（4 欄卡片＋加成預覽）、建造預覽與影響範圍發光（綠＝加成、紅＝減成）、移建／互換、拆除確認、清林；名牌最後畫；城名直條加家紋；第 3 期：接入城內俯視素材三批（底圖、地表、道路、建築、本丸、城牆零件、地形、格子提示），狀態看得見（攤販、燈籠、巡邏、祭典、田地季節擺設、庫存堆、駐軍、船、破口煙與殘骸、治安低的破屋流民）、四季樹、冬雪、黃昏燈火、行人；第 4 期：頂列勢力主頭像、日期；左側快捷鈕（武將、登用、軍事、開發、城主、小路）；右側城內武將頭像列（忠誠弧、城主標記）；右下即時訊息（最近 3 則，點了開旬報）；下方分頁：設施一覽（點列跳格）、收支（逐項來源）、旬報（最近 10 件）；面板上拖曳＝捲動；第 5 期接 421：事件「！」氣泡、點行人說話、點武將頭像開對話（有私事的頭像冒「！」）、祭典事件的畫面；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；城內鏡頭遠中近按鈕；紀錄：兵餉不足；開發頁加賞賜；Q5 圖接入（A6 介面零件、新行人、季節樹、特色建築動件、居民半身像）；右側武將欄間距 60、可上下拖曳；建築圖紙改固定高度可捲動；旬報：依約就任城主／約定沒兌現；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；城內行人：腳步照距離換格、靠路邊偏移固定（轉彎不跳）、路口偶爾停下；頂部資源顯示倉庫上限、旬報「倉庫放不下」；城防設施：左側「城防」鈕、點城門也能開；城防頁（設施卡：升級、修理、更換、蓋新設施）；左側鈕改成固定間距＋上下拖曳（同武將欄）；城名旗只在剛進城時顯示約 3 秒後淡出
  * 說明    : 天下爭霸——城內畫面。邏輯在 420（TK.CG）。面板登記在 TK.UI.ext.city。
@@ -326,18 +327,19 @@ G.TK = G.TK || {};
     if (al !== undefined) c.globalAlpha = al; c.drawImage(im, bb[0], bb[1], bb[2], bb[3], x0 + (s - w) / 2, y0 + (s - h) / 2, w, h); c.globalAlpha = 1; };
   function goTile(p, t) { const [i, j] = CG().unkey(t), [mx, my] = CG().pos(i, j); p.tab = 'b'; p.sel = t; p.mode = null; if (p.cam) { p.cam.x = mx; p.cam.y = my - 40; p.vx = p.vy = 0; } }
   /* 設施一覽：點一列跳到那一格 */
+  const LHs = s => Math.round(s * G.FS()) + 2;   /* 一行字的高度（跟字體設定走） */
   function pnFac(p, x0, y, w, bot) { const id = p.id, x = S().X[id], N = D().N, st = sty(id), cg = CG();
     const R = [{ k: 'honmaru', lv: x.hm || 1, t: '6,6', i: -1 }].concat((x.b || []).map((b, i) => (b ? Object.assign({ i }, b) : null)).filter(Boolean).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : b.lv - a.lv)));
     for (const qq of TK.qs(x)) if (qq.k === 'b' && qq.to === 1) R.push({ k: qq.b, lv: 0, t: qq.t, i: -2 }); (x.ft || []).forEach(q => { if (q.t) R.push({ k: '_ft', fid: q.id, lv: 0, t: q.t, i: -3 }); });
-    const RH = 38; X.scrollBox(x0 - 4, y, w + 8, bot - y, R.length * RH, oy => { const r0 = X.reg(); R.forEach((b, n) => { const yy = y + n * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
+    const RH = Math.max(38, LHs(13) + LHs(12) + 8), y1 = 4 + LHs(13) / 2, y2 = y1 + LHs(13) / 2 + LHs(12) / 2 + 1; X.scrollBox(x0 - 4, y, w + 8, bot - y, R.length * RH, oy => { const r0 = X.reg(); R.forEach((b, n) => { const yy = y + n * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
       const ing = b.i === -2 || !!TK.qBld(x, b.i), off = b.off > S().t, mul = b.i >= 0 && !off ? cg.mul(x, b.i) : 1;
       X.box(x0, yy + 1, w, RH - 4, p.sel === b.t ? 'rgba(201,164,92,.28)' : 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
       if (b.i === -3) { const fe = ((N.city || {}).feat || {})[b.fid] || ['']; const im = M().img('feat_' + b.fid, 'feat'); if (im) ctx().drawImage(im, 60, 80, 300, 280, x0 + 3, yy + 3, RH - 8, (RH - 8) * 280 / 300);
-        G.txt(fe[0], x0 + RH + 2, yy + 12, 13, P.ink, 'left', G.FONT_S, 900); G.txt('特色建築', x0 + RH + 2, yy + 26, 12, P.sub, 'left'); X.push({ x: x0, y: yy + 1, w, h: RH - 4, t: 'fac' + n, f: () => goTile(p, b.t) }); return; }
+        G.txt(fe[0], x0 + RH + 2, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt('特色建築', x0 + RH + 2, yy + y2, 12, P.sub, 'left'); X.push({ x: x0, y: yy + 1, w, h: RH - 4, t: 'fac' + n, f: () => goTile(p, b.t) }); return; }
       thumb(b.i === -1 ? 'city_keep_' + st + '_' + Math.max(1, Math.min(5, b.lv)) : b.i === -2 ? 'site_scaffold' : bName(b.k, st, b.lv), x0 + 3, yy + 3, RH - 8, off ? 0.5 : undefined);
-      G.txt(N.bld[b.k].n, x0 + RH + 2, yy + 12, 13, P.ink, 'left', G.FONT_S, 900); G.txt(b.lv ? 'Lv' + b.lv : '新建', x0 + RH + 2 + 56, yy + 12, 12, P.acc, 'left', G.FONT, 900);
-      G.txt(X.fit(ing ? '施工中' : off ? '移建中，下回合恢復' : b.i === -1 ? '建築上限 ' + TK.slots(x) + ' 棟' : EF[b.k] || '', w - RH - 60, 12), x0 + RH + 2, yy + 26, 12, ing || off ? '#9a5a10' : P.sub, 'left');
-      if (b.i >= 0 && !off) G.txt('×' + mul.toFixed(2), x0 + w - 6, yy + 18, 12, mul >= 1.005 ? P.ok : mul <= 0.995 ? P.ng : P.sub, 'right', G.FONT, 900);
+      { const c = ctx(); c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const nw = c.measureText(N.bld[b.k].n).width; G.txt(N.bld[b.k].n, x0 + RH + 2, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt(b.lv ? 'Lv' + b.lv : '新建', x0 + RH + 2 + nw + 8, yy + y1, 12, P.acc, 'left', G.FONT, 900); }
+      G.txt(X.fit(ing ? '施工中' : off ? '移建中，下回合恢復' : b.i === -1 ? '建築上限 ' + TK.slots(x) + ' 棟' : EF[b.k] || '', w - RH - 60, 12), x0 + RH + 2, yy + y2, 12, ing || off ? '#9a5a10' : P.sub, 'left');
+      if (b.i >= 0 && !off) G.txt('×' + mul.toFixed(2), x0 + w - 6, yy + RH / 2 - 1, 12, mul >= 1.005 ? P.ok : mul <= 0.995 ? P.ng : P.sub, 'right', G.FONT, 900);
       X.push({ x: x0, y: yy + 1, w, h: RH - 4, t: 'fac' + n, f: () => goTile(p, b.t) }); }); X.setReg(r0); }); }
   /* 城防：防禦設施格（427）。一格一張卡：圖、名稱、等級、狀態；升級、修理、更換。點空位或更換 → 選設施 */
   function pnWall(p, x0, y, w, bot) { const id = p.id, x = S().X[id], DF = TK.DFX, f = pf(), c = ctx(); if (!DF) return;
@@ -345,21 +347,21 @@ G.TK = G.TK || {};
     const pic = (k, px, py, s2, al) => { const im = fimg(k); if (!im) return; c.save(); if (al !== undefined) c.globalAlpha = al; c.drawImage(im, px, py, s2, s2); c.restore(); };
     if (p.wp !== null && p.wp !== undefined) { const i = p.wp, cur = L[i], ks = DF.kinds(id).filter(k => !cur || k !== cur.k);
       G.txt(cur ? '更換「' + DF.name(cur.k) + '」' : '蓋新設施', x0, y + 10, 17, P.ink, 'left', G.FONT_S, 900); X.btn(x0 + w - 60, y - 2, 60, 32, '返回', () => { p.wp = null; U.V.sc = 0; }, { fs: 13 }); y += 30;
-      const RH = 78; X.scrollBox(x0 - 4, y, w + 8, bot - y, ks.length * RH, oy => { const r0 = X.reg(); ks.forEach((k, m) => { const yy = y + m * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
+      const RH = Math.max(78, Math.round(6 + LHs(14) + LHs(12) + 28 + 14)); X.scrollBox(x0 - 4, y, w + 8, bot - y, ks.length * RH, oy => { const r0 = X.reg(); ks.forEach((k, m) => { const yy = y + m * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
         const cost = DF.cost(k, 1), can = TK.afford(f, cost); X.box(x0, yy + 1, w, RH - 6, 'rgba(255,250,236,.75)', 'rgba(133,79,11,.3)', 4); pic(k, x0 + 4, yy + 5, 62);
-        G.txt(DF.name(k), x0 + 72, yy + 15, 14, P.ink, 'left', G.FONT_S, 900); G.txt(X.fit(((D().N.dfx || {}).d || {})[k] || '', w - 76, 12), x0 + 72, yy + 33, 12, P.sub, 'left'); costRow(x0 + 72, yy + 54, cost);
-        X.btn(x0 + w - 66, yy + 40, 62, 30, '建造', () => { if (X.res(DF.build(f, id, i, k))) { p.wp = null; X.toast(DF.name(k) + ' 開工'); } }, { main: 1, fs: 13, off: !can, why: '資源不足' }); }); X.setReg(r0); }); return; }
+        const l1 = 6 + LHs(14) / 2, l2 = l1 + LHs(14) / 2 + LHs(12) / 2 + 2, l3 = l2 + LHs(12) / 2 + 12; G.txt(X.fit(DF.name(k), w - 76 - 70, 14), x0 + 72, yy + l1, 14, P.ink, 'left', G.FONT_S, 900); G.txt(X.fit(((D().N.dfx || {}).d || {})[k] || '', w - 76 - 68, 12), x0 + 72, yy + l2, 12, P.sub, 'left'); costRow(x0 + 72, yy + l3, cost);
+        X.btn(x0 + w - 66, yy + 5, 62, 30, '建造', () => { if (X.res(DF.build(f, id, i, k))) { p.wp = null; X.toast(DF.name(k) + ' 開工'); } }, { main: 1, fs: 13, off: !can, why: '資源不足' }); }); X.setReg(r0); }); return; }
     G.txt('城防', x0, y + 10, 17, P.ink, 'left', G.FONT_S, 900); G.txt('Lv' + lv + '　設施 ' + Math.min(L.length, n) + '／' + n, x0 + w, y + 10, 13, P.acc, 'right', G.FONT, 900); y += 28;
     const rows = []; for (let i = 0; i < n; i++) rows.push(i);
-    const RH = 104; X.scrollBox(x0 - 4, y, w + 8, bot - y, rows.length * RH, oy => { const r0 = X.reg(); rows.forEach(i => { const yy = y + i * RH - oy, q = L[i]; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
+    const W1 = 6 + LHs(14) / 2, W2 = W1 + LHs(14) / 2 + LHs(12) / 2 + 2, W3 = W2 + LHs(12) + 2, WB = W3 + LHs(12) / 2 + 6, RH = Math.max(104, Math.round(WB + 32 + 10)); X.scrollBox(x0 - 4, y, w + 8, bot - y, rows.length * RH, oy => { const r0 = X.reg(); rows.forEach(i => { const yy = y + i * RH - oy, q = L[i]; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
       X.box(x0, yy + 1, w, RH - 6, 'rgba(255,250,236,.75)', 'rgba(133,79,11,.3)', 4);
       if (!q) { G.txt('空位', x0 + 14, yy + 22, 14, P.sub, 'left', G.FONT_S, 900); X.btn(x0 + 10, yy + 44, w - 20, 34, '蓋設施', () => { p.wp = i; U.V.sc = 0; }, { main: 1, fs: 14 }); return; }
-      pic(q.k, x0 + 4, yy + 5, 58, q.r > 0 ? undefined : 0.45); G.txt(DF.name(q.k), x0 + 68, yy + 15, 14, P.ink, 'left', G.FONT_S, 900); G.txt('Lv' + q.lv, x0 + w - 8, yy + 15, 13, P.acc, 'right', G.FONT, 900);
+      pic(q.k, x0 + 4, yy + 5, 58, q.r > 0 ? undefined : 0.45); G.txt(DF.name(q.k), x0 + 68, yy + W1, 14, P.ink, 'left', G.FONT_S, 900); G.txt('Lv' + q.lv, x0 + w - 8, yy + W1, 13, P.acc, 'right', G.FONT, 900);
       const st = q.q ? ['工程中，還要 ' + q.q + ' 回合', '#9a5a10'] : !q.r ? ['已毀，要修理', P.ng] : q.r < 1 ? ['受損 ' + Math.round(q.r * 100) + '%，每回合修回一些', '#9a5a10'] : [((D().N.dfx || {}).d || {})[q.k] || '', P.sub];
-      G.txt(X.fit(st[0], w - 76, 12), x0 + 68, yy + 34, 12, st[1], 'left');
-      const bw = (w - 20 - 8) / 2, by2 = yy + 56, cap = DF.cap(f, q.k);
-      if (!q.r && !q.q) { const fc = DF.fixCost(q); costRow(x0 + 68, yy + 50, fc); X.btn(x0 + 10, by2 + 6, bw, 32, '修理', () => X.res(DF.fix(f, id, i)), { main: 1, fs: 13, off: !TK.afford(f, fc), why: '資源不足' }); }
-      else { const uc = q.lv < 3 ? DF.cost(q.k, q.lv + 1) : null; if (uc && !q.q && q.lv < cap) costRow(x0 + 68, yy + 50, uc); else if (q.lv < 3 && !q.q && q.lv >= cap) G.txt('研發城防科技後可升級', x0 + 68, yy + 50, 12, P.sub, 'left'); const why = q.q ? '工程中' : q.lv >= 3 ? '已達最高等級' : q.lv >= cap ? '要先研發城防科技' : '資源不足';
+      G.txt(X.fit(st[0], w - 76, 12), x0 + 68, yy + W2, 12, st[1], 'left');
+      const bw = (w - 20 - 8) / 2, by2 = yy + WB - 6, cap = DF.cap(f, q.k);
+      if (!q.r && !q.q) { const fc = DF.fixCost(q); costRow(x0 + 68, yy + W3, fc); X.btn(x0 + 10, by2 + 6, bw, 32, '修理', () => X.res(DF.fix(f, id, i)), { main: 1, fs: 13, off: !TK.afford(f, fc), why: '資源不足' }); }
+      else { const uc = q.lv < 3 ? DF.cost(q.k, q.lv + 1) : null; if (uc && !q.q && q.lv < cap) costRow(x0 + 68, yy + W3, uc); else if (q.lv < 3 && !q.q && q.lv >= cap) G.txt(X.fit('研發城防科技後可升級', w - 76, 12), x0 + 68, yy + W3, 12, P.sub, 'left'); const why = q.q ? '工程中' : q.lv >= 3 ? '已達最高等級' : q.lv >= cap ? '要先研發城防科技' : '資源不足';
         X.btn(x0 + 10, by2 + 6, bw, 32, q.lv >= 3 ? '最高等級' : '升級 Lv' + (q.lv + 1), () => X.res(DF.up(f, id, i)), { main: 1, fs: 13, off: !!q.q || q.lv >= cap || !uc || !TK.afford(f, uc), why }); }
       X.btn(x0 + 10 + bw + 8, by2 + 6, bw, 32, '更換', () => { p.wp = i; U.V.sc = 0; }, { fs: 13, off: !!q.q, why: '工程中' }); }); X.setReg(r0); }); }
   /* 收支：這座城每回合的收入，逐項列出來源 */
@@ -371,9 +373,9 @@ G.TK = G.TK || {};
     if (x.pb) { const PR = { 金: 'gold', 糧: 'food', 木: 'wood', 石: 'stone', 鐵: 'iron' }, r = PR[D().S[id].prod]; if (r) rows.push(['產出建物 Lv' + x.pb, r, N.siteProd[x.pb] || 0, null]); }
     const sum = {}; rows.forEach(rw => { sum[rw[1]] = (sum[rw[1]] || 0) + rw[2]; }); TK.RES.forEach(r => { const d = (inc[r] || 0) - Math.round(sum[r] || 0); if (Math.abs(d) >= 1) rows.push([d > 0 ? '研發、城主、武將加成' : '治安、災害減產', r, d, null]); });
     if (sf < 1) G.txt(sf ? '治安偏低，產量減半' : '治安過低，城內停產', x0, y + 4, 12, P.ng, 'left', G.FONT_S, 900), y += 18;
-    const RH = 36; X.scrollBox(x0 - 4, y, w + 8, bot - y, rows.length * RH, oy => { const r0 = X.reg(); rows.forEach((rw, k) => { const yy = y + k * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH <= bot + 1);
+    const RH = Math.max(36, LHs(13) + LHs(12) + 6), i1 = 3 + LHs(13) / 2, i2 = i1 + LHs(13) / 2 + LHs(12) / 2 + 1; X.scrollBox(x0 - 4, y, w + 8, bot - y, rows.length * RH, oy => { const r0 = X.reg(); rows.forEach((rw, k) => { const yy = y + k * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH <= bot + 1);
       const [t, r, v, m, src, tile] = rw; if (k % 2 === 0) { ctx().fillStyle = 'rgba(133,79,11,.07)'; ctx().fillRect(x0, yy, w, RH); }
-      G.txt(X.fit(t, 118, 13), x0 + 4, yy + (src ? 11 : RH / 2 + 1), 13, P.ink, 'left', G.FONT_S, 900); if (src) G.txt(X.fit(src, 118, 12), x0 + 4, yy + 26, 12, P.ok, 'left', G.FONT_S, 900);
+      G.txt(X.fit(t, 118, 13), x0 + 4, yy + (src ? i1 : RH / 2 + 1), 13, P.ink, 'left', G.FONT_S, 900); if (src) G.txt(X.fit(src, 118, 12), x0 + 4, yy + i2, 12, P.ok, 'left', G.FONT_S, 900);
       K.icon(RI[r], x0 + 132, yy + RH / 2, 16); G.txt((v >= 0 ? '+' : '') + Math.round(v), x0 + 144, yy + RH / 2 + 1, 13, v >= 0 ? P.ink : P.ng, 'left', G.FONT, 900);
       if (m) G.txt('×' + m.toFixed(2), x0 + w - 4, yy + RH / 2 + 1, 13, m >= 1.005 ? P.ok : m <= 0.995 ? P.ng : P.sub, 'right', G.FONT, 900);
       if (tile) X.push({ x: x0, y: yy, w, h: RH, t: 'inc' + k, f: () => goTile(p, tile) }); }); X.setReg(r0); }); }
@@ -443,7 +445,7 @@ G.TK = G.TK || {};
     y = gy + gh + 6; if (!p.pick) return;
     const k = p.pick, bd = N.bld[k], ok = cg.can(id, ti, tj, k), bn = cg.bon(id, k, p.bt, 1), cost = TK.bldCost(k, 1, x);
     G.txt(bd.n, x0, y + 8, 14, P.ink, 'left', G.FONT_S, 900); G.txt(EF[k] || '', x0 + w, y + 8, 12, P.sub, 'right'); y += 18;
-    if (bn.src.length) bn.src.slice(0, 3).forEach(([t, v]) => { G.txt(t, x0 + 8, y + 6, 12, P.sub); G.txt((v > 0 ? '+' : '') + Math.round(v * 100) + '%', x0 + w, y + 6, 12, v > 0 ? P.ok : P.ng, 'right', G.FONT, 900); y += 14; });
+    if (bn.src.length) bn.src.slice(0, 3).forEach(([t, v]) => { G.txt(t, x0 + 8, y + 6, 12, P.sub); G.txt((v > 0 ? '+' : '') + Math.round(v * 100) + '%', x0 + w, y + 6, 12, v > 0 ? P.ok : P.ng, 'right', G.FONT, 900); y += LHs(12); });
     costRow(x0, bot - 54, cost); G.txt(TK.timeOf(1, x) + ' 回合', x0 + w, bot - 54, 12, P.sub, 'right');
     X.btn(x0, bot - 38, w, 34, ok === true ? '建造' : ok, () => { const bt = p.bt; U.supPick('派誰監工「' + bd.n + '」？', n => { const r = TK.build(pf(), id, 0, k, 0, bt, n); if (r === true) { p.mode = null; p.pick = null; p.sel = bt; } return r; }, p); }, { main: 1, fs: 14, off: ok !== true || TK.qFull(x) || !fs.cmd || !TK.afford(pf(), cost), why: ok !== true ? ok : TK.qFull(x) ? '同時施工已滿（' + TK.qs(x).length + '／' + TK.qMax(x) + '）' : !fs.cmd ? '命令不足' : '資源不足' }); }
   /* 移建：點目標格 → 預覽加成變化 → 確定 */
@@ -473,8 +475,8 @@ G.TK = G.TK || {};
     if (x.lord) TK.PORT.draw(x.lord, x0, y, ps, ps, 1); else G.txt('—', x0 + ps / 2, y + ps / 2, 22, P.dim, 'center');
     if (!K.fix('ui_portrait_frame', x0 - 4, y - 4, ps + 8, ps + 8)) { c.strokeStyle = '#854f0b'; c.lineWidth = 1.5; G.rr(x0, y, ps, ps, 6); c.stroke(); }
     G.txt(x.lord || '未任命', x0 + ps + 12, y + 20, 16, P.ink, 'left', G.FONT_S, 900);
-    if (x.lord) { const hs = TK.hs(x.lord); G.txt('統 ' + hs[0] + '　政 ' + hs[3], x0 + ps + 12, y + 44, 12, P.sub); }
-    X.btn(x0 + w - 70, y + 20, 70, 28, '任命', () => X.panel({ k: 'lord', id, back: p }), { fs: 13 }); y += ps + 20;
+    if (x.lord) { const hs = TK.hs(x.lord); G.txt(X.fit('統 ' + hs[0] + '　政 ' + hs[3], w - ps - 12, 12), x0 + ps + 12, y + 20 + LHs(16) / 2 + LHs(12) / 2 + 2, 12, P.sub); }
+    X.btn(x0 + w - 70, y + ps + 8, 70, 28, '任命', () => X.panel({ k: 'lord', id, back: p }), { fs: 13 }); y += ps + 44;
     if (x.cap) return; X.secHead(x0, y, w, '委任'); y += 16; const L = TK.DL, bw = (w - 3 * 6) / 4;
     L.forEach((d, i) => X.btn(x0 + i * (bw + 6), y, bw, 28, d || '不委任', () => X.res(TK.setDeleg(pf(), id, d)), { fs: 13, on: (x.dl || '') === d })); }
 

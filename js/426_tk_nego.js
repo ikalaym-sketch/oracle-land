@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/426_tk_nego.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-20)　新增：談判畫面（仿信長之野望）——交涉值天秤、交涉材料、成果分段、心境與期望；用在外交（同盟、停戰、通商、請求出兵）、回覆電腦提議（還價）、訪才登用；外交／人事結果做成對話場景（TK.CL.scene）；Q6 談判零件接入（天秤三件、交涉值框、成果框、材料清單、材料列、三態材料鈕、回覆氣泡）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；談判／登用對話加多：開場依友好或野心、我方來意、答覆分大成功／差一點、我方收尾；談判中對方反應 5 段＋期望材料台詞；交涉材料列表可捲動（原本超過 2 列會被切掉）
  * 說明    : 天下爭霸——談判。U.ext.nego，p.mode：
@@ -116,9 +117,10 @@ G.TK = G.TK || {};
       if (!K.h3('nego_value_plate', mx - pw / 2, by + 44, pw, 30)) X.box(mx - pw / 2, by + 44, pw, 30, 'rgba(40,26,14,.92)', '#c9a45c', 6);
       G.txt('交涉值', mx - 30, by + 59.5, 13, '#f0d896', 'center', G.FONT_S, 900); G.txt(String(v), mx + 36, by + 59.5, 18, tr ? '#f0c040' : '#e86a50', 'center', G.FONT, 900); }
     /* 成果分段 */
-    let y = 126; if (!K.nine('nego_tier_panel', cx0, y, cw, 62, 0.5)) X.box(cx0, y, cw, 62, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); (TIER[p.act] || []).forEach((t, i) => { const on = tr === i + 1; G.txt(String([100, 150, 200][i]), cx0 + 34, y + 13 + i * 18, 13, on ? '#2a6ac0' : P.ink, 'center', G.FONT, 900); G.txt(t, cx0 + 64, y + 13 + i * 18, 13, on ? '#2a6ac0' : P.ink, 'left', G.FONT_S, 900); });
+    const trh = 18, tph = 62, tfz = G.FS() > 1.2 ? 12 : 13;   /* 條件列：大字設定時縮成 12，三行剛好放得下 */
+    let y = 126; if (!K.nine('nego_tier_panel', cx0, y, cw, tph, 0.5)) X.box(cx0, y, cw, tph, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); (TIER[p.act] || []).forEach((t, i) => { const on = tr === i + 1, ty = y + 4 + trh / 2 + i * trh; G.txt(String([100, 150, 200][i]), cx0 + 34, ty, tfz, on ? '#2a6ac0' : P.ink, 'center', G.FONT, 900); G.txt(X.fit(t, cw - 74, tfz), cx0 + 64, ty, tfz, on ? '#2a6ac0' : P.ink, 'left', G.FONT_S, 900); });
     /* 交涉材料列表 */
-    y = 194; const rows = NG.rows(p), lh = 25, lb = Hh - 82; if (!K.nine('nego_list_panel', cx0, y, cw, lb - y, 0.5)) X.box(cx0, y, cw, lb - y, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); G.txt('交涉', mx, y + 11, 12, P.sub, 'center', G.FONT_S, 900);
+    y = 194; const rows = NG.rows(p), lh = 25, lb = Hh - 82; if (!K.nine('nego_list_panel', cx0, y, cw, lb - y, 0.5)) X.box(cx0, y, cw, lb - y, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); G.txt('交涉', mx, y + 6 + 6 * G.FS(), 12, P.sub, 'center', G.FONT_S, 900);
     G.txt('基礎', cx0 + 16, y + 28, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(NG.base(p)), cx1 - 16, y + 28, 12, P.sub, 'right', G.FONT, 900);
     const ry0 = y + 38, rhh = lb - 4 - ry0; X.scrollBox(cx0, ry0, cw, rhh, rows.length * lh, oy => { const r0 = X.reg(); rows.forEach((r, i) => { const yy = ry0 + 2 + i * lh - oy, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && yy >= ry0 - 1 && yy + 20 <= ry0 + rhh + 1); if (!K.h3('nego_row', cx0 + 8, yy - 1, cw - 16, 22)) { c.fillStyle = 'rgba(133,79,11,.08)'; c.fillRect(cx0 + 4, yy - 2, cw - 8, lh - 4); }
       G.txt((r.fixed ? '對方給・' : '') + MN[m.k], cx0 + 12, yy + 10, 12, r.fixed ? P.ng : P.ink, 'left', G.FONT_S, 900);

@@ -5,6 +5,7 @@ const boot = require('./_boot'), fs = require('fs');
 (async () => { const { b, p, ERR } = await boot(); fs.mkdirSync('/tmp/ui', { recursive: true });
   await p.evaluate(() => G.TK.enter()); await p.waitForFunction(() => G.mode === 'tenka' && G.TK.D, null, { timeout: 60000 });
   await p.evaluate(() => { const TK = G.TK; TK.newGame(TK.D.F[0].id, 7); TK.UI.open('world'); });
+  if (process.env.FZ) await p.evaluate(fz => { G.SAVE.data.font = +fz; }, process.env.FZ);   /* FZ=2：大字設定一起檢查 */
   await p.waitForFunction(() => G.TK.CL && G.TK.CL.ready && G.TK.CL.ready(), null, { timeout: 30000 }).catch(() => {});
   const cap = 'const TK=G.TK,S=TK.S,id=S.F[S.pf].capId,g=TK.neighbors(S.pf)[0],e=TK.heroesOf(S.pf)[1];';
   const L = [['world', 'TK.UI.V.pnl=null'], ['list', "TK.UI.V.pnl={k:'list'}"], ['heroes', "TK.UI.V.pnl={k:'heroes'}"], ['heroes_wild', "TK.UI.V.pnl={k:'heroes',tab:'wild'}"], ['mil', "TK.UI.V.pnl={k:'mil'}"],

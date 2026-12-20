@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/416_tk_hero_ui.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：人事畫面（我方武將／在野武將／俘虜、武將詳情、賞賜、學習特性、訪才登用）；特性分類改用圖示（icon_tr_*）；訪才登用改用 426 談判畫面；外交／人事結果做成對話場景（TK.CL.scene）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；武將詳情：特性／關係分頁；選勢力改版（勢力主半身像＋介紹，拿掉性格與右上說明）；大地圖區域卡「進城」、點左上家紋進主城；「學習特性」改「學習」
  * 說明    : 天下爭霸——人事畫面。用 413 給的元件（TK.UI.kit），面板登記在 TK.UI.ext：
@@ -38,7 +39,7 @@ G.TK = G.TK || {};
     const f = X.frame('人事', Math.min(820, G.LW - 16), G.LH - 10), x0 = f.x + 14, top = f.y + 40, LW = 290, s = S();
     const L = listOf(p), nW = Object.keys(s.H).filter(n => !s.H[n].f && !s.H[n].cap && !s.H[n].dead).length, nC = s.P.filter(q => q.by === pf()).length;
     [['mine', '我方武將　' + TK.heroesOf(pf()).length], ['wild', '在野武將　' + nW], ['cap', '俘虜　' + nC]].forEach(([k, t], i) => X.btn(x0 + i * 122, top, 116, 32, t, () => { p.tab = k; p.sel = null; U.V.sc = 0; }, { fs: 13, on: p.tab === k }));
-    /* 排序 */ const SO = [['lv', '等級']].concat(ST.map((t, i) => [i, t.slice(0, 1)])).concat(p.tab === 'mine' ? [['loy', '忠誠']] : []);
+    /* 排序 */ const SO = [['lv', 'Lv']].concat(ST.map((t, i) => [i, t.slice(0, 1)])).concat(p.tab === 'mine' ? [['loy', '忠']] : []);
     const sx = f.x + f.w - 14 - SO.length * 50; G.txt('排序', sx - 8, top + 16, 12, C.sub, 'right');
     SO.forEach(([k, t], i) => X.btn(sx + i * 50, top + 1, 46, 30, t, () => { p.sort = k; }, { fs: 12, on: p.sort === k }));
     const ly = top + 40, lh = f.y + f.h - 12 - ly, RH = 58;
@@ -73,7 +74,7 @@ G.TK = G.TK || {};
     /* 學習中的特性改顯示在按鈕上（不另佔一行） */
     /* 五項能力 */ const sy = y + PS + 26, cw = Math.min(250, w * 0.48);
     X.secHead(x + 14, sy, cw - 14, '能力');
-    ST.forEach((t, i) => { const yy = sy + 22 + i * 22; G.txt(t, x + 16, yy, 13, C.ink, 'left', G.FONT_S, 900);
+    const SR = Math.max(22, Math.round(13 * G.FS()) + 5), S0 = Math.round(6 * G.FS()) + 18; ST.forEach((t, i) => { const yy = sy + S0 + i * SR; G.txt(t, x + 16, yy, 13, C.ink, 'left', G.FONT_S, 900);   /* 行距跟字體設定走，不壓分隔線 */
       bar(x + 58, yy - 4, cw - 120, 8, st[i] / 100, st[i] >= 80 ? '#b8862a' : '#8a6a3a'); G.txt(String(st[i]), x + cw - 44, yy, 14, st[i] >= 80 ? C.gold : C.ink, 'right', G.FONT, 900);
       if (bo[i]) G.txt('+' + bo[i], x + cw - 40, yy, 12, C.ok, 'left', G.FONT, 900); });
     /* 特性／關係：右欄上方兩個分頁 */ const rx = x + cw + 16, rww = w - (rx - x) - 14; p.dt = p.dt || 'tr';
