@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/414_tk_battle_ui.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.821：W.unitPic 給軍事畫面畫兵種站姿
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-19)　新增：開戰選擇（觀戰／快進）、即時戰鬥畫面、戰果；2B-3c 特效圖層 drawSp（依最寬格縮放、未載頁不畫）；中國、希臘專屬兵圖（tk_cn_*／tk_gr_*）；日本四階城牆換貼圖（wl/，沿牆仿射拼接）；物見櫓上平台、改大小；小合戰城門 0.8；五文化×五階城牆貼圖；炮台上平台、物見櫓回地面；器具大小表 ENGZ；靈力條、妖怪兵繪製；蒼真照出征選的武器換動作圖；城牆每道依自己的階換圖（L.tier）；城牆前後：牆段 y 範圍內，守方側的兵先畫（被牆擋）、攻方側後畫；被擋住的兵再疊一層淡灰白剪影（透視）；探索戰：波數、整備倒數、結果；424 在路上的援兵提示；戰鬥鏡頭遠中近（按鈕、雙指、滾輪、拖曳）；r3.817.0：野戰「親自操作」改走本傳引擎（430）；r3.817.0：W.SGD／W.sprKey 給本傳引擎合戰（432／431）畫城牆、換兵圖；span 可用 geoOv；觀戰改走本傳引擎（自動作戰）
  * 說明    : 天下爭霸——戰鬥畫面。回合結束後，跟玩家有關的仗一場一場跳出「開戰」面板：
@@ -46,6 +47,8 @@ G.TK = G.TK || {};
     const e = key.startsWith('e:'), k = e ? key.slice(2) : key, EI = e && G.ENEMY_IDX && G.ENEMY_IDX[k], id = e ? 'e_' + k : k;
     if (e && !EI) return null;
     (A.get(id) ? Promise.resolve(A.get(id)) : A.load(id, EI ? JSON.parse(JSON.stringify(EI)) : undefined)).then(u => { UN[key] = u; }, () => {}); return null; }
+  /* r3.821：給軍事畫面用的兵種站姿（腳底在 x,y，高 h）；圖集還沒載完回傳 false */
+  W.unitPic = (f, k, x, y, h) => drawUnit(sprKey(f, k), 'idle', G.t * 16.67, 0, x, y, h, 1, filtOf(f));
   function rec(u, st) { const a = u.act || {}, ks = Object.keys(a), pick = re => ks.find(k => re.test(k));
     const nm = st === 'atk' ? (a.attack ? 'attack' : a.atk1 ? 'atk1' : pick(/attack1?$|atk1$/) || pick(/attack|atk/)) : st === 'walk' ? (a.walk ? 'walk' : a.run ? 'run' : pick(/walk|run|move/)) : st === 'death' ? (a.death ? 'death' : a.down ? 'down' : pick(/death|down|die/)) : st === 'hurt' ? (a.hit ? 'hit' : a.hurt ? 'hurt' : pick(/hit|hurt/) || (a.idle ? 'idle' : ks[0])) : (a.idle ? 'idle' : pick(/idle|stand/));
     return a[nm] || a.idle || a[ks[0]]; }
