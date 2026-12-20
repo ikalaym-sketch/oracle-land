@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * Version : r3.823.1  (2026-12-21)　修正：一進戰鬥就撤退（上一場操作武將殘留）
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.823.1 開戰清除上一場操作武將（一進戰鬥就撤退）
  * 舊版    : r3.817.0  (2026-12-20)　新增：複製 93_kassen 給天下爭霸專用（G.TK.KZ，不掛 G.KASSEN）；出兵扣天下爭霸兵力、敵軍照對方兵力分批壓上、打光才贏、不給本傳獎勵、沒有戰中強化；拿掉兩岸城軍奉行與陽陣套裝登記（本傳 93 已有）；r3.817.0：切換操作武將（附身：頭目原招式按鍵、地圖武將普攻、小雪法系五招＝夥伴粒子零件）、敵將＝本傳頭目／妖怪／人物圖、數值照統率武力、集中＝點敵、戰況撤退門檻、一般地圖自動戰場（本陣、出口、尋路）、蒼真不在或倒下改操作他人；r3.817.0：大小合戰（432）、探索試煉分波、人物妖怪武將招式（各自動作＋粒子零件、妖怪原本妖術）、號令、異國兵圖、外部函式 K.I；觀戰＝自動作戰（自動中／接手）、主角開場站我方本陣、三兄弟只上出征那位；武將倒下＝退回本陣重整 15 秒、半血再上場（不限次數，蒼真同）；野戰限時 5 分鐘、兵與武將同時全倒即敗；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
  * 舊版    : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
- * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -913,7 +913,7 @@
     pid: n => { const at = ((G.TK.D.HB[n] || {}).at || ''); const m = /^p_(\w+?)_\d+$/.exec(at); return m ? m[1] : null; },
     /* 武將數值：照天下爭霸——攻擊＝標準主角×(0.55＋武力/150)、生命＝標準主角×(0.55＋統率/150)（跟 430 主角同一條公式） */
     stat(n, lv) { const st = TK0().hs(n) || [60, 60, 60], [a, hp] = G.BAL.std(lv); return { atk: Math.round(a * (0.55 + st[1] / 150)), hp: Math.round(hp * (0.55 + st[0] / 150)) }; },
-    init(c) { const B = c.M.base, gs = c.tk.gens || [];
+    init(c) { K.pos = null; const B = c.M.base, gs = c.tk.gens || [];   /* r3.823：上一場操作中的武將不能留到這一場 */
       if (!gs.some(q => !q.anon && TKgen.kindOf(q.n) === 'hero')) { c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; }   /* 蒼真沒上場：主角藏起來，改操作第一位武將 */
       gs.forEach((q, i) => { if (q.anon) { q.kind = 'anon'; return; } q.kind = q.kind || TKgen.kindOf(q.n);
         if (q.kind === 'party' && gs.filter(g => g.kind === 'party').indexOf(q) >= 2) q.kind = 'ally';   /* 夥伴出戰位只有 2 個：第 3 位以後用他的圖當地圖武將 */
@@ -969,12 +969,13 @@
         else if (u.tkRet && (u.hp >= u.hpMax * 0.8 || !th)) { u.sq = u.tkRet.sq; u.tkRet = null; } } },
     /* 每格：把玩家輸入交給被操作的武將 */
     ctl(c) { const u = K.pos; if (!u) return; const q = c.tk.gens.find(g => g.on); if (!q || TKgen.hp(q) <= 0 || u.st === 'dead' || u.hp <= 0) { const nx = c.tk.gens.find(g => !g.anon && !g.on && TKgen.hp(g) > 0 && g.kind !== 'party' && TKgen.unitOf(g)); if (q) q.on = false; const d0 = c.tk.noHero ? { x: u.x, y: u.y, hp: 1, hpMax: 1, tkDummy: 1 } : null; K.pos = d0; if (nx) { c.tk.swT = 0; TKgen.swap(c, nx); } if (!K.pos && d0) K.pos = d0; return; }
+      if (q.ref === H || !q.ref) { K.pos = null; return; }   /* r3.823：操作蒼真本人時不走附身 */
       const IN = G.IN, mx = IN.mx || 0, my = IN.my || 0, km = TKgen.keys(q, u), cd = c.tk.ccd || (c.tk.ccd = {}); let key = null;
       for (const s of ['m1', 'm2', 'atk', 'c1', 'c2', 'c3', 'skA', 'ult']) { if (IN[s] && km[s] && !(cd[s] > G.t) && !key) key = s; } for (const s of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) IN[s] = false;
       if (key && km[key].dash) { cd[key] = G.t + km[key].cd; dashU(u, km[key].dash, mx, my); return; }
       H.x = u.x; H.y = u.y; H.inv = Math.max(H.inv || 0, 30);
       if (q.ref.units) { const B = G.BOSS; B.ctlIn.vx = mx; B.ctlIn.vy = my; if (key && !u.mv && !(u.rec > 0)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } }
-      else { const t = q.ref.tkCtl; t.vx = mx; t.vy = my; if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) cd[key] = 0; else cd[key] = (q.kcd || {})[key] || 0; } } },
+      else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) cd[key] = 0; else cd[key] = (q.kcd || {})[key] || 0; } } },
     step(c) { const tk = c.tk; if (tk.swT > 0) tk.swT--; if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); }
       TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); if (c.sgm) G.TK.SG.step(c);
       if (c.M.auto && G.t % 10 === 0) { for (const L of [G.HUB && G.HUB.marks, G.QST && G.QST.marks]) for (const m of L || []) if (m.x > -9000) { m._tkx = m.x; m.x = -9999; } }   /* 一般地圖的互動點（傳送光、店家、委託人）合戰中收起 */
