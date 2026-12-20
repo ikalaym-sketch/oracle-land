@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；合戰判斷改用 G.KZA()（含天下爭霸 431）
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；修行之書的圖示（ic_sz_storybook）加進 a/ic2 名單，雜貨舖販賣列表也看得到
  * 舊版    : r3.810.0  (2026-12-18)　目前的效果：每列圖示＋名稱＋剩餘時間，茶食標食／飲，多了框內捲動
  * 舊版    : r3.809.0  (2026-12-18)　IC2 新增5件一般道具與20種茶食圖示
  * 舊版    : r3.797.0  (2026-12-18)　修行之書（直接加職業經驗）；目前的效果也列出茶點
- * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -74,7 +74,7 @@
   const dm0 = G.damageOni; G.damageOni = function (e, m) { if (e && !e.ally) { let k = 1; if (on('atkdef')) k *= 1.15; if (on('undead') && vpOf(e)) k *= 1.3; if (k !== 1) { const a = Array.prototype.slice.call(arguments); a[1] = m * k; return dm0.apply(this, a); } } return dm0.apply(this, arguments); };
   const hh0 = G.hurtHero; G.hurtHero = function (atk) { if (on('atkdef')) { const a = Array.prototype.slice.call(arguments); a[0] = atk / 1.15; return hh0.apply(this, a); } return hh0.apply(this, arguments); };
   (function hd() { if (!G.heroDown) return setTimeout(hd, 80); const h0 = G.heroDown; G.heroDown = function () { const r = h0.apply(this, arguments); if (r) return r;
-      if ((G.KASSEN && G.KASSEN.on) || (G.DUEL && G.DUEL.on) || !on('revive')) return r; delete buf().revive; H.hp = Math.round(H.hpMax * 0.5); H.inv = Math.max(H.inv || 0, 120); G.SAVE.markDirty(); G.UI.banner('銀十字護符', '護符碎了——再站起來一次'); return true; }; })();
+      if (G.KZA() || (G.DUEL && G.DUEL.on) || !on('revive')) return r; delete buf().revive; H.hp = Math.round(H.hpMax * 0.5); H.inv = Math.max(H.inv || 0, 120); G.SAVE.markDirty(); G.UI.banner('銀十字護符', '護符碎了——再站起來一次'); return true; }; })();
 
   /* ---------- 左上：效果倒數 ---------- */
   const mmss = t => { const s = Math.ceil(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };

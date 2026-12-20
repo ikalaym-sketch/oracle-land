@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；天下爭霸的仗（430 TK.LIVE.on）時的判斷
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友會打頭目、會被頭目打、守結界盟友數值重調；選單捲動清單的按鈕不再蓋住分頁列（道具捲動後素材/勾玉按不動）
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
- * 舊版    : r3.769.0  (2026-12-16)　神州補件美術接入：頭目 23 種、敵人 11 款、人物 7 位（阿鳶、昭寧換正式圖）、地圖 14 張、物件與圖示
  * 變更    : r3.17.1 版本號（記憶體回收，修正長時間遊玩後黑屏回首頁）。
  * 變更    : r3.17.0 版本號（鏡頭：地圖預設距離、情境自動鏡頭、移動前導）。
  * 變更    : r3.16.0 版本號（野太刀／薙刀／鎖鎌重做；千本櫻特效）。
@@ -28,7 +28,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.816.0',
+  VER: 'r3.817.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -55,7 +55,8 @@ window.G = {
   G.rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
   G.FS = () => [0.9, 1, 1.18][(G.SAVE.data && G.SAVE.data.font !== undefined) ? G.SAVE.data.font : 1] * (G.MENU && G.MENU.open ? 1.2 : G.mode === 'tenka' ? 1.15 : 1);   /* 天下爭霸字體 ×1.15 */   // 選單內字體 ×1.2
   G.txt = (t, x, y, s, col, al, font, w) => { ctx.font = `${w || 700} ${s * G.FS()}px ${font || G.FONT}`; ctx.textAlign = al || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); };
-  G.modalOn = () => !!((G.KASSEN && G.KASSEN.menu) || G.MENU && G.MENU.open);   /* r3.265.0：有浮層時，底下的 HUD 不接觸控 */
+  G.KZA = () => (G.KASSEN && G.KASSEN.on && G.KASSEN) || (G.TK && G.TK.KZ && G.TK.KZ.on && G.TK.KZ) || null;   /* 進行中的合戰：本傳（93）或天下爭霸（431） */
+  G.modalOn = () => !!((G.KASSEN && G.KASSEN.menu) || (G.TK && G.TK.KZ && G.TK.KZ.menu) || G.MENU && G.MENU.open);   /* r3.265.0：有浮層時，底下的 HUD 不接觸控 */
   /* r3.266.1：夥伴圖集（p_<id>_<階段>）在任何非戰鬥入口都用出戰時的身高基準 */
   G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
@@ -78,7 +79,7 @@ window.G = {
       this.data = Object.assign(this.fresh(), d && d.v === SV ? d : {}); return !!d; },
     newGame() { const o = this.data || {}; this.data = this.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx']) if (o[k] !== undefined) this.data[k] = o[k]; this.dirty = true; this.flush(); },
     markDirty() { this.dirty = true; },
-    flush() { if (!this.dirty || !this.data) return true; try { localStorage.setItem(KEY, JSON.stringify(this.data)); this.dirty = false; return true; } catch (e) { return false; } }
+    flush() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return true; if (!this.dirty || !this.data) return true;   /* 天下爭霸的仗（430）：沙盒存檔不寫入 */ try { localStorage.setItem(KEY, JSON.stringify(this.data)); this.dirty = false; return true; } catch (e) { return false; } }
   };
   window.addEventListener('pagehide', () => G.SAVE.flush());
   document.addEventListener('visibilitychange', () => { if (document.hidden) G.SAVE.flush(); });

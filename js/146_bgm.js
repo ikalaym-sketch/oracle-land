@@ -1,6 +1,7 @@
 /* =====================================================================
  * 146_bgm.js
- * 版本    : r3.152.0  (2026-11-27)
+ * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.152.0  (2026-11-27)；同一首被暫停或播完沒接上時自動接回（原本會一直沒音樂）
  * 說明    : 背景音樂改用交接清單 music_catalog（42 首／44 檔，a/bgm/*.ogg）。
  *           ‧ 城鎮固定主曲；探索每區 3 首輪播（播完換下一首、換圖續播）；
  *           ‧ 普通戰鬥依章節；頭目依頭目指定（大禍津日、九尾等先播前奏再循環）；
@@ -60,7 +61,7 @@
     AU.want = k; if (!AU.unlocked) return;
     const r = resolve(k), t = typeof r === 'string' ? r : r.t, pool = typeof r === 'string' ? null : r.pool;
     const same = curK === t || curK === t + '#i';
-    if (same && !force) return;
+    if (same && !force) { const a0 = EL[curK]; if (a0 && AU.vol()) { if (a0.ended) onEnd(curK); else if (a0.paused) { const p0 = a0.play(); if (p0 && p0.catch) p0.catch(() => {}); AU.fade(a0, AU.vol(), false); } } return; }   /* r3.817.0：同一首卻被暫停（切到背景、劇情、瀏覽器打斷）或已播完沒接下一首 → 接回來；原本會一直沒聲音，直到下一場戰鬥換曲 */
     const v = AU.vol(); curPool = pool;
     let a, key = t;
     if (INTRO[t] && !(EL[t] && EL[t].currentTime > 0)) { a = el(t, true); key = t + '#i'; a.loop = false; }

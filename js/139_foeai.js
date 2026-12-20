@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；擊退浮空物理拆成 G.KBPHYS
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）；G.knockAlly：夥伴、地圖盟友被頭目／菁英擊退、震飛（跟主角同一套距離），期間不能行動
  * 舊版    : r3.790.0  (2026-12-17)　妖怪遠程彈種：依妖怪換圖（狐火、鬼火、符咒、羽、網、水、火、毒、針、冰、黑球）＋招式隨機（直射、扇形、追蹤、拋物、貫穿）
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
- * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -382,10 +382,11 @@
       if (lift > 0) { const v = Math.sqrt(2 * 0.55 * lift * HH * SC.depth(o.y)); o.air = { z: 0.01, v }; f = Math.max(f, Math.round(v / 0.55 * 2) + 18); }
       o._kbT = Math.max(o._kbT || 0, G.t + f); };
     const air = o => { const a = o.air; if (!a) return; a.z += a.v; a.v -= 0.55; if (a.z <= 0) o.air = null; };
-    const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play' || SC.trans) { KB.x = KB.y = 0; return; } push(H, KB);
+    const st0 = G.STORY.step.bind(G.STORY); G.KBPHYS = function () { if (G.mode !== 'play' || SC.trans) { KB.x = KB.y = 0; return; } push(H, KB);
       if (G.MALLY) for (const s of G.MALLY.list) { if (s.kbv) { push(s, s.kbv); if (!s.kbv.x && !s.kbv.y) s.kbv = null; } air(s); }
       if (PY && PY.list) for (const P of PY.list) { air(P); if (P.kbv) { push(P, P.kbv); if (!P.kbv.x && !P.kbv.y) P.kbv = null; }
         if (P.hold > 0) { P.hold--; if (P.st === 'cast' && P.cur) { P.ms = Math.max(0, P.ms - TK); P.cur.t = Math.max(0, P.cur.t - TK); } } } };   // 夥伴命中停格：動作與時間軸一起停
+    G.STORY.step = function () { st0(); G.KBPHYS(); };   /* 擊退、浮空物理另外拿出來（天下爭霸合戰擋劇情時照樣跑，430） */
     if (PY && PY.hurt) { const ph0 = PY.hurt; PY.hurt = function (P, atk, srcX, src) { const r = ph0.apply(this, arguments); if (r && P && P.st !== 'down' && !(P.armor > 0)) { if (src && (src.elite || src.bb || src.boss)) { if (!(P._kbT > G.t)) G.knockAlly(P, srcX, src.y === undefined ? P.y : src.y, src.bb || src.boss ? 1.4 : 1.0, 0); } else { const k = src && (src.ratio || 1) > 1.25 ? 0.5 : 0.25, d = k * HH * SC.depth(P.y) / 5; P.kbv = { x: (Math.sign(P.x - srcX) || 1) * d, y: 0 }; } } return r; }; }   /* 頭目／菁英打到夥伴：真的擊退 */
     const dmK = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const P = opt && opt.party, h0 = e && e.hp, r = dmK.apply(this, arguments);
       if (P && typeof P === 'object' && !opt.rune && e && e.hp < h0 && P.st === 'cast' && !(P.hold > 0) && (P._hT || 0) < G.t) { P.hold = big ? 12 : 7; P._hT = G.t + 40; } return r; }; }

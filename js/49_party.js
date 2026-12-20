@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸合戰中不畫左側夥伴頭像，放招名改上方橫幅；夥伴在天下爭霸合戰跟前線點走（PY.anchorOf）；合戰中不顯示扶起
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭；被擊退／震飛時不能行動、畫在空中高度
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.793.0  (2026-12-17)　夥伴三階外觀逐動作大小重量（取代舊表，修葛葉等動作忽大忽小）
- * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -116,9 +116,10 @@
 
   /* ---------- AI ---------- */
   let tick = 0;
-  function pickTarget(P) { const def = PY.DEF[P.id], range = def.ranged ? 460 : 380; let best = null, bs = 1e9;
+  const anc = P => (PY.anchorOf && PY.anchorOf(P)) || H;
+  function pickTarget(P) { const def = PY.DEF[P.id], range = def.ranged ? 460 : 380; let best = null, bs = 1e9; const AN = anc(P);
     const ht = H.lastHit && alive(H.lastHit) ? H.lastHit : null;
-    for (const e of G.E) { if (!alive(e)) continue; const d = dist(e, P), dh = dist(e, H); if (dh > range + 120 && d > range) continue;
+    for (const e of G.E) { if (!alive(e)) continue; const d = dist(e, P), dh = dist(e, AN); if (dh > range + 120 && d > range) continue;
       let s = d * 0.6 + dh * 0.4; if (e === ht) s -= 80; if (e.tgO === H) s -= def.guard ? 140 : 40; if (e.boss) s += def.guard ? -60 : 30; if (s < bs) { bs = s; best = e; } }
     return best; }
   function moveTo(P, tx, ty, sp) { const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy); if (d < 3) return true;
@@ -138,26 +139,27 @@
     if (P.air || P._kbT > G.t) { P.ms += TK; return; }   /* 被擊退／震飛：落地前不能行動 */
     if (P.cur) { castStep(P); return; }
     if (P.after && P.ms < A.dur(P.r || {}) ) { P.ms += TK; return; } P.after = null;
-    const def = PY.DEF[P.id], fdx = H.x - P.x, fd = Math.hypot(fdx, H.y - P.y);
-    if (fd > 520) { P.x = H.x - H.face * 50; P.y = H.y + 8; P.tg = null; }   // 走散太遠：直接回到主角身邊
-    if ((P.t + P.slot * 5) % 10 === 0) { if (!alive(P.tg) || dist(P.tg, H) > 620) P.tg = pickTarget(P); }
+    const AN = anc(P);   /* 天下爭霸合戰：跟著自己的前線點（431 PY.anchorOf），不是跟主角 */
+    const def = PY.DEF[P.id], fdx = AN.x - P.x, fd = Math.hypot(fdx, AN.y - P.y);
+    if (fd > 520 && AN === H) { P.x = AN.x - AN.face * 50; P.y = AN.y + 8; P.tg = null; }   // 走散太遠：直接回到主角身邊
+    if ((P.t + P.slot * 5) % 10 === 0) { if (!alive(P.tg) || dist(P.tg, AN) > 620) P.tg = pickTarget(P); }
     const e = alive(P.tg) ? P.tg : null; let moving = false, sp = def.spd;
     if (e) {
       // 自主技：情境符合就放
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       const want = def.ranged ? def.keep : def.reach * 0.8, dx = e.x - P.x, d = dist(e, P);
       const f0 = P.face, near = Math.abs(dx) < want * 2.2 + 40;   /* r3.251.0：戰鬥中小幅調位置時面向敵人（不跟著走路方向轉）；左右差很小時不轉身、要維持 0.2 秒才轉 */
-      if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -H.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); if (near) P.face = f0; }
+      if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -AN.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); if (near) P.face = f0; }
       else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); P.face = f0; }
       if (near) { const tw = Math.abs(dx) > 12 ? Math.sign(dx) : P.face; if (tw !== P.face) { if ((P._ft = (P._ft || 0) + 1) > 12) { P.face = tw; P._ft = 0; } } else P._ft = 0; }
       if (!(d > want + 30 || Math.abs(e.y - P.y) > 26) && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = def.atkCd; return; } }
     } else {
       if (!(P.cd.auto > 0) && def.autoIdle && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       // 換邊延遲：主角持續朝新方向 24 格（0.4 秒）才換到另一側，避免急轉時穿身亂竄
-      if (P.side === undefined) P.side = -H.face;
-      if (-H.face !== P.side) { if ((P.sideT = (P.sideT || 0) + 1) > 24) { P.side = -H.face; P.sideT = 0; } } else P.sideT = 0;
-      const crossing = Math.sign(P.x - H.x) !== P.side && Math.abs(P.x - H.x) < def.follow + 20;
-      const dip = crossing && P.y - H.y < 26, tx = dip ? P.x - P.side * 6 : H.x + P.side * (def.follow + P.slot * 34), ty = H.y + 6 + P.slot * 12 + (crossing ? 34 : 0);   // 換邊：先往外側（下方）讓開再繞過去
+      if (P.side === undefined) P.side = -AN.face;
+      if (-AN.face !== P.side) { if ((P.sideT = (P.sideT || 0) + 1) > 24) { P.side = -AN.face; P.sideT = 0; } } else P.sideT = 0;
+      const crossing = Math.sign(P.x - AN.x) !== P.side && Math.abs(P.x - AN.x) < def.follow + 20;
+      const dip = crossing && P.y - AN.y < 26, tx = dip ? P.x - P.side * 6 : AN.x + P.side * (def.follow + P.slot * 34), ty = AN.y + 6 + P.slot * 12 + (crossing ? 34 : 0);   // 換邊：先往外側（下方）讓開再繞過去
       const fd2 = Math.hypot(tx - P.x, ty - P.y);
       // 遲滯：超過 28 才起步、進 6 以內才停，主角連續移動時不再走停走停
       if ((P.fm && PY.hv > 0.6) || (P.fm ? fd2 > 6 : fd2 > 28)) { P.fm = true;
@@ -200,12 +202,13 @@
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
     A.draw(u, fr, P.x, P.y - (P.air ? P.air.z : 0), sc, (P.face < 0) !== !!def.flip, a);
     /* r3.144.0：招式名改在左上頭像旁的泡泡顯示（PY.hud） */
-    if (P.st === 'down' && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = P.rev / 120; G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
+    if (P.st === 'down' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = P.rev / 120; G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
     else if (P.hp < P.hpMax) { const w = 34, y = P.y - HH() * def.ratio * s * 1.05 - 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(P.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(P.x - w / 2, y, w * P.hp / P.hpMax, 3); } };
 
   /* ---------- 戰鬥畫面頭像：點＝指令；連攜條滿＝大連攜 ---------- */
   const BTN = [], FREQ = {};
   PY.hud = function () { BTN.length = 0; const x0 = Math.min(G.SAFE.l, 6) + 8, y0 = G.SAFE.t + 84;
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { for (const P of PY.list) { const S = P.say; if (S && S.t > 0 && S._tk !== S.n + S.t0) { S._tk = S.n + S.t0; if (G.UI) { if (G.UI.bq) G.UI.bq.length = 0; G.UI.ban = null; G.UI.banner((PY.DEF[P.id] || {}).name + '・' + S.n, ''); } } } return; }   /* 天下爭霸合戰：武將頭像在上方頭像列，左邊夥伴頭像不畫；放招名跟其他武將一樣在上方 */
     PY.list.forEach((P, i) => { const def = PY.DEF[P.id], x = x0 + 2, y = y0 + i * 58, r = 21, cx = x + r + 1, cy = y + r + 1, ready = P.link >= 100, cd = P.cd.cmd || 0, cdm = PY.cdOf(P, 'command') || 1;
       /* r3.761.0：照介面改版：深色長底板、單一生命條；連攜改成頭像外圈弧（滿＝金圈）；下方一行：大連攜／冷卻秒數／指令 */
       BTN.push({ x, y, w: r * 2 + 70, h: r * 2, P });

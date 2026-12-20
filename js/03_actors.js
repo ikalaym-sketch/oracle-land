@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸操作別的武將時主角不動不畫
  * 舊版    : r3.807.0  (2026-12-18)　一般怪近戰背擊+25%；出手動作最短0.55秒；同一處連續出現的文字數字（掉落／獲得）往上疊開，不重疊
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
- * 舊版    : r3.784.0  (2026-12-17)　傷害數字取整數：主角受傷在減傷倍率後四捨五入；數字顯示（fmtN）與文字裡的長小數一律取整
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -80,7 +80,8 @@ G.ONI_RATIO = 1.38;
     mvHit() { const a = H.act; return !!(a && (a.chainK != null || (a.mvx && a.mvx.hiden))); },
     regen(rd) { if (G.t % 30 || rd.qi >= 100) return; const near = G.E.some(e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900); if (!near) rd.qi = Math.min(100, rd.qi + 2.5); } };
   G.heroStep = function () {
-    if (G.LEON && G.LEON.CUR) return;   /* r3.126.0：里歐招式由 145 自己步進 */
+    if (G.LEON && G.LEON.CUR) return;
+    if (G.TK && G.TK.KZ && G.TK.KZ.pos) return;   /* 天下爭霸：玩家在操作別的武將（431 附身），主角不動 */   /* r3.126.0：里歐招式由 145 自己步進 */
     const IN = G.IN, W = G.WPN, R = G.RPG, rd = R.d(); let mx = IN.mx, my = IN.my; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
     H.t++; QI.regen(rd); if (H.chainSt && H.chainSt.win > 0) H.chainSt.win--; if (H.inv > 0) H.inv--; if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 0) H.cd[k]--;
     if (cheat('qi')) rd.qi = 100; if (cheat('god')) H.hp = H.hpMax;
@@ -258,6 +259,7 @@ G.ONI_RATIO = 1.38;
   const HK = G.HERO_DRAWK = 0.957;
   G.HVK = 1.047;   /* r3.743.0 主角待機實際畫面身高 ÷ HERO_H（實測 67／64）：給「以主角身高為 1」的人物比例用 */   /* r3.579.0：主角畫面高度＝小雪 ×1.1（原本 ×1.15）；判定單位 HERO_H 不動 */
   G.drawHero = function () {
+    if (G.TK && G.TK.KZ && G.TK.KZ.pos) return;   /* 天下爭霸：操作別的武將時不畫主角 */
     const u = U(); if (!u) return; const s = SC.depth(H.y), fr = heroFrame();
     const sc = G.HERO_H * HK * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
     const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0;   // 走路上下起伏（每 2 格一步）

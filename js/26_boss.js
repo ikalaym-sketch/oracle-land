@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸操作友軍頭目（tkCtl：跳過 AI、搖桿走、按鍵放原招式）、tkAtk、敵將頭目打得到合戰我方士兵（whoX）、友軍機制提示不跳；B.foeStart：天下爭霸同時上場的敵方頭目；tkHold／tkAnchor／tkHitOK（天下爭霸：敵頭目附近沒人不出招、友軍頭目站前線、隔牆遠距不算打中）
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；頭目招式打中夥伴／地圖盟友照招式表擊退、震飛；震開也震飛夥伴與盟友；貼身計時算夥伴、盟友
  * 舊版    : r3.808.0  (2026-12-18)　頭目打最近的（主角或地圖盟友），每1.5秒重選
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
  * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
- * 舊版    : r3.798.0  (2026-12-18)　一般怪借用頭目招式的預警，打完不再留在地上
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -77,7 +77,7 @@
   function lane(x0, y0, x1, y1, w, life, col) { const t = { k: 'lane', x0, y0, x1, y1, w, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
   function circle(x, y, r, life, col) { const t = { k: 'circle', x, y, r, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
   // 主角是否在線段帶內（y 方向壓扁，模擬斜俯視）
-  const who = () => { if (ALLY) return foes(); const L = [HR]; if (G.PARTY) for (const P of G.PARTY.list) if (P.st !== 'down') L.push(P); for (const a of B.allies) for (const u of a.units) if (u.st !== 'dead') L.push(u); for (const s of mal()) L.push(s); return L; };
+  const who = () => { if (ALLY) return foes(); const L = [HR]; if (G.PARTY) for (const P of G.PARTY.list) if (P.st !== 'down') L.push(P); for (const a of B.allies) for (const u of a.units) if (u.st !== 'dead') L.push(u); for (const s of mal()) L.push(s); if (B.whoX) for (const o of B.whoX()) L.push(o); return L; };   /* whoX：天下爭霸合戰的我方士兵（431） */
   const mal = () => (G.MALLY ? G.MALLY.list.filter(s => s.map === SC.id && s.st !== 'dead' && s.hp > 0 && !s.off) : []);   /* r3.806.0：地圖盟友（363 守結界等）也會被頭目的範圍招式打到 */
   const mark = L => { IN = L; INT = G.playT; return L.length > 0; };
   function inLane(x0, y0, x1, y1, w) { const dx = x1 - x0, dy = (y1 - y0) * 1.6, L2 = dx * dx + dy * dy || 1;
@@ -88,8 +88,9 @@
   const akb = (e, o, m) => { if (!G.knockAlly || !e) return; let k = null; try { k = B.KBRULE && B.KBRULE.kbOf(e, m); } catch (x) {} if (!k) k = m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0]; G.knockAlly(o, e.x, e.y, k[0], k[1]); };
   /* 傷害：本格有範圍判定 → 打範圍內所有人；否則打目前目標 */
   const hit = (e, m) => { const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
-    for (const o of L) { if (!o) continue; if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }
-      if (o.ally) { o.hp = Math.max(0, o.hp - e.atk * m * 0.6); o.flash = 8; r = true; continue; }
+    for (const o of L) { if (!o) continue; if (B.tkHitOK && e && !B.tkHitOK(e, o)) continue;   /* 天下爭霸攻城戰：隔著牆、離太遠（瞬移、橫越全場的招）不算打中 */ if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: (e && e.tkAtk) || G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }   /* tkAtk＝天下爭霸武將自己的攻擊（431） */
+      if (o.tkU) { B.hurtX(o.tkU, e.atk * m * 0.6, e); continue; }   /* 天下爭霸合戰的我方士兵 */
+      if (o.ally) { o.hp = Math.max(0, o.hp - e.atk * m * 0.6 * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; r = true; continue; }
       if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * m * 0.5); akb(e, o, m); continue; }   /* r3.806.0：打到地圖盟友（不回傳 true，避免主角被誤判擊退） */
       if (o === HR) { const h = G.hurtHero(e.atk * m, e.x); if (h && B.onHeroHit) try { B.onHeroHit(e, m); } catch (x) { console.warn('kb', x); } r = h || r; } else { const h = G.PARTY.hurt(o, e.atk * m, e.x, e); if (h) akb(e, o, m); r = h || r; } } IN = []; return r; };   /* r3.671.0：打中主角後交給 B.onHeroHit 決定擊退／震飛 */
   function walkTo(e, tx, ty, sp) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < sp) return true;
@@ -238,8 +239,8 @@
   const tkOf = e => { const m = e.mv; return m && m._k < 1 && m.t < m._W ? m._k : 1; };
   B.tempo = e => tkOf(e);
   function idleStep(e) {   // 沒在出招：與主角保持 2.5–4 身距，散開站位
-    const enc = e.enc, L = alive(enc), i = L.indexOf(e), side = e.x >= H.x ? 1 : -1;
-    const tx = H.x + side * HH() * (2.4 + 0.9 * i), ty = H.y + [0, -34, 34][i % 3];   // 各自站位，不疊在一起
+    const enc = e.enc, L = alive(enc), i = L.indexOf(e), AN = (B.tkAnchor && B.tkAnchor(e)) || H, side = e.x >= AN.x ? 1 : -1;   /* 天下爭霸：站位跟著自己的前線點（431），不是主角 */
+    const tx = AN.x + side * HH() * (AN === H ? 2.4 + 0.9 * i : 0.6 + 0.5 * i), ty = AN.y + [0, -34, 34][i % 3];   // 各自站位，不疊在一起
     const d = Math.hypot(tx - e.x, (ty - e.y) * 1.4);
     /* r3.251.0：起步／停下加遲滯（離站位 > 40 才走、< 8 才停），調整站位時一直面向主角（倒退走）；轉身要同一方向維持 12 格才轉（原本走一步停一步、原地左右掉頭） */
     if (e._mv ? d > 8 : d > 40) { e._mv = 1; if (e.an !== 'run') play(e, 'run', true); const f0 = e.face; if (walkTo(e, tx, ty, 2.2)) e._mv = 0; if (d < HH() * 3) e.face = f0; } else { e._mv = 0; if (e.an !== 'idle') play(e, 'idle', true); }
@@ -258,9 +259,15 @@
       TCUR = e; m.t++; const done = mvOf(e, m.k).step(e, m); TCUR = null; if (done) { end(e); if (e.enc && e.enc.tk0 < 1) e.rec = S(0.2); } return; }
     if (e.rec > 0) { e.rec--; return; }
     if (e.stun > 0) { if (e.stun < 1e8 && !(e._stunOK > G.t)) e.stun = 0; else { e.stun--; return; } }   /* r3.803.0：頭目霸體——主角的招式不會讓頭目暈眩硬直（劇情／機制要停住的用 1e8 以上或 e._stunOK） */
+    if (e.enc && e.enc.tkCtl === e) return ctlStep(e);   /* 天下爭霸：玩家操作 */
     if (e.D.idle && e.D.idle(e)) return;
     idleStep(e);
   }
+  /* 天下爭霸（431）：玩家操作友軍頭目——搖桿移動、按鍵放該頭目原本的招式（目標＝最近的敵人） */
+  B.ctlIn = { vx: 0, vy: 0, k: null };
+  B.ctlMoves = e => e.def0.moves.concat(e.def0.p2 || []);
+  function ctlStep(e) { const c = B.ctlIn; if (c.k) { const k = c.k; c.k = null; begin(e, k); return; }
+    if (Math.hypot(c.vx, c.vy) > 0.15) { if (e.an !== 'run') play(e, 'run', true); walkTo(e, e.x + c.vx * 60, e.y + c.vy * 60, 2.6); if (Math.abs(c.vx) > 0.1) e.face = c.vx > 0 ? 1 : -1; } else if (e.an !== 'idle') play(e, 'idle', true); }
 
   /* ---------------- 投射物／區域／道具 ---------------- */
   function projStep() {
@@ -291,7 +298,7 @@
     if (G.mode !== 'play' || G.DLG.active()) return;
     for (const u of enc.units) { if (u.stun > 0 && u.stun < 1e8 && !(u._stunOK > G.t)) u.stun = 0; if (u._openEnd && G.t >= u._openEnd) { u.open = 0; u._openEnd = 0; }   /* r3.803.0：霸體；破綻照時間結束（原本只有第 1～12 章頭目自己倒數，其他頭目破韌一次就永遠停在破綻） */
       if (!u._desp && !u.ally && u.st !== 'dead' && u.hp > 0 && u.hp <= u.hpMax * 0.25 && !(enc.v && enc.v.duel)) { u._desp = 1; u.atk = Math.round(u.atk * 1.2); enc.ck = (enc.ck || 1) * 0.8; SC.shake = Math.max(SC.shake || 0, 10); if (B.roarFx) B.roarFx(u, null, u.face); u.flash = 12; } }   /* r3.803.0：剩兩成五血＝拚命：攻擊 +20%、出招再快兩成 */
-    tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震；r3.581.0：普攻／近身／爆發 */
+    tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (B.tkHold && B.tkHold(enc)) { /* 天下爭霸：附近沒有對手就不出招 */ } else if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震；r3.581.0：普攻／近身／爆發 */
     if (enc.ck !== 1 && enc.cd > c0 + 1 && enc.cd < S(60)) enc.cd = Math.round(enc.cd * enc.ck);   // r3.38.0：出招間隔放慢
     // 長兄破鎌：暈眩中累積傷害達最大血量 18%
     for (const e of enc.units) if (e.actor === 'kama1' && !e.broken && e.brk >= e.hpMax * 0.18) { e.broken = 1; fx(e, 'kama_sickle_break', e.x - e.face * 30, chestY(e) + 30); G.UI.toast('長兄的大鎌碎了！'); G.SC.shake = 6; }
@@ -539,7 +546,21 @@
 
   /* ---------------- 掛勾 ---------------- */
   const step0 = G.oniStep; G.oniStep = e => (e.bb ? stepUnit(e) : step0(e));
-  const fx0 = G.fxStep; G.fxStep = function () { fx0(); if (B.enc || B.fx.length || B.proj.length || B.allies.length || B.tg.length || B.zones.length || B.props.length) { encStep(); allyStep(); projStep(); } };   /* r3.798.0：一般怪借用頭目招式的預警（沒有頭目戰時）也要倒數，不然打完會一直留在地上 */
+  const fx0 = G.fxStep; G.fxStep = function () { fx0(); if (B.foes.length) foeStep(); if (B.enc || B.fx.length || B.proj.length || B.allies.length || B.tg.length || B.zones.length || B.props.length) { encStep(); allyStep(); projStep(); } };   /* r3.798.0：一般怪借用頭目招式的預警（沒有頭目戰時）也要倒數，不然打完會一直留在地上 */
+  /* ---------------- 天下爭霸（431）：同時好幾位敵方頭目武將——不佔 B.enc（沒有大血條），單位放 G.E（本傳主迴圈走 stepUnit），這裡只跑出招指揮 ---------------- */
+  B.foes = [];
+  B.foeStart = function (id, o) { o = o || {}; const D = DEF[id], u = D && A.get(D.unit); if (!u) return null; if (G.VX && G.VX.x2) G.VX.x2('x2_boss');
+    const n = D.actors.length, enc = { id, D, units: [], stock: 3, diff: o.diff || 0, cd: S(1.5), trioCd: S(14), ultCd: S(4), stormCd: 0, done: false, t: 0, name: o.name || D.name, v: {}, foe: 1 };
+    D.actors.forEach((a, i) => { const ua = A.get(a.unit || D.unit) || u, idle = ua.act[a.id + '_idle_' + D.dir]; if (!idle) return; const vh = idle.f.map(f => f[5]).sort((p, q) => p - q)[idle.f.length >> 1];
+      let x = (o.x || HR.x + HH() * 4) + (n > 1 ? (i - 1) * HH() * 1.6 : 0), y = (o.y || HR.y) + (n > 1 ? [0, -26, 26][i] : 0); const sp = SC.snap(x, y, 'open', 400) || SC.snap(x, y, 'walk', 600); if (sp) [x, y] = sp;
+      const e = { type: 'b_' + id, bb: 1, enc, D, actor: a.id, name: a.name, def0: a, unit: a.unit || D.unit, size: a.size, vh, ratio: a.size, x, y, lv: o.lv || 1, atk: o.atk || 10, def: 2 * (o.lv || 1),
+        hp: Math.round((o.hp || 1000) / n), hpMax: Math.round((o.hp || 1000) / n), face: -1, st: 'walk', t: 0, at: 0, an: 'idle', aloop: true, delay: 0, flash: 0, kb: 0, alpha: 1, boss: true, mv: null, poise: 0, idx: i, ph: Math.random() * 1000, brk: 0 };
+      enc.units.push(e); G.E.push(e); });
+    if (D.init) try { D.init(enc); } catch (x) {} B.foes.push(enc); return enc; };
+  function foeStep() { if (G.mode !== 'play' || G.DLG.active()) return; for (const enc of B.foes.slice()) { if (enc.done) continue;
+      if (!alive(enc).length) { enc.done = true; B.foes = B.foes.filter(q => q !== enc); try { if (enc.D.finish) enc.D.finish(enc); } catch (x) {} if (G.UI) G.UI.banner('擊敗　' + enc.name); continue; }
+      try { tempo(enc); if (B.tkHold && B.tkHold(enc)) {} else if (enc.D.director) enc.D.director(enc); else director(enc); } catch (x) { console.warn('foe director', x); } } }
+  B.foesClear = () => { B.foes.length = 0; };
   /* ---------------- r3.117.0：友軍頭目（用原本招式打敵人） ---------------- */
   B.allyStart = function (id, o) { o = o || {}; const D = DEF[id], u = D && A.get(D.unit); if (!u) return null; if (G.VX && G.VX.x2) G.VX.x2('x2_boss');
     const n = D.actors.length, hpT = Math.round(HR.hpMax * 3 * (o.hpk || 1)), enc = { id, D, units: [], stock: 3, diff: 0, cd: S(1.5), trioCd: S(14), ultCd: S(4), stormCd: 0, done: false, t: 0, name: o.name || D.name, v: {}, ally: 1, life: o.life || 0 };
@@ -554,13 +575,13 @@
   function allyStep() { if (G.mode !== 'play' || G.DLG.active() || !B.allies.length) return;
     for (const enc of B.allies.slice()) { for (const u of enc.units) if (u.hp <= 0 && u.st !== 'dead') { u.st = 'dead'; u.t = 0; if (u.mv) end(u); play(u, 'down'); }
       if (!alive(enc).length || (enc.life && --enc.life <= 0)) { B.allyEnd(enc); continue; }
-      ALLY = true; try { tempo(enc); if (enc.D.director) enc.D.director(enc); else director(enc); } catch (x) { console.warn('ally director', x); } finally { ALLY = false; }
+      ALLY = true; try { tempo(enc); if (enc.tkCtl) { /* 天下爭霸：玩家操作中的友軍頭目，不由 AI 出招 */ } else if (B.tkHold && B.tkHold(enc)) {} else if (enc.D.director) enc.D.director(enc); else director(enc); } catch (x) { console.warn('ally director', x); } finally { ALLY = false; }
       for (const u of enc.units) { try { stepUnit(u); } catch (x) { console.warn('ally unit', x); } } } }
   const so0 = G.spawnOni; G.spawnOni = function () { if (ALLY) return null; return so0.apply(this, arguments); };   /* 友軍頭目的召喚招式＝不召喚 */
   const hh0 = G.hurtHero; G.hurtHero = function () { if (ALLY) return false; return hh0.apply(this, arguments); };
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.allyU) return drawUnit(n); return dn0.apply(this, arguments); };
   const dmg0 = G.damageOni, PAD = 1e12; G.damageOni = function (e, mult, big, fc, opt) {
-    if (!e.bb) return dmg0(e, mult, big, fc, opt); if (e.st === 'dead' || !B.enc || e.inv > 0) return;
+    if (!e.bb) return dmg0(e, mult, big, fc, opt); if (e.st === 'dead' || !(B.enc || (e.enc && e.enc.foe)) || e.inv > 0) return;   /* foe＝天下爭霸同時上場的敵方頭目 */
     if (e.D.preDamage && e.D.preDamage(e, big)) return;                                  // 命中前攔截（分身等）
     if (e.shield) mult *= 1 - e.shield;                                                  // 護盾減傷
     if (e.open > 0) G.DZ.vuln(0.5);                                                         // 破綻中傷害 +50%
@@ -665,7 +686,7 @@
   function capTake(txt, sub) { const c = B._cap; if (!c || !B.enc || G.t - c.t0 > 3 || !txt) return false; B._cap = null; const s = String(txt), i = s.lastIndexOf('　');
     CAP = { who: i > 0 ? s.slice(0, i) : (c.e.name || B.enc.name || ''), name: (i > 0 ? s.slice(i + 1) : s).replace(/[！!]+$/, ''), sub: sub || '', t: 0, shura: B.enc.diff >= 3 }; return true; }
   (function hk() { if (!G.UI || !G.UI.banner || !G.UI.toast) return setTimeout(hk, 60); const bn = G.UI.banner.bind(G.UI), ts = G.UI.toast.bind(G.UI);
-    G.UI.banner = function (t, sub) { if (capTake(t, sub)) return; return bn(t, sub); }; G.UI.toast = function (t) { if (capTake(t)) return; return ts.apply(G.UI, arguments); }; })();
+    G.UI.banner = function (t, sub) { if (capTake(t, sub)) return; return bn(t, sub); }; G.UI.toast = function (t) { if (ALLY && G.TK && G.TK.LIVE && G.TK.LIVE.on) return; if (capTake(t)) return;   /* 天下爭霸：友軍頭目的機制提示（「在喝酒——打斷他」）是給敵方頭目用的，不跳 */ return ts.apply(G.UI, arguments); }; })();
   /* 招式本身沒有跳文字的大招：用這張表補名稱 */
   const UN = { 'kappa:ult': '河童大相撲', 'kappa:abyss': '淵主之皿', 'kyubi:ult': '殺生石', 'raiju:ult': '萬雷', 'raiju:raijin': '雷神降臨', 'oni:ult': '鬼王怒號', 'oni:hyakki': '百鬼召來', 'orochi:ult': '八岐連咬',
     'osakabe:ult': '城之命數', 'shuten:ult': '鬼神大醉・業火', 'shuten:ranbu': '鬼神亂舞', 'tsuchigumo:ult': '千絲萬縷', 'tsuchigumo:swarm': '子蜘蛛大群', 'watatsumi:ult': '大海嘯', 'watatsumi:wrath': '海神之怒',

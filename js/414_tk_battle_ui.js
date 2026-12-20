@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/414_tk_battle_ui.js
- * 版本    : r3.814.0  (2026-12-19)　新增：開戰選擇（觀戰／快進）、即時戰鬥畫面、戰果；2B-3c 特效圖層 drawSp（依最寬格縮放、未載頁不畫）；中國、希臘專屬兵圖（tk_cn_*／tk_gr_*）；日本四階城牆換貼圖（wl/，沿牆仿射拼接）；物見櫓上平台、改大小；小合戰城門 0.8；五文化×五階城牆貼圖；炮台上平台、物見櫓回地面；器具大小表 ENGZ；靈力條、妖怪兵繪製；蒼真照出征選的武器換動作圖；城牆每道依自己的階換圖（L.tier）；城牆前後：牆段 y 範圍內，守方側的兵先畫（被牆擋）、攻方側後畫；被擋住的兵再疊一層淡灰白剪影（透視）；探索戰：波數、整備倒數、結果；424 在路上的援兵提示；戰鬥鏡頭遠中近（按鈕、雙指、滾輪、拖曳）
+ * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.814.0  (2026-12-19)　新增：開戰選擇（觀戰／快進）、即時戰鬥畫面、戰果；2B-3c 特效圖層 drawSp（依最寬格縮放、未載頁不畫）；中國、希臘專屬兵圖（tk_cn_*／tk_gr_*）；日本四階城牆換貼圖（wl/，沿牆仿射拼接）；物見櫓上平台、改大小；小合戰城門 0.8；五文化×五階城牆貼圖；炮台上平台、物見櫓回地面；器具大小表 ENGZ；靈力條、妖怪兵繪製；蒼真照出征選的武器換動作圖；城牆每道依自己的階換圖（L.tier）；城牆前後：牆段 y 範圍內，守方側的兵先畫（被牆擋）、攻方側後畫；被擋住的兵再疊一層淡灰白剪影（透視）；探索戰：波數、整備倒數、結果；424 在路上的援兵提示；戰鬥鏡頭遠中近（按鈕、雙指、滾輪、拖曳）；r3.817.0：野戰「親自操作」改走本傳引擎（430）；r3.817.0：W.SGD／W.sprKey 給本傳引擎合戰（432／431）畫城牆、換兵圖；span 可用 geoOv；觀戰改走本傳引擎（自動作戰）
  * 說明    : 天下爭霸——戰鬥畫面。回合結束後，跟玩家有關的仗一場一場跳出「開戰」面板：
  *           雙方勢力、兵力、武將、戰力比 →「觀戰」進即時戰鬥（×1／×2／×4、我方可撤退），或「快進」直接算結果。
  *           戰場底圖：據點地圖（sites.json 的 sc，對到 a/m/ 底圖，可走範圍＝bf）；沒有地圖的用合戰地圖。
@@ -132,7 +133,7 @@ G.TK = G.TK || {};
       const B = g.toS(LX(L, y0) + p.hr, y0), C = g.toS(LX(L, y1) + p.hr, y1), B2 = g.toS(LX(L, y0) + p.hr + h, y0 - h * 0.1), C2 = g.toS(LX(L, y1) + p.hr + h, y1 - h * 0.1);
       poly(c, [B, C, C2, B2], c.fillStyle); } } }
   /* 畫的範圍：大合戰 590–1210；小合戰到地圖可走範圍的上下緣 */
-  function span(S, p) { const F = S.F, a = F.big ? 590 : (p.L.ya || F.y0) - 10, g = W.geo(), bot = g ? g.fromS(0, G.LH)[1] + 60 : (F.big ? 1210 : (p.L.yb || F.y1) + 10);   /* 近端一律畫到畫面下緣外，牆不在畫面中斷 */
+  function span(S, p) { const F = S.F, a = F.big ? 590 : (p.L.ya || F.y0) - 10, g = W.geoOv || W.geo(),   /* geoOv：本傳引擎合戰（432）用地圖座標畫 */ bot = g ? g.fromS(0, G.LH)[1] + 60 : (F.big ? 1210 : (p.L.yb || F.y1) + 10);   /* 近端一律畫到畫面下緣外，牆不在畫面中斷 */
     const last = !p.L.P.some(q => q.bot > p.bot); return [Math.max(p.top, a), last ? Math.max(p.bot, bot) : Math.min(p.bot, bot)]; }
   /* ---------- 城牆貼圖（wall-feature-v2）：有圖的文化／階級用貼圖，其他照舊程式畫 ----------
    * 每件：近端錨點 n、遠端錨點 f（畫布像素）；1 像素＝0.5 地圖像素。依牆段實際長度做仿射（沿牆方向伸縮、高度不變），由遠到近畫。 */
@@ -255,8 +256,8 @@ G.TK = G.TK || {};
     if (b.amb) G.txt((b.amb === 'A') === mineA ? '我方埋伏：開場先攻' : '遭到埋伏：開場 3 秒無法行動', bx, by + 30, 11, (b.amb === 'A') === mineA ? P.ok : P.ng);
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);
     h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { W.ev.push(...TK.resolve(p.p)); U().V.pnl = null; W.next(); }, { fs: 12 });
-    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => go(false), { fs: 12 });
-    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }
+    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }, { watch: 1 }); return; } go(false); }, { fs: 12 });   /* 觀戰＝本傳引擎自動作戰（可隨時接手） */
+    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }   /* 野戰：本傳引擎合戰（430／431）；攻城、守城暫用舊版 */
 
   /* ---------- 即時戰鬥畫面 ---------- */
   function pWar() { const S = BT.b; if (!S) { U().V.pnl = null; return; } const g = geo(), c = ctx(), h = H(), pf = TK.S.pf;
@@ -338,4 +339,5 @@ G.TK = G.TK || {};
   W.icon = function (k, x, y, h) { if (k.startsWith('yk:')) { const u = unit('e:' + k.slice(3)); if (!u) return false; const r = rec(u, 'idle'); if (!r) return false; const fr = r.f[0]; G.ANIM.draw(u, fr, x, y, h / Math.max(fr[3], fr[2] * 0.9), false); return true; } if (k === 'catapult') return art('siege_catapult_1', x, y, h / 385, 256, 480); const q = ICO[k], u = X2(), R = q && u && u.fx && u.fx[q[0]]; if (!R) return false;
     const fr = R.f[0], s = h * q[1] / Math.max(fr[2], fr[3]); return x2(q[0], 0, x, y, 0, 0, { H: fr[3] * s }); };
   W.panels = { battle: pBattle, war: pWar };
+  W.SGD = { piece: drawPiece, bld: drawBld, eng: drawEng, shadow: wallShadow }; W.sprKey = sprKey;   /* 431：敵兵照勢力換兵圖 */   /* 432：城牆、設施、器具照天下爭霸的畫法畫在本傳地圖上 */
 })();
