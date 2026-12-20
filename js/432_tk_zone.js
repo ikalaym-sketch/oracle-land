@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/432_tk_zone.js
- * 版本    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻
+ * 版本    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
+ * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　新增：組合町 30 種與 2×2 地標（成立判定、町加成、地標建造／升級／休眠、專屬功能）；r3.820：接上地標 450、地形 55、17×17 底圖、道路與橋、民居 75 張新圖；地標可壓過小路與可開墾地形
  * 說明    : 天下爭霸——組合町（純邏輯）。資料在 a/tk/zones.json。
  *           成立：同一個相連塊（上下左右相連的建築）裡各種建築的數量達到 need；城下町（_adj）＝武家町、商人町兩個單類町相鄰。
@@ -78,7 +79,7 @@ G.TK = G.TK || {};
   Z.up = function (f, id, zid, sup) { const x = S().X[id], ok = Z.canUp(f, id, zid); if (ok !== true) return ok; const l = x.lm.find(q => q.z === zid), c = Z.cost(l.lv + 1);
     if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c); if (S().F[f].cmd <= 0) return '命令不足'; S().F[f].cmd--; TK.pay(f, c);
     const q = { k: 'lm', z: zid, to: l.lv + 1, left: Z.time(l.lv + 1, x), t: l.t }; TK.qAdd(x, q); if (TK.JOB && sup) TK.JOB.sup(f, q, sup, c); return true; };
-  Z.done = function (x, q) { x.lm = x.lm || []; const l = x.lm.find(o => o.z === q.z); if (l) l.lv = q.to; else x.lm.push({ z: q.z, lv: 1, t: q.t }); };
+  Z.done = function (x, q) { x.lm = x.lm || []; const l = x.lm.find(o => o.z === q.z); if (l) l.lv = q.to; else { x.lm.push({ z: q.z, lv: 1, t: q.t }); if (TK.NEWS && x.o) TK.NEWS.lm(x.o, CG().idOf(x), q.z); } };
   /* 格子：地標佔的 4 格（含施工中）→ 回傳 { tile: zid } */
   Z.tiles = function (x) { const m = {}; (x.lm || []).forEach(l => Z.cells(l.t).forEach(k => { m[k] = l.z; })); Z.lmQ(x).forEach(q => { if (q.to === 1) Z.cells(q.t).forEach(k => { m[k] = q.z; }); }); return m; };
   Z.at = (x, k) => { const m = Z.tiles(x); return m[k] || null; };

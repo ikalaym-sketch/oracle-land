@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/413_tk_ui.js
- * 版本    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白
+ * 版本    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
+ * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.821：軍事畫面改版（兵種站姿、兵力條、資源圖示、城防卡）
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
- * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.817.0：戰報加「負傷」
  * 說明    : 天下爭霸——第 1 批畫面與操作。
  *           選勢力（22 家卡片、讀檔）→ 天下圖 ⇄ 區域圖；頂列（年季回合、命令數、5 種資源、系統）；指令列（內政、人事、外交、軍事、出征、結束回合）；
  *           據點資訊卡（左下）；面板：領地一覽、城（4 項開發、建築格、本丸、城主、委任）、據點（產出建物、據點等級、升分城）、選武將、選建物、武將一覽、系統（存讀檔、回首頁）。
@@ -114,7 +114,7 @@ G.TK = G.TK || {};
     for (const [n, ic, fn] of L) { btn(bx, by, bw, 36, n, fn, { off: !fn, fs: 14, icon: ic }); bx += bw + gap; }
     sealBtn(G.LW - x0 - 66, by - 16, 62, 52, '結束回合', endTurn, 13);
     { const np = (S().pend || []).length; if (np && TK.WAR && !V.pnl) btn(G.LW - x0 - 66, by - 54, 62, 32, '待決 ' + np, () => TK.WAR.next(), { main: 1, fs: 13 }); }   /* 開戰面板關掉後：還沒打的仗留在這裡 */
-    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else guide(); } }   /* 下回合開頭：先聽差事回報，再選等級特性 */   /* 等級特性待選：先跳選擇 */   /* 開局引導：沒有別的面板、沒有待決戰鬥時才出 */
+    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.NEWS && TK.NEWS.pending()) panel({ k: TK.NEWS.pending() }); else guide(); } }   /* 434：天下動向 → 家臣具申 */   /* 下回合開頭：先聽差事回報，再選等級特性 */   /* 等級特性待選：先跳選擇 */   /* 開局引導：沒有別的面板、沒有待決戰鬥時才出 */
   function endTurn() { const fs0 = S().F[pf()]; if (fs0.cmd > 0 && !S().noCmdWarn && !(V.pnl && V.pnl.k === 'confirm')) { panel({ k: 'confirm', t: '還有 ' + fs0.cmd + ' 點命令沒用', sub: '要結束這一回合嗎？', yes: '結束回合', f: () => endTurn0(), opt: ['本局不再提醒', () => { S().noCmdWarn = !S().noCmdWarn; }, () => !!S().noCmdWarn] }); return; } endTurn0(); }   /* 命令點還有剩：先確認 */
   function endTurn0() { if (TK.INTEL && TK.INTEL.check()) return; const t0 = S().t, r0 = Object.assign({}, S().F[pf()].res), ns0 = TK.sitesOf(pf()).length; const ev = TK.next(); V._ec = 1; if (ev) turnSum(t0, r0, ns0); if (!ev) { if (TK.INTEL && TK.INTEL.check()) return; if (S().pend && S().pend.length && TK.WAR) TK.WAR.next(); return; }
     { const th = TK.threats ? TK.threats() : []; V.warn = th.length ? { t: performance.now(), L: th.map(a => fname(a.f) + ' → ' + M.siteName(a.tgt)) } : null; }   /* 來襲警告 */

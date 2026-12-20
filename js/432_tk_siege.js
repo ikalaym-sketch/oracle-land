@@ -1,6 +1,7 @@
 /*
  * 檔案    : js/432_tk_siege.js
- * Version : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * Version : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.822：牆與敵方設施生命調低（大軍約 1 分鐘打出破口）、守軍站近牆後
  * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸大小合戰（攻城、守城）接本傳引擎；牆不能穿（頭目突進、瞬移、擊退）、守方站牆內側；戰場限在天下爭霸範圍、牆不能穿改記邊、地圖武將走攻城路線、頭目隔牆遠距不算打中
  * 說明    : 天下爭霸的攻城戰照原設計（409 buildSiege：斜放牆、城門、凸出段、牆數看本丸、材質看城防、城防設施格、攻城器具、牆傷留到下一仗），
  *           戰鬥改由本傳合戰引擎（431）跑：士兵、武將、主角都是本傳的單位，城牆是地圖上的障礙。
@@ -37,7 +38,7 @@ G.TK = G.TK || {};
     let base, routes;
     if (mine === 1) { base = { x: sg.base.x, y: sg.base.y, r: 46 }; routes = [0.5, 0.25, 0.75].map(f => { const p = sn(F.x0 + 40, F.y0 + hh * f); return { x: [p[0] - 6, p[0] + 6], y: [p[1] - 8, p[1] + 8], w: 1, path: [] }; }); }   /* 守城：敵軍從左邊攻來 */
     else { const p0 = sn(F.x0 + 140, cy); base = { x: p0[0], y: p0[1], r: 46 };   /* 攻城：我方本陣在左，守軍站在第一道牆後 */
-      routes = [0.5, 0.25, 0.75].map(f => { const y = F.y0 + hh * f, x = LX(front, y) + 90, x1 = Math.min(sg.base.x - 60, x + (F.big ? 420 : 160)); return { x: [x, Math.max(x + 10, x1)], y: [y - 30, y + 30], w: 1, path: [] }; }); }
+      routes = [0.5, 0.25, 0.75].map(f => { const y = F.y0 + hh * f, x = LX(front, y) + 90, x1 = Math.min(sg.base.x - 60, x + (F.big ? 200 : 120));   /* r3.822：守軍站近牆後，看得到、射得到 */ return { x: [x, Math.max(x + 10, x1)], y: [y - 30, y + 30], w: 1, path: [] }; }); }
     return { n: S.info && S.info.site && TK.D.S[S.info.site] ? TK.D.S[S.info.site].n : '城', p: 4, auto: 1, sg: 1, base, banner: [base.x + 27, base.y - 8], ebanner: mine === 1 ? [F.x0 + 60, cy] : [sg.base.x - 20, sg.base.y - 10], routes, slots: [],
       human: ['yaribushi', 'ashiyumi'], yokai: ['akaoni'], boss: 'kagemusha', bossN: '敵將' }; };
 
@@ -48,9 +49,10 @@ G.TK = G.TK || {};
       const R4 = [[[-50, -50], [W + 50, -50], [W + 50, ya], [-50, ya]], [[-50, yb], [W + 50, yb], [W + 50, Hh + 50], [-50, Hh + 50]],
         [[-50, ya], [F.x0 - m, ya], [F.x0 - m, yb], [-50, yb]], [[F.x1 + m, ya], [W + 50, ya], [W + 50, yb], [F.x1 + m, yb]]];
       for (const q of R4) { d.obstacles.push(q); POLY.push([d, q]); } }   /* 一般地圖：戰場只在天下爭霸的戰場範圍內（牆從上緣接到下緣，不能從旁邊繞過去） */
-    for (const L of sg.lines) for (const p of L.P) { const r = p.max ? p.hp / p.max : 1; p.max = Math.round(p.max * HPF); p.hp = Math.round(p.max * r); p.fl = 0; if (p.hp > 0) addPoly(p);
+    const WK = C().wallK || 0.012;   /* r3.822：牆原本要打二十多分鐘，改成大軍約 1 分鐘打出破口 */
+    for (const L of sg.lines) for (const p of L.P) { const r = p.max ? p.hp / p.max : 1; p.max = Math.round(p.max * HPF * WK); p.hp = Math.round(p.max * r); p.fl = 0; if (p.hp > 0) addPoly(p);
       if (mine === 0 && p.hp > 0) { const y = cl(p.yc, M.F.y0 + 12, M.F.y1 - 12); if (y >= p.top - 4 && y <= p.bot + 4) { const e = I().spawnObj(c, 'twall', LX(L, y) - p.hl - 8, y, p.hp, { sgo: 1, sgp: p, hpMax: p.max, ratio: 1.6 }); if (e) p.ge = e; } } }
-    for (const b of sg.B) { const r = b.r0 || (b.max ? b.hp / b.max : 1); b.max = Math.round(b.max * HPF); b.hp = Math.round(b.max * r);
+    for (const b of sg.B) { const r = b.r0 || (b.max ? b.hp / b.max : 1); b.max = Math.round(b.max * HPF * (mine === 0 ? WK * 1.5 : 1));   /* 攻城時敵方設施也同比例調低 */ b.hp = Math.round(b.max * r);
       if (mine === 1) { const k = b.k === 'depot' ? 'ricepile' : b.k; if (b.k !== 'camp') { const st = I().addSt(c, k, b.x, b.y, r); if (st) { st.sgb = b; b.kst = st; if (st.poly) POLY.push([SC.def, st.poly]); } } }   /* 守城：照本傳合戰的防禦物上場 */
       else { const e = I().spawnObj(c, 'tbld', b.x, b.y, b.hp, { sgo: 1, sgb: b, hpMax: b.max, ratio: 1.3 }); if (e) b.ge = e; if (b.solid) { b.poly = [[b.x - 34, b.y - 12], [b.x + 34, b.y - 12], [b.x + 34, b.y + 10], [b.x - 34, b.y + 10]]; d.obstacles.push(b.poly); POLY.push([d, b.poly]); } } }
     const E0 = C().eng;
