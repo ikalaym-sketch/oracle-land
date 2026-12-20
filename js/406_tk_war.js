@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/406_tk_war.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　新增：出征、行軍、野戰、埋伏、攻城自動結算、戰後處理、滅亡、AI 軍事（2A）；研發效果（兵種加成、軍醫、生擒、劫掠、血宴、降靈、鬼宴、疾風、航路回合、看穿伏兵）；英雄效果（帶隊、全軍加成、傷兵、生擒、撤退、行軍、掠奪、奪名物、經驗、登用成功率）；外交與貿易（417）接入；戰爭迷霧 TK.visRegs／TK.seen、來襲 TK.threats、補給 TK.supplied；探索戰轉接 422；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；電腦徵兵保留兩期兵餉；電腦徵兵看預算、赤字裁兵、出征算全程糧；特性「全知」「隱密」全境情報；研發「狐火幻術」：電腦看到的兵力偏差；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）
  * 說明    : 天下爭霸——戰爭（純邏輯，不碰畫面）。
@@ -130,6 +131,7 @@ G.TK = G.TK || {};
     x.o = f; x.q = null; x.qs = []; x.wd = [];
     const lt = TK.TV(f, 'loot'); if (lt && f) { S.F[f].res.gold += lt; S.F[f].res.food += lt; }   /* 劫掠 */
     const pl = TK.TV(f, 'plunder'); if (pl && f && old && S.F[old]) { const r = S.F[old].res; for (const k in r) { const v = Math.floor(r[k] * pl); r[k] -= v; S.F[f].res[k] += v; } }   /* 掠奪（屠剛） */
+    if (old && f && old !== f && S.F[old] && S.F[f]) { const k0 = (x.city ? 0.3 : 0.1) / Math.max(1, TK.sitesOf(old).length), got = []; for (const r of TK.RES) { const v = Math.floor((S.F[old].res[r] || 0) * k0); if (v > 0) { S.F[old].res[r] -= v; S.F[f].res[r] = (S.F[f].res[r] || 0) + v; got.push(TK.RN[r] + ' +' + v); } } if (got.length && f === S.pf && S.F[f].capId) TK.log(S.F[f].capId, { k: 'big', n: '奪得倉庫　' + got.join('、') }); }   /* 攻下城＝奪走對方倉庫的一份（城 30%、據點 10%，除以對方據點數） */
     if (old && x.cap && f && S.F[old] && S.F[old].items && S.F[old].items.length) { S.F[f].items = (S.F[f].items || []).concat(S.F[old].items); S.F[old].items = []; }   /* 攻下主城：奪走對方倉庫的名物 */
     if (x.city) { x.dev.sec = Math.max(0, x.dev.sec + Math.round(m.capturedCity.sec * (1 - Math.min(1, TK.TV(f, 'newSec'))))); for (const k of ['agr', 'com', 'tec']) x.dev[k] = Math.round(x.dev[k] * m.capturedCity.dev); x.lord = ''; x.dl = ''; }
     if (old && x.cap) { x.cap = 0; const cs = TK.citiesOf(old).sort((a, b) => X(b).pop - X(a).pop), nc = cs[0] || TK.sitesOf(old)[0];
@@ -140,22 +142,26 @@ G.TK = G.TK || {};
   /* 結算套用（快進＝TK.fight 的結果；觀戰＝409 即時戰鬥算出的結果；兩者都已把損失扣在 tr 上） */
   /* 戰後研發效果：血宴（回收自己陣亡）、劫掠（收編敵方陣亡）、鬼宴（下一場加攻） */
   function spoils(f, tr, dOwn, dFoe) { if (!f) return; TK.addTr(tr, dOwn, TK.TV(f, 'recover')); TK.addTr(tr, dFoe, TK.TV(f, 'enlist')); }
+  /* 戰利品（r3.818.2）：每擊敗一名敵將 金 200＋20×等級、糧 150＋15×等級；野戰打贏另搶敗方糧倉 3%（最多 2000） */
+  function lootWin(f, loseH, lf, field, ev) { const S = TK.S; if (!f || !S.F[f]) return; let g = 0, fo = 0; for (const n of loseH || []) { const h = S.H[n], lv = (h && h.lv) || 1; g += 200 + 20 * lv; fo += 150 + 15 * lv; }
+    if (field && lf && S.F[lf] && lf !== f) { const t = Math.min(2000, Math.floor(S.F[lf].res.food * 0.03)); if (t > 0) { S.F[lf].res.food -= t; fo += t; } }
+    if (!g && !fo) return; S.F[f].res.gold += g; S.F[f].res.food += fo; if (f === S.pf && S.F[f].capId) TK.log(S.F[f].capId, { k: 'big', n: '戰利品　金 +' + g + '、糧 +' + fo }); }
   function feastSet(win, lose) { for (const f of [win, lose]) if (f && TK.S.F[f]) TK.S.F[f].feast = f === win && TK.TV(f, 'feast') ? 1 : 0; }
   function applyField(A, B, r, amb, res, ev) { const m = MN(), W = res.win === 'A' ? A : B, Lz = res.win === 'A' ? B : A;
     wound(res.dA, A.from, A.f, A.H); wound(res.dB, B.from, B.f, B.H); if (TK.battleXp) TK.battleXp((res.win === 'A' ? A : B).H, (res.win === 'A' ? B : A).H, ev);
-    spoils(W.f, W.tr, res.win === 'A' ? res.dA : res.dB, res.win === 'A' ? res.dB : res.dA); feastSet(W.f, Lz.f);
+    spoils(W.f, W.tr, res.win === 'A' ? res.dA : res.dB, res.win === 'A' ? res.dB : res.dA); feastSet(W.f, Lz.f); lootWin(W.f, Lz.H, Lz.f, 1, ev);
     const back = nearestOwn(Lz.f, r); res.capK = TK.mvH(W.H, 'captK'); Lz.H = captureHeroes(Lz.H, W.f, !back, ev, res);
     ev.push({ k: 'field', r, a: A.f, b: B.f, win: W.f, amb: !!amb, ta: TK.teams(A.tr), tb: TK.teams(B.tr) });
     syncU(W); disband(Lz, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(Lz.H, 'retreatCut')));   /* 斷後、仁王立 */ if (!TK.teams(W.tr)) disband(W, nearestOwn(W.f, r), 0); }
   function applySiege(a, D, res, ev) { const S = TK.S, m = MN(), x = X(a.tgt), old = x.o;
     wound(res.dA, a.from, a.f, a.H); if (TK.battleXp) TK.battleXp(res.win === 'A' ? a.H : D.H, res.win === 'A' ? D.H : a.H, ev); feastSet(res.win === 'A' ? a.f : old, res.win === 'A' ? old : a.f);
-    if (res.win === 'A') { const otherSite = nearestOwn(old, TK.D.S[a.tgt].r, a.tgt); spoils(a.f, a.tr, res.dA, res.dB); res.capK = TK.mvH(a.H, 'captK');
+    if (res.win === 'A') { const otherSite = nearestOwn(old, TK.D.S[a.tgt].r, a.tgt); spoils(a.f, a.tr, res.dA, res.dB); lootWin(a.f, D.H, old, 0, ev); res.capK = TK.mvH(a.H, 'captK');
       if (!old) TK.addTr(a.tr, res.dB, TK.TV(a.f, 'kourei'));   /* 降靈：收編野怪 */
       captureHeroes(D.H, a.f, !otherSite, ev, res).forEach(n => { if (otherSite) S.H[n].at = otherSite; });
       if (old && otherSite) TK.addTr(X(otherSite).tr, x.tr, 1 - m.retreatLoss);
       x.tr = {}; TK.takeSite(a.tgt, a.f, ev); ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: a.f, ta: TK.teams(a.tr) });
       disband(a, a.tgt, 0); }
-    else { wound(res.dB, a.tgt, old, D.H); spoils(old, x.tr, res.dB, res.dA); const back = nearestOwn(a.f, TK.D.S[a.tgt].r); res.capK = TK.mvH(D.H, 'captK'); a.H = captureHeroes(a.H, old, !back, ev, res);
+    else { wound(res.dB, a.tgt, old, D.H); spoils(old, x.tr, res.dB, res.dA); lootWin(old, a.H, a.f, 0, ev); const back = nearestOwn(a.f, TK.D.S[a.tgt].r); res.capK = TK.mvH(D.H, 'captK'); a.H = captureHeroes(a.H, old, !back, ev, res);
       ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: old, ta: TK.teams(a.tr) }); disband(a, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(a.H, 'retreatCut'))); } }
   const mine = (...fs) => TK.defer && fs.includes(TK.S.pf);   // 跟玩家有關的仗先擱著，回合結束後讓玩家選觀戰或快進
   TK.warStep = function () { const S = TK.S, m = MN(), ev = []; S.pend = S.pend || [];

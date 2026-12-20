@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/422_tk_explore.js
- * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.817.0：探索／試煉改走本傳引擎（430 fromExp）
  * 舊版    : r3.814.0  (2026-12-20)　新增：E 期——妖氣、山賊／妖怪作亂、探索戰（分波、整備、兵糧袋、撤退保留進度）、試煉（社寺據點 5 級）；修：EX.turn 在 S.YQ 未建立時當掉（先取 YQ 再寫）、社寺判定改一次算好；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；特性「探險」「修驗」探索獎勵加成；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）
  * 說明    : 天下爭霸——探索與作亂（邏輯＋出發面板）。戰鬥沿用 409 的小合戰（沒有城牆），親自操作／觀戰照舊。
@@ -75,11 +76,11 @@ G.TK = G.TK || {};
   EX.resolve = function (p, res) { const s = S(), S0 = TK.BAT.b, e = S0 && S0.ex, n = e ? e.n : EX.waves(p.id, p.m), win = res.win === 'A' && !(S0 && S0.done && S0.done.retreat), done = win ? n : Math.max(0, e ? e.w : 0), src = s.X[p.src], ev = [];
     for (const k in p.tr) src.tr[k] = (src.tr[k] || 0) + p.tr[k]; TK.addTr(src.tr, {});   /* 剩下的兵回城 */
     for (const k in res.dA || {}) { const wd = Math.floor(res.dA[k] / 2); if (wd > 0) (src.wd = src.wd || []).push([k, wd, 3]); }   /* 陣亡的一半進傷兵 */
-    const fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), gain = { gold: Math.round(80 * done * Math.max(1, lv) * xk), wood: Math.round(40 * done * xk), stone: Math.round(30 * done * xk) }, out = [];   /* 特性「探險」「修驗」：探索獎勵加成 */
+    const fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * done * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * done * xk) }, out = [];   /* 獎勵看地形：平原金糧、山林木石、雪原荒漠石鐵… */   /* 特性「探險」「修驗」：探索獎勵加成 */
     if (p.m !== 'trial' || EX.trialLv(p.id) >= p.lv) for (const k in gain) if (gain[k]) { fs.res[k] = (fs.res[k] || 0) + gain[k]; out.push(TK.RN[k] + ' +' + gain[k]); }
     p.H.forEach(h => TK.gainXp && TK.gainXp(h, 40 * done + (win ? 80 : 0)));
     if (p.m === 'trial') { if (win && EX.trialLv(p.id) < p.lv) { (s.TRL = s.TRL || {})[p.id] = p.lv; const rp = Math.round(TK.rpGain(pf()) * (0.5 + p.lv * 0.3)); if (TK.rpAdd) TK.rpAdd(pf(), rp); out.push('研發點 +' + rp);
-        const ld = p.H[0], h = s.H[ld], TRS = D().TR, gl = TRS && TRS.gen ? TRS.gen.map(q => q.n).filter(t => !h.tr.includes(t)) : []; if (h && gl.length && h.tr.length < (TRS.max || 3)) { const t = gl[Math.floor(rnd() * gl.length)]; h.tr.push(t); out.push(ld + ' 得到特性「' + t + '」'); } } }
+        const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); } } } }   /* 試煉的特性改成 3 選 1（跟等級特性同一個畫面） */
     else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
       const cl = fs.clue && fs.clue.id === p.id && fs.clue.u >= s.t; if (cl) delete fs.clue;   /* 名物線索：這處探索打完必得名物 */
       if (win && (cl || rnd() < 0.25 + lv * 0.05)) { const own = new Set((fs.items || []).concat(...Object.values(s.H).map(h => h.it || []))), rk = cl || rnd() < 0.15 + lv * 0.03 ? '名物' : '珍品', L = D().IT.list.filter(q2 => q2.r === rk && !own.has(q2.n)); if (L.length) { const it = L[Math.floor(rnd() * L.length)]; (fs.items = fs.items || []).push(it.n); out.push('得到「' + it.n + '」'); } } }

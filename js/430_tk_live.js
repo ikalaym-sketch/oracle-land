@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/430_tk_live.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸戰鬥改用本傳引擎——第 0 期（進出本傳引擎、隔離本傳存檔、天下爭霸數值上場）；r3.817.0：開戰面板「親自操作」野戰接本傳引擎（fromBattle：兵力、武將、地圖照這一戰，打完照剩兵寫回 406）；加盾減傷；r3.817.0：攻城／守城（BT.start→432）、探索試煉（fromExp）、戰中倒下負傷
  * 說明    : 規劃見專案文件 2026-12-20_1520_TENKA_LIVE_BATTLE_PLAN_v1。
  *           ・TL.start(o)：從天下爭霸進本傳引擎打一場。o = { map（本傳場景 id）, mode（'home'＝本傳合戰守本陣／城門）, hero（天下爭霸武將名）, lv（戰鬥等級）, units（[兵種,…]）, done(res) }
@@ -65,6 +66,7 @@ G.TK = G.TK || {};
     delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
     try { G.RPG.init(); G.RPG.recalc(); } catch (e) {}
     G.mode = 'tenka'; G.MENU.open = false; G.DLG.list = null; if (TK.UI && TK.UI.V && !TK.UI.V.pnl && !['world', 'region'].includes(TK.UI.V.scr)) TK.UI.open('world');   /* 打完回到原本的畫面（地區畫面就留在地區） */
+    try { bring(res); } catch (e) { console.warn('tk bring', e); }
     if (o && o.done) try { o.done(res); } catch (e) { console.warn(e); } }
   /* 結算：我方各兵種剩幾名（場上活著＋還沒出的隊×4）、敵方剩幾名 */
   function tally(c) { const tk = c.tk || {}, my = {}, foe = {};
@@ -72,7 +74,11 @@ G.TK = G.TK || {};
     for (const q of (c.foeQ || []).concat(c.spawnQ || [], c.bq || [])) if (q.tk) foe[q.tk] = (foe[q.tk] || 0) + 1;
     if (c.tkLeft) for (const k in c.tkLeft) foe[k] = (foe[k] || 0) + c.tkLeft[k]; else for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) foe[e.tkK] = (foe[e.tkK] || 0) + 1;
     const expW = c.ex ? Math.max(0, c.ex.w) : 0, GN = G.TK.KZ && G.TK.KZ.GEN, down = (tk.gens || []).filter(q => q.n && !q.anon && (q.dead || q.downs > 0)).map(q => q.n);   /* 戰中倒下過的我方武將（戰後負傷） */
-    return { ok: !!(c.res && c.res.ok), why: (c.res && c.res.why) || '', my, foe, down, expW, kills: c.kills || 0, bhp: c.bhpMax ? c.bhp / c.bhpMax : 0 }; }
+    return { ok: !!(c.res && c.res.ok), why: (c.res && c.res.why) || '', my, foe, down, expW, kills: c.kills || 0, bhp: c.bhpMax ? c.bhp / c.bhpMax : 0, items: (c.items || []).slice(), rice: Math.max(0, (c.rice || 0) - (c.rice0 || 0)) }; }
+  /* 戰後帶回（r3.818.2）：沒用完的合戰道具收進勢力倉庫、戰中多拿到的兵糧換成勢力的糧 */
+  function bring(res) { const S = TK.S, fs = S && S.F[S.pf]; if (!fs || !res) return; const got = [], WL = (TK.D.N.warItem || {}).list || {}; fs.wi = fs.wi || {};
+    for (const k of res.items || []) if (WL[k]) { fs.wi[k] = (fs.wi[k] || 0) + 1; got.push(WL[k].n); } if (res.rice > 0) { fs.res.food += res.rice; got.push('糧 +' + res.rice); }
+    if (got.length && fs.capId) TK.log(fs.capId, { k: 'big', n: '戰場帶回　' + got.join('、') }); res.got = got; }
   /* ---------- 天下爭霸開戰面板「親自操作」（野戰）：照這一戰的兩方兵力、武將開本傳引擎合戰，打完照剩下的兵寫回（406 resolve） ---------- */
   const KK = { yari: 'spear', tate: 'shield', yumi: 'bow', teppo: 'gun', nin: 'ninja', musha: 'samurai' }, TT = { spear: 'yari', shield: 'tate', bow: 'yumi', gun: 'teppo', ninja: 'nin', samurai: 'musha' };
   function gensOf(sd) { if (sd.u && sd.u.length) { const L = sd.u.filter(u => u.c > 0 && KK[u.k]).map(u => ({ n: u.n || '', anon: u.n ? 0 : 1, k: KK[u.k], teams: u.c, w: u.w })); for (const n of sd.H || []) if (n && !L.some(q => q.n === n)) L.push({ n, k: L[0] ? L[0].k : 'spear', teams: 0 }); return L; }   /* 出征單位：一位武將帶幾隊什麼兵 */
@@ -106,6 +112,6 @@ G.TK = G.TK || {};
         let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; } if (after) after(ev, r2); } }); };
   TL.abort = () => { const c = G.TK.KZ && G.TK.KZ.c; leave(c ? Object.assign(tally(c), { ok: false, why: '撤退' }) : { ok: false, why: '撤退' }); };
   /* 本傳合戰結算後 1.5 秒回天下爭霸（在合戰自己回城之前）；09_main 每格呼叫 */
-  TL.tick = function () { if (!TL.on) return; const K = G.TK.KZ, c = K && K.c;
+  TL.tick = function () { if (!TL.on) return; const K = G.TK.KZ, c = K && K.c; if (c && c.rice0 === undefined && c.rice !== undefined) c.rice0 = c.rice;   /* 開場的兵糧不算戰利品 */
     if (c && c.done && c.res) { if (!TL.endT) TL.endT = G.t + 90; if (G.t >= TL.endT) leave(tally(c)); } };
 })();
