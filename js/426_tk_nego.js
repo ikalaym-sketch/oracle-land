@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/426_tk_nego.js
- * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-20)　新增：談判畫面（仿信長之野望）——交涉值天秤、交涉材料、成果分段、心境與期望；用在外交（同盟、停戰、通商、請求出兵）、回覆電腦提議（還價）、訪才登用；外交／人事結果做成對話場景（TK.CL.scene）；Q6 談判零件接入（天秤三件、交涉值框、成果框、材料清單、材料列、三態材料鈕、回覆氣泡）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；談判／登用對話加多：開場依友好或野心、我方來意、答覆分大成功／差一點、我方收尾；談判中對方反應 5 段＋期望材料台詞；交涉材料列表可捲動（原本超過 2 列會被切掉）
@@ -37,11 +38,12 @@ G.TK = G.TK || {};
     if (m.k === 'gold' || m.k === 'ask') v = m.v; else if (m.k === 'food') v = m.v * 0.5; else if (m.k === 'tri') v = m.v * 3; else if (m.k === 'lord') v = c.lord;
     else if (m.k === 'item') v = m.id ? c.item[TK.itOf(m.id).r] || 1500 : 0; else if (m.k === 'site') { const x = m.id && S().X[m.id]; v = x ? (x.city ? c.site[1] : c.site[0] * (x.lv || 1)) : 0; }
     else if (m.k === 'prom') v = m.id ? 1500 + TK.power(TK.siteSide(m.id)) / 8 : 0;
-    if (m.k === p.wish || (m.k === 'site' && p.wish === 'site')) v *= c.wishK; return m.k === 'ask' ? -v : v; };
+    if (!m.fx && (m.k === p.wish || (m.k === 'site' && p.wish === 'site'))) v *= c.wishK; return m.k === 'ask' ? -v : v; };   /* fx＝對方原條件（對方自己給的），不乘期望 */
   NG.base = function (p) { const c = CF(), ch = p.L.env ? (TK.hs(p.L.env)[4] - 50) / 2 : 0;
     if (p.mode === 'hire') return Math.round(TK.visitRate(pf(), p.L.env, p.t) * 140);   /* 成功率已含魅力 */
-    const nd = TK.DEAL.need(p.mode === 'prop' ? pf() : pf(), p.g, p.act, p.mode === 'dip' ? p.L.env : null, p.arg);
-    return Math.round(100 - nd / c.unit + (p.mode === 'prop' ? 30 : ch)); };
+    if (p.mode === 'prop') return Math.round(100 + TK.DEAL.want(p.g, pf(), p.act === 'help' ? 'helpReq' : p.act, p.arg) / c.unit);   /* 對方來提議：基礎＝對方有多想談成；扣掉它自己開的條件後，原條件一定在 100 以上 */
+    const nd = TK.DEAL.need(pf(), p.g, p.act, p.L.env, p.arg);
+    return Math.round(100 - nd / c.unit + ch); };
   NG.rows = p => p.mats.map(m => ({ m, pts: Math.round(NG.val(m, p) / CF().unit) })).concat((p.fixed || []).map(m => ({ m, pts: -Math.round(NG.val(m, p) / CF().unit), fixed: 1 })));
   NG.total = p => NG.base(p) + NG.rows(p).reduce((a, r) => a + r.pts, 0);
   NG.tier = v => (v >= 200 ? 3 : v >= 150 ? 2 : v >= 100 ? 1 : 0);
@@ -58,7 +60,7 @@ G.TK = G.TK || {};
   NG.open = function (mode, o) { const me = pf(), p = Object.assign({ k: 'nego', mode, mats: [], fixed: [], back: U.V.pnl }, o);
     if (mode === 'dip') { p.L = { n: o.env, env: o.env }; p.R = { n: lordOf(o.g) }; p.wish = NG.wish(o.g, me); }
     else if (mode === 'prop') { const q = (S().prop || [])[0]; p.q = q; p.g = q.f; p.act = q.act; p.arg = q.tgt; p.L = { n: lordOf(me) }; p.R = { n: bestEnv(q.f) || lordOf(q.f) }; p.wish = NG.wish(q.f, me);
-      const d = q.deal || TK.DEAL.empty(); for (const k of ['gold', 'food']) { if (d.ask && d.ask[k]) p.mats.push({ k, v: d.ask[k] }); if (d.give && d.give[k]) p.fixed.push({ k, v: d.give[k] }); } if (d.tri) p.fixed.push({ k: 'tri', v: d.tri }); }
+      const d = q.deal || TK.DEAL.empty(); for (const k of ['gold', 'food']) { if (d.ask && d.ask[k]) p.mats.push({ k, v: d.ask[k] }); if (d.give && d.give[k]) p.fixed.push({ k, v: d.give[k], fx: 1 }); } if (d.tri) p.fixed.push({ k: 'tri', v: d.tri, fx: 1 }); if (d.site) p.fixed.push({ k: 'site', id: d.site, fx: 1 }); }
     else if (mode === 'hire') { p.L = { n: o.env, env: o.env }; p.R = { n: o.t }; p.act = 'hire'; p.wish = 'gold'; }
     U.V.pnl = p; };
   /* 材料：可加入的種類 */
@@ -83,7 +85,8 @@ G.TK = G.TK || {};
       else if (m.k === 'tri' && B) TK.rel(me, g).tri = { from: me, to: g, v: m.v };
       else if (m.k === 'prom' && B) (s.PM = s.PM || []).push({ f: g, tgt: m.id, until: s.t + 12 });
       else if (m.k === 'ask' && B) { const v = Math.min(B.res.gold || 0, m.v); B.res.gold -= v; A.res.gold += v; } }
-    for (const m of p.fixed || []) if (B && (m.k === 'gold' || m.k === 'food')) { const v = Math.min(B.res[m.k] || 0, m.v); B.res[m.k] -= v; A.res[m.k] = (A.res[m.k] || 0) + v; } else if (B && m.k === 'tri') TK.rel(g, me).tri = { from: g, to: me, v: m.v }; }
+    for (const m of p.fixed || []) if (B && (m.k === 'gold' || m.k === 'food')) { const v = Math.min(B.res[m.k] || 0, m.v); B.res[m.k] -= v; A.res[m.k] = (A.res[m.k] || 0) + v; } else if (B && m.k === 'tri') TK.rel(g, me).tri = { from: g, to: me, v: m.v };
+      else if (B && m.k === 'site' && s.X[m.id] && s.X[m.id].o === g) { const x = s.X[m.id], cap = s.X[B.capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = me; x.lord = ''; } }   /* 對方割讓的據點 */
   function effect(p, me, g, tr) { const s = S(), r = TK.rel(me, g), c = CF();
     if (p.act === 'ally') { r.al = s.t + c.dur.ally[tr - 1]; r.tr = 0; r.fr = Math.min(100, r.fr + 5); }
     else if (p.act === 'truce') r.tr = s.t + c.dur.truce[tr - 1];
@@ -121,15 +124,15 @@ G.TK = G.TK || {};
     let y = 126; if (!K.nine('nego_tier_panel', cx0, y, cw, tph, 0.5)) X.box(cx0, y, cw, tph, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); (TIER[p.act] || []).forEach((t, i) => { const on = tr === i + 1, ty = y + 4 + trh / 2 + i * trh; G.txt(String([100, 150, 200][i]), cx0 + 34, ty, tfz, on ? '#2a6ac0' : P.ink, 'center', G.FONT, 900); G.txt(X.fit(t, cw - 74, tfz), cx0 + 64, ty, tfz, on ? '#2a6ac0' : P.ink, 'left', G.FONT_S, 900); });
     /* 交涉材料列表 */
     y = 194; const rows = NG.rows(p), lh = 25, lb = Hh - 82; if (!K.nine('nego_list_panel', cx0, y, cw, lb - y, 0.5)) X.box(cx0, y, cw, lb - y, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); G.txt('交涉', mx, y + 6 + 6 * G.FS(), 12, P.sub, 'center', G.FONT_S, 900);
-    G.txt('基礎', cx0 + 16, y + 28, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(NG.base(p)), cx1 - 16, y + 28, 12, P.sub, 'right', G.FONT, 900);
+    G.txt('對方的意向', cx0 + 16, y + 28, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(NG.base(p)), cx1 - 16, y + 28, 12, P.sub, 'right', G.FONT, 900);
     const ry0 = y + 38, rhh = lb - 4 - ry0; X.scrollBox(cx0, ry0, cw, rhh, rows.length * lh, oy => { const r0 = X.reg(); rows.forEach((r, i) => { const yy = ry0 + 2 + i * lh - oy, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && yy >= ry0 - 1 && yy + 20 <= ry0 + rhh + 1); if (!K.h3('nego_row', cx0 + 8, yy - 1, cw - 16, 22)) { c.fillStyle = 'rgba(133,79,11,.08)'; c.fillRect(cx0 + 4, yy - 2, cw - 8, lh - 4); }
-      G.txt((r.fixed ? '對方給・' : '') + MN[m.k], cx0 + 12, yy + 10, 12, r.fixed ? P.ng : P.ink, 'left', G.FONT_S, 900);
-      const vx = cx0 + 110, vw = cw - 110 - 90; let vt = '';
+      const gain = r.fixed || m.k === 'ask'; G.txt(r.fixed ? '我方得到・' + (m.k === 'site' ? '領地' : MN[m.k]) : m.k === 'ask' ? '我方索取・金錢' : '我方付出・' + MN[m.k], cx0 + 12, yy + 10, 12, gain ? P.ok : P.ng, 'left', G.FONT_S, 900);   /* 綠＝我方得到、紅＝我方付出 */
+      const vx = cx0 + 130, vw = cw - 130 - 100; let vt = '';
       if (m.v !== undefined) vt = (m.k === 'tri' ? '每年 ' : '') + m.v; else if (m.k === 'item') vt = m.id; else if (m.k === 'site' || m.k === 'prom') vt = M().siteName(m.id); else if (m.k === 'lord') vt = '任命為城主';
       if (!r.fixed && m.v !== undefined) { X.btn(vx, yy, 24, 20, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, { fs: 12 }); G.txt(vt, vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT, 900); X.btn(vx + vw - 24, yy, 24, 20, '+', () => { m.v += STEP[m.k]; }, { fs: 12 }); }
       else if (!r.fixed && (m.k === 'item' || m.k === 'site' || m.k === 'prom')) X.btn(vx, yy, vw, 20, X.fit(vt, vw - 12, 12), () => NG.cycle(p, m), { fs: 11 });
       else G.txt(X.fit(vt, vw, 12), vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT_S, 900);
-      G.txt((r.pts >= 0 ? '+' : '') + r.pts, cx1 - 40, yy + 10.5, 13, r.pts >= 0 ? P.ok : P.ng, 'right', G.FONT, 900);
+      G.txt('意願 ' + (r.pts >= 0 ? '+' : '') + r.pts, cx1 - 40, yy + 10.5, 11, P.sub, 'right', G.FONT, 700);   /* 這一項讓對方多想／少想答應 */
       if (!r.fixed) X.btn(cx1 - 32, yy, 24, 20, '×', () => { p.mats.splice(p.mats.indexOf(m), 1); }, { fs: 12 }); }); X.setReg(r0); });   /* 材料多時可捲動 */
     /* 材料按鈕 */
     const ks = NG.kinds(p), bw = Math.min(84, (cw - 4 * (ks.length - 1)) / ks.length); ks.forEach((k, i) => { const on = p.mats.some(m => m.k === k); X.btn(cx0 + i * (bw + 4), lb + 6, bw, 26, MN[k], () => { const r = NG.add(p, k); if (r !== true) X.toast(r); }, { fs: 11, on, off: on, sk: 'nego_mat' }); });
@@ -137,7 +140,7 @@ G.TK = G.TK || {};
     { const rx = W - bs - 6 - G.SAFE.r, ry = 34 + bs + 22, rw = bs; if (!K.nine('nego_speech', rx - 6, 38, rw + 4, 44, 0.5)) X.box(rx - 6, 40, rw + 4, 40, 'rgba(255,250,236,.92)', 'rgba(133,79,11,.5)', 10); G.txt(X.fit(line(v, p), rw - 28, 12), rx + rw / 2 - 4, 58, 12, P.ink, 'center', G.FONT_S, 900);
       if (p.mode !== 'hire') { const rel = TK.relOf(me, p.g), fr = TK.rel(me, p.g).fr; if (!K.nine('nego_tier_panel', rx - 6, ry, rw + 4, 46, 0.5)) X.box(rx - 6, ry, rw + 4, 46, 'rgba(255,250,236,.88)', 'rgba(133,79,11,.4)', 4);
         G.txt('心境', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); G.txt(rel.n + '　友好 ' + fr, rx + 48, ry + 14, 12, P.ink, 'left', G.FONT_S, 900);
-        G.txt('期望', rx + 8, ry + 32, 12, P.sub, 'left', G.FONT_S, 900); G.txt(WN[p.wish] || '金錢', rx + 48, ry + 32, 12, '#2a6ac0', 'left', G.FONT_S, 900); }
+        G.txt(p.mode === 'prop' ? '看重' : '期望', rx + 8, ry + 32, 12, P.sub, 'left', G.FONT_S, 900); G.txt(WN[p.wish] || '金錢', rx + 48, ry + 32, 12, '#2a6ac0', 'left', G.FONT_S, 900); }
       else { const h = H(p.t); if (!K.nine('nego_tier_panel', rx - 6, ry, rw + 4, 46, 0.5)) X.box(rx - 6, ry, rw + 4, 46, 'rgba(255,250,236,.88)', 'rgba(133,79,11,.4)', 4); G.txt('野心', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(h.amb || 50), rx + 48, ry + 14, 12, P.ink, 'left', G.FONT, 900); } }
     /* 左：換使者 */
     if (p.mode !== 'prop') { const E = TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap), i = E.indexOf(p.L.env), lx = 10 + G.SAFE.l, ly = 34 + bs + 22;

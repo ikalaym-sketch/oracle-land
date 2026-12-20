@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/418_tk_diplo_ui.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　新增：外交畫面（勢力名單、關係、8 種交涉、選使者）、貿易畫面（市場匯率走勢、商人、通商與商路）；提議彈窗；交涉改成左右排；外交行動、貿易分頁加第三批圖示；425 交涉條件編輯、還價、電腦提議顯示條件與還價；談判改用 426 畫面（交涉、還價）；外交／人事結果做成對話場景（TK.CL.scene）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）
  * 說明    : 天下爭霸——外交、貿易畫面。面板登記在 TK.UI.ext：dipl 外交、dact 交涉（選禮物／目標＋使者）、trade 貿易（分頁 mk 市場、mc 商人、rt 通商與商路）。
  * 依賴    : 402（M.crest）、407、408、413（TK.UI.kit）、417
@@ -102,13 +103,22 @@ G.TK = G.TK || {};
           if (!(TK.CL && TK.CL.scene && TK.CL.scene(a === 'split' && ok ? { f: g, L: e, R: lead, side: 'L', k, back: p.back } : { f: g, L: e, R: lead, pre: ['L', 'env'], v: { A: AN[a] || '' }, k: J0(k), back: p.back }))) { X.toast(fname(g) + (ok ? '：同意了' : ' 拒絕了')); U.V.pnl = p.back; } } else X.toast(r); }, { fs: 13, main: 1, off: busy || ok !== true || !fs.cmd, why: busy ? '本回合已行動' : ok !== true ? ok : '命令不足' }); }); X.setReg(r0); }); };
 
   /* 電腦的提議：接受／拒絕 */
+  /* 電腦的使者：先進對話（使者開口提條件，語氣看實力差距）→ 答應／談條件／回絕；對話台詞沒載入時才直接顯示卡片 */
+  const offerTxt = d => { if (!d) return ''; const a = ['gold', 'food', 'iron'].filter(k => d.give && d.give[k]).map(k => TK.RN[k] + ' ' + d.give[k]); if (d.site) a.push('「' + TK.MAP.siteName(d.site) + '」'); return a.join('、'); };
+  function propTalk(q) { const g = q.f, me = pf(), fd = D().FB[g], env = TK.heroesOf(g).filter(n => !S().H[n].cap).sort((a1, b1) => TK.hs(b1)[4] - TK.hs(a1)[4])[0] || fd.lead, gap = Math.max(1, TK.facPower(me)) / Math.max(1, TK.facPower(g)), tone = gap >= 1.5 ? 'low' : gap <= 0.67 ? 'high' : 'even', G2 = offerTxt(q.deal);
+    const back0 = () => { U.V.pnl = null; }, ks = ['propo_' + q.act + '_' + tone + (G2 ? '' : '_n'), 'propo_' + q.act + '_' + tone];
+    return TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, v: { G: G2, T: q.tgt ? TK.MAP.siteName(q.tgt) : '', A: { ally: '結盟', truce: '停戰', trade: '通商', help: '出兵' }[q.act] }, k: ks, back: null,
+      after: t => { t.opts = [{ t: '答應', main: 1, f: () => { if (X.res(TK.propAnswer(0, true)) && !(TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) back0(); } },
+        { t: '談條件', f: () => { U.V.pnl = { k: 'prop' }; TK.NEGO.open('prop', {}); } },
+        { t: '回絕', f: () => { TK.propAnswer(0, false); if (!TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_no'], k: 'prop_ng', back: null })) back0(); } }]; } }); }
   U.ext.prop = function (p) { const L = S().prop || []; if (!L.length) { U.V.pnl = null; return; } const q = L[0], g = q.f, fd = D().FB[g], me = pf();
+    if (!q.talked) { q.talked = 1; if (propTalk(q)) return; }
     const f = X.frame(fd.n + '的使者', Math.min(480, G.LW - 40), 256), x0 = f.x + 20, y = f.y + 46;
     if (!K.nine('ui_portrait_frame', x0 - 4, y - 4, 96, 96, 0.3)) X.box(x0 - 4, y - 4, 96, 96, '#efe6d2', '#854f0b'); TK.PORT.draw(fd.lead, x0, y, 88, 88, 1); crest(g, x0 + 84, y + 84, 13);
     const tx = x0 + 112, rel = TK.relOf(me, g), r = TK.rel(me, g); G.txt(fd.n, tx, y + 12, 16, C.ink, 'left', G.FONT_S, 900); chip(tx + 70, y + 2, 46, 18, rel.n, RELC[rel.k]); G.txt('友好度 ' + r.fr, tx + 126, y + 12, 12, frCol(r.fr), 'left', G.FONT, 900);
     const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每回合雙方各收金 ' + TK.ptGold(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? TK.MAP.siteName(q.tgt) : '') + '（12 回合內）'] }[q.act];
     G.txt(T[0], tx, y + 44, 15, '#854f0b', 'left', G.FONT_S, 900); G.txt(T[1], tx, y + 68, 12, C.sub, 'left', G.FONT, 900);
-    const dt = q.deal, tl = []; if (dt) { const tx2 = o => ['gold', 'food', 'iron'].filter(k => o && o[k]).map(k => TK.RN[k] + ' ' + o[k]).join('、'); if (tx2(dt.give)) tl.push(['對方給', tx2(dt.give), C.ok]); if (tx2(dt.ask)) tl.push(['要求我方', tx2(dt.ask), '#b8352a']); if (dt.tri) tl.push(['每年進貢', '金 ' + dt.tri, C.ok]); }
+    const dt = q.deal, tl = []; if (dt) { const tx2 = o => ['gold', 'food', 'iron'].filter(k => o && o[k]).map(k => TK.RN[k] + ' ' + o[k]).join('、'); if (tx2(dt.give)) tl.push(['對方給', tx2(dt.give), C.ok]); if (tx2(dt.ask)) tl.push(['要求我方', tx2(dt.ask), '#b8352a']); if (dt.tri) tl.push(['每年進貢', '金 ' + dt.tri, C.ok]); if (dt.site) tl.push(['割讓', TK.MAP.siteName(dt.site), C.ok]); }
     tl.forEach(([a1, b1, cl], i) => { G.txt(a1, tx, y + 92 + i * 20, 12, C.sub, 'left', G.FONT_S, 900); G.txt(b1, tx + 70, y + 92 + i * 20, 12, cl, 'left', G.FONT_S, 900); });
     if (L.length > 1) G.txt('還有 ' + (L.length - 1) + ' 件', f.x + f.w - 20, f.y + 15, 12, C.sub, 'right');
     const by = f.y + f.h - 44, bw3 = 110; X.btn(f.x + f.w / 2 - bw3 * 1.5 - 10, by, bw3, 30, '接受', () => { const env = TK.heroesOf(g).sort((a1, b1) => TK.hs(b1)[4] - TK.hs(a1)[4])[0] || fd.lead; if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商' })[q.act]); }, { fs: 13, main: 1 });

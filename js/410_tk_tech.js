@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/410_tk_tech.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.814.0  (2026-12-19)　新增：研發系統（研發點、研發佇列、效果查詢、電腦研發）；英雄系統（412）接入；研發點乘研究所的相鄰加成（420 CG.bestBon）；TK.rpAdd（城內事件用）；特色建築的研發點加成；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——研發（純邏輯，不碰畫面）。資料在 a/tk/techs.json（68 項：內政 9、城防 8、器械 6、兵法 16、靈力 7、專屬 22）。
  *           等級存在 S.F[f].tech[科技名]＝Lv（0–3）；研發中 S.F[f].rs＝[{ n, to, p }]；沒在研的研發點存在 S.F[f].rp。
@@ -23,11 +24,12 @@ G.TK = G.TK || {};
   /* ---------- 效果查詢（快取：同一份存檔、同一版本才沿用） ---------- */
   const cache = {};
   TK.tvAll = function (f) { if (!f || !TK.S || !FS(f)) return {}; const s = FS(f), c = cache[f];
-    if (c && c.S === TK.S && c.v === (s.tvv || 0) && c.hv === TK.S.hv) return c.o;
+    if (c && c.S === TK.S && c.v === (s.tvv || 0) && c.hv === TK.S.hv && c.zt === TK.S.t) return c.o;
     const o = {}; for (const n in s.tech || {}) { const lv = s.tech[n], q = TK.techOf(n); if (!q || lv <= 0) continue; for (const [k, v] of q.e) o[k] = (o[k] || 0) + val(v, lv); }
     if (o.kiwallFree && !o.kiwall) o.kiwall = 0.2;
     if (TK.heroTV) TK.heroTV(f, o);   /* 412：武將特性、名物的勢力範圍效果 */
-    cache[f] = { S: TK.S, v: s.tvv || 0, hv: TK.S.hv, o }; return o; };
+    if (TK.ZONE && TK.ZONE.tv) TK.ZONE.tv(f, o);   /* 432：地標的勢力效果 */
+    cache[f] = { S: TK.S, v: s.tvv || 0, hv: TK.S.hv, zt: TK.S.t, o }; return o; };
   TK.TV = (f, k) => TK.tvAll(f)[k] || 0;
   const bump = f => { FS(f).tvv = (FS(f).tvv || 0) + 1; };
 
@@ -78,7 +80,7 @@ G.TK = G.TK || {};
   TK.aiTech = function (f) { const s = FS(f), fd = TK.D.FB[f]; if (!s || !s.alive || s.rs.length >= TK.techSlots(f) || s.cmd <= 0) return;
     const pri = T().pri[fd.pers] || T().pri.calm;
     for (const br of pri) { const L = T().list.filter(q => q.br === br && TK.techState(f, q.n).k === 'open').map(q => [q, TK.techCost(f, q.n, TK.techLv(f, q.n) + 1)]).sort((a, b) => a[1].rp - b[1].rp);
-      for (const [q, c] of L) { if (s.res.gold < c.gold + 1500) return; if (TK.research(f, q.n) === true) return; } } };
+      for (const [q, c] of L) { if (s.res.gold < c.gold + 800) return;   /* r3.819：留 800 就研（原本 1500，窮的勢力一直不研發） */ if (TK.research(f, q.n) === true) return; } } };
 
   /* ---------- 每回合（403 endTurn 呼叫）：回傳玩家研完的項目 ---------- */
   TK.techTurn = function () { const S = TK.S, out = [];

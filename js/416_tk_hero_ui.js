@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/416_tk_hero_ui.js
- * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：人事畫面（我方武將／在野武將／俘虜、武將詳情、賞賜、學習特性、訪才登用）；特性分類改用圖示（icon_tr_*）；訪才登用改用 426 談判畫面；外交／人事結果做成對話場景（TK.CL.scene）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；武將詳情：特性／關係分頁；選勢力改版（勢力主半身像＋介紹，拿掉性格與右上說明）；大地圖區域卡「進城」、點左上家紋進主城；「學習特性」改「學習」
@@ -133,18 +134,18 @@ G.TK = G.TK || {};
       X.box(x0, yy + 1, LW - 6, RH - 4, on ? 'rgba(255,236,200,.95)' : i % 2 ? 'rgba(255,250,236,.55)' : 'rgba(255,250,236,.8)', on ? '#b8352a' : C.line);
       if (b) c.globalAlpha = 0.45; TK.PORT.draw(n, x0 + 6, yy + 6, RH - 14, RH - 14); c.globalAlpha = 1; c.strokeStyle = 'rgba(133,79,11,.55)'; c.lineWidth = 1; c.strokeRect(x0 + 6.5, yy + 6.5, RH - 15, RH - 15);
       const tx = x0 + RH; G.txt(X.fit(n, LW - RH - 60, 14), tx, yy + 19, 14, b ? C.dim : C.ink, 'left', G.FONT_S, 900); if (b) G.txt('已行動', x0 + LW - 14, yy + 19, 12, C.dim, 'right', G.FONT, 900);
-      G.txt('Lv' + h.lv + '・修練 ' + (h.ts || 0) + '／' + SN.max, tx, yy + 38, 12, (h.ts || 0) >= SN.max ? C.red : C.sub); tap(x0, yy + 1, LW - 6, RH - 4, () => { p.n = n; p.P = []; }, 'sh_' + n); }); X.setReg(r0); });
+      G.txt('Lv' + h.lv + '・修練 ' + (h.ts || 0) + '／' + TK.shurenMax(x), tx, yy + 38, 12, (h.ts || 0) >= TK.shurenMax(x) ? C.red : C.sub); tap(x0, yy + 1, LW - 6, RH - 4, () => { p.n = n; p.P = []; }, 'sh_' + n); }); X.setReg(r0); });
     const n = p.n; if (!n) return; const h = H(n), hs = TK.hs(n), rx = x0 + LW + 12, RW = f.x + f.w - 14 - rx, mx = TK.shurenPick(x), c = ctx(); let y = top;
     /* 右：大頭像＋名字＋次數 */
     const PS = 64; if (!K.nine('ui_portrait_frame', rx, y, PS + 8, PS + 8, 0.3)) X.box(rx, y, PS + 8, PS + 8, '#efe6d2', '#854f0b'); TK.PORT.draw(n, rx + 4, y + 4, PS, PS);
     G.txt(n, rx + PS + 20, y + 20, 18, C.ink, 'left', G.FONT_S, 900); G.txt('Lv' + h.lv, rx + PS + 20, y + 46, 13, C.gold, 'left', G.FONT, 900);
-    G.txt('修練 ' + (h.ts || 0) + '／' + SN.max, rx + RW, y + 20, 13, (h.ts || 0) >= SN.max ? C.red : C.sub, 'right', G.FONT, 900); G.txt('可指定 ' + mx + ' 項', rx + RW, y + 46, 12, C.sub, 'right'); y += PS + 16;
+    G.txt('修練 ' + (h.ts || 0) + '／' + TK.shurenMax(x), rx + RW, y + 20, 13, (h.ts || 0) >= TK.shurenMax(x) ? C.red : C.sub, 'right', G.FONT, 900); G.txt('可指定 ' + mx + ' 項', rx + RW, y + 46, 12, C.sub, 'right'); y += PS + 16;
     /* 五項能力：點選要修練的（能力條） */
-    const RS = 33, full = (h.ts || 0) >= SN.max; ST.forEach((t, i) => { const on = (p.P || []).includes(i), yy = y + i * RS; X.box(rx, yy, RW, RS - 4, on ? 'rgba(255,236,200,.95)' : 'rgba(255,250,236,.8)', on ? '#b8352a' : C.line);
+    const RS = 33, full = (h.ts || 0) >= TK.shurenMax(x); ST.forEach((t, i) => { const on = (p.P || []).includes(i), yy = y + i * RS; X.box(rx, yy, RW, RS - 4, on ? 'rgba(255,236,200,.95)' : 'rgba(255,250,236,.8)', on ? '#b8352a' : C.line);
       G.txt(t, rx + 12, yy + (RS - 4) / 2, 13, full ? C.dim : C.ink, 'left', G.FONT_S, 900); G.txt(String(hs[i]), rx + 64, yy + (RS - 4) / 2, 13, C.gold, 'left', G.FONT, 900);
       bar(rx + 100, yy + (RS - 4) / 2 - 5, RW - 140, 10, hs[i] / 100, on ? '#b8352a' : '#c9a45c'); if (on) G.txt('✓', rx + RW - 18, yy + (RS - 4) / 2, 14, '#b8352a', 'center', G.FONT, 900);
       if (!full) tap(rx, yy, RW, RS - 4, () => { const P = p.P = p.P || []; const j = P.indexOf(i); if (j >= 0) P.splice(j, 1); else { if (P.length >= mx) P.shift(); P.push(i); } }, 'shs_' + i); }); y += 5 * RS + 4;
-    const by = bot - 38; G.txt(full ? '修練次數已用完' : '金 ' + TK.shurenCost(n) + '・命令 1', rx, by - 12, 13, full ? C.red : C.ink, 'left', G.FONT, 900); G.txt('金 ' + Math.floor(fs.res.gold) + '　命令 ' + fs.cmd, rx + RW, by - 12, 12, C.sub, 'right');
+    const by = bot - 38; G.txt(full ? '修練次數已用完' : '金 ' + TK.shurenCost(n, x) + '・命令 1', rx, by - 12, 13, full ? C.red : C.ink, 'left', G.FONT, 900); G.txt('金 ' + Math.floor(fs.res.gold) + '　命令 ' + fs.cmd, rx + RW, by - 12, 12, C.sub, 'right');
     const ok = TK.shurenOk(pf(), p.id, n, p.P || []); X.btn(rx, by, RW, 36, '修練', () => { if (X.res(TK.shuren(pf(), p.id, n, p.P || []))) { p.P = []; if (TK.CL && TK.CL.jobGo) TK.CL.jobGo(n, p); } }, { main: 1, fs: 14, off: ok !== true, why: ok }); };
   /* 等級特性：3 選 1；滿了要選一個換掉（特殊不能換）或放棄 */
   U.ext.troff = function (p) { const Q = S().tro || [], o = Q[0]; if (!o) { U.V.pnl = null; return; } const n = o.n, hd = H(n);

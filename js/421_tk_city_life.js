@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；浪人事件 7 種（求仕、挑戰、茶屋鬧事、浪人成群、舊怨上門、家傳之刀、流浪的說客）：同區＋相鄰區、宿場／茶屋提高機率、24 回合不重複、來人顯示該武將、台詞多組隨機；浪人事件只挑人（kd＝h）；新增神明降臨（在野的神，要有社寺）、妖怪來訪（在野的妖）
@@ -58,23 +59,27 @@ G.TK = G.TK || {};
     smuggle: x => bAt(x, 'minato').length, caravan: x => bAt(x, 'minato').length || x.dev.com >= 600, refugee: x => bAt(x, 'minato').length && warNear() };
   const TILE = { loan: 'ta', amagoi: 'ta', tomb: 'ta', escort: 'ichi', seized: 'ichi', tourney: 'kojo', forgefire: 'kaji', pirates: 'minato', missionary: 'minato', canal: 'ta', seed: 'ta', harvest: 'ta', shop: 'ichi', rats: 'souko', scholar: 'kenkyu', master: 'kaji', deserter: 'heiei', smuggle: 'minato', caravan: 'minato', refugee: 'minato' };
   const HEROEV = { quarrel: 1, home: 1, bond: 1, manor: 1, study: 1, wed: 1, debt: 1, glory: 1, gift: 1 };
-  function tileFor(id, k) { const x = S().X[id], cg = TK.CG; if (HEROEV[k]) return '6,6';
-    if (k === 'craft' && x.q) return x.q.t || (x.q.k === 'b' && x.b[x.q.i] && x.b[x.q.i].t) || '6,6';
+  function tileFor(id, k) { const x = S().X[id], cg = TK.CG; if (HEROEV[k]) return TK.CG.CK;
+    if (k === 'craft' && x.q) return x.q.t || (x.q.k === 'b' && x.b[x.q.i] && x.b[x.q.i].t) || TK.CG.CK;
     const bs = TILE[k] ? bAt(x, TILE[k]) : []; if (bs.length) return pick(bs).t;
-    const hs = cg.houses(id); return hs.length ? pick(hs) : '6,6'; }
+    const hs = cg.houses(id); return hs.length ? pick(hs) : TK.CG.CK; }
   function make(id, k) { const x = S().X[id], o = { k, t0: S().t, tile: tileFor(id, k) }, hs = heroesAt(id).filter(n => !TK.isLord(n));
     if (k === 'quarrel') { const L = heroesAt(id).sort(() => rnd() - 0.5); o.a = L[0]; o.b = L[1]; }
     if (k === 'home') o.a = pick(hs.filter(n => H(n).loy < 70)); if (k === 'manor') o.a = x.lord;
     if (k === 'bond') { const L = hs.filter(n => H(n).loy >= 80).sort(() => rnd() - 0.5); o.a = L[0]; o.b = L[1]; }
     if (RON[k]) o.a = pick(wildNear(id, RON[k] === 1 ? 'h' : RON[k])); if (k === 'rgrudge') { const g = grudgeOf(id); o.a = g[0]; o.b = g[1]; } if (k === 'rbroker') { const g = brokerOf(); o.f = g[0]; o.b = g[1]; } if (k === 'spy' || k === 'seized') o.f = foes()[0];
     return o; }
+  /* 432：地標減災——大庄屋（饑荒、蝗災減半）、水車小屋（洪水不損田） */
+  function ZF(k, x, e) { const z = TK.ZONE; if (!z || !e) return e; e = Object.assign({}, e); if (z.fn(x, 'floodSafe') && k === 'flood') { delete e.agr; if (e.buf) e.buf = ['foodK', e.buf[1], e.buf[2] / 2]; }
+    if (z.fn(x, 'famineHalf') && (k === 'locust' || k === 'famine' || k === 'drought') && e.buf && e.buf[0] === 'foodK') e.buf = ['foodK', e.buf[1], e.buf[2] / 2]; return e; }
+  CL.testEv = function (id, k) { if (!J) return '台詞表還在讀'; const L = J.ev.filter(e => TRIG[e.k] && (!k || e.k === k)); if (!L.length) return '沒有可觸發的事件'; const e = L[Math.floor(rnd() * L.length)], list = (S().CE = S().CE || {})[id] = CL.active(id); list.push(make(id, e.k)); return e.k; };   /* 433 測試頁 */
   CL.active = id => ((S().CE || {})[id] || []);
   CL.turn = function () { const s = S();
     for (const id of TK.citiesOf(pf())) { const x = s.X[id], k = Math.floor(TK.bonus(x, 'loyB') * 2); if (k > 0) heroesAt(id).filter(n => !TK.isLord(n)).sort((a, b) => H(a).loy - H(b).loy).slice(0, k).forEach(n => { H(n).loy = Math.min(TK.loyCap ? TK.loyCap(n) : 100, H(n).loy + 1); }); }   /* 茶屋 */
     if (!J) return; s.CE = s.CE || {};
     for (const id of TK.citiesOf(pf())) { const L = (s.CE[id] || []).filter(e => s.t - e.t0 < 3); s.CE[id] = L; const x = s.X[id]; if (L.length >= 2 || rnd() >= 0.2) continue;
       const rnT = fs().rnT = fs().rnT || {}, ok = J.ev.filter(e => !L.some(o => o.k === e.k) && !(RON[e.k] && s.t - (rnT[e.k] || -99) < 24) && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;   /* 同一種浪人事件 24 回合內不重複 */
-      const wOf = e => (e.w || 1) * (e.k === 'yokai' && bAt(x, 'jinja').length ? 0.3 : 1) * (RON[e.k] === 1 ? (bAt(x, 'shuku').length ? 2.5 : 1) * (1 + 0.5 * bAt(x, 'chaya').length) : 1);   /* 社寺壓妖；宿場、茶屋引浪人 */
+      const wOf = e => (e.w || 1) * (e.k === 'yokai' && bAt(x, 'jinja').length ? 0.3 : 1) * (RON[e.k] === 1 ? (bAt(x, 'shuku').length ? 2.5 : 1) * (1 + 0.5 * bAt(x, 'chaya').length) * (TK.ZONE && TK.ZONE.fn(x, 'ronin2') ? 2 : 1) : 1) * (e.k === 'yokai' && TK.ZONE && TK.ZONE.fn(x, 'yokaiLow') ? 0.4 : 1);   /* 432 本陣、大社 */   /* 社寺壓妖；宿場、茶屋引浪人 */
       let tot = 0; ok.forEach(e => (tot += wOf(e))); let r = rnd() * tot, e = ok[0]; for (const q of ok) { r -= wOf(q); if (r <= 0) { e = q; break; } }
       if (RON[e.k]) rnT[e.k] = s.t; L.push(make(id, e.k)); }
     CL.bigTurn(); };
@@ -83,7 +88,7 @@ G.TK = G.TK || {};
   const regs = f => Object.keys(D().R).filter(r => citiesIn(r).length && (!f || f(r)));
   const terR = r => (N().terr || {})[r] || 'plain';
   const BIG = {
-    uprising: { ok: () => TK.citiesOf(pf()).filter(id => S().X[id].dev.sec < 35), go: (o, L) => { const id = pick(L); o.id = id; return [[id, { pop: -Math.round(S().X[id].pop * 0.08), com: -40, sec: -5 }]]; } },
+    uprising: { ok: () => TK.citiesOf(pf()).filter(id => S().X[id].dev.sec < 35 && !(TK.ZONE && TK.ZONE.fn(S().X[id], 'noRiot'))),   /* 432 御坊：不會一揆 */ go: (o, L) => { const id = pick(L); o.id = id; return [[id, { pop: -Math.round(S().X[id].pop * 0.08), com: -40, sec: -5 }]]; } },
     flood: { ok: () => regs(r => terR(r) === 'river' || terR(r) === 'harbor'), reg: 1, eff: () => ({ agr: -60, buf: ['foodK', 3, -0.3] }) },
     quake: { ok: () => regs(), reg: 1, eff: () => ({ off: 1, sec: -5 }) },
     plague: { ok: () => regs(), reg: 1, eff: x => ({ pop: -Math.round(x.pop * 0.1), buf: ['popStop', 4] }) },
@@ -96,7 +101,7 @@ G.TK = G.TK || {};
   CL.bigTurn = function () { const s = S(); if (!J || !J.big) return; s.BE = s.BE || { last: -99 }; if (s.t - s.BE.last < 6 || rnd() >= 0.06) return;
     const C2 = Object.keys(BIG).map(k => [k, BIG[k].ok()]).filter(q => q[1] && q[1].length); if (!C2.length) return; let tot = 0; C2.forEach(q => (tot += BIG[q[0]].w || 1)); let r = rnd() * tot, ch = C2[0]; for (const q of C2) { r -= BIG[q[0]].w || 1; if (r <= 0) { ch = q; break; } }
     const [k, L] = ch, B = BIG[k], o = { k }; let fx;
-    if (B.reg) { const mine = L.filter(r2 => citiesIn(r2).some(id => S().X[id].o === pf())), rg = mine.length && rnd() < 0.6 ? pick(mine) : pick(L); o.R = D().R[rg].n; o.id = citiesIn(rg).find(id => S().X[id].o === pf()) || citiesIn(rg)[0]; fx = citiesIn(rg).map(id => [id, B.eff(S().X[id])]); }
+    if (B.reg) { const mine = L.filter(r2 => citiesIn(r2).some(id => S().X[id].o === pf())), rg = mine.length && rnd() < 0.6 ? pick(mine) : pick(L); o.R = D().R[rg].n; o.id = citiesIn(rg).find(id => S().X[id].o === pf()) || citiesIn(rg)[0]; fx = citiesIn(rg).map(id => [id, ZF(o.k, S().X[id], B.eff(S().X[id]))]); }
     else fx = B.go(o, L);
     const res = []; for (const [id, e, t] of fx) { if (t) { res.push(t); continue; } const out = apply(id, e, {}, null) || []; if (S().X[id].o === pf()) { const all = out.concat(e.buf ? ['_b'] : []); if (all.length) res.push(M().siteName(id) + '　' + out.concat(e.buf ? [{ foodK: e.buf[2] > 0 ? '糧產 +' : '糧產 ', popStop: '人口停長', fest: '祭典' }[e.buf[0]] + (e.buf[0] === 'foodK' ? Math.round(e.buf[2] * 100) + '%' : '') + ' ' + e.buf[1] + ' 回合'] : []).join('、')); TK.log(id, { k: 'big', n: J.big[k].n }); } }
     o.C = o.id ? M().siteName(o.id) : ''; o.res = res; o.cu = o.id ? cul(o.id) : 'jp'; s.BE.last = s.t; if (res.length || k === 'comet') { (s.BQ = s.BQ || []).push(o); if (TK.chron) TK.chron(B.n + (o.C ? '（' + o.C + '）' : '')); } };
@@ -129,7 +134,7 @@ G.TK = G.TK || {};
   const chance = (n, chk, vs) => { if (chk[0] === 'luck') return 0.5; if (vs && H(vs)) { const i = chk[0]; return Math.max(0.1, Math.min(0.9, 0.5 + (TK.hs(n)[i] - TK.hs(vs)[i]) / 50)); }   /* 對手是人：比雙方能力 */ const s = TK.hs(n), v = chk.reduce((a, i) => a + s[i], 0) / chk.length; return Math.max(0.1, Math.min(0.95, (v - 35) / 55)); };
   const tier = p => (p >= 0.75 ? ['有把握', P.ok] : p >= 0.45 ? ['難說', '#b07a10'] : ['勉強', P.ng]);
   const RN = { gold: '金', food: '糧', wood: '木', stone: '石', iron: '鐵' }, DN = { agr: '農業', com: '商業', sec: '治安', tec: '技術' };
-  function itemPick(rk) { const own = new Set((fs().items || []).concat(...Object.values(S().H).map(h => h.it || []))), L = D().IT.list.filter(q => q.r === rk && !own.has(q.n)); return pick(L.length ? L : D().IT.list.filter(q => q.r === rk)); }
+  function itemPick(rk) { const own = new Set((fs().items || []).concat(...Object.values(S().H).map(h => h.it || []))), L = D().IT.list.filter(q => q.r === rk && !own.has(q.n) && !q.src); return pick(L.length ? L : D().IT.list.filter(q => q.r === rk)); }
   function apply(id, e, ev, who) { const x = S().X[id], f = pf(), s = fs(), out = [], n = N(), lc = q => (TK.loyCap ? TK.loyCap(q) : 100);
     const loy = (q, v) => { const h = H(q); if (!h || TK.isLord(q) || !v) return; if (v < -2) v = -2;   /* 拒絕最多扣 2 */ h.loy = Math.max(h.loyMin || 0, Math.min(lc(q), (h.loy || 0) + v)); out.push(q + ' 忠誠 ' + (v > 0 ? '+' : '') + v); };
     for (const k in e) { const v = e[k];
@@ -218,7 +223,7 @@ G.TK = G.TK || {};
       return { t, sub: o.cost ? Object.keys(o.cost).map(k => RN[k] + ' ' + o.cost[k]).join('　') : o.chk && o.chk[0] !== 'luck' ? '派武將' : '', off: poor || noH, why: poor ? '資源不足' : '沒有可派的武將', f: q => choose(q, o) }; }); };
     openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p); };
   /* 城內畫面上的「！」氣泡（419 呼叫）：回傳要登記的按鈕 */
-  CL.bubbles = function (q, p) { const out = [], c = ctx(); CL.active(p.id).forEach((e, n) => { const [i, j] = TK.CG.unkey(e.tile), [mx, my] = TK.CG.pos(i, j), X0 = q.ox + mx * q.z, Y0 = q.oy + (my - (e.tile === '6,6' ? 330 : 150)) * q.z + Math.sin(G.t / 10 + n) * 3;
+  CL.bubbles = function (q, p) { const out = [], c = ctx(); CL.active(p.id).forEach((e, n) => { const [i, j] = TK.CG.unkey(e.tile), [mx, my] = TK.CG.pos(i, j), X0 = q.ox + mx * q.z, Y0 = q.oy + (my - (e.tile === TK.CG.CK ? 330 : 150)) * q.z + Math.sin(G.t / 10 + n) * 3;
       if (!K.fix(S().t - e.t0 >= 2 ? 'ui_bubble_event_late' : 'ui_bubble_event', X0 - 16, Y0 - 17, 32, 36)) { c.save(); c.fillStyle = 'rgba(26,15,12,.9)'; c.beginPath(); c.moveTo(X0 - 6, Y0 + 12); c.lineTo(X0, Y0 + 22); c.lineTo(X0 + 6, Y0 + 12); c.fill(); c.beginPath(); c.arc(X0, Y0, 15, 0, Math.PI * 2); c.fill();
       c.strokeStyle = S().t - e.t0 >= 2 ? '#e8806c' : '#f0d896'; c.lineWidth = 2; c.stroke(); c.restore(); } G.txt('！', X0 + 1, Y0 + 1, 17, '#f0d896', 'center', G.FONT_S, 900);
       out.push({ x: X0 - 18, y: Y0 - 18, w: 36, h: 42, t: 'ce' + n, f: () => CL.open(p, n) }); }); return out; };

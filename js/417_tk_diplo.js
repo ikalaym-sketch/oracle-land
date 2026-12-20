@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.814.0  (2026-12-19)　新增：外交（友好度、同盟、停戰、送禮、離間、勸降、毀約、請盟友出兵、港口通商）、貿易（市場匯率、商人、商路）、電腦外交；電腦向玩家提議（同盟、停戰、通商）；忍者屋敷提高計略成功率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；425 條件交涉接線（dipRate／dip 帶條件、還價、電腦提議附條件、請玩家出兵、進貢）；電腦花錢扣保留；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——外交與貿易（純邏輯，不碰畫面）。
  *           關係 S.R['甲|乙']＝{ fr 友好度 0–100, al 同盟到第幾回合, tr 停戰到第幾回合, war 最近交戰回合, pt 港口通商, hc 請求出兵冷卻到 }。
@@ -48,7 +49,7 @@ G.TK = G.TK || {};
   /* ---------- 成功率 ---------- */
   const persK = { calm: 0.1, guard: 0.1, plot: 0, war: -0.1 };
   const dipB = (f, env) => TK.hv(env, 'dipl', 'x') + TK.TV(f, 'dipl');
-  const plotB = (f, env) => TK.hv(env, 'plot', 'x') + Math.min(0.25, Math.max(0, ...TK.citiesOf(f).map(id => TK.bonus(S().X[id], 'plot')), 0));   /* 忍者屋敷 */
+  const plotB = (f, env) => TK.hv(env, 'plot', 'x') + Math.min(0.25, Math.max(0, ...TK.citiesOf(f).map(id => TK.bonus(S().X[id], 'plot') + (TK.ZONE ? TK.ZONE.val(S().X[id], 'plot') : 0)), 0));   /* 忍者屋敷；432 隱里 */
   const hasHero = (g, k) => TK.heroesOf(g).some(n => TK.hv(n, k, 'x'));
   /* 勸降條件：對方國力不到我方 20%，而且只剩 1 座城、3 個以下據點 */
   TK.surOk = (f, g) => TK.facPower(g) <= TK.facPower(f) * 0.2 && TK.citiesOf(g).length <= 1 && TK.sitesOf(g).length <= 3;
@@ -68,7 +69,7 @@ G.TK = G.TK || {};
   TK.dipOk = function (f, g, act, arg, deal) { const s = S(), fs = s.F[f]; if (!s.F[g] || !s.F[g].alive) return '對方已經滅亡';
     const al = TK.allied(f, g), tr = TK.truced(f, g), fr = TK.rel(f, g).fr;
     if (act === 'ally') { if (al) return '已經同盟'; if (fr < 40) return '友好度要 40 以上'; }
-    if (act === 'truce') { if (al) return '已經同盟'; if (tr) return '已經停戰'; }
+    if (act === 'truce') { if (al) return '已經同盟'; if (tr) return '已經停戰'; if (TK.relOf(f, g).k !== 'war') return '沒有在交戰'; }   /* 沒在打仗不必停戰 */
     if (deal && TK.DEAL) { const a2 = TK.DEAL.afford(f, deal); if (a2 !== true) return a2; }
     if (act === 'sur' && !TK.surOk(f, g)) return '對方國力還不夠弱';
     if (act === 'break' && !al) return '沒有同盟';
@@ -84,8 +85,8 @@ G.TK = G.TK || {};
     if (act === 'break') { const r = TK.rel(f, g); r.al = 0; addFr(f, g, -40); for (const q in s.F) if (q !== f && q !== g && s.F[q].alive) addFr(f, q, -10); return true; }
     const e = H(env), isD = TK.DEAL && TK.DEAL.acts.includes(act); if (!(again && isD)) { if (!e || e.f !== f || e.busy || e.arm || e.cap) return '使者本回合已行動'; if (fs.cmd <= 0) return '命令不足'; fs.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     const p = TK.dipRate(f, g, act, env, arg, deal), win = rnd() < p, r = TK.rel(f, g);
-    if (act === 'gift') { const c = TK.hs(env)[4]; if (arg.item) { const i = fs.items.indexOf(arg.item); fs.items.splice(i, 1); s.F[g].items.push(arg.item); addFr(f, g, { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(arg.item).r] || 10); }
-      else { fs.res[arg.r] -= arg.v; s.F[g].res[arg.r] += arg.v; addFr(f, g, Math.min(15, Math.max(1, arg.v * (arg.r === 'gold' ? 1 : 0.5) / 250 * (1 + (c - 50) / 100)))); } return true; }
+    if (act === 'gift') { const c = TK.hs(env)[4], ck = TK.ZONE && TK.ZONE.ffn(f, 'chakai') ? 1.5 : 1, frK = (a, b, v) => addFr(a, b, v * ck); if (arg.item)   /* 432 茶園屋敷：茶會，贈禮 ×1.5 */ { const i = fs.items.indexOf(arg.item); fs.items.splice(i, 1); s.F[g].items.push(arg.item); frK(f, g, { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(arg.item).r] || 10); }
+      else { fs.res[arg.r] -= arg.v; s.F[g].res[arg.r] += arg.v; frK(f, g, Math.min(15, Math.max(1, arg.v * (arg.r === 'gold' ? 1 : 0.5) / 250 * (1 + (c - 50) / 100)))); } return true; }
     if (!win) { if (act === 'split') addFr(f, g, -5); if (isD && !again) { const c = TK.DEAL.counter(f, g, act, env, arg, deal || TK.DEAL.empty()); if (c) return { counter: c }; } if (isD) addFr(f, g, -2); return false; }   /* 談崩：友好小降；差不多就還價 */
     if (isD) TK.DEAL.apply(f, g, act, deal);
     if (act === 'ally') { r.al = s.t + 108; r.tr = 0; addFr(f, g, 5); }
@@ -128,7 +129,7 @@ G.TK = G.TK || {};
   const owned = () => { const s = S(), o = new Set(); for (const f in s.F) for (const t of s.F[f].items || []) o.add(t); for (const n in s.H) for (const t of s.H[n].it || []) o.add(t); return o; };
   const PRICE = { 珍品: 2500, 名物: 8000, 神器: 30000 };
   function mcTurn() { const s = S(); if (s.MC && s.MC.until <= s.t) s.MC = null; if (s.MC || s.t % 9 !== 0 || rnd() >= 0.6) return;
-    const own = owned(), L = D().IT.list.filter(q => !own.has(q.n)), goods = [], n = 3 + Math.floor(rnd() * 3);
+    const own = owned(), L = D().IT.list.filter(q => !own.has(q.n) && !q.src), goods = [], n = 3 + Math.floor(rnd() * 3);
     for (let i = 0; i < n && L.length; i++) { const r = rnd(), rk = r < 0.03 ? '神器' : r < 0.3 ? '名物' : '珍品', P = L.filter(q => q.r === rk), pool = P.length ? P : L, q = pool[Math.floor(rnd() * pool.length)]; L.splice(L.indexOf(q), 1);
       goods.push({ n: q.n, price: Math.round(PRICE[q.r] * (0.9 + rnd() * 0.3) / 50) * 50 }); }
     s.MC = { until: s.t + 9, goods }; }
@@ -141,7 +142,7 @@ G.TK = G.TK || {};
       const cs = comp.reduce((a, r) => a + D().RS[r].filter(id => X(id).city && X(id).o === f).length, 0); if (cs >= 2 && comp.length >= 2) out.push({ regs: comp, cities: cs, gold: 15 * (cs - 1) * comp.length }); }
     return out; };
   TK.ptList = f => Object.keys(S().F).filter(g => g !== f && S().F[g].alive && TK.rel(f, g).pt);
-  TK.ptGold = (f, g) => 40 * Math.min(3, TK.ports(f), TK.ports(g));
+  TK.ptGold = (f, g) => { const z = TK.ZONE, up = z && z.ffn(f, 'trade1') ? 1 : 0; return Math.round(40 * Math.min(3 + up, TK.ports(f) + up, TK.ports(g) + up) * (1 + (z && z.ffn(f, 'freeFee') ? 0.25 : 0) + (z ? Math.max(0, ...TK.citiesOf(f).map(id => z.val(TK.S.X[id], 'trade'))) : 0))); };   /* 432：問屋場、樂市樂座、港町 */
   TK.tradeIncome = f => ({ port: TK.ptList(f).reduce((a, g) => a + TK.ptGold(f, g), 0), route: TK.routes(f).reduce((a, q) => a + q.gold, 0) });
 
   /* ---------- 每回合（403 endTurn 呼叫） ---------- */
@@ -165,7 +166,8 @@ G.TK = G.TK || {};
     else if (nb && !TK.allied(f, me) && r.fr >= 70 && neighbors(f).filter(g => g !== me && TK.facPower(g) > P && !TK.peace(f, g)).length >= 1 && rnd() < 0.3) act = 'ally';
     else if (!r.pt && TK.ports(f) && TK.ports(me) && r.fr >= 50 && TK.relOf(f, me).k !== 'war' && rnd() < 0.2) act = 'trade';
     if (!act && TK.DEAL && rnd() < 0.15) { const h = TK.DEAL.helpAsk(f); if (h) { r.pp = s.t; (s.prop = s.prop || []).push(Object.assign({ f, t: s.t }, h)); return true; } }   /* 請玩家出兵 */
-    if (!act) return false; r.pp = s.t; (s.prop = s.prop || []).push({ f, act, t: s.t, deal: TK.DEAL ? TK.DEAL.auto(f, me, act) : null }); return true; }
+    if (!act) return false; if (TK.DEAL && TK.DEAL.want(f, me, act) <= 0) return false;   /* 自己不想要就不提 */
+    r.pp = s.t; (s.prop = s.prop || []).push({ f, act, t: s.t, deal: TK.DEAL ? TK.DEAL.offer(f, me, act) : null }); return true; }
   /* 玩家對電腦提議還價：d＝電腦視角（give 電腦給、ask 要玩家給）；電腦用同一套規則評估（出兵：要價不超過金庫 40% 就答應） */
   TK.propCounter = function (i, d) { const s = S(), q = (s.prop || [])[i]; if (!q || !TK.DEAL) return '提議已過期';
     const pd = { give: d.ask, ask: d.give, tri: 0 }, a2 = TK.DEAL.afford(s.pf, pd); if (a2 !== true) return a2;

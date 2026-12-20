@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/405_tk_army.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：徵兵、訓練、城防、駐軍糧耗、傷兵歸隊（2A）；城牆每回合修回（x.wall）；買來的設施每回合修；研發效果（募兵、全石牆、練兵法、訓練經驗、城牆修復、傷兵）；英雄系統（412）接入；訓練量乘校場的相鄰加成（420）；寫入城的旬報（徵兵、訓練、城防）；新建築：馬廄徵兵上限、見張櫓城防經驗、瓦窯修牆、藥院傷兵；部隊斷糧（沒補給第 2 回合起每回合少一成）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；募兵 ×1.3、兵餉（每 3 回合，發不出逃兵）；駐軍上限＝本丸×100＋兵營×100 隊；預算 TK.budget／保留 TK.reserve；城防設施每回合工期倒數、受損修回
  * 說明    : 天下爭霸——軍備（純邏輯，不碰畫面）。數值在 numbers.json 的 mil（全部暫定，等平衡時一起調）。
@@ -22,8 +23,8 @@ G.TK = G.TK || {};
   TK.teams = tr => { let s = 0; for (const k in tr || {}) s += tr[k] || 0; return s; };
   TK.addTr = (a, b, k) => { for (const t in b) a[t] = (a[t] || 0) + Math.round(b[t] * (k || 1)); for (const t in a) if (a[t] <= 0) delete a[t]; return a; };
   TK.heiei = x => (x && x.b || []).reduce((m, b) => (b && b.k === 'heiei' ? Math.max(m, b.lv) : m), 0);
-  TK.recruitCap = (f, x) => TK.heiei(x) * (MN().recruitK + TK.TV(f, 'recruit') * MN().bosyuPerLv) + Math.round(TK.bonus(x, 'rec'));   /* 馬廄、驛馬廄 */   /* 募兵（410） */
-  TK.recruitLeft = (f, id) => Math.max(0, TK.recruitCap(f, X(id)) - (X(id).rc || 0));
+  TK.recruitCap = (f, x) => TK.heiei(x) * (MN().recruitK + TK.TV(f, 'recruit') * MN().bosyuPerLv) + Math.round(TK.bonus(x, 'rec')); TK.recruitCapZ = (f, x) => Math.round(TK.recruitCap(f, x) * (1 + (TK.ZONE ? TK.ZONE.val(x, 'cap') : 0)));   /* 馬廄、驛馬廄；432 練兵場 */   /* 募兵（410） */
+  TK.recruitLeft = (f, id) => Math.max(0, TK.recruitCapZ(f, X(id)) - (X(id).rc || 0));
   TK.troopCost = (k, n, f) => { const c = MN().types[k].c, o = {}, ic = f ? 1 - TK.TV(f, 'ironCut') : 1, ck = MN().costK || 1; for (const r in c) o[r] = Math.round(c[r] * ck * n * (r === 'iron' ? ic : 1)); return o; };   /* 兵主：鐵消耗；costK 募兵費倍率 */
   /* 兵餉：每 payEvery 回合發一次，每隊依兵種（駐軍＋出征中） */
   TK.payOf = function (f) { const P = MN().pay || {}, add = tr => { let s = 0; for (const k in tr || {}) s += (tr[k] || 0) * (P[k] || P._ || 0); return s; }; let g = 0; for (const id of TK.sitesOf(f)) g += add(X(id).tr); for (const a of TK.S.A) if (a.f === f) g += add(a.tr); return Math.round(g * (1 - (TK.TV ? TK.TV(f, 'payCut') : 0))); };   /* 兵主：鐵消耗 */
@@ -44,10 +45,10 @@ G.TK = G.TK || {};
     if (!m.types[k]) return '無此兵種';
     n = Math.min(n, TK.recruitLeft(f, id)); if (n <= 0) return '本回合徵兵已達上限（兵營 Lv' + TK.heiei(x) + ' × ' + (m.recruitK + TK.TV(f, 'recruit')) + '）';
     if (x.pop - n * m.popPerTeam < 500) return '人口不足';
-    const c = TK.troopCost(k, n, f); if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);
+    const c = TK.troopCost(k, n, f); if (TK.ZONE) { const zk = 1 - TK.ZONE.val(x, 'recC') - (k === 'teppo' || k === 'tate' ? TK.ZONE.val(x, 'costW') : 0); if (zk < 1) for (const r in c) c[r] = Math.round(c[r] * zk); } if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);
     if (!x.rc) { if (FS(f).cmd <= 0) return '命令不足'; FS(f).cmd--; }   // 同一座城同一回合，第一次徵兵才花命令
     TK.pay(f, c); x.pop -= n * m.popPerTeam; x.tr[k] = (x.tr[k] || 0) + n;
-    const before = Math.floor((x.rc || 0) / 5); x.rc = (x.rc || 0) + n; if (!TK.cv(x, 'recNoSec')) x.dev.sec = Math.max(0, x.dev.sec - (Math.floor(x.rc / 5) - before) * m.secPer5);   /* 撫民：城主 */
+    const before = Math.floor((x.rc || 0) / 5); x.rc = (x.rc || 0) + n; if (!TK.cv(x, 'recNoSec') && !(TK.ZONE && TK.ZONE.fn(x, 'noSecRec'))) x.dev.sec = Math.max(0, x.dev.sec - (Math.floor(x.rc / 5) - before) * m.secPer5);   /* 撫民：城主 */
     if (f === TK.S.pf) TK.log(id, { k: 'rec', tt: k, n }); return true; };
 
   /* ---------- 訓練 ---------- */
@@ -92,7 +93,7 @@ G.TK = G.TK || {};
       if (x.wall) { const f = (((m.siege && m.siege.wallFix) || 0.25) + TK.TV(x.o, 'wallFix')) * (1 + TK.bonus(x, 'wallFix'));   /* 瓦窯 */   /* 補天 */ x.wall = x.wall.map(L => L.map(v => Math.min(1, v + f))); if (x.wall.every(L => L.every(v => v >= 1))) x.wall = null; }   /* 城牆每回合修回一部分 */
       if (x.bx) { const f = (m.siege && m.siege.wallFix) || 0.25; x.bx.forEach(q => { q.r = Math.min(1, q.r + f); }); }   /* 合戰買來留下的設施也一起修 */
       if (x.dfx && TK.DFX) TK.DFX.turnX(x);   /* 城防設施：工期倒數、受損的修回一部分 */
-      if (x.wd && x.wd.length) { const wt = TK.TV(x.o, 'woundT') + Math.min(3, Math.round(TK.bonus(x, 'wdT')));   /* 藥院 */ x.wd = x.wd.filter(w => { if (--w[2] - wt > 0) return true; if (x.o) x.tr[w[0]] = (x.tr[w[0]] || 0) + w[1]; return false; }); }
+      if (x.wd && x.wd.length) { const wt = TK.TV(x.o, 'woundT') + Math.min(3, Math.round(TK.bonus(x, 'wdT') + (TK.ZONE ? TK.ZONE.val(x, 'heal') * 5 : 0)));   /* 藥院；432 藥草園 */ x.wd = x.wd.filter(w => { if (--w[2] - wt > 0) return true; if (x.o) x.tr[w[0]] = (x.tr[w[0]] || 0) + w[1]; return false; }); }
       if (x.o && !(x.o in need)) need[x.o] = TK.upkeepOf(x.o); }
     for (const a of S.A) { if (TK.supplied && !TK.supplied(a)) { a.ns = (a.ns || 0) + 1; if (a.ns >= 2) { for (const k in a.tr) a.tr[k] = Math.max(0, a.tr[k] - Math.max(1, Math.round(a.tr[k] * 0.1))); TK.addTr(a.tr, {}); if (a.u) a.u.forEach(u => { u.c = Math.min(u.c, a.tr[u.k] || 0); }); } } else a.ns = 0; }   /* 斷糧：第 2 回合起每回合少一成 */
     if (m.payEvery && S.t % m.payEvery === 0) for (const f in S.F) { const F = S.F[f]; if (!F.alive) continue; const g = TK.payOf(f); F.payLast = g; if (!g) continue;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/406_tk_war.js
- * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　新增：出征、行軍、野戰、埋伏、攻城自動結算、戰後處理、滅亡、AI 軍事（2A）；研發效果（兵種加成、軍醫、生擒、劫掠、血宴、降靈、鬼宴、疾風、航路回合、看穿伏兵）；英雄效果（帶隊、全軍加成、傷兵、生擒、撤退、行軍、掠奪、奪名物、經驗、登用成功率）；外交與貿易（417）接入；戰爭迷霧 TK.visRegs／TK.seen、來襲 TK.threats、補給 TK.supplied；探索戰轉接 422；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；電腦徵兵保留兩期兵餉；電腦徵兵看預算、赤字裁兵、出征算全程糧；特性「全知」「隱密」全境情報；研發「狐火幻術」：電腦看到的兵力偏差；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）
@@ -40,12 +41,12 @@ G.TK = G.TK || {};
     for (const id in S.X) if (S.X[id].o && mine(S.X[id].o)) own.add(D.S[id].r); for (const a of S.A) if (mine(a.f)) own.add(TK.armyAt(a));
     own.forEach(r => { V.add(r); for (const t of (D.R[r].adj || []).concat(D.R[r].sea || [])) V.add(t); });
     if (TK.citiesOf(f).some(id => TK.bonus(S.X[id], 'spy') > 0)) [...V].forEach(r => { for (const t of D.R[r].adj || []) V.add(t); });   /* 忍者屋敷 */
-    if (TK.heroesOf && TK.hv && TK.heroesOf(f).some(n => TK.hv(n, 'scout', 'x') > 0)) for (const r in D.R) V.add(r);
+    if ((TK.heroesOf && TK.hv && TK.heroesOf(f).some(n => TK.hv(n, 'scout', 'x') > 0)) || (TK.ZONE && TK.ZONE.ffn(f, 'intelAll'))) for (const r in D.R) V.add(r);   /* 432 忍びの里 */
     { const sp = S.F[f] && S.F[f].spyOn; if (sp && sp.u > S.t) for (const id of TK.sitesOf(sp.f)) V.add(D.S[id].r); }   /* 抓到間諜：那一家的據點都看得到 */   /* 特性「全知」「隱密」：全境情報 */
     VC.f = f; VC.sig = sig; VC.v = V; return V; };
   TK.seen = (r, f) => TK.visRegs(f).has(r);
   /* 來襲：敵軍目標是我方據點；看得到的、或目標城有見張櫓（提早發現） */
-  TK.threats = function (f) { const S = TK.S; f = f || S.pf; return S.A.filter(a => a.f !== f && a.mode === 'atk' && a.tgt && S.X[a.tgt] && S.X[a.tgt].o === f && !(TK.allied && TK.allied(f, a.f)) && (TK.seen(TK.armyAt(a), f) || TK.bonus(S.X[a.tgt], 'warn') > 0)); };
+  TK.threats = function (f) { const S = TK.S; f = f || S.pf; return S.A.filter(a => a.f !== f && a.mode === 'atk' && a.tgt && S.X[a.tgt] && S.X[a.tgt].o === f && !(TK.allied && TK.allied(f, a.f)) && (TK.seen(TK.armyAt(a), f) || TK.bonus(S.X[a.tgt], 'warn') > 0 || (TK.ZONE && TK.ZONE.ffn(f, 'earlyWarn')))); };   /* 432 物見台 */
   /* 補給：部隊所在區或相鄰區有我方（含盟友）據點才算有補給 */
   TK.supplied = function (a) { const S = TK.S, D = TK.D, r = TK.armyAt(a), ok = rr => (D.RS[rr] || []).some(id => S.X[id].o && (S.X[id].o === a.f || (TK.allied && TK.allied(a.f, S.X[id].o))));
     return ok(r) || (D.R[r].adj || []).concat(D.R[r].sea || []).some(ok); };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/419_tk_city_ui.js
- * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.818.2：修練所專屬圖
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
@@ -19,9 +20,9 @@ G.TK = G.TK || {};
 (function () {
   const TK = G.TK, U = TK.UI, K = TK.KIT, X = U.kit, P = K.P;
   const S = () => TK.S, D = () => TK.D, pf = () => TK.S.pf, ctx = () => G.ctx, M = () => TK.MAP, CG = () => TK.CG;
-  const SW = 2880, SH = 1728, PW = 272;
+  const SW = 2880, SH = 1728, PW = 272, NN = () => CG().NN, CC = () => CG().C, CK = () => CG().CK;   /* r3.819：17×17 */
   const ART = { chaya: 'chaya', jinja: 'jinja', iyaku: 'iyaku', yagura: 'yagura', shinobi: 'shinobi', umaya: 'umaya', kawara: 'kawara', shuku: 'shuku', souko: 'warehouse', heiei: 'barracks', kobo: 'workshop', kenkyu: 'academy', kojo: 'training', minato: 'port', ta: 'field', ichi: 'market', bassai: 'lumber', ishi: 'quarry', kaji: 'forge', shuren: 'shuren' };   /* 修練所：r3.818.2 換上專屬圖 city_shuren_* */
-  const EF = { chaya: '武將忠誠、登用', jinja: '治安', iyaku: '傷兵歸隊', yagura: '城防經驗、預警', shinobi: '偵察、計略', umaya: '徵兵上限', kawara: '工期、修牆', shuku: '金收入、浪人來訪', souko: '倉庫儲量', heiei: '徵兵上限、訓練', kobo: '攻城器具等級', kenkyu: '研究點數、研發欄位', kojo: '學習特性、訓練', minato: '航路、港口通商', ta: '糧產量', ichi: '金收入', bassai: '木材產量', ishi: '石材產量', kaji: '鐵產量', shuren: '武將能力修練' };
+  const EF = { chaya: '武將忠誠、登用', jinja: '治安', iyaku: '傷兵歸隊', yagura: '城防經驗、預警', shinobi: '偵察、計略', umaya: '徵兵上限', kawara: '工期、修牆', shuku: '金、浪人來訪', souko: '倉庫儲量', heiei: '徵兵上限、訓練', kobo: '攻城器具等級', kenkyu: '研究點數、研發欄位', kojo: '學習特性、訓練', minato: '航路、港口通商', ta: '農業點', ichi: '商業點', bassai: '木材產量', ishi: '石材產量', kaji: '鐵產量', shuren: '武將能力修練' };
   const TRN = { water: '靠水', mount: '靠山', wood: '靠林', street: '主街', hill: '高台', mine: '鄰近礦山', quarry: '鄰近石場', onsen: '鄰近溫泉' };
   const TEF = { forest: '鄰格的伐木所有加成', bamboo: '鄰格的伐木所有加成', hill: '蓋在上面的研究所、兵營有加成', rock: '鄰格算靠山；擋在城牆外就是天然屏障', mine: '範圍內的鍛冶場鐵 +30%', quarry: '範圍內的石切場石材 +30%', lake: '鄰格算靠水；擋在城牆外就是天然屏障', onsen: '鄰格兵營、校場的傷兵恢復較快' };
   const RI = { gold: 'icon_gold', food: 'icon_food', wood: 'icon_wood', stone: 'icon_stone', iron: 'icon_iron' };
@@ -38,12 +39,12 @@ G.TK = G.TK || {};
     const t = cg.terAt(id, i, j); if (t && t !== 'hill') return !(t === 'forest' || t === 'bamboo'); if (cg.isRoad(x, i, j)) return true; return false; }
   /* ---------- 鏡頭 ---------- */
   function fitZ(p) { const x = S().X[p.id], R = CG().R(x); return Math.max(0.24, Math.min(1.2, (G.LH - 70) / ((4 * R + 2) * 48 + 140))); }
-  function cam(p) { if (!p.cam) p.cam = { x: 1440, y: 864 - 30, z: fitZ(p) }; const c = p.cam, x = S().X[p.id], R = CG().R(x), hw = (R + 1.5) * 96, hh = (R + 1.5) * 48 + 80;
+  function cam(p) { if (!p.cam) p.cam = { x: 1440, y: 864 - 30, z: fitZ(p) }; const c = p.cam, x = S().X[p.id], R = CG().R(x), Rv = CG().reach(x), hw = (Rv + 1.5) * 96, hh = (Rv + 1.5) * 48 + 80;
     c.z = Math.max(0.22, Math.min(1.6, c.z)); c.x = Math.max(1440 - hw, Math.min(1440 + hw, c.x)); c.y = Math.max(864 - hh, Math.min(864 + hh, c.y));
     const vw = G.LW - (p.sel || p.tab !== 'b' || p.mode === 'build' || p.mode === 'move' ? PW : 0); return { z: c.z, ox: vw / 2 - c.x * c.z, oy: (G.LH + 20) / 2 - c.y * c.z }; }
   const sx = (q, x) => q.ox + x * q.z, sy = (q, y) => q.oy + y * q.z;
   const tileS = (q, i, j) => { const [x, y] = CG().pos(i, j); return [sx(q, x), sy(q, y)]; };
-  const toUV = (q, X0, Y0) => { const mx = (X0 - q.ox) / q.z, my = (Y0 - q.oy) / q.z, a = (mx - 1440) / 96, b = (my - 288) / 48; return [(a + b) / 2, (b - a) / 2]; };
+  const toUV = (q, X0, Y0) => { const mx = (X0 - q.ox) / q.z, my = (Y0 - q.oy) / q.z, a = (mx - 1440) / 96, b = (my - CG().Y0) / 48; return [(a + b) / 2, (b - a) / 2]; };
 
   /* ---------- 俯視素材（a/tk/cg：底圖、地表、道路、建築、城牆、地形、擺設、行人；meta.json＝畫布寬高、錨點、有效範圍） ---------- */
   const CI = {}, ci = n => { let i = CI[n]; if (!i) { i = CI[n] = new Image(); i.src = 'a/tk/cg/' + n + '.webp?v=' + G.VER; } return i.complete && i.naturalWidth ? i : null; };
@@ -65,18 +66,26 @@ G.TK = G.TK || {};
     c.save(); if (ax) c.transform(-a, b, a, b, sx(q, ox), sy(q, oy)); else c.transform(a, b, -a, b, sx(q, ox), sy(q, oy));
     const t0 = ((s + 0.5) * 256) % 256; let d = 0; while (d < L - 0.5) { const sx0 = (t0 + d) % 256, w = Math.min(256 - sx0, L - d); c.drawImage(im, sx0, 0, w, 128, d, 0, w, 128); d += w; } c.restore(); }
   function roadPatch(q, im, i, j) { const c = ctx(), a = 96 / 256 * q.z, b = 48 / 256 * q.z, [ox, oy] = CG().pos(i - 0.25, j - 0.25); c.save(); c.transform(a, b, -a, b, sx(q, ox), sy(q, oy)); c.drawImage(im, 64, 24, 128, 80, 0, 0, 128, 128); c.restore(); }
-  function diamond(c, q, r) { const lo = 6 - r - 0.5, hi = 6 + r + 0.5, P2 = [[lo, lo], [hi, lo], [hi, hi], [lo, hi]].map(([u, v]) => { const [x, y] = CG().pos(u, v); return [sx(q, x), sy(q, y)]; });
+  function diamond(c, q, r) { const lo = CC() - r - 0.5, hi = CC() + r + 0.5, P2 = [[lo, lo], [hi, lo], [hi, hi], [lo, hi]].map(([u, v]) => { const [x, y] = CG().pos(u, v); return [sx(q, x), sy(q, y)]; });
     c.moveTo(P2[0][0], P2[0][1]); for (let i = 1; i < 4; i++) c.lineTo(P2[i][0], P2[i][1]); c.closePath(); }
   function terName(ter, t, i, j, big, sea) { const sn = ter === 'snow' || sea === 3, h = (i * 7 + j * 13) % 2;
     switch (t) { case 'forest': return ter === 'snow' || ter === 'nordic' || ter === 'yokai' ? 'tile_forest_' + ter + (h ? '_b' : '') : ter === 'desert' ? 'tile_forest_desert' : 'tile_forest_' + (h ? 'b' : 'a');
       case 'bamboo': return 'tile_bamboo'; case 'hill': return sn ? 'tile_hill_snow' : 'tile_hill'; case 'rock': return ter === 'desert' ? 'tile_rockhill_desert' : 'tile_rockhill';
       case 'mine': return sn ? 'tile_mine_iron_snow' : 'tile_mine_iron'; case 'quarry': return 'tile_mine_stone'; case 'onsen': return 'tile_onsen';
+      case 'grove': return ci('tile_grove' + (sn ? '_snow' : '')) ? 'tile_grove' + (sn ? '_snow' : '') : terName(ter, 'forest', i, j + 1, big, sea);   /* r3.819 地形帶：新圖沒到前用現有的圖 */
+      case 'thicket': return ci('tile_thicket' + (sn ? '_snow' : '')) ? 'tile_thicket' + (sn ? '_snow' : '') : ter === 'desert' ? 'tile_forest_desert' : 'tile_bamboo';
+      case 'boulder': return ci('tile_boulder' + (sn ? '_snow' : '')) ? 'tile_boulder' + (sn ? '_snow' : '') : ter === 'desert' ? 'tile_rockhill_desert' : 'tile_rockhill';
+      case 'reed': return ci('tile_reed' + (sn ? '_snow' : '')) ? 'tile_reed' + (sn ? '_snow' : '') : sn ? 'tile_lake_s_snow' : 'tile_lake_s';
+      case 'wild': return ci('tile_wildfield' + (sn ? '_snow' : '')) ? 'tile_wildfield' + (sn ? '_snow' : '') : 'prop_haystack';
       case 'lake': return big ? (sn ? 'tile_lake_l_snow' : 'tile_lake_l') : sn ? 'tile_lake_s_snow' : ter === 'desert' ? 'tile_lake_s_desert' : ter === 'yokai' ? 'tile_lake_s_yokai' : 'tile_lake_s'; } return null; }
   const wallN = (st, tier, part) => 'wall_' + (tier <= 1 ? 'fence' : tier === 2 ? 'stockade' : st + '_' + ['earth', 'stone', 'bastion'][tier - 3]) + '_' + part;
   /* Q5 A6 介面零件：有圖用圖，沒圖照原本程式畫 */
   const chipBg = (x, y, w, h, fb, ln, r) => { if (!K.nine('ui_chip', x, y, w, h, 0.5)) X.box(x, y, w, h, fb, ln, r); };
-  function plaque(q, x, y, name, lv, mode) { const c = ctx(), X0 = sx(q, x), Y0 = sy(q, y); c.font = `900 ${10 * G.FS()}px ${G.FONT_S}`;
+  const PLR = [];   /* r3.819：名牌——拉近（≥0.8）或選取才顯示全名，平常只顯示首字；互相重疊的後畫那個不畫 */
+  function plaque(q, x, y, name, lv, mode, sel) { const c = ctx(), X0 = sx(q, x), Y0 = sy(q, y); c.font = `900 ${10 * G.FS()}px ${G.FONT_S}`;
+    if (!sel && q.z < 0.8 && mode !== 'work') { name = name.slice(0, 1); lv = 0; }
     const w = Math.round(c.measureText(name).width + (lv ? 28 : 0) + 16), h = 16, x0 = X0 - w / 2;
+    if (!sel && PLR.some(r => x0 < r[0] + r[2] && x0 + w > r[0] && Y0 < r[1] + r[3] && Y0 + h > r[1])) return; PLR.push([x0, Y0, w, h]);
     if (mode === 'work' || !K.nine('ui_plaque', x0, Y0, w, h, 0.5)) X.box(x0, Y0, w, h, mode === 'work' ? 'rgba(84,56,26,.92)' : 'rgba(239,226,196,.92)', '#6a4a20', 3);
     G.txt(name, x0 + 8, Y0 + h / 2 + 1, 12, mode ? '#f0d896' : '#2a1d12', 'left', G.FONT_S, 900); if (lv) G.txt('Lv' + lv, x0 + w - 6, Y0 + h / 2 + 1, 12, mode ? '#f0d896' : '#854f0b', 'right', G.FONT, 900); }
   /* 格子提示：sel 選取、ok 可放／加成、ng 扣成、range 影響範圍（圖到了用圖，沒到用描邊） */
@@ -111,25 +120,34 @@ G.TK = G.TK || {};
     const base = ci('city_base_' + ter) || ci('city_base_plain');
     if (base) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const X0 = sx(q, a * SW), Y0 = sy(q, b * SH), w = SW * q.z, h = SH * q.z; if (X0 > G.LW || Y0 > G.LH || X0 + w < 0 || Y0 + h < 0) continue;
       c.save(); c.translate(X0 + (a ? w : 0), Y0 + (b ? h : 0)); c.scale(a ? -1 : 1, b ? -1 : 1); c.drawImage(base, 0, 0, w, h); c.restore(); }
-    /* 地表：每圈一層，越內圈越精緻 */
+    /* 地表：每圈一層，越內圈越精緻；r3.819：畫進快取畫布（換城、升本丸、換季、開墾、縮放級距變了才重畫） */
+    { const s0 = Math.min(0.75, Math.ceil(q.z * 4) / 4), gk = [id, hm, R, cg.reach(x), gc, sea, ter, (x.clr || []).length, s0, [1, 2, 3, 4].map(n => ci('ground_' + gc + '_' + n) ? 1 : 0).join('')].join('|'), X0 = 1440 - NN() * 96, Y0 = 864 - NN() * 48, GW = NN() * 192, GH = NN() * 96;
+      let GK = p._gnd; if (!GK || GK.k !== gk) { const cv = (GK && GK.cv) || document.createElement('canvas'); cv.width = Math.ceil(GW * s0); cv.height = Math.ceil(GH * s0);
+        const c2 = cv.getContext('2d'), sv = [G.ctx, G.LW, G.LH], q2 = { ox: -X0 * s0, oy: -Y0 * s0, z: s0 }; c2.clearRect(0, 0, cv.width, cv.height); G.ctx = c2; G.LW = cv.width; G.LH = cv.height;
+        try { ((q) => { const c = c2;
     for (let d = R; d >= 1; d--) { const tr = d <= 1 ? 4 : cg.gTier(x, d); c.save(); c.beginPath(); diamond(c, q, d); if (d > 1) diamond(c, q, d - 1); c.clip('evenodd'); isoFill(q, 'ground_' + gc + '_' + tr); c.restore(); }
-    c.save(); c.beginPath(); diamond(c, q, 6); diamond(c, q, R); c.fillStyle = 'rgba(10,8,4,.22)'; c.fill('evenodd'); c.restore();   /* 範圍外壓暗 */
+    { const Rv = cg.reach(x), wg = sea === 3 || ter === 'snow' ? '_snow' : '';   /* 牆外到可蓋範圍：野地地表；再外面壓暗 */
+      for (let d = CC(); d > R; d--) { c.save(); c.beginPath(); diamond(c, q, d); diamond(c, q, d - 1); c.clip('evenodd'); if (!isoFill(q, 'ground_wild_' + (d > 6 ? 'tallgrass' : 'meadow') + wg)) isoFill(q, 'ground_' + gc + '_1'); c.restore(); }
+      c.save(); c.beginPath(); diamond(c, q, CC()); diamond(c, q, Rv); c.fillStyle = 'rgba(10,8,4,.28)'; c.fill('evenodd'); c.restore(); c.save(); c.beginPath(); diamond(c, q, Rv); diamond(c, q, R); c.fillStyle = 'rgba(10,8,4,.12)'; c.fill('evenodd'); c.restore(); }
+          })(q2); } finally { [G.ctx, G.LW, G.LH] = sv; } GK = p._gnd = { k: gk, cv }; }
+      c.drawImage(GK.cv, sx(q, X0), sy(q, Y0), GW * q.z, GH * q.z); }
     const lakeL = cg.terrain(id).lakeL;
-    for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const t = cg.terAt(id, i, j); if (t !== 'lake') continue; const k = cg.key(i, j);   /* 湖是平的，先畫 */
+    for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const t = cg.terAt(id, i, j); if (t !== 'lake') continue; const k = cg.key(i, j);   /* 湖是平的，先畫 */
       if (lakeL.includes(k)) { const [mx, my] = cg.pos(i + 0.5, j + 0.5); put(q, terName(ter, 'lake', i, j, 1, sea), mx, my); }
       else if (!lakeL.some(k2 => { const [a, b] = cg.unkey(k2); return i - a >= 0 && i - a <= 1 && j - b >= 0 && j - b <= 1; })) { const [mx, my] = cg.pos(i, j); put(q, terName(ter, 'lake', i, j, 0, sea), mx, my); } }
     /* 水岸（海港：左上、右上兩邊；河岸：左上一邊）：範圍外那一排畫成水，接著範圍邊緣（420 CG.water 的靠水格） */
-    const WT = new Map(), wl = 5 - R, hiR = 6 + R;
+    const WT = new Map(), wl = CC() - 1 - R, hiR = CC() + R;
     if (ter === 'harbor' || ter === 'river') { for (let s2 = wl; s2 <= hiR; s2++) WT.set(cg.key(wl, s2), s2 === wl && ter === 'harbor' ? 'out' : 'u'); if (ter === 'harbor') for (let s2 = wl + 1; s2 <= hiR; s2++) WT.set(cg.key(s2, wl), 'v'); }
     WT.forEach((kind, k2) => { const [i, j] = cg.unkey(k2); water(q, i, j, kind, ter, sea); });
     /* 道路：大手道（本丸 Lv3 碎石、Lv5 石板）、小路（土路）、外郭門外接城外道路 */
-    const NS = new Set(), isR = (i, j) => (cg.isRoad(x, i, j) || cg.isRd(x, i, j)), outR = (i, j) => cg.axis(i, j) && cg.d(i, j) > R && cg.d(i, j) <= 6;
-    const rMain = ci('road_' + gc + '_' + (hm >= 5 ? 3 : hm >= 3 ? 2 : 1)), rDirt = ci('road_' + gc + '_1');
-    for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const on = isR(i, j), ou = outR(i, j); if (!on && !ou) continue; NS.add(cg.key(i, j)); if (WT.has(cg.key(i, j))) { const [mx, my] = cg.pos(i, j); put(q, hm >= 3 ? 'bridge_stone' : 'bridge_wood', mx, my, { fl: j !== 6 }); continue; }   /* 過水的路＝橋 */
-      const im = ou || !cg.isRoad(x, i, j) ? rDirt : rMain; if (!im) continue;
-      const cn = (a, b) => { const ni = i + a, nj = j + b; return cg.d(ni, nj) <= 1 || isR(ni, nj) || outR(ni, nj) || ((ou || cg.d(i, j) === 6) && (ni < 0 || nj < 0 || ni > 12 || nj > 12)); };
-      const eu = (cn(1, 0) ? 0.5 : 0.25) + ((ou || cg.d(i, j) === 6) && (i === 0 || i === 12) && j === 6 ? 0.6 : 0), su = (cn(-1, 0) ? -0.5 : -0.25) - ((ou || cg.d(i, j) === 6) && i === 0 && j === 6 ? 0.6 : 0);
-      const ev = (cn(0, 1) ? 0.5 : 0.25) + ((ou || cg.d(i, j) === 6) && j === 12 && i === 6 ? 0.6 : 0), sv = (cn(0, -1) ? -0.5 : -0.25) - ((ou || cg.d(i, j) === 6) && j === 0 && i === 6 ? 0.6 : 0);
+    const NS = new Set(), isR = (i, j) => (cg.isRoad(x, i, j) || cg.isRd(x, i, j) || cg.isRb(x, i, j)), outR = (i, j) => cg.axis(i, j) && cg.d(i, j) > R && cg.d(i, j) <= CC();
+    const rMain = ci('road_' + gc + '_' + (hm >= 5 ? 3 : hm >= 3 ? 2 : 1)), rDirt = ci('road_path_' + gc) || ci('road_' + gc + '_1'), rBig = ci('road_big_' + gc) || ci('road_' + gc + '_3') || rMain;
+    for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const on = isR(i, j), ou = outR(i, j); if (!on && !ou) continue; NS.add(cg.key(i, j)); const wet = WT.has(cg.key(i, j)) || cg.terAt(id, i, j) === 'lake' || cg.terAt(id, i, j) === 'reed';
+      if (wet) { const [mx, my] = cg.pos(i, j), hz = cg.isRd(x, i - 1, j) || cg.isRd(x, i + 1, j) || cg.isRb(x, i - 1, j) || cg.isRb(x, i + 1, j) || (cg.axis(i, j) && j === CC()); put(q, cg.isRb(x, i, j) && ci('bridge_big_stone') ? 'bridge_big_stone' : hm >= 3 ? 'bridge_stone' : 'bridge_wood', mx, my, { fl: !hz }); continue; }   /* 過水的路＝橋（本丸 Lv3 起石橋） */
+      const im = cg.isRb(x, i, j) ? rBig : ou || !cg.isRoad(x, i, j) ? rDirt : rMain; if (!im) continue;
+      const cn = (a, b) => { const ni = i + a, nj = j + b; return cg.d(ni, nj) <= 1 || isR(ni, nj) || outR(ni, nj) || ((ou || cg.d(i, j) === CC()) && (ni < 0 || nj < 0 || ni > NN() - 1 || nj > NN() - 1)); };
+      const eu = (cn(1, 0) ? 0.5 : 0.25) + ((ou || cg.d(i, j) === CC()) && (i === 0 || i === NN() - 1) && j === CC() ? 0.6 : 0), su = (cn(-1, 0) ? -0.5 : -0.25) - ((ou || cg.d(i, j) === CC()) && i === 0 && j === CC() ? 0.6 : 0);
+      const ev = (cn(0, 1) ? 0.5 : 0.25) + ((ou || cg.d(i, j) === CC()) && j === NN() - 1 && i === CC() ? 0.6 : 0), sv = (cn(0, -1) ? -0.5 : -0.25) - ((ou || cg.d(i, j) === CC()) && j === 0 && i === CC() ? 0.6 : 0);
       const hu = cn(1, 0) || cn(-1, 0), hv = cn(0, 1) || cn(0, -1);
       if (hu || !hv) roadStrip(q, im, i, j, 0, su, eu); if (hv) roadStrip(q, im, i, j, 1, sv, ev); if (hu && hv) roadPatch(q, im, i, j); }
     if (wint) { c.fillStyle = 'rgba(238,244,252,.34)'; c.fillRect(0, 0, G.LW, G.LH); }   /* 冬天積雪 */
@@ -138,26 +156,33 @@ G.TK = G.TK || {};
     const prop = (n, u, v, o) => { const [mx, my] = cg.pos(u, v); L.push({ y: my + ((o && o.dy) || 0), f: () => put(q, n, mx, my, Object.assign({ cb: 1 }, o)) }); };
     const bTiles = k2 => (x.b || []).map(b => b && b.k === k2 && b.t && !(b.off > S().t) ? cg.unkey(b.t) : null).filter(Boolean);
     const lowSec = x.o && sec < 30, ruin = new Set(lowSec ? HS.filter((h, n) => n % 3 === 1) : []);
-    for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const d = cg.d(i, j); if (d <= 1 || WT.has(cg.key(i, j))) continue; const k = cg.key(i, j), [mx, my] = cg.pos(i, j), t = cg.terAt(id, i, j);
+    for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const d = cg.d(i, j); if (d <= 1 || WT.has(cg.key(i, j))) continue; const k = cg.key(i, j), [mx, my] = cg.pos(i, j), t = cg.terAt(id, i, j);
       if (t && t !== 'lake') { L.push({ y: my - 1, f: () => put(q, terName(ter, t, i, j, 0, sea), mx, my) }); if (t !== 'hill') continue; }
       if (t === 'lake') continue;
       const lift = t === 'hill' ? 24 : 0;
-      if (d > R) { if (!cg.axis(i, j) && !t && (i * 31 + j * 17 + id.length) % 7 === 0) { const n = decoT(ter, st, sea, (i + j) % 2); if (n) L.push({ y: my, f: () => put(q, n, mx, my) }); } continue; }   /* 範圍外：四季樹 */
+      if (d > cg.reach(x) || (d > R && bAt[k] === undefined && !H.has(k))) { if (!cg.axis(i, j) && !t && (i * 31 + j * 17 + id.length) % 7 === 0) { const n = decoT(ter, st, sea, (i + j) % 2); if (n) L.push({ y: my, f: () => put(q, n, mx, my) }); } continue; }   /* 範圍外：四季樹 */
       const bi = bAt[k];
+      if (bi === -4) { used.add(k); const ZO = TK.ZONE, l = (x.lm || []).find(o => o.t === k), qq = l ? null : ZO.lmQ(x).find(o => o.to === 1 && o.t === k); if (!l && !qq) continue;   /* r3.819：2×2 地標只在左上格畫一次 */
+        const zid = (l || qq).z, z = ZO.of(zid) || {}, lv = l ? l.lv : 1, [cx2, cy2] = cg.pos(i + 0.5, j + 0.5), [, by2] = cg.pos(i + 1, j + 1), dorm = l && !ZO.active(x, zid), up = TK.qs(x).some(o => o.k === 'lm' && o.z === zid && o.to > 1);
+        L.push({ y: by2, f: () => { const n2 = 'city_lm_' + zid + '_' + st + '_' + lv, k1 = Object.keys(z.need || {})[0] || 'ichi';
+          if (qq) put(q, 'site_scaffold', cx2, cy2, { sc: 1.9 }); else if (!put(q, n2, cx2, cy2 + 24, { al: dorm ? 0.55 : undefined })) { put(q, bName(k1, st, Math.max(1, lv * 2 - 1)), cx2, cy2, { sc: 1.75, al: dorm ? 0.55 : undefined }); }
+          if (up) put(q, 'site_scaffold', cx2 + 60, cy2, { al: 0.9 }); const w2 = 300 * q.z, X0 = sx(q, cx2), Y0 = sy(q, cy2); hits.push([[X0 - w2 / 2, Y0 - w2 * 0.6, w2, w2 * 0.75], k]);
+          if (q.z >= 0.3 || p.sel === k) PL.push(() => plaque(q, cx2, cy2 + 60, z.ln || '', qq ? 0 : lv, qq || up ? 'work' : null, p.sel === k)); } }); continue; }
       if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((D().N.city || {}).feat || {})[fq.id] || [''], fn = 'city_feat_' + fq.id; used.add(k);   /* 特色建築：俯視圖到之前用側面圖縮小 */
         L.push({ y: my, f: () => { if (ci(fn)) { put(q, fn, mx, my - lift, { hits, hk: k }); fxL(q, fn, mx, my - lift); } else { const w = 200 * q.z, X0 = sx(q, mx), Y0 = sy(q, my + 30 - lift); if (M().feat(fq.id, X0, Y0, w)) hits.push([[X0 - w * 0.4, Y0 - w * 0.55, w * 0.8, w * 0.6], k]); }
           if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, fe[0], 0, null)); } }); continue; }
       if (bi !== undefined) { const qt = bi === -2 ? TK.qTile(x, k) : null, b = bi === -2 ? { k: qt ? qt.b : 'ichi', lv: 1, nw: 1 } : x.b[bi], ing = bi === -2 || !!TK.qBld(x, bi), off = b.off > S().t; used.add(k);
         L.push({ y: my, f: () => { if (b.nw) put(q, 'site_scaffold', mx, my - lift, { hits, hk: k }); else { const fl = b.k === 'minato' && portFlip(id, i, j); put(q, bName(b.k, st, b.lv), mx, my - lift, { hits, hk: k, fl, al: off ? 0.6 : undefined }); if (ing) put(q, 'site_scaffold', mx, my - lift, { al: 0.9 }); }
-          if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, D().N.bld[b.k].n, b.nw ? 0 : b.lv, ing ? 'work' : null)); } }); continue; }
+          if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, D().N.bld[b.k].n, b.nw ? 0 : b.lv, ing ? 'work' : null, p.sel === k)); } }); continue; }
       if (isR(i, j)) continue;
       if (H.has(k)) { used.add(k); if (ruin.has(k)) { prop('prop_shack', i + 0.1, j + 0.1); prop('prop_refugee', i + 0.3, j - 0.15); continue; }
-        L.push({ y: my, f: () => put(q, 'city_house_' + st + '_' + ht, mx, my - lift, { hits, hk: k }) }); if (HS.indexOf(k) % 3 === 0) LI.push([mx, my - 40 - lift, 0.6]); }
+        const hz = cg.houseType ? cg.houseType(x, i, j) : null, hn = hz && ci('city_house_' + hz + '_' + st + '_' + ht) ? 'city_house_' + hz + '_' + st + '_' + ht : 'city_house_' + st + '_' + ht;   /* 民居外觀看附近的町 */
+        L.push({ y: my, f: () => put(q, hn, mx, my - lift, { hits, hk: k }) }); if (HS.indexOf(k) % 3 === 0) LI.push([mx, my - 40 - lift, 0.6]); }
       else L.push({ y: my, f: () => put(q, 'lot_stake', mx, my - lift, { hits, hk: k }) }); }
     /* 本丸（3×3） */
     L.push({ y: 864 + 1, f: () => { const r = put(q, 'city_keep_' + st + '_' + Math.max(1, Math.min(5, hm)), 1440, 864);   /* 本丸不登記圖框：點中央 3×3 格才算（圖太大會吃掉周圍格） */
       if (TK.qBld(x, -1)) put(q, 'site_scaffold', 1440 + 150, 864 + 40, { sc: 1.5, al: 0.95 });
-      if (q.z >= 0.3 || p.sel === '6,6') PL.push(() => plaque(q, 1440, 864 + 112, '本丸', hm, TK.qBld(x, -1) ? 'work' : null)); p._keepTop = r ? r[1] : sy(q, 600); } });
+      if (q.z >= 0.3 || p.sel === CK()) PL.push(() => plaque(q, 1440, 864 + 112, '本丸', hm, TK.qBld(x, -1) ? 'work' : null, true)); p._keepTop = r ? r[1] : sy(q, 600); } });
     LI.push([1440, 760, 2]);
     /* 主街上的格位：攤販（商業）、燈籠與巡邏（治安）、祭典（秋收） */
     const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]], slots = [];
@@ -181,7 +206,7 @@ G.TK = G.TK || {};
       L.push({ y: my + 2, f: () => { const r = put(q, 'prop_troops_' + EW(st), mx, my, { cb: 1 }); if (!r) return; const fx = r[0] + r[2] * 0.82, fy = r[1] + r[3] * 0.05, z = q.z; c.fillStyle = '#3a2a1a'; c.fillRect(fx, fy - 26 * z, 2 * z, 30 * z); c.fillStyle = col; c.fillRect(fx + 2 * z, fy - 26 * z, 12 * z, 18 * z); } }); }
     /* 通商：港口附近的湖面上有船 */
     const ports = bTiles('minato'); if (ports.length && x.o) { const nb = Math.min(3, 1 + Object.keys(S().R || {}).filter(k => k.split('|').includes(x.o) && S().R[k].pt).length), lk = [];
-      for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) if (cg.terAt(id, i, j) === 'lake') lk.push([i, j]); WT.forEach((kd, k2) => { const [i, j] = cg.unkey(k2); if (!cg.axis(i, j)) lk.push([i, j]); });
+      for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) if (cg.terAt(id, i, j) === 'lake') lk.push([i, j]); WT.forEach((kd, k2) => { const [i, j] = cg.unkey(k2); if (!cg.axis(i, j)) lk.push([i, j]); });
       lk.sort((A, B) => Math.hypot(A[0] - ports[0][0], A[1] - ports[0][1]) - Math.hypot(B[0] - ports[0][0], B[1] - ports[0][1]));
       lk.slice(0, nb).forEach(([i, j], n) => { const bob = Math.sin((G.t + n * 40) / 50) * 0.04, [mx, my] = cg.pos(i + bob, j - bob * 0.5); L.push({ y: my - 2, f: () => put(q, 'boat_' + BW(st) + (n ? '_sail' : '_idle'), mx, my + 10, { sc: 0.62, fl: n % 2 === 1 }) }); }); }
     /* 城牆：直段、轉角塔、城門；被打壞的段換破口、冒煙、殘骸 */
@@ -201,11 +226,16 @@ G.TK = G.TK || {};
       for (const [mx, my, s] of LI) { const X0 = sx(q, mx), Y0 = sy(q, my), r = 34 * s * q.z, g = c.createRadialGradient(X0, Y0, 1, X0, Y0, r); g.addColorStop(0, `rgba(255,170,80,${0.3 * dusk})`); g.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = g; c.fillRect(X0 - r, Y0 - r, r * 2, r * 2); } c.restore(); }
     /* 雪 */
     if (sea === 3 || ter === 'snow') { c.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 70; k++) { const fx = (k * 97.3 + G.t * (0.3 + (k % 3) * 0.15) + Math.sin((G.t + k * 20) / 40) * 6) % G.LW, fy = (k * 53.7 + G.t * (0.6 + (k % 5) * 0.12)) % G.LH; c.fillRect(fx, fy, 1.5 + (k % 2), 1.5 + (k % 2)); } }
-    PL.forEach(f => f());   /* 名牌最後畫，不被城牆、建築蓋住 */
+    if (TK.ZONE && x.o === pf()) { p._ban = p._ban || []; for (const o of TK.ZONE.fresh(x)) p._ban.push(Object.assign({ t0: 0 }, o)); }   /* r3.819：町成立的橫幅只跳一次，之後在設施一覽查 */
+    PLR.length = 0; PL.forEach(f => f());   /* 名牌最後畫，不被城牆、建築蓋住 */
     if (TK.CL) { TK.CL.sayDraw(q, p); p._evB = TK.CL.bubbles(q, p); }   /* 421：居民說話、事件氣泡 */
-    if (p.mode === 'road') for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { if (cg.isRd(x, i, j)) tileGlow(q, i, j, 'sel'); else if (cg.can(id, i, j) === true) tileGlow(q, i, j, 'ok', 0.7); }
-    if (p.sel && p.sel !== '6,6') { const [i, j] = cg.unkey(p.sel); tileGlow(q, i, j, 'sel'); }
-    if (p.sel === '6,6') { c.save(); c.beginPath(); diamond(c, q, 1); c.strokeStyle = '#f0d896'; c.lineWidth = 2; c.shadowColor = '#f0d896'; c.shadowBlur = 8; c.stroke(); c.restore(); }
+    if (p._ban && p._ban.length) { const bn = p._ban[0]; if (!bn.t0) bn.t0 = G.t; const e = G.t - bn.t0, al = Math.min(1, e / 15, Math.max(0, (210 - e) / 30)); if (e > 210) p._ban.shift();
+      else { const c2 = ctx(), w2 = Math.min(G.LW - 80, 360), h2 = 58, bx = (G.LW - w2) / 2, by = G.LH - G.SAFE.b - 100; c2.save(); c2.globalAlpha = al; if (!K.h3('ui_banner_h', bx, by, w2, h2)) X.box(bx, by, w2, h2, 'rgba(40,24,12,.9)', '#f0d896', 8);
+        G.txt(bn.n, G.LW / 2, by + 20, 17, '#f0d896', 'center', G.FONT_S, 900); G.txt(X.fit(bn.t, w2 - 24, 13), G.LW / 2, by + 42, 13, '#efe6d2', 'center', G.FONT_S, 900); c2.restore(); } }
+    if (p.mode === 'lmb' && p.lz && TK.ZONE) { const ZO = TK.ZONE, ok = new Set(); for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const t = cg.key(i, j); if (ZO.tileOk(id, p.lz, t) === true) ZO.cells(t).forEach(c2 => ok.add(c2)); } ok.forEach(c2 => { const [i, j] = cg.unkey(c2); tileGlow(q, i, j, 'ok', 0.8); }); }
+    if (p.mode === 'road') for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { if (cg.isRb(x, i, j)) tileGlow(q, i, j, 'sel'); else if (cg.isRd(x, i, j) || cg.can(id, i, j) === true) tileGlow(q, i, j, 'ok', 0.7); }
+    if (p.sel && p.sel !== CK()) { const [i, j] = cg.unkey(p.sel); tileGlow(q, i, j, 'sel'); }
+    if (p.sel === CK()) { c.save(); c.beginPath(); diamond(c, q, 1); c.strokeStyle = '#f0d896'; c.lineWidth = 2; c.shadowColor = '#f0d896'; c.shadowBlur = 8; c.stroke(); c.restore(); }
     overlays(q, p); banner(q, p); return q; }
   /* 水岸格：A4 的圖到之前用程式畫（水面、護岸、波光） */
   /* 特色建築動件（_fx，與主圖同畫布錨點）：水輪、齒輪繞 pivot 轉；煙上下飄、淡入淡出；光脈動 */
@@ -233,18 +263,20 @@ G.TK = G.TK || {};
   /* 影響範圍、加成來源、建造預覽、移建目標（第 2 期） */
   function partners(id, k, tile, lv, skip) { const x = S().X[id], cg = CG(), [ti, tj] = cg.unkey(tile), out = [];
     (x.b || []).forEach((b, n) => { if (!b || !b.t || n === skip || b.t === tile) return; const [i, j] = cg.unkey(b.t); if (!cg.inRange(ti, tj, lv, i, j)) return; const v = cg.ADJ.filter(a => a[0] === k && a[1] === b.k).reduce((s2, a) => s2 + a[2], 0); if (v) out.push([i, j, v]); });
-    for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const t = cg.terAt(id, i, j); if (((k === 'kaji' && t === 'mine') || (k === 'ishi' && t === 'quarry')) && cg.inRange(ti, tj, lv, i, j)) out.push([i, j, 0.3]); }
+    for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const t = cg.terAt(id, i, j); if (((k === 'kaji' && t === 'mine') || (k === 'ishi' && t === 'quarry')) && cg.inRange(ti, tj, lv, i, j)) out.push([i, j, 0.3]); }
     return out; }
   function rangeGlow(q, id, k, tile, lv, skip) { const cg = CG(), [ti, tj] = cg.unkey(tile), r = cg.rng(lv);
-    for (let i = ti - r; i <= ti + r; i++) for (let j = tj - r; j <= tj + r; j++) if (i >= 0 && j >= 0 && i < 13 && j < 13 && !(i === ti && j === tj)) tileGlow(q, i, j, 'range');
-    for (const [i, j, v] of partners(id, k, tile, lv, skip)) tileGlow(q, i, j, v > 0 ? 'ok' : 'ng'); }
+    const c = ctx(); for (const [i, j, v] of partners(id, k, tile, lv, skip)) {   /* r3.819：只描有加成的格子＋小標，不再整片黃 */
+      const P4 = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([a, b]) => tileS(q, i + a, j + b)), col = v > 0 ? '#8fe070' : '#ff8a70'; c.save(); c.beginPath(); P4.forEach(([x2, y2], n) => (n ? c.lineTo(x2, y2) : c.moveTo(x2, y2))); c.closePath();
+      c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([6, 4]); c.stroke(); c.restore(); const [cx, cy] = tileS(q, i, j), t = (v > 0 ? '+' : '') + Math.round(v * 100) + '%'; c.font = `900 ${11 * G.FS()}px ${G.FONT}`; const w2 = c.measureText(t).width + 10;
+      X.box(cx - w2 / 2, cy - 9, w2, 18, 'rgba(26,15,12,.82)', col, 9); G.txt(t, cx, cy + 1, 12, col, 'center', G.FONT, 900); } }
   function overlays(q, p) { const id = p.id, x = S().X[id], cg = CG(), st = sty(id);
     if (p.mode === 'build' && p.bt) { const [i, j] = cg.unkey(p.bt), [mx, my] = cg.pos(i, j); if (p.pick) { rangeGlow(q, id, p.pick, p.bt, 1); put(q, bName(p.pick, st, 1), mx, my, { al: 0.6, fl: p.pick === 'minato' && portFlip(id, i, j) }); }
       tileGlow(q, i, j, 'sel'); return; }
-    if (p.mode === 'move' && p.mi !== undefined && x.b[p.mi]) { for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) { const r = cg.moveOk(id, p.mi, cg.key(i, j)); if (r === true) tileGlow(q, i, j, 'ok', 0.8); else if (r === 'swap') tileGlow(q, i, j, 'swap'); }
+    if (p.mode === 'move' && p.mi !== undefined && x.b[p.mi]) { for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const r = cg.moveOk(id, p.mi, cg.key(i, j)); if (r === true) tileGlow(q, i, j, 'ok', 0.8); else if (r === 'swap') tileGlow(q, i, j, 'swap'); }
       const b = x.b[p.mi], [bi, bj] = cg.unkey(b.t); tileGlow(q, bi, bj, 'here');
       if (p.mt) { rangeGlow(q, id, b.k, p.mt, b.lv, p.mi); const [i, j] = cg.unkey(p.mt), [mx, my] = cg.pos(i, j); put(q, bName(b.k, st, b.lv), mx, my, { al: 0.6, fl: b.k === 'minato' && portFlip(id, i, j) }); tileGlow(q, i, j, 'sel'); } return; }
-    if (p.sel && p.sel !== '6,6') { const bi = cg.bAt(x)[p.sel]; if (bi !== undefined && bi >= 0) rangeGlow(q, id, x.b[bi].k, p.sel, x.b[bi].lv, bi); } }
+    if (p.sel && p.sel !== CK()) { const bi = cg.bAt(x)[p.sel]; if (bi !== undefined && bi >= 0) rangeGlow(q, id, x.b[bi].k, p.sel, x.b[bi].lv, bi); } }
   /* 城名直條：本丸上方 */
   function banner(q, p) { if (p._bid !== p.id) { p._bid = p.id; p._bt = G.t; } const age = G.t - p._bt; if (age > 200) return; const c0 = ctx(); c0.save(); c0.globalAlpha = Math.min(1, (200 - age) / 40); banner0(q, p); c0.restore(); }   /* 城名旗：剛進城（或換城）時顯示約 3 秒，之後淡出 */
   function banner0(q, p) { const nm = [...M().siteName(p.id)], n = nm.length, w = 30, k = w / 40, top = 30 * k, bot = 16 * k, step = 17, h = Math.round(top + n * step + bot + 4), c = ctx();
@@ -271,7 +303,7 @@ G.TK = G.TK || {};
     const chip = (t, col) => { c.font = `900 ${11 * G.FS()}px ${G.FONT}`; const w = c.measureText(t).width + 18; chipBg(tx, y, w, 22, 'rgba(26,15,12,.78)', 'rgba(201,164,92,.55)', 11); G.txt(t, tx + w / 2, y + 12, 12, col || '#efe6d2', 'center', G.FONT, 900); tx += w + 6; };
     chip('第 ' + TK.year() + ' 年 ' + D().N.seasons[TK.season()], '#f0d896'); chip('人口 ' + num(x.pop) + '／' + num(TK.popCap(x))); chip('治安 ' + Math.round(sec), sec < 30 ? '#e8806c' : sec < 60 ? '#e8c070' : '#a8d888');
     chip('城牆 ' + W.length + ' 道' + (W.some(w => w.dmg) ? '　修復中' : ''), W.some(w => w.dmg) ? '#e8c070' : '#efe6d2'); chip('建築 ' + nb + '／' + TK.slots(x)); }
-  function sideBtns(p) { const y0 = G.SAFE.t + 40, x0 = SBX(), c = ctx(), B = [['hero', '武將', 'icon_cmd_jinji'], ['mil', '軍事', 'icon_cmd_gunji'], ['d', '開發', 'icon_cmd_naisei'], ['l', '城主', 'icon_st_lord'], ['w', '城防', 'icon_tech_fortification'], ['road', '小路', 'icon_cmd_tansaku']];
+  function sideBtns(p) { const y0 = G.SAFE.t + 40, x0 = SBX(), c = ctx(), B = [['hero', '武將', 'icon_cmd_jinji'], ['mil', '軍事', 'icon_cmd_gunji'], ['d', '開發', 'icon_cmd_naisei'], ['l', '城主', 'icon_st_lord'], ['w', '城防', 'icon_tech_fortification'], ['road', '大路', 'icon_cmd_tansaku']];
     const vh = Math.max(48, G.LH - G.SAFE.b - 34 - y0), sp = Math.max(48, Math.min(58, Math.floor(vh / B.length))), tot = B.length * sp, cs = sp < 54 ? 36 : 42;   /* 間距照畫面高度算：6 顆都放得下（登用併進武將面板的「在野武將」） */ p._sb = tot > vh ? [x0 - 6, y0, 56, vh] : null; p.sbY = Math.max(0, Math.min(Math.max(0, tot - vh), p.sbY || 0)); const r0 = X.reg();   /* 同右側武將欄：固定間距，超出上下拖曳（p.sbY） */
     c.save(); c.beginPath(); c.rect(x0 - 8, y0 - 2, 60, vh + 2); c.clip();
     B.forEach(([k, t, ic], i) => { const cx = x0 + 22, cy = y0 + i * sp + cs / 2 - p.sbY; if (cy + 32 < y0 || cy - 22 > y0 + vh) return; X.setReg(r0 && cy - 22 >= y0 - 4 && cy + 30 <= y0 + vh + 4); const on = k === 'road' ? p.mode === 'road' : p.tab === k;
@@ -298,13 +330,13 @@ G.TK = G.TK || {};
       X.push({ x: cx - 27, y: cy - 22, w: 54, h: 60, t: 'hc_' + n, f: () => (TK.CL ? TK.CL.heroTalk(p, n) : X.panel({ k: 'heroes', sel: n, back: p })) }); });
     c.restore(); X.setReg(r0);
     if (tot > vh) { const bh = Math.max(16, vh * vh / tot), by = y0 + (vh - bh) * (p.hcY / (tot - vh)); c.fillStyle = 'rgba(240,216,150,.55)'; c.fillRect(cx + 30, by, 3, bh); } }
-  const RQ = q => { const n = D().N.bld; return q.k === 'b' ? n[q.b].n + ' Lv' + q.to : q.k === 'hm' ? '本丸 Lv' + q.to : q.k === 'pb' ? '產出建物 Lv' + q.to : q.k === 'lv' ? '據點 Lv' + q.to : '升為分城'; };
+  const RQ = q => { const n = D().N.bld; return q.k === 'lm' ? ((TK.ZONE && TK.ZONE.of(q.z)) || {}).ln + ' Lv' + q.to : q.k === 'b' ? n[q.b].n + ' Lv' + q.to : q.k === 'hm' ? '本丸 Lv' + q.to : q.k === 'pb' ? '產出建物 Lv' + q.to : q.k === 'lv' ? '據點 Lv' + q.to : '升為分城'; };
   const LIC = { rew: 'icon_food', unpaid: 'icon_gold', dev: 'icon_cmd_naisei', bst: 'icon_st_work', ust: 'icon_st_work', done: 'icon_st_work', demo: 'icon_st_work', mv: 'icon_st_work', clr: 'icon_cmd_tansaku', rec: 'icon_cmd_gunji', trn: 'icon_cmd_gunji', fort: 'icon_cmd_gunji', w: 'icon_cmd_shussei', lord: 'icon_st_lord', h: 'icon_cmd_jinji', ce: 'icon_cmd_naisei', big: 'icon_cmd_joho', exp: 'icon_cmd_tansaku', rb: 'icon_cmd_gunji' };
   function logTxt(e) { const B = k => (D().N.bld[k] || {}).n || k, q = e.q || {};
     switch (e.k) { case 'dev': return [e.hn, e.hn + ' 前往開發' + TK.DEV[e.item][0]]; case 'jb': return [e.hn, e.hn + '　' + (e.big ? '大成功　' : '') + e.r]; case 'bst': return [null, B(e.b) + ' 開工']; case 'ust': return [null, B(e.b) + ' 升級到 Lv' + e.to + '，開工'];
       case 'done': return [null, RQ(q) + ' 完工']; case 'lord': return [e.hn, e.hn + ' 就任城主']; case 'store': return [null, '倉庫放不下　' + Object.keys(e.lost || {}).map(r => TK.RN[r] + ' ' + e.lost[r]).join('、') + ' 損失']; case 'lordP': return [e.hn, e.hn + ' 依約就任城主']; case 'lordX': return [e.hn, '答應 ' + e.hn + ' 的城主沒兌現，忠誠 −15']; case 'unpaid': return [null, '兵餉發不出來，士兵逃走、治安下降']; case 'rew': return [null, '賞賜百姓　' + TK.RN[e.res] + ' ' + e.c + '，治安 +' + e.g]; case 'rec': return [null, '徵兵　' + TK.ttName(e.tt) + ' ' + e.n + ' 隊'];
       case 'trn': return [e.hn, e.hn + ' 訓練' + TK.ttName(e.tt)]; case 'fort': return [e.hn, e.hn + ' 加強城防' + (e.lv ? '，城防 Lv' + e.lv : '')]; case 'demo': return [null, B(e.b) + ' 拆除'];
-      case 'mv': return [null, e.sw ? B(e.b) + '與' + B(e.sw) + '互換位置' : B(e.b) + ' 移建']; case 'clr': return [null, '清除樹林，得到木材']; case 'w': return [null, X.repTxt(e.e)];
+      case 'mv': return [null, e.sw ? B(e.b) + '與' + B(e.sw) + '互換位置' : B(e.b) + ' 移建']; case 'clr': return [null, '開墾' + ((CG().TN || {})[e.t] || '') + (e.rr ? '，' + TK.RN[e.rr] + ' +' + e.rv : '')]; case 'lmfn': return [null, e.s]; case 'lmst': return [null, ((TK.ZONE && TK.ZONE.of(e.z)) || {}).ln + ' 開工']; case 'w': return [null, X.repTxt(e.e)];
       case 'ce': return [e.hn, e.n + (e.r ? '　' + e.r : '')];
       case 'big': return [null, e.n];
       case 'exp': return [e.hn, (e.m === 'trial' ? '試煉' : '探索') + M().siteName(e.at) + (e.win ? (e.m === 'trial' ? '通過' : '，清除完成') : '，清掉 ' + e.done + '／' + e.n + ' 波') + (e.r ? '　' + e.r : '')];
@@ -315,8 +347,8 @@ G.TK = G.TK || {};
   const logsOf = id => (S().LG || []).filter(e => e.id === id);
   function logIcon(e, who, cx, cy, r) { if (who && S().H[who]) face(who, cx, cy, r); else { const c = ctx(); c.save(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = 'rgba(90,60,30,.9)'; c.fill(); c.restore(); K.iconL(LIC[e.k] || 'icon_st_work', cx, cy, r * 1.5, '#f0d896'); } }
   function feed(p, yB) { const L = logsOf(p.id).slice(-3).reverse(); if (!L.length) return yB; const c = ctx(), xr = G.LW - 8 - G.SAFE.r; let y = yB - 4;
-    L.forEach((e, i) => { const [who, t] = logTxt(e); c.font = `900 ${11 * G.FS()}px ${G.FONT}`; const tt = X.fit(t, 250, 12), w = c.measureText(tt).width + 40, h = 22; y -= h + 3;
-      c.globalAlpha = i ? 0.82 : 1; chipBg(xr - w, y, w, h, 'rgba(26,15,12,.8)', e.t === S().t || e.t === S().t - 1 ? 'rgba(240,216,150,.8)' : 'rgba(201,164,92,.45)', 11); logIcon(e, who, xr - w + 12, y + h / 2, 9);
+    const FT = feed.T || (feed.T = new WeakMap()); L.forEach((e, i) => { if (!FT.has(e)) FT.set(e, G.t); const ag = G.t - FT.get(e), fa = Math.max(0, Math.min(1, (276 - ag) / 36)); if (fa <= 0) return; const [who, t] = logTxt(e);   /* r3.819：顯示 4 秒後淡出 */ c.font = `900 ${11 * G.FS()}px ${G.FONT}`; const tt = X.fit(t, 250, 12), w = c.measureText(tt).width + 40, h = 22; y -= h + 3;
+      c.globalAlpha = (i ? 0.82 : 1) * fa; chipBg(xr - w, y, w, h, 'rgba(26,15,12,.8)', e.t === S().t || e.t === S().t - 1 ? 'rgba(240,216,150,.8)' : 'rgba(201,164,92,.45)', 11); logIcon(e, who, xr - w + 12, y + h / 2, 9);
       G.txt(tt, xr - w + 26, y + h / 2 + 1, 12, '#efe6d2', 'left', G.FONT, 900); c.globalAlpha = 1; X.push({ x: xr - w, y, w, h, t: 'feed' + i, f: () => { p.tab = 'log'; p.sel = null; p.mode = null; } }); });
     return y; }
   const TABS = [['fac', '設施一覽'], ['inc', '收支'], ['log', '旬報']];
@@ -330,9 +362,20 @@ G.TK = G.TK || {};
   /* 設施一覽：點一列跳到那一格 */
   const LHs = s => Math.round(s * G.FS()) + 2;   /* 一行字的高度（跟字體設定走） */
   function pnFac(p, x0, y, w, bot) { const id = p.id, x = S().X[id], N = D().N, st = sty(id), cg = CG();
-    const R = [{ k: 'honmaru', lv: x.hm || 1, t: '6,6', i: -1 }].concat((x.b || []).map((b, i) => (b ? Object.assign({ i }, b) : null)).filter(Boolean).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : b.lv - a.lv)));
+    const R = [{ k: 'honmaru', lv: x.hm || 1, t: CK(), i: -1 }].concat((x.b || []).map((b, i) => (b ? Object.assign({ i }, b) : null)).filter(Boolean).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : b.lv - a.lv)));
     for (const qq of TK.qs(x)) if (qq.k === 'b' && qq.to === 1) R.push({ k: qq.b, lv: 0, t: qq.t, i: -2 }); (x.ft || []).forEach(q => { if (q.t) R.push({ k: '_ft', fid: q.id, lv: 0, t: q.t, i: -3 }); });
+    const ZO = TK.ZONE; if (ZO && ZO.ready()) { const cb = ZO.combos(x), sz = cg.zonesOf(x), zr = [];   /* r3.819：町（單類町、組合町、差一棟、未發現） */
+      sz.forEach(q => zr.push({ k: '_z1', q })); cb.forEach(o => zr.push({ k: '_zc', o }));
+      const near = ZO.list().filter(z => !z.need._adj && !cb.some(o => o.z.id === z.id) && ZO.miss(x, z) === 1); near.slice(0, 3).forEach(z => zr.push({ k: '_zn', z }));
+      const unk = ZO.list().length - cb.length - near.length; if (unk > 0) zr.push({ k: '_zu', n: unk }); R.unshift(...zr); }
     const RH = Math.max(38, LHs(13) + LHs(12) + 8), y1 = 4 + LHs(13) / 2, y2 = y1 + LHs(13) / 2 + LHs(12) / 2 + 1; X.scrollBox(x0 - 4, y, w + 8, bot - y, R.length * RH, oy => { const r0 = X.reg(); R.forEach((b, n) => { const yy = y + n * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH - 2 <= bot + 1);
+      if (b.k && b.k[0] === '_' && b.k[1] === 'z') { X.box(x0, yy + 1, w, RH - 4, 'rgba(240,226,190,.75)', 'rgba(133,79,11,.35)', 4); const ZO = TK.ZONE;
+        if (b.k === '_z1') { G.txt(b.q.n, x0 + 8, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt(b.q.size + ' 棟相連　+' + Math.round(b.q.k * 100) + '%', x0 + 8, yy + y2, 12, P.ok, 'left', G.FONT_S, 900); X.push({ x: x0, y: yy + 1, w, h: RH - 4, t: 'fz' + n, f: () => goTile(p, b.q.tiles[0]) }); return; }
+        if (b.k === '_zc') { const z = b.o.z, l = b.o.lm, q = ZO.lmQ(x).find(q2 => q2.z === z.id); G.txt(z.n, x0 + 8, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt(X.fit(Object.entries(z.zb).map(([k2, v]) => ZO.kn(k2, v)).join('、'), w - 96, 12), x0 + 8, yy + y2, 12, P.ok, 'left', G.FONT_S, 900);
+          if (l) X.btn(x0 + w - 82, yy + 5, 78, RH - 12, z.ln + ' Lv' + l.lv, () => goTile(p, l.t), { fs: 11 }); else if (q) G.txt(z.ln + ' 施工中', x0 + w - 6, yy + RH / 2, 12, '#9a5a10', 'right', G.FONT_S, 900);
+          else { const ok = ZO.canBuild(pf(), id, z.id); X.btn(x0 + w - 82, yy + 5, 78, RH - 12, '蓋' + z.ln, () => { p.mode = 'lmb'; p.lz = z.id; p.sel = null; p.tab = 'b'; }, { fs: 11, main: ok === true, off: ok !== true, why: ok }); } return; }
+        if (b.k === '_zn') { G.txt(b.z.n, x0 + 8, yy + y1, 13, P.sub, 'left', G.FONT_S, 900); G.txt(X.fit('還差一棟：' + ZO.needTxt(x, b.z), w - 16, 12), x0 + 8, yy + y2, 12, P.sub, 'left'); return; }
+        G.txt('？？？', x0 + 8, yy + y1, 13, P.sub, 'left', G.FONT_S, 900); G.txt('還有 ' + b.n + ' 種組合町未發現', x0 + 8, yy + y2, 12, P.sub, 'left'); return; }
       const ing = b.i === -2 || !!TK.qBld(x, b.i), off = b.off > S().t, mul = b.i >= 0 && !off ? cg.mul(x, b.i) : 1;
       X.box(x0, yy + 1, w, RH - 4, p.sel === b.t ? 'rgba(201,164,92,.28)' : 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
       if (b.i === -3) { const fe = ((N.city || {}).feat || {})[b.fid] || ['']; const im = M().img('feat_' + b.fid, 'feat'); if (im) ctx().drawImage(im, 60, 80, 300, 280, x0 + 3, yy + 3, RH - 8, (RH - 8) * 280 / 300);
@@ -368,17 +411,23 @@ G.TK = G.TK || {};
   /* 收支：這座城每回合的收入，逐項列出來源 */
   function pnInc(p, x0, y, w, bot) { const id = p.id, x = S().X[id], N = D().N, n = N, cg = CG(), inc = TK.siteIncome(id);
     const cw = w / 5; X.box(x0, y, w, 38, 'rgba(255,250,236,.75)', 'rgba(133,79,11,.3)', 4); TK.RES.forEach((r, i) => { const bx = x0 + i * cw + cw / 2; K.icon(RI[r], bx, y + 11, 17); G.txt('+' + num(inc[r] || 0), bx, y + 28, 12, (inc[r] || 0) > 0 ? P.ink : P.dim, 'center', G.FONT, 900); }); y += 44;
-    const pfK = Math.min(x.pop / n.popPer, n.popCapF), sf = TK.secF(x), base = { gold: x.dev.com * n.income.gold * pfK * sf, food: x.dev.agr * n.income.food * pfK * sf * (TK.season() === 2 ? n.income.autumnFood : 1) }, rows = [];
-    rows.push(['商業 ' + Math.round(x.dev.com), 'gold', base.gold, null]); rows.push(['農業 ' + Math.round(x.dev.agr) + (TK.season() === 2 ? '　秋收' : ''), 'food', base.food, null]);
-    (x.b || []).forEach((b, i) => { if (!b) return; const bd = N.bld[b.k]; for (const r of TK.RES) { if (!bd[r]) continue; const m = cg.mul(x, i), v = r === 'gold' || r === 'food' ? base[r] * bd[r] * b.lv * m : bd[r] * b.lv * m * sf; const src = cg.bonOf(x, i).src; rows.push([bd.n + ' Lv' + b.lv, r, v, m, src && src[0] ? src[0][0] : null, b.t]); } });
+    const sf = TK.secF(x), E = TK.ecoOf(x), aut = TK.season() === 2 ? n.income.autumnFood : 1, gF = (E.pol + 50) * (n.income.gK || 3.7) / 1000 * sf, fF = (E.pol / 2 + 75) * (n.income.fK || 5.15) / 1000 * sf * aut, rows = [];
+        rows.push(['商業 ' + Math.round(x.dev.com), 'gold', x.dev.com * gF, null]);
+    rows.push(['農業 ' + Math.round(x.dev.agr) + (aut > 1 ? '　秋收' : ''), 'food', x.dev.agr * fF, null]);
+    { const bf = n.income.baseFood; if (bf) rows.push([x.cap ? '主城基本糧' : '城基本糧', 'food', x.cap ? bf.cap : bf.city, null]); }
+    (x.b || []).forEach((b, i) => { if (!b) return; const bd = N.bld[b.k], m = cg.mul(x, i), zs = cg.zoneAt ? cg.zoneAt(x, b.k, b.t, i) : null, srcs = cg.bonOf(x, i).src, sub = zs ? zs.n + ' +' + Math.round(zs.k * 100) + '%' : srcs && srcs[0] ? srcs[0][0] : null;
+      if (bd.comPt) rows.push([bd.n + ' Lv' + b.lv, 'gold', bd.comPt * b.lv * m * gF, m, sub, b.t]);
+      if (bd.agrPt) rows.push([bd.n + ' Lv' + b.lv, 'food', bd.agrPt * b.lv * m * fF, m, sub, b.t]);
+      if (bd.goldF) rows.push([bd.n + ' Lv' + b.lv, 'gold', bd.goldF * b.lv * m * sf, m, sub, b.t]);
+      for (const r of TK.RES) { if (!bd[r]) continue; const v = r === 'gold' || r === 'food' ? (r === 'gold' ? E.gold * sf : E.food * sf * aut) * bd[r] * b.lv * m : bd[r] * b.lv * m * sf; rows.push([bd.n + ' Lv' + b.lv, r, v, m, sub, b.t]); } });
     if (x.pb) { const PR = { 金: 'gold', 糧: 'food', 木: 'wood', 石: 'stone', 鐵: 'iron' }, r = PR[D().S[id].prod]; if (r) rows.push(['產出建物 Lv' + x.pb, r, N.siteProd[x.pb] || 0, null]); }
     const sum = {}; rows.forEach(rw => { sum[rw[1]] = (sum[rw[1]] || 0) + rw[2]; }); TK.RES.forEach(r => { const d = (inc[r] || 0) - Math.round(sum[r] || 0); if (Math.abs(d) >= 1) rows.push([d > 0 ? '研發、城主、武將加成' : '治安、災害減產', r, d, null]); });
     if (sf < 1) G.txt(sf ? '治安偏低，產量減半' : '治安過低，城內停產', x0, y + 4, 12, P.ng, 'left', G.FONT_S, 900), y += 18;
     const RH = Math.max(36, LHs(13) + LHs(12) + 6), i1 = 3 + LHs(13) / 2, i2 = i1 + LHs(13) / 2 + LHs(12) / 2 + 1; X.scrollBox(x0 - 4, y, w + 8, bot - y, rows.length * RH, oy => { const r0 = X.reg(); rows.forEach((rw, k) => { const yy = y + k * RH - oy; if (yy + RH < y || yy > bot) return; X.setReg(r0 && yy >= y - 1 && yy + RH <= bot + 1);
       const [t, r, v, m, src, tile] = rw; if (k % 2 === 0) { ctx().fillStyle = 'rgba(133,79,11,.07)'; ctx().fillRect(x0, yy, w, RH); }
-      G.txt(X.fit(t, 118, 13), x0 + 4, yy + (src ? i1 : RH / 2 + 1), 13, P.ink, 'left', G.FONT_S, 900); if (src) G.txt(X.fit(src, 118, 12), x0 + 4, yy + i2, 12, P.ok, 'left', G.FONT_S, 900);
-      K.icon(RI[r], x0 + 132, yy + RH / 2, 16); G.txt((v >= 0 ? '+' : '') + Math.round(v), x0 + 144, yy + RH / 2 + 1, 13, v >= 0 ? P.ink : P.ng, 'left', G.FONT, 900);
-      if (m) G.txt('×' + m.toFixed(2), x0 + w - 4, yy + RH / 2 + 1, 13, m >= 1.005 ? P.ok : m <= 0.995 ? P.ng : P.sub, 'right', G.FONT, 900);
+      G.txt(X.fit(t, 118, 13), x0 + 4, yy + (src ? i1 : RH / 2 + 1), 13, P.ink, 'left', G.FONT_S, 900); if (src) G.txt(X.fit(src, w - 8, 12), x0 + 4, yy + i2, 12, P.ok, 'left', G.FONT_S, 900);
+      const vy = src ? yy + i1 : yy + RH / 2 + 1; K.icon(RI[r], x0 + 132, vy - 1, 16); G.txt((v >= 0 ? '+' : '') + Math.round(v), x0 + 144, vy, 13, v >= 0 ? P.ink : P.ng, 'left', G.FONT, 900);
+      if (m) G.txt('×' + m.toFixed(2), x0 + w - 4, vy, 13, m >= 1.005 ? P.ok : m <= 0.995 ? P.ng : P.sub, 'right', G.FONT, 900);
       if (tile) X.push({ x: x0, y: yy, w, h: RH, t: 'inc' + k, f: () => goTile(p, tile) }); }); X.setReg(r0); }); }
   /* 旬報：這座城最近 10 件事 */
   function pnLog(p, x0, y, w, bot) { const L = logsOf(p.id).slice(-10).reverse(), sea = D().N.seasons;
@@ -393,29 +442,40 @@ G.TK = G.TK || {};
     const linked = CG().linked(id, i, j); ks.concat(linked ? [] : ['_nl']).forEach(k => { const t = k === '_nl' ? '沒接上道路' : TRN[k]; c.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(t).width + 14; if (tx + tw > x0 + w) return;
       X.box(tx, y, tw, 18, k === '_nl' ? 'rgba(184,53,42,.14)' : 'rgba(59,109,17,.12)', k === '_nl' ? '#b8352a' : '#3b6d11', 9); G.txt(t, tx + tw / 2, y + 10, 12, k === '_nl' ? '#9a2a20' : '#2f5a0e', 'center', G.FONT_S, 900); tx += tw + 5; });
     return ks.length || !linked ? 24 : 0; }
+  const Z4 = (t, k) => TK.ZONE.cells(t).includes(k);
   function pnSel(p, x0, y, w, bot) { const id = p.id, x = S().X[id], N = D().N, fs = S().F[pf()], cg = CG(), [i, j] = cg.unkey(p.sel), d = cg.d(i, j), k = p.sel;
     const head = (t, r) => { G.txt(t, x0, y + 10, 17, P.ink, 'left', G.FONT_S, 900); if (r) G.txt(r, x0 + w, y + 10, 13, P.acc, 'right', G.FONT, 900); y += 26; };
     if (d <= 1) return pnBld(p, -1, x0, y, w, bot);
     const bi = cg.bAt(x)[k]; if (bi !== undefined && bi >= 0) return pnBld(p, bi, x0, y, w, bot, i, j);
+    if (bi === -4) { const ZO = TK.ZONE, zid = ZO.at(x, k), z = ZO.of(zid) || {}, l = (x.lm || []).find(o => Z4(o.t, k)), lv = l ? l.lv : 0, dorm = l && !ZO.active(x, zid);   /* r3.819：地標 */
+      head(z.ln || '地標', l ? 'Lv ' + lv + '／3' : '建造中'); G.txt(z.n || '', x0, y + 4, 12, P.sub, 'left', G.FONT_S, 900); y += 22;
+      if (dorm) { G.txt('休眠中', x0, y + 4, 13, P.ng, 'left', G.FONT_S, 900); y += 22; }
+      Object.entries(z.lb || {}).forEach(([k2, v]) => { G.txt(ZO.kn(k2, v * [1, 1, 1.5, 2][Math.max(1, lv)]), x0, y + 4, 13, dorm ? P.sub : P.ok, 'left', G.FONT_S, 900); y += 20; });
+      G.txt(z.fd || '', x0, y + 4, 13, dorm ? P.sub : P.ink, 'left', G.FONT_S, 900); y += 26; if (!l) return;
+      const bw = (w - 8) / 2, fx = z.fn === 'katana' ? ['打造名刀', () => { const r = ZO.craft(pf(), id); if (typeof r === 'string' && r.length > 6) X.toast(r); else X.toast('打造了「' + r + '」'); }] : z.fn === 'nanban' ? ['購買南蠻貨', () => { const r = ZO.nanban(pf(), id); X.toast(typeof r === 'string' && r.length > 6 ? r : '購入「' + r + '」'); }] : z.fn === 'fx' ? ['糧 ' + ZO.FX[0] + ' 換金 ' + ZO.FX[1], () => X.res(ZO.fx(pf(), id))] : null;
+      if (fx) { costRow(x0, bot - 76, z.fn === 'katana' ? ZO.KAT : z.fn === 'nanban' ? ZO.NB : {}); X.btn(x0 + bw + 8, bot - 40, bw, 34, fx[0], fx[1], { fs: 12, off: dorm, why: '休眠中' }); }
+      const ok = ZO.canUp(pf(), id, zid); if (lv < 3) { if (!fx) costRow(x0, bot - 76, ZO.cost(lv + 1)); X.btn(x0, bot - 40, fx ? bw : w, 34, '升級 Lv' + (lv + 1), () => U.supPick('派誰監工「' + z.ln + '」升級？', n => ZO.up(pf(), id, zid, n), p), { main: 1, fs: 13, off: ok !== true, why: ok }); }
+      return; }
     if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((N.city || {}).feat || {})[fq.id] || ['', '', 0], FEN = { gold: '金收入', food: '糧收入', wood: '木材每回合', stone: '石材每回合', iron: '鐵每回合', sec: '治安每回合', rp: '研發點', wdT: '傷兵歸隊', rec: '徵兵上限' };
       head(fe[0], '特色建築'); const pct = fe[1] === 'gold' || fe[1] === 'food' || fe[1] === 'rp'; G.txt(FEN[fe[1]] || '', x0, y + 6, 13, P.ink, 'left', G.FONT_S, 900); G.txt((pct ? '+' + Math.round(fe[2] * 100) + '%' : fe[1] === 'wdT' ? '快 ' + fe[2] + ' 回合' : '+' + fe[2]), x0 + w, y + 6, 13, P.ok, 'right', G.FONT, 900); return; }
     if (bi === -2) { const qq = TK.qTile(x, k); if (!qq) return; head(N.bld[qq.b].n, '建造中'); G.txt(EF[qq.b] || '', x0, y + 6, 12, P.sub); y += 24; X.secHead(x0, y, w, '完工', '剩 ' + qq.left + ' 回合'); y += 16; K.bar(x0, y, w, 10, 1 - qq.left / Math.max(qq.left, TK.timeOf(1, x))); return; }
     const t = cg.terAt(id, i, j);
     if (t && t !== 'hill') { head(cg.TN[t]); G.txt(TEF[t] || '', x0, y + 6, 12, P.sub);
-      if (t === 'forest' || t === 'bamboo') { y += 26; G.txt('清掉樹林可得木材 ' + ((N.city && N.city.clearWood) || 300), x0, y + 6, 12, P.sub); X.btn(x0, bot - 40, w, 34, '清林　金' + ((N.city && N.city.clearGold) || 200), () => { if (X.res(cg.clear(pf(), id, i, j))) X.toast('木材 +' + ((N.city && N.city.clearWood) || 300)); }, { main: 1, fs: 13, off: !fs.cmd, why: '命令不足' }); } return; }
+      const cgn = cg.clearGain(t); if (cgn) { y += 26; K.icon(RI[cgn[0]], x0 + 8, y + 6, 16); G.txt('+' + cgn[1], x0 + 20, y + 7, 13, P.ok, 'left', G.FONT, 900); X.btn(x0, bot - 40, w, 34, '開墾　金' + ((N.city && N.city.clearGold) || 50), () => { if (X.res(cg.clear(pf(), id, i, j))) X.toast(TK.RN[cgn[0]] + ' +' + cgn[1]); }, { main: 1, fs: 13, off: !fs.cmd || cg.d(i, j) > cg.reach(x), why: !fs.cmd ? '命令不足' : '本丸等級不足' }); } return; }
     if (cg.isRoad(x, i, j)) { head('大手道'); G.txt('兩側的市場、倉庫有主街加成', x0, y + 6, 12, P.sub); return; }
-    if (cg.isRd(x, i, j)) { head('小路'); G.txt('讓旁邊的建築接上道路', x0, y + 6, 12, P.sub); X.btn(x0, bot - 40, w, 34, '拆掉小路', () => X.res(cg.road(pf(), id, i, j)), { fs: 14 }); return; }
+    const BRC = (N.city && N.city.bigRoad) || 50;
+    if (cg.isRd(x, i, j)) { head('小路'); X.btn(x0, bot - 40, w, 34, '改鋪大路　金' + BRC, () => X.res(cg.bigRoad(pf(), id, i, j)), { fs: 14 }); return; }
+    if (cg.isRb(x, i, j)) { head('大路'); X.btn(x0, bot - 40, w, 34, '拆掉大路', () => X.res(cg.bigRoad(pf(), id, i, j)), { fs: 14 }); return; }
     const house = cg.houses(id).includes(k); head(house ? '町屋' : t === 'hill' ? '小山' : '空地'); y += traits(id, i, j, x0, y, w);
-    G.txt(house ? '蓋建築時町屋會遷走' : '可以蓋建築或鋪小路', x0, y + 6, 12, P.sub);
     const full = TK.freeSlot(x) < 0, bw = (w - 8) / 2;
     X.btn(x0, bot - 40, bw, 34, '建造', () => { p.mode = 'build'; p.bt = k; p.pick = null; }, { main: 1, fs: 14, off: TK.qFull(x) || full, why: full ? '建築已達上限' : '同時施工已滿（' + TK.qs(x).length + '／' + TK.qMax(x) + '）' });
-    X.btn(x0 + bw + 8, bot - 40, bw, 34, '鋪小路　金' + ((N.city && N.city.road) || 50), () => X.res(cg.road(pf(), id, i, j)), { fs: 13 }); }
+    X.btn(x0 + bw + 8, bot - 40, bw, 34, '鋪大路　金' + ((N.city && N.city.bigRoad) || 50), () => X.res(cg.bigRoad(pf(), id, i, j)), { fs: 13 }); }
   function pnBld(p, i, x0, y, w, bot, ti, tj) { const id = p.id, x = S().X[id], N = D().N, fs = S().F[pf()], isK = i === -1, b = isK ? { k: 'honmaru', lv: x.hm || 1 } : x.b[i];
     const ing = TK.qBld(x, isK ? -1 : i), bd = N.bld[b.k], cap = isK ? bd.max : Math.min(bd.max, x.hm), max = b.lv >= cap, cost = max ? null : TK.bldCost(b.k, b.lv + 1, x);
     G.txt(bd.n, x0, y + 10, 17, P.ink, 'left', G.FONT_S, 900); G.txt('Lv ' + b.lv + '／' + bd.max, x0 + w, y + 10, 14, P.acc, 'right', G.FONT, 900); y += 22; K.bar(x0, y, w, 10, b.lv / bd.max); y += 18;
     if (!isK) y += traits(id, ti, tj, x0, y, w);
     const bn = isK ? null : CG().bonOf(x, i);
-    const mul = isK ? 1 : CG().mul(x, i), base = bd.gold ? ['金收入', bd.gold * 100 * b.lv, '%'] : bd.food ? ['糧產量', bd.food * 100 * b.lv, '%'] : bd.wood ? ['木材', bd.wood * b.lv, '／回合'] : bd.stone ? ['石材', bd.stone * b.lv, '／回合'] : bd.iron ? ['鐵', bd.iron * b.lv, '／回合'] : null;
+    const mul = isK ? 1 : CG().mul(x, i), base = bd.comPt ? ['商業', bd.comPt * b.lv, ''] : bd.agrPt ? ['農業', bd.agrPt * b.lv, ''] : bd.goldF ? ['金', bd.goldF * b.lv, '／回合'] : bd.gold ? ['金收入', bd.gold * 100 * b.lv, '%'] : bd.food ? ['糧產量', bd.food * 100 * b.lv, '%'] : bd.wood ? ['木材', bd.wood * b.lv, '／回合'] : bd.stone ? ['石材', bd.stone * b.lv, '／回合'] : bd.iron ? ['鐵', bd.iron * b.lv, '／回合'] : null;
     const ef = isK ? '影響範圍 ' + (2 * CG().R(x) + 1) + '×' + (2 * CG().R(x) + 1) + '・建築上限 ' + TK.slots(x) + ' 棟' : base ? base[0] + ' +' + Math.round(base[1] * mul) + base[2] : EF[b.k] || '';
     G.txt(ef, x0, y + 6, 12, P.sub); if (!isK && Math.abs(mul - 1) > 0.005) G.txt('×' + mul.toFixed(2), x0 + w, y + 6, 12, mul < 1 ? P.ng : P.ok, 'right', G.FONT, 900); y += 20;
     if (bn && bn.src.length) { bn.src.slice(0, 4).forEach(([t, v]) => { G.txt(t, x0 + 8, y + 6, 12, P.sub); G.txt((v > 0 ? '+' : '') + Math.round(v * 100) + '%', x0 + w, y + 6, 12, v > 0 ? P.ok : P.ng, 'right', G.FONT, 900); y += 15; }); }
@@ -498,12 +558,14 @@ G.TK = G.TK || {};
   function tapMap(p, q, pt) { if (!pt) return; const cg = CG(), x = S().X[p.id];
     if (!p.mode && TK.CL && p._wkS) for (let n = p._wkS.length - 1; n >= 0; n--) { const [a, b, w, h, wk] = p._wkS[n]; if (pt.x >= a && pt.x <= a + w && pt.y >= b && pt.y <= b + h) { TK.CL.walkerTap(p, wk); return; } }   /* 點行人 */
     let hit = null; for (let n = p._hits.length - 1; n >= 0; n--) { const [r, k] = p._hits[n]; if (pt.x >= r[0] && pt.x <= r[0] + r[2] && pt.y >= r[1] && pt.y <= r[1] + r[3]) { hit = k; break; } }
-    const isB = !!hit; if (!hit) { const [u, v] = toUV(q, pt.x, pt.y), i = Math.round(u), j = Math.round(v); if (i < 0 || j < 0 || i > 12 || j > 12) { if (!p.mode) closePane(p); return; } hit = cg.d(i, j) <= 1 ? '6,6' : cg.key(i, j); }
+    const isB = !!hit; if (!hit) { const [u, v] = toUV(q, pt.x, pt.y), i = Math.round(u), j = Math.round(v); if (i < 0 || j < 0 || i > NN() - 1 || j > NN() - 1) { if (!p.mode) closePane(p); return; } hit = cg.d(i, j) <= 1 ? CK() : cg.key(i, j); }
     if (hit === '_gate') { if (!p.mode) { p.tab = 'w'; p.sel = null; p.wp = null; U.V.sc = 0; } return; }
     if (p.mode === 'build') { const [i, j] = cg.unkey(hit); if (cg.d(i, j) > 1 && cg.can(p.id, i, j) === true) p.bt = hit; return; }
     if (p.mode === 'move') { const r = cg.moveOk(p.id, p.mi, hit); if (r === true || r === 'swap') p.mt = hit; return; }
-    if (p.mode === 'road') { const [i, j] = cg.unkey(hit); if (cg.d(i, j) > 1) { const r = cg.road(pf(), p.id, i, j); if (r !== true) X.toast(r); } return; }
-    const bAt = cg.bAt(x)[hit], bld = isB || hit === '6,6' || (bAt !== undefined && bAt !== -1);   /* 建築、本丸、工地、特色建築 */
+    if (p.mode === 'lmb' && p.lz) { const ZO = TK.ZONE, z = ZO.of(p.lz), [i, j] = cg.unkey(hit), t = [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => cg.key(i + a, j + b)).find(t2 => ZO.tileOk(p.id, p.lz, t2) === true);   /* r3.819：點的那一格在 2×2 裡就行 */
+      if (!t) { X.toast(ZO.tileOk(p.id, p.lz, hit)); return; } const lz = p.lz; U.supPick('派誰監工「' + z.ln + '」？', n => { const r = ZO.build(pf(), p.id, lz, t, n); if (r === true) { p.mode = null; p.lz = null; } return r; }, p); return; }
+    if (p.mode === 'road') { const [i, j] = cg.unkey(hit); if (cg.d(i, j) > 1) { const r = cg.bigRoad(pf(), p.id, i, j); if (r !== true) X.toast(r); } return; }
+    const bAt = cg.bAt(x)[hit], bld = isB || hit === CK() || (bAt !== undefined && bAt !== -1);   /* 建築、本丸、工地、特色建築 */
     if (paneOpen(p)) { if (bld && hit !== p.sel) { p.tab = 'b'; p.cf = null; p.sel = hit; } else closePane(p); return; }   /* 詳情窗開著：點建築＝換成那棟；點別處＝關掉 */
     p.tab = 'b'; p.cf = null; p.sel = hit; }
   draw.bg = p => { if (S().X[p.id]) { scene(p, false); topBar(p, false); } };

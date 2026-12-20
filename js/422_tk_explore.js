@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/422_tk_explore.js
- * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.817.0：探索／試煉改走本傳引擎（430 fromExp）
  * 舊版    : r3.814.0  (2026-12-20)　新增：E 期——妖氣、山賊／妖怪作亂、探索戰（分波、整備、兵糧袋、撤退保留進度）、試煉（社寺據點 5 級）；修：EX.turn 在 S.YQ 未建立時當掉（先取 YQ 再寫）、社寺判定改一次算好；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；特性「探險」「修驗」探索獎勵加成；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）
@@ -41,7 +42,7 @@ G.TK = G.TK || {};
       if (x.o !== pf() && rnd() < 0.25) { delete R[id]; for (const k in x.tr) x.tr[k] = Math.max(0, x.tr[k] - 1); continue; }   /* 電腦自己清 */
       if ((s.t - b.t0) % 6 === 5 && b.lv < 5) b.lv++;
       for (const c of TK.citiesOf(x.o)) if (D().S[c].r === D().S[id].r) s.X[c].dev.sec = Math.max(0, s.X[c].dev.sec - 1); }
-    if (Object.keys(R).length < 4) for (const id in s.X) { const x = s.X[id]; if (!x.o || x.city || R[id] || rnd() >= 0.01) continue;   /* 城裡不出 */
+    if (Object.keys(R).length < 4) for (const id in s.X) { const x = s.X[id]; if (!x.o || x.city || R[id] || rnd() >= 0.01) continue;   /* 城裡不出 */ if (TK.ZONE && TK.citiesOf(x.o).some(c => TK.D.S[c].r === TK.D.S[id].r && TK.ZONE.fn(s.X[c], 'yokaiLow')) && rnd() < 0.6) continue;   /* 432 大社：同區作亂機率 −60% */
       R[id] = { k: YQ(id) >= 60 ? 'yokai' : 'bandit', lv: 1, t0: s.t }; if (x.o === pf()) { TK.log(id, { k: 'rb', rk: R[id].k }); const c = TK.citiesOf(pf()).find(q => D().S[q].r === D().S[id].r); if (c && c !== id) TK.log(c, { k: 'rb', rk: R[id].k, at: id }); }
       if (Object.keys(R).length >= 4) break; } };
   EX.incK = id => { const b = RB()[id]; return b ? 1 - 0.15 * b.lv : 1; };
@@ -83,7 +84,7 @@ G.TK = G.TK || {};
         const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); } } } }   /* 試煉的特性改成 3 選 1（跟等級特性同一個畫面） */
     else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
       const cl = fs.clue && fs.clue.id === p.id && fs.clue.u >= s.t; if (cl) delete fs.clue;   /* 名物線索：這處探索打完必得名物 */
-      if (win && (cl || rnd() < 0.25 + lv * 0.05)) { const own = new Set((fs.items || []).concat(...Object.values(s.H).map(h => h.it || []))), rk = cl || rnd() < 0.15 + lv * 0.03 ? '名物' : '珍品', L = D().IT.list.filter(q2 => q2.r === rk && !own.has(q2.n)); if (L.length) { const it = L[Math.floor(rnd() * L.length)]; (fs.items = fs.items || []).push(it.n); out.push('得到「' + it.n + '」'); } } }
+      if (win && (cl || rnd() < 0.25 + lv * 0.05)) { const own = new Set((fs.items || []).concat(...Object.values(s.H).map(h => h.it || []))), rk = cl || rnd() < 0.15 + lv * 0.03 ? '名物' : '珍品', L = D().IT.list.filter(q2 => q2.r === rk && !own.has(q2.n) && !q2.src); if (L.length) { const it = L[Math.floor(rnd() * L.length)]; (fs.items = fs.items || []).push(it.n); out.push('得到「' + it.n + '」'); } } }
     if (!win && !(S0 && S0.done && S0.done.retreat)) p.H.forEach(h => { if (s.H[h]) s.H[h].hurt = s.t + 3; });   /* 打輸：負傷 3 回合 */
     p.H.forEach(h => { if (s.H[h]) { s.H[h].busy = 1; s.H[h].arm = null; } });
     const lg = { k: 'exp', m: p.m, win, done, n, at: p.id, r: out.join('、'), hn: p.H[0] }; TK.log(p.src, lg); if (p.id !== p.src && s.X[p.id].city && s.X[p.id].o === pf()) TK.log(p.id, lg);

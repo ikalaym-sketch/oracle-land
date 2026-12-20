@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/413_tk_ui.js
- * 版本    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.817.0：戰報加「負傷」
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：即時戰鬥畫面可左右拖曳（大合戰）；研發畫面（指令列「研發」、分頁、科技卡、說明、派武將研究）；人事改到 416、出征可換武器、拿掉說明字；出陣武將卡重排（兵種六選一、武器左右切換）；出陣頭像不裁切；外交與貿易（417）接入；城內畫面移到 419（舊清單版 pCity 拿掉；子面板底下畫城內場景、面板可接拖曳）；研發分頁、說明欄加第三批科技圖示（TK.techIcon）；tap 把座標傳給按鈕；面板可接縮放（.zoom）、放開慣性（.rel）；建造清單接格子 tile；kit.repTxt（城的旬報用）；回合結束後播大事件（421）；D 期：小地圖（左下）、敵軍來襲警告、迷霧中據點兵力顯示？、部隊斷糧；資訊卡加探索／討伐／試煉（422）；423 情報、結局、年表接線；戰鬥鏡頭遠中近（按鈕、雙指、滾輪、拖曳）；外交事件文字：進貢、出兵承諾；外交／人事結果做成對話場景（TK.CL.scene）；按鈕最大寬 180 置中（BTN_MAX）；U._hits 匯出點擊區、btn 加 b 旗標（給 tools/check_ui.js）；btn 加 o.sk（換一套三態底圖）；按鈕外圍 10px 也算按到；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；頂部資源顯示倉庫上限；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）；選勢力改版（勢力主半身像＋介紹，拿掉性格與右上說明）；大地圖區域卡「進城」、點左上家紋進主城；「學習特性」改「學習」
- * 舊版    : r3.813.0  (2026-12-19)　新增：第 1 批畫面與操作
  * 說明    : 天下爭霸——第 1 批畫面與操作。
  *           選勢力（22 家卡片、讀檔）→ 天下圖 ⇄ 區域圖；頂列（年季回合、命令數、5 種資源、系統）；指令列（內政、人事、外交、軍事、出征、結束回合）；
  *           據點資訊卡（左下）；面板：領地一覽、城（4 項開發、建築格、本丸、城主、委任）、據點（產出建物、據點等級、升分城）、選武將、選建物、武將一覽、系統（存讀檔、回首頁）。
@@ -108,7 +108,7 @@ G.TK = G.TK || {};
     const IC = { gold: 'icon_gold', food: 'icon_food', wood: 'icon_wood', stone: 'icon_stone', iron: 'icon_iron' };
     const xEnd = G.LW - x0 - 78; for (const r of TK.RES) { if (x + 60 > xEnd) break; x += resChip(r, x, y + 15, fs.res[r], 0) + 12; }   /* 上色圖示＋金／糧／木／石／鐵；量寬排，不壓到系統鈕 */
     if (TK.storeCap) { const t = '上限 ' + TK.storeCap(pf()); c0.font = `700 ${11 * G.FS()}px ${G.FONT}`; if (x + c0.measureText(t).width < xEnd) G.txt(t, x, y + 16, 11, K.L.sub, 'left', G.FONT, 700); }   /* 放得下才顯示倉庫上限 */
-    btn(G.LW - x0 - 72, y + 2, 68, 28, '系統', () => panel({ k: 'sys' }), { fs: 13, icon: 'icon_cmd_system' });
+    U._sysR = [G.LW - x0 - 72, y + 2, 68, 28]; btn(G.LW - x0 - 72, y + 2, 68, 28, '系統', () => { sysTap(); panel({ k: 'sys' }); }, { fs: 13, icon: 'icon_cmd_system' });
     const bw = 72, gap = 4, L = [['內政', 'icon_cmd_naisei', () => panel({ k: 'list' })], ['人事', 'icon_cmd_jinji', () => panel({ k: 'heroes' })], ['外交', 'icon_cmd_gaiko', () => panel({ k: 'dipl' })], ['軍事', 'icon_cmd_gunji', () => panel({ k: 'mil' })], ['研發', 'icon_cmd_kenkyu', () => panel({ k: 'tech', br: 'nai' })], ['貿易', 'icon_cmd_boeki', () => panel({ k: 'trade', tab: 'mk' })], ['出征', 'icon_cmd_shussei', () => panel({ k: 'tgts' })], ['情報', 'icon_cmd_joho', () => panel({ k: 'intel' })]], by = G.LH - 40 - G.SAFE.b;
     let bx = G.LW - x0 - (bw + gap) * L.length - 70;
     for (const [n, ic, fn] of L) { btn(bx, by, bw, 36, n, fn, { off: !fn, fs: 14, icon: ic }); bx += bw + gap; }
@@ -231,7 +231,10 @@ G.TK = G.TK || {};
   function pLoad() { const f = frame('讀取存檔', 420, 200); (V.saves || []).forEach(([k, s], i) => { const y = f.y + 40 + i * 36;
       G.txt(k === 'auto' ? '自動' : '欄 ' + k, f.x + 16, y + 14, 13, C.gold); G.txt(slotTxt(k, s), f.x + 60, y + 14, 13, s ? C.ink : C.dim);
       btn(f.x + f.w - 70, y + 2, 56, 32, '讀取', () => { if (!TK.restore(k)) return toast('讀取失敗'); U.open('world'); toast('已讀取：' + TK.timeTxt()); }, { off: !s, fs: 13 }); }); }
-  function pSys() { const f = frame('系統', 500, 262); if (!V.saves2) V.saves2 = ['auto', 1, 2, 3].map(k => [k, TK.peek(k)]);
+  /* r3.819：跟劇情模式一樣，3 秒內連點「系統」5 次開測試頁（test.html 一律開） */
+  let sysT = []; U.dev = () => !!U.devOn || /test\.html$/.test(location.pathname);
+  function sysTap() { const t = performance.now(); sysT = sysT.filter(q => t - q < 3000).concat(t); if (!U.dev() && sysT.length >= 5) { U.devOn = true; sysT = []; toast('已開啟測試頁'); } }
+  function pSys() { const f = frame('系統', 500, 262); if (U._sysR && reg) B.push({ x: U._sysR[0], y: U._sysR[1], w: U._sysR[2], h: U._sysR[3], t: '_sys', f: () => sysTap() });   /* 面板開著也能連點 */ if (U.dev() && U.ext.tktest) btn(f.x + f.w - 150, f.y + 6, 80, 28, '測試', () => panel({ k: 'tktest', back: { k: 'sys' } }), { fs: 13 }); if (!V.saves2) V.saves2 = ['auto', 1, 2, 3].map(k => [k, TK.peek(k)]);
     V.saves2.forEach(([k, s], i) => { const y = f.y + 38 + i * 40;
       G.txt(k === 'auto' ? '自動' : '欄 ' + k, f.x + 16, y + 16, 14, C.gold); G.txt(fit(slotTxt(k, s), 250, 13), f.x + 64, y + 16, 13, s ? C.ink : C.dim);
       if (k !== 'auto') btn(f.x + f.w - 148, y + 1, 64, 30, '存檔', () => { if (TK.save(k)) { toast('已存到欄 ' + k); V.saves2 = null; } else toast('存檔失敗'); }, { fs: 13 });
@@ -283,7 +286,7 @@ G.TK = G.TK || {};
     scrollList(f, ks.length, 40, (i, y) => { const k = ks[i], b = N.bld[k], c = TK.bldCost(k, 1, x), have = x.b.some(q => q && q.k === k);
       box(f.x + 10, y + 2, f.w - 24, 36, i % 2 ? C.row : C.row2);
       G.txt(b.n + (have ? '（已有）' : ''), f.x + 18, y + 20, 13, C.ink, 'left', G.FONT_S, 900);
-      const ef = b.gold ? '金 +' + b.gold * 100 + '%／級' : b.food ? '糧 +' + b.food * 100 + '%／級' : b.wood ? '木 +' + b.wood + '／級' : b.stone ? '石 +' + b.stone + '／級' : b.iron ? '鐵 +' + b.iron + '／級' : EF[k] || '';
+      const ef = b.comPt ? '商業 +' + b.comPt + '／級' : b.agrPt ? '農業 +' + b.agrPt + '／級' : b.goldF ? '金 +' + b.goldF + '／級' : b.gold ? '金 +' + b.gold * 100 + '%／級' : b.food ? '糧 +' + b.food * 100 + '%／級' : b.wood ? '木 +' + b.wood + '／級' : b.stone ? '石 +' + b.stone + '／級' : b.iron ? '鐵 +' + b.iron + '／級' : EF[k] || '';
       G.txt(ef, f.x + 120, y + 20, 13, C.sub); G.txt(TK.costTxt(c) + '・' + TK.timeOf(1, x) + '回合', f.x + 270, y + 20, 13, TK.afford(pf(), c) ? C.ok : C.red);
       btn(f.x + f.w - 86, y + 5, 66, 30, '建造', () => U.supPick('派誰監工「' + b.n + '」？', n => TK.build(pf(), p.id, p.slot, k, 0, p.tile, n), p.back), { fs: 12, off: TK.qFull(x), why: '同時施工已滿' }); }); }
 
@@ -480,7 +483,7 @@ G.TK = G.TK || {};
       btn(f.x + f.w - 66, y + 9, 48, 30, '選擇', () => { addGen(m, n); V.pnl = m; }, { fs: 12, main: 1 }); }); }
 
   /* 選戰前道具（最多 2 種） */
-  function pWisel(p) { const sF = S().F[pf()], WI = (D().N.warItem || {}).list || {}, ks = Object.keys(WI), m = p.back, mx = (D().N.warItem || {}).max || 2, f = frame('帶進合戰的道具（最多 ' + mx + ' 種）', Math.min(520, G.LW - 40), 70 + ks.length * 40);
+  function pWisel(p) { const sF = S().F[pf()], WI = (D().N.warItem || {}).list || {}, ks = Object.keys(WI), m = p.back, mx = ((D().N.warItem || {}).max || 2) + (TK.ZONE && TK.ZONE.ffn(pf(), 'enhance') ? 1 : 0), f = frame('帶進合戰的道具（最多 ' + mx + ' 種）', Math.min(520, G.LW - 40), 70 + ks.length * 40);
     m.wi = m.wi || []; ks.forEach((k, i) => { const y = f.y + 40 + i * 40, n = (sF.wi || {})[k] || 0, on = m.wi.includes(k); box(f.x + 12, y, f.w - 24, 36, on ? 'rgba(201,164,92,.28)' : i % 2 ? C.row : C.row2);
       G.txt(WI[k].n, f.x + 24, y + 18, 14, n ? C.ink : C.dim, 'left', G.FONT_S, 900); G.txt('持有 ' + n, f.x + 120, y + 18, 12, n ? C.sub : C.dim); G.txt(fit(WI[k].d, f.w - 320, 12), f.x + 190, y + 18, 12, C.sub);
       btn(f.x + f.w - 100, y + 3, 76, 30, on ? '不帶' : '帶', () => { if (on) m.wi = m.wi.filter(q => q !== k); else if (m.wi.length < mx) m.wi.push(k); else toast('最多帶 ' + mx + ' 種'); }, { fs: 13, on, off: !n && !on, why: '沒有這個道具' }); }); }

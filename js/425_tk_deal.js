@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/425_tk_deal.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-20)　新增：外交談條件（雙方同一套規則）——同盟／停戰／通商／請求出兵附帶條件、對方評估、還價、每年進貢、電腦帶條件提議、電腦請玩家出兵（承諾與履行）；成功率改跟交涉值一致；約定城主：有空城自動任命，6 回合沒兌現忠誠 −15
  * 說明    : 天下爭霸——交涉條件。
  *           條件 deal＝{ give:{gold,food,iron}, ask:{gold,food,iron}, tri（每年進貢金，只用在同盟） }：give＝提議方給、ask＝提議方要。
@@ -24,15 +25,29 @@ G.TK = G.TK || {};
   const V = { gold: 1, food: 0.5, iron: 1.5 };
   DL.val = o => { let v = 0; for (const k in o || {}) v += (o[k] || 0) * (V[k] || 0); return v; };
   DL.empty = () => ({ give: { gold: 0, food: 0, iron: 0 }, ask: { gold: 0, food: 0, iron: 0 }, tri: 0 });
-  DL.worth = d => d ? DL.val(d.give) + (d.tri || 0) * 3 - DL.val(d.ask) : 0;
+  const siteV = id => { const x = id && S().X[id]; return x ? (x.city ? 8000 : 2000 * (x.lv || 1)) : 0; };
+  DL.worth = d => d ? DL.val(d.give) + (d.tri || 0) * 3 + siteV(d.site) - DL.val(d.ask) : 0;
   const PK = { war: 1.2, plot: 1.05, calm: 0.9, guard: 1 };
-  DL.need = function (f, g, act, env, arg) { const fr = TK.rel(f, g).fr, P = Math.max(1, TK.facPower(f)), Q = Math.max(1, TK.facPower(g)), rt = Math.min(3, P / Q); let n = 0;
-    if (act === 'ally') n = 1500 + (70 - fr) * 120 - (rt - 1) * 1500;
-    else if (act === 'truce') n = TK.truceCost(g) * (1.6 - rt * 0.6);
-    else if (act === 'trade') n = 300 + (50 - fr) * 80;
-    else if (act === 'help') n = 1500 + (arg && S().X[arg] ? TK.power(TK.siteSide(arg)) / 8 : 1000) + (70 - fr) * 50;
-    n *= PK[D().FB[g] && D().FB[g].pers] || 1; if (env && H(env)) n *= Math.pow(0.95, (TK.hs(env)[4] - 50) / 10);
-    return Math.round(Math.max(-4000, n)); };
+  /* r3.818.3：交涉的核心＝want(g, f, act)：g 對「跟 f 達成 act」本身有多想要（金換算，正＝想要、負＝要好處才肯）。
+     停戰：只在交戰中；g 比 f 弱越多越想停（給金庫一部分＋停戰費），比 f 強就要好處。
+     同盟：友好度 60 起算，每點 ±80；g 有比自己強、又沒和約的鄰國，每家 +1500；f 比 g 強 +500。
+     通商：300＋(友好度−50)×60。出兵（f 請 g 出兵）：−(1500＋目標守備÷8)＋(友好度−70)×50。
+     helpReq（g 請 f 出兵，g 是提議方）：1500＋目標守備÷8＋300。 */
+  DL.want = function (g, f, act, arg) { const s = S(), fr = TK.rel(f, g).fr, Pg = Math.max(1, TK.facPower(g)), Pf = Math.max(1, TK.facPower(f)), rt = Pg / Pf, R = (s.F[g] && s.F[g].res) || {}; let w = 0;
+    if (act === 'truce') { const C = TK.truceCost(g); if (rt < 1) { const k = Math.min(2, 1 / rt - 1); w = (R.gold || 0) * Math.min(0.4, 0.15 + 0.15 * k) + C * k; } else w = -C * Math.min(2, rt - 1) * 1.5 - 300; }
+    else if (act === 'ally') { const nb = TK.neighbors ? TK.neighbors(g) : [], th = nb.filter(q => q !== f && s.F[q] && s.F[q].alive && TK.facPower(q) > Pg && !TK.peace(g, q)).length; w = (fr - 60) * 80 + th * 1500 + (Pf > Pg ? 500 : 0); }
+    else if (act === 'trade') w = 300 + (fr - 50) * 60;
+    else if (act === 'help') w = -(1500 + (arg && s.X[arg] ? TK.power(TK.siteSide(arg)) / 8 : 1000)) + (fr - 70) * 50;
+    else if (act === 'helpReq') w = 1500 + (arg && s.X[arg] ? TK.power(TK.siteSide(arg)) / 8 : 1000) + 300;
+    return Math.round(w / (PK[D().FB[g] && D().FB[g].pers] || 1)); };   /* 性格：好戰的比較難談 */
+  /* need＝f 向 g 提 act 時，g 要的好處（＝−want；使者魅力每高 10，要價 ×0.95） */
+  DL.need = function (f, g, act, env, arg) { let n = -DL.want(g, f, act, arg); if (n > 0 && env && H(env)) n *= Math.pow(0.95, (TK.hs(env)[4] - 50) / 10); return Math.round(Math.max(-6000, n)); };
+  /* 電腦向玩家提議時開的條件：想要多少就讓出八成（留兩成當餘地）；弱方求和：差 2 倍以上部分改給糧、差 3 倍以上另割讓一處邊境據點 */
+  DL.offer = function (f, g, act, arg) { const s = S(), d = DL.empty(), w = DL.want(f, g, act, arg), R = s.F[f].res; if (w <= 0) return d; let left = Math.floor(w * 0.8);
+    const gap = Math.max(1, TK.facPower(g)) / Math.max(1, TK.facPower(f));
+    if (act === 'truce' && gap >= 3 && TK.NEGO && TK.NEGO.siteCands) { const L = TK.NEGO.siteCands(f, g).sort((a, b) => (s.X[a].lv || 1) - (s.X[b].lv || 1)); if (L.length) { const x = s.X[L[0]], v = x.city ? 8000 : 2000 * (x.lv || 1); if (v <= left) { d.site = L[0]; left -= v; } } }
+    if (act === 'truce' && gap >= 2) { const fd = Math.min(Math.floor((R.food || 0) * 0.3 / 100) * 100, Math.floor(left * 0.4 / 0.5 / 100) * 100); if (fd > 0) { d.give.food = fd; left -= fd * 0.5; } }
+    d.give.gold = Math.max(0, Math.min(Math.floor((R.gold || 0) * 0.4 / 100) * 100, Math.floor(left / 100) * 100)); return d; };
   DL.net = (f, g, act, env, arg, d) => DL.worth(d) - DL.need(f, g, act, env, arg);
   DL.rate = function (f, g, act, env, arg, d) { const u = (D().N.nego || {}).unit || 30, ch = env && H(env) ? (TK.hs(env)[4] - 50) / 2 : 0, sc = 100 + (DL.worth(d) - DL.need(f, g, act, env, arg)) / u + ch; return sc >= 100 ? 0.9 : sc >= 80 ? 0.3 : 0.05; };   /* 同 426 交涉值：滿 100 幾乎成 */
   DL.mood = r => r >= 0.75 ? ['樂意', '#3b6d11'] : r >= 0.5 ? ['可以談', '#3b6d11'] : r >= 0.3 ? ['猶豫', '#b8862a'] : ['不太可能', '#b8352a'];
@@ -48,6 +63,7 @@ G.TK = G.TK || {};
   DL.apply = function (f, g, act, d) { if (!d) return; const s = S(), A = s.F[f].res, B = s.F[g].res;
     for (const k in d.give || {}) { const v = Math.min(A[k] || 0, d.give[k] || 0); A[k] -= v; B[k] = (B[k] || 0) + v; }
     for (const k in d.ask || {}) { const v = Math.min(B[k] || 0, d.ask[k] || 0); B[k] -= v; A[k] = (A[k] || 0) + v; }
+    if (d.site && s.X[d.site] && s.X[d.site].o === f) { const x = s.X[d.site], cap = s.X[s.F[f].capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = g; x.lord = ''; }   /* 割讓的據點：駐軍撤回原主城 */
     if (act === 'ally' && d.tri > 0) TK.rel(f, g).tri = { from: f, to: g, v: d.tri }; };
   /* 電腦自己出條件：要價 > 0 就補金（最多 30% 金庫）、< 0 就開價 */
   DL.auto = function (f, g, act, env, arg) { const d = DL.empty(), nd = DL.need(f, g, act, env, arg), R = S().F[f].res;

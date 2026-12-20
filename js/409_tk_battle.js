@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/409_tk_battle.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.817.0：BT.sgCommit（攻城戰牆傷／設施／器具寫回，432 共用）
  * 舊版    : r3.814.0  (2026-12-19)　新增：即時戰鬥（2B-1 戰場核心＋2B-2 攻城：城牆、城門、防禦設施、本陣、攻城器具）；S.fx 可帶 life、技能遠擊落點換借用特效；物見櫓改擺近端凸出段；牆傷留到下一仗（x.wall）；BT.buyInfo／buyEng；守方買設施、攻方大砲、續戰（army.eng、x.bx）；軍略全軍狀態 S.sb、狐火 frz；戰況傷退補血 retreat()；靈力、妖怪兵召喚 BT.summon、8 屬性克制；研發效果（兵種、設施、器具、城牆、專屬科技戰場效果、靈力、場上部隊上限）；英雄效果（武將能力、本隊、在場武將、特殊特性的合戰事件）；大合戰牆數改看本丸 Lv（siege.linesHm 1／1／2／2／3），最外道階＝城防 Lv、往內每道＋1 階、生命 ×1.25；探索戰：分波、整備、時間到撤退（422）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；衝車：受傷 ×0.75、對城門城牆 ×1.5、城門破了改撞牆段；有神社的城守城靈力 ×1.5（開場與回復）；夜之王：德古拉在場全軍吸血 5%；戰前道具（軍需購買、出陣帶 2 種、軍令「道具」、電腦會買會用）；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）；城的防禦設施改照城防設施格（427）擺：照蓋的等級、上一仗的耐久，戰後寫回（毀了＝0）
@@ -218,7 +219,7 @@ G.TK = G.TK || {};
     else if (k === 'pill') for (const u of mine) u.hp = Math.min(u.max, u.hp + u.max * 0.3);
     else if (k === 'powder' && foes.length) { let best = foes[0], bn = 0; for (const u of foes) { const nn = foes.filter(q => Math.hypot(q.x - u.x, q.y - u.y) < 120).length; if (nn > bn) { bn = nn; best = u; } } S.shots.push({ x: best.x - 400 * (si ? -1 : 1), y: best.y, tx: best.x, ty: best.y, t: 0, T: 36, k: 4, aoe: 130, tgt: { side: 1 - si, x: best.x, y: best.y, hp: 0 }, dmg: 120 }); }
     S.fx.push({ k: 'heal', txt: d.n, x: mine[0] ? mine[0].x : 0, y: mine[0] ? mine[0].y : 0, t: 0 }); if (G.UI && S.side[si].f === TK.S.pf) G.UI.toast(d.n + '：' + d.d); return null; };
-  const wiPick = (f, want) => { const inv = (TK.S.F[f] && TK.S.F[f].wi) || {}; return (want && want.length ? want : Object.keys(inv).sort((a, b) => (inv[b] || 0) - (inv[a] || 0))).filter(k => (inv[k] || 0) > 0).slice(0, (TK.D.N.warItem || {}).max || 2); };
+  const wiPick = (f, want) => { const inv = (TK.S.F[f] && TK.S.F[f].wi) || {}; return (want && want.length ? want : Object.keys(inv).sort((a, b) => (inv[b] || 0) - (inv[a] || 0))).filter(k => (inv[k] || 0) > 0).slice(0, ((TK.D.N.warItem || {}).max || 2) + (TK.ZONE && TK.ZONE.ffn(f, 'enhance') ? 1 : 0)); };
   BT.wiPick = wiPick;
   BT.ykList = function (S, si) { const f = S.side[si].f; if (!f) return []; const out = [], seen = new Set();   /* 擁有的區（主城、沒城＝全部據點）的妖怪兵 */
     for (const r in TK.D.YT) if (TK.regOwner(r) === f) for (const y of TK.D.YT[r]) if (!seen.has(y.k)) { seen.add(y.k); out.push(Object.assign({ r }, y)); } return out; };

@@ -1,0 +1,634 @@
+{
+ "_說明": "r3.819 組合町 30 種：need 相連條件（_adj＝兩種單類町相鄰）、zb 町加成（成立就生效）、lm/ln 地標、lb 地標加成（Lv2 ×1.5、Lv3 ×2）、fn 地標專屬功能。加成鍵見 432_tk_zone.js 開頭。",
+ "cap": 1.0,
+ "lmCap": [
+  1,
+  1,
+  2,
+  2,
+  3,
+  3
+ ],
+ "lmUp": [
+  2,
+  4
+ ],
+ "lmCost": [
+  {
+   "gold": 3000,
+   "wood": 800,
+   "stone": 600
+  },
+  {
+   "gold": 6000,
+   "wood": 1500,
+   "stone": 1200,
+   "iron": 300
+  },
+  {
+   "gold": 12000,
+   "wood": 3000,
+   "stone": 2500,
+   "iron": 800
+  }
+ ],
+ "lmTime": [
+  4,
+  5,
+  6
+ ],
+ "list": [
+  {
+   "id": "rakuichi",
+   "n": "樂市町",
+   "c": "商",
+   "need": {
+    "ichi": 3,
+    "shuku": 1
+   },
+   "zb": {
+    "comK": 0.1
+   },
+   "lm": "rakuichi",
+   "ln": "樂市樂座",
+   "lb": {
+    "comK": 0.15
+   },
+   "fn": "freeFee",
+   "fd": "交易不收手續費"
+  },
+  {
+   "id": "shukuba",
+   "n": "宿場町",
+   "c": "商",
+   "need": {
+    "shuku": 2,
+    "chaya": 1,
+    "ichi": 1
+   },
+   "zb": {
+    "goldF": 0.1
+   },
+   "lm": "honjin",
+   "ln": "本陣",
+   "lb": {
+    "popG": 0.15
+   },
+   "fn": "ronin2",
+   "fd": "浪人來訪機率 ×2"
+  },
+  {
+   "id": "minatomachi",
+   "n": "港町",
+   "c": "商",
+   "need": {
+    "minato": 1,
+    "ichi": 1,
+    "souko": 1
+   },
+   "zb": {
+    "goldF": 0.1,
+    "trade": 0.05
+   },
+   "lm": "toiya",
+   "ln": "問屋場",
+   "lb": {
+    "goldF": 0.2
+   },
+   "fn": "trade1",
+   "fd": "每回合交易筆數 +1"
+  },
+  {
+   "id": "nanban",
+   "n": "南蠻町",
+   "c": "商",
+   "need": {
+    "minato": 2,
+    "ichi": 1,
+    "kenkyu": 1
+   },
+   "zb": {
+    "rp": 0.1
+   },
+   "lm": "nanban",
+   "ln": "南蠻寺",
+   "lb": {
+    "rp": 0.15
+   },
+   "fn": "nanban",
+   "fd": "每季可購買一件南蠻貨"
+  },
+  {
+   "id": "za",
+   "n": "座町",
+   "c": "商",
+   "need": {
+    "ichi": 2,
+    "kobo": 2
+   },
+   "zb": {
+    "costK": 0.1
+   },
+   "lm": "shoninza",
+   "ln": "商人座",
+   "lb": {
+    "comK": 0.1
+   },
+   "fn": "chinpin",
+   "fd": "每季進貨一件珍品"
+  },
+  {
+   "id": "ryogae",
+   "n": "兩替町",
+   "c": "商",
+   "need": {
+    "ichi": 2,
+    "souko": 2
+   },
+   "zb": {
+    "store": 0.15
+   },
+   "lm": "ryogae",
+   "ln": "兩替商",
+   "lb": {
+    "store": 0.2
+   },
+   "fn": "fx",
+   "fd": "糧換金匯率較好"
+  },
+  {
+   "id": "hanamachi",
+   "n": "花街",
+   "c": "商",
+   "need": {
+    "chaya": 2,
+    "shuku": 1,
+    "ichi": 1
+   },
+   "zb": {
+    "gold": 0.08,
+    "loy": 1
+   },
+   "lm": "yukaku",
+   "ln": "遊廓大門",
+   "lb": {
+    "gold": 0.1
+   },
+   "fn": "intelEv",
+   "fd": "每季打聽一家勢力的情報"
+  },
+  {
+   "id": "kokuso",
+   "n": "穀倉地帶",
+   "c": "農",
+   "need": {
+    "ta": 5,
+    "souko": 1
+   },
+   "zb": {
+    "agrK": 0.1
+   },
+   "lm": "shoya",
+   "ln": "大庄屋",
+   "lb": {
+    "autumn": 0.3
+   },
+   "fn": "famineHalf",
+   "fd": "饑荒、蝗災損害減半"
+  },
+  {
+   "id": "suigo",
+   "n": "水鄉",
+   "c": "農",
+   "need": {
+    "ta": 3,
+    "minato": 1
+   },
+   "zb": {
+    "agrK": 0.08,
+    "wood": 0.1
+   },
+   "lm": "suisha",
+   "ln": "水車小屋",
+   "lb": {
+    "agrK": 0.1
+   },
+   "fn": "floodSafe",
+   "fd": "洪水不損田"
+  },
+  {
+   "id": "maki",
+   "n": "牧場",
+   "c": "農",
+   "need": {
+    "ta": 2,
+    "umaya": 2
+   },
+   "zb": {
+    "rec": 0.15
+   },
+   "lm": "omaki",
+   "ln": "御牧",
+   "lb": {
+    "recC": 0.2
+   },
+   "fn": "meiba",
+   "fd": "每年產一匹名馬"
+  },
+  {
+   "id": "chaen",
+   "n": "茶園",
+   "c": "農",
+   "need": {
+    "ta": 2,
+    "chaya": 2
+   },
+   "zb": {
+    "gold": 0.05,
+    "food": 0.05
+   },
+   "lm": "chaen",
+   "ln": "茶園屋敷",
+   "lb": {
+    "loy": 2
+   },
+   "fn": "chakai",
+   "fd": "茶會：贈禮效果 ×1.5"
+  },
+  {
+   "id": "yakusoen",
+   "n": "藥草園",
+   "c": "農",
+   "need": {
+    "ta": 2,
+    "iyaku": 1
+   },
+   "zb": {
+    "heal": 0.15
+   },
+   "lm": "oyakuen",
+   "ln": "御藥園",
+   "lb": {
+    "heal": 0.2
+   },
+   "fn": "yakuhin",
+   "fd": "每季產一份兵糧丸"
+  },
+  {
+   "id": "shinden",
+   "n": "新田村",
+   "c": "農",
+   "need": {
+    "ta": 4,
+    "bassai": 1
+   },
+   "zb": {
+    "clearC": 0.25
+   },
+   "lm": "kaikon",
+   "ln": "開墾奉行所",
+   "lb": {
+    "popCap": 0.1
+   },
+   "fn": "devPlus",
+   "fd": "每年開發上限外 +50"
+  },
+  {
+   "id": "kaji",
+   "n": "鍛冶町",
+   "c": "職",
+   "need": {
+    "kaji": 2,
+    "ishi": 1,
+    "bassai": 1
+   },
+   "zb": {
+    "iron": 0.15
+   },
+   "lm": "katana",
+   "ln": "刀鍛冶工房",
+   "lb": {
+    "iron": 0.15
+   },
+   "fn": "katana",
+   "fd": "可以打造名刀"
+  },
+  {
+   "id": "kawaramachi",
+   "n": "瓦町",
+   "c": "職",
+   "need": {
+    "kawara": 1,
+    "ishi": 2
+   },
+   "zb": {
+    "stone": 0.15
+   },
+   "lm": "kawaraza",
+   "ln": "瓦屋根座",
+   "lb": {
+    "fixC": 0.3
+   },
+   "fn": "buildFast",
+   "fd": "建造工期 −1"
+  },
+  {
+   "id": "kiba",
+   "n": "木場",
+   "c": "職",
+   "need": {
+    "bassai": 3,
+    "minato": 1
+   },
+   "zb": {
+    "wood": 0.15
+   },
+   "lm": "kiba",
+   "ln": "木場問屋",
+   "lb": {
+    "wood": 0.15
+   },
+   "fn": "ship",
+   "fd": "造船：行軍多走一區機率提高"
+  },
+  {
+   "id": "imoji",
+   "n": "鑄物町",
+   "c": "職",
+   "need": {
+    "kaji": 2,
+    "kawara": 1,
+    "kobo": 1
+   },
+   "zb": {
+    "costW": 0.1
+   },
+   "lm": "imoji",
+   "ln": "鑄物師屋敷",
+   "lb": {
+    "costW": 0.1
+   },
+   "fn": "siegeHp",
+   "fd": "城牆修復加快 20%"
+  },
+  {
+   "id": "saiku",
+   "n": "細工町",
+   "c": "職",
+   "need": {
+    "kobo": 2,
+    "ichi": 1,
+    "kenkyu": 1
+   },
+   "zb": {
+    "rp": 0.08,
+    "gold": 0.05
+   },
+   "lm": "saiku",
+   "ln": "細工所",
+   "lb": {
+    "rp": 0.1
+   },
+   "fn": "enhance",
+   "fd": "合戰道具多帶 1 件"
+  },
+  {
+   "id": "teppo",
+   "n": "鐵砲町",
+   "c": "職",
+   "need": {
+    "kaji": 2,
+    "kobo": 1,
+    "heiei": 1
+   },
+   "zb": {
+    "rec": 0.15
+   },
+   "lm": "teppo",
+   "ln": "鐵砲鍛冶",
+   "lb": {
+    "train": 0.3
+   },
+   "fn": "gunUp",
+   "fd": "兵種訓練經驗 +20%"
+  },
+  {
+   "id": "buke",
+   "n": "武家町",
+   "c": "武",
+   "need": {
+    "heiei": 1,
+    "kojo": 1,
+    "umaya": 1
+   },
+   "zb": {
+    "train": 0.15
+   },
+   "lm": "renpei",
+   "ln": "練兵場",
+   "lb": {
+    "cap": 0.2
+   },
+   "fn": "renXp",
+   "fd": "練兵武將經驗 +50%"
+  },
+  {
+   "id": "jokamachi",
+   "n": "城下町",
+   "c": "武",
+   "need": {
+    "_adj": [
+     "mil",
+     "com"
+    ]
+   },
+   "zb": {
+    "zoneUp": 0.05
+   },
+   "lm": "otemon",
+   "ln": "大手門市",
+   "lb": {
+    "def": 0.1
+   },
+   "fn": "zoneUp2",
+   "fd": "兩個町加成再各 +5%"
+  },
+  {
+   "id": "ashigaru",
+   "n": "足輕長屋",
+   "c": "武",
+   "need": {
+    "heiei": 3,
+    "souko": 1
+   },
+   "zb": {
+    "rec": 0.15
+   },
+   "lm": "nagaya",
+   "ln": "足輕大將長屋",
+   "lb": {
+    "rec": 0.15
+   },
+   "fn": "noSecRec",
+   "fd": "徵兵不扣治安"
+  },
+  {
+   "id": "kiba2",
+   "n": "騎馬町",
+   "c": "武",
+   "need": {
+    "umaya": 2,
+    "kojo": 1,
+    "ta": 1
+   },
+   "zb": {
+    "train": 0.15
+   },
+   "lm": "baba",
+   "ln": "馬場",
+   "lb": {
+    "train": 0.15
+   },
+   "fn": "march1",
+   "fd": "行軍多走一區機率提高"
+  },
+  {
+   "id": "kakurezato",
+   "n": "隱里",
+   "c": "武",
+   "need": {
+    "shinobi": 1,
+    "chaya": 1,
+    "shuku": 1
+   },
+   "zb": {
+    "plot": 0.08
+   },
+   "lm": "shinobisato",
+   "ln": "忍びの里",
+   "lb": {
+    "plot": 0.1
+   },
+   "fn": "intelAll",
+   "fd": "看得到全國兵力"
+  },
+  {
+   "id": "monomi",
+   "n": "物見町",
+   "c": "武",
+   "need": {
+    "yagura": 2,
+    "heiei": 1
+   },
+   "zb": {
+    "def": 0.08
+   },
+   "lm": "monomi",
+   "ln": "物見台",
+   "lb": {
+    "def": 0.1
+   },
+   "fn": "earlyWarn",
+   "fd": "敵軍來襲提早預警"
+  },
+  {
+   "id": "monzen",
+   "n": "門前町",
+   "c": "門",
+   "need": {
+    "jinja": 1,
+    "chaya": 1,
+    "iyaku": 1
+   },
+   "zb": {
+    "sec": 1
+   },
+   "lm": "taisha",
+   "ln": "大社",
+   "lb": {
+    "sec": 1
+   },
+   "fn": "yokaiLow",
+   "fd": "妖怪作亂機率降低"
+  },
+  {
+   "id": "jinai",
+   "n": "寺內町",
+   "c": "門",
+   "need": {
+    "jinja": 1,
+    "ichi": 2
+   },
+   "zb": {
+    "gold": 0.08
+   },
+   "lm": "gobo",
+   "ln": "御坊",
+   "lb": {
+    "gold": 0.1
+   },
+   "fn": "noRiot",
+   "fd": "不會發生一揆"
+  },
+  {
+   "id": "gakumon",
+   "n": "學問町",
+   "c": "門",
+   "need": {
+    "kenkyu": 2,
+    "jinja": 1
+   },
+   "zb": {
+    "rp": 0.15
+   },
+   "lm": "gakumon",
+   "ln": "學問所",
+   "lb": {
+    "rp": 0.15
+   },
+   "fn": "intStudy",
+   "fd": "智力修煉 +1"
+  },
+  {
+   "id": "shugen",
+   "n": "修驗町",
+   "c": "門",
+   "need": {
+    "shuren": 1,
+    "jinja": 1,
+    "iyaku": 1
+   },
+   "zb": {
+    "shurenC": 0.15
+   },
+   "lm": "shugen",
+   "ln": "修驗道場",
+   "lb": {
+    "shurenC": 0.15
+   },
+   "fn": "shurenPlus",
+   "fd": "修煉次數上限 +2"
+  },
+  {
+   "id": "matsuri",
+   "n": "祭町",
+   "c": "門",
+   "need": {
+    "jinja": 1,
+    "chaya": 1,
+    "ichi": 1,
+    "shuku": 1
+   },
+   "zb": {
+    "popG": 0.1
+   },
+   "lm": "dashi",
+   "ln": "祭禮山車蔵",
+   "lb": {
+    "loy": 3
+   },
+   "fn": "festival",
+   "fd": "每年秋天大祭"
+  }
+ ]
+}

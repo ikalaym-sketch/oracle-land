@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；在野武將記得你的恩情（h.fav）時，登用成功率 +20%（36 回合）
  * 舊版    : r3.814.0  (2026-12-19)　新增：英雄系統（等級經驗、成長、忠誠與野心、叛逃、特性、名物、賞賜、訪才登用、俘虜登用率、學習特性）；茶屋提高登用率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；武將關係值（初始依出身、宿敵；同隊加成、登用、勝仗 +3、同城不和掉忠誠）
@@ -106,13 +107,14 @@ G.TK = G.TK || {};
   const SHN = () => (D().N.hero && D().N.hero.shuren) || { gold: 300, max: 10, side: 0.1 };
   TK.shurenLv = x => (x && x.b || []).reduce((m, b) => (b && b.k === 'shuren' ? Math.max(m, b.lv) : m), 0);
   TK.shurenPick = x => (TK.shurenLv(x) >= ((D().N.bld.shuren || {}).max || 5) ? 2 : 1);   /* 可以指定幾項 */
-  TK.shurenCost = n => SHN().gold * ((H(n).ts || 0) + 1);   /* 第幾次修練 × 300 */
+  TK.shurenCost = (n, x) => Math.round(SHN().gold * ((H(n).ts || 0) + 1) * (1 - (x && TK.ZONE ? TK.ZONE.val(x, 'shurenC') : 0)));   /* 第幾次修練 × 300；432 修驗町 */
+  TK.shurenMax = x => SHN().max + (x && TK.ZONE && TK.ZONE.fn(x, 'shurenPlus') ? 2 : 0);
   TK.shurenOk = function (f, id, n, P) { const x = S().X[id], h = H(n), fs = S().F[f]; if (!x || x.o !== f || !x.city) return '不是自己的城'; const lv = TK.shurenLv(x); if (!lv) return '這座城沒有修練所';
     if (!h || h.f !== f || h.cap || h.dead) return '不是我方武將'; if (h.busy || h.arm || h.learn) return '武將本回合已行動';
     if (!P || !P.length) return '先選要修練的能力'; if (P.length > TK.shurenPick(x)) return '最多選 ' + TK.shurenPick(x) + ' 項'; const tn = h.tn || [];
-    if ((h.ts || 0) >= SHN().max) return '修練次數已用完';   /* 每人合計 10 次（指定 2 項也算 1 次） */ if (fs.cmd <= 0) return '命令不足'; if (fs.res.gold < TK.shurenCost(n)) return '金不足'; return true; };
+    if ((h.ts || 0) >= TK.shurenMax(x)) return '修練次數已用完';   /* 每人合計 10 次（指定 2 項也算 1 次） */ if (fs.cmd <= 0) return '命令不足'; if (fs.res.gold < TK.shurenCost(n, x)) return '金不足'; return true; };
   TK.shuren = function (f, id, n, P) { const ok = TK.shurenOk(f, id, n, P); if (ok !== true) return ok; const h = H(n), fs = S().F[f], x = S().X[id];
-    fs.res.gold -= TK.shurenCost(n); fs.cmd--; h.busy = 1; h.tn = h.tn || [0, 0, 0, 0, 0]; for (const i of P) h.tn[i]++; h.ts = (h.ts || 0) + 1;   /* 次數在派出時就算 */
+    fs.res.gold -= TK.shurenCost(n, x); fs.cmd--; h.busy = 1; h.tn = h.tn || [0, 0, 0, 0, 0]; for (const i of P) h.tn[i]++; h.ts = (h.ts || 0) + 1;   /* 次數在派出時就算 */
     TK.JOB.add({ n, f, k: 'shuren', id, P: P.slice(), side: SHN().side * TK.shurenLv(x), si: P[0], v: 0 }); TK.hBump(); return true; };   /* 428：下回合才加能力；大成功＝指定的都 +2、副屬性機率加倍 */
   /* 電腦：有修練所、金夠、命令多時，偶爾讓空閒武將修練主屬性 */
   TK.shurenAI = function (f) { const s = S(), fs = s.F[f]; if (fs.cmd < 3 || fs.res.gold < 3000 || rnd() > 0.2) return;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/404_tk_city.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.813.0  (2026-12-19)　新增：內政（開發、建築、據點、城主、委任）；英雄系統（412）接入；420 城內格子：建築上限改 numbers.city.cap（6–18），新建物蓋在格子 tile（省略時自動挑位置），x.b[i].t＝格子；寫入城的旬報（開發、開工、升級、任命城主）；瓦窯縮短工期；升城時放特色建築；遷都 TK.moveCap；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；經濟：升級費 lv^1.8、本丸兵營工坊 ×1.2；升級倍率表 1/2/3.5/5/7；賞賜人民（TK.reward）
  * 說明    : 天下爭霸——內政（純邏輯，不碰畫面）。
@@ -24,7 +25,7 @@ G.TK = G.TK || {};
   TK.cut = x => 1 - Math.min(1, ((x.dev && x.dev.tec) || 0) / 1000) * N().tecCut;   // 技術減費、減工期
   TK.lvK = lv => { const T = N().costTbl || [1, 2, 3.5, 5, 7]; return lv <= T.length ? T[Math.max(0, lv - 1)] : T[T.length - 1] + (lv - T.length) * 2; };   /* 升級倍率表：Lv1 1、Lv2 2、Lv3 3.5、Lv4 5、Lv5 7 */
   TK.costOf = function (base, lv, x, bk) { const k = TK.lvK(lv) * (bk || 1) * (x ? TK.cut(x) : 1), o = {};   /* 升級費＝基本×倍率表（本丸、兵營、工坊另 ×bldK） */ for (const r in base) o[r] = Math.round(base[r] * k); return o; };
-  TK.timeOf = (lv, x) => Math.max(1, Math.round(lv * (x ? TK.cut(x) * (1 - (TK.cv ? TK.cv(x, 'buildT') : 0)) * (1 - Math.min(0.5, TK.bonus(x, 'buildT'))) : 1)));   /* 瓦窯 */   /* 匠心：城主 */
+  TK.timeOf = (lv, x) => Math.max(1, Math.round(lv * (x ? TK.cut(x) * (1 - (TK.cv ? TK.cv(x, 'buildT') : 0)) * (1 - Math.min(0.5, TK.bonus(x, 'buildT'))) : 1)) - (x && TK.ZONE && TK.ZONE.fn(x, 'buildFast') ? 1 : 0));   /* 432 瓦屋根座：工期 −1 */   /* 瓦窯 */   /* 匠心：城主 */
   TK.afford = (f, c) => RES.every(r => (FS(f).res[r] || 0) >= (c[r] || 0));
   TK.pay = (f, c) => { const s = FS(f).res; for (const r in c) s[r] -= c[r]; };
   TK.costTxt = c => RES.filter(r => c[r]).map(r => RN[r] + c[r]).join(' ');
@@ -37,7 +38,7 @@ G.TK = G.TK || {};
   TK.qAdd = (x, j) => { TK.qs(x).push(j); x.q = x.qs[0]; };
   TK.qBld = (x, i) => TK.qs(x).find(q => (i === -1 ? q.k === 'hm' : q.k === 'b' && q.i === i)) || null;   /* 這棟建築正在施工的那一項 */
   TK.qTile = (x, t) => TK.qs(x).find(q => q.k === 'b' && q.to === 1 && q.t === t) || null;   /* 這一格正在新建的那一項 */
-  TK.freeSlot = x => { if (x.b.filter(Boolean).length + TK.qs(x).filter(q => q.k === 'b' && q.to === 1).length >= TK.slots(x)) return -1; const j = x.b.findIndex(b => !b); return j >= 0 ? j : x.b.length; };   /* 陣列索引只是編號，位置在 b.t */
+  TK.freeSlot = x => { if (x.b.filter(Boolean).length + TK.qs(x).filter(q => q.k === 'b' && q.to === 1).length + (TK.ZONE ? TK.ZONE.lmCount(x) : 0) >= TK.slots(x)) return -1; const j = x.b.findIndex(b => !b); return j >= 0 ? j : x.b.length; };   /* 陣列索引只是編號，位置在 b.t */
 
   function useCmd(f) { const s = FS(f); if (s.cmd <= 0) return '命令不足'; s.cmd--; return true; }
   function chk(f, x, c) { if (!TK.own(x, f)) return '不是自己的領地'; if (TK.qFull(x)) return '同時施工已滿（' + TK.qs(x).length + '／' + TK.qMax(x) + '）'; if (FS(f).cmd <= 0) return '命令不足'; if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c); return true; }
@@ -46,7 +47,7 @@ G.TK = G.TK || {};
   TK.devGain = function (x, item, hn, deleg) { const st = TK.hs(hn), n = N().dev, si = DEV[item][1], cur = x.dev[item];
     const lord = x.lord && TK.D.HB[x.lord] ? TK.hs(x.lord)[si] : 0, k = 1 + TK.hv(hn, 'dev_' + item, 'a') + TK.cv(x, 'cityDev') + (deleg ? TK.hv(hn, 'delegK', 'a') : 0);   /* 農才等、宰相、能吏 */
     const sec = item === 'sec', cap = TK.devCap(item), soft = sec ? (n.secSoft || 150) : n.soft, kk = sec ? (n.secK || 1) : (n.knee && cur >= n.knee ? n.kneeK : 1);   /* 治安另算；農商技 400 以上效益減半 */
-    return Math.max(0, Math.min(cap - cur, Math.round((n.base + st[si] * n.k) * kk * (1 - cur / soft) * (1 + lord / n.lordK) * k))); };
+    return Math.max(0, Math.min(cap - cur, Math.round(((sec ? n.secBase || n.base : n.base) + st[si] * (sec ? n.secKs || n.k : n.k)) * kk * (1 - cur / soft) * (1 + lord / n.lordK) * k))); };
   /* 賞賜人民：花金或糧，治安上升（高治安效果減半），同城 rwCd 回合一次，用 1 指令 */
   TK.reliefCost = (x, res) => { const r = N().reward; return Math.max(r.min, Math.round(x.pop / 10000 * r.per * (res === 'food' ? r.foodK : 1))); };
   TK.reliefGain = x => { const r = N().reward; return Math.min(TK.devCap('sec') - x.dev.sec, Math.round(r.sec * (x.dev.sec >= r.half ? 0.5 : 1))); };
@@ -66,7 +67,7 @@ G.TK = G.TK || {};
     return true; };
 
   /* ---------- 城內建築 ---------- */
-  TK.bldCost = (k, lv, x) => TK.costOf(N().bld[k].c, lv, x, (N().bldK || {})[k]);
+  TK.bldCost = (k, lv, x) => { const c = TK.costOf(N().bld[k].c, lv, x, (N().bldK || {})[k]), z = k === 'kobo' && x && TK.ZONE ? TK.ZONE.val(x, 'costK') : 0; if (z) for (const r in c) c[r] = Math.round(c[r] * (1 - z)); return c; };   /* 432 座町：工坊費 */
   TK.build = function (f, id, slot, k, free, tile, sup) {   /* sup＝監工武將（428） */   // 蓋新建物（Lv1）；tile＝格子鍵（省略＝420 自動挑位置）
     const x = X(id), b = N().bld[k]; if (!x || !x.city) return '只有城可以蓋';
     if (!b || k === 'honmaru') return '無此建物';
@@ -75,7 +76,7 @@ G.TK = G.TK || {};
     if (b.port && !TK.D.S[id].port) return '港口只能蓋在臨海的城';
     const c = TK.bldCost(k, 1, x), ok = free ? (TK.own(x, f) && !TK.qFull(x) && TK.afford(f, c) ? true : '無法建造') : chk(f, x, c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動';
-    if (!free) useCmd(f); TK.pay(f, c); const q = { k: 'b', i: slot, b: k, to: 1, left: TK.timeOf(1, x), t: tile }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, c); if (f === TK.S.pf) TK.log(id, { k: 'bst', b: k }); return true; };
+    if (!free) useCmd(f); TK.pay(f, c); const q = { k: 'b', i: slot, b: k, to: 1, left: TK.timeOf(1, x), t: tile }; TK.qAdd(x, q); if (TK.CG && TK.CG.autoRoad) TK.CG.autoRoad(id, tile); TK.JOB.sup(f, q, sup, c); if (f === TK.S.pf) TK.log(id, { k: 'bst', b: k }); return true; };
   const supOk = (f, n) => { const h = TK.S.H[n]; return !!(h && h.f === f && !h.busy && !h.arm && !h.learn && !h.cap); };
   TK.upBld = function (f, id, slot, free, sup) {   // 升級格子裡的建物；slot = -1 表示本丸
     const x = X(id); if (!x || !x.city) return '只有城可以升級';
@@ -111,7 +112,8 @@ G.TK = G.TK || {};
       else if (q.k === 'hm') x.hm = q.to;
       else if (q.k === 'pb') x.pb = q.to;
       else if (q.k === 'lv') x.lv = q.to;
-      else if (q.k === 'city') TK.makeCity(x); }
+      else if (q.k === 'city') TK.makeCity(x);
+      else if (q.k === 'lm' && TK.ZONE) TK.ZONE.done(x, q); }
     x.q = L[0] || null; return done; };
 
   /* ---------- 城主、委任 ---------- */
