@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.797.0  (2026-12-18)　擊殺職業經驗 3／15／80
+ * Version : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 舊版    : r3.797.0  (2026-12-18)　擊殺職業經驗 3／15／80；修練卡片拿掉每級／Lv5 說明（右邊詳情已有），卡片變矮
  * 舊版    : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
  * 舊版    : r3.789.0  (2026-12-17)　設定新增「效能」分頁：效能監看、敵人／NPC 圖、顯示卡圖片、WebGL 繪圖移出「遊戲」
  * 舊版    : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
- * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
  * 變更    : r3.8.2 地圖頁據點加「神社後山」。
  * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
@@ -385,17 +385,15 @@
     const { box, button, scrollArea, clip, hit } = ui(), r = d(), cat = TCAT[M.sel.tcat || 0][0], mx = GR.tMax ? GR.tMax() : 5;
     const L = TRAIN.filter(q => q.cat === cat).slice().sort((a, b) => (r.lv < a.req) - (r.lv < b.req) || a.req - b.req);
     if (!L.some(t => t.id === M.sel.tal)) M.sel.tal = L[0] && L[0].id; const T = TRAIN.find(t => t.id === M.sel.tal);
-    const lw = Math.round(w * 0.62), cw = (lw - 18) / 2, CH = 66 * fs(), rx = x + lw + 10, rw = w - lw - 10;
+    const lw = Math.round(w * 0.62), cw = (lw - 18) / 2, CH = 44 * fs(), rx = x + lw + 10, rw = w - lw - 10;
     box(x, y, lw, h); G.txt('剩餘點數 ' + r.sp + ((r.pk || 0) > 0 ? '　巔峰點數 ' + (r.pp || 0) : ''), x + 14, y + 16, 13, r.sp ? '#8fd38f' : C.sub, 'left', G.FONT_S, 900);
     const c = GR.tResetCost(); button(x + lw - 104, y + 4, 92, 26, '重置' + (c ? ' ' + c + ' 錢' : ''), () => GR.tReset());
     const rows = Math.ceil(L.length / 2), off = scrollArea('train', x, y + 34, lw, h - 38, rows * (CH + 6) + 10); clip(x, y + 34, lw, h - 38);
     L.forEach((t, i) => { const lv = GR.tLv(t.id), lock = r.lv < t.req, dim = lock || t.na, cx = x + 6 + (i % 2) * (cw + 6), cy = y + 38 + Math.floor(i / 2) * (CH + 6) + off, on = t.id === M.sel.tal;
       if (cy > y + h || cy + CH < y + 34) return;
       ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(cx, cy, cw, CH, 8); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(243,217,138,.8)'; ctx.lineWidth = 1.2; G.rr(cx + .5, cy + .5, cw - 1, CH - 1, 8); ctx.stroke(); }
-      G.txt(t.n, cx + 10, cy + 14 * fs(), 13, dim ? C.dim : C.ink, 'left', G.FONT_S, 900);
-      if (lock) G.txt('需 Lv' + t.req, cx + cw - 10, cy + 14 * fs(), 10, C.dim, 'right', G.FONT, 700); else pips(cx + cw - 10 - mx * 9, cy + 14 * fs(), lv, mx, 3);
-      G.txt(cut('每級 ' + t.d1, cw - 20, 11), cx + 10, cy + 34 * fs(), 11, dim ? C.dim : C.sub, 'left', G.FONT, 500);
-      G.txt(cut('Lv5 ' + t.d5, cw - 20, 11), cx + 10, cy + 52 * fs(), 11, dim ? C.dim : lv >= 5 ? '#f3d98a' : '#b9a57a', 'left', G.FONT, 500);
+      G.txt(t.n, cx + 10, cy + CH / 2, 13, dim ? C.dim : C.ink, 'left', G.FONT_S, 900);   /* 卡片只放名稱＋等級；效果說明看右邊 */
+      if (lock) G.txt('需 Lv' + t.req, cx + cw - 14, cy + CH / 2, 10, C.dim, 'right', G.FONT, 700); else pips(cx + cw - 14 - mx * 9, cy + CH / 2, lv, mx, 3);
       const can = !lock && !t.na && lv < mx && (lv >= 5 ? r.sp >= 2 : r.sp > 0); if (can) { ctx.fillStyle = '#8fd38f'; ctx.beginPath(); ctx.arc(cx + cw - 6, cy + 6, 3.5, 0, 6.283); ctx.fill(); }   // 可升級小點
       hit(cx, Math.max(cy, y + 34), cw, CH, () => { M.sel.tal = t.id; }); });
     ctx.restore();

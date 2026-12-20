@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；浪人事件 7 種（求仕、挑戰、茶屋鬧事、浪人成群、舊怨上門、家傳之刀、流浪的說客）：同區＋相鄰區、宿場／茶屋提高機率、24 回合不重複、來人顯示該武將、台詞多組隨機；浪人事件只挑人（kd＝h）；新增神明降臨（在野的神，要有社寺）、妖怪來訪（在野的妖）
  * 舊版    : r3.814.0  (2026-12-19)　新增：城內生活（城內改版計畫 v1 第五～七節、v3 第 5 期）：小事件 30 種、居民對話、武將對話（建言、閒談、私事、指派）；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；對話沒有半身像改用角色圖裁的半身；對話半身像：不說話改變暗（不透明）、朝左的半身像（bl）自動反轉；匯出 CL.drawBust；Q5 圖接入（A6 介面零件、新行人、季節樹、特色建築動件、居民半身像）；武將對話改成武將主動開口（私事／建言照辦／閒聊）；CL.scene：外交、人事結果對話場景（dlg_hall 背景）；對話選項固定寬 190 置中；建言建造直接選好空地；武將專屬閒聊台詞 own（40 人 49 句，五成機率）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；閒聊改多句對話（性格 32 段、專屬台詞＋回應），左邊固定勢力主；閒聊加忠誠改 6 回合一次 +1、80 以上不加；私事 3→8 種、36 回合不重複、台詞加長；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）；談判／登用對話加多：開場依友好或野心、我方來意、答覆分大成功／差一點、我方收尾；談判中對方反應 5 段＋期望材料台詞
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
  *           小事件：每回合每座我方城 20% 出一件（同城最多 2 件，3 回合沒處理就消失），存在 S.CE[城]＝[{ k, t0, tile, a, b }]；
@@ -33,13 +34,19 @@ G.TK = G.TK || {};
   /* ---------- 小事件：觸發條件、放在哪一格 ---------- */
   const N = () => D().N, fs = () => S().F[pf()];
   const wildIn = id => { const r = D().S[id].r; return Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && D().S[h.at] && D().S[h.at].r === r; }); };
+  const wildNear = (id, kd) => { const r = D().S[id].r, near = new Set([r].concat(D().R[r].adj || [])); return Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && D().S[h.at] && near.has(D().S[h.at].r) && (D().HB[n] || {}).kd === (kd || 'h'); }); };   /* 浪人事件：同區＋相鄰區的在野武將，只挑人（heroes.json kd＝h；神 g、妖 y、獸 b、器魂 a 不當浪人） */
+  const RON = { ronin: 1, rchal: 1, rtea: 1, rband: 1, rgrudge: 1, rblade: 1, rbroker: 1, kami: 'g', ykv: 'y' };   /* 值＝挑哪一類在野武將（預設人；神明降臨＝神、妖怪來訪＝妖） */
+  const grudgeOf = id => { let best = null; for (const w of wildNear(id)) for (const n of heroesAt(id)) { if (TK.isLord(n)) continue; const v = TK.hrel ? TK.hrel(w, n) : 0; if (v <= -10 && (!best || v < best[2])) best = [w, n, v]; } return best; };
+  const brokerOf = () => { for (const g of foes().slice(0, 3)) { const L = TK.heroesOf(g).filter(n => !TK.isLord(n) && (H(n).loy || 0) >= 30).sort((a, b) => TK.hs(b).reduce((q, v) => q + v, 0) - TK.hs(a).reduce((q, v) => q + v, 0)); if (L.length) return [g, L[0]]; } return null; };
   const foes = () => D().F.map(f => f.id).filter(g => g !== pf() && S().F[g] && S().F[g].alive).sort((a, b) => TK.rel(pf(), a).fr - TK.rel(pf(), b).fr);
   const warNear = () => Object.keys(S().R || {}).some(k => (S().R[k].war || -999) >= S().t - 9);
   const TRIG = {
     craft: x => !!x.q, canal: x => x.dev.agr < 500, shop: x => x.dev.com >= 300, harvest: x => TK.season() === 2 && x.dev.agr >= 400, well: () => TK.season() === 1,
     rats: x => bAt(x, 'souko').length && (fs().res.food || 0) >= 5000, scholar: x => bAt(x, 'kenkyu').length, master: x => bAt(x, 'kaji').length, seed: x => bAt(x, 'ta').length,
     tax: x => x.dev.sec < 60, bandit: x => x.dev.sec < 50, yokai: (x, id) => TK.CG.terOf(id) === 'yokai' || rnd() < 0.3, deserter: x => TK.teams(x.tr) >= 3,
-    ronin: (x, id) => wildIn(id).length, spy: () => foes().length && TK.rel(pf(), foes()[0]).fr < 40, fire: () => TK.season() === 3, lost: () => true, tale: () => true,
+    ronin: (x, id) => wildNear(id).length, rchal: (x, id) => wildNear(id).length && freeAt(id).length, rtea: (x, id) => wildNear(id).length && bAt(x, 'chaya').length, rband: (x, id) => wildNear(id).length && x.dev.sec < 85,
+    rgrudge: (x, id) => !!grudgeOf(id), rblade: (x, id) => wildNear(id).length && (fs().res.gold || 0) >= 600, rbroker: (x, id) => wildNear(id).length && !!brokerOf(),
+    kami: (x, id) => wildNear(id, 'g').length && bAt(x, 'jinja').length, ykv: (x, id) => wildNear(id, 'y').length, spy: () => foes().length && TK.rel(pf(), foes()[0]).fr < 40, fire: () => TK.season() === 3, lost: () => true, tale: () => true,
     quarrel: (x, id) => heroesAt(id).length >= 2, home: (x, id) => heroesAt(id).some(n => !TK.isLord(n) && H(n).loy < 70), bond: (x, id) => heroesAt(id).filter(n => !TK.isLord(n) && H(n).loy >= 80).length >= 2,
     manor: x => x.lord && H(x.lord) && !TK.isLord(x.lord) && H(x.lord).amb >= 60, fest: x => (TK.season() === 0 || TK.season() === 2) && x.dev.sec >= 50, shrine: () => true, meteor: () => true,
     foxfire: (x, id) => TK.CG.terOf(id) === 'yokai' || D().S[id].r === '03', ghostmkt: (x, id) => TK.CG.terOf(id) === 'yokai',
@@ -57,17 +64,17 @@ G.TK = G.TK || {};
     if (k === 'quarrel') { const L = heroesAt(id).sort(() => rnd() - 0.5); o.a = L[0]; o.b = L[1]; }
     if (k === 'home') o.a = pick(hs.filter(n => H(n).loy < 70)); if (k === 'manor') o.a = x.lord;
     if (k === 'bond') { const L = hs.filter(n => H(n).loy >= 80).sort(() => rnd() - 0.5); o.a = L[0]; o.b = L[1]; }
-    if (k === 'ronin') o.a = pick(wildIn(id)); if (k === 'spy' || k === 'seized') o.f = foes()[0];
+    if (RON[k]) o.a = pick(wildNear(id, RON[k] === 1 ? 'h' : RON[k])); if (k === 'rgrudge') { const g = grudgeOf(id); o.a = g[0]; o.b = g[1]; } if (k === 'rbroker') { const g = brokerOf(); o.f = g[0]; o.b = g[1]; } if (k === 'spy' || k === 'seized') o.f = foes()[0];
     return o; }
   CL.active = id => ((S().CE || {})[id] || []);
   CL.turn = function () { const s = S();
     for (const id of TK.citiesOf(pf())) { const x = s.X[id], k = Math.floor(TK.bonus(x, 'loyB') * 2); if (k > 0) heroesAt(id).filter(n => !TK.isLord(n)).sort((a, b) => H(a).loy - H(b).loy).slice(0, k).forEach(n => { H(n).loy = Math.min(TK.loyCap ? TK.loyCap(n) : 100, H(n).loy + 1); }); }   /* 茶屋 */
     if (!J) return; s.CE = s.CE || {};
     for (const id of TK.citiesOf(pf())) { const L = (s.CE[id] || []).filter(e => s.t - e.t0 < 3); s.CE[id] = L; const x = s.X[id]; if (L.length >= 2 || rnd() >= 0.2) continue;
-      const ok = J.ev.filter(e => !L.some(o => o.k === e.k) && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;
-      const wOf = e => (e.w || 1) * (e.k === 'yokai' && bAt(x, 'jinja').length ? 0.3 : 1) * (e.k === 'ronin' && bAt(x, 'shuku').length ? 2.5 : 1);   /* 社寺壓妖、宿場引浪人 */
+      const rnT = fs().rnT = fs().rnT || {}, ok = J.ev.filter(e => !L.some(o => o.k === e.k) && !(RON[e.k] && s.t - (rnT[e.k] || -99) < 24) && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;   /* 同一種浪人事件 24 回合內不重複 */
+      const wOf = e => (e.w || 1) * (e.k === 'yokai' && bAt(x, 'jinja').length ? 0.3 : 1) * (RON[e.k] === 1 ? (bAt(x, 'shuku').length ? 2.5 : 1) * (1 + 0.5 * bAt(x, 'chaya').length) : 1);   /* 社寺壓妖；宿場、茶屋引浪人 */
       let tot = 0; ok.forEach(e => (tot += wOf(e))); let r = rnd() * tot, e = ok[0]; for (const q of ok) { r -= wOf(q); if (r <= 0) { e = q; break; } }
-      L.push(make(id, e.k)); }
+      if (RON[e.k]) rnT[e.k] = s.t; L.push(make(id, e.k)); }
     CL.bigTurn(); };
   /* ---------- 大事件（每回合約 6%，至少隔 6 回合；一區或全國範圍） ---------- */
   const citiesIn = r => (D().RS[r] || []).filter(id => S().X[id].city && S().X[id].o);
@@ -111,7 +118,7 @@ G.TK = G.TK || {};
     const C2 = L.filter(ok); if (!C2.length) return null; const k = C2[[...(n + S().t)].reduce((a, ch) => (a * 17 + ch.charCodeAt(0)) % 991, 3) % C2.length]; return k; };
 
   /* ---------- 判定與結果 ---------- */
-  const chance = (n, chk) => { if (chk[0] === 'luck') return 0.5; const s = TK.hs(n), v = chk.reduce((a, i) => a + s[i], 0) / chk.length; return Math.max(0.1, Math.min(0.95, (v - 35) / 55)); };
+  const chance = (n, chk, vs) => { if (chk[0] === 'luck') return 0.5; if (vs && H(vs)) { const i = chk[0]; return Math.max(0.1, Math.min(0.9, 0.5 + (TK.hs(n)[i] - TK.hs(vs)[i]) / 50)); }   /* 對手是人：比雙方能力 */ const s = TK.hs(n), v = chk.reduce((a, i) => a + s[i], 0) / chk.length; return Math.max(0.1, Math.min(0.95, (v - 35) / 55)); };
   const tier = p => (p >= 0.75 ? ['有把握', P.ok] : p >= 0.45 ? ['難說', '#b07a10'] : ['勉強', P.ng]);
   const RN = { gold: '金', food: '糧', wood: '木', stone: '石', iron: '鐵' }, DN = { agr: '農業', com: '商業', sec: '治安', tec: '技術' };
   function itemPick(rk) { const own = new Set((fs().items || []).concat(...Object.values(S().H).map(h => h.it || []))), L = D().IT.list.filter(q => q.r === rk && !own.has(q.n)); return pick(L.length ? L : D().IT.list.filter(q => q.r === rk)); }
@@ -135,6 +142,13 @@ G.TK = G.TK || {};
       else if (k === 'sp') { s.spB = { u: S().t + 6, v }; out.push('下一場合戰靈力 +' + v); }   /* 妖怪留下的靈氣：6 回合內下一場合戰開場靈力加成 */
       else if (k === 'spy') { const g = ev.f || foes()[0]; if (g) { s.spyOn = { f: g, u: S().t + v }; out.push(fname(g) + ' 的情報全部看得到（' + v + ' 回合）'); } }   /* 間諜招供：看得到那一家所有據點 */
       else if (k === 'clue') { const L2 = Object.keys(S().X).filter(q => { if (D().S[q].city || (S().X[q].o && S().X[q].o !== f) || !TK.EXP || TK.EXP.isTrial(q)) return false; const r = D().S[q].r, ok = rr => (D().RS[rr] || []).some(z => S().X[z].o === f); return ok(r) || (D().R[r].adj || []).some(ok); }), q = L2.length ? pick(L2) : null; if (q) { s.clue = { id: q, u: S().t + 24 }; out.push('石板指向「' + M().siteName(q) + '」：去探索就能找到名物'); } }   /* 名物線索 */
+      else if (k === 'join') { const h = H(ev.a), lead = lordOf(id); if (h && !h.f) { h.f = f; h.at = id; h.loy = Math.round(60 + TK.hs(lead)[4] * 0.3); h.low = 0; if (TK.hBump) TK.hBump(); out.push(ev.a + ' 加入'); } }   /* 一定加入（挑戰贏了） */
+      else if (k === 'fav') { const h = H(ev.a); if (h) { h.fav = { f, u: S().t + 36 }; out.push(ev.a + ' 記住了這份情'); } }   /* 36 回合內登用他較容易（412 visitRate） */
+      else if (k === 'shoo') { const h = H(ev.a), r0 = h && D().S[h.at] && D().S[h.at].r, adj = r0 ? (D().R[r0].adj || []) : [], L2 = adj.flatMap(r => D().RS[r] || []).filter(q => S().X[q].o !== f); if (h && L2.length) { h.at = pick(L2); out.push(ev.a + ' 離開了這一帶'); } }
+      else if (k === 'troop') { x.tr = x.tr || {}; x.tr.musha = (x.tr.musha || 0) + v; out.push('武者 +' + v + ' 隊'); }
+      else if (k === 'hrel') { if (TK.hrelAdd && ev.a && ev.b) { TK.hrelAdd(ev.a, ev.b, v); out.push(ev.a + ' 與 ' + ev.b + ' 的關係 +' + v); } }
+      else if (k === 'poach') { const h = H(ev.b); if (h && h.f && h.f !== f) { h.loy = Math.max(0, (h.loy || 0) - v); out.push(ev.b + ' 對 ' + fname(h.f) + ' 的忠誠 −' + v); } }
+      else if (k === 'itemM') { const q = itemPick('名物'); if (q) { (s.items = s.items || []).push(q.n); out.push('得到「' + q.n + '」'); } }
       else if (k === 'xp') { if (who && TK.gainXp) { TK.gainXp(who, v); out.push(who + ' 經驗 +' + v); } }
       else if (k === 'hire') { const h = H(ev.a), lead = lordOf(id); if (h && !h.f) { const r = Math.min(0.95, (TK.visitRate ? TK.visitRate(f, lead, ev.a) : 0.4) + 0.25); if (rnd() < r) { h.f = f; h.at = id; h.loy = Math.round(55 + TK.hs(lead)[4] * 0.3); h.low = 0; if (TK.hBump) TK.hBump(); out.push(ev.a + ' 加入'); } else return null; } } }
     return out; }
@@ -173,21 +187,21 @@ G.TK = G.TK || {};
           else { G.txt(o.t, ox + ow / 2, yy + oh / 2 - 6, 13, tc, 'center', G.FONT_S, 900); G.txt(o.sub, ox + ow / 2, yy + oh / 2 + 9, 12, o.subc || '#6a4a20', 'center', G.FONT, 900); } } }); }
     else if (p.res && p.res.length) { G.txt(p.res.join('　'), bx + bw / 2, by + bh / 2, 13, P.acc, 'center', G.FONT_S, 900); } }
   U.ext.talk = talkDraw;
-  const seqOf = (lines, v) => lines.map(s => { const m = /^([vh]):(.*)$/.exec(s); return { s: m && m[1] === 'h' ? 'L' : 'R', t: fill(m ? m[2] : s, v) }; });
+  const seqOf = (lines, v) => (Array.isArray(lines[0]) ? pick(lines) : lines).map(s => { const m = /^([vh]):(.*)$/.exec(s); return { s: m && m[1] === 'h' ? 'L' : 'R', t: fill(m ? m[2] : s, v) }; });
   function openTalk(o, back) { X.panel(Object.assign({ k: 'talk', i: 0, seq: [], back }, o)); }
 
   /* ---------- 小事件演出 ---------- */
-  CL.open = function (p, idx) { if (!J) return; const id = p.id, ev = CL.active(id)[idx]; if (!ev) return; const d = J.EB[ev.k], cu = cul(id), tt = J.tt[cu], hero = ev.k === 'home' || ev.k === 'bond' || ev.k === 'manor';
-    const ld = lordOf(id), v = { L: tt.L, C: M().siteName(id), A: ev.a || '', Bn: ev.b || '', F: fname(ev.f || foes()[0]) }, vis = hero ? { n: ev.a, bu: hBust(ev.a), lab: ev.a } : { bu: J.bu[d.v] ? J.bu[d.v][CI[cu]] : null, lab: (cu === 'west' && J.rnw[d.v]) || J.rn[d.v] || '' };
+  CL.open = function (p, idx) { if (!J) return; const id = p.id, ev = CL.active(id)[idx]; if (!ev) return; const d = J.EB[ev.k], cu = cul(id), tt = J.tt[cu], hero = ev.k === 'home' || ev.k === 'bond' || ev.k === 'manor', who = d.who === 'a' && ev.a && H(ev.a);
+    const ld = lordOf(id), v = { L: tt.L, C: M().siteName(id), A: ev.a || '', Bn: ev.b || '', F: fname(ev.f || foes()[0]), Ld: (D().FB[pf()] || {}).lead || '' }, vis = hero || who ? { n: ev.a, bu: hBust(ev.a), lab: ev.a } : { bu: J.bu[d.v] ? J.bu[d.v][CI[cu]] : null, lab: (cu === 'west' && J.rnw[d.v]) || J.rn[d.v] || '' };
     const lead = hero ? (D().FB[pf()] || {}).lead : ld, L0 = { n: lead, bu: hBust(lead), lab: lead };
     const fin = (pp, lines, res, ok) => { const list = CL.active(id), j = list.indexOf(ev); if (j >= 0) list.splice(j, 1); pp.seq = seqOf(lines, v); pp.i = 0; pp.res = res || []; pp.opts = null;
       TK.log(id, { k: 'ce', n: d.n, r: (res || []).join('、'), hn: pp.L.n }); };
     const choose = (pp, o) => { if (o.cost && !TK.afford(pf(), o.cost)) return;
-      const go = n => { if (o.cost) TK.pay(pf(), o.cost); let ok = true; if (o.chk) { ok = rnd() < chance(n, o.chk); if (n && o.chk[0] !== 'luck' && H(n)) H(n).busy = 1; }
+      const go = n => { if (o.cost) TK.pay(pf(), o.cost); let ok = true; if (o.chk) { ok = rnd() < chance(n, o.chk, o.vs ? ev.a : null); if (n && o.chk[0] !== 'luck' && H(n)) H(n).busy = 1; }
         pp.L = n ? { n, bu: hBust(n), lab: n } : pp.L; v.H = n || ld; const r = apply(id, ok ? (o.e || {}) : (o.f || {}), ev, hero ? ev.a : n);
         if (r === null) ok = false; const lines = ok ? o.r : (o.rf || o.r); fin(pp, lines, (o.cost ? Object.keys(o.cost).map(k => RN[k] + ' −' + o.cost[k]) : []).concat(r || []), ok); };
       if (o.chk && o.chk[0] !== 'luck') { const L = freeAt(id); pp.seq = []; pp.i = 0; pp.ask = '要派誰去？';
-        pp.opts = L.slice(0, 6).map(n => { const [t, col] = tier(chance(n, o.chk)); return { t: n, sub: t, subc: col, f: q => go(n) }; }).concat([{ t: '返回', f: q => menu(q) }]); }
+        pp.opts = L.slice(0, 6).map(n => { const [t, col] = tier(chance(n, o.chk, o.vs ? ev.a : null)); return { t: n, sub: t, subc: col, f: q => go(n) }; }).concat([{ t: '返回', f: q => menu(q) }]); }
       else go(null); };
     const menu = pp => { pp.seq = []; pp.i = 0; pp.opts = d.c.map(o => { const t = fill(o.t, v), poor = o.cost && !TK.afford(pf(), o.cost), noH = o.chk && o.chk[0] !== 'luck' && !freeAt(id).length;
       return { t, sub: o.cost ? Object.keys(o.cost).map(k => RN[k] + ' ' + o.cost[k]).join('　') : o.chk && o.chk[0] !== 'luck' ? '派武將' : '', off: poor || noH, why: poor ? '資源不足' : '沒有可派的武將', f: q => choose(q, o) }; }); };

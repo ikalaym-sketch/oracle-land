@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；在野武將記得你的恩情（h.fav）時，登用成功率 +20%（36 回合）
  * 舊版    : r3.814.0  (2026-12-19)　新增：英雄系統（等級經驗、成長、忠誠與野心、叛逃、特性、名物、賞賜、訪才登用、俘虜登用率、學習特性）；茶屋提高登用率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；武將關係值（初始依出身、宿敵；同隊加成、登用、勝仗 +3、同城不和掉忠誠）
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
  *           武將狀態 S.H[名]：lv 等級、xp 經驗、gr[5] 成長加值、loy 忠誠、amb 野心（隱藏）、tr[] 特性、it[] 名物、low 忠誠偏低回合數、learn 學習中。
@@ -107,7 +108,7 @@ G.TK = G.TK || {};
   /* ---------- 登用 ---------- */
   TK.hireBonus = (f, n) => TK.hv(n, 'hire', 'a') + TK.TV(f, 'hire');
   TK.visitRate = function (f, env, t) { const c = TK.hs(env)[4], a = H(t).amb || 50, big = Math.min(0.15, TK.citiesOf(f).length * 0.02);
-    return Math.max(0.05, Math.min(0.95, 0.15 + (c - 50) / 150 + (100 - a) / 250 + big + TK.hireBonus(f, env) + TK.hrel(env, t) / 500 + (S().X[H(t).at] ? TK.bonus(S().X[H(t).at], 'visit') : 0))); };   /* 茶屋 */
+    return Math.max(0.05, Math.min(0.95, 0.15 + (c - 50) / 150 + (100 - a) / 250 + big + TK.hireBonus(f, env) + TK.hrel(env, t) / 500 + (H(t).fav && H(t).fav.f === f && H(t).fav.u >= S().t ? 0.2 : 0) + (S().X[H(t).at] ? TK.bonus(S().X[H(t).at], 'visit') : 0))); };   /* 茶屋 */
   TK.wildAt = f => Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && S().X[h.at] && S().X[h.at].o === f; });
   TK.visit = function (f, env, t) { const s = S().F[f], h = H(t), e = H(env);
     if (!h || h.f || h.dead || h.cap) return '不是在野武將'; if (!S().X[h.at] || S().X[h.at].o !== f) return '要在我方領地才能拜訪';

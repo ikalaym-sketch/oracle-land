@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.806.0  (2026-12-18)　選單按鈕區裁進捲動範圍：捲動後露出一半的列不再蓋住分頁列（道具捲動後按不到素材/勾玉）
+ * Version : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 舊版    : r3.806.0  (2026-12-18)　選單按鈕區裁進捲動範圍：捲動後露出一半的列不再蓋住分頁列（道具捲動後按不到素材/勾玉）；裝備比較改兩欄（這件｜差異）：差異帶正負號、1000 以上取整數、變好的排前面、只有一邊有的標新增／失去；數值表底部淡出；分解可得字加深
  * 舊版    : r3.798.0  (2026-12-18)　熟練度傷害顯示配合 100 級
  * 舊版    : r3.793.0  (2026-12-17)　技能說明拿掉 Lv6～10 每級傷害那行
  * 舊版    : r3.753.0  (2026-12-14)　穿戴頁候選裝備鎖定時分解按鈕停用
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
- * 舊版    : r3.526.0  (2026-12-06)　長槍重整：移除四特技；一番槍拿掉落雷、敵人頂在槍尖推；槍花繚亂改槍影連擊（時間／距離／多方向）；挑月挑起後橫劈擊飛；針山改一文字；奧義天沼矛改用原槍花打法（電光不變）；12 招重做＋Lv3/Lv5＋說明；技能頁顯示招式說明
  * 變更    : r3.9.0 隱藏夥伴（join_ 旗標）可顯示；沒有頭像時畫名字首字。
  * 變更    : r3.4.0 背包部位篩選移到上方子選項列（17_menu2）；匯出 tile／itemCard 給商店用。
  * 變更    : r3.0.4 技能頁加入招式（12 招，可設招1–3）與身法（可設身法1–2）。
@@ -62,15 +62,21 @@
     G.txt(Rr.name(it), x + 24 + 44 * fs(), yy, 15, q.c, 'left', G.FONT_S, 900); yy += L;
     G.txt(q.n + '・' + Rr.SLOTN[t.slot] + '・Lv ' + it.lv + '　需求 Lv ' + Rr.reqOf(it), x + 24 + 44 * fs(), yy, 11, Rr.reqOf(it) > Rr.d().lv ? C.red : C.sub, 'left', G.FONT, 500); yy = y + 22 + 44 * fs();
     /* r3.57.0：說明區可上下滑動；套裝、靈紋／招式改成點標題展開（▶／▼），按鈕固定在底部 */
-    const top0 = yy - L * 0.6, bh = Math.max(40, y + h - 62 - top0), key = 'card:' + (it.u || 0), off = scrollArea(key, x, top0, w, bh, (M.cardTot && M.cardTot[key]) || 0);
+    const top0 = yy - L * 0.6, bh = Math.max(40, y + h - 74 - top0), key = 'card:' + (it.u || 0), off = scrollArea(key, x, top0, w, bh, (M.cardTot && M.cardTot[key]) || 0);
     clip(x, top0, w, bh); yy += off; const y00 = yy, vis = yy2 => yy2 > top0 - 4 && yy2 < top0 + bh + 4, FO = M.fold = M.fold || {};
     const cst = cmp && cmp !== it ? Rr.itemStats(cmp) : null;
     const UV = G.UIV2; if (UV && UV.on && cst) {   /* r3.274.1：UI v2 比較——這件／裝備中／屬性差異三欄，▲▼ 在差異後面自成一欄（上下對齊） */
-      const sf = (k, v) => { const a = R().AFF[k]; return v === undefined ? '—' : '+' + (Math.round(v * 10) / 10) + (a ? a[2] : ''); }, rA = x + w - 16, cA = rA - 7, cD = rA - 18, cE = cD - 86, cT = cE - 80, RW = Math.max(L, 24 * fs());
-      G.txt('這件', cT, yy - 2, 11, C.sub, 'right', G.FONT, 700); G.txt('裝備中', cE, yy - 2, 11, C.sub, 'right', G.FONT, 700); G.txt('屬性差異', rA, yy - 2, 11, C.sub, 'right', G.FONT, 700); yy += RW * 0.8;
-      const keys = Object.keys(st).concat(Object.keys(cst).filter(k => st[k] === undefined)); keys.forEach((k, i) => { UV.zebra(i, x + 8, yy - RW / 2, w - 16, RW - 2); const a = st[k], b = cst[k], dv = Math.round(((a || 0) - (b || 0)) * 10) / 10;
-        G.txt(R().STATN[k] || k, x + 16, yy, 12, C.sub, 'left', G.FONT, 600); G.txt(sf(k, a), cT, yy, 13, C.ink, 'right', G.FONT, 800); G.txt(sf(k, b), cE, yy, 13, C.sub, 'right', G.FONT, 600);
-        if (dv) { const col = dv > 0 ? '#8fd38f' : '#e07a6a', aa = R().AFF[k]; G.txt(Math.abs(dv) + (aa ? aa[2] : ''), cD, yy, 13, col, 'right', G.FONT, 800); G.txt(dv > 0 ? '▲' : '▼', cA, yy, 10, col, 'center', G.FONT, 800); } else G.txt('—', cD, yy, 13, C.dim, 'right', G.FONT, 600);
+      /* r3.816.0：兩欄（這件｜差異）；差異帶正負號；1000 以上取整數、其他保留 1 位；變好的排前面；只有一邊有的標「新增／失去」 */
+      const un = k => { const a = R().AFF[k]; return a ? a[2] : ''; }, nf = (v, k) => { const u = un(k), r = Math.abs(v) >= 1000 && u !== '%' ? Math.round(v) : Math.round(v * 10) / 10; return r + u; };
+      const sg = (v, k) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), k), rA = x + w - 16, cT = rA - 112, RW = Math.max(L, 24 * fs());
+      G.txt('這件', cT, yy - 2, 11, C.sub, 'right', G.FONT, 700); G.txt('差異', rA, yy - 2, 11, C.sub, 'right', G.FONT, 700); yy += RW * 0.8;
+      const rk = k => { const a = st[k], b = cst[k], dv = (a || 0) - (b || 0); return a === undefined ? 4 : b === undefined ? 1 : dv > 0 ? 0 : dv === 0 ? 2 : 3; };
+      const keys = Object.keys(st).concat(Object.keys(cst).filter(k => st[k] === undefined)).map((k, i) => [k, i]).sort((p2, q2) => rk(p2[0]) - rk(q2[0]) || p2[1] - q2[1]).map(o => o[0]);
+      keys.forEach((k, i) => { UV.zebra(i, x + 8, yy - RW / 2, w - 16, RW - 2); const a = st[k], b = cst[k], dv = Math.round(((a || 0) - (b || 0)) * 10) / 10, G2 = '#8fd38f', Rd = '#e07a6a';   /* UI v2 會把字色明度反轉：給暗底用的色 */
+        G.txt(R().STATN[k] || k, x + 16, yy, 12, C.sub, 'left', G.FONT, 600);
+        if (a === undefined || b === undefined) { ctx.font = `600 ${12 * fs()}px ${G.FONT}`; const tx = x + 22 + ctx.measureText(R().STATN[k] || k).width, nw = a === undefined; G.txt(nw ? '失去' : '新增', tx + 4, yy, 10, nw ? Rd : G2, 'left', G.FONT, 800); }
+        G.txt(a === undefined ? '—' : '+' + nf(a, k), cT, yy, 13, a === undefined ? C.dim : C.ink, 'right', G.FONT, 800);
+        if (dv) { const col = dv > 0 ? G2 : Rd; G.txt(sg(dv, k) + (dv > 0 ? ' ▲' : ' ▼'), rA, yy, 13, col, 'right', G.FONT, 800); } else G.txt('—', rA, yy, 13, C.dim, 'right', G.FONT, 600);
         yy += RW; }); }
     else {
     for (const k of Object.keys(st)) { G.txt(statLine(k, st[k]), x + 16, yy, 12, C.ink, 'left', G.FONT, 500);
@@ -85,7 +91,8 @@
     else if (G.RUNE) yy = G.RUNE.card(it, x, yy, w, L);
     ctx.restore(); (M.cardTot = M.cardTot || {})[key] = yy - y00 + L;
     if ((M.cardTot[key] || 0) > bh) { const sb = bh * bh / M.cardTot[key], sy = top0 + (-off) / (M.cardTot[key] - bh) * (bh - sb); ctx.fillStyle = 'rgba(227,194,122,.35)'; G.rr(x + w - 6, sy, 3, sb, 2); ctx.fill(); }
-    G.txt('分解可得　錢 ' + Rr.value(it), x + 16, y + h - 54, 11, C.dim, 'left', G.FONT, 500);
+    if ((M.cardTot[key] || 0) > bh && -off < M.cardTot[key] - bh - 2) { const fg = ctx.createLinearGradient(0, top0 + bh - 18, 0, top0 + bh); fg.addColorStop(0, 'rgba(242,233,214,0)'); fg.addColorStop(1, 'rgba(242,233,214,.95)'); ctx.fillStyle = fg; ctx.fillRect(x + 4, top0 + bh - 18, w - 14, 18); }   /* 下面還有：淡出 */
+    G.txt('分解可得　錢 ' + Rr.value(it), x + 16, y + h - 56, 12, C.sub, 'left', G.FONT, 700);   /* 在分解鈕正上方，字加深 */
     if (G.UIV2 && G.UIV2.on) { const A = actions.filter(q => q[2] !== 'main').concat(actions.filter(q => q[2] === 'main')), n = A.length, bw = Math.min(n > 2 ? 104 : 120, (w - 28 - (n - 1) * 8) / Math.max(1, n));   /* r3.274.2：決定鈕（漆木）一律在最右下 */
       let bx = x + w - 14 - n * bw - (n - 1) * 8; for (const [label, f, kind] of A) { button(bx, y + h - 40, bw, 30, label, f, kind); bx += bw + 8; } }
     else { let bx = x + 14; const bw = (w - 28 - (actions.length - 1) * 8) / Math.max(1, actions.length);

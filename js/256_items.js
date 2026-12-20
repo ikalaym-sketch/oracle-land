@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 版本    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；修行之書的圖示（ic_sz_storybook）加進 a/ic2 名單，雜貨舖販賣列表也看得到
  * 舊版    : r3.810.0  (2026-12-18)　目前的效果：每列圖示＋名稱＋剩餘時間，茶食標食／飲，多了框內捲動
  * 舊版    : r3.809.0  (2026-12-18)　IC2 新增5件一般道具與20種茶食圖示
  * 舊版    : r3.797.0  (2026-12-18)　修行之書（直接加職業經驗）；目前的效果也列出茶點
  * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
- * 舊版    : r3.773.0  (2026-12-16)　終章道具進背包（劇情道具照旗標同步、消耗道具可用）；道具頁可捲動、劇情道具不能使用
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -84,7 +84,7 @@
 
   /* ---------- 背包「道具」分頁 ---------- */
   /* r3.658.0：第二／三／六批圖示（兌換道具、貨幣、裝備技、外觀選單、劇情道具）放 a/ic2/*.webp（128px），用到才載；G.drawIcon 也認得這些名字 */
-  const IC2 = new Set(["icon_cur_hunter_badge", "icon_cur_oracle_stone", "icon_ol_holy_stone", "icon_skin_ol_hoplite", "icon_skin_vp_hunter", "icon_vp_diary", "icon_vp_photo", "item_gd_mead", "item_ol_ambrosia", "item_ol_apple", "item_ol_feather", "item_ol_nectar", "item_vp_ale", "item_vp_cross", "item_vp_holywater", "item_yg_maneki", "sk_eq_aegis", "sk_eq_ama", "sk_eq_beast", "sk_eq_ein", "sk_eq_foxfire", "sk_eq_gung", "sk_eq_mirror", "sk_eq_norn", "sk_eq_onibi", "sk_eq_tenmon", "sk_eq_thunder", "sk_eq_tide", "sk_eq_wind", "sk_eq_yojin", "sk_eq_yomi", "item_g_incense", "item_g_buun", "item_g_whet", "item_g_omamori", "item_jx_charm", "ic_tea_dango", "ic_tea_onigiri", "ic_tea_matcha", "ic_tea_mugicha", "ic_tea_taiyaki", "ic_tea_kashiwa", "ic_tea_amazake", "ic_tea_kusamochi", "ic_tea_kuzuyu", "ic_tea_kintsuba", "ic_tea_warabi", "ic_tea_yokan", "ic_tea_sakuramochi", "ic_tea_genmaicha", "ic_tea_mitarashi", "ic_tea_hojicha", "ic_tea_daifuku", "ic_tea_umekobu", "ic_tea_konpeito", "ic_tea_ujikintoki"]), ICA = {};   /* r3.809.0：+5 一般道具、+20 茶食 */
+  const IC2 = new Set(["ic_sz_storybook", "icon_cur_hunter_badge", "icon_cur_oracle_stone", "icon_ol_holy_stone", "icon_skin_ol_hoplite", "icon_skin_vp_hunter", "icon_vp_diary", "icon_vp_photo", "item_gd_mead", "item_ol_ambrosia", "item_ol_apple", "item_ol_feather", "item_ol_nectar", "item_vp_ale", "item_vp_cross", "item_vp_holywater", "item_yg_maneki", "sk_eq_aegis", "sk_eq_ama", "sk_eq_beast", "sk_eq_ein", "sk_eq_foxfire", "sk_eq_gung", "sk_eq_mirror", "sk_eq_norn", "sk_eq_onibi", "sk_eq_tenmon", "sk_eq_thunder", "sk_eq_tide", "sk_eq_wind", "sk_eq_yojin", "sk_eq_yomi", "item_g_incense", "item_g_buun", "item_g_whet", "item_g_omamori", "item_jx_charm", "ic_tea_dango", "ic_tea_onigiri", "ic_tea_matcha", "ic_tea_mugicha", "ic_tea_taiyaki", "ic_tea_kashiwa", "ic_tea_amazake", "ic_tea_kusamochi", "ic_tea_kuzuyu", "ic_tea_kintsuba", "ic_tea_warabi", "ic_tea_yokan", "ic_tea_sakuramochi", "ic_tea_genmaicha", "ic_tea_mitarashi", "ic_tea_hojicha", "ic_tea_daifuku", "ic_tea_umekobu", "ic_tea_konpeito", "ic_tea_ujikintoki"]), ICA = {};   /* r3.809.0：+5 一般道具、+20 茶食 */
   const ic2 = k => { if (!k || !IC2.has(k)) return null; const im = G.IMG && G.IMG[k]; if (im) return im; if (!ICA[k] && G.ASSET && G.ASSET.img) { ICA[k] = 1; G.ASSET.img(k, 'a/ic2/' + k + '.webp?v=' + G.VER).catch(() => { ICA[k] = 0; }); } return null; };
   G.IC2 = ic2;
   (function hk() { if (!G.drawIcon) return setTimeout(hk, 60); const d0 = G.drawIcon; G.drawIcon = function (k, x, y, s, al) { if (typeof k === 'string' && IC2.has(k)) { const im = ic2(k); if (!im) return false; const a0 = ctx.globalAlpha; if (al !== undefined) ctx.globalAlpha = a0 * al; ctx.drawImage(im, x, y, s, s); ctx.globalAlpha = a0; return true; } return d0.apply(this, arguments); }; })();
