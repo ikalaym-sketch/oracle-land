@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：親自操作要讀按住的鍵（鍵盤狀態也記進 G.IN.keys）；合戰判斷改用 G.KZA()（含天下爭霸 431）；r3.817.0：天下爭霸操作別的武將＝左上顯示該武將、按鍵換成他的招式
  * 舊版    : r3.813.0  (2026-12-19)　觸控、滑鼠、滾輪、鍵盤在天下爭霸模式改交給 G.TK
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
- * 舊版    : r3.762.0  (2026-12-15)　戰鬥小牌在頭目戰時排到頭目卡下方
  * 變更    : r3.10.0 點擊先判斷夥伴頭像（49_party）。
  * 變更    : r3.6.0 主線指引箭頭在右側時不低於畫面 36%（避免壓到技能鍵）。
  * 變更    : r3.4.0 右上「選單」下方加「藥」快捷鍵（21_shop）。
@@ -39,6 +39,9 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       put('skB', mix(135, 137), mix(154, 132), 24, '技');
       put('ult', mix(107, 110), mix(156, 134), 27, '奧');
       put('es', mix(162, 164), mix(208, 178), 23, '裝');   // r3.403.0：裝備技
+      if (G.TK && G.TK.LIVE && G.TK.LIVE.on) {   /* 天下爭霸 8 鍵：斬在角落；4 技能等距排成內圈扇形；外圈＝閃身、瞬步（左下）與奧義（上方） */
+        [180, 150, 120, 90].forEach((a, i) => put(['c1', 'c2', 'c3', 'skA'][i], a, mix(96, 88), 24, '技'));
+        put('m1', 172, mix(160, 146), 24, '閃'); put('m2', 145, mix(162, 148), 24, '身'); put('ult', 116, mix(166, 152), 28, '奧'); put('skB', 0, 9999, 1, ''); put('es', 0, 9999, 1, ''); }
       B.talk = { x: R - 160, y: Bt - 300, w: 150, h: 32 };   // r3.27.0：縮小上移，不壓技能鍵
       B.menu = { x: R - 58, y: T, w: 58, h: 30 };
       B.zoom = { x: R - 136, y: T, w: 70, h: 30 };
@@ -65,7 +68,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   /* r3.761.0：頭目血條的位置（26_boss、131_foes 共用）：置中，但不壓到左上主角面板、不壓到右上面板 */
   UI.bossBar = () => { let w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2; const L0 = (UI.PR || 0) + 8, R0 = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * 0.27) - 8; if (x < L0) { x = L0; w = Math.max(160, Math.min(w, R0 - x)); } return { x, w }; };
   /* r3.402.0：技能鍵顯示條件——招式鍵：第一段已解鎖；身法：有設定；技 A／B、奧義：已學會 */
-  UI.vis = k => { try { const W = G.WPN; if (!W || k === 'atk') return true; if (G.TK && G.TK.KZ && G.TK.KZ.pos) return G.TK.KZ.vis(k);   /* 天下爭霸：操作別的武將時＝那位武將的按鍵 */ if (G.BEAST && G.BEAST.on()) return /^(c[123]|m[12])$/.test(k);
+  UI.vis = k => { try { const W = G.WPN; if (!W || k === 'atk') return true; { const T4 = W.tk4 && W.tk4(); if (T4) return k === 'ult' ? !!W.ult() : k === 'm1' || k === 'm2' ? true : !!T4[k]; }   /* 天下爭霸：蒼真＝斬＋4 招（招式 1～3、技 A）＋身法 2＋奧義；技 B、秘傳不出現 */ if (G.TK && G.TK.KZ && G.TK.KZ.pos) return G.TK.KZ.vis(k);   /* 天下爭霸：操作別的武將時＝那位武將的按鍵 */ if (G.BEAST && G.BEAST.on()) return /^(c[123]|m[12])$/.test(k);
       if (G.LEON && G.LEON.on && G.LEON.on() && /^(c[123]|skA|skB|ult)$/.test(k)) { const d = G.LEON.SAV(); return k[0] === 'c' ? !!(d.keys[+k[1] - 1] || [])[0] : k === 'ult' ? !!d.ult : !!d.sp[k === 'skA' ? 0 : 1]; }   /* r3.631.0：里歐外觀時依里歐的按鍵設定顯示（原本照主角武器判斷 → 技 A／B、奧義、招式 2／3 被藏起來＝晶術、秘奧義按不到） */
       const wp = W.cur(), sl = W.slots();
       if (k[0] === 'c') { const ch = W.chain(+k[1] - 1), mv = wp && wp.MV[ch[0]]; return !!(mv && W.mvOk(mv)); }
@@ -91,8 +94,9 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (hit(p, B.menu)) { G.MENU.show(); IN.stick = null; return; }
     if (G.MMAP && G.MMAP.box && hit(p, G.MMAP.box)) { IN.stick = null; G.ROUTE.atlas(); return; }   // r3.153.0：小地圖→行旅繪圖
     if (B.wev && hit(p, B.wev)) { IN.stick = null; if (G.EV && G.EV.goWorld) G.EV.goWorld(); else if (G.ROUTE && G.ROUTE.atlas) G.ROUTE.atlas(); return; }   // r3.19.2：世界事件提醒
-    if (G.SHOP && hit(p, B.potion)) { G.SHOP.quick(); return; }
-    if (G.FEATHER && G.FEATHER.has() && hit(p, B.feather)) { G.FEATHER.use(); return; }
+    const tkL = G.TK && G.TK.LIVE && G.TK.LIVE.on;
+    if (!tkL && G.SHOP && hit(p, B.potion)) { G.SHOP.quick(); return; }
+    if (!tkL && G.FEATHER && G.FEATHER.has() && hit(p, B.feather)) { G.FEATHER.use(); return; }
     if (hit(p, B.zoom)) { G.SAVE.data.zoom = (G.SAVE.data.zoom + 1) % 3; G.SAVE.markDirty(); return; }
     if (actNear() && hit(p, B.atk)) { G.STORY.interact(UI.near); return; }   // r3.100.0：斬鍵兼談／查
     if (G.PARTY && G.PARTY.tap(p)) return;   // 夥伴頭像：指令／大連攜
@@ -197,7 +201,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       G.txt(obj2, ox + 21, y0 + 16, 12, C.ink); }
     if (!G.HUD2) { pill(B.zoom, '視角：' + G.ZOOMS[G.SAVE.data.zoom].n); pill(B.menu, '☰ 選單'); }
     else { B.menu = { x: x0 - 4, y: y0 - 6, w: 66, h: 62 }; const bx = x0 + 50, by = y0 + 3; ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();   // r3.168.0：點頭像開選單（右上角小☰）
-      ctx.fillStyle = C.gold; for (let i = -1; i <= 1; i++) ctx.fillRect(bx - 4, by + i * 2.6 - 0.6, 8, 1.3); } if (G.SHOP) G.SHOP.hud(B.potion); if (G.FEATHER) G.FEATHER.hud(B.feather);
+      ctx.fillStyle = C.gold; for (let i = -1; i <= 1; i++) ctx.fillRect(bx - 4, by + i * 2.6 - 0.6, 8, 1.3); } if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { if (G.SHOP) G.SHOP.hud(B.potion); if (G.FEATHER) G.FEATHER.hud(B.feather); }   /* 天下爭霸合戰：不出本傳的回復藥、羽毛 */
     drawGuide();
     if (IN.stick) { const s = IN.stick; ctx.strokeStyle = 'rgba(243,232,210,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 46, 0, 6.283); ctx.stroke();
       ctx.fillStyle = 'rgba(243,232,210,.32)'; ctx.beginPath(); ctx.arc(s.x, s.y, 20, 0, 6.283); ctx.fill(); }
@@ -209,12 +213,13 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       if (an) { const lab = (an.kind === 'look' ? '調查・' : '談・') + an.label; ctx.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = Math.min(220, ctx.measureText(lab).width + 24), bx = (G.LW - tw) / 2, by = G.LH - 40 - G.SAFE.b;   // 畫面下方正中（不壓技能鍵）
         ctx.fillStyle = 'rgba(150,92,36,.92)'; G.rr(bx, by, tw, 24, 12); ctx.fill(); ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 1.5; G.rr(bx + .75, by + .75, tw - 1.5, 22.5, 11); ctx.stroke(); G.txt(lab, bx + tw / 2, by + 12.5, 12, C.ink, 'center', G.FONT_S, 900); } }
     const bst = (G.BEAST && G.BEAST.on()) || !!pz; if (pz) G.TK.KZ.drawBtns(B, round); else if (bst) G.BEAST.drawBtns(B, round);   /* r3.406.0：魔獸化中招式鍵換成吐息／翼風／俯衝 */
-    if (!bst) ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv), qok = !G.MVQI || rd.qi >= G.MVQI.need(seg, mv);   /* r3.804.0：氣不夠＝按鍵變灰 */
+    const T4 = !bst && W.tk4 && W.tk4(); if (T4) ['c1', 'c2', 'c3', 'skA'].forEach(k => { const s = T4[k] && wp.SK[T4[k]]; if (s) round(B[k], k, false, cdOf(s.id, W.cd(s) * 60), n2(s.n), false, false, 'mv:' + s.id); });   /* 天下爭霸：武器原本的 4 個技能 */
+    if (!bst && !T4) ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv), qok = !G.MVQI || rd.qi >= G.MVQI.need(seg, mv);   /* r3.804.0：氣不夠＝按鍵變灰 */
       round(B[k], k, false, seg ? 0 : cdOf('k:' + i, W.chainCd(i)), ok ? n2(mv.n) : '', seg > 0, !ok || !qok, mv && 'mv:' + mv.id);
       const b = B[k]; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } });   // 3 點＝3 段，亮點＝下一段
     if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd) : 0, b ? b.n : ''); });
-    if (!bst) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
-    if (G.ESK && !bst) G.ESK.draw(B.es, round);   /* r3.403.0：裝備技鍵 */
+    if (!bst && !T4) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
+    if (G.ESK && !bst && !T4) G.ESK.draw(B.es, round);   /* r3.403.0：裝備技鍵 */
     const us = W.ult(), ultOk = us && W.lv(us.id) > 0; if (ultOk && !bst) round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
     if (ultOk && !bst && rd.qi >= 100) { const b = B.ult, a = 0.6 + 0.4 * Math.sin(G.t * 0.15); ctx.strokeStyle = `rgba(255,214,120,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke();   /* r3.761.0：奧義就緒 */
       ctx.fillStyle = 'rgba(12,8,10,.85)'; G.rr(b.x - 26, b.y + b.r + 3, 52, 14, 7); ctx.fill(); G.txt('奧義就緒', b.x, b.y + b.r + 10.5, 9, '#ffd678', 'center', G.FONT, 900); }

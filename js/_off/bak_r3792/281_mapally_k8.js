@@ -1,0 +1,81 @@
+/* ==========================================================================
+ * 檔案    : js/281_mapally.js
+ * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸 tkCtl（玩家操作地圖武將）、加盾減傷；號令攻擊加成；攻城戰牆擋路線（432 viaM）
+ * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2；盟友移速 1.6→2.4（離遠 3.4）、找目標每 15 格、近戰搆得到的距離放寬（修站著不打）、有名字的盟友出手間隔縮短；有名字的盟友血量三成以上被打不硬直；被頭目／菁英擊退、震飛；出手回報位置（頭目貼身計數）；有名字的盟友普攻冷卻從出手起算（約 0.7～0.9 秒一下，跟夥伴相同）、普攻輪流三段
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
+ * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
+ *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
+ *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
+ *             沒有敵人就回原位待機。敵人靠近時會受傷（每 1.5 秒，依該敵人的攻擊）；
+ *             mortal＝0（守軍）：血量低於 25% 退回原位、每秒回 3%，回到 70% 再上；mortal＝1（事件士兵）：歸零就倒下退場。
+ *           ・畫法：動作圖（有 attack／hurt 的士兵圖），跟著場景前後排序（48 OCC），頭上小血條。
+ * 介面    : G.MALLY.spawn(o) → 單位；o = { map, x, y, u（圖集）, lv, hpK, atkK, rg（遠距）, leash, mortal, name, hk（身高倍率） }
+ *           G.MALLY.clear(map)、G.MALLY.hurt(s, d)、G.MALLY.list
+ * 依賴    : 03_actors（damageOni、LVS、EHP）、12_anim、48_occlude（OCC.add）、73_diff（GDIFF）
+ * ========================================================================== */
+'use strict';
+(function () {
+  const A = G.ANIM, SC = G.SC, HH = () => G.HERO_H, TK = 1000 / 60, L = [];
+  const gd = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 });
+  const unit = k => A.get(k) || (G.enemyUnit && G.enemyUnit(k));
+  function spawn(o) { const lv = Math.max(1, o.lv || 1), hp = o.hp || G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp;
+    const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk, rg: !!o.rg, leash: o.leash || HH() * 5,
+      mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, hfx: o.hfx || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
+    if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
+    L.push(s); return s; }
+  const foes = () => { const L = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0);
+    const B = G.BOSS && G.BOSS.enc; if (B && !B.done && B.units) for (const u of B.units) if (u && !u.ally && u.st !== 'dead' && u.hp > 0 && u.alpha !== 0 && !L.includes(u)) L.push(u);   /* r3.806.0：頭目也算目標（原本頭目不在 G.E，盟友完全不打頭目） */
+    return L; };
+  const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
+  const clip = (un, n, s) => (s && s.cl && un && un.act && un.act[s.cl[n]]) || clip0(un, n);   /* r3.483.0：o.cl＝動作名對照（外傳頭目圖集 sku_idle 等） */
+  function hurt(s, d) { if (s.hp <= 0 || s.off) return; if (s.tkSh > G.t) d *= 0.6;   /* 天下爭霸・加盾 */ s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
+    if (s.hp <= 0) { if (s.onDown) { s.hp = 1; try { s.onDown(s); } catch (x) {} } else if (s.mortal) { s.hp = 0; s.st = 'dead'; s.t = 0; } else { s.hp = 1; s.ret = 1; } } else if (!s.mortal && !s.onDown && s.hp < s.hpMax * 0.25) s.ret = 1;   /* r3.801.0：onDown＝沒血時交給呼叫端（363 守結界：退回結界裡） */
+    if (s.st !== 'atk' && s.st !== 'dead' && !(s.name && s.name !== '士兵' && s.hp > s.hpMax * 0.3)) { s.st = 'hurt'; s.t = 0; } }   /* 有名字的盟友：血多時被打只閃一下、不中斷動作 */
+  function step(s) { s.t++; if (s.fl > 0) s.fl--; const un = unit(s.u); if (s.st === 'dead') return; const k = HH() * SC.depth(s.y);
+    if (s.air || s._kbT > G.t) { s.mv = 0; if (s.st === 'atk') { s.st = 'idle'; s.t = 0; } return; }   /* 被擊退／震飛 */
+    if (s.st === 'hurt') { if (s.t > 14) { s.st = 'idle'; s.t = 0; } return; }
+    const nm = s.name && s.name !== '士兵'; if (nm && s.st === 'atk' && s.cd > 0) s.cd--;   /* 有名字的盟友：冷卻跟夥伴一樣從出手就開始算 */
+    if (s.st === 'atk') { const c = clip(un, 'attack', s), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK;
+      if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg; if (e && e.st !== 'dead' && e.hp > 0) {
+          G.damageOni(e, (s.rg ? 1.4 : 1) * (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
+          if (s.hfx) { try { s.hfx(s, e, k); } catch (x) {} } else if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }   /* r3.626.0：o.hfx＝自訂命中特效（外傳清怪 NPC） */
+      if (ms >= dur) { s.st = 'idle'; s.t = 0; if (!nm) s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }   /* 有名字的盟友（劇情、隨行、協戰）出手間隔縮短 */
+    if (s.cd > 0) s.cd--;
+    if (s.tkCtl) { const c = s.tkCtl; if (c.k && s.cd <= 0) { c.k = null; let b = null, bd = 1e9; for (const e of foes()) { const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } }   /* 天下爭霸（431）：玩家操作——按鍵出手打最近的敵人，搖桿移動 */
+        if (b && bd < k * (s.rg ? 6 : 1.6)) { s.tg = b; s.face = b.x >= s.x ? 1 : -1; s.st = 'atk'; s.t = 0; s.hit = 0; s.mv = 0; s.cd = 18; return; } }
+      c.k = null; if (Math.hypot(c.vx, c.vy) > 0.15) { move(s, s.x + c.vx * 80, s.y + c.vy * 80, k); s.hx = s.x; s.hy = s.y; } else s.mv = 0; return; }
+    /* 守軍：低血量退回原位回血 */
+    if (s.off) { s.tg = null; move(s, s.hx, s.hy, k); return; }   /* r3.801.0：退場（363）：走回結界裡待著，不參戰 */
+    if (s.ret) { if (s.hp < s.hpMax && s.t % 60 === 0) s.hp = Math.min(s.hpMax, s.hp + s.hpMax * 0.03); if (s.hp >= s.hpMax * 0.7) s.ret = 0; else { move(s, s.hx, s.hy, k); return; } }
+    /* 找目標：守備範圍內最近 */
+    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 15 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;   /* r3.806.0：頭目站得遠，守備範圍放寬 */ const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } } s.tg = b; }
+    let e = s.tg; if (!e) { move(s, s.hx, s.hy, k); return; }
+    if (G.TK && G.TK.SG && G.TK.SG.viaM) { const v = G.TK.SG.viaM(s, e); if (v && v.mp) { move(s, v.x, v.y, k); if (v.cross) v.cross(s); return; } if (v) e = s.tg = v; }   /* 天下爭霸攻城戰：牆擋住改走破口／雲梯、打牆、守牆內側 */
+    const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.7 + bx,   /* 站位點在 0.5，命中判定放寬到 0.7（原本 0.55，小景深時站到定點也搆不到，就一直站著等） */ dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
+    s.face = Math.sign(dx) || s.face;
+    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }   /* 夥伴普攻 40～60 格一次 */
+    else move(s, e.x - Math.sign(dx || 1) * (s.rg ? k * 3 : k * 0.5 + bx), e.y + ((s.ph % 3) - 1) * 6, k);
+    /* 被附近的敵人打 */
+    if (!s.noTick && --s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); if ((o.elite || o.bb || o.boss) && G.knockAlly) G.knockAlly(s, o.x, o.y, o.bb || o.boss ? 1.4 : 1.0, 0); } } }
+  /* 有名字的盟友：普攻輪流用 atk1→atk2→atk3（圖集有才用；o.hfx 自己換招的不動），第三段傷害 ×1.6 */
+  const RQ = ['atk1', 'atk2', 'atk3'];
+  function rot(s, un) { if (s.hfx || !s.cl || !un || !un.act) return; const L = RQ.filter(k => un.act[k]); if (L.length < 2) return; s._rq = ((s._rq || 0) + 1) % L.length; s.cl = Object.assign({}, s.cl, { attack: L[s._rq] }); s._rk = L[s._rq] === 'atk3' ? 1.6 : 1; }
+  function move(s, tx, ty, k) { const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 6) { s.mv = 0; return; } const sp = (d > k * 3 ? 3.4 : 2.4) * SC.depth(s.y),   /* 原 1.6（主角跑 3.1、夥伴 2.4）：平常跟夥伴一樣快，離太遠追上主角 */ nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
+    if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; s.face = Math.sign(dx) || s.face; s.mv = 1; }
+  function draw(s) { const inSc = G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene(); if (s.scHide && inSc) return;   /* r3.801.0：scHide＝劇情演出時一律不畫（守結界的盟友，劇情另有站位） */ if (s.szHide) { if (inSc) return; s.szHide = 0; }   /* r3.800.0：終章劇情演出中被打飛／退場的同伴先不畫，劇情結束再出現 */ const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
+    const I = clip(un, 'idle', s) || X.idle, c = s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
+    if (!c) return; const fr = A.frameAt(c, s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK); const ref = un.refH || un.vm || un.refE || 140;
+    const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : s.off ? 0.55 : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);
+    if (s.fitH) { if (!s._ih) { const ic = I || c; let h = 0; for (const q of ic.f) h = Math.max(h, q[3] * (q[8] || 1)); s._ih = h || 100; } sc = HH() * sd * s.fitH / s._ih; }   /* r3.483.0：fitH＝照待機實際人形高度定身高 */
+    A.draw(un, fr, s.x, s.y - (s.air ? s.air.z : 0), sc, s.face * s.nat < 0, al);
+    if (s.tag && s.st !== 'dead') { const w = 34 * sd, y = s.y - HH() * (s.tagH || 1.25) * sd, ctx = G.ctx;   /* r3.801.0：tag＝頭上名字＋血條（守結界的盟友） */
+      ctx.save(); ctx.globalAlpha = s.off ? 0.6 : 1; G.txt(s.name, s.x, y - 7, 8, s.off ? '#b8b0a0' : '#f4e6c0', 'center', G.FONT, 700); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x - w / 2, y, w, 4); ctx.fillStyle = s.off ? '#7a7466' : s.hp < s.hpMax * 0.3 ? '#e0705a' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 4); ctx.restore(); }
+    else if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); ctx.fillStyle = s.ret ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 3); } }
+  const fs0 = G.fxStep; G.fxStep = function () { fs0(); for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; if (s.map !== SC.id || (s.st === 'dead' && s.t > 60)) { if (s.map !== SC.id || s.st === 'dead') L.splice(i, 1); continue; } if (s.st === 'dead') { s.t++; continue; } step(s); } };
+  (function hk() { const O = G.OCC; if (!O || !O.add) return setTimeout(hk, 80); const oa = O.add.bind(O);
+    O.add = function (Ls) { oa(Ls); for (const s of L) if (s.map === SC.id) Ls.push({ y: s.y, oc: { fn: () => draw(s) } }); }; })();
+  G.MALLY = { spawn, hurt, list: L, clear: map => { for (let i = L.length - 1; i >= 0; i--) if (!map || L[i].map === map) L.splice(i, 1); }, on: map => L.some(s => s.map === (map || SC.id) && s.st !== 'dead') };
+})();

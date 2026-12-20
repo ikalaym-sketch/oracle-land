@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/414_tk_battle_ui.js
- * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-19)　新增：開戰選擇（觀戰／快進）、即時戰鬥畫面、戰果；2B-3c 特效圖層 drawSp（依最寬格縮放、未載頁不畫）；中國、希臘專屬兵圖（tk_cn_*／tk_gr_*）；日本四階城牆換貼圖（wl/，沿牆仿射拼接）；物見櫓上平台、改大小；小合戰城門 0.8；五文化×五階城牆貼圖；炮台上平台、物見櫓回地面；器具大小表 ENGZ；靈力條、妖怪兵繪製；蒼真照出征選的武器換動作圖；城牆每道依自己的階換圖（L.tier）；城牆前後：牆段 y 範圍內，守方側的兵先畫（被牆擋）、攻方側後畫；被擋住的兵再疊一層淡灰白剪影（透視）；探索戰：波數、整備倒數、結果；424 在路上的援兵提示；戰鬥鏡頭遠中近（按鈕、雙指、滾輪、拖曳）；r3.817.0：野戰「親自操作」改走本傳引擎（430）；r3.817.0：W.SGD／W.sprKey 給本傳引擎合戰（432／431）畫城牆、換兵圖；span 可用 geoOv；觀戰改走本傳引擎（自動作戰）
  * 說明    : 天下爭霸——戰鬥畫面。回合結束後，跟玩家有關的仗一場一場跳出「開戰」面板：
  *           雙方勢力、兵力、武將、戰力比 →「觀戰」進即時戰鬥（×1／×2／×4、我方可撤退），或「快進」直接算結果。
@@ -237,7 +238,11 @@ G.TK = G.TK || {};
     c.fillStyle = '#e8c25a'; c.beginPath(); c.arc(X(S.sg.base.x), y + 2, 3, 0, 7); c.fill(); }
 
   /* ---------- 開戰選擇 ---------- */
-  W.next = function () { const P = TK.S.pend || []; if (P.length) { U().V.pnl = { k: 'battle', p: P[0] }; return true; }
+  const ratio = p => { const b = TK.battleOf(p); if (!b) return 1; const pf = TK.S.pf, pa = TK.power(b.A, b.B) * (b.A.k || 1), pb = TK.power(b.B, b.A) * (b.B.k || 1), my = b.A.f === pf ? pa : pb, en = b.A.f === pf ? pb : pa; return en ? my / en : 99; };
+  W.lop = p => { const r = ratio(p); return r >= 3 || r <= 0.33; };   /* 懸殊戰 */
+  W.next = function () { const PP = () => TK.S.pend || [];
+    if (TK.S.autoL) { let k = 0; while (PP().length && W.lop(PP()[0]) && k++ < 20) { const q = PP()[0], ev = TK.resolve(q); W.ev.push(...ev); if (PP()[0] === q) TK.S.pend.shift(); } }   /* 勾了「懸殊戰一律自動」：直接結算，最後一起看戰報 */
+    const P = PP(); if (P.length) { U().V.pnl = { k: 'battle', p: P[0] }; return true; }
     if (W.ev.length) { U().V.pnl = { k: 'report', L: W.ev.slice() }; W.ev = []; return true; } return false; };
   function sideTxt(sd) { return (sd.f ? TK.D.FB[sd.f].n : '野怪') + '　' + TK.teams(sd.tr) + ' 隊'; }
   function pBattle(p) { const h = H(), b = TK.battleOf(p.p); if (!b) { TK.S.pend = TK.S.pend.filter(q => q !== p.p); W.next(); return; }
@@ -255,7 +260,8 @@ G.TK = G.TK || {};
     const pv = BT.preview(p.p); if (pv) G.txt(h.fit('城牆 ' + pv.lines + ' 道（' + pv.mat + (pv.dmg ? '，受損 ' + pv.dmg + '%' : '') + '）・設施 ' + pv.bld + ' 座・攻城器具：' + (pv.eng.join('、') || '無'), bw, 11), bx, by + 30, 11, P.sub);
     if (b.amb) G.txt((b.amb === 'A') === mineA ? '我方埋伏：開場先攻' : '遭到埋伏：開場 3 秒無法行動', bx, by + 30, 11, (b.amb === 'A') === mineA ? P.ok : P.ng);
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);
-    h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { W.ev.push(...TK.resolve(p.p)); U().V.pnl = null; W.next(); }, { fs: 12 });
+    h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { const ev = TK.resolve(p.p); U().V.pnl = { k: 'report', L: ev, nx: 1 }; }, { fs: 12 });   /* 快進：馬上看這一仗的結果，關掉再接下一仗 */
+    if (W.lop(p.p)) h.btn(f.x + 24, f.y + f.h - 46, 150, 32, '懸殊戰一律自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 });
     h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }, { watch: 1 }); return; } go(false); }, { fs: 12 });   /* 觀戰＝本傳引擎自動作戰（可隨時接手） */
     h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }   /* 野戰：本傳引擎合戰（430／431）；攻城、守城暫用舊版 */
 

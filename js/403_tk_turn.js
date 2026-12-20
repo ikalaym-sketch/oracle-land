@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/403_tk_turn.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；倉庫儲量：糧木石鐵上限（本丸、倉庫、據點、倉廩研發），回合結束超過損失；電腦快滿先蓋倉庫；電腦每回合補城防設施（427 DFX.ai）
  * 舊版    : r3.813.0  (2026-12-19)　新增：開局、回合結算、經濟 AI；研發效果（產量、人口、撫民）、研發結算；英雄系統（412）接入；外交與貿易（417）接入；建築效果乘 420 的倍率（同種第 4 棟起遞減、沒接道路 ×0.8）；開局呼叫 TK.cityFix；城的旬報 TK.log（S.LG）：工程完成、戰事、武將事件；城內小事件（421 TK.CL.turn）；事件的限時效果 x.buf（popStop 人口不長、foodK 糧產加成）；新建築效果接入：TK.bonus 也算特色建築（TK.featB）、社寺治安；E 期：妖氣作亂（422 EXP.turn）、作亂據點收入打折、武將負傷；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；單城收入超過 600 的部分 ×0.7；收入加成遞減（TK.dimB）取代單城打折；電腦賞賜；開局差異（TK.startMod）；電腦花錢扣保留
  * 說明    : 天下爭霸——開局與回合結算（純邏輯，不碰畫面；node 模擬可直接跑）。
@@ -110,13 +111,13 @@ G.TK = G.TK || {};
       for (const id of cs) { const x = S.X[id], R = S.F[f].res; if (x.dev.sec < 50 && TK.relief && R.gold > 5000 + TK.reliefCost(x, 'gold') && TK.relief(f, id, 'gold') === true) { done = true; break; } }   /* 電腦：治安低又有錢就賞賜 */
       if (!done) for (const id of cs) { const x = S.X[id]; if (x.dev.sec < 65) { const h = best(3); if (h && TK.dev(f, id, 'sec', h) === true) { done = true; break; } } }   // 1 治安
       if (done) continue;
-      for (const id of cs) { const x = S.X[id]; if (x.q) continue;                                    // 2 城內建築
+      for (const id of cs) { const x = S.X[id]; if (TK.qFull(x)) continue;                                    // 2 城內建築
         const e = TK.freeSlot(x);
         if (e < 0 && x.hm < 5 && TK.upBld(f, id, -1) === true) { done = true; break; }
         if (e >= 0) { const r = fs.res, sc = TK.storeCap(f), need = [TK.storeRes().some(q => (r[q] || 0) > sc * 0.85) && 'souko', r.stone < 2500 && 'ishi', r.wood < 2500 && 'bassai', r.iron < 1200 && 'kaji'].filter(Boolean);   /* 快滿了先蓋倉庫 */ for (const k of need.concat(PRI[P])) { if (x.b.some(b => b && b.k === k)) continue; if (TK.build(f, id, e, k) === true) { done = true; break; } } if (done) break; }
         else { let lo = -1; x.b.forEach((b, i) => { if (b && b.lv < Math.min(5, x.hm) && (lo < 0 || b.lv < x.b[lo].lv)) lo = i; }); if (lo >= 0 && TK.upBld(f, id, lo) === true) { done = true; break; } } }
       if (done) continue;
-      for (const id of ids) { const x = S.X[id]; if (x.q || x.city) continue;                          // 3 據點
+      for (const id of ids) { const x = S.X[id]; if (TK.qFull(x) || x.city) continue;                          // 3 據點
         if (x.pb < N().siteBld.max && TK.upPb(f, id) === true) { done = true; break; }
         if (x.lv < N().siteLv.max && fs.res.gold > 2500 && TK.upLv(f, id) === true) { done = true; break; }
         if (x.lv >= N().siteLv.max && fs.res.gold > 8000 && fs.res.stone > 3000 && TK.toCity(f, id) === true) { done = true; break; } }
@@ -131,16 +132,19 @@ G.TK = G.TK || {};
     const S = TK.S, D = TK.D, n = N(), ev = [];
     if (S.t >= TK.maxT() - 1) return null;
     if (S.pend && S.pend.length) return null;   // 還有仗沒打完
+    if (TK.JOB) TK.JOB.ai = 1;   /* 428：電腦、委任在結算中派的差事，下一次結算才入帳 */
     for (const f of D.F) if (f.id !== S.pf && S.F[f.id].alive) { if (TK.aiWar) TK.aiWar(f.id); const F0 = S.F[f.id], rv = TK.reserve ? TK.reserve(f.id) : { gold: 0, food: 0 }, hg = Math.min(F0.res.gold, rv.gold), hf = Math.min(F0.res.food, rv.food); F0.res.gold -= hg; F0.res.food -= hf;   /* 建設、研發、賞賜只看保留以外的錢糧 */
       if (TK.CG && TK.CG.aiLayout && (S.t + f.id.length * 5) % 12 === 0) TK.CG.aiLayout(f.id);   /* 每 12 回合重排城內建築 */
       if (TK.DFX) TK.DFX.ai(f.id);   /* 城防設施：受威脅的城補設施 */
       if (TK.aiHero) TK.aiHero(f.id); if (TK.aiTech) TK.aiTech(f.id); TK.aiStep(f.id);
       { const sp = n.mil.ai.spend, F = S.F[f.id]; if (sp && F.res.gold > sp) { F.cmd += 2; TK.aiStep(f.id); if (TK.aiTech) TK.aiTech(f.id); } } F0.res.gold += hg; F0.res.food += hf; }   /* 錢多：多做幾次建設、研發 */
     for (const id of TK.citiesOf(S.pf)) TK.delegStep(S.pf, id);
+    if (TK.JOB) TK.JOB.ai = 0;
     const war = TK.warStep ? TK.warStep() : []; if (TK.aiJudge) TK.aiJudge(); if (TK.chron) for (const e of war) TK.chron(e);   /* 423：年表 */
     S.rep = war.filter(e => e.a === S.pf || e.b === S.pf || e.by === S.pf || e.f === S.pf || (e.k === 'cap' && TK.S.H[e.n] && TK.D.HB[e.n] && (e.by === S.pf || (TK.D.H.find(h => h.n === e.n) || {}).f === S.pf)) || e.k === 'fall');   // 給畫面的戰報（只留跟我方有關的＋滅亡）
     for (const e of S.rep) { const at = e.k === 'move' ? e.to : e.id; if (at && S.X[at] && S.X[at].city) TK.log(at, { k: 'w', e }); }
-    for (const id in S.X) { const x = S.X[id], q = TK.workStep(x); if (q && x.o === S.pf) { ev.push([id, q]); TK.log(id, { k: 'done', q }); }
+    if (TK.JOB) TK.JOB.step();   /* 428：上回合派的差事入帳、排回報 */
+    for (const id in S.X) { const x = S.X[id]; for (const q of TK.workStep(x)) { if (TK.JOB) TK.JOB.built(id, q); if (x.o === S.pf) { ev.push([id, q]); TK.log(id, { k: 'done', q }); } }
       if (!x.o) continue;
       const inc = TK.siteIncome(id), r = S.F[x.o].res; for (const k in inc) r[k] += inc[k];
       if (x.city) x.dev.sec = Math.min(TK.devCap('sec'), Math.max(0, x.dev.sec - n.secDecay - TK.overExt(x.o) + (TK.TV ? TK.TV(x.o, 'secUp') : 0) + TK.bonus(x, 'secT')));   /* 社寺、特色建築 */   /* 撫民 */

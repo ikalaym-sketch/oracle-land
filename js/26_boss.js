@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸操作友軍頭目（tkCtl：跳過 AI、搖桿走、按鍵放原招式）、tkAtk、敵將頭目打得到合戰我方士兵（whoX）、友軍機制提示不跳；B.foeStart：天下爭霸同時上場的敵方頭目；tkHold／tkAnchor／tkHitOK（天下爭霸：敵頭目附近沒人不出招、友軍頭目站前線、隔牆遠距不算打中）
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；頭目招式打中夥伴／地圖盟友照招式表擊退、震飛；震開也震飛夥伴與盟友；貼身計時算夥伴、盟友
  * 舊版    : r3.808.0  (2026-12-18)　頭目打最近的（主角或地圖盟友），每1.5秒重選
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
- * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -90,7 +90,7 @@
   const hit = (e, m) => { const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
     for (const o of L) { if (!o) continue; if (B.tkHitOK && e && !B.tkHitOK(e, o)) continue;   /* 天下爭霸攻城戰：隔著牆、離太遠（瞬移、橫越全場的招）不算打中 */ if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: (e && e.tkAtk) || G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }   /* tkAtk＝天下爭霸武將自己的攻擊（431） */
       if (o.tkU) { B.hurtX(o.tkU, e.atk * m * 0.6, e); continue; }   /* 天下爭霸合戰的我方士兵 */
-      if (o.ally) { o.hp = Math.max(0, o.hp - e.atk * m * 0.6 * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; r = true; continue; }
+      if (o.ally) { if (o.tkInv > G.t) continue; o.hp = Math.max(0, o.hp - (o.tks && e.tks && G.TK.KZ.TKS ? G.TK.KZ.TKS.dmg(e, o.tks) : e.atk * m * 0.6) * (o.tkSh > G.t ? 0.6 : 1));   /* 天下爭霸：照攻擊、防禦 */ o.flash = 8; r = true; continue; }
       if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * m * 0.5); akb(e, o, m); continue; }   /* r3.806.0：打到地圖盟友（不回傳 true，避免主角被誤判擊退） */
       if (o === HR) { const h = G.hurtHero(e.atk * m, e.x); if (h && B.onHeroHit) try { B.onHeroHit(e, m); } catch (x) { console.warn('kb', x); } r = h || r; } else { const h = G.PARTY.hurt(o, e.atk * m, e.x, e); if (h) akb(e, o, m); r = h || r; } } IN = []; return r; };   /* r3.671.0：打中主角後交給 B.onHeroHit 決定擊退／震飛 */
   function walkTo(e, tx, ty, sp) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < sp) return true;

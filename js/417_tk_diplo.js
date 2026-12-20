@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.814.0  (2026-12-19)　新增：外交（友好度、同盟、停戰、送禮、離間、勸降、毀約、請盟友出兵、港口通商）、貿易（市場匯率、商人、商路）、電腦外交；電腦向玩家提議（同盟、停戰、通商）；忍者屋敷提高計略成功率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；425 條件交涉接線（dipRate／dip 帶條件、還價、電腦提議附條件、請玩家出兵、進貢）；電腦花錢扣保留
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.814.0  (2026-12-19)　新增：外交（友好度、同盟、停戰、送禮、離間、勸降、毀約、請盟友出兵、港口通商）、貿易（市場匯率、商人、商路）、電腦外交；電腦向玩家提議（同盟、停戰、通商）；忍者屋敷提高計略成功率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；425 條件交涉接線（dipRate／dip 帶條件、還價、電腦提議附條件、請玩家出兵、進貢）；電腦花錢扣保留；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——外交與貿易（純邏輯，不碰畫面）。
  *           關係 S.R['甲|乙']＝{ fr 友好度 0–100, al 同盟到第幾回合, tr 停戰到第幾回合, war 最近交戰回合, pt 港口通商, hc 請求出兵冷卻到 }。
  *           同盟、停戰中不能互攻（出征、野戰、電腦選目標都擋）。出征打對方：友好度 −20、通商中止。
@@ -81,7 +82,7 @@ G.TK = G.TK || {};
   /* 回傳 true 成功、false 失敗（對方拒絕）、字串＝不能做 */
   TK.dip = function (f, g, act, env, arg, deal, again) { const s = S(), fs = s.F[f]; const ok = TK.dipOk(f, g, act, arg, deal); if (ok !== true) return ok;   /* again：對方還價後再談一次（不再花命令、使者） */
     if (act === 'break') { const r = TK.rel(f, g); r.al = 0; addFr(f, g, -40); for (const q in s.F) if (q !== f && q !== g && s.F[q].alive) addFr(f, q, -10); return true; }
-    const e = H(env), isD = TK.DEAL && TK.DEAL.acts.includes(act); if (!(again && isD)) { if (!e || e.f !== f || e.busy || e.arm || e.cap) return '使者本回合已行動'; if (fs.cmd <= 0) return '命令不足'; fs.cmd--; e.busy = 1; }
+    const e = H(env), isD = TK.DEAL && TK.DEAL.acts.includes(act); if (!(again && isD)) { if (!e || e.f !== f || e.busy || e.arm || e.cap) return '使者本回合已行動'; if (fs.cmd <= 0) return '命令不足'; fs.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     const p = TK.dipRate(f, g, act, env, arg, deal), win = rnd() < p, r = TK.rel(f, g);
     if (act === 'gift') { const c = TK.hs(env)[4]; if (arg.item) { const i = fs.items.indexOf(arg.item); fs.items.splice(i, 1); s.F[g].items.push(arg.item); addFr(f, g, { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(arg.item).r] || 10); }
       else { fs.res[arg.r] -= arg.v; s.F[g].res[arg.r] += arg.v; addFr(f, g, Math.min(15, Math.max(1, arg.v * (arg.r === 'gold' ? 1 : 0.5) / 250 * (1 + (c - 50) / 100)))); } return true; }

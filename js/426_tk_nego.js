@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/426_tk_nego.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-20)　新增：談判畫面（仿信長之野望）——交涉值天秤、交涉材料、成果分段、心境與期望；用在外交（同盟、停戰、通商、請求出兵）、回覆電腦提議（還價）、訪才登用；外交／人事結果做成對話場景（TK.CL.scene）；Q6 談判零件接入（天秤三件、交涉值框、成果框、材料清單、材料列、三態材料鈕、回覆氣泡）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；談判／登用對話加多：開場依友好或野心、我方來意、答覆分大成功／差一點、我方收尾；談判中對方反應 5 段＋期望材料台詞；交涉材料列表可捲動（原本超過 2 列會被切掉）
  * 說明    : 天下爭霸——談判。U.ext.nego，p.mode：
  *             dip ：我方派使者 → 左＝我方使者、右＝對方勢力主。花 1 命令、使者本回合行動。
@@ -88,7 +89,7 @@ G.TK = G.TK || {};
     else if (p.act === 'trade') { r.pt = 1; r.fr = Math.min(100, r.fr + [0, 5, 10][tr - 1]); }
     else if (p.act === 'help') { if (p.mode === 'prop') { (s.PM = s.PM || []).push({ f: g, tgt: p.arg, until: s.t + 12 }); return; } r.hc = s.t + 12; let n = 0; for (let i = 0; i < tr; i++) if (TK.aiAttack(g, p.arg, me)) n++; if (!n) { r.hc = s.t; return '盟友派不出兵'; } } }
   NG.commit = function (p) { const me = pf(), s = S(), F = s.F[me], v = NG.total(p), tr = NG.tier(v), ok = canPay(p); if (ok !== true) return ok;
-    if (p.mode !== 'prop') { const e = H(p.L.env); if (!e || e.busy || e.arm) return '使者本回合已行動'; if (F.cmd <= 0) return '命令不足'; F.cmd--; e.busy = 1; }
+    if (p.mode !== 'prop') { const e = H(p.L.env); if (!e || e.busy || e.arm) return '使者本回合已行動'; if (F.cmd <= 0) return '命令不足'; F.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(p.L.env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     if (p.mode === 'hire') { const h = H(p.t); h.tried = s.t; if (!tr) return false; pay(p, me, null); h.f = me; h.loy = [55, 70, 85][tr - 1]; h.low = 0; if (p.mats.some(m => m.k === 'lord')) h.wantLord = 1; TK.hBump(); return true; }
     if (p.mode === 'prop') { const i = (s.prop || []).indexOf(p.q); if (i < 0) return '提議已過期'; s.prop.splice(i, 1); if (!tr) { TK.rel(me, p.g).fr = Math.max(0, TK.rel(me, p.g).fr - 3); return false; } pay(p, me, p.g); effect(p, me, p.g, tr); return true; }
     if (!tr) { TK.rel(me, p.g).fr = Math.max(0, TK.rel(me, p.g).fr - 2); return false; }

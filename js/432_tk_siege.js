@@ -1,6 +1,7 @@
 /*
  * 檔案    : js/432_tk_siege.js
- * Version : r3.817.0  (2026-12-20)　新增：天下爭霸大小合戰（攻城、守城）接本傳引擎；牆不能穿（頭目突進、瞬移、擊退）、守方站牆內側；戰場限在天下爭霸範圍、牆不能穿改記邊、地圖武將走攻城路線、頭目隔牆遠距不算打中
+ * Version : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸大小合戰（攻城、守城）接本傳引擎；牆不能穿（頭目突進、瞬移、擊退）、守方站牆內側；戰場限在天下爭霸範圍、牆不能穿改記邊、地圖武將走攻城路線、頭目隔牆遠距不算打中
  * 說明    : 天下爭霸的攻城戰照原設計（409 buildSiege：斜放牆、城門、凸出段、牆數看本丸、材質看城防、城防設施格、攻城器具、牆傷留到下一仗），
  *           戰鬥改由本傳合戰引擎（431）跑：士兵、武將、主角都是本傳的單位，城牆是地圖上的障礙。
  *           ・TL（430）先用 409 BT.start 照這一戰建出 S.sg，再把 S 交給這裡；牆段、設施、器具的生命換成本傳合戰的數值（×HPF）。
@@ -121,7 +122,7 @@ G.TK = G.TK || {};
   function hurtOurs(c, o, d, src) { if (!o || d <= 0) return; if (o === H) return G.hurtHero(d, src ? src.x : H.x);
     if (c.units.includes(o)) return I().hurtUnit(o, d, src); if (G.MALLY && G.MALLY.list.includes(o)) return G.MALLY.hurt(o, d);
     if (o.eng) { o.hp -= d; o.fl = 10; o.hitT = 14; if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; o.t = 0; } return; }
-    o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
+    if (o.tkInv > G.t) return; o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
   const tgtOf = (c, o) => ({ get x() { return o.x; }, get y() { return o.y; }, r: 14, u: c.units.includes(o) ? o : null, hero: o === H ? 1 : 0, alive: () => (o === H ? H.hp > 0 : o.hp > 0 && o.st !== 'dead'), hurt: (d, e) => hurtOurs(c, o, d * (o.eng ? 1.5 : 1), e) });
 
   /* ---------- 每格 ---------- */

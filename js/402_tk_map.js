@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/402_tk_map.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：區的文化查詢（M.rsty，攻城換圖用）；特色建築繪製 M.feat（城內畫面用）；外交與貿易（417）接入；D 期：戰爭迷霧（暗雲、隱藏占領與敵軍）、行軍／來襲箭頭（沿路線）、來襲警示圖示、斷糧標記、小地圖 M.drawMini；大地圖旗子加寬加長、字往下
  * 舊版    : r3.813.0  (2026-12-19)　新增：天下圖、區域圖繪製與鏡頭
  * 說明    : 天下爭霸——天下圖、區域圖的繪製與鏡頭（拖曳、滾輪／雙指縮放，最小倍率＝鋪滿畫面）。
@@ -24,7 +25,7 @@ G.TK = G.TK || {};
   M.clamp = function () { const c = M.cam, zm = M.zMin(); c.z = Math.max(zm, Math.min(zm * 3.5, c.z || zm));
     const hw = G.LW / 2 / c.z, hh = G.LH / 2 / c.z; c.x = Math.max(hw, Math.min(W - hw, c.x)); c.y = Math.max(hh - M.PT / c.z, Math.min(H - hh + M.PB / c.z, c.y)); };   // 上下可多拖出頂列、指令列的高度
   M.PT = 64; M.PB = 58;
-  M.focus = function (pts, k) { const c = M.cam; c.z = M.zMin() * (k || 1); const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), bc = (M.PT + G.LH - M.PB) / 2;
+  M.focus = function (pts, k) { const c = M.cam; c.z = M.zMin() * (k || 1); const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]).concat(pts.map(q => q[1] + 40 / c.z)), bc = (M.PT + G.LH - M.PB) / 2;   /* 名牌在據點下方：一起算進可視範圍 */
     c.x = (Math.min(...xs) + Math.max(...xs)) / 2; c.y = (Math.min(...ys) + Math.max(...ys)) / 2 - (bc - G.LH / 2) / c.z; M.clamp(); };
   M.toS = (x, y) => { const c = M.cam; return [(x - c.x) * c.z + G.LW / 2, (y - c.y) * c.z + G.LH / 2]; };
   M.toW = p => { const c = M.cam; return [(p.x - G.LW / 2) / c.z + c.x, (p.y - G.LH / 2) / c.z + c.y]; };
@@ -168,8 +169,9 @@ G.TK = G.TK || {};
     const cl = M.img('clouds'); if (cl) { c.save(); c.globalAlpha = .43; c.drawImage(cl, x0, y0, W * z, H * z); c.restore(); }
     if (TK.seen && !TK.seen(r)) { c.fillStyle = 'rgba(16,14,22,.42)'; c.fillRect(0, 0, G.LW, G.LH); }   /* 迷霧區：整區壓暗 */
     if (TK.threats) for (const a of TK.threats()) if (D.S[a.tgt].r === r) { const [sx, sy] = M.toS(D.S[a.tgt].xy[0], D.S[a.tgt].xy[1]); warnIcon(sx, sy - 52 * z); }
-    for (const g of M.exitGroups(r)) { const e = g[0], [sx, sy] = exitPos(e), lbl = '→ ' + g.map(q => D.R[q.to].n).join('／');
+    const placed = []; for (const g of M.exitGroups(r)) { const e = g[0], lbl = '→ ' + g.map(q => D.R[q.to].n).join('／'); let [sx, sy] = exitPos(e);
       c.font = `700 ${11 * G.FS()}px ${G.FONT}`; const tw = c.measureText(lbl).width + 30;   /* 出口牌：右端留給箭頭 */
+      for (let k = 0; k < 6 && placed.some(q => Math.abs(q[0] - sx) < (q[2] + tw) / 2 + 4 && Math.abs(q[1] - sy) < 26); k++) sy += sy > G.LH / 2 ? -26 : 26; placed.push([sx, sy, tw]);   /* 兩個出口牌太近就上下錯開 */
       if (!(TK.KIT && TK.KIT.h3('ui_exit_tag', sx - tw / 2, sy - 11, tw, 22))) { c.fillStyle = 'rgba(30,60,90,.85)'; G.rr(sx - tw / 2, sy - 9, tw, 18, 9); c.fill(); }
       G.txt(lbl, sx - 6, sy + 0.5, 11, '#eaf4ff', 'center', G.FONT, 900); g._b = { x: sx - tw / 2, y: sy - 12, w: tw, h: 24 }; } };
   /* 同一個圖邊出口通往多區（中央西口：07、風之海岸）合成一顆，點了再選 */

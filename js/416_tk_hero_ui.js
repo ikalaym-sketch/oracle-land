@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/416_tk_hero_ui.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：人事畫面（我方武將／在野武將／俘虜、武將詳情、賞賜、學習特性、訪才登用）；特性分類改用圖示（icon_tr_*）；訪才登用改用 426 談判畫面；外交／人事結果做成對話場景（TK.CL.scene）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；武將詳情：特性／關係分頁；選勢力改版（勢力主半身像＋介紹，拿掉性格與右上說明）；大地圖區域卡「進城」、點左上家紋進主城；「學習特性」改「學習」
  * 說明    : 天下爭霸——人事畫面。用 413 給的元件（TK.UI.kit），面板登記在 TK.UI.ext：
  *           heroes＝人事主畫面（左：名單；右：詳情）；pris＝直接開俘虜分頁；reward 賞賜；learn 學習特性；visit 訪才（選使者）。
@@ -122,6 +123,45 @@ G.TK = G.TK || {};
       else X.btn(x0 + W - 80, yy + 6, 68, 32, '賞賜', () => { if (X.res(TK.reward(pf(), n, t))) X.toast(n + ' 得到 ' + t); }, { fs: 13, main: 1, off: (hd.it || []).length >= D().IT.max || !fs.cmd, why: !fs.cmd ? '命令不足' : '最多持有 ' + D().IT.max + ' 件' }); }); X.setReg(r0); }); };
 
   /* ---------- 學習特性 ---------- */
+  /* 修練所：左邊選武將、右邊選能力 */
+  U.ext.shuren = function (p) { const x = S().X[p.id], fs = S().F[pf()], f = X.frame('修練所　Lv' + TK.shurenLv(x), Math.min(700, G.LW - 20), G.LH - 16), x0 = f.x + 14, top = f.y + 42, bot = f.y + f.h - 12, LW = Math.min(240, f.w * 0.38), SN = D().N.hero.shuren || { max: 10 }, RH = 56;
+    const bz = n => { const h = H(n); return h.busy || h.arm || h.learn; };
+    const L = TK.heroesOf(pf()).sort((a, b) => ((bz(a) ? 1 : 0) - (bz(b) ? 1 : 0)) || H(b).lv - H(a).lv); if (!p.n || !L.includes(p.n)) { p.n = L.find(n => !bz(n)) || L[0]; p.P = []; }
+    /* 左：武將名單（頭像、名字、等級、修練次數） */
+    X.scrollBox(x0, top, LW, bot - top, L.length * RH, oy => { const r0 = X.reg(), c = ctx(); L.forEach((n, i) => { const yy = top + i * RH - oy; if (yy + RH < top || yy > bot) return; X.setReg(r0 && yy >= top - 1 && yy + RH - 2 <= bot + 1); const h = H(n), b = bz(n), on = p.n === n;
+      X.box(x0, yy + 1, LW - 6, RH - 4, on ? 'rgba(255,236,200,.95)' : i % 2 ? 'rgba(255,250,236,.55)' : 'rgba(255,250,236,.8)', on ? '#b8352a' : C.line);
+      if (b) c.globalAlpha = 0.45; TK.PORT.draw(n, x0 + 6, yy + 6, RH - 14, RH - 14); c.globalAlpha = 1; c.strokeStyle = 'rgba(133,79,11,.55)'; c.lineWidth = 1; c.strokeRect(x0 + 6.5, yy + 6.5, RH - 15, RH - 15);
+      const tx = x0 + RH; G.txt(X.fit(n, LW - RH - 60, 14), tx, yy + 19, 14, b ? C.dim : C.ink, 'left', G.FONT_S, 900); if (b) G.txt('已行動', x0 + LW - 14, yy + 19, 12, C.dim, 'right', G.FONT, 900);
+      G.txt('Lv' + h.lv + '・修練 ' + (h.ts || 0) + '／' + SN.max, tx, yy + 38, 12, (h.ts || 0) >= SN.max ? C.red : C.sub); tap(x0, yy + 1, LW - 6, RH - 4, () => { p.n = n; p.P = []; }, 'sh_' + n); }); X.setReg(r0); });
+    const n = p.n; if (!n) return; const h = H(n), hs = TK.hs(n), rx = x0 + LW + 12, RW = f.x + f.w - 14 - rx, mx = TK.shurenPick(x), c = ctx(); let y = top;
+    /* 右：大頭像＋名字＋次數 */
+    const PS = 64; if (!K.nine('ui_portrait_frame', rx, y, PS + 8, PS + 8, 0.3)) X.box(rx, y, PS + 8, PS + 8, '#efe6d2', '#854f0b'); TK.PORT.draw(n, rx + 4, y + 4, PS, PS);
+    G.txt(n, rx + PS + 20, y + 20, 18, C.ink, 'left', G.FONT_S, 900); G.txt('Lv' + h.lv, rx + PS + 20, y + 46, 13, C.gold, 'left', G.FONT, 900);
+    G.txt('修練 ' + (h.ts || 0) + '／' + SN.max, rx + RW, y + 20, 13, (h.ts || 0) >= SN.max ? C.red : C.sub, 'right', G.FONT, 900); G.txt('可指定 ' + mx + ' 項', rx + RW, y + 46, 12, C.sub, 'right'); y += PS + 16;
+    /* 五項能力：點選要修練的（能力條） */
+    const RS = 33, full = (h.ts || 0) >= SN.max; ST.forEach((t, i) => { const on = (p.P || []).includes(i), yy = y + i * RS; X.box(rx, yy, RW, RS - 4, on ? 'rgba(255,236,200,.95)' : 'rgba(255,250,236,.8)', on ? '#b8352a' : C.line);
+      G.txt(t, rx + 12, yy + (RS - 4) / 2, 13, full ? C.dim : C.ink, 'left', G.FONT_S, 900); G.txt(String(hs[i]), rx + 64, yy + (RS - 4) / 2, 13, C.gold, 'left', G.FONT, 900);
+      bar(rx + 100, yy + (RS - 4) / 2 - 5, RW - 140, 10, hs[i] / 100, on ? '#b8352a' : '#c9a45c'); if (on) G.txt('✓', rx + RW - 18, yy + (RS - 4) / 2, 14, '#b8352a', 'center', G.FONT, 900);
+      if (!full) tap(rx, yy, RW, RS - 4, () => { const P = p.P = p.P || []; const j = P.indexOf(i); if (j >= 0) P.splice(j, 1); else { if (P.length >= mx) P.shift(); P.push(i); } }, 'shs_' + i); }); y += 5 * RS + 4;
+    const by = bot - 38; G.txt(full ? '修練次數已用完' : '金 ' + TK.shurenCost(n) + '・命令 1', rx, by - 12, 13, full ? C.red : C.ink, 'left', G.FONT, 900); G.txt('金 ' + Math.floor(fs.res.gold) + '　命令 ' + fs.cmd, rx + RW, by - 12, 12, C.sub, 'right');
+    const ok = TK.shurenOk(pf(), p.id, n, p.P || []); X.btn(rx, by, RW, 36, '修練', () => { if (X.res(TK.shuren(pf(), p.id, n, p.P || []))) { p.P = []; if (TK.CL && TK.CL.jobGo) TK.CL.jobGo(n, p); } }, { main: 1, fs: 14, off: ok !== true, why: ok }); };
+  /* 等級特性：3 選 1；滿了要選一個換掉（特殊不能換）或放棄 */
+  U.ext.troff = function (p) { const Q = S().tro || [], o = Q[0]; if (!o) { U.V.pnl = null; return; } const n = o.n, hd = H(n);
+    if (!hd) { Q.shift(); return; } const full = hd.tr.length >= D().TR.max, f = X.frame(n + '　Lv' + o.lv + '　領悟特性', Math.min(560, G.LW - 24), Math.min(G.LH - 16, full && p.step === 2 ? 300 + hd.tr.length * 40 - 120 + 40 : 330)), x0 = f.x + 18, W = f.w - 36; let y = f.y + 46;
+    const card = (t, yy, on, cb, hh) => { const q = TK.trOf(t); if (!q) return; X.box(x0, yy, W, hh, on ? 'rgba(255,236,200,.95)' : 'rgba(255,250,236,.8)', on ? '#b8352a' : q.c === '特殊' ? '#b8862a' : C.line);
+      const ic = TK.KIT.icon(TIC[q.c], x0 + 16, yy + 16, 22); if (!ic) chip(x0 + 4, yy + 8, 34, 16, q.c, CATC[q.c] || '#5a4a3a', null, 9);
+      G.txt(t, x0 + 34, yy + 16, 14, q.c === '特殊' ? '#854f0b' : C.ink, 'left', G.FONT_S, 900); G.txt(q.c, x0 + W - 8, yy + 16, 12, CATC[q.c] || C.sub, 'right', G.FONT, 900);
+      X.para(q.d || '', x0 + 34, yy + 34, W - 44, 12, C.sub, 14); tap(x0, yy, W, hh, cb, 'tro_' + t); };
+    if (!full || p.step !== 2) { G.txt(full ? '特性已滿（' + D().TR.max + '），選了之後要換掉一個' : '選一個特性', x0, y, 12, C.sub); y += 12;
+      o.L.forEach(t => { card(t, y, p.pick === t, () => { p.pick = t; }, 62); y += 68; });
+      const bw = (W - 10) / 2, by = f.y + f.h - 46; X.btn(x0, by, bw, 34, '放棄', () => { TK.trTake(n, null); p.pick = null; }, { fs: 13 });
+      X.btn(x0 + bw + 10, by, bw, 34, full ? '下一步' : '領悟', () => { if (!full) { if (X.res(TK.trTake(n, p.pick))) { X.toast(n + ' 領悟「' + p.pick + '」'); p.pick = null; } } else p.rp = null; p.step = full ? 2 : 0; }, { main: 1, fs: 13, off: !p.pick, why: '先選一個特性' }); return; }
+    G.txt('要換掉哪一個？（特殊特性不能換）', x0, y, 12, C.sub); y += 12;
+    hd.tr.forEach(t => { const q = TK.trOf(t); if (!q) return; if (q.c === '特殊') { X.box(x0, y, W, 34, 'rgba(60,44,30,.12)', C.line); G.txt(t + '（特殊）', x0 + 12, y + 17, 13, C.dim, 'left', G.FONT_S, 900); y += 40; return; }
+      X.box(x0, y, W, 34, p.rp === t ? 'rgba(255,236,200,.95)' : 'rgba(255,250,236,.8)', p.rp === t ? '#b8352a' : C.line); G.txt(t, x0 + 12, y + 17, 13, C.ink, 'left', G.FONT_S, 900); G.txt(X.fit(q.d || '', W - 150, 11), x0 + W - 8, y + 17, 11, C.sub, 'right'); tap(x0, y, W, 34, () => { p.rp = t; }, 'trp_' + t); y += 40; });
+    G.txt('換成「' + p.pick + '」', x0, y + 4, 13, '#854f0b', 'left', G.FONT_S, 900);
+    const bw = (W - 10) / 2, by = f.y + f.h - 46; X.btn(x0, by, bw, 34, '返回', () => { p.step = 0; p.rp = null; }, { fs: 13 });
+    X.btn(x0 + bw + 10, by, bw, 34, '替換', () => { if (X.res(TK.trTake(n, p.pick, p.rp))) { X.toast(n + ' 領悟「' + p.pick + '」'); p.pick = null; p.rp = null; p.step = 0; } }, { main: 1, fs: 13, off: !p.rp, why: '先選要換掉的特性' }); };
   U.ext.learn = function (p) { const n = p.n, hd = H(n), fs = S().F[pf()], f = X.frame('學習　' + n, Math.min(640, G.LW - 30), G.LH - 20), x0 = f.x + 18, W = f.w - 36; let y = f.y + 42;
     const ok = TK.canLearnAt(n), full = hd.tr.length >= D().TR.max, cost = TK.learnCost(n), turns = TK.learnT(n);
     G.txt('金 ' + cost + '・' + turns + ' 回合', x0, y + 4, 12, C.ink, 'left', G.FONT, 900); G.txt('金 ' + Math.floor(fs.res.gold) + '　命令 ' + fs.cmd, x0 + W, y + 4, 12, C.sub, 'right');

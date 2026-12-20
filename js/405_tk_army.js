@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/405_tk_army.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：徵兵、訓練、城防、駐軍糧耗、傷兵歸隊（2A）；城牆每回合修回（x.wall）；買來的設施每回合修；研發效果（募兵、全石牆、練兵法、訓練經驗、城牆修復、傷兵）；英雄系統（412）接入；訓練量乘校場的相鄰加成（420）；寫入城的旬報（徵兵、訓練、城防）；新建築：馬廄徵兵上限、見張櫓城防經驗、瓦窯修牆、藥院傷兵；部隊斷糧（沒補給第 2 回合起每回合少一成）；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；募兵 ×1.3、兵餉（每 3 回合，發不出逃兵）；駐軍上限＝本丸×100＋兵營×100 隊；預算 TK.budget／保留 TK.reserve；城防設施每回合工期倒數、受損修回
  * 說明    : 天下爭霸——軍備（純邏輯，不碰畫面）。數值在 numbers.json 的 mil（全部暫定，等平衡時一起調）。
  *           兵種 6 種：槍 yari、盾 tate、弓 yumi、鐵砲 teppo、忍者 nin、武者 musha；1 隊＝100 兵。
@@ -51,16 +52,16 @@ G.TK = G.TK || {};
 
   /* ---------- 訓練 ---------- */
   TK.trainCap = f => Math.max(1, ...TK.citiesOf(f).map(id => TK.heiei(X(id))));
-  TK.lvMax = (f, k) => 5 + TK.TV(f, 'lvMax') + (k === 'musha' ? TK.TV(f, 'lvMax_musha') : 0);   /* 練兵法、兵主（410） */
-  TK.lvCap = (f, k) => Math.min(TK.lvMax(f, k), TK.trainCap(f) + TK.lvMax(f, k) - 5);
+  TK.lvMax = () => 5;   /* 兵種最高 Lv5，不再有科技加上限 */
+  TK.lvCap = (f, k) => Math.min(5, TK.trainCap(f));   /* 上限＝勢力最高兵營等級 */
   TK.train = function (f, id, k, hn, free) { const x = X(id), m = MN(), s = FS(f), h = TK.S.H[hn];
     if (!TK.own(x, f) || !x.city || !TK.heiei(x)) return '要在有兵營的城訓練';
     if (!h || h.f !== f || h.busy || h.arm) return '武將本回合已行動';
     if (s.lv[k] >= TK.lvCap(f, k)) return TK.lvCap(f, k) >= TK.lvMax(f, k) ? '已達最高等級 Lv' + TK.lvMax(f, k) : '已達上限（勢力最高兵營 Lv' + TK.trainCap(f) + '）';
     if (!free) { if (s.cmd <= 0) return '命令不足'; s.cmd--; }
-    s.xp[k] += TK.trainGain(id, hn); h.busy = 1; if (TK.gainXp) TK.gainXp(hn, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0);
-    while (s.lv[k] < TK.lvCap(f, k) && m.xpNeed[s.lv[k]] != null && s.xp[k] >= m.xpNeed[s.lv[k]]) s.lv[k]++;
+    h.busy = 1; TK.JOB.add({ n: hn, f, k: 'train', id, tt: k, v: TK.trainGain(id, hn), si: 0, quiet: !!free });   /* 428：下回合才入帳 */
     if (f === TK.S.pf) TK.log(id, { k: 'trn', tt: k, hn }); return true; };
+  TK.trainAdd = function (f, k, v) { const s = FS(f), m = MN(); s.xp[k] += v; while (s.lv[k] < TK.lvCap(f, k) && m.xpNeed[s.lv[k]] != null && s.xp[k] >= m.xpNeed[s.lv[k]]) s.lv[k]++; };
   TK.trainGain = (id, hn) => Math.round((TK.hs(hn)[0] + TK.heiei(X(id)) * MN().trainHeiei) * (1 + TK.TV(X(id).o, 'trainK') + TK.hv(hn, 'trainK', 'a')) * (1 + (TK.CG ? TK.CG.bestBon(X(id), 'kojo') : 0)));   /* 420：校場的相鄰加成 */   /* 方陣；練兵、新陰流 */   /* 方陣：訓練經驗 */
 
   /* ---------- 城防 ---------- */
@@ -71,10 +72,9 @@ G.TK = G.TK || {};
     if (!h || h.f !== f || h.busy || h.arm) return '武將本回合已行動';
     if ((s.res[res] || 0) < amt) return '資源不足：' + TK.RN[res] + amt;
     if (s.cmd <= 0) return '命令不足'; s.cmd--;
-    s.res[res] -= amt; h.busy = 1; if (TK.gainXp) TK.gainXp(hn, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); x.def.xp += Math.round(TK.fortGain(amt, hn) * (1 + TK.bonus(x, 'defXp')));   /* 見張櫓 */
-    while (x.def.lv < TK.defCap(id) && x.def.xp >= m.defNeed) { x.def.xp -= m.defNeed; x.def.lv++; }
-    if (x.def.lv >= TK.defCap(id)) x.def.xp = 0;
+    s.res[res] -= amt; h.busy = 1; TK.JOB.add({ n: hn, f, k: 'fort', id, v: Math.round(TK.fortGain(amt, hn) * (1 + TK.bonus(x, 'defXp'))), si: 3 });   /* 見張櫓；428：下回合才入帳 */
     if (f === TK.S.pf) TK.log(id, { k: 'fort', hn, lv: x.def.lv }); return true; };
+  TK.fortAdd = function (id, v) { const x = X(id), m = MN(); x.def.xp += v; while (x.def.lv < TK.defCap(id) && x.def.xp >= m.defNeed) { x.def.xp -= m.defNeed; x.def.lv++; } if (x.def.lv >= TK.defCap(id)) x.def.xp = 0; };
 
   /* ---------- 每回合：糧耗、傷兵歸隊、徵兵計數歸零 ---------- */
   /* 駐軍上限與糧耗：上限內每隊 upkeep；超過上限的部分 ×upkeepOver；勢力總駐軍超過 upkeepBig[0] 隊的部分再 ×upkeepBig[1] */

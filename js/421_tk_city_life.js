@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；浪人事件 7 種（求仕、挑戰、茶屋鬧事、浪人成群、舊怨上門、家傳之刀、流浪的說客）：同區＋相鄰區、宿場／茶屋提高機率、24 回合不重複、來人顯示該武將、台詞多組隨機；浪人事件只挑人（kd＝h）；新增神明降臨（在野的神，要有社寺）、妖怪來訪（在野的妖）
  * 舊版    : r3.814.0  (2026-12-19)　新增：城內生活（城內改版計畫 v1 第五～七節、v3 第 5 期）：小事件 30 種、居民對話、武將對話（建言、閒談、私事、指派）；423 情報、結局、年表接線；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；對話沒有半身像改用角色圖裁的半身；對話半身像：不說話改變暗（不透明）、朝左的半身像（bl）自動反轉；匯出 CL.drawBust；Q5 圖接入（A6 介面零件、新行人、季節樹、特色建築動件、居民半身像）；武將對話改成武將主動開口（私事／建言照辦／閒聊）；CL.scene：外交、人事結果對話場景（dlg_hall 背景）；對話選項固定寬 190 置中；建言建造直接選好空地；武將專屬閒聊台詞 own（40 人 49 句，五成機率）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；閒聊改多句對話（性格 32 段、專屬台詞＋回應），左邊固定勢力主；閒聊加忠誠改 6 回合一次 +1、80 以上不加；私事 3→8 種、36 回合不重複、台詞加長；城內事件三個代用效果改正式：妖怪作亂＝下一場合戰靈力 +25、抓到間諜＝看得到該家據點 8 回合、狐火夜行＝名物線索（探索該處必得名物）；談判／登用對話加多：開場依友好或野心、我方來意、答覆分大成功／差一點、我方收尾；談判中對方反應 5 段＋期望材料台詞
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
@@ -115,15 +116,21 @@ G.TK = G.TK || {};
     const due = [...(n + Math.floor(S().t / 9))].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 997, 7) % 4 === 0; if (!due) return null;   /* 每季約四分之一的人有私事 */
     const done = h.pvK || {}, ok = k => J.EB[k] && !(done[k] > S().t - 36), L = [];   /* 同一件私事 36 回合內不重複 */
     if (x.lord === n && h.amb >= 60 && h.loy >= 50) L.push('manor'); if (h.loy < 70) L.push('home'); if (h.lv < 30) L.push('study'); if (h.loy >= 60) L.push('wed', 'debt'); if (h.amb >= 55) L.push('glory'); if (h.loy >= 80) L.push('gift');
-    const C2 = L.filter(ok); if (!C2.length) return null; const k = C2[[...(n + S().t)].reduce((a, ch) => (a * 17 + ch.charCodeAt(0)) % 991, 3) % C2.length]; return k; };
+    const costly = k => (J.EB[k].c || []).some(c => c.cost); if (S().t < 12) for (let i = L.length - 1; i >= 0; i--) if (costly(L[i])) L.splice(i, 1);   /* 前 12 回合不出要花錢的私事 */
+    { const i = L.indexOf('wed'); if (i >= 0 && (D().HB[n] || {}).kd !== 'h') L.splice(i, 1); }   /* 成親：只有人類武將 */
+    if (S().pvTurn === S().t && S().pvWho !== n) return null;   /* 一回合最多一件私事 */
+    const C2 = L.filter(ok); if (!C2.length) return null; const k = C2[[...(n + S().t)].reduce((a, ch) => (a * 17 + ch.charCodeAt(0)) % 991, 3) % C2.length]; S().pvTurn = S().t; S().pvWho = n; return k; };
 
+  /* 事件花費跟著國力走：金額 ×（每回合金收入 ÷ 300，0.6～2.5 倍），取整到 50；前 12 回合最多花持有金的 15%（開局不會被事件吃光） */
+  function cst(c) { if (!c || !c.gold) return c; const f = pf(), inc = TK.factionIncome ? TK.factionIncome(f).gold : 300, k = Math.max(0.6, Math.min(2.5, inc / 300)); let g = Math.max(50, Math.round(c.gold * k / 50) * 50);
+    if (S().t < 12) g = Math.min(g, Math.max(50, Math.floor((S().F[f].res.gold || 0) * 0.15 / 50) * 50)); return Object.assign({}, c, { gold: g }); }
   /* ---------- 判定與結果 ---------- */
   const chance = (n, chk, vs) => { if (chk[0] === 'luck') return 0.5; if (vs && H(vs)) { const i = chk[0]; return Math.max(0.1, Math.min(0.9, 0.5 + (TK.hs(n)[i] - TK.hs(vs)[i]) / 50)); }   /* 對手是人：比雙方能力 */ const s = TK.hs(n), v = chk.reduce((a, i) => a + s[i], 0) / chk.length; return Math.max(0.1, Math.min(0.95, (v - 35) / 55)); };
   const tier = p => (p >= 0.75 ? ['有把握', P.ok] : p >= 0.45 ? ['難說', '#b07a10'] : ['勉強', P.ng]);
   const RN = { gold: '金', food: '糧', wood: '木', stone: '石', iron: '鐵' }, DN = { agr: '農業', com: '商業', sec: '治安', tec: '技術' };
   function itemPick(rk) { const own = new Set((fs().items || []).concat(...Object.values(S().H).map(h => h.it || []))), L = D().IT.list.filter(q => q.r === rk && !own.has(q.n)); return pick(L.length ? L : D().IT.list.filter(q => q.r === rk)); }
   function apply(id, e, ev, who) { const x = S().X[id], f = pf(), s = fs(), out = [], n = N(), lc = q => (TK.loyCap ? TK.loyCap(q) : 100);
-    const loy = (q, v) => { const h = H(q); if (!h || TK.isLord(q) || !v) return; h.loy = Math.max(0, Math.min(lc(q), (h.loy || 0) + v)); out.push(q + ' 忠誠 ' + (v > 0 ? '+' : '') + v); };
+    const loy = (q, v) => { const h = H(q); if (!h || TK.isLord(q) || !v) return; if (v < -2) v = -2;   /* 拒絕最多扣 2 */ h.loy = Math.max(h.loyMin || 0, Math.min(lc(q), (h.loy || 0) + v)); out.push(q + ' 忠誠 ' + (v > 0 ? '+' : '') + v); };
     for (const k in e) { const v = e[k];
       if (RN[k]) { s.res[k] = Math.max(0, (s.res[k] || 0) + v); out.push(RN[k] + ' ' + (v > 0 ? '+' : '') + v); }
       else if (k === 'foodP') { const d = Math.round((s.res.food || 0) * v); s.res.food = Math.max(0, s.res.food + d); out.push('糧 ' + (d > 0 ? '+' : '') + d); }
@@ -149,6 +156,8 @@ G.TK = G.TK || {};
       else if (k === 'hrel') { if (TK.hrelAdd && ev.a && ev.b) { TK.hrelAdd(ev.a, ev.b, v); out.push(ev.a + ' 與 ' + ev.b + ' 的關係 +' + v); } }
       else if (k === 'poach') { const h = H(ev.b); if (h && h.f && h.f !== f) { h.loy = Math.max(0, (h.loy || 0) - v); out.push(ev.b + ' 對 ' + fname(h.f) + ' 的忠誠 −' + v); } }
       else if (k === 'itemM') { const q = itemPick('名物'); if (q) { (s.items = s.items || []).push(q.n); out.push('得到「' + q.n + '」'); } }
+      else if (k === 'stat') { const h = H(who); if (h) { const b = (D().HB[who] || {}).s || [50, 50, 50, 50, 50], i = b[0] >= b[2] ? 0 : 2; h.gr = h.gr || [0, 0, 0, 0, 0]; h.gr[i] += v; out.push(who + ' ' + ['統率', '武力', '智力', '政治', '魅力'][i] + ' +' + v + '（永久）'); } }   /* 學兵法：統率或智力永久 +2 */
+      else if (k === 'loyMin') { const h = H(who); if (h) { h.loyMin = Math.max(h.loyMin || 0, v); if (h.loy < v) h.loy = v; out.push(who + ' 忠誠不會低於 ' + v + '（不會被挖角）'); } }   /* 成親、還人情：忠誠下限 */
       else if (k === 'xp') { if (who && TK.gainXp) { TK.gainXp(who, v); out.push(who + ' 經驗 +' + v); } }
       else if (k === 'hire') { const h = H(ev.a), lead = lordOf(id); if (h && !h.f) { const r = Math.min(0.95, (TK.visitRate ? TK.visitRate(f, lead, ev.a) : 0.4) + 0.25); if (rnd() < r) { h.f = f; h.at = id; h.loy = Math.round(55 + TK.hs(lead)[4] * 0.3); h.low = 0; if (TK.hBump) TK.hBump(); out.push(ev.a + ' 加入'); } else return null; } } }
     return out; }
@@ -178,6 +187,7 @@ G.TK = G.TK || {};
     const bx = 16 + G.SAFE.l, bw = W - 32 - G.SAFE.l - G.SAFE.r; K.washi(bx, by, bw, bh);
     if (p.title) { c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(p.title).width + 28; X.box(W / 2 - tw / 2, G.SAFE.t + 10, tw, 26, 'rgba(26,15,12,.86)', '#c9a45c', 13); G.txt(p.title, W / 2, G.SAFE.t + 23.5, 12, '#f0d896', 'center', G.FONT_S, 900); }
     X.push({ x: 0, y: 0, w: W, h: Hh, t: 'talkAdv', f: () => { if (p.i < p.seq.length) { p.i++; if (p.i >= p.seq.length && p.after) { const f = p.after; p.after = null; f(p); } } else if (!p.opts) X.back(); } });
+    if (p.skip) X.btn(W - 108 - G.SAFE.r, G.SAFE.t + 8, 96, 30, '全部略過', () => p.skip(), { fs: 12 });   /* 差事回報一次很多筆：可一次跳過 */
     if (p.i < p.seq.length) { const who = ln.s === 'L' ? p.L : p.R, nm = who.lab || who.n || ''; if (nm) { c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(nm).width + 26, nx = ln.s === 'L' ? bx + 20 : bx + bw - 20 - tw; if (!K.nine('ui_nameplate', nx, by - 13, tw, 24, 0.5)) X.box(nx, by - 13, tw, 24, '#5a2a14', '#c9a45c', 4); G.txt(nm, nx + tw / 2, by - 0.5, 13, '#f6ecd6', 'center', G.FONT_S, 900); }
       X.para(ln.t, bx + 26, by + 26, bw - 52, 15, P.ink, 21); G.txt('▼', bx + bw - 22, by + bh - 16, 12, 'rgba(133,79,11,' + (0.5 + 0.5 * Math.sin(G.t / 8)) + ')', 'center'); }
     else if (p.opts) { const L = p.opts, n = L.length, cols = n > 3 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols), gw = 12, ow = Math.min(OPT_W, (bw - 40 - gw * (cols - 1)) / cols), gx0 = bx + (bw - (ow * cols + gw * (cols - 1))) / 2,   /* 選項固定寬（最多 OPT_W），整組置中 */ ask = p.ask, top = ask ? 30 : 0, oh = rows > 1 ? (ask ? 32 : 36) : 46, oy = by + top + (bh - top - rows * oh - (rows - 1) * 6) / 2; if (ask) G.txt(ask, bx + 26, by + 20, 13, P.ink, 'left', G.FONT_S, 900);
@@ -196,14 +206,14 @@ G.TK = G.TK || {};
     const lead = hero ? (D().FB[pf()] || {}).lead : ld, L0 = { n: lead, bu: hBust(lead), lab: lead };
     const fin = (pp, lines, res, ok) => { const list = CL.active(id), j = list.indexOf(ev); if (j >= 0) list.splice(j, 1); pp.seq = seqOf(lines, v); pp.i = 0; pp.res = res || []; pp.opts = null;
       TK.log(id, { k: 'ce', n: d.n, r: (res || []).join('、'), hn: pp.L.n }); };
-    const choose = (pp, o) => { if (o.cost && !TK.afford(pf(), o.cost)) return;
+    const choose = (pp, o0) => { const o = Object.assign({}, o0, { cost: cst(o0.cost) }); if (o.cost && !TK.afford(pf(), o.cost)) return;
       const go = n => { if (o.cost) TK.pay(pf(), o.cost); let ok = true; if (o.chk) { ok = rnd() < chance(n, o.chk, o.vs ? ev.a : null); if (n && o.chk[0] !== 'luck' && H(n)) H(n).busy = 1; }
         pp.L = n ? { n, bu: hBust(n), lab: n } : pp.L; v.H = n || ld; const r = apply(id, ok ? (o.e || {}) : (o.f || {}), ev, hero ? ev.a : n);
         if (r === null) ok = false; const lines = ok ? o.r : (o.rf || o.r); fin(pp, lines, (o.cost ? Object.keys(o.cost).map(k => RN[k] + ' −' + o.cost[k]) : []).concat(r || []), ok); };
       if (o.chk && o.chk[0] !== 'luck') { const L = freeAt(id); pp.seq = []; pp.i = 0; pp.ask = '要派誰去？';
         pp.opts = L.slice(0, 6).map(n => { const [t, col] = tier(chance(n, o.chk, o.vs ? ev.a : null)); return { t: n, sub: t, subc: col, f: q => go(n) }; }).concat([{ t: '返回', f: q => menu(q) }]); }
       else go(null); };
-    const menu = pp => { pp.seq = []; pp.i = 0; pp.opts = d.c.map(o => { const t = fill(o.t, v), poor = o.cost && !TK.afford(pf(), o.cost), noH = o.chk && o.chk[0] !== 'luck' && !freeAt(id).length;
+    const menu = pp => { pp.seq = []; pp.i = 0; pp.opts = d.c.map(o0 => { const o = Object.assign({}, o0, { cost: cst(o0.cost) }), t = fill(o.t, v), poor = o.cost && !TK.afford(pf(), o.cost), noH = o.chk && o.chk[0] !== 'luck' && !freeAt(id).length;
       return { t, sub: o.cost ? Object.keys(o.cost).map(k => RN[k] + ' ' + o.cost[k]).join('　') : o.chk && o.chk[0] !== 'luck' ? '派武將' : '', off: poor || noH, why: poor ? '資源不足' : '沒有可派的武將', f: q => choose(q, o) }; }); };
     openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p); };
   /* 城內畫面上的「！」氣泡（419 呼叫）：回傳要登記的按鈕 */
@@ -242,11 +252,28 @@ G.TK = G.TK || {};
     const th = (S().A || []).find(a => a.f !== f && a.mode === 'atk' && S().X[a.tgt] && S().X[a.tgt].o === f); if (th) return [fill(A.threat, { F: fname(th.f), T: M().siteName(th.tgt) }), 'mil'];
     if ((s.res.food || 0) < 1500) return [A.food, 'trade']; if (x.dev.sec < 60) return [A.sec, 'd']; if (x.wall && x.wall.some(L => L.some(q => q < 1))) return [A.wall, 'mil']; if (TK.teams(x.tr) < 3) return [A.troop, 'mil'];
     if (!(s.rs || []).length && TK.citiesOf(f).some(i => bAt(S().X[i], 'kenkyu').length)) return [A.idle, 'tech'];
-    if (!x.q && TK.freeSlot(x) >= 0) { const k = bAt(x, 'ichi').length < 2 ? 'ichi' : bAt(x, 'ta').length < 2 ? 'ta' : 'souko'; if (cg.best(id, k)) return [fill(A.slot, { B: D().N.bld[k].n }), 'build:' + k]; }
+    if (!TK.qFull(x) && TK.freeSlot(x) >= 0) { const k = bAt(x, 'ichi').length < 2 ? 'ichi' : bAt(x, 'ta').length < 2 ? 'ta' : 'souko'; if (cg.best(id, k)) return [fill(A.slot, { B: D().N.bld[k].n }), 'build:' + k]; }
     if ((s.res.gold || 0) > 8000) return [A.gold, 'd']; const fo = foes()[0]; if (fo && TK.rel(f, fo).fr < 30) return [fill(A.foe, { F: fname(fo) }), 'dipl']; return [A.ok, null]; }
   /* 照辦：開對應畫面 */
   function doAdv(p, k) { if (k === 'd') { p.tab = 'd'; p.sel = null; p.mode = null; } else if (/^build:/.test(k)) { const b = k.slice(6), t = TK.CG.best(p.id, b); if (t) { p.mode = 'build'; p.bt = t; p.pick = b; p.sel = null; p.tab = 'b'; } }   /* 直接選好最佳空地與建築 */ else if (k === 'mil') X.panel({ k: 'mil', back: p }); else if (k === 'trade') X.panel({ k: 'trade', tab: 'mk', back: p }); else if (k === 'tech') X.panel({ k: 'tech', br: 'nai', back: p }); else if (k === 'dipl') X.panel({ k: 'dipl', back: p }); }
   /* 點城內武將：武將主動開口——有私事先說私事（直接進事件選項）；否則六成給當下的建言（照辦／再說），其餘閒聊（每回合第一次聊忠誠 +1–3），點一下就結束 */
+  /* ---------- 差事對話（428）：出發一句＋勢力主回一句；回報分大成功／一般；勢力主自己去的，由重臣跟他說 ---------- */
+  const RU = [], pickU = a => { if (!a || !a.length) return ''; const L = a.filter(q => !RU.includes(q)), q = pick(L.length ? L : a); RU.push(q); if (RU.length > 60) RU.shift(); return q; };   /* 最近用過的台詞先不重複 */
+  const jkey = o => (o.k === 'dev' ? 'dev_' + o.it : o.k);
+  const advisor = n => TK.heroesOf(pf()).filter(q => q !== n && !H(q).cap).sort((a, b) => TK.hs(b)[3] + TK.hs(b)[2] - TK.hs(a)[3] - TK.hs(a)[2])[0];
+  function jobLines(o, tier) { const L = TK.JOB && TK.JOB.L; if (!L || !J) return null; const FL = (D().FB[pf()] || {}).lead, id = o.id || S().F[pf()].capId, cu = cul(id), key = jkey(o);
+    const v = { L: J.ht[cu], C: M().siteName(id), J: (L.jn || {})[key] || '', B: o.it && D().N.bld[o.it] ? D().N.bld[o.it].n : '', N: o.n };
+    if (o.n === FL) { const a = advisor(o.n); if (!a) return null; const P = tier === 'go' ? L.lordGo : tier === 'big' ? L.lordBig : L.lordNorm;
+      return { id, L: { n: FL, bu: hBust(FL), lab: FL }, R: { n: a, bu: hBust(a), lab: a }, seq: seqOf(['v:' + pickU(P), pickU(L.lordAck[tier])], v) }; }
+    const ty = htype(o.n), A = tier === 'go' ? L.go : tier === 'big' ? L.big : L.norm, T = (tier === 'go' ? L.goT : tier === 'big' ? L.bigT : L.normT) || {};
+    const own = L.own && L.own[o.n] && L.own[o.n][tier], line = own && rnd() < 0.35 ? pickU(own) : T[ty] && rnd() < 0.35 ? pickU(T[ty]) : pickU(A[key] || A.dev_agr);
+    return { id, L: { n: FL, bu: hBust(FL), lab: FL }, R: { n: o.n, bu: hBust(o.n), lab: o.n }, seq: seqOf(['v:' + line, pickU(L.ack[tier])], v) }; }
+  CL.jobGo = function (n, back) { const jb = TK.JOB, o0 = jb && (jb.last && jb.last.n === n ? jb.last : jb.of(n)); if (jb) jb.last = null; if (!o0) return;
+    const o = { n, k: o0.k, it: o0.it || o0.item || '', id: o0.id }, t = jobLines(o, 'go'); if (!t) { X.toast(n + ' 出發'); return; } openTalk(t, back); };
+  CL.jobRep = function () { const Q = S().jr || []; const o = Q.shift(); if (!o) return false; const t = jobLines(o, o.big ? 'big' : 'norm');
+    if (!t) { X.toast(o.n + '　' + o.res.join('、')); return true; }
+    t.title = o.big ? '大成功' : ''; t.after = q => { q.res = o.res; }; if (Q.length) t.skip = () => { const R = Q.splice(0); U.V.pnl = null; if (R.length) X.toast(R.map(r => r.n + ' ' + r.res.join('、')).join('　')); };
+    openTalk(t, null); return true; };
   CL.heroTalk = function (p, n) { if (!J) { X.panel({ k: 'heroes', sel: n, back: p }); return; } const id = p.id, cu = cul(id), h = H(n), ty = htype(n), v = { L: J.ht[cu], C: M().siteName(id) }, ld = lordOf(id);
     const FL = D().FB[pf()].lead, R0 = { n, bu: hBust(n), lab: n }, L0 = n === FL ? { n: '', bu: null } : { n: FL, bu: hBust(FL), lab: FL };   /* 左邊＝勢力主（玩家），右邊＝說話的武將 */
     const pv = CL.pv(n, id);

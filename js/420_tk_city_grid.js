@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/420_tk_city_grid.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.814.0  (2026-12-19)　新增：城內俯視格子（城內改版計畫 v3 第 1 期的純邏輯）；第 2 期：相鄰加成、地塊特性、拆除、移建、清林；寫入城的旬報（拆除、移建、清林）；特色建築放進城內（x.ft，CG.feats／featTile，bAt 標 −3，不能移）；水岸那一排不蓋城牆（CG.isShore）；町屋數改看人口絕對值（numbers.city.houseFull 24000 才蓋滿），開局約三成；電腦每 12 回合重排城內建築（aiLayout）
  * 說明    : 天下爭霸——城內格子（純邏輯，不碰畫面）。畫面在 419。
  *           格子 13×13，(i,j) 為 0–12，本丸 3×3 在中央（d≤1，d＝max(|i−6|,|j−6|)）。原圖座標：x＝1440＋(i−j)×96、y＝288＋(i+j)×48。
@@ -52,7 +53,7 @@ G.TK = G.TK || {};
   CG.isLakeL = (id, k) => CG.terrain(id).lakeL.includes(k);
 
   /* ---------- 建築、小路、格子種類 ---------- */
-  CG.bAt = function (x) { const m = {}; (x.b || []).forEach((b, i) => { if (b && b.t) m[b.t] = i; }); (x.ft || []).forEach(q => { if (q.t) m[q.t] = -3; });   /* −3＝特色建築 */ if (x.q && x.q.k === 'b' && x.q.t) m[x.q.t] = -2; return m; };   /* −2＝施工中的新建物 */
+  CG.bAt = function (x) { const m = {}; (x.b || []).forEach((b, i) => { if (b && b.t) m[b.t] = i; }); (x.ft || []).forEach(q => { if (q.t) m[q.t] = -3; });   /* −3＝特色建築 */ for (const q of TK.qs(x)) if (q.k === 'b' && q.to === 1 && q.t) m[q.t] = -2; return m; };   /* 所有新建中的格子 */   /* −2＝施工中的新建物 */
   CG.inR = (x, i, j) => dOf(i, j) <= CG.R(x);
   CG.isRoad = (x, i, j) => CG.axis(i, j) && dOf(i, j) <= CG.R(x);
   CG.isRd = (x, i, j) => (x.rd || []).includes(key(i, j));
@@ -69,7 +70,7 @@ G.TK = G.TK || {};
     if (CG.terAt(id, i, j) === 'hill') o.hill = 1; return o; };
   /* 這一格能不能蓋 k（k 省略＝任何建物） */
   CG.can = function (id, i, j, k) { const x = TK.S.X[id]; if (i < 0 || j < 0 || i >= NN || j >= NN) return '格子外';
-    if (dOf(i, j) <= 1) return '本丸'; if (!CG.inR(x, i, j)) return '本丸影響範圍外'; if (CG.axis(i, j)) return '大手道';
+    if (dOf(i, j) <= 1) return '本丸'; if (CG.axis(i, j)) return '大手道';   /* 整張格子一開始都能蓋；本丸範圍只決定城牆 */
     if (CG.isRd(x, i, j)) return '小路'; const t = CG.terAt(id, i, j); if (t && t !== 'hill') return CG.TN[t];
     if (CG.bAt(x)[key(i, j)] !== undefined) return '已有建築';
     if (k === 'minato' && (!TK.D.S[id].port || !CG.water(id, i, j))) return '港口要蓋在靠水的格子';
@@ -146,7 +147,7 @@ G.TK = G.TK || {};
 
   /* ---------- 拆除、移建、清林（第 2 期） ---------- */
   const cmd1 = f => { const s = TK.S.F[f]; if (s.cmd <= 0) return '命令不足'; s.cmd--; return true; };
-  const pre = (f, x) => (!TK.own(x, f) ? '不是自己的領地' : x.q ? '已有工程進行中' : (TK.S.pend || []).some(q => q.id === CG.idOf(x)) ? '城被包圍中' : TK.S.F[f].cmd <= 0 ? '命令不足' : true);
+  const pre = (f, x) => (!TK.own(x, f) ? '不是自己的領地' : (TK.S.pend || []).some(q => q.id === CG.idOf(x)) ? '城被包圍中' : TK.S.F[f].cmd <= 0 ? '命令不足' : true);
   CG.demoRefund = (x, b) => { const o = {}; for (let l = 1; l <= b.lv; l++) { const c = TK.bldCost(b.k, l, x); for (const r in c) o[r] = (o[r] || 0) + c[r]; } for (const r in o) o[r] = Math.round(o[r] * (CN().demoBack || 0.3)); return o; };
   CG.demolish = function (f, id, idx) { const x = TK.S.X[id], b = x.b[idx]; if (!b) return '沒有建築'; const ok = pre(f, x); if (ok !== true) return ok;
     const back = CG.demoRefund(x, b); cmd1(f); const res = TK.S.F[f].res; for (const r in back) res[r] = (res[r] || 0) + back[r]; x.b[idx] = null; if (f === TK.S.pf) TK.log(id, { k: 'demo', b: b.k }); return true; };
@@ -177,6 +178,6 @@ G.TK = G.TK || {};
   CG.fix = function (id) { const x = TK.S.X[id]; if (!x || !x.city || !x.b) return;
     if (!x.ft) x.ft = CG.feats(id).map(c => ({ id: c })); for (const q of x.ft) if (!q.t) { const t = CG.featTile(id, q.id); if (t) q.t = t; }
     for (const b of x.b) if (b && !b.t) { const t = CG.best(id, b.k === 'minato' && !TK.D.S[id].port ? 'ta' : b.k); if (t) b.t = t; }
-    if (x.q && x.q.k === 'b' && !x.q.t) x.q.t = CG.best(id, x.q.b); };
+    for (const q of TK.qs(x)) if (q.k === 'b' && !q.t) q.t = CG.best(id, q.b); };
   TK.cityFix = function () { for (const id in TK.S.X) if (TK.S.X[id].city) CG.fix(id); };
 })();

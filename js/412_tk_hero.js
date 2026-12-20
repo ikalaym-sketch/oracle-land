@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；在野武將記得你的恩情（h.fav）時，登用成功率 +20%（36 回合）
  * 舊版    : r3.814.0  (2026-12-19)　新增：英雄系統（等級經驗、成長、忠誠與野心、叛逃、特性、名物、賞賜、訪才登用、俘虜登用率、學習特性）；茶屋提高登用率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；武將關係值（初始依出身、宿敵；同隊加成、登用、勝仗 +3、同城不和掉忠誠）
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
@@ -22,7 +23,9 @@ G.TK = G.TK || {};
   const TK = G.TK, D = () => TK.D, S = () => TK.S, H = n => TK.S.H[n], HB = n => TK.D.HB[n];
   const rnd = () => TK.rnd();
   const TR = () => D().TR, IT = () => D().IT;
-  const trOf = n => (TR()._by || (TR()._by = Object.fromEntries(TR().gen.map(q => [q.n, q]).concat(TR().sp.map(q => [q.n, Object.assign({ c: '特殊' }, q)]))))) [n];
+  const GOK = '・極', trOf0 = n => (TR()._by || (TR()._by = Object.fromEntries(TR().gen.map(q => [q.n, q]).concat(TR().sp.map(q => [q.n, Object.assign({ c: '特殊' }, q)]))))) [n];
+  const trOf = n => { if (!n || !n.endsWith(GOK)) return trOf0(n); const C = TR()._gk = TR()._gk || {}; if (C[n]) return C[n]; const b = trOf0(n.slice(0, -GOK.length)); if (!b) return null;   /* 等級送的強化版：效果 ×1.5 */
+    return (C[n] = { n, c: b.c, gk: 1, d: b.d.replace(/(\d+(?:\.\d+)?)/g, v => String(Math.round(v * 1.5 * 10) / 10)), e: b.e.map(e => [e[0], typeof e[1] === 'number' ? Math.round(e[1] * 1.5 * 1000) / 1000 : e[1], e[2]]) }); };
   const itOf = n => (IT()._by || (IT()._by = Object.fromEntries(IT().list.map(q => [q.n, q])))) [n];
   TK.trOf = trOf; TK.itOf = itOf;
   TK.isLord = n => { const h = H(n); return !!(h && h.f && D().FB[h.f] && D().FB[h.f].lead === n); };
@@ -70,16 +73,51 @@ G.TK = G.TK || {};
   TK.hsBonus = n => { const b = HB(n).s, s = TK.hs(n); return s.map((v, i) => v - b[i]); };
 
   /* ---------- 經驗、升級 ---------- */
-  TK.xpNeed = lv => 100 + 40 * lv;
-  TK.gainXp = function (n, v) { const h = H(n); if (!h || !h.lv || h.dead) return; h.xp += Math.round(v);
+  TK.xpNeed = () => 200;   /* 每 200 經驗升 1 級，最高 Lv50 */
+  TK.mainSt = n => { const b = HB(n).s; return b.indexOf(Math.max(...b)); };   /* 主屬性＝得意項目（原始最高的能力） */
+  TK.gainXp = function (n, v) { const h = H(n); if (!h || !h.lv || h.dead) return; h.xp += Math.round(v); if (h.lv >= 50) { h.xp = 0; return; }
     while (h.lv < 50 && h.xp >= TK.xpNeed(h.lv)) { h.xp -= TK.xpNeed(h.lv); h.lv++;
-      const base = HB(n).s, k = 1 + (rnd() < 0.5 ? 1 : 0); for (let j = 0; j < k; j++) { const w = base.map((s, i) => (TK.hs(n)[i] >= 100 ? 0 : s * s)), tot = w.reduce((a, q) => a + q, 0); if (!tot) break; let r = rnd() * tot, i = 0; while (r > w[i]) { r -= w[i]; i++; } h.gr[i]++; }
+      const ms = TK.mainSt(n), cur = TK.hs(n); if (cur[ms] < 100) h.gr[ms]++;   /* 每級：主屬性 +1、其他隨機一項 +1；每 10 級五項全 +1 */
+      const O = [0, 1, 2, 3, 4].filter(i => i !== ms && cur[i] < 100); if (O.length) h.gr[O[Math.floor(rnd() * O.length)]]++;
+      if (h.lv % 10 === 0) for (let i = 0; i < 5; i++) h.gr[i]++;
       const q = h.f === S().pf ? (S().hq = S().hq || []) : null;   /* 玩家的升級訊息：回合結束時一起顯示 */
-      if (TR().lvAt.includes(h.lv) && h.tr.length < TR().max) { const t = pickTrait(n, h.tr, rnd()); if (t) { h.tr.push(t); if (q) q.push({ k: 'trait', n, t }); } }
+      if (TR().lvAt.includes(h.lv)) TK.trOffer(n, h.lv);
       if (q) q.push({ k: 'lvup', n, lv: h.lv }); }
-    TK.hBump(); };
+    if (h.lv >= 50) h.xp = 0; TK.hBump(); };
+  /* 等級特性（Lv10／30／50）：給 3 個候選；Lv30、50 是強化版，並有 15%／30% 機率出現特殊特性。玩家：存到 S.tro 等選；電腦：有空位就拿第一個 */
+  TK.trCands = function (n, lv) { const h = H(n), have = new Set((h.tr || []).map(t => t.replace(GOK, ''))), st = HB(n).s, Cc = TR().cats, best = st.indexOf(Math.max(...st)), pc = Object.keys(Cc).filter(c => Cc[c].includes(best));
+    const ok = q => !have.has(q.n) && !q.e.every(e => e[2] === 'x'), A = TR().gen.filter(q => ok(q) && pc.includes(q.c)), B = TR().gen.filter(q => ok(q) && !pc.includes(q.c)), out = [];
+    const take = L => { if (!L.length) return; const i = Math.floor(rnd() * L.length); out.push(L.splice(i, 1)[0].n); };
+    take(A); take(A.length ? A : B); take(B.length ? B : A); const g = lv >= 30 ? out.map(t => t + GOK) : out;
+    const spP = lv >= 50 ? 0.3 : lv >= 30 ? 0.15 : 0; if (spP && rnd() < spP) { const used = new Set(); for (const k in S().H) for (const t of S().H[k].tr || []) used.add(t);
+      const L = TR().sp.filter(q => !used.has(q.n) && !q.e.every(e => e[2] === 'x')); if (L.length) g[g.length - 1] = L[Math.floor(rnd() * L.length)].n; }
+    return g; };
+  TK.trOffer = function (n, lv) { const h = H(n); if (!h) return; const L = TK.trCands(n, lv); if (!L.length) return;
+    if (h.f && h.f === S().pf) { (S().tro = S().tro || []).push({ n, lv, L }); return; }
+    if (h.tr.length < TR().max) h.tr.push(L[0]); };
+  /* 玩家選：t＝要拿的特性，rp＝要換掉的（滿了才要），t 為 null＝放棄 */
+  TK.trTake = function (n, t, rp) { const h = H(n), Q = S().tro || []; const i = Q.findIndex(q => q.n === n); if (i < 0) return '沒有待選的特性'; if (t && !Q[i].L.includes(t)) return '不在候選裡';
+    if (t) { if (h.tr.length >= TR().max) { const j = h.tr.indexOf(rp); if (j < 0) return '要選一個換掉的特性'; const r = trOf(rp); if (r && r.c === '特殊') return '特殊特性不能替換'; h.tr.splice(j, 1); } h.tr.push(t); }
+    Q.splice(i, 1); TK.hBump(); return true; };
   /* 打完一仗（406 呼叫）：贏 120、輸 60 */
-  TK.battleXp = function (win, lose) { for (const n of win || []) TK.gainXp(n, 120); for (const n of lose || []) TK.gainXp(n, 60); };
+  TK.battleXp = function (win, lose) { const kb = 50 * Math.min(3, (lose || []).length); for (const n of win || []) TK.gainXp(n, 120 + kb); for (const n of lose || []) TK.gainXp(n, 60); };   /* 打完一仗：贏 120＋每個擊敗的敵將 50（最多算 3 個）；輸 60 */
+
+  /* ---------- 修練所：指定能力 +1～2，沒指定的有機率其中一項 +1；最高級可指定 2 項；每項每人最多 10 次 ---------- */
+  const SHN = () => (D().N.hero && D().N.hero.shuren) || { gold: 300, max: 10, side: 0.1 };
+  TK.shurenLv = x => (x && x.b || []).reduce((m, b) => (b && b.k === 'shuren' ? Math.max(m, b.lv) : m), 0);
+  TK.shurenPick = x => (TK.shurenLv(x) >= ((D().N.bld.shuren || {}).max || 5) ? 2 : 1);   /* 可以指定幾項 */
+  TK.shurenCost = n => SHN().gold * ((H(n).ts || 0) + 1);   /* 第幾次修練 × 300 */
+  TK.shurenOk = function (f, id, n, P) { const x = S().X[id], h = H(n), fs = S().F[f]; if (!x || x.o !== f || !x.city) return '不是自己的城'; const lv = TK.shurenLv(x); if (!lv) return '這座城沒有修練所';
+    if (!h || h.f !== f || h.cap || h.dead) return '不是我方武將'; if (h.busy || h.arm || h.learn) return '武將本回合已行動';
+    if (!P || !P.length) return '先選要修練的能力'; if (P.length > TK.shurenPick(x)) return '最多選 ' + TK.shurenPick(x) + ' 項'; const tn = h.tn || [];
+    if ((h.ts || 0) >= SHN().max) return '修練次數已用完';   /* 每人合計 10 次（指定 2 項也算 1 次） */ if (fs.cmd <= 0) return '命令不足'; if (fs.res.gold < TK.shurenCost(n)) return '金不足'; return true; };
+  TK.shuren = function (f, id, n, P) { const ok = TK.shurenOk(f, id, n, P); if (ok !== true) return ok; const h = H(n), fs = S().F[f], x = S().X[id];
+    fs.res.gold -= TK.shurenCost(n); fs.cmd--; h.busy = 1; h.tn = h.tn || [0, 0, 0, 0, 0]; for (const i of P) h.tn[i]++; h.ts = (h.ts || 0) + 1;   /* 次數在派出時就算 */
+    TK.JOB.add({ n, f, k: 'shuren', id, P: P.slice(), side: SHN().side * TK.shurenLv(x), si: P[0], v: 0 }); TK.hBump(); return true; };   /* 428：下回合才加能力；大成功＝指定的都 +2、副屬性機率加倍 */
+  /* 電腦：有修練所、金夠、命令多時，偶爾讓空閒武將修練主屬性 */
+  TK.shurenAI = function (f) { const s = S(), fs = s.F[f]; if (fs.cmd < 3 || fs.res.gold < 3000 || rnd() > 0.2) return;
+    for (const id of TK.citiesOf(f)) { if (!TK.shurenLv(s.X[id])) continue; const n = TK.heroesOf(f).find(q => s.H[q].at === id && !s.H[q].busy && !s.H[q].arm && !s.H[q].learn); if (!n) continue;
+      TK.shuren(f, id, n, [TK.mainSt(n)]); return; } };
 
   /* ---------- 帶隊數（天狗兵法） ---------- */
   TK.leadAdd = n => TK.hv(n, 'leadAdd', 'a');
@@ -113,7 +151,7 @@ G.TK = G.TK || {};
   TK.visit = function (f, env, t) { const s = S().F[f], h = H(t), e = H(env);
     if (!h || h.f || h.dead || h.cap) return '不是在野武將'; if (!S().X[h.at] || S().X[h.at].o !== f) return '要在我方領地才能拜訪';
     if (!e || e.f !== f || e.busy || e.arm) return '武將本回合已行動'; if (h.tried === S().t) return '本回合已經拜訪過'; if (s.cmd <= 0) return '命令不足';
-    s.cmd--; e.busy = 1; h.tried = S().t; if (rnd() >= TK.visitRate(f, env, t)) return false;
+    s.cmd--; e.busy = 1; h.tried = S().t; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); if (rnd() >= TK.visitRate(f, env, t)) return false;
     h.f = f; h.loy = Math.round(55 + TK.hs(env)[4] * 0.3); h.low = 0; TK.hBump(); return true; };
   /* 俘虜登用（406 TK.judge 呼叫）：看勢力主魅力 */
   TK.capRate = function (by, n) { const L = D().FB[by].lead, c = TK.hs(L)[4], a = H(n).amb || 50;
@@ -139,7 +177,7 @@ G.TK = G.TK || {};
     for (const n in s.H) { const h = s.H[n]; if (!h.lv || h.dead) continue;
       if (h.learn) { h.busy = 1; if (--h.learn.left <= 0) { if (h.tr.length < TR().max) h.tr.push(h.learn.n); if (h.f === s.pf) ev.push({ k: 'learn', n, t: h.learn.n }); h.learn = null; TK.hBump(); } }
       if (!h.f || h.cap || TK.isLord(n)) continue;
-      if (season && h.amb >= 70) h.loy = Math.max(0, h.loy - 1);
+      if (season && h.amb >= 70) h.loy = Math.max(h.loyMin || 0, h.loy - 1);   /* 成親、還人情：忠誠下限 */
       const x = s.X[h.at]; if (x && x.city && x.o === h.f) h.loy = Math.min(TK.loyCap(n), h.loy + TK.cv(x, 'loyCity'));
       h.low = h.loy < 40 ? (h.low || 0) + 1 : 0;
       if (h.low >= 6 && h.amb >= 70 && !h.arm && rnd() < 0.1) { const f = h.f; h.f = ''; h.low = 0; h.learn = null; for (const id in s.X) if (s.X[id].lord === n) { s.X[id].lord = ''; s.X[id].dl = ''; } TK.hBump(); if (f === s.pf) ev.push({ k: 'defect', n }); } }
@@ -157,5 +195,6 @@ G.TK = G.TK || {};
     for (const n of TK.heroesOf(f)) { if (fs.cmd <= 1) break; const h = s.H[n]; if (TK.isLord(n) || h.loy >= 50 || fs.res.gold < 3000) continue; TK.reward(f, n, h.loy < 35 ? 'g1000' : 'g500'); }
     if (fs.cmd > 1) { const W = TK.wildAt(f); if (W.length && rnd() < 0.4) { const env = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0]; if (env) TK.visit(f, env, W[0]); } }
     if (fs.cmd > 2 && fs.res.gold > 6000 && rnd() < 0.15) { const L = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm && !s.H[n].learn && s.H[n].tr.length < TR().max && TK.canLearnAt(n));
-      for (const n of L) { const t = TR().gen.find(q => TK.learnOk(n, q.n) === true && !q.e.every(e => e[2] === 'x')); if (t && TK.learn(f, n, t.n) === true) break; } } };
+      for (const n of L) { const t = TR().gen.find(q => TK.learnOk(n, q.n) === true && !q.e.every(e => e[2] === 'x')); if (t && TK.learn(f, n, t.n) === true) break; } }
+    TK.shurenAI(f); };
 })();

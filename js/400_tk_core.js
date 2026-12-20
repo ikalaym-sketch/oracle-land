@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/400_tk_core.js
- * 版本    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.813.0  (2026-12-19)　新增：天下爭霸模式外殼、獨立存檔；讀檔補研發狀態；英雄系統（412）接入；外交與貿易（417）接入；420 城內格子：開局、讀檔都把建築放到格子上（TK.cityFix）
  * 說明    : 天下爭霸——模式外殼。首頁「天下爭霸」→ TK.enter()：載入資料 → G.mode＝'tenka' → 選勢力畫面。
  *           09_main 的 G.step／G.render、04_ui 的觸控／滑鼠／鍵盤，遇到 'tenka' 模式一律交給這裡（TK.step／draw／down／move／up／wheel／key）。
@@ -29,7 +30,7 @@ G.TK = G.TK || {};
   TK.restore = function (slot) { try { const o = JSON.parse(localStorage.getItem(KEY + '_' + slot) || 'null'); if (!o || !o.S || o.S.v !== 1) return false; TK.S = o.S; if (TK.techFix) TK.techFix(); if (TK.heroFix) TK.heroFix(); if (TK.dipFix) TK.dipFix(); if (TK.cityFix) TK.cityFix(); return true; } catch (e) { return false; } };
 
   /* ---------- 回合 ---------- */
-  TK.next = function () { const ev = TK.endTurn(); if (!ev) { if (!(TK.S.pend && TK.S.pend.length)) G.UI.toast('已到第 50 年，天下爭霸結束'); return null; } TK.save('auto'); return ev; };
+  TK.next = function () { let ev; try { ev = TK.endTurn(); } finally { if (TK.JOB) TK.JOB.ai = 0; } if (!ev) { if (!(TK.S.pend && TK.S.pend.length)) G.UI.toast('已到第 50 年，天下爭霸結束'); return null; } TK.save('auto'); return ev; };
 
   /* ---------- 主迴圈、輸入轉接 ---------- */
   TK.step = () => { if (TK.UI) TK.UI.step(); };
