@@ -1,6 +1,7 @@
 /*
  * 檔案    : js/432_tk_siege.js
- * Version : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
+ * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.822：牆與敵方設施生命調低（大軍約 1 分鐘打出破口）、守軍站近牆後
  * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸大小合戰（攻城、守城）接本傳引擎；牆不能穿（頭目突進、瞬移、擊退）、守方站牆內側；戰場限在天下爭霸範圍、牆不能穿改記邊、地圖武將走攻城路線、頭目隔牆遠距不算打中
  * 說明    : 天下爭霸的攻城戰照原設計（409 buildSiege：斜放牆、城門、凸出段、牆數看本丸、材質看城防、城防設施格、攻城器具、牆傷留到下一仗），
@@ -55,12 +56,34 @@ G.TK = G.TK || {};
     for (const b of sg.B) { const r = b.r0 || (b.max ? b.hp / b.max : 1); b.max = Math.round(b.max * HPF * (mine === 0 ? WK * 1.5 : 1));   /* 攻城時敵方設施也同比例調低 */ b.hp = Math.round(b.max * r);
       if (mine === 1) { const k = b.k === 'depot' ? 'ricepile' : b.k; if (b.k !== 'camp') { const st = I().addSt(c, k, b.x, b.y, r); if (st) { st.sgb = b; b.kst = st; if (st.poly) POLY.push([SC.def, st.poly]); } } }   /* 守城：照本傳合戰的防禦物上場 */
       else { const e = I().spawnObj(c, 'tbld', b.x, b.y, b.hp, { sgo: 1, sgb: b, hpMax: b.max, ratio: 1.3 }); if (e) b.ge = e; if (b.solid) { b.poly = [[b.x - 34, b.y - 12], [b.x + 34, b.y - 12], [b.x + 34, b.y + 10], [b.x - 34, b.y + 10]]; d.obstacles.push(b.poly); POLY.push([d, b.poly]); } } }
-    const E0 = C().eng;
-    sg.eng = sg.eng.map((e, i) => { const E = E0[e.k] || { hp: 500 }, hp = Math.round(E.hp * HPF * (1 + 0.3 * ((e.lv || 1) - 1)) * (e.r0 || 1)), mx = Math.round(E.hp * HPF * (1 + 0.3 * ((e.lv || 1) - 1)));
-      const x = M.F.x0 + 40 + (i % 3) * 30, y = cl((M.F.y0 + M.F.y1) / 2 + (i % 2 ? 1 : -1) * (40 + 30 * i), M.F.y0 + 20, M.F.y1 - 20);
-      if (mine === 1) { const g = I().spawnObj(c, 'teng', x, y, hp, { sgo: 1, hpMax: mx }); if (!g) return e; Object.assign(g, { k: e.k, lv: e.lv || 1, br: e.br, buy: e.buy, max: mx, use: 0, cd: 0, side: 0, eng: 1, face: 1, mv: 1 }); return g; }
-      Object.assign(e, { x, y, hp, max: mx, cd: 0, st: 'walk', t: 0, mv: 1 }); return e; });
-    M.eng = sg.eng; };
+    sg.eng = sg.eng.map((e, i) => adoptEng(c, e, i)); M.eng = sg.eng; M.cmdCd = { buy: 0, fix: 0 }; };
+  /* r3.825：器具上場（開戰時、合戰中買的都走這裡） */
+  function adoptEng(c, e, i) { const M = c.sgm, E = C().eng[e.k] || { hp: 500 }, HPF = M.HPF, hp = Math.round(E.hp * HPF * (1 + 0.3 * ((e.lv || 1) - 1)) * (e.r0 || 1)), mx = Math.round(E.hp * HPF * (1 + 0.3 * ((e.lv || 1) - 1)));
+    const x = M.F.x0 + 40 + (i % 3) * 30, y = cl((M.F.y0 + M.F.y1) / 2 + (i % 2 ? 1 : -1) * (40 + 30 * (i % 4)), M.F.y0 + 20, M.F.y1 - 20);
+    if (M.mine === 1) { const g = I().spawnObj(c, 'teng', x, y, hp, { sgo: 1, hpMax: mx }); if (!g) return e; Object.assign(g, { k: e.k, lv: e.lv || 1, br: e.br, buy: e.buy, max: mx, use: 0, cd: 0, side: 0, eng: 1, face: 1, mv: 1 }); return g; }
+    Object.assign(e, { x, y, hp, max: mx, cd: 0, st: 'walk', t: 0, mv: 1 }); return e; }
+  /* ---------- r3.825：合戰中的器具／城防指令（原本 411 自製戰場有：購器、整備、購設、修繕；本傳引擎合戰補上） ---------- */
+  const CMDCD = 30 * 60;
+  SGM.info = function (c) { const M = c && c.sgm; if (!M) return null; const S = M.S, atk = M.mine === 0, I0 = atk ? BT().buyInfo(S) : BT().dbuyInfo(S), f = S.side[M.mine].f, R = f && TK.S.F[f] ? TK.S.F[f].res : {};
+    const rc = Math.round(100 * (1 - (BT().TVs ? BT().TVs(S, 1, 'repair') : 0)));
+    return { atk, I: I0, left: Math.max(0, I0.max - I0.n), cd: I0.cd || 0, fixCd: M.cmdCd ? M.cmdCd.fix : 0, rc, res: R }; };
+  SGM.buy = function (c, k) { const M = c.sgm; if (!M || c.done) return '不是攻城戰'; const S = M.S, sg = S.sg;
+    if (M.mine === 0) { const n0 = sg.eng.length, w = BT().buyEng(S, k); if (w) return w; for (let i = n0; i < sg.eng.length; i++) sg.eng[i] = adoptEng(c, sg.eng[i], i); M.eng = sg.eng; return null; }
+    const n0 = sg.B.length, w = BT().buyBld(S, k); if (w) return w; for (let i = n0; i < sg.B.length; i++) { const b = sg.B[i], r = 1; b.max = Math.round(b.max * M.HPF); b.hp = b.max; const st = I().addSt(c, b.k, b.x, b.y, r); if (st) { st.sgb = b; b.kst = st; if (st.poly) POLY.push([SC.def, st.poly]); } } return null; };
+  SGM.fix = function (c) { const M = c.sgm; if (!M || c.done) return '不是攻城戰'; if (M.cmdCd.fix > 0) return '冷卻中（' + Math.ceil(M.cmdCd.fix / 60) + ' 秒）'; const S = M.S, sg = S.sg;
+    if (M.mine === 1) { const inf = SGM.info(c), R = inf.res; if ((R.wood || 0) < inf.rc || (R.stone || 0) < inf.rc) return '木材或石材不足（各需 ' + inf.rc + '）'; R.wood -= inf.rc; R.stone -= inf.rc;   /* 修繕：牆、設施回 15% */
+      for (const L of sg.lines) for (const p of L.P) if (p.hp > 0) p.hp = Math.min(p.max, p.hp + p.max * 0.15);
+      for (const b of sg.B) if (b.hp > 0) { b.hp = Math.min(b.max, b.hp + b.max * 0.15); if (b.kst && b.kst.hp > 0) b.kst.hp = Math.min(b.kst.hpMax || b.kst.hp, b.kst.hp + (b.kst.hpMax || 0) * 0.15); }
+      G.UI.toast('修繕：城牆、設施回復 15%'); }
+    else { const L = M.eng.filter(e => e.hp > 0 && e.st !== 'dead'); if (!L.length) return '沒有可整備的器具'; for (const e of L) e.hp = Math.min(e.max, e.hp + e.max * 0.2); G.UI.toast('整備：器具回復 20%'); }   /* 整備：器具回 20% */
+    M.cmdCd.fix = CMDCD; return null; };
+  /* 電腦那一方：守方牆損一半修繕、敵軍接近買設施；攻方器具損壞整備、牆完好又沒器具就買（照 411 的規則） */
+  function aiCmd(c) { const M = c.sgm, S = M.S, sg = S.sg, ai = 1 - M.mine; if (G.t % 60) return;
+    if (ai === 1) { const P = sg.lines.flatMap(L => L.P).filter(p => p.hp > 0); if (P.length && P.reduce((a, p) => a + p.hp / p.max, 0) / P.length < 0.5 && !(M.aiFix > G.t)) { const f = S.side[1].f, R = f && TK.S.F[f] && TK.S.F[f].res; if (R && R.wood >= 100 && R.stone >= 100) { R.wood -= 100; R.stone -= 100; for (const p of P) p.hp = Math.min(p.max, p.hp + p.max * 0.15); M.aiFix = G.t + CMDCD; } } }
+    else if (!M.eng.some(e => e.hp > 0 && e.st !== 'dead') && sg.lines.some(L => L.P.every(p => p.hp > 0)) && S.side[0].f) { const I0 = BT().buyInfo(S), k = ['ram', 'catapult', 'ladder'].find(q => I0.ks.includes(q) && I0.gold >= I0.price(q) * 2); if (k && I0.cd <= 0 && I0.n < I0.max) { const n0 = sg.eng.length; if (!BT().buyEng(S, k)) { for (let i = n0; i < sg.eng.length; i++) sg.eng[i] = adoptEng(c, sg.eng[i], i); M.eng = sg.eng; G.UI.toast('敵軍追加了' + I0.name(k)); } } } }
+  SGM.engList = function (c) { const M = c && c.sgm; if (!M) return []; const E0 = C().eng;
+    return M.eng.map(e => { const dead = e.hp <= 0 || e.st === 'dead', st = e.k === 'cart' && e.used ? '已補給' : dead ? '損毀' : e.st === 'set' ? (e.k === 'ladder' ? '架設中・剩 ' + Math.max(0, e.use || 0) + ' 次' : '架設中') : e.mv ? '前進中' : (e.k === 'ram' || e.k === 'catapult' || e.k === 'cannon') ? '攻擊中' : '待命';
+      return { e, n: (E0[e.k] || {}).n || e.k, lv: e.lv || 1, hp: dead ? 0 : Math.round(100 * e.hp / (e.max || 1)), st, dead }; }); };
 
   /* 牆段的障礙（可走範圍） */
   const POLY = [];   /* 加進地圖的障礙：打完全部拿掉（一般地圖不能留著看不見的牆） */
@@ -134,7 +157,7 @@ G.TK = G.TK || {};
       if (b.kst) { b.hp = b.kst.hp > 0 ? b.kst.hp / b.kst.hpMax * b.max : 0; } if (b.fl > 0) b.fl--; }
     if (M.mine === 0) { for (const b of sg.B) bldStep(c, b);
       if (G.t % 20 === 0) { let al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; while (c.spawnQ.length && al < 36) { const q = c.spawnQ.shift(), r = q.r || c.M.routes[0], x = Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, y = Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y; if (I().spawnFoe(c, q.t, x, y, q)) al++; } } }   /* 守軍一開始就站滿牆後（不是一批批走來） */
-    for (const e of M.eng) engStep(c, e);
+    for (const e of M.eng) engStep(c, e); if (M.cmdCd && M.cmdCd.fix > 0) M.cmdCd.fix--; if (sg.buyCd > 0) sg.buyCd--; if (sg.dbuyCd > 0) sg.dbuyCd--; try { aiCmd(c); } catch (x) { console.warn('tk sg ai', x); }
     /* 勝負 */
     if (M.mine === 0) { const B = sg.base, near = o => Math.hypot(o.x - B.x, (o.y - B.y) * 1.4) < B.r;
       if (sg.B.some(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot')) M.cap = Math.max(0, M.cap - 1);   /* 設施拆光才能佔領 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
@@ -93,13 +94,15 @@ G.TK = G.TK || {};
     if (act === 'gift') { const c = TK.hs(env)[4], ck = TK.ZONE && TK.ZONE.ffn(f, 'chakai') ? 1.5 : 1, frK = (a, b, v) => addFr(a, b, v * ck); if (arg.item)   /* 432 茶園屋敷：茶會，贈禮 ×1.5 */ { const i = fs.items.indexOf(arg.item); fs.items.splice(i, 1); s.F[g].items.push(arg.item); frK(f, g, { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(arg.item).r] || 10); }
       else { fs.res[arg.r] -= arg.v; s.F[g].res[arg.r] += arg.v; frK(f, g, Math.min(15, Math.max(1, arg.v * (arg.r === 'gold' ? 1 : 0.5) / 250 * (1 + (c - 50) / 100)))); } TK.credAdd(f, g, 2); return true; }
     if (!win) { if (act === 'split') addFr(f, g, -5); if (isD && !again) { const c = TK.DEAL.counter(f, g, act, env, arg, deal || TK.DEAL.empty()); if (c) return { counter: c }; } if (isD) addFr(f, g, -2); return false; }   /* 談崩：友好小降；差不多就還價 */
+    if (isD) { const cn = TK.DEAL.can(f, g, deal); if (cn !== true) return cn; }   /* r3.825：先確認雙方付得起、盟友派得出兵，才交付、加信用 */
+    if (act === 'help') { r.hc = s.t + 12; const a = TK.aiAttack(g, arg, f); if (!a) { r.hc = s.t; return '盟友派不出兵'; } }
     if (isD) { TK.DEAL.apply(f, g, act, deal); TK.credAdd(f, g, 3); }
     if (TK.NEWS) TK.NEWS.dip(f, g, act);   /* 434：別家的外交寫進天下動向 */
     if (act === 'ally') { r.al = s.t + 108; r.tr = 0; addFr(f, g, 5); }
     else if (act === 'truce') r.tr = s.t + 36;
     else if (act === 'split') { const h = H(arg); h.loy = Math.max(0, h.loy - Math.round(15 + TK.hs(env)[2] / 10)); TK.hBump(); }
     else if (act === 'sur') TK.annex(f, g);
-    else if (act === 'help') { r.hc = s.t + 12; const a = TK.aiAttack(g, arg, f); if (!a) { r.hc = s.t; return '盟友派不出兵'; } }
+    else if (act === 'help') {}
     else if (act === 'trade') r.pt = 1;
     return true; };
   /* 勸降成功：對方全部歸我方 */
@@ -180,8 +183,9 @@ G.TK = G.TK || {};
     let ok; if (q.act === 'help') ok = (d.give.gold || 0) <= (s.F[q.f].res.gold || 0) * 0.4 && rnd() < 0.8; else ok = rnd() < TK.DEAL.rate(s.pf, q.f, q.act, null, q.tgt, pd);
     if (!ok) { s.prop.splice(i, 1); addFr(q.f, s.pf, -3); return false; } q.deal = d; return TK.propAnswer(i, true); };
   TK.propAnswer = function (i, yes) { const s = S(), q = (s.prop || [])[i]; if (!q) return '提議已過期'; s.prop.splice(i, 1); if (!s.F[q.f] || !s.F[q.f].alive) return '對方已經滅亡';
-    const r = TK.rel(q.f, s.pf); if (!yes) { addFr(q.f, s.pf, q.act === 'help' ? -6 : -3); if (q.act === 'help') TK.credAdd(s.pf, q.f, -5); return true; } TK.credAdd(s.pf, q.f, 4);
-    if (q.deal && TK.DEAL) { const a2 = TK.DEAL.afford(s.pf, { give: q.deal.ask }); if (a2 !== true) { s.prop.splice(i, 0, q); return a2; } TK.DEAL.apply(q.f, s.pf, q.act, q.deal); }   /* 條件：電腦給的、要玩家付的 */
+    const r = TK.rel(q.f, s.pf); if (!yes) { addFr(q.f, s.pf, q.act === 'help' ? -6 : -3); if (q.act === 'help') TK.credAdd(s.pf, q.f, -5); return true; }
+    if (q.deal && TK.DEAL) { const a2 = TK.DEAL.can(q.f, s.pf, q.deal); if (a2 !== true) { s.prop.splice(i, 0, q); return a2 === '對方付不出約定的資源' ? '對方現在付不出約定的資源，這份提議先保留' : a2.replace('資源不足', '我方資源不足'); } TK.DEAL.apply(q.f, s.pf, q.act, q.deal); }   /* r3.825：雙方都付得起才成立；失敗不加信用、提議保留 */
+    TK.credAdd(s.pf, q.f, 4);   /* 條件：電腦給的、要玩家付的 */
     if (q.act === 'help') { (s.PM = s.PM || []).push({ f: q.f, tgt: q.tgt, until: s.t + 12 }); return true; }
     if (q.act === 'ally') { r.al = s.t + 108; r.tr = 0; addFr(q.f, s.pf, 5); } else if (q.act === 'truce') r.tr = s.t + 36; else if (q.act === 'trade') r.pt = 1; return true; };
   TK.aiDip = function (f, ev) { const s = S(), fs = s.F[f], fd = D().FB[f]; if (fs.cmd <= 0) return; if (propose(f)) return; const env = () => TK.heroesOf(f).filter(n => !H(n).busy && !H(n).arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0];

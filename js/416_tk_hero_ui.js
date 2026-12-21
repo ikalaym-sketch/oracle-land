@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/416_tk_hero_ui.js
- * 版本    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
- * 舊版    : r3.814.0  (2026-12-19)　新增：人事畫面（我方武將／在野武將／俘虜、武將詳情、賞賜、學習特性、訪才登用）；特性分類改用圖示（icon_tr_*）；訪才登用改用 426 談判畫面；外交／人事結果做成對話場景（TK.CL.scene）；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）；武將詳情：特性／關係分頁；選勢力改版（勢力主半身像＋介紹，拿掉性格與右上說明）；大地圖區域卡「進城」、點左上家紋進主城；「學習特性」改「學習」
  * 說明    : 天下爭霸——人事畫面。用 413 給的元件（TK.UI.kit），面板登記在 TK.UI.ext：
  *           heroes＝人事主畫面（左：名單；右：詳情）；pris＝直接開俘虜分頁；reward 賞賜；learn 學習特性；visit 訪才（選使者）。
  *           名單：頭像、名字、等級、所在、狀態；排序：等級、五項能力、忠誠。詳情：大頭像、身分、等級經驗條、忠誠條、五項能力條（綠字＝加成）、特性（點了看說明）、名物 2 格。
@@ -38,13 +38,14 @@ G.TK = G.TK || {};
 
   U.ext.pris = p => { p.k = 'heroes'; p.tab = 'cap'; U.ext.heroes(p); };
   U.ext.heroes = function (p) { p.tab = p.tab || 'mine'; if (p.sort === undefined) p.sort = 'lv';
-    const f = X.frame('人事', Math.min(820, G.LW - 16), G.LH - 10), x0 = f.x + 14, top = f.y + 40, LW = 290, s = S();
+    const f = X.frame('人事', Math.min(820, G.LW - 16), G.LH - 10), x0 = f.x + 14, top = f.y + 40, NAR = f.w < 700, LW = NAR ? 210 : 290, s = S(); p._nar = NAR;   /* r3.825：窄畫面名單縮窄，詳情才放得下 */
     const L = listOf(p), nW = Object.keys(s.H).filter(n => !s.H[n].f && !s.H[n].cap && !s.H[n].dead && TK.wildKnown(pf(), n)).length, nC = s.P.filter(q => q.by === pf()).length;
     [['mine', '我方武將　' + TK.heroesOf(pf()).length], ['wild', '在野武將　' + nW], ['cap', '俘虜　' + nC]].forEach(([k, t], i) => X.btn(x0 + i * 122, top, 116, 32, t, () => { p.tab = k; p.sel = null; U.V.sc = 0; }, { fs: 13, on: p.tab === k }));
     /* 排序 */ const SO = [['lv', 'Lv']].concat(ST.map((t, i) => [i, t.slice(0, 1)])).concat(p.tab === 'mine' ? [['loy', '忠']] : []);
-    const sx = f.x + f.w - 14 - SO.length * 50; G.txt('排序', sx - 8, top + 16, 12, C.sub, 'right');
-    SO.forEach(([k, t], i) => X.btn(sx + i * 50, top + 1, 46, 30, t, () => { p.sort = k; }, { fs: 12, on: p.sort === k }));
-    const ly = top + 40, lh = f.y + f.h - 12 - ly, RH = 58;
+    const nar = 3 * 122 + SO.length * 50 + 50 > f.w - 28, sy = nar ? top + 36 : top + 1, sx = nar ? x0 + 44 : f.x + f.w - 14 - SO.length * 50;   /* r3.825：窄畫面排序鍵另起一列（原本和分頁疊在一起，點俘虜會按到排序） */
+    G.txt('排序', sx - 8, sy + 15, 12, C.sub, 'right');
+    SO.forEach(([k, t], i) => X.btn(sx + i * 50, sy, 46, nar ? 28 : 30, t, () => { p.sort = k; }, { fs: 12, on: p.sort === k }));
+    const ly = top + (nar ? 72 : 40), lh = f.y + f.h - 12 - ly, RH = 58;
     if (!p.sel || !L.includes(p.sel)) p.sel = L[0] || null;
     /* 左：名單 */
     X.box(x0, ly, LW, lh, 'rgba(255,250,236,.35)', C.line);
@@ -56,8 +57,8 @@ G.TK = G.TK || {};
   function row(p, n, x, y, w, h) { const on = p.sel === n, c = ctx(), hd = H(n);
     X.box(x, y, w, h, on ? 'rgba(201,164,92,.28)' : 'rgba(255,250,236,.6)', on ? '#b8352a' : C.line);
     TK.PORT.draw(n, x + 5, y + 4, h - 8, h - 8); c.strokeStyle = 'rgba(133,79,11,.55)'; c.lineWidth = 1; c.strokeRect(x + 5.5, y + 4.5, h - 9, h - 9);
-    const tx = x + h + 6; G.txt(X.fit(n, 118, 15), tx, y + 16, 15, C.ink, 'left', G.FONT_S, 900);
-    G.txt('Lv ' + hd.lv, tx, y + 37, 12, C.gold, 'left', G.FONT, 900); G.txt(X.fit(siteName(!hd.f && (hd.kn || {})[pf()] && TK.wildOk(pf(), n) !== true ? hd.kn[pf()].at : hd.at), 92, 12), tx + 44, y + 37, 12, C.sub);
+    const tx = x + h + 6; G.txt(X.fit(n, Math.min(118, w - h - 72), 15), tx, y + 16, 15, C.ink, 'left', G.FONT_S, 900);
+    G.txt('Lv ' + hd.lv, tx, y + 37, 12, C.gold, 'left', G.FONT, 900); if (!p._nar) G.txt(X.fit(siteName(!hd.f && (hd.kn || {})[pf()] && TK.wildOk(pf(), n) !== true ? hd.kn[pf()].at : hd.at), 92, 12), tx + 44, y + 37, 12, C.sub);
     const tg = stTag(n); if (tg) chip(x + w - 58, y + 6, 52, 20, tg[0], tg[1]);
     if (p.tab === 'mine' && !TK.isLord(n)) { G.txt('忠誠 ' + hd.loy, x + w - 8, y + 37, 12, loyCol(hd.loy), 'right', G.FONT, 900); }
     else if (p.tab === 'wild') { const ok = TK.wildOk(pf(), n) === true, kn = (hd.kn || {})[pf()] || {}, ago = S().t - (kn.t || 0); G.txt(ok ? '可拜訪' : TK.wildCd(pf(), n) > 0 ? '冷卻 ' + TK.wildCd(pf(), n) : ago > 0 ? ago + ' 回合前' : '遠方', x + w - 8, y + 37, 12, ok ? C.ok : C.dim, 'right', G.FONT, 900); }
@@ -66,22 +67,22 @@ G.TK = G.TK || {};
 
   /* ---------- 詳情 ---------- */
   function detail(p, n, x, y, w, h) { const hd = H(n), b = D().HB[n], st = TK.hs(n), bo = TK.hsBonus(n), c = ctx(), me = hd.f === pf() && !hd.cap;
-    const PS = 80; if (!K.nine('ui_portrait_frame', x + 10, y + 10, PS + 8, PS + 8, 0.3)) X.box(x + 10, y + 10, PS + 8, PS + 8, '#efe6d2', '#854f0b'); TK.PORT.draw(n, x + 14, y + 14, PS, PS);
+    const PS = p._nar ? 56 : 80; if (!K.nine('ui_portrait_frame', x + 10, y + 10, PS + 8, PS + 8, 0.3)) X.box(x + 10, y + 10, PS + 8, PS + 8, '#efe6d2', '#854f0b'); TK.PORT.draw(n, x + 14, y + 14, PS, PS);
     const tx = x + PS + 30, rw = w - (tx - x) - 12; G.txt(X.fit(n, rw - 70, 18), tx, y + 24, 18, C.ink, 'left', G.FONT_S, 900);
     const tg = stTag(n); if (tg) chip(x + w - 70, y + 14, 58, 20, tg[0], tg[1], null, 11);
     const L1 = [fname(hd.f), b.b ? b.b + '體型' : '', hd.at ? (!hd.f && (hd.kn || {})[pf()] && TK.wildOk(pf(), n) !== true ? '最後出現　' + siteName(hd.kn[pf()].at) : '所在　' + siteName(hd.at)) : ''].filter(Boolean).join('　'), lc = lordOf(n); G.txt(X.fit(L1 + (lc ? '　城主　' + siteName(lc) : ''), rw, 12), tx, y + 47, 12, C.sub);
     /* 等級、經驗 */ G.txt('Lv ' + hd.lv, tx, y + 70, 15, C.gold, 'left', G.FONT, 900); const need = TK.xpNeed(hd.lv);
-    bar(tx + 56, y + 66, Math.min(170, rw - 130), 8, hd.lv >= 50 ? 1 : hd.xp / need, '#c9a45c'); G.txt(hd.lv >= 50 ? '最高' : hd.xp + '／' + need, tx + 56 + Math.min(170, rw - 130) + 8, y + 70, 12, C.sub);
-    /* 忠誠 */ if (me && !TK.isLord(n)) { G.txt('忠誠', tx, y + 92, 13, C.ink, 'left', G.FONT_S, 900); bar(tx + 56, y + 88, Math.min(170, rw - 130), 8, hd.loy / 100, loyCol(hd.loy)); G.txt(String(hd.loy), tx + 56 + Math.min(170, rw - 130) + 8, y + 92, 12, loyCol(hd.loy), 'left', G.FONT, 900); }
+    { const bw = Math.max(30, Math.min(170, rw - 130)); bar(tx + 56, y + 66, bw, 8, hd.lv >= 50 ? 1 : hd.xp / need, '#c9a45c'); G.txt(hd.lv >= 50 ? '最高' : hd.xp + '／' + need, tx + 56 + bw + 6, y + 70, 11, C.sub); }
+    /* 忠誠 */ if (me && !TK.isLord(n)) { G.txt('忠誠', tx, y + 92, 13, C.ink, 'left', G.FONT_S, 900); bar(tx + 56, y + 88, Math.max(30, Math.min(170, rw - 130)), 8, hd.loy / 100, loyCol(hd.loy)); G.txt(String(hd.loy), tx + 56 + Math.max(30, Math.min(170, rw - 130)) + 8, y + 92, 12, loyCol(hd.loy), 'left', G.FONT, 900); }
     /* 學習中的特性改顯示在按鈕上（不另佔一行） */
-    /* 五項能力 */ const sy = y + PS + 26, cw = Math.min(250, w * 0.48);
+    /* 五項能力 */ const sy = y + Math.max(PS + 26, 110), cw = Math.min(250, w * 0.48);
     X.secHead(x + 14, sy, cw - 14, '能力');
-    const SR = Math.max(22, Math.round(13 * G.FS()) + 5), S0 = Math.round(6 * G.FS()) + 18; ST.forEach((t, i) => { const yy = sy + S0 + i * SR; G.txt(t, x + 16, yy, 13, C.ink, 'left', G.FONT_S, 900);   /* 行距跟字體設定走，不壓分隔線 */
+    const S0 = Math.round(6 * G.FS()) + 18, SR = Math.min(Math.max(22, Math.round(13 * G.FS()) + 5), Math.max(16, (y + h - 42 - 10 - sy - S0) / 4.4));   /* r3.825：窄畫面五項能力不被底下按鈕蓋住 */ ST.forEach((t, i) => { const yy = sy + S0 + i * SR; G.txt(t, x + 16, yy, 13, C.ink, 'left', G.FONT_S, 900);   /* 行距跟字體設定走，不壓分隔線 */
       bar(x + 58, yy - 4, cw - 120, 8, st[i] / 100, st[i] >= 80 ? '#b8862a' : '#8a6a3a'); G.txt(String(st[i]), x + cw - 44, yy, 14, st[i] >= 80 ? C.gold : C.ink, 'right', G.FONT, 900);
       if (bo[i]) G.txt('+' + bo[i], x + cw - 40, yy, 12, C.ok, 'left', G.FONT, 900); });
     /* 特性／關係：右欄上方兩個分頁 */ const rx = x + cw + 16, rww = w - (rx - x) - 14; p.dt = p.dt || 'tr';
-    [['tr', '特性'], ['rel', '關係']].forEach(([k, t], q) => X.btn(rx + q * 70, sy - 4, 64, 26, t, () => { p.dt = k; p.ts = null; }, { fs: 13, on: p.dt === k }));   /* 分頁放右下，不壓到忠誠列 */
-    if (p.dt === 'rel') relList(n, rx, sy + 28, rww, y + h - 8 - sy - 28); else { G.txt((hd.tr || []).length + '／' + D().TR.max, rx + rww, sy + 9, 12, C.sub, 'right');
+    const tbw = Math.min(64, (rww - 6) / 2 - 2); [['tr', '特性'], ['rel', '關係']].forEach(([k, t], q) => X.btn(rx + q * (tbw + 6), sy - 4, tbw, 26, t, () => { p.dt = k; p.ts = null; }, { fs: 13, on: p.dt === k }));   /* 分頁放右下，不壓到忠誠列 */
+    if (p.dt === 'rel') relList(n, rx, sy + 28, rww, y + h - 8 - sy - 28); else { if (rww - 2 * (tbw + 6) > 30) G.txt((hd.tr || []).length + '／' + D().TR.max, rx + rww, sy + 9, 12, C.sub, 'right');
     
     (hd.tr || []).forEach((t, i) => { const q = TK.trOf(t), yy = sy + 26 + i * 26, on = p.ts === t; X.box(rx, yy, rww, 24, on ? 'rgba(201,164,92,.3)' : 'rgba(255,250,236,.75)', on ? '#b8352a' : q.c === '特殊' ? '#b8862a' : C.line);
       const ic = TK.KIT.icon(TIC[q.c], rx + 16, yy + 12, 20); if (!ic) chip(rx + 6, yy + 3, 36, 18, q.c, CATC[q.c] || '#5a4a3a', null, 10); G.txt(t, rx + (ic ? 34 : 50), yy + 12.5, 14, C.ink, 'left', G.FONT_S, 900);
@@ -96,8 +97,10 @@ G.TK = G.TK || {};
       else G.txt('未持有', bx + iw / 2, by + 15, 12, C.dim, 'center'); }
     }
     /* 按鈕：左欄底部 */ const by = y + h - 42, fs = S().F[pf()], bx0 = x + 14, bw2 = (cw - 22) / 2;
-    if (me) { if (!TK.isLord(n)) X.btn(bx0, by, bw2, 34, '賞賜', () => X.panel({ k: 'reward', n, back: p }), { fs: 13, main: 1 });
-      X.btn(TK.isLord(n) ? bx0 : bx0 + bw2 + 8, by, bw2, 34, hd.learn ? '學習中　剩 ' + hd.learn.left + ' 回合' : '學習', () => X.panel({ k: 'learn', n, back: p }), { fs: 13, off: !!hd.learn, why: '正在學習' }); }
+    if (me) { const ld = TK.isLord(n), nb = ld ? 2 : 3, bw3 = (cw - 14 - (nb - 1) * 8) / nb; let bi = 0; const bx = () => bx0 + (bi++) * (bw3 + 8);   /* r3.825：加「調任」 */
+      if (!ld) X.btn(bx(), by, bw3, 34, '賞賜', () => X.panel({ k: 'reward', n, back: p }), { fs: 13, main: 1 });
+      X.btn(bx(), by, bw3, 34, hd.learn ? X.fit('學習中 剩 ' + hd.learn.left, bw3 - 8, 12) : '學習', () => X.panel({ k: 'learn', n, back: p }), { fs: 12, off: !!hd.learn, why: '正在學習' });
+      X.btn(bx(), by, bw3, 34, hd.mv ? X.fit('調任中', bw3 - 8, 12) : '調任', () => X.panel({ k: 'hmove', n, back: p }), { fs: 12, off: !!(hd.mv || hd.arm || hd.cap), why: hd.mv ? '正在調任途中' : '出征中' }); }
     else if (p.tab === 'wild') { const wk = TK.wildOk(pf(), n, 1), here = wk === true; X.btn(bx0, by, cw - 14, 34, '訪才登用', () => X.panel({ k: 'visit', n, back: p }), { fs: 13, main: 1, off: !here || hd.tried === S().t || !fs.cmd, why: !here ? wk : hd.tried === S().t ? '本回合已經拜訪過' : '命令不足' }); }
     else if (p.tab === 'cap') { const tried = (S().P.find(q => q.n === n) || {}).tried === S().t, b3 = (cw - 30) / 3;
       X.btn(bx0, by, b3 + 16, 34, '登用 ' + Math.round(TK.capRate(pf(), n) * 100) + '%', () => { const r = TK.judge(n, 'hire'), sc = TK.CL && TK.CL.scene, ld = D().FB[pf()].lead; if (r === true) { if (!(sc && sc({ f: pf(), L: ld, R: n, k: 'cap_ok' }))) X.toast(n + ' 加入我方'); } else if (/拒絕/.test(String(r)) && sc && sc({ f: pf(), L: ld, R: n, k: 'cap_ng' })) {} else X.toast(r); }, { fs: 13, main: 1, off: tried, why: '本回合已經勸過' });
@@ -107,7 +110,7 @@ G.TK = G.TK || {};
   /* 關係：同勢力（在野看所在地勢力）交好、不和各列前 4 */
   function relList(n, x, y, w, h) { const hd = H(n), f = hd.f || (S().X[hd.at] || {}).o, L = TK.hrelList(n, f ? TK.heroesOf(f) : null).filter(q => q[1] !== 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), mx = Math.max(1, Math.floor((h - 16) / 30));
     if (!L.length) G.txt('—', x + 6, y + 12, 13, C.dim); L.slice(0, mx).forEach(([q, v], i) => { const yy = y + i * 30; X.box(x, yy, w, 27, 'rgba(255,250,236,.75)', C.line); TK.PORT.draw(q, x + 3, yy + 2, 23, 23);
-      G.txt(X.fit(q, w - 110, 13), x + 32, yy + 14, 13, C.ink, 'left', G.FONT_S, 900); G.txt(v >= 60 ? '交好' : v > 0 ? '和睦' : v <= -60 ? '仇視' : '不和', x + w - 52, yy + 14, 12, v > 0 ? C.ok : C.red, 'right', G.FONT_S, 900); G.txt((v > 0 ? '+' : '') + v, x + w - 8, yy + 14, 13, v > 0 ? C.ok : C.red, 'right', G.FONT, 900); }); }
+      const sm = w < 170; G.txt(X.fit(q, Math.max(24, w - (sm ? 74 : 110)), 13), x + 32, yy + 14, 13, C.ink, 'left', G.FONT_S, 900); if (!sm) G.txt(v >= 60 ? '交好' : v > 0 ? '和睦' : v <= -60 ? '仇視' : '不和', x + w - 52, yy + 14, 12, v > 0 ? C.ok : C.red, 'right', G.FONT_S, 900);   /* r3.825：窄欄只留數值 */ G.txt((v > 0 ? '+' : '') + v, x + w - 8, yy + 14, 13, v > 0 ? C.ok : C.red, 'right', G.FONT, 900); }); }
   /* ---------- 賞賜 ---------- */
   U.ext.reward = function (p) { const n = p.n, hd = H(n), fs = S().F[pf()], f = X.frame('賞賜　' + n, Math.min(560, G.LW - 40), G.LH - 30), x0 = f.x + 18, W = f.w - 36; let y = f.y + 42;
     G.txt('忠誠', x0, y + 4, 12, C.ink, 'left', G.FONT_S, 900); bar(x0 + 44, y, 200, 9, hd.loy / 100, loyCol(hd.loy)); G.txt(hd.loy + '／' + TK.loyCap(n), x0 + 254, y + 4, 12, loyCol(hd.loy), 'left', G.FONT, 900);
@@ -181,6 +184,16 @@ G.TK = G.TK || {};
         why: why !== true ? why : !ok ? '所在的城沒有研究所或校場' : full ? '特性已滿，先遺忘一個' : hd.busy || hd.arm ? '武將本回合已行動' : !fs.cmd ? '命令不足' : '金不足' }); }); X.setReg(r0); }); };
 
   /* ---------- 訪才：選使者 ---------- */
+  /* r3.825：調任——選目的地（我方據點，近的在前）；不帶兵；城主調走會讓原城空缺 */
+  U.ext.hmove = function (p) { if (!p.n || !H(p.n)) { U.V.pnl = p.back || null; return; } const n = p.n, hd = H(n), f = X.frame('調任　' + n, Math.min(560, G.LW - 40), G.LH - 30), x0 = f.x + 18, W = f.w - 36, y = f.y + 40, bot = f.y + f.h - 12, s = S();
+    const L = TK.sitesOf(pf()).filter(id => id !== hd.at).map(id => ({ id, t: TK.moveEta(hd.at, id) })).filter(q => q.t > 0).sort((a, b) => a.t - b.t || (s.X[b.id].city ? 1 : 0) - (s.X[a.id].city ? 1 : 0));
+    const lordOf = Object.keys(s.X).find(id => s.X[id].lord === n), here = Object.keys(s.H).filter(q => s.H[q].f === pf() && s.H[q].at === hd.at && !s.H[q].cap).length;
+    G.txt(X.fit('現在　' + siteName(hd.at) + (lordOf ? '（城主，調走後城主空缺）' : '') + '　原地武將 ' + here + ' → ' + (here - 1) + ' 名', W, 12), x0, y + 6, 12, lordOf ? C.red : C.ink, 'left', G.FONT_S, 900);
+    X.scrollBox(x0, y + 18, W, bot - y - 18, L.length * 40, oy => { const r0 = X.reg(); L.forEach((q, i) => { const yy = y + 18 + i * 40 - oy; if (yy + 40 < y + 18 || yy > bot) return; X.setReg(r0 && yy >= y + 16 && yy + 38 <= bot + 1);
+      const x = s.X[q.id], gc = Object.keys(s.H).filter(e => s.H[e].f === pf() && s.H[e].at === q.id && !s.H[e].cap).length; X.box(x0, yy + 2, W - 6, 36, i % 2 ? 'rgba(255,250,236,.55)' : 'rgba(255,250,236,.8)', C.line);
+      G.txt(X.fit(siteName(q.id) + (x.city ? '（城）' : ''), W - 300, 13), x0 + 10, yy + 20, 13, C.ink, 'left', G.FONT_S, 900); G.txt('武將 ' + gc + ' 名', x0 + W - 250, yy + 20, 12, C.sub);
+      G.txt(q.t + ' 回合後到任', x0 + W - 170, yy + 20, 12, C.ink, 'left', G.FONT, 800);
+      X.btn(x0 + W - 80, yy + 8, 68, 30, '調任', () => { const r = TK.moveHero(pf(), n, q.id); if (r === true) { X.toast(n + ' 前往 ' + siteName(q.id) + '，' + q.t + ' 回合後到任'); U.V.pnl = p.back; } else X.toast(r); }, { fs: 12, main: 1, off: !S().F[pf()].cmd, why: '命令不足' }); }); X.setReg(r0); }); };
   U.ext.visit = function (p) { const n = p.n, f = X.frame('訪才　' + n, Math.min(560, G.LW - 40), G.LH - 30), x0 = f.x + 18, W = f.w - 36, y = f.y + 40, bot = f.y + f.h - 12;
     const L = TK.heroesOf(pf()).filter(q => !H(q).arm).sort((a, b) => (H(a).busy - H(b).busy) || TK.visitRate(pf(), b, n) - TK.visitRate(pf(), a, n));
     G.txt('派誰去？', x0, y + 6, 12, C.ink, 'left', G.FONT_S, 900);

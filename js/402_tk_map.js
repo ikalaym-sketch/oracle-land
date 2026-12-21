@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/402_tk_map.js
- * 版本    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 siteName 防呆
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：區的文化查詢（M.rsty，攻城換圖用）；特色建築繪製 M.feat（城內畫面用）；外交與貿易（417）接入；D 期：戰爭迷霧（暗雲、隱藏占領與敵軍）、行軍／來襲箭頭（沿路線）、來襲警示圖示、斷糧標記、小地圖 M.drawMini；大地圖旗子加寬加長、字往下
  * 舊版    : r3.813.0  (2026-12-19)　新增：天下圖、區域圖繪製與鏡頭
@@ -148,7 +149,7 @@ G.TK = G.TK || {};
     if (scr === 'world') { const cm = M.cam, vw = G.LW / cm.z, vh = G.LH / cm.z; c.strokeStyle = '#ffe9a8'; c.lineWidth = 1; c.strokeRect(x + (cm.x - vw / 2) * kx, y + (cm.y - vh / 2) * ky, vw * kx, vh * ky); }
     c.restore(); if (!(TK.KIT && TK.KIT.nine && TK.KIT.nine('ui_minimap_frame', x - 6, y - 6, w + 12, h + 12, 0.18))) { c.strokeStyle = '#c9a45c'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h); } };
   M.miniPick = (x, y, w, h, p) => [(p.x - x) / w * W, (p.y - y) / h * H];
-  M.siteName = id => { const s = TK.D.S[id], x = TK.S.X[id]; return x.city && s.main ? TK.D.R[s.r].city : s.n; };
+  M.siteName = id => { const s = TK.D.S[id], x = TK.S && TK.S.X[id]; if (!s) return '—'; return x && x.city && s.main ? TK.D.R[s.r].city : s.n; };   /* r3.825：查不到的據點不讓畫面報錯 */
   M.drawRegion = function (r, selS) { const c = ctx(), D = TK.D, R = D.R[r], z = M.cam.z, hasImg = base(R.img);
     const rd = R.img && M.img(R.img + '_roads'), [x0, y0] = M.toS(0, 0); if (rd) c.drawImage(rd, x0, y0, W * z, H * z);
     if (R.ferry) { line(R.ferry.a, R.ferry.b, [6, 5], 'rgba(255,255,255,.8)', 1.5); const [mx, my] = M.toS((R.ferry.a[0] + R.ferry.b[0]) / 2, (R.ferry.a[1] + R.ferry.b[1]) / 2); G.txt('渡船 ' + (R.ferry.t || 1) + ' 回合', mx, my - 8, 9, '#fff', 'center'); }

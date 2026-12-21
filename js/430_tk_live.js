@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/430_tk_live.js
- * 版本    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正；r3.825 即時合戰援兵（雙方）
  * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸戰鬥改用本傳引擎——第 0 期（進出本傳引擎、隔離本傳存檔、天下爭霸數值上場）；r3.817.0：開戰面板「親自操作」野戰接本傳引擎（fromBattle：兵力、武將、地圖照這一戰，打完照剩兵寫回 406）；加盾減傷；r3.817.0：攻城／守城（BT.start→432）、探索試煉（fromExp）、戰中倒下負傷
@@ -61,7 +62,7 @@ G.TK = G.TK || {};
     const H = G.H; G.RPG.init(); G.RPG.recalc(); H.hp = H.hpMax; H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     if (G.BANTER) { G.BANTER.cur = null; if (G.BANTER.queue) G.BANTER.queue.length = 0; } G.mode = 'play'; G.playT = 0; G.SC.enter(o.map); if (G.UI) G.UI.layout(); return true; };   /* 換成合戰的 8 鍵排列 */
   /* ---------- 離場：換回存檔、回天下爭霸 ---------- */
-  function leave(res) { if (!TL.on) return; const o = TL.o; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}   /* 攻城戰加的牆障礙拿掉 */
+  function leave(res) { if (!TL.on) return; const o = TL.o; try { TL.reinEnd(); } catch (e) { console.warn('tk rein end', e); } TL.errs = []; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}   /* 攻城戰加的牆障礙拿掉 */
     try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); } catch (e) { console.warn('tk live clean', e); }   /* 友軍頭目、敵方頭目、地圖武將不帶回本傳 */
     try { if (G.TK.KZ) { G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
     delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
@@ -94,11 +95,12 @@ G.TK = G.TK || {};
     const fg = (en.H || (en.u || []).map(u => u.n) || []).filter(Boolean).map(n => ({ n }));
     const named = gens.filter(q => !q.anon), hero = (named.find(q => (TK.D.HB[q.n] || {}).at === 'hero') || named[0] || {}).n || '蒼真';
     const sc = S || F.big ? TK.SG.scene(F) : F.sc, map = sc && G.D.scenes[sc] ? sc : 'WAR_MOMIJI';
+    TL.errs = []; TL.rb = { me, en, si, site: b.site || (TK.D.RS[b.r] || [])[0], atk: [p.k === 'siege' && si === 0, p.k === 'siege' && si === 1], n: [0, 0], used: [[], []], q: [], aiT: 0 };   /* r3.825：即時合戰的援兵（雙方） */
     return TL.start({ map, bf: map === sc ? F.bf : null, S, sgSide: si, hero, watch: !!opt.watch, lv: 40, gens, foe, fg, title: S ? (si ? '守城戰' : '攻城戰') : '野戰', ef: en.f || null, sub: (TK.D.FB[en.f] || {}).n || '野武士', ekamon: en.f ? [...en.f].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8 : 3,
       done: r => { const d = { A: {}, B: {} }, myId = si ? 'B' : 'A', enId = si ? 'A' : 'B';
         for (const [sd, id, rem] of [[me, myId, r.my || {}], [en, enId, r.foe || {}]]) for (const k in sd.tr) { const left = Math.min(sd.tr[k], Math.ceil((rem[KK[k]] || 0) / 4)), dead = sd.tr[k] - left; if (dead > 0) d[id][k] = dead; sd.tr[k] = left; }   /* 4 名＝1 隊，剩一點也算一隊 */
         const win = r.ok ? myId : enId; if (S) { S.done = { win, retreat: r.why === '撤退', rem: [0, 0] }; try { TK.BAT.sgCommit(S); } catch (x) { console.warn('tk sgCommit', x); } TK.BAT.b = null; TL.S = null; }   /* 牆傷、城防設施耐久、器具寫回 */
-        const ev = TK.resolve(p, { win, dA: d.A, dB: d.B, live: 1 });
+        const ev = TK.resolve(p, { win, dA: d.A, dB: d.B, live: 1, why: r.ok ? '' : (r.why || '') });
         for (const n of r.down || []) { const h = TK.S.H[n]; if (h && !h.cap && !h.dead) { h.hurt = Math.max(h.hurt || 0, TK.S.t + 2); ev.push({ k: 'hurt', n }); } }   /* 戰中倒下：負傷 2 回合（被俘照 406） */
         if (after) after(ev, r); } }); };
   /* ---------- 探索／試煉（422 EX.go）：據點地圖照本傳生怪，分波；打完照清掉的波數交給 EX.resolve ---------- */
@@ -111,9 +113,32 @@ G.TK = G.TK || {};
       done: r2 => { const d = {}; for (const k in bp.tr) { const left = Math.min(bp.tr[k], Math.ceil(((r2.my || {})[KK[k]] || 0) / 4)), dead = bp.tr[k] - left; if (dead > 0) d[k] = dead; bp.tr[k] = left; }
         const cleared = r2.ok ? n : Math.max(0, r2.expW || 0); TK.BAT.b = { ex: { n, w: cleared }, done: { retreat: r2.why === '撤退' || r2.why === '時間到' } };   /* EX.resolve 讀 BT.b.ex */
         let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; } if (after) after(ev, r2); } }); };
+  /* ---------- r3.825：即時合戰援兵（424 的來源規則；我方按軍令「援兵」，電腦方兵力落後自動叫；觀戰時我方也自動叫） ---------- */
+  const RC = () => Object.assign({ reach: 2, part: 0.5, max: 30, min: 3, calls: 2, food: 30, t0: 30, tD: 15 }, (TK.D.N.mil || {}).rein || {});
+  TL.reinInfo = function (side) { const R = TL.rb, RE = TK.REIN; if (!R || !RE || !R.site) return { ok: false, why: '這一戰不能叫援兵' }; const sd = side ? R.en : R.me, f = sd && sd.f, c0 = RC();
+    if (!f) return { ok: false, why: '這一戰不能叫援兵' }; const left = c0.calls - R.n[side]; if (left <= 0) return { ok: false, why: '援兵已用完' };
+    const L = RE.cands(f, R.site, R.atk[side], R.used[side]); if (!L.length) return { ok: false, why: '附近沒有可派兵的據點', left };
+    const q = L[0], cost = q.n * c0.food; if ((TK.S.F[f].res.food || 0) < cost) return { ok: false, why: '糧不足（需 ' + cost + '）', left, q, cost };
+    return { ok: true, left, q, cost, sec: c0.t0 + c0.tD * q.d }; };
+  TL.reinCall = function (side) { const I = TL.reinInfo(side); if (!I.ok) return I.why; const R = TL.rb, sd = side ? R.en : R.me;
+    TK.S.F[sd.f].res.food -= I.cost; const tr = TK.REIN.take(I.q.id, I.q.n); R.n[side]++; R.used[side].push(I.q.id); R.q.push({ at: G.t + I.sec * 60, tr, id: I.q.id, side, f: sd.f });
+    G.UI.toast((side ? '敵方援兵：' : '援兵：') + TK.MAP.siteName(I.q.id) + ' ' + I.q.n + ' 隊，約 ' + I.sec + ' 秒後到' + (side ? '' : '（糧 −' + I.cost + '）')); return null; };
+  TL.reinStep = function (c) { const R = TL.rb; if (!R) return; const K = G.TK.KZ;
+    for (const q of R.q.slice()) { if (G.t < q.at) continue; R.q.splice(R.q.indexOf(q), 1); const sd = q.side ? R.en : R.me; for (const k in q.tr) sd.tr[k] = (sd.tr[k] || 0) + q.tr[k];   /* 到達＝併進這一方（戰後照剩下的兵寫回） */
+      if (!q.side) { for (const k in q.tr) { const kk = KK[k]; if (!kk || !(q.tr[k] > 0)) continue; c.tk.gens.push({ n: '', anon: 1, k: kk, teams: q.tr[k], kind: 'anon' }); c.tk.pool[kk] = (c.tk.pool[kk] || 0) + q.tr[k]; } G.UI.banner('援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); }
+      else { for (const k in q.tr) if (KK[k]) K.foeAdd(c, KK[k], q.tr[k]); G.UI.banner('敵方援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); } }
+    if (c.ph !== 'wave' || G.t < (R.aiT || 0)) return; R.aiT = G.t + 3600;   /* 每 60 秒看一次 */
+    const mine = c.units.filter(u => u.hp > 0).length + Object.values(c.tk.pool || {}).reduce((a, v) => a + v * 4, 0), foe = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length + (c.foeQ || []).length + (c.spawnQ || []).length;
+    if (foe < mine * 0.9 && TL.reinInfo(1).ok) TL.reinCall(1);   /* 電腦方：兵力落後就叫 */
+    if (c.tk.watch && mine < foe * 0.9 && TL.reinInfo(0).ok) TL.reinCall(0); };   /* 觀戰：我方也照同一條規則自動叫 */
+  TL.reinEnd = function () { const R = TL.rb; if (!R) return; for (const q of R.q) { const x = TK.S.X[q.id]; if (x && x.o === q.f) for (const k in q.tr) x.tr[k] = (x.tr[k] || 0) + q.tr[k]; } R.q = []; TL.rb = null; };   /* 還在路上的援兵回原據點 */
+  /* r3.825：合戰中的程式錯誤：同一個錯誤只記一次，畫面左下角顯示最近一則（截圖就能看到是哪裡） */
+  TL.errs = []; TL.err = function (k, e) { const m = k + '：' + String((e && e.message) || e).slice(0, 80), st = String((e && e.stack) || '').split('\n')[1] || ''; if (!TL.errs.some(q => q.m === m)) { TL.errs.push({ m, st: st.trim().replace(/https?:\/\/[^/]+\//, ''), t: G.t }); if (TL.errs.length > 20) TL.errs.shift(); console.error('tk live', m, st); } };
+  (function hkE() { if (!G.UI || !G.UI.draw) return setTimeout(hkE, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments); if (TL.on && TL.errs.length) { const q = TL.errs[TL.errs.length - 1], x = G.ctx, t = '錯誤 ' + TL.errs.length + '｜' + q.m + '｜' + q.st.slice(0, 60);
+      x.font = `700 ${9 * G.FS()}px ${G.FONT}`; const w = Math.min(G.LW - 20, x.measureText(t).width + 12); x.fillStyle = 'rgba(80,10,10,.85)'; G.rr(8, G.LH - 22 - G.SAFE.b, w, 16, 4); x.fill(); G.txt(t, 14, G.LH - 14 - G.SAFE.b, 9, '#ffd0c0', 'left', G.FONT, 700); } return r; }; })();
   TL.abort = () => { const c = G.TK.KZ && G.TK.KZ.c; leave(c ? Object.assign(tally(c), { ok: false, why: '撤退' }) : { ok: false, why: '撤退' }); };
   /* 本傳合戰結算後 1.5 秒回天下爭霸（在合戰自己回城之前）；09_main 每格呼叫 */
-  TL.tick = function () { if (!TL.on) return; const K = G.TK.KZ, c = K && K.c; if (c && c.rice0 === undefined && c.rice !== undefined) c.rice0 = c.rice;   /* 開場的兵糧不算戰利品 */
+  TL.tick = function () { if (!TL.on) return; const K = G.TK.KZ, c = K && K.c; try { if (c && !c.done) TL.reinStep(c); } catch (e) { console.warn('tk rein', e); } if (c && c.rice0 === undefined && c.rice !== undefined) c.rice0 = c.rice;   /* 開場的兵糧不算戰利品 */
     if (c && c.done && c.res) { if (!TL.endT) TL.endT = G.t + 90; if (G.t >= TL.endT) leave(tally(c)); } };
   /* ---------- r3.824：進合戰前，雙方武將的圖、動作、招式特效全部載好才進場（載入畫面＋進度） ---------- */
   TL.need = function (o) { const D = TK.D, KZ = G.TK.KZ, A = G.ANIM, J = [], seen = new Set();

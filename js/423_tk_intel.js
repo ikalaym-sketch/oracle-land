@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/423_tk_intel.js
- * 版本    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.814.0  (2026-12-20)　新增：F 期——情報畫面（勢力一覽、排行、年表、我方總覽）、結局（一統天下、五十年期滿、勢力滅亡）、天下大事年表 S.CH；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；我方總覽加兵餉；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）
  * 說明    : 天下爭霸——情報與結局。
  *           情報：頂列「情報」鈕開 U.ext.intel（4 頁）；迷霧裡的勢力（沒有一區看得到）兵力、金糧顯示「？」。
@@ -38,19 +39,21 @@ G.TK = G.TK || {};
     const y = top + 34, bot = f.y + f.h - 14; if (p.tab === 'fac') fac(x0, y, W, bot); else if (p.tab === 'rank') rank(x0, y, W, bot); else if (p.tab === 'chron') chron(x0, y, W, bot); else mine(x0, y, W, bot); };
   function head(x0, y, cols) { const c = ctx(); c.fillStyle = 'rgba(133,79,11,.14)'; c.fillRect(x0, y, cols.W, 20); cols.forEach(([t, x, a]) => G.txt(t, x0 + x, y + 10, 12, P.sub, a || 'left', G.FONT_S, 900)); }
   function fac(x0, y, W, bot) { const L = alive().sort((a, b) => (b === pf()) - (a === pf()) || TK.sitesOf(b).length - TK.sitesOf(a).length);
-    const C = [['勢力', 30], ['城', 200, 'center'], ['據點', 240, 'center'], ['兵力', 296, 'center'], ['武將', 350, 'center'], ['金', 420, 'center'], ['糧', 500, 'center'], ['關係', W - 70, 'center']]; C.W = W; head(x0, y, C); y += 22;
+    const kx = Math.min(1, (W - 210) / 450), cX = v => Math.round(150 + (v - 150) * kx);   /* r3.825：欄位照寬度等比縮 */
+    const C = [['勢力', 30], ['城', cX(200), 'center'], ['據點', cX(240), 'center'], ['兵力', cX(296), 'center'], ['武將', cX(350), 'center'], ['金', cX(420), 'center'], ['糧', cX(500), 'center'], ['關係', W - 50, 'center']]; C.W = W; head(x0, y, C); y += 22;
     const RH = 42; X.scrollBox(x0, y, W, bot - y, L.length * RH, oy => { L.forEach((g, i) => { const yy = y + i * RH - oy; if (yy + RH < y || yy > bot) return; const st = IN.stat(g), sn = seenF(g), fb = D().FB[g];
       if (g === pf()) { ctx().fillStyle = 'rgba(201,164,92,.18)'; ctx().fillRect(x0, yy, W, RH - 2); }
       M().crest(x0 + 16, yy + 20, 13, fb.col, M().crestOf(g)); G.txt(fb.n, x0 + 34, yy + 12, 14, P.ink, 'left', G.FONT_S, 900); G.txt(fb.lead || '', x0 + 34, yy + 29, 12, P.sub, 'left', G.FONT_S, 700);
-      const v = (q, x) => G.txt(sn ? String(q) : '？', x0 + x, yy + 20, 14, P.ink, 'center', G.FONT, 900);
+      const v = (q, x) => G.txt(sn ? String(q) : '？', x0 + cX(x), yy + 20, kx < 0.9 ? 12 : 14, P.ink, 'center', G.FONT, 900);
       v(st.city, 200); v(st.site, 240); v(st.tr, 296); v(st.hero, 350); v(st.gold, 420); v(st.food, 500);
-      if (g !== pf()) { const r = TK.relOf(pf(), g), fr = Math.round(TK.rel(pf(), g).fr), col = r.k === 'al' ? P.ok : r.k === 'war' ? P.ng : P.ink; G.txt(r.n + '　' + fr, x0 + W - 70, yy + 20, 13, col, 'center', G.FONT_S, 900); } }); }); }
+      if (g !== pf()) { const r = TK.relOf(pf(), g), fr = Math.round(TK.rel(pf(), g).fr), col = r.k === 'al' ? P.ok : r.k === 'war' ? P.ng : P.ink; G.txt(r.n + '　' + fr, x0 + W - 50, yy + 20, 12, col, 'center', G.FONT_S, 900); } }); }); }
   function rank(x0, y, W, bot) { const L = alive(), cats = [['領地', f => TK.sitesOf(f).length], ['兵力', f => troops(f)], ['收入', f => { const o = income(f); return o.gold + o.food; }], ['武將', f => TK.heroesOf(f).length]], cw = (W - 12) / 2;
     cats.forEach(([n, fn], ci) => { const cx = x0 + (ci % 2) * (cw + 12), cy = y + Math.floor(ci / 2) * ((bot - y) / 2); G.txt(n, cx, cy + 9, 13, P.ink, 'left', G.FONT_S, 900);
       const R = L.map(f => [f, seenF(f) ? fn(f) : null]).filter(q => q[1] !== null).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = Math.max(1, ...R.map(q => q[1]));
-      R.forEach(([f, v], i) => { const yy = cy + 22 + i * 22, fb = D().FB[f], bw = (cw - 130) * v / mx; G.txt((i + 1) + '　' + fb.n, cx, yy + 8, 12, f === pf() ? P.acc : P.ink, 'left', G.FONT_S, 900);
+      const all = L.map(f => [f, fn(f)]).sort((a, b) => b[1] - a[1]), rk = f => all.findIndex(q => q[0] === f) + 1;   /* r3.825：名次一律用天下名次（原本榜單用已知勢力排、右上用全部勢力排，同一家兩個名次） */
+      R.forEach(([f, v], i) => { const yy = cy + 22 + i * 22, fb = D().FB[f], bw = (cw - 130) * v / mx; G.txt(rk(f) + '　' + fb.n, cx, yy + 8, 12, f === pf() ? P.acc : P.ink, 'left', G.FONT_S, 900);
         ctx().fillStyle = M().hexA(fb.col, 0.8); ctx().fillRect(cx + 92, yy + 2, Math.max(2, bw), 12); ctx().strokeStyle = 'rgba(60,40,20,.45)'; ctx().lineWidth = 1; ctx().strokeRect(cx + 92.5, yy + 2.5, Math.max(2, bw) - 1, 11); G.txt(String(Math.round(v)), cx + 98 + bw, yy + 8, 12, P.sub, 'left', G.FONT, 900); });
-      const all = L.map(f => [f, fn(f)]).sort((a, b) => b[1] - a[1]), mr = all.findIndex(q => q[0] === pf()) + 1; G.txt('我方　第 ' + mr + ' 名　' + Math.round(fn(pf())), cx + cw, cy + 9, 12, P.acc, 'right', G.FONT_S, 900); }); }
+      const mr = rk(pf()); G.txt('我方　天下第 ' + mr + ' 名　' + Math.round(fn(pf())), cx + cw, cy + 9, 12, P.acc, 'right', G.FONT_S, 900); }); }
   function chron(x0, y, W, bot) { const L = (S().CH || []).slice(-30).reverse(), sea = D().N.seasons; if (!L.length) { G.txt('天下還算太平', x0 + W / 2, y + 40, 13, P.dim, 'center', G.FONT_S, 900); return; }
     const RH = 34; X.scrollBox(x0, y, W, bot - y, L.length * RH, oy => { L.forEach((e, i) => { const yy = y + i * RH - oy; if (yy + RH < y || yy > bot) return; if (i % 2 === 0) { ctx().fillStyle = 'rgba(133,79,11,.07)'; ctx().fillRect(x0, yy, W, RH); }
       G.txt('第 ' + TK.year(e.t) + ' 年 ' + sea[TK.season(e.t)], x0 + 8, yy + 17, 13, P.sub, 'left', G.FONT, 900); G.txt(X.fit(e.s, W - 140, 14), x0 + 130, yy + 17, 14, P.ink, 'left', G.FONT_S, 900); }); }); }
@@ -60,11 +63,12 @@ G.TK = G.TK || {};
     G.txt('駐軍糧耗', x0 + 5 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt('−' + up, x0 + 5 * cw + cw / 2, y + 30, 12, P.ng, 'center', G.FONT, 900);
     G.txt('兵餉／' + pe + '回合', x0 + 7 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt('−' + pay, x0 + 7 * cw + cw / 2, y + 30, 12, S().F[f].res.gold < pay ? P.ng : P.ink, 'center', G.FONT, 900);
     const net = tot.food - up; G.txt('糧淨收', x0 + 6 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt((net >= 0 ? '+' : '') + net, x0 + 6 * cw + cw / 2, y + 30, 12, net >= 0 ? P.ok : P.ng, 'center', G.FONT, 900); y += 48;
-    const C = [['據點', 8], ['金', 260, 'center'], ['糧', 330, 'center'], ['木', 390, 'center'], ['石', 440, 'center'], ['鐵', 490, 'center'], ['駐軍', 560, 'center'], ['治安', W - 40, 'center']]; C.W = W; head(x0, y, C); y += 22;
+    const kx = Math.min(1, (W - 120) / 600), cX = v => Math.round(170 + (v - 170) * kx);   /* r3.825：欄位照寬度等比縮（原本固定座標，窄畫面「治安」疊到「鐵」） */
+    const C = [['據點', 8], ['金', cX(260), 'center'], ['糧', cX(330), 'center'], ['木', cX(390), 'center'], ['石', cX(440), 'center'], ['鐵', cX(490), 'center'], ['駐軍', cX(560), 'center'], ['治安', W - 28, 'center']]; C.W = W; head(x0, y, C); y += 22;
     const RH = 32; X.scrollBox(x0, y, W, bot - y, ids.length * RH, oy => { ids.forEach((id, i) => { const yy = y + i * RH - oy; if (yy + RH < y || yy > bot) return; const x = S().X[id], o = TK.siteIncome(id);
-      G.txt(X.fit(M().siteName(id), 170, 13) + (x.cap ? '　主城' : x.city ? '　分城' : ''), x0 + 8, yy + 16, 13, x.city ? P.ink : P.sub, 'left', G.FONT_S, 900);
-      [['gold', 260], ['food', 330], ['wood', 390], ['stone', 440], ['iron', 490]].forEach(([r, cx]) => G.txt(o[r] ? String(o[r]) : '—', x0 + cx, yy + 16, 13, o[r] ? P.ink : P.dim, 'center', G.FONT, 900));
-      { const n = TK.teams(x.tr), cp = TK.garCap(x); G.txt(n + '／' + cp, x0 + 560, yy + 16, 13, n > cp ? P.ng : P.ink, 'center', G.FONT, 900); } if (x.city) G.txt(String(Math.round(x.dev.sec)), x0 + W - 40, yy + 16, 13, x.dev.sec < 30 ? P.ng : P.ink, 'center', G.FONT, 900); }); }); }
+      G.txt(X.fit(M().siteName(id) + (x.cap ? '　主城' : x.city ? '　分城' : ''), cX(260) - 40, 13), x0 + 8, yy + 16, 13, x.city ? P.ink : P.sub, 'left', G.FONT_S, 900);
+      [['gold', 260], ['food', 330], ['wood', 390], ['stone', 440], ['iron', 490]].forEach(([r, cx]) => G.txt(o[r] ? String(o[r]) : '—', x0 + cX(cx), yy + 16, 13, o[r] ? P.ink : P.dim, 'center', G.FONT, 900));
+      { const n = TK.teams(x.tr), cp = TK.garCap(x); G.txt(n + '／' + cp, x0 + cX(560), yy + 16, 12, n > cp ? P.ng : P.ink, 'center', G.FONT, 900); } if (x.city) G.txt(String(Math.round(x.dev.sec)), x0 + W - 28, yy + 16, 13, x.dev.sec < 30 ? P.ng : P.ink, 'center', G.FONT, 900); }); }); }
 
   /* ---------- 結局 ---------- */
   IN.check = function () { const s = S(); if (!s || s.end) return false; const f = pf(); let k = null, rank = 0;
@@ -86,6 +90,7 @@ G.TK = G.TK || {};
     lines.forEach(t => { G.txt(t.replace(/\{(\w)\}/g, (m, k) => v[k] || ''), Wd / 2, y, 15, '#f6ecd6', 'center', G.FONT_S, 900); y += 23; });
     const wins = (s.LG || []).filter(q => q.k === 'w' && q.e && q.e.win === f).length, st = IN.stat(f);
     y += 6; G.txt('經過 ' + (TK.year(e.t)) + ' 年　城 ' + st.city + '　據點 ' + st.site + '　武將 ' + st.hero + '　勝仗 ' + wins, Wd / 2, y, 12, '#e8c070', 'center', G.FONT_S, 900);
+    if (e.pv) { G.txt('結局預覽', Wd - 16 - G.SAFE.r, G.SAFE.t + 36, 13, '#e8806c', 'right', G.FONT_S, 900); X.btn(Wd / 2 - 70, Hh - 46 - G.SAFE.b, 140, 34, '結束預覽', () => { delete s.end; U.V.pnl = null; }, { fs: 13, main: 1 }); return; }   /* r3.825：測試選單的結局只是預覽，不結束遊戲 */
     if (e.k === 'fall') { X.btn(Wd / 2 - 70, Hh - 46 - G.SAFE.b, 140, 34, '回到標題', () => { TK.exit(); }, { fs: 13, main: 1 }); return; }
     X.btn(Wd / 2 - 150, Hh - 46 - G.SAFE.b, 140, 34, '回到標題', () => { TK.exit(); }, { fs: 13 });
     X.btn(Wd / 2 + 10, Hh - 46 - G.SAFE.b, 140, 34, '繼續看地圖', () => { U.V.pnl = null; }, { fs: 13, main: 1 }); };

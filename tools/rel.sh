@@ -43,6 +43,7 @@ if [ "$SKIP" != "--skip-check" ]; then
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }
   node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }
   node tools/check_tk_kits.js || { echo '發佈前檢查失敗：天下爭霸武將招式／圖檔（未提交）'; exit 1; }
+  node tools/check_tk_inv.js 60 6 || { echo '發佈前檢查失敗：天下爭霸存讀檔／工程／城主／資源不變量（未提交）'; exit 1; }
 fi
 git add -A && git commit -q -m "$MSG
 

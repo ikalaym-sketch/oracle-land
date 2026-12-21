@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度
+ * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度；r3.825 天下合戰不畫菁英血條
  * 舊版    : r3.767.0  (2026-12-16)　世界事件避開：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖（任務做完才補發）
  * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.466.0  (2026-12-01)　五條大橋：場上有敵人時出口鎖住
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -262,7 +262,7 @@
   /* 迷霧＋頭目血條 */
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0(); if (EV.fog) { const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.25, G.LW / 2, G.LH / 2, G.LW * 0.6); g.addColorStop(0, 'rgba(210,214,222,0.08)'); g.addColorStop(1, 'rgba(200,204,214,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); } };
   const onScr = e => { const p = SC.toScreen ? SC.toScreen(e.x, e.y) : null; return !p || (p.x > -20 && p.x < G.LW + 20 && p.y > -20 && p.y < G.LH + 20); };
-  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0 && (e.boss || onScr(e))); if (!b || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;   // r3.146.0：菁英只在畫面內才顯示；頭目戰時讓頭目血條
+  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* r3.825：天下爭霸合戰不畫本傳菁英／頭目血條 */ const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0 && (e.boss || onScr(e))); if (!b || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;   // r3.146.0：菁英只在畫面內才顯示；頭目戰時讓頭目血條
     const w = b.boss || b.wb ? Math.min(360, G.LW * 0.42) : Math.min(220, G.LW * 0.25), x = (G.LW - w) / 2, y = G.SAFE.t + (G.HUD2 ? 30 : 56), name = b.wb || (b.nmE || (b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '菁英')) + '　Lv ' + b.lv;
     ctx.fillStyle = 'rgba(12,8,10,.72)'; G.rr(x - 8, y - 18, w + 16, 30, 8); ctx.fill(); G.txt(name, x, y - 8, 11, b.wb ? '#9fe0ef' : b.boss ? '#f0ad52' : '#e3c27a', 'left', G.FONT_S, 900);
     ctx.fillStyle = 'rgba(60,20,20,.9)'; ctx.fillRect(x, y + 1, w, 6); ctx.fillStyle = b.wb ? '#5fb8d8' : '#d84a3a'; ctx.fillRect(x, y + 1, w * G.hpR(b), 6);

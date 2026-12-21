@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/433_tk_test.js
- * 版本    : r3.819.0  (2026-12-21)　新增：天下爭霸測試頁（系統 3 秒內連點 5 次開啟；test.html 一律開）
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.819.0  (2026-12-21)　新增：天下爭霸測試頁（系統 3 秒內連點 5 次開啟；test.html 一律開）；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 分頁：資源、回合、武將、城、軍事、外交、事件、結局。會改存檔的按鈕按一次變「再按一次」，2 秒內再按才執行。
  * 依賴    : 413（TK.UI、U.ext、U.kit）、403–432
  * ========================================================================== */
@@ -15,7 +16,7 @@ G.TK = G.TK || {};
     const cap = () => S().F[pf()].capId, capX = () => S().X[cap()], foes = () => Object.keys(S().F).filter(g => g !== pf() && S().F[g].alive !== false && TK.sitesOf(g).length);
     const near = () => { const r0 = TK.D.S[cap()].r; return foes().sort((a, b) => TK.path(r0, TK.D.S[S().F[a].capId].r).length - TK.path(r0, TK.D.S[S().F[b].capId].r).length)[0]; };
     const lvUp = (n, k) => { const h = H(n); for (let i = 0; i < k && h.lv < 50; i++) TK.gainXp(n, (TK.D.N.hero && TK.D.N.hero.xpNeed) || 200); };
-    const turns = n => { for (let i = 0; i < n; i++) { TK.endTurn(); if (S().end) break; } };
+    const turns = n => { const t0 = S().t; for (let i = 0; i < n; i++) { const t1 = S().t; TK.endTurn(); if (S().end || S().t === t1) break; } const d = S().t - t0; if (d >= n) { TK.save('auto'); return '完成 ' + d + ' 回合（已自動存檔）'; } const pd = (S().pend || []).length; return '完成 ' + d + '／' + n + (pd ? '，有 ' + pd + ' 場待決戰鬥要先處理' : S().end ? '，天下爭霸已結束' : ''); };   /* r3.825：照實際前進的回合數回報 */
     const A = {
       資源: [['五種資源 +10000', () => { const r = S().F[pf()].res; for (const k in r) r[k] += 10000; }], ['命令補滿', () => { S().F[pf()].cmd = TK.cmdMax(pf()); }], ['名物 +3（隨機）', () => { const own = new Set(S().F[pf()].items), L = TK.D.IT.list.filter(q => !own.has(q.n)); for (let i = 0; i < 3 && L.length; i++) S().F[pf()].items.push(L.splice(Math.floor(Math.random() * L.length), 1)[0].n); }],
         ['合戰道具各 +3', () => { const s = S().F[pf()], WL = (TK.D.N.warItem || {}).list || {}; s.wi = s.wi || {}; for (const k in WL) s.wi[k] = Math.min(9, (s.wi[k] || 0) + 3); }], ['研發點 +500', () => TK.studyAdd(pf(), 500)]],
@@ -30,7 +31,7 @@ G.TK = G.TK || {};
         const r = TK.march(g, gx, cap(), hs.map((n, i) => ({ n, k: 'yari', c: 6 })), 'atk', null, 1); return r && typeof r === 'object' ? true : r === true ? true : String(r); }, 1]],
       外交: [['最近的敵方來提停戰', () => prop('truce')], ['最近的敵方來提同盟', () => prop('ally')], ['最近的敵方來提通商', () => prop('trade')], ['與最近的敵方開戰', () => { const g = near(); if (g) TK.onAttack(pf(), g); }], ['友好 +20（全部）', () => foes().forEach(g => { const r = TK.rel(pf(), g); r.fr = Math.min(100, r.fr + 20); })], ['友好 −20（全部）', () => foes().forEach(g => { const r = TK.rel(pf(), g); r.fr = Math.max(0, r.fr - 20); })]],
       事件: [['主城居民事件', () => { const r = TK.CL.testEv(cap()); return r && r.length > 8 ? r : true; }], ['主城浪人來訪', () => TK.CL.testEv(cap(), 'ronin')]],
-      結局: [['統一結局', () => { S().end = { k: 'unify', rank: 1, t: S().t }; U.V.pnl = { k: 'ending' }; }, 1], ['滅亡結局', () => { S().end = { k: 'fall', rank: 0, t: S().t }; U.V.pnl = { k: 'ending' }; }, 1], ['五十年結局', () => { S().end = { k: '50y', rank: 2, t: S().t }; U.V.pnl = { k: 'ending' }; }, 1]] };
+      結局: [['統一結局', () => { S().end = { k: 'unify', rank: 1, t: S().t, pv: 1 }; U.V.pnl = { k: 'ending' }; }, 1], ['滅亡結局', () => { S().end = { k: 'fall', rank: 0, t: S().t, pv: 1 }; U.V.pnl = { k: 'ending' }; }, 1], ['五十年結局', () => { S().end = { k: '50y', rank: 2, t: S().t, pv: 1 }; U.V.pnl = { k: 'ending' }; }, 1]] };
     function mk(L) { const id = cap(), x = capX(), CG = TK.CG; const put = []; x.hm = Math.max(x.hm || 1, 3);
       for (const k of L) { let t = null; const from = put.slice().reverse();
         for (const f0 of from) { const [i, j] = CG.unkey(f0); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!t && CG.can(id, i + a, j + b, k) === true) t = CG.key(i + a, j + b); if (t) break; }

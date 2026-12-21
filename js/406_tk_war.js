@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/406_tk_war.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
@@ -108,7 +109,7 @@ G.TK = G.TK || {};
     while (q.length) { const r = q.shift(); const own = TK.D.RS[r].filter(id => X(id).o === f && id !== ex); if (own.length) return own.sort((a, b) => X(b).city - X(a).city)[0];
       for (const t of R[r].adj.concat(R[r].sea)) if (!seen[t]) { seen[t] = 1; q.push(t); } } return null; }
   function disband(a, to, loss) { const S = TK.S; S.A = S.A.filter(q => q !== a);
-    if (to && X(to).o === a.f) { TK.addTr(X(to).tr, a.tr, 1 - (loss || 0)); for (const n of a.H) if (S.H[n]) { S.H[n].arm = null; S.H[n].at = to; } }
+    if (to && X(to).o === a.f) { TK.addTr(X(to).tr, a.tr, 1 - (loss || 0)); for (const n of a.H) if (S.H[n]) { S.H[n].arm = null; const lc = Object.keys(S.X).find(k => S.X[k].lord === n && S.X[k].o === a.f); S.H[n].at = lc || to; } }   /* r3.825：城主打完回自己的任所 */
     else for (const n of a.H) if (S.H[n]) S.H[n].arm = null; }
 
   TK.nearestOwn = nearestOwn;
@@ -124,7 +125,7 @@ G.TK = G.TK || {};
     return { win, pa, pb, la: win === 'A' ? wf : lf, lb: win === 'A' ? lf : wf, dA: win === 'A' ? dW : dL, dB: win === 'A' ? dL : dW }; };
   function captureHeroes(H, by, trapped, ev, res) { if (!by) return H; const S = TK.S, keep = [], up = (res && res.capt && res.capt.includes(by) ? 3 : TK.techLv(by, '生擒') ? 1.5 : 1) * (1 + (res && res.capK ? res.capK : 0)), p = Math.min(0.9, (trapped ? MN().captureTrapped : MN().capture) * up);   /* 生擒：合戰用了軍略 ×3，研了科技（快進） ×1.5 */
     for (const n of H) { const lead = TK.D.FB[S.H[n].f] && TK.D.FB[S.H[n].f].lead === n && !trapped;
-      if (!lead && rnd() < p) { S.H[n].cap = by; S.H[n].arm = null; S.P.push({ n, by }); if (TK.hBump) TK.hBump(); ev.push({ k: 'cap', n, by }); } else keep.push(n); }
+      if (!lead && rnd() < p) { S.H[n].cap = by; S.H[n].arm = null; for (const k in S.X) if (S.X[k].lord === n) { S.X[k].lord = ''; S.X[k].dl = ''; }   /* r3.825：被俘的城主卸任 */ S.P.push({ n, by }); if (TK.hBump) TK.hBump(); ev.push({ k: 'cap', n, by }); } else keep.push(n); }
     return keep; }
 
   /* ---------- 占領 ---------- */
@@ -163,7 +164,7 @@ G.TK = G.TK || {};
       x.tr = {}; TK.takeSite(a.tgt, a.f, ev); ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: a.f, ta: TK.teams(a.tr) });
       disband(a, a.tgt, 0); }
     else { wound(res.dB, a.tgt, old, D.H); spoils(old, x.tr, res.dB, res.dA); lootWin(old, a.H, a.f, 0, ev); const back = nearestOwn(a.f, TK.D.S[a.tgt].r); res.capK = TK.mvH(D.H, 'captK'); a.H = captureHeroes(a.H, old, !back, ev, res);
-      ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: old, ta: TK.teams(a.tr) }); disband(a, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(a.H, 'retreatCut'))); } }
+      ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: old, ta: TK.teams(a.tr), back, from: a.from }); disband(a, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(a.H, 'retreatCut'))); } }
   const mine = (...fs) => TK.defer && fs.includes(TK.S.pf);   // 跟玩家有關的仗先擱著，回合結束後讓玩家選觀戰或快進
   TK.warStep = function () { const S = TK.S, m = MN(), ev = []; S.pend = S.pend || [];
     for (const a of S.A.slice()) { if (a.i < a.path.length - 1 && (a.wt = (a.wt || 0) + 1) >= TK.legT(a, a.i)) { a.i++; a.wt = 0; if (a.i < a.path.length - 1 && TK.legT(a, a.i) === 1 && (TK.mvH(a.H, 'marchFast') > 0 || rnd() < TK.TV(a.f, 'march'))) a.i++; }   /* 神速、風神等：每回合多走 1 區 */ a.t++;   /* 航路 2 回合（水軍 −1、潮汐 +1）；疾風：機率多走 1 區 */
@@ -192,11 +193,13 @@ G.TK = G.TK || {};
     const a = S.A.find(q => q.id === p.a); if (!a) return null; const D = TK.siteSide(p.id);
     return { k: 'siege', r: TK.D.S[p.id].r, site: p.id, A: { f: a.f, tr: a.tr, H: a.H, u: a.u, k: 1 }, B: D, amb: '' }; };
   TK.resolve = function (p, res) { const S = TK.S, ev = []; if (p.k === 'exp') return TK.EXP.resolve(p, res || { win: 'B', dA: {} }); S.pend = S.pend.filter(q => q !== p); const b = TK.battleOf(p); if (!b) return ev;
-    if (!res && TK.REIN) TK.REIN.auto(b.A, b.B, b.site || (TK.D.RS[b.r] || [])[0]);   /* 快進也算援兵 */
-    res = res || TK.fight(b.A, b.B);
+    const live = !!res, ro = !res && TK.REIN ? TK.REIN.auto(b.A, b.B, b.site || (TK.D.RS[b.r] || [])[0]) : null;   /* 快進也算援兵 */
+    const pa0 = TK.power(b.A, b.B), pb0 = TK.power(b.B, b.A), n0 = ev.length; res = res || TK.fight(b.A, b.B);
     if (TK.hrelAdd && res) { const W = res.win === 'A' ? b.A : res.win === 'B' ? b.B : null, L = W ? (W.H || (W.u || []).map(u => u.n) || []).filter(Boolean) : []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) TK.hrelAdd(L[i], L[j], 3); }   /* 一起打贏：關係 +3 */
     if (p.k === 'field') applyField(S.A.find(a => a.id === p.A), S.A.find(a => a.id === p.B), p.r, p.amb, res, ev);
     else applySiege(S.A.find(a => a.id === p.a), b.B, res, ev);
+    { const e = ev.slice(n0).find(q => q.k === 'siege' || q.k === 'field'); if (e) { e.lA = TK.teams(res.dA || {}); e.lB = TK.teams(res.dB || {}); e.rt = pb0 ? pa0 / pb0 : 9; e.live = live ? 1 : 0; if (res.why) e.why = res.why;   /* r3.825（S-17）：戰報細節——雙方損失、戰力比、援軍、敗因 */
+      if (ro) { e.rA = ro.A.slice(); e.rB = ro.B.slice(); } if (b.k === 'siege' && b.B && b.B.def) e.def = b.B.def; } }
     TK.fallCheck(ev); if (TK.chron) for (const e of ev) TK.chron(e); return ev; };
 
   /* ---------- 滅亡、俘虜處置 ---------- */
@@ -223,13 +226,14 @@ G.TK = G.TK || {};
     // 徵兵
     const rv = TK.reserve(f), mg = ai.margin || 0.15, P = m.pay || {}, pe = m.payEvery || 3; let B = TK.budget(f);
     if ((B.g < 0 && s.res.gold < rv.gold) || (B.f < 0 && s.res.food < rv.food)) aiCut(f, B);   /* 赤字又沒存糧：裁兵 */
-    for (const id of TK.citiesOf(f)) { const x = X(id); if (!TK.heiei(x) || TK.teams(x.tr) >= ai.cityTeams + ai.cityTeamsPerHeiei * TK.heiei(x) || s.res.gold < 1500 + rv.gold || s.cmd <= 0) continue;
+    for (const id of TK.citiesOf(f)) { const x = X(id); if (!TK.heiei(x) || TK.teams(x.tr) >= ai.cityTeams + ai.cityTeamsPerHeiei * TK.heiei(x) || s.res.gold < 300 + rv.gold || s.cmd <= 0) continue;   /* r3.825：原本要存到 1500 以上才徵兵，電腦的金幾乎都花在建設，長年不徵兵 */
       const k = MIX[fd.pers][Math.floor(rnd() * 3)], pk = (P[k] || P._ || 4) / pe, c = TK.troopCost(k, 1, f).gold || 60;
-      const n = Math.min(TK.recruitLeft(f, id), Math.floor((B.g - mg * B.incG) / pk), Math.floor((B.f - mg * B.incF) / m.upkeep), Math.floor((s.res.gold - rv.gold - 1500) / c)); if (n <= 0) continue;   /* 新兵加上去，金、糧淨收入都還要留 15% */
+      const n = Math.min(TK.recruitLeft(f, id), Math.floor((B.g - mg * B.incG) / pk), Math.floor((B.f - mg * B.incF) / m.upkeep), Math.floor((s.res.gold - rv.gold - 300) / c)); if (n <= 0) continue;   /* 新兵加上去，金、糧淨收入都還要留 15% */
       if (TK.recruit(f, id, k, n) === true) { B.g -= n * pk; B.f -= n * m.upkeep; } }
     // 訓練
     if (s.cmd > 1) { const ct = TK.citiesOf(f).find(id => TK.heiei(X(id))), h = TK.freeHeroes(f).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0])[0];
       if (ct && h) { const k = MIX[fd.pers].slice().sort((a, b) => s.lv[a] - s.lv[b])[0]; TK.train(f, ct, k, h); } }
+    try { aiDefend(f); } catch (e) { console.warn('tk aiDefend', e); }   /* r3.825：敵軍來襲先救援 */
     // 補強：城裡多的兵調到同區／相鄰區兵少的據點
     for (const id of TK.citiesOf(f)) { const x = X(id), r0 = TK.D.S[id].r; let spare = TK.teams(x.tr) - ai.cityTeams; if (spare <= 0) continue;
       for (const r of [r0].concat(TK.D.R[r0].adj)) for (const to of TK.D.RS[r]) { const y = X(to); if (y.o !== f || y.city || spare <= 0) continue; const need = ai.siteMin - TK.teams(y.tr); if (need <= 0) continue;
@@ -241,26 +245,31 @@ G.TK = G.TK || {};
     if (TK.armiesOf(f).length >= late || s.cmd <= 0) return DB('busy');
     const spare = id => { const y = X(id); return Math.max(0, Math.floor(TK.teams(y.tr) * (1 - ai.keep)) - (y.city ? 0 : ai.siteMin)); };
     const mineS = TK.sitesOf(f), dpC = {}, dpOf = tgt => dpC[tgt] != null ? dpC[tgt] : (dpC[tgt] = TK.power(TK.siteSide(tgt)) * fakeK(TK.S.X[tgt] && TK.S.X[tgt].o, tgt));
-    const find = reach => { let best = null; for (const from of mineS) { const x = X(from), r0 = TK.D.S[from].r; let avail = Math.floor(TK.teams(x.tr) * (1 - ai.keep)); if (avail < 10) continue;
+    let CL = [], noAv = 0; const find = reach => { let best = null; CL = []; for (const from of mineS) { const x = X(from), r0 = TK.D.S[from].r; let avail = Math.floor(TK.teams(x.tr) * (1 - ai.keep)); if (avail < 10) { noAv = 1; continue; }
       const src = (ai.gather || 1) > 1 ? mineS.filter(id => id !== from && !X(id).cap && (TK.D.S[id].r === r0 || TK.D.R[r0].adj.includes(TK.D.S[id].r))).map(id => [id, spare(id)]).filter(q => q[1] >= 5).sort((a, b) => b[1] - a[1]).slice(0, ai.gather - 1) : [];   /* 集結：同區＋相鄰區 */
-      for (const q of src) avail += q[1]; if (avail < 15) continue;
+      for (const q of src) avail += q[1]; if (avail < 15) { noAv = 1; continue; }
       const near = {}; near[r0] = 0; let fr = [r0]; for (let d = 1; d <= reach; d++) { const nx = []; for (const q of fr) for (const t of TK.D.R[q].adj.concat(reach > ai.reach && TK.hasPort(q) ? TK.D.R[q].sea || [] : [])) if (!(t in near)) { near[t] = d; nx.push(t); } fr = nx; }   /* 擴大範圍時也走港口航路 */
       for (const r in near) for (const tgt of TK.D.RS[r]) { const y = X(tgt); if (y.o === f || TK.S.A.some(a => a.tgt === tgt && a.f === f) || (TK.peace && TK.peace(f, y.o))) continue;
-        const dp = dpOf(tgt), sc = dp * (1 + near[r] * 0.3) * (y.o && y.o === TK.hegemon() ? (ai.hegemonK || 0.6) : 1);   /* 合縱：優先打霸主 */ if (!best || sc < best.sc) best = { from, tgt, dp, sc, avail, src }; } } return best; };
+        const dp = dpOf(tgt), sc = dp * (1 + near[r] * 0.3) * (y.o && y.o === TK.hegemon() ? (ai.hegemonK || 0.6) : 1);   /* 合縱：優先打霸主 */ CL.push({ from, tgt, dp, sc, avail, src }); } } CL.sort((a, b) => a.sc - b.sc); return CL[0] || null; };
     let best = find(ai.reach); if (!best && ai.reachMax > ai.reach) best = find(ai.reachMax);   /* 附近沒目標：擴大範圍 */
-    if (!best) { s.idle = (s.idle || 0) + 1; return DB('noTgt'); } s.idle = 0;   /* 沒目標的回合數（417 用來決定毀約） */
+    if (!best) { if (noAv && !s.idleTgt) return DB('noAvail'); s.idle = (s.idle || 0) + 1; return DB('noTgt'); } s.idle = 0;   /* r3.825：兵不夠出征另記，不算「沒有目標」（原本讓長期缺兵的電腦去毀約） */   /* 沒目標的回合數（417 用來決定毀約） */
+    const seenT = new Set(), C3 = CL.filter(q => !seenT.has(q.tgt) && seenT.add(q.tgt)).slice(0, 3);   /* r3.825：首選打不過，依序評估前三個可行目標（原本只看第一個就整回合不出兵） */
+    for (const cand of C3) { best = cand; const r = tryGo(best); if (r === 'go') return; } return;
+    function tryGo(best) {
     const hs = TK.freeHeroes(f).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]).slice(0, TK.maxGen(best.tgt)); if (!hs.length) return DB('noHero');
+    if (!hs.length) return DB('noHero');
     const x = X(best.from), pool = Object.assign({}, x.tr), units = []; let left = best.avail;
     for (const [id, n] of best.src || []) { const y = X(id); let l = n; for (const k of Object.keys(y.tr).sort((a, b) => y.tr[b] - y.tr[a])) { const v = Math.min(y.tr[k], l); if (v > 0) { pool[k] = (pool[k] || 0) + v; l -= v; } if (!l) break; } }   /* 先用合併後的兵力試算，真的出兵才調動 */
     for (const n of hs) { if (left <= 0) break; const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; if (!k || !pool[k]) break;
       const c = Math.min(TK.leadTeams(n), pool[k], left); units.push({ n, k, c }); pool[k] -= c; left -= c; }
-    if (!units.length) return; const tr = TK.unitsTr(units);
+    if (!units.length) return 'none'; const tr = TK.unitsTr(units);
     const my0 = TK.power({ f, tr, H: units.map(u => u.n) }), my = TK.REIN ? my0 * (1 + 0.8 * TK.REIN.expect(f, best.tgt) / Math.max(1, TK.teams(tr))) : my0; if (my < ai.ratio[fd.pers] * best.dp) {   /* 預期援兵 */ if (TK._aiDbg) (TK._aiDbg.r = TK._aiDbg.r || []).push([Math.round(my), Math.round(best.dp), TK.teams(tr), best.avail, units.length]); return DB('weak'); }
     if (s.res.food < TK.marchCost(tr) + TK.teams(tr) * m.marchExtra * 8 + TK.reserve(f).food) return DB('food');   /* 全程行軍糧＋保留糧 */
-    DB('go');
+    DB('go'); go2(best, units, x); return 'go'; }
+    function go2(best, units, x) {
     gatherTo(f, best); for (const u of units) u.c = Math.min(u.c, x.tr[u.k] || 0);
     const ar = TK.march(f, best.from, best.tgt, units.filter(u => u.c > 0), 'atk');
-    if (ar && typeof ar === 'object') { const WL = (TK.D.N.warItem || {}).list || {}, inv = s.wi = s.wi || {}, ks = Object.keys(WL); for (let i = 0; i < 2 && ks.length; i++) { const k = ks[Math.floor(Math.random() * ks.length)]; if (!(inv[k] > 0) && s.res.gold > 6000 + WL[k].p) { s.res.gold -= WL[k].p; inv[k] = 1; } } ar.wi = ks.filter(k => inv[k] > 0).slice(0, 2); } };   /* 電腦：錢夠就買道具帶上 */
+    if (ar && typeof ar === 'object') { const WL = (TK.D.N.warItem || {}).list || {}, inv = s.wi = s.wi || {}, ks = Object.keys(WL); for (let i = 0; i < 2 && ks.length; i++) { const k = ks[Math.floor(Math.random() * ks.length)]; if (!(inv[k] > 0) && s.res.gold > 6000 + WL[k].p) { s.res.gold -= WL[k].p; inv[k] = 1; } } ar.wi = ks.filter(k => inv[k] > 0).slice(0, 2); } } };   /* 電腦：錢夠就買道具帶上 */
   /* 裁兵：從後方（相鄰區沒有敵人）兵多的據點裁，先裁餉高的兵種，人口還回去 */
   function aiCut(f, B) { const m = MN(), P = m.pay || {}, pe = m.payEvery || 3, ai = m.ai, S = TK.S;
     let need = Math.ceil(Math.max(B.g < 0 ? -B.g / ((P.yari || 3) / pe) : 0, B.f < 0 ? -B.f / m.upkeep : 0) * 1.2); if (need <= 0) return;
@@ -270,5 +279,17 @@ G.TK = G.TK || {};
       for (const k of Object.keys(x.tr).sort((a, b) => (P[b] || 4) - (P[a] || 4))) { const v = Math.min(x.tr[k], spare, need); if (v <= 0) continue; x.tr[k] -= v; spare -= v; need -= v; x.pop += v * m.popPerTeam; }
       TK.addTr(x.tr, {}); } }
   /* 集結：把來源據點的兵先調到出發據點（只在真的出兵時才調） */
+  /* r3.825：電腦守城——偵測朝自己據點來的敵軍（3 回合內到），從同區／相鄰區的據點調兵支援（留守：城 10 隊、據點 5 隊）；
+     救不了的小據點：兵撤到最近的己方城，不白白送掉 */
+  function aiDefend(f) { const S = TK.S, RC = Object.assign({ keepCity: 10, keepSite: 5 }, (TK.D.N.mil || {}).rein || {}), dbg = k => { if (TK._aiDbg) TK._aiDbg[k] = (TK._aiDbg[k] || 0) + 1; };
+    const inc = {}; for (const a of TK.threats(f)) { if (TK.eta(a) > 3) continue; inc[a.tgt] = (inc[a.tgt] || 0) + TK.teams(a.tr); }
+    for (const id in inc) { const x = X(id), r0 = TK.D.S[id].r, need = Math.ceil(inc[id] * 1.1) - TK.teams(x.tr); dbg('threat'); if (need <= 0) { dbg('defOk'); continue; }
+      let got = 0; const src = []; for (const r of [r0].concat(TK.D.R[r0].adj)) for (const sid of TK.D.RS[r] || []) { const y = X(sid); if (sid === id || !y || y.o !== f || inc[sid]) continue; const spare = TK.teams(y.tr) - (y.city ? RC.keepCity : RC.keepSite); if (spare > 0) src.push([sid, spare]); }
+      src.sort((a, b) => b[1] - a[1]); for (const [sid, spare] of src) { if (got >= need) break; const y = X(sid), n = Math.min(spare, need - got), tr = {}; let left = n;
+        for (const k of Object.keys(y.tr).sort((a, b) => y.tr[b] - y.tr[a])) { const v = Math.min(y.tr[k], left); if (v > 0) { tr[k] = v; left -= v; } if (!left) break; }
+        if (TK.transfer(f, sid, id, tr) === true) got += n; }
+      if (got >= need) { dbg('defSent'); continue; }
+      if (!x.city && TK.teams(x.tr) + got < inc[id] * 0.6) { const to = nearestOwn(f, r0, id); if (to && X(to).city && TK.transfer(f, id, to, Object.assign({}, x.tr)) === true) { dbg('defRetreat'); continue; } }   /* 救不了：撤離 */
+      dbg(got ? 'defPart' : 'defNone'); } }
   function gatherTo(f, best) { for (const [id, n] of best.src || []) { const y = X(id), tr = {}; let left = n; for (const k of Object.keys(y.tr).sort((a, b) => y.tr[b] - y.tr[a])) { const v = Math.min(y.tr[k], left); if (v > 0) { tr[k] = v; left -= v; } if (!left) break; } if (Object.keys(tr).length) TK.transfer(f, id, best.from, tr); } }
 })();

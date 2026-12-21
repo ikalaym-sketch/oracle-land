@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；在野武將記得你的恩情（h.fav）時，登用成功率 +20%（36 回合）
- * 舊版    : r3.814.0  (2026-12-19)　新增：英雄系統（等級經驗、成長、忠誠與野心、叛逃、特性、名物、賞賜、訪才登用、俘虜登用率、學習特性）；茶屋提高登用率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；武將關係值（初始依出身、宿敵；同隊加成、登用、勝仗 +3、同城不和掉忠誠）
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
  *           武將狀態 S.H[名]：lv 等級、xp 經驗、gr[5] 成長加值、loy 忠誠、amb 野心（隱藏）、tr[] 特性、it[] 名物、low 忠誠偏低回合數、learn 學習中。
  *           能力：TK.hs(名)＝原始＋成長＋名物＋魅力類特性（單項上限 100）。上陣時另外加「武力 +10」類（hv 的 g 範圍）。
@@ -163,6 +163,15 @@ G.TK = G.TK || {};
   TK.wildFail = (f, n) => { const h = H(n); (h.cd2 = h.cd2 || {})[f] = S().t + 6; (h.vf = h.vf || {})[f] = (h.vf[f] || 0) + 1; };
   TK.wildAt = f => Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && TK.wildReach(f, n) && TK.wildCd(f, n) <= 0; });
   /* 每季移動一次：一半的在野武將移到相鄰區（或同區）的據點，城、宿場、茶屋比較受歡迎；知道的人只記得最後看到的地方 */
+  /* r3.825：登用後到我方的城報到（原本留在他國的據點，守城、任命都找不到人）：同區有我方據點就去那裡，否則主城 */
+  /* r3.825：調任（武將換駐地，不帶兵）：同區 1 回合，每多一區 +1 回合；途中不能派工、不能出陣；城主調走＝該城城主空缺 */
+  TK.moveEta = (from, to) => { const p = TK.path(TK.D.S[from].r, TK.D.S[to].r); return p ? Math.max(1, p.length) : 0; };
+  TK.moveHero = function (f, n, to) { const s = S(), h = H(n), x = s.X[to]; if (!h || h.f !== f) return '不是我方武將'; if (!x || x.o !== f) return '目的地不是我方領地';
+    if (h.at === to) return '已經在這裡'; if (h.arm) return '出征中'; if (h.cap) return '被俘中'; if (h.mv) return '正在調任途中'; if (h.away > s.t) return '請假中'; if (h.learn) return '學習中'; if (h.busy) return '本回合已有差事';
+    const t = TK.moveEta(h.at, to); if (!t) return '到不了'; if (s.F[f].cmd <= 0) return '命令不足';
+    s.F[f].cmd--; for (const id in s.X) if (s.X[id].lord === n && id !== to) { s.X[id].lord = ''; s.X[id].dl = ''; }   /* 城主調走：原城空缺 */
+    h.mv = { to, at: s.t + t, from: h.at }; h.busy = 1; return true; };
+  TK.joinAt = function (f, n) { const h = H(n); if (!h) return; const own = TK.sitesOf(f), r = h.at && D().S[h.at] ? D().S[h.at].r : null; if (h.at && S().X[h.at] && S().X[h.at].o === f) return; const same = own.filter(id => D().S[id].r === r), c = same.find(id => S().X[id].city) || same[0] || S().F[f].capId; if (c) h.at = c; };
   TK.wildMove = function () { const s = S(); if (s.t % 9 !== 4) return; const ids = Object.keys(s.X);
     for (const n in s.H) { const h = s.H[n]; if (h.f || h.dead || h.cap || !h.at || rnd() > 0.5) continue; const r0 = regOf(h.at), R2 = new Set([r0].concat(D().R[r0] ? D().R[r0].adj || [] : [])), L = ids.filter(id => R2.has(regOf(id)) && id !== h.at);
       if (!L.length) continue; let tot = 0; const W = L.map(id => { const x = s.X[id], w = (x.city ? 3 : 1) * ((x.b || []).some(b => b && (b.k === 'shuku' || b.k === 'chaya')) ? 1.5 : 1); tot += w; return w; });
@@ -173,7 +182,7 @@ G.TK = G.TK || {};
     { const ok = TK.wildOk(f, t, f === S().pf); if (ok !== true) return ok; }
     if (!e || e.f !== f || e.busy || e.arm) return '武將本回合已行動'; if (h.tried === S().t) return '本回合已經拜訪過'; if (s.cmd <= 0) return '命令不足';
     s.cmd--; e.busy = 1; h.tried = S().t; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); if (rnd() >= TK.visitRate(f, env, t)) { TK.wildFail(f, t); return false; }
-    h.f = f; h.loy = Math.round(55 + TK.hs(env)[4] * 0.3); h.low = 0; TK.hBump(); return true; };
+    h.f = f; h.loy = Math.round(55 + TK.hs(env)[4] * 0.3); h.low = 0; TK.joinAt(f, t); TK.hBump(); return true; };
   /* 俘虜登用（406 TK.judge 呼叫）：看勢力主魅力 */
   TK.capRate = function (by, n) { const L = D().FB[by].lead, c = TK.hs(L)[4], a = H(n).amb || 50;
     return Math.max(0.05, Math.min(0.95, 0.2 + (c - 50) / 150 + (100 - a) / 250 + TK.hireBonus(by, L) + TK.hv(L, 'hireCap', 'a'))); };
@@ -213,6 +222,9 @@ G.TK = G.TK || {};
 
   /* ---------- 電腦 ---------- */
   TK.aiHero = function (f) { const s = S(), fs = s.F[f]; if (!fs || !fs.alive) return;
+    /* r3.825：沒有城主的城（攻下的、城主被俘、升城後）補任：政治高、沒出征、不是別城城主的武將，前線、治安低的城優先 */
+    { const lords = new Set(Object.values(s.X).filter(x => x.lord).map(x => x.lord)); const L = TK.citiesOf(f).filter(id => { const x = s.X[id], h = x.lord && H(x.lord); return !h || h.f !== f || h.cap || h.dead; });
+      for (const id of L.sort((a, b) => s.X[a].dev.sec - s.X[b].dev.sec)) { const n = TK.heroesOf(f).filter(q => !TK.isLord(q) && !lords.has(q) && !H(q).arm && !H(q).cap && !H(q).learn).sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]; if (!n) break; if (TK.setLord(f, id, n) === true) lords.add(n); } }
     for (const n of TK.heroesOf(f)) { if (fs.cmd <= 1) break; const h = s.H[n]; if (TK.isLord(n) || h.loy >= 50 || fs.res.gold < 3000) continue; TK.reward(f, n, h.loy < 35 ? 'g1000' : 'g500'); }
     if (fs.cmd > 2) { const W = TK.wildAt(f); if (W.length && rnd() < 0.12) {   /* r3.823：電腦不再每回合狂拜訪 */ const env = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0]; if (env) TK.visit(f, env, W[0]); } }
     if (fs.cmd > 2 && fs.res.gold > 6000 && rnd() < 0.15) { const L = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm && !s.H[n].learn && s.H[n].tr.length < TR().max && TK.canLearnAt(n));

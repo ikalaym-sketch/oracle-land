@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/424_tk_rein.js
- * 版本    : r3.814.0  (2026-12-20)　新增：合戰請求支援——從附近我方據點調真實援兵（扣兵、扣糧、依距離延遲進場），有工坊的城順便帶攻城兵器；快進與電腦也會用
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.814.0  (2026-12-20)　新增：合戰請求支援——從附近我方據點調真實援兵（扣兵、扣糧、依距離延遲進場），有工坊的城順便帶攻城兵器；快進與電腦也會用；r3.825 快進可關援軍
  * 說明    : 天下爭霸——援兵。數值在 numbers.json mil.rein。
  *           來源：戰場所在區起算 reach 區內、我方（不含戰場本身）的據點；每處最多派「駐軍−保留」的 part 比例、上限 max 隊，至少 min 隊。
  *           即時戰：每方每場最多 calls 次；每次挑最近、兵最多的一處；扣糧 food×隊數；到達＝t0＋tD×距離（秒），從本陣進場（加進該方後援）。
@@ -57,7 +58,7 @@ G.TK = G.TK || {};
 
   /* ---------- 快進／電腦對戰：開打前併入 ---------- */
   RE.auto = function (A, B, site) { const c = C(); if (!site) return; const o = { A: [], B: [] };
-    const go = (sd, atk, foe, key) => { if (!sd.f) return; let n = 0; const L = RE.cands(sd.f, site, atk, []).slice(0, c.calls);
+    const go = (sd, atk, foe, key) => { if (!sd.f || (sd.f === TK.S.pf && TK.S.noRein)) return;   /* r3.825：玩家可設定快進不調援軍 */ let n = 0; const L = RE.cands(sd.f, site, atk, []).slice(0, c.calls);
       for (const q of L) { if (TK.power(sd, foe) >= TK.power(foe, sd) * 1.3) break; const cost = q.n * c.food; if ((TK.S.F[sd.f].res.food || 0) < cost) break;
         TK.S.F[sd.f].res.food -= cost; add(sd.tr, RE.take(q.id, q.n)); n += q.n; if (q.eng && atk && B.def) { B.def = Math.max(1, B.def - 1); } o[key].push(q.id); } return n; };
     go(B, false, A, 'B'); go(A, true, B, 'A'); return o; };

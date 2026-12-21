@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
+ * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 天下合戰拿掉本傳左上面板與頭目血條
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：親自操作要讀按住的鍵（鍵盤狀態也記進 G.IN.keys）；合戰判斷改用 G.KZA()（含天下爭霸 431）；r3.817.0：天下爭霸操作別的武將＝左上顯示該武將、按鍵換成他的招式
  * 舊版    : r3.813.0  (2026-12-19)　觸控、滑鼠、滾輪、鍵盤在天下爭霸模式改交給 G.TK
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
- * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 變更    : r3.10.0 點擊先判斷夥伴頭像（49_party）。
  * 變更    : r3.6.0 主線指引箭頭在右側時不低於畫面 36%（避免壓到技能鍵）。
  * 變更    : r3.4.0 右上「選單」下方加「藥」快捷鍵（21_shop）。
@@ -162,10 +162,11 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const H = G.H, rd = G.RPG.d(), x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t;
     /* r3.761.0：左上照介面改版：深色面板包住頭像、名字＋血量一列、生命條（剛損失的血淺橘色）、氣力條等寬；經驗條移到畫面最下緣；區域等級移到右上面板下方 */
     const PH = (G.TK && G.TK.KZ && G.TK.KZ.pos && G.TK.KZ.plate && G.TK.KZ.plate()) || H;   /* 天下爭霸：操作別的武將時，左上顯示那位武將 */
-    const PR = UI.PR = 8 + Math.min(G.SAFE.l, 6) + 288, low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
+    const tkl = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* r3.825：天下爭霸合戰不畫本傳左上面板（等級、氣、經驗），改由 431 的我方武將列 */
+    const PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : 8 + Math.min(G.SAFE.l, 6) + 288, low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
     if (low) { const a = 0.11 + 0.05 * Math.sin(G.t * 0.12), g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.35, G.LW / 2, G.LH / 2, G.LW * 0.62);   /* 危急：畫面四周淡紅 */
       g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); }
-    { const px = x0 - 3, py = y0 - 5, pw = PR - px, ph = 60, cx = px + 31, cy = py + 30, cr = 26;
+    if (!tkl) { const px = x0 - 3, py = y0 - 5, pw = PR - px, ph = 60, cx = px + 31, cy = py + 30, cr = 26;
       ctx.fillStyle = 'rgba(14,16,20,.88)'; G.rr(px, py, pw, ph, 12); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.28)'; ctx.lineWidth = 1; G.rr(px + .5, py + .5, pw - 1, ph - 1, 12); ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.fillStyle = '#1a1418'; ctx.fill(); ctx.clip(); if (PH.port) PH.port(cx - cr, cy - cr, cr * 2); else { const im = G.IMG.face_soma, w = im.width || 128, h = im.height || 128; ctx.drawImage(im, w * 0.27, h * 0.1, w * 0.62, h * 0.62, cx - cr, cy - cr, cr * 2, cr * 2); } ctx.restore();
       ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, cr + .5, 0, 6.283); ctx.stroke();
@@ -186,7 +187,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       ctx.fillStyle = qg; G.rr(bx, qy, bw * Math.min(1, rd.qi / 100), qh, 3.5); ctx.fill();
       ctx.fillStyle = 'rgba(14,16,20,.6)'; for (let i = 1; i < 4; i++) ctx.fillRect(bx + bw * i / 4 - 1, qy, 2, qh);
       G.txt(full ? '氣滿' : '氣 ' + Math.floor(rd.qi), bx + bw + 5, qy + 3.5, 10, full ? '#a8fff4' : '#62e0d8', 'left', G.FONT, 900); }
-    { const eh = 3, ey = G.LH - eh - G.SAFE.b; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, ey, G.LW, eh); ctx.fillStyle = '#d8b25a'; ctx.fillRect(0, ey, G.LW * Math.max(0, Math.min(1, rd.exp / G.RPG.needNow())), eh); }   /* 經驗條：畫面最下緣 */
+    if (!tkl) { const eh = 3, ey = G.LH - eh - G.SAFE.b; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, ey, G.LW, eh); ctx.fillStyle = '#d8b25a'; ctx.fillRect(0, ey, G.LW * Math.max(0, Math.min(1, rd.exp / G.RPG.needNow())), eh); }   /* 經驗條：畫面最下緣 */
     { const d = G.SC.def || {}, df = G.SAVE.data.diff, safe = (d.safe || d.town) && !(G.TRAIN && G.TRAIN.on) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);   /* r3.430.0：有敵人就不顯示安全區（外傳 E03～E05 戰線） */   // r3.19.1：地圖等級與難度
       /* r3.296.0：合戰有自己的上方戰況列，不再顯示區域等級；副本難度蓋過全遊戲難度（不再「普通＋普通」）；頭目戰中不顯示「安全區」 */
       const gd = G.GDIFF ? G.GDIFF.cur() : null, war = G.EV && G.EV.cur && G.EV.cur.war ? G.EV.cur : (G.KZA() && G.KZA().c && G.KZA().c.id === G.SC.id ? G.KZA().c : null), inBoss = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done), dn = df ? df : gd,
@@ -200,7 +201,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       ctx.fillStyle = 'rgba(12,8,10,.6)'; G.rr(ox, y0 + 3, ow, 26, 13); ctx.fill(); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(ox + 12, y0 + 11); ctx.lineTo(ox + 16, y0 + 16); ctx.lineTo(ox + 12, y0 + 21); ctx.lineTo(ox + 8, y0 + 16); ctx.fill();
       G.txt(obj2, ox + 21, y0 + 16, 12, C.ink); }
     if (!G.HUD2) { pill(B.zoom, '視角：' + G.ZOOMS[G.SAVE.data.zoom].n); pill(B.menu, '☰ 選單'); }
-    else { B.menu = { x: x0 - 4, y: y0 - 6, w: 66, h: 62 }; const bx = x0 + 50, by = y0 + 3; ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();   // r3.168.0：點頭像開選單（右上角小☰）
+    else { B.menu = tkl ? { x: x0 - 4, y: y0 - 6, w: 30, h: 30 } : { x: x0 - 4, y: y0 - 6, w: 66, h: 62 }; const bx = tkl ? x0 + 9 : x0 + 50, by = tkl ? y0 + 7 : y0 + 3;   /* r3.825：天下合戰＝左上角獨立小鈕，不蓋住武將頭像 */ ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();   // r3.168.0：點頭像開選單（右上角小☰）
       ctx.fillStyle = C.gold; for (let i = -1; i <= 1; i++) ctx.fillRect(bx - 4, by + i * 2.6 - 0.6, 8, 1.3); } if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { if (G.SHOP) G.SHOP.hud(B.potion); if (G.FEATHER) G.FEATHER.hud(B.feather); }   /* 天下爭霸合戰：不出本傳的回復藥、羽毛 */
     drawGuide();
     if (IN.stick) { const s = IN.stick; ctx.strokeStyle = 'rgba(243,232,210,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 46, 0, 6.283); ctx.stroke();

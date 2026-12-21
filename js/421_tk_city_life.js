@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
+ * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 選項畫面保留最後一句
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.821：對話最後一句點完直接結束（不再留空白框）
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
  *           小事件：每回合每座我方城 20% 出一件（同城最多 2 件，3 回合沒處理就消失），存在 S.CE[城]＝[{ k, t0, tile, a, b }]；
  *             城內畫面在事件格上冒「！」氣泡，點了開對話演出；選項花資源或派武將判定（看能力，畫面只顯示 有把握／難說／勉強）；
@@ -151,7 +151,7 @@ G.TK = G.TK || {};
       else if (k === 'item' || (k === 'stoneOr' && rnd() < 0.5)) { const q = itemPick('珍品'); if (q) { (s.items = s.items || []).push(q.n); out.push('得到「' + q.n + '」'); } }
       else if (k === 'stoneOr') { s.res.stone = (s.res.stone || 0) + v; out.push('石 +' + v); }
       else if (k === 'rel') { const g = ev.f || foes()[0]; if (g) { const r = TK.rel(f, g); r.fr = Math.max(0, Math.min(100, r.fr + v)); out.push(fname(g) + ' 友好 ' + (v > 0 ? '+' : '') + v); } }
-      else if (k === 'rest') { const h = H(who); if (h) h.busy = 1; }
+      else if (k === 'rest') { const h = H(who); if (h) { h.busy = 1; h.away = Math.max(h.away || 0, S().t + Math.max(1, v | 0)); out.push(who + ' 請假，第 ' + (h.away + 1) + ' 回合歸隊'); } }   /* r3.825：照事件資料休 rest 回合（原本只休當回合） */
       else if (k === 'sp') { s.spB = { u: S().t + 6, v }; out.push('下一場合戰靈力 +' + v); }   /* 妖怪留下的靈氣：6 回合內下一場合戰開場靈力加成 */
       else if (k === 'spy') { const g = ev.f || foes()[0]; if (g) { s.spyOn = { f: g, u: S().t + v }; out.push(fname(g) + ' 的情報全部看得到（' + v + ' 回合）'); } }   /* 間諜招供：看得到那一家所有據點 */
       else if (k === 'clue') { const L2 = Object.keys(S().X).filter(q => { if (D().S[q].city || (S().X[q].o && S().X[q].o !== f) || !TK.EXP || TK.EXP.isTrial(q)) return false; const r = D().S[q].r, ok = rr => (D().RS[rr] || []).some(z => S().X[z].o === f); return ok(r) || (D().R[r].adj || []).some(ok); }), q = L2.length ? pick(L2) : null; if (q) { s.clue = { id: q, u: S().t + 24 }; out.push('石板指向「' + M().siteName(q) + '」：去探索就能找到名物'); } }   /* 名物線索 */
@@ -188,15 +188,15 @@ G.TK = G.TK || {};
   function talkDraw(p) { const c = ctx(), W = G.LW, Hh = G.LH, bg = p.bgS ? M().img(p.bgS, 'scene') : p.id ? bgImg(p.id) : null;
     c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight), w = bg.naturalWidth * k, h = bg.naturalHeight * k; c.drawImage(bg, (W - w) / 2, (Hh - h) / 2, w, h); }
     c.fillStyle = 'rgba(10,6,3,.28)'; c.fillRect(0, 0, W, Hh);
-    const ln = p.seq[Math.min(p.i, p.seq.length - 1)] || { s: 'L', t: '' }, bs = Math.min(330, Hh * 0.86), bh = 112, by = Hh - bh - 6 - G.SAFE.b, sp = p.i < p.seq.length ? ln.s : null;
-    drawBust(p.L.bu, p.L.n, 30 + G.SAFE.l, by - bs + 70, bs, false, sp === 'R'); drawBust(p.R.bu, p.R.n, W - bs - 30 - G.SAFE.r, by - bs + 70, bs, true, sp === 'L');
+    const ln = p.seq[Math.min(p.i, p.seq.length - 1)] || { s: 'L', t: '' }, bs = Math.min(330, Hh * 0.86, W * 0.52), mg = W < 760 ? 10 : 30, bh = 112,   /* r3.825：窄畫面兩人立繪縮小、往兩側靠，不互相蓋臉 */ by = Hh - bh - 6 - G.SAFE.b, sp = p.i < p.seq.length ? ln.s : null;
+    drawBust(p.L.bu, p.L.n, mg + G.SAFE.l, by - bs + 70, bs, false, sp === 'R'); drawBust(p.R.bu, p.R.n, W - bs - mg - G.SAFE.r, by - bs + 70, bs, true, sp === 'L');
     const bx = 16 + G.SAFE.l, bw = W - 32 - G.SAFE.l - G.SAFE.r; K.washi(bx, by, bw, bh);
     if (p.title) { c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(p.title).width + 28; X.box(W / 2 - tw / 2, G.SAFE.t + 10, tw, 26, 'rgba(26,15,12,.86)', '#c9a45c', 13); G.txt(p.title, W / 2, G.SAFE.t + 23.5, 12, '#f0d896', 'center', G.FONT_S, 900); }
     X.push({ x: 0, y: 0, w: W, h: Hh, t: 'talkAdv', f: () => { if (p.i < p.seq.length) { p.i++; if (p.i >= p.seq.length) { if (p.after) { const f = p.after; p.after = null; f(p); } if (!p.opts && !(p.res && p.res.length) && U.V.pnl === p && p.i >= p.seq.length) X.back(); } } else if (!p.opts) X.back(); } });   /* r3.821：最後一句點完直接結束，不再留空白框 */
     if (p.skip) X.btn(W - 108 - G.SAFE.r, G.SAFE.t + 8, 96, 30, '全部略過', () => p.skip(), { fs: 12 });   /* 差事回報一次很多筆：可一次跳過 */
     if (p.i < p.seq.length) { const who = ln.s === 'L' ? p.L : p.R, nm = who.lab || who.n || ''; if (nm) { c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(nm).width + 26, nx = ln.s === 'L' ? bx + 20 : bx + bw - 20 - tw; if (!K.nine('ui_nameplate', nx, by - 13, tw, 24, 0.5)) X.box(nx, by - 13, tw, 24, '#5a2a14', '#c9a45c', 4); G.txt(nm, nx + tw / 2, by - 0.5, 13, '#f6ecd6', 'center', G.FONT_S, 900); }
       X.para(ln.t, bx + 26, by + 26, bw - 52, 15, P.ink, 21); G.txt('▼', bx + bw - 22, by + bh - 16, 12, 'rgba(133,79,11,' + (0.5 + 0.5 * Math.sin(G.t / 8)) + ')', 'center'); }
-    else if (p.opts) { const L = p.opts, n = L.length, cols = n > 3 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols), gw = 12, ow = Math.min(OPT_W, (bw - 40 - gw * (cols - 1)) / cols), gx0 = bx + bw - 26 - (ow * cols + gw * (cols - 1)),   /* 選項固定寬（最多 OPT_W），整組靠右下 */ ask = p.ask, top = ask ? 30 : 0, oh = rows > 1 ? (ask ? 32 : 36) : 46, oy = Math.max(by + top + 4, by + bh - 14 - rows * oh - (rows - 1) * 6); if (ask) G.txt(ask, bx + 26, by + 20, 13, P.ink, 'left', G.FONT_S, 900);
+    else if (p.opts) { const L = p.opts, n = L.length, cols = n > 3 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols), gw = 12, ow = Math.min(OPT_W, (bw - 40 - gw * (cols - 1)) / cols), gx0 = bx + bw - 26 - (ow * cols + gw * (cols - 1)),   /* 選項固定寬（最多 OPT_W），整組靠右下 */ ask = p.ask || (p.seq && p.seq.length ? p.seq[p.seq.length - 1].t : ''),   /* r3.825：選項畫面留著最後一句（原本空白，不知道在回答什麼） */ top = ask ? 30 : 0, oh = rows > 1 ? (ask ? 32 : 36) : 46, oy = Math.max(by + top + 4, by + bh - 14 - rows * oh - (rows - 1) * 6); if (ask) G.txt(X.fit(ask, bw - 52, 13), bx + 26, by + 20, 13, P.ink, 'left', G.FONT_S, 900);
       L.forEach((o, i) => { const ox = gx0 + (i % cols) * (ow + gw), yy = oy + Math.floor(i / cols) * (oh + 6); const go = () => { if (o.off) { X.toast(o.why || ''); return; } p.opts = null; p.ask = null; o.f(p); };
         if (K.nine(o.off ? 'ui_choice_off' : o.main ? 'ui_choice_p' : 'ui_choice_n', ox, yy, ow, oh, 0.5)) { if (!o.sub) G.txt(o.t, ox + ow / 2, yy + oh / 2 + 1, 13, o.off ? '#5a5048' : '#2a1d12', 'center', G.FONT_S, 900); X.push({ x: ox, y: yy, w: ow, h: oh, t: 'opt' + i, f: go }); } else X.btn(ox, yy, ow, oh, o.sub ? '' : o.t, go, { fs: 13, main: o.main ? 1 : 0, off: !!o.off, why: o.why });   /* Q5 選項底圖 */
         if (o.sub) { const tc = o.off ? '#5a5048' : '#2a1d12'; if (rows > 1) { G.txt(X.fit(o.t, ow - 100, 13), ox + 30, yy + oh / 2 + 1, 13, tc, 'left', G.FONT_S, 900); G.txt(o.sub, ox + ow - 30, yy + oh / 2 + 1, 12, o.subc || '#6a4a20', 'right', G.FONT_S, 900); }   /* 文字避開選項圖兩端裝飾 */
@@ -223,7 +223,7 @@ G.TK = G.TK || {};
       return { t, sub: o.cost ? Object.keys(o.cost).map(k => RN[k] + ' ' + o.cost[k]).join('　') : o.chk && o.chk[0] !== 'luck' ? '派武將' : '', off: poor || noH, why: poor ? '資源不足' : '沒有可派的武將', f: q => choose(q, o) }; }); };
     openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p); };
   /* 城內畫面上的「！」氣泡（419 呼叫）：回傳要登記的按鈕 */
-  CL.bubbles = function (q, p) { const out = [], c = ctx(); CL.active(p.id).forEach((e, n) => { const [i, j] = TK.CG.unkey(e.tile), [mx, my] = TK.CG.pos(i, j), X0 = q.ox + mx * q.z, Y0 = q.oy + (my - (e.tile === TK.CG.CK ? 330 : 150)) * q.z + Math.sin(G.t / 10 + n) * 3;
+  CL.bubbles = function (q, p) { const out = [], c = ctx(); CL.active(p.id).forEach((e, n) => { const [i, j] = TK.CG.unkey(e.tile), [mx, my] = TK.CG.pos(i, j), X0 = q.ox + mx * q.z, Y0 = q.oy + (my - (e.tile === TK.CG.CK ? 330 : 150)) * q.z + Math.sin(G.t / 10 + n) * 3; if (X0 < 96 + G.SAFE.l || X0 > G.LW - 140 - G.SAFE.r || Y0 < 60 || Y0 > G.LH - 50) return;   /* r3.825：跑到側邊按鈕、右側武將欄、上下欄底下的不畫不登記（原本蓋住「開發」「城主」鍵） */
       if (!K.fix(S().t - e.t0 >= 2 ? 'ui_bubble_event_late' : 'ui_bubble_event', X0 - 16, Y0 - 17, 32, 36)) { c.save(); c.fillStyle = 'rgba(26,15,12,.9)'; c.beginPath(); c.moveTo(X0 - 6, Y0 + 12); c.lineTo(X0, Y0 + 22); c.lineTo(X0 + 6, Y0 + 12); c.fill(); c.beginPath(); c.arc(X0, Y0, 15, 0, Math.PI * 2); c.fill();
       c.strokeStyle = S().t - e.t0 >= 2 ? '#e8806c' : '#f0d896'; c.lineWidth = 2; c.stroke(); c.restore(); } G.txt('！', X0 + 1, Y0 + 1, 17, '#f0d896', 'center', G.FONT_S, 900);
       out.push({ x: X0 - 18, y: Y0 - 18, w: 36, h: 42, t: 'ce' + n, f: () => CL.open(p, n) }); }); return out; };

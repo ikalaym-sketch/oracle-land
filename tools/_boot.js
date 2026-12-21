@@ -7,7 +7,7 @@ async function ensureServer() { const http = require('http'), path = require('pa
   if (await ok()) return; require('child_process').spawn('python3', ['-m', 'http.server', '8777'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' }).unref();
   for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 200)); if (await ok()) return; } }
 module.exports = async function boot(page) { await ensureServer();
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 844, height: 390 } }); const ERR = [];
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +(process.env.VW || 844), height: +(process.env.VH || 390) } }); const ERR = [];
   p.on('pageerror', e => ERR.push('pageerror: ' + e.message.slice(0, 200) + ' @ ' + String(e.stack || '').split('\n').slice(1, 12).map(x => x.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')));
   p.on('console', m => { const t = m.text(); if (NOISE.test(t)) return; if (m.type() === 'error' || (m.type() === 'warning' && TAGS.test(t))) ERR.push(m.type() + ': ' + t.slice(0, 200)); });
   await p.goto('http://localhost:8777/' + (page || 'test.html')); await p.waitForFunction(() => window.G && G.mode === 'title', null, { timeout: 180000 });

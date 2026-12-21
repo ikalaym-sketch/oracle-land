@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 天下合戰拿掉本傳左上面板與頭目血條；r3.825 補兵輪替修正
  * 舊版    : r3.823.1  (2026-12-21)　修正：一進戰鬥就撤退（上一場操作武將殘留）；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.823.1 開戰清除上一場操作武將（一進戰鬥就撤退）
  * 舊版    : r3.817.0  (2026-12-20)　新增：複製 93_kassen 給天下爭霸專用（G.TK.KZ，不掛 G.KASSEN）；出兵扣天下爭霸兵力、敵軍照對方兵力分批壓上、打光才贏、不給本傳獎勵、沒有戰中強化；拿掉兩岸城軍奉行與陽陣套裝登記（本傳 93 已有）；r3.817.0：切換操作武將（附身：頭目原招式按鍵、地圖武將普攻、小雪法系五招＝夥伴粒子零件）、敵將＝本傳頭目／妖怪／人物圖、數值照統率武力、集中＝點敵、戰況撤退門檻、一般地圖自動戰場（本陣、出口、尋路）、蒼真不在或倒下改操作他人；r3.817.0：大小合戰（432）、探索試煉分波、人物妖怪武將招式（各自動作＋粒子零件、妖怪原本妖術）、號令、異國兵圖、外部函式 K.I；觀戰＝自動作戰（自動中／接手）、主角開場站我方本陣、三兄弟只上出征那位；武將倒下＝退回本陣重整 15 秒、半血再上場（不限次數，蒼真同）；野戰限時 5 分鐘、兵與武將同時全倒即敗；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
- * 舊版    : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -306,6 +306,7 @@
     if (!G.ANIM.U['e_' + k]) { const X = u.act, f = (...ns) => { for (const n of ns) if (X[n]) return X[n]; return null; }, w = Object.create(u);
       w.act = Object.assign({}, X, { walk: f('walk', 'run', 'idle'), attack: f('attack', 'atk', 'attack_1', 'slash'), hit: f('hit', 'hurt'), death: f('death', 'dead', 'down', 'fall') }); G.ANIM.U['e_' + k] = w; } return k; }
   K.aliasType = aliasType;
+  K.foeAdd = (c, k, n) => { if (!c || !c.foeQ) return; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const sp = foeSpr(c, k); c.foeQ.push({ t: (sp && sp.t) || TKFOE[k] || 'yaribushi', at: sp && sp.at, tk: k }); } };   /* r3.825：敵方援兵（430）加進敵軍隊列 */
   const TT2 = { spear: 'yari', shield: 'tate', bow: 'yumi', gun: 'teppo', ninja: 'nin', samurai: 'musha' };
   /* 敵兵照對方勢力換兵圖（414 的對照：日本、中華、希臘、北歐、吸血鬼、野怪） */
   function foeSpr(c, k) { const W = G.TK.WAR, ef = c.tk.ef; if (!W || !W.sprKey || !ef) return null; const key = W.sprKey(ef, TT2[k]); if (!key) return null; return key.startsWith('e:') ? { t: key.slice(2) } : { at: key }; }
@@ -1010,9 +1011,9 @@
         if (fld && c.ph === 'wave') { if (!tk.ft0) tk.ft0 = G.t; if (G.t - tk.ft0 >= FLDT) return lose(c, '時間到・撤退'); } }   /* 野戰限時 5 分鐘 */ if (!c.tk.fxp) { c.tk.fxp = 1; fxPre(); }
       if (G.t % 30 === 0) for (const q of tk.gens || []) { const r = q.ref; if (r && r !== H && !r.units && !r.tkCtl && r.hx !== undefined) { const lead = K.pos || H; r.hx = lead.x + 60 * ((tk.gens.indexOf(q) % 3) - 1); r.hy = lead.y + 30; } }   /* 地圖友軍武將跟著前線走 */
       /* 士兵跟著武將上場：一位武將帶一種兵，場上不滿就從武將的隊裡補（武將倒下，他的兵不再補） */
-      if (c.ph !== 'wave' && c.ph !== 'prep') return; if (G.t % 40) return;   /* c.t 一格加兩次（22 與本檔），用 G.t */
+      if (c.ph !== 'wave' && c.ph !== 'prep') return; tk.spT = (tk.spT || 0) + 1; if (tk.spT % 40) return;   /* r3.825：自己計數（原本用 G.t % 40：G.t 一格跳兩下時永遠對不上，探索、試煉整場不出兵） */
       const alive = c.units.filter(u => u.hp > 0).length; if (alive >= CAP() - 3) return;
-      const GL = tk.gens || [], n0 = GL.length; for (let j = 0; j < n0; j++) { const q = GL[(j + (tk.rr = ((tk.rr || 0) + 1) % Math.max(1, n0))) % n0]; if (!(q.teams > 0) || TKgen.hp(q) <= 0) continue;   /* 各武將輪流補兵 */ const sq = dispatch(c, q.k, true); if (sq) { sq.gen = q.n; q.teams--; tk.pool[q.k] = Math.max(0, (tk.pool[q.k] || 0) - 1); tk.out[q.k] = (tk.out[q.k] || 0) + 1; } break; } } };
+      const GL = tk.gens || [], n0 = GL.length, r0 = tk.rr = ((tk.rr || 0) + 1) % Math.max(1, n0); for (let j = 0; j < n0; j++) { const q = GL[(j + r0) % n0];   /* r3.825：起點每次只轉一格（原本迴圈裡每看一位就轉一次，兩位武將時永遠看同一位，那位沒帶兵就整場不補兵） */ if (!(q.teams > 0) || TKgen.hp(q) <= 0) continue;   /* 各武將輪流補兵 */ const sq = dispatch(c, q.k, true); if (sq) { sq.gen = q.n; q.teams--; tk.pool[q.k] = Math.max(0, (tk.pool[q.k] || 0) - 1); tk.out[q.k] = (tk.out[q.k] || 0) + 1; } break; } } };
   /* ---------- 天下爭霸介面（照天下爭霸新設計 411：上方武將頭像列、右上「軍令」名牌 → 木牌 → 漆盒面板三欄卡片，可上下拖曳） ---------- */
   const TKST = [{ k: 'geki', n: '激勵', g: '勵', grp: 'b', cost: 200, cd: 45, buf: 'atk' }, { k: 'kenshu', n: '堅守', g: '堅', grp: 'b', cost: 200, cd: 60, buf: 'dr' }, { k: 'kyuko', n: '急行', g: '急', grp: 'b', cost: 150, cd: 45, buf: 'spd' },
     { k: 'rain', n: '火矢雨', g: '矢', grp: 't', tech: '火矢雨', cost: 300, ord: 'rain' }, { k: 'drum', n: '太鼓', g: '鼓', grp: 't', tech: '太鼓', cost: 300, ord: 'rally' },
@@ -1028,14 +1029,15 @@
     for (const k in tc.cd) if (tc.cd[k] > 0) tc.cd[k]--;
     TKL.por = []; TKL.ml = []; TKL.items = []; TKL.tabs = []; TKL.pane = null;
     /* 武將頭像列 */
-    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 34, x0 = G.LW / 2 - (gs.length * (sz + 6) - 6) / 2, y0 = 34 + G.SAFE.t + 64;   /* r3.824：位置固定（敵將血條登場／退場不再讓整排跳動） */ K.portR = [];   /* 頭目血條＋破防、階段小字的下面 */   /* 敵將是頭目：頭目血條在上方，頭像列往下讓 */
+    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 40, x0 = 38 + Math.min(G.SAFE.l, 6), y0 = 10 + G.SAFE.t;   /* r3.825：我方武將列放左上（取代本傳的主角面板） */   /* r3.824：位置固定（敵將血條登場／退場不再讓整排跳動） */ { const ot0 = objText(c); x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const pw = Math.max(gs.length * (sz + 6) - 6, x.measureText(ot0 || '').width, 110) + 16; x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y0 - 6, pw, sz + 46, 10); x.fill(); x.strokeStyle = 'rgba(243,217,138,.28)'; x.lineWidth = 1; G.rr(x0 - 7.5, y0 - 5.5, pw - 1, sz + 45, 10); x.stroke(); }   /* 底板：名字、目標字在亂軍上也看得清 */ K.portR = [];   /* 頭目血條＋破防、階段小字的下面 */   /* 敵將是頭目：頭目血條在上方，頭像列往下讓 */
     gs.forEach((q, i) => { if (q.anon) return; const px = x0 + i * (sz + 6), hp = TKgen.hp(q); x.save(); x.globalAlpha = hp > 0 ? 1 : 0.4; TK0().PORT.draw(q.n, px, y0, sz, sz); x.restore();
       x.strokeStyle = q.on ? '#e8c25a' : 'rgba(20,14,10,.8)'; x.lineWidth = q.on ? 2.5 : 1; x.strokeRect(px, y0, sz, sz);
-      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, y0 + sz + 1, sz, 3); x.fillStyle = '#7ed06a'; x.fillRect(px, y0 + sz + 1, sz * Math.max(0, hp), 3);
+      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, y0 + sz + 1, sz, 4); x.fillStyle = hp < 0.3 ? '#e8684a' : '#7ed06a'; x.fillRect(px, y0 + sz + 1, sz * Math.max(0, hp), 4);
       if (c.tk.swT > 0 && !q.on && hp > 0) { x.fillStyle = 'rgba(10,8,6,.55)'; x.fillRect(px, y0, sz, sz * c.tk.swT / 300); }
       if (q.downT) { x.fillStyle = 'rgba(10,8,6,.6)'; x.fillRect(px, y0, sz, sz); G.txt(String(Math.max(1, Math.ceil((q.downT - G.t) / 60))), px + sz / 2, y0 + sz / 2 + 1, 15, '#f0d896', 'center', G.FONT_S, 900); }   /* 重整倒數 */
       btn(px, y0, sz, sz + 6, () => TKgen.swap(c, q)); K.portR.push(BT[BT.length - 1]); });
-    G.txt(objText(c), G.LW / 2, y0 + sz + 16, 11, '#f3e8d2', 'center', G.FONT_S, 900);
+    { const cur = gs.find(q => q.on); if (cur) { const hp = TKgen.hp(cur), tx = x0; G.txt(cur.n + '　' + Math.round(hp * 100) + '%', tx, y0 + sz + 16, 11, hp < 0.3 ? '#ff8a7a' : '#f3e8d2', 'left', G.FONT_S, 900); } }   /* 操作中的武將：名字、生命 */
+    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 31, 11, '#f3e8d2', 'left', G.FONT_S, 900); }
     /* 軍令名牌 */
     const mr = [G.LW - 92 - G.SAFE.r, 40 + G.SAFE.t, 86, 30];
     if (!KI.h3('ui_title_plate', mr[0], mr[1], mr[2], mr[3])) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(mr[0], mr[1], mr[2], mr[3], 5); x.fill(); }
@@ -1044,36 +1046,44 @@
       if (!KI.h3(on ? 'ui_btn_wood_on' : 'ui_btn_wood', ar[0], ar[1], ar[2], ar[3])) { x.fillStyle = on ? 'rgba(90,60,20,.85)' : 'rgba(18,12,10,.8)'; G.rr(ar[0], ar[1], ar[2], ar[3], 5); x.fill(); }
       G.txt(on ? '自動中' : '自動', ar[0] + ar[2] / 2, ar[1] + ar[3] / 2 + 1, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(ar[0], ar[1], ar[2], ar[3], () => { c.tk.watch = !c.tk.watch; autoKeys(null); }); }
     if (!tc.menu) return;
-    const tabs = [['act', '行動'], ['strat', '軍略'], ['wi', '道具']];
+    const tabs = [['act', '行動'], ['strat', '軍略'], ['wi', '道具']].concat(c.sgm && G.TK.SG && G.TK.SG.info ? [['sg', c.sgm.mine === 0 ? '器具' : '城防']] : []);   /* r3.825：攻城＝器具（購買、整備、狀態）；守城＝城防（購設、修繕） */
     tabs.forEach(([k, t], i) => { const r = [mr[0] + 4, mr[1] + 34 + i * 30, 78, 26], on = tc.pane === k;
       if (!KI.h3(on ? 'ui_btn_wood_sel' : 'ui_btn_wood_n', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? 'rgba(150,40,30,.88)' : 'rgba(18,12,10,.78)'; G.rr(r[0], r[1], r[2], r[3], 5); x.fill(); }
       G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 12, on ? '#7a1e10' : ink, 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => { tc.pane = tc.pane === k ? null : k; }); });
     if (tc.pane) tkPane(c, tc, x, KI, ink, mr); }
   function tkPane(c, tc, x, KI, ink, mr) { const cols = 3, cw = 96, ch = 56, gap = 5, pw = cols * cw + (cols - 1) * gap + 20, ph = 58 + 2 * ch + gap + 8, px = mr[0] - pw - 8, py = mr[1];
     if (!KI.nine('ui_panel_lacquer', px, py, pw, ph, 0.35)) { x.fillStyle = 'rgba(28,16,12,.92)'; G.rr(px, py, pw, ph, 8); x.fill(); }
-    TKL.pane = [px, py, pw, ph]; btn(px, py, pw, ph, () => {}); KI.h3('ui_title_plate', px + 8, py + 6, pw - 16, 24); G.txt({ act: '行動方針', strat: '軍略', wi: '戰前道具' }[tc.pane], px + pw / 2, py + 18, 12, '#f0d896', 'center', G.FONT_S, 900);
+    TKL.pane = [px, py, pw, ph]; btn(px, py, pw, ph, () => {}); KI.h3('ui_title_plate', px + 8, py + 6, pw - 16, 24); G.txt({ act: '行動方針', strat: '軍略', wi: '戰前道具', sg: c.sgm && c.sgm.mine === 0 ? '攻城器具' : '城防' }[tc.pane] || '', px + pw / 2, py + 18, 12, '#f0d896', 'center', G.FONT_S, 900);
     const tabRow = (T, cur, set) => T.forEach(([k, t], i) => { const tw = 66, r = [px + 12 + i * tw, py + 34, tw - 4, 20], on = cur === k; if (!KI.h3(on ? 'ui_tab_on' : 'ui_tab_off', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? '#c9a45c' : 'rgba(255,255,255,.1)'; G.rr(r[0], r[1], r[2], r[3], 4); x.fill(); }
       G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 11, on ? '#3a2412' : '#cdbfa6', 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => set(k)); });
     let items = [], info = '', gold = null;
     if (tc.pane === 'act') { tabRow([['all', '全軍'], ['stance', '戰況'], ['squad', '本隊']], tc.atab, k => { tc.atab = k; });
       if (tc.atab === 'all') items = [['atk', '前進', '進', 'icon_ord_adv'], ['hold', '固守', '守', 'icon_ord_hold'], ['focus', '集中', '集', 'icon_ord_focus'], ['back', '全軍撤退', '退', 'icon_ord_ret']].map(([o, n, gl, ic]) => ({ n, gl, ic, sel: (K.ordAll || 'atk') === o, tap: () => { if (o === 'focus') { K.aim = { k: 'focus', n }; tc.menu = false; return; }   /* 集中：點一個敵人，全軍先打他 */ K.selSq = null; command(c, o); } }));
+      if (tc.atab === 'all' && G.TK.LIVE && G.TK.LIVE.rb) { const I = G.TK.LIVE.reinInfo(0); items.push({ n: '援兵', gl: '援', sub: I.ok ? I.q.n + '隊・' + I.sec + '秒' : /糧/.test(I.why) ? '糧不足' : /用完/.test(I.why) ? '已用完' : '無可派', dis: !I.ok, tap: () => { const w = G.TK.LIVE.reinCall(0); if (w) G.UI.toast(w); } }); }   /* r3.825：從附近我方據點調援兵 */
       else if (tc.atab === 'stance') items = [['die', '死戰', '死'], ['safe', '穩健', '穩'], ['keep', '保全', '保']].map(([k, n, gl]) => ({ n, gl, sel: tc.stance === k, tap: () => { tc.stance = k; } }));
       else items = [['follow', '跟隨', '隨'], ['free', '自由', '自'], ['stay', '守此地', '駐']].map(([k, n, gl]) => ({ n, gl, sel: tc.sq === k, tap: () => { tc.sq = k; for (const q of sqsOf(c)) if (q.gen === TKgen.cur(c)) { q.ord = k === 'follow' ? 'follow' : k === 'stay' ? 'hold' : 'atk'; if (k === 'stay') { q.hx = H.x; q.hy = H.y; } } } })); }
     else if (tc.pane === 'strat') { tabRow([['b', '基本'], ['t', '高階']], tc.stab, k => { tc.stab = k; }); const R = tkRes(); gold = ['icon_food', R ? R.food || 0 : 0];
       items = TKST.filter(q => q.grp === tc.stab).map(q => { const lock = q.tech && !tkTech(q.tech), cdv = tc.cd[q.k] || 0; return { n: q.n, gl: q.g, ic: 'icon_st_' + q.k, lock, dis: lock || cdv > 0 || !R || R.food < q.cost, cd: cdv, cost: ['icon_food', q.cost], poor: !R || R.food < q.cost, tap: () => { if (!lock) tkStrat(c, q); } }; }); }
+    else if (tc.pane === 'sg') { const SG = G.TK.SG, inf = SG.info(c); tc.gtab = tc.gtab || 'buy'; tabRow([['buy', inf.atk ? '購買' : '購設'], ['st', inf.atk ? '狀態' : '修繕']], tc.gtab, k => { tc.gtab = k; }); gold = ['icon_gold', Math.round(inf.I.gold || 0)];
+      if (tc.gtab === 'buy') { info = inf.left ? '' : '這一戰已經不能再買'; G.txt(inf.left ? '還可買 ' + inf.left + ' 次' + (inf.cd > 0 ? '・冷卻 ' + Math.ceil(inf.cd / 60) + ' 秒' : '') : '', px + 150, py + 44, 11, '#e8d4a0', 'left', G.FONT_S, 800); items = inf.I.ks.map(k => { const pr = inf.I.price(k); return { n: inf.I.name(k), gl: inf.I.name(k)[0], ic: 'icon_eng_' + k, cost: ['icon_gold', pr], poor: inf.I.gold < pr, dis: !inf.left || inf.I.gold < pr || inf.cd > 0, cd: inf.cd, tap: () => { const w = SG.buy(c, k); G.UI.toast(w || ('購入' + inf.I.name(k))); } }; });
+        }
+      else if (inf.atk) { items = [{ n: '整備', gl: '整', sub: inf.fixCd > 0 ? '冷卻 ' + Math.ceil(inf.fixCd / 60) + ' 秒' : '器具回復 20%', dis: inf.fixCd > 0, cd: inf.fixCd, tap: () => { const w = SG.fix(c); if (w) G.UI.toast(w); } }].concat(SG.engList(c).map(q => ({ n: q.n, gl: q.n[0], ic: 'icon_eng_' + q.e.k, sub: 'Lv' + q.lv + '・' + q.st, bar: q.hp / 100, dis: q.dead, tap: () => {} })));
+        if (items.length === 1) info = '這一戰沒有帶器具'; }
+      else items = [{ n: '修繕', gl: '修', sub: inf.fixCd > 0 ? '冷卻 ' + Math.ceil(inf.fixCd / 60) + ' 秒' : '木石各 ' + inf.rc + '，牆回 15%', dis: inf.fixCd > 0 || (inf.res.wood || 0) < inf.rc || (inf.res.stone || 0) < inf.rc, cd: inf.fixCd, tap: () => { const w = SG.fix(c); if (w) G.UI.toast(w); } }]; }
     else { items = (c.items || []).map((it, j) => ({ n: (ITEM[it] || {}).n || it, gl: ((ITEM[it] || {}).n || '道')[0], tap: () => useItem(c, j) })); if (!items.length) info = '這一戰沒有帶道具'; }
     const top = py + 58; if (info) G.txt(info, px + pw / 2, top + 40, 12, '#cdbfa6', 'center', G.FONT_S, 700);
     if (gold) { KI.icon(gold[0], px + pw - 62, py + 44, 15); G.txt(String(gold[1]), px + pw - 12, py + 44, 11, '#ffd27a', 'right', G.FONT_S, 900); }
-    const vp = [px + 8, top, pw - 16, py + ph - 6 - top], rows = Math.ceil(items.length / cols), hc = rows * (ch + gap) - gap, mx = Math.max(0, hc - vp[3]), key = tc.pane + (tc.pane === 'strat' ? tc.stab : tc.pane === 'act' ? tc.atab : '');
+    const vp = [px + 8, top, pw - 16, py + ph - 6 - top], rows = Math.ceil(items.length / cols), hc = rows * (ch + gap) - gap, mx = Math.max(0, hc - vp[3]), key = tc.pane + (tc.pane === 'strat' ? tc.stab : tc.pane === 'act' ? tc.atab : tc.pane === 'sg' ? tc.gtab : '');
     tc.scr[key] = Math.max(0, Math.min(mx, tc.scr[key] || 0)); const off = tc.scr[key]; TKL.vp = vp; TKL.vkey = key; TKL.vmax = mx; TKL.tc = tc;
     x.save(); x.beginPath(); x.rect(vp[0], vp[1], vp[2], vp[3]); x.clip();
     items.forEach((it, i) => { const cx = px + 10 + (i % cols) * (cw + gap), cy = top + Math.floor(i / cols) * (ch + gap) - off; if (cy + ch < vp[1] || cy > vp[1] + vp[3]) return;
       if (!KI.nine('ui_slot_frame', cx, cy, cw, ch, 0.4)) { x.fillStyle = '#efe6d2'; G.rr(cx, cy, cw, ch, 6); x.fill(); }
       if (it.sel) { x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; G.rr(cx + 2, cy + 2, cw - 4, ch - 4, 5); x.stroke(); }
       if (!(it.ic && KI.icon(it.ic, cx + 25, cy + 28, 36))) { KI.fix('ui_crest_disc', cx + 6, cy + 9, 38, 38); x.fillStyle = it.lock ? 'rgba(60,50,40,.85)' : it.sel ? '#9a2a1c' : '#5a2a14'; x.beginPath(); x.arc(cx + 25, cy + 28, 15, 0, 7); x.fill(); G.txt(it.gl, cx + 25, cy + 29, 15, '#f6ecd6', 'center', G.FONT_S, 900); }
-      const two = !!(it.cost && !it.lock), ax = cx + 46, aw = cw - 52, fs = Math.min(13, Math.floor(aw / Math.max(1, it.n.length)));
+      const two = !!((it.cost || it.sub) && !it.lock), ax = cx + 46, aw = cw - 52, fs = Math.min(13, Math.floor(aw / Math.max(1, it.n.length)));
       G.txt(it.n, ax + aw / 2, two ? cy + 20 : cy + 29, fs, it.dis && !it.sel ? '#8a7f70' : ink, 'center', G.FONT_S, 900);
-      if (two) { const t = String(it.cost[1]), w = 14 + t.length * 6.6; KI.icon(it.cost[0], ax + aw / 2 - w / 2 + 6, cy + 39, 12); G.txt(t, ax + aw / 2 + w / 2, cy + 39, 11, it.poor ? '#b8352a' : '#854f0b', 'right', G.FONT_S, 900); }
+      if (two && it.sub) { G.txt(it.sub, ax + aw / 2, cy + 39, Math.min(10, Math.floor(aw / Math.max(1, it.sub.length)) + 1), '#6a4a26', 'center', G.FONT_S, 800); if (it.bar !== undefined) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(ax, cy + 47, aw, 4); x.fillStyle = it.bar > 0.5 ? '#5a9a3a' : it.bar > 0.2 ? '#c08a2a' : '#b8352a'; x.fillRect(ax, cy + 47, aw * it.bar, 4); } }
+      else if (two) { const t = String(it.cost[1]), w = 14 + t.length * 6.6; KI.icon(it.cost[0], ax + aw / 2 - w / 2 + 6, cy + 39, 12); G.txt(t, ax + aw / 2 + w / 2, cy + 39, 11, it.poor ? '#b8352a' : '#854f0b', 'right', G.FONT_S, 900); }
       if (it.lock) { x.fillStyle = 'rgba(40,32,26,.5)'; G.rr(cx + 3, cy + 3, cw - 6, ch - 6, 5); x.fill(); KI.icon('ui_slot_lock_icon', cx + 37, cy + 40, 14); }
       else if (it.dis && !it.sel) { x.fillStyle = 'rgba(60,50,40,.4)'; G.rr(cx + 3, cy + 3, cw - 6, ch - 6, 5); x.fill(); if (it.cd > 0) G.txt(Math.ceil(it.cd / 60) + '″', cx + 25, cy + 29, 13, '#ffe9a8', 'center', G.FONT_S, 900); }
       if (cy >= vp[1] - 2 && cy + ch <= vp[1] + vp[3] + 2 && !it.lock && !(it.dis && !it.sel)) btn(cx, cy, cw, ch, it.tap); });
@@ -1367,6 +1377,11 @@
     else if (it === 'powder') { const e = densest(c, 150); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { VX.s2('fx_blast', { x, y, k: 2.4, life: 34 }); SC.shake = 4; hitArea(c, x, y, 170, 0.9, true); } }); } }
     VX.ring && VX.ring({ x: H.x, y: H.y, r1: 2.4, life: 24, col: '255,220,140', lw: 0.08 }); G.UI.banner(I.n, I.d); }
   function result(c) { const w = Math.min(360, G.LW - 40), h = 150, x = (G.LW - w) / 2, y = G.LH * 0.28; ctx.fillStyle = '#100b0d'; G.rr(x, y, w, h, 8); ctx.fill(); panel(x, y, w, h);
+    if (c.tk) { const md = c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰', ok = c.res.ok;   /* r3.825：天下爭霸照實際模式寫標題、原因，不寫本傳的據點、軍功、背包 */
+      G.txt(md + '　' + (ok ? '勝利' : '失敗'), x + w / 2, y + 30, 20, ok ? '#e3c27a' : '#e07a6a', 'center', G.FONT_S, 900);
+      if (c.res.why) G.txt(c.res.why, x + w / 2, y + 62, 14, '#f3e8d2', 'center', G.FONT_S, 800);
+      G.txt('擊破 ' + (c.kills || 0) + (c.units ? '・我軍剩 ' + c.units.filter(u => u.hp > 0).length + ' 名' : ''), x + w / 2, y + 92, 12, '#f3e8d2', 'center', G.FONT, 700);
+      G.txt(Math.ceil(c.res.t / 60) + ' 秒後回到天下圖', x + w / 2, y + 118, 10, '#cfc4b0', 'center', G.FONT, 600); button(x + w - 78, y + 8, 68, 24, '返回', () => { c.res.t = Math.min(c.res.t, 100); }, true); return; }
     G.txt(c.res.ok ? '防衛　勝利' : '防衛　失敗', x + w / 2, y + 26, 18, c.res.ok ? '#e3c27a' : '#e07a6a', 'center', G.FONT_S, 900);
     if (c.rank) G.txt('評價　' + c.rank, x + w / 2, y + 58, 22, c.rank === 'S' ? '#f3d98a' : c.rank === 'A' ? '#9fc0e8' : '#cfc4b0', 'center', G.FONT_S, 900);
     G.txt('據點 ' + Math.round(c.bhp / c.bhpMax * 100) + '%・擊破 ' + c.kills + '・軍功 +' + (c.gkAll || 0) + (c.riceG ? '・兵糧換錢 +' + c.riceG : ''), x + w / 2, y + 92, 12, '#f3e8d2', 'center', G.FONT, 700);
