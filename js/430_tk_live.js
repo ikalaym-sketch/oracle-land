@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/430_tk_live.js
- * 版本    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖
+ * 版本    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸戰鬥改用本傳引擎——第 0 期（進出本傳引擎、隔離本傳存檔、天下爭霸數值上場）；r3.817.0：開戰面板「親自操作」野戰接本傳引擎（fromBattle：兵力、武將、地圖照這一戰，打完照剩兵寫回 406）；加盾減傷；r3.817.0：攻城／守城（BT.start→432）、探索試煉（fromExp）、戰中倒下負傷
  * 說明    : 規劃見專案文件 2026-12-20_1520_TENKA_LIVE_BATTLE_PLAN_v1。
@@ -62,7 +63,7 @@ G.TK = G.TK || {};
   /* ---------- 離場：換回存檔、回天下爭霸 ---------- */
   function leave(res) { if (!TL.on) return; const o = TL.o; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}   /* 攻城戰加的牆障礙拿掉 */
     try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); } catch (e) { console.warn('tk live clean', e); }   /* 友軍頭目、敵方頭目、地圖武將不帶回本傳 */
-    try { if (G.TK.KZ) { G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
+    try { if (G.TK.KZ) { G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
     delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
     try { G.RPG.init(); G.RPG.recalc(); } catch (e) {}
     G.mode = 'tenka'; G.MENU.open = false; G.DLG.list = null; if (TK.UI && TK.UI.V && !TK.UI.V.pnl && !['world', 'region'].includes(TK.UI.V.scr)) TK.UI.open('world');   /* 打完回到原本的畫面（地區畫面就留在地區） */
@@ -114,4 +115,31 @@ G.TK = G.TK || {};
   /* 本傳合戰結算後 1.5 秒回天下爭霸（在合戰自己回城之前）；09_main 每格呼叫 */
   TL.tick = function () { if (!TL.on) return; const K = G.TK.KZ, c = K && K.c; if (c && c.rice0 === undefined && c.rice !== undefined) c.rice0 = c.rice;   /* 開場的兵糧不算戰利品 */
     if (c && c.done && c.res) { if (!TL.endT) TL.endT = G.t + 90; if (G.t >= TL.endT) leave(tally(c)); } };
+  /* ---------- r3.824：進合戰前，雙方武將的圖、動作、招式特效全部載好才進場（載入畫面＋進度） ---------- */
+  TL.need = function (o) { const D = TK.D, KZ = G.TK.KZ, A = G.ANIM, J = [], seen = new Set();
+    const add = (lab, key, fn) => { if (!key || seen.has(key)) return; seen.add(key); J.push({ lab, key, fn }); };
+    { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w, wid = hw && G.WPN && G.WPN.BY && G.WPN.BY[hw] ? hw : ((G.RPG.fresh && G.RPG.fresh().weapon) || 'katana'); add(o.hero || '蒼真', 'w_' + wid, () => A.useWeapon(wid)); }   /* 蒼真的武器圖（從標題直接進天下爭霸時，本傳沒載過這把＝蒼真不會出現） */
+    if (o.map && G.ASSET && G.ASSET.img) add('戰場', 'map:' + o.map, () => G.ASSET.img(o.map, 'a/m/' + o.map + '.webp'));   /* 戰場底圖 */
+    const names = (o.gens || []).filter(q => !q.anon && q.n).map(q => q.n).concat((o.fg || []).map(q => q.n).filter(Boolean));
+    for (const n of names) { const at = (D.HB[n] || {}).at || '', T = (D.SKL || {})[n];
+      if (at && at !== 'hero') { if (/^b_/.test(at)) add(n, at, () => { try { return G.BOSS.load(at.slice(2)); } catch (e) { return A.load(at); } });
+        else if (/^p_/.test(at)) { const m = /^p_(\w+?)_\d+$/.exec(at); add(n, at, () => Promise.all([A.load(at)].concat(m && G.PARTY && G.PARTY.load ? [G.PARTY.load(m[1])] : []))); }
+        else if (/^n_/.test(at)) add(n, at, () => A.load(at));
+        else add(n, 'e:' + at, () => KZ.fxLoad('e:' + at)); }
+      for (const sp of ((T && T.s) || []).map(r => r[4]).concat(T && T.ux ? [T.ux] : [])) if (sp) { const src = sp.slice(0, sp.indexOf('|')); add(n, src, () => KZ.fxLoad(src)); } }
+    return J; };
+  TL.ld = null;
+  { const st0 = TL.start; TL.start = function (o) { if (TL.on || TL.ld) return false; if (o._pre) return st0.call(TL, o);
+      let J = []; try { J = TL.need(o); } catch (e) { console.warn('tk need', e); } if (!J.length) return st0.call(TL, o);
+      const L = TL.ld = { n: 0, m: J.length, bad: [] };
+      const one = j => new Promise(res => { let d = 0; const fin = ok => { if (d) return; d = 1; L.n++; if (!ok) L.bad.push(j.lab + '（' + j.key + '）'); res(); };
+        try { Promise.resolve(j.fn()).then(() => fin(1), () => fin(0)); } catch (e) { fin(0); } setTimeout(() => fin(0), 20000); });
+      Promise.all(J.map(one)).then(() => { TL.ld = null; o._pre = 1; if (!G.SC.def && G.D.scenes[o.map]) G.SC.def = G.D.scenes[o.map];   /* 從標題直接進來時還沒有場景：先填上，換圖載入的那幾格不會報錯 */ if (L.bad.length) { console.warn('tk preload fail', L.bad); G.UI.toast('有 ' + L.bad.length + ' 個圖檔載入失敗：' + L.bad.slice(0, 2).join('、')); } st0.call(TL, o); });
+      return true; }; }
+  (function hkL() { if (!TK.draw || !TK.down) return setTimeout(hkL, 60); const d0 = TK.draw, w0 = TK.down;
+    TK.draw = function () { d0.apply(this, arguments); const L = TL.ld; if (!L) return; const x = G.ctx, W = G.LW, Hh = G.LH, bw = Math.min(420, W * 0.6), bx = (W - bw) / 2, by = Hh / 2 + 10;
+      x.save(); x.fillStyle = 'rgba(12,8,6,.82)'; x.fillRect(0, 0, W, Hh); G.txt('出陣準備中…', W / 2, Hh / 2 - 22, 20, '#f3d98a', 'center', G.FONT_S, 900);
+      x.fillStyle = 'rgba(255,255,255,.12)'; G.rr(bx, by, bw, 12, 6); x.fill(); x.fillStyle = '#e8c25a'; G.rr(bx, by, Math.max(12, bw * L.n / L.m), 12, 6); x.fill();
+      G.txt(L.n + '／' + L.m, W / 2, by + 32, 13, '#e9dcc2', 'center', G.FONT, 800); x.restore(); };
+    TK.down = function () { if (TL.ld) return; return w0.apply(this, arguments); }; })();
 })();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.823.1  (2026-12-21)　修正：一進戰鬥就撤退（上一場操作武將殘留）
+ * Version : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 舊版    : r3.823.1  (2026-12-21)　修正：一進戰鬥就撤退（上一場操作武將殘留）；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.823.1 開戰清除上一場操作武將（一進戰鬥就撤退）
  * 舊版    : r3.817.0  (2026-12-20)　新增：複製 93_kassen 給天下爭霸專用（G.TK.KZ，不掛 G.KASSEN）；出兵扣天下爭霸兵力、敵軍照對方兵力分批壓上、打光才贏、不給本傳獎勵、沒有戰中強化；拿掉兩岸城軍奉行與陽陣套裝登記（本傳 93 已有）；r3.817.0：切換操作武將（附身：頭目原招式按鍵、地圖武將普攻、小雪法系五招＝夥伴粒子零件）、敵將＝本傳頭目／妖怪／人物圖、數值照統率武力、集中＝點敵、戰況撤退門檻、一般地圖自動戰場（本陣、出口、尋路）、蒼真不在或倒下改操作他人；r3.817.0：大小合戰（432）、探索試煉分波、人物妖怪武將招式（各自動作＋粒子零件、妖怪原本妖術）、號令、異國兵圖、外部函式 K.I；觀戰＝自動作戰（自動中／接手）、主角開場站我方本陣、三兄弟只上出征那位；武將倒下＝退回本陣重整 15 秒、半血再上場（不限次數，蒼真同）；野戰限時 5 分鐘、兵與武將同時全倒即敗；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
  * 舊版    : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -773,15 +773,22 @@
       { s: 'c1', n: '補血', cd: 1080, ai: 'heal' }, { s: 'c2', n: '加盾', cd: 1200, ai: 'buff' }, { s: 'c3', n: '光球', cd: 600, ai: 'orb' }, { s: 'skA', n: '符陣', cd: 720, ai: 'circle' }, { s: 'ult', n: '光柱', cd: 1800, ai: 'pillar' }] } };
   /* 其他沒有本傳招式的人物、妖怪武將：照各自圖集裡的動作（天下爭霸盤點的動作欄）組招式，特效全用夥伴粒子零件；妖怪另有原本的妖術 */
   const PALC = { A: ['#e2452a', '#ffd0a0', '#2a0a04'], B: ['#6fdcc0', '#e0fff6', '#0c2a22'], C: ['#b07cff', '#efe2ff', '#1e1030'] };
+  /* r3.824：招式表沒寫特效時，照招式類型借劇情頭目／共用招式的特效 */
+  const DFX = { arc: 'b_susanoo|fx_slash_horizontal', dash: 'b_susanoo|fx_thrust_streak', ring: 'fx_common|skill_wind_vortex_a', shot: 'fx_common|skill_fire_ball_a', buff: 'e:kagemiko|protective_ward', heal: 'fx_common|skill_light_glyph_a', rally: 'fx_common|skill_light_pillar_a', ult: 'fx_common|skill_light_pillar_b', ysk: null };
   const KMAP = { arc: 'arc', ring: 'ring', shot: 'shot', dash: 'dash', buff: 'rally', heal: 'heal' }, SLOTS = ['c1', 'c2', 'c3', 'skA'];
-  function kitOf(q) { if (KIT[q.n]) return KIT[q.n]; if (q._kit && !q._kitF) return q._kit; if (q._kitF && G.t < q._kitT) return q._kit; const D = G.TK.D, b = D.HB[q.n] || {}, at = b.at || '', T = (D.SKL || {})[q.n], u = G.ANIM.get(at) || (G.enemyUnit && G.enemyUnit(at));
-    if (!u || !u.act) { q._kitF = 1; q._kitT = G.t + 120; return (q._kit = FBK); }   /* 圖集還沒載好（手機慢）或沒有戰鬥動作：先用通用 4 招，之後再重查——不會永遠只剩「斬」 */ q._kitF = 0; const has = n => n && u.act[n], ys = G.YSK && G.YSK.I && G.YSK.I.conf ? G.YSK.I.conf({ type: at }) : null, sk = [];
+  function kitOf(q) { if (KIT[q.n]) { if (q._kitK) return q._kitK; const T0 = (G.TK.D.SKL || {})[q.n], at0 = (G.TK.D.HB[q.n] || {}).at || '', u0 = G.ANIM.get(at0); if (!u0 || !u0.act) return KIT[q.n];   /* r3.824：手調招式（小雪）也接上招式表的劇情特效、普攻三段 */
+      let i0 = 0; return (q._kitK = Object.assign({}, KIT[q.n], { sk: KIT[q.n].sk.map(x => Object.assign({}, x, { fx: x.s === 'ult' ? ((T0 && T0.ux) || DFX.ult) : ((T0 && T0.s[i0++] || [])[4] || DFX[x.ai]) })), cmb: ((T0 && T0.a) || []).filter(n => u0.act[n]), kitK: 1 })); } if (q._kit && !q._kitF) return q._kit; if (q._kitF && G.t < q._kitT) return q._kit; const D = G.TK.D, b = D.HB[q.n] || {}, at = b.at || '', T = (D.SKL || {})[q.n], u = G.ANIM.get(at) || (G.enemyUnit && G.enemyUnit(at));
+    if (!u || !u.act) { q._kitT0 = q._kitT0 || G.t; if (G.t - q._kitT0 > 900) { q._kitF = 0; return (q._kit = atkRg(q) ? Object.assign({}, FBK, { sk: FBR.sk.concat(FBK.sk.filter(x => x.s === 'ult')), rg: true }) : FBK); }   /* r3.824：等 15 秒仍沒有動作資料＝固定用通用招，之後不再換 */
+      q._kitF = 1; q._kitT = G.t + 30; return (q._kit = FBK); }   /* 圖集還沒載好（手機慢）或沒有戰鬥動作：先用通用 4 招，之後再重查——不會永遠只剩「斬」 */ q._kitF = 0; const has = n => n && u.act[n], ys = G.YSK && G.YSK.I && G.YSK.I.conf ? G.YSK.I.conf({ type: at }) : null, sk = [];
     if (ys && has('skill')) sk.push({ s: 'c1', n: ((G.YK && G.YK.of && G.YK.of(at) && G.YK.of(at).d && G.YK.of(at).d.skn) || '妖術'), cd: Math.max(300, ys.cd || 420), ai: 'ysk', clip: 'skill', ys });
-    for (const r of (T && T.s) || []) { if (sk.length >= 4) break; const ai = KMAP[r[1]]; if (!ai || !has(r[0]) || sk.some(x => x.ai === ai)) continue; sk.push({ s: SLOTS[sk.length], n: r[2], cd: Math.max(5, r[3] || 8) * 60, ai, clip: r[0] }); }
-    if (T && has(T.u)) sk.push({ s: 'ult', n: '奧義', cd: 1800, ai: 'ult', clip: T.u });
+    const acts = Object.keys(u.act), pk = re => acts.find(k => re.test(k)), fbc = has('skill') ? 'skill' : has('cast') ? 'cast' : pk(/skill|cast|special|magic/) || (has('attack') ? 'attack' : pk(/attack|atk/)) || acts.find(k => !/idle|walk|run|death|die|down|hurt|hit|stand/.test(k)) || (has('idle') ? 'idle' : acts[0]) || null;   /* r3.824：招式表寫的動作圖集裡沒有＝用他自己的施法／攻擊動作，招式照表（不再整招丟掉換通用招） */
+    const own = 'e:' + at, TS = ((T && T.s) || []).slice().sort((a, b) => (String(b[4] || '').startsWith(own + '|') || String(b[4] || '').startsWith(at + '|')) - (String(a[4] || '').startsWith(own + '|') || String(a[4] || '').startsWith(at + '|')));   /* 用自己圖集特效的招排前面（妖術占一格時，先留自己的招） */
+    for (const r of TS) { if (sk.length >= 4) break; const ai = KMAP[r[1]] || 'arc'; sk.push({ s: SLOTS[sk.length], n: r[2], cd: Math.max(5, r[3] || 8) * 60, ai, clip: has(r[0]) ? r[0] : fbc, fx: r[4] || DFX[ai] }); }   /* 同類型的招可以有兩招（奧丁：法術＋連發） */
+    if (T && T.u) sk.push({ s: 'ult', n: '奧義', cd: 1800, ai: 'ult', clip: has(T.u) ? T.u : fbc, fx: T.ux || DFX.ult });
     const a0 = ((T && T.a) || []).find(has) || (has('attack') ? 'attack' : null);
-    { const F4 = (atkRg(q) ? FBR : FBK).sk.filter(x => x.s !== 'ult'); for (const x of F4) { if (sk.filter(y => y.s !== 'ult').length >= 4) break; if (!sk.some(y => y.ai === x.ai)) sk.splice(sk.filter(y => y.s !== 'ult').length, 0, Object.assign({}, x)); } sk.forEach((x, i) => { if (x.s !== 'ult') x.s = SLOTS[sk.filter(y => y.s !== 'ult').indexOf(x)]; }); if (!sk.some(x => x.s === 'ult')) sk.push({ s: 'ult', n: '奧義', cd: 1800, ai: 'ult' }); }   /* 一律 4 招＋1 奧義：不足的用通用招補（指定格發招） */
-    return (q._kit = { cl: a0 && a0 !== 'attack' ? { attack: a0 } : null, rg: sk.some(x => x.ai === 'shot'), pal: PALC[(T && T.c) || 'B'] || PALC.B, sk }); }
+    { const F4 = (atkRg(q) ? FBR : FBK).sk.filter(x => x.s !== 'ult'); for (const x of F4) { if (sk.filter(y => y.s !== 'ult').length >= 4) break; if (!sk.some(y => y.ai === x.ai)) sk.splice(sk.filter(y => y.s !== 'ult').length, 0, Object.assign({ fx: DFX[x.ai] }, x)); } sk.forEach((x, i) => { if (x.s !== 'ult') x.s = SLOTS[sk.filter(y => y.s !== 'ult').indexOf(x)]; }); if (!sk.some(x => x.s === 'ult')) sk.push({ s: 'ult', n: '奧義', cd: 1800, ai: 'ult', fx: DFX.ult }); }   /* 一律 4 招＋1 奧義：不足的用通用招補（指定格發招） */
+    const cmb = ((T && T.a) || []).filter(has); if (!cmb.length) { const z = a0 || pk(/swing|strike|slash|work|brace|punch|kick/) || fbc; if (z) cmb.push(z); }   /* 沒有攻擊動作的（工匠、村民）用他最像出手的動作 */   /* 普攻三段用的動作 */
+    return (q._kit = { cl: a0 && a0 !== 'attack' ? { attack: a0 } : null, rg: sk.some(x => x.ai === 'shot'), pal: PALC[(T && T.c) || 'B'] || PALC.B, sk, cmb }); }
   /* 普攻類型：表上有設定照設定；沒有的——法術系（招式表 B 類、智力比武力高 10 以上）、普攻動作是射、施法的＝遠距離法術，其餘＝斬擊 */
   function atkRg(q) { const D = G.TK.D, T = (D.SKL || {})[q.n], b = D.HB[q.n] || {}, s = b.s || [50, 50, 50, 50, 50]; if (T && T.at) return T.at === 'rg';
     if (KIT[q.n]) return !!KIT[q.n].rg; if (T && T.a && T.a.some(n => /shoot|bow|arrow|cast|magic|spell|throw|gun|fire_ball|bolt/.test(n))) return true;
@@ -800,6 +807,13 @@
   let XU = KIT.小雪.pal; const PN = () => G.PFXN, PT = () => { const N = PN(); return N && N.T(); };
   const PART = ['P4_7', 'MA2', 'MA3', 'P2_5', 'P3_1', 'P4_8', 'P2_1', 'IL3', 'WI2', 'WI3', 'IM1', 'CN9', 'FI2'];
   function fxPre() { const t = PT(); if (t) for (const n of PART) t.ep(n); }
+  /* r3.824：招式表的劇情特效（'圖集|特效名'；e:＝妖怪圖集、x2:＝x2 圖集）：高度照角色身高 hK 倍 */
+  const fxId = src => src.startsWith('e:') ? 'e_' + src.slice(2) : src.startsWith('x2:') ? src.slice(3) : src;
+  const fxLoad = src => { const id = fxId(src), A = G.ANIM; if (A.get(id)) return Promise.resolve(A.get(id)); if (src.startsWith('e:')) { const EI = G.ENEMY_IDX && G.ENEMY_IDX[src.slice(2)]; if (!EI) return Promise.reject(new Error('no enemy ' + src)); return A.load(id, JSON.parse(JSON.stringify(EI))); } return A.load(id); };
+  const fxRec = spec => { if (!spec) return null; const i = spec.indexOf('|'), src = spec.slice(0, i), n = spec.slice(i + 1), u = G.ANIM.get(fxId(src)); if (!u) { fxLoad(src).catch(() => {}); return null; } const r = (u.fx && u.fx[n]) || (u.act && u.act[n]); return r ? [u, r] : null; };
+  function sfx(spec, x, y, face, hK, o) { const q = fxRec(spec); if (!q) return false; const [u, r] = q; let mh = 1; for (const f of r.f) mh = Math.max(mh, f[3] * (f[8] || 1)); const want = HH() * SC.depth(y) * (hK || 1.5);
+    G.FX.push(Object.assign({ k: 'spr', u: u.key || fxId(spec.slice(0, spec.indexOf('|'))), r, x, y, face: face || 1, s: want / mh * 130 / (G.HERO_H || 64), t: 0, life: Math.max(24, Math.round(G.ANIM.dur(r) / TK)), glow: 0.35 }, o || {})); return true; }
+  K.sfx = sfx; K.fxLoad = fxLoad; K.fxRec = fxRec; K.kitOf = q => kitOf(q); K._kc = (q, k) => K.c && kitCast(K.c, q, TKgen.unitOf(q), k);
   function fxSt(n, x, y, w, o, P) { const N = PN(); if (!N || !N.T()) return false; return N.st(n, x, y, w, (o && o.f) || 1, N.pal(P || XU), o); }
   function fxSpark(x, y, n, rise, P) { const N = PN(), t = PT(); if (!t) return; const k = N.KP(y), Q = N.pal(P || XU); for (let i = 0; i < n; i++) t.later(i * 4, () => t.part(i % 2 ? 'P3_1' : 'P4_8', x + (Math.random() - 0.5) * 0.8 * k, y - (0.1 + Math.random() * 0.6) * k, k * (0.12 + Math.random() * 0.1), { life: 700, col: Q[1], mode: 'lighter', a: 0.9, rise: rise || 60, fi: 0.2 })); }
   const fxSoul = (x, y, w, P) => { const N = PN(), t = PT(); if (t) t.soul(x, y, N.KP(y) * w, N.pal(P || XU), 520, 30); };
@@ -832,9 +846,15 @@
       SKQ.push({ at, fn: () => { const ground = kd === 'ground' || kd === 'proj', x = ground ? tx : kd === 'melee' || kd === 'beam' ? s.x + s.face * r * 0.8 : s.x, y = ground ? ty : s.y; fe.x = s.x; fe.y = s.y;
         let ok = false; if (EL && EL.on && ys.efx) try { ok = EL.go(fe, ys.efx, x, y, { g: 1 }, 60); } catch (x2) {} if (!ok) { fxSt('WI2', x, y, Math.max(1.2, r / KP(y) * 1.6), { g: 1, lift: 0.45, life: 600, a: 0.7 }, P); fxSpark(x, y, 4, 50, P); }
         area(x, y, Math.max(90, r * (kd === 'beam' ? 1.6 : 1.2)), Math.max(1.2, (ys.m || 1) * 1.6), true); } }); }
+    if (sk.fx) { const GR = { ring: 2.2, buff: 1.9, heal: 1.7, rally: 1.9, ult: 2.8, circle: 2.4 }, AT = { arc: [1.7, 0], dash: [1.5, 12], shot: [1.4, 18], orb: [1.4, 18], pillar: [2.2, 10] }, tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;   /* r3.824：招式表的劇情特效 */
+      SKQ.push({ at: at + (AT[ai] ? AT[ai][1] : 0), fn: () => { const KY = KP(s.y);
+        const by = { by: q.n }; if (GR[ai]) sfx(sk.fx, s.x, s.y, s.face, GR[ai], by);
+        else if (ai === 'arc') sfx(sk.fx, s.x + s.face * 0.8 * KY, s.y - 0.1 * KY, s.face, 1.7, by);
+        else if (ai === 'dash') sfx(sk.fx, s.x, s.y - 0.1 * KY, s.face, 1.5, by);
+        else sfx(sk.fx, tx, ty, s.face, (AT[ai] || [1.6])[0], by); } }); }
     return true; }
   function kitStep(c) { for (let i = SKQ.length - 1; i >= 0; i--) if (SKQ[i].at <= G.t) { const j = SKQ.splice(i, 1)[0]; try { j.fn(); } catch (x) { console.warn('tk kit', x); } }
-    if (G.t % 30) return; for (const q of c.tk.gens) { const s = q.ref; if (!s || s.units || s === H || s.tkCtl || s.hp <= 0) continue; const K0 = kitOf(q); if (!K0) continue; if (K0.cl && !s.cl) s.cl = K0.cl;   /* 沒在被操作的：AI 自己放；圖集晚到時補上普攻動作 */
+    if (G.t % 30) return; for (const q of c.tk.gens) { const s = q.ref; if (!s || s.units || s === H || s.tkCtl || s.hp <= 0 || q.kind === 'party') continue;   /* r3.824：夥伴只用本傳自己的招，不混通用招 */ const K0 = kitOf(q); if (!K0) continue; if (K0.cl && !s.cl) s.cl = K0.cl;   /* 沒在被操作的：AI 自己放；圖集晚到時補上普攻動作 */
       const has = ai => K0.sk.find(x => x.ai === ai), tryAi = ai => { const x = has(ai); return x && kitCast(c, q, s, x.s); };
       const FR = friends(c), hurt = FR.filter(o => o.hp < o.hpMax * 0.6 && Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220).length;
       if (hurt >= 2 && tryAi('heal')) continue; if (foesNear(s.x, s.y, 300).length >= 3 && (tryAi('buff') || tryAi('rally'))) continue;
@@ -844,7 +864,7 @@
   const AK = new Set();
   function autoKeys(dir) { const S = G.IN.keys; for (const k of AK) S.delete(k); AK.clear(); if (!dir) return; for (const k of dir) { S.add(k); AK.add(k); } }
   function autoStep(c) { const tk = c.tk; if (!tk.watch || c.done || c.ph === 'prep') { if (AK.size) autoKeys(null); return; }
-    if (K.pos && K.pos.tkDummy) { const nx = tk.gens.find(g => !g.anon && !g.dead && g.kind !== 'party' && TKgen.unitOf(g)); if (nx) { tk.swT = 0; TKgen.swap(c, nx); } return; }
+    if (K.pos && K.pos.tkDummy) { const nx = TKgen.pick(c); if (nx) { tk.swT = 0; TKgen.swap(c, nx); } return; }
     const u = K.pos || H; if (!u || u.hp <= 0) return autoKeys(null); let tg = null, bd = 1e9;
     if (u.hp < (u.hpMax || 1) * 0.35) { const b = c.M.base, dx = b.x - u.x, dy = b.y - u.y; return autoKeys(Math.hypot(dx, dy) > 60 ? [dx > 0 ? 'd' : 'a'].concat(Math.abs(dy) > 12 ? [dy > 0 ? 's' : 'w'] : []) : null); }   /* 血少：退回本陣 */
     for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || (e.delay || 0) > 0) continue; if (e.wo && !(e.sgo || e.wo === 'ram' || e.wo === 'ladder')) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + (e.wo ? 260 : 0); if (d < bd) { bd = d; tg = e; } }
@@ -913,19 +933,19 @@
     pid: n => { const at = ((G.TK.D.HB[n] || {}).at || ''); const m = /^p_(\w+?)_\d+$/.exec(at); return m ? m[1] : null; },
     /* 武將數值：照天下爭霸——攻擊＝標準主角×(0.55＋武力/150)、生命＝標準主角×(0.55＋統率/150)（跟 430 主角同一條公式） */
     stat(n, lv) { const st = TK0().hs(n) || [60, 60, 60], [a, hp] = G.BAL.std(lv); return { atk: Math.round(a * (0.55 + st[1] / 150)), hp: Math.round(hp * (0.55 + st[0] / 150)) }; },
-    init(c) { K.pos = null; const B = c.M.base, gs = c.tk.gens || [];   /* r3.823：上一場操作中的武將不能留到這一場 */
+    init(c) { K.pos = null; c.tk.t0 = G.t; c.tk.picked = 0; const B = c.M.base, gs = c.tk.gens || [];   /* r3.823：上一場操作中的武將不能留到這一場 */
       if (!gs.some(q => !q.anon && TKgen.kindOf(q.n) === 'hero')) { c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; }   /* 蒼真沒上場：主角藏起來，改操作第一位武將 */
       gs.forEach((q, i) => { if (q.anon) { q.kind = 'anon'; return; } q.kind = q.kind || TKgen.kindOf(q.n);
         if (q.kind === 'party' && gs.filter(g => g.kind === 'party').indexOf(q) >= 2) q.kind = 'ally';   /* 夥伴出戰位只有 2 個：第 3 位以後用他的圖當地圖武將 */
         TKgen.spawn(c, q, i, 1); }); },
     /* 上場（開戰、重整後再上場）：r＝血量比例 */
     spawn(c, q, i, r) { const B = c.M.base, x = B.x + 120 + (i % 3) * 60, y = B.y + 40 + Math.floor(i / 3) * 50, S = TKgen.stat(q.n, c.lv), HB = G.TK.D.HB[q.n] || {};
-      if (q.kind === 'hero') { q.ref = H; if (i === 0 || !K.pos) q.on = true; return; }
+      if (q.kind === 'hero') { q.ref = H; if (i === 0 || !K.pos) { q.on = true; c.tk.picked = 1; } return; }
       if (q.kind === 'boss') { const id = HB.at.slice(2); G.BOSS.load(id).then(() => { if (K.c !== c) return; const enc = G.BOSS.allyStart(id, { x, y, hpk: (q.hpK || 1), name: q.n }); q.ref = enc; if (enc) { keepActor(enc, q.n); enc.life = 0; enc.tkGen = q.n; const n = enc.units.length || 1; for (const u of enc.units) { u.hpMax = Math.round(S.hp / n); u.hp = Math.round(u.hpMax * r); u.tkAtk = S.atk; } } }).catch(e => console.warn('tk boss', e)); return; }
       if (q.kind === 'party') { q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; return; }
       const go = () => { if (K.c !== c) return; q.ref = G.MALLY ? G.MALLY.spawn({ map: SC.id, x, y, u: HB.at, lv: c.lv, hpK: q.hpK || 1.2, atkK: q.atkK || 1, leash: 4000, mortal: 1, name: q.n, cl: (kitOf(q) || {}).cl || undefined, rg: atkRg(q), hfx: atkRg(q) ? atkFx(q) : undefined }) : null;   /* 普攻照武將類型：斬擊或遠距離法術 */
-        if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; } };
-      if (/^p_/.test(HB.at || '') && !G.ANIM.get(HB.at)) G.ANIM.load(HB.at).then(go).catch(() => {}); else go(); },
+        if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; q.ref.cmb = ((kitOf(q) || {}).cmb || []).slice(); } };   /* r3.824：普攻三段 */
+      if (/^[pn]_/.test(HB.at || '') && !G.ANIM.get(HB.at)) { let d = 0; const g1 = () => { if (!d) { d = 1; go(); } }; G.ANIM.load(HB.at).then(g1, g1); setTimeout(g1, 6000); } else go(); },   /* r3.824：動作資料先載好再上場（招式不會開打後才換） */
     /* 倒下：退回本陣重整 15 秒，再以一半血量上場（不限次數）；蒼真也一樣，重整中改操作其他武將 */
     revive(c) { if (G.t % 10) return; const gs = c.tk.gens || [], B = c.M.base;
       gs.forEach((q, i) => { if (q.anon) return; const r = q.ref;
@@ -945,9 +965,12 @@
     cur(c) { const q = (c.tk.gens || []).find(g => g.on); return q ? q.n : null; },
     unitOf(q) { const r = q.ref; if (!r) return null; if (r === H) return H; if (r.units) return r.units.find(u => u.st !== 'dead' && u.hp > 0) || null; return r.hp > 0 ? r : null; },
     /* 切換操作（附身）：被選的武將改由玩家操作；原本操作的改回 AI。操作別人時主角不畫、不動，跟著被操作的武將（鏡頭跟著走） */
-    swap(c, q) { if (q.anon || q.on || TKgen.hp(q) <= 0 || (c.tk.swT || 0) > 0 || q.kind === 'party') return; const u = TKgen.unitOf(q); if (!u) return;
+    /* r3.824：起手武將＝編成第一位（開戰前已全部載好，正常一定是他；萬一沒到，等 10 秒才換下一位），之後晚到的不搶主控 */
+    pick(c) { const gs = c.tk.gens.filter(g => !g.anon && !g.dead && !g.on && TKgen.hp(g) > 0); if (!c.tk.picked) { const f = c.tk.gens.find(g => !g.anon && !g.dead); if (f && !f.on && TKgen.hp(f) > 0 && TKgen.unitOf(f)) return f; if (G.t - (c.tk.t0 || 0) < 600) return null; }
+      return gs.find(g => TKgen.unitOf(g)) || null; },
+    swap(c, q) { if (q.anon || q.on || TKgen.hp(q) <= 0 || (c.tk.swT || 0) > 0) return;   /* r3.824：夥伴也能切換操作 */ const u = TKgen.unitOf(q); if (!u) return;
       for (const g of c.tk.gens) { if (!g.on) continue; g.on = false; if (g.ref && g.ref.units) g.ref.tkCtl = null; else if (g.ref && g.ref !== H) g.ref.tkCtl = null; }
-      q.on = true; c.tk.swT = 300;
+      q.on = true; c.tk.swT = 300; c.tk.picked = 1; c.tk.ibuf = null;
       if (q.ref === H) { const p = K.pos; K.pos = null; if (p) { H.x = p.x; H.y = p.y; } H.inv = 60; H.act = null; return; }
       (c.tk.ccd || (c.tk.ccd = {})).ult = Math.max(c.tk.ccd.ult || 0, G.t + 600);   /* 奧義：換人後 10 秒才能放 */
       if (q.ref.units) q.ref.tkCtl = u; else q.ref.tkCtl = { vx: 0, vy: 0, k: null }; K.pos = u; H.act = null; },
@@ -955,28 +978,31 @@
     keys(q, u) { if (!q || !u) return {}; if (q._keys && q._keysU === u) return q._keys; let m = { atk: { k: 1, n: '斬', cd: 0 } };
       if (q.ref && q.ref.units && u.D && u.D.mv) { const ban = (G.BOSS.ALLYBAN || {})[q.ref.id] || [], L = Object.keys(u.D.mv).filter(k => MVN[k] && k !== 'ult' && !ban.includes(k));
         m = {}; const put = (slot, k, cd) => { if (k) m[slot] = { k, n: MVN[k], cd }; }; put('atk', L[0], 50); put('c1', L[1], 200); put('c2', L[2], 260); put('c3', L[3], 320); put('skA', L[4], 420); if (u.D.mv.ult) put('ult', 'ult', 1500); }   /* 斬＋4 招＋奧義（天下爭霸 8 鍵） */
+      else if (q.kind === 'party' && q.ref && q.ref.id && G.PKIT && G.PKIT[q.ref.id]) { const PY = G.PARTY, kt = G.PKIT[q.ref.id], put = (slot, ch, cd) => { const sid = PY.variant ? PY.variant(q.ref.id, ch) : ch, sk = kt[sid] || kt[ch]; if (sk) m[slot] = { k: slot, n: sk.name || '招式', cd, pch: ch }; };   /* r3.824：夥伴＝他本傳的招式（普攻、自主、指令、小連攜、大連攜） */
+        put('atk', 'ordinary', 30); if (m.atk) m.atk.n = '斬'; put('c1', 'autonomous', PY.cdOf(q.ref, 'autonomous')); put('c2', 'command', PY.cdOf(q.ref, 'command')); put('c3', 'smallCombo', PY.cdOf(q.ref, 'smallCombo')); put('ult', 'grandCombo', 1800); }
       else { const K0 = kitOf(q); if (K0) for (const sk of K0.sk) m[sk.s] = { k: sk.s, n: sk.n, cd: sk.cd, kit: 1 }; }
       m.m1 = { k: 'm1', n: '閃身', cd: 70, dash: 1 }; m.m2 = { k: 'm2', n: '瞬步', cd: 200, dash: 2 };   /* 身法 2 鍵：全員共用 */
-      if (!q._kitF) { q._keys = m; q._keysU = u; } return m; },
+      if (!q._kitF || q.kind === 'party') { q._keys = m; q._keysU = u; } else for (const k in m) if (m[k].kit) m[k] = Object.assign({}, m[k], { n: '準備中', wait: 1 }); return m; },   /* r3.824：招式資料還沒到＝技能鍵暫時不能按 */
     /* 按鍵畫法（04_ui 在操作別的武將時呼叫） */
     vis(k) { const c = K.c, q = c && c.tk && c.tk.gens.find(g => g.on); return !!(q && TKgen.keys(q, K.pos)[k]); },
     drawBtns(B, round) { const c = K.c, q = c && c.tk && c.tk.gens.find(g => g.on); if (!q) return; const km = TKgen.keys(q, K.pos), cd = c.tk.ccd || {};
       for (const s in km) { const b = B[s]; if (!b) continue; const m = km[s], left = Math.max(0, (cd[s] || 0) - G.t), f = m.cd ? Math.min(1, left / m.cd) : 0;
-        b.label = s === 'atk' ? m.n[0] : m.n[0]; round(b, s, s === 'atk', f, s === 'atk' ? '' : m.n, s === 'ult' && !f, false, null); } },
+        b.label = s === 'atk' ? m.n[0] : m.n[0]; round(b, s, s === 'atk', m.wait ? 1 : f, s === 'atk' ? '' : m.n, s === 'ult' && !f, false, null); } },
     /* 戰況：保全＝血量 50% 以下的兵自己退回本陣、穩健＝30%、死戰＝不退（回到 80% 再歸隊） */
     stance(c) { if (G.t % 20 || !c.tc) return; const th = { keep: 0.5, safe: 0.3, die: 0 }[c.tc.stance] || 0, B = c.M.base;
       for (const u of c.units) { if (u.hp <= 0) continue; if (!u.tkRet && th && u.hp < u.hpMax * th) { u.tkRet = { sq: u.sq }; u.sq = { ord: 'back', hx: B.x, hy: B.y, k: u.k, i: u.sq.i || 0, gen: u.sq.gen, tkR: 1 }; u.tg = null; }
         else if (u.tkRet && (u.hp >= u.hpMax * 0.8 || !th)) { u.sq = u.tkRet.sq; u.tkRet = null; } } },
     /* 每格：把玩家輸入交給被操作的武將 */
-    ctl(c) { const u = K.pos; if (!u) return; const q = c.tk.gens.find(g => g.on); if (!q || TKgen.hp(q) <= 0 || u.st === 'dead' || u.hp <= 0) { const nx = c.tk.gens.find(g => !g.anon && !g.on && TKgen.hp(g) > 0 && g.kind !== 'party' && TKgen.unitOf(g)); if (q) q.on = false; const d0 = c.tk.noHero ? { x: u.x, y: u.y, hp: 1, hpMax: 1, tkDummy: 1 } : null; K.pos = d0; if (nx) { c.tk.swT = 0; TKgen.swap(c, nx); } if (!K.pos && d0) K.pos = d0; return; }
+    ctl(c) { const u = K.pos; if (!u) return; const q = c.tk.gens.find(g => g.on); if (!q || TKgen.hp(q) <= 0 || u.st === 'dead' || u.hp <= 0) { const nx = TKgen.pick(c); if (q) q.on = false; c.tk.ibuf = null; const d0 = c.tk.noHero ? { x: u.x, y: u.y, hp: 1, hpMax: 1, tkDummy: 1 } : null; K.pos = d0; if (nx) { c.tk.swT = 0; TKgen.swap(c, nx); } if (!K.pos && d0) K.pos = d0; return; }
       if (q.ref === H || !q.ref) { K.pos = null; return; }   /* r3.823：操作蒼真本人時不走附身 */
       const IN = G.IN, mx = IN.mx || 0, my = IN.my || 0, km = TKgen.keys(q, u), cd = c.tk.ccd || (c.tk.ccd = {}); let key = null;
-      for (const s of ['m1', 'm2', 'atk', 'c1', 'c2', 'c3', 'skA', 'ult']) { if (IN[s] && km[s] && !(cd[s] > G.t) && !key) key = s; } for (const s of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) IN[s] = false;
+      let ex = null; for (const s of ['m1', 'm2', 'atk', 'c1', 'c2', 'c3', 'skA', 'ult']) { if (IN[s] && km[s] && !km[s].wait && !(cd[s] > G.t)) { if (!key) key = s; else if (!ex && !km[s].dash) ex = s; } } for (const s of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) IN[s] = false;
+      { const bf = c.tk.ibuf; c.tk.ibuf = null; if (c.tc && c.tc.menu) {} else if (!key && bf && bf.q === q && G.t <= bf.t && km[bf.k] && !(cd[bf.k] > G.t)) key = bf.k; if (ex) c.tk.ibuf = { k: ex, q, t: G.t + 10 }; }   /* r3.824：收招前按的招先保留約 0.17 秒，收招後補放；同一格按兩鍵，第二鍵也保留 */
       if (key && km[key].dash) { cd[key] = G.t + km[key].cd; dashU(u, km[key].dash, mx, my); return; }
       H.x = u.x; H.y = u.y; H.inv = Math.max(H.inv || 0, 30);
-      if (q.ref.units) { const B = G.BOSS; B.ctlIn.vx = mx; B.ctlIn.vy = my; if (key && !u.mv && !(u.rec > 0)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } }
-      else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) cd[key] = 0; else cd[key] = (q.kcd || {})[key] || 0; } } },
-    step(c) { const tk = c.tk; if (tk.swT > 0) tk.swT--; if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); }
+      if (q.ref.units) { const B = G.BOSS; B.ctlIn.vx = mx; B.ctlIn.vy = my; if (key && !u.mv && !(u.rec > 0)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } else if (key && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: G.t + 10 }; }
+      else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key && km[key].pch) { t.k = km[key].pch; cd[key] = G.t + km[key].cd; } else if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) { cd[key] = 0; if (u._skT > G.t && u._skT - G.t <= 10 && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: u._skT + 1 }; } else cd[key] = (q.kcd || {})[key] || 0; } } },
+    step(c) { const tk = c.tk; if (tk.swT > 0) tk.swT--; { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }   /* r3.824：集中目標標記 */ if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); }
       TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); if (c.sgm) G.TK.SG.step(c);
       if (c.M.auto && G.t % 10 === 0) { for (const L of [G.HUB && G.HUB.marks, G.QST && G.QST.marks]) for (const m of L || []) if (m.x > -9000) { m._tkx = m.x; m.x = -9999; } }   /* 一般地圖的互動點（傳送光、店家、委託人）合戰中收起 */
       if (G.t % 30 === 0 && c.ready && c.ph !== 'prep') { const named = tk.gens.filter(q => !q.anon), gUp = named.some(q => !q.dead && (q.kind === 'hero' ? H.hp > 0 && !(c.tk.noHero && !q.on) && q.ref === H : TKgen.hp(q) > 0)), tr = c.units.some(u => u.hp > 0) || Object.values(tk.pool || {}).some(v => v > 0);
@@ -1002,18 +1028,18 @@
     for (const k in tc.cd) if (tc.cd[k] > 0) tc.cd[k]--;
     TKL.por = []; TKL.ml = []; TKL.items = []; TKL.tabs = []; TKL.pane = null;
     /* 武將頭像列 */
-    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 34, x0 = G.LW / 2 - (gs.length * (sz + 6) - 6) / 2, y0 = 34 + G.SAFE.t + (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 64 : 0);   /* 頭目血條＋破防、階段小字的下面 */   /* 敵將是頭目：頭目血條在上方，頭像列往下讓 */
+    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 34, x0 = G.LW / 2 - (gs.length * (sz + 6) - 6) / 2, y0 = 34 + G.SAFE.t + 64;   /* r3.824：位置固定（敵將血條登場／退場不再讓整排跳動） */ K.portR = [];   /* 頭目血條＋破防、階段小字的下面 */   /* 敵將是頭目：頭目血條在上方，頭像列往下讓 */
     gs.forEach((q, i) => { if (q.anon) return; const px = x0 + i * (sz + 6), hp = TKgen.hp(q); x.save(); x.globalAlpha = hp > 0 ? 1 : 0.4; TK0().PORT.draw(q.n, px, y0, sz, sz); x.restore();
       x.strokeStyle = q.on ? '#e8c25a' : 'rgba(20,14,10,.8)'; x.lineWidth = q.on ? 2.5 : 1; x.strokeRect(px, y0, sz, sz);
       x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, y0 + sz + 1, sz, 3); x.fillStyle = '#7ed06a'; x.fillRect(px, y0 + sz + 1, sz * Math.max(0, hp), 3);
       if (c.tk.swT > 0 && !q.on && hp > 0) { x.fillStyle = 'rgba(10,8,6,.55)'; x.fillRect(px, y0, sz, sz * c.tk.swT / 300); }
       if (q.downT) { x.fillStyle = 'rgba(10,8,6,.6)'; x.fillRect(px, y0, sz, sz); G.txt(String(Math.max(1, Math.ceil((q.downT - G.t) / 60))), px + sz / 2, y0 + sz / 2 + 1, 15, '#f0d896', 'center', G.FONT_S, 900); }   /* 重整倒數 */
-      btn(px, y0, sz, sz + 6, () => TKgen.swap(c, q)); });
+      btn(px, y0, sz, sz + 6, () => TKgen.swap(c, q)); K.portR.push(BT[BT.length - 1]); });
     G.txt(objText(c), G.LW / 2, y0 + sz + 16, 11, '#f3e8d2', 'center', G.FONT_S, 900);
     /* 軍令名牌 */
     const mr = [G.LW - 92 - G.SAFE.r, 40 + G.SAFE.t, 86, 30];
     if (!KI.h3('ui_title_plate', mr[0], mr[1], mr[2], mr[3])) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(mr[0], mr[1], mr[2], mr[3], 5); x.fill(); }
-    G.txt('軍令', mr[0] + mr[2] / 2, mr[1] + mr[3] / 2 + 1, 13, tc.menu ? '#ffe9a8' : '#f0d896', 'center', G.FONT_S, 900); btn(mr[0], mr[1], mr[2], mr[3], () => { tc.menu = !tc.menu; if (!tc.menu) tc.pane = null; });
+    G.txt('軍令', mr[0] + mr[2] / 2, mr[1] + mr[3] / 2 + 1, 13, tc.menu ? '#ffe9a8' : '#f0d896', 'center', G.FONT_S, 900); btn(mr[0], mr[1], mr[2], mr[3], () => { tc.menu = !tc.menu; K.aim = null; c.tk.ibuf = null; if (!tc.menu) tc.pane = null; });
     if (c.tk.watch !== undefined) { const ar = [mr[0], mr[1] + 36, 86, 28], on = !!c.tk.watch;   /* 觀戰：自動作戰；點一下接手（自己操作），再點回到自動 */
       if (!KI.h3(on ? 'ui_btn_wood_on' : 'ui_btn_wood', ar[0], ar[1], ar[2], ar[3])) { x.fillStyle = on ? 'rgba(90,60,20,.85)' : 'rgba(18,12,10,.8)'; G.rr(ar[0], ar[1], ar[2], ar[3], 5); x.fill(); }
       G.txt(on ? '自動中' : '自動', ar[0] + ar[2] / 2, ar[1] + ar[3] / 2 + 1, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(ar[0], ar[1], ar[2], ar[3], () => { c.tk.watch = !c.tk.watch; autoKeys(null); }); }
@@ -1140,7 +1166,8 @@
       const s = S(n.j * WL), kk = WL / 512, w = 128 * kk * s * 1.15, hh = 256 * kk * s * 1.15; ctx.drawImage(im, n.i * WL - w / 2, n.j * WL - hh * 240 / 256, w, hh); } }
   function aimAt(c, x, y) { const A = K.aim; if (!A) return; K.aim = null;
     if (A.k === 'focus') { let b = null, bd = 1e9; for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || e.wo) continue; const d = Math.hypot(e.x - x, (e.y - y) * 1.4); if (d < bd) { bd = d; b = e; } }
-      if (b && bd < 220) { c.tkFocus = b; command(c, 'atk'); G.UI.toast('全軍集中攻擊：' + (b.elite || b.name || '敵軍')); } return; }
+      if (b && bd < 220) { c.tkFocus = b; K.ordAll = 'atk'; for (const q of sqsOf(c)) q.ord = 'atk'; G.UI.toast('全軍集中攻擊：' + (b.elite || b.tkGen || b.name || '敵軍')); }   /* r3.824：只留一則提示 */
+      else { K.aim = A; G.UI.toast('沒有點到敵人，請再點一次敵人'); } return; }   /* 沒點中：留在選取狀態（按軍令取消） */
     if (A.k === 'ord') return command(c, 'hold', { x, y });
     if (A.k === 'strat') return order(c, A.id, { x, y });
     if (A.k === 'build' && A.id === 'fence') return wallAim(c, A, x, y);

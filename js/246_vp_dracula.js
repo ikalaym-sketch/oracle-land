@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/246_vp_dracula.js
- * 版本    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
+ * 版本    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.392.0  (2026-12-04)　新增：外傳二頭目「德古拉」（E06 王座廳，第 25 批素材）＋王座開場＋吊燈
@@ -172,7 +173,8 @@
   function director(enc) { const v = enc.v, e = R(enc); v.t++; if (enc.cd > 0) enc.cd--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; fxStep(enc);
     if (e.st === 'dead' || v.dying || v.dead) return;
     if (v.ph === 1 && e.hp <= e.hpMax * 0.6 + 1) { v.ph = 2; v.cd.summon = 0; G.DLG.start([{ who: '德古拉', text: '哈哈哈……你的血，聞起來很不一樣。是那座東方島嶼的味道嗎？' }]); enc.cd = S(0.8); return; }
-    if (v.ph === 2 && !v.tf && e.hp <= e.hpMax * 0.3 + 1) { v.tf = 1; if (e.mv) end(e); e.st = 'walk'; G.DLG.start([{ who: '德古拉', text: '夠了。讓你們看看——什麼是「永遠」！' }], () => begin(e, 'transform')); enc.cd = S(99); return; }
+    if (v.ph === 2 && !v.tf && e.hp <= e.hpMax * 0.3 + 1) { v.tf = 1; if (e.mv) end(e); e.st = 'walk'; if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { begin(e, 'transform'); enc.cd = S(99); return; }   /* r3.824：天下爭霸合戰不播對話，直接變身（不然卡在 30%） */
+      G.DLG.start([{ who: '德古拉', text: '夠了。讓你們看看——什麼是「永遠」！' }], () => begin(e, 'transform')); enc.cd = S(99); return; }
     if (v.tf === 2 && enc.cd > S(50)) enc.cd = S(1);
     if (v.ph === 3 && e.hp <= 1 && !v.dying) { v.dying = 1; if (e.mv) end(e); begin(e, 'die'); return; }
     if (e.mv || enc.cd > 0 || e.st === 'hurt' || v.tf === 1) return;

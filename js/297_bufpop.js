@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/297_bufpop.js
- * 版本    : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具
+ * 版本    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 舊版    : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.507.3  (2026-12-06)　換場黑幕蓋住介面；增益全部有圖示；換圖補回茶點效果
@@ -43,8 +44,9 @@
     ctx.restore(); P.box = { x, y, w, h }; }
   (function hk(n) { n = n || 0; const U = G.UI, HD = G.HUD2; if (!U || !U.draw || !HD || !HD.tap) { if (n < 300) setTimeout(() => hk(n + 1), 100); return; }
     const d0 = U.draw.bind(U); U.draw = function () { d0(); try { draw(); } catch (e) { console.warn('bufpop', e); } };
+    const kp = p => { const K = G.TK && G.TK.KZ; return !!(p && K && K.on && (K.portR || []).some(r => inR(p, r))); };   /* r3.824：天下爭霸合戰的武將頭像區不開增益面板 */
     const t0 = HD.tap.bind(HD); HD.tap = function (p) { if (P.on) { if (p && inR(p, P.box) && P.max > 0) { P.dr = { y: p.y, s: P.sc || 0, mv: 0 }; return true; } P.on = false; return true; }   /* 開著：框內可拖動捲動（沒拖動＝點一下關閉）；框外點一下關掉 */
-      if (G.mode === 'play' && !G.MENU.open && p && inR(p, hpR())) { P.on = true; P.sc = 0; return true; } return t0(p); }; })();
+      if (G.mode === 'play' && !G.MENU.open && p && inR(p, hpR()) && !kp(p)) { P.on = true; P.sc = 0; return true; } return t0(p); }; })();
   { const toL = e => { const r = G.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * G.LW, y: (e.clientY - r.top) / r.height * G.LH }; };
     window.addEventListener('pointermove', e => { const d = P.dr; if (!d || !P.on) return; const y = toL(e).y; d.mv = Math.max(d.mv, Math.abs(y - d.y)); P.sc = Math.max(0, Math.min(P.max || 0, d.s - (y - d.y))); });
     const up = () => { if (P.dr) { if (P.dr.mv < 6) P.on = false; P.dr = null; } }; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
