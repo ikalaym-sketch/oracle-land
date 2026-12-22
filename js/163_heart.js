@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
  * 舊版    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
  * 舊版    : r3.789.0  (2026-12-17)　任務「可接」改卡片（委託人頭像、前往直接傳到委託人旁）
  * 舊版    : r3.753.0  (2026-12-14)　掃墳回響 id 改 h6b（原與還白羽共用 h6），舊檔一次性轉換
- * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -257,8 +257,8 @@ try {
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (RF && e === RF.e && opt && opt.party && opt.party.id === 'hayate' && upwind()) mult *= 1.8; return dm0.call(this, e, mult, big, fc, opt); };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play' || G.DLG.active()) return;
     if (CH) chorDraw();
-    if (RF) { const up = upwind(); G.txt('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), G.LW / 2, 64 * G.FS(), 13, up ? '#9ff0c0' : '#fff3d6', 'center', G.FONT_S, 900); }
-    if (TD) { const s = Math.ceil(TD.t / 60); G.txt('走到灣底　剩 ' + s + ' 秒', G.LW / 2, 96 * G.FS(), 15, s <= 10 ? '#ff9a7a' : '#bfe8ff', 'center', G.FONT_S, 900); } };
+    if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); }
+    if (TD) { const s = Math.ceil(TD.t / 60); G.SUMI.note('走到灣底　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#bfe8ff', 15); } };
   const chOn = () => CH && G.mode === 'play' && !G.DLG.active() && !(G.MENU && G.MENU.open);
   window.addEventListener('pointerdown', e => { if (chOn()) { chorTap(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   window.addEventListener('keydown', e => { if (chOn() && !e.repeat) { chorTap(); e.stopImmediatePropagation(); } }, true);
@@ -401,7 +401,7 @@ try {
 
   /* ============================ 接線 ============================ */
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (FR || G.t % 20 === 0) fireStep(); } catch (e) { console.warn('heart3', e); FR = null; } };
-  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play' || G.DLG.active() || !FR) return; const s = Math.ceil(FR.t / 60); G.txt('火燒過來　剩 ' + s + ' 秒', G.LW / 2, 96 * G.FS(), 15, s <= 10 ? '#ff9a7a' : '#ffd6a0', 'center', G.FONT_S, 900); };
+  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play' || G.DLG.active() || !FR) return; const s = Math.ceil(FR.t / 60); G.SUMI.note('火燒過來　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#ffd6a0', 15); };
   /* 終章開戰：茨木的話依抉擇分版 */
   const to0 = G.UI.toast.bind(G.UI); G.UI.toast = function (m) { if (typeof m === 'string' && m.indexOf('茨木：「阿菊，妳看著。') === 0 && C('ibaraki_end') === 'cry') arguments[0] = '茨木：「阿菊。我出井了。」'; return to0.apply(G.UI, arguments); };
   HT.T3 = { fr: () => FR };
@@ -513,8 +513,8 @@ try {
       const D2 = G.DLG, k = D2.active() ? tmOf() : null; if (!k) TL = null; else { if (!TL || TL.k !== k) TL = { k, t0: performance.now() }; if (performance.now() - TL.t0 >= 5000) { TL = null; D2.list.splice(D2.i, 1, ...TM[k]); if (D2.i >= D2.list.length) D2.finish(); else D2.prep(); } }
     } catch (e) { } return r; };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play') return; const ch = G.DLG.choice;
-    if (ch && TL && tmOf()) { const s = Math.max(0, 1 - (performance.now() - TL.t0) / 5000), w = 220, x = (G.LW - w) / 2, y = G.LH * 0.16, c = G.ctx; c.fillStyle = 'rgba(0,0,0,.55)'; G.rr(x - 6, y - 16, w + 12, 34, 8); c.fill(); G.txt('一口酒的時間', G.LW / 2, y - 4, 11, '#ffd6a0', 'center', G.FONT_S, 800); c.fillStyle = 'rgba(255,255,255,.18)'; G.rr(x, y + 6, w, 6, 3); c.fill(); c.fillStyle = s < 0.3 ? '#ff9a7a' : '#e3c27a'; G.rr(x, y + 6, Math.max(4, w * s), 6, 3); c.fill(); }
-    if (AP && !G.DLG.active()) { const d = Math.hypot(H.x - AP.x, H.y - AP.y), near = d <= RING[AP.k]; G.txt('靠近 ' + AP.k + '／3　' + (near ? (AP.still > 5 ? '停著，等牠……' : '停下來等牠') : '用走的，慢慢靠近'), G.LW / 2, 96 * G.FS(), 14, near ? '#9ff0c0' : '#fff3d6', 'center', G.FONT_S, 900); } };
+    if (ch && TL && tmOf()) { const s = Math.max(0, 1 - (performance.now() - TL.t0) / 5000), w = 220; G.SUMI.card((G.LW - w) / 2, G.LH * 0.1, w, { n: '一口酒的時間', v: s, col: s < 0.3 ? null : '#E8BB60' }); }
+    if (AP && !G.DLG.active()) { const d = Math.hypot(H.x - AP.x, H.y - AP.y), near = d <= RING[AP.k]; G.SUMI.note('靠近 ' + AP.k + '／3　' + (near ? (AP.still > 5 ? '停著，等牠……' : '停下來等牠') : '用走的，慢慢靠近'), near ? '#9ff0c0' : null); } };
   HT.T4 = { ap: () => AP, en: () => EN };
 })();
 } catch (e) { console.error('163_heart 原166段', e); }

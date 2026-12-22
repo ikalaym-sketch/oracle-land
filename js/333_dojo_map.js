@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.797.0  (2026-12-18)　切磋給職業經驗；升段後老師稽古（招式各 +1 級）
+ * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.797.0  (2026-12-18)　切磋給職業經驗；升段後老師稽古（招式各 +1 級）
  * 舊版    : r3.752.0  (2026-12-14)　師範「劍豪再戰」改開再戰頁；出任務的弟子不在道場（DJ.away／uncast）、後日談
  * 舊版    : r3.749.0  (2026-12-14)　切磋測試入口 DUEL.test；道場五人共用步伐、擊昏技、震波
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
  *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
  *               之後新人物：python3 tools/pack_unit.py <資料夾> n_<代號>（會讀動作包自己的畫布錨點）→ npcs.json 加一行 → RAT 加身高比例 → CAST 填 npc／foe。
@@ -223,9 +223,7 @@
   /* 戰鬥中的提示泡泡 */
   const BUB = []; function bub(e, t) { BUB.push({ e, t, life: 180 }); }
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments);
-    try { const ctx = G.ctx; for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.toScreen(b.e.x, b.e.y - HH() * S(b.e.y) * 1.15), fs = 13 * G.FS(); p.y = Math.max(p.y, 170 + fs); p.x = Math.min(p.x, G.LW * 0.62);   /* 不壓到小地圖 */
-      ctx.save(); ctx.globalAlpha = Math.min(1, b.life / 20); ctx.font = '700 ' + fs + 'px ' + G.FONT; const w = ctx.measureText(b.t).width + 18; ctx.fillStyle = 'rgba(250,244,230,.95)'; G.rr(p.x - w / 2, p.y - fs - 14, w, fs + 14, 8); ctx.fill();
-      ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#3a2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.t, p.x, p.y - fs / 2 - 7); ctx.restore(); } } catch (x) {} return r; }; })();
+    try { for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.toScreen(b.e.x, b.e.y - HH() * S(b.e.y) * 1.15); G.SUMI.bub(Math.min(p.x, G.LW * 0.62), G.SUMI.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() });   /* 不壓到小地圖 */ } } catch (x) {} return r; }; })();
 
   /* ---------- 第 1 章：村裡的弟子 ---------- */
   /* 有劇情怪還活著就先等（不動主線戰鬥），清空後才開始；結束後恢復原本的生怪狀態 */

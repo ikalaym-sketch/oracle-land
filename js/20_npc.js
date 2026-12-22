@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
  * 舊版    : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
  * 舊版    : r3.787.0  (2026-12-17)　AMB.add：圖集有但路人索引沒登記的人物，現場補索引（不再整個人不出現）
  * 舊版    : r3.732.0  (2026-12-13)　頭上記號與頭頂間距加大
- * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -216,14 +216,10 @@
   const ld0 = G.NPCLIFE.draw; G.NPCLIFE.draw = function (Z) { ld0(Z); for (const b of AM.bubs) drawBub(b, Z); };
   function drawBub(b, Z) { const n = b.n, s = SC.depth(n.y), sc = G.HERO_H * n.r * s / n.un.refH, top = n.y - (n.fly ? n.fly * s : 0) - n.un.refH * sc - (n.shop ? 22 : 8);
     const a = Math.min(1, b.t / 8, (b.life - b.t) / 10);
-    ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); ctx.globalAlpha = Math.max(0, a);
-    const fs = 11 * G.FS(); ctx.font = `700 ${fs}px ${G.FONT}`; const lines = G.wrap(b.text, 180), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 16, h = lines.length * fs * 1.4 + 10;
-    ctx.fillStyle = n.an ? 'rgba(236,244,236,.94)' : 'rgba(250,244,230,.94)'; G.rr(-w / 2, -h - 7, w, h, 8); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-5, -7.5); ctx.lineTo(5, -7.5); ctx.lineTo(0, 0); ctx.fill();
-    ctx.fillStyle = '#2a1c20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; lines.forEach((l, i) => ctx.fillText(l, 0, -h - 7 + 5 + fs * 0.7 + i * fs * 1.4)); ctx.restore(); }
+    ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); ctx.restore(); }   /* 頭上有名牌：泡泡放在名牌上面 */
   /* r3.265.0：記下每個 NPC 這一幀實際畫出的頭頂（n._top），名牌／任務記號依它往上放——弁慶、須佐之男等大型角色的名牌原本固定一個人高，會掉到腰下、腳邊 */
   let curN = null; const dwT = G.drawNpc; G.drawNpc = function (n) { const p = curN; curN = n; if (n) n._top = undefined; try { return dwT.apply(this, arguments); } finally { curN = p; } };
   const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };
   G.markTop = (x, y, def, nm) => { let o = null, bd = 1e9; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46) { let d = Math.hypot(n.x - x, n.y - y); if (nm && n.name && (n.name === nm || String(nm).endsWith(n.name) || String(n.name).endsWith(nm))) d -= 1000; if (d < bd) { bd = d; o = n; } }   /* r3.293.1：只看這個點自己的人（同名優先，其次最近）；原本取附近最高的人頭，人走動時名牌會在不同人頭上跳 */
-    return o ? (o._otop ? o._top - 8 : Math.min(def, o._top - 16)) : def; };   /* r3.732.0：頭上記號離頭頂再高一點 */   /* r3.409.0：調查物件的名牌固定在物件頂端上方 */
+    if (o) o._mk = G.t; return o ? (o._otop ? o._top - 8 : Math.min(def, o._top - 16)) : def; };   /* r3.732.0：頭上記號離頭頂再高一點 */   /* r3.409.0：調查物件的名牌固定在物件頂端上方 */
 })();

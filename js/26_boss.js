@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 天下合戰拿掉本傳左上面板與頭目血條
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸操作友軍頭目（tkCtl：跳過 AI、搖桿走、按鍵放原招式）、tkAtk、敵將頭目打得到合戰我方士兵（whoX）、友軍機制提示不跳；B.foeStart：天下爭霸同時上場的敵方頭目；tkHold／tkAnchor／tkHitOK（天下爭霸：敵頭目附近沒人不出招、友軍頭目站前線、隔牆遠距不算打中）
- * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；頭目招式打中夥伴／地圖盟友照招式表擊退、震飛；震開也震飛夥伴與盟友；貼身計時算夥伴、盟友
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -713,42 +713,40 @@
     if (enc.diff >= 3 && SHT.test(enc.id)) T.push([0.15, 1]); return T; }
   /* r3.762.0：頭目卡（介面改版第二版）：名字、％、階段刻度在一張卡；多頭目分格（倒下變暗、施法中的那隻金框）；
    * 卡片下方一列提示：招式名｜玩家該做什麼｜倒數（B.HINTS[頭目:招式]，讀招式實際進度）；沒有提示時顯示 B.CSTAT[頭目]（例：狐火護盾還能擋幾下） */
-  B.HINTS = B.HINTS || {}; B.CSTAT = B.CSTAT || {};
+  B.HINTS = B.HINTS || {}; B.CSTAT = B.CSTAT || {}; B.PARTS = B.PARTS || {};
   B.HINTS['kama:heal'] = (e, m) => m.t < S(1.2) && m.to ? { n: '止血藥', a: '打斷' + (e.name || '') + '，阻止' + (m.to.name || '') + '回血', left: S(1.2) - m.t, tot: S(1.2), cast: e } : null;
   function curHint(enc) { for (const e of enc.units) { if (e.st === 'dead' || !e.mv) continue; const f = B.HINTS[enc.id + ':' + e.mv.k]; if (!f) continue; let h = null; try { h = f(e, e.mv, enc); } catch (x) {} if (h) return h; } return null; }
   function drawBar(enc) {
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* r3.825：天下爭霸合戰不畫本傳頭目血條 */
-    const FS = G.FS(), { x, w } = G.UI.bossBar(), y = G.SAFE.t + 7, U = enc.units, n = U.length, multi = n > 1 || U.some(e => e.name !== enc.name || e.broken), TK2 = ticks(enc), hint = curHint(enc);
-    const h = multi ? 50 : 42, ico = enc.fel ? 18 : 0, gap = 8, sw = (w - 20 - gap * (n - 1)) / n, sx = i => x + 10 + i * (sw + gap), barY = multi ? y + 25 : y + 22, barH = multi ? 10 : 11;
-    G.UI.BCARD = { x, w, y, h, barY, barH, sw, sx, n, icon: [x + 10 + 7, y + 11], bot: y + h };
-    ctx.fillStyle = 'rgba(14,16,20,.92)'; G.rr(x, y, w, h, 9); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 9); ctx.stroke();
-    const bar = (bx, bw, e) => { const r = e.st === 'dead' ? 0 : Math.max(0, Math.min(1, G.hpR(e))); ctx.fillStyle = 'rgba(0,0,0,.6)'; G.rr(bx, barY, bw, barH, 4); ctx.fill();
-      if (r > 0) { const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#9e2a22'); g.addColorStop(1, '#d8503a'); ctx.fillStyle = g; G.rr(bx, barY, bw * r, barH, 4); ctx.fill(); }
-      if (e.st !== 'dead') for (const [p, sh] of TK2) { const past = r < p; ctx.fillStyle = sh ? (past ? 'rgba(160,60,50,.6)' : '#ff6a50') : (past ? 'rgba(200,190,170,.35)' : 'rgba(255,245,220,.95)'); ctx.fillRect(bx + bw * p - 1, barY - 2, 2, barH + 4); } };
-    if (!multi) { const e = U[0]; G.txt(enc.name, x + 10 + ico, y + 11, 12, '#f3d98a', 'left', G.FONT_S, 900); G.txt(Math.round(Math.max(0, Math.min(1, G.hpR(e))) * 100) + '%', x + w - 10, y + 11, 12, '#f3e8d2', 'right', G.FONT, 900);
-      const ph = TK2.filter(([p]) => G.hpR(e) < p).length; if (TK2.length) G.txt('第 ' + (ph + 1) + ' 階段', x + w / 2, y + 11, 10, '#cdb98e', 'center', G.FONT, 700); bar(x + 10, w - 20, e); }
-    else U.forEach((e, i) => { const bx = sx(i), dead = e.st === 'dead', on = hint && hint.cast === e;
-      if (on) { ctx.strokeStyle = `rgba(243,184,90,${0.7 + 0.3 * Math.sin(G.t * 0.25)})`; ctx.lineWidth = 1.5; G.rr(bx - 4, y + 4, sw + 8, h - 8, 6); ctx.stroke(); }
-      G.txt((e.name || '') + (e.broken ? '（破鎌）' : ''), bx + (i === 0 ? ico : 0), y + 13, 10.5, dead ? '#777' : on ? '#ffd27a' : '#f3e8d2', 'left', G.FONT_S, 900);
-      G.txt(dead ? '倒下' : Math.round(Math.max(0, Math.min(1, G.hpR(e))) * 100) + '%', bx + sw, y + 13, 10, dead ? '#777' : '#f3e8d2', 'right', G.FONT, 800); bar(bx, sw, e); });
+    const SU = G.SUMI, FS = G.FS(), { x, w, y } = G.UI.bossBar(), U = enc.units, n = U.length, multi = n > 1, TK2 = ticks(enc), hint = curHint(enc), C = SU.COL;   /* 一位就是大版（名字、第幾階段、％），不看名字有沒有改過；兩位以上才分格 */
+    const h = SU.cardH(), ico = enc.fel ? 18 : 0, gap = 14, sw = (w - 20 - gap * (n - 1)) / n, sx = i => x + 10 + i * (sw + gap), barY = y + 20 * FS + 1, barH = 8;
+    G.UI.BCARD = { x, w, y, h, barY, barH, sw, sx, n, icon: [x + 10 + 7, y + 11 * FS], bot: y + h };
+    SU.both(x - 12, y - 4, w + 24, h + 8, 24);
+    const rate = e => e.st === 'dead' ? 0 : Math.max(0, Math.min(1, G.hpR(e))), marks = e => e.st === 'dead' ? [] : TK2.map(([p, sh]) => [p, sh ? (rate(e) < p ? 'rgba(200,80,60,.6)' : '#FF8A6A') : null]);
+    if (!multi) { const e = U[0], ph = TK2.filter(([p]) => G.hpR(e) < p).length; SU.card(x + 10, y, w - 20, { bare: 1, ico, n: enc.name, r: Math.round(rate(e) * 100) + '%', mid: TK2.length ? '第 ' + (ph + 1) + ' 階段' : '', v: rate(e), marks: marks(e) }); }
+    else { const pc = U.every((e, i) => SU.wd((e.name || '') + (e.broken ? '（破鎌）' : ''), 12.5) * .85 + SU.wd('100%', 14) + 8 <= sw - (i === 0 ? ico : 0));   /* 格子太窄：只寫名字，不寫％（條看得出來） */
+    U.forEach((e, i) => { const bx = sx(i), dead = e.st === 'dead', on = hint && hint.cast === e; if (on) SU.one('red', bx - 7, y, sw + 12, 20 * FS, 9);
+      SU.card(bx, y, sw, { bare: 1, ico: i === 0 ? ico : 0, ns: 12.5, n: (e.name || '') + (e.broken ? '（破鎌）' : ''), nc: dead ? '#8E8068' : on ? C.txt : C.gold, r: !pc ? '' : dead ? '倒下' : Math.round(rate(e) * 100) + '%', rc: dead ? '#8E8068' : C.txt, v: rate(e), marks: marks(e) }); }); }
+    let ry = y + h + 6;
+    /* 部位（奇美拉的山羊、蛇尾…）：B.PARTS[頭目] 回傳 [{ n, v, dead }]，排在血條下方 */
+    const PT = B.PARTS && B.PARTS[enc.id] ? B.PARTS[enc.id](enc) : null; if (PT && PT.length) { const pw = Math.min(150, (w - 20 - 14 * (PT.length - 1)) / PT.length), tot = pw * PT.length + 14 * (PT.length - 1); PT.forEach((p, i) => { const px = x + (w - tot) / 2 + i * (pw + 14), ph2 = 20 * FS; SU.both(px - 8, ry - 1, pw + 16, ph2 + 2, 14); const nw = SU.fit(p.n, px + 4, ry + ph2 / 2 + 1, pw * .5, 12, p.dead ? '#8E8068' : C.sub); SU.gauge(px + nw + 10, ry + ph2 / 2 - 2, pw - nw - 14, 5, p.dead ? 0 : p.v, C.hp); }); ry += 20 * FS + 5; }
     /* 提示列／卡片狀態 ＋ 敵方藥量 */
-    let ry = y + h + 4; const st = !hint && B.CSTAT[enc.id] ? (() => { try { return B.CSTAT[enc.id](enc); } catch (x) { return null; } })() : null, row = hint || st;
-    const stockW = enc.stock < 3 ? 0 : 0;
-    if (row) { const rw = Math.min(w, 330), rx = x + (w - rw) / 2, rh = 22; ctx.fillStyle = hint ? 'rgba(40,24,14,.94)' : 'rgba(14,20,34,.92)'; G.rr(rx, ry, rw, rh, 8); ctx.fill(); ctx.strokeStyle = hint ? '#d9a55a' : '#7fb0e8'; ctx.lineWidth = 1; G.rr(rx + .5, ry + .5, rw - 1, rh - 1, 8); ctx.stroke();
-      G.txt(row.n, rx + 10, ry + 11.5, 10.5, hint ? '#ffd27a' : '#bfe0ff', 'left', G.FONT_S, 900); ctx.font = `900 ${10.5 * FS}px ${G.FONT_S}`; const nw = ctx.measureText(row.n).width;
-      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(rx + 16 + nw, ry + 5, 1, rh - 10);
-      G.txt(row.a, rx + 22 + nw, ry + 11.5, 10.5, '#f3e8d2', 'left', G.FONT_S, 900);
-      if (row.pips) { const [k, m] = row.pips; for (let i = 0; i < m; i++) { const px = rx + rw - 14 - (m - 1 - i) * 12, py = ry + 11; ctx.fillStyle = i < k ? '#9fd8ff' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill(); } }
-      if (hint && hint.left != null) { G.txt((Math.max(0, hint.left) / 60).toFixed(1) + ' 秒', rx + rw - 10, ry + 11.5, 10.5, '#ffd27a', 'right', G.FONT, 900); if (hint.tot) { ctx.fillStyle = '#d9a55a'; ctx.fillRect(rx + 6, ry + rh - 3, (rw - 12) * Math.max(0, Math.min(1, 1 - hint.left / hint.tot)), 2); } }
-      ry += rh + 4; }
-    if (enc.stock < 3) { const t = (U.length > 1 ? '敵方藥' : '藥') + ' ×' + enc.stock; ctx.font = `700 ${10 * FS}px ${G.FONT}`; const tw = ctx.measureText(t).width + 14; ctx.fillStyle = 'rgba(14,16,20,.85)'; G.rr(x + w - tw, y + h + 4 + (row ? 26 : 0), tw, 16, 8); ctx.fill(); G.txt(t, x + w - tw / 2, y + h + 12 + (row ? 26 : 0), 10, '#c9e7a8', 'center', G.FONT, 700); }
-    G.UI.BCARD.bot = ry;
-    /* r3.625.0：頭目身上的狀態改成文字標籤。部位（八岐蛇頭等 e.body）算在本體；r3.762.0：放在頭目卡（與提示列）下方 */
-    const ty = ry + (enc.stock < 3 && !row ? 20 : 0), hgt = 18 * FS; ctx.font = `700 ${10 * FS}px ${G.FONT}`;
-    U.forEach((u, i) => { if (u.st === 'dead') return; const L = stTags([u].concat((G.E || []).filter(q => q.body === u && q.st !== 'dead'))); if (!L.length) return;
-      const ws = L.map(q => ctx.measureText(q[0]).width + 14 * FS), tot = ws.reduce((a, b) => a + b, 0) + 4 * (L.length - 1); let cx = (multi ? sx(i) + sw / 2 : x + w / 2) - tot / 2;
-      L.forEach((q, j) => { ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(cx, ty, ws[j], hgt, hgt / 2); ctx.fill(); ctx.strokeStyle = q[1]; ctx.lineWidth = 1; G.rr(cx, ty, ws[j], hgt, hgt / 2); ctx.stroke();
-        G.txt(q[0], cx + ws[j] / 2, ty + hgt / 2 + 1, 10, q[1], 'center', G.FONT, 700); cx += ws[j] + 4; }); });
+    const st = !hint && B.CSTAT[enc.id] ? (() => { try { return B.CSTAT[enc.id](enc); } catch (x) { return null; } })() : null, row = hint || st;
+    if (row) { const rh = 23 * FS; ctx.font = `900 ${12.5 * FS}px ${G.FONT_S}`; const nw = ctx.measureText(row.n).width, aw = ctx.measureText(row.a).width, tail = row.pips ? row.pips[1] * 12 + 8 : hint && hint.left != null ? 50 * FS : 0, rw = Math.min(G.LW - 20, Math.max(180, nw + aw + tail + 34)), L1 = y > 60 * FS && G.LW - 158 * FS >= rw + 8 ? 150 * FS : 8, rx = Math.max(L1, Math.min(G.LW - 8 - rw, x + (w - rw) / 2)), cy = ry + rh / 2 + 1;
+      SU.both(rx - 10, ry - 1, rw + 20, rh + 2, 18, hint ? 'red' : 'b'); G.txt(row.n, rx + 6, cy, 12.5, hint ? '#FFE3A8' : '#BFE0FF', 'left', G.FONT_S, 900); ctx.fillStyle = 'rgba(255,240,208,.4)'; ctx.fillRect(rx + 13 + nw, ry + 6, 1, rh - 12);
+      SU.fit(row.a, rx + 21 + nw, cy, rw - nw - tail - 26, 12.5, C.txt);
+      if (row.pips) { const [k, m] = row.pips; for (let i = 0; i < m; i++) { const px = rx + rw - 10 - (m - 1 - i) * 12, py = cy; ctx.fillStyle = i < k ? '#9fd8ff' : 'rgba(255,240,208,.22)'; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill(); } }
+      if (hint && hint.left != null) { G.txt((Math.max(0, hint.left) / 60).toFixed(1) + ' 秒', rx + rw - 6, cy, 12.5, '#FFE3A8', 'right', G.FONT_S, 900); if (hint.tot) { ctx.fillStyle = 'rgba(255,240,208,.85)'; ctx.fillRect(rx + 6, ry + rh - 3, (rw - 12) * Math.max(0, Math.min(1, 1 - hint.left / hint.tot)), 1.6); } }
+      ry += rh + 5; }
+    if (enc.stock < 3) { const t = (U.length > 1 ? '敵方藥' : '藥') + ' ×' + enc.stock; ctx.font = `900 ${11 * FS}px ${G.FONT_S}`; const tw = ctx.measureText(t).width + 16; SU.one('a', x + w - tw - 4, ry - 1, tw + 8, 19 * FS, 9); G.txt(t, x + w - tw / 2, ry + 9 * FS, 11, '#C9E7A8', 'center', G.FONT_S, 900); }
+    G.UI.BCARD.bot = ry - 5;
+    /* 頭目身上的狀態標籤。部位（八岐蛇頭等 e.body）算在本體；放在血條與提示列下方 */
+    const ty = ry + (enc.stock < 3 ? 20 * FS : 0), hgt = 19 * FS; ctx.font = `900 ${11 * FS}px ${G.FONT_S}`; let tg = 0;
+    U.forEach((u, i) => { if (u.st === 'dead') return; const L = stTags([u].concat((G.E || []).filter(q => q.body === u && q.st !== 'dead'))); if (!L.length) return; ctx.font = `900 ${11 * FS}px ${G.FONT_S}`; tg = 1;
+      const ws = L.map(q => ctx.measureText(q[0]).width + 16 * FS), tot = ws.reduce((a, b) => a + b, 0) + 4 * (L.length - 1); let cx = (multi ? sx(i) + sw / 2 : x + w / 2) - tot / 2;
+      L.forEach((q, j) => { SU.one('a', cx - 3, ty, ws[j] + 6, hgt, 8); G.txt(q[0], cx + ws[j] / 2 + 1, ty + hgt / 2 + 1, 11, q[1], 'center', G.FONT_S, 900); cx += ws[j] + 4; }); });
+    if (tg) G.UI.BCARD.bot = ty + hgt;
+    SU.low(G.UI.BCARD.bot + 6);
   }
   const sec = n => Math.max(1, Math.ceil(n / 60));
   function stTags(parts) { const T = []; let stun = 0, sk = 0, ha = 0, bn = 0, fr = 0, frz = 0, slow = 0, dz = 0;

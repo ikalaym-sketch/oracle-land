@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 66_lines.js
- * Version : r3.793.0  (2026-12-17)　路人台詞逐鍵合併（修神州路人無台詞）；戰鬥喊話抽籤袋、分段、新增精英現身／連殺
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.793.0  (2026-12-17)　路人台詞逐鍵合併（修神州路人無台詞）；戰鬥喊話抽籤袋、分段、新增精英現身／連殺
  * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.111.0  (2026-11-26)　r3.111.0：妖怪委託精英：困難以上等級改由 139_foeai 換算（避免主角等級加兩次）
  * 舊版    : r3.29.0  (2026-11-16)
@@ -98,7 +99,7 @@
     if (id === 'T_yokai') for (const o of live()) { const b = yl(YV[o.name], 'bubble').map(l => l.text); if (b.length) o.lines = b; }
     if (RQ() && RQ().map === id) G.STORY.later ? G.STORY.later(60, spawnReq) : spawnReq(); } catch (x) { console.warn('lines', x); } };
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0(); const r = RQ(); if (!r || G.SC.id !== r.map || G.mode !== 'play') return;
-    G.txt('妖怪委託・' + r.title + '　精英 ' + r.k + '／' + r.n + (r.k >= r.n ? '　回妖怪村回報' : ''), G.LW / 2, 64 + G.SAFE.t, 12, '#e3c27a', 'center', G.FONT_S, 900); };
+    if (!G.DLG.active()) G.SUMI.note('妖怪委託・' + r.title + '　精英 ' + r.k + '／' + r.n + (r.k >= r.n ? '　回妖怪村回報' : ''), '#E8BB60', 13); };
   /* ---------- 5. 開機載入 ---------- */
   const get = f => fetch('a/text/' + f + '?v=' + G.VER).then(x => x.ok ? x.json() : null).catch(() => null);
   const boot0 = G.ASSET.boot.bind(G.ASSET);

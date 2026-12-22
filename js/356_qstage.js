@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 舊版    : r3.798.0  (2026-12-18)　守護對象可以一起打（npc.fight：近身輪砍、每 5 下範圍大招）
  * 舊版    : r3.796.0  (2026-12-17)　新增。任務演出兩套共用系統：施法守點（ritual）、護送隊（convoy）
@@ -344,11 +345,7 @@
   (function hk() { if (!G.STORY || !G.STORY.step || !G.UI || !G.UI.draw) return setTimeout(hk, 60); const st0 = G.STORY.step.bind(G.STORY);
     G.STORY.step = function () { st0(); try { ritStep(); convStep(); chaseStep(); } catch (x) { console.warn('qstage', x); } };
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { bars(); } catch (x) {} }; })();
-  function bar(label, v, col, marks) { if (G.mode !== 'play' || G.DLG.active()) return; const fs = G.FS(), w = Math.min(340, G.LW * 0.36), h = 8 * fs, x = (G.LW - w) / 2, y = 68 + G.SAFE.t;
-    const c = ctx; c.save(); c.fillStyle = 'rgba(14,9,12,.78)'; G.rr(x - 12, y - 22 * fs, w + 24, h + 32 * fs, 10); c.fill(); c.strokeStyle = 'rgba(227,194,122,.45)'; c.lineWidth = 1; G.rr(x - 12, y - 22 * fs, w + 24, h + 32 * fs, 10); c.stroke();
-    G.txt(label, x, y - 10 * fs, 12, '#f3e6c4', 'left', G.FONT_S, 900); G.txt(Math.floor(v) + '%', x + w, y - 10 * fs, 12, col, 'right', G.FONT_S, 900);
-    c.fillStyle = 'rgba(255,255,255,.08)'; G.rr(x, y, w, h, h / 2); c.fill(); const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, col); g.addColorStop(1, '#fff6d8');
-    c.fillStyle = g; G.rr(x, y, Math.max(h, w * v / 100), h, h / 2); c.fill(); if (marks) { c.fillStyle = 'rgba(14,9,12,.7)'; for (const m of marks) c.fillRect(x + w * m / 100 - 1, y, 2, h); } c.restore(); }
+  function bar(label, v, col, marks) { if (G.mode !== 'play' || G.DLG.active()) return; const bad = col === '#f07a5a'; G.SUMI.task({ n: label, r: Math.floor(v) + '%', rc: bad ? '#FF8A6A' : null, v: v / 100, col: bad ? null : '#E8BB60', w: 300, marks: (marks || []).map(m => [m / 100]) }); }
   function bars() { if (R && !R.fin && R.o.wave) bar((R.o.barLabel || '安危') + '　剩下 ' + R.list.filter(alive).length + ' 隻', R.o.guard ? R.hp : R.prog, R.o.guard && R.hp < 40 ? '#f07a5a' : '#9fd8ff');
     else if (R && !R.fin && R.o.guard) bar((typeof R.o.barLabel === 'function' ? R.o.barLabel(R) : R.o.barLabel || '安危') + '　還要 ' + Math.max(0, Math.ceil((100 - R.prog) / R.rate / 60)) + ' 秒', R.hp, R.hp < 40 ? '#f07a5a' : '#9fd8ff');
     if (K && !K.fin) bar((K.o.barLabel || '抓到') + '　' + K.got + '／' + K.need + (K.esc ? '　跑掉 ' + K.esc + ' 次' : ''), K.got / K.need * 100, '#f0a060');

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/271_gd_sigrun_npc.js
- * 版本    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
+ * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.449.0  (2026-12-05)　主帥招式改用頭目戰的動作圖與特效：三連突（sig_attack，命中格照標註）、擲槍（sig_spear_throw 出手格丟出飛槍＋刺擊特效）、
@@ -55,10 +56,7 @@
   const pickL = (k, n) => { const a = L[k]; return a[Math.floor(Math.random() * a.length)].replace('{n}', n || ''); };
   function say(k, n, force) { if (!wb) return; const W = wb.W, c = wb.cd || (wb.cd = {}); if (!force && ((c[k] || -1e9) > W.t - 1200 || (wb.lastSay || -1e9) > W.t - 360)) return; c[k] = W.t; wb.lastSay = W.t; wb.bub = { text: pickL(k, n), t: 0, life: 170 }; }
   function drawBub(Z) { const b = wb && wb.bub; if (!b || !war() || wb.st === 'down') return; if (++b.t > b.life) { wb.bub = null; return; } const ctx = G.ctx, s = SC.depth(wb.y), top = wb.y - HH() * 1.2 * s;
-    ctx.save(); ctx.translate(wb.x, top); ctx.scale(1 / Z, 1 / Z); ctx.globalAlpha = Math.max(0, Math.min(1, b.t / 8, (b.life - b.t) / 10));
-    const fs = 11 * G.FS(); ctx.font = `700 ${fs}px ${G.FONT}`; const T = G.wrap(b.text, 180), w = Math.max(...T.map(l => ctx.measureText(l).width)) + 16, h = T.length * fs * 1.4 + 10;
-    ctx.fillStyle = 'rgba(250,244,230,.94)'; G.rr(-w / 2, -h - 7, w, h, 8); ctx.fill(); ctx.beginPath(); ctx.moveTo(-5, -7.5); ctx.lineTo(5, -7.5); ctx.lineTo(0, 0); ctx.fill();
-    ctx.fillStyle = '#2a1c20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; T.forEach((l, i) => ctx.fillText(l, 0, -h - 7 + 5 + fs * 0.7 + i * fs * 1.4)); ctx.restore(); }
+    ctx.save(); ctx.translate(wb.x, top); ctx.scale(1 / Z, 1 / Z); G.SUMI.bub(0, 0, b.text, { a: Math.min(b.t / 8, (b.life - b.t) / 10) }); ctx.restore(); }
   (function hf() { if (!G.drawFx) return setTimeout(hf, 80); const d0 = G.drawFx; G.drawFx = function (Z) { const r = d0.apply(this, arguments); try { drawBub(Z || 1); } catch (e) {} return r; }; })();
   const home = W => [W.camp.x + HH() * 1.7 * SC.depth(W.camp.y), W.camp.y + 36];
   const sAtk = () => { const R = G.RGWAR, W = R.W(), lv = W.lv || W.hl || 1, gd = (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { atk: 1 }); return G.LVS.atk(lv) * gd.atk * 2 + ((G.RPG.S && G.RPG.S.atk) || 0) * 0.2; };   /* r3.459.0：依敵人等級（主角＋50）與新成長曲線 ×2，主角攻擊 20% */

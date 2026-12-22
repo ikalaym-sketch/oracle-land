@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第十～十二章：鹽車護送、淨化亡魂（追逐＋淨化）、白丸守夜城門、黃泉黑霧加粒子；追逐逃兵改由演出自己推進
  * 舊版    : r3.793.0  (2026-12-17)　念名字的黑影改成居民真人剪影；封城期間城南告示牌也收掉
  * 舊版    : r3.789.0  (2026-12-17)　水車村救人：按下救人點即收起標記，打怪時不會重複觸發同一處
- * 舊版    : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -139,9 +139,7 @@
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { fightStep(); } catch (e) { console.warn('hw fight', e); }
     if (G.t % 30 === 0) marksTick(); };
   const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const f = HW.fight; if (f && SC.id === f.map) return f.title + '　第 ' + Math.max(1, Math.min(f.waves.length, f.w + 1)) + '／' + f.waves.length + ' 波'; return ob0(); };
-  const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const f = HW.fight; if (!f || !f.guard || SC.id !== f.map) return; const c = G.ctx, w = 180, x = (G.LW - w) / 2, y = 44 + G.SAFE.t;
-    c.fillStyle = 'rgba(12,8,10,.7)'; G.rr(x - 6, y - 4, w + 12, 26, 8); c.fill(); G.txt(f.guard.name + '　耐久', x, y + 5, 10, G.C.gold, 'left', G.FONT, 700);
-    c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x, y + 13, w, 5); c.fillStyle = f.dur > 35 ? '#7ccf7a' : '#e0705a'; c.fillRect(x, y + 13, w * Math.max(0, f.dur) / 100, 5); };
+  const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const f = HW.fight; if (!f || !f.guard || SC.id !== f.map) return; G.SUMI.task({ n: f.guard.name, r: '耐久 ' + Math.ceil(Math.max(0, f.dur)) + '%', rc: f.dur > 35 ? null : '#FF8A6A', v: f.dur / 100, col: f.dur > 35 ? '#7FD36B' : null }); };
 
   /* ======================= 六、W1　兩岸城淪陷 ======================= */
   const RUIN = { img: null };
@@ -595,15 +593,14 @@ try {
       ctx.restore(); } }
   /* HUD：上方本陣耐久＋兵糧；左側出兵／指令 */
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); if (!W.on || SC.id !== ID || HW.sc) return; try { hud(); } catch (x) { console.warn('hw7hud', x); } };
-  function btn(x, y, w, h, label, sub, f, on, off) { ctx.fillStyle = off ? 'rgba(40,34,36,.82)' : on ? 'rgba(150,92,36,.95)' : 'rgba(30,22,20,.88)'; G.rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = off ? 'rgba(227,194,122,.2)' : 'rgba(227,194,122,.6)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke();
-    G.txt(label, x + (sub ? 8 : w / 2), y + h / 2 + 1, 11, off ? 'rgba(240,230,210,.4)' : G.C.ink || '#f3ead8', sub ? 'left' : 'center', G.FONT, 800); if (sub) G.txt(sub, x + w - 8, y + h / 2 + 1, 10, off ? 'rgba(227,194,122,.35)' : G.C.gold, 'right', G.FONT, 700); W.bt.push({ x, y, w, h, f }); }
-  function hud() { W.bt = []; const top = 44 + (G.SAFE ? G.SAFE.t : 0) + (G.E.some(e => e.boss && live(e)) ? 30 : 0), bw = 190, bx = (G.LW - bw) / 2;   /* 頭目在場時讓出上方的頭目血條 */
-    ctx.fillStyle = 'rgba(12,8,10,.72)'; G.rr(bx - 8, top - 4, bw + 16, 30, 8); ctx.fill(); G.txt('本陣', bx, top + 6, 10, G.C.gold, 'left', G.FONT, 800); G.txt('兵糧 ' + Math.floor(W.rice), bx + bw, top + 6, 10, '#f0d9a0', 'right', G.FONT, 800);
-    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, top + 15, bw, 5); ctx.fillStyle = W.bflash > 0 ? '#ff8060' : W.dur > 35 ? '#7ccf7a' : '#e0705a'; ctx.fillRect(bx, top + 15, bw * Math.max(0, W.dur) / 100, 5);
-    const sl = (G.SAFE && G.SAFE.l) || 0, x = 10 + sl, w = 96, h = 30; let y = Math.round(G.LH * 0.3);
-    ctx.fillStyle = 'rgba(12,8,10,.6)'; G.rr(x - 4, y - 22, w + 8, 22 + (h + 5) * 5 + 30, 8); ctx.fill(); G.txt('出兵（3 人一隊）', x + w / 2, y - 11, 10, G.C.gold, 'center', G.FONT, 800);
-    for (const k of ['spear', 'bow', 'gun']) { const U = UN()[k]; if (!U) continue; btn(x, y, w, h, U.n.replace('足輕', ''), String(COST[k]), () => deploy(k), false, W.rice < COST[k]); y += h + 5; }
-    G.txt('指令', x + w / 2, y + 7, 10, G.C.gold, 'center', G.FONT, 800); y += 16; const s = S7(), ow = (w - 6) / 3;
+  function btn(x, y, w, h, label, sub, f, on, off) { const SU = G.SUMI; ctx.save(); if (off) ctx.globalAlpha *= .5; if (on) SU.one('red', x - 3, y, w + 6, h, 9); else { ctx.fillStyle = 'rgba(255,240,208,.09)'; G.rr(x, y + 1, w, h - 2, 4); ctx.fill(); }
+    SU.fit(label, sub ? x + 8 : x + w / 2, y + h / 2 + 1, sub ? w * .55 : w - 4, 13, SU.COL.txt, sub ? 'left' : 'center'); if (sub) G.txt(sub, x + w - 8, y + h / 2 + 1, 12, SU.COL.gold, 'right', G.FONT_S, 900); ctx.restore(); W.bt.push({ x, y, w, h, f }); }
+  function hud() { W.bt = []; const SU = G.SUMI; SU.task({ n: '本陣', r: '兵糧 ' + Math.floor(W.rice), v: Math.max(0, W.dur) / 100, col: W.bflash > 0 ? '#FF8A6A' : W.dur > 35 ? '#7FD36B' : null });
+    const sl = (G.SAFE && G.SAFE.l) || 0, w = 100, L = ['spear', 'bow', 'gun'].filter(k => UN()[k]), hOf = h => 22 + L.length * (h + 4) + 20 + h + 8, end = G.LH - 6 - G.SAFE.b, y1 = (SU.bot || G.LH * 0.3) + 10; let h = 28, x = 14 + sl, y = y1; while (h > 23 && y + hOf(h) > end) h--;   /* 排在夥伴列下面；放不下先壓扁按鈕，再放不下就移到夥伴列右邊 */
+    if (y + hOf(h) > end) { h = 28; x = 160 * G.FS() + sl; y = Math.min(Math.max(G.LH * 0.3, SU.low() + 10), end - hOf(h)); } const H0 = hOf(h);
+    SU.block(x - 10, y - 8, w + 20, H0 + 10); G.txt('出兵', x, y + 9, 13, SU.COL.gold, 'left', G.FONT_S, 900); G.txt('3 人一隊', x + w, y + 9, 11, SU.COL.sub, 'right', G.FONT_S, 700); y += 22;
+    for (const k of L) { btn(x, y, w, h, UN()[k].n.replace('足輕', ''), String(COST[k]), () => deploy(k), false, W.rice < COST[k]); y += h + 4; }
+    G.txt('指令', x, y + 9, 13, SU.COL.gold, 'left', G.FONT_S, 900); y += 20; const s = S7(), ow = (w - 6) / 3;
     btn(x, y, ow, h, '守', null, () => setOrd('hold'), W.ord === 'hold'); btn(x + ow + 3, y, ow, h, '攻南', null, () => setOrd('s'), W.ord === 's', s.south); btn(x + (ow + 3) * 2, y, ow, h, '攻東', null, () => setOrd('e'), W.ord === 'e', s.east); }
 
   /* ======================= 九、劇情 ======================= */
@@ -767,11 +764,8 @@ try {
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { hud(); } catch (x) { console.warn('hw8hud', x); } };
   function hud() { if (SC.id !== ID) return;
     for (const o of LIVE) { if (!o.say || !o.u || G.DLG.active() || !G.NPC.includes(o)) continue; const s = S(o.y), p = SC.toScreen(o.x, o.y - HH() * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
-      ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const w = Math.min(G.LW * 0.4, ctx.measureText(o.say).width + 18), h = 22 * G.FS(), x = Math.max(6, Math.min(G.LW - w - 6, p.x - w / 2)), y = p.y - h - 6;
-      ctx.globalAlpha = Math.min(1, o.sayT / 20); ctx.fillStyle = 'rgba(250,244,230,.94)'; G.rr(x, y, w, h, 9); ctx.fill(); G.txt(o.say, x + w / 2, y + h / 2 + 1, 11, '#3a2a1c', 'center', G.FONT, 700); ctx.globalAlpha = 1; }
-    const sh = W8.shout; if (sh && !G.DLG.active()) { const t = sh.who + '：' + sh.text; ctx.font = `800 ${12 * G.FS()}px ${G.FONT}`; const w = ctx.measureText(t).width + 28, x = (G.LW - w) / 2, y = Math.round(G.LH * 0.2);
-      ctx.globalAlpha = Math.min(1, sh.t / 20); ctx.fillStyle = 'rgba(16,10,12,.78)'; G.rr(x, y, w, 26, 13); ctx.fill(); G.txt(sh.who + '：', x + 14, y + 13, 12, G.C.gold, 'left', G.FONT, 800);
-      ctx.font = `800 ${12 * G.FS()}px ${G.FONT}`; G.txt(sh.text, x + 14 + ctx.measureText(sh.who + '：').width, y + 13, 12, '#f3ead8', 'left', G.FONT, 800); ctx.globalAlpha = 1; } }
+      G.SUMI.bub(p.x, p.y, o.say, { a: o.sayT / 20, keep: 1 }); }
+    const sh = W8.shout; if (sh && !G.DLG.active()) { ctx.save(); ctx.globalAlpha = Math.min(1, sh.t / 20); G.SUMI.note(sh.who + '：' + sh.text); ctx.restore(); } }
   /* 妖怪村：搬走的頭目不在村裡；「頭目失控」抽到他們 → 從兩岸城趕過來 */
   G.HWR = { moved: n => !!F().hw_reloc && RESN.includes(n),
     visitor(r) { if (!this.moved(r[0])) return null; const R = RES.find(x => x[0] === r[0]); if (!R) return null; const [n, key, ci, nat, hk] = R, x = H.x + 140, y = H.y;

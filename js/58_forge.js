@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.798.0  (2026-12-18)　熟練 12 級以後的攻擊成長放緩
  * 舊版    : r3.794.0  (2026-12-17)　打造稀品要靈砂3、傳說要靈砂6＋妖晶2；珍品屋升級說明改
  * 舊版    : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
  * 舊版    : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
- * 舊版    : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -307,9 +307,7 @@
   /* 頭上泡泡（螢幕座標，固定字級） */
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0(); if (G.SC.id !== 'T_yokai') return; const ctx = G.ctx;
     for (const o of LIVE) { if (!o.say || !o.u || !G.NPC.includes(o)) continue; const s = G.SC.depth(o.y), p = G.SC.toScreen(o.x, o.y - G.HERO_H * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
-      ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const w = Math.min(G.LW * 0.4, ctx.measureText(o.say).width + 18), h = 22 * G.FS(), x = Math.max(6, Math.min(G.LW - w - 6, p.x - w / 2)), y = p.y - h - 6;
-      ctx.globalAlpha = Math.min(1, o.sayT / 20); ctx.fillStyle = 'rgba(250,244,230,.94)'; G.rr(x, y, w, h, 9); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - 5, y + h - 1); ctx.lineTo(p.x + 5, y + h - 1); ctx.lineTo(p.x, y + h + 6); ctx.fill();
-      G.txt(o.say, x + w / 2, y + h / 2 + 1, 11, '#3a2a1c', 'center', G.FONT, 700); ctx.globalAlpha = 1; } };
+      G.SUMI.bub(p.x, p.y, o.say, { a: o.sayT / 20, keep: 1 }); } };
   /* 走動時上下踏步 */
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n.anim && n.walking && n.u) { const b = Math.abs(Math.sin(G.t * 0.25)) * 2; n.y -= b; dn0(n); n.y += b; return; } return dn0(n); };
 })();
@@ -344,7 +342,7 @@
   { const R = G.RPG, g0 = R.gainExp.bind(R); let told = 0;
     R.expCap = () => { try { const c = Math.min(12, G.HUB.cur()), ids = (G.WORLD.chapters[c] || []); let m = 0; for (const id of ids) m = Math.max(m, (G.D.scenes[id] || {}).lv || 0); return m ? m + 2 : 999; } catch (x) { return 999; } };
     R.gainExp = function (n) { const d = R.d(); if (d.lv < 100 && d.lv >= R.expCap() && !(G.SAVE.data.flags || {}).gameClear) { n = Math.max(1, Math.round(n * 0.25)); if (!told && G.t > 600) { told = 1; G.UI.toast('等級已經高過這一章的妖怪，經驗變少了。推進主線就會恢復'); } } return g0(n); }; }
-  const ui0 = G.UI.draw; G.UI.draw = function () { ui0(); if (TR.on && G.SC.id === 'D_TRAIN') { const [n, , x, c] = TD[TR.d]; G.txt((TR.alt ? '不明妖氣・' : '訓練場・') + n, G.LW / 2, 64 + G.SAFE.t, 12, c, 'center', G.FONT_S, 900); } };
+  const ui0 = G.UI.draw; G.UI.draw = function () { ui0(); if (TR.on && G.SC.id === 'D_TRAIN') { const [n, , x, c] = TD[TR.d]; if (!G.DLG.active()) G.SUMI.note((TR.alt ? '不明妖氣・' : '訓練場・') + n, c, 13); } };
 })();
 /* ---------- r3.53.0：神社里程碑（Lv5 經驗、Lv15 減傷、Lv20 夥伴傷害；Lv10／20 的屬性在 GR.apply） ---------- */
 (function () {

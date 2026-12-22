@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 190_defend.js
- * Version : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
@@ -77,11 +78,15 @@
   /* 畫面：目標頭上的血條＋上方總覽 */
   (function hkW() { if (!G.drawWorld || !SC.toScreen) return setTimeout(hkW, 60); const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); const o = D.on; if (!o || SC.id !== o.map) return r;
       const c = G.ctx, Z = SC.view().Z; c.save();
-      for (const g of o.G) { const k = HK(g.y), p = SC.toScreen(g.x, g.y - k * 1.6), w = Math.max(64, k * 1.0 * Z), R = g.hp / g.hpM;
-        c.fillStyle = 'rgba(20,14,18,.8)'; G.rr(p.x - w / 2 - 2, p.y - 2, w + 4, 10, 3); c.fill(); c.fillStyle = g.fl > 0 ? '#fff' : R > 0.3 ? '#7ccf7a' : '#e85a4a'; G.rr(p.x - w / 2, p.y, w * R, 6, 2); c.fill();
-        G.txt(g.name, p.x, p.y - 8, 12, '#f3e6c8', 'center', G.FONT_S, 700); }
+      const SU = G.SUMI, FS = G.FS(), lo = SU.low() + (G.UI.ban ? 60 : 34) * FS, up = [], bb = G.UI.bossBar(), nr = lo < 96 * FS, bL = nr ? bb.x : 150 * FS, bR = nr ? bb.x + bb.w : G.LW - 20 - Math.min(236, G.LW * .27);   /* 收到上緣時可以放的左右範圍：讓開狀態列、夥伴列、小地圖 */
+      const gc = (g, x, y, w, R) => SU.card(x - w / 2, y - 22 * FS, w, { n: g.name, ns: 12, v: R, col: g.fl > 0 ? '#FFF0D0' : R > 0.3 ? '#7FD36B' : null });
+      for (const g of o.G) { const k = HK(g.y), p = SC.toScreen(g.x, g.y - k * 1.6), w = Math.max(76, k * 1.0 * Z), R = g.hp / g.hpM;
+        if (p.y + k * 1.6 * Z > 90 && p.y < lo) up.push([g, p.x, w, R]); else gc(g, p.x, p.y, w, R); }
+      if (up.length) { up.sort((a, b) => a[1] - b[1]); const n = up.length, w = Math.min(up[0][2], (bR - bL - 30 * (n - 1)) / n); up.forEach((q, i) => { q[1] = Math.max(i ? up[i - 1][1] + w + 30 : bL + w / 2, q[1]); }); for (let i = n - 1, mx = bR - w / 2; i >= 0; i--) { up[i][1] = Math.min(mx, up[i][1]); mx = up[i][1] - w - 30; }   /* 人在畫面裡、血條卻超出上緣：往下收成一排，互不重疊 */
+        for (const q of up) gc(q[0], q[1], lo, w, q[3]); SU.pad(lo + 18 * FS); }
       const left = Math.max(0, Math.ceil((o.T - o.t) / 60)), mm = Math.floor(left / 60), ss = ('0' + (left % 60)).slice(-2);
-      G.txt(o.title + '　剩下 ' + mm + ':' + ss, G.LW / 2, 64, 14, '#f3e6c8', 'center', G.FONT_S, 700); c.restore(); return r; }; })();
+      D.hud = o.title + '　剩下 ' + mm + ':' + ss; c.restore(); return r; }; })();
+  (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 60); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); if (D.on && SC.id === D.on.map && D.hud && G.mode === 'play' && !G.DLG.active()) G.SUMI.note(D.hud); return r; }; })();
   const ob0 = G.STORY.objective && G.STORY.objective.bind(G.STORY); if (ob0) G.STORY.objective = function () { const o = D.on; if (o && SC.id === o.map) return o.title + '　守住' + o.G.map(g => g.name).join('、'); return ob0(); };
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter; G.STORY.onEnter = function () { if (D.on) { D.on = null; resafe(); D.stash = []; } if (D.amList) { D.amList = null; } if (D.hid) { D.hid = 0; quiet(); }   /* r3.307.1：防守中離開地圖（或重新開局），收起名牌的狀態沒解除 → 之後到哪都不能對話 */ D.allies = []; D.manual = 0; return en0.apply(this, arguments); }; })();
 

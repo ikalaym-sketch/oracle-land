@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.827.0  (2026-12-22)　戰場介面水墨版：左下軍令面板、上方戰況與本陣條（不壓左上角）、建築小卡、按鈕；結算改整頁
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.827.0  (2026-12-22)　戰場介面水墨版：左下軍令面板、上方戰況與本陣條（不壓左上角）、建築小卡、按鈕；結算改整頁
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
  * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
  * 舊版    : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
- * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -774,7 +773,7 @@
     if (K.menu && K.menu.k === 'bugyo') return;   /* 188 會呼叫 K.late() 開水墨軍備頁 */
     if (!c || SC.id !== c.id) return;
     K.resD = c.res && c.done && c.res.t > 0 && c.res.t < 350 ? c : null; if (c.res && c.done && c.res.t > 0) return;   /* 先看 1 秒勝負橫幅，再由 K.late 畫整頁結算；7 秒後或按「回城」離開 */
-    const fs = G.FS(), nb = c.ph === 'prep' ? 3 : c.ph === 'rest' ? (c.endless && c.wave >= 8 ? 3 : 2) : 0, MD = G.SUMI.mid(Math.max(236, nb * 78 + 6), c.ph === 'wave' ? 46 : 12), cx = MD.cx, top = K.topY = MD.top, bw = Math.max(80, Math.min(190, MD.w - 132));   /* 開戰後讓一行給菁英血條 */
+    const fs = G.FS(), nb = c.ph === 'prep' ? 3 : c.ph === 'rest' ? (c.endless && c.wave >= 8 ? 3 : 2) : 0, MD = G.SUMI.mid(Math.max(236, nb * 78 + 6), G.SUMI.eb() ? 56 : 12), cx = MD.cx, top = K.topY = MD.top, bw = Math.max(80, Math.min(190, MD.w - 132));   /* 開戰後讓一行給菁英血條 */
     /* 據點血量＋兵糧 */
     const r = c.bhp / c.bhpMax, hot = (c.bhT !== undefined && c.t - c.bhT < 300) || r < 0.3;   /* r3.447.0：本陣沒被打就不顯示浮窗（兵糧在左下面板） */
     const line = y => { const t = objText(c); ctx.font = `900 ${15 * fs}px ${G.FONT_S}`; const w = Math.min(MD.w - 20, ctx.measureText(t).width + 20); panel(cx - w / 2, y, w, 24); G.INKP.fit1(t, cx, y + 13, w - 8, 15, '#FFF0D0', 'center'); };
@@ -895,10 +894,7 @@
     if (c.ph === 'wave' && c.spawnQ && c.spawnQ.length) { const pr = panelRect(), alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length, cap = c.endless ? 40 : 32;
       const off = alive >= cap || (c.bq && c.bq.length) || (c.rushT || 0) > G.t, bx = pr[0], by = pr[1] - 32;
       button(bx, by, 84, 26, '催兵 ▶' + Math.ceil(c.spawnQ.length / (c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6)), () => { c.qT = 0; c.rushT = G.t + 120; c.rice += 5; G.UI.toast('催兵：下一批立刻出陣（兵糧 +5）'); }, true, off); } }
-  function bossBar(c) {
-    const bb = c.bossE; if (bb && bb.st !== 'dead' && bb.delay <= 0) { const w = Math.min(360, G.LW * 0.42), bx2 = (G.LW - w) / 2, by2 = G.LH - 34 - G.SAFE.b;   /* 頭目血條名稱：敵大將名 */
-      ctx.fillStyle = 'rgba(12,8,10,.95)'; ctx.fillRect(bx2 - 2, by2 - 17, w * 0.6, 14); G.txt(bb.elite + '　Lv ' + bb.lv, bx2, by2 - 8, 11, '#f0ad52', 'left', G.FONT_S, 900); }
-  }
+  function bossBar() {}   /* 敵大將的名字併進上方血條（22_event） */
   /* ---------- r3.60.0：戰中強化、軍令、合戰道具 ---------- */
   function upU(c, k) { const l = ulv(c, k); if (l >= UMAX) return G.UI.toast(UNIT[k].n + ' 已強化到頂'); const cost = uCost(l); if (c.rice < cost) return G.UI.toast('兵糧不足（需要 ' + cost + '）');
     c.rice -= cost; c.ulv[k] = l + 1; for (const u of c.units) if (u.k === k && u.hp > 0) reU(c, u);

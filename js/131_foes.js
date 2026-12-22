@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
  * 舊版    : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度
  * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  * 舊版    : r3.762.0  (2026-12-15)　頭目韌性條、屬性圖示跟著頭目卡
  * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
- * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  *           普攻每秒傷害依武器實測校正（WF）；修正一般妖怪近戰不經 hurtHero，詛咒／吸血詞綴沒作用
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：護盾改用 132 護罩（半透明柔邊罩體＋氣流＋受擊漣漪，破盾碎裂飛散），不再換氣焰顏色
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：詞綴改畫在畫面下方精英血條上面（圖示＋名稱，護盾顯示剩餘值與血條上緣藍線）；護盾改用氣焰藍色（素材），拿掉程式橢圓；
@@ -199,7 +199,7 @@
     if (b._sh > 0) { c.fillStyle = 'rgba(150,210,255,.95)'; c.fillRect(x, y - 2, w * Math.min(1, b._sh / b.hpMax), 3); } };
   const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); const enc = B && B.enc; if (!enc || enc.done || G.mode !== 'play' || !enc.units) return; const c = G.ctx;
     const BC = G.UI.BCARD; if (!BC) return; const n = enc.units.length, one = BC.n === 1 && n === 1;   /* r3.762.0：跟著頭目卡：韌性條在各自血條正下方、屬性圖示在名字左邊 */
-    enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(10,6,6,.8)'; c.fillRect(sx - 1, y, sw + 2, 4); c.fillStyle = G.t < (e._brkT || 0) ? '#fff2b0' : '#e3b84a'; c.fillRect(sx, y + 1, sw * Math.max(0, e._tg) / e._tgm, 2); });
+    enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(255,240,208,.14)'; c.fillRect(sx + 3, y + 1, sw - 6, 2); c.fillStyle = G.t < (e._brkT || 0) ? '#FFF0D0' : '#E8BB60'; c.fillRect(sx + 3, y + 1, (sw - 6) * Math.max(0, e._tg) / e._tgm, 2); });
     if (enc.fel && G.ICO) G.ICO.drawC('ico_el_' + enc.fel, BC.icon[0], BC.icon[1], 15); };   /* r3.296.0：不顯示頭目分級文字，只留屬性圖示 */
   G.FOES = { aic, WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
 })();

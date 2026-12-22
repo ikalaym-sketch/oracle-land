@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.827.0  (2026-12-22)　對話記錄、首頁回憶共用選單的捲動與點擊；合戰結算頁蓋住底下按鍵
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.827.0  (2026-12-22)　對話記錄、首頁回憶共用選單的捲動與點擊；合戰結算頁蓋住底下按鍵
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 天下合戰拿掉本傳左上面板與頭目血條
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：親自操作要讀按住的鍵（鍵盤狀態也記進 G.IN.keys）；合戰判斷改用 G.KZA()（含天下爭霸 431）；r3.817.0：天下爭霸操作別的武將＝左上顯示該武將、按鍵換成他的招式
- * 舊版    : r3.813.0  (2026-12-19)　觸控、滑鼠、滾輪、鍵盤在天下爭霸模式改交給 G.TK
- * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 變更    : r3.10.0 點擊先判斷夥伴頭像（49_party）。
  * 變更    : r3.6.0 主線指引箭頭在右側時不低於畫面 36%（避免壓到技能鍵）。
  * 變更    : r3.4.0 右上「選單」下方加「藥」快捷鍵（21_shop）。
@@ -67,7 +66,9 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   const hit = (p, b) => b.r ? (p.x - b.x) ** 2 + (p.y - b.y) ** 2 <= (b.r + 8) ** 2 : p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   UI.hit = hit;
   /* r3.761.0：頭目血條的位置（26_boss、131_foes 共用）：置中，但不壓到左上主角面板、不壓到右上面板 */
-  UI.bossBar = () => { let w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2; const L0 = (UI.PR || 0) + 8, R0 = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * 0.27) - (G.SUMI && G.HUD2 ? 24 : 8); if (x < L0) { x = L0; w = Math.max(160, Math.min(w, R0 - x)); } return { x, w }; };
+  UI.bossBar = () => { let w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2; const L0 = (UI.PR || 0) + 8, R0 = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * 0.27) - (G.SUMI && G.HUD2 ? 24 : 8); if (x < L0) { x = L0; w = Math.max(160, Math.min(w, R0 - x)); }
+    if (w < 200 && UI._sumi) { const M = G.SUMI.mid(9999, 12, 1); w = Math.min(380, M.w); return { x: M.cx - w / 2, w, y: M.top - 3 }; }   /* 螢幕窄：上排放不下，移到第二排（狀態列與小地圖下方，跟任務條同一排） */
+    return { x, w, y: G.SAFE.t + 9 }; };
   /* r3.402.0：技能鍵顯示條件——招式鍵：第一段已解鎖；身法：有設定；技 A／B、奧義：已學會 */
   UI.vis = k => { try { const W = G.WPN; if (!W || k === 'atk') return true; { const T4 = W.tk4 && W.tk4(); if (T4) return k === 'ult' ? !!W.ult() : k === 'm1' || k === 'm2' ? true : !!T4[k]; }   /* 天下爭霸：蒼真＝斬＋4 招（招式 1～3、技 A）＋身法 2＋奧義；技 B、秘傳不出現 */ if (G.TK && G.TK.KZ && G.TK.KZ.pos) return G.TK.KZ.vis(k);   /* 天下爭霸：操作別的武將時＝那位武將的按鍵 */ if (G.BEAST && G.BEAST.on()) return /^(c[123]|m[12])$/.test(k);
       if (G.LEON && G.LEON.on && G.LEON.on() && /^(c[123]|skA|skB|ult)$/.test(k)) { const d = G.LEON.SAV(); return k[0] === 'c' ? !!(d.keys[+k[1] - 1] || [])[0] : k === 'ult' ? !!d.ult : !!d.sp[k === 'skA' ? 0 : 1]; }   /* r3.631.0：里歐外觀時依里歐的按鍵設定顯示（原本照主角武器判斷 → 技 A／B、奧義、招式 2／3 被藏起來＝晶術、秘奧義按不到） */
@@ -166,7 +167,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     /* r3.761.0：左上照介面改版：深色面板包住頭像、名字＋血量一列、生命條（剛損失的血淺橘色）、氣力條等寬；經驗條移到畫面最下緣；區域等級移到右上面板下方 */
     const PH = (G.TK && G.TK.KZ && G.TK.KZ.pos && G.TK.KZ.plate && G.TK.KZ.plate()) || H;   /* 天下爭霸：操作別的武將時，左上顯示那位武將 */
     const tkl = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* r3.825：天下爭霸合戰不畫本傳左上面板（等級、氣、經驗），改由 431 的我方武將列 */
-    const sumi = !tkl && G.SUMI && G.SUMI.hero, PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : sumi ? G.SUMI.right() : 8 + Math.min(G.SAFE.l, 6) + 288, low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
+    const sumi = UI._sumi = !tkl && G.SUMI && G.SUMI.hero, PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : sumi ? G.SUMI.right() : 8 + Math.min(G.SAFE.l, 6) + 288, low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
     if (low) { const a = 0.11 + 0.05 * Math.sin(G.t * 0.12), g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.35, G.LW / 2, G.LH / 2, G.LW * 0.62);   /* 危急：畫面四周淡紅 */
       g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); }
     let mbox = null; if (sumi) mbox = G.SUMI.hero(PH, rd, low, full);   /* r3.827.0：水墨左上狀態（437） */
@@ -236,9 +237,13 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     /* r3.204.0：普攻鍵上方不再顯示「一段／二段…」（跟其他按鍵不協調） */
     if (UI.ban && !(G.DLG._endT && G.t - G.DLG._endT < 120)) { const T = UI.ban.t, a = Math.max(0, Math.min(1, T / 20, (170 - T) / 20)); ctx.globalAlpha = a;
       if (G.HUD2 && G.E && G.E.some(e => e.st !== 'dead' && !(e.delay > 0))) {   /* r3.172.0：戰鬥中的橫幅（招式名、提示）縮成上方小牌，不再橫過整個畫面蓋住戰鬥 */
-        ctx.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const w1 = ctx.measureText(UI.ban.text).width; ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const w2 = UI.ban.sub ? ctx.measureText(UI.ban.sub).width + 14 : 0, w = w1 + w2 + 28, x = (G.LW - w) / 2, y = UI.BCARD ? UI.BCARD.bot + 2 : y0 - 2;   /* r3.762.0：頭目戰時排在頭目卡下方 */
-        ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(x, y, w, 24, 12); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, 23, 12); ctx.stroke();
-        G.txt(UI.ban.text, x + 14, y + 12.5, 14, C.ink, 'left', G.FONT_S, 900); if (UI.ban.sub) G.txt(UI.ban.sub, x + 14 + w1 + 14, y + 13, 10, C.gold, 'left', G.FONT, 700); ctx.globalAlpha = 1; } else {
+        /* r3.762.0：頭目戰時排在頭目卡下方；r3.828.0：左右讓開狀態列與小地圖，一行放不下就分兩行 */
+        const fs = G.FS(), t1 = UI.ban.text, t2 = UI.ban.sub; ctx.font = `900 ${14 * fs}px ${G.FONT_S}`; const w1 = ctx.measureText(t1).width; ctx.font = `700 ${10 * fs}px ${G.FONT}`; const w2 = t2 ? ctx.measureText(t2).width : 0;
+        let y = UI.BCARD ? UI.BCARD.bot + 4 : G.SUMI && G.SUMI.low() ? G.SUMI.low() + 2 : y0 - 2, L = (UI.PR || 0) + 8; const R = G.LW - 18 - G.SAFE.r - Math.min(236, G.LW * .27) - 14, cx0 = (L + R) / 2, hud = 78 * fs + G.SAFE.t; if (y >= hud || R - L < 240) { y = Math.max(y, hud + 2); L = 150 * fs + G.SAFE.l; }
+        const one = w1 + (w2 ? w2 + 14 : 0) + 28, two = one > R - L && w2, w = Math.min(R - L, two ? Math.max(w1, w2) + 28 : one), h = two ? 24 * fs + 17 * fs : 24, x = Math.max(L, Math.min(R - w, (R - L < 240 || cx0 < L + w / 2 ? (L + R) / 2 : cx0) - w / 2)), ft = (t, z, m, f, b) => { ctx.font = `${b} ${z * fs}px ${f}`; const q = ctx.measureText(t).width; return q > m ? z * m / q : z; };
+        UI.banB = y + h; ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(x, y, w, h, 12); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 12); ctx.stroke();
+        if (two) { G.txt(t1, x + w / 2, y + 13 * fs, ft(t1, 14, w - 20, G.FONT_S, 900), C.ink, 'center', G.FONT_S, 900); G.txt(t2, x + w / 2, y + 30 * fs, ft(t2, 10, w - 20, G.FONT, 700), C.gold, 'center', G.FONT, 700); }
+        else { G.txt(t1, x + 14, y + 12.5, t2 ? 14 : ft(t1, 14, w - 24, G.FONT_S, 900), C.ink, 'left', G.FONT_S, 900); if (t2) G.txt(t2, x + 14 + w1 + 14, y + 13, 10, C.gold, 'left', G.FONT, 700); } ctx.globalAlpha = 1; } else {
       const lo = G.SUMI && G.SUMI.low ? G.SUMI.low() : 0, y = Math.max(G.LH * 0.3, lo ? lo + 32 : 0), gr = ctx.createLinearGradient(0, 0, G.LW, 0); gr.addColorStop(0, 'rgba(10,6,8,0)'); gr.addColorStop(.5, 'rgba(10,6,8,.72)'); gr.addColorStop(1, 'rgba(10,6,8,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, y - 26, G.LW, UI.ban.sub ? 64 : 52); G.txt(UI.ban.text, G.LW / 2, y, 20, C.ink, 'center', G.FONT_S, 900);
       if (UI.ban.sub) G.txt(UI.ban.sub, G.LW / 2, y + 26, 12, C.gold, 'center', G.FONT, 700); ctx.globalAlpha = 1; } }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/339_kengo_enemy.js
- * 版本    : r3.750.0  (2026-12-14)　敵方劍豪第二批：傳七郎鈍器改砸地碎石（不用刀光）、梅軒鎖鏈加粗拖水光＋命中水花＋轉鏈、兔角天狗跳起落風壓與殘影、善鬼抓到時雷閃與摔地
+ * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.750.0  (2026-12-14)　敵方劍豪第二批：傳七郎鈍器改砸地碎石（不用刀光）、梅軒鎖鏈加粗拖水光＋命中水花＋轉鏈、兔角天狗跳起落風壓與殘影、善鬼抓到時雷閃與摔地
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
@@ -144,8 +145,7 @@
     return r; }; })();
   /* 合戰中劍豪說話的泡泡 */
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); const b = KZ.bub; if (!b || G.mode !== 'play') return r;
-    try { const c = G.ctx, fs = G.FS(), p = SC.toScreen(b.e.x, b.e.y - K(b.e.y) * 1.2), f2 = 13 * fs; c.save(); c.font = '700 ' + f2 + 'px ' + G.FONT; const tw = c.measureText(b.t).width + 18; p.y = Math.max(p.y, 150 * fs); p.x = Math.max(tw / 2 + 8, Math.min(G.LW - tw / 2 - 8, p.x));
-      c.globalAlpha = Math.min(1, b.life / 20); c.fillStyle = 'rgba(250,244,230,.95)'; G.rr(p.x - tw / 2, p.y - f2 - 14, tw, f2 + 14, 8); c.fill(); c.strokeStyle = '#7a5a3a'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#3a2a1a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.t, p.x, p.y - f2 / 2 - 7); c.restore(); } catch (x) {} return r; }; })();
+    try { const p = SC.toScreen(b.e.x, b.e.y - K(b.e.y) * 1.2); G.SUMI.bub(p.x, G.SUMI.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() }); } catch (x) {} return r; }; })();
   KD.war = { W, plan, KZ };
 
   /* ---------- 測試頁 ---------- */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 11_npclife.js
- * Version : r3.11.1  (2026-11-14)
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.11.1  (2026-11-14)
  * 變更    : r3.11.1 神社對話：名冊／柱子刻名改為尋人告示、黑衣人。
  * 說明    : NPC 生活感——NPC 之間會自己聊天（頭上對話泡泡，輪到誰說話就切說話姿勢、彼此面對面），
  *           閒置時偶爾轉頭張望。對話依劇情進度切換（例：小太找回前／後）。
@@ -51,12 +52,7 @@
     draw(Z) {
       const b = L.bub; if (!b || !L.cur) return; const n = b.n, d = G.D.npc[n.npc], s = G.SC.depth(n.y), top = n.y - G.HERO_H * d.ratio * s - 8;
       const a = Math.min(1, L.cur.t / 8, (L.cur.life - L.cur.t) / 10);
-      ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); ctx.globalAlpha = Math.max(0, a);
-      const fs = 11 * G.FS(); ctx.font = `700 ${fs}px ${G.FONT}`; const lines = G.wrap(b.text, 180), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 16, h = lines.length * fs * 1.4 + 10;
-      ctx.fillStyle = 'rgba(250,244,230,.94)'; G.rr(-w / 2, -h - 7, w, h, 8); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-5, -7.5); ctx.lineTo(5, -7.5); ctx.lineTo(0, 0); ctx.fill();
-      ctx.fillStyle = '#2a1c20'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      lines.forEach((l, i) => ctx.fillText(l, 0, -h - 7 + 5 + fs * 0.7 + i * fs * 1.4));
+      ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); G.SUMI.bub(0, 0, b.text, { a, top: 4 + G.SAFE.t - G.SC.toScreen(n.x, top).y });
       ctx.restore();
     },
     reset() { L.cur = null; L.bub = null; L.wait = 240; }

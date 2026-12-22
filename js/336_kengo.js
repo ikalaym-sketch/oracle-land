@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.784.0  (2026-12-17)　一刀齋故事二：夜裡的對話只播一次；中途離開或倒下再來，直接接攔浪人
  * 舊版    : r3.767.0  (2026-12-16)　劍豪傳聞避開：支線／委託進行中、世界事件、世界頭目在這張圖時不出
  * 舊版    : r3.752.0  (2026-12-14)　劍豪再戰改成挑戰頁（DJ.rpage，跟五條大橋再戰同一種畫面）：左已擊敗名單可捲動、右難度／敵人倍率／獎勵／最高紀錄、出戰
  * 舊版    : r3.749.0  (2026-12-14)　劍豪刀光全改素材特效；新增步伐（間合、突進殘影、閃避無敵、反擊）、擊昏技（預警、3 秒免疫、追擊上限）、震波（近身連打 7 下震開）
- * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -310,12 +310,9 @@
     if (D0.t % 600 === 300 && !D0.bub) { const L = M[D0.id].line; bubble(D0.e, L[Math.floor(Math.random() * L.length)]); } return r; }; })();
   /* 上方血條＋對話泡泡 */
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); const D0 = KD.on; if (!D0 || G.mode !== 'play') return r;
-    try { const c = G.ctx, e = D0.e, fs = G.FS(), w = Math.min(340, G.LW * 0.4), x = (G.LW - w) / 2, y = 96 * fs;   /* 在橫幅下、不壓到左上血條與右上小地圖 */ c.save();
-      c.fillStyle = 'rgba(20,12,8,.78)'; G.rr(x - 8, y - 22 * fs, w + 16, 36 * fs, 8); c.fill(); G.txt(NAME[D0.id] + (D0.o.di > 1 ? '　' + DIFF[D0.o.di].n : ''), x, y - 8 * fs, 12, '#f3d98a', 'left', G.FONT_S, 900);
-      c.fillStyle = '#3a2418'; c.fillRect(x, y, w, 7 * fs); c.fillStyle = e.kDown ? '#888' : '#d8473a'; c.fillRect(x, y, w * Math.max(0, e.hp / e.hpMax), 7 * fs);
-      if (D0.bub) { const b = D0.bub, p = SC.toScreen(e.x, e.y - K(e.y) * RAT[D0.id] * 1.15), f2 = 13 * fs; p.y = Math.max(p.y, 150 * fs); p.x = Math.min(p.x, G.LW * 0.62); c.font = '700 ' + f2 + 'px ' + G.FONT; const tw = c.measureText(b.t).width + 18; p.x = Math.max(tw / 2 + 8, Math.min(G.LW - tw / 2 - 8, p.x));
-        c.globalAlpha = Math.min(1, b.life / 20); c.fillStyle = 'rgba(250,244,230,.95)'; G.rr(p.x - tw / 2, p.y - f2 - 14, tw, f2 + 14, 8); c.fill(); c.strokeStyle = '#7a5a3a'; c.lineWidth = 1.5; c.stroke();
-        c.fillStyle = '#3a2a1a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.t, p.x, p.y - f2 / 2 - 7); } c.restore(); } catch (x) {} return r; }; })();
+    try { const e = D0.e, SU = G.SUMI, bb = G.UI.bossBar(), v = Math.max(0, e.hp / e.hpMax), y = bb.y;   /* 跟頭目同一種血條 */
+      SU.card(bb.x + 10, y, bb.w - 20, { n: NAME[D0.id], r: Math.round(v * 100) + '%', mid: D0.o.di > 1 ? DIFF[D0.o.di].n : '', v }); SU.hold(y + SU.cardH() + 8);
+      if (D0.bub) { const b = D0.bub, p = SC.toScreen(e.x, e.y - K(e.y) * RAT[D0.id] * 1.15); SU.bub(Math.min(p.x, G.LW * 0.62), SU.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() }); } } catch (x) {} return r; }; })();
 
   /* ======================= 故事 ======================= */
   const NPCK = { hayashizaki: 'n_kg_hayashizaki', bokuden: 'n_kg_bokuden', ittosai: 'n_kg_ittosai' };

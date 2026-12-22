@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/345_dragon_boss.js
- * 版本    : r3.747.0  (2026-12-14)　全頭目「震開」（防連續近身，既有粒子招式）；分身決戰（倒下／暴走吸收／復活）；腐化巨龍龍形態（吐息、岩爪、落石、換邊、淵音介入）
+ * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.747.0  (2026-12-14)　全頭目「震開」（防連續近身，既有粒子招式）；分身決戰（倒下／暴走吸收／復活）；腐化巨龍龍形態（吐息、岩爪、落石、換邊、淵音介入）
  * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——八岐分身（赫灼／沙霧）、腐化巨龍人形
  * 說明    : 一、共用：頭目＝一般敵人圖集（hkb_*），由本檔驅動（stun＝不走一般 AI）；血量照頭目契約 G.BAL.bossHP(L, 層級)；
  *               floor＝血量下限（撤退戰打到門檻就停，不會被打死、不掉寶）；上方血條本檔自己畫（兩人＝兩條）。
@@ -218,12 +219,11 @@
     else if (D.kind === 'iwamori') { const e = D.list[0]; if (!e) return DRB.end('none'); iwStep(e, D); if (e.hp <= e.floor) DRB.end('floor'); }
     else if (D.kind === 'dragon') { dragonStep(D); if (D.p.hp <= D.p.floor) DRB.end('floor'); } }
   (function hkS() { if (!G.STORY || !G.STORY.step) return setTimeout(hkS, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); try { step(); } catch (x) { console.warn('drb', x); } }; })();
-  function bar(x, y, w, e, col) { const c = G.ctx, p = Math.max(0, e.hp / e.hpMax), f = e.floor / e.hpMax; c.fillStyle = 'rgba(10,8,14,.78)'; G.rr(x - 6, y - 4, w + 12, 28, 8); c.fill();
-    G.txt(e.name + (e.bs.rage ? '・暴走' : '') + (e.bs.armor > 0 ? '・岩甲' : ''), x, y + 6, 11, '#f1e3c2', 'left', G.FONT, 800);
-    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, y + 14, w, 6); c.fillStyle = col; c.fillRect(x, y + 14, w * p, 6); if (f > 0.01) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + w * f - 1, y + 12, 2, 10); } }
+  function bar(x, y, w, e) { const p = Math.max(0, e.hp / e.hpMax), f = e.floor / e.hpMax;   /* 跟頭目同一種血條 */
+    G.SUMI.card(x, y, w, { bare: 1, n: e.name + (e.bs.rage ? '・暴走' : '') + (e.bs.armor > 0 ? '・岩甲' : ''), r: Math.round(p * 100) + '%', v: p, marks: f > 0.01 ? [[f]] : [] }); }
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 60); const u0 = G.UI.draw; G.UI.draw = function () { u0.apply(this, arguments); const D = DRB.on; if (!D || D.ended || G.mode !== 'play') return;
-      try { const t = 40 + (G.SAFE ? G.SAFE.t : 0), n = D.list.length, w = n > 1 ? 190 : 300, gap = 16, x0 = (G.LW - (w * n + gap * (n - 1))) / 2;
-        D.list.forEach((e, i) => bar(x0 + i * (w + gap), t, w, e, e.tw === 'sagiri' ? '#4fa3c9' : e.tw === 'kakushaku' ? '#d2553a' : '#9b6ad6')); } catch (x) {} }; })();
+      try { const n = D.list.length, bb = G.UI.bossBar(), t = bb.y, gap = 14, w = (bb.w - 20 - gap * (n - 1)) / Math.max(1, n), x0 = bb.x + 10; if (n) G.SUMI.both(bb.x - 12, t - 4, bb.w + 24, G.SUMI.cardH() + 8, 24);
+        D.list.forEach((e, i) => bar(x0 + i * (w + gap), t, w, e)); G.SUMI.hold(t + G.SUMI.cardH() + 8); } catch (x) {} }; })();
   (function hkDD() { if (!G.drawLoot) return setTimeout(hkDD, 60); const d0 = G.drawLoot; G.drawLoot = function () { try { dragonDraw(); } catch (x) {} return d0.apply(this, arguments); }; })();
   /* ======================= 協戰 ======================= */
   DRB.ally = function (u, name, hk, o) { const M = G.MALLY; if (!M) return null; o = o || {}; const L = lv(), seq = o.seq || ['atk1', 'atk2', 'atk3', 'skill1'], fxn = o.fx || 'cross_cut';

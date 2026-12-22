@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 185_evfix.js
- * Version : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.435.0  (2026-12-05)　步驟標 spawnOk（打怪收集類）時不擋生怪
  * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.373.0  (2026-12-01)　第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後重新進圖才開始生怪
@@ -107,10 +108,8 @@
       return hu0.apply(this, arguments); }; })();
   (function hkW() { if (!G.drawWorld || !SC.toScreen) return setTimeout(hkW, 60); const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); if (!wardOn()) return r;
       const c = G.ctx, Z = SC.view().Z, k = HK(WARD.y), p = SC.toScreen(WARD.x, WARD.y - k * 1.55), w = Math.max(70, k * 1.1 * Z), R = WARD.hp / WARD.hpM;
-      c.save(); c.fillStyle = 'rgba(20,14,18,.8)'; G.rr(p.x - w / 2 - 2, p.y - 2, w + 4, 10, 3); c.fill();
-      c.fillStyle = WARD.fl > 0 ? '#fff' : R > 0.3 ? '#f0c060' : '#e85a4a'; G.rr(p.x - w / 2, p.y, w * R, 6, 2); c.fill();
-      G.txt('鎮雷符', p.x, p.y - 8, 12, '#f3e6c8', 'center', G.FONT_S, 700);
-      G.txt('鎮雷符　耐久 ' + Math.ceil(R * 100) + '%', G.LW / 2, 64, 14, R > 0.3 ? '#f3e6c8' : '#ff9a8a', 'center', G.FONT_S, 700); c.restore(); return r; }; })();
+      c.save(); G.SUMI.card(p.x - w / 2, p.y - 22 * G.FS(), w, { n: '鎮雷符', ns: 12, r: '', v: R, col: WARD.fl > 0 ? '#FFF0D0' : R > 0.3 ? '#E8BB60' : null }); c.restore(); return r; }; })();
+  (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 60); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); if (wardOn() && G.mode === 'play' && !G.DLG.active()) { const R = WARD.hp / WARD.hpM; G.SUMI.task({ n: '鎮雷符', r: '耐久 ' + Math.ceil(R * 100) + '%', rc: R > 0.3 ? null : '#FF8A6A', v: R, col: R > 0.3 ? '#E8BB60' : null }); } return r; }; })();
   /* ======================= 每格 ======================= */
   (function hkL(n) { n = n || 0; if (!G.NPCLIFE || !G.NPCLIFE.step || !G.EV) { if (n < 400) setTimeout(() => hkL(n + 1), 50); return; }
     const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { try { evTick(); } catch (x) { console.warn('evfix', x); } const r = ls0.apply(this, arguments);

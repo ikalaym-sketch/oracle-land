@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="神諭之地"><link rel="apple-touch-icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.827.0';
+(function () { var cur = 'r3.828.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -42,12 +42,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
   el.style.display = 'block'; var off = function () { el.style.display = 'none'; }; el.addEventListener('pointerdown', off); setTimeout(off, 6000);
 } catch (e) {} })();
 </script>
-<script src="js/00_core.js?v=r3.827.0"></script>
+<script src="js/00_core.js?v=r3.828.0"></script>
 <script src="js/12_anim.js?v=r3.822.0"></script>
 <script src="js/01_assets.js?v=r3.822.0"></script>
 <script src="js/02_scene.js?v=r3.822.0"></script>
 <script src="js/03_actors.js?v=r3.826.0"></script>
-<script src="js/04_ui.js?v=r3.827.0"></script>
+<script src="js/04_ui.js?v=r3.828.0"></script>
 <script src="js/05_dialog.js?v=r3.827.0"></script>
 <script src="js/06_story_ch1.js?v=r3.822.0"></script>
 <script src="js/07_rpg.js?v=r3.822.0"></script>
@@ -59,16 +59,16 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/17_menu2.js?v=r3.827.0"></script>
 <script src="js/18_world.js?v=r3.822.0"></script>
 <script src="js/19_ui8.js?v=r3.822.0"></script>
-<script src="js/10_banter.js?v=r3.827.0"></script>
-<script src="js/11_npclife.js?v=r3.822.0"></script>
+<script src="js/10_banter.js?v=r3.828.0"></script>
+<script src="js/11_npclife.js?v=r3.828.0"></script>
 <script src="js/20_npcdata.js?v=r3.822.0"></script>
-<script src="js/20_npc.js?v=r3.822.0"></script>
+<script src="js/20_npc.js?v=r3.828.0"></script>
 <script src="js/21_shop.js?v=r3.827.0"></script>
-<script src="js/22_event.js?v=r3.825.0"></script>
+<script src="js/22_event.js?v=r3.828.0"></script>
 <script src="js/23_warp.js?v=r3.827.0"></script>
 <script src="js/24_nav.js?v=r3.822.0"></script>
 <script src="js/25_walk.js?v=r3.822.0"></script>
-<script src="js/26_boss.js?v=r3.826.0"></script>
+<script src="js/26_boss.js?v=r3.828.0"></script>
 <script src="js/27_boss_kappa.js?v=r3.822.0"></script>
 <script src="js/28_trial.js?v=r3.827.0"></script>
 <script src="js/29_boss_kyubi.js?v=r3.822.0"></script>
@@ -102,7 +102,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/55_wpn_v2.js?v=r3.822.0"></script>
 <script src="js/56_camera.js?v=r3.822.0"></script>
 <script src="js/57_mem.js?v=r3.822.0"></script>
-<script src="js/58_forge.js?v=r3.827.0"></script>
+<script src="js/58_forge.js?v=r3.828.0"></script>
 <script src="js/59_stage.js?v=r3.822.0"></script>
 <script src="js/60_pkit2.js?v=r3.822.0"></script>
 <script src="js/61_qwave.js?v=r3.822.0"></script>
@@ -110,7 +110,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/63_text.js?v=r3.822.0"></script>
 <script src="js/64_fix.js?v=r3.822.0"></script>
 <script src="js/65_maps.js?v=r3.822.0"></script>
-<script src="js/66_lines.js?v=r3.822.0"></script>
+<script src="js/66_lines.js?v=r3.828.0"></script>
 <script src="js/67_cast.js?v=r3.822.0"></script>
 <script src="js/68_xue.js?v=r3.822.0"></script>
 <script src="js/69_items.js?v=r3.822.0"></script>
@@ -134,7 +134,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/90_fix.js?v=r3.822.0"></script>
 <script src="js/91_pfx.js?v=r3.822.0"></script>
 <script src="js/92_lab.js?v=r3.822.0"></script>
-<script src="js/93_kassen.js?v=r3.827.0"></script>
+<script src="js/93_kassen.js?v=r3.828.0"></script>
 <script src="js/94_gojo.js?v=r3.827.0"></script>
 <script src="js/95_board.js?v=r3.827.0"></script>
 <script src="js/96_choice.js?v=r3.822.0"></script>
@@ -159,7 +159,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/116_yari_fx.js?v=r3.822.0"></script>
 <script src="js/117_teppo.js?v=r3.822.0"></script>
 <script src="js/118_progress.js?v=r3.822.0"></script>
-<script src="js/119_banter2.js?v=r3.827.0"></script>
+<script src="js/119_banter2.js?v=r3.828.0"></script>
 <script src="js/120_pfx2.js?v=r3.822.0"></script>
 <script src="js/122_bal.js?v=r3.822.0"></script>
 <script src="js/124_statui.js?v=r3.822.0"></script>
@@ -169,7 +169,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/128_bunshin.js?v=r3.822.0"></script>
 <script src="js/129_magatama.js?v=r3.827.0"></script>
 <script src="js/130_icons.js?v=r3.822.0"></script>
-<script src="js/131_foes.js?v=r3.822.0"></script>
+<script src="js/131_foes.js?v=r3.828.0"></script>
 <script src="js/132_shieldfx.js?v=r3.822.0"></script>
 <script src="js/133_bal10.js?v=r3.822.0"></script>
 <script src="js/134_econ.js?v=r3.822.0"></script>
@@ -190,11 +190,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/151_side1.js?v=r3.822.0"></script>
 <script src="js/154_doma.js?v=r3.822.0"></script>
 <script src="js/155_heroxue.js?v=r3.822.0"></script>
-<script src="js/157_hubwar.js?v=r3.822.0"></script>
+<script src="js/157_hubwar.js?v=r3.828.0"></script>
 <script src="js/160_hwside.js?v=r3.822.0"></script>
 <script src="js/161_hud2.js?v=r3.827.0"></script>
 <script src="js/162_fx3.js?v=r3.822.0"></script>
-<script src="js/163_heart.js?v=r3.827.0"></script>
+<script src="js/163_heart.js?v=r3.828.0"></script>
 <script src="js/167_pskill.js?v=r3.822.0"></script>
 <script src="js/168_wfx.js?v=r3.822.0"></script>
 <script src="js/169_yarifx.js?v=r3.822.0"></script>
@@ -212,12 +212,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/181_ch3fox.js?v=r3.822.0"></script>
 <script src="js/182_hill.js?v=r3.822.0"></script>
 <script src="js/184_carrier.js?v=r3.822.0"></script>
-<script src="js/185_evfix.js?v=r3.822.0"></script>
+<script src="js/185_evfix.js?v=r3.828.0"></script>
 <script src="js/186_tune.js?v=r3.822.0"></script>
 <script src="js/187_norm2.js?v=r3.822.0"></script>
 <script src="js/188_uiv2.js?v=r3.827.0"></script>
 <script src="js/189_mapart.js?v=r3.822.0"></script>
-<script src="js/190_defend.js?v=r3.822.0"></script>
+<script src="js/190_defend.js?v=r3.828.0"></script>
 <script src="js/191_rumor.js?v=r3.822.0"></script>
 <script src="js/192_kobun.js?v=r3.827.0"></script>
 <script src="js/193_storyfirst.js?v=r3.822.0"></script>
@@ -259,7 +259,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/232_gd_after.js?v=r3.827.0"></script>
 <script src="js/233_gd_scene.js?v=r3.822.0"></script>
 <script src="js/234_ragnarok.js?v=r3.822.0"></script>
-<script src="js/235_rg_war.js?v=r3.827.0"></script>
+<script src="js/235_rg_war.js?v=r3.828.0"></script>
 <script src="js/236_ts_mobs.js?v=r3.822.0"></script>
 <script src="js/237_ts_story.js?v=r3.822.0"></script>
 <script src="js/238_ts_chiyou.js?v=r3.822.0"></script>
@@ -275,7 +275,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/248_vp_mobs.js?v=r3.822.0"></script>
 <script src="js/249_ol_base.js?v=r3.826.0"></script>
 <script src="js/250_ol_mobs.js?v=r3.822.0"></script>
-<script src="js/251_ol_bosses.js?v=r3.822.0"></script>
+<script src="js/251_ol_bosses.js?v=r3.828.0"></script>
 <script src="js/252_ol_field.js?v=r3.822.0"></script>
 <script src="js/253_ol_arena.js?v=r3.827.0"></script>
 <script src="js/254_ol_story.js?v=r3.827.0"></script>
@@ -295,7 +295,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/268_g12npc.js?v=r3.822.0"></script>
 <script src="js/269_gdobj.js?v=r3.822.0"></script>
 <script src="js/270_gdscene.js?v=r3.822.0"></script>
-<script src="js/271_gd_sigrun_npc.js?v=r3.822.0"></script>
+<script src="js/271_gd_sigrun_npc.js?v=r3.828.0"></script>
 <script src="js/272_war_lite.js?v=r3.822.0"></script>
 <script src="js/273_toast_daily.js?v=r3.822.0"></script>
 <script src="js/274_rg_mix.js?v=r3.822.0"></script>
@@ -341,19 +341,19 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/330_combo2.js?v=r3.822.0"></script>
 <script src="js/331_movecombo.js?v=r3.822.0"></script>
 <script src="js/332_dojo.js?v=r3.827.0"></script>
-<script src="js/333_dojo_map.js?v=r3.822.0"></script>
+<script src="js/333_dojo_map.js?v=r3.828.0"></script>
 <script src="js/334_dojo_quest.js?v=r3.822.0"></script>
 <script src="js/335_dojo_board.js?v=r3.827.0"></script>
-<script src="js/336_kengo.js?v=r3.827.0"></script>
+<script src="js/336_kengo.js?v=r3.828.0"></script>
 <script src="js/338_kengo2.js?v=r3.822.0"></script>
-<script src="js/339_kengo_enemy.js?v=r3.822.0"></script>
+<script src="js/339_kengo_enemy.js?v=r3.828.0"></script>
 <script src="js/340_dojo_events.js?v=r3.822.0"></script>
 <script src="js/337_kengo_gear.js?v=r3.822.0"></script>
 <script src="js/341_fx_read.js?v=r3.822.0"></script>
 <script src="js/342_body2.js?v=r3.822.0"></script>
-<script src="js/343_hyakki.js?v=r3.827.0"></script>
+<script src="js/343_hyakki.js?v=r3.828.0"></script>
 <script src="js/344_dragon_story.js?v=r3.822.0"></script>
-<script src="js/345_dragon_boss.js?v=r3.822.0"></script>
+<script src="js/345_dragon_boss.js?v=r3.828.0"></script>
 <script src="js/346_dragon_gear.js?v=r3.822.0"></script>
 <script src="js/347_sz_boss.js?v=r3.822.0"></script>
 <script src="js/348_sz_maps.js?v=r3.822.0"></script>
@@ -364,7 +364,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/353_elite_ai.js?v=r3.822.0"></script>
 <script src="js/354_sz_wev.js?v=r3.827.0"></script>
 <script src="js/355_sz_yokai.js?v=r3.822.0"></script>
-<script src="js/356_qstage.js?v=r3.822.0"></script>
+<script src="js/356_qstage.js?v=r3.828.0"></script>
 <script src="js/357_sz_chat.js?v=r3.822.0"></script>
 <script src="js/358_jxp.js?v=r3.822.0"></script>
 <script src="js/359_sz_ally.js?v=r3.822.0"></script>
@@ -409,7 +409,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/432_tk_siege.js?v=r3.825.0"></script>
 <script src="js/419_tk_city_ui.js?v=r3.827.0"></script>
 <script src="js/436_tk_skillcards.js?v=r3.827.0"></script>
-<script src="js/437_story_hud.js?v=r3.827.0"></script>
+<script src="js/437_story_hud.js?v=r3.828.0"></script>
 <script src="js/438_ink_page.js?v=r3.827.0"></script>
 <script src="js/439_ink_quest.js?v=r3.827.0"></script>
 <script src="js/440_ink_shop.js?v=r3.827.0"></script>

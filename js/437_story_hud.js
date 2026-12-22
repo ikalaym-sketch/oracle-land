@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 437_story_hud.js
- * Version : r3.827.0  (2026-12-22)　新增：劇情模式水墨左上狀態與小地圖墨底
+ * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 舊版    : r3.827.0  (2026-12-22)　新增：劇情模式水墨左上狀態與小地圖墨底
  * 內容    : ・G.SUMI：墨筆素材（a/ui/sumi_ink.webp：黑 3 筆、紅、米）；stroke 一筆、panel 整塊墨底（組好後快取）
  *           ・shore 墨岸（對話框底，跟選單下緣同一張圖）、block 包住內容的墨塊（四邊筆刷毛邊）、both 兩端飛白、one 一筆、btn 筆刷按鈕、mid 上方中間的空位
  *           ・hero：主角半身像＋名字／等級／生命＋生命條（30% 刻度、扣血殘影）＋氣條；危急＝暗紅墨點，奧義可用＝金色斜切
@@ -43,14 +44,38 @@
     ctx.save(); ctx.globalAlpha *= .94; ctx.drawImage(c, x, y, w, h); ctx.restore(); };
   /* 一筆；both＝兩端都有飛白 */
   SU.one = function (k, x, y, w, h, tail) { const c = cached('one' + k, w, h, g => SU.stroke(g, k, 0, 0, w, h, tail || Math.min(14, w * .2))); ctx.drawImage(c, x, y, w, h); };
-  SU.both = function (x, y, w, h, tail) { const c = cached('both', w, h, g => { const m = w / 2; g.save(); g.beginPath(); g.rect(0, 0, m + .4, h); g.clip(); SU.stroke(g, 'b', 0, 0, w, h, tail); g.restore(); g.save(); g.beginPath(); g.rect(m, 0, m, h); g.clip(); SU.stroke(g, 'b', 0, 0, w, h, tail, true); g.restore(); }); ctx.save(); ctx.globalAlpha *= .94; ctx.drawImage(c, x, y, w, h); ctx.restore(); };
+  SU.both = function (x, y, w, h, tail, key) { key = key || 'b'; const c = cached('both' + key, w, h, g => { const m = w / 2; g.save(); g.beginPath(); g.rect(0, 0, m + .4, h); g.clip(); SU.stroke(g, key, 0, 0, w, h, tail); g.restore(); g.save(); g.beginPath(); g.rect(m, 0, m, h); g.clip(); SU.stroke(g, key, 0, 0, w, h, tail, true); g.restore(); if (key === 'cream') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(252,242,220,.66)'; g.fillRect(0, 0, w, h); } }); ctx.save(); if (key === 'b') ctx.globalAlpha *= .94; ctx.drawImage(c, x, y, w, h); ctx.restore(); };
   /* 筆刷按鈕：on＝朱紅，off＝淡；字太長就縮 */
   SU.btn = function (x, y, w, h, t, on, off, s) { s = s || 14; ctx.save(); if (off) ctx.globalAlpha *= .5; SU.one(on ? 'red' : 'a', x - 4, y - 2, w + 8, h + 4, 10); const f = G.FS(); ctx.font = `900 ${s * f}px ${G.FONT_S}`; const q = ctx.measureText(t).width, m = w - 6; if (q > m) s = Math.max(8, s * m / q); G.txt(t, x + w / 2 + 1, y + h / 2 + 1, s, COL.txt, 'center', G.FONT_S, 900); ctx.restore(); };
   /* 上方中間的空位：need＝要多寬。左右面板之間放得下就放中間，放不下就往下移到面板下面 */
   /* 上方中央戰場面板的下緣（泡泡、橫幅要排在它下面）；沒有面板時是 0 */
-  let lowY = 0, lowT = -9; SU.low = y => { if (y !== undefined) { lowY = G.t - lowT < 1 ? Math.max(lowY, y) : y; lowT = G.t; } return G.t - lowT < 4 && G.t >= lowT ? lowY : 0; };
-  SU.mid = function (need, y) { const L = (G.UI.PR || 0) + 4, R = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * .27) - 26, top = y + G.SAFE.t; if (R - L >= need) return { cx: (L + R) / 2, top, w: R - L };
-    const L2 = G.PARTY && G.PARTY.list && G.PARTY.list.length ? 178 * K() : 20 + G.SAFE.l, w = Math.min(R - L2, 360), t2 = Math.max(y, 93 * K()) + G.SAFE.t; return w >= 190 ? { cx: R - w / 2, top: t2, w } : { cx: G.LW / 2, top: t2, w: Math.min(G.LW - 40, 300) }; };
+  let fr = 0, lowY = 0, lowF = -9, hoY = 0, hoF = -9; SU.low = y => { if (y !== undefined) { lowY = lowF === fr ? Math.max(lowY, y) : y; lowF = fr; } return fr - lowF < 2 ? lowY : 0; };   /* 以畫面張數算（不用遊戲時間：手機掉幀時一張畫面會走好幾步，會誤判成沒有） */
+  let paY = 0, paF = -9; SU.pad = y => { paY = paF === fr ? Math.max(paY, y) : y; paF = fr; }; SU.lowA = () => Math.max(SU.low(), fr - paF < 2 ? paY : 0);   /* 畫在世界裡、但收到上緣的條（守護目標）：只給夥伴泡泡讓位用 */
+  SU.hold = y => { hoY = y; hoF = fr; SU.low(y); };   /* 單挑、龍篇的血條固定在最上面：其他條排到 y 以下 */
+  SU.mid = function (need, y, wide) { const L = (G.UI.PR || 0) + 4, R = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * .27) - 26, top = y + G.SAFE.t; if (R - L >= need) return { cx: (L + R) / 2, top, w: R - L };
+    const pt = G.PARTY && G.PARTY.list && G.PARTY.list.length, L2 = pt ? (wide && R - 218 * K() >= 190 ? 218 : 178) * K() : 20 + G.SAFE.l, w = Math.min(R - L2, 360), t2 = 93 * K() + Math.max(0, y - 12) + G.SAFE.t; return w >= 190 ? { cx: R - w / 2, top: t2, w } : { cx: G.LW / 2, top: t2, w: Math.min(G.LW - 40, 300) }; };
+  /* ---------- r3.828.0：血條、任務條、提示字、路人泡泡（頭目、劍豪、龍、百鬼、守護、護送全部用這一套） ---------- */
+  const wd = SU.wd = (t, z) => { ctx.font = `900 ${z * G.FS()}px ${G.FONT_S}`; return ctx.measureText(t).width; }, fitT = SU.fit = (t, x, y, w, z, col, al) => { const q = wd(t, z); if (q > w) z = Math.max(8, z * w / q); G.txt(t, x, y, z, col, al || 'left', G.FONT_S, 900); return Math.min(q, w); };
+  /* 條：v＝0～1；marks＝[[位置, 顏色]] */
+  SU.gauge = function (x, y, w, h, v, col, marks) { v = Math.max(0, Math.min(1, v || 0)); ctx.fillStyle = 'rgba(255,240,208,.17)'; G.rr(x, y, w, h, h / 2); ctx.fill(); if (v > 0) { ctx.fillStyle = col || COL.hp; G.rr(x, y, Math.max(h, w * v), h, h / 2); ctx.fill(); } for (const [p, c] of marks || []) { ctx.fillStyle = c || (v < p ? 'rgba(255,240,208,.32)' : '#FFF0D0'); ctx.fillRect(x + w * p - .8, y - 1.5, 1.6, h + 3); } };
+  SU.cardH = () => Math.round(20 * G.FS() + 17);
+  /* 一張條：墨底、名字（左）、小字（中）、數字（右）、條。ico＝名字左邊讓出的寬度，rw＝右邊讓出的寬度 */
+  SU.card = function (x, y, w, o) { const k = G.FS(), h = SU.cardH(), ny = y + 11 * k, barY = y + 20 * k + 1, ico = o.ico || 0; if (!o.bare) SU.both(x - 20, y - 4, w + 40, h + 7, 24);
+    const rw = o.rw || (o.r ? wd(o.r, 14) + 8 : 0), av = w - ico - rw, z0 = o.ns || 14, mw = o.mid ? wd(o.mid, 11) : 0, n0 = wd(o.n, z0), md = mw && Math.min(n0, av - mw - 10) >= n0 * .8, nw = fitT(o.n, x + ico, ny, md ? Math.min(av, Math.max(n0 * .8, av - mw - 10)) : av, z0, o.nc || COL.gold); if (o.r) G.txt(o.r, x + w, ny, 14, o.rc || COL.txt, 'right', G.FONT_S, 900);
+    if (md) G.txt(o.mid, Math.max(x + ico + nw + 8, Math.min(x + w / 2 - mw / 2, x + w - rw - mw)), ny, 11, COL.sub, 'left', G.FONT_S, 700);   /* 名字長時接在名字後面，放不下就先縮名字（最多縮兩成） */
+    SU.gauge(x, barY, w, 8, o.v, o.col, o.marks); return { x, w, ny, barY, barH: 8, bot: y + h }; };
+  /* 上方中間往下排：同一格畫面裡，後畫的排在先畫的下面；頭目在場時排在頭目血條下面 */
+  let stk = 0, ebT = -999; SU.reset = () => { stk = 0; }; const topOf = y => Math.max(y, stk, G.UI.BCARD ? G.UI.BCARD.bot + 8 : 0, fr - hoF < 2 ? hoY : 0), put = b => { stk = b + 8; SU.low(stk); };
+  SU.eb = () => G.t - ebT < 120 && G.t >= ebT;   /* 最近兩秒有沒有精英／野外頭目的血條（合戰的狀態列要讓位） */
+  SU.task = function (o) { const MD = SU.mid(o.min || 230, 12, 1), w = Math.min(o.w || 260, MD.w - 40), r = SU.card(MD.cx - w / 2, topOf(MD.top), w, o); put(r.bot); if (o.eb) ebT = G.t; return r; };
+  SU.note = function (t, col, z) { z = z || 14; const k = G.FS(), MD = SU.mid(230, 12, 1), w = Math.min(wd(t, z) + 28, Math.max(MD.w, 240)), h = 25 * k, y = topOf(MD.top); SU.both(MD.cx - w / 2 - 12, y, w + 24, h, 20); fitT(t, MD.cx, y + h / 2 + 1, w - 20, z, col || COL.txt, 'center'); put(y + h - 4); };
+  (function hk() { if (!G.UI || !G.UI.draw) return setTimeout(hk, 60); const u0 = G.UI.draw; G.UI.draw = function () { stk = 0; fr++; return u0.apply(this, arguments); }; })();
+  SU.bubY = y => Math.max(y, G.UI.ban && G.UI.banB > SU.low() ? G.UI.banB + 44 * G.FS() : SU.low() + 56 * G.FS());   /* 對手的喊話：讓開上方的血條與橫幅 */
+  /* 路人說話：和紙色的一筆，尖角在 (x, y)。o＝{ max, a, z, keep }；keep＝不超出畫面（螢幕座標時用） */
+  SU.bub = function (x, y, t, o) { o = o || {}; const z = o.z || 11.5, fs = z * G.FS(); ctx.save(); ctx.globalAlpha *= o.a === undefined ? 1 : Math.max(0, Math.min(1, o.a)); ctx.font = `700 ${fs}px ${G.FONT_S}`; const L = G.wrap(t, o.max || 190 * G.FS()), w = Math.max(...L.map(l => ctx.measureText(l).width)) + 34, h = L.length * fs * 1.42 + 13; let bx = x - w / 2; if (o.keep) bx = Math.max(4 + G.SAFE.l, Math.min(G.LW - w - 4 - G.SAFE.r, bx));
+    if (o.top !== undefined && y - h - 6 < o.top) y = (o.alt === undefined ? o.top : Math.max(o.top, o.alt)) + h + 6;   /* 上面放不下：往下收（top＝可用的最上緣；alt＝頭上有名牌時改從名牌下方開始） */
+    const tx = Math.max(bx + 22, Math.min(bx + w - 22, x)), by = y - h - 6; SU.both(bx, by, w, h, 18, 'cream'); ctx.fillStyle = '#EFE2C6'; ctx.beginPath(); ctx.moveTo(tx - 6, y - 8.5); ctx.lineTo(tx + 6, y - 8.5); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2B211A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; L.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 7 + fs * .71 + i * fs * 1.42)); ctx.restore(); };
   SU.red = function (x, y, w, h) { const c = cached('red', w, h, g => SU.stroke(g, 'red', 0, 0, w, h, Math.min(12, w * .2))); ctx.drawImage(c, x, y, w, h); };
   /* 左上用：飛白在右 */
   const plate = (key, x, y, w, h, tail) => { const c = cached('pl' + key, w, h, g => SU.stroke(g, key, 0, 0, w, h, tail, true)); ctx.save(); ctx.globalAlpha *= .95; ctx.drawImage(c, x, y, w, h); ctx.restore(); };
