@@ -1,6 +1,7 @@
 /* =====================================================================
  * 146_bgm.js
- * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 版本    : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.152.0  (2026-11-27)；同一首被暫停或播完沒接上時自動接回（原本會一直沒音樂）
  * 說明    : 背景音樂改用交接清單 music_catalog（42 首／44 檔，a/bgm/*.ogg）。
  *           ‧ 城鎮固定主曲；探索每區 3 首輪播（播完換下一首、換圖續播）；
@@ -49,7 +50,7 @@
   /* 播放器：每首一個 Audio；暫停保留進度（戰鬥結束回來續播） */
   const EL = AU.el;
   function el(t, intro) { const k = intro ? t + '#i' : t; let a = EL[k];
-    if (!a) { a = EL[k] = new Audio(intro ? 'a/bgm/bgm_' + t + '_intro.ogg' : INTRO[t] ? 'a/bgm/bgm_' + t + '_loop.ogg' : t === 'title' ? SRC(t) : 'a/bgm/bgm_' + t + '_loop.ogg');
+    if (!a) { a = EL[k] = new Audio(G.far(intro ? 'a/bgm/bgm_' + t + '_intro.ogg' : INTRO[t] ? 'a/bgm/bgm_' + t + '_loop.ogg' : t === 'title' ? SRC(t) : 'a/bgm/bgm_' + t + '_loop.ogg'));
       a.preload = 'auto'; a.volume = 0; a.addEventListener('ended', () => onEnd(k)); }
     return a; }
   let curK = null, curPool = null;

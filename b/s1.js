@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.829.0',
+  VER: 'r3.830.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -86,6 +86,10 @@ window.G = {
   window.addEventListener('pagehide', () => G.SAVE.flush());
   document.addEventListener('visibilitychange', () => { if (document.hidden) G.SAVE.flush(); });
 
+  
+
+  const FAR_RE = /^a\/(?:bgm\/|p\/[a-z0-9]+_(?:sz|ol|gd|vp|ts)[_.0-9][^\/]*\.webp$)/;
+  G.far = p => FAR_RE.test(p) ? '../oracle-land-assets/' + p : p;
    
   try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
    
@@ -141,7 +145,7 @@ try{(function(){
     blob(f) { return PK.blobs[f] || (PK.blobs[f] = fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.blob(); })
       .catch(e => { delete PK.blobs[f]; throw e; })); },
 
-    src(path) { return PK.ready.then(() => { const e = PK.idx[path]; if (!e) return path + '?v=' + G.VER;
+    src(path) { return PK.ready.then(() => { const e = PK.idx[path]; if (!e) return G.far(path) + '?v=' + G.VER;
       return PK.blob(e[0]).catch(() => PK.blob(e[0])).then(b => URL.createObjectURL(b.slice(e[1], e[1] + e[2], 'image/webp'))); }); },
 
     warm(path) { PK.ready.then(() => { const e = PK.idx[path]; if (e && !PK.blobs[e[0]]) PK.blob(e[0]).catch(() => {}); }); },
@@ -25161,6 +25165,7 @@ try{(function(){
 
 
 
+
 (function () {
   const AU = G.AU; if (!AU) return;
   const SRC = t => t === 'title' ? 'a/au/bgm_title.mp3' : 'a/bgm/bgm_' + t + '.ogg';
@@ -25200,7 +25205,7 @@ try{(function(){
 
   const EL = AU.el;
   function el(t, intro) { const k = intro ? t + '#i' : t; let a = EL[k];
-    if (!a) { a = EL[k] = new Audio(intro ? 'a/bgm/bgm_' + t + '_intro.ogg' : INTRO[t] ? 'a/bgm/bgm_' + t + '_loop.ogg' : t === 'title' ? SRC(t) : 'a/bgm/bgm_' + t + '_loop.ogg');
+    if (!a) { a = EL[k] = new Audio(G.far(intro ? 'a/bgm/bgm_' + t + '_intro.ogg' : INTRO[t] ? 'a/bgm/bgm_' + t + '_loop.ogg' : t === 'title' ? SRC(t) : 'a/bgm/bgm_' + t + '_loop.ogg'));
       a.preload = 'auto'; a.volume = 0; a.addEventListener('ended', () => onEnd(k)); }
     return a; }
   let curK = null, curPool = null;
@@ -28329,4 +28334,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[112,"12_anim.js"],[231,"01_assets.js"],[279,"02_scene.js"],[404,"03_actors.js"],[967,"04_ui.js"],[1188,"05_dialog.js"],[1361,"06_story_ch1.js"],[1773,"07_rpg.js"],[1922,"13_weapons.js"],[2027,"15_skill.js"],[2251,"08_menu.js"],[2314,"16_growth.js"],[2655,"14_cheat.js"],[2682,"17_menu2.js"],[2730,"18_world.js"],[2832,"19_ui8.js"],[2882,"10_banter.js"],[3015,"11_npclife.js"],[3078,"20_npcdata.js"],[3279,"20_npc.js"],[3504,"21_shop.js"],[3626,"22_event.js"],[3928,"23_warp.js"],[4003,"24_nav.js"],[4148,"25_walk.js"],[4213,"26_boss.js"],[4983,"27_boss_kappa.js"],[5168,"28_trial.js"],[5276,"29_boss_kyubi.js"],[5568,"30_boss_raiju.js"],[5758,"31_boss_oni.js"],[5941,"32_boss_orochi.js"],[6181,"33_boss_osakabe.js"],[6378,"34_boss_shuten.js"],[6533,"35_boss_tsuchigumo.js"],[6731,"36_boss_watatsumi.js"],[6885,"37_boss_izanami.js"],[7033,"38_boss_omagatsuhi.js"],[7262,"39_boss_ibaraki.js"],[7449,"40_boss_doma.js"],[7621,"41_boss_yoshitsune.js"],[7793,"42_boss_susanoo.js"],[7920,"43_boss_seimei.js"],[8065,"44_boss_ezo.js"],[8215,"45_boss_mini.js"],[8464,"46_boss_hidden.js"],[8678,"47_partner.js"],[8782,"48_occlude.js"],[8892,"49_party.js"],[9125,"50_party_kit.js"],[9412,"51_party_grow.js"],[9544,"52_hub.js"],[9846,"53_quest.js"],[10128,"54_story_a.js"],[10343,"54_story_b.js"],[10576,"54_story_c.js"],[10770,"55_wpn_v2.js"],[11427,"56_camera.js"],[11504,"57_mem.js"],[11548,"58_forge.js"],[11889,"59_stage.js"],[11997,"60_pkit2.js"],[12080,"61_qwave.js"],[12183,"62_doma.js"],[12235,"63_text.js"],[12390,"64_fix.js"],[12436,"65_maps.js"],[12537,"66_lines.js"],[12647,"67_cast.js"],[12806,"68_xue.js"],[12906,"69_items.js"],[12980,"70_ending.js"],[13043,"71_dungeon.js"],[13091,"72_testui.js"],[13486,"73_diff.js"],[13578,"74_endui.js"],[13687,"75_partyup.js"],[13767,"76_vfx.js"],[13963,"77_moves.js"],[14084,"78_mv_ranged.js"],[14124,"81_hiden.js"],[14168,"83_skills.js"],[14241,"84_fxkit.js"],[14344,"85_normal.js"],[14420,"86_fx2.js"],[14493,"87_story2.js"],[14756,"88_rune.js"],[15159,"89_obj.js"],[15275,"90_fix.js"],[15312,"91_pfx.js"],[15434,"92_lab.js"],[16035,"93_kassen.js"],[17039,"94_gojo.js"],[17217,"95_board.js"],[17361,"96_choice.js"],[17414,"97_partner5.js"],[17541,"98_explore.js"],[17679,"99_partner6.js"],[17861,"100_meibutsu.js"],[18020,"101_shop2.js"],[18111,"102_fstory.js"],[18263,"103_title.js"],[18330,"104_side.js"],[18401,"105_forge2.js"],[18493,"106_play.js"],[18565,"107_ux2.js"],[18662,"108_route.js"],[18763,"109_katana.js"],[19099,"110_katana_hiden.js"],[19268,"111_katana_fx.js"],[19561,"112_nodachi.js"],[19911,"113_naginata.js"],[20205,"115_yumi.js"],[20621,"116_yari_fx.js"],[21127,"117_teppo.js"],[21618,"118_progress.js"],[21676,"119_banter2.js"],[21736,"120_pfx2.js"],[22065,"122_bal.js"],[22238,"124_statui.js"],[22305,"125_scenefix.js"],[22374,"126_peak.js"],[22497,"127_forge3.js"],[22567,"128_bunshin.js"],[22622,"129_magatama.js"],[23108,"130_icons.js"],[23157,"131_foes.js"],[23357,"132_shieldfx.js"],[23412,"133_bal10.js"],[23460,"134_econ.js"],[23599,"136_fort.js"],[23711,"137_props.js"],[23803,"138_feather.js"],[23902,"139_foeai.js"],[24298,"140_events.js"],[24367,"141_wboss.js"],[24438,"142_yvent.js"],[24608,"143_yaff.js"],[24690,"144_rebirth.js"],[24816,"145_leon.js"],[25152,"146_bgm.js"],[25231,"147_hubview.js"],[25277,"148_link.js"],[25346,"149_main1.js"],[25668,"151_side1.js"],[26197,"154_doma.js"],[26281,"155_heroxue.js"],[26410,"157_hubwar.js"],[27242,"160_hwside.js"],[27371,"161_hud2.js"],[27498,"162_fx3.js"],[27567,"163_heart.js"],[28051,"167_pskill.js"],[28169,"168_wfx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[116,"12_anim.js"],[235,"01_assets.js"],[283,"02_scene.js"],[408,"03_actors.js"],[971,"04_ui.js"],[1192,"05_dialog.js"],[1365,"06_story_ch1.js"],[1777,"07_rpg.js"],[1926,"13_weapons.js"],[2031,"15_skill.js"],[2255,"08_menu.js"],[2318,"16_growth.js"],[2659,"14_cheat.js"],[2686,"17_menu2.js"],[2734,"18_world.js"],[2836,"19_ui8.js"],[2886,"10_banter.js"],[3019,"11_npclife.js"],[3082,"20_npcdata.js"],[3283,"20_npc.js"],[3508,"21_shop.js"],[3630,"22_event.js"],[3932,"23_warp.js"],[4007,"24_nav.js"],[4152,"25_walk.js"],[4217,"26_boss.js"],[4987,"27_boss_kappa.js"],[5172,"28_trial.js"],[5280,"29_boss_kyubi.js"],[5572,"30_boss_raiju.js"],[5762,"31_boss_oni.js"],[5945,"32_boss_orochi.js"],[6185,"33_boss_osakabe.js"],[6382,"34_boss_shuten.js"],[6537,"35_boss_tsuchigumo.js"],[6735,"36_boss_watatsumi.js"],[6889,"37_boss_izanami.js"],[7037,"38_boss_omagatsuhi.js"],[7266,"39_boss_ibaraki.js"],[7453,"40_boss_doma.js"],[7625,"41_boss_yoshitsune.js"],[7797,"42_boss_susanoo.js"],[7924,"43_boss_seimei.js"],[8069,"44_boss_ezo.js"],[8219,"45_boss_mini.js"],[8468,"46_boss_hidden.js"],[8682,"47_partner.js"],[8786,"48_occlude.js"],[8896,"49_party.js"],[9129,"50_party_kit.js"],[9416,"51_party_grow.js"],[9548,"52_hub.js"],[9850,"53_quest.js"],[10132,"54_story_a.js"],[10347,"54_story_b.js"],[10580,"54_story_c.js"],[10774,"55_wpn_v2.js"],[11431,"56_camera.js"],[11508,"57_mem.js"],[11552,"58_forge.js"],[11893,"59_stage.js"],[12001,"60_pkit2.js"],[12084,"61_qwave.js"],[12187,"62_doma.js"],[12239,"63_text.js"],[12394,"64_fix.js"],[12440,"65_maps.js"],[12541,"66_lines.js"],[12651,"67_cast.js"],[12810,"68_xue.js"],[12910,"69_items.js"],[12984,"70_ending.js"],[13047,"71_dungeon.js"],[13095,"72_testui.js"],[13490,"73_diff.js"],[13582,"74_endui.js"],[13691,"75_partyup.js"],[13771,"76_vfx.js"],[13967,"77_moves.js"],[14088,"78_mv_ranged.js"],[14128,"81_hiden.js"],[14172,"83_skills.js"],[14245,"84_fxkit.js"],[14348,"85_normal.js"],[14424,"86_fx2.js"],[14497,"87_story2.js"],[14760,"88_rune.js"],[15163,"89_obj.js"],[15279,"90_fix.js"],[15316,"91_pfx.js"],[15438,"92_lab.js"],[16039,"93_kassen.js"],[17043,"94_gojo.js"],[17221,"95_board.js"],[17365,"96_choice.js"],[17418,"97_partner5.js"],[17545,"98_explore.js"],[17683,"99_partner6.js"],[17865,"100_meibutsu.js"],[18024,"101_shop2.js"],[18115,"102_fstory.js"],[18267,"103_title.js"],[18334,"104_side.js"],[18405,"105_forge2.js"],[18497,"106_play.js"],[18569,"107_ux2.js"],[18666,"108_route.js"],[18767,"109_katana.js"],[19103,"110_katana_hiden.js"],[19272,"111_katana_fx.js"],[19565,"112_nodachi.js"],[19915,"113_naginata.js"],[20209,"115_yumi.js"],[20625,"116_yari_fx.js"],[21131,"117_teppo.js"],[21622,"118_progress.js"],[21680,"119_banter2.js"],[21740,"120_pfx2.js"],[22069,"122_bal.js"],[22242,"124_statui.js"],[22309,"125_scenefix.js"],[22378,"126_peak.js"],[22501,"127_forge3.js"],[22571,"128_bunshin.js"],[22626,"129_magatama.js"],[23112,"130_icons.js"],[23161,"131_foes.js"],[23361,"132_shieldfx.js"],[23416,"133_bal10.js"],[23464,"134_econ.js"],[23603,"136_fort.js"],[23715,"137_props.js"],[23807,"138_feather.js"],[23906,"139_foeai.js"],[24302,"140_events.js"],[24371,"141_wboss.js"],[24442,"142_yvent.js"],[24612,"143_yaff.js"],[24694,"144_rebirth.js"],[24820,"145_leon.js"],[25156,"146_bgm.js"],[25236,"147_hubview.js"],[25282,"148_link.js"],[25351,"149_main1.js"],[25673,"151_side1.js"],[26202,"154_doma.js"],[26286,"155_heroxue.js"],[26415,"157_hubwar.js"],[27247,"160_hwside.js"],[27376,"161_hud2.js"],[27503,"162_fx3.js"],[27572,"163_heart.js"],[28056,"167_pskill.js"],[28174,"168_wfx.js"]];

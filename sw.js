@@ -1,13 +1,14 @@
 /* ==========================================================================
  * 檔案    : sw.js
- * 版本    : r3.458.0  (2026-12-05)　新增：素材長期快取（Cache Storage）
+ * 版本    : r3.830.0  (2026-12-23)　第二個倉庫 oracle-land-assets 的素材也走同一套快取
+ * 舊版    : r3.458.0  (2026-12-05)　新增：素材長期快取（Cache Storage）
  * 說明    : ・只管素材：a/ 與 pk/ 底下的圖片、圖集索引、素材包。程式（js、html）、ver.json、音樂（mp3／ogg，會分段下載）一律直接走網路。
  *           ・快取的鑰匙＝路徑＋檔案內容雜湊（a/hash.json，發版時產生）：網址上的 ?v= 每版都變，但檔案沒改就沿用本機那份，不重新下載。
  *           ・檔案改了（雜湊不同）→ 下載新的、刪掉舊的那份。雜湊表沒有的檔案 → 直接走網路、不存。
  *           ・任何錯誤都退回一般下載（快取只是加速，壞了也不影響遊戲）。
  * ========================================================================== */
 'use strict';
-const CN = 'ol-assets-v1', BASE = new URL('./', self.location).pathname;
+const CN = 'ol-assets-v1', BASE = new URL('./', self.location).pathname, FAR = new URL('../oracle-land-assets/', self.location).pathname;
 let H = null, HV = null, HP = null;
 function ver() { return fetch(BASE + 'ver.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => j.v); }
 function hashes(v) { if (H && (!v || v === HV)) return Promise.resolve(H); if (HP && HP.v === (v || HP.v)) return HP.p;
@@ -19,7 +20,7 @@ function prune() { if (pruned === HV) return; pruned = HV;   /* 雜湊表換版�
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => { const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return; const u = new URL(q.url);
-  if (u.origin !== self.location.origin || !u.pathname.startsWith(BASE)) return; const rel = u.pathname.slice(BASE.length);
+  if (u.origin !== self.location.origin) return; const B = [BASE, FAR].find(b => u.pathname.startsWith(b)); if (!B) return; const rel = u.pathname.slice(B.length);   /* 兩個倉庫的路徑一樣，雜湊表也同一張：搬家不用重新下載 */
   if (!/^(a|pk)\//.test(rel) || rel === 'a/hash.json' || /\.(mp3|ogg|m4a)$/i.test(rel)) return;
   e.respondWith(serve(q, rel, u.searchParams.get('v'))); });
 async function serve(q, rel, v) {

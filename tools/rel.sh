@@ -24,22 +24,24 @@ open('ver.json', 'w').write('{"v":"%s"}' % V)
 HS = {}; HCF = os.path.expanduser('~/.ol_hashcache.json')
 try: HC = json.load(open(HCF))
 except Exception: HC = {}
-for root in ['a', 'pk']:
+FAR = '../oracle-land-assets/'   # 第二個倉庫：同一張雜湊表，鍵不含倉庫名
+for root, cut in [('a', 0), ('pk', 0), (FAR + 'a', len(FAR))]:
     for dp, dn, fn in os.walk(root):
         for f in fn:
             q = os.path.join(dp, f).replace(os.sep, '/')
             if q == 'a/hash.json': continue
             st = os.stat(q); sig = '%d:%d' % (st.st_size, int(st.st_mtime)); c = HC.get(q)
             if not c or c[0] != sig: c = HC[q] = [sig, hashlib.md5(open(q, 'rb').read()).hexdigest()[:10]]
-            HS[q] = c[1]
+            HS[q[cut:]] = c[1]
 json.dump(HC, open(HCF, 'w')); open('a/hash.json', 'w').write(json.dumps(HS, separators=(',', ':'), sort_keys=True))
 print('改到的 JS：', len(files))
 PY
+python3 tools/check_far.py || { echo '發佈前檢查失敗：分兩個倉庫的素材（未提交）'; exit 1; }
 python3 tools/gen_index.py
 for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
 node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義的變數（未提交）'; exit 1; }
 if [ "$SKIP" != "--skip-check" ]; then
-  (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 -m http.server 8777 >/dev/null 2>&1 &); sleep 1; }
+  (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 tools/serve.py 8777 >/dev/null 2>&1 &); sleep 1; }
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }
   node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }
   node tools/check_tk_kits.js || { echo '發佈前檢查失敗：天下爭霸武將招式／圖檔（未提交）'; exit 1; }

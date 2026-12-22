@@ -5,14 +5,14 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.829.0",
+   "ver": "r3.830.0",
    "purpose": ""
   },
   {
    "f": "12_anim.js",
    "on": true,
    "area": "",
-   "ver": "r3.822.0",
+   "ver": "r3.830.0",
    "purpose": "圖集索引 a/p/*.json：{pages:[webp…], act:{名:{loop,hit,f:[[sx,sy,w,h,ax,ay,m"
   },
   {
@@ -992,7 +992,7 @@
    "f": "146_bgm.js",
    "on": true,
    "area": "",
-   "ver": "r3.822.0",
+   "ver": "r3.830.0",
    "purpose": "背景音樂改用交接清單 music_catalog（42 首／44 檔，a/bgm/*.ogg）。"
   },
   {

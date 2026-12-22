@@ -2,9 +2,9 @@
 const { chromium } = require('playwright');
 const NOISE = /ERR_TUNNEL|GL Driver|GPU stall|favicon|net::ERR_|Failed to load resource/;
 const TAGS = /tp rework|tpmv|slashfx|ymrw|ring clone|hitfeel|kf teppo|wskill|rune hit|foe |tp |rework/i;
-/* 測試用伺服器沒開就自動開（python3 -m http.server 8777，倉庫根目錄） */
+/* 測試用伺服器沒開就自動開（tools/serve.py：倉庫根目錄＋第二個倉庫） */
 async function ensureServer() { const http = require('http'), path = require('path'); const ok = () => new Promise(r => { const q = http.get('http://localhost:8777/test.html', x => { x.resume(); r(true); }); q.on('error', () => r(false)); q.setTimeout(3000, () => { q.destroy(); r(false); }); });
-  if (await ok()) return; require('child_process').spawn('python3', ['-m', 'http.server', '8777'], { cwd: path.join(__dirname, '..'), detached: true, stdio: 'ignore' }).unref();
+  if (await ok()) return; require('child_process').spawn('python3', [path.join(__dirname, 'serve.py'), '8777'], { detached: true, stdio: 'ignore' }).unref();
   for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 200)); if (await ok()) return; } }
 module.exports = async function boot(page) { await ensureServer();
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +(process.env.VW || 844), height: +(process.env.VH || 390) } }); const ERR = [];
