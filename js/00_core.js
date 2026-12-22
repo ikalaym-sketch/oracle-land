@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
+ * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * 舊版    : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
- * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
  * 變更    : r3.17.1 版本號（記憶體回收，修正長時間遊玩後黑屏回首頁）。
  * 變更    : r3.17.0 版本號（鏡頭：地圖預設距離、情境自動鏡頭、移動前導）。
  * 變更    : r3.16.0 版本號（野太刀／薙刀／鎖鎌重做；千本櫻特效）。
@@ -23,13 +23,13 @@
  * 變更    : r3.0.2 版本號同時作為素材快取參數（?v=），更新後不會讀到舊圖。
  * 變更    : r2.0.0 字體大小（小／中／大）由 G.FS() 統一縮放 G.txt；存檔加 font、rpg（成長裝備，見 07_rpg）。
  *           r1.1.0 新遊戲起點改為環谷神社（hub_shrine）。
- * 說明    : 核心——設定、畫面比例（高度固定 390、寬度隨螢幕延伸＝任何比例滿版）、固定 60Hz 主迴圈、
+ * 說明    : 核心——設定、畫面比例（寬度隨螢幕延伸＝任何比例滿版；高度：手機 390，平板、電腦見 G.resize）、固定 60Hz 主迴圈、
  *           繪圖小工具、存檔（開機讀 1 次，之後只在換場景／對話結束時合併寫入，避免頻繁讀寫）。
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.830.0',
-  LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
+  VER: 'r3.831.0',
+  LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
   FONT: '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',
@@ -39,10 +39,18 @@ window.G = {
 };
 (function () {
   const cv = G.cv = document.getElementById('cv'), ctx = G.ctx = cv.getContext('2d');
+  /* r3.831.0：裝置分三種——電腦（主要用滑鼠）、平板（觸控、短邊 600 以上）、手機。
+   * 畫面高 LH：手機 390（不變）；平板＝讓寬度至少 844（跟手機同一套排版，不再整個放大）；電腦＝視窗高 ÷1.3，介於 390～560，視窗太窄時一樣保住 844 寬。
+   * 設定「介面大小」只在平板、電腦出現：小＝看到更多、字較小；大＝相反。 */
+  const devOf = (w, h) => { let fine = false; try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {} return fine ? 'pc' : Math.min(w, h) >= 600 ? 'tab' : 'phone'; };
+  const lhOf = (w, h) => { if (G.DEV === 'phone') return 390; const fit = 844 * h / w, D = (G.SAVE && G.SAVE.data) || {}, k = [1.15, 1, 0.87][D.uis === undefined ? 1 : D.uis] || 1; return Math.round(Math.max(390, Math.min(900, (G.DEV === 'pc' ? Math.max(Math.min(560, h / 1.3), fit) : fit) * k))); };
+  /* 視角（0 遠、1 中、2 近）：平板、電腦另外記，沒調過時預設「中」；手機照舊 */
+  G.ZI = () => { const D = G.SAVE.data; return G.DEV === 'phone' ? D.zoom : D.zoomL !== undefined ? D.zoomL : D.zoom === 2 ? 1 : D.zoom; };
+  G.setZI = i => { G.SAVE.data[G.DEV === 'phone' ? 'zoom' : 'zoomL'] = Math.max(0, Math.min(2, i)); G.SAVE.markDirty(); };
   G.resize = function () {
     const gq = G.SAVE && G.SAVE.data && G.SAVE.data.gfx !== undefined ? G.SAVE.data.gfx : 2;   /* r3.309.0：畫質 高 2／中 1／低 0 */
-    G.DPR = Math.min([1, 1.5, 2][gq] || 2, window.devicePixelRatio || 1, G.DPRCAP || 9);   /* r3.350.0：手機自動畫質 2 級起 DPRCAP＝1.25 */ G.FXK = [0.35, 0.6, 1][gq] || 1;
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = window.innerWidth, h = window.innerHeight, own = G.SAVE && G.SAVE.data && G.SAVE.data.gfx !== undefined; G.DEV = devOf(w, h); G.LH = lhOf(w, h);
+    G.DPR = Math.min(G.DEV === 'tab' && !own ? 1.5 : [1, 1.5, 2][gq] || 2, window.devicePixelRatio || 1, G.DPRCAP || 9);   /* 平板像素是手機的 3 倍：沒自己調過畫質時先用 1.5 倍 */   /* r3.350.0：手機自動畫質 2 級起 DPRCAP＝1.25 */ G.FXK = [0.35, 0.6, 1][gq] || 1;
     G.LW = Math.max(520, Math.round(G.LH * w / h));
     cv.width = Math.round(w * G.DPR); cv.height = Math.round(h * G.DPR);
     const cs = getComputedStyle(document.documentElement), k = G.LH / h, v = n => (parseFloat(cs.getPropertyValue(n)) || 0) * k;
@@ -61,7 +69,7 @@ window.G = {
   G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
-  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—'.includes(ch) ? 1 : 0; if (!n && /[0-9A-Za-z.%]/.test(ch)) { let k = 0; while (k < line.length - 1 && k < 10 && /[0-9A-Za-z.,%+\-]/.test(line[line.length - 1 - k])) k++; if (k && k < line.length - 1) n = k; }   /* r3.825：數字、英文不從中間斷行（原本「金 40／0。」） */ while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去；r3.283.0：開引號不放行尾 */ if (line) out.push(line); return out; };
+  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—'.includes(ch) ? 1 : 0; while (n && n < line.length - 1 && '，。、！？；：）」』…—'.includes(line[line.length - n])) n++;   /* r3.831.0：連續標點（」。）一起帶下去，不會變成標點開頭 */ if (!n && /[0-9A-Za-z.%]/.test(ch)) { let k = 0; while (k < line.length - 1 && k < 10 && /[0-9A-Za-z.,%+\-]/.test(line[line.length - 1 - k])) k++; if (k && k < line.length - 1) n = k; }   /* r3.825：數字、英文不從中間斷行（原本「金 40／0。」） */ while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去；r3.283.0：開引號不放行尾 */ if (line) out.push(line); return out; };
   G.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   G.backdrop = (img, dark) => { const s = Math.max(G.LW / img.width, G.LH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, (G.LW - w) / 2, (G.LH - h) / 2, w, h); if (dark) G.veil(dark); };
 
@@ -77,7 +85,7 @@ window.G = {
     backup() { try { const s = localStorage.getItem(KEY); if (s) localStorage.setItem(KEY + '_bak', s); return true; } catch (e) { return false; } },   /* r3.265.0：從頭開始覆寫前的備份 */
     load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
       this.data = Object.assign(this.fresh(), d && d.v === SV ? d : {}); return !!d; },
-    newGame() { const o = this.data || {}; this.data = this.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx']) if (o[k] !== undefined) this.data[k] = o[k]; this.dirty = true; this.flush(); },
+    newGame() { const o = this.data || {}; this.data = this.fresh(); for (const k of ['zoom', 'zoomL', 'uis', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx']) if (o[k] !== undefined) this.data[k] = o[k]; this.dirty = true; this.flush(); },
     markDirty() { this.dirty = true; },
     flush() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return true; if (!this.dirty || !this.data) return true;   /* 天下爭霸的仗（430）：沙盒存檔不寫入 */ try { localStorage.setItem(KEY, JSON.stringify(this.data)); this.dirty = false; return true; } catch (e) { return false; } }
   };

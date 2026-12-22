@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　選章頁可以走水路（渡船）
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.798.0  (2026-12-18)　行旅繪圖地圖多時改成捲動（縮圖不再縮小）；天下爭霸的仗（430 TK.LIVE.on）時的判斷
  * 舊版    : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
- * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 變更    : r3.66.0 新增。兩岸城城南告示牌改成「街道路程圖」畫面（原本是對話選項＋◆／✓ 符號、每頁 5 個）：
  *           ・左：12 章直式木札（可捲動），左側圓印寫章數，右側蓋章表示狀態——朱印「進行中」、墨印「平定」、未開放＝暗木札「未踏」。
  *           ・右：和紙面板——該章地圖縮圖、敵人等級、主線／支線進度、目前任務地點、兩個探索區（可直接出發）。
@@ -24,11 +24,14 @@
     if (L && typeof L.text === 'string' && L.text.indexOf('（告示牌上畫著城南街道') === 0) { RT.open(); return; } return ds0(list, done); };
   const close0 = M.close.bind(M); M.close = function () { M.route = 0; close0(); };
   /* 縮圖：載入一次、縮小後保存 */
+  /* r3.831.0：這些地圖最上面有一段是補的天空（鏡頭看不到），縮圖從這個高度開始取 */
+  const SKY = { Q_kyoto_day: 228, Q_kyoto_night: 226, W_R03_03: 178, W_R03_06: 106, W_R03_07: 64, W_R04_02: 154, W_R04_04: 104, W_R04_06: 206, W_R05_01: 162, W_R05_02: 170, W_R05_04: 156, W_R05_05: 236, W_R05_07: 62, W_R06_01: 166, W_R06_03: 218, W_R06_04: 130, W_R06_05: 144, W_R06_06: 152, W_R07_01: 194, W_R07_03: 194, W_R07_04: 196, W_R07_05: 216, W_R07_07: 220, W_R08_01: 182, W_R08_03: 182, W_R08_04: 184, W_R08_05: 166, W_R09_01: 148, W_R09_03: 150, W_R09_05: 154, W_R09_07: 206, W_R10_01: 60, W_R10_04: 106, W_R10_06B: 122, W_R12_01: 160, W_R12_02: 114, W_R12_02B: 102, W_R12_03: 176, W_R12_07: 172 };
   function thumb(id) { const T = RT.th; if (T[id] !== undefined) return T[id]; T[id] = null;
-    const mk = img => { const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), s = Math.max(320 / img.width, 150 / img.height);
+    const base = (G.EXPLORE && G.EXPLORE.EX[id] && G.EXPLORE.EX[id].b) || id, mk = img => { const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), s = Math.max(320 / img.width, 150 / img.height), sk = (SKY[base] || 0) * img.height / 941;
+      if (sk) { const h = Math.min(img.height - sk, img.width * 150 / 320), w = h * 320 / 150; g.imageSmoothingQuality = 'high'; g.drawImage(img, (img.width - w) / 2, sk, w, h, 0, 0, 320, 150); T[id] = c; return; }
       g.drawImage(img, (320 - img.width * s) / 2, (150 - img.height * s) * 0.4, img.width * s, img.height * s); T[id] = c; };
     if (G.IMG[id]) { mk(G.IMG[id]); return T[id]; }
-    const base = (G.EXPLORE && G.EXPLORE.EX[id] && G.EXPLORE.EX[id].b) || id, tryL = ['a/m/' + base + '.webp', 'a/' + base + '.webp'];
+    const tryL = ['a/m/' + base + '.webp', 'a/' + base + '.webp'];
     const go = k => { if (k >= tryL.length) { T[id] = false; return; } const i = new Image(); i.onload = () => mk(i); i.onerror = () => go(k + 1); (G.PACK ? G.PACK.src(tryL[k]) : Promise.resolve(tryL[k])).then(s => { i.src = s; }, () => go(k + 1)); };
     go(0); return null; }
   const exOf = c => { const EX = (G.EXPLORE && G.EXPLORE.EX) || {}; return Object.keys(EX).filter(k => EX[k].c === c && G.D.scenes[k]).sort(); };

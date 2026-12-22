@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 438_ink_page.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　新增：劇情模式水墨頁共用外框與元件
  * 內容    : ・IP.open(o)：左墨色選單（圖示＋標題＋分頁＋數字）、右和紙內容、下墨色底列（說明＋返回）；開關與捲動沿用 UV.openNpc
  *           ・元件：head 標題線、list 清單（選中＝紅筆）、name 大標＋紅印、diff 一排選項、row 一行資料、btn 墨筆按鈕、para 折行、art 大圖
@@ -80,7 +81,7 @@
   const FD = new Map(); function fade(x, y, w, h, up) { const c0 = BG && BG.c; if (!c0) return; const D = c0.width / Math.ceil(G.LW * Math.min(2, G.DPR || 2)) * Math.min(2, G.DPR || 2), X = Math.max(0, Math.round(x * D)), Y = Math.round(y * D), W = Math.min(c0.width - X, Math.round(w * D)), H = Math.round(h * D), k = [BG.key, X, Y, W, H, up].join(); let c = FD.get(k); if (!c) { c = document.createElement('canvas'); c.width = Math.max(1, W); c.height = Math.max(1, H); const g = c.getContext('2d'); g.drawImage(c0, X, Y, W, H, 0, 0, W, H); g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(0, up ? H : 0, 0, up ? 0 : H); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.85, '#000'); g.fillStyle = q; g.fillRect(0, 0, W, H); FD.set(k, c); if (FD.size > 8) FD.delete(FD.keys().next().value); } ctx.drawImage(c, X / D, Y / D, W / D, H / D); }
   const TOT = {}; IP.scroll = function (key, x, y, w, h, f) { const U = M.ui, z = IP.z, tot = TOT[key] || 0, off = U.scrollArea(key, x - 4 * z, y, w + 8 * z, h, tot); U.clip(x - 6 * z, y, w + 12 * z, h); let e = y; try { e = f(y + off); } finally { ctx.restore(); } TOT[key] = e - (y + off); if (-off + h < tot - 6) fade(x - 6 * z, y + h - 20 * z, w + 12 * z, 20 * z, 0); if (off < -2) fade(x - 6 * z, y, w + 12 * z, 14 * z, 1); IP.more(x + w / 2, y + h - 1 * z, -off + h < tot - 6); };
   /* 圓格：每列 cols 個；items { n, draw(x, y, s), ring, up, dot, lk, dim, sub }；選中＝朱紅底 */
-  IP.grid = function (key, x, y, w, h, L, cur, set, o) { o = o || {}; const z = IP.z, U = M.ui, cols = o.cols || 3, CW = w / cols, lh = 15 * fsz(), rows = Math.max(o.rows || 2, Math.floor(h / (CW * .92 + lh + 10 * z))), RH = h / rows, tot = Math.ceil(L.length / cols) * RH, r = Math.min(CW * .4, (RH - lh - 10 * z) / 2, 38 * z), off = U.scrollArea(key, x, y, w, h, tot); U.clip(x - 4 * z, y, w + 8 * z, h);
+  IP.grid = function (key, x, y, w, h, L, cur, set, o) { o = o || {}; const z = IP.z, U = M.ui, cols = o.cols || 3, CW = w / cols, lh = 15 * fsz(), rows = Math.max(o.rows || 2, Math.floor(h / (Math.min(CW * .92, 82 * z) + lh + 10 * z))), RH = h / rows, tot = Math.ceil(L.length / cols) * RH, r = Math.min(CW * .4, (RH - lh - 10 * z) / 2, 38 * z), off = U.scrollArea(key, x, y, w, h, tot); U.clip(x - 4 * z, y, w + 8 * z, h);
     L.forEach((it, i) => { const cx = x + (i % cols + .5) * CW, yy = y + off + Math.floor(i / cols) * RH, cy = yy + r + 4 * z, on = i === cur; if (yy > y + h || yy + RH < y) return; IP.disc(cx, cy, r, on, it.ring); if (it.draw) { ctx.save(); if (it.dim) ctx.globalAlpha *= .4; it.draw(cx - r * .74, cy - r * .74, r * 1.48); ctx.restore(); }
       if (it.up) T('▲', cx + r * .72, cy - r * .68, 13, '#2F8F3A', 'center', 900); if (it.dot) { ctx.fillStyle = '#D8432C'; ctx.beginPath(); ctx.arc(cx - r * .74, cy - r * .7, 4 * z, 0, 6.283); ctx.fill(); } if (it.lk) { ctx.fillStyle = C.red; G.rr(cx + r * .42, cy + r * .5, 17 * z, 17 * z, 3); ctx.fill(); T('鎖', cx + r * .42 + 8.5 * z, cy + r * .5 + 9 * z, 10.5, C.cream, 'center', 900); }
       TF(it.n, cx, cy + r + 5 * z + lh / 2, CW - 6 * z, 12.5, on ? C.red : it.dim ? C.dim : C.ink, 'center', on ? 900 : 700, 9); U.hit(cx - CW / 2, yy, CW, RH, () => set(i)); });
@@ -166,7 +167,7 @@
   IP.open = function (o) { IP.preload(); SW0 = { k: '', t: 0 }; UV.openNpc({ glyph: '', title: o.title, ink: o, draw() {}, onClose: () => { if (o.onClose) o.onClose(); } }); };
   /* 選單關掉就把外框、筆畫、大圖還回去 */
   IP.free = () => { BG = null; FD.clear(); PC.clear(); BI.clear(); SI.clear(); }; { const cl0 = M.close; M.close = function () { const r = cl0.apply(this, arguments); if (!M.open) IP.free(); return r; }; }
-  IP.frame = function (o) { M.hits = []; M.area = []; const FS = G.FS; G.FS0 = FS; const pine = o.pine !== false, g = geo(pine), z = IP.z = g.z; G.FS = () => FS() * z; if (BG === null) BG = undefined;
+  IP.frame = function (o) { M.hits = []; M.area = []; const FS = G.FS; G.FS0 = FS; const pine = o.pine !== false, g = geo(pine), z = IP.z = g.z; IP.tall = Math.max(1, Math.min(1.35, g.LH / (390 * z)));   /* r3.831.0：平板比手機高多少（主角、格子、主選單間距用） */ G.FS = () => FS() * z; if (BG === null) BG = undefined;
     try { ctx.drawImage(compose(g), 0, 0, G.LW, G.LH); const K = Math.min(1.18, Math.max(1, FS()));
       /* 左：標題、分頁、數字 */
       const lx = g.sl + (g.sl > 20 ? 0 : 12 * z), ty = G.SAFE.t + 40 * z, tab = o.tabs ? o.tabs() : [], is = 28 * z * K, mr = g.sl + g.mw; if (!o.bare) { icon(o.icon, lx, ty - is / 2, is); TF(o.title, lx + is + 7 * z, ty + 1, mr - lx - is - 9 * z, 20, C.gold, 'left', 900, 12); if (o.titleTap) hit(0, 0, mr, ty + is * .7, o.titleTap); }

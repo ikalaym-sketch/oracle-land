@@ -20,7 +20,7 @@ function prune() { if (pruned === HV) return; pruned = HV;   /* 雜湊表換版�
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => { const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return; const u = new URL(q.url);
-  if (u.origin !== self.location.origin) return; const B = [BASE, FAR].find(b => u.pathname.startsWith(b)); if (!B) return; const rel = u.pathname.slice(B.length);   /* 兩個倉庫的路徑一樣，雜湊表也同一張：搬家不用重新下載 */
+  if (u.origin !== self.location.origin) return; const B = [FAR, BASE].find(b => u.pathname.startsWith(b)); if (!B) return; const rel = u.pathname.slice(B.length);   /* 兩個倉庫的路徑一樣，雜湊表也同一張：搬家不用重新下載 */
   if (!/^(a|pk)\//.test(rel) || rel === 'a/hash.json' || /\.(mp3|ogg|m4a)$/i.test(rel)) return;
   e.respondWith(serve(q, rel, u.searchParams.get('v'))); });
 async function serve(q, rel, v) {

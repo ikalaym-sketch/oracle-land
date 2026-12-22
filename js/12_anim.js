@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
+ * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * 舊版    : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
  * 舊版    : r3.793.0  (2026-12-17)　上色剪影 drawTint（劇情黑影用）
  * 舊版    : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
- * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
  *           第一次用到才下載該包、之後瀏覽器快取（包名含內容雜湊，沒改的包改版也不重抓）；圖片以 blob 切片解碼，用到哪張才解哪張。
@@ -39,7 +39,7 @@
   };
   /* r3.641.0：低記憶體手機（讀到 8GB 以下，或讀不到＝iPhone 等）敵人、NPC 圖集解碼後縮成半尺寸（顯示卡與記憶體用量約 1/4）。
    *  座標照舊用原尺寸：圖上記 __hs＝0.5，所有 drawImage 自動把來源範圍 ×0.5（WebGL 層在 219 處理）。設定頁可改 自動／開／關（重開生效） */
-  const HSK = /^(e_|n_)/; G.HALF = () => { const v = (G.SAVE && G.SAVE.data && G.SAVE.data.halfres) | 0; if (v === 1) return true; if (v === 2) return false; return !((navigator.deviceMemory || 0) >= 8); };
+  const HSK = /^(e_|n_)/; G.HALF = () => { const v = (G.SAVE && G.SAVE.data && G.SAVE.data.halfres) | 0; if (v === 1) return true; if (v === 2) return false; const m = navigator.deviceMemory || 0; return G.DEV === 'phone' ? m < 8 : m > 0 && m < 4; };   /* r3.831.0：平板、電腦讀不到記憶體（iPad、Safari、Firefox）時用原尺寸，螢幕大縮一半會糊 */
   { const PD = CanvasRenderingContext2D.prototype, d0 = PD.drawImage; PD.drawImage = function (im) { const hs = im && im.__hs; if (!hs) return d0.apply(this, arguments); const n = arguments.length, a = arguments;
       if (n >= 9) return d0.call(this, im, a[1] * hs, a[2] * hs, a[3] * hs, a[4] * hs, a[5], a[6], a[7], a[8]); if (n >= 5) return d0.apply(this, a); return d0.call(this, im, a[1], a[2], im.width / hs, im.height / hs); }; }
   function halve(im, key) { if (!HSK.test(key) || !window.createImageBitmap || !G.HALF() || im.naturalWidth < 512) return Promise.resolve(im);

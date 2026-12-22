@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 01_assets.js
- * Version : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
+ * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * 舊版    : r3.322.0  (2026-12-01)　赤鬼換新圖（鬼的紅色版 Y001-4）；隨機出怪不再固定 30% 赤鬼；圖未載好改抽本圖已載的妖怪
  * 舊版    : r3.138.0  (2026-11-27)　r3.138.0：開機多載首頁背景 title_bg（富士山頂上半部）
  * 舊版    : r3.9.1  (2026-11-13)
  * 變更    : r3.9.1 圖片網址改經 G.PACK.src（在素材包內就從包切片）。
@@ -39,7 +40,7 @@ G.ASSET = {
       ['face_soma', 'a/face_soma.webp'], ['face_shiro', 'a/face_shiro.webp'], ['npc', 'a/npc.webp'],
       ['face_xue', 'a/face_xue.webp'], ['face_matsu', 'a/face_matsu.webp'], ['face_okan', 'a/face_okan.webp'], ['face_gen', 'a/face_gen.webp'], ['face_kota', 'a/face_kota.webp'], ['face_smith', 'a/face_smith.webp'],
       ['hub_shrine', 'a/hub_shrine.webp'],
-      ['W_R01_01', 'a/W_R01_01.webp'], ['W_R01_03', 'a/W_R01_03.webp'], ['W_R01_04', 'a/W_R01_04.webp'], ['W_R01_07', 'a/W_R01_07.webp'], ['title_bg', 'a/title_bg.webp']
+      ['W_R01_01', 'a/W_R01_01.webp'], ['W_R01_03', 'a/W_R01_03.webp'], ['W_R01_04', 'a/W_R01_04.webp'], ['W_R01_07', 'a/W_R01_07.webp']
     ])]).then(r => { this.legacy(); return r; });
   }
 };
