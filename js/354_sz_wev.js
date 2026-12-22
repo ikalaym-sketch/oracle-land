@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/354_sz_wev.js
- * 版本    : r3.781.0  (2026-12-16)　山賊殘部（先借本傳山賊）、放走屠剛的護送少一次埋伏、世界頭目鑿齒／封豨、器紋 5%、兇獸懸賞、昭寧的龍紋玉（飾品）
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.781.0  (2026-12-16)　山賊殘部（先借本傳山賊）、放走屠剛的護送少一次埋伏、世界頭目鑿齒／封豨、器紋 5%、兇獸懸賞、昭寧的龍紋玉（飾品）
  * 舊版    : r3.780.0  (2026-12-16)　朱厭結緣後，拒馬關攻關少一波（355）
  * 舊版    : r3.778.0  (2026-12-16)　新增：神州世界事件與世界頭目（FINALE_SHENZHOU_PLAN v3 11.13）
  * 說明    : 一、開放：「一個月」結束（szm_done）後；只在神州地圖出現（本傳、外傳的世界事件照舊只在原本的地圖）。
@@ -147,19 +148,15 @@
   function wbWon(id, n, lv) { const b = BT(); b.cnt[id] = (b.cnt[id] || 0) + 1; if (F().ep_tianjing) { b.claim.push({ id, n, lv }); G.UI.toast('去天京找昭寧領懸賞'); } G.SAVE.markDirty();
     if (Math.random() < 0.05 && G.SZMK && G.SZMK.give) G.SZMK.give(); }
   const BS = { s: 0 };
-  function bountyPanel() { const UV = G.UIV2; if (!UV || !UV.openNpc) return; BS.s = 0;
-    UV.openNpc({ glyph: '賞', title: '昭寧・兇獸懸賞', right: () => '待領 ' + BT().claim.length + ' 份', draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui, b = BT(), now = wbNow();
-      const lw = Math.floor((w - 8) * 0.44), rx = x + lw + 8, rw = w - lw - 8, P = 12, RH = Math.max(34, 34 * fs); UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
-      const top = y + 8, lh = h - 16, tot = WB.length * (RH + 2), off = U.scrollArea('npcL', x, top, lw, lh, tot); U.clip(x + 2, top, lw - 4, lh);
-      WB.forEach((q, i) => { const yy = top + off + i * (RH + 2), on = i === BS.s, rx0 = x + 8, rw0 = lw - 16; if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
-        const tag = now && now.id === q[0] ? '出沒中' : (b.cnt[q[0]] ? '討伐 ' + b.cnt[q[0]] : '—'), pw = UV.plaque(tag, rx0 + 10, yy + (RH - 19 * fs) / 2, 11); G.txt(q[1], rx0 + 18 + pw, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, 700);
-        M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: RH, f: () => { BS.s = i; } }); });
-      ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
-      const q = WB[BS.s], RH2 = Math.max(26, 26 * fs); let yy = y + P; G.txt(q[1], rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); yy += 30 * fs;
-      [['現在', now && now.id === q[0] ? '出沒在「' + nm(now.map) + '」・剩 ' + Math.max(0, Math.ceil((now.until - Date.now()) / 60000)) + ' 分' : '沒有消息'], ['討伐', (b.cnt[q[0]] || 0) + ' 次'], ['懸賞', '每次：錢與妖玉（照頭目等級）'], ['待領', b.claim.length + ' 份']]
-        .forEach(([l, t], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t); yy += RH2 + 2; });
-      const bw = 110, bh = 36; if (now && now.id === q[0]) UV.button(rx + P, y + h - P - bh, bw, bh, '前往', () => { M.close(); if (G.HUB && G.HUB.travel) G.HUB.travel(0, '你們趕往「' + nm(now.map) + '」……', [], now.map); else SC.trans = { t: 0, to: now.map }; });
-      if (b.claim.length) UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '領賞（' + b.claim.length + '）', () => { const L2 = b.claim.splice(0); let g = 0, y2 = 0; for (const c of L2) { g += Math.round(300 + (c.lv || 100) * 40); y2 += 3; }
+  function bountyPanel() { const IP = G.INKP; BS.s = Math.max(0, WB.findIndex(q => (wbNow() || {}).id === q[0]));   /* r3.827.0：水墨頁 */
+    IP.open({ icon: 'quest', title: '兇獸懸賞', host: 'zhaoning', stat: () => ['待領', BT().claim.length + ' 份'], draw(a) { const C = IP.C, z = a.z, { lw, rx, rw, hy } = IP.cols(a), M = G.MENU, b = BT(), now = wbNow(), q = WB[BS.s], here = now && now.id === q[0];
+      IP.art(IP.boss(q[0], q[1].replace('的幻影', '')), a.x + lw + 2 * z, a.y + 34 * z, rx - a.x - lw - 10 * z, a.h - 32 * z);
+      const top = IP.head('懸賞名單', a.x, hy, lw); IP.list('inkwb', a.x, top, lw, a.bot - top - 14 * z, WB.map(w => ({ n: w[1], tag: now && now.id === w[0] ? '出沒中' : b.cnt[w[0]] ? '×' + b.cnt[w[0]] : '', tagc: now && now.id === w[0] ? C.red : C.sub })), BS.s, i => { BS.s = i; });
+      let y = IP.name(q[1], rx, a.y + 48 * z, rw, here ? '出沒中' : null); const rh = IP.rh() + 2 * z;
+      for (const [l, v, c] of [['現在', here ? nm(now.map) : '沒有消息', here ? C.red : C.dim]].concat(here ? [['還會待', Math.max(0, Math.ceil((now.until - Date.now()) / 60000)) + ' 分']] : [], [['討伐', (b.cnt[q[0]] || 0) + ' 次'], ['懸賞', '錢與妖玉（照頭目等級）'], ['待領', b.claim.length + ' 份', b.claim.length ? C.up : C.dim]])) y = IP.row(l, v, rx, y, rw, rh, c);
+      const bh = IP.BH(), by = a.bot - bh - 4 * z, n = (here ? 1 : 0) + (b.claim.length ? 1 : 0), bw = Math.min((rw - 8 * z * (n - 1)) / Math.max(1, n), 170 * z), x0 = rx + (rw - bw * n - 8 * z * (n - 1)) / 2;
+      if (here) IP.btn(x0, by, bw, bh, '前往', () => { M.close(); if (G.HUB && G.HUB.travel) G.HUB.travel(0, '你們趕往「' + nm(now.map) + '」……', [], now.map); else SC.trans = { t: 0, to: now.map }; }, b.claim.length ? 'sub' : 'main');
+      if (b.claim.length) IP.btn(x0 + (here ? bw + 8 * z : 0), by, bw, bh, '領賞　' + b.claim.length, () => { const L2 = b.claim.splice(0); let g = 0, y2 = 0; for (const c of L2) { g += Math.round(300 + (c.lv || 100) * 40); y2 += 3; }
         G.RPG.d().gold += g; G.RPG.d().yg = (G.RPG.d().yg || 0) + y2; G.SAVE.markDirty(); G.UI.banner('兇獸懸賞', '錢 +' + g + '・妖玉 +' + y2); }, 'main'); } }); }
   /* 昭寧的龍紋玉（飾品，名物）：對世界頭目、兇獸、頭目 +15% */
   (function jade() { const MB = G.MEIBUTSU, R = G.RPG; if (!MB || !MB.UQ || !MB.make || !R.addItem) return setTimeout(jade, 150);

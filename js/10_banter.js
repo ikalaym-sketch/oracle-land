@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 10_banter.js
- * Version : r3.793.0  (2026-12-17)　閒聊分七段進度（神州再分三段）＋場景台詞；抽籤袋整輪說完才重複；對話組可分段
+ * Version : r3.827.0  (2026-12-22)　閒聊泡泡改墨筆底
+ * 舊版    : r3.793.0  (2026-12-17)　閒聊分七段進度（神州再分三段）＋場景台詞；抽籤袋整輪說完才重複；對話組可分段
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　左上面板加寬，閒聊避開範圍跟著加寬
  * 舊版    : r3.486.0  (2026-12-01)　夥伴不在場／合戰中不說話
@@ -101,16 +102,16 @@
   };
   /* r3.19.1：說話的夥伴在場時，改畫在夥伴頭頂的泡泡（不再與左側頭像重疊） */
   /* r3.146.0：左上頭像欄範圍（主角＋夥伴＋放招泡泡） */
-  const hudRect = () => { const n = (G.PARTY && G.PARTY.list ? G.PARTY.list.length : 0); return { x1: Math.max(Math.min(G.SAFE.l, 6) + 8 + 44 + 46 + 120, (G.UI && G.UI.PR) || 0), y1: G.SAFE.t + 84 + n * 58 }; };
+  const hudRect = () => { const n = (G.PARTY && G.PARTY.list ? G.PARTY.list.length : 0); return { x1: Math.max(Math.min(G.SAFE.l, 6) + 8 + 44 + 46 + 120, (G.UI && G.UI.PR) || 0), y1: (G.SUMI && G.SUMI.bot && n ? G.SUMI.bot : G.SUMI && G.SUMI.top) || G.SAFE.t + 84 + n * 58 }; };
   function head(c, d, a) { const P = G.PARTY && G.PARTY.list.find(q => q.id === c.id && q.st !== 'down'); if (!P || G.DLG.active()) return false;
     const sc = G.SC.depth(P.y), p = G.SC.toScreen(P.x, P.y - G.HERO_H * sc * 1.25); if (p.x < 0 || p.x > G.LW || p.y < 0 || p.y > G.LH) return false;
     ctx.globalAlpha = Math.max(0, a); ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`;
     const lines = G.wrap(c.text, Math.min(240, G.LW * 0.32)), lh = 16 * G.FS(), w = Math.max(...lines.map(l => ctx.measureText(l).width), ctx.measureText(d.name).width) + 22, h = 20 + lines.length * lh;
-    let x = Math.max(8 + G.SAFE.l, Math.min(G.LW - w - 8 - G.SAFE.r, p.x - w / 2)), y = Math.max(8 + G.SAFE.t, p.y - h - 10), dn = false;
+    let x = Math.max(8 + G.SAFE.l, Math.min(G.LW - w - 8 - G.SAFE.r, p.x - w / 2)), y = Math.max(8 + G.SAFE.t, G.SUMI.low() + 6, p.y - h - 10), dn = false;
     const hud = hudRect(); if (c._dn === undefined) c._dn = x < hud.x1 && y < hud.y1; if (c._dn) { const f = G.SC.toScreen(P.x, P.y); y = Math.min(G.LH - h - 8, f.y + 14); dn = true; }   // r3.168.0：上／下只在開頭決定一次
     if (c._bx === undefined) { c._bx = x; c._by = y; } else { c._bx += (x - c._bx) * 0.12; c._by += (y - c._by) * 0.12; } x = c._bx; y = c._by;   // r3.168.0：位置平滑，不跟著上下飄   // r3.146.0：會壓到左上頭像欄 → 改畫在腳下
-    ctx.fillStyle = 'rgba(14,9,12,.86)'; G.rr(x, y, w, h, 9); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.55)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 9); ctx.stroke();
-    const tx = Math.max(x + 12, Math.min(x + w - 12, p.x)); ctx.fillStyle = 'rgba(14,9,12,.86)'; ctx.beginPath(); if (dn) { ctx.moveTo(tx - 6, y + 1); ctx.lineTo(tx + 6, y + 1); ctx.lineTo(tx, y - 8); } else { ctx.moveTo(tx - 6, y + h - 1); ctx.lineTo(tx + 6, y + h - 1); ctx.lineTo(tx, y + h + 8); } ctx.closePath(); ctx.fill();
+    G.SUMI.both(x - 14, y - 4, w + 28, h + 9, 20);
+    const tx = Math.max(x + 12, Math.min(x + w - 12, p.x)); ctx.fillStyle = 'rgba(24,21,18,.93)'; ctx.beginPath(); if (dn) { ctx.moveTo(tx - 6, y + 1); ctx.lineTo(tx + 6, y + 1); ctx.lineTo(tx, y - 8); } else { ctx.moveTo(tx - 6, y + h - 1); ctx.lineTo(tx + 6, y + h - 1); ctx.lineTo(tx, y + h + 8); } ctx.closePath(); ctx.fill();
     G.txt(d.name, x + 11, y + 11, 10, G.C.gold, 'left', G.FONT_S, 900); lines.forEach((l, i) => G.txt(l, x + 11, y + 11 + (i + 1) * lh, 12, G.C.ink, 'left', G.FONT, 700));
     ctx.globalAlpha = 1; return true; }
   B.draw = function () {
@@ -118,8 +119,8 @@
     if (d && head(c, d, a)) return;
     ctx.globalAlpha = Math.max(0, a); ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`;
     const lines = G.wrap(c.text, Math.min(320, G.LW * 0.42)), lh = 17 * G.FS(), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 50, h = 22 + lines.length * lh;
-    const bar = (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => (e.boss || e.elite) && e.st !== 'dead'), x = (G.LW - w) / 2, y = G.SAFE.t + (bar ? 84 : 40) * G.FS();   // r3.146.0：講話的人不在畫面上 → 上方中央（避開頭像欄、頭目血條）
-    ctx.fillStyle = 'rgba(14,9,12,.82)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
+    const bar = (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => (e.boss || e.elite) && e.st !== 'dead'), x = (G.LW - w) / 2, y = Math.max(G.SAFE.t + (bar ? 84 : 40) * G.FS(), G.SUMI.low() + 8);   // r3.146.0：講話的人不在畫面上 → 上方中央（避開頭像欄、頭目血條）
+    G.SUMI.both(x - 14, y - 4, w + 28, h + 9, 20);
     if (d.face && G.IMG[d.face]) { ctx.save(); ctx.beginPath(); ctx.arc(x + 20, y + 20, 13, 0, 6.283); ctx.clip(); ctx.drawImage(G.IMG[d.face], x + 7, y + 7, 26, 26); ctx.restore(); }
     else { ctx.fillStyle = '#3a2a30'; ctx.beginPath(); ctx.arc(x + 20, y + 20, 13, 0, 6.283); ctx.fill(); G.txt(d.name[0], x + 20, y + 21, 12, G.C.gold, 'center', G.FONT_S, 900); }
     G.txt(d.name, x + 40, y + 12, 10, G.C.gold, 'left', G.FONT_S, 900);

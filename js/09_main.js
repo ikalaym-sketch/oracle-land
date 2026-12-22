@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * Version : r3.827.0  (2026-12-22)　首頁「旅程回憶」改水墨整頁（結局圖鑑、神諭之地記）
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 天下合戰每格分段防錯
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
@@ -22,10 +23,11 @@
 (function () {
   const ctx = G.ctx; let hasSave = false, titleB = [], err = '', conf = null, memo = null, sel = null;   /* r3.674.0：sel＝首頁兩段式點擊目前選中的按鈕名 */   /* r3.300.0：memo＝首頁「回憶」 */   /* r3.265.0：conf＝「從頭開始」確認框 */
   G.MAIN = {
+    memo: () => !!memo,   /* 首頁回憶開著（04 用） */
     tap(p) {
       if (G.mode === 'end') { G.toTitle(); return; }
       if (G.mode !== 'title') return;
-      if (memo) { if (!p) return; for (const b of memo.B) if (G.UI.hit(p, b)) return b.f(); return; }
+      if (memo) return;   /* 觸控由 04 交給水墨頁 */
       if (!p) return hasSave ? cont() : fresh();
       if (G.HOME && G.HOME.goT) { if (G.HOME.skip) G.HOME.skip(); return; }
       for (const b of titleB) if (G.UI.hit(p, b)) { if (b.crest || b.pill) return b.f(); if (sel !== b.n) { sel = b.n; layoutTitle(); return; } sel = null; layoutTitle(); if (G.HOME) G.HOME.hit(b); return b.f(); }   /* r3.674.0：第一次點＝選中放大，第二次才執行 */
@@ -133,29 +135,17 @@
     return out; }
   const NG2CAP = { ng2_01: '三神器繞著寶珠轉，地上的法陣亮了起來。', ng2_02: '三百年前，神社的後山。', ng2_03: '光柱裡，她慢慢落了下來。', ng2_04: '那年春天，後山的神社。' };
   function openMemo() { const S = G.SAVE.data; let rec = S.rb && S.rb.last; if (!rec && G.BOOK && G.BOOK.snap) try { rec = G.BOOK.snap(); } catch (e) { rec = null; }
-    memo = { tab: 0, i: 0, vol: 0, pg: 0, list: endList(), rec, B: [] }; for (const k of memo.list) if (!G.IMG['end_' + k]) G.ASSET.img('end_' + k, 'a/end/' + k + '.webp?v=' + G.VER).catch(() => 0); }
-  function mbtn(x, y, w, h, n, f, on, off) { memo.B.push({ x, y, w, h, f: off ? () => {} : f }); ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(40,28,34,.92)'; G.rr(x, y, w, h, h / 2); ctx.fill();
-    ctx.strokeStyle = off ? 'rgba(227,194,122,.25)' : 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, h / 2); ctx.stroke(); G.txt(n, x + w / 2, y + h / 2 + 1, 13, off ? '#7a6f66' : G.C.ink, 'center', G.FONT_S, 900); }
-  function drawMemo() { const m = memo, T = 12 + G.SAFE.t, Lx = 16 + G.SAFE.l, Rx = G.LW - 16 - G.SAFE.r; m.B = []; G.veil(0.82);
-    G.txt('回憶', Lx, T + 17, 18, G.C.gold, 'left', G.FONT_S, 900);
-    mbtn(Lx + 70, T, 110, 34, '結局圖鑑', () => { m.tab = 0; }, m.tab === 0); mbtn(Lx + 188, T, 120, 34, '神諭之地記', () => { m.tab = 1; m.pg = 0; }, m.tab === 1);
-    mbtn(Rx - 90, T, 90, 34, '✕ 返回', () => { memo = null; layoutTitle(); });
-    const top = T + 48, bot = G.LH - 14 - G.SAFE.b;
-    if (m.tab === 0) { const L = m.list; if (!L.length) { G.txt('還沒有看過的結局', G.LW / 2, (top + bot) / 2, 14, G.C.dim, 'center', G.FONT, 700); return; }
-      m.i = Math.max(0, Math.min(L.length - 1, m.i)); const k = L[m.i], im = G.IMG['end_' + k], aw = Rx - Lx - 100, ah = bot - top - 50, sc = im ? Math.min(aw / im.width, ah / im.height) : 1, iw = im ? im.width * sc : aw, ih = im ? im.height * sc : ah, ix = (G.LW - iw) / 2, iy = top + (ah - ih) / 2;
-      if (im) ctx.drawImage(im, ix, iy, iw, ih); else { ctx.fillStyle = 'rgba(40,28,34,.8)'; G.rr(ix, iy, iw, ih, 8); ctx.fill(); G.txt('載入中…', G.LW / 2, iy + ih / 2, 13, G.C.dim, 'center'); }
-      const cap = ((G.ENDING && G.ENDING.CAP) || {})[k] || NG2CAP[k] || ''; G.txt(cap, G.LW / 2, bot - 30, 13, G.C.ink, 'center', G.FONT, 600); G.txt((m.i + 1) + '／' + L.length, G.LW / 2, bot - 8, 11, G.C.dim, 'center', G.FONT, 700);
-      mbtn(Lx, top + ah / 2 - 22, 44, 44, '◀', () => { m.i = (m.i - 1 + L.length) % L.length; }); mbtn(Rx - 44, top + ah / 2 - 22, 44, 44, '▶', () => { m.i = (m.i + 1) % L.length; }); return; }
-    const BK = G.BOOK; if (!BK || !BK.VOL || !m.rec) { G.txt('還沒有可以讀的紀錄', G.LW / 2, (top + bot) / 2, 14, G.C.dim, 'center', G.FONT, 700); return; }
-    const n = BK.VOL.length, lw = Math.min(200, (Rx - Lx) * 0.3), rh = Math.min(30, (bot - top) / n - 2);
-    for (let i = 0; i < n; i++) { const t = BK.text(i, m.rec); const yy = top + i * (rh + 2), on = i === m.vol; memo.B.push({ x: Lx, y: yy, w: lw, h: rh, f: () => { m.vol = i; m.pg = 0; } });
-      ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(40,28,34,.7)'; G.rr(Lx, yy, lw, rh, 5); ctx.fill(); G.txt(t.vol + '　' + t.name, Lx + 10, yy + rh / 2 + 1, 11, on ? G.C.ink : '#cfc4b0', 'left', G.FONT, 700); }
-    const px = Lx + lw + 14, pw = Rx - px, t = BK.text(m.vol, m.rec); ctx.fillStyle = 'rgba(244,236,218,.95)'; G.rr(px, top, pw, bot - top, 8); ctx.fill();
-    G.txt(t.title, px + 16, top + 22, 16, '#3a2a1c', 'left', G.FONT_S, 900); ctx.font = `500 ${13 * G.FS()}px ${G.FONT}`;
-    const lines = []; for (const s of t.L) { for (const l of G.wrap(s, pw - 32)) lines.push(l); lines.push(''); }
-    const lh = 20 * G.FS(), per = Math.max(1, Math.floor((bot - top - 80) / lh)), pages = Math.max(1, Math.ceil(lines.length / per)); m.pg = Math.min(m.pg, pages - 1);
-    lines.slice(m.pg * per, m.pg * per + per).forEach((l, j) => G.txt(l, px + 16, top + 50 + j * lh, 13, '#3a2a1c', 'left', G.FONT, 500));
-    if (pages > 1) { G.txt((m.pg + 1) + '／' + pages, px + pw / 2, bot - 18, 11, '#6a5a48', 'center', G.FONT, 700); mbtn(px + 10, bot - 36, 70, 28, '上一頁', () => { m.pg = Math.max(0, m.pg - 1); }, false, m.pg === 0); mbtn(px + pw - 80, bot - 36, 70, 28, '下一頁', () => { m.pg = Math.min(pages - 1, m.pg + 1); }, false, m.pg >= pages - 1); } }
+    G.INKP.preload(); memo = { tab: 0, i: 0, list: endList(), rec }; for (const k of memo.list) if (!G.IMG['end_' + k]) G.ASSET.img('end_' + k, 'a/end/' + k + '.webp?v=' + G.VER).catch(() => 0); }
+  /* 縮圖：只縮一次 */
+  const TH = new WeakMap(); const thumbEnd = im => { let c = TH.get(im); if (!c) { c = document.createElement('canvas'); c.width = c.height = 112; const g = c.getContext('2d'), s = Math.min(im.width, im.height); g.imageSmoothingQuality = 'high'; g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 112, 112); TH.set(im, c); } return c; };
+  const MEMO = { icon: 'memory', title: '回憶', get pine() { return memo.tab === 1; }, tabs: () => [['結局圖鑑', 0], ['神諭之地記', 1]].map(([t, k]) => ({ t, on: memo.tab === k, f: () => { memo.tab = k; } })), back() { memo = null; layoutTitle(); return true; },
+    strip: () => { const m = memo; return m.tab || !m.list.length ? null : { cur: m.i, set: i => { m.i = i; }, items: m.list.map(k => ({ draw: (x, y, r) => { const im = G.IMG['end_' + k]; if (im) G.ctx.drawImage(thumbEnd(im), x - r, y - r, r * 2, r * 2); } })) }; },
+    draw(a) { const IP = G.INKP, C = IP.C, z = a.z, m = memo; if (m.tab) { if (G.BOOK && m.rec) return IP.book(a, m.rec); return IP.txt('還沒有可以讀的紀錄', a.x + a.w / 2, a.y + a.h / 2, 15, C.sub, 'center', 700); }
+      if (!m.list.length) return IP.txt('還沒有看過的結局', a.x + a.w / 2, a.y + a.h / 2, 15, C.sub, 'center', 700);
+      const k = m.list[m.i = Math.min(m.i, m.list.length - 1)], im = G.IMG['end_' + k], cap = ((G.ENDING && G.ENDING.CAP) || {})[k] || NG2CAP[k] || '', ch = 34 * z * Math.max(1, G.FS0()), y0 = G.SAFE.t + 12 * z, mh = a.bot - y0 - ch - 4 * z, mw = a.w; if (!im) return IP.txt('載入中…', a.x + a.w / 2, a.y + a.h / 2, 14, C.sub, 'center', 700);
+      const s = Math.min(mw / im.width, mh / im.height), w = im.width * s, h = im.height * s, x = a.x + (a.w - w) / 2 + 4 * z, y = y0 + (mh - h) / 2; ctx.fillStyle = 'rgba(40,26,16,.28)'; ctx.fillRect(x - 1 * z, y + 2 * z, w + 5 * z, h + 5 * z); ctx.fillStyle = '#FFF6E6'; ctx.fillRect(x - 4 * z, y - 4 * z, w + 8 * z, h + 8 * z); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x, y, w, h);
+      IP.fit(cap, a.x + a.w / 2, y + h + 4 * z + ch * .55, a.w - 10 * z, 15, C.ink, 'center', 900); } };
+  function drawMemo() { G.INKP.frame(MEMO); }
   function drawEnd() {
     const a = Math.min(1, G.endT / 60); G.veil(0.75 * a); ctx.globalAlpha = a;
     G.txt('第一章・序　完', G.LW / 2, G.LH * 0.32, 32, G.C.ink, 'center', G.FONT_S, 900);

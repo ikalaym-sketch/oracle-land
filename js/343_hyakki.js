@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/343_hyakki.js
- * 版本    : r3.760.0  (2026-12-15)　百鬼前兆改 5 次：先在一般地圖遇到白霙／滑瓢，選一起去再到探索地圖打（照阿斯蒙德）；河岸聚落那段做過第 5 次就不再介紹白霙
+ * 版本    : r3.827.0  (2026-12-22)　行列輪入道：滾一段會煞車停下喘氣（破綻，受傷 ×1.5），喘完原地空轉再滾；滾速降到跟朧車衝刺差不多；兩個輪流停
+ * 舊版    : r3.760.0  (2026-12-15)　百鬼前兆改 5 次：先在一般地圖遇到白霙／滑瓢，選一起去再到探索地圖打（照阿斯蒙德）；河岸聚落那段做過第 5 次就不再介紹白霙
  * 舊版    : r3.755.0  (2026-12-14)　G.MEV.say：事件對話不被其他對話蓋掉；地圖事件遇到世界頭目／有怪的世界事件先等
  * 舊版    : r3.753.0  (2026-12-14)　百鬼前兆三次地圖事件（hkpre1～3）＋劇情一開場依見過幾次分支；地圖事件小引擎 G.MEV（外傳兄妹共用）
  * 舊版    : r3.749.0  (2026-12-14)　人物身高照出圖身高表（G.HKH）：千代丸、鈴、靠著睡的兩人改回孩子身高，滑瓢、白霙劇情與協戰同高
@@ -16,7 +17,7 @@
  *               朱柱依耐久換 4 種破損圖）→ 戰後對話。之後海邊平原＝據點：滑瓢、白霙、孩子常駐；八咫烏可送回村子／神社。
  *           四、行列精英（場上障礙，招式依交接段落）：
  *               ・朧車：沿「這張圖可走範圍裡最長的一條橫線」來回衝（預警紅線），撞到擊飛；衝完停下翻白眼 2 秒＝破綻（受傷 ×2）；靠近時吐霧（嗆退）。
- *               ・輪入道（兩個）：在場上彈著滾、碰邊反彈，地上留火痕；打掉一半血火輪碎裂 → 只剩頭在地上暈（受擊範圍縮小、受傷 ×1.5）。
+ *               ・輪入道（兩個）：在場上彈著滾、碰邊反彈，地上留火痕；滾約 3 秒、靠近主角時煞車 → 停下喘氣 2.7 秒＝破綻（受傷 ×1.5）→ 空轉 0.6 秒再滾；兩個錯開停；打掉一半血火輪碎裂 → 只剩頭在地上暈（受擊範圍縮小、受傷 ×1.5）。
  *               ・一反木綿：在空中盤旋（受傷 ×0.3），低空直線掠過（預警），掠到主角＝捲起 2 秒（連按攻擊可提早掙脫）；掠過後在低處停一下＝破綻。
  *               ・血量＝頭目契約小頭目（G.BAL.bossHP(L,'mini')）× 各自倍率；攻擊＝bossAtk(L,'mini')。
  *           五、守護之龍劇情結束後（flags.dr_done）：百鬼夜行改成世界事件——每 60 分鐘挑一張去過的寬敞野外圖公告，30 分鐘內進圖就開始（同一套規則、不播劇情），
@@ -119,7 +120,7 @@
   function mkElite(type, name, i) { const L = lv(), B = BAL(), side = i % 2 ? -1 : 1, x = side > 0 ? SC.def.w - 120 : 120, y = SC.y0 + (SC.y1 - SC.y0) * (0.35 + i * 0.3);
     const e = G.spawnOni(x, y, 0, L, type); if (!e) return null; const K = { oboroguruma_hk: 0.6, wanyudo_hk: 0.35, ittan_hk: 0.5 }[type] || 0.5;
     if (B) { e.hp = e.hpMax = Math.round(B.bossHP(L, 'mini') * K); e.atk = Math.round(B.bossAtk(L, 'mini')); } else { e.hp = e.hpMax = e.hpMax * 8; }
-    Object.assign(e, { hkq: 1, hkE: type, elite: name, noAura: 1,   /* 行列精英不畫菁英氣焰（會蓋住車身、火輪、布身） */ stun: 1e9, delay: 0, alpha: 1, face: -side, noKB: 1, es: { ph: 'in', t: 0, vx: -side * 2.4, vy: rnd(-1, 1) } }); if (type === 'oboroguruma_hk') e.ratio *= 1.3; e.r0 = e.ratio; return e; }   /* 朧車：牛車要比人大一截 */
+    Object.assign(e, { hkq: 1, hkE: type, elite: name, noAura: 1,   /* 行列精英不畫菁英氣焰（會蓋住車身、火輪、布身） */ stun: 1e9, delay: 0, alpha: 1, face: -side, noKB: 1, es: { ph: 'in', i: i || 0, t: 0, vx: -side * 2.4, vy: rnd(-1, 1) } }); if (type === 'oboroguruma_hk') e.ratio *= 1.3; e.r0 = e.ratio; return e; }   /* 朧車：牛車要比人大一截 */
   const play = (e, n, loop) => { if (!e._an || e._an.n !== n || !loop) e._an = { n, t0: G.t, u: G.t + 1e6 }; };
   const playOnce = (e, n) => { e._an = { n, t0: G.t, u: G.t + 1e6 }; };
   const unit = e => G.enemyUnit(e.type), durT = (e, n) => { const u = unit(e), r = u && u.act[n]; return r ? Math.ceil(A.dur(r) / TK) : 30; };
@@ -142,16 +143,26 @@
       if (s.t === 22) { try { G.YSK.I.evFx(e, { t: 'fx', fx: 'mist', sp: 'caster', d: [131, 145] }, H.x, H.y); } catch (x) {} }
       if (s.t === 29 && Math.hypot(H.x - (e.x + e.face * k * 1.3), (H.y - e.y) * 1.6) < k * 1.0 ) hitHero(e, 0.5, 1.4);
       if (s.t > durT(e, 'mist')) { s.ph = 'aim'; s.t = 0; } } }
-  /* 輪入道：彈著滾＋火痕；一半血碎裂 → 頭暈在地上 */
-  function wheel(e, s) { const k = kOf(e), u = unit(e);
-    if (s.ph === 'in' || s.ph === 'roll') { if (s.ph === 'in') { s.ph = 'roll'; const a = rnd(0, 6.28); s.vx = Math.cos(a) * 2.6 * (e.x > SC.def.w / 2 ? -1 : 1); s.vy = Math.sin(a) * 1.4; }
-      if (s.bt > 0) { s.bt--; play(e, 'bounce', 1); } else play(e, 'roll', 1); vuln(e, 0.5, 2);
-      const sp = k * 0.013, nx = e.x + s.vx * sp * 8, ny = e.y + s.vy * sp * 8;
-      if (!SC.walkable(nx, e.y)) { s.vx = -s.vx; s.bt = durT(e, 'bounce'); SC.shake = Math.max(SC.shake || 0, 3); } else e.x = nx;
-      if (!SC.walkable(e.x, ny)) { s.vy = -s.vy; } else e.y = ny; e.face = Math.sign(s.vx) || e.face;
+  /* 輪入道：彈著滾＋火痕 → 煞車 → 喘氣（破綻）→ 空轉 → 再滾；一半血碎裂 → 頭暈在地上 */
+  const WH = { sp: 0.06, roll: 190, wait: 100, brake: 30, pant: 160, wind: 36 };   /* sp＝每格位移（身高倍率，再乘方向 0.8～2.6）；wait＝時間到了還沒靠近主角，最多再滾多久 */
+  /* 喘氣：借反彈的張嘴、閉嘴四格，腳點改回輪底（原圖是彈在空中的） */
+  function pantAct(u) { if (u.act.pant || !u.act.bounce) return; const B = u.act.bounce.f; if (B.length < 6) return; const fr = (i, ms) => { const f = B[i].slice(); f[5] = f[3] - 1; f[6] = ms; return f; }; u.act.pant = { loop: true, f: [fr(3, 200), fr(4, 170), fr(5, 200), fr(4, 170)] }; }
+  function breath(e, k) { if (!G.FX) return; if (G.FXV && !G.FXV.hkbreath) G.FXV.hkbreath = (f, a, c) => { f.x += f.vx; f.y -= 0.25; f.vx *= 0.95; const r = f.r * (0.5 + (1 - a) * 0.9), g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); g.addColorStop(0, 'rgba(240,236,228,' + a * 0.6 + ')'); g.addColorStop(1, 'rgba(240,236,228,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, r, 0, 6.283); c.fill(); };
+    G.FX.push({ k: 'hkbreath', x: e.x + e.face * k * 0.22, y: e.y - k * 0.52, vx: e.face * k * 0.016, r: k * 0.2, t: 0, life: 34 }); }
+  function wheelDir(e, s) { const a = rnd(-0.95, 0.95) + (Math.random() < 0.5 ? Math.PI : 0); s.vx = Math.cos(a) * 2.6; s.vy = Math.sin(a) * 1.4; if (!SC.walkable(e.x + Math.sign(s.vx) * 90, e.y)) s.vx = -s.vx; }   /* 左右分量至少六成，不會只在原地上下彈 */
+  function wheelMove(e, s, k, q) { const sp = k * WH.sp * q, nx = e.x + s.vx * sp, ny = e.y + s.vy * sp; let hit = false;
+    if (!SC.walkable(nx, e.y)) { s.vx = -s.vx; hit = true; } else e.x = nx; if (!SC.walkable(e.x, ny)) s.vy = -s.vy; else e.y = ny; e.face = Math.sign(s.vx) || e.face; return hit; }
+  function wheel(e, s) { const k = kOf(e), u = unit(e); if (u) pantAct(u);
+    if ((s.ph === 'in' || s.ph === 'roll' || s.ph === 'brake' || s.ph === 'pant' || s.ph === 'wind') && e.hp < e.hpMax * 0.5) { s.ph = 'break'; s.t = 0; playOnce(e, 'shatter'); SC.shake = Math.max(SC.shake || 0, 6); try { G.YSK.ELFX.go(e, 'blast', e.x, e.y - k * 0.4, {}, 40); } catch (x) {} return; }
+    if (s.ph === 'in') { s.ph = 'roll'; s.t = 0; s.len = WH.roll + (s.i ? 200 : 0); wheelDir(e, s); }   /* 第二個晚一點才停，兩個輪流喘 */
+    if (s.ph === 'roll') { if (s.bt > 0) { s.bt--; play(e, 'bounce', 1); } else play(e, 'roll', 1); vuln(e, 0.5, 2);
+      if (wheelMove(e, s, k, 1)) { s.bt = durT(e, 'bounce'); SC.shake = Math.max(SC.shake || 0, 3); }
       if (s.t % 10 === 0 && u && u.fx && u.fx.fire_trail && G.YSK) G.YSK.ZN.push({ e, u, r: u.fx.fire_trail, x: e.x - e.face * k * 0.1, y: e.y, t: 0, life: 70, rr: k * 0.3, m: 0.25, sc: G.YSK.I.fxK(e, u) * 1.5, flip: e.face < 0 });
       if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < k * 0.55 && (s.hc || 0) < G.t) { if (hitHero(e, 1.0, 1.8, 0.5)) s.hc = G.t + 50; }
-      if (e.hp < e.hpMax * 0.5) { s.ph = 'break'; s.t = 0; playOnce(e, 'shatter'); SC.shake = Math.max(SC.shake || 0, 6); try { G.YSK.ELFX.go(e, 'blast', e.x, e.y - k * 0.4, {}, 40); } catch (x) {} } return; }
+      const dx = H.x - e.x, near = Math.abs(dx) < k * 3.2 && dx * s.vx > 0; if (s.t >= s.len && (near || s.t >= s.len + WH.wait)) { s.ph = 'brake'; s.t = 0; s.bt = 0; } return; }   /* 時間到了，往主角滾過來時才煞車（停在打得到的地方） */
+    if (s.ph === 'brake') { play(e, 'roll', 1); vuln(e, 1, 2); wheelMove(e, s, k, 1 - s.t / WH.brake); if (s.t % 5 === 0 && G.FX) G.FX.push({ k: 'dust', x: e.x + e.face * k * 0.3, y: e.y, t: 0, life: 22 }); if (s.t >= WH.brake) { s.ph = 'pant'; s.t = 0; } return; }
+    if (s.ph === 'pant') { play(e, u && u.act.pant ? 'pant' : 'bounce', 1); vuln(e, 1.5, 2); if (s.t % 45 === 12) breath(e, k); if (s.t >= WH.pant) { s.ph = 'wind'; s.t = 0; wheelDir(e, s); e.face = Math.sign(s.vx) || e.face; } return; }
+    if (s.ph === 'wind') { play(e, 'roll', 1); vuln(e, 1, 2); if (s.t % 7 === 0 && G.FX) G.FX.push({ k: 'dust', x: e.x - e.face * k * 0.35, y: e.y, t: 0, life: 20 }); if (s.t >= WH.wind) { s.ph = 'roll'; s.t = 0; s.len = WH.roll; } return; }
     if (s.ph === 'break') { vuln(e, 1, 2); if (s.t >= durT(e, 'shatter')) { s.ph = 'head'; s.t = 0; e.ratio = (e.r0 || e.ratio) * 0.5; } return; }
     if (s.ph === 'head') { play(e, 'dazed', 1); vuln(e, 1.5, 2); } }
   /* 一反木綿：盤旋 → 預警 → 低空掠過（掠到＝捲住）→ 低處停一下 → 拉高 */

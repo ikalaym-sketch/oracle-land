@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 88_rune.js
- * Version : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
+ * Version : r3.827.0  (2026-12-22)　劇情模式增益圖示移到血條下面（不壓名字）；增益小窗開著時不畫
+ * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
@@ -377,7 +378,7 @@
   const IKJ = { exp: ['經', '200,160,60'], revive: ['護', '230,230,230'], undead: ['聖', '240,220,140'], atkdef: ['攻', '200,70,50'], drop: ['寶', '120,200,220'], jxp: ['職', '150,110,220'], prof: ['熟', '180,140,90'], gold: ['錢', '210,170,50'] };
   function chip(x, y, ch, rgb) { ctx.save(); ctx.fillStyle = 'rgba(' + rgb + ',.92)'; ctx.beginPath(); ctx.arc(x + 7.5, y + 7.5, 7.5, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,240,210,.85)'; ctx.lineWidth = 1; ctx.stroke();
     G.txt(ch, x + 7.5, y + 8, 9, '#fff8ea', 'center', G.FONT_S, 900); ctx.restore(); }
-  function hud() { const B = BUF(); if (!B || G.mode !== 'play' || G.SC.trans) return; const u = A.get('x2_ui'); let x = 10 + Math.min(G.SAFE.l, 6) + 92, y = 12 + G.SAFE.t + 1; const L = [], seen = new Set();
+  function hud() { const B = BUF(); if (!B || G.mode !== 'play' || G.SC.trans || (G.BUFPOP && G.BUFPOP.on)) return; const u = A.get('x2_ui'); let x = 10 + Math.min(G.SAFE.l, 6) + 92, y = 12 + G.SAFE.t + 1; if (G.SUMI && G.SUMI.top && G.UI.HPB && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { x = G.UI.HPB.bx - 1; y = G.SUMI.top - 1; } const L = [], seen = new Set();
     if (G.STFX_V2 && G.STFX2 && G.STFX2.hud && G.STFX2.hud(QI.t > 0 ? QI.t : 0, x, y)) return;   /* r3.637.0：新圖示列（324） */
     if (QI.t > 0) L.push(['fx_ico_qi']);
     for (const [k, n] of ICO) if (B.get(k) > 0) { L.push([n]); seen.add(k); }

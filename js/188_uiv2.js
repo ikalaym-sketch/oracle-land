@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 188_uiv2.js
- * Version : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
  * 舊版    : r3.277.2  (2026-12-01)　夥伴詳細視窗加「專長」分頁
  * 舊版    : r3.275.2  (2026-12-01)　分段鈕字固定中字
  * 舊版    : r3.275.1  (2026-12-01)　軍備視窗最後畫
  * 舊版    : r3.275.0  (2026-12-01)　NPC 頁框架（對話選項打開）；詳細視窗加詞條／套裝分頁與受傷減免、全抗；字太長自動縮
- * 舊版    : r3.274.0  (2026-12-01)　按鈕字固定中字、太長自動縮短；頂列字級出錯也會還原
  * 內容    : ・內容區（選單分頁、店舖內容）開啟 UIV2.begin()～end() 時：
  *             1. 沒指定底色的 box() → 和紙卡（米白底＋紙紋＋淡金框）。
  *             2. button() → 主按鈕＝漆木金框；一般＝淡框深字；不能按＝淡色。
@@ -31,7 +31,7 @@
     if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
     return null; }
   function inv(c) {
-    if (typeof c !== 'string') return c; let v = cache.get(c); if (v !== undefined) return v;
+    if (typeof c !== 'string') return c; if (UV.skin) { const k = UV.skin.map(c); if (k !== undefined) return k; } let v = cache.get(c); if (v !== undefined) return v;
     const p = parse(c.trim()); if (!p) { cache.set(c, c); return c; }
     let [r, g, b, a] = p; r /= 255; g /= 255; b /= 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2;
@@ -70,22 +70,23 @@
   UV.INK = '#2a1d10'; UV.SUB = '#4a3726'; UV.DIM = '#8a765e'; UV.RED = '#b8442f';
 
   /* ---------- 元件 ---------- */
-  UV.card = function (x, y, w, h) { UV.rawRun(() => { G.rr(x, y, w, h, 8); ctx.fillStyle = '#efe5d0'; ctx.fill(); ctx.fillStyle = washi(); ctx.fill();
+  UV.skin = null;   /* r3.827.0：水墨外框裡的頁面用墨筆元件（438 IP.fitIn 掛上，畫完拿掉） */
+  UV.card = function (x, y, w, h) { if (UV.skin) return UV.skin.card(x, y, w, h); UV.rawRun(() => { G.rr(x, y, w, h, 8); ctx.fillStyle = '#efe5d0'; ctx.fill(); ctx.fillStyle = washi(); ctx.fill();
     ctx.strokeStyle = 'rgba(176,138,74,.55)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }); };
   function lacquer(x, y, w, h, r) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#6a3a1e'); g.addColorStop(1, '#3e2112');
     G.rr(x, y, w, h, r); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#c9a24e'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, r); ctx.stroke();
     ctx.fillStyle = 'rgba(255,220,160,.18)'; ctx.fillRect(x + r, y + 1.5, w - 2 * r, 1); }
-  UV.lacquer = (x, y, w, h, r) => UV.rawRun(() => lacquer(x, y, w, h, r || 6));
-  UV.button = function (x, y, w, h, label, f, kind) { const main = kind === 'main', off = kind === 'off';
+  UV.lacquer = (x, y, w, h, r) => UV.skin ? UV.skin.lacquer(x, y, w, h, r) : UV.rawRun(() => lacquer(x, y, w, h, r || 6));
+  UV.button = function (x, y, w, h, label, f, kind) { const main = kind === 'main', off = kind === 'off'; if (UV.skin) return UV.skin.button(x, y, w, h, label, off ? null : f, kind);
     UV.rawRun(() => { if (main) lacquer(x, y, w, h, 6);
       else { G.rr(x, y, w, h, 6); ctx.fillStyle = off ? '#ddd1b9' : '#eadfc7'; ctx.fill(); /* 不透明：深底或和紙上都看得清楚 */ ctx.strokeStyle = off ? 'rgba(90,60,30,.18)' : 'rgba(90,60,30,.42)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke(); }
       const F0 = G.FS; G.FS = () => 1; try { ctx.font = `700 13px ${G.FONT}`; let t = String(label); while (t.length > 1 && ctx.measureText(t).width > w - 8) t = t.slice(0, -1); G.txt(t, x + w / 2, y + h / 2 + 1, 13, main ? '#fff3d6' : off ? '#a8977f' : UV.INK, 'center', G.FONT, 700); } finally { G.FS = F0; } });   /* 按鈕字固定中字，太長就縮短，不擠出框 */
     if (!off && f) M.hits.push({ x, y, w, h, f }); };
-  UV.plaque = function (t, x, y, size) { size = size || 12; const fs = G.FS(); ctx.font = `700 ${size * fs}px ${G.FONT}`; const w = ctx.measureText(t).width + 22, h = (size + 8) * fs;
+  UV.plaque = function (t, x, y, size) { size = size || 12; if (UV.skin) return UV.skin.plaque(t, x, y, size); const fs = G.FS(); ctx.font = `700 ${size * fs}px ${G.FONT}`; const w = ctx.measureText(t).width + 22, h = (size + 8) * fs;
     UV.rawRun(() => { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#4e2c1a'); g.addColorStop(1, '#2e1a10'); G.rr(x, y, w, h, 3); ctx.fillStyle = g; ctx.fill();
       ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 3); ctx.stroke(); G.txt(t, x + w / 2, y + h / 2 + 1, size, '#f3e3c0', 'center', G.FONT, 700); }); return w; };
   /* 斑馬條：第 i 列（偶數列加淡底） */
-  UV.zebra = function (i, x, y, w, h) { if (i % 2) return; UV.rawRun(() => { ctx.fillStyle = 'rgba(120,88,48,.10)'; G.rr(x, y, w, h, 4); ctx.fill(); }); };
+  UV.zebra = function (i, x, y, w, h) { if (UV.skin) return UV.skin.zebra(x, y, w, h); if (i % 2) return; UV.rawRun(() => { ctx.fillStyle = 'rgba(120,88,48,.10)'; G.rr(x, y, w, h, 4); ctx.fill(); }); };
   /* 還有內容：底部淡出＋▼ */
   UV.more = function (x, y, w) { UV.rawRun(() => { const g = ctx.createLinearGradient(0, y - 26, 0, y); g.addColorStop(0, 'rgba(239,229,208,0)'); g.addColorStop(0.7, 'rgba(239,229,208,1)'); ctx.fillStyle = g; ctx.fillRect(x, y - 26, w, 26);
     const cx = x + w / 2, cy = y - 12, r = 10; const gg = ctx.createLinearGradient(0, cy - r, 0, cy + r); gg.addColorStop(0, '#5a3220'); gg.addColorStop(1, '#341c12'); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fillStyle = gg; ctx.fill();
@@ -103,6 +104,7 @@
   const KN = { hp: '生命', atk: '攻擊', def: '防禦', crit: '會心率', critD: '會心傷害', spd: '移動速度', cdr: '冷卻縮減', ls: '吸血', mf: '寶物發現', gf: '金錢加成', dr: '受傷減免', res: '全抗' }, PCT = { crit: 1, critD: 1, spd: 1, cdr: 1, ls: 1, mf: 1, gf: 1, dr: 1, res: 1 };
   let SP = null; function split() { const R = G.RPG, S = R.S; if (SP && SP.S === S) return SP; const d = R.d(), H = G.H, hp = H.hp, eq = d.eq; let base = {};
     try { d.eq = {}; R.recalc(); base = Object.assign({}, R.S); } catch (x) {} finally { d.eq = eq; R.recalc(); H.hp = Math.min(H.hpMax, hp); } SP = { S: R.S, base, tot: R.S }; return SP; }
+  UV.heroStat = () => ({ sp: split(), KN, fmt });   /* r3.827.0：水墨「詳細能力」（441）用 */
   const fmt = (k, v) => (PCT[k] ? (+v).toFixed(v % 1 ? 1 : 0) + '%' : String(Math.round(v)));
   function draw() { const P = UV.pop, LW = G.LW, LH = G.LH; M.hits = []; M.area = [];
     raw(() => { ctx.fillStyle = 'rgba(6,4,3,.62)'; ctx.fillRect(0, 0, LW, LH); });
@@ -202,7 +204,7 @@
       if (on) UV.lacquer(px + 4, iy, w - 8, IH - 2, 5); else UV.zebra(i + 1, px + 4, iy, w - 8, IH - 2);
       UV.rawRun(() => G.txt(t, px + 14, iy + IH / 2, 13, on ? '#fff3d6' : INK, 'left', G.FONT, on ? 800 : 600));
       M.hits.push({ x: px, y: iy, w, h: IH, f: () => { UV.dd = null; D.set(i); } }); }); }
-  const md = M.draw; M.draw = function () { const r = md.apply(this, arguments); if (UV.dd && M.open && !UV.pop) { try { draw(); } catch (e) { console.warn('uiv2 dd', e); UV.dd = null; } } return r; };
+  const md = M.draw; M.draw = function () { const r = md.apply(this, arguments); if (UV.dd && M.open && !UV.pop) { const ik = UV.dd.key === 'ink' && G.INKP, FN = G.FONT; if (ik) { UV.skin = G.INKP.SK; G.FONT = G.FONT_S; }   /* 水墨頁的下拉：朱紅選中 */ try { draw(); } catch (e) { console.warn('uiv2 dd', e); UV.dd = null; } finally { if (ik) { UV.skin = null; G.FONT = FN; } } } return r; };
   const sh = M.show; M.show = function () { UV.dd = null; UV.pop = null; return sh.apply(this, arguments); };
   const cl = M.close; M.close = function () { if (UV.dd) { UV.dd = null; return; } return cl.apply(this, arguments); };
 })();
@@ -229,6 +231,7 @@
     const [t, s] = UV.fit(v, w - 28 - ctx.measureText(l).width, 13); G.txt(t, x + w - 8, y + h / 2 + 1, s, vc || INK, 'right', G.FONT, 700); }); };
   UV.C = { INK, SUB, DIM, RED, UP: '#2f6b36' };
   const md = M.draw; M.draw = function () { const o = UV.npc; if (!o) return md.apply(this, arguments); if (!M.open) { UV.npc = null; return md.apply(this, arguments); }
+    if (o.ink && G.INKP) return G.INKP.frame(o.ink);   /* r3.827.0：水墨頁（438） */
     const U = M.ui; M.hits = []; M.area = []; ctx.fillStyle = 'rgba(10,7,9,.92)'; ctx.fillRect(0, 0, G.LW, G.LH);
     const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34, FS0 = G.FS; G.FS = () => 1;
     try { U.button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());

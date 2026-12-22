@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * Version : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.789.0  (2026-12-17)　匯出 bustKey 給任務頁頭像
  * 舊版    : r3.767.0  (2026-12-16)　說話的人沒有半身像時名字牌放中間（旁邊的半身像照常變暗）；對話開始時，倒下中的敵人直接躺平
@@ -37,7 +38,7 @@
     '柚吉': 'yuzukichi', '小百合': 'sayuri', '蓮太': 'renta', '笹音': 'sasane', '太助': 'tasuke', '拉車的太助': 'tasuke', '槇之介': 'makinosuke', '小太郎': 'kotaro', '阿吉': 'akichi', '渡船夫': 'ferryman', '無名武士': 'nameless_samurai',
     '傘妖': 'kasaobake', '鬼族的母親': 'oni_mother', '織娘之女': 'weaver_girl', '葦穗村的長老': 'ashiho_elder', '士兵隊長': 'guard_captain', '道摩兵': 'doma_soldier', '道摩的副將': 'doma_general',
     '鬼族的孩子': 'oni_child', '鬼族的大叔': 'oni_uncle', '人類的攤販': 'vendor_human', '鬼族的攤販': 'vendor_oni', '老人': 'old_man', '陰陽頭': 'onmyo_head', '漁婦': 'fishwife', '掌櫃': 'innkeeper', '老闆娘': 'landlady',
-    '老爺爺': 'grandpa', '放牛的孩子': 'cowherd', '前鬼': 'zenki', '後鬼': 'goki', '被綁住的小妖': 'bound_imp', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '玄符': 'kurofu', '仙鶴': 'crane', '人類代表': 'rep_human', '鬼族代表': 'rep_oni',
+    '老爺爺': 'grandpa', '放牛的孩子': 'cowherd', '前鬼': 'zenki', '後鬼': 'goki', '形代御前': 'h_katashiro', '道反之大神・荒魂': 'h_chigaeshi', '被綁住的小妖': 'bound_imp', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '玄符': 'kurofu', '仙鶴': 'crane', '人類代表': 'rep_human', '鬼族代表': 'rep_oni',
     '村婦': 'village_woman', '小河童': 'kappa_child', '鬼族的長老': 'oni_elder', '使者': 'messenger', '宿場的老闆': 'post_owner', '農婦': 'farm_wife', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki' };
   const BREQ = {};
   function bustKey(n) { const b = n && n[0] === '#' ? n.slice(1) : BN[n]; if (!b) return null;   /* r3.266.0：'#角色ID'＝直接指定半身像（同名不同人，例：搬運工阿吉 vs 河童阿吉） */ const k = 'bust_' + b; if (G.IMG[k]) return k;
@@ -64,8 +65,8 @@
       else if (this.skip && !this.choice && G.t % 6 === 0) this.advance(); },
     tap(p) { if (this.hold) return;
       const B = this.B, hit = G.UI.hit;
-      if (this.log) { this.log = false; return; }
-      if (B.log && hit(p, B.log)) { this.log = true; return; }
+      if (this.log) return G.MENU.down(p);   /* 對話記錄：捲動、返回交給水墨頁（04 的移動／放開也會轉過去） */
+      if (B.log && hit(p, B.log)) { this.log = true; this.skip = false; logN = 2; return; }
       if (B.skip && hit(p, B.skip)) { this.skip = !this.skip; return; }
       if (this.choice) { const ch = this.choice;
         for (let k = 0; k < ch.length; k++) { const c = ch[k]; if (!hit(p, (this.CR && this.CR.n === ch.length && this.CR.r[k]) || choiceRect(k, ch.length))) continue;
@@ -75,49 +76,64 @@
       this.skip = false; this.advance();
     }
   };
-  const box = () => { const w = Math.min(G.LW - 32 - G.SAFE.l - G.SAFE.r, 800), h = Math.round(116 * Math.max(1, G.FS() * 1.06)); return { x: (G.LW - w) / 2, y: G.LH - h - 12 - G.SAFE.b, w, h }; };
+  /* 選項排法：回傳 { s 字級, w 各寬, rows 每行有誰, two 要折兩行的 }
+   * 1. 基本寬度 BW（六個字）：同一組裡不超過 1.6 倍的選項全部一樣寬；只有很長的句子用自己的寬度。
+   * 2. 一行放得下就一行（字 16 → 15 → 14 依序試），字放在格子中間；分行時字靠左，上下對齊。
+   *    三個以內還差一點的，短的可以縮到 100。
+   * 3. 放不下：沒有長句的排成等寬格子（各行個數最平均，靠右對齊）；有長句的分行後每行拉到同寬，左右切齊。 */
+  const BW = 140; let FK = '', FV = null; function flow(L, inW, fs) { const key = L.join('\n') + '|' + Math.round(inW) + '|' + fs; if (key === FK) return FV; const n = L.length, all = L.map((_, i) => i), sum = q => q.reduce((a, b) => a + b, 0); let best = null;
+    const SZ = [[16, 40, 8], [15, 38, 7], [14, 36, 6]].map(([s, pad, gap]) => { ctx.font = `900 ${s * fs}px ${G.FONT_S}`; const base = BW * fs, lim = base * 1.6, two = [], nat = L.map((t, i) => { const q = ctx.measureText(t).width + pad * fs; if (q > inW) two[i] = 1; return Math.min(inW, q); }), sh = nat.filter(q => q <= lim), eq = Math.max(base, ...sh), w = nat.map(q => q <= lim ? eq : q), fit = q => sum(q) + (n - 1) * gap <= inW + .5; return { s, gap, two, nat, sh, eq, w, fit, base }; });
+    /* 一行：先求一樣寬（字可以縮一點），再求基本寬度，最後三個以內的短選項可以縮到 100 */
+    for (const F of [q => q.w, q => q.nat.map(v => Math.max(q.base, v)), n < 4 ? q => q.nat.map(v => Math.max(100 * fs, v)) : null]) { if (best || !F) continue; const q = SZ.find(q => q.fit(F(q))); if (q) best = { s: q.s, w: F(q), rows: [all], two: q.two, gap: q.gap, nat: q.nat, n: 1 }; }
+    if (!best) for (const { s, gap, two, nat, sh, eq, w } of SZ) { let o; if (sh.length === n) { const col = e => Math.max(1, Math.floor((inW + gap) / (e + gap))), e2 = Math.max(100 * fs, ...nat), ce = Math.ceil(n / col(eq)) > 2 && Math.ceil(n / col(e2)) < Math.ceil(n / col(eq)) ? e2 : eq, r = Math.ceil(n / col(ce)), k = Math.ceil(n / r), rows = []; for (let a = 0; a < n; a += k) rows.push(all.slice(a, a + k)); o = { s, w: nat.map(() => ce), rows, two, gap, nat, n: rows.length }; }
+      else { const memo = {}, cut = a => { if (a >= n) return { n: 0, e: 0, r: [] }; if (memo[a]) return memo[a]; let b = null, x = -gap; for (let k = a; k < n; k++) { x += w[k] + gap; if (x > inW + .5 && k > a) break; const q = cut(k + 1), m = q.n + 1, e = q.e + (inW - x) ** 2; if (!b || m < b.n || (m === b.n && e < b.e)) b = { n: m, e, r: [all.slice(a, k + 1), ...q.r] }; } return memo[a] = b; }, c = cut(0), v = w.slice(), W = Math.max(...c.r.map(q => sum(q.map(k => w[k])) + (q.length - 1) * gap));
+        for (const q of c.r) { const e = (W - sum(q.map(k => w[k])) - (q.length - 1) * gap) / q.length; for (const k of q) v[k] += e; } o = { s, w: v, rows: c.r, two, gap, nat, n: c.n + two.filter(Boolean).length }; }
+      if (!best || o.n < best.n) best = o; }
+    FK = key; return FV = best; }
+  const plate = (n, x, y, w) => { const k = G.FS(); G.SUMI.one('red', x - 12, y + 3 - 17 * k, w + 26, 32 * k, 14); G.txt(n, x + w / 2 + 1, y + 3, 17, '#FFF0D0', 'center', G.FONT_S, 900); };   /* 名牌：朱紅一筆 */
+  const pill = D.pill = (b, t, on) => G.SUMI.btn(b.x, b.y - 1, b.w, b.h - 1, t, on, 0, 13);   /* 記錄／快進／跳過（106 共用） */
+  /* 墨框高度：兩行字（一行字＋一排選項也是這個高度，不會跳）；這段對話裡有三行的台詞才用三行的高度，整段固定 */
+  let boxL = null, boxK = '', boxN = 2; const box = () => { const fs = G.FS(), w = Math.min(G.LW - 32 - G.SAFE.l - G.SAFE.r, 800), key = w + '|' + fs; if (D.list !== boxL || key !== boxK || (D.list && D.list.length !== boxL._n)) { boxL = D.list; boxK = key; boxN = 2; if (boxL) { boxL._n = boxL.length; ctx.font = `700 ${17 * fs}px ${G.FONT_S}`; for (const q of boxL) if (q && q.text && q.text.length > 24 && G.wrap(q.text, w - 48).length > 2) { boxN = 3; break; } } }
+    const h = Math.round(36 + 4 * fs + 26 * fs * boxN); return { x: (G.LW - w) / 2, y: G.LH - h - 4 - G.SAFE.b, w, h }; };
   const choiceRect = (k, n) => { const w = Math.min(560, G.LW - 80), h = 44, top = G.LH * 0.5 - (n * 54) / 2; return { x: (G.LW - w) / 2, y: top + k * 54, w, h }; };
   /* r3.90.0：選項文字太長時先縮字（15→12），還放不下就分兩行（不再超出選項框） */
-  function choiceLabel(t, b) { const fs = G.FS(), maxW = b.w - 28, cx = b.x + b.w / 2, cy = b.y + b.h / 2 + 1;
-    for (let s = 15; s >= 12; s--) { ctx.font = `900 ${s * fs}px ${G.FONT_S}`; if (ctx.measureText(t).width <= maxW) return G.txt(t, cx, cy, s, G.C.ink, 'center', G.FONT_S, 900); }
+  function choiceLabel(t, b) { const fs = G.FS(), maxW = b.w, cx = b.x, cy = b.y + b.h / 2 + 1, ink = '#FFF0D0';
+    for (let s = 15; s >= 12; s--) { ctx.font = `900 ${s * fs}px ${G.FONT_S}`; if (ctx.measureText(t).width <= maxW) return G.txt(t, cx, cy, s, ink, 'left', G.FONT_S, 900); }
     ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const L = G.wrap(t, maxW), s2 = L.length > 2 ? 11 : 12, lh = Math.min(17, (b.h - 6) / Math.min(2, L.length));
     if (L.length > 2) { ctx.font = `900 ${11 * fs}px ${G.FONT_S}`; const L2 = G.wrap(t, maxW); L.length = 0; L.push(...L2.slice(0, 2)); if (L2.length > 2) L[1] = L[1].slice(0, -1) + '…'; }
-    L.slice(0, 2).forEach((l, i) => G.txt(l, cx, cy + (i - (Math.min(2, L.length) - 1) / 2) * lh, s2, G.C.ink, 'center', G.FONT_S, 900)); }
+    L.slice(0, 2).forEach((l, i) => G.txt(l, cx, cy + (i - (Math.min(2, L.length) - 1) / 2) * lh, s2, ink, 'left', G.FONT_S, 900)); }
   D.bustKey = bustKey;   /* r3.789.0：任務頁「可接」委託人頭像共用 */
   D.draw = function () { const hd = this.hold; if (hd) { if (G.t - hd.t > 36 || hd.names.every(n => G.IMG['bust_' + (n[0] === '#' ? n.slice(1) : BN[n])] || BREQ['bust_' + (n[0] === '#' ? n.slice(1) : BN[n])] === 2)) this.hold = null; else return; }
     const L = this.list && this.list[this.i]; if (!L) return;
     if (this.log) return drawLog();
-    /* r3.207.0：選項不再另開畫面——對話框維持原樣（半身像、名字牌、上一句台詞都留著），選項排在框內下方；
-     * 每個選項只有一小塊淡底＋◆，沒有長外框。選項短＝排成一橫排；放不下＝兩欄；再長＝一欄多列（框往上長高，不縮小）。 */
+    /* 選項不另開畫面：對話框維持原樣（半身像、名牌、上一句都留著），選項排在下方、靠右。
+     * 寬度與換行見 flow；行數多的框往上長高。 */
     if (this.choice) { const ch = this.choice, n = ch.length, fs = G.FS(), b0 = box(); let pv = null; for (let q = this.i - 1; q >= 0; q--) { const qq = this.list[q]; if (qq && qq.text) { pv = qq; break; } }
-      const x = b0.x, w = b0.w, tx = x + 22, inW = w - 44, narr = !pv || !pv.who || pv.text[0] === '（'; ctx.font = `${narr ? 500 : 700} ${16 * fs}px ${G.FONT}`; const lines = (pv ? G.wrap(pv.text, x + w - tx - 26) : ['你要怎麼做？']).slice(0, 2);
-      ctx.font = `900 ${15 * fs}px ${G.FONT_S}`; const ws = ch.map(c => ctx.measureText(c.label).width + 40 * fs), mx = Math.max(...ws), gap = 10;
-      const CW = Math.round(230 * fs), CWL = Math.min(inW, Math.round(380 * fs)), per = Math.max(1, Math.floor((inW + gap) / (CW + gap)));   /* 選項固定寬（不隨畫面撐開）：短的 230、長的 380 兩行，整組置中 */
-      const long = mx > CW, cols = long ? (n > 1 && 2 * CWL + gap <= inW ? 2 : 1) : Math.min(n, per, n === 4 ? 2 : n), cw0 = long ? CWL : CW, rows = Math.ceil(n / cols), RH = Math.round((long ? 40 : 32) * fs), optH = rows * RH + (rows - 1) * 6;
-      const h = Math.max(b0.h, Math.round(26 + lines.length * 25 * fs + 10 + optH + 14)), y = b0.y + b0.h - h, pl = pv || { who: null, text: '' };
+      const x = b0.x, w = b0.w, tx = x + 22, inW = w - 44, narr = !pv || !pv.who || pv.text[0] === '（'; ctx.font = `${narr ? 500 : 700} ${17 * fs}px ${G.FONT_S}`; const lines = (pv ? G.wrap(pv.text, x + w - tx - 26) : ['你要怎麼做？']).slice(0, 3);
+      const F = flow(ch.map(c => c.label), inW, fs), nr = F.rows.length, mxH = G.LH - G.SAFE.t - 10 - 46 - lines.length * 26 * fs, GY = nr > 3 ? 4 : 7, RH = Math.max(20, Math.min(Math.round(32 * fs), Math.floor((mxH - (nr - 1) * GY) / nr))), optH = F.rows.length * RH + (F.rows.length - 1) * GY;
+      const h = Math.max(b0.h, Math.round(22 + lines.length * 26 * fs + 4 + optH + 8)), y = b0.y + b0.h - h, pl = pv || { who: null, text: '' };
       busts(this, pl, x, y, w);
-      const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(20,14,18,.93)'); g.addColorStop(1, 'rgba(10,7,10,.97)'); ctx.fillStyle = g; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.55)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
-      const side = stage(this, pl), P = bustP(); if (pl.who) { ctx.font = `900 15px ${G.FONT_S}`; const nw = ctx.measureText(pl.who).width + 22, nx = side === 'R' ? x + w - P * 1.05 : side === 'L' ? x + P * 0.5 : (cast.L || cast.R) ? x + (w - nw) / 2 : tx - 4;   /* r3.767.0：說話的人沒有半身像、旁邊又有別人的半身像（變暗）時，名字牌放中間，不像是旁邊那張在講話 */ ctx.fillStyle = G.C.gold; G.rr(nx, y - 13, nw, 26, 13); ctx.fill(); G.txt(pl.who, nx + nw / 2, y, 15, '#1a1014', 'center', G.FONT_S, 900); }
-      lines.forEach((ln, q) => G.txt(ln, tx, y + 34 + q * 25 * fs, 16, narr ? '#d6c9b2' : '#f6eddb', 'left', G.FONT, narr ? 500 : 700));
-      const oy = y + h - 14 - optH, cw = cw0, gx = tx + (inW - (cw * cols + gap * (cols - 1))) / 2, R = []; ctx.fillStyle = 'rgba(227,194,122,.22)'; ctx.fillRect(tx, oy - 8, inW, 1);
-      ch.forEach((c, k) => { const col = k % cols, row = Math.floor(k / cols), rn = Math.min(cols, n - row * cols), bx = gx + (cols - rn) * (cw + gap) / 2 + col * (cw + gap), by = oy + row * (RH + 6), pulse = 0.5 + 0.5 * Math.sin(G.t * 0.12 + k * 0.9); R.push({ x: bx, y: by - 3, w: cw, h: RH + 6 });
-        ctx.fillStyle = 'rgba(255,255,255,.06)'; G.rr(bx, by, cw, RH, 6); ctx.fill(); G.txt('◆', bx + 14 * fs, by + RH / 2 + 1, 10, `rgba(243,217,138,${(0.55 + 0.45 * pulse).toFixed(2)})`, 'center', G.FONT, 700);
-        if (ws[k] > cw) choiceLabel(c.label, { x: bx + 22 * fs, y: by, w: cw - 26 * fs, h: RH }); else G.txt(c.label, bx + 28 * fs, by + RH / 2 + 1, 15, G.C.ink, 'left', G.FONT_S, 900); });
-      this.CR = { n, r: R }; const B = this.B; B.log = { x: x + w - 64, y: y - 30, w: 56, h: 24 }; B.skip = null; G.UI.pill(B.log, '記錄');
+      G.SUMI.shore(y + 12);
+      const side = stage(this, pl), P = bustP(); if (pl.who) { ctx.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const nw = ctx.measureText(pl.who).width + 22, nx = side === 'R' ? x + w - P * 1.05 : side === 'L' ? x + P * 0.5 : (cast.L || cast.R) ? x + (w - nw) / 2 : tx - 4;   /* r3.767.0：說話的人沒有半身像、旁邊又有別人的半身像（變暗）時，名字牌放中間，不像是旁邊那張在講話 */ plate(pl.who, nx, y, nw); }
+      lines.forEach((ln, q) => G.txt(ln, tx, y + 22 + (q + .6) * 26 * fs, 17, narr ? '#CDBFA2' : '#FFF0D0', 'left', G.FONT_S, narr ? 500 : 700));
+      const oy = y + h - 8 - optH, R = []; F.rows.forEach((row, ri) => { let bx = tx + inW - row.reduce((a, k) => a + F.w[k], 0) - (row.length - 1) * F.gap; const by = oy + ri * (RH + GY);
+        for (const k of row) { const cw = F.w[k], pulse = .5 + .5 * Math.sin(G.t * .12 + k * .9); R[k] = { x: bx - 3, y: by - 3, w: cw + 6, h: RH + 6 };
+          ctx.save(); ctx.globalAlpha *= .17; G.SUMI.one('cream', bx, by, cw, RH, 12); ctx.restore(); const ix = F.rows.length < 2 && !F.two[k] ? Math.max(0, (cw - F.nat[k]) / 2) : 0; G.INKP.dia(bx + ix + 16 * fs, by + RH / 2, 4.2 * fs, `rgba(226,86,60,${(.65 + .35 * pulse).toFixed(2)})`);
+          if (F.two[k]) choiceLabel(ch[k].label, { x: bx + 28 * fs, y: by, w: cw - 38 * fs, h: RH }); else G.txt(ch[k].label, bx + ix + 28 * fs, by + RH / 2 + 1, F.s, '#FFF0D0', 'left', G.FONT_S, 900); bx += cw + F.gap; } });
+      this.CR = { n, r: R }; const B = this.B; B.log = { x: x + w - 64, y: y - 10, w: 56, h: 24 }; B.skip = null; pill(B.log, '記錄');
       return; }
     const { x, y, w, h } = box();
     busts(this, L, x, y, w);   // r3.145.0：半身頭像（框外上方）
-    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(20,14,18,.93)'); g.addColorStop(1, 'rgba(10,7,10,.97)');
-    ctx.fillStyle = g; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.55)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
+    G.SUMI.shore(y + 12);
     let tx = x + 22; const side = stage(this, L), P = bustP();
-    if (L.who) { ctx.font = `900 15px ${G.FONT_S}`; const nw = ctx.measureText(L.who).width + 22, nx = side === 'R' ? x + w - P * 1.05 : side === 'L' ? x + P * 0.5 : (cast.L || cast.R) ? x + (w - nw) / 2 : tx - 4;   /* r3.767.0：說話的人沒有半身像、旁邊又有別人的半身像（變暗）時，名字牌放中間，不像是旁邊那張在講話 */   /* 右側名字牌避開「跳過／記錄／快進」 */   // r3.145.0：名字牌在講話的人那一側
-      ctx.fillStyle = G.C.gold; G.rr(nx, y - 13, nw, 26, 13); ctx.fill(); G.txt(L.who, nx + nw / 2, y, 15, '#1a1014', 'center', G.FONT_S, 900); }
+    if (L.who) { ctx.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const nw = ctx.measureText(L.who).width + 22, nx = side === 'R' ? Math.min(x + w - P * 1.05, x + w - 216 - nw) : side === 'L' ? x + P * 0.5 : (cast.L || cast.R) ? x + (w - nw) / 2 : tx - 4;   /* r3.767.0：說話的人沒有半身像、旁邊又有別人的半身像（變暗）時，名字牌放中間，不像是旁邊那張在講話 */   /* 右側名字牌避開「跳過／記錄／快進」 */   // r3.145.0：名字牌在講話的人那一側
+      plate(L.who, nx, y, nw); }
     const narr = !L.who || L.text[0] === '（';
-    const fs = G.FS(); ctx.font = `${narr ? 500 : 700} ${16 * fs}px ${G.FONT}`; const lines = G.wrap(L.text.slice(0, Math.floor(this.shown)), x + w - tx - 26);
-    lines.slice(0, 3).forEach((ln, i) => G.txt(ln, tx, y + 34 + i * 25 * fs, 16, narr ? '#d6c9b2' : '#f6eddb', 'left', G.FONT, narr ? 500 : 700));
+    const fs = G.FS(); ctx.font = `${narr ? 500 : 700} ${17 * fs}px ${G.FONT_S}`; const lines = G.wrap(L.text.slice(0, Math.floor(this.shown)), x + w - tx - 26);
+    lines.slice(0, 3).forEach((ln, i) => G.txt(ln, tx, y + 22 + (i + .6) * 26 * fs, 17, narr ? '#CDBFA2' : '#FFF0D0', 'left', G.FONT_S, narr ? 500 : 700));
     if (this.shown >= L.text.length && (G.t >> 4) % 2) G.txt('▼', x + w - 20, y + h - 16, 11, G.C.gold, 'center');
-    const B = this.B; B.log = { x: x + w - 128, y: y - 30, w: 56, h: 24 }; B.skip = { x: x + w - 64, y: y - 30, w: 56, h: 24 };
-    G.UI.pill(B.log, '記錄'); G.UI.pill(B.skip, this.skip ? '快進中' : '快進', this.skip);
+    const B = this.B; B.log = { x: x + w - 128, y: y - 10, w: 56, h: 24 }; B.skip = { x: x + w - 64, y: y - 10, w: 56, h: 24 };
+    pill(B.log, '記錄'); pill(B.skip, this.skip ? '快進中' : '快進', this.skip);
   };
   /* ---------- r3.145.0：半身頭像——位置在一段對話內固定（蒼真右、其他人左；第三人接替最久沒講話的一側），講話的人亮、其他人暗 ---------- */
   const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; if (FACE[n]) return FACE[n]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].name === n && PD[id].face) return PD[id].face; return null; };
@@ -136,8 +152,8 @@
     const pf = n === '蒼真' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
     cast[s] = { n, f, t: G.t }; return s; }
   function busts(D, L, x, y, w) { const P = bustP(), narr = !L.who || L.text[0] === '（'; const BH = G.BUSTHIDE; if (BH && BH.list === D.list && D.i - BH.i <= 2 && D.i >= BH.i && !L.who) return;   /* r3.800.0：劇情演出（G.SZFX.cue）後的旁白不畫半身像 */
-    for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === idOf(L), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 18 - sz;
-      ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 18 - by + 4); ctx.clip();
+    for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === idOf(L), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 12 - sz;
+      ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 12 - by + 4); ctx.clip();
       if (on && L.ghost) { L._t0 = L._t0 || G.t; ctx.globalAlpha = Math.min(0.7, (G.t - L._t0) / 70) * (0.82 + 0.18 * Math.sin(G.t * 0.07)); }   /* r3.709.0：ghost＝像記憶一樣慢慢浮現、半透明（無名線刻名） */
       const key = String(c.f || '').replace(/^bust_/, ''), z = BZ[key], fl = (s === 'R') !== BFL.has(key);   /* r3.696.0：朝左的圖反向、頭太小的放大（以頭頂為準） */
       if (fl) { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); }
@@ -146,25 +162,9 @@
   const BFL = new Set(['ep_erik', 'ep_fisher', 'ep_guard', 'ep_isabella', 'ep_isabella_sad', 'ep_marco', 'ep_nun', 'ep_tavern', 'ep_vandermeer', 'gd_fenrir', 'gd_hraes', 'gd_loki', 'gd_odin', 'gd_oslin', 'gd_oslin_fallen', 'gd_sigrun', 'gd_sigrun_mark',
     'ol_athena_battle', 'ol_chimera', 'ol_medusa', 'ol_medusa_gaze', 'ol_minotaur', 'ol_nemean_lion', 'ol_polyphemus', 'ol_sphinx', 'ol_sphinx_fight', 'ol_zeus', 'ol_zeus_laugh', 'sk_hoplite', 'sk_hunter', 'sk_norse', 'vp_dracula', 'vp_dracula_true']);
   const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_kagetaka: [1.3, 31], ts_sukekuni: [1.3, 33], ol_athena: [1.25, 41], gd_skuld: [1.3, 8], gd_verdandi: [1.25, 4], ol_minotaur: [1, 41, 0.084] };
-  /* r3.275.1：對話記錄改和紙卷：漆木牌標題、斑馬條、名字深色粗體；點任意處或 ✕ 返回 */
-  function drawLog() { const UV = G.UIV2; if (!UV || !UV.card) return drawLog0();
-    G.veil(0.7); const fs = G.FS(), W = Math.min(720, G.LW - 24 - G.SAFE.l - G.SAFE.r), x = (G.LW - W) / 2, y = 12 + G.SAFE.t, H = G.LH - 24 - G.SAFE.t - G.SAFE.b;
-    UV.card(x, y, W, H); UV.plaque('對話記錄', x + 14, y + 12, 13);
-    ctx.fillStyle = 'rgba(90,60,30,.12)'; ctx.beginPath(); ctx.arc(x + W - 26, y + 24, 17, 0, 6.283); ctx.fill(); G.txt('✕', x + W - 26, y + 25, 15, '#2a1d10', 'center', G.FONT, 800);
-    const top = y + 22 * fs + 20, bot = y + H - 10, nx = x + 14, tx = x + 14 + 84 * fs, tw = x + W - 22 - tx, LH = 19 * fs;
-    ctx.font = `500 ${13 * fs}px ${G.FONT}`; const rows = []; let hgt = 0;
-    for (const [who, t] of G.SAVE.data.log.slice().reverse()) { const ln = G.wrap(t, tw), hh = ln.length * LH + 10; if (hgt + hh > bot - top) break; rows.unshift([who, ln, hh]); hgt += hh; }
-    let yy = top; rows.forEach(([who, ln, hh], i) => { const ch = who === '▶'; UV.zebra(i, x + 8, yy, W - 16, hh - 2);
-      if (ch) G.txt('選擇', nx + 4, yy + 5 + LH / 2, 11, '#8a765e', 'left', G.FONT, 700); else { const [nt, ns] = UV.fit(who, 78 * fs, 13, 900); G.txt(nt, nx + 4, yy + 5 + LH / 2, ns, '#5a3220', 'left', G.FONT_S, 900); }
-      ln.forEach((s, j) => G.txt(s, tx, yy + 5 + LH / 2 + j * LH, 13, ch ? '#b8442f' : '#2a1d10', 'left', G.FONT, ch ? 700 : 500)); yy += hh; }); }
-  function drawLog0() {
-    G.veil(0.86); const x = Math.max(40, (G.LW - 700) / 2), top = 60 + G.SAFE.t, bot = G.LH - 34 - G.SAFE.b;
-    G.txt('對話記錄', G.LW / 2, 28 + G.SAFE.t, 16, G.C.gold, 'center', G.FONT_S, 900);
-    ctx.font = `500 ${13 * G.FS()}px ${G.FONT}`;
-    const rows = []; let hgt = 0;   // 由最新往回塞，塞滿為止，再由上往下畫
-    for (const [who, t] of G.SAVE.data.log.slice().reverse()) { const ln = G.wrap(t, G.LW - x * 2 - 90), hh = ln.length * 20 + 8; if (hgt + hh > bot - top) break; rows.unshift([who, ln]); hgt += hh; }
-    let y = top;
-    for (const [who, ln] of rows) { G.txt(who, x, y, 13, G.C.gold, 'left', G.FONT_S, 900); ln.forEach((s, i) => G.txt(s, x + 84, y + i * 20, 13, G.C.ink, 'left', G.FONT, 500)); y += ln.length * 20 + 8; }
-    G.txt('點擊任意處返回', G.LW / 2, G.LH - 16 - G.SAFE.b, 11, G.C.dim, 'center', G.FONT, 500);
-  }
+  /* 對話記錄：水墨整頁，最新的在最下面，往上捲看舊的；「返回」、Esc、空白鍵關掉 */
+  let logN = 0; const LOG = { icon: 'memory', title: '對話記錄', get host() { const L = D.list && D.list[D.i], w = (L && L.who) || (G.SAVE.data.log.filter(q => q[0] && q[0] !== '▶').pop() || [])[0], k = w && bustKey(w); return k ? k.replace(/^bust_/, '') : null; }, back() { D.log = false; return true; },
+    draw(a) { const IP = G.INKP, C = IP.C, z = a.z, M = G.MENU, nw = 78 * z * Math.min(1.2, Math.max(1, G.FS0())), x = a.x + 8 * z, w = a.w - 12 * z, top = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2); if (logN > 0) { M.scroll.inklog = 1e9; logN--; }
+      IP.scroll('inklog', x, top, w, a.bot - top - 6 * z, y => { for (const [who, t] of G.SAVE.data.log) { const me = who === '▶', y0 = y + 5 * z, nar = !who; if (me) IP.dia(x + nw - 12 * z, y0 + 11 * z * Math.max(1, G.FS0()), 3.6 * z); else if (who) IP.fit(who, x, y0 + 11 * z * Math.max(1, G.FS0()), nw - 8 * z, 14, C.red, 'left', 900, 9); y = IP.para(t, x + nw, y0, w - nw, 14, me ? C.red : nar ? C.sub : C.ink, 21, me ? 900 : 700) + 5 * z; IP.line(x, y, w); } return y + 2; }); } };
+  function drawLog() { G.INKP.frame(LOG); if (logN > 0) G.INKP.frame(LOG); }   /* 剛打開：先量高度再捲到最下面 */
 })();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 103_title.js
- * Version : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.646.0  (2026-12-11)　妖怪圖鑑收集獎勵（勾玉/穿玉錐/5稱號）、討伐50加成+5%、測試頁圖鑑全開
  * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 舊版    : r3.274.2  (2026-12-01)　UI v2：配戴鈕右下
- * 舊版    : r3.274.1  (2026-12-01)　UI v2：稱號清單內容區改和紙
  * 變更    : r3.62.0 新增。稱號系統：18 個稱號，達成條件就解鎖；角色頁點稱號可更換，同時只能戴一個，各有小加成。
  *           ・計數：擊殺總數、鬼族擊殺、到過的探索區（rpg.tt）。擊殺時只加數字，不即時檢查；開稱號頁與進場時才檢查解鎖（避免每格判斷）。
  * 存檔    : rpg.title（目前稱號）、rpg.titles（已解鎖）、rpg.tt { k, oni, ex: {} }。
@@ -57,21 +57,8 @@
     add(t) { if (!t || BY[t[0]]) return; T.push(t); BY[t[0]] = t; },   /* r3.646.0：其他模組加稱號（325 妖怪圖鑑） */
     open() { check(true); TL.sel = Math.max(0, T.findIndex(t => t[0] === cur())); M.title = 1; } };
   const close0 = M.close.bind(M); M.close = function () { M.title = 0; close0(); };
-  const draw0 = M.draw; M.draw = function () { if (!M.title) return draw0.apply(this, arguments); const { box, button, hit, clip, scrollArea } = M.ui; M.hits = []; M.area = [];
-    ctx.fillStyle = 'rgba(10,7,9,.94)'; ctx.fillRect(0, 0, G.LW, G.LH); const L = 12 + G.SAFE.l, Tp = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * G.FS(), D = d(), own = D.titles || {};
-    button(Rt - 84, Tp, 84, SH, '✕ 返回', () => { M.title = 0; }); G.txt('稱號', L + 6, Tp + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
-    G.txt('已解鎖 ' + T.filter(t => own[t[0]]).length + '／' + T.length + '　目前：「' + TL.name() + '」', L + 70, Tp + SH / 2 + 1, 11, C.sub, 'left', G.FONT, 600);
-    if (G.UIV2) G.UIV2.begin();   /* r3.274.1：內容區改和紙（188 收尾） */
-    const top = Tp + SH + 10, h = B - top, lw = Math.min(330, (Rt - L) * 0.46), RH = 40 * G.FS(), tot = T.length * (RH + 4) + 8;
-    box(L, top, lw, h); const off = scrollArea('title', L, top + 4, lw, h - 8, tot); clip(L, top + 4, lw, h - 8);
-    T.forEach((t, i) => { const yy = top + 6 + i * (RH + 4) + off, ok = own[t[0]], on = i === TL.sel; if (yy + RH < top || yy > top + h) return;
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, yy, lw - 12, RH, 6); ctx.fill();
-      G.txt((cur() === t[0] ? '◆ ' : '') + t[1], L + 16, yy + RH * 0.36, 13, ok ? C.ink : '#7a6f68', 'left', G.FONT_S, 900); G.txt(ok ? t[5] : '未解鎖・' + t[2], L + 16, yy + RH * 0.74, 10, ok ? '#86cf8f' : '#7a6f68', 'left', G.FONT, 600);
-      hit(L + 6, Math.max(yy, top + 4), lw - 12, Math.min(RH, top + h - yy), () => { TL.sel = i; }); }); ctx.restore();
-    const cx = L + lw + 10, cw = Rt - cx, t = T[TL.sel], ok = own[t[0]]; box(cx, top, cw, h);
-    G.txt('「' + t[1] + '」', cx + 16, top + 28, 18, ok ? C.gold : '#a89a8f', 'left', G.FONT_S, 900);
-    G.txt('條件：' + t[2], cx + 16, top + 62, 12, C.ink, 'left', G.FONT, 500); G.txt('加成：' + t[5], cx + 16, top + 86, 12, ok ? '#86cf8f' : C.sub, 'left', G.FONT, 600);
-    if (t[0] === 'oni100' || t[0] === 'k1000' || t[0] === 'k5000') G.txt('目前：擊殺 ' + tt().k + '・鬼族 ' + tt().oni, cx + 16, top + 110, 11, C.sub, 'left', G.FONT, 500);
-    if (t[0] === 'explore') G.txt('目前：' + Object.keys(tt().ex).length + '／12', cx + 16, top + 110, 11, C.sub, 'left', G.FONT, 500);
-    const isCur = cur() === t[0]; button(cx + cw - 16 - Math.min(170, cw - 32), top + h - 48, Math.min(170, cw - 32), 34, isCur ? '配戴中' : ok ? '配戴這個稱號' : '尚未解鎖', ok && !isCur ? () => { D.title = t[0]; R.recalc(); G.SAVE.markDirty(); G.UI.toast('稱號：「' + t[1] + '」'); } : null, ok && !isCur ? 'main' : 'off'); };
+  /* r3.827.0：稱號頁改水墨（441 IP.titlePage） */
+  TL.prog = k => k === 'oni100' || k === 'k1000' || k === 'k5000' ? '擊殺 ' + tt().k + '・鬼族 ' + tt().oni : k === 'explore' ? Object.keys(tt().ex).length + '／12' : '';
+  TL.wear = k => { const t = BY[k]; if (!t || !(d().titles || {})[k]) return; d().title = k; R.recalc(); G.SAVE.markDirty(); G.UI.toast('稱號：「' + t[1] + '」'); };
+  const draw0 = M.draw; M.draw = function () { if (!M.title) return draw0.apply(this, arguments); G.INKP.frame(G.INKP.titlePage); };
 })();

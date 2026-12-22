@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 21_shop.js
- * 版本    : r3.798.0  (2026-12-18)　雜貨舖依等級多賣：經驗香、修行之書、武運符、熟練砥石、護身符、職業經驗符、靈紋石
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.798.0  (2026-12-18)　雜貨舖依等級多賣：經驗香、修行之書、武運符、熟練砥石、護身符、職業經驗符、靈紋石
  * 舊版    : r3.794.0  (2026-12-17)　珍品鋪一般貨架只到精品
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
- * 舊版    : r3.506.0  (2026-12-06)　雜貨舖售價 ×2
- * 舊版    : r3.484.0  (2026-12-06)　外傳兌換店（英靈之證／神諭石／獵魔徽章）走商店頁：S.XS 店型、幣別通用
  * 變更    : r3.19.3 藥快捷鍵改圓形（放在「閃」左邊）。
  * 變更    : r3.19.0 賣出頁改用 58_forge 的品質晶片＋確認列（sellBar）。
  * 變更    : r3.18.0 鍛冶舖／雜貨舖加分頁（58_forge：強化／勾玉／打造／升級）；賣出頁依品質一鍵賣出；背包上限看雜貨舖等級。
@@ -86,62 +85,10 @@
   const close0 = M.close.bind(M); M.close = function () { M.shop = null; S.cur = null; close0(); };
   const draw0 = M.draw;
   const WS = { smith: '工坊', curio: '研究' };
-  const DESC = { '強化': '裝備強化 +1～+15，攻擊或防禦往上加', '鍛鍊': '詞條淬鍊、重鑄、洗鍊、覺醒', '打造': '用素材打造指定部位的裝備', '升級': '提升這家店的等級',
-    '勾玉': '合成勾玉', '鑑定': '把未淨化勾玉換成勾玉，也能分解', '精煉': '勾玉淬鍊、升品、洗詞綴、合成', '製作': '用玉屑做精煉道具', '勾玉研究': '把未淨化勾玉交給砂狐研究', '神器喚醒': '喚醒三神器沉睡的力量' };
-  function popup() { const ty = S.type(M.shop), xt = S.xtabs ? S.xtabs(ty) : [], xb0 = buyOnly(ty) ? 1 : 2, U = M.ui, F0 = G.FS; if (xt.length < 2) { S.pop = 0; return; }
-    M.hits.length = 0; M.area.length = 0; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); U.hit(0, 0, G.LW, G.LH, () => { S.pop = 0; });
-    const RH = Math.round(Math.max(40, Math.min(54 * fs(), (G.LH - 30 - 56) / xt.length - 6))), W2 = Math.min(440, G.LW - 40), H2 = Math.min(G.LH - 30, 46 + xt.length * (RH + 6) + 10), x = (G.LW - W2) / 2, y = (G.LH - H2) / 2;
-    U.box(x, y, W2, H2); U.hit(x, y, W2, H2, () => {}); G.txt((S.npc ? S.npc.name + '・' : '') + (WS[ty] || '更多'), x + 16, y + 22, 15, C.gold, 'left', G.FONT_S, 900);
-    U.button(x + W2 - 70, y + 8, 58, 28, '關閉', () => { S.pop = 0; });
-    xt.forEach((t, i) => { const yy = y + 46 + i * (RH + 6), on = S.tab === xb0 + i; ctx.fillStyle = on ? 'rgba(150,92,36,.35)' : 'rgba(255,255,255,.06)'; G.rr(x + 10, yy, W2 - 20, RH, 8); ctx.fill();
-      ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1; G.rr(x + 10.5, yy + .5, W2 - 21, RH - 1, 8); ctx.stroke();
-      G.txt(t, x + 24, yy + RH * 0.34, 14, C.ink, 'left', G.FONT_S, 900); G.txt(DESC[t] || '', x + 24, yy + RH * 0.72, 11, C.sub, 'left', G.FONT, 600); G.txt('›', x + W2 - 28, yy + RH / 2 + 1, 18, C.gold, 'center', G.FONT, 900);
-      U.hit(x + 10, yy, W2 - 20, RH, () => { S.tab = xb0 + i; S.pop = 0; S.sel = 0; S.qty = 1; M.scroll.shopL = 0; }); }); }
-  const drawShop = function () { if (!M.shop) return draw0(); const { box, button, hit, scrollArea, clip, itemCard, tile } = M.ui; M.hits = []; M.area = [];
-    ctx.fillStyle = 'rgba(10,7,9,.92)'; ctx.fillRect(0, 0, G.LW, G.LH);
-    const FS0 = G.FS; G.FS = () => 1;   /* r3.274.0：頂列（店名、分頁、錢、離開）固定中字 */
-    const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * fs(), id = M.shop, ty = S.type(id), d = rd(), D = G.NPCD;
-    button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());
-    if (G.drawIcon) G.drawIcon('ui_icon_map_shop', L, T + 1, SH - 2); G.txt((S.npc ? S.npc.name + '・' : '') + D.SHOPN[ty], L + SH + 6, T + SH / 2 + 1, 17, C.gold, 'left', G.FONT_S, 900);
-    /* r3.286.2：頂列只放「購買／賣出」＋一顆功能鈕（鍛冶舖＝工坊、珍品屋＝研究）；強化等功能改在浮出視窗裡選，打開後頂列換成「‹ 返回」＋功能名稱。只有一個額外功能的店照舊直接當分頁 */
-    const base = buyOnly(ty) ? ['購買'] : ['購買', '賣出'], xt = S.xtabs ? S.xtabs(ty) : [], xb0 = base.length, grp = xt.length > 1, inFn = grp && S.tab >= xb0;
-    const tabs = grp ? (inFn ? ['‹ 返回', (WS[ty] || '更多') + '・' + xt[S.tab - xb0]] : base.concat([(WS[ty] || '更多') + ' ▾'])) : base.concat(xt);
-    ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; let tx = L + SH + 6 + ctx.measureText((S.npc ? S.npc.name + '・' : '') + D.SHOPN[ty]).width + 16; const tEnd = Rt - 84 - 140, gp = 8;
-    ctx.font = `900 ${13}px ${G.FONT_S}`; const tws = tabs.map(n => Math.max(64, ctx.measureText(n).width + 28)); const k0 = Math.min(1, (tEnd - tx - gp * (tabs.length - 1)) / tws.reduce((a, b) => a + b, 0));
-    tabs.forEach((n, i) => { const on = inFn ? i === 1 : grp && i === xb0 ? !!S.pop : i === S.tab, tw = tws[i] * k0; ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(tx, T, tw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(tx + .5, T + .5, tw - 1, SH - 1, SH / 2); ctx.stroke();
-      G.txt(n, tx + tw / 2, T + SH / 2 + 1, 13, on ? C.ink : C.sub, 'center', G.FONT_S, 900);
-      hit(tx, T, tw, SH, () => { if (inFn) { if (i === 0) { S.tab = 0; S.pop = 1; } else S.pop = 1; return; } if (grp && i === xb0) { S.pop = !S.pop; return; } S.tab = i; S.sel = 0; S.qty = 1; M.scroll.shopL = 0; }); tx += tw + gp; });
-    if (G.drawIcon) G.drawIcon(ty === 'yg' ? 'item_key_jade_light' : 'ui_icon_coin', Rt - 84 - 130, T + 4, SH - 8); G.txt(S.XS && S.XS[ty] ? CUR(ty) + ' ' + haveOf(CUR(ty)) : ty === 'yg' ? '妖玉 ' + (d.yg || 0) : '錢 ' + d.gold, Rt - 84 - 100, T + SH / 2 + 1, 14, ty === 'yg' ? '#9fe0ef' : '#f3d98a', 'left', G.FONT, 900);
-    G.FS = FS0;
-    if (G.UIV2) G.UIV2.begin();   // r3.273.0：店舖內容區改和紙（188_uiv2 收尾）
-    const top = T + SH + 12, h = B - top, lw = Math.min(380, (Rt - L) * 0.5), cx = L + lw + 10, cw = Rt - cx;
-    const rows = list(ty, id), RH = 50 * fs();
-    const xb = buyOnly(ty) ? 1 : 2;   /* r3.24.0：茶食攤／妖玉沒有賣出頁，第 2 個頁籤是升級（原本誤開賣出頁） */
-    if (S.tab === 1 && xb === 2) return sellPage(L, top, lw, h, cx, cw);
-    if (S.tab >= xb && S.xpage) return S.xpage(ty, S.tab - xb + 2, L, top, lw, h, cx, cw);
-    box(L, top, lw, h); const off = scrollArea('shopL', L, top + 4, lw, h - 8, rows.length * (RH + 4)); clip(L, top + 4, lw, h - 8);
-    rows.forEach((r, i) => { const yy = top + 6 + i * (RH + 4) + off, on = i === S.sel; if (yy > top + h || yy + RH < top) return;
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, yy, lw - 12, RH, 6); ctx.fill();
-      const isz = RH - 10; if (r.it) tile(L + 11, yy + 5, isz, r.it); else if (!(G.drawIcon && G.drawIcon(r.ic, L + 11, yy + 5, isz))) { ctx.strokeStyle = 'rgba(227,194,122,.25)'; G.rr(L + 11, yy + 5, isz, isz, 5); ctx.stroke(); }
-      G.txt(r.n, L + 18 + isz, yy + RH * 0.34, 13, r.c || C.ink, 'left', G.FONT_S, 900); G.txt(r.sub || '', L + 18 + isz, yy + RH * 0.72, 10, C.sub, 'left', G.FONT, 500);
-      G.txt(r.sold ? '售完' : r.p + ' ' + (r.cur || CUR(ty)), L + lw - 16, yy + RH / 2, 12, r.sold ? C.dim : haveOf(r.cur || CUR(ty)) >= r.p ? '#f3d98a' : '#e07a6a', 'right', G.FONT, 900);
-      hit(L + 6, Math.max(yy, top + 4), lw - 12, RH, () => { if (S.sel !== i) S.qty = 1; S.sel = i; }); });
-    if (!rows.length) G.txt('今天沒有貨了，明天再來。', L + lw / 2, top + 40, 12, C.dim, 'center');
-    ctx.restore();
-    const r = rows[Math.min(S.sel, rows.length - 1)]; if (!r) { box(cx, top, cw, h); return; }
-    if (r.it) { itemCard(cx, top, cw, h, r.it, d.eq[R().TPL[r.it.t].slot], r.sold ? [] : [[(S.XS && S.XS[ty] ? '兌換　' + r.p : '購入　' + r.p + ' ' + CUR(ty)), () => r.buy(), 'main']]); return; }
-    box(cx, top, cw, h); G.txt(r.n, cx + 16, top + 26, 17, C.gold, 'left', G.FONT_S, 900); G.txt(r.d, cx + 16, top + 54, 12, C.ink, 'left', G.FONT, 500);
-    if (r.have !== undefined) G.txt('持有　' + r.have + (r.max ? '／' + r.max : ''), cx + 16, top + 80, 12, C.sub, 'left', G.FONT, 700);
-    const UV = G.UIV2; if (UV && UV.on) {   /* r3.274.1：UI v2 購入——單價／要付／付完剩＋最下面一列「購買數量 − n ＋」與「購入」 */
-      const cur = r.cur || CUR(ty), have = haveOf(cur),   /* r3.278.0：UI40 幣別看商品（r.cur），不看店型 */ mxQ = r.multi ? Math.max(1, Math.min(99, Math.floor(have / Math.max(1, r.p)))) : 1; S.qty = Math.max(1, Math.min(mxQ, S.qty || 1)); const q = r.multi ? S.qty : 1, RW = 28 * fs(); let yy = top + 104 * fs();
-      [['單價', r.p + ' ' + cur], ['要付', r.p * q + ' ' + cur], ['付完剩', (have - r.p * q) + ' ' + cur]].forEach(([k, v], i) => { UV.zebra(i, cx + 8, yy, cw - 16, RW - 2); G.txt(k, cx + 16, yy + RW / 2, 12, C.sub, 'left', G.FONT, 600); G.txt(v, cx + cw - 16, yy + RW / 2, 13, i === 2 && have - r.p * q < 0 ? C.red : C.ink, 'right', G.FONT, 800); yy += RW; });
-      const by = top + h - 44, F0 = G.FS; G.FS = () => 1; try { if (r.multi) { G.txt('購買數量', cx + 16, by + 16, 12, C.sub, 'left', G.FONT, 700); const sx = cx + 84, bw2 = 34;
-          button(sx, by, bw2, 32, '−', () => { S.qty = Math.max(1, (S.qty || 1) - 1); }, q > 1 ? '' : 'off'); UV.rawRun(() => { ctx.fillStyle = '#efe5d0'; ctx.fillRect(sx + bw2 + 2, by, 44, 32); ctx.strokeStyle = 'rgba(90,60,30,.42)'; ctx.strokeRect(sx + bw2 + 2.5, by + .5, 43, 31); G.txt(String(q), sx + bw2 + 24, by + 17, 15, '#2a1d10', 'center', G.FONT, 800); });
-          button(sx + bw2 + 48, by, bw2, 32, '＋', () => { S.qty = Math.min(mxQ, (S.qty || 1) + 1); }, q < mxQ ? '' : 'off'); }
-        button(cx + cw - 120, by, 104, 32, '購入', () => { r.buy(q); S.qty = 1; }, have >= r.p * q ? 'main' : 'off'); } finally { G.FS = F0; } }
-    else { const bw = Math.min(160, (cw - 40) / 2); button(cx + 16, top + h - 48, bw, 34, '購入 1　' + r.p + ' 錢', () => r.buy(1), d.gold >= r.p ? 'main' : 'off');
-    if (r.multi) button(cx + 24 + bw, top + h - 48, bw, 34, '購入 5　' + r.p * 5 + ' 錢', () => r.buy(5), d.gold >= r.p * 5 ? '' : 'off'); }
-  };  M.draw = function () { if (!M.shop) return draw0(); drawShop(); if (S.pop && M.shop) { const UV = G.UIV2; popup(); } };
+  /* r3.827.0：店舖頁改水墨（440_ink_shop）：這裡只留資料與買賣，畫面、分頁、工坊／研究的功能選單都在 440 */
+  S.ui = { WS, list, CUR, haveOf, buyOnly };
+  M.draw = function () { if (!M.shop) return draw0(); G.INKP.frame(G.INKP.shop); };
+
 
   function list(ty, id) { const d = rd(), c = S.cons();
     if (S.XS && S.XS[ty]) return S.XS[ty].rows(pay);   /* r3.484.0：外傳兌換店 */
@@ -169,13 +116,4 @@
       return { n: it.n, d: open ? it.d : '雜貨舖 Lv' + lv + ' 開放', ic: it.ic, p, sub: open ? '持有 ' + have : '雜貨舖 Lv' + lv + ' 開放', multi: open && id !== 'stone',
         buy: (n = 1) => { if (!open) return G.UI.toast('雜貨舖升到 Lv' + lv + ' 才有'); if (id === 'stone') { if (!pay(p)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); return G.UI.toast('靈紋石 +1'); }
           n = Math.min(n, 99 - have); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(p * n)) return; I.add(id, n); G.UI.toast('買了' + it.n + ' ×' + n); } }; }).filter(Boolean); }
-  function sellPage(L, top, lw, h, cx, cw) { if (G.UIV2 && G.UIV2.on && G.FORGE && G.FORGE.sellPage2) return G.FORGE.sellPage2(L, top, lw, h, cx, cw);   /* r3.274.1：UI v2 賣出頁 */
-    const { box, hit, scrollArea, clip, itemCard, tile } = M.ui, d = rd(), ts = 44 * fs(), gap = 6, cols = Math.max(3, Math.floor((lw - 20 + gap) / (ts + gap)));
-    box(L, top, lw, h); const rows = Math.ceil(d.bag.length / cols), gy = top + 10, gh = h - 62, off = scrollArea('shopS', L, gy, lw, gh, rows * (ts + gap)); clip(L, gy, lw, gh);
-    d.bag.forEach((it, k) => { const tx = L + 10 + (k % cols) * (ts + gap), ty = gy + Math.floor(k / cols) * (ts + gap) + off; if (ty > gy + gh || ty + ts < gy) return;
-      tile(tx, ty, ts, it, S.sel === it.u); hit(tx, Math.max(ty, gy), ts, ts, () => { S.sel = it.u; }); });
-    if (!d.bag.length) G.txt('背包是空的。', L + lw / 2, gy + 40, 12, C.dim, 'center'); ctx.restore();
-    if (G.FORGE) G.FORGE.sellBar(L, top + h - 44, lw);
-    const i = d.bag.findIndex(it => it.u === S.sel), it = d.bag[i];
-    itemCard(cx, top, cw, h, it || null, it ? d.eq[R().TPL[it.t].slot] : null, it ? [['賣出　+' + (R().sellValue ? R().sellValue(it) : R().value(it)) + ' 錢', () => { const g = R().salvage(i); S.sel = 0; G.UI.toast('賣出　錢 +' + g); }, 'main']] : []); }
 })();

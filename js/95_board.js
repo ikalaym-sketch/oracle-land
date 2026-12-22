@@ -1,20 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.732.0  (2026-12-13)　道場用兩岸城同款看板圖
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.732.0  (2026-12-13)　道場用兩岸城同款看板圖
  * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
  * 舊版    : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
- * 舊版    : r3.257.0  (2026-11-29)　r3.257.0：告示牌懸賞封務眾（見過才貼，打倒後 20 小時再貼）
- * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：採買委託改成跟店家說話時直接買，買到就完成（不再在地上放圈、也不用回告示牌交付）；第一章不出採買；舊存檔自動轉換
- * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：送東西的委託改成「到店舖買，帶回告示牌」
- * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：告示牌換新圖（去背手繪）；兩岸城的委託合併到城南告示牌
- * 舊版    : r3.168.0  (2026-11-27)　r3.168.0：G.BOARD.act 給右上任務面板
- * 舊版    : r3.167.0  (2026-11-27)　r3.167.0：公告板改成全畫面木板＋和紙委託籤（種類朱印、地點、目標、預估報酬、接下）；進行中列在下方（進度條、放棄要按兩次）；指名委託要走進過該章地圖才貼
- * 舊版    : r3.133.0  (2026-11-27)　r3.133.0：各章「探索區討伐」支線改成公告板的指名委託（完成前常駐，最多 2 張）
- * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：公告板貼地（補回圖下緣透明邊）、影子改柔邊、不畫互動光暈；發光標記改柔邊
- * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：聚落公告板移到路邊
- * 舊版    : r3.55.0  (2026-11-23)
  * 變更    : r3.55.0 新增。委託公告板（藥路聚落 W_R01_01、兩岸城 hub_city）：隨機委託，補第一章起的練功與收入。
  *           ・板上同時 3 張；30 分鐘或章節進度改變時換新；最多同時接 3 張。
  *           ・種類：討伐（某圖打倒 N 隻妖怪）、採集（某圖發光採集點 N 處）、精英（某圖出現的精英 1 隻）、送信（交給某位居民）。
@@ -106,51 +97,14 @@
     c.drawImage(im, x - w / 2, y - (im === SIGN ? h * 0.985 : h), w, h); }
   function spot() { const o = POS[SC.id]; if (!o) return null; return (SC.snap && SC.snap(o[0], o[1], 'open', 160)) || o; }
   /* r3.167.0：公告板改成全畫面木板＋和紙委託籤（行旅繪圖同款），取代原本一長串對話選項 */
-  const M = G.MENU, ctx = G.ctx, C = G.C, PAPER = '#efe4cb', PAPER2 = '#dccdab', INK = '#2a1d16', INK2 = '#5b4636', SHU = '#b8322a', GOLD = C.gold;
-  const SEAL = { kill: '討', gather: '採', elite: '精', deliver: '買' }, GOAL = o => o.t === 'kill' ? '打倒妖怪 ' + o.n + ' 隻' : o.t === 'gather' ? '找到 ' + o.n + ' 處' + o.kind[0] : o.t === 'elite' ? '打倒精英 1 隻' : o.buy === 2 ? '跟店家買到就完成' : o.buy ? '買來交到告示牌' : '交給' + (o.to || '居民');
-  let BV = { pick: null };
-  function openBoard() { refresh(); named(BD()); BV.pick = null; M.board = 1; M.show(); }
-  const cl0 = M.close.bind(M); M.close = function () { M.board = 0; cl0(); };
+  const M = G.MENU, SEAL = { kill: '討伐', gather: '採集', elite: '精英', deliver: '採買' }, GOAL = o => o.t === 'kill' ? '打倒妖怪 ' + o.n + ' 隻' : o.t === 'gather' ? '找到 ' + o.n + ' 處' + o.kind[0] : o.t === 'elite' ? '打倒精英 1 隻' : o.buy === 2 ? '跟店家買到就完成' : o.buy ? '買來交到告示牌' : '交給' + (o.to || '居民');
   function take(o) { const b = BD(); if (b.act.length >= MAX) return G.UI.toast('最多同時接 ' + MAX + ' 張委託'); b.offer = b.offer.filter(x => x !== o); b.act.push(o); G.SAVE.markDirty(); G.UI.toast('接下委託：' + o.title); setup(); }
-  function drop(o) { const b = BD(); b.act = b.act.filter(x => x !== o); HUB.marks = HUB.marks.filter(m => m.bq !== o.id); G.SAVE.markDirty(); G.UI.toast('已放棄：' + o.title); BV.pick = null; }
-  function lines(t, w, f, max) { ctx.font = `800 ${f * G.FS()}px ${G.FONT}`; const L = G.wrap(t, w); if (L.length > max) { L.length = max; L[max - 1] = L[max - 1].slice(0, -1) + '…'; } return L; }
-  function slip(o, x, y, w, h, i) { const { button, hit } = M.ui, nm2 = !!o.s2a, full = BD().act.length >= MAX, r = est(o), tilt = ((i * 37) % 5 - 2) * 0.006;
-    ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(tilt); ctx.translate(-w / 2, -h / 2);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; G.rr(3, 4, w, h, 3); ctx.fill();
-    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, PAPER); g.addColorStop(1, PAPER2); ctx.fillStyle = g; G.rr(0, 0, w, h, 3); ctx.fill();
-    ctx.strokeStyle = nm2 ? SHU : 'rgba(107,74,44,.5)'; ctx.lineWidth = nm2 ? 2 : 1; G.rr(.5, .5, w - 1, h - 1, 3); ctx.stroke();
-    ctx.fillStyle = '#7a1e18'; ctx.beginPath(); ctx.arc(w / 2, 7, 4, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(w / 2 - 1.2, 5.8, 1.3, 0, 6.283); ctx.fill();
-    const p = 10; ctx.fillStyle = SHU; G.rr(p, 16, 24, 24, 4); ctx.fill(); G.txt(nm2 ? '指' : o.fk ? '賞' : SEAL[o.t], p + 12, 29, 14, '#fbf0dc', 'center', G.FONT_S, 900);
-    G.txt('Lv ' + o.lv, w - p, 28, 10, INK2, 'right', G.FONT, 800);
-    let yy = 52; for (const l of lines(o.title.replace(/^[^：]*：/, ''), w - p * 2, 13, 2)) { G.txt(l, p, yy, 13, INK, 'left', G.FONT_S, 900); yy += 17; }
-    if (nm2) { G.txt('委託人　' + o.who, p, yy + 2, 10, SHU, 'left', G.FONT, 800); yy += 16; }
-    ctx.strokeStyle = 'rgba(107,74,44,.3)'; ctx.beginPath(); ctx.moveTo(p, yy); ctx.lineTo(w - p, yy); ctx.stroke(); yy += 14;
-    G.txt('◇ ' + nm(o.map), p, yy, 11, INK, 'left', G.FONT, 800); yy += 17; G.txt('◇ ' + GOAL(o), p, yy, 11, INK, 'left', G.FONT, 800); yy += 20;
-    G.txt('經驗 ' + r.exp + '　錢 ' + r.gold, p, yy, 10, '#6b4a1c', 'left', G.FONT, 800); yy += 15; if (r.gear) G.txt(r.gear, p, yy, 10, '#3f6a9a', 'left', G.FONT, 800);
-    ctx.restore();
-    const bh = 30, bx = x + p, by = y + h - bh - 8, bw = w - p * 2; ctx.fillStyle = full ? 'rgba(107,90,70,.5)' : SHU; G.rr(bx, by, bw, bh, 5); ctx.fill();
-    G.txt(full ? '已接滿' : '接下', bx + bw / 2, by + bh / 2 + 1, 13, '#fbeee0', 'center', G.FONT_S, 900); if (!full) hit(bx, by, bw, bh, () => take(o)); }
-  const dr0 = M.draw; M.draw = function () { if (!M.board) return dr0.apply(this, arguments); const { button, hit } = M.ui; M.hits = []; M.area = []; const b = BD();
-    ctx.fillStyle = 'rgba(10,7,9,.95)'; ctx.fillRect(0, 0, G.LW, G.LH);
-    const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * G.FS(), left = Math.max(0, Math.ceil((LIFE - (Date.now() - b.gen)) / 60000));
-    G.txt('委託公告板', L + 6, T + SH / 2 + 1, 18, GOLD, 'left', G.FONT_S, 900); ctx.font = `900 ${18 * G.FS()}px ${G.FONT_S}`; G.txt('約 ' + left + ' 分鐘後換新', L + 20 + ctx.measureText('委託公告板').width, T + SH / 2 + 2, 11, C.sub, 'left', G.FONT, 600);
-    button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());
-    const ah = b.act.length ? 58 : 0, top = T + SH + 10, bot = B - (ah ? ah + 10 : 0), w = Rt - L, h = bot - top;
-    /* 木板 */
-    const wg = ctx.createLinearGradient(L, top, L, bot); wg.addColorStop(0, '#5a3d26'); wg.addColorStop(1, '#3a2716'); ctx.fillStyle = wg; G.rr(L, top, w, h, 8); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { const yy = top + h * k / 4; ctx.beginPath(); ctx.moveTo(L + 6, yy); ctx.lineTo(L + w - 6, yy); ctx.stroke(); }
-    ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 3; G.rr(L + 1.5, top + 1.5, w - 3, h - 3, 8); ctx.stroke();
-    const of = b.offer.slice(0, 5), n = Math.max(3, of.length), gap = 12, sw = Math.min(200, (w - 24 - gap * (n - 1)) / n), tot = of.length * sw + (of.length - 1) * gap, x0 = L + (w - tot) / 2;
-    if (!of.length) G.txt('目前沒有新的委託', L + w / 2, top + h / 2, 14, 'rgba(240,225,200,.7)', 'center', G.FONT_S, 900);
-    of.forEach((o, i) => slip(o, x0 + i * (sw + gap), top + 14, sw, h - 28, i));
-    /* 進行中 */
-    if (ah) { const y = B - ah; G.txt('進行中 ' + b.act.length + '／' + MAX, L + 4, y + ah / 2, 12, GOLD, 'left', G.FONT_S, 900); const cx0 = L + 84, cw = (Rt - cx0 - 8 * (MAX - 1)) / MAX;
-      b.act.forEach((o, i) => { const x = cx0 + i * (cw + 8); ctx.fillStyle = 'rgba(40,28,22,.95)'; G.rr(x, y, cw, ah, 6); ctx.fill(); ctx.strokeStyle = o.s2a ? SHU : 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, cw - 1, ah - 1, 6); ctx.stroke();
-        ctx.fillStyle = SHU; G.rr(x + 8, y + 8, 18, 18, 3); ctx.fill(); G.txt(o.s2a ? '指' : o.fk ? '賞' : SEAL[o.t], x + 17, y + 17.5, 11, '#fbf0dc', 'center', G.FONT_S, 900);
-        const tl = lines(o.title.replace(/^[^：]*：/, ''), cw - 100, 12, 1)[0]; G.txt(tl, x + 32, y + 17, 12, C.ink, 'left', G.FONT_S, 900);
-        const pw = cw - 100, py = y + 38; ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(x + 10, py, pw, 6, 3); ctx.fill(); ctx.fillStyle = GOLD; G.rr(x + 10, py, Math.max(6, pw * o.k / o.n), 6, 3); ctx.fill();
-        G.txt(o.k + '／' + o.n + '　' + nm(o.map), x + 10, py + 14, 9, C.sub, 'left', G.FONT, 700);
-        const conf = BV.pick === o.id; button(x + cw - 82, y + 12, 74, ah - 24, conf ? '確定放棄' : '放棄', () => { if (conf) drop(o); else BV.pick = o.id; }); }); } };
+  function drop(o) { const b = BD(); b.act = b.act.filter(x => x !== o); HUB.marks = HUB.marks.filter(m => m.bq !== o.id); G.SAVE.markDirty(); G.UI.toast('已放棄：' + o.title); }
+  /* r3.827.0：公告板改水墨頁（438 IP.board）：左分頁＝新委託／進行中，中＝地點，右＝內容與報酬；放棄要按兩次 */
+  function openBoard() { refresh(); named(BD()); const IP = G.INKP; let conf = null; const kind = o => o.s2a ? '指名' : o.fk ? '懸賞' : SEAL[o.t], row = o => { const r = est(o); return { id: o.id, n: o.title.replace(/^[^：]*：/, ''), map: o.map, seal: kind(o), rows: [['地點', nm(o.map)], ['目標', GOAL(o)]].concat(o.who && o.s2a ? [['委託人', o.who]] : [], [['等級', 'Lv ' + o.lv], ['經驗', String(r.exp)], ['錢', String(r.gold)]], r.gear ? [['另外', r.gear, IP.C.up]] : []) }; };
+    IP.board({ title: '委託', head: '新委託', stat: () => ['進行中', BD().act.length + '／' + MAX], note: () => '約 ' + Math.max(0, Math.ceil((LIFE - (Date.now() - BD().gen)) / 60000)) + ' 分鐘後換新',
+      tabs: [{ t: '新委託', head: '新委託', empty: '目前沒有新的委託', items: () => BD().offer.map(o => { const full = BD().act.length >= MAX; return Object.assign(row(o), { tag: kind(o), tagc: o.s2a ? IP.C.red : undefined, btns: [{ t: full ? '已接滿' : '接下', k: full ? 'off' : 'main', f: () => take(o) }] }); }) },
+        { t: '進行中', head: '進行中的委託', empty: '沒有進行中的委託', items: () => BD().act.map(o => { const q = row(o); q.rows.splice(2, 0, ['進度', o.k + '／' + o.n, IP.C.up]); return Object.assign(q, { tag: o.k + '／' + o.n, btns: [{ t: conf === o.id ? '確定放棄' : '放棄', k: conf === o.id ? 'main' : 'sub', f: () => { if (conf === o.id) { conf = null; drop(o); } else conf = o.id; } }] }); }) }] }); }
   function place() { const id = SC.id; if (!POS[id] || id === 'hub_city') return; /* r3.169.0：兩岸城改用城南告示牌（65_maps） */ if (!G.SAVE.data.flags.prologue) return; const p = spot(); if (!p || !HUB.marks) return;
     HUB.marks = HUB.marks.filter(m => m.id !== 'board'); HUB.marks.push({ id: 'board', x: p[0], y: p[1] + 6, label: '委託公告板', kind: 'look', main: false, _obj: 1, run: openBoard }); }   // r3.104.2：_obj＝不畫地上光暈（公告板本身就是物件）
   /* r3.104.2：圖格下緣到最低不透明像素的距離（只算一次，存在格資料上） */
@@ -183,5 +137,5 @@
         if (BUYTY.includes(ty)) { const L = BD().act.filter(q => q.t === 'deliver' && q.buy === 2); if (L.length) o = Object.assign({}, o, { extra: (o.extra || []).concat(L.map(q => ({ label: '買「' + q.item + '」（委託，' + q.cost + ' 文）', then: [{ do: () => G.STORY.later(2, () => { const d = G.RPG.d(); if ((d.gold || 0) < q.cost) { G.UI.toast('錢不夠（需要 ' + q.cost + ' 文）'); return; } d.gold -= q.cost; G.DLG.start([{ who: n.name || '店家', text: '「' + q.item + '」是吧？來，拿好。' }], () => { prog(q); }); }) }] }))) }); } } catch (x) { console.warn('board buy', x); }
       return s0.call(this, n, o); }; G.SHOPTALK.ACT = ACT; })();
   const se0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { se0(id); try { fixOld(); } catch (x) { } };
-  G.BOARD = { BD, refresh, make, openBoard, setup, act: () => BD().act };   // r3.168.0：act 給右上任務面板
+  G.BOARD = { BD, refresh, make, openBoard, setup, take, drop, act: () => BD().act };   // r3.168.0：act 給右上任務面板
 })();

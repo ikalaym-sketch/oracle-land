@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 195_book.js
- * Version : r3.753.0  (2026-12-14)　小雪逛市集改「第一次只是出門去玩」
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.753.0  (2026-12-14)　小雪逛市集改「第一次只是出門去玩」
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.300.0  (2026-12-01)　新增 BK.text：首頁「回憶」直接取各卷內文（沒有轉生也能看這一輪）
  * 舊版    : r3.291.0  (2026-12-01)　新增。神諭之地記：轉生後，任務頁「分類」多一個「神諭之地記」，把上一輪寫成一本書
@@ -96,28 +97,10 @@
       if (ps.length) L.push(ps.join('、') + '，後來各自回到了自己的地方。逢年過節，他們都會回神社來。');
       L.push(C('hs_stay') === 'stay' ? '那個總是先拔刀的劍士，留在了神社。每天傍晚，他陪巫女看星星。' : C('hs_stay') === 'wander' ? '那個總是先拔刀的劍士，又上路了。可是每到春天，他都會回來。' : '那個總是先拔刀的劍士，後來去了哪裡，我沒有問。');
       L.push('寫到這裡，墨快用完了。', '如果有一天，有人又翻開這本書——', '希望那時候，舊冊上已經沒有空白了。'); return L; }]];
-  BK.VOL = VOL; BK.__set = i => { SEL = i; M.scroll.bookR = 0; };
+  BK.VOL = VOL;
+  BK.pages = rec => { const r = rec || R; return VOL.map(v => ({ v: v[0], n: v[0] === '終卷' ? (r && r.brk ? '結局・雨停之後' : TT[r && r.ending] || '終卷') : v[1] })); }; BK.last = () => (R = S().rb && S().rb.last);   /* r3.827.0：給水墨任務頁（439）與首頁回憶（09）用 */
   /* ---------- 頁面（任務頁「神諭之地記」） ---------- */
-  let SEL = 0;
   /* r3.300.0：首頁「回憶」用——不經過選單框架，直接取某一卷的標題與內文（rec＝上一輪紀錄或這一輪的快照） */
   BK.text = function (i, rec) { const keep = R; R = rec; try { const v = VOL[i]; if (!v) return null; const L = (v[2]() || []).filter(Boolean), fin = v[0] === '終卷' ? (R.brk ? '結局・雨停之後' : TT[R.ending] || '終卷') : null;
       return { vol: v[0], name: fin || v[1], title: fin || v[0] + '　' + v[1], L }; } catch (e) { console.warn('book', e); return { vol: '', name: '', title: '', L: [] }; } finally { R = keep; } };
-  BK.page = function (x, y, w, h) { const UV = G.UIV2; R = S().rb && S().rb.last; if (!R || !UV) return; if (UV.rawRun) return UV.rawRun(() => page0(x, y, w, h)); page0(x, y, w, h); };   /* 和紙頁內直接畫（不經過自動換色） */
-  function page0(x, y, w, h) { const UV = G.UIV2, ctx = G.ctx, fs = G.FS(), U = M.ui, C2 = UV.C;
-    const lw = Math.floor(Math.min(240 * fs, (w - 8) * 0.34)), rx = x + lw + 8, rw = w - lw - 8, RH = Math.max(40, 40 * fs);
-    UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
-    const t0 = y + 8, lh = h - 16, off = U.scrollArea('bookL', x, t0, lw, lh, VOL.length * (RH + 2)); U.clip(x + 2, t0, lw - 4, lh);
-    VOL.forEach((v, i) => { const yy = t0 + off + i * (RH + 2), on = i === SEL, rx0 = x + 8, rw0 = lw - 16; if (yy + RH < t0 || yy > t0 + lh) return;
-      if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C2.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
-      const nm = v[0] === '終卷' ? (R.brk ? '結局・雨停之後' : TT[R.ending] || '終卷') : v[1]; G.txt(v[0], rx0 + 12, yy + RH * 0.32, 10, C2.SUB, 'left', G.FONT, 700); G.txt(nm, rx0 + 12, yy + RH * 0.7, 13, C2.INK, 'left', G.FONT_S, 800);
-      M.hits.push({ x: rx0, y: Math.max(yy, t0), w: rw0, h: RH, f: () => { SEL = i; M.scroll.bookR = 0; } }); });
-    ctx.restore(); if (-off + lh < VOL.length * (RH + 2) - 4) UV.more(x + 2, y + h - 2, lw - 4);
-    const v = VOL[SEL], P = 16, cw = rw - P * 2; let L = []; try { L = v[2]() || []; } catch (e) { console.warn('book', e); }
-    const title = v[0] === '終卷' ? (R.brk ? '結局・雨停之後' : TT[R.ending] || '終卷') : v[0] + '　' + v[1];
-    ctx.font = `500 ${13 * fs}px ${G.FONT}`; const lines = []; for (const t of L.filter(Boolean)) { for (const l of G.wrap(t, cw)) lines.push(l); lines.push(''); }
-    const lhB = 21 * fs, tot = 44 * fs + lines.length * lhB * 0.9 + 20, r0 = y + 8, rh = h - 16, off2 = U.scrollArea('bookR', rx, r0, rw, rh, tot); U.clip(rx + 2, r0, rw - 4, rh);
-    let yy = r0 + off2 + 14; G.txt(title, rx + P, yy + 10 * fs, 16, C2.INK, 'left', G.FONT_S, 900); yy += 34 * fs;
-    for (const l of lines) { if (l) G.txt(l, rx + P, yy + lhB / 2, 13, C2.INK, 'left', G.FONT, 500); yy += l ? lhB : lhB * 0.45; }
-    ctx.restore(); if (-off2 + rh < tot - 4) UV.more(rx + 2, y + h - 2, rw - 4);
-    G.txt('上一輪・第 ' + (R.n || 1) + ' 次旅程', rx + rw - 12, y + 18, 10, C2.SUB, 'right', G.FONT, 600); }
 })();

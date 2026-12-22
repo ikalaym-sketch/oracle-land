@@ -3,6 +3,7 @@ const boot = require('./_boot');
 (async () => { let fail = [];
   { const { b, p, ERR } = await boot('index.html'); const ok = await p.evaluate(() => G.mode); if (ok !== 'play') fail.push('index.html 沒進到遊戲（mode=' + ok + '）'); fail = fail.concat(ERR.map(e => 'index: ' + e)); await b.close(); }
   { const { b, p, ERR } = await boot('test.html');
+    await p.evaluate(() => { const f = G.SAVE.data.flags, HT = G.HEART; for (const k in (HT && HT.by) || {}) f['ha_' + HT.by[k].qid] = true; });   // 夥伴「有心事」的主動對話會隨機打開，擋住普攻，測試先關掉
     for (const w of ['katana', 'nodachi', 'naginata', 'yari', 'yumi', 'teppo']) {
       await p.evaluate(w => G.WPN.equip(w), w); const ld = await p.waitForFunction(w => G.WPN.curId() === w && !G.WPN.loading, w, { timeout: 60000 }).then(() => 1, () => 0); if (!ld) { fail.push(w + ' 換不上'); continue; }
       const r = await p.evaluate(async w => { const H = G.H, W = G.WPN, d = G.RPG.d(); setInterval(() => { H.hp = H.hpMax; }, 100); G.CHEAT = G.CHEAT || { on: {} }; G.CHEAT.on.unlock = 1; G.E.length = 0;

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
  * 舊版    : r3.776.0  (2026-12-16)　器魂勾玉：K[k][5]='sz' 的勾玉顯示完整名稱、分行說明、限定武器種類；不能精煉／合成／刻印（只能用鎮妖塔代幣升級）
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.630  (2026-12-10)　勾玉單顆分解：玉匣詳情「鎖定」旁加「分解」（按兩次確認）
  * 舊版    : r3.608  (2026-12-09)　砂狐新增刻印（隨機／指定屬性印）、精煉花費調高
- * 舊版    : r3.608.0  (2026-12-09)　砂狐新增「刻印」（隨機：玉屑30＋錢2000；指定：妖玉5＋錢5000）；精煉花費調高
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -417,41 +417,12 @@
   (function hkS() { const SH = G.SHOP; if (!SH || !SH.type) return setTimeout(hkS, 80);
     const XT = () => data().on ? ['鑑定', '精煉', '刻印', '製作'] : ['勾玉研究'];   /* r3.608.0：+刻印 */   /* r3.286.0：解封後砂狐負責鑑定、精煉、製作、分解 */
     const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio') for (const t of XT()) if (!L.includes(t)) L.push(t); return L; };
-    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { const t = SH.xtabs(ty)[tab - 2];
-      if (t === '勾玉研究') return research(L, top, lw, h, cx, cw); if (t === '鑑定') return appraise(L, top, lw, h, cx, cw);
-      if (t === '精煉' || t === '製作' || t === '刻印') { const s = S(); s.ro = 0; return (t === '精煉' ? refineTab : t === '刻印' ? engraveTab : craftTab)(L, top, cx + cw - L, h); }
-      return xp0 ? xp0.apply(this, arguments) : undefined; }; })();
+  })();
   /* 鑑定：未淨化勾玉 → 勾玉（詞綴在撿到時已經決定）；分解也在這裡 */
   function reveal(n) { const m = data(); let k = 0; while (k < n && m.un.length && m.inv.length < CAP) { const g = m.un.shift(); m.inv.push(g); k++; } dirty(); R.recalc();
     if (!k) return G.UI.toast(m.un.length ? '玉匣滿了（' + CAP + '），先分解一些' : '沒有未淨化勾玉');
     const L = m.inv.slice(-k), best = L.reduce((a, b) => (b.q > a.q || (b.q === a.q && b.t > a.t)) ? b : a, L[0]);
     G.UI.toast('鑑定 ' + k + ' 顆・最好的：' + gName(best) + '（' + TN[best.t] + '階・' + R.QUAL[best.q].n + '）' + (best.m ? '・玉銘' : '')); }
-  function appraise(x, y, lw, h, cx, cw) { const UV = G.UIV2, m = data(), f = fs(), n = m.un.length; if (!UV || !UV.card) return; const C2 = UV.C;
-    UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
-      const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + lw / 2, cy0, 104 * f))) mag(x + lw / 2, cy0, 40 * f, '#5a5560', false, true);
-      G.txt('未淨化勾玉', x + lw / 2, cy0 + 66 * f, 14, C2.SUB, 'center', G.FONT, 700); G.txt('×' + n, x + lw / 2, cy0 + 90 * f, 20, C2.INK, 'center', G.FONT_S, 900);
-      const P = 12, RH = Math.max(26, 26 * f); let yy = y + P; UV.plaque('鑑定', cx + P, yy); yy += 20 * f + 8;
-      [['玉匣', m.inv.length + '／' + CAP, C2.INK], ['玉屑', String(m.dust), C2.INK]].forEach(([l, v, c], i) => { UV.row(i, cx + P, yy, cw - 2 * P, RH, l, v, c); yy += RH + 2; });
-      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap(n ? '「黑殼底下是什麼，敲開才知道。」' : '「沒帶黑勾玉來？打妖怪的時候留意一下。」', cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; }
-      const bh = 34, gap = 6, bw = (cw - 2 * P - 2 * gap) / 3, by = y + h - P - bh, by2 = by - bh - gap;
-      [['鑑定 1 顆', 1], ['鑑定 10 顆', 10], ['全部鑑定', 9999]].forEach(([t, k], i) => UV.button(cx + P + i * (bw + gap), by2, bw, bh, t, n ? () => reveal(k) : null, n ? 'main' : 'off'));
-      [['分解凡品', 0], ['分解良品以下', 1], ['分解精品以下', 2]].forEach(([t, q], i) => UV.button(cx + P + i * (bw + gap), by, bw, bh, t, () => smashQ(q))); }); }
-  function research(x, y, lw, h, cx, cw) { const UV = G.UIV2, m = data(), f = fs(), on = !!m.on, r = rs(), n = m.un.length;
-    if (!UV || !UV.card) return; const C2 = UV.C;
-    UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
-      const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + lw / 2, cy0, 104 * f))) mag(x + lw / 2, cy0, 40 * f, '#5a5560', false, true);
-      G.txt('未淨化勾玉', x + lw / 2, cy0 + 66 * f, 14, C2.SUB, 'center', G.FONT, 700); G.txt('×' + n, x + lw / 2, cy0 + 90 * f, 20, C2.INK, 'center', G.FONT_S, 900);
-      const P = 12, RH = Math.max(26, 26 * f); let yy = y + P; UV.plaque('砂狐的研究', cx + P, yy); yy += 20 * f + 8;
-      if (r.q || on) { const rows = on ? [['研究', '完成', C2.UP]] : [['已經交給砂狐', Math.min(RN, r.n) + '／' + RN, C2.INK], ['身上', n + ' 顆', n ? C2.INK : C2.DIM]];
-        rows.forEach(([l, v, c], i) => { UV.row(i, cx + P, yy, cw - 2 * P, RH, l, v, c); yy += RH + 2; });
-        if (!on) { const p = Math.min(1, r.n / RN), bw = cw - 2 * P - 16; G.rr(cx + P + 8, yy + 6, bw, 8, 4); ctx.fillStyle = 'rgba(90,60,30,.18)'; ctx.fill(); if (p > 0) { UV.lacquer(cx + P + 8, yy + 6, Math.max(8, bw * p), 8, 4); } yy += 22; } }
-      const said = on ? '「你撿到的勾玉，現在都是醒著的。……可別說是我教的。」' : r.q ? (n ? '「又帶來了？放著，我一顆一顆看。」' : '「身上沒有了？打怪的時候留意一下，牠們身上常帶著。」') : '「你身上那些黑色的勾玉……能借我看看嗎？我想研究一下。」';
-      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap(said, cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; }
-      const bw = 110, bh = 36, bx = cx + cw - P - bw, by = y + h - P - bh;
-      if (on) return;
-      if (!r.q) UV.button(bx, by, bw, bh, '借給砂狐', accept, 'main');
-      else UV.button(bx, by, bw, bh, '交出', n ? hand : null, n ? 'main' : 'off'); }); }
-
   /* ==================== 介面 ==================== */
   const T = (t, x, y, s, c, a, f, w) => G.txt(t, x, y, s, c || C.ink, a || 'left', f || G.FONT, w || 600);
   function fit(t, w, s, wt, f) { ctx.font = `${wt || 600} ${s * fs()}px ${f || G.FONT}`; if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -556,70 +527,6 @@
     if (!list.length) T(m.inv.length ? '這個分類沒有勾玉' : '玉匣是空的（撿到的未淨化勾玉，交給砂狐鑑定）', x + lw / 2, y + 100, 11, C.dim, 'center');
     grid('mgL', x, y + 64, lw, h - 70, list, g => g === s.sel, g => { s.sel = s.sel === g ? null : g; s.sk = null; M.scroll.mgD = 0; });
     const dh = Math.round(s.sel ? Math.max(180, Math.min(h * 0.62, 270 * fs())) : Math.max(150, Math.min(h * 0.5, 230 * fs()))); detail(rx, y, rw, dh); board(rx, y + dh + 8, rw, h - dh - 8); }
-
-  /* 精煉 */
-  function refineTab(x, y, w, h) { const s = S(), m = data(), lw = Math.round(Math.max(240, Math.min(w * 0.42, 430))), rx = x + lw + 8, rw = w - lw - 8;
-    U.box(x, y, lw, h); U.button(x + 10, y + 8, 120, 26, s.inc ? '含身上的 ✓' : '只看玉匣', () => { s.inc = s.inc ? 0 : 1; M.scroll.mgR = 0; }, s.inc ? 'main' : '');
-    const eqG = []; heroItems().forEach(it => (it.sock || []).forEach(g => g && eqG.push(g))); if (PY) pIds().forEach(id => pGems(id).forEach(g => g && eqG.push(g)));
-    const list = (s.inc ? sorted(eqG, 0) : []).concat(sorted(m.inv, s.so)); T('身上 ' + eqG.length + '・玉匣 ' + m.inv.length, x + lw - 12, y + 21, 10, C.sub, 'right');
-    grid('mgR', x, y + 40, lw, h - 46, list, g => g === s.sel, g => { s.sel = g; s.src = null; M.scroll.mgO = 0; });
-    U.box(rx, y, rw, h); const g = s.sel && locate(s.sel) ? s.sel : null;
-    TF('道具：' + ['whet', 'marrow', 'fuse', 'wash', 'guard', 'incense', 'seal'].map(k => ITEMS[k][0] + ' ' + have(k)).join('・'), rx + 14, y + 16, rw - 28, 10, C.sub);
-    if (!g) { T('從左邊選一顆勾玉（身上的也可以直接精煉）', rx + rw / 2, y + h / 2, 13, C.dim, 'center'); return; }
-    header(rx + 12, y + 28, rw - 24, g); const t0 = y + 28 + HDH() + 4, ch = h - (t0 - y) - 6, RH = Math.round(66 * fs()), ids = Object.keys(OPS);
-    const srcs = m.inv.filter(x => x.m && x !== g); if (s.src && !srcs.includes(s.src)) s.src = null;
-    const off = SA('mgO', rx, t0, rw, ch, ids.length * RH + 10); U.clip(rx, t0, rw - 8, ch);
-    ids.forEach((id, i) => { const o = OPS[id], yy = t0 + 4 + i * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const ok = o.ok(g), c = o.c(g), bw = Math.min(110, rw * 0.26);
-      ctx.fillStyle = 'rgba(255,255,255,.04)'; G.rr(rx + 8, yy, rw - 20, RH - 6, 6); ctx.fill();
-      T(o.n, rx + 18, yy + 14 * fs(), 13, ok ? GOLD : C.dim, 'left', G.FONT_S, 900); if (o.rate) TF('成功率 ' + Math.round(o.rate(g) * 100) + '%' + ((g.lv || 0) >= 3 ? '・失敗掉 1 級（有護玉符不掉）' : ''), rx + 70, yy + 14 * fs(), rw - bw - 100, 10, C.sub, 'left', 600);
-      TF(o.d(g), rx + 18, yy + 32 * fs(), rw - bw - 44, 11, C.ink, 'left', 600); TF(opCost(c), rx + 18, yy + 49 * fs(), rw - bw - 44, 10, C.dim, 'left', 500);
-      if (id === 'seal' && srcs.length) U.button(rx + rw - bw - 22 - 70, yy + (RH - 6 - 26) / 2, 64, 26, '換來源', () => { const k = srcs.indexOf(s.src); s.src = srcs[(k + 1) % srcs.length]; });
-      U.button(rx + rw - bw - 18, yy + (RH - 6 - 32) / 2, bw, 32, o.n, ok ? () => runOp(id, g) : null, ok ? 'main' : 'off'); });
-    ctx.restore(); }
-
-  /* r3.608.0：刻印 */
-  function engraveTab(x, y, w, h) { const s = S(), m = data(), d = rd(), lw = Math.round(Math.max(240, Math.min(w * 0.42, 430))), rx = x + lw + 8, rw = w - lw - 8;
-    U.box(x, y, lw, h); U.button(x + 10, y + 8, 120, 26, s.inc ? '含身上的 ✓' : '只看玉匣', () => { s.inc = s.inc ? 0 : 1; M.scroll.mgE = 0; }, s.inc ? 'main' : '');
-    const eqG = []; heroItems().forEach(it => (it.sock || []).forEach(g => g && eqG.push(g))); if (PY) pIds().forEach(id => pGems(id).forEach(g => g && eqG.push(g)));
-    const list = (s.inc ? sorted(eqG, 0) : []).concat(sorted(m.inv, s.so)); T('身上 ' + eqG.length + '・玉匣 ' + m.inv.length, x + lw - 12, y + 21, 10, C.sub, 'right');
-    grid('mgE', x, y + 40, lw, h - 46, list, g => g === s.sel, g => { s.sel = g; s.pe = null; });
-    U.box(rx, y, rw, h); const g = s.sel && locate(s.sel) ? s.sel : null;
-    TF('玉屑 ' + m.dust + '・妖玉 ' + (d.yg || 0) + '・錢 ' + d.gold, rx + 14, y + 16, rw - 28, 10, C.sub);
-    if (!g) { T('從左邊選一顆勾玉（身上的也可以直接刻印）', rx + rw / 2, y + h / 2, 13, C.dim, 'center'); return; }
-    header(rx + 12, y + 28, rw - 24, g); let yy = y + 28 + HDH() + 8; const bw = Math.min(110, rw * 0.26), f = fs();
-    if (noSeal(g)) { TF('福系勾玉不能刻印（福系沒有屬性印）。', rx + 18, yy + 14, rw - 36, 12, C.dim, 'left', 600); return; }
-    T('目前：' + (g.el ? K[g.el][1] + '印' : '無印'), rx + 18, yy + 8, 12, GOLD, 'left', G.FONT_S, 900); yy += 20;
-    [['rnd', Math.round(66 * f)], ['pick', Math.round(104 * f)]].forEach(([id, RH]) => { const o = ENG[id], c = o.c(), canPay = Object.keys(c).every(k => k === 'g' ? d.gold >= c.g : hv(k) >= c[k]), ok = canPay && (id === 'rnd' || (s.pe && s.pe !== g.el));
-      ctx.fillStyle = 'rgba(255,255,255,.04)'; G.rr(rx + 8, yy, rw - 20, RH - 6, 6); ctx.fill();
-      T(o.n, rx + 18, yy + 14 * f, 13, canPay ? GOLD : C.dim, 'left', G.FONT_S, 900); TF(o.d(g), rx + 18, yy + 32 * f, rw - bw - 44, 11, C.ink, 'left', 600);
-      if (id === 'pick') { const cs = Math.round(34 * f); ELS.forEach((k, j) => { const bx = rx + 18 + j * (cs + 6), by = yy + 42 * f, dis = k === g.el, on = s.pe === k;
-          ctx.fillStyle = on ? 'rgba(179,64,42,.35)' : 'rgba(255,255,255,.08)'; G.rr(bx, by, cs, cs, 6); ctx.fill(); if (on) { ctx.strokeStyle = '#d8573a'; ctx.lineWidth = 2; G.rr(bx, by, cs, cs, 6); ctx.stroke(); }
-          ctx.save(); if (dis) ctx.globalAlpha = 0.3; if (!elIco(k, bx + cs / 2, by + cs / 2, cs - 6)) T(K[k][1], bx + cs / 2, by + cs / 2, 12, C.ink, 'center'); ctx.restore();
-          if (!dis) U.hit(bx, by, cs, cs, () => { s.pe = s.pe === k ? null : k; }); }); }
-      TF(opCost(c), rx + 18, yy + RH - 16 * f, rw - bw - 44, 10, C.dim, 'left', 500);
-      U.button(rx + rw - bw - 18, yy + (RH - 6 - 32) / 2, bw, 32, '刻印', ok ? () => engrave(id, g, s.pe) : null, ok ? 'main' : 'off'); yy += RH; });
-    if (yy + 20 < y + h) TF('屬性印算屬性共鳴：同屬性 2 顆傷害提升、4 顆武器帶屬性、6 顆追加攻擊。', rx + 18, yy + 10, rw - 36, 10, C.sub, 'left', 500); }
-
-  /* 製作 */
-  function craftTab(x, y, w, h) { const m = data(), d = rd(), lw = Math.round(Math.max(240, Math.min(w * 0.38, 380))), rx = x + lw + 8, rw = w - lw - 8;
-    U.box(x, y, lw, h); const lt = (m._lh || 300), lo = SA('mgCL', x, y + 4, lw, h - 8, lt); U.clip(x, y + 4, lw - 8, h - 8); y += lo; const yA = y;
-    T('材料', x + 14, y + 18, 13, GOLD, 'left', G.FONT_S, 900);
-    const own = [['玉屑', m.dust], ['妖玉', d.yg || 0], ['錢', d.gold]].concat(Object.keys(R.MATS).map(k => [R.MATS[k].n, d.mats[k] || 0])), cw2 = (lw - 28) / 2;
-    own.forEach(([n, v], i) => { const xx = x + 14 + (i % 2) * cw2, yy = y + 42 + Math.floor(i / 2) * 20 * fs(); T(n, xx, yy, 11, C.sub); T(String(v), xx + cw2 - 10, yy, 12, C.ink, 'right', G.FONT_S, 800); });
-    const by0 = y + 42 + Math.ceil(own.length / 2) * 20 * fs() + 6; T('一鍵分解（未鎖、沒有玉銘、不含秘法）', x + 14, by0 + 6, 11, GOLD, 'left', G.FONT_S, 800);
-    [[0, '凡品'], [1, '良品以下'], [2, '精品以下']].forEach(([q, t], i) => { const n = m.inv.filter(g => g.q <= q && !g.lk && !g.m && K[g.k][0] !== 'h').length;
-      U.button(x + 12, by0 + 20 + i * 36, lw - 24, 30, t + '（' + n + ' 顆）', n ? () => smashQ(q) : null, n ? '' : 'off'); });
-    T('分解單顆：玉匣選勾玉 › 分解', x + 14, by0 + 20 + 3 * 36 + 8, 10, C.dim); m._lh = by0 + 20 + 3 * 36 + 24 - yA; ctx.restore(); y -= lo;
-    U.box(rx, y, rw, h); T('製作勾玉道具', rx + 14, y + 18, 13, GOLD, 'left', G.FONT_S, 900); const ks = Object.keys(RECIPE), RH = Math.round(60 * fs()), t0 = y + 32, ch = h - 36;
-    const off = SA('mgC', rx, t0, rw, ch, ks.length * RH + 54); U.clip(rx, t0, rw - 8, ch);
-    ks.forEach((k, i) => { const r = RECIPE[k], yy = t0 + 4 + i * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const ok1 = rcOk(r, 1), ok5 = rcOk(r, 5), bw = Math.min(70, rw * 0.15);
-      ctx.fillStyle = 'rgba(255,255,255,.04)'; G.rr(rx + 8, yy, rw - 20, RH - 6, 6); ctx.fill();
-      const iw = G.ICO && G.ICO.drawC(G.ICO.item(k), rx + 14 + (RH - 12) / 2, yy + (RH - 6) / 2, RH - 12) ? RH - 6 : 0;
-      T(ITEMS[k][0], rx + 18 + iw, yy + 14 * fs(), 13, C.ink, 'left', G.FONT_S, 900); TF('持有 ' + have(k) + '・' + ITEMS[k][1], rx + 90 + iw, yy + 14 * fs(), rw - 2 * bw - 120 - iw, 10, C.sub);
-      TF(rcTxt(r), rx + 18 + iw, yy + 36 * fs(), rw - 2 * bw - 50 - iw, 10, ok1 ? C.ink : RED);
-      U.button(rx + rw - 2 * bw - 26, yy + (RH - 6 - 30) / 2, bw, 30, '×1', ok1 ? () => make(k, 1) : null, ok1 ? 'main' : 'off');
-      U.button(rx + rw - bw - 20, yy + (RH - 6 - 30) / 2, bw, 30, '×5', ok5 ? () => make(k, 5) : null, ok5 ? '' : 'off'); });
-    const yy = t0 + 4 + ks.length * RH + off + 8; TF('穿玉錐 ' + have('awl') + '：隱藏頭目會掉（' + AWLRATE.map(v => Math.round(v * 100) + '%').join('／') + '，15 次保底），也能用無間之核製作；在玉匣的孔列表按「+錐」使用', rx + 16, yy, rw - 30, 10, C.sub); ctx.restore(); }
 
   /* 共鳴（也給角色頁用） */
   function resoTab(x, y, w, h) { const s = S(), m = data(), fL = fateL('resonance'), spk = GRP[m.spec] ? m.spec : GOF[m.spec]; U.box(x, y, w, h);
@@ -792,7 +699,8 @@
       TF(gName(g) + '　' + TN[g.t] + '階・' + R.QUAL[g.q].n, xx + RH, yy + (RH - 4) * 0.32, cw - RH - 8, 11, R.QUAL[g.q].c, 'left', 800);
       TF(gMain(g) + ((g.a || []).length ? '・詞綴 ' + g.a.length : '') + (g.m ? '・玉銘' : ''), xx + RH, yy + (RH - 4) * 0.72, cw - RH - 8, 10, C.sub, 'left', 600);
       U.hit(xx, Math.max(yy, t0), cw, RH - 4, () => { sockIn(it, i, g); close(); }); }); ctx.restore(); }
-  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop, AG: () => AG, K, HI, SPX, heroItems, INS, RS, GRP, MCAP,
+  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop,
+    X: { TN, GOF, FAC, FGL, ELS, SN, SPK, PALLOW, CAP, FL, SO, INSB, BUD, nA, affV, unit, fmt, insTxt, fxTxt, fateL, dustOf, take, canItem, useAwl, unCost, mtTargets, mtSocks, facG, sorted, filt, elIco, mag, locTxt, S, ITEMS, RECIPE, OPS, ENG, RN, have, hv, isDM, rcOk, make, runOp, engrave, noSeal, smashQ, reveal, accept, hand, rs, locate, pIds, pGems },   /* r3.827.0：X 給水墨勾玉頁（446）共用 */ AG: () => AG, K, HI, SPX, heroItems, INS, RS, GRP, MCAP,
     glyph: g => (g && K[g.k] ? K[g.k][1][0] : '玉'),
     sumGem() { const o = {}; for (const k in AG.st) o[k] = { nm: SN[k] + (unit(k) && SN[k].indexOf('%') < 0 ? '（%）' : ''), v: AG.st[k], n: '' }; return o; } });
   function MG() { return G.MAGA || (G.MAGA = {}); }

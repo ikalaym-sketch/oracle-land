@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 天下合戰拿掉本傳左上面板與頭目血條；r3.825 補兵輪替修正
  * 舊版    : r3.823.1  (2026-12-21)　修正：一進戰鬥就撤退（上一場操作武將殘留）；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.823.1 開戰清除上一場操作武將（一進戰鬥就撤退）
- * 舊版    : r3.817.0  (2026-12-20)　新增：複製 93_kassen 給天下爭霸專用（G.TK.KZ，不掛 G.KASSEN）；出兵扣天下爭霸兵力、敵軍照對方兵力分批壓上、打光才贏、不給本傳獎勵、沒有戰中強化；拿掉兩岸城軍奉行與陽陣套裝登記（本傳 93 已有）；r3.817.0：切換操作武將（附身：頭目原招式按鍵、地圖武將普攻、小雪法系五招＝夥伴粒子零件）、敵將＝本傳頭目／妖怪／人物圖、數值照統率武力、集中＝點敵、戰況撤退門檻、一般地圖自動戰場（本陣、出口、尋路）、蒼真不在或倒下改操作他人；r3.817.0：大小合戰（432）、探索試煉分波、人物妖怪武將招式（各自動作＋粒子零件、妖怪原本妖術）、號令、異國兵圖、外部函式 K.I；觀戰＝自動作戰（自動中／接手）、主角開場站我方本陣、三兄弟只上出征那位；武將倒下＝退回本陣重整 15 秒、半血再上場（不限次數，蒼真同）；野戰限時 5 分鐘、兵與武將同時全倒即敗；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -1014,10 +1014,16 @@
     foeInit(c) { const tk = c.tk, fg = tk.fg || []; tk.fgS = {}; if (!fg.length) return; const def = !!(c.sgm && c.sgm.mine === 0) || (!c.sgm && !tk.exp);   /* 我方攻城或野戰：敵將開戰就在場上 */
       fg.forEach(g => { tk.fgS[g.n] = { seen: 0, downT: 0 }; }); if (!def) { G.UI.banner('敵將 ' + fg.map(g => g.n).join('、'), '隨第一波來襲'); return; }
       c.foeQ = (c.foeQ || []).filter(q => !q.gen); fg.forEach((g, i) => { const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); }); G.UI.banner('敵將 ' + fg.map(g => g.n).join('、') + ' 布陣', '已在敵陣等候'); },
-    foeStep(c) { const tk = c.tk; if (!tk.fgS || G.t % 10) return; (tk.fg || []).forEach((g, i) => { const st = tk.fgS[g.n]; if (!st) return; const al = TKgen.foeAlive(c, g.n) || (c.spawnQ || []).some(q => q.gen === g.n) || (c.bq || []).some(q => q.gen === g.n) || (c.foeQ || []).some(q => q.gen === g.n) || (c.tkBL > 0);
-        if (al) { st.seen = 1; return; } if (!st.seen) return;
-        if (!st.downT) { st.downT = G.t + 900; st.seen = 0; G.UI.toast('敵將 ' + g.n + ' 退回本陣重整（15 秒）'); return; }
-        if (G.t >= st.downT) { st.downT = 0; st.seen = 1; const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); G.UI.toast('敵將 ' + g.n + ' 重整完畢，再次上陣'); } }); },
+    foeTr(c) { return !!((c.foeQ || []).some(q => !q.gen) || (c.spawnQ || []).some(q => !q.gen) || (c.bq || []).some(q => !q.gen) || G.E.some(e => e.kz && !e.wo && !e.tkGen && e.st !== 'dead' && e.hp > 0)); },   /* 敵方還有兵 */
+    foeStep(c) { const tk = c.tk; if (!tk.fgS || c.done || tk.exp || tk.noRe) return; tk.fsT = (tk.fsT || 0) + 1; if (tk.fsT % 10) return;   /* 自己計數（G.t 會一次跳兩下） */
+      const Q = n => [c.spawnQ, c.bq, c.foeQ].some(L => (L || []).some(q => q.gen === n)), T = { up: [], dn: [], out: [] };   /* 同時好幾位：提示併成一則 */
+      (tk.fg || []).forEach((g, i) => { const st = tk.fgS[g.n]; if (!st) return;
+        if (st.downT) { if (G.t < st.downT) return; st.downT = 0; if (!TKgen.foeTr(c)) return;   /* 兵力打光＝沒有人掩護重整，不再回來 */
+          const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); T.up.push(g.n); return; }
+        if (TKgen.foeAlive(c, g.n) || Q(g.n)) { st.seen = 1; return; } if (!st.seen || c.tkBL > 0) return;
+        st.seen = 0; if (!TKgen.foeTr(c)) { T.out.push(g.n); return; }
+        st.downT = G.t + 900; T.dn.push(g.n); });
+      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 重整完畢，再次上陣'); if (T.dn.length) G.UI.toast('敵將 ' + nm(T.dn) + ' 退回本陣重整（15 秒）'); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
     init(c) { K.pos = null; c.tk.t0 = G.t; c.tk.picked = 0; const B = c.M.base, gs = c.tk.gens || [];   /* r3.823：上一場操作中的武將不能留到這一場 */
       if (!gs.some(q => !q.anon && TKgen.kindOf(q.n) === 'hero')) { c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; }   /* 蒼真沒上場：主角藏起來，改操作第一位武將 */
       gs.forEach((q, i) => { if (q.anon) { q.kind = 'anon'; return; } q.kind = q.kind || TKgen.kindOf(q.n);
@@ -1032,7 +1038,7 @@
         if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; q.ref.cmb = ((kitOf(q) || {}).cmb || []).slice(); } };   /* r3.824：普攻三段 */
       if (/^[pn]_/.test(HB.at || '') && !G.ANIM.get(HB.at)) { let d = 0; const g1 = () => { if (!d) { d = 1; go(); } }; G.ANIM.load(HB.at).then(g1, g1); setTimeout(g1, 6000); } else go(); },   /* r3.824：動作資料先載好再上場（招式不會開打後才換） */
     /* 倒下：退回本陣重整 15 秒，再以一半血量上場（不限次數）；蒼真也一樣，重整中改操作其他武將 */
-    revive(c) { if (G.t % 10) return; const gs = c.tk.gens || [], B = c.M.base;
+    revive(c) { c.tk.rvT = (c.tk.rvT || 0) + 1; if (c.tk.rvT % 10) return; const gs = c.tk.gens || [], B = c.M.base;
       gs.forEach((q, i) => { if (q.anon) return; const r = q.ref;
         if (q.downT) { if (G.t < q.downT) return; q.downT = 0;
           if (q.kind === 'hero') { H.hp = Math.round(H.hpMax * 0.5); H.inv = 90; H.x = B.x + 110; H.y = B.y + 60; q.ref = H; if (K.pos && K.pos.tkDummy) { K.pos = null; q.on = true; } c.tk.noHero = 0; }

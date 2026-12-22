@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
+ * 版本    : r3.827.0  (2026-12-22)　奧丁：挑選對手改成挑戰頁
+ * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
  * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
@@ -53,10 +54,10 @@
       for (const e of G.E) { e.hp = 0; e.st = 'dead'; } G.H.x = L.at[0] - HH() * 3.5; G.H.y = L.at[1]; RE = id; const enc = B.start(id, { x: L.at[0], y: L.at[1], lv: (R.effLv ? R.effLv() : d().lv) + 3, sub: '奧丁試煉', onWin: () => G.STORY.later(60, () => { if (SC.id !== 'G11') SC.trans = { t: 0, to: 'G11', at: null }; }) });
       if (enc && id === 'gd_oslin') { enc.v.rm = 1; enc.v.crystal = null; } });
     if (SC.id === L.map) return go(); SC.trans = { t: 0, to: L.map, at: null }; let n = 0; const iv = setInterval(() => { if (SC.id === L.map && !SC.trans) { clearInterval(iv); setTimeout(go, 400); } else if (++n > 100) clearInterval(iv); }, 150); }
-  function odinTalk() { const f = F(), open = TR.filter(t => f[t[2]] && t[0] !== 'gd_norns');
+  const challenge = id => { if (id !== 'gd_norns') return trial(id); G.DLG.start([say('奧丁', '過去、現在、未來。三個都贏，才算贏。')], () => trial(id)); };
+  function odinTalk() { const f = F();
     G.DLG.start([say('奧丁', f.gd_trial_all ? '人間的劍士。你的刀，已經讓英靈殿都記住了。' : '要試試你的命運嗎？'), { choice: [
-      { label: '命運的試煉（三女神）', then: [say('奧丁', '過去、現在、未來。三個都贏，才算贏。'), { do: () => trial('gd_norns') }] },
-      { label: '挑選對手', then: [{ choice: open.map(t => ({ label: t[1] + (f['gd_tr_' + t[0]] ? '　✓' : ''), then: [{ do: () => trial(t[0]) }] })).concat([{ label: '算了', then: [] }]) }] },
+      { label: '挑選對手', then: [{ do: () => G.STORY.later(2, () => G.INKP.odin()) }] },   /* r3.827.0：對手改到挑戰頁（451 IP.odin） */
       { label: '離開', then: [] }] }]); }
 
   /* ============================ 三、北歐神話裝備（名物） ============================ */
@@ -205,5 +206,5 @@
       for (const [id, x, y, label, ok, run] of L) { const has = HB.marks.some(m => m.id === id); if (!ok()) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
         const p = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]; HB.marks.push({ id, x: p[0], y: p[1], label, kind: 'talk', main: false, run }); } } catch (x) {} }, 1000);
 
-  G.GDSHOP = { GD, give, coin, shop, odinTalk, trial, NORN, buy, unlocked, SETS };
+  G.GDSHOP = { TR, challenge, GD, give, coin, shop, odinTalk, trial, NORN, buy, unlocked, SETS };
 })();

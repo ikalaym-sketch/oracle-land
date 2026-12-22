@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/436_tk_skillcards.js
- * 版本    : r3.826.0  (2026-12-22)　新增：天下爭霸武將招式卡（A 階段：讀卡、武將相容表、升級參數種類）
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.826.0  (2026-12-22)　新增：天下爭霸武將招式卡（A 階段：讀卡、武將相容表、升級參數種類）
  * 說明    : 規格見專案文件 2026-12-22_0540_TENKA_SKILLCARDS_PLAN_v1（依 Tenka_Cards 229 人配池）。
  *           對外只有 G.TK.CARDS。只在天下爭霸生效；劇情、蒼真、頭目型武將（第二批）都不經過這裡。
  *           資料：a/tk/cards.json（tools/cards_build.py 從卡池設計文件轉出，唯一正式定義，勿手改）。
@@ -340,7 +341,7 @@ G.TK = G.TK || {};
           detail: (x2, y, w, hh) => CARD.kv(x2, y, w, [['敵將', z.boss, RED], ['出陣', p.pick.length ? p.pick.join('、') : '點左邊的武將', p.pick.length ? NAVY : SUB], ['代價', '命令 1（不扣兵）'], ['獎勵', '解鎖「' + z.n + '」']], 28),
           hint: '點武將加入或取消，最多 3 名', backT: '返回', back: () => { p.step = 0; },
           act: ['出陣', () => { const TL = TK.LIVE; if (!TL || !TL.start) return toast('現在不能開戰'); const gens = p.pick.map(n => ({ n, k: 'spear', teams: 2 })), hero = (p.pick.find(n => (TK.D.HB[n] || {}).at === 'hero') || p.pick[0]);
-            const ok = TL.start({ map: 'WAR_MOMIJI', hero, lv: 40, gens, foe: { spear: 3, bow: 2 }, fg: [{ n: z.boss }], title: '秘傳試煉', sub: z.n,
+            const ok = TL.start({ map: 'WAR_MOMIJI', hero, lv: 40, gens, foe: { spear: 3, bow: 2 }, fg: [{ n: z.boss }], noRe: 1, title: '秘傳試煉', sub: z.n,
               done: r2 => { const S1 = TK.S; if (r2 && r2.ok) { (S1.cards.hid = S1.cards.hid || {})[sel] = 1; TK.save && TK.save('auto'); toast('秘傳「' + z.n + '」解鎖：可學的武將在奧義手有機會抽到'); } else toast('秘傳試煉失敗'); } });
             if (ok === false) return toast('現在不能開戰'); fs.cmd--; p.step = 0; U.V.pnl = null; }, { off: !p.pick.length || fs.cmd < 1, why: fs.cmd < 1 ? '命令不足' : '至少選 1 名武將' }] }); }
       const rows = K.map(k => ({ id: k, n: HID[k].n, sub: '頭目　' + HID[k].boss, ict: '秘', icc: '#4a2a5a', v: [C.hidOpen(k) ? ['已解鎖', '#2e7d32'] : ['未解鎖', SUB], String(fit(k).length)] }));

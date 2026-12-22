@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 17_menu2.js
- * Version : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.291.1  (2026-12-01)　任務頁也用膠囊分頁
  * 舊版    : r3.286.1  (2026-12-01)　測試、設定的分頁改成一排膠囊（店舖同款），放不下先縮字、再用左右箭頭翻
  * 舊版    : r3.286.0  (2026-12-01)　測試、設定的頂列下拉標籤叫「分頁」
  * 舊版    : r3.275.0  (2026-12-01)　勾玉頁下拉前綴「分頁」
- * 舊版    : r3.274.1  (2026-12-01)　UI v2：按鍵頁漆木圓鍵、選中金漆放大、標題「打刀按鍵配置」、拿掉操作說明
  * 變更    : r3.11.0 「地圖」群組加入「任務」分頁（53_quest）。
  * 變更    : r3.4.0 子分頁右側加「子選項」列（M.OPTS[頁]：背包部位篩選、修練類別），顏色區分；主分頁寬度隨字體放大。
  * 變更    : r3.1.1 新增。選單改為 6 個主分頁＋上方子分頁（取代左側 11 格）；新增「按鍵」配置頁。
@@ -34,60 +34,11 @@
   let devOn = false, devTap = []; const dev = () => devOn || /test\.html$/.test(location.pathname);
   function sysTap() { const t = performance.now(); devTap = devTap.filter(x => t - x < 3000).concat(t); if (!dev() && devTap.length >= 5) { devOn = true; devTap = []; G.UI.toast('已開啟測試頁（系統 › 測試）'); } }
   M.grp = 0; M.sub = {}; M.OPTS = M.OPTS || {};
-  const show0 = M.show; M.show = function (tab) { show0.call(this); if (typeof tab === 'number') { const n = M.TABS[tab]; groups().forEach((g, i) => g[1].forEach((s, j) => { if (s[1] === n) { M.grp = i; M.sub[i] = j; } })); } };
-  M.goto = function (page) { groups().forEach((g, i) => g[1].forEach((s, j) => { if (s[1] === page) { M.grp = i; M.sub[i] = j; } })); };
+  const show0 = M.show; M.show = function (tab) { show0.call(this); M.hub = 1; if (typeof tab === 'number') { M.hub = 0; const n = M.TABS[tab]; groups().forEach((g, i) => g[1].forEach((s, j) => { if (s[1] === n) { M.grp = i; M.sub[i] = j; } })); } };
+  M.goto = function (page) { M.hub = 0; groups().forEach((g, i) => g[1].forEach((s, j) => { if (s[1] === page) { M.grp = i; M.sub[i] = j; } })); };
 
-  M.draw = function () {
-    const { button, hit } = M.ui; M.hits = []; M.area = [];
-    /* r3.273.0：UI v2 外框——左欄圖示列（墨色）、頂列分頁、✕ 返回；內容區交給頁面（和紙卡） */
-    ctx.fillStyle = 'rgba(16,11,10,.97)'; ctx.fillRect(0, 0, G.LW, G.LH);
-    const T = 8 + G.SAFE.t, B = G.LH - 8 - G.SAFE.b, Rt = G.LW - 10 - G.SAFE.r, GS = groups(), NW = Math.round(62 * Math.min(1.2, Math.max(1, fs()))), L = Math.min(G.SAFE.l, 24);
-    if (M.grp >= GS.length) M.grp = 0;
-    ctx.fillStyle = '#1d1512'; ctx.fillRect(0, 0, L + NW, G.LH); ctx.fillStyle = 'rgba(227,194,122,.18)'; ctx.fillRect(L + NW, 0, 1, G.LH);
-    /* r3.667.0：左欄可上下滑動（每格固定高度，放不下就捲） */
-    const th = Math.max(52, 60 * Math.min(1.15, fs())), navT = T, navH = B - T, _nv = (M._navG !== M.grp) && ((M._navG = M.grp), M.scroll.nav = Math.max(0, Math.min(M.scroll.nav || 0, M.grp * (th + 4)), (M.grp + 1) * (th + 4) - navH)), navOff = M.ui.scrollArea('nav', L, navT, NW, navH, GS.length * (th + 4)); ctx.save(); ctx.beginPath(); ctx.rect(L, navT, NW, navH); ctx.clip();
-    GS.forEach(([n], i) => { const y = T + navOff + i * (th + 4), on = i === M.grp; if (y + th < navT || y > navT + navH) return; const is = Math.max(16, Math.min(28, th - 24 * fs())), lh = 13 * fs(), iy = y + (th - is - lh) / 2;
-      if (on) { ctx.fillStyle = 'rgba(156,106,44,.30)'; ctx.fillRect(L, y, NW, th); ctx.fillStyle = C.gold; ctx.fillRect(L, y, 3, th); }
-      iconBox(n, L + (NW - is) / 2, iy, is, on);
-      G.txt(n, L + NW / 2, iy + is + lh / 2 + 1, 11, on ? '#f3d98a' : C.sub, 'center', G.FONT, on ? 800 : 600); const hy = Math.max(y, navT); hit(L, hy, NW, Math.min(y + th, navT + navH) - hy, () => { M.grp = i; if (n === '系統') sysTap(); }); }); ctx.restore();
-    if (navOff < 0 || GS.length * (th + 4) > navH) { const more = -navOff < GS.length * (th + 4) - navH - 2; if (more) { const g = ctx.createLinearGradient(0, B - 22, 0, B); g.addColorStop(0, 'rgba(29,21,18,0)'); g.addColorStop(1, 'rgba(29,21,18,.95)'); ctx.fillStyle = g; ctx.fillRect(L, B - 22, NW, 22); G.txt('▾', L + NW / 2, B - 8, 11, C.gold, 'center', G.FONT, 900); } }
-    const x = L + NW + 10, w = Rt - x, [gn, subs] = GS[M.grp], si = Math.min(M.sub[M.grp] || 0, subs.length - 1), SH = 32;   /* r3.274.0：頂列（分頁、子選項、返回）固定中字，不跟著字體大小放大 */
-    const page = subs[si][1], FS0 = G.FS; G.FS = () => 1; try {
-    button(Rt - 84, T, 84, SH, '✕ 返回', () => M.close());
-    if (subs.length > 1) { let sx = x; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; subs.forEach(([lab], j) => { const on = j === si, sw = ctx.measureText(lab).width + 30;   // 子分頁：膠囊
-        if (on) { ctx.fillStyle = '#9c6a2c'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); }
-        G.txt(lab, sx + sw / 2, T + SH / 2 + 1, 13, on ? '#fff3d6' : C.sub, 'center', G.FONT, on ? 800 : 600); ctx.font = `800 ${13 * fs()}px ${G.FONT}`;
-        hit(sx, T, sw, SH, () => { M.sub[M.grp] = j; }); sx += sw + 4; }); }
-    else if (M.HTABS && M.HTABS[subs[si][1]]) { const HT = M.HTABS[subs[si][1]], hl = HT.list(), hc = HT.get(); let sx = x; ctx.font = `800 13px ${G.FONT}`;   /* r3.274.0：頁面自己的分頁放頂列（夥伴） */
-      hl.forEach((lab, j) => { const on = j === hc, sw = ctx.measureText(lab).width + 30; if (on) { ctx.fillStyle = '#9c6a2c'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); }
-        G.txt(lab, sx + sw / 2, T + SH / 2 + 1, 13, on ? '#fff3d6' : C.sub, 'center', G.FONT, on ? 800 : 600); ctx.font = `800 13px ${G.FONT}`; hit(sx, T, sw, SH, () => HT.set(j)); sx += sw + 4; }); }
-    else G.txt(gn, x + 4, T + SH / 2 + 1, 16, '#f3d98a', 'left', G.FONT_S, 900);
-    ctx.fillStyle = 'rgba(227,194,122,.18)'; ctx.fillRect(x - 10, T + SH + 4, Rt - x + 20, 1);
-    const OP = M.OPTS[page];
-    if (OP) { let ox = subs.length > 1 ? x : x + 70; ctx.font = `800 ${13 * fs()}px ${G.FONT}`; if (subs.length > 1) subs.forEach(([lab]) => { ox += ctx.measureText(lab).width + 34; });
-      ctx.fillStyle = 'rgba(227,194,122,.35)'; ctx.fillRect(ox + 2, T + 6, 1, SH - 12); ox += 12;   // 分隔線
-      const L2 = OP.list(), cur = OP.get(), dw = Math.max(90, Math.min(150 * fs(), Rt - 96 - ox));   /* r3.273.1：子選項改成下拉選單（介面上不攤開一排） */
-      if (/^(測試|設定|任務)$/.test(page)) capsRow(page, L2.map(q => q[0]), cur, j => OP.set(j), ox, Rt - 96, T, SH);   /* r3.286.1：測試、設定的分頁改成跟店舖一樣的一排膠囊（不用下拉） */
-      else if (G.UIV2) G.UIV2.dropdown('opt:' + page, ox, T + 2, dw, SH - 4, page === '背包' ? '部位' : page === '勾玉' ? '分頁' : '類別', L2.map(q => q[0]), cur, j => OP.set(j)); }
-    } finally { G.FS = FS0; }
-    const top = T + SH + 10, U = G.UIV2; if (U) U.run(() => M.PAGE[page](x, top, w, B - top)); else M.PAGE[page](x, top, w, B - top);
-  };
-
-  /* r3.286.1：一排膠囊分頁（店舖同款：深底金框、選中褐底）。放不下時先縮字（最小 10），再放不下就左右箭頭翻 */
-  const CAPO = {};
-  function capsRow(key, labs, cur, set, x0, x1, T, SH) { const hit = M.ui.hit, gap = 6; let sz = 13, pad = 26, ws;
-    const meas = () => { ctx.font = `800 ${sz}px ${G.FONT}`; ws = labs.map(l => ctx.measureText(l).width + pad); return ws.reduce((a, b) => a + b, 0) + gap * (labs.length - 1); };
-    while (meas() > x1 - x0 && (sz > 10 || pad > 16)) { if (pad > 16) pad -= 2; else sz--; }
-    const over = meas() > x1 - x0, AW = 24; let st = Math.max(0, Math.min(CAPO[key] || 0, labs.length - 1));
-    if (over) { if (cur < st) st = cur; let used = 0, last = st; for (let j = st; j < labs.length; j++) { if (used + ws[j] > x1 - x0 - 2 * (AW + gap)) break; used += ws[j] + gap; last = j; } if (cur > last) { st += cur - last; } }
-    CAPO[key] = st; let sx = x0 + (over ? AW + gap : 0), xe = x1 - (over ? AW + gap : 0);
-    const arrow = (ax, t, f, on) => { ctx.fillStyle = 'rgba(30,22,26,.9)'; G.rr(ax, T + 4, AW, SH - 8, 6); ctx.fill(); G.txt(t, ax + AW / 2, T + SH / 2 + 1, 14, on ? C.gold : 'rgba(227,194,122,.3)', 'center', G.FONT, 900); if (on) hit(ax, T, AW, SH, f); };
-    if (over) { arrow(x0, '‹', () => { CAPO[key] = Math.max(0, st - 1); }, st > 0); }
-    let lastShown = st - 1; for (let j = st; j < labs.length; j++) { const sw = ws[j]; if (sx + sw > xe + 0.5) break; const on = j === cur;
-      ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.9)'; G.rr(sx, T, sw, SH, SH / 2); ctx.fill(); ctx.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1; G.rr(sx + .5, T + .5, sw - 1, SH - 1, SH / 2); ctx.stroke();
-      G.txt(labs[j], sx + sw / 2, T + SH / 2 + 1, sz, on ? C.ink : C.sub, 'center', G.FONT_S, 900); hit(sx, T, sw, SH, () => set(j)); sx += sw + gap; lastShown = j; }
-    if (over) arrow(x1 - AW, '›', () => { CAPO[key] = Math.min(labs.length - 1, st + 1); }, lastShown < labs.length - 1); }
-  M.capsRow = capsRow;
+  /* r3.827.0：選單外框全部改水墨（441_ink_menu）：這裡只留分組、分頁資料；M.hub＝主選單（七個入口） */
+  M.groupsNow = groups; M.sysTap = sysTap; M.draw = function () { G.INKP.frame(G.INKP.menu); };
 
   /* ---------- 按鍵配置 ---------- */
   const KEYDEF = { atk: ['斬', '普攻'], c1: ['招1', '招式鍵 1'], c2: ['招2', '招式鍵 2'], c3: ['招3', '招式鍵 3'], m1: ['身1', '身法 1'], m2: ['身2', '身法 2'], skA: ['技A', '技能 A'], skB: ['技B', '技能 B'], ult: ['奧', '奧義'] };

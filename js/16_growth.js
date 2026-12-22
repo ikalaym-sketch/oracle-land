@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；還沒出場（delay）的敵人不算戰鬥，不切戰鬥曲
  * 舊版    : r3.797.0  (2026-12-18)　擊殺職業經驗 3／15／80；修練卡片拿掉每級／Lv5 說明（右邊詳情已有），卡片變矮
  * 舊版    : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
  * 舊版    : r3.789.0  (2026-12-17)　設定新增「效能」分頁：效能監看、敵人／NPC 圖、顯示卡圖片、WebGL 繪圖移出「遊戲」
- * 舊版    : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
  * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
  * 變更    : r3.8.2 地圖頁據點加「神社後山」。
  * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
@@ -453,36 +453,16 @@
   /* r3.19.2：設定頁重排——兩欄同高的設定格，存檔／回標題在最下方；觸控裝置不顯示鍵盤說明 */
   /* r3.203.0：設定頁改版——分「畫面／聲音／遊戲」三區、兩欄；選項少的直接把全部選項攤開（目前的亮起），點哪個就是哪個，不用一直點著輪；
    * 其他模組加進來的設定（難度、夥伴指令…）維持「點一下換下一個」，但樣式統一；存檔／回標題縮成底部一排。 */
-  M.PAGE['設定'] = function (x, y, w, h) { const s = S(), D = G.SAVE.data, { box, hit } = ui(), dirty = () => G.SAVE.markDirty();
+  /* r3.827.0：設定改水墨頁（441）；這裡給每一列的資料：opts＋cur＋set（選一個）或 v＋f（點了換下一個） */
+  M.setRows = function () { const s = S(), D = G.SAVE.data, dirty = () => G.SAVE.markDirty();
     const seg = (n, opts, cur, set) => ({ n, opts, cur, set }), cyc = (n, v, f, ic) => ({ n, v, f, ic });
     const SCR = [seg('視角', G.ZOOMS.map(z => z.n), D.zoom, i => { D.zoom = i; dirty(); }), seg('鏡頭微調', ['更遠', '遠', '標準', '近', '更近'], D.zk === undefined ? 2 : D.zk, i => { D.zk = i; dirty(); }), seg('字體大小', ['小', '中', '大'], D.font, i => { D.font = i; dirty(); G.UI.layout(); }),
       seg('畫質', ['低', '中', '高'], D.gfx === undefined ? 2 : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* r3.330.0：215 天候粒子、214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];   /* r3.332.0：216_sfx 讀 D.sfxV */
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
     const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|NPC 圖|顯示卡|WebGL/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }   /* r3.789.0：效能監看、圖片尺寸、顯示卡、WebGL 改到「效能」分頁 */
-    /* r3.273.0：UI v2——畫面／聲音／遊戲改成風琴（一次展開一區；收起時列出目前的選擇） */
-    const U = G.UIV2, touch = 'ontouchstart' in window, FH = Math.min(36 * fs(), 40), foot = FH + 8, GR3 = [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]];
-    if (!(M.sel.setAcc >= 0 && M.sel.setAcc < GR3.length)) M.sel.setAcc = 0;   /* r3.286.0：改成分頁（頂列「分頁」下拉選），一次只畫一頁，不再有風琴標題 */
-    const open = M.sel.setAcc, HB = 0, cx = x + 10, cw = w - 20, vh = h - foot - 16, RH = Math.max(24 * fs(), Math.min(30 * fs(), (vh - GR3.length * (HB + 4) - 10) / Math.max(...GR3.map(g => g[1].length))));   /* 字大時不擠，改成可捲動 */
-    box(x, y, w, h - foot - 4); const tot = (GR3[open] ? GR3[open][1].length * RH + 6 : 0);
-    const off = M.ui.scrollArea('setAcc', x, y + 6, w, vh, tot); M.ui.clip(x, y + 6, w, vh); let yy = y + 6 + off; const H = (a, b, c, d, f) => { if (b + d > y && b < y + 6 + vh) hit(a, Math.max(b, y + 6), c, Math.min(d, y + 6 + vh - b), f); };
-    const val = r => r.opts ? r.opts[r.cur] : r.v, lac = (a, b, c, d) => U ? U.lacquer(a, b, c, d, 5) : box(a, b, c, d), raw = f => U ? U.rawRun(f) : f();
-    GR3.forEach(([title, rows], gi) => { const on = gi === open; if (!on) return;
-      if (on) { rows.forEach((r, ri) => { if (U) U.zebra(ri, cx + 4, yy, cw - 8, RH - 2); const my = yy + RH / 2 - 1, bh = Math.min(RH - 8, 26 * fs());
-          const iw = r.ic && G.ICO && G.ICO.drawC(r.ic, cx + 14 + bh / 2, my, bh) ? bh + 4 : 0; G.txt(r.n, cx + 14 + iw, my + 1, 13, C.ink, 'left', G.FONT, 700);
-          if (r.opts) { const n = r.opts.length, bw = Math.min(56 * fs(), (cw - 28 - 104 * fs()) / n - 4), x0 = cx + cw - 12 - n * (bw + 4) + 4;
-            r.opts.forEach((o, k) => { const sel = k === r.cur, bx = x0 + k * (bw + 4);
-              if (sel) { lac(bx, my - bh / 2, bw, bh); raw(() => G.txt(o, bx + bw / 2, my + 1, 12, '#fff3d6', 'center', G.FONT, 800)); }
-              else { ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(bx, my - bh / 2, bw, bh, 5); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, bw - 1, bh - 1, 5); ctx.stroke(); G.txt(o, bx + bw / 2, my + 1, 12, C.sub, 'center', G.FONT, 600); }
-              H(bx, my - RH / 2, bw, RH, () => r.set(k)); }); }
-          else { ctx.font = `700 ${12 * fs()}px ${G.FONT}`; const tw = Math.min(cw - 40 - iw - 90 * fs(), ctx.measureText(r.v + '　›').width + 22), bx = cx + cw - 12 - tw; ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(bx, my - bh / 2, tw, bh, 6); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 6); ctx.stroke();
-            G.txt(r.v + '　›', bx + tw / 2, my + 1, 12, C.gold, 'center', G.FONT, 700); H(cx + 8, my - RH / 2, cw - 16, RH, r.f); }
-          yy += RH; }); yy += 6; } });
-    ctx.restore(); if (U && tot > vh && (M.scroll.setAcc || 0) < tot - vh - 2) U.more(x + 1, y + 6 + vh, w - 2);   /* 下面還有內容 */
-    const by = y + h - FH, bw2 = Math.min(150 * fs(), (w - 10) / 2);
-    M.ui.button(x + w - bw2 * 2 - 8, by, bw2, FH, '回到標題', () => { M.close(); G.toTitle(); });
-    M.ui.button(x + w - bw2, by, bw2, FH, '立即存檔', () => { D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); G.UI.toast(G.SAVE.flush() ? '已存檔' : '存檔失敗（瀏覽器不允許儲存）'); }, 'main');
-    if (!touch) { let t = '鍵盤：WASD 移動・J 斬・1 2 3 招式・U I 技・K L 身法・O 奧義・E 互動・Esc 選單'; ctx.font = `500 ${10 * fs()}px ${G.FONT}`; const room = w - bw2 * 2 - 20; while (t.length > 4 && ctx.measureText(t).width > room) t = t.slice(0, -2) + '…'; raw(() => G.txt(t, x + 2, by + FH / 2 + 1, 10, '#8a7a68', 'left', G.FONT, 500)); } };
+    return [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]]; };
+  M.PAGE['設定'] = () => {};
   const init0 = G.RPG.init; G.RPG.init = function () { init0(); GR.init(); R().recalc(); };
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
   GR.JOBSKIN_OFF = true;   /* r3.344.0：職業外觀先不接入；里歐（145）與純外觀（176，例：拉薩姆）不受影響 */

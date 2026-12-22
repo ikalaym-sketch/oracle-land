@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 196_jobskin.js
- * Version : r3.747.0  (2026-12-14)　外觀可帶自己的半身像（SKIN2.IDS[id].bust，磐守龍鎧）
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.747.0  (2026-12-14)　外觀可帶自己的半身像（SKIN2.IDS[id].bust，磐守龍鎧）
  * 舊版    : r3.344.0  (2026-12-01)　主角職業外觀暫停（劍聖等六職全套動作與舊職業待機外觀都不顯示，存檔裡選了職業外觀自動換回武士）；里歐與純外觀（拉薩姆等）照舊
  * 舊版    : r3.336.0  (2026-12-01)　劍聖六武器全套動作換成重製版（依定稿肖像重繪白衣、高馬尾、白髮帶，武器逐格定位）
  * 舊版    : r3.294.1  (2026-12-01)　修正：讀職業存檔後再換回武士（重新開始、換外觀），半身像卡在職業圖 → 武士原圖另外載入並換回
@@ -54,8 +55,11 @@
     if (!want) { if (I.bust_soma0) { if (I.bust_soma !== I.bust_soma0) I.bust_soma = I.bust_soma0; return; }
       if (I.bust_soma && I.bust_soma._job) delete I.bust_soma;
       if (!req.o && G.ASSET && G.ASSET.img) { req.o = 1; G.ASSET.img('bust_soma0', 'a/bust/bust_soma.webp?v=' + G.VER).then(im => { if (!G.IMG.bust_soma) G.IMG.bust_soma = im; }, () => { req.o = 0; }); } return; }
-    const im = I[want]; if (!im) { if (!req[want] && G.ASSET && G.ASSET.img) { req[want] = 1; G.ASSET.img(want, 'a/bust/' + want + '.webp?v=' + G.VER).catch(() => {}); } return; }
-    if (I.bust_soma !== im) { im._job = 1; I.bust_soma = im; } }
+    let im = I[want]; if (!im) { if (!req[want] && G.ASSET && G.ASSET.img) { req[want] = 1; G.ASSET.img(want, 'a/bust/' + want + '.webp?v=' + G.VER).catch(() => {}); } return; }
+    if (LEFT[want]) im = im._fl || (im._fl = flip(im));   /* r3.827.0：這三張半身像原圖朝左，統一轉成朝右（對話、角色頁都以朝右為準） */
+    if (I.bust_soma !== im) { im._job = 1; I.bust_soma = im; } if (sk2 && I.face_soma !== im) { if (!I.face_soma0) I.face_soma0 = I.face_soma; I.face_soma = im; }   /* 小頭像也跟著外觀走（磐守龍鎧原本沒換） */ }
+  const LEFT = { bust_sk_norse: 1, bust_sk_hoplite: 1, bust_sk_hunter: 1 };
+  function flip(im) { const c = document.createElement('canvas'), w = im.naturalWidth || im.width, h = im.naturalHeight || im.height; c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(w, 0); g.scale(-1, 1); g.drawImage(im, 0, 0); return c; }
   setInterval(() => { try { bust(); } catch (e) {} }, 400);
   G.JOBSKIN = { key, unit, pose, bust };
 })();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.784.0  (2026-12-17)　一刀齋故事二：夜裡的對話只播一次；中途離開或倒下再來，直接接攔浪人
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.784.0  (2026-12-17)　一刀齋故事二：夜裡的對話只播一次；中途離開或倒下再來，直接接攔浪人
  * 舊版    : r3.767.0  (2026-12-16)　劍豪傳聞避開：支線／委託進行中、世界事件、世界頭目在這張圖時不出
  * 舊版    : r3.752.0  (2026-12-14)　劍豪再戰改成挑戰頁（DJ.rpage，跟五條大橋再戰同一種畫面）：左已擊敗名單可捲動、右難度／敵人倍率／獎勵／最高紀錄、出戰
  * 舊版    : r3.749.0  (2026-12-14)　劍豪刀光全改素材特效；新增步伐（間合、突進殘影、閃避無敵、反擊）、擊昏技（預警、3 秒免疫、追擊上限）、震波（近身連打 7 下震開）
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
- * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -399,27 +399,17 @@
       then: [say('玄齋', di >= 2 ? '……難度這麼高？好，有骨氣。' : '先熱熱身也好。'), act(() => G.STORY.later(30, () => { if (SC.id === 'T_dojo') { H.x = 700; H.y = 680; H.face = 1; } KD.start(id, { di, open: RE[id], onWin: () => { DJ.win(id, di); G.STORY.later(40, () => dlg([say('玄齋', '不錯。')])); } }); }))] })).concat([{ label: '算了', then: [] }]) }] })).concat([{ label: '算了', then: [] }]) }]; };
 
   /* r3.752.0：劍豪再戰頁（跟五條大橋再戰同一種畫面）：左已擊敗名單、右難度／敵人倍率／獎勵／戰績、右下出戰。名單再長也只是往下捲 */
-  let RS = 0, RT = 0;
-  DJ.rpage = function () { const UV = G.UIV2, L = Object.keys(STORY).filter(id => ks(id).won); if (!UV || !UV.openNpc) return G.DLG.start(DJ.rematch());
-    if (!L.length) return G.DLG.start([say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')]);
-    const EN = KD.EN || [], MB = G.MEIBUTSU, GO = KD.GEAROF || {}, gearN = id => { const u = MB && MB.UQ && MB.UQ[GO[id]]; return u ? u[0] : '專屬裝備'; };
-    UV.openNpc({ glyph: '帖', title: '玄齋・劍豪再戰', right: () => '已擊敗 ' + L.length + '／' + Object.keys(STORY).length, draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui;
-      RS = Math.min(RS, L.length - 1); const lw = Math.floor((w - 8) * 0.44), rx = x + lw + 8, rw = w - lw - 8, P = 12, RH = Math.max(34, 34 * fs);
-      UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
-      const top = y + 8, lh = h - 16, tot = L.length * (RH + 2), off = U.scrollArea('npcKG', x, top, lw, lh, tot); U.clip(x + 2, top, lw - 4, lh);
-      L.forEach((id, i) => { const yy = top + off + i * (RH + 2), on = i === RS, rx0 = x + 8, rw0 = lw - 16, best = st().kw[id] || 0;
-        if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
-        const pw = UV.plaque(DIFF[best] ? DIFF[best].n : '—', rx0 + 10, yy + (RH - 19 * fs) / 2, 11); G.txt(NAME[id] + (EN.indexOf(id) >= 0 ? '　敵' : ''), rx0 + 18 + pw, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, 700);
-        M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: Math.min(RH, top + lh - Math.max(yy, top)), f: () => { RS = i; } }); });
-      ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
-      const id = L[RS], di = [1, 2, 3, 4][RT], D0 = DIFF[di], best = st().kw[id] || 0, got = !!(st().kgg || {})[id], RH2 = Math.max(26, 26 * fs); let yy = y + P;
-      G.txt(NAME[id], rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); yy += 28 * fs;
-      UV.plaque('難度', rx + P, yy); yy += 20 * fs + 6;
-      UV.seg(rx + P, yy, rw - 2 * P, 34, [1, 2, 3, 4].map(i => ({ t: DIFF[i].n })), RT, i => { RT = i; }); yy += 44;
-      const rew = di >= 3 ? (got ? '高品質（傳說以上）裝備一件' : '專屬裝備「' + gearN(id) + '」完整版（固定特效＋裝備技）') : '專屬裝備「' + gearN(id) + '」稀品版';
-      [['敵人', '生命 ×' + D0.hp + '・攻擊 ×' + D0.atk + '・速度 ×' + D0.sp, di > 1 ? C.RED : C.INK], ['獎勵', rew, C.INK], ['最高紀錄', DIFF[best] ? DIFF[best].n : '尚未在師範處再戰', C.INK], ['出戰方式', '單挑（只有主角）', C.INK]]
-        .forEach(([l, t, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t, c); yy += RH2 + 2; });
-      const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, '出戰', () => { M.close(); G.STORY.later(10, () => G.DLG.start([say('玄齋', di >= 3 ? '……' + D0.n + '？好，有骨氣。' : '先熱熱身也好。'), act(() => G.STORY.later(30, () => { if (SC.id === 'T_dojo') { H.x = 700; H.y = 680; H.face = 1; } KD.start(id, { di, open: RE[id], onWin: () => { DJ.win(id, di); G.STORY.later(40, () => dlg([say('玄齋', '不錯。')])); } }); }))])); }, 'main'); } }); };
+  let RT = 0;
+  /* r3.827.0：給水墨再戰頁用的一個分頁（五條大橋也用）；f＝要列哪些人 */
+  DJ.rtab = function (f) { const EN = KD.EN || [], MB = G.MEIBUTSU, GO = KD.GEAROF || {}, gearN = id => { const u = MB && MB.UQ && MB.UQ[GO[id]]; return u ? u[0] : '專屬裝備'; };
+    return { items: () => Object.keys(STORY).filter(id => ks(id).won && f(EN.indexOf(id) >= 0)).map(id => ({ id, n: NAME[id], tag: DIFF[st().kw[id] || 0] ? DIFF[st().kw[id] || 0].n : '' })),
+      dif: { L: () => [1, 2, 3, 4].map(i => ({ t: DIFF[i].n })), get: () => RT, set: i => { RT = i; } }, art: it => ({ b: [FILE[it.id] || 'kg_' + it.id], u: [], id: it.id }), seal: () => '單挑',
+      rows: (it, i) => { const di = i + 1, D0 = DIFF[di], best = st().kw[it.id] || 0, got = !!(st().kgg || {})[it.id]; return [['敵人', '生命 ×' + D0.hp + '　攻擊 ×' + D0.atk + '　速度 ×' + D0.sp, di > 1 ? '#A02E1E' : undefined], ['獎勵', di >= 3 && got ? '高品質（傳說以上）裝備' : gearN(it.id)], ['品質', di >= 3 ? (got ? '傳說以上' : '完整版（固定特效＋裝備技）') : '稀品版'], ['最高紀錄', DIFF[best] ? DIFF[best].n : '還沒有'], ['出戰方式', '只有主角']]; },
+      go: (it, i) => { const di = i + 1, id = it.id, D0 = DIFF[di], dojo = SC.id === 'T_dojo', fight = () => G.STORY.later(30, () => { if (SC.id === 'T_dojo') { H.x = 700; H.y = 680; H.face = 1; } KD.start(id, { di, open: RE[id], onWin: () => { DJ.win(id, di); if (dojo) G.STORY.later(40, () => dlg([say('玄齋', '不錯。')])); } }); });
+        if (!dojo) return fight(); G.STORY.later(10, () => G.DLG.start([say('玄齋', di >= 3 ? '……' + D0.n + '？好，有骨氣。' : '先熱熱身也好。'), act(fight)])); } }; };
+  DJ.rpage = function () { const IP = G.INKP, all = Object.keys(STORY), won2 = () => all.filter(id => ks(id).won).length; if (!IP) return G.DLG.start(DJ.rematch());
+    if (!won2()) return G.DLG.start([say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')]);
+    IP.rematch({ icon: 'battle', title: '劍豪再戰', head: '玄齋的帖子', stat: () => ['已勝', won2() + '／' + all.length], tabs: [Object.assign(DJ.rtab(e => !e), { t: '劍豪' }), Object.assign(DJ.rtab(e => e), { t: '敵方劍豪' })] }); };
 
   /* ---------- 測試頁 ---------- */
   (function hkT() { const I = G.ID; if (!I || !I.page || !I.page._dj4) return setTimeout(hkT, 500); if (I.page._kg) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * Version : r3.827.0  (2026-12-22)　戰場介面水墨版：左下軍令面板、上方戰況與本陣條（不壓左上角）、建築小卡、按鈕；結算改整頁
+ * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
  * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
  * 舊版    : r3.797.0  (2026-12-18)　軍備改由孫六受理、原處告示；合戰商店加修行頁；合戰勝利給修行之書
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
@@ -196,7 +197,7 @@
     if (ok) { c.h.reward(c, 3 * (1 + i * 0.7) * (c.rank === 'S' ? 1.5 : 1), Math.min(4, 1 + i), 1 + i * 2); if (i >= 2) c.h.reward(c, 1, 4);   /* 地獄以上必掉一件傳說 */
       if (Math.random() < [0.35, 0.5, 0.7, 1][i]) { let it = null; for (let k = 0; k < 60; k++) { it = G.RPG.roll(c.lv, 'wind'); if (it.q >= 2) break; } if (it) { if (it.q < 2) it.q = 2; it.set = 'yojin'; G.LOOT.push({ x: H.x + 30, y: H.y + 6, t: 0, kind: 'item', it }); } } c.h.finish(c, '防衛　勝利　評價 ' + c.rank, (why ? why + '・' : '') + '軍功 +' + gk); }
     else c.h.fail(c, why + '・軍功 +' + gk);
-    c.res = { ok, t: 420 }; G.SAVE.markDirty(); }
+    c.why = why; c.res = { ok, t: 420 }; G.SAVE.markDirty(); }
 
   /* ---------- 每格 ---------- */
   /* r3.68.0：結算後 EV 不再呼叫 step → 由 NPCLIFE.step 每格推進倒數、收獎勵、回城 */
@@ -681,9 +682,8 @@
     u.mv = 0; return false; };
   let TZ = null;   /* r3.299.0：面板縮放時，點擊區也跟著換算 */
   function btn(x, y, w, h, f, o) { if (TZ) { x = TZ.x + (x - TZ.x) * TZ.z; y = TZ.y + (y - TZ.y) * TZ.z; w *= TZ.z; h *= TZ.z; } BT.push({ x, y, w, h, f, o }); }
-  function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); ctx.fillStyle = 'rgba(14,10,12,.86)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
-  function button(x, y, w, h, label, f, on, off) { if (G.UIV2 && G.UIV2.on) { G.UIV2.button(x, y, w, h, label, null, off ? 'off' : on ? 'main' : ''); if (f && !off) btn(x, y, w, h, f); return; } ctx.fillStyle = off ? 'rgba(40,34,36,.85)' : on ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = off ? 'rgba(227,194,122,.2)' : 'rgba(227,194,122,.6)'; G.rr(x + .5, y + .5, w - 1, h - 1, 6); ctx.stroke();
-    G.txt(label, x + w / 2, y + h / 2 + 1, 12, off ? '#8a7f74' : '#f3e8d2', 'center', G.FONT, 800); if (f && !off) btn(x, y, w, h, f); }
+  function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); if (h <= 40) G.SUMI.both(x - 16, y - 4, w + 32, h + 8, 26); else G.SUMI.block(x - 5, y - 5, w + 10, h + 10); }   /* 一行＝兩端飛白，一塊＝墨塊 */
+  function button(x, y, w, h, label, f, on, off) { if (G.UIV2 && G.UIV2.on) { G.UIV2.button(x, y, w, h, label, null, off ? 'off' : on ? 'main' : ''); if (f && !off) btn(x, y, w, h, f); return; } G.SUMI.btn(x, y, w, h, label, on, off); if (f && !off) btn(x, y, w, h, f); }
   /* ---------- r3.307.0：指揮／軍略／建造（點選後點地圖） ---------- */
   const ONM = { atk: '突襲', hold: '攻擊', follow: '跟隨', back: '撤退' };
   function sqsOf(c) { const L = []; for (const u of c.units) if (u.hp > 0 && !L.includes(u.sq)) L.push(u.sq); return L; }
@@ -756,8 +756,8 @@
     if (A.k === 'build') { const why = canBuild(c, x, y); if (why) { K.aim = A; return G.UI.toast(why); } const sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, A.id, A.rot); if (!sl.b) c.slots = c.slots.filter(q => q !== sl); unF(); } }
   const unF = () => { if (K.autoF) { K.fold = 0; K.autoF = 0; } };
   /* r3.308.0：上方只留「◎ 名稱　轉向　✕」 */
-  function aimHud(c) { const A = K.aim; if (!A || c.done) return; const rot = A.k === 'build' && ROT[A.id], w = Math.max(120, (A.n || '').length * 13.5 + 70) + (rot ? 44 : 0), x = (G.LW - w) / 2, y = 46 + G.SAFE.t + 64;
-    panel(x, y, w, 30); G.txt('◎ ' + A.n, x + 12, y + 15, 13, '#ffd98a', 'left', G.FONT_S, 900);
+  function aimHud(c, cx, top) { const A = K.aim; if (!A || c.done) return; const rot = A.k === 'build' && ROT[A.id], w = Math.max(130, (A.n || '').length * 14 * G.FS() + 80) + (rot ? 44 : 0), x = cx - w / 2, y = top + 70;
+    panel(x, y, w, 30); G.txt('◎ ' + A.n, x + 8, y + 16, 14, '#FFF0D0', 'left', G.FONT_S, 900);
     if (rot) button(x + w - 82, y + 4, 40, 22, A.rot ? '↻直' : '↻橫', () => { A.rot = A.rot ? 0 : 1; });
     button(x + w - 38, y + 4, 32, 22, '✕', () => { K.aim = null; unF(); }); }
   K.aimAt = (x, y) => K.c && aimAt(K.c, x, y);
@@ -770,38 +770,36 @@
           K.selB = best; } }
       const a = K.aimP; K.aimP = null; if (!a || !pd || pd.id !== e.pointerId || !K.aim || !K.c) return;
       if (performance.now() - pd.t > 450 || Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 14) return; const V = SC.view(), x = a.p.x / V.Z + SC.cam.x - V.vw / 2, y = a.p.y / V.Z + SC.cam.y - V.vh / 2; aimAt(K.c, x, y); }, true); }
-  function hud() { BT.length = 0; const c = K.c;
-    if (K.menu && K.menu.k === 'bugyo') { if (G.UIV2) { K._late = 1; return; } return bugyoMenu(); }   /* r3.275.1：軍備視窗改在所有 HUD（小地圖等）之後畫，188 呼叫 K.late() */
+  function hud() { BT.length = 0; K.resD = null; const c = K.c;
+    if (K.menu && K.menu.k === 'bugyo') return;   /* 188 會呼叫 K.late() 開水墨軍備頁 */
     if (!c || SC.id !== c.id) return;
-    if (c.res && c.done && c.res.t > 0) return result(c);   // r3.56.0：按 ✕ 或 7 秒後關閉（原本一直畫）
-    const fs = G.FS(), cx = G.LW / 2, top = 46 + G.SAFE.t, bw = 200;
+    K.resD = c.res && c.done && c.res.t > 0 && c.res.t < 350 ? c : null; if (c.res && c.done && c.res.t > 0) return;   /* 先看 1 秒勝負橫幅，再由 K.late 畫整頁結算；7 秒後或按「回城」離開 */
+    const fs = G.FS(), nb = c.ph === 'prep' ? 3 : c.ph === 'rest' ? (c.endless && c.wave >= 8 ? 3 : 2) : 0, MD = G.SUMI.mid(Math.max(236, nb * 78 + 6), c.ph === 'wave' ? 46 : 12), cx = MD.cx, top = K.topY = MD.top, bw = Math.max(80, Math.min(190, MD.w - 132));   /* 開戰後讓一行給菁英血條 */
     /* 據點血量＋兵糧 */
     const r = c.bhp / c.bhpMax, hot = (c.bhT !== undefined && c.t - c.bhT < 300) || r < 0.3;   /* r3.447.0：本陣沒被打就不顯示浮窗（兵糧在左下面板） */
-    if (hot) { panel(cx - bw / 2 - 70, top, bw + 140, 26);
-      G.txt(c.M.gate ? '城門' : '本陣', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw * r, 8);
-      G.txt('兵糧 ' + c.rice, cx + bw / 2 - 12, top + 13, 11, '#f3d98a', 'left', G.FONT, 800); }
-    if (!hot) G.txt(objText(c), cx, top + 13, 12, '#f3e8d2', 'center', G.FONT_S, 900); else if (c.ph === 'wave') G.txt(objText(c), cx, top + 38, 11, '#f3e8d2', 'center', G.FONT_S, 900);   /* 倒數／波數改在這一行（原本在右上主線） */
+    const line = y => { const t = objText(c); ctx.font = `900 ${15 * fs}px ${G.FONT_S}`; const w = Math.min(MD.w - 20, ctx.measureText(t).width + 20); panel(cx - w / 2, y, w, 24); G.INKP.fit1(t, cx, y + 13, w - 8, 15, '#FFF0D0', 'center'); };
+    if (hot) { const x0 = cx - bw / 2 - 8; panel(x0 - 50, top, bw + 104, 26); G.txt(c.M.gate ? '城門' : '本陣', x0 - 42, top + 14, 14, '#E8BB60', 'left', G.FONT_S, 900);
+      ctx.fillStyle = 'rgba(255,240,208,.17)'; G.rr(x0, top + 9, bw, 8, 4); ctx.fill(); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#D63C26'; G.rr(x0, top + 9, Math.max(8, bw * r), 8, 4); ctx.fill(); G.txt(Math.round(r * 100) + '%', x0 + bw + 44, top + 14, 14, '#FFF0D0', 'right', G.FONT_S, 900); }
+    G.SUMI.low(top + (nb ? 62 : hot && c.ph === 'wave' ? 57 : 28)); if (!hot) line(top + 1); else if (c.ph === 'wave') line(top + 31);   /* 倒數／波數 */
     /* r3.60.0：操作面板移到左下（上排指揮、中排出兵／強化、下排軍令＋道具）；開戰／編成／模式放在據點血條下方 */
     /* r3.299.0：左下面板重排——頂端資訊列（兵／糧／強化開關）、指揮、出兵（平均分布、圓鈕加大）、軍令＋道具；整體依螢幕放大（最多 1.12 倍） */
     /* r3.307.0：面板改成「兵／令／略／建」四頁，左邊直欄切頁，一次只展開一排（A）；指揮只剩攻擊（點地圖）／突襲／跟隨（F）；軍略、建造點選後點地圖放（C） */
     const tab = K.tab || 'u', PW = 330, PH = 158, Z = Math.min(0.86, Math.max(0.74, G.LW * 0.32 / 304)), px = 8 + G.SAFE.l, py = G.LH - 8 - G.SAFE.b - PH * Z;
     K.swR = K.swP = null;
-    if (K.fold) { button(px, G.LH - 8 - G.SAFE.b - 34, 92, 30, '▲ 軍令面板', () => { K.fold = 0; K.autoF = 0; }); phaseBar(c, cx, top); aimHud(c); if (!K.aim) selHud(c); return bossBar(c); }
-    ctx.save(); ctx.translate(px, py); ctx.scale(Z, Z); ctx.translate(-px, -py); TZ = { x: px, y: py, z: Z };
+    if (K.fold) { button(px, G.LH - 8 - G.SAFE.b - 34, 92, 30, '▲ 軍令面板', () => { K.fold = 0; K.autoF = 0; }); phaseBar(c, cx, top); aimHud(c, cx, top); if (!K.aim) selHud(c); return bossBar(c); }
+    G.SUMI.block(px - 6, py - 7, PW * Z + 12, PH * Z + 12); ctx.save(); ctx.translate(px, py); ctx.scale(Z, Z); ctx.translate(-px, -py); TZ = { x: px, y: py, z: Z };
     try {
-    panel(px, py, PW, PH); btn(px, py, PW, PH, () => {}); button(px + PW - 26, py - 14, 24, 20, '▼', () => { K.fold = 1; });
+    btn(px, py, PW, PH, () => {}); button(px + PW - 26, py - 14, 24, 20, '▼', () => { K.fold = 1; });
     /* r3.340.0：左直欄五頁（建／兵／令／略／升），每格 52×28；拿掉 ⇄ 與「▲強化」，各頁同高（兵 6 種攤開、升＝本陣／兵糧／全修＋6 兵種強化、略一頁 8 個可滑） */
     const TW = 52, TH = (PH - 8) / 5;
-    [['b', '建'], ['u', '兵'], ['o', '令'], ['s', '略'], ['g', '升']].forEach(([k, n], j) => { const x = px + 4, y = py + 4 + j * TH, on = tab === k;
-      ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, TW, TH - 3, 6); ctx.fill(); ctx.strokeStyle = on ? 'rgba(243,217,138,.9)' : 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, TW - 1, TH - 4, 6); ctx.stroke();
-      G.txt(n, x + TW / 2, y + (TH - 3) / 2 + 1, 17, on ? '#fff3d6' : '#e8dcc4', 'center', G.FONT_S, 900); btn(x, y, TW, TH - 3, () => { K.tab = k; K.aim = null; }); });
+    [['b', '建造'], ['u', '出兵'], ['o', '號令'], ['s', '軍略'], ['g', '升級']].forEach(([k, n], j) => { const x = px + 4, y = py + 4 + j * TH, on = tab === k;
+      if (on) G.SUMI.red(x - 3, y - 1, TW + 8, TH - 1); G.txt(n, x + TW / 2 + 1, y + (TH - 3) / 2 + 1, 17, on ? '#FFF0D0' : '#CDBFA2', 'center', G.FONT_S, 900); btn(x, y, TW, TH - 3, () => { K.tab = k; K.aim = null; }); });
     const cx0 = px + TW + 10, cw = PW - TW - 16;
-    { const alive = c.units.filter(u => u.hp > 0).length; G.txt('兵 ' + alive + '／' + CAP(), cx0 + 4, py + 13, 11, '#cfe0f5', 'left', G.FONT, 800); G.txt('糧 ' + c.rice, cx0 + 74, py + 13, 11, '#f3d98a', 'left', G.FONT, 800); }
+    { const alive = c.units.filter(u => u.hp > 0).length; G.txt('兵', cx0 + 6, py + 11, 13, '#CDBFA2', 'left', G.FONT_S, 800); G.txt(alive + '／' + CAP(), cx0 + 6 + 17 * fs, py + 11, 14, '#FFF0D0', 'left', G.FONT_S, 900); const rx = cx0 + 6 + 90 * fs; G.txt('兵糧', rx, py + 11, 13, '#CDBFA2', 'left', G.FONT_S, 800); G.txt('' + c.rice, rx + 31 * fs, py + 11, 14, '#E8BB60', 'left', G.FONT_S, 900); ctx.fillStyle = 'rgba(232,187,96,.35)'; ctx.fillRect(cx0, py + 22, cw, 1); }
     const sz = 40, SZ = (x, y, w, h) => ({ x: px + (x - px) * Z, y: py + (y - py) * Z, w: w * Z, h: h * Z });
     const r0 = py + 26, rowH = 64;
     const cell = (cols, i) => { const cwc = cw / cols; return [cx0 + cwc * (i % cols) + cwc / 2 - sz / 2, r0 + Math.floor(i / cols) * rowH]; };
-    const disc = (x, y, on, hot, upc) => { ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : upc && on !== false ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
+    const disc = (x, y, on, hot, upc) => { ctx.fillStyle = hot ? 'rgba(150,30,18,.95)' : upc && on !== false ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
     const ring = (x, y, ok, col) => { ctx.strokeStyle = ok ? (col || 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke(); };
     const glyph = (x, y, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, y, ok, hot); G.txt(t, x + sz / 2, y + sz / 2 + 1, 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
       if (cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, cd / cdMax)); ctx.fill(); ctx.restore(); G.txt(Math.ceil(cd / 60) + '', x + sz / 2, y + sz / 2 + 1, 12, '#fff', 'center', G.FONT, 900); }
@@ -827,11 +825,11 @@
       if (n > 1) { for (let i = 0; i < n; i++) { ctx.fillStyle = i === pg ? '#f3d98a' : 'rgba(207,196,176,.4)'; ctx.beginPath(); ctx.arc(cx0 + cw / 2 + (i - (n - 1) / 2) * 10, py + PH - 6, 2.6, 0, 6.283); ctx.fill(); } K.swR = Object.assign(SZ(cx0, r0 - 4, cw, rowH * 2), { key: 'spg', n }); } }
     else if (tab === 'b') towerGrid(c, cx0, r0 - 2, cw);
     } finally { TZ = null; ctx.restore(); }
-    phaseBar(c, cx, top); aimHud(c); if (!K.aim) selHud(c); bossBar(c); }
+    phaseBar(c, cx, top); aimHud(c, cx, top); if (!K.aim) selHud(c); bossBar(c); }
   /* r3.310.0：建——面板上方兩排、每排 5 個建築（圖示＋名稱＋價格），點了就收起面板去點地圖 */
   function towerGrid(c, x0, y0, w) { const wave = !warBuild(c), n = 5, cw = w / n, sz = 36;
     DK.forEach((k, i) => { const D = DEF[k], x = x0 + cw * (i % n) + cw / 2, y = y0 + Math.floor(i / n) * 58, cost = bCostOf(k), ok = !wave && c.rice >= cost, hot = K.aim && K.aim.id === k;
-      ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x, y + sz / 2, sz / 2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = hot ? 'rgba(150,30,18,.95)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x, y + sz / 2, sz / 2, 0, 6.283); ctx.fill();
       const NI = NART[k] && NART[k].img(0).map(kzImg); if (NI && NI[0]) { const w0 = NI[0].naturalWidth, h0 = NI[0].naturalHeight, sc2 = Math.min((sz - 4) / w0, (sz - 4) / h0); ctx.save(); ctx.globalAlpha = ok ? 1 : 0.4; for (const im of NI) if (im) ctx.drawImage(im, x - w0 * sc2 / 2, y + sz / 2 - h0 * sc2 / 2, w0 * sc2, h0 * sc2); ctx.restore(); }
       const q = NI && NI[0] ? null : fr2('x2_war', D.s, 0); if (q) { const [u, f] = q, s = Math.min((sz - 6) / f[2], (sz - 6) / f[3]); ctx.save(); ctx.globalAlpha = ok ? 1 : 0.4; ctx.drawImage(u.imgs[f[7] || 0], f[0], f[1], f[2], f[3], x - f[2] * s / 2, y + sz / 2 - f[3] * s / 2, f[2] * s, f[3] * s); ctx.restore(); }
       ctx.strokeStyle = ok || hot ? 'rgba(227,194,122,.85)' : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke();
@@ -873,7 +871,7 @@
     B.push(['拆除', () => { c.rice += Math.floor(DEF[b.k].cost / 2); breakStruct(null, b); b.dead = G.t - 600; c.st = c.st.filter(q => q !== b); if (b.sl) b.sl.b = null; K.selB = null; }, wave]);
     const w = 236, rowsT = one ? T.length : Math.ceil(T.length / 2), rowsB = Math.ceil(B.length / 3), h = 30 + rowsT * 15 + 6 + rowsB * 30 + 4;
     /* 位置 */
-    const s2 = S(b.y), topH = (b.k === 'tower' || b.k === 'brazier' || b.k === 'banner' ? 1.5 : 0.8) * HH() * s2, qT = SC.toScreen(b.x, b.y - topH), qB = SC.toScreen(b.x, b.y + 10), mx = 8 + G.SAFE.l, Mx = G.LW - 8 - G.SAFE.r - w, topY = 46 + G.SAFE.t + 62;
+    const s2 = S(b.y), topH = (b.k === 'tower' || b.k === 'brazier' || b.k === 'banner' ? 1.5 : 0.8) * HH() * s2, qT = SC.toScreen(b.x, b.y - topH), qB = SC.toScreen(b.x, b.y + 10), mx = 8 + G.SAFE.l, Mx = G.LW - 8 - G.SAFE.r - w, topY = Math.max(46 + G.SAFE.t, K.topY || 0) + 62;
     const AV = [[0, 0, G.LW, topY], [G.LW - 240 - G.SAFE.r, 0, 240 + G.SAFE.r, 150 + G.SAFE.t], panelRect(), [G.LW - 270 - G.SAFE.r, G.LH - 200 - G.SAFE.b, 270 + G.SAFE.r, 200 + G.SAFE.b]];
     const hit = (x, y) => x < mx - 0.5 || x > Mx + 0.5 || y < topY || y + h > G.LH - 4 - G.SAFE.b || AV.some(r => x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]);
     const cl = v => Math.max(mx, Math.min(Mx, v)), C = [[cl(qT.x - w / 2), qT.y - h - 12, 'u'], [cl(qT.x - w / 2), qB.y + 12, 'd'], [qT.x + 40, (qT.y + qB.y) / 2 - h / 2, 'r'], [qT.x - 40 - w, (qT.y + qB.y) / 2 - h / 2, 'l']];
@@ -881,13 +879,13 @@
     const [x, y] = P, ax = Math.max(x + 14, Math.min(x + w - 14, qT.x)), ay = P[2] === 'd' ? y : P[2] === 'r' || P[2] === 'l' ? y + h / 2 : y + h, tx = P[2] === 'r' ? x : P[2] === 'l' ? x + w : ax, ty = P[2] === 'd' ? qB.y : P[2] === 'r' || P[2] === 'l' ? (qT.y + qB.y) / 2 : qT.y;
     ctx.save(); ctx.strokeStyle = 'rgba(243,217,138,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tx, ay); ctx.lineTo(P[2] === 'u' || P[2] === 'd' || P[2] === 't' ? qT.x : qT.x, ty); ctx.stroke(); ctx.fillStyle = '#f3d98a'; ctx.beginPath(); ctx.arc(qT.x, ty, 2.5, 0, 6.283); ctx.fill(); ctx.restore();
     panel(x, y, w, h); btn(x, y, w, h, () => {});
-    G.txt(D.n + (up ? '　▲' + up : '') + (b.br ? '・' + BRT[b.k][b.br === 'A' ? 0 : 1][0] + (bT(b) >= 10 ? ' ⑩' : bT(b) >= 6 ? ' ⑥' : '') : ''), x + 10, y + 15, 13, '#e3c27a', 'left', G.FONT_S, 900);
+    G.txt(D.n + (up ? '　▲' + up : '') + (b.br ? '・' + BRT[b.k][b.br === 'A' ? 0 : 1][0] + (bT(b) >= 10 ? ' ⑩' : bT(b) >= 6 ? ' ⑥' : '') : ''), x + 10, y + 15, 14, '#E8BB60', 'left', G.FONT_S, 900);
     button(x + w - 28, y + 4, 22, 20, '✕', () => { K.selB = null; });
     ctx.strokeStyle = 'rgba(227,194,122,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 8, y + 26); ctx.lineTo(x + w - 8, y + 26); ctx.stroke();
-    T.forEach((t, i) => { const col = one ? 0 : i % 2, row = one ? i : (i / 2) | 0; G.txt(t, x + 10 + col * (w / 2 - 4), y + 38 + row * 15, 11, '#f3e8d2', 'left', G.FONT, 700); });
+    T.forEach((t, i) => { const col = one ? 0 : i % 2, row = one ? i : (i / 2) | 0; G.txt(t, x + 10 + col * (w / 2 - 4), y + 38 + row * 15, 12, '#FFF0D0', 'left', G.FONT_S, 700); });
     const by = y + 30 + rowsT * 15 + 6, n = Math.min(3, B.length), bw = (w - 16 - (n - 1) * 5) / n;
     B.forEach(([t, f, off, main], i) => button(x + 8 + (i % 3) * (bw + 5), by + Math.floor(i / 3) * 30, bw, 26, t, f, !!main, off)); }
-  function phaseBar(c, cx, top) { const y = top + 32, L = [];
+  function phaseBar(c, cx, top) { const y = top + 36, L = [];
     if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限防衛：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般防衛：守住 8 波'); }, c.endless]); }
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);
     if (c.ph === 'prep' || c.ph === 'rest') L.push(['軍備', () => { K.menu = { k: 'bugyo', tab: 0 }; }]);
@@ -946,11 +944,13 @@
     else if (it === 'smoke') { for (const e of G.E) if (e.kz && e.st !== 'dead') { e.db = e.db || {}; e.db.slow = 1; e.kzSlow = 720; } VX.s2('fx_smoke', { x: H.x + 200, y: H.y, k: 3, life: 60 }); }
     else if (it === 'powder') { const e = densest(c, 150); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { VX.s2('fx_blast', { x, y, k: 2.4, life: 34 }); SC.shake = 4; hitArea(c, x, y, 170, 0.9, true); } }); } }
     VX.ring && VX.ring({ x: H.x, y: H.y, r1: 2.4, life: 24, col: '255,220,140', lw: 0.08 }); G.UI.banner(I.n, I.d); }
-  function result(c) { const w = Math.min(360, G.LW - 40), h = 150, x = (G.LW - w) / 2, y = G.LH * 0.28; ctx.fillStyle = '#100b0d'; G.rr(x, y, w, h, 8); ctx.fill(); panel(x, y, w, h);
-    G.txt(c.res.ok ? '防衛　勝利' : '防衛　失敗', x + w / 2, y + 26, 18, c.res.ok ? '#e3c27a' : '#e07a6a', 'center', G.FONT_S, 900);
-    if (c.rank) G.txt('評價　' + c.rank, x + w / 2, y + 58, 22, c.rank === 'S' ? '#f3d98a' : c.rank === 'A' ? '#9fc0e8' : '#cfc4b0', 'center', G.FONT_S, 900);
-    G.txt('據點 ' + Math.round(c.bhp / c.bhpMax * 100) + '%・擊破 ' + c.kills + '・軍功 +' + (c.gkAll || 0) + (c.riceG ? '・兵糧換錢 +' + c.riceG : ''), x + w / 2, y + 92, 12, '#f3e8d2', 'center', G.FONT, 700);
-    G.txt('獎勵自動收進背包・' + Math.ceil(c.res.t / 60) + ' 秒後回城', x + w / 2, y + 118, 10, '#cfc4b0', 'center', G.FONT, 600); button(x + w - 78, y + 8, 68, 24, '回城', () => { c.res.t = Math.min(c.res.t, 100); }, true); }
+  /* 結算：水墨整頁。世界照常走（自動收獎勵、倒數回城），只把觸控接過來 */
+  function result(c) { const IP = G.INKP, C = IP.C, M = G.MENU, ok = c.res.ok, go = () => { c.res.t = Math.min(c.res.t, 100); return true; }, DN = (c.h && c.h.diff && c.h.diff.n) || (c.w && c.w.diff && c.w.diff.n);
+    IP.frame({ icon: 'battle', title: '合戰', tabs: () => [{ t: '戰果', on: 1, f() {} }], back: go, draw(a) { const z = a.z, rw = Math.max(224 * z, Math.min(296 * z, a.w * .44)), rx = a.x + a.w - rw, mw = rx - a.x, L = Math.min(150 * z, mw * .74, a.h * .52), cx = a.x + mw * .48, cy = a.y + a.h * .47, rh = IP.rh(), by = a.bot - IP.BH() - 4 * z;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.05); IP.brush(ok ? 'red' : 'a', -L * .62, -L * .5, L * 1.24, L, 30 * z, 'both'); ctx.restore(); IP.txt(c.rank || '敗', cx, cy + 4 * z, L * .6 / z / Math.max(1, G.FS0()), C.cream, 'center', 900); if (c.rank) IP.txt('評價', cx, cy + L * .5 + 18 * z, 15, C.sub, 'center', 900);
+      let y = IP.name(ok ? '守住了' : '失守', rx, a.y + 48 * z, rw, ok ? '勝利' : '敗北', 26); y = IP.row('戰場', (G.D.scenes[c.id] || {}).name || '', rx, y, rw, rh); if (DN) y = IP.row('難度', DN, rx, y, rw, rh); y = IP.row('據點', Math.round(c.bhp / c.bhpMax * 100) + '%', rx, y, rw, rh, c.bhp / c.bhpMax < .3 ? C.red : C.ink); y = IP.row('擊破', c.kills.toLocaleString(), rx, y, rw, rh); y = IP.row('軍功', '+' + (c.gkAll || 0).toLocaleString(), rx, y, rw, rh, C.up); if (c.riceG) y = IP.row('兵糧換錢', '+' + c.riceG.toLocaleString(), rx, y, rw, rh, C.up);
+      if (c.why && y < by - 20 * z) IP.fit(c.why, rx, y + 15 * z, rw, 13, C.sub, 'left', 700); IP.btns(rx, by, rw, [['回城　' + Math.ceil(c.res.t / 60), go, 'main']]); } });
+    BT.length = 0; btn(0, 0, G.LW, G.LH, () => {}); for (const h of M.hits) btn(h.x, h.y, h.w, h.h, h.f); }
   const inR = (r, p) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
   function tap(p) { const sw = !K.menu && (inR(K.swR, p) ? 'r' : inR(K.swP, p) ? 'p' : null);
     for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { if (sw) { K.swS = { k: sw, f: b.f }; return true; } b.f(); return true; } }   /* r3.308.0：滑動區裡的按鈕放開時才算 */
@@ -971,35 +971,6 @@
   function reroll(it, j) { const s = KS(); if ((s.stone || 0) <= 0) return G.UI.toast('沒有靈紋石'); const ids = Object.keys(G.RUNE.RN).filter(k => !it.rn.some((r, i) => i !== j && r[0] === k));
     const lv = it.q >= 5 ? 2 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2), id = ids[Math.floor(Math.random() * ids.length)], old = G.RUNE.RN[it.rn[j][0]].n;
     it.rn[j] = [id, lv]; s.stone--; G.RPG.recalc && G.RPG.recalc(); G.SAVE.markDirty(); G.UI.toast(old + ' → ' + G.RUNE.RN[id].n + ' Lv' + lv); }
-  function shopTab(x, y, w, h, top) { const s = KS(), lw = Math.min(250, w * 0.42);
-    G.txt('購買（軍功）', x + 16, top + 6, 12, '#e3c27a', 'left', G.FONT_S, 900);
-    const KG = G.KZGEAR, sg = K.menu.sg | 0; if (KG) { button(x + lw - 100, top - 4, 46, 20, '道具', () => { K.menu.sg = 0; }, !sg); button(x + lw - 50, top - 4, 46, 20, '裝備', () => { K.menu.sg = 1; }, sg === 1); }
-    button(x + lw - 150, top - 4, 46, 20, '修行', () => { K.menu.sg = 2; }, sg === 2);   /* r3.797.0：修行之書、職業經驗符 */
-    if (sg === 2) { const IT = G.ITEMS && G.ITEMS.IT, inv = G.ITEMS ? G.ITEMS.inv() : {}, L = JXS.filter(q => IT && IT[q[0]]), per = Math.max(1, Math.floor((y + h - top - 30) / 54)), np = Math.ceil(L.length / per), jp = Math.min(K.menu.jp | 0, np - 1); K.menu.jp = jp;   /* r3.810.0：加道具圖示（按鈕左側）；放不下就分頁 */
-      let gy = top + 18; for (const [id, c] of L.slice(jp * per, jp * per + per)) { const it = IT[id], off = (s.gk || 0) < c;
-        button(x + 16, gy, lw - 8, 30, '', () => { if ((s.gk || 0) < c) return G.UI.toast('軍功不足'); if ((inv[id] || 0) >= 99) return G.UI.toast('最多帶 99 個'); s.gk -= c; G.ITEMS.add(id, 1); G.UI.toast('換到了 ' + it.n); }, false, off);
-        const im = icImg(it.ic); if (im) { const a0 = ctx.globalAlpha; if (off) ctx.globalAlpha = a0 * 0.55; ctx.drawImage(im, x + 21, gy + 2, 26, 26); ctx.globalAlpha = a0; }
-        G.txt(it.n + '　軍功 ' + c + '（持有 ' + (inv[id] || 0) + '）', x + 16 + 30 + (lw - 8 - 30) / 2, gy + 15, 11, off ? '#9a8f7c' : '#f3e8d2', 'center', G.FONT_S, 800);
-        G.txt(it.d, x + 20, gy + 40, 10, '#cfc4b0', 'left', G.FONT, 600); gy += 54; }
-      if (np > 1) { const py = y + h - 30; button(x + 16, py, 36, 22, '▲', () => { K.menu.jp = Math.max(0, jp - 1); }, false, jp <= 0); button(x + 58, py, 36, 22, '▼', () => { K.menu.jp = Math.min(np - 1, jp + 1); }, false, jp >= np - 1); G.txt((jp + 1) + '／' + np, x + 104, py + 11, 10, '#a89c8a', 'left', G.FONT, 600); } }
-    else
-    if (KG && sg === 1) { let gy = top + 18; for (const id of KG.GK) { const g = KG.GD[id], has = KG.have(id), c = KG.price(id);   /* r3.312.0：軍功裝備 */
-        button(x + 16, gy, lw - 8, 30, has ? g.n + '　已擁有' : g.n + '（' + ({ hands: '手', body: '胴', charm: '御守', head: '頭' })[g.slot] + '）　軍功 ' + c, () => KG.buy(id), false, has || (s.gk || 0) < c);
-        G.txt(g.d, x + 20, gy + 40, 10, '#cfc4b0', 'left', G.FONT, 600); gy += 54; } }
-    else {
-    button(x + 16, top + 18, lw - 8, 32, '靈紋石　軍功 ' + STONE + '（持有 ' + (s.stone || 0) + '）', () => { if ((s.gk || 0) < STONE) return G.UI.toast('軍功不足'); s.gk -= STONE; s.stone = (s.stone || 0) + 1; G.SAVE.markDirty(); }, false, (s.gk || 0) < STONE);
-    let yy = top + 58; for (const k of ['shield', 'gun', 'ninja', 'samurai']) { const U = UNIT[k], has = unlocked(k), c = BOOK[k];
-      button(x + 16, yy, lw - 8, 28, has ? U.n + '　已解鎖' : U.n + '兵種書　軍功 ' + c, () => { if ((s.gk || 0) < c) return G.UI.toast('軍功不足'); s.gk -= c; s.book = s.book || {}; s.book[k] = 1; G.SAVE.markDirty(); G.UI.toast(U.n + ' 解鎖'); }, false, has || (s.gk || 0) < c); yy += 34; }
-    G.txt('兵種書：不用等章節，直接能帶上場', x + 16, yy + 6, 10, '#a89c8a', 'left', G.FONT, 600); }
-    /* 靈紋重洗：每格一件裝備，每條靈紋一個「洗」 */
-    const rx = x + lw + 20, rw = x + w - 16 - rx, L = runeItems(), per = Math.max(1, Math.floor((y + h - top - 40) / 50)), pg = Math.min(K.menu.pg | 0, Math.max(0, Math.ceil(L.length / per) - 1)); K.menu.pg = pg;
-    G.txt('靈紋重洗（用 1 顆靈紋石洗一條）', rx, top + 6, 12, '#e3c27a', 'left', G.FONT_S, 900);
-    if (!L.length) G.txt('身上和背包沒有帶靈紋的裝備（傳說以上才有）', rx, top + 34, 11, '#a89c8a', 'left', G.FONT, 600);
-    L.slice(pg * per, pg * per + per).forEach(([it, where], i) => { const by = top + 18 + i * 50; ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(rx, by, rw, 46, 6); ctx.fill();
-      const Q = G.RPG.QUAL[it.q] || {}; G.txt(G.RPG.name(it) + '（' + where + '）', rx + 8, by + 11, 11, Q.c || '#f3e8d2', 'left', G.FONT_S, 900);
-      it.rn.forEach(([id, lv], j) => { const r = G.RUNE.RN[id], bx = rx + 8 + j * ((rw - 16) / 2), bw = (rw - 24) / 2;
-        G.txt('◆ ' + r.n + ' Lv' + lv, bx, by + 32, 10, r.c, 'left', G.FONT, 800); button(bx + bw - 40, by + 23, 40, 20, '洗', () => reroll(it, j), false, (s.stone || 0) <= 0); }); });
-    const np = Math.ceil(L.length / per); if (np > 1) { button(rx, y + h - 34, 40, 24, '◀', () => { K.menu.pg = Math.max(0, pg - 1); }, false, pg <= 0); G.txt((pg + 1) + '／' + np, rx + 64, y + h - 22, 11, '#cfc4b0', 'center', G.FONT, 700); button(rx + 88, y + h - 34, 40, 24, '▶', () => { K.menu.pg = pg + 1; }, false, pg >= np - 1); } }
   /* r3.797.0：軍備改由巡檢孫六受理（景勝不再進城；原本的位置留告示）。孫六：選單多一項「軍備」，有任務時任務一起列 */
   K.open = () => { K.menu = { k: 'bugyo', tab: 0 }; };
   const MAGO = n => n && /孫六/.test(n.name || '');
@@ -1014,65 +985,20 @@
       const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];   // r3.55.0：移到北邊城門前廣場（原本擠在時雨旁）
       G.AMB.add('n_t_human_guard', bp[0], bp[1], { name: '軍奉行・景勝', hold: 1, kzb: 1, onTalk: n => G.DLG.start([{ who: '軍奉行・景勝', text: '合戰的兵、防禦物、家紋，都歸我管。軍功拿來，就幫你練兵。' },
         { choice: [{ label: '軍備（升級・家紋）', then: [{ do: () => { K.menu = { k: 'bugyo', tab: 0 }; } }] }, { label: '離開', then: [] }] }]) }).then(n => { if (n) { n.face = -1; } }); }, 400); }
-  /* r3.98.0：軍備清單改成「左清單／右詳情」：左邊只列名稱與等級，右邊分行顯示成長、特性、費用與升級鍵（文字自動換行、可捲動） */
-  function wrapT(t, x, y, mw, sz, col, wt, lh) { ctx.font = `${wt || 500} ${sz * G.FS()}px ${G.FONT}`; const L = G.wrap(t, mw); L.forEach((l, i) => G.txt(l, x, y + i * lh, sz, col, 'left', G.FONT, wt || 500)); return y + L.length * lh; }
   function itemsOf(tab, s) {
     if (tab === 0) return UK.map(k => { const U = UNIT[k], L = lvU(k), ok = unlocked(k); return { k, n: U.n, L, max: 10, ok, ico: U.ico, lock: '第 ' + U.p + ' 章後或兵種書',
       role: ugOf(k).r + '・一隊 ' + (4 + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)) + ' 人', grow: '每升一級：' + ugTxt(k).replace(/(\d+)%/g, (m, n) => (n * 2) + '%'), g: 2000 * L, m: 50 * L,
       tr: (([a, b]) => [[3, (ubr()[k] === 'A' ? '★ ' : '') + a[0] + '：' + a[1][0]], [3, (ubr()[k] === 'B' ? '★ ' : '') + b[0] + '：' + b[1][0]], [6, a[0] + '：' + a[1][1] + '／' + b[0] + '：' + b[1][1]], [10, '兩條都開・' + a[0] + '：' + a[1][2] + '／' + b[0] + '：' + b[1][2]]])(UBR[k]),
-      up: () => { s.lv[k] = L + 1; if (L + 1 === 3 && !ubr()[k]) K.menu.pick = k; return U.n + ' 升到 Lv' + (L + 1); } }; });
+      up: () => { s.lv[k] = L + 1; return U.n + ' 升到 Lv' + (L + 1); } }; });
     if (tab === 1) return DK.map(k => { const D = DEF[k], L = lvD(k); return { k, n: D.n, L, max: 10, ok: true, role: BG[k].r, grow: '每 3 級開戰多強化一次：' + bgTxt(k), tr: (([a, b]) => [[1, '戰中強化 3 選：' + a[0] + '（' + a[1][0] + '）／' + b[0] + '（' + b[1][0] + '）'], [1, '強化 6：' + a[1][1] + '／' + b[1][1]], [1, '強化 10：' + a[1][2] + '／' + b[1][2]]])(BRT[k]), g: 1500 * L, m: 40 * L,
       up: () => { s.dl[k] = L + 1; return D.n + ' 升到 Lv' + (L + 1); } }; });
     s.up = s.up || {}; return GK.map(k => { const D = GU[k], L = gu(k); return { k, n: D.n, L, max: GMAX, ok: true, role: '本陣永久強化', grow: '每級：' + D.d, tr: GUF[k].map((t, i) => [GT[i], t]), g: 2500 * (L + 1), m: 60 * (L + 1),
       up: () => { s.up[k] = L + 1; return D.n + ' 升到 Lv' + (L + 1); } }; }); }
-  function listTab(tab, x, y, w, h, top, s, d) { const L = itemsOf(tab, s), key = 'si' + tab, si = Math.min(L.length - 1, K.menu[key] | 0), lw = Math.min(250, w * 0.38), bot = y + h - 12, RH = Math.min(44, (bot - top) / L.length);
-    L.forEach((it, j) => { const yy = top + j * RH, on = j === si; ctx.fillStyle = on ? 'rgba(150,92,36,.55)' : 'rgba(255,255,255,.04)'; G.rr(x + 12, yy, lw, RH - 4, 6); ctx.fill();
-      if (on) { ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1; G.rr(x + 12.5, yy + .5, lw - 1, RH - 5, 6); ctx.stroke(); }
-      let tx = x + 22; if (it.ico && icon(it.ico, x + 16, yy + 2, RH - 8, RH - 8, it.ok ? 1 : 0.35)) tx = x + 16 + RH;
-      G.txt(it.n, tx, yy + (RH - 4) / 2, 13, it.ok ? '#f3e8d2' : '#8a7f74', 'left', G.FONT_S, 900);
-      G.txt(it.ok ? 'Lv ' + it.L + '／' + it.max : '未開放', x + 12 + lw - 10, yy + (RH - 4) / 2, 11, it.ok ? (it.L >= it.max ? '#e3c27a' : '#cfc4b0') : '#8a7f74', 'right', G.FONT, 800);
-      btn(x + 12, yy, lw, RH - 4, () => { K.menu[key] = j; }); });
-    const it = L[si], cx = x + 24 + lw, cw = x + w - 14 - cx; if (!it) return;
-    ctx.fillStyle = 'rgba(255,255,255,.03)'; G.rr(cx, top, cw, bot - top, 8); ctx.fill();
-    let yy = top + 20; G.txt(it.n, cx + 14, yy, 17, '#e3c27a', 'left', G.FONT_S, 900); G.txt(it.ok ? 'Lv ' + it.L + '／' + it.max : '未開放', cx + cw - 14, yy, 13, '#f3d98a', 'right', G.FONT_S, 900); yy += 18;
-    ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(cx + 14, yy, cw - 28, 5, 2.5); ctx.fill(); ctx.fillStyle = '#e3c27a'; G.rr(cx + 14, yy, (cw - 28) * it.L / it.max, 5, 2.5); ctx.fill(); yy += 22;
-    G.txt(it.role, cx + 14, yy, 12, '#cfc4b0', 'left', G.FONT, 700); yy += 22;
-    if (!it.ok) { G.txt('開放條件：' + it.lock, cx + 14, yy, 12, '#e07a6a', 'left', G.FONT, 700); yy += 22; }
-    G.txt('成長', cx + 14, yy, 12, '#e3c27a', 'left', G.FONT_S, 900); yy += 18; yy = wrapT(it.grow, cx + 14, yy, cw - 28, 12, '#f3e8d2', 500, 18) + 8;
-    G.txt('特性', cx + 14, yy, 12, '#e3c27a', 'left', G.FONT_S, 900); yy += 18;
-    for (const [lv, t] of it.tr) { const got = it.L >= lv; G.txt((got ? '◆ ' : '◇ ') + 'Lv' + lv, cx + 14, yy, 11, got ? '#7fd36b' : '#8a7f74', 'left', G.FONT, 800);
-      yy = wrapT(t, cx + 74, yy, cw - 88, 11, got ? '#f3e8d2' : '#a89c8a', 500, 16) + 4; }
-    if (tab === 4) { const b = s.best || {}; G.txt('無限防衛最佳：紅葉河原 ' + (b.WAR_MOMIJI || 0) + ' 波・月夜城 ' + (b.WAR_MOON || 0) + ' 波', cx + 14, bot - 50, 10, '#a89c8a', 'left', G.FONT, 600); }
-    if (it.L >= it.max) { G.txt('已滿級', cx + cw - 14, bot - 22, 13, '#e3c27a', 'right', G.FONT_S, 900); return; }
-    const poor = d.gold < it.g || (s.gk || 0) < it.m, bw = Math.min(230, cw - 28);
-    G.txt('費用　錢 ' + it.g + '・軍功 ' + it.m, cx + 14, bot - 22, 12, poor ? '#e07a6a' : '#f3d98a', 'left', G.FONT, 800);
-    button(cx + cw - 14 - Math.min(110, bw), bot - 38, Math.min(110, bw), 32, '升級', () => { if (!it.ok) return G.UI.toast('尚未開放：' + it.lock); if (d.gold < it.g || (s.gk || 0) < it.m) return G.UI.toast('錢或軍功不足');
-      d.gold -= it.g; s.gk -= it.m; const msg = it.up(); G.SAVE.markDirty(); G.UI.toast(msg); }, false, !it.ok || poor); }
   K.dbg = { early: c => early(c), spawnObj: (c, k, x, y, hp) => spawnObj(c, k, x, y, hp), uB, auraK: u => auraK(K.c, u), bamK, bamGun: u => bamGun(K.c, u), cdOf0: u => cdOf0(K.c, u), slow: e => abatisSlow(K.c, e), pick: e => pick(K.c, e), canR, canD, archN, hurtStruct, hurtUnit, unitHit: (u, e) => unitHit(K.c, u, e), needBr, build: (k, x, y) => { const c = K.c, sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, k); return !!sl.b; }, dispatch: k => dispatch(K.c, k, true) };   /* 測試用 */
-  K.late = () => { if (!K._late) return; K._late = 0; if (K.menu && K.menu.k === 'bugyo') bugyoMenu(); };
-  function bugyoMenu() { const s = KS(), d = G.RPG.d(), w = Math.min(760, G.LW - 30), h = Math.min(420, G.LH - 24), x = (G.LW - w) / 2, y = (G.LH - h) / 2, tab = K.menu.tab | 0;
-    ctx.fillStyle = 'rgba(8,6,8,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); const UV = G.UIV2; if (UV) UV.begin(); try { bugyoBody(s, d, w, h, x, y, tab); } finally { if (UV) UV.end(); } if (K.menu && K.menu.pick) pickBr(x, y, w, h); }   /* r3.275.1：軍備改和紙（188 反色） */
+  /* r3.827.0：軍備改水墨頁（448）；K.menu 只當「要求開啟」的記號，下一格就交給水墨頁 */
+  K.late = () => { if (K.resD && !(G.MENU && G.MENU.open)) return result(K.resD); const m = K.menu; if (!m || m.k !== 'bugyo') return; K.menu = null; if (G.INKP && G.INKP.army) G.INKP.army(m); };
   function needBr() { return UK.find(k => lvU(k) >= 3 && lvU(k) < 10 && !ubr()[k] && unlocked(k)); }
-  /* r3.308.0：兵種 Lv3 選分支（兩張卡，只寫名字＋數值） */
-  function pickBr(x, y, w, h) { const k = K.menu.pick, U = UNIT[k]; ctx.fillStyle = 'rgba(14,10,12,.94)'; G.rr(x, y, w, h, 10); ctx.fill(); btn(x, y, w, h, () => {});
-    G.txt(U.n + '　分支', x + w / 2, y + 34, 16, '#e3c27a', 'center', G.FONT_S, 900);
-    const cw = Math.min(220, (w - 60) / 2), ch = Math.min(170, h - 90); ['A', 'B'].forEach((br, i) => { const cx = x + w / 2 + (i ? 10 : -10 - cw), cy = y + 60, q = UBR[k][i];
-      ctx.fillStyle = 'rgba(46,32,28,.96)'; G.rr(cx, cy, cw, ch, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.8)'; ctx.lineWidth = 1.5; G.rr(cx + .5, cy + .5, cw - 1, ch - 1, 10); ctx.stroke();
-      icon(U.ico, cx + cw / 2 - 28, cy + 14, 56, 56); G.txt(q[0], cx + cw / 2, cy + 92, 18, '#f3d98a', 'center', G.FONT_S, 900); G.txt(q[1][0], cx + cw / 2, cy + 122, 12, '#f3e8d2', 'center', G.FONT, 700);
-      btn(cx, cy, cw, ch, () => { ubr()[k] = br; G.SAVE.markDirty(); G.UI.toast(U.n + '：' + q[0]); const nx = needBr(); if (nx) K.menu.pick = nx; else if (K.menu.kz) K.menu = null; else K.menu.pick = null; }); }); }
-  function bugyoBody(s, d, w, h, x, y, tab) { panel(x, y, w, h); btn(0, 0, G.LW, G.LH, () => {}); if (!K.menu.pick && needBr()) K.menu.pick = needBr();
-    G.txt('孫六　軍備', x + 16, y + 22, 16, '#e3c27a', 'left', G.FONT_S, 900); G.txt('軍功 ' + (s.gk || 0) + '　錢 ' + d.gold, x + 150, y + 22, 12, '#f3d98a', 'left', G.FONT, 800);
-    button(x + w - 56, y + 8, 46, 26, '✕', () => { K.menu = null; });
-    ['兵種', '防禦物', '家紋', '合戰商店', '本陣'].forEach((t, i) => button(x + 16 + i * 84, y + 42, 78, 28, t, () => { K.menu.tab = i; K.menu.pg = 0; }, i === tab));
-    const top = y + 80;
-    if (tab === 0 || tab === 1 || tab === 4) listTab(tab, x, y, w, h, top, s, d);
-    else if (tab === 3) shopTab(x, y, w, h, top);
-    else if (tab === 2) { G.txt('我方家紋（旗、陣幕、背旗都會用到）', x + 16, top + 4, 12, '#f3e8d2', 'left', G.FONT, 700);
-      KAMON.forEach((n, i) => { const col = i % 4, row = Math.floor(i / 4), bx = x + 20 + col * ((w - 40) / 4), by = top + 20 + row * Math.min(110, (y + h - top - 24) / 2), on = s.kamon === i, im = kamonImg(i, BLUE);
-        const rr = f => (G.UIV2 ? G.UIV2.rawRun(f) : f()); rr(() => { ctx.fillStyle = on ? 'rgba(201,162,78,.45)' : 'rgba(255,250,240,.9)'; G.rr(bx, by, 80, 80, 8); ctx.fill(); }); if (on) { ctx.strokeStyle = '#e3c27a'; ctx.lineWidth = 2; G.rr(bx, by, 80, 80, 8); ctx.stroke(); }
-        if (im) rr(() => { if (on) { ctx.fillStyle = 'rgba(255,250,240,.95)'; ctx.beginPath(); ctx.arc(bx + 40, by + 40, 34, 0, 6.283); ctx.fill(); } ctx.drawImage(im, bx + 8, by + 8, 64, 64); });
-        G.txt(n, bx + 40, by + 92, 11, on ? '#e3c27a' : '#cfc4b0', 'center', G.FONT, 800); btn(bx, by, 80, 100, () => { s.kamon = i; G.SAVE.markDirty(); }); }); }
-  }
+  K.X = { KS, UNIT, UBR, ubr, unlocked, needBr, itemsOf, runeItems, reroll, JXS, STONE, BOOK, icImg, icon, kamonImg: i => kamonImg(i, BLUE) };
   /* r3.56.0：竹束也保護主角（身後受傷減半） */
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const c = K.c; if (c && !c.done && c.st) for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0 && inZ(b, H.x, H.y, 90)) { atk *= bamK(b); break; }
     return hh0.call(this, atk, srcX); };

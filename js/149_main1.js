@@ -1,6 +1,7 @@
 /* =====================================================================
  * 149_main1.js
- * 版本    : r3.796.0  (2026-12-18)　任務演出第六～九章：護送旅人（火符）、守門（白丸）、護送宗八、護送景綱、救出織娘（割蛛絲）；預警圈改用地面紅圈
+ * 版本    : r3.827.0  (2026-12-22)　第五章對照證詞改成頁面
+ * 舊版    : r3.796.0  (2026-12-18)　任務演出第六～九章：護送旅人（火符）、守門（白丸）、護送宗八、護送景綱、救出織娘（割蛛絲）；預警圈改用地面紅圈
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
@@ -206,11 +207,15 @@ try {
       ok: [say('xue', '嗯……這句話，跟其他人說的都對得上耶。'), say('xue', '我們再想想看？')] };
     const ask = () => [say('xue', '五個人的話都問完了。蒼真，你覺得……誰的話對不上？'),
       { choice: T.map(([who, line, k]) => ({ label: who + '：' + line, then: k === 'liar' ? [act(() => set('c5_deduce', 'ok'))] : [...WR[k], act(() => set('c5_deduce', 'miss'))]   /* r3.709.0：猜錯不再扣小雪好感（改到「知道真相後還讓不讓權太頂罪」） */ })) }];
-    function deduce(q2, done) { set('c5_deduce', ''); G.DLG.start(ask(), () => C('c5_deduce') !== 'ok' ? later(20, () => deduce(q2, done)) : G.DLG.start([say('soma', '半兵衛。你說天沒黑就出村了，那你草鞋上的灰是哪來的？'),
+    /* r3.827.0：五段證詞改在「對照證詞」頁挑（451 IP.testify），對話只留一個入口；沒挑就關掉會回到小雪的提問 */
+    const paged = () => [say('xue', '五個人的話都問完了。蒼真，你覺得……誰的話對不上？'), { choice: [{ label: '對照證詞', then: [act(() => { page = 1; })] }] }]; let page = 0;
+    function deduce(q2, done) { if (G.INKP && G.INKP.testify) { set('c5_deduce', ''); page = 0; const again = () => later(2, () => deduce(q2, done)); return G.DLG.start(paged(), () => page ? later(2, () => G.INKP.testify({ L: T, back: again, pick: i => { const k = T[i][2]; if (k !== 'liar') { set('c5_deduce', 'miss'); return later(2, () => G.DLG.start(WR[k], () => later(20, () => deduce(q2, done)))); } set('c5_deduce', 'ok'); later(2, () => solved(done)); } })) : again()); } return ask0(q2, done); }
+    function ask0(q2, done) { set('c5_deduce', ''); G.DLG.start(ask(), () => C('c5_deduce') !== 'ok' ? later(20, () => ask0(q2, done)) : solved(done)); }
+    function solved(done) { G.DLG.start([say('soma', '半兵衛。你說天沒黑就出村了，那你草鞋上的灰是哪來的？'),
       say('soma', '共灶是昨晚子時才熄的。剛熄的灰，還帶著溫度。'), say('hanbei', '……這、這是……'), say('chikage', '……是他！敲我家門借火的，就是這個聲音！'),
       say('hanbei', '（半兵衛腿一軟，跪了下來。）我、我只是收錢辦事！有個穿黑衣的人，給了我一袋銀子……叫我把共灶的灰收乾淨，一點都不能留。'),
       say('hanbei', '他說，灰裡有火的記憶，留著，就有人能追到火種去了哪裡。'), say('suzuo', '……所以那些灰，是被拿去「做墨」了。冥火的墨。'),
-      say('xue', '蒼真好厲害！……權太先生，真的是被冤枉的。'), say('magoroku|巡檢孫六', '……哼。被這種小角色耍了，傳出去還得了。')], done)); }
+      say('xue', '蒼真好厲害！……權太先生，真的是被冤枉的。'), say('magoroku|巡檢孫六', '……哼。被這種小角色耍了，傳出去還得了。')], done); }
     const ci = q.steps.findIndex(s => s.t === 'choice' && s.key === 'c5_truth');
     q.steps.splice(ci, 0, { t: 'fn', map: g.map, text: '對照證詞，找出說謊的人', run: deduce }); }
 

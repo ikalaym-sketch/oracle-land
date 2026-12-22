@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/335_dojo_board.js
- * 版本    : r3.752.0  (2026-12-14)　稽古掛札：每張委託抽一套劇情（委託人、接下、到現場、頭目台詞、結尾），怪改成分波、最後一波帶名牌頭目，只算委託生的怪
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.752.0  (2026-12-14)　稽古掛札：每張委託抽一套劇情（委託人、接下、到現場、頭目台詞、結尾），怪改成分波、最後一波帶名牌頭目，只算委託生的怪
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　稽古掛札：看板圖與內容畫面改成跟兩岸城委託公告板一樣（全畫面木板＋和紙籤），移到後牆左側
  * 舊版    : r3.729.0  (2026-12-13)　稽古掛札移到新本館名札牆下
- * 舊版    : r3.707.0  (2026-12-12)　討伐令（敵方劍豪）：35% 換掉一張；到指定地圖單挑，或在合戰打倒他也算
- * 舊版    : r3.704.0  (2026-12-12)　新增：道場「稽古掛札」——可重複的道場委託
  * 說明    : 一、位置：玄武館本館，名札牆下（地上標記「稽古掛札」）。入門後開放。
  *           二、規則：一次掛 3 張，接幾張都可以；3 張都完成後自動換新的 3 張（不看時間）。
  *           三、種類：
@@ -107,43 +106,15 @@
       if (G.mode !== 'play' || G.DLG.active() || SC.trans) return; const o = act0().find(x => WV[x.t] && x.map === SC.id && spawned[x.id] === SC.id); if (!o) { idle = 0; return; }
       if (G.E.some(e => e.djb === o.id && e.st !== 'dead' && e.hp > 0)) { idle = 0; return; } if (++idle < 180) return; idle = 0; wave(o); }; }
 
-  /* ---------- 看板：r3.732.0 改成跟兩岸城委託公告板同一套全畫面木板＋和紙籤 ---------- */
-  const M = G.MENU, ctx = G.ctx, C = G.C, PAPER = '#efe4cb', PAPER2 = '#dccdab', INK = '#2a1d16', INK2 = '#5b4636', SHU = '#b8322a', GOLD = C.gold;
-  const SEAL = { kill: '討', ronin: '浪', spar: '稽', elite: '精', kengo: '令' };
+  /* ---------- 看板：r3.827.0 改水墨頁（438 IP.board），跟兩岸城委託同一種畫面 ---------- */
   const est = o => { const d = R.d(), lv = Math.max(o.lv, Math.min(d.lv || 1, o.lv + 6)), k = o.t === 'kengo' ? 24 : o.t === 'elite' ? 16 : o.t === 'ronin' ? 14 : o.t === 'spar' ? 8 : 10 + o.n * 0.4;
     return { exp: Math.round((10 + lv * 6) * k), gold: Math.round((20 + lv * 8) * (k / 3)), jade: o.t === 'kengo' ? 4 : o.t === 'ronin' || o.t === 'elite' ? 2 : 1 }; };
-  function lines(t, w, f, max) { ctx.font = `800 ${f * G.FS()}px ${G.FONT}`; const L = G.wrap(t, w); if (L.length > max) { L.length = max; L[max - 1] = L[max - 1].slice(0, -1) + '…'; } return L; }
-  function slip(o, x, y, w, h, i) { const { hit } = M.ui, r = est(o), tilt = ((i * 37) % 5 - 2) * 0.006, kg = o.t === 'kengo';
-    ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(tilt); ctx.translate(-w / 2, -h / 2);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; G.rr(3, 4, w, h, 3); ctx.fill();
-    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, PAPER); g.addColorStop(1, PAPER2); ctx.fillStyle = g; G.rr(0, 0, w, h, 3); ctx.fill();
-    ctx.strokeStyle = kg ? SHU : 'rgba(107,74,44,.5)'; ctx.lineWidth = kg ? 2 : 1; G.rr(.5, .5, w - 1, h - 1, 3); ctx.stroke();
-    ctx.fillStyle = '#7a1e18'; ctx.beginPath(); ctx.arc(w / 2, 7, 4, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(w / 2 - 1.2, 5.8, 1.3, 0, 6.283); ctx.fill();
-    const p = 10; ctx.fillStyle = SHU; G.rr(p, 16, 24, 24, 4); ctx.fill(); G.txt(SEAL[o.t] || '札', p + 12, 29, 14, '#fbf0dc', 'center', G.FONT_S, 900);
-    G.txt('Lv ' + o.lv, w - p, 28, 10, INK2, 'right', G.FONT, 800);
-    let yy = 52; G.txt(TN[o.t], p, yy, 13, INK, 'left', G.FONT_S, 900); yy += 17;
-    if (o.t === 'kill' || o.t === 'spar') { G.txt('同行　' + N[o.who], p, yy + 2, 10, SHU, 'left', G.FONT, 800); yy += 16; }
-    ctx.strokeStyle = 'rgba(107,74,44,.3)'; ctx.beginPath(); ctx.moveTo(p, yy); ctx.lineTo(w - p, yy); ctx.stroke(); yy += 14;
-    for (const l of lines(desc(o), w - p * 2, 11, 4)) { G.txt(l, p, yy, 11, INK, 'left', G.FONT, 800); yy += 15; } yy += 5;
-    G.txt('經驗 ' + r.exp + '　錢 ' + r.gold, p, yy, 10, '#6b4a1c', 'left', G.FONT, 800); yy += 15; G.txt('妖玉 ' + r.jade, p, yy, 10, '#3f6a9a', 'left', G.FONT, 800);
-    if (o.done) { ctx.save(); ctx.translate(w / 2, h * 0.55); ctx.rotate(-0.25); ctx.strokeStyle = 'rgba(184,50,42,.85)'; ctx.lineWidth = 3; G.rr(-38, -16, 76, 32, 6); ctx.stroke(); G.txt('完成', 0, 1, 16, 'rgba(184,50,42,.9)', 'center', G.FONT_S, 900); ctx.restore(); }
-    ctx.restore();
-    const bh = 30, bx = x + p, by = y + h - bh - 8, bw = w - p * 2, busy = o.acc && !o.done, lbl = o.done ? '已完成' : busy ? '進行中' + (o.t === 'kill' || o.t === 'ronin' ? '　' + o.k + '／' + o.n : '') : '接下';
-    ctx.fillStyle = o.done || busy ? 'rgba(107,90,70,.5)' : SHU; G.rr(bx, by, bw, bh, 5); ctx.fill(); G.txt(lbl, bx + bw / 2, by + bh / 2 + 1, 13, '#fbeee0', 'center', G.FONT_S, 900);
-    if (!o.done && !busy) hit(bx, by, bw, bh, () => { o.acc = 1; G.SAVE.markDirty(); G.UI.toast('接下：' + TN[o.t]); spawned[o.id] = null; PEND.push(o); if (o.map === SC.id) setup(); }); }
-  function open() { ensure(); M.djbd = 1; M.show(); }
-  { const cl0 = M.close.bind(M); M.close = function () { const was = M.djbd; M.djbd = 0; cl0(); if (was && PEND.length) { const L = [].concat(...PEND.splice(0).map(accept)); if (L.length) G.STORY.later(5, () => G.DLG.start(L)); } }; }   /* r3.752.0：關掉看板後才播接下委託的對話 */
-  { const dr0 = M.draw; M.draw = function () { if (!M.djbd) return dr0.apply(this, arguments); const { button } = M.ui; M.hits = []; M.area = []; const b = ensure();
-      ctx.fillStyle = 'rgba(10,7,9,.95)'; ctx.fillRect(0, 0, G.LW, G.LH);
-      const L = 12 + G.SAFE.l, T = 12 + G.SAFE.t, B = G.LH - 12 - G.SAFE.b, Rt = G.LW - 12 - G.SAFE.r, SH = 34 * G.FS();
-      G.txt('稽古掛札', L + 6, T + SH / 2 + 1, 18, GOLD, 'left', G.FONT_S, 900); ctx.font = `900 ${18 * G.FS()}px ${G.FONT_S}`; G.txt('三張都完成就換新', L + 20 + ctx.measureText('稽古掛札').width, T + SH / 2 + 2, 11, C.sub, 'left', G.FONT, 600);
-      button(Rt - 84, T, 84, SH, '✕ 離開', () => M.close());
-      const top = T + SH + 10, bot = B, w = Rt - L, h = bot - top;
-      const wg = ctx.createLinearGradient(L, top, L, bot); wg.addColorStop(0, '#5a3d26'); wg.addColorStop(1, '#3a2716'); ctx.fillStyle = wg; G.rr(L, top, w, h, 8); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { const yy = top + h * k / 4; ctx.beginPath(); ctx.moveTo(L + 6, yy); ctx.lineTo(L + w - 6, yy); ctx.stroke(); }
-      ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 3; G.rr(L + 1.5, top + 1.5, w - 3, h - 3, 8); ctx.stroke();
-      const of = b.offer.slice(0, 5), n = Math.max(3, of.length), gap = 12, sw = Math.min(200, (w - 24 - gap * (n - 1)) / n), tot = of.length * sw + (of.length - 1) * gap, x0 = L + (w - tot) / 2;
-      of.forEach((o, i) => slip(o, x0 + i * (sw + gap), top + 14, sw, h - 28, i)); }; }
+  function open() { ensure(); const IP = G.INKP, C = IP.C;
+    IP.board({ title: '稽古掛札', host: 'dj_gensai', head: '今天的掛札', stat: () => ['完成', BD().offer.filter(o => o.done).length + '／' + BD().offer.length], note: () => '三張都完成就換新',
+      onClose: () => { if (PEND.length) { const L = [].concat(...PEND.splice(0).map(accept)); if (L.length) G.STORY.later(5, () => G.DLG.start(L)); } },   /* r3.752.0：關掉看板後才播接下委託的對話 */
+      tabs: [{ t: '掛札', items: () => ensure().offer.map(o => { const r = est(o), busy = o.acc && !o.done, cnt = o.k + '／' + o.n; return { id: o.id, n: TN[o.t], map: o.map, seal: o.done ? '完成' : busy ? '進行中' : null, tag: o.done ? '完成' : busy ? cnt : '', tagc: o.done ? C.up : C.red, text: desc(o),
+        rows: [['地點', nm(o.map)]].concat(o.t === 'kill' || o.t === 'spar' ? [[o.t === 'spar' ? '對手' : '同行', N[o.who]]] : [], [['等級', 'Lv ' + o.lv], ['經驗', String(r.exp)], ['錢・妖玉', r.gold + '・' + r.jade]]),
+        btns: [o.done || busy ? { t: o.done ? '已完成' : '進行中　' + cnt, k: 'off', f: null } : { t: '接下', f: () => { o.acc = 1; G.SAVE.markDirty(); G.UI.toast('接下：' + TN[o.t]); spawned[o.id] = null; PEND.push(o); if (o.map === SC.id) setup(); } }] }; }) }] }); }
   DJ.board = { BD, make, open, act: act0 };
 
   /* ---------- 測試頁 ---------- */

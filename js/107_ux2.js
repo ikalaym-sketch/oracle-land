@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
  * 舊版    : r3.796.0  (2026-12-18)　任務追蹤章名依當下任務決定；外傳結束後清掉殘留任務
  * 舊版    : r3.748.0  (2026-12-14)　任務頁頁籤合併成「進行中｜可接｜已完成」（主線／支線／委託用清單色標區分）；本章沒有任務時自動看全部章節
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
- * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 變更    : r3.65.0 新增。試玩回饋第二批：
  *           1. 出怪分散：地圖自動出怪（含探索區波次）改成「分段」放置——地圖橫向切成 n 段，每段 1 隻，
  *              互相至少 140px（找不到就放寬到 100、60），有遮罩的地圖只選寬敞點（不會再被拉到同一塊空地）。
@@ -76,7 +76,6 @@
     if (UV && UV.dropdown) { const gi = d.track === 'off' ? 1 : 0; UV.dropdown('qgd', x + w - 12 - 170 * fs, top, 170 * fs, RW - 4, '指引', ['自動追蹤', '關閉指引'], gi, j => { d.track = j ? 'off' : null; G.SAVE.markDirty(); }); }
     const by = top + RW + 6;
     if (tab[0] === 'open' && G.HEART) { G.HEART.openPage(x, by, w, y + h - by - 6); return; }
-    if (tab[0] === 'book' && G.BOOK) { G.BOOK.page(x, by, w, y + h - by - 6); return; }
     /* 清單資料 */
     const inCh = q => selCh === 'all' || chOf(q) === selCh || !chOf(q), L = order(all.filter(q => tab[2](q) && inCh(q)), tr);   /* r3.743.0：不屬於章節的任務（道場等）每一章都看得到 */
     const XT = tab[0] === 'all' ? [].concat(...(Q.extra || []).map(f => { try { return f() || []; } catch (x) { return []; } })) : [];   /* 道場稽古掛札、劍豪傳聞 */
@@ -141,6 +140,7 @@
       if (sq) U.button(dx + 8, yb, Math.min(240 * fs, dw - 16), btnH, '查看支線：' + sq.title, () => { d.qsel = sq.id; G.SAVE.markDirty(); }, 'main'); }
     else if (!dn && sel.id !== 'story_main') U.button(dx + dw - 8 - 150 * fs, yb, 150 * fs, btnH, isTr ? '取消追蹤' : '追蹤這個任務', () => { d.track = isTr ? null : sel.id; G.SAVE.markDirty(); }, isTr ? null : 'main');
   };
+  G.QPAGE = { tabs: () => { tabsNow(); return TABS; }, started, done, cur, kind, KN, order, chOf, chLab, nmMap, stepTx, prog, isMainSide, chGrp };   /* r3.827.0：水墨任務頁（439）共用同一套資料與排序 */
   M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length + (k === 'all' ? [].concat(...(Q.extra || []).map(g => { try { return g() || []; } catch (x) { return []; } })).length : 0)), '#e3c27a']); },
     get: () => { tabsNow(); const d = G.RPG.d(), i = TABS.findIndex(t => t[0] === d.qtab); return i < 0 ? 0 : i; }, set: i => { const d = G.RPG.d(); d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); } };
 })();

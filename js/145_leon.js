@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　里歐 TP 條跟著新的左上面板位置
  * 舊版    : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
- * 舊版    : r3.274.2  (2026-12-01)　UI v2：里歐技能頁學會／升級鈕右下、拿掉設為按鍵
  *           晶術：特效與判定 ×1.6、動畫 ×1.25 倍速、放完第一段 0.35 秒後在目標附近再放一次（傷害加倍）；
  *           黑火殘留（淨破滅燒闇／魔人滅殺闇／真神煉獄剎／魔神煉獄殺）：收招後黑火留 3 秒，每 0.5 秒燒總傷害 8%；開里歐外觀時 武器 › 技能／按鍵 改顯示里歐面板
  * 舊版    : r3.124.0  (2026-11-26)　r3.124.0：招式表照原版更正（名稱／類型／說明／段數）；冷卻改 TP（上限 100，特技 6・晶術 10・奧義 14，秘奧義用「氣」100）；
@@ -59,7 +59,8 @@
       .catch(e => { boot.p = null; console.warn('leon', e); })); }
   const on = () => { const d = G.SAVE.data.leon; return !!(d && d.on && unlocked() && META && A.get('lv_base')); };
   const used = () => { const d = SAV(); return [].concat(...d.keys, d.sp, [d.ult]).filter(c => c && META[c]); };
-  function preload() { for (const c of used()) { LD('lv_' + c).catch(() => {}); if (c === 'majinken_souga') LD('lv_majinken').catch(() => {}); } if (!A.get('w_katana')) A.useWeapon('katana').catch(() => {}); }
+  function preload() { if (!META) { boot(); return; }   /* r3.827.0：第一次換上里歐、資料還沒載：先載，載好會再進來一次 */
+    for (const c of used()) { LD('lv_' + c).catch(() => {}); if (c === 'majinken_souga') LD('lv_majinken').catch(() => {}); } if (!A.get('w_katana')) A.useWeapon('katana').catch(() => {}); }
   /* ---------- TP：取代冷卻。上限 100；普攻命中 +3、被打 +1、沒出招每秒 +2（×「氣力獲得」）；消耗 ×（1－冷卻縮減）。秘奧義改用「氣」100 ---------- */
   const qiMul = () => 1 + ((G.GROW && G.GROW.A || {}).qiP || 0) / 100;
   const LS = { linkT: 0, ultFree: 0, chain: 0, lastFire: -999, pf: 0 }, jl = n => on() && SAV().lv >= n;   /* r3.147.0 里歐職業技能狀態 */
@@ -342,74 +343,6 @@
     if (k === 'skA' || k === 'skB') { const c = d.sp[k === 'skA' ? 0 : 1]; return c ? META[c][1] : null; }
     if (k === 'ult') return d.ult ? META[d.ult][1] : null;
     if (k === 'm1' || k === 'm2') { const b = wp.BD[sl.M[k === 'm1' ? 0 : 1]]; return b ? b.n : null; } return '普攻連段'; }
-  /* r3.150.0：招式清單依類別分組（特技／晶術／奧義／秘奧義），點類別標題展開／收起；預設只展開目前已選招式所在的類別 */
-  function rowList(rx, rw, top, bot, items, isOn, pick, empty, key) { const U = M.ui, C = G.C, RH = Math.round(44 * fs()), HH2 = Math.round(30 * fs()), FO = M.sel.lvfold = M.sel.lvfold || {};
-    const cats = []; for (const it of items) { const k = it.c && META[it.c] ? META[it.c][2] : '其他'; let g = cats.find(q => q.k === k); if (!g) cats.push(g = { k, L: [] }); g.L.push(it); }
-    const grp = items.length > 6; const rows = []; for (const g of cats) { const fk = key + ':' + g.k; if (FO[fk] === undefined) FO[fk] = !grp || g.L.some(isOn) || cats.length === 1;
-      if (grp) rows.push({ hd: g, fk }); if (!grp || FO[fk]) for (const it of g.L) rows.push({ it }); }
-    const tot = rows.reduce((a, r) => a + (r.hd ? HH2 : RH), 0), off = U.scrollArea(key, rx, top, rw, bot - top, Math.max(1, tot)); U.clip(rx, top, rw, bot - top);
-    if (!items.length) G.txt(empty, rx + 14, top + 20, 11, C.dim, 'left', G.FONT, 500);
-    let yy = top + off; for (const r of rows) { const rh = r.hd ? HH2 : RH; if (yy + rh >= top && yy <= bot) {
-        if (r.hd) { const op = FO[r.fk]; ctx.fillStyle = 'rgba(227,194,122,.12)'; G.rr(rx + 8, yy + 3, rw - 16, rh - 6, 6); ctx.fill(); G.txt((op ? '▼ ' : '▶ ') + r.hd.k + '（' + r.hd.L.length + '）', rx + 16, yy + rh / 2, 12, C.gold, 'left', G.FONT_S, 900);
-          U.hit(rx + 8, Math.max(top, yy + 3), rw - 16, rh - 6, () => { FO[r.fk] = !op; }); }
-        else { const it = r.it, on = isOn(it); ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.03)'; G.rr(rx + 8, yy + 3, rw - 16, RH - 6, 6); ctx.fill();
-          if (it.c) drawIc(it.c, rx + 14, yy + 8, RH - 16, on ? 1 : 0.85); G.txt(it.n, rx + 22 + RH - 16, yy + RH * 0.36, 13, C.ink, 'left', G.FONT_S, 900); G.txt(it.s, rx + 22 + RH - 16, yy + RH * 0.7, 10, C.sub, 'left', G.FONT, 500);
-          U.hit(rx + 8, Math.max(top, yy + 3), rw - 16, RH - 6, () => pick(it)); } }
-      yy += rh; }
-    ctx.restore(); }
-  function keyPage(x, y, w, h) { const U = M.ui, C = G.C, d = SAV(), wp = W.cur(), sel = M.sel.lvk || 'c1'; boot(); if (!META || !UIU) { U.box(x, y, w, h); G.txt('載入中…', x + w / 2, y + h / 2, 13, C.sub, 'center'); return; }
-    const lw = Math.min(330, w * 0.44); U.box(x, y, lw, h);
-    if (G.UIV2 && G.UIV2.on) G.UIV2.plaque('里歐按鍵配置', x + 12, y + 8, 12); else G.txt('里歐按鍵配置', x + 14, y + 18, 13, C.gold, 'left', G.FONT_S, 900);   /* r3.274.1：開里歐外觀時標題換成里歐 */
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k in KP) { const [an, dd, r] = KP[k], px = Math.cos(an * Math.PI / 180) * dd, py = -Math.sin(an * Math.PI / 180) * dd;
-      x0 = Math.min(x0, px - r * 1.15); x1 = Math.max(x1, px + r * 1.15 + (k === 'atk' ? 16 : 0)); y0 = Math.min(y0, py - r * 1.15); y1 = Math.max(y1, py + r * 1.15 + 8 + (k === 'atk' ? 16 : 0)); }
-    const aw = lw - 24, ah = h - 62, sc = Math.min(aw / (x1 - x0), ah / (y1 - y0)), cx = x + 12 + (aw - (x1 - x0) * sc) / 2 - x0 * sc, cy = y + 52 + (ah - (y1 - y0) * sc) / 2 - y0 * sc;
-    for (const k in KP) { const [an, dd, r] = KP[k], bx = cx + Math.cos(an * Math.PI / 180) * dd * sc + (k === 'atk' ? 16 * sc : 0), by = cy - Math.sin(an * Math.PI / 180) * dd * sc + (k === 'atk' ? 16 * sc : 0), rr = r * sc * 1.15, on = k === sel, nm = keyOfName(k);
-      ctx.fillStyle = on ? 'rgba(150,92,36,.95)' : 'rgba(30,22,26,.95)'; ctx.beginPath(); ctx.arc(bx, by, rr, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = on ? '#fff3cf' : nm ? 'rgba(227,194,122,.7)' : 'rgba(227,194,122,.25)'; ctx.lineWidth = on ? 2.2 : 1; ctx.beginPath(); ctx.arc(bx, by, rr, 0, 6.283); ctx.stroke();
-      G.txt(KD[k][0], bx, by - (k === 'atk' ? 0 : 5 * sc), k === 'atk' ? 16 : 11, on ? C.ink : C.gold, 'center', G.FONT_S, 900);
-      if (k !== 'atk') G.txt(nm ? (nm.length > 4 ? nm.slice(0, 4) : nm) : '未設', bx, by + 8 * sc, 9, nm ? C.ink : C.dim, 'center', G.FONT, 700);
-      if (k[0] === 'c') { const ch = d.keys[+k[1] - 1]; for (let j = 0; j < 3; j++) { ctx.fillStyle = ch[j] ? '#f3d98a' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(bx - 7 + j * 7, by + rr + 6, 2.3, 0, 6.283); ctx.fill(); } }
-      U.hit(bx - rr, by - rr, rr * 2, rr * 2, () => { M.sel.lvk = k; M.sel.lvseg = 0; }); }
-    const rx = x + lw + 10, rw = w - lw - 10; U.box(rx, y, rw, h); G.txt(KD[sel][1], rx + 14, y + 20, 16, C.gold, 'left', G.FONT_S, 900);
-    if (sel[0] === 'c') { const ci = +sel[1] - 1, ch = d.keys[ci], seg = M.sel.lvseg || 0;
-      G.txt('連按依序出 3 段；最後一下打中後再按＝接下一招（省收招）', rx + 14, y + 42, 10, C.sub, 'left', G.FONT, 500);
-      const sw = (rw - 28 - 16) / 3, sh = 46 * fs(); for (let j = 0; j < 3; j++) { const c = ch[j], on = j === seg, sx = rx + 14 + j * (sw + 8), sy = y + 54;
-        ctx.fillStyle = on ? 'rgba(150,92,36,.9)' : 'rgba(30,22,26,.95)'; G.rr(sx, sy, sw, sh, 8); ctx.fill(); ctx.strokeStyle = on ? '#fff3cf' : 'rgba(227,194,122,.4)'; G.rr(sx + .5, sy + .5, sw - 1, sh - 1, 8); ctx.stroke();
-        G.txt('第 ' + (j + 1) + ' 段', sx + sw / 2, sy + sh * 0.32, 10, on ? C.ink : C.gold, 'center', G.FONT, 700); G.txt(c ? META[c][1] : '（空）', sx + sw / 2, sy + sh * 0.7, 12, c ? C.ink : C.dim, 'center', G.FONT_S, 900);
-        U.hit(sx, sy, sw, sh, () => { M.sel.lvseg = j; }); }
-      const ty = y + 54 + sh + 10; U.button(rx + rw - 96, ty, 82, 28, '清除此段', ch[seg] ? () => { ch[seg] = null; G.SAVE.markDirty(); } : null, ch[seg] ? '' : 'off');
-      G.txt('選擇第 ' + (seg + 1) + ' 段的招式（特技／奧義）', rx + 14, ty + 14, 11, C.gold, 'left', G.FONT, 700);
-      rowList(rx, rw, ty + 36, y + h - 6, learned(KT[sel]).map(c => ({ c, n: META[c][1], s: sub(c) })), it => ch[seg] === it.c,
-        it => { ch[seg] = it.c; G.SAVE.markDirty(); LD('lv_' + it.c).catch(() => {}); if (it.c === 'majinken_souga') LD('lv_majinken').catch(() => {}); if (seg < 2 && !ch[seg + 1]) M.sel.lvseg = seg + 1; }, '還沒有學會的特技／奧義（武器 › 技能）', 'lk:' + sel); }
-    else if (KT[sel]) { const isU = sel === 'ult', k = sel === 'skB' ? 1 : 0, curC = isU ? d.ult : d.sp[k];
-      G.txt(isU ? '秘奧義：「氣」集滿 100 時可用' : '晶術：詠唱後在目標位置施放（TP 10）', rx + 14, y + 42, 10, C.sub, 'left', G.FONT, 500);
-      rowList(rx, rw, y + 56, y + h - 6, learned(KT[sel]).map(c => ({ c, n: META[c][1], s: sub(c) + (d.sp[0] === c ? '・在技A' : d.sp[1] === c ? '・在技B' : '') })), it => curC === it.c,
-        it => { if (isU) d.ult = it.c; else { if (d.sp[1 - k] === it.c) d.sp[1 - k] = null; d.sp[k] = it.c; } G.SAVE.markDirty(); LD('lv_' + it.c).catch(() => {}); }, isU ? '還沒有學會的秘奧義' : '還沒有學會的晶術', 'lk:' + sel); }
-    else if (sel === 'm1' || sel === 'm2') { const i = sel === 'm1' ? 0 : 1, sl = sl0.call(W);
-      G.txt('身法沿用目前武器；閃身：推搖桿＝往該方向，不推＝後跳', rx + 14, y + 42, 10, C.sub, 'left', G.FONT, 500);
-      rowList(rx, rw, y + 56, y + h - 6, wp.body.map(b => ({ id: b.id, n: b.n, s: '冷卻 ' + Math.round(b.cd / 6) / 10 + ' 秒' + (sl.M[0] === b.id ? '・在身1' : sl.M[1] === b.id ? '・在身2' : '') })), it => sl.M[i] === it.id, it => W.setM(i, it.id), '', 'lk:' + sel); }
-    else { G.txt('普攻：用打刀的判定與刀光，動作是里歐的', rx + 14, y + 52, 12, C.ink, 'left', G.FONT, 700); G.txt('傷害照目前武器計算', rx + 14, y + 76, 10, C.sub, 'left', G.FONT, 500); } }
-  function skillPage(x, y, w, h) { const U = M.ui, C = G.C, d = SAV(); boot(); if (!META || !UIU) { U.box(x, y, w, h); G.txt('載入中…', x + w / 2, y + h / 2, 13, C.sub, 'center'); return; }
-    const lw = Math.min(320, w * 0.5), RH = Math.round(40 * fs()); U.box(x, y, lw, h);
-    G.txt('里歐 Lv ' + d.lv + '　技能點 ' + d.pt, x + 14, y + 18, 11, d.pt ? '#8fd38f' : C.sub, 'left', G.FONT, 700);
-    const tw = (lw - 24 - 18) / 4; CATS.forEach((t, i) => U.button(x + 12 + i * (tw + 6), y + 30, tw, 24, t, () => { ST.cat = i; ST.sel = null; }, i === ST.cat ? 'main' : ''));
-    const cat = CATS[ST.cat], list = Object.keys(META).filter(c => typ(c) === cat).sort((a, b) => META[a][0] - META[b][0]); if (!ST.sel || typ(ST.sel) !== cat) ST.sel = list[0];
-    const top = y + 60, off = U.scrollArea('lvSk', x, top, lw, h - (top - y) - 4, list.length * RH); U.clip(x, top, lw, h - (top - y) - 4);
-    list.forEach((c, i) => { const yy = top + i * RH + off; if (yy + RH < top || yy > y + h) return; const lv = d.sk[c] || 0, lock = d.lv < META[c][3], on = c === ST.sel;
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.03)'; ctx.fillRect(x + 6, yy + 2, lw - 12, RH - 4); drawIc(c, x + 10, yy + 5, RH - 10, lock ? 0.35 : 1);
-      G.txt(META[c][1], x + 16 + RH, yy + RH * 0.36, 13, lock ? C.dim : C.ink, 'left', G.FONT_S, 900);
-      G.txt(lock ? '外觀 Lv ' + META[c][3] + ' 解鎖' : lv ? 'Lv ' + lv + (lv >= 5 ? '・極意' : '') : '未學會', x + 16 + RH, yy + RH * 0.72, 10, lock ? C.dim : lv ? C.gold : C.sub, 'left', G.FONT, 500);
-      const kk = keyOf(c); if (kk >= 0) G.txt(KN[kk], x + lw - 16, yy + RH / 2, 11, C.gold, 'right', G.FONT, 900);
-      U.hit(x + 6, Math.max(yy + 2, top), lw - 12, RH - 4, () => { ST.sel = c; }); });
-    ctx.restore();
-    const c = ST.sel, m = META[c], lv = d.sk[c] || 0, lock = d.lv < m[3], cx = x + lw + 10, cw = w - lw - 10; U.box(cx, y, cw, h);
-    drawIc(c, cx + 14, y + 10, 40, lock ? 0.4 : 1); G.txt(m[1], cx + 62, y + 26, 20, C.ink, 'left', G.FONT_S, 900);
-    G.txt(m[2] + '　' + (m[2] === '秘奧義' ? '需滿格「氣」' : 'TP ' + tpCost(c)) + '　' + (c === 'heal' ? '全隊回復' : c === 'majinken_souga' ? '1 斬＋2 道劍氣' : Math.max(1, m[10]) + ' 段') + '　倍率 ×' + (m[5] + m[6] * Math.max(0, lv - 1)).toFixed(2), cx + 62, y + 48, 11, C.gold, 'left', G.FONT, 700);
-    ctx.font = `500 ${12 * fs()}px ${G.FONT}`; let yy = y + 78; const para = (t, col) => { G.wrap(t, cw - 32).forEach(l => { G.txt(l, cx + 16, yy, 12, col, 'left', G.FONT, 500); yy += 19 * fs(); }); yy += 4; };
-    para(m[4], C.ink); para(lock ? '外觀 Lv ' + m[3] + ' 解鎖' : lv ? '目前 Lv ' + lv + '／5' : '尚未學會', lock ? C.dim : C.sub); para('Lv5 極意：' + m[8], lv >= 5 ? '#f3d98a' : C.sub);
-    if (m[2] === '晶術') para('晶術：特效與範圍 ×1.6、施放加快，第一段命中後在目標附近再放一次', C.sub); if (LING[c]) para('黑火：收招後留在原地 3 秒，每 0.5 秒燒 8%', C.sub);
-    const by = y + h - 42, ks = m[2] === '晶術' ? [3, 4] : m[2] === '秘奧義' ? [5] : [0, 1, 2], bw = (cw - 28 - 8 * ks.length) / (ks.length + 1);
-    U.button(cx + cw - 134, by, 120, 30, lv >= 5 ? '已滿級' : lv ? '升級 ' + lv + '點' : '學會 1點', () => learn(c), lv >= 5 || lock ? 'off' : 'main'); }   /* r3.274.2：決定鈕右下；裝到按鍵一律在按鍵頁 */
   /* 職業頁：暫時把「里歐」當成清單最後一列畫出（右側面板由 panel 蓋掉） */
   const GR = G.GROW, pj0 = M.PAGE['職業'];
   if (GR && pj0) { const rq0 = GR.reqText;
@@ -423,7 +356,6 @@
     const ch0 = GR.change; GR.change = function (id) { if (id !== 'leon' && on()) setOn(0); return ch0.apply(this, arguments); };   /* r3.150.0：轉職為其他職業＝離開里歐 */
     const ss0 = GR.setSkin; GR.setSkin = function (id) { if (id !== 'leon' && G.SAVE.data.leon && G.SAVE.data.leon.on) setOn(0); return ss0.apply(this, arguments); };   /* 換回其他職業外觀＝關掉里歐 */
     /* 開里歐外觀時：武器 › 技能／按鍵 改顯示里歐面板（同一份資料） */
-    for (const pg of ['技能', '按鍵']) { const p0 = M.PAGE[pg]; if (p0) M.PAGE[pg] = function (x, y, w, h) { if (!on()) return p0.apply(this, arguments); (pg === '技能' ? skillPage : keyPage)(x, y, w, h); }; }
     if (M.GROUPS) { const g = M.GROUPS.find(q => q[0] === '角色'); if (g) { const i = g[1].findIndex(q => q[1] === '里歐'); if (i >= 0) g[1].splice(i, 1); } }   /* 拿掉舊的「角色 › 里歐」分頁 */
   }
   /* r3.147.0：里歐職業技能——數值（攻擊／生命／會心傷害）、剎那（完美閃避 TP）、黑翼（擊殺 TP） */
@@ -434,5 +366,5 @@
   { const ls1 = G.lootStep; G.lootStep = function () { const r = ls1.apply(this, arguments); if (H._pfT && H._pfT !== LS.pf) { LS.pf = H._pfT; if (jl(60)) tpGain(15); }
       if (G.t - LS.lastFire > 120) LS.chain = 0; return r; }; }
   const boot2 = () => { if (unlocked()) boot(); }; setTimeout(boot2, 2000); setInterval(boot2, 15000);
-  G.LEON = { ghost, on, boot, start, SAV, need, LD, open: c => !!(META && META[c] && OPEN[META[c][2]]), get META() { return META; }, get CUR() { return CUR; }, get CASTS() { return CASTS; }, REFH: () => REFH, press, fire, equip, setOn, tpGain, tpCost, kOf, set SLK(v) { SLK = v; }, get SLK() { return SLK; } };
+  G.LEON = { X: { CATS, KN, KT, LING, LJ, typ, learn, learned, keyOf, drawIc, baseSlots: () => sl0.call(W) }, panel, unlocked, ghost, on, boot, start, SAV, need, LD, open: c => !!(META && META[c] && OPEN[META[c][2]]), get META() { return META; }, get CUR() { return CUR; }, get CASTS() { return CASTS; }, REFH: () => REFH, press, fire, equip, setOn, tpGain, tpCost, kOf, set SLK(v) { SLK = v; }, get SLK() { return SLK; } };
 })();

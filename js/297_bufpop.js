@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/297_bufpop.js
- * 版本    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 版本    : r3.827.0  (2026-12-22)　水墨版：接在血條下、寬度照文字、直接寫效果、減益朱紅底、剩 10 秒變紅字
+ * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.638.0  (2026-12-10)　增益列：減益最多 5、增益最多 4（剩餘時間短的優先），超過隱藏；浮窗可拖動／滾輪捲動，排序：減益→短時增益→茶點道具；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
@@ -15,7 +16,8 @@
   const ctx = G.ctx, P = { on: false, box: null };
   const xy = () => ({ x0: 10 + Math.min(G.SAFE.l, 6), y0: 12 + G.SAFE.t });
   const inR = (p, r) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
-  const hpR = () => { const { x0, y0 } = xy(); return { x: x0 + 50, y: y0 - 4, w: 230, h: 50 }; };
+  const tkl = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
+  const hpR = () => { const { x0, y0 } = xy(), t = !tkl() && G.SUMI && G.SUMI.top; return { x: x0 + 50, y: y0 - 4, w: 230, h: t ? t + 14 - y0 : 50 }; };   /* 含血條下面那排圖示 */
   const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const BN = { atk: '攻擊', aspd: '出手速度', dr: '受到傷害降低', spd: '移動速度', mspd: '移動速度', crit: '會心率', ls: '吸血', armor: '防禦', cdr: '冷卻縮減', critD: '會心傷害', regen: '回復', armorP: '防禦' };
   function rows() { const L = [], d = G.RPG && G.RPG.d && G.RPG.d(); if (!d) return L; const now = Date.now(), T = (G.SHOP2 && G.SHOP2.TEA) || [], used = new Set();
@@ -28,19 +30,21 @@
     if (G.STFX2 && G.STFX2.heroDeb) G.STFX2.heroDeb().reverse().forEach(o => L.unshift(['減益・' + o.n, o.d, o.t / 60, o.ic, 1]));   /* 減益排最前面 */   /* r3.637.0：主角減益 */
     { const D = L.filter(r => r[4]), Bt = L.filter(r => !r[4] && r[0] === '戰鬥增益').sort((a, b) => a[2] - b[2]), O = L.filter(r => !r[4] && r[0] !== '戰鬥增益'); return D.concat(Bt, O); }   /* 減益 → 時間短的戰鬥增益 → 茶點、道具 */
   }
+  const alone = r => r[0] === '戰鬥增益' || !r[1], main = r => String(alone(r) ? r[1] || r[0] : r[0]).replace(/^減益・/, '');   /* 戰鬥增益只寫效果；道具、茶食、減益寫名字＋效果 */
+  const wide = L => { let m = 0; const f = G.FS(); for (const r of L) { ctx.font = `900 ${14 * f}px ${G.FONT_S}`; m = Math.max(m, ctx.measureText(main(r)).width); if (!alone(r)) { ctx.font = `700 ${10.5 * f}px ${G.FONT_S}`; m = Math.max(m, ctx.measureText(r[1]).width); } } return m + 59 + 48 * f; };
   function draw() { if (!P.on) return; if (G.mode !== 'play' || G.MENU.open || G.DLG.active()) { P.on = false; return; }
-    const { x0, y0 } = xy(), L = rows(), fs = G.FS ? G.FS() : 1, rh = 34 * fs, w = Math.min(320, G.LW * 0.45), full = 30 * fs + Math.max(1, L.length) * rh + 8, h = Math.min(full, G.LH * 0.75), x = x0 + 50, y = y0 + 50;
-    P.max = Math.max(0, full - h); P.sc = Math.max(0, Math.min(P.max, P.sc || 0));   /* r3.638.0：最高 75% 螢幕，超過可捲動 */
-    ctx.save(); ctx.fillStyle = 'rgba(18,12,14,.92)'; G.rr(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.7)'; ctx.lineWidth = 1.2; G.rr(x + .5, y + .5, w - 1, h - 1, 10); ctx.stroke();
-    G.txt('目前的增益／減益', x + 12, y + 16 * fs, 12, '#f3d98a', 'left', G.FONT_S, 900);
-    ctx.save(); G.rr(x + 2, y + 26 * fs, w - 4, h - 26 * fs - 3, 8); ctx.clip();
-    if (!L.length) G.txt('沒有生效中的增益', x + 12, y + 30 * fs + rh / 2, 11, '#b8ab94', 'left', G.FONT, 600);
-    L.forEach((r, i) => { const yy = y + 30 * fs + i * rh - P.sc; if (yy > y + h || yy + rh < y + 26 * fs) return; ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)'; G.rr(x + 6, yy, w - 12, rh - 4, 6); ctx.fill();
-      const ix = r[3] && G.STFX_V2 && G.STFX2 && G.STFX2.on() ? (G.STFX2.icon(r[3], x + 12, yy + (rh - 4) / 2 - 11, 22, r[4], 0), 30) : 0;   /* r3.637.0：每列左邊圖示 */
-      G.txt(r[0], x + 14 + ix, yy + rh * 0.3, 11, r[4] ? '#ffb3b3' : '#f3ead8', 'left', G.FONT, 800); G.txt(r[1], x + 14 + ix, yy + rh * 0.68, 9.5, '#cdbd9e', 'left', G.FONT, 600);
-      G.txt(mmss(r[2]), x + w - 14, yy + rh * 0.45, 12, '#9fe0a8', 'right', G.FONT, 800); });
+    const { x0, y0 } = xy(), L = rows(), fs = G.FS ? G.FS() : 1, rh = 29 * fs, tk = tkl() || !(G.SUMI && G.SUMI.top && G.UI.HPB), HB = G.UI.HPB, w = Math.min(G.LW * 0.45, Math.max(tk ? 190 : HB.bw + 24, wide(L))), full = 31 * fs + Math.max(1, L.length) * rh + 6, x = tk ? x0 + 50 : HB.bx - 12, y = tk ? y0 + 50 : G.SUMI.top + 3, h = Math.min(full, G.LH - y - 14 - G.SAFE.b);
+    P.max = Math.max(0, full - h); P.sc = Math.max(0, Math.min(P.max, P.sc || 0));   /* 超過畫面可捲動 */
+    ctx.save(); G.SUMI.block(x - 5, y - 4, w + 10, h + 8);
+    G.txt('增益・減益', x + 12, y + 16 * fs, 14, '#E8BB60', 'left', G.FONT_S, 900); ctx.fillStyle = 'rgba(232,187,96,.35)'; ctx.fillRect(x + 10, y + 28 * fs, w - 20, 1);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 29 * fs, w - 4, h - 29 * fs - 3); ctx.clip();
+    if (!L.length) G.txt('目前沒有效果', x + w / 2, y + 31 * fs + rh / 2, 12, '#CDBFA2', 'center', G.FONT_S, 700);
+    L.forEach((r, i) => { const yy = y + 31 * fs + i * rh - P.sc; if (yy > y + h || yy + rh < y + 26 * fs) return; const bad = r[4], lab = alone(r) ? '' : r[1]; if (bad) G.SUMI.one('red', x + 5, yy + 1.5, w - 10, rh - 4, 12); else if (i) { ctx.fillStyle = 'rgba(255,240,208,.12)'; ctx.fillRect(x + 12, yy - 1, w - 24, 1); }
+      const ix = r[3] && G.STFX_V2 && G.STFX2 && G.STFX2.on() ? (G.STFX2.icon(r[3], x + 14, yy + (rh - 2) / 2 - 11, 22, r[4], 0), 31) : 0;
+      G.txt(main(r), x + 14 + ix, yy + rh * (lab ? .32 : .49), 14, '#FFF0D0', 'left', G.FONT_S, 900); if (lab) G.txt(lab, x + 14 + ix, yy + rh * .74, 10.5, bad ? '#F6D2C0' : '#CDBFA2', 'left', G.FONT_S, 700);
+      G.txt(mmss(r[2]), x + w - 14, yy + rh * .49, 14, bad ? '#FFF0D0' : r[2] < 10 ? '#FF8A6A' : '#E8BB60', 'right', G.FONT_S, 900); });
     ctx.restore();
-    if (P.max > 0) { const th = h - 26 * fs - 8, bh = Math.max(16, th * h / full), by = y + 26 * fs + 4 + (th - bh) * P.sc / P.max; ctx.fillStyle = 'rgba(227,194,122,.55)'; G.rr(x + w - 5, by, 3, bh, 1.5); ctx.fill(); }   /* 捲軸 */
+    if (P.max > 0) { const th = h - 29 * fs - 8, bh = Math.max(16, th * h / full), by = y + 29 * fs + 4 + (th - bh) * P.sc / P.max; ctx.fillStyle = 'rgba(232,187,96,.6)'; G.rr(x + w - 5, by, 3, bh, 1.5); ctx.fill(); }   /* 捲軸 */
     ctx.restore(); P.box = { x, y, w, h }; }
   (function hk(n) { n = n || 0; const U = G.UI, HD = G.HUD2; if (!U || !U.draw || !HD || !HD.tap) { if (n < 300) setTimeout(() => hk(n + 1), 100); return; }
     const d0 = U.draw.bind(U); U.draw = function () { d0(); try { draw(); } catch (e) { console.warn('bufpop', e); } };

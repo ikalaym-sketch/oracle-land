@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/360_sz_follow.js
- * 版本    : r3.811.0  (2026-12-18)　通關後同行：夥伴›同行分頁（請他同行／先回去、頭像）、說話距離放寬、同名站樁人物同行時藏起來
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.811.0  (2026-12-18)　通關後同行：夥伴›同行分頁（請他同行／先回去、頭像）、說話距離放寬、同名站樁人物同行時藏起來
  * 舊版    : r3.797.0  (2026-12-18)　新增：洛千機、李長歌隨行與招募
  * 內容    : 一、劇情中自動隨行（只在神州地圖）：
  *               洛千機：第一段（琅琊港）完成後～崑崙被帶走前（sz_luo_gone）。
@@ -106,5 +107,5 @@
   (function mn() { const M = G.MENU; if (!M || !M.PAGE || !M.GROUPS || !M.ui) return setTimeout(mn, 150); M.PAGE['同行'] = page; })();
   function tabSync() { const M = G.MENU; if (!M || !M.GROUPS) return; const g = M.GROUPS.find(q => q[0] === '夥伴'); if (!g) return; const i = g[1].findIndex(q => q[1] === '同行');   /* 通關後才出現分頁（不提前爆雷） */
     if (post() && i < 0) g[1].push(['同行', '同行']); else if (!post() && i >= 0) g[1].splice(i, 1); }
-  G.SZFOL = { OWN, WHO, drop, tick };
+  G.SZFOL = { OWN, WHO, drop, tick, post, REC, CAN, HINT, DESC, setFol };   /* r3.827.0：後六個給水墨同行頁（444）用 */
 })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/407_tk_port.js
- * 版本    : r3.814.0  (2026-12-19)　新增：武將肖像（半身像，沒有就從角色圖待機格自動裁頭像）；頭像整張放進框內；半身：沒有半身像的武將從角色圖集裁半身（P.half）
+ * 版本    : r3.827.0  (2026-12-22)　頭不在最上面的半身像（獸形）可在 heroes.json 用 hd 指定頭像範圍 [左, 上, 邊長]（佔整張的比例）
+ * 舊版    : r3.814.0  (2026-12-19)　新增：武將肖像（半身像，沒有就從角色圖待機格自動裁頭像）；頭像整張放進框內；半身：沒有半身像的武將從角色圖集裁半身（P.half）
  * 說明    : 天下爭霸——武將肖像。TK.PORT.get(名字) → 128×128 畫布（還沒好回 null，背景載入）；TK.PORT.draw(名字, x, y, w, h) 直接畫（沒圖先畫首字）。
  *           1. 有半身像（heroes.json 的 bu → a/bust/bust_*.webp，146 位）：取不透明範圍上半部的正方形（頭肩）。
  *           2. 沒有（84 位，多為妖怪）：載入角色圖集（heroes.json 的 at；一般妖怪用敵人圖集 e_代號），取待機（沒有就跑步／走路）第 1 格，同樣裁頭肩；
@@ -36,7 +37,7 @@ G.TK = G.TK || {};
       const pg = f[7] || 0, go = () => { const im = u.imgs[pg]; if (!im) throw new Error('no page'); const t = document.createElement('canvas'); t.width = f[2]; t.height = f[3]; t.getContext('2d').drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); e.c = crop(t, f[2], f[3]); e.h = half(t, f[2], f[3]); if (!had && G.mode === 'tenka') A.free(key); };
       return u.imgs[pg] ? go() : Promise.resolve(u.pg && u.pg(pg)).then(go); }).catch(() => { e.bad = 1; }); }
   P.get = function (n) { let e = C[n]; if (e) return e.c; const h = TK.D && TK.D.HB[n]; e = C[n] = { c: null }; if (!h) return null;
-    if (h.bu) { const im = new Image(); im.onload = () => { e.c = crop(im, im.naturalWidth, im.naturalHeight); }; im.onerror = () => { Q.push([n, e]); pump(); }; im.src = 'a/bust/bust_' + h.bu + '.webp?v=' + G.VER; }
+    if (h.bu) { const im = new Image(); im.onload = () => { const W = im.naturalWidth, q = h.hd; if (q) { const o = document.createElement('canvas'); o.width = o.height = SZ; const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, q[0] * W, q[1] * W, q[2] * W, q[2] * W, 0, 0, SZ, SZ); e.c = o; } else e.c = crop(im, W, im.naturalHeight); }; im.onerror = () => { Q.push([n, e]); pump(); }; im.src = 'a/bust/bust_' + h.bu + '.webp?v=' + G.VER; }
     else { Q.push([n, e]); pump(); }
     return null; };
   P.draw = function (n, x, y, w, h, fit) { if (fit) { const z = Math.min(w, h); x += (w - z) / 2; y += (h - z) / 2; w = h = z; }   /* fit：整張頭像放進框內（不裁切） */

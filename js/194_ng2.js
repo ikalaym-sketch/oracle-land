@@ -1,17 +1,11 @@
 /* ============================================================
  * 檔名    : 194_ng2.js
- * Version : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.3  (2026-12-01)　台詞改用人物編號（第四批：對話陣列、台詞檔）
- * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
- * 舊版    : r3.291.1  (2026-12-01)　晴明召喚禍津日時：陣眼上方顯示寶珠，左右顯示天脈、地脈；主角站到陣外讓鏡頭照到
- * 舊版    : r3.290.0  (2026-12-01)　接入「雪的歸來」美術：雪／道滿站像（待機、說話、祈禱）、含淚半身像、劇情插畫 4 張（點一下繼續）、全裂的封印石（回憶）、寶珠與三神器浮在陣中央
- * 舊版    : r3.288.0  (2026-12-01)　第 3 段：出雲布陣、禍津日決戰（10 倍血、半血對話＋道摩助戰＋第二形態回滿、70／30％ 叫出兩隻影子、每 20 秒精英）、三神器光柱、泛黃回憶、雪的歸來約 40 句、結局旁白、神社常駐雪與道滿（10 組對話輪替）
- * 舊版    : r3.287.0  (2026-12-01)　第 2 段：十一位看守者交玉（站在各章頭目圖、進圖不開打不刷怪、菁英 3／5／7 波）、取玉期間妖怪全菁英（血量 ×2、攻擊 ×1.5）、後山道摩與命玉珠心（7 波）
- * 舊版    : r3.286.0  (2026-12-01)　砂狐分頁改叫「神器喚醒」只留一句話；條件到了出雲飛來紙鶴（役小角／白丸）
- * 舊版    : r3.285.0  (2026-12-01)　新增。第二輪隱藏故事「雪的歸來」第 1 段：開啟、晴明的請託、兩處祕境的強化頭目、砂狐升級真・三神器
  * 內容    : ・開啟：轉生紀錄有「聽過伊邪那美的提示」（144 rb.hint）＋這一輪擊敗大禍津日神 → 出雲大社最深處晴明站在殿前（不開打）。
  *             真結局且道摩存活、役小角在隊上、8 位夥伴心事全完成 → 晴明說出古冊的辦法，接下任務；缺哪一項就說哪一句提示。
  *           ・任務「雪的歸來」：
@@ -64,21 +58,11 @@
     const all3 = NG2.shinN() >= 3 && Q.active && Q.active(QID);
     G.MENU.close(); G.STORY.later(2, () => G.DLG.start([nar('（神器發出一聲輕響，像剛睡醒的人吸了一口氣。）'), say('sagitsune', '好了。現在它叫「真・' + JN[k] + '」。' + (k === 'akaorochi' ? '別拿去砍柴。' : '別弄丟了。')),
       ...(all3 ? [say('sagitsune', '三件都醒了？你這是要去打什麼大東西……算了，別告訴我。我膽子小。')] : [])], () => G.UI.banner('真・' + JN[k], '神器沉睡的力量醒過來了'))); }
+  NG2.X = { JN, JK, COST, has: k => items().some(it => jgOf(it) === k), done: k => shinSet().has(k), target, upgrade };   /* r3.827.0：給水墨研究頁（449）用 */
   /* 砂狐：珍品屋「神器喚醒」分頁 */
-  (function hkS() { const SH = G.SHOP; if (!SH || !SH.xtabs || !SH.xpage) return setTimeout(hkS, 80);
+  (function hkS() { const SH = G.SHOP; if (!SH || !SH.xtabs) return setTimeout(hkS, 80);
     const xt0 = SH.xtabs; SH.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'curio' && NG2.own() && !L.includes('神器喚醒')) L.push('神器喚醒'); return L; };
-    const xp0 = SH.xpage; SH.xpage = function (ty, tab, L, top, lw, h, cx, cw) { if (SH.xtabs(ty)[tab - 2] !== '神器喚醒') return xp0 ? xp0.apply(this, arguments) : undefined;
-      page(L, top, lw, h, cx, cw); }; })();
-  function page(x, y, lw, h, cx, cw) { const UV = G.UIV2; if (!UV || !UV.card) return; const C2 = UV.C, f = G.FS(), n = NG2.unN(), ctx = G.ctx;
-    UV.rawRun(() => { UV.card(x, y, lw, h); UV.card(cx, y, cw, h);
-      const cy0 = y + h * 0.42; if (G.ICO && G.ICO.drawC) G.ICO.drawC('gem_unpurified', x + lw / 2, cy0, 104 * f);
-      G.txt('未淨化勾玉', x + lw / 2, cy0 + 66 * f, 14, C2.SUB, 'center', G.FONT, 700); G.txt('×' + n, x + lw / 2, cy0 + 90 * f, 20, C2.INK, 'center', G.FONT_S, 900);
-      const P = 12, RH = Math.max(34, 34 * f); let yy = y + P; UV.plaque('神器喚醒', cx + P, yy); yy += 20 * f + 10;
-      JK.forEach((k, i) => { const have = items().some(it => jgOf(it) === k), done = shinSet().has(k), t = target(k), ok = !!t && n >= COST;
-        UV.row(i, cx + P, yy, cw - 2 * P, RH, (done && !t ? '真・' : '') + JN[k], have ? (done && !t ? '已喚醒' : '') : '沒有', have ? (done && !t ? C2.UP : C2.INK) : C2.DIM);
-        if (t) { const bw = 70, bh = RH - 8; UV.button(cx + cw - P - bw - 6, yy + 4, bw, bh, '喚醒', ok ? () => upgrade(k) : null, ok ? 'main' : 'off'); }
-        yy += RH + 4; });
-      ctx.font = `500 ${12 * f}px ${G.FONT}`; let ly = yy + 14 * f; for (const l of G.wrap('「要喚醒哪一件神器沉睡的力量？」', cw - 2 * P - 8)) { G.txt(l, cx + P + 4, ly, 12, C2.SUB, 'left', G.FONT, 500); ly += 18 * f; } }); }
+  })();
 
   /* ---------- 任務 ---------- */
   const st0 = { t: 'fn', map: '__ng2a', run: () => {} };

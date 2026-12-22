@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/235_rg_war.js
- * 版本    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
+ * 版本    : r3.827.0  (2026-12-22)　戰場介面水墨版（跟合戰同一套）
+ * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.471.0  (2026-12-01)　等名額的敵人退外圈繞（起步錯開、速度方向不同、偶爾停下換向，半徑／主角名額／重試隨難度）；支援頭目、命運女神、召喚英靈也會被一般敵人打（受傷 ×0.7，打倒提前退場）；丘陵合戰主角旁有英靈時先打英靈
  * 舊版    : r3.470.0  (2026-12-01)　出手名額：主角近戰3／遠程2、建築本陣4／2、其他（夥伴、士兵、英靈、守軍）2／1；普攻、招式、放箭都要先拿名額；合戰名額滿的士兵先跳過換目標；頭目不受限
@@ -184,7 +185,7 @@
     ctx.fillStyle = '#6b6258'; ctx.fillRect(x - k * 0.12, y - k * 1.3, k * 0.24, k * 1.3); ctx.fillStyle = '#9fd0ff'; ctx.font = (k * 0.32 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText('ᛟ', x, y - k * 0.75);   /* 符文石柱 */
     for (const s of [-1, 1]) { const bx = x + s * k * 0.75, by = y + k * 0.1; ctx.fillStyle = '#3a3330'; ctx.fillRect(bx - k * 0.12, by - k * 0.5, k * 0.24, k * 0.5); const f = 0.8 + 0.2 * Math.sin(G.t * 0.3 + s);   /* 火盆 */
       const g = ctx.createRadialGradient(bx, by - k * 0.6, 1, bx, by - k * 0.6, k * 0.35 * f); g.addColorStop(0, 'rgba(255,240,180,.95)'); g.addColorStop(0.5, 'rgba(255,140,40,.8)'); g.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(bx, by - k * 0.6, k * 0.22 * f, k * 0.36 * f, 0, 0, 6.283); ctx.fill(); }
-    ctx.restore(); } const w = k * 2, r = c.hp / c.hpMax; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - w / 2, y - k * 1.55, w, 5); ctx.fillStyle = c.fl ? '#fff' : '#ffb35a'; ctx.fillRect(x - w / 2, y - k * 1.55, w * Math.max(0, r), 5); }
+    ctx.restore(); } const w = k * 2, r = c.hp / c.hpMax; if ((c.hT !== undefined && W.t - c.hT < 300) || r < 0.3) return;   /* 上方已經有營地血條，場上這條就不重複畫 */ ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - w / 2, y - k * 1.55, w, 5); ctx.fillStyle = c.fl ? '#fff' : '#ffb35a'; ctx.fillRect(x - w / 2, y - k * 1.55, w * Math.max(0, r), 5); }
   function drawStone(s) { const k = HH() * S(s.y), col = s.own > 0 ? '120,190,255' : s.own < 0 ? '255,110,90' : '190,190,190', WF = G.WARNFX;
     if (WF) (WF.soft ? WF.soft(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, s.own ? 0.22 : 0.12) : WF.ring(ctx, s.x, s.y, HH() * 1.5, HH() * 0.55, col, 0.45, 1.5));   /* r3.439.0：搶奪範圍改成地上的淡光暈（不畫藍圈） */ if (!(G.RGART && G.RGART.stone(s))) { ctx.save(); ctx.fillStyle = '#5c5a55'; ctx.beginPath(); ctx.moveTo(s.x - k * 0.28, s.y); ctx.lineTo(s.x - k * 0.22, s.y - k * 1.1); ctx.lineTo(s.x, s.y - k * 1.25); ctx.lineTo(s.x + k * 0.24, s.y - k * 1.05); ctx.lineTo(s.x + k * 0.28, s.y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgb(' + col + ')'; ctx.shadowColor = 'rgba(' + col + ',.9)'; ctx.shadowBlur = s.own ? 12 : 0; ctx.font = 'bold ' + (k * 0.5 | 0) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(s.g, s.x, s.y - k * 0.45); ctx.restore(); }
@@ -203,37 +204,34 @@
   /* ============================ 介面：跟合戰同一套左下面板（兵／令／略／升，沒有「建」），上方一行戰況 ============================ */
   const BT = []; let TZ = null;
   const btn = (x, y, w, h, f) => { if (TZ) { x = TZ.x + (x - TZ.x) * TZ.z; y = TZ.y + (y - TZ.y) * TZ.z; w *= TZ.z; h *= TZ.z; } BT.push({ x, y, w, h, f }); };
-  function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); ctx.fillStyle = 'rgba(14,10,12,.86)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }
+  function panel(x, y, w, h) { if (G.UIV2 && G.UIV2.on) return G.UIV2.card(x, y, w, h); if (h <= 40) G.SUMI.both(x - 16, y - 4, w + 32, h + 8, 26); else G.SUMI.block(x - 5, y - 5, w + 10, h + 10); }
   /* 兵種頭像：從英靈兵待機圖裁上半身（圖示素材到之前先用） */
   function face(k, x, y, sz, a) { if (G.RGART && G.RGART.ico(k, x, y, sz, a)) return; const un = G.enemyUnit(UNIT[k].u); if (!un) return; const c = un.act.idle || un.act.walk; if (!c) return; const fr = c.f[0], im = un.imgs[fr[7] || 0]; if (!im) return;
     const sh = Math.min(fr[2], fr[3] * 0.48); ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(im, fr[0] + fr[2] / 2 - sh / 2, fr[1], sh, sh, x, y, sz, sz); ctx.restore(); }
   const ORD = { atk: '前進', hold: '固守', camp: '回營', stone: '搶石' };
   function hud() { BT.length = 0; if (!on() || G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
     /* 上方：營地血條＋靈氣，下面一行波數與符文石 */
-    const cx = G.LW / 2, top = 46 + (G.SAFE.t || 0), bw = 200, r = Math.max(0, W.camp.hp / W.camp.hpMax);
+    const fs = G.FS(), r = Math.max(0, W.camp.hp / W.camp.hpMax), T1 = (W.ph === 'wave' ? '第 ' + W.wave + '／10 波' : (W.wave ? '休息 ' : '布陣 ') + Math.ceil(W.T / 60) + ' 秒') + '　' + W.stones.map(s => (s.own > 0 ? '◆' : s.own < 0 ? '◇' : '・') + s.n).join(' '); ctx.font = `900 ${14 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(T1).width + 20, MD = G.SUMI.mid(Math.max(236, tw), W.ph === 'wave' ? 46 : 12), cx = MD.cx, top = MD.top, bw = Math.max(80, Math.min(190, MD.w - 132));
     const hot = (W.camp.hT !== undefined && W.t - W.camp.hT < 300) || r < 0.3;   /* r3.447.0：營地沒被打就不顯示浮窗（靈氣在左下面板） */
-    if (hot) { panel(cx - bw / 2 - 70, top, bw + 140, 26); G.txt('營地', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 26, top + 9, bw * r, 8);
-      G.txt('靈氣 ' + Math.floor(W.sp), cx + bw / 2 - 18, top + 13, 11, '#bfe4ff', 'left', G.FONT, 800); }
-    G.txt((W.ph === 'wave' ? '第 ' + W.wave + '／10 波' : (W.wave ? '休息 ' : '布陣 ') + Math.ceil(W.T / 60) + ' 秒') + '　' + W.stones.map(s => (s.own > 0 ? '◆' : s.own < 0 ? '◇' : '・') + s.n).join(' '), cx, top + (hot ? 38 : 13), 11, '#e8dcc4', 'center', G.FONT, 800);
-    if (W.ph !== 'wave') { const x = cx - 46, y = top + (hot ? 50 : 26); ctx.fillStyle = 'rgba(150,92,36,.95)'; G.rr(x, y, 92, 24, 6); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.9)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, 91, 23, 6); ctx.stroke();
-      G.txt(W.wave ? '下一波' : '開戰', cx, y + 12, 12, '#fff3d6', 'center', G.FONT_S, 900); btn(x, y, 92, 24, () => { W.T = 1; }); }
+    if (hot) { const x0 = cx - bw / 2 - 8; panel(x0 - 50, top, bw + 104, 26); G.txt('營地', x0 - 42, top + 14, 14, '#E8BB60', 'left', G.FONT_S, 900);
+      ctx.fillStyle = 'rgba(255,240,208,.17)'; G.rr(x0, top + 9, bw, 8, 4); ctx.fill(); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#D63C26'; G.rr(x0, top + 9, Math.max(8, bw * r), 8, 4); ctx.fill(); G.txt(Math.round(r * 100) + '%', x0 + bw + 44, top + 14, 14, '#FFF0D0', 'right', G.FONT_S, 900); }
+    const y1 = top + (hot ? 32 : 1); G.SUMI.low(y1 + (W.ph !== 'wave' ? 62 : 26)); panel(cx - Math.min(MD.w - 20, tw) / 2, y1, Math.min(MD.w - 20, tw), 24); G.INKP.fit1(T1, cx, y1 + 13, Math.min(MD.w - 20, tw) - 8, 14, '#FFF0D0', 'center');
+    if (W.ph !== 'wave') { const x = cx - 46, y = y1 + 34; G.SUMI.btn(x, y, 92, 26, W.wave ? '下一波' : '開戰', 1); btn(x, y, 92, 26, () => { W.T = 1; }); }
     /* 左下面板（收合時只剩一顆鍵） */
     const px = 8 + (G.SAFE.l || 0);
-    if (W.fold) { const y = G.LH - 8 - (G.SAFE.b || 0) - 30; panel(px, y, 96, 30); G.txt('▲ 英靈軍', px + 48, y + 15, 12, '#f3d98a', 'center', G.FONT_S, 900); btn(px, y, 96, 30, () => { W.fold = 0; }); return; }
+    if (W.fold) { const y = G.LH - 8 - (G.SAFE.b || 0) - 30; G.SUMI.btn(px, y, 96, 30, '▲ 英靈軍'); btn(px, y, 96, 30, () => { W.fold = 0; }); return; }
     const tab = W.tab, PW = 330, PH = 158, Z = Math.min(0.86, Math.max(0.74, G.LW * 0.32 / 304)), py = G.LH - 8 - (G.SAFE.b || 0) - PH * Z;
-    ctx.save(); ctx.translate(px, py); ctx.scale(Z, Z); ctx.translate(-px, -py); TZ = { x: px, y: py, z: Z };
+    G.SUMI.block(px - 6, py - 7, PW * Z + 12, PH * Z + 12); ctx.save(); ctx.translate(px, py); ctx.scale(Z, Z); ctx.translate(-px, -py); TZ = { x: px, y: py, z: Z };
     try {
-      panel(px, py, PW, PH); btn(px, py, PW, PH, () => {});
-      { const x = px + PW - 26, y = py - 14; panel(x, y, 24, 20); G.txt('▼', x + 12, y + 10, 10, '#f3d98a', 'center'); btn(x, y, 24, 20, () => { W.fold = 1; }); }
+      btn(px, py, PW, PH, () => {});
+      { const x = px + PW - 26, y = py - 14; G.SUMI.btn(x, y, 24, 20, '▼'); btn(x, y, 24, 20, () => { W.fold = 1; }); }
       const TW = 52, TH = (PH - 8) / 4;
-      [['u', '兵'], ['o', '令'], ['s', '略'], ['g', '升']].forEach(([k, n], j) => { const x = px + 4, y = py + 4 + j * TH, onT = tab === k;
-        ctx.fillStyle = onT ? 'rgba(150,92,36,.95)' : 'rgba(46,32,28,.92)'; G.rr(x, y, TW, TH - 3, 6); ctx.fill(); ctx.strokeStyle = onT ? 'rgba(243,217,138,.9)' : 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, TW - 1, TH - 4, 6); ctx.stroke();
-        G.txt(n, x + TW / 2, y + (TH - 3) / 2 + 1, 17, onT ? '#fff3d6' : '#e8dcc4', 'center', G.FONT_S, 900); btn(x, y, TW, TH - 3, () => { W.tab = k; }); });
+      [['u', '出兵'], ['o', '號令'], ['s', '軍略'], ['g', '升級']].forEach(([k, n], j) => { const x = px + 4, y = py + 4 + j * TH, onT = tab === k;
+        if (onT) G.SUMI.red(x - 3, y - 1, TW + 8, TH - 1); G.txt(n, x + TW / 2 + 1, y + (TH - 3) / 2 + 1, 17, onT ? '#FFF0D0' : '#CDBFA2', 'center', G.FONT_S, 900); btn(x, y, TW, TH - 3, () => { W.tab = k; }); });
       const cx0 = px + TW + 10, cw = PW - TW - 16, sz = 40, r0 = py + 26, rowH = 64;
-      G.txt('英靈 ' + W.units.filter(u => u.hp > 0).length + '／18', cx0 + 4, py + 13, 11, '#cfe0f5', 'left', G.FONT, 800); G.txt('靈氣 ' + Math.floor(W.sp), cx0 + 96, py + 13, 11, '#bfe4ff', 'left', G.FONT, 800);
+      G.txt('英靈', cx0 + 6, py + 11, 13, '#CDBFA2', 'left', G.FONT_S, 800); G.txt(W.units.filter(u => u.hp > 0).length + '／18', cx0 + 6 + 31 * fs, py + 11, 14, '#FFF0D0', 'left', G.FONT_S, 900); const rx = cx0 + 6 + 104 * fs; G.txt('靈氣', rx, py + 11, 13, '#CDBFA2', 'left', G.FONT_S, 800); G.txt('' + Math.floor(W.sp), rx + 31 * fs, py + 11, 14, '#9FD8FF', 'left', G.FONT_S, 900); ctx.fillStyle = 'rgba(232,187,96,.35)'; ctx.fillRect(cx0, py + 22, cw, 1);
       const cell = (cols, i) => { const c = cw / cols; return [cx0 + c * (i % cols) + c / 2 - sz / 2, r0 + Math.floor(i / cols) * rowH]; };
-      const disc = (x, y, ok, hot, up) => { ctx.fillStyle = hot ? 'rgba(150,92,36,.95)' : up && ok ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
+      const disc = (x, y, ok, hot, up) => { ctx.fillStyle = hot ? 'rgba(150,30,18,.95)' : up && ok ? 'rgba(40,60,90,.9)' : 'rgba(18,14,20,.85)'; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.fill(); };
       const ring = (x, y, ok, col) => { ctx.strokeStyle = ok ? (col || 'rgba(227,194,122,.85)') : 'rgba(227,194,122,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, 0, 6.283); ctx.stroke(); };
       const glyph = (x, y, t, label, ok, hot, cd, cdMax, f, col) => { disc(x, y, ok, hot); const ik = t[0] === '@' ? t.slice(1).split('|') : null; if (ik) t = ik[1]; if (!(ik && G.RGART && G.RGART.ico(ik[0], x + 3, y + 3, sz - 6, ok ? 1 : 0.45))) G.txt(t, x + sz / 2, y + sz / 2 + 1, t.length > 2 ? 12 : 17, ok ? (col || '#f3e8d2') : '#8a7f74', 'center', G.FONT_S, 900);
         if (cd > 0) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(x + sz / 2, y + sz / 2); ctx.arc(x + sz / 2, y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, cd / cdMax)); ctx.fill(); ctx.restore(); G.txt(Math.ceil(cd / 60) + '', x + sz / 2, y + sz / 2 + 1, 12, '#fff', 'center', G.FONT, 900); }
@@ -255,7 +253,7 @@
         glyph(...P(2), '守', '固守', true, cur === 'hold', 0, 1, () => command('hold'));
         glyph(...P(3), '營', '回營', true, cur === 'camp', 0, 1, () => command('camp'));
         W.stones.forEach((s, j) => glyph(...P(4 + j), s.g, '搶' + s.d, true, cur === 'stone' && cst === s.k, 0, 1, () => command('stone', s.k), s.own > 0 ? '#9fd0ff' : s.own < 0 ? '#ff9a80' : null));
-        G.txt(sq ? ORD[sq.ord] : '', cx0 + cw - 2, py + 13, 10, '#e3c27a', 'right', G.FONT, 800); }
+        G.txt(sq ? ORD[sq.ord] : '', cx0 + cw - 2, py + 11, 12, '#E8BB60', 'right', G.FONT_S, 900); }
       else if (tab === 's') { const RG = ['ᚦ', 'ᛉ', 'ᚢ', 'ᚹ', 'ᛁ', 'ᚨ']; TAC.forEach((t, j) => { const [x, y] = cell(4, j), left = Math.max(0, (W.tcd[t[0]] || 0) - W.t); glyph(x, y, '@t_' + t[0] + '|' + RG[j], t[1].length > 4 ? t[1].slice(0, 4) : t[1], left <= 0, false, left, t[3] * 60, () => tactic(t[0]), '#ffe0a0'); }); }
     } finally { TZ = null; ctx.restore(); } }
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); hud(); };

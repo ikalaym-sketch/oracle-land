@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 08_menu.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；天下爭霸的仗（430 TK.LIVE.on）時的判斷
  * 舊版    : r3.806.0  (2026-12-18)　選單按鈕區裁進捲動範圍：捲動後露出一半的列不再蓋住分頁列（道具捲動後按不到素材/勾玉）；裝備比較改兩欄（這件｜差異）：差異帶正負號、1000 以上取整數、變好的排前面、只有一邊有的標新增／失去；數值表底部淡出；分解可得字加深
  * 舊版    : r3.798.0  (2026-12-18)　熟練度傷害顯示配合 100 級
  * 舊版    : r3.793.0  (2026-12-17)　技能說明拿掉 Lv6～10 每級傷害那行
- * 舊版    : r3.753.0  (2026-12-14)　穿戴頁候選裝備鎖定時分解按鈕停用
  * 變更    : r3.9.0 隱藏夥伴（join_ 旗標）可顯示；沒有頭像時畫名字首字。
  * 變更    : r3.4.0 背包部位篩選移到上方子選項列（17_menu2）；匯出 tile／itemCard 給商店用。
  * 變更    : r3.0.4 技能頁加入招式（12 招，可設招1–3）與身法（可設身法1–2）。
@@ -139,10 +139,11 @@
       for (const s of S.sets) { G.txt(s, cx + 16, yy, 11, '#f3d98a', 'left', G.FONT, 500); yy += 18 * fs(); }
     },
     裝備(x, y, w, h) {
-      const Rr = R(), d = Rr.d(), lw = Math.min(330, w * 0.5), sl = M.sel.slot || 'weapon', ts = 52 * fs();
+      const Rr = R(), d = Rr.d(), lw = Math.min(330, w * 0.5), sl = M.sel.slot || 'weapon', ts = 52 * fs(), up = M.upSlots();
       box(x, y, lw, h);
       Rr.SLOT.forEach((s, i) => { const tx = x + 12 + (i % 3) * (ts + 22), ty = y + 12 + Math.floor(i / 3) * (ts + 20);
-        tile(tx, ty, ts, d.eq[s], s === sl); G.txt(Rr.SLOTN[s], tx + ts / 2, ty + ts + 9, 10, s === sl ? C.gold : C.sub, 'center', G.FONT, 700);
+        tile(tx, ty, ts, d.eq[s], s === sl); if (up[s]) { const mk = () => { ctx.fillStyle = 'rgba(14,16,20,.86)'; ctx.beginPath(); ctx.arc(tx + ts - 8, ty + 8, 8.5, 0, 6.283); ctx.fill(); G.txt('▲', tx + ts - 8, ty + 8, 10, '#8fd38f', 'center', G.FONT, 900); }; G.UIV2 && G.UIV2.on && G.UIV2.rawRun ? G.UIV2.rawRun(mk) : mk(); }   /* r3.827.0：背包裡有更強的 */
+        G.txt(Rr.SLOTN[s], tx + ts / 2, ty + ts + 9, 10, s === sl ? C.gold : C.sub, 'center', G.FONT, 700);
         hit(tx, ty, ts, ts + 14, () => { M.sel.slot = s; M.sel.cand = null; }); });
       const cands = d.bag.map((it, i) => [it, i]).filter(([it]) => Rr.TPL[it.t].slot === sl).sort((a, b) => Rr.power(b[0]) - Rr.power(a[0]));
       const ly = y + 24 + 2 * (ts + 20), lh = h - (ly - y) - 8, RH = 34 * fs();
@@ -297,6 +298,9 @@
   /* 指標：tap＝放開時位移 < 8；拖曳＝捲動目前區域 */
   M.down = function (p) { const a = (M.area || []).find(a => p.x >= a.x && p.x <= a.x + a.w && p.y >= a.y && p.y <= a.y + a.h); M.drag = { x: p.x, y: p.y, moved: 0, a, s0: a ? M.scroll[a.key] || 0 : 0 }; };
   M.move = function (p) { const d = M.drag; if (!d) return; d.moved = Math.max(d.moved, Math.hypot(p.x - d.x, p.y - d.y)); if (d.a) M.scroll[d.a.key] = Math.max(0, Math.min(d.a.max, d.s0 - (p.y - d.y))); };
+  /* r3.827.0：哪些部位在背包裡有「更強、等級也夠」的裝備（穿戴頁部位格與左側「裝備」的 ▲ 共用；0.4 秒算一次） */
+  let upT = 0, upV = {}; M.upSlots = function () { const n = Date.now(); if (n - upT < 400) return upV; upT = n; upV = {}; try { const Rr = G.RPG, d = Rr.d(), cur = {}; for (const s of Rr.SLOT) cur[s] = d.eq[s] ? Rr.power(d.eq[s]) : 0;
+      for (const it of d.bag) { const s = (Rr.TPL[it.t] || {}).slot; if (s && !upV[s] && Rr.reqOf(it) <= d.lv && Rr.power(it) > cur[s]) upV[s] = 1; } } catch (e) {} return upV; };
   M.up = function (p) { const d = M.drag; M.drag = null; if (!d || d.moved > 8) return;
     for (let i = M.hits.length - 1; i >= 0; i--) { const b = M.hits[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { b.f(); return; } } };
   M.wheel = function (p, dy) { const a = (M.area || []).find(a => p.x >= a.x && p.x <= a.x + a.w && p.y >= a.y && p.y <= a.y + a.h); if (a) M.scroll[a.key] = Math.max(0, Math.min(a.max, (M.scroll[a.key] || 0) + dy)); };

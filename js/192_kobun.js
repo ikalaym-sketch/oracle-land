@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 192_kobun.js
- * Version : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.284.0  (2026-12-01)　改成文也的常駐對話選項「古約解析」（不再放在任務頁）
  * 舊版    : r3.283.0  (2026-12-01)　新增。任務頁「古約」分頁
  * 內容    : ・第一次把古文交給文也解讀之後（水閘古箱交給他，或第 3 章他來神社解讀符文），跟文也說話多一個選項「古約解析」。
@@ -36,27 +37,15 @@
   const has = r => { try { return r[2](); } catch (e) { return false; } };
   const open = () => D('c2_s_box') || D('c3_after');
   let VI = 0, SEL = 0;
-  function page() { const UV = G.UIV2; if (!UV || !UV.openNpc) return;
-    UV.openNpc({ glyph: '文', title: '文也・古約解析', right: () => '已讀 ' + L.filter(has).length + '／' + L.length, draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, U = M.ui;
-      const vols = VOL.filter((v, i) => i < 3 || L.some(r => r[0] === v && has(r))); VI = Math.min(VI, vols.length - 1);
-      UV.card(x, y, Math.min(w, 110 * vols.length), 30); UV.seg(x, y, Math.min(w, 110 * vols.length), 30, vols.map(t => ({ t })), VI, i => { VI = i; SEL = 0; M.scroll.npcL = 0; M.scroll.npcR = 0; });
-      const vol = vols[VI], R = L.filter(r => r[0] === vol), top = y + 38, hh = h - 38, lw = Math.floor((w - 8) * 0.42), rx = x + lw + 8, rw = w - lw - 8, RH = Math.max(40, 40 * fs);
-      SEL = Math.min(SEL, R.length - 1); UV.card(x, top, lw, hh); UV.card(rx, top, rw, hh);
-      /* 左：句子清單 */
-      const t0 = top + 8, lh = hh - 16, off = U.scrollArea('npcL', x, t0, lw, lh, R.length * (RH + 2)); U.clip(x + 2, t0, lw - 4, lh);
-      R.forEach((r, i) => { const yy = t0 + off + i * (RH + 2), on = i === SEL, ok = has(r), rx0 = x + 8, rw0 = lw - 16;
-        if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
-        ctx.font = `700 ${13 * fs}px ${G.FONT}`; let t = ok ? r[1] : '這一段還沒找到'; const mw = rw0 - 24; if (ctx.measureText(t).width > mw) { while (t.length > 2 && ctx.measureText(t + '…').width > mw) t = t.slice(0, -1); t += '…'; }
-        G.txt(t, rx0 + 12, yy + RH / 2 + 1, 13, ok ? C.INK : C.SUB, 'left', G.FONT, ok ? 700 : 500);
-        M.hits.push({ x: rx0, y: Math.max(yy, t0), w: rw0, h: RH, f: () => { SEL = i; M.scroll.npcR = 0; } }); });
-      ctx.restore(); if (-off + lh < R.length * (RH + 2) - 4) UV.more(x + 2, top + hh - 2, lw - 4);
-      /* 右：古文、翻譯、筆記 */
-      const r = R[SEL], P = 14, cw = rw - P * 2, lhB = 22 * fs, lhS = 19 * fs; if (!r) return;
-      const ok = has(r), blocks = ok ? [['古文', r[1], 15, 900], ['文也的翻譯', r[3](), 13, 700], ['文也的筆記', r[4](), 12, 500]] : [['', '這一段還沒找到。……說不定在哪裡的舊箱子、舊書架上。', 13, 500]];
-      const lay = blocks.map(([hd, tx, sz, wt]) => { ctx.font = `${wt} ${sz * fs}px ${G.FONT}`; return { hd, L: G.wrap(tx, cw), sz, wt, lh: sz >= 15 ? lhB : lhS }; });
-      const tot = lay.reduce((s, b) => s + (b.hd ? 24 * fs : 0) + b.L.length * b.lh + 14, 0) + 10, r0 = top + 8, rh = hh - 16, off2 = U.scrollArea('npcR', rx, r0, rw, rh, tot); U.clip(rx + 2, r0, rw - 4, rh);
-      let yy = r0 + off2 + 12; for (const b of lay) { if (b.hd) { UV.plaque(b.hd, rx + P, yy, 11); yy += 24 * fs; } for (const t of b.L) { G.txt(t, rx + P, yy + b.lh / 2, b.sz, b.hd === '文也的筆記' ? C.SUB : C.INK, 'left', G.FONT, b.wt); yy += b.lh; } yy += 14; }
-      ctx.restore(); if (-off2 + rh < tot - 4) UV.more(rx + 2, top + hh - 2, rw - 4); } }); }
+  function page() { const IP = G.INKP, vols = () => VOL.filter((v, i) => i < 3 || L.some(r => r[0] === v && has(r)));   /* r3.827.0：水墨頁，卷名改左邊分頁 */
+    IP.open({ icon: 'study', title: '古約解析', stat: () => ['已讀', L.filter(has).length + '／' + L.length], tabs: () => vols().map((t, i) => ({ t, on: i === VI, f: () => { VI = i; SEL = 0; M.scroll.inkkb = 0; M.scroll.inkkr = 0; } })), draw(a) { const C = IP.C, z = a.z, U = M.ui, ctx = G.ctx, V = vols(); VI = Math.min(VI, V.length - 1);
+      const vol = V[VI], R = L.filter(r => r[0] === vol), lw = a.w * .37, rx = a.x + lw + 24 * z, rw = a.w - lw - 24 * z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2); SEL = Math.min(SEL, R.length - 1);
+      const top = IP.head(vol, a.x, hy, lw, R.filter(has).length + '／' + R.length); IP.list('inkkb', a.x, top, lw, a.bot - top - 14 * z, R.map(r => has(r) ? { n: r[1].length > 9 ? r[1].slice(0, 9) + '…' : r[1] } : { n: '還沒找到', dim: 1 }), SEL, i => { SEL = i; M.scroll.inkkr = 0; });
+      const r = R[SEL]; if (!r) return; const ok = has(r), B = ok ? [['', r[1], 18, 900, C.ink], ['文也的翻譯', r[3](), 14, 700, C.ink], ['文也的筆記', r[4](), 13, 700, C.sub]] : [['', '這一段還沒找到。……說不定在哪裡的舊箱子、舊書架上。', 14, 700, C.sub]], fs = G.FS();
+      const lay = B.map(([hd, tx, sz, wt, col]) => { ctx.font = `${wt} ${sz * fs}px ${G.FONT_S}`; return { hd, L: G.wrap(tx, rw - 16 * z), sz, wt, col, lh: sz * 1.62 * fs }; }), hh = 27 * z * Math.max(1, G.FS0()), y0 = a.y + 40 * z, vh = a.bot - y0 - 6 * z;
+      const tot = lay.reduce((n, b) => n + (b.hd ? hh : 0) + b.L.length * b.lh + 12 * z, 0), off = U.scrollArea('inkkr', rx - 8 * z, y0, rw + 8 * z, vh, tot); U.clip(rx - 8 * z, y0, rw + 12 * z, vh); let y = y0 + off;
+      for (const b of lay) { if (b.hd) { IP.dia(rx + 5 * z, y + 10 * z, 3.6 * z); IP.txt(b.hd, rx + 14 * z, y + 11 * z, 13, C.red, 'left', 900); y += hh; } for (const t of b.L) { IP.txt(t, rx, y + b.lh / 2, b.sz, b.col, 'left', b.wt); y += b.lh; } y += 12 * z; }
+      ctx.restore(); IP.more(rx + rw / 2, a.bot - 6 * z, -off + vh < tot - 14 * z); } }); }
   /* 文也：對話多一個選項 */
   function talk(n) { const chat = () => { const f = n.onTalk; delete n.onTalk; try { G.AMB.talk(n); } finally { n.onTalk = f; } };
     G.DLG.start([say('fumiya', L.filter(has).length > 1 ? '又找到新的字了？拿來我看看。' : '那卷古文，我還在一個字一個字對。'), { choice: [{ label: '古約解析', then: [{ do: () => G.STORY.later(1, page) }] }, { label: '聊天', then: [{ do: () => G.STORY.later(1, chat) }] }, { label: '離開', then: [] }] }]); }

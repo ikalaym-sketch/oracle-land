@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/254_ol_story.js
- * 版本    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
+ * 版本    : r3.827.0  (2026-12-22)　雅典娜：對話只留挑選對手、兌換、離開
+ * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.443.0  (2026-12-05)　雅典娜對話加「競技場」挑戰選項
  * 舊版    : r3.435.0  (2026-12-05)　神石：島上照常出怪（原本被主線擋掉，只剩菁英）；掉率 20%、保底 8、菁英必掉
@@ -103,8 +104,8 @@
 
   /* ---------- 第 4～5 場　雅典娜 ---------- */
   const FD = [['O01', '克里特・迷宮之門', 'ol_minotaur'], ['O02', '石像之庭', 'ol_medusa'], ['O03', '呂基亞火山谷', 'ol_chimera']];
-  const arena = () => (F().ol_arena || F().ol_end) && G.OLAR ? [{ label: F().ol_end ? '競技場：選擇對手' : '競技場：第 ' + Math.min(5, (F().ol_ar || 0) + 1) + ' 戰', then: [{ do: () => G.OLAR.go() }] }] : [];
-  const trips = () => arena().concat(FD.map(([m, nm, k]) => ({ label: nm + (F()[k] ? '（已平息）' : ''), then: [{ do: () => go(m) }] })).concat([{ label: '兌換（神諭石）', then: [{ do: () => G.ITEMS && G.ITEMS.shopOL() }] }, { label: '留下', then: [] }]));
+  /* r3.827.0：競技場對手、三處地方改到挑戰頁（451 IP.olympus），對話只留三個選項 */
+  const trips = () => [{ label: F().ol_arena || F().ol_end ? '挑選對手' : '要去的地方', then: [{ do: () => G.STORY.later(2, () => G.INKP.olympus(!(F().ol_arena || F().ol_end))) }] }, { label: '兌換', then: [{ do: () => G.ITEMS && G.ITEMS.shopOL() }] }, { label: '離開', then: [] }];
   function report() { const T4 = G.OLA && G.OLA.T4; G.CAMLOOK = { x: 1080, y: 420 };
     G.DLG.start([雅('三處都平息了。……做得很好。'), 宙('哼。比我想的快。'), 雅('父親的意思是「謝謝」。'), 宙('……我沒有那個意思。'),
       { do: () => { if (T4) T4.rise = G.t; } }, nar('（宙斯從王座站起來。）'), 宙('不過。凡人的劍士，你的力量讓我有點好奇。'), 宙('神殿另一邊，有一座競技場。從前，英雄們在那裡向眾神證明自己。'),
@@ -119,5 +120,5 @@
   const ds0 = G.DLG.start; G.DLG.start = function () { const r = ds0.apply(this, arguments); const ST = G.STAGE;
     if (SC.id === 'O04' && ST && ST.on) for (const o of ST.on.slice()) if (/^(宙斯|雅典娜)$/.test(o.name || '')) { ST.on = ST.on.filter(x => x !== o); const a = o.a; if (a) { if (a.anim || a.npc) G.NPC = G.NPC.filter(x => x !== a); else if (G.AMB) G.AMB.remove(a); } }
     return r; };
-  G.OLS = { any, chk, stones, boulder, athena, temple, report };
+  G.OLS = { FD, go, any, chk, stones, boulder, athena, temple, report };
 })();

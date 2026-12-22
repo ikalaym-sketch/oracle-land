@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.797.0  (2026-12-18)　地圖點可標 keep＝該地圖常駐
+ * Version : r3.827.0  (2026-12-22)　時雨：搭渡船改開選章頁、任務地點超過兩處改開清單頁
+ * 舊版    : r3.797.0  (2026-12-18)　地圖點可標 keep＝該地圖常駐
  * 舊版    : r3.768.0  (2026-12-16)　時雨教學改成走到時雨旁邊才開始（原本一進城就自動開始，搶在城南衛兵開場前）
  * 舊版    : r3.767.0  (2026-12-16)　任務傳送回兩岸城落在城南出入口
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
@@ -199,9 +200,11 @@
   HUB.travelTo = (to, text) => travel(0, text, [], to);
   function tripMenu() { const L = (HUB.marks || []).filter(m => m.trip).map(m => ({ label: m.label.replace(/^驛馬・/, ''), then: [act(() => m.trip())] }));
     if (!L.length) { G.DLG.start([say('shigure', '目前沒有接到需要前往特殊地點的任務。')]); return; }
+    if (L.length > 2 && G.INKP && G.INKP.trips) { G.INKP.trips((HUB.marks || []).filter(m => m.trip)); return; }   /* r3.827.0：超過兩處改開任務清單頁（451） */
     G.DLG.start([say('shigure', '任務要去的地方，我送你過去。'), { choice: L.slice(0, 6).concat([{ label: '不了', then: [] }]) }]); }
   function ferry() { const L = []; for (let c = 1; c <= 12; c++) if (HUB.open(c) && G.D.scenes[firstOf(c)]) L.push({ label: HUB.chName(c) + (HUB.done(c) ? '（已完成）' : ''), then: [act(() => travel(c, '渡船載著你們離開兩岸城……', []))] });
     if (!L.length) { G.DLG.start([say('shigure', '現在還沒有能送你去的地方。等你踏上旅途，我就能替你記下路。')]); return; }
+    if (L.length > 3 && G.ROUTE && G.ROUTE.open) { G.ROUTE.open(1); return; }   /* r3.827.0：章節多了改開選章頁（跟城南街道同一頁，走水路） */
     L.push({ label: '不了', then: [] });
     G.DLG.start([say('shigure', '要去哪一章？我送你到那一章的第一站。'), { choice: L.slice(-7) }]); }
   HUB.ferry = ferry;

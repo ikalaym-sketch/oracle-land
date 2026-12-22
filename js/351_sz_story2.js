@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/351_sz_story2.js
- * 版本    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.802.0  (2026-12-18)　終章頭目強化：芬里爾、蘇爾特、洛基、許珀里翁、伊阿珀托斯、克洛諾斯每招專屬特效＋新招（吞噬、插劍熔岩、焚世半場、分身、五神器、日落、回溯、收割）、連段、護衛；赫爾亡者之手＋生死審判；安全圈顏色修正
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
- * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 說明    : 一、接 350 的站位劇情（G.SZK：fn 站位、bossStep 頭目、luoFight 洛千機協戰、LOCKS 進圖鎖出口）。台詞照各段台詞稿（docs 2026-12-16_06xx～09xx）。
  *           二、代用圖 SI（圖到了一次換，只改這張表）：沒有圖的人物先借相近的圖；anim＝頭目圖集當站位人物（hk＝身高倍率，已換算成約一個人高）。
  *              缺圖清單同步記在 docs/2026-12-16_1255_SZ_ART_PENDING。
@@ -1942,8 +1942,8 @@
   /* r3.775.0：器紋要等通關後、和凌寒仙子說過話（qz_told）才會掉、才會提示；舊存檔已有器紋的視同說過 */
   const told = () => { const f = F(); if (!f.qz_told && f.qz_marks && Object.keys(f.qz_marks).length) f.qz_told = 1; return !!(f.sz_end && f.qz_told); };
   const regionOf = id => MKORD.find(k => MK[k][1].includes(id));
-  (function mk() { const R = G.RPG; if (!R || !R.onKill) return setTimeout(mk, 90); const k0 = R.onKill; R.onKill = function (e) { const r = k0.apply(this, arguments); try { if (!done2() || !e || e.ally) return r;
-        const k = told() ? regionOf(SC.id) : null; if (k && !marks()[k]) { const c = F().qz_cnt = F().qz_cnt || {}; c[k] = (c[k] || 0) + 1; const boss = !!(G.BOSS && G.BOSS.enc && G.BOSS.enc.units.includes(e)), elite = !!(e.elite || e.qid === '_ck');
+  (function mk() { const R = G.RPG; if (!R || !R.onKill) return setTimeout(mk, 90); const k0 = R.onKill; R.onKill = function (e) { const r = k0.apply(this, arguments); try { if (!done2() || !e || e.ally) return r; const elite = !!(e.elite || e.qid === '_ck');   /* r3.827.0：牛角碎片那段也要用（原本宣告在器紋的區塊裡，走到牛角碎片就出錯、永遠不掉） */
+        const k = told() ? regionOf(SC.id) : null; if (k && !marks()[k]) { const c = F().qz_cnt = F().qz_cnt || {}; c[k] = (c[k] || 0) + 1; const boss = !!(G.BOSS && G.BOSS.enc && G.BOSS.enc.units.includes(e));
           const p = boss ? 0.25 : elite ? 0.03 : 0.005; if (c[k] >= 150 || Math.random() < p) { marks()[k] = 1; G.SAVE.markDirty(); G.UI.banner('取得　' + MK[k][0], '器紋 ' + markN() + '／10'); fx({ x: e.x, y: e.y - 30, face: 1 }, 'holy_glint', 50);
             if (markN() === 1) G.STORY.later(40, () => afterTalk([X('蒼真，這個……上面的花紋，跟崆峒印一模一樣。')(), 蒼('……凌寒說過，有人把紋路全部找齊，她就開門。'), X('那我們就去找吧！十個地方，十枚。')()])); } }
         if (SC.id === 'SZ24' && F().nm_rumor && !F().nm_horn && (elite || (F().nm_hc = (F().nm_hc || 0) + 1) >= 40 || Math.random() < (elite ? 0.05 : 0.01))) { F().nm_horn = 1; G.SAVE.markDirty(); toastItem('牛角碎片');
@@ -2043,7 +2043,7 @@
   FREE.push({ id: 'szzyr', map: 'SZ50', repeat: 1, when: () => !FB.on && !ZYB && F().zy_replay != null, near: null, cast: [],
     beats: () => { const i = F().zy_replay; if (typeof i === 'string') { const sh = zySh(i); if (!sh) { delete F().zy_replay; return []; } return [{ say: L(...sh.lines) }, { fn: () => zyFight(-1, [sh.boss], 1, sh), wait: 2 }]; }
       const z = zyOpen()[i]; if (!z) { delete F().zy_replay; return []; } return [{ say: L(nar('（鎮妖塔　第 ' + (i + 1) + ' 層・重打）'), ...z[2]) }, { fn: () => zyFight(i, z, 1), wait: 2 }]; } });
-  G.SZZY = { open: () => zyOpen(), aff: () => zyAffI(), A: ZYA };   /* 測試用 */
+  G.SZZY = { open: () => zyOpen(), aff: () => zyAffI(), A: ZYA, zyPanel: () => zyPanel(), qzPanel: () => qzPanel(), hbPanel: () => hbPanel(), shopPanel: () => shopPanel() };   /* 測試用 */
   /* r3.774.0：鎮妖塔代幣兌換（守塔老兵）；r3.776.0：改成器魂勾玉（352 G.SZRELIC）購買／升級＋限時道具 */
   const ZYS = [['醉仙酒 ×3', 'sz_wine'], ['軍糧・乾糧 ×3', 'sz_ration'], ['各地名產 ×3', 'sz_specialty'], ['鮫人珍珠 ×3', 'sz_pearl']];
   const zyPay = n => { const f = F(); if ((f.zy_tok || 0) < n) { G.UI.toast('鎮妖塔代幣不夠（' + (f.zy_tok || 0) + '／' + n + '）'); return false; } f.zy_tok -= n; G.SAVE.markDirty(); try { SZI.sync(); } catch (x) {} return true; };
@@ -2087,33 +2087,20 @@
   const gdBack = () => { const s = G.SAVE.data; if (s.gdRe === undefined) return; s.gdiff = s.gdRe; delete s.gdRe; G.SAVE.markDirty(); };
   const tokDay = n => { const f = F(), day = Math.floor((Date.now() / 864e5) + 8 / 24); if (n && f.zy_day !== day) { f.zy_day = day; n *= 2; } f.zy_tok = (f.zy_tok || 0) + n; G.SAVE.markDirty(); return n; };
   /* 共用面板：左＝這個人能開的挑戰；右＝名稱、難度、說明列、出戰 */
-  const CP = { s: 0, d: 0 };
-  function chPanel(o) { const UV = G.UIV2; if (!UV || !UV.openNpc) return; const L = o.items(); if (!L.length) return G.UI.toast('目前沒有可以挑戰的對手'); CP.s = 0;
-    UV.openNpc({ glyph: o.glyph, title: o.title, right: o.right, draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui, L2 = o.items();
-      CP.s = Math.min(CP.s, L2.length - 1); const lw = Math.floor((w - 8) * 0.44), rx = x + lw + 8, rw = w - lw - 8, P = 12, RH = Math.max(34, 34 * fs);
-      UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
-      const top = y + 8, lh = h - 16, tot = L2.length * (RH + 2), off = U.scrollArea('npcL', x, top, lw, lh, tot); U.clip(x + 2, top, lw - 4, lh);
-      L2.forEach((it, i) => { const yy = top + off + i * (RH + 2), on = i === CP.s, rx0 = x + 8, rw0 = lw - 16;
-        if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
-        const pw = UV.plaque(it.tag, rx0 + 10, yy + (RH - 19 * fs) / 2, 11); G.txt(it.n, rx0 + 18 + pw, yy + RH / 2 + 1, 13, C.INK, 'left', G.FONT, 700);
-        M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: RH, f: () => { CP.s = i; } }); });
-      ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
-      if (!dOpen(DIF[CP.d])) CP.d = 0; const it = L2[CP.s], di = DIF[CP.d], RH2 = Math.max(26, 26 * fs); let yy = y + P;
-      G.txt(it.n, rx + P, yy + 10 * fs, 17, C.INK, 'left', G.FONT_S, 900); yy += 28 * fs;
-      UV.plaque('難度', rx + P, yy); yy += 20 * fs + 6;
-      UV.seg(rx + P, yy, rw - 2 * P, 34, DIF.map(i => ({ t: G.GDIFF[i].n, off: !dOpen(i) })), CP.d, i => { CP.d = i; }); yy += 44;
-      [['敵人', '等級 ×' + dLv(di) + '・生命 ×' + G.GDIFF[di].hp + '・攻擊 ×' + G.GDIFF[di].atk, di > 1 ? C.RED : C.INK]].concat(it.rows(di)).forEach(([l, t, c], i) => { UV.row(i, rx + P, yy, rw - 2 * P, RH2, l, t, c); yy += RH2 + 2; });
-      const bw = 96, bh = 36; UV.button(rx + rw - P - bw, y + h - P - bh, bw, bh, it.btn || '出戰', () => { M.close(); it.go(di); }, 'main'); } }); }
+  const CP = { d: 0 };
+  function chPanel(o) { const IP = G.INKP, C = IP.C; if (!o.items().length) return G.UI.toast('目前沒有可以挑戰的對手');
+    IP.rematch({ icon: 'battle', title: o.title, host: o.host, head: o.head, stat: () => ['代幣', String(F().zy_tok || 0)], tabs: [{ t: o.tab, items: o.items }].concat(o.link || []), note: o.note, art: it => IP.boss(it.id, it.n),
+      dif: { L: () => DIF.map(i => ({ t: G.GDIFF[i].n, off: !dOpen(i) })), get: () => CP.d, set: i => { CP.d = i; } },
+      rows: (it, i) => { const di = DIF[i]; return [['等級', '×' + dLv(di), di > 1 ? C.red : C.ink], ['敵人', '生命 ×' + G.GDIFF[di].hp + '　攻擊 ×' + G.GDIFF[di].atk, di > 1 ? C.red : C.ink]].concat(it.rows(di)); }, go: (it, i) => it.go(DIF[i]) }); }
   /* 鎮妖塔（守塔老兵）：左＝已打倒的各層＋下一層 */
   function zyPanel() { const n2 = () => zyOpen().length, best = () => F().zy_best || {};
-    chPanel({ glyph: '塔', title: '守塔老兵・鎮妖塔', right: () => '代幣 ' + (F().zy_tok || 0) + '　已壓回 ' + zyFloor() + '／' + n2(), items: () => zyOpen().slice(0, Math.min(n2(), zyFloor() + 1)).map((z, i) => ({
-      n: zyName(z[0]), tag: i === zyFloor() ? '下一層' : '第 ' + (i + 1) + ' 層',
-      rows: d => [['紀錄', best()[i] ? zyT(best()[i]) : '—', C0()], ['規則', zyT(ZYLIM) + ' 內打倒才算・怪毛病進塔隨機', C0()], ['代幣', Math.round((i === zyFloor() ? 3 : 2) * DK[d]) + ' 枚（每天第一次加倍）', C0()]],
+    chPanel({ title: '鎮妖塔', head: '塔裡的影子', tab: '挑戰', link: [{ t: '代幣兌換', link: () => shopPanel() }], note: () => '已壓回　' + zyFloor() + '／' + n2() + ' 層', items: () => zyOpen().slice(0, Math.min(n2(), zyFloor() + 1)).map((z, i) => ({
+      id: z[0], n: zyName(z[0]), tag: i === zyFloor() ? '下一層' : '第 ' + (i + 1) + ' 層',
+      rows: d => [['代幣', Math.round((i === zyFloor() ? 3 : 2) * DK[d]) + ' 枚（每天第一次加倍）'], ['時限', zyT(ZYLIM) + ' 內打倒'], ['怪毛病', '進塔時隨機'], ['最快紀錄', best()[i] ? zyT(best()[i]) : '還沒有']],
       go: d => { ZD = { d }; const f = F(); if (i === zyFloor()) delete f.zy_replay; else f.zy_replay = i; G.SAVE.markDirty(); goMap('SZ50'); } })) }); }
-  const C0 = () => (G.UIV2 && G.UIV2.C && G.UIV2.C.INK) || '#2a1d10';
   /* 器魂（凌寒仙子）：左＝打過的器冢化身；在器冢・層開打，打完回到凌寒身邊 */
-  function qzPanel() { chPanel({ glyph: '冢', title: '凌寒仙子・器魂再戰', right: () => '代幣 ' + (F().zy_tok || 0), items: () => AVS.slice(0, Math.min(10, F().qz_floor || 0)).map((A, f) => ({
-      n: zyName('sz_av_' + A[0]), tag: '第 ' + (f + 1) + ' 層', rows: d => [['獎勵', '鎮妖塔代幣 ' + Math.round(2 * DK[d]) + ' 枚（每天第一次加倍）', C0()], ['地點', '器冢・層（打完回到凌寒仙子身邊）', C0()]],
+  function qzPanel() { chPanel({ title: '器魂再戰', host: 'linghan', head: '器冢的化身', tab: '器魂', note: () => '打完會回到凌寒仙子身邊', items: () => AVS.slice(0, Math.min(10, F().qz_floor || 0)).map((A, f) => ({
+      id: 'sz_av_' + A[0], n: zyName('sz_av_' + A[0]), tag: '第 ' + (f + 1) + ' 層', rows: d => [['代幣', Math.round(2 * DK[d]) + ' 枚（每天第一次加倍）'], ['地點', '器冢']],
       go: d => { F().qz_rp = { f, d }; G.SAVE.markDirty(); goMap('SZ47', [700, 640]); } })) }); }
   let RPB = 0, RPS = 0;   /* 再戰進行中（FB.on 會被 LOCKS 重設，自己另外擋，避免打完又開一場） */
   FREE.push({ id: 'szqzr', map: 'SZ47', repeat: 1, when: () => !FB.on && !RPB && F().qz_rp != null, near: null, cast: [],
@@ -2122,8 +2109,8 @@
           afterTalk([say(zyName('sz_av_' + A[0]), '……下次，再來。')], () => goMap('SZ13', [820, 610])); }, Math.round(lvUp(6 + r.f) * dLv(r.d))); }, wait: 2 }]; } });
   /* 隱藏頭目（崑崙深處的伏羲、女媧）：牛魔王在火焰山、撒旦在深淵最底開打，打完回到伏羲身邊 */
   const HB = [['nm', 'sz_niumo', '牛魔王', 'SZ51', [1050, 620], 10, () => F().nm_clear], ['sa', 'sz_satan', '撒旦', 'SZ52', [1050, 620], 14, () => F().sa_clear]];
-  function hbPanel() { chPanel({ glyph: '羲', title: '伏羲・隱藏頭目再戰', right: () => '代幣 ' + (F().zy_tok || 0), items: () => HB.filter(q => q[6]()).map(q => ({
-      n: q[2], tag: q[3] === 'SZ51' ? '火焰山' : '深淵最底', rows: d => [['獎勵', '鎮妖塔代幣 ' + Math.round(5 * DK[d]) + ' 枚（每天第一次加倍）', C0()], ['地點', (q[3] === 'SZ51' ? '火焰山・芭蕉谷' : '無盡深淵・最底') + '（打完回到伏羲身邊）', C0()]],
+  function hbPanel() { chPanel({ title: '隱藏頭目', host: 'fuxi', head: '伏羲叫回來的影子', tab: '隱藏頭目', note: () => '打完會回到伏羲身邊', items: () => HB.filter(q => q[6]()).map(q => ({
+      id: q[1], n: q[2], tag: '', rows: d => [['代幣', Math.round(5 * DK[d]) + ' 枚（每天第一次加倍）'], ['地點', q[3] === 'SZ51' ? '火焰山・芭蕉谷' : '無盡深淵・最底']],
       go: d => { F().hb_rp = { k: q[0], d }; G.SAVE.markDirty(); goMap(q[3], [500, 640]); } })) }); }
   for (const q of HB) FREE.push({ id: 'szhb_' + q[0], map: q[3], repeat: 1, when: () => !FB.on && !RPB && F().hb_rp && F().hb_rp.k === q[0], near: null, cast: [],
     beats: () => { const r = F().hb_rp; if (!r) return []; RPB = 1; return [{ say: L(nar(q[0] === 'nm' ? '（火又燒起來了。山頂上，那個牛頭的身影，扛著混鐵棍站起來。）' : '（光一下子沒了。六隻翅膀的影子，從上面慢慢落下來。）')) }, { fn: () => { if (RPS) return; RPS = 1; gdSet(r.d);
@@ -2134,28 +2121,24 @@
   /* 離開挑戰地圖：難度換回、未完成的再戰取消 */
   { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { const f = F();
       if (!['SZ47', 'SZ51', 'SZ52'].includes(id)) { RPB = 0; RPS = 0; } if (f.qz_rp && id !== 'SZ47') { delete f.qz_rp; gdBack(); } if (f.hb_rp && id !== 'SZ51' && id !== 'SZ52') { delete f.hb_rp; gdBack(); } if (!['SZ50', 'SZ47', 'SZ51', 'SZ52'].includes(id)) gdBack(); } catch (_) {} }; }
-  /* 鎮妖塔代幣兌換（守塔老兵）：照本傳店舖頁，左＝器魂勾玉／限時道具（分頁），右＝說明＋購買／升階 */
-  const SP = { tab: 0, s: 0 };
-  function shopPanel() { const UV = G.UIV2, RL = G.SZRELIC; if (!UV || !UV.openNpc) return; SP.s = 0;
-    const items = () => SP.tab === 0 ? (RL ? RL.IDS.map(k => ({ k, n: RL.D[k][0], g: RL.find(k), open: RL.unlocked(k) })).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0)) : []) : ZYS.map(([n, id]) => ({ n, id }));
-    UV.openNpc({ glyph: '幣', title: '守塔老兵・代幣兌換', right: () => '鎮妖塔代幣 ' + (F().zy_tok || 0), draw(x, y, w, h) { const ctx = G.ctx, fs = G.FS(), C = UV.C, M = G.MENU, U = M.ui;
-      const lw = Math.floor((w - 8) * 0.44), rx = x + lw + 8, rw = w - lw - 8, P = 12, RH = Math.max(32, 32 * fs); UV.card(x, y, lw, h); UV.card(rx, y, rw, h);
-      UV.seg(x + 8, y + 8, lw - 16, 30, [{ t: '器魂勾玉' }, { t: '限時道具' }], SP.tab, i => { SP.tab = i; SP.s = 0; });
-      const L2 = items(); SP.s = Math.min(SP.s, Math.max(0, L2.length - 1)); const top = y + 46, lh = h - 54, tot = L2.length * (RH + 2), off = U.scrollArea('npcL', x, top, lw, lh, tot); U.clip(x + 2, top, lw - 4, lh);
-      L2.forEach((it, i) => { const yy = top + off + i * (RH + 2), on = i === SP.s, rx0 = x + 8, rw0 = lw - 16;
-        if (on) { ctx.fillStyle = 'rgba(201,162,78,.38)'; G.rr(rx0, yy, rw0, RH, 4); ctx.fill(); ctx.fillStyle = C.RED; ctx.fillRect(rx0, yy + 3, 3, RH - 6); } else UV.zebra(i, rx0, yy, rw0, RH);
-        const tag = SP.tab === 0 ? (!it.open ? '未開放' : it.g ? it.g.t + ' 階' : '可購買') : '×3', pw = UV.plaque(tag, rx0 + 10, yy + (RH - 19 * fs) / 2, 11);
-        G.txt(it.n, rx0 + 18 + pw, yy + RH / 2 + 1, 13, SP.tab === 0 && !it.open ? C.DIM : C.INK, 'left', G.FONT, 700); M.hits.push({ x: rx0, y: Math.max(yy, top), w: rw0, h: RH, f: () => { SP.s = i; } }); });
-      ctx.restore(); if (-off + lh < tot - 4) UV.more(x + 2, y + h - 2, lw - 4);
-      const it = L2[SP.s]; if (!it) return; let yy = y + P; G.txt(it.n, rx + P, yy + 10 * fs, 16, C.INK, 'left', G.FONT_S, 900); yy += 28 * fs; const LH = 20 * fs, bw = 110, bh = 36, bx = rx + rw - P - bw, by = y + h - P - bh;
-      if (SP.tab === 1) { const d0 = G.ITEMS && G.ITEMS.IT[it.id]; [d0 ? d0.d : '', '一次換 3 個，花 6 枚代幣'].forEach(t => { const [tt, ts] = UV.fit(t, rw - 2 * P, 12); G.txt(tt, rx + P, yy, ts, C.SUB, 'left', G.FONT, 600); yy += LH; });
-        UV.button(bx, by, bw, bh, '兌換（6 枚）', () => { if (zyPay(6) && G.ITEMS) { G.ITEMS.add(it.id, 3); G.UI.toast('換到了 ' + it.n); } }, 'main'); return; }
-      const g = it.g, lines = g ? G.MAGA.HI[it.k][4](g) : [[RL.D[it.k][3] + '（1 階）'], [RL.D[it.k][4](1)], ['◇ 3 階：' + RL.D[it.k][5]], ['◇ 5 階專屬：' + RL.D[it.k][6]], ['◇ 9 階：' + RL.D[it.k][7]]];
-      lines.forEach(([t, c]) => { const [tt, ts] = UV.fit(t, rw - 2 * P, 12); G.txt(tt, rx + P, yy, ts, C.SUB, 'left', G.FONT, 600); yy += LH; });
-      if (!it.open) { G.txt(it.k === 'sz_hunshi' ? '打倒牛魔王後開放' : it.k === 'sz_duotian' ? '打倒撒旦後開放' : '器冢打贏第 ' + ({ sz_kongtong: 1, sz_shennong: 2, sz_fuxi: 3, sz_nuwa: 4, sz_kunlun: 5, sz_lianyao: 6, sz_haotian: 7, sz_pangu: 8, sz_donghuang: 9, sz_xuanyuan: 10 })[it.k] + ' 層後開放', rx + P, by + bh / 2, 12, C.RED, 'left', G.FONT, 700); return; }
-      if (!g) { UV.button(bx, by, bw, bh, '購買（' + RL.PRICE + ' 枚）', () => { if (RL.find(it.k)) return; if (zyPay(RL.PRICE) && !RL.buy(it.k)) zyRefund(RL.PRICE); }, 'main'); return; }
-      if (g.t >= RL.tMax()) { G.txt(g.t >= 9 ? '已經是最高品階' : '品階 6～9：器冢 10 層全破後開放', rx + P, by + bh / 2, 12, C.RED, 'left', G.FONT, 700); return; }
-      const c = RL.upCost(g.t); UV.button(bx, by, bw, bh, '升一階（' + c + ' 枚）', () => { const g2 = RL.find(it.k); if (!g2 || g2.t >= RL.tMax()) return; const c2 = RL.upCost(g2.t); if (zyPay(c2) && !RL.up(it.k)) zyRefund(c2); }, 'main'); } }); }
+  /* r3.827.0：鎮妖塔代幣兌換（守塔老兵）改水墨頁：左分頁＝挑戰／器魂勾玉／限時道具，中＝物品圖，右＝說明＋購買／升階 */
+  const SP = { tab: 0, s: 0 }, ZIC = { sz_kongtong: 'relic_01', sz_shennong: 'relic_02', sz_kunlun: 'relic_03', sz_fuxi: 'relic_04', sz_nuwa: 'relic_05', sz_haotian: 'relic_06', sz_lianyao: 'relic_07', sz_donghuang: 'relic_08', sz_pangu: 'relic_09', sz_xuanyuan: 'relic_10', sz_hunshi: 'w_niumo', sz_duotian: 'w_satan' };
+  function shopPanel() { const IP = G.INKP, RL = G.SZRELIC; SP.s = 0;
+    const items = () => SP.tab === 0 ? (RL ? RL.IDS.map(k => ({ k, n: RL.D[k][0], g: RL.find(k), open: RL.unlocked(k) })).sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0)) : []) : ZYS.map(([n, id]) => ({ n: n.replace(/ ×3$/, ''), id, open: 1 }));
+    const tab = (t, i) => ({ t, on: SP.tab === i, f: () => { SP.tab = i; SP.s = 0; G.MENU.scroll.inkzs = 0; } });
+    IP.open({ icon: 'shop', title: '代幣兌換', stat: () => ['代幣', String(F().zy_tok || 0)], tabs: () => (zyOpen().length ? [{ t: '挑戰', on: false, f: () => zyPanel() }] : []).concat([tab('器魂勾玉', 0), tab('限時道具', 1)]), draw(a) { const C = IP.C, z = a.z, { lw, rx, rw, hy } = IP.cols(a), L2 = items(); if (!L2.length) return; SP.s = Math.min(SP.s, L2.length - 1); const it = L2[SP.s];
+      const top = IP.head(SP.tab === 0 ? '器魂勾玉' : '限時道具', a.x, hy, lw); IP.list('inkzs', a.x, top, lw, a.bot - top - 14 * z, L2.map(q => ({ n: q.n, dim: !q.open, tag: SP.tab ? '×3' : !q.open ? '未開放' : q.g ? q.g.t + ' 階' : '', tagc: q.g ? C.up : C.dim })), SP.s, i => { SP.s = i; });
+      const mw = rx - a.x - lw; if (mw > 90 * z) IP.pic('ic_sz_' + (SP.tab ? it.id.slice(3) : ZIC[it.k]), a.x + lw + mw / 2, a.y + a.h * .5, Math.min(mw * .72, 120 * z), it.open ? 1 : .45);
+      const g = it.g, bh = IP.BH(), by = a.bot - bh - 4 * z, bw = Math.min(rw, 184 * z), bx = rx + (rw - bw) / 2; let y = IP.name(it.n, rx, a.y + 48 * z, rw, g ? g.t + ' 階' : null, 21) + 2 * z;
+      if (SP.tab === 1) { const d0 = G.ITEMS && G.ITEMS.IT[it.id]; if (d0) y = IP.para(d0.d, rx, y, rw, 13.5) + 6 * z; y = IP.row('一次換', '3 個', rx, y, rw, IP.rh()); IP.row('花費', '代幣 6 枚', rx, y, rw, IP.rh());
+        const ok = (F().zy_tok || 0) >= 6; IP.btn(bx, by, bw, bh, '兌換', () => { if (zyPay(6) && G.ITEMS) { G.ITEMS.add(it.id, 3); G.UI.toast('換到了 ' + it.n + ' ×3'); } }, ok ? 'main' : 'off'); return; }
+      const lines = g ? G.MAGA.HI[it.k][4](g).map(q => q[0]) : [RL.D[it.k][3] + '（1 階）', RL.D[it.k][4](1), '◇ 3 階：' + RL.D[it.k][5], '◇ 5 階專屬：' + RL.D[it.k][6], '◇ 9 階：' + RL.D[it.k][7]];
+      const lim = by - y - 4 * z, est = s => { G.ctx.font = '700 ' + s * G.FS() + 'px ' + G.FONT_S; return lines.reduce((n, t) => n + G.wrap(t, rw).length, 0) * s * 1.42 * G.FS() + lines.length * 2 * z; }; let fsz = 13; while (fsz > 10 && est(fsz) > lim) fsz -= .5;
+      lines.forEach((t, i) => { y = IP.para(t, rx, y, rw, fsz, t[0] === '◆' ? C.up : t[0] === '◇' ? C.sub : C.ink, fsz * 1.42, i === 0 ? 900 : 700) + 2 * z; });
+      if (!it.open) return IP.btn(bx, by, rw < bw ? rw : bw, bh, it.k === 'sz_hunshi' ? '打倒牛魔王後開放' : it.k === 'sz_duotian' ? '打倒撒旦後開放' : '器冢第 ' + ({ sz_kongtong: 1, sz_shennong: 2, sz_fuxi: 3, sz_nuwa: 4, sz_kunlun: 5, sz_lianyao: 6, sz_haotian: 7, sz_pangu: 8, sz_donghuang: 9, sz_xuanyuan: 10 })[it.k] + ' 層後開放', null, 'off');
+      if (!g) return IP.btn(bx, by, bw, bh, '購買　' + RL.PRICE + ' 枚', () => { if (RL.find(it.k)) return; if (zyPay(RL.PRICE) && !RL.buy(it.k)) zyRefund(RL.PRICE); }, (F().zy_tok || 0) >= RL.PRICE ? 'main' : 'off');
+      if (g.t >= RL.tMax()) return IP.btn(bx, by, bw, bh, g.t >= 9 ? '最高品階' : '器冢全破後開放', null, 'off');
+      const c = RL.upCost(g.t); IP.btn(bx, by, bw, bh, '升一階　' + c + ' 枚', () => { const g2 = RL.find(it.k); if (!g2 || g2.t >= RL.tMax()) return; const c2 = RL.upCost(g2.t); if (zyPay(c2) && !RL.up(it.k)) zyRefund(c2); }, (F().zy_tok || 0) >= c ? 'main' : 'off'); } }); }
   /* 北歐世界樹丘陵：修樹根的洛千機（尾聲〔信〕之後常駐；G12 不是神州地圖，用路人 NPC 放） */
   { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { if (id !== 'G12' || !F().ep_luo_north || !G.AMB) return;
       G.STORY.later(40, () => { if (SC.id !== 'G12') return; const luoTalk = n => { G.DLG.start(L(...rnd2([[say('洛千機', '（一槌敲歪了，樹根抖了一下）……哎呀。'), say('洛千機', '（小聲）……第三次了。'), say('洛千機', '樹根自己動的。真的。')],

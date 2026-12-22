@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.798.0  (2026-12-18)　熟練 12 級以後的攻擊成長放緩
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.798.0  (2026-12-18)　熟練 12 級以後的攻擊成長放緩
  * 舊版    : r3.794.0  (2026-12-17)　打造稀品要靈砂3、傳說要靈砂6＋妖晶2；珍品屋升級說明改
  * 舊版    : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
  * 舊版    : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
  * 舊版    : r3.758.0  (2026-12-14)　須佐之男村內閒話加一句（大蛇睡著）
- * 舊版    : r3.754.0  (2026-12-14)　河童大將搬去妖怪村改由 292 c2_x_move（夜巡＋清淤都完成），不再由夥伴轉告
- * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -128,67 +127,14 @@
   const allItems = () => { const d = rd(); return R.SLOT.map(k => d.eq[k]).filter(Boolean).concat(d.bag); };
   function itemsOf() { const d = rd(), eq = R.SLOT.map(k => d.eq[k]).filter(Boolean), all = eq.concat(d.bag);
     return F.slot === 'all' ? all : F.slot === 'eq' ? eq : all.filter(it => R.TPL[it.t].slot === F.slot); }
-  function gridL(L, top, lw, h, list, onPick, isOn) { const { box, hit, scrollArea, clip, tile } = M.ui, ts = 44 * (G.FS ? G.FS() : 1), gap = 6, cols = Math.max(3, Math.floor((lw - 20 + gap) / (ts + gap)));
-    box(L, top, lw, h); const cy = chips(L + 10, top + 8, lw - 20, SL, k => F.slot === k, k => { F.slot = k; M.scroll.forgeS = 0; });
-    const gy = cy, gh = top + h - gy - 8, off = scrollArea('forgeS', L, gy, lw, gh, Math.ceil(list.length / cols) * (ts + gap)); clip(L, gy, lw, gh);
-    list.forEach((it, k) => { const tx = L + 10 + (k % cols) * (ts + gap), ty = gy + Math.floor(k / cols) * (ts + gap) + off; if (ty > gy + gh || ty + ts < gy) return; tile(tx, ty, ts, it, isOn(it));
-      if (it.en) T('+' + it.en, tx + ts - 3, ty + ts - 7, 9, GOLD, 'right'); hit(tx, Math.max(ty, gy), ts, ts, () => onPick(it)); });
-    if (!list.length) T('沒有裝備', L + lw / 2, gy + 30, 12, DIM, 'center'); ctx.restore(); }
-  /* 裝備卡（自繪）：名稱／強化／基礎屬性／詞綴（點一下鎖定）／勾玉孔 */
-  function card(x, y, w, h, it) { M.ui.box(x, y, w, h); const st = R.itemStats(it), sl = R.TPL[it.t].slot; M.ui.tile(x + 12, y + 12, 46, it, false);
-    T(R.name(it), x + 68, y + 26, 16, QC(it.q), 'left', G.FONT_S); T(R.QUAL[it.q].n + '・' + R.SLOTN[sl] + '・Lv ' + it.lv + (it.set ? '・' + R.SETS[it.set].n + '套裝' : ''), x + 68, y + 48, 11, DIM);
-    /* r3.57.0：卡片內容超過高度時可上下滑動（不再壓到下方按鈕） */
-    const top0 = y + 62, bh = Math.max(30, h - 66), key = 'fcard:' + (it.u || 0), off = M.ui.scrollArea(key, x, top0, w, bh, (F.cTot && F.cTot[key]) || 0), vis = q => q > top0 - 6 && q < top0 + bh + 6;
-    M.ui.clip(x, top0, w, bh); let yy = y + 76 + off; const y00 = yy; const base = ['atk', 'def', 'hp'].filter(k => st[k]).concat(Object.keys(st).filter(k => !['atk', 'def', 'hp'].includes(k) && !it.aff.some(a => a[0] === k))).slice(0, 3); /* r3.63.0：主屬性一定顯示（含強化倍率） */ T(base.map(k => R.STATN[k] + ' ' + st[k]).join('　'), x + 14, yy, 12, INK); yy += 22;
-    it.aff.forEach((a, i) => { const on = lockOf(it).includes(i), ww = w - 28; panel(x + 14, yy - 11, ww, 22, on, on ? GOLD : null); T((on ? '鎖 ' : '　 ') + R.AFF[a[0]][0] + ' +' + (R.affShow ? R.affShow(it, i) : Math.round(a[1] * QM[it.q] * 10) / 10) + R.AFF[a[0]][2], x + 22, yy + 1, 12, on ? GOLD : INK);
-      if (vis(yy)) M.ui.hit(x + 14, yy - 11, ww, 22, () => { const L = lockOf(it), k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else if (L.length + 1 >= it.aff.length) return G.UI.toast('至少要留一條不鎖'); else L.push(i); it.locks = L; delete it.lock; dirty(); }); yy += 26; });
-    const n = holes(it), sk = it.sock || []; if (n) { T('勾玉孔', x + 14, yy + 4, 11, DIM); for (let i = 0; i < n; i++) { const cx = x + 72 + i * 30, g = sk[i];
-      ctx.beginPath(); ctx.arc(cx, yy + 3, 10, 0, 6.283); ctx.fillStyle = g ? '#3f8f6a' : i < sk.length ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.3)'; ctx.fill(); ctx.strokeStyle = i < sk.length ? GOLD : 'rgba(227,194,122,.25)'; ctx.stroke();
-      if (g) T(typeof g === 'string' ? GEMS[g.split(':')[0]][0][0] : G.MAGA ? G.MAGA.glyph(g) : '玉', cx, yy + 4, 10, '#eaffef', 'center'); } yy += 24; }
-    ctx.restore(); (F.cTot = F.cTot || {})[key] = yy - y00 + 20; }
-  /* 勾玉選擇彈窗 */
-  function gemPick(it) { const gm = rd().gems || {}, ks = Object.keys(gm).filter(k => gm[k] > 0).sort(), W2 = Math.min(520, G.LW - 80), H2 = 74 + Math.ceil(Math.max(1, ks.length) / 4) * 52, x = (G.LW - W2) / 2, y = (G.LH - H2) / 2;
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits.length = 0; M.ui.hit(0, 0, G.LW, G.LH, () => { F.pick = 0; }); M.ui.box(x, y, W2, H2); T('選擇要鑲嵌的勾玉', x + 16, y + 24, 14, GOLD, 'left', G.FONT_S);
-    if (!ks.length) T('沒有勾玉（打怪掉落，頭目機率高）', x + 16, y + 56, 12, DIM);
-    ks.forEach((k, i) => { const [t, n] = k.split(':'), bx = x + 16 + (i % 4) * ((W2 - 32) / 4), by = y + 44 + Math.floor(i / 4) * 52, bw = (W2 - 32) / 4 - 6;
-      act(bx, by, bw, 44, GEMS[t][0] + n + '階 ×' + gm[k], '+' + GEMS[t][1] * n + ' ' + R.STATN[t], () => { F.setGem(it, k); F.pick = 0; }); }); }
-  S.xpage = function (ty, tab, L, top, lw, h, cx, cw) { const { box } = M.ui, d = rd(), name = S.xtabs(ty)[tab - 2];
-    if (name === '升級') { box(L, top, cx + cw - L, h); const n = shopLv(ty), c = shopCost(n), up = l => Math.max(0, l - 5),   // r3.53.0：Lv10＋後期效果
-        eff = l => ty === 'smith' ? '打造高品質 +' + 3 * (l - 1) + '%' + (up(l) ? '、強化成功率 +' + 2 * up(l) + '%' : '')
-          : ty === 'goods' ? '武器裝備賣價 +' + 8 * (l - 1) + '%' + (up(l) ? '、打怪金錢 +' + 6 * up(l) + '%' : '') : ty === 'med' ? '藥效 +' + 10 * (l - 1) + '%' + (l >= 10 ? '、喝藥後 3 秒無敵' : '')
-          : ty === 'tea' ? '茶食時間 +' + 20 * (l - 1) + '%・效果 +' + 6 * (l - 1) + '%・品項 ' + (l >= 7 ? 12 : l >= 5 ? 10 : l >= 3 ? 8 : 6) : ty === 'curio' ? '傳說貨架 ' + (l >= 3 ? (25 + 5 * l) + '%' : 'Lv3 開放') + '・名物機率 ' + (3 + 1.5 * l) + '%' + (l >= 3 ? '・6 格' : '・5 格') + (l >= 5 ? '・名物鑑定書' : '') : '貨架品質提升機率 ' + Math.min(100, 11 * (l - 1)) + '%';   // r3.61.0
-      T(({ smith: '鍛冶舖', goods: '雜貨舖', med: '藥舖', tea: '茶食攤', curio: '珍品', peddler: '行商' }[ty] || '店舖') + '　Lv ' + n + '／10', L + 20, top + 32, 18, GOLD, 'left', G.FONT_S); T('目前：' + eff(n), L + 20, top + 64, 13);
-      if (n < 10) { T('下一級：' + eff(n + 1), L + 20, top + 90, 13, OK); act(L + 20, top + 112, 300, 52, '升級店舖', costTxt(c), () => F.upShop(ty), canPay(c), true); } else T('已達最高等級', L + 20, top + 90, 13, OK); return; }
-    if (name === '勾玉') { const gm = d.gems || (d.gems = {}), TY = Object.keys(GEMS), rh = Math.min(52, (h - 46) / TY.length), cw5 = (lw - 108) / 5;   /* r3.24.0：勾玉改成表格（一列一種、1～5 階） */
-      box(L, top, lw, h); T('種類', L + 14, top + 22, 12, DIM); for (let n = 1; n <= 5; n++) T(n + ' 階', L + 96 + (n - 0.5) * cw5, top + 22, 12, DIM, 'center');
-      TY.forEach((t, r) => { const y = top + 34 + r * rh; T(GEMS[t][0], L + 14, y + rh / 2, 14, INK, 'left', G.FONT_S); T(R.STATN[t] || t, L + 14, y + rh / 2 + 15, 9, DIM);
-        for (let n = 1; n <= 5; n++) { const k = t + ':' + n, c = gm[k] || 0, bx = L + 96 + (n - 1) * cw5, on = F.gsel === k; panel(bx + 2, y + 3, cw5 - 4, rh - 6, on);
-          T(c ? '×' + c : '—', bx + cw5 / 2, y + rh / 2 + 1, 13, c ? (c >= 3 && n < 5 ? OK : GOLD) : DIM, 'center', G.FONT, 800); M.ui.hit(bx, y, cw5, rh, () => { F.gsel = k; }); } });
-      box(cx, top, cw, h); const k = F.gsel || (TY.map(t => t + ':1').find(x => gm[x] > 0) || 'atk:1'), [t, n] = k.split(':'), c = gm[k] || 0;
-      T(GEMS[t][0] + '之勾玉　' + n + ' 階', cx + 18, top + 32, 18, GOLD, 'left', G.FONT_S); T('鑲嵌效果：' + R.STATN[t] + ' +' + Math.round(GEMS[t][1] * n * 10) / 10, cx + 18, top + 60, 13); T('持有 ' + c + ' 顆　（綠色數字＝可合成）', cx + 18, top + 82, 12, DIM);
-      if (+n < 5) act(cx + 18, top + 100, 220, 48, '合成 → ' + (+n + 1) + ' 階', '3 顆＋錢 ' + 150 * n, () => F.merge(k), c >= 3 && d.gold >= 150 * n, true);
-      const pl = F.mergePlan(); act(cx + 18, top + 160, 220, 48, '一鍵合成全部', pl.n ? '合成 ' + pl.n + ' 次＋錢 ' + pl.cost : '沒有可合成的', () => F.mergeAll(), pl.n > 0 && d.gold >= pl.cost, false);
-      T('由低階往高階，同種 3 顆合 1 顆，直到不能再合。', cx + 18, top + 224, 11, DIM); return; }
-    if (name === '打造') return craftPage(L, top, lw, h, cx, cw);
-    /* 強化 */
-    const list = itemsOf(); if (F.sel && !list.includes(F.sel) && !allItems().includes(F.sel)) F.sel = null;
-    if (F.mode === 'xfer') gridL(L, top, lw, h, list.filter(x => x !== F.sel && d.bag.includes(x) && x.aff.length), x => { F.src = x; }, x => x === F.src);
-    else gridL(L, top, lw, h, list, x => { F.sel = x; F.src = null; }, x => x === F.sel);
-    const it = F.sel; if (!it) { box(cx, top, cw, h); T('從左邊選一件裝備', cx + cw / 2, top + h / 2 - 10, 14, DIM, 'center'); { ctx.font = `500 ${11 * G.FS()}px ${G.FONT}`; G.wrap('強化上限 +' + enCap() + '（依通關難度：普通 20／困難 30／修羅 40／無間 50）', cw - 32).forEach((l, k) => T(l, cx + cw / 2, top + h / 2 + 14 + k * 17 * G.FS(), 11, DIM, 'center')); }; return; }
-    const AH = 54, rows = 2, IR = G.FORGE2 && F.mode !== 'xfer' ? 42 : 0, ch = h - rows * (AH + 6) - 4 - IR; card(cx, top, cw, ch, it); const aw = (cw - 12) / 3, ay = top + ch + 6 + IR; if (IR) G.FORGE2.info(it, cx, top + ch + 4, cw, IR - 4);   // r3.63.0：強化預覽列
-    if (F.mode === 'xfer') { const s = F.src; panel(cx, ay, cw * 0.62, AH * 2 + 6, true); T('移轉：從左邊選「素材」裝備（會消耗）', cx + 12, ay + 20, 12, GOLD);
-      T(s && s.aff.length ? '素材：' + R.name(s) + '　→　' + R.AFF[s.aff[0][0]][0] + ' +' + s.aff[0][1] : '素材：未選', cx + 12, ay + 46, 12, s ? INK : DIM); T('取代目標最弱的一條詞綴', cx + 12, ay + 70, 11, DIM);
-      act(cx + cw * 0.62 + 6, ay, cw * 0.38 - 6, AH, '確認移轉', '妖玉 3', () => { F.transfer(it, s); F.mode = 0; }, !!(s && s.aff.length) && (d.yg || 0) >= 3, true);
-      act(cx + cw * 0.62 + 6, ay + AH + 6, cw * 0.38 - 6, AH, '取消', '', () => { F.mode = 0; F.src = null; }); return; }
-    const c = enCost(it), mk = matOf(it), cap = (it.en || 0) >= enCap(), r = enRate(it), emp = (it.sock || []).indexOf(null) >= 0;
-    const A2 = [['強化 +' + ((it.en || 0) + 1), cap ? '已達上限 +' + enCap() : c.g + ' 錢・' + R.MATS[mk].n + ' ' + c.m[mk] + (c.dm && G.ECON ? '・' + Object.keys(c.dm).map(k => G.ECON.name(k) + ' ' + c.dm[k]).join('・') : '') + (r < 1 ? '・' + Math.round(r * 100) + '%' : ''), () => F.enhance(it), !cap && d.gold >= c.g && (d.mats[mk] || 0) >= c.m[mk] && (!c.dm || !G.ECON || G.ECON.dmOk(c.dm)), true],   // r3.106.0：難度素材
-      ['打洞', (it.sock || []).length >= holes(it) ? '孔已滿' : 200 * ((it.sock || []).length + 1) + ' 錢・妖玉 1', () => F.drill(it), (it.sock || []).length < holes(it)],
-      ['鑲嵌勾玉', emp ? '選擇勾玉' : '沒有空孔', () => { F.pick = 1; }, emp],
-      ['銘刻', it.aff.length ? (c2 => '重抽未鎖詞綴・' + c2.g + ' 錢' + (c2.y ? '・妖玉 ' + c2.y : '') + (c2.n ? '（鎖 ' + c2.n + ' 條）' : ''))(F.rerollCost(it)) : '沒有詞綴', () => F.reroll(it), !!it.aff.length],
-      ['詞綴移轉', '妖玉 3', () => { F.mode = 'xfer'; F.src = null; F.slot = 'all'; }, !!it.aff.length],
-      [it.lk ? '解除鎖定' : '鎖定裝備', it.lk ? '可以被賣出' : '不會被賣出', () => { it.lk = !it.lk; dirty(); }]];
-    A2.forEach(([t, cs, f, ok, mn], i) => act(cx + (i % 3) * (aw + 6), ay + Math.floor(i / 3) * (AH + 6), aw, AH, t, cs, f, ok, mn));
-    if (F.pick) { if (G.MAGA && G.MAGA.pickPop) G.MAGA.pickPop(it, () => { F.pick = 0; }); else gemPick(it); } };
+  /* r3.827.0：店舖升級頁改到 440（水墨）；這裡給效果文字與費用 */
+  const up5 = l => Math.max(0, l - 5);   // r3.53.0：Lv10＋後期效果
+  F.shopEff = (ty, l) => ty === 'smith' ? [['打造高品質', '+' + 3 * (l - 1) + '%']].concat(up5(l) ? [['強化成功率', '+' + 2 * up5(l) + '%']] : [])
+    : ty === 'goods' ? [['裝備賣價', '+' + 8 * (l - 1) + '%']].concat(up5(l) ? [['打怪金錢', '+' + 6 * up5(l) + '%']] : []) : ty === 'med' ? [['藥效', '+' + 10 * (l - 1) + '%']].concat(l >= 10 ? [['喝藥後', '3 秒無敵']] : [])
+    : ty === 'tea' ? [['茶食時間', '+' + 20 * (l - 1) + '%'], ['茶食效果', '+' + 6 * (l - 1) + '%'], ['品項', (l >= 7 ? 12 : l >= 5 ? 10 : l >= 3 ? 8 : 6) + ' 種']]
+    : ty === 'curio' ? [['傳說貨架', l >= 3 ? (25 + 5 * l) + '%' : 'Lv3 開放'], ['名物機率', (3 + 1.5 * l) + '%'], ['貨架', l >= 3 ? '6 格' : '5 格']].concat(l >= 5 ? [['名物鑑定書', '有賣']] : []) : [['貨架品質提升', Math.min(100, 11 * (l - 1)) + '%']];
+  F.shopUp = ty => { const n = shopLv(ty), c = shopCost(n); return { n, c, ok: n < 10 && canPay(c) }; };
+  /* r3.827.0：強化、打造的畫面改到 449（水墨）；這裡只留規則與費用 */
   /* ---------- 打造頁 ---------- */
   const CN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
   const setCh = s => { const m = /第([一二三四五六七八九十]+)/.exec(s.region || ''); return m ? CN[m[1]] || 1 : 1; };
@@ -206,63 +152,9 @@
     const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, R.affVal(k, lv)]); }
     if (F.caff && it.aff.length) { it.aff[0] = [F.caff, R.affVal(F.caff, lv, 1.1)]; }   /* r3.506.0：±25% */
     R.addItem(it); G.UI.banner('打造完成', R.name(it) + '（' + R.QUAL[it.q].n + (up ? '・品質提升！' : '') + '）'); dirty(); };
-  /* r3.789.0：打造頁重排——左：套裝卡（名稱＋身上件數徽章／未解鎖章節、2 件／4 件效果）；右：部位／品質／詞綴三列固定標籤（全名、自動換行）、成品預覽卡、素材表、打造鈕 */
-  const fit = (t, w, sz, wt) => { ctx.font = `${wt || 700} ${sz * G.FS()}px ${G.FONT}`; if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
-  let VIS = null;   /* 右欄可見範圍（捲動時，看不到的晶片不接點擊） */
-  function wchips(x, y, w, list, cur, pick, hh) { const fs = G.FS(); hh = hh || Math.round(26 * fs); ctx.font = `700 ${12 * fs}px ${G.FONT_S}`; let xx = x, yy = y;
-    for (const [k, n, col] of list) { const cw = Math.max(40 * fs, ctx.measureText(n).width + 16 * fs); if (xx > x && xx + cw > x + w) { xx = x; yy += hh + 5; } const on = cur(k);
-      panel(xx, yy, cw, hh, on, col && on ? col : null); T(n, xx + cw / 2, yy + hh / 2 + 1, 12, on ? (col || GOLD) : DIM, 'center', G.FONT_S); if (!VIS || (yy >= VIS[0] - 2 && yy + hh <= VIS[1] + 2)) M.ui.hit(xx, yy, cw, hh, () => pick(k)); xx += cw + 5; ctx.font = `700 ${12 * fs}px ${G.FONT_S}`; }
-    return yy + hh + 8; }
-  function craftPage(L, top, lw, h, cx, cw) { const { box, scrollArea, clip, hit } = M.ui, d = rd(), SK = Object.keys(R.SETS), fs = G.FS();
-    const nEq = k => Object.values(d.eq).filter(it => it && it.set === k).length;
-    box(L, top, lw, h); T('套裝', L + 14, top + 20, 13, GOLD, 'left', G.FONT_S); T('點選要打造的套裝', L + lw - 14, top + 20, 10, DIM, 'right');
-    const gy = top + 34, gh = h - 40, RH = Math.round(66 * fs), off = scrollArea('craftS', L, gy, lw, gh, SK.length * (RH + 6) + 4); clip(L, gy, lw, gh);
-    SK.forEach((k, i) => { const s = R.SETS[k], y = gy + i * (RH + 6) + off, op = setOpen(k), n = nEq(k); if (y > gy + gh || y + RH < gy) return; const x0 = L + 8, w0 = lw - 16;
-      panel(x0, y, w0, RH, F.cset === k); if (!op) { ctx.fillStyle = 'rgba(60,50,40,.18)'; G.rr(x0, y, w0, RH, 8); ctx.fill(); }
-      const badge = op ? '身上 ' + n + '／4' : '第 ' + setCh(s) + ' 章開放'; ctx.font = `700 ${10 * fs}px ${G.FONT}`; const bw = ctx.measureText(badge).width + 14 * fs, bh = 17 * fs, bx = x0 + w0 - bw - 10, by = y + 9;
-      ctx.fillStyle = !op ? 'rgba(120,110,100,.35)' : n >= 4 ? 'rgba(80,140,70,.55)' : n >= 2 ? 'rgba(170,120,40,.5)' : 'rgba(110,80,50,.22)'; G.rr(bx, by, bw, bh, bh / 2); ctx.fill(); T(badge, bx + bw / 2, by + bh / 2 + 1, 10, op ? INK : DIM, 'center');
-      T(fit(s.n, bx - x0 - 20, 14, 900), x0 + 12, y + 18, 14, op ? INK : DIM, 'left', G.FONT_S);
-      const c2 = op && n >= 2 ? OK : op ? DIM : 'rgba(163,151,131,.55)', c4 = op && n >= 4 ? OK : op ? DIM : 'rgba(163,151,131,.55)';
-      T('2 件', x0 + 12, y + RH * 0.58, 10, op ? GOLD : DIM); T(fit(s.d2, w0 - 64 * fs, 11), x0 + 12 + 36 * fs, y + RH * 0.58, 11, c2);
-      T('4 件', x0 + 12, y + RH * 0.84, 10, op ? GOLD : DIM); T(fit(s.d4, w0 - 64 * fs, 11), x0 + 12 + 36 * fs, y + RH * 0.84, 11, c4);
-      hit(x0, Math.max(y, gy), w0, Math.min(RH, gy + gh - Math.max(y, gy)), () => { F.cset = k; }); }); ctx.restore();
-    box(cx, top, cw, h); const LBW = Math.round(48 * fs), rx = cx + 14 + LBW, rw = cw - 28 - LBW, ROW = Math.round(26 * fs), BH = Math.round(42 * Math.min(fs, 1.15)), BAR = BH + 18, vh = h - BAR;
-    const roff = scrollArea('craftR', cx, top, cw, vh, F._crH || 0); clip(cx, top, cw, vh); VIS = [top, top + vh]; let y = top + 12 + roff;
-    const lab = (t, yy) => T(t, cx + 14, yy + ROW / 2 + 1, 12, GOLD, 'left', G.FONT_S);
-    lab('部位', y); y = wchips(rx, y, rw, R.SLOT.map((k, i) => [i, R.SLOTN[k]]), i => F.cs === i, i => { F.cs = i; }, ROW);
-    lab('品質', y); y = wchips(rx, y, rw, QG.map(q => [q[0], q[1] + ' 以上', QC(q[0])]), q => F.cq === q, q => { F.cq = q; }, ROW);
-    const AK = ['atk', 'def', 'hp', 'crit', 'critD', 'cdr', 'ls'].filter(k => R.AFF[k]);
-    lab('詞綴', y); y = wchips(rx, y, rw, [[null, '隨機']].concat(AK.map(k => [k, R.AFF[k][0]])), k => F.caff === k, k => { F.caff = k; }, ROW);
-    ctx.strokeStyle = 'rgba(150,110,60,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx + 14, y + 1); ctx.lineTo(cx + cw - 14, y + 1); ctx.stroke(); y += 10;
-    /* 成品預覽卡 */
-    const c = F.craftCost(), s = R.SETS[F.cset], sl = R.SLOT[F.cs], have = nEq(F.cset), PH = Math.round(66 * fs), ts = PH - 14;
-    panel(cx + 12, y, cw - 24, PH, false); const tk = Object.keys(R.TPL).filter(t => R.TPL[t].slot === sl), tpl = tk.length ? tk.reduce((a, t) => Math.abs((R.TPL[t].lv || 1) - d.lv) < Math.abs((R.TPL[a].lv || 1) - d.lv) ? t : a, tk[0]) : null;
-    if (tpl) M.ui.tile(cx + 19, y + 7, ts, { t: tpl, q: F.cq, lv: d.lv, set: F.cset, aff: [] }, false);
-    const px = cx + 19 + ts + 12, pw = cw - 24 - ts - 30;
-    T(fit(s.n + '・' + R.SLOTN[sl], pw, 14, 900), px, y + PH * 0.27, 14, QC(F.cq), 'left', G.FONT_S);
-    T(fit(R.QUAL[F.cq].n + ' 以上・詞綴 ' + R.QUAL[F.cq].aff + ' 條' + (F.caff ? '（必含 ' + R.AFF[F.caff][0] + '）' : '（隨機）'), pw, 11), px, y + PH * 0.55, 11, INK);
-    const nx = Math.min(4, have + 1), hint = have >= 4 ? '套裝已滿 4 件' : nx === 2 ? '打造後觸發 2 件效果' : nx === 4 ? '打造後觸發 4 件效果' : '再 ' + ((nx < 2 ? 2 : 4) - nx) + ' 件觸發下一段效果';
-    T(fit('套裝 ' + have + ' → ' + nx + '／4　' + hint, pw, 11), px, y + PH * 0.82, 11, nx === 2 || nx === 4 ? OK : DIM); y += PH + 10;
-    /* 素材表 */
-    const need = [['錢', c.g, d.gold], ['妖玉', c.y, d.yg || 0]].concat(Object.keys(c.m).map(k => [R.MATS[k].n, c.m[k], d.mats[k] || 0, R.MATS[k].c])).concat(Object.keys(c.dm).map(k => [DMN[k], c.dm[k], dmS()[k] || 0, k === 'yosho' ? '#c095f0' : '#9fd8ff']));
-    const MH = Math.round(24 * fs), COL = cw - 30 > 300 * fs ? 2 : 1, mw = COL === 2 ? (cw - 30) / 2 : cw - 24, wan = v => v >= 100000 ? (v / 10000).toFixed(v >= 1e6 ? 0 : 1) + '萬' : '' + v; T('所需素材', cx + 14, y + 8, 12, GOLD, 'left', G.FONT_S); y += 18;
-    need.forEach(([n, v, hv, col], i) => { const bx = cx + 12 + (i % COL) * (mw + 6), by = y + Math.floor(i / COL) * (MH + 5), ok = hv >= v;
-      ctx.fillStyle = ok ? 'rgba(110,80,50,.08)' : 'rgba(190,70,50,.12)'; G.rr(bx, by, mw, MH, 6); ctx.fill();
-      ctx.fillStyle = col || (n === '錢' ? '#e3c27a' : '#9fe0ef'); ctx.beginPath(); ctx.arc(bx + 12, by + MH / 2, 4 * fs, 0, 6.3); ctx.fill();
-      T(n, bx + 22, by + MH / 2 + 1, 12, INK); T((ok ? '✓ ' : '✗ ') + wan(hv) + '／' + v, bx + mw - 10, by + MH / 2 + 1, 12, ok ? OK : BAD, 'right'); });
-    F._crH = y + Math.ceil(need.length / COL) * (MH + 5) + 8 - (top + roff); ctx.restore(); VIS = null;
-    if ((M.scroll.craftR || 0) < (F._crH || 0) - vh - 2 && G.UIV2 && G.UIV2.more) G.UIV2.more(cx + 1, top + vh, cw - 2);   /* 下面還有素材 */
-    ctx.strokeStyle = 'rgba(150,110,60,.35)'; ctx.beginPath(); ctx.moveTo(cx + 10, top + vh + 0.5); ctx.lineTo(cx + cw - 10, top + vh + 0.5); ctx.stroke();
-    const ok = need.every(([, v, hv]) => hv >= v) && setOpen(F.cset), miss = need.filter(([, v, hv]) => hv < v).map(q => q[0]);
-    const BW = Math.min(220, (cw - 28) * 0.55);
-    T(fit(s.n + '・' + R.SLOTN[sl] + '・' + R.QUAL[F.cq].n, cw - BW - 44, 12), cx + 16, top + vh + BAR / 2 - 7, 12, QC(F.cq), 'left', G.FONT_S); T('錢 ' + wan(d.gold) + '／' + c.g, cx + 16, top + vh + BAR / 2 + 10, 10, d.gold >= c.g ? DIM : BAD);
-    act(cx + cw - BW - 12, top + vh + (BAR - BH) / 2, BW, BH, '打造', !setOpen(F.cset) ? '套裝未解鎖' : miss.length ? (miss.length > 2 ? '缺 ' + miss.length + ' 項素材' : '缺：' + miss.join('、')) : '錢 ' + c.g + (c.y ? '・妖玉 ' + c.y : ''), () => F.craft(), ok, true); }
+  F.X = { itemsOf, SL, enCost, enRate, matOf, lockOf, setOpen, setCh, QG, MK, DMN, dmS };   /* r3.827.0：給水墨工坊頁（449）用 */
   /* ---------- 賣出：品質晶片＋確認 ---------- */
   F.sq = { 0: 1, 1: 1 };
-  F.sellBar = function (L, y, w) { const d = rd(), L2 = d.bag.filter(it => F.sq[it.q] && !it.set && !it.lk), g = L2.reduce((a, it) => a + R.value(it), 0);
-    chips(L + 10, y, w * 0.56, [0, 1, 2, 3].map(q => [q, R.QUAL[q].n, QC(q)]), q => !!F.sq[q], q => { F.sq[q] = !F.sq[q]; }, 32);
-    act(L + 16 + w * 0.56, y, w * 0.44 - 26, 32, '賣出 ' + L2.length + ' 件', '', () => { const n0 = d.bag.length; d.bag = d.bag.filter(it => !L2.includes(it)); d.gold += g; dirty(); G.UI.toast('賣出 ' + (n0 - d.bag.length) + ' 件　錢 +' + g); }, L2.length > 0, true);
-    T('套裝與鎖定裝備不會賣出　合計 +' + g + ' 錢', L + 12, y - 8, 10, DIM); };
   /* ---------- 選單「裝備→素材」分頁：素材／妖玉／勾玉數量 ---------- */
   M.PAGE['素材'] = function (x, y, w, h) { const d = rd(), gm = d.gems || {}; M.ui.box(x, y, w, h); T('打造素材', x + 16, y + 26, 15, GOLD, 'left', G.FONT_S);
     const cw = Math.min(200, (w - 40) / 3); MK.forEach((k, i) => { const bx = x + 16 + (i % 3) * (cw + 8), by = y + 40 + Math.floor(i / 3) * 52; panel(bx, by, cw, 44); T(R.MATS[k].n, bx + 12, by + 16, 12, R.MATS[k].c, 'left', G.FONT_S); T('× ' + (d.mats[k] || 0), bx + 12, by + 33, 13, INK); });

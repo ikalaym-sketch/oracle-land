@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/332_dojo.js
- * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.706.0  (2026-12-12)　無刀取：冷卻倍率 DJ.mutoK、成功通知 DJ.onMuto（給 337 無刀之手甲）
  * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「道場」按鈕補上 grid 參數（之前按鈕沒畫出來）
  * 舊版    : r3.700.0  (2026-12-12)　新增：道場制度第一批（系統）——依 claude/2026-12-12_1725_DOJO_KENGO_PLAN_v4
@@ -145,6 +146,9 @@
     const l0 = O.list, isDj = () => DJ.gated() && (M.sel.tcat || 0) === l0().length;
     O.list = () => DJ.gated() ? l0().concat([['心得', '#f0a878']]) : l0();
     const P1 = M.PAGE['修練']; M.PAGE['修練'] = function (x, y, w, h) { if (isDj()) return page(x, y, w, h); return P1.apply(this, arguments); };
+    /* r3.827.0：裝上／卸下心得（水墨修練頁 442 共用） */
+    DJ.wear = q => { const o = D(), n = DJ.slots(), own = !!o.kg[q.id]; if (!own) return; if (G.mode === 'play' && G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900)) return G.UI.toast('戰鬥中不能更換心得');
+          const j = o.eq.indexOf(q.id); if (j >= 0) o.eq.splice(j, 1); else if (o.eq.filter(id => o.kg[id]).length < n) o.eq.push(q.id); else return G.UI.toast(n ? '心得欄已滿（' + n + ' 格）' : '初段開放心得欄'); G.SAVE.markDirty(); };
     function page(x, y, w, h) { const { box, button, hit } = M.ui, C = G.C, ctx = G.ctx, fs = G.FS(), o = D(), r = DJ.real(), n = DJ.slots();
       box(x, y, w, h); let yy = y + 18;
       G.txt('道場段位：' + (r < 0 ? '未入門' : RANKN[r]), x + 14, yy, 14, '#f3d98a', 'left', G.FONT_S, 900); yy += 26 * fs;
@@ -157,8 +161,7 @@
         ctx.fillStyle = on ? 'rgba(150,90,40,.55)' : 'rgba(255,255,255,.05)'; G.rr(cx, cy, cw, ch, 8); ctx.fill(); if (on) { ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 1.4; G.rr(cx + .5, cy + .5, cw - 1, ch - 1, 8); ctx.stroke(); }
         G.txt(own ? q.n + (on ? '　裝備中' : '') : '？？？', cx + 10, cy + 15 * fs, 13, own ? C.ink : C.dim, 'left', G.FONT_S, 900);
         G.txt(own ? q.d : '擊敗某處的劍豪（' + KGN[q.from] + '）', cx + 10, cy + 34 * fs, 10.5, own ? C.sub : C.dim, 'left', G.FONT, 700, cw - 20);
-        hit(cx, cy, cw, ch, () => { if (!own) return; if (G.mode === 'play' && G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900)) return G.UI.toast('戰鬥中不能更換心得');
-          const j = o.eq.indexOf(q.id); if (j >= 0) o.eq.splice(j, 1); else if (o.eq.filter(id => o.kg[id]).length < n) o.eq.push(q.id); else return G.UI.toast(n ? '心得欄已滿（' + n + ' 格）' : '初段開放心得欄'); G.SAVE.markDirty(); }); });
+        hit(cx, cy, cw, ch, () => DJ.wear(q)); });
       if (DJ.samu() && r >= 1) { const by = yy + 8 + 4 * (ch + 8) + 10; G.txt('武士段位被動：' + SAMU.slice(1, r + 1).filter(Boolean).map(q => q[0]).join('、'), x + 14, by, 11, '#9fd49f', 'left', G.FONT, 700, w - 28); } ctx.restore(); } })();
 
   /* ---------- 測試頁 ---------- */

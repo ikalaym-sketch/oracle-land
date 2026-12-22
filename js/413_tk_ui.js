@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/413_tk_ui.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.821：軍事畫面改版（兵種站姿、兵力條、資源圖示、城防卡）
- * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 說明    : 天下爭霸——第 1 批畫面與操作。
  *           選勢力（22 家卡片、讀檔）→ 天下圖 ⇄ 區域圖；頂列（年季回合、命令數、5 種資源、系統）；指令列（內政、人事、外交、軍事、出征、結束回合）；
  *           據點資訊卡（左下）；面板：領地一覽、城（4 項開發、建築格、本丸、城主、委任）、據點（產出建物、據點等級、升分城）、選武將、選建物、武將一覽、系統（存讀檔、回首頁）。
@@ -44,7 +44,7 @@ G.TK = G.TK || {};
   const regName = r => D().R[r].n;
   const ownTxt = r => { const o = TK.regOwner(r); return o ? fname(o) + '領' : D().RS[r].every(i => !S().X[i].o) ? '野怪占領' : '多方／未統一'; };
 
-  U.open = function (scr) { U.histOn(); V.scr = scr; V.pnl = null; V.sc = 0; if (scr === 'sel') { V.pick = null; V.saves = ['auto', 1, 2, 3].map(k => [k, TK.peek(k)]); } if (scr === 'world') goWorld(); };
+  U.open = function (scr) { U.histOn(); V.scr = scr; V.pnl = null; V.sc = 0; if (scr === 'sel') { V.pick = null; V.selCam = null; V.selIn = 0; V.selP = null; V.saves = ['auto', 1, 2, 3].map(k => [k, TK.peek(k)]); } if (scr === 'world') goWorld(); };
   function panel(p) { V.pnl = p; V.sc = 0; }
   function goRegion(r, site, from) { V.scr = 'region'; V.reg = r; V.site = site || null; V.wsel = null; V.army = null; V.pnl = null; const s = site && D().S[site], a = from && M.arrival(r, from); M.focus(s ? [s.xy] : a ? [a] : D().RS[r].map(id => D().S[id].xy)); }   // 從相鄰區過來：鏡頭對準回程口內側的落點
   function goWorld(r) { V.scr = 'world'; V.site = null; V.army = null; V.wsel = null; const xy = D().R[r || D().S[S().F[pf()].capId].r].xy; M.focus([xy], 1.6); }
@@ -64,7 +64,7 @@ G.TK = G.TK || {};
   /* ======================= 繪製 ======================= */
   U.draw = function () { if (V._ec && !V.pnl && !(S().pend && S().pend.length) && TK.INTEL) { V._ec = 0; TK.INTEL.check(); } B = []; const c = ctx(); c.fillStyle = '#0d0b10'; c.fillRect(0, 0, G.LW, G.LH);
     if (V.pnl && V.pnl.k === 'war') { reg = true; drawPanel(); return; }   // 即時戰鬥：只畫戰場
-    if (V.scr === 'sel') { reg = !V.pnl; drawSel(); reg = true; if (V.pnl) drawPanel(); return; }
+    if (V.scr === 'sel') { reg = !V.pnl; if (U.selDraw && TK.U2 && TK.U2.meta && TK.CARD.btn) U.selDraw(); else drawSel();   /* r3.827：選勢力改新版（435） */ reg = true; if (V.pnl) drawPanel(); return; }
     if (!S()) { U.open('sel'); return; }
     reg = !V.pnl;
     for (const a of S().A) a._s = null;
@@ -76,6 +76,7 @@ G.TK = G.TK || {};
     reg = true; if (V.pnl) drawPanel(); };
 
   /* ---------- 選勢力 ---------- */
+  U.selStart = () => { TK.newGame(V.pick, (Date.now() & 0x7fffffff) || 7); TK.save('auto'); U.open('world'); toast(TK.timeTxt() + '　' + D().FB[pf()].n + ' 起兵'); };
   function drawSel() { const c = ctx(), F = D().F, x0 = 16 + G.SAFE.l, y0 = 50, PW = Math.min(300, G.LW * 0.36), GW = G.LW - x0 * 2 - PW - 12, cols = Math.max(2, Math.min(4, Math.floor(GW / 120))), gap = 6,   /* r3.825：每格至少 120 寬，名稱不截斷 */ w = (GW - gap * (cols - 1)) / cols;   /* 左：勢力卡；右：勢力主半身像＋介紹 */
     const bg = M.img('tenka_world'); if (bg) { const k = Math.max(G.LW / 1792, G.LH / 1024); c.drawImage(bg, (G.LW - 1792 * k) / 2, (G.LH - 1024 * k) / 2, 1792 * k, 1024 * k); } c.fillStyle = 'rgba(10,6,4,.62)'; c.fillRect(0, 0, G.LW, G.LH);
     if (!K.h3('ui_title_plate', x0, 8, 260, 34)) box(x0, 8, 260, 34, '#1a0f0c', '#c9a45c'); G.txt('天下爭霸　選擇勢力', x0 + 130, 25.5, 15, '#f0d896', 'center', G.FONT_S, 900);
@@ -97,7 +98,7 @@ G.TK = G.TK || {};
       let yy = py + Math.max(bs, 92) + 26; yy += para(f.d || '', px + 14, yy, PW - 28, 13, K.P.ink, 19) * 19 + 8;
       if (hs.length && yy < py + ph - 24) { G.txt('武將', px + 14, yy, 12, K.P.acc, 'left', G.FONT_S, 900); para(hs.join('、'), px + 52, yy, PW - 66, 12, K.P.sub, 17); } }
     K.lacquer(x0, by - 4, G.LW - x0 * 2, 42);
-    btn(G.LW - x0 - 170, by + 2, 160, 32, f ? '以「' + f.n + '」開始' : '開始', () => { TK.newGame(V.pick, (Date.now() & 0x7fffffff) || 7); TK.save('auto'); U.open('world'); toast(TK.timeTxt() + '　' + D().FB[pf()].n + ' 起兵'); }, { main: 1, off: !f, why: '先選一個勢力', fs: 14 });
+    btn(G.LW - x0 - 170, by + 2, 160, 32, f ? '以「' + f.n + '」開始' : '開始', () => U.selStart(), { main: 1, off: !f, why: '先選一個勢力', fs: 14 });
     btn(G.LW - x0 - 282, by + 2, 104, 32, '讀取存檔', () => panel({ k: 'load' }), { fs: 13 });
     btn(G.LW - x0 - 394, by + 2, 104, 32, '返回首頁', () => TK.exit(), { fs: 13 }); }
 
@@ -667,9 +668,10 @@ G.TK = G.TK || {};
     if (V.pnl && V.pnl.k === 'war') { if (TK.WAR && TK.WAR.pan) TK.WAR.pan(dx, dy); return; }   // 大合戰：左右拖曳看戰場
     if (V.pnl && U.ext[V.pnl.k] && U.ext[V.pnl.k].pan) { U.ext[V.pnl.k].pan(dx, dy, { x: q.sx, y: q.sy }); return; }   /* 用按下的位置決定拖的是地圖還是側欄 */   // 城內畫面：拖曳平移（419）
     if (V.pnl) { V.sc = Math.max(0, Math.min(maxSc, V.sc - dy)); return; }
+    if (V.scr === 'sel') { if (V.selP && V.selP.pk) V.sc = Math.max(0, Math.min(maxSc, V.sc - dy)); else { V.selGo = 0; M.pan(dx, dy); } return; }   /* r3.827：選勢力——清單開著捲清單，否則拖地圖 */
     if (V.scr === 'world' || V.scr === 'region') M.pan(dx, dy); };
   U.up = function (p, id) { if (TK.dcClear) TK.dcClear(); V.press = null; if (TK.CTRL && TK.CTRL.up(p, id)) return; const er = V.pnl && U.ext[V.pnl.k] && U.ext[V.pnl.k].rel; if (er) er();   /* 419：放開後的慣性 */ if (V.drag) { V.drag = null; return; } const q = ptr.get(id); ptr.delete(id); if (ptr.size < 2) pinch = null; if (!q || q.mv) return; tap(p); };
-  U.wheel = function (p, dy) { const ez = (V.pnl && U.ext[V.pnl.k] && U.ext[V.pnl.k].zoom) || (V.pnl && V.pnl.k === 'war' && TK.WAR ? TK.WAR.zoom : null); if (ez && !(V.pnl.sel && p.x > G.LW - 290)) { ez(dy < 0 ? 1.12 : 1 / 1.12, p); return; } if (V.pnl) { V.sc = Math.max(0, Math.min(maxSc, V.sc + dy)); return; } if (V.scr === 'world' || V.scr === 'region') M.zoom(dy < 0 ? 1.12 : 1 / 1.12, p); };
+  U.wheel = function (p, dy) { const ez = (V.pnl && U.ext[V.pnl.k] && U.ext[V.pnl.k].zoom) || (V.pnl && V.pnl.k === 'war' && TK.WAR ? TK.WAR.zoom : null); if (ez && !(V.pnl.sel && p.x > G.LW - 290)) { ez(dy < 0 ? 1.12 : 1 / 1.12, p); return; } if (V.pnl || (V.scr === 'sel' && V.selP && V.selP.pk)) { V.sc = Math.max(0, Math.min(maxSc, V.sc + dy)); return; } if (V.scr === 'world' || V.scr === 'region') M.zoom(dy < 0 ? 1.12 : 1 / 1.12, p); };
   U.key = function (k) { if (TK.CTRL && TK.CTRL.key(k)) return; if (k !== 'escape') { if (k === 'enter' && V.scr !== 'sel' && !V.pnl) endTurn(); return; }
     const ex = V.pnl && U.ext[V.pnl.k]; if (ex && ex.esc && ex.esc(V.pnl)) return;   /* 城內：先關右側詳情窗 */
     if (V.pnl) closePanel(); else if (V.site || V.army || V.wsel) { V.site = null; V.army = null; V.wsel = null; } else if (V.scr === 'region') goWorld(V.reg); else if (V.scr === 'world') panel({ k: 'sys' }); };

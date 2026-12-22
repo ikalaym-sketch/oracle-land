@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 127_forge3.js
- * Version : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
+ * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.101.0  (2026-11-26)
  * 變更    : r3.101.0 新增。裝備詞條鍛鍊（平衡第 7 步後半）＋新詞條。
@@ -61,28 +62,6 @@
 
   /* ---------- 鍛冶舖分頁「鍛鍊」 ---------- */
   const xt0 = S.xtabs; S.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'smith' && !L.includes('鍛鍊')) L.splice(1, 0, '鍛鍊'); return L; };
-  const xp0 = S.xpage; S.xpage = function (ty, tab, L, top, lw, h, cx, cw) { if (S.xtabs(ty)[tab - 2] !== '鍛鍊') return xp0.apply(this, arguments); page(L, top, lw, h, cx, cw); };
-  const T = (t, x, y, s, c, a, f, w) => G.txt(t, x, y, s, c || C.ink, a || 'left', f || G.FONT, w || 600);
   function items() { const d = rd(), eq = R.SLOT.map(s => d.eq[s]).filter(Boolean); return eq.concat(d.bag).filter(it => it.aff && it.aff.length); }
-  function page(L, top, lw, h, cx, cw) { const U = M.ui, d = rd(), list = items(), RH = 40 * G.FS();
-    if (!list.includes(F3.sel)) { F3.sel = list[0] || null; F3.ai = 0; }
-    U.box(L, top, lw, h); const off = U.scrollArea('forge3', L, top + 4, lw, h - 8, list.length * (RH + 4) + 8); U.clip(L, top + 4, lw, h - 8);
-    list.forEach((it, i) => { const y = top + 8 + i * (RH + 4) + off, on = it === F3.sel; if (y > top + h || y + RH < top) return;
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(L + 6, y, lw - 12, RH, 6); ctx.fill();
-      T(R.name(it), L + 14, y + RH * 0.36, 12, R.QUAL[it.q].c, 'left', G.FONT_S, 900); T((Object.values(d.eq).includes(it) ? '裝備中・' : '') + R.SLOTN[R.TPL[it.t].slot] + '・詞條 ' + it.aff.length + (it.aw ? '・已覺醒' : ''), L + 14, y + RH * 0.74, 10, C.sub);
-      U.hit(L + 6, Math.max(y, top + 4), lw - 12, RH, () => { F3.sel = it; F3.ai = 0; }); }); ctx.restore();
-    U.box(cx, top, cw, h); const it = F3.sel; if (!it) { T('沒有帶詞條的裝備（良品以上才有）', cx + cw / 2, top + h / 2, 13, C.dim, 'center'); return; }
-    T(R.name(it), cx + 14, top + 22, 15, R.QUAL[it.q].c, 'left', G.FONT_S, 900); T('精煉石 ' + (fm().stone || 0) + '・妖玉 ' + (d.yg || 0) + '・錢 ' + d.gold, cx + cw - 14, top + 22, 11, C.sub, 'right');
-    const ah = Math.min(34, (h - 140) / Math.max(4, it.aff.length)); let y = top + 44;
-    it.aff.forEach(([k, v], i) => { const L2 = (it.aq || [])[i] || 0, on = i === F3.ai, A = R.AFF[k] || [k, 1, ''];
-      ctx.fillStyle = on ? 'rgba(120,80,30,.4)' : 'rgba(255,255,255,.04)'; G.rr(cx + 10, y, cw - 20, ah - 4, 6); ctx.fill();
-      T(A[0] + ' +' + (R.affShow ? R.affShow(it, i) : Math.round(v * (1 + 0.1 * L2) * 10) / 10) + A[2], cx + 20, y + (ah - 4) / 2, 12, C.ink, 'left', G.FONT_S, 800);
-      T('淬鍊 ' + '◆'.repeat(L2) + '◇'.repeat(5 - L2), cx + cw - 20, y + (ah - 4) / 2, 11, L2 ? '#f3d98a' : C.dim, 'right', G.FONT, 700);
-      U.hit(cx + 10, y, cw - 20, ah - 4, () => { F3.ai = i; }); y += ah; });
-    const i = Math.min(F3.ai, it.aff.length - 1), L2 = (it.aq || [])[i] || 0, tc = F3.tCost(it, i), wc = F3.wCost(it), ac = F3.aCost(it), bw = (cw - 34) / 2, by = top + h - 96;
-    T('選中：' + (R.AFF[it.aff[i][0]] || [''])[0] + (L2 < 5 ? '　淬鍊 Lv' + (L2 + 1) + ' 成功率 ' + Math.round(QRATE[L2 + 1] * 100) + '%' + (L2 >= 3 ? '（失敗掉 1 級）' : '') : '　已淬鍊到最高'), cx + 14, by - 12, 11, C.sub);
-    U.button(cx + 10, by, bw, 38, L2 >= 5 ? '淬鍊已滿' : '淬鍊（錢 ' + tc.g + '・石 ' + tc.st + '）', L2 < 5 ? () => F3.temper(it, i) : null, L2 < 5 ? 'main' : 'off');
-    U.button(cx + 24 + bw, by, bw, 38, '重鑄這條（妖玉 2）', () => F3.recast(it, i), (d.yg || 0) >= 2 ? '' : 'off');
-    U.button(cx + 10, by + 46, bw, 38, '洗鍊數值（錢 ' + wc.g + '・石 2）', () => F3.wash(it), '');
-    U.button(cx + 24 + bw, by + 46, bw, 38, it.aw ? '已覺醒' : it.q < 3 ? '覺醒（稀品以上）' : '覺醒 +1 詞條（妖玉 5）', !it.aw && it.q >= 3 ? () => F3.awaken(it) : null, !it.aw && it.q >= 3 ? 'main' : 'off'); }
+  F3.X = { items, QRATE, fm };   /* r3.827.0：給水墨工坊頁（449）用 */
 })();

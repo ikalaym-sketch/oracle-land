@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 106_play.js
- * Version : r3.317.0  (2026-12-01)　傷害數字：一般縮小、最後一擊放大震字、會心擊殺墨痕、招式合計＋Hit、受傷紅字下沉；夥伴受擊反應
+ * Version : r3.827.0  (2026-12-22)　「跳過」改筆刷鈕
+ * 舊版    : r3.317.0  (2026-12-01)　傷害數字：一般縮小、最後一擊放大震字、會心擊殺墨痕、招式合計＋Hit、受傷紅字下沉；夥伴受擊反應
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：任務 NPC 靠近敵人不淡化
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：敵人互推距離加大
  * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：合併傷害數字時記下時間（03 畫彈跳）
@@ -27,7 +28,7 @@
   /* ---------- 1. 劇情跳過 ---------- */
   const dd0 = D.draw; D.draw = function () { dd0.apply(this, arguments); const L = this.list && this.list[this.i]; if (!L || this.log || this.choice) return;
     const k = this.B.log; if (!k) return; const b = this.B.skipAll = { x: k.x - 72, y: k.y, w: 64, h: k.h }, armed = SK.arm && G.t - SK.arm < 150;
-    G.UI.pill(b, SK.on ? '跳過中' : armed ? '再按跳過' : '跳過', SK.on || armed); };
+    D.pill(b, SK.on ? '跳過中' : armed ? '再按跳過' : '跳過', SK.on || armed); };
   const tp0 = D.tap; D.tap = function (p) { const b = this.B.skipAll;
     if (b && !this.log && !this.choice && G.UI.hit(p, b)) { if (SK.on) return; if (SK.arm && G.t - SK.arm < 150) { SK.on = true; SK.idle = 0; SK.arm = 0; } else SK.arm = G.t; return; }
     return tp0.apply(this, arguments); };

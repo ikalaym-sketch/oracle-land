@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * Version : r3.827.0  (2026-12-22)　對話記錄、首頁回憶共用選單的捲動與點擊；合戰結算頁蓋住底下按鍵
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 天下合戰拿掉本傳左上面板與頭目血條
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：親自操作要讀按住的鍵（鍵盤狀態也記進 G.IN.keys）；合戰判斷改用 G.KZA()（含天下爭霸 431）；r3.817.0：天下爭霸操作別的武將＝左上顯示該武將、按鍵換成他的招式
@@ -66,7 +67,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   const hit = (p, b) => b.r ? (p.x - b.x) ** 2 + (p.y - b.y) ** 2 <= (b.r + 8) ** 2 : p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   UI.hit = hit;
   /* r3.761.0：頭目血條的位置（26_boss、131_foes 共用）：置中，但不壓到左上主角面板、不壓到右上面板 */
-  UI.bossBar = () => { let w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2; const L0 = (UI.PR || 0) + 8, R0 = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * 0.27) - 8; if (x < L0) { x = L0; w = Math.max(160, Math.min(w, R0 - x)); } return { x, w }; };
+  UI.bossBar = () => { let w = Math.min(380, G.LW * 0.42), x = (G.LW - w) / 2; const L0 = (UI.PR || 0) + 8, R0 = G.LW - 10 - G.SAFE.r - Math.min(236, G.LW * 0.27) - (G.SUMI && G.HUD2 ? 24 : 8); if (x < L0) { x = L0; w = Math.max(160, Math.min(w, R0 - x)); } return { x, w }; };
   /* r3.402.0：技能鍵顯示條件——招式鍵：第一段已解鎖；身法：有設定；技 A／B、奧義：已學會 */
   UI.vis = k => { try { const W = G.WPN; if (!W || k === 'atk') return true; { const T4 = W.tk4 && W.tk4(); if (T4) return k === 'ult' ? !!W.ult() : k === 'm1' || k === 'm2' ? true : !!T4[k]; }   /* 天下爭霸：蒼真＝斬＋4 招（招式 1～3、技 A）＋身法 2＋奧義；技 B、秘傳不出現 */ if (G.TK && G.TK.KZ && G.TK.KZ.pos) return G.TK.KZ.vis(k);   /* 天下爭霸：操作別的武將時＝那位武將的按鍵 */ if (G.BEAST && G.BEAST.on()) return /^(c[123]|m[12])$/.test(k);
       if (G.LEON && G.LEON.on && G.LEON.on() && /^(c[123]|skA|skB|ult)$/.test(k)) { const d = G.LEON.SAV(); return k[0] === 'c' ? !!(d.keys[+k[1] - 1] || [])[0] : k === 'ult' ? !!d.ult : !!d.sp[k === 'skA' ? 0 : 1]; }   /* r3.631.0：里歐外觀時依里歐的按鍵設定顯示（原本照主角武器判斷 → 技 A／B、奧義、招式 2／3 被藏起來＝晶術、秘奧義按不到） */
@@ -81,14 +82,15 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
       else { const r = el.requestFullscreen || el.webkitRequestFullscreen; if (r) { const q = r.call(el, { navigationUI: 'hide' }); if (q && q.then) q.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (x) {} }).catch(() => {}); } } } catch (x) {} };
 
+  const paged = () => !!G.MENU && (G.MENU.open || (G.DLG && G.DLG.list && G.DLG.log) || (G.mode === 'title' && G.MAIN.memo()));   /* 正在看整頁（選單、對話記錄、首頁回憶） */
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); const p = toL(e); IN.lastAct = G.t;
-    if (G.mode === 'title' || G.mode === 'end') { G.MAIN.tap(p); return; }
+    if (G.mode === 'title' && G.MAIN.memo()) { G.MENU.down(p); return; } if (G.mode === 'title' || G.mode === 'end') { G.MAIN.tap(p); return; }
     if (G.mode === 'tenka') { G.TK.down(p, e.pointerId); return; }   /* r3.813.0：天下爭霸 */
     if (G.DLG.active()) { G.DLG.tap(p); return; }
     if (G.mode !== 'play') return;
     if (G.MENU.open) { G.MENU.down(p); return; }
-    if (((G.KASSEN && G.KASSEN.menu) || (G.TK && G.TK.KZ && G.TK.KZ.menu)) && G.PARTY) { IN.stick = null; G.PARTY.tap(p); return; }   /* r3.265.0：軍備浮層開著時，觸控只給浮層（原本選單鍵、小地圖、任務列會先接到＝點穿） */
+    if (((G.KASSEN && (G.KASSEN.menu || G.KASSEN.resD)) || (G.TK && G.TK.KZ && G.TK.KZ.menu)) && G.PARTY) { IN.stick = null; G.PARTY.tap(p); return; }   /* r3.265.0：軍備浮層開著時，觸控只給浮層（原本選單鍵、小地圖、任務列會先接到＝點穿） */
     if (B.toast && UI.tst && UI.tst.act && hit(p, B.toast)) { const a = UI.tst.act; UI.tst = null; IN.stick = null; a(); return; }   // r3.146.0
     if (G.HUD2 && G.HUD2.tap && G.HUD2.tap(p)) { IN.stick = null; return; }   // r3.168.0：右上面板
     if (hit(p, B.menu)) { G.MENU.show(); IN.stick = null; return; }
@@ -103,17 +105,18 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) if (UI.vis(k) && hit(p, B[k])) {   /* r3.402.0：沒學會／沒設定的鍵隱藏，也點不到 */ IN[k] = true; ptr.set(e.pointerId, k); return; }
     if (p.x < G.LW * 0.55 && !IN.stick) { IN.stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y }; ptr.set(e.pointerId, 'stick'); }
   }, { passive: false });
-  window.addEventListener('pointermove', e => { if (G.mode === 'tenka') { G.TK.move(toL(e), e.pointerId); return; } if (G.MENU && G.MENU.open) { G.MENU.move(toL(e)); return; }
+  window.addEventListener('pointermove', e => { if (G.mode === 'tenka') { G.TK.move(toL(e), e.pointerId); return; } if (paged()) { G.MENU.move(toL(e)); return; }
     const s = IN.stick; if (!s || s.id !== e.pointerId) return; const p = toL(e), dx = p.x - s.ox, dy = p.y - s.oy, d = Math.hypot(dx, dy), R = 46;
     if (d > R) { s.ox = p.x - dx / d * R; s.oy = p.y - dy / d * R; } s.x = p.x; s.y = p.y; }, { passive: false });
-  const up = e => { if (G.mode === 'tenka') { G.TK.up(toL(e), e.pointerId); return; } if (G.MENU && G.MENU.open) G.MENU.up(toL(e)); if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null; ptr.delete(e.pointerId); };
+  const up = e => { if (G.mode === 'tenka') { G.TK.up(toL(e), e.pointerId); return; } if (paged()) G.MENU.up(toL(e)); if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null; ptr.delete(e.pointerId); };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { if (G.mode === 'tenka') { e.preventDefault(); G.TK.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; } if (G.MENU && G.MENU.open) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); } }, { passive: false });
+  cv.addEventListener('wheel', e => { if (G.mode === 'tenka') { e.preventDefault(); G.TK.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; } if (paged()) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); } }, { passive: false });
   window.addEventListener('blur', () => { IN.stick = null; IN.keys.clear(); ptr.clear(); });
   window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (G.mode === 'tenka') { IN.keys.add(k); G.TK.key(k); return; }   /* r3.814.0：天下爭霸親自操作要知道按住哪些鍵 */ if (e.repeat && 'jkluioe 123'.includes(k)) return; IN.keys.add(k);
     const play = G.mode === 'play' && !G.DLG.active();
     if (play && !G.MENU.open) { const map = { j: 'atk', k: 'm1', shift: 'm1', l: 'm2', u: 'skA', i: 'skB', o: 'ult', p: 'es', 1: 'c1', 2: 'c2', 3: 'c3' }; if (k === 'j' && actNear()) { G.STORY.interact(UI.near); return; } if (map[k]) IN[map[k]] = true; if (k === 'e' && UI.near) G.STORY.interact(UI.near); }
     if ((k === 'escape' || k === 'm' || k === 'tab') && play) { e.preventDefault(); if (G.MENU.open) G.MENU.close(); else G.MENU.show(); }
+    if (G.DLG.active() && G.DLG.log && (k === 'escape' || k === ' ' || k === 'enter')) { G.DLG.log = false; return; }
     if (k === ' ' || k === 'enter') { if (G.DLG.active()) G.DLG.advance(); else if (G.mode === 'title' || G.mode === 'end') G.MAIN.tap(null); } });
   window.addEventListener('keyup', e => IN.keys.delete(e.key.toLowerCase()));
   IN.down = k => { for (const v of ptr.values()) if (v === k) return true; return k === 'atk' ? IN.keys.has('j') : false; };   /* r3.683.0：按鍵是否還按著（普攻蓄力用） */
@@ -163,10 +166,11 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     /* r3.761.0：左上照介面改版：深色面板包住頭像、名字＋血量一列、生命條（剛損失的血淺橘色）、氣力條等寬；經驗條移到畫面最下緣；區域等級移到右上面板下方 */
     const PH = (G.TK && G.TK.KZ && G.TK.KZ.pos && G.TK.KZ.plate && G.TK.KZ.plate()) || H;   /* 天下爭霸：操作別的武將時，左上顯示那位武將 */
     const tkl = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* r3.825：天下爭霸合戰不畫本傳左上面板（等級、氣、經驗），改由 431 的我方武將列 */
-    const PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : 8 + Math.min(G.SAFE.l, 6) + 288, low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
+    const sumi = !tkl && G.SUMI && G.SUMI.hero, PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : sumi ? G.SUMI.right() : 8 + Math.min(G.SAFE.l, 6) + 288, low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
     if (low) { const a = 0.11 + 0.05 * Math.sin(G.t * 0.12), g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.35, G.LW / 2, G.LH / 2, G.LW * 0.62);   /* 危急：畫面四周淡紅 */
       g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); }
-    if (!tkl) { const px = x0 - 3, py = y0 - 5, pw = PR - px, ph = 60, cx = px + 31, cy = py + 30, cr = 26;
+    let mbox = null; if (sumi) mbox = G.SUMI.hero(PH, rd, low, full);   /* r3.827.0：水墨左上狀態（437） */
+    else if (!tkl) { const px = x0 - 3, py = y0 - 5, pw = PR - px, ph = 60, cx = px + 31, cy = py + 30, cr = 26;
       ctx.fillStyle = 'rgba(14,16,20,.88)'; G.rr(px, py, pw, ph, 12); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.28)'; ctx.lineWidth = 1; G.rr(px + .5, py + .5, pw - 1, ph - 1, 12); ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.fillStyle = '#1a1418'; ctx.fill(); ctx.clip(); if (PH.port) PH.port(cx - cr, cy - cr, cr * 2); else { const im = G.IMG.face_soma, w = im.width || 128, h = im.height || 128; ctx.drawImage(im, w * 0.27, h * 0.1, w * 0.62, h * 0.62, cx - cr, cy - cr, cr * 2, cr * 2); } ctx.restore();
       ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, cr + .5, 0, 6.283); ctx.stroke();
@@ -192,7 +196,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       /* r3.296.0：合戰有自己的上方戰況列，不再顯示區域等級；副本難度蓋過全遊戲難度（不再「普通＋普通」）；頭目戰中不顯示「安全區」 */
       const gd = G.GDIFF ? G.GDIFF.cur() : null, war = G.EV && G.EV.cur && G.EV.cur.war ? G.EV.cur : (G.KZA() && G.KZA().c && G.KZA().c.id === G.SC.id ? G.KZA().c : null), inBoss = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done), dn = df ? df : gd,
         tag = war ? '' : G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? (inBoss ? '' : '安全區') : '區域 Lv ' + (G.RGWAR && G.RGWAR.on && G.RGWAR.on() ? G.RGWAR.W().lv : war && war.lv ? war.lv : G.FOEAI ? G.FOEAI.lvOf() : (d.lv || 1)) + '　難度 ' + (dn ? dn.n : '普通');
-      if (tag) {   /* r3.761.0：移到右上面板下方（沒有右上面板時放右上角） */ ctx.font = `700 ${10 * FS}px ${G.FONT}`; const tw2 = ctx.measureText(tag).width + 16, tx = G.LW - 10 - G.SAFE.r - tw2, ty = (G.HUD2 && G.HUD2.bot ? G.HUD2.bot : 10 + G.SAFE.t + 32) + 4;
+      if (tag) {   /* r3.761.0：移到右上面板下方（沒有右上面板時放右上角） */ ctx.font = `700 ${10 * FS}px ${G.FONT}`; const tw2 = ctx.measureText(tag).width + 16, ty = (G.HUD2 && G.HUD2.bot ? G.HUD2.bot : 10 + G.SAFE.t + 32) + 4, ub = B.ult, tx = Math.min(G.LW - 10 - G.SAFE.r - tw2, ub && UI.vis('ult') && ty + 19 > ub.y - ub.r ? ub.x - ub.r - 8 - tw2 : 9999);   /* r3.827.0：碰到奧義鍵就往左讓 */
         ctx.fillStyle = 'rgba(14,16,20,.82)'; G.rr(tx, ty, tw2, 17, 8.5); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.3)'; ctx.lineWidth = 1; G.rr(tx + .5, ty + .5, tw2 - 1, 16, 8); ctx.stroke();
         G.txt(tag, tx + tw2 / 2, ty + 9, 10, safe ? '#8fd38f' : df ? df.c : gd && gd.n !== '普通' ? gd.c : C.sub, 'center', G.FONT, 700); } }
     const obj = G.HUD2 ? null : G.STORY.objective();   // r3.168.0：任務改在右上面板
@@ -201,6 +205,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       ctx.fillStyle = 'rgba(12,8,10,.6)'; G.rr(ox, y0 + 3, ow, 26, 13); ctx.fill(); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(ox + 12, y0 + 11); ctx.lineTo(ox + 16, y0 + 16); ctx.lineTo(ox + 12, y0 + 21); ctx.lineTo(ox + 8, y0 + 16); ctx.fill();
       G.txt(obj2, ox + 21, y0 + 16, 12, C.ink); }
     if (!G.HUD2) { pill(B.zoom, '視角：' + G.ZOOMS[G.SAVE.data.zoom].n); pill(B.menu, '☰ 選單'); }
+    else if (mbox) B.menu = mbox;   /* r3.827.0：點半身像開選單，☰ 由 437 畫 */
     else { B.menu = tkl ? { x: x0 - 4, y: y0 - 6, w: 30, h: 30 } : { x: x0 - 4, y: y0 - 6, w: 66, h: 62 }; const bx = tkl ? x0 + 9 : x0 + 50, by = tkl ? y0 + 7 : y0 + 3;   /* r3.825：天下合戰＝左上角獨立小鈕，不蓋住武將頭像 */ ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();   // r3.168.0：點頭像開選單（右上角小☰）
       ctx.fillStyle = C.gold; for (let i = -1; i <= 1; i++) ctx.fillRect(bx - 4, by + i * 2.6 - 0.6, 8, 1.3); } if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { if (G.SHOP) G.SHOP.hud(B.potion); if (G.FEATHER) G.FEATHER.hud(B.feather); }   /* 天下爭霸合戰：不出本傳的回復藥、羽毛 */
     drawGuide();
@@ -234,11 +239,11 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
         ctx.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const w1 = ctx.measureText(UI.ban.text).width; ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const w2 = UI.ban.sub ? ctx.measureText(UI.ban.sub).width + 14 : 0, w = w1 + w2 + 28, x = (G.LW - w) / 2, y = UI.BCARD ? UI.BCARD.bot + 2 : y0 - 2;   /* r3.762.0：頭目戰時排在頭目卡下方 */
         ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(x, y, w, 24, 12); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, w - 1, 23, 12); ctx.stroke();
         G.txt(UI.ban.text, x + 14, y + 12.5, 14, C.ink, 'left', G.FONT_S, 900); if (UI.ban.sub) G.txt(UI.ban.sub, x + 14 + w1 + 14, y + 13, 10, C.gold, 'left', G.FONT, 700); ctx.globalAlpha = 1; } else {
-      const y = G.LH * 0.3, gr = ctx.createLinearGradient(0, 0, G.LW, 0); gr.addColorStop(0, 'rgba(10,6,8,0)'); gr.addColorStop(.5, 'rgba(10,6,8,.72)'); gr.addColorStop(1, 'rgba(10,6,8,0)');
+      const lo = G.SUMI && G.SUMI.low ? G.SUMI.low() : 0, y = Math.max(G.LH * 0.3, lo ? lo + 32 : 0), gr = ctx.createLinearGradient(0, 0, G.LW, 0); gr.addColorStop(0, 'rgba(10,6,8,0)'); gr.addColorStop(.5, 'rgba(10,6,8,.72)'); gr.addColorStop(1, 'rgba(10,6,8,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, y - 26, G.LW, UI.ban.sub ? 64 : 52); G.txt(UI.ban.text, G.LW / 2, y, 20, C.ink, 'center', G.FONT_S, 900);
       if (UI.ban.sub) G.txt(UI.ban.sub, G.LW / 2, y + 26, 12, C.gold, 'center', G.FONT, 700); ctx.globalAlpha = 1; } }
-    if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a);
-      G.txt('― ' + UI.place.text + ' ―', G.LW / 2, y0 + 48 * G.FS(), 13, C.ink, 'center', G.FONT_S, 900); ctx.globalAlpha = 1; }
+    if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a) * (G.SUMI && G.SUMI.low && G.SUMI.low() ? 0 : 1);   /* 合戰：上方有戰場面板時不疊地名（右上小地圖有） */
+      ctx.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const pw2 = ctx.measureText('― ' + UI.place.text + ' ―').width / 2; G.txt('― ' + UI.place.text + ' ―', G.LW / 2, sumi && G.LW / 2 - pw2 < PR + 6 ? Math.max(y0 + 48 * G.FS(), G.SUMI.top + 16) : y0 + 48 * G.FS(), 13, C.ink, 'center', G.FONT_S, 900); ctx.globalAlpha = 1; }
     G.BANTER.draw(); UI.drawToast();
   };
   /* r3.146.0：帶「前往」的提示（點一下直接打開對應選單頁） */

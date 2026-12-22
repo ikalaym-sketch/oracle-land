@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/255_xue_trip.js
- * 版本    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * 版本    : r3.827.0  (2026-12-22)　小雪：旅途話題超過三段改開旅途頁
+ * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 舊版    : r3.399.0  (2026-12-04)　新增：小雪進度對話（吸血鬼篇 K33～K39、希臘線 K40～K45）；神社選單合併成一項「聊聊旅途的事」
  * 說明    : ・神社找小雪：原本的「聊聊外傳的事」（北歐，231）、「聊聊島上的事」（對馬・壹岐，237）收進同一項「聊聊旅途的事」，
@@ -50,6 +51,7 @@
         if ((f.vp_k && Object.keys(f.vp_k).length) || (f.ol_k && Object.keys(f.ol_k).length)) sub.push({ label: '翻旅途日誌', then: [run(jl)] }); }
       if (gdTrue() && (f.vp_preTrue || f.ol_preTrue) && !f.vpol_truek && trueLines()) sub.push({ label: '雪與道滿：海那邊的事', then: [run(() => { const l = trueLines(); if (l) { F().vpol_truek = 1; G.SAVE.markDirty(); } return l; })] });
       if (!sub.length) return L0;
+      if (sub.length > 3 && G.INKP && G.INKP.xueTrip) return [{ label: '聊聊旅途的事', then: [{ do: () => G.STORY.later(2, () => G.INKP.xueTrip(sub)) }] }].concat(L0);   /* r3.827.0：超過三段改開旅途頁（451） */
       return [{ label: '聊聊旅途的事', then: [nar('（要聊哪一段旅途？）'), { choice: sub.concat([{ label: '算了', then: [] }]) }] }].concat(L0); }; })();
   G.XUETRIP = { VP, OL, pickLines, trueLines };
 })();

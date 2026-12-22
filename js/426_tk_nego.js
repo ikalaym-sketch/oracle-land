@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/426_tk_nego.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
- * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
  * 說明    : 天下爭霸——談判。U.ext.nego，p.mode：
  *             dip ：我方派使者 → 左＝我方使者、右＝對方勢力主。花 1 命令、使者本回合行動。
  *             prop：電腦派使者來（還價）→ 左＝我方勢力主、右＝對方使者。不花命令。
@@ -100,8 +100,8 @@ G.TK = G.TK || {};
     if (!tr) { TK.rel(me, p.g).fr = Math.max(0, TK.rel(me, p.g).fr - 2); return false; }
     pay(p, me, p.g); const w = effect(p, me, p.g, tr); return w || true; };
 
-  /* ---------- 畫面 ---------- */
-  U.ext.nego = function (p) { const c = ctx(), W = G.LW, Hh = G.LH, me = pf(), P = K.P; if (X.reg()) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
+  /* ---------- 舊版畫面（新版零件沒載好時用） ---------- */
+  function negoOld(p) { const c = ctx(), W = G.LW, Hh = G.LH, me = pf(), P = K.P; if (X.reg()) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
     if ((p.mode === 'prop' && !(S().prop || []).includes(p.q)) || (p.g && (!S().F[p.g] || !S().F[p.g].alive))) { U.V.pnl = null; return; }
     const st = M().rsty(D().S[S().F[p.g || me].capId || S().F[me].capId].r), bg = M().img('dlg_hall_' + (st === 'no' || st === 'go' || st === 'gr' || st === 'cn' ? st : 'jp'), 'scene');
     c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg && bg.complete && bg.naturalWidth) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight); c.drawImage(bg, (W - bg.naturalWidth * k) / 2, (Hh - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k); }
@@ -139,16 +139,21 @@ G.TK = G.TK || {};
     /* 材料按鈕 */
     const ks = NG.kinds(p), bw = Math.min(84, (cw - 4 * (ks.length - 1)) / ks.length); ks.forEach((k, i) => { const on = p.mats.some(m => m.k === k); X.btn(cx0 + i * (bw + 4), lb + 6, bw, 26, bw < 76 ? MS[k] : MN[k], () => { const r = NG.add(p, k); if (r !== true) X.toast(r); }, { fs: 11, on, off: on, sk: 'nego_mat' }); });
     /* 右：對方的話、心境、期望 */
-    { const rx = W - bs - 6 - G.SAFE.r, ry = 34 + bs + 22, rw = bs; if (!K.nine('nego_speech', rx - 6, 38, rw + 4, 44, 0.5)) X.box(rx - 6, 40, rw + 4, 40, 'rgba(255,250,236,.92)', 'rgba(133,79,11,.5)', 10); G.txt(X.fit(line(v, p), rw - 28, 12), rx + rw / 2 - 4, 58, 12, P.ink, 'center', G.FONT_S, 900);
+    { const rx = W - bs - 6 - G.SAFE.r, ry = 34 + bs + 22, rw = bs; if (!K.nine('nego_speech', rx - 6, 38, rw + 4, 44, 0.5)) X.box(rx - 6, 40, rw + 4, 40, 'rgba(255,250,236,.92)', 'rgba(133,79,11,.5)', 10); const [lt, lz] = TK.CARD && TK.CARD.fitS ? TK.CARD.fitS(line(v, p), rw - 24, 12, 8) : [X.fit(line(v, p), rw - 28, 12), 12]; G.txt(lt, rx + rw / 2 - 4, 58, lz, P.ink, 'center', G.FONT_S, 900);
       if (p.mode !== 'hire') { const rel = TK.relOf(me, p.g), fr = TK.rel(me, p.g).fr; if (!K.nine('nego_tier_panel', rx - 6, ry, rw + 4, 46, 0.5)) X.box(rx - 6, ry, rw + 4, 46, 'rgba(255,250,236,.88)', 'rgba(133,79,11,.4)', 4);
-        G.txt('心境', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); G.txt(rel.n + '　友好 ' + fr + (p.g && TK.cred ? '　信用 ' + TK.cred(pf(), p.g) : ''), rx + 48, ry + 14, 12, P.ink, 'left', G.FONT_S, 900);
+        G.txt('心境', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); const mt = rel.n + '　友好 ' + fr + (p.g && TK.cred ? '　信用 ' + TK.cred(pf(), p.g) : ''), [m1, m2] = TK.CARD && TK.CARD.fitS ? TK.CARD.fitS(mt, rw - 58, 12, 8) : [mt, 12]; G.txt(m1, rx + 48, ry + 14, m2, P.ink, 'left', G.FONT_S, 900);
         G.txt(p.mode === 'prop' ? '看重' : '期望', rx + 8, ry + 32, 12, P.sub, 'left', G.FONT_S, 900); G.txt(WN[p.wish] || '金錢', rx + 48, ry + 32, 12, '#2a6ac0', 'left', G.FONT_S, 900); }
       else { const h = H(p.t); if (!K.nine('nego_tier_panel', rx - 6, ry, rw + 4, 46, 0.5)) X.box(rx - 6, ry, rw + 4, 46, 'rgba(255,250,236,.88)', 'rgba(133,79,11,.4)', 4); G.txt('野心', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(h.amb || 50), rx + 48, ry + 14, 12, P.ink, 'left', G.FONT, 900); } }
     /* 左：換使者 */
     if (p.mode !== 'prop') { const E = TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap), i = E.indexOf(p.L.env), lx = 10 + G.SAFE.l, ly = 34 + bs + 22;
-      if (E.length > 1) X.btn(lx, ly, bs - 8, 26, '換使者（魅 ' + TK.hs(p.L.env)[4] + '）', () => { const n = E[(i + 1) % E.length]; p.L = { n, env: n }; }, { fs: 11 }); }
+      if (E.length > 1) X.btn(lx, ly, bs - 8, 26, '換使者（魅 ' + TK.hs(p.L.env)[4] + '）', () => { if (TK.CARD && TK.CARD.heroPk) { p.pk = 'h'; U.V.sc = 0; } else { const n = E[(i + 1) % E.length]; p.L = { n, env: n }; } }, { fs: 11 }); }
     /* 決定、返回 */
-    const fy = Hh - 36 - G.SAFE.b; X.btn(mx - 130, fy, 120, 30, '決定', () => { const v0 = NG.total(p), tr0 = NG.tier(v0), fr = p.g ? TK.rel(me, p.g).fr : 50, r = NG.commit(p); if (r !== true && r !== false) { X.toast(r); return; }   /* 結果做成對話場景 */
+    const fy = Hh - 36 - G.SAFE.b; X.btn(mx - 130, fy, 120, 30, '決定', () => decide(p), { fs: 13, main: 1 });
+    X.btn(mx + 10, fy, 120, 30, '返回', () => { U.V.pnl = p.mode === 'prop' ? { k: 'prop' } : p.back; }, { fs: 13 });
+    /* r3.827：換使者＝左邊跳清單 */ if (p.pk === 'h' && p.mode !== 'prop') { const E = TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]), px = 8 + G.SAFE.l; TK.CARD.pickBox(TK.CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; }), px, 36, Math.max(280, Math.min(360, W * 0.42)), Hh - 36 - 8 - G.SAFE.b); } }
+
+  /* 決定：成交或破局，接結果對話 */
+  function decide(p) { const me = pf(); const v0 = NG.total(p), tr0 = NG.tier(v0), fr = p.g ? TK.rel(me, p.g).fr : 50, r = NG.commit(p); if (r !== true && r !== false) { X.toast(r); return; }   /* 結果做成對話場景 */
       const ok = r === true, back = p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
       /* 結果對話：開場（依友好／野心）→ 我方來意 → 對方答覆（大成功、差一點各有台詞）→ 我方收尾 */
       const big = ok && tr0 === 3, near = !ok && v0 >= 70, am = p.mode === 'hire' && H(p.t) ? H(p.t).amb || 50 : 50;
@@ -156,6 +161,55 @@ G.TK = G.TK || {};
       const done = sc && (p.mode === 'hire' ? sc({ f: me, L: p.L.n, R: p.R.n, v: { L: lordL(null) }, pre: [['R', am >= 70 ? ['hire_gr_hi', 'hire_gr'] : am <= 40 ? ['hire_gr_lo', 'hire_gr'] : 'hire_gr'], ['L', 'hire_env']], k: rk('hire'), post: [['L', ok ? 'hire_thx' : 'hire_bye']], back })
         : p.mode === 'prop' ? sc(ok ? { f: p.g, L: p.L.n, R: p.R.n, v: { A: ACTN[p.act], L: lordL(p.g) }, pre: [['R', 'prop_env'], ['L', 'prop_yes']], k: 'prop_ok', back } : { f: p.g, L: p.L.n, R: p.R.n, v: { A: ACTN[p.act], L: lordL(p.g) }, pre: [['R', 'prop_env'], ['L', 'prop_no']], k: 'prop_ng', back })
         : sc({ f: p.g, L: p.L.n, R: p.R.n, pre: [['R', fr >= 60 ? 'greet_hi' : fr <= 30 ? 'greet_lo' : 'greet_mid'], ['L', 'env']], v: { A: ACTN[p.act], L: lordL(p.g) }, k: rk(p.act), post: [['L', ok ? 'env_thx' : 'env_bye']], back }));
-      if (!done) { X.toast(ok ? (p.mode === 'hire' ? p.t + ' 加入了' : fname(p.g) + '：' + (TIER[p.act] || [])[tr - 1]) : (p.mode === 'hire' ? p.t : fname(p.g)) + ' 拒絕了'); U.V.pnl = back; } }, { fs: 13, main: 1 });
-    X.btn(mx + 10, fy, 120, 30, '返回', () => { U.V.pnl = p.mode === 'prop' ? { k: 'prop' } : p.back; }, { fs: 13 }); };
+      if (!done) { X.toast(ok ? (p.mode === 'hire' ? p.t + ' 加入了' : fname(p.g) + '：' + (TIER[p.act] || [])[tr0 - 1]) : (p.mode === 'hire' ? p.t : fname(p.g)) + ' 拒絕了'); U.V.pnl = back; } }
+
+  /* ---------- r3.827：會談版面（WarCouncil 24_21b、25_22）：兩側大像對坐、中間卷軸卡、下方墨條是對方的話 ----------
+   * 卡片由上到下：標題 → 關係 → 交涉值（一條橫尺，100／150／200 三個成果刻度）→ 條件清單 → 可加的條件 → 返回／決定 */
+  const TSH = { ally: ['2 年', '3 年', '5 年'], truce: ['12 個月', '18 個月', '30 個月'], trade: ['通商', '友好 +5', '友好 +10'], help: ['一軍', '兩軍', '主力'], hire: ['忠誠 55', '忠誠 70', '忠誠 85'] };
+  U.ext.nego = function (p) { const CARD = TK.CARD, U2 = TK.U2; if (!(CARD && CARD.pickBox && U2 && U2.meta && U2.img('u2_card_talk'))) return negoOld(p);
+    const c = ctx(), W = G.LW, Hh = G.LH, L = G.SAFE.l, Rr = G.SAFE.r, me = pf(), INK = '#2a1c12', SUB = '#6b5640', NAVY = '#1f2f5a', RED = '#a8321f', OK = '#2e7d32', fitS = CARD.fitS; if (X.reg()) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
+    if ((p.mode === 'prop' && !(S().prop || []).includes(p.q)) || (p.g && (!S().F[p.g] || !S().F[p.g].alive))) { U.V.pnl = null; return; }
+    const st = M().rsty(D().S[S().F[p.g || me].capId || S().F[me].capId].r), bg = M().img('dlg_hall_' + (['no', 'go', 'gr', 'cn'].includes(st) ? st : 'jp'), 'scene');
+    c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg && bg.complete && bg.naturalWidth) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight); c.drawImage(bg, (W - bg.naturalWidth * k) / 2, (Hh - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k); } c.fillStyle = 'rgba(10,6,3,.22)'; c.fillRect(0, 0, W, Hh);
+    X.push({ x: 0, y: 0, w: W, h: Hh, t: '_bg', f: () => {} });
+    const v = NG.total(p), tr = NG.tier(v), cw = Math.max(328, Math.min(430, (W - L - Rr) * 0.5)), cx = L + (W - L - Rr - cw) / 2, cy = 34, sh = 52, ch = Hh - sh - cy, mx = cx + cw / 2, ix = cx + 24, iw = cw - 48, vw = cx - L, bs = Math.min(Hh * 0.86, vw * 1.25 + 90);
+    /* 兩側大像＋直式名條 */
+    if (TK.CL.drawBust) { const hb = n => D().HB[n] && D().HB[n].bu, by = Hh - bs - 14; TK.CL.drawBust(hb(p.L.n), p.L.n, L + vw / 2 - bs / 2 - 6, by, bs, false, false); TK.CL.drawBust(hb(p.R.n), p.R.n, W - Rr - vw / 2 - bs / 2 + 6, by, bs, true, false); }
+    const tag = (n, x) => { const t = [...n].slice(0, 6), lh = t.length > 4 ? 18 : 21, h = t.length * lh + 20; if (!U2.draw('u2_name_tag', x, 42, 30, h)) { c.fillStyle = '#8a2418'; c.fillRect(x, 42, 30, h); } t.forEach((q, i) => G.txt(q, x + 15, 62 + i * lh, t.length > 4 ? 14 : 16, '#f6ecd6', 'center', G.FONT_S, 900)); };
+    tag(p.L.n, L + 8); tag(p.R.n, W - Rr - 38);
+    /* 上方墨條：我方　會談　對方 */
+    { const t = p.mode === 'hire' ? fname(me) + '　訪才　' + p.t : fname(me) + '　會談　' + fname(p.g); c.font = `900 ${16 * G.FS()}px ${G.FONT_S}`; const w = c.measureText(t).width + 130; if (!U2.draw('u2_ink_strip', mx - w / 2, -4, w, 44)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(mx - w / 2, 0, w, 34); } G.txt(t, mx, 17.5, 16, '#f3e8d2', 'center', G.FONT_S, 900); }
+    /* 下方墨條：對方的話 */
+    { const y = Hh - sh; const g = c.createLinearGradient(0, y - 14, 0, Hh); g.addColorStop(0, 'rgba(12,9,7,0)'); g.addColorStop(0.35, 'rgba(12,9,7,.75)'); g.addColorStop(1, 'rgba(12,9,7,.92)'); c.fillStyle = g; c.fillRect(0, y - 14, W, sh + 14); U2.draw('u2_ink_talk', L - 60, y - 4, W - L + 120, sh + 8);
+      const lab = p.R.n, w0 = W - L - Rr - 60; c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const [t, z] = fitS('「' + line(v, p) + '」', w0 - 110, 16, 11); c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(t).width; c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const lw = c.measureText(lab).width, x0 = L + (W - L - Rr - tw - lw - 14) / 2; G.txt(lab, x0, y + sh / 2 + 3, 13, '#e8c25a', 'left', G.FONT_S, 900); G.txt(t, x0 + lw + 14, y + sh / 2 + 3, z, '#f3e8d2', 'left', G.FONT_S, 900); }
+    /* 卷軸卡 */
+    if (!U2.draw('u2_card_talk', cx, cy, cw, ch)) K.washi(cx, cy, cw, ch); const tt = ACTN[p.act] === '請求出兵' ? '請求出兵' : { ally: '締結同盟', truce: '停戰之議', trade: '通商協議', hire: '訪才登用' }[p.act] || ACTN[p.act]; c.font = `900 ${19 * G.FS()}px ${G.FONT_S}`; const twd = c.measureText(tt).width; let y = cy + 27;
+    G.txt(tt, mx - 12, y, 19, INK, 'center', G.FONT_S, 900); { const sx = mx - 12 + twd / 2 + 8; if (!U2.draw('u2_seal_sq', sx - 1, y - 11, 22, 22)) { c.fillStyle = RED; c.fillRect(sx, y - 10, 20, 20); } G.txt(p.mode === 'hire' ? '才' : '盟', sx + 10, y + 0.5, 12, '#f6e6d0', 'center', G.FONT_S, 900); }
+    y += 23; { const wl = p.mode === 'prop' ? '看重　' : '想要　', L1 = p.mode === 'hire' ? '野心 ' + (H(p.t).amb || 50) : TK.relOf(me, p.g).n + '　友好 ' + TK.rel(me, p.g).fr + (TK.cred ? '　信用 ' + TK.cred(me, p.g) : ''), L2 = p.mode === 'hire' ? '' : wl + (WN[p.wish] || '金錢'); const [a, z] = fitS(L1 + (L2 ? '　' + L2 : ''), iw, 13, 10); if (!L2) G.txt(a, mx, y, z, SUB, 'center', G.FONT_S, 900); else { c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const w1 = c.measureText(L1 + '　').width, w2 = c.measureText(L2).width, x0 = mx - (w1 + w2) / 2; G.txt(L1, x0, y, z, SUB, 'left', G.FONT_S, 900); G.txt(L2, x0 + w1, y, z, NAVY, 'left', G.FONT_S, 900); } }
+    /* 交涉值橫尺 */
+    y += 24; G.txt('交涉值', ix, y, 14, INK, 'left', G.FONT_S, 900); c.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const nx = ix + c.measureText('交涉值').width + 10; G.txt(String(v), nx, y, 21, tr ? NAVY : RED, 'left', G.FONT, 900); { const [t, z] = fitS(tr ? '可談成　' + (TIER[p.act] || [])[tr - 1] : '還差 ' + (100 - v), iw * 0.56, 14, 10); G.txt(t, ix + iw, y, z, tr ? OK : RED, 'right', G.FONT_S, 900); }
+    y += 17; { const mxv = 220, px = q => ix + iw * Math.max(0, Math.min(1, q / mxv)), bh = 9; if (!U2.draw('u2_bar_bg', ix, y, iw, bh)) { c.fillStyle = 'rgba(60,40,20,.18)'; G.rr(ix, y, iw, bh, bh / 2); c.fill(); } const w = px(v) - ix; if (w > 2) { c.save(); c.beginPath(); c.rect(ix, y, w, bh); c.clip(); { const gr = c.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, tr ? '#e0b650' : '#d0644c'); gr.addColorStop(1, tr ? '#a87420' : '#9a3020'); c.fillStyle = gr; G.rr(ix + 1, y + 1, iw - 2, bh - 2, bh / 2 - 1); c.fill(); } c.restore(); }
+      [100, 150, 200].forEach((q, i) => { const x = px(q), on = tr > i, d = on ? 6.5 : 5.5; c.save(); c.translate(x, y + bh / 2); c.rotate(Math.PI / 4); c.fillStyle = on ? '#1f2f5a' : '#efe2c4'; c.fillRect(-d, -d, d * 2, d * 2); c.strokeStyle = on ? '#e8c25a' : '#8a6a3a'; c.lineWidth = 1.5; c.strokeRect(-d, -d, d * 2, d * 2); c.restore(); G.txt((TSH[p.act] || [])[i] || '', Math.min(x, ix + iw - 18), y + 22, 12, on ? NAVY : SUB, 'center', G.FONT_S, 900); }); }
+    y += 33; c.strokeStyle = 'rgba(120,80,40,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ix, y); c.lineTo(ix + iw, y); c.stroke();
+    /* 條件清單 */
+    const by = cy + ch - 46, ky = by - 36, ry0 = y + 2, rhh = ky - 4 - ry0, rows = NG.rows(p), lh = 30, all = [{ base: 1, pts: NG.base(p) }].concat(rows);
+    const sc0 = U.V.sc; if (p.pk) U.V.sc = p._lsc || 0;   /* 左邊清單開著：捲動給清單，條件停在原位 */
+    X.scrollBox(ix - 4, ry0, iw + 8, rhh, all.length * lh, oy => { const r0 = X.reg(); all.forEach((r, i) => { const yy = ry0 + i * lh - oy, my = yy + lh / 2, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && my >= ry0 && my <= ry0 + rhh); c.strokeStyle = 'rgba(133,79,11,.18)'; c.beginPath(); c.moveTo(ix, yy + lh - 0.5); c.lineTo(ix + iw, yy + lh - 0.5); c.stroke();
+        const pt = (r.base || r.pts < 0 ? '' : '+') + r.pts, ptc = r.base ? INK : r.pts >= 0 ? OK : RED, xr = ix + iw - (r.base || r.fixed ? 4 : 30); G.txt(pt, xr, my + 0.5, 15, ptc, 'right', G.FONT, 900);
+        if (r.base) { G.txt('對方的意向', ix + 2, my, 14, INK, 'left', G.FONT_S, 900); return; }
+        const gain = r.fixed || m.k === 'ask'; G.txt(gain ? '得' : '付', ix + 10, my, 13, gain ? OK : RED, 'center', G.FONT_S, 900); G.txt(MS[m.k], ix + 24, my, 14, INK, 'left', G.FONT_S, 900);
+        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : M().siteName(m.id);
+        if (!r.fixed && m.v !== undefined) { const lo = m.v <= STEP[m.k]; CARD.rbtn(vx, my - 13, 26, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, lo, 0); CARD.rbtn(vr - 26, my - 13, 26, '＋', () => { m.v += STEP[m.k]; }, false, 1); const [t, z] = fitS(vt, vr - vx - 56, 15, 9); G.txt(t, vm, my + 0.5, z, NAVY, 'center', G.FONT, 900); }
+        else if (!r.fixed && m.k !== 'lord') { U2.draw('u2_row', vx, yy + 3, vr - vx, lh - 7); const [t, z] = fitS(vt, vr - vx - 26, 14, 9); G.txt(t, vm - 5, my, z, NAVY, 'center', G.FONT_S, 900); G.txt('›', vr - 6, my, 15, SUB, 'right', G.FONT_S, 900); X.push({ x: vx, y: yy + 1, w: vr - vx, h: lh - 3, t: 'mat_' + m.k, b: 1, wide: 1, f: () => { p.pk = 'm_' + m.k; U.V.sc = 0; } }); }
+        else { const [t, z] = fitS(vt, vr - vx, 14, 9); G.txt(t, vm, my, z, NAVY, 'center', G.FONT_S, 900); }
+        if (!r.fixed) { if (!U2.draw('u2_btn_close', ix + iw - 23, my - 10, 20, 20)) { c.fillStyle = '#2a3a6a'; c.beginPath(); c.arc(ix + iw - 13, my, 9, 0, 7); c.fill(); } G.txt('×', ix + iw - 13, my + 0.5, 12, '#f6ecd6', 'center', G.FONT_S, 900); X.push({ x: ix + iw - 27, y: yy + 1, w: 30, h: lh - 2, t: 'del_' + m.k, b: 1, f: () => { p.mats.splice(p.mats.indexOf(m), 1); } }); } }); X.setReg(r0); });
+    if (p.pk) U.V.sc = sc0; else p._lsc = U.V.sc;
+    /* 可加的條件 */
+    const ks = NG.kinds(p), g = 5, bw = Math.min(84, (iw + 12 - g * (ks.length - 1)) / ks.length), kx = mx - (bw * ks.length + g * (ks.length - 1)) / 2; ks.forEach((k, i) => { const on = p.mats.some(m => m.k === k), x = kx + i * (bw + g); c.fillStyle = on ? 'rgba(31,47,90,.92)' : 'rgba(255,255,255,.45)'; G.rr(x, ky, bw, 28, 5); c.fill(); c.strokeStyle = on ? '#c9a45c' : 'rgba(133,79,11,.45)'; c.lineWidth = 1; G.rr(x + .5, ky + .5, bw - 1, 27, 5); c.stroke(); const [t, z] = fitS((on ? '' : '＋') + MS[k], bw - 6, 13, 9); G.txt(t, x + bw / 2, ky + 14.5, z, on ? '#f6ecd6' : INK, 'center', G.FONT_S, 900); X.push({ x, y: ky - 2, w: bw, h: 32, t: 'add_' + k, b: 1, wide: 1, f: () => { if (on) { p.mats.splice(p.mats.findIndex(m => m.k === k), 1); return; } const r = NG.add(p, k); if (r !== true) X.toast(r); else U.V.sc = 1e4; } }); });
+    const bw2 = (iw - 10) / 2; CARD.btn(ix, by, bw2, 34, '返回', () => { U.V.pnl = p.mode === 'prop' ? { k: 'prop' } : p.back; }, { fs: 15 }); CARD.btn(ix + bw2 + 10, by, bw2, 34, p.mode === 'prop' ? '答覆' : p.mode === 'hire' ? '相邀' : '提議', () => decide(p), { main: 1, fs: 15 });
+    /* 換使者、換名物／領地／目標：左邊跳清單 */
+    const E = p.mode === 'prop' ? [] : TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]); if (E.length > 1) CARD.btn(L + 6, Hh - sh - 38, Math.min(118, vw - 10), 32, '換使者', () => { p.pk = 'h'; U.V.sc = 0; }, { fs: 14 });
+    if (p.pk) { const bx = 8 + L, w = Math.max(290, vw - 14); let q = null; if (p.pk === 'h' && E.length) q = CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; });
+      else { const k = p.pk.slice(2), m = p.mats.find(e => e.k === k); if (m) { const Q = k === 'item' ? S().F[me].items : k === 'site' ? NG.siteCands(me, p.g) : NG.promCands(me, p.g); q = { p, k: p.pk, t: { item: '選擇名物', site: '割讓哪裡', prom: '約定攻打哪裡' }[k], head: k === 'item' ? '名物' : '據點', cols: [{ t: '交涉值', w: 64 }], sel: m.id, onSel: id => { m.id = id; }, rows: [...new Set(Q)].map(id => ({ id, n: k === 'item' ? id : M().siteName(id), sub: k === 'item' ? (TK.itOf(id) || {}).r : k === 'prom' ? fname(S().X[id].o) : S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1), ic: k === 'item' && CARD.itIc ? (x, y, s2) => CARD.itIc(id, x, y, s2) : null, ict: k === 'item' ? null : S().X[id].city ? '城' : '據', v: ['+' + Math.round(NG.val(Object.assign({}, m, { id }), p) / CF().unit)] })) }; } }
+      if (q) CARD.pickBox(q, bx, 36, w, Hh - 44); else p.pk = null; } };
 })();
