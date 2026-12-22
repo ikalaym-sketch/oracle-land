@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.814.0  (2026-12-19)　新增：外交（友好度、同盟、停戰、送禮、離間、勸降、毀約、請盟友出兵、港口通商）、貿易（市場匯率、商人、商路）、電腦外交；電腦向玩家提議（同盟、停戰、通商）；忍者屋敷提高計略成功率；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；425 條件交涉接線（dipRate／dip 帶條件、還價、電腦提議附條件、請玩家出兵、進貢）；電腦花錢扣保留；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——外交與貿易（純邏輯，不碰畫面）。
  *           關係 S.R['甲|乙']＝{ fr 友好度 0–100, al 同盟到第幾回合, tr 停戰到第幾回合, war 最近交戰回合, pt 港口通商, hc 請求出兵冷卻到 }。
  *           同盟、停戰中不能互攻（出征、野戰、電腦選目標都擋）。出征打對方：友好度 −20、通商中止。
@@ -125,6 +125,12 @@ G.TK = G.TK || {};
 
   /* ---------- 市場 ---------- */
   TK.mkPrice = r => Math.max(1, Math.round(S().MK.p[r]));
+  /* r3.826：電腦買賣——糧、木、石、鐵各自缺了就買、多了就賣（每種一回合最多一次；買要留住預備金；倉庫快滿也賣） */
+  TK.aiMarket = function (f) { const fs = S().F[f]; if (!fs || !fs.alive) return; const cap = TK.storeCap ? TK.storeCap(f) : 1e9, rv = TK.reserve ? TK.reserve(f).gold : 0;
+    const LO = { food: 3000, wood: 1500, stone: 1500, iron: 800 }, HI = { food: 60000, wood: 15000, stone: 15000, iron: 8000 }, Q = { food: 3000, wood: 1500, stone: 1500, iron: 800 };
+    for (const r of ['food', 'wood', 'stone', 'iron']) { const v = fs.res[r] || 0, hi = Math.min(HI[r], cap * 0.85);
+      if (v < LO[r]) { if (fs.res.gold - TK.mkBuyCost(r, Q[r]) > rv + 1500) TK.mkBuy(f, r, Q[r]); }
+      else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 20000 : 5000)); } };
   TK.mkBuyCost = (r, q) => Math.round(S().MK.p[r] * q / 100);
   TK.mkSellGain = (r, q) => Math.round(S().MK.p[r] * q / 100 * 0.8);
   TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
@@ -205,8 +211,7 @@ G.TK = G.TK || {};
     if (fd.pers === 'plot' && rnd() < 0.3) { const g = nb.filter(q => !TK.allied(f, q))[0], e = env(); if (g && e) { const t = TK.heroesOf(g).filter(n => !TK.isLord(n)).sort((a, b) => H(a).loy - H(b).loy)[0]; if (t) TK.dip(f, g, 'split', e, t); return; } }
     /* 通商、送禮給玩家 */
     if (TK.ports(f)) { const g = Object.keys(s.F).find(q => q !== f && q !== s.pf && s.F[q].alive && TK.dipOk(f, q, 'trade') === true); const e = env(); if (g && e) { TK.dip(f, g, 'trade', e, undefined, TK.DEAL ? TK.DEAL.auto(f, g, 'trade', e) : undefined); return; } }
-    /* 市場：缺糧買、多的賣 */
-    if (fs.res.food < 1500 && fs.res.gold > 3000) TK.mkBuy(f, 'food', 2000); else if (fs.res.wood > 12000) TK.mkSell(f, 'wood', 3000);
+    /* 市場：改到 TK.aiMarket（每回合獨立跑，不跟外交搶） */
     /* 商人 */
     if (s.MC && s.MC.goods.length && fs.res.gold > 40000 && rnd() < 0.2) TK.mcBuy(f, s.MC.goods[0].n); };
 })();

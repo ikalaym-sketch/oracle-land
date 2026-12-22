@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/403_tk_turn.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.822：修正一行沒收尾的註解（武將回合、城內小事件原本沒在跑）；家臣具申
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——開局與回合結算（純邏輯，不碰畫面；node 模擬可直接跑）。
  *           時間：1 回合＝原本的 1 旬；一年 36 回合（春夏秋冬各 9）；50 年共 1800 回合。
  *           開局：照勢力名冊分配領地；每家只有首都是城，其餘都是據點；第 14 區、風之海岸由野怪占領；在野武將隨機分散到各據點。
@@ -84,7 +84,8 @@ G.TK = G.TK || {};
   TK.overExt = f => { const o = N().over; if (!o || !f) return 0; const c = TK.S._cc && TK.S._cc.t === TK.S.t ? TK.S._cc : (TK.S._cc = { t: TK.S.t, n: {} }); if (c.n[f] == null) c.n[f] = TK.citiesOf(f).length; return Math.min(o.max, Math.max(0, c.n[f] - o.free) * o.per); };   /* 過度擴張：城太多，治安每回合多掉 */
   TK.dimB = b => { const T = N().bonusDim; if (!T || b <= 0) return b; let r = 0, left = b; for (const [w, k] of T) { const u = Math.min(left, w); r += u * k; left -= u; if (left <= 0) break; } return r; };   /* 收入加成遞減：0–50% 全額、50–100% 一半、超過 100% 四分之一 */
   TK.devCap = k => k === 'sec' ? (N().dev.secCap || 100) : N().dev.cap;   /* 治安 0–100，農商技 0–1000 */
-  TK.income = function (x, t = TK.S.t) {
+  TK.income = function (x, t = TK.S.t) { const id = x && x.city && TK.CG && TK.CG.hold ? TK.CG.idOf(x) : null; return id ? TK.CG.hold(id, () => income0(x, t)) : income0(x, t); };   /* r3.826 效能：同一次算收入，每棟的加成只算一次 */
+  const income0 = function (x, t) {
     const n = N(), o = { gold: 0, food: 0, wood: 0, stone: 0, iron: 0 };
     if (x.city) { const sf = TK.secF(x), E = TK.ecoOf(x), ZV = k => (TK.ZONE ? TK.ZONE.val(x, k) : 0);   /* r3.818.3：仿信長新生——金看商業、糧看農業，城主政治高收入高；設施直接加點數或產出 */
       o.gold += E.gold * sf * (1 + TK.dimB(TK.bonus(x, 'gold') + (TK.cv ? TK.cv(x, 'tax') : 0))) + TK.bonus(x, 'goldF') * sf * (1 + ZV('goldF')); o.gold *= 1 + ZV('gold');   /* 理財：城主；宿場、港口直接產金；組合町 */
@@ -92,7 +93,15 @@ G.TK = G.TK || {};
       { const bf = n.income.baseFood; if (bf) o.food += x.cap ? bf.cap : bf.city; }   /* 基本產糧（主城／分城） */
       o.wood += TK.bonus(x, 'wood') * sf * (1 + ZV('wood')); o.stone += TK.bonus(x, 'stone') * sf * (1 + ZV('stone')); o.iron += TK.bonus(x, 'iron') * sf * (1 + ZV('iron')); }
     return o; };
-  TK.siteIncome = function (id, t) { const x = TK.S.X[id], o = TK.income(x, t), PR = { 金: 'gold', 糧: 'food', 木: 'wood', 石: 'stone', 鐵: 'iron' };
+  /* r3.826 效能：只有「畫面在畫」的時候用的暫存（TK.draw 開、畫完關）。清單每格把每座據點的收入、路程、視野重算，後期一格要 80 多毫秒。
+   * 半秒更新一次；換回合、按下、放開都立刻清掉；結算回合、打仗期間一律不用，所以不影響任何結算。 */
+  const DC = { on: 0, m: new Map(), g: 0, t: -1, S: null };
+  TK.dcClear = () => DC.m.clear();
+  TK.dc = (k, fn) => { if (!DC.on) return fn(); if (DC.m.has(k)) return DC.m.get(k); const v = fn(); DC.m.set(k, v); return v; };
+  TK.drawIn = fn => { const S = TK.S; if (S !== DC.S || (S && S.t !== DC.t) || G.t - DC.g > 30 || G.t < DC.g) { DC.m.clear(); DC.S = S; DC.t = S ? S.t : -1; DC.g = G.t; } const o = DC.on; DC.on = 1; try { return fn(); } finally { DC.on = o; } };
+  TK.noDc = fn => { const o = DC.on; DC.on = 0; try { return fn(); } finally { DC.on = o; DC.m.clear(); } };
+  TK.siteIncome = (id, t) => (DC.on && t === undefined ? Object.assign({}, TK.dc('inc:' + id, () => siteIncome0(id))) : siteIncome0(id, t));
+  const siteIncome0 = function (id, t) { const x = TK.S.X[id], o = TK.income(x, t), PR = { 金: 'gold', 糧: 'food', 木: 'wood', 石: 'stone', 鐵: 'iron' };
     if (x.pb) o[PR[TK.D.S[id].prod]] += N().siteProd[x.pb] || 0;
     if (TK.TV && x.o) { const V = TK.tvAll(x.o), all = V.inc_all || 0, port = TK.D.S[id].port; for (const k in o) o[k] *= 1 + (V['inc_' + k] || 0) + all + (port && k === 'gold' ? V.portGold || 0 : 0) + (port && k === 'food' ? V.portFood || 0 : 0); if (TK.drought) o.food *= 1 - TK.drought(id, x.o); }   /* 研發、武將的產量加成；旱災（412） */
     if (TK.EXP) { const m = TK.EXP.incK(id); if (m < 1) for (const k in o) o[k] *= m; }   /* 422：作亂中的據點收入打折 */
@@ -139,7 +148,8 @@ G.TK = G.TK || {};
   };
 
   /* ---------- 回合結算 ---------- */
-  TK.endTurn = function () {
+  TK.endTurn = () => TK.noDc(endTurn0);
+  const endTurn0 = function () {
     const S = TK.S, D = TK.D, n = N(), ev = [];
     if (S.t >= TK.maxT() - 1) return null;
     if (S.pend && S.pend.length) return null;   // 還有仗沒打完
@@ -148,7 +158,7 @@ G.TK = G.TK || {};
       if (TK.CG && TK.CG.aiLayout && (S.t + f.id.length * 5) % 12 === 0) TK.CG.aiLayout(f.id);   /* 每 12 回合重排城內建築 */
       if (TK.ZONE && (S.t + f.id.length) % 4 === 0) TK.ZONE.ai(f.id);   /* 432：電腦蓋地標 */
       if (TK.DFX) TK.DFX.ai(f.id);   /* 城防設施：受威脅的城補設施 */
-      if (TK.aiHero) TK.aiHero(f.id); if (TK.aiTech) TK.aiTech(f.id); TK.aiStep(f.id);
+      if (TK.aiHero) TK.aiHero(f.id); if (TK.aiTech) TK.aiTech(f.id); TK.aiStep(f.id); if (TK.aiMarket) try { TK.aiMarket(f.id); } catch (e) { console.warn('tk aiMarket', e); }   /* r3.826：電腦買賣 */
       { const sp = n.mil.ai.spend, F = S.F[f.id]; if (sp && F.res.gold > sp) { F.cmd += 2; TK.aiStep(f.id); if (TK.aiTech) TK.aiTech(f.id); } } F0.res.gold += hg; F0.res.food += hf; }   /* 錢多：多做幾次建設、研發 */
     for (const id of TK.citiesOf(S.pf)) TK.delegStep(S.pf, id);
     if (TK.JOB) TK.JOB.ai = 0;

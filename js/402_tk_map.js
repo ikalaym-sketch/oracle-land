@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/402_tk_map.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 siteName 防呆
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
  * 舊版    : r3.814.0  (2026-12-19)　天下爭霸：區的文化查詢（M.rsty，攻城換圖用）；特色建築繪製 M.feat（城內畫面用）；外交與貿易（417）接入；D 期：戰爭迷霧（暗雲、隱藏占領與敵軍）、行軍／來襲箭頭（沿路線）、來襲警示圖示、斷糧標記、小地圖 M.drawMini；大地圖旗子加寬加長、字往下
@@ -57,7 +58,11 @@ G.TK = G.TK || {};
     for (let y = 0; y <= H; y += 128) { c.moveTo(x0, y0 + y * z); c.lineTo(x0 + W * z, y0 + y * z); }
     c.stroke(); return false; }
   /* 直式名條＋家紋圓章 */
-  M.banner = function (sx, sy, text, col, crest, sel) { const c = ctx(), n = text.length, w = 21, h = n * 15 + 26, x = sx - w / 2, y = sy - h - 16;   /* 字放大後：旗子加寬加長、字往下（不被上緣裝飾切到） */   /* 原圖 40×240：左帶 (4,16) 寬 6，字心 x=24 */
+  M.banner = function (sx, sy, text, col, crest, sel, kind) { const c = ctx(), n = text.length;
+    if (kind && TK.U2 && TK.U2.meta && TK.U2.img('u2_flag_red')) { const w = 26, h = n * 16 + 36, x = sx - w / 2, y = sy - h - 14;   /* r3.826：直掛布旗（我方藍、他方紅、無主／迷霧灰）＋金色定位環 */
+      TK.U2.draw('u2_flag_' + kind, x, y, w, h); for (let i = 0; i < n; i++) G.txt(text[i], sx, y + 22 + i * 16, 12, '#f6ecd6', 'center', G.FONT_S, 900);
+      if (sel) TK.U2.draw('u2_pin', x - 10, y - 8, w + 20, h + 16); TK.U2.draw('u2_route_dot', sx - 6, sy - 16, 12, 12); M.crest(sx, sy + 2, 9, col, crest); return; }
+    const w = 21, h = n * 15 + 26, x = sx - w / 2, y = sy - h - 16;   /* 字放大後：旗子加寬加長、字往下（不被上緣裝飾切到） */   /* 原圖 40×240：左帶 (4,16) 寬 6，字心 x=24 */
     if (TK.KIT && TK.KIT.v3('ui_banner_v', x, y, w, h)) { c.fillStyle = col; c.fillRect(x + 1.8, y + 7, 2.7, h - 9); }
     else { c.fillStyle = 'rgba(20,14,12,.86)'; c.fillRect(x, y, w, h); c.fillStyle = col; c.fillRect(x, y, 3, h); }
     if (sel) { c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.5; c.strokeRect(x - 1, y - 1, w + 2, h + 2); }
@@ -82,10 +87,10 @@ G.TK = G.TK || {};
       for (const t of R[r].sea) { const k = 's' + (r < t ? r + t : t + r); if (done[k]) continue; done[k] = 1; line(R[r].xy, R[t].xy, [4, 4], 'rgba(150,200,255,.55)', 1); } }
     for (const r in R) { const o = TK.regOwner(r), m = mixOwner(r), f = o || m, [sx, sy] = M.toS(R[r].xy[0], R[r].xy[1]), cap = f && TK.S.F[f] && TK.D.S[TK.S.F[f].capId].r === r;
       const name = R[r].n;   // 天下圖只放區名（城名在資訊卡），避免東邊幾區名條疊在一起
-      if (!seen(r)) { M.banner(sx, sy, name, '#6a6870', { img: null, ch: '？' }, r === selR); continue; }   /* 迷霧：看不到誰占領 */
-      M.banner(sx, sy, name, fcol(f), M.crestOf(f), r === selR);
-      if (cap) G.txt('★', sx + 11, sy - 8, 9, '#ffd76a', 'center');
-      if (f === TK.S.pf) { c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.5; c.beginPath(); c.arc(sx, sy - 8, 11.5, 0, 7); c.stroke(); } }
+      if (!seen(r)) { M.banner(sx, sy, name, '#6a6870', { img: null, ch: '？' }, r === selR, 'grey'); continue; }   /* 迷霧：看不到誰占領 */
+      M.banner(sx, sy, name, fcol(f), M.crestOf(f), r === selR, !f ? 'grey' : f === TK.S.pf ? 'blue' : 'red');
+      const nu = TK.U2 && TK.U2.meta && TK.U2.img('u2_flag_red'); if (cap) G.txt('★', sx + 11, nu ? sy + 2 : sy - 8, 9, '#ffd76a', 'center');
+      if (f === TK.S.pf && !nu) { c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.5; c.beginPath(); c.arc(sx, sy - 8, 11.5, 0, 7); c.stroke(); } }
     if (TK.threats) for (const a of TK.threats()) { const t = R[TK.D.S[a.tgt].r].xy, [sx, sy] = M.toS(t[0], t[1]); warnIcon(sx + 16, sy - 30); } };
   /* 迷霧：一團暗雲蓋住那一區 */
   function fog(sx, sy, z) { const c = ctx(), rr = 96 * z; for (const [dx, dy, k] of [[0, 0, 1], [-0.45, 0.2, 0.7], [0.5, -0.15, 0.75], [0.1, 0.45, 0.6]]) { const x = sx + dx * rr, y = sy + dy * rr, r2 = rr * k, g = c.createRadialGradient(x, y, 0, x, y, r2);

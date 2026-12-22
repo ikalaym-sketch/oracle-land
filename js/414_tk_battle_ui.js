@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/414_tk_battle_ui.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 城門城樓不再拉長
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.821：W.unitPic 給軍事畫面畫兵種站姿
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
@@ -268,7 +269,7 @@ G.TK = G.TK || {};
       G.txt(h.fit(t, bw - 96, 11), bx, by + 50, 11, P.sub); if (L.length) h.btn(bx + bw - 88, by + 38, 88, 24, off ? '改為自動' : '不調援軍', () => { TK.S.noRein = off ? 0 : 1; }, { fs: 11 }); }
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);
     h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { const ev = TK.resolve(p.p); U().V.pnl = { k: 'report', L: ev, nx: 1 }; }, { fs: 12 });   /* 快進：馬上看這一仗的結果，關掉再接下一仗 */
-    if (W.lop(p.p)) h.btn(f.x + 24, f.y + f.h - 46, 150, 32, '懸殊戰一律自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 });
+    if (W.lop(p.p)) { const lw = Math.max(84, Math.min(150, f.w - 372 - 24 - 10)); h.btn(f.x + 24, f.y + f.h - 46, lw, 32, lw < 140 ? '懸殊戰自動' : '懸殊戰一律自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 }); }   /* r3.826：窄畫面不壓到快進 */
     h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }, { watch: 1 }); return; } go(false); }, { fs: 12 });   /* 觀戰＝本傳引擎自動作戰（可隨時接手） */
     h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }   /* 野戰：本傳引擎合戰（430／431）；攻城、守城暫用舊版 */
 

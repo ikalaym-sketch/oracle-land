@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="神諭之地"><link rel="apple-touch-icon" href="icon-192.png">
 <script>
 /* 版本檢查：ver.json 不走快取；與本頁載入的版本不同就換網址重新載入（避免手機用到舊版快取）。每次開啟檢查一次，同一版本最多重載一次。 */
-(function () { var cur = 'r3.825.0';
+(function () { var cur = 'r3.826.0';
   fetch('ver.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.v || j.v === cur) return; var k = 'reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) {}
     location.replace(location.pathname + '?v=' + j.v); }).catch(function () {}); })();
@@ -42,11 +42,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
   el.style.display = 'block'; var off = function () { el.style.display = 'none'; }; el.addEventListener('pointerdown', off); setTimeout(off, 6000);
 } catch (e) {} })();
 </script>
-<script src="js/00_core.js?v=r3.825.0"></script>
+<script src="js/00_core.js?v=r3.826.0"></script>
 <script src="js/12_anim.js?v=r3.822.0"></script>
 <script src="js/01_assets.js?v=r3.822.0"></script>
 <script src="js/02_scene.js?v=r3.822.0"></script>
-<script src="js/03_actors.js?v=r3.822.0"></script>
+<script src="js/03_actors.js?v=r3.826.0"></script>
 <script src="js/04_ui.js?v=r3.825.0"></script>
 <script src="js/05_dialog.js?v=r3.822.0"></script>
 <script src="js/06_story_ch1.js?v=r3.822.0"></script>
@@ -68,7 +68,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/23_warp.js?v=r3.822.0"></script>
 <script src="js/24_nav.js?v=r3.822.0"></script>
 <script src="js/25_walk.js?v=r3.822.0"></script>
-<script src="js/26_boss.js?v=r3.825.0"></script>
+<script src="js/26_boss.js?v=r3.826.0"></script>
 <script src="js/27_boss_kappa.js?v=r3.822.0"></script>
 <script src="js/28_trial.js?v=r3.822.0"></script>
 <script src="js/29_boss_kyubi.js?v=r3.822.0"></script>
@@ -91,7 +91,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/46_boss_hidden.js?v=r3.822.0"></script>
 <script src="js/47_partner.js?v=r3.822.0"></script>
 <script src="js/48_occlude.js?v=r3.822.0"></script>
-<script src="js/49_party.js?v=r3.824.0"></script>
+<script src="js/49_party.js?v=r3.826.0"></script>
 <script src="js/50_party_kit.js?v=r3.822.0"></script>
 <script src="js/51_party_grow.js?v=r3.822.0"></script>
 <script src="js/52_hub.js?v=r3.822.0"></script>
@@ -252,7 +252,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/225_gaiden.js?v=r3.822.0"></script>
 <script src="js/226_gd_fenrir.js?v=r3.822.0"></script>
 <script src="js/227_gd_jorm.js?v=r3.822.0"></script>
-<script src="js/228_gd_hel.js?v=r3.822.0"></script>
+<script src="js/228_gd_hel.js?v=r3.826.0"></script>
 <script src="js/229_gd_loki.js?v=r3.822.0"></script>
 <script src="js/230_gd_norns.js?v=r3.822.0"></script>
 <script src="js/231_gaiden2.js?v=r3.822.0"></script>
@@ -263,17 +263,17 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/236_ts_mobs.js?v=r3.822.0"></script>
 <script src="js/237_ts_story.js?v=r3.822.0"></script>
 <script src="js/238_ts_chiyou.js?v=r3.822.0"></script>
-<script src="js/239_ts_oni.js?v=r3.822.0"></script>
+<script src="js/239_ts_oni.js?v=r3.826.0"></script>
 <script src="js/240_gd_true.js?v=r3.822.0"></script>
 <script src="js/241_gd_art.js?v=r3.822.0"></script>
 <script src="js/242_rg_art.js?v=r3.822.0"></script>
 <script src="js/243_job2.js?v=r3.822.0"></script>
 <script src="js/244_rhythm.js?v=r3.822.0"></script>
-<script src="js/245_vp_base.js?v=r3.822.0"></script>
+<script src="js/245_vp_base.js?v=r3.826.0"></script>
 <script src="js/246_vp_dracula.js?v=r3.824.0"></script>
 <script src="js/247_vp_story.js?v=r3.822.0"></script>
 <script src="js/248_vp_mobs.js?v=r3.822.0"></script>
-<script src="js/249_ol_base.js?v=r3.822.0"></script>
+<script src="js/249_ol_base.js?v=r3.826.0"></script>
 <script src="js/250_ol_mobs.js?v=r3.822.0"></script>
 <script src="js/251_ol_bosses.js?v=r3.822.0"></script>
 <script src="js/252_ol_field.js?v=r3.822.0"></script>
@@ -373,40 +373,42 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 <script src="js/362_sz_scnfx.js?v=r3.822.0"></script>
 <script src="js/363_sz_defense.js?v=r3.822.0"></script>
 <script src="js/364_foe_poise.js?v=r3.822.0"></script>
-<script src="js/400_tk_core.js?v=r3.822.0"></script>
+<script src="js/400_tk_core.js?v=r3.826.0"></script>
 <script src="js/401_tk_data.js?v=r3.822.0"></script>
-<script src="js/402_tk_map.js?v=r3.825.0"></script>
-<script src="js/403_tk_turn.js?v=r3.825.0"></script>
-<script src="js/404_tk_city.js?v=r3.825.0"></script>
+<script src="js/402_tk_map.js?v=r3.826.0"></script>
+<script src="js/403_tk_turn.js?v=r3.826.0"></script>
+<script src="js/404_tk_city.js?v=r3.826.0"></script>
 <script src="js/405_tk_army.js?v=r3.825.0"></script>
-<script src="js/406_tk_war.js?v=r3.825.0"></script>
+<script src="js/406_tk_war.js?v=r3.826.0"></script>
 <script src="js/407_tk_port.js?v=r3.822.0"></script>
-<script src="js/408_tk_kit.js?v=r3.822.0"></script>
-<script src="js/409_tk_battle.js?v=r3.825.0"></script>
+<script src="js/408_tk_kit.js?v=r3.826.0"></script>
+<script src="js/409_tk_battle.js?v=r3.826.0"></script>
 <script src="js/410_tk_tech.js?v=r3.822.0"></script>
 <script src="js/411_tk_ctrl.js?v=r3.822.0"></script>
-<script src="js/412_tk_hero.js?v=r3.825.0"></script>
-<script src="js/413_tk_ui.js?v=r3.825.0"></script>
-<script src="js/414_tk_battle_ui.js?v=r3.825.0"></script>
-<script src="js/416_tk_hero_ui.js?v=r3.825.0"></script>
-<script src="js/417_tk_diplo.js?v=r3.825.0"></script>
+<script src="js/412_tk_hero.js?v=r3.826.0"></script>
+<script src="js/413_tk_ui.js?v=r3.826.0"></script>
+<script src="js/414_tk_battle_ui.js?v=r3.826.0"></script>
+<script src="js/416_tk_hero_ui.js?v=r3.826.0"></script>
+<script src="js/417_tk_diplo.js?v=r3.826.0"></script>
 <script src="js/418_tk_diplo_ui.js?v=r3.825.0"></script>
-<script src="js/420_tk_city_grid.js?v=r3.825.0"></script>
+<script src="js/420_tk_city_grid.js?v=r3.826.0"></script>
 <script src="js/421_tk_city_life.js?v=r3.825.0"></script>
-<script src="js/422_tk_explore.js?v=r3.823.0"></script>
-<script src="js/423_tk_intel.js?v=r3.825.0"></script>
+<script src="js/422_tk_explore.js?v=r3.826.0"></script>
+<script src="js/423_tk_intel.js?v=r3.826.0"></script>
 <script src="js/424_tk_rein.js?v=r3.825.0"></script>
 <script src="js/425_tk_deal.js?v=r3.825.0"></script>
-<script src="js/426_tk_nego.js?v=r3.825.0"></script>
+<script src="js/426_tk_nego.js?v=r3.826.0"></script>
 <script src="js/427_tk_wall.js?v=r3.822.0"></script>
 <script src="js/428_tk_job.js?v=r3.822.0"></script>
-<script src="js/430_tk_live.js?v=r3.825.0"></script>
-<script src="js/431_tk_kassen.js?v=r3.825.0"></script>
+<script src="js/430_tk_live.js?v=r3.826.0"></script>
+<script src="js/431_tk_kassen.js?v=r3.826.0"></script>
 <script src="js/432_tk_zone.js?v=r3.822.0"></script>
-<script src="js/433_tk_test.js?v=r3.825.0"></script>
-<script src="js/434_tk_news.js?v=r3.825.0"></script>
+<script src="js/433_tk_test.js?v=r3.826.0"></script>
+<script src="js/434_tk_news.js?v=r3.826.0"></script>
+<script src="js/435_tk_card.js?v=r3.826.0"></script>
 <script src="js/432_tk_siege.js?v=r3.825.0"></script>
-<script src="js/419_tk_city_ui.js?v=r3.825.0"></script>
-<script src="js/09_main.js?v=r3.825.0"></script>
+<script src="js/419_tk_city_ui.js?v=r3.826.0"></script>
+<script src="js/436_tk_skillcards.js?v=r3.826.0"></script>
+<script src="js/09_main.js?v=r3.826.0"></script>
 
 </body></html>

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/420_tk_city_grid.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.821：小路不佔格——4 格內有大手道／大路就算接上，細路沿格子邊畫、民居沿路長、本丸 Lv3／5 升石板 +1%／+2%
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：接上地標 450、地形 55、17×17 底圖、道路與橋、民居 75 張新圖；地標可壓過小路與可開墾地形
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——城內格子（純邏輯，不碰畫面）。畫面在 419。
  *           格子 13×13，(i,j) 為 0–12，本丸 3×3 在中央（d≤1，d＝max(|i−6|,|j−6|)）。原圖座標：x＝1440＋(i−j)×96、y＝288＋(i+j)×48。
  *           本丸影響範圍 R＝本丸 Lv＋1（d≤R）；大手道＝i＝6 或 j＝6 的格子；小路存在 x.rd（格子鍵陣列）；清掉的林存在 x.clr。
@@ -21,7 +21,7 @@ G.TK = G.TK || {};
 (function () {
   const TK = G.TK, CG = TK.CG = {}, NN = 17, C = 8;   /* r3.819：13×13 → 17×17（外兩圈 d＝7、8 是地形帶，開墾後可蓋） */
   const N = () => TK.D.N, CN = () => N().city || {};
-  const key = (i, j) => i + ',' + j, unkey = k => k.split(',').map(Number);
+  const key = (i, j) => i + ',' + j, unkey = k => { const c = k.indexOf(','); return c > 0 ? [+k.slice(0, c), +k.slice(c + 1)] : k.split(',').map(Number); };
   const dOf = (i, j) => Math.max(Math.abs(i - C), Math.abs(j - C));
   CG.key = key; CG.unkey = unkey; CG.d = dOf; CG.NN = NN; CG.C = C;
   CG.pos = (i, j) => [1440 + (i - j) * 96, 864 + (i + j - 2 * C) * 48];   /* 本丸中心固定在原圖 (1440,864) */
@@ -31,6 +31,12 @@ G.TK = G.TK || {};
   CG.axis = (i, j) => (i === C || j === C) && dOf(i, j) >= 2;
   CG.terOf = id => ((N().terr || {})[TK.D.S[id].r] || 'plain');
   const ID = new WeakMap(); CG.idOf = x => { let id = ID.get(x); if (!id) { id = Object.keys(TK.S.X).find(k => TK.S.X[k] === x); if (id) ID.set(x, id); } return id; };
+
+  /* r3.826 效能：暫存只在一次計算期間有效（CG.hold 開始→結束就丟）。期間城的狀態不會變，所以結果跟逐格重算完全相同；
+   * 期間不可以改 x（蓋、搬、開墾都在外面做）。原本後期一回合要花 2～3 秒，八成在這裡反覆查建築位置。 */
+  let HM = null;
+  CG.hold = function (id, fn) { if (HM && HM.id === id) return fn(); const p = HM; HM = { id, x: TK.S.X[id], b: null, h: null, hp: null, ln: null, tr: {}, cn: {}, lk: {}, bs: {}, ml: {}, ps: null }; try { return fn(); } finally { HM = p; } };
+  const on = id => (HM && HM.id === id ? HM : null), onX = x => (HM && HM.x === x ? HM : null);
 
   /* ---------- 地形格（種子隨機） ---------- */
   const TT = ['forest', 'bamboo', 'hill', 'rock', 'mine', 'quarry', 'lake', 'onsen'];
@@ -73,7 +79,8 @@ G.TK = G.TK || {};
   CG.isLakeL = (id, k) => CG.terrain(id).lakeL.includes(k);
 
   /* ---------- 建築、小路、格子種類 ---------- */
-  CG.bAt = function (x) { const m = {}; (x.b || []).forEach((b, i) => { if (b && b.t) m[b.t] = i; }); (x.ft || []).forEach(q => { if (q.t) m[q.t] = -3; }); if (TK.ZONE) { const lt = TK.ZONE.tiles(x); for (const k in lt) m[k] = -4; }   /* −4＝地標（2×2） */   /* −3＝特色建築 */ for (const q of TK.qs(x)) if (q.k === 'b' && q.to === 1 && q.t) m[q.t] = -2; return m; };   /* 所有新建中的格子 */   /* −2＝施工中的新建物 */
+  CG.bAt = function (x) { const h = onX(x); return h ? h.b || (h.b = bAt0(x)) : bAt0(x); };
+  const bAt0 = function (x) { const m = {}; (x.b || []).forEach((b, i) => { if (b && b.t) m[b.t] = i; }); (x.ft || []).forEach(q => { if (q.t) m[q.t] = -3; }); if (TK.ZONE) { const lt = TK.ZONE.tiles(x); for (const k in lt) m[k] = -4; }   /* −4＝地標（2×2） */   /* −3＝特色建築 */ for (const q of TK.qs(x)) if (q.k === 'b' && q.to === 1 && q.t) m[q.t] = -2; return m; };   /* 所有新建中的格子 */   /* −2＝施工中的新建物 */
   CG.inR = (x, i, j) => dOf(i, j) <= CG.R(x);
   CG.isRoad = (x, i, j) => CG.axis(i, j) && dOf(i, j) <= CG.R(x);
   CG.isRd = (x, i, j) => (x.rd || []).includes(key(i, j));
@@ -84,10 +91,12 @@ G.TK = G.TK || {};
   CG.roadSet = function (x) { const sig = (x.hm || 1) + '|' + (x.rb || []).join(';'), c = RC.get(x); if (c && c.s === sig) return c.v; const v = [];
     for (let i = 0; i < NN; i++) for (let j = 0; j < NN; j++) if (dOf(i, j) <= 1 || CG.axis(i, j) || CG.isRb(x, i, j)) v.push([i, j]);   /* 大手道含城牆外那段 */ RC.set(x, { s: sig, v }); return v; };
   CG.roadDist = (x, i, j) => { let m = 99; for (const [a, b] of CG.roadSet(x)) { const d = Math.abs(a - i) + Math.abs(b - j); if (d < m) m = d; } return m; };
-  CG.linked = function (id, i, j) { const x = TK.S.X[id]; return CG.roadDist(x, i, j) <= ((CN().laneReach) || 4); };
+  CG.linked = function (id, i, j) { const h = on(id), q = i * NN + j; if (!h) return linked0(id, i, j); return q in h.lk ? h.lk[q] : (h.lk[q] = linked0(id, i, j)); };
+  const linked0 = function (id, i, j) { const x = TK.S.X[id]; return CG.roadDist(x, i, j) <= ((CN().laneReach) || 4); };
   /* 細路：每棟沒貼著道路的建築，沿格子邊（格點）走到最近的道路格角；回傳線段 [[u0,v0,u1,v1], ...]（格點座標＝格子中心 ±0.5） */
   const LC = new WeakMap();
-  CG.lanes = function (id) { const x = TK.S.X[id]; if (!x || !x.b) return { seg: [], tiles: new Set(), served: new Set() };
+  CG.lanes = function (id) { const h = on(id); return h ? h.ln || (h.ln = lanes0(id)) : lanes0(id); };
+  const lanes0 = function (id) { const x = TK.S.X[id]; if (!x || !x.b) return { seg: [], tiles: new Set(), served: new Set() };
     const sig = (x.b || []).map(b => (b && b.t ? b.t : '')).join(';') + '|' + (x.lm || []).map(l => l.t).join(';') + '|' + CG.roadSet(x).length + (x.rb || []).join(';'), c = LC.get(x); if (c && c.s === sig) return c.v;
     const RS = new Set(CG.roadSet(x).map(([a, b]) => key(a, b))), seg = [], segK = new Set(), tiles = new Set(), served = new Set(), V = (u, v) => u + ':' + v;
     const wet = (i, j) => { const t = CG.terAt(id, i, j); return t === 'lake' || t === 'pond'; };
@@ -108,22 +117,25 @@ G.TK = G.TK || {};
   CG.water = function (id, i, j) { const x = TK.S.X[id], R = CG.R(x), lo = C - R, ter = CG.terOf(id);
     if (N8.some(([a, b]) => CG.terAt(id, i + a, j + b) === 'lake')) return true;
     return (ter === 'harbor' && (i === lo || j === lo)) || (ter === 'river' && i === lo); };
-  CG.trait = function (id, i, j) { const o = {}, x = TK.S.X[id];
+  CG.trait = function (id, i, j) { const h = on(id), q = i + ',' + j; if (!h) return trait0(id, i, j); return h.tr[q] || (h.tr[q] = trait0(id, i, j)); };
+  const trait0 = function (id, i, j) { const o = {}, x = TK.S.X[id];
     if (CG.water(id, i, j)) o.water = 1;
     N8.forEach(([a, b]) => { const t = CG.terAt(id, i + a, j + b); if (t === 'rock' || t === 'mine' || t === 'quarry') o.mount = 1; if (t === 'forest' || t === 'bamboo') o.wood = 1; if (t === 'mine') o.mine = 1; if (t === 'quarry') o.quarry = 1; if (t === 'onsen') o.onsen = 1; });
     if (N4.some(([a, b]) => CG.isRoad(x, i + a, j + b))) o.street = 1;
     if (N4.some(([a, b]) => CG.isRb(x, i + a, j + b))) o.big = 1;
     if (CG.terAt(id, i, j) === 'hill') o.hill = 1; return o; };
   /* 這一格能不能蓋 k（k 省略＝任何建物） */
-  CG.can = function (id, i, j, k) { const x = TK.S.X[id]; if (i < 0 || j < 0 || i >= NN || j >= NN) return '格子外';
+  CG.can = function (id, i, j, k) { const h = on(id), q = i + ',' + j; let r; if (!h) r = can0(id, i, j); else r = q in h.cn ? h.cn[q] : (h.cn[q] = can0(id, i, j));
+    if (r === true && k === 'minato' && (!TK.D.S[id].port || !CG.water(id, i, j))) return '港口要蓋在靠水的格子'; return r; };
+  const can0 = function (id, i, j) { const x = TK.S.X[id]; if (i < 0 || j < 0 || i >= NN || j >= NN) return '格子外';
     if (dOf(i, j) <= 1) return '本丸'; if (CG.axis(i, j)) return '大手道'; if (dOf(i, j) > CG.reach(x)) return '還沒開拓';   /* 整張格子一開始都能蓋；本丸範圍只決定城牆 */
     if (CG.isRd(x, i, j)) return '小路'; if (CG.isRb(x, i, j)) return '大路'; const t = CG.terAt(id, i, j); if (t && t !== 'hill') return CG.TN[t];
     if (CG.bAt(x)[key(i, j)] !== undefined) return '已有建築';
-    if (k === 'minato' && (!TK.D.S[id].port || !CG.water(id, i, j))) return '港口要蓋在靠水的格子';
     return true; };
   /* 新建築的預設位置（電腦、舊介面用）：接得上道路＞地塊適合＞離本丸近 */
   const SUIT = { ta: 'water', minato: 'water', ishi: 'quarry', kaji: 'mine', bassai: 'wood', ichi: 'street', souko: 'street', kenkyu: 'hill', heiei: 'hill' };
-  CG.best = function (id, k) { let best = null, bs = -1e9;
+  CG.best = function (id, k) { return CG.hold(id, () => (k in HM.bs ? HM.bs[k] : (HM.bs[k] = best0(id, k)))); };
+  const best0 = function (id, k) { let best = null, bs = -1e9;
     for (let i = 0; i < NN; i++) for (let j = 0; j < NN; j++) { if (CG.can(id, i, j, k) !== true) continue; const tr = CG.trait(id, i, j);
       const s = (CG.linked(id, i, j) ? 100 : 0) + CG.bon(id, k, key(i, j), 1).tot * 200 + (tr[SUIT[k]] ? 10 : 0) - dOf(i, j) * 3 - (Math.abs(i - C) + Math.abs(j - C)) * 0.1;   /* 電腦：吃得到的加成越多越好 */
       if (s > bs) { bs = s; best = key(i, j); } }
@@ -140,7 +152,7 @@ G.TK = G.TK || {};
   CG.inRange = (ti, tj, lv, i, j) => Math.max(Math.abs(i - ti), Math.abs(j - tj)) <= CG.rng(lv) && !(i === ti && j === tj);
   /* 這棟（或假設 k 蓋在 tile、等級 lv）能拿到的加成：回傳 { tot, uncap, src:[[說明, 值]] } */
   CG.bon = function (id, k, tile, lv, skipIdx) { const x = TK.S.X[id], [ti, tj] = unkey(tile), src = []; let tot = 0, unc = 0;
-    const others = []; (x.b || []).forEach((b, i) => { if (b && b.t && i !== skipIdx && b.t !== tile) others.push([b.k, ...unkey(b.t)]); });
+    const hh = on(id), PS = hh && hh.ps ? hh.ps : []; if (!(hh && hh.ps)) { (x.b || []).forEach((b, i) => { if (b && b.t) PS.push([b.k, ...unkey(b.t), i, b.t]); }); if (hh) hh.ps = PS; } const others = PS.filter(q => q[3] !== skipIdx && q[4] !== tile);
     for (const [a, bk, v] of ADJ) { if (a !== k) continue; let hit = false;
       if (bk === 'honmaru') hit = dOf(ti, tj) === 2; else hit = others.some(([ok, i, j]) => ok === bk && CG.inRange(ti, tj, lv, i, j));
       if (hit) { src.push([TK.D.N.bld[bk].n + '在範圍內', v * 0.5]); tot += v * 0.5; } }   /* r3.818.3：兩棟相鄰加成減半（改由區域加成為主） */
@@ -148,11 +160,11 @@ G.TK = G.TK || {};
     if ((k === 'ichi' || k === 'shuku' || k === 'chaya') && tr.big) { src.push(['面向大路', 0.03]); tot += 0.03; }
     if ((x.hm || 1) >= 3 && CG.lanes(id).served.has(tile)) { const v = (x.hm || 1) >= 5 ? 0.02 : 0.01; src.push(['石板路', v]); tot += v; }   /* r3.820：本丸 Lv3 起細路升石板 */
     if (k === 'bassai' && N8.some(([a, b]) => CG.terAt(id, ti + a, tj + b) === 'bamboo')) { src.push(['鄰近竹林', 0.05]); tot += 0.05; }
-    const H = (k === 'ichi' || k === 'ta') ? CG.houses(id).filter(h => { const [i, j] = unkey(h); return CG.inRange(ti, tj, lv, i, j); }).length : 0;
+    const H = (k === 'ichi' || k === 'ta') ? housePos(id).filter(([i, j]) => CG.inRange(ti, tj, lv, i, j)).length : 0;
     if (k === 'ichi' && H >= 3) { src.push(['町屋 ' + H + ' 戶', 0.05]); tot += 0.05; }
     if (k === 'ta' && H) { const v = Math.min(0.06, H * 0.01); src.push(['町屋 ' + H + ' 戶', v]); tot += v; }
     tot = Math.min(tot, (CN().adjCap || 0.25));
-    const scan = t => { for (let i = 0; i < NN; i++) for (let j = 0; j < NN; j++) if (CG.terAt(id, i, j) === t && CG.inRange(ti, tj, lv, i, j)) return true; return false; };
+    const scan = t => { const g = CG.rng(lv); for (let i = Math.max(0, ti - g); i <= Math.min(NN - 1, ti + g); i++) for (let j = Math.max(0, tj - g); j <= Math.min(NN - 1, tj + g); j++) if (CG.inRange(ti, tj, lv, i, j) && CG.terAt(id, i, j) === t) return true; return false; };
     { const z = CG.zoneAt(x, k, tile, skipIdx); if (z) { const up = (z.zc === 'mil' || z.zc === 'com') && TK.ZONE ? TK.ZONE.val(x, 'zoneUp') : 0; src.push([z.n + '（' + z.size + ' 棟相連）', z.k + up]); unc += z.k + up; } }   /* 區域加成（城下町再加） */
     if (k === 'kaji' && scan('mine')) { src.push(['礦山在範圍內', 0.30]); unc += 0.30; }
     if (k === 'ishi' && scan('quarry')) { src.push(['石場在範圍內', 0.30]); unc += 0.30; }
@@ -178,7 +190,8 @@ G.TK = G.TK || {};
   CG.bestBon = (x, k) => Math.max(0, ...(x.b || []).map((b, i) => (b && b.k === k ? CG.bonOf(x, i).tot * CG.mul(x, i, 1) : 0)));
 
   /* ---------- 效果倍率：同種遞減、沒接道路 ---------- */
-  CG.mul = function (x, idx, noBon) { const b = x.b[idx]; if (!b) return 0; if (b.off && TK.S.t < b.off) return 0;   /* 移建中不產出 */ const c = CN(), dim = c.dim || [1, 1, 1, 0.8, 0.65, 0.5];
+  CG.mul = function (x, idx, noBon) { const h = onX(x), q = idx + (noBon ? 'n' : ''); if (!h) return mul0(x, idx, noBon); return q in h.ml ? h.ml[q] : (h.ml[q] = mul0(x, idx, noBon)); };
+  const mul0 = function (x, idx, noBon) { const b = x.b[idx]; if (!b) return 0; if (b.off && TK.S.t < b.off) return 0;   /* 移建中不產出 */ const c = CN(), dim = c.dim || [1, 1, 1, 0.8, 0.65, 0.5];
     const same = x.b.map((q, i) => [q, i]).filter(([q]) => q && q.k === b.k).sort((a, z) => z[0].lv - a[0].lv || a[1] - z[1]), r = same.findIndex(([, i]) => i === idx);
     let m = dim[Math.min(r, dim.length - 1)]; const id = CG.idOf(x);
     if (id && b.t) { const [i, j] = unkey(b.t); if (!CG.linked(id, i, j)) m *= (c.unlinked || 0.8); if (!noBon) m *= 1 + CG.bon(id, b.k, b.t, b.lv, idx).tot; }
@@ -199,11 +212,13 @@ G.TK = G.TK || {};
   /* 海港、河岸：範圍外靠水那一排是水（海港＝左上、右上兩邊；河岸＝左上一邊），城牆在那裡不蓋 */
   CG.isShore = function (id, i, j) { const ter = CG.terOf(id); if (ter !== 'harbor' && ter !== 'river') return false; const w = C - CG.R(TK.S.X[id]) - 1; return i === w || (ter === 'harbor' && j === w); };   /* 天然屏障 */
   CG.gTier = (x, d) => Math.max(1, Math.min(4, (x.hm || 1) - d + 2));
-  CG.houses = function (id) { const x = TK.S.X[id], L = [], pc = TK.popCap(x) || 1;
+  CG.houses = id => housePos(id).map(([i, j]) => key(i, j));
+  const housePos = function (id) { return CG.hold(id, () => HM.hp || (HM.hp = housePos0(id))); };
+  const housePos0 = function (id) { const x = TK.S.X[id], L = [], pc = TK.popCap(x) || 1;
     for (let i = 0; i < NN; i++) for (let j = 0; j < NN; j++) if (dOf(i, j) <= CG.R(x) && CG.can(id, i, j) === true) L.push([i, j]);
     const LT = CG.lanes(id).tiles, on = ([i, j]) => (LT.has(key(i, j)) ? 0 : 1);   /* r3.820：民居先長在細路兩旁 */
     L.sort((p, q) => on(p) - on(q) || (Math.min(Math.abs(p[0] - C), Math.abs(p[1] - C)) - Math.min(Math.abs(q[0] - C), Math.abs(q[1] - C))) || dOf(p[0], p[1]) - dOf(q[0], q[1]) || p[0] - q[0] || p[1] - q[1]);
-    const full = (TK.D.N.city && TK.D.N.city.houseFull) || 24000; return L.slice(0, Math.floor(L.length * Math.min(1, x.pop / pc, x.pop / full))).map(([i, j]) => key(i, j)); };   /* 町屋看人口絕對值（houseFull 才蓋滿），開局不再像發展好的城 */
+    const full = (TK.D.N.city && TK.D.N.city.houseFull) || 24000; return L.slice(0, Math.floor(L.length * Math.min(1, x.pop / pc, x.pop / full))); };   /* 町屋看人口絕對值（houseFull 才蓋滿），開局不再像發展好的城 */
 
   /* ---------- 小路（自動、免費）：新建築開工時，從那一格找最近的道路接過去；遇到湖、蘆葦就架橋 ---------- */
   CG.autoRoad = function (id, tile) { return;   /* r3.820：小路改成畫面上的細路（CG.lanes），不再佔格 */ const x = TK.S.X[id]; if (!x || !tile) return; const [ti, tj] = unkey(tile); if (CG.linked(id, ti, tj)) return;
@@ -244,7 +259,7 @@ G.TK = G.TK || {};
     const t0 = b.t; b.t = tile; b.off = TK.S.t + 1; if (j2 >= 0) { x.b[j2].t = t0; x.b[j2].off = TK.S.t + 1; } if (f === TK.S.pf) TK.log(id, { k: 'mv', b: b.k, sw: j2 >= 0 ? x.b[j2].k : '' }); return true; };
   /* 電腦：每 12 回合每座城挑加成提升最多的一棟移建一次（提升 ≥5% 才搬） */
   CG.aiLayout = function (f) { for (const id of TK.citiesOf(f)) { const x = TK.S.X[id]; if (!x.b || x.q) continue; let bi = -1, bt = null, bg = 0.05;
-      x.b.forEach((b, i) => { if (!b || !b.t || b.k === 'minato' || (b.off && TK.S.t < b.off)) return; const t2 = CG.best(id, b.k); if (!t2) return; const g = CG.bon(id, b.k, t2, b.lv, i).tot - CG.bonOf(x, i).tot; if (g > bg) { bg = g; bi = i; bt = t2; } });
+      CG.hold(id, () => x.b.forEach((b, i) => { if (!b || !b.t || b.k === 'minato' || (b.off && TK.S.t < b.off)) return; const t2 = CG.best(id, b.k); if (!t2) return; const g = CG.bon(id, b.k, t2, b.lv, i).tot - CG.bonOf(x, i).tot; if (g > bg) { bg = g; bi = i; bt = t2; } }));   /* 只有找位置在暫存裡；搬家在外面 */
       if (bi >= 0 && CG.move(f, id, bi, bt) === true) { if (TK.S.F[f].cmd <= 0) return; } } };
   CG.clear = function (f, id, i, j) { const x = TK.S.X[id], t = CG.terAt(id, i, j); if (!CLR[t]) return '這格不能開墾'; if (dOf(i, j) > CG.reach(x)) return '本丸影響範圍外';
     if (!TK.own(x, f)) return '不是自己的領地'; const c = { gold: Math.round((CN().clearGold || 50) * (1 - (TK.ZONE ? TK.ZONE.val(x, 'clearC') : 0))) }; if (TK.S.F[f].cmd <= 0) return '命令不足'; if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);

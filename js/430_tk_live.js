@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/430_tk_live.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正；r3.825 即時合戰援兵（雙方）
  * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
@@ -104,15 +105,23 @@ G.TK = G.TK || {};
         for (const n of r.down || []) { const h = TK.S.H[n]; if (h && !h.cap && !h.dead) { h.hurt = Math.max(h.hurt || 0, TK.S.t + 2); ev.push({ k: 'hurt', n }); } }   /* 戰中倒下：負傷 2 回合（被俘照 406） */
         if (after) after(ev, r); } }); };
   /* ---------- 探索／試煉（422 EX.go）：據點地圖照本傳生怪，分波；打完照清掉的波數交給 EX.resolve ---------- */
-  TL.fromExp = function (bp, after) { const D = TK.D, s0 = D.S[bp.id] || {}, d0 = s0.sc && G.D.scenes[s0.sc], sc = d0 && !d0.hub && !d0.safe && s0.bf ? s0.sc : 'TKB_' + (((TK.D.N.terr || {})[s0.r]) || 'plain'),   /* 探索：城鎮、沒有地圖的據點＝這一區地形的戰場圖 */ EX = TK.EXP, n = EX.waves(bp.id, bp.m), rb = EX.rb(bp.id), r = s0.r;
+  TL.fromExp = function (bp, after) { const D = TK.D, s0 = D.S[bp.id] || {}, bf0 = TK.siteBf ? TK.siteBf(bp.id) : s0.bf, sc = bf0 ? s0.sc : 'TKB_' + (((TK.D.N.terr || {})[s0.r]) || 'plain'),   /* r3.826：探索一律用這個據點自己的地圖；只有本傳俯視城鎮（hub）才用這一區地形的戰場圖 */ EX = TK.EXP, n = EX.waves(bp.id, bp.m), rb = EX.rb(bp.id), r = s0.r;
     const kind = bp.m === 'trial' ? 'yokai' : rb ? rb.k : (EX.yq(bp.id) >= 50 || ((D.N.terr || {})[r] === 'yokai')) ? 'yokai' : 'bandit';
     const gens = (bp.u || []).filter(u => KK[u.k] && (u.n || u.c)).map(u => ({ n: u.n || '', anon: u.n ? 0 : 1, k: KK[u.k], teams: u.c || 0 })), named = gens.filter(q => !q.anon);
     const hero = (named.find(q => (D.HB[q.n] || {}).at === 'hero') || named[0] || {}).n || '蒼真', src = TK.S.X[bp.src], heal = 0.3 * (1 + 0.1 * (src && TK.bonus ? TK.bonus(src, 'wdT') : 0));
-    return TL.start({ map: sc, bf: sc === s0.sc ? s0.bf : null, hero, lv: 40, gens, foe: {}, fg: [], title: bp.m === 'trial' ? '試煉' : '探索', sub: s0.n || '',
-      exp: { n, kind, yt: D.YT[r] || D.YT.C || [], trial: bp.m === 'trial', lv: bp.lv || 1, bag: bp.bag || 0, heal },
+    const wk = TL.wildK(bp, rb);   /* r3.826：野怪強度（天下爭霸自己的設定，不照本傳等級） */
+    return TL.start({ map: sc, bf: sc === s0.sc ? bf0 : null, hero, lv: 40, gens, foe: {}, fg: [], title: bp.m === 'trial' ? '試煉' : '探索', sub: s0.n || '',
+      exp: { n, kind, yt: D.YT[r] || D.YT.C || [], rf: TL.regFoes(r, bp.id), trial: bp.m === 'trial', lv: bp.lv || 1, bag: bp.bag || 0, heal, wk, rb: rb ? rb.lv || 1 : 0 },
       done: r2 => { const d = {}; for (const k in bp.tr) { const left = Math.min(bp.tr[k], Math.ceil(((r2.my || {})[KK[k]] || 0) / 4)), dead = bp.tr[k] - left; if (dead > 0) d[k] = dead; bp.tr[k] = left; }
         const cleared = r2.ok ? n : Math.max(0, r2.expW || 0); TK.BAT.b = { ex: { n, w: cleared }, done: { retreat: r2.why === '撤退' || r2.why === '時間到' } };   /* EX.resolve 讀 BT.b.ex */
         let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; } if (after) after(ev, r2); } }); };
+  /* ---------- r3.826：探索野怪 ----------
+   * 強度倍率＝年份（每 5 年 +10%）×妖氣（0→0.8、100→1.4）×試煉等級（每級 +15%）×巢穴等級（每級 +10%）；表在 numbers.json mil.wild。
+   * regFoes：同一區其他據點地圖的本傳原生怪（這張圖本身沒設怪時用）。 */
+  const WN = () => Object.assign({ yr: 0.1, yq0: 0.8, yq1: 1.4, trial: 0.15, rb: 0.1 }, (TK.D.N.mil || {}).wild || {});
+  TL.wildK = function (bp, rb) { const N = WN(), y = Math.floor(((TK.year ? TK.year() : 1) - 1) / 5), q = Math.max(0, Math.min(100, TK.EXP.yq(bp.id) || 0)) / 100;
+    let k = (1 + N.yr * y) * (N.yq0 + (N.yq1 - N.yq0) * q); if (bp.m === 'trial') k *= 1 + N.trial * Math.max(0, (bp.lv || 1) - 1); if (rb) k *= 1 + N.rb * (rb.lv || 1); return Math.round(k * 100) / 100; };
+  TL.regFoes = function (r, id) { const D = TK.D, L = []; for (const sid of D.RS[r] || []) { const s = D.S[sid], d = s && s.sc && G.D.scenes[s.sc]; if (d && d.foes) for (const t of d.foes) if (!L.includes(t)) L.push(t); } return L; };
   /* ---------- r3.825：即時合戰援兵（424 的來源規則；我方按軍令「援兵」，電腦方兵力落後自動叫；觀戰時我方也自動叫） ---------- */
   const RC = () => Object.assign({ reach: 2, part: 0.5, max: 30, min: 3, calls: 2, food: 30, t0: 30, tD: 15 }, (TK.D.N.mil || {}).rein || {});
   TL.reinInfo = function (side) { const R = TL.rb, RE = TK.REIN; if (!R || !RE || !R.site) return { ok: false, why: '這一戰不能叫援兵' }; const sd = side ? R.en : R.me, f = sd && sd.f, c0 = RC();

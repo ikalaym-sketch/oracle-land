@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/433_tk_test.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.819.0  (2026-12-21)　新增：天下爭霸測試頁（系統 3 秒內連點 5 次開啟；test.html 一律開）；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 分頁：資源、回合、武將、城、軍事、外交、事件、結局。會改存檔的按鈕按一次變「再按一次」，2 秒內再按才執行。
  * 依賴    : 413（TK.UI、U.ext、U.kit）、403–432
@@ -27,7 +28,7 @@ G.TK = G.TK || {};
         ['施工全部完成', () => { const x = capX(); for (let i = 0; i < 12 && TK.qs(x).length; i++) for (const q of TK.workStep(x)) if (TK.JOB) TK.JOB.built(cap(), q); }], ['人口補滿', () => { const x = capX(); x.pop = TK.popCap(x); }], ['治安 20（測試一揆）', () => { capX().dev.sec = 20; }]],
       組合町: [['主城蓋出樂市町', () => mk(['ichi', 'ichi', 'ichi', 'shuku'])], ['主城蓋出穀倉地帶', () => mk(['ta', 'ta', 'ta', 'ta', 'ta', 'souko'])], ['主城蓋出武家町', () => mk(['heiei', 'kojo', 'umaya'])], ['主城蓋出門前町', () => mk(['jinja', 'chaya', 'iyaku'])],
         ['地標全部升到 Lv3', () => { (capX().lm || []).forEach(l => { l.lv = 3; }); }], ['季、年效果立即觸發', () => { const t0 = S().t; for (const t of [0, 18]) { S().t = t; TK.ZONE.tick(); } S().t = t0; }]],
-      軍事: [['主城兵力各 +20 隊', () => { const x = capX(); x.tr = x.tr || {}; for (const k in TK.D.N.mil.types) x.tr[k] = (x.tr[k] || 0) + 20; }], ['野戰測試', () => fight('field'), 1], ['敵軍來襲主城', () => { const g = near(); if (!g) return '沒有敵方'; const gx = S().F[g].capId, x = S().X[gx]; x.tr = x.tr || {}; x.tr.yari = (x.tr.yari || 0) + 12; const hs = TK.heroesOf(g).filter(n => !H(n).busy && !H(n).arm).slice(0, 2); if (!hs.length) return '敵方沒有武將';
+      軍事: [['主城兵力各 +20 隊', () => { const x = capX(); x.tr = x.tr || {}; for (const k in TK.D.N.mil.types) x.tr[k] = (x.tr[k] || 0) + 20; }], ['野戰測試', () => fight('field'), 1], ['新介面：軍備', () => { U.V.pnl = { k: 'v2arms', id: cap(), back: { k: 'tktest', back: { k: 'sys' } } }; }, 1], ['新介面：出征', () => { const g = near(); if (!g) return '沒有敵方'; const t = TK.sitesOf(g).find(id => TK.path(TK.D.S[cap()].r, TK.D.S[id].r)); U.V.pnl = { k: 'v2march', tgt: t, back: null }; }, 1], ['敵軍來襲主城', () => { const g = near(); if (!g) return '沒有敵方'; const gx = S().F[g].capId, x = S().X[gx]; x.tr = x.tr || {}; x.tr.yari = (x.tr.yari || 0) + 12; const hs = TK.heroesOf(g).filter(n => !H(n).busy && !H(n).arm).slice(0, 2); if (!hs.length) return '敵方沒有武將';
         const r = TK.march(g, gx, cap(), hs.map((n, i) => ({ n, k: 'yari', c: 6 })), 'atk', null, 1); return r && typeof r === 'object' ? true : r === true ? true : String(r); }, 1]],
       外交: [['最近的敵方來提停戰', () => prop('truce')], ['最近的敵方來提同盟', () => prop('ally')], ['最近的敵方來提通商', () => prop('trade')], ['與最近的敵方開戰', () => { const g = near(); if (g) TK.onAttack(pf(), g); }], ['友好 +20（全部）', () => foes().forEach(g => { const r = TK.rel(pf(), g); r.fr = Math.min(100, r.fr + 20); })], ['友好 −20（全部）', () => foes().forEach(g => { const r = TK.rel(pf(), g); r.fr = Math.max(0, r.fr - 20); })]],
       事件: [['主城居民事件', () => { const r = TK.CL.testEv(cap()); return r && r.length > 8 ? r : true; }], ['主城浪人來訪', () => TK.CL.testEv(cap(), 'ronin')]],

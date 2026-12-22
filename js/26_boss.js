@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * Version : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.825 天下合戰拿掉本傳左上面板與頭目血條
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸操作友軍頭目（tkCtl：跳過 AI、搖桿走、按鍵放原招式）、tkAtk、敵將頭目打得到合戰我方士兵（whoX）、友軍機制提示不跳；B.foeStart：天下爭霸同時上場的敵方頭目；tkHold／tkAnchor／tkHitOK（天下爭霸：敵頭目附近沒人不出招、友軍頭目站前線、隔牆遠距不算打中）
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；頭目招式打中夥伴／地圖盟友照招式表擊退、震飛；震開也震飛夥伴與盟友；貼身計時算夥伴、盟友
- * 舊版    : r3.808.0  (2026-12-18)　頭目打最近的（主角或地圖盟友），每1.5秒重選
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -40,6 +40,10 @@
   let IN = [], INT = -1;   // 本格範圍判定命中的對象（主角／夥伴）
   const rnd = (a, b) => a + Math.random() * (b - a), sgn = v => (v < 0 ? -1 : 1);
   const B = G.BOSS = { enc: null, fx: [], tg: [], zones: [], proj: [], props: [], allies: [], ALLYBAN: { kyubi: ['clone', 'tamamo'] } };
+  /* r3.826：天下爭霸合戰中，我方頭目武將出招時不顯示本傳給玩家的提示（「站到生那一側」「推出瞬間架勢」等），那是對付敵方頭目的說明 */
+  B.allyNow = () => !!((TCUR && TCUR.ally) || ALLY);
+  (function hkB() { const U = G.UI; if (!U || !U.banner || !U.toast) return setTimeout(hkB, 60); const bn = U.banner, ts = U.toast, mute = () => G.TK && G.TK.LIVE && G.TK.LIVE.on && B.allyNow();
+    U.banner = function () { if (mute()) return; return bn.apply(this, arguments); }; U.toast = function () { if (mute()) return; return ts.apply(this, arguments); }; })();
 
   /* ---------------- 頭目定義 ---------------- */
   const DEF = {
@@ -209,7 +213,7 @@
   };
   const alive = enc => enc.units.filter(e => e.st !== 'dead');
   function phase(enc) { const L = alive(enc); if (L.length >= 3) return 1; if (L.length === 2) return 2; const e = L[0]; return e && enc.diff >= 3 && e.hp < e.hpMax * 0.15 ? 4 : 3; }
-  const mvOf = (e, k) => (e.D.mv && e.D.mv[k]) || MV[k];
+  const mvOf = (e, k) => (e.D.mv && e.D.mv[k]) || MV[k];  B.mvOf = mvOf;   /* r3.826：天下爭霸按鍵先確認招式存在 */
   function begin(e, k, extra) { if (e.ally && (B.ALLYBAN[e.enc.id] || []).includes(k)) return; e.mv = Object.assign({ k, t: 0 }, extra || {}); if (B.onBegin) B.onBegin(e, e.mv); if (!e.ally && (e.mv._big || ULTK.test(k))) B._cap = { e, k, t0: G.t };   /* r3.595.0：大招字幕——接下來 3 格內的橫幅／提示文字當招名 */ BCUR = e.mv._big && !e.ally ? HR : tgtOf(e); e.st = 'atk'; TCUR = e; try { mvOf(e, k).go(e, e.mv); } finally { TCUR = null; } if (B.onBegun) B.onBegun(e, e.mv); }   // r3.94.0：大招固定瞄準主角
   function end(e) { const m = e.mv; if (m && mvOf(e, m.k).stop) mvOf(e, m.k).stop(e, m); e.mv = null; e.dizzy = 0; e.st = 'walk'; play(e, 'idle', true); }
   B.force = function (actor, k) { const e = B.enc && B.enc.units.find(u => u.actor === actor); if (!e || e.st === 'dead') return false;
@@ -587,7 +591,7 @@
     if (e.open > 0) G.DZ.vuln(0.5);                                                         // 破綻中傷害 +50%
     /* r3.265.0：階段鎖血（D.floor(e) 回傳本段最低血量）。取代各王「preDamage 加十億、onDamage 扣回」：連鎖命中（會心再斬、反擊等）在傷害裡再呼叫傷害時，
        舊做法只扣回一次、殘留十億 → 打不死。改用計數：最外層才墊、最外層才扣回並夾在下限 */
-    const fl = e.D.floor ? e.D.floor(e) : null, h0 = e.hp; let top = false; if (fl != null) { e._pad = (e._pad || 0) + 1; if (e._pad === 1) { e.hp += PAD; top = true; } }
+    const fl = e.D.floor && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) ? e.D.floor(e) : null, h0 = e.hp;   /* r3.826：天下爭霸不鎖血（各王的階段機關綁在劇情場地） */ let top = false; if (fl != null) { e._pad = (e._pad || 0) + 1; if (e._pad === 1) { e.hp += PAD; top = true; } }
     const st = e.st, hp = e.hp; try { dmg0(e, mult, big, fc, opt); } finally { if (fl != null && --e._pad === 0) { e.hp -= PAD; if (e.hp < fl) e.hp = fl; } }
     const d = top ? Math.max(0, h0 - e.hp) : hp - Math.max(0, e.hp);
     const hA = e.hp; if (e.D.onDamage && e.st !== 'dead' && e.D.onDamage(e, d, big)) { if (fl != null && hA <= fl && e.hp > hA) e.hp = hA; return; }

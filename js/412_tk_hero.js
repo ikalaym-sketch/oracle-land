@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
- * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；在野武將記得你的恩情（h.fav）時，登用成功率 +20%（36 回合）
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
  *           武將狀態 S.H[名]：lv 等級、xp 經驗、gr[5] 成長加值、loy 忠誠、amb 野心（隱藏）、tr[] 特性、it[] 名物、low 忠誠偏低回合數、learn 學習中。
  *           能力：TK.hs(名)＝原始＋成長＋名物＋魅力類特性（單項上限 100）。上陣時另外加「武力 +10」類（hv 的 g 範圍）。
@@ -130,7 +130,7 @@ G.TK = G.TK || {};
   TK.rewardGain = (n, base) => Math.round(base * (1 + TK.hv(n, 'rewardK', 'g')));
   TK.reward = function (f, n, kind) { const h = H(n), s = S().F[f]; if (!h || h.f !== f || h.cap) return '不是我方武將'; if (TK.isLord(n)) return '勢力主不需要賞賜';
     if (s.cmd <= 0) return '命令不足';
-    if (kind === 'g500' || kind === 'g1000') { const g = kind === 'g500' ? 500 : 1000; if (s.res.gold < g) return '金不足'; s.res.gold -= g; s.cmd--; h.loy = Math.min(TK.loyCap(n), h.loy + TK.rewardGain(n, g / 100)); return true; }
+    if (/^g\d+$/.test(kind)) { const g = Math.max(100, Math.min(1000, +kind.slice(1)));   /* r3.826：金額 100～1000 */ if (s.res.gold < g) return '金不足'; s.res.gold -= g; s.cmd--; h.loy = Math.min(TK.loyCap(n), h.loy + TK.rewardGain(n, g / 100)); return true; }
     const i = s.items.indexOf(kind); if (i < 0) return '沒有這件名物'; if (h.it.length >= IT().max) return '最多持有 ' + IT().max + ' 件';
     s.items.splice(i, 1); h.it.push(kind); s.cmd--; h.loy = Math.min(TK.loyCap(n), h.loy + TK.rewardGain(n, IT().loy[itOf(kind).r] || 10)); TK.hBump(); return true; };
   TK.takeItem = function (f, n, t) { const h = H(n), s = S().F[f]; if (!h || h.f !== f) return '不是我方武將'; const i = h.it.indexOf(t); if (i < 0) return '沒有這件名物';
@@ -172,10 +172,17 @@ G.TK = G.TK || {};
     s.F[f].cmd--; for (const id in s.X) if (s.X[id].lord === n && id !== to) { s.X[id].lord = ''; s.X[id].dl = ''; }   /* 城主調走：原城空缺 */
     h.mv = { to, at: s.t + t, from: h.at }; h.busy = 1; return true; };
   TK.joinAt = function (f, n) { const h = H(n); if (!h) return; const own = TK.sitesOf(f), r = h.at && D().S[h.at] ? D().S[h.at].r : null; if (h.at && S().X[h.at] && S().X[h.at].o === f) return; const same = own.filter(id => D().S[id].r === r), c = same.find(id => S().X[id].city) || same[0] || S().F[f].capId; if (c) h.at = c; };
-  TK.wildMove = function () { const s = S(); if (s.t % 9 !== 4) return; const ids = Object.keys(s.X);
-    for (const n in s.H) { const h = s.H[n]; if (h.f || h.dead || h.cap || !h.at || rnd() > 0.5) continue; const r0 = regOf(h.at), R2 = new Set([r0].concat(D().R[r0] ? D().R[r0].adj || [] : [])), L = ids.filter(id => R2.has(regOf(id)) && id !== h.at);
-      if (!L.length) continue; let tot = 0; const W = L.map(id => { const x = s.X[id], w = (x.city ? 3 : 1) * ((x.b || []).some(b => b && (b.k === 'shuku' || b.k === 'chaya')) ? 1.5 : 1); tot += w; return w; });
+  /* r3.826：宿場、茶屋吸引在野武將——宿場每級 +50%、茶屋每棟 +30%（最多 ×3）；有宿場的城，兩區內的在野武將也會被吸引，而且每 6 回合多一次移動機會 */
+  const pull = x => { const B = (x && x.b) || []; let sh = 0, ch = 0; for (const b of B) { if (!b) continue; if (b.k === 'shuku') sh = Math.max(sh, b.lv || 1); else if (b.k === 'chaya') ch++; } return { k: Math.min(3, 1 + 0.5 * sh + 0.3 * ch), sh }; };
+  const within2 = r0 => { const A = new Set([r0]); for (const q of (D().R[r0] || {}).adj || []) { A.add(q); for (const z of (D().R[q] || {}).adj || []) A.add(z); } return A; };
+  TK.wildMove = function () { const s = S(), base = s.t % 9 === 4, extra = s.t % 6 === 1; if (!base && !extra) return; const ids = Object.keys(s.X), SH = ids.filter(id => s.X[id].city && pull(s.X[id]).sh > 0);
+    for (const n in s.H) { const h = s.H[n]; if (h.f || h.dead || h.cap || !h.at || rnd() > (base ? 0.5 : 0.15)) continue; const r0 = regOf(h.at), R1 = new Set([r0].concat(D().R[r0] ? D().R[r0].adj || [] : [])), R2 = within2(r0);
+      const far = SH.filter(id => R2.has(regOf(id)) && !R1.has(regOf(id)));   /* 兩區內有宿場的城 */
+      if (!base && !far.length && !SH.some(id => R1.has(regOf(id)))) continue;   /* 加開的那次只給附近有宿場的武將 */
+      const L = ids.filter(id => R1.has(regOf(id)) && id !== h.at).concat(far.filter(id => id !== h.at));   /* 加開的那次也是正常移動，只是附近有宿場才有 */
+      if (!L.length) continue; let tot = 0; const W = L.map(id => { const x = s.X[id], w = (x.city ? 3 : 1) * pull(x).k * (R1.has(regOf(id)) ? 1 : 0.15); tot += w; return w; });   /* 兩區外的宿場吸引力打折 */
       let k = rnd() * tot, i = 0; for (; i < L.length - 1; i++) { k -= W[i]; if (k <= 0) break; } h.at = L[i]; }
+    if (!base) return;
     for (const f in s.F) { if (!s.F[f].alive) continue; const spy = TK.citiesOf(f).some(id => TK.bonus(s.X[id], 'spy') > 0) || (TK.ZONE && TK.ZONE.ffn(f, 'intelAll'));   /* 忍者屋敷、忍びの里：看得到的區裡的在野武將 */
       if (!spy) continue; const V = TK.visRegs ? TK.visRegs(f) : new Set(); for (const n in s.H) { const h = s.H[n]; if (!h.f && !h.dead && !h.cap && h.at && V.has(regOf(h.at))) TK.wildKnow(f, n); } } };
   TK.visit = function (f, env, t) { const s = S().F[f], h = H(t), e = H(env);

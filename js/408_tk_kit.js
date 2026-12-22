@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/408_tk_kit.js
- * 版本    : r3.814.0  (2026-12-19)　新增：介面美術元件（和紙、漆木、木札、朱印、圖示）的九宮格／三段式繪製
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.814.0  (2026-12-19)　新增：介面美術元件（和紙、漆木、木札、朱印、圖示）的九宮格／三段式繪製
  * 說明    : 天下爭霸——介面元件組。讀 a/tk/ui/slices.json（52 件，2× 原圖），圖在 a/tk/ui/*.webp。
  *           K.nine(名, x, y, w, h)：九宮格（四角固定、邊單向伸縮、中心雙向）。
  *           K.h3(名, x, y, w, h)：左右三段（整張依高度等比縮放，左右端固定，中段拉長）；K.v3：上下三段。
@@ -44,7 +45,7 @@ G.TK = G.TK || {};
   K.washi = (x, y, w, h) => K.nine('ui_panel_washi', x, y, w, h, 0.4) || K.fb(x, y, w, h, '#efe6d2', '#1a0f0c', 6);
   K.lacquer = (x, y, w, h) => K.nine('ui_panel_lacquer', x, y, w, h, 0.4) || K.fb(x, y, w, h, '#1a0f0c', '#c9a45c', 6);
   K.dialog = (x, y, w, h) => K.nine('ui_dialog', x, y, w, h, 0.4) || K.washi(x, y, w, h);
-  K.bar = function (x, y, w, h, k, col) { const g = c(); g.fillStyle = 'rgba(30,20,14,.55)'; G.rr(x + 2, y + 2, w - 4, h - 4, h / 2); g.fill();
+  K.bar = function (x, y, w, h, k, col) { const g = c(); if (!col && TK.U2 && TK.U2.meta && TK.U2.draw('u2_bar_bg', x, y, w, h)) { const kk = Math.max(0, Math.min(1, k || 0)); if (kk > 0.01) { g.save(); g.beginPath(); g.rect(x, y, w * kk, h); g.clip(); TK.U2.draw('u2_bar_fill', x, y, w, h); g.restore(); } return; }   /* r3.826：數值條新圖（未指定顏色時） */ g.fillStyle = 'rgba(30,20,14,.55)'; G.rr(x + 2, y + 2, w - 4, h - 4, h / 2); g.fill();
     const fw = Math.max(0, Math.min(1, k)) * (w - 5); if (fw > 0) { if (col) { g.fillStyle = col; G.rr(x + 2.5, y + 2, fw, h - 4, h / 2); g.fill(); } else K.h3('ui_bar_fill', x + 2.5, y, Math.max(h, fw), h) || (g.fillStyle = '#c9a45c', g.fillRect(x + 2.5, y + 2, fw, h - 4)); }
     K.h3('ui_bar_frame', x, y, w, h); };
 })();

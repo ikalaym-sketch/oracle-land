@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/245_vp_base.js
- * 版本    : r3.433.0  (2026-12-05)　委託人記號在場時，居民版不出現（伊莎貝拉重複）
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.433.0  (2026-12-05)　委託人記號在場時，居民版不出現（伊莎貝拉重複）
  * 舊版    : r3.392.0  (2026-12-04)　居民依劇情進度出現（船長、水手、獵人）；劇情步驟與獵人戰線時不自動出怪
  * 舊版    : r3.391.0  (2026-12-04)　新增：外傳二「戰慄的血腥魔物」素材接入（第 22～24 批）——地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 說明    : 一、地圖：E01 無名之島、E02 聖露西亞港、E03 霍爾頓村、E04 黑松林、E05 瓦拉克古堡前庭、E06 王座廳（world.json；陸路出口互通）。
@@ -73,7 +74,7 @@
       wait(); }); };
 
   /* 外傳二地圖不出日本的路邊事件（地藏、祠、寶箱事件） */
-  (function he() { const EV = G.EV; if (!EV || !EV.enter) return setTimeout(he, 80); const e0 = EV.enter; EV.enter = function (id) { if (/^E\d\d$/.test(id)) { EV.cur = null; EV.props = []; EV.wprops = []; G.NPC = G.NPC.filter(n => !n.wp); return; } return e0.apply(this, arguments); }; })();
+  (function he() { const EV = G.EV; if (!EV || !EV.enter) return setTimeout(he, 80); const e0 = EV.enter; EV.enter = function (id) { if (/^E\d\d$/.test(id) && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* r3.826：天下爭霸的仗照常進場 */  EV.cur = null; EV.props = []; EV.wprops = []; G.NPC = G.NPC.filter(n => !n.wp); return; } return e0.apply(this, arguments); }; })();
   /* 半身像名稱 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return setTimeout(bn, 60); Object.assign(D.BN, { '伊莎貝拉': 'ep_isabella', '埃里克': 'ep_erik', '馬可': 'ep_marco', '范・德・梅爾': 'ep_vandermeer', '衛兵隊長': 'ep_guard', '老漁夫': 'ep_fisher',
       '修女': 'ep_nun', '賣花少女': 'ep_flower', '酒館老闆': 'ep_tavern', '亞瑟': 'ep_hunter_m', '塞拉': 'ep_hunter_f' }); })();

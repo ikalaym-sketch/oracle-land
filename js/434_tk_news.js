@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/434_tk_news.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　新增：天下動向、傳聞、家臣具申、大局連動；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 天下爭霸——每回合的世界變化。
  *           天下動向 S.NW＝[{ t, k, a, b, id, r, imp, txt }]：別家的攻城、野戰、滅亡、遷城、結盟／停戰／毀約、地標落成、大事件。
@@ -101,6 +102,7 @@ G.TK = G.TK || {};
     if (q.k === 'march') { TK.UI.V.pnl = { k: 'march', tgt: q.id, u: [], from: q.from, back: { k: 'gushin' } }; return 'open'; } return '無法執行'; };   /* r3.825：取消編成回到具申；真的出陣才算已准 */
 
   /* ---------- 畫面：天下動向、家臣具申（413 下回合開頭依序跳出） ---------- */
+  N.gsCount = () => { const s = S(); if (!s) return 0; const no = s.gsNo || {}; return (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)).length; };   /* r3.826：天下圖待辦墨籤用 */
   N.pending = function () { const s = S(); if (!s || s.end) return null; if (s.nwSeen !== s.t && N.ofTurn(s.t - 1).length) return 'news'; if (s.gsSeen !== s.t && !(s.pend || []).length) { N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)); if (L.length) return 'gushin'; s.gsSeen = s.t; } return null; };   /* r3.825：等待決戰鬥都打完才排建議（用最新戰果）；按過「不准」的同一件 18 回合內不再提 */
   (function wait() { if (!TK.UI || !TK.UI.ext || !TK.UI.kit) return setTimeout(wait, 100); ui(); })();
   function ui() { const U = TK.UI, X = U.kit, C = X.C, ctx = () => G.ctx;

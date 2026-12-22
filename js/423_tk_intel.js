@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/423_tk_intel.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.814.0  (2026-12-20)　新增：F 期——情報畫面（勢力一覽、排行、年表、我方總覽）、結局（一統天下、五十年期滿、勢力滅亡）、天下大事年表 S.CH；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；我方總覽加兵餉；天下爭霸字體與按鈕放大重排（按鈕高 30～36、字 12～15、列高 36～58）
  * 說明    : 天下爭霸——情報與結局。
@@ -30,7 +31,8 @@ G.TK = G.TK || {};
   const troops = f => TK.sitesOf(f).reduce((a, id) => a + TK.teams(S().X[id].tr), 0) + S().A.filter(q => q.f === f).reduce((a, q) => a + TK.teams(q.tr), 0);
   const seenF = f => { if (f === pf() || (TK.allied && TK.allied(pf(), f))) return true; if (!TK.visRegs) return true; const V = TK.visRegs(); return TK.sitesOf(f).some(id => V.has(D().S[id].r)); };
   const income = f => TK.factionIncome(f);
-  IN.stat = f => ({ city: TK.citiesOf(f).length, site: TK.sitesOf(f).length, tr: troops(f), hero: TK.heroesOf(f).length, gold: Math.floor(S().F[f].res.gold || 0), food: Math.floor(S().F[f].res.food || 0), inc: income(f) });
+  IN.seen = f => seenF(f); IN.alive = alive;   /* r3.826：給 435 v2intel 用 */
+  IN.stat = f => ({ city: TK.citiesOf(f).length, site: TK.sitesOf(f).length, tr: troops(f), hero: TK.heroesOf(f).length, gold: Math.floor(S().F[f].res.gold || 0), food: Math.floor(S().F[f].res.food || 0), get inc() { return income(f); } });   /* r3.826 效能：收入要用到才算（原本每格把每家的收入都算一次，後期一格 60 多毫秒） */
 
   /* ---------- 情報畫面 ---------- */
   const TABS = [['fac', '勢力一覽'], ['rank', '排行'], ['chron', '年表'], ['mine', '我方總覽']];

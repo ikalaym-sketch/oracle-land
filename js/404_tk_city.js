@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/404_tk_city.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
- * 舊版    : r3.813.0  (2026-12-19)　新增：內政（開發、建築、據點、城主、委任）；英雄系統（412）接入；420 城內格子：建築上限改 numbers.city.cap（6–18），新建物蓋在格子 tile（省略時自動挑位置），x.b[i].t＝格子；寫入城的旬報（開發、開工、升級、任命城主）；瓦窯縮短工期；升城時放特色建築；遷都 TK.moveCap；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；經濟：升級費 lv^1.8、本丸兵營工坊 ×1.2；升級倍率表 1/2/3.5/5/7；賞賜人民（TK.reward）
  * 說明    : 天下爭霸——內政（純邏輯，不碰畫面）。
  *           城（主城、分城）：農業／商業／治安／技術 4 項開發（0–1000），城內建築格（本丸 Lv1–5 → 4–8 格），本丸升級，城主，委任。
  *           據點：產出建物 Lv1–3、據點等級 Lv1–3、滿級後升分城（金 3000、木 2000、石 2000，6 回合）。
@@ -56,10 +56,11 @@ G.TK = G.TK || {};
   TK.reliefCost = (x, res) => { const r = N().reward; return Math.max(r.min, Math.round(x.pop / 10000 * r.per * (res === 'food' ? r.foodK : 1))); };
   TK.reliefGain = x => { const r = N().reward; return Math.min(TK.devCap('sec') - x.dev.sec, Math.round(r.sec * (x.dev.sec >= r.half ? 0.5 : 1))); };
   TK.reliefWait = x => Math.max(0, (x.rwT == null ? -99 : x.rwT) + N().reward.cd - TK.S.t);
-  TK.relief = function (f, id, res) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以賞賜';
+  TK.reliefAmt = (x, res, amt) => { const r = N().reward, base = TK.reliefCost(x, res); return Math.max(0, Math.min(TK.devCap('sec') - x.dev.sec, Math.round(r.sec * (x.dev.sec >= r.half ? 0.5 : 1) * Math.sqrt(amt / base)))); };   /* r3.826：自訂金額（每 100 一級，最多 1000）：治安按金額開根號遞減（花 4 倍錢＝2 倍效果） */
+  TK.relief = function (f, id, res, amt) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以賞賜';
     if (TK.reliefWait(x) > 0) return '剛賞賜過（' + TK.reliefWait(x) + ' 回合後）'; if (TK.reliefGain(x) <= 0) return '治安已滿';
-    const c = TK.reliefCost(x, res); if ((FS(f).res[res] || 0) < c) return '資源不足：' + TK.RN[res] + c; const u = useCmd(f); if (u !== true) return u;
-    FS(f).res[res] -= c; const g = TK.reliefGain(x); x.dev.sec += g; x.rwT = TK.S.t; if (f === TK.S.pf) TK.log(id, { k: 'rew', res, c, g }); return true; };
+    const c = amt || TK.reliefCost(x, res); if (amt && TK.reliefAmt(x, res, amt) <= 0) return '金額太少'; if ((FS(f).res[res] || 0) < c) return '資源不足：' + TK.RN[res] + c; const u = useCmd(f); if (u !== true) return u;
+    FS(f).res[res] -= c; const g = amt ? TK.reliefAmt(x, res, amt) : TK.reliefGain(x); x.dev.sec += g; x.rwT = TK.S.t; if (f === TK.S.pf) TK.log(id, { k: 'rew', res, c, g }); return true; };
   TK.dev = function (f, id, item, hn, free) {
     const x = X(id), n = N().dev, hs = TK.S.H[hn];
     if (!TK.own(x, f) || !x.city) return '只有城可以開發';
@@ -122,7 +123,9 @@ G.TK = G.TK || {};
 
   /* ---------- 城主、委任 ---------- */
   TK.setLord = function (f, id, hn) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以設城主';
-    if (hn) { const h = TK.S.H[hn]; if (!h || h.f !== f) return '不是我方武將'; if (h.arm) return '出征中，回城後才能就任'; if (h.cap) return '被俘中';   /* r3.825 */ for (const k in TK.S.X) if (TK.S.X[k].lord === hn) TK.S.X[k].lord = ''; h.at = id; }
+    if (hn) { const h = TK.S.H[hn]; if (!h || h.f !== f) return '不是我方武將'; if (h.arm) return '出征中，回城後才能就任'; if (h.cap) return '被俘中';   /* r3.825 */ if (h.mv) return '調任途中，到任後才能任命';
+      if (f === TK.S.pf && h.at !== id) return hn + ' 不在這座城，要先調任';   /* r3.826：玩家任命不再瞬間移動（交接文件風險 1）；電腦勢力照舊 */
+      for (const k in TK.S.X) if (TK.S.X[k].lord === hn && k !== id) { TK.S.X[k].lord = ''; TK.S.X[k].dl = ''; } h.at = id; }   /* 原城的委任一併清掉 */
     x.lord = hn || ''; if (!x.lord) x.dl = ''; if (hn && f === TK.S.pf) TK.log(id, { k: 'lord', hn }); return true; };
   TK.DL = ['', '內政', '軍事', '均衡'];
   TK.setDeleg = function (f, id, dl) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以委任'; if (x.cap) return '主城不能委任'; if (dl && !x.lord) return '要先任命城主'; x.dl = dl; return true; };

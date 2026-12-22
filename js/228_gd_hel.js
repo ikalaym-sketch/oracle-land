@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/228_gd_hel.js
- * 版本    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
  * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
@@ -27,7 +28,8 @@
   const evT = (n, j) => { const c = CL(n); return c ? msT(n, (c.evs || [c.ef])[j || 0]) : 30; };
   const fS = (n, w) => { const c = CL(n); return c ? w / c.k : 1; };   /* w＝世界像素／原圖像素 */
   const loc = (e, n, key, i) => { const c = CL(e.actor + '_' + n), s = sc(e), L = c && c[key], o = L && L[Math.min(i, L.length - 1)]; if (!o) return [e.x + e.face * HH() * 0.8, e.y - HH() * 0.6]; return [e.x + o[0] * s * e.face, e.y + o[1] * s]; };
-  const K = 64 / 116, SPLIT = 1024 * K, GATE = [684 * K, 33 * K], SOUL0 = [1018 * K, 365 * K], THRONE = [1024 * K, 656 * K];
+  const K = 64 / 116; let SPLIT = 1024 * K, GATE = [684 * K, 33 * K], SOUL0 = [1018 * K, 365 * K], THRONE = [1024 * K, 656 * K];   /* r3.826：天下爭霸改成跟著赫爾的位置 */
+  const TKON = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
   const say = (t, who) => G.DLG.start([{ who: who || '赫爾', text: t }]);
   const LINES = { intro: '活著的人，不該走到這裡。……還是說，你們想留下來？', down: '好孩子，休息吧。接下來，由我來審判。', yield: '……規則就是規則。走吧，趁我還願意遵守它。' };
   const units = enc => ({ garm: enc.units.find(u => u.actor === 'garm'), hel: enc.units.find(u => u.actor === 'hel') });
@@ -87,7 +89,11 @@
   function killSoul(o, burst) { if (o.gone) return; o.gone = 1; o.alpha = 0; o.st = 'dead'; G.E = G.E.filter(x => x !== o); const v = o.enc.v; v.puffs.push({ x: o.x, y: o.y - o.z, t: 0 }); }
   const clearSouls = () => { for (const o of souls()) { o.gone = 1; } G.E = G.E.filter(o => !o.soul); };
 
-  function director(enc) { const v = enc.v, { garm, hel } = units(enc); v.t++; if (enc.cd > 0) enc.cd--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; fxStep(enc);
+  /* r3.826：天下爭霸（合戰）版：不用王座、生死兩側、冥門（那些綁在 G16 的場地），赫爾、加姆各自用近身、遠距的招 */
+  function tkDirector(enc) { const v = enc.v; v.t++; if (enc.cd > 0) { enc.cd--; return; } const { garm, hel } = units(enc), d = e => Math.hypot(H.x - e.x, (H.y - e.y) * 1.5);
+    for (const e of [garm, hel]) { if (!e || e.st === 'dead' || e.mv || e.hp <= 0) continue; if (e.enc && e.enc.tkCtl === e) continue;
+      const near = d(e) < HH() * 1.8; begin(e, e.actor === 'garm' ? (near ? pick(['bite', 'bite', 'breath']) : pick(['pounce', 'breath'])) : (near ? pick(['scythe', 'scythe', 'hands']) : pick(['nails', 'hands']))); enc.cd = S(rndA(1.0, 1.6)); return; } }
+  function director(enc) { if (enc.v && enc.v.tk) return tkDirector(enc); const v = enc.v, { garm, hel } = units(enc); v.t++; if (enc.cd > 0) enc.cd--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; fxStep(enc);
     if (v.root > 0) { v.root--; G.H.x = v.rx; G.H.y = v.ry; }
     if (v.seat) { hel.x = THRONE[0]; hel.y = THRONE[1]; hel.face = 1; }   /* 坐在王座上：釘在王座腳點（不被分離推開） */
     if (hel.st === 'dead') return;
@@ -141,8 +147,11 @@
     actors: [{ id: 'garm', name: '加姆', size: 1.853, moves: [] }, { id: 'hel', name: '赫爾', size: 1.3, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf,
     idle: e => { if (e.soul) return true; const v = e.enc && e.enc.v; if (e.actor === 'hel' && v && v.seat) { if (e.an !== 'throne_idle') play(e, 'throne_idle', true); e.face = 1; e.x = THRONE[0]; e.y = THRONE[1]; return true; } return false; },
     preDamage(e) { if (e.soul) { killSoul(e); return true; } return false; },
-    floor: e => { const v = e.enc && e.enc.v; if (!v || e.actor !== 'hel') return null; return v.ph < 3 ? e.hpMax * 0.3 : null; },
-    init(enc) { const { garm, hel } = units(enc), n = SC.def.nodes; enc.name = '冥界女王 赫爾';
+    floor: e => { const v = e.enc && e.enc.v; if (!v || v.tk || e.actor !== 'hel') return null; return v.ph < 3 ? e.hpMax * 0.3 : null; },
+    init(enc) { const { garm, hel } = units(enc), n = SC.def.nodes || {}; enc.name = '冥界女王 赫爾';
+      if (TKON() || !n.garm) { enc.v = { tk: 1, ph: 2, seat: 0, t: 0, cd: { soul: 0, fj: 0 }, jT: 0, mark: null, fj: null, flip: 0, lastSide: 'life', flash: null, nails: [], puffs: [], breath: null, root: 0, gate: 0 };   /* 天下爭霸：場地不是 G16 */
+        if (hel) { hel.inv = 0; hel.nobar = 0; SPLIT = hel.x; THRONE = [hel.x, hel.y]; SOUL0 = [hel.x, hel.y - 161]; GATE = [hel.x - 188, hel.y - 344]; play(hel, 'idle', true); }
+        if (garm && hel) { const p = SC.snap ? SC.snap(hel.x + HH() * 1.4 * (hel.face || 1), hel.y, 'walk', 300) : null; if (p) { garm.x = p[0]; garm.y = p[1]; } garm.face = hel.face || 1; } return; }
       enc.v = { ph: 1, seat: 1, t: 0, cd: { soul: 0, fj: 0 }, jT: S(6), mark: null, fj: null, flip: 0, lastSide: 'life', flash: null, nails: [], puffs: [], breath: null, root: 0, gate: 0 };
       hel.x = THRONE[0]; hel.y = THRONE[1]; hel.inv = 9999; hel.nobar = 1; hel.hp = hel.hpMax = hel.hpMax * 1.6; play(hel, 'throne_idle', true); garm.x = n.garm[0]; garm.y = n.garm[1]; garm.face = 1;
       G.STORY.later(30, () => say(LINES.intro)); },

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/239_ts_oni.js
- * 版本    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
- * 舊版    : r3.490.0  (2026-12-01)　窟之鬼王對話改用自己的圖（不再借本篇鬼王）
  * 說明    : 一段（完整）：鐵棒橫掃、踏地裂石（落點石裂）、長頸咬擊（前方直線）。
  *           二段（50%）：鬼首離體（播完才分成兩個單位）。剩下的血一人一半（例：原 1000 剩 500 → 頭 250／250、身 250／250）。
  *              鬼首：在空中追咬、俯衝咬住主角頭部（被咬住要連按掙脫，咬著會持續扣血）、吐鬼火。飛在空中只吃三成傷害。
@@ -29,6 +29,7 @@
   const durT = c => c ? Math.round(A.dur(c) / TK) : 30;
   const evT = (c, j) => c ? msT(c, (c.evs || [c.ef])[j || 0]) : 30;
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  const TKON = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
   const say = (t, who) => G.DLG.start([{ who: who || '窟之鬼王', text: t }]);   /* r3.490.0：原本「鬼王」→ 被當成本篇的鬼王（半身像、對話登場圖都錯）；窟之鬼王沒有半身像 */
   const ARENA = [950, 640];
   const units = enc => enc.units, head = enc => enc.units.find(u => u.actor === 'ioh'), body = enc => enc.units.find(u => u.actor !== 'ioh');
@@ -97,7 +98,7 @@
     const b = body(enc), h = head(enc);
     /* 完整形態 */
     if (!v.sep) { const e = b; if (!alive(e)) return; if (enc.cd > 0) enc.cd--;
-      if (!v.merged && !v.sepDone && e.hp <= v.hp0 * 0.5 + 1 && !e.mv) { v.sepDone = 1; begin(e, 'separate'); return; }
+      if (!TKON() && !v.merged && !v.sepDone && e.hp <= v.hp0 * 0.5 + 1 && !e.mv) {   /* r3.826：天下爭霸不分離（景隆之弓是劇情機關） */  v.sepDone = 1; begin(e, 'separate'); return; }
       if (e.mv || enc.cd > 0) return; const d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5);
       begin(e, d < HH() * 1.8 ? pick(['sweep', 'stomp', 'sweep']) : d < HH() * 3 ? pick(['bite', 'stomp']) : pick(['bite'])); enc.cd = S(rndA(0.9, 1.4) * (v.merged ? 0.85 : 1)); return; }
     /* 分離：飛行中只吃三成傷害 */
@@ -146,7 +147,7 @@
       if (e.actor === 'ioh') { const dx = H.x - e.face * HH() * 2 - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy); if (e.an !== 'fly') play(e, 'fly', true); if (d > 8) { e.x += dx / d * Math.min(d, v.rage ? 3 : 2.2); e.y += dy / d * Math.min(Math.abs(dy), 1.6); } e.face = sgn(H.x - e.x) || e.face; return true; }
       return false; },
     onDamage(e, d) { e._lh = G.t; const v = e.enc && e.enc.v; if (v && v.rj && d > 0) breakRejoin(e.enc); return false; },
-    floor: e => { const v = e.enc && e.enc.v; if (!v) return null; return !v.sepDone && !v.merged ? v.hp0 * 0.5 : null; },
+    floor: e => { const v = e.enc && e.enc.v; if (!v || TKON()) return null; return !v.sepDone && !v.merged ? v.hp0 * 0.5 : null; },
     init(enc) { const e = enc.units[0]; enc.name = '窟之鬼王'; e.face = -1; e._lh = 0; e.cd2 = 0;
       enc.v = { t: 0, hp0: e.hpMax, sep: 0, sepDone: 0, merged: 0, rj: null, rjTried: 0, rage: 0, cracks: [], fire: [], boom: [], arrows: [], hits: [], bowCd: 0, hold: null }; },
     finish(enc) { const v = enc.v; v.fire = []; v.arrows = []; v.hold = null; G.H._stn = 0; } });

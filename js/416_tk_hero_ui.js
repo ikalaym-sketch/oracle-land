@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/416_tk_hero_ui.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.1：資訊卡右下對齊、大字設定排版、對話選項右下
- * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——人事畫面。用 413 給的元件（TK.UI.kit），面板登記在 TK.UI.ext：
  *           heroes＝人事主畫面（左：名單；右：詳情）；pris＝直接開俘虜分頁；reward 賞賜；learn 學習特性；visit 訪才（選使者）。
  *           名單：頭像、名字、等級、所在、狀態；排序：等級、五項能力、忠誠。詳情：大頭像、身分、等級經驗條、忠誠條、五項能力條（綠字＝加成）、特性（點了看說明）、名物 2 格。
@@ -81,8 +81,9 @@ G.TK = G.TK || {};
       bar(x + 58, yy - 4, cw - 120, 8, st[i] / 100, st[i] >= 80 ? '#b8862a' : '#8a6a3a'); G.txt(String(st[i]), x + cw - 44, yy, 14, st[i] >= 80 ? C.gold : C.ink, 'right', G.FONT, 900);
       if (bo[i]) G.txt('+' + bo[i], x + cw - 40, yy, 12, C.ok, 'left', G.FONT, 900); });
     /* 特性／關係：右欄上方兩個分頁 */ const rx = x + cw + 16, rww = w - (rx - x) - 14; p.dt = p.dt || 'tr';
-    const tbw = Math.min(64, (rww - 6) / 2 - 2); [['tr', '特性'], ['rel', '關係']].forEach(([k, t], q) => X.btn(rx + q * (tbw + 6), sy - 4, tbw, 26, t, () => { p.dt = k; p.ts = null; }, { fs: 13, on: p.dt === k }));   /* 分頁放右下，不壓到忠誠列 */
-    if (p.dt === 'rel') relList(n, rx, sy + 28, rww, y + h - 8 - sy - 28); else { if (rww - 2 * (tbw + 6) > 30) G.txt((hd.tr || []).length + '／' + D().TR.max, rx + rww, sy + 9, 12, C.sub, 'right');
+    const CDS = TK.CARDS && TK.CARDS.on && TK.CARDS.on(n) && TK.CARDS.peek ? TK.CARDS : null, TABS = [['tr', '特性'], ['rel', '關係']].concat(CDS ? [['sk', '技能']] : []); if (p.dt === 'sk' && !CDS) p.dt = 'tr';   /* r3.826：技能分頁（天下爭霸招式卡） */
+    const tbw = Math.min(64, (rww - 6 * (TABS.length - 1)) / TABS.length - 2); TABS.forEach(([k, t], q) => X.btn(rx + q * (tbw + 6), sy - 4, tbw, 26, t, () => { p.dt = k; p.ts = null; }, { fs: 13, on: p.dt === k }));   /* 分頁放右下，不壓到忠誠列 */
+    if (p.dt === 'rel') relList(n, rx, sy + 28, rww, y + h - 8 - sy - 28); else if (p.dt === 'sk') skList(n, rx, sy + 28, rww, y + h - 8 - sy - 28, me, p); else { if (rww - 2 * (tbw + 6) > 30) G.txt((hd.tr || []).length + '／' + D().TR.max, rx + rww, sy + 9, 12, C.sub, 'right');
     
     (hd.tr || []).forEach((t, i) => { const q = TK.trOf(t), yy = sy + 26 + i * 26, on = p.ts === t; X.box(rx, yy, rww, 24, on ? 'rgba(201,164,92,.3)' : 'rgba(255,250,236,.75)', on ? '#b8352a' : q.c === '特殊' ? '#b8862a' : C.line);
       const ic = TK.KIT.icon(TIC[q.c], rx + 16, yy + 12, 20); if (!ic) chip(rx + 6, yy + 3, 36, 18, q.c, CATC[q.c] || '#5a4a3a', null, 10); G.txt(t, rx + (ic ? 34 : 50), yy + 12.5, 14, C.ink, 'left', G.FONT_S, 900);
@@ -108,6 +109,15 @@ G.TK = G.TK || {};
       X.btn(bx0 + 2 * b3 + 24, by, b3 - 8, 34, '處斬', () => { if (X.res(TK.judge(n, 'kill'))) X.toast('處斬 ' + n); }, { fs: 13 }); } }
 
   /* 關係：同勢力（在野看所在地勢力）交好、不和各列前 4 */
+  /* 技能：普攻、四格、奧義（只看；我方武將點了開招式頁換招） */
+  function skList(n, x, y, w, h, me, p) { const C0 = X.C, C = TK.CARDS, r = C.peek(n); if (!r) { G.txt('沒有招式資料', x + 6, y + 14, 13, C0.dim); return; } const R = ['', '壹', '貳', '參'], hd = H(n), lock = (hd.lv || 1) < 30;
+    const L = [['普攻', '普攻', C.atkLv(n), null]].concat(r.slots.map((k, i) => ['一二三四'[i], k ? C.nm(n, k) : '空位', k ? r.known[k] : 0, k])).concat([['奧義', r.ult ? C.nm(n, r.ult) : lock ? 'Lv30 開放' : '未習得', r.ult ? r.known[r.ult] : 0, r.ult]]);
+    const rh = Math.max(16, Math.min(26, Math.floor(h / L.length))), fz = rh < 21 ? 12 : 14;
+    L.forEach(([t, nm, lv, k], i) => { const yy = y + i * rh, on = p.ks === i; X.box(x, yy, w, rh - 2, on ? 'rgba(201,164,92,.3)' : 'rgba(255,250,236,.75)', on ? '#b8352a' : C0.line);
+      G.txt(t, x + 22, yy + (rh - 2) / 2 + 0.5, 11, C0.sub, 'center', G.FONT_S, 900); const f2 = Math.max(10, Math.min(fz, (w - 64) / Math.max(1, nm.length) / G.FS())); G.txt(X.fit(nm, w - 64, f2), x + 42, yy + (rh - 2) / 2 + 0.5, f2, k || i === 0 ? C0.ink : C0.dim, 'left', G.FONT_S, 900);
+      if (lv) G.txt(R[lv], x + w - 10, yy + (rh - 2) / 2 + 0.5, 13, i === 0 ? C0.gold : '#a8321f', 'right', G.FONT_S, 900); if (k) tap(x, yy, w, rh - 2, () => { p.ks = on ? null : i; }, 'sk' + i); });
+    let yy = y + L.length * rh + 2; const k = p.ks != null && L[p.ks] ? L[p.ks][3] : null;
+    if (k && C.card(n, k) && yy + 14 <= y + h) { const c = C.card(n, k); G.txt(X.fit(c.up + '　' + C.lvTxt(n, k, r.known[k]) + (C.cdS(n, k) != null ? '　冷卻 ' + C.cdS(n, k) + ' 秒' : ''), w - 8, 12), x + 4, yy + 8, 12, '#5a3a1a', 'left', G.FONT_S, 800); } }   /* 只看；換招在人事的「招式」 */
   function relList(n, x, y, w, h) { const hd = H(n), f = hd.f || (S().X[hd.at] || {}).o, L = TK.hrelList(n, f ? TK.heroesOf(f) : null).filter(q => q[1] !== 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), mx = Math.max(1, Math.floor((h - 16) / 30));
     if (!L.length) G.txt('—', x + 6, y + 12, 13, C.dim); L.slice(0, mx).forEach(([q, v], i) => { const yy = y + i * 30; X.box(x, yy, w, 27, 'rgba(255,250,236,.75)', C.line); TK.PORT.draw(q, x + 3, yy + 2, 23, 23);
       const sm = w < 170; G.txt(X.fit(q, Math.max(24, w - (sm ? 74 : 110)), 13), x + 32, yy + 14, 13, C.ink, 'left', G.FONT_S, 900); if (!sm) G.txt(v >= 60 ? '交好' : v > 0 ? '和睦' : v <= -60 ? '仇視' : '不和', x + w - 52, yy + 14, 12, v > 0 ? C.ok : C.red, 'right', G.FONT_S, 900);   /* r3.825：窄欄只留數值 */ G.txt((v > 0 ? '+' : '') + v, x + w - 8, yy + 14, 13, v > 0 ? C.ok : C.red, 'right', G.FONT, 900); }); }
