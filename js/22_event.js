@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度；r3.825 天下合戰不畫菁英血條
  * 舊版    : r3.767.0  (2026-12-16)　世界事件避開：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖（任務做完才補發）
  * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
- * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -253,12 +253,6 @@
   G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 46 * G.SC.depth(G.H.y), pick = null;
     for (const n of EV.props) { if (!n.run || n.opened) continue; const d = Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6); if (d < best) { best = d; pick = n; } }
     if (pick) G.UI.near = { label: pick.label || '調查', kind: 'look', run: () => pick.run() }; };
-  /* 地圖頁：最下方顯示目前的世界事件 */
-  /* r3.19.2：世界事件提醒改畫在遊戲畫面右上（藥鍵下方），點一下開地圖頁 */
-  const udW = G.UI.draw; G.UI.draw = function () { udW(); const w = EV.world(); const B = G.UI.B; B.wev = null; if (!w.k || w.done || G.HUD2) return;
-    const t = '世界事件：' + EV.worldText(); ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const tw = Math.min(G.LW * 0.42, ctx.measureText(t).width + 22), x = B.menu.x + B.menu.w - tw, y = (G.MMAP && G.MMAP.box ? G.MMAP.box.y + G.MMAP.box.h : B.menu.y + B.menu.h) + 8, h = 24;   // r3.19.3：藥鍵移走，提醒上移到選單下方
-    ctx.fillStyle = 'rgba(120,70,20,.78)'; G.rr(x, y, tw, h, 12); ctx.fill(); ctx.strokeStyle = 'rgba(243,217,138,.7)'; ctx.lineWidth = 1; G.rr(x + .5, y + .5, tw - 1, h - 1, 12); ctx.stroke();
-    G.txt(t, x + tw / 2, y + h / 2 + 1, 11, '#f3d98a', 'center', G.FONT, 700); B.wev = { x, y, w: tw, h }; };
   /* 迷霧＋頭目血條 */
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0(); if (EV.fog) { const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.25, G.LW / 2, G.LH / 2, G.LW * 0.6); g.addColorStop(0, 'rgba(210,214,222,0.08)'); g.addColorStop(1, 'rgba(200,204,214,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); } };
   const onScr = e => { const p = SC.toScreen ? SC.toScreen(e.x, e.y) : null; return !p || (p.x > -20 && p.x < G.LW + 20 && p.y > -20 && p.y < G.LH + 20); };

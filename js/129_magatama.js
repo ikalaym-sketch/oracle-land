@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
  * 舊版    : r3.776.0  (2026-12-16)　器魂勾玉：K[k][5]='sz' 的勾玉顯示完整名稱、分行說明、限定武器種類；不能精煉／合成／刻印（只能用鎮妖塔代幣升級）
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.630  (2026-12-10)　勾玉單顆分解：玉匣詳情「鎖定」旁加「分解」（按兩次確認）
- * 舊版    : r3.608  (2026-12-09)　砂狐新增刻印（隨機／指定屬性印）、精煉花費調高
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -24,10 +24,10 @@
  * ========================================================================== */
 'use strict';
 (function () {
-  const R = G.RPG, M = G.MENU, C = G.C, ctx = G.ctx, GR = G.GROW, PY = G.PARTY, H = G.H, F = G.FORGE; if (!R || !M || !M.PAGE || !GR || !F) return;
-  const U = M.ui, rd = () => R.d(), dirty = () => G.SAVE.markDirty(), fs = () => G.FS(), rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)];
+  const R = G.RPG, M = G.MENU, ctx = G.ctx, GR = G.GROW, PY = G.PARTY, H = G.H, F = G.FORGE; if (!R || !M || !M.PAGE || !GR || !F) return;
+  const rd = () => R.d(), dirty = () => G.SAVE.markDirty(), rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)];
   const di = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1), HH = () => G.HERO_H, SC = G.SC;
-  const TN = ['', '壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖'], GREEN = '#7fd36b', RED = '#e07a6a', GOLD = '#e3c27a', CAP = 300;
+  const TN = ['', '壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖'], CAP = 300;
   const fmt = v => { const a = Math.abs(v); return a >= 10 ? String(Math.round(v * 10) / 10) : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); };   /* r3.606.0：不再顯示兩位小數 */
 
   /* ---------- 種類 ---------- */
@@ -38,7 +38,7 @@
     fire: ['e', '火', '#f0603a', 'el', 0.25], thunder: ['e', '雷', '#9a7af0', 'el', 0.25], ice: ['e', '冰', '#8fd8f8', 'el', 0.25], wind: ['e', '風', '#5fd0a0', 'el', 0.25], water: ['e', '水', '#4a90e0', 'el', 0.25], holy: ['e', '聖', '#f3e08a', 'el', 0.25, 'old'], dark: ['e', '冥', '#8a5ab0', 'el', 0.25, 'old'],   /* r3.512.0：屬性玉＝火風雷水冰；聖→水、冥→火（舊玉自動轉換） */
     kikoku: ['h', '鬼哭', '#4a3038'], raimei: ['h', '雷鳴', '#8a6ae0'], fukutsu: ['h', '不屈', '#efe6d0'], haji: ['h', '破陣', '#4aa0a0'], zanyo: ['h', '斬妖', '#d0403a'], ryumyaku: ['h', '龍脈', '#3a9a6a'],
     kitsunebi: ['h', '狐火', '#f0a040'], kaishun: ['h', '回春', '#f0a0c0'], jouka: ['h', '淨化', '#f0e0a0'], kenrei: ['h', '堅靈', '#8aa0b0'], kagami: ['h', '映鏡', '#d0d8e0'], yoroi: ['h', '護身', '#d05a4a'], seicho: ['h', '長生', '#7ae0b0'] };
-  const KS = Object.keys(K), SER = { b: '基礎', e: '元素', h: '秘法' }, ofS = s => KS.filter(k => K[k][0] === s && !K[k][5]);
+  const KS = Object.keys(K), ofS = s => KS.filter(k => K[k][0] === s && !K[k][5]);
   const PALLOW = ['gou', 'ken', 'mei', 'ei', 'retsu'];   // 夥伴可鑲
   /* 秘法：[基準, 每階, 說明] */
   const HI = {
@@ -355,7 +355,6 @@
     guard: { dust: 18, y: 1, g: 0 }, incense: { dust: 14, m: { ember: 3 }, g: 300 }, seal: { dust: 40, y: 3, g: 800 } };
   const have = k => data().it[k] || 0, use = (k, n) => { data().it[k] -= n; };
   const EC = () => G.ECON, dmN = (r, n) => { const o = {}; for (const k in r.dm || {}) o[k] = r.dm[k] * n; return o; };   // r3.106.0：難度素材（134_econ）
-  const rcTxt = r => ['玉屑 ' + r.dust].concat(Object.keys(r.m || {}).map(k => R.MATS[k].n + ' ' + r.m[k])).concat(Object.keys(r.dm || {}).map(k => (EC() ? EC().name(k) : k) + ' ' + r.dm[k])).concat(r.y ? ['妖玉 ' + r.y] : []).concat(r.g ? ['錢 ' + r.g] : []).join('・');
   const rcOk = (r, n) => { const d = rd(), m = data(); return m.dust >= r.dust * n && Object.keys(r.m || {}).every(k => (d.mats[k] || 0) >= r.m[k] * n) && (!r.dm || (EC() && EC().dmOk(dmN(r, n)))) && (d.yg || 0) >= (r.y || 0) * n && d.gold >= (r.g || 0) * n; };
   function make(k, n) { const r = RECIPE[k]; if (!rcOk(r, n)) return G.UI.toast('材料不夠'); const d = rd(), m = data(); m.dust -= r.dust * n; if (r.dm) EC().dmPay(dmN(r, n)); for (const q in r.m || {}) d.mats[q] -= r.m[q] * n; d.yg = (d.yg || 0) - (r.y || 0) * n; d.gold -= (r.g || 0) * n;
     m.it[k] = (m.it[k] || 0) + n; dirty(); G.UI.toast('製作 ' + ITEMS[k][0] + ' ×' + n); }
@@ -374,7 +373,6 @@
       c: () => ({ seal: 1, g: 500 }), ok: g => !!S().src && S().src !== g, run(g) { const s = S().src; g.m = s.m; s.m = null; S().src = null; return '玉銘已轉移'; } } };
   const mates = g => data().inv.filter(x => x !== g && x.k === g.k && x.t === g.t && !x.lk);
   const isDM = k => k.startsWith('dm:'), hv = k => isDM(k) ? EC().have(k) : k === 'dust' ? data().dust : k === 'yg' ? (rd().yg || 0) : have(k);   /* r3.608.0：刻印用玉屑／妖玉 */
-  const opCost = c => Object.keys(c).map(k => k === 'g' ? '錢 ' + c.g : (isDM(k) ? EC().name(k) : k === 'dust' ? '玉屑' : k === 'yg' ? '妖玉' : ITEMS[k][0]) + ' ' + c[k] + '（有 ' + hv(k) + '）').join('・');
   const opPay = c => { for (const k in c) if (k === 'g' ? rd().gold < c.g : hv(k) < c[k]) return false; for (const k in c) if (k === 'g') rd().gold -= c.g; else if (isDM(k)) EC().dmPay({ [k]: c[k] }); else if (k === 'dust') data().dust -= c[k]; else if (k === 'yg') rd().yg -= c[k]; else use(k, c[k]); return true; };
   /* r3.608.0：刻印——換掉或補上屬性印（派系、數值不變；福系不能刻） */
   for (const q in OPS) { const ok0 = OPS[q].ok; OPS[q].ok = g => !SPX(g) && (ok0 ? ok0(g) : true); }   /* r3.776.0：器魂勾玉只能用鎮妖塔代幣升級 */
@@ -424,282 +422,46 @@
     const L = m.inv.slice(-k), best = L.reduce((a, b) => (b.q > a.q || (b.q === a.q && b.t > a.t)) ? b : a, L[0]);
     G.UI.toast('鑑定 ' + k + ' 顆・最好的：' + gName(best) + '（' + TN[best.t] + '階・' + R.QUAL[best.q].n + '）' + (best.m ? '・玉銘' : '')); }
   /* ==================== 介面 ==================== */
-  const T = (t, x, y, s, c, a, f, w) => G.txt(t, x, y, s, c || C.ink, a || 'left', f || G.FONT, w || 600);
-  function fit(t, w, s, wt, f) { ctx.font = `${wt || 600} ${s * fs()}px ${f || G.FONT}`; if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
-  const TF = (t, x, y, w, s, c, a, wt, f) => T(fit(t, w, s, wt, f), x, y, s, c, a, f, wt);
   /* 可捲動區＋右側捲動條 */
-  function SA(key, x, y, w, h, tot) { const off = U.scrollArea(key, x, y, w, h, tot);
-    if (tot > h + 2) { const bh = Math.max(22, h * h / tot), by = y + (-off) / (tot - h) * (h - bh); ctx.fillStyle = 'rgba(227,194,122,.10)'; G.rr(x + w - 7, y + 2, 4, h - 4, 2); ctx.fill(); ctx.fillStyle = 'rgba(227,194,122,.62)'; G.rr(x + w - 7, by, 4, bh, 2); ctx.fill();
-      if (-off < tot - h - 4) { ctx.fillStyle = 'rgba(227,194,122,.7)'; ctx.beginPath(); ctx.moveTo(x + w - 18, y + h - 9); ctx.lineTo(x + w - 12, y + h - 3); ctx.lineTo(x + w - 6 - 0, y + h - 9); ctx.fill(); } }
-    return off; }
   const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v * (k || 0.42)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   function mag(cx, cy, r, col, hi, dim) { const hx = cx - 0.12 * r, hy = cy - 0.24 * r, hr = 0.58 * r; ctx.save(); if (dim) ctx.globalAlpha = 0.55;
     ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 0.7, true); ctx.quadraticCurveTo(hx - 0.25 * r, hy + 1.3 * r, hx + 0.85 * r, hy + 1.08 * r); ctx.quadraticCurveTo(hx + 0.5 * r, hy + 0.6 * r, hx + hr, hy); ctx.closePath();
     const gr = ctx.createRadialGradient(hx - hr * 0.35, hy - hr * 0.45, hr * 0.08, hx, hy + r * 0.25, r * 1.25); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.2, col); gr.addColorStop(1, shade(col)); ctx.fillStyle = gr; ctx.fill();
     ctx.lineWidth = hi ? 1.6 : 1; ctx.strokeStyle = hi ? '#f3c44a' : 'rgba(0,0,0,.5)'; ctx.stroke();
     ctx.beginPath(); ctx.arc(hx + hr * 0.08, hy - hr * 0.02, hr * 0.27, 0, 6.283); ctx.fillStyle = 'rgba(12,8,10,.6)'; ctx.fill(); ctx.restore(); }
-  function icon(x, y, s, g, on, glow) { ctx.fillStyle = on ? 'rgba(120,80,30,.6)' : 'rgba(255,255,255,.05)'; G.rr(x, y, s, s, 8); ctx.fill();
-    ctx.strokeStyle = glow ? '#ffd65a' : g ? R.QUAL[g.q].c : 'rgba(227,194,122,.25)'; ctx.lineWidth = on || glow ? 2.2 : 1.3; G.rr(x + .5, y + .5, s - 1, s - 1, 8); ctx.stroke();
-    if (!g) return; if (!(G.ICO && G.ICO.drawC(G.ICO.gem(g.k), x + s / 2, y + s / 2, s * 0.86))) mag(x + s / 2, y + s / 2, s * 0.36, K[g.k][2], K[g.k][0] === 'h');
-    T(TN[g.t], x + s - 4, y + s - 8, 9, '#f6ecd6', 'right', G.FONT_S, 900);
-    if (g.m) { ctx.fillStyle = '#f3c44a'; ctx.beginPath(); ctx.arc(x + 7, y + 7, 3.6, 0, 6.283); ctx.fill(); }
-    if (g.lv) T('+' + g.lv, x + s - 4, y + 9, 8, '#f3d98a', 'right', G.FONT_S, 900); if (g.lk) T('鎖', x + 4, y + s - 8, 8, '#cbbfa8', 'left', G.FONT, 700); }
   const S = () => M.sel.mg || (M.sel.mg = { tab: 0, f: 0, so: 0, sel: null, sk: null, pt: null, ps: null, src: null, inc: 1 });
   const FL = ['全部', '基礎', '有印', '秘法', '有銘'], SO = ['品階', '品質', '種類'];
   function filt(L, f) { return f === 1 ? L.filter(g => K[g.k][0] === 'b') : f === 2 ? L.filter(g => g.el) : f === 3 ? L.filter(g => K[g.k][0] === 'h') : f === 4 ? L.filter(g => g.m) : L; }
   function sorted(L, so) { const ki = g => KS.indexOf(g.k); return L.slice().sort(so === 0 ? (a, b) => b.t - a.t || b.q - a.q || ki(a) - ki(b) : so === 1 ? (a, b) => b.q - a.q || b.t - a.t || ki(a) - ki(b) : (a, b) => ki(a) - ki(b) || b.t - a.t || b.q - a.q); }
   /* 勾玉格：回傳實際高度 */
-  function grid(key, x, y, w, h, list, isOn, onPick, glow) { const ts = Math.round(48 * fs()), gap = 6, cols = Math.max(2, Math.floor((w - 22 + gap) / (ts + gap))), rows = Math.ceil(list.length / cols);
-    const off = SA(key, x, y, w, h, rows * (ts + gap) + 6); U.clip(x, y, w - 8, h);
-    list.forEach((g, i) => { const tx = x + 10 + (i % cols) * (ts + gap), ty = y + 4 + Math.floor(i / cols) * (ts + gap) + off; if (ty > y + h || ty + ts < y) return;
-      icon(tx, ty, ts, g, isOn(g), glow && glow(g)); U.hit(tx, Math.max(ty, y), ts, Math.min(ts, y + h - Math.max(ty, y)), () => onPick(g)); });
-    ctx.restore(); }
   /* 費用／按鈕列 */
-  function btns(x, y, w, L) { const n = L.length, bw = (w - 6 * (n - 1)) / n; L.forEach(([t, f, k], i) => U.button(x + i * (bw + 6), y, bw, 30, fit(t, bw - 10, 12, 700), f, k || '')); }
   const locTxt = l => !l ? '' : l.w === 'inv' ? '在玉匣' : l.w === 'eq' ? (l.on ? '鑲在 ' + R.SLOTN[R.TPL[l.it.t].slot] + '：' : '鑲在背包裝備：') + R.name(l.it) : '夥伴 ' + PY.DEF[l.id].name + ' 第 ' + (l.i + 1) + ' 孔';
 
   /* 詳情（共用）：回傳內容高度 */
-  function detailBody(x, y, w, g, cmp) { const L = []; let yy = y; const line = (t, c, s, wt) => { L.push([t, c, s, wt]); };
-    if (cmp) { const a = gStats(g), b = gStats(cmp), ks = Array.from(new Set(Object.keys(a).concat(Object.keys(b)))); line('換上後（相對 ' + gName(cmp) + ' ' + TN[cmp.t] + '階）', GOLD, 11, 800);
-      for (const k of ks) { const dv = (a[k] || 0) - (b[k] || 0); if (Math.abs(dv) >= 0.005) line((dv > 0 ? '▲ ' : '▼ ') + SN[k] + ' ' + (dv > 0 ? '+' : '') + fmt(dv) + unit(k), dv > 0 ? GREEN : RED, 12, 800); }
-      if (K[g.k][0] === 'h' || K[cmp.k][0] === 'h') line('秘法：' + (K[g.k][0] === 'h' ? K[g.k][1] : '無') + '（原：' + (K[cmp.k][0] === 'h' ? K[cmp.k][1] : '無') + '）', C.sub, 11, 600);
-      if (g.m !== cmp.m) line('玉銘：' + (g.m ? INSB[g.m][2] : '無') + '（原：' + (cmp.m ? INSB[cmp.m][2] : '無') + '）', C.sub, 11, 600);
-      if (g.k !== cmp.k) line('共鳴：' + ((GRP[GOF[cmp.k]] || {}).n || K[cmp.k][1]) + ' −1、' + ((GRP[GOF[g.k]] || {}).n || K[g.k][1]) + ' +1', C.sub, 11, 600); }
-    if (SPX(g)) { for (const [t2, c2, s2] of HI[g.k][4](g)) line(t2, c2 || C.ink, s2 || 12, 700); } else if (K[g.k][0] === 'h') line(gMain(g), C.ink, 12, 800);   /* r3.776.0：器魂勾玉分行說明 */
-    if ((g.a || []).length) { line('詞綴（' + nA(g) + ' 條・預算 ' + BUD[nA(g)][0] + '%＋' + BUD[nA(g)][1] + '%×' + nA(g) + '）', GOLD, 11, 800);
-      for (const a of g.a) line((SPK.includes(a[0]) ? '◆ ' : '・') + SN[a[0]] + ' +' + fmt(affV(g, a)) + unit(a[0]), SPK.includes(a[0]) ? '#f3d98a' : C.ink, 12, 700); }
-    else if (!SPX(g)) line('無詞綴（主效果 160%）', C.dim, 11, 500);
-    if (g.m) line(insTxt(INSB[g.m], g.t) + '（' + INSB[g.m][1] + '）', '#f3c44a', 12, 800);
-    { const gk = GOF[g.k], n = (AG.gc || {})[gk] || 0; if (gk) line('共鳴：' + GRP[gk].n + '系　身上 ' + n + ' 顆' + (n >= 2 ? '（' + (n >= 6 ? 3 : n >= 4 ? 2 : 1) + ' 段生效）' : '') + '　2／4／6 顆生效', C.sub, 11, 500); }
-    if (K[g.k][0] === 'h') line('秘法：每件裝備限 1 顆；同名只取最高', C.sub, 11, 500);
-    const LH = 19 * fs(); for (const [t, c, s, wt] of L) { if (yy > -1e4) TF(t, x, yy, w, s, c, 'left', wt); yy += (s >= 13 ? 23 : LH); }
-    return yy - y; }
-  const HDH = () => 56 * fs();
-  function header(x, y, w, g, nw) { icon(x, y + 2, 46 * fs(), g, false); const tx = x + 46 * fs() + 10, tw = w - 46 * fs() - 14;
-    TF(gName(g), tx, y + 10 * fs(), nw || tw, 14, R.QUAL[g.q].c, 'left', 900, G.FONT_S);
-    TF(TN[g.t] + '階・' + R.QUAL[g.q].n + '・' + SER[K[g.k][0]] + '・品相 ' + g.f + '%' + (g.lv ? '・淬鍊 +' + g.lv : ''), tx, y + 28 * fs(), tw, 10, C.sub, 'left', 600);
-    TF(K[g.k][0] === 'h' ? '秘法：' + HI[g.k][2](fmt(mainV(g))) : gMain(g), tx, y + 45 * fs(), tw, 12, '#f6ecd6', 'left', 800); }
-  function detail(x, y, w, h) { const s = S(); U.box(x, y, w, h); const g = s.sel, l = locate(g); if (!g || !l) { s.sel = null;
-      T('勾玉詳情', x + 14, y + 20, 14, GOLD, 'left', G.FONT_S, 900);
-      ['① 點左邊的勾玉看詳情', '② 下方發光的孔＝可以鑲，點一下就鑲進去', '③ 點已鑲的勾玉可以拆下或比較', '④ 同種 2／4／6 顆有共鳴；秘法每件限 1 顆'].forEach((t, i) => TF(t, x + 16, y + 48 + i * 22 * fs(), w - 30, 12, C.sub, 'left', 500));
-      return; }
-    header(x + 12, y + 8, w - 24, g, w * 0.5); const t0 = y + 8 + HDH(), bh = 36, ch = h - (t0 - y) - bh - 6, key = 'mgD';
-    const cmp = s.sk && l.w === 'inv' ? (s.sk.w === 'eq' ? s.sk.it.sock[s.sk.i] : pGems(s.sk.id)[s.sk.i]) : null;
-    const tot = (s._dh || 0) + 8, off = SA(key, x, t0, w, ch, tot); U.clip(x, t0, w - 8, ch); s._dh = detailBody(x + 16, t0 + 8 + off, w - 34, g, cmp); ctx.restore();
-    TF(locTxt(l), x + w - 14, y + 18, w * 0.45, 10, l.w === 'inv' ? C.dim : GREEN, 'right', 600);
-    const by = y + h - bh + 2, bw = w - 24;
-    if (l.w === 'inv') { const L = [];
-      if (cmp && s.sk) L.push(['替換 ' + unCost(cmp) + '錢', () => { if (s.sk.w === 'eq' ? sockIn(s.sk.it, s.sk.i, g) : pIn(s.sk.id, s.sk.i, g)) s.sk = null; }, 'main']);
-      L.push([g.lk ? '解除鎖定' : '鎖定', () => { g.lk = !g.lk; s.cfS = null; dirty(); }]);
-      /* r3.630.0：單顆分解（鎖定旁）：鎖定中不能分解；按一次變「確定分解？」，3 秒內再按才分解（刻印／秘法也可，但會先提醒） */
-      { const n = dustOf(g), arm = s.cfS === g && G.t - (s.cfT || 0) < 180, warn = g.m ? '（含刻印）' : K[g.k][0] === 'h' ? '（秘法）' : '';
-        L.push([arm ? '確定分解' + warn + '？' : '分解（玉屑 +' + n + '）', () => { if (g.lk) return G.UI.toast('鎖定中，先解除鎖定'); if (!(s.cfS === g && G.t - (s.cfT || 0) < 180)) { s.cfS = g; s.cfT = G.t; return; }
-          take(g); data().dust += n; s.cfS = null; s.sel = null; dirty(); G.UI.toast('已分解 ' + gName(g) + '：玉屑 +' + n); }, arm ? 'main' : undefined]); }
-      btns(x + 12, by, bw, L); }
-    else btns(x + 12, by, bw, [['拆下（錢 ' + unCost(g) + '）', () => { sockOut(l); }, 'main']]); }
 
   /* 身上裝備的孔 */
-  function board(x, y, w, h) { const s = S(), m = data(), cs = Math.round(26 * fs()), two = w - 6 * (cs + 6) - 100 < 110, RH = Math.round(two ? 18 * fs() + cs + 14 : Math.max(38 * fs(), cs + 12)), d = rd(), sg = s.sel && data().inv.includes(s.sel) ? s.sel : null; U.box(x, y, w, h);
-    T('身上裝備的孔', x + 14, y + 16, 13, GOLD, 'left', G.FONT_S, 900); TF((sg ? '發光＝可以鑲　' : '') + '穿玉錐 ' + (m.it.awl || 0), x + w - 14, y + 16, w * 0.55, 10, sg ? '#ffd65a' : C.sub, 'right', 600);
-    const t0 = y + 30, ch = h - 34, off = SA('mgB', x, t0, w, ch, R.SLOT.length * RH + 6); U.clip(x, t0, w - 8, ch);
-    const nameW = two ? w - 120 : w - 6 * (cs + 6) - 62;
-    R.SLOT.forEach((sl, r) => { const it = d.eq[sl], yy = t0 + 3 + r * RH + off; if (yy > t0 + ch || yy + RH < t0) return;
-      ctx.fillStyle = 'rgba(255,255,255,.035)'; G.rr(x + 8, yy, w - 20, RH - 5, 6); ctx.fill();
-      T(R.GLYPH[sl], x + 22, yy + (RH - 5) / 2, 14, it ? R.QUAL[it.q].c : C.dim, 'center', G.FONT_S, 900);
-      if (!it) { T('（未裝備）', x + 38, yy + (RH - 5) / 2, 11, C.dim); return; }
-      const hol = F.holes(it), n = (it.sock || []).length;
-      if (two) { TF(R.name(it), x + 38, yy + 10 * fs(), nameW - 40, 11, R.QUAL[it.q].c, 'left', 800); T('孔 ' + n + '／' + hol, x + w - (hol < 6 && m.it.awl > 0 ? 74 : 22), yy + 10 * fs(), 9, C.dim, 'right'); }
-      else { TF(R.name(it), x + 38, yy + (RH - 5) * 0.32, nameW - 40, 11, R.QUAL[it.q].c, 'left', 800); T('孔 ' + n + '／' + hol, x + 38, yy + (RH - 5) * 0.76, 9, C.dim); }
-      for (let i = 0; i < Math.max(n, hol) && i < 6; i++) { const cx = two ? x + 38 + i * (cs + 6) : x + nameW + i * (cs + 6), cy = two ? yy + 18 * fs() + 2 : yy + (RH - 5 - cs) / 2;
-        if (i < n) { const g = it.sock[i], ok = sg && !canItem(it, i, sg), on = s.sk && s.sk.w === 'eq' && s.sk.it === it && s.sk.i === i;
-          icon(cx, cy, cs, g, on || (g && g === s.sel), ok && !g);
-          if (ok && !g) { ctx.fillStyle = 'rgba(255,214,90,' + (0.18 + 0.12 * Math.sin(G.t / 8)) + ')'; G.rr(cx, cy, cs, cs, 8); ctx.fill(); }
-          U.hit(cx, Math.max(cy, t0), cs, cs, () => { if (sg) { if (!g) { sockIn(it, i, sg); s.sel = null; } else s.sk = { w: 'eq', it, i }; } else if (g) { s.sel = g; s.sk = null; } else G.UI.toast('先從左邊選一顆勾玉'); }); }
-        else { ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(227,194,122,.45)'; ctx.lineWidth = 1; G.rr(cx + .5, cy + .5, cs - 1, cs - 1, 8); ctx.stroke(); ctx.setLineDash([]);
-          T('打', cx + cs / 2, cy + cs / 2, 10, C.sub, 'center', G.FONT_S, 900); U.hit(cx, Math.max(cy, t0), cs, cs, () => F.drill(it)); } }
-      if (hol < 6 && m.it.awl > 0) U.button(x + w - 66, two ? yy + 2 : yy + (RH - 5 - 24) / 2, 50, 22, '+錐', () => useAwl(it)); });
-    ctx.restore(); }
   /* 玉匣 */
-  function boxTab(x, y, w, h) { const s = S(), m = data(), lw = Math.round(Math.max(240, Math.min(w * 0.42, 430))), rx = x + lw + 8, rw = w - lw - 8;
-    U.box(x, y, lw, h); const fw = (lw - 20 - 16) / 5; FL.forEach((t, i) => U.button(x + 10 + i * (fw + 4), y + 8, fw, 26, t, () => { s.f = i; M.scroll.mgL = 0; }, s.f === i ? 'main' : ''));
-    const list = sorted(filt(m.inv, s.f), s.so); T('玉匣 ' + m.inv.length + '／' + CAP + (s.f ? '・顯示 ' + list.length : ''), x + 12, y + 48, 11, C.sub);
-    U.button(x + lw - 92, y + 38, 82, 22, '排序：' + SO[s.so], () => { s.so = (s.so + 1) % 3; });
-    if (!list.length) T(m.inv.length ? '這個分類沒有勾玉' : '玉匣是空的（撿到的未淨化勾玉，交給砂狐鑑定）', x + lw / 2, y + 100, 11, C.dim, 'center');
-    grid('mgL', x, y + 64, lw, h - 70, list, g => g === s.sel, g => { s.sel = s.sel === g ? null : g; s.sk = null; M.scroll.mgD = 0; });
-    const dh = Math.round(s.sel ? Math.max(180, Math.min(h * 0.62, 270 * fs())) : Math.max(150, Math.min(h * 0.5, 230 * fs()))); detail(rx, y, rw, dh); board(rx, y + dh + 8, rw, h - dh - 8); }
 
   /* 共鳴（也給角色頁用） */
-  function resoTab(x, y, w, h) { const s = S(), m = data(), fL = fateL('resonance'), spk = GRP[m.spec] ? m.spec : GOF[m.spec]; U.box(x, y, w, h);
-    TF('共鳴：同系勾玉（含秘法）2／4／6 顆生效；同素質可疊加但有上限（夥伴的不算）' + (fL ? '・專精 ' + (spk ? GRP[spk].n : '未選') + '（+' + 3 * fL + '%' + (fL >= 10 ? '、計數 +1' : '') + '）' : '・天命「共鳴專精」可強化一系'), x + 14, y + 16, w - 28, 11, C.sub);
-    const ks = Object.keys(GRP), RH = Math.round(92 * fs()), hiK = Object.keys(AG.hi), t0 = y + 30, ch = h - 34, tot = ks.length * RH + 40 + Math.max(1, hiK.length) * 22 * fs() + 40;
-    const off = SA('mgS', x, t0, w, ch, tot); U.clip(x, t0, w - 8, ch); const tw = w - 150;
-    ks.forEach((k, i) => { const yy = t0 + 4 + i * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const Gp = GRP[k], n = (AG.gc || {})[k] || 0, sp = spk === k, mul = sp ? 1 + 0.03 * fL : 1;
-      ctx.fillStyle = n >= 2 ? 'rgba(120,80,30,.28)' : 'rgba(255,255,255,.03)'; G.rr(x + 8, yy, w - 22, RH - 6, 6); ctx.fill(); if (sp) { ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 1.4; G.rr(x + 8.5, yy + .5, w - 23, RH - 7, 6); ctx.stroke(); }
-      mag(x + 30, yy + (RH - 6) / 2 - 8, 14 * fs(), Gp.c, false, !n); T(Gp.n + (Gp.el ? '玉' : '') + (sp ? '★' : ''), x + 30, yy + RH - 16, 11, n ? C.ink : C.dim, 'center', G.FONT_S, 900);
-      T(n + ' 顆', x + 56, yy + 26 * fs(), 14, n >= 2 ? GOLD : C.dim, 'left', G.FONT_S, 900);
-      for (let p = 0; p < 6; p++) { ctx.fillStyle = p < n ? Gp.c : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x + 60 + p * 9, yy + 46 * fs(), 3, 0, 6.283); ctx.fill(); }
-      TF('計入：' + Gp.ks.concat(Gp.hk).map(q => K[q][1]).join('・'), x + 130, yy + 70 * fs(), tw - (fL ? 90 : 10), 10, C.dim, 'left', 500);
-      Gp.fx.forEach((o, j) => { const on = n >= (j + 1) * 2; TF(['②', '④', '⑥'][j] + ' ' + fxTxt(o, mul, Gp.n), x + 130, yy + (12 + j * 19) * fs(), tw - (fL ? 90 : 10), 11, on ? GREEN : C.dim, 'left', on ? 800 : 500); });
-      if (fL && !s.ro) U.button(x + w - 96, yy + (RH - 6 - 26) / 2, 76, 26, sp ? '專精中' : '設為專精', sp ? null : () => { m.spec = k; R.recalc(); dirty(); }, sp ? 'main' : ''); });
-    let yy = t0 + 4 + ks.length * RH + off + 14; T('秘法（同名只取最高；每件裝備限 1 顆）', x + 14, yy, 13, GOLD, 'left', G.FONT_S, 900); yy += 24 * fs();
-    if (!hiK.length) { T('身上沒有秘法勾玉', x + 20, yy, 11, C.dim); yy += 22 * fs(); }
-    for (const k of hiK) { TF(K[k][1] + '：' + HI[k][2](fmt(AG.hi[k])), x + 20, yy, w - 40, 12, GREEN, 'left', 700); yy += 22 * fs(); }
-    ctx.restore(); }
   /* 玉銘（也給角色頁用） */
-  function insTab(x, y, w, h) { const m = data(); U.box(x, y, w, h); const own = {};
-    m.inv.forEach(g => { if (g.m) own[g.m] = Math.max(own[g.m] || 0, g.t); }); heroItems().forEach(it => (it.sock || []).forEach(g => { if (g && g.m) own[g.m] = Math.max(own[g.m] || 0, g.t); }));
-    TF('點一下玉銘看取得方式', x + 14, y + 16, w - 28, 11, C.dim);   /* r3.278.0：說明改成點卡片才顯示 */
-    const cols = w > 720 ? 2 : 1, cw = (w - 24 - (cols - 1) * 8) / cols, RH = Math.round(50 * fs()), t0 = y + 30, ch = h - 34, rows = Math.ceil(INS.length / cols);
-    const off = SA('mgI', x, t0, w, ch, rows * RH + 8); U.clip(x, t0, w - 8, ch);
-    INS.forEach((q, i) => { const xx = x + 10 + (i % cols) * (cw + 8), yy = t0 + 4 + Math.floor(i / cols) * RH + off; if (yy > t0 + ch || yy + RH < t0) return; const L = AG.ins[q[0]], o = own[q[0]];
-      ctx.fillStyle = L ? 'rgba(120,80,30,.3)' : 'rgba(255,255,255,.03)'; G.rr(xx, yy, cw - 6, RH - 6, 6); ctx.fill();
-      if (yy >= t0 - 4) U.hit(xx, yy, cw - 6, RH - 6, () => G.UI.toast('玉銘・' + q[2] + '：擊敗' + q[1] + '時，掉落的勾玉有機會帶著它。同名只算最高的一條，可用轉銘印移到別顆。'));
-      T('玉銘・' + q[2], xx + 10, yy + 14 * fs(), 13, L ? '#f3c44a' : o ? C.ink : C.dim, 'left', G.FONT_S, 900); TF(q[1], xx + cw - 16, yy + 14 * fs(), cw * 0.4, 10, C.dim, 'right');
-      TF(L ? '生效 ' + TN[L] + '階：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * L) + unit(q[3]) : o ? '持有（' + TN[o] + '階）未鑲：' + SN[q[3]] + ' +' + fmt(q[4] + q[5] * o) + unit(q[3]) : '未取得・' + SN[q[3]] + ' +' + fmt(q[4] + q[5]) + unit(q[3]) + ' 起',
-        xx + 10, yy + 32 * fs(), cw - 26, 11, L ? GREEN : o ? C.sub : C.dim, 'left', 600); });
-    ctx.restore(); }
   /* 夥伴 */
-  function partyTab(x, y, w, h) { const s = S(), ids = pIds(), lw = Math.round(Math.max(150, Math.min(w * 0.22, 220))); U.box(x, y, lw, h);
-    if (!ids.length) { T('還沒有夥伴', x + lw / 2, y + 40, 12, C.dim, 'center'); return; } if (!ids.includes(s.pt)) { s.pt = ids[0]; s.ps = null; }
-    const RH = Math.round(44 * fs()), off = SA('mgP', x, y + 6, lw, h - 12, ids.length * RH + 4); U.clip(x, y + 6, lw - 8, h - 12);
-    ids.forEach((id, i) => { const yy = y + 8 + i * RH + off, on = id === s.pt; if (yy > y + h || yy + RH < y) return; ctx.fillStyle = on ? 'rgba(120,80,30,.5)' : 'rgba(255,255,255,.04)'; G.rr(x + 6, yy, lw - 18, RH - 4, 6); ctx.fill();
-      T(PY.DEF[id].name, x + 14, yy + RH * 0.34, 13, C.ink, 'left', G.FONT_S, 900); const n = pGems(id).slice(0, pSlots(id)).filter(Boolean).length; T('Lv ' + PY.data(id).lv + '・勾玉 ' + n + '／' + pSlots(id), x + 14, yy + RH * 0.7, 10, C.sub);
-      U.hit(x + 6, Math.max(yy, y + 6), lw - 18, RH - 4, () => { s.pt = id; s.ps = null; }); }); ctx.restore();
-    const id = s.pt, rx = x + lw + 8, rw = w - lw - 8, L = pGems(id), ns = pSlots(id), P = pStats(id); U.box(rx, y, rw, h);
-    T(PY.DEF[id].name + ' 的勾玉孔', rx + 14, y + 18, 14, GOLD, 'left', G.FONT_S, 900); TF('只能鑲：剛、堅、命、銳、烈', rx + rw - 14, y + 18, rw * 0.5, 10, C.sub, 'right');
-    const cs = Math.round(Math.min(48 * fs(), (rw - 70) / 4)), sw = rw - 30 - 4 * (cs + 10), side = sw >= 200; for (let i = 0; i < 4; i++) { const cx = rx + 16 + i * (cs + 10), cy = y + 34, g = L[i], open = i < ns, on = s.ps === i;
-      if (!open) { ctx.fillStyle = 'rgba(0,0,0,.35)'; G.rr(cx, cy, cs, cs, 8); ctx.fill(); T('Lv' + (i === 2 ? 30 : 60), cx + cs / 2, cy + cs / 2, 11, C.dim, 'center', G.FONT_S, 900); continue; }
-      icon(cx, cy, cs, g, on, !g && s.ps === null); U.hit(cx, cy, cs, cs, () => { s.ps = s.ps === i ? null : i; }); }
-    const pgc = {}; for (const k in P.cnt) if (GOF[k]) pgc[GOF[k]] = (pgc[GOF[k]] || 0) + P.cnt[k]; const cntTxt = Object.keys(pgc).filter(gk => pgc[gk] >= 3).map(gk => GRP[gk].n + '×' + pgc[gk] + '：' + fxTxt(GRP[gk].fx[0], 1, GRP[gk].n));
-    const sx = side ? rx + 16 + 4 * (cs + 10) + 6 : rx + 16, sy = side ? y + 44 : y + 34 + cs + 16, tw = rw - (sx - rx) - 14, LH = 18 * fs();
-    TF('小共鳴（同系 3 顆）：' + (cntTxt.length ? cntTxt.join('；') : '目前沒有'), sx, sy, tw, 11, cntTxt.length ? GREEN : C.sub, 'left', 700);
-    const st = Object.keys(P.st).filter(k => ['atkP', 'defP', 'hpP', 'crit', 'critD', 'el', 'res'].includes(k)).map(k => SN[k] + ' +' + fmt(P.st[k]) + unit(k)).join('・');
-    TF('合計：' + (st || '無'), sx, sy + LH, tw, 10, C.sub, 'left', 600);
-    const t0 = side ? y + 34 + cs + 16 : sy + 2 * LH + 6, sel = s.ps !== null && s.ps < ns ? L[s.ps] : null;
-    if (s.ps === null) { T('點上面一個孔，再從下面選勾玉', rx + 16, t0 + 8, 12, C.sub); return; }
-    if (sel) { TF('第 ' + (s.ps + 1) + ' 孔：' + gName(sel) + '　' + gMain(sel), rx + 16, t0 + 8, rw - 160, 12, C.ink, 'left', 700); U.button(rx + rw - 136, t0 - 6, 120, 28, '拆下（錢 ' + unCost(sel) + '）', () => sockOut({ w: 'pt', id, i: s.ps }), 'main'); }
-    else T('第 ' + (s.ps + 1) + ' 孔：空的 — 點下面的勾玉鑲進去', rx + 16, t0 + 8, 12, '#ffd65a', 'left', G.FONT, 700);
-    const list = sorted(data().inv.filter(g => PALLOW.includes(g.k)), 0);
-    if (!list.length) T('玉匣沒有夥伴可用的勾玉', rx + rw / 2, t0 + 50, 11, C.dim, 'center');
-    grid('mgPG', rx, t0 + 24, rw, h - (t0 + 24 - y) - 6, list, () => false, g => { pIn(id, s.ps, g); }); }
   /* 未解封 */
-  function lockedPage(x, y, w, h) { const m = data(); U.box(x, y, w, h); const cy0 = y + h * 0.42; if (!(G.ICO && G.ICO.drawC('gem_unpurified', x + w / 2, cy0, 104 * fs()))) mag(x + w / 2, cy0, 40 * fs(), '#5a5560', false, true);   /* r3.274.2：圖和字一起往下，置中偏下 */
-    T('未開啟', x + w / 2, cy0 + 70 * fs(), 18, GOLD, 'center', G.FONT_S, 900); }   /* r3.273.1：只寫未開啟（說明拿掉） */
   /* 頁面 */
   /* ---------- r3.606.0：鑲嵌頁（橫向三欄）：① 選裝備 → ② 選孔 → ③ 選勾玉；上方派系／屬性共鳴印章 ---------- */
   const FAC = ['pogun', 'teppeki', 'shippu', 'ketsu', 'fuku'], FGL = { pogun: '軍', teppeki: '壁', shippu: '風', ketsu: '血', fuku: '福' };
-  const ELC2 = { fire: '#e0532d', wind: '#3f9a6e', thunder: '#7b5fd8', water: '#2f7fd0', ice: '#7cc3e6' };
   const facG = g => GOF[g.k] && !GRP[GOF[g.k]].el ? GOF[g.k] : null;
   function elIco(el, cx, cy, sz) { if (!G.ICO) return false; if (el === 'water') { ctx.save(); ctx.filter = 'hue-rotate(25deg) saturate(1.6) brightness(.85)'; const r = G.ICO.drawC('ico_el_ice', cx, cy, sz); ctx.restore(); return r; } return G.ICO.drawC('ico_el_' + el, cx, cy, sz); }
   function mtTargets() { const d = rd(); return R.SLOT.map(sl => ({ k: 'eq', sl, it: d.eq[sl] })).filter(o => o.it).concat(pIds().map(id => ({ k: 'pt', id }))); }
   function mtSocks(tg) { if (tg.k === 'eq') { const it = tg.it, n = (it.sock || []).length, hol = F.holes(it), L = []; for (let i = 0; i < Math.max(n, hol); i++) L.push(i < n ? { st: 'open', g: it.sock[i] } : { st: 'drill' }); if (Math.max(n, hol) < 6) L.push({ st: 'awl' }); return L; }
     const P = pGems(tg.id), ns = pSlots(tg.id); return [0, 1, 2, 3].map(i => i < ns ? { st: 'open', g: P[i] } : { st: 'plv', lv: i === 2 ? 30 : 60 }); }
   /* r3.644.0：和紙介面會把顏色自動深淺反轉；鑲嵌頁的卡片底色改直接給和紙色（原本淺色底被反成灰黑，看起來像不能用、選到的反而最暗） */
-  const rawFill = c => { const V = G.UIV2; if (V && V.on) { V.raw++; try { ctx.fillStyle = c; } finally { V.raw--; } } else ctx.fillStyle = c; }, rawStroke = c => { const V = G.UIV2; if (V && V.on) { V.raw++; try { ctx.strokeStyle = c; } finally { V.raw--; } } else ctx.strokeStyle = c; };
-  const PAPER = { card: 'rgba(255,251,242,.92)', sel: 'rgba(253,231,214,1)', off: 'rgba(120,98,70,.10)', line: 'rgba(160,130,90,.55)', red: '#b3402a' };
-  function mountTab(x, y, w, h) { const s = S(), m = data(), f = fs(), TG = mtTargets(); if (!TG.length) { U.box(x, y, w, h); T('還沒有裝備', x + w / 2, y + h / 2, 13, C.dim, 'center'); return; }
-    if (!(s.mt < TG.length)) s.mt = 0; const tg = TG[s.mt], SK = mtSocks(tg); if (!(s.ms < SK.length) || SK[s.ms].st !== 'open') { const j = SK.findIndex(q => q.st === 'open'); s.ms = Math.max(0, j); }
-    const cur = SK[s.ms] && SK[s.ms].st === 'open' ? SK[s.ms].g : null, hero = tg.k === 'eq', pg = s.mpg && m.inv.includes(s.mpg) ? s.mpg : (s.mpg = null);
-    /* 共鳴預覽：換掉這孔的玉 */
-    const gc = AG.gc || {}, dl = {}; if (hero && pg) { const add = (g, v) => { if (!g) return; const fk = facG(g); if (fk) dl[fk] = (dl[fk] || 0) + v; if (g.el) dl[g.el] = (dl[g.el] || 0) + v; }; add(cur, -1); add(pg, 1); }
-    /* ---- 共鳴印章列 ---- */
-    const RH = Math.round(60 * f); U.box(x, y, w, RH); const keys = FAC.concat(ELS), cw = (w - 70) / keys.length;
-    T('派系', x + 14, y + RH * 0.36, 10, GOLD, 'left', G.FONT_S, 900); T('屬性', x + 14, y + RH * 0.72, 10, GOLD, 'left', G.FONT_S, 900);
-    keys.forEach((k, i) => { const cx = x + 52 + i * cw + (i >= 5 ? 10 : 0), cy = y + RH / 2, r = Math.min(RH * 0.34, cw * 0.22), n = gc[k] || 0, n2 = n + (dl[k] || 0), on = s.rp === k;
-      if (on) { ctx.fillStyle = 'rgba(227,194,122,.18)'; G.rr(cx - 6, y + 5, cw - 6, RH - 10, 8); ctx.fill(); }
-      ctx.save(); if (!n && !n2) ctx.globalAlpha = 0.5; const ccx = cx + r + 2;
-      if (i < 5) { const gr = ctx.createRadialGradient(ccx - r * 0.3, cy - r * 0.3, r * 0.1, ccx, cy, r); gr.addColorStop(0, '#fff6'); gr.addColorStop(0.35, GRP[k].c); gr.addColorStop(1, shade(GRP[k].c, 0.5)); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(ccx, cy, r, 0, 6.283); ctx.fill(); T(FGL[k], ccx, cy + 1, 14, '#fff', 'center', G.FONT_S, 900); }
-      else { ctx.fillStyle = '#2a1c12'; ctx.beginPath(); ctx.arc(ccx, cy, r, 0, 6.283); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.arc(ccx, cy, r - 1, 0, 6.283); ctx.clip(); if (!elIco(k, ccx, cy, r * 2)) T(K[k][1], ccx, cy + 1, 14, '#fff', 'center', G.FONT_S, 900); ctx.restore(); }
-      ctx.strokeStyle = '#e2c07e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ccx, cy, r, 0, 6.283); ctx.stroke(); ctx.restore();
-      const tx = ccx + r + 8; T(String(n), tx, cy - r * 0.35, 14, C.ink, 'left', G.FONT_S, 900); if (n2 > n) T('+' + (n2 - n), tx + 14 * f, cy - r * 0.35, 10, '#5fbf4c', 'left', G.FONT_S, 900);
-      [2, 4, 6].forEach((v, j) => { const bx = tx + j * 11 * f + 4, by = cy + r * 0.45; ctx.fillStyle = n >= v ? '#e8b856' : n2 >= v ? 'rgba(95,191,76,' + (0.55 + 0.45 * Math.sin(G.t / 5)) + ')' : 'rgba(80,60,40,.45)'; ctx.beginPath(); ctx.arc(bx, by, 3.6 * f, 0, 6.283); ctx.fill(); });
-      U.hit(cx - 6, y + 4, cw - 6, RH - 8, () => { s.rp = s.rp === k ? null : k; }); });
-    /* ---- 三欄 ---- */
-    const ty = y + RH + 8, th = h - RH - 8, lw = Math.round(Math.max(150, Math.min(w * 0.19, 210))), pw = Math.round(Math.max(250, Math.min(w * 0.33, 400))), mx = x + lw + 8, mw = w - lw - pw - 16, px = mx + mw + 8;
-    /* ① 裝備 */
-    U.box(x, ty, lw, th); T('① 裝備', x + 12, ty + 16, 12, GOLD, 'left', G.FONT_S, 900); const eh = Math.round(46 * f), ey0 = ty + 30, eoff = SA('mtE', x, ey0, lw, th - 34, TG.length * (eh + 5) + 18); U.clip(x, ey0, lw - 8, th - 34);
-    let lastK = ''; let yy = ey0 + eoff; TG.forEach((o, q) => { if (o.k !== lastK && o.k === 'pt') { T('夥伴（不算主角共鳴）', x + 12, yy + 8, 9, C.dim); yy += 16; } lastK = o.k; const sel = q === s.mt;
-      rawFill(sel ? PAPER.sel : PAPER.card); G.rr(x + 6, yy, lw - 20, eh, 7); ctx.fill(); if (sel) { rawStroke(PAPER.red); ctx.lineWidth = 1.6; G.rr(x + 6.5, yy + .5, lw - 21, eh - 1, 7); ctx.stroke(); rawFill(PAPER.red); ctx.fillRect(x + 6, yy + 4, 3, eh - 8); }
-      if (o.k === 'eq') { U.tile(x + 12, yy + 4, eh - 8, o.it, false); TF(R.name(o.it), x + 12 + eh, yy + eh * 0.34, lw - eh - 30, 11, R.QUAL[o.it.q].c, 'left', 800); }
-      else { ctx.fillStyle = '#3a2a1b'; G.rr(x + 12, yy + 4, eh - 8, eh - 8, 6); ctx.fill(); T(PY.DEF[o.id].name.slice(0, 1), x + 12 + (eh - 8) / 2, yy + eh / 2, 14, '#f0dcb2', 'center', G.FONT_S, 900); TF(PY.DEF[o.id].name, x + 12 + eh, yy + eh * 0.34, lw - eh - 30, 11, C.ink, 'left', 800); }
-      mtSocks(o).forEach((q2, j) => { const dx = x + 12 + eh + j * 11 * f + 4, dy = yy + eh * 0.72, rr = 4 * f; ctx.beginPath(); ctx.arc(dx, dy, rr, 0, 6.283); if (q2.st === 'open' && q2.g) { ctx.fillStyle = q2.g.el ? ELC2[q2.g.el] : '#fff'; ctx.fill(); const fk = facG(q2.g); ctx.strokeStyle = fk ? GRP[fk].c : '#9b8869'; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.setLineDash(q2.st === 'open' ? [] : [2, 2]); ctx.strokeStyle = 'rgba(155,136,105,' + (q2.st === 'open' ? 0.9 : 0.5) + ')'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); } });
-      U.hit(x + 6, Math.max(yy, ey0), lw - 20, eh, () => { s.mt = q; s.ms = 0; s.mpg = null; s.rp = null; }); yy += eh + 5; }); ctx.restore();
-    /* ② 孔 */
-    U.box(mx, ty, mw, th); const nm = hero ? R.name(tg.it) : PY.DEF[tg.id].name; TF('② ' + nm + ' 的孔', mx + 12, ty + 16, mw * 0.6, 12, GOLD, 'left', 900, G.FONT_S);
-    T('穿玉錐 ' + (m.it.awl || 0), mx + mw - 12, ty + 16, 10, C.sub, 'right');
-    const rows = th > 330 * f ? 2 : 1, cols = Math.max(3, Math.ceil(SK.length / rows)), gap = 8, cwS = (mw - 24 - gap * (cols - 1)) / cols, chS = Math.min(cwS * 1.25, (th - 80) / rows - gap), sy0 = ty + 30, soff = SA('mtS', mx, sy0, mw, th - 76, Math.ceil(SK.length / cols) * (chS + gap)); U.clip(mx, sy0, mw - 8, th - 76);
-    SK.forEach((q2, i) => { const cx = mx + 12 + (i % cols) * (cwS + gap), cy = sy0 + Math.floor(i / cols) * (chS + gap) + soff, sel = i === s.ms && q2.st === 'open';
-      rawFill(q2.st === 'open' ? (sel ? PAPER.sel : PAPER.card) : PAPER.off); G.rr(cx, cy, cwS, chS, 9); ctx.fill(); rawStroke(sel ? PAPER.red : PAPER.line); ctx.lineWidth = sel ? 2.4 : 1.2; if (q2.st !== 'open') ctx.setLineDash([4, 3]); G.rr(cx + .5, cy + .5, cwS - 1, chS - 1, 9); ctx.stroke(); ctx.setLineDash([]);
-      const g = q2.g, ic = Math.min(chS * 0.46, cwS * 0.5);
-      if (q2.st === 'open' && g) { if (!(G.ICO && G.ICO.drawC(G.ICO.gem(g.k), cx + cwS / 2, cy + chS * 0.38, ic))) mag(cx + cwS / 2, cy + chS * 0.38, ic * 0.4, K[g.k][2], K[g.k][0] === 'h');
-        const fk = facG(g); if (fk) { ctx.fillStyle = GRP[fk].c; G.rr(cx + 6, cy + 6, 34 * f, 15 * f, 7); ctx.fill(); T(GRP[fk].n, cx + 6 + 17 * f, cy + 6 + 7.5 * f, 9, '#fff', 'center', G.FONT_S, 900); }
-        if (g.el) elIco(g.el, cx + cwS - 6 - 11 * f, cy + 6 + 11 * f, 22 * f);
-        TF(gName(g), cx + cwS / 2, cy + chS * 0.74, cwS - 10, 10, R.QUAL[g.q].c, 'center', 800); TF(TN[g.t] + '階・' + R.QUAL[g.q].n, cx + cwS / 2, cy + chS * 0.88, cwS - 10, 9, C.sub, 'center'); }
-      else if (q2.st === 'open') { ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(180,150,110,.8)'; ctx.beginPath(); ctx.arc(cx + cwS / 2, cy + chS * 0.4, ic * 0.42, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); T('＋', cx + cwS / 2, cy + chS * 0.4, 16, C.sub, 'center', G.FONT_S, 900); T('空孔', cx + cwS / 2, cy + chS * 0.78, 10, C.sub, 'center'); }
-      else { G.ICO && G.ICO.drawC('item_awl_gem', cx + cwS / 2, cy + chS * 0.4, ic * 0.7); T(q2.st === 'drill' ? '開孔' : q2.st === 'awl' ? (m.it.awl > 0 ? '用穿玉錐多開一孔' : '穿玉錐可多開一孔') : '夥伴 Lv' + q2.lv + ' 開放', cx + cwS / 2, cy + chS * 0.78, 9, C.dim, 'center'); }
-      U.hit(cx, Math.max(cy, sy0), cwS, chS, () => { if (q2.st === 'open') { s.ms = i; s.mpg = null; } else if (q2.st === 'drill') F.drill(tg.it); else if (q2.st === 'awl' && m.it.awl > 0) useAwl(tg.it); }); });
-    ctx.restore();
-    const iy = ty + th - 40; rawFill(PAPER.card); G.rr(mx + 10, iy, mw - 20, 30, 6); ctx.fill();
-    TF(pg ? '換上 ' + gName(pg) + '：' + gMain(pg) + ((pg.a || []).length ? '・' + pg.a.map(a => SN[a[0]] + ' +' + fmt(affV(pg, a)) + unit(a[0])).join('・') : '') + (cur ? '（替換要 ' + unCost(cur) + ' 錢）' : '') : cur ? '這個孔：' + gName(cur) + '　' + gMain(cur) + ((cur.a || []).length ? '・' + cur.a.map(a => SN[a[0]] + ' +' + fmt(affV(cur, a)) + unit(a[0])).join('・') : '') : '這個孔是空的，從右邊挑一顆', mx + 18, iy + 15, mw - 36, 10, C.ink);
-    /* ③ 勾玉 */
-    U.box(px, ty, pw, th); T('③ 勾玉', px + 12, ty + 16, 12, GOLD, 'left', G.FONT_S, 900); T('玉匣 ' + m.inv.length + '／' + CAP, px + pw - 12, ty + 16, 10, C.sub, 'right');
-    /* r3.644.0：派系／屬性篩選改成兩個下拉選單（原本 13 顆小圓鈕擠一排） */
-    const fy = ty + 28, fy2 = fy, ddw = (pw - 26) / 2, ok0 = g => hero || PALLOW.includes(g.k);
-    const fOpt = ['all'].concat(FAC).map(k => ({ k, n: k === 'all' ? '全部派系' : GRP[k].n, c: m.inv.filter(g => ok0(g) && (k === 'all' || facG(g) === k)).length }));
-    const eOpt = ['all'].concat(ELS, ['none']).map(k => ({ k, n: k === 'all' ? '全部屬性' : k === 'none' ? '無屬性' : K[k][1], c: m.inv.filter(g => ok0(g) && (k === 'all' || (k === 'none' ? !g.el : g.el === k))).length }));
-    const ddBtn = (bx, key, opts, cur0) => { const o = opts.find(q => q.k === cur0) || opts[0], op = s.mdd === key; rawFill(op ? PAPER.sel : PAPER.card); G.rr(bx, fy, ddw, 24, 7); ctx.fill(); rawStroke(op ? PAPER.red : PAPER.line); ctx.lineWidth = 1.2; G.rr(bx + .5, fy + .5, ddw - 1, 23, 7); ctx.stroke();
-      let tx = bx + 8; if (ELS.includes(o.k) && elIco(o.k, bx + 16, fy + 12, 18)) tx = bx + 28; else if (FAC.includes(o.k)) { ctx.fillStyle = GRP[o.k].c; ctx.beginPath(); ctx.arc(bx + 16, fy + 12, 8, 0, 6.283); ctx.fill(); T(FGL[o.k], bx + 16, fy + 13, 9, '#fff', 'center', G.FONT_S, 900); tx = bx + 28; }
-      TF(o.n, tx, fy + 12, ddw - (tx - bx) - 22, 10, C.ink, 'left', 800); T('▼', bx + ddw - 10, fy + 12, 9, C.sub, 'center'); U.hit(bx, fy, ddw, 24, () => { s.mdd = op ? null : key; }); };
-    ddBtn(px + 10, 'f', fOpt, s.mf || 'all'); ddBtn(px + 16 + ddw, 'e', eOpt, s.me || 'all');
-    const mf = s.mf || 'all', me = s.me || 'all', L = sorted(m.inv.filter(g => (hero || PALLOW.includes(g.k)) && (mf === 'all' || facG(g) === mf) && (me === 'all' || (me === 'none' ? !g.el : g.el === me))), 0);
-    const ly0 = fy2 + 30, lh = th - (ly0 - ty) - 48, rh = Math.round(44 * f), loff = SA('mtG', px, ly0, pw, lh, L.length * (rh + 4)); U.clip(px, ly0, pw - 8, lh);
-    if (!L.length) T(m.inv.length ? '沒有符合的勾玉' : '玉匣是空的', px + pw / 2, ly0 + 30, 11, C.dim, 'center');
-    L.forEach((g, j) => { const yy2 = ly0 + j * (rh + 4) + loff; if (yy2 > ly0 + lh || yy2 + rh < ly0) return; const on = g === pg;
-      rawFill(on ? PAPER.sel : PAPER.card); G.rr(px + 8, yy2, pw - 24, rh, 7); ctx.fill(); if (on) { rawStroke(PAPER.red); ctx.lineWidth = 1.6; G.rr(px + 8.5, yy2 + .5, pw - 25, rh - 1, 7); ctx.stroke(); }
-      if (!(G.ICO && G.ICO.drawC(G.ICO.gem(g.k), px + 10 + rh / 2, yy2 + rh / 2, rh - 6))) mag(px + 10 + rh / 2, yy2 + rh / 2, rh * 0.3, K[g.k][2], K[g.k][0] === 'h');
-      TF(gName(g), px + 14 + rh, yy2 + rh * 0.3, pw - rh - 90, 10, R.QUAL[g.q].c, 'left', 800); TF(TN[g.t] + '階・' + gMain(g).split('・')[0], px + 14 + rh, yy2 + rh * 0.7, pw - rh - 90, 9, C.sub);
-      if (g.el) elIco(g.el, px + pw - 30, yy2 + rh * 0.3, 18 * f);
-      if (hero) { const fk = facG(g), t2 = [fk && (!cur || facG(cur) !== fk) ? GRP[fk].n + '+1' : '', g.el && (!cur || cur.el !== g.el) ? K[g.el][1] + '+1' : ''].filter(Boolean).join(' '); if (t2) T(t2, px + pw - 20, yy2 + rh * 0.74, 9, '#3f7d3a', 'right', G.FONT_S, 900); }
-      U.hit(px + 8, Math.max(yy2, ly0), pw - 24, rh, () => { s.mpg = on ? null : g; }); }); ctx.restore();
-    const bw = (pw - 22) / 2, by = ty + th - 42;
-    U.button(px + 8, by, bw, 34, cur ? '卸下（' + unCost(cur) + ' 錢）' : '卸下', cur ? () => { sockOut(hero ? { w: 'eq', it: tg.it, i: s.ms } : { w: 'pt', id: tg.id, i: s.ms }); s.mpg = null; } : null, cur ? '' : 'off');
-    U.button(px + 14 + bw, by, bw, 34, '鑲入', pg ? () => { const ok = hero ? sockIn(tg.it, s.ms, pg) : pIn(tg.id, s.ms, pg); if (ok) { s.mpg = null; const SK2 = mtSocks(tg), nx = SK2.findIndex(q => q.st === 'open' && !q.g); if (nx >= 0) s.ms = nx; } } : null, pg ? 'main' : 'off');
-    /* 共鳴說明卡 */
-    if (s.rp && GRP[s.rp]) { const k = s.rp, gp = GRP[k], n = gc[k] || 0, n2 = n + (dl[k] || 0), cw2 = Math.min(480, w * 0.58), chh = 128 * f, cx2 = Math.min(x + w - cw2 - 8, x + 40 + keys.indexOf(k) * cw), cy3 = y + RH + 4;
-      U.box(cx2, cy3, cw2, chh); T(gp.n + (gp.el ? '屬性' : '派系') + '共鳴　身上 ' + n + ' 顆', cx2 + 12, cy3 + 16, 12, GOLD, 'left', G.FONT_S, 900);
-      gp.fx.forEach((o, i) => { const v = (i + 1) * 2, yy3 = cy3 + 38 * f + i * 26 * f, got = n >= v, nx = !got && n2 >= v; T(v + ' 顆', cx2 + 14, yy3, 10, got ? GOLD : nx ? '#3f7d3a' : C.dim, 'left', G.FONT_S, 900); TF(fxTxt(o, 1, gp.n) + (nx ? '（鑲入後生效）' : ''), cx2 + 56, yy3, cw2 - 66, 10, got ? C.ink : nx ? '#3f7d3a' : C.dim); });
-      U.hit(cx2, cy3, cw2, chh, () => { s.rp = null; }); }
-    /* 下拉選單展開（畫在最上層；點外面收起） */
-    if (s.mdd === 'f' || s.mdd === 'e') { const isF = s.mdd === 'f', opts = isF ? fOpt : eOpt, bx = isF ? px + 10 : px + 16 + ddw, avail = G.LH - 8 - (fy + 26), oh = Math.max(22, Math.min(28 * f, (Math.max(avail, G.LH * 0.6) - 8) / opts.length)), lh2 = opts.length * oh + 8, ly = Math.max(8, Math.min(fy + 26, G.LH - 8 - lh2));   /* 放不下就縮列高、往上移，整個清單都在畫面內 */
-      U.hit(x, y, w, h, () => { s.mdd = null; });
-      rawFill('rgba(60,40,20,.22)'); G.rr(bx + 2, ly + 3, ddw, lh2, 8); ctx.fill(); rawFill('rgba(255,251,242,1)'); G.rr(bx, ly, ddw, lh2, 8); ctx.fill(); rawStroke(PAPER.line); ctx.lineWidth = 1.2; G.rr(bx + .5, ly + .5, ddw - 1, lh2 - 1, 8); ctx.stroke();
-      opts.forEach((o, i) => { const oy = ly + 4 + i * oh, on = (isF ? (s.mf || 'all') : (s.me || 'all')) === o.k; if (on) { rawFill(PAPER.sel); G.rr(bx + 4, oy, ddw - 8, oh - 2, 6); ctx.fill(); }
-        let tx = bx + 12; if (ELS.includes(o.k) && elIco(o.k, bx + 22, oy + oh / 2, 20)) tx = bx + 36; else if (FAC.includes(o.k)) { ctx.fillStyle = GRP[o.k].c; ctx.beginPath(); ctx.arc(bx + 22, oy + oh / 2, 9, 0, 6.283); ctx.fill(); T(FGL[o.k], bx + 22, oy + oh / 2 + 1, 10, '#fff', 'center', G.FONT_S, 900); tx = bx + 36; }
-        T(o.n, tx, oy + oh / 2, 11, o.c ? C.ink : C.dim, 'left', G.FONT_S, 800); T(o.c + ' 顆', bx + ddw - 12, oy + oh / 2, 10, o.c ? C.sub : C.dim, 'right');
-        U.hit(bx, oy, ddw, oh, () => { if (isF) s.mf = o.k; else s.me = o.k; s.mdd = null; M.scroll.mtG = 0; }); }); } }
-  const TABS = ['鑲嵌', '玉匣', '共鳴', '玉銘'], PAGES = [mountTab, boxTab, resoTab, insTab];   /* r3.606.0：新鑲嵌頁放第一；夥伴也在鑲嵌頁裡選 */   /* r3.286.0：精煉、製作、分解搬到砂狐（珍品屋）；選單只留鑲嵌與查看 */
-  M.PAGE['勾玉'] = function (x, y, w, h) { data(); const s = S(); s.ro = 0; if (!data().on) return lockedPage(x, y, w, h);
-    if (!G.UIV2) { const n = TABS.length, cw = Math.min(86, (w - 140 - 6 * (n - 1)) / n); TABS.forEach((t, i) => U.button(x + i * (cw + 6), y, cw, 28, t, () => { s.tab = i; }, i === s.tab ? 'main' : '')); }   /* r3.275.0：分頁改頂列下拉（M.OPTS） */
-    TF('玉屑 ' + data().dust + (data().un.length ? '・未淨化 ' + data().un.length : ''), x + w - 4, y + 14, 130, 11, C.sub, 'right', 700);
-    if (!(s.tab < PAGES.length)) s.tab = 0; PAGES[s.tab](x, y + 36, w, h - 36); };
+  const TABS = ['鑲嵌', '玉匣', '共鳴', '玉銘'];   /* r3.606.0：新鑲嵌頁放第一；夥伴也在鑲嵌頁裡選 */   /* r3.286.0：精煉、製作、分解搬到砂狐（珍品屋）；選單只留鑲嵌與查看 */
   if (M.GROUPS) { const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(q => q[1] === '勾玉')) g[1].push(['勾玉', '勾玉']); }
   /* 角色 › 狀態：共鳴、玉銘分頁（124_statui） */
   /* r3.275.0：共鳴、玉銘只留在 裝備›勾玉（狀態頁不再重複）；分頁改頂列下拉 */
   if (M.OPTS) { const OP = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => S().tab || 0, set: j => { S().tab = j; } }; Object.defineProperty(M.OPTS, '勾玉', { configurable: true, enumerable: true, get: () => (data().on ? OP : null) }); }
   /* 鍛冶舖：鑲嵌勾玉彈窗 */
-  function pickPop(it, close) { const m = data(), W2 = Math.min(560, G.LW - 60), H2 = Math.min(G.LH - 40, 340 * fs()), x = (G.LW - W2) / 2, y = (G.LH - H2) / 2, i = (it.sock || []).indexOf(null);
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, G.LW, G.LH); M.hits.length = 0; M.area.length = 0; U.hit(0, 0, G.LW, G.LH, close); U.box(x, y, W2, H2); U.hit(x, y, W2, H2, () => {});
-    T('選擇要鑲嵌的勾玉', x + 16, y + 22, 14, GOLD, 'left', G.FONT_S, 900); U.button(x + W2 - 70, y + 8, 58, 26, '關閉', close);
-    if (!m.on) { TF('未開啟', x + 16, y + 60, W2 - 32, 12, C.sub); return; }
-    const list = sorted(m.inv.filter(g => !canItem(it, i, g)), 0); if (!list.length) T('玉匣沒有可鑲的勾玉', x + W2 / 2, y + 80, 12, C.dim, 'center');
-    TF('詳細比較、拆下、共鳴：選單 › 裝備 › 勾玉', x + 16, y + 44, W2 - 32, 10, C.dim);
-    const cols = W2 > 480 ? 2 : 1, cw = (W2 - 28 - (cols - 1) * 8) / cols, RH = Math.round(46 * fs()), t0 = y + 56, ch = H2 - 62, off = SA('mgPop', x, t0, W2, ch, Math.ceil(list.length / cols) * RH + 6); U.clip(x, t0, W2 - 8, ch);
-    list.forEach((g, k) => { const xx = x + 12 + (k % cols) * (cw + 8), yy = t0 + 2 + Math.floor(k / cols) * RH + off; if (yy > t0 + ch || yy + RH < t0) return;
-      ctx.fillStyle = 'rgba(255,255,255,.04)'; G.rr(xx, yy, cw, RH - 4, 6); ctx.fill(); icon(xx + 3, yy + 3, RH - 10, g, false);
-      TF(gName(g) + '　' + TN[g.t] + '階・' + R.QUAL[g.q].n, xx + RH, yy + (RH - 4) * 0.32, cw - RH - 8, 11, R.QUAL[g.q].c, 'left', 800);
-      TF(gMain(g) + ((g.a || []).length ? '・詞綴 ' + g.a.length : '') + (g.m ? '・玉銘' : ''), xx + RH, yy + (RH - 4) * 0.72, cw - RH - 8, 10, C.sub, 'left', 600);
-      U.hit(xx, Math.max(yy, t0), cw, RH - 4, () => { sockIn(it, i, g); close(); }); }); ctx.restore(); }
-  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen, pickPop,
+  Object.assign(MG(), { data, compute, give, rollGem, gStats, gName, gMain, locate, sockIn, sockOut, pIn, pStats, purify, canOpen,
     X: { TN, GOF, FAC, FGL, ELS, SN, SPK, PALLOW, CAP, FL, SO, INSB, BUD, nA, affV, unit, fmt, insTxt, fxTxt, fateL, dustOf, take, canItem, useAwl, unCost, mtTargets, mtSocks, facG, sorted, filt, elIco, mag, locTxt, S, ITEMS, RECIPE, OPS, ENG, RN, have, hv, isDM, rcOk, make, runOp, engrave, noSeal, smashQ, reveal, accept, hand, rs, locate, pIds, pGems },   /* r3.827.0：X 給水墨勾玉頁（446）共用 */ AG: () => AG, K, HI, SPX, heroItems, INS, RS, GRP, MCAP,
     glyph: g => (g && K[g.k] ? K[g.k][1][0] : '玉'),
     sumGem() { const o = {}; for (const k in AG.st) o[k] = { nm: SN[k] + (unit(k) && SN[k].indexOf('%') < 0 ? '（%）' : ''), v: AG.st[k], n: '' }; return o; } });

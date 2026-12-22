@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 437_story_hud.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　新增：劇情模式水墨左上狀態與小地圖墨底
  * 內容    : ・G.SUMI：墨筆素材（a/ui/sumi_ink.webp：黑 3 筆、紅、米）；stroke 一筆、panel 整塊墨底（組好後快取）
  *           ・shore 墨岸（對話框底，跟選單下緣同一張圖）、block 包住內容的墨塊（四邊筆刷毛邊）、both 兩端飛白、one 一筆、btn 筆刷按鈕、mid 上方中間的空位
@@ -26,7 +27,7 @@
     c.drawImage(IM, 0, sy, TL, SH, x, y, tail + .6, h); c.drawImage(IM, TL, sy, sm, SH, x + tail, y, mid + .6, h); c.drawImage(IM, SW - HD, sy, HD, SH, x + w - hd, y, hd, h); c.restore(); };
   /* 組好的墨底：同樣大小只組一次 */
   function cached(key, w, h, f) { const s = G.DPR || 2, k = key + '|' + Math.round(w) + 'x' + Math.round(h) + '@' + s + ok; let c = PC.get(k); if (c) { PC.delete(k); PC.set(k, c); return c; }
-    c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.scale(s, s); f(g); PC.set(k, c); if (PC.size > 40) PC.delete(PC.keys().next().value); return c; }
+    c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.scale(s, s); f(g); PC.set(k, c); if (PC.size > 96) PC.delete(PC.keys().next().value); return c; }
   /* 整塊墨底（右上面板）：幾筆疊起來，左緣是飛白 */
   SU.panel = function (x, y, w, h, tail) { const c = cached('pan', w, h, g => { const n = Math.max(1, Math.round(h / 34)), st = h / n, off = [0, 9, 3, 13, 6, 11]; for (let i = 0; i < n; i++) { const o = off[i % 6]; SU.stroke(g, 'abc'[i % 3], o, i * st - (i ? 5 : 0), w - o + 14, st + (i ? 5 : 0) + (i < n - 1 ? 5 : 0), tail); } });
     ctx.save(); ctx.globalAlpha *= .94; ctx.drawImage(c, x, y, w, h); ctx.restore(); };
@@ -65,17 +66,22 @@
     if (md) G.txt(o.mid, Math.max(x + ico + nw + 8, Math.min(x + w / 2 - mw / 2, x + w - rw - mw)), ny, 11, COL.sub, 'left', G.FONT_S, 700);   /* 名字長時接在名字後面，放不下就先縮名字（最多縮兩成） */
     SU.gauge(x, barY, w, 8, o.v, o.col, o.marks); return { x, w, ny, barY, barH: 8, bot: y + h }; };
   /* 上方中間往下排：同一格畫面裡，後畫的排在先畫的下面；頭目在場時排在頭目血條下面 */
-  let stk = 0, ebT = -999; SU.reset = () => { stk = 0; }; const topOf = y => Math.max(y, stk, G.UI.BCARD ? G.UI.BCARD.bot + 8 : 0, fr - hoF < 2 ? hoY : 0), put = b => { stk = b + 8; SU.low(stk); };
+  let stk = 0, ebT = -999, RC = [], RP = []; SU.over = (x, y, w, h) => RC.concat(RP).some(r => x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]);   /* 上方這一格與上一格畫過的條：夥伴招名要讓開 */
+  const mark = SU.mark = (x, y, w, h) => { RC.push([x, y, w, h]); };
+  SU.reset = () => { stk = 0; }; const topOf = y => Math.max(y, stk, G.UI.BCARD ? G.UI.BCARD.bot + 8 : 0, fr - hoF < 2 ? hoY : 0), put = b => { stk = b + 8; SU.low(stk); };
   SU.eb = () => G.t - ebT < 120 && G.t >= ebT;   /* 最近兩秒有沒有精英／野外頭目的血條（合戰的狀態列要讓位） */
-  SU.task = function (o) { const MD = SU.mid(o.min || 230, 12, 1), w = Math.min(o.w || 260, MD.w - 40), r = SU.card(MD.cx - w / 2, topOf(MD.top), w, o); put(r.bot); if (o.eb) ebT = G.t; return r; };
-  SU.note = function (t, col, z) { z = z || 14; const k = G.FS(), MD = SU.mid(230, 12, 1), w = Math.min(wd(t, z) + 28, Math.max(MD.w, 240)), h = 25 * k, y = topOf(MD.top); SU.both(MD.cx - w / 2 - 12, y, w + 24, h, 20); fitT(t, MD.cx, y + h / 2 + 1, w - 20, z, col || COL.txt, 'center'); put(y + h - 4); };
-  (function hk() { if (!G.UI || !G.UI.draw) return setTimeout(hk, 60); const u0 = G.UI.draw; G.UI.draw = function () { stk = 0; fr++; return u0.apply(this, arguments); }; })();
+  SU.task = function (o) { const MD = SU.mid(o.min || 230, 12, 1), w = Math.min(o.w || 260, MD.w - 40), r = SU.card(MD.cx - w / 2, topOf(MD.top), w, o); put(r.bot); mark(r.x - 16, r.ny - 12, w + 32, r.bot - r.ny + 12); if (o.eb) ebT = G.t; return r; };
+  SU.note = function (t, col, z, t2, col2) { z = z || 14; const k = G.FS(), MD = SU.mid(230, 12, 1), w = Math.min(Math.max(wd(t, z), t2 ? wd(t2, 12) : 0) + 28, Math.max(MD.w, 240)), h = (t2 ? 43 : 25) * k, y = topOf(MD.top); SU.both(MD.cx - w / 2 - 12, y, w + 24, h, 20); fitT(t, MD.cx, y + 12.5 * k + 1, w - 20, z, col || COL.txt, 'center'); if (t2) fitT(t2, MD.cx, y + 31 * k, w - 20, 12, col2 || COL.txt, 'center'); put(y + h - 4); mark(MD.cx - w / 2 - 8, y, w + 16, h); };
+  (function hk() { if (!G.UI || !G.UI.draw) return setTimeout(hk, 60); const u0 = G.UI.draw; G.UI.draw = function () { stk = 0; fr++; RP = RC; RC = []; return u0.apply(this, arguments); }; })();
   SU.bubY = y => Math.max(y, G.UI.ban && G.UI.banB > SU.low() ? G.UI.banB + 44 * G.FS() : SU.low() + 56 * G.FS());   /* 對手的喊話：讓開上方的血條與橫幅 */
   /* 路人說話：和紙色的一筆，尖角在 (x, y)。o＝{ max, a, z, keep }；keep＝不超出畫面（螢幕座標時用） */
   SU.bub = function (x, y, t, o) { o = o || {}; const z = o.z || 11.5, fs = z * G.FS(); ctx.save(); ctx.globalAlpha *= o.a === undefined ? 1 : Math.max(0, Math.min(1, o.a)); ctx.font = `700 ${fs}px ${G.FONT_S}`; const L = G.wrap(t, o.max || 190 * G.FS()), w = Math.max(...L.map(l => ctx.measureText(l).width)) + 34, h = L.length * fs * 1.42 + 13; let bx = x - w / 2; if (o.keep) bx = Math.max(4 + G.SAFE.l, Math.min(G.LW - w - 4 - G.SAFE.r, bx));
     if (o.top !== undefined && y - h - 6 < o.top) y = (o.alt === undefined ? o.top : Math.max(o.top, o.alt)) + h + 6;   /* 上面放不下：往下收（top＝可用的最上緣；alt＝頭上有名牌時改從名牌下方開始） */
     const tx = Math.max(bx + 22, Math.min(bx + w - 22, x)), by = y - h - 6; SU.both(bx, by, w, h, 18, 'cream'); ctx.fillStyle = '#EFE2C6'; ctx.beginPath(); ctx.moveTo(tx - 6, y - 8.5); ctx.lineTo(tx + 6, y - 8.5); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#2B211A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; L.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 7 + fs * .71 + i * fs * 1.42)); ctx.restore(); };
+  /* 名牌、小標、提示：一筆墨，兩端飛白（on＝朱紅）。cx＝中心（al＝'right' 時是右緣）、cy＝中線；o＝{ z 字級, col, on, ico 左邊留給圖示的寬, max 字最寬 }；寬度取 8 的倍數，同寬共用快取 */
+  SU.tag = function (cx, cy, t, o) { o = o || {}; const z = o.z || 12, ico = o.ico || 0, q = Math.min(wd(t, z), o.max || 1e9), w = Math.ceil((q + ico + 28) / 8) * 8, h = Math.round(z * G.FS() * 1.25 + 9), x = o.al === 'right' ? cx - w : cx - w / 2;
+    SU.both(x, cy - h / 2, w, h, Math.min(16, w * .2), o.on ? 'red' : 'b'); fitT(t, x + (w + ico) / 2, cy + 1, q + 1, z, o.col || COL.txt, 'center'); return { x, y: cy - h / 2, w, h, tx: x + (w + ico) / 2 - q / 2 }; };
   SU.red = function (x, y, w, h) { const c = cached('red', w, h, g => SU.stroke(g, 'red', 0, 0, w, h, Math.min(12, w * .2))); ctx.drawImage(c, x, y, w, h); };
   /* 左上用：飛白在右 */
   const plate = (key, x, y, w, h, tail) => { const c = cached('pl' + key, w, h, g => SU.stroke(g, key, 0, 0, w, h, tail, true)); ctx.save(); ctx.globalAlpha *= .95; ctx.drawImage(c, x, y, w, h); ctx.restore(); };

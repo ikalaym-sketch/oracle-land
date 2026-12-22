@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.796.0  (2026-12-18)　頭目／妖怪當委託人改用戰鬥圖待機站著：源義經、安倍晴明、道摩、河童大將、鬼女、傘妖、鎌鼬
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.796.0  (2026-12-18)　頭目／妖怪當委託人改用戰鬥圖待機站著：源義經、安倍晴明、道摩、河童大將、鬼女、傘妖、鎌鼬
  * 舊版    : r3.789.0  (2026-12-17)　封印門條件排除接在頭目後任務後面的主線（神社的難民、石狛犬的夜）
  * 舊版    : r3.787.0  (2026-12-17)　任務人物一定有身體：任務點是人但沒指定外觀、旁邊也沒人 → 依同名外觀／本人圖集／頭目外觀／身分通用村民補一個，跟任務點一起收；傘妖借唐傘、無名武士借骸骨兵的待機動作、仙鶴借役小角的鶴（摺翼待機）
  * 舊版    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
  * 舊版    : r3.752.0  (2026-12-14)　任務討伐步驟支援 eliteT（頭目種類）、eliteR（頭目體型）；抵達劇情同一步驟只播一次
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -248,29 +248,7 @@
   const g0 = HUB.goal; HUB.goal = function () { if (TR() === 'off') return null; const r = g0(); if (TR() && Q.active(TR())) return Q.guide() || r; if (r && /祈願石|渡口|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
 
   /* ---------- 選單「任務」頁 ---------- */
-  const M = G.MENU; if (M && M.TABS) { if (!M.TABS.includes('任務')) M.TABS.push('任務'); const C = G.C;
-    M.PAGE['任務'] = function (x, y, w, h) { const U = M.ui, fs = G.FS(), RH = 22 * fs, d = G.RPG.d(), fold = d.qfold = d.qfold || {}, c = G.ctx;
-      const L = Q.L.filter(q => st(q.id)).sort((a, b) => (a.ch || 99) - (b.ch || 99) || (Q.isDone(a.id) - Q.isDone(b.id)) || (b.main - a.main));
-      U.box(x, y, w, h); const TH = 30, ty = y + 8, F0 = G.FS; G.FS = () => 1;   /* r3.274.1：上方選項固定中字 */   // 上方：追蹤模式
-      [['自動追蹤', null], ['關閉指引', 'off']].forEach(([n, v], i) => { const bx = x + 12 + i * 100, on = (d.track || null) === v || (v === null && d.track && d.track !== 'off' && !Q.active(d.track));
-        c.fillStyle = on ? 'rgba(120,80,30,.55)' : 'rgba(30,22,26,.92)'; G.rr(bx, ty, 92, TH, 4); c.fill(); c.strokeStyle = on ? C.gold : 'rgba(227,194,122,.3)'; G.rr(bx + .5, ty + .5, 91, TH - 1, 4); c.stroke();
-        G.txt(n, bx + 46, ty + TH / 2 + 1, 12, on ? C.ink : C.sub, 'center', G.FONT_S, 900); U.hit(bx, ty, 92, TH, () => { d.track = v; G.SAVE.markDirty(); }); });
-      G.FS = F0; G.txt('點任務右側「追蹤」可指定畫面上的指引', x + 220, ty + TH / 2 + 1, 11, C.dim, 'left', G.FONT, 700);
-      const groups = []; for (const q of L) { const k = q.ch || 0; let g = groups.find(o => o.k === k); if (!g) groups.push(g = { k, L: [] }); g.L.push(q); }
-      let hh = 0; for (const g of groups) { hh += RH * 2.1; if (!fold[g.k]) hh += g.L.length * RH * 2.2; }
-      const top = ty + TH + 8, off = U.scrollArea('qst', x, top, w, y + h - top - 6, hh + 20); U.clip(x, top, w, y + h - top - 6); let yy = top + 6 + off;
-      if (!L.length) G.txt('目前沒有任務。到兩岸城和神社走走，和大家說說話吧。', x + w / 2, top + 40, 13, C.sub, 'center', G.FONT_S, 700);
-      for (const g of groups) { const nOpen = g.L.filter(q => !Q.isDone(q.id)).length, hy = yy;
-        c.fillStyle = 'rgba(255,255,255,.05)'; G.rr(x + 8, hy, w - 16, RH * 1.3, 4); c.fill();
-        G.txt((fold[g.k] ? '▸ ' : '▾ ') + (g.k ? HUB.chName(g.k) : '其他') + '　進行中 ' + nOpen + '／' + g.L.length, x + 16, hy + RH * 0.65, 13, C.gold, 'left', G.FONT_S, 900);
-        U.hit(x + 8, Math.max(hy, top), w - 16, RH * 1.3, () => { fold[g.k] = !fold[g.k]; G.SAVE.markDirty(); }); yy += RH * 2.1; if (fold[g.k]) continue;
-        for (const q of g.L) { const s = st(q.id), dn = s.done, step = q.steps[s.s], tr = d.track === q.id;
-          G.txt((q.main ? '主線　' : q.boss ? '委託　' : '支線　') + q.title + (dn ? '　（完成）' : ''), x + 22, yy, 13, dn ? C.dim : q.main ? C.gold : C.ink, 'left', G.FONT_S, 900);
-          G.txt(dn ? (q.desc || '') : '▶ ' + stepText(q, step, s) + (G.D.scenes[step.map] ? '　｜' + nm(step.map) : ''), x + 36, yy + RH, 11, dn ? C.dim : C.sub, 'left', G.FONT_S, 700);
-          if (!dn && q.id !== 'story_main') { const bx = x + w - 84; c.fillStyle = tr ? 'rgba(120,80,30,.6)' : 'rgba(30,22,26,.92)'; G.rr(bx, yy - 10, 70, 24, 4); c.fill(); c.strokeStyle = tr ? C.gold : 'rgba(227,194,122,.3)'; G.rr(bx + .5, yy - 9.5, 69, 23, 4); c.stroke();
-            G.txt(tr ? '追蹤中' : '追蹤', bx + 35, yy + 2, 11, tr ? C.ink : C.sub, 'center', G.FONT_S, 900); U.hit(bx, Math.max(yy - 10, top), 70, 24, () => { d.track = tr ? null : q.id; G.SAVE.markDirty(); }); }
-          yy += RH * 2.2; } }
-      c.restore(); };
+  const M = G.MENU; if (M && M.TABS) { if (!M.TABS.includes('任務')) M.TABS.push('任務'); 
     }
   /* r3.787.0：任務人物一定有身體。任務點是「人」（對話對象、收集點的人物），但這一步沒有指定外觀、也沒有現成的人站在旁邊 → 補一個身體。
      外觀依序找：同名人物在別的任務裡用過的外觀 → 頭目／特殊外觀表 → 依身分（代表、婆婆、老人、士兵、河童、狐、天狗、鬼、商人…）的通用村民。

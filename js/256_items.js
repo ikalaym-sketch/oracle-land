@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/256_items.js
- * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；合戰判斷改用 G.KZA()（含天下爭霸 431）
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞；修行之書的圖示（ic_sz_storybook）加進 a/ic2 名單，雜貨舖販賣列表也看得到
  * 舊版    : r3.810.0  (2026-12-18)　目前的效果：每列圖示＋名稱＋剩餘時間，茶食標食／飲，多了框內捲動
  * 舊版    : r3.809.0  (2026-12-18)　IC2 新增5件一般道具與20種茶食圖示
- * 舊版    : r3.797.0  (2026-12-18)　修行之書（直接加職業經驗）；目前的效果也列出茶點
  * 說明    : 一、貨幣（rpg.vpk 獵魔徽章、rpg.olk 神諭石）
  *               ・德古拉：第一次打贏 +30；之後每天第一次 +10、再來每次 +5。新娘、狼人首領第一次打倒各 +5。每天上限 50。
  *               ・希臘：野外三頭目第一次 +10、競技場五位第一次 +15；之後每天第一次 +5、再來每次 +3。野外菁英第一次各 +2。每天上限 50。
@@ -76,51 +76,14 @@
   (function hd() { if (!G.heroDown) return setTimeout(hd, 80); const h0 = G.heroDown; G.heroDown = function () { const r = h0.apply(this, arguments); if (r) return r;
       if (G.KZA() || (G.DUEL && G.DUEL.on) || !on('revive')) return r; delete buf().revive; H.hp = Math.round(H.hpMax * 0.5); H.inv = Math.max(H.inv || 0, 120); G.SAVE.markDirty(); G.UI.banner('銀十字護符', '護符碎了——再站起來一次'); return true; }; })();
 
-  /* ---------- 左上：效果倒數 ---------- */
-  const mmss = t => { const s = Math.ceil(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  (function hu() { const U = G.UI; if (!U || !U.draw) return setTimeout(hu, 80); const u0 = U.draw.bind(U); U.draw = function () { u0(); try { if (G.mode !== 'play' || (G.MENU && G.MENU.open) || G.BUFPOP) return;   /* r3.507.3：改成左上圖示（88）＋點血條看時間（297） */ const b = buf(), ks = Object.keys(b).filter(k => b[k].t > 0); if (!ks.length) return;
-      const x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t + 57, fs = G.FS();   /* r3.761.0：左上面板改版，效果倒數改到面板正下方、夥伴頭像上方 */ let x = x0; ctx.font = `700 ${9.5 * fs}px ${G.FONT}`;
-      for (const k of ks) { const t = (EN[k] || k) + ' ' + mmss(b[k].t), w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(12,8,10,.62)'; G.rr(x, y0, w, 15, 7.5); ctx.fill(); G.txt(t, x + 6, y0 + 8, 9.5, '#f3d98a', 'left', G.FONT, 700); x += w + 4; } } catch (x) {} }; })();
-
   /* ---------- 背包「道具」分頁 ---------- */
   /* r3.658.0：第二／三／六批圖示（兌換道具、貨幣、裝備技、外觀選單、劇情道具）放 a/ic2/*.webp（128px），用到才載；G.drawIcon 也認得這些名字 */
   const IC2 = new Set(["ic_sz_storybook", "icon_cur_hunter_badge", "icon_cur_oracle_stone", "icon_ol_holy_stone", "icon_skin_ol_hoplite", "icon_skin_vp_hunter", "icon_vp_diary", "icon_vp_photo", "item_gd_mead", "item_ol_ambrosia", "item_ol_apple", "item_ol_feather", "item_ol_nectar", "item_vp_ale", "item_vp_cross", "item_vp_holywater", "item_yg_maneki", "sk_eq_aegis", "sk_eq_ama", "sk_eq_beast", "sk_eq_ein", "sk_eq_foxfire", "sk_eq_gung", "sk_eq_mirror", "sk_eq_norn", "sk_eq_onibi", "sk_eq_tenmon", "sk_eq_thunder", "sk_eq_tide", "sk_eq_wind", "sk_eq_yojin", "sk_eq_yomi", "item_g_incense", "item_g_buun", "item_g_whet", "item_g_omamori", "item_jx_charm", "ic_tea_dango", "ic_tea_onigiri", "ic_tea_matcha", "ic_tea_mugicha", "ic_tea_taiyaki", "ic_tea_kashiwa", "ic_tea_amazake", "ic_tea_kusamochi", "ic_tea_kuzuyu", "ic_tea_kintsuba", "ic_tea_warabi", "ic_tea_yokan", "ic_tea_sakuramochi", "ic_tea_genmaicha", "ic_tea_mitarashi", "ic_tea_hojicha", "ic_tea_daifuku", "ic_tea_umekobu", "ic_tea_konpeito", "ic_tea_ujikintoki"]), ICA = {};   /* r3.809.0：+5 一般道具、+20 茶食 */
   const ic2 = k => { if (!k || !IC2.has(k)) return null; const im = G.IMG && G.IMG[k]; if (im) return im; if (!ICA[k] && G.ASSET && G.ASSET.img) { ICA[k] = 1; G.ASSET.img(k, 'a/ic2/' + k + '.webp?v=' + G.VER).catch(() => { ICA[k] = 0; }); } return null; };
   G.IC2 = ic2;
   (function hk() { if (!G.drawIcon) return setTimeout(hk, 60); const d0 = G.drawIcon; G.drawIcon = function (k, x, y, s, al) { if (typeof k === 'string' && IC2.has(k)) { const im = ic2(k); if (!im) return false; const a0 = ctx.globalAlpha; if (al !== undefined) ctx.globalAlpha = a0 * al; ctx.drawImage(im, x, y, s, s); ctx.globalAlpha = a0; return true; } return d0.apply(this, arguments); }; })();
-  const icon = id => ic2(IT[id].ic) || G.IMG[IT[id].ic] || null;
   (function mn() { const M = G.MENU; if (!M || !M.PAGE || !M.GROUPS || !M.ui) return setTimeout(mn, 120);   /* 裝備 › 穿戴／背包／道具／素材 */
-    const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(s => s[1] === '道具')) g[1].splice(2, 0, ['道具', '道具']); M.PAGE['道具'] = (x, y, w, h) => page(M, x, y, w, h); })();
-  function page(M, x, y, w, h) { if (G.SZITEMS && (M._szSync = (M._szSync || 0) + 1) % 30 === 1) G.SZITEMS.sync();   /* r3.773.0：終章劇情道具照旗標同步（每 30 格一次） */
-    const U = M.ui, fs = G.FS(), c = inv(), ids = Object.keys(IT).filter(k => c[k] > 0).sort((a, b) => (IT[a].key ? 1 : 0) - (IT[b].key ? 1 : 0)), lw = Math.min(390, w * 0.58);   /* 能用的排前面，劇情道具排後面 */
-    U.box(x, y, lw, h); const rh = 44 * fs, off = U.scrollArea ? U.scrollArea('itm', x, y + 6, lw, h - 12, ids.length * rh + 8) : 0; let yy = y + 10 + off;   /* r3.773.0：道具多了可以捲動 */
-    if (U.clip) U.clip(x, y + 4, lw, h - 8);
-    if (!ids.includes(M.sel.itm)) M.sel.itm = ids[0];
-    for (const id of ids) { const it = IT[id], sel = M.sel.itm === id; if (yy < y - rh || yy > y + h) { yy += rh; continue; } ctx.fillStyle = sel ? 'rgba(243,217,138,.18)' : 'rgba(255,255,255,.04)'; G.rr(x + 8, yy, lw - 16, rh - 6, 8); ctx.fill();
-      const im = icon(id), s = rh - 14; if (im) ctx.drawImage(im, x + 14, yy + 4, s, s); else if (it.tea && G.drawIcon && it.ic) G.drawIcon(it.ic, x + 14, yy + 4, s); else { ctx.fillStyle = 'rgba(240,138,160,.35)'; G.rr(x + 14, yy + 4, s, s, 6); ctx.fill(); G.txt(it.n[0], x + 14 + s / 2, yy + 4 + s / 2, 14, '#fff3e0', 'center', G.FONT, 900); }
-      G.txt(it.n, x + 22 + s, yy + rh * 0.32, 12, it.key ? '#d9c79a' : '#f3ead8', 'left', G.FONT, 700); G.txt(it.key ? '劇情道具' : it.d, x + 22 + s, yy + rh * 0.62, 9.5, '#b8ab94', 'left', G.FONT, 500);
-      G.txt('×' + c[id], x + lw - 18, yy + rh * 0.4, 12, '#f3d98a', 'right', G.FONT, 700); U.hit(x + 8, yy, lw - 16, rh - 6, () => { M.sel.itm = id; }); yy += rh; }
-    if (U.clip) ctx.restore();
-    if (!ids.length) G.txt('沒有道具。用各地的貨幣，可以在兌換處換到。', x + lw / 2, y + 40, 11, '#9a8f7c', 'center');
-    const cx = x + lw + 10, cw = w - lw - 10; U.box(cx, y, cw, h); let ty = y + 22;
-    const sel = M.sel.itm && IT[M.sel.itm];
-    if (sel) { G.txt(sel.n, cx + 16, ty, 15, '#f3ead8', 'left', G.FONT, 900); ty += 26; G.txt(sel.d, cx + 16, ty, 11, '#d8cbb0', 'left', G.FONT, 500); ty += 20;
-      if (sel.key) { G.txt('劇情道具：收在身上，不能使用。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 30; }   /* r3.773.0 */
-      else { G.txt('同一種效果不疊加，再用會重新計時。', cx + 16, ty, 10, '#9a8f7c', 'left', G.FONT, 500); ty += 26;
-      U.button(cx + 16, ty, 120, 30, '使用', () => use(M.sel.itm), 'main'); ty += 50; } }
-    G.txt('目前的效果', cx + 16, ty, 12, '#f3d98a', 'left', G.FONT, 700); ty += 12; const b = buf(), R = [];   /* r3.810.0：每列＝圖示＋名稱＋剩餘時間（右對齊）；多了在框內捲動 */
-    for (const e in b) { if (!(b[e].t > 0) || !IT[b[e].id]) continue; R.push({ im: icon(b[e].id), n: IT[b[e].id].n, t: b[e].t }); }
-    try { const S2 = G.SHOP2, fd = d().food || {}, BI = G.BUFF && G.BUFF.I; if (S2 && BI) for (const c of ['food', 'drink']) { const f = S2.TEA.find(o => o.c === c && fd[o.k]); if (!f) continue;   /* r3.797.0：茶點（食物／飲品）也列出來 */
-        const o = (BI[f.b] || []).find(q => q.src === 'tea:' + c && q.t > 0); if (!o) continue; R.push({ im: ic2(f.ic), n: f.n, t: o.t, tag: c === 'food' ? '食' : '飲' }); } } catch (x) {}
-    const fs2 = G.FS(), rh2 = Math.round(26 * fs2), top2 = ty, bot2 = y + h - 50, vh2 = Math.max(rh2, bot2 - top2);
-    if (!R.length) G.txt('（沒有）', cx + 16, ty + 10, 11, '#9a8f7c', 'left', G.FONT, 500);
-    else { const off2 = U.scrollArea ? U.scrollArea('itmfx', cx + 8, top2, cw - 16, vh2, R.length * rh2 + 4) : 0; if (U.clip) U.clip(cx + 8, top2, cw - 16, vh2); let yy = top2 + off2;
-      for (const r of R) { if (yy + rh2 >= top2 && yy <= top2 + vh2) { const s2 = rh2 - 8; ctx.fillStyle = 'rgba(255,255,255,.05)'; G.rr(cx + 12, yy + 2, cw - 24, rh2 - 4, 6); ctx.fill();
-          if (r.im) ctx.drawImage(r.im, cx + 16, yy + 4, s2, s2); else { ctx.fillStyle = 'rgba(240,138,160,.35)'; G.rr(cx + 16, yy + 4, s2, s2, 4); ctx.fill(); G.txt(r.n[0], cx + 16 + s2 / 2, yy + 4 + s2 / 2, 10, '#fff3e0', 'center', G.FONT, 900); }
-          G.txt(r.n + (r.tag ? '（' + r.tag + '）' : ''), cx + 22 + s2, yy + rh2 / 2, 11, '#e8dcc4', 'left', G.FONT, 600); G.txt(mmss(r.t), cx + cw - 18, yy + rh2 / 2, 11, '#f3d98a', 'right', G.FONT, 700); }
-        yy += rh2; }
-      if (U.clip) ctx.restore(); if (R.length * rh2 + 4 > vh2) G.txt('↕ 可捲動', cx + cw - 18, top2 - 8, 9, '#9a8f7c', 'right', G.FONT, 500); }
-    ty = y + h - 40; G.txt('獵魔徽章 ' + coin('vpk') + '　神諭石 ' + coin('olk'), cx + 16, ty, 10, '#b8ab94', 'left', G.FONT, 500); G.txt('英靈之證 ' + coin('eiyu') + '　妖玉 ' + coin('yg'), cx + 16, ty + 18, 10, '#b8ab94', 'left', G.FONT, 500); }
+    const g = M.GROUPS.find(q => q[0] === '裝備'); if (g && !g[1].some(s => s[1] === '道具')) g[1].splice(2, 0, ['道具', '道具']); })();
 
   /* ---------- 兌換 ---------- */
   function buy(id, n, back) { const it = IT[id], have = inv()[id] || 0; n = Math.min(n, 99 - have); if (n <= 0) { G.UI.toast('最多帶 99 個'); return; } const cost = it.p * n;

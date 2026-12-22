@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.753.0  (2026-12-14)　鎌鼬戰後的獨白：「燒焦的收貨單」改「燒焦的紙」（這時還認不出是收貨單）
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.753.0  (2026-12-14)　鎌鼬戰後的獨白：「燒焦的收貨單」改「燒焦的紙」（這時還認不出是收貨單）
  * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹海舊社撿到燒焦紙的那一段
  * 舊版    : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
  * 舊版    : r3.507.0  (2026-12-06)　勘婆賣藥、第一次談完送止血草藥 5 個
  * 舊版    : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
- * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
- * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
  * 變更    : r3.12.0 劇情固定互動點（如神社小雪）在同位置有任務互動點時讓位（不畫、不選），避免雙記號且觸發到舊台詞。
  * 變更    : r3.11.1 第一章劇情整理：失蹤名冊／刮名字改為「尋人告示」；主線因果＝黑衣人偷走鎌鼬的風玉 → 山風失控、鎌鼬翻人包袱找風玉，
  *           小太餵過受傷的鎌鼬而被藏進風裡躲過赤鬼；燒焦的紙改為黑衣人的「收貨單」（伏筆）。小雪改指引去兩岸城找景綱；
@@ -87,6 +86,7 @@ AGAIN_CH['鐵心'] = {
   10: ['海水最傷鐵。去海邊回來，裝備全部拿來我這裡過一遍油。', '水軍的錨是我見過最大的鐵件。', '城要是守不住，我就把爐子搬上神社，照樣打。'],
   11: ['黃泉沒有火。帶去的刀，靠的是你自己的氣。', '避難所的鍋破了十幾口，這幾天我都在補鍋。', '打了一輩子刀，我只希望它們都能跟著主人回來。'],
   12: ['妖怪送來的材料我都收下了。這一把，是人和妖一起打的。', '爐子我會一直燒著，直到你們回來。', '該磨的都磨好了。去吧。'] };
+G.CH1SAY = { AGAIN, AGAIN_CH };   /* 給 292（路人依章節說的話）用；打包後檔案之間看不到彼此最外層的 const */
 let okanGift = () => {}, okanTalk = () => {};   /* r3.507.0：勘婆（在 W_R01_01 進場時設定） */
 function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; if (CHL) { const f = G.SAVE.data.flags; let c = 1; for (let k = 2; k <= 12; k++) if (f['ch' + k]) c = k; if (CHL[c]) { L = CHL[c]; key = who + c; } }
   const i = AGAIN_I[key] = ((AGAIN_I[key] === undefined ? -1 : AGAIN_I[key]) + 1) % L.length; G.DLG.start([{ who, text: L[i] }]); }
@@ -403,10 +403,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         { const rx = 26 + a * 5; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.3 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.14 + 0.1 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
         { const al = 0.2 + 0.16 * a; for (let i = 0; i < 4; i++) { const w = 3 + i * 3, g = ctx.createLinearGradient(0, y - hgt, 0, y); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${al * (1 - i * 0.22) * 0.5})`); ctx.fillStyle = g; ctx.fillRect(x - w, y - hgt, w * 2, hgt); } }
         const ly = (G.markTop ? G.markTop(x, y, y - G.HERO_H * (G.SC.depth ? G.SC.depth(y) : 1) * (m.lh || 1.15), m.label) : y - G.HERO_H * (G.SC.depth ? G.SC.depth(y) : 1) * (m.lh || 1.15)) - Math.sin(G.t * 0.08) * 3;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著該場景的人物比例（內殿人物放大後，標籤才不會被身體擋住）；m.lh＝個別指定高度 */ ctx.save(); ctx.translate(x, ly); ctx.scale(1 / Z, 1 / Z);
-        const lab = (m.kind === 'look' ? '◇ ' : '◆ ') + m.label, fs = 12 * G.FS(); ctx.font = `900 ${fs}px ${G.FONT_S}`; const w = ctx.measureText(lab).width + 16;
-        ctx.fillStyle = near ? 'rgba(150,92,36,.95)' : 'rgba(12,8,10,.78)'; G.rr(-w / 2, -fs, w, fs * 2, fs); ctx.fill(); ctx.strokeStyle = `rgba(${col},.9)`; ctx.lineWidth = 1; G.rr(-w / 2 + .5, -fs + .5, w - 1, fs * 2 - 1, fs); ctx.stroke();
-        ctx.fillStyle = `rgb(${col})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, 0, 1);
-        ctx.fillStyle = `rgba(${col},.9)`; ctx.beginPath(); ctx.moveTo(-5, fs + 2); ctx.lineTo(5, fs + 2); ctx.lineTo(0, fs + 8); ctx.fill(); ctx.restore(); }
+        const T = G.SUMI.tag(0, 0, (m.kind === 'look' ? '◇ ' : '◆ ') + m.label, { on: near, col: m.main ? '#FFD678' : '#F2E6CC' }), b = T.h / 2; ctx.fillStyle = `rgba(${col},.9)`; ctx.beginPath(); ctx.moveTo(-5, b + 1); ctx.lineTo(5, b + 1); ctx.lineTo(0, b + 7); ctx.fill(); ctx.restore(); }
     }
   };
 })();

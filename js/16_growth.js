@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；還沒出場（delay）的敵人不算戰鬥，不切戰鬥曲
  * 舊版    : r3.797.0  (2026-12-18)　擊殺職業經驗 3／15／80；修練卡片拿掉每級／Lv5 說明（右邊詳情已有），卡片變矮
  * 舊版    : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
- * 舊版    : r3.789.0  (2026-12-17)　設定新增「效能」分頁：效能監看、敵人／NPC 圖、顯示卡圖片、WebGL 繪圖移出「遊戲」
  * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
  * 變更    : r3.8.2 地圖頁據點加「神社後山」。
  * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
@@ -25,7 +25,7 @@
  * ========================================================================== */
 'use strict';
 (function () {
-  const ctx = G.ctx, C = G.C, H = G.H, M = G.MENU;
+  const H = G.H, M = G.MENU;
   const R = () => G.RPG, d = () => G.RPG.d(), S = () => G.SAVE.data;
   /* ---------- 職業資料 ---------- */
   const J = (id, n, fac, max, req, trait, ab) => ({ id, n, fac, max, req, trait, ab });
@@ -306,70 +306,7 @@
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => AU.unlock(), { once: false, passive: true }));
 
   /* ---------- 選單分頁 ---------- */
-  const fs = () => G.FS(), ui = () => M.ui;
   const idx = M.TABS.indexOf('設定'); M.TABS.splice(idx < 0 ? M.TABS.length : idx, 0, '職業', '修練');   // r3.166.0：拿掉「地圖」分頁（統一用行旅繪圖）
-  M.PAGE['職業'] = function (x, y, w, h) {
-    const { box, button, scrollArea, clip, hit } = ui(), j = jd(), cj = GR.cur(), lw = Math.min(280, w * 0.44), RH = 38 * fs();
-    box(x, y, lw, h); G.txt('職業總等級 ' + total() + '／160', x + 12, y + 16, 11, C.gold, 'left', G.FONT, 700);
-    const selId = M.sel.job || j.cur;
-    const offL = scrollArea('jobL', x, y + 28, lw, h - 32, JOBS.length * RH + 8); clip(x, y + 28, lw, h - 32);   // r3.19.1：職業清單可捲動
-    JOBS.forEach((job, i) => { const yy = y + 30 + i * RH + offL; if (yy > y + h || yy + RH < y + 28) return; const ok = reqOk(job), on = job.id === selId; ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.03)'; ctx.fillRect(x + 6, yy + 2, lw - 12, RH - 4);
-      /* r3.203.0：未解鎖的字改亮一點（原本太暗看不清），右邊加狀態：目前／可轉職／未解鎖 */
-      G.txt(job.n, x + 14, yy + RH * 0.36, 13, ok ? C.ink : '#a89c88', 'left', G.FONT_S, 900);
-      G.txt(ok ? 'Lv ' + (jlv(job.id) || 0) + '／' + job.max : '解鎖：' + GR.reqText(job), x + 14, yy + RH * 0.72, 10, ok ? C.sub : '#8f8576', 'left', G.FONT, 500);
-      G.txt(job.id === j.cur ? '目前' : ok ? ((jlv(job.id) || 0) >= job.max ? '已滿級' : '可轉職') : '未解鎖', x + lw - 14, yy + RH * 0.36, 10, job.id === j.cur ? '#f3d98a' : ok ? '#86cf8f' : '#8f8576', 'right', G.FONT, 700);
-      hit(x + 6, Math.max(yy + 2, y + 28), lw - 12, RH - 4, () => { M.sel.job = job.id; }); }); ctx.restore();
-    /* r3.203.0：右側改版——上方固定：職業名、等級條、轉職／外觀按鈕、特性卡；下方分兩頁「能力」「外掛能力」（目前職業才有），不用捲到最底才找得到外掛。
-     * 能力＝一列一項：等級牌（達成＝金底）＋類型色標＋名稱＋效果（太長自動換行）；外掛＝上排格子、下排可掛的能力清單，點格子再點能力就換好。 */
-    const job = JB[selId], cx = x + lw + 10, cw = w - lw - 10; box(cx, y, cw, h);
-    const ok = reqOk(job), L = jlv(job.id) || 0, isCur = job.id === j.cur, ext = isCur ? GR.extSlots() : 0, xp = j.xp[job.id] || 0, TYC = { 基本: '#86cf8f', 特殊: '#6fb0f0', 極意: '#f0ad52', 覺醒: '#c095f0' };
-    const chip = (t, bx, my, col, fill) => { ctx.font = `800 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 12, bh = 16 * fs(); const UV = G.UIV2; if (UV && UV.on) { UV.lacquer(bx, my - bh / 2, tw, bh, 3); UV.rawRun(() => G.txt(t, bx + tw / 2, my + 1, 10, '#f3e3c0', 'center', G.FONT, 800)); return tw; }   /* r3.273.1：標籤一律漆木小牌 */ ctx.fillStyle = fill ? col : 'rgba(0,0,0,.35)'; G.rr(bx, my - bh / 2, tw, bh, 4); ctx.fill(); if (!fill) { ctx.strokeStyle = col; ctx.lineWidth = 1; G.rr(bx + .5, my - bh / 2 + .5, tw - 1, bh - 1, 4); ctx.stroke(); } G.txt(t, bx + tw / 2, my + 1, 10, fill ? '#1c1410' : col, 'center', G.FONT, 800); return tw; };
-    const bw = Math.round(92 * Math.max(1, fs())), bxR = cx + cw - bw - 12; let yy = y + 20;
-    G.txt(job.n, cx + 14, yy, 17, C.gold, 'left', G.FONT_S, 900); ctx.font = `900 ${17 * fs()}px ${G.FONT_S}`; const nw = ctx.measureText(job.n).width; let hx = cx + 22 + nw; /* r3.273.1：陣營（光／闇／中）是隱藏設定，不顯示 */ if (isCur) { hx += chip('目前職業', hx, yy, '#f3d98a', 1) + 6; if (hx + 70 * fs() < bxR) chip('招式 Lv ' + GR.mvLv(), hx, yy, '#b9ad98'); }
-    yy += 24; G.txt('Lv ' + L + '／' + job.max, cx + 14, yy, 12, C.ink, 'left', G.FONT, 700);
-    if (L && L < job.max) { const bx = cx + 14 + 74 * fs(), bwid = Math.max(60, Math.min(170, bxR - bx - 110 * fs())); ctx.fillStyle = 'rgba(255,255,255,.1)'; G.rr(bx, yy - 3, bwid, 6, 3); ctx.fill(); ctx.fillStyle = C.gold; G.rr(bx, yy - 3, Math.max(4, bwid * Math.min(1, xp / need(L))), 6, 3); ctx.fill(); G.txt(Math.floor(xp) + '／' + need(L), bx + bwid + 8, yy, 10, C.sub, 'left', G.FONT, 600); }
-    if (!isCur) button(bxR, y + 8, bw, 28, ok ? (GR.canChange() ? '轉職' : '需在神社') : '未解鎖', ok && GR.canChange() ? () => GR.change(job.id) : null, ok && GR.canChange() ? 'main' : 'off');
-    const skinOn = (j.skin || 'samurai') === job.id, jsOff = GR.JOBSKIN_OFF && job.id !== 'samurai';   /* r3.344.0：職業外觀暫停（動作問題多），只留武士原貌 */ button(bxR, y + (isCur ? 8 : 40), bw, 26, jsOff ? '外觀暫停' : skinOn ? '外觀使用中' : '換此外觀', !jsOff && ok && L ? () => GR.setSkin(job.id) : null, jsOff ? 'off' : skinOn ? 'main' : ok && L ? '' : 'off');
-    yy = y + (isCur ? 62 : 74); ctx.font = `600 ${11 * fs()}px ${G.FONT}`; { const tl = G.wrap(job.trait[1] + '（只在此職業生效）', cw - 44); if (tl.length > 1 && tl[tl.length - 1].length <= 2) tl[tl.length - 2] += tl.pop();   /* r3.293.1：最後一行只剩「）」時併回上一行 */ const th = 24 * fs() + tl.length * 16 * fs();
-      ctx.fillStyle = 'rgba(150,92,36,.2)'; G.rr(cx + 10, yy, cw - 20, th, 6); ctx.fill(); ctx.fillStyle = '#e3c27a'; ctx.fillRect(cx + 10, yy + 4, 3, th - 8);
-      const tw = chip('特性', cx + 22, yy + 13 * fs(), '#f3d98a', 1); G.txt(job.trait[0], cx + 28 + tw, yy + 13 * fs() + 1, 12, '#fff3d6', 'left', G.FONT_S, 900); tl.forEach((l, k) => G.txt(l, cx + 22, yy + 24 * fs() + 8 * fs() + k * 16 * fs(), 11, C.ink, 'left', G.FONT, 600)); yy += th + 8; }
-    let jt = isCur ? (M.sel.jtab || 0) : 0; if (isCur) { const used = (j.ext || []).slice(0, ext).filter(k => k && GR.extList().includes(k)).length;
-      const tbw = Math.min(Math.round(118 * Math.max(1, fs())), Math.floor((cw - 24) / 2));   /* r3.293.1：大字時第二顆頁籤會超出右邊 */
-      [['能力', 0], ['能力傳承 ' + used + '／' + ext, 1]].forEach(([t, k], q) => button(cx + 10 + q * (tbw + 4), yy, tbw, 26, t, () => { M.sel.jtab = k; M.scroll.job = 0; }, jt === k ? 'main' : '')); yy += 34; }
-    const top = yy, vh = y + h - top - 4;
-    if (jt === 0) { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; const tx = cx + 104 * fs() + 14, tw2 = cx + cw - 16 - tx, nmW = a => { ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; return ctx.measureText(a[2] + (L >= a[0] ? '' : '　未習得')).width + 12; }, rowsH = job.ab.map(a => { const nw2 = nmW(a); ctx.font = `500 ${11 * fs()}px ${G.FONT}`; return ctx.measureText(a[3]).width <= tw2 - nw2 ? 0 : Math.max(1, G.wrap(a[3], tw2).length); }), RH2 = n => (n ? 22 * fs() + n * 15 * fs() : 24 * fs()) + 6;   /* 效果放得下就跟名稱同一行（一頁看得到更多列） */
-      const total2 = rowsH.reduce((q, n) => q + RH2(n), 0) + 30 * fs(), off = scrollArea('job', cx, top, cw, vh, total2); clip(cx, top, cw, vh); let ry = top + off;
-      job.ab.forEach((a, k) => { const rh = RH2(rowsH[k]), lr = L >= a[0], na = a[4].na, col = TYC[a[1]] || '#e3c27a'; if (ry + rh > top - 4 && ry < y + h) { ctx.fillStyle = lr ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.02)'; G.rr(cx + 10, ry, cw - 20, rh - 4, 6); ctx.fill();
-          const pw = 42 * fs(), ph = 18 * fs(), my = ry + (rowsH[k] ? 13 * fs() : (rh - 4) / 2); ctx.fillStyle = lr ? '#e3c27a' : 'rgba(0,0,0,.4)'; G.rr(cx + 16, my - ph / 2, pw, ph, 4); ctx.fill(); if (!lr) { ctx.strokeStyle = 'rgba(227,194,122,.35)'; ctx.lineWidth = 1; G.rr(cx + 16.5, my - ph / 2 + .5, pw - 1, ph - 1, 4); ctx.stroke(); } G.txt('Lv ' + a[0], cx + 16 + pw / 2, my + 1, 11, lr ? '#1c1410' : C.sub, 'center', G.FONT, 800);
-          ctx.globalAlpha = lr ? 1 : 0.6; chip(a[1], cx + 22 + pw, my, col, lr); ctx.globalAlpha = 1;
-          G.txt(a[2] + (lr ? '' : '　未習得'), tx, my + 1, 12, lr && !na ? '#fff3d6' : C.sub, 'left', G.FONT_S, 900);
-          if (!rowsH[k]) G.txt(a[3], tx + nmW(a), my + 1, 11, lr && !na ? C.ink : C.dim, 'left', G.FONT, 500); else { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; G.wrap(a[3], tw2).forEach((l, q) => G.txt(l, tx, ry + 22 * fs() + 8 * fs() + q * 15 * fs(), 11, lr && !na ? C.ink : C.dim, 'left', G.FONT, 500)); } } ry += rh; });
-      let lx = cx + 14; const ly = ry + 12 * fs(); [['基本', '永久生效，換職也保留'], ['特殊', '本職全開，也能傳承'], ['極意', '本職限定']].forEach(([t, d2]) => { lx += chip(t, lx, ly, TYC[t], 1) + 4; G.txt(d2, lx, ly + 1, 10, C.sub, 'left', G.FONT, 500); ctx.font = `500 ${10 * fs()}px ${G.FONT}`; lx += ctx.measureText(d2).width + 12; });
-      ctx.restore(); }
-    else { /* r3.262.0：能力傳承——上方一行摘要（點 ✕ 卸下）、系別篩選；清單每項一個「傳承」按鈕（自動放進空位），不用先選格子 */
-      const all = GR.extList(), slot = () => { for (let q = 0; q < ext; q++) if (!j.ext[q] || !all.includes(j.ext[q])) return q; return -1; }, put = k => { const q = slot(); if (q < 0) return; j.ext[q] = k; R().recalc(); G.SAVE.markDirty(); },
-        off1 = q => { j.ext[q] = null; R().recalc(); G.SAVE.markDirty(); }; yy = top;
-      const used = (j.ext || []).slice(0, ext).filter(k => k && all.includes(k)).length; G.txt('傳承 ' + used + '／' + ext, cx + 14, yy + 12, 12, C.gold, 'left', G.FONT, 800);
-      ctx.font = `800 ${12 * fs()}px ${G.FONT}`; let sx = cx + 22 + ctx.measureText('傳承 ' + used + '／' + ext).width;
-      for (let q = 0; q < ext; q++) { const k = j.ext[q] && all.includes(j.ext[q]) ? j.ext[q] : null, ab = k ? GR.abOf(k) : null, t = ab ? ab[1][2] + ' ✕' : '（空）'; ctx.font = `800 ${11 * fs()}px ${G.FONT}`; const tw = ctx.measureText(t).width + 16, bh = 22 * fs();
-        ctx.fillStyle = ab ? 'rgba(150,92,36,.5)' : 'rgba(255,255,255,.05)'; G.rr(sx, yy + 1, tw, bh, 6); ctx.fill(); G.txt(t, sx + tw / 2, yy + 1 + bh / 2, 11, ab ? '#fff3d6' : C.dim, 'center', G.FONT, 800); if (ab) hit(sx, yy, tw, bh + 2, () => off1(q)); sx += tw + 5; }
-      yy += 28 * fs(); const RS = GR.F.reso, hintT = RS ? '共鳴中：' + RS : '3 格同系：光 受傷−8%／闇 傷害+8%'; ctx.font = `600 ${10 * fs()}px ${G.FONT}`;
-      const fEnd = cx + 12 + 4 * (38 * fs() + 4), hintW = ctx.measureText(hintT).width, hintBelow = fEnd + 10 + hintW > cx + cw - 14;   /* r3.293.1：字放大時提示字會壓到「闇」，放不下就移到篩選下一行 */
-      if (!hintBelow) G.txt(hintT, cx + cw - 14, yy + 11 * fs(), 10, RS ? '#f3d98a' : C.sub, 'right', G.FONT, 600);
-      const FL = [['', '全部'], ['光', '光'], ['中', '中'], ['闇', '闇']], fsel = M.sel.jfac || ''; FL.forEach(([k, t], q) => { const bw = 38 * fs(), bx = cx + 12 + q * (bw + 4), on = fsel === k;
-        ctx.fillStyle = on ? 'rgba(150,92,36,.7)' : 'rgba(255,255,255,.06)'; G.rr(bx, yy, bw, 22 * fs(), 6); ctx.fill(); G.txt(t, bx + bw / 2, yy + 11 * fs(), 11, on ? '#fff3d6' : C.sub, 'center', G.FONT, 800); hit(bx, yy, bw, 22 * fs(), () => { M.sel.jfac = k; }); });
-      yy += 28 * fs(); if (hintBelow) { G.txt(hintT, cx + 14, yy + 7 * fs(), 10, RS ? '#f3d98a' : C.sub, 'left', G.FONT, 600); yy += 18 * fs(); }
-      const list = all.filter(k => !fsel || GR.abOf(k)[0].fac === fsel), full = slot() < 0;
-      const vh2 = y + h - yy - 4, RH3 = 44 * fs(), off = scrollArea('job', cx, yy, cw, vh2, Math.max(1, list.length) * RH3 + 8); clip(cx, yy, cw, vh2);
-      if (!list.length) { ctx.font = `500 ${11 * fs()}px ${G.FONT}`; G.wrap(all.length ? '這一系還沒有可傳承的能力。' : '其他職業學會「特殊」能力後，就可以傳承到這裡。', cw - 28).forEach((l, i) => G.txt(l, cx + 14, yy + 20 + i * 17 * fs(), 11, C.dim, 'left', G.FONT, 500)); }   /* r3.293.1：大字時自動換行 */
-      list.forEach((k, q) => { const ry = yy + q * RH3 + off; if (ry + RH3 < yy || ry > y + h) return; const [jb, a] = GR.abOf(k), at = j.ext.indexOf(k), on = at >= 0 && at < ext;
-        ctx.fillStyle = on ? 'rgba(150,92,36,.4)' : 'rgba(255,255,255,.04)'; G.rr(cx + 10, ry, cw - 20, RH3 - 4, 6); ctx.fill();
-        G.txt(a[2], cx + 20, ry + RH3 * 0.28, 12, '#fff3d6', 'left', G.FONT_S, 900); ctx.font = `900 ${12 * fs()}px ${G.FONT_S}`; chip(jb.n, cx + 28 + ctx.measureText(a[2]).width, ry + RH3 * 0.28, '#e3c27a');
-        G.txt(cut(a[3], cw - 120 * fs(), 10), cx + 20, ry + RH3 * 0.68, 10, C.ink, 'left', G.FONT, 500);
-        const bw = 76 * fs(), bx = cx + cw - 18 - bw, by = ry + (RH3 - 4) / 2 - 12 * fs();
-        button(bx, by, bw, 24 * fs(), on ? '✓ 已傳承' : full ? '已滿' : '傳承', ry + RH3 > yy ? (on ? () => off1(at) : full ? null : () => put(k)) : null, on ? 'main' : full ? 'off' : ''); });
-      ctx.restore(); }
-  };
   M.OPTS = M.OPTS || {};
   const TCAT = [['基礎', '#e3c27a'], ['進階', '#e0866a'], ['輔助', '#86cf8f'], ['身法', '#6fb0f0']];
   M.OPTS['設定'] = { list: () => [['畫面', '#e3c27a'], ['聲音', '#e3c27a'], ['遊戲', '#e3c27a'], ['效能', '#e3c27a']], get: () => M.sel.setAcc || 0, set: j => { M.sel.setAcc = j; M.scroll.setAcc = 0; } };   /* r3.286.0 */
@@ -377,78 +314,10 @@
   M.OPTS['背包'] = { list: () => [['全部', '#e3c27a'], ['武器', '#e0866a'], ['頭', '#6fb0f0'], ['胴', '#86cf8f'], ['手', '#c095f0'], ['足', '#e0c068'], ['御守', '#7fd6e6']],
     get: () => M.filter + 1, set: j => { M.filter = j - 1; M.scroll.bag = 0; } };
   /* r3.147.0：修練頁改版——左邊兩欄卡片（名稱、等級圓點、每級效果、Lv5 效果），右邊說明＋升級按鈕；鎖住的變暗排後面 */
-  const cut = (t, mw, px) => { ctx.font = `500 ${px * fs()}px ${G.FONT}`; if (ctx.measureText(t).width <= mw) return t; let s = t; while (s.length > 1 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; };
-  const pips = (x, y, n, mx, r) => { const U = G.UIV2, raw = U && U.on; if (raw) U.raw++; try { for (let i = 0; i < mx; i++) { const cx = x + i * (r * 2 + 3) + r + (i >= 5 ? 3 : 0); ctx.beginPath(); ctx.arc(cx, y, r, 0, 6.283);   /* r3.273.1：1～5 綠、6～10 金（和紙上），6 前留一點空隙分組 */
-    if (raw) { ctx.fillStyle = i < n ? (i >= 5 ? '#c9a24e' : '#3d7a45') : 'rgba(255,255,255,0)'; ctx.fill(); ctx.strokeStyle = i < n ? (i >= 5 ? '#a8812f' : '#2f6b36') : (i >= 5 ? '#b08a4a' : '#8a765e'); ctx.lineWidth = 1; ctx.stroke(); }
-    else { ctx.fillStyle = i < n ? (i >= 5 ? '#6fb0f0' : '#f3d98a') : (i >= 5 ? 'rgba(111,176,240,.16)' : 'rgba(255,255,255,.14)'); ctx.fill(); } } } finally { if (raw) U.raw--; } };
-  M.PAGE['修練'] = function (x, y, w, h) {
-    const { box, button, scrollArea, clip, hit } = ui(), r = d(), cat = TCAT[M.sel.tcat || 0][0], mx = GR.tMax ? GR.tMax() : 5;
-    const L = TRAIN.filter(q => q.cat === cat).slice().sort((a, b) => (r.lv < a.req) - (r.lv < b.req) || a.req - b.req);
-    if (!L.some(t => t.id === M.sel.tal)) M.sel.tal = L[0] && L[0].id; const T = TRAIN.find(t => t.id === M.sel.tal);
-    const lw = Math.round(w * 0.62), cw = (lw - 18) / 2, CH = 44 * fs(), rx = x + lw + 10, rw = w - lw - 10;
-    box(x, y, lw, h); G.txt('剩餘點數 ' + r.sp + ((r.pk || 0) > 0 ? '　巔峰點數 ' + (r.pp || 0) : ''), x + 14, y + 16, 13, r.sp ? '#8fd38f' : C.sub, 'left', G.FONT_S, 900);
-    const c = GR.tResetCost(); button(x + lw - 104, y + 4, 92, 26, '重置' + (c ? ' ' + c + ' 錢' : ''), () => GR.tReset());
-    const rows = Math.ceil(L.length / 2), off = scrollArea('train', x, y + 34, lw, h - 38, rows * (CH + 6) + 10); clip(x, y + 34, lw, h - 38);
-    L.forEach((t, i) => { const lv = GR.tLv(t.id), lock = r.lv < t.req, dim = lock || t.na, cx = x + 6 + (i % 2) * (cw + 6), cy = y + 38 + Math.floor(i / 2) * (CH + 6) + off, on = t.id === M.sel.tal;
-      if (cy > y + h || cy + CH < y + 34) return;
-      ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.04)'; G.rr(cx, cy, cw, CH, 8); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(243,217,138,.8)'; ctx.lineWidth = 1.2; G.rr(cx + .5, cy + .5, cw - 1, CH - 1, 8); ctx.stroke(); }
-      G.txt(t.n, cx + 10, cy + CH / 2, 13, dim ? C.dim : C.ink, 'left', G.FONT_S, 900);   /* 卡片只放名稱＋等級；效果說明看右邊 */
-      if (lock) G.txt('需 Lv' + t.req, cx + cw - 14, cy + CH / 2, 10, C.dim, 'right', G.FONT, 700); else pips(cx + cw - 14 - mx * 9, cy + CH / 2, lv, mx, 3);
-      const can = !lock && !t.na && lv < mx && (lv >= 5 ? r.sp >= 2 : r.sp > 0); if (can) { ctx.fillStyle = '#8fd38f'; ctx.beginPath(); ctx.arc(cx + cw - 6, cy + 6, 3.5, 0, 6.283); ctx.fill(); }   // 可升級小點
-      hit(cx, Math.max(cy, y + 34), cw, CH, () => { M.sel.tal = t.id; }); });
-    ctx.restore();
-    /* 右邊：說明＋升級 */
-    box(rx, y, rw, h); if (!T) return; const lv = GR.tLv(T.id), lock = r.lv < T.req, pk = lv >= 5; let yy = y + 20;
-    G.txt(T.n, rx + 14, yy, 16, C.gold, 'left', G.FONT_S, 900); yy += 22 * fs(); pips(rx + 15, yy, lv, mx, 4); G.txt('Lv ' + lv + '／' + mx, rx + 22 + mx * 11, yy + 1, 11, C.sub, 'left', G.FONT, 700); yy += 22 * fs();
-    ctx.font = `500 ${12 * fs()}px ${G.FONT}`; const para = (t, col) => { G.wrap(t, rw - 28).forEach(l => { G.txt(l, rx + 14, yy, 12, col, 'left', G.FONT, 500); yy += 18 * fs(); }); yy += 6; };
-    para('每級：' + T.d1, C.ink); if (GR.tNow && GR.tNow(T.id, lv)) para('目前　' + GR.tNow(T.id, lv) + (lv < mx ? '\n下一級　' + GR.tNow(T.id, lv + 1) : ''), '#8fd38f');   /* r3.722.0：實際數值與下一級 */
-    /* r3.273.1：只列有特殊效果的等級；巔峰才開的掛「巔峰開啟」 */
-    const U = G.UIV2, LH2 = 17 * fs(), srow = (i, lab, txt, tag) => { ctx.font = `700 ${11 * fs()}px ${G.FONT}`; const ls = G.wrap(String(txt), rw - 36), bh = LH2 * (ls.length + 1) + 6;   /* 標題一行＋說明換行，不截斷 */
-      if (U) U.zebra(i, rx + 8, yy - LH2 / 2 - 3, rw - 16, bh); G.txt(lab, rx + 14, yy, 11, C.sub, 'left', G.FONT, 700);
-      if (tag && U) { ctx.font = `700 ${10 * fs()}px ${G.FONT}`; const tw = ctx.measureText(tag).width + 12, th = 16 * fs(); U.lacquer(rx + rw - 14 - tw, yy - th / 2, tw, th, 3); U.rawRun(() => G.txt(tag, rx + rw - 14 - tw / 2, yy + 1, 10, '#f3e3c0', 'center', G.FONT, 700)); }
-      ls.forEach((l, k) => G.txt(l, rx + 14, yy + LH2 * (k + 1), 11, C.ink, 'left', G.FONT, 700)); yy += bh + 2; };
-    yy += 4; srow(0, 'Lv 5', T.d5); srow(1, 'Lv 10 巔峰效果', T.d10 || '效果翻倍', mx > 5 ? null : '巔峰開啟');
-    const can = !lock && !T.na && lv < mx && (pk ? r.sp >= 2 : r.sp > 0), lab = lock ? '角色 Lv' + T.req + ' 解鎖' : lv >= mx ? '已滿級' : pk ? '升級（2 點）' : '升級（1 點）';
-    button(rx + rw - 14 - Math.min(150, rw - 28), y + h - 44, Math.min(150, rw - 28), 32, lab, can ? () => GR.tLearn(T.id) : null, can ? 'main' : 'off');
-  };
   /* 地圖：據點（神社・城鎮）不屬章節；每章只能傳送到該章第一張地圖 */
-  const HUBS = ['hub_shrine', 'hub_mountain', 'W_R01_01', 'T_ashihomura', 'W_R05_05', 'hub_city', 'T_akebi'], ROUTE1 = ['hub_shrine', 'W_R01_01', 'W_R01_02', 'W_R01_03', 'W_R01_04', 'W_R01_05', 'W_R01_05B', 'W_R01_06', 'W_R01_07'];
   const CHAP = [['第一章　風之谷', 'W_R01_03'], ['第二章　共岸', 'W_R02_01'], ['第三章　狐路', 'W_R03_01'], ['第四章　雷原', 'W_R04_01'], ['第五章　爐殿', 'W_R05_01'], ['第六章　八岐試煉', 'W_R06_01'],
     ['第七章　千扇紙閣', 'W_R07_01'], ['第八章　宴盟山路', 'W_R08_01'], ['第九章　八絃蛛窟', 'W_R09_01'], ['第十章　三潮珊庭', 'W_R10_01'], ['第十一章　黃泉', 'W_R11_01'], ['終章　立約', 'W_R12_01']];
   CHAP.forEach((c, i) => { const n0 = c[0]; Object.defineProperty(c, 0, { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(i + 1) : n0) }); });   /* r3.462.0：地圖頁章名統一用章名表 */
-  const DUNG = [['EZO', '雪原'], ['FUJI', '樹海火山'], ['IZUMO', '出雲神域'], ['SKY', '天空']];
-  M.PAGE['地圖'] = function (x, y, w, h) {
-    const { box, button, scrollArea, clip } = ui(), s = S(), lw = Math.min(200, w * 0.36), RH = 40 * fs(); s.seen = s.seen || {}; const seen = s.seen; seen[G.SC.id] = 1;
-    let far = 0; ROUTE1.forEach((id, i) => { if (seen[id] || (s.cleared && s.cleared[id])) far = Math.max(far, i); }); ROUTE1.forEach((id, i) => { if (i <= far) seen[id] = 1; });   // 舊存檔：走到過的最遠點之前都算到訪
-    const tabs = [['據點', true]].concat(CHAP.map(c => [c[0], !!c[1]]), [['合戰', true], ['副本', true]]), sel = M.sel.map || 0;
-    box(x, y, lw, h); const off = scrollArea('mapL', x, y + 4, lw, h - 8, tabs.length * RH); clip(x, y + 4, lw, h - 8);
-    tabs.forEach(([n, open], i) => { const yy = y + 6 + i * RH + off, on = i === sel; ctx.fillStyle = on ? 'rgba(120,80,30,.45)' : 'rgba(255,255,255,.03)'; G.rr(x + 6, yy + 2, lw - 12, RH - 4, 6); ctx.fill();
-      if (!(G.drawIcon && G.drawIcon(i === 0 ? 'ui_icon_map_village' : i > CHAP.length ? 'ui_icon_map_dungeon' : 'item_key_kusanagi_map_1', x + 12, yy + 8, RH - 16, open ? 1 : 0.4))) { ctx.strokeStyle = 'rgba(227,194,122,.25)'; G.rr(x + 12, yy + 8, RH - 16, RH - 16, 5); ctx.stroke(); }   // 圖示（P8）／預留格
-      G.txt(n, x + RH + 2, yy + RH / 2, 13, open ? C.ink : C.dim, 'left', G.FONT_S, 900); if (!open) G.txt('未開放', x + lw - 14, yy + RH / 2, 10, C.dim, 'right', G.FONT, 500);
-      M.ui.hit(x + 6, Math.max(y + 4, yy + 2), lw - 12, RH - 4, () => { M.sel.map = i; }); });
-    ctx.restore();
-    const cx = x + lw + 10, cw = w - lw - 10, bw = Math.min(340, cw - 28), bz = G.TRAVEL_BUSY ? G.TRAVEL_BUSY() : (G.E.some(e => e.st !== 'dead') ? '戰鬥中無法移動' : ''), busy = !!bz; box(cx, y, cw, h);   /* r3.791.0：跟行旅繪圖同一套規則，野怪在場可傳送 */
-    const go = id => { const L = G.EV && G.EV.bossLock(); if (L) { G.UI.toast(L); return; } M.close(); G.SC.trans = { t: 0, to: id, at: null }; };
-    const row = (id, by, lab, bx, bww) => { const sc = G.D.scenes[id], ok = seen[id], here = id === G.SC.id;
-      button(bx || cx + 14, by, bww || bw, RH, (lab || (sc ? sc.name : id)) + (here ? '（目前位置）' : ok ? '' : '（未到訪）'), ok && !here && !busy ? () => go(id) : null, here ? 'main' : ok && !busy ? '' : 'off'); };
-    const note = busy ? bz : '只能前往去過的地點';
-    if (sel === 0) { G.txt('據點（神社・城鎮）', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); if (G.FORGE) G.txt('神社 Lv ' + G.FORGE.shrineLv() + '　鍛冶舖 Lv ' + G.FORGE.shopLv('smith') + '　雜貨舖 Lv ' + G.FORGE.shopLv('goods'), cx + cw - 14, y + 20, 11, '#8fd38f', 'right', G.FONT, 700); G.txt(note, cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500);
-      const two = cw > 500, bw2 = two ? (cw - 38) / 2 : bw, HINT = { hub_shrine: '', hub_mountain: '試煉場', W_R01_01: '第一章', T_ashihomura: '第二章', W_R05_05: '第五章', hub_city: '第七章', T_akebi: '第八章' };
-      const LH = HUBS.slice().sort((a, b) => (!seen[a]) - (!seen[b])), top = y + 56, vh = y + h - top - 6, off = scrollArea('mapH', cx, top, cw, vh, LH.length * (RH + 8)); clip(cx, top, cw, vh);   // r3.19.2：單欄、去過的在前
-      LH.forEach((id, i) => { const yy = top + i * (RH + 8) + off, nm = (G.D.scenes[id] || {}).name || id; if (yy > top + vh || yy + RH < top) return; row(id, yy, seen[id] || !HINT[id] ? nm : nm + '・' + HINT[id], cx + 14, cw - 28); }); ctx.restore(); }
-    else if (sel <= CHAP.length) { const [n, first] = CHAP[sel - 1]; G.txt(n, cx + 14, y + 20, 15, first ? C.gold : C.dim, 'left', G.FONT_S, 900);
-      if (first) { G.txt('傳送到本章第一張地圖；其他地圖請從這裡走過去。' + (busy ? '（' + bz + '）' : ''), cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500); row(first, y + 60);
-        const ids = sel === 1 ? ['W_R01_02', 'W_R01_03', 'W_R01_04', 'W_R01_05', 'W_R01_05B', 'W_R01_06', 'W_R01_07'] : (G.WORLD.chapters[sel] || []); let ty = y + 60 + RH + 22;   // 本章路線（由西往東）
-        G.txt('本章路線（由西往東；● 已到過）', cx + 14, ty, 12, C.gold, 'left', G.FONT_S, 900); ty += 22 * fs();
-        const parts = ids.map(id => (seen[id] ? '● ' : '○ ') + ((G.D.scenes[id] || {}).name || id) + (G.D.scenes[id] && G.D.scenes[id].safe ? '（城鎮）' : G.D.scenes[id] && G.D.scenes[id].boss ? '（頭目）' : ''));
-        G.wrap(parts.join(' → '), cw - 30).forEach(l => { G.txt(l, cx + 14, ty, 11, C.ink, 'left', G.FONT, 500); ty += 18 * fs(); }); }
-      else G.txt('尚未開放：主線推進到此章後解鎖', cx + 14, y + 44, 11, C.dim, 'left', G.FONT, 500); }
-    else if (sel === CHAP.length + 1) { G.txt('合戰', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); G.txt('殲滅戰／守城戰／限時討伐：請到兩岸城渡口找時雨選擇模式與難度。', cx + 14, y + 44, 11, C.sub, 'left', G.FONT, 500); }
-    else { const lv = G.RPG.d().lv, all = G.CHEAT && G.CHEAT.on.map;
-      G.txt('祕境', cx + 14, y + 20, 15, C.gold, 'left', G.FONT_S, 900); G.txt('Lv 40 起開放；在妖怪村找河童長者帶路、選難度' + (busy ? '（' + bz + '）' : ''), cx + 14, y + 42, 10, busy ? '#e07a6a' : C.dim, 'left', G.FONT, 500);
-      DUNG.forEach(([k, n], i) => { const id = 'D_' + k + '_01', need = (G.WORLD.meta[id] && G.WORLD.meta[id].lv) || 40, ok = seen[id] || all || lv >= Math.min(40, need), by = y + 60 + i * (RH + 10);
-        button(cx + 14, by, bw, RH, n + '　建議 Lv ' + need + (ok ? '' : '（Lv 40 解鎖）'), ok && !busy && G.D.scenes[id] ? () => { seen[id] = 1; go(id); } : null, ok && !busy ? '' : 'off'); }); }
-  };
   /* 設定頁加 BGM／音效 */
   /* r3.19.2：設定頁重排——兩欄同高的設定格，存檔／回標題在最下方；觸控裝置不顯示鍵盤說明 */
   /* r3.203.0：設定頁改版——分「畫面／聲音／遊戲」三區、兩欄；選項少的直接把全部選項攤開（目前的亮起），點哪個就是哪個，不用一直點著輪；
@@ -462,7 +331,6 @@
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
     const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|NPC 圖|顯示卡|WebGL/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }   /* r3.789.0：效能監看、圖片尺寸、顯示卡、WebGL 改到「效能」分頁 */
     return [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]]; };
-  M.PAGE['設定'] = () => {};
   const init0 = G.RPG.init; G.RPG.init = function () { init0(); GR.init(); R().recalc(); };
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
   GR.JOBSKIN_OFF = true;   /* r3.344.0：職業外觀先不接入；里歐（145）與純外觀（176，例：拉薩姆）不受影響 */

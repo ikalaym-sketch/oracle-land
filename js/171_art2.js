@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 171_art2.js
- * Version : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 舊版    : r3.231.0  (2026-11-28)　r3.231.0：新增。接上夥伴補圖（動作 16 組、專長特效 15 張、心事物件與信物 12 張）
  * 內容    : ・圖集 x2_pt（a/p/x2_pt.json＋兩頁圖）：夥伴動作放在 act、特效放在 fx。
  *           ・夥伴動作：只接在第一階外型（p_<id>_1）——補圖是照第一階外型畫的，Lv25、Lv50 換裝後沿用原本動作。
@@ -49,10 +50,7 @@
   G.OBJX = function (l) { for (const [re, n] of OB) if (re.test(l)) return n; if (SC.id === 'W_R11_03' && /^井邊$|井蓋上的野菊/.test(l)) return 'img:obj_well_kiku'; return ox0 ? ox0(l) : null; };
   /* 信物：心事完成後顯示在夥伴頁 */
   const KEEP = { shiro: ['item_old_gate_bell', '舊門的鈴'], shion: ['item_crooked_robe', '歪袖的巫女服'], ibaraki: ['item_wild_chrysanthemum', '野菊'], kuzuha: ['item_borrowed_charcoal', '借來的炭'], hayate: ['item_arashi_feather', '嵐丸的白羽'], yorimitsu: ['item_blank_stupa', '沒刻字的石塔'], enno: ['item_three_onigiri', '三個飯糰'] }, KIM = {};
-  (function hk() { const HT = G.HEART; if (!HT || !HT.page) return setTimeout(hk, 100); const p0 = HT.page; HT.page = function (pid, x, y, w, h) { p0.apply(this, arguments);
-      try { const k = KEEP[pid]; if (!k || HT.state(pid) !== 3) return; let im = KIM[k[0]]; if (!im) { im = KIM[k[0]] = new Image(); im.src = 'a/p/objs/' + k[0] + '.webp?v=' + G.VER; } const fs = G.FS(), S2 = 52 * fs, bx = x + w - 14 - S2 - 10, by = y + 64 + 14 + Math.min(h - 64 - 60, 150 * fs) - S2 - 10, c = G.ctx;
-        if (im.complete && im.naturalWidth) { const s = Math.min(S2 / im.naturalWidth, S2 / im.naturalHeight); c.drawImage(im, bx + (S2 - im.naturalWidth * s) / 2, by + (S2 - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); }
-        G.txt('信物　' + k[1], bx - 8, by + S2 - 8 * fs, 11, '#e3c27a', 'right', G.FONT, 700); } catch (e) { } }; })();
+  G.ART2.keepsake = pid => { const k = KEEP[pid]; if (!k) return null; let im = KIM[k[0]]; if (!im) { im = KIM[k[0]] = new Image(); im.src = 'a/p/objs/' + k[0] + '.webp?v=' + G.VER; } return { n: k[1], im }; };
   /* 拿到夥伴就先載圖集 */
   setInterval(() => { try { if (G.mode !== 'play') return; const L = PY.list || []; if (L.length) need(); for (const P of L) if (P && SID[P.id] && stage1(P)) inject(P.id); const x = A.get(UNIT); if (x) x.lu = performance.now(); } catch (e) { } }, 1500);
 })();

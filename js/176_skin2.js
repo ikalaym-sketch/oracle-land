@@ -1,14 +1,11 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * 版本    : r3.749.0  (2026-12-14)　原本三套外觀（斯特恩、蒙特、拉薩姆）可由測試頁「外觀全部解鎖」打開（旗標 sk_old3）；所有外觀畫面身高統一 1.12
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.749.0  (2026-12-14)　原本三套外觀（斯特恩、蒙特、拉薩姆）可由測試頁「外觀全部解鎖」打開（旗標 sk_old3）；所有外觀畫面身高統一 1.12
  * 舊版    : r3.508.2  (2026-12-06)　原本三個外觀只在測試全部解鎖時出現；新外觀未取得不顯示取得方式
  * 舊版    : r3.435.0  (2026-12-05)　外觀跑步／跳躍格高度校到主角比例（原本跑起來縮一截）、跑步一輪長度對齊主角
  * 舊版    : r3.433.0  (2026-12-05)　外觀清單：狀態改逐列判斷（原本全部顯示使用中）、未解鎖列顯示取得方式
  * 舊版    : r3.424.0  (2026-12-05)　外觀可各自設解鎖條件（IDS[id].lock／how）；新動作包（idle～cast_2h 標準 32 段）的招式改對到同類動作
- * 舊版    : r3.271.0  (2026-11-30)　蒙特、拉薩姆換成修整後的新圖（舊圖移除）；新圖各動作站立身高一致（約 182），同樣以腳底定位點對齊
- * 舊版    : r3.255.0  (2026-11-28)　r3.255.0：新增外觀「拉薩姆」（通關後開放，只換外觀）
- * 舊版    : r3.249.0  (2026-11-29)　r3.249.0：殘影、分身（身法分身、誘敵分身、秘傳分身、風神／月上剪影）也換成選擇的外觀
- * 舊版    : r3.248.0  (2026-11-29)　r3.248.0：新增。外觀「斯特恩」「蒙特」（只換外觀，招式／特效／判定照目前武器）
  * 內容    : ・角色 › 職業 清單（里歐上面）多兩格；任一難度通關一次後解鎖（同里歐）。右側：預覽＋「換此外觀」。
  *           ・選用後任何武器都顯示這個外觀；職業不變。換回其他職業外觀／開里歐＝自動關掉。
  *           ・圖集 a/p/sk_sterne、sk_mont（原圖 0.75 倍、腳底定位點對齊）；refH＝站立身高；畫出來站立身高＝主角實際身高（HERO_H×0.87，實測主角待機頭頂），所有動作同一倍率，不逐格縮放。
@@ -28,7 +25,6 @@
   const unlocked = () => { if (Math.abs(G.t - clT) >= 120) { clT = G.t; const f = F(); clV = !!f.gameClear || Object.keys(f).some(k => /^clear_/.test(k) && f[k]); } return clV || !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock); };
   const testOn = () => !!(G.CHEAT && G.CHEAT.on && G.CHEAT.on.unlock) || !!F().sk_old3;   /* r3.749.0：測試頁「外觀全部解鎖」也打開原本三套（存檔旗標 sk_old3） */   /* r3.508.2：原本三個外觀（斯特恩／蒙特／拉薩姆）只在測試的「全部解鎖」開啟時出現 */
   const okId = id => IDS[id] && (IDS[id].lock ? (IDS[id].lock() || testOn()) : testOn());
-  const listed = id => IDS[id] && (IDS[id].lock ? true : testOn());   /* 新外觀一直列出（未取得只顯示？？？）；原本三個不在清單 */
   void unlocked;   /* r3.424.0：外觀各自的解鎖條件 */
   const cur = () => { const s = GR.jd().skin; return IDS[s] ? s : null; };
   const leonOn = () => !!(G.LEON && G.LEON.on && G.LEON.on());
@@ -88,36 +84,6 @@
   const ss0 = GR.setSkin; GR.setSkin = function (id) { const r = ss0.apply(this, arguments); if (IDS[id]) { unit(id); G.UI.toast('外觀：' + IDS[id].n); } return r; };
 
   /* ---------- 選單：角色 › 職業 清單（里歐上面兩格） ---------- */
-  const T = (s, x, y, sz, c, al, w) => G.txt(s, x, y, sz, c || G.C.ink, al || 'left', G.FONT, w || 600);
-  function panel(id, x, y, w, h) { const U = M.ui, C = G.C, d = IDS[id]; ctx.fillStyle = '#16100f'; ctx.fillRect(x, y, w, h); U.box(x, y, w, h); U.hit(x, y, w, h, () => {});
-    if (!okId(id)) { T('？？？', x + w / 2, y + h * 0.35, 18, C.gold, 'center', 900); T('尚未取得', x + w / 2, y + h * 0.35 + 34, 12, C.sub, 'center'); return; }
-    let yy = y + 20; T(d.n + '（外觀）', x + 14, yy, 16, C.gold, 'left', 900);
-    const used = cur() === id && !leonOn(), bw = Math.round(104 * Math.max(1, G.FS()));
-    U.button(x + w - bw - 10, yy - 12, bw, 26, used ? '外觀使用中' : '換此外觀', used ? null : () => { if (leonOn() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin(id); }, used ? 'main' : '');
-    yy += 24; ctx.font = `600 ${11 * G.FS()}px ${G.FONT}`; for (const l of G.wrap(d.desc, w - 28)) { T(l, x + 14, yy, 11, C.ink, 'left', 600); yy += 17 * G.FS(); }
-    if (used) { yy += 4; U.button(x + 14, yy, bw + 20, 26, '換回原本外觀', () => GR.setSkin('samurai'), ''); yy += 34; }
-    /* 預覽：待機＋三段普攻輪播 */
-    const u = unit(id), py = y + h - 16, ph = Math.min(h - (yy - y) - 30, 170); if (!u || ph < 60) { if (!u) T('載入中…', x + w / 2, py - 40, 11, C.sub, 'center'); return; }
-    const seq = ['idle', 'attack_1', 'attack_2', 'attack_3', 'cast'], tt = performance.now(), per = 1600, n = Math.floor(tt / per) % seq.length, rec = u.act[seq[n]];
-    const fr = A.frameAt(rec, rec.loop ? tt % per : (tt % per) * 1.2), sc = ph * 0.78 / u.refH;
-    ctx.save(); ctx.beginPath(); ctx.rect(x + 2, yy, w - 4, py - yy + 8); ctx.clip(); shadow(x + w * 0.42, py, 22); A.draw(u, fr, x + w * 0.42, py, sc, false, 1); ctx.restore(); }
-  const pj0 = M.PAGE['職業'];
-  if (pj0) M.PAGE['職業'] = function (x, y, w, h) { const ul = unlocked(), j = GR.jd(), sel = IDS[M.sel.job] ? M.sel.job : null, add = [];
-    for (const id in IDS) { if (!listed(id)) continue; const ok = okId(id), fk = { id, n: ok ? IDS[id].n : '？？？', fac: '外觀' + id, max: 0, req: ok ? null : [id, 1, 1], ab: [], trait: ['—', ''] }; GR.JOBS.push(fk); GR.JB[id] = fk; add.push(id); }
-    const lv0 = {}; for (const id of add) { lv0[id] = j.lv[id]; j.lv[id] = 0; }   /* 0 級：不算進職業總等級 */
-    /* 清單文字：「外觀xx系・Lv 0／0」→ 外觀說明；緊接的狀態「已滿級」→ 使用中／可換 */
-    const tx0 = G.txt; let rowId = null, ptr = 0; const NM = add.map(id => GR.JB[id].n);
-    G.txt = function (t) { if (typeof t === 'string') { const m = /^外觀(\w+)系・Lv 0／0$/.exec(t);
-        if (m && IDS[m[1]]) { rowId = m[1]; arguments[0] = '外觀（' + IDS[m[1]].fac + '）・只換外觀'; }
-        else if (ptr < NM.length && t === NM[ptr]) rowId = add[ptr++];   /* r3.433.0：清單改成「名字／Lv 0／0／狀態」分開畫 → 依順序用名字認列 */
-        else if (rowId && /^解鎖：/.test(t)) arguments[0] = '尚未取得';   /* r3.508.2：不寫怎麼拿 */
-        else if (rowId && /^Lv 0／0$/.test(t)) arguments[0] = '外觀（' + IDS[rowId].fac + '）';
-        else if (rowId && (t === '已滿級' || t === '目前' || t === '可轉職')) { arguments[0] = okId(rowId) ? (cur() === rowId && !leonOn() ? '使用中' : '可換') : '未解鎖'; rowId = null; } } return tx0.apply(this, arguments); };
-    const rq0 = GR.reqText; GR.reqText = function (job) { return job && IDS[job.id] ? '尚未取得' : rq0.call(GR, job); };
-    const ro0 = GR.reqOk; if (ro0) GR.reqOk = function (job) { return job && IDS[job.id] ? okId(job.id) : ro0.call(GR, job); };
-    try { pj0.apply(this, arguments); }
-    finally { G.txt = tx0; for (const id of add) { const i = GR.JOBS.findIndex(q => q.id === id); if (i >= 0) GR.JOBS.splice(i, 1); delete GR.JB[id]; if (lv0[id] === undefined) delete j.lv[id]; else j.lv[id] = lv0[id]; } GR.reqText = rq0; if (ro0) GR.reqOk = ro0; }
-    if (sel) { const lw = Math.min(280, w * 0.44); if (M.area) M.area = M.area.filter(a => a.key !== 'job'); panel(sel, x + lw + 10, y, w - lw - 10, h); } };
   /* 換職業不影響外觀；開里歐時（里歐的 setSkin 包裝）不會碰到這裡 */
   setInterval(() => { try { if (G.SAVE.data && cur() && okId(cur())) unit(cur()); } catch (e) { } }, 5000);   /* 存檔載入後預先下載 */
 })();

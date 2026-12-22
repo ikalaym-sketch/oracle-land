@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.798.0  (2026-12-18)　熟練 12 級以後的攻擊成長放緩
  * 舊版    : r3.794.0  (2026-12-17)　打造稀品要靈砂3、傳說要靈砂6＋妖晶2；珍品屋升級說明改
  * 舊版    : r3.789.0  (2026-12-17)　打造頁重排：套裝卡＋件數徽章、部位／品質／詞綴全名換行、預覽卡、素材表、固定打造列
- * 舊版    : r3.763.0  (2026-12-15)　不明妖氣抽怪：出身「中國」改名「神州大陸」
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -109,19 +109,9 @@
     sellQ(q) { const d = rd(); let g = 0, n = 0; d.bag = d.bag.filter(it => { if (it.q <= q && !it.set && !it.lk) { g += R.value(it); n++; return false; } return true; }); d.gold += g; dirty(); G.UI.toast(n ? '賣出 ' + n + ' 件　錢 +' + g : '沒有可賣的'); }
   };
   /* ---------- 商店分頁（r3.19.0 介面重做） ---------- */
-  const S = G.SHOP, M = G.MENU, ctx = G.ctx, GOLD = '#e3c27a', INK = '#efe4cc', DIM = '#a39783', BAD = '#e07a6a', OK = '#8fd38f';
-  const QC = q => R.QUAL[q].c, T = (s, x, y, sz, c, al, f) => G.txt(s, x, y, sz || 12, c || INK, al || 'left', f || G.FONT, 700);
+  const S = G.SHOP;
   S.xtabs = ty => ty === 'smith' ? (G.MAGA ? ['強化', '打造', '升級'] : ['強化', '勾玉', '打造', '升級']) : ['goods', 'med', 'tea', 'curio', 'peddler'].includes(ty) ? ['升級'] : [];   // r3.24.0：行商也可升級
-  const panel = (x, y, w, h, on, col) => { const UV = G.UIV2; if (UV && UV.on) { UV.card(x, y, w, h); if (on) UV.rawRun(() => { ctx.fillStyle = 'rgba(201,162,78,.30)'; G.rr(x + 1, y + 1, w - 2, h - 2, 7); ctx.fill(); ctx.strokeStyle = '#b8442f'; ctx.lineWidth = 1.4; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); }); return; }   /* r3.274.1：和紙格（放在深底也看得清楚） */
-    ctx.fillStyle = on ? 'rgba(120,80,30,.42)' : 'rgba(255,255,255,.045)'; G.rr(x, y, w, h, 8); ctx.fill(); ctx.strokeStyle = col || (on ? GOLD : 'rgba(227,194,122,.28)'); ctx.lineWidth = on ? 1.6 : 1; G.rr(x + .5, y + .5, w - 1, h - 1, 8); ctx.stroke(); };
   /* 雙行動作格：標題＋費用 */
-  function act(x, y, w, h, title, cost, f, ok, main) { const UV = G.UIV2; if (UV && UV.on) { UV.rawRun(() => { ctx.save(); if (ok === false) ctx.globalAlpha = 0.45; UV.lacquer(x, y, w, h, 7);   /* r3.274.2：動作格一律漆木框 */
-      G.txt(title, x + w / 2, y + h * (cost ? 0.38 : 0.5), 14, '#f3e3c0', 'center', G.FONT_S, 800); if (cost) G.txt(cost, x + w / 2, y + h * 0.74, 10, ok === false ? '#f0a08a' : '#d8c49a', 'center', G.FONT, 600); ctx.restore(); }); M.ui.hit(x, y, w, h, () => { if (ok !== false) f(); }); return; }
-    panel(x, y, w, h, main, main ? GOLD : null); if (ok === false) { ctx.fillStyle = 'rgba(8,5,8,.45)'; G.rr(x, y, w, h, 8); ctx.fill(); }
-    T(title, x + w / 2, y + h * 0.38, 14, ok === false ? DIM : main ? '#f7e3b0' : INK, 'center', G.FONT_S); if (cost) T(cost, x + w / 2, y + h * 0.74, 10, ok === false ? BAD : DIM, 'center');
-    M.ui.hit(x, y, w, h, () => { if (ok !== false) f(); }); }
-  function chips(x, y, w, list, cur, pick, hh) { hh = hh || 28; const cw = Math.min(64, (w - (list.length - 1) * 4) / list.length); list.forEach(([k, n, col], i) => { const xx = x + i * (cw + 4), on = cur(k); panel(xx, y, cw, hh, on, col && on ? col : null); T(n, xx + cw / 2, y + hh / 2 + 1, 12, on ? (col || GOLD) : DIM, 'center', G.FONT_S); M.ui.hit(xx, y, cw, hh, () => pick(k)); }); return y + hh + 6; }
-  F.ui = { panel, act, chips, T, QC, GOLD, INK, DIM, BAD, OK };   // r3.63.0：給 105_forge2 共用
   const SL = [['all', '全部']].concat(R.SLOT.map(k => [k, R.GLYPH[k]])).concat([['eq', '身上']]);
   F.slot = 'all';
   const allItems = () => { const d = rd(); return R.SLOT.map(k => d.eq[k]).filter(Boolean).concat(d.bag); };
@@ -156,11 +146,6 @@
   /* ---------- 賣出：品質晶片＋確認 ---------- */
   F.sq = { 0: 1, 1: 1 };
   /* ---------- 選單「裝備→素材」分頁：素材／妖玉／勾玉數量 ---------- */
-  M.PAGE['素材'] = function (x, y, w, h) { const d = rd(), gm = d.gems || {}; M.ui.box(x, y, w, h); T('打造素材', x + 16, y + 26, 15, GOLD, 'left', G.FONT_S);
-    const cw = Math.min(200, (w - 40) / 3); MK.forEach((k, i) => { const bx = x + 16 + (i % 3) * (cw + 8), by = y + 40 + Math.floor(i / 3) * 52; panel(bx, by, cw, 44); T(R.MATS[k].n, bx + 12, by + 16, 12, R.MATS[k].c, 'left', G.FONT_S); T('× ' + (d.mats[k] || 0), bx + 12, by + 33, 13, INK); });
-    let yy = y + 40 + Math.ceil(MK.length / 3) * 52 + 18; T('妖玉　' + (d.yg || 0), x + 16, yy, 13, '#9fe0ef'); yy += 30; T('勾玉', x + 16, yy, 15, GOLD, 'left', G.FONT_S); yy += 14;
-    const ks = Object.keys(gm).filter(k => gm[k] > 0).sort(); if (!ks.length) T('還沒有勾玉', x + 16, yy + 18, 12, DIM);
-    ks.forEach((k, i) => { const [t, n] = k.split(':'), bx = x + 16 + (i % 3) * (cw + 8), by = yy + Math.floor(i / 3) * 40; panel(bx, by, cw, 34); T(GEMS[t][0] + '之勾玉 ' + n + '階　×' + gm[k], bx + 12, by + 18, 12, INK); }); };
   /* ---------- 雜貨舖背包上限 ---------- */
   F.bagCap = () => 200;   // r3.24.0：背包擴充一律最多 200 格；雜貨舖升級改為賣價加成
   { const R0 = G.RPG, sv = it => Math.round(R0.value(it) * (1 + 0.08 * (shopLv('goods') - 1))); R0.sellValue = sv;
@@ -305,7 +290,7 @@
     for (const [q, n, key, ci, cw, nat, hk, p, lines] of VIL) { if (!F()['yv_' + q]) continue; const o = { anim: key, hk, nat, name: n, x: p[0], y: p[1], hx: p[0], hy: p[1], face: p[0] > 836 ? -1 : 1, t: 0, lines }; G.NPC.push(o); LIVE.push(o);
       Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || G.SC.id !== 'T_yokai') return; o.u = u; o.ci = u.act[ci] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; o.cw = cw && u.act[cw]; o.clip = o.ci; }, () => 0); } };
   /* 頭上泡泡（螢幕座標，固定字級） */
-  const ud0 = G.UI.draw; G.UI.draw = function () { ud0(); if (G.SC.id !== 'T_yokai') return; const ctx = G.ctx;
+  const ud0 = G.UI.draw; G.UI.draw = function () { ud0(); if (G.SC.id !== 'T_yokai') return; 
     for (const o of LIVE) { if (!o.say || !o.u || !G.NPC.includes(o)) continue; const s = G.SC.depth(o.y), p = G.SC.toScreen(o.x, o.y - G.HERO_H * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
       G.SUMI.bub(p.x, p.y, o.say, { a: o.sayT / 20, keep: 1 }); } };
   /* 走動時上下踏步 */

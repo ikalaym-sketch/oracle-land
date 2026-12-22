@@ -7,7 +7,9 @@ const fs = require('fs'), path = require('path'), L = new Linter(), bad = [];
 const GL = { G: 'writable' }; try { const M = JSON.parse(fs.readFileSync(path.join(__dirname, '../js/manifest.json'), 'utf8'));
   for (const x of M.files) { if (!x.on) continue; const src = fs.readFileSync(path.join(__dirname, '../js', x.f), 'utf8');
     for (const m of src.matchAll(/^(?:const|let|var|function|class)\s+([\w$]+)/gm)) GL[m[1]] = 'readonly'; } } catch (e) {}
-for (const f of process.argv.slice(2)) { if (!/\.js$/.test(f) || !fs.existsSync(f)) continue;
+/* 沒給檔名＝查清單裡的全部檔案（原本會什麼都不查就印 OK） */
+const LIST = process.argv.length > 2 ? process.argv.slice(2) : JSON.parse(fs.readFileSync(path.join(__dirname, '../js/manifest.json'), 'utf8')).files.map(x => path.join(__dirname, '../js', x.f));
+for (const f of LIST) { if (!/\.js$/.test(f) || !fs.existsSync(f)) continue;
   const m = L.verify(fs.readFileSync(f, 'utf8'), { env: { browser: true, es2022: true }, parserOptions: { ecmaVersion: 2022 }, globals: GL, rules: { 'no-undef': 2 } });
   for (const x of m) bad.push(f + ':' + x.line + ' ' + x.message); }
-if (bad.length) { console.log('UNDEF FAIL\n- ' + bad.slice(0, 30).join('\n- ')); process.exit(1); } console.log('UNDEF OK');
+if (bad.length) { console.log('UNDEF FAIL\n- ' + bad.slice(0, 30).join('\n- ')); process.exit(1); } console.log('UNDEF OK（' + LIST.length + ' 檔）');

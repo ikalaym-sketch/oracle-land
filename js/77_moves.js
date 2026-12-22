@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 77_moves.js
- * Version : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 舊版    : r3.798.0  (2026-12-18)　秘傳倍率依武器熟練度分段提高
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
  * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
- * 舊版    : r3.377.0  (2026-12-01)　外傳頭目 B8 命運三女神接入（G11 奧丁大廳）；秘傳書隱藏順序（需五條大橋再戰掉落提示）
  * 變更    : r3.34.0 新增。招式（組合技）新引擎＋秘傳連技（規格 VFX_SPEC v2.1 第二、三節）。
  *           ・招式池：每把武器 12 招（沿用 12 個動作圖），分類 起／連／收／架；熟練度 1–11 逐招解鎖。
  *           ・招式依「招式設計」演出：時間軸（第幾格做什麼）＋程式特效（76_vfx），命中判定與特效同一份路徑，不看人物圖的武器位置。
@@ -110,17 +110,6 @@
   /* ---------- 秘傳書（選單 武器 › 秘傳書） ---------- */
   const M = G.MENU;
   (function wait3() { if (!M || !M.PAGE || !M.ui) return setTimeout(wait3, 20);
-    M.PAGE['秘傳書'] = function (x, y, w, h) { const { box, scrollArea, clip, button } = M.ui, ctx = G.ctx, C = G.C, fs = G.FS(), wid = W.curId(), L = MV2.HD[wid] || [], d = rd(), hd = d.hiden || {}, hh = d.hhint || {};
-      box(x, y, w, h); G.txt('秘傳書　' + W.cur().n, x + 16, y + 24, 16, C.gold, 'left', G.FONT_S, 900); G.txt('參悟 ' + L.filter(q => hd[q.id]).length + '／' + L.length, x + w - 16, y + 24, 12, C.sub, 'right', G.FONT, 700);
-      const RH = 54 * fs; const off = scrollArea('hiden', x, y + 40, w, h - 46, L.length * RH + 40); clip(x, y + 40, w, h - 46);
-      L.forEach((q, i) => { const yy = y + 44 + i * RH + off, got = hd[q.id], hint = hh[q.id]; ctx.fillStyle = got ? 'rgba(150,40,30,.25)' : 'rgba(255,255,255,.04)'; G.rr(x + 10, yy, w - 20, RH - 6, 6); ctx.fill();
-        G.txt((got ? '秘傳・' : '未參悟・') + q.n, x + 22, yy + RH * 0.32, 15, got ? '#ffd2c0' : '#f3d98a', 'left', G.FONT_S, 900);
-        const nm = id => (W.cur().MV[id] || {}).n || id, at = id => { for (let k = 0; k < 3; k++) { const c = W.chain(k) || []; const j = c.indexOf(id); if (j >= 0) return '〔鍵' + (k + 1) + '・第' + (j + 1) + '段〕'; } return '〔未裝〕'; };
-        G.txt(hint ? q.seq.map(id => nm(id) + at(id)).join(' → ') : '？？？ → ？？？ → ？？？', x + 22, yy + RH * 0.68, 12, got ? C.ink : '#efe4cc', 'left', G.FONT, 600);   /* r3.377.0：順序與裝備位置要有提示（五條大橋再戰掉落）才顯示 */
-        /* r3.202.0：已參悟的秘傳可直接整組放到連招鍵（三招依序放進該鍵的第 1～3 段），不用到「按鍵」頁一段一段選 */
-        if (got && hint && yy > y + 30 && yy + RH < y + h + 10) { const okAll = q.seq.every(id => { const m = W.cur().MV[id]; return m && (!W.mvOk || W.mvOk(m)); }), bw = 50, bh = Math.min(26, RH - 16), bx = x + w - 22 - 3 * (bw + 6) + 6, by = yy + (RH - 6 - bh) / 2;
-          for (let k = 0; k < 3; k++) { const c = W.chain(k) || [], same = q.seq.every((id, j) => c[j] === id); button(bx + k * (bw + 6), by, bw, bh, '鍵 ' + (k + 1), okAll && !same ? () => { q.seq.forEach((id, j) => W.setChain(k, j, id)); if (H.chainSt) H.chainSt = null; G.UI.toast('「' + q.n + '」已放到鍵 ' + (k + 1)); } : null, same ? 'main' : okAll ? '' : 'off'); } } });
-      G.txt('照順序打中這三招（可跨鍵，間隔 1 秒內），最後那顆招式鍵會發光——再按一下出秘傳。', x + 16, y + 44 + L.length * RH + off + 14, 11, C.sub, 'left', G.FONT, 500); ctx.restore(); };
     if (M.TABS && Array.isArray(M.TABS) && !M.TABS.includes('秘傳書')) M.TABS.push('秘傳書');
     if (M.GROUPS) for (const g of M.GROUPS) if ((g[0] === '技能' || g[0] === '武器') && !g[1].some(s => s[1] === '秘傳書')) g[1].push(['秘傳書', '秘傳書']); })();
   /* r3.53.0：取消店舖／神社升級給秘傳提示（秘傳書直接顯示） */

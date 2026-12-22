@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
  * 舊版    : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度
  * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  * 舊版    : r3.762.0  (2026-12-15)　頭目韌性條、屬性圖示跟著頭目卡
- * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
  *           普攻每秒傷害依武器實測校正（WF）；修正一般妖怪近戰不經 hurtHero，詛咒／吸血詞綴沒作用
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：護盾改用 132 護罩（半透明柔邊罩體＋氣流＋受擊漣漪，破盾碎裂飛散），不再換氣焰顏色
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：詞綴改畫在畫面下方精英血條上面（圖示＋名稱，護盾顯示剩餘值與血條上緣藍線）；護盾改用氣焰藍色（素材），拿掉程式橢圓；
@@ -189,14 +189,6 @@
   const dO = G.drawOni; G.drawOni = function (e) { const r = dO.apply(this, arguments); if (e && e._sh > 0 && e.st !== 'dead' && G.SHFX) { const [rx, ry, cy] = dim(e), a = Math.min(1, (G.t - (e._shA || 0)) / 14), h = e._shHit;
       G.SHFX.dome(G.ctx, e.x, cy, rx, ry, '110,185,255', '200,235,255', G.t + (e._pid || 0) * 37, a, h ? { age: G.t - h.t, side: h.side } : null); } return r; };
   /* ---------- 繪製：精英詞綴（下方血條上面）；頭目韌性條 ---------- */
-  /* 精英血條（22_event 畫在畫面下方）上面：詞綴圖示＋名稱；護盾值畫在血條上緣 */
-  const eui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { eui0(); if (G.HUD2 || G.mode !== 'play' || (B && B.enc && !B.enc.done)) return; const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0); if (!b || !b._af) return;
-    const c = G.ctx, w = Math.min(360, G.LW * 0.42), x = (G.LW - w) / 2, y = G.LH - 34 - G.SAFE.b, cy = y - 18 - 15; let cx = x - 8;
-    c.font = `700 ${10 * G.FS()}px ${G.FONT}`;
-    for (const k of b._af) { const t = AFX[k] + (k === 'shield' && b._sh > 0 ? ' ' + Math.round(b._sh) : ''), tw = c.measureText(t).width, cw = 24 + tw + 8;
-      c.fillStyle = 'rgba(12,8,10,.72)'; G.rr(cx, cy - 12, cw, 24, 12); c.fill(); if (G.ICO) G.ICO.drawC(aic(k), cx + 12, cy, 20);
-      G.txt(t, cx + 24, cy + 1, 10, k === 'shield' && b._sh > 0 ? '#9fd8ff' : '#e3c27a', 'left', G.FONT, 700); cx += cw + 4; }
-    if (b._sh > 0) { c.fillStyle = 'rgba(150,210,255,.95)'; c.fillRect(x, y - 2, w * Math.min(1, b._sh / b.hpMax), 3); } };
   const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ui0(); const enc = B && B.enc; if (!enc || enc.done || G.mode !== 'play' || !enc.units) return; const c = G.ctx;
     const BC = G.UI.BCARD; if (!BC) return; const n = enc.units.length, one = BC.n === 1 && n === 1;   /* r3.762.0：跟著頭目卡：韌性條在各自血條正下方、屬性圖示在名字左邊 */
     enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(255,240,208,.14)'; c.fillRect(sx + 3, y + 1, sw - 6, 2); c.fillStyle = G.t < (e._brkT || 0) ? '#FFF0D0' : '#E8BB60'; c.fillRect(sx + 3, y + 1, (sw - 6) * Math.max(0, e._tg) / e._tgm, 2); });

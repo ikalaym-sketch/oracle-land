@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 438_ink_page.js
- * Version : r3.827.0  (2026-12-22)　新增：劇情模式水墨頁共用外框與元件
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　新增：劇情模式水墨頁共用外框與元件
  * 內容    : ・IP.open(o)：左墨色選單（圖示＋標題＋分頁＋數字）、右和紙內容、下墨色底列（說明＋返回）；開關與捲動沿用 UV.openNpc
  *           ・元件：head 標題線、list 清單（選中＝紅筆）、name 大標＋紅印、diff 一排選項、row 一行資料、btn 墨筆按鈕、para 折行、art 大圖
  *           ・rematch(o)：再戰頁（清單＋對手大圖＋難度與獎勵＋出戰），五條大橋、劍豪、鎮妖塔、器魂、隱藏頭目共用
@@ -196,11 +197,10 @@
     card(x, y, w, h) { UV.rawRun(() => { ctx.fillStyle = 'rgba(255,244,228,.30)'; G.rr(x, y, w, h, 4); ctx.fill(); ctx.fillStyle = 'rgba(110,74,48,.38)'; ctx.fillRect(x + 6, y + h - 1, w - 12, .8); }); },
     lacquer(x, y, w, h, r) { UV.rawRun(() => { ctx.fillStyle = C.red; G.rr(x, y, w, h, Math.min(r || 4, 4)); ctx.fill(); }); },
     button(x, y, w, h, t, f, kind) { const off = kind === 'off', main = kind === 'main'; UV.rawRun(() => { ctx.save(); if (off) ctx.globalAlpha *= .4; BR(main ? 'a' : 'cream', x, y, w, h, Math.min(h * .8, w * .2), 'both'); ctx.restore(); const F0 = G.FS; G.FS = () => 1; try { TF(t, x + w / 2, y + h / 2 + 1.5, w - Math.min(h * .8, w * .22), 13.5, main && !off ? C.cream : off ? '#7A6450' : C.ink, 'center', 900, 8.5); } finally { G.FS = F0; } }); if (!off && f) hit(x, y, w, h, f); },
-    plaque(t, x, y, s) { const q = G.FS(), h = (s + 8) * q; UV.rawRun(() => { dia(x + 5, y + h / 2, 4); T(t, x + 14, y + h / 2 + 1, s + 1.5, C.ink, 'left', 900); }); return wid(t, s + 1.5, 900) + 18; },
     zebra(x, y, w, h) { UV.rawRun(() => { ctx.fillStyle = C.line; ctx.fillRect(x, y + h, w, .7); }); } };
   IP.SK = SK; IP.fitIn = function (x, y, w, h, minW, f) { const k = Math.min(1, w / minW), n0 = M.hits.length, a0 = M.area.length, F0 = G.FS, FN = G.FONT, s0 = UV.skin; G.FS = () => F0() * .92; UV.skin = SK; G.FONT = G.FONT_S; UV.begin(); ctx.save(); if (k < 1) { ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y); }
     try { f(x, y, w / k, h / k); } finally { ctx.restore(); UV.end(); G.FS = F0; UV.skin = s0; G.FONT = FN; } if (k >= 1) return; const mp = q => { q.x = x + (q.x - x) * k; q.y = y + (q.y - y) * k; q.w *= k; q.h *= k; };
-    M.hits.slice(M.hits.length < n0 ? 0 : n0).forEach(mp); M.area.slice(M.area.length < a0 ? 0 : a0).forEach(mp); if (UV.dd && !UV.dd._m) { mp(UV.dd); UV.dd._m = 1; } };
+    M.hits.slice(M.hits.length < n0 ? 0 : n0).forEach(mp); M.area.slice(M.area.length < a0 ? 0 : a0).forEach(mp); };
 
   /* 三欄：左清單、中大圖、右明細（窄畫面沒有中欄） */
   IP.cols = a => { const z = a.z, rw = Math.max(224 * z, Math.min(292 * z, a.w * .415)), lw = Math.max(136 * z, Math.min(212 * z, a.w * (a.w < 480 * z ? .4 : .315))); return { lw, rw, rx: a.x + a.w - rw, hy: Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2) }; };

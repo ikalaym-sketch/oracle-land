@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 126_peak.js
- * Version : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.277.0  (2026-12-01)　拿掉小雪的巔峰點數重置（G01）
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：修練一律可升到 10 級（6～10 級每級 2 個技能點）；重置時分開退技能點／巔峰點數
  * 舊版    : r3.260.0  (2026-11-29)　r3.260.0：Lv10 提示加極名稱
- * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：天命頁移到 角色 › 修練 的分類「天命」
  * 變更    : r3.99.0 新增。巔峰點數（平衡第 6 步）。
  *           ・取得：巔峰每升 1 級＋1 點（07_rpg），舊存檔補發＝目前巔峰等級。
  *           ・用途：
@@ -18,7 +18,7 @@
  * ========================================================================== */
 'use strict';
 (function () {
-  const R = G.RPG, W = G.WPN, GR = G.GROW, M = G.MENU, C = G.C, ctx = G.ctx, fs = () => G.FS(); if (!R || !W || !GR) return;
+  const R = G.RPG, W = G.WPN, GR = G.GROW, M = G.MENU; if (!R || !W || !GR) return;
   const d = () => R.d(), dirty = () => G.SAVE.markDirty(), free = () => G.CHEAT && G.CHEAT.on.free;
   const pp = () => d().pp || 0, fate = () => d().fate || (d().fate = {}), fl = id => fate()[id] || 0;
   function migrate() { const r = d(); if (!r) return; if (r.pp === undefined) { r.pp = r.pk || 0; dirty(); } }
@@ -109,25 +109,11 @@
   (function lk() { if (!G.lootStep) return setTimeout(lk, 100); const ls0 = G.lootStep; G.lootStep = function () { const r = ls0.apply(this, arguments), L = (G.PARTY && G.PARTY.list) || [], on = fl('command') >= 10;   /* 每格比對集氣量，增加的部分多加 15% */
       for (const P of L) { if (on && P._lk != null && P.link > P._lk && P.link < 100) P.link = Math.min(100, P.link + (P.link - P._lk) * 0.15); P._lk = P.link; } return r; }; })();
   /* r3.250.0：修練分類加「天命」：選到時右邊整頁換成天命頁 */
-  (function hookTrain() { const O = M && M.OPTS && M.OPTS['修練'], P0 = M && M.PAGE && M.PAGE['修練']; if (!O || !P0 || !M.PAGE['天命']) return setTimeout(hookTrain, 200); if (O._pk) return; O._pk = 1;
-    const l0 = O.list; O.list = () => l0().concat([['天命', '#c095f0']]); const isPk = () => (M.sel.tcat || 0) >= l0().length;
-    M.PAGE['修練'] = function (x, y, w, h) { if (isPk()) return M.PAGE['天命'](x, y, w, h); return P0.apply(this, arguments); }; })();
+  (function hookTrain() { const O = M && M.OPTS && M.OPTS['修練']; if (!O) return setTimeout(hookTrain, 200); if (O._pk) return; O._pk = 1;
+    const l0 = O.list; O.list = () => l0().concat([['天命', '#c095f0']]); 
+    })();
   G.PEAK = { FATE, fl, fLearn, ppReset, spentPP, ppResetCost };
 
-  /* ---------- 天命頁（角色 › 天命） ---------- */
-  if (M && M.GROUPS && M.PAGE) {   /* r3.250.0：天命改放在 修練 的分類最後一格（不再是角色的子分頁） */
-    M.PAGE['天命'] = function (x, y, w, h) { const U = M.ui, r = d(), RH = 58 * fs(), on = (r.pk || 0) > 0;
-      U.box(x, y, w, h); const pk = G.ICO && G.ICO.drawC('ico_peak', x + 24, y + 18, 26) ? 26 : 0; G.txt('巔峰點數 ' + pp() + '　（巔峰 ' + (r.pk || 0) + '・已用 ' + spentPP() + '）', x + 14 + pk, y + 18, 13, pp() ? '#8fd38f' : C.sub, 'left', G.FONT_S, 900);
-      G.txt(on ? '每級 3 點・最多 10 級' : '角色 Lv100 後升巔峰等級才會得到巔峰點數', x + w - 14, y + 18, 10, C.dim, 'right', G.FONT, 500);
-      const off = U.scrollArea('fate', x, y + 34, w, h - 38, FATE.length * RH + 8); U.clip(x, y + 34, w, h - 38); let yy = y + 38 + off;
-      for (const f of FATE) { const L = fl(f[0]), mx = L >= 10;
-        ctx.fillStyle = 'rgba(255,255,255,.03)'; G.rr(x + 8, yy, w - 16, RH - 6, 6); ctx.fill();
-        const iw = G.ICO && G.ICO.drawC('ico_fate_' + f[0], x + 14 + (RH - 14) / 2, yy + (RH - 6) / 2, RH - 14, L ? 1 : 0.55) ? RH - 8 : 0;
-        G.txt(f[1] + '　Lv ' + L + '／10', x + 18 + iw, yy + RH * 0.24, 13, L ? C.ink : C.sub, 'left', G.FONT_S, 900);
-        G.txt('每級：' + f[2] + (L ? '（目前 ×' + L + '）' : ''), x + 18 + iw, yy + RH * 0.52, 11, L ? '#7fd36b' : C.sub, 'left', G.FONT, 500);
-        G.txt('Lv10 極：' + f[3], x + 18 + iw, yy + RH * 0.76, 10, mx ? '#f3d98a' : C.dim, 'left', G.FONT, 500);
-        U.button(x + w - 98, yy + 8, 82, RH - 22, mx ? '滿' : '+1（3 點）', on && !mx ? () => fLearn(f[0]) : null, on && !mx && pp() >= 3 ? 'main' : 'off'); yy += RH; }
-      ctx.restore(); }; }
 
   (function wait() { if (!G.SAVE || !G.SAVE.data || !d()) return setTimeout(wait, 100); migrate(); })();
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { migrate(); } catch (x) {} };

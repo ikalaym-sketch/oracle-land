@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/360_sz_follow.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.811.0  (2026-12-18)　通關後同行：夥伴›同行分頁（請他同行／先回去、頭像）、說話距離放寬、同名站樁人物同行時藏起來
  * 舊版    : r3.797.0  (2026-12-18)　新增：洛千機、李長歌隨行與招募
  * 內容    : 一、劇情中自動隨行（只在神州地圖）：
@@ -19,7 +20,7 @@
 (function () {
   const H = G.H, SC = G.SC, F = () => G.SAVE.data.flags, K = y => G.HERO_H * SC.depth(y), done = id => !!(G.QST && G.QST.isDone && G.QST.isDone(id));
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), act = f => ({ do: f });
-  const 李 = t => say('li_changge', t), 洛 = t => say('luo_qianji', t), 三 = t => say('柳三娘', t), 蒼 = t => say('soma', t), 雪 = t => say('xue', t), 奧 = t => say('gd_odin', t);
+  const 李 = t => say('li_changge', t), 洛 = t => say('luo_qianji', t), 三 = t => say('柳三娘', t), 蒼 = t => say('soma', t), 奧 = t => say('gd_odin', t);
   const CL = { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' }, Q = ['atk1', 'atk2', 'atk3', 'skill1'];
   const WHO = {
     li: { name: '李長歌', u: 'n_sz_li_changge', story: () => done('sz7') && !done('sz15'), home: 'SZ28', homeN: '湖岸客棧',
@@ -82,29 +83,8 @@
   const REC = { li: () => !!F().sz_rec_li, luo: () => !!F().sz_rec_luo }, CAN = { li: () => true, luo: () => F().sz_trust === 1 };
   const HINT = { li: '湖岸客棧的柳三娘，好像有事想拜託人。', luo: '世界樹丘陵，有個掃落葉的紅髮青年。' };
   const DESC = { li: '醉仙湖畔的劍客。喝完就睡，醒了又喝；劍法倒是一點也沒忘。', luo: '在世界樹下掃落葉贖罪的槍客。說這次要走在你後面。' };
-  const PG = { sel: 0 };
-  const BI = {}, BF = { li: 'bust_li_changge', luo: 'bust_luo_qianji' }, bust = k => { let im = BI[k]; if (!im) { im = BI[k] = new Image(); im.src = 'a/bust/' + BF[k] + '.webp?v=' + G.VER; } return im.complete && im.naturalWidth ? im : null; };
   function setFol(k, on) { const f = F(); f['sz_fol_' + k] = on ? 1 : 0; if (!on) drop(k); G.SAVE.markDirty(); hideDup();
     G.UI.toast(on ? WHO[k].name + ' 一起走了' : WHO[k].name + ' 回' + WHO[k].homeN + '了'); }
-  function page(x, y, w, h) { const M = G.MENU, U = M.ui, C = G.C, fs = G.FS(), ctx = G.ctx;
-    if (!post()) { U.box(x, y, w, h); G.txt('終章結束以後開放', x + w / 2, y + h / 2 - 10, 15, C.dim, 'center', G.FONT_S, 900); G.txt('在神州各地遇到的人，之後可以請他們同行。', x + w / 2, y + h / 2 + 18, 11, C.sub, 'center', G.FONT, 600); return; }
-    const ks = Object.keys(WHO).filter(k => CAN[k]()), lw = Math.min(300, w * 0.38), RH = 50 * fs, sel = Math.min(ks.length - 1, PG.sel);
-    U.box(x, y, lw, h); ks.forEach((k, i) => { const yy = y + 6 + i * RH, r = REC[k](), on = r && !!F()['sz_fol_' + k];
-      if (i === sel) { ctx.fillStyle = 'rgba(120,80,30,.45)'; G.rr(x + 6, yy + 2, lw - 12, RH - 4, 6); ctx.fill(); }
-      const ps = RH - 14, pcx = x + 16 + ps / 2, pcy = yy + RH / 2, im = r ? bust(k) : null;   /* 圓形頭像（同夥伴頁） */
-      ctx.save(); ctx.beginPath(); ctx.arc(pcx, pcy, ps / 2, 0, 6.283); ctx.fillStyle = '#d9c9aa'; ctx.fill(); if (im) { ctx.clip(); ctx.drawImage(im, 146, 34, 220, 220, pcx - ps / 2, pcy - ps / 2, ps, ps); } ctx.restore();
-      ctx.beginPath(); ctx.arc(pcx, pcy, ps / 2, 0, 6.283); ctx.strokeStyle = 'rgba(160,120,60,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); const tx = x + 24 + ps;
-      G.txt(r ? WHO[k].name : '？？？', tx, yy + RH * 0.36, 14, r ? C.ink : C.dim, 'left', G.FONT_S, 900);
-      G.txt(!r ? '尚未相遇' : on ? '同行中' : '在' + WHO[k].homeN + '等', tx, yy + RH * 0.70, 11, on ? '#86cf8f' : C.sub, 'left', G.FONT, 600);
-      U.hit(x + 6, yy + 2, lw - 12, RH - 4, () => { PG.sel = i; }); });
-    const k = ks[sel], cx = x + lw + 8, cw = w - lw - 8; U.box(cx, y, cw, h); if (!k) return; const r = REC[k](), on = r && !!F()['sz_fol_' + k];
-    if (!r) { G.txt('尚未相遇', cx + cw / 2, y + 60, 16, C.dim, 'center', G.FONT_S, 900); G.txt(HINT[k], cx + cw / 2, y + 92, 12, C.sub, 'center', G.FONT, 600); return; }
-    let ty = y + 30; G.txt(WHO[k].name, cx + 18, ty, 17, C.ink, 'left', G.FONT_S, 900); ty += 28;
-    ctx.font = `600 ${12 * fs}px ${G.FONT}`; for (const l of G.wrap(DESC[k], cw - 36)) { G.txt(l, cx + 18, ty, 12, C.sub, 'left', G.FONT, 600); ty += 20 * fs; }
-    ty += 8; G.txt(on ? '現在跟你一起走。去任何地方都會跟著，遇到敵人會一起打。' : '現在在' + WHO[k].homeN + '等你。', cx + 18, ty, 11, C.sub, 'left', G.FONT, 600); ty += 30;
-    U.button(cx + 18, ty, 150, 32, on ? '請他先回去' : '請他同行', () => setFol(k, !on), on ? '' : 'main');
-    G.txt('旁邊沒有敵人時，走到他身邊也能說話。', cx + 18, ty + 50, 10, C.dim, 'left', G.FONT, 500); }
-  (function mn() { const M = G.MENU; if (!M || !M.PAGE || !M.GROUPS || !M.ui) return setTimeout(mn, 150); M.PAGE['同行'] = page; })();
   function tabSync() { const M = G.MENU; if (!M || !M.GROUPS) return; const g = M.GROUPS.find(q => q[0] === '夥伴'); if (!g) return; const i = g[1].findIndex(q => q[1] === '同行');   /* 通關後才出現分頁（不提前爆雷） */
     if (post() && i < 0) g[1].push(['同行', '同行']); else if (!post() && i >= 0) g[1].splice(i, 1); }
   G.SZFOL = { OWN, WHO, drop, tick, post, REC, CAN, HINT, DESC, setFol };   /* r3.827.0：後六個給水墨同行頁（444）用 */

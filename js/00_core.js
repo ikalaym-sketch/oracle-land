@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
  * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排
- * 舊版    : r3.817.1  (2026-12-21)　主迴圈防當：出錯不再黑屏，自動救回並記錄
  * 變更    : r3.17.1 版本號（記憶體回收，修正長時間遊玩後黑屏回首頁）。
  * 變更    : r3.17.0 版本號（鏡頭：地圖預設距離、情境自動鏡頭、移動前導）。
  * 變更    : r3.16.0 版本號（野太刀／薙刀／鎖鎌重做；千本櫻特效）。
@@ -28,7 +28,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.828.0',
+  VER: 'r3.829.0',
   LH: 390, LW: 844, DPR: 1, SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -92,10 +92,12 @@ window.G = {
     const frame = ts => { requestAnimationFrame(frame); if (!last) last = ts; acc += Math.min(100, ts - last); last = ts;   /* 先排下一幀：任何錯誤都不會讓主迴圈停掉（停掉＝整片黑畫面） */
       try { while (acc >= 1000 / 60) { G.t++; G.step(); acc -= 1000 / 60; } } catch (e) { acc = 0; G.crash(e, 'step'); }
       try { ctx.setTransform(cv.width / G.LW, 0, 0, cv.height / G.LH, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; G.render(); } catch (e) { G.crash(e, 'render'); }
-      if (G.ERRN && G.t - errT < 600) { try { ctx.setTransform(cv.width / G.LW, 0, 0, cv.height / G.LH, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, G.LH - 16, G.LW, 16); ctx.fillStyle = '#e8c070'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(G.ERRS.slice(0, 160), 6, G.LH - 8); } catch (e) {} } };
+      if (G.ERRN && G.t - errT < 600 && /test\.html/.test(location.pathname)) {   /* r3.829：錯誤列只在測試頁顯示，正式版只記錄 */  try { ctx.setTransform(cv.width / G.LW, 0, 0, cv.height / G.LH, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, G.LH - 16, G.LW, 16); ctx.fillStyle = '#e8c070'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(G.ERRS.slice(0, 160), 6, G.LH - 8); } catch (e) {} } };
     /* 錯誤：記下來（localStorage shinyu_lasterr）、畫面底部一行顯示；同一處連續出錯就自動救回（合戰→撤退回天下爭霸；天下爭霸→關面板回大地圖） */
     let errRun = 0, errT = 0;
-    G.crash = function (e, where) { const msg = where + ': ' + ((e && e.message) || e) + ' @ ' + String((e && e.stack) || '').split('\n').slice(1, 4).map(x => x.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ');
+    /* 打包版（b/*.js）的行號換回原始檔名與行號（tools/bundle.js 附的 G.BMAP） */
+    const srcOf = t => t.replace(/b\/(\w+)\.js[^:)]*:(\d+)/, (m, p, n) => { const L = (G.BMAP || {})[p]; if (!L) return m; let q = null; for (const r of L) if (r[0] <= +n) q = r; else break; return q ? 'js/' + q[1] + ':' + (n - q[0] + 1) : m; });
+    G.crash = function (e, where) { const msg = where + ': ' + ((e && e.message) || e) + ' @ ' + String((e && e.stack) || '').split('\n').slice(1, 4).map(x => srcOf(x.trim().replace(/https?:\/\/[^/]+\//, ''))).join(' < ');
       if (G.t - errT > 5) errRun = 0; errT = G.t; errRun++; G.ERRN = (G.ERRN || 0) + 1; G.ERRS = msg; if (G.ERRN < 4) console.error(msg);
       try { localStorage.setItem('shinyu_lasterr', G.VER + ' ' + new Date().toISOString() + ' ' + msg); } catch (e2) {}
       if (errRun === 30) { try { const TK = G.TK; if (TK && TK.LIVE && TK.LIVE.on) TK.LIVE.abort(); else if (G.mode === 'tenka' && TK && TK.UI) { TK.UI.V.pnl = null; TK.UI.open('world'); } else if (G.UI) G.UI.toast('畫面出錯，已記錄'); } catch (e3) {} errRun = 0; } };

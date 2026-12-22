@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 167_pskill.js
- * Version : r3.795.0  (2026-12-17)　葛葉狐火結界的六角陣對準敵人腳下中央（改用陣中心對位、只用完整的兩格）
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.795.0  (2026-12-17)　葛葉狐火結界的六角陣對準敵人腳下中央（改用陣中心對位、只用完整的兩格）
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.289.0  (2026-12-01)　嘲諷鈴只畫在真的被白丸引走的一般妖怪頭上（頭目不畫）
  * 舊版    : r3.277.2  (2026-12-01)　專長移到詳細視窗
  * 舊版    : r3.267.1  (2026-11-30)　進圖不再預載頭目圖集（備用特效改成用到才載）
- * 舊版    : r3.265.0  (2026-11-30)　狐火結界的藍色六角：圖的對齊點原本在環的後緣，整圈畫到敵人腳前（看起來偏離、貼在腳下）→ 改成環中心對腳底（x2_pt.json），大小跟著敵人體型
  * 內容    : 1. 專長（每位兩個，看夥伴等級開放；夥伴頁「屬性」分頁下方列出）：
  *              白丸　鎮守：自己受傷 −30%，主角在他身邊受傷 −10%｜反震：替主角擋下攻擊時，震回去一次
  *              颯　　遠射：離目標越遠越痛（最多 +30%）｜看破：每 12 秒標記目標，主角下一擊必定會心
@@ -28,7 +28,7 @@
   const say = (x, y, t, col) => G.NUMS.push({ x, y, v: t, t: 0, pop: G.t, col: col || '#ffe9a8', txt: 1 });
   const fx = (u, c, o) => { const A = AX(); if (A) A.play(u, c, Object.assign({ fb: () => { } }, o)); };
   const nfx = (n, o, old) => { if (G.ART2 && G.ART2.fx(n, o)) return true; if (old) old(); return false; };   /* r3.231.0：新補的專長特效（x2_pt）；圖還沒載好就用原本的頂著 */
-  const SK = PY.SPEC = {
+  PY.SPEC = {
     shiro: [['鎮守', '自己受傷 −30%，主角在他身邊受傷 −10%'], ['反震', '替主角擋下攻擊時，把力道震回去']],
     hayate: [['遠射', '離目標越遠越痛（最多 +30%）'], ['看破', '每 12 秒標記目標，主角下一擊必定會心']],
     kuzuha: [['弱印', '被她打中的敵人 5 秒內受到所有傷害 +15%'], ['狐火結界', '每 15 秒讓主角身邊的敵人緩速 4 秒']],
@@ -112,10 +112,4 @@
         if (has('shion', 2) && veil <= 0 && ready('veil', 1080)) { veil = 2; nfx('fx_shion_veil', { size: HH(H.y) * 1.5, by: 'h', anc: 'b', tpf: 6, fr: [0, 3], hold: 20, at: () => [H.x, H.y + HH(H.y) * 0.08, 0] }, () => fx('p_shion_fx', 'heal_main', { x: H.x, y: H.y - HH(H.y) * 0.5, size: HH(H.y) * 1.3, by: 'h', tpf: 4, tint: '150,230,225' })); say(so.x, so.y - HH(so.y) * 1.3, '潮音護', '#9fe8e0'); } }
     } catch (x) { console.warn('pskill', x); } };
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { veil = 0; wardT = 0; if (AX()) AX().pre(['fx_common'])   /* r3.267.1：不再每張圖預載 5 張頭目圖集（約 44MB，只是新特效沒載好時的備用），手機記憶體吃緊會一直重新解碼而卡頓 */; return en0(id); };
-
-  /* ---------- 夥伴頁「屬性」分頁下方：專長 ---------- */
-  const M = G.MENU; if (M && M.PAGE && M.PAGE['夥伴']) { const pg0 = M.PAGE['夥伴']; M.PAGE['夥伴'] = function (x, y, w, h) { pg0.call(this, x, y, w, h);
-      try { return;   /* r3.277.2：專長移到「詳細」視窗的專長分頁 */ const ids = Object.keys(PY.DEF), id = ids[Math.min(ids.length - 1, M.sel.pt || 0)]; if (!PY.joined(id) || !SK[id]) return;
-        const lw = Math.min(200, w * 0.32), cx = x + lw + 8, fs = G.FS(), C = G.C; SK[id].forEach((s, i) => { const on = has(id, i + 1), yy = y + h - (27 - i * 16);
-          G.txt('專長' + (i ? '二' : '一') + '（Lv' + (i ? 50 : 20) + '）　' + s[0] + '：' + s[1] + (on ? '' : '　〔未開放〕'), cx + 14, yy, 10.5, on ? '#ffd65a' : C.dim, 'left', G.FONT, on ? 700 : 500); }); } catch (e) { } }; }
 })();

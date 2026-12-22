@@ -1,10 +1,10 @@
 #!/bin/bash
 # 發佈：bash tools/rel.sh rX.Y.Z "說明" "commit 訊息" [--skip-check]
-# 流程：改到的 JS 更新檔頭與 manifest 版本 → 產生 index/test 載入區 → ver.json、素材雜湊 → 發佈前檢查（不過就中止、不提交）→ 提交推送
+# 流程：改到的 JS 更新檔頭與 manifest 版本 → 打包成 b/ 四包、產生 index/test 載入區 → ver.json、素材雜湊 → 發佈前檢查（不過就中止、不提交）→ 提交推送
 set -e
 cd "$(dirname "$0")/.."; V=$1; NOTE=$2; MSG=$3; SKIP=$4
 [ -z "$V" ] || [ -z "$NOTE" ] || [ -z "$MSG" ] && { echo '用法：rel.sh 版本 說明 提交訊息'; exit 1; }
-FILES=$( (git diff --name-only; git ls-files --others --exclude-standard) | grep '^js/.*\.js$' | grep -v '^js/_off/' | sort -u | while read f; do [ -f "$f" ] && echo "$f"; done || true)   # 停用區 _off 與已刪除的不處理
+FILES=$( (git diff --name-only; git ls-files --others --exclude-standard) | grep '^js/.*\.js$' | sort -u | while read f; do [ -f "$f" ] && echo "$f"; done || true)   # 已刪除的不處理
 NEW=$( git ls-files --others --exclude-standard | grep '^js/.*\.js$' || true)
 python3 - "$V" "$NOTE" $FILES <<'PY'
 import sys, re, json, os, hashlib
@@ -47,5 +47,5 @@ if [ "$SKIP" != "--skip-check" ]; then
 fi
 git add -A && git commit -q -m "$MSG
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_019wh2JCbC2fpY791vYiTmAr" && git -c push.negotiate=true push -q origin main && git rev-parse --short HEAD

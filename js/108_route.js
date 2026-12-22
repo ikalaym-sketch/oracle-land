@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.827.0  (2026-12-22)　選章頁可以走水路（渡船）
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　選章頁可以走水路（渡船）
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.798.0  (2026-12-18)　行旅繪圖地圖多時改成捲動（縮圖不再縮小）；天下爭霸的仗（430 TK.LIVE.on）時的判斷
  * 舊版    : r3.791.0  (2026-12-17)　旅行：野怪在場也能用，只擋頭目戰、任務波次、城戰／防守戰、劇情中
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 變更    : r3.66.0 新增。兩岸城城南告示牌改成「街道路程圖」畫面（原本是對話選項＋◆／✓ 符號、每頁 5 個）：
  *           ・左：12 章直式木札（可捲動），左側圓印寫章數，右側蓋章表示狀態——朱印「進行中」、墨印「平定」、未開放＝暗木札「未踏」。
  *           ・右：和紙面板——該章地圖縮圖、敵人等級、主線／支線進度、目前任務地點、兩個探索區（可直接出發）。
@@ -17,9 +16,7 @@
  * ========================================================================== */
 'use strict';
 (function () {
-  const M = G.MENU, HUB = G.HUB, ctx = G.ctx, C = G.C; if (!M || !HUB) return;
-  const NUM = ['', '壱', '弐', '参', '肆', '伍', '陸', '漆', '捌', '玖', '拾', '拾壱', '拾弐'];
-  const PAPER = '#e8dcc2', PAPER2 = '#d6c7a6', INK = '#2a1d16', INK2 = '#5b4636', SHU = '#b8322a', GOLD = C.gold;
+  const M = G.MENU, HUB = G.HUB, ctx = G.ctx; if (!M || !HUB) return;
   const nm = id => ((G.D.scenes[id] || {}).name || '').replace(/^探索・/, '');
   const RT = G.ROUTE = { sel: 1, th: {}, open(boat) { RT.boat = boat ? 1 : 0; RT.sel = HUB.cur ? Math.min(12, HUB.cur()) : 1; if (!HUB.open(RT.sel)) RT.sel = 1; M.route = 1; M.scroll.inkroute = Math.max(0, (RT.sel - 3) * 36); M.show(); } };
   /* 對話開頭是城南告示牌 → 改開本畫面 */
@@ -78,11 +75,10 @@
     const c2 = document.createElement('canvas'); c2.width = W; c2.height = Hh; c2.getContext('2d').drawImage(img, 0, y0 * sx, img.width, (y1 - y0) * sx, 0, 0, W, Hh); MM.cv = c2; MM.y0 = y0; MM.y1 = y1; }
   const show = () => !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && G.mode === 'play' && !G.MENU.open && (!G.DLG.active() || G.SHGTUT) && !(G.STORY && G.STORY.cut) && G.SC.def && !G.SC.trans && !HUB.card;
   MM.show = show; MM.draw = (x, y, w, h) => { try { return mini(x, y, w, h); } catch (e) { console.warn('mmap', e); } };   // r3.168.0：給右上面板畫
-  const udM = G.UI.draw; G.UI.draw = function () { MM.box = null; if (show() && !G.HUD2) try { mini(); } catch (e) { console.warn('mmap', e); } udM.apply(this, arguments); };
+  const udM = G.UI.draw; G.UI.draw = function () { MM.box = null; udM.apply(this, arguments); };
   function mini(rx, ry, rw, rh) { const B = G.UI.B, d = G.SC.def; if (!B || !B.menu) return; if (MM.id !== G.SC.id || MM.src !== G.SC.img || !MM.cv) { if (MM.id !== G.SC.id || MM.src !== G.SC.img || G.t % 30 === 0) build(G.SC.id); if (!MM.cv) return; }   /* r3.827.0：同一張地圖換日夜底圖也重做縮圖 */
-    const emb = rx !== undefined, w = emb ? rw : 150, h = emb ? Math.min(rh, rw * MM.cv.height / MM.cv.width) : MM.cv.height / 2, x = emb ? rx : B.menu.x + B.menu.w - w, y = emb ? ry + (rh - h) / 2 : B.menu.y + B.menu.h + 22, X = v => x + w * v / d.w, Y = v => y + h * Math.max(0, Math.min(1, (v - MM.y0) / (MM.y1 - MM.y0)));
-    if (!emb) { ctx.fillStyle = 'rgba(12,8,10,.78)'; G.rr(x - 4, y - 18, w + 8, h + 22, 7); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.55)'; ctx.lineWidth = 1; G.rr(x - 3.5, y - 17.5, w + 7, h + 21, 7); ctx.stroke();
-    G.txt(nm(G.SC.id), x, y - 9, 10, GOLD, 'left', G.FONT_S, 900); } ctx.globalAlpha = 0.9; ctx.drawImage(MM.cv, x, y, w, h); ctx.globalAlpha = 1;
+    const w = rw, h = Math.min(rh, rw * MM.cv.height / MM.cv.width), x = rx, y = ry + (rh - h) / 2, X = v => x + w * v / d.w, Y = v => y + h * Math.max(0, Math.min(1, (v - MM.y0) / (MM.y1 - MM.y0)));
+    ctx.globalAlpha = 0.9; ctx.drawImage(MM.cv, x, y, w, h); ctx.globalAlpha = 1;
     const v = G.SC.view(), cx = G.SC.cam.x; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; ctx.strokeRect(Math.max(x, X(cx - v.vw / 2)) + .5, y + .5, Math.min(w, X(cx + v.vw / 2) - Math.max(x, X(cx - v.vw / 2))) - 1, h - 1);
     for (const p of d.portals || []) { const es = MM.exitSt(p); if (!es) continue; const px = p.line ? p.line[0][0] : p.rect ? p.rect[0] : p.x; if (px === undefined) continue; const L2 = px < d.w / 2, ax = L2 ? x + 3 : x + w - 3, ay = p.line ? Y((p.line[0][1] + p.line[1][1]) / 2) : y + h / 2;
       if (es === 2) { const lx = L2 ? x + 7 : x + w - 7; ctx.fillStyle = 'rgba(24,21,18,.92)'; ctx.beginPath(); ctx.arc(lx, ay, 6.5, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#D8D0C0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(lx, ay - 1.4, 2, Math.PI, 0); ctx.stroke(); ctx.fillStyle = '#D8D0C0'; ctx.fillRect(lx - 3, ay - 1.2, 6, 4.4); continue; }   /* 上鎖：灰鎖 */
@@ -90,7 +86,7 @@
     for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.x < 0 || e.x > d.w) continue; const r = e.elite || e.boss ? 3.2 : 2.2; ctx.fillStyle = '#e8584a'; ctx.beginPath(); ctx.arc(X(e.x), Y(e.y), r, 0, 6.283); ctx.fill(); }
     const tg = G.STORY.target && G.STORY.target(); if (tg && tg.x >= 0 && tg.x <= d.w) { const tx = X(tg.x), ty = Y(tg.y); ctx.fillStyle = '#f3d98a'; ctx.beginPath(); ctx.moveTo(tx, ty - 5); ctx.lineTo(tx + 4, ty); ctx.lineTo(tx, ty + 5); ctx.lineTo(tx - 4, ty); ctx.fill(); }
     const hx = X(G.H.x), hy = Y(G.H.y); ctx.fillStyle = '#7ec8ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hx, hy, 3.4, 0, 6.283); ctx.fill(); ctx.stroke();
-    MM.box = emb ? { x, y, w, h } : { x: x - 4, y: y - 18, w: w + 8, h: h + 22 }; return h; }
+    MM.box = { x, y, w, h }; return h; }
   /* ---------- 時雨的委託：完成後解鎖「走過的地方都能去」 ---------- */
   const Q = G.QST, say = (who, text) => ({ who, text });
   if (Q && Q.add) Q.add({ id: 'side_atlas', ch: 2, after: 'c2_after', title: '行旅繪圖', desc: '傳送役時雨想畫一份各地的行旅繪圖。', reward: { exp: 160, gold: 150 },

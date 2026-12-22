@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  * 舊版    : r3.740.0  (2026-12-13)　打刀弧形元件改走原本刀光畫法（屬性外緣）；居合・瞬拔跡（人隨墨跡衝刺＋一字刀光）；一閃刃界；雷脈／千鳥拿掉橘色雷線；火舌不再壓成細線（打刀＋野太刀）
  * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
- * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -266,8 +266,7 @@
     if (p === want) { LS.i++; if (CM.cue) CM.cue(p === 'normal' ? 'ding' : 'kin'); if (LS.i >= STEPS.length) { LS.on = 0; const d = LS.done; G.STORY.later(50, () => { if (d) d(); }); } } };
   (function ud3() { if (!G.UI || !G.UI.draw) return setTimeout(ud3, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments);
       try { if (!LS.on && !(LS.res && CM.rt - LS.resT < 90 && LS.i >= STEPS.length)) return r; if (LS.on && SC.id !== LS.map) { LS.on = 0; return r; } if (G.mode !== 'play' || (G.MENU && G.MENU.open) || G.DLG.active()) return r;
-        const x = G.LW / 2, y = 40 + (G.SAFE ? G.SAFE.t : 0), st = STEPS[Math.min(LS.i, STEPS.length - 1)]; G.ctx.save(); G.ctx.fillStyle = 'rgba(14,10,8,.72)'; G.rr(x - 190, y - 18, 380, LS.res ? 58 : 36, 8); G.ctx.fill(); G.ctx.restore();
-        G.txt(LS.on ? '稽古 ' + (LS.i + 1) + '／3　' + st[1] : '稽古完成', x, y, 14, '#ffe6a8', 'center', G.FONT_S, 900);
-        if (LS.res && CM.rt - LS.resT < 150) G.txt('這輪：' + PN(LS.res), x, y + 24, 12, LS.res === (STEPS[Math.max(0, LS.i - 1)] || [])[0] ? '#9be39b' : '#e8d8c0', 'center', G.FONT, 700); } catch (x) {}
+        const st = STEPS[Math.min(LS.i, STEPS.length - 1)], two = LS.res && CM.rt - LS.resT < 150;
+        G.SUMI.note(LS.on ? '稽古 ' + (LS.i + 1) + '／3　' + st[1] : '稽古完成', '#FFD678', 14, two ? '這輪：' + PN(LS.res) : '', LS.res === (STEPS[Math.max(0, LS.i - 1)] || [])[0] ? '#9BE39B' : '#F2E6CC'); } catch (x) {}
       return r; }; })();
 })();

@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.827.0  (2026-12-22)　增益小窗開著時先收起夥伴列
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　增益小窗開著時先收起夥伴列
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸合戰中不畫左側夥伴頭像，放招名改上方橫幅；夥伴在天下爭霸合戰跟前線點走（PY.anchorOf）；合戰中不顯示扶起
- * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭；被擊退／震飛時不能行動、畫在空中高度
- * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -211,33 +210,13 @@
     else if (P.hp < P.hpMax) { const w = 34, y = P.y - HH() * def.ratio * s * 1.05 - 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(P.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(P.x - w / 2, y, w * P.hp / P.hpMax, 3); } };
 
   /* ---------- 戰鬥畫面頭像：點＝指令；連攜條滿＝大連攜 ---------- */
-  const BTN = [], FREQ = {};
-  PY.hud = function () { BTN.length = 0; if (G.BUFPOP && G.BUFPOP.on) return; const x0 = Math.min(G.SAFE.l, 6) + 8, y0 = G.SAFE.t + 84;
+  const BTN = [];
+  PY.hud = function () { BTN.length = 0; if (G.BUFPOP && G.BUFPOP.on) return;
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { for (const P of PY.list) { const S = P.say; if (S && S.t > 0 && S._tk !== S.n + S.t0) { S._tk = S.n + S.t0; if (G.UI) { if (G.UI.bq) G.UI.bq.length = 0; G.UI.ban = null; G.UI.banner((PY.DEF[P.id] || {}).name + '・' + S.n, ''); } } } return; }   /* 天下爭霸合戰：武將頭像在上方頭像列，左邊夥伴頭像不畫；放招名跟其他武將一樣在上方 */
-    if (G.SUMI && G.SUMI.party) { G.SUMI.party(PY, BTN, bubble); return; }   /* r3.827.0：水墨夥伴列（437） */
-    PY.list.forEach((P, i) => { const def = PY.DEF[P.id], x = x0 + 2, y = y0 + i * 58, r = 21, cx = x + r + 1, cy = y + r + 1, ready = P.link >= 100, cd = P.cd.cmd || 0, cdm = PY.cdOf(P, 'command') || 1;
-      /* r3.761.0：照介面改版：深色長底板、單一生命條；連攜改成頭像外圈弧（滿＝金圈）；下方一行：大連攜／冷卻秒數／指令 */
-      BTN.push({ x, y, w: r * 2 + 70, h: r * 2, P });
-      ctx.fillStyle = 'rgba(14,16,20,.78)'; G.rr(x - 3, y + 3, 116, r * 2 - 4, r - 2); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fillStyle = 'rgba(16,10,14,.9)'; ctx.fill(); ctx.clip();
-      const im = G.IMG[def.face]; if (!im && !FREQ[def.face]) { FREQ[def.face] = 1; G.ASSET.img(def.face, 'a/' + def.face + '.webp').catch(() => {}); } if (im) ctx.drawImage(im, cx - r, cy - r, r * 2, r * 2); else G.txt(def.name[0], cx, cy + 1, 18, '#f3e8d2', 'center', G.FONT_S, 900);
-      if (P.st === 'down') { ctx.fillStyle = 'rgba(40,0,0,.6)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); }
-      if (cd > 0) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -1.571, -1.571 + 6.283 * cd / cdm); ctx.fill(); }
-      ctx.restore();
-      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(80,80,90,.8)'; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, 6.283); ctx.stroke();
-      if (ready) { ctx.strokeStyle = `rgba(255,214,90,${0.7 + 0.3 * Math.sin(G.t * 0.2)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, 6.283); ctx.stroke(); }
-      else if (P.link > 0) { ctx.strokeStyle = '#5fb8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, -1.571, -1.571 + 6.283 * P.link / 100); ctx.stroke(); }
-      const hx = cx + r + 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; G.rr(hx, y + 12, 52, 5, 2.5); ctx.fill(); ctx.fillStyle = '#7fd36b'; G.rr(hx, y + 12, 52 * Math.max(0, Math.min(1, P.hp / P.hpMax)), 5, 2.5); ctx.fill();
-      G.txt(ready ? '大連攜' : cd > 0 ? Math.ceil(cd / 60) + ' 秒' : '指令', hx, y + 28, 11, ready ? '#ffd65a' : '#e8dcc6', 'left', G.FONT_S, 900);
-      bubble(P, hx + 52 + 14, y + 14); }); };
-  /* r3.144.0：放招泡泡——血條右邊，尖角指向頭像；彈出 0.15 秒、停約 1 秒、淡出 0.3 秒；大連攜外框閃一下 */
-  function bubble(P, bx, by) { const S = P.say; if (!S || !(S.t > 0)) return; S.t--; const age = 70 - S.t, k = Math.min(1, age / 9), a = Math.min(1, S.t / 18), fs = G.FS ? G.FS() : 1;
-    ctx.save(); ctx.font = `900 ${12 * fs}px ${G.FONT_S}`; const tw = ctx.measureText(S.n).width, w = tw + 18, h = 22 * Math.max(1, fs * 0.9), sc = 0.7 + 0.3 * (1 - Math.pow(1 - k, 3));
-    ctx.globalAlpha = a; ctx.translate(bx, by); ctx.scale(sc, sc);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7, -5); ctx.lineTo(7, 5); ctx.closePath(); ctx.fillStyle = 'rgba(16,10,14,.85)'; ctx.fill();
-    G.rr(6, -h / 2, w, h, 7); ctx.fillStyle = 'rgba(16,10,14,.85)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(227,194,122,.75)'; ctx.stroke();
-    if (S.sp && age < 24) { const f = 1 - age / 24; ctx.lineWidth = 2 + 3 * f; ctx.strokeStyle = `rgba(255,236,170,${0.9 * f})`; G.rr(6 - 2 * f, -h / 2 - 2 * f, w + 4 * f, h + 4 * f, 8); ctx.stroke(); }
-    G.txt(S.n, 6 + w / 2, 1, 12, '#f3e8d2', 'center', G.FONT_S, 900); ctx.restore(); }
+    G.SUMI.party(PY, BTN, bubble); };   /* r3.827.0：水墨夥伴列（437） */
+  /* 放招名：夥伴列右邊一筆墨；彈出 0.15 秒、停約 1 秒、淡出 0.3 秒；大連攜＝朱紅、出現時閃一下 */
+  function bubble(P, bx, by) { const S = P.say; if (!S || !(S.t > 0)) return; S.t--; const age = 70 - S.t, k = Math.min(1, age / 9), sc = 0.7 + 0.3 * (1 - Math.pow(1 - k, 3)), w = G.SUMI.wd(S.n, 13) + 36; if (G.SUMI.over(bx, by - 12, w, 24)) return;   /* 窄螢幕：血條、橫幅排到夥伴列旁邊時先不畫 */
+    ctx.save(); ctx.globalAlpha = Math.min(1, S.t / 18); ctx.translate(bx, by); ctx.scale(sc, sc); if (S.sp && age < 24) { ctx.shadowColor = `rgba(255,214,120,${1 - age / 24})`; ctx.shadowBlur = 16; } G.SUMI.tag(w / 2, 0, S.n, { z: 13, on: S.sp, col: S.sp ? '#FFF6E0' : '#FFD678' }); ctx.restore(); }
   PY.tap = function (p) { for (const b of BTN) { if (p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) continue; const P = b.P;
       if (P.st === 'down' || P.cur) return true; if (!P.tg || !alive(P.tg)) P.tg = pickTarget(P);
       if (P.link >= 100) { if (PY.cast(P, 'grandCombo', 'tap')) P.link = 0; return true; }

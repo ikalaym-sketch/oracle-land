@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　里歐 TP 條跟著新的左上面板位置
  * 舊版    : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.546.0  (2026-12-08)　JS整理②：鐵炮奧義百連發從82搬到117；修開機讀存檔前計時器報錯
  *           晶術：特效與判定 ×1.6、動畫 ×1.25 倍速、放完第一段 0.35 秒後在目標附近再放一次（傷害加倍）；
  *           黑火殘留（淨破滅燒闇／魔人滅殺闇／真神煉獄剎／魔神煉獄殺）：收招後黑火留 3 秒，每 0.5 秒燒總傷害 8%；開里歐外觀時 武器 › 技能／按鍵 改顯示里歐面板
  * 舊版    : r3.124.0  (2026-11-26)　r3.124.0：招式表照原版更正（名稱／類型／說明／段數）；冷卻改 TP（上限 100，特技 6・晶術 10・奧義 14，秘奧義用「氣」100）；
@@ -33,7 +33,7 @@
 'use strict';
 (function () {
   const ctx = G.ctx, H = G.H, SC = G.SC, A = G.ANIM, TK = 1000 / 60, M = G.MENU, W = G.WPN;
-  if (!M || !M.PAGE || !W) return;
+  if (!M || !W) return;
   const CATS = ['特技', '晶術', '奧義', '秘奧義'], OPEN = { '特技': 1, '晶術': 1, '奧義': 1, '秘奧義': 1 }, DMGK = 2, CAP = 100, TPMAX = 100; let SLK = 1.3;   /* SLK：近戰刀光（模式 0 特效）只放大圖本身、位置照原版（r3.126.1：1.6 倍連位置一起放大會讓刀氣飄到頭頂、闇氣跑到前面） */
   const F = () => (G.SAVE.data && G.SAVE.data.flags) || {};   /* r3.546：開機最後才讀存檔，之前的計時器先回空 */
   let clT = -1e9, clV = false;   /* 通關判定每 2 秒才重算一次（避免每幀掃旗標） */
@@ -297,9 +297,6 @@
         if (G.RPG.recalc) G.RPG.recalc(); G.UI.banner('里歐外觀 Lv ' + d.lv, nw.length ? '可學會：' + nw.join('、') : '技能點 +2'); } G.SAVE.markDirty(); } } return r; };
 
   /* ---------- 選單：角色 › 職業 清單最下面一格（未解鎖「？？？」）；右側＝換此外觀＋招式管理 ---------- */
-  const ST = { cat: 0, sel: null };
-  const T = (s, x, y, sz, c, al, w) => G.txt(s, x, y, sz, c || G.C.ink, al || 'left', G.FONT, w || 600);
-  const fs = () => G.FS();
   const KN = ['招1', '招2', '招3', '技A', '技B', '奧義'];
   function learn(c) { const d = SAV(), lv = d.sk[c] || 0, cost = Math.max(1, lv); if (lv >= 5) return; if (d.lv < META[c][3]) { G.UI.toast('外觀 Lv ' + META[c][3] + ' 解鎖'); return; }
     if (d.pt < cost) { G.UI.toast('技能點不足（需要 ' + cost + '）'); return; } d.pt -= cost; d.sk[c] = lv + 1; G.SAVE.markDirty(); LD('lv_' + c).catch(() => {}); }
@@ -312,47 +309,13 @@
   /* r3.147.0：職業頁右側改成跟其他職業一樣：等級、外觀切換、特性、職業技能（招式在 武器 › 技能／按鍵） */
   const LJ = [[15, '基本', '劍晶同修', '攻擊 +5%'], [30, '特殊', '連攜', '特技打中後 1.5 秒內施放晶術，TP 消耗減半'], [45, '基本', '黑衣', '生命 +6%'], [60, '特殊', '剎那', '完美閃避後 TP +15'],
     [75, '基本', '魔劍', '會心傷害 +15%'], [90, '特殊', '黑翼', '打倒敵人 TP +8'], [100, '極意', '魔神降臨', '連續出招每多一招傷害 +5%（最多 +50%）；放完秘奧義後 5 秒內 TP 消耗為 0']];
-  function panel(x, y, w, h) { const U = M.ui, C = G.C; boot(); ctx.fillStyle = '#16100f'; ctx.fillRect(x, y, w, h); U.box(x, y, w, h); U.hit(x, y, w, h, () => {});   /* 先蓋住下層職業面板的按鈕 */
-    if (!unlocked()) { T('？？？', x + w / 2, y + h * 0.35, 18, C.gold, 'center', 900); T('任一難度通關一次後解鎖（第二輪起一直開放）', x + w / 2, y + h * 0.35 + 34, 12, C.sub, 'center'); return; }
-    const d = SAV(); let yy = y + 20;
-    T('里歐（雙劍・晶術）', x + 14, yy, 16, C.gold, 'left', 900);
-    const cc = GR.canChange(); U.button(x + w - 104, yy - 12, 94, 26, d.on ? '目前職業' : cc ? '轉職' : '需在神社', !d.on && cc ? () => { setOn(1); G.UI.toast('轉職為「里歐」'); } : null, d.on ? 'main' : cc ? '' : 'off'); yy += 22;   // r3.150.0：轉職＝開啟里歐（外觀＋招式＋職業技能）
-    T('Lv ' + d.lv + '／' + CAP + (d.lv < CAP ? '　經驗 ' + d.exp + '／' + need(d.lv) : '') + '　招式點數 ' + d.pt, x + 14, yy, 11, C.sub); yy += 20;
-    /* r3.251.0：兩頁——第 1 頁＝特性＋人物動畫預覽、第 2 頁＝職業技能；右下角 ◀ 1／2 ▶ 切換（原本整串太長、展開會被擋住） */
-    const pg = ST.pg || 0, bh = Math.round(26 * fs()), bw = Math.round(34 * fs()), by = y + h - bh - 8, nL = LJ.filter(a => d.lv >= a[0]).length;
-    U.button(x + w - 10 - bw, by, bw, bh, '▶', () => { ST.pg = 1 - pg; }, ''); T((pg + 1) + '／2', x + w - 16 - bw - 18 * fs(), by + bh / 2 + 1, 12, C.sub, 'center', 700); U.button(x + w - 22 - bw * 2 - 36 * fs(), by, bw, bh, '◀', () => { ST.pg = 1 - pg; }, '');
-    T(pg ? '◀ 特性與外觀' : '職業技能（已學會 ' + nL + '／' + LJ.length + '）▶', x + 14, by + bh / 2 + 1, 11, C.dim, 'left', 600);
-    if (!pg) { T('招式在 武器 › 技能／按鍵 設定', x + 14, yy, 10, C.dim); yy += 20;
-      ctx.font = `700 ${11 * fs()}px ${G.FONT}`; for (const l of G.wrap('特性【雙劍晶術】TP 回復 +20%、晶術傷害 +10%（只在此職業生效）', w - 28)) { T(l, x + 14, yy, 11, C.ink, 'left', 700); yy += 18 * fs(); }
-      const u = A.get('lv_base'), ph = by - 10 - yy; if (!u) { T('載入中…', x + w / 2, yy + ph / 2, 11, C.sub, 'center'); return; } if (ph < 50) return;
-      const seq = ['idle', 'attack_1', 'attack_2', 'attack_3'], tt = performance.now(), per = 1600, rec = u.act[seq[Math.floor(tt / per) % seq.length]] || u.act.idle, fr = A.frameAt(rec, rec.loop ? tt % per : (tt % per) * 1.2), fx = x + w * 0.45, fy = by - 8;
-      ctx.save(); ctx.beginPath(); ctx.rect(x + 2, yy, w - 4, by - yy); ctx.clip(); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(fx, fy, 24, 7, 0, 0, 6.283); ctx.fill(); A.draw(u, fr, fx, fy, ph * 0.86 / (REFH || 156), false, 1); ctx.restore(); return; }
-    T('職業技能　已學會 ' + nL + '／' + LJ.length, x + 14, yy, 12, C.gold, 'left', 900); yy += 22;
-    for (const a of LJ) { const ok = d.lv >= a[0]; T('Lv' + a[0] + '　' + a[1], x + 14, yy, 11, ok ? C.gold : C.dim, 'left', 700);
-      ctx.font = `500 ${11 * fs()}px ${G.FONT}`; const L = G.wrap('【' + a[2] + '】' + a[3], w - 104); L.forEach((l, k) => T(l, x + 90, yy + k * 15 * fs(), 11, ok ? C.ink : C.dim, 'left', 500)); yy += Math.max(19, L.length * 15 + 4) * fs(); }
-  }
   const keyOf = c => { const d = SAV(), i = d.keys.findIndex(ch => ch.includes(c)); return i >= 0 ? i : d.sp[0] === c ? 3 : d.sp[1] === c ? 4 : d.ult === c ? 5 : -1; };
   /* ---------- r3.126.0：開里歐外觀時，武器 › 技能／按鍵 用與武器相同的版面 ---------- */
-  const KD = { atk: ['斬', '普攻'], c1: ['招1', '招式鍵 1'], c2: ['招2', '招式鍵 2'], c3: ['招3', '招式鍵 3'], m1: ['身1', '身法 1'], m2: ['身2', '身法 2'], skA: ['技A', '技能 A（晶術）'], skB: ['技B', '技能 B（晶術）'], ult: ['奧', '奧義鍵（秘奧義）'] };
-  const KP = { atk: [0, 0, 40], c1: [180, 76, 22], c2: [135, 76, 22], c3: [90, 76, 22], m1: [196, 146, 23], m2: [168, 150, 23], skA: [132, 150, 24], skB: [104, 146, 24], ult: [72, 140, 24] };
   const KT = { c1: ['特技', '奧義'], c2: ['特技', '奧義'], c3: ['特技', '奧義'], skA: ['晶術'], skB: ['晶術'], ult: ['秘奧義'] };
   const learned = ts => Object.keys(META).filter(c => ts.includes(META[c][2]) && SAV().sk[c] > 0).sort((a, b) => META[a][0] - META[b][0]);
-  const sub = c => { const m = META[c], lv = SAV().sk[c] || 0; return m[2] + '・Lv ' + lv + '・' + (m[2] === '秘奧義' ? '氣 100' : 'TP ' + tpCost(c)); };
-  function keyOfName(k) { const d = SAV(), wp = W.cur(), sl = sl0.call(W);
-    if (k[0] === 'c') { const c = d.keys[+k[1] - 1][0]; return c ? META[c][1] : null; }
-    if (k === 'skA' || k === 'skB') { const c = d.sp[k === 'skA' ? 0 : 1]; return c ? META[c][1] : null; }
-    if (k === 'ult') return d.ult ? META[d.ult][1] : null;
-    if (k === 'm1' || k === 'm2') { const b = wp.BD[sl.M[k === 'm1' ? 0 : 1]]; return b ? b.n : null; } return '普攻連段'; }
   /* 職業頁：暫時把「里歐」當成清單最後一列畫出（右側面板由 panel 蓋掉） */
-  const GR = G.GROW, pj0 = M.PAGE['職業'];
-  if (GR && pj0) { const rq0 = GR.reqText;
-    M.PAGE['職業'] = function (x, y, w, h) { const ul = unlocked(), d = SAV(), j = GR.jd(), sel = M.sel.job === 'leon';
-      const fake = { id: 'leon', n: ul ? '里歐' : '？？？', fac: '雙劍', max: CAP, req: ul ? null : ['leon', 1, 1], ab: [], trait: ['—', ''] };
-      if (!ul) return pj0.apply(this, arguments);   /* r3.631.0：沒解鎖＝清單裡完全不出現（不顯示？？？／取得方式） */
-      GR.JOBS.push(fake); GR.JB.leon = fake; const lv0 = j.lv.leon; j.lv.leon = ul ? d.lv : 0; GR.reqText = function (job) { return job && job.id === 'leon' ? '任一難度通關' : rq0.call(GR, job); };
-      const cur0 = j.cur; if (d.on && ul) j.cur = 'leon';   /* r3.150.0：里歐是目前職業時清單標 ◆ */
-      try { pj0.apply(this, arguments); } finally { GR.JOBS.pop(); delete GR.JB.leon; if (lv0 === undefined) delete j.lv.leon; else j.lv.leon = lv0; GR.reqText = rq0; j.cur = cur0; }
-      if (sel) { const lw = Math.min(280, w * 0.44); if (M.area) M.area = M.area.filter(a => a.key !== 'job'); panel(x + lw + 10, y, w - lw - 10, h); } };   /* 拿掉底下職業頁的捲動區（不然拖曳會捲到它） */
+  const GR = G.GROW;
+  if (GR) {
     const ch0 = GR.change; GR.change = function (id) { if (id !== 'leon' && on()) setOn(0); return ch0.apply(this, arguments); };   /* r3.150.0：轉職為其他職業＝離開里歐 */
     const ss0 = GR.setSkin; GR.setSkin = function (id) { if (id !== 'leon' && G.SAVE.data.leon && G.SAVE.data.leon.on) setOn(0); return ss0.apply(this, arguments); };   /* 換回其他職業外觀＝關掉里歐 */
     /* 開里歐外觀時：武器 › 技能／按鍵 改顯示里歐面板（同一份資料） */
@@ -366,5 +329,5 @@
   { const ls1 = G.lootStep; G.lootStep = function () { const r = ls1.apply(this, arguments); if (H._pfT && H._pfT !== LS.pf) { LS.pf = H._pfT; if (jl(60)) tpGain(15); }
       if (G.t - LS.lastFire > 120) LS.chain = 0; return r; }; }
   const boot2 = () => { if (unlocked()) boot(); }; setTimeout(boot2, 2000); setInterval(boot2, 15000);
-  G.LEON = { X: { CATS, KN, KT, LING, LJ, typ, learn, learned, keyOf, drawIc, baseSlots: () => sl0.call(W) }, panel, unlocked, ghost, on, boot, start, SAV, need, LD, open: c => !!(META && META[c] && OPEN[META[c][2]]), get META() { return META; }, get CUR() { return CUR; }, get CASTS() { return CASTS; }, REFH: () => REFH, press, fire, equip, setOn, tpGain, tpCost, kOf, set SLK(v) { SLK = v; }, get SLK() { return SLK; } };
+  G.LEON = { X: { CATS, KN, KT, LING, LJ, typ, learn, learned, keyOf, drawIc, baseSlots: () => sl0.call(W) }, unlocked, ghost, on, boot, start, SAV, need, LD, open: c => !!(META && META[c] && OPEN[META[c][2]]), get META() { return META; }, get CUR() { return CUR; }, get CASTS() { return CASTS; }, REFH: () => REFH, press, fire, equip, setOn, tpGain, tpCost, kOf, set SLK(v) { SLK = v; }, get SLK() { return SLK; } };
 })();

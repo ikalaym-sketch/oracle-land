@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.788.0  (2026-12-17)　第十章潮汐重做：60 秒一階；水只淹低處可走地面與海側（岩石房子不淹）、流動波紋、閃光、水邊浪花；人物腳邊水面與水波；避潮台木台圖、退潮海箱（水退到才出現）；計時移到右上，滿潮前 5 秒預告
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.788.0  (2026-12-17)　第十章潮汐重做：60 秒一階；水只淹低處可走地面與海側（岩石房子不淹）、流動波紋、閃光、水邊浪花；人物腳邊水面與水波；避潮台木台圖、退潮海箱（水退到才出現）；計時移到右上，滿潮前 5 秒預告
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.278.1  (2026-12-01)　道摩橫幅改「連替她撐一夜都不夠」
  * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
  * 舊版    : r3.244.0  (2026-11-28)　r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
- * 舊版    : r3.238.0  (2026-11-28)　r3.238.0：寶珠碎片改由 173 寶珠之玉結算與演出；道摩軍事件沒打完＝帶走一顆玉、打完＝追回；立約殿道摩每顆被奪的玉血量 +6%
  * 變更    : r3.62.0 新增。F 項目第一批：
  *           1. 寶珠碎片：每章一片。章節頭目打倒時結算——壞抉擇（頭目變強的那一邊）＝被道摩奪走；第 10 章獻給海神＝獻；其他＝守住。
  *              道摩軍世界事件沒打完就離開＝道摩多奪 1 片（最多 3 片）。角色頁顯示進度；被奪 4 片以上＝魔化路線。
@@ -139,10 +139,8 @@
         else { ctx.fillStyle = 'rgba(60,40,40,.6)'; ctx.fillRect(x, y, 2, 2); } }
       ctx.restore(); }
     if (TIDE.on && G.mode === 'play') { const ph = tidePh(), left = Math.ceil((PHL - G.t % PHL) / 60), FS = G.FS ? G.FS() : 1, tag = '潮汐　' + PHN[ph] + '　' + left + ' 秒';   /* r3.788.0：移到右上區域等級下方 */
-      ctx.save(); ctx.font = `800 ${10 * FS}px ${G.FONT}`; const tw = ctx.measureText(tag).width + 26, tx = G.LW - 10 - (G.SAFE.r || 0) - tw, ty = (G.HUD2 && G.HUD2.bot ? G.HUD2.bot : 10 + G.SAFE.t + 32) + 25;
-      ctx.fillStyle = 'rgba(10,22,34,.82)'; G.rr(tx, ty, tw, 17, 8.5); ctx.fill(); const q = (G.t % PHL) / PHL; ctx.fillStyle = ph === 1 ? 'rgba(90,180,240,.55)' : 'rgba(120,180,210,.35)'; G.rr(tx + 2, ty + 13, Math.max(2, (tw - 4) * (1 - q)), 2.5, 1.2); ctx.fill();
-      ctx.strokeStyle = 'rgba(127,208,255,.4)'; ctx.lineWidth = 1; G.rr(tx + .5, ty + .5, tw - 1, 16, 8); ctx.stroke(); ctx.restore();
-      G.txt(tag, tx + tw / 2, ty + 8, 10, ph === 1 ? '#7fd0ff' : '#cfe6f5', 'center', G.FONT, 800);
+      const h = Math.round(12.5 * FS + 9), R = G.SUMI.tag(G.LW - 6 - (G.SAFE.r || 0), (G.UI.tagB || (G.HUD2 && G.HUD2.bot) || 42) + 2 + h / 2, tag, { z: 10, al: 'right', col: ph === 1 ? '#7FD0FF' : '#CFE6F5' }), q = (G.t % PHL) / PHL;
+      ctx.fillStyle = ph === 1 ? 'rgba(90,180,240,.8)' : 'rgba(120,180,210,.6)'; ctx.fillRect(R.x + 14, R.y + h - 3, Math.max(2, (R.w - 28) * (1 - q)), 2);
       for (const p of TIDE.seat) { const s = SC.toScreen(p[0], p[1] - HH() * SC.depth(p[1]) * 0.7); if (s.x > 0 && s.x < G.LW) G.txt('避潮台', s.x, s.y, 10, '#f3d98a', 'center', G.FONT, 800); } }
     return ud0.apply(this, arguments); };
   if (G.GROW && G.GROW.spdBonus) { const sb0 = G.GROW.spdBonus; G.GROW.spdBonus = function () { return sb0.apply(this, arguments) - (TIDE.slow > 0 ? 30 : 0); }; }   // 滿潮淹水：移速 −30

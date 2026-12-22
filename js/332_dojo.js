@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/332_dojo.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.706.0  (2026-12-12)　無刀取：冷卻倍率 DJ.mutoK、成功通知 DJ.onMuto（給 337 無刀之手甲）
  * 舊版    : r3.701.0  (2026-12-12)　修：測試頁「道場」按鈕補上 grid 參數（之前按鈕沒畫出來）
@@ -142,27 +143,14 @@
   (function hk5() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hk5, 80); const e0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { katsuUsed = 0; return e0.apply(this, arguments); }; })();
 
   /* ---------- 四、修練 › 心得 頁 ---------- */
-  (function hkM() { const M = G.MENU, O = M && M.OPTS && M.OPTS['修練'], P0 = M && M.PAGE && M.PAGE['修練']; if (!O || !P0 || !O._pk) return setTimeout(hkM, 300); if (O._dj) return; O._dj = 1;
-    const l0 = O.list, isDj = () => DJ.gated() && (M.sel.tcat || 0) === l0().length;
+  (function hkM() { const M = G.MENU, O = M && M.OPTS && M.OPTS['修練']; if (!O || !O._pk) return setTimeout(hkM, 300); if (O._dj) return; O._dj = 1;
+    const l0 = O.list;
     O.list = () => DJ.gated() ? l0().concat([['心得', '#f0a878']]) : l0();
-    const P1 = M.PAGE['修練']; M.PAGE['修練'] = function (x, y, w, h) { if (isDj()) return page(x, y, w, h); return P1.apply(this, arguments); };
+     
     /* r3.827.0：裝上／卸下心得（水墨修練頁 442 共用） */
     DJ.wear = q => { const o = D(), n = DJ.slots(), own = !!o.kg[q.id]; if (!own) return; if (G.mode === 'play' && G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900)) return G.UI.toast('戰鬥中不能更換心得');
           const j = o.eq.indexOf(q.id); if (j >= 0) o.eq.splice(j, 1); else if (o.eq.filter(id => o.kg[id]).length < n) o.eq.push(q.id); else return G.UI.toast(n ? '心得欄已滿（' + n + ' 格）' : '初段開放心得欄'); G.SAVE.markDirty(); };
-    function page(x, y, w, h) { const { box, button, hit } = M.ui, C = G.C, ctx = G.ctx, fs = G.FS(), o = D(), r = DJ.real(), n = DJ.slots();
-      box(x, y, w, h); let yy = y + 18;
-      G.txt('道場段位：' + (r < 0 ? '未入門' : RANKN[r]), x + 14, yy, 14, '#f3d98a', 'left', G.FONT_S, 900); yy += 26 * fs;
-      G.txt('道場心法', x + 14, yy, 12, C.sub, 'left', G.FONT_S, 900); yy += 20 * fs;
-      G.txt('心眼　' + (r >= 0 ? '揮擊中打落遠距離攻擊 ' + SHIN[r] + '%' + (r < 6 ? '（下一段 ' + SHIN[r + 1] + '%）' : '') : '入門學會'), x + 22, yy, 12, r >= 0 ? C.ink : C.dim, 'left', G.FONT, 700); yy += 20 * fs;
-      G.txt('無刀取　' + (r >= 4 ? '揮擊中抵消正面近戰攻擊，冷卻 ' + (r >= 6 ? 2 : 4) + ' 秒' + (r < 6 ? '（免許皆傳 2 秒）' : '') : '四段學會'), x + 22, yy, 12, r >= 4 ? C.ink : C.dim, 'left', G.FONT, 700); yy += 28 * fs;
-      G.txt('心得欄 ' + o.eq.filter(id => o.kg[id]).length + '／' + n + (n < 6 ? '（升段 +1）' : ''), x + 14, yy, 12, C.sub, 'left', G.FONT_S, 900); yy += 10 * fs;
-      const cw = (w - 40) / 2, ch = 48 * fs, top = yy + 4, vh = y + h - 6 - top, tot = 4 * (ch + 8) + 30 * fs, off = M.ui.scrollArea('djkg', x, top, w, vh, tot); M.ui.clip(x, top, w, vh); yy += off;
-      KG.forEach((q, i) => { const cx = x + 14 + (i % 2) * (cw + 12), cy = yy + 8 + Math.floor(i / 2) * (ch + 8), own = !!o.kg[q.id], on = o.eq.indexOf(q.id) >= 0; if (cy > y + h || cy + ch < top) return;
-        ctx.fillStyle = on ? 'rgba(150,90,40,.55)' : 'rgba(255,255,255,.05)'; G.rr(cx, cy, cw, ch, 8); ctx.fill(); if (on) { ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 1.4; G.rr(cx + .5, cy + .5, cw - 1, ch - 1, 8); ctx.stroke(); }
-        G.txt(own ? q.n + (on ? '　裝備中' : '') : '？？？', cx + 10, cy + 15 * fs, 13, own ? C.ink : C.dim, 'left', G.FONT_S, 900);
-        G.txt(own ? q.d : '擊敗某處的劍豪（' + KGN[q.from] + '）', cx + 10, cy + 34 * fs, 10.5, own ? C.sub : C.dim, 'left', G.FONT, 700, cw - 20);
-        hit(cx, cy, cw, ch, () => DJ.wear(q)); });
-      if (DJ.samu() && r >= 1) { const by = yy + 8 + 4 * (ch + 8) + 10; G.txt('武士段位被動：' + SAMU.slice(1, r + 1).filter(Boolean).map(q => q[0]).join('、'), x + 14, by, 11, '#9fd49f', 'left', G.FONT, 700, w - 28); } ctx.restore(); } })();
+    })();
 
   /* ---------- 測試頁 ---------- */
   (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._dj) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;

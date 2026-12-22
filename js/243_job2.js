@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/243_job2.js
- * 版本    : r3.764.0  (2026-12-16)　外觀分頁：「原本外觀」改名「武士」（第二行寫原本外觀）；右側改成跟其他外觀同一版型（標題「武士」＋說明＋右上按鈕＋全身動作預覽），拿掉半身像
+ * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.764.0  (2026-12-16)　外觀分頁：「原本外觀」改名「武士」（第二行寫原本外觀）；右側改成跟其他外觀同一版型（標題「武士」＋說明＋右上按鈕＋全身動作預覽），拿掉半身像
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 舊版    : r3.433.0  (2026-12-05)　外觀分頁：點清單換不了選取（被 sel.look 蓋回）→ 修正
  * 舊版    : r3.390.0  (2026-12-01)　職業調整（明王坦職、武士職業經驗、天照支援、修羅猛攻 15%）；普攻節奏依武器分（重擊倍率＋收招間隔、攻速縮短整套）
- * 舊版    : r3.389.0  (2026-12-04)　新增：職業系統改造（依 2026-12-04_1715_JOB_REWORK_PLAN_v2）＋職業頁重做＋外觀分頁
  * 說明    : 一、五職：武士（初始）、劍聖、修羅、天照、明王；各 Lv1～100。每級固定加成（只在目前職業）；每 10 級一個能力（7 被動＋3 專屬）。
  *               劍聖、修羅、天照、明王：第 2 章起可以轉職（在神社）。月讀、羅剎移除（舊存檔：月讀→劍聖、羅剎→修羅，等級 ×2）。
  *           二、兼修能力：從其他職業「已學會的被動」選，3 格；本職 Lv50、Lv100 各 +1 格（最多 5）。
@@ -18,8 +18,8 @@
  * ========================================================================== */
 'use strict';
 (function () {
-  const GR = G.GROW, M = G.MENU, R = () => G.RPG, H = G.H, ctx = G.ctx, HH = () => G.HERO_H; if (!GR || !M) return;
-  const C = G.C, d = () => R().d();
+  const GR = G.GROW, M = G.MENU, R = () => G.RPG, H = G.H, HH = () => G.HERO_H; if (!GR || !M) return;
+  const d = () => R().d();
   /* ============================ 一、資料 ============================ */
   const P = (lv, n, desc, eff, ex) => [lv, ex ? '專屬' : '被動', n, desc, eff];
   const NJ = [
@@ -197,97 +197,9 @@
     } catch (x) { console.warn('job2', x); } };
 
   /* ============================ 四、職業頁 ============================ */
-  const chain = M.PAGE['職業'];   /* 原本的清單頁（含里歐、純外觀）→ 外觀分頁用 */
-  const UV = () => G.UIV2;
-  const PAL = { samurai: '#8a6a3a', kensei: '#3c6a9a', shura: '#9a2f2a', amaterasu: '#b8862a', myoo: '#7a3a6a' };
-  const fmt = v => (Math.round(v * 100) / 100).toString();
-  const STN = { atkP: ['攻擊', '%'], defP: ['防禦', '%'], hpP: ['生命', '%'], profP: ['熟練度獲得', '%'], crit: ['會心率', '%'], critD: ['會心傷害', '%'], cdr: ['冷卻縮減', '%'], ls: ['吸血', '%'], regen: ['每秒回復', '%'], aoeP: ['範圍傷害', '%'], brkC: ['破防率', '%'], ctrC: ['反擊率', '%'], jxpP: ['職業經驗', '%'], allyDmg: ['夥伴傷害', '%'], dr: ['減傷', '%'] };
-  let pick = null;   /* 兼修選單：{ i } */
-  const RAW = f => function () { const U = UV(), a = arguments, t = this; return U && U.on && U.rawRun ? U.rawRun(() => f.apply(t, a)) : f.apply(t, a); };
-  M.PAGE['職業'] = RAW(function (x, y, w, h) { const { hit, button } = M.ui, j = jd(), U = UV(), cur = j.cur, sel = JB[M.sel.jobN] ? M.sel.jobN : cur, job = JB[sel], L = jlv(sel), fs = G.FS();
-    /* 頂部：五張職業卡 */
-    const ch = 58 * Math.min(1.15, fs), gap = 6, cw = (w - gap * 4) / 5;
-    NJ.forEach((jb, i) => { const cx = x + i * (cw + gap), ok = GR.reqOk(jb), lv = jlv(jb.id), on = jb.id === sel, isCur = jb.id === cur;
-      if (U && U.on) U.card(cx, y, cw, ch); else { ctx.fillStyle = 'rgba(239,229,210,.95)'; G.rr(cx, y, cw, ch, 8); ctx.fill(); }
-      if (isCur) { ctx.fillStyle = 'rgba(246,227,189,.9)'; G.rr(cx + 2, y + 2, cw - 4, ch - 4, 7); ctx.fill(); }
-      ctx.strokeStyle = on ? '#7a3a1a' : isCur ? '#c9902f' : 'rgba(0,0,0,0)'; ctx.lineWidth = on ? 2.5 : 2; G.rr(cx + 1, y + 1, cw - 2, ch - 2, 8); ctx.stroke();
-      ctx.fillStyle = PAL[jb.id]; ctx.fillRect(cx + 8, y + 8, 4, ch * 0.42);
-      G.txt(jb.n, cx + 18, y + 8 + ch * 0.2, 15, ok ? '#2a1d10' : '#9a8a70', 'left', G.FONT_S, 900);
-      G.txt(ok ? 'Lv ' + lv : '🔒', cx + cw - 8, y + 8 + ch * 0.2, 12, ok ? '#5a3220' : '#9a8a70', 'right', G.FONT, 800);
-      G.txt(ok ? jb.role : GR.reqText(jb), cx + 18, y + ch * 0.62, 10, '#7a5a3a', 'left', G.FONT, 600);
-      const bw = cw - 16, r = lv >= jb.max ? 1 : Math.min(1, (j.xp[jb.id] || 0) / need(Math.max(1, lv))); ctx.fillStyle = 'rgba(120,90,50,.2)'; G.rr(cx + 8, y + ch - 10, bw, 4, 2); ctx.fill(); ctx.fillStyle = PAL[jb.id]; G.rr(cx + 8, y + ch - 10, bw * (ok ? r : 0), 4, 2); ctx.fill();
-      if (isCur) { ctx.fillStyle = '#7a3a1a'; G.rr(cx + cw - 38, y + ch * 0.46, 32, 15, 7); ctx.fill(); G.txt('目前', cx + cw - 22, y + ch * 0.46 + 8, 9, '#fff3d6', 'center', G.FONT, 800); }
-      hit(cx, y, cw, ch, () => { M.sel.jobN = jb.id; M.sel.abN = null; pick = null; }); });
-    const y2 = y + ch + 8, h2 = h - ch - 8, lw = Math.max(170, Math.min(240, w * 0.3)), rx = x + lw + 8, rw = w - lw - 8;
-    /* 左：加成合計＋轉職 */
-    if (U && U.on) { U.card(x, y2, lw, h2); U.plaque(job.n + ' Lv' + L + ' 加成', x + 10, y2 + 8, 12); } else G.txt(job.n + ' Lv' + L, x + 10, y2 + 16, 13, C.gold, 'left');
-    let yy = y2 + 40 * fs; const RW = 24 * fs;
-    for (const k in job.per) { const [n, u] = STN[k] || [k, '']; const v = job.per[k] * L, neg = k === 'cdr'; if (U && U.zebra) U.zebra(Object.keys(job.per).indexOf(k), x + 6, yy - RW / 2, lw - 12, RW - 2);
-      G.txt(n, x + 12, yy, 12, '#3a2a18', 'left', G.FONT, 700); G.txt((neg ? '−' : '+') + fmt(v) + u, x + lw - 12, yy, 13, '#7a3a1a', 'right', G.FONT, 900); yy += RW; }
-    G.txt(L >= job.max ? '已滿級' : '下一級 ' + Math.floor(j.xp[sel] || 0) + '／' + need(Math.max(1, L)), x + 12, yy + 2, 10, '#7a5a3a', 'left', G.FONT, 600);
-    const ok = GR.reqOk(job), canC = GR.canChange(), lo = !!(G.LEON && G.LEON.on && G.LEON.on());
-    const blabel = sel === cur && !lo ? '目前職業' : !ok ? GR.reqText(job) : canC ? '轉職為' + job.n : '轉職需在神社';
-    button(x + 10, y2 + h2 - 40, lw - 20, 30, blabel, sel === cur && !lo || !ok || !canC ? null : () => { if (GR.change(sel)) { pick = null; } }, sel === cur && !lo || !ok || !canC ? 'off' : 'main');
-    /* 右上：能力路線 */
-    const rh1 = Math.round(h2 * 0.6); if (U && U.on) { U.card(rx, y2, rw, rh1); U.plaque('能力路線', rx + 10, y2 + 8, 12); }
-    const nw = (rw - 20 - 9 * 4) / 10, nh = Math.min(rh1 - 96 * fs, 54 * fs), ny = y2 + 34 * fs, abSel = M.sel.abN !== null && M.sel.abN !== undefined ? M.sel.abN : job.ab.findIndex(a => L < a[0]) - 1;
-    job.ab.forEach((a, i) => { const nx = rx + 10 + i * (nw + 4), got = L >= a[0], ex = a[1] === '專屬', on = i === abSel;
-      ctx.fillStyle = got ? 'rgba(246,227,189,.95)' : 'rgba(210,198,175,.75)'; G.rr(nx, ny, nw, nh, 6); ctx.fill();
-      if (ex) { ctx.strokeStyle = '#b8442f'; ctx.lineWidth = 2; G.rr(nx + 1, ny + 1, nw - 2, nh - 2, 6); ctx.stroke(); }
-      if (on) { ctx.strokeStyle = '#2a1d10'; ctx.lineWidth = 2.5; G.rr(nx, ny, nw, nh, 6); ctx.stroke(); }
-      ctx.fillStyle = got ? (ex ? '#b8442f' : PAL[job.id]) : '#c9b28a'; ctx.beginPath(); ctx.arc(nx + nw / 2, ny + nh * 0.32, Math.min(nw, nh) * 0.2, 0, 6.283); ctx.fill();
-      G.txt(String(a[0]), nx + nw / 2, ny + nh * 0.32 + 1, 9, '#fff', 'center', G.FONT, 900);
-      const [t, s] = U && U.fit ? U.fit(a[2], nw - 4, 11, 800) : [a[2], 11]; G.txt(t, nx + nw / 2, ny + nh * 0.74, s, got ? '#2a1d10' : '#8a7a64', 'center', G.FONT_S, 800);
-      hit(nx, ny, nw, nh, () => { M.sel.abN = i; }); });
-    const A0 = job.ab[Math.max(0, abSel)]; if (A0) { const got = L >= A0[0], ty = ny + nh + 13 * fs;
-      G.txt('Lv' + A0[0] + ' ' + A0[2] + '（' + (A0[1] === '專屬' ? '專屬' : '被動・可兼修') + (got ? '' : '・未學會') + '）', rx + 12, ty, 12, A0[1] === '專屬' ? '#b8442f' : '#3c5a7a', 'left', G.FONT, 900);
-      G.wrap(A0[3], rw - 24).slice(0, 2).forEach((l, i) => G.txt(l, rx + 12, ty + 17 * fs + i * 15 * fs, 11.5, '#2a1d10', 'left', G.FONT, 600)); }
-    /* 右下：兼修能力 */
-    const y3 = y2 + rh1 + 6, h3 = h2 - rh1 - 6, nS = GR.extSlots(); if (U && U.on) { U.card(rx, y3, rw, h3); U.plaque('兼修能力 ' + j.ext.slice(0, nS).filter(Boolean).length + '／' + nS + (sel !== cur ? '（目前職業：' + JB[cur].n + '）' : ''), rx + 10, y3 + 8, 12); }
-    const sw = (rw - 20 - 4 * 6) / 5, sh = h3 - 40 * fs, sy = y3 + 32 * fs, lvC = jlv(cur), valid = GR.extList();
-    for (let i = 0; i < 5; i++) { const sx = rx + 10 + i * (sw + 6), open = i < nS, k = j.ext[i] && valid.includes(j.ext[i]) ? j.ext[i] : null;
-      ctx.fillStyle = !open ? 'rgba(200,188,165,.7)' : k ? 'rgba(246,227,189,.95)' : 'rgba(225,214,190,.9)'; G.rr(sx, sy, sw, sh, 6); ctx.fill();
-      if (pick && pick.i === i) { ctx.strokeStyle = '#7a3a1a'; ctx.lineWidth = 2.5; G.rr(sx, sy, sw, sh, 6); ctx.stroke(); }
-      if (!open) { G.txt('🔒', sx + sw / 2, sy + sh * 0.35, 13, '#8a7a64', 'center'); G.txt(JB[cur].n + ' Lv' + (i === 3 ? 50 : 100), sx + sw / 2, sy + sh * 0.7, 10, '#8a7a64', 'center', G.FONT, 700); continue; }
-      if (!k) { G.txt('＋', sx + sw / 2, sy + sh / 2, 22, '#9a8a70', 'center', G.FONT, 500); hit(sx, sy, sw, sh, () => { pick = pick && pick.i === i ? null : { i }; }); continue; }
-      const [jb, a] = GR.abOf(k); G.txt(a[2], sx + 8, sy + 14 * fs, 13, '#2a1d10', 'left', G.FONT_S, 900);
-      ctx.fillStyle = PAL[jb.id]; G.rr(sx + sw - 36, sy + 6, 30, 15, 4); ctx.fill(); G.txt(jb.n, sx + sw - 21, sy + 14, 9, '#fff', 'center', G.FONT, 800);
-      G.wrap(a[3], sw - 14).slice(0, Math.max(1, Math.floor((sh - 26 * fs) / (14 * fs)))).forEach((l, q) => G.txt(l, sx + 7, sy + 32 * fs + q * 14 * fs, 10, '#3a2a18', 'left', G.FONT, 600));
-      hit(sx, sy, sw, sh, () => { pick = { i }; }); }
-    if (pick) drawPick(x, y, w, h); });
   /* 兼修選單（蓋在職業頁上） */
-  function drawPick(x, y, w, h) { const { hit, button } = M.ui, j = jd(), U = UV(), i = pick.i, list = GR.extList().filter(k => !j.ext.some((e, q) => q !== i && e === k)), fs = G.FS();
-    const pw = Math.min(520, w - 40), ph = h - 30, px = x + (w - pw) / 2, py = y + 15; hit(x, y, w, h, () => {});
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y, w, h); if (U && U.on) { U.card(px, py, pw, ph); U.plaque('選擇兼修能力（第 ' + (i + 1) + ' 格）', px + 12, py + 10, 12); }
-    const RH = 34 * fs, top = py + 40 * fs, off = M.ui.scrollArea('j2pick', px, top, pw, ph - 90 * fs, list.length * RH + 6); M.ui.clip(px, top, pw, ph - 90 * fs);
-    if (!list.length) G.txt('還沒有可以兼修的被動——練其他職業到 Lv10 以上', px + pw / 2, top + 30, 12, '#7a5a3a', 'center', G.FONT, 700);
-    list.forEach((k, n) => { const yy = top + n * RH + off; if (yy + RH < top || yy > top + ph) return; const [jb, a] = GR.abOf(k), on = j.ext[i] === k; if (U && U.zebra) U.zebra(n, px + 8, yy, pw - 16, RH - 2);
-      if (on) { ctx.strokeStyle = '#7a3a1a'; ctx.lineWidth = 2; G.rr(px + 8, yy, pw - 16, RH - 2, 5); ctx.stroke(); }
-      ctx.fillStyle = PAL[jb.id]; G.rr(px + 14, yy + RH / 2 - 8, 34, 16, 4); ctx.fill(); G.txt(jb.n, px + 31, yy + RH / 2, 10, '#fff', 'center', G.FONT, 800);
-      G.txt(a[2], px + 56, yy + RH / 2, 13, '#2a1d10', 'left', G.FONT_S, 900); G.txt(G.wrap(a[3], pw - 150)[0], px + 120, yy + RH / 2, 11, '#3a2a18', 'left', G.FONT, 600);
-      hit(px + 8, yy, pw - 16, RH - 2, () => { j.ext[i] = k; pick = null; R().recalc(); G.SAVE.markDirty(); }); });
-    ctx.restore();
-    const by = py + ph - 42 * fs; button(px + 12, by, (pw - 36) / 2, 30, '卸下', j.ext[i] ? () => { j.ext[i] = null; pick = null; R().recalc(); G.SAVE.markDirty(); } : null, j.ext[i] ? null : 'off');
-    button(px + 24 + (pw - 36) / 2, by, (pw - 36) / 2, 30, '關閉', () => { pick = null; }); }
   /* 外觀分頁：原本的清單頁，只留武士（原本外觀）＋里歐＋純外觀 */
   if (!M.TABS.includes('外觀')) { const i = M.TABS.indexOf('修練'); M.TABS.splice(i < 0 ? M.TABS.length : i + 1, 0, '外觀'); }
   if (M.GROUPS && M.GROUPS[0] && !M.GROUPS[0][1].some(s => s[1] === '外觀')) M.GROUPS[0][1].push(['外觀', '外觀']);
-  let lookRestore;   /* r3.433.0：點清單是在畫面之外觸發（寫進 sel.job），下一格又被 sel.look 蓋掉 → 換不了外觀。偵測 sel.job 被點過就收進 sel.look */
-  M.PAGE['外觀'] = function (x, y, w, h) { if (!chain) return; if (lookRestore !== undefined && M.sel.job !== lookRestore.v) { M.sel.look = M.sel.job; M.sel.job = lookRestore.v; } const JS = GR.JOBS.slice(), keep = GR.JOBS.filter(q => q.id === 'samurai'), sj = M.sel.job, j = jd(), n0 = M.hits.length;
-    GR.JOBS.length = 0; keep.forEach(q => GR.JOBS.push(q)); M.sel.job = M.sel.look || 'samurai';
-    const tx0 = G.txt; G.txt = function (t) { if (typeof t === 'string') { if (/^職業總等級/.test(t)) arguments[0] = '外觀（只換樣子，招式與能力不變）'; else if (/^Lv \d+／100$/.test(t)) arguments[0] = '原本外觀'; else if (t === '目前' || t === '可轉職' || t === '已滿級') arguments[0] = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) ? '使用中' : '可換'; } return tx0.apply(this, arguments); };
-    try { chain.call(this, x, y, w, h); } finally { G.txt = tx0; M.sel.look = M.sel.job; M.sel.job = sj; lookRestore = { v: sj }; GR.JOBS.length = 0; JS.forEach(q => GR.JOBS.push(q)); }
-    if (!M.sel.look || M.sel.look === 'samurai') (() => { const lw = Math.min(280, w * 0.44), rx = x + lw + 10, rw = w - lw - 10, C = G.C, A = G.ANIM;
-      M.hits = M.hits.filter((b, q) => q < n0 || b.x < rx - 2); ctx.fillStyle = '#16100f'; ctx.fillRect(rx, y, rw, h); M.ui.box(rx, y, rw, h);   /* 不走 RAW：讓羊皮紙主題照常換色（同 176 panel） */
-      /* r3.764.0：跟其他外觀同一版型（176_skin2 panel）：標題、右上按鈕、說明、全身預覽 */
-      let yy = y + 20; G.txt('武士', rx + 14, yy, 16, C.gold, 'left', G.FONT, 900);
-      const using = (j.skin || 'samurai') === 'samurai' && !(G.LEON && G.LEON.on && G.LEON.on()) && !(G.SKIN2 && G.SKIN2.cur && G.SKIN2.cur()), bw = Math.round(104 * Math.max(1, G.FS()));
-      M.ui.button(rx + rw - bw - 10, yy - 12, bw, 26, using ? '外觀使用中' : '換此外觀', using ? null : () => { if (G.LEON && G.LEON.on && G.LEON.on() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin('samurai'); R().recalc(); G.UI.toast('外觀：武士'); }, using ? 'main' : '');
-      yy += 24; ctx.font = `600 ${11 * G.FS()}px ${G.FONT}`; for (const l of G.wrap('紅頭帶、朱紅鎧甲的武士。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', rw - 28)) { G.txt(l, rx + 14, yy, 11, C.ink, 'left', G.FONT, 600); yy += 17 * G.FS(); }
-      /* 預覽：主角本身的動作（待機＋普攻輪播），用目前武器 */
-      const u = G.WPN && G.WPN.unit && G.WPN.unit(), py = y + h - 16, ph = Math.min(h - (yy - y) - 30, 170); if (!u || !A || ph < 60) return;
-      const seq = ['idle', 'attack_1', 'attack_2', 'attack_3'].filter(k => u.act[k]); if (!seq.length) return;
-      const tt = performance.now(), per = 1600, rec = u.act[seq[Math.floor(tt / per) % seq.length]], fr = A.frameAt(rec, rec.loop ? tt % per : (tt % per) * 1.2), sc = ph * 0.78 / (u.refH || 130), cx = rx + rw * 0.42;
-      ctx.save(); ctx.beginPath(); ctx.rect(rx + 2, yy, rw - 4, py - yy + 8); ctx.clip(); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(cx, py, 22, 7, 0, 0, 6.283); ctx.fill(); A.draw(u, fr, cx, py, sc, false, 1); ctx.restore(); })(); };
-  G.JOB2 = { NJ, need, migrate, J, pick: i => { pick = i === null ? null : { i }; } };
+  G.JOB2 = { NJ, need, migrate, J };
 })();

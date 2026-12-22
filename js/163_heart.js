@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
  * 舊版    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）
  * 舊版    : r3.789.0  (2026-12-17)　任務「可接」改卡片（委託人頭像、前往直接傳到委託人旁）
- * 舊版    : r3.753.0  (2026-12-14)　掃墳回響 id 改 h6b（原與還白羽共用 h6），舊檔一次性轉換
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -77,24 +77,7 @@
     ctx.beginPath(); ctx.moveTo(-fs * 1.1, -fs * 1.5); ctx.quadraticCurveTo(0, -fs * 1.9, fs * 1.1, -fs * 1.5); ctx.quadraticCurveTo(fs * 1.5, -fs * 0.9, fs * 1.0, -fs * 0.4); ctx.lineTo(fs * 0.25, -fs * 0.35); ctx.lineTo(0, 0); ctx.lineTo(-fs * 0.2, -fs * 0.35); ctx.lineTo(-fs * 1.0, -fs * 0.4); ctx.quadraticCurveTo(-fs * 1.5, -fs * 0.9, -fs * 1.1, -fs * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#b0452c'; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(i * fs * 0.5, -fs * 0.95 + Math.sin(G.t / 9 + i) * fs * 0.08, fs * 0.14, 0, 6.283); ctx.fill(); } ctx.restore(); };
   /* 夥伴頁「心事」分頁 */
-  const SN = ['還沒到時候', '想跟你說', '進行中', '已解開'], SCOL = ['#9a9488', '#ffd65a', '#6fb0f0', '#86cf8f'];
   HT.mark = pid => HT.state(pid) === 1;
-  HT.page = function (pid, x, y, w, h) { const C = G.C, M = G.MENU, U = M.ui, fs = G.FS(), hh = HT.by[pid], def = PY.DEF[pid];
-    if (!hh) { G.txt('這位夥伴目前沒有心事。', x + w / 2, y + 40, 13, C.sub, 'center', G.FONT_S, 700); return; }
-    const st = HT.state(pid), q = hh.q, fim = G.IMG[def.face], PW = 64; if (fim) { ctx.save(); G.rr(x + w - PW - 14, y + 2, PW, PW, 8); ctx.clip(); ctx.drawImage(fim, x + w - PW - 14, y + 2, PW, PW); ctx.restore(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(x + w - PW - 13.5, y + 2.5, PW - 1, PW - 1, 8); ctx.stroke(); }
-    G.txt(st >= 2 ? q.title : hh.name, x + 14, y + 12, 16, '#fff3d6', 'left', G.FONT_S, 900);
-    if (G.UIV2 && G.UIV2.on) G.UIV2.plaque(SN[st], x + 14, y + 26, 10);   /* r3.275.0：狀態改漆木牌 */
-    else { ctx.font = `800 ${10 * fs}px ${G.FONT}`; const t = SN[st], tw = ctx.measureText(t).width + 14, bh = 17 * fs; ctx.fillStyle = SCOL[st]; G.rr(x + 14, y + 26, tw, bh, 4); ctx.fill(); G.txt(t, x + 14 + tw / 2, y + 26 + bh / 2 + 1, 10, '#1c1410', 'center', G.FONT, 800); }
-    const bx = x + 14, bw = w - 28, by = y + PW + 14, bh = Math.min(h - PW - 60, 150 * fs); ctx.fillStyle = 'rgba(0,0,0,.32)'; G.rr(bx, by, bw, bh, 8); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.25)'; G.rr(bx + .5, by + .5, bw - 1, bh - 1, 8); ctx.stroke();
-    const lines = []; const put = (t, col, sz, wt) => { ctx.font = `${wt || 500} ${(sz || 12) * fs}px ${G.FONT}`; for (const l of G.wrap(t, bw - 28)) lines.push([l, col || C.ink, sz || 12, wt || 500]); };
-    if (st === 0) { put(hh.who + '好像有話放在心裡，只是還沒到開口的時候。', C.ink); }
-    else if (st === 1) { put('「' + hh.open[0] + '」', '#fff3d6', 13, 700); put(safe() ? '現在就可以聽他說。' : '回到神社或城鎮，就可以聽他說。', C.sub, 11); }
-    else if (st === 2) { const s = Q.state(hh.qid), step = q.steps[s.s] || {}; put(q.desc || '', C.ink); put('▶ ' + (step.text || step.label || '繼續前進') + (step.map && G.D.scenes[step.map] ? '　｜' + G.D.scenes[step.map].name : ''), '#ffd65a', 12, 700); }
-    else { put(q.desc || '', C.sub, 11); put('這件事，你陪他走完了。', C.ink); put('效果：' + hh.eff, '#86cf8f', 12, 700); }
-    let ly = by + 14 + 6 * fs; for (const [l, col, sz, wt] of lines) { if (ly > by + bh - 8) break; G.txt(l, bx + 14, ly, sz, col, 'left', G.FONT, wt); ly += (sz + 7) * fs; }
-    const byb = by + bh + 8, bwid = Math.max(110, 96 * fs);
-    if (st === 1 && safe()) U.button(x + w - 14 - bwid, byb, bwid, 32, '聽' + hh.who + '說', () => { M.close(); HT.talk(pid); }, 'main');
-    if (st === 2) { const d = G.RPG.d(), tr = d.track === hh.qid; U.button(x + w - 14 - bwid, byb, bwid, 32, tr ? '追蹤中 ✓' : '追蹤這件事', () => { d.track = tr ? null : hh.qid; G.SAVE.markDirty(); }, tr ? 'main' : ''); } };
   /* 任務頁「可接」：心事排最前，其餘是地圖上有人在等的委託 */
   HT.openRows = function () { const R = [];
     for (const h of L) if (HT.state(h.pid) === 1) R.push({ k: '心事', t: h.name, d: h.who + '有話想跟你說　｜　回神社或城鎮時會開口', heart: h.pid, nm: h.who, pid: h.pid });
@@ -112,28 +95,6 @@
     const m = (G.QST.marks || []).find(m => m.id === gq.id + ':giver' && m.x > -999); if (!m) return; const L = SC.def.w || 2000, dx = m.x > L / 2 ? -70 : 70;
     H.x = m.x + dx; H.y = m.y + 6; H.face = dx > 0 ? -1 : 1; if (SC.snapCam) SC.snapCam(); HT.goQ = null; }, 200);
   const qRank = r => r.heart ? -1 : (r.q && r.q.giver.map === G.SC.id ? 0 : 1);
-  HT.openPage = function (x, top, w, hgt) { const C = G.C, U = G.MENU.ui, fs = G.FS(), CH = Math.round(62 * fs), GAP = 8, AV = CH - 14;
-    const R = HT.openRows().map((r, i) => Object.assign(r, { i })).sort((a, b) => qRank(a) - qRank(b) || (a.ch || 0) - (b.ch || 0) || a.i - b.i);
-    const off = U.scrollArea('qopen', x, top, w, hgt, R.length * (CH + GAP) + 16); U.clip(x, top, w, hgt); let yy = top + 10 + off;
-    if (!R.length) G.txt('目前沒有等著你的委託。', x + w / 2, top + 40, 13, C.sub, 'center', G.FONT_S, 700);
-    for (const r of R) { if (yy > top + hgt || yy + CH < top) { yy += CH + GAP; continue; } const hot = !!r.heart, cx = x + 10, cw = w - 20;
-      ctx.fillStyle = hot ? 'rgba(170,110,40,.20)' : r.q && qRank(r) === 0 ? 'rgba(120,150,80,.13)' : 'rgba(110,80,50,.08)'; G.rr(cx, yy, cw, CH, 8); ctx.fill();
-      ctx.strokeStyle = hot ? 'rgba(170,110,40,.55)' : 'rgba(110,80,50,.25)'; ctx.lineWidth = 1; G.rr(cx + .5, yy + .5, cw - 1, CH - 1, 8); ctx.stroke();
-      const ax = cx + 7, ay = yy + 7; ctx.fillStyle = 'rgba(60,40,24,.16)'; G.rr(ax, ay, AV, AV, 6); ctx.fill();
-      const BK = G.DLG.bustKey, bk = BK ? (r.nm && BK(r.nm)) || (r.pid && BK('#' + r.pid)) : null, im = bk && G.IMG[bk];
-      if (im) { const sw = im.width * 0.62, sx = (im.width - sw) / 2, sy = im.height * 0.04; ctx.save(); G.rr(ax, ay, AV, AV, 6); ctx.clip(); ctx.drawImage(im, sx, sy, sw, sw, ax, ay, AV, AV); ctx.restore(); }
-      else G.txt((r.nm || r.t || '？').replace(/^[（(]/, '').slice(0, 1), ax + AV / 2, ay + AV / 2 + 1, 18, C.sub, 'center', G.FONT_S, 900);
-      const tx = ax + AV + 12, bw = Math.round(84 * Math.min(fs, 1.15)), tw = cw - (tx - cx) - bw - 20;
-      ctx.font = `800 ${11 * fs}px ${G.FONT}`; const kw = ctx.measureText(r.k).width + 14, kh = 18 * fs, ky = yy + CH * 0.33 - kh / 2;
-      ctx.fillStyle = hot ? '#b0742c' : r.k === '委託' ? '#8a3a2a' : '#5a6a3a'; G.rr(tx, ky, kw, kh, 4); ctx.fill(); G.txt(r.k, tx + kw / 2, ky + kh / 2 + 1, 11, '#fbf0d8', 'center', G.FONT, 800);
-      ctx.font = `900 ${14 * fs}px ${G.FONT_S}`; let t = r.t; while (t.length > 2 && ctx.measureText(t).width > tw - kw - 10) t = t.slice(0, -1); if (t !== r.t) t = t.slice(0, -1) + '…';
-      G.txt(t, tx + kw + 10, yy + CH * 0.33, 14, C.ink, 'left', G.FONT_S, 900);
-      G.txt(r.d, tx, yy + CH * 0.72, 11, C.sub, 'left', G.FONT, 600);
-      const bx = cx + cw - bw - 10, by = yy + (CH - 30) / 2;
-      if (hot) U.button(bx, by, bw, 30, '去夥伴頁', () => { const ids = Object.keys(PY.DEF); G.MENU.sel.pt = ids.indexOf(r.heart); G.MENU.sel.ptab = 4; const i = G.MENU.TABS.indexOf('夥伴'); if (i >= 0) G.MENU.show(i); }, '');
-      else if (r.q) { const why = goWhy(r.q); U.button(bx, by, bw, 30, why ? '無法前往' : G.SC.id === r.q.giver.map ? '找委託人' : '前往', () => why ? G.UI.toast(why) : HT.goGiver(r.q), why ? 'off' : 'main'); }
-      yy += CH + GAP; }
-    ctx.restore(); };
   HT.openCount = () => HT.openRows().length; HT.goWhy = goWhy; HT.qRank = qRank;
 })();
 

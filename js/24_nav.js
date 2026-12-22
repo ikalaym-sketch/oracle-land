@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）；r3.817.0：天下爭霸合戰中不畫出入口
  * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.393.0  (2026-12-01)　祈願石改用對話框敘述（拿掉回復＋存檔）；店家對話選項拿掉強化／副本等系統用語
- * 舊版    : r3.305.1  (2026-12-01)　封印門關著時，任務欄寫出還缺的主線
  * 變更    : r3.11.1 祈願石兼歸城點：章節第一站（與頭目已擊敗的頭目圖）一律放祈願石，互動多「回兩岸城」；
  *           位置改為固定（依地圖 id 決定，不再每次隨機）、靠路邊但底座完全在可走範圍內、從入口走得到、避開出口／NPC 站位。
  * 變更    : r3.7.0 重寫物件擺放：
@@ -30,8 +30,8 @@
   const exitPt = p => { if (p._pt && p._pt.id === SC.id) return p._pt;
     let x, y, dir; if (p.rect) { x = (p.rect[0] + p.rect[2]) / 2; y = p.rect[1] - 16; dir = 0; } else { x = p.line[0][0] + (p.id === 'west' ? 60 : -60); y = (p.line[0][1] + p.line[1][1]) / 2; dir = p.id === 'west' ? -1 : 1; }
     const q = SC.snap ? SC.snap(x, y, 'open', 140) : null; if (q) { x = q[0]; y = q[1]; } return (p._pt = { x, y, dir, id: SC.id }); };
-  function tag(x, y, text, col, bg, Z) { ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); const f = 10 * G.FS(); ctx.font = `800 ${f}px ${G.FONT}`;
-    const w = ctx.measureText(text).width + 16, p = SC.toScreen(x, y), sl = G.SAFE.l || 0, ox = p.y < 260 + G.SAFE.t && p.x - w / 2 < 158 + sl ? 158 + sl - (p.x - w / 2) : p.y > G.LH - 225 && p.x + w / 2 > G.LW - 280 ? (G.LW - 280) - (p.x + w / 2) : 0; ctx.translate(ox, 0); ctx.fillStyle = bg;   /* r3.21.0：避開左上頭像區與右下按鍵區 */ G.rr(-w / 2, -f - 10, w, f + 10, 8); ctx.fill(); G.txt(text, 0, -f / 2 - 4, 10, col, 'center', G.FONT, 800); ctx.restore(); }
+  function tag(x, y, text, on, Z) { const w = G.SUMI.wd(text, 11) + 36, p = SC.toScreen(x, y), sl = G.SAFE.l || 0, ox = p.y < 260 + G.SAFE.t && p.x - w / 2 < 158 + sl ? 158 + sl - (p.x - w / 2) : p.y > G.LH - 225 && p.x + w / 2 > G.LW - 280 ? (G.LW - 280) - (p.x + w / 2) : 0;   /* r3.21.0：避開左上頭像區與右下按鍵區 */
+    ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(ox, -11 * G.FS(), text, { z: 11, on }); ctx.restore(); }
   /* 畫一個 P7 物件：k＝動作名，h＝指定高度（0＝依素材規格），陰影層自動找 */
   function drawProp(u, k, x, y, h, alpha) { const rec = u.act[k]; if (!rec) return; const f = rec.f[0], s = SC.depth(y), sc = h ? h * s / f[3] : K * s;
     const sk = k.replace(/_(idle|intact|broken|closed|open|locked|disabled|static)$/, '_shadow'), sh = u.act[sk];
@@ -50,18 +50,8 @@
       if (pt.dir) { const y = pt.y - 30 * s, x = pt.x + pt.dir * (18 + Math.sin(G.t * 0.1) * 4) * s; ctx.fillStyle = L ? 'rgba(230,110,100,.85)' : 'rgba(255,236,190,.9)';
         ctx.beginPath(); ctx.moveTo(x + pt.dir * 10 * s, y); ctx.lineTo(x - pt.dir * 4 * s, y - 8 * s); ctx.lineTo(x - pt.dir * 4 * s, y + 8 * s); ctx.fill(); }
       else { const y = pt.y - 26 + Math.sin(G.t * 0.1) * 4; ctx.fillStyle = 'rgba(255,236,190,.9)'; ctx.beginPath(); ctx.moveTo(pt.x, y + 9); ctx.lineTo(pt.x - 8, y - 5); ctx.lineTo(pt.x + 8, y - 5); ctx.fill(); }
-      if (L && nearL) tag(pt.x, pt.y - 46 * s, (L ? '封・' : pt.dir < 0 ? '← ' : pt.dir > 0 ? '' : '↓ ') + nm(p.to) + (pt.dir > 0 && !L ? ' →' : ''), L ? '#ffd0c8' : '#fff3cf', L ? 'rgba(120,30,24,.85)' : 'rgba(20,14,16,.78)', Z); }
+      if (L && nearL) tag(pt.x, pt.y - 46 * s, '封・' + nm(p.to), 1, Z); }
   };
-  /* ---------- 畫面外的出口：邊緣小箭頭 ---------- */
-  function edges() { const d = SC.def; if (!d || G.HUD2 || G.MENU.open || G.DLG.active()) return; const tg = G.STORY.target(), m = 26, top = 70 + G.SAFE.t;
-    for (const p of d.portals) { if (!showable(p) || SC.lock[p.id]) continue; const pt = exitPt(p); if (tg && Math.hypot(tg.x - pt.x, tg.y - pt.y) < 90) continue;
-      const q = SC.toScreen(pt.x, pt.y - 30); if (q.x > -140 && q.x < G.LW + 140 && q.y > -40 && q.y < G.LH + 20) continue;   // r3.27.0：名牌還看得到就不畫邊緣箭頭（避免重複）   // 標記在畫面內就不畫邊緣箭頭
-      const right = q.x > G.LW / 2, bot = right ? G.LH * 0.28 : G.LH * 0.6, x = Math.max(m, Math.min(G.LW - m, q.x)), y = Math.max(top, Math.min(bot, q.y));
-      ctx.save(); ctx.globalAlpha = 0.8; ctx.fillStyle = 'rgba(227,194,122,.9)'; ctx.beginPath();
-      if (right) { ctx.moveTo(x + 9, y); ctx.lineTo(x - 3, y - 8); ctx.lineTo(x - 3, y + 8); } else { ctx.moveTo(x - 9, y); ctx.lineTo(x + 3, y - 8); ctx.lineTo(x + 3, y + 8); } ctx.fill();
-      ctx.font = `700 ${10 * G.FS()}px ${G.FONT}`; const t = nm(p.to), w = ctx.measureText(t).width + 12, tx = right ? x - 14 - w : x + 14;
-      ctx.fillStyle = 'rgba(12,8,10,.65)'; G.rr(tx, y - 9, w, 18, 9); ctx.fill(); G.txt(t, tx + w / 2, y + 0.5, 10, '#f3d98a', 'center', G.FONT, 700); ctx.restore(); } }
-  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); edges(); };
   /* ---------- 沒有劇情的地圖：自動目標＝往東 ---------- */
   const fwd = () => { const d = SC.def; if (!d || d.safe || !G.WORLD.is(SC.id)) return null; const p = d.portals.find(q => q.id === 'east' && showable(q) && q.to !== 'END'); return p && !SC.lock.east ? p : null; };
   const tg0 = G.STORY.target.bind(G.STORY);

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
  * 舊版    : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
  * 舊版    : r3.787.0  (2026-12-17)　AMB.add：圖集有但路人索引沒登記的人物，現場補索引（不再整個人不出現）
- * 舊版    : r3.732.0  (2026-12-13)　頭上記號與頭頂間距加大
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -206,11 +206,8 @@
     else A.draw(n.un, fr, n.x, n.y - lift, sc, n.face < 0, n.alpha);
     const qOn = n.shop && G.QST && G.QST.marks && G.QST.marks.some(m => m.q && m.x > -999 && Math.abs(m.x - n.x) < 24 && Math.abs(m.y - n.y) < 24);   /* r3.153.1：店家身上有任務標記時，只留任務名牌（不疊兩個） */
     if ((n.shop && !qOn) || (G.UI.near && G.UI.near.amb === n && !qOn)) { const top = n.y - lift - n.un.refH * sc - 6, Z = SC.view().Z;   // 名牌（固定螢幕大小）
-      ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); const lab = n.shop && G.SHOP ? D.SHOPN[G.SHOP.type(n.shop)] : n.name, f = 10 * G.FS();
-      ctx.font = `700 ${f}px ${G.FONT}`; const w = ctx.measureText(lab).width + (n.shop ? 26 : 12);
-      ctx.fillStyle = n.shop ? 'rgba(120,70,20,.88)' : 'rgba(12,8,10,.7)'; G.rr(-w / 2, -f - 8, w, f + 8, 6); ctx.fill();
-      if (n.shop && G.drawIcon) G.drawIcon('ui_icon_map_shop', -w / 2 + 3, -f - 7, f + 6);
-      G.txt(lab, n.shop ? 7 : 0, -f / 2 - 3.5, 10, '#fff3cf', 'center', G.FONT, 700); ctx.restore(); }
+      ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); const ic = n.shop && G.drawIcon ? Math.round(16 * G.FS()) : 0, T = G.SUMI.tag(0, -11 * G.FS(), n.shop && G.SHOP ? D.SHOPN[G.SHOP.type(n.shop)] : n.name, { z: 11, ico: ic ? ic + 4 : 0, col: n.shop ? '#FFD678' : '#F2E6CC' });
+      if (ic) G.drawIcon('ui_icon_map_shop', T.tx - ic - 4, T.y + (T.h - ic) / 2, ic); ctx.restore(); }
   };
   /* 泡泡：接在 NPCLIFE.draw（世界座標、SC.end 之前）；不可再呼叫 SC.begin（會重畫背景蓋掉所有角色） */
   const ld0 = G.NPCLIFE.draw; G.NPCLIFE.draw = function (Z) { ld0(Z); for (const b of AM.bubs) drawBub(b, Z); };
