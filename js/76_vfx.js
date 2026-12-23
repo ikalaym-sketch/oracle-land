@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
+ * Version : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
  * 舊版    : r3.514.0  (2026-12-06)　擊倒菁英 0.15 秒慢動作、斬痕隨機縮放
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
  * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
- * 舊版    : r3.195.0  (2026-11-28)　擴散環（VX.ring）改柔邊衝擊波
  * 變更    : r3.34.0 新增。程式繪製特效元件（規格 VFX_SPEC v2.1 第一節），全部以世界座標＋景深縮放繪製。
  *           元件：ribbon 刀幕／thrust 突刺／ring 衝擊環／crack 裂地／spark 火花／smoke 煙／glow 光暈／wind 風切／
  *                 bolt 雷／glyph 符陣／cut 斬痕（貼在敵人身上）／shard 碎片／beam 光柱／streak 速度線／dim 背景壓暗／ghost 殘影。
@@ -187,7 +187,7 @@
     const df0 = G.drawFx; G.drawFx = function (Z) { const r = df0.apply(this, arguments); for (const p of VX.P) drawProj(p); drawLayer('o'); return r; };
     const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); projStep(); for (const o of VX.L) { if (o.step && o.t >= o.d) { try { o.step(o, o.t - o.d); } catch (x) { console.warn('vx step', x); o.step = null; } } if (o.hold > 0) o.hold--; else o.t++; }   /* r3.316.0：hold＝命中時刀光定住幾格（207） */ VX.L = VX.L.filter(o => o.t < o.life + o.d); if (VX.dimT > 0) VX.dimT--; else VX.dimA = 0; if (VX.wf > 0) VX.wf--; };
     const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); if (VX.wf > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (VX.wf / 4) + ')'; ctx.fillRect(0, 0, G.LW, G.LH); } return r; };
-    const sc0 = G.SC.enter ? G.SC.enter.bind(G.SC) : null; if (sc0) G.SC.enter = function () { VX.L = []; VX.P = []; VX.dimT = 0; return sc0.apply(this, arguments); }; })();
+    const sc0 = G.SC.enter ? G.SC.enter.bind(G.SC) : null; if (sc0) G.SC.enter = function () { VX.L = []; VX.P = []; VX.dimT = 0; if (G.SLASHFX && G.SLASHFX.wipe) G.SLASHFX.wipe(); return sc0.apply(this, arguments); }; })();
   /* 背景壓暗：在角色與特效之前蓋一層（秘傳用）—— 掛在 drawLoot 前面 */
   (function wait2() { if (!G.drawLoot) return setTimeout(wait2, 20); const dl = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0 && VX.dimA > 0) { const cam = SC.cam || { x: 0, y: 0 }; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(8,6,12,' + (VX.dimA * Math.min(1, VX.dimT / 10)) + ')'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); } return dl.apply(this, arguments); }; })();
 })();

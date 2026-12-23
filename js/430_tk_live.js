@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/430_tk_live.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正；r3.825 即時合戰援兵（雙方）
  * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
- * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 說明    : 規劃見專案文件 2026-12-20_1520_TENKA_LIVE_BATTLE_PLAN_v1。
  *           ・TL.start(o)：從天下爭霸進本傳引擎打一場。o = { map（本傳場景 id）, mode（'home'＝本傳合戰守本陣／城門）, hero（天下爭霸武將名）, lv（戰鬥等級）, units（[兵種,…]）, done(res) }
  *           ・本傳存檔隔離：進場前把 G.SAVE.data 換成一份複本（沙盒），戰鬥中 flush 不寫入 localStorage；結束時換回原本那份。
@@ -34,7 +34,7 @@ G.TK = G.TK || {};
       R.S = s; H.hpMax = s.hp; H.hp = Math.min(H.hpMax, old ? H.hp : H.hpMax); return s; }; })();
   /* ---------- 天下爭霸的仗不跑本傳劇情、不畫右上任務列（章節完結橫幅、主線目標都是本傳的） ---------- */
   setTimeout(function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 200);
-    const s0 = G.STORY.step; G.STORY.step = function () { if (TL.on) { if (G.KBPHYS) G.KBPHYS(); return; } return s0.apply(this, arguments); };   /* 劇情不跑，擊退／浮空物理照跑（不然盟友被打飛會卡在空中） */
+    const s0 = G.STORY.step; G.STORY.step = function () { if (TL.on) { if (G.KBPHYS) G.KBPHYS(); if (G.mode === 'play') { G.CAMLOOK = null;   /* 劇情頭目開場會把鏡頭固定在場景某處，等劇情演完才放；天下爭霸不演劇情，鏡頭就一直停在別的地方（斯芬克斯） */ const X = G.OLB && G.OLB.GX; if (X) X.step(); if (G.BOSS && G.BOSS.airStep) G.BOSS.airStep(); } return; }   /* r3.833：頭目招式的畫面閃白、變暗、聚電、主角擊飛也要每格推進——原本停住，宙斯等武將一放招，整場畫面就一直蓋著一層白 */ return s0.apply(this, arguments); };   /* 劇情不跑，擊退／浮空物理照跑（不然盟友被打飛會卡在空中） */
     if (G.STORY.later) { const l0 = G.STORY.later; G.STORY.later = function () { if (TL.on) return; return l0.apply(this, arguments); }; }
   }, 1500);
   /* ---------- 進場 ---------- */
@@ -50,7 +50,7 @@ G.TK = G.TK || {};
   TL.mob = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };   /* 手機：場上人數上限降到 26（卡頓） */
   TL.start = function (o) { if (TL.on) return false; const keep = G.SAVE.data; if (G.UI) { G.UI.ban = null; if (G.UI.bq) G.UI.bq.length = 0; }   /* 之前排著的橫幅不帶進合戰 */
     const sb = G.SAVE.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx', 'glr', 'pad', 'vib']) if (keep && keep[k] !== undefined) sb[k] = keep[k];   /* 全新空白存檔：不帶本傳的外觀、被動修煉、名物、任務進度（只留畫面、音量設定） */
-    sb.flags.prologue = 1; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w; if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }   /* 武器＝出征時選的那把 */
+    sb.flags.prologue = 1; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o); if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }   /* 武器＝出征時選的那把 */
     sb.kz = { gk: 0, lv: {}, dl: {}, up: {}, br: {}, kamon: 0, sel: (o.units || ['spear', 'shield', 'bow', 'gun']).slice(0, 4), clr: {} };
     const gens = (o.gens || [{ n: o.hero, k: 'spear', teams: 0 }]).map(q => Object.assign({}, q)), pool = {};
     for (const q of gens) if (q.k) pool[q.k] = (pool[q.k] || 0) + (q.teams || 0);   /* 一位武將帶一種兵 */
@@ -62,11 +62,13 @@ G.TK = G.TK || {};
     G.SAVE.data = sb; G.MENU.open = false; G.DLG.list = null;
     const H = G.H; G.RPG.init(); G.RPG.recalc(); H.hp = H.hpMax; H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     if (G.BANTER) { G.BANTER.cur = null; if (G.BANTER.queue) G.BANTER.queue.length = 0; } G.mode = 'play'; G.playT = 0; G.SC.enter(o.map); if (G.UI) G.UI.layout(); return true; };   /* 換成合戰的 8 鍵排列 */
+  /* 沒寫武器的仗（守城等）：用武將資料上記的那把（435 出征頁選的） */
+  function heroW(o) { const h = TK.S && TK.S.H && TK.S.H[o.hero]; return (h && h.w) || null; }
   /* ---------- 離場：換回存檔、回天下爭霸 ---------- */
   function leave(res) { if (!TL.on) return; const o = TL.o; try { TL.reinEnd(); } catch (e) { console.warn('tk rein end', e); } TL.errs = []; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}   /* 攻城戰加的牆障礙拿掉 */
-    try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); } catch (e) { console.warn('tk live clean', e); }   /* 友軍頭目、敵方頭目、地圖武將不帶回本傳 */
+    try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); if (G.OLB && G.OLB.GX) G.OLB.GX.reset(); } catch (e) { console.warn('tk live clean', e); }   /* 友軍頭目、敵方頭目、地圖武將不帶回本傳 */
     try { if (G.TK.KZ) { G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
-    delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
+    delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.GLR) G.GLR.TK = null; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
     try { G.RPG.init(); G.RPG.recalc(); } catch (e) {}
     G.mode = 'tenka'; G.MENU.open = false; G.DLG.list = null; if (TK.UI && TK.UI.V && !TK.UI.V.pnl && !['world', 'region'].includes(TK.UI.V.scr)) TK.UI.open('world');   /* 打完回到原本的畫面（地區畫面就留在地區） */
     try { bring(res); } catch (e) { console.warn('tk bring', e); }
@@ -152,7 +154,7 @@ G.TK = G.TK || {};
   /* ---------- r3.824：進合戰前，雙方武將的圖、動作、招式特效全部載好才進場（載入畫面＋進度） ---------- */
   TL.need = function (o) { const D = TK.D, KZ = G.TK.KZ, A = G.ANIM, J = [], seen = new Set();
     const add = (lab, key, fn) => { if (!key || seen.has(key)) return; seen.add(key); J.push({ lab, key, fn }); };
-    { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w, wid = hw && G.WPN && G.WPN.BY && G.WPN.BY[hw] ? hw : ((G.RPG.fresh && G.RPG.fresh().weapon) || 'katana'); add(o.hero || '蒼真', 'w_' + wid, () => A.useWeapon(wid)); }   /* 蒼真的武器圖（從標題直接進天下爭霸時，本傳沒載過這把＝蒼真不會出現） */
+    { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o), wid = hw && G.WPN && G.WPN.BY && G.WPN.BY[hw] ? hw : ((G.RPG.fresh && G.RPG.fresh().weapon) || 'katana'); add(o.hero || '蒼真', 'w_' + wid, () => A.useWeapon(wid)); }   /* 蒼真的武器圖（從標題直接進天下爭霸時，本傳沒載過這把＝蒼真不會出現） */
     if (o.map && G.ASSET && G.ASSET.img) add('戰場', 'map:' + o.map, () => G.ASSET.img(o.map, 'a/m/' + o.map + '.webp'));   /* 戰場底圖 */
     const names = (o.gens || []).filter(q => !q.anon && q.n).map(q => q.n).concat((o.fg || []).map(q => q.n).filter(Boolean));
     for (const n of names) { const at = (D.HB[n] || {}).at || '', T = (D.SKL || {})[n];

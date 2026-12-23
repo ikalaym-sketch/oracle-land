@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/413_tk_ui.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.822：接天下動向（434）
- * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.821：軍事畫面改版（兵種站姿、兵力條、資源圖示、城防卡）
  * 說明    : 天下爭霸——第 1 批畫面與操作。
  *           選勢力（22 家卡片、讀檔）→ 天下圖 ⇄ 區域圖；頂列（年季回合、命令數、5 種資源、系統）；指令列（內政、人事、外交、軍事、出征、結束回合）；
  *           據點資訊卡（左下）；面板：領地一覽、城（4 項開發、建築格、本丸、城主、委任）、據點（產出建物、據點等級、升分城）、選武將、選建物、武將一覽、系統（存讀檔、回首頁）。
@@ -114,7 +114,8 @@ G.TK = G.TK || {};
   function drawHud2() { if (!V.more && ((V.army && S().A.some(a => a.id === V.army)) || (V.site && V.scr === 'region') || (V.scr === 'world' && V.wsel))) return;   /* 地圖卡開著：卡片自帶頂列，底列不畫 */
     const U2 = TK.U2, CARD = TK.CARD, fs = S().F[pf()], f = D().FB[pf()], T = G.SAFE.t, Lp = G.SAFE.l, Rp = G.SAFE.r, Bp = G.SAFE.b, W = G.LW, H = G.LH, c = ctx();
     /* 頂列：左邊墨色漸層＋戰印＋年季＋資源＋命令 */
-    const tw = Math.min(W * 0.66, 700); if (!U2.draw('u2_top_fade', 0, T, tw, 40)) { const g = c.createLinearGradient(0, 0, tw, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, tw, 40); }
+    const tw = Math.min(W * 0.66, 700); { c.font = `900 ${15 * G.FS()}px ${G.FONT}`; const mw = t => c.measureText(String(t)).width, need = Math.min(tw, 8 + Lp + 42 + mw('第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()]) + 18 + ['gold', 'food', 'wood', 'stone', 'iron'].reduce((a, r) => a + 42 + mw(Math.floor(fs.res[r])), 0) + mw('令 ' + fs.cmd) + 18), g = c.createLinearGradient(0, 0, need + 40, 0); g.addColorStop(0, 'rgba(12,9,7,.86)'); g.addColorStop(Math.min(0.97, need / (need + 40)), 'rgba(12,9,7,.8)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, need + 40, 40); }   /* r3.833：底色蓋到最後一項資源為止，數字不會跟地圖旗子疊在一起 */
+    if (!U2.draw('u2_top_fade', 0, T, tw, 40)) { const g = c.createLinearGradient(0, 0, tw, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, tw, 40); }
     const sx = 8 + Lp; if (!U2.draw('u2_seal_round', sx, T + 4, 32, 32)) { c.fillStyle = '#9a2418'; c.beginPath(); c.arc(sx + 16, T + 20, 15, 0, 7); c.fill(); } G.txt('戰', sx + 16, T + 20.5, 15, '#f6e6d0', 'center', G.FONT_S, 900);
     { const cp = fs.capId; if (cp && reg) B.push({ x: sx, y: T + 2, w: 36, h: 36, t: 'home', b: 1, f: () => { V.wsel = null; goRegion(D().S[cp].r, cp); panel({ k: 'city', id: cp }); } }); }
     let x = sx + 42; const tt = '第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()]; G.txt(tt, x, T + 20.5, 15, '#f3e8d2', 'left', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; x += c.measureText(tt).width + 18;
@@ -123,7 +124,7 @@ G.TK = G.TK || {};
     for (const r of ['wood', 'stone', 'iron']) if (!item('u2_res_' + r, Math.floor(fs.res[r]), '#d8cbb0')) break;
     /* 右上：勢力墨條＋系統鍵 */
     { const ss = 34, sxr = W - 8 - Rp - ss; medal(sxr + ss / 2, T + 20, ss, 'u2_ic_system', '', false, () => { sysTap(); panel({ k: 'sys' }); }); U._sysR = [sxr, T + 3, ss, ss];
-      c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const t = f.n + '　' + f.lead, w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = sxr - 2 - w2; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } G.txt(fit(t, w2 - 50, 17), ix + w2 / 2, T + 21, 17, '#f3e8d2', 'center', G.FONT_S, 900); }
+      c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const t = f.n === f.lead ? f.n : f.n + '　' + f.lead, w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = sxr - 2 - w2; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } G.txt(fit(t, w2 - 50, 17), ix + w2 / 2, T + 21, 17, '#f3e8d2', 'center', G.FONT_S, 900); }
     /* 左側待辦墨籤 */
     if (!V.pnl && !V.more) { const T2 = [['待決', (S().pend || []).length, () => TK.WAR && TK.WAR.next()], ['具申', TK.NEWS && TK.NEWS.gsCount ? TK.NEWS.gsCount() : 0, () => panel({ k: 'gushin' })], ['來使', (S().prop || []).length, () => { V.propHide = -1; panel({ k: 'prop' }); }]].filter(q => q[1]);
       T2.forEach(([t, n, fn], i) => { const tx = Lp, ty = (V.scr === 'region' ? 88 : 52) + T + i * 42, w2 = 132; if (!U2.draw('u2_ink_tag', tx - 6, ty, w2, 36)) { c.fillStyle = 'rgba(12,9,7,.82)'; c.fillRect(tx, ty + 3, w2 - 20, 30); } G.txt(t + '　' + KN(n), tx + 18, ty + 18.5, 16, i === 0 && t === '待決' ? '#e8c25a' : '#f3e8d2', 'left', G.FONT_S, 900); if (reg) B.push({ x: tx, y: ty, w: w2 - 16, h: 36, t: 'todo_' + t, f: fn }); }); }
@@ -260,12 +261,13 @@ G.TK = G.TK || {};
     if (tab === 'sum') { if (x.city) rows.push(['本丸', 'Lv' + x.hm + '・治安 ' + Math.round(x.dev.sec)]); else rows.push(['等級', 'Lv' + x.lv + '・產物 ' + s.prod + (s.port ? '・港' : '')]); rows.push(['人口', x.pop + '／' + TK.popCap(x)], ['收入', fogd ? '？' : TK.RES.filter(q => inc[q]).map(q => TK.RN[q] + inc[q]).join('　') || '無', '#2e7d32']); if (x.city) rows.push(['城主', fogd ? '？' : (x.lord || '—') + (x.dl ? '（委任：' + x.dl + '）' : '')]); if (x.q) rows.push(['工程', qName(x.q) + '・剩 ' + x.q.left + ' 回合', '#9a5a10']); }
     else if (tab === 'mil') { rows.push(['駐軍', fogd ? '？' : TK.teams(x.tr) + ' 隊'], ['兵種', fogd ? '？' : TK.TT.filter(k => x.tr[k]).map(k => TK.ttName(k) + x.tr[k]).join('・') || '—'], ['城防', 'Lv' + x.def.lv]); const th = TK.threats ? TK.threats().filter(a => a.tgt === id) : []; rows.push(['來襲', th.length ? th.length + ' 支・' + th.reduce((a, q) => a + TK.teams(q.tr), 0) + ' 隊' : '無', th.length ? RED : NAVY]); }
     else { const N = D().N; rows.push(['產出建物', 'Lv' + x.pb + '／' + N.siteBld.max], ['據點等級', 'Lv' + x.lv + '／' + N.siteLv.max], ['升城', x.lv >= N.siteLv.max ? '可以升城' : '據點等級升滿才能升城', x.lv >= N.siteLv.max ? '#2e7d32' : SUB]); }
-    if (TK.EXP) { const rb = TK.EXP.rb(id), tri = TK.EXP.isTrial(id); if ((mine || !x.o) && tab === 'sum') rows.push([rb ? '討伐' : '探索', rb ? '妖怪巢穴' : '派兵探索這一帶', NAVY, () => panel({ k: 'exp', id, m: 'exp' })]); if (tri && tab === 'sum') rows.push(['試煉', '挑戰試煉', NAVY, () => panel({ k: 'exp', id, m: 'trial' })]); }
-    const act = mine ? (x.city ? ['進入內政', () => panel({ k: 'city', id })] : ['據點建設', () => panel({ k: 'site', id })]) : ['出征', () => panel({ k: 'march', tgt: id, u: [] })];
+    const rb = TK.EXP && TK.EXP.rb(id); if (rb && tab === 'sum') rows.push(['異狀', rb.k === 'yokai' ? '妖怪巢穴' : '賊寨', RED]);
+    const goT = () => panel(mine ? { k: 'v2tgts', from: id, site: id, m: rb ? 'exp' : 'war', sel: rb ? id : null } : { k: 'v2tgts', site: id, sel: id, m: rb ? 'exp' : 'war' });   /* r3.833：合戰、探索、試煉都從「出征」進去；自己的城＝從這座城出發 */
+    const act = mine ? (x.city ? ['進入內政', () => panel({ k: 'city', id })] : ['據點建設', () => panel({ k: 'site', id })]) : ['出征', x.o ? () => panel({ k: 'march', tgt: id, u: [] }) : goT];
     if (mine && tab === 'mil') act[0] = x.city ? '軍備' : '調兵', act[1] = () => panel(x.city ? { k: 'arms', id } : { k: 'xfer', id });
     const sp = mine && x.city && x.lord ? x.lord : D().FB[pf()].lead;
     TK.CARD.draw({ scene: x.city ? 'hall' : 'village', cul: TK.CARD.cul(id), bgTap: close, title: x.city ? '城池情報' : '據點情報', seal: '令', sub: M.siteName(id) + '　' + (fogd ? '？' : fname(x.o)) + '・' + (x.city ? (x.cap && !fogd ? '主城' : '分城') : '據點'), tabs, tab, onTab: k => { V.ct = k; },
-      main: tab === 'up' ? '據點建設' : tab === 'mil' ? (fogd ? '守軍不明' : '駐軍 ' + TK.teams(x.tr) + ' 隊') : M.siteName(id), rows, spk: { n: sp, t: mine ? (x.q ? '工程進行中，完工後再說。' : '這裡交給屬下看著。') : fogd ? '那一帶的情形還看不清楚。' : '要拿下這裡嗎？' }, back: close, act }); }
+      main: tab === 'up' ? '據點建設' : tab === 'mil' ? (fogd ? '守軍不明' : '駐軍 ' + TK.teams(x.tr) + ' 隊') : M.siteName(id), rows, spk: { n: sp, t: mine ? (x.q ? '工程進行中，完工後再說。' : '這裡交給屬下看著。') : fogd ? '那一帶的情形還看不清楚。' : '要拿下這裡嗎？' }, back: close, act, act2: mine ? ['出征', goT] : null }); }
   function armyCard2(id) { const a = S().A.find(q => q.id === id), left = TK.eta(a), mine = a.f === pf(), close = () => { V.army = null; }, tab = ctOf('a' + id) || 'go', amb = a.mode === 'amb';
     drawRoute((a.path || []).slice(a.i || 0));
     const rows = tab === 'go' ? [['軍勢', fname(a.f) + (amb ? '・埋伏' : '・出征')], [amb ? '埋伏' : '目標', amb ? regName(a.path[a.path.length - 1]) : M.siteName(a.tgt)], ['到達', left ? left + ' 回合後' : amb ? '剩 ' + a.wait + ' 回合' : '本回合結算'], ['補給', a.ns ? '斷糧 ' + a.ns + ' 回合' : '暢通', a.ns ? RED : NAVY]]
@@ -303,7 +305,7 @@ G.TK = G.TK || {};
     G.txt(fit(title, tw - 40, 14), x + 10 + tw / 2, y + 13, 14, '#f0d896', 'center', G.FONT_S, 900); closeBtn(x + w - 36, y + 3, 30);
     setPal(K.P);
     if (reg) V.pnlBox = { x, y, w, h }; return { x, y, w, h, tr: x + 10 + tw }; }   /* tr＝標題牌右緣（標題列右邊的字要閃開） */
-  function closePanel() { if (V.pnl && V.pnl.k === 'war') return; if (V.pnl && V.pnl.k === 'prop') V.propHide = S().t;   /* 提議關掉＝這回合先不回 */ V.saves2 = null; const p = V.pnl; V.pnl = p && p.back ? p.back : null; V.sc = 0; if (p && p.nx && TK.WAR && !V.pnl) TK.WAR.next(); if (p && p.no) p.no(); }   /* 快進結果卡關掉＝接下一仗；確認窗關掉＝取消 */
+  function closePanel() { if (V.pnl && V.pnl.k === 'war') return; if (V.pnl && V.pnl.k === 'prop') V.propHide = S().t;   /* 提議關掉＝這回合先不回 */ V.saves2 = null; const p = V.pnl; V.pnl = p && p.back ? p.back : null; if (p && p.k === 'city' && !p.back) V.site = null;   /* r3.833：離開城內＝直接回區域地圖，不再停在城池情報 */ V.sc = 0; if (p && p.nx && TK.WAR && !V.pnl) TK.WAR.next(); if (p && p.no) p.no(); }   /* 快進結果卡關掉＝接下一仗；確認窗關掉＝取消 */
   function drawPanel() { if (V.pnl && V.pnl.k === 'march' && !V.pnl.old && (V.pnl.tgt || V.pnl.reg) && U.ext.v2march) V.pnl = { k: 'v2march', tgt: V.pnl.reg ? null : V.pnl.tgt, reg: V.pnl.reg || null, from: V.pnl.from || null, step: V.pnl.from ? 'form' : 'from', back: V.pnl.back || null };   /* r3.826：埋伏也用新版出征 */   /* r3.826：出征改用新版（出發城 → 編成 → 配備 → 戰前軍議）；埋伏仍用舊版 */
     if (V.pnl && V.pnl.k === 'lord' && U.ext.v2lord) V.pnl = { k: 'v2lord', id: V.pnl.id, back: V.pnl.back || null };   /* r3.826：任命城主改用新版（現任 → 候選比較） */
     if (V.pnl && V.pnl.k === 'arms' && U.ext.v2arms) V.pnl = { k: 'v2arms', id: V.pnl.id, back: V.pnl.back || null };
@@ -631,11 +633,11 @@ G.TK = G.TK || {};
     if (e.k === 'hurt') return '負傷：' + e.n + ' 在戰場上倒下，休養 2 回合';
     if (e.k === 'fall') return fn(e.f) + ' 滅亡';
     if (e.k === 'move') return fn(e.f) + ' 主城失守，遷往 ' + M.siteName(e.to);
-    if (e.k === 'exp') return (e.m === 'trial' ? '試煉' : '探索') + '　' + M.siteName(e.id) + '：' + (e.win ? (e.m === 'trial' ? '通過' : '清除完成') : '清掉 ' + e.done + '／' + e.n + ' 波') + (e.txt ? '　' + e.txt : '');
+    if (e.k === 'exp') return (e.m === 'trial' ? '試煉' : '探索') + '　' + M.siteName(e.id) + '：' + (e.win ? (e.m === 'trial' ? '通過' : '清除完成') : '清掉 ' + e.done + '／' + e.n + ' 波') + (e.txt && !e.gn ? '　' + e.txt : '');
     return ''; }
   /* r3.825（S-17）：戰報第二行——損失、撤回地點、援軍、敗因（玩家視角） */
   U.repTxt = e => repTxt(e); U.repSub = e => repSub(e); U.closePanel = () => closePanel();   /* r3.826：給 435 v2report 用 */
-  function repSub(e) { if (e.k !== 'siege' && e.k !== 'field') return ''; const me = pf(), mA = e.a === me, mine = mA || e.b === me, L = [];
+  function repSub(e) { if (e.k === 'exp' && e.gn) return e.gn.concat(e.it.map(n => '名物「' + n + '」'), e.ot, e.nw.length ? ['在野武將消息 ' + e.nw.length + ' 則'] : []).join('　'); if (e.k !== 'siege' && e.k !== 'field') return ''; const me = pf(), mA = e.a === me, mine = mA || e.b === me, L = [];
     if (e.lA !== undefined) L.push(mine ? '我方損失 ' + (mA ? e.lA : e.lB) + ' 隊・敵方損失 ' + (mA ? e.lB : e.lA) + ' 隊' : '攻方損失 ' + e.lA + '・守方損失 ' + e.lB + ' 隊');
     const back = e.k === 'siege' && e.win !== e.a && e.back ? '撤回 ' + M.siteName(e.back) : e.k === 'siege' && e.win !== e.a && e.a === me ? '無處可退，部隊潰散' : '', rr = mine ? (mA ? e.rA : e.rB) : null;
     if (mine && e.win !== me) { const r = mA ? e.rt : 1 / Math.max(0.01, e.rt || 1); L.push('敗因：' + (e.why && e.why !== '' ? e.why : r < 0.8 ? '兵力不足（戰力比 ' + r.toFixed(2) + '）' : e.k === 'siege' && mA && e.def >= 3 ? '城防堅固（Lv' + e.def + '）' : '戰況不利')); }

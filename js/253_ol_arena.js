@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.827.0  (2026-12-22)　挑戰者之門：挑對手改成挑戰頁
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.827.0  (2026-12-22)　挑戰者之門：挑對手改成挑戰頁
  * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.662.0  (2026-12-11)　雅典娜魄力：光槍雨每標記 3 支＋地裂光爆＋震飛；突進金色速度線＋地裂＋擊退震飛；槍舞每刺光痕、末段擊退；盾擊地裂＋擊退震飛；貓頭鷹標記金色光環＋羽毛。宙斯招式補擊退／震飛（天雷、雷槍、雷踏、召雷追主角、天譴、金鷹、登場）；共用 GX.blow
  * 舊版    : r3.661.0  (2026-12-11)　宙斯特效改用現有素材：落雷 TD2＋P1_1/P1_2 補劈、雷爆 P1_8、聚雷 P1_5、雷槍 P1_4/P1_7、地面電網 P1_3/P1_9、地裂 IM5 放大（雷踏 4.6 倍）、焦痕 nd_scorch；拿掉自繪線條；保留閃白／變暗；墨底讓亮地面也看得清
  * 舊版    : r3.660.0  (2026-12-11)　宙斯魄力改造：雷槍粗雷光＋分叉＋落地雷爆、出手前手上聚雷；天雷改從上空劈下（畫面變暗＋閃白＋焦痕電紋）；雷踏地面放射電紋、擊飛加大、主角帶電；召雷三道巨雷、暴雨遠處雷閃；天譴加暗場；金鷹雷光尾跡；半血常駐電弧；王座待機不再忽大忽小並放慢淡入；共用神級特效 G.OLB.GX
- * 舊版    : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
- * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -105,6 +104,7 @@
     die: { go(e, m) { e.enc.v.sand = 0; play(e, 'death'); m.T = evT(SX, 'sx_death', 0); m.L = SX.dur('sx_death'); }, step(e, m) { if (m.t === m.T) SX.fxP('fx_sand_dissolve', e.x, e.y - kk(e) * 0.6, { k: 1.4 }); if (m.t >= m.L) { e.enc.v.dead = 1; e.mv = null; e.hp = 0; e.st = 'dead'; e.t = 0; e.at = 1e9; e.aloop = false; e.gone = 1; } return false; } } };
   B.reg('ol_sphinx', base(SX, '斯芬克斯', '謎語的守門者', 'b_ol_sphinx', { kit: { melee: { an: 'claw', off: 1.2, r: 1.7, n: 2, part: 'SL2', w: 2.4, P: ['#d8b070', '#fff0d0', '#3a2a14'], m: 0.85 }, close: { an: 'walk', at: 0.28, max: 4.4, v: 28, jump: 1, stop: 1.3 }, burst: { name: '斯芬克斯　風沙連擊！', seq: ['claw', 'dive', 'gale'] } }, hpK: 22, atkK: 2.0, actors: [{ id: 'sx', name: '斯芬克斯', size: 1.6, moves: [] }], mv: sxMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; SX.fxStep(); if (endChk(enc, e, 'die')) return;
+      if (!v.intro && G.TK && G.TK.LIVE && G.TK.LIVE.on) { v.intro = 1; v.talked = 1; return; }   /* 天下爭霸不演開場對話：直接能打（原本一直坐著等對話，整場不動） */
       if (!v.intro) { v.intro = 1; begin(e, 'rest'); G.CAMLOOK = { x: PL.x, y: PL.y - 40 }; G.STORY.later(30, () => G.DLG.start([say('#ol_sphinx|斯芬克斯', '早上四隻腳，中午兩隻腳，晚上三隻腳……'), say('#ol_sphinx|斯芬克斯', '從前，每個走過我面前的旅人，我都會問這一題。答不出來的，就留下來陪我。'),
           say('#ol_sphinx|斯芬克斯', '後來，有個人答出來了。……之後，就再也沒有人來了。'), say('#ol_sphinx_fight|斯芬克斯', '（睜開眼睛，看著你）你呢？你走到晚上的時候，還會拿著那把劍嗎？'), say('#ol_sphinx_fight|斯芬克斯', '……算了。不用回答。用劍告訴我就好。')], () => { v.talked = 1; G.CAMLOOK = null; })); return; }
       if (e.mv && e.mv.k === 'rest' && v.talked) { end(e); begin(e, 'rise'); enc.cd = S(0.3); return; }
@@ -113,7 +113,7 @@
       if (!(v.sandCd > v.t)) { L = ['sand']; v.sandCd = v.t + S(e.hp < e.hpMax * 0.5 ? 14 : 20); } begin(e, pick(L)); enc.cd = S(rndA(0.8, 1.3)); },
     drawUnder(enc) { plDraw(); SX.fxDraw(true); },
     drawOver(enc) { SX.fxDraw(false); const v = enc.v; v.sa = (v.sa || 0) + ((v.sand ? 1 : 0) - (v.sa || 0)) * 0.05; if (v.sa > 0.02) { const { vw, vh } = SC.view(), x0 = SC.cam.x - vw / 2, y0 = SC.cam.y - vh / 2, hx = G.H.x, hy = G.H.y - HH() * 0.5;
-        const g = ctx.createRadialGradient(hx, hy, HH() * 0.9, hx, hy, HH() * 3.2); g.addColorStop(0, 'rgba(190,150,90,0)'); g.addColorStop(1, 'rgba(170,130,75,' + (0.92 * v.sa).toFixed(3) + ')'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(x0, y0, vw, vh); ctx.restore(); } },
+        const g = ctx.createRadialGradient(hx, hy, HH() * 0.9, hx, hy, HH() * 3.2); g.addColorStop(0, 'rgba(190,150,90,0)'); g.addColorStop(1, 'rgba(170,130,75,' + ((G.TK && G.TK.LIVE && G.TK.LIVE.on ? 0.3 : 0.92) * v.sa).toFixed(3) + ')'); ctx.save(); ctx.fillStyle = g; ctx.fillRect(x0, y0, vw, vh); ctx.restore(); } },
     drawSelf(e) { if (e.gone) return true; const up = e.enc.v.up || 0; if (!up) return !!SX.drawBody(e, 0.9); ctx.save(); ctx.translate(0, -up); SX.drawBody(e, 0); ctx.restore(); return true; },
     init(enc) { const e = enc.units[0]; enc.name = '謎語的守門者　斯芬克斯'; e.face = 1; e.vh = 170; PL.on = 1; enc.v = { t: 0, prj: [] }; },
     finish(enc) { PL.on = 0; enc.v.sand = 0; G.CAMLOOK = null; } }));

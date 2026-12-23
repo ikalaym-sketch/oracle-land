@@ -1,7 +1,7 @@
 /* 天下爭霸 不變量長局檢查：每個勢力輪流當玩家方（玩家席也交給電腦 AI），跑 N 回合，每回合核對：
    工程唯一／無負工期、城主在任所且屬本勢力、武將所在地屬本勢力（出征、被俘除外）、資源與兵數無 NaN／負數、存讀檔前後一致、待決戰鬥用快進結算。
    用法：node tools/check_tk_inv.js [回合數=120] [勢力數=22]；有問題列出並回傳 1 */
-const boot=require('./_boot');(async()=>{const {b,p,ERR}=await boot('index.html');
+const boot=require('./_boot');(async()=>{const {b,p,ERR}=await boot(process.env.PG || 'index.html');
 const TURNS=+(process.argv[2]||120), NF=+(process.argv[3]||22);
 await p.evaluate(()=>G.TK.enter()); await p.waitForFunction(()=>G.mode==='tenka'&&G.TK.D&&G.TK.ZONE&&G.TK.ZONE.ready(),null,{timeout:90000});
 const R=await p.evaluate(async({TURNS,NF})=>{const TK=G.TK,D=TK.D,out=[],stat=[];const facs=D.F.map(f=>f.id).slice(0,NF);

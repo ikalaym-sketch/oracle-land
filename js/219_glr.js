@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.481.0  (2026-12-05)　顯示卡記憶體回收改成先丟 2 秒沒用的、正在用的容許超出到 1.5 倍（夥伴 2 隻時貼圖反覆重傳的大卡頓）
- * 舊版    : r3.459.0  (2026-12-01)　卡頓修正：WebGL 上限依手機記憶體、目前武器圖頁常駐、角色圖集不建縮小備份、寬裕時不丟貼圖；希格倫依敵人等級、營火替主帥回血並跳綠字；丘陵合戰助戰（友軍頭目、命運女神、英靈降臨）傷害×2；小雷獸效果拿掉
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -45,7 +45,7 @@
   FS += 'vec2 tsz(){'; for (let k = 0; k < NT - 1; k++) FS += (k ? 'else ' : '') + 'if(vi<' + k + '.5)return ts[' + k + '];'; FS += 'return ts[' + (NT - 1) + '];}';
   FS += 'void main(){vec4 c=tx(vu);if(uf>0.5&&c.a>0.001){vec3 q=cm*(c.rgb/c.a)+co;c.rgb=clamp(q,0.0,1.0)*c.a;}' +
     /* r3.355.0 受擊邊緣光：內緣（周圍有透明的不透明像素）加亮＋整體淡淡染色 */
-    'if(vk.w>0.001&&c.a>0.02){vec2 d=tsz()*2.5;float m=min(min(tx(vu+vec2(d.x,0.0)).a,tx(vu-vec2(d.x,0.0)).a),min(tx(vu+vec2(0.0,d.y)).a,tx(vu-vec2(0.0,d.y)).a));float e=clamp((c.a-m)*1.6,0.0,1.0);c.rgb+=vk.rgb*(e*0.95+0.08)*c.a*vk.w;}gl_FragColor=c*va;}';
+    'if(vk.w>0.001&&c.a>0.02){vec2 d=tsz()*2.5;float m=min(min(tx(vu+vec2(d.x,0.0)).a,tx(vu-vec2(d.x,0.0)).a),min(tx(vu+vec2(0.0,d.y)).a,tx(vu-vec2(0.0,d.y)).a));float e=clamp((c.a-m)*1.6,0.0,1.0);c.rgb+=vk.rgb*(e*0.95+0.08)*c.a*vk.w;}if(vk.w<-0.5)c.rgb=vk.rgb*c.a;gl_FragColor=c*va;}';   /* vk.w＝−1：整張換成單色（特效上色），不用另外做彩色小畫布再上傳 */
   let prog, aP, aU, aA, aI, aK, uR, uCM, uCO, uF, uTS, buf;
   function init() {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -139,11 +139,12 @@
   /* r3.481.0：原本超過上限就把 2 格前才用過的圖也丟掉 → 夥伴 2 隻＋多種妖怪時，正在用的圖每幾格就被丟、再重新上傳（大卡頓）。
    *  改成：先丟 2 秒沒用的（武器圖頁 30 秒沒用才丟）；都還在用就容許超出，到上限 1.5 倍才丟最近沒用的 */
   function evict() { const cw = curW(), HARD = BUD * 1.5;
-    const pass = (idle, wIdle, to) => { if (GLR.mem <= to) return; const L = [...TX.entries()].filter(([im, e]) => SL.indexOf(e) < 0 && frameNo - e.f > (im.__k === cw || GLR.KEEP.has(im.__k) ? wIdle : idle)).sort((a, b) => a[1].f - b[1].f);
+    const pass = (idle, wIdle, to) => { if (GLR.mem <= to) return; const L = [...TX.entries()].filter(([im, e]) => SL.indexOf(e) < 0 && frameNo - e.f > (im.__k === cw || keep(im) ? wIdle : idle)).sort((a, b) => a[1].f - b[1].f);
       for (const [im, e] of L) { if (GLR.mem <= to) break; drop(e); } };
     pass(120, 1800, BUD * 0.85); if (GLR.mem > HARD) pass(1, 1e9, HARD * 0.9); GLR.tex = TX.size; }
+  GLR.TK = null;   /* 天下爭霸這一場上場的圖集（431 填、430 離場清掉）：布陣時先傳、打的時候不擠掉 */ const keep = im => GLR.KEEP.has(im.__k) || !!(GLR.TK && GLR.TK.has(im.__k));
   GLR.KEEP = new Set(['fx_common', 'x2_core', 'x2_boss', 'x3_ic', 'sx_st2']);    /* r3.639.0：戰鬥共用圖集比照目前武器，30 秒沒用才釋放（避免預載後馬上被釋放、開打又重傳） */
-  function gc_() { const cw = curW(), roomy = GLR.mem < BUD * 0.6; for (const [im, e] of TX) if (SL.indexOf(e) < 0 && ((frameNo - e.f > 900 && !roomy && im.__k !== cw && !GLR.KEEP.has(im.__k)) || (e.src !== null && (SK(im.src) !== e.sk || !im.complete))) ) {   /* r3.459.0：記憶體還寬裕（6 成以下）就不丟久沒用的貼圖、目前武器不丟——避免再用時當格重新解壓 */ if (e.src !== null && SK(im.src) !== e.sk) TX.delete(im); else drop(e); } GLR.tex = TX.size; }
+  function gc_() { const cw = curW(), roomy = GLR.mem < BUD * 0.6; for (const [im, e] of TX) if (SL.indexOf(e) < 0 && ((frameNo - e.f > 900 && !roomy && im.__k !== cw && !keep(im)) || (e.src !== null && (SK(im.src) !== e.sk || !im.complete))) ) {   /* r3.459.0：記憶體還寬裕（6 成以下）就不丟久沒用的貼圖、目前武器不丟——避免再用時當格重新解壓 */ if (e.src !== null && SK(im.src) !== e.sk) TX.delete(im); else drop(e); } GLR.tex = TX.size; }
   /* ---------- 攔截 2D 的 drawImage／clip／save／restore／fillRect ---------- */
   const di0 = ctx.drawImage, sv0 = ctx.save, rs0 = ctx.restore, cl0 = ctx.clip, fr0 = ctx.fillRect;
   /* 其他畫布的內容版本號（畫了東西就 +1），給上面判斷要不要重新上傳 */
@@ -189,10 +190,14 @@
     const m = ctx.getTransform(), A = m.a, B = m.b, C = m.c, D = m.d, E = m.e, F = m.f, x1 = dx + dw, y1 = dy + dh;
     const u0 = sx / e.W, v0 = sy / e.H, u1 = (sx + sw) / e.W, v1 = (sy + sh) / e.H;
     const p0x = A * dx + C * dy + E, p0y = B * dx + D * dy + F, p1x = A * x1 + C * dy + E, p1y = B * x1 + D * dy + F, p2x = A * dx + C * y1 + E, p2y = B * dx + D * y1 + F, p3x = A * x1 + C * y1 + E, p3y = B * x1 + D * y1 + F;
-    let o = nq * 60; const V = VB, R = RIM.on && RIM.set.has(im) ? RIM : null, kr = R ? R.c[0] : 0, kg = R ? R.c[1] : 0, kb = R ? R.c[2] : 0, kw = R ? R.w : 0;
+    let o = nq * 60; const V = VB, R = TNT || (RIM.on && RIM.set.has(im) ? RIM : null), kr = R ? R.c[0] : 0, kg = R ? R.c[1] : 0, kb = R ? R.c[2] : 0, kw = R ? R.w : 0;
     const pv = (x, y, uu, vv) => { V[o++] = x; V[o++] = y; V[o++] = uu; V[o++] = vv; V[o++] = ga; V[o++] = ti; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; };
     pv(p0x, p0y, u0, v0); pv(p1x, p1y, u1, v0); pv(p2x, p2y, u0, v1); pv(p1x, p1y, u1, v0); pv(p3x, p3y, u1, v1); pv(p2x, p2y, u0, v1);
     nq++; GLR.n++; };
+  /* 單色上色直接在顯示卡做：特效零件每種顏色原本各做一張小畫布、各上傳一次（合戰好幾位武將同時出招時佔一成多的時間） */
+  let TNT = null; const HXC = new Map(), hexC = s => { let c = HXC.get(s); if (c === undefined) { const m = /^#([0-9a-f]{6})$/i.exec(s) || (/^#[0-9a-f]{3}$/i.test(s) ? [0, s.slice(1).replace(/./g, '$&$&')] : null), v = m && parseInt(m[1], 16); c = m ? { c: [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255], w: -1 } : null; HXC.set(s, c); } return c; };
+  GLR.tint = function (im, col, dx, dy, dw, dh, r) { if (!GLR.on || !GLR.pass || clipN) return false; const c = hexC(col); if (!c || !(im instanceof HTMLImageElement || (im && im.__hs)) || !im.complete || !im.naturalWidth || im.naturalWidth > MAXT || im.naturalHeight > MAXT) return false;
+    const op = ctx.globalCompositeOperation; if ((op !== 'source-over' && op !== 'lighter') || ctx.filter !== 'none' || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)')) return false; TNT = c; try { if (r) ctx.drawImage(im, r[0], r[1], r[2], r[3], dx, dy, dw, dh); else ctx.drawImage(im, dx, dy, dw, dh); } finally { TNT = null; } return true; };
   /* ---------- 每格流程 ---------- */
   function begin() { if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; }
     gl.viewport(0, 0, gc.width, gc.height); gl.useProgram(prog); gl.uniform2f(uR, gc.width, gc.height); GLR.post = postBegin(); GLR.heat = 0; gl.clearColor(13 / 255, 11 / 255, 16 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); SL.length = 0; curB = -1; curF = 'none'; nq = 0; GLR.n = 0; GLR.up = 0; GLR.calls = 0; GLR.fb = 0; }
@@ -212,8 +217,9 @@
   const WQ = []; GLR.warm = im => { if (im && GLR.ok && !TX.has(im) && WQ.indexOf(im) < 0) WQ.push(im); };
   let still = 0;
   /* r3.644.0：預先上傳只挑「看不出來」的時候：換場中、對話中、選單開著、或主角停住 0.5 秒以上（原本場上沒敵人就每格傳——在神社往出口走時，下一張地圖的底圖、路人圖一張 30～65ms，邊走邊卡） */
+  const tkPrep = () => { const c = G.TK && G.TK.KZ && G.TK.KZ.c; return !!(c && c.tk && !c.done && (!c.ready || c.ph === 'prep')); };   /* 天下爭霸布陣時：雙方還沒動手，先把出陣武將的大圖傳完，開打才不會頓 */
   function warmStep() { const H = G.H, IN = G.IN; still = (IN && (IN.mx || IN.my)) || (H && H.act) ? 0 : still + 1; if (!WQ.length || !GLR.ok) return;
-    if (!(G.SC.trans || (G.DLG && G.DLG.active && G.DLG.active()) || (G.MENU && G.MENU.open) || still > 30)) return; const im = WQ.shift(); if ((im instanceof HTMLImageElement || im.__hs) && im.complete && im.naturalWidth && im.naturalWidth <= MAXT && im.naturalHeight <= MAXT) tex(im); }
+    if (!(G.SC.trans || (G.DLG && G.DLG.active && G.DLG.active()) || (G.MENU && G.MENU.open) || still > 30 || tkPrep())) return; let wi = 0; if (GLR.TK) { wi = WQ.findIndex(q => GLR.TK.has(q.__k)); if (wi < 0) return; } const im = WQ.splice(wi, 1)[0]; if ((im instanceof HTMLImageElement || im.__hs) && im.complete && im.naturalWidth && im.naturalWidth <= MAXT && im.naturalHeight <= MAXT) tex(im); }
   /* r3.355.0：受擊邊緣光——rim(圖片集合, [r,g,b] 0～1, 強度, 畫法)：只對該集合的圖套用 */
   const RIM = { on: false, set: null, c: [1, 1, 1], w: 0 };
   GLR.rim = function (set, c, w, fn) { if (!GLR.pass || !set) return fn(); const o = RIM.on, os = RIM.set, oc = RIM.c, ow = RIM.w; RIM.on = true; RIM.set = set; RIM.c = c; RIM.w = w; try { return fn(); } finally { RIM.on = o; RIM.set = os; RIM.c = oc; RIM.w = ow; } };

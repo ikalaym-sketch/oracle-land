@@ -1,5 +1,5 @@
 /* 天下爭霸合戰：230 位武將逐一檢查——本體圖集、招式動作、招式特效、普攻段數；夥伴檢查本傳招式；有問題列出並回傳 1 */
-const boot=require('./_boot');(async()=>{const {b,p,ERR}=await boot('index.html');
+const boot=require('./_boot');(async()=>{const {b,p,ERR}=await boot(process.env.PG || 'index.html');
 await p.evaluate(()=>G.TK.enter()); await p.waitForFunction(()=>G.mode==='tenka'&&G.TK.D&&G.TK.KZ&&G.TK.KZ.kitOf,null,{timeout:90000});
 const r=await p.evaluate(async()=>{const TK=G.TK,D=TK.D,K=TK.KZ,A=G.ANIM,bad=[],info={n:0,cmb3:0,cmb1:0};
  const W=(pr,ms)=>Promise.race([Promise.resolve(pr),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);

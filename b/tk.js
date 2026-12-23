@@ -2320,7 +2320,8 @@ G.TK = G.TK || {};
   function drawHud2() { if (!V.more && ((V.army && S().A.some(a => a.id === V.army)) || (V.site && V.scr === 'region') || (V.scr === 'world' && V.wsel))) return;    
     const U2 = TK.U2, CARD = TK.CARD, fs = S().F[pf()], f = D().FB[pf()], T = G.SAFE.t, Lp = G.SAFE.l, Rp = G.SAFE.r, Bp = G.SAFE.b, W = G.LW, H = G.LH, c = ctx();
      
-    const tw = Math.min(W * 0.66, 700); if (!U2.draw('u2_top_fade', 0, T, tw, 40)) { const g = c.createLinearGradient(0, 0, tw, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, tw, 40); }
+    const tw = Math.min(W * 0.66, 700); { c.font = `900 ${15 * G.FS()}px ${G.FONT}`; const mw = t => c.measureText(String(t)).width, need = Math.min(tw, 8 + Lp + 42 + mw('第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()]) + 18 + ['gold', 'food', 'wood', 'stone', 'iron'].reduce((a, r) => a + 42 + mw(Math.floor(fs.res[r])), 0) + mw('令 ' + fs.cmd) + 18), g = c.createLinearGradient(0, 0, need + 40, 0); g.addColorStop(0, 'rgba(12,9,7,.86)'); g.addColorStop(Math.min(0.97, need / (need + 40)), 'rgba(12,9,7,.8)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, need + 40, 40); }    
+    if (!U2.draw('u2_top_fade', 0, T, tw, 40)) { const g = c.createLinearGradient(0, 0, tw, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, tw, 40); }
     const sx = 8 + Lp; if (!U2.draw('u2_seal_round', sx, T + 4, 32, 32)) { c.fillStyle = '#9a2418'; c.beginPath(); c.arc(sx + 16, T + 20, 15, 0, 7); c.fill(); } G.txt('戰', sx + 16, T + 20.5, 15, '#f6e6d0', 'center', G.FONT_S, 900);
     { const cp = fs.capId; if (cp && reg) B.push({ x: sx, y: T + 2, w: 36, h: 36, t: 'home', b: 1, f: () => { V.wsel = null; goRegion(D().S[cp].r, cp); panel({ k: 'city', id: cp }); } }); }
     let x = sx + 42; const tt = '第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()]; G.txt(tt, x, T + 20.5, 15, '#f3e8d2', 'left', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; x += c.measureText(tt).width + 18;
@@ -2329,7 +2330,7 @@ G.TK = G.TK || {};
     for (const r of ['wood', 'stone', 'iron']) if (!item('u2_res_' + r, Math.floor(fs.res[r]), '#d8cbb0')) break;
      
     { const ss = 34, sxr = W - 8 - Rp - ss; medal(sxr + ss / 2, T + 20, ss, 'u2_ic_system', '', false, () => { sysTap(); panel({ k: 'sys' }); }); U._sysR = [sxr, T + 3, ss, ss];
-      c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const t = f.n + '　' + f.lead, w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = sxr - 2 - w2; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } G.txt(fit(t, w2 - 50, 17), ix + w2 / 2, T + 21, 17, '#f3e8d2', 'center', G.FONT_S, 900); }
+      c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const t = f.n === f.lead ? f.n : f.n + '　' + f.lead, w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = sxr - 2 - w2; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } G.txt(fit(t, w2 - 50, 17), ix + w2 / 2, T + 21, 17, '#f3e8d2', 'center', G.FONT_S, 900); }
      
     if (!V.pnl && !V.more) { const T2 = [['待決', (S().pend || []).length, () => TK.WAR && TK.WAR.next()], ['具申', TK.NEWS && TK.NEWS.gsCount ? TK.NEWS.gsCount() : 0, () => panel({ k: 'gushin' })], ['來使', (S().prop || []).length, () => { V.propHide = -1; panel({ k: 'prop' }); }]].filter(q => q[1]);
       T2.forEach(([t, n, fn], i) => { const tx = Lp, ty = (V.scr === 'region' ? 88 : 52) + T + i * 42, w2 = 132; if (!U2.draw('u2_ink_tag', tx - 6, ty, w2, 36)) { c.fillStyle = 'rgba(12,9,7,.82)'; c.fillRect(tx, ty + 3, w2 - 20, 30); } G.txt(t + '　' + KN(n), tx + 18, ty + 18.5, 16, i === 0 && t === '待決' ? '#e8c25a' : '#f3e8d2', 'left', G.FONT_S, 900); if (reg) B.push({ x: tx, y: ty, w: w2 - 16, h: 36, t: 'todo_' + t, f: fn }); }); }
@@ -2466,12 +2467,13 @@ G.TK = G.TK || {};
     if (tab === 'sum') { if (x.city) rows.push(['本丸', 'Lv' + x.hm + '・治安 ' + Math.round(x.dev.sec)]); else rows.push(['等級', 'Lv' + x.lv + '・產物 ' + s.prod + (s.port ? '・港' : '')]); rows.push(['人口', x.pop + '／' + TK.popCap(x)], ['收入', fogd ? '？' : TK.RES.filter(q => inc[q]).map(q => TK.RN[q] + inc[q]).join('　') || '無', '#2e7d32']); if (x.city) rows.push(['城主', fogd ? '？' : (x.lord || '—') + (x.dl ? '（委任：' + x.dl + '）' : '')]); if (x.q) rows.push(['工程', qName(x.q) + '・剩 ' + x.q.left + ' 回合', '#9a5a10']); }
     else if (tab === 'mil') { rows.push(['駐軍', fogd ? '？' : TK.teams(x.tr) + ' 隊'], ['兵種', fogd ? '？' : TK.TT.filter(k => x.tr[k]).map(k => TK.ttName(k) + x.tr[k]).join('・') || '—'], ['城防', 'Lv' + x.def.lv]); const th = TK.threats ? TK.threats().filter(a => a.tgt === id) : []; rows.push(['來襲', th.length ? th.length + ' 支・' + th.reduce((a, q) => a + TK.teams(q.tr), 0) + ' 隊' : '無', th.length ? RED : NAVY]); }
     else { const N = D().N; rows.push(['產出建物', 'Lv' + x.pb + '／' + N.siteBld.max], ['據點等級', 'Lv' + x.lv + '／' + N.siteLv.max], ['升城', x.lv >= N.siteLv.max ? '可以升城' : '據點等級升滿才能升城', x.lv >= N.siteLv.max ? '#2e7d32' : SUB]); }
-    if (TK.EXP) { const rb = TK.EXP.rb(id), tri = TK.EXP.isTrial(id); if ((mine || !x.o) && tab === 'sum') rows.push([rb ? '討伐' : '探索', rb ? '妖怪巢穴' : '派兵探索這一帶', NAVY, () => panel({ k: 'exp', id, m: 'exp' })]); if (tri && tab === 'sum') rows.push(['試煉', '挑戰試煉', NAVY, () => panel({ k: 'exp', id, m: 'trial' })]); }
-    const act = mine ? (x.city ? ['進入內政', () => panel({ k: 'city', id })] : ['據點建設', () => panel({ k: 'site', id })]) : ['出征', () => panel({ k: 'march', tgt: id, u: [] })];
+    const rb = TK.EXP && TK.EXP.rb(id); if (rb && tab === 'sum') rows.push(['異狀', rb.k === 'yokai' ? '妖怪巢穴' : '賊寨', RED]);
+    const goT = () => panel(mine ? { k: 'v2tgts', from: id, site: id, m: rb ? 'exp' : 'war', sel: rb ? id : null } : { k: 'v2tgts', site: id, sel: id, m: rb ? 'exp' : 'war' });    
+    const act = mine ? (x.city ? ['進入內政', () => panel({ k: 'city', id })] : ['據點建設', () => panel({ k: 'site', id })]) : ['出征', x.o ? () => panel({ k: 'march', tgt: id, u: [] }) : goT];
     if (mine && tab === 'mil') act[0] = x.city ? '軍備' : '調兵', act[1] = () => panel(x.city ? { k: 'arms', id } : { k: 'xfer', id });
     const sp = mine && x.city && x.lord ? x.lord : D().FB[pf()].lead;
     TK.CARD.draw({ scene: x.city ? 'hall' : 'village', cul: TK.CARD.cul(id), bgTap: close, title: x.city ? '城池情報' : '據點情報', seal: '令', sub: M.siteName(id) + '　' + (fogd ? '？' : fname(x.o)) + '・' + (x.city ? (x.cap && !fogd ? '主城' : '分城') : '據點'), tabs, tab, onTab: k => { V.ct = k; },
-      main: tab === 'up' ? '據點建設' : tab === 'mil' ? (fogd ? '守軍不明' : '駐軍 ' + TK.teams(x.tr) + ' 隊') : M.siteName(id), rows, spk: { n: sp, t: mine ? (x.q ? '工程進行中，完工後再說。' : '這裡交給屬下看著。') : fogd ? '那一帶的情形還看不清楚。' : '要拿下這裡嗎？' }, back: close, act }); }
+      main: tab === 'up' ? '據點建設' : tab === 'mil' ? (fogd ? '守軍不明' : '駐軍 ' + TK.teams(x.tr) + ' 隊') : M.siteName(id), rows, spk: { n: sp, t: mine ? (x.q ? '工程進行中，完工後再說。' : '這裡交給屬下看著。') : fogd ? '那一帶的情形還看不清楚。' : '要拿下這裡嗎？' }, back: close, act, act2: mine ? ['出征', goT] : null }); }
   function armyCard2(id) { const a = S().A.find(q => q.id === id), left = TK.eta(a), mine = a.f === pf(), close = () => { V.army = null; }, tab = ctOf('a' + id) || 'go', amb = a.mode === 'amb';
     drawRoute((a.path || []).slice(a.i || 0));
     const rows = tab === 'go' ? [['軍勢', fname(a.f) + (amb ? '・埋伏' : '・出征')], [amb ? '埋伏' : '目標', amb ? regName(a.path[a.path.length - 1]) : M.siteName(a.tgt)], ['到達', left ? left + ' 回合後' : amb ? '剩 ' + a.wait + ' 回合' : '本回合結算'], ['補給', a.ns ? '斷糧 ' + a.ns + ' 回合' : '暢通', a.ns ? RED : NAVY]]
@@ -2509,7 +2511,7 @@ G.TK = G.TK || {};
     G.txt(fit(title, tw - 40, 14), x + 10 + tw / 2, y + 13, 14, '#f0d896', 'center', G.FONT_S, 900); closeBtn(x + w - 36, y + 3, 30);
     setPal(K.P);
     if (reg) V.pnlBox = { x, y, w, h }; return { x, y, w, h, tr: x + 10 + tw }; }    
-  function closePanel() { if (V.pnl && V.pnl.k === 'war') return; if (V.pnl && V.pnl.k === 'prop') V.propHide = S().t;     V.saves2 = null; const p = V.pnl; V.pnl = p && p.back ? p.back : null; V.sc = 0; if (p && p.nx && TK.WAR && !V.pnl) TK.WAR.next(); if (p && p.no) p.no(); }    
+  function closePanel() { if (V.pnl && V.pnl.k === 'war') return; if (V.pnl && V.pnl.k === 'prop') V.propHide = S().t;     V.saves2 = null; const p = V.pnl; V.pnl = p && p.back ? p.back : null; if (p && p.k === 'city' && !p.back) V.site = null;     V.sc = 0; if (p && p.nx && TK.WAR && !V.pnl) TK.WAR.next(); if (p && p.no) p.no(); }    
   function drawPanel() { if (V.pnl && V.pnl.k === 'march' && !V.pnl.old && (V.pnl.tgt || V.pnl.reg) && U.ext.v2march) V.pnl = { k: 'v2march', tgt: V.pnl.reg ? null : V.pnl.tgt, reg: V.pnl.reg || null, from: V.pnl.from || null, step: V.pnl.from ? 'form' : 'from', back: V.pnl.back || null };        
     if (V.pnl && V.pnl.k === 'lord' && U.ext.v2lord) V.pnl = { k: 'v2lord', id: V.pnl.id, back: V.pnl.back || null };    
     if (V.pnl && V.pnl.k === 'arms' && U.ext.v2arms) V.pnl = { k: 'v2arms', id: V.pnl.id, back: V.pnl.back || null };
@@ -2837,11 +2839,11 @@ G.TK = G.TK || {};
     if (e.k === 'hurt') return '負傷：' + e.n + ' 在戰場上倒下，休養 2 回合';
     if (e.k === 'fall') return fn(e.f) + ' 滅亡';
     if (e.k === 'move') return fn(e.f) + ' 主城失守，遷往 ' + M.siteName(e.to);
-    if (e.k === 'exp') return (e.m === 'trial' ? '試煉' : '探索') + '　' + M.siteName(e.id) + '：' + (e.win ? (e.m === 'trial' ? '通過' : '清除完成') : '清掉 ' + e.done + '／' + e.n + ' 波') + (e.txt ? '　' + e.txt : '');
+    if (e.k === 'exp') return (e.m === 'trial' ? '試煉' : '探索') + '　' + M.siteName(e.id) + '：' + (e.win ? (e.m === 'trial' ? '通過' : '清除完成') : '清掉 ' + e.done + '／' + e.n + ' 波') + (e.txt && !e.gn ? '　' + e.txt : '');
     return ''; }
    
   U.repTxt = e => repTxt(e); U.repSub = e => repSub(e); U.closePanel = () => closePanel();    
-  function repSub(e) { if (e.k !== 'siege' && e.k !== 'field') return ''; const me = pf(), mA = e.a === me, mine = mA || e.b === me, L = [];
+  function repSub(e) { if (e.k === 'exp' && e.gn) return e.gn.concat(e.it.map(n => '名物「' + n + '」'), e.ot, e.nw.length ? ['在野武將消息 ' + e.nw.length + ' 則'] : []).join('　'); if (e.k !== 'siege' && e.k !== 'field') return ''; const me = pf(), mA = e.a === me, mine = mA || e.b === me, L = [];
     if (e.lA !== undefined) L.push(mine ? '我方損失 ' + (mA ? e.lA : e.lB) + ' 隊・敵方損失 ' + (mA ? e.lB : e.lA) + ' 隊' : '攻方損失 ' + e.lA + '・守方損失 ' + e.lB + ' 隊');
     const back = e.k === 'siege' && e.win !== e.a && e.back ? '撤回 ' + M.siteName(e.back) : e.k === 'siege' && e.win !== e.a && e.a === me ? '無處可退，部隊潰散' : '', rr = mine ? (mA ? e.rA : e.rB) : null;
     if (mine && e.win !== me) { const r = mA ? e.rt : 1 / Math.max(0.01, e.rt || 1); L.push('敗因：' + (e.why && e.why !== '' ? e.why : r < 0.8 ? '兵力不足（戰力比 ' + r.toFixed(2) + '）' : e.k === 'siege' && mA && e.def >= 3 ? '城防堅固（Lv' + e.def + '）' : '戰況不利')); }
@@ -4542,20 +4544,20 @@ G.TK = G.TK || {};
   EX.resolve = function (p, res) { const s = S(), S0 = TK.BAT.b, e = S0 && S0.ex, n = e ? e.n : EX.waves(p.id, p.m), win = res.win === 'A' && !(S0 && S0.done && S0.done.retreat), done = win ? n : Math.max(0, e ? e.w : 0), src = s.X[p.src], ev = [];
     for (const k in p.tr) src.tr[k] = (src.tr[k] || 0) + p.tr[k]; TK.addTr(src.tr, {});
     for (const k in res.dA || {}) { const wd = Math.floor(res.dA[k] / 2); if (wd > 0) (src.wd = src.wd || []).push([k, wd, 3]); }
-    const fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * done * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * done * xk) }, out = [];
-    if (p.m !== 'trial' || EX.trialLv(p.id) >= p.lv) for (const k in gain) if (gain[k]) { fs.res[k] = (fs.res[k] || 0) + gain[k]; out.push(TK.RN[k] + ' +' + gain[k]); }
+    const fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * done * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * done * xk) }, out = [], GN = [], IT2 = [], NW = [], OT = [];
+    if (p.m !== 'trial' || EX.trialLv(p.id) >= p.lv) for (const k in gain) if (gain[k]) { fs.res[k] = (fs.res[k] || 0) + gain[k]; out.push(TK.RN[k] + ' +' + gain[k]); GN.push(TK.RN[k] + ' +' + gain[k]); }
     p.H.forEach(h => TK.gainXp && TK.gainXp(h, 40 * done + (win ? 80 : 0)));
-    if (p.m === 'trial') { if (win && EX.trialLv(p.id) < p.lv) { (s.TRL = s.TRL || {})[p.id] = p.lv; const rp = Math.round(TK.rpGain(pf()) * (0.5 + p.lv * 0.3)); if (TK.rpAdd) TK.rpAdd(pf(), rp); out.push('研發點 +' + rp);
-        const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); } } } }
-    else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
+    if (p.m === 'trial') { if (win && EX.trialLv(p.id) < p.lv) { (s.TRL = s.TRL || {})[p.id] = p.lv; const rp = Math.round(TK.rpGain(pf()) * (0.5 + p.lv * 0.3)); if (TK.rpAdd) TK.rpAdd(pf(), rp); out.push('研發點 +' + rp); GN.push('研發點 +' + rp);
+        const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); OT.push(ld + ' 有所領悟'); } } } }
+    else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); OT.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
       const cl = fs.clue && fs.clue.id === p.id && fs.clue.u >= s.t; if (cl) delete fs.clue;
-      if (win && (cl || rnd() < 0.25 + lv * 0.05)) { const own = new Set((fs.items || []).concat(...Object.values(s.H).map(h => h.it || []))), rk = cl || rnd() < 0.15 + lv * 0.03 ? '名物' : '珍品', L = D().IT.list.filter(q2 => q2.r === rk && !own.has(q2.n) && !q2.src); if (L.length) { const it = L[Math.floor(rnd() * L.length)]; (fs.items = fs.items || []).push(it.n); out.push('得到「' + it.n + '」'); } } }
+      if (win && (cl || rnd() < 0.25 + lv * 0.05)) { const own = new Set((fs.items || []).concat(...Object.values(s.H).map(h => h.it || []))), rk = cl || rnd() < 0.15 + lv * 0.03 ? '名物' : '珍品', L = D().IT.list.filter(q2 => q2.r === rk && !own.has(q2.n) && !q2.src); if (L.length) { const it = L[Math.floor(rnd() * L.length)]; (fs.items = fs.items || []).push(it.n); out.push('得到「' + it.n + '」'); IT2.push(it.n); } } }
     if (win && TK.wildKnow) { const r0 = D().S[p.id] && D().S[p.id].r, R2 = new Set([r0].concat((D().R[r0] || {}).adj || [])), L = Object.keys(s.H).filter(n => { const h = s.H[n]; return !h.f && !h.dead && !h.cap && h.at && D().S[h.at] && R2.has(D().S[h.at].r) && !TK.wildKnown(pf(), n); });
-      for (let k = 0; k < 2 && L.length; k++) { const n = L.splice(Math.floor(rnd() * L.length), 1)[0]; TK.wildKnow(pf(), n); out.push('打聽到在野武將「' + n + '」在' + (TK.MAP ? TK.MAP.siteName(s.H[n].at) : '') + '一帶'); } }
+      for (let k = 0; k < 2 && L.length; k++) { const n = L.splice(Math.floor(rnd() * L.length), 1)[0]; TK.wildKnow(pf(), n); NW.push([n, s.H[n].at]); } if (NW.length) out.push('得知 ' + NW.map(q => q[0]).join('、') + ' 的下落'); }
     if (!win && !(S0 && S0.done && S0.done.retreat)) p.H.forEach(h => { if (s.H[h]) s.H[h].hurt = s.t + 3; });
     p.H.forEach(h => { if (s.H[h]) { s.H[h].busy = 1; s.H[h].arm = null; } });
     const lg = { k: 'exp', m: p.m, win, done, n, at: p.id, r: out.join('、'), hn: p.H[0] }; TK.log(p.src, lg); if (p.id !== p.src && s.X[p.id].city && s.X[p.id].o === pf()) TK.log(p.id, lg);
-    ev.push({ k: 'exp', m: p.m, id: p.id, win, done, n, txt: out.join('、') }); return ev; };
+    ev.push({ k: 'exp', m: p.m, id: p.id, win, done, n, txt: out.join('、'), gn: GN, it: IT2, nw: NW, ot: OT }); return ev; };
 
 
   const U = TK.UI, X = U.kit;
@@ -5219,7 +5221,7 @@ G.TK = G.TK || {};
       R.S = s; H.hpMax = s.hp; H.hp = Math.min(H.hpMax, old ? H.hp : H.hpMax); return s; }; })();
    
   setTimeout(function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 200);
-    const s0 = G.STORY.step; G.STORY.step = function () { if (TL.on) { if (G.KBPHYS) G.KBPHYS(); return; } return s0.apply(this, arguments); };    
+    const s0 = G.STORY.step; G.STORY.step = function () { if (TL.on) { if (G.KBPHYS) G.KBPHYS(); if (G.mode === 'play') { G.CAMLOOK = null;     const X = G.OLB && G.OLB.GX; if (X) X.step(); if (G.BOSS && G.BOSS.airStep) G.BOSS.airStep(); } return; }     return s0.apply(this, arguments); };    
     if (G.STORY.later) { const l0 = G.STORY.later; G.STORY.later = function () { if (TL.on) return; return l0.apply(this, arguments); }; }
   }, 1500);
    
@@ -5235,7 +5237,7 @@ G.TK = G.TK || {};
   TL.mob = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };    
   TL.start = function (o) { if (TL.on) return false; const keep = G.SAVE.data; if (G.UI) { G.UI.ban = null; if (G.UI.bq) G.UI.bq.length = 0; }    
     const sb = G.SAVE.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx', 'glr', 'pad', 'vib']) if (keep && keep[k] !== undefined) sb[k] = keep[k];    
-    sb.flags.prologue = 1; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w; if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }    
+    sb.flags.prologue = 1; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o); if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }    
     sb.kz = { gk: 0, lv: {}, dl: {}, up: {}, br: {}, kamon: 0, sel: (o.units || ['spear', 'shield', 'bow', 'gun']).slice(0, 4), clr: {} };
     const gens = (o.gens || [{ n: o.hero, k: 'spear', teams: 0 }]).map(q => Object.assign({}, q)), pool = {};
     for (const q of gens) if (q.k) pool[q.k] = (pool[q.k] || 0) + (q.teams || 0);    
@@ -5248,10 +5250,12 @@ G.TK = G.TK || {};
     const H = G.H; G.RPG.init(); G.RPG.recalc(); H.hp = H.hpMax; H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
     if (G.BANTER) { G.BANTER.cur = null; if (G.BANTER.queue) G.BANTER.queue.length = 0; } G.mode = 'play'; G.playT = 0; G.SC.enter(o.map); if (G.UI) G.UI.layout(); return true; };    
    
+  function heroW(o) { const h = TK.S && TK.S.H && TK.S.H[o.hero]; return (h && h.w) || null; }
+   
   function leave(res) { if (!TL.on) return; const o = TL.o; try { TL.reinEnd(); } catch (e) { console.warn('tk rein end', e); } TL.errs = []; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}    
-    try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); } catch (e) { console.warn('tk live clean', e); }    
+    try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); if (G.OLB && G.OLB.GX) G.OLB.GX.reset(); } catch (e) { console.warn('tk live clean', e); }    
     try { if (G.TK.KZ) { G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
-    delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
+    delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.GLR) G.GLR.TK = null; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
     try { G.RPG.init(); G.RPG.recalc(); } catch (e) {}
     G.mode = 'tenka'; G.MENU.open = false; G.DLG.list = null; if (TK.UI && TK.UI.V && !TK.UI.V.pnl && !['world', 'region'].includes(TK.UI.V.scr)) TK.UI.open('world');    
     try { bring(res); } catch (e) { console.warn('tk bring', e); }
@@ -5337,7 +5341,7 @@ G.TK = G.TK || {};
    
   TL.need = function (o) { const D = TK.D, KZ = G.TK.KZ, A = G.ANIM, J = [], seen = new Set();
     const add = (lab, key, fn) => { if (!key || seen.has(key)) return; seen.add(key); J.push({ lab, key, fn }); };
-    { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w, wid = hw && G.WPN && G.WPN.BY && G.WPN.BY[hw] ? hw : ((G.RPG.fresh && G.RPG.fresh().weapon) || 'katana'); add(o.hero || '蒼真', 'w_' + wid, () => A.useWeapon(wid)); }    
+    { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o), wid = hw && G.WPN && G.WPN.BY && G.WPN.BY[hw] ? hw : ((G.RPG.fresh && G.RPG.fresh().weapon) || 'katana'); add(o.hero || '蒼真', 'w_' + wid, () => A.useWeapon(wid)); }    
     if (o.map && G.ASSET && G.ASSET.img) add('戰場', 'map:' + o.map, () => G.ASSET.img(o.map, 'a/m/' + o.map + '.webp'));    
     const names = (o.gens || []).filter(q => !q.anon && q.n).map(q => q.n).concat((o.fg || []).map(q => q.n).filter(Boolean));
     for (const n of names) { const at = (D.HB[n] || {}).at || '', T = (D.SKL || {})[n];
@@ -5741,7 +5745,12 @@ try{(function(){
 
    
   const oni0 = G.oniStep;
-  G.oniStep = function (e) { if (!K.c) return oni0(e); if (!e.kz || e.bb || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
+   
+  const prepHold = (c, e) => { if (!(c.tk && c.ph === 'prep' && !c.sgm && !c.done && e.kz && e.tkGen && e.st !== 'dead')) { if (e.tkHold) e.tkHold = 0; return false; }
+    if (!e.tkHold) { e.tkHold = 1; e.hx9 = e.x; e.hy9 = e.y; e.st = 'walk'; e.mv = null; if (e.bb) try { G.BOSS.api.play(e, 'idle', true); } catch (x) {} } e.t++; e.x = e.hx9; e.y = e.hy9; e.kb = 0;
+    if (e.bb) e.at += 1000 / 60; else { const u = G.enemyUnit(e.type); if (u && u.act.idle && !u.v2 && !(e._an && e._an.u > G.t + 2)) e._an = { n: 'idle', t0: e._an ? e._an.t0 : G.t, u: G.t + 30 }; }
+    const o = K.pos || H; if (c.ready && Math.hypot(o.x - e.x, o.y - e.y) < 460) c.T = 0; return true; };
+  G.oniStep = function (e) { if (!K.c) return oni0(e); if ((e.tkGen || e.tkHold) && prepHold(K.c, e)) return; if (!e.kz || e.bb || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
    
   const gateHit = (c, x, y) => c.st.some(b => b.gate && b.hp > 0 && b.gpoly && G.inPoly(x, y, b.gpoly));
   { const wk0 = SC.walkable.bind(SC); SC.walkable = function (x, y) { if (K.fm && K.c && !K.c.done && gateHit(K.c, x, y)) return false; return wk0.apply(SC, arguments); }; }
@@ -6163,7 +6172,12 @@ try{(function(){
   function ultAi(q, T) { if (!atkRg(q)) return 'ultR'; return T && T.c === 'B' ? 'ult' : 'ultS'; }
    
   function kitOf(q) { const CD = G.TK.CARDS; if (CD && CD.ok && q && CD.on(q.n)) { if (q._kitC) return q._kitC; const b = kitOf0(q), kc = CD.kit(q, b); if (!kc) return b; if (!q._kitF) q._kitC = kc; return kc; } return kitOf0(q); }
-  function kitOf0(q) { if (KIT[q.n]) { if (q._kitK) return q._kitK; const T0 = (G.TK.D.SKL || {})[q.n], at0 = (G.TK.D.HB[q.n] || {}).at || '', u0 = G.ANIM.get(at0); if (!u0 || !u0.act) return KIT[q.n];    
+   
+  const isHero = n => ((G.TK.D && G.TK.D.HB[n]) || {}).at === 'hero', WTAG = { katana: '打刀', nodachi: '野太刀', naginata: '薙刀', yari: '長槍', yumi: '和弓', teppo: '鐵砲' };
+  function kitHero(q) { const w = G.WPN.curId(), T = (((G.TK.D.SKL || {})[q.n] || {}).wpns || {})[w], u = G.ANIM.get('w_' + w); if (!T || !u || !u.act) return FBK; if (q._kitH === w && q._kit) return q._kit; q._kitH = w; q._kitF = 0; const has = n => n && u.act[n], rg = /yumi|teppo/.test(w);
+    const sk = T.s.slice(0, 4).map((r, i) => ({ s: SLOTS[i], n: r[2], cd: Math.max(5, r[3] || 8) * 60, ai: aiOf(r), clip: has(r[0]) ? r[0] : 'normal_1', fx: r[4] })); sk.push({ s: 'ult', n: T.un || '奧義', cd: 1800, ai: rg ? 'ultS' : 'ultR', clip: has(T.u) ? T.u : 'normal_3', fx: T.ux });
+    return (q._kit = { cl: { attack: 'normal_1', walk: 'run' }, rg, pal: PALC.B, sk, cmb: ['normal_1', 'normal_2', 'normal_3'].filter(has) }); }
+  function kitOf0(q) { if (isHero(q.n)) return kitHero(q); if (KIT[q.n]) { if (q._kitK) return q._kitK; const T0 = (G.TK.D.SKL || {})[q.n], at0 = (G.TK.D.HB[q.n] || {}).at || '', u0 = G.ANIM.get(at0); if (!u0 || !u0.act) return KIT[q.n];    
       let i0 = 0; return (q._kitK = Object.assign({}, KIT[q.n], { sk: KIT[q.n].sk.map(x => { const r = x.s === 'ult' ? null : ((T0 && T0.s[i0++]) || null); return Object.assign({}, x, { fx: x.s === 'ult' ? ((T0 && T0.ux) || DFX.ult) : ((r || [])[4] || DFX[x.ai]) }, r && r[3] ? { cd: r[3] * 60 } : {}); }),     cmb: ((T0 && T0.a) || []).filter(n => u0.act[n]), kitK: 1 })); } if (q._kit && !q._kitF) return q._kit; if (q._kitF && G.t < q._kitT) return q._kit; const D = G.TK.D, b = D.HB[q.n] || {}, at = b.at || '', T = (D.SKL || {})[q.n], u = G.ANIM.get(at) || (G.enemyUnit && G.enemyUnit(at));
     if (!u || !u.act) { q._kitT0 = q._kitT0 || G.t; if (G.t - q._kitT0 > 900) { q._kitF = 0; return (q._kit = atkRg(q) ? Object.assign({}, FBK, { sk: FBR.sk.concat(FBK.sk.filter(x => x.s === 'ult')), rg: true }) : FBK); }    
       q._kitF = 1; q._kitT = G.t + 30; return (q._kit = FBK); }     q._kitF = 0; const has = n => n && u.act[n] && !(u.act[n].f && u.act[n].f.length < 2), ys = G.YSK && G.YSK.I && G.YSK.I.conf ? G.YSK.I.conf({ type: at }) : null, sk = [];
@@ -6180,11 +6194,10 @@ try{(function(){
     const cmb = ((T && T.a) || []).filter(has); if (!cmb.length) { const z = a0 || pk(/swing|strike|slash|work|brace|punch|kick/) || fbc; if (z) cmb.push(z); }        
     return (q._kit = { cl: a0 && a0 !== 'attack' ? { attack: a0 } : null, rg: sk.some(x => x.ai === 'shot'), pal: PALC[(T && T.c) || 'B'] || PALC.B, sk, cmb }); }
    
-  function atkRg(q) { const D = G.TK.D, T = (D.SKL || {})[q.n], b = D.HB[q.n] || {}, s = b.s || [50, 50, 50, 50, 50]; if (T && T.at) return T.at === 'rg';
+  function atkRg(q) { if (isHero(q.n)) return /yumi|teppo/.test(G.WPN.curId()); const D = G.TK.D, T = (D.SKL || {})[q.n], b = D.HB[q.n] || {}, s = b.s || [50, 50, 50, 50, 50]; if (T && T.at) return T.at === 'rg';
     if (KIT[q.n]) return !!KIT[q.n].rg; if (T && T.a && T.a.some(n => /shoot|bow|arrow|cast|magic|spell|throw|gun|fire_ball|bolt/.test(n))) return true;
     if (T && T.c === 'B') return true; return s[2] > s[1] + 10; }
-  function atkFx(q) { const P = (kitOf(q) || {}).pal || XU; return (s, e) => { const N = PN(), ky = N ? N.KP(e.y) : HH(); fxSt('P2_5', e.x, e.y - 0.5 * ky, 0.8, { life: 300, a: 0.85 }, P); fxSpark(e.x, e.y, 3, 30, P);
-      for (let i = 1; i <= 4; i++) SKQ.push({ at: G.t - 4 + i, fn: () => { const f = i / 5; fxSpark(s.x + (e.x - s.x) * f, s.y - 0.5 * HH() + (e.y - s.y) * f, 1, 8, P); } }); }; }    
+  const atkFx = q => FXK.bolt(q);    
    
    
   function dashU(u, kd, mx, my) { let dx = mx, dy = my; const L = Math.hypot(dx, dy); if (L < 0.2) { dx = u.face || 1; dy = 0; } else { dx /= L; dy /= L; } if (Math.abs(dx) > 0.1) u.face = dx > 0 ? 1 : -1;
@@ -6196,22 +6209,131 @@ try{(function(){
    
   let XU = KIT.小雪.pal; const PN = () => G.PFXN, PT = () => { const N = PN(); return N && N.T(); };
   const PART = ['P4_7', 'MA2', 'MA3', 'P2_5', 'P3_1', 'P4_8', 'P2_1', 'IL3', 'WI2', 'WI3', 'IM1', 'CN9', 'FI2'];
-  function fxPre() { const t = PT(); if (t) for (const n of PART) t.ep(n); }
+  function fxPre() { const t = PT(); if (t) for (const n of PART) t.ep(n); FXK.pre(); }
    
   const fxId = src => src.startsWith('e:') ? 'e_' + src.slice(2) : src.startsWith('x2:') ? src.slice(3) : src;
   const fxLoad = src => { const id = fxId(src), A = G.ANIM; if (A.get(id)) return Promise.resolve(A.get(id)); if (src.startsWith('e:')) { const EI = G.ENEMY_IDX && G.ENEMY_IDX[src.slice(2)]; if (!EI) return Promise.reject(new Error('no enemy ' + src)); return A.load(id, JSON.parse(JSON.stringify(EI))); } return A.load(id); };
   const fxRec = spec => { if (!spec) return null; const i = spec.indexOf('|'), src = spec.slice(0, i), n = spec.slice(i + 1), u = G.ANIM.get(fxId(src)); if (!u) { fxLoad(src).catch(() => {}); return null; } const r = (u.fx && u.fx[n]) || (u.act && u.act[n]); return r ? [u, r] : null; };
-  function sfx(spec, x, y, face, hK, o) { if (FXOFF) return false; const q = fxRec(spec); if (!q) return false; const [u, r] = q; let mh = 1; for (const f of r.f) mh = Math.max(mh, f[3] * (f[8] || 1)); const want = HH() * SC.depth(y) * (hK || 1.5);
-    G.FX.push(Object.assign({ k: 'spr', u: u.key || fxId(spec.slice(0, spec.indexOf('|'))), r, x, y, face: face || 1, s: want / mh * 130 / (G.HERO_H || 64), t: 0, life: Math.max(24, Math.round(G.ANIM.dur(r) / TK)), glow: 0.35 }, o || {})); return true; }
-  K.sfx = sfx; K.fxLoad = fxLoad; K.fxRec = fxRec; K.kitOf = q => kitOf(q); K._kc = (q, k) => K.c && kitCast(K.c, q, TKgen.unitOf(q), k);
-  let FXOFF = false;    
+  function sfx(spec, x, y, face, hK, o) { if (FXOFF) return false; const q = fxRec(spec); if (!q) return false; const [u, r] = q; let mh = 1; for (const f of r.f) mh = Math.max(mh, f[3] * (f[8] || 1)); let mw = 1; for (const f of r.f) mw = Math.max(mw, f[2] * (f[8] || 1)); const h1 = HH() * SC.depth(y), want = Math.min(h1 * (hK || 1.5), h1 * 4.6 * mh / mw), ms = Math.max(720, G.ANIM.dur(r));    
+    G.FX.push(Object.assign({ k: 'spr', u: u.key || fxId(spec.slice(0, spec.indexOf('|'))), r, x, y, face: face || 1, s: want / mh * 130 / (G.HERO_H || 64), t: 0, life: Math.round(ms / TK), tot: ms, glow: 0.35 }, o || {})); return true; }
+  K.sfx = sfx; K.fxLoad = fxLoad; K.fxRec = fxRec; K.kitOf = q => kitOf(q); K.atkRg = q => atkRg(q); K._kc = (q, k) => K.c && kitCast(K.c, q, TKgen.unitOf(q), k);
+  (function hkBF() { const B = G.BOSS; if (!B || !B.begin && !B.api) return setTimeout(hkBF, 80); const b0 = B.onBegun; B.onBegun = function (e, m) { const r = b0 ? b0.apply(this, arguments) : undefined; if (G.TK.LIVE && G.TK.LIVE.on && K.c) try { FXK.boss(e, m); } catch (x) { console.warn('tk boss fx', x); } return r; }; })();
+  let FXP = 0;    
+  let FXOFF = false, FXL = 0;    
   function fxSt(n, x, y, w, o, P) { if (FXOFF) return false; const N = PN(); if (!N || !N.T()) return false; return N.st(n, x, y, w, (o && o.f) || 1, N.pal(P || XU), o); }
   function fxSpark(x, y, n, rise, P) { if (FXOFF) return; const N = PN(), t = PT(); if (!t) return; const k = N.KP(y), Q = N.pal(P || XU); for (let i = 0; i < n; i++) t.later(i * 4, () => t.part(i % 2 ? 'P3_1' : 'P4_8', x + (Math.random() - 0.5) * 0.8 * k, y - (0.1 + Math.random() * 0.6) * k, k * (0.12 + Math.random() * 0.1), { life: 700, col: Q[1], mode: 'lighter', a: 0.9, rise: rise || 60, fi: 0.2 })); }
   const fxSoul = (x, y, w, P) => { if (FXOFF) return; const N = PN(), t = PT(); if (t) t.soul(x, y, N.KP(y) * w, N.pal(P || XU), 520, 30); };
   const foesNear = (x, y, r) => G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo && (e.delay || 0) <= 0 && Math.hypot(e.x - x, (e.y - y) * 1.4) < r);
   const friends = c => { const L = c.units.filter(u => u.hp > 0); if (H.hp > 0 && !K.pos) L.push(H); for (const q of c.tk.gens) { const r = q.ref; if (!r || r === H) continue; if (r.units) for (const u of r.units) { if (u.hp > 0) L.push(u); } else if (r.hp > 0) L.push(r); } return L; };
+  
+
+
+
+
+  const FXK = K.FXK = (function () {
+    const COL = { fire: ['#ff5a18', '#ffe9b0', '#3a1006'], ghost: ['#2b7cf0', '#d8f2ff', '#0a1c40'], curse: ['#9a3cff', '#f0d8ff', '#1c0c36'], poison: ['#4fbf28', '#ecffcc', '#142c0c'], thunder: ['#8a55ff', '#fbf4ff', '#1a1040'], water: ['#2f8fe0', '#e2f5ff', '#0c2a44'],
+      ice: ['#55bfff', '#ffffff', '#103450'], holy: ['#ff9a0e', '#fff0b8', '#4a2404'], wind: ['#36c486', '#f0fff6', '#0c3020'], blood: ['#f0202e', '#ffd8d8', '#36060a'], earth: ['#c2823a', '#fff0d4', '#2c1808'], steel: ['#5f8ff0', '#ffffff', '#0e1834'], claw: ['#ff5434', '#fff1e6', '#36080a'], web: ['#c3cde0', '#ffffff', '#23283a'] };
+    const TAG = { 雷術: 'thunder', 火術: 'fire', 吐息: 'fire', 水術: 'water', 酒術: 'water', 冰術: 'ice', 風術: 'wind', 翼擊: 'wind', 戰扇: 'wind', 影術: 'curse', 暗術: 'curse', 咒術: 'curse', 瞳術: 'curse', 時術: 'curse', 蛛絲: 'web', 役靈: 'ghost', 音律: 'ghost', 光術: 'holy', 星術: 'holy', 醫療: 'holy', 法器: 'holy', 符術: 'holy', 鐘術: 'holy', 鏡術: 'ice',
+      毒術: 'poison', 木術: 'poison', 蛇身: 'poison', 血術: 'blood', 地術: 'earth', 砂術: 'earth', 重棍: 'earth', 重甲: 'earth', 重裝武鬥: 'earth', 角撞: 'earth', 滾輪: 'earth', 爪擊: 'claw', 獸型衝撲: 'claw', 咬擊: 'claw', 尾鞭: 'claw', 咆哮: 'claw', 鐵砲: 'fire' };
+    const RX = [[/ghost|foxfire|soul|spirit|wisp/, 'ghost'], [/fire|flame|ember|burn/, 'fire'], [/ice|frost|snow/, 'ice'], [/thunder|lightning/, 'thunder'], [/water|tide|splash/, 'water'], [/wind|tornado|gust|vortex/, 'wind'], [/poison|venom/, 'poison'], [/blood/, 'blood'], [/shadow|curse|dark/, 'curse'], [/light|holy|glyph|heal|ward|talisman/, 'holy'], [/sand|stomp|quake|stone|rock|dust/, 'earth']];
+    const NM = [[/絲|蛛|網/, 'web'], [/雷|電|霆/, 'thunder'], [/火|炎|焚|焰|燼|爆/, 'fire'], [/冰|霜|雪|凍/, 'ice'], [/水|潮|浪|瀑|海|滴/, 'water'], [/毒|腐|瘴/, 'poison'], [/血/, 'blood'], [/魂|狐|冥|靈|怨/, 'ghost'], [/影|咒|闇|暗|禍|詛/, 'curse'], [/風|嵐|羽|翼|颶/, 'wind'], [/岩|石|地|砂|沙/, 'earth'], [/光|聖|神|星|日|符|印/, 'holy']];
+    const PHY = new Set(['steel', 'claw', 'earth']);
+    const mainOf = n => { if (isHero(n)) return WTAG[G.WPN.curId()] || '打刀'; const CD = G.TK.CARDS, h = CD && CD.HB && CD.HB[n]; return (h && h.main) || ''; };
+    const el = (q, sk) => { if (sk.el) return sk.el; const cc = sk.card || {}, fx = String(sk.fx || '').split('|')[1] || '', d = (G.TK.CARDS && G.TK.CARDS.D && G.TK.CARDS.D.cards[cc.k]) || {}; for (const [r, e] of RX) if (r.test(fx)) return e; for (const [r, e] of NM) if (r.test(sk.n || '')) return e; return TAG[d.tag] || TAG[mainOf(q.n)] || 'steel'; };
+    const PRJ = { 和弓: ['PR5', 0, 1.5], 弩機: ['PR5', 0, 1.3], 鐵砲: ['SL6', 0, 1.9], 符術: ['PR1', 0, 1.0], 投擲: ['PR2', 0, 1.3], 戰斧: ['PR4', 0, 1.3], 翼擊: ['PR3', 0, 1.4], 蛛絲: ['BD1', 0, 1.4] };
+    const THROW = [[/鍋|盃|壺|甕|瓶|罐|盆|酒/, ['PR8', 0, 1.3]], [/岩|石|礫/, ['IM9', 0.6, 1.3]], [/斧/, ['PR4', 0, 1.3]], [/矛|槍/, ['PR7', 0, 1.7]], [/骨/, ['PR6', 0, 1.3]], [/符|札|紙/, ['PR1', 0, 1.0]], [/羽/, ['PR3', 0, 1.4]], [/箭|矢|弓|弩/, ['PR5', 0, 1.5]], [/焙烙|雷彈|炸/, ['EX1', 0, 1.2]], [/擲刀|飛刀|投刀|鎌/, ['PR2', 0, 1.3]]];    
+    const PRE = { fire: ['FI1', 0, 1.7], ghost: ['P2_2', 0.7, 1.3], curse: ['P2_2', 0.7, 1.3], poison: ['WA6', 0, 1.6], thunder: ['TD5', 0, 2.0], water: ['WA2', 0, 1.7], ice: ['IC5', 0, 1.6], holy: ['WI7', 0, 1.7], wind: ['WI9', 0, 1.9], blood: ['WA6', 0, 1.5], earth: ['IM9', 0.6, 1.3], steel: ['SL8', 0, 1.8], claw: ['SL8', 0, 1.8], web: ['BD1', 0, 1.5] };
+    const IMP = { fire: ['EX2', 'FI3'], ghost: ['SP3', 'DV4'], curse: ['DV4', 'MA6'], poison: ['WA9', 'EX6'], thunder: ['TD9', 'P1_5'], water: ['WA8', 'P3_4'], ice: ['IC8', 'IC3'], holy: ['WM7', 'WM6'], wind: ['WI3', 'WI8'], blood: ['DV4', 'EX6'], earth: ['WM9', 'EX9'], steel: ['SL9', 'SL3'], claw: ['CL8', 'CL2'], web: ['BD2', 'BD3'] };
+    const NOV = { fire: ['EX2', 'EX3', 'EX4'], ghost: ['SP3', 'DV4'], curse: ['DV4', 'MA6'], poison: ['EX6', 'WA9'], thunder: ['P1_8', 'TD9'], water: ['WA8', 'WA3'], ice: ['IC3', 'IC8'], holy: ['WM7', 'WM6'], wind: ['WI8', 'WI3'], blood: ['DV4', 'EX6'], earth: ['EA8', 'EX9'], steel: ['SL5', 'SL3'], claw: ['CL2', 'CL9'], web: ['BD2', 'BD3'] };
+    const GND = { fire: 'FI5', ghost: 'FI5', curse: 'BD8', poison: 'P3_3', thunder: 'P1_9', water: 'WA7', ice: 'IC7', holy: 'MA5', wind: 'IM7', blood: 'P3_3', earth: 'IM5', steel: 'IM7', claw: 'IM5', web: 'IM7' };
+    const PIL = { fire: ['FI4', 1.5], ghost: ['FI4', 1.5], curse: ['P2_6', 1.5], poison: ['FI8', 1.5], water: ['WA4', 1.6], ice: ['IC3', 2.0], holy: ['P4_7', 0.8], wind: ['WI2', 1.6], blood: ['FI8', 1.5], earth: ['EA4', 2.0], steel: ['SL7', 1.8], claw: ['SL7', 1.8], web: ['BD8', 1.6] };
+    const PTK = { fire: 'fire_ember', water: 'water_drop', ice: 'ice_snow', thunder: 'thunder_spark', wind: 'wind_leaf', earth: 'wind_dust' };
+     
+    const ARC = { '02': [['SL1', 2.7, 0], ['WI1', 2.5, 9]], '05': [['SL2', 3.2, 0], ['WM8', 2.9, 8]], '06': [['SL1', 2.3, 0], ['WI1', 2.4, 9], ['SL3', 2.4, 18]], '09': [['SL7', 2.1, 0], ['IM1', 2.3, 6, { g: 1 }], ['IM5', 2.6, 6, { g: 1, sy: 0.8, life: 1100 }]], '10': [['CL1', 2.2, 0], ['CL2', 2.6, 10]], '11': [['CL3', 1.9, 0], ['CL6', 2.4, 9]],
+      '14': [['TH8', 1.7, 0], ['SL3', 2.8, 9]], '19': [['SL7', 2.3, 0], ['IM5', 3.6, 6, { g: 1, sy: 0.8, life: 1300 }], ['WM9', 2.6, 8, { g: 1 }], ['EX9', 1.8, 12]] };
+    const RNGS = { '07': [['SL4', 3.2, 0], ['CL9', 2.9, 10], ['SL4', 3.8, 22]] };
+    const T = () => PT(), KY = y => { const N = PN(); return N ? N.KP(y) : HH(); };
+    const all = [...new Set([PRJ, PRE, IMP, NOV, GND, PIL].flatMap(o => Object.values(o).flatMap(v => Array.isArray(v) ? v.filter(z => typeof z === 'string') : [v])).concat(Object.values(ARC).concat(Object.values(RNGS)).flatMap(L => L.map(z => z[0])), ['PR8', 'PR7', 'PR6', 'EX1', 'TH1', 'TH2', 'TH3', 'TH6', 'WI5', 'MA1', 'MA2', 'MA3', 'P2_4', 'IL3', 'IL5', 'WA1', 'FI7', 'IC1', 'DV1', 'BD9', 'BD2', 'BD5', 'BD7', 'P2_7', 'CN9', 'P4_8', 'SL9', 'IM7', 'P2_3', 'P1_1', 'P1_2', 'P1_3', 'P2_1', 'CL5']))];
+    const pre = () => { const t = T(); if (t) for (const n of all) t.ep(n); };
+    const ready = () => { const t = T(); return !!t && all.every(n => t.ep(n)); };
+     
+    function p3(n, x, y, k, w, C, o) { if (FXOFF) return; const t = T(); if (!t || !t.ep(n)) return; o = o || {}; const W = w * k, yy = o.g ? y - t.hOf(n, W) * (o.lift === undefined ? 0.4 : o.lift) * (o.sy || 1) : y, a = o.a || 1, b = { f: o.f || 1, rot: o.rot || 0, spin: o.spin || 0, life: o.life || 560, sy: o.sy || 1, fi: o.fi || 0.05, fp: o.fp || 2.6, rise: o.rise || 0, sx0: o.sx0 || 0.75, sx1: 1, t: -(o.wait || 0) }; if (FXP) b.pri = 1; if (o.at) b.at = o.at;
+      if (FXL !== 1) t.part(n, x, yy, W * 1.1, Object.assign({}, b, { col: C[2], mode: 'source-over', a: 0.62 * a, grow: 0.1 })); t.part(n, x, yy, W, Object.assign({}, b, { col: C[0], mode: 'source-over', a: 0.95 * a, grow: 0.08 })); if (!FXL) t.part(n, x, yy, W * 0.9, Object.assign({}, b, { col: C[1], mode: 'lighter', a: 0.42 * a, grow: 0.06 })); }
+    function spk(e, x, y, k, n, rise) { if (FXOFF) return; const t = T(); if (!t) return; const C = COL[e]; if (PTK[e]) t.pt(PTK[e], x, y, k, n, { sp: 5 }); else for (let i = 0; i < n; i++) t.later(i * 2, () => t.part('P4_8', x + (Math.random() - 0.5) * k, y - Math.random() * 0.7 * k, k * (0.16 + Math.random() * 0.14), { life: 700, col: C[i % 2], mode: 'lighter', a: 0.95, rise: rise || 40, fi: 0.15 })); }
+    const gnd = (e, x, y, k, w, life) => p3(GND[e], x, y, k, w, COL[e], { g: 1, lift: 0.3, sy: 0.8, life: life || 1000, a: 0.75, fp: 1.8 });
+    const imp = (e, x, y, k, w, life) => { p3(IMP[e][0], x, y - 0.5 * k, k, w, COL[e], { life: life || 520 }); if (w > 1.6) p3(IMP[e][1], x, y - 0.5 * k, k, w * 0.9, COL[e], { life: (life || 520) + 120, wait: 90 }); spk(e, x, y, k, w > 1.6 ? 6 : 3); };
+     
+    function fly(e, P0, x0, y0, x1, y1, n, w, f) { if (FXOFF) return; const k = KY(y0), t0 = G.t, r = P0[1] + Math.atan2(y1 - y0, Math.abs(x1 - x0) || 1), at = () => { const q = (G.t - t0) / n; return q > 1.05 ? null : [x0 + (x1 - x0) * Math.min(1, q), y0 + (y1 - y0) * Math.min(1, q)]; };
+      p3(P0[0], x0, y0, k, P0[2] * (w || 1), COL[e], { at, f, rot: r, life: Math.round((n + 6) * TK), fp: 6 }); }
+     
+    const catOf = (sk, ai) => { if (sk.cat) return sk.cat; const cc = sk.card || {}, d = (G.TK.CARDS && G.TK.CARDS.D && G.TK.CARDS.D.cards[cc.k]) || {}, n = sk.n || ''; if (d.cat) return d.cat;
+      if (ai === 'arc') return /爪|撕/.test(n) ? '10' : /咬|啃|啄/.test(n) ? '11' : /掃|薙|橫/.test(n) ? '05' : /連|亂|三|雙/.test(n) ? '06' : /砸|槌|劈|重|拳|撞/.test(n) ? '09' : '02';
+      if (ai === 'dash') return /刺|突|槍/.test(n) ? '08' : /躍|撲|俯|跳/.test(n) ? '12' : '01'; if (ai === 'ring') return /震|踏|砸|地/.test(n) ? '22' : /吼|嚎|咆|歌|鳴|聲/.test(n) ? '24' : /旋風|颶|嵐|渦|捲/.test(n) ? '21' : /旋|迴|回|斬|薙/.test(n) ? '07' : '23';
+      if (ai === 'shot') return /息|噴|吐|光束/.test(n) ? '17' : /縛|網|鎖|絲|魅/.test(n) ? '26' : '03'; if (ai === 'circle') return /吸|吞|噬/.test(n) ? '25' : /落|降|雨|隕/.test(n) ? '18' : '04'; return ''; };
+     
+    function play(q, s, sk, ai, tg, at, me) { const e = el(q, sk), C = COL[e], cat = catOf(sk, ai), f = s.face, d = (sk.card && G.TK.CARDS && G.TK.CARDS.D && G.TK.CARDS.D.cards[sk.card.k]) || {}, tag = d.tag || mainOf(q.n), mg = !PHY.has(e), k = KY(s.y) * (s.bb ? Math.max(1, Math.min(1.45, s.size || 1)) : 1),     spr = !!(sk.fx && fxRec(sk.fx)), Q = (dt, fn) => SKQ.push({ at: at + dt, fn, fxo: 1 }), nh = Math.min(6, (sk.card && sk.card.n) || 1), tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;
+      const P0 = (THROW.find(z => z[0].test(sk.n || '')) || [])[1] || (PRJ[tag] && !(mg && !/符術|翼擊|蛛絲/.test(tag)) ? PRJ[tag] : PRE[e]);
+      if (me) { if (mg || ai === 'heal' || ai === 'buff') p3('P2_4', s.x, s.y, k, 1.9, C, { sy: 0.45, life: 620, a: 0.9 }); else p3('SL9', s.x + f * 0.35 * k, s.y - 0.75 * k, k, 0.7, C, { life: 340 }); }
+      if (ai === 'arc') { const L = (ARC[cat] || ARC['02']).slice(spr ? 1 : 0); let last = 0; for (let i = L.length; i < nh; i++) L.push([L[i % L.length][0], L[i % L.length][1], i * 9, L[i % L.length][3]]);
+        L.forEach(([n, w, dt, o], i) => { last = Math.max(last, dt); Q(dt, () => { const g = o && o.g; p3(n, s.x + f * (g ? 0.95 : 0.85) * k, g ? s.y : s.y - 0.55 * k, k, w, C, Object.assign({ f, rot: g ? 0 : (i % 2 ? -0.25 : 0.05) + (Math.random() - 0.5) * 0.2, life: 520 }, o || {})); }); });
+        Q(4, () => { p3('IM7', s.x + f * 1.1 * k, s.y, k, 1.8, COL.earth, { g: 1, life: 760, a: 0.6 }); if (mg) spk(e, s.x + f * k, s.y, k, 6); }); if (mg) Q(last + 2, () => gnd(e, s.x + f * 1.1 * k, s.y, k, 1.9)); if (cat === '19' || cat === '09') Q(6, () => { SC.shake = Math.max(SC.shake || 0, me ? 5 : 0); if (!FXOFF && VX.debris2) VX.debris2({ x: s.x + f * k, y: s.y, n: 6, spd: 1.1, up: 1.4 }); }); }
+      else if (ai === 'ring' || ai === 'ultR') { const U = ai === 'ultR', m = U ? 1.25 : 1, D = U ? [0, 18, 40] : [0, 24], y0 = () => s.y - 0.55 * KY(s.y);
+        if (!U && cat === '21') { const n = e === 'water' ? 'WA4' : e === 'fire' ? 'FI8' : 'WI2'; Q(0, () => { p3(n, s.x + f * 0.4 * k, s.y, k, 2.1, C, { g: 1, lift: 0.46, life: 1300, fp: 3 }); for (const g of [1, -1]) { const t0 = G.t, x0 = s.x, h = T() ? T().hOf(n, 1.5 * k) * 0.46 : k; p3(n, x0, s.y, k, 1.5, C, { at: () => [x0 + g * Math.min(1, (G.t - t0) / 50) * 1.8 * k, s.y - h], life: 1100, fp: 3 }); } }); for (const z of D) Q(z, () => spk(e, s.x, s.y, k, 7)); }
+        else if (!U && cat === '22') { Q(0, () => { p3('IM1', s.x + f * 0.3 * k, s.y, k, 2.4, C, { g: 1, life: 560 }); p3('IM5', s.x, s.y, k, 4.0, COL.earth, { g: 1, lift: 0.25, sy: 0.7, life: 1400, fp: 1.8 }); p3('IM7', s.x, s.y, k, 3.4, COL.earth, { g: 1, life: 900, a: 0.7 }); SC.shake = Math.max(SC.shake || 0, me ? 7 : 0); if (!FXOFF && VX.debris2) VX.debris2({ x: s.x, y: s.y, n: 8, spd: 1.3, up: 1.6 }); }); Q(24, () => { for (const g of [1, -1]) p3('WM9', s.x + g * 1.2 * k, s.y, k, 1.9, C, { g: 1, life: 760 }); }); }
+        else if (!U && cat === '24') { for (let i = 0; i < 3; i++) Q(i * 9, () => { for (const g of [1, -1]) p3(g === f ? 'IL3' : 'P2_7', s.x + g * (0.8 + i * 0.5) * k, s.y - 0.7 * k, k, g === f ? 2.0 + i * 0.4 : 1.0 + i * 0.25, C, { f: g, life: 620, a: g === f ? 1 : 0.7 }); }); Q(26, () => gnd(e, s.x, s.y, k, 2.6)); }
+        else if (!U && (cat === '23' || (mg && cat !== '07'))) { NOV[e].forEach((n, i) => Q(i * 10, () => p3(n, s.x, s.y - 0.55 * k, k, 2.7 + i * 0.5, C, { life: 640 }))); Q(0, () => spk(e, s.x, s.y, k, 9)); Q(16, () => gnd(e, s.x, s.y, k, 3.0, 1200)); }
+        else { const cw = e === 'claw' || cat === '10', L = cw ? [['CL9', 3.0], ['CL2', 3.2], ['CL9', 3.8]] : [['SL4', 3.2], ['CL9', 3.0], ['SL4', 3.9]], DT = U ? D : [0, 12, 24]; L.forEach(([n, w], i) => Q(DT[i], () => { p3(n, s.x, y0(), k, w * m * (U ? 1 + i * 0.12 : 1), C, { f: i % 2 ? -f : f, rot: (i % 2 ? 0.2 : -0.12), life: 560, spin: n === 'CL9' ? -0.006 * f : 0 }); if (U) SC.shake = Math.max(SC.shake || 0, me ? 3 + i * 2 : 0); }));
+          if (U) Q(D[2] + 3, () => { p3(NOV[e][0], s.x, y0(), k, 4.6, C, { life: 760 }); p3('IM5', s.x, s.y, k, 4.6, COL.earth, { g: 1, lift: 0.25, sy: 0.7, life: 1500, fp: 1.8 }); spk(e, s.x, s.y, k, 12); if (!FXOFF && VX.debris2) VX.debris2({ x: s.x, y: s.y, n: 9, spd: 1.4, up: 1.7 }); }); else Q(6, () => p3('IM7', s.x, s.y, k, 3.0, COL.earth, { g: 1, life: 800, a: 0.55 })); } }
+      else if (ai === 'shot' || ai === 'orb') { const x0 = s.x + f * 0.5 * k, y0 = s.y - 0.65 * k, y1 = ty - 0.5 * KY(ty), kt = KY(ty);
+        if (cat === '17') { const R = Math.max(2.2, Math.min(4.8, Math.abs(tx - s.x) / k + 0.6)), n = { fire: 'FI7', water: 'WA1', ice: 'IC1' }[e] || 'IL5'; Q(0, () => { if (FXOFF) return; const EL = G.YSK && G.YSK.ELFX; p3(n, s.x + f * R * 0.52 * k, y0, k, R, C, { f, life: 900, fp: 3, sx0: 0.4 }); if (EL && EL.KIND) try { EL.KIND.breath({ face: f }, { p: e, soul: e === 'ghost' || e === 'curse' ? 1 : 0, mist: e === 'poison' ? 1 : 0, drops: e === 'water' ? 1 : 0, snow: e === 'ice' ? 1 : 0 }, C, s.x, y0, k, me ? 50 : 30, s.y, R); } catch (z) {} }); }
+        else if (cat === '26') { const n = /鎖|鍊|鏈/.test(sk.n + tag) ? 'BD9' : /絲|網|蛛/.test(sk.n + tag) ? 'BD1' : /尾|身|蛇|纏/.test(sk.n + tag) ? 'BD7' : null; if (n) Q(0, () => { p3(n, (s.x + tx) / 2, (y0 + y1) / 2, k, Math.max(1.8, Math.abs(tx - s.x) / k), C, { f, rot: Math.atan2(y1 - y0, Math.abs(tx - s.x) || 1), life: 700, sx0: 0.3 }); }); else Q(0, () => fly(e, PRE[e], x0, y0, tx, y1, 16, 1, f)); Q(18, () => { p3(n === 'BD1' ? 'BD2' : mg && !n ? 'P2_3' : 'BD5', tx, ty - 0.5 * kt, kt, 2.0, C, { life: 1000, fp: 3 }); }); }
+        else { const m = Math.max(nh, /和弓|弩機|鐵砲|翼擊|符術|投擲/.test(tag) ? 3 : 1); for (let i = 0; i < Math.min(5, m); i++) Q(i * 4, () => fly(e, P0, x0, y0, tx + (i - (m - 1) / 2) * 0.12 * k, y1 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.16 * k, 16, m > 1 ? 0.9 : 1.15, f)); }
+        Q(18, () => { imp(e, tx, ty, kt, me ? 2.1 : 1.8, 620); }); Q(22, () => gnd(e, tx, ty, kt, 2.2, 1100)); }
+      else if (ai === 'circle') { const kt = KY(ty), fall = cat === '18', sp = [[-0.7, -0.1], [0.75, 0.12], [0, 0.02]];
+        Q(0, () => { if (cat === '25') { p3('DV1', tx, ty - 0.2 * kt, kt, 3.2, C, { sy: 0.55, life: 1500, fp: 3 }); p3('MA6', tx, ty - 0.2 * kt, kt, 2.0, C, { sy: 0.55, f: -1, life: 1400, a: 0.7 }); } else p3('MA3', tx, ty, kt, 3.6, C, { g: 1, lift: 0.32, life: 1700, fp: 3.4, sx0: 0.6 }); });
+        for (const z of [30, 60]) { if (fall) sp.forEach(([a, b], i) => Q(z - 12 + i * 3, () => { const X = tx + a * kt, Y = ty + b * kt; fly(e, e === 'earth' ? ['IM9', 2.0, 1.2] : ['TH6', 0, 1.6], X - f * 1.2 * kt, Y - 3.6 * kt, X, Y - 0.3 * kt, 12, 1, f); })); Q(z, () => sp.forEach(([a, b], i) => { if (me || i < 2) imp(e, tx + a * kt, ty + b * kt, kt, 1.5, 560); })); }
+        Q(60, () => gnd(e, tx, ty, kt, 3.0, 1100)); }
+      else if (ai === 'pillar' || ai === 'ult') { const U = ai === 'ult', m = U ? 1.35 : 1, L = (sk.tgs || foesNear(s.x, s.y, RNG[ai])).slice(0, me ? 5 : 3); if (U) p3('MA3', s.x, s.y, k, 4.0, C, { g: 1, lift: 0.32, life: 1700, fp: 2, a: 0.6 });
+        L.forEach((o, i) => Q(10 + i * 12, () => { if (o.st === 'dead' && !o.x) return; const kt = KY(o.y), x = o.x, y = o.y; if (FXOFF) return; if (e === 'thunder' && G.YSK && G.YSK.ELFX) { try { G.YSK.ELFX.KIND.strike({ face: f }, { p: 'thunder' }, C, x, y, kt * m, 50, y, 0.8); } catch (z) {} } else { const [n, w] = PIL[e]; p3(n, x, n === 'P4_7' ? y - 1.3 * kt * m : y, kt, w * m, C, n === 'P4_7' ? { sy: 1.3, life: 900, fp: 3 } : { g: 1, lift: 0.46, life: 900, fp: 3 }); }
+          imp(e, x, y, kt, 1.5 * m, 640); gnd(e, x, y, kt, 1.9 * m, 1200); SC.shake = Math.max(SC.shake || 0, me ? 6 : 0); }));
+        if (U && L.length) Q(16 + L.length * 12, () => { const x = L.reduce((a, o) => a + o.x, 0) / L.length, y = L.reduce((a, o) => a + o.y, 0) / L.length, kt = KY(y); NOV[e].forEach((n, i) => p3(n, x, y - 0.6 * kt, kt, 4.2 + i * 0.5, C, { life: 760, wait: i * 130 })); spk(e, x, y, kt, 12); SC.shake = Math.max(SC.shake || 0, me ? 9 : 0); }); }
+      else if (ai === 'ultS') { const L = foesNear(s.x, s.y, RNG.ult || 600).slice(0, me ? 6 : 3), x0 = s.x + f * 0.5 * k, y0 = s.y - 0.65 * k; L.forEach((o, i) => { const X = o.x, Y = o.y, kt = KY(Y); Q(i * 7, () => fly(e, P0, x0, y0, X, Y - 0.5 * kt, 12, 1.2, X >= s.x ? 1 : -1)); Q(i * 7 + 12, () => { imp(e, X, Y, kt, 2.2, 640); gnd(e, X, Y, kt, 1.8, 1000); SC.shake = Math.max(SC.shake || 0, me ? 4 : 0); }); }); }
+      else if (ai === 'dash') { const t = cat === '08' ? 'TH1' : cat === '12' ? 'WI5' : 'WI9'; Q(-8, () => { p3('TH3', s.x - f * 0.3 * k, s.y, k, 2.2, COL.earth, { g: 1, f, life: 760, a: 0.7 }); p3(t, s.x, s.y, k, 2.6, C, { f, at: () => [s.x - f * 0.3 * k, s.y - 0.55 * k], life: 460, fp: 3 }); });
+        if (cat === '08') [['TH1', 2.6], ['TH2', 3.0], ['SL6', 3.2]].forEach(([n, w], i) => Q(6 + i * 8, () => p3(n, s.x + f * 1.0 * k, s.y - (0.5 + (i - 1) * 0.18) * k, k, w, C, { f, life: 460 }))); else if (cat === '11') Q(8, () => p3('CL3', s.x + f * 0.8 * k, s.y - 0.55 * k, k, 2.2, C, { f, life: 620 })); else if (cat === '12') Q(9, () => { p3('IM1', s.x + f * 0.4 * k, s.y, k, 2.6, C, { g: 1, life: 640 }); p3('IM5', s.x + f * 0.4 * k, s.y, k, 3.0, COL.earth, { g: 1, lift: 0.25, sy: 0.7, life: 1300 }); }); else if (!spr) Q(8, () => p3(e === 'claw' ? 'CL1' : 'SL1', s.x + f * 0.7 * k, s.y - 0.55 * k, k, 2.6, C, { f, life: 560 }));
+        Q(10, () => { imp(e, s.x + f * 0.9 * k, s.y, k, 1.9, 620); p3('IM7', s.x, s.y, k, 2.2, COL.earth, { g: 1, life: 800, a: 0.6 }); SC.shake = Math.max(SC.shake || 0, me ? 4 : 0); }); Q(16, () => { if (mg) gnd(e, s.x + f * 0.8 * k, s.y, k, 2.0, 1000); }); }
+      else if (ai === 'buff') Q(0, () => { p3('MA1', s.x, s.y - 0.55 * k, k, 2.7, C, { life: 1400, fp: 3, a: 0.85 }); spk(e, s.x, s.y, k, 6); });
+      else if (ai === 'rally') { for (let i = 0; i < 3; i++) Q(i * 8, () => { for (const g of [1, -1]) p3('P2_7', s.x + g * (0.7 + i * 0.5) * k, s.y - 0.75 * k, k, 0.9 + i * 0.3, C, { f: g, life: 640 }); }); Q(4, () => p3('CN9', s.x, s.y, k, 2.0, C, { g: 1, lift: 0.46, life: 1100, a: 0.8 })); }
+      else if (ai === 'heal') Q(0, () => { p3('MA2', s.x, s.y, k, 1.9, C, { g: 1, lift: 0.45, life: 1100, a: 0.85 }); }); }
+    
+
+    const BFX = { 'doma/bind': ['shot', '26', 'curse'], 'ezo/claw': ['arc', '10', 'claw'], 'ezo/pillar': ['pillar', '20', 'fire'], 'ezo/shove': ['dash', '01', 'claw'], 'gd_hel/hands': ['circle', '04', 'curse'], 'gd_sigrun/thrust': ['dash', '08', 'holy'], 'ibaraki/claw': ['arc', '10', 'claw'], 'ibaraki/slam': ['ring', '22', 'earth'],
+      'kama/bamboo': ['arc', '05', 'wind'], 'kama/boom': ['shot', '16', 'wind'], 'kama/spin': ['ring', '21', 'wind'], 'kappa/roll': ['dash', '01', 'water'], 'kappa/spit': ['shot', '03', 'water'], 'ol_athena/counter': ['arc', '14', 'holy'], 'ol_chimera/pounce': ['dash', '12', 'claw'], 'ol_chimera/roar': ['ring', '24', 'fire'], 'ol_minotaur/charge': ['dash', '01', 'earth'],
+      'ol_nemean_lion/claw': ['arc', '10', 'claw'], 'ol_nemean_lion/pounce': ['dash', '12', 'claw'], 'ol_polyphemus/sweep': ['arc', '05', 'earth'], 'ol_sphinx/claw': ['arc', '10', 'claw'], 'omagatsuhi/beam': ['shot', '17', 'curse'], 'oni/chain': ['shot', '26', 'steel'], 'oni/sweep': ['arc', '05', 'steel'], 'raiju/dash': ['dash', '01', 'thunder'], 'seimei/barrier': ['buff', '15', 'holy'],
+      'shuten/combo': ['arc', '06', 'steel'], 'shuten/toss': ['shot', '16', 'water'], 'susanoo/overhead': ['arc', '09', 'wind'], 'sz_av_fuxi/skill2': ['ring', '24', 'holy'], 'sz_av_haotian/skill2': ['arc', '05', 'holy'], 'sz_av_kongtong/skill2': ['shot', '17', 'holy'], 'sz_av_kunlun/skill1': ['arc', '02', 'ice'], 'sz_av_kunlun/skill2': ['dash', '01', 'ice'], 'sz_av_nuwa/skill3': ['ring', '22', 'earth'],
+      'sz_av_pangu/skill1': ['arc', '19', 'earth'], 'sz_av_shennong/skill2': ['circle', '04', 'poison'], 'sz_av_xuanyuan/skill1': ['dash', '08', 'holy'], 'sz_av_xuanyuan/skill2': ['shot', '03', 'holy'], 'sz_hugong/skill2': ['shot', '16', 'holy'], 'sz_jiguan_chief/skill1': ['ring', '07', 'steel'], 'sz_jiuying/water': ['shot', '17', 'water'], 'sz_kronos/skill3': ['arc', '05', 'curse'], 'sz_niumo/skill1': ['arc', '06', 'steel'],
+      'sz_taotie/skill1': ['circle', '25', 'curse'], 'sz_taotie/skill3': ['dash', '01', 'earth'], 'sz_taowu/harden': ['buff', '15', 'earth'], 'sz_zaochi/shield': ['buff', '15', 'steel'], 'sz_zaochi/thrust': ['dash', '08', 'steel'], 'ts_chiyou/slash': ['arc', '09', 'blood'], 'ts_oni/sweep': ['arc', '05', 'claw'], 'tsuchigumo/spit': ['shot', '26', 'web'], 'tsuchigumo/stab': ['arc', '19', 'claw'],
+      'vp_dracula/blade': ['arc', '02', 'blood'], 'vp_dracula/drain': ['circle', '25', 'blood'], 'watatsumi/pillars': ['pillar', '20', 'water'], 'watatsumi/thrust': ['dash', '08', 'water'], 'yoshitsune/iai': ['arc', '02', 'steel'] };
+     
+    const hit = (q, sk, o, big) => { const e = el(q, sk), k = KY(o.y); imp(e, o.x + (Math.random() - 0.5) * 0.2 * k, o.y, k, big ? 1.5 : 1.15, 480); };
+     
+    const boon = (kind, q, sk, o) => { const e = el(q, sk), C = COL[e], k = KY(o.y); if (kind === 'heal') { p3('P4_7', o.x, o.y - 1.1 * k, k, 0.75, C, { sy: 1.4, life: 1100, a: 0.75 }); spk('holy', o.x, o.y, k, 7, 70); } else if (kind === 'buff') p3('MA1', o.x, o.y - 0.5 * k, k, 1.6, C, { life: 1100, a: 0.75, fp: 3 }); else p3('CN9', o.x, o.y, k, 1.3, C, { g: 1, lift: 0.46, life: 1000, a: 0.75 }); };
+     
+    const CLW = /爪擊|獸型衝撲|咬擊|尾鞭|蛇身/, BLU = /重棍|重甲|戰斧|重裝武鬥|持盾|角撞|滾輪/, THR = /長槍|和弓|弩機|鐵砲/, SW = { claw: ['CL1', 'CL5', 'CL2'], blunt: ['SL2', 'WM8', 'SL7'], thrust: ['TH1', 'SL6', 'TH1'], cut: ['SL1', 'SL2', 'WI1'] };
+    const swing = q => { const m = mainOf(q.n), c = CLW.test(m) ? 'claw' : BLU.test(m) ? 'blunt' : THR.test(m) ? 'thrust' : 'cut', e0 = TAG[m] || 'steel', C = COL[c === 'claw' && e0 === 'poison' ? 'claw' : e0]; return (s, L) => { FXP = s === K.pos ? 1 : 0; FXL = FXP ? 0 : (K.fms || 0) > 22 ? 1 : 2; const i = s._rq || 0, k = KY(s.y), f = s.face, w = [2.0, 2.1, 2.7][i]; p3(SW[c][i], s.x + f * 0.8 * k, s.y - 0.55 * k, k, w, C, { f, rot: (i === 1 ? -0.2 : 0.05) + (Math.random() - 0.5) * 0.2, life: i === 2 ? 560 : 440 }); if (i === 2) p3('IM7', s.x + f * k, s.y, k, 1.6, COL.earth, { g: 1, life: 640, a: 0.55 });
+      for (const o of L.slice(0, s === K.pos ? 3 : 1)) { const ko = KY(o.y); p3('SL9', o.x, o.y - 0.5 * ko, ko, i === 2 ? 1.2 : 0.9, C, { life: 380 }); } FXP = FXL = 0; }; };
+    const bolt = q => { const m = mainOf(q.n), e = TAG[m] || 'holy', P0 = PRJ[m] || PRE[e]; return (s, o) => { const pri = FXP = s === K.pos ? 1 : 0, lt = FXL = pri ? 0 : (K.fms || 0) > 22 ? 1 : 2, k = KY(s.y), x = o.x, y = o.y, ko = KY(y), big = (s._rq || 0) === 2; fly(e, P0, s.x + s.face * 0.45 * k, s.y - 0.65 * k, x, y - 0.5 * ko, 8, big ? 0.95 : 0.75, x >= s.x ? 1 : -1); SKQ.push({ at: G.t + 8, pri, lt, fn: () => imp(e, x, y, ko, big ? 1.7 : 1.25, 480) }); FXP = FXL = 0; }; };
+     
+    const act = []; const allow = s => { for (let i = act.length - 1; i >= 0; i--) if (act[i] <= G.t) act.splice(i, 1); if (Math.abs(s.x - H.x) > SC.view().vw * 0.6 + 60) return 0; const n = act.length; if (n >= 9) return 0; act.push(G.t + 60); return n >= ((K.fms || 0) > 22 ? 1 : 3) ? 2 : 1; };    
+     
+    const boss = (e, m) => { const c = K.c, f = m && e && e.enc && BFX[e.enc.id + '/' + m.k]; if (!f || !c || !c.tk || c.done) return; const me = e === K.pos, foe = !e.ally; const av = me ? 1 : allow(e); if (!av) return; const T1 = Array.isArray(m.E) ? m.E[0] : typeof m.T === 'number' ? m.T : 24, q = { n: e.tkGen || (e.enc && e.enc.name) || '' };
+      const L = foe ? friends(c).concat(K.pos ? [] : [H]) : G.E.filter(o => o.kz && o.st !== 'dead' && o.hp > 0 && !o.wo); let tg = null, bd = 1e9; for (const o of L) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.4); if (d < bd) { bd = d; tg = o; } } if (tg && bd > 700) tg = null; if (!tg) tg = { x: e.x + (e.face || 1) * 200, y: e.y };
+      const n0 = SKQ.length; play(q, e, { n: MVN[m.k] || '', el: f[2], cat: f[1], card: {}, tgs: L.filter(o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 520).slice(0, 5) }, f[0], tg, G.t + Math.max(6, Math.min(70, Math.round(T1) - (f[0] === 'shot' ? 14 : 2))), me); for (let i = n0; i < SKQ.length; i++) { SKQ[i].pri = me ? 1 : 0; if (av === 2) SKQ[i].lt = 1; } };
+    return { boss, play, hit, boon, swing, bolt, allow, pre, ready, el, catOf, COL }; })();
   const RNG = { summon: 480, orb: 520, circle: 520, pillar: 560, shot: 440, arc: 170, ring: 150, dash: 300, ysk: 260, ult: 300, ultR: 240, ultS: 520 };
-  function kitCast(c, q, s, k) { FXOFF = !!s && s !== K.pos; try { return kitCast0(c, q, s, k); } finally { FXOFF = false; } }    
+   
+  function glKeep(c) { const S = new Set(), D = G.TK.D.HB || {}, add = t => { if (!t) return; S.add(t); S.add('e_' + t); for (const u of [G.enemyUnit && G.enemyUnit(t), G.ANIM.get(t)]) if (u && u.key) S.add(u.key); };
+    for (const q of (c.tk.gens || []).concat(c.tk.fg || [])) add((D[q.n] || {}).at); for (const q of (c.foeQ || []).slice(0, 60)) { add(q.at); add(q.t); } for (const e of G.E) add(e.type); for (const u of c.units) add((u.U || {}).u); G.GLR.TK = S; }
+  function kitCast(c, q, s, k) { try { return kitCast0(c, q, s, k); } finally { FXOFF = false; FXL = 0; FXP = 0; } }
    
   const sumCl = (u, K0) => { const A = G.ANIM && G.ANIM.get(u), L = A && A.act ? Object.keys(A.act).filter(x => A.act[x].f && A.act[x].f.length >= 2) : []; if (!L.length) return undefined; const f = re => L.find(x => re.test(x));
     const id = f(/(^|_)idle/) || L[0]; return { idle: id, walk: f(/walk|run|move/) || id, attack: (K0 && K0.cl && K0.cl.attack) || (K0 && K0.cmb && K0.cmb[0]) || f(/attack|slash|claw|bite|strike|swipe|tail/) || id, hurt: f(/hurt|hit/) || id }; };
@@ -6223,14 +6345,16 @@ try{(function(){
     cd[k] = G.t + sk.cd; s._skT = G.t + 45; const isP = q.kind === 'party' || !!s.bb;     if (!isP) { s.st = 'atk'; s.t = 0; s.hit = 1; s.mv = 0; s.cd = 40; } if (tg) s.face = tg.x >= s.x ? 1 : -1;     if (me) { if (G.UI.bq) G.UI.bq.length = 0; G.UI.ban = null; G.UI.banner(q.n + '・' + sk.n + (cc ? ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][cc.lv - 1] : ''), ''); }    
     if (sk.clip && !isP) { if (!('_cl0' in s)) s._cl0 = s.cl; const cl0 = s._cl0, tok = s._clT = (s._clT || 0) + 1; s.cl = Object.assign({}, cl0 || {}, { attack: sk.clip }); SKQ.push({ at: G.t + 60, fn: () => { if (s._clT === tok) s.cl = cl0; } }); }        
     const at = G.t + 22, atk = s.atk, P = K0.pal || XU, N = PN(), KP = y => (N ? N.KP(y) : HH()), hit = (e, m, big) => G.damageOni(e, m, !!big, false, Object.assign({ party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk, crit: 10, critD: 150 }, cc ? { tkM: m } : {}, s.tks ? { tkA: s.tks } : {}));    
-    let nfx = 0; const TG = cc ? (cc.tgt || (sk.s === 'ult' ? 8 : 6)) : 99, NH = cc ? cc.n : 1, MK = cc ? (NH > 1 ? cc.cap / NH : 1) * (PK === 'dmg' || PK === 'buff' && ai !== 'buff' && ai !== 'rally' ? V / Math.max(0.01, cc.v1) : 1) : 1;
+    let nfx = 0; const av = me ? 1 : sk ? FXK.allow(s) : 0, vis = !!av, HM = me ? 4 : 2; if (!vis) FXOFF = true; FXL = av === 2 ? 1 : 0; FXP = me ? 1 : 0;    
+    const TG = cc ? (cc.tgt || (sk.s === 'ult' ? 8 : 6)) : 99, NH = cc ? cc.n : 1, MK = cc ? (NH > 1 ? cc.cap / NH : 1) * (PK === 'dmg' || PK === 'buff' && ai !== 'buff' && ai !== 'rally' ? V / Math.max(0.01, cc.v1) : 1) : 1;
     const ctl = e => { if (!cc) return; if (PK === 'kb') { const d = V * HH() * (e.boss || e.kzBoss ? 0.3 : 1), dx = Math.sign(e.x - s.x) || s.face; for (let i = 0; i < 6; i++) { const nx = e.x + dx * d / 6; if (!SC.walkable(nx, e.y)) break; e.x = nx; } }
       else if (PK === 'slow') { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, Math.min(0.6, V)); e.slowT = Math.max(e.slowT || 0, 180); }
       else if (PK === 'dur' && /控制|束縛|定身|凍|暈/.test(cc.up + (cc.rule || '')) && !(e.boss || e.kzBoss) && !(e._tkCC > G.t)) { e.stun = Math.max(e.stun || 0, Math.min(48, Math.round(V * 60))); e._tkCC = G.t + 120; } };    
-    const area0 = (x, y, r, m, big) => { const L = foesNear(x, y, r * RK).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, TG); for (const e of L) { hit(e, (cc ? (sk.s === 'ult' ? (cc.hid ? 2.35 : 2) : 1) / ({ ring: 2, circle: 2, ultR: 3 }[ai] || 1) : m) * MK * ((PK === 'brk' && (e.elite || e.boss || e.kzBoss)) ? 1 + 0.15 * cc.lv : 1) * (PK === 'pen' ? 1 + V * 0.5 : 1), big); ctl(e); if (me && cc && cc.ep.length && nfx < 4) { nfx++; fxSt(cc.ep[nfx % cc.ep.length], e.x, e.y - 0.4 * KP(e.y), 1.0, { life: 360 }, P); } } return L.length; };
-    const area = (x, y, r, m, big) => { area0(x, y, r, m, big); for (let i = 1; i < NH; i++) SKQ.push({ at: G.t + i * 8, off: !me, fn: () => area0(x, y, r, m, false) }); };    
+    const area0 = (x, y, r, m, big, ff) => { const L = foesNear(x, y, r * RK).filter(e => !ff || (e.x - s.x) * ff > -20).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, TG); for (const e of L) { hit(e, (cc ? (sk.s === 'ult' ? (cc.hid ? 2.35 : 2) : 1) / ({ ring: 2, circle: 2, ultR: 3 }[ai] || 1) : m) * MK * ((PK === 'brk' && (e.elite || e.boss || e.kzBoss)) ? 1 + 0.15 * cc.lv : 1) * (PK === 'pen' ? 1 + V * 0.5 : 1), big); ctl(e); if (nfx < HM) { nfx++; FXK.hit(q, sk, e, big); } } return L.length; };
+    const area = (x, y, r, m, big, ff) => { area0(x, y, r, m, big, ff); for (let i = 1; i < NH; i++) SKQ.push({ at: G.t + i * 8, off: !vis, pri: me ? 1 : 0, fn: () => { nfx = 0; area0(x, y, r, m, false, ff); } }); };    
+    if (ai !== 'summon' && ai !== 'ysk' && vis) FXK.play(q, s, sk, ai, tg, at, me);
     if (ai === 'summon') { const sm = (cc && cc.sum) || { n: 1, dur: 5 }, HB0 = (G.TK.D.HB || {})[q.n] || {}, own = q.n, ML = G.MALLY;    
-      if (ML) SKQ.push({ at, fn: () => { const mine = ML.list.filter(x => x.tkSumO === own && x.hp > 0), all = ML.list.filter(x => x.tkSumO && x.hp > 0); fxSt('MA3', s.x, s.y, 2.0, { g: 1, lift: 0, sy: 0.6, life: 1000, a: 0.8 }, P);
+      if (ML) SKQ.push({ at, fn: () => { const mine = ML.list.filter(x => x.tkSumO === own && x.hp > 0), all = ML.list.filter(x => x.tkSumO && x.hp > 0); fxSt('MA3', s.x, s.y, 2.6, { g: 1, lift: 0.32, life: 1300, a: 0.95 }, P);
         const room = Math.max(0, Math.min(sm.n, 3 - mine.length, 12 - all.length)), U0 = sm.clone ? (HB0.at && HB0.at !== 'hero' ? HB0.at : 'kagemusha') : sm.u, T0 = s.tks || (s.U && s.U.tks) || null;
         for (let i = 0; i < room; i++) { const u = Array.isArray(U0) ? U0[(i + (q._sumI = (q._sumI || 0) + 1)) % U0.length] : U0; if (!u) break; const ang = (i - (room - 1) / 2) * 0.9, x = s.x + s.face * 70 * Math.cos(ang), y = s.y + 40 * Math.sin(ang);
           const p2 = SC.snap ? SC.snap(x, y, 'walk', 200) : [x, y]; if (!p2) continue; const m = ML.spawn({ map: SC.id, x: p2[0], y: p2[1], u, lv: c.lv || 20, hpK: 0.3, atkK: sm.clone ? 0.5 : 0.35, leash: 4000, mortal: 1, name: sk.n, face: s.face, rg: false, cl: sm.clone ? sumCl(u, K0) : undefined, fitH: sm.clone ? (s.fitH || (/^b_/.test(u) ? 1.9 : 0)) : 0 });    
@@ -6238,39 +6362,34 @@ try{(function(){
           fxSt('P2_5', m.x, m.y - 0.5 * KP(m.y), 0.9, { life: 500, a: 0.8 }, P);
           SKQ.push({ at: G.t + Math.round(sm.dur * 60), fn: () => { const k = ML.list.indexOf(m); if (k >= 0) { if (m.hp > 0) fxSt('P2_5', m.x, m.y - 0.5 * KP(m.y), 0.8, { life: 400, a: 0.6 }, P); ML.list.splice(k, 1); } } }); } } });
       return true; }
-    if (ai === 'heal') SKQ.push({ at, fn: () => { fxSt('MA2', s.x, s.y, 1.6, { g: 1, lift: 0.45, life: 900, a: 0.6 }, P); for (const o of friends(c).filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220 * RK).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax).slice(0, cc && PK === 'tgt' ? cc.tgt : 99)) { const v = Math.round(o.hpMax * (cc && PK === 'heal' ? Math.min(0.4, V) : 0.12)); o.hp = Math.min(o.hpMax, o.hp + v); G.NUMS.push({ x: o.x, y: o.y - 60, v: '+' + v, t: 0, heal: 1 }); if (o === H || o.name || o.bb) { fxSt('P4_7', o.x, o.y - 1.1 * KP(o.y), 0.8, { sy: 1.5, life: 900, a: 0.6 }, P); fxSpark(o.x, o.y, 5, 60, P); } } } });
-    else if (ai === 'buff') SKQ.push({ at, fn: () => { fxSt('MA3', s.x, s.y, 2.2, { g: 1, lift: 0, sy: 0.6, life: 1200, a: 0.8 }, P); for (const o of friends(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 240) { o.tkSh = G.t + 480; if (o === H || o.name || o.bb) fxSt('P2_5', o.x, o.y - 0.6 * KP(o.y), 0.8, { life: 700, a: 0.7 }, P); } } });
-    else if (ai === 'rally') SKQ.push({ at, fn: () => { fxSt('IL3', s.x, s.y - 0.7 * KP(s.y), 1.3, { life: 700, a: 0.8 }, P); fxSt('MA2', s.x, s.y, 1.8, { g: 1, lift: 0.45, life: 900, a: 0.55 }, P); for (const o of friends(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 260) o.tkAtkB = G.t + 480; } });
-    else if (ai === 'orb' || ai === 'shot') { const tx = tg.x, ty = tg.y; for (let i = 0; i < 6; i++) SKQ.push({ at: at + i * 3, fn: () => { const f = i / 5, x1 = s.x + (tx - s.x) * f, y1 = s.y + (ty - s.y) * f; fxSpark(x1, y1, 2, 10, P); if (i % 2 === 0) fxSt('P2_5', x1, y1 - 0.5 * KP(y1), 0.45, { life: 260, a: 0.8 }, P); } });    
-      SKQ.push({ at: at + 18, fn: () => { fxSt('P2_5', tx, ty - 0.5 * KP(ty), 1.2, { life: 420 }, P); fxSpark(tx, ty, 4, 40, P); area(tx, ty, ai === 'orb' ? 90 : 80, ai === 'orb' ? 1.6 : 1.5, true); } }); }
-    else if (ai === 'circle') { const tx = tg.x, ty = tg.y; SKQ.push({ at, fn: () => fxSt('MA3', tx, ty, 2.6, { g: 1, lift: 0, sy: 0.6, life: 1500, a: 0.9 }, P) });
-      for (const d of [30, 60]) SKQ.push({ at: at + d, fn: () => { for (let i = 0; i < 3; i++) fxSoul(tx + (Math.random() - 0.5) * 160, ty + (Math.random() - 0.5) * 40, 0.45, P); area(tx, ty, 120, 1.1); } }); }
-    else if (ai === 'pillar' || ai === 'ult') { const L = foesNear(s.x, s.y, RNG[ai]).slice(0, 5); if (ai === 'ult') fxSt('MA3', s.x, s.y, 3.0, { g: 1, lift: 0, sy: 0.6, life: 1400, a: 0.85 }, P);
-      L.forEach((e, i) => SKQ.push({ at: at + 10 + i * 12, fn: () => { if (e.st === 'dead') return; fxSt('P4_7', e.x, e.y - 1.2 * KP(e.y), 1.15, { sy: 1.6, life: 800, a: 0.6 }, P); fxSpark(e.x, e.y, 4, 80, P); SC.shake = Math.max(SC.shake || 0, 6); area(e.x, e.y, 110, ai === 'ult' ? 2.6 : 3.2, true); } })); }
-    else if (ai === 'ultR') { fxSt('MA3', s.x, s.y, 3.0, { g: 1, lift: 0, sy: 0.6, life: 1400, a: 0.85 }, P);    
-      [0, 18, 40].forEach((d, i) => SKQ.push({ at: at + d, fn: () => { const r = [170, 200, 250][i]; fxSt('WI2', s.x, s.y, [2.2, 2.6, 3.2][i], { g: 1, lift: 0.45, life: 600, a: 0.75 }, P); fxSpark(s.x, s.y, 4, 60, P); SC.shake = Math.max(SC.shake || 0, 3 + i * 2); area(s.x, s.y, r, [1.0, 1.0, 1.9][i], i === 2); } })); }
-    else if (ai === 'ultS') { const L = foesNear(s.x, s.y, RNG.ult || 600).slice(0, 6);    
-      L.forEach((e, i) => { const tx = e.x, ty = e.y; for (let j = 0; j < 4; j++) SKQ.push({ at: at + i * 7 + j * 3, fn: () => { const f = j / 3, x1 = s.x + (tx - s.x) * f, y1 = s.y + (ty - s.y) * f; fxSpark(x1, y1, 2, 10, P); } });
-        SKQ.push({ at: at + i * 7 + 12, fn: () => { fxSt('P2_5', tx, ty - 0.5 * KP(ty), 1.3, { life: 420 }, P); fxSpark(tx, ty, 4, 50, P); area(tx, ty, 90, 2.0, true); } }); }); }
-    else if (ai === 'arc') SKQ.push({ at, fn: () => { const x = s.x + s.face * 0.9 * KP(s.y); fxSt('WI3', x, s.y - 0.5 * KP(s.y), 2.2, { life: 360, a: 0.9, f: s.face }, P); fxSt('IM1', x + s.face * 30, s.y - 0.4 * KP(s.y), 1.5, { life: 300, f: s.face }, P); fxSpark(x, s.y, 3, 30, P); for (const e of foesNear(x, s.y, 150)) if ((e.x - s.x) * s.face > -20) hit(e, 1.6, true); } });
-    else if (ai === 'ring') for (const d of [0, 24]) SKQ.push({ at: at + d, fn: () => { fxSt('WI2', s.x, s.y, 2.2, { g: 1, lift: 0.45, life: 700, a: 0.7 }, P); area(s.x, s.y, 150, 1.2); } });
+    if (ai === 'heal') SKQ.push({ at, fn: () => { for (const o of friends(c).filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220 * RK).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax).slice(0, cc && PK === 'tgt' ? cc.tgt : 99)) { const v = Math.round(o.hpMax * (cc && PK === 'heal' ? Math.min(0.4, V) : 0.12)); o.hp = Math.min(o.hpMax, o.hp + v); G.NUMS.push({ x: o.x, y: o.y - 60, v: '+' + v, t: 0, heal: 1 }); if (o === H || o.name || o.bb) FXK.boon('heal', q, sk, o); } } });
+    else if (ai === 'buff') SKQ.push({ at, fn: () => { for (const o of friends(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 240) { o.tkSh = G.t + 480; if (o !== s && (o === H || o.name || o.bb)) FXK.boon('buff', q, sk, o); } } });
+    else if (ai === 'rally') SKQ.push({ at, fn: () => { for (const o of friends(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 260) { o.tkAtkB = G.t + 480; if (o !== s && (o === H || o.name || o.bb)) FXK.boon('rally', q, sk, o); } } });
+    else if (ai === 'orb' || ai === 'shot') { const tx = tg.x, ty = tg.y; SKQ.push({ at: at + 18, fn: () => area(tx, ty, ai === 'orb' ? 90 : 80, ai === 'orb' ? 1.6 : 1.5, true) }); }    
+    else if (ai === 'circle') { const tx = tg.x, ty = tg.y; for (const d of [30, 60]) SKQ.push({ at: at + d, fn: () => { nfx = 0; area(tx, ty, 120, 1.1); } }); }
+    else if (ai === 'pillar' || ai === 'ult') foesNear(s.x, s.y, RNG[ai]).slice(0, 5).forEach((e, i) => SKQ.push({ at: at + 10 + i * 12, fn: () => { if (e.st !== 'dead') area(e.x, e.y, 110, ai === 'ult' ? 2.6 : 3.2, true); } }));
+    else if (ai === 'ultR') [0, 18, 40].forEach((d, i) => SKQ.push({ at: at + d, fn: () => { nfx = 0; area(s.x, s.y, [170, 200, 250][i], [1.0, 1.0, 1.9][i], i === 2); } }));    
+    else if (ai === 'ultS') foesNear(s.x, s.y, RNG.ult || 600).slice(0, 6).forEach((e, i) => { const tx = e.x, ty = e.y; SKQ.push({ at: at + i * 7 + 12, fn: () => area(tx, ty, 90, 2.0, true) }); });    
+    else if (ai === 'arc') SKQ.push({ at, fn: () => area(s.x + s.face * 0.9 * KP(s.y), s.y, 150, 1.6, true, s.face) });
+    else if (ai === 'ring') for (const d of [0, 24]) SKQ.push({ at: at + d, fn: () => { nfx = 0; area(s.x, s.y, 150, 1.2); } });
     else if (ai === 'dash') { const sx = s.x, sy = s.y, dx = tg.x - sx, dy = tg.y - sy, d = Math.max(1, Math.hypot(dx, dy)), L = Math.min(300, d + 40), ex = sx + dx / d * L, ey = sy + dy / d * L * 0.7;
-      for (let i = 1; i <= 8; i++) SKQ.push({ at: at - 8 + i * 2, fn: () => { const nx = sx + (ex - sx) * i / 8, ny = sy + (ey - sy) * i / 8; if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; s.hx = nx; s.hy = ny; } if (i % 2) fxSt('WI3', s.x, s.y - 0.5 * KP(s.y), 0.9, { life: 220, a: 0.7, f: s.face }, P); } });
-      SKQ.push({ at: at + 10, fn: () => { fxSt('IM1', s.x, s.y - 0.4 * KP(s.y), 1.2, { life: 300, f: s.face }, P); area(s.x, s.y, 130, 1.8, true); SC.shake = Math.max(SC.shake || 0, 4); } }); }
+      for (let i = 1; i <= 8; i++) SKQ.push({ at: at - 8 + i * 2, fn: () => { const nx = sx + (ex - sx) * i / 8, ny = sy + (ey - sy) * i / 8; if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; s.hx = nx; s.hy = ny; } } });
+      SKQ.push({ at: at + 10, fn: () => area(s.x, s.y, 130, 1.8, true) }); }
     else if (ai === 'ysk') { const ys = sk.ys || {}, r = (ys.r || 1) * HH() * SC.depth(s.y), kd = ys.k, tx = tg.x, ty = tg.y;    
       const fe = { type: (G.TK.D.HB[q.n] || {}).at, x: s.x, y: s.y, face: s.face, mv: { k: 'ys' }, st: 'atk' }, EL = G.YSK && G.YSK.ELFX;
       SKQ.push({ at, fn: () => { const ground = kd === 'ground' || kd === 'proj', x = ground ? tx : kd === 'melee' || kd === 'beam' ? s.x + s.face * r * 0.8 : s.x, y = ground ? ty : s.y; fe.x = s.x; fe.y = s.y;
         let ok = false; if (EL && EL.on && ys.efx) try { ok = EL.go(fe, ys.efx, x, y, { g: 1 }, 60); } catch (x2) {} if (!ok) { fxSt('WI2', x, y, Math.max(1.2, r / KP(y) * 1.6), { g: 1, lift: 0.45, life: 600, a: 0.7 }, P); fxSpark(x, y, 4, 50, P); }
         area(x, y, Math.max(90, r * (kd === 'beam' ? 1.6 : 1.2)), Math.max(1.2, (ys.m || 1) * 1.6), true); } }); }
-    if (sk.fx) { const GR = { ring: 2.2, buff: 1.9, heal: 1.7, rally: 1.9, ult: 2.8, ultR: 2.8, circle: 2.4 }, AT = { arc: [1.7, 0], dash: [1.5, 12], shot: [1.4, 18], orb: [1.4, 18], pillar: [2.2, 10], ultS: [1.8, 14] }, tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;    
-      SKQ.push({ at: at + (AT[ai] ? AT[ai][1] : 0), fn: () => { const KY = KP(s.y);
-        const by = { by: q.n }; if (GR[ai]) sfx(sk.fx, s.x, s.y, s.face, GR[ai], by);
-        else if (ai === 'arc') sfx(sk.fx, s.x + s.face * 0.8 * KY, s.y - 0.1 * KY, s.face, 1.7, by);
-        else if (ai === 'dash') sfx(sk.fx, s.x, s.y - 0.1 * KY, s.face, 1.5, by);
-        else sfx(sk.fx, tx, ty, s.face, (AT[ai] || [1.6])[0], by); } }); }
-    if (!me) for (let i = q0; i < SKQ.length; i++) SKQ[i].off = 1;    
+    if (sk.fx && vis) { const GR = { ring: 2.4, buff: 2.0, heal: 1.8, rally: 2.0, ult: 3.0, ultR: 3.0, circle: 2.6 }, AT = { arc: [1.9, 0], dash: [1.7, 12], shot: [1.8, 18], orb: [1.8, 18], pillar: [2.4, 10], ultS: [2.0, 14] }, tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;    
+      SKQ.push({ at: at + (AT[ai] ? AT[ai][1] : 0), fn: () => { const KY = KP(s.y), by = { by: q.n };
+        if (ai === 'circle') sfx(sk.fx, tx, ty, s.face, GR.circle, by); else if (GR[ai]) sfx(sk.fx, s.x, s.y, s.face, GR[ai], by);
+        else if (ai === 'arc') sfx(sk.fx, s.x + s.face * 0.8 * KY, s.y - 0.1 * KY, s.face, AT.arc[0], by);
+        else if (ai === 'dash') sfx(sk.fx, s.x, s.y - 0.1 * KY, s.face, AT.dash[0], by);
+        else sfx(sk.fx, tx, ty, s.face, (AT[ai] || [1.8])[0], by); } }); }
+    for (let i = q0; i < SKQ.length; i++) SKQ[i].pri = FXP;
+    if (av !== 1) for (let i = q0; i < SKQ.length; i++) SKQ[i][vis ? 'lt' : 'off'] = 1;    
     return true; }
-  function kitStep(c) { for (let i = SKQ.length - 1; i >= 0; i--) if (SKQ[i].at <= G.t) { const j = SKQ.splice(i, 1)[0]; FXOFF = !!j.off; try { j.fn(); } catch (x) { console.warn('tk kit', x); } finally { FXOFF = false; } }
+  function kitStep(c) { for (let i = SKQ.length - 1; i >= 0; i--) if (SKQ[i].at <= G.t) { const j = SKQ.splice(i, 1)[0]; FXOFF = !!j.off; FXL = j.lt || 0; FXP = j.pri || 0; try { j.fn(); } catch (x) { console.warn('tk kit', x); } finally { FXOFF = false; FXL = 0; FXP = 0; } }
     if (G.t % 30) return; for (const q of c.tk.gens) { const s = q.ref; if (!s || s === H || s.tkCtl || s.hp <= 0) continue; if (s.units) { const K1 = G.TK.CARDS && G.TK.CARDS.on(q.n) ? kitOf(q) : null, u1 = TKgen.unitOf(q); if (!K1 || !K1.cards || !u1 || u1.mv || Math.random() < 0.5) continue; const km = TKgen.keys(q, u1), L1 = Object.keys(km).filter(k => km[k].kit).sort(() => Math.random() - 0.5); for (const k of L1) if (kitCast(c, q, u1, km[k].ks)) break; continue; }     if (q.kind === 'party') { const K1 = G.TK.CARDS && G.TK.CARDS.on(q.n) ? kitOf(q) : null; if (!K1 || !K1.cards) continue; const L1 = K1.sk.filter(x => !x.pch && !x.hide).sort(() => Math.random() - 0.5); for (const x of L1) if (kitCast(c, q, s, x.s)) break; continue; }         const K0 = kitOf(q); if (!K0) continue; if (K0.cl && !s.cl) s.cl = K0.cl; s.tkAlv = K0.cards ? K0.alv : 0;        
       const has = ai => K0.sk.find(x => x.ai === ai), tryAi = ai => { const x = has(ai); return x && kitCast(c, q, s, x.s); };
       const FR = friends(c), hurt = FR.filter(o => o.hp < o.hpMax * 0.6 && Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220).length;
@@ -6306,6 +6425,7 @@ try{(function(){
   const oursNear = (c, x, y, r) => { if (H.hp > 0 && !(K.pos && !K.pos.tkDummy) && Math.hypot(H.x - x, (H.y - y) * 1.4) < r) return true; if (K.pos && !K.pos.tkDummy && Math.hypot(K.pos.x - x, (K.pos.y - y) * 1.4) < r) return true;
     if (c.units.some(u => u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.4) < r)) return true; for (const q of c.tk.gens) { const r2 = q.ref; if (!r2 || r2 === H) continue; const L = r2.units || [r2]; if (L.some(u => u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.4) < r)) return true; } return false; };
   if (G.BOSS) { G.BOSS.tkAnchor = e => { const c = K.c; if (!c || !c.tk || c.done || !(G.TK.LIVE && G.TK.LIVE.on)) return null; if (e.ally) return G.PARTY && G.PARTY.anchorOf ? G.PARTY.anchorOf(e) : null; return e.tkDef || null; };
+    G.BOSS.tkFar = enc => { const c = K.c; if (!c || !c.tk || c.done || !(G.TK.LIVE && G.TK.LIVE.on)) return false; for (const u of enc.units) { if (!(u.hp > 0) || u.st === 'dead') continue; const o = G.PARTY && G.PARTY.anchorOf ? G.PARTY.anchorOf(u) : null; if (o && Math.hypot(o.x - u.x, (o.y - u.y) * 1.4) < 460) return false; } return true; };    
     G.BOSS.tkHold = enc => { const c = K.c; if (!c || !c.tk || c.done || !(G.TK.LIVE && G.TK.LIVE.on)) return false; const L = enc.units.filter(u => u.hp > 0 && u.st !== 'dead'); if (!L.length || L[0].ally) return false; return !L.some(u => oursNear(c, u.x, u.y, 600)); }; }
    
   const TKN = { body: { 輕身: [0.9, 40], 標準: [1, 55], 重甲: [1.15, 70], 巨軀: [1.3, 85], 神格: [1.4, 100] },
@@ -6401,18 +6521,18 @@ try{(function(){
       if (q.kind === 'hero') { q.ref = H; if (i === 0 || !K.pos) { q.on = true; c.tk.picked = 1; } return; }
       if (q.kind === 'boss') { const id = HB.at.slice(2); G.BOSS.load(id).then(() => { if (K.c !== c) return; const enc = G.BOSS.allyStart(id, { x, y, hpk: (q.hpK || 1), name: q.n }); q.ref = enc; if (enc) { keepActor(enc, q.n); enc.life = 0; enc.tkGen = q.n; const n = enc.units.length || 1; for (const u of enc.units) { u.hpMax = Math.round(S.hp / n); u.hp = Math.round(u.hpMax * r); u.tkAtk = S.atk; } } }).catch(e => console.warn('tk boss', e)); return; }
       if (q.kind === 'party') { q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; return; }
-      const go = () => { if (K.c !== c) return; q.ref = G.MALLY ? G.MALLY.spawn({ map: SC.id, x, y, u: HB.at, lv: c.lv, hpK: q.hpK || 1.2, atkK: q.atkK || 1, leash: 4000, mortal: 1, name: q.n, cl: (kitOf(q) || {}).cl || undefined, rg: atkRg(q), hfx: atkRg(q) ? atkFx(q) : undefined }) : null;    
+      const go = () => { if (K.c !== c) return; q.ref = G.MALLY ? G.MALLY.spawn({ map: SC.id, x, y, u: HB.at, lv: c.lv, hpK: q.hpK || 1.2, atkK: q.atkK || 1, leash: 4000, mortal: 1, name: q.n, cl: (kitOf(q) || {}).cl || undefined, rg: atkRg(q), hfx: atkRg(q) ? atkFx(q) : undefined, sw: atkRg(q) ? undefined : FXK.swing(q) }) : null;    
         if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; q.ref.cmb = ((kitOf(q) || {}).cmb || []).slice(); } };    
       if (/^[pn]_/.test(HB.at || '') && !G.ANIM.get(HB.at)) { let d = 0; const g1 = () => { if (!d) { d = 1; go(); } }; G.ANIM.load(HB.at).then(g1, g1); setTimeout(g1, 6000); } else go(); },    
      
     revive(c) { c.tk.rvT = (c.tk.rvT || 0) + 1; if (c.tk.rvT % 10) return; const gs = c.tk.gens || [], B = c.M.base;
       gs.forEach((q, i) => { if (q.anon) return; const r = q.ref;
         if (q.downT) { if (G.t < q.downT) return; q.downT = 0;
-          if (q.kind === 'hero') { H.hp = Math.round(H.hpMax * 0.5); H.inv = 90; H.x = B.x + 110; H.y = B.y + 60; q.ref = H; if (K.pos && K.pos.tkDummy) { K.pos = null; q.on = true; } c.tk.noHero = 0; }
+          if (q.kind === 'hero') { H.hp = Math.round(H.hpMax * 0.5); H.inv = 90; H.x = B.x + 110; H.y = B.y + 60; if (q.ref && q.ref !== H) { const k = G.MALLY.list.indexOf(q.ref); if (k >= 0) G.MALLY.list.splice(k, 1); } q.ref = H; c.tk.noHero = 0; if (K.pos && K.pos.tkDummy) { K.pos = null; q.on = true; } else if (K.pos) TKgen.heroOut(c); }
           else if (q.kind === 'party') { const P = r; if (P) { P.st = 'follow'; P.down = 0; P.rev = 0; P.hp = Math.round(P.hpMax * 0.5); P.inv = 90; P.x = B.x + 110 + i * 30; P.y = B.y + 70; } }
           else { if (r && r.units && G.BOSS.allyEnd) try { G.BOSS.allyEnd(r); } catch (x) {} if (r && !r.units && G.MALLY) { const k = G.MALLY.list.indexOf(r); if (k >= 0) G.MALLY.list.splice(k, 1); } q.ref = null; TKgen.spawn(c, q, i, 0.5); }
           G.UI.toast(q.n + ' 重整完畢，回到戰場'); return; }
-        let down = false; if (q.kind === 'hero') down = false;    
+        let down = false; if (q.kind === 'hero') down = !!(r && r !== H && (r.hp <= 0 || r.st === 'dead'));    
         else if (q.kind === 'party') { if (r && r.st === 'down') { down = true; r.down = 0; r.rev = 0; } }
         else if (r && r.units) down = r.units.every(u => u.hp <= 0 || u.st === 'dead'); else if (r) down = r.hp <= 0 || r.st === 'dead';
         if (down) { q.downT = G.t + 900; q.downs = (q.downs || 0) + 1; if (q.on) { q.on = false; } G.UI.toast(q.n + ' 倒下，退回本陣重整（15 秒）'); } });
@@ -6429,9 +6549,14 @@ try{(function(){
     swap(c, q) { if (q.anon || q.on || TKgen.hp(q) <= 0 || (c.tk.swT || 0) > 0) return;     const u = TKgen.unitOf(q); if (!u) return;
       for (const g of c.tk.gens) { if (!g.on) continue; g.on = false; if (g.ref && g.ref.units) g.ref.tkCtl = null; else if (g.ref && g.ref !== H) g.ref.tkCtl = null; }
       q.on = true; c.tk.swT = 300; c.tk.picked = 1; c.tk.ibuf = null;
-      if (q.ref === H) { const p = K.pos; K.pos = null; if (p) { H.x = p.x; H.y = p.y; } H.inv = 60; H.act = null; return; }
+      if (q.kind === 'hero') { const p = K.pos; K.pos = null; if (q.ref && q.ref !== H) TKgen.heroIn(q); else if (p) { H.x = p.x; H.y = p.y; } H.inv = 60; H.act = null; return; }
+      TKgen.heroOut(c);    
       (c.tk.ccd || (c.tk.ccd = {})).ult = Math.max(c.tk.ccd.ult || 0, G.t + 600);    
       if (q.ref.units) q.ref.tkCtl = u; else q.ref.tkCtl = { vx: 0, vy: 0, k: null }; K.pos = u; H.act = null; },
+     
+    heroOut(c) { const q = (c.tk.gens || []).find(g => g.kind === 'hero'); if (!q || q.ref !== H || q.downT || c.tk.noHero || !G.MALLY || H.hp <= 0) return; const K0 = kitHero(q), s = G.MALLY.spawn({ map: SC.id, x: H.x, y: H.y, u: 'w_' + G.WPN.curId(), lv: c.lv, leash: 4000, mortal: 1, name: q.n, face: H.face || 1, hk: G.HERO_DRAWK || 1, cl: K0.cl || undefined, rg: atkRg(q), hfx: atkRg(q) ? atkFx(q) : undefined, sw: atkRg(q) ? undefined : FXK.swing(q) }); if (!s) return;
+      s.tks = H.tks || TKS.gen(q.n); s.hpMax = H.hpMax; s.hp = Math.max(1, H.hp); s.atk = s.tks.atk; s.cmb = (K0.cmb || []).slice(); q.ref = s; H.act = null; },
+    heroIn(q) { const s = q.ref, i = G.MALLY.list.indexOf(s); H.x = s.x; H.y = s.y; H.hp = Math.max(1, Math.min(H.hpMax, Math.round(s.hp))); H.face = s.face || 1; if (i >= 0) G.MALLY.list.splice(i, 1); q.ref = H; },
      
     keys(q, u) { if (!q || !u) return {}; if (q._keys && q._keysU === u) return q._keys; let m = { atk: { k: 1, n: '斬', cd: 0 } };
       if (q.ref && q.ref.units && u.D) { m = bossKeys(q, u); }    
@@ -6463,10 +6588,10 @@ try{(function(){
       if (q.ref.units) { const B = G.BOSS; B.ctlIn.vx = mx; B.ctlIn.vy = my; if (key && km[key].kit && !u.mv && !(u.rec > 0)) { if (kitCast(c, q, u, km[key].ks)) { cd[key] = G.t + km[key].cd; try { B.api.play(u, 'roar'); } catch (x) {} SKQ.push({ at: G.t + 40, fn: () => { if (u.st === 'atk' && !u.mv) u.st = 'walk'; } }); } }    
         else if (key && !u.mv && !(u.rec > 0)) { if (!B.mvOf || B.mvOf(u, km[key].k)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } }     else if (key && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: G.t + 10 }; }
       else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key && km[key].pch) { t.k = km[key].pch; cd[key] = G.t + km[key].cd; } else if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) { cd[key] = 0; if (u._skT > G.t && u._skT - G.t <= 10 && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: u._skT + 1 }; } else cd[key] = (q.kcd || {})[key] || 0; } } },
-    step(c) { const tk = c.tk; if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(40, (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }     { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }     if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } TKgen.foeStep(c);
+    step(c) { const tk = c.tk; if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.fms = av; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(40, (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }     { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }     if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } if (G.GLR && c.ready && c.ph === 'prep' && G.t % 20 === 0) glKeep(c); TKgen.foeStep(c);
       TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); if (c.sgm) G.TK.SG.step(c);
       if (c.M.auto && G.t % 10 === 0) { for (const L of [G.HUB && G.HUB.marks, G.QST && G.QST.marks]) for (const m of L || []) if (m.x > -9000) { m._tkx = m.x; m.x = -9999; } }    
-      if (G.t % 30 === 0 && c.ready && c.ph !== 'prep') { const named = tk.gens.filter(q => !q.anon), gUp = named.some(q => !q.dead && (q.kind === 'hero' ? H.hp > 0 && !(c.tk.noHero && !q.on) && q.ref === H : TKgen.hp(q) > 0)), tr = c.units.some(u => u.hp > 0) || Object.values(tk.pool || {}).some(v => v > 0);
+      if (G.t % 30 === 0 && c.ready && c.ph !== 'prep') { const named = tk.gens.filter(q => !q.anon), gUp = named.some(q => !q.dead && (q.ref === H ? H.hp > 0 && !(c.tk.noHero && !q.on) : TKgen.hp(q) > 0)), tr = c.units.some(u => u.hp > 0) || Object.values(tk.pool || {}).some(v => v > 0);
         const fld = !tk.exp && !c.sgm; if (!gUp && !tr && (fld || !named.some(q => q.downT))) return lose(c, '全軍覆沒');    
         if (fld && c.ph === 'wave') { if (!tk.ft0) tk.ft0 = G.t; if (G.t - tk.ft0 >= FLDT) return lose(c, '時間到・撤退'); } }     if (!c.tk.fxp) { c.tk.fxp = 1; fxPre(); }
       if (G.t % 30 === 0) for (const q of tk.gens || []) { const r = q.ref; if (r && r !== H && !r.units && !r.tkCtl && r.hx !== undefined) { const lead = K.pos || H; r.hx = lead.x + 60 * ((tk.gens.indexOf(q) % 3) - 1); r.hy = lead.y + 30; } }    
@@ -7307,6 +7432,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -7387,8 +7513,9 @@ G.TK = G.TK || {};
       }
       const by = by1;
        
-      const bw = (iw - 10) / 2; CARD.btn(ix, by, o.act ? bw : iw, 34, o.backT || '返回', o.back || (() => X.back()), { fs: 15 });    
-      if (o.act) CARD.btn(ix + bw + 10, by, bw, 34, o.act[0], o.act[1], Object.assign({ fs: 15, main: 1 }, o.act[2] || {}));
+      const nb = o.act2 ? 3 : 2, bw = (iw - 10 * (nb - 1)) / nb; CARD.btn(ix, by, o.act ? bw : iw, 34, o.backT || '返回', o.back || (() => X.back()), { fs: 15 });    
+      if (o.act2) CARD.btn(ix + bw + 10, by, bw, 34, o.act2[0], o.act2[1], Object.assign({ fs: 15 }, o.act2[2] || {}));
+      if (o.act) CARD.btn(ix + (bw + 10) * (nb - 1), by, bw, 34, o.act[0], o.act[1], Object.assign({ fs: 15, main: 1 }, o.act[2] || {}));
       if (live && !o.pick && U.V.pnl && U.V.pnl.pk) U.V.pnl.pk = null; const pkOn = o.pick && o.pick.p.pk === o.pick.k; if (pkOn) { const px = o.left ? cx + cw + 8 : 8 + G.SAFE.l; CARD.pickBox(o.pick, px, cy, (o.left ? W - 8 - G.SAFE.r : cx - 8) - px, ch); return; }    
       if (o.bigb) o.bigb(8 + G.SAFE.l, cy, cx - 16 - G.SAFE.l, Hh - cy - G.SAFE.b);
        
@@ -7409,7 +7536,11 @@ G.TK = G.TK || {};
     const heroIc = q => (x, y, s2) => { TK.PORT.draw(q, x, y, s2, s2); const c = ctx(); c.strokeStyle = 'rgba(133,79,11,.6)'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, s2 - 1, s2 - 1); };
     const heroPk = (p, t, L, cur, cols, vf, onSel) => ({ p, k: 'h', t, cols, rows: L.map(n => ({ id: n, n: n || '（不設城主）', sub: n ? 'Lv ' + H(n).lv + '　' + M.siteName(H(n).at) : '', ic: n ? heroIc(n) : null, ict: n ? null : '—', v: vf(n) })), sel: cur, onSel });
     const sitePk = (p, t, L, cur, cols, vf, onSel) => ({ p, k: 's', t, head: '據點', cols, rows: L.map(id => { const x = S().X[id] || {}; return { id, n: M.siteName(id), sub: x.cap ? '主城' : x.city ? '分城' : '據點', ict: x.city ? '城' : '據', icc: x.city ? RED : SUB, v: vf(id) }; }), sel: cur, onSel });
-    CARD.heroPk = heroPk; const pkTap = (p, k) => () => { p.pk = p.pk === k ? null : k; U.V.sc = 0; };
+     
+    const wpsOf = n => ((D().SKL || {})[n] || {}).wpns || null, wpOf = n => { const W = wpsOf(n); if (!W) return null; const w = (S().H[n] || {}).w; return W[w] ? w : Object.keys(W)[0]; };
+    const wpPk = (p, n) => ({ p, k: 'w', t: '選擇武器', head: '武器', cols: [{ t: '奧義', w: 84 }], rows: Object.keys(wpsOf(n)).map(id => { const q = wpsOf(n)[id]; return { id, n: q.n, sub: q.s.slice(0, 4).map(r => r[2]).join('・'), ict: { katana: '刀', nodachi: '野', naginata: '薙', yari: '槍', yumi: '弓', teppo: '銃' }[id] || q.n[0], icc: NAVY, v: [q.un || ''] }; }), sel: wpOf(n), onSel: id => { S().H[n].w = id; p.pk = null; } });
+    const wpRow = (p, us) => { const q = us.find(e => wpsOf(e.n)); return q ? [q.n + ' 武器', wpsOf(q.n)[wpOf(q.n)].n, NAVY, pkTap(p, 'w')] : null; }, wpPick = (p, us) => { const q = us.find(e => wpsOf(e.n)); return q ? wpPk(p, q.n) : null; };
+    CARD.wpOf = wpOf; CARD.heroPk = heroPk; const pkTap = (p, k) => () => { p.pk = p.pk === k ? null : k; U.V.sc = 0; };
      
     CARD.pickBox = function (q, x, y, w, h) { const c = ctx(), live = X.reg(); frameP(x, y, w, h); if (live) { const B0 = U._hits(); for (let i = B0.length - 1; i >= 0; i--) { const e = B0[i], ox = Math.min(e.x + e.w, x + w) - Math.max(e.x, x), oy = Math.min(e.y + e.h, y + h) - Math.max(e.y, y); if (ox > 0 && oy > 0 && ox * oy > e.w * e.h * 0.3) B0.splice(i, 1); } }     X.push({ x, y, w, h, t: 'pane', f: () => {} }); const ix = x + 14, iw = w - 28; let yy = y + 24;
       G.txt(X.fit(q.t, iw - 40, 16), ix + 2, yy, 16, INK, 'left', G.FONT_S, 900); const d = 28, bx = x + w - d - 12, close = () => { q.p.pk = null; };
@@ -7417,7 +7548,7 @@ G.TK = G.TK || {};
       yy += 20; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(ix, yy); c.lineTo(ix + iw, yy); c.stroke(); yy += 4;
       let cols = q.cols || [], off = 0; const sum = () => cols.reduce((a, e) => a + e.w, 0); while (cols.length > 1 && (iw - 110) / sum() < 0.64) { cols = cols.slice(1); off++; }     const cw0 = sum(), k = Math.max(0.5, Math.min(1, (iw - 46 - 76) / Math.max(1, cw0))), cx0 = []; { let xx = ix + iw - 4; for (let j = cols.length - 1; j >= 0; j--) { xx -= cols[j].w * k; cx0[j] = xx; } } const nameW = iw - cw0 * k - 50;
       G.txt(q.head || '武將', ix + 46, yy + 9, 12, SUB, 'left', G.FONT_S, 900); cols.forEach((e, j) => G.txt(e.t, cx0[j] + e.w * k / 2, yy + 9, 12, SUB, 'center', G.FONT_S, 900)); yy += 20;
-      const RH = 46, top = yy, hh = y + h - 12 - top, L = q.rows || [];
+      const top = yy, hh = y + h - 12 - top, L = q.rows || [], f9 = L.length ? hh / L.length : 46, RH = f9 < 46 && f9 >= 40 ? Math.floor(f9) : 46;    
       X.scrollBox(ix - 4, top, iw + 8, hh, L.length * RH, oy => { L.forEach((r, j) => { const ry = top + j * RH - oy; if (ry + RH < top || ry > top + hh) return; X.setReg(live && ry + RH / 2 >= top && ry + RH / 2 <= top + hh); const on = r.id === q.sel, my = ry + RH / 2;
           if (on && U2.draw('u2_row_sel', ix - 6, ry + 1, iw + 8, RH - 2)) {} else if (on) lacq(ix - 2, ry + 1, iw + 4, RH - 2, 2, true); else if (j % 2 && U2.draw('u2_row_alt', ix, ry + 1, iw, RH - 2)) {} else { c.strokeStyle = 'rgba(133,79,11,.18)'; c.beginPath(); c.moveTo(ix, ry + RH - 0.5); c.lineTo(ix + iw, ry + RH - 0.5); c.stroke(); }
           if (r.ic) r.ic(ix + 4, my - 18, 36); else if (r.ict) { c.fillStyle = on ? 'rgba(255,255,255,.12)' : 'rgba(133,79,11,.12)'; G.rr(ix + 4, my - 16, 32, 32, 6); c.fill(); G.txt(r.ict, ix + 20, my + 1, 15, on ? '#e8c25a' : r.icc || SUB, 'center', G.FONT_S, 900); }
@@ -7555,7 +7686,8 @@ G.TK = G.TK || {};
         let grid = null; if (man) { grid = u.map((q, i) => ({ t: q.n, v: TK.ttName(q.k) + q.c, f: () => { p.ei = i; p.step = 'edit'; } }));
           const fr = freeAt().filter(q => !u.some(e => e.n === q)); if (u.length < mg && fr.length) grid.push({ t: '＋ 武將', v: '還可 ' + (mg - u.length), col: NAVY, vcol: SUB, f: () => { const k = Object.keys(fx.tr).filter(k2 => leftK(k2) > 0).sort((a, b) => leftK(b) - leftK(a))[0] || Object.keys(fx.tr)[0]; u.push({ n: fr[0], k, c: Math.min(TK.leadTeams(fr[0]), leftK(k)) }); p.ei = u.length - 1; p.step = 'edit'; } }); }
         else rows.unshift(['城內原有', P0.have + ' 隊']), rows.push(['武將', u.map(q => q.n + ' ' + TK.ttName(q.k) + q.c).join('、') || '沒有可出陣的武將']);
-        return CARD.draw({ scene: 'council', cul: cul(p.from), title: '出征編成', seal: '令', sub: M.siteName(p.from) + '　→　' + tn, tabs: [['def', '守城優先'], ['atk', '攻城優先'], ['man', '手動']], tab: p.mode, onTab: k => { p.mode = k; if (k === 'man' && !p.u) p.u = P0.u.map(q => Object.assign({}, q)); },
+        { const wr = wpRow(p, u); if (wr) rows.push(wr); }
+        return CARD.draw({ pick: wpPick(p, u), scene: 'council', cul: cul(p.from), title: '出征編成', seal: '令', sub: M.siteName(p.from) + '　→　' + tn, tabs: [['def', '守城優先'], ['atk', '攻城優先'], ['man', '手動']], tab: p.mode, onTab: k => { p.mode = k; if (k === 'man' && !p.u) p.u = P0.u.map(q => Object.assign({}, q)); },
           main: '出陣 ' + n + ' 隊', rows, grid, note: man && u.length <= 2 ? '點武將可換人、換兵種、改隊數' : '', back, spk: { n: u[0] ? u[0].n : spkOf(p.from), t: rt < 1 ? '兵力不足，硬攻只怕吃虧。' : '請確認守將與行軍糧秣。' }, act: [amb ? '下一步' : '查看配備', () => { p.step = amb ? 'conf' : 'eq'; }, { off: !n, why: '沒有可出陣的兵' }] }); }
       if (p.step === 'edit') { const q = u[p.ei]; if (!q) { p.step = 'form'; return; } const lead = TK.leadTeams(q.n), mx = Math.min(lead, leftK(q.k, p.ei)), ks = Object.keys(fx.tr).filter(k => (fx.tr[k] || 0) > 0);
         q.c = Math.max(0, Math.min(q.c, mx)); const others = freeAt().filter(e => e === q.n || !u.some(o2 => o2.n === e));
@@ -7574,7 +7706,7 @@ G.TK = G.TK || {};
         return CARD.draw({ scene: 'council', cul: cul(p.from), title: '戰前軍議', seal: '令', sub: M.siteName(p.from) + '　→　' + tn, main: '出陣 ' + n + ' 隊・' + eta + ' 回合後抵達',
           rows: [['兵糧', (food ? '−' + food : '0') + '（剩 ' + Math.floor(fs.res.food - food) + '）', fs.res.food >= food ? NAVY : RED], amb ? ['埋伏', D().R[p.reg].n + '・等敵軍經過'] : ['戰力比', rt >= 9 ? '空城' : rt.toFixed(2) + ' 倍', rt >= 1.2 ? NAVY : RED], ['附近可援', rv ? '最多 ' + rv + ' 隊' : '無'], ['道具', p.wi.length ? p.wi.map(k => WI[k].n).join('、') : hasWi ? '不帶（點選）' : '沒有道具', p.wi.length ? '#2e7d32' : SUB, hasWi ? () => { U.V.pnl = { k: 'v2wisel', back: p }; } : null], ['命令', fs.cmd + ' 點', fs.cmd ? NAVY : RED]],
           back, spk: { n: u[0] ? u[0].n : spkOf(p.from), t: rt >= 1.2 ? '萬事俱備，只待主公一聲令下。' : '敵眾我寡，主公三思。' },
-          act: ['出陣', () => { const r = amb ? TK.march(f, p.from, null, u.map(q => ({ n: q.n, k: q.k, c: q.c })), 'amb', p.reg) : TK.march(f, p.from, tgt, u.map(q => ({ n: q.n, k: q.k, c: q.c })), 'atk'); if (r && typeof r === 'object') { if (p.wi && p.wi.length) { r.wi = p.wi.slice(); fs.wiLast = p.wi.slice(); } X.toast((amb ? '部隊出發埋伏：' : '出陣：') + n + ' 隊，' + eta + ' 回合後抵達'); U.V.pnl = null; } else X.toast(String(r)); }, { off: !n || fs.res.food < food || !fs.cmd, why: !n ? '沒有兵' : fs.res.food < food ? '兵糧不足' : '命令不足' }] }); } };
+          act: ['出陣', () => { const u9 = u.map(q => Object.assign({ n: q.n, k: q.k, c: q.c }, wpOf(q.n) ? { w: wpOf(q.n) } : {})), r = amb ? TK.march(f, p.from, null, u9, 'amb', p.reg) : TK.march(f, p.from, tgt, u9, 'atk'); if (r && typeof r === 'object') { if (p.wi && p.wi.length) { r.wi = p.wi.slice(); fs.wiLast = p.wi.slice(); } X.toast((amb ? '部隊出發埋伏：' : '出陣：') + n + ' 隊，' + eta + ' 回合後抵達'); U.V.pnl = null; } else X.toast(String(r)); }, { off: !n || fs.res.food < food || !fs.cmd, why: !n ? '沒有兵' : fs.res.food < food ? '兵糧不足' : '命令不足' }] }); } };
 
      
     U.ext.v2wisel = function (p) { const fs = S().F[pf()], WI = (D().N.warItem || {}).list || {}, ks = Object.keys(WI), m = p.back || {}, mx = ((D().N.warItem || {}).max || 2) + (TK.ZONE && TK.ZONE.ffn(pf(), 'enhance') ? 1 : 0); m.wi = m.wi || []; if (!ks.includes(p.sel)) p.sel = ks.find(k => (fs.wi || {})[k] > 0) || ks[0];
@@ -7615,7 +7747,7 @@ G.TK = G.TK || {};
 
      
     U.ext.v2exp = function (p) { const EX = TK.EXP, S0 = S(), f = pf(), id = p.id, trial = p.m === 'trial', rb = EX.rb ? EX.rb(id) : null; if (!S0.X[id]) { U.V.pnl = p.back || null; return; }
-      if (!p.init) { p.init = 1; p.lv = p.lv || Math.min(5, EX.trialLv(id) + 1); p.src = EX.srcOf(id); p.bag = 1; p.step = 'form'; p.u = []; const fr = TK.freeHeroes(f).filter(q => !S0.H[q].learn); const src = S0.X[p.src], pool = Object.assign({}, src.tr);
+      if (!p.init) { p.init = 1; p.lv = p.lv || Math.min(5, EX.trialLv(id) + 1); p.src = p.src && S0.X[p.src] && S0.X[p.src].o === f ? p.src : EX.srcOf(id); p.bag = 1; p.step = 'form'; p.u = []; const fr = TK.freeHeroes(f).filter(q => !S0.H[q].learn); const src = S0.X[p.src], pool = Object.assign({}, src.tr);
         for (const q of fr.slice(0, 1)) { const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; p.u.push({ n: q, k: k || 'yari', c: k ? Math.min(5, pool[k]) : 0 }); } }
       const src = S0.X[p.src], back = () => { if (p.step === 'edit') p.step = 'form'; else if (p.step === 'conf') p.step = 'form'; else U.V.pnl = p.back || null; }, tot = p.u.reduce((a, q) => a + q.c, 0);
       const title = trial ? '試煉' : rb ? (rb.k === 'yokai' ? '討伐妖怪巢穴' : '討伐賊寨') : '探索', sub = M.siteName(id) + (trial ? '　Lv' + p.lv : ''), n = EX.waves(id, p.m), kk = EX.kOf(id, p.m, p.lv), st = Math.max(1, Math.min(5, Math.round((kk - 0.6) / 0.35)));
@@ -7633,12 +7765,12 @@ G.TK = G.TK || {};
         act: ['出發', () => { if (why) { X.toast(why); return; } goU(p); }, { off: !!why, why }] }));
       const grid = p.u.map((q, i) => ({ t: (i ? '' : '★') + q.n, v: TK.ttName(q.k) + ' ' + q.c, col: i ? INK : '#8a5a12', f: () => { p.ei = i; p.step = 'edit'; } })); if (p.u.length < 3) grid.push({ t: '＋ 武將', v: '', col: SUB, f: () => { const h = TK.freeHeroes(f).find(q => !p.u.some(e => e.n === q) && !S0.H[q].learn); if (h) { const k = TK.TT.find(k => (src.tr[k] || 0) - p.u.filter(e => e.k === k).reduce((a, e) => a + e.c, 0) > 0) || 'yari'; p.u.push({ n: h, k, c: 0 }); p.ei = p.u.length - 1; p.step = 'edit'; } else X.toast('沒有空閒的武將'); } });
       CARD.draw(Object.assign(base, { tabs: trial ? [1, 2, 3, 4, 5].map(i => [i, 'Lv' + i]) : null, tab: p.lv, onTab: i => { if (i > EX.trialLv(id) + 1) X.toast('要先通過 Lv' + (i - 1)); else p.lv = i; }, main: '出陣 ' + p.u.length + ' 將・' + tot + '／5 隊',
-        rows: [['敵勢', n + ' 波　' + '★'.repeat(st) + '☆'.repeat(5 - st), st >= 4 ? RED : NAVY], trial ? ['通過紀錄', EX.trialLv(id) ? 'Lv' + EX.trialLv(id) : '尚未通過'] : ['妖氣', String(EX.yq(id))]],
+        rows: [['敵勢', n + ' 波　' + '★'.repeat(st) + '☆'.repeat(5 - st), st >= 4 ? RED : NAVY], trial ? ['通過紀錄', EX.trialLv(id) ? 'Lv' + EX.trialLv(id) : '尚未通過'] : ['妖氣', String(EX.yq(id))]].concat(wpRow(p, p.u) ? [wpRow(p, p.u)] : []), pick: wpPick(p, p.u),
         grid, note: '★帶隊　點武將可換人、換兵種、改隊數', spk: { n: spk0, t: ok !== true ? ok : '前方' + n + '波敵勢，屬下打頭陣。' }, act: ['下一步', () => { p.step = 'conf'; }, { off: !p.u.length || ok !== true, why: ok !== true ? ok : '要選武將' }] })); };
      
     function goU(p) { const s = S(), f = pf(), src = s.X[p.src], tr = {}; for (const q of p.u) { const c = Math.min(q.c, src.tr[q.k] || 0); q.c = c; if (c > 0) { tr[q.k] = (tr[q.k] || 0) + c; src.tr[q.k] -= c; } } TK.addTr(src.tr, {});
       s.F[f].cmd--; s.F[f].res.food -= p.bag * 300; const H0 = p.u.map(q => q.n); H0.forEach(h => { s.H[h].arm = 'exp'; });
-      const bp = { k: 'exp', m: p.m || 'exp', id: p.id, H: H0, u: p.u.map(q => ({ n: q.n, k: q.k, c: q.c })), tr, src: p.src, bag: p.bag, lv: p.lv, a: 1 };
+      const bp = { k: 'exp', m: p.m || 'exp', id: p.id, H: H0, u: p.u.map(q => Object.assign({ n: q.n, k: q.k, c: q.c }, wpOf(q.n) ? { w: wpOf(q.n) } : {})), tr, src: p.src, bag: p.bag, lv: p.lv, a: 1 };
       if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, ev => { const W = TK.WAR; if (W) { W.ev.push(...(ev || [])); if (!W.next()) TK.UI.V.pnl = null; } }); return; }
       const B = TK.BAT.start(bp); if (!B) return; TK.CTRL.begin(B); TK.WAR.cam = 0; TK.WAR.man = 0; TK.UI.V.pnl = { k: 'war' }; }
 
@@ -8148,7 +8280,9 @@ G.TK = G.TK || {};
       const tag = q => { const good = q.win === me || (q.k === 'cap' && q.by === me) || (q.k === 'fall' && q.f !== me); return q.k === 'cap' ? ['俘', good ? '#2e7d32' : RED] : q.k === 'fall' ? ['亡', '#8a5a12'] : q.k === 'exp' ? ['探', '#3a5a8a'] : q.k === 'hurt' ? ['傷', RED] : [good ? '勝' : '敗', good ? '#2e7d32' : RED]; };
       const rows = L.map((q, i) => { const [t, c] = tag(q); return { id: i, n: X.fit(U.repTxt(q), 230, 13), sub: X.fit(U.repSub(q) || '', 230, 11), ict: t, icc: c, v: [] }; });
       CARD.split({ scene: 'march', cul: 'jp', title: '戰報', seal: '報', sub: TK.timeTxt(), stats: [['共', L.length + ' 筆']], head: '戰況', cols: [], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '這回合沒有戰事',
-        detail: e ? (x2, y, w, h) => { const [t, col] = tag(e), c = ctx(); G.txt(t, x2 + 16, y + 16, 22, col, 'center', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const A = CARD.lines(U.repTxt(e), w - 40).slice(0, 3); A.forEach((s2, i) => G.txt(s2, x2 + 40, y + 16 + i * 22, 15, INK, 'left', G.FONT_S, 900));
+        detail: e && e.k === 'exp' && e.gn ? (x2, y, w, h) => { const c = ctx(); G.txt(tag(e)[0], x2 + 16, y + 16, 22, tag(e)[1], 'center', G.FONT_S, 900); G.txt(X.fit((e.m === 'trial' ? '試煉　' : '探索　') + M.siteName(e.id), w - 130, 16), x2 + 40, y + 16, 16, INK, 'left', G.FONT_S, 900); G.txt(e.win ? (e.m === 'trial' ? '通過' : '清除完成') : e.done + '／' + e.n + ' 波', x2 + w, y + 16, 14, e.win ? '#2e7d32' : RED, 'right', G.FONT_S, 900);    
+          const R = []; if (e.gn.length) R.push(['獲得', e.gn.join('　')]); e.it.forEach((n, i) => R.push([i ? '' : '名物', n, '#8a5a12'])); e.ot.forEach(n => R.push(['其他', n])); e.nw.forEach(([n, at], i) => R.push([i ? '' : '在野武將', n + '（' + M.siteName(at) + '）'])); if (!R.length) R.push(['獲得', '沒有收穫', SUB]); CARD.kv(x2, y + 38, w, R, Math.min(30, (h - 40) / Math.max(1, R.length))); }
+          : e ? (x2, y, w, h) => { const [t, col] = tag(e), c = ctx(); G.txt(t, x2 + 16, y + 16, 22, col, 'center', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const A = CARD.lines(U.repTxt(e), w - 40).slice(0, 3); A.forEach((s2, i) => G.txt(s2, x2 + 40, y + 16 + i * 22, 15, INK, 'left', G.FONT_S, 900));
           const sb = U.repSub(e); if (sb) { c.font = `800 ${13 * G.FS()}px ${G.FONT_S}`; sb.split(/[　；]+/).filter(Boolean).flatMap(q => CARD.lines(q, w)).slice(0, 7).forEach((s2, i) => G.txt(s2, x2, y + 34 + A.length * 22 + i * 21, 13, NAVY, 'left', G.FONT_S, 800));     } } : null,
         hint: np ? '有 ' + np + ' 名俘虜待處置' : '點各場看細節', act: np ? ['俘虜處置', () => { U.V.pnl = { k: 'pris' }; }] : null, backT: '知道了', back: () => { U.closePanel(); } }); };
 
@@ -8200,7 +8334,7 @@ G.TK = G.TK || {};
 
      
     U.ext.v2tgts = function (p) { const S0 = S(), f = pf(), EX = TK.EXP; p.m = p.m || 'war'; if (p.sort === undefined) p.sort = 'tr';
-      const AL0 = CARD.alarms(), TB = [['war', '合戰'], ['exp', '探索'], ['trial', '試煉'], ['def', '守城' + (AL0.length ? ' ' + AL0.length : '')]].concat(TK.CARDS && TK.CARDS.hidTab && S0.cards && S0.cards.on ? [['hid', '秘傳']] : []), onTab = k => { p.m = k; p.sel = null; p.sort = k === 'war' ? 'tr' : 'd'; p.det = false; p.step = 0; };
+      const AL0 = CARD.alarms(), TB = [['war', '合戰'], ['exp', '探索'], ['trial', '試煉'], ['def', '守城' + (AL0.length ? ' ' + AL0.length : '')]].concat(TK.CARDS && TK.CARDS.hidTab && S0.cards && S0.cards.on ? [['hid', '秘傳']] : []), onTab = k => { p.m = k; p.sel = p.site || null; p.sort = k === 'war' ? 'tr' : 'd'; p.det = false; p.step = 0; };
       if (p.m === 'hid' && TK.CARDS && TK.CARDS.hidTab) return TK.CARDS.hidTab(p, TB, onTab);    
       if (p.m === 'def') { const AL = AL0; if (!AL.find(q => q.id === p.sel)) p.sel = AL[0] ? AL[0].id : null; const a = AL.find(q => q.id === p.sel), x = a && S0.X[a.id];    
         const rows = AL.map(q => ({ id: q.id, n: M.siteName(q.id), sub: S0.X[q.id].city ? '城' : '據點', ic: (x, y, s2) => { if (!U2.draw('u2_st_warn', x + 4, y + 4, s2 - 8, s2 - 8)) G.txt('急', x + s2 / 2, y + s2 / 2, 15, RED, 'center', G.FONT_S, 900); else G.txt('！', x + s2 / 2, y + s2 / 2 + 1, 14, '#fff', 'center', G.FONT_S, 900); }, v: [[q.n + ' 隊', RED], [q.t <= 1 ? '下回合' : q.t + ' 回合', q.t <= 1 ? RED : NAVY]] }));
@@ -8218,11 +8352,12 @@ G.TK = G.TK || {};
       const cols = p.m === 'war' ? [{ t: '勢力', w: 64, sort: 'f' }, { t: '守軍', w: 64, sort: 'tr' }, { t: '城防', w: 56, sort: 'def' }] : [{ t: p.m === 'exp' ? '妖氣' : '通過', w: 64 }, { t: '波數', w: 56 }, { t: '路程', w: 56, sort: 'd' }];
       const rows = L.map(q => { const X0 = S0.X[q]; return { id: q, n: M.siteName(q), sub: D().R[D().S[q].r].n + (X0.city ? '・城' : ''), ic: p.m === 'war' ? icF(q) : null, ict: p.m === 'war' ? '野' : p.m === 'exp' ? '探' : '試',
         v: p.m === 'war' ? [fn(X0.o), fog(q) ? ['？', SUB] : TK.teams(X0.tr) + ' 隊', 'Lv' + X0.def.lv] : [p.m === 'exp' ? String(EX.yq(q)) : (EX.trialLv(q) ? 'Lv' + EX.trialLv(q) : '—'), String(EX.waves(q, p.m)), dist(q) + ' 區'] }; });
-      const go = () => { if (p.m === 'war') U.V.pnl = { k: 'v2march', tgt: id, back: p }; else U.V.pnl = { k: 'v2exp', id, m: p.m, back: p }; };
-      CARD.split({ scene: p.m === 'war' ? 'march' : 'shrine', cul: id ? cul(id) : 'jp', title: '出征目標', seal: '征', sub: '軍事', stats: [['出發地', M.siteName(cap)], ['駐軍', TK.teams(S0.X[cap].tr) + ' 隊']],
+      const fr = p.from && S0.X[p.from] && S0.X[p.from].o === f ? p.from : null, frOk = fr && TK.path(D().S[fr].r, D().S[id || fr].r) && TK.teams(S0.X[fr].tr) > keepOf(S0.X[fr], 'atk') && TK.freeHeroes(f).some(n => S0.H[n].at === fr);    
+      const go = () => { if (p.m === 'war') U.V.pnl = Object.assign({ k: 'v2march', tgt: id, back: p }, frOk ? { from: fr, step: 'form' } : {}); else U.V.pnl = { k: 'v2exp', id, m: p.m, src: fr && TK.teams(S0.X[fr].tr) > 0 ? fr : null, back: p }; };
+      CARD.split({ scene: p.m === 'war' ? 'march' : 'shrine', cul: id ? cul(id) : 'jp', title: '出征目標', seal: '征', sub: '軍事', stats: [['出發地', M.siteName(fr || cap)], ['駐軍', TK.teams(S0.X[fr || cap].tr) + ' 隊']],
         tabs: TB, tab: p.m, onTab,
         head: '目標', cols, sortK: p.sort, onSort: k => { p.sort = k; }, rows, sel: id, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty: p.m === 'war' ? '附近沒有可以出征的據點' : p.m === 'exp' ? '附近沒有可探索的地點' : '附近沒有試煉地',
-        rtitle: id ? M.siteName(cap) + '　→　' + M.siteName(id) : null,
+        rtitle: id ? ((fr || cap) === id ? '' : M.siteName(fr || cap) + '　→　') + M.siteName(id) : null,
         detail: (dx, dy, w, h) => { if (!x) return; G.txt(M.siteName(id), dx, dy + 14, 22, INK, 'left', G.FONT_S, 900); G.txt(X.fit(p.m === 'war' ? fn(x.o) + '領　' + (x.city ? '大合戰' : '小合戰') : p.m === 'exp' ? (EX.rb(id) ? '討伐' : '探索') : '試煉 Lv' + Math.min(5, EX.trialLv(id) + 1), w * 0.5, 14), dx + w, dy + 16, 14, RED, 'right', G.FONT_S, 900);
           const c = ctx(); c.strokeStyle = 'rgba(150,100,50,.55)'; c.beginPath(); c.moveTo(dx, dy + 34); c.lineTo(dx + w, dy + 34); c.stroke();
           if (p.m === 'war') CARD.trio(dx, dy + 44, w, [['已知守軍', fog(id) ? '？' : TK.teams(x.tr) + ' 隊', fog(id) ? '派人偵察或靠近才看得到' : ''], ['城防', 'Lv' + x.def.lv], ['出陣上限', TK.maxGen(id) + ' 將']]);
@@ -9124,6 +9259,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -9185,7 +9321,7 @@ G.TK = G.TK || {};
   const NEAR = /raise_spear|bless|pray|command|point|call|work|forge|lift|cheer|clap|wave|give|caw|inspect|gaze/;
    
   C.prof = function (n) { if (!C.ok) return null; if (C._pf[n] && C._pf[n].acts) return C._pf[n]; const h = C.HB[n]; if (!h) return null;
-    const acts = actsOf(h.at), st = h.start || [], p = { n, no: h.no, at: h.at, main: h.main, sub: h.sub || [], s1: st.find(e => e.slot === 's1'), s2: st.find(e => e.slot === 's2'), u: st.find(e => e.slot === 'u'), pool: h.pool, atk: h.atk, acts };
+    const acts = actsOf(h.at), st = h.start || [], p = { n, no: h.no, at: h.at, main: h.main, sub: h.sub || [], s1: st.find(e => e.slot === 's1'), s2: st.find(e => e.slot === 's2'), u: st.find(e => e.slot === 'u'), pool: h.pool, atk: h.atk, src: h.src || null, acts };    
     p.combat = !!(acts && acts.some(x => COMBAT.test(x)));
     const all = new Set(); for (const side of ['main', 'sub']) for (const ty of ['n', 'u']) for (const k of (h.pool[side] || {})[ty] || []) all.add(k);
     for (const k in OWNX) if (OWNX[k].h.includes(n)) { const L = ((p.pool = JSON.parse(JSON.stringify(p.pool))).main = p.pool.main || {}); (L[OWNX[k].ty] = L[OWNX[k].ty] || []).includes(k) || L[OWNX[k].ty].push(k); all.add(k); }
@@ -9329,7 +9465,7 @@ G.TK = G.TK || {};
   function rosterFx(n, k) { const p = C.prof(n); if (!p) return null; const e = p[k === (C.keys(n) || {}).u ? 'u' : k === (C.keys(n) || {}).s2 ? 's2' : 's1'], m = e && /·\s*(\S+)$/.exec(e.src || ''); return m ? m[1].replace('／', '|') : null; }
   C.kit = function (q, base) { const sn = q._snap || (q._snap = C.snap(q.n)); if (!sn) return null; const sk = [], SL = ['c1', 'c2', 'c3', 'skA'];
     const mk = (e, slot) => { const c = C.card(q.n, e.k); if (!c) return null; const lv = Math.max(1, Math.min(3, e.lv)), pk = C.pk(c.up), num = v => typeof v === 'number' ? v : v && typeof v.v === 'number' ? v.v : 1;
-      const v = num((c.L || [])[lv - 1]), v1 = num((c.L || [])[0]), ai = shapeOf(q.n, e.k, c, slot), cd = Math.max(4, typeof c.cd === 'number' ? c.cd : slot === 'ult' ? 30 : 8) * 60;
+      const v = num((c.L || [])[lv - 1]), v1 = num((c.L || [])[0]), ai0 = shapeOf(q.n, e.k, c, slot), ai = ai0 === 'ult' && !c.cat && /斬|擊|刀|劍|槍|刺|拳|爪|咬|砸|旋|砍|劈|突|踏|震/.test(c.n || '') && G.TK.KZ.atkRg && !G.TK.KZ.atkRg(q) ? 'ultR' : ai0,     cd = Math.max(4, typeof c.cd === 'number' ? c.cd : slot === 'ult' ? 30 : 8) * 60;
       const card = { k: e.k, lv, pk, v, v1, cap: CAP[lv - 1], n: pk === 'n' ? Math.max(1, Math.round(v)) : 1, tgt: pk === 'tgt' ? Math.max(1, Math.round(v)) : 0, ep: c.nocard ? [] : epOf(q.n, e.k, c), up: c.up, rule: c.rule, hid: c.hid ? 1 : 0 };
       const fx = (c.own && rosterFx(q.n, e.k)) || null;
       const ks = C.keys(q.n) || {}, pch = q.kind === 'party' ? (e.k === ks.s1 ? 'autonomous' : e.k === ks.s2 ? 'command' : e.k === ks.u ? 'grandCombo' : null) : null;    
@@ -9487,4 +9623,4 @@ G.TK = G.TK || {};
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("436_tk_skillcards.js："+(e&&e.message));console.error("436_tk_skillcards.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[50,"401_tk_data.js"],[83,"402_tk_map.js"],[278,"403_tk_turn.js"],[474,"404_tk_city.js"],[616,"405_tk_army.js"],[727,"406_tk_war.js"],[1036,"407_tk_port.js"],[1090,"408_tk_kit.js"],[1144,"409_tk_battle.js"],[1584,"410_tk_tech.js"],[1676,"411_tk_ctrl.js"],[1964,"412_tk_hero.js"],[2207,"413_tk_ui.js"],[2892,"414_tk_battle_ui.js"],[3252,"416_tk_hero_ui.js"],[3470,"417_tk_diplo.js"],[3690,"418_tk_diplo_ui.js"],[3871,"420_tk_city_grid.js"],[4164,"421_tk_city_life.js"],[4464,"422_tk_explore.js"],[4596,"423_tk_intel.js"],[4698,"424_tk_rein.js"],[4768,"425_tk_deal.js"],[4869,"426_tk_nego.js"],[5087,"427_tk_wall.js"],[5143,"428_tk_job.js"],[5186,"430_tk_live.js"],[5368,"431_tk_kassen.js"],[6975,"432_tk_zone.js"],[7114,"433_tk_test.js"],[7169,"434_tk_news.js"],[7300,"435_tk_card.js"],[8239,"432_tk_siege.js"],[8463,"419_tk_city_ui.js"],[9111,"436_tk_skillcards.js"]];
+(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[50,"401_tk_data.js"],[83,"402_tk_map.js"],[278,"403_tk_turn.js"],[474,"404_tk_city.js"],[616,"405_tk_army.js"],[727,"406_tk_war.js"],[1036,"407_tk_port.js"],[1090,"408_tk_kit.js"],[1144,"409_tk_battle.js"],[1584,"410_tk_tech.js"],[1676,"411_tk_ctrl.js"],[1964,"412_tk_hero.js"],[2207,"413_tk_ui.js"],[2894,"414_tk_battle_ui.js"],[3254,"416_tk_hero_ui.js"],[3472,"417_tk_diplo.js"],[3692,"418_tk_diplo_ui.js"],[3873,"420_tk_city_grid.js"],[4166,"421_tk_city_life.js"],[4466,"422_tk_explore.js"],[4598,"423_tk_intel.js"],[4700,"424_tk_rein.js"],[4770,"425_tk_deal.js"],[4871,"426_tk_nego.js"],[5089,"427_tk_wall.js"],[5145,"428_tk_job.js"],[5188,"430_tk_live.js"],[5372,"431_tk_kassen.js"],[7100,"432_tk_zone.js"],[7239,"433_tk_test.js"],[7294,"434_tk_news.js"],[7425,"435_tk_card.js"],[8374,"432_tk_siege.js"],[8598,"419_tk_city_ui.js"],[9246,"436_tk_skillcards.js"]];

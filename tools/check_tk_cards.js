@@ -1,5 +1,5 @@
 /* 天下爭霸招式卡：發牌、三選一、提交、存檔失敗還原、電腦自動選——不變式檢查（229 位、Lv1→50） */
-const boot = require('./_boot'); (async () => { const { b, p, ERR } = await boot('index.html');
+const boot = require('./_boot'); (async () => { const { b, p, ERR } = await boot(process.env.PG || 'index.html');
   await p.evaluate(() => G.TK.enter()); await p.waitForFunction(() => G.mode === 'tenka' && G.TK.D && G.TK.CARDS && G.TK.CARDS.ok, null, { timeout: 90000 });
   const r = await p.evaluate(() => { const TK = G.TK, C = TK.CARDS, bad = [], st = { heroes: 0, offers: 0, picks: 0, ups: 0, news: 0, ults: 0, maxedSkip: 0 };
     TK.newGame(TK.D.F[0].id, 7); const S = TK.S; if (!S.cards || !S.cards.on) bad.push('新局沒開卡制');

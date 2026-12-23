@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 12_anim.js
- * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * Version : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
  * 舊版    : r3.793.0  (2026-12-17)　上色剪影 drawTint（劇情黑影用）
  * 舊版    : r3.666.0  (2026-12-11)　蒼真六武器調色（對齊新外觀畫風：黑線 0.02、中間調 0.93、對比 1.02、飽和 0.92、暖 4、紅轉紅棕 10）；調色版在 a/p/g/，原圖保留；測試頁工具可開關
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
- * 舊版    : r3.509.4  (2026-12-06)　特效圖還沒載好時不再用主角待機圖代替（剛換鐵炮會冒出巨大的主角下半身）
  * 變更    : r3.9.1 A.draw 支援幀第 9 欄比例校正（逐動作量測後寫入圖集，修正同角色動作忽大忽小）。
  *           素材包 G.PACK：地圖／妖怪／NPC／職業外觀／物件 314 張小圖合併成 22 個 pk/*.wasm（二進位素材包；副檔名用 .wasm 只為了能被網站提供下載，內容不是程式）（a/packs.json 索引），
  *           第一次用到才下載該包、之後瀏覽器快取（包名含內容雜湊，沒改的包改版也不重抓）；圖片以 blob 切片解碼，用到哪張才解哪張。
@@ -100,6 +100,8 @@
       if (!c) { c = document.createElement('canvas'); c.width = fr[2]; c.height = fr[3]; const g = c.getContext('2d'); g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, fr[2], fr[3]); WHITE.set(k, c); if (WHITE.size > 240) WHITE.delete(WHITE.keys().next().value); }
       ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(c, x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
     /* 受擊白閃剪影：每格做一次，上限 240 格（LRU） */
+    /* 受擊白閃：WebGL 在用就直接在顯示卡把那一格染白，否則照舊做白色小圖 */
+    whiteAt(u, fr, x, y, w, h) { const im = u.imgs[fr[7] || 0]; if (im && G.GLR && G.GLR.tint && G.GLR.tint(im, '#fff6e8', x, y, w, h, fr)) return; G.ctx.drawImage(A.white(u, fr), x, y, w, h); },
     white(u, fr) { if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); const c = document.createElement('canvas'); c.width = c.height = 1; return c; }   /* r3.453.0：頁還沒載 → 回空白、不快取 */
       const k = u.key + ':' + fr[7] + ':' + fr[0] + ',' + fr[1]; let c = WHITE.get(k);
       if (c) { WHITE.delete(k); WHITE.set(k, c); return c; }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/227_gd_jorm.js
- * 版本    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.375.0  (2026-12-04)　新增：外傳頭目 B5「耶夢加得」（G15 暴風海礁岩，三段）
  * 說明    : 巨蛇頭在礁岩左右兩側海面輪流出水：先冒泡預警 → 破水 → 竄咬／三連噴毒（落地留毒池）→ 露頭 2 秒（只有這時打得到）→ 潛回。潛水時會甩尾直線拍擊。
@@ -41,8 +42,8 @@
     if (!scales().length) { G.UI.toast('兩片逆鱗都碎了！'); e.hp = Math.max(e.hpMax * (v.ph === 2 ? 0.25 : 0) + 1, e.hp - e.hpMax * 0.07); e.flash = 10;
       if (v.coil) { v.coil = null; } if (v.bridge) v.bridge.down = 1; if (e.mv) B.api.end(e); begin(e, 'stun'); } else G.UI.toast('逆鱗碎了一片'); }
 
-  const show = (e, on) => { e.alpha = on ? 1 : 0.01; };   /* alpha 0 會被 09_main 從 G.E 移除，潛水用 0.01 */
-  function place(e, sd) { const v = e.enc.v, s = SIDE[sd]; v.sd = sd; v.wx = s.w[0]; v.wy = s.w[1]; e.x = s.hp[0]; e.y = s.hp[1]; e.face = s.face; }
+  const show = (e, on) => { e.alpha = on || (e.enc && e.enc.v && e.enc.v.tk) ? 1 : 0.01; };   /* alpha 0 會被 09_main 從 G.E 移除，潛水用 0.01 */
+  function place(e, sd) { const v = e.enc.v; if (v.tk) { e.face = sgn(H.x - e.x) || e.face; return; } const s = SIDE[sd]; v.sd = sd; v.wx = s.w[0]; v.wy = s.w[1]; e.x = s.hp[0]; e.y = s.hp[1]; e.face = s.face; }
 
   const MV = {
     /* 出水攻擊一輪：冒泡 → 破水 → 咬／噴 → 露頭 2 秒 → 潛回 */
@@ -51,7 +52,7 @@
       step(e, m) { const v = e.enc.v, t = m.t - m.t0;
         if (m.p === 0 && t >= S(0.8)) { m.p = 1; m.t0 = m.t; show(e, 1); play(e, 'rise'); fx(e, 'fx_splash', v.wx, v.wy, { s: fS('fx_splash', 1.4) }); }
         else if (m.p === 1 && t >= durT('rise')) { m.p = 2; m.t0 = m.t; play(e, m.atk); const c = CL(m.atk); m.T = msT(m.atk, c.ef); m.L = durT(m.atk);
-          if (m.atk === 'strike') { const s = SIDE[v.sd], dx = Math.max(-HH() * 6, Math.min(HH() * 6, H.x - s.hp[0])); m.tx = s.hp[0] + (Math.abs(dx) < HH() ? s.face * HH() * 2 : dx); m.ty = H.y; const p = SC.snap(m.tx, m.ty, 'walk', 120); if (p) [m.tx, m.ty] = p; circle(m.tx, m.ty, HH() * 1.15, m.T); }
+          if (m.atk === 'strike') { const s = v.tk ? { hp: [e.x, e.y], face: e.face } : SIDE[v.sd], dx = Math.max(-HH() * 6, Math.min(HH() * 6, H.x - s.hp[0])); m.tx = s.hp[0] + (Math.abs(dx) < HH() ? s.face * HH() * 2 : dx); m.ty = H.y; const p = SC.snap(m.tx, m.ty, 'walk', 120); if (p) [m.tx, m.ty] = p; circle(m.tx, m.ty, HH() * 1.15, m.T); }
           else { m.pts = [[H.x, H.y]].concat([0, 1].map(() => { const a = Math.random() * 6.283; return SC.snap(H.x + Math.cos(a) * HH() * 2.2, H.y + Math.sin(a) * HH() * 0.8, 'walk', 100) || [H.x, H.y]; })); m.pts.forEach(p => circle(p[0], p[1], HH() * 0.8, m.T + S(0.7), '150,210,80')); } }
         else if (m.p === 2) { if (t === m.T) { if (m.atk === 'strike') { if (inCircle(m.tx, m.ty, HH() * 1.15)) hit(e, 1.5); G.SC.shake = Math.max(G.SC.shake || 0, 5); }
             else { const mo = locW(e, 'spit', 'mouth', CL('spit').ef); m.pts.forEach((p, i) => v.globs.push({ e, x0: mo[0], y0: mo[1], x1: p[0], y1: p[1], t: 0, life: Math.round([670, 800, 570][i] / TK) })); } }
@@ -60,7 +61,7 @@
         else if (m.p === 4 && t >= durT('sink')) { show(e, 0); fx(e, 'fx_splash', v.wx, v.wy, { s: fS('fx_splash', 1.2) }); return true; }
         return false; } },
     /* 甩尾：從主角最近的海面直線拍向礁岩 */
-    tail: { go(e, m) { const v = e.enc.v; show(e, 0); e.inv = 9999; m.sx = Math.max(240, Math.min(1060, H.x + (Math.random() - 0.5) * HH() * 3)); m.sy = 432; m.tx = H.x; m.ty = H.y;
+    tail: { go(e, m) { const v = e.enc.v; show(e, 0); e.inv = 9999; m.sx = Math.max(240, Math.min(1060, H.x + (Math.random() - 0.5) * HH() * 3)); m.sy = 432; m.tx = H.x; m.ty = H.y; if (v.tk) { m.sx = e.x; m.sy = e.y + 6; }
         const dx = m.tx - m.sx, dy = (m.ty - m.sy) * 1.6, L = Math.hypot(dx, dy) || 1, L2 = Math.max(L, HH() * 4.2); m.x1 = m.sx + dx / L * L2; m.y1 = m.sy + dy / L * L2 / 1.6;
         m.T = S(0.9) + msT('tail', CL('tail').ef); m.L = S(0.9) + durT('tail'); m.f = sgn(dx) || 1; lane(m.sx, m.sy, m.x1, m.y1, HH() * 0.55, m.T);
         fx(e, 'fx_water_bubbles', m.sx, m.sy, { s: fS('fx_water_bubbles', 1.2), life: S(0.9) }); },
@@ -96,6 +97,7 @@
   function director(enc) { const v = enc.v, e = R(enc); v.t++; if (enc.cd > 0) enc.cd--; for (const k in v.cd) if (v.cd[k] > 0) v.cd[k]--; fxStep(enc);
     if (e.st === 'dead') { show(e, 1); if (!v.end) { v.end = 1; clearScales(); v.coil = v.bridge = v.wave = v.tail = null; v.globs = []; v.pools = []; say('（地面傳來最後一次震動。）'); } return; }
     if (e.mv) return;
+    if (v.tk) { if (enc.cd > 0) return; begin(e, pick(['head', 'head', 'tail'])); enc.cd = S(rndA(0.8, 1.3)); return; }   /* 天下爭霸：拱橋、巨浪、環世之勒綁暴風海礁岩的座標，不放 */
     if (v.ph === 1 && e.hp <= e.hpMax * 0.6 + 1) { v.ph = 2; G.UI.banner('世界巨蛇', '牠開始用整個身體作戰'); enc.cd = S(1); }
     if (v.ph === 2 && e.hp <= e.hpMax * 0.25 + 1) { v.ph = 3; enc.cd = S(1); v.cd.coil = 0; }
     if (enc.cd > 0) return;
@@ -137,12 +139,14 @@
         ctx.restore(); if (e.flash > 0) e.flash--; G.WARNFX && G.WARNFX.ring(ctx, e.x, e.y, HH() * 0.45, HH() * 0.16, '255,210,120', 0.6, 1.5); } return true; }
     const v = e.enc && e.enc.v; if (!v || e.alpha < 0.02) return true; const c = CL(e.an) || CL('idle'), i = fiOf(c, e.at, e.aloop || c.loop); if (c.hid && c.hid[i]) return true;
     const fr = c.f[i], fl = B.api.flip(e.face, e.D.nat), s = sc(e); A.draw(u, fr, v.wx, v.wy, s, fl, e.alpha);
+    if (v.tk && e.st !== 'dead') { const wb = CL('fx_water_bubbles'); if (wb) { const q = [0, 1, 2, 1][(G.t >> 4) % 4], w = fS('fx_water_bubbles', 2.2); A.draw(u, wb.f[Math.min(q, wb.f.length - 1)], v.wx + e.face * HH() * 0.1, v.wy + 14, w, false, 1); } }   /* 天下爭霸：陸地上從水漩裡探出頭，蓋住脖子底部的平切口 */
     if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = e.flash / 10; if (fl) { ctx.translate(v.wx * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, v.wx - fr[4] * s * (fr[8] || 1), v.wy - fr[5] * s * (fr[8] || 1), fr[2] * s * (fr[8] || 1), fr[3] * s * (fr[8] || 1)); ctx.restore(); }
     return true; }
 
   B.reg('gd_jorm', { kit: { burst: { name: '耶夢加得　巨蛇連擊！', seq: ['head', 'tail', 'head'] } },   /* r3.589.0：普攻／近身／爆發 */
     name: '耶夢加得', sub: '世界巨蛇', unit: UK, hpK: 17, atkK: 1.8, nat: 1, dir: 'r', gd: 1,
     actors: [{ id: 'jor', name: '耶夢加得', size: 4.797, moves: [] }], mv: MV, director, drawUnder, drawOver, drawSelf,
+    tkWalk: 1, tkInit(enc) { const e = R(enc), v = enc.v; v.tk = 1; Object.defineProperty(v, 'wx', { get: () => e.x, set() {} }); Object.defineProperty(v, 'wy', { get: () => e.y, set() {} }); let iv = 0; Object.defineProperty(e, 'inv', { get: () => iv, set: q => { iv = q > 5000 ? 0 : q; }, configurable: true, enumerable: true }); e.alpha = 1; e.nobar = 0; },   /* 天下爭霸：蛇頭就在自己站的位置，一直看得到、打得到、走得動 */
     idle: e => { if (e.scl) return true; if (e.an !== 'idle' && !e.mv && e.alpha > 0) play(e, 'idle', true); return true; },
     preDamage(e) { if (e.scl) { breakScale(e); return true; } return false; },
     floor: e => { const v = e.enc && e.enc.v; if (!v) return null; return v.ph === 1 ? e.hpMax * 0.6 : v.ph === 2 ? e.hpMax * 0.25 : null; },

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/436_tk_skillcards.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　新增：天下爭霸武將招式卡（A 階段：讀卡、武將相容表、升級參數種類）
  * 說明    : 規格見專案文件 2026-12-22_0540_TENKA_SKILLCARDS_PLAN_v1（依 Tenka_Cards 229 人配池）。
  *           對外只有 G.TK.CARDS。只在天下爭霸生效；劇情、蒼真、頭目型武將（第二批）都不經過這裡。
@@ -75,7 +76,7 @@ G.TK = G.TK || {};
   const NEAR = /raise_spear|bless|pray|command|point|call|work|forge|lift|cheer|clap|wave|give|caw|inspect|gaze/;
   /* ---------- 武將相容表 ---------- */
   C.prof = function (n) { if (!C.ok) return null; if (C._pf[n] && C._pf[n].acts) return C._pf[n]; const h = C.HB[n]; if (!h) return null;
-    const acts = actsOf(h.at), st = h.start || [], p = { n, no: h.no, at: h.at, main: h.main, sub: h.sub || [], s1: st.find(e => e.slot === 's1'), s2: st.find(e => e.slot === 's2'), u: st.find(e => e.slot === 'u'), pool: h.pool, atk: h.atk, acts };
+    const acts = actsOf(h.at), st = h.start || [], p = { n, no: h.no, at: h.at, main: h.main, sub: h.sub || [], s1: st.find(e => e.slot === 's1'), s2: st.find(e => e.slot === 's2'), u: st.find(e => e.slot === 'u'), pool: h.pool, atk: h.atk, src: h.src || null, acts };   /* src＝原名冊招的類型表（S1～S4、U）：原本漏帶，「射」「旋」「突」的起手招全被當成前方斬 */
     p.combat = !!(acts && acts.some(x => COMBAT.test(x)));
     const all = new Set(); for (const side of ['main', 'sub']) for (const ty of ['n', 'u']) for (const k of (h.pool[side] || {})[ty] || []) all.add(k);
     for (const k in OWNX) if (OWNX[k].h.includes(n)) { const L = ((p.pool = JSON.parse(JSON.stringify(p.pool))).main = p.pool.main || {}); (L[OWNX[k].ty] = L[OWNX[k].ty] || []).includes(k) || L[OWNX[k].ty].push(k); all.add(k); }
@@ -219,7 +220,7 @@ G.TK = G.TK || {};
   function rosterFx(n, k) { const p = C.prof(n); if (!p) return null; const e = p[k === (C.keys(n) || {}).u ? 'u' : k === (C.keys(n) || {}).s2 ? 's2' : 's1'], m = e && /·\s*(\S+)$/.exec(e.src || ''); return m ? m[1].replace('／', '|') : null; }
   C.kit = function (q, base) { const sn = q._snap || (q._snap = C.snap(q.n)); if (!sn) return null; const sk = [], SL = ['c1', 'c2', 'c3', 'skA'];
     const mk = (e, slot) => { const c = C.card(q.n, e.k); if (!c) return null; const lv = Math.max(1, Math.min(3, e.lv)), pk = C.pk(c.up), num = v => typeof v === 'number' ? v : v && typeof v.v === 'number' ? v.v : 1;
-      const v = num((c.L || [])[lv - 1]), v1 = num((c.L || [])[0]), ai = shapeOf(q.n, e.k, c, slot), cd = Math.max(4, typeof c.cd === 'number' ? c.cd : slot === 'ult' ? 30 : 8) * 60;
+      const v = num((c.L || [])[lv - 1]), v1 = num((c.L || [])[0]), ai0 = shapeOf(q.n, e.k, c, slot), ai = ai0 === 'ult' && !c.cat && /斬|擊|刀|劍|槍|刺|拳|爪|咬|砸|旋|砍|劈|突|踏|震/.test(c.n || '') && G.TK.KZ.atkRg && !G.TK.KZ.atkRg(q) ? 'ultR' : ai0,   /* 近戰武將的本人奧義＝身邊連環旋斬，不是法術光柱 */ cd = Math.max(4, typeof c.cd === 'number' ? c.cd : slot === 'ult' ? 30 : 8) * 60;
       const card = { k: e.k, lv, pk, v, v1, cap: CAP[lv - 1], n: pk === 'n' ? Math.max(1, Math.round(v)) : 1, tgt: pk === 'tgt' ? Math.max(1, Math.round(v)) : 0, ep: c.nocard ? [] : epOf(q.n, e.k, c), up: c.up, rule: c.rule, hid: c.hid ? 1 : 0 };
       const fx = (c.own && rosterFx(q.n, e.k)) || null;
       const ks = C.keys(q.n) || {}, pch = q.kind === 'party' ? (e.k === ks.s1 ? 'autonomous' : e.k === ks.s2 ? 'command' : e.k === ks.u ? 'grandCombo' : null) : null;   /* 夥伴：本人起手、奧義＝本傳夥伴原招（自主、指令、大連攜） */

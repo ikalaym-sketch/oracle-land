@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.772.0  (2026-12-16)　神州補件第二輪敵人技能 Y163～Y168（俯衝螫刺、閃到背後、呼雨水柱、冰絲、鑽泥、潛水突進）
+ * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 舊版    : r3.772.0  (2026-12-16)　神州補件第二輪敵人技能 Y163～Y168（俯衝螫刺、閃到背後、呼雨水柱、冰絲、鑽泥、潛水突進）
  * 舊版    : r3.769.1  (2026-12-16)　深淵觸鬚固定在地裂上不走（出場播冒出動作）
  * 舊版    : r3.769.0  (2026-12-16)　神州補件敵人技能 Y157～Y162（衛士肩弩、投石、拳鬥衝撞、重盾反擊、爬行者撲擊、觸鬚地裂；特效用現有 ELFX）
  * 舊版    : r3.763.0  (2026-12-15)　神州・山海經妖怪 43 種的技能（Y114～Y156；鑽地＝blink、沙鬼弓兵箭 sz_arrow；沿用現有招式種類與 ELFX 特效）
  * 舊版    : r3.748.0  (2026-12-14)　紅色粒子 blood_trail／blood_burst（赤糸威大鎧反彈）
- * 舊版    : r3.747.0  (2026-12-14)　粒子新增：寬帶吐息 band（腐化巨龍紫魂火、巨龍吐息金光，越遠越寬）、光劍用 glint／trail；KIND 多傳 o（呼叫參數）
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -231,7 +231,7 @@
     const PRE = ['P1_1', 'P1_2', 'P1_3', 'P1_5', 'P1_6', 'P1_9', 'P2_1', 'P2_3', 'P2_4', 'P2_5', 'P2_7', 'P3_1', 'P3_2', 'P3_3', 'P3_9', 'P4_3', 'P4_7', 'P4_8', 'P4_9', 'MA1', 'MA2', 'WA4', 'WI2', 'IC3', 'IC7', 'CL1', 'CL2', 'CL5', 'CL8', 'SL1', 'SL2', 'SL4', 'SL9', 'TH1', 'TH2', 'IM1', 'IM5'];   /* 後 12 個＝普攻用 */
     setTimeout(function pre() { if (!SF() || !SF().addIm) return setTimeout(pre, 500); const s = new Set(PRE); for (const k in R) if (R[k].im) R[k].im.forEach(n => s.add(n)); for (const n of s) ep(n); }, 4000);
     const sc = (img, px, y) => px / Math.max(1, SF().imW(img) * SF().uAt(y));
-    function rs(img, x, y, px, o) { if (busy() > CAP + 80) return; SF().RS(img, x, y, Object.assign({ s: sc(img, px, y), ink: 0 }, o)); }
+    function rs(img, x, y, px, o) { if (busy() > CAP + (o && o.pri ? 420 : 80)) return;   /* pri＝操作中武將的招：場面再亂也要看得到 */ SF().RS(img, x, y, Object.assign({ s: sc(img, px, y), ink: 0 }, o)); }
     function part(n, x, y, px, o) { if (!ep(n)) return false; rs('ep_' + n, x, y, px, o); return true; }
     const hOf = (n, px) => SF().imH('ep_' + n) / Math.max(1, SF().imW('ep_' + n)) * px;
     function later(n, fn) { if (n <= 0) return fn(); let done = 0; KF().add(n + 2, 'o', (ctx, u) => { if (!done && u >= n) { done = 1; fn(); } }); }

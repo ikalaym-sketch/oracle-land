@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.832.0',
+  VER: 'r3.833.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -223,6 +223,8 @@ try{(function(){
       if (!c) { c = document.createElement('canvas'); c.width = fr[2]; c.height = fr[3]; const g = c.getContext('2d'); g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, fr[2], fr[3]); WHITE.set(k, c); if (WHITE.size > 240) WHITE.delete(WHITE.keys().next().value); }
       ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(c, x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
 
+
+    whiteAt(u, fr, x, y, w, h) { const im = u.imgs[fr[7] || 0]; if (im && G.GLR && G.GLR.tint && G.GLR.tint(im, '#fff6e8', x, y, w, h, fr)) return; G.ctx.drawImage(A.white(u, fr), x, y, w, h); },
     white(u, fr) { if (!u.imgs[fr[7] || 0]) { if (u.pg) u.pg(fr[7] || 0); const c = document.createElement('canvas'); c.width = c.height = 1; return c; }
       const k = u.key + ':' + fr[7] + ':' + fr[0] + ',' + fr[1]; let c = WHITE.get(k);
       if (c) { WHITE.delete(k); WHITE.set(k, c); return c; }
@@ -858,8 +860,8 @@ G.ONI_RATIO = 1.38;
     const sc = sc0 * (rec.k || 1);
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;    
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
-    if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;     if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(w, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }
+    if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;     if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
+      A.whiteAt(u, fr, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }
     if (!e._nobar) G.oniBar(e);    
     if (!G.FOEAI && e.st === 'atk' && e.t * TK < e.atkMs * 0.48) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.6), rr = e.ratio / 1.38, bx = G.bodyX(e); { const wx = e.x + e.face * 30, rx = 40 * (e.ratio || 1); ctx.save(); ctx.translate(wx, e.y); ctx.scale(1, 0.32); const gw = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); gw.addColorStop(0, `rgba(255,90,60,0)`); gw.addColorStop(0.75, `rgba(255,90,60,${a * 0.7})`); gw.addColorStop(1, `rgba(255,90,60,0)`); ctx.fillStyle = gw; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }     ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x + e.face * (56 * Math.min(rr, 1.05) * s + bx), e.y, Math.max(24, 46 * rr) * s, 14 * s, 0, 0, 6.283); ctx.stroke(); }
   };
@@ -936,7 +938,7 @@ G.ONI_RATIO = 1.38;
       if (r) { const fr = A.frameAt(r, G.t * TK), sc = SC.depth(p.y) * G.HERO_H / 130 * (p.sc || 2.2); A.draw(fc, fr, p.x, py, sc, p.face < 0); }
       else { ctx.strokeStyle = 'rgba(255,240,200,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x - p.vx * 2, p.y - p.h); ctx.lineTo(p.x, p.y - p.h); ctx.stroke(); } }
     for (const f of G.FX) { const a = 1 - f.t / f.life;
-      if (f.k === 'spr') { const u = A.get(f.u); if (!u) continue; const fr = A.frameAt(f.r, f.t * TK), sc = f.s * G.HERO_H / 130;
+      if (f.k === 'spr') { const u = A.get(f.u); if (!u) continue; const fr = A.frameAt(f.r, f.t * TK, f.tot), sc = f.s * G.HERO_H / 130;
         A.draw(u, fr, f.x, f.y, sc, f.face < 0, Math.min(1, a * 2.5)); if (f.glow) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; A.draw(u, fr, f.x, f.y, sc, f.face < 0, Math.min(1, a * 2.5) * f.glow); ctx.restore(); } }    
       else if (f.k === 'orb') { const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 10); g.addColorStop(0, `rgba(255,250,220,${a})`); g.addColorStop(1, 'rgba(255,220,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, 10, 0, 6.283); ctx.fill(); }
       else if (f.k === 'spark') { f.x += f.vx; f.y += f.vy; f.vy += 0.18; ctx.fillStyle = `rgba(255,${200 + (f.t * 3 | 0)},140,${a})`; ctx.fillRect(f.x, f.y, 2.4, 2.4); }
@@ -4285,7 +4287,7 @@ try{(function(){
   const HR = G.H; let BCUR = null, TCUR = null, ALLY = false;    
   G.BTGT = new Proxy(HR, { get(t, k) { if ((k === 'x' || k === 'y') && BCUR && BCUR !== HR && BCUR.st !== 'down') return BCUR[k]; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set(t, k, v) { if (ALLY) return true; t[k] = v; return true; } });
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H;
-  const foes = () => G.E.filter(o => o.st !== 'dead' && o.hp > 0 && !o.train && !o.ally && !o.doll && o.alpha !== 0);
+  const foes = () => G.E.filter(o => o.st !== 'dead' && o.hp > 0 && !o.train && !o.ally && !o.doll && !o.tkHold && !(o.body && o.body.tkHold) && o.alpha !== 0);
   const allyTgt = e => { let b = null, bd = 1e9; for (const o of foes()) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.6); if (d < bd) { bd = d; b = o; } } return b; };
   const malT = e => { if (!e || e.ally || !G.MALLY) return null; if (!(G.t < (e._mtT || 0))) { e._mtT = G.t + 90; e._mt = null; const L = mal(); if (L.length) { let b = null, bd = HR.hp > 0 ? Math.hypot(HR.x - e.x, (HR.y - e.y) * 1.4) : 1e9; for (const s of L) { const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; b = s; } } e._mt = b; } }
     const t = e._mt; return t && G.MALLY.list.includes(t) && t.st !== 'dead' && t.hp > 0 && !t.off ? t : null; };    
@@ -4449,6 +4451,11 @@ try{(function(){
   };
 
    
+   
+  const TKON = B.TKON = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
+  function tkRoam(enc) { if (!TKON()) return () => {}; const P = enc.units.map(u => [u.x, u.y]), h = [G.H.x, G.H.y]; return () => { enc.units.forEach((u, i) => { if (P[i]) [u.x, u.y] = P[i]; }); [G.H.x, G.H.y] = h; if (enc.D.tkInit) try { enc.D.tkInit(enc); } catch (x) { console.warn('tkInit', x); } }; }
+   
+  function tkRest(enc) { enc.cd = Math.max(enc.cd || 0, 12); const c = enc.v && enc.v.cd; if (c) for (const k in c) c[k] = Math.max(c[k], 12); }
   B.start = function (id, o) {
     o = o || {}; const D = DEF[id], u = A.get(D.unit); if (!u) { console.warn('boss not loaded', id); return null; } if (G.VX && G.VX.x2) G.VX.x2('x2_boss');
     const lv = o.lv || (SC.def.lv || 1) + 2, base = (70 + 30 * (lv - 1)) * 3, atk = Math.round((10 + 4 * (lv - 1)) * D.atkK), n = D.actors.length;
@@ -4459,7 +4466,7 @@ try{(function(){
       const e = { type: 'b_' + id, bb: 1, enc, D, actor: a.id, name: a.name, def0: a, unit: a.unit || D.unit, size: a.size, vh, ratio: a.size, x, y, lv, atk, def: 2 * lv,
         hp: base * D.hpK, hpMax: base * D.hpK, face: -1, st: 'walk', t: 0, at: 0, an: 'idle', aloop: true, delay: 0, flash: 0, kb: 0, alpha: 1, boss: true, re: !!o.re, mv: null, poise: 0, idx: i, ph: Math.random() * 1000, brk: 0 };
       enc.units.push(e); G.E.push(e); });
-    if (D.init) D.init(enc);
+    { const un = tkRoam(enc); if (D.init) D.init(enc); un(); }
     if (G.AMB && G.AMB.list) { const L = G.AMB.list, L0 = L.slice(); G.NPC = G.NPC.filter(n => !L.includes(n)); L.length = 0;
       if (G.QST) for (const m of G.QST.marks) if (m.n && L0.includes(m.n)) { m.n = null; m.x = -9999; } }    
     G.UI.banner(D.name, o.sub || D.sub || ''); return enc;
@@ -4500,7 +4507,7 @@ try{(function(){
     const tx = AN.x + side * HH() * (AN === H ? 2.4 + 0.9 * i : 0.6 + 0.5 * i), ty = AN.y + [0, -34, 34][i % 3];    
     const d = Math.hypot(tx - e.x, (ty - e.y) * 1.4);
      
-    if (e._mv ? d > 8 : d > 40) { e._mv = 1; if (e.an !== 'run') play(e, 'run', true); const f0 = e.face; if (walkTo(e, tx, ty, 2.2)) e._mv = 0; if (d < HH() * 3) e.face = f0; } else { e._mv = 0; if (e.an !== 'idle') play(e, 'idle', true); }
+    if (e._mv ? d > 8 : d > 40) { e._mv = 1; if (e.an !== 'run') play(e, 'run', true); const f0 = e.face; if (walkTo(e, tx, ty, AN !== H && d > HH() * 3 ? 3.2 : 2.2)) e._mv = 0; if (d < HH() * 3) e.face = f0; } else { e._mv = 0; if (e.an !== 'idle') play(e, 'idle', true); }
     const want = Math.abs(H.x - e.x) > 12 ? sgn(H.x - e.x) : e.face; if (want !== e.face && (e._mv ? d < HH() * 3 : true)) { if ((e._ft = (e._ft || 0) + 1) > 12) { e.face = want; e._ft = 0; } } else e._ft = 0;
   }
 
@@ -4517,7 +4524,7 @@ try{(function(){
     if (e.rec > 0) { e.rec--; return; }
     if (e.stun > 0) { if (e.stun < 1e8 && !(e._stunOK > G.t)) e.stun = 0; else { e.stun--; return; } }    
     if (e.enc && e.enc.tkCtl === e) return ctlStep(e);    
-    if (e.D.idle && e.D.idle(e)) return;
+    if (e.D.idle && e.D.idle(e) && !(e.D.tkWalk && !e.head && !e.scl && TKON())) return;
     idleStep(e);
   }
    
@@ -4555,7 +4562,7 @@ try{(function(){
     if (G.mode !== 'play' || G.DLG.active()) return;
     for (const u of enc.units) { if (u.stun > 0 && u.stun < 1e8 && !(u._stunOK > G.t)) u.stun = 0; if (u._openEnd && G.t >= u._openEnd) { u.open = 0; u._openEnd = 0; }    
       if (!u._desp && !u.ally && u.st !== 'dead' && u.hp > 0 && u.hp <= u.hpMax * 0.25 && !(enc.v && enc.v.duel)) { u._desp = 1; u.atk = Math.round(u.atk * 1.2); enc.ck = (enc.ck || 1) * 0.8; SC.shake = Math.max(SC.shake || 0, 10); if (B.roarFx) B.roarFx(u, null, u.face); u.flash = 12; } }    
-    tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (B.tkHold && B.tkHold(enc)) {   } else if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }    
+    tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (B.tkHold && B.tkHold(enc)) {   if (enc.D.tkWalk) { tkRest(enc); enc.D.director(enc); } } else if (enc.D.director) enc.D.director(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }    
     if (enc.ck !== 1 && enc.cd > c0 + 1 && enc.cd < S(60)) enc.cd = Math.round(enc.cd * enc.ck);    
      
     for (const e of enc.units) if (e.actor === 'kama1' && !e.broken && e.brk >= e.hpMax * 0.18) { e.broken = 1; fx(e, 'kama_sickle_break', e.x - e.face * 30, chestY(e) + 30); G.UI.toast('長兄的大鎌碎了！'); G.SC.shake = 6; }
@@ -4726,8 +4733,9 @@ try{(function(){
    
   const AIR = { v: 0, z: 0 };
   function launchHero(h) { const k = HH() * SC.depth(HR.y); AIR.v = Math.sqrt(2 * 0.55 * h * k); AIR.z = Math.max(AIR.z, 0.01); HR.inv = Math.max(HR.inv || 0, Math.round(AIR.v / 0.55 * 2) + 24); }
-  B.launchHero = launchHero;
-  (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; } }; })();
+  function airStep() { if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; } }
+  B.launchHero = launchHero; B.airStep = airStep;    
+  (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); airStep(); }; })();
   MV.__quake = { go(e, m) { m.typ = qType(e.enc); m.R = HH() * (1.6 + 0.4 * Math.min(2, e.size || 1)); e.face = sgn(HR.x - e.x);
       for (const n of ['roar', 'stomp', 'slam', 'idle']) if (clip(e, n)) { play(e, n); break; } circle(e.x, e.y, m.R, S(0.6), '255,255,255');
       const t = T5(); if (t) for (let i = 0; i < 3; i++) t.later(i * 12, () => t.star(e.x, chestY(e), HH() * e.size * 0.9, QP[m.typ] || QP.quake, 220)); },
@@ -4813,10 +4821,10 @@ try{(function(){
       const e = { type: 'b_' + id, bb: 1, enc, D, actor: a.id, name: a.name, def0: a, unit: a.unit || D.unit, size: a.size, vh, ratio: a.size, x, y, lv: o.lv || 1, atk: o.atk || 10, def: 2 * (o.lv || 1),
         hp: Math.round((o.hp || 1000) / n), hpMax: Math.round((o.hp || 1000) / n), face: -1, st: 'walk', t: 0, at: 0, an: 'idle', aloop: true, delay: 0, flash: 0, kb: 0, alpha: 1, boss: true, mv: null, poise: 0, idx: i, ph: Math.random() * 1000, brk: 0 };
       enc.units.push(e); G.E.push(e); });
-    if (D.init) try { D.init(enc); } catch (x) {} B.foes.push(enc); return enc; };
+    { const un = tkRoam(enc); if (D.init) try { D.init(enc); } catch (x) {} un(); } B.foes.push(enc); return enc; };
   function foeStep() { if (G.mode !== 'play' || G.DLG.active()) return; for (const enc of B.foes.slice()) { if (enc.done) continue;
       if (!alive(enc).length) { enc.done = true; B.foes = B.foes.filter(q => q !== enc); try { if (enc.D.finish) enc.D.finish(enc); } catch (x) {} if (G.UI) G.UI.banner('擊敗　' + enc.name); continue; }
-      try { tempo(enc); if (B.tkHold && B.tkHold(enc)) {} else if (enc.D.director) enc.D.director(enc); else director(enc); } catch (x) { console.warn('foe director', x); } } }
+      try { tempo(enc); if (B.tkHold && B.tkHold(enc)) { if (enc.D.tkWalk) { tkRest(enc); enc.D.director(enc); } } else if (enc.D.director) enc.D.director(enc); else director(enc); } catch (x) { console.warn('foe director', x); } } }
   B.foesClear = () => { B.foes.length = 0; };
    
   B.allyStart = function (id, o) { o = o || {}; const D = DEF[id], u = D && A.get(D.unit); if (!u) return null; if (G.VX && G.VX.x2) G.VX.x2('x2_boss');
@@ -4826,13 +4834,13 @@ try{(function(){
       const e = { type: 'b_' + id, bb: 1, ally: 1, allyU: 1, nobar: 1, enc, D, actor: a.id, name: a.name, def0: a, unit: a.unit || D.unit, size: a.size, vh, ratio: a.size, x, y, lv: HR.lv || 1, atk: 1, def: 1,
         hp: Math.round(hpT / n), hpMax: Math.round(hpT / n), face: 1, st: 'walk', t: 0, at: 0, an: 'idle', aloop: true, delay: 0, flash: 0, kb: 0, alpha: 1, mv: null, poise: 0, idx: i, ph: Math.random() * 1000, brk: 0 };
       enc.units.push(e); G.NPC.push(e); });
-    const a0 = ALLY; ALLY = true; try { if (D.init) D.init(enc); } finally { ALLY = a0; } B.allies.push(enc); return enc; };
+    const a0 = ALLY; ALLY = true; { const un = tkRoam(enc); try { if (D.init) D.init(enc); } finally { ALLY = a0; } un(); } B.allies.push(enc); return enc; };
   B.allyEnd = function (enc) { B.allies = B.allies.filter(q => q !== enc); G.NPC = G.NPC.filter(n => !enc.units.includes(n)); try { const a0 = ALLY; ALLY = true; if (enc.D.finish) enc.D.finish(enc); ALLY = a0; } catch (e) {} ALLY = false;
     B.tg = B.tg.filter(t => !enc.units.includes(t.e)); B.proj = B.proj.filter(p => !enc.units.includes(p.e)); B.zones = B.zones.filter(z => !enc.units.includes(z.e)); };
   function allyStep() { if (G.mode !== 'play' || G.DLG.active() || !B.allies.length) return;
     for (const enc of B.allies.slice()) { for (const u of enc.units) if (u.hp <= 0 && u.st !== 'dead') { u.st = 'dead'; u.t = 0; if (u.mv) end(u); play(u, 'down'); }
       if (!alive(enc).length || (enc.life && --enc.life <= 0)) { B.allyEnd(enc); continue; }
-      ALLY = true; try { tempo(enc); if (enc.tkCtl) {   } else if (B.tkHold && B.tkHold(enc)) {} else if (enc.D.director) enc.D.director(enc); else director(enc); } catch (x) { console.warn('ally director', x); } finally { ALLY = false; }
+      ALLY = true; try { tempo(enc); if (enc.tkCtl) {   if (enc.D.tkCtl) enc.D.tkCtl(enc); } else { if (B.tkFar && B.tkFar(enc)) tkRest(enc); if (enc.D.director) enc.D.director(enc); else director(enc); } } catch (x) { console.warn('ally director', x); } finally { ALLY = false; }
       for (const u of enc.units) { try { stepUnit(u); } catch (x) { console.warn('ally unit', x); } } } }
   const so0 = G.spawnOni; G.spawnOni = function () { if (ALLY) return null; return so0.apply(this, arguments); };    
   const hh0 = G.hurtHero; G.hurtHero = function () { if (ALLY) return false; return hh0.apply(this, arguments); };
@@ -4874,8 +4882,8 @@ try{(function(){
     const a = e.st === 'dead' && B.enc ? 0.85 : e.alpha;
     if (a < 0.02) return;  
     const fl = flip(e.face, e.D.nat); if (e.D.underBody) e.D.underBody(e, fr, s, fl, a); A.draw(u, fr, e.x, e.y - (e.lift || 0), s, fl, a); if (e._vulnT > G.t && e.st !== 'dead' && !e.ally) G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15 - (e.lift || 0), 12, '#ffd76a', 'center');    
-    if (e.flash > 0) { const w = A.white(u, fr); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(w, e.x - fr[4] * s, e.y - (e.lift || 0) - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
+    if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
+      A.whiteAt(u, fr, e.x - fr[4] * s, e.y - (e.lift || 0) - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }
     if (e.st !== 'dead' && !e.nobar) { const w = 46 * sd, y = e.y - fr[5] * s - 6; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
       ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); if (e.fel && !e.boss && G.ICO) G.ICO.drawC('ico_el_' + e.fel, e.x - w / 2 - 7, y + 1, 11); }
   }
@@ -6205,6 +6213,7 @@ try{(function(){
       for (let i = 0, n = 0; i < 40 && v.jars.length < 8; i++) { const a = (v.jars.length / 8) * Math.PI * 2 + rnd(-0.2, 0.2), r = HH() * rnd(3.6, 5.2), q = SC.snap(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r * 0.45, 'open', 60);    
         if (q && !av.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < HH() * 1.2)) { av.push(q); v.jars.push({ x: q[0], y: q[1], full: 1, st2: 0, rt: 0 }); } }
       enc.cd = S(1.4); },
+    tkWalk: 1, tkInit(enc) { const v = enc.v; v.jars = []; for (const h of v.heads) [h.x, h.y] = home(h); }, tkCtl(enc) { const v = enc.v; v.t++; for (const h of v.heads) stepHead(h); },    
     finish(enc) { for (const h of enc.v.heads) { h.st = 'dead'; h.alpha = 0; } G.E = G.E.filter(x => !enc.v.heads.includes(x)); enc.v.fans = []; enc.v.breaths = []; enc.v.queue = []; enc.v.res = []; },
     preDamage(e) { if (!e.head) { if (e.fin) return false; if (G.t % 20 === 0) G.UI.toast('本體太硬了——攻擊蛇頭！'); return true; }
       return e.s === 'cut' || e.s === 'sleep' || e.s === 'wake' || e.st === 'dead'; },
@@ -14001,7 +14010,7 @@ try{(function(){
     const df0 = G.drawFx; G.drawFx = function (Z) { const r = df0.apply(this, arguments); for (const p of VX.P) drawProj(p); drawLayer('o'); return r; };
     const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); projStep(); for (const o of VX.L) { if (o.step && o.t >= o.d) { try { o.step(o, o.t - o.d); } catch (x) { console.warn('vx step', x); o.step = null; } } if (o.hold > 0) o.hold--; else o.t++; }     VX.L = VX.L.filter(o => o.t < o.life + o.d); if (VX.dimT > 0) VX.dimT--; else VX.dimA = 0; if (VX.wf > 0) VX.wf--; };
     const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); if (VX.wf > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (VX.wf / 4) + ')'; ctx.fillRect(0, 0, G.LW, G.LH); } return r; };
-    const sc0 = G.SC.enter ? G.SC.enter.bind(G.SC) : null; if (sc0) G.SC.enter = function () { VX.L = []; VX.P = []; VX.dimT = 0; return sc0.apply(this, arguments); }; })();
+    const sc0 = G.SC.enter ? G.SC.enter.bind(G.SC) : null; if (sc0) G.SC.enter = function () { VX.L = []; VX.P = []; VX.dimT = 0; if (G.SLASHFX && G.SLASHFX.wipe) G.SLASHFX.wipe(); return sc0.apply(this, arguments); }; })();
 
   (function wait2() { if (!G.drawLoot) return setTimeout(wait2, 20); const dl = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0 && VX.dimA > 0) { const cam = SC.cam || { x: 0, y: 0 }; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(8,6,12,' + (VX.dimA * Math.min(1, VX.dimT / 10)) + ')'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); } return dl.apply(this, arguments); }; })();
 })();
@@ -18561,9 +18570,6 @@ try{(function(){
 
 
 
-
-
-
 'use strict';
 (function () {
   const D = G.DLG, ctx = G.ctx, F = () => G.SAVE.data.flags;
@@ -18585,7 +18591,7 @@ try{(function(){
       if (!D.active() && S && S.cut) { for (let i = 0; i < 5 && S.cut && !D.active(); i++) st0(); SK.idle = 0; }
       else if (!D.active() && !G.SC.trans) { if (++SK.idle > 90) { SK.on = false; G.UI.toast('已跳過劇情（選單「記錄」可回看對話）'); } } else SK.idle = 0; }
     if (D.active() || G.MENU.open || G.SC.trans || (G.STORY && G.STORY.cut)) return;
-    if (!F().ctlHint && F().prologue) { F().ctlHint = 1; G.SAVE.markDirty(); G.UI.banner('操作', '左半螢幕拖曳移動　斬＝攻擊　閃＝閃避　技能鍵在右下'); }
+    if (!F().ctlHint && F().prologue && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {     F().ctlHint = 1; G.SAVE.markDirty(); G.UI.banner('操作', '左半螢幕拖曳移動　斬＝攻擊　閃＝閃避　技能鍵在右下'); }
     separate(); if (SK.hurt > 0) SK.hurt--;
     if (G.t % 10 === 0) fadeNpc(); }
   function separate() { const E = G.E, A = []; for (const e of E) if (e.st !== 'dead' && e.delay <= 0 && !e.hidden) A.push(e); const n = A.length; if (n < 2 || n > 60) return;
@@ -28568,4 +28574,4 @@ G.YFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[243,"01_assets.js"],[292,"02_scene.js"],[417,"03_actors.js"],[989,"04_ui.js"],[1212,"05_dialog.js"],[1385,"06_story_ch1.js"],[1797,"07_rpg.js"],[1959,"13_weapons.js"],[2064,"15_skill.js"],[2290,"08_menu.js"],[2353,"16_growth.js"],[2696,"14_cheat.js"],[2723,"17_menu2.js"],[2771,"18_world.js"],[2873,"19_ui8.js"],[2923,"10_banter.js"],[3056,"11_npclife.js"],[3119,"20_npcdata.js"],[3320,"20_npc.js"],[3545,"21_shop.js"],[3667,"22_event.js"],[3969,"23_warp.js"],[4044,"24_nav.js"],[4189,"25_walk.js"],[4254,"26_boss.js"],[5024,"27_boss_kappa.js"],[5209,"28_trial.js"],[5317,"29_boss_kyubi.js"],[5609,"30_boss_raiju.js"],[5799,"31_boss_oni.js"],[5982,"32_boss_orochi.js"],[6222,"33_boss_osakabe.js"],[6419,"34_boss_shuten.js"],[6574,"35_boss_tsuchigumo.js"],[6772,"36_boss_watatsumi.js"],[6926,"37_boss_izanami.js"],[7074,"38_boss_omagatsuhi.js"],[7303,"39_boss_ibaraki.js"],[7490,"40_boss_doma.js"],[7662,"41_boss_yoshitsune.js"],[7834,"42_boss_susanoo.js"],[7961,"43_boss_seimei.js"],[8106,"44_boss_ezo.js"],[8256,"45_boss_mini.js"],[8505,"46_boss_hidden.js"],[8719,"47_partner.js"],[8823,"48_occlude.js"],[8930,"49_party.js"],[9165,"50_party_kit.js"],[9459,"51_party_grow.js"],[9591,"52_hub.js"],[9893,"53_quest.js"],[10175,"54_story_a.js"],[10390,"54_story_b.js"],[10623,"54_story_c.js"],[10817,"55_wpn_v2.js"],[11474,"56_camera.js"],[11551,"57_mem.js"],[11595,"58_forge.js"],[11937,"59_stage.js"],[12045,"60_pkit2.js"],[12128,"61_qwave.js"],[12231,"62_doma.js"],[12283,"63_text.js"],[12438,"64_fix.js"],[12484,"65_maps.js"],[12585,"66_lines.js"],[12695,"67_cast.js"],[12854,"68_xue.js"],[12954,"69_items.js"],[13028,"70_ending.js"],[13091,"71_dungeon.js"],[13139,"72_testui.js"],[13534,"73_diff.js"],[13626,"74_endui.js"],[13735,"75_partyup.js"],[13815,"76_vfx.js"],[14011,"77_moves.js"],[14133,"78_mv_ranged.js"],[14173,"81_hiden.js"],[14217,"83_skills.js"],[14290,"84_fxkit.js"],[14393,"85_normal.js"],[14470,"86_fx2.js"],[14543,"87_story2.js"],[14806,"88_rune.js"],[15208,"89_obj.js"],[15324,"90_fix.js"],[15361,"91_pfx.js"],[15483,"92_lab.js"],[16084,"93_kassen.js"],[17088,"94_gojo.js"],[17266,"95_board.js"],[17410,"96_choice.js"],[17463,"97_partner5.js"],[17591,"98_explore.js"],[17729,"99_partner6.js"],[17912,"100_meibutsu.js"],[18071,"101_shop2.js"],[18162,"102_fstory.js"],[18314,"103_title.js"],[18381,"104_side.js"],[18452,"105_forge2.js"],[18544,"106_play.js"],[18616,"107_ux2.js"],[18713,"108_route.js"],[18817,"109_katana.js"],[19153,"110_katana_hiden.js"],[19322,"111_katana_fx.js"],[19615,"112_nodachi.js"],[19965,"113_naginata.js"],[20259,"115_yumi.js"],[20675,"116_yari_fx.js"],[21181,"117_teppo.js"],[21672,"118_progress.js"],[21730,"119_banter2.js"],[21790,"120_pfx2.js"],[22119,"122_bal.js"],[22292,"124_statui.js"],[22359,"125_scenefix.js"],[22428,"126_peak.js"],[22551,"127_forge3.js"],[22621,"128_bunshin.js"],[22676,"129_magatama.js"],[23162,"130_icons.js"],[23211,"131_foes.js"],[23417,"132_shieldfx.js"],[23472,"133_bal10.js"],[23520,"134_econ.js"],[23659,"136_fort.js"],[23771,"137_props.js"],[23863,"138_feather.js"],[23962,"139_foeai.js"],[24359,"140_events.js"],[24428,"141_wboss.js"],[24499,"142_yvent.js"],[24669,"143_yaff.js"],[24751,"144_rebirth.js"],[24877,"145_leon.js"],[25213,"146_bgm.js"],[25293,"147_hubview.js"],[25339,"148_link.js"],[25408,"149_main1.js"],[25730,"151_side1.js"],[26259,"154_doma.js"],[26343,"155_heroxue.js"],[26472,"157_hubwar.js"],[27304,"160_hwside.js"],[27433,"161_hud2.js"],[27560,"162_fx3.js"],[27624,"163_heart.js"],[28108,"167_pskill.js"],[28226,"168_wfx.js"],[28390,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[991,"04_ui.js"],[1214,"05_dialog.js"],[1387,"06_story_ch1.js"],[1799,"07_rpg.js"],[1961,"13_weapons.js"],[2066,"15_skill.js"],[2292,"08_menu.js"],[2355,"16_growth.js"],[2698,"14_cheat.js"],[2725,"17_menu2.js"],[2773,"18_world.js"],[2875,"19_ui8.js"],[2925,"10_banter.js"],[3058,"11_npclife.js"],[3121,"20_npcdata.js"],[3322,"20_npc.js"],[3547,"21_shop.js"],[3669,"22_event.js"],[3971,"23_warp.js"],[4046,"24_nav.js"],[4191,"25_walk.js"],[4256,"26_boss.js"],[5032,"27_boss_kappa.js"],[5217,"28_trial.js"],[5325,"29_boss_kyubi.js"],[5617,"30_boss_raiju.js"],[5807,"31_boss_oni.js"],[5990,"32_boss_orochi.js"],[6231,"33_boss_osakabe.js"],[6428,"34_boss_shuten.js"],[6583,"35_boss_tsuchigumo.js"],[6781,"36_boss_watatsumi.js"],[6935,"37_boss_izanami.js"],[7083,"38_boss_omagatsuhi.js"],[7312,"39_boss_ibaraki.js"],[7499,"40_boss_doma.js"],[7671,"41_boss_yoshitsune.js"],[7843,"42_boss_susanoo.js"],[7970,"43_boss_seimei.js"],[8115,"44_boss_ezo.js"],[8265,"45_boss_mini.js"],[8514,"46_boss_hidden.js"],[8728,"47_partner.js"],[8832,"48_occlude.js"],[8939,"49_party.js"],[9174,"50_party_kit.js"],[9468,"51_party_grow.js"],[9600,"52_hub.js"],[9902,"53_quest.js"],[10184,"54_story_a.js"],[10399,"54_story_b.js"],[10632,"54_story_c.js"],[10826,"55_wpn_v2.js"],[11483,"56_camera.js"],[11560,"57_mem.js"],[11604,"58_forge.js"],[11946,"59_stage.js"],[12054,"60_pkit2.js"],[12137,"61_qwave.js"],[12240,"62_doma.js"],[12292,"63_text.js"],[12447,"64_fix.js"],[12493,"65_maps.js"],[12594,"66_lines.js"],[12704,"67_cast.js"],[12863,"68_xue.js"],[12963,"69_items.js"],[13037,"70_ending.js"],[13100,"71_dungeon.js"],[13148,"72_testui.js"],[13543,"73_diff.js"],[13635,"74_endui.js"],[13744,"75_partyup.js"],[13824,"76_vfx.js"],[14020,"77_moves.js"],[14142,"78_mv_ranged.js"],[14182,"81_hiden.js"],[14226,"83_skills.js"],[14299,"84_fxkit.js"],[14402,"85_normal.js"],[14479,"86_fx2.js"],[14552,"87_story2.js"],[14815,"88_rune.js"],[15217,"89_obj.js"],[15333,"90_fix.js"],[15370,"91_pfx.js"],[15492,"92_lab.js"],[16093,"93_kassen.js"],[17097,"94_gojo.js"],[17275,"95_board.js"],[17419,"96_choice.js"],[17472,"97_partner5.js"],[17600,"98_explore.js"],[17738,"99_partner6.js"],[17921,"100_meibutsu.js"],[18080,"101_shop2.js"],[18171,"102_fstory.js"],[18323,"103_title.js"],[18390,"104_side.js"],[18461,"105_forge2.js"],[18553,"106_play.js"],[18622,"107_ux2.js"],[18719,"108_route.js"],[18823,"109_katana.js"],[19159,"110_katana_hiden.js"],[19328,"111_katana_fx.js"],[19621,"112_nodachi.js"],[19971,"113_naginata.js"],[20265,"115_yumi.js"],[20681,"116_yari_fx.js"],[21187,"117_teppo.js"],[21678,"118_progress.js"],[21736,"119_banter2.js"],[21796,"120_pfx2.js"],[22125,"122_bal.js"],[22298,"124_statui.js"],[22365,"125_scenefix.js"],[22434,"126_peak.js"],[22557,"127_forge3.js"],[22627,"128_bunshin.js"],[22682,"129_magatama.js"],[23168,"130_icons.js"],[23217,"131_foes.js"],[23423,"132_shieldfx.js"],[23478,"133_bal10.js"],[23526,"134_econ.js"],[23665,"136_fort.js"],[23777,"137_props.js"],[23869,"138_feather.js"],[23968,"139_foeai.js"],[24365,"140_events.js"],[24434,"141_wboss.js"],[24505,"142_yvent.js"],[24675,"143_yaff.js"],[24757,"144_rebirth.js"],[24883,"145_leon.js"],[25219,"146_bgm.js"],[25299,"147_hubview.js"],[25345,"148_link.js"],[25414,"149_main1.js"],[25736,"151_side1.js"],[26265,"154_doma.js"],[26349,"155_heroxue.js"],[26478,"157_hubwar.js"],[27310,"160_hwside.js"],[27439,"161_hud2.js"],[27566,"162_fx3.js"],[27630,"163_heart.js"],[28114,"167_pskill.js"],[28232,"168_wfx.js"],[28396,"169_yarifx.js"]];
