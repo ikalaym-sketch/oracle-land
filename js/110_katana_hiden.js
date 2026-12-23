@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 110_katana_hiden.js
- * Version : r3.740.0  (2026-12-13)　打刀弧形元件改走原本刀光畫法（屬性外緣）；居合・瞬拔跡（人隨墨跡衝刺＋一字刀光）；一閃刃界；雷脈／千鳥拿掉橘色雷線；火舌不再壓成細線（打刀＋野太刀）
+ * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.740.0  (2026-12-13)　打刀弧形元件改走原本刀光畫法（屬性外緣）；居合・瞬拔跡（人隨墨跡衝刺＋一字刀光）；一閃刃界；雷脈／千鳥拿掉橘色雷線；火舌不再壓成細線（打刀＋野太刀）
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.453.0  (2026-12-01)　主角六武器圖集重排（常用動作集中前頁）＋圖頁按需載入：開場只載常用頁、技能頁 2 秒後補、其他第一次用到才載
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
- * 舊版    : r3.201.0  (2026-11-28)　r3.201.0：里歐外型時秘傳分身剪影用里歐
  * 變更    : r3.73.0 特效全部改用 111_katana_fx：起手聚氣、霧改柔光貼圖、一閃與千鳥的直線改成雙尖劍氣（qi）、雷改漸細鋸齒、光柱改柔邊貼圖；移除所有地面圈與描邊線；命中回饋移到 111。
  *           r3.72.0 新增。打刀秘傳 5 招重做（殘月藍配色，三段演出：起手→主體→收尾），並加上「擊飛」看得到的浮空。
  *           燕返・真：燕返上挑把妖怪擊飛 → 三隻燕形劍氣從身後高處、前方低處、正上方三個方向飛來，追著空中的妖怪打（打中會再托高）→ 第四隻巨燕俯衝把妖怪砸回地面。
@@ -31,7 +31,7 @@
   const chest = e => [e.x, e.y - (e.lz || 0) - 0.55 * HH() * S(e.y) * Math.min(1.6, e.ratio || 1)];
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments);
     for (const e of G.E) { if (!(e.lz > 0 || e.lzv)) continue; e.lzv = (e.lzv || 0) - GR; e.lz = (e.lz || 0) + e.lzv; e.stun = Math.max(e.stun || 0, 2);
-      if (e.lz <= 0) { const hard = e.lzv < -9; e.lz = 0; e.lzv = 0; dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26); if (hard) { KF().puff(e.x, e.y, 0.8); SC.shake = Math.max(SC.shake || 0, 4); } } } };
+      if (e.lz <= 0) { const hard = e.lzv < -9; e.lz = 0; e.lzv = 0; KF().mine(() => dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26)); if (hard) { KF().mine(() => KF().puff(e.x, e.y, 0.8)); SC.shake = Math.max(SC.shake || 0, 4); } } } };
   const do0 = G.drawOni; G.drawOni = function (e) { if (!(e && e.lz > 0)) return do0.apply(this, arguments); const ctx = G.ctx, s = S(e.y), k = HH() * s;
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.12, 0.35 - e.lz / k * 0.1) + ')'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.4 * k * (e.ratio || 1), 0.1 * k, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(0, -e.lz); try { return do0.apply(this, arguments); } finally { ctx.restore(); } };

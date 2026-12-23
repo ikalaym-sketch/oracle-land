@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 306_nod_rework.js
- * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.716.0  (2026-12-13)　戰鬥可讀性：落脊向前躍斬＋落點碎石預示、天弓引導光、焙烙火星、傷害數字合併外飄避鍵、位移殘影塵、多段命中分級、槍口火星、準星合攏
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
- * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  *           ・移除四個特技（轉背截路、蓄勢破守、拔刀貫線、長刃離陣）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・12 招重做＋招式 Lv3／Lv5 效果＋說明；擊退整體加大；「震飛」＝打上天同時往後飛。
  *           ・特效：刀光一律走 304 的新刀光；燃燒／火焰改用火焰元件（sx_nd_*）多層疊（焦痕→外焰→內焰→火星→煙）；
@@ -71,7 +71,11 @@
           flame(px, py, k * rnd(0.45, 0.85) * Math.min(1.4, 0.6 + R * 0.35), { life: rnd(420, 650) }); if (Math.random() < 0.6) embers(px, py, k, 2, 3); }
         if (u >= nsm && u < T - 20) { nsm = u + 26; smoke(x + rnd(-0.5, 0.5) * R * k, y, k, 0.6 + R * 0.2, 0); } });
       for (let i = 0, n = Math.max(1, Math.round(R * 1.6)); i < n; i++) scorch(x + rnd(-0.6, 0.6) * R * k, y + rnd(-0.2, 0.2) * R * k, k, Math.min(1.6, 0.5 + R * 0.45), (T + 30) * TK); }
-    G.NDFX = { field, burst, split, dust, chips, flame, embers };
+    /* 跟屬性走的爆炸：無屬性、火＝火焰爆炸；水、雷、冰、風＝該屬性顏色的炸裂＋屬性粒子（水花、電光、冰晶、葉片） */
+    function blast(x, y, k, sc) { sc = sc || 1; const el = SF.curEl(); if (el === 'none' || el === 'fire') return burst(x, y, k, sc); const cy = y - 0.42 * k * sc;
+      SF.fxSpr('fx_burst', x, cy, { life: 460, s: 0.68 * sc, rot: rnd(0, 3), sx0: 0.4, sx1: 1.15, mode: 'lighter', a: 0.95, ink: 0.5 }); SF.fxSpr('fx_burst', x, cy, { life: 280, s: 0.38 * sc, rot: rnd(0, 3), col: '#ffffff', mode: 'lighter', a: 0.85, ink: 0 });
+      SF.burst(x, cy, 2.4 * sc); SF.burst(x + rnd(-0.35, 0.35) * k * sc, y - 0.2 * k * sc, 1.6 * sc); chips(x, y, k, sc); dust(x, y, k, 1.1 * sc); }
+    G.NDFX = { field, burst, blast, split, dust, chips, flame, embers };
 
     /* ================= 舊特效攔截（只在野太刀非普攻時） ================= */
     { const A0 = G.AFX.play; G.AFX.play = function (u, c, o) { if (ndOn() && o) { const x = o.x, y = o.y, k = K(y), sz = (o.size || k * 2) / k;
@@ -191,7 +195,7 @@
           else { m.ch++; c.a.T = t + 30; c.a.animMs = Math.min(1, m.ch / 24) * pre * TK; if (L >= 3) G.BUFF.add('armor', 1, 4);
             if (m.ch % 4 === 0) { const a = rnd(0, TAU), r = rnd(0.9, 1.4) * k; SF.sprP('fire_ember', H.x + Math.cos(a) * r, H.y - 0.4 * k + Math.sin(a) * r * 0.5, -Math.cos(a) * r / 18, -Math.sin(a) * r * 0.5 / 18, { big: rnd(0.8, 1.3) }); }
             if (m.ch % 12 === 0) dust(H.x, H.y, k, 0.3 + m.ch / FULL * 0.5);
-            if (m.ch === FULL - 1) { tag('蓄滿！', '#ffcf7a'); G.KF.light && G.KF.light(H.x, H.y, 1.1, 16, 0.5, 0.5); }
+            if (m.ch === FULL - 1) { tag('蓄滿！', '#ffcf7a'); G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 16, 0.5, 0.5)); }
             return; } }
         const u = t - m.g0; c.a.animMs = (u + pre) * TK; const big = m.full ? 1.5 : 1;
         const cut = (rev, mm) => { slash(c, rev ? { a0: 1.0, a1: -2.6, r: 1.55 * big, sq: 0.42, w: 0.5 * big, rot: 0.06, msk: 'A01' } : { a0: -2.7, a1: 1.0, r: 1.6 * big, sq: 0.4, w: 0.52 * big, dur: 6, msk: 'A01' });

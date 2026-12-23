@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/320_teppo.js
- * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 版本    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.543.0  (2026-12-08)　新增：鐵炮專屬檔（合併 311_teppo_rework＋312_teppo_moves，內容逐字不變、執行順序不變）
  * 用途    : 鐵炮的技（召喚鐵炮隊、常駐大筒）、12 招、四特技移除、招式說明。
@@ -127,7 +128,7 @@ try {
     ramrod_load: '繞敵人半圈，槍托掃開四周並裝彈，下一發威力 +50%；招式 Lv3 動作更快、Lv5 下兩發威力 +50%',
     denial_fire: '往前跳起，朝地面重轟，爆炸震開一圈敵人；招式 Lv3 震得更遠、Lv5 命中暈眩',
     steady_rifle: '壓低滑行蓄力半秒，急停射穿整排敵人並震飛；招式 Lv3 蓄力時不會被打斷、Lv5 再射一發',
-    rifle_retreat: '衝到敵人背後，回身開一槍；招式 Lv3 衝過的敵人停頓、Lv5 回身射兩發',
+    rifle_retreat: '衝到敵人背後，回身開一槍；招式 Lv3 衝過的敵人暈眩 1 秒、Lv5 回身射兩發',
     shoulder_guard: '從上排跑到下排，每一排開一槍；招式 Lv3 每槍貫穿整排、Lv5 回到中間再補一槍',
     stock_deflect: '頂出槍托，擋下攻擊就重砸並貼身轟爆；沒擋到也會打出槍托和一槍；招式 Lv3 擋下的敵人暈眩、Lv5 擋下回 10 氣力' };
   function boot() { const W = G.WPN, MV2 = G.MV2, KT = G.KT, SF = G.SLASHFX, NF = G.NDFX;
@@ -151,7 +152,7 @@ try {
         try { if (sl && W.curId() === 'teppo') for (const k of ['A', 'B']) if (sl[k] && DROP.has(sl[k])) { sl[k] = null; const B = W.BY.teppo, nx = B.sk.find(s => s.t === '技' && W.lv(s.id) >= 1 && s.id !== sl.A && s.id !== sl.B); if (nx) sl[k] = nx.id; if (G.SAVE && G.SAVE.markDirty) G.SAVE.markDirty(); } } catch (e) { console.warn('tpmv', e); }
         return sl; }; }
 
-    /* ================= 招式（12 招）：每招都帶身法；判定寬＝風壓特效寬 ================= */
+    /* ================= 招式（12 招）：每招都帶身法；命中寬度用 hw 指定，子彈外形不變 ================= */
     const MX = MV2.mx, HW = [0.6, 0.6, 0.9], TAU = 6.2832, len = (c, T, cx, kp) => { c.a.T = T; if (c.a.c) c.a.c.cx = [cx, cx]; MX.keep(c, kp === undefined ? cx - 2 : kp); };
     const relOf = n => { const r = unitAct(n), ev = r && r.c && r.c.ev && r.c.ev[0], d = r && r.c && r.c.dur; return ev && d ? Math.max(0.2, Math.min(0.8, ev.at / d)) : 0.45; };
     const lift = (e, h) => { if (KT.lift && !e.boss && !e.bb && (e.ratio || 1) < 2.2) KT.lift(e, h); };
@@ -165,6 +166,7 @@ try {
     const fr = (c, d) => [H.x + c.f * d * c.hh, H.y];
     const trail = (c, t, n, sc) => { if (t % n === 0) NF.dust(H.x - c.f * 0.35 * c.hh, H.y, c.hh, sc || 0.45); };
     const ring = (x, y, s) => SF.fxSpr('ym_E1', x, y, { life: 420, s: s || 0.8, sx0: 0.4, sx1: 1.25, sy: 0.75, mode: 'lighter', a: 0.8, ink: 0.4 });
+    const spk = () => { const el = SF.curEl(); return el === 'none' || el === 'fire' ? undefined : SF.ramp(0.36); };   /* 火星的顏色：有屬性就跟屬性 */
     const sweepAll = (c, r, x, y) => SF.free({ x, y, f: c.f, hold: 20, a0: -2.6, a1: 3.65, r, w: 0.36, sq: 0.3, cy: 0.5, dur: 8, life: 12, lv: 'heavy' });
     /* 槍托／肩撞：前方短打 */
     function bash(c, r, m, o) { const x = H.x + c.f * 0.6 * c.hh, y = H.y; SF.fxSpr('tp_D3', x, y - 0.5 * c.hh, { f: c.f, ax: 0, life: 260, s: 0.42, sx0: 0.4, sx1: 1.25, mode: 'lighter', a: 0.85, ink: 0.5 }); SF.fxSpr('tp_B3', x + c.f * 0.15 * c.hh, y - 0.5 * c.hh, { life: 200, s: 0.5, rot: rnd(0, 3), mode: 'lighter', a: 1, ink: 0.5 });   /* 鈍擊：迸散碎屑＋打擊星芒（槍托、肩膀沒有刀刃，不用刀光） */
@@ -193,10 +195,10 @@ try {
         const q = ((t + 2) % (g * 2)) / (g * 2); MX.seg(c, t, [[1, s + (n - 1) * g + 3, 'dash_attack', 0.12 + 0.55 * q, 0.12 + 0.55 * q], [s + (n - 1) * g + 3, 99, 'dash_attack', 0.7, 1]]); if (t > s + (n - 1) * g + 2) c.body(0); },
       /* 滑鏟轟：低身滑進敵人腳下，槍口朝上轟爆、敵人浮空 */
       focused_shot(c, t) { const L = lv(), k = c.hh, R = 1.1 * (L >= 3 ? 1.3 : 1), A = 13; if (t === 1) { len(c, 38, 26); NF.dust(H.x, H.y, k, 0.8); }
-        if (t <= A) { const a = MX.eo((t - 1) / A), b = MX.eo(t / A); MX.adv(c, 2.2 * (b - a), 0.35); trail(c, t, 2, 0.5); if (t % 3 === 0) NF.embers(H.x, H.y, k, 2, 2.5); c.body(-0.34, 1, 0.84); c.inv(3); } else c.body(t < 17 ? -0.2 : t < 24 ? -0.28 * (1 - (t - 17) / 7) : 0, 1, t < 17 ? 0.9 : 1);
+        if (t <= A) { const a = MX.eo((t - 1) / A), b = MX.eo(t / A); MX.adv(c, 2.2 * (b - a), 0.35); trail(c, t, 2, 0.5); if (t % 3 === 0) for (let j = 0; j < 2; j++) SF.sprP('fire_ember', H.x + rnd(-0.3, 0.3) * k, H.y - rnd(0, 0.3) * k, rnd(-2, 2) * k / 100, -rnd(1, 2.5) * k / 100, { big: rnd(0.7, 1.2), col: spk() }); c.body(-0.34, 1, 0.84); c.inv(3); } else c.body(t < 17 ? -0.2 : t < 24 ? -0.28 * (1 - (t - 17) / 7) : 0, 1, t < 17 ? 0.9 : 1);
         MX.seg(c, t, [[1, A + 1, 'slide', 0.4, 0.6], [A + 1, 18, 'rising', 0.28, 0.5], [18, 99, 'rising', 0.5, 1]]);
         if (t === 17) { const [x, y] = fr(c, 0.6); SF.gFire(H.x + c.f * 0.55 * k, H.y - 0.95 * k, c.f, 2); SF.fxSpr('tp_D3', x, y - 0.5 * k, { rot: -Math.PI / 2, f: 1, ax: 0, life: 420, s: 0.75, sx0: 0.4, sx1: 1.2, mode: 'lighter', a: 0.95, ink: 0.5 });
-          NF.burst(x, y, k, 0.85 * R); NF.split(x, y, k, 0.85 * R); for (const e of c.hit({ shape: 'circle', x, y, r: R, m: 1.5, lv: 'heavy', kind: 'blunt' }) || []) { lift(e, 1.7); if (L >= 5) NF.fly(e, 1.7, 2.4, c.f); } stop(6); shake(6); } },
+          NF.blast(x, y, k, 0.85 * R); NF.split(x, y, k, 0.85 * R); for (const e of c.hit({ shape: 'circle', x, y, r: R, m: 1.5, lv: 'heavy', kind: 'blunt' }) || []) { lift(e, 1.7); if (L >= 5) NF.fly(e, 1.7, 2.4, c.f); } stop(6); shake(6); } },
       /* 突肩散擊：肩膀撞進懷裡，貼身散彈轟開，自己被震退 */
       close_scatter(c, t) { const L = lv(), k = c.hh, m = c.a.mvx; if (t === 1) { len(c, 38, 28); m.ct = 0; NF.dust(H.x, H.y, k, 0.8); c.ghost(10); }
         if (!m.ct) { const e = MX.adv(c, 0.19, 0.38); trail(c, t, 3, 0.4); c.body(0.2, 1, 0.95); MX.seg(c, t, [[1, 99, 'run', 0.1 + (t % 12) / 14, 0.1 + (t % 12) / 14]]); if (t === 5) c.ghost(10); if ((e && t > 2) || t >= 10) { m.ct = t; bash(c, 0.85, 0.35, { lv: 'mid', kb: 0.1 }); stop(4); len(c, t + 28, t + 17); } return; }
@@ -209,27 +211,27 @@ try {
         if (t === A) { c.body(0); if (m.e) { c.turn(Math.sign(m.e.x - H.x) || -m.f0); } }
         MX.seg(c, t, [[1, A + 1, 'sweep', 0.25, 0.5], [A + 1, 99, 'maintenance', 0.45, 0.95]]);
         const ox = m.e ? m.cx : H.x, oy = m.e ? m.cy : H.y; if (t === 5) { sweepAll(c, 1.35, ox, oy); ring(ox, oy, 0.9); } if (t === 8) { for (const e of c.hit({ shape: 'circle', x: ox, y: oy, r: 1.5, m: 0.7, lv: 'mid', kind: 'blunt', kb: 0.4 }) || []) NF.chips(e.x, e.y, K(e.y), 0.5); shake(3); }
-        if (t === (L >= 3 ? 15 : 19)) { H.tpLd = L >= 5 ? 2 : 1; tag(L >= 5 ? '下兩發 +50%' : '下一發 +50%'); const M = muz2(c); SF.gFire(M[0] - c.f * 0.3 * k, M[1], c.f, 0); G.KF.glint && G.KF.glint(M[0] - c.f * 0.3 * k, H.y, 0.62, 0.45, 12); } },
+        if (t === (L >= 3 ? 15 : 19)) { H.tpLd = L >= 5 ? 2 : 1; tag(L >= 5 ? '下兩發 +50%' : '下一發 +50%'); const M = muz2(c); SF.gFire(M[0] - c.f * 0.3 * k, M[1], c.f, 0); G.KF.mine(() => G.KF.glint(M[0] - c.f * 0.3 * k, H.y, 0.62, 0.45, 12)); } },
       /* 躍空轟地：往前跳起，朝地面重轟，地裂爆炸震開一圈 */
       denial_fire(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 13, B = 26; if (t === 1) { len(c, 42, 31); const e = MX.tgt(c, 3.4, 1.0), rel = e ? (e.x - H.x) * c.f / k : 0; m.D = e ? Math.max(0, Math.min(2.1, rel - 1.1)) : 1.4; m.ix = H.x + c.f * (m.D + 1.15) * k; m.iy = e ? H.y + (e.y - H.y) * 0.6 : H.y; NF.dust(H.x, H.y, k, 1.0); if (G.FXREAD && G.FXREAD.landPrev) G.FXREAD.landPrev(m.ix, m.iy, A); }
         MX.go(c, t, 1, A, m.D); if (t < A) c.hop(1.0 * MX.eo(t / A)); else if (t < B) { const q = (t - A) / (B - A); c.hop((1.0 + 0.55 * q) * (1 - q * q)); if (t < A + 8) c.move(-0.05, 0); } if (t === 4 || t === 9) c.ghost(12); if (t < A) c.inv(2);
         MX.seg(c, t, [[1, 5, 'jump_start', 0.3, 1], [5, B, 'air', 0.3, 0.95], [B, 99, 'land', 0, 1]]); c.body(t < A - 4 ? 0.05 : t < A ? 0.5 : t < B ? 0.5 * (1 - (t - A) / (B - A)) - 0.1 : 0, 1, t >= B && t < B + 5 ? 0.9 : 1);
         if (t === A) { const mx = H.x + c.f * 0.75 * k, my = H.y - H.hop - 0.25 * k, dx = m.ix - mx, dy = m.iy - my; SF.gFire(mx, my, c.f, 2); SF.stab('ng_C1', mx, my, c.f, Math.hypot(dx, dy), Math.atan2(dy, Math.abs(dx)), { big: 1.8, life: 260, noFx: 1 }); }
-        if (t === A + 1) { const x = m.ix, y = m.iy, kk = K(y); NF.split(x, y, kk, 1.45); NF.burst(x, y, kk, 1.15); ring(x, y, 1.3); for (const e of c.hit({ shape: 'circle', x, y, r: 1.6, m: 1.7, lv: 'heavy', kind: 'blunt', stun: L >= 5 ? 60 : 0 }) || []) NF.fly(e, 0.9, L >= 3 ? 3.0 : 2.0, Math.sign(e.x - x) || c.f); stop(9); shake(9); }
+        if (t === A + 1) { const x = m.ix, y = m.iy, kk = K(y); NF.split(x, y, kk, 1.45); NF.blast(x, y, kk, 1.15); ring(x, y, 1.3); for (const e of c.hit({ shape: 'circle', x, y, r: 1.6, m: 1.7, lv: 'heavy', kind: 'blunt', stun: L >= 5 ? 60 : 0 }) || []) NF.fly(e, 0.9, L >= 3 ? 3.0 : 2.0, Math.sign(e.x - x) || c.f); stop(9); shake(9); }
         if (t === B) { c.hop(0); NF.dust(H.x, H.y, k, 1.0); shake(3); } },
       /* 滑步貫通：壓低滑行蓄力 0.5 秒，急停射穿整排；彈道下的地面依序裂開 */
       steady_rifle(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, F = 30, r = m.r0 || (m.r0 = relOf('normal_3')); if (t === 1) { len(c, L >= 5 ? 68 : 58, L >= 5 ? 54 : 44); m.mode = 'ch'; m.ch = 0; m.fl = F; NF.dust(H.x, H.y, k, 0.8); }
-        if (t <= F) { m.ch = t; const a = MX.eo((t - 1) / F), b = MX.eo(t / F); MX.adv(c, 1.5 * (b - a), 1.1); trail(c, t, 4, 0.4 + 0.3 * t / F); if (L >= 3) G.BUFF.add('armor', 1, 4); if (t % 7 === 1) { const M = muz2(c); SF.RS && SF.RS('tp_A1', M[0] - c.f * 40 * SF.uAt(H.y), M[1], { f: c.f, life: 140, s: 0.16 + 0.12 * t / F, col: '#fff0c8', a: 0.95 }); } if (t % 2 === 0) { const M = muz2(c), a2 = rnd(0, TAU), R = rnd(0.35, 0.7) * k; SF.sprP('fire_ember', M[0] + Math.cos(a2) * R, M[1] + Math.sin(a2) * R, -Math.cos(a2) * R / 12, -Math.sin(a2) * R / 12, { big: rnd(0.35, 0.6), life: 200 }); } c.body(0.1, 1, 0.92); }
+        if (t <= F) { m.ch = t; const a = MX.eo((t - 1) / F), b = MX.eo(t / F); MX.adv(c, 1.5 * (b - a), 1.1); trail(c, t, 4, 0.4 + 0.3 * t / F); if (L >= 3) G.BUFF.add('armor', 1, 4); if (t % 7 === 1) { const M = muz2(c); SF.RS && SF.RS('tp_A1', M[0] - c.f * 40 * SF.uAt(H.y), M[1], { f: c.f, life: 140, s: 0.16 + 0.12 * t / F, col: spk() || '#fff0c8', a: 0.95 }); } if (t % 2 === 0) { const M = muz2(c), a2 = rnd(0, TAU), R = rnd(0.35, 0.7) * k; SF.sprP('fire_ember', M[0] + Math.cos(a2) * R, M[1] + Math.sin(a2) * R, -Math.cos(a2) * R / 12, -Math.sin(a2) * R / 12, { big: rnd(0.35, 0.6), life: 200, col: spk() }); } c.body(0.1, 1, 0.92); }
         else { m.mode = 'go'; c.body(t < 34 ? -0.04 : t < 48 ? -0.2 * (1 - (t - 34) / 14) : 0, 1, t < 34 ? 0.94 : 1); }
         MX.seg(c, t, [[1, F + 1, 'charge', 0.18, 0.5], [F + 1, 34, 'normal_3', r * 0.8, r], [34, 99, 'normal_3', r, 0.75]]); MX.go(c, t, 35, 45, -0.85); if (t > 35 && t < 45 && t % 3 === 0) NF.dust(H.x + c.f * 0.3 * k, H.y, k, 0.7);
-        if (t === F + 1) { const [x, y] = fr(c, 0.4); NF.split(x, y, k, 0.65); shake(3); G.KF.light && G.KF.light(H.x, H.y, 1.0, 14, 0.5, 0.6); }
+        if (t === F + 1) { const [x, y] = fr(c, 0.4); NF.split(x, y, k, 0.65); shake(3); G.KF.mine(() => G.KF.light(H.x, H.y, 1.0, 14, 0.5, 0.6)); }
         const go = (mm, big) => { fire(c, { m: mm, pierce: 99, range: 16, spd: 1.1, onHit: e => NF.fly(e, 1.0, 2.6, c.f) }, 2); const M = muz2(c); SF.stab('ng_C1', M[0], M[1], c.f, 7 * k, 0, { big: big ? 1.7 : 1.2, life: 420 }); stop(big ? 9 : 5); shake(big ? 9 : 5);
           if (big) { const x0 = H.x, y0 = H.y, f = c.f; for (let i = 0; i < 6; i++) c.later(1 + i * 2, () => { const x = x0 + f * (1.5 + i * 1.05) * k; if (SC.walkable(x, y0)) { NF.split(x, y0, k, 0.62 + i * 0.05); } }); } };
         if (t === 34) go(1.9, 1); if (L >= 5 && t === 46) go(1.1, 0); },
       /* 折返擊：衝過敵人身後，轉身回頭一槍 */
       rifle_retreat(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 9; if (t === 1) { len(c, L >= 5 ? 42 : 34, L >= 5 ? 31 : 24); const e = m.e = MX.tgt(c, 3.6, 0.9, 0); m.D = e ? (e.x - H.x) * c.f / k + 1.15 + G.bodyX(e) / k : 1.8; m.x0 = H.x; m.ya = H.y; m.yb = e ? e.y : H.y; NF.dust(H.x, H.y, k, 0.9); }
         if (t <= A) { const x1 = H.x + c.f * m.D * k / A; if (!MX.put(x1, m.ya + (m.yb - m.ya) * t / A)) MX.put(x1, H.y); c.inv(4); if (t % 2 === 0) c.ghost(12); c.body(0.22, 1.05, 0.93); trail(c, t, 3, 0.5); }
-        if (t === 5) { SF.stab('ng_C1', m.x0, m.ya - 0.45 * k, c.f, Math.max(0.6, m.D) * k, 0, { big: 0.8, life: 240, noFx: 1 }); for (const e of c.hit({ shape: 'line', x: m.x0, y: m.ya, len: m.D, w: 0.5, m: 0.4, lv: 'mid', kind: 'blunt', kb: 0, stun: L >= 3 ? 30 : 0 }) || []) NF.dust(e.x, e.y, K(e.y), 0.5); }
+        if (t === 5) { SF.stab('ng_C1', m.x0, m.ya - 0.45 * k, c.f, Math.max(0.6, m.D) * k, 0, { big: 0.8, life: 240, noFx: 1 }); for (const e of c.hit({ shape: 'line', x: m.x0, y: m.ya, len: m.D, w: 0.5, m: 0.4, lv: 'mid', kind: 'blunt', kb: 0, stun: L >= 3 ? 60 : 0 }) || []) NF.dust(e.x, e.y, K(e.y), 0.5); }
         if (t === A + 1 && m.e) c.turn(Math.sign(m.e.x - H.x) || -c.f); if (m.e) MX.go(c, t, A + 1, A + 6, -0.45); if (t === A + 2 || t === A + 5) NF.dust(H.x - c.f * 0.2 * k, H.y, k, 0.8);
         const r = m.r0 || (m.r0 = relOf('normal_2')); MX.seg(c, t, [[1, A + 1, 'slide', 0.45, 0.6], [A + 1, 16, 'normal_2', 0.05, r], [16, 99, 'normal_2', r, 1]]); if (t > A) c.body(t < 16 ? -0.14 : t < 23 ? -0.12 * (1 - (t - 16) / 7) : 0, 1, t < 14 ? 0.92 : 1);
         if (t === 16 || (L >= 5 && t === 24)) { fire(c, { m: t === 16 ? 1.4 : 0.9, pierce: 3, hw: 0.75, kb: 0.8 }, 1); stop(4); shake(4); } },
@@ -242,12 +244,13 @@ try {
     const SD = function (c, t) { const m = c.a.mvx, L = lv(), k = c.hh; m.t = t; if (t === 1) len(c, 32, 22, 0);
       if (m.ctr) { const u = t - m.c0; MX.seg(c, u, [[0, 9, 'sweep', 0.2, 0.42], [9, 99, 'release', 0.3, 1]]); c.body(u < 4 ? -0.1 : u < 9 ? 0.22 : u < 20 ? -0.22 * (1 - (u - 9) / 11) : 0); MX.go(c, u, 2, 5, 0.35); MX.go(c, u, 11, 18, -0.6);
         if (u === 4) { bash(c, 1.15, 1.6, { kb: 0.1, stun: L >= 3 ? 60 : 20 }); const [x, y] = fr(c, 0.6); NF.split(x, y, k, 0.8); stop(7); shake(6); }
-        if (u === 10) { const [x, y] = fr(c, 1.0); NF.burst(x, y, k, 0.9); fire(c, { m: 1.9, kb: 2.4, pierce: 3 }, 2); stop(7); shake(8); } if (u === 13) NF.dust(H.x, H.y, k, 0.8); return; }
+        if (u === 10) { const [x, y] = fr(c, 1.0); NF.blast(x, y, k, 0.9); fire(c, { m: 1.9, kb: 2.4, pierce: 3 }, 2); stop(7); shake(8); } if (u === 13) NF.dust(H.x, H.y, k, 0.8); return; }
       if (t === 17) { c.a.kind = 'skill'; H.st = 'skill'; H.guard = false; }   /* 接招時機只有前 16 格 */
       MX.go(c, t, 1, 7, 0.4); MX.seg(c, t, [[1, 11, 'counter', 0.1, 0.4], [11, 18, 'sweep', 0.3, 0.5], [18, 99, 'release', 0.4, 1]]); c.body(t < 9 ? -0.06 : t < 14 ? 0.14 : 0); if (t === 2) NF.dust(H.x, H.y, k, 0.4);
       if (t === 12) bash(c, 1.0, 0.7, { kb: 0.3 }); if (t === 19) { fire(c, { m: 0.6 }, 0); c.move(-0.1, 0); } };
-    const SDC = function (c, e) { const m = c.a.mvx, L = lv(); if (m.ctr || (m.t || 0) > 16) return; m.ctr = 1; m.c0 = m.t || 1; c.a.T = m.c0 + 34; if (c.a.c) c.a.c.cx = [m.c0 + 22, m.c0 + 22]; MX.keep(c, m.c0 + 14); c.inv(24); if (L >= 5) { qi(10); tag('氣力 +10'); } if (e) c.turn(Math.sign(e.x - H.x) || c.f); G.KF.light && G.KF.light(H.x, H.y, 1.1, 14, 0.55, 0.6); KT.tag && KT.tag(e, '擋', '#ffe9b8'); };
-    for (const id in RUN) { RUN[id] = MX.from1(RUN[id]); RUN[id].__tp = 1; } const SD1 = MX.from1(SD); SD1.__tp = 1; SDC.__tp = 1;
+    const SDC = function (c, e) { const m = c.a.mvx, L = lv(); if (m.ctr || (m.t || 0) > 16) return; m.ctr = 1; m.c0 = m.t || 1; c.a.T = m.c0 + 34; if (c.a.c) c.a.c.cx = [m.c0 + 22, m.c0 + 22]; MX.keep(c, m.c0 + 14); c.inv(24); if (L >= 5) { qi(10); tag('氣力 +10'); } if (e) c.turn(Math.sign(e.x - H.x) || c.f); G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 14, 0.55, 0.6)); KT.tag && KT.tag(e, '擋', '#ffe9b8'); };
+    const LN = { retreat_shot: 8, point_shot: 8, pressure_shot: 6, focused_shot: 8, close_scatter: 7, steady_rifle: 8 };   /* 出手前對準敵人那一排的格數 */
+    for (const id in RUN) { RUN[id] = MX.from1(RUN[id], LN[id]); RUN[id].__tp = 1; } const SD1 = MX.from1(SD); SD1.__tp = 1; SDC.__tp = 1;
     const apply = () => { const D = MV2.D.teppo; if (!D) return; for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) { D[id].run = RUN[id]; if (D[id].counter) delete D[id].counter; D[id].kind = undefined; D[id].noHit = 0; }
       const d = D.stock_deflect; if (d && d.run !== SD1) { d.run = SD1; d.counter = SDC; d.kind = 'guard'; } };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'teppo') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }

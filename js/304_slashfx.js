@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 版本    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.749.0  (2026-12-14)　新增 foe() 敵方刀光：用交接刀光素材、各自屬性與縮放，不干擾主角刀光與判定
  * 舊版    : r3.742.0  (2026-12-14)　薙刀刀光改交接外形（普攻筆觸／招式／技／秘傳；繞身迴旋照舊）
  * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
- * 舊版    : r3.740.0  (2026-12-13)　打刀弧形元件改走原本刀光畫法（屬性外緣）；居合・瞬拔跡（人隨墨跡衝刺＋一字刀光）；一閃刃界；雷脈／千鳥拿掉橘色雷線；火舌不再壓成細線（打刀＋野太刀）
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -638,26 +638,18 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         if (Math.random() < 0.35) sprP(el === 'none' ? 'fire' : el, 'fire_ember', x - f * rnd(0, 40) * U, y, rnd(-1, 1) * U, rnd(-1.5, 0.5) * U, U, { big: rnd(0.25, 0.45), life: rnd(160, 260) }); }
       if (R.rng === 'yumi' && R.sub && Math.random() < 0.6) RS('ym_D1', x - f * 60 * U, y, U, f, el, { life: 140, s: 0.3, sx0: 1, sx1: 0.4, sy: 0.35, ax: 0.6, col: '#ffffff', a: 0.55 });
       if (el !== 'none' && Math.random() < 0.5) { const E = EFX[el]; if (E && E.spray.length) sprP(el, E.spray[Math.floor(Math.random() * E.spray.length)], x - f * rnd(0, 50) * U, y + rnd(-5, 5) * U, -f * rnd(1, 3) * U, rnd(-1, 1) * U, U, { big: rnd(0.3, 0.55), life: rnd(160, 300) }); } }
-    /* 風壓：前緣一道弧形震波＋往後拖的細氣流；高度＝實際命中寬度（上下 hw 個身高），看得到打得到多寬。畫一次存起來重複用 */
-    function bakeWake() { const W = 320, Hh = 240, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d'), cy = Hh / 2; g.lineCap = 'round';
-      for (let i = 0; i < 26; i++) { const q = i / 25, a = 0.9 * Math.pow(1 - q, 1.6), x = W - 22 - q * 46, sp = 0.94 - q * 0.05; g.strokeStyle = 'rgba(255,255,255,' + a * 0.32 + ')'; g.lineWidth = 5 - q * 3; g.beginPath(); g.moveTo(x - 74, cy - cy * sp); g.quadraticCurveTo(x + 40, cy, x - 74, cy + cy * sp); g.stroke(); }
-      const L = [[-0.86, 0.42, 2.2], [-0.62, 0.66, 3], [-0.4, 0.5, 1.8], [-0.2, 0.8, 2.6], [0.06, 0.6, 1.8], [0.27, 0.86, 3], [0.46, 0.52, 2], [0.68, 0.7, 2.8], [0.88, 0.4, 2]];
-      for (const [y, l, w] of L) { const x1 = W - 40 - 74 * y * y, x0 = x1 - l * (W - 70), gg = g.createLinearGradient(x0, 0, x1, 0); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.75, 'rgba(255,255,255,.55)'); gg.addColorStop(1, 'rgba(255,255,255,.1)'); g.fillStyle = gg; g.beginPath(); g.moveTo(x0, cy + y * cy); g.quadraticCurveTo((x0 + x1) / 2, cy + y * cy - w, x1, cy + y * cy); g.quadraticCurveTo((x0 + x1) / 2, cy + y * cy + w, x0, cy + y * cy); g.fill(); }
-      return c; }
-    IM.fx_wake = bakeWake();
-    function wake(c, p, U, el, x) { const im = IM.fx_wake, R = p.sxr, k = KY(p.y), h = 2 * p.hw * k * 0.95, go = Math.min(1, Math.abs(x - R.x0) / (0.8 * k)); if (go < 0.12) return; const w = h * 1.15 * (0.6 + 0.6 * go) * (1 + 0.06 * Math.sin(clk() * 0.9 + p.hw * 9)), a = go * (p.hw >= 0.85 ? 0.95 : p.hw > 0.5 ? 0.8 : 0.55);
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = a * 0.4; c.drawImage(tint(im, 'fx_wake', EL[el].ink), -w * 0.9, -h * 0.52, w, h * 1.04);
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.drawImage(tint(im, 'fx_wake', glowC(el)), -w * 0.86, -h * 0.5, w, h); }
+    /* 起步氣流：幾條往後拖的細線（和弓衝刺、後翻用）。子彈、箭本身維持原樣，命中寬度（hw）不另外畫 */
+    IM.fx_gust = (() => { const W = 320, Hh = 200, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d'), cy = Hh / 2;
+      for (const [y, l, w] of [[-0.8, 0.45, 2], [-0.5, 0.7, 2.8], [-0.2, 0.55, 2], [0.1, 0.85, 3], [0.42, 0.6, 2.2], [0.74, 0.5, 2.4]]) { const x1 = W - 14 - 40 * y * y, x0 = x1 - l * (W - 40), gg = g.createLinearGradient(x0, 0, x1, 0); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.7, 'rgba(255,255,255,.7)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gg; g.beginPath(); g.moveTo(x0, cy + y * cy); g.quadraticCurveTo((x0 + x1) / 2, cy + y * cy - w, x1, cy + y * cy); g.quadraticCurveTo((x0 + x1) / 2, cy + y * cy + w, x0, cy + y * cy); g.fill(); }
+      return c; })();
     /* 箭氣／彈道：底層墨＋屬性外暈＋亮芯；和弓箭頭套破風尖錐 */
     function drawShot(p, c) { const R = p.sxr, U = R.U, f = Math.sign(p.vx) || R.f, el = R.el, yumi = R.rng === 'yumi', big = R.si === 2, mid = R.si === 1, x = p.x, y = pY(p);
       const L = Math.min(Math.abs(x - R.x0), (yumi ? (big ? 680 : mid ? 480 : 420) : (big ? 420 : 300)) * U), img = yumi ? (big || mid ? 'ym_C1' : 'ym_B1') : (mid ? 'tp_C1' : 'tp_B2'), im0 = IM[img]; if (!im0 || L < 4) return;
-      const wb = p.hw ? Math.max(1, Math.min(1.7, 0.7 + p.hw * 0.75)) : 1;
       c.save(); c.translate(x, y); c.scale(f, 1); c.rotate(Math.atan2((p.vy || 0) + (p.fall && p.z > p.zf ? p.fall : 0), Math.abs(p.vx) || 1));   /* r3.535：斜射時箭／彈跟著飛行方向轉 */
-      const th = (yumi ? (big ? 44 : mid ? 30 : 20) : (big ? 38 : mid ? 24 : 12)) * U * wb;
-      if (p.hw) wake(c, p, U, el, x);
+      const th = (yumi ? (big ? 44 : mid ? 30 : 20) : (big ? 38 : mid ? 24 : 12)) * U;
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.55; c.drawImage(tint(im0, img, EL[el].ink), -L * 1.03, -th * 0.62, L * 1.06, th * 1.24);
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; c.drawImage(tint(im0, img, glowC(el)), -L, -th * 0.55, L, th * 1.1); c.globalAlpha = 1; c.drawImage(tint(im0, img, coreC(el)), -L * 0.9, -th * 0.3, L * 0.9, th * 0.6);
-      if (yumi) { const cn = IM.ym_B2, tt = clk() * MS, cs = (big ? 0.55 : mid ? 0.42 : 0.34) * wb * (0.92 + 0.08 * Math.sin(tt * 0.08)) * U; c.scale(-1, 1); c.rotate(Math.sin(tt * 0.05) * 0.06);
+      if (yumi) { const cn = IM.ym_B2, tt = clk() * MS, cs = (big ? 0.55 : mid ? 0.42 : 0.34) * (0.92 + 0.08 * Math.sin(tt * 0.08)) * U; c.scale(-1, 1); c.rotate(Math.sin(tt * 0.05) * 0.06);
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.5; c.drawImage(tint(cn, 'ym_B2', EL[el].ink), -cn.width * cs * 0.17, -cn.height * cs * 0.53, cn.width * cs * 1.04, cn.height * cs * 1.06);
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.95; c.drawImage(tint(cn, 'ym_B2', coreC(el)), -cn.width * cs * 0.15, -cn.height * cs / 2, cn.width * cs, cn.height * cs); }
       c.restore(); }
@@ -987,13 +979,17 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       ice: { ink: '22,42,56', deep: '79,179,240', mid: '159,220,255', lite: '232,247,255', ice: '200,240,255', hot: '245,252,255', fog: '190,215,235', core: '250,254,255' },
       thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
       wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
+    /* 光暈貼圖（T）是開機時畫死的，只換色碼不會變色 → 有屬性就換成該屬性的貼圖，沒屬性還原武器原本的 */
+    const ELT = {}, T0 = new Map(), setT = (o, el) => { if (!o || !o.T || !G.KF.mkT) return; if (!T0.has(o)) T0.set(o, o.T); o.T = el === 'none' ? T0.get(o) : ELT[el] || (ELT[el] = G.KF.mkT(KPAL[el])); };
+    let GUN0 = null;
     let palEl = null, palW = null, EMB0 = null, LAN0 = null, GAL0 = null, HOL0 = null; const palSync = () => { if (!G.SAVE.data) return; const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
       if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }
       const LA = G.KF && G.KF.PAL && G.KF.PAL.lance; if (LA && !LAN0) LAN0 = Object.assign({}, LA); if (w !== 'yari' && palW === 'yari' && LA && LAN0) { Object.assign(LA, LAN0); palEl = null; }
       const GA = G.KF && G.KF.PAL && G.KF.PAL.gale; if (GA && !GAL0) GAL0 = Object.assign({}, GA); if (w !== 'naginata' && palW === 'naginata' && GA && GAL0) { Object.assign(GA, GAL0); palEl = null; }
       const HO = G.KF && G.KF.PAL && G.KF.PAL.holy; if (HO && !HOL0) HOL0 = Object.assign({}, HO); if (w !== 'yumi' && palW === 'yumi' && HO && HOL0) { Object.assign(HO, HOL0); palEl = null; }   /* r3.527.0：長槍秘傳點綴（lance 色盤）也跟勾玉 */   /* 換掉野太刀：赤金色盤還原 */
-      if (w !== 'katana' && w !== 'nodachi' && w !== 'yari' && w !== 'naginata' && w !== 'yumi') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
-      const tgt = w === 'nodachi' ? [EM] : w === 'yari' ? [LA] : w === 'naginata' ? [GA] : w === 'yumi' ? (curEl() === 'none' ? (HO && HOL0 && Object.assign(HO, HOL0), []) : [HO]) : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; };
+      const GU = G.KF && G.KF.PAL && G.KF.PAL.tama; if (GU && !GUN0) GUN0 = Object.assign({}, GU);
+      if (w !== 'katana' && w !== 'nodachi' && w !== 'yari' && w !== 'naginata' && w !== 'yumi' && w !== 'teppo') { palW = w; return; } const el = curEl(); if (el === palEl && w === palW) return; palEl = el; palW = w; const P = KPAL[el] || KPAL.none;
+      const tgt = w === 'nodachi' ? [EM] : w === 'yari' ? [LA] : w === 'naginata' ? [GA] : w === 'yumi' ? (curEl() === 'none' ? (HO && HOL0 && Object.assign(HO, HOL0), []) : [HO]) : w === 'teppo' ? (el === 'none' ? (GU && GUN0 && Object.assign(GU, GUN0), []) : [GU]) : [G.KF && G.KF.PAL && G.KF.PAL.moon, G.KF && G.KF.BL, G.KT && G.KT.BL]; for (const o of tgt) if (o) { for (const k in P) if (k in o || o === (G.KF.PAL && G.KF.PAL.moon)) o[k] = P[k]; setT(o, el); } };
     setInterval(palSync, 250);
     { const VX = G.VX, RC = { cut: 1, glow: 1, ring: 1, thrust: 1, spark: 1, streak: 1, bolt: 1, wind: 1 };   /* 秘傳／技直接指定顏色的點綴也換成屬性色（光柱 beam、碎石 shard 不動） */
       for (const nm in RC) { const f0 = VX && VX[nm]; if (!f0) continue; VX[nm] = function (o) { if (o && nonNorm()) { const P = KPAL[curEl()] || KPAL.none; o = Object.assign({}, o); if (o.col) o.col = nm === 'cut' ? P.lite : P.mid; if (o.glowC) o.glowC = P.deep; if (o.edge) o.edge = P.lite; if (o.tip) o.tip = P.hot; arguments[0] = o; } return f0.apply(this, arguments); }; } }

@@ -1,18 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 111_katana_fx.js
- * Version : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的直線刀氣（一閃・朧的十字、月下分身的穿刺線等）改成普攻刀光
+ * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的直線刀氣（一閃・朧的十字、月下分身的穿刺線等）改成普攻刀光
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀招式的突刺改走水突刺、不出冰晶
  * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式的刀光改走 168_wfx 的新軌跡（秘傳不變）
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：普攻的刀光、突刺光、命中碎光改走 168_wfx
  * 舊版    : r3.194.0  (2026-11-28)　和弓普攻命中光效縮小（妖怪不再整隻染金）
- * 舊版    : r3.190.0  (2026-11-28)　和弓命中改用射穿表現（KF.pierce 金色）
- * 舊版    : r3.186.0  (2026-11-28)　長槍刺擊命中改用 116 的刺穿表現（KF.pierce）
- * 舊版    : r3.176.0  (2026-11-28)　r3.176.0：特效第三版套用到全部色盤（薙刀、長槍、和弓）
- * 舊版    : r3.175.0  (2026-11-28)　r3.175.0：野太刀也套特效第三版（墨邊、亮芯、筆觸、受擊染色與壓扁、地面刀痕）
- * 舊版    : r3.173.0  (2026-11-28)　r3.173.0：雷光加粗、墨邊、白熱芯（打刀）
- * 舊版    : r3.172.0  (2026-11-28)　r3.172.0：技／秘傳刀光多停留 50%、突刺光加粗、「架」字加墨底圓牌（打刀）
- * 舊版    : r3.170.0  (2026-11-27)　r3.170.0：特效第三版（打刀樣板）：襯底暗影、墨邊、白熱亮芯、筆觸紋理、火花描墨邊、受擊染色與壓扁、地面刀痕；新增櫻色盤
- * 舊版    : r3.79.0  (2026-11-25)
  * 變更    : r3.79.0 槍色盤改白金；槍的突刺改由 116 槍影元件（KF.spear）畫。
  *           r3.78.0 和弓色盤 holy（金白偏暖）；箭命中＝十字星光＋金羽；和弓停頓表；修正：92_lab 每格把震動壓到 1～3（野太刀等的重震失效）→ 改由本模組分級、只做自然衰減。
  *           r3.77.0 槍色盤 lance（銀紫、槍尖金點）；突刺加槍尖金光與殘槍（連刺速度感）；貫穿時碎光從敵人背後噴出；速度線改光點；槍的停頓表（俐落短停頓）；槍的素材特效（大師突刺、震地）改程式元件。
@@ -53,10 +46,13 @@
     lance: { ink: '80,68,40', deep: '150,132,92', mid: '220,205,160', lite: '248,240,214', ice: '235,222,185', hot: '255,250,236', fog: '196,188,165' },   // r3.79.0 白金槍氣（比和弓的暖金更淡、更冷）
     sakura: { ink: '90,20,50', deep: '200,70,120', mid: '245,130,170', lite: '255,200,220', ice: '255,180,205', hot: '255,244,248', fog: '225,170,190' },   // r3.170.0 櫻（千本櫻／櫻花亂舞）
     gale: { ink: '10,60,52', deep: '25,120,100', mid: '80,205,165', lite: '175,245,215', ice: '150,235,205', hot: '232,255,245', fog: '150,180,160' } };
+  PAL.tama = Object.assign({}, PAL.ember);   /* 鐵砲：平常是火藥橙，裝了屬性由 304 換色 */
   for (const k in PAL) PAL[k].T = mkT(PAL[k]);
   const T = PAL.moon.T; let cur = PAL.moon;
   /* 用某把武器的色盤畫：KF.use('ember', () => KF.smear(...))；畫面函式在建立時記住色盤 */
   const use = (name, fn) => { const p = cur; cur = PAL[name] || PAL.moon; try { return fn(); } finally { cur = p; } };
+  /* 主角招式一律用這把武器的色盤（屬性由 304 palSync 直接換掉色盤內容）；沒指定就呼叫 KF.xxx 會落到打刀的藍色 */
+  const mine = fn => use(WP() || 'tama', fn);
   const X3 = () => true;   /* r3.176.0：六種色盤全部套第三版（墨邊、亮芯、筆觸、襯底） */   /* r3.170.0：特效第三版（襯底暗影＋墨邊＋白熱亮芯＋筆觸），先套打刀當樣板 */
   const under = (ctx, C, x, y, w, h, a) => { const g = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'source-over'; spr(ctx, C.T.sh, x, y, w, h, a); ctx.globalCompositeOperation = g; };
   const spr = (ctx, im, x, y, w, h, a) => { if (a <= 0.004 || w < 0.5) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(im, x - w / 2, y - (h || w) / 2, w, h || w); ctx.globalAlpha = 1; };
@@ -274,7 +270,7 @@
   wrapVX('streak', (o, pn) => { if (pn === 'lance') motes(o.x, o.y, o.cy || 0.55, Math.min(8, o.n || 5), { ang: o.ang !== undefined ? -o.ang : ((o.face || 1) > 0 ? Math.PI : 0), spread: 0.25, sp: 1.6, life: 14, rx: 0.3 }); return {}; });
   wrapVX('wind', (o, pn) => { if (pn !== 'gale') return false; leaves(o.x, o.y, (o.cy || 0.45), Math.min(8, (o.n || 4) + 2), { sp: 1.3, life: 36, rx: (o.r || 1.2) * 0.6, rz: 0.3 }); sweepDust(o.x, o.y, o.face || 1, (o.r || 1.2) * 0.9, -Math.PI, Math.PI, 6, 0.6); return {}; });
   wrapVX('smoke', (o, pn) => { if (pn !== 'gale' && pn !== 'ember') return false; puff(o.x, o.y, Math.min(1.5, (o.r || 0.2) * 4), 30); return {}; });
-  (function f2() { if (!VX.s2) return setTimeout(f2, 50); const s0 = VX.s2; VX.s2 = function (n, o) { const pn = WP(); if (pn && o && heroFx(o) && typeof n === 'string') { try { const r = use(pn, () => {
+  (function f2() { if (!VX.s2) return setTimeout(f2, 50); const s0 = VX.s2; VX.s2 = function (n, o) { const pn = WP() || (typeof n === 'string' && /^fx_crack/.test(n) && G.SLASHFX && G.SLASHFX.curEl() !== 'none' ? 'tama' : null); if (pn && o && heroFx(o) && typeof n === 'string') { try { const r = use(pn, () => {
         if (/^fx_crack/.test(n)) { crack(o.x, o.y, (o.k || 0.9) * 1.15, o.life || 40, /glow/.test(n)); return null; }
         if (n === 'fx_dust') { puff(o.x, o.y, Math.min(2, (o.k || 0.5) * 1.4)); return null; }
         if (n === 'fx_pillar') { light(o.x, o.y, 0.9, o.life || 16, 0.55, 1.2); embers(o.x, o.y, 0.3, 10, { up: 2.4, sp: 0.2, life: 30 }); return null; }
@@ -286,5 +282,5 @@
         if (o.n === 'fx_tier_yari_master') { use(pn, () => stab({ x: o.x - (o.flip ? -1 : 1) * 1.6 * k, y: o.y, f: o.flip ? -1 : 1, len: 2.4, w: 0.2, cy: 0.55, dur: 3, life: 16, tip: 1, echo: 2 })); return null; }
         if (o.n === 'heavy_quake') { use(pn, () => { puff(o.x, o.y, 1.4); light(o.x, o.y, 1.4, 20, 0.5); }); return null; } } catch (x) { console.warn('kf spr', x); } } return sp0.apply(this, arguments); }; })();
   const fl0 = VX.flash; VX.flash = function (n) { if (WP() && H.act && !(H.act.mvx && H.act.mvx.hiden)) return; return fl0.apply(this, arguments); };   // 全螢幕白閃只留給秘傳
-  G.KF = { scar, X3, tick: v => { clk += v; }, BL, T, PAL, use, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
+  G.KF = { scar, X3, tick: v => { clk += v; }, BL, T, PAL, mkT, use, mine, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
 })();

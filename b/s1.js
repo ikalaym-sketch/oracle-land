@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.835.0',
+  VER: 'r3.835.1',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -14072,7 +14072,7 @@ try{(function(){
       body(rot, sx, sy) { a.bd = rot || (sx !== undefined && sx !== 1) || (sy !== undefined && sy !== 1) ? [rot || 0, sx === undefined ? 1 : sx, sy === undefined ? 1 : sy] : null; },
       hop(h) { H.hop = Math.max(0, h) * HH() * S(H.y); MV2.hopA = h > 0 ? a : null; },
       turn(f) { H.face = f; a.face0 = f; },
-      later(n, fn) { G.STORY.later(n, () => { if (a._cut === 1) return; try { fn(c); } catch (x) { console.warn('mv2 later', x); } }); },
+      later(n, fn) { G.STORY.later(n, () => { if (a._cut === 1) return; try { inPal(() => fn(c)); } catch (x) { console.warn('mv2 later', x); } }); },
       at(dx, dz) { const k = HH() * S(H.y); return [H.x + a.face0 * dx * k, H.y, (dz || 0) * k]; },
 
       hit(o) { if (a._cut === 1) return []; let hits = VX.area(Object.assign({ face: a.face0 }, o));
@@ -14138,7 +14138,9 @@ try{(function(){
     a.mvx = { def: d, mul, fin, hiden, hit: 0 }; a.face0 = H.face; a.ev = []; a.T = d.T; a.c = { cx: [d.cx || d.T - 8, d.cx || d.T - 8] }; a.kind = d.kind || (hiden ? 'ult' : d.cat === '架' ? 'guard' : 'skill');
     if (!hiden) { if (prev && !prev.tEnd) prev.tEnd = G.playT; MV2.hist.push({ a, id: Object.keys(MV2.D[W.curId()]).find(k => MV2.D[W.curId()][k] === d), cat: d.cat, t0: G.playT, tEnd: G.playT + d.T, hit: 0 }); if (MV2.hist.length > 8) MV2.hist.shift(); }
     if (d.inv) H.inv = Math.max(H.inv, d.inv); }
-  function tick(a) { const m = a.mvx, c = ctxOf(a); try { m.def.run(c, H.t); } catch (x) { console.warn('mv2', x); if (a.mvx && a.mvx.def) a.mvx.def.run = () => {}; }
+
+  const inPal = fn => G.KF && G.KF.mine ? G.KF.mine(fn) : fn();
+  function tick(a) { const m = a.mvx, c = ctxOf(a); try { inPal(() => m.def.run(c, H.t)); } catch (x) { console.warn('mv2', x); if (a.mvx && a.mvx.def) a.mvx.def.run = () => {}; }
     const h = MV2.hist[MV2.hist.length - 1]; if (h && h.a === a && H.t >= a.T - 1) h.tEnd = G.playT; }
 
   function startHiden(R) { const hd = (MV2.HD[R.wid] || []).find(x => x.id === R.id); H.hidenRdy = null; if (!hd) return;
@@ -14170,7 +14172,9 @@ try{(function(){
     lane(c, t, t0, t1, y) { if (t < t0 || t > t1) return; const ny = H.y + (y - H.y) / (t1 - t + 1); if (SC.walkable(H.x, ny)) H.y = ny; },
     okY(y0, d) { const n = Math.ceil(Math.abs(d) / 6); let y = y0; for (let i = 1; i <= n; i++) { const q = y0 + d * i / n; if (!SC.walkable(H.x, q)) break; y = q; } return y; },
     put(x, y) { if (SC.walkable(x, y)) { H.x = x; H.y = y; return true; } return false; },
-    from1: f => function (c, t) { if (t >= 1) f(c, t); },
+
+    line(c, t, n) { const m = c.a.mvx; if (t === 1) { const e = MX.tgt(c, 9, 1.3, 0.3); m.lnY = e && Math.abs(e.y - H.y) > 0.25 * c.hh && (G.IN.my || 0) * Math.sign(e.y - H.y) > -0.2 ? MX.okY(H.y, e.y - H.y) : undefined; } if (m.lnY !== undefined && t <= n) MX.lane(c, t, 1, n, m.lnY); },
+    from1: (f, n) => function (c, t) { if (t >= 1) { if (n) MX.line(c, t, n); f(c, t); } },
     keep(c, n) { c.a._mcMin = Math.max(c.a._mcMin || 0, n); } };
   MV2.play = id => { const wid = W.curId(), hd = (MV2.HD[wid] || []).find(x => x.id === id); if (hd) startHiden({ k: 0, id, wid, test: 1 }); };
 })();
@@ -19228,7 +19232,7 @@ try{(function(){
   const chest = e => [e.x, e.y - (e.lz || 0) - 0.55 * HH() * S(e.y) * Math.min(1.6, e.ratio || 1)];
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments);
     for (const e of G.E) { if (!(e.lz > 0 || e.lzv)) continue; e.lzv = (e.lzv || 0) - GR; e.lz = (e.lz || 0) + e.lzv; e.stun = Math.max(e.stun || 0, 2);
-      if (e.lz <= 0) { const hard = e.lzv < -9; e.lz = 0; e.lzv = 0; dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26); if (hard) { KF().puff(e.x, e.y, 0.8); SC.shake = Math.max(SC.shake || 0, 4); } } } };
+      if (e.lz <= 0) { const hard = e.lzv < -9; e.lz = 0; e.lzv = 0; KF().mine(() => dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26)); if (hard) { KF().mine(() => KF().puff(e.x, e.y, 0.8)); SC.shake = Math.max(SC.shake || 0, 4); } } } };
   const do0 = G.drawOni; G.drawOni = function (e) { if (!(e && e.lz > 0)) return do0.apply(this, arguments); const ctx = G.ctx, s = S(e.y), k = HH() * s;
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.12, 0.35 - e.lz / k * 0.1) + ')'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.4 * k * (e.ratio || 1), 0.1 * k, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(0, -e.lz); try { return do0.apply(this, arguments); } finally { ctx.restore(); } };
@@ -19392,13 +19396,6 @@ try{(function(){
 
 
 
-
-
-
-
-
-
-
 'use strict';
 (function () {
   const VX = G.VX, H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y), TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -19419,10 +19416,13 @@ try{(function(){
     lance: { ink: '80,68,40', deep: '150,132,92', mid: '220,205,160', lite: '248,240,214', ice: '235,222,185', hot: '255,250,236', fog: '196,188,165' },
     sakura: { ink: '90,20,50', deep: '200,70,120', mid: '245,130,170', lite: '255,200,220', ice: '255,180,205', hot: '255,244,248', fog: '225,170,190' },
     gale: { ink: '10,60,52', deep: '25,120,100', mid: '80,205,165', lite: '175,245,215', ice: '150,235,205', hot: '232,255,245', fog: '150,180,160' } };
+  PAL.tama = Object.assign({}, PAL.ember);
   for (const k in PAL) PAL[k].T = mkT(PAL[k]);
   const T = PAL.moon.T; let cur = PAL.moon;
 
   const use = (name, fn) => { const p = cur; cur = PAL[name] || PAL.moon; try { return fn(); } finally { cur = p; } };
+
+  const mine = fn => use(WP() || 'tama', fn);
   const X3 = () => true;
   const under = (ctx, C, x, y, w, h, a) => { const g = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'source-over'; spr(ctx, C.T.sh, x, y, w, h, a); ctx.globalCompositeOperation = g; };
   const spr = (ctx, im, x, y, w, h, a) => { if (a <= 0.004 || w < 0.5) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(im, x - w / 2, y - (h || w) / 2, w, h || w); ctx.globalAlpha = 1; };
@@ -19640,7 +19640,7 @@ try{(function(){
   wrapVX('streak', (o, pn) => { if (pn === 'lance') motes(o.x, o.y, o.cy || 0.55, Math.min(8, o.n || 5), { ang: o.ang !== undefined ? -o.ang : ((o.face || 1) > 0 ? Math.PI : 0), spread: 0.25, sp: 1.6, life: 14, rx: 0.3 }); return {}; });
   wrapVX('wind', (o, pn) => { if (pn !== 'gale') return false; leaves(o.x, o.y, (o.cy || 0.45), Math.min(8, (o.n || 4) + 2), { sp: 1.3, life: 36, rx: (o.r || 1.2) * 0.6, rz: 0.3 }); sweepDust(o.x, o.y, o.face || 1, (o.r || 1.2) * 0.9, -Math.PI, Math.PI, 6, 0.6); return {}; });
   wrapVX('smoke', (o, pn) => { if (pn !== 'gale' && pn !== 'ember') return false; puff(o.x, o.y, Math.min(1.5, (o.r || 0.2) * 4), 30); return {}; });
-  (function f2() { if (!VX.s2) return setTimeout(f2, 50); const s0 = VX.s2; VX.s2 = function (n, o) { const pn = WP(); if (pn && o && heroFx(o) && typeof n === 'string') { try { const r = use(pn, () => {
+  (function f2() { if (!VX.s2) return setTimeout(f2, 50); const s0 = VX.s2; VX.s2 = function (n, o) { const pn = WP() || (typeof n === 'string' && /^fx_crack/.test(n) && G.SLASHFX && G.SLASHFX.curEl() !== 'none' ? 'tama' : null); if (pn && o && heroFx(o) && typeof n === 'string') { try { const r = use(pn, () => {
         if (/^fx_crack/.test(n)) { crack(o.x, o.y, (o.k || 0.9) * 1.15, o.life || 40, /glow/.test(n)); return null; }
         if (n === 'fx_dust') { puff(o.x, o.y, Math.min(2, (o.k || 0.5) * 1.4)); return null; }
         if (n === 'fx_pillar') { light(o.x, o.y, 0.9, o.life || 16, 0.55, 1.2); embers(o.x, o.y, 0.3, 10, { up: 2.4, sp: 0.2, life: 30 }); return null; }
@@ -19652,7 +19652,7 @@ try{(function(){
         if (o.n === 'fx_tier_yari_master') { use(pn, () => stab({ x: o.x - (o.flip ? -1 : 1) * 1.6 * k, y: o.y, f: o.flip ? -1 : 1, len: 2.4, w: 0.2, cy: 0.55, dur: 3, life: 16, tip: 1, echo: 2 })); return null; }
         if (o.n === 'heavy_quake') { use(pn, () => { puff(o.x, o.y, 1.4); light(o.x, o.y, 1.4, 20, 0.5); }); return null; } } catch (x) { console.warn('kf spr', x); } } return sp0.apply(this, arguments); }; })();
   const fl0 = VX.flash; VX.flash = function (n) { if (WP() && H.act && !(H.act.mvx && H.act.mvx.hiden)) return; return fl0.apply(this, arguments); };
-  G.KF = { scar, X3, tick: v => { clk += v; }, BL, T, PAL, use, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
+  G.KF = { scar, X3, tick: v => { clk += v; }, BL, T, PAL, mkT, use, mine, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("111_katana_fx.js："+(e&&e.message));console.error("111_katana_fx.js",e)}
@@ -28615,4 +28615,4 @@ G.YFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[996,"04_ui.js"],[1226,"05_dialog.js"],[1399,"06_story_ch1.js"],[1811,"07_rpg.js"],[1973,"13_weapons.js"],[2077,"15_skill.js"],[2303,"08_menu.js"],[2366,"16_growth.js"],[2709,"14_cheat.js"],[2736,"17_menu2.js"],[2784,"18_world.js"],[2886,"19_ui8.js"],[2936,"10_banter.js"],[3069,"11_npclife.js"],[3132,"20_npcdata.js"],[3333,"20_npc.js"],[3558,"21_shop.js"],[3680,"22_event.js"],[3982,"23_warp.js"],[4057,"24_nav.js"],[4203,"25_walk.js"],[4268,"26_boss.js"],[5044,"27_boss_kappa.js"],[5229,"28_trial.js"],[5337,"29_boss_kyubi.js"],[5629,"30_boss_raiju.js"],[5819,"31_boss_oni.js"],[6002,"32_boss_orochi.js"],[6243,"33_boss_osakabe.js"],[6440,"34_boss_shuten.js"],[6595,"35_boss_tsuchigumo.js"],[6793,"36_boss_watatsumi.js"],[6947,"37_boss_izanami.js"],[7095,"38_boss_omagatsuhi.js"],[7324,"39_boss_ibaraki.js"],[7511,"40_boss_doma.js"],[7683,"41_boss_yoshitsune.js"],[7855,"42_boss_susanoo.js"],[7982,"43_boss_seimei.js"],[8127,"44_boss_ezo.js"],[8277,"45_boss_mini.js"],[8526,"46_boss_hidden.js"],[8740,"47_partner.js"],[8844,"48_occlude.js"],[8951,"49_party.js"],[9186,"50_party_kit.js"],[9480,"51_party_grow.js"],[9612,"52_hub.js"],[9914,"53_quest.js"],[10196,"54_story_a.js"],[10411,"54_story_b.js"],[10644,"54_story_c.js"],[10838,"55_wpn_v2.js"],[11495,"56_camera.js"],[11572,"57_mem.js"],[11616,"58_forge.js"],[11958,"59_stage.js"],[12066,"60_pkit2.js"],[12149,"61_qwave.js"],[12249,"62_doma.js"],[12301,"63_text.js"],[12456,"64_fix.js"],[12502,"65_maps.js"],[12603,"66_lines.js"],[12713,"67_cast.js"],[12872,"68_xue.js"],[12972,"69_items.js"],[13046,"70_ending.js"],[13109,"71_dungeon.js"],[13157,"72_testui.js"],[13552,"73_diff.js"],[13644,"74_endui.js"],[13753,"75_partyup.js"],[13833,"76_vfx.js"],[14033,"77_moves.js"],[14180,"78_mv_ranged.js"],[14220,"81_hiden.js"],[14264,"83_skills.js"],[14337,"84_fxkit.js"],[14440,"85_normal.js"],[14517,"86_fx2.js"],[14590,"87_story2.js"],[14853,"88_rune.js"],[15255,"89_obj.js"],[15371,"90_fix.js"],[15408,"91_pfx.js"],[15530,"92_lab.js"],[16131,"93_kassen.js"],[17135,"94_gojo.js"],[17313,"95_board.js"],[17458,"96_choice.js"],[17511,"97_partner5.js"],[17639,"98_explore.js"],[17777,"99_partner6.js"],[17960,"100_meibutsu.js"],[18119,"101_shop2.js"],[18210,"102_fstory.js"],[18362,"103_title.js"],[18429,"104_side.js"],[18500,"105_forge2.js"],[18592,"106_play.js"],[18661,"107_ux2.js"],[18758,"108_route.js"],[18862,"109_katana.js"],[19198,"110_katana_hiden.js"],[19367,"111_katana_fx.js"],[19660,"112_nodachi.js"],[20010,"113_naginata.js"],[20304,"115_yumi.js"],[20720,"116_yari_fx.js"],[21226,"117_teppo.js"],[21717,"118_progress.js"],[21775,"119_banter2.js"],[21835,"120_pfx2.js"],[22164,"122_bal.js"],[22337,"124_statui.js"],[22404,"125_scenefix.js"],[22473,"126_peak.js"],[22596,"127_forge3.js"],[22666,"128_bunshin.js"],[22721,"129_magatama.js"],[23207,"130_icons.js"],[23256,"131_foes.js"],[23462,"132_shieldfx.js"],[23517,"133_bal10.js"],[23565,"134_econ.js"],[23704,"136_fort.js"],[23816,"137_props.js"],[23908,"138_feather.js"],[24007,"139_foeai.js"],[24404,"140_events.js"],[24473,"141_wboss.js"],[24544,"142_yvent.js"],[24714,"143_yaff.js"],[24796,"144_rebirth.js"],[24922,"145_leon.js"],[25258,"146_bgm.js"],[25338,"147_hubview.js"],[25384,"148_link.js"],[25453,"149_main1.js"],[25775,"151_side1.js"],[26304,"154_doma.js"],[26388,"155_heroxue.js"],[26517,"157_hubwar.js"],[27349,"160_hwside.js"],[27478,"161_hud2.js"],[27607,"162_fx3.js"],[27671,"163_heart.js"],[28155,"167_pskill.js"],[28273,"168_wfx.js"],[28437,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[996,"04_ui.js"],[1226,"05_dialog.js"],[1399,"06_story_ch1.js"],[1811,"07_rpg.js"],[1973,"13_weapons.js"],[2077,"15_skill.js"],[2303,"08_menu.js"],[2366,"16_growth.js"],[2709,"14_cheat.js"],[2736,"17_menu2.js"],[2784,"18_world.js"],[2886,"19_ui8.js"],[2936,"10_banter.js"],[3069,"11_npclife.js"],[3132,"20_npcdata.js"],[3333,"20_npc.js"],[3558,"21_shop.js"],[3680,"22_event.js"],[3982,"23_warp.js"],[4057,"24_nav.js"],[4203,"25_walk.js"],[4268,"26_boss.js"],[5044,"27_boss_kappa.js"],[5229,"28_trial.js"],[5337,"29_boss_kyubi.js"],[5629,"30_boss_raiju.js"],[5819,"31_boss_oni.js"],[6002,"32_boss_orochi.js"],[6243,"33_boss_osakabe.js"],[6440,"34_boss_shuten.js"],[6595,"35_boss_tsuchigumo.js"],[6793,"36_boss_watatsumi.js"],[6947,"37_boss_izanami.js"],[7095,"38_boss_omagatsuhi.js"],[7324,"39_boss_ibaraki.js"],[7511,"40_boss_doma.js"],[7683,"41_boss_yoshitsune.js"],[7855,"42_boss_susanoo.js"],[7982,"43_boss_seimei.js"],[8127,"44_boss_ezo.js"],[8277,"45_boss_mini.js"],[8526,"46_boss_hidden.js"],[8740,"47_partner.js"],[8844,"48_occlude.js"],[8951,"49_party.js"],[9186,"50_party_kit.js"],[9480,"51_party_grow.js"],[9612,"52_hub.js"],[9914,"53_quest.js"],[10196,"54_story_a.js"],[10411,"54_story_b.js"],[10644,"54_story_c.js"],[10838,"55_wpn_v2.js"],[11495,"56_camera.js"],[11572,"57_mem.js"],[11616,"58_forge.js"],[11958,"59_stage.js"],[12066,"60_pkit2.js"],[12149,"61_qwave.js"],[12249,"62_doma.js"],[12301,"63_text.js"],[12456,"64_fix.js"],[12502,"65_maps.js"],[12603,"66_lines.js"],[12713,"67_cast.js"],[12872,"68_xue.js"],[12972,"69_items.js"],[13046,"70_ending.js"],[13109,"71_dungeon.js"],[13157,"72_testui.js"],[13552,"73_diff.js"],[13644,"74_endui.js"],[13753,"75_partyup.js"],[13833,"76_vfx.js"],[14033,"77_moves.js"],[14184,"78_mv_ranged.js"],[14224,"81_hiden.js"],[14268,"83_skills.js"],[14341,"84_fxkit.js"],[14444,"85_normal.js"],[14521,"86_fx2.js"],[14594,"87_story2.js"],[14857,"88_rune.js"],[15259,"89_obj.js"],[15375,"90_fix.js"],[15412,"91_pfx.js"],[15534,"92_lab.js"],[16135,"93_kassen.js"],[17139,"94_gojo.js"],[17317,"95_board.js"],[17462,"96_choice.js"],[17515,"97_partner5.js"],[17643,"98_explore.js"],[17781,"99_partner6.js"],[17964,"100_meibutsu.js"],[18123,"101_shop2.js"],[18214,"102_fstory.js"],[18366,"103_title.js"],[18433,"104_side.js"],[18504,"105_forge2.js"],[18596,"106_play.js"],[18665,"107_ux2.js"],[18762,"108_route.js"],[18866,"109_katana.js"],[19202,"110_katana_hiden.js"],[19371,"111_katana_fx.js"],[19660,"112_nodachi.js"],[20010,"113_naginata.js"],[20304,"115_yumi.js"],[20720,"116_yari_fx.js"],[21226,"117_teppo.js"],[21717,"118_progress.js"],[21775,"119_banter2.js"],[21835,"120_pfx2.js"],[22164,"122_bal.js"],[22337,"124_statui.js"],[22404,"125_scenefix.js"],[22473,"126_peak.js"],[22596,"127_forge3.js"],[22666,"128_bunshin.js"],[22721,"129_magatama.js"],[23207,"130_icons.js"],[23256,"131_foes.js"],[23462,"132_shieldfx.js"],[23517,"133_bal10.js"],[23565,"134_econ.js"],[23704,"136_fort.js"],[23816,"137_props.js"],[23908,"138_feather.js"],[24007,"139_foeai.js"],[24404,"140_events.js"],[24473,"141_wboss.js"],[24544,"142_yvent.js"],[24714,"143_yaff.js"],[24796,"144_rebirth.js"],[24922,"145_leon.js"],[25258,"146_bgm.js"],[25338,"147_hubview.js"],[25384,"148_link.js"],[25453,"149_main1.js"],[25775,"151_side1.js"],[26304,"154_doma.js"],[26388,"155_heroxue.js"],[26517,"157_hubwar.js"],[27349,"160_hwside.js"],[27478,"161_hud2.js"],[27607,"162_fx3.js"],[27671,"163_heart.js"],[28155,"167_pskill.js"],[28273,"168_wfx.js"],[28437,"169_yarifx.js"]];

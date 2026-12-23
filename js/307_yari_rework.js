@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 307_yari_rework.js
- * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
- * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  *           ・移除四個特技（回身刺、不動構、一文字、車返）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・技：一番槍（拿掉落雷，敵人頂在槍尖一路推）、槍花繚亂（改成槍影連擊：時間／距離／多方向）、
  *                 挑月（挑起→橫劈擊飛）、針山 → 一文字（沿直線貫穿、路上依序炸開）。除了奧義都沒有雷。
@@ -141,7 +141,7 @@
         if (!m.mode) { m.mode = 'ch'; m.ch = 0; const r = unitAct('charge'); if (r) c.a.r = r; }
         if (m.mode === 'ch') { if (t > 4 && (OTH || moving()) || m.ch >= FULL) { m.mode = 'go'; m.g0 = t; m.full = m.ch >= FULL; const r = unitAct('thrust'); if (r) c.a.r = r; m.s1 = Math.max(3, Math.min(KT.ST(c), 14)); c.a.T = t + m.s1 + 14 + (L >= 5 ? 10 : 0); }
           else { m.ch++; c.a.T = t + 30; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 500; c.a.animMs = Math.min(nat - 1, m.ch * TK); if (L >= 3) G.BUFF.add('armor', 1, 4);
-            if (m.ch % 10 === 0) NF.dust(H.x, H.y, k, 0.3 + m.ch / FULL * 0.5); if (m.ch === FULL - 1) { tag('蓄滿！'); G.KF.light && G.KF.light(H.x, H.y, 1.0, 16, 0.5, 0.5); } return; } }
+            if (m.ch % 10 === 0) NF.dust(H.x, H.y, k, 0.3 + m.ch / FULL * 0.5); if (m.ch === FULL - 1) { tag('蓄滿！'); G.KF.mine(() => G.KF.light(H.x, H.y, 1.0, 16, 0.5, 0.5)); } return; } }
         const u = t - m.g0; c.a.animMs = u * TK; const len = m.full ? 4.2 : 2.6;
         const go = (mm, a) => { stab(c, len, a, m.full ? 1.6 : 1.2, m.full ? {} : { yr: 'A02' }); const hs = line(c, { len, ang: a, m: mm * (m.full ? 1.6 : 1), lv: 'heavy', kb: m.full ? 0 : 2.0 }); if (m.full) for (const e of hs) NF.fly(e, 1.3, 3.0, c.f); stop(m.full ? 10 : 7); shake(m.full ? 7 : 4); };
         if (u === m.s1) go(1.9, 0); if (L >= 5 && u === m.s1 + 10) go(1.1, 0.05); },
@@ -172,7 +172,8 @@
       wrap('rise', (x, y, d, s2) => { const k = K(y); SF.stab('ng_C1', x, y, 1, 2.6 * k * (s2 || 1), -PI / 2, { big: 1.2, life: 360 }); });
       wrap('strike', (x, y, k) => { SF.stab('ng_C1', x, y - 4.5 * k, 1, 4.4 * k, PI / 2, { big: 1.3, life: 300, noFx: 1 }); SF.fxSpr('ng_E3', x, y - 0.3 * k, { life: 360, s: 0.45, mode: 'lighter', a: 0.95, ink: 0.4 }); NF.dust(x, y, k, 0.8); });
       wrap('held', () => null); wrap('guard', () => null); wrap('tb', () => null);
-      const VT = G.VX.thrust; G.VX.thrust = function (o) { if (hdOn() && o) { try { const f = o.face || o.f || 1, k = K(o.y), big = o.big || 1; SF.stab('ng_C1', o.x + f * 0.1 * k, o.y - (o.cy || 0.55) * k, f, (o.len || 1.8) * k, o.ang || 0, { big: 1.1 * big, life: Math.max(240, (o.life || 10) * 30), yr: yid(o.len || 1.8) }); return null; } catch (e) { } }
+      const VT = G.VX.thrust; G.VX.thrust = function (o) { const mv = o && H.act && H.act.mvx && !H.act.mvx.norm && W.curId() === 'yari';   /* 招式命中後的追擊刺（點星）也走新刀光，不再是固定紫色的舊雷槍 */
+        if ((hdOn() || mv) && o) { try { const f = o.face || o.f || 1, k = K(o.y), big = o.big || 1; SF.stab('ng_C1', o.x + f * 0.1 * k, o.y - (o.cy || 0.55) * k, f, (o.len || 1.8) * k, o.ang || 0, { big: 1.1 * big, life: Math.max(240, (o.life || 10) * 30), yr: yid(o.len || 1.8) }); return null; } catch (e) { } }
         const A = H.act; if (o && A && W.curId() === 'yari' && A.kind === 'ult' && SF.yr && G.KTSLASH !== false && G.YRMESH !== false) { try { A._yrn = (A._yrn || 0) + 1; const f = o.face || o.f || 1, k = K(o.y); A._ndk = 1; SF.stab('ng_C1', o.x + f * 0.1 * k, o.y - (o.cy || 0.55) * k, f, (o.len || 1.8) * k, o.ang || 0, { big: o.big || 1, life: Math.max(240, (o.life || 10) * 30), yr: A._yrn % 10 === 0 ? 'U05' : 'U04' }); return null; } catch (e) { } }   /* r3.741.0 奧義天沼矛：前九刺 U04、第十刺 U05 */
         return VT.apply(this, arguments); }; }
     G.YRW = Object.assign({ fixed_line: 1, shaft_gate: 1 }, RUN);

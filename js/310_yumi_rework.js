@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.537.0  (2026-12-06)　破壞矢裂地改野太刀同款
- * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  *           ・移除四個特技（移步回射、展弦封路、標位貫矢、凝神追點）。
  *           ・技：三連矢 → 破壞矢（蓄力一箭，飛過的地面依序炸裂）；追魂矢（蓄力擊退箭 → 後跳 → 多支追魂矢）；
  *                 爆裂矢補 Lv7／Lv10；天弓照舊。
@@ -91,7 +91,7 @@
         if (t === 46) { const T = nearN(c, n, 10); for (let i = 0; i < n; i++) { const tg = T.length ? T[i % T.length] : null; c.later(i * 2, () => shot(c, { m: 0.55, home: tg, turn: 0.16, ang: (i - (n - 1) / 2) * 0.12, spd: 0.4, range: 11, lv: 'mid',
               onHit: e => { if (lv >= 5) markE(e, 20); if (lv >= 10) { boom(e.x, e.y, K(e.y), 0.6); c.hit({ shape: 'circle', x: e.x, y: e.y, r: 0.8, m: 0.4, lv: 'mid', kind: 'blunt' }); } } }, 0)); } } } };
 
-    /* ================= 招式（12 招）：每招都帶身法；判定寬＝風壓特效寬 ================= */
+    /* ================= 招式（12 招）：每招都帶身法；命中寬度用 hw 指定，箭的外形不變 ================= */
     const MX = MV2.mx, HW = [0.6, 0.6, 0.9], TAU = 6.2832, len = (c, T, cx, kp) => { c.a.T = T; if (c.a.c) c.a.c.cx = [cx, cx]; MX.keep(c, kp === undefined ? cx - 2 : kp); };
     const relOf = n => { const r = unitAct(n), ev = r && r.c && r.c.ev && r.c.ev[0], d = r && r.c && r.c.dur; return ev && d ? Math.max(0.2, Math.min(0.8, ev.at / d)) : 0.45; };
     const muz2 = c => (W.muzzle && W.muzzle()) || [H.x + c.f * 0.42 * c.hh, H.y - (H.hop || 0) - 0.68 * c.hh];
@@ -102,9 +102,10 @@
     const draw = c => SF.rCharge(c.a, muz2(c));
     const fr = (c, d) => [H.x + c.f * d * c.hh, H.y];
     const trail = (c, t, n, sc) => { if (t % n === 0) NF.dust(H.x - c.f * 0.35 * c.hh, H.y, c.hh, sc || 0.4); };
-    const leaves = (z, n) => { try { G.KF.leaves(H.x, H.y, z || 0.5, n || 7, { sp: 1.6, life: 32, rx: 0.7 }); } catch (x) { } };
-    const gust = (c, s) => SF.fxSpr('fx_wake', H.x - c.f * 0.5 * c.hh, H.y - (H.hop || 0) - 0.5 * c.hh, { f: c.f, life: 240, s: (s || 0.55) * 1.5, sx0: 0.5, sx1: 1.4, mode: 'lighter', a: 0.8, ink: 0.3 });
+    const leaves = (z, n) => { try { G.KF.mine(() => G.KF.leaves(H.x, H.y, z || 0.5, n || 7, { sp: 1.6, life: 32, rx: 0.7 })); } catch (x) { } };
+    const gust = (c, s) => SF.fxSpr('fx_gust', H.x - c.f * 0.5 * c.hh, H.y - (H.hop || 0) - 0.5 * c.hh, { f: c.f, life: 240, s: (s || 0.55) * 1.5, sx0: 0.5, sx1: 1.4, mode: 'lighter', a: 0.8, ink: 0.3 });
     const ring = (x, y, s) => SF.fxSpr('ym_E1', x, y, { life: 420, s: s || 0.8, sx0: 0.4, sx1: 1.25, sy: 0.75, mode: 'lighter', a: 0.8, ink: 0.4 });
+    const spk = () => { const el = SF.curEl(); return el === 'none' || el === 'fire' ? undefined : SF.ramp(0.36); };   /* 蓄力火星的顏色：有屬性就跟屬性 */
     const slowE = e => { e.db = e.db || {}; e.db.slow = 40; e.slowT = 150; };
 
     const RUN = {
@@ -155,11 +156,11 @@
       piercing_shot(c, t) { const L = lv(), k = c.hh, r = c.a.mvx.r0 || (c.a.mvx.r0 = relOf('thrust')); if (t === 1) { len(c, 40, 29); NF.dust(H.x, H.y, k, 1.0); }
         if (t <= 10) { const a = MX.eo((t - 1) / 10), b = MX.eo(t / 10); MX.adv(c, 2.0 * (b - a), 1.1); c.body(0.24, 1.03, 0.9); if (t % 3 === 0) c.ghost(12); trail(c, t, 2, 0.5); if (t === 4) gust(c, 0.7); c.inv(2); } else c.body(t < 17 ? -0.08 : t < 27 ? -0.16 * (1 - (t - 17) / 10) : 0, 1, t < 14 ? 0.9 : 1);
         MX.seg(c, t, [[1, 11, 'slide', 0.35, 0.6], [11, 17, 'thrust', r * 0.55, r], [17, 99, 'thrust', r, 1]]); if (t === 11) { const [x, y] = fr(c, 0.35); NF.split(x, y, k, 0.7); NF.dust(x, y, k, 0.9); shake(4); draw(c); } if (t === 14) draw(c); MX.go(c, t, 18, 24, -0.35);
-        if (t === 17) { arrow(c, { m: 1.6, pierce: 6, range: 11, def: L >= 3 ? 30 : 15, hw: L >= 5 ? 1.2 : 0.9 }, 2); G.KF.qi && G.KF.qi({ x: H.x + c.f * 5.2 * k, y: H.y, z: 0.66, ang: 0, len: 10, w: 0.05, dur: 2, life: 14, motes: 4 }); stop(6); shake(5); } },
+        if (t === 17) { arrow(c, { m: 1.6, pierce: 6, range: 11, def: L >= 3 ? 30 : 15, hw: L >= 5 ? 1.2 : 0.9 }, 2); G.KF.mine(() => G.KF.qi({ x: H.x + c.f * 5.2 * k, y: H.y, z: 0.66, ang: 0, len: 10, w: 0.05, dur: 2, life: 14, motes: 4 })); stop(6); shake(5); } },
       /* 躍空滿弦：躍上半空拉滿半秒，巨箭命中爆開，後座力把人推回地面 */
       full_aim(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U0 = 10, F = 37, B = 52, up = 1.3; if (t === 1) { len(c, 66, 54); m.mode = 'ch'; m.ch = 0; m.fl = F; NF.dust(H.x, H.y, k, 1.2); NF.chips(H.x, H.y, k, 0.6); leaves(0.3, 8); }
         if (t <= U0) { c.hop(up * MX.eo(t / U0)); MX.go(c, t, 1, U0, -0.35); if (t === 4 || t === 8) c.ghost(12); } else if (t <= F) c.hop(up + Math.sin((t - U0) * 0.22) * 0.03); else if (t < B) { const q = (t - F) / (B - F); c.hop(up * (1 - q * q)); MX.go(c, t, F + 1, B - 1, -1.3); }
-        if (t < F) { m.ch = t; if (L >= 3) G.BUFF.add('armor', 1, 4); if (t > U0 && t % 7 === 0) draw(c); if (t > U0 && t % 2 === 0) { const M = muz2(c), a = rnd(0, TAU), R = rnd(0.4, 0.8) * k; SF.sprP('fire_ember', M[0] + Math.cos(a) * R, M[1] + Math.sin(a) * R, -Math.cos(a) * R / 12, -Math.sin(a) * R / 12, { big: rnd(0.35, 0.6), life: 200 }); } } else m.mode = 'go';
+        if (t < F) { m.ch = t; if (L >= 3) G.BUFF.add('armor', 1, 4); if (t > U0 && t % 7 === 0) draw(c); if (t > U0 && t % 2 === 0) { const M = muz2(c), a = rnd(0, TAU), R = rnd(0.4, 0.8) * k; SF.sprP('fire_ember', M[0] + Math.cos(a) * R, M[1] + Math.sin(a) * R, -Math.cos(a) * R / 12, -Math.sin(a) * R / 12, { big: rnd(0.35, 0.6), life: 200, col: spk() }); } } else m.mode = 'go';
         const r = m.r0 || (m.r0 = relOf('thrust')); MX.seg(c, t, [[1, 9, 'jump_start', 0.2, 1], [9, F, 'jump_start', 1, 1], [F, B, 'backstep', 0.5, 0.6], [B, 99, 'land', 0.15, 1]]); c.body(t <= U0 ? -0.1 : t < F ? 0.1 : t < B ? -0.4 * (1 - (t - F) / (B - F)) : 0, 1, t >= B && t < B + 6 ? 0.86 : 1);
         const go = (mm, big) => { let ex = 0; const M = muz2(c); arrow(c, { m: mm, pierce: 99, range: 16, spd: 0.75, fall: 0.26, onHit: e => { NF.fly(e, 1.2, 2.6, c.f); if (big && !ex) { ex = 1; const x = e.x, y = e.y, kk = K(y); NF.split(x, y, kk, 1.35); boom(x, y, kk, 1.5); ring(x, y, 1.1); c.hit({ shape: 'circle', x, y, r: 1.3, m: 0.6, lv: 'heavy', kind: 'blunt', skip: [e] }); shake(8); } } }, 2);
           SF.fxSpr('ym_C2', M[0], M[1], { f: c.f, rot: PI / 2, life: 340, s: big ? 0.9 : 0.6, sx0: 0.4, sx1: 1.5, mode: 'lighter', a: 0.9, ink: 0.4 }); stop(big ? 8 : 5); shake(big ? 6 : 3); };
@@ -185,9 +186,10 @@
       if (t <= 8) { MX.lane(c, t, 1, 8, m.y1); c.body(0.16 * m.s * Math.sin(t / 8 * PI)); if (t === 3 || t === 6) c.ghost(12); } else c.body(0); const r = m.r0 || (m.r0 = relOf('counter')); MX.seg(c, t, [[1, 9, 'dodge', 0.3, 0.7], [9, 17, 'counter', r * 0.5, r], [17, 99, 'counter', r, 1]]); if (t === 12) draw(c);
       if (t === 17) { arrow(c, { m: 1.0 }, 1); c.move(-0.08, 0); stop(2); } };
     const SFCC = function (c, e) { const m = c.a.mvx, k = c.hh; if (m.mode === 'ctr' || (m.t || 0) > 16) return; m.mode = 'ctr'; m.c0 = m.t || 1; c.a.T = m.c0 + 36; if (c.a.c) c.a.c.cx = [m.c0 + 24, m.c0 + 24]; MX.keep(c, m.c0 + 12); c.inv(26); c.ghost(20); leaves(0.6, 12); gust(c, 0.8);
-      if (e) { const s = Math.sign(e.x - H.x) || c.f, bx = e.x + s * (1.0 * k + G.bodyX(e)); if (Math.abs(e.x - H.x) < 4 * k && SC.walkable(bx, e.y)) { H.x = bx; H.y = e.y; } c.turn(Math.sign(e.x - H.x) || c.f); } NF.dust(H.x, H.y, k, 0.8); G.KF.light && G.KF.light(H.x, H.y, 1.0, 14, 0.5, 0.6); KT.tag && KT.tag(e, '閃', '#ffe9b8'); };
+      if (e) { const s = Math.sign(e.x - H.x) || c.f, bx = e.x + s * (1.0 * k + G.bodyX(e)); if (Math.abs(e.x - H.x) < 4 * k && SC.walkable(bx, e.y)) { H.x = bx; H.y = e.y; } c.turn(Math.sign(e.x - H.x) || c.f); } NF.dust(H.x, H.y, k, 0.8); G.KF.mine(() => G.KF.light(H.x, H.y, 1.0, 14, 0.5, 0.6)); KT.tag && KT.tag(e, '閃', '#ffe9b8'); };
 
-    for (const id in RUN) RUN[id] = MX.from1(RUN[id]); const SF1 = MX.from1(SFC);
+    const LN = { quick_shot: 5, covered_step: 10, piercing_shot: 10, full_aim: 10, denial_shot: 10 };   /* 出手前對準敵人那一排的格數 */
+    for (const id in RUN) RUN[id] = MX.from1(RUN[id], LN[id]); const SF1 = MX.from1(SFC);
     /* 秘傳：射出的箭改用普攻同一套弓元件（屬性換色）；奧義不動 */
     const HDW = new Map(); const hdWrap = (fn) => { if (fn.__ymh) return fn; const w = function (c, t) { const sh = c.shoot; const rep = function (k, o) { c.shoot = sh; try { const big = /big|giant|huge/.test(k) || (o && (o.r || 0) > 1.2); return SF.rShot(c, k, o || {}, big ? 2 : 1); } finally { c.shoot = rep; } };
         c.shoot = rep; try { return fn.call(this, c, t); } finally { c.shoot = sh; } }; w.__ymh = 1; w.__wrp = fn.__wrp; w.__raw = fn; return w; };   /* r3.832.0：帶上 __wrp／__raw，115 才不會再包一層 */
