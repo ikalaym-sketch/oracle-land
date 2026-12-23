@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
- * 舊版    : r3.481.0  (2026-12-05)　顯示卡記憶體回收改成先丟 2 秒沒用的、正在用的容許超出到 1.5 倍（夥伴 2 隻時貼圖反覆重傳的大卡頓）
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -38,14 +38,15 @@
   const MAXT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
   /* r3.353.0：一批最多 8 張貼圖（每個頂點帶貼圖編號）＋色彩矩陣（濾鏡 grayscale／sepia／saturate／hue-rotate／brightness／contrast） */
   const NT = Math.max(1, Math.min(8, gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8));
-  const VS = 'attribute vec2 p;attribute vec2 u;attribute float a;attribute float i;attribute vec4 k;uniform vec2 r;varying vec2 vu;varying float va;varying float vi;varying vec4 vk;void main(){vu=u;va=a;vi=i;vk=k;gl_Position=vec4(p.x/r.x*2.0-1.0,1.0-p.y/r.y*2.0,0.0,1.0);}';
+  const VS = 'attribute vec2 p;attribute vec2 u;attribute float a;attribute float i;attribute vec4 k;uniform vec2 r;varying vec2 vu;varying float va;varying float vi;varying float vd;varying vec4 vk;void main(){vu=u;va=a;vd=step(15.5,i);vi=i-16.0*vd;vk=k;gl_Position=vec4(p.x/r.x*2.0-1.0,1.0-p.y/r.y*2.0,0.0,1.0);}';
   let FS = 'precision mediump float;'; for (let k = 0; k < NT; k++) FS += 'uniform sampler2D t' + k + ';';
-  FS += 'uniform mat3 cm;uniform vec3 co;uniform float uf;uniform vec2 ts[' + NT + '];varying vec2 vu;varying float va;varying float vi;varying vec4 vk;vec4 tx(vec2 q){';
+  FS += 'uniform mat3 cm;uniform vec3 co;uniform float uf;uniform vec2 ts[' + NT + '];varying vec2 vu;varying float va;varying float vi;varying float vd;varying vec4 vk;vec4 tx(vec2 q){';
   for (let k = 0; k < NT - 1; k++) FS += (k ? 'else ' : '') + 'if(vi<' + k + '.5)return texture2D(t' + k + ',q);'; FS += 'return texture2D(t' + (NT - 1) + ',q);}';
   FS += 'vec2 tsz(){'; for (let k = 0; k < NT - 1; k++) FS += (k ? 'else ' : '') + 'if(vi<' + k + '.5)return ts[' + k + '];'; FS += 'return ts[' + (NT - 1) + '];}';
   FS += 'void main(){vec4 c=tx(vu);if(uf>0.5&&c.a>0.001){vec3 q=cm*(c.rgb/c.a)+co;c.rgb=clamp(q,0.0,1.0)*c.a;}' +
     /* r3.355.0 受擊邊緣光：內緣（周圍有透明的不透明像素）加亮＋整體淡淡染色 */
-    'if(vk.w>0.001&&c.a>0.02){vec2 d=tsz()*2.5;float m=min(min(tx(vu+vec2(d.x,0.0)).a,tx(vu-vec2(d.x,0.0)).a),min(tx(vu+vec2(0.0,d.y)).a,tx(vu-vec2(0.0,d.y)).a));float e=clamp((c.a-m)*1.6,0.0,1.0);c.rgb+=vk.rgb*(e*0.95+0.08)*c.a*vk.w;}if(vk.w<-0.5)c.rgb=vk.rgb*c.a;gl_FragColor=c*va;}';   /* vk.w＝−1：整張換成單色（特效上色），不用另外做彩色小畫布再上傳 */
+    'if(vk.w>0.001&&c.a>0.02){vec2 d=tsz()*2.5;float m=min(min(tx(vu+vec2(d.x,0.0)).a,tx(vu-vec2(d.x,0.0)).a),min(tx(vu+vec2(0.0,d.y)).a,tx(vu-vec2(0.0,d.y)).a));float e=clamp((c.a-m)*1.6,0.0,1.0);c.rgb+=vk.rgb*(e*0.95+0.08)*c.a*vk.w;}if(vk.w<-0.5)c.rgb=vk.rgb*c.a;gl_FragColor=vec4(c.rgb*va,c.a*va*(1.0-vd));}';   /* r3.835.0：vd＝1（加亮）時輸出不透明度 0，配合「1，1−來源不透明度」混色就等於相加 → 一般貼圖和加亮貼圖可以同一批畫，不用一直切換混色分批；結果與先後順序都不變 */
+    /* vk.w＝−1：整張換成單色（特效上色），不用另外做彩色小畫布再上傳 */
   let prog, aP, aU, aA, aI, aK, uR, uCM, uCO, uF, uTS, buf;
   function init() {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -99,11 +100,11 @@
   function attribs() { gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const a of [aP, aU, aA, aI, aK]) gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 40, 8); gl.vertexAttribPointer(aA, 1, gl.FLOAT, false, 40, 16); gl.vertexAttribPointer(aI, 1, gl.FLOAT, false, 40, 20); gl.vertexAttribPointer(aK, 4, gl.FLOAT, false, 40, 24); }
   /* ---------- 批次 ---------- */
-  const QMAX = 3000, VB = new Float32Array(QMAX * 60), SL = [], TS = new Float32Array(16); let nq = 0, curB = -1, curF = 'none';
+  const QMAX = 3000, VB = new Float32Array(QMAX * 60), SL = [], TS = new Float32Array(16); let nq = 0, curF = 'none';
   function flush() { if (!nq) { SL.length = 0; return; } gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, VB.subarray(0, nq * 60));
     for (let k = 0; k < SL.length; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, SL[k].t); TS[k * 2] = 1 / SL[k].W; TS[k * 2 + 1] = 1 / SL[k].H; } gl.activeTexture(gl.TEXTURE0); gl.uniform2fv(uTS, TS.subarray(0, NT * 2));
     if (curF !== 'none') { const M = FM(curF); gl.uniformMatrix3fv(uCM, false, M.m); gl.uniform3fv(uCO, M.o); gl.uniform1f(uF, 1); } else gl.uniform1f(uF, 0);
-    if (curB === 1) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, nq * 6); GLR.calls++; nq = 0; SL.length = 0; }
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, nq * 6); GLR.calls++; nq = 0; SL.length = 0; }
   /* CSS 濾鏡 → 3×3 色彩矩陣＋位移（只支援色彩類；blur、drop-shadow 等回 null 走 2D） */
   const FMC = new Map(); function FM(str) { if (FMC.has(str)) return FMC.get(str); let M = [1, 0, 0, 0, 1, 0, 0, 0, 1], O = [0, 0, 0], ok = true;
     const mul = (A, o) => { const R = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) R[r * 3 + c] = A[r * 3] * M[c] + A[r * 3 + 1] * M[3 + c] + A[r * 3 + 2] * M[6 + c]; const O2 = [0, 1, 2].map(r => A[r * 3] * O[0] + A[r * 3 + 1] * O[1] + A[r * 3 + 2] * O[2] + (o ? o[r] : 0)); M = R; O = O2; };
@@ -146,6 +147,7 @@
   GLR.KEEP = new Set(['fx_common', 'x2_core', 'x2_boss', 'x3_ic', 'sx_st2']);    /* r3.639.0：戰鬥共用圖集比照目前武器，30 秒沒用才釋放（避免預載後馬上被釋放、開打又重傳） */
   function gc_() { const cw = curW(), roomy = GLR.mem < BUD * 0.6; for (const [im, e] of TX) if (SL.indexOf(e) < 0 && ((frameNo - e.f > 900 && !roomy && im.__k !== cw && !keep(im)) || (e.src !== null && (SK(im.src) !== e.sk || !im.complete))) ) {   /* r3.459.0：記憶體還寬裕（6 成以下）就不丟久沒用的貼圖、目前武器不丟——避免再用時當格重新解壓 */ if (e.src !== null && SK(im.src) !== e.sk) TX.delete(im); else drop(e); } GLR.tex = TX.size; }
   /* ---------- 攔截 2D 的 drawImage／clip／save／restore／fillRect ---------- */
+  GLR.raw = ctx.drawImage;   /* r3.835.0：直接畫在 2D 上層（不進 WebGL 批次） */
   const di0 = ctx.drawImage, sv0 = ctx.save, rs0 = ctx.restore, cl0 = ctx.clip, fr0 = ctx.fillRect;
   /* 其他畫布的內容版本號（畫了東西就 +1），給上面判斷要不要重新上傳 */
   const P2 = CanvasRenderingContext2D.prototype; ['fillRect', 'clearRect', 'strokeRect', 'fill', 'stroke', 'drawImage', 'putImageData', 'fillText', 'strokeText'].forEach(k => { const f = P2[k]; P2[k] = function () { if (this !== ctx) { const c = this.canvas; c.__v = (c.__v | 0) + 1; } return f.apply(this, arguments); }; });
@@ -186,7 +188,7 @@
     else if (n >= 5) { dx = arguments[1]; dy = arguments[2]; dw = arguments[3]; dh = arguments[4]; }
     else { dx = arguments[1]; dy = arguments[2]; dw = e.W / hs; dh = e.H / hs; }
     if (!sw || !sh || !dw || !dh) return;
-    if (b !== curB || fk !== curF || nq >= QMAX) { flush(); curB = b; curF = fk; } let ti = SL.indexOf(e); if (ti < 0) { if (SL.length >= NT) { flush(); curB = b; curF = fk; } ti = SL.length; SL.push(e); }
+    if (fk !== curF || nq >= QMAX) { flush(); curF = fk; } let ti = SL.indexOf(e); if (ti < 0) { if (SL.length >= NT) { flush(); curF = fk; } ti = SL.length; SL.push(e); } if (b) ti += 16;
     const m = ctx.getTransform(), A = m.a, B = m.b, C = m.c, D = m.d, E = m.e, F = m.f, x1 = dx + dw, y1 = dy + dh;
     const u0 = sx / e.W, v0 = sy / e.H, u1 = (sx + sw) / e.W, v1 = (sy + sh) / e.H;
     const p0x = A * dx + C * dy + E, p0y = B * dx + D * dy + F, p1x = A * x1 + C * dy + E, p1y = B * x1 + D * dy + F, p2x = A * dx + C * y1 + E, p2y = B * dx + D * y1 + F, p3x = A * x1 + C * y1 + E, p3y = B * x1 + D * y1 + F;
@@ -200,7 +202,7 @@
     const op = ctx.globalCompositeOperation; if ((op !== 'source-over' && op !== 'lighter') || ctx.filter !== 'none' || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)')) return false; TNT = c; try { if (r) ctx.drawImage(im, r[0], r[1], r[2], r[3], dx, dy, dw, dh); else ctx.drawImage(im, dx, dy, dw, dh); } finally { TNT = null; } return true; };
   /* ---------- 每格流程 ---------- */
   function begin() { if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; }
-    gl.viewport(0, 0, gc.width, gc.height); gl.useProgram(prog); gl.uniform2f(uR, gc.width, gc.height); GLR.post = postBegin(); GLR.heat = 0; gl.clearColor(13 / 255, 11 / 255, 16 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); SL.length = 0; curB = -1; curF = 'none'; nq = 0; GLR.n = 0; GLR.up = 0; GLR.calls = 0; GLR.fb = 0; }
+    gl.viewport(0, 0, gc.width, gc.height); gl.useProgram(prog); gl.uniform2f(uR, gc.width, gc.height); GLR.post = postBegin(); GLR.heat = 0; gl.clearColor(13 / 255, 11 / 255, 16 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); SL.length = 0; curF = 'none'; nq = 0; GLR.n = 0; GLR.up = 0; GLR.calls = 0; GLR.fb = 0; }
   let shown = false; const show = v => { if (v === shown) return; shown = v; gc.style.visibility = v ? 'visible' : 'hidden'; cv.style.background = v ? 'transparent' : ''; };
   gc.addEventListener('webglcontextlost', ev => { ev.preventDefault(); GLR.ok = false; GLR.on = false; show(false); }, false);
   gc.addEventListener('webglcontextrestored', () => { try { init(); } catch (x) { GLR.ok = false; } }, false);

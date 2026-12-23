@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  * 舊版    : r3.740.0  (2026-12-13)　打刀弧形元件改走原本刀光畫法（屬性外緣）；居合・瞬拔跡（人隨墨跡衝刺＋一字刀光）；一閃刃界；雷脈／千鳥拿掉橘色雷線；火舌不再壓成細線（打刀＋野太刀）
- * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -39,9 +39,9 @@
     onHit(a, big, n) { if (!CM.on || !a || a.kind !== 'atk') return; const v = stopOf(); if (v) G.hitstop = Math.max(G.hitstop || 0, v);
       if (isFin()) { let kill = 0; for (const e of G.E) if ((e.hp <= 0 || e.st === 'dead') && !e._cm2k) { e._cm2k = 1; kill++; } if (kill) G.slowT = Math.max(G.slowT || 0, 15); } } };
   /* 普攻命中（時間軸 c.hit 與舊式 fire 都會走 damageOni）：停頓分級＋收招擊殺慢動作 */
-  (function hk() { if (!G.damageOni || !G.WPN) return setTimeout(hk, 80); const d0 = G.damageOni; G.damageOni = function (e) { const r = d0.apply(this, arguments);
-      try { const a = H.act; if (CM.on && a && (a.kind === 'atk' || a._cm2) && e) { const v = a._cm2 ? a._cm2.stop : stopOf(); if (v) G.hitstop = Math.max(G.hitstop || 0, v);
-          if ((a._cm2 || isFin()) && (e.hp <= 0 || e.st === 'dead') && !e._cm2k) { e._cm2k = 1; G.slowT = Math.max(G.slowT || 0, 15); }
+  (function hk() { if (!G.damageOni || !G.WPN) return setTimeout(hk, 80); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const r = d0.apply(this, arguments);
+      try { const a = H.act; if (CM.on && a && (a.kind === 'atk' || a._cm2) && e) { const own = !(opt && opt.party) && !G.EXTD(opt), v = a._cm2 ? a._cm2.stop : stopOf(); if (own && v) G.hitstop = Math.max(G.hitstop || 0, v);   /* r3.835.0：只有主角這一下砍中才停；夥伴、追加傷害不停 */
+          if (own && (a._cm2 || isFin()) && (e.hp <= 0 || e.st === 'dead') && !e._cm2k) { e._cm2k = 1; G.slowT = Math.max(G.slowT || 0, 15); }
           if (a._cm2 && a._cm2.onHit) a._cm2.onHit(e); } } catch (x) {}
       return r; }; })();
   CM.onHit = null;   /* 改由 damageOni 統一處理 */

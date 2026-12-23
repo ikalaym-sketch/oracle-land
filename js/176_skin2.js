@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 176_skin2.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.749.0  (2026-12-14)　原本三套外觀（斯特恩、蒙特、拉薩姆）可由測試頁「外觀全部解鎖」打開（旗標 sk_old3）；所有外觀畫面身高統一 1.12
  * 舊版    : r3.508.2  (2026-12-06)　原本三個外觀只在測試全部解鎖時出現；新外觀未取得不顯示取得方式
  * 舊版    : r3.435.0  (2026-12-05)　外觀跑步／跳躍格高度校到主角比例（原本跑起來縮一截）、跑步一輪長度對齊主角
- * 舊版    : r3.433.0  (2026-12-05)　外觀清單：狀態改逐列判斷（原本全部顯示使用中）、未解鎖列顯示取得方式
  * 內容    : ・角色 › 職業 清單（里歐上面）多兩格；任一難度通關一次後解鎖（同里歐）。右側：預覽＋「換此外觀」。
  *           ・選用後任何武器都顯示這個外觀；職業不變。換回其他職業外觀／開里歐＝自動關掉。
  *           ・圖集 a/p/sk_sterne、sk_mont（原圖 0.75 倍、腳底定位點對齊）；refH＝站立身高；畫出來站立身高＝主角實際身高（HERO_H×0.87，實測主角待機頭頂），所有動作同一倍率，不逐格縮放。
@@ -40,6 +40,7 @@
   const B3 = /^(dash|charge|behind|blink|leap|line|pierce|back|side|cross|lunge|thrust)$/, B2 = /^(spin|sweep|multi|frenzy|orbit|wave|storm|turn|nova|tenchi)$/,
     BC = /^(stance|buff|zone|seal|rain|thunder|trap|mark|qi|sun|hold|pull|bomb|shard|sk|summon)$/;
   function clipOf(u) { const a = H.act, ac = u.act;
+    if (a && a.cn && a.anq !== undefined && ac[a.cn]) return [ac[a.cn], Math.min(0.999, a.anq) * A.dur(ac[a.cn]), 0];   /* 弓、鐵砲招式：指定動作＋播放進度，外觀也照做 */
     if ((H.hop || 0) > 2) return [ac.air, H.ms, 0];
     if (a) { const k = a.kind, dur = Math.max(1, a.T * TK), t = H.t * TK;
       if (k === 'hurt') return [ac.hurt, t, dur];
@@ -66,8 +67,8 @@
     const s = SC.depth(H.y), c = clipOf(u), r = c[0] || u.act.idle, fr = A.frameAt(r, c[1], c[2] || undefined);
     if (H.act) H._skLast = [r, r.loop ? c[1] : 1e9, 0];
     const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0, blink = H.inv > 0 && H.st === 'hurt' && (G.t >> 2) % 2;
-    shadow(H.x, H.y, 15 * s);
-    A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (u.refH || 130) * HK, H.face < 0, blink ? 0.45 : 1); };
+    shadow(H.x, H.y, 15 * s * G.hopSh());
+    G.bodyXf(() => A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (u.refH || 130) * HK, H.face < 0, blink ? 0.45 : 1)); };
   /* 殘影／分身用的主角圖（有的話也換） */
   /* 殘影／分身／剪影用：pose()＝此刻的外觀格；pose(主角動作名, 進度 0～1)＝指定動作（普攻 1／2 段→attack_1／2，其他→attack_3）。k＝畫面倍率（乘 HERO_H×深度） */
   function pose(clip, q) { const u = on(); if (!u) return null; let fr;

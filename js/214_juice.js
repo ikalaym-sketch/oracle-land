@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/214_juice.js
- * 版本    : r3.514.0  (2026-12-06)　擊倒菁英 0.15 秒慢動作、斬痕隨機縮放
+ * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.514.0  (2026-12-06)　擊倒菁英 0.15 秒慢動作、斬痕隨機縮放
  * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 舊版    : r3.337.0  (2026-12-01)　首頁粒子第二版（光點三層景深＋十字閃、失焦光斑、楓葉翻面螺旋、左上光束、陣風、按鈕迸光）；拿掉首頁斬切轉場（改 0.3 秒淡出）與頭目擊破劈開畫面
  * 舊版    : r3.330.0  (2026-12-01)　天候粒子第二版（每種多造型與動態、陣風、三層景深、雨水花、浪沫噴起）；設定頁畫面新增「天候效果」「打擊演出」；修正首頁模組佔用 G.TITLE 害稱號壞掉（改名 G.HOME）
@@ -22,13 +23,13 @@
     K: { stop: [2, 4, 6, 10], kick: [1.6, 3.5, 5, 7], zoom: [0, 0, 0.03, 0.06], slowIssen: 18, slowClear: 24, clearZoom: 0.05 } };
   G.slowT = 0;
   /* ---------- 這一格的最高等級（同格多段只演一次） ---------- */
-  let frameT = -1, best = -1, bestDir = 1, bestE = null, issenT = -99;
+  let frameT = -1, best = -1, bestS = -1, bestDir = 1, bestE = null, issenT = -99;   /* bestS＝這一格不含追加傷害的最高等級：停格、慢動作只看它 */
   function hitLv(big, crit, kill) { return crit && kill ? 3 : crit ? 2 : big ? 1 : 0; }
-  function apply() { if (best < 0) return; const K = JU.K, lv = best; best = -1; const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return;   /* 設定頁「打擊演出」關 */
-    G.hitstop = Math.max(G.hitstop || 0, K.stop[lv]);
+  function apply() { if (best < 0) return; const K = JU.K, lv = best, ls = bestS; best = bestS = -1; const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return;   /* 設定頁「打擊演出」關 */
+    if (ls >= 0) G.hitstop = Math.max(G.hitstop || 0, K.stop[ls]);
     JU.vx += bestDir * K.kick[lv] * 1.4; JU.vy += (lv >= 2 ? 1 : 0.4) * K.kick[lv] * 0.35;
     if (K.zoom[lv]) { JU.zT = Math.max(JU.zT, K.zoom[lv]); }
-    if (lv === 3) G.slowT = Math.max(G.slowT, K.slowIssen);
+    if (ls === 3) G.slowT = Math.max(G.slowT, K.slowIssen);
     if (bestE && lv >= 1) ring(bestE, lv); if (bestE && lv >= 2) decal(bestE, lv, bestDir);
     if (G.AMB && G.AMB.push && bestE) { const p = SC.toScreen(bestE.x, bestE.y - HH() * S(bestE.y) * 0.4); G.AMB.push(p.x, p.y, [0.6, 1, 1.5, 2.4][lv]); } }
   /* ---------- 地面：衝擊環、墨跡 ---------- */
@@ -58,7 +59,7 @@
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(nn && nn.crit), kill = e.st === 'dead' || e.hp <= 0, party = !!(opt && opt.party);
       let lv = party ? Math.min(1, hitLv(big, crit, kill)) : hitLv(big, crit, kill); if (lv === 3) { if (G.t - issenT < 30) lv = 2; else issenT = G.t; }
       const src = party && opt.party.x !== undefined ? opt.party : G.H, dir = Math.sign(e.x - src.x) || 1;
-      if (G.t !== frameT) { frameT = G.t; best = -1; } if (lv > best) { best = lv; bestDir = dir; bestE = e; }
+      if (G.t !== frameT) { frameT = G.t; best = bestS = -1; } if (lv > bestS && !G.EXTD(opt)) bestS = lv; if (lv > best) { best = lv; bestDir = dir; bestE = e; }
       if (kill) onKill(e); return r; }; })();
   /* ---------- 清場、頭目擊破 ---------- */
   function onKill(e) { const D = G.SAVE && G.SAVE.data; if (D && D.juice === 0) return; if (e.bb || e.boss) { if (!e._jsp) { e._jsp = 1; splitScreen(); } return; }

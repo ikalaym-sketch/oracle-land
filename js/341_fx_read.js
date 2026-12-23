@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/341_fx_read.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.717.0  (2026-12-13)　架勢可讀性：架著＝刃上游光＋身前一彎淡光（鐵砲加淡準線），鬆開即消失；接住＝接觸點八道火花＋白芯，6 格後第二道亮線
  * 舊版    : r3.716.0  (2026-12-13)　新增：戰鬥可讀性特效（依《六武器實戰評測》第一批美術細節）
  * 說明    : 不畫線框、不畫圓圈；一律用光點、塵、火星這類跟著動作走的短暫效果。
@@ -48,7 +49,7 @@
 
   /* ---------- 3. 位移 ---------- */
   const DASH = new Set(['step_cut', 'advancing_weight', 'gliding_wing', 'side_gap', 'long_pierce', 'flash_cut', 'side_path', 'lateral_step', 'moving_shot', 'aim_shift']);
-  const BACK = /retreat|backstep|covered_step|rifle_retreat|withdraw|pulling/;
+  const BACK = /^(?!rifle_retreat|lower_retreat).*(retreat|backstep|covered_step|withdraw|pulling)/;
   function dashFx() { const k = HH() * S(H.y), f = H.face || 1, x = H.x - f * 0.2 * k, y = H.y; if (G.VX && G.VX.ghost) G.VX.ghost(14);
     add(22, (ctx, u) => { const q = u / 22; ctx.globalAlpha = 0.45 * (1 - q); for (let i = 0; i < 5; i++) { const dx = -f * (0.1 + 0.5 * q) * k * (0.6 + i * 0.15), dy = (i - 2) * 0.04 * k; ctx.fillStyle = 'rgba(196,176,140,.8)'; ctx.beginPath(); ctx.ellipse(x + dx, y + dy, k * (0.06 + 0.08 * q), k * (0.025 + 0.03 * q), 0, 0, 6.283); ctx.fill(); } }); }
   function backFx() { const k = HH() * S(H.y), f = H.face || 1, x = H.x - f * 0.9 * k, y = H.y; add(28, (ctx, u) => { const q = u / 28; ctx.globalAlpha = 0.5 * (1 - q); for (let i = 0; i < 6; i++) { const an = PI + (i - 2.5) * 0.35, r = (0.12 + 0.35 * q) * k; ctx.fillStyle = 'rgba(196,176,140,.8)'; ctx.beginPath(); ctx.ellipse(x + Math.cos(an) * r * f * -1, y + Math.sin(an) * r * 0.25, k * (0.07 + 0.06 * q), k * (0.03 + 0.03 * q), 0, 0, 6.283); ctx.fill(); } }); }
@@ -72,8 +73,8 @@
       try { if (!FX.on || G.mode !== 'play') return r; const w = wid(), tp = TIP[w]; if (!tp) return r; const ctx = G.ctx, k = HH() * S(H.y), f = H.face || 1, x = H.x + f * tp[0] * k, y = H.y - (H.hop || 0) - tp[1] * k, a = H.act;
         /* 鐵砲：普攻裝填成功、下一發強化中 */
         const RL = G.CMB2 && G.CMB2.RL; if (w === 'teppo' && RL && RL.nextMul > 1) { const t = G.t; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const ph = (t * 0.09 + i / 3) % 1, px = x + f * ph * 0.08 * k, py = y - ph * 0.22 * k + Math.sin(t * 0.3 + i) * 0.02 * k; softDot(ctx, px, py, k * 0.06 * (1 - ph * 0.5), 1 - ph * 0.8, '255,170,70'); } ctx.restore(); }
-        /* 滿弦／穩膛：兩道細光從遠處往槍口前合攏 */
-        const m = a && a.mvx; if (m && m.mode === 'ch' && (a.name === 'full_aim' || a.name === 'steady_rifle')) { const q = Math.min(1, (m.ch || 0) / 180), L = 1.2 * k, gap = (1 - q) * 0.35 * k, ex = x + f * L, col = w === 'yumi' ? '255,236,190' : '255,200,120';
+        /* 躍空滿弦／滑步貫通：兩道細光從遠處往槍口前合攏 */
+        const m = a && a.mvx; if (m && m.mode === 'ch' && (a.name === 'full_aim' || a.name === 'steady_rifle')) { const q = Math.min(1, (m.ch || 0) / (m.fl || 180)), L = 1.2 * k, gap = (1 - q) * 0.35 * k, ex = x + f * L, col = w === 'yumi' ? '255,236,190' : '255,200,120';
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = k * 0.028; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(' + col + ',.9)'; ctx.shadowBlur = k * 0.12; for (const sg of [-1, 1]) { const g = ctx.createLinearGradient(x, y, ex, y); g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + (0.55 + 0.45 * q) + ')'); ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(x + f * 0.1 * k, y + sg * gap * 0.6); ctx.lineTo(ex, y + sg * gap); ctx.stroke(); }
           if (q >= 1) softDot(ctx, ex, y, k * 0.09, 0.8 + 0.2 * Math.sin(G.t * 0.4), col); ctx.restore(); } } catch (x) {}
       return r; }; })();

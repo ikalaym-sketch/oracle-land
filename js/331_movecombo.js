@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/331_movecombo.js
- * 版本    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
+ * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
  * 舊版    : r3.694.0  (2026-12-12)　刀光：迴轉招疊環形素材（回身分月 ng_B2、回身／環斜 SL4、反旋 ng_B1→SL4）；長槍刺擊圖分開（長驅 TH1、點星／側突 TH2、雙穗 yr_tip、一點突 yr_pierce、昇穗加 TH8、石突加 SL9）；野太刀長線 yr_beam。全部經 304 依屬性上色
  *           r3.693.0  (2026-12-12)　側突側跳改往前方敵人那一排靠（原本側跳離開、刺空）
  *           r3.692.0  (2026-12-12)　第二批：招式本身動作（13 招加追擊段、納刀退居合收尾慢動作）
@@ -14,7 +15,7 @@
  *           ・挑空：挑刃散勢、落脊、低葉、昇穗打中＝把敵人挑上天；空中被招式打中＝再挑一點（停空），可以一路追打。
  *           ・砸地：收尾重擊（落斬收勢、定地破、沉葉、石突）打到空中的敵人＝砸回地面＋地裂。
  *           ・越連越重：連段 3／5／8 招停頓 +1／+2／+3、震動加大；每多一招傷害 +5%（上限 +30%）；連段中打死＝慢動作。
- *           ・連段中後退的招改原地；長蓄力招（沉蓄、一點突、滿弦、穩膛）連段中快轉蓄力（約 0.5 秒）。
+ *           ・近戰連段中後退的招改原地；長蓄力招（沉蓄、一點突）連段中蓄力加快（約 0.25 秒）。弓、鐵砲不吸附、後退照做。
  * 依賴    : 03_actors（G.heroStep、H.act.mvx、canCancel 讀 a.c.cx）、77_moves（mvx、ctx.hit 先 damageOni 後設 kb）、110（G.KT.lift）、170（G.GRFX）
  * ========================================================================== */
 'use strict';
@@ -24,13 +25,13 @@
   const DASH = new Set(['step_cut', 'advancing_weight', 'gliding_wing', 'side_gap', 'long_pierce']);
   const LAUNCH = { rising_disrupt: 1.6, falling_ridge: 1.8, low_leaf: 1.7, rising_point: 1.7 };
   const SLAM = new Set(['downward_finish', 'planted_break', 'sinking_leaf', 'shaft_break']);
-  const LONG = new Set(['sinking_charge', 'focused_point', 'full_aim', 'steady_rifle']);
+  const LONG = new Set(['sinking_charge', 'focused_point']);
+  const RNG = () => /yumi|teppo/.test((G.WPN && G.WPN.curId && G.WPN.curId()) || '');   /* 弓、鐵砲的招式自己會走位：不吸附貼身、後退照做 */
   const GAP = 36;   // 0.6 秒
   /* ---------- 第二批：招式追擊段（第一下打中後才接，沿用原招方向的刀幕＝新刀光＋屬性）；d＝第一下後第幾格 ---------- */
   const SL = (d, a0, a1, o) => Object.assign({ d, k: 's', a0, a1, r: 1.3, w: 0.4, sq: 1, sw: 4, life: 14, m: 0.45, lv: 'mid', arc: 2.4, kb: 0.4, hf: 2 }, o || {});
   const TH = (d, o) => Object.assign({ d, k: 't', len: 1.7, w: 0.3, life: 10, m: 0.35, lv: 'light', kb: 0.3, hf: 1 }, o || {});
   const HT = (d, o) => Object.assign({ d, k: 'h', shape: 'circle', r: 1.2, m: 0.5, lv: 'heavy', kb: 0.5 }, o || {});
-  const AR = (d, o) => Object.assign({ d, k: 'a', m: 0.4, spd: 0.42, range: 9, home: 1, turn: 0.15 }, o || {});
   const FU = {
     diagonal_lane: [SL(6, 1.0, -2.1, { sq: 0.8, rot: 0.25 })],                    // 斜線截路：斜下後反手斜上補一刀
     low_probe: [SL(6, 1.1, -2.0, { cy: 0.5, r: 1.2 })],                          // 低探：低刺後上挑
@@ -44,7 +45,6 @@
     reverse_leaf: [SL(7, -2.1, 1.0, { r: 1.5 })],                                // 反葉：正手補一刀
     tip_probe: [TH(5), TH(10, { m: 0.45, lv: 'mid' })],                           // 點星：快刺 4 下
     ground_sweep: [SL(7, 0.6, -0.6, { r: 1.8, sq: 0.3, cy: 0.12, w: 0.3 })],      // 薙地：回掃腳下
-    follow_shot: [AR(7, { m: 0.5 })],                                            // 追射：第 2 支追蹤箭
   };
   const IAI = new Set(['sheathed_retreat']);   // 居合收尾：打中＝慢動作＋大停頓
   function follow(a, e) { const L = FU[idOf(a)], c = a.mvx && a.mvx.c; if (!L || !c) return; const t0 = H.t;
@@ -53,7 +53,6 @@
       if (s.k === 's') c.slash(Object.assign({}, s, { face: s.back ? -a.face0 : a.face0, col: '255,255,255', edge: '255,255,255' }));
       else if (s.k === 't') c.thrust(Object.assign({}, s, { col: '255,255,255' }));
       else if (s.k === 'h') { const k = HH() * S(H.y), x = e && e.st !== 'dead' ? e.x : H.x + a.face0 * k; c.hit(Object.assign({}, s, { x, y: e ? e.y : H.y })); }
-      else if (s.k === 'a') c.shoot('arrow', s);
     } catch (x) { console.warn('mcombo fu', x); } }); }
   const isMv = a => a && a.mvx && !a.mvx.hiden && a.chainK !== undefined;
   const catOf = a => (a && a.mvx && a.mvx.def && a.mvx.def.cat) || '';
@@ -62,7 +61,7 @@
   const canLift = e => e && e.st !== 'dead' && !e.boss && !e.bb && (e.ratio || 1) < 2.2;
   const lift = (e, h) => { if (G.KT && G.KT.lift) G.KT.lift(e, h); };
   /* ---------- 命中：連段計數、硬直、傷害加成、停頓、挑空／砸地、可提早接招 ---------- */
-  (function hk() { if (!G.damageOni) return setTimeout(hk, 100); const d0 = G.damageOni; G.damageOni = function (e, mult) { const a = H.act;
+  (function hk() { if (!G.damageOni) return setTimeout(hk, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const a = H.act, own = !(opt && opt.party) && !G.EXTD(opt);
       if (!MC.on || !isMv(a) || !e || e.st === 'dead') return d0.apply(this, arguments);
       if (!a._mc) { a._mc = { hit: 0, L: new Set() }; if (inChain()) MC.n++; else { MC.n = 1; MC.tg.clear(); } }
       const n = MC.n; if (typeof mult === 'number' && n > 1) arguments[1] = mult * (1 + Math.min(0.3, 0.05 * (n - 1)));
@@ -70,14 +69,14 @@
       try { a._mc.hit++; MC.last = MC.tk; MC.tg.add(e); e._mcT = MC.tk; e._mcCat = catOf(a); e._mcA = a;
         /* 提早接招：打中後 4 格 */
         if (a._mc.hit === 1) { follow(a, e); const id1 = idOf(a);
-          if (IAI.has(id1)) { G.slowT = Math.max(G.slowT || 0, 14); G.hitstop = Math.max(G.hitstop || 0, 14); }
+          if (own && IAI.has(id1)) { G.slowT = Math.max(G.slowT || 0, 14); G.hitstop = Math.max(G.hitstop || 0, 14); }
         }
         const c = a.c || (a.c = {}), t4 = Math.max(H.t + 4, a._mcMin || 0); c.cx = a._mcMin ? [a._mcMin, a._mcMin] : [Math.min((c.cx && c.cx[0]) || a.T, t4), Math.min((c.cx && c.cx[1]) || a.T, t4)];
         /* 硬直（頭目不鎖） */
         if (!e.boss && !e.bb) e.stun = Math.max(e.stun || 0, GAP);
         /* 停頓：起 3、連 4、收 10；連段加成 */
-        const cat = catOf(a), base = cat === '收' ? 10 : cat === '連' ? 4 : 3, bonus = n >= 8 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0; G.hitstop = Math.max(G.hitstop || 0, base + bonus);
-        SC.shake = Math.max(SC.shake || 0, (cat === '收' ? 6 : 2) + bonus);
+        const cat = catOf(a), base = cat === '收' ? 10 : cat === '連' ? 4 : 3, bonus = n >= 8 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0; if (own) G.hitstop = Math.max(G.hitstop || 0, base + bonus);
+        if (own) SC.shake = Math.max(SC.shake || 0, (cat === '收' ? 6 : 2) + bonus);
         /* 挑空／空中追擊／砸地 */
         const id = idOf(a), airborne = (e.lz || 0) > 4;
         if (canLift(e)) { if (LAUNCH[id] && !a._mc.L.has(e)) { a._mc.L.add(e); lift(e, LAUNCH[id]); }
@@ -94,7 +93,7 @@
         const PUSH = ch && pv === 'advancing_weight';   /* r3.714.0：野太刀推進後接招——先收住被推遠的敵人，再多補一步（單發推進照舊推遠） */
         if (PUSH) for (const e of MC.tg) if (e.st !== 'dead' && !e.boss && !e.bb) e.kb = (e.kb || 0) * 0.2;
         if (ch && catOf(a) !== '架') { let best = null, bd = 1e9; for (const e of MC.tg) if (e.st !== 'dead' && G.E.includes(e)) { const d = Math.abs(e.x - H.x) + Math.abs(e.y - H.y) * 1.5; if (d < bd) { bd = d; best = e; } }
-          if (best) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * (PUSH ? 1.8 : 0.8); H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
+          if (best && !RNG()) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * (PUSH ? 1.8 : 0.8); H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
         if (LONG.has(id) && ch) a._fast = 1; }
       if (a && a._mag && a._mag.n > 0) { H.x += a._mag.dx; H.y += a._mag.dy; a._mag.n--; }
       const x0 = H.x, y0 = H.y, hit0 = new Map(); for (const e of G.E) hit0.set(e, e.kb);
@@ -102,13 +101,13 @@
       /* 長蓄力：連段中快轉到出手前 */
       if (a && a._fast && H.act === a) { const chg = () => !!(a.mvx && a.mvx.mode === 'ch');   /* r3.714.0：蓄力中 a.T 每格改成 t+30，舊條件永遠不成立 → 連段裡要等滿 3 秒；改成蓄力階段一律快轉（約 0.4 秒蓄滿） */
         if (chg() && !a._fastTag) { a._fastTag = 1; G.NUMS && G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 12, v: '快蓄', t: 0, col: '#ffd76a' }); }
-        for (let i = 0; i < 7 && H.act === a && !(a._mc && a._mc.hit) && (chg() || H.t < a.T - 30); i++) s0.apply(this, arguments); }
+        for (let i = 0; i < 2 && H.act === a && !(a._mc && a._mc.hit) && (chg() || H.t < a.T - 30); i++) s0.apply(this, arguments); }
       if (a && H.act === a && isMv(a)) { const k = HH() * S(H.y), id = idOf(a), dx = H.x - x0;
         /* 側突：側跳改成往前方最近敵人那一排靠（跳完槍頭對準），沒有敵人才照原方向側跳 */
         if (id === 'side_gap' && H.t <= 10) { let tg = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.ally) continue; const rel = (e.x - H.x) * (a.face0 || H.face), dy = Math.abs(e.y - y0); if (rel > -k * 0.2 && rel < k * 2.6 && dy < k * 1.2 && rel + dy * 2 < bd) { bd = rel + dy * 2; tg = e; } }
           if (tg) H.y = y0 + (tg.y - y0) * 0.35; }
         /* 後退招在連段中改原地 */
-        if (a._mcChain && dx * (a.face0 || H.face) < 0) H.x = x0;
+        if (a._mcChain && !RNG() && dx * (a.face0 || H.face) < 0) H.x = x0;
         /* 衝刺撞到敵人就停 */
         if (DASH.has(id) && dx * (a.face0 || H.face) > 0) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.ally) continue; const f = a.face0 || H.face, rel = (e.x - H.x) * f;
           const bx = G.bodyX(e); if (Math.abs(e.y - H.y) < k * 0.5 && rel > -k * 0.2 && rel < k * 0.4 + bx && (e.x - x0) * f > 0) { H.x = e.x - f * (k * 0.4 + bx); break; } }

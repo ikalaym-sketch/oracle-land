@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
- * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -267,16 +267,19 @@ G.ONI_RATIO = 1.38;
   G.heroFrame = heroFrame;
   const HK = G.HERO_DRAWK = 0.957;
   G.HVK = 1.047;   /* r3.743.0 主角待機實際畫面身高 ÷ HERO_H（實測 67／64）：給「以主角身高為 1」的人物比例用 */   /* r3.579.0：主角畫面高度＝小雪 ×1.1（原本 ×1.15）；判定單位 HERO_H 不動 */
+  /* 身體轉動／壓低（招式設 H.act.bd＝[轉角（朝前翻為正）, 橫縮放, 直縮放]）：只轉人，影子不轉 */
+  G.bodyXf = fn => { const a = H.act, b = a && a.bd; if (!b) return fn(); const k = G.HERO_H * SC.depth(H.y), fy = H.y - (H.hop || 0), pv = 0.45 * k; ctx.save(); ctx.translate(H.x, fy); ctx.scale(b[1] || 1, b[2] || 1); if (b[0]) { ctx.translate(0, -pv); ctx.rotate(b[0] * (H.face < 0 ? -1 : 1)); ctx.translate(0, pv); } ctx.translate(-H.x, -fy); try { fn(); } finally { ctx.restore(); } };
+  G.hopSh = () => 1 - 0.4 * Math.min(1, (H.hop || 0) / (G.HERO_H * SC.depth(H.y)));   /* 躍得越高影子越小 */
   G.drawHero = function () {
     if (G.TK && G.TK.KZ && G.TK.KZ.pos) return;   /* 天下爭霸：操作別的武將時不畫主角 */
     const u = U(); if (!u) return; const s = SC.depth(H.y), fr = heroFrame();
-    const sc = G.HERO_H * HK * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
+    const sc = G.HERO_H * HK * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.cn || H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
     const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0;   // 走路上下起伏（每 2 格一步）
-    shadow(H.x, H.y, 15 * s);
+    shadow(H.x, H.y, 15 * s * G.hopSh());
     const blink = H.inv > 0 && H.st === 'hurt' && (G.t >> 2) % 2;
     const sk = !H.act && !(H.recov > 0) && (H.st === 'idle' || H.st === 'walk') && G.GROW && G.GROW.skinUnit();   // 職業外觀：目前只有待機／走路
     if (sk) { const r = sk.act[H.st === 'walk' ? 'walk' : 'idle'] || sk.act.idle; A.draw(sk, A.frameAt(r, H.ms), H.x, H.y - (H.hop || 0) - bob, G.HERO_H * HK * s / (sk.refH || 130), H.face < 0, blink ? 0.45 : 1); }
-    else if (fr) A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, sc, H.face < 0, blink ? 0.45 : 1);
+    else if (fr) G.bodyXf(() => A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, sc, H.face < 0, blink ? 0.45 : 1));
   };
 
   /* ---------- 敵人（多種妖怪；赤鬼用舊圖集） ---------- */
@@ -322,6 +325,8 @@ G.ONI_RATIO = 1.38;
   G.PROC.n = 0;
   /* r3.105.0：傷害數字 1 萬以上顯示「萬」（1.2萬、35萬；1 億以上「億」） */
   G.fmtN = v => typeof v !== 'number' ? v : Math.abs(v) < 1e4 ? Math.round(v) :   /* r3.784.0：小數（倍率算出來的）一律四捨五入 */ Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(Math.abs(v) < 1e9 ? 1 : 0).replace(/\.0$/, '') + '億' : (v / 1e4).toFixed(Math.abs(v) < 1e5 ? 1 : 0).replace(/\.0$/, '') + '萬';
+  /* r3.835.0：追加傷害（靈紋、勾玉、地面持續、流血）——不是武器本身砍中，不觸發停格。各處停格都用這個判斷（原本地上的火每跳一次就再凍住畫面一次） */
+  G.EXTD = opt => !!(opt && (opt.rune || opt.mg || opt.dot)) || !!G._bleedTick;
   G.damageOni = function (e, mult, big, forceCrit, opt) {
     if (e.st === 'dead') return;
     const pa = opt && opt.party, S0 = G.RPG.S, S = pa ? { atk: opt.atk, crit: opt.crit, critD: opt.critD, ls: 0 } : S0, BF = pa ? null : G.BUFF, nc = BF ? BF.get('nextCrit') : 0, db = e.db || {};

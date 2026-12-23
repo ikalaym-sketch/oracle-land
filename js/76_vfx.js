@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
  * 舊版    : r3.514.0  (2026-12-06)　擊倒菁英 0.15 秒慢動作、斬痕隨機縮放
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.316.0  (2026-12-01)　主角打擊感：揮擊前衝拉長、命中頂入壓扁、回彈收招；命中時刀光定住；舊式招刀光提早
- * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 變更    : r3.34.0 新增。程式繪製特效元件（規格 VFX_SPEC v2.1 第一節），全部以世界座標＋景深縮放繪製。
  *           元件：ribbon 刀幕／thrust 突刺／ring 衝擊環／crack 裂地／spark 火花／smoke 煙／glow 光暈／wind 風切／
  *                 bolt 雷／glyph 符陣／cut 斬痕（貼在敵人身上）／shard 碎片／beam 光柱／streak 速度線／dim 背景壓暗／ghost 殘影。
@@ -42,7 +42,7 @@
   VX.beam = o => push(Object.assign({ k: 'beam', l: 'o', w: 0.5, h: 4, life: 20, col: '255,230,160', edge: '255,255,255' }, o));
   VX.streak = o => push(Object.assign({ k: 'streak', l: 'o', n: 5, len: 1.2, life: 8, col: '255,255,255', ang: 0, face: 1, cy: 0.55, spread: 0.35 }, o));
   VX.dim = (t, a) => { VX.dimT = Math.max(VX.dimT, t); VX.dimA = Math.max(VX.dimA, a || 0.45); };
-  VX.ghost = (life, tint) => { const u = G.WPN.unit && G.WPN.unit(), fr = G.heroFrame && G.heroFrame(); if (u && fr) G.FX.push({ k: 'ghost', u: u.key, fr, x: H.x, y: H.y, face: H.face, s: S(H.y) * G.WPN.actK(H.act && H.act.name), t: 0, life: life || 14, tint }); };
+  VX.ghost = (life, tint) => { const u = G.WPN.unit && G.WPN.unit(), fr = G.heroFrame && G.heroFrame(); if (u && fr) G.FX.push({ k: 'ghost', u: u.key, fr, x: H.x, y: H.y - (H.hop || 0), face: H.face, s: S(H.y) * G.WPN.actK(H.act && (H.act.cn || H.act.name)), t: 0, life: life || 14, tint }); };
   VX.flash = n => { VX.wf = Math.max(VX.wf || 0, Math.min(3, n || 2)); };   // 全螢幕白閃（≤3 格）
   /* ---------- 命中回饋 ---------- */
   const HF = { light: { hs: 3, sh: 0 }, mid: { hs: 4, sh: 2 }, heavy: { hs: 6, sh: 3 }, hiden: { hs: 12, sh: 7 } };
@@ -76,12 +76,16 @@
       if (p.home && p.home.st !== 'dead' && p.home.hp > 0) { const sp = p.sp0 || (p.sp0 = Math.hypot(p.vx, p.vy)) || 1, dx = p.home.x - p.x, dy = (p.home.y - p.y), d = Math.hypot(dx, dy) || 1, k = Math.min(0.6, (p.turn || 0.12) + p.t * 0.008); p.vx += (dx / d * sp - p.vx) * k; p.vy += (dy / d * sp - p.vy) * k;
         const v = Math.hypot(p.vx, p.vy); if (v > 0.001) { p.vx *= sp / v; p.vy *= sp / v; } else { p.vx = dx / d * sp; p.vy = dy / d * sp; } }   /* r3.190.0：轉彎時維持原速（原本轉大彎會越轉越慢、停在半空），越飛轉得越急（不再繞圈） */
       p.x += p.vx; p.y += p.vy; p.dist += Math.hypot(p.vx, p.vy);
+      if (p.fall && p.z > p.zf) p.z = Math.max(p.zf, p.z - p.fall);   /* 空中射出：先往下壓到胸口高度再平飛 */
       if (p.grav) { p.vz += p.grav; p.z -= p.vz; if (p.z <= 0) { p.z = 0; p.dead = 1; if (p.onLand) p.onLand(p); continue; } }
       if (p.trail) { p.tr = p.tr || []; p.tr.push([p.x, p.y, p.z]); if (p.tr.length > p.trail) p.tr.shift(); }
-      if (!p.grav) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.hp <= 0 || p.hits.includes(e)) continue; const s = S(e.y);
-        if (Math.abs(e.x - p.x) < (18 + Math.abs(p.vx) * 0.5) * (e.ratio || 1) && Math.abs(e.y - p.y) < 22 * s * (e.ratio || 1)) { p.hits.push(e); if (p.onHit) p.onHit(e, p);
+      /* 掃過的整段都算命中（貼身時槍口已經超過敵人，舊算法第一格就飛過頭打空）；同一格掃到多個先打近的 */
+      const xa = p.bx !== undefined ? p.bx : p.x - p.vx, lo = Math.min(xa, p.x), hi = Math.max(xa, p.x); p.bx = undefined; let HL = null;
+      if (!p.grav) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.hp <= 0 || p.hits.includes(e)) continue; const s = S(e.y), er = e.ratio || 1;   /* p.hw＝上下判定半寬（身高倍數；沒設＝舊值 0.34） */
+        if (Math.abs(e.y - p.y) < (p.hw ? p.hw * HH() : 22) * s * er && ((e.x > lo - 18 * er && e.x < hi + 18 * er) || Math.abs(e.x - p.x) < (18 + Math.abs(p.vx) * 0.5) * er)) (HL || (HL = [])).push(e); }
+      if (HL) { if (HL.length > 1) HL.sort((a, b) => Math.abs(a.x - xa) - Math.abs(b.x - xa)); for (const e of HL) { if (e.st === 'dead' || e.hp <= 0) continue; { p.hits.push(e); if (p.onHit) p.onHit(e, p);
           if ((p.k === 'arrow' || p.k === 'bigarrow') && e.st !== 'dead') push({ k: 'stuck', l: 'o', e, ox: (p.x - e.x) * 0.5, oz: p.z, ang: Math.atan2(p.vy * 0.6, p.vx), life: 24, big: p.k === 'bigarrow' });
-          if (p.hits.length >= p.pierce) { p.dead = 1; break; } } }
+          if (p.hits.length >= p.pierce) { p.dead = 1; break; } } } }
       if (p.dist > p.range || !SC.walkable(p.x, p.y) && p.dist > HH()) { p.dead = 1; if (p.onEnd) p.onEnd(p); } }
     VX.P = VX.P.filter(p => !p.dead); }
   function drawProj(p) { if (p.gdA && G.GDFX && G.GDFX.ok()) return;   /* r3.474.0：名物投射物由 241 畫專屬圖 */ const s = S(p.y), x = p.x, y = p.y - p.z, d = Math.sign(p.vx) || 1, ang = Math.atan2(p.vy * 0.6 - (p.grav ? p.vz : 0) * 0, p.vx); ctx.save();
