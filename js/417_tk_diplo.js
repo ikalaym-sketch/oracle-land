@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
- * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 說明    : 天下爭霸——外交與貿易（純邏輯，不碰畫面）。
  *           關係 S.R['甲|乙']＝{ fr 友好度 0–100, al 同盟到第幾回合, tr 停戰到第幾回合, war 最近交戰回合, pt 港口通商, hc 請求出兵冷卻到 }。
  *           同盟、停戰中不能互攻（出征、野戰、電腦選目標都擋）。出征打對方：友好度 −20、通商中止。
@@ -44,7 +44,8 @@ G.TK = G.TK || {};
   /* r3.819：信用（0–100，預設 50）——守約、送禮、通商、答應對方提議會升；毀約、停戰中出兵會大降，而且別家也看在眼裡 */
   TK.cred = (a, b) => { const r = TK.rel(a, b); if (r.cr === undefined) r.cr = 50; return r.cr; };
   TK.credAdd = (a, b, v, all) => { const r = TK.rel(a, b); r.cr = Math.max(0, Math.min(100, Math.round(TK.cred(a, b) + v))); if (all) for (const q in S().F) if (q !== a && q !== b && S().F[q].alive) { const r2 = TK.rel(a, q); r2.cr = Math.max(0, Math.min(100, Math.round(TK.cred(a, q) + all))); } };
-  TK.onAttack = function (f, g) { if (!f || !g || f === g) return; const r = TK.rel(f, g), brk = TK.truced(f, g) || r.al > S().t; r.war = S().t; r.pt = 0; addFr(f, g, -20); if (brk) { r.tr = 0; r.al = 0; TK.credAdd(f, g, -50, -15); } };   /* 停戰、同盟中出兵＝毀約 */
+  const brkLoy = f => { for (const n of TK.heroesOf(f)) if (!TK.isLord(n)) H(n).loy = Math.max(0, H(n).loy - 5); };   /* v5：毀約，自家武將忠誠 −5 */
+  TK.onAttack = function (f, g) { if (!f || !g || f === g) return; const r = TK.rel(f, g), brk = TK.truced(f, g) || r.al > S().t; r.war = S().t; r.pt = 0; addFr(f, g, -20); if (brk) { r.tr = 0; r.al = 0; TK.credAdd(f, g, -50, -15); brkLoy(f); } };   /* 停戰、同盟中出兵＝毀約 */
   /* 國力（外交用）：全部駐軍＋部隊的戰力 */
   TK.facPower = f => TK.sitesOf(f).reduce((a, id) => a + TK.power(TK.siteSide(id)), 0) + S().A.filter(q => q.f === f).reduce((a, q) => a + TK.power({ f, tr: q.tr, H: q.H }), 0);
   const neighbors = f => { const R = D().R, own = new Set(TK.sitesOf(f).map(id => D().S[id].r)), out = new Set();
@@ -88,7 +89,7 @@ G.TK = G.TK || {};
   /* ---------- 交涉 ---------- */
   /* 回傳 true 成功、false 失敗（對方拒絕）、字串＝不能做 */
   TK.dip = function (f, g, act, env, arg, deal, again) { const s = S(), fs = s.F[f]; const ok = TK.dipOk(f, g, act, arg, deal); if (ok !== true) return ok;   /* again：對方還價後再談一次（不再花命令、使者） */
-    if (act === 'break') { const r = TK.rel(f, g); r.al = 0; addFr(f, g, -40); TK.credAdd(f, g, -40, -10); if (TK.NEWS) TK.NEWS.dip(f, g, 'break'); for (const q in s.F) if (q !== f && q !== g && s.F[q].alive) addFr(f, q, -10); return true; }
+    if (act === 'break') { const r = TK.rel(f, g); r.al = 0; addFr(f, g, -40); TK.credAdd(f, g, -40, -10); brkLoy(f); if (TK.NEWS) TK.NEWS.dip(f, g, 'break'); for (const q in s.F) if (q !== f && q !== g && s.F[q].alive) addFr(f, q, -10); return true; }
     const e = H(env), isD = TK.DEAL && TK.DEAL.acts.includes(act); if (!(again && isD)) { if (!e || e.f !== f || e.busy || e.arm || e.cap) return '使者本回合已行動'; if (fs.cmd <= 0) return '命令不足'; fs.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     const p = TK.dipRate(f, g, act, env, arg, deal), win = rnd() < p, r = TK.rel(f, g);
     if (act === 'gift') { const c = TK.hs(env)[4], ck = TK.ZONE && TK.ZONE.ffn(f, 'chakai') ? 1.5 : 1, frK = (a, b, v) => addFr(a, b, v * ck); if (arg.item)   /* 432 茶園屋敷：茶會，贈禮 ×1.5 */ { const i = fs.items.indexOf(arg.item); fs.items.splice(i, 1); s.F[g].items.push(arg.item); frK(f, g, { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(arg.item).r] || 10); }
@@ -130,7 +131,7 @@ G.TK = G.TK || {};
     const LO = { food: 3000, wood: 1500, stone: 1500, iron: 800 }, HI = { food: 60000, wood: 15000, stone: 15000, iron: 8000 }, Q = { food: 3000, wood: 1500, stone: 1500, iron: 800 };
     for (const r of ['food', 'wood', 'stone', 'iron']) { const v = fs.res[r] || 0, hi = Math.min(HI[r], cap * 0.85);
       if (v < LO[r]) { if (fs.res.gold - TK.mkBuyCost(r, Q[r]) > rv + 1500) TK.mkBuy(f, r, Q[r]); }
-      else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 20000 : 5000)); } };
+      else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 5000 : 1000)); } };
   TK.mkBuyCost = (r, q) => Math.round(S().MK.p[r] * q / 100);
   TK.mkSellGain = (r, q) => Math.round(S().MK.p[r] * q / 100 * 0.8);
   TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
@@ -199,6 +200,9 @@ G.TK = G.TK || {};
     /* 夾擊：找盟友（先送禮拉友好度） */
     if (strong.length >= 2) { const c = nb.filter(g => !strong.includes(g) && !TK.allied(f, g)).sort((a, b) => TK.rel(f, b).fr - TK.rel(f, a).fr)[0] || strong.sort((a, b) => TK.rel(f, b).fr - TK.rel(f, a).fr)[1];
       if (c && c !== s.pf) { const e = env(); if (!e) return; if (TK.rel(f, c).fr >= 70) TK.dip(f, c, 'ally', e, undefined, TK.DEAL ? TK.DEAL.auto(f, c, 'ally', e) : undefined); else if (fs.res.gold > 3000) TK.dip(f, c, 'gift', e, { r: 'gold', v: 1000 }); return; } }
+    /* 求和（v5）：最近被打、又比較弱 → 付錢換停戰（電腦之間；跟玩家的在 propose） */
+    { const hb = fs.hitBy || {}, g = Object.keys(hb).filter(q => q !== s.pf && s.F[q] && s.F[q].alive && s.t - hb[q] <= 9 && !TK.peace(f, q) && P < TK.facPower(q) * 0.8).sort((a, b) => TK.facPower(b) - TK.facPower(a))[0], e = g && env();
+      if (g && e && TK.DEAL && TK.dipOk(f, g, 'truce') === true) { const dl = TK.DEAL.auto(f, g, 'truce', e); if (TK.DEAL.net(f, g, 'truce', e, undefined, dl) >= -300) { TK.dip(f, g, 'truce', e, undefined, dl); return; } } }
     /* 強大：勸降弱小鄰國 */
     if (rnd() < 0.1) for (const g of nb) { if (g === s.pf || TK.peace(f, g) || TK.relOf(f, g).k !== 'war') continue; if (TK.surOk(f, g)) {   /* 電腦只勸降正在交戰、打輸的鄰國 */ const e = env(); if (e) TK.dip(f, g, 'sur', e); return; } }
     /* 合縱：跟霸主的同盟、停戰不續（同盟直接毀約） */

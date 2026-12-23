@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
  *           武將狀態 S.H[名]：lv 等級、xp 經驗、gr[5] 成長加值、loy 忠誠、amb 野心（隱藏）、tr[] 特性、it[] 名物、low 忠誠偏低回合數、learn 學習中。
  *           能力：TK.hs(名)＝原始＋成長＋名物＋魅力類特性（單項上限 100）。上陣時另外加「武力 +10」類（hv 的 g 範圍）。
@@ -74,10 +74,15 @@ G.TK = G.TK || {};
     return o.map(v => Math.min(100, v)); };
   TK.hsBonus = n => { const b = HB(n).s, s = TK.hs(n); return s.map((v, i) => v - b[i]); };
 
+  /* 勢力主自己說話：不自稱屬下、不叫別人主公（22 家都一樣；435 卷軸卡、421 對話共用） */
+  const LT = [[/，?請主公示下方針。/, '先定個方針吧。'], [/，請主公示下。/, '？'], [/交給屬下看著/, '由我親自看著'], [/由主公親裁/, '由我親自處理'], [/主城諸事，聽候主公吩咐。/, '主城的事，我親自處理。'], [/一切聽從主公吩咐。/, '這裡的事，我自己決定。'], [/，只待主公一聲令下。/, '，出發！'], [/，主公三思。/, '，得再想想。'], [/，主公要多帶兵糧/, '，得多帶兵糧'], [/，主公要想清楚/, '，得想清楚'], [/守軍夠了，屬下守得住/, '守軍夠了，守得住'], [/屬下照這個安排去辦。/, '就照這個安排。'], [/屬下願領/, '我親自領'],
+    [/(在下|屬下)?奉(我家)?主公之命(特來|前來)?，?/, '我親自前來，'], [/主公派(在下|屬下)來/, '我親自來'], [/(在下|屬下)奉命(前來|來)?/, '我親自前來'], [/(在下|屬下)這就回去(稟報|覆命)/, '我這就回去準備'], [/我會轉告主公/, '我收下了'], [/主公聽了一定很高興/, '我很高興'], [/，?主公恐怕會不高興/, '，我不會忘記'], [/主公的意思是[，：]?/, '我的意思是，'], [/主公說了?，/, ''], [/我家主公/g, '我'], [/主公也?/g, '我'], [/(在下|屬下|末將)/g, '我']];
+  TK.lordTalk = (n, t) => { if (!t || !n || !S() || !H(n) || !TK.isLord(n)) return t; let q = String(t); for (const [a, b] of LT) q = q.replace(a, b); return q; };
+
   /* ---------- 經驗、升級 ---------- */
   TK.xpNeed = () => 200;   /* 每 200 經驗升 1 級，最高 Lv50 */
   TK.mainSt = n => { const b = HB(n).s; return b.indexOf(Math.max(...b)); };   /* 主屬性＝得意項目（原始最高的能力） */
-  TK.gainXp = function (n, v) { const h = H(n); if (!h || !h.lv || h.dead) return; h.xp += Math.round(v); if (h.lv >= 50) { h.xp = 0; return; }
+  TK.gainXp = function (n, v) { const h = H(n); if (!h || !h.lv || h.dead) return; h.xp += Math.round(v * (1 + (h.f && TK.polV ? TK.polV(h.f, 'horo') : 0)));   /* 政策 母衣眾 */ if (h.lv >= 50) { h.xp = 0; return; }
     while (h.lv < 50 && h.xp >= TK.xpNeed(h.lv)) { h.xp -= TK.xpNeed(h.lv); h.lv++;
       const ms = TK.mainSt(n), cur = TK.hs(n); if (cur[ms] < 100) h.gr[ms]++;   /* 每級：主屬性 +1、其他隨機一項 +1；每 10 級五項全 +1 */
       const O = [0, 1, 2, 3, 4].filter(i => i !== ms && cur[i] < 100); if (O.length) h.gr[O[Math.floor(rnd() * O.length)]]++;
@@ -214,6 +219,7 @@ G.TK = G.TK || {};
     for (const n in s.H) { const h = s.H[n]; if (!h.lv || h.dead) continue;
       if (h.learn) { h.busy = 1; if (--h.learn.left <= 0) { if (h.tr.length < TR().max) h.tr.push(h.learn.n); if (h.f === s.pf) ev.push({ k: 'learn', n, t: h.learn.n }); h.learn = null; TK.hBump(); } }
       if (!h.f || h.cap || TK.isLord(n)) continue;
+      if (season) { const v = TK.polV(h.f, 'hozen'); if (v) h.loy = Math.min(TK.loyCap(n), h.loy + v); }   /* 政策 領土保全 */
       if (season && h.amb >= 70) h.loy = Math.max(h.loyMin || 0, h.loy - 1);   /* 成親、還人情：忠誠下限 */
       const x = s.X[h.at]; if (x && x.city && x.o === h.f) h.loy = Math.min(TK.loyCap(n), h.loy + TK.cv(x, 'loyCity'));
       h.low = h.loy < 40 ? (h.low || 0) + 1 : 0;
@@ -230,8 +236,10 @@ G.TK = G.TK || {};
   /* ---------- 電腦 ---------- */
   TK.aiHero = function (f) { const s = S(), fs = s.F[f]; if (!fs || !fs.alive) return;
     /* r3.825：沒有城主的城（攻下的、城主被俘、升城後）補任：政治高、沒出征、不是別城城主的武將，前線、治安低的城優先 */
-    { const lords = new Set(Object.values(s.X).filter(x => x.lord).map(x => x.lord)); const L = TK.citiesOf(f).filter(id => { const x = s.X[id], h = x.lord && H(x.lord); return !h || h.f !== f || h.cap || h.dead; });
-      for (const id of L.sort((a, b) => s.X[a].dev.sec - s.X[b].dev.sec)) { const n = TK.heroesOf(f).filter(q => !TK.isLord(q) && !lords.has(q) && !H(q).arm && !H(q).cap && !H(q).learn).sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]; if (!n) break; if (TK.setLord(f, id, n) === true) lords.add(n); } }
+    { const lords = new Set(Object.values(s.X).filter(x => x.lord && x.city).map(x => x.lord)); const L = TK.citiesOf(f).filter(id => { const x = s.X[id], h = x.lord && H(x.lord); return !h || h.f !== f || h.cap || h.dead; });
+      for (const id of L.sort((a, b) => s.X[a].dev.sec - s.X[b].dev.sec)) { const n = TK.heroesOf(f).filter(q => !TK.isLord(q) && !lords.has(q) && !H(q).arm && !H(q).cap && !H(q).learn).sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]; if (!n) break; if (TK.setLord(f, id, n) === true) lords.add(n); }
+      const all = new Set(Object.values(s.X).filter(x => x.lord).map(x => x.lord)), idle = TK.heroesOf(f).filter(q => !TK.isLord(q) && !all.has(q) && !H(q).arm && !H(q).cap && !H(q).learn && !H(q).busy);   /* v5：閒置武將（留 2 位）派去據點當領主 */
+      if (idle.length > 2) { const id = TK.sitesOf(f).filter(q => !s.X[q].city && !s.X[q].lord).sort((a, b) => s.X[b].lv - s.X[a].lv)[0]; if (id) TK.setRyo(f, id, idle.sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]); } }
     for (const n of TK.heroesOf(f)) { if (fs.cmd <= 1) break; const h = s.H[n]; if (TK.isLord(n) || h.loy >= 50 || fs.res.gold < 3000) continue; TK.reward(f, n, h.loy < 35 ? 'g1000' : 'g500'); }
     if (fs.cmd > 2) { const W = TK.wildAt(f); if (W.length && rnd() < 0.12) {   /* r3.823：電腦不再每回合狂拜訪 */ const env = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0]; if (env) TK.visit(f, env, W[0]); } }
     if (fs.cmd > 2 && fs.res.gold > 6000 && rnd() < 0.15) { const L = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm && !s.H[n].learn && s.H[n].tr.length < TR().max && TK.canLearnAt(n));

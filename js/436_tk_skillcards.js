@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/436_tk_skillcards.js
- * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　新增：天下爭霸武將招式卡（A 階段：讀卡、武將相容表、升級參數種類）
  * 說明    : 規格見專案文件 2026-12-22_0540_TENKA_SKILLCARDS_PLAN_v1（依 Tenka_Cards 229 人配池）。
@@ -216,6 +217,9 @@ G.TK = G.TK || {};
     if (c.cat) { let a = SHP[c.cat] || 'arc'; if (c.cat === '28' && /shield|dr|buff/.test(pk)) a = 'buff'; if (c.cat === '15' && pk === 'heal') a = 'heal'; return a; }
     const p = C.prof(n), e = p && p[k.slice(1)], m = e && /^(S[1-4]|U)\b/.exec(e.src || ''), r = m && p.src && p.src[m[1]];   /* 原名冊招（沒有卡號）：照原表類型 */
     return (r && RTY[r.ty]) || (pk === 'heal' ? 'heal' : pk === 'shield' || pk === 'dr' ? 'buff' : 'arc'); }
+  /* 招式說明（照合戰裡實際的打法） */
+  const WH = { dash: '往前衝，打到一路上的敵人', arc: '攻擊前方近處的敵人', shot: '射向遠處，打中前方的敵人', circle: '在敵人腳下放出範圍攻擊', ring: '攻擊四周的敵人', pillar: '落雷攻擊敵人', buff: '給附近的隊友護盾', heal: '替附近的隊友補血', rally: '附近的隊友攻擊提高', summon: '召喚同伴一起戰鬥', ultR: '四周大範圍攻擊', ultS: '往遠處大範圍攻擊', ult: '大範圍攻擊' };
+  C.what = (n, k) => { try { const c = C.card(n, k) || (C.D && C.D.cards[k]); if (!c) return ''; const u = k === '@u' || c.pool === 'ult' || k === (C.keys(n) || {}).u; return WH[shapeOf(n, k, c, u ? 'ult' : '')] || ''; } catch (e) { return ''; } };
   function epOf(n, k, c) { const out = []; for (const s of (c.srcs || [])) for (const t of String(s.fx || '').split(',')) { const m = /^ep_([A-Z]{1,3}\d(?:_\d+)?)$/.exec(t.trim()); if (m && !out.includes(m[1])) out.push(m[1]); } return out.slice(0, 4); }
   function rosterFx(n, k) { const p = C.prof(n); if (!p) return null; const e = p[k === (C.keys(n) || {}).u ? 'u' : k === (C.keys(n) || {}).s2 ? 's2' : 's1'], m = e && /·\s*(\S+)$/.exec(e.src || ''); return m ? m[1].replace('／', '|') : null; }
   C.kit = function (q, base) { const sn = q._snap || (q._snap = C.snap(q.n)); if (!sn) return null; const sk = [], SL = ['c1', 'c2', 'c3', 'skA'];
@@ -284,6 +288,8 @@ G.TK = G.TK || {};
       if (seal) { const sh = sw * 1.05, sx = gx + tw + gap, sy = cy - sh / 2; c.fillStyle = '#a8321f'; G.rr(sx, sy, sw, sh, 2); c.fill(); c.strokeStyle = 'rgba(255,225,190,.75)'; c.lineWidth = 1; G.rr(sx + 2, sy + 2, sw - 4, sh - 4, 1); c.stroke(); G.txt(seal, sx + sw / 2, cy + 1, sw * 0.74 / G.FS(), '#fbefd9', 'center', G.FONT_S, 900); }
       if (o.lock) { c.fillStyle = 'rgba(10,8,6,.55)'; G.rr(x, y, w, h, 8); c.fill(); G.txt(o.lock, x + w / 2, y + h / 2, 14, '#f3e3c0', 'center', G.FONT_S, 900); } }
     C.face = face;
+    /* 合戰按鍵用：這一類招式的插畫（取中間偏上） */
+    C.thumb = (no, x, y, w, a) => { const i = img('cat' + no); if (!i) return false; const c = ctx(), iw = i.naturalWidth, ih = i.naturalHeight, s = Math.min(iw, ih) * 0.72; c.save(); c.globalAlpha *= a === undefined ? 1 : a; c.drawImage(i, (iw - s) / 2, ih * 0.38 - s / 2, s, s, x, y, w, w); c.restore(); return true; };
     const wrap = (t, x, y, w, fs, col, max, lh) => { const c = ctx(); c.font = `800 ${fs * G.FS()}px ${G.FONT_S}`; let L = []; if (String(t).includes('　')) { let cur = ''; for (const tk of String(t).split('　')) { const nx = cur ? cur + '　' + tk : tk; if (c.measureText(nx).width > w && cur) { L.push(cur); cur = tk; } else cur = nx; } if (cur) L.push(cur); L = L.flatMap(q => c.measureText(q).width > w ? CARD.lines(q, w) : [q]); } else L = CARD.lines(t, w); L = L.slice(0, max || 3);   /* 有全形空白就在空白處換行（數值不拆開） */ L.forEach((q, i) => G.txt(q, x, y + i * (lh || fs + 6), fs, col, 'left', G.FONT_S, 800)); return L.length * (lh || fs + 6); };
     const catN = (n, k) => C.catNo(n, k);
     const optName = (n, o) => o.t === 'up' ? (o.k ? C.nm(n, o.k) : '強化招式') : C.nm(n, o.k);
@@ -304,7 +310,7 @@ G.TK = G.TK || {};
               if (up) { if (k0) { yy += wrap(C.nm(n, k0), tx, yy, tw, 16, INK, 1); yy += wrap(C.upTxt(n, k0), tx, yy, tw, 14, NAVY, 3); G.txt('只強化選中的一招', tx, yy + 4, 12, SUB, 'left', G.FONT_S, 800); } }
               else { yy += wrap((k0 ? C.nm(n, k0) + ' ' + ROM[C.lvOf(n, k0)] + ' → ' : '') + C.nm(n, nk) + ' 壹', tx, yy, tw, 15, INK, 2);
                 const cdA = k0 ? C.cdS(n, k0) : null, cdB = C.cdS(n, nk); if (cdB != null) { G.txt('冷卻 ' + (cdA != null ? cdA + ' 秒 → ' : '') + cdB + ' 秒', tx, yy, 14, NAVY, 'left', G.FONT_S, 900); yy += 22; }
-                yy += wrap(C.card(n, nk).up + '　' + C.lvTxt(n, nk, 1), tx, yy, tw, 13, SUB, 2);
+                { const wt = C.what(n, nk); if (wt) yy += wrap(wt, tx, yy, tw, 14, INK, 2); } yy += wrap(C.card(n, nk).up + '　' + C.lvTxt(n, nk, 1), tx, yy, tw, 13, SUB, 2);
                 if (k0) wrap(C.nm(n, k0) + '保留原等級，戰前可換回', tx, yy, tw, 12, '#8a5a12', 2); } },
           hint: up ? (bad ? (k0 ? '這招已滿級' : '空位不能強化') : C.nm(n, k0) + ' ' + ROM[C.lvOf(n, k0)] + ' → ' + ROM[C.lvOf(n, k0) + 1]) : (k0 ? '換下 ' + C.nm(n, k0) : '放進第 ' + (p.slot + 1) + ' 格'),
           backT: '返回', back: () => { p.step = 0; p.slot = null; },
@@ -318,7 +324,7 @@ G.TK = G.TK || {};
           X.push({ x, y, w: cw2, h: ch, t: 'card_' + i, f: () => { p.i = i; } }); });
         if (nar && L2.length > 1) { CARD.btn(ix, y + ch / 2 - 16, 32, 32, '‹', () => { p.i = (p.i + L2.length - 1) % L2.length; }, { fs: 16 }); CARD.btn(ix + iw - 32, y + ch / 2 - 16, 32, 32, '›', () => { p.i = (p.i + 1) % L2.length; }, { fs: 16 }); G.txt((p.i + 1) + '／' + L2.length, ix + iw / 2, y + ch + 12, 12, SUB, 'center', G.FONT_S, 900); } };
       const up = op.t === 'up', k1 = up ? op.k : op.k, more = L.length - 1;
-      const hint = up ? (op.k ? C.upTxt(n, op.k) : '選一招在裝、未滿級的招式強化') : (C.card(n, op.k).up + '　' + C.lvTxt(n, op.k, 1) + (C.cdS(n, op.k) != null ? '　冷卻 ' + C.cdS(n, op.k) + ' 秒' : ''));
+      const hint = up ? (op.k ? C.upTxt(n, op.k) : '選一招在裝、未滿級的招式強化') : ((C.what(n, op.k) ? C.what(n, op.k) + '　' : '') + C.card(n, op.k).up + '　' + C.lvTxt(n, op.k, 1) + (C.cdS(n, op.k) != null ? '　冷卻 ' + C.cdS(n, op.k) + ' 秒' : ''));
       CARD.split({ scene: 'hall', cul: cul(n), title: uk ? '習得奧義' : '習得招式', seal: uk ? '奧' : '招', sub: n + '　Lv ' + h.lv + (more ? '　（另有 ' + more + ' 位）' : ''), lwk: 0.66, noX: 1, leftBody, sel: 0, rows: [],
         right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n + '　Lv ' + h.lv,
         detail: (x2, y, w, hh) => { let yy = y + 10; yy += wrap(optName(n, op), x2, yy, w, 17, INK, 2) + 4; yy += wrap(hint, x2, yy, w, 13, NAVY, 3) + 4;
@@ -367,7 +373,7 @@ G.TK = G.TK || {};
         right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n,
         detail: (x2, y, w, hh) => { const k = p.tab === 'u' ? sel : p.pick == null ? r.slots[sel] : (sel === '_none' ? null : sel); if (!k) { G.txt(p.pick == null ? '空位' : '這格空著', x2, y + 14, 16, SUB, 'left', G.FONT_S, 900); return; } const c = C.card(n, k), lv = r.known[k];
           const fw = w >= 260 ? Math.min(96, w * 0.3, (hh - 8) / 1.406) : 0; if (fw) { face(x2, y + 4, fw, fw * 1.406, { name: C.nm(n, k), lv: ROM[lv], fr: c.hid ? 'h' : isU(k) ? 'u' : 'n', ci: catN(n, k) }); x2 += fw + 12; w -= fw + 12; }   /* 卡面縮圖（寬度夠才放） */
-          let yy = y + 4; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; yy += wrap(c.up + '　' + ['壹', '貳', '參'].map((t, i) => t + ' ' + C.lvTxt(n, k, i + 1)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
+          let yy = y + 4; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; { const wt = C.what(n, k); if (wt) yy += wrap(wt, x2, yy, w, 14, INK, 2) + 2; } yy += wrap(c.up + '　' + ['壹', '貳', '參'].map((t, i) => t + ' ' + C.lvTxt(n, k, i + 1)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
           if (C.cdS(n, k) != null) yy += wrap('冷卻 ' + C.cdS(n, k) + ' 秒', x2, yy, w, 13, SUB, 1); if (c.rule) wrap(c.rule, x2, yy + 2, w, 12, SUB, Math.max(1, Math.floor((y + hh - yy - 6) / 18)), 18); },
         hint: pend ? '有待選的招式' : p.tab === 'u' ? '奧義只能裝一招' : p.pick == null ? '點格子，戰前可自由換已學的招' : '選要放進第 ' + (p.slot + 1) + ' 格的招',
         sec: pend ? ['選招式', () => { U.V.pnl = { k: 'v2cards', n, back: p }; }] : null,

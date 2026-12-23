@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
- * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸 tkCtl（玩家操作地圖武將）、加盾減傷；號令攻擊加成；攻城戰牆擋路線（432 viaM）
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -32,7 +32,7 @@
     return L; };
   const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
   const clip = (un, n, s) => (s && s.cl && un && un.act && un.act[s.cl[n]]) || clip0(un, n);   /* r3.483.0：o.cl＝動作名對照（外傳頭目圖集 sku_idle 等） */
-  function hurt(s, d) { if (s.hp <= 0 || s.off || s.tkInv > G.t) return; if (s.tkSh > G.t) d *= 0.6;   /* 閃身無敵 */   /* 天下爭霸・加盾 */ s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
+  function hurt(s, d, src) { if (s.hp <= 0 || s.off || s.tkInv > G.t) return; if (s.tkSh > G.t) d *= 0.6;   /* 閃身無敵 */   /* 天下爭霸・加盾 */ s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
     if (s.hp <= 0) { if (s.onDown) { s.hp = 1; try { s.onDown(s); } catch (x) {} } else if (s.mortal) { s.hp = 0; s.st = 'dead'; s.t = 0; } else { s.hp = 1; s.ret = 1; } } else if (!s.mortal && !s.onDown && s.hp < s.hpMax * 0.25) s.ret = 1;   /* r3.801.0：onDown＝沒血時交給呼叫端（363 守結界：退回結界裡） */
     if (s.st !== 'atk' && s.st !== 'dead' && !(s.name && s.name !== '士兵' && s.hp > s.hpMax * 0.3)) { s.st = 'hurt'; s.t = 0; } }   /* 有名字的盟友：血多時被打只閃一下、不中斷動作 */
   function step(s) { s.t++; if (s.fl > 0) s.fl--; const un = unit(s.u); if (s.st === 'dead') return; const k = HH() * SC.depth(s.y);
@@ -44,25 +44,27 @@
         if (!s.rg && G.TK && G.TK.LIVE && G.TK.LIVE.on) { const R = k * 1.9, L = foes().filter(o => o.st !== 'dead' && o.hp > 0 && (o.x - s.x) * s.face > -k * 0.3 && (o.x - s.x) * s.face < R && Math.abs(o.y - s.y) < k * 0.75);   /* 天下爭霸：普攻照刀光的範圍（面向前方的扇面）打，不是只打鎖定的那一個 */
           for (const o of L) G.damageOni(o, (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (o.bb || o.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.sw) { try { s.sw(s, L, k); } catch (x) {} } else if (L.length && s.hfx) { try { s.hfx(s, L[0], k); } catch (x) {} } else if (L.length && s.cmb && G.spawnFx) G.spawnFx(['weapon_cut_a', 'weapon_cut_b', 'weapon_thrust_a'][s._rq || 0], 0, L[0].x, L[0].y - k * 0.45, s.face, SC.depth(L[0].y) * (s._rq === 2 ? 1.5 : 1.15));   /* r3.824：天下爭霸武將普攻三段，每段有刀光 */ }
+        else if (s.rg && s.hfx && s.hfx.fly && G.TK && G.TK.LIVE && G.TK.LIVE.on) { const ok = e && e.st !== 'dead' && e.hp > 0, tx = ok ? e : { x: s.x + s.face * k * 5, y: s.y }, rk = s._rk || 1; try { s.hfx(s, tx, k); } catch (x) {}   /* 天下爭霸遠程普攻：飛到才算傷害；沒有目標也打得出來 */
+          if (ok) G.TK.KZ.later(s.hfx.fly, () => { if (e.st !== 'dead' && e.hp > 0) G.damageOni(e, 1.4 * rk * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atk, crit: 5, critD: 150 }); }); }
         else if (e && e.st !== 'dead' && e.hp > 0) {
           G.damageOni(e, (s.rg ? 1.4 : 1) * (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.hfx) { try { s.hfx(s, e, k); } catch (x) {} } else if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }   /* r3.626.0：o.hfx＝自訂命中特效（外傳清怪 NPC） */
       if (ms >= dur) { s.st = 'idle'; s.t = 0; if (!nm) s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }   /* 有名字的盟友（劇情、隨行、協戰）出手間隔縮短 */
     if (s.cd > 0) s.cd--;
     if (s.tkCtl) { const c = s.tkCtl; if (c.k && s.cd <= 0) { c.k = null; let b = null, bd = 1e9; for (const e of foes()) { const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } }   /* 天下爭霸（431）：玩家操作——按鍵出手打最近的敵人，搖桿移動 */
-        if (b && bd < k * (s.rg ? 6 : 2.2)) { s.tg = b; s.face = b.x >= s.x ? 1 : -1; } else s.tg = s.rg ? null : s.tg;   /* 按了就出手：附近有敵人轉過去，沒有就照面向揮 */
-        if (!s.rg || s.tg) { s.st = 'atk'; s.t = 0; s.hit = 0; s.mv = 0; s.cd = 18; if (s.cmb) { rot(s, un); if (s._rq < 2) s.cd = 8; } return; } }
+        if (b && bd < k * (s.rg ? 6 : 2.2)) { s.tg = b; s.face = b.x >= s.x ? 1 : -1; } else s.tg = s.rg ? null : s.tg; const lv9 = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 按了就出手：附近有敵人轉過去，沒有就照面向揮 */
+        if (!s.rg || s.tg || lv9) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; s.mv = 0; s.cd = 18; if (s.cmb) { rot(s, un); if (s._rq < 2) s.cd = 8; } return; } }
       c.k = null; if (Math.hypot(c.vx, c.vy) > 0.15) { move(s, s.x + c.vx * 80, s.y + c.vy * 80, k); s.hx = s.x; s.hy = s.y; } else s.mv = 0; return; }
     /* 守軍：低血量退回原位回血 */
     if (s.off) { s.tg = null; move(s, s.hx, s.hy, k); return; }   /* r3.801.0：退場（363）：走回結界裡待著，不參戰 */
     if (s.ret) { if (s.hp < s.hpMax && s.t % 60 === 0) s.hp = Math.min(s.hpMax, s.hp + s.hpMax * 0.03); if (s.hp >= s.hpMax * 0.7) s.ret = 0; else { move(s, s.hx, s.hy, k); return; } }
     /* 找目標：守備範圍內最近 */
-    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 15 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;   /* r3.806.0：頭目站得遠，守備範圍放寬 */ const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } } s.tg = b; }
+    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 15 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;   /* r3.806.0：頭目站得遠，守備範圍放寬 */ const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) + (G.MALLY.bias ? G.MALLY.bias(s, e) : 0); if (d < bd) { bd = d; b = e; } } s.tg = b; }   /* bias：天下爭霸各武將分開找敵人（431） */
     let e = s.tg; if (!e) { move(s, s.hx, s.hy, k); return; }
     if (G.TK && G.TK.SG && G.TK.SG.viaM) { const v = G.TK.SG.viaM(s, e); if (v && v.mp) { move(s, v.x, v.y, k); if (v.cross) v.cross(s); return; } if (v) e = s.tg = v; }   /* 天下爭霸攻城戰：牆擋住改走破口／雲梯、打牆、守牆內側 */
     const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.7 + bx,   /* 站位點在 0.5，命中判定放寬到 0.7（原本 0.55，小景深時站到定點也搆不到，就一直站著等） */ dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
     s.face = Math.sign(dx) || s.face;
-    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }   /* 夥伴普攻 40～60 格一次 */
+    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }   /* 夥伴普攻 40～60 格一次 */
     else move(s, e.x - Math.sign(dx || 1) * (s.rg ? k * 3 : k * 0.5 + bx), e.y + ((s.ph % 3) - 1) * 6, k);
     /* 被附近的敵人打 */
     if (!s.noTick && --s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); if ((o.elite || o.bb || o.boss) && G.knockAlly) G.knockAlly(s, o.x, o.y, o.bb || o.boss ? 1.4 : 1.0, 0); } } }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.753.0  (2026-12-14)　鎌鼬戰後的獨白：「燒焦的收貨單」改「燒焦的紙」（這時還認不出是收貨單）
  * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹海舊社撿到燒焦紙的那一段
  * 舊版    : r3.508.1  (2026-12-06)　台詞去掉開發者口吻（章節編號、按鍵、系統用語）
  * 舊版    : r3.507.0  (2026-12-06)　勘婆賣藥、第一次談完送止血草藥 5 個
- * 舊版    : r3.462.0  (2026-12-01)　第一章章名統一（杉影之風）；世界事件第二章起才出（測試頁照常）；對話／合戰／頭目戰／有敵人時世界事件提示延後到空檔
  * 變更    : r3.12.0 劇情固定互動點（如神社小雪）在同位置有任務互動點時讓位（不畫、不選），避免雙記號且觸發到舊台詞。
  * 變更    : r3.11.1 第一章劇情整理：失蹤名冊／刮名字改為「尋人告示」；主線因果＝黑衣人偷走鎌鼬的風玉 → 山風失控、鎌鼬翻人包袱找風玉，
  *           小太餵過受傷的鎌鼬而被藏進風裡躲過赤鬼；燒焦的紙改為黑衣人的「收貨單」（伏筆）。小雪改指引去兩岸城找景綱；
@@ -382,9 +382,9 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     autoSpawnOk(id) { return id === 'W_R01_07' ? !!F().nest : !!S().cleared[id]; },
     onKill() { killCount++; const id = G.SC.id, s = SCN[id];
       if (G.E.every(e => e.st === 'dead') && s && s.cleared && !S().cleared[id]) { S().cleared[id] = true; G.SAVE.markDirty(); G.SAVE.flush(); s.cleared(); } },
-    objective() { const s = SCN[G.SC.id]; return s ? s.obj() : ''; },
+    objective() { const s = SCN[G.SC.id]; return s && !F().nest && !F().kamaBeat ? s.obj() : ''; },   /* r3.834.0：第一章腳本演完後，回第一章地圖不再出現當時的目標（往東前往…、擊退赤鬼…） */
     scnObj() { const s = SCN[G.SC.id]; return s && F().prologue && !F().nest && !F().kamaBeat ? s.obj() : ''; },   // r3.39.0：鎌鼬打完後交給任務導引（舊的「往東」提示不再蓋過主線）
-    target() { const s = SCN[G.SC.id]; return s && s.target ? s.target() : null; },
+    target() { const s = SCN[G.SC.id]; return s && s.target && !F().nest && !F().kamaBeat ? s.target() : null; },
     interact(m) { m.run(); G.UI.near = null; },
     step() {
       for (const t of timers) if (--t.n === 0) t.f(); timers = timers.filter(t => t.n > 0);
@@ -397,7 +397,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         else if (d > 8) { const sp = Math.min(d, d > 60 ? 2.6 : 1.6); G.tryMove(shiro, dx / d * sp, dy / d * sp); if (Math.abs(dx) > 4) shiro.face = Math.sign(dx); } }
     },
     /* 互動標記：地面光圈＋光柱＋名牌（名牌固定螢幕大小）；主線＝金色，支線＝淡青 */
-    drawMarks() { const ctx = G.ctx, Z = G.SC.zoom();
+    drawMarks() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; const ctx = G.ctx, Z = G.SC.zoom();   /* 天下爭霸合戰：不畫本傳的互動點 */
       for (const m of marks) { const mp = MP(m); if (m.calm && m.calm() && G.UI.near !== m) continue; if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1]))) continue; const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
         const col = m.main ? '255,214,120' : '236,226,206', hgt = G.HERO_H * 1.35;   /* r3.195.0：支線由淡青改米白；地面不再畫實線圈，改柔邊光暈；光柱左右淡出 */
         { const rx = 26 + a * 5; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.3 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.14 + 0.1 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }

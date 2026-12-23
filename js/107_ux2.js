@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 107_ux2.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.797.0  (2026-12-18)　章節選單分本篇／外傳／終章頁籤、多欄（後面的章節選得到）
  * 舊版    : r3.796.0  (2026-12-18)　任務追蹤章名依當下任務決定；外傳結束後清掉殘留任務
  * 舊版    : r3.748.0  (2026-12-14)　任務頁頁籤合併成「進行中｜可接｜已完成」（主線／支線／委託用清單色標區分）；本章沒有任務時自動看全部章節
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 變更    : r3.65.0 新增。試玩回饋第二批：
  *           1. 出怪分散：地圖自動出怪（含探索區波次）改成「分段」放置——地圖橫向切成 n 段，每段 1 隻，
  *              互相至少 140px（找不到就放寬到 100、60），有遮罩的地圖只選寬敞點（不會再被拉到同一塊空地）。
@@ -40,7 +40,7 @@
   if (!M || !Q) return;
   /* r3.667.0：任務頁重排——頂列＝類型（全部／主線／支線／委託／可接／已完成＋神諭之地記）；頁內左上＝章節選單（預設本章、可選各章與全部章節，有未完成的標數量）、右上＝指引設定；
    *   左＝清單（追蹤中置頂 → 主線 → 支線 → 委託；類型色標、名稱最大、目標＋進度條、地點靠右）；本章檢視最下方「前面章節還有 N 件未完成」可展開；
-   *   右＝詳情（類型與章節、說明、步驟清單、地點、獎勵、追蹤鍵）。主線目標是支線時寫「主線目標：先完成支線」並可點過去。
+   *   右＝詳情（類型與章節、說明、步驟清單、地點、獎勵、追蹤鍵）。
    * 存檔：rpg.qtab（類型）、rpg.qch（章節：null＝本章、'all'＝全部、數字）、rpg.qsel（選中任務）、rpg.qold（前章展開）。 */
   const started = q => !!((G.SAVE.data.qs || {})[q.id]), done = q => Q.isDone(q.id), cur = () => (G.HUB && G.HUB.cur ? G.HUB.cur() : 1);
   const kind = q => q.main ? 'main' : q.boss ? 'boss' : 'side', KN = { main: '主線', side: '支線', boss: '委託' };
@@ -54,15 +54,14 @@
   const nmMap = id => (G.D.scenes[id] || {}).name || '';
   const stepTx = (q, s) => { const st = q.steps[s.s]; if (!st) return ''; return Q.stepText ? Q.stepText(q, st, s) : (st.text || q.title); };
   const prog = (q, s) => { const st = q.steps[s.s]; if (!st) return null; if (st.t === 'kill') return [s.k || 0, st.n || 3]; if (st.t === 'gather') return [s.k || 0, (st.spots || []).length]; return null; };
-  const isMainSide = q => q.id === 'story_main' && /^【支線】/.test(stepTx(q, Q.state(q.id) || { s: 0 }));
   function order(L, tr) { const r = q => (q.id === tr ? 0 : 1) * 10 + (q.main ? 0 : q.boss ? 2 : 1); return L.slice().sort((a, b) => r(a) - r(b) || chOf(b) - chOf(a) || 0); }
-  G.QPAGE = { tabs: () => { tabsNow(); return TABS; }, started, done, cur, kind, KN, order, chOf, chLab, nmMap, stepTx, prog, isMainSide, chGrp };   /* r3.827.0：水墨任務頁（439）共用同一套資料與排序 */
+  G.QPAGE = { tabs: () => { tabsNow(); return TABS; }, started, done, cur, kind, KN, order, chOf, chLab, nmMap, stepTx, prog, chGrp };   /* r3.827.0：水墨任務頁（439）共用同一套資料與排序 */
   M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length + (k === 'all' ? [].concat(...(Q.extra || []).map(g => { try { return g() || []; } catch (x) { return []; } })).length : 0)), '#e3c27a']); },
     get: () => { tabsNow(); const d = G.RPG.d(), i = TABS.findIndex(t => t[0] === d.qtab); return i < 0 ? 0 : i; }, set: i => { const d = G.RPG.d(); d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); } };
 })();
 /* ---------- r3.277.1：劇情章節（第 1 章等用劇情腳本推進、沒有任務資料）的主線也列進任務 ----------
  * 沒有其他進行中的主線、且劇情有目標時，掛一筆「主線」任務（story_main）：任務頁、右上面板都看得到；不會算進已完成。
- * 主線目標只問劇情本身（G._mainOnly：路邊事件、副本、合戰事件的目標不算）。 */
+ * 主線目標只問劇情本身（G._mainOnly：任務、委託、路邊事件、副本、合戰、守備、百鬼夜行的目標都不算）。 */
 (function () {
   const Q = G.QST; if (!Q || !Q.add) return; const ID = 'story_main';
   const mainObj = () => { G._mainOnly = 1; try { return (G.STORY.objective && G.STORY.objective()) || ''; } catch (e) { return ''; } finally { G._mainOnly = 0; } };
@@ -76,7 +75,8 @@
       const top = L.slice().sort((a, b) => b.ch - a.ch)[0]; if (top) return top.ch; const m = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (m && m.ch >= 13) return m.ch; } catch (e) {} return c; };
   Object.defineProperty(q, 'ch', { get: ctxCh }); Object.defineProperty(q, 'title', { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(ctxCh()) : '主線') });
   /* r3.796.0：外傳已完結（gd_end）卻還掛著「進行中」的外傳主線（舊存檔／跳章測試留下的）→ 補記為完成，不再出現在追蹤裡 */
-  (function gdFix() { const sv = G.SAVE && G.SAVE.data; if (!sv || !sv.flags) return setTimeout(gdFix, 500); if (sv.flags.gd_end) { const qs = sv.qs = sv.qs || {}; let n = 0;
+  (function gdFix() { const sv = G.SAVE && G.SAVE.data; if (!sv || !sv.flags) return setTimeout(gdFix, 500);
+    { const d = G.RPG.d(); if (d && !d.trkV) { d.trkV = 1; const t = Q.by[d.track]; if (t && !t.main) d.track = ''; if (G.SAVE.markDirty) G.SAVE.markDirty(); } }   /* r3.834.0：舊存檔接任務時被自動設成追蹤的支線，清掉一次 */ if (sv.flags.gd_end) { const qs = sv.qs = sv.qs || {}; let n = 0;
       for (const x of Q.L) if (x.ch === 13 && x.main && /^gd_m/.test(x.id) && qs[x.id] && !qs[x.id].done) { qs[x.id] = { s: x.steps.length, k: 0, done: 1, t: Date.now() }; n++; } if (n && G.SAVE.markDirty) G.SAVE.markDirty(); }
     setTimeout(gdFix, 5000); })();
   /* 導引不追這一筆（它本身就是劇情目標，追它會繞回自己） */

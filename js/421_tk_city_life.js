@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 選項畫面保留最後一句
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.821：對話最後一句點完直接結束（不再留空白框）
- * 舊版    : r3.818.1  (2026-12-21)　資訊卡按鈕靠右下對齊、大字設定各畫面不重疊、對話選項靠右下、資源列量寬排；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
  *           小事件：每回合每座我方城 20% 出一件（同城最多 2 件，3 回合沒處理就消失），存在 S.CE[城]＝[{ k, t0, tile, a, b }]；
  *             城內畫面在事件格上冒「！」氣泡，點了開對話演出；選項花資源或派武將判定（看能力，畫面只顯示 有把握／難說／勉強）；
@@ -188,7 +188,7 @@ G.TK = G.TK || {};
   function talkDraw(p) { const c = ctx(), W = G.LW, Hh = G.LH, bg = p.bgS ? M().img(p.bgS, 'scene') : p.id ? bgImg(p.id) : null;
     c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight), w = bg.naturalWidth * k, h = bg.naturalHeight * k; c.drawImage(bg, (W - w) / 2, (Hh - h) / 2, w, h); }
     c.fillStyle = 'rgba(10,6,3,.28)'; c.fillRect(0, 0, W, Hh);
-    const ln = p.seq[Math.min(p.i, p.seq.length - 1)] || { s: 'L', t: '' }, bs = Math.min(330, Hh * 0.86, W * 0.52), mg = W < 760 ? 10 : 30, bh = 112,   /* r3.825：窄畫面兩人立繪縮小、往兩側靠，不互相蓋臉 */ by = Hh - bh - 6 - G.SAFE.b, sp = p.i < p.seq.length ? ln.s : null;
+    const ln0 = p.seq[Math.min(p.i, p.seq.length - 1)] || { s: 'L', t: '' }, ln = TK.lordTalk ? Object.assign({}, ln0, { t: TK.lordTalk((ln0.s === 'R' ? p.R : p.L || {}).n, ln0.t) }) : ln0, bs = Math.min(330, Hh * 0.86, W * 0.52), mg = W < 760 ? 10 : 30, bh = 112,   /* r3.825：窄畫面兩人立繪縮小、往兩側靠，不互相蓋臉 */ by = Hh - bh - 6 - G.SAFE.b, sp = p.i < p.seq.length ? ln.s : null;
     drawBust(p.L.bu, p.L.n, mg + G.SAFE.l, by - bs + 70, bs, false, sp === 'R'); drawBust(p.R.bu, p.R.n, W - bs - mg - G.SAFE.r, by - bs + 70, bs, true, sp === 'L');
     const bx = 16 + G.SAFE.l, bw = W - 32 - G.SAFE.l - G.SAFE.r; K.washi(bx, by, bw, bh);
     if (p.title) { c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(p.title).width + 28; X.box(W / 2 - tw / 2, G.SAFE.t + 10, tw, 26, 'rgba(26,15,12,.86)', '#c9a45c', 13); G.txt(p.title, W / 2, G.SAFE.t + 23.5, 12, '#f0d896', 'center', G.FONT_S, 900); }

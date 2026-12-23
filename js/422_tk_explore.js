@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/422_tk_explore.js
- * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.2  (2026-12-21)　戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回合戰道具與兵糧）、修練所專屬圖；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.818.2：戰利品（敵將資源、搶糧、奪倉、地形獎勵、試煉特性 3 選 1、帶回道具與兵糧）
  * 說明    : 天下爭霸——探索與作亂（邏輯＋出發面板）。戰鬥沿用 409 的小合戰（沒有城牆），親自操作／觀戰照舊。
  *           妖氣 S.YQ[據點]＝0–100：每回合 +3（妖界 +3、所在區的城有社寺 −2）；進地圖時妖氣決定波數與強度；打完歸零，中途撤退照清掉的波數扣。
  *           作亂 S.RB[據點]＝{ k:'bandit'|'yokai', lv 1–5, t0 }：任何勢力的據點每回合 1% 出現（全圖最多 4 處；妖氣 ≥60 出妖怪巢穴，否則賊寨）；
@@ -54,14 +54,16 @@ G.TK = G.TK || {};
     if (m !== 'trial' && x.o && x.o !== f && !(TK.allied && TK.allied(f, x.o))) return '只能去自己或盟友的據點、無主之地';
     const ok = rr => (D().RS[rr] || []).some(q => s.X[q].o === f); if (!ok(r) && !(D().R[r].adj || []).some(ok)) return '這一區沒有補給';
     if (!s.F[f].cmd) return '命令不足'; if (!TK.freeHeroes(f).length) return '沒有可派的武將'; return true; };
-  EX.waves = (id, m) => (m === 'trial' ? 3 : Math.min(5, 1 + Math.ceil(YQ(id) / 35) + (RB()[id] ? Math.round(RB()[id].lv / 2) : 0)));
+  /* 波數：探索 5～8 波（妖氣、巢穴越高越多）、試煉 5＋等級（最多 10） */
+  EX.waves = (id, m, lv) => (m === 'trial' ? Math.min(10, 5 + (lv || (EX.trialLv ? EX.trialLv(id) + 1 : 1))) : Math.min(8, 5 + Math.round(YQ(id) / 40) + (RB()[id] ? Math.round(RB()[id].lv / 2) : 0)));
+  EX.gainK = (id, m, n) => (m === 'trial' ? 3 : Math.min(5, 1 + Math.ceil(YQ(id) / 35) + (RB()[id] ? Math.round(RB()[id].lv / 2) : 0))) * 1.6 / Math.max(1, n);   /* 每波獎勵：波數變多，整趟約為原本的 1.6 倍（敵人總數約 3 倍、時間約 2 倍） */
   EX.kOf = (id, m, lv) => TK.wildK() * (m === 'trial' ? 0.7 + 0.3 * lv : 0.8 + YQ(id) / 125 + (RB()[id] ? RB()[id].lv * 0.08 : 0));
   /* 出發城：同區或相鄰區、兵最多的我方城 */
   EX.srcOf = function (id) { const r = D().S[id].r, adj = new Set([r].concat(D().R[r].adj || [])), L = TK.sitesOf(pf()).filter(q => adj.has(D().S[q].r)).sort((a, b) => TK.teams(S().X[b].tr) - TK.teams(S().X[a].tr)); return L[0] || S().F[pf()].capId; };
 
   /* ---------- 戰鬥轉接（406、409） ---------- */
   EX.battleOf = p => ({ k: 'exp', m: p.m, r: D().S[p.id].r, site: p.id, A: { f: pf(), tr: p.tr, H: p.H, u: p.u, k: 1 }, B: { f: '', tr: {}, H: [], k: EX.kOf(p.id, p.m, p.lv) }, amb: '' });
-  EX.init = function (S0) { const p = S0.p, n = EX.waves(p.id, p.m), rb = RB()[p.id]; S0.ex = { w: -1, n, rest: 0, bag: p.bag || 0, kind: p.m === 'trial' ? 'yokai' : rb ? rb.k : YQ(p.id) >= 50 || terR(D().S[p.id].r) === 'yokai' ? 'yokai' : 'bandit', heal: 0.3 * (1 + 0.1 * TK.bonus(S().X[p.src], 'wdT')) };
+  EX.init = function (S0) { const p = S0.p, n = EX.waves(p.id, p.m, p.lv), rb = RB()[p.id]; S0.ex = { w: -1, n, rest: 0, bag: p.bag || 0, kind: p.m === 'trial' ? 'yokai' : rb ? rb.k : YQ(p.id) >= 50 || terR(D().S[p.id].r) === 'yokai' ? 'yokai' : 'bandit', heal: 0.3 * (1 + 0.1 * TK.bonus(S().X[p.src], 'wdT')) };
     S0.tmax = (n * 150 + 60) * 60; EX.wave(S0); };
   EX.wave = function (S0) { const e = S0.ex, BT = TK.BAT, r = D().S[S0.p.id].r, w = ++e.w, last = w === e.n - 1, L = (D().YT[r] || D().YT.C || []);
     if (e.kind === 'yokai' && L.length) { const lo = L.filter(y => y.t < 3), hi = L.filter(y => y.t === 3), cnt = 2 + w + (S0.p.m === 'trial' ? Math.floor(S0.p.lv / 2) : 0);
@@ -76,12 +78,12 @@ G.TK = G.TK || {};
   EX.bag = function (S0) { const e = S0.ex; if (!e || S0.done) return '不是探索'; if (e.bag <= 0) return '兵糧袋用完了'; e.bag--; for (const u of S0.men.concat(S0.gen)) if (u.side === 0 && u.hp > 0) u.hp = Math.min(u.max, u.hp + u.max * 0.25); return null; };
 
   /* ---------- 結果 ---------- */
-  EX.resolve = function (p, res) { const s = S(), S0 = TK.BAT.b, e = S0 && S0.ex, n = e ? e.n : EX.waves(p.id, p.m), win = res.win === 'A' && !(S0 && S0.done && S0.done.retreat), done = win ? n : Math.max(0, e ? e.w : 0), src = s.X[p.src], ev = [];
+  EX.resolve = function (p, res) { const s = S(), S0 = TK.BAT.b, e = S0 && S0.ex, n = e ? e.n : EX.waves(p.id, p.m, p.lv), win = res.win === 'A' && !(S0 && S0.done && S0.done.retreat), done = win ? n : Math.max(0, e ? e.w : 0), src = s.X[p.src], ev = [];
     for (const k in p.tr) src.tr[k] = (src.tr[k] || 0) + p.tr[k]; TK.addTr(src.tr, {});   /* 剩下的兵回城 */
     for (const k in res.dA || {}) { const wd = Math.floor(res.dA[k] / 2); if (wd > 0) (src.wd = src.wd || []).push([k, wd, 3]); }   /* 陣亡的一半進傷兵 */
-    const fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * done * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * done * xk) }, out = [], GN = [], IT2 = [], NW = [], OT = [];   /* r3.833：戰報分列——GN 資源、IT2 名物、NW 在野武將消息、OT 其他；out 是城史用的一句話 */   /* 獎勵看地形：平原金糧、山林木石、雪原荒漠石鐵… */   /* 特性「探險」「修驗」：探索獎勵加成 */
+    const dk = done * EX.gainK(p.id, p.m, n), fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * dk * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * dk * xk) }, out = [], GN = [], IT2 = [], NW = [], OT = [];   /* r3.833：戰報分列——GN 資源、IT2 名物、NW 在野武將消息、OT 其他；out 是城史用的一句話 */   /* 獎勵看地形：平原金糧、山林木石、雪原荒漠石鐵… */   /* 特性「探險」「修驗」：探索獎勵加成 */
     if (p.m !== 'trial' || EX.trialLv(p.id) >= p.lv) for (const k in gain) if (gain[k]) { fs.res[k] = (fs.res[k] || 0) + gain[k]; out.push(TK.RN[k] + ' +' + gain[k]); GN.push(TK.RN[k] + ' +' + gain[k]); }
-    p.H.forEach(h => TK.gainXp && TK.gainXp(h, 40 * done + (win ? 80 : 0)));
+    p.H.forEach(h => TK.gainXp && TK.gainXp(h, Math.round(40 * dk) + (win ? 80 : 0)));
     if (p.m === 'trial') { if (win && EX.trialLv(p.id) < p.lv) { (s.TRL = s.TRL || {})[p.id] = p.lv; const rp = Math.round(TK.rpGain(pf()) * (0.5 + p.lv * 0.3)); if (TK.rpAdd) TK.rpAdd(pf(), rp); out.push('研發點 +' + rp); GN.push('研發點 +' + rp);
         const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); OT.push(ld + ' 有所領悟'); } } } }   /* 試煉的特性改成 3 選 1（跟等級特性同一個畫面） */
     else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); OT.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
@@ -100,7 +102,7 @@ G.TK = G.TK || {};
     if (!p.init) { p.init = 1; p.lv = lv; p.src = EX.srcOf(id); p.sel = TK.freeHeroes(f).slice(0, 1); p.tn = Math.min(5, TK.teams(s.X[p.src].tr)); p.bag = 1; }
     const title = trial ? '試煉　' + TK.MAP.siteName(id) : (rb ? (rb.k === 'yokai' ? '討伐妖怪巢穴　' : '討伐賊寨　') : '探索　') + TK.MAP.siteName(id), fr = X.frame(title, Math.min(700, G.LW - 30), G.LH - 24), x0 = fr.x + 18, W = fr.w - 36; let y = fr.y + 44;
     /* 敵情 */
-    const n = EX.waves(id, p.m), k = EX.kOf(id, p.m, p.lv); X.box(x0, y, W, 44, 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
+    const n = EX.waves(id, p.m, p.lv), k = EX.kOf(id, p.m, p.lv); X.box(x0, y, W, 44, 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
     if (trial) { G.txt('等級', x0 + 12, y + 14, 12, P.sub); for (let i = 1; i <= 5; i++) X.btn(x0 + 50 + (i - 1) * 40, y + 4, 36, 30, 'Lv' + i, () => { p.lv = i; }, { fs: 12, on: p.lv === i, off: i > EX.trialLv(id) + 1, why: '要先通過上一級' }); G.txt(EX.trialLv(id) ? '已通過 Lv' + EX.trialLv(id) : '尚未通過', x0 + 260, y + 15, 12, P.acc, 'left', G.FONT_S, 900); }
     else { G.txt('妖氣', x0 + 12, y + 14, 12, P.sub); K.bar(x0 + 46, y + 9, 150, 10, YQ(id) / 100); G.txt(String(YQ(id)), x0 + 204, y + 15, 12, P.ink, 'left', G.FONT, 900); if (rb) G.txt((rb.k === 'yokai' ? '妖怪巢穴' : '賊寨') + ' Lv' + rb.lv, x0 + 250, y + 15, 12, P.ng, 'left', G.FONT_S, 900); }
     G.txt('敵勢 ' + n + ' 波', x0 + 12, y + 33, 12, P.ink, 'left', G.FONT_S, 900); const st = Math.max(1, Math.min(5, Math.round((k - 0.6) / 0.35))); G.txt('強度 ' + '★'.repeat(st) + '☆'.repeat(5 - st), x0 + 100, y + 33, 12, '#b07a10', 'left', G.FONT_S, 900); y += 52;
@@ -124,6 +126,6 @@ G.TK = G.TK || {};
     for (const k of ks) { const o = uu.find(q => q.k === k && q.n); if (o) o.c += tr[k]; else uu.push({ n: '', k, c: tr[k] }); }
     s.F[f].cmd--; s.F[f].res.food -= p.bag * 300; p.sel.forEach(h => { s.H[h].arm = 'exp'; });
     const bp = { k: 'exp', m: p.m || 'exp', id: p.id, H: p.sel.slice(), u: uu.filter(q => q.n || q.c), tr, src: p.src, bag: p.bag, lv: p.lv, a: 1 };
-    if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, ev => { const W = TK.WAR; if (W) { W.ev.push(...(ev || [])); if (!W.next()) TK.UI.V.pnl = null; } }); return; }   /* 本傳引擎（430／431） */
+    if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, (ev, r) => { if (TK.WAR) TK.WAR.live(ev, r); }); return; }   /* 本傳引擎（430／431） */
     const B = TK.BAT.start(bp); if (!B) return; TK.CTRL.begin(B); TK.WAR.cam = 0; TK.WAR.man = 0; TK.UI.V.pnl = { k: 'war' }; };
 })();

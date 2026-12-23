@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.796.0  (2026-12-18)　頭目／妖怪當委託人改用戰鬥圖待機站著：源義經、安倍晴明、道摩、河童大將、鬼女、傘妖、鎌鼬
  * 舊版    : r3.789.0  (2026-12-17)　封印門條件排除接在頭目後任務後面的主線（神社的難民、石狛犬的夜）
  * 舊版    : r3.787.0  (2026-12-17)　任務人物一定有身體：任務點是人但沒指定外觀、旁邊也沒人 → 依同名外觀／本人圖集／頭目外觀／身分通用村民補一個，跟任務點一起收；傘妖借唐傘、無名武士借骸骨兵的待機動作、仙鶴借役小角的鶴（摺翼待機）
  * 舊版    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
- * 舊版    : r3.752.0  (2026-12-14)　任務討伐步驟支援 eliteT（頭目種類）、eliteR（頭目體型）；抵達劇情同一步驟只播一次
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -163,9 +163,9 @@
   /* r3.510.2：人在外傳地圖？（外傳地圖編號 G／T／E／O＋兩位數，或外傳主線這一步就在這張圖） */
   Q.inGd = () => { const id = SC.id || ''; if (/^[GTEO]\d\d$/.test(id)) return true; const qs = SV().qs || {};
     return Q.L.some(q => q.main && q.ch >= 13 && Q.active(q.id) && q.steps[qs[q.id].s] && q.steps[qs[q.id].s].map === id && !/^hub_/.test(id)); };
-  /* r3.510.2：自動追蹤順序：本傳這一章 → 本傳其他主線 → 外傳主線 → 委託／支線（noAuto＝長期繳交型，不自動追）；人在外傳地圖時外傳主線排第一 */
-  Q.rank = (q, c, gd) => !q.main ? (q.noAuto ? -1 : q.boss ? 1.5 : 1) : q.ch >= 13 ? (gd ? 6 : 3) : 4 + (13 - (q.ch || 12)) / 20;   /* r3.511.0：本篇主線＝越早的章越優先（第十一章後日談先於第十二章） */
-  Q.pinned = function () { const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
+  /* 自動追蹤只追主線：本傳這一章 → 本傳其他主線 → 外傳主線（人在外傳地圖時外傳排第一）。支線、委託要玩家自己按追蹤才會出現在指引（r3.834.0；原本沒有主線時會自動挑支線，右上「主線」就跟著顯示支線） */
+  Q.rank = (q, c, gd) => !q.main ? -1 : q.ch >= 13 ? (gd ? 6 : 3) : 4 + (13 - (q.ch || 12)) / 20;   /* r3.511.0：本篇主線＝越早的章越優先（第十一章後日談先於第十二章） */
+  Q.pinned = function () { if (G._mainOnly) return null; /* 只問劇情本身的目標（107 story_main）：任務自己會列，不能再混進來 */ const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
     for (const q of Q.L) { if (!Q.active(q.id)) continue; const r = Q.rank(q, c, gd); if (r > br) { best = q; br = r; } }
     return best; };
   function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return t; }
@@ -245,7 +245,7 @@
   /* 某章主線（含打完頭目後的後日談）是否都結束：已完成，或條件永遠不成立（未開始且 need 不成立）者不擋 */
   Q.mainDone = c => Q.L.filter(q => q.ch === c && q.main).every(q => { const s = st(q.id); return s ? !!s.done : !(!q.need || q.need()); });
   // HUB 的目標：任務優先（劇情腳本自己的目標仍最優先，見 52_hub）
-  const g0 = HUB.goal; HUB.goal = function () { if (TR() === 'off') return null; const r = g0(); if (TR() && Q.active(TR())) return Q.guide() || r; if (r && /祈願石|渡口|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
+  const g0 = HUB.goal; HUB.goal = function () { const t = G._mainOnly ? '' : TR(); if (t === 'off') return null; const r = g0(); if (t && (Q.active(t) || /^bd:/.test(t))) return Q.guide() || r; if (r && /祈願石|渡口|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
 
   /* ---------- 選單「任務」頁 ---------- */
   const M = G.MENU; if (M && M.TABS) { if (!M.TABS.includes('任務')) M.TABS.push('任務'); 

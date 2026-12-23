@@ -14,7 +14,7 @@ const R=await p.evaluate(async({TURNS,NF})=>{const TK=G.TK,D=TK.D,out=[],stat=[]
    /* 不變量 */
    for(const id in S.X){ const x=S.X[id]; const L=x.qs||[]; const keys=new Set(); for(const q of L){ const k=q.k+':'+(q.k==='b'?(q.to===1?'n'+q.t:'u'+q.i):q.k==='lm'?q.z:'')+':'+(q.to||''); if(keys.has(k)) badAdd('[工程重複]',fid+' t'+S.t+' '+id+' '+k); keys.add(k); if(q.left!==undefined&&q.left<0) badAdd('[負工期]',fid+' t'+S.t+' '+id+' '+q.k+' '+q.left); }
      if(x.city&&L.some(q=>q.k==='city')) badAdd('[已是城仍有升城]',fid+' '+id);
-     if(x.lord){ const h=S.H[x.lord]; if(!h||h.f!==x.o||h.cap||h.dead) badAdd('[城主不屬本勢力]',fid+' t'+S.t+' '+id+' '+x.lord); else if(h.at!==id&&!h.arm) badAdd('[城主不在任所]',fid+' t'+S.t+' '+id+' '+x.lord+'@'+h.at+' busy'+h.busy+' learn'+!!h.learn+' tr'+(h.tro||'')); }
+     if(x.lord){ const h=S.H[x.lord]; if(!h||h.f!==x.o||h.cap||h.dead) badAdd('[城主不屬本勢力]',fid+' t'+S.t+' '+id+' '+x.lord); else if(h.at!==id&&!h.arm&&!h.mv) badAdd('[城主不在任所]',fid+' t'+S.t+' '+id+' '+x.lord+'@'+h.at+' busy'+h.busy+' learn'+!!h.learn+' tr'+(h.tro||'')); }
      for(const k in x.tr||{}) if(!(x.tr[k]>=0)) badAdd('[兵數異常]',fid+' '+id+' '+k+'='+x.tr[k]); }
    for(const n in S.H){ const h=S.H[n]; if(h.f&&!h.cap&&!h.arm&&!h.dead&&!h.mv){ const x=S.X[h.at]; if(!x||x.o!==h.f) badAdd('[武將在他國]',fid+' t'+S.t+' '+n+'('+h.f+')@'+h.at+'('+(x&&x.o)+')'); } }
    for(const f in S.F){ const F=S.F[f]; if(!F.alive) continue; for(const r in F.res) if(!(F.res[r]>=0)||!isFinite(F.res[r])) badAdd('[資源異常]',fid+' t'+S.t+' '+f+' '+r+'='+F.res[r]); }

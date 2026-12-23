@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/343_hyakki.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　行列輪入道：滾一段會煞車停下喘氣（破綻，受傷 ×1.5），喘完原地空轉再滾；滾速降到跟朧車衝刺差不多；兩個輪流停
  * 舊版    : r3.760.0  (2026-12-15)　百鬼前兆改 5 次：先在一般地圖遇到白霙／滑瓢，選一起去再到探索地圖打（照阿斯蒙德）；河岸聚落那段做過第 5 次就不再介紹白霙
  * 舊版    : r3.755.0  (2026-12-14)　G.MEV.say：事件對話不被其他對話蓋掉；地圖事件遇到世界頭目／有怪的世界事件先等
- * 舊版    : r3.753.0  (2026-12-14)　百鬼前兆三次地圖事件（hkpre1～3）＋劇情一開場依見過幾次分支；地圖事件小引擎 G.MEV（外傳兄妹共用）
  * 說明    : 一、開放：第 12 章任一結局看完（flags.gameClear 或 flags.ending）。
  *           二、第一次（劇情）：回到第一章的藥路水車聚落（W_R01_01）→ 天黑、阿松說起村口的告示 → 百鬼夜行開始。
  *               ・規則：數到 100 結束、限時 5 分鐘（超時退回，可再來）；場上同時 6 → 10 → 14 隻；
@@ -328,7 +328,7 @@
       const k = HH() * S(e.y); if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.5) < k * 2.2) continue; const dx = g.x - e.x, dy = g.y + 20 - e.y, d = Math.hypot(dx, dy); if (d < g.r * 0.7) continue;
       const v = Math.min(d, 1.1 * S(e.y)), nx = e.x + dx / d * v, ny = e.y + dy / d * v; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; e.face = Math.sign(dx) || e.face; } } }
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { step(); if (SC.id === CO && G.HW && G.HW.fight && G.HW.fight.guard) { const d = G.HW.fight.dur; march(G.HW.fight); bgState(d > 75 ? 0 : d > 50 ? 1 : d > 25 ? 2 : 3); } if (G.t % 60 === 0) wevTick(); } catch (x) { console.warn('hyakki', x); } };
-  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const o = HK.on; if (o && SC.id === o.map) return '百鬼夜行　' + Math.min(100, o.n) + '／100'; return ob0(); };
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const o = HK.on; if (!G._mainOnly && o && SC.id === o.map) return '百鬼夜行　' + Math.min(100, o.n) + '／100'; return ob0(); };
   (function hkN() { if (!G.drawNpc) return setTimeout(hkN, 60); const dn = G.drawNpc; G.drawNpc = function (n) { if (n && n.hkA && n.un && n.un.act[n.hkA] && n.st !== 'walk') { n.act = n.hkA; n.ms = (G.t - n.hkT0) * TK; } return dn.apply(this, arguments); }; })();
   (function hkD() { if (!G.drawLoot || !G.UI || !G.UI.draw) return setTimeout(hkD, 60); const d0 = G.drawLoot; G.drawLoot = function () { try { drawGround(); } catch (x) {} return d0.apply(this, arguments); };
     const u0 = G.UI.draw; G.UI.draw = function () { try { drawLan(); } catch (x) {} u0.apply(this, arguments); try { drawHud(); } catch (x) {} }; })();

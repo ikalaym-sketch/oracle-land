@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 440_ink_shop.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-22)　店舖、勾玉、夥伴……原本 14 個水墨檔併成 3 個（438 外框、441 選單、440 店舖與出門），程式不變
  * 內容    : 店舖與出門水墨頁：店舖、工坊、研究、合戰、祕境、試煉石、行旅、軍備、挑戰與證詞
  *   【440】店舖
@@ -133,7 +134,7 @@
         if (on) { ctx.strokeStyle = C.red; ctx.lineWidth = 2.2; G.rr(px + 4 * z, py + 3 * z, w1, th - 2 * z, 5); ctx.stroke(); } const tg = here ? ['現在', '#2E6A9E'] : qs ? [qs.main ? '主線' : '任務', '#9A6A1C'] : d0.boss && vis ? ['頭目', C.red] : null; if (tg) { const tw = IP.wid(tg[0], 10, 900) + 8 * z; ctx.fillStyle = tg[1]; G.rr(px + 6 * z, py + 5 * z, tw, 15 * z * K(), 3); ctx.fill(); IP.txt(tg[0], px + 6 * z + tw / 2, py + 5 * z + 8 * z * K(), 10, C.cream, 'center', 900); }
         IP.fit(vis ? X.SHORT[q] || X.nm(q) : '？？？', px + cw / 2, py + th + 9 * z * K(), cw - 8 * z, 12, on ? C.red : vis ? (ok || here ? C.ink : C.sub) : C.dim, 'center', on ? 900 : 700, 8.5); M.ui.hit(px, py, cw, RH, () => { RT.pick = q; }); }); ctx.restore(); IP.more(x + w / 2, gt + gh + 1 * z, -off + gh < tot - 4);
       /* 下：這個地方 */
-      const d1 = G.D.scenes[id] || {}, vis = !!SN[id], mt = (G.WORLD.meta || {})[id] || {}, here = id === G.SC.id, ok = vis && X.canGo(id, c), qs = vis && X.qOf(id), iy = a.bot - ih, bw = Math.min(150 * z, w * .4); IP.line(x, iy - 1, w, 'rgba(110,74,48,.55)', 1); IP.fit(vis ? X.nm(id) : '？？？', x + 2 * z, iy + ih * .3, w - bw - 14 * z, 17, C.ink, 'left', 900); IP.fit(!vis ? '還沒走到這裡' : (X.isSafe(id) ? '安全區・可以休息、補給' : '區域 Lv ' + (mt.lv || d1.lv || '？') + (d1.boss ? '・有頭目' : '')) + (qs ? '・' + (qs.main ? '主線' : '委託') + '「' + qs.title + '」' : ''), x + 2 * z, iy + ih * .7, w - bw - 14 * z, 12, qs ? '#8A5A12' : C.sub);
+      const d1 = G.D.scenes[id] || {}, vis = !!SN[id], mt = (G.WORLD.meta || {})[id] || {}, here = id === G.SC.id, ok = vis && X.canGo(id, c), qs = vis && X.qOf(id), iy = a.bot - ih, bw = Math.min(150 * z, w * .4); IP.line(x, iy - 1, w, 'rgba(110,74,48,.55)', 1); IP.fit(vis ? X.nm(id) : '？？？', x + 2 * z, iy + ih * .3, w - bw - 14 * z, 17, C.ink, 'left', 900); IP.fit(!vis ? '還沒走到這裡' : (X.isSafe(id) ? '安全區' : '區域 Lv ' + (mt.lv || d1.lv || '？') + (d1.boss ? '・有頭目' : '')) + (qs ? '・' + (qs.main ? '主線' : '委託') + '「' + qs.title + '」' : ''), x + 2 * z, iy + ih * .7, w - bw - 14 * z, 12, qs ? '#8A5A12' : C.sub);
       IP.btn(x + w - bw, iy + (ih - IP.BH()) / 2, bw, IP.BH(), here ? '你在這裡' : ok ? '前往　〉' : vis ? '還不能去' : '還沒走過', ok ? () => X.goAtlas(id) : vis && !here ? () => G.UI.toast('完成時雨的委託「行旅繪圖」後才能前往') : null, ok ? 'main' : 'off'); } };
 
   /* ---------- 結局走向 ---------- */

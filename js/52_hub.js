@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　時雨：搭渡船改開選章頁、任務地點超過兩處改開清單頁
  * 舊版    : r3.797.0  (2026-12-18)　地圖點可標 keep＝該地圖常駐
  * 舊版    : r3.768.0  (2026-12-16)　時雨教學改成走到時雨旁邊才開始（原本一進城就自動開始，搶在城南衛兵開場前）
  * 舊版    : r3.767.0  (2026-12-16)　任務傳送回兩岸城落在城南出入口
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -287,7 +287,7 @@
   /* 互動點外觀：沿用劇情標記畫法（暫時把 HUB 的點餵給它） */
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }   /* r3.293.1：委託人會踱步，標記跟著人 */
-    dm0(); const ctx = G.ctx, Z = SC.zoom();
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; dm0(); const ctx = G.ctx, Z = SC.zoom();   /* 天下爭霸合戰：店家、委託人的名牌和光圈不出現 */
     const seenL = []; for (const m of HUB.marks) { if (m.hide) continue; if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       if (!m._obj) { const rx = 24 + a * 5, ry = 7.5 + a * 2; ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   // r3.104.2：柔邊（不畫硬邊橢圓）   // r3.91.0：有物件（路標、調查物）就不畫地上黃圈；探索入口文字改米白
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著場景人物比例；m.lh＝個別指定（例：站著人的互動點要高過頭） */ ctx.save(); ctx.translate(m.x, ly); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' }); ctx.restore(); } };

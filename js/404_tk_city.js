@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/404_tk_city.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——內政（純邏輯，不碰畫面）。
  *           城（主城、分城）：農業／商業／治安／技術 4 項開發（0–1000），城內建築格（本丸 Lv1–5 → 4–8 格），本丸升級，城主，委任。
  *           據點：產出建物 Lv1–3、據點等級 Lv1–3、滿級後升分城（金 3000、木 2000、石 2000，6 回合）。
@@ -65,7 +65,7 @@ G.TK = G.TK || {};
     const x = X(id), n = N().dev, hs = TK.S.H[hn];
     if (!TK.own(x, f) || !x.city) return '只有城可以開發';
     if (!hs || hs.f !== f || hs.busy) return '武將本回合已行動';
-    if (x.dev[item] >= TK.devCap(item)) return '已達上限';
+    if (x.dev[item] >= TK.devCap(item)) return '已達上限'; if (TK.prepOn && TK.prepOn(x)) return '備戰中，暫停開發';
     if (FS(f).res.gold < n.cost) return '資源不足：金' + n.cost;
     if (!free) { const u = useCmd(f); if (u !== true) return u; }
     FS(f).res.gold -= n.cost; const g = TK.devGain(x, item, hn, free); hs.busy = 1; TK.JOB.add({ n: hn, f, k: 'dev', id, item, v: g, si: DEV[item][1], quiet: !!free }); if (f === TK.S.pf) TK.log(id, { k: 'dev', hn, item, g });   /* 428：下回合才入帳 */
@@ -87,7 +87,7 @@ G.TK = G.TK || {};
     const x = X(id); if (!x || !x.city) return '只有城可以升級';
     const k = slot < 0 ? 'honmaru' : x.b[slot] && x.b[slot].k, b = N().bld[k]; if (!b) return '格子是空的';
     const lv = slot < 0 ? x.hm : x.b[slot].lv; if (lv >= b.max) return '已達最高等級';
-    if (slot >= 0 && lv >= x.hm) return '建築等級不能超過本丸（本丸 Lv' + x.hm + '）';   // 本丸幾級，城內建築最多升到幾級
+    if (slot >= 0 && lv >= x.hm) return '建築等級不能超過本丸（本丸 Lv' + x.hm + '）'; if (slot < 0 && !x.cap && lv >= ((N().toCity || {}).hmMax || 3)) return '分城的本丸最高 Lv' + ((N().toCity || {}).hmMax || 3); { const gt = TK.bldGate(x, k, lv + 1); if (gt) return gt; }   // 本丸幾級，城內建築最多升到幾級
     const c = TK.bldCost(k, lv + 1, x), ok = free ? (TK.own(x, f) && !TK.qFull(x) && !TK.qBld(x, slot < 0 ? -1 : slot) && TK.afford(f, c) ? true : '無法升級') : TK.qBld(x, slot < 0 ? -1 : slot) ? '這棟正在施工' : chk(f, x, c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動';
     if (!free) useCmd(f); TK.pay(f, c); const q = { k: slot < 0 ? 'hm' : 'b', i: slot, b: k, to: lv + 1, left: TK.timeOf(lv + 1, x) }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, c); if (f === TK.S.pf) TK.log(id, { k: 'ust', b: k, to: lv + 1 }); return true; };
@@ -101,14 +101,24 @@ G.TK = G.TK || {};
   TK.upLv = function (f, id, free, sup) { const x = X(id); if (x.city) return '已經是城'; if (x.lv >= N().siteLv.max) return '已達最高等級';
     const c = TK.lvCost(x.lv + 1, x), ok = free ? (TK.own(x, f) && !TK.qFull(x) && TK.afford(f, c) ? true : '無法升級') : chk(f, x, c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動'; if (!free) useCmd(f); TK.pay(f, c); const q = { k: 'lv', to: x.lv + 1, left: TK.timeOf(x.lv + 1, x) }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, c); return true; };
-  TK.toCity = function (f, id, free, sup) { const x = X(id), n = N().toCity; if (x.city) return '已經是城'; if (x.lv < N().siteLv.max) return '據點等級要先升滿（Lv' + N().siteLv.max + '）';
+  TK.toCity = function (f, id, free, sup) { const x = X(id), n = N().toCity; if (x.city) return '已經是城'; if (x.lv < N().siteLv.max) return '據點等級要先升滿（Lv' + N().siteLv.max + '）'; if (TK.regCities(id) >= (n.perReg || 3)) return '這一區已經有 ' + (n.perReg || 3) + ' 座城';
     const ok = free ? (TK.own(x, f) && !TK.qFull(x) && TK.afford(f, n.c) ? true : '無法升城') : chk(f, x, n.c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動'; if (!free) useCmd(f); TK.pay(f, n.c); const q = { k: 'city', left: n.t }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, n.c); return true; };
+  /* 同一區的城數（含升城中） */
+  TK.regCities = id => (TK.D.RS[TK.D.S[id].r] || []).filter(q => X(q).city || TK.qs(X(q)).some(z => z.k === 'city')).length;
+  /* 據點領主（v5）：派武將駐守據點，不花命令；每回合自動升據點產出和等級（費用照付，留 reserve），武將得經驗（403） */
+  TK.setRyo = function (f, id, hn) { const x = X(id); if (!TK.own(x, f) || x.city) return '只有據點可以派領主';
+    if (hn) { const h = TK.S.H[hn]; if (!h || h.f !== f) return '不是我方武將'; if (h.arm) return '出征中'; if (h.cap) return '被俘中'; if (h.mv) return '調任途中'; if (h.learn) return '學習中'; if (h.away > TK.S.t) return '請假中'; if (TK.isLord && TK.isLord(hn)) return '勢力主不能當領主';
+      for (const k in TK.S.X) if (TK.S.X[k].lord === hn && k !== id) { if (TK.S.X[k].city) return hn + ' 是' + (TK.MAP ? TK.MAP.siteName(k) : '別城') + '的城主'; TK.S.X[k].lord = ''; }
+      if (h.at !== id) { if (f === TK.S.pf) { if (h.busy) return '本回合已有差事'; const et = TK.moveEta(h.at, id); if (!et) return '到不了'; h.mv = { to: id, at: TK.S.t + et, from: h.at }; h.busy = 1; } else h.at = id; } }   /* 玩家：要走過去（同調任，不花命令） */
+    x.lord = hn || ''; return true; };
+  TK.siteLords = function () { const S = TK.S; for (const id in S.X) { const x = S.X[id]; if (!x.o || x.city || !x.lord) continue; const h = S.H[x.lord]; if (!h || h.f !== x.o || h.cap || h.dead) { x.lord = ''; continue; } if (h.arm || h.mv || TK.qFull(x)) continue;
+      const R = FS(x.o).res, keep = (TK.reserve ? TK.reserve(x.o).gold : 0) + 300; if (x.pb < N().siteBld.max) { if (R.gold > keep + TK.pbCost(x.pb + 1, x).gold) TK.upPb(x.o, id, 1); } else if (x.lv < N().siteLv.max && R.gold > keep + TK.lvCost(x.lv + 1, x).gold) TK.upLv(x.o, id, 1); } };
   /* 遷都：花 1 道命令＋金；12 回合內不能再遷；全勢力城治安 −5 */
   TK.moveCap = function (f, id) { const S = TK.S, x = X(id), s = FS(f), c = (N().capMove && N().capMove.c) || { gold: 2000 }; if (!TK.own(x, f) || !x.city) return '只有城可以當主城'; if (x.cap) return '已經是主城';
     if ((s.capT === undefined ? -99 : s.capT) > S.t - 12) return '遷都後 12 回合內不能再遷'; if (s.cmd <= 0) return '命令不足'; if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);
     s.cmd--; TK.pay(f, c); const o = X(s.capId); if (o) o.cap = 0; x.cap = 1; x.dl = ''; s.capId = id; s.capT = S.t;   /* r3.825：主城直轄：新主城原本的委任停掉（不然看不到方針卻還在自動花錢） */ for (const k of TK.citiesOf(f)) X(k).dev.sec = Math.max(0, X(k).dev.sec - 5); if (f === S.pf) TK.log(id, { k: 'cap' }); return true; };
-  TK.makeCity = function (x) { x.city = 1; x.hm = 1; x.b = []; x.dev = { agr: 100, com: 100, sec: 60, tec: 50 }; x.lord = ''; x.dl = ''; if (TK.CG) { const id = TK.CG.idOf(x); if (id) TK.CG.fix(id); } };
+  TK.makeCity = function (x) { const lord0 = x.lord; x.city = 1; x.hm = 1; x.b = []; x.dev = { agr: 100, com: 100, sec: 60, tec: 50 }; x.lord = lord0 || ''; x.dl = ''; if (TK.CG) { const id = TK.CG.idOf(x); if (id) TK.CG.fix(id); } };
 
   /* ---------- 工程推進（每回合結算時呼叫） ---------- */
   TK.workStep = function (x) { const L = TK.qs(x); if (!L.length) return []; const done = [];   /* 所有工程同時推進；回傳這回合完工的清單 */
@@ -131,6 +141,7 @@ G.TK = G.TK || {};
   TK.setDeleg = function (f, id, dl) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以委任'; if (x.cap) return '主城不能委任'; if (dl && !x.lord) return '要先任命城主'; x.dl = dl; return true; };
   /* 委任：城主每回合自動做一件事，不花命令（內政＝開發最低項；軍事＝蓋／升兵營、工坊；均衡＝輪流） */
   TK.delegStep = function (f, id) { const x = X(id); if (!x.dl || !x.lord || !TK.S.H[x.lord] || TK.S.H[x.lord].busy) return;
+    if (x.dl !== '內政' && x.def && x.def.lv < TK.defCap(id) && TK.S.t % 4 === 0 && FS(f).res.gold > (TK.reserve ? TK.reserve(f).gold : 0) + 1500 && TK.fortify(f, id, 'gold', 500, x.lord, 1) === true) return;   /* 城主也會升城防 */
     const mil = x.dl === '軍事' || (x.dl === '均衡' && TK.S.t % 2);
     if (mil) { if (TK.qFull(x)) return; const emp = TK.freeSlot(x);
       for (const k of ['heiei', 'kobo']) { const i = x.b.findIndex(b => b && b.k === k), r = i >= 0 ? TK.upBld(f, id, i, 1) : emp >= 0 ? TK.build(f, id, emp, k, 1) : '';

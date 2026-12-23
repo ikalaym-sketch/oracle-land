@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 161_hud2.js
- * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　HD.bot：面板下緣，給左上移過來的區域等級標籤對齊
  * 舊版    : r3.753.0  (2026-12-14)　右上任務面板支援 hideIf（暫時不列）
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 變更    : r3.168.0 新增。右上整合面板（取代右上「視角／選單」鈕、上方主線橫幅、世界事件長條、畫面邊緣出口箭頭）。
  *           ・標題列四個分頁：地圖／事件／主線／任務（有內容就亮燈，事件新出現時閃）＋右端鏡頭鍵（近／中／遠）。
  *           ・地圖：小地圖（點一下開行旅繪圖）。
@@ -34,15 +34,16 @@
     if (step.t === 'kill') t = (s.k || 0) + '／' + (step.n || 3) + '　' + t; else if (step.t === 'gather' && step.spots) t = (s.k || 0) + '／' + step.spots.length + '　' + t;
     return { t, map: step.map }; }
   function qEntry(q, c) { const o = stepOf(q); return { c, q, lv: lvOf(o.map), title: q.title, sub: o.t, map: o.map }; }
+  /* 追蹤中：委託（bd:編號）或任務 */
+  const isOn = e => { const b = G.BOARD && G.BOARD.tracked && G.BOARD.tracked(); return b ? e.bd === 'bd:' + b.id : !!(e.q && Q.pinned && e.q === Q.pinned()); };
   function lists() { const L = { ev: [], main: [], task: [] }, EV = G.EV;
     if (EV && EV.world) { const w = EV.world(); if (w && w.k && !w.done && EV.worldText) for (const part of EV.worldText().split('　｜　')) { const m = /^(.*?)\s*(剩 \d+ 分)/.exec(part);
         L.ev.push({ c: 'ev', title: m ? m[1] : part, sub: (m ? m[2] + '・' : '') + '點一下前往', go: () => EV.goWorld && EV.goWorld() }); }
       else if (G.WB2 && G.WB2.now) { const b = G.WB2.now(); if (b) L.ev.push({ c: 'ev', title: '世界頭目：' + b.n, sub: '剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分・點一下前往', go: () => G.WB2.goBoss() }); } }   /* r3.254.0：沒有世界事件時也列出世界頭目 */
     if (Q) for (const q of Q.L) { if (!Q.active(q.id) || (q.hideIf && q.hideIf())) continue;   /* r3.753.0：hideIf＝暫時不列（例：第一章報告要等支線主線做完） */ if (q.main) L.main.push(qEntry(q, 'main')); else L.task.push(qEntry(q, q.boss ? 'boss' : 'side')); }
-    if (!L.main.length && G.STORY.objective) { const o = G.STORY.objective(); if (o) L.main.push({ c: 'main', title: '主線', sub: o.replace(/^【主線】/, '') }); }
-    if (G.BOARD) for (const o of G.BOARD.act()) L.task.push({ c: 'board', lv: o.lv, title: o.title, sub: o.k + '／' + o.n + '　' + nm(o.map) });
+    if (G.BOARD) for (const o of G.BOARD.act()) L.task.push({ c: 'board', bd: 'bd:' + o.id, lv: o.lv, title: o.title, sub: o.k + '／' + o.n + '　' + nm(o.map) });
     /* 追蹤中的排第一 */
-    const pin = Q && Q.pinned && Q.pinned(); if (pin) for (const k of ['main', 'task']) { const i = L[k].findIndex(e => e.q === pin); if (i > 0) L[k].unshift(L[k].splice(i, 1)[0]); }
+    if (Q) for (const k of ['main', 'task']) { const i = L[k].findIndex(isOn); if (i > 0) L[k].unshift(L[k].splice(i, 1)[0]); }
     return L; }
   /* ---------- 小工具 ---------- */
   function fit(t, w, f, wt) { ctx.font = `${wt || 700} ${f * G.FS()}px ${G.FONT}`; if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -62,10 +63,10 @@
   /* 附近有敵人或頭目戰＝戰鬥中；離開 2 秒後才算結束 */
   function fighting() { if (G.t % 10 === 0 || st.fT === undefined) { const h = G.H, R = G.HERO_H * 5; if ((G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && !e.ally && !e.train && Math.abs(e.x - h.x) < R && Math.abs(e.y - h.y) < R * 0.8)) st.fT = G.t; else if (st.fT === undefined) st.fT = -999; }
     return G.t - st.fT < 120 && G.t >= st.fT; }
-  /* 目前目標一行：文字、次數、方向、距離 */
-  function track() { let t = '', c = ''; const q = Q && Q.pinned && Q.pinned(), cut2 = s0 => { const m = /^(\d+／\d+)　(.*)$/.exec(s0); if (m) { c = m[1]; return m[2]; } return s0; };
-    const ob = G.STORY.objective && G.STORY.objective(); if (q && Q.active(q.id) && (!ob || ob.includes(stepOf(q).t.replace(/^\d+／\d+　/, '')))) t = cut2(stepOf(q).t); else if (ob) { t = ob.replace(/^【[^】]*】/, ''); const m = /^(.*?)　?\s*(\d+／\d+)$/.exec(t); if (m && m[1]) { t = m[1].trim(); c = m[2]; } }
-    const g = G.STORY.target && G.STORY.target(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d } : null; }
+  /* 目前目標一行：種類（支線、委託才標）、文字、次數、方向、距離 */
+  function track() { let t = '', c = '', kd = ''; const kn = q => !q || q.main ? '' : q.boss ? '委託' : '支線'; const q = Q && Q.pinned && Q.pinned(), cut2 = s0 => { const m = /^(\d+／\d+)　(.*)$/.exec(s0); if (m) { c = m[1]; return m[2]; } return s0; };
+    const ob = G.STORY.objective && G.STORY.objective(); if (q && Q.active(q.id) && (!ob || ob.includes(stepOf(q).t.replace(/^\d+／\d+　/, '')))) { t = cut2(stepOf(q).t); kd = kn(q); } else if (ob) { const h = /^【(支線|委託)】/.exec(ob); kd = h ? h[1] : /^【/.test(ob) ? kn(q) : ''; t = ob.replace(/^【[^】]*】/, ''); const m = /^(.*?)　?\s*（?(\d+／\d+)）?$/.exec(t); if (m && m[1]) { t = m[1].trim(); c = m[2]; } }
+    const g = G.STORY.target && G.STORY.target(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d, kd } : null; }
   const exT = (o, w) => { const t = o.n + ' ' + o.dist + ' m'; return wid(t, 9.5, 700) <= w ? t : fit(o.n, w, 9.5, 700); };   /* 放不下時先拿掉距離，再縮名字 */
   const tri = (x, y, dir, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + dir * 4, y); ctx.lineTo(x - dir * 4, y - 4.5); ctx.lineTo(x - dir * 4, y + 4.5); ctx.fill(); };
   const wid = (t, f, wt, fo) => { ctx.font = `${wt || 700} ${f * G.FS()}px ${fo || G.FONT}`; return ctx.measureText(t).width; };
@@ -95,7 +96,8 @@
     let y = T + TH + 2;
     const trackRow = () => { const m = y + RW / 2; let rx = X + W - 2; if (tr.d) { const dt = tr.d.m + ' m'; G.txt(dt, rx, m, 11, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 11, 900, G.FONT_S) + 9; tri(rx, m, tr.d.dir, GOLD); rx -= 10; }
       ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(X + 6, m - 4.5); ctx.lineTo(X + 10.5, m); ctx.lineTo(X + 6, m + 4.5); ctx.lineTo(X + 1.5, m); ctx.fill();
-      const cw2 = tr.c ? wid(tr.c, 11, 800) + 6 : 0, t = fitS(tr.t, rx - (X + 16) - cw2, 11.5); G.txt(t, X + 16, m, 11.5, TXT, 'left', G.FONT_S, 900); if (tr.c) G.txt(tr.c, X + 16 + wid(t, 11.5, 900, G.FONT_S) + 6, m, 11, TXT, 'left', G.FONT, 800); y += RW; };
+      let tx = X + 16; if (tr.kd) { G.txt(tr.kd, tx, m, 10.5, COL.boss, 'left', G.FONT_S, 900); tx += wid(tr.kd, 10.5, 900, G.FONT_S) + 6; }
+      const cw2 = tr.c ? wid(tr.c, 11, 800) + 6 : 0, t = fitS(tr.t, rx - tx - cw2, 11.5); G.txt(t, tx, m, 11.5, TXT, 'left', G.FONT_S, 900); if (tr.c) G.txt(tr.c, tx + wid(t, 11.5, 900, G.FONT_S) + 6, m, 11, TXT, 'left', G.FONT, 800); y += RW; };
     if (col) { if (tr) trackRow(); }
     else if (!cur) { const one = !two && (ex.L || ex.R), et = one ? one.n + ' ' + one.dist + ' m' : ''; let ew = one ? Math.min(W * .5, wid(et, 10, 700) + 12) : 0; const m = y + RW / 2;
       if (one) { const t = fit(et, ew - 12, 10, 700), w2 = wid(t, 10, 700), d = ex.L ? -1 : 1; ew = w2 + 12; if (d < 0) { G.txt(t, X + W - 2, m, 10, SUB, 'right', G.FONT, 700); tri(X + W - 2 - w2 - 7, m, -1, SUB); } else { G.txt(t, X + W - 12, m, 10, SUB, 'right', G.FONT, 700); tri(X + W - 5, m, 1, SUB); } }
@@ -103,16 +105,16 @@
       if (mapH) MM.draw(X, y, W, mapH); else MM.draw(X, y, W, 60);   /* 縮圖還沒好：只有地名 */ y += mapH + 3;
       if (two && mapH) { const sh = 13 * k, m2 = y - 3 - sh / 2, hf = W / 2 - 14; ctx.fillStyle = 'rgba(24,21,18,.72)'; ctx.fillRect(X, y - 3 - sh, W, sh); tri(X + 6, m2, -1, SUB); G.txt(exT(ex.L, hf), X + 13, m2 + .5, 9.5, TXT, 'left', G.FONT, 700); tri(X + W - 6, m2, 1, SUB); G.txt(exT(ex.R, hf), X + W - 13, m2 + .5, 9.5, TXT, 'right', G.FONT, 700); }   /* 兩邊都有出口：寫在縮圖下緣，面板不加高（才不會壓到奧義鍵） */
       if (tr) trackRow(); }
-    else { const list = cur, per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1), pin = Q && Q.pinned && Q.pinned();
+    else { const list = cur, per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1);
       if (!list.length) G.txt(st.tab === 'ev' ? '目前沒有世界事件' : st.tab === 'main' ? '沒有進行中的主線' : '沒有進行中的任務', X + W / 2, y + BH / 2, 11, 'rgba(205,191,162,.7)', 'center', G.FONT_S, 700);
-      list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = e.q && e.q === pin, g = on && G.QST.guide ? G.QST.guide() : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
+      list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = isOn(e), g = on && G.QST.guide ? G.QST.guide() : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
         let rx = X + W - 2; if (g && g.x !== undefined) { const dt = Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) + ' m'; G.txt(dt, rx, m1, 10.5, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 10.5, 900, G.FONT_S) + 8; tri(rx, m1, g.x < G.H.x ? -1 : 1, GOLD); rx -= 9; }
         let lx = X + 1; if (on) { ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(lx + 5, m1 - 4.5); ctx.lineTo(lx + 9.5, m1); ctx.lineTo(lx + 5, m1 + 4.5); ctx.lineTo(lx + .5, m1); ctx.fill(); lx += 14; }
         const lv = e.lv ? 'Lv' + e.lv : ''; if (lv) { const w3 = wid(lv, 9.5, 700) + 5; G.txt(lv, rx, m1, 9.5, SUB, 'right', G.FONT, 700); rx -= w3; }
         G.txt(fitS(e.title, rx - lx - 4, 12), lx, m1, 12, on ? GOLD : COL[e.c] || TXT, 'left', G.FONT_S, 900);
         const mm = /^(\d+／\d+)　(.*)$/.exec(e.sub || ''), s1 = mm ? mm[2] : e.sub || '', c1 = mm ? mm[1] : '', cw3 = c1 ? wid(c1, 10.5, 800) + 6 : 0; if (c1) G.txt(c1, X + W - 2, m2, 10.5, TXT, 'right', G.FONT, 800);
         G.txt(fit(s1, W - 16 - cw3, 10.5, 600), X + 15, m2, 10.5, '#E6D9BE', 'left', G.FONT, 600);
-        hit(X - 6, y0, W + 12, IH, () => { if (e.go) return e.go(); if (e.q) { const d = G.RPG.d(); d.track = d.track === e.q.id ? '' : e.q.id; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.q.title : '改回自動追蹤'); } else if (e.c === 'board') G.UI.toast(e.title + '　' + e.sub); }); });
+        hit(X - 6, y0, W + 12, IH, () => { if (e.go) return e.go(); if (e.q) { const d = G.RPG.d(); d.track = d.track === e.q.id ? '' : e.q.id; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.q.title : '改回自動追蹤'); } else if (e.bd) { const d = G.RPG.d(); d.track = d.track === e.bd ? '' : e.bd; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.title : '改回自動追蹤'); } }); });
       if (pages > 1) { const m = y + BH - 8 * k; G.txt((pg + 1) + '／' + pages, X + W - 13, m, 10, GOLD, 'right', G.FONT, 800); tri(X + W - 5, m, 1, GOLD); hit(X + W - 70, m - 11, 78, 22, () => { st.page[st.tab] = (pg + 1) % pages; }); st.hits.unshift(st.hits.pop()); } }
     st.box = { x: X - 8, y: T - 4, w: W + 16, h: HT + 4 }; ctx.restore(); }
   function fitS(t, w, f) { if (wid(t, f, 900, G.FONT_S) <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }

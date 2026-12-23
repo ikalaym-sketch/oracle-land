@@ -1,6 +1,7 @@
 /*
  * 檔案    : js/432_tk_siege.js
- * Version : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.822：牆與敵方設施生命調低（大軍約 1 分鐘打出破口）、守軍站近牆後
  * 舊版    : r3.817.0  (2026-12-20)　新增：天下爭霸大小合戰（攻城、守城）接本傳引擎；牆不能穿（頭目突進、瞬移、擊退）、守方站牆內側；戰場限在天下爭霸範圍、牆不能穿改記邊、地圖武將走攻城路線、頭目隔牆遠距不算打中
@@ -40,6 +41,7 @@ G.TK = G.TK || {};
     if (mine === 1) { base = { x: sg.base.x, y: sg.base.y, r: 46 }; routes = [0.5, 0.25, 0.75].map(f => { const p = sn(F.x0 + 40, F.y0 + hh * f); return { x: [p[0] - 6, p[0] + 6], y: [p[1] - 8, p[1] + 8], w: 1, path: [] }; }); }   /* 守城：敵軍從左邊攻來 */
     else { const p0 = sn(F.x0 + 140, cy); base = { x: p0[0], y: p0[1], r: 46 };   /* 攻城：我方本陣在左，守軍站在第一道牆後 */
       routes = [0.5, 0.25, 0.75].map(f => { const y = F.y0 + hh * f, x = LX(front, y) + 90, x1 = Math.min(sg.base.x - 60, x + (F.big ? 200 : 120));   /* r3.822：守軍站近牆後，看得到、射得到 */ return { x: [x, Math.max(x + 10, x1)], y: [y - 30, y + 30], w: 1, path: [] }; }); }
+
     return { n: S.info && S.info.site && TK.D.S[S.info.site] ? TK.D.S[S.info.site].n : '城', p: 4, auto: 1, sg: 1, base, banner: [base.x + 27, base.y - 8], ebanner: mine === 1 ? [F.x0 + 60, cy] : [sg.base.x - 20, sg.base.y - 10], routes, slots: [],
       human: ['yaribushi', 'ashiyumi'], yokai: ['akaoni'], boss: 'kagemusha', bossN: '敵將' }; };
 
@@ -111,6 +113,7 @@ G.TK = G.TK || {};
         return { mp: 1, x: fx, y: best, cross }; }
       return Math.abs(o.x - X) < 60 + ext && Math.abs(o.y - best) < 12 ? { mp: 1, x: X + dir * (90 + ext), y: best } : { mp: 1, x: X - dir * (40 + ext), y: best }; }
     if (side === 0) return { wall: L }; const X = LX(L, o.y), p = pieceAt(L, o.y), e2 = p ? (dir > 0 ? p.hl : p.hr) : 22; return { mp: 1, x: X - dir * (50 + e2), y: o.y, hold: 1 }; }   /* 守方：站到牆內側（對著敵人） */
+  SGM.blocked = (c, o, x, y) => !!firstLine(c.sgm.sg, o.x, x, o.y);   /* 中間隔著牆 */
   /* 攻方要打的牆段：最近的（城門優先一點） */
   function wallOf(c, o, L) { let best = null, bd = 1e9; for (const p of L.P) { if (p.hp <= 0) continue; const lo = Math.max(p.top, c.sgm.F.y0), hi = Math.min(p.bot, c.sgm.F.y1); if (lo > hi) continue; const d = Math.abs(cl(o.y, lo, hi) - o.y) - (p.g ? 40 : 0); if (d < bd) { bd = d; best = p; } } return best; }
   /* 牆不能穿：頭目的突進、瞬移、擊退、主角閃身等會直接改座標，不經可走範圍——這一格跨過完好的牆段就退回原位（雲梯翻牆除外） */
@@ -131,7 +134,7 @@ G.TK = G.TK || {};
   SGM.viaM = function (s, e) { const c = K() && K().c; if (!c || !c.sgm || c.done || !e) return null; const r = route(c, s, e.x, e.y, c.sgm.mine, s.rg ? 300 : 0); if (!r) return null; if (r.mp) return r;
     const p = wallOf(c, s, r.wall); return p && p.ge && p.ge.st !== 'dead' ? p.ge : { mp: 1, x: s.x, y: s.y, hold: 1 }; };
   /* 敵兵（431 pick） */
-  const RG = e => /ashiyumi|ashigun|archer|gun|yumi/.test(e.type || '');
+  const RG = e => (K().isR ? K().isR(e) : /ashiyumi|ashigun|archer|gun|yumi/.test(e.type || ''));
   SGM.pick = function (c, e, pick0) { const M = c.sgm; if (e.wo) return pick0(c, e);
     if (M.mine === 0) { if (!e.tkDef) e.tkDef = { x: e.x, y: e.y };   /* 守軍：射程內打，牆擋住就守著 */
       const L = ours(c); let b = null, bd = 1e9; for (const o of L) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.4); if (d < bd) { bd = d; b = o; } }
@@ -142,12 +145,13 @@ G.TK = G.TK || {};
     const p = wallOf(c, e, r.wall); return p ? pieceT(c, p, e.y) : T; };
 
   /* ---------- 我方（打得到的對象） ---------- */
+  SGM.ours = c => ours(c); SGM.hurtOurs = (c, o, d, src) => hurtOurs(c, o, d, src);   /* 敵將、敵兵的招式也用這兩個（野戰、探索也要） */
   function ours(c) { const L = c.units.filter(u => u.hp > 0); if (H.hp > 0 && !K().pos && !(c.reviveT > 0)) L.push(H); const P = K().pos; if (P && !P.tkDummy && P.hp > 0) L.push(P);
     for (const q of c.tk.gens || []) { const r = q.ref; if (!r || r === H) continue; if (r.units) { for (const u of r.units) if (u.hp > 0 && !L.includes(u)) L.push(u); } else if (r.hp > 0 && !L.includes(r)) L.push(r); } return L; }
   function hurtOurs(c, o, d, src) { if (!o || d <= 0) return; if (o === H) return G.hurtHero(d, src ? src.x : H.x);
-    if (c.units.includes(o)) return I().hurtUnit(o, d, src); if (G.MALLY && G.MALLY.list.includes(o)) return G.MALLY.hurt(o, d);
+    if (c.units.includes(o)) return I().hurtUnit(o, d, src); if (G.MALLY && G.MALLY.list.includes(o)) return G.MALLY.hurt(o, d, src); if (G.PARTY && G.PARTY.list.includes(o)) return G.PARTY.hurt(o, d, src ? src.x : o.x, src);
     if (o.eng) { o.hp -= d; o.fl = 10; o.hitT = 14; if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; o.t = 0; } return; }
-    if (o.tkInv > G.t) return; o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
+    if (o.tkInv > G.t) return; if (K().XD) d = K().XD; else if (src && src.tks && o.tks && K().TKS) d = K().TKS.dmg(src, o.tks); o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
   const tgtOf = (c, o) => ({ get x() { return o.x; }, get y() { return o.y; }, r: 14, u: c.units.includes(o) ? o : null, hero: o === H ? 1 : 0, alive: () => (o === H ? H.hp > 0 : o.hp > 0 && o.st !== 'dead'), hurt: (d, e) => hurtOurs(c, o, d * (o.eng ? 1.5 : 1), e) });
 
   /* ---------- 每格 ---------- */
@@ -156,7 +160,7 @@ G.TK = G.TK || {};
     for (const b of sg.B) { if (b.ge) { if (b.ge._px === undefined) { b.ge._px = b.ge.x; b.ge._py = b.ge.y; } b.ge.x = b.ge._px; b.ge.y = b.ge._py; if (b.ge.hp < b.hp) { b.hp = Math.max(0, b.ge.hp); b.fl = 16; } if ((b.ge.st === 'dead' || b.hp <= 0) && b.hp > 0) killB(c, b); else if (b.ge.st === 'dead' && b.poly) killB(c, b); }
       if (b.kst) { b.hp = b.kst.hp > 0 ? b.kst.hp / b.kst.hpMax * b.max : 0; } if (b.fl > 0) b.fl--; }
     if (M.mine === 0) { for (const b of sg.B) bldStep(c, b);
-      if (G.t % 20 === 0) { let al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; while (c.spawnQ.length && al < 36) { const q = c.spawnQ.shift(), r = q.r || c.M.routes[0], x = Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, y = Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y; if (I().spawnFoe(c, q.t, x, y, q)) al++; } } }   /* 守軍一開始就站滿牆後（不是一批批走來） */
+      if (G.t % 20 === 0) { let al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; while (c.spawnQ.length && al < (K().cap ? K().cap() : 36)) { const q = c.spawnQ.shift(), r = q.r || c.M.routes[0], x = Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, y = Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y; if (I().spawnFoe(c, q.t, x, y, q)) al++; } } }   /* 守軍一開始就站滿牆後（不是一批批走來） */
     for (const e of M.eng) engStep(c, e); if (M.cmdCd && M.cmdCd.fix > 0) M.cmdCd.fix--; if (sg.buyCd > 0) sg.buyCd--; if (sg.dbuyCd > 0) sg.dbuyCd--; try { aiCmd(c); } catch (x) { console.warn('tk sg ai', x); }
     /* 勝負 */
     if (M.mine === 0) { const B = sg.base, near = o => Math.hypot(o.x - B.x, (o.y - B.y) * 1.4) < B.r;

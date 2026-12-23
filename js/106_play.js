@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 106_play.js
- * Version : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.827.0  (2026-12-22)　「跳過」改筆刷鈕
  * 舊版    : r3.317.0  (2026-12-01)　傷害數字：一般縮小、最後一擊放大震字、會心擊殺墨痕、招式合計＋Hit、受傷紅字下沉；夥伴受擊反應
  * 舊版    : r3.263.0  (2026-11-29)　r3.263.0：任務 NPC 靠近敵人不淡化
  * 舊版    : r3.146.0  (2026-11-27)　r3.146.0：敵人互推距離加大
- * 舊版    : r3.145.0  (2026-11-27)　r3.145.0：合併傷害數字時記下時間（03 畫彈跳）
  * 變更    : r3.64.0 新增。試玩回饋第一批：
  *           1. 劇情跳過：對話框右上「跳過」（按兩下才生效）。對話瞬間跑完（每句照樣寫進「記錄」、旗標與後續流程照常觸發），
  *              遇到選項會停下讓玩家選；過場走位 ×6 速。劇情結束後提示可在「記錄」回看。
@@ -60,7 +60,7 @@
   /* 受傷邊緣紅 */
   const hh0 = G.hurtHero; G.hurtHero = function () { const r = hh0.apply(this, arguments); if (r) SK.hurt = 24; return r; };
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); const H = G.H; if (!H || G.mode !== 'play') return;
-    const low = H.hp > 0 && H.hp < H.hpMax * 0.3, a = Math.max(SK.hurt / 24 * 0.55, low ? 0.3 + 0.18 * Math.sin(G.t * 0.12) : 0); if (a <= 0.01) return;
+    const lv = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on), PH = lv && G.TK.KZ && G.TK.KZ.pos ? G.TK.KZ.pos : H, low = PH.hp > 0 && PH.hp < PH.hpMax * 0.3, a = lv ? (low ? 0.16 : 0) : Math.max(SK.hurt / 24 * 0.55, low ? 0.3 + 0.18 * Math.sin(G.t * 0.12) : 0);   /* 天下爭霸：只留邊框淡紅，不閃滿整個畫面 */ if (a <= 0.01) return;
     const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.42, G.LW / 2, G.LH / 2, G.LW * 0.62); g.addColorStop(0, 'rgba(170,20,20,0)'); g.addColorStop(1, 'rgba(170,20,20,' + a.toFixed(3) + ')');
     ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); };
 })();

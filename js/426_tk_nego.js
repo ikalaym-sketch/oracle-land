@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/426_tk_nego.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
- * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
  * 說明    : 天下爭霸——談判。U.ext.nego，p.mode：
  *             dip ：我方派使者 → 左＝我方使者、右＝對方勢力主。花 1 命令、使者本回合行動。
  *             prop：電腦派使者來（還價）→ 左＝我方勢力主、右＝對方使者。不花命令。
@@ -23,7 +23,7 @@ G.TK = G.TK || {};
   const TK = G.TK, NG = TK.NEGO = {}, U = TK.UI, X = U.kit, K = TK.KIT, S = () => TK.S, D = () => TK.D, H = n => TK.S.H[n], pf = () => TK.S.pf, ctx = () => G.ctx, M = () => TK.MAP;
   const CF = () => Object.assign({ unit: 30, dur: { ally: [72, 108, 180], truce: [36, 54, 90] }, item: { 珍品: 1500, 名物: 3000, 神器: 6000 }, site: [2000, 8000], wishK: 1.5, lord: 2000 }, D().N.nego || {});
   const fname = f => (f && D().FB[f] ? D().FB[f].n : '');
-  const MN = { gold: '金錢', food: '糧草', item: '名物', site: '割讓領地', tri: '每年進貢', prom: '約定出兵', ask: '索取酬金', lord: '約定城主' }, MS = { gold: '金錢', food: '糧草', item: '名物', site: '割地', tri: '進貢', prom: '約兵', ask: '索金', lord: '許城主' };   /* r3.825：窄按鈕用兩字詞，不再截成「割…」 */
+  const MN = { gold: '金錢', food: '糧草', item: '名物', site: '割讓領地', tri: '每年進貢', prom: '約定出兵', ask: '索取酬金', lord: '約定城主', med: '請盟友仲介' }, MS = { gold: '金錢', food: '糧草', item: '名物', site: '割地', tri: '進貢', prom: '約兵', ask: '索金', lord: '許城主', med: '仲介' };   /* r3.825：窄按鈕用兩字詞，不再截成「割…」 */
   const WN = { gold: '金錢', food: '糧草', item: '名物', site: '領地' };
   const TIER = { ally: ['結盟 2 年', '結盟 3 年', '結盟 5 年'], truce: ['停戰 12 個月', '停戰 18 個月', '停戰 30 個月'], trade: ['開始通商', '開始通商，友好 +5', '開始通商，友好 +10'], help: ['派出一軍', '派出兩軍', '主力出兵'], hire: ['加入（忠誠 55）', '加入（忠誠 70）', '加入（忠誠 85）'] };
   const ACTN = { ally: '同盟', truce: '停戰', trade: '通商', help: '請求出兵', hire: '登用' };
@@ -31,6 +31,8 @@ G.TK = G.TK || {};
   /* ---------- 候選 ---------- */
   NG.siteCands = (f, g) => { const gr = new Set(TK.sitesOf(g).map(id => D().S[id].r)); return TK.sitesOf(f).filter(id => { const x = S().X[id], r = D().S[id].r; return !x.cap && (gr.has(r) || D().R[r].adj.some(q => gr.has(q))); }); };
   NG.promCands = (f, g) => { const mine = new Set(TK.sitesOf(f).map(id => D().S[id].r)); return Object.keys(S().X).filter(id => { const o = S().X[id].o, r = D().S[id].r; return o && o !== f && o !== g && TK.relOf(g, o).k === 'war' && !TK.peace(f, o) && (mine.has(r) || D().R[r].adj.some(q => mine.has(q))); }).slice(0, 12); };
+  /* 仲介停戰（v5）：國力比對方強、信用夠的盟友；成交扣信用 */
+  NG.medCands = (f, g) => { const c = (D().N.nego || {}).med || { cr: 40 }, Pg = TK.facPower(g); return Object.keys(S().F).filter(q => q !== f && q !== g && S().F[q].alive && TK.allied(f, q) && TK.cred(q, f) >= c.cr && TK.facPower(q) > Pg); };
   NG.wish = function (g, f) { if (!g || !S().F[g]) return 'gold'; const B = TK.budget(g), R = S().F[g].res, pe = D().FB[g].pers;
     if (B.f < 0 || (R.food || 0) < TK.reserve(g).food * 2) return 'food'; if (pe === 'war' && NG.siteCands(f, g).length) return 'site'; if ((pe === 'plot' || pe === 'calm') && S().F[f].items.length) return 'item'; return 'gold'; };
 
@@ -38,6 +40,7 @@ G.TK = G.TK || {};
   NG.val = function (m, p) { const c = CF(); let v = 0;
     if (m.k === 'gold' || m.k === 'ask') v = m.v; else if (m.k === 'food') v = m.v * 0.5; else if (m.k === 'tri') v = m.v * 3; else if (m.k === 'lord') v = c.lord;
     else if (m.k === 'item') v = m.id ? c.item[TK.itOf(m.id).r] || 1500 : 0; else if (m.k === 'site') { const x = m.id && S().X[m.id]; v = x ? (x.city ? c.site[1] : c.site[0] * (x.lv || 1)) : 0; }
+    else if (m.k === 'med') v = m.id ? ((D().N.nego || {}).med || { pt: 100 }).pt * c.unit : 0;
     else if (m.k === 'prom') v = m.id ? 1500 + TK.power(TK.siteSide(m.id)) / 8 : 0;
     if (!m.fx && (m.k === p.wish || (m.k === 'site' && p.wish === 'site'))) v *= c.wishK; return m.k === 'ask' ? -v : v; };   /* fx＝對方原條件（對方自己給的），不乘期望 */
   NG.base = function (p) { const c = CF(), ch = p.L.env ? (TK.hs(p.L.env)[4] - 50) / 2 : 0;
@@ -57,7 +60,7 @@ G.TK = G.TK || {};
     p._lk = key; p._lt = t || line0(v); return p._lt; };
 
   /* ---------- 開啟 ---------- */
-  const lordOf = f => D().FB[f].lead, bestEnv = f => TK.heroesOf(f).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0];
+  const lordOf = f => D().FB[f].lead, bestEnv = f => TK.heroesOf(f).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.isLord(a) - TK.isLord(b) || TK.hs(b)[4] - TK.hs(a)[4])[0];   /* 有別人就不派勢力主當使者 */
   NG.open = function (mode, o) { const me = pf(), p = Object.assign({ k: 'nego', mode, mats: [], fixed: [], back: U.V.pnl }, o);
     if (mode === 'dip') { p.L = { n: o.env, env: o.env }; p.R = { n: lordOf(o.g) }; p.wish = NG.wish(o.g, me); }
     else if (mode === 'prop') { const q = (S().prop || [])[0]; p.q = q; p.g = q.f; p.act = q.act; p.arg = q.tgt; p.L = { n: lordOf(me) }; p.R = { n: bestEnv(q.f) || lordOf(q.f) }; p.wish = NG.wish(q.f, me);
@@ -65,16 +68,17 @@ G.TK = G.TK || {};
     else if (mode === 'hire') { p.L = { n: o.env, env: o.env }; p.R = { n: o.t }; p.act = 'hire'; p.wish = 'gold'; }
     U.V.pnl = p; };
   /* 材料：可加入的種類 */
-  NG.kinds = p => p.mode === 'hire' ? ['gold', 'item', 'lord'] : ['gold', 'food', 'item', 'site', 'tri', 'prom'].concat(p.mode === 'prop' ? ['ask'] : []).filter(k => !(k === 'tri' && p.act !== 'ally') && !(k === 'site' && p.mode === 'hire'));
+  NG.kinds = p => p.mode === 'hire' ? ['gold', 'item', 'lord'] : ['gold', 'food', 'item', 'site', 'tri', 'prom'].concat(p.mode === 'prop' ? ['ask'] : p.act === 'truce' ? ['med'] : []).filter(k => !(k === 'tri' && p.act !== 'ally') && !(k === 'site' && p.mode === 'hire'));
   NG.add = function (p, k) { if (p.mats.some(m => m.k === k)) return '已經放進交涉材料'; const me = pf(), F = S().F[me];
     if (k === 'gold') { if ((F.res.gold || 0) < 500) return '金不足'; p.mats.push({ k, v: 500 }); }
     else if (k === 'food') { if ((F.res.food || 0) < 1000) return '糧不足'; p.mats.push({ k, v: 1000 }); }
     else if (k === 'tri') p.mats.push({ k, v: 200 }); else if (k === 'ask') p.mats.push({ k, v: 500 }); else if (k === 'lord') p.mats.push({ k });
     else if (k === 'item') { if (!F.items.length) return '沒有名物'; p.mats.push({ k, id: F.items[0] }); }
     else if (k === 'site') { const L = NG.siteCands(me, p.g); if (!L.length) return '沒有跟對方相鄰、可以割讓的據點'; p.mats.push({ k, id: L[0] }); }
+    else if (k === 'med') { const L = NG.medCands(me, p.g); if (!L.length) return '沒有比對方強、又信得過我們的盟友'; p.mats.push({ k, id: L[0] }); }
     else if (k === 'prom') { const L = NG.promCands(me, p.g); if (!L.length) return '附近沒有對方的敵人'; p.mats.push({ k, id: L[0] }); }
     return true; };
-  NG.cycle = function (p, m) { const me = pf(), L = m.k === 'item' ? S().F[me].items : m.k === 'site' ? NG.siteCands(me, p.g) : NG.promCands(me, p.g); if (L.length < 2) return; m.id = L[(L.indexOf(m.id) + 1) % L.length]; };
+  NG.cycle = function (p, m) { const me = pf(), L = m.k === 'item' ? S().F[me].items : m.k === 'site' ? NG.siteCands(me, p.g) : m.k === 'med' ? NG.medCands(me, p.g) : NG.promCands(me, p.g); if (L.length < 2) return; m.id = L[(L.indexOf(m.id) + 1) % L.length]; };
   const STEP = { gold: 500, food: 1000, tri: 200, ask: 500 };
   const canPay = p => { const R = S().F[pf()].res; for (const m of p.mats) { if (m.k === 'gold' && (R.gold || 0) < m.v) return '金不足'; if (m.k === 'food' && (R.food || 0) < m.v) return '糧不足'; } return true; };
 
@@ -84,6 +88,7 @@ G.TK = G.TK || {};
       else if (m.k === 'item') { const i = A.items.indexOf(m.id); if (i >= 0) { A.items.splice(i, 1); if (B) B.items.push(m.id); else if (p.t) H(p.t).it.push(m.id); } }
       else if (m.k === 'site' && B) { const x = s.X[m.id], cap = s.X[A.capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = g; x.lord = ''; }
       else if (m.k === 'tri' && B) TK.rel(me, g).tri = { from: me, to: g, v: m.v };
+      else if (m.k === 'med') TK.credAdd(me, m.id, -((D().N.nego || {}).med || { cr: 40 }).cr);
       else if (m.k === 'prom' && B) (s.PM = s.PM || []).push({ f: g, tgt: m.id, until: s.t + 12 });
       else if (m.k === 'ask' && B) { const v = Math.min(B.res.gold || 0, m.v); B.res.gold -= v; A.res.gold += v; } }
     for (const m of p.fixed || []) if (B && (m.k === 'gold' || m.k === 'food')) { const v = Math.min(B.res[m.k] || 0, m.v); B.res[m.k] -= v; A.res[m.k] = (A.res[m.k] || 0) + v; } else if (B && m.k === 'tri') TK.rel(g, me).tri = { from: g, to: me, v: m.v };
@@ -130,9 +135,9 @@ G.TK = G.TK || {};
     const ry0 = y + 38, rhh = lb - 4 - ry0; X.scrollBox(cx0, ry0, cw, rhh, rows.length * lh, oy => { const r0 = X.reg(); rows.forEach((r, i) => { const yy = ry0 + 2 + i * lh - oy, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && yy >= ry0 - 1 && yy + 20 <= ry0 + rhh + 1); if (!K.h3('nego_row', cx0 + 8, yy - 1, cw - 16, 22)) { c.fillStyle = 'rgba(133,79,11,.08)'; c.fillRect(cx0 + 4, yy - 2, cw - 8, lh - 4); }
       const gain = r.fixed || m.k === 'ask', nr = cw < 460; G.txt(nr ? (gain ? '得・' : '付・') + MS[m.k] : r.fixed ? '我方得到・' + (m.k === 'site' ? '領地' : MN[m.k]) : m.k === 'ask' ? '我方索取・金錢' : '我方付出・' + MN[m.k], cx0 + 12, yy + 10, 12, gain ? P.ok : P.ng, 'left', G.FONT_S, 900);   /* 綠＝我方得到、紅＝我方付出 */
       const vx = cx0 + (nr ? 78 : 130), vw = cw - (nr ? 78 : 130) - 100; let vt = '';
-      if (m.v !== undefined) vt = (m.k === 'tri' ? '每年 ' : '') + m.v; else if (m.k === 'item') vt = m.id; else if (m.k === 'site' || m.k === 'prom') vt = M().siteName(m.id); else if (m.k === 'lord') vt = '任命為城主';
+      if (m.v !== undefined) vt = (m.k === 'tri' ? '每年 ' : '') + m.v; else if (m.k === 'item') vt = m.id; else if (m.k === 'site' || m.k === 'prom') vt = M().siteName(m.id); else if (m.k === 'med') vt = fname(m.id); else if (m.k === 'lord') vt = '任命為城主';
       if (!r.fixed && m.v !== undefined) { X.btn(vx, yy, 24, 20, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, { fs: 12 }); G.txt(vt, vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT, 900); X.btn(vx + vw - 24, yy, 24, 20, '+', () => { m.v += STEP[m.k]; }, { fs: 12 }); }
-      else if (!r.fixed && (m.k === 'item' || m.k === 'site' || m.k === 'prom')) X.btn(vx, yy, vw, 20, X.fit(vt, vw - 12, 12), () => NG.cycle(p, m), { fs: 11 });
+      else if (!r.fixed && (m.k === 'item' || m.k === 'site' || m.k === 'prom' || m.k === 'med')) X.btn(vx, yy, vw, 20, X.fit(vt, vw - 12, 12), () => NG.cycle(p, m), { fs: 11 });
       else G.txt(X.fit(vt, vw, 12), vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT_S, 900);
       G.txt('意願 ' + (r.pts >= 0 ? '+' : '') + r.pts, cx1 - 40, yy + 10.5, 11, P.sub, 'right', G.FONT, 700);   /* 這一項讓對方多想／少想答應 */
       if (!r.fixed) X.btn(cx1 - 32, yy, 24, 20, '×', () => { p.mats.splice(p.mats.indexOf(m), 1); }, { fs: 12 }); }); X.setReg(r0); });   /* 材料多時可捲動 */
@@ -198,7 +203,7 @@ G.TK = G.TK || {};
         const pt = (r.base || r.pts < 0 ? '' : '+') + r.pts, ptc = r.base ? INK : r.pts >= 0 ? OK : RED, xr = ix + iw - (r.base || r.fixed ? 4 : 30); G.txt(pt, xr, my + 0.5, 15, ptc, 'right', G.FONT, 900);
         if (r.base) { G.txt('對方的意向', ix + 2, my, 14, INK, 'left', G.FONT_S, 900); return; }
         const gain = r.fixed || m.k === 'ask'; G.txt(gain ? '得' : '付', ix + 10, my, 13, gain ? OK : RED, 'center', G.FONT_S, 900); G.txt(MS[m.k], ix + 24, my, 14, INK, 'left', G.FONT_S, 900);
-        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : M().siteName(m.id);
+        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id);
         if (!r.fixed && m.v !== undefined) { const lo = m.v <= STEP[m.k]; CARD.rbtn(vx, my - 13, 26, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, lo, 0); CARD.rbtn(vr - 26, my - 13, 26, '＋', () => { m.v += STEP[m.k]; }, false, 1); const [t, z] = fitS(vt, vr - vx - 56, 15, 9); G.txt(t, vm, my + 0.5, z, NAVY, 'center', G.FONT, 900); }
         else if (!r.fixed && m.k !== 'lord') { U2.draw('u2_row', vx, yy + 3, vr - vx, lh - 7); const [t, z] = fitS(vt, vr - vx - 26, 14, 9); G.txt(t, vm - 5, my, z, NAVY, 'center', G.FONT_S, 900); G.txt('›', vr - 6, my, 15, SUB, 'right', G.FONT_S, 900); X.push({ x: vx, y: yy + 1, w: vr - vx, h: lh - 3, t: 'mat_' + m.k, b: 1, wide: 1, f: () => { p.pk = 'm_' + m.k; U.V.sc = 0; } }); }
         else { const [t, z] = fitS(vt, vr - vx, 14, 9); G.txt(t, vm, my, z, NAVY, 'center', G.FONT_S, 900); }
@@ -210,6 +215,6 @@ G.TK = G.TK || {};
     /* 換使者、換名物／領地／目標：左邊跳清單 */
     const E = p.mode === 'prop' ? [] : TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]); if (E.length > 1) CARD.btn(L + 6, Hh - sh - 38, Math.min(118, vw - 10), 32, '換使者', () => { p.pk = 'h'; U.V.sc = 0; }, { fs: 14 });
     if (p.pk) { const bx = 8 + L, w = Math.max(290, vw - 14); let q = null; if (p.pk === 'h' && E.length) q = CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; });
-      else { const k = p.pk.slice(2), m = p.mats.find(e => e.k === k); if (m) { const Q = k === 'item' ? S().F[me].items : k === 'site' ? NG.siteCands(me, p.g) : NG.promCands(me, p.g); q = { p, k: p.pk, t: { item: '選擇名物', site: '割讓哪裡', prom: '約定攻打哪裡' }[k], head: k === 'item' ? '名物' : '據點', cols: [{ t: '交涉值', w: 64 }], sel: m.id, onSel: id => { m.id = id; }, rows: [...new Set(Q)].map(id => ({ id, n: k === 'item' ? id : M().siteName(id), sub: k === 'item' ? (TK.itOf(id) || {}).r : k === 'prom' ? fname(S().X[id].o) : S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1), ic: k === 'item' && CARD.itIc ? (x, y, s2) => CARD.itIc(id, x, y, s2) : null, ict: k === 'item' ? null : S().X[id].city ? '城' : '據', v: ['+' + Math.round(NG.val(Object.assign({}, m, { id }), p) / CF().unit)] })) }; } }
+      else { const k = p.pk.slice(2), m = p.mats.find(e => e.k === k); if (m) { const Q = k === 'item' ? S().F[me].items : k === 'site' ? NG.siteCands(me, p.g) : k === 'med' ? NG.medCands(me, p.g) : NG.promCands(me, p.g); q = { p, k: p.pk, t: { item: '選擇名物', site: '割讓哪裡', prom: '約定攻打哪裡', med: '請誰出面' }[k], head: k === 'item' ? '名物' : k === 'med' ? '盟友' : '據點', cols: [{ t: '交涉值', w: 64 }], sel: m.id, onSel: id => { m.id = id; }, rows: [...new Set(Q)].map(id => ({ id, n: k === 'item' ? id : k === 'med' ? fname(id) : M().siteName(id), sub: k === 'item' ? (TK.itOf(id) || {}).r : k === 'med' ? '信用 ' + TK.cred(id, me) : k === 'prom' ? fname(S().X[id].o) : S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1), ic: k === 'item' && CARD.itIc ? (x, y, s2) => CARD.itIc(id, x, y, s2) : null, ict: k === 'item' ? null : k === 'med' ? '盟' : S().X[id].city ? '城' : '據', v: ['+' + Math.round(NG.val(Object.assign({}, m, { id }), p) / CF().unit)] })) }; } }
       if (q) CARD.pickBox(q, bx, 36, w, Hh - 44); else p.pk = null; } };
 })();

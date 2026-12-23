@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/209_inkfx.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
- * 舊版    : r3.349.0  (2026-12-01)　減負：友軍傷害數字簡化（不出會心／一閃、最多 8 個）、數字淡出不再逐格合成、連擊光暈拿掉、介面圖示縮圖快取、背景中品質、音效殘響縮短＋聲道 8、自動畫質不再來回切換＋手機開局 1 級＋畫質低中對應、新增效能監看
  * 說明    : 傷害數字「墨斬」與連擊。數字用手寫墨字圖（a/ui/ink_digits.webp），萬／億、會心、一閃、筆刷、墨爆用 a/ui/ink_fx.webp、ink_issen.webp。
  *           1. 一般：粗墨字砸下、站定後縮小；同一隻敵人 26 格內的傷害滾進同一個數字，每下再彈一次、越打越大。
  *           2. 會心：朱紅大字從 2.3 倍砸下，背後爆墨約 0.2 秒就散；「會心」印同時只出現一個。
@@ -150,7 +150,7 @@
     spr(ctx, 'k_combo', w + 27, 10, 50, { col: '#0c0908', a: 0.75 * a, rot: -0.1 }); spr(ctx, 'k_combo', w + 26, 9, 50, { col: T.lab, a, rot: -0.1 });
     if (T.kj && tt < 34) { const z = slam(tt, 2.6), b = tt > 24 ? 1 - (tt - 24) / 10 : 1; spr(ctx, 'k_kiwami', w + 72, -16, 62 * z, { col: '#fff4e0', a: a * b, rot: 0.08 }); spr(ctx, 'k_kiwami', w + 71, -17, 58 * z, { col: '#c3231a', a: a * b, rot: 0.08 }); }
     const lf = on ? cl(1 - idle / IK.keepT, 0, 1) : 0; if (lf > 0) spr(ctx, 'brush_c', 58, 27, 124, { q: lf, a: 0.85 * a, col: ti >= 2 ? T.lab : '#fbf3e0' });
-    const b = IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', 2, 40, 11.5, '#ffe9b0', 'left', G.FONT_S, 900); ctx.restore(); }
+    const b = G.TK && G.TK.LIVE && G.TK.LIVE.on ? 0 : IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', 2, 40, 11.5, '#ffe9b0', 'left', G.FONT_S, 900); ctx.restore(); }
   (function hu() { if (!G.UI || !G.UI.draw) return setTimeout(hu, 80);
     const ud = G.UI.draw; G.UI.draw = function () { try { IK.late(); } catch (x) { if (!IK.err) IK.err = String(x && x.stack || x); } const r = ud.apply(this, arguments); if (IK.on && G.mode === 'play') try { drawCombo(); if (G.t - flashT < 3) { const c = G.ctx; c.save(); c.globalAlpha = 0.28 * (1 - (G.t - flashT) / 3); c.fillStyle = '#fffaf0'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } } catch (x) { } return r; }; })();
   /* 招式合計：Hit 字改由連擊顯示 */

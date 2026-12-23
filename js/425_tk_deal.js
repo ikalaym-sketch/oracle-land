@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/425_tk_deal.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出
@@ -36,7 +37,7 @@ G.TK = G.TK || {};
      通商：300＋(友好度−50)×60。出兵（f 請 g 出兵）：−(1500＋目標守備÷8)＋(友好度−70)×50。
      helpReq（g 請 f 出兵，g 是提議方）：1500＋目標守備÷8＋300。 */
   DL.want = function (g, f, act, arg) { const s = S(), fr = TK.rel(f, g).fr, Pg = Math.max(1, TK.facPower(g)), Pf = Math.max(1, TK.facPower(f)), rt = Pg / Pf, R = (s.F[g] && s.F[g].res) || {}; let w = 0;
-    if (act === 'truce') { const C = TK.truceCost(g); if (rt < 1) { const k = Math.min(2, 1 / rt - 1); w = (R.gold || 0) * Math.min(0.4, 0.15 + 0.15 * k) + C * k; } else w = -C * Math.min(2, rt - 1) * 1.5 - 300; }
+    if (act === 'truce') { const C = TK.truceCost(g); if (rt < 1) { const k = Math.min(2, 1 / rt - 1); w = (R.gold || 0) * Math.min(0.4, 0.15 + 0.15 * k) + C * (k + 0.8); } else w = -C * Math.min(2, rt - 1) * 1.5 - 300; }
     else if (act === 'ally') { const nb = TK.neighbors ? TK.neighbors(g) : [], th = nb.filter(q => q !== f && s.F[q] && s.F[q].alive && TK.facPower(q) > Pg * 0.8 && TK.rel(g, q).war > s.t - 36).length;   /* r3.819：只算正在跟 g 打仗、又夠強的鄰國 */ w = (fr - 70) * 150 + th * 1500 + (Pf > Pg ? 600 : 0); }   /* r3.819：友好不到 70 很難結盟 */
     else if (act === 'trade') w = 300 + (fr - 50) * 60;
     else if (act === 'help') w = -(1500 + (arg && s.X[arg] ? TK.power(TK.siteSide(arg)) / 8 : 1000)) + (fr - 70) * 50;
@@ -44,7 +45,7 @@ G.TK = G.TK || {};
     if (act === 'ally' || act === 'trade' || act === 'truce') w += ((TK.cred ? TK.cred(g, f) : 50) - 50) * 25;   /* 信用高好談 */
     return Math.round(w / (PK[D().FB[g] && D().FB[g].pers] || 1)); };   /* 性格：好戰的比較難談 */
   /* need＝f 向 g 提 act 時，g 要的好處（＝−want；使者魅力每高 10，要價 ×0.95） */
-  DL.need = function (f, g, act, env, arg) { let n = -DL.want(g, f, act, arg); if (n > 0 && env && H(env)) n *= Math.pow(0.95, (TK.hs(env)[4] - 50) / 10); return Math.round(Math.max(-6000, n)); };
+  DL.need = function (f, g, act, env, arg) { let n = -DL.want(g, f, act, arg); if (n > 0 && env && H(env)) n *= Math.pow(0.95, (TK.hs(env)[4] - 50) / 10); if (act === 'truce') n = Math.max(n, TK.truceCost(g) * 0.8);   /* v5：停戰一定要付代價 */ return Math.round(Math.max(-6000, n)); };
   /* 電腦向玩家提議時開的條件：想要多少就讓出八成（留兩成當餘地）；弱方求和：差 2 倍以上部分改給糧、差 3 倍以上另割讓一處邊境據點 */
   DL.offer = function (f, g, act, arg) { const s = S(), d = DL.empty(), w = DL.want(f, g, act, arg), R = s.F[f].res; if (w <= 0) return d; let left = Math.floor(w * 0.8);
     const gap = Math.max(1, TK.facPower(g)) / Math.max(1, TK.facPower(f));

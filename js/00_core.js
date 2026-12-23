@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 00_core.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.830.0  (2026-12-23)　外傳／終章動作圖與背景音樂搬到第二個倉庫 oracle-land-assets，主網站降到 1 GB 以下
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
- * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 變更    : r3.17.1 版本號（記憶體回收，修正長時間遊玩後黑屏回首頁）。
  * 變更    : r3.17.0 版本號（鏡頭：地圖預設距離、情境自動鏡頭、移動前導）。
  * 變更    : r3.16.0 版本號（野太刀／薙刀／鎖鎌重做；千本櫻特效）。
@@ -28,7 +28,7 @@
  * ========================================================================== */
 'use strict';
 window.G = {
-  VER: 'r3.833.0',
+  VER: 'r3.834.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -69,7 +69,7 @@ window.G = {
   G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);   /* r3.265.0：血條比例共用（夾 0～1、無效最大血量回 0） */
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
-  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—'.includes(ch) ? 1 : 0; while (n && n < line.length - 1 && '，。、！？；：）」』…—'.includes(line[line.length - n])) n++;   /* r3.831.0：連續標點（」。）一起帶下去，不會變成標點開頭 */ if (!n && /[0-9A-Za-z.%]/.test(ch)) { let k = 0; while (k < line.length - 1 && k < 10 && /[0-9A-Za-z.,%+\-]/.test(line[line.length - 1 - k])) k++; if (k && k < line.length - 1) n = k; }   /* r3.825：數字、英文不從中間斷行（原本「金 40／0。」） */ while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去；r3.283.0：開引號不放行尾 */ if (line) out.push(line); return out; };
+  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === ' ' && !line && out.length) continue; if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—・％,.'.includes(ch) ? 1 : 0; while (n && n < line.length - 1 && '，。、！？；：）」』…—'.includes(line[line.length - n])) n++; while (n && n < line.length - 1 && n < 12 && /[0-9A-Za-z.,%]/.test(line[line.length - n]) && /[0-9A-Za-z.,%+\-−]/.test(line[line.length - n - 1])) n++;   /* 標點帶下去的字是數字：整個數字一起帶 */   /* r3.831.0：連續標點（」。）一起帶下去，不會變成標點開頭 */ if (!n && /[隊名回金糧木石鐵級點城區人座次年波天萬格秒層項處路]/.test(ch)) { const m = /(?:^|[^0-9.,])([+\-−×]?[0-9][0-9.,]*%?\s?)$/.exec(line); if (m && m[1].length < line.length - 1) n = m[1].length; }   /* 數字跟單位（10 隊）不拆成兩行 */ if (!n && /[0-9A-Za-z.%]/.test(ch)) { let k = 0; while (k < line.length - 1 && k < 10 && /[0-9A-Za-z.,%+\-−]/.test(line[line.length - 1 - k])) k++; if (k && k < line.length - 1) n = k; }   /* r3.825：數字、英文不從中間斷行（原本「金 40／0。」） */ while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }   /* r3.279.0：標點不放行首，把前一個字帶下去；r3.283.0：開引號不放行尾 */ if (line) out.push(line); return out; };
   G.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   G.backdrop = (img, dark) => { const s = Math.max(G.LW / img.width, G.LH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, (G.LW - w) / 2, (G.LH - h) / 2, w, h); if (dark) G.veil(dark); };
 

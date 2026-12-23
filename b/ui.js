@@ -461,6 +461,7 @@ try{(function(){
 
 
 
+
 'use strict';
 
 (function () {
@@ -502,15 +503,14 @@ try{(function(){
     const r = rows[cur]; if (!r) return; const mw = rx - a.x - lw; const pic = k => { if (mw > 90 * z) IP.sumi(k, a.x + lw + mw / 2 - 2 * z, a.y + a.h * .56, Math.min(mw * 1.12, 200 * z)); };
     if (r.e) { pic(XI[r.e.kind] || 'q_bounty'); let y = IP.name(r.e.title, rx, a.y + 48 * z, rw, '委託', 21) + 3 * z; y = IP.para(r.e.text || '', rx, y, rw, 13.5) + 6 * z; if (QP.nmMap(r.e.map)) IP.row('地點', QP.nmMap(r.e.map), rx, y, rw, IP.rh()); return; }
     const q = r.q, s = Q.state(q.id) || { s: 0 }, dn = QP.done(q), k = QP.kind(q), isTr = q.id === X.tr, sm = q.id === 'story_main'; pic(imgOf(q));
-    const y0 = IP.name(q.title, rx, a.y + 48 * z, rw, dn ? '已完成' : KS[k], 21), btnOn = !dn && (!sm || QP.isMainSide(q)), h = (btnOn ? by - 6 * z : a.bot - 8 * z) - y0;
+    const y0 = IP.name(q.title, rx, a.y + 48 * z, rw, dn ? '已完成' : KS[k], 21), btnOn = !dn && !sm, h = (btnOn ? by - 6 * z : a.bot - 8 * z) - y0;
     detail('inkqd', rx, y0, rw, h, y => { y += 3 * z; if (q.desc) y = IP.para(q.desc, rx, y, rw, 13, C.sub, 19) + 5 * z; const last = dn ? q.steps.length - 1 : Math.min(s.s, q.steps.length - 1);
-      if (!dn) { const t0 = sm ? QP.stepTx(q, s).replace(/^【支線】/, '先完成支線：') : QP.stepTx(q, s).replace(/　\d+／\d+$/, ''), pr = QP.prog(q, s), loc = QP.nmMap((q.steps[s.s] || {}).map); y = step(1, t0, rx, y, rw);
+      if (!dn) { const t0 = QP.stepTx(q, s).replace(/　\d+／\d+$/, ''), pr = QP.prog(q, s), loc = QP.nmMap((q.steps[s.s] || {}).map); y = step(1, t0, rx, y, rw);
         if (pr) { const t = pr[0] + '／' + pr[1], w1 = IP.wid(t, 12, 900) + 8 * z; bar(rx + 16 * z, y + 6 * z, rw - 16 * z - w1, pr[0], pr[1]); IP.txt(t, rx + rw, y + 8 * z, 12, C.ink, 'right', 900); y += 17 * z; }
         const rh = IP.rh(), rwd = sm ? '' : rewards(q); if (loc) y = IP.row('地點', loc, rx, y, rw, rh); if (X.selCh === 'all' || r.old) y = IP.row('章節', QP.chLab(QP.chOf(q)).split('　')[0], rx, y, rw, rh); if (rwd) y = IP.row('獎勵', rwd, rx, y, rw, rh); y += 5 * z; }
       if (!sm) for (let i = dn ? 0 : last - 1; dn ? i <= last : i >= 0; dn ? i++ : i--) y = step(0, (Q.stepText ? Q.stepText(q, q.steps[i], { s: i, k: 1e9 }) : q.steps[i].text || '').replace(/　\d+／\d+$/, ''), rx, y, rw); return y; });
     const bw = Math.min(rw, 184 * z), bx = rx + (rw - bw) / 2;
-    if (QP.isMainSide(q)) { const T0 = QP.stepTx(q, s), sq = X.all.find(o => !o.main && !QP.done(o) && T0.indexOf(QP.stepTx(o, Q.state(o.id) || { s: 0 }).split('　')[0]) >= 0); if (sq) IP.btn(bx, by, bw, IP.BH(), '看支線', () => { D.qsel = sq.id; D.qold = D.qold || X.older.includes(sq); if (!X.L.includes(sq) && !X.older.includes(sq)) D.qch = 'all'; dirty(); }, 'main'); }
-    else if (btnOn) IP.btn(bx, by, bw, IP.BH(), isTr ? '取消追蹤' : '追蹤這個任務', () => { D.track = isTr ? null : q.id; dirty(); }, isTr ? 'sub' : 'main'); }
+    if (btnOn) IP.btn(bx, by, bw, IP.BH(), isTr ? '取消追蹤' : '追蹤這個任務', () => { D.track = isTr ? null : q.id; dirty(); }, isTr ? 'sub' : 'main'); }
 
 
   function drawOpen(a) { const z = a.z, HT = G.HEART, L = openRows(), { lw, rx, rw, hy } = IP.cols(a), top = IP.head('等著你的人', a.x, hy, lw, L.length ? L.length + ' 件' : ''); if (!L.length) { IP.txt('目前沒有等著你的委託', a.x + a.w / 2, a.y + a.h * .54, 16, C.sub, 'center'); return; }
@@ -657,7 +657,7 @@ try{(function(){
     draw(a) { const z = a.z, NJ = jobs(), JB = GR.JB, j = jd(), sel = JB[M.sel.jobN] ? M.sel.jobN : j.cur, jb = JB[sel], L = jl(sel), { lw, rx, rw, hy, by, mw, mx } = right(a);
       if (JV.v === 'ext') return ext(a);
       if (JV.v === 'ab') { const ab = jb.ab, top = IP.head(jb.n + '的能力', a.x, hy, lw, 'Lv ' + L); let s = M.sel.abN; if (s === null || s === undefined || !ab[s]) s = Math.max(0, ab.findIndex(q => L < q[0]) - 1); IP.list('inkab', a.x, top, lw, a.bot - top - 14 * z, ab.map(q => ({ n: q[2], tag: 'Lv ' + q[0], dim: L < q[0] })), s, i => { M.sel.abN = i; });
-        if (mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 226 * z, mw); const q = ab[s], got = L >= q[0], own = q[1] === '專屬'; let y = IP.name(q[2], rx, a.y + 48 * z, rw, own ? '專屬' : '被動', 21) + 3 * z; y = IP.row('需要', jb.n + ' Lv ' + q[0], rx, y, rw, IP.rh() + z); y = IP.row('目前', got ? '已學會' : '未學會', rx, y, rw, IP.rh() + z, got ? C.up : C.dim) + 6 * z; y = IP.para(q[3], rx, y, rw, 13.5, C.ink) + 4 * z; IP.para(own ? '只有這個職業能用。' : '學會後，其他職業也可以兼修。', rx, y, rw, 12, C.sub); return; }
+        if (mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 226 * z, mw); const q = ab[s], got = L >= q[0], own = q[1] === '專屬'; let y = IP.name(q[2], rx, a.y + 48 * z, rw, own ? '專屬' : '被動', 21) + 3 * z; y = IP.row('需要', jb.n + ' Lv ' + q[0], rx, y, rw, IP.rh() + z); y = IP.row('目前', got ? '已學會' : '未學會', rx, y, rw, IP.rh() + z, got ? C.up : C.dim); y = IP.row('兼修', own ? '不可' : '可', rx, y, rw, IP.rh() + z) + 6 * z; IP.para(q[3], rx, y, rw, 13.5, C.ink); return; }
       const top = IP.head('職業', a.x, hy, lw); IP.list('inkjob', a.x, top, lw, a.bot - top - 14 * z, NJ.map(q => { const ok = GR.reqOk(q); return { n: q.n, tag: q.id === j.cur && !leon() ? '目前' : ok ? 'Lv ' + jl(q.id) : '未開放', tagc: q.id === j.cur ? C.red : C.sub, dim: !ok }; }), NJ.findIndex(q => q.id === sel), i => { M.sel.jobN = NJ[i].id; M.sel.abN = null; });
       if (mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 226 * z, mw); const need = G.JOB2.need(Math.max(1, L)), xp = Math.floor(j.xp[sel] || 0), isCur = sel === j.cur && !leon(), ok = GR.reqOk(jb), can = GR.canChange(); let y = IP.name(jb.n, rx, a.y + 48 * z, rw, jb.role, 23);
       const P = Object.keys(jb.per).map(k => [STN[k] || k, (k === 'cdr' ? '−' : '+') + (Math.round(jb.per[k] * L * 100) / 100) + '%']), rows = [['等級', 'Lv ' + L + '／' + jb.max], ['下一級', L >= jb.max ? '已滿級' : xp + '／' + need]].concat(P), rh = Math.min(IP.rh() + 2 * z, (by - y - 5 * z) / rows.length); for (const [k, v] of rows) y = IP.row(k, v, rx, y, rw, rh);
@@ -692,11 +692,11 @@ try{(function(){
       const ok = canUp(t); IP.btns(rx, by, rw, [[lock ? '角色 Lv' + t.req + ' 解鎖' : lv >= mx ? '已滿級' : lv >= 5 ? '提升一級（2 點）' : '提升一級', ok ? () => GR.tLearn(t.id) : null, ok ? 'main' : 'off']]); } };
 
 
-  const looks = () => { const S = G.SKIN2, L = [{ id: 'samurai', n: '武士', ok: 1, d: '紅頭帶、朱紅鎧甲的武士。任何武器都會顯示這個外觀，全身像跟著目前的武器。' }]; if (S) for (const id in S.IDS) { const q = S.IDS[id], ok = S.okId(id); if (!q.lock && !ok) continue; L.push({ id, n: ok ? q.n : '？？？', ok, d: ok ? q.desc : '還沒有取得這個外觀。', f: q.fac }); } if (G.LEON && G.LEON.unlocked && G.LEON.unlocked()) L.push({ id: 'leon', n: '里歐', ok: 1, d: '雙劍與晶術。換上後使用里歐自己的招式與等級。', f: '雙劍・晶術' }); return L; };
+  const looks = () => { const S = G.SKIN2, L = [{ id: 'samurai', n: '武士', ok: 1, d: '紅頭帶、朱紅鎧甲的武士。' }]; if (S) for (const id in S.IDS) { const q = S.IDS[id], ok = S.okId(id); if (!q.lock && !ok) continue; L.push({ id, n: ok ? q.n : '？？？', ok, d: ok ? q.desc : '', f: q.fac, st: ok && q.st }); } if (G.LEON && G.LEON.unlocked && G.LEON.unlocked()) L.push({ id: 'leon', n: '里歐', ok: 1, d: '使雙劍與晶術的劍士。', f: '雙劍・晶術' }); return L; };
   const lookNow = () => G.SUMI.look();
   N['外觀'] = { draw(a) { const z = a.z, L = looks(), now = lookNow(), { lw, rx, rw, hy, by, mw, mx } = right(a); let s = L.findIndex(q => q.id === (M.sel.lk || now)); if (s < 0) s = 0; const q = L[s], use = q.id === now, top = IP.head('外觀', a.x, hy, lw); IP.list('inklook', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t.n, dim: !t.ok, tag: t.id === now ? '使用中' : t.ok ? '' : '未得', tagc: C.red })), s, i => { M.sel.lk = L[i].id; });
       if (q.ok && mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 232 * z, mw + 20 * z, 1, q.id); else if (!q.ok && mw > 60 * z) IP.txt('？', mx, a.y + a.h * .52, 64, 'rgba(110,74,48,.35)', 'center', 900);
-      let y = IP.name(q.n, rx, a.y + 48 * z, rw, use ? '使用中' : q.ok ? '可更換' : '未取得', q.n.length > 6 ? 18 : 23) + 5 * z; if (q.f) y = IP.row('武器造型', q.f, rx, y, rw, IP.rh() + z) + 5 * z; if (q.id === 'leon') { const e = G.LEON.SAV(); y = IP.row('等級', 'Lv ' + e.lv, rx, y, rw, IP.rh()); y = IP.row('招式點數', String(e.pt), rx, y, rw, IP.rh()) + 5 * z; } y = IP.para(q.d, rx, y, rw, 13.5, C.ink) + 5 * z; if (q.id !== 'leon') IP.para('只換樣子，招式與能力不變。', rx, y, rw, 12, C.sub);
+      let y = IP.name(q.n, rx, a.y + 48 * z, rw, use ? '使用中' : q.ok ? '可更換' : '未取得', q.n.length > 6 ? 18 : 23) + 5 * z; if (q.f) y = IP.row('武器造型', q.f, rx, y, rw, IP.rh() + z) + 5 * z; if (q.st) y = IP.row(q.st[0], q.st[1], rx, y - 5 * z, rw, IP.rh() + z) + 5 * z; if (q.id === 'leon') { const e = G.LEON.SAV(); y = IP.row('等級', 'Lv ' + e.lv, rx, y, rw, IP.rh()); y = IP.row('招式點數', String(e.pt), rx, y, rw, IP.rh()) + 5 * z; } if (q.d) IP.para(q.d, rx, y, rw, 13.5, C.ink);
       const cc = q.id !== 'leon' || GR.canChange(), go = () => { if (q.id === 'leon') { G.LEON.setOn(1); G.UI.toast('轉職為「里歐」'); return; } if (leon() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin(q.id); R().recalc(); if (q.id === 'samurai') G.UI.toast('外觀：武士'); };
       IP.btns(rx, by, rw, [[use ? '使用中' : !q.ok ? '還沒取得' : cc ? '換上' : '到神社才能轉職', use || !q.ok || !cc ? null : go, use || !q.ok || !cc ? 'off' : 'main']]); } };
 
@@ -755,7 +755,7 @@ try{(function(){
       const q = items[s], o = q.o, f = info(q), kind = q.k === 'sk' ? o.t : q.k === 'mv' ? '招式' : '身法', y0 = IP.name(o.n, rx, a.y + 48 * z, rw, kind, 22), lv = q.k === 'sk' ? w.lv(o.id) : 0, can = q.k === 'sk' && w.canLearn(o), bot = q.k === 'sk' ? by : a.bot;
       IP.scroll('inkskd' + key(q), rx, y0, rw, bot - y0 - 4 * z, y => { const P = (h, v, on) => { y = IP.sec(h, v, rx, y, rw, on ? C.up : C.sub, 12.5); };
         if (q.k === 'sk') { y = IP.row('等級', f.lock ? (gated() ? G.DOJO.lockText(o) : '熟練 Lv' + o.u + (o.t === '奧義' ? '＋角色 Lv40' : '') + ' 學會') : lv ? 'Lv ' + lv + '／10' : '未學習', rx, y, rw, IP.rh(), f.lock ? C.dim : C.ink); y = IP.row(o.t === '奧義' ? '消耗' : '冷卻', o.t === '奧義' ? '「氣」全滿' : Math.round(w.cd(o) * 10) / 10 + ' 秒', rx, y, rw, IP.rh()); y = IP.row('倍率', '×' + ((G.FOES && G.FOES.skw && G.FOES.skw(o.id, Math.max(1, lv))) || Math.round(w.mult(o, Math.max(1, lv)) * 100) / 100), rx, y, rw, IP.rh()) + 4 * z; y = IP.para(o.d, rx, y, rw, 13, C.ink) + 5 * z; P('Lv 3', o.d3, lv >= 3); P('Lv 5', o.d5, lv >= 5); if (o.d7) { P('Lv 7', o.d7, lv >= 7); P('Lv 10', o.d10, lv >= 10); } }
-        else if (q.k === 'mv') { const DD = G.MV2 && G.MV2.D && G.MV2.D[w.curId()], ds = o.d || (DD && DD[o.id] && DD[o.id].d) || '', mm = /^(.*?)；招式 Lv3 (.*?)(?:、Lv5 (.*))?$/.exec(ds), L = w.mvLv ? w.mvLv() : 1; y = IP.row('等級', f.lock ? '未學會' : 'Lv ' + L, rx, y, rw, IP.rh(), f.lock ? C.dim : C.ink); y = IP.row('冷卻', sec(o.cd), rx, y, rw, IP.rh()); y = IP.row('學會', '武器熟練 Lv ' + o.u, rx, y, rw, IP.rh(), f.lock ? C.dim : C.up) + 4 * z; y = IP.para(mm ? mm[1] : ds || (o.k === 'guard' ? '架勢型：出招期間被打中會自動格擋並反擊。' : '攻擊型招式，可接在普攻之後。'), rx, y, rw, 13, C.ink) + 5 * z; if (mm) { P('招式 Lv 3', mm[2], L >= 3); if (mm[3]) P('招式 Lv 5', mm[3], L >= 5); } y = IP.para('招式等級跟著職業等級提升。', rx, y, rw, 12, C.sub); }
+        else if (q.k === 'mv') { const DD = G.MV2 && G.MV2.D && G.MV2.D[w.curId()], ds = o.d || (DD && DD[o.id] && DD[o.id].d) || '', mm = /^(.*?)；招式 Lv3 (.*?)(?:、Lv5 (.*))?$/.exec(ds), L = w.mvLv ? w.mvLv() : 1; y = IP.row('等級', f.lock ? '未學會' : 'Lv ' + L, rx, y, rw, IP.rh(), f.lock ? C.dim : C.ink); y = IP.row('冷卻', sec(o.cd), rx, y, rw, IP.rh()); y = IP.row('學會', '武器熟練 Lv ' + o.u, rx, y, rw, IP.rh(), f.lock ? C.dim : C.up) + 4 * z; y = IP.para(mm ? mm[1] : ds || (o.k === 'guard' ? '架勢型：出招期間被打中會自動格擋並反擊。' : '攻擊型招式，可接在普攻之後。'), rx, y, rw, 13, C.ink) + 5 * z; if (mm) { P('招式 Lv 3', mm[2], L >= 3); if (mm[3]) P('招式 Lv 5', mm[3], L >= 5); } }
         else { y = IP.row('冷卻', sec(o.cd), rx, y, rw, IP.rh()) + 4 * z; y = IP.para(BD[o.id] || '', rx, y, rw, 13, C.ink) + 5 * z; y = IP.para('身法強化在「角色 › 修練 › 身法」加點。', rx, y, rw, 12, C.sub); } return y; });
       if (q.k === 'sk') IP.btns(rx, by, rw, [[lv >= 10 ? '已滿級' : lv ? '升級' : f.lock ? '還不能學' : '學習', can ? () => w.learn(o) : null, can ? 'main' : 'off']]); } };
 
@@ -786,14 +786,14 @@ try{(function(){
         const L = wp.mv.map(m => ({ n: m.n, id: m.id, dim: !w.mvOk(m), tag: w.mvOk(m) ? ((G.MV2 && G.MV2.CATN[m.cat]) || (m.k === 'guard' ? '架勢' : '攻擊')) + '・' + sec(m.cd) : '熟練 Lv' + m.u, icon: (x, y2, s) => G.drawIcon && G.drawIcon('mv:' + m.id, x, y2, s) })), clr = ch[seg] ? [{ n: '清除第' + '一二三'[seg] + '段', id: null, tag: '' }] : []; const A = L.concat(clr); list(A, A.findIndex(m => m.id && ch[seg] === m.id), i => { if (!A[i].id) { w.setChain(ci, seg, null); return; } w.setChain(ci, seg, A[i].id); if (seg < 2 && !ch[seg + 1]) M.sel.seg = seg + 1; }); }
       else if (sel === 'skA' || sel === 'skB') { const q = sel === 'skA' ? 'A' : 'B', L = wp.sk.filter(s => s.t !== '奧義').map(s => ({ n: s.n, id: s.id, dim: !w.lv(s.id), tag: w.lv(s.id) ? (sl.A === s.id && q !== 'A' ? '在技A' : sl.B === s.id && q !== 'B' ? '在技B' : 'Lv ' + w.lv(s.id)) : '未學會', icon: (x, y2, r) => G.drawIcon && G.drawIcon('mv:' + s.id, x, y2, r) })); list(L, L.findIndex(s => s.id === sl[q]), i => w.setSlot(q, L[i].id)); }
       else if (sel === 'm1' || sel === 'm2') { const i0 = sel === 'm1' ? 0 : 1, L = wp.body.map(b => ({ n: b.n, id: b.id, tag: sl.M[1 - i0] === b.id ? '在身' + (i0 ? '一' : '二') : sec(b.cd) })); list(L, L.findIndex(b => b.id === sl.M[i0]), i => w.setM(i0, L[i].id)); }
-      else { y += 6 * z; const u = w.ult(); if (sel === 'ult') { y = IP.row(u ? u.n : '這把武器還沒有奧義', u ? (w.lv(u.id) ? 'Lv ' + w.lv(u.id) : '未學會') : '', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 4 * z) + 8 * z; IP.para('奧義固定在這個鍵，「氣」集滿 100 時可以使用。熟練度 12、角色 Lv40 可以學習。', a.x + 8 * z, y, lw - 16 * z, 13.5, C.sub); } else { y = IP.row('普攻', '連按 ' + wp.combo.length + ' 段', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 4 * z) + 8 * z; IP.para('最後一段是終結技。動作隨武器固定，不能更換。', a.x + 8 * z, y, lw - 16 * z, 13.5, C.sub); } } } };
+      else { y += 6 * z; const u = w.ult(); if (sel === 'ult') { y = IP.row(u ? u.n : '這把武器還沒有奧義', u ? (w.lv(u.id) ? 'Lv ' + w.lv(u.id) : '未學會') : '', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 4 * z) + 8 * z; y = IP.row('使用', '氣 100', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 2 * z); IP.row('學會', '熟練度 12・角色 Lv 40', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 2 * z); } else { y = IP.row('普攻', '連按 ' + wp.combo.length + ' 段', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 4 * z) + 8 * z; } } } };
 
 
   N['秘傳書'] = { foot: () => [{ t: '武器', v: W().cur().n }], draw(a) { const z = a.z, w = W(), L = (G.MV2 && G.MV2.HD[w.curId()]) || [], r = d(), hd = r.hiden || {}, hh = r.hhint || {}, { lw, rx, rw, hy, by, mw, mx } = right(a), top = IP.head('秘傳書', a.x, hy, lw, '參悟 ' + L.filter(q => hd[q.id]).length + '／' + L.length); if (!L.length) { IP.txt('這把武器沒有秘傳', a.x + a.w / 2, a.y + a.h / 2, 15, C.sub, 'center'); return; }
       let s = L.findIndex(q => q.id === M.sel.hdn); if (s < 0) s = 0; const q = L[s], got = hd[q.id], hint = hh[q.id]; IP.list('inkhd', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t.n, tag: hd[t.id] ? '參悟' : '', tagc: C.red, dim: !hd[t.id] })), s, i => { M.sel.hdn = L[i].id; });
       if (mw > 80 * z) IP.sumi('m_scrolls3', mx, a.y + a.h * .52, Math.min(168 * z, mw * 1.06), got ? 1 : .72);
       const y0 = IP.name(q.n, rx, a.y + 48 * z, rw, got ? '秘傳' : '未參悟', 21), nm = id => (w.cur().MV[id] || {}).n || id, at = id => { for (let k = 0; k < 3; k++) { const j = (w.chain(k) || []).indexOf(id); if (j >= 0) return '鍵' + '一二三'[k] + '・第' + '一二三'[j] + '段'; } return '未裝'; }, can = got && hint;
-      IP.scroll('inkhdd', rx, y0, rw, (can ? by : a.bot) - y0 - 4 * z, y => { q.seq.forEach((id, i) => { y = IP.row('第' + '一二三'[i] + '招　' + (hint ? nm(id) : '？？？'), hint ? at(id) : '', rx, y, rw, IP.rh() + 2 * z); }); return IP.para('照順序打中這三招（可以跨鍵，間隔 1 秒內），最後那顆招式鍵會發光，再按一下就出秘傳。', rx, y + 6 * z, rw, 12.5, C.sub); });
+      IP.scroll('inkhdd', rx, y0, rw, (can ? by : a.bot) - y0 - 4 * z, y => { q.seq.forEach((id, i) => { y = IP.row('第' + '一二三'[i] + '招　' + (hint ? nm(id) : '？？？'), hint ? at(id) : '', rx, y, rw, IP.rh() + 2 * z); }); return IP.row('間隔', '1 秒內', rx, y, rw, IP.rh() + 2 * z); });
       if (can) { const ok = q.seq.every(id => { const m = w.cur().MV[id]; return m && (!w.mvOk || w.mvOk(m)); }); IP.btns(rx, by, rw, [0, 1, 2].map(k => { const c = w.chain(k) || [], same = q.seq.every((id, j) => c[j] === id); return [same ? '在鍵' + '一二三'[k] : '放鍵' + '一二三'[k], ok && !same ? () => { q.seq.forEach((id, j) => w.setChain(k, j, id)); if (G.H.chainSt) G.H.chainSt = null; G.UI.toast('「' + q.n + '」已放到鍵 ' + (k + 1)); } : null, same ? 'main' : ok ? 'sub' : 'off']; })); } } };
 })();
 
@@ -826,7 +826,7 @@ try{(function(){
       const up = {}; for (const q of S) { const b = PY.slotOpen(id, q) && best(q); if (b && (!c.eq[q] || R.power(b) > R.power(c.eq[q]))) up[q] = b; }
       S.forEach((q, i) => { const y = top + i * RH, cy = y + RH / 2, on = q === sl, it = c.eq[q], open = PY.slotOpen(id, q), r = Math.min(16.5 * z, RH / 2 - 2.5 * z), cx = a.x + 10 * z + r; if (on) IP.brush('red', a.x - 6 * z, y + 2 * z, lw + 2 * z, RH - 4 * z, 24 * z, ''); IP.disc(cx, cy, r, false, it ? R.QUAL[it.q].c : null); if (G.drawIcon) G.drawIcon(it ? (R.icon ? R.icon(it) : 'slot_' + q) : q === 'weapon' ? 'wpn:katana' : 'slot_' + q, cx - r * .8, cy - r * .8, r * 1.6, it ? 1 : .3);
         const tx = cx + r + 8 * z; IP.fit(it ? R.name(it) : open ? R.SLOTN[q] + '（空）' : 'Lv ' + PY.SLOTLV[q] + ' 開放', tx, cy + 1, a.x + lw - 24 * z - tx, 14, on ? C.cream : it ? C.ink : C.dim, 'left', on ? 900 : 700); if (up[q]) IP.txt('▲', a.x + lw - 10 * z, cy + 1, 13, on ? '#8CF09A' : '#2F8F3A', 'right', 900); M.hits.push({ x: a.x - 4 * z, y, w: lw, h: RH, f: () => { M.sel.pslot = q; } }); });
-      const it = c.eq[sl], open = PY.slotOpen(id, sl), U = S.filter(q => up[q]); if (it) IP.item(a, rx, rw, it, null, by); else { const y = IP.name(R.SLOTN[sl], rx, a.y + 48 * z, rw, open ? '空' : '未開放', 21) + 4 * z; const y2 = IP.para(open ? (up[sl] ? '背包裡有可以用的：' + R.name(up[sl]) : '背包裡沒有這個部位的裝備。') : '夥伴 Lv ' + PY.SLOTLV[sl] + ' 開放這個部位。', rx, y, rw, 13.5, C.sub); IP.para('只加數值，外觀不變。', rx, y2 + 5 * z, rw, 12, C.sub); }
+      const it = c.eq[sl], open = PY.slotOpen(id, sl), U = S.filter(q => up[q]); if (it) IP.item(a, rx, rw, it, null, by); else { const y = IP.name(R.SLOTN[sl], rx, a.y + 48 * z, rw, open ? '空' : '未開放', 21) + 4 * z; IP.para(open ? (up[sl] ? '背包裡有可以用的：' + R.name(up[sl]) : '背包裡沒有這個部位的裝備。') : '夥伴 Lv ' + PY.SLOTLV[sl] + ' 開放這個部位。', rx, y, rw, 13.5, C.sub); }
       const B = []; if (it) B.push(['卸下', () => { const D = d(); if (D.bag.length >= D.bagMax) return G.UI.toast('背包已滿'); D.bag.push(it); c.eq[sl] = null; dirty(); G.UI.toast('已卸下'); }, 'sub']); if (U.length > 1) B.push(['全部最強', () => { for (const q of U) PY.equip(id, q); }, 'sub']); B.push([up[sl] ? '換上最強' : it ? '已是最強' : '沒有可用的', up[sl] ? () => PY.equip(id, sl) : null, up[sl] ? 'main' : 'off']); IP.btns(rx, by, rw, B); },
 
     3(a, id, def) { const z = a.z, R = G.RPG, { rw, rx } = right(a), s = PY.stats(id), c = PY.data(id), g = {}; big(a, id, a.x, rx - 6 * z); for (const k in c.eq || {}) if (c.eq[k]) { const st = R.itemStats(c.eq[k]); for (const q of ['hp', 'atk', 'def', 'critD']) g[q] = (g[q] || 0) + (st[q] || 0); } g.crit = R.rtDR(s.rtc || 0);
@@ -957,7 +957,7 @@ try{(function(){
 
 
   function ins(a) { const z = a.z, s = S(), m = Q.data(), AG = Q.AG(), own = {}, see = g => { if (g && g.m) own[g.m] = Math.max(own[g.m] || 0, g.t); }; m.inv.forEach(see); Q.heroItems().forEach(it => (it.sock || []).forEach(see)); const L = Q.INS, i = Math.min(s.ii || 0, L.length - 1), q = L[i], on = AG.ins[q[0]], o = own[q[0]], { lw, hy } = IP.cols(a), top = IP.head('玉銘', a.x, hy, lw, Object.keys(own).length + '／' + L.length); IP.list('inkins', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t[2], tag: AG.ins[t[0]] ? '生效' : own[t[0]] ? '持有' : '', tagc: AG.ins[t[0]] ? C.up : C.sub, dim: !own[t[0]] })), i, j => { s.ii = j; });
-    const x = Math.max(a.x + lw + 18 * z, a.x + a.w - 380 * z), w = a.x + a.w - x; let y = IP.name('玉銘・' + q[2], x, a.y + 48 * z, w, on ? '生效中' : o ? '持有' : '未取得', 21); y = IP.row('來自', q[1], x, y, w, IP.rh() + 3 * z); y = IP.row(X.SN[q[3]], '+' + X.fmt(q[4] + q[5] * (on || o || 1)) + X.unit(q[3]) + (on || o ? '（' + X.TN[on || o] + '階）' : ' 起'), x, y, w, IP.rh() + 3 * z, on ? C.up : C.ink) + 7 * z; IP.para('擊敗' + q[1] + '時，掉落的勾玉有機會帶著它。同名只算最高的一條，可以用轉銘印移到別顆。', x, y, w, 13, C.sub); }
+    const x = Math.max(a.x + lw + 18 * z, a.x + a.w - 380 * z), w = a.x + a.w - x; let y = IP.name('玉銘・' + q[2], x, a.y + 48 * z, w, on ? '生效中' : o ? '持有' : '未取得', 21); y = IP.row('來自', q[1], x, y, w, IP.rh() + 3 * z); y = IP.row(X.SN[q[3]], '+' + X.fmt(q[4] + q[5] * (on || o || 1)) + X.unit(q[3]) + (on || o ? '（' + X.TN[on || o] + '階）' : ' 起'), x, y, w, IP.rh() + 3 * z, on ? C.up : C.ink) + 7 * z; }
 
   IP.maga = { gem, body, picker, gemGrid, cols, fOpt, eOpt };
   N['勾玉'] = { pine: () => false, enter: () => { S().pk = 0; }, back: () => { const s = S(); if (s.pk) { s.pk = 0; s.mpg = null; return true; } return false; },
@@ -991,6 +991,7 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("441_ink_menu.js："+(e&&e.message));console.error("441_ink_menu.js",e)}
 try{(function(){
+
 
 
 
@@ -1126,7 +1127,7 @@ try{(function(){
         if (on) { ctx.strokeStyle = C.red; ctx.lineWidth = 2.2; G.rr(px + 4 * z, py + 3 * z, w1, th - 2 * z, 5); ctx.stroke(); } const tg = here ? ['現在', '#2E6A9E'] : qs ? [qs.main ? '主線' : '任務', '#9A6A1C'] : d0.boss && vis ? ['頭目', C.red] : null; if (tg) { const tw = IP.wid(tg[0], 10, 900) + 8 * z; ctx.fillStyle = tg[1]; G.rr(px + 6 * z, py + 5 * z, tw, 15 * z * K(), 3); ctx.fill(); IP.txt(tg[0], px + 6 * z + tw / 2, py + 5 * z + 8 * z * K(), 10, C.cream, 'center', 900); }
         IP.fit(vis ? X.SHORT[q] || X.nm(q) : '？？？', px + cw / 2, py + th + 9 * z * K(), cw - 8 * z, 12, on ? C.red : vis ? (ok || here ? C.ink : C.sub) : C.dim, 'center', on ? 900 : 700, 8.5); M.ui.hit(px, py, cw, RH, () => { RT.pick = q; }); }); ctx.restore(); IP.more(x + w / 2, gt + gh + 1 * z, -off + gh < tot - 4);
 
-      const d1 = G.D.scenes[id] || {}, vis = !!SN[id], mt = (G.WORLD.meta || {})[id] || {}, here = id === G.SC.id, ok = vis && X.canGo(id, c), qs = vis && X.qOf(id), iy = a.bot - ih, bw = Math.min(150 * z, w * .4); IP.line(x, iy - 1, w, 'rgba(110,74,48,.55)', 1); IP.fit(vis ? X.nm(id) : '？？？', x + 2 * z, iy + ih * .3, w - bw - 14 * z, 17, C.ink, 'left', 900); IP.fit(!vis ? '還沒走到這裡' : (X.isSafe(id) ? '安全區・可以休息、補給' : '區域 Lv ' + (mt.lv || d1.lv || '？') + (d1.boss ? '・有頭目' : '')) + (qs ? '・' + (qs.main ? '主線' : '委託') + '「' + qs.title + '」' : ''), x + 2 * z, iy + ih * .7, w - bw - 14 * z, 12, qs ? '#8A5A12' : C.sub);
+      const d1 = G.D.scenes[id] || {}, vis = !!SN[id], mt = (G.WORLD.meta || {})[id] || {}, here = id === G.SC.id, ok = vis && X.canGo(id, c), qs = vis && X.qOf(id), iy = a.bot - ih, bw = Math.min(150 * z, w * .4); IP.line(x, iy - 1, w, 'rgba(110,74,48,.55)', 1); IP.fit(vis ? X.nm(id) : '？？？', x + 2 * z, iy + ih * .3, w - bw - 14 * z, 17, C.ink, 'left', 900); IP.fit(!vis ? '還沒走到這裡' : (X.isSafe(id) ? '安全區' : '區域 Lv ' + (mt.lv || d1.lv || '？') + (d1.boss ? '・有頭目' : '')) + (qs ? '・' + (qs.main ? '主線' : '委託') + '「' + qs.title + '」' : ''), x + 2 * z, iy + ih * .7, w - bw - 14 * z, 12, qs ? '#8A5A12' : C.sub);
       IP.btn(x + w - bw, iy + (ih - IP.BH()) / 2, bw, IP.BH(), here ? '你在這裡' : ok ? '前往　〉' : vis ? '還不能去' : '還沒走過', ok ? () => X.goAtlas(id) : vis && !here ? () => G.UI.toast('完成時雨的委託「行旅繪圖」後才能前往') : null, ok ? 'main' : 'off'); } };
 
 
@@ -1414,6 +1415,7 @@ try{(function(){
     if (G.mode === 'end') { G.endT++; return; }
     if (G.mode === 'tenka') { G.TK.step(); return; }
     if (G.mode !== 'play') return;
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) return;
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();
     G.playT++;
     if (G.DLG.active()) { G.DLG.step(); G.SC.step(); return; }
@@ -1495,4 +1497,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[410,"441_ink_menu.js"],[994,"440_ink_shop.js"],[1353,"09_main.js"]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[410,"441_ink_menu.js"],[994,"440_ink_shop.js"],[1354,"09_main.js"]];

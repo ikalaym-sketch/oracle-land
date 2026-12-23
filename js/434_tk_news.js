@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/434_tk_news.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　新增：天下動向、傳聞、家臣具申、大局連動；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 天下爭霸——每回合的世界變化。
@@ -28,6 +29,7 @@ G.TK = G.TK || {};
       if (e.k === 'siege' && e.win === e.a) N.add({ k: 'cap', a: e.a, b: e.b, id: e.id, r: regOf(e.id), imp: s.X[e.id] && s.X[e.id].city ? 2 : 1, n: e.ta });
       else if (e.k === 'siege') N.add({ k: 'hold', a: e.a, b: e.b, id: e.id, r: regOf(e.id), imp: 1 });
       else if (e.k === 'field') N.add({ k: 'field', a: e.a, b: e.b, win: e.win, r: e.r, imp: 1, n: (e.ta || 0) + (e.tb || 0) });
+      else if (e.k === 'awe' && e.ids.length) N.add({ k: 'awe', a: e.a, b: e.b, r: e.r, imp: 1, n: e.fl || 0 });
       else if (e.k === 'fall') N.add({ k: 'fall', a: e.f, imp: 2 });
       else if (e.k === 'move') N.add({ k: 'move', a: e.f, id: e.to, r: regOf(e.to), imp: 2 }); }
     N.momentum(war); N.rumor(); };
@@ -36,8 +38,8 @@ G.TK = G.TK || {};
     for (const e of war || []) if (e.k === 'siege' && e.win === e.a && e.a && s.X[e.id] && s.X[e.id].city) got[e.a] = (got[e.a] || 0) + 1;
     for (const A in got) { const P = TK.facPower(A), nb = TK.neighbors ? TK.neighbors(A) : [];
       for (const g of nb) { if (g === A || !s.F[g] || !s.F[g].alive || g === me) continue; if (TK.facPower(g) > P * 0.5) continue; const r = TK.rel(A, g), war2 = TK.relOf && TK.relOf(A, g).k === 'war' && !TK.peace(A, g);
-        if (war2 && rnd() < 0.35) { if (A === me) { if (!(s.prop || []).some(q => q.f === g)) (s.prop = s.prop || []).push({ f: g, act: 'truce', t: s.t, deal: TK.DEAL ? TK.DEAL.offer(g, me, 'truce') : null }); }
-          else { r.tr = s.t + 36; N.add({ k: 'sue', a: g, b: A, imp: 2 }); } }
+        if (war2 && rnd() < 0.35) { const pay = Math.round(TK.truceCost(A) * 0.8);   /* v5：求和一定要付錢 */ if (A === me) { if (!(s.prop || []).some(q => q.f === g)) (s.prop = s.prop || []).push({ f: g, act: 'truce', t: s.t, deal: TK.DEAL ? TK.DEAL.offer(g, me, 'truce') : null }); }
+          else if ((s.F[g].res.gold || 0) >= pay) { s.F[g].res.gold -= pay; s.F[A].res.gold += pay; r.tr = s.t + 36; N.add({ k: 'sue', a: g, b: A, imp: 2 }); } }
         else if (!war2) { r.fr = Math.min(100, (r.fr || 50) + 4); if (A === me && r.fr >= 60 && !TK.allied(A, g) && rnd() < 0.15 && !(s.prop || []).some(q => q.f === g)) (s.prop = s.prop || []).push({ f: g, act: 'ally', t: s.t, deal: TK.DEAL ? TK.DEAL.offer(g, me, 'ally') : null }); } } } };
   /* 傳聞：看不到的大軍出征 */
   N.rumor = function () { const s = S(), me = pf();
@@ -57,6 +59,7 @@ G.TK = G.TK || {};
       case 'fall': return fn(e.a) + ' 滅亡';
       case 'move': return fn(e.a) + ' 主城失守，遷往 ' + sn(e.id);
       case 'sue': return fn(e.a) + ' 畏懼 ' + fn(e.b) + ' 的聲勢，遣使求和';
+      case 'awe': return heard + fn(e.a) + ' 威風大振，' + fn(e.b) + (e.n ? ' 逃兵 ' + e.n + ' 隊' : ' 民心動搖');
       case 'rumor': return '傳聞：' + fn(e.a) + ' 似乎在' + rn(e.r) + '一帶集結兵力';
       case 'dip_ally': return heard + fn(e.a) + ' 與 ' + fn(e.b) + ' 結盟';
       case 'dip_truce': return heard + fn(e.a) + ' 與 ' + fn(e.b) + ' 停戰';
@@ -78,7 +81,7 @@ G.TK = G.TK || {};
       if (x.dev.sec < 50) { const n = who(3); if (n) { used.add(n); L.push({ n, k: 'dev', id, item: 'sec', txt: pre(n) + sn(id) + '治安只剩 ' + x.dev.sec + '，請讓臣去安撫民心。' }); continue; } }
       if (TK.ZONE && TK.ZONE.ready()) { const z = TK.ZONE.list().find(z2 => !z2.need._adj && !TK.ZONE.active(x, z2.id) && TK.ZONE.miss(x, z2) === 1); if (z && TK.freeSlot(x) >= 0) { const nx = TK.ZONE.aiNext(me, id, 'calm'), k = TK.ZONE.needTxt(x, z); const n = who(3); if (n && nx && nx[1]) { used.add(n); L.push({ n, k: 'zone', id, b: nx[0], tile: nx[1], txt: pre(n) + sn(id) + '只差一棟' + k + '就能成立' + z.n + '，臣願監工。' }); continue; } } } }
     if (L.length < 3) { const cp = fs.capId, lg = (s.LG || []).filter(e => e.k === 'store' && e.id === cp && e.t >= s.t - 2).pop(), x = cp && s.X[cp];   /* r3.825：倉庫連續放不下＝建議蓋倉庫 */
-      if (lg && x && x.city && TK.freeSlot(x) >= 0 && TK.CG && TK.CG.best) { const tile = TK.CG.best(cp, 'souko'), n = who(3), lost = Object.keys(lg.lost || {}).map(r => TK.RN[r] + ' ' + lg.lost[r]).join('、'); if (tile && n) { used.add(n); L.push({ n, k: 'zone', id: cp, b: 'souko', tile, txt: pre(n) + sn(cp) + '的倉庫放不下，上一旬白白損失' + lost + '。請讓臣加蓋一座倉庫。' }); } } }
+      if (lg && x && x.city && TK.freeSlot(x) >= 0 && TK.CG && TK.CG.best) { const tile = TK.CG.best(cp, 'souko'), n = who(3), lost = Object.keys(lg.lost || {}).map(r => TK.RN[r] + ' ' + lg.lost[r]).join('、'); if (tile && n) { used.add(n); L.push({ n, k: 'zone', id: cp, b: 'souko', tile, txt: pre(n) + sn(cp) + '的倉庫放不下，上一回合白白損失' + lost + '。請讓臣加蓋一座倉庫。' }); } } }
     { const low = TK.heroesOf(me).filter(n => !TK.isLord(n) && H(n).loy < 50).sort((a, b) => H(a).loy - H(b).loy)[0]; if (low && L.length < 3 && fs.res.gold >= 500) { const n = who(4); if (n && n !== low) { used.add(n); L.push({ n, k: 'reward', t: low, txt: pre(n) + low + '近來心有不滿（忠誠 ' + H(low).loy + '），不如賞賜金 500。' }); } } }
     if (L.length < 3) { const tg = N.weakTarget(); if (tg) { const n = who(0); if (n) { used.add(n); L.push({ n, k: 'march', id: tg[0], from: tg[1], txt: pre(n) + sn(tg[0]) + '守軍只有 ' + tg[2] + ' 隊，正是出兵的好時機。' }); } } }
     if (L.length < 3) for (const id of TK.citiesOf(me)) { if (L.length >= 3) break; const x = s.X[id], it = ['com', 'agr'].sort((a, b) => x.dev[a] - x.dev[b])[0]; if (x.dev[it] >= TK.devCap(it)) continue; const n = who(3); if (!n) break; used.add(n); L.push({ n, k: 'dev', id, item: it, txt: pre(n) + sn(id) + '的' + TK.DEV[it][0] + '還有發展空間，臣願前往。' }); break; }
@@ -103,10 +106,13 @@ G.TK = G.TK || {};
 
   /* ---------- 畫面：天下動向、家臣具申（413 下回合開頭依序跳出） ---------- */
   N.gsCount = () => { const s = S(); if (!s) return 0; const no = s.gsNo || {}; return (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)).length; };   /* r3.826：天下圖待辦墨籤用 */
-  N.pending = function () { const s = S(); if (!s || s.end) return null; if (s.nwSeen !== s.t && N.ofTurn(s.t - 1).length) return 'news'; if (s.gsSeen !== s.t && !(s.pend || []).length) { N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)); if (L.length) return 'gushin'; s.gsSeen = s.t; } return null; };   /* r3.825：等待決戰鬥都打完才排建議（用最新戰果）；按過「不准」的同一件 18 回合內不再提 */
+  /* 每回合不再固定跳：別家的大事併進戰報（413 endTurn0），其他消息從左側「動向」看；家臣具申只在每季第一回合或急事（沒有城主、治安低於 35）自動跳，平常從左側「具申」看 */
+  N.big = () => { const s = S(), me = pf(); return s ? N.ofTurn(s.t - 1).filter(e => e.imp >= 2 && e.a !== me && e.b !== me).slice(0, 6).map(q => ({ k: 'nw', q })) : []; };
+  N.nwCount = () => { const s = S(); return s && s.nwSeen !== s.t ? N.ofTurn(s.t - 1).length : 0; };
+  N.pending = function () { const s = S(); if (!s || s.end || s.gsSeen === s.t || (s.pend || []).length) return null; N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)), sea = Math.max(1, Math.round((D().N.turnsPerYear || 36) / 4)), ur = s.gsUr || (s.gsUr = {}), hot = L.filter(q => (q.k === 'lord' || (q.k === 'dev' && q.item === 'sec' && s.X[q.id].dev.sec < 35)) && !(ur[gKey(q)] > s.t)); s.gsSeen = s.t; if (!L.length || !(hot.length || s.t % sea === 0)) return null; for (const q of hot) ur[gKey(q)] = s.t + 9; return 'gushin'; };   /* 等待決戰鬥都打完才排建議；按過「不准」的同一件 18 回合內不再提 */
   (function wait() { if (!TK.UI || !TK.UI.ext || !TK.UI.kit) return setTimeout(wait, 100); ui(); })();
   function ui() { const U = TK.UI, X = U.kit, C = X.C, ctx = () => G.ctx;
-    const KC = { cap: '#b8352a', fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: '#b8352a', dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
+    const KC = { cap: '#b8352a', fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', awe: '#b8352a', rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: '#b8352a', dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
     const crest = (f, x, y, r) => { if (f && D().FB[f] && TK.MAP && TK.MAP.crest) TK.MAP.crest(x, y, r, D().FB[f].col, TK.MAP.crestOf ? TK.MAP.crestOf(f) : null); };
     U.ext.news = function (p) { const s = S(); s.nwSeen = s.t; const L = p.L || (p.L = N.ofTurn(s.t - 1)), f = X.frame('天下動向　' + TK.timeTxt(s.t - 1), Math.min(620, G.LW - 30), G.LH - 24), x0 = f.x + 14, W = f.w - 28, top = f.y + 40, RH = 46, hh = f.y + f.h - 52 - top;
       p.sc = Math.max(0, Math.min(p.sc || 0, L.length * RH - hh)); X.clip(x0 - 4, top, W + 8, hh, () => L.forEach((e, i) => { const yy = top + i * RH - p.sc; if (yy + RH < top || yy > top + hh) return;

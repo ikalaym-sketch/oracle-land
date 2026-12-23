@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.732.0  (2026-12-13)　道場用兩岸城同款看板圖
  * 舊版    : r3.465.0  (2026-12-01)　城南告示牌移到宮門左邊；兩岸城宮門口祈願石移除；開頭字幕改網頁層（不再閃）
  * 舊版    : r3.374.0  (2026-12-01)　主線任務所在地圖：這一趟整趟不生怪（進行中的步驟或即將開始的主線第一步都算；進場前後各判一次），任務這一步做完也要換圖再進才生怪；進場 6 秒內判定到的已生小怪收掉；隨機事件、懸賞精英、妖怪委託精英同樣不生
  * 舊版    : r3.348.0  (2026-12-03)　看板改依深度排序畫（不被前景屋簷切掉、後方人物不會站到看板上）；名牌移到看板頂上
- * 舊版    : r3.339.0  (2026-12-01)　城南告示牌、聚落委託公告板換正面手繪新圖（board_city／board_village），依地圖選圖，沒載到退回舊圖
  * 變更    : r3.55.0 新增。委託公告板（藥路聚落 W_R01_01、兩岸城 hub_city）：隨機委託，補第一章起的練功與收入。
  *           ・板上同時 3 張；30 分鐘或章節進度改變時換新；最多同時接 3 張。
  *           ・種類：討伐（某圖打倒 N 隻妖怪）、採集（某圖發光採集點 N 處）、精英（某圖出現的精英 1 隻）、送信（交給某位居民）。
@@ -55,7 +55,7 @@
     let tx = '經驗 +' + exp + '　錢 +' + gold + '　' + R.MATS[m].n;
     if (o.t === 'elite' || (o.t === 'gather' && Math.random() < 0.5) || Math.random() < 0.2) { let it = null; for (let i = 0; i < 120; i++) { it = R.roll(lv, (G.D.scenes[o.map] || {}).region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (o.t === 'elite' && it.q < 3) it.q = 3; if (R.addItem(it)) tx += '　' + R.QUAL[it.q].n + '・' + R.name(it); }
     G.SAVE.markDirty(); return tx; }
-  function done(o) { const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
+  function done(o) { unB(o); const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
     if (o.s2a) { G.SAVE.data.flags['s2a_' + o.s2a] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start([say(o.who, o.reply), say(o.who, '（' + o.who + '託人送來了謝禮。）')]); }); } }
   function prog(o) { o.k++; G.SAVE.markDirty(); if (o.k >= o.n) done(o); else G.UI.toast(o.title + '　' + o.k + '／' + o.n); }
   /* 擊殺計數 */
@@ -99,7 +99,7 @@
   /* r3.167.0：公告板改成全畫面木板＋和紙委託籤（行旅繪圖同款），取代原本一長串對話選項 */
   const M = G.MENU, SEAL = { kill: '討伐', gather: '採集', elite: '精英', deliver: '採買' }, GOAL = o => o.t === 'kill' ? '打倒妖怪 ' + o.n + ' 隻' : o.t === 'gather' ? '找到 ' + o.n + ' 處' + o.kind[0] : o.t === 'elite' ? '打倒精英 1 隻' : o.buy === 2 ? '跟店家買到就完成' : o.buy ? '買來交到告示牌' : '交給' + (o.to || '居民');
   function take(o) { const b = BD(); if (b.act.length >= MAX) return G.UI.toast('最多同時接 ' + MAX + ' 張委託'); b.offer = b.offer.filter(x => x !== o); b.act.push(o); G.SAVE.markDirty(); G.UI.toast('接下委託：' + o.title); setup(); }
-  function drop(o) { const b = BD(); b.act = b.act.filter(x => x !== o); HUB.marks = HUB.marks.filter(m => m.bq !== o.id); G.SAVE.markDirty(); G.UI.toast('已放棄：' + o.title); }
+  function drop(o) { unB(o); const b = BD(); b.act = b.act.filter(x => x !== o); HUB.marks = HUB.marks.filter(m => m.bq !== o.id); G.SAVE.markDirty(); G.UI.toast('已放棄：' + o.title); }
   /* r3.827.0：公告板改水墨頁（438 IP.board）：左分頁＝新委託／進行中，中＝地點，右＝內容與報酬；放棄要按兩次 */
   function openBoard() { refresh(); named(BD()); const IP = G.INKP; let conf = null; const kind = o => o.s2a ? '指名' : o.fk ? '懸賞' : SEAL[o.t], row = o => { const r = est(o); return { id: o.id, n: o.title.replace(/^[^：]*：/, ''), map: o.map, seal: kind(o), rows: [['地點', nm(o.map)], ['目標', GOAL(o)]].concat(o.who && o.s2a ? [['委託人', o.who]] : [], [['等級', 'Lv ' + o.lv], ['經驗', String(r.exp)], ['錢', String(r.gold)]], r.gear ? [['另外', r.gear, IP.C.up]] : []) }; };
     IP.board({ title: '委託', head: '新委託', stat: () => ['進行中', BD().act.length + '／' + MAX], note: () => '約 ' + Math.max(0, Math.ceil((LIFE - (Date.now() - BD().gen)) / 60000)) + ' 分鐘後換新',
@@ -122,8 +122,9 @@
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); for (const o of BD().act) o._sp = 0; G.STORY.later(45, () => { if (SC.id !== id) return; place(); setup(); }); };
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 60) return; if (POS[SC.id] && SC.id !== 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'board')) place(); setup();   // 52_hub 重建標記時會清掉：每秒補回
     for (const m of HUB.marks || []) if (m.bq && m.n && m.n.x > -999) { m.x = m.n.x; m.y = m.n.y; } };
-  /* 指引：沒有主線指引時，指向進行中的委託 */
-  const gd0 = Q.guide.bind(Q); Q.guide = function () { const g = gd0(); if (g && g.text) return g; const o = BD().act[0]; if (!o) return g;
+  /* 指引：玩家在右上「任務」點了這張委託（track＝bd:編號）才指過去（r3.834.0；原本沒有主線時會自動指） */
+  const trkB = () => { const t = G.RPG.d().track; return t && /^bd:/.test(t) ? BD().act.find(o => 'bd:' + o.id === t) || null : null; }, unB = o => { const d = G.RPG.d(); if (d.track === 'bd:' + o.id) d.track = ''; };
+  const gd0 = Q.guide.bind(Q); Q.guide = function () { const o = G._mainOnly ? null : trkB(); if (!o) return gd0();
     const t = '【委託】' + o.desc + '（' + o.k + '／' + o.n + '）'; if (o.map !== SC.id) return { text: t };
     const m = HUB.marks.find(k => k.bq === o.id), e = G.E.find(x => x.bq === o.id && x.st !== 'dead'); return m ? { text: t, x: m.x, y: m.y, label: m.label } : e ? { text: t, x: e.x, y: e.y, label: '精英' } : { text: t }; };
   /* r3.231.0：採買委託——跟店家說話時多一個選項，買到就完成；舊存檔裡的採買委託轉成新流程，第一章村子（沒有店）的改成討伐 */
@@ -137,5 +138,5 @@
         if (BUYTY.includes(ty)) { const L = BD().act.filter(q => q.t === 'deliver' && q.buy === 2); if (L.length) o = Object.assign({}, o, { extra: (o.extra || []).concat(L.map(q => ({ label: '買「' + q.item + '」（委託，' + q.cost + ' 文）', then: [{ do: () => G.STORY.later(2, () => { const d = G.RPG.d(); if ((d.gold || 0) < q.cost) { G.UI.toast('錢不夠（需要 ' + q.cost + ' 文）'); return; } d.gold -= q.cost; G.DLG.start([{ who: n.name || '店家', text: '「' + q.item + '」是吧？來，拿好。' }], () => { prog(q); }); }) }] }))) }); } } catch (x) { console.warn('board buy', x); }
       return s0.call(this, n, o); }; G.SHOPTALK.ACT = ACT; })();
   const se0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { se0(id); try { fixOld(); } catch (x) { } };
-  G.BOARD = { BD, refresh, make, openBoard, setup, take, drop, act: () => BD().act };   // r3.168.0：act 給右上任務面板
+  G.BOARD = { BD, refresh, make, openBoard, setup, take, drop, act: () => BD().act, tracked: () => trkB() };   // r3.168.0：act 給右上任務面板
 })();

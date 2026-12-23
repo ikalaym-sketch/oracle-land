@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/410_tk_tech.js
- * 版本    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
+ * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 舊版    : r3.814.0  (2026-12-19)　新增：研發系統（研發點、研發佇列、效果查詢、電腦研發）；英雄系統（412）接入；研發點乘研究所的相鄰加成（420 CG.bestBon）；TK.rpAdd（城內事件用）；特色建築的研發點加成；F期平衡（糧耗1＋超上限、基本產糧、治安上限100、開發減半、研發×2.5、內政經驗、AI 集結／擴大範圍／毀約、援兵接線）；r3.818：武將差事下回合回報、建設監工、成長／特性／修練所、同時施工、兵種數值
  * 說明    : 天下爭霸——研發（純邏輯，不碰畫面）。資料在 a/tk/techs.json（68 項：內政 9、城防 8、器械 6、兵法 16、靈力 7、專屬 22）。
@@ -81,6 +82,22 @@ G.TK = G.TK || {};
     const pri = T().pri[fd.pers] || T().pri.calm;
     for (const br of pri) { const L = T().list.filter(q => q.br === br && TK.techState(f, q.n).k === 'open').map(q => [q, TK.techCost(f, q.n, TK.techLv(f, q.n) + 1)]).sort((a, b) => a[1].rp - b[1].rp);
       for (const [q, c] of L) { if (s.res.gold < c.gold + 800) return;   /* r3.819：留 800 就研（原本 1500，窮的勢力一直不研發） */ if (TK.research(f, q.n) === true) return; } } };
+
+  /* ---------- 政策（v5） ----------
+   * F.pol＝生效中 {k: 等級}、F.polN＝下次付費起要用的；每 payEvery 回合跟兵餉同一天付（405 armyTurn），付不出來全部停。 */
+  const PL = () => (TK.D.N.pol || {}).list || [], PB = k => PL().find(q => q.k === k);
+  TK.polList = PL;
+  TK.polV = function (f, k) { const F = f && TK.S && FS(f), lv = F && F.pol && F.pol[k]; if (!lv) return 0; const q = PB(k); return q ? q.v[lv - 1] || 0 : 0; };
+  TK.polCost = (f, next) => { const P = (next ? FS(f).polN : FS(f).pol) || {}; let s = 0; for (const k in P) { const q = PB(k); if (q && P[k]) s += q.c[P[k] - 1]; } return s; };
+  TK.polLv = (f, k, next) => ((next ? FS(f).polN : FS(f).pol) || {})[k] || 0;
+  TK.setPol = function (f, k, lv) { const q = PB(k), F = FS(f); if (!q) return '沒有這項政策'; if (lv < 0 || lv > q.c.length) return '已達最高等級'; F.polN = F.polN || {}; if (lv) F.polN[k] = lv; else delete F.polN[k]; return true; };
+  TK.polPay = function () { const S = TK.S; for (const f in S.F) { const F = S.F[f]; if (!F.alive) continue; const P = F.polN = F.polN || {}; if (f !== S.pf) for (let i = 0; i < 40 && TK.polCost(f, 1) > F.res.gold; i++) { const k = Object.keys(P).sort((a, b) => PB(b).c[P[b] - 1] - PB(a).c[P[a] - 1])[0]; if (!k) break; TK.setPol(f, k, P[k] - 1); }   /* 電腦：付不起先降級，不會整套停掉 */ const c = TK.polCost(f, 1); if (!c) { F.pol = {}; continue; }
+      if (F.res.gold >= c) { F.res.gold -= c; F.pol = Object.assign({}, P); } else { F.pol = {}; F.polN = {}; if (f === S.pf && F.capId) TK.log(F.capId, { k: 'big', n: '金不足，政策全部停止' }); } } };
+  /* 電腦：每 6 回合檢討一次，付得起（這期淨收入的七成）就升一項，付不出來降一項 */
+  TK.aiPol = function (f) { const S = TK.S, F = FS(f), pe = TK.D.N.mil.payEvery || 3; if ((S.t + f.length) % 6 !== 0) return; const P = F.polN = F.polN || {}, L = (TK.D.N.pol.pri || {})[TK.D.FB[f].pers] || [], c = TK.polCost(f, 1), sp = TK.budget(f).g * pe - c;
+    if (sp < 0 && F.res.gold < Math.max(6000, c * 3)) { for (let i = 0; i < 3; i++) { const k = L.slice().reverse().find(k => P[k]); if (k) TK.setPol(f, k, P[k] - 1); } return; }
+    for (const k of L) { const q = PB(k), lv = P[k] || 0; if (!q || lv >= q.c.length) continue; const d = q.c[lv] - (lv ? q.c[lv - 1] : 0); if (d <= sp * 0.7 && F.res.gold > d * 4) { TK.setPol(f, k, lv + 1); return; } }
+    if (F.res.gold > 30000) { let n = 0; for (const k of L) { const q = PB(k), lv = P[k] || 0; if (q && lv < q.c.length && q.c[lv] * 5 < F.res.gold) { TK.setPol(f, k, lv + 1); if (++n >= 3) return; } } } };   /* 錢堆太多：政策開高（一次最多三項） */
 
   /* ---------- 每回合（403 endTurn 呼叫）：回傳玩家研完的項目 ---------- */
   TK.techTurn = function () { const S = TK.S, out = [];

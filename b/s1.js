@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.833.0',
+  VER: 'r3.834.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -71,7 +71,7 @@ window.G = {
   G.partyScale = (key, s) => { const m = typeof key === 'string' && /^p_([a-z]+)_(\d)$/.exec(key), PY = G.PARTY, D = m && PY && PY.DEF && PY.DEF[m[1]]; if (!D || !D.refH) return 0; const h = D.refH({ id: m[1], stg: +m[2] }); return h ? G.HERO_H * D.ratio * s / h : 0; };
   G.hpR = e => (e && e.hpMax > 0 && isFinite(e.hp) ? Math.max(0, Math.min(1, e.hp / e.hpMax)) : 0);    
   G.veil = a => { ctx.fillStyle = `rgba(8,5,8,${Math.max(0, Math.min(1, a))})`; ctx.fillRect(0, 0, G.LW, G.LH); };
-  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—'.includes(ch) ? 1 : 0; while (n && n < line.length - 1 && '，。、！？；：）」』…—'.includes(line[line.length - n])) n++;     if (!n && /[0-9A-Za-z.%]/.test(ch)) { let k = 0; while (k < line.length - 1 && k < 10 && /[0-9A-Za-z.,%+\-]/.test(line[line.length - 1 - k])) k++; if (k && k < line.length - 1) n = k; }     while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }     if (line) out.push(line); return out; };
+  G.wrap = (t, maxW) => { const out = []; let line = ''; for (const ch of t) { if (ch === ' ' && !line && out.length) continue; if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { let n = '，。、！？；：）」』…—・％,.'.includes(ch) ? 1 : 0; while (n && n < line.length - 1 && '，。、！？；：）」』…—'.includes(line[line.length - n])) n++; while (n && n < line.length - 1 && n < 12 && /[0-9A-Za-z.,%]/.test(line[line.length - n]) && /[0-9A-Za-z.,%+\-−]/.test(line[line.length - n - 1])) n++;         if (!n && /[隊名回金糧木石鐵級點城區人座次年波天萬格秒層項處路]/.test(ch)) { const m = /(?:^|[^0-9.,])([+\-−×]?[0-9][0-9.,]*%?\s?)$/.exec(line); if (m && m[1].length < line.length - 1) n = m[1].length; }     if (!n && /[0-9A-Za-z.%]/.test(ch)) { let k = 0; while (k < line.length - 1 && k < 10 && /[0-9A-Za-z.,%+\-−]/.test(line[line.length - 1 - k])) k++; if (k && k < line.length - 1) n = k; }     while (line.length > n + 1 && '「『（'.includes(line[line.length - n - 1])) n++; if (n && line.length > n) { out.push(line.slice(0, -n)); line = line.slice(-n) + ch; } else { out.push(line); line = ch; } } else line += ch; }     if (line) out.push(line); return out; };
   G.inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   G.backdrop = (img, dark) => { const s = Math.max(G.LW / img.width, G.LH / img.height), w = img.width * s, h = img.height * s; ctx.drawImage(img, (G.LW - w) / 2, (G.LH - h) / 2, w, h); if (dark) G.veil(dark); };
 
@@ -846,7 +846,7 @@ G.ONI_RATIO = 1.38;
   const EDT = { '大': 1.45, '巨': 1.75 };    
   G.EDK = e => { if (!e || e.bb || e.boss) return 1; if (/^(kg_|dj_)/.test(e.type || '')) return G.HVK; if (/^hkb?_/.test(e.type || '')) return 1;         const t = EDT[CL[e.type]] || EDT[cls(e.type)], r0 = e.r0 || e.ratio || 1; return t ? Math.max(1.1, t / r0) : 1.1; };
   G.drawOni = function (e) {
-    const u = G.enemyUnit(e.type); if (!u) return; const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * G.EDK(e) * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
+    const u = (e.tkK && G.TK && G.TK.KZ && G.TK.KZ.foeU && G.TK.KZ.foeU(e)) || G.enemyUnit(e.type); if (!u) return;     const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * G.EDK(e) * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
     let fr, rec = walk;
     const ov = e.st !== 'dead' && (e.mv && e.mv.an && u.act[e.mv.an] ? [u.act[e.mv.an], (e.mv.t - (e.mv.ta || 0)) * TK * (e.mv.ak || 1)] : e._an && e._an.u > G.t && u.act[e._an.n] ? [u.act[e._an.n], (G.t - e._an.t0) * TK] : null);    
     if (ov) { rec = ov[0]; fr = A.frameAt(rec, ov[1]); }
@@ -1011,6 +1011,8 @@ try{(function(){
 G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: false, c3: false, skA: false, skB: false, m1: false, m2: false, ult: false, es: false };
 (function () {
   const ctx = G.ctx, cv = G.cv, B = {}, ptr = new Map(), IN = G.IN, C = G.C;
+   
+  const lvNote = (t, sub) => { const T = G.TK; if (!(T && T.LIVE && T.LIVE.on && T.KZ && T.KZ.note)) return false; T.KZ.note(sub && String(sub).length < 14 && !/[！!]$/.test(sub) ? t + '　' + sub : t);     return true; };
   const UI = G.UI = { B, tst: null, ban: null, near: null,
     get menu() { return G.MENU && G.MENU.open; },
     layout() {
@@ -1039,9 +1041,9 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     },
      
     bq: [], tq: [],
-    toast(t, act) { const c = this.tst, T = act ? 200 : 110; if (!c || c.t < 30) { this.tst = { text: t, t: T, act }; return; } if (c.text === t) { c.t = Math.max(c.t, 80); return; }    
+    toast(t, act) { if (lvNote(t)) return; const c = this.tst, T = act ? 200 : 110; if (!c || c.t < 30) { this.tst = { text: t, t: T, act }; return; } if (c.text === t) { c.t = Math.max(c.t, 80); return; }    
       if (!this.tq.some(q => q.text === t)) { this.tq.push({ text: t, act }); if (this.tq.length > 3) this.tq.shift(); } if (c.t > 70) c.t = 70; },
-    banner(t, sub) { const c = this.ban; if (G.DLG && G.DLG.active()) { if (!this.bq.some(b => b.text === t)) this.bq.push({ text: t, sub }); return; }    
+    banner(t, sub) { if (lvNote(t, sub)) return; const c = this.ban; if (G.DLG && G.DLG.active()) { if (!this.bq.some(b => b.text === t)) this.bq.push({ text: t, sub }); return; }    
       if (!c || c.t < 20) { this.ban = { text: t, sub, t: 170 }; return; } if (c.text === t) return;
       if (!this.bq.some(b => b.text === t)) { this.bq.push({ text: t, sub }); if (this.bq.length > 4) this.bq.shift(); } if (c.t > 110) c.t = 110; },
     step() { if (this.tst && --this.tst.t <= 0) { this.tst = null; const q = this.tq.shift(); if (q) this.tst = { text: q.text, act: q.act, t: q.act ? 200 : this.tq.length ? 80 : 100 }; }
@@ -1080,6 +1082,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (G.DLG.active()) { G.DLG.tap(p); return; }
     if (G.mode !== 'play') return;
     if (G.MENU.open) { G.MENU.down(p); return; }
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { IN.stick = null; G.PARTY.tap(p); return; }    
     if (((G.KASSEN && (G.KASSEN.menu || G.KASSEN.resD)) || (G.TK && G.TK.KZ && G.TK.KZ.menu)) && G.PARTY) { IN.stick = null; G.PARTY.tap(p); return; }    
     if (B.toast && UI.tst && UI.tst.act && hit(p, B.toast)) { const a = UI.tst.act; UI.tst = null; IN.stick = null; a(); return; }    
     if (G.HUD2 && G.HUD2.tap && G.HUD2.tap(p)) { IN.stick = null; return; }    
@@ -1088,10 +1091,10 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const tkL = G.TK && G.TK.LIVE && G.TK.LIVE.on;
     if (!tkL && G.SHOP && hit(p, B.potion)) { G.SHOP.quick(); return; }
     if (!tkL && G.FEATHER && G.FEATHER.has() && hit(p, B.feather)) { G.FEATHER.use(); return; }
-    if (hit(p, B.zoom)) { G.setZI((G.ZI() + 1) % 3); return; }
+    if (!tkL && hit(p, B.zoom)) { G.setZI((G.ZI() + 1) % 3); return; }
     if (actNear() && hit(p, B.atk)) { G.STORY.interact(UI.near); return; }    
     if (G.PARTY && G.PARTY.tap(p)) return;    
-    for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) if (UI.vis(k) && hit(p, B[k])) {     IN[k] = true; ptr.set(e.pointerId, k); return; }
+    for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) if (!hidB() && UI.vis(k) && hit(p, B[k])) {     IN[k] = true; ptr.set(e.pointerId, k); return; }
     if (p.x < G.LW * 0.55 && !IN.stick) { IN.stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y }; ptr.set(e.pointerId, 'stick'); }
   }, { passive: false });
   window.addEventListener('pointermove', e => { if (G.mode === 'tenka') { G.TK.move(toL(e), e.pointerId); return; } if (paged()) { G.MENU.move(toL(e)); return; }
@@ -1101,7 +1104,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { if (G.mode === 'tenka') { e.preventDefault(); G.TK.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; } if (paged()) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; }
      
-    if (G.mode !== 'play' || G.DLG.active() || G.modalOn() || (G.BUFPOP && G.BUFPOP.on)) return; e.preventDefault(); const n = performance.now(); if (n - whT > 400) whS = 0; if (n - whC < 260) { whT = n; return; } whT = n; whS += e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(whS) < 60) return; G.setZI(G.ZI() + (whS < 0 ? 1 : -1)); whS = 0; whC = n; }, { passive: false }); let whS = 0, whT = 0, whC = 0;
+    if (G.mode !== 'play' || G.DLG.active() || G.modalOn() || (G.BUFPOP && G.BUFPOP.on)) return; e.preventDefault(); const n = performance.now(); if (n - whT > 400) whS = 0; if (n - whC < 260) { whT = n; return; } whT = n; whS += e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(whS) < 60) return; if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.KZ && G.TK.KZ.zoomStep) { G.TK.KZ.zoomStep(whS < 0 ? 1 : -1); whS = 0; whC = n; return; } G.setZI(G.ZI() + (whS < 0 ? 1 : -1)); whS = 0; whC = n; }, { passive: false }); let whS = 0, whT = 0, whC = 0;
   window.addEventListener('blur', () => { IN.stick = null; IN.keys.clear(); ptr.clear(); });
   window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (G.mode === 'tenka') { IN.keys.add(k); G.TK.key(k); return; }     if (e.repeat && 'jkluioe 123'.includes(k)) return; IN.keys.add(k);
     const play = G.mode === 'play' && !G.DLG.active();
@@ -1116,6 +1119,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   function pill(b, label, on) { ctx.fillStyle = on ? 'rgba(90,60,30,.75)' : 'rgba(12,8,10,.55)'; G.rr(b.x, b.y, b.w, b.h, 15); ctx.fill(); ctx.strokeStyle = 'rgba(227,194,122,.5)'; ctx.lineWidth = 1; G.rr(b.x + .5, b.y + .5, b.w - 1, b.h - 1, 15); ctx.stroke();
     G.txt(label, b.x + b.w / 2, b.y + b.h / 2 + 1, 11, C.ink, 'center', G.FONT, 700); }
   UI.pill = pill;
+  const hidB = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.KZ && G.TK.KZ.hideB && G.TK.KZ.hideB());    
    
   const actNear = () => { const n = UI.near; if (!n) return null; const H = G.H, R = G.HERO_H * 3; for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && Math.hypot(e.x - H.x, (e.y - H.y) * 1.4) < R) return null; return n; };
   UI.actNear = actNear;
@@ -1129,7 +1133,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   function round(b, k, big, cd, sub, glow, dim, ic) { const on = [...ptr.values()].includes(k); if (dim) cd = Math.max(cd, 0.0001);
     ctx.fillStyle = on ? 'rgba(120,40,30,.75)' : 'rgba(18,12,14,.55)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill();
     ctx.strokeStyle = glow ? `rgba(255,190,215,${0.6 + 0.4 * Math.sin(G.t * 0.2)})` : 'rgba(227,194,122,.85)'; ctx.lineWidth = big || glow ? 2.2 : 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 3, 0, 6.283); ctx.stroke();
-    if (ic && G.drawIcon) { ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, 0, 6.283); ctx.clip(); const okI = G.drawIcon(ic, b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95);
+    if (ic && (G.drawIcon || typeof ic === 'function')) { ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, 0, 6.283); ctx.clip(); const okI = typeof ic === 'function' ? ic(b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95) : G.drawIcon(ic, b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95);
       ctx.restore(); cdRing(b, k, cd, dim); if (okI) { if (sub) { ctx.fillStyle = 'rgba(10,7,9,.7)'; G.rr(b.x - 19, b.y + b.r - 9, 38, 12, 4); ctx.fill(); G.txt(sub, b.x, b.y + b.r - 3, 8, cd > 0 ? C.dim : C.gold, 'center', G.FONT, 700); } return; } }    
     if (!ic || !G.drawIcon) cdRing(b, k, cd, dim);
     G.txt(b.label, b.x, b.y + (sub ? -4 : 1), big ? 26 : 16, cd > 0 ? C.dim : C.ink, 'center', G.FONT_S, 900);
@@ -1151,7 +1155,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
      
     const PH = (G.TK && G.TK.KZ && G.TK.KZ.pos && G.TK.KZ.plate && G.TK.KZ.plate()) || H;    
     const tkl = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);    
-    UI._sumi = !tkl; const PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : G.SUMI.right(), low = PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
+    UI._sumi = !tkl; const PR = UI.PR = tkl ? 8 + Math.min(G.SAFE.l, 6) : G.SUMI.right(), low = !tkl && PH.hp < PH.hpMax * 0.3, full = rd.qi >= 100, FS = G.FS();
     if (low) { const a = 0.11 + 0.05 * Math.sin(G.t * 0.12), g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.35, G.LW / 2, G.LH / 2, G.LW * 0.62);    
       g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); }
     const mbox = tkl ? null : G.SUMI.hero(PH, rd, low, full);    
@@ -1165,13 +1169,14 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (mbox) B.menu = mbox;    
     else { B.menu = { x: x0 - 4, y: y0 - 6, w: 30, h: 30 }; const bx = x0 + 9, by = y0 + 7;     ctx.fillStyle = 'rgba(12,8,10,.88)'; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.stroke();    
       ctx.fillStyle = C.gold; for (let i = -1; i <= 1; i++) ctx.fillRect(bx - 4, by + i * 2.6 - 0.6, 8, 1.3); } if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { if (G.SHOP) G.SHOP.hud(B.potion); if (G.FEATHER) G.FEATHER.hud(B.feather); }    
-    drawGuide();
+    if (!tkl) drawGuide();    
     if (IN.stick) { const s = IN.stick; ctx.strokeStyle = 'rgba(243,232,210,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 46, 0, 6.283); ctx.stroke();
       ctx.fillStyle = 'rgba(243,232,210,.32)'; ctx.beginPath(); ctx.arc(s.x, s.y, 20, 0, 6.283); ctx.fill(); }
     else if (G.playT < 60 * 30 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.txt('左側滑動移動', 18 + G.SAFE.l, G.LH - 20 - G.SAFE.b, 11, C.dim, 'left', G.FONT, 500);
     const W = G.WPN, wp = W.cur(), sl = W.slots(), n2 = t => t ? t.slice(0, 2) : '';
     const cdOf = (k, tot) => tot ? Math.min(1, (H.cd[k] || 0) / tot) : 0;
     const pz = G.TK && G.TK.KZ && G.TK.KZ.pos;    
+    if (!hidB()) {
     if (!pz) { const an = actNear(); B.atk.label = an ? (an.kind === 'look' ? '查' : '談') : G.BEAST && G.BEAST.on() ? '爪' : '斬'; round(B.atk, 'atk', true, 0, '', !!an);
       if (an) { const lab = (an.kind === 'look' ? '調查・' : '談・') + an.label, hw = Math.min(230, G.SUMI.wd(lab, 13)) / 2 + 20, fk = G.FEATHER && G.FEATHER.has() ? B.feather : B.potion; G.SUMI.tag(Math.min(G.LW / 2, fk.x - fk.r - 4 - hw), G.LH - 28 - G.SAFE.b, lab, { z: 13, max: 230, col: C.gold }); } }    
     const bst = (G.BEAST && G.BEAST.on()) || !!pz; if (pz) G.TK.KZ.drawBtns(B, round); else if (bst) G.BEAST.drawBtns(B, round);    
@@ -1185,6 +1190,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const us = W.ult(), ultOk = us && W.lv(us.id) > 0; if (ultOk && !bst) round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
     if (ultOk && !bst && rd.qi >= 100) { const b = B.ult, a = 0.6 + 0.4 * Math.sin(G.t * 0.15); ctx.strokeStyle = `rgba(255,214,120,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke();    
       ctx.fillStyle = 'rgba(12,8,10,.85)'; G.rr(b.x - 26, b.y + b.r + 3, 52, 14, 7); ctx.fill(); G.txt('奧義就緒', b.x, b.y + b.r + 10.5, 9, '#ffd678', 'center', G.FONT, 900); }
+    }
      
     let bT = 0, bB = 0, bF = 0;    
     if (UI.ban && !(G.DLG._endT && G.t - G.DLG._endT < 120)) { const T = UI.ban.t, a = Math.max(0, Math.min(1, T / 20, (170 - T) / 20)); ctx.globalAlpha = a;
@@ -1198,6 +1204,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
         else { G.txt(t1, x + 14, y + 12.5, t2 ? 14 : ft(t1, 14, w - 24, G.FONT_S, 900), C.ink, 'left', G.FONT_S, 900); if (t2) G.txt(t2, x + 14 + w1 + 14, y + 13, 10, C.gold, 'left', G.FONT, 700); } ctx.globalAlpha = 1; } else {
       const fs = G.FS(), SU = G.SUMI, lo = SU.low(), y = Math.max(G.LH * 0.3, lo ? lo + 32 * fs : 0), t2 = UI.ban.sub, w = Math.min(G.LW - 24, Math.max(SU.wd(UI.ban.text, 20), t2 ? SU.wd(t2, 12) : 0) + 130), h = (t2 ? 64 : 42) * fs;
       bT = y - 21 * fs; bB = bT + h; SU.both(G.LW / 2 - w / 2, bT, w, h, 56); SU.fit(UI.ban.text, G.LW / 2, y + 1, w - 90, 20, '#FFF0D0', 'center'); if (t2) SU.fit(t2, G.LW / 2, y + 26 * fs, w - 90, 12, C.gold, 'center'); ctx.globalAlpha = 1; } }
+    if (tkl) UI.place = null;    
     if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a) * (bF || G.SUMI.low() ? 0 : 1);    
       const pw2 = G.SUMI.wd(UI.place.text, 14) / 2 + 40, hh = 15 * G.FS(); let py = y0 + 48 * G.FS(); if (!tkl && G.LW / 2 - pw2 < PR + 6) py = Math.max(py, G.SUMI.top + 20); if (bB && py + hh > bT && py - hh < bB) py = bB + hh; G.SUMI.tag(G.LW / 2, py, UI.place.text, { z: 14 }); ctx.globalAlpha = 1; }
     G.BANTER.draw(); UI.drawToast();
@@ -1768,9 +1775,9 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     autoSpawnOk(id) { return id === 'W_R01_07' ? !!F().nest : !!S().cleared[id]; },
     onKill() { killCount++; const id = G.SC.id, s = SCN[id];
       if (G.E.every(e => e.st === 'dead') && s && s.cleared && !S().cleared[id]) { S().cleared[id] = true; G.SAVE.markDirty(); G.SAVE.flush(); s.cleared(); } },
-    objective() { const s = SCN[G.SC.id]; return s ? s.obj() : ''; },
+    objective() { const s = SCN[G.SC.id]; return s && !F().nest && !F().kamaBeat ? s.obj() : ''; },    
     scnObj() { const s = SCN[G.SC.id]; return s && F().prologue && !F().nest && !F().kamaBeat ? s.obj() : ''; },    
-    target() { const s = SCN[G.SC.id]; return s && s.target ? s.target() : null; },
+    target() { const s = SCN[G.SC.id]; return s && s.target && !F().nest && !F().kamaBeat ? s.target() : null; },
     interact(m) { m.run(); G.UI.near = null; },
     step() {
       for (const t of timers) if (--t.n === 0) t.f(); timers = timers.filter(t => t.n > 0);
@@ -1783,7 +1790,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         else if (d > 8) { const sp = Math.min(d, d > 60 ? 2.6 : 1.6); G.tryMove(shiro, dx / d * sp, dy / d * sp); if (Math.abs(dx) > 4) shiro.face = Math.sign(dx); } }
     },
      
-    drawMarks() { const ctx = G.ctx, Z = G.SC.zoom();
+    drawMarks() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; const ctx = G.ctx, Z = G.SC.zoom();    
       for (const m of marks) { const mp = MP(m); if (m.calm && m.calm() && G.UI.near !== m) continue; if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1]))) continue; const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
         const col = m.main ? '255,214,120' : '236,226,206', hgt = G.HERO_H * 1.35;    
         { const rx = 26 + a * 5; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.3 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.14 + 0.1 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
@@ -2313,7 +2320,7 @@ try{(function(){
 (function () {
   const ctx = G.ctx, TABS = ['角色', '裝備', '背包', '武器', '技能', '夥伴', '設定'];
   const M = G.MENU = { TABS, open: false, tab: 0, sel: {}, scroll: {}, hits: [], area: null, drag: null, filter: -1,
-    show(tab) { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; this.open = true;     if (tab !== undefined) this.tab = tab; G.IN.stick = null; },
+    show(tab) { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { if (G.TK.LIVE.pause) G.TK.LIVE.pause(); return; } this.open = true;     if (tab !== undefined) this.tab = tab; G.IN.stick = null; },
     close() { this.open = false; G.SAVE.flush(); }
   };
 
@@ -4098,7 +4105,8 @@ try{(function(){
       if (L && nearL) tag(pt.x, pt.y - 46 * s, '封・' + nm(p.to), 1, Z); }
   };
    
-  const fwd = () => { const d = SC.def; if (!d || d.safe || !G.WORLD.is(SC.id)) return null; const p = d.portals.find(q => q.id === 'east' && showable(q) && q.to !== 'END'); return p && !SC.lock.east ? p : null; };
+  const past = () => { const H = G.HUB, c = H && H.chOf && H.chOf(SC.id); return !!(c && c <= 12 && H.cur() > 12); };    
+  const fwd = () => { const d = SC.def; if (!d || d.safe || !G.WORLD.is(SC.id) || past()) return null; const p = d.portals.find(q => q.id === 'east' && showable(q) && q.to !== 'END'); return p && !SC.lock.east ? p : null; };
   const tg0 = G.STORY.target.bind(G.STORY);
   G.STORY.target = function () { const t = tg0(); if (t) return t; const p = fwd(); if (!p) return null; const pt = exitPt(p); return { x: pt.x, y: pt.y, label: nm(p.to) }; };
   const ob0 = G.STORY.objective.bind(G.STORY);
@@ -4285,13 +4293,13 @@ try{(function(){
 (function () {
    
   const HR = G.H; let BCUR = null, TCUR = null, ALLY = false;    
-  G.BTGT = new Proxy(HR, { get(t, k) { if ((k === 'x' || k === 'y') && BCUR && BCUR !== HR && BCUR.st !== 'down') return BCUR[k]; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set(t, k, v) { if (ALLY) return true; t[k] = v; return true; } });
+  G.BTGT = new Proxy(HR, { get(t, k) { if ((k === 'x' || k === 'y') && BCUR && BCUR !== HR && BCUR.st !== 'down') return BCUR[k]; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set(t, k, v) { if (ALLY || (BCUR && BCUR.tkU)) return true; t[k] = v; return true; } });
   const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H;
   const foes = () => G.E.filter(o => o.st !== 'dead' && o.hp > 0 && !o.train && !o.ally && !o.doll && !o.tkHold && !(o.body && o.body.tkHold) && o.alpha !== 0);
   const allyTgt = e => { let b = null, bd = 1e9; for (const o of foes()) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.6); if (d < bd) { bd = d; b = o; } } return b; };
   const malT = e => { if (!e || e.ally || !G.MALLY) return null; if (!(G.t < (e._mtT || 0))) { e._mtT = G.t + 90; e._mt = null; const L = mal(); if (L.length) { let b = null, bd = HR.hp > 0 ? Math.hypot(HR.x - e.x, (HR.y - e.y) * 1.4) : 1e9; for (const s of L) { const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; b = s; } } e._mt = b; } }
     const t = e._mt; return t && G.MALLY.list.includes(t) && t.st !== 'dead' && t.hp > 0 && !t.off ? t : null; };    
-  const tgtOf = e => e && e.ally ? (allyTgt(e) || HR) : malT(e) || (G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY())) ? G.PARTY.targetOf(e) : HR);    
+  const tgtOf = e => e && e.ally ? (allyTgt(e) || HR) : (e && G.BOSS.tkTgt && G.BOSS.tkTgt(e)) || malT(e) || (G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY())) ? G.PARTY.targetOf(e) : HR);    
   let IN = [], INT = -1;    
   const rnd = (a, b) => a + Math.random() * (b - a), sgn = v => (v < 0 ? -1 : 1);
   const B = G.BOSS = { enc: null, fx: [], tg: [], zones: [], proj: [], props: [], allies: [], ALLYBAN: { kyubi: ['clone', 'tamamo'] } };
@@ -4348,7 +4356,7 @@ try{(function(){
    
   const hit = (e, m) => { const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
     for (const o of L) { if (!o) continue; if (B.tkHitOK && e && !B.tkHitOK(e, o)) continue;     if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: (e && e.tkAtk) || G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }    
-      if (o.tkU) { B.hurtX(o.tkU, e.atk * m * 0.6, e); continue; }    
+      if (o.tkU) { B.hurtX(o.tkU, e.atk * m * 0.6, e, m); continue; }    
       if (o.ally) { if (o.tkInv > G.t) continue; o.hp = Math.max(0, o.hp - (o.tks && e.tks && G.TK.KZ.TKS ? G.TK.KZ.TKS.dmg(e, o.tks) : e.atk * m * 0.6) * (o.tkSh > G.t ? 0.6 : 1));     o.flash = 8; r = true; continue; }
       if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * m * 0.5); akb(e, o, m); continue; }    
       if (o === HR) { const h = G.hurtHero(e.atk * m, e.x); if (h && B.onHeroHit) try { B.onHeroHit(e, m); } catch (x) { console.warn('kb', x); } r = h || r; } else { const h = G.PARTY.hurt(o, e.atk * m, e.x, e); if (h) akb(e, o, m); r = h || r; } } IN = []; return r; };    
@@ -4474,7 +4482,7 @@ try{(function(){
   const alive = enc => enc.units.filter(e => e.st !== 'dead');
   function phase(enc) { const L = alive(enc); if (L.length >= 3) return 1; if (L.length === 2) return 2; const e = L[0]; return e && enc.diff >= 3 && e.hp < e.hpMax * 0.15 ? 4 : 3; }
   const mvOf = (e, k) => (e.D.mv && e.D.mv[k]) || MV[k];  B.mvOf = mvOf;    
-  function begin(e, k, extra) { if (e.ally && (B.ALLYBAN[e.enc.id] || []).includes(k)) return; e.mv = Object.assign({ k, t: 0 }, extra || {}); if (B.onBegin) B.onBegin(e, e.mv); if (!e.ally && (e.mv._big || ULTK.test(k))) B._cap = { e, k, t0: G.t };     BCUR = e.mv._big && !e.ally ? HR : tgtOf(e); e.st = 'atk'; TCUR = e; try { mvOf(e, k).go(e, e.mv); } finally { TCUR = null; } if (B.onBegun) B.onBegun(e, e.mv); }    
+  function begin(e, k, extra) { if (!e) return; if (e.ally && (B.ALLYBAN[e.enc.id] || []).includes(k)) return; e.mv = Object.assign({ k, t: 0 }, extra || {}); if (B.onBegin) B.onBegin(e, e.mv); if (!e.ally && (e.mv._big || ULTK.test(k))) B._cap = { e, k, t0: G.t };     BCUR = e.mv._big && !e.ally ? HR : tgtOf(e); e.st = 'atk'; TCUR = e; try { mvOf(e, k).go(e, e.mv); } finally { TCUR = null; } if (B.onBegun) B.onBegun(e, e.mv); }    
   function end(e) { const m = e.mv; if (m && mvOf(e, m.k).stop) mvOf(e, m.k).stop(e, m); e.mv = null; e.dizzy = 0; e.st = 'walk'; play(e, 'idle', true); }
   B.force = function (actor, k) { const e = B.enc && B.enc.units.find(u => u.actor === actor); if (!e || e.st === 'dead') return false;
     if (e.mv) end(e); if (k === 'heal') { const to = B.enc.units.find(u => u !== e && u.st !== 'dead') || e; begin(e, 'heal', { to }); }
@@ -4512,7 +4520,7 @@ try{(function(){
   }
 
   function stepUnit(e) { const a0 = ALLY; ALLY = !!e.ally; try { stepUnit0(e); } finally { ALLY = a0; } }
-  function stepUnit0(e) { BCUR = e.mv && e.mv._big && !e.ally ? HR : tgtOf(e); IN = [];
+  function stepUnit0(e) { BCUR = e.mv && e.mv._big && !e.ally && !(e.enc && e.enc.foe) ? HR : tgtOf(e); IN = [];
     e.t++; e.at += TK; if (e.flash > 0) e.flash--;
     if (e.kb) { const nx = e.x + e.kb * 0.15; if (SC.walkable(nx, e.y)) e.x = nx; e.kb = 0; }
     if (e.st === 'dead') { if (e.an !== 'down' && e.an !== 'loss') play(e, 'down'); return; }
@@ -4879,7 +4887,7 @@ try{(function(){
     const u = U(e); if (!u) return; const s = sc(e), sd = SC.depth(e.y);
     let n = e.an; if (e.actor === 'kama2' && n === 'throw' && e.noBlade) n = 'throw';
     const fr = frameOf(e, n, e.at, e.aloop, e.adur) || frameOf(e, 'idle', G.t * TK + e.ph, true); if (!fr) return;
-    const a = e.st === 'dead' && B.enc ? 0.85 : e.alpha;
+    const a = e.st === 'dead' && B.enc ? Math.min(0.85, e.alpha) : e.alpha;
     if (a < 0.02) return;  
     const fl = flip(e.face, e.D.nat); if (e.D.underBody) e.D.underBody(e, fr, s, fl, a); A.draw(u, fr, e.x, e.y - (e.lift || 0), s, fl, a); if (e._vulnT > G.t && e.st !== 'dead' && !e.ally) G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15 - (e.lift || 0), 12, '#ffd76a', 'center');    
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
@@ -4948,7 +4956,7 @@ try{(function(){
    
   const ULTK = /^(ult|hyakki|yako|storm|mugen|final|hasso|yakumo|taizan|judge|hourglass|kage|flag|net|dualSlam|raijin|hirasaka|wrath|abyss|ranbu|swarm|daisumo|eclipse|devour|rewind|prophecy|moon|transform)$/;
   let CAP = null;
-  function capTake(txt, sub) { const c = B._cap; if (!c || !B.enc || G.t - c.t0 > 3 || !txt) return false; B._cap = null; const s = String(txt), i = s.lastIndexOf('　');
+  function capTake(txt, sub) { const c = B._cap; if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return false; if (!c || !B.enc || G.t - c.t0 > 3 || !txt) return false; B._cap = null; const s = String(txt), i = s.lastIndexOf('　');
     CAP = { who: i > 0 ? s.slice(0, i) : (c.e.name || B.enc.name || ''), name: (i > 0 ? s.slice(i + 1) : s).replace(/[！!]+$/, ''), sub: sub || '', t: 0, shura: B.enc.diff >= 3 }; return true; }
   (function hk() { if (!G.UI || !G.UI.banner || !G.UI.toast) return setTimeout(hk, 60); const bn = G.UI.banner.bind(G.UI), ts = G.UI.toast.bind(G.UI);
     G.UI.banner = function (t, sub) { if (capTake(t, sub)) return; return bn(t, sub); }; G.UI.toast = function (t) { if (ALLY && G.TK && G.TK.LIVE && G.TK.LIVE.on) return; if (capTake(t)) return;     return ts.apply(G.UI, arguments); }; })();
@@ -4956,7 +4964,7 @@ try{(function(){
   const UN = { 'kappa:ult': '河童大相撲', 'kappa:abyss': '淵主之皿', 'kyubi:ult': '殺生石', 'raiju:ult': '萬雷', 'raiju:raijin': '雷神降臨', 'oni:ult': '鬼王怒號', 'oni:hyakki': '百鬼召來', 'orochi:ult': '八岐連咬',
     'osakabe:ult': '城之命數', 'shuten:ult': '鬼神大醉・業火', 'shuten:ranbu': '鬼神亂舞', 'tsuchigumo:ult': '千絲萬縷', 'tsuchigumo:swarm': '子蜘蛛大群', 'watatsumi:ult': '大海嘯', 'watatsumi:wrath': '海神之怒',
     'izanami:ult': '千人之詛', 'izanami:hirasaka': '黃泉比良坂', 'omagatsuhi:ult': '天岩戶閉', 'omagatsuhi:eclipse': '日蝕連環', 'ibaraki:ult': '老婦之計', 'kama:storm': '鎌鼬嵐', 'kama:mugen': '鎌鼬嵐', 'doma:yako': '百鬼夜行札' };
-  function drawCap() { const P0 = B._cap; if (P0 && G.t - P0.t0 > 3) { B._cap = null; const nm = B.enc && (UN[B.enc.id + ':' + P0.k] || UN[P0.k]); if (nm) CAP = { who: P0.e.name || B.enc.name || '', name: nm, sub: '', t: 0, shura: B.enc.diff >= 3 }; }
+  function drawCap() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { const q = B._cap; if (q && G.TK.KZ.note) { const n9 = UN[(q.e.enc ? q.e.enc.id : '') + ':' + q.k] || UN[q.k]; if (n9) G.TK.KZ.note((q.e.tkGen || q.e.name || '') + '　' + n9); } B._cap = null; CAP = null; return; }     const P0 = B._cap; if (P0 && G.t - P0.t0 > 3) { B._cap = null; const nm = B.enc && (UN[B.enc.id + ':' + P0.k] || UN[P0.k]); if (nm) CAP = { who: P0.e.name || B.enc.name || '', name: nm, sub: '', t: 0, shura: B.enc.diff >= 3 }; }
     const c = CAP; if (!c) return; c.t++; const L = 130, a = c.t < 10 ? c.t / 10 : c.t > L - 20 ? Math.max(0, (L - c.t) / 20) : 1; if (c.t > L) { CAP = null; return; }
     const fs = G.FS(), cx = G.LW / 2, y = G.SAFE.t + 112 * fs, w = Math.min(G.LW * 0.8, 520), h = 46 * fs, k = 1 + 0.12 * Math.max(0, 1 - c.t / 10);
     ctx.save(); ctx.globalAlpha = a; const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.addColorStop(0, 'rgba(8,4,4,0)'); g.addColorStop(0.2, 'rgba(8,4,4,.72)'); g.addColorStop(0.8, 'rgba(8,4,4,.72)'); g.addColorStop(1, 'rgba(8,4,4,0)');
@@ -9886,7 +9894,7 @@ try{(function(){
    
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }    
-    dm0(); const ctx = G.ctx, Z = SC.zoom();
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; dm0(); const ctx = G.ctx, Z = SC.zoom();    
     const seenL = []; for (const m of HUB.marks) { if (m.hide) continue; if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);     const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       if (!m._obj) { const rx = 24 + a * 5, ry = 7.5 + a * 2; ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }    
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;         ctx.save(); ctx.translate(m.x, ly); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' }); ctx.restore(); } };
@@ -10065,8 +10073,8 @@ try{(function(){
   Q.inGd = () => { const id = SC.id || ''; if (/^[GTEO]\d\d$/.test(id)) return true; const qs = SV().qs || {};
     return Q.L.some(q => q.main && q.ch >= 13 && Q.active(q.id) && q.steps[qs[q.id].s] && q.steps[qs[q.id].s].map === id && !/^hub_/.test(id)); };
    
-  Q.rank = (q, c, gd) => !q.main ? (q.noAuto ? -1 : q.boss ? 1.5 : 1) : q.ch >= 13 ? (gd ? 6 : 3) : 4 + (13 - (q.ch || 12)) / 20;    
-  Q.pinned = function () { const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
+  Q.rank = (q, c, gd) => !q.main ? -1 : q.ch >= 13 ? (gd ? 6 : 3) : 4 + (13 - (q.ch || 12)) / 20;    
+  Q.pinned = function () { if (G._mainOnly) return null;   const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
     for (const q of Q.L) { if (!Q.active(q.id)) continue; const r = Q.rank(q, c, gd); if (r > br) { best = q; br = r; } }
     return best; };
   function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return t; }
@@ -10146,7 +10154,7 @@ try{(function(){
    
   Q.mainDone = c => Q.L.filter(q => q.ch === c && q.main).every(q => { const s = st(q.id); return s ? !!s.done : !(!q.need || q.need()); });
    
-  const g0 = HUB.goal; HUB.goal = function () { if (TR() === 'off') return null; const r = g0(); if (TR() && Q.active(TR())) return Q.guide() || r; if (r && /祈願石|渡口|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
+  const g0 = HUB.goal; HUB.goal = function () { const t = G._mainOnly ? '' : TR(); if (t === 'off') return null; const r = g0(); if (t && (Q.active(t) || /^bd:/.test(t))) return Q.guide() || r; if (r && /祈願石|渡口|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
 
    
   const M = G.MENU; if (M && M.TABS) { if (!M.TABS.includes('任務')) M.TABS.push('任務'); 
@@ -12150,9 +12158,6 @@ try{(function(){
 
 
 
-
-
-
 'use strict';
 (function () {
   const Q = G.QST, SC = G.SC, H = G.H; if (!Q) return;
@@ -12228,7 +12233,7 @@ try{(function(){
   function waveStep() { const w = W.on; if (!w) return; if (SC.id !== w.sid) { W.on = null; return; } hideQ(w.q);
     if (!w.spawned || G.DLG.active()) return; if (G.E.some(e => e.wv && alive(e))) return; if (++w.i >= W.N) endWave(); else wave(); }
   const ob0 = G.STORY.objective.bind(G.STORY);
-  G.STORY.objective = function () { const w = W.on; if (w && SC.id === w.sid) return (w.q.main ? '【主線】' : '【支線】') + '擊退妖怪　第 ' + Math.min(W.N, w.i + 1) + '／' + W.N + ' 波'; return ob0(); };
+  G.STORY.objective = function () { const w = W.on; if (!G._mainOnly && w && SC.id === w.sid) return (w.q.main ? '【主線】' : '【支線】') + '擊退妖怪　第 ' + Math.min(W.N, w.i + 1) + '／' + W.N + ' 波'; return ob0(); };
    
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { clearPeople(); W.on = null; en0(id); G.STORY.later(50, () => { if (SC.id !== id || W.on) return; const q = Q.L.find(needWave); if (q) startWave(q); }); };
@@ -17329,7 +17334,7 @@ try{(function(){
     let tx = '經驗 +' + exp + '　錢 +' + gold + '　' + R.MATS[m].n;
     if (o.t === 'elite' || (o.t === 'gather' && Math.random() < 0.5) || Math.random() < 0.2) { let it = null; for (let i = 0; i < 120; i++) { it = R.roll(lv, (G.D.scenes[o.map] || {}).region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (o.t === 'elite' && it.q < 3) it.q = 3; if (R.addItem(it)) tx += '　' + R.QUAL[it.q].n + '・' + R.name(it); }
     G.SAVE.markDirty(); return tx; }
-  function done(o) { const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
+  function done(o) { unB(o); const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
     if (o.s2a) { G.SAVE.data.flags['s2a_' + o.s2a] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start([say(o.who, o.reply), say(o.who, '（' + o.who + '託人送來了謝禮。）')]); }); } }
   function prog(o) { o.k++; G.SAVE.markDirty(); if (o.k >= o.n) done(o); else G.UI.toast(o.title + '　' + o.k + '／' + o.n); }
    
@@ -17373,7 +17378,7 @@ try{(function(){
    
   const M = G.MENU, SEAL = { kill: '討伐', gather: '採集', elite: '精英', deliver: '採買' }, GOAL = o => o.t === 'kill' ? '打倒妖怪 ' + o.n + ' 隻' : o.t === 'gather' ? '找到 ' + o.n + ' 處' + o.kind[0] : o.t === 'elite' ? '打倒精英 1 隻' : o.buy === 2 ? '跟店家買到就完成' : o.buy ? '買來交到告示牌' : '交給' + (o.to || '居民');
   function take(o) { const b = BD(); if (b.act.length >= MAX) return G.UI.toast('最多同時接 ' + MAX + ' 張委託'); b.offer = b.offer.filter(x => x !== o); b.act.push(o); G.SAVE.markDirty(); G.UI.toast('接下委託：' + o.title); setup(); }
-  function drop(o) { const b = BD(); b.act = b.act.filter(x => x !== o); HUB.marks = HUB.marks.filter(m => m.bq !== o.id); G.SAVE.markDirty(); G.UI.toast('已放棄：' + o.title); }
+  function drop(o) { unB(o); const b = BD(); b.act = b.act.filter(x => x !== o); HUB.marks = HUB.marks.filter(m => m.bq !== o.id); G.SAVE.markDirty(); G.UI.toast('已放棄：' + o.title); }
    
   function openBoard() { refresh(); named(BD()); const IP = G.INKP; let conf = null; const kind = o => o.s2a ? '指名' : o.fk ? '懸賞' : SEAL[o.t], row = o => { const r = est(o); return { id: o.id, n: o.title.replace(/^[^：]*：/, ''), map: o.map, seal: kind(o), rows: [['地點', nm(o.map)], ['目標', GOAL(o)]].concat(o.who && o.s2a ? [['委託人', o.who]] : [], [['等級', 'Lv ' + o.lv], ['經驗', String(r.exp)], ['錢', String(r.gold)]], r.gear ? [['另外', r.gear, IP.C.up]] : []) }; };
     IP.board({ title: '委託', head: '新委託', stat: () => ['進行中', BD().act.length + '／' + MAX], note: () => '約 ' + Math.max(0, Math.ceil((LIFE - (Date.now() - BD().gen)) / 60000)) + ' 分鐘後換新',
@@ -17397,7 +17402,8 @@ try{(function(){
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 60) return; if (POS[SC.id] && SC.id !== 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'board')) place(); setup();    
     for (const m of HUB.marks || []) if (m.bq && m.n && m.n.x > -999) { m.x = m.n.x; m.y = m.n.y; } };
    
-  const gd0 = Q.guide.bind(Q); Q.guide = function () { const g = gd0(); if (g && g.text) return g; const o = BD().act[0]; if (!o) return g;
+  const trkB = () => { const t = G.RPG.d().track; return t && /^bd:/.test(t) ? BD().act.find(o => 'bd:' + o.id === t) || null : null; }, unB = o => { const d = G.RPG.d(); if (d.track === 'bd:' + o.id) d.track = ''; };
+  const gd0 = Q.guide.bind(Q); Q.guide = function () { const o = G._mainOnly ? null : trkB(); if (!o) return gd0();
     const t = '【委託】' + o.desc + '（' + o.k + '／' + o.n + '）'; if (o.map !== SC.id) return { text: t };
     const m = HUB.marks.find(k => k.bq === o.id), e = G.E.find(x => x.bq === o.id && x.st !== 'dead'); return m ? { text: t, x: m.x, y: m.y, label: m.label } : e ? { text: t, x: e.x, y: e.y, label: '精英' } : { text: t }; };
    
@@ -17411,7 +17417,7 @@ try{(function(){
         if (BUYTY.includes(ty)) { const L = BD().act.filter(q => q.t === 'deliver' && q.buy === 2); if (L.length) o = Object.assign({}, o, { extra: (o.extra || []).concat(L.map(q => ({ label: '買「' + q.item + '」（委託，' + q.cost + ' 文）', then: [{ do: () => G.STORY.later(2, () => { const d = G.RPG.d(); if ((d.gold || 0) < q.cost) { G.UI.toast('錢不夠（需要 ' + q.cost + ' 文）'); return; } d.gold -= q.cost; G.DLG.start([{ who: n.name || '店家', text: '「' + q.item + '」是吧？來，拿好。' }], () => { prog(q); }); }) }] }))) }); } } catch (x) { console.warn('board buy', x); }
       return s0.call(this, n, o); }; G.SHOPTALK.ACT = ACT; })();
   const se0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { se0(id); try { fixOld(); } catch (x) { } };
-  G.BOARD = { BD, refresh, make, openBoard, setup, take, drop, act: () => BD().act };    
+  G.BOARD = { BD, refresh, make, openBoard, setup, take, drop, act: () => BD().act, tracked: () => trkB() };    
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("95_board.js："+(e&&e.message));console.error("95_board.js",e)}
@@ -18612,7 +18618,7 @@ try{(function(){
 
   const hh0 = G.hurtHero; G.hurtHero = function () { const r = hh0.apply(this, arguments); if (r) SK.hurt = 24; return r; };
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); const H = G.H; if (!H || G.mode !== 'play') return;
-    const low = H.hp > 0 && H.hp < H.hpMax * 0.3, a = Math.max(SK.hurt / 24 * 0.55, low ? 0.3 + 0.18 * Math.sin(G.t * 0.12) : 0); if (a <= 0.01) return;
+    const lv = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on), PH = lv && G.TK.KZ && G.TK.KZ.pos ? G.TK.KZ.pos : H, low = PH.hp > 0 && PH.hp < PH.hpMax * 0.3, a = lv ? (low ? 0.16 : 0) : Math.max(SK.hurt / 24 * 0.55, low ? 0.3 + 0.18 * Math.sin(G.t * 0.12) : 0);     if (a <= 0.01) return;
     const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.42, G.LW / 2, G.LH / 2, G.LW * 0.62); g.addColorStop(0, 'rgba(170,20,20,0)'); g.addColorStop(1, 'rgba(170,20,20,' + a.toFixed(3) + ')');
     ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); };
 })();
@@ -18675,9 +18681,8 @@ try{(function(){
   const nmMap = id => (G.D.scenes[id] || {}).name || '';
   const stepTx = (q, s) => { const st = q.steps[s.s]; if (!st) return ''; return Q.stepText ? Q.stepText(q, st, s) : (st.text || q.title); };
   const prog = (q, s) => { const st = q.steps[s.s]; if (!st) return null; if (st.t === 'kill') return [s.k || 0, st.n || 3]; if (st.t === 'gather') return [s.k || 0, (st.spots || []).length]; return null; };
-  const isMainSide = q => q.id === 'story_main' && /^【支線】/.test(stepTx(q, Q.state(q.id) || { s: 0 }));
   function order(L, tr) { const r = q => (q.id === tr ? 0 : 1) * 10 + (q.main ? 0 : q.boss ? 2 : 1); return L.slice().sort((a, b) => r(a) - r(b) || chOf(b) - chOf(a) || 0); }
-  G.QPAGE = { tabs: () => { tabsNow(); return TABS; }, started, done, cur, kind, KN, order, chOf, chLab, nmMap, stepTx, prog, isMainSide, chGrp };
+  G.QPAGE = { tabs: () => { tabsNow(); return TABS; }, started, done, cur, kind, KN, order, chOf, chLab, nmMap, stepTx, prog, chGrp };
   M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length + (k === 'all' ? [].concat(...(Q.extra || []).map(g => { try { return g() || []; } catch (x) { return []; } })).length : 0)), '#e3c27a']); },
     get: () => { tabsNow(); const d = G.RPG.d(), i = TABS.findIndex(t => t[0] === d.qtab); return i < 0 ? 0 : i; }, set: i => { const d = G.RPG.d(); d.qtab = TABS[i][0]; M.scroll.qst = 0; G.SAVE.markDirty(); } };
 })();
@@ -18697,7 +18702,8 @@ try{(function(){
       const top = L.slice().sort((a, b) => b.ch - a.ch)[0]; if (top) return top.ch; const m = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (m && m.ch >= 13) return m.ch; } catch (e) {} return c; };
   Object.defineProperty(q, 'ch', { get: ctxCh }); Object.defineProperty(q, 'title', { get: () => (G.HUB && G.HUB.chName ? G.HUB.chName(ctxCh()) : '主線') });
 
-  (function gdFix() { const sv = G.SAVE && G.SAVE.data; if (!sv || !sv.flags) return setTimeout(gdFix, 500); if (sv.flags.gd_end) { const qs = sv.qs = sv.qs || {}; let n = 0;
+  (function gdFix() { const sv = G.SAVE && G.SAVE.data; if (!sv || !sv.flags) return setTimeout(gdFix, 500);
+    { const d = G.RPG.d(); if (d && !d.trkV) { d.trkV = 1; const t = Q.by[d.track]; if (t && !t.main) d.track = ''; if (G.SAVE.markDirty) G.SAVE.markDirty(); } }     if (sv.flags.gd_end) { const qs = sv.qs = sv.qs || {}; let n = 0;
       for (const x of Q.L) if (x.ch === 13 && x.main && /^gd_m/.test(x.id) && qs[x.id] && !qs[x.id].done) { qs[x.id] = { s: x.steps.length, k: 0, done: 1, t: Date.now() }; n++; } if (n && G.SAVE.markDirty) G.SAVE.markDirty(); }
     setTimeout(gdFix, 5000); })();
 
@@ -26615,7 +26621,7 @@ try{(function(){
     if (f.w < 0 || (f.spawned && !live.length)) { if (--f.gap > 0) return; f.gap = 90; f.w++; if (f.w >= f.waves.length) { HW.fight = null; const cb = f.onWin; G.STORY.later(30, () => cb && cb()); return; } spawnWave(f); } }
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { fightStep(); } catch (e) { console.warn('hw fight', e); }
     if (G.t % 30 === 0) marksTick(); };
-  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const f = HW.fight; if (f && SC.id === f.map) return f.title + '　第 ' + Math.max(1, Math.min(f.waves.length, f.w + 1)) + '／' + f.waves.length + ' 波'; return ob0(); };
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const f = HW.fight; if (!G._mainOnly && f && SC.id === f.map) return f.title + '　第 ' + Math.max(1, Math.min(f.waves.length, f.w + 1)) + '／' + f.waves.length + ' 波'; return ob0(); };
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const f = HW.fight; if (!f || !f.guard || SC.id !== f.map) return; G.SUMI.task({ n: f.guard.name, r: '耐久 ' + Math.ceil(Math.max(0, f.dur)) + '%', rc: f.dur > 35 ? null : '#FF8A6A', v: f.dur / 100, col: f.dur > 35 ? '#7FD36B' : null }); };
 
    
@@ -27472,15 +27478,16 @@ try{(function(){
     if (step.t === 'kill') t = (s.k || 0) + '／' + (step.n || 3) + '　' + t; else if (step.t === 'gather' && step.spots) t = (s.k || 0) + '／' + step.spots.length + '　' + t;
     return { t, map: step.map }; }
   function qEntry(q, c) { const o = stepOf(q); return { c, q, lv: lvOf(o.map), title: q.title, sub: o.t, map: o.map }; }
+   
+  const isOn = e => { const b = G.BOARD && G.BOARD.tracked && G.BOARD.tracked(); return b ? e.bd === 'bd:' + b.id : !!(e.q && Q.pinned && e.q === Q.pinned()); };
   function lists() { const L = { ev: [], main: [], task: [] }, EV = G.EV;
     if (EV && EV.world) { const w = EV.world(); if (w && w.k && !w.done && EV.worldText) for (const part of EV.worldText().split('　｜　')) { const m = /^(.*?)\s*(剩 \d+ 分)/.exec(part);
         L.ev.push({ c: 'ev', title: m ? m[1] : part, sub: (m ? m[2] + '・' : '') + '點一下前往', go: () => EV.goWorld && EV.goWorld() }); }
       else if (G.WB2 && G.WB2.now) { const b = G.WB2.now(); if (b) L.ev.push({ c: 'ev', title: '世界頭目：' + b.n, sub: '剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分・點一下前往', go: () => G.WB2.goBoss() }); } }    
     if (Q) for (const q of Q.L) { if (!Q.active(q.id) || (q.hideIf && q.hideIf())) continue;     if (q.main) L.main.push(qEntry(q, 'main')); else L.task.push(qEntry(q, q.boss ? 'boss' : 'side')); }
-    if (!L.main.length && G.STORY.objective) { const o = G.STORY.objective(); if (o) L.main.push({ c: 'main', title: '主線', sub: o.replace(/^【主線】/, '') }); }
-    if (G.BOARD) for (const o of G.BOARD.act()) L.task.push({ c: 'board', lv: o.lv, title: o.title, sub: o.k + '／' + o.n + '　' + nm(o.map) });
+    if (G.BOARD) for (const o of G.BOARD.act()) L.task.push({ c: 'board', bd: 'bd:' + o.id, lv: o.lv, title: o.title, sub: o.k + '／' + o.n + '　' + nm(o.map) });
      
-    const pin = Q && Q.pinned && Q.pinned(); if (pin) for (const k of ['main', 'task']) { const i = L[k].findIndex(e => e.q === pin); if (i > 0) L[k].unshift(L[k].splice(i, 1)[0]); }
+    if (Q) for (const k of ['main', 'task']) { const i = L[k].findIndex(isOn); if (i > 0) L[k].unshift(L[k].splice(i, 1)[0]); }
     return L; }
    
   function fit(t, w, f, wt) { ctx.font = `${wt || 700} ${f * G.FS()}px ${G.FONT}`; if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -27501,9 +27508,9 @@ try{(function(){
   function fighting() { if (G.t % 10 === 0 || st.fT === undefined) { const h = G.H, R = G.HERO_H * 5; if ((G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && !e.ally && !e.train && Math.abs(e.x - h.x) < R && Math.abs(e.y - h.y) < R * 0.8)) st.fT = G.t; else if (st.fT === undefined) st.fT = -999; }
     return G.t - st.fT < 120 && G.t >= st.fT; }
    
-  function track() { let t = '', c = ''; const q = Q && Q.pinned && Q.pinned(), cut2 = s0 => { const m = /^(\d+／\d+)　(.*)$/.exec(s0); if (m) { c = m[1]; return m[2]; } return s0; };
-    const ob = G.STORY.objective && G.STORY.objective(); if (q && Q.active(q.id) && (!ob || ob.includes(stepOf(q).t.replace(/^\d+／\d+　/, '')))) t = cut2(stepOf(q).t); else if (ob) { t = ob.replace(/^【[^】]*】/, ''); const m = /^(.*?)　?\s*(\d+／\d+)$/.exec(t); if (m && m[1]) { t = m[1].trim(); c = m[2]; } }
-    const g = G.STORY.target && G.STORY.target(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d } : null; }
+  function track() { let t = '', c = '', kd = ''; const kn = q => !q || q.main ? '' : q.boss ? '委託' : '支線'; const q = Q && Q.pinned && Q.pinned(), cut2 = s0 => { const m = /^(\d+／\d+)　(.*)$/.exec(s0); if (m) { c = m[1]; return m[2]; } return s0; };
+    const ob = G.STORY.objective && G.STORY.objective(); if (q && Q.active(q.id) && (!ob || ob.includes(stepOf(q).t.replace(/^\d+／\d+　/, '')))) { t = cut2(stepOf(q).t); kd = kn(q); } else if (ob) { const h = /^【(支線|委託)】/.exec(ob); kd = h ? h[1] : /^【/.test(ob) ? kn(q) : ''; t = ob.replace(/^【[^】]*】/, ''); const m = /^(.*?)　?\s*（?(\d+／\d+)）?$/.exec(t); if (m && m[1]) { t = m[1].trim(); c = m[2]; } }
+    const g = G.STORY.target && G.STORY.target(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d, kd } : null; }
   const exT = (o, w) => { const t = o.n + ' ' + o.dist + ' m'; return wid(t, 9.5, 700) <= w ? t : fit(o.n, w, 9.5, 700); };    
   const tri = (x, y, dir, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + dir * 4, y); ctx.lineTo(x - dir * 4, y - 4.5); ctx.lineTo(x - dir * 4, y + 4.5); ctx.fill(); };
   const wid = (t, f, wt, fo) => { ctx.font = `${wt || 700} ${f * G.FS()}px ${fo || G.FONT}`; return ctx.measureText(t).width; };
@@ -27533,7 +27540,8 @@ try{(function(){
     let y = T + TH + 2;
     const trackRow = () => { const m = y + RW / 2; let rx = X + W - 2; if (tr.d) { const dt = tr.d.m + ' m'; G.txt(dt, rx, m, 11, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 11, 900, G.FONT_S) + 9; tri(rx, m, tr.d.dir, GOLD); rx -= 10; }
       ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(X + 6, m - 4.5); ctx.lineTo(X + 10.5, m); ctx.lineTo(X + 6, m + 4.5); ctx.lineTo(X + 1.5, m); ctx.fill();
-      const cw2 = tr.c ? wid(tr.c, 11, 800) + 6 : 0, t = fitS(tr.t, rx - (X + 16) - cw2, 11.5); G.txt(t, X + 16, m, 11.5, TXT, 'left', G.FONT_S, 900); if (tr.c) G.txt(tr.c, X + 16 + wid(t, 11.5, 900, G.FONT_S) + 6, m, 11, TXT, 'left', G.FONT, 800); y += RW; };
+      let tx = X + 16; if (tr.kd) { G.txt(tr.kd, tx, m, 10.5, COL.boss, 'left', G.FONT_S, 900); tx += wid(tr.kd, 10.5, 900, G.FONT_S) + 6; }
+      const cw2 = tr.c ? wid(tr.c, 11, 800) + 6 : 0, t = fitS(tr.t, rx - tx - cw2, 11.5); G.txt(t, tx, m, 11.5, TXT, 'left', G.FONT_S, 900); if (tr.c) G.txt(tr.c, tx + wid(t, 11.5, 900, G.FONT_S) + 6, m, 11, TXT, 'left', G.FONT, 800); y += RW; };
     if (col) { if (tr) trackRow(); }
     else if (!cur) { const one = !two && (ex.L || ex.R), et = one ? one.n + ' ' + one.dist + ' m' : ''; let ew = one ? Math.min(W * .5, wid(et, 10, 700) + 12) : 0; const m = y + RW / 2;
       if (one) { const t = fit(et, ew - 12, 10, 700), w2 = wid(t, 10, 700), d = ex.L ? -1 : 1; ew = w2 + 12; if (d < 0) { G.txt(t, X + W - 2, m, 10, SUB, 'right', G.FONT, 700); tri(X + W - 2 - w2 - 7, m, -1, SUB); } else { G.txt(t, X + W - 12, m, 10, SUB, 'right', G.FONT, 700); tri(X + W - 5, m, 1, SUB); } }
@@ -27541,16 +27549,16 @@ try{(function(){
       if (mapH) MM.draw(X, y, W, mapH); else MM.draw(X, y, W, 60);     y += mapH + 3;
       if (two && mapH) { const sh = 13 * k, m2 = y - 3 - sh / 2, hf = W / 2 - 14; ctx.fillStyle = 'rgba(24,21,18,.72)'; ctx.fillRect(X, y - 3 - sh, W, sh); tri(X + 6, m2, -1, SUB); G.txt(exT(ex.L, hf), X + 13, m2 + .5, 9.5, TXT, 'left', G.FONT, 700); tri(X + W - 6, m2, 1, SUB); G.txt(exT(ex.R, hf), X + W - 13, m2 + .5, 9.5, TXT, 'right', G.FONT, 700); }    
       if (tr) trackRow(); }
-    else { const list = cur, per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1), pin = Q && Q.pinned && Q.pinned();
+    else { const list = cur, per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1);
       if (!list.length) G.txt(st.tab === 'ev' ? '目前沒有世界事件' : st.tab === 'main' ? '沒有進行中的主線' : '沒有進行中的任務', X + W / 2, y + BH / 2, 11, 'rgba(205,191,162,.7)', 'center', G.FONT_S, 700);
-      list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = e.q && e.q === pin, g = on && G.QST.guide ? G.QST.guide() : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
+      list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = isOn(e), g = on && G.QST.guide ? G.QST.guide() : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
         let rx = X + W - 2; if (g && g.x !== undefined) { const dt = Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) + ' m'; G.txt(dt, rx, m1, 10.5, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 10.5, 900, G.FONT_S) + 8; tri(rx, m1, g.x < G.H.x ? -1 : 1, GOLD); rx -= 9; }
         let lx = X + 1; if (on) { ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(lx + 5, m1 - 4.5); ctx.lineTo(lx + 9.5, m1); ctx.lineTo(lx + 5, m1 + 4.5); ctx.lineTo(lx + .5, m1); ctx.fill(); lx += 14; }
         const lv = e.lv ? 'Lv' + e.lv : ''; if (lv) { const w3 = wid(lv, 9.5, 700) + 5; G.txt(lv, rx, m1, 9.5, SUB, 'right', G.FONT, 700); rx -= w3; }
         G.txt(fitS(e.title, rx - lx - 4, 12), lx, m1, 12, on ? GOLD : COL[e.c] || TXT, 'left', G.FONT_S, 900);
         const mm = /^(\d+／\d+)　(.*)$/.exec(e.sub || ''), s1 = mm ? mm[2] : e.sub || '', c1 = mm ? mm[1] : '', cw3 = c1 ? wid(c1, 10.5, 800) + 6 : 0; if (c1) G.txt(c1, X + W - 2, m2, 10.5, TXT, 'right', G.FONT, 800);
         G.txt(fit(s1, W - 16 - cw3, 10.5, 600), X + 15, m2, 10.5, '#E6D9BE', 'left', G.FONT, 600);
-        hit(X - 6, y0, W + 12, IH, () => { if (e.go) return e.go(); if (e.q) { const d = G.RPG.d(); d.track = d.track === e.q.id ? '' : e.q.id; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.q.title : '改回自動追蹤'); } else if (e.c === 'board') G.UI.toast(e.title + '　' + e.sub); }); });
+        hit(X - 6, y0, W + 12, IH, () => { if (e.go) return e.go(); if (e.q) { const d = G.RPG.d(); d.track = d.track === e.q.id ? '' : e.q.id; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.q.title : '改回自動追蹤'); } else if (e.bd) { const d = G.RPG.d(); d.track = d.track === e.bd ? '' : e.bd; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.title : '改回自動追蹤'); } }); });
       if (pages > 1) { const m = y + BH - 8 * k; G.txt((pg + 1) + '／' + pages, X + W - 13, m, 10, GOLD, 'right', G.FONT, 800); tri(X + W - 5, m, 1, GOLD); hit(X + W - 70, m - 11, 78, 22, () => { st.page[st.tab] = (pg + 1) % pages; }); st.hits.unshift(st.hits.pop()); } }
     st.box = { x: X - 8, y: T - 4, w: W + 16, h: HT + 4 }; ctx.restore(); }
   function fitS(t, w, f) { if (wid(t, f, 900, G.FONT_S) <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -27680,7 +27688,7 @@ try{(function(){
   const safe = () => { const id = SC.id || ''; return id === 'hub_shrine' || id === 'hub_city' || id.indexOf('T_') === 0; };
   HT.safe = safe;
   function mig() { const qs = G.SAVE.data.qs || {}; for (const h of L) { const s = qs[h.qid]; if (s && !s.h) { if (h.shift && !s.done) s.s = (s.s || 0) + 1; s.h = 1; } } }
-  function accept(h) { F()['hq_' + h.qid] = true; F()['ha_' + h.qid] = true; Q.start(h.qid); const s = Q.state(h.qid); if (s) s.h = 1; G.RPG.d().track = h.qid; G.SAVE.markDirty(); }
+  function accept(h) { F()['hq_' + h.qid] = true; F()['ha_' + h.qid] = true; Q.start(h.qid); const s = Q.state(h.qid); if (s) s.h = 1; G.SAVE.markDirty(); }
 
   HT.talk = function (pid) { const h = HT.by[pid]; if (!h || HT.state(pid) !== 1 || G.DLG.active()) return false; F()['ha_' + h.qid] = true; let yes = 0;
     G.DLG.start([say(h.who, h.open[0]), say(h.who, h.open[1]),
@@ -28574,4 +28582,4 @@ G.YFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[991,"04_ui.js"],[1214,"05_dialog.js"],[1387,"06_story_ch1.js"],[1799,"07_rpg.js"],[1961,"13_weapons.js"],[2066,"15_skill.js"],[2292,"08_menu.js"],[2355,"16_growth.js"],[2698,"14_cheat.js"],[2725,"17_menu2.js"],[2773,"18_world.js"],[2875,"19_ui8.js"],[2925,"10_banter.js"],[3058,"11_npclife.js"],[3121,"20_npcdata.js"],[3322,"20_npc.js"],[3547,"21_shop.js"],[3669,"22_event.js"],[3971,"23_warp.js"],[4046,"24_nav.js"],[4191,"25_walk.js"],[4256,"26_boss.js"],[5032,"27_boss_kappa.js"],[5217,"28_trial.js"],[5325,"29_boss_kyubi.js"],[5617,"30_boss_raiju.js"],[5807,"31_boss_oni.js"],[5990,"32_boss_orochi.js"],[6231,"33_boss_osakabe.js"],[6428,"34_boss_shuten.js"],[6583,"35_boss_tsuchigumo.js"],[6781,"36_boss_watatsumi.js"],[6935,"37_boss_izanami.js"],[7083,"38_boss_omagatsuhi.js"],[7312,"39_boss_ibaraki.js"],[7499,"40_boss_doma.js"],[7671,"41_boss_yoshitsune.js"],[7843,"42_boss_susanoo.js"],[7970,"43_boss_seimei.js"],[8115,"44_boss_ezo.js"],[8265,"45_boss_mini.js"],[8514,"46_boss_hidden.js"],[8728,"47_partner.js"],[8832,"48_occlude.js"],[8939,"49_party.js"],[9174,"50_party_kit.js"],[9468,"51_party_grow.js"],[9600,"52_hub.js"],[9902,"53_quest.js"],[10184,"54_story_a.js"],[10399,"54_story_b.js"],[10632,"54_story_c.js"],[10826,"55_wpn_v2.js"],[11483,"56_camera.js"],[11560,"57_mem.js"],[11604,"58_forge.js"],[11946,"59_stage.js"],[12054,"60_pkit2.js"],[12137,"61_qwave.js"],[12240,"62_doma.js"],[12292,"63_text.js"],[12447,"64_fix.js"],[12493,"65_maps.js"],[12594,"66_lines.js"],[12704,"67_cast.js"],[12863,"68_xue.js"],[12963,"69_items.js"],[13037,"70_ending.js"],[13100,"71_dungeon.js"],[13148,"72_testui.js"],[13543,"73_diff.js"],[13635,"74_endui.js"],[13744,"75_partyup.js"],[13824,"76_vfx.js"],[14020,"77_moves.js"],[14142,"78_mv_ranged.js"],[14182,"81_hiden.js"],[14226,"83_skills.js"],[14299,"84_fxkit.js"],[14402,"85_normal.js"],[14479,"86_fx2.js"],[14552,"87_story2.js"],[14815,"88_rune.js"],[15217,"89_obj.js"],[15333,"90_fix.js"],[15370,"91_pfx.js"],[15492,"92_lab.js"],[16093,"93_kassen.js"],[17097,"94_gojo.js"],[17275,"95_board.js"],[17419,"96_choice.js"],[17472,"97_partner5.js"],[17600,"98_explore.js"],[17738,"99_partner6.js"],[17921,"100_meibutsu.js"],[18080,"101_shop2.js"],[18171,"102_fstory.js"],[18323,"103_title.js"],[18390,"104_side.js"],[18461,"105_forge2.js"],[18553,"106_play.js"],[18622,"107_ux2.js"],[18719,"108_route.js"],[18823,"109_katana.js"],[19159,"110_katana_hiden.js"],[19328,"111_katana_fx.js"],[19621,"112_nodachi.js"],[19971,"113_naginata.js"],[20265,"115_yumi.js"],[20681,"116_yari_fx.js"],[21187,"117_teppo.js"],[21678,"118_progress.js"],[21736,"119_banter2.js"],[21796,"120_pfx2.js"],[22125,"122_bal.js"],[22298,"124_statui.js"],[22365,"125_scenefix.js"],[22434,"126_peak.js"],[22557,"127_forge3.js"],[22627,"128_bunshin.js"],[22682,"129_magatama.js"],[23168,"130_icons.js"],[23217,"131_foes.js"],[23423,"132_shieldfx.js"],[23478,"133_bal10.js"],[23526,"134_econ.js"],[23665,"136_fort.js"],[23777,"137_props.js"],[23869,"138_feather.js"],[23968,"139_foeai.js"],[24365,"140_events.js"],[24434,"141_wboss.js"],[24505,"142_yvent.js"],[24675,"143_yaff.js"],[24757,"144_rebirth.js"],[24883,"145_leon.js"],[25219,"146_bgm.js"],[25299,"147_hubview.js"],[25345,"148_link.js"],[25414,"149_main1.js"],[25736,"151_side1.js"],[26265,"154_doma.js"],[26349,"155_heroxue.js"],[26478,"157_hubwar.js"],[27310,"160_hwside.js"],[27439,"161_hud2.js"],[27566,"162_fx3.js"],[27630,"163_heart.js"],[28114,"167_pskill.js"],[28232,"168_wfx.js"],[28396,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[991,"04_ui.js"],[1221,"05_dialog.js"],[1394,"06_story_ch1.js"],[1806,"07_rpg.js"],[1968,"13_weapons.js"],[2073,"15_skill.js"],[2299,"08_menu.js"],[2362,"16_growth.js"],[2705,"14_cheat.js"],[2732,"17_menu2.js"],[2780,"18_world.js"],[2882,"19_ui8.js"],[2932,"10_banter.js"],[3065,"11_npclife.js"],[3128,"20_npcdata.js"],[3329,"20_npc.js"],[3554,"21_shop.js"],[3676,"22_event.js"],[3978,"23_warp.js"],[4053,"24_nav.js"],[4199,"25_walk.js"],[4264,"26_boss.js"],[5040,"27_boss_kappa.js"],[5225,"28_trial.js"],[5333,"29_boss_kyubi.js"],[5625,"30_boss_raiju.js"],[5815,"31_boss_oni.js"],[5998,"32_boss_orochi.js"],[6239,"33_boss_osakabe.js"],[6436,"34_boss_shuten.js"],[6591,"35_boss_tsuchigumo.js"],[6789,"36_boss_watatsumi.js"],[6943,"37_boss_izanami.js"],[7091,"38_boss_omagatsuhi.js"],[7320,"39_boss_ibaraki.js"],[7507,"40_boss_doma.js"],[7679,"41_boss_yoshitsune.js"],[7851,"42_boss_susanoo.js"],[7978,"43_boss_seimei.js"],[8123,"44_boss_ezo.js"],[8273,"45_boss_mini.js"],[8522,"46_boss_hidden.js"],[8736,"47_partner.js"],[8840,"48_occlude.js"],[8947,"49_party.js"],[9182,"50_party_kit.js"],[9476,"51_party_grow.js"],[9608,"52_hub.js"],[9910,"53_quest.js"],[10192,"54_story_a.js"],[10407,"54_story_b.js"],[10640,"54_story_c.js"],[10834,"55_wpn_v2.js"],[11491,"56_camera.js"],[11568,"57_mem.js"],[11612,"58_forge.js"],[11954,"59_stage.js"],[12062,"60_pkit2.js"],[12145,"61_qwave.js"],[12245,"62_doma.js"],[12297,"63_text.js"],[12452,"64_fix.js"],[12498,"65_maps.js"],[12599,"66_lines.js"],[12709,"67_cast.js"],[12868,"68_xue.js"],[12968,"69_items.js"],[13042,"70_ending.js"],[13105,"71_dungeon.js"],[13153,"72_testui.js"],[13548,"73_diff.js"],[13640,"74_endui.js"],[13749,"75_partyup.js"],[13829,"76_vfx.js"],[14025,"77_moves.js"],[14147,"78_mv_ranged.js"],[14187,"81_hiden.js"],[14231,"83_skills.js"],[14304,"84_fxkit.js"],[14407,"85_normal.js"],[14484,"86_fx2.js"],[14557,"87_story2.js"],[14820,"88_rune.js"],[15222,"89_obj.js"],[15338,"90_fix.js"],[15375,"91_pfx.js"],[15497,"92_lab.js"],[16098,"93_kassen.js"],[17102,"94_gojo.js"],[17280,"95_board.js"],[17425,"96_choice.js"],[17478,"97_partner5.js"],[17606,"98_explore.js"],[17744,"99_partner6.js"],[17927,"100_meibutsu.js"],[18086,"101_shop2.js"],[18177,"102_fstory.js"],[18329,"103_title.js"],[18396,"104_side.js"],[18467,"105_forge2.js"],[18559,"106_play.js"],[18628,"107_ux2.js"],[18725,"108_route.js"],[18829,"109_katana.js"],[19165,"110_katana_hiden.js"],[19334,"111_katana_fx.js"],[19627,"112_nodachi.js"],[19977,"113_naginata.js"],[20271,"115_yumi.js"],[20687,"116_yari_fx.js"],[21193,"117_teppo.js"],[21684,"118_progress.js"],[21742,"119_banter2.js"],[21802,"120_pfx2.js"],[22131,"122_bal.js"],[22304,"124_statui.js"],[22371,"125_scenefix.js"],[22440,"126_peak.js"],[22563,"127_forge3.js"],[22633,"128_bunshin.js"],[22688,"129_magatama.js"],[23174,"130_icons.js"],[23223,"131_foes.js"],[23429,"132_shieldfx.js"],[23484,"133_bal10.js"],[23532,"134_econ.js"],[23671,"136_fort.js"],[23783,"137_props.js"],[23875,"138_feather.js"],[23974,"139_foeai.js"],[24371,"140_events.js"],[24440,"141_wboss.js"],[24511,"142_yvent.js"],[24681,"143_yaff.js"],[24763,"144_rebirth.js"],[24889,"145_leon.js"],[25225,"146_bgm.js"],[25305,"147_hubview.js"],[25351,"148_link.js"],[25420,"149_main1.js"],[25742,"151_side1.js"],[26271,"154_doma.js"],[26355,"155_heroxue.js"],[26484,"157_hubwar.js"],[27316,"160_hwside.js"],[27445,"161_hud2.js"],[27574,"162_fx3.js"],[27638,"163_heart.js"],[28122,"167_pskill.js"],[28240,"168_wfx.js"],[28404,"169_yarifx.js"]];

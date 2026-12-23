@@ -12,6 +12,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -30,7 +31,7 @@ G.TK = G.TK || {};
   TK.save = function (slot) { if (!TK.S) return false;
     try { localStorage.setItem(KEY + '_' + slot, JSON.stringify({ at: Date.now(), S: TK.S })); return true; } catch (e) { console.warn(e); return false; } };
   TK.peek = function (slot) { try { const o = JSON.parse(localStorage.getItem(KEY + '_' + slot) || 'null'); return o && o.S ? { at: o.at, t: o.S.t, pf: o.S.pf } : null; } catch (e) { return null; } };
-  TK.restore = function (slot) { try { const o = JSON.parse(localStorage.getItem(KEY + '_' + slot) || 'null'); if (!o || !o.S || o.S.v !== 1) return false; TK.S = o.S; if (TK.techFix) TK.techFix(); if (TK.heroFix) TK.heroFix(); if (TK.dipFix) TK.dipFix(); if (TK.cityFix) TK.cityFix(); return true; } catch (e) { return false; } };
+  TK.restore = function (slot) { try { const o = JSON.parse(localStorage.getItem(KEY + '_' + slot) || 'null'); if (!o || !o.S || o.S.v !== 1) return false; TK.S = o.S; if (TK.v5Fix) TK.v5Fix(); if (TK.techFix) TK.techFix(); if (TK.heroFix) TK.heroFix(); if (TK.dipFix) TK.dipFix(); if (TK.cityFix) TK.cityFix(); return true; } catch (e) { return false; } };
 
 
   TK.next = function () { let ev; try { ev = TK.endTurn(); } finally { if (TK.JOB) TK.JOB.ai = 0; } if (!ev) { if (!(TK.S.pend && TK.S.pend.length)) G.UI.toast('已到第 50 年，天下爭霸結束'); return null; } TK.save('auto'); return ev; };
@@ -329,6 +330,7 @@ G.TK = G.TK || {};
     if (TK.heroFix) TK.heroFix();
     for (const id in S.X) { const x = S.X[id]; if (x.city) x.pop = Math.round(TK.popCap(x) * (TK.D.N.popStart || 0.4)); }
     if (TK.dipFix) TK.dipFix();
+    if (TK.v5Fix) TK.v5Fix(1);
     S.g17 = 1;
     if (TK.cityFix) TK.cityFix();
     TK.startMod();
@@ -355,7 +357,13 @@ G.TK = G.TK || {};
 
   TK.ecoOf = function (x) { const I = N().income, pol = x.lord && TK.S.H[x.lord] && TK.hs ? TK.hs(x.lord)[3] : 30, ZV = k => (TK.ZONE ? TK.ZONE.val(x, k) : 0), C = (x.dev.com + TK.bonus(x, 'comPt')) * (1 + ZV('comK')), A = (x.dev.agr + TK.bonus(x, 'agrPt')) * (1 + ZV('agrK'));
     return { pol, C, A, cPt: C - x.dev.com, aPt: A - x.dev.agr, gold: (pol + 50) * C * (I.gK || 3.7) / 1000, food: (pol / 2 + 75) * A * (I.fK || 5.15) / 1000 }; };
-  TK.bonus = (x, key) => (x.b || []).reduce((a, b, i) => a + (b && N().bld[b.k] && N().bld[b.k][key] ? N().bld[b.k][key] * b.lv * (TK.CG ? TK.CG.mul(x, i) : 1) : 0), 0) + TK.featB(x, key);
+
+  TK.bldGate = function (x, k, lv) { const g = N().bldGate || {}, it = g[k]; if (!it || !x || !x.dev) return ''; const need = (g.need || [])[lv] || 0; return x.dev[it] >= need ? '' : (it === 'com' ? '商業' : '農業') + '開發要到 ' + need; };
+
+  const GC = { s: '', v: null };
+  TK.govRegs = function (f) { const S = TK.S, F0 = S.F[f], c = F0 && F0.capId, R = TK.D.R; if (!c || !TK.D.S[c]) return null; const r0 = TK.D.S[c].r, key = r0; F0._gv = F0._gv && F0._gv.k === key ? F0._gv : (() => { let V = new Set([r0]), fr = [r0]; for (let i = 0; i < ((N().gov || {}).reach || 1); i++) { const nx = []; for (const q of fr) for (const t of (R[q].adj || []).concat(R[q].sea || [])) if (!V.has(t)) { V.add(t); nx.push(t); } fr = nx; } return { k: key, v: [...V] }; })(); return F0._gv.v; };
+  TK.inGov = function (id) { const x = TK.S.X[id]; if (!x || !x.o) return true; const V = TK.govRegs(x.o); return !V || V.includes(TK.D.S[id].r); };
+  TK.bonus = (x, key) => (x.b || []).reduce((a, b, i) => a + (b && N().bld[b.k] && N().bld[b.k][key] ? N().bld[b.k][key] * b.lv * (TK.CG ? TK.CG.mul(x, i) : 1) : 0), 0) * (key === 'comPt' ? 1 + TK.polV(x.o, 'raku') : key === 'agrPt' ? 1 + TK.polV(x.o, 'kangai') : 1) + TK.featB(x, key);
 
   TK.featB = (x, key) => { const F = (N().city || {}).feat || {}, k2 = key === 'secT' ? 'sec' : key; let s = 0; for (const q of x.ft || []) { const e = F[q.id]; if (e && e[1] === k2) s += e[2]; } return s; };
   TK.overExt = f => { const o = N().over; if (!o || !f) return 0; const c = TK.S._cc && TK.S._cc.t === TK.S.t ? TK.S._cc : (TK.S._cc = { t: TK.S.t, n: {} }); if (c.n[f] == null) c.n[f] = TK.citiesOf(f).length; return Math.min(o.max, Math.max(0, c.n[f] - o.free) * o.per); };
@@ -381,7 +389,7 @@ G.TK = G.TK || {};
   const siteIncome0 = function (id, t) { const x = TK.S.X[id], o = TK.income(x, t), PR = { 金: 'gold', 糧: 'food', 木: 'wood', 石: 'stone', 鐵: 'iron' };
     if (x.pb) o[PR[TK.D.S[id].prod]] += N().siteProd[x.pb] || 0;
     if (TK.TV && x.o) { const V = TK.tvAll(x.o), all = V.inc_all || 0, port = TK.D.S[id].port; for (const k in o) o[k] *= 1 + (V['inc_' + k] || 0) + all + (port && k === 'gold' ? V.portGold || 0 : 0) + (port && k === 'food' ? V.portFood || 0 : 0); if (TK.drought) o.food *= 1 - TK.drought(id, x.o); }
-    if (TK.EXP) { const m = TK.EXP.incK(id); if (m < 1) for (const k in o) o[k] *= m; }
+    if (x.o && !TK.inGov(id)) o.gold *= (N().gov || {}).k || 0.15;     if (TK.EXP) { const m = TK.EXP.incK(id); if (m < 1) for (const k in o) o[k] *= m; }
     for (const k in o) o[k] = Math.round(o[k]); return o; };
 
   const STO = () => Object.assign({ hm: 3000, souko: 4000, site: 500, res: ['food', 'wood', 'stone', 'iron'] }, N().store || {});
@@ -396,30 +404,37 @@ G.TK = G.TK || {};
     calm: ['ta', 'ichi', 'souko', 'bassai', 'ishi', 'heiei', 'kenkyu', 'kojo', 'kaji', 'kobo'],
     guard: ['ta', 'souko', 'ichi', 'ishi', 'bassai', 'heiei', 'kenkyu', 'kaji', 'kojo', 'kobo'] };
   const DEVP = { war: ['com', 'agr', 'tec'], plot: ['tec', 'com', 'agr'], calm: ['agr', 'com', 'tec'], guard: ['agr', 'sec', 'com'] };
+
+  TK.aiGrow = f => TK.S.t < (((((N().mil || {}).ai || {}).grow) || {})[TK.D.FB[f].pers] || 0);
+
   TK.aiStep = function (f) {
-    const D = TK.D, fd = D.FB[f], P = fd.pers, S = TK.S, fs = S.F[f]; let guard = 40;
-    const free = () => TK.heroesOf(f).filter(n => !S.H[n].busy), best = si => free().sort((a, b) => TK.hs(b)[si] - TK.hs(a)[si])[0];
-    const AI = (N().mil || {}).ai || {}, armT = TK.citiesOf(f).reduce((a, id) => a + (TK.heiei(S.X[id]) ? (AI.cityTeams || 60) * 0.6 : 0), 0), armed = TK.sitesOf(f).reduce((a, id) => a + TK.teams(S.X[id].tr), 0) >= armT;
-    const keepG = () => armed ? 300 : TK.reserve(f).gold + 800;
+    const D = TK.D, fd = D.FB[f], P = fd.pers, S = TK.S, fs = S.F[f]; let guard = 40; const grow = TK.aiGrow(f);
+    const free = () => TK.heroesOf(f).filter(n => !S.H[n].busy && !S.H[n].arm), best = si => free().sort((a, b) => TK.hs(b)[si] - TK.hs(a)[si])[0];
+    const short = () => TK.armyTot(f) < TK.levyTot(f) * 0.6, keepG = () => (short() ? TK.reserve(f).gold + 500 : 300);
     while (fs.cmd > 0 && guard-- > 0) {
-      const cs = TK.citiesOf(f), ids = TK.sitesOf(f); let done = false;
-      for (const id of cs) { const x = S.X[id], R = S.F[f].res; if (x.dev.sec < 50 && TK.relief && R.gold > 1500 + TK.reliefCost(x, 'gold') && TK.relief(f, id, 'gold') === true) { done = true; break; } }
+      const cs = TK.citiesOf(f), ids = TK.sitesOf(f), R = fs.res; let done = false;
+      for (const id of cs) { const x = S.X[id]; if (x.dev.sec < 50 && TK.relief && R.gold > 1500 + TK.reliefCost(x, 'gold') && TK.relief(f, id, 'gold') === true) { done = true; break; } }
       if (!done) for (const id of cs) { const x = S.X[id], ns = (S.JB || []).filter(j => j.f === f && j.id === id && j.k === 'dev' && j.item === 'sec').length; if (x.dev.sec < 65 && ns < (x.dev.sec < 50 ? 2 : 1)) { const h = best(3); if (h && TK.dev(f, id, 'sec', h) === true) { done = true; break; } } }
       if (done) continue;
-      if (!fs._dv || fs._dv !== S.t) { fs._dv = S.t; for (const id of cs) { const x = S.X[id], L = DEVP[P].filter(it => it !== 'sec' && x.dev[it] < TK.devCap(it)).sort((a, c) => (x.dev[a] + DEVP[P].indexOf(a) * 120) - (x.dev[c] + DEVP[P].indexOf(c) * 120)); const it = L[0]; if (!it) continue; const h = best(TK.DEV[it][1]); if (h && fs.res.gold > keepG() && TK.dev(f, id, it, h) === true) { done = true; break; } } if (done) continue; }
-      for (const id of cs) { const x = S.X[id]; if (TK.qFull(x)) continue; if (fs.res.gold < keepG() && TK.heiei(x)) continue;
-        const e = TK.freeSlot(x);
-        if (e < 0 && x.hm < 5 && TK.upBld(f, id, -1) === true) { done = true; break; }
-        if (e >= 0) { const r = fs.res, sc = TK.storeCap(f), need = [!TK.heiei(x) && P !== 'calm' && 'heiei', TK.storeRes().some(q => (r[q] || 0) > sc * 0.85) && 'souko', r.stone < 2500 && 'ishi', r.wood < 2500 && 'bassai', r.iron < 1200 && 'kaji'].filter(Boolean);     for (const k of need.concat(PRI[P])) { if (x.b.some(b => b && b.k === k)) continue; if (TK.build(f, id, e, k) === true) { done = true; break; } } if (done) break;
-          const zn = TK.ZONE && TK.ZONE.aiNext(f, id, P); if (zn && zn[1] && fs.res.gold > 1500 && TK.build(f, id, e, zn[0], 0, zn[1]) === true) { done = true; break; } }
-        { let lo = -1; x.b.forEach((b, i) => { if (b && b.lv < Math.min(5, x.hm) && (lo < 0 || b.lv < x.b[lo].lv)) lo = i; }); if (lo >= 0 && TK.upBld(f, id, lo) === true) { done = true; break; } } }
+      for (const id of cs) { const x = S.X[id]; if (TK.qFull(x) || x.b.some(b => b && b.k === 'heiei') || TK.qs(x).some(q => q.b === 'heiei')) continue; const e = TK.freeSlot(x); if (e >= 0 && TK.build(f, id, e, 'heiei') === true) { done = true; break; } }
+      if (done) continue;
+      if (TK.armyTot(f) >= TK.levyTot(f) * 0.9) for (const id of cs) { const x = S.X[id], i = x.b.findIndex(b => b && b.k === 'heiei'); if (i >= 0 && x.b[i].lv < Math.min(grow ? 3 : 5, x.hm) && !TK.qFull(x) && R.gold > keepG() + 400 && TK.upBld(f, id, i) === true) { done = true; break; } }
+      if (done) continue;
+      if (!fs._dv || fs._dv !== S.t) { fs._dv = S.t; for (const id of cs) { const x = S.X[id], L = DEVP[P].filter(it => it !== 'sec' && x.dev[it] < TK.devCap(it)).sort((a, c) => (x.dev[a] + DEVP[P].indexOf(a) * 120) - (x.dev[c] + DEVP[P].indexOf(c) * 120)); const it = L[0]; if (!it) continue; const h = best(TK.DEV[it][1]); if (h && R.gold > keepG() && TK.dev(f, id, it, h) === true) { done = true; break; } } if (done) continue; }
+      if (TK.aiFort && TK.aiFort(f)) continue;
+      for (const id of cs) { const x = S.X[id]; if (TK.qFull(x)) continue; if (R.gold < keepG()) continue;
+        const e = TK.freeSlot(x), hmMax = x.cap ? 5 : ((N().toCity || {}).hmMax || 3);
+        if (e < 0 && x.hm < hmMax && TK.upBld(f, id, -1) === true) { done = true; break; }
+        if (e >= 0) { const sc = TK.storeCap(f), need = [TK.storeRes().some(q => (R[q] || 0) > sc * 0.85) && 'souko', R.stone < 2500 && 'ishi', R.wood < 2500 && 'bassai', R.iron < 1200 && 'kaji'].filter(Boolean);     for (const k of need.concat(PRI[P])) { if (x.b.some(b => b && b.k === k)) continue; if (TK.build(f, id, e, k) === true) { done = true; break; } } if (done) break;
+          const zn = TK.ZONE && TK.ZONE.aiNext(f, id, P); if (zn && zn[1] && R.gold > 1500 && TK.build(f, id, e, zn[0], 0, zn[1]) === true) { done = true; break; } }
+        { const L = x.b.map((b, i) => [b, i]).filter(q => q[0] && q[0].lv < Math.min(5, x.hm) && !TK.bldGate(x, q[0].k, q[0].lv + 1) && !TK.qBld(x, q[1])).sort((a, b) => a[0].lv - b[0].lv); if (L.length && TK.upBld(f, id, L[0][1]) === true) { done = true; break; } } }
       if (done) continue;
       for (const id of ids) { const x = S.X[id]; if (TK.qFull(x) || x.city) continue;
         if (x.pb < N().siteBld.max && TK.upPb(f, id) === true) { done = true; break; }
-        if (x.lv < N().siteLv.max && fs.res.gold > 2500 && TK.upLv(f, id) === true) { done = true; break; }
-        if (x.lv >= N().siteLv.max && fs.res.gold > 8000 && fs.res.stone > 3000 && TK.toCity(f, id) === true) { done = true; break; } }
+        if (x.lv < N().siteLv.max && R.gold > 2500 && TK.upLv(f, id) === true) { done = true; break; }
+        if (x.lv >= N().siteLv.max && R.gold > keepG() + (N().toCity.c.gold || 0) + 1500 && TK.heroesOf(f).length > TK.citiesOf(f).length + 2 && TK.toCity(f, id) === true) { done = true; break; } }
       if (done) continue;
-      if (fs.res.gold > keepG()) for (const it of DEVP[P]) { for (const id of cs) { const h = best(TK.DEV[it][1]); if (h && TK.dev(f, id, it, h) === true) { done = true; break; } } if (done) break; }
+      if (R.gold > keepG()) for (const it of DEVP[P]) { for (const id of cs) { const h = best(TK.DEV[it][1]); if (h && TK.dev(f, id, it, h) === true) { done = true; break; } } if (done) break; }
       if (!done) break;
     }
   };
@@ -435,9 +450,10 @@ G.TK = G.TK || {};
       if (TK.CG && TK.CG.aiLayout && (S.t + f.id.length * 5) % 12 === 0) TK.CG.aiLayout(f.id);
       if (TK.ZONE && (S.t + f.id.length) % 4 === 0) TK.ZONE.ai(f.id);
       if (TK.DFX) TK.DFX.ai(f.id);
-      if (TK.aiHero) TK.aiHero(f.id); if (TK.aiTech) TK.aiTech(f.id); TK.aiStep(f.id); if (TK.aiMarket) try { TK.aiMarket(f.id); } catch (e) { console.warn('tk aiMarket', e); }
+      if (TK.aiHero) TK.aiHero(f.id); if (TK.aiTech) TK.aiTech(f.id); TK.aiStep(f.id); if (TK.aiPol) TK.aiPol(f.id); if (TK.aiMarket) try { TK.aiMarket(f.id); } catch (e) { console.warn('tk aiMarket', e); }
       { const sp = n.mil.ai.spend, F = S.F[f.id]; if (sp && F.res.gold > sp) { F.cmd += 2; TK.aiStep(f.id); if (TK.aiTech) TK.aiTech(f.id); } } F0.res.gold += hg; F0.res.food += hf; }
     for (const id of TK.citiesOf(S.pf)) TK.delegStep(S.pf, id);
+    if (TK.siteLords) TK.siteLords();
     if (TK.JOB) TK.JOB.ai = 0;
     const war = TK.warStep ? TK.warStep() : []; if (TK.aiJudge) TK.aiJudge(); if (TK.chron) for (const e of war) TK.chron(e);
     S.rep = war.filter(e => e.a === S.pf || e.b === S.pf || e.by === S.pf || e.f === S.pf || (e.k === 'cap' && TK.S.H[e.n] && TK.D.HB[e.n] && (e.by === S.pf || (TK.D.H.find(h => h.n === e.n) || {}).f === S.pf)) || e.k === 'fall');
@@ -450,10 +466,10 @@ G.TK = G.TK || {};
       const inc = TK.siteIncome(id), r = S.F[x.o].res; for (const k in inc) r[k] += inc[k];
       if (x.city) x.dev.sec = Math.min(TK.devCap('sec'), Math.max(0, x.dev.sec - n.secDecay - TK.overExt(x.o) + (TK.TV ? TK.TV(x.o, 'secUp') : 0) + TK.bonus(x, 'secT') + (TK.ZONE ? TK.ZONE.val(x, 'sec') : 0))); if (x.city) x.dev.sec = Math.round(x.dev.sec);
       const stop = x.buf && x.buf.popStop && x.buf.popStop.u > S.t, gk = 1 + (TK.TV ? TK.TV(x.o, 'popGrow') : 0);
-      if (x.city) { const pa = n.popAdd || { dev: 0.05, hm: 20 }; if (!stop) x.pop = Math.min(TK.popCap(x), x.pop + Math.round(((x.dev.agr + x.dev.com) * pa.dev + (x.hm || 1) * pa.hm) * gk * (1 + (TK.ZONE ? TK.ZONE.val(x, 'popG') : 0)) * (x.dev.sec >= n.secFull ? 1 : 0.5))); }
-      else if (!stop) x.pop = Math.min(TK.popCap(x), Math.round(x.pop * (1 + n.popGrow * gk)) + (x.pop < 100 ? 10 : 0)); }
+      if (x.city) { const pa = n.popAdd || { dev: 0.05, hm: 20 }; if (!stop) { const ps = n.popSlow || {}, lim = x.cap ? ps.cap : ps.city; x.pop = Math.min(TK.popCap(x), x.pop + Math.round(((x.dev.agr + x.dev.com) * pa.dev + (x.hm || 1) * pa.hm) * gk * (1 + (TK.ZONE ? TK.ZONE.val(x, 'popG') : 0)) * (x.dev.sec + 130) / 200 * (lim && x.pop >= lim ? ps.k : 1))); } }
+      else if (!stop) x.pop = Math.min(TK.popCap(x), Math.round(x.pop * (1 + n.popGrow * gk)) + (x.pop < 1000 ? 100 : 0)); }
     for (const f of D.F) if (S.F[f.id].alive) { const lost = TK.storeClamp(f.id); if (f.id === S.pf && Object.keys(lost).length && S.F[f.id].capId) TK.log(S.F[f.id].capId, { k: 'store', lost }); }
-    if (TK.gainXp) { const xl = (n.hero && n.hero.xpLord) || 0; if (xl) for (const id in S.X) { const x = S.X[id]; if (x.city && x.o && x.lord && S.H[x.lord] && S.H[x.lord].f === x.o) TK.gainXp(x.lord, xl); } }
+    if (TK.gainXp) { const xl = (n.hero && n.hero.xpLord) || 0; if (xl) for (const id in S.X) { const x = S.X[id]; if (x.o && x.lord && S.H[x.lord] && S.H[x.lord].f === x.o && (x.city || (!S.H[x.lord].arm && !S.H[x.lord].mv))) TK.gainXp(x.lord, x.city ? xl : ((n.hero || {}).xpSite || xl)); } }
     if (TK.hrelTurn) TK.hrelTurn();
     if (TK.armyTurn) TK.armyTurn();
     if (TK.techTurn) for (const q of TK.techTurn()) ev.push(['', q]);
@@ -538,7 +554,7 @@ G.TK = G.TK || {};
     const x = X(id), n = N().dev, hs = TK.S.H[hn];
     if (!TK.own(x, f) || !x.city) return '只有城可以開發';
     if (!hs || hs.f !== f || hs.busy) return '武將本回合已行動';
-    if (x.dev[item] >= TK.devCap(item)) return '已達上限';
+    if (x.dev[item] >= TK.devCap(item)) return '已達上限'; if (TK.prepOn && TK.prepOn(x)) return '備戰中，暫停開發';
     if (FS(f).res.gold < n.cost) return '資源不足：金' + n.cost;
     if (!free) { const u = useCmd(f); if (u !== true) return u; }
     FS(f).res.gold -= n.cost; const g = TK.devGain(x, item, hn, free); hs.busy = 1; TK.JOB.add({ n: hn, f, k: 'dev', id, item, v: g, si: DEV[item][1], quiet: !!free }); if (f === TK.S.pf) TK.log(id, { k: 'dev', hn, item, g });
@@ -560,7 +576,7 @@ G.TK = G.TK || {};
     const x = X(id); if (!x || !x.city) return '只有城可以升級';
     const k = slot < 0 ? 'honmaru' : x.b[slot] && x.b[slot].k, b = N().bld[k]; if (!b) return '格子是空的';
     const lv = slot < 0 ? x.hm : x.b[slot].lv; if (lv >= b.max) return '已達最高等級';
-    if (slot >= 0 && lv >= x.hm) return '建築等級不能超過本丸（本丸 Lv' + x.hm + '）';
+    if (slot >= 0 && lv >= x.hm) return '建築等級不能超過本丸（本丸 Lv' + x.hm + '）'; if (slot < 0 && !x.cap && lv >= ((N().toCity || {}).hmMax || 3)) return '分城的本丸最高 Lv' + ((N().toCity || {}).hmMax || 3); { const gt = TK.bldGate(x, k, lv + 1); if (gt) return gt; }
     const c = TK.bldCost(k, lv + 1, x), ok = free ? (TK.own(x, f) && !TK.qFull(x) && !TK.qBld(x, slot < 0 ? -1 : slot) && TK.afford(f, c) ? true : '無法升級') : TK.qBld(x, slot < 0 ? -1 : slot) ? '這棟正在施工' : chk(f, x, c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動';
     if (!free) useCmd(f); TK.pay(f, c); const q = { k: slot < 0 ? 'hm' : 'b', i: slot, b: k, to: lv + 1, left: TK.timeOf(lv + 1, x) }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, c); if (f === TK.S.pf) TK.log(id, { k: 'ust', b: k, to: lv + 1 }); return true; };
@@ -574,14 +590,24 @@ G.TK = G.TK || {};
   TK.upLv = function (f, id, free, sup) { const x = X(id); if (x.city) return '已經是城'; if (x.lv >= N().siteLv.max) return '已達最高等級';
     const c = TK.lvCost(x.lv + 1, x), ok = free ? (TK.own(x, f) && !TK.qFull(x) && TK.afford(f, c) ? true : '無法升級') : chk(f, x, c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動'; if (!free) useCmd(f); TK.pay(f, c); const q = { k: 'lv', to: x.lv + 1, left: TK.timeOf(x.lv + 1, x) }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, c); return true; };
-  TK.toCity = function (f, id, free, sup) { const x = X(id), n = N().toCity; if (x.city) return '已經是城'; if (x.lv < N().siteLv.max) return '據點等級要先升滿（Lv' + N().siteLv.max + '）';
+  TK.toCity = function (f, id, free, sup) { const x = X(id), n = N().toCity; if (x.city) return '已經是城'; if (x.lv < N().siteLv.max) return '據點等級要先升滿（Lv' + N().siteLv.max + '）'; if (TK.regCities(id) >= (n.perReg || 3)) return '這一區已經有 ' + (n.perReg || 3) + ' 座城';
     const ok = free ? (TK.own(x, f) && !TK.qFull(x) && TK.afford(f, n.c) ? true : '無法升城') : chk(f, x, n.c); if (ok !== true) return ok;
     if (sup && !supOk(f, sup)) return '監工武將本回合已行動'; if (!free) useCmd(f); TK.pay(f, n.c); const q = { k: 'city', left: n.t }; TK.qAdd(x, q); TK.JOB.sup(f, q, sup, n.c); return true; };
+
+  TK.regCities = id => (TK.D.RS[TK.D.S[id].r] || []).filter(q => X(q).city || TK.qs(X(q)).some(z => z.k === 'city')).length;
+
+  TK.setRyo = function (f, id, hn) { const x = X(id); if (!TK.own(x, f) || x.city) return '只有據點可以派領主';
+    if (hn) { const h = TK.S.H[hn]; if (!h || h.f !== f) return '不是我方武將'; if (h.arm) return '出征中'; if (h.cap) return '被俘中'; if (h.mv) return '調任途中'; if (h.learn) return '學習中'; if (h.away > TK.S.t) return '請假中'; if (TK.isLord && TK.isLord(hn)) return '勢力主不能當領主';
+      for (const k in TK.S.X) if (TK.S.X[k].lord === hn && k !== id) { if (TK.S.X[k].city) return hn + ' 是' + (TK.MAP ? TK.MAP.siteName(k) : '別城') + '的城主'; TK.S.X[k].lord = ''; }
+      if (h.at !== id) { if (f === TK.S.pf) { if (h.busy) return '本回合已有差事'; const et = TK.moveEta(h.at, id); if (!et) return '到不了'; h.mv = { to: id, at: TK.S.t + et, from: h.at }; h.busy = 1; } else h.at = id; } }
+    x.lord = hn || ''; return true; };
+  TK.siteLords = function () { const S = TK.S; for (const id in S.X) { const x = S.X[id]; if (!x.o || x.city || !x.lord) continue; const h = S.H[x.lord]; if (!h || h.f !== x.o || h.cap || h.dead) { x.lord = ''; continue; } if (h.arm || h.mv || TK.qFull(x)) continue;
+      const R = FS(x.o).res, keep = (TK.reserve ? TK.reserve(x.o).gold : 0) + 300; if (x.pb < N().siteBld.max) { if (R.gold > keep + TK.pbCost(x.pb + 1, x).gold) TK.upPb(x.o, id, 1); } else if (x.lv < N().siteLv.max && R.gold > keep + TK.lvCost(x.lv + 1, x).gold) TK.upLv(x.o, id, 1); } };
 
   TK.moveCap = function (f, id) { const S = TK.S, x = X(id), s = FS(f), c = (N().capMove && N().capMove.c) || { gold: 2000 }; if (!TK.own(x, f) || !x.city) return '只有城可以當主城'; if (x.cap) return '已經是主城';
     if ((s.capT === undefined ? -99 : s.capT) > S.t - 12) return '遷都後 12 回合內不能再遷'; if (s.cmd <= 0) return '命令不足'; if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);
     s.cmd--; TK.pay(f, c); const o = X(s.capId); if (o) o.cap = 0; x.cap = 1; x.dl = ''; s.capId = id; s.capT = S.t;     for (const k of TK.citiesOf(f)) X(k).dev.sec = Math.max(0, X(k).dev.sec - 5); if (f === S.pf) TK.log(id, { k: 'cap' }); return true; };
-  TK.makeCity = function (x) { x.city = 1; x.hm = 1; x.b = []; x.dev = { agr: 100, com: 100, sec: 60, tec: 50 }; x.lord = ''; x.dl = ''; if (TK.CG) { const id = TK.CG.idOf(x); if (id) TK.CG.fix(id); } };
+  TK.makeCity = function (x) { const lord0 = x.lord; x.city = 1; x.hm = 1; x.b = []; x.dev = { agr: 100, com: 100, sec: 60, tec: 50 }; x.lord = lord0 || ''; x.dl = ''; if (TK.CG) { const id = TK.CG.idOf(x); if (id) TK.CG.fix(id); } };
 
 
   TK.workStep = function (x) { const L = TK.qs(x); if (!L.length) return []; const done = [];
@@ -604,6 +630,7 @@ G.TK = G.TK || {};
   TK.setDeleg = function (f, id, dl) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以委任'; if (x.cap) return '主城不能委任'; if (dl && !x.lord) return '要先任命城主'; x.dl = dl; return true; };
 
   TK.delegStep = function (f, id) { const x = X(id); if (!x.dl || !x.lord || !TK.S.H[x.lord] || TK.S.H[x.lord].busy) return;
+    if (x.dl !== '內政' && x.def && x.def.lv < TK.defCap(id) && TK.S.t % 4 === 0 && FS(f).res.gold > (TK.reserve ? TK.reserve(f).gold : 0) + 1500 && TK.fortify(f, id, 'gold', 500, x.lord, 1) === true) return;
     const mil = x.dl === '軍事' || (x.dl === '均衡' && TK.S.t % 2);
     if (mil) { if (TK.qFull(x)) return; const emp = TK.freeSlot(x);
       for (const k of ['heiei', 'kobo']) { const i = x.b.findIndex(b => b && b.k === k), r = i >= 0 ? TK.upBld(f, id, i, 1) : emp >= 0 ? TK.build(f, id, emp, k, 1) : '';
@@ -613,6 +640,8 @@ G.TK = G.TK || {};
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("404_tk_city.js："+(e&&e.message));console.error("404_tk_city.js",e)}
 try{(function(){
+
+
 
 
 
@@ -656,17 +685,28 @@ G.TK = G.TK || {};
       x.tr = Object.assign({}, x.cap ? st.cap : x.o ? st.site : st.wild); } };
 
 
-  TK.recruit = function (f, id, k, n) { const x = X(id), m = MN();
-    if (!TK.own(x, f) || !x.city) return '只有城可以徵兵';
-    if (!TK.heiei(x)) return '要先蓋兵營';
-    if (!m.types[k]) return '無此兵種';
-    n = Math.min(n, TK.recruitLeft(f, id)); if (n <= 0) return '本回合徵兵已達上限（兵營 Lv' + TK.heiei(x) + ' × ' + (m.recruitK + TK.TV(f, 'recruit')) + '）';
-    if (x.pop - n * m.popPerTeam < 500) return '人口不足';
-    const c = TK.troopCost(k, n, f); if (TK.ZONE) { const zk = 1 - TK.ZONE.val(x, 'recC') - (k === 'teppo' || k === 'tate' ? TK.ZONE.val(x, 'costW') : 0); if (zk < 1) for (const r in c) c[r] = Math.round(c[r] * zk); } if (!TK.afford(f, c)) return '資源不足：' + TK.costTxt(c);
-    if (!x.rc) { if (FS(f).cmd <= 0) return '命令不足'; FS(f).cmd--; }
-    TK.pay(f, c); x.pop -= n * m.popPerTeam; x.tr[k] = (x.tr[k] || 0) + n;
-    const before = Math.floor((x.rc || 0) / 5); x.rc = (x.rc || 0) + n; if (!TK.cv(x, 'recNoSec') && !(TK.ZONE && TK.ZONE.fn(x, 'noSecRec'))) x.dev.sec = Math.max(0, x.dev.sec - (Math.floor(x.rc / 5) - before) * m.secPer5);
-    if (f === TK.S.pf) TK.log(id, { k: 'rec', tt: k, n }); return true; };
+  TK.v5Fix = function (fresh) { const S = TK.S; if (!S || S.v5) return; if (!fresh) { for (const id in S.X) { const x = S.X[id]; x.pop = Math.round((x.pop || 0) * 10); } for (const a of S.A || []) { a.fx = a.fx || MN().ration.base; a.fd = a.fx; delete a.ns; } } S.v5 = 1; };
+
+
+
+  const MIX0 = { war: { musha: 2, yari: 2, teppo: 1 }, plot: { nin: 1, yumi: 2, yari: 2 }, calm: { yari: 2, tate: 1, yumi: 2 }, guard: { tate: 2, yumi: 2, yari: 1 } };
+  TK.mixOf = f => { const F = FS(f); return F.mix || (F.mix = Object.assign({}, MIX0[TK.D.FB[f].pers] || MIX0.calm)); };
+  TK.levy = function (id) { const x = X(id), L = MN().levy; if (!x || !x.o) return 0; let sec = L.siteSec; if (x.city) sec = x.dev.sec; else { const c = (TK.D.RS[TK.D.S[id].r] || []).find(q => X(q).city && X(q).o === x.o); if (c) sec = X(c).dev.sec; }
+    return Math.round(x.pop * sec / L.popK / 100 + (x.city ? TK.heiei(x) * L.heiei * (1 + TK.polV(x.o, 'jobi')) : 0)); };
+  TK.levyTot = f => TK.sitesOf(f).reduce((a, id) => a + TK.levy(id), 0);
+  TK.armyTot = function (f) { let s = 0; for (const id of TK.sitesOf(f)) { s += TK.teams(X(id).tr); for (const w of X(id).wd || []) s += w[1]; } for (const a of TK.S.A) if (a.f === f) s += TK.teams(a.tr); return s; };
+  TK.recSpd = (f, x) => Math.round(TK.recruitCapZ(f, x) * (1 + TK.polV(f, 'toji') + (TK.cv(x, 'recNoSec') ? 0.2 : 0) + (TK.ZONE && TK.ZONE.fn(x, 'noSecRec') ? 0.2 : 0)));
+  function recCost(f, x, k) { const c = TK.troopCost(k, 1, f); if (TK.ZONE) { const zk = 1 - TK.ZONE.val(x, 'recC') - (k === 'teppo' || k === 'tate' ? TK.ZONE.val(x, 'costW') : 0); if (zk < 1) for (const r in c) c[r] = Math.round(c[r] * zk); } return c; }
+  TK.recCost = recCost;
+  TK.autoRec = function (f) { const F = FS(f), m = MN(); F.recW = ''; for (const id of TK.citiesOf(f)) X(id).rc = 0; if (!F.alive) return; if (F.recOff) { F.recW = '補兵已暫停'; return; }
+    let room = TK.levyTot(f) - TK.armyTot(f); if (room <= 0) { F.recW = '兵力已到上限'; return; }
+    const B = TK.budget(f), P = m.pay || {}, pe = m.payEvery || 3, mix = TK.mixOf(f), keep = TK.payOf(f) + TK.polCost(f); let g = B.g - TK.polCost(f) / pe + F.res.gold / 40, fo = B.f + F.res.food / 40;
+    const cnt = {}; for (const k of TK.TT) cnt[k] = 0; for (const id of TK.sitesOf(f)) for (const k in X(id).tr) cnt[k] += X(id).tr[k]; for (const a of TK.S.A) if (a.f === f) for (const k in a.tr) cnt[k] += a.tr[k];
+    for (const id of TK.citiesOf(f).sort((a, b) => TK.teams(X(a).tr) - TK.teams(X(b).tr))) { const x = X(id); let n = Math.min(TK.recSpd(f, x), room, TK.garCap(x) - TK.teams(x.tr)); if (!TK.heiei(x)) continue; const got = {};
+      while (n > 0) { const L = TK.TT.filter(k => mix[k] > 0).sort((a, b) => cnt[a] / mix[a] - cnt[b] / mix[b]); let ok = null; for (const k of L) { const c = recCost(f, x, k); if (g * pe < (P[k] || 4) || fo < m.upkeep) continue; if (F.res.gold - (c.gold || 0) < keep || Object.keys(c).some(r => r !== 'gold' && (F.res[r] || 0) < c[r])) continue; ok = [k, c]; break; }
+        if (!ok) { F.recW = F.res.gold < keep + 100 ? '金不足，補兵變慢' : fo < m.upkeep ? '糧不足，補兵停止' : '收入養不起更多兵'; break; }
+        const [k, c] = ok; for (const r in c) F.res[r] -= c[r]; x.tr[k] = (x.tr[k] || 0) + 1; cnt[k]++; got[k] = (got[k] || 0) + 1; x.rc++; room--; n--; g -= (P[k] || 4) / pe; fo -= m.upkeep; }
+      if (f === TK.S.pf) for (const k in got) TK.log(id, { k: 'rec', tt: k, n: got[k] }); if (room <= 0) break; } };
 
 
   TK.trainCap = f => Math.max(1, ...TK.citiesOf(f).map(id => TK.heiei(X(id))));
@@ -684,15 +724,28 @@ G.TK = G.TK || {};
 
 
   TK.fortGain = (amt, hn, f) => { const h = TK.hs(hn); return Math.round(amt / 100 * MN().defPer100 * (1 + (h[3] + h[2]) / 200) * (1 + TK.TV(f || TK.S.H[hn].f, 'fortK') + TK.hv(hn, 'fortK', 'a'))); };
-  TK.fortify = function (f, id, res, amt, hn) { const x = X(id), m = MN(), s = FS(f), h = TK.S.H[hn];
+  TK.fortify = function (f, id, res, amt, hn, free) {     const x = X(id), m = MN(), s = FS(f), h = TK.S.H[hn];
     if (!TK.own(x, f)) return '不是自己的領地';
     if (x.def.lv >= TK.defCap(id)) return '城防已達上限 Lv' + TK.defCap(id);
     if (!h || h.f !== f || h.busy || h.arm) return '武將本回合已行動';
     if ((s.res[res] || 0) < amt) return '資源不足：' + TK.RN[res] + amt;
-    if (s.cmd <= 0) return '命令不足'; s.cmd--;
+    if (!free) { if (s.cmd <= 0) return '命令不足'; s.cmd--; }
     s.res[res] -= amt; h.busy = 1; TK.JOB.add({ n: hn, f, k: 'fort', id, v: Math.round(TK.fortGain(amt, hn) * (1 + TK.bonus(x, 'defXp'))), si: 3 });
     if (f === TK.S.pf) TK.log(id, { k: 'fort', hn, lv: x.def.lv }); return true; };
   TK.fortAdd = function (id, v) { const x = X(id), m = MN(); x.def.xp += v; while (x.def.lv < TK.defCap(id) && x.def.xp >= m.defNeed) { x.def.xp -= m.defNeed; x.def.lv++; } if (x.def.lv >= TK.defCap(id)) x.def.xp = 0; };
+
+
+  TK.aiFort = function (f) { const S = TK.S, s = FS(f); if (s._fo === S.t || s.cmd <= 0) return false; s._fo = S.t; const grow = TK.aiGrow(f), cap = s.capId; if (s.res.gold < TK.reserve(f).gold + (grow ? 900 : 1500)) return false;
+    const hos = new Set(Object.keys(S.X).filter(id => X(id).o && X(id).o !== f).map(id => TK.D.S[id].r)), edge = id => [TK.D.S[id].r].concat(TK.D.R[TK.D.S[id].r].adj).some(r => hos.has(r));
+    const L = TK.citiesOf(f).filter(id => X(id).def.lv < (grow ? (id === cap ? 2 : 0) : Math.min(TK.defCap(id), X(id).hm + 1)) && !(S.JB || []).some(j => j.f === f && j.id === id && j.k === 'fort')).sort((a, b) => (b === cap) - (a === cap) || edge(b) - edge(a) || X(a).def.lv - X(b).def.lv);
+    const h = TK.freeHeroes(f).sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]; return !!(L.length && h && TK.fortify(f, L[0], 'gold', 500, h) === true); };
+
+
+  TK.prep = function (f, id) { const x = X(id), P = MN().prep, s = FS(f); if (!TK.own(x, f) || !x.city) return '只有城可以備戰'; if (TK.prepOn(x) || TK.prepRdy(x)) return '已經在備戰'; if (s.cmd <= 0) return '命令不足'; s.cmd--; x.prep = { r: TK.S.t + P.t, e: TK.S.t + P.t + P.keep }; return true; };
+  TK.prepOn = x => !!(x && x.prep && TK.S.t < x.prep.r);
+  TK.prepRdy = x => !!(x && x.prep && TK.S.t >= x.prep.r && TK.S.t < x.prep.e);
+
+  TK.ration = (f, x) => MN().ration.base + TK.polV(f, 'konida') + (TK.prepRdy(x) ? MN().prep.food : 0);
 
 
 
@@ -706,20 +759,23 @@ G.TK = G.TK || {};
     return { incG, incF: inc.food, g: incG - payT, f: inc.food - TK.upkeepOf(f) - mar, payT, up: TK.upkeepOf(f) }; };
   TK.reserve = f => ({ gold: TK.payOf(f) * 3, food: TK.upkeepOf(f) * 6 });
   TK.armyTurn = function () { const S = TK.S, m = MN(), need = {};
-    for (const id in S.X) { const x = S.X[id]; x.rc = 0;
+    for (const id in S.X) { const x = S.X[id]; if (x.prep && S.t >= x.prep.e) x.prep = null;
       if (x.wall) { const f = (((m.siege && m.siege.wallFix) || 0.25) + TK.TV(x.o, 'wallFix')) * (1 + TK.bonus(x, 'wallFix'));         x.wall = x.wall.map(L => L.map(v => Math.min(1, v + f))); if (x.wall.every(L => L.every(v => v >= 1))) x.wall = null; }
       if (x.bx) { const f = (m.siege && m.siege.wallFix) || 0.25; x.bx.forEach(q => { q.r = Math.min(1, q.r + f); }); }
       if (x.dfx && TK.DFX) TK.DFX.turnX(x);
       if (x.wd && x.wd.length) { const wt = TK.TV(x.o, 'woundT') + Math.min(3, Math.round(TK.bonus(x, 'wdT') + (TK.ZONE ? TK.ZONE.val(x, 'heal') * 5 : 0)));     x.wd = x.wd.filter(w => { if (--w[2] - wt > 0) return true; if (x.o) x.tr[w[0]] = (x.tr[w[0]] || 0) + w[1]; return false; }); }
       if (x.o && !(x.o in need)) need[x.o] = TK.upkeepOf(x.o); }
-    for (const a of S.A) { if (TK.supplied && !TK.supplied(a)) { a.ns = (a.ns || 0) + 1; if (a.ns >= 2) { for (const k in a.tr) a.tr[k] = Math.max(0, a.tr[k] - Math.max(1, Math.round(a.tr[k] * 0.1))); TK.addTr(a.tr, {}); if (a.u) a.u.forEach(u => { u.c = Math.min(u.c, a.tr[u.k] || 0); }); } } else a.ns = 0; }
+    for (const a of S.A) { const mx = a.fx || MN().ration.base; if (!TK.supplied || TK.supplied(a)) { a.fd = mx; continue; } a.fd = (a.fd == null ? mx : a.fd) - 1;
+      if (a.fd < 0) { for (const k in a.tr) a.tr[k] = Math.max(0, a.tr[k] - Math.max(1, Math.round(a.tr[k] * 0.1))); TK.addTr(a.tr, {}); if (a.u) a.u.forEach(u => { u.c = Math.min(u.c, a.tr[u.k] || 0); }); } }
     if (m.payEvery && S.t % m.payEvery === 0) for (const f in S.F) { const F = S.F[f]; if (!F.alive) continue; const g = TK.payOf(f); F.payLast = g; if (!g) continue;
       if (F.res.gold >= g) { F.res.gold -= g; F.unpaid = 0; continue; }
       F.res.gold = 0; F.unpaid = (F.unpaid || 0) + 1; const lose = m.payDesert || 0.05;
       for (const id of TK.sitesOf(f)) { const x = X(id), t = x.tr; for (const k in t) t[k] = Math.floor(t[k] * (1 - lose)); TK.addTr(t, {}); if (x.city) x.dev.sec = Math.max(0, x.dev.sec - (m.paySec || 3)); }
       if (f === S.pf && TK.log) TK.log(F.capId, { k: 'unpaid' }); }
+    if (m.payEvery && S.t % m.payEvery === 0 && TK.polPay) TK.polPay();
     for (const f in need) { const r = S.F[f].res; r.food -= need[f];
-      if (r.food < 0) { r.food = 0; for (const id of TK.sitesOf(f)) { const t = S.X[id].tr; for (const k in t) t[k] = Math.floor(t[k] * 0.9); TK.addTr(t, {}); } } } };
+      if (r.food < 0) { r.food = 0; for (const id of TK.sitesOf(f)) { const t = S.X[id].tr; for (const k in t) t[k] = Math.floor(t[k] * 0.9); TK.addTr(t, {}); } } }
+    for (const f in S.F) if (S.F[f].alive) TK.autoRec(f); };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("405_tk_army.js："+(e&&e.message));console.error("405_tk_army.js",e)}
@@ -777,8 +833,7 @@ G.TK = G.TK || {};
 
   TK.threats = function (f) { const S = TK.S; f = f || S.pf; return S.A.filter(a => a.f !== f && a.mode === 'atk' && a.tgt && S.X[a.tgt] && S.X[a.tgt].o === f && !(TK.allied && TK.allied(f, a.f)) && (TK.seen(TK.armyAt(a), f) || TK.bonus(S.X[a.tgt], 'warn') > 0 || (TK.ZONE && TK.ZONE.ffn(f, 'earlyWarn')))); };
 
-  TK.supplied = function (a) { const S = TK.S, D = TK.D, r = TK.armyAt(a), ok = rr => (D.RS[rr] || []).some(id => S.X[id].o && (S.X[id].o === a.f || (TK.allied && TK.allied(a.f, S.X[id].o))));
-    return ok(r) || (D.R[r].adj || []).concat(D.R[r].sea || []).some(ok); };
+  TK.supplied = function (a) { const S = TK.S, D = TK.D, r = TK.armyAt(a), ok = rr => (D.RS[rr] || []).some(id => S.X[id].o && (S.X[id].o === a.f || (TK.allied && TK.allied(a.f, S.X[id].o)))); return ok(r); };
 
 
   function cf(a, b) { const m = MN(); let s = 0, w = 0;
@@ -791,7 +846,7 @@ G.TK = G.TK || {};
   TK.power = function (side, foe) { const m = MN(), lv = side.f ? TK.S.F[side.f].lv : null; let p = 0;
     const V = TK.tvAll(side.f); for (const k in side.tr) p += side.tr[k] * 100 * (1 + m.lvHp * ((lv ? lv[k] : 1) - 1)) * (1 + ((V['atk_' + k] || 0) + (V['hp_' + k] || 0) + (V['def_' + k] || 0)) / 2);
     const L = side.H && side.H.length ? side.H.reduce((a, n) => a + TK.hs(n)[0], 0) / side.H.length : 40;
-    p *= (1 + L * m.leadK) * (foe ? cf(side.tr, foe.tr) : 1) * (side.def ? Math.sqrt(m.defMult[side.def - 1]) * (side.site && X(side.site).city ? m.cityWall : 1) : 1) * (side.k || 1) * (side.f ? 1 : TK.wildK()) * (1 - (foe ? TK.TV(foe.f, 'foeAtk') + TK.mvH(foe.H, 'foeAtk') : 0)) * (side.f && TK.S.F[side.f].feast ? 1 + TK.TV(side.f, 'feast') : 1)
+    p *= (1 + L * m.leadK) * (foe ? cf(side.tr, foe.tr) : 1) * (side.def ? Math.sqrt(m.defMult[side.def - 1]) * (side.site && X(side.site).city ? m.cityWall : 1) * (1 + (side.f ? TK.polV(side.f, 'joka') / 2 : 0)) : 1) * (side.k || 1) * (side.f ? 1 : TK.wildK()) * (1 - (foe ? TK.TV(foe.f, 'foeAtk') + TK.mvH(foe.H, 'foeAtk') : 0)) * (side.f && TK.S.F[side.f].feast ? 1 + TK.TV(side.f, 'feast') : 1)
       * (1 + (V.allAtk || 0) + (V.allDef || 0) + TK.mvH(side.H, 'allAtkM') + (side.def ? TK.mvH(side.H, 'defSiegeM') : 0));
     return p; };
   TK.siteSide = id => { const x = X(id); return { f: x.o, tr: x.tr, H: Object.keys(TK.S.H).filter(n => TK.S.H[n].f === x.o && x.o && TK.S.H[n].at === id && !TK.S.H[n].arm && !TK.S.H[n].cap), def: x.def.lv, site: id }; };
@@ -821,9 +876,9 @@ G.TK = G.TK || {};
     const food = TK.marchCost(tr); if (S.F[f].res.food < food) return '兵糧不足：糧' + food;
     if (!free) { if (S.F[f].cmd <= 0) return '命令不足'; S.F[f].cmd--; }
     S.F[f].res.food -= food; for (const k in tr) x.tr[k] -= tr[k]; TK.addTr(x.tr, {});
-    const a = { id: S.aid++, f, from, tgt: mode === 'amb' ? null : tgt, mode: mode || 'atk', path, i: 0, H: heroes.slice(), u: units.filter(u => u.c > 0).map(u => Object.assign({ n: u.n, k: u.k, c: u.c }, u.w ? { w: u.w } : {})),     tr: Object.assign({}, tr), t: 0, wait: mode === 'amb' ? m.ambushT : 0 };
+    const a = { id: S.aid++, f, from, tgt: mode === 'amb' ? null : tgt, mode: mode || 'atk', path, i: 0, H: heroes.slice(), u: units.filter(u => u.c > 0).map(u => Object.assign({ n: u.n, k: u.k, c: u.c }, u.w ? { w: u.w } : {})),     tr: Object.assign({}, tr), t: 0, wait: mode === 'amb' ? m.ambushT : 0, fx: TK.ration(f, x) }; a.fd = a.fx; if (TK.prepRdy(x)) a.pk = MN().prep.atk;
     for (const n of heroes) { S.H[n].arm = a.id; S.H[n].busy = 1; }
-    S.A.push(a); if (mode !== 'amb' && TK.onAttack) TK.onAttack(f, X(tgt).o); return a; };
+    S.A.push(a); if (mode !== 'amb' && X(tgt).o) { const V = S.F[X(tgt).o]; (V.hitBy = V.hitBy || {})[f] = S.t; }     if (mode !== 'amb' && TK.onAttack) TK.onAttack(f, X(tgt).o); return a; };
   TK.recall = function (a) { disband(a, a.from, 0); };
 
   TK.transfer = function (f, from, to, tr) { const a = X(from), b = X(to), r0 = TK.D.S[from].r, r1 = TK.D.S[to].r;
@@ -863,7 +918,7 @@ G.TK = G.TK || {};
     const pl = TK.TV(f, 'plunder'); if (pl && f && old && S.F[old]) { const r = S.F[old].res; for (const k in r) { const v = Math.floor(r[k] * pl); r[k] -= v; S.F[f].res[k] += v; } }
     if (old && f && old !== f && S.F[old] && S.F[f]) { const k0 = (x.city ? 0.3 : 0.1) / Math.max(1, TK.sitesOf(old).length), got = []; for (const r of TK.RES) { const v = Math.floor((S.F[old].res[r] || 0) * k0); if (v > 0) { S.F[old].res[r] -= v; S.F[f].res[r] = (S.F[f].res[r] || 0) + v; got.push(TK.RN[r] + ' +' + v); } } if (got.length && f === S.pf && S.F[f].capId) TK.log(S.F[f].capId, { k: 'big', n: '奪得倉庫　' + got.join('、') }); }
     if (old && x.cap && f && S.F[old] && S.F[old].items && S.F[old].items.length) { S.F[f].items = (S.F[f].items || []).concat(S.F[old].items); S.F[old].items = []; }
-    if (x.city) { x.dev.sec = Math.max(0, x.dev.sec + Math.round(m.capturedCity.sec * (1 - Math.min(1, TK.TV(f, 'newSec'))))); for (const k of ['agr', 'com', 'tec']) x.dev[k] = Math.round(x.dev[k] * m.capturedCity.dev); x.lord = ''; x.dl = ''; }
+    if (x.city) { x.dev.sec = Math.max(0, x.dev.sec + Math.round(m.capturedCity.sec * (1 - Math.min(1, TK.TV(f, 'newSec'))))); for (const k of ['agr', 'com', 'tec']) x.dev[k] = Math.round(x.dev[k] * m.capturedCity.dev); } x.lord = ''; x.dl = ''; x.prep = null;
     if (old && x.cap) { x.cap = 0; const cs = TK.citiesOf(old).sort((a, b) => X(b).pop - X(a).pop), nc = cs[0] || TK.sitesOf(old)[0];
       if (nc) { X(nc).cap = 1; S.F[old].capId = nc; const r = S.F[old].res; for (const k in r) r[k] = Math.floor(r[k] * (1 - m.capLoss)); ev.push({ k: 'move', f: old, to: nc }); } }
     for (const n in S.H) { const h = S.H[n]; if (h.at === id && h.f === old && !h.arm && !h.cap) { const to = nearestOwn(old, TK.D.S[id].r); if (to) h.at = to; } } };
@@ -877,26 +932,38 @@ G.TK = G.TK || {};
     if (field && lf && S.F[lf] && lf !== f) { const t = Math.min(2000, Math.floor(S.F[lf].res.food * 0.03)); if (t > 0) { S.F[lf].res.food -= t; fo += t; } }
     if (!g && !fo) return; S.F[f].res.gold += g; S.F[f].res.food += fo; if (f === S.pf && S.F[f].capId) TK.log(S.F[f].capId, { k: 'big', n: '戰利品　金 +' + g + '、糧 +' + fo }); }
   function feastSet(win, lose) { for (const f of [win, lose]) if (f && TK.S.F[f]) TK.S.F[f].feast = f === win && TK.TV(f, 'feast') ? 1 : 0; }
-  function applyField(A, B, r, amb, res, ev) { const m = MN(), W = res.win === 'A' ? A : B, Lz = res.win === 'A' ? B : A;
+
+  TK.awe = function (w, l, r, n, ev) { const S = TK.S, C = MN().awe, D = TK.D; if (!w || !l || w === l || !S.F[w] || !S.F[l] || !S.F[l].alive) return; const lv = n >= C.n[2] ? 3 : n >= C.n[1] ? 2 : n >= C.n[0] ? 1 : 0; if (!lv) return;
+    const n1 = [r].concat(D.R[r].adj), rs = lv === 1 ? [r] : lv === 2 ? n1 : [...new Set(n1.concat(...n1.map(q => D.R[q].adj)))], ids = []; let fl = 0, sc = 0;
+    if (S.t >= (S.F[l].awT || 0)) { S.F[l].awT = S.t + C.gap; for (const q of rs) for (const id of D.RS[q] || []) { const x = X(id); if (x.o !== l) continue; let hit = 0;
+      if (x.city) { const d = Math.min(x.dev.sec, C.sec[lv - 1]); if (d > 0) { x.dev.sec -= d; sc++; hit = 1; } }
+      if (!x.cap && x.def.lv < C.defMin) { const a0 = TK.teams(x.tr); for (const k in x.tr) { const m = Math.min(x.tr[k], Math.round(x.tr[k] * C.flee[lv - 1])); x.tr[k] -= m; } TK.addTr(x.tr, {}); const d = a0 - TK.teams(x.tr); if (d > 0) { fl += d; hit = 1; } } if (hit) ids.push(id); } }
+    for (const h of TK.heroesOf(w)) if (!TK.isLord(h)) S.H[h].loy = Math.min(TK.loyCap(h), S.H[h].loy + C.loy);
+    ev.push({ k: 'awe', a: w, b: l, r, lv, ids, fl, sc, sec: C.sec[lv - 1] }); };
+  function applyField(A, B, r, amb, res, ev) { const nL = (res.win === 'A' ? B : A).H.length; const m = MN(), W = res.win === 'A' ? A : B, Lz = res.win === 'A' ? B : A, wf = W.f, lf0 = Lz.f;
     wound(res.dA, A.from, A.f, A.H); wound(res.dB, B.from, B.f, B.H); if (TK.battleXp) TK.battleXp((res.win === 'A' ? A : B).H, (res.win === 'A' ? B : A).H, ev);
     spoils(W.f, W.tr, res.win === 'A' ? res.dA : res.dB, res.win === 'A' ? res.dB : res.dA); feastSet(W.f, Lz.f); lootWin(W.f, Lz.H, Lz.f, 1, ev);
     const back = nearestOwn(Lz.f, r); res.capK = TK.mvH(W.H, 'captK'); Lz.H = captureHeroes(Lz.H, W.f, !back, ev, res);
     ev.push({ k: 'field', r, a: A.f, b: B.f, win: W.f, amb: !!amb, ta: TK.teams(A.tr), tb: TK.teams(B.tr) });
-    syncU(W); disband(Lz, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(Lz.H, 'retreatCut')));     if (!TK.teams(W.tr)) disband(W, nearestOwn(W.f, r), 0); }
-  function applySiege(a, D, res, ev) { const S = TK.S, m = MN(), x = X(a.tgt), old = x.o;
+    syncU(W); disband(Lz, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(Lz.H, 'retreatCut')));     if (!TK.teams(W.tr)) disband(W, nearestOwn(W.f, r), 0); TK.awe(wf, lf0, r, nL, ev); }
+  function applySiege(a, D, res, ev) { const S = TK.S, m = MN(), x = X(a.tgt), old = x.o, r0 = TK.D.S[a.tgt].r, nL = (res.win === 'A' ? D.H : a.H).length;
+    if (old && x.cap && S.F[old] && (S.F[old].capHit || -99) < S.t - 9) { S.F[old].capHit = S.t; for (const h of TK.heroesOf(old)) if (!TK.isLord(h)) S.H[h].loy = Math.max(0, S.H[h].loy - 3); }
     wound(res.dA, a.from, a.f, a.H); if (TK.battleXp) TK.battleXp(res.win === 'A' ? a.H : D.H, res.win === 'A' ? D.H : a.H, ev); feastSet(res.win === 'A' ? a.f : old, res.win === 'A' ? old : a.f);
     if (res.win === 'A') { const otherSite = nearestOwn(old, TK.D.S[a.tgt].r, a.tgt); spoils(a.f, a.tr, res.dA, res.dB); lootWin(a.f, D.H, old, 0, ev); res.capK = TK.mvH(a.H, 'captK');
       if (!old) TK.addTr(a.tr, res.dB, TK.TV(a.f, 'kourei'));
       captureHeroes(D.H, a.f, !otherSite, ev, res).forEach(n => { if (otherSite) S.H[n].at = otherSite; });
       if (old && otherSite) TK.addTr(X(otherSite).tr, x.tr, 1 - m.retreatLoss);
       x.tr = {}; TK.takeSite(a.tgt, a.f, ev); ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: a.f, ta: TK.teams(a.tr) });
-      disband(a, a.tgt, 0); }
+      disband(a, a.tgt, 0); TK.awe(a.f, old, r0, nL, ev); }
     else { wound(res.dB, a.tgt, old, D.H); spoils(old, x.tr, res.dB, res.dA); lootWin(old, a.H, a.f, 0, ev); const back = nearestOwn(a.f, TK.D.S[a.tgt].r); res.capK = TK.mvH(D.H, 'captK'); a.H = captureHeroes(a.H, old, !back, ev, res);
-      ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: old, ta: TK.teams(a.tr), back, from: a.from }); disband(a, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(a.H, 'retreatCut'))); } }
+      ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: old, ta: TK.teams(a.tr), back, from: a.from }); disband(a, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(a.H, 'retreatCut'))); if (old) TK.awe(old, a.f, r0, nL, ev); } }
   const mine = (...fs) => TK.defer && fs.includes(TK.S.pf);
   TK.warStep = function () { const S = TK.S, m = MN(), ev = []; S.pend = S.pend || [];
-    for (const a of S.A.slice()) { if (a.i < a.path.length - 1 && (a.wt = (a.wt || 0) + 1) >= TK.legT(a, a.i)) { a.i++; a.wt = 0; if (a.i < a.path.length - 1 && TK.legT(a, a.i) === 1 && (TK.mvH(a.H, 'marchFast') > 0 || rnd() < TK.TV(a.f, 'march'))) a.i++; }     a.t++;
+    for (const a of S.A.slice()) { if (a.i < a.path.length - 1 && (a.wt = (a.wt || 0) + 1) >= TK.legT(a, a.i)) { a.i++; a.wt = 0; if (a.i < a.path.length - 1 && TK.legT(a, a.i) === 1 && !a.sy && (TK.mvH(a.H, 'marchFast') > 0 || rnd() < TK.TV(a.f, 'march'))) a.i++; } else if (a.i >= a.path.length - 1 && a.wt < 0) { a.wt++; a.hd = S.t; }         a.t++;
       if (a.t > m.marchFree) S.F[a.f].res.food = Math.max(0, S.F[a.f].res.food - TK.teams(a.tr) * m.marchExtra); }
+
+    { const by = {}; for (const a of S.A) if (a.mode === 'atk' && a.tgt && a.hd !== S.t && a.i >= a.path.length - 1 && X(a.tgt).o !== a.f) (by[a.f + '>' + a.tgt] = by[a.f + '>' + a.tgt] || []).push(a);
+      for (const k in by) { const L = by[k].slice(0, MN().ai.joint || 3), M0 = L[0]; for (const a of L.slice(1)) { TK.addTr(M0.tr, a.tr); M0.H = M0.H.concat(a.H); M0.u = M0.u.concat(a.u); M0.pk = Math.max(M0.pk || 0, a.pk || 0); M0.jn = (M0.jn || 1) + 1; for (const n of a.H) if (S.H[n]) S.H[n].arm = M0.id; S.A.splice(S.A.indexOf(a), 1); } } }
     const held = new Set();
 
     const byR = {}; for (const a of S.A) (byR[TK.armyAt(a)] = byR[TK.armyAt(a)] || []).push(a);
@@ -904,22 +971,22 @@ G.TK = G.TK || {};
       if (A.f === B.f || !S.A.includes(A) || !S.A.includes(B) || held.has(A) || held.has(B) || (TK.peace && TK.peace(A.f, B.f))) continue;
       const amb = A.mode === 'amb' ? A : B.mode === 'amb' ? B : null;
       if (mine(A.f, B.f)) { S.pend.push({ k: 'field', A: A.id, B: B.id, r, amb: amb ? amb.id : 0 }); held.add(A); held.add(B); continue; }
-      const SA = { f: A.f, tr: A.tr, H: A.H, k: amb === A && !TK.TV(B.f, 'shiki') ? m.ambush : 1 }, SB = { f: B.f, tr: B.tr, H: B.H, k: amb === B && !TK.TV(A.f, 'shiki') ? m.ambush : 1 }; if (TK.REIN) TK.REIN.auto(SA, SB, (TK.D.RS[r] || [])[0]);
+      const SA = { f: A.f, tr: A.tr, H: A.H, k: (amb === A && !TK.TV(B.f, 'shiki') ? m.ambush : 1) * (1 + (A.pk || 0)) }, SB = { f: B.f, tr: B.tr, H: B.H, k: (amb === B && !TK.TV(A.f, 'shiki') ? m.ambush : 1) * (1 + (B.pk || 0)) }; if (TK.REIN) TK.REIN.auto(SA, SB, (TK.D.RS[r] || [])[0]);
       const res = TK.fight(SA, SB);
       applyField(A, B, r, amb, res, ev); } }
 
-    for (const a of S.A.slice()) { if (!S.A.includes(a) || held.has(a) || a.i < a.path.length - 1) continue;
+    for (const a of S.A.slice()) { if (!S.A.includes(a) || held.has(a) || a.hd === S.t || a.i < a.path.length - 1) continue;
       if (a.mode === 'amb') { if (--a.wait <= 0) disband(a, a.from, 0); continue; }
       const x = X(a.tgt); if (x.o === a.f) { disband(a, a.tgt, 0); continue; }
       if (mine(a.f, x.o)) { S.pend.push({ k: 'siege', a: a.id, id: a.tgt }); held.add(a); continue; }
-      const D = TK.siteSide(a.tgt), A0 = { f: a.f, tr: a.tr, H: a.H }; if (TK.REIN) TK.REIN.auto(A0, D, a.tgt); applySiege(a, D, TK.fight(A0, D), ev); }
+      const D = TK.siteSide(a.tgt), A0 = { f: a.f, tr: a.tr, H: a.H, k: 1 + (a.pk || 0) }; if (TK.REIN) TK.REIN.auto(A0, D, a.tgt); applySiege(a, D, TK.fight(A0, D), ev); }
     TK.fallCheck(ev); return ev; };
 
   TK.battleOf = function (p) { const S = TK.S, m = MN(); if (p.k === 'exp') return TK.EXP ? TK.EXP.battleOf(p) : null;
     if (p.k === 'field') { const A = S.A.find(a => a.id === p.A), B = S.A.find(a => a.id === p.B); if (!A || !B) return null;
-      return { k: 'field', r: p.r, site: null, A: { f: A.f, tr: A.tr, H: A.H, u: A.u, k: p.amb === A.id && !TK.TV(B.f, 'shiki') ? m.ambush : 1 }, B: { f: B.f, tr: B.tr, H: B.H, u: B.u, k: p.amb === B.id && !TK.TV(A.f, 'shiki') ? m.ambush : 1 }, amb: p.amb === A.id && !TK.TV(B.f, 'shiki') ? 'A' : p.amb === B.id && !TK.TV(A.f, 'shiki') ? 'B' : '' }; }
+      return { k: 'field', r: p.r, site: null, A: { f: A.f, tr: A.tr, H: A.H, u: A.u, k: (p.amb === A.id && !TK.TV(B.f, 'shiki') ? m.ambush : 1) * (1 + (A.pk || 0)), pk: A.pk || 0 }, B: { f: B.f, tr: B.tr, H: B.H, u: B.u, k: (p.amb === B.id && !TK.TV(A.f, 'shiki') ? m.ambush : 1) * (1 + (B.pk || 0)), pk: B.pk || 0 }, amb: p.amb === A.id && !TK.TV(B.f, 'shiki') ? 'A' : p.amb === B.id && !TK.TV(A.f, 'shiki') ? 'B' : '' }; }
     const a = S.A.find(q => q.id === p.a); if (!a) return null; const D = TK.siteSide(p.id);
-    return { k: 'siege', r: TK.D.S[p.id].r, site: p.id, A: { f: a.f, tr: a.tr, H: a.H, u: a.u, k: 1 }, B: D, amb: '' }; };
+    return { k: 'siege', r: TK.D.S[p.id].r, site: p.id, A: { f: a.f, tr: a.tr, H: a.H, u: a.u, k: 1 + (a.pk || 0), pk: a.pk || 0 }, B: D, amb: '' }; };
   TK.resolve = function (p, res) { const S = TK.S, ev = []; if (p.k === 'exp') return TK.EXP.resolve(p, res || { win: 'B', dA: {} }); S.pend = S.pend.filter(q => q !== p); const b = TK.battleOf(p); if (!b) return ev;
     const live = !!res, ro = !res && TK.REIN ? TK.REIN.auto(b.A, b.B, b.site || (TK.D.RS[b.r] || [])[0]) : null;
     const pa0 = TK.power(b.A, b.B), pb0 = TK.power(b.B, b.A), n0 = ev.length; res = res || TK.fight(b.A, b.B);
@@ -951,74 +1018,62 @@ G.TK = G.TK || {};
 
   const MIX = { war: ['musha', 'yari', 'teppo'], plot: ['nin', 'yumi', 'yari'], calm: ['yari', 'tate', 'yumi'], guard: ['tate', 'yumi', 'yari'] };
   TK.hegemon = () => { const S = TK.S, c = S._hg && S._hg.t === S.t ? S._hg : null; if (c) return c.f; const n = Object.keys(S.X).length, L = {}; for (const id in S.X) if (S.X[id].o) L[S.X[id].o] = (L[S.X[id].o] || 0) + 1; let f = null; for (const k in L) if (L[k] > n * (MN().ai.hegemon || 0.25) && (!f || L[k] > L[f])) f = k; S._hg = { t: S.t, f }; return f; };
-  TK.aiWar = function (f) { const S = TK.S, m = MN(), fd = TK.D.FB[f], s = S.F[f], ai = m.ai;
-
-    const rv = TK.reserve(f), mg = ai.margin || 0.15, P = m.pay || {}, pe = m.payEvery || 3; let B = TK.budget(f);
-    if ((B.g < 0 && s.res.gold < rv.gold) || (B.f < 0 && s.res.food < rv.food)) aiCut(f, B);
-    const yr = TK.year(), hoard = ai.hoard || 20000, rich = s.res.gold > hoard, extra = rich ? (s.res.gold - hoard) / 30 : 0;
-    if (rich) for (const id of TK.citiesOf(f)) { const x = X(id), i = (x.b || []).findIndex(b => b && b.k === 'heiei'); if (i >= 0 && x.b[i].lv < Math.min(5, x.hm || 1) && !TK.qFull(x) && s.cmd > 1) TK.upBld(f, id, i); }
-    for (const id of TK.citiesOf(f)) { const x = X(id); if (!TK.heiei(x) || TK.teams(x.tr) >= ai.cityTeams + ai.cityTeamsPerHeiei * TK.heiei(x) + (ai.cityTeamsYr || 0) * (yr - 1) || s.res.gold < 300 + rv.gold || s.cmd <= 0) continue;
-      const k = MIX[fd.pers][Math.floor(rnd() * 3)], pk = (P[k] || P._ || 4) / pe, c = TK.troopCost(k, 1, f).gold || 60;
-      const n = Math.min(TK.recruitLeft(f, id), Math.floor((B.g + extra - mg * B.incG) / pk), Math.floor((B.f - mg * B.incF) / m.upkeep), Math.floor((s.res.gold - rv.gold - 300) / c)); if (n <= 0) continue;
-      if (TK.recruit(f, id, k, n) === true) { B.g -= n * pk; B.f -= n * m.upkeep; } }
-
+  const DB = k => { if (TK._aiDbg) TK._aiDbg[k] = (TK._aiDbg[k] || 0) + 1; };
+  const dist = (a, b) => { const p = TK.path(a, b); return p ? p.length - 1 : 99; };
+  const pick = (tr, n) => { const o = {}; let left = n; for (const k of Object.keys(tr).sort((a, b) => tr[b] - tr[a])) { const v = Math.min(tr[k], left); if (v > 0) { o[k] = v; left -= v; } if (!left) break; } return o; };
+  TK.aiWar = function (f) { const S = TK.S, m = MN(), P = TK.D.FB[f].pers, s = S.F[f], ai = m.ai, D = TK.D;
+    const rv = TK.reserve(f), B = TK.budget(f); if ((B.g < 0 && s.res.gold < rv.gold) || (B.f < 0 && s.res.food < rv.food)) aiCut(f, B);
     if (s.cmd > 1) { const ct = TK.citiesOf(f).find(id => TK.heiei(X(id))), h = TK.freeHeroes(f).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0])[0];
-      if (ct && h) { const k = MIX[fd.pers].slice().sort((a, b) => s.lv[a] - s.lv[b])[0]; TK.train(f, ct, k, h); } }
+      if (ct && h) { const k = MIX[P].slice().sort((a, b) => s.lv[a] - s.lv[b])[0]; TK.train(f, ct, k, h); } }
     try { aiDefend(f); } catch (e) { console.warn('tk aiDefend', e); }
+    const room = id => Math.max(0, TK.garCap(X(id)) - TK.teams(X(id).tr));
 
-    for (const id of TK.citiesOf(f)) { const x = X(id), r0 = TK.D.S[id].r; let spare = TK.teams(x.tr) - ai.cityTeams; if (spare <= 0) continue;
-      for (const r of [r0].concat(TK.D.R[r0].adj)) for (const to of TK.D.RS[r]) { const y = X(to); if (y.o !== f || y.city || spare <= 0) continue; const need = ai.siteMin - TK.teams(y.tr); if (need <= 0) continue;
-        const n = Math.min(need, spare), tr = {}; let left = n; for (const k in x.tr) { const v = Math.min(x.tr[k], left); if (v > 0) { tr[k] = v; left -= v; } if (!left) break; }
-        if (TK.transfer(f, id, to, tr) === true) spare -= n; } }
+    for (const id of TK.citiesOf(f)) { const x = X(id), r0 = D.S[id].r; let spare = TK.teams(x.tr) - ai.cityTeams; if (spare <= 0) continue;
+      for (const r of [r0].concat(D.R[r0].adj)) for (const to of D.RS[r]) { const y = X(to); if (y.o !== f || y.city || spare <= 0) continue; const n = Math.min(ai.siteMin - TK.teams(y.tr), spare); if (n > 0 && TK.transfer(f, id, to, pick(x.tr, n)) === true) spare -= n; } }
 
-    if (yr >= (ai.lateYear || 99) && S.t % 3 === f.length % 3) { const own = TK.sitesOf(f), enemyR = new Set(Object.keys(S.X).filter(id => S.X[id].o && S.X[id].o !== f && !(TK.peace && TK.peace(f, S.X[id].o))).map(id => TK.D.S[id].r));
-      const front = r => enemyR.has(r) || TK.D.R[r].adj.some(q => enemyR.has(q));
-      for (const from of own) { const x = X(from), r0 = TK.D.S[from].r; if (front(r0)) continue; let sp = TK.teams(x.tr) - (x.city ? Math.round(ai.cityTeams * 0.5) : ai.siteMin); if (sp < 10) continue;
-        const to = own.filter(id => id !== from && front(TK.D.S[id].r) && (TK.D.S[id].r === r0 || TK.D.R[r0].adj.includes(TK.D.S[id].r))).sort((a, b) => (X(b).city ? 1 : 0) - (X(a).city ? 1 : 0))[0]; if (!to) continue;
-        const tr = {}; let left = sp; for (const k of Object.keys(x.tr).sort((a, b) => x.tr[b] - x.tr[a])) { const v = Math.min(x.tr[k], left); if (v > 0) { tr[k] = v; left -= v; } if (!left) break; } TK.transfer(f, from, to, tr); } }
+    if (S.t % 3 === f.length % 3) { const own = TK.sitesOf(f), enemyR = new Set(Object.keys(S.X).filter(id => S.X[id].o && S.X[id].o !== f && !(TK.peace && TK.peace(f, S.X[id].o))).map(id => D.S[id].r)), front = r => enemyR.has(r) || D.R[r].adj.some(q => enemyR.has(q));
+      for (const from of own) { const x = X(from), r0 = D.S[from].r; if (front(r0)) continue; const sp = TK.teams(x.tr) - (x.city ? Math.round(ai.cityTeams * 0.5) : ai.siteMin); if (sp < 10) continue;
+        const to = own.filter(id => id !== from && room(id) > 5 && (front(D.S[id].r) || (X(id).city && !x.city)) && (D.S[id].r === r0 || D.R[r0].adj.includes(D.S[id].r))).sort((a, b) => front(D.S[b].r) - front(D.S[a].r) || X(b).city - X(a).city)[0]; if (to) TK.transfer(f, from, to, pick(x.tr, Math.min(sp, room(to)))); } }
+    planWar(f); };
 
-    const late = TK.year() >= (ai.lateYear || 99) ? (ai.maxArmiesLate || ai.maxArmies) : ai.maxArmies;
-    const DB = k => { if (TK._aiDbg) TK._aiDbg[k] = (TK._aiDbg[k] || 0) + 1; };
-    if (TK.armiesOf(f).length >= late || s.cmd <= 0) return DB('busy');
-    const spare = id => { const y = X(id); return Math.max(0, Math.floor(TK.teams(y.tr) * (1 - ai.keep)) - (y.city ? 0 : ai.siteMin)); };
-    const mineS = TK.sitesOf(f), dpC = {}, dpOf = tgt => dpC[tgt] != null ? dpC[tgt] : (dpC[tgt] = TK.power(TK.siteSide(tgt)) * fakeK(TK.S.X[tgt] && TK.S.X[tgt].o, tgt));
-    let CL = [], noAv = 0; const find = reach => { let best = null; CL = []; for (const from of mineS) { const x = X(from), r0 = TK.D.S[from].r; let avail = Math.floor(TK.teams(x.tr) * (1 - ai.keep)); if (avail < (ai.minGo || 5)) { noAv = 1; continue; }
-      const GA = yr >= (ai.lateYear || 99) ? (ai.gatherLate || ai.gather || 1) : (ai.gather || 1), src = GA > 1 ? mineS.filter(id => id !== from && !X(id).cap && (TK.D.S[id].r === r0 || TK.D.R[r0].adj.includes(TK.D.S[id].r))).map(id => [id, spare(id)]).filter(q => q[1] >= 5).sort((a, b) => b[1] - a[1]).slice(0, GA - 1) : [];
-      for (const q of src) avail += q[1]; if (avail < (ai.minGo || 5) + 5) { noAv = 1; continue; }
-      const near = {}; near[r0] = 0; let fr = [r0]; for (let d = 1; d <= reach; d++) { const nx = []; for (const q of fr) for (const t of TK.D.R[q].adj.concat(reach > ai.reach && TK.hasPort(q) ? TK.D.R[q].sea || [] : [])) if (!(t in near)) { near[t] = d; nx.push(t); } fr = nx; }
-      for (const r in near) for (const tgt of TK.D.RS[r]) { const y = X(tgt); if (y.o === f || TK.S.A.some(a => a.tgt === tgt && a.f === f) || (TK.peace && TK.peace(f, y.o))) continue;
-        const dp = dpOf(tgt), sc = dp * (1 + near[r] * 0.3) * (y.o && y.o === TK.hegemon() ? (ai.hegemonK || 0.6) : 1);     CL.push({ from, tgt, dp, sc, avail, src }); } } CL.sort((a, b) => a.sc - b.sc); return CL[0] || null; };
-    let best = find(ai.reach); if (!best && ai.reachMax > ai.reach) best = find(ai.reachMax);
-    if (!best) { if (noAv && !s.idleTgt) return DB('noAvail'); s.idle = (s.idle || 0) + 1; return DB('noTgt'); } s.idle = 0;
-    const seenT = new Set(), C3 = CL.filter(q => !seenT.has(q.tgt) && seenT.add(q.tgt)).slice(0, 3);
-    for (const cand of C3) { best = cand; const r = tryGo(best); if (r === 'go') return; } return;
-    function tryGo(best) {
-    const hs = TK.freeHeroes(f).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]).slice(0, TK.maxGen(best.tgt)); if (!hs.length) return DB('noHero');
-    if (!hs.length) return DB('noHero');
-    const x = X(best.from), pool = Object.assign({}, x.tr), units = []; let left = best.avail;
-    for (const [id, n] of best.src || []) { const y = X(id); let l = n; for (const k of Object.keys(y.tr).sort((a, b) => y.tr[b] - y.tr[a])) { const v = Math.min(y.tr[k], l); if (v > 0) { pool[k] = (pool[k] || 0) + v; l -= v; } if (!l) break; } }
-    for (const n of hs) { if (left <= 0) break; const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; if (!k || !pool[k]) break;
-      const c = Math.min(TK.leadTeams(n), pool[k], left); units.push({ n, k, c }); pool[k] -= c; left -= c; }
-    if (!units.length) return 'none'; const tr = TK.unitsTr(units);
-    const my0 = TK.power({ f, tr, H: units.map(u => u.n) }), my = TK.REIN ? my0 * (1 + 0.8 * TK.REIN.expect(f, best.tgt) / Math.max(1, TK.teams(tr))) : my0; if (my < ai.ratio[fd.pers] * best.dp) {     if (TK._aiDbg) (TK._aiDbg.r = TK._aiDbg.r || []).push([Math.round(my), Math.round(best.dp), TK.teams(tr), best.avail, units.length]); return DB('weak'); }
-    if (s.res.food < TK.marchCost(tr) + TK.teams(tr) * m.marchExtra * 8 + TK.reserve(f).food) return DB('food');
-    DB('go'); go2(best, units, x); return 'go'; }
-    function go2(best, units, x) {
-    gatherTo(f, best); for (const u of units) u.c = Math.min(u.c, x.tr[u.k] || 0);
-    const ar = TK.march(f, best.from, best.tgt, units.filter(u => u.c > 0), 'atk');
-    if (ar && typeof ar === 'object') { const WL = (TK.D.N.warItem || {}).list || {}, inv = s.wi = s.wi || {}, ks = Object.keys(WL); for (let i = 0; i < 2 && ks.length; i++) { const k = ks[Math.floor(Math.random() * ks.length)]; if (!(inv[k] > 0) && s.res.gold > 6000 + WL[k].p) { s.res.gold -= WL[k].p; inv[k] = 1; } } ar.wi = ks.filter(k => inv[k] > 0).slice(0, 2); } } };
+  const val = x => (x.cap ? 5 : x.city ? 3 : 1);
+  function planWar(f) { const S = TK.S, D = TK.D, m = MN(), ai = m.ai, P = D.FB[f].pers, s = S.F[f], own = TK.sitesOf(f), grow = TK.aiGrow(f), hb = s.hitBy || {}; if (s.cmd <= 0) return DB('noCmd'); if (S.t - (s.wr == null ? -99 : s.wr) < ((ai.rest || {})[P] || 0)) return DB('rest');
+    const act = new Set(S.A.filter(a => a.f === f && a.mode === 'atk').map(a => a.tgt)); if (act.size >= (TK.citiesOf(f).length >= ai.foes2 ? 2 : 1)) return DB('busy');
+    const early = S.t < ai.lockYr * TK.D.N.turnsPerYear, retal = o => S.t - (hb[o] == null ? -99 : hb[o]) <= ai.retal;
+    const lock = o => early && P === 'war' && Object.keys(S.F).some(g => g !== f && S.F[g].alive && D.FB[g].pers === 'war' && S.F[g].lk && S.F[g].lk.o === o && S.t - S.F[g].lk.t < 18);
+    const okT = id => { const o = X(id).o; if (o === f || act.has(id)) return false; if (!o) return S.t >= ai.wildT; if (TK.peace && TK.peace(f, o)) return false; if (retal(o)) return true; return !grow && !lock(o); };
+    const ownR = new Set(own.map(id => D.S[id].r)), rr = new Set(); for (const r of ownR) for (const t of [r].concat(D.R[r].adj)) rr.add(t); let C = [...rr].flatMap(r => D.RS[r]).filter(okT);
+    if (!C.some(id => X(id).o)) for (const r of ownR) if (TK.hasPort(r)) for (const t of D.R[r].sea || []) C = C.concat(D.RS[t].filter(id => okT(id) && !C.includes(id)));
+    if (!C.length) { if (!grow) s.idle = (s.idle || 0) + 1; return DB('noTgt'); } s.idle = 0;
+    const lv = TK.armyTot(f) / Math.max(1, TK.levyTot(f)), full = lv >= ai.full[P]; if (!full) C = C.filter(id => X(id).o && retal(X(id).o)); if (!C.length) return DB('notFull');
+    const hs = TK.freeHeroes(f).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]); if (!hs.length) return DB('noHero'); const hg = TK.hegemon();
+    const dpOf = id => { const sd = TK.siteSide(id), n = TK.teams(sd.tr), rn = X(id).o && TK.REIN ? TK.REIN.cands(X(id).o, id, false, []).slice(0, 2).reduce((a, q) => a + q.n, 0) : 0; return TK.power(sd) * fakeK(X(id).o, id) * (1 + 0.8 * rn / Math.max(1, n)); };
+    const L = C.map(id => { const x = X(id), dp = dpOf(id); return { id, dp, sc: val(x) * (x.o && x.o === hg ? 1 / ai.hegemonK : 1) * (x.o && retal(x.o) ? 1.5 : 1) / (dp + 3000) }; }).sort((a, b) => b.sc - a.sc).slice(0, 8);
+    for (const q of L) { const M = muster(f, q, own, hs); if (!M || M.pw < ai.ratio[P] * q.dp) { DB('weak'); continue; } if (go(f, q.id, M)) { DB('go'); if (X(q.id).o) { s.lk = { o: X(q.id).o, t: S.t }; s.wr = S.t; } return; } DB('food'); } }
+
+  function muster(f, q, own, hs) { const S = TK.S, m = MN(), ai = m.ai, P = TK.D.FB[f].pers, r1 = TK.D.S[q.id].r, city = X(q.id).city, mg = TK.maxGen(q.id), need = ai.ratio[P] * q.dp;
+    const src = own.map(id => ({ id, d: dist(TK.D.S[id].r, r1), n: Math.floor(TK.teams(X(id).tr) * (1 - ai.keep[P])) - (X(id).city ? 0 : 4) })).filter(z => z.d <= (city ? 3 : 2) && z.n >= 5).sort((a, b) => b.n - a.n), arm = [], tr = {}, H = []; let pw = 0, hi = 0;
+    const re = TK.REIN ? TK.REIN.expect(f, q.id) : 0;
+    for (const z of src) { if (arm.length >= Math.min(ai.joint, S.F[f].cmd)) break; const u = [], pool = Object.assign({}, X(z.id).tr); let left = z.n;
+      for (let i = 0; i < mg && hi < hs.length && left > 0; i++) { const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; if (!k || !pool[k]) break; const c = Math.min(TK.leadTeams(hs[hi]), pool[k], left); u.push({ n: hs[hi++], k, c }); pool[k] -= c; left -= c; }
+      if (!u.length) break; arm.push({ from: z.id, d: z.d, u }); TK.addTr(tr, TK.unitsTr(u)); u.forEach(w => H.push(w.n)); pw = TK.power({ f, tr, H }) * (1 + 0.5 * re / Math.max(1, TK.teams(tr))); if (pw >= need * 1.05) break; }
+    return arm.length ? { arm, pw, n: TK.teams(tr) } : null; }
+  function go(f, tgt, M) { const S = TK.S, s = S.F[f], m = MN(), fd = M.arm.reduce((a, q) => a + TK.marchCost(TK.unitsTr(q.u)), 0); if (s.res.food < fd + M.n * m.upkeep * m.ration.base + TK.reserve(f).food) return 0;
+    const out = []; for (const q of M.arm) { const a = TK.march(f, q.from, tgt, q.u, 'atk'); if (a && typeof a === 'object') out.push(a); } if (!out.length) return 0;
+    const mx = Math.max(...out.map(a => Math.max(1, TK.eta(a)))); for (const a of out) { a.wt = -Math.max(0, mx - Math.max(1, TK.eta(a))); if (out.length > 1) a.sy = 1; }
+    const WL = (TK.D.N.warItem || {}).list || {}, inv = s.wi = s.wi || {}, ks = Object.keys(WL); for (let i = 0; i < 2 && ks.length; i++) { const k = ks[Math.floor(Math.random() * ks.length)]; if (!(inv[k] > 0) && s.res.gold > 6000 + WL[k].p) { s.res.gold -= WL[k].p; inv[k] = 1; } } out[0].wi = ks.filter(k => inv[k] > 0).slice(0, 2);
+    return 1; }
 
   function aiCut(f, B) { const m = MN(), P = m.pay || {}, pe = m.payEvery || 3, ai = m.ai, S = TK.S;
     let need = Math.ceil(Math.max(B.g < 0 ? -B.g / ((P.yari || 3) / pe) : 0, B.f < 0 ? -B.f / m.upkeep : 0) * 1.2); if (need <= 0) return;
     const hostile = r => (TK.D.RS[r] || []).some(id => { const o = X(id).o; return o && o !== f && !(TK.peace && TK.peace(f, o)); });
     const back = TK.sitesOf(f).filter(id => { const r = TK.D.S[id].r; return !hostile(r) && !TK.D.R[r].adj.some(hostile); }).sort((a, b) => TK.teams(X(b).tr) - TK.teams(X(a).tr));
     for (const id of back) { if (need <= 0) break; const x = X(id); let spare = TK.teams(x.tr) - (x.city ? ai.cityTeams / 2 : ai.siteMin); if (spare <= 0) continue;
-      for (const k of Object.keys(x.tr).sort((a, b) => (P[b] || 4) - (P[a] || 4))) { const v = Math.min(x.tr[k], spare, need); if (v <= 0) continue; x.tr[k] -= v; spare -= v; need -= v; x.pop += v * m.popPerTeam; }
+      for (const k of Object.keys(x.tr).sort((a, b) => (P[b] || 4) - (P[a] || 4))) { const v = Math.min(x.tr[k], spare, need); if (v <= 0) continue; x.tr[k] -= v; spare -= v; need -= v; }
       TK.addTr(x.tr, {}); } }
 
 
-
-  function aiDefend(f) { const S = TK.S, RC = Object.assign({ keepCity: 10, keepSite: 5 }, (TK.D.N.mil || {}).rein || {}), dbg = k => { if (TK._aiDbg) TK._aiDbg[k] = (TK._aiDbg[k] || 0) + 1; };
+  function aiDefend(f) { const S = TK.S, RC = Object.assign({ keepCity: 10, keepSite: 5 }, (TK.D.N.mil || {}).rein || {}), dbg = DB;
     const inc = {}; for (const a of TK.threats(f)) { if (TK.eta(a) > 3) continue; inc[a.tgt] = (inc[a.tgt] || 0) + TK.teams(a.tr); }
     for (const id in inc) { const x = X(id), r0 = TK.D.S[id].r, need = Math.ceil(inc[id] * 1.1) - TK.teams(x.tr); dbg('threat'); if (need <= 0) { dbg('defOk'); continue; }
       let got = 0; const src = []; for (const r of [r0].concat(TK.D.R[r0].adj)) for (const sid of TK.D.RS[r] || []) { const y = X(sid); if (sid === id || !y || y.o !== f || inc[sid]) continue; const spare = TK.teams(y.tr) - (y.city ? RC.keepCity : RC.keepSite); if (spare > 0) src.push([sid, spare]); }
@@ -1028,7 +1083,6 @@ G.TK = G.TK || {};
       if (got >= need) { dbg('defSent'); continue; }
       if (!x.city && TK.teams(x.tr) + got < inc[id] * 0.6) { const to = nearestOwn(f, r0, id); if (to && X(to).city && TK.transfer(f, id, to, Object.assign({}, x.tr)) === true) { dbg('defRetreat'); continue; } }
       dbg(got ? 'defPart' : 'defNone'); } }
-  function gatherTo(f, best) { for (const [id, n] of best.src || []) { const y = X(id), tr = {}; let left = n; for (const k of Object.keys(y.tr).sort((a, b) => y.tr[b] - y.tr[a])) { const v = Math.min(y.tr[k], left); if (v > 0) { tr[k] = v; left -= v; } if (!left) break; } if (Object.keys(tr).length) TK.transfer(f, id, best.from, tr); } }
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("406_tk_war.js："+(e&&e.message));console.error("406_tk_war.js",e)}
@@ -1246,7 +1300,7 @@ G.TK = G.TK || {};
   function buildSiege(S, b, army) { const F = S.F, x = TK.S.X[b.site], C = SG(), lv = cl(x.def.lv, 1, 5), mult = defMult(x), cy = (F.y0 + F.y1) / 2;
     const sg = S.sg = { gw: F.big ? 60 : 50, gs: F.big ? 0.58 : 0.45, lines: [], B: [], eng: [], sty: TK.MAP && TK.MAP.rsty ? TK.MAP.rsty(b.r) : 'jp', tier: lv, mat: MAT[lv - 1], mult };
 
-    const wh = C.wallHp * mult * (1 + TVs(S, 1, 'wallK') + TVs(S, 1, 'kiwall') + TVs(S, 1, 'wallDef')), mkP = (L, g, top, bot, t) => { const hp = wh * (L.hk || 1) * (g ? C.gateK * (1 + TVs(S, 1, 'gate')) : t ? 1.5 : 1), yc = (top + bot) / 2, hw = g ? sg.gw : HW;
+    const wh = C.wallHp * mult * (1 + TVs(S, 1, 'wallK') + TVs(S, 1, 'kiwall') + TVs(S, 1, 'wallDef') + (x.o ? TK.polV(x.o, 'joka') : 0))    , mkP = (L, g, top, bot, t) => { const hp = wh * (L.hk || 1) * (g ? C.gateK * (1 + TVs(S, 1, 'gate')) : t ? 1.5 : 1), yc = (top + bot) / 2, hw = g ? sg.gw : HW;
       L.P.push({ str: 1, pc: 1, L, g, t: t ? 1 : 0, hw, hl: hw + (t ? TW : 0), hr: hw, top, bot, yc, x: LX(L, yc) - (t ? TW / 2 : 0), y: bot, hp, max: hp, side: 1, lad: null }); };
     let xs, bx, by;
     if (F.big) { xs = [2100, 1500, 900].slice(0, (C.linesHm || C.lines)[(C.linesHm ? Math.max(1, Math.min(5, x.hm || 1)) : lv) - 1]).reverse(); bx = 2720; by = 905; }
@@ -1595,6 +1649,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -1664,6 +1719,22 @@ G.TK = G.TK || {};
     const pri = T().pri[fd.pers] || T().pri.calm;
     for (const br of pri) { const L = T().list.filter(q => q.br === br && TK.techState(f, q.n).k === 'open').map(q => [q, TK.techCost(f, q.n, TK.techLv(f, q.n) + 1)]).sort((a, b) => a[1].rp - b[1].rp);
       for (const [q, c] of L) { if (s.res.gold < c.gold + 800) return;     if (TK.research(f, q.n) === true) return; } } };
+
+
+
+  const PL = () => (TK.D.N.pol || {}).list || [], PB = k => PL().find(q => q.k === k);
+  TK.polList = PL;
+  TK.polV = function (f, k) { const F = f && TK.S && FS(f), lv = F && F.pol && F.pol[k]; if (!lv) return 0; const q = PB(k); return q ? q.v[lv - 1] || 0 : 0; };
+  TK.polCost = (f, next) => { const P = (next ? FS(f).polN : FS(f).pol) || {}; let s = 0; for (const k in P) { const q = PB(k); if (q && P[k]) s += q.c[P[k] - 1]; } return s; };
+  TK.polLv = (f, k, next) => ((next ? FS(f).polN : FS(f).pol) || {})[k] || 0;
+  TK.setPol = function (f, k, lv) { const q = PB(k), F = FS(f); if (!q) return '沒有這項政策'; if (lv < 0 || lv > q.c.length) return '已達最高等級'; F.polN = F.polN || {}; if (lv) F.polN[k] = lv; else delete F.polN[k]; return true; };
+  TK.polPay = function () { const S = TK.S; for (const f in S.F) { const F = S.F[f]; if (!F.alive) continue; const P = F.polN = F.polN || {}; if (f !== S.pf) for (let i = 0; i < 40 && TK.polCost(f, 1) > F.res.gold; i++) { const k = Object.keys(P).sort((a, b) => PB(b).c[P[b] - 1] - PB(a).c[P[a] - 1])[0]; if (!k) break; TK.setPol(f, k, P[k] - 1); }     const c = TK.polCost(f, 1); if (!c) { F.pol = {}; continue; }
+      if (F.res.gold >= c) { F.res.gold -= c; F.pol = Object.assign({}, P); } else { F.pol = {}; F.polN = {}; if (f === S.pf && F.capId) TK.log(F.capId, { k: 'big', n: '金不足，政策全部停止' }); } } };
+
+  TK.aiPol = function (f) { const S = TK.S, F = FS(f), pe = TK.D.N.mil.payEvery || 3; if ((S.t + f.length) % 6 !== 0) return; const P = F.polN = F.polN || {}, L = (TK.D.N.pol.pri || {})[TK.D.FB[f].pers] || [], c = TK.polCost(f, 1), sp = TK.budget(f).g * pe - c;
+    if (sp < 0 && F.res.gold < Math.max(6000, c * 3)) { for (let i = 0; i < 3; i++) { const k = L.slice().reverse().find(k => P[k]); if (k) TK.setPol(f, k, P[k] - 1); } return; }
+    for (const k of L) { const q = PB(k), lv = P[k] || 0; if (!q || lv >= q.c.length) continue; const d = q.c[lv] - (lv ? q.c[lv - 1] : 0); if (d <= sp * 0.7 && F.res.gold > d * 4) { TK.setPol(f, k, lv + 1); return; } }
+    if (F.res.gold > 30000) { let n = 0; for (const k of L) { const q = PB(k), lv = P[k] || 0; if (q && lv < q.c.length && q.c[lv] * 5 < F.res.gold) { TK.setPol(f, k, lv + 1); if (++n >= 3) return; } } } };
 
 
   TK.techTurn = function () { const S = TK.S, out = [];
@@ -2038,9 +2109,14 @@ G.TK = G.TK || {};
   TK.hsBonus = n => { const b = HB(n).s, s = TK.hs(n); return s.map((v, i) => v - b[i]); };
 
 
+  const LT = [[/，?請主公示下方針。/, '先定個方針吧。'], [/，請主公示下。/, '？'], [/交給屬下看著/, '由我親自看著'], [/由主公親裁/, '由我親自處理'], [/主城諸事，聽候主公吩咐。/, '主城的事，我親自處理。'], [/一切聽從主公吩咐。/, '這裡的事，我自己決定。'], [/，只待主公一聲令下。/, '，出發！'], [/，主公三思。/, '，得再想想。'], [/，主公要多帶兵糧/, '，得多帶兵糧'], [/，主公要想清楚/, '，得想清楚'], [/守軍夠了，屬下守得住/, '守軍夠了，守得住'], [/屬下照這個安排去辦。/, '就照這個安排。'], [/屬下願領/, '我親自領'],
+    [/(在下|屬下)?奉(我家)?主公之命(特來|前來)?，?/, '我親自前來，'], [/主公派(在下|屬下)來/, '我親自來'], [/(在下|屬下)奉命(前來|來)?/, '我親自前來'], [/(在下|屬下)這就回去(稟報|覆命)/, '我這就回去準備'], [/我會轉告主公/, '我收下了'], [/主公聽了一定很高興/, '我很高興'], [/，?主公恐怕會不高興/, '，我不會忘記'], [/主公的意思是[，：]?/, '我的意思是，'], [/主公說了?，/, ''], [/我家主公/g, '我'], [/主公也?/g, '我'], [/(在下|屬下|末將)/g, '我']];
+  TK.lordTalk = (n, t) => { if (!t || !n || !S() || !H(n) || !TK.isLord(n)) return t; let q = String(t); for (const [a, b] of LT) q = q.replace(a, b); return q; };
+
+
   TK.xpNeed = () => 200;
   TK.mainSt = n => { const b = HB(n).s; return b.indexOf(Math.max(...b)); };
-  TK.gainXp = function (n, v) { const h = H(n); if (!h || !h.lv || h.dead) return; h.xp += Math.round(v); if (h.lv >= 50) { h.xp = 0; return; }
+  TK.gainXp = function (n, v) { const h = H(n); if (!h || !h.lv || h.dead) return; h.xp += Math.round(v * (1 + (h.f && TK.polV ? TK.polV(h.f, 'horo') : 0)));     if (h.lv >= 50) { h.xp = 0; return; }
     while (h.lv < 50 && h.xp >= TK.xpNeed(h.lv)) { h.xp -= TK.xpNeed(h.lv); h.lv++;
       const ms = TK.mainSt(n), cur = TK.hs(n); if (cur[ms] < 100) h.gr[ms]++;
       const O = [0, 1, 2, 3, 4].filter(i => i !== ms && cur[i] < 100); if (O.length) h.gr[O[Math.floor(rnd() * O.length)]]++;
@@ -2177,6 +2253,7 @@ G.TK = G.TK || {};
     for (const n in s.H) { const h = s.H[n]; if (!h.lv || h.dead) continue;
       if (h.learn) { h.busy = 1; if (--h.learn.left <= 0) { if (h.tr.length < TR().max) h.tr.push(h.learn.n); if (h.f === s.pf) ev.push({ k: 'learn', n, t: h.learn.n }); h.learn = null; TK.hBump(); } }
       if (!h.f || h.cap || TK.isLord(n)) continue;
+      if (season) { const v = TK.polV(h.f, 'hozen'); if (v) h.loy = Math.min(TK.loyCap(n), h.loy + v); }
       if (season && h.amb >= 70) h.loy = Math.max(h.loyMin || 0, h.loy - 1);
       const x = s.X[h.at]; if (x && x.city && x.o === h.f) h.loy = Math.min(TK.loyCap(n), h.loy + TK.cv(x, 'loyCity'));
       h.low = h.loy < 40 ? (h.low || 0) + 1 : 0;
@@ -2193,8 +2270,10 @@ G.TK = G.TK || {};
 
   TK.aiHero = function (f) { const s = S(), fs = s.F[f]; if (!fs || !fs.alive) return;
 
-    { const lords = new Set(Object.values(s.X).filter(x => x.lord).map(x => x.lord)); const L = TK.citiesOf(f).filter(id => { const x = s.X[id], h = x.lord && H(x.lord); return !h || h.f !== f || h.cap || h.dead; });
-      for (const id of L.sort((a, b) => s.X[a].dev.sec - s.X[b].dev.sec)) { const n = TK.heroesOf(f).filter(q => !TK.isLord(q) && !lords.has(q) && !H(q).arm && !H(q).cap && !H(q).learn).sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]; if (!n) break; if (TK.setLord(f, id, n) === true) lords.add(n); } }
+    { const lords = new Set(Object.values(s.X).filter(x => x.lord && x.city).map(x => x.lord)); const L = TK.citiesOf(f).filter(id => { const x = s.X[id], h = x.lord && H(x.lord); return !h || h.f !== f || h.cap || h.dead; });
+      for (const id of L.sort((a, b) => s.X[a].dev.sec - s.X[b].dev.sec)) { const n = TK.heroesOf(f).filter(q => !TK.isLord(q) && !lords.has(q) && !H(q).arm && !H(q).cap && !H(q).learn).sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]; if (!n) break; if (TK.setLord(f, id, n) === true) lords.add(n); }
+      const all = new Set(Object.values(s.X).filter(x => x.lord).map(x => x.lord)), idle = TK.heroesOf(f).filter(q => !TK.isLord(q) && !all.has(q) && !H(q).arm && !H(q).cap && !H(q).learn && !H(q).busy);
+      if (idle.length > 2) { const id = TK.sitesOf(f).filter(q => !s.X[q].city && !s.X[q].lord).sort((a, b) => s.X[b].lv - s.X[a].lv)[0]; if (id) TK.setRyo(f, id, idle.sort((a, b) => TK.hs(b)[3] - TK.hs(a)[3])[0]); } }
     for (const n of TK.heroesOf(f)) { if (fs.cmd <= 1) break; const h = s.H[n]; if (TK.isLord(n) || h.loy >= 50 || fs.res.gold < 3000) continue; TK.reward(f, n, h.loy < 35 ? 'g1000' : 'g500'); }
     if (fs.cmd > 2) { const W = TK.wildAt(f); if (W.length && rnd() < 0.12) {     const env = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0]; if (env) TK.visit(f, env, W[0]); } }
     if (fs.cmd > 2 && fs.res.gold > 6000 && rnd() < 0.15) { const L = TK.heroesOf(f).filter(n => !s.H[n].busy && !s.H[n].arm && !s.H[n].learn && s.H[n].tr.length < TR().max && TK.canLearnAt(n));
@@ -2227,7 +2306,7 @@ G.TK = G.TK || {};
   const K = TK.KIT, C = {};    
   function setPal(q) { C.ink = q.ink; C.sub = q.sub; C.gold = q.acc; C.dim = q.dim; C.red = q.ng; C.ok = q.ok; C.row = q.row; C.row2 = q.row2; C.line = q.line; }
   setPal(K.L); const WOOD = '#2a1a0c';
-  const PERS = { war: '好戰', plot: '謀略', calm: '穩健', guard: '守成' }, BODY = ['統', '武', '智', '政', '魅'];
+  const BODY = ['統', '武', '智', '政', '魅'];
   let B = [], reg = true; U._hits = () => B;     const ptr = new Map(); let pinch = null, maxSc = 0;
   const ctx = () => G.ctx, S = () => TK.S, D = () => TK.D, pf = () => TK.S.pf;
   const toast = t => G.UI.toast(t);
@@ -2260,7 +2339,7 @@ G.TK = G.TK || {};
   const RCOL = { gold: '#e0b23a', food: '#9cc25a', wood: '#b07a45', stone: '#a9a9b4', iron: '#7f9bc0' }, RICO = { gold: 'icon_gold', food: 'icon_food', wood: 'icon_wood', stone: 'icon_stone', iron: 'icon_iron' };
   function resChip(r, x, cy, v, d, cmp) { const c = ctx(); if (TK.U2 && TK.U2.draw('u2_res_' + r, x - 2, cy - 12, 24, 24)) {} else {     c.save(); c.beginPath(); c.arc(x + 10, cy, 10, 0, 7); c.fillStyle = RCOL[r]; c.fill(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,240,200,.85)'; c.stroke(); c.restore();
     if (!K.icon(RICO[r], x + 10, cy, 15)) G.txt(TK.RN[r], x + 10, cy + 0.5, 11, '#2a1a0c', 'center', G.FONT_S, 900); }
-    c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const lw = cmp ? -3 : c.measureText(TK.RN[r]).width, vx = x + 24 + lw + 3, vt = cmp && v >= 10000 ? (Math.floor(v / 1000) / 10) + '萬' : String(Math.floor(v));        
+    c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const lw = cmp ? -3 : c.measureText(TK.RN[r]).width, vx = x + 24 + lw + 3, vt = v >= 10000 ? (Math.floor(v / 1000) / 10) + '萬' : String(Math.floor(v));        
     if (!cmp) G.txt(TK.RN[r], x + 24, cy + 0.5, 12, RCOL[r], 'left', G.FONT_S, 900); G.txt(vt, vx, cy + (d ? -5 : 0.5), 12, '#f6ecd6', 'left', G.FONT, 900);
     let vw = (c.font = `900 ${12 * G.FS()}px ${G.FONT}`, c.measureText(vt).width); if (d) { const dt = (d > 0 ? '+' : '') + d; G.txt(dt, vx, cy + 8, 10, d > 0 ? '#a8d888' : '#e8806c', 'left', G.FONT, 900); c.font = `900 ${10 * G.FS()}px ${G.FONT}`; vw = Math.max(vw, c.measureText(dt).width); }
     return vx + vw - x; }
@@ -2320,19 +2399,22 @@ G.TK = G.TK || {};
   function drawHud2() { if (!V.more && ((V.army && S().A.some(a => a.id === V.army)) || (V.site && V.scr === 'region') || (V.scr === 'world' && V.wsel))) return;    
     const U2 = TK.U2, CARD = TK.CARD, fs = S().F[pf()], f = D().FB[pf()], T = G.SAFE.t, Lp = G.SAFE.l, Rp = G.SAFE.r, Bp = G.SAFE.b, W = G.LW, H = G.LH, c = ctx();
      
-    const tw = Math.min(W * 0.66, 700); { c.font = `900 ${15 * G.FS()}px ${G.FONT}`; const mw = t => c.measureText(String(t)).width, need = Math.min(tw, 8 + Lp + 42 + mw('第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()]) + 18 + ['gold', 'food', 'wood', 'stone', 'iron'].reduce((a, r) => a + 42 + mw(Math.floor(fs.res[r])), 0) + mw('令 ' + fs.cmd) + 18), g = c.createLinearGradient(0, 0, need + 40, 0); g.addColorStop(0, 'rgba(12,9,7,.86)'); g.addColorStop(Math.min(0.97, need / (need + 40)), 'rgba(12,9,7,.8)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, need + 40, 40); }    
-    if (!U2.draw('u2_top_fade', 0, T, tw, 40)) { const g = c.createLinearGradient(0, 0, tw, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, tw, 40); }
-    const sx = 8 + Lp; if (!U2.draw('u2_seal_round', sx, T + 4, 32, 32)) { c.fillStyle = '#9a2418'; c.beginPath(); c.arc(sx + 16, T + 20, 15, 0, 7); c.fill(); } G.txt('戰', sx + 16, T + 20.5, 15, '#f6e6d0', 'center', G.FONT_S, 900);
+    const nmT = f.n === f.lead ? f.n : f.n + '　' + f.lead, nz = W < 900 ? 15 : 17, nw2 = (c.font = `900 ${nz * G.FS()}px ${G.FONT_S}`, Math.min(W * 0.34, c.measureText(nmT).width + (W < 900 ? 84 : 140))), nix = W - 8 - Rp - 34 - 2 - nw2;    
+    const big = v => v >= 100000 ? Math.floor(v / 10000) + '萬' : v >= 10000 ? (Math.floor(v / 1000) / 10) + '萬' : String(Math.floor(v)), its = ['gold', 'food', 'wood', 'stone', 'iron'].map(r => ['u2_res_' + r, big(fs.res[r]), TK.RN[r], r === 'gold' || r === 'food' ? '#e8c25a' : '#e6dcc4', fs.res[r]]), tt = '第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()];
+    const sx = 8 + Lp, z1 = W < 900 ? 14 : 15; c.font = `900 ${z1 * G.FS()}px ${G.FONT_S}`; const dw = c.measureText(tt).width; c.font = `900 ${z1 * G.FS()}px ${G.FONT}`; const iw = its.map(q => 27 + Math.max(c.measureText(q[1]).width, 12)), room = nix - (sx + 42 + dw + 14) - 44, gp = Math.max(4, Math.min(16, (room - iw.reduce((a, v) => a + v, 0)) / 5)), need = sx + 42 + dw + 14 + iw.reduce((a, v) => a + v + gp, 0) + 44;
+    { const g = c.createLinearGradient(0, 0, need + 40, 0); g.addColorStop(0, 'rgba(12,9,7,.86)'); g.addColorStop(Math.min(0.97, need / (need + 40)), 'rgba(12,9,7,.8)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, need + 40, 40); }
+    if (!U2.draw('u2_top_fade', 0, T, need, 40)) { const g = c.createLinearGradient(0, 0, need, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, need, 40); }
+    if (!U2.draw('u2_seal_round', sx, T + 4, 32, 32)) { c.fillStyle = '#9a2418'; c.beginPath(); c.arc(sx + 16, T + 20, 15, 0, 7); c.fill(); } G.txt('戰', sx + 16, T + 20.5, 15, '#f6e6d0', 'center', G.FONT_S, 900);
     { const cp = fs.capId; if (cp && reg) B.push({ x: sx, y: T + 2, w: 36, h: 36, t: 'home', b: 1, f: () => { V.wsel = null; goRegion(D().S[cp].r, cp); panel({ k: 'city', id: cp }); } }); }
-    let x = sx + 42; const tt = '第 ' + TK.year() + ' 年　' + D().N.seasons[TK.season()]; G.txt(tt, x, T + 20.5, 15, '#f3e8d2', 'left', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; x += c.measureText(tt).width + 18;
-    const xEnd = tw - 20, item = (k, v, col) => { c.font = `900 ${15 * G.FS()}px ${G.FONT}`; const t = String(v), w2 = 26 + c.measureText(t).width; if (x + w2 > xEnd) return false; if (!U2.draw(k, x, T + 7, 26, 26)) K.icon(RICO[k.slice(7)] || 'icon_gold', x + 13, T + 20, 22); G.txt(t, x + 29, T + 20.5, 15, col || '#e8c25a', 'left', G.FONT, 900); x += w2 + 16; return true; };
-    item('u2_res_gold', Math.floor(fs.res.gold)); item('u2_res_food', Math.floor(fs.res.food)); { c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const t = '令 ' + fs.cmd; if (x + 60 < xEnd) { G.txt(t, x, T + 20.5, 15, fs.cmd ? '#f3e8d2' : '#ff9a8a', 'left', G.FONT_S, 900); x += c.measureText(t).width + 18; } }
-    for (const r of ['wood', 'stone', 'iron']) if (!item('u2_res_' + r, Math.floor(fs.res[r]), '#d8cbb0')) break;
+    let x = sx + 42; G.txt(tt, x, T + 20.5, z1, '#f3e8d2', 'left', G.FONT_S, 900); x += dw + 14;
+     
+    its.forEach((q, i) => { if (!U2.draw(q[0], x, T + 8, 24, 24)) K.icon(RICO[q[0].slice(7)] || 'icon_gold', x + 12, T + 20, 20); G.txt(q[1], x + 27, T + 14, z1, q[3], 'left', G.FONT, 900); G.txt(q[2], x + 27, T + 30, 10, '#cbbd9e', 'left', G.FONT_S, 900); x += iw[i] + gp; });
+    G.txt(String(fs.cmd), x + 10, T + 14, z1, fs.cmd ? '#f3e8d2' : '#ff9a8a', 'center', G.FONT, 900); G.txt('命令', x + 10, T + 30, 10, '#cbbd9e', 'center', G.FONT_S, 900);
      
     { const ss = 34, sxr = W - 8 - Rp - ss; medal(sxr + ss / 2, T + 20, ss, 'u2_ic_system', '', false, () => { sysTap(); panel({ k: 'sys' }); }); U._sysR = [sxr, T + 3, ss, ss];
-      c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const t = f.n === f.lead ? f.n : f.n + '　' + f.lead, w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = sxr - 2 - w2; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } G.txt(fit(t, w2 - 50, 17), ix + w2 / 2, T + 21, 17, '#f3e8d2', 'center', G.FONT_S, 900); }
+      if (!U2.draw('u2_ink_strip', nix, T - 4, nw2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(nix, T + 6, nw2, 30); } G.txt(fit(nmT, nw2 - (W < 900 ? 34 : 50), nz), nix + nw2 / 2, T + 21, nz, '#f3e8d2', 'center', G.FONT_S, 900); }
      
-    if (!V.pnl && !V.more) { const T2 = [['待決', (S().pend || []).length, () => TK.WAR && TK.WAR.next()], ['具申', TK.NEWS && TK.NEWS.gsCount ? TK.NEWS.gsCount() : 0, () => panel({ k: 'gushin' })], ['來使', (S().prop || []).length, () => { V.propHide = -1; panel({ k: 'prop' }); }]].filter(q => q[1]);
+    if (!V.pnl && !V.more) { const T2 = [['待決', (S().pend || []).length, () => TK.WAR && TK.WAR.next()], ['具申', TK.NEWS && TK.NEWS.gsCount ? TK.NEWS.gsCount() : 0, () => panel({ k: 'gushin' })], ['來使', (S().prop || []).length, () => { V.propHide = -1; panel({ k: 'prop' }); }], ['動向', TK.NEWS && TK.NEWS.nwCount ? TK.NEWS.nwCount() : 0, () => panel({ k: 'news' })]].filter(q => q[1]);
       T2.forEach(([t, n, fn], i) => { const tx = Lp, ty = (V.scr === 'region' ? 88 : 52) + T + i * 42, w2 = 132; if (!U2.draw('u2_ink_tag', tx - 6, ty, w2, 36)) { c.fillStyle = 'rgba(12,9,7,.82)'; c.fillRect(tx, ty + 3, w2 - 20, 30); } G.txt(t + '　' + KN(n), tx + 18, ty + 18.5, 16, i === 0 && t === '待決' ? '#e8c25a' : '#f3e8d2', 'left', G.FONT_S, 900); if (reg) B.push({ x: tx, y: ty, w: w2 - 16, h: 36, t: 'todo_' + t, f: fn }); }); }
     const by = H - 8 - Bp;    
      
@@ -2346,10 +2428,10 @@ G.TK = G.TK || {};
       CARD.btn(Lp + 12, by - 36, 110, 34, '返回', close, { fs: 15 }); CARD.btn(W - Rp - 12 - 160, by - 36, 160, 34, '開啟' + sd[0], () => { const fn = sd[3]; close(); fn(); }, { main: 1, fs: 15 }); return; }
     MAIN.forEach(([t, ic, fn], i) => medal(x0 + i * (s0 + gap), cy, s0, ic, t, false, fn));
      
-    { const ew = 120, ex = W - 10 - Rp - ew, eb = by - 36, cap = fs.capId, x1 = x0 + 4 * (s0 + gap) + s0 / 2 + 10; CARD.btn(ex, eb, ew, 34, '結束回合', endTurn, { main: 1, fs: 15 });
+    { const ew = 120, ex = W - 10 - Rp - ew, eb = by - 36, cap = fs.capId, x1 = x0 + 4 * (s0 + gap) + s0 / 2 + 10; CARD.btn(ex, eb, ew, 34, '結束回合', endTurn, { main: 1, fs: 15 }); endBadge(ex + ew - 6, eb + 1);
       const xs = V.scr === 'region' ? null : cap, nw = 92; if (xs && ex - nw - 8 > x1) CARD.btn(ex - nw - 8, eb, nw, 34, '進城', () => { V.wsel = null; goRegion(D().S[xs].r, xs); panel({ k: 'city', id: xs }); }, { fs: 15 });
       if (xs) { const X0 = S().X[xs], t = M.siteName(xs) + '　' + (X0.cap ? '主城直轄' : X0.lord ? '城主 ' + X0.lord : '無城主'), sw = Math.min(W * 0.4, 340); if (eb - 50 > H * 0.5) { if (!U2.draw('u2_ink_strip', W - Rp - sw, eb - 48, sw, 40)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(W - Rp - sw, eb - 44, sw, 32); } G.txt(fit(t, sw - 60, 16), W - Rp - sw / 2, eb - 27.5, 16, '#f3e8d2', 'center', G.FONT_S, 900); } } } }
-  function drawHud() { if (TK.U2 && TK.U2.meta && TK.CARD && !U.oldHud) { drawHud2(); drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else if (TK.NEWS && TK.NEWS.pending()) panel({ k: TK.NEWS.pending() }); else guide(); } return; } const fs = S().F[pf()], f = D().FB[pf()], y = 2 + G.SAFE.t, x0 = 4 + G.SAFE.l, W = G.LW - x0 * 2;
+  function drawHud() { if (TK.U2 && TK.U2.meta && TK.CARD && !U.oldHud) { drawHud2(); drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } return; } const fs = S().F[pf()], f = D().FB[pf()], y = 2 + G.SAFE.t, x0 = 4 + G.SAFE.l, W = G.LW - x0 * 2;
     if (!K.h3('ui_topbar', x0, y, W, 30)) box(x0, y, W, 30, 'rgba(26,15,12,.92)', '#c9a45c');
     M.crest(x0 + 18, y + 15, 11, f.col, M.crestOf(f.id));
     G.txt(TK.timeTxt(), x0 + 38, y + 15.5, 12, '#f0d896', 'left', G.FONT_S, 900);
@@ -2363,17 +2445,19 @@ G.TK = G.TK || {};
     const bw2 = Math.min(bw, Math.floor((G.LW - x0 * 2 - 74 - gap * (L.length - 1)) / L.length)), sm = bw2 < 64;    
     let bx = G.LW - x0 - (bw2 + gap) * L.length - 70;
     for (const [n, ic, fn] of L) { btn(bx, by, bw2, 36, n, fn, { off: !fn, fs: sm ? 12 : 14, icon: sm ? null : ic }); bx += bw2 + gap; }
-    sealBtn(G.LW - x0 - 66, by - 16, 62, 52, '結束回合', endTurn, 13);
-    if (!V.pnl) { const T2 = [['待決', (S().pend || []).length, () => TK.WAR && TK.WAR.next()], ['具申', TK.NEWS && TK.NEWS.gsCount ? TK.NEWS.gsCount() : 0, () => panel({ k: 'gushin' })], ['來使', (S().prop || []).length, () => { V.propHide = -1; panel({ k: 'prop' }); }]].filter(q => q[1]);    
+    sealBtn(G.LW - x0 - 66, by - 16, 62, 52, '結束回合', endTurn, 13); endBadge(G.LW - x0 - 8, by - 14);
+    if (!V.pnl) { const T2 = [['待決', (S().pend || []).length, () => TK.WAR && TK.WAR.next()], ['具申', TK.NEWS && TK.NEWS.gsCount ? TK.NEWS.gsCount() : 0, () => panel({ k: 'gushin' })], ['來使', (S().prop || []).length, () => { V.propHide = -1; panel({ k: 'prop' }); }], ['動向', TK.NEWS && TK.NEWS.nwCount ? TK.NEWS.nwCount() : 0, () => panel({ k: 'news' })]].filter(q => q[1]);    
       T2.forEach(([t, n, fn], i) => { const tx = G.SAFE.l + 6, ty = 50 + G.SAFE.t + i * 40, tw = 92; { const c = ctx(); c.fillStyle = 'rgba(14,10,8,.86)'; G.rr(tx, ty, tw, 32, 4); c.fill(); c.strokeStyle = 'rgba(201,164,92,.85)'; c.lineWidth = 1.2; G.rr(tx + .5, ty + .5, tw - 1, 31, 4); c.stroke(); }
         G.txt(t, tx + 12, ty + 16, 14, '#f3e8d2', 'left', G.FONT_S, 900); { const c = ctx(); c.fillStyle = '#b8352a'; c.beginPath(); c.arc(tx + tw - 16, ty + 16, 11, 0, 7); c.fill(); } G.txt(String(n), tx + tw - 16, ty + 16.5, 12, '#fff', 'center', G.FONT, 900);
         if (reg) B.push({ x: tx, y: ty, w: tw, h: 32, t: 'todo_' + t, f: fn }); }); }
-    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else if (TK.NEWS && TK.NEWS.pending()) panel({ k: TK.NEWS.pending() }); else guide(); } }                
-  function endTurn() { const fs0 = S().F[pf()]; if (fs0.cmd > 0 && !S().noCmdWarn && !(V.pnl && V.pnl.k === 'confirm')) { panel({ k: 'confirm', t: '還有 ' + fs0.cmd + ' 點命令沒用', sub: '要結束這一回合嗎？', yes: '結束回合', f: () => endTurn0(), opt: ['本局不再提醒', () => { S().noCmdWarn = !S().noCmdWarn; }, () => !!S().noCmdWarn] }); return; } endTurn0(); }    
+    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } }                
+  function endTurn() { endTurn0(); }    
+  function endBadge(x, y) { const n = S().F[pf()].cmd; if (!(n > 0)) return; const c = ctx(); c.fillStyle = '#b8352a'; c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); c.strokeStyle = '#f0d896'; c.lineWidth = 1.5; c.stroke(); G.txt('令' + (n > 9 ? '9+' : n), x, y + 0.5, 9, '#fff', 'center', G.FONT_S, 900); }
   function endTurn0() { if (TK.INTEL && TK.INTEL.check()) return; const t0 = S().t, r0 = Object.assign({}, S().F[pf()].res), ns0 = TK.sitesOf(pf()).length; const ev = TK.next(); V._ec = 1; if (ev) turnSum(t0, r0, ns0); if (!ev) { if (TK.INTEL && TK.INTEL.check()) return; if (S().pend && S().pend.length && TK.WAR) TK.WAR.next(); return; }
     { const th = TK.threats ? TK.threats() : []; V.warn = th.length ? { t: performance.now(), L: th.map(a => fname(a.f) + ' → ' + M.siteName(a.tgt)) } : null; }    
-    if (S().pend && S().pend.length && TK.WAR) { TK.WAR.ev = (S().rep || []).slice(); TK.WAR.next(); }    
-    else if (S().rep && S().rep.length) panel({ k: 'report', L: S().rep.slice() }); else if (S().P.some(q => q.by === pf())) panel({ k: 'pris' }); const EM = { tech: q => '研發「' + q.n + '」Lv' + q.to, lvup: q => q.n + ' 升到 Lv' + q.lv, trait: q => q.n + ' 得到特性「' + q.t + '」', learn: q => q.n + ' 學會「' + q.t + '」', defect: q => q.n + ' 離開了', annex: q => fname(q.f) + ' 勸降了 ' + fname(q.g), alEnd: q => '與' + fname(q.g) + '的同盟到期', aiBreak: q => fname(q.f) + ' 撕毀了同盟', tri: q => (q.out ? '進貢給' + fname(q.f) : fname(q.f) + ' 進貢') + ' 金 ' + q.v, pmOk: q => fname(q.f) + '：感謝出兵相助', pmFail: q => fname(q.f) + '：答應的出兵沒有兌現' }, msgs = ev.map(([id, q]) => EM[q.k] ? EM[q.k](q) : M.siteName(id) + '：' + qName(q) + ' 完成'); toast(TK.timeTxt() + (msgs.length ? '　' + msgs.slice(0, 2).join('、') + (msgs.length > 2 ? ' 等' + msgs.length + '項' : '') : '')); if (TK.CL && TK.CL.showBig) TK.CL.showBig(); }    
+    const bigN = TK.NEWS && TK.NEWS.big ? TK.NEWS.big() : [];    
+    if (S().pend && S().pend.length && TK.WAR) { TK.WAR.ev = (S().rep || []).concat(bigN); TK.WAR.next(); }    
+    else if ((S().rep && S().rep.length) || bigN.length) panel({ k: 'report', L: (S().rep || []).concat(bigN) }); else if (S().P.some(q => q.by === pf())) panel({ k: 'pris' }); const EM = { tech: q => '研發「' + q.n + '」Lv' + q.to, lvup: q => q.n + ' 升到 Lv' + q.lv, trait: q => q.n + ' 得到特性「' + q.t + '」', learn: q => q.n + ' 學會「' + q.t + '」', defect: q => q.n + ' 離開了', annex: q => fname(q.f) + ' 勸降了 ' + fname(q.g), alEnd: q => '與' + fname(q.g) + '的同盟到期', aiBreak: q => fname(q.f) + ' 撕毀了同盟', tri: q => (q.out ? '進貢給' + fname(q.f) : fname(q.f) + ' 進貢') + ' 金 ' + q.v, pmOk: q => fname(q.f) + '：感謝出兵相助', pmFail: q => fname(q.f) + '：答應的出兵沒有兌現' }, msgs = ev.map(([id, q]) => EM[q.k] ? EM[q.k](q) : M.siteName(id) + '：' + qName(q) + ' 完成'); if (msgs.length && V.tsum) { V.tsum.L.push(msgs.slice(0, 3).join('、') + (msgs.length > 3 ? ' 等 ' + msgs.length + ' 項' : '')); } if (TK.CL && TK.CL.showBig) TK.CL.showBig(); }    
    
   function turnSum(t0, r0, ns0) { const f = S().F[pf()], L = [], d = TK.RES.map(r => [r, Math.round(f.res[r] - r0[r])]).filter(q => q[1]);
     L.push(d.length ? d.map(([r, v]) => TK.RN[r] + (v > 0 ? '+' : '') + v).join('　') : '資源沒有變化');
@@ -2392,7 +2476,7 @@ G.TK = G.TK || {};
     else { seq = ['v:{L}，鄰國都在看我們怎麼出手。', 'v:先跟一家交好，背後就安心了。送個禮、談同盟，都能從外交開始。'];
       opts = [{ t: '去外交', main: 1, f: () => { V.pnl = { k: 'dipl' }; } }, { t: '之後再說', f: () => { V.pnl = null; } }]; }
     const fill = x => x.replace(/\{L\}/g, '主公').replace(/^v:/, ''); panel({ k: 'talk', id: cap, i: 0, seq: seq.map(x => ({ s: 'R', t: fill(x) })), L: { n: f.lead, bu: bu(f.lead) }, R: { n: ad, bu: bu(ad) }, opts, title: [lordN ? '城主建言' : '家臣建言', '斥候回報', '外交'][t - 1] }); }
-  function drawTurnSum() { const w = V.tsum; if (!w || V.pnl || performance.now() - w.t > 5000) return; const c = ctx(), a = Math.min(1, (5000 - (performance.now() - w.t)) / 600); c.font = `900 ${12 * G.FS()}px ${G.FONT}`;
+  function drawTurnSum() { const w = V.tsum; if (!w || V.pnl || (S().pend || []).length) return; if (!w.s) { w.s = 1; w.t = performance.now(); } if (performance.now() - w.t > 5000) return;      const c = ctx(), a = Math.min(1, (5000 - (performance.now() - w.t)) / 600); c.font = `900 ${12 * G.FS()}px ${G.FONT}`;
     const tw = Math.min(G.LW - 40, Math.max(...w.L.map(t => c.measureText(t).width)) + 40), x = G.LW / 2 - tw / 2, y = (V.warn && performance.now() - V.warn.t < 5000 ? 112 : 70) + G.SAFE.t, h = 26 + w.L.length * 18;
     c.save(); c.globalAlpha = a; box(x, y, tw, h, 'rgba(26,15,12,.9)', '#c9a45c', 6); G.txt(w.n, x + tw / 2, y + 12, 12, '#f0d896', 'center', G.FONT_S, 900); w.L.forEach((t, i) => G.txt(fit(t, tw - 24, 12), x + tw / 2, y + 30 + i * 18, 12, '#efe6d2', 'center', G.FONT, 700)); c.restore(); }
    
@@ -2464,7 +2548,7 @@ G.TK = G.TK || {};
       back: close, act: tab === 'look' ? (myC ? ['進城', () => { V.wsel = null; goRegion(r0, myC); panel({ k: 'city', id: myC }); }] : ['查看區域', () => goRegion(r0)]) : ['出征', () => panel({ k: 'tgts', reg: r0 }), { off: !en.length, why: '這一區沒有可以出征的據點' }] }); }
   function siteCard2(id) { const s = D().S[id], x = S().X[id], inc = TK.siteIncome(id), fogd = x.o !== pf() && TK.seen && !TK.seen(s.r), mine = x.o === pf(), close = () => { V.site = null; }, tab = ctOf('s' + id) || 'sum';
     const tabs = [['sum', '概況'], ['mil', '軍情']].concat(mine && !x.city ? [['up', '建設']] : []), rows = [];
-    if (tab === 'sum') { if (x.city) rows.push(['本丸', 'Lv' + x.hm + '・治安 ' + Math.round(x.dev.sec)]); else rows.push(['等級', 'Lv' + x.lv + '・產物 ' + s.prod + (s.port ? '・港' : '')]); rows.push(['人口', x.pop + '／' + TK.popCap(x)], ['收入', fogd ? '？' : TK.RES.filter(q => inc[q]).map(q => TK.RN[q] + inc[q]).join('　') || '無', '#2e7d32']); if (x.city) rows.push(['城主', fogd ? '？' : (x.lord || '—') + (x.dl ? '（委任：' + x.dl + '）' : '')]); if (x.q) rows.push(['工程', qName(x.q) + '・剩 ' + x.q.left + ' 回合', '#9a5a10']); }
+    if (tab === 'sum') { if (x.city) rows.push(['本丸', 'Lv' + x.hm + '・治安 ' + Math.round(x.dev.sec)]); else rows.push(['等級', 'Lv' + x.lv + '・產物 ' + s.prod + (s.port ? '・港' : '')]); rows.push(['人口', x.pop + '／' + TK.popCap(x)], ['收入', fogd ? '？' : TK.RES.filter(q => inc[q]).map(q => TK.RN[q] + inc[q]).join('　') || '無', '#2e7d32']); if (x.city) rows.push(['城主', fogd ? '？' : (x.lord || '—') + (x.dl ? '（委任：' + x.dl + '）' : '')]); if (mine && x.o && !TK.inGov(id)) rows.push(['統治範圍', '範圍外（金收入大減）', RED]); if (x.city === 0 && x.lord && !fogd) rows.push(['領主', x.lord]); if (x.q) rows.push(['工程', qName(x.q) + '・剩 ' + x.q.left + ' 回合', '#9a5a10']); }
     else if (tab === 'mil') { rows.push(['駐軍', fogd ? '？' : TK.teams(x.tr) + ' 隊'], ['兵種', fogd ? '？' : TK.TT.filter(k => x.tr[k]).map(k => TK.ttName(k) + x.tr[k]).join('・') || '—'], ['城防', 'Lv' + x.def.lv]); const th = TK.threats ? TK.threats().filter(a => a.tgt === id) : []; rows.push(['來襲', th.length ? th.length + ' 支・' + th.reduce((a, q) => a + TK.teams(q.tr), 0) + ' 隊' : '無', th.length ? RED : NAVY]); }
     else { const N = D().N; rows.push(['產出建物', 'Lv' + x.pb + '／' + N.siteBld.max], ['據點等級', 'Lv' + x.lv + '／' + N.siteLv.max], ['升城', x.lv >= N.siteLv.max ? '可以升城' : '據點等級升滿才能升城', x.lv >= N.siteLv.max ? '#2e7d32' : SUB]); }
     const rb = TK.EXP && TK.EXP.rb(id); if (rb && tab === 'sum') rows.push(['異狀', rb.k === 'yokai' ? '妖怪巢穴' : '賊寨', RED]);
@@ -2476,7 +2560,7 @@ G.TK = G.TK || {};
       main: tab === 'up' ? '據點建設' : tab === 'mil' ? (fogd ? '守軍不明' : '駐軍 ' + TK.teams(x.tr) + ' 隊') : M.siteName(id), rows, spk: { n: sp, t: mine ? (x.q ? '工程進行中，完工後再說。' : '這裡交給屬下看著。') : fogd ? '那一帶的情形還看不清楚。' : '要拿下這裡嗎？' }, back: close, act, act2: mine ? ['出征', goT] : null }); }
   function armyCard2(id) { const a = S().A.find(q => q.id === id), left = TK.eta(a), mine = a.f === pf(), close = () => { V.army = null; }, tab = ctOf('a' + id) || 'go', amb = a.mode === 'amb';
     drawRoute((a.path || []).slice(a.i || 0));
-    const rows = tab === 'go' ? [['軍勢', fname(a.f) + (amb ? '・埋伏' : '・出征')], [amb ? '埋伏' : '目標', amb ? regName(a.path[a.path.length - 1]) : M.siteName(a.tgt)], ['到達', left ? left + ' 回合後' : amb ? '剩 ' + a.wait + ' 回合' : '本回合結算'], ['補給', a.ns ? '斷糧 ' + a.ns + ' 回合' : '暢通', a.ns ? RED : NAVY]]
+    const rows = tab === 'go' ? [['軍勢', fname(a.f) + (amb ? '・埋伏' : '・出征')], [amb ? '埋伏' : '目標', amb ? regName(a.path[a.path.length - 1]) : M.siteName(a.tgt)], ['到達', left ? left + ' 回合後' : amb ? '剩 ' + a.wait + ' 回合' : '本回合結算'], ['出征糧', a.fd < 0 ? '已斷糧' : '還有 ' + (a.fd == null ? 12 : a.fd) + ' 回合', a.fd < 3 ? RED : NAVY]]
       : [['武將', a.H.join('、')], ['兵力', TK.teams(a.tr) + ' 隊'], ['兵種', TK.TT.filter(k => a.tr[k]).map(k => TK.ttName(k) + a.tr[k]).join('・')]];
     TK.CARD.draw({ scene: 'march', cul: TK.CARD.cul(a.tgt || (TK.D.RS[a.path[a.path.length - 1]] || [])[0]), bgTap: close, title: amb ? '埋伏中' : '行軍中', seal: '令', sub: fname(a.f) + (mine ? '' : '（敵軍）'), tabs: [['go', '行程'], ['hs', '兵力']], tab, onTab: k => { V.ct = k; },
       main: amb ? '埋伏 ' + regName(a.path[a.path.length - 1]) : '前往 ' + M.siteName(a.tgt), rows, spk: { n: a.H[0] || D().FB[a.f].lead, t: left ? '行軍中，' + left + ' 回合後抵達。' : '即將接敵！' }, back: close,
@@ -2498,7 +2582,7 @@ G.TK = G.TK || {};
     else { const en = tgtsOf().filter(q => D().S[q[0]].r === r0); Bt.push(['出征', () => panel({ k: 'tgts', reg: r0 }), { main: 1, off: !en.length, why: '這一區沒有可以出征的據點' }]); Bt.push(['埋伏', () => panel({ k: 'march', reg: r0, u: [] })]); }
     card({ t: R.n + (ids.some(i => S().X[i].city && D().S[i].main) ? '　' + R.city : ''), rows: [['勢力', ownTxt(r0)], ['據點', ids.length + ' 處（我方 ' + mine + '）'], ['相鄰', R.adj.map(regName).join('、') + (R.sea.length ? '｜海路 ' + R.sea.map(regName).join('、') : ''), K.P.sub]], btns: Bt, close: () => { V.wsel = null; } }); }
   function drawArmyCard(id) { if (NEWC()) return armyCard2(id); const a = S().A.find(q => q.id === id), left = TK.eta(a), Bt = a.f === pf() ? [['撤回', () => { TK.recall(a); V.army = null; toast('部隊已撤回'); }]] : [];
-    card({ t: fname(a.f) + (a.mode === 'amb' ? '　埋伏部隊' : '　出征部隊'), rows: [['武將', a.H.join('、')], ['兵力', TK.teams(a.tr) + ' 隊（' + TK.TT.filter(k => a.tr[k]).map(k => TK.ttName(k) + a.tr[k]).join(' ') + '）' + (a.ns ? '　斷糧 ' + a.ns + ' 回合' : ''), a.ns ? K.P.ng : K.P.ok],
+    card({ t: fname(a.f) + (a.mode === 'amb' ? '　埋伏部隊' : '　出征部隊'), rows: [['武將', a.H.join('、')], ['兵力', TK.teams(a.tr) + ' 隊（' + TK.TT.filter(k => a.tr[k]).map(k => TK.ttName(k) + a.tr[k]).join(' ') + '）' + (a.fd < 0 ? '　斷糧' : ''), a.fd < 0 ? K.P.ng : K.P.ok],
       [a.mode === 'amb' ? '埋伏' : '目標', a.mode === 'amb' ? regName(a.path[a.path.length - 1]) + (left ? '（' + left + ' 回合後到）' : '（剩 ' + a.wait + ' 回合）') : M.siteName(a.tgt) + (left ? '（' + left + ' 回合後到）' : '（本回合結算）')]], btns: Bt, close: () => { V.army = null; } }); }
 
    
@@ -2597,7 +2681,7 @@ G.TK = G.TK || {};
 
    
   function pPickB(p) { const x = S().X[p.id], s = D().S[p.id], N = D().N, ks = Object.keys(N.bld).filter(k => k !== 'honmaru' && (!N.bld[k].port || (s.port && (!p.tile || !TK.CG || TK.CG.can(p.id, ...TK.CG.unkey(p.tile), k) === true)))),     f = frame('蓋什麼？', Math.min(560, G.LW - 40), G.LH - 30);
-    const EF = { souko: '倉庫儲量', heiei: '徵兵、訓練', kobo: '攻城器具', kenkyu: '研發', kojo: '武將學習', minato: '航路、通商' };
+    const EF = { souko: '倉庫儲量', heiei: '補兵、訓練', kobo: '攻城器具', kenkyu: '研發', kojo: '武將學習', minato: '航路、通商' };
     scrollList(f, ks.length, 40, (i, y) => { const k = ks[i], b = N.bld[k], c = TK.bldCost(k, 1, x), have = x.b.some(q => q && q.k === k);
       box(f.x + 10, y + 2, f.w - 24, 36, i % 2 ? C.row : C.row2);
       G.txt(b.n + (have ? '（已有）' : ''), f.x + 18, y + 20, 13, C.ink, 'left', G.FONT_S, 900);
@@ -2702,9 +2786,9 @@ G.TK = G.TK || {};
           let tx = bx + bw + 16; const lim = x0 + W - (x.city ? 168 : 90); for (const k of TK.TT) { const v = x.tr[k] || 0; if (!v || tx + 40 > lim) continue; uPic(k, tx + 12, yy + 44, 30); G.txt(String(v), tx + 26, yy + 40, 12, C.ink, 'left', G.FONT, 900); tx += 46; }
         if (x.city) btn(x0 + W - 158, yy + 11, 72, 32, '軍備', () => panel({ k: 'arms', id, back: V.pnl }), { fs: 13, main: 1 });
         btn(x0 + W - 80, yy + 11, 72, 32, '調兵', () => panel({ k: 'xfer', id, tr: {}, back: V.pnl }), { fs: 13 }); }); }); reg = r0; }
-  function pArms(p) { const id = p.id, x = S().X[id], s = S().F[pf()], m = D().N.mil, f = frame(M.siteName(id) + '　軍備', Math.min(720, G.LW - 24), G.LH - 20), left = TK.recruitLeft(pf(), id), x0 = f.x + 14, W = f.w - 28;
+  function pArms(p) { const id = p.id, x = S().X[id], s = S().F[pf()], m = D().N.mil, f = frame(M.siteName(id) + '　軍備', Math.min(720, G.LW - 24), G.LH - 20), left = 1, x0 = f.x + 14, W = f.w - 28;
     let y = f.y + 40; const chip = (t, cx, col) => { ctx().font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const w = ctx().measureText(t).width + 18; box(cx, y, w, 24, 'rgba(26,15,12,.78)', '#c9a45c', 12); G.txt(t, cx + w / 2, y + 12, 12, col || '#f0d896', 'center', G.FONT_S, 900); return cx + w + 8; };
-    { let cx = x0; cx = chip('兵營 Lv' + TK.heiei(x), cx); cx = chip('本回合可徵 ' + left + '／' + TK.recruitCapZ(pf(), x) + ' 隊', cx, left ? '#f0d896' : '#e8a090'); cx = chip('兵種上限 Lv' + Math.min(5, TK.trainCap(pf())), cx); cx = chip('命令 ' + s.cmd, cx, s.cmd ? '#f0d896' : '#e8a090');
+    { let cx = x0; cx = chip('兵營 Lv' + TK.heiei(x), cx); cx = chip('每回合補 ' + TK.recSpd(pf(), x) + ' 隊', cx); cx = chip('兵種上限 Lv' + Math.min(5, TK.trainCap(pf())), cx); cx = chip('命令 ' + s.cmd, cx, s.cmd ? '#f0d896' : '#e8a090');
       if (!TK.heiei(x) && TK.CG && TK.CG.best) btn(Math.min(cx + 4, x0 + W - 120), y - 2, 116, 26, '先蓋兵營', () => { const t = TK.CG.best(id, 'heiei'); panel({ k: 'city', id, mode: 'build', bt: t, pick: 'heiei' }); }, { fs: 12, main: 1 }); }    
     y += 32; const RH = Math.max(36, Math.min(60, Math.floor((f.y + f.h - 12 - 48 - y) / 6))), bw2 = 50, bx0 = x0 + W - 80 - 3 * (bw2 + 6);
     TK.TT.forEach((k, i) => { const yy = y + i * RH, c = TK.troopCost(k, 1), need = m.xpNeed[s.lv[k]], mx = s.lv[k] >= TK.lvMax(pf(), k);
@@ -2712,7 +2796,6 @@ G.TK = G.TK || {};
       G.txt(TK.ttName(k), x0 + 60, yy + RH * 0.32, 15, C.ink, 'left', G.FONT_S, 900); G.txt((x.tr[k] || 0) + ' 隊', x0 + 60, yy + RH * 0.7, 13, (x.tr[k] || 0) ? C.ok : C.dim, 'left', G.FONT, 900);
       const lx = x0 + 132, lw = Math.max(80, bx0 - lx - 150); G.txt('Lv' + s.lv[k], lx, yy + RH * 0.3, 14, C.gold, 'left', G.FONT, 900); G.txt(mx ? '最高' : need != null ? s.xp[k] + '／' + need : '', lx + lw, yy + RH * 0.3, 11, C.sub, 'right', G.FONT, 900); K.bar(lx, yy + RH * 0.48, lw, 9, mx || need == null ? 1 : s.xp[k] / need);
       costIc(lx + lw + 14, yy + RH * 0.3, c, TK.afford(pf(), c)); G.txt('／隊', lx + lw + 14, yy + RH * 0.68, 11, C.sub, 'left', G.FONT_S, 900);
-      [1, 5, 10].forEach((n, j) => btn(bx0 + j * (bw2 + 6), yy + (RH - 34) / 2, bw2, Math.min(32, RH - 6), '+' + n, () => res(TK.recruit(pf(), id, k, n)), { fs: 13, off: !left || !TK.heiei(x), why: TK.heiei(x) ? '本回合已達徵兵上限' : '要先蓋兵營' }));
       btn(x0 + W - 74, yy + (RH - 34) / 2, 68, Math.min(32, RH - 6), '訓練', () => panel({ k: 'hero', title: '派誰訓練「' + TK.ttName(k) + '」？', si: 0, gain: n => '+' + TK.trainGain(id, n) + ' 經驗', go: n => TK.train(pf(), id, k, n), back: p }), { fs: 13, off: s.lv[k] >= TK.lvCap(pf(), k) || !TK.heiei(x), why: mx ? '已達最高等級' : '已達兵種上限' }); });
     y += 6 * RH + 4; const cap = TK.defCap(id), dh = f.y + f.h - 12 - y;
     box(x0, y, W, dh, 'rgba(255,250,236,.72)', 'rgba(133,79,11,.32)', 6); const my = y + dh / 2;
@@ -2835,6 +2918,8 @@ G.TK = G.TK || {};
   function repTxt(e) { const fn = f => (f ? fname(f) : '野怪');
     if (e.k === 'field') return (e.amb ? '埋伏戰' : '野戰') + '（' + regName(e.r) + '）：' + fn(e.a) + ' 對 ' + fn(e.b) + ' → ' + fn(e.win) + ' 勝';
     if (e.k === 'siege') return (e.win === e.a ? '攻下 ' : '守住 ') + M.siteName(e.id) + '：' + fn(e.a) + ' 攻 ' + fn(e.b) + (e.win === e.a ? '，' + fn(e.a) + ' 占領' : '，' + fn(e.a) + ' 撤退');
+    if (e.k === 'nw') return TK.NEWS.txt(e.q);
+    if (e.k === 'awe') return '威風（' + ['', '小', '中', '大'][e.lv] + '）：' + fn(e.a) + ' 威震 ' + regName(e.r) + (e.ids.length ? '，' + fn(e.b) + (e.sc ? ' ' + e.sc + ' 城治安 −' + e.sec : '') + (e.fl ? (e.sc ? '、' : ' ') + '逃兵 ' + e.fl + ' 隊' : '') : '');
     if (e.k === 'cap') return '俘虜：' + e.n + ' 被 ' + fn(e.by) + ' 生擒';
     if (e.k === 'hurt') return '負傷：' + e.n + ' 在戰場上倒下，休養 2 回合';
     if (e.k === 'fall') return fn(e.f) + ' 滅亡';
@@ -2843,7 +2928,7 @@ G.TK = G.TK || {};
     return ''; }
    
   U.repTxt = e => repTxt(e); U.repSub = e => repSub(e); U.closePanel = () => closePanel();    
-  function repSub(e) { if (e.k === 'exp' && e.gn) return e.gn.concat(e.it.map(n => '名物「' + n + '」'), e.ot, e.nw.length ? ['在野武將消息 ' + e.nw.length + ' 則'] : []).join('　'); if (e.k !== 'siege' && e.k !== 'field') return ''; const me = pf(), mA = e.a === me, mine = mA || e.b === me, L = [];
+  function repSub(e) { if (e.k === 'nw') return e.q.vis ? '' : '傳聞，不一定是真的'; if (e.k === 'exp' && e.gn) return e.gn.concat(e.it.map(n => '名物「' + n + '」'), e.ot, e.nw.length ? ['在野武將消息 ' + e.nw.length + ' 則'] : []).join('　'); if (e.k === 'awe') return e.ids.map(id => M.siteName(id)).join('　'); if (e.k !== 'siege' && e.k !== 'field') return ''; const me = pf(), mA = e.a === me, mine = mA || e.b === me, L = [];
     if (e.lA !== undefined) L.push(mine ? '我方損失 ' + (mA ? e.lA : e.lB) + ' 隊・敵方損失 ' + (mA ? e.lB : e.lA) + ' 隊' : '攻方損失 ' + e.lA + '・守方損失 ' + e.lB + ' 隊');
     const back = e.k === 'siege' && e.win !== e.a && e.back ? '撤回 ' + M.siteName(e.back) : e.k === 'siege' && e.win !== e.a && e.a === me ? '無處可退，部隊潰散' : '', rr = mine ? (mA ? e.rA : e.rB) : null;
     if (mine && e.win !== me) { const r = mA ? e.rt : 1 / Math.max(0.01, e.rt || 1); L.push('敗因：' + (e.why && e.why !== '' ? e.why : r < 0.8 ? '兵力不足（戰力比 ' + r.toFixed(2) + '）' : e.k === 'siege' && mA && e.def >= 3 ? '城防堅固（Lv' + e.def + '）' : '戰況不利')); }
@@ -3138,6 +3223,8 @@ G.TK = G.TK || {};
    
   const ratio = p => { const b = TK.battleOf(p); if (!b) return 1; const pf = TK.S.pf, pa = TK.power(b.A, b.B), pb = TK.power(b.B, b.A), my = b.A.f === pf ? pa : pb, en = b.A.f === pf ? pb : pa; return en ? my / en : 99; };
   W.lop = p => { const r = ratio(p); return r >= 3 || r <= 0.33; };    
+   
+  W.live = (ev, r) => { if (r && r.sum && U().ext.v2after) { U().V.pnl = { k: 'v2after', r, ev: ev || [] }; return; } W.ev.push(...(ev || [])); if (!W.next()) U().V.pnl = null; };
   W.next = function () { const PP = () => TK.S.pend || [];
     if (TK.S.autoL) { let k = 0; while (PP().length && W.lop(PP()[0]) && k++ < 20) { const q = PP()[0], ev = TK.resolve(q); W.ev.push(...ev); if (PP()[0] === q) TK.S.pend.shift(); } }    
     const P = PP(); if (P.length) { U().V.pnl = { k: 'battle', p: P[0] }; return true; }
@@ -3163,8 +3250,8 @@ G.TK = G.TK || {};
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);
     h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { const ev = TK.resolve(p.p); U().V.pnl = { k: 'report', L: ev, nx: 1 }; }, { fs: 12 });    
     if (W.lop(p.p)) { const lw = Math.max(84, Math.min(150, f.w - 372 - 24 - 10)); h.btn(f.x + 24, f.y + f.h - 46, lw, 32, lw < 140 ? '懸殊戰自動' : '懸殊戰一律自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 }); }    
-    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }, { watch: 1 }); return; } go(false); }, { fs: 12 });    
-    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, ev => { W.ev.push(...(ev || [])); W.next(); }); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }    
+    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { watch: 1 }); return; } go(false); }, { fs: 12 });    
+    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }    
 
    
   function pWar() { const S = BT.b; if (!S) { U().V.pnl = null; return; } const g = geo(), c = ctx(), h = H(), pf = TK.S.pf;
@@ -3515,7 +3602,8 @@ G.TK = G.TK || {};
 
   TK.cred = (a, b) => { const r = TK.rel(a, b); if (r.cr === undefined) r.cr = 50; return r.cr; };
   TK.credAdd = (a, b, v, all) => { const r = TK.rel(a, b); r.cr = Math.max(0, Math.min(100, Math.round(TK.cred(a, b) + v))); if (all) for (const q in S().F) if (q !== a && q !== b && S().F[q].alive) { const r2 = TK.rel(a, q); r2.cr = Math.max(0, Math.min(100, Math.round(TK.cred(a, q) + all))); } };
-  TK.onAttack = function (f, g) { if (!f || !g || f === g) return; const r = TK.rel(f, g), brk = TK.truced(f, g) || r.al > S().t; r.war = S().t; r.pt = 0; addFr(f, g, -20); if (brk) { r.tr = 0; r.al = 0; TK.credAdd(f, g, -50, -15); } };
+  const brkLoy = f => { for (const n of TK.heroesOf(f)) if (!TK.isLord(n)) H(n).loy = Math.max(0, H(n).loy - 5); };
+  TK.onAttack = function (f, g) { if (!f || !g || f === g) return; const r = TK.rel(f, g), brk = TK.truced(f, g) || r.al > S().t; r.war = S().t; r.pt = 0; addFr(f, g, -20); if (brk) { r.tr = 0; r.al = 0; TK.credAdd(f, g, -50, -15); brkLoy(f); } };
 
   TK.facPower = f => TK.sitesOf(f).reduce((a, id) => a + TK.power(TK.siteSide(id)), 0) + S().A.filter(q => q.f === f).reduce((a, q) => a + TK.power({ f, tr: q.tr, H: q.H }), 0);
   const neighbors = f => { const R = D().R, own = new Set(TK.sitesOf(f).map(id => D().S[id].r)), out = new Set();
@@ -3559,7 +3647,7 @@ G.TK = G.TK || {};
 
 
   TK.dip = function (f, g, act, env, arg, deal, again) { const s = S(), fs = s.F[f]; const ok = TK.dipOk(f, g, act, arg, deal); if (ok !== true) return ok;
-    if (act === 'break') { const r = TK.rel(f, g); r.al = 0; addFr(f, g, -40); TK.credAdd(f, g, -40, -10); if (TK.NEWS) TK.NEWS.dip(f, g, 'break'); for (const q in s.F) if (q !== f && q !== g && s.F[q].alive) addFr(f, q, -10); return true; }
+    if (act === 'break') { const r = TK.rel(f, g); r.al = 0; addFr(f, g, -40); TK.credAdd(f, g, -40, -10); brkLoy(f); if (TK.NEWS) TK.NEWS.dip(f, g, 'break'); for (const q in s.F) if (q !== f && q !== g && s.F[q].alive) addFr(f, q, -10); return true; }
     const e = H(env), isD = TK.DEAL && TK.DEAL.acts.includes(act); if (!(again && isD)) { if (!e || e.f !== f || e.busy || e.arm || e.cap) return '使者本回合已行動'; if (fs.cmd <= 0) return '命令不足'; fs.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     const p = TK.dipRate(f, g, act, env, arg, deal), win = rnd() < p, r = TK.rel(f, g);
     if (act === 'gift') { const c = TK.hs(env)[4], ck = TK.ZONE && TK.ZONE.ffn(f, 'chakai') ? 1.5 : 1, frK = (a, b, v) => addFr(a, b, v * ck); if (arg.item)     { const i = fs.items.indexOf(arg.item); fs.items.splice(i, 1); s.F[g].items.push(arg.item); frK(f, g, { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(arg.item).r] || 10); }
@@ -3601,7 +3689,7 @@ G.TK = G.TK || {};
     const LO = { food: 3000, wood: 1500, stone: 1500, iron: 800 }, HI = { food: 60000, wood: 15000, stone: 15000, iron: 8000 }, Q = { food: 3000, wood: 1500, stone: 1500, iron: 800 };
     for (const r of ['food', 'wood', 'stone', 'iron']) { const v = fs.res[r] || 0, hi = Math.min(HI[r], cap * 0.85);
       if (v < LO[r]) { if (fs.res.gold - TK.mkBuyCost(r, Q[r]) > rv + 1500) TK.mkBuy(f, r, Q[r]); }
-      else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 20000 : 5000)); } };
+      else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 5000 : 1000)); } };
   TK.mkBuyCost = (r, q) => Math.round(S().MK.p[r] * q / 100);
   TK.mkSellGain = (r, q) => Math.round(S().MK.p[r] * q / 100 * 0.8);
   TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
@@ -3670,6 +3758,9 @@ G.TK = G.TK || {};
 
     if (strong.length >= 2) { const c = nb.filter(g => !strong.includes(g) && !TK.allied(f, g)).sort((a, b) => TK.rel(f, b).fr - TK.rel(f, a).fr)[0] || strong.sort((a, b) => TK.rel(f, b).fr - TK.rel(f, a).fr)[1];
       if (c && c !== s.pf) { const e = env(); if (!e) return; if (TK.rel(f, c).fr >= 70) TK.dip(f, c, 'ally', e, undefined, TK.DEAL ? TK.DEAL.auto(f, c, 'ally', e) : undefined); else if (fs.res.gold > 3000) TK.dip(f, c, 'gift', e, { r: 'gold', v: 1000 }); return; } }
+
+    { const hb = fs.hitBy || {}, g = Object.keys(hb).filter(q => q !== s.pf && s.F[q] && s.F[q].alive && s.t - hb[q] <= 9 && !TK.peace(f, q) && P < TK.facPower(q) * 0.8).sort((a, b) => TK.facPower(b) - TK.facPower(a))[0], e = g && env();
+      if (g && e && TK.DEAL && TK.dipOk(f, g, 'truce') === true) { const dl = TK.DEAL.auto(f, g, 'truce', e); if (TK.DEAL.net(f, g, 'truce', e, undefined, dl) >= -300) { TK.dip(f, g, 'truce', e, undefined, dl); return; } } }
 
     if (rnd() < 0.1) for (const g of nb) { if (g === s.pf || TK.peace(f, g) || TK.relOf(f, g).k !== 'war') continue; if (TK.surOk(f, g)) {     const e = env(); if (e) TK.dip(f, g, 'sur', e); return; } }
 
@@ -4353,7 +4444,7 @@ G.TK = G.TK || {};
   function talkDraw(p) { const c = ctx(), W = G.LW, Hh = G.LH, bg = p.bgS ? M().img(p.bgS, 'scene') : p.id ? bgImg(p.id) : null;
     c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight), w = bg.naturalWidth * k, h = bg.naturalHeight * k; c.drawImage(bg, (W - w) / 2, (Hh - h) / 2, w, h); }
     c.fillStyle = 'rgba(10,6,3,.28)'; c.fillRect(0, 0, W, Hh);
-    const ln = p.seq[Math.min(p.i, p.seq.length - 1)] || { s: 'L', t: '' }, bs = Math.min(330, Hh * 0.86, W * 0.52), mg = W < 760 ? 10 : 30, bh = 112,     by = Hh - bh - 6 - G.SAFE.b, sp = p.i < p.seq.length ? ln.s : null;
+    const ln0 = p.seq[Math.min(p.i, p.seq.length - 1)] || { s: 'L', t: '' }, ln = TK.lordTalk ? Object.assign({}, ln0, { t: TK.lordTalk((ln0.s === 'R' ? p.R : p.L || {}).n, ln0.t) }) : ln0, bs = Math.min(330, Hh * 0.86, W * 0.52), mg = W < 760 ? 10 : 30, bh = 112,     by = Hh - bh - 6 - G.SAFE.b, sp = p.i < p.seq.length ? ln.s : null;
     drawBust(p.L.bu, p.L.n, mg + G.SAFE.l, by - bs + 70, bs, false, sp === 'R'); drawBust(p.R.bu, p.R.n, W - bs - mg - G.SAFE.r, by - bs + 70, bs, true, sp === 'L');
     const bx = 16 + G.SAFE.l, bw = W - 32 - G.SAFE.l - G.SAFE.r; K.washi(bx, by, bw, bh);
     if (p.title) { c.font = `900 ${12 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(p.title).width + 28; X.box(W / 2 - tw / 2, G.SAFE.t + 10, tw, 26, 'rgba(26,15,12,.86)', '#c9a45c', 13); G.txt(p.title, W / 2, G.SAFE.t + 23.5, 12, '#f0d896', 'center', G.FONT_S, 900); }
@@ -4519,14 +4610,16 @@ G.TK = G.TK || {};
     if (m !== 'trial' && x.o && x.o !== f && !(TK.allied && TK.allied(f, x.o))) return '只能去自己或盟友的據點、無主之地';
     const ok = rr => (D().RS[rr] || []).some(q => s.X[q].o === f); if (!ok(r) && !(D().R[r].adj || []).some(ok)) return '這一區沒有補給';
     if (!s.F[f].cmd) return '命令不足'; if (!TK.freeHeroes(f).length) return '沒有可派的武將'; return true; };
-  EX.waves = (id, m) => (m === 'trial' ? 3 : Math.min(5, 1 + Math.ceil(YQ(id) / 35) + (RB()[id] ? Math.round(RB()[id].lv / 2) : 0)));
+
+  EX.waves = (id, m, lv) => (m === 'trial' ? Math.min(10, 5 + (lv || (EX.trialLv ? EX.trialLv(id) + 1 : 1))) : Math.min(8, 5 + Math.round(YQ(id) / 40) + (RB()[id] ? Math.round(RB()[id].lv / 2) : 0)));
+  EX.gainK = (id, m, n) => (m === 'trial' ? 3 : Math.min(5, 1 + Math.ceil(YQ(id) / 35) + (RB()[id] ? Math.round(RB()[id].lv / 2) : 0))) * 1.6 / Math.max(1, n);
   EX.kOf = (id, m, lv) => TK.wildK() * (m === 'trial' ? 0.7 + 0.3 * lv : 0.8 + YQ(id) / 125 + (RB()[id] ? RB()[id].lv * 0.08 : 0));
 
   EX.srcOf = function (id) { const r = D().S[id].r, adj = new Set([r].concat(D().R[r].adj || [])), L = TK.sitesOf(pf()).filter(q => adj.has(D().S[q].r)).sort((a, b) => TK.teams(S().X[b].tr) - TK.teams(S().X[a].tr)); return L[0] || S().F[pf()].capId; };
 
 
   EX.battleOf = p => ({ k: 'exp', m: p.m, r: D().S[p.id].r, site: p.id, A: { f: pf(), tr: p.tr, H: p.H, u: p.u, k: 1 }, B: { f: '', tr: {}, H: [], k: EX.kOf(p.id, p.m, p.lv) }, amb: '' });
-  EX.init = function (S0) { const p = S0.p, n = EX.waves(p.id, p.m), rb = RB()[p.id]; S0.ex = { w: -1, n, rest: 0, bag: p.bag || 0, kind: p.m === 'trial' ? 'yokai' : rb ? rb.k : YQ(p.id) >= 50 || terR(D().S[p.id].r) === 'yokai' ? 'yokai' : 'bandit', heal: 0.3 * (1 + 0.1 * TK.bonus(S().X[p.src], 'wdT')) };
+  EX.init = function (S0) { const p = S0.p, n = EX.waves(p.id, p.m, p.lv), rb = RB()[p.id]; S0.ex = { w: -1, n, rest: 0, bag: p.bag || 0, kind: p.m === 'trial' ? 'yokai' : rb ? rb.k : YQ(p.id) >= 50 || terR(D().S[p.id].r) === 'yokai' ? 'yokai' : 'bandit', heal: 0.3 * (1 + 0.1 * TK.bonus(S().X[p.src], 'wdT')) };
     S0.tmax = (n * 150 + 60) * 60; EX.wave(S0); };
   EX.wave = function (S0) { const e = S0.ex, BT = TK.BAT, r = D().S[S0.p.id].r, w = ++e.w, last = w === e.n - 1, L = (D().YT[r] || D().YT.C || []);
     if (e.kind === 'yokai' && L.length) { const lo = L.filter(y => y.t < 3), hi = L.filter(y => y.t === 3), cnt = 2 + w + (S0.p.m === 'trial' ? Math.floor(S0.p.lv / 2) : 0);
@@ -4541,12 +4634,12 @@ G.TK = G.TK || {};
   EX.bag = function (S0) { const e = S0.ex; if (!e || S0.done) return '不是探索'; if (e.bag <= 0) return '兵糧袋用完了'; e.bag--; for (const u of S0.men.concat(S0.gen)) if (u.side === 0 && u.hp > 0) u.hp = Math.min(u.max, u.hp + u.max * 0.25); return null; };
 
 
-  EX.resolve = function (p, res) { const s = S(), S0 = TK.BAT.b, e = S0 && S0.ex, n = e ? e.n : EX.waves(p.id, p.m), win = res.win === 'A' && !(S0 && S0.done && S0.done.retreat), done = win ? n : Math.max(0, e ? e.w : 0), src = s.X[p.src], ev = [];
+  EX.resolve = function (p, res) { const s = S(), S0 = TK.BAT.b, e = S0 && S0.ex, n = e ? e.n : EX.waves(p.id, p.m, p.lv), win = res.win === 'A' && !(S0 && S0.done && S0.done.retreat), done = win ? n : Math.max(0, e ? e.w : 0), src = s.X[p.src], ev = [];
     for (const k in p.tr) src.tr[k] = (src.tr[k] || 0) + p.tr[k]; TK.addTr(src.tr, {});
     for (const k in res.dA || {}) { const wd = Math.floor(res.dA[k] / 2); if (wd > 0) (src.wd = src.wd || []).push([k, wd, 3]); }
-    const fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * done * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * done * xk) }, out = [], GN = [], IT2 = [], NW = [], OT = [];
+    const dk = done * EX.gainK(p.id, p.m, n), fs = s.F[pf()], lv = p.m === 'trial' ? p.lv : Math.ceil(YQ(p.id) / 20), xk = 1 + (p.H || []).reduce((a2, h) => a2 + (TK.hv ? TK.hv(h, 'explore', 'x') : 0), 0), TG = { plain: ['gold', 'food'], river: ['food', 'gold'], forest: ['wood', 'stone'], harbor: ['gold', 'food'], snow: ['stone', 'iron'], desert: ['stone', 'iron'], yokai: ['iron', 'gold'], nordic: ['wood', 'iron'] }, tg = TG[terR(D().S[p.id].r)] || TG.plain, gain = { [tg[0]]: Math.round(80 * dk * Math.max(1, lv) * xk), [tg[1]]: Math.round(40 * dk * xk) }, out = [], GN = [], IT2 = [], NW = [], OT = [];
     if (p.m !== 'trial' || EX.trialLv(p.id) >= p.lv) for (const k in gain) if (gain[k]) { fs.res[k] = (fs.res[k] || 0) + gain[k]; out.push(TK.RN[k] + ' +' + gain[k]); GN.push(TK.RN[k] + ' +' + gain[k]); }
-    p.H.forEach(h => TK.gainXp && TK.gainXp(h, 40 * done + (win ? 80 : 0)));
+    p.H.forEach(h => TK.gainXp && TK.gainXp(h, Math.round(40 * dk) + (win ? 80 : 0)));
     if (p.m === 'trial') { if (win && EX.trialLv(p.id) < p.lv) { (s.TRL = s.TRL || {})[p.id] = p.lv; const rp = Math.round(TK.rpGain(pf()) * (0.5 + p.lv * 0.3)); if (TK.rpAdd) TK.rpAdd(pf(), rp); out.push('研發點 +' + rp); GN.push('研發點 +' + rp);
         const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); OT.push(ld + ' 有所領悟'); } } } }
     else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); OT.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
@@ -4565,7 +4658,7 @@ G.TK = G.TK || {};
     if (!p.init) { p.init = 1; p.lv = lv; p.src = EX.srcOf(id); p.sel = TK.freeHeroes(f).slice(0, 1); p.tn = Math.min(5, TK.teams(s.X[p.src].tr)); p.bag = 1; }
     const title = trial ? '試煉　' + TK.MAP.siteName(id) : (rb ? (rb.k === 'yokai' ? '討伐妖怪巢穴　' : '討伐賊寨　') : '探索　') + TK.MAP.siteName(id), fr = X.frame(title, Math.min(700, G.LW - 30), G.LH - 24), x0 = fr.x + 18, W = fr.w - 36; let y = fr.y + 44;
 
-    const n = EX.waves(id, p.m), k = EX.kOf(id, p.m, p.lv); X.box(x0, y, W, 44, 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
+    const n = EX.waves(id, p.m, p.lv), k = EX.kOf(id, p.m, p.lv); X.box(x0, y, W, 44, 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
     if (trial) { G.txt('等級', x0 + 12, y + 14, 12, P.sub); for (let i = 1; i <= 5; i++) X.btn(x0 + 50 + (i - 1) * 40, y + 4, 36, 30, 'Lv' + i, () => { p.lv = i; }, { fs: 12, on: p.lv === i, off: i > EX.trialLv(id) + 1, why: '要先通過上一級' }); G.txt(EX.trialLv(id) ? '已通過 Lv' + EX.trialLv(id) : '尚未通過', x0 + 260, y + 15, 12, P.acc, 'left', G.FONT_S, 900); }
     else { G.txt('妖氣', x0 + 12, y + 14, 12, P.sub); K.bar(x0 + 46, y + 9, 150, 10, YQ(id) / 100); G.txt(String(YQ(id)), x0 + 204, y + 15, 12, P.ink, 'left', G.FONT, 900); if (rb) G.txt((rb.k === 'yokai' ? '妖怪巢穴' : '賊寨') + ' Lv' + rb.lv, x0 + 250, y + 15, 12, P.ng, 'left', G.FONT_S, 900); }
     G.txt('敵勢 ' + n + ' 波', x0 + 12, y + 33, 12, P.ink, 'left', G.FONT_S, 900); const st = Math.max(1, Math.min(5, Math.round((k - 0.6) / 0.35))); G.txt('強度 ' + '★'.repeat(st) + '☆'.repeat(5 - st), x0 + 100, y + 33, 12, '#b07a10', 'left', G.FONT_S, 900); y += 52;
@@ -4589,12 +4682,13 @@ G.TK = G.TK || {};
     for (const k of ks) { const o = uu.find(q => q.k === k && q.n); if (o) o.c += tr[k]; else uu.push({ n: '', k, c: tr[k] }); }
     s.F[f].cmd--; s.F[f].res.food -= p.bag * 300; p.sel.forEach(h => { s.H[h].arm = 'exp'; });
     const bp = { k: 'exp', m: p.m || 'exp', id: p.id, H: p.sel.slice(), u: uu.filter(q => q.n || q.c), tr, src: p.src, bag: p.bag, lv: p.lv, a: 1 };
-    if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, ev => { const W = TK.WAR; if (W) { W.ev.push(...(ev || [])); if (!W.next()) TK.UI.V.pnl = null; } }); return; }
+    if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, (ev, r) => { if (TK.WAR) TK.WAR.live(ev, r); }); return; }
     const B = TK.BAT.start(bp); if (!B) return; TK.CTRL.begin(B); TK.WAR.cam = 0; TK.WAR.man = 0; TK.UI.V.pnl = { k: 'war' }; };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("422_tk_explore.js："+(e&&e.message));console.error("422_tk_explore.js",e)}
 try{(function(){
+
 
 
 
@@ -4622,6 +4716,7 @@ G.TK = G.TK || {};
     else if (e.k === 'fall') t = fn(e.f) + ' 滅亡';
     else if (e.k === 'move') t = fn(e.f) + ' 主城失守，遷往 ' + M().siteName(e.to);
     else if (e.k === 'siege' && e.win === e.a && s.X[e.id] && s.X[e.id].city) t = fn(e.a) + ' 攻下 ' + M().siteName(e.id) + (e.b ? '（原屬 ' + fn(e.b) + '）' : '');
+    else if (e.k === 'awe' && e.ids.length) t = fn(e.a) + ' 威風大振，' + fn(e.b) + (e.fl ? ' 逃兵 ' + e.fl + ' 隊' : ' 民心動搖');
     if (!t) return; const L = s.CH || (s.CH = []); L.push({ t: s.t, s: t }); if (L.length > 200) L.splice(0, L.length - 200); };
 
    
@@ -4788,6 +4883,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -4805,7 +4901,7 @@ G.TK = G.TK || {};
 
 
   DL.want = function (g, f, act, arg) { const s = S(), fr = TK.rel(f, g).fr, Pg = Math.max(1, TK.facPower(g)), Pf = Math.max(1, TK.facPower(f)), rt = Pg / Pf, R = (s.F[g] && s.F[g].res) || {}; let w = 0;
-    if (act === 'truce') { const C = TK.truceCost(g); if (rt < 1) { const k = Math.min(2, 1 / rt - 1); w = (R.gold || 0) * Math.min(0.4, 0.15 + 0.15 * k) + C * k; } else w = -C * Math.min(2, rt - 1) * 1.5 - 300; }
+    if (act === 'truce') { const C = TK.truceCost(g); if (rt < 1) { const k = Math.min(2, 1 / rt - 1); w = (R.gold || 0) * Math.min(0.4, 0.15 + 0.15 * k) + C * (k + 0.8); } else w = -C * Math.min(2, rt - 1) * 1.5 - 300; }
     else if (act === 'ally') { const nb = TK.neighbors ? TK.neighbors(g) : [], th = nb.filter(q => q !== f && s.F[q] && s.F[q].alive && TK.facPower(q) > Pg * 0.8 && TK.rel(g, q).war > s.t - 36).length;     w = (fr - 70) * 150 + th * 1500 + (Pf > Pg ? 600 : 0); }
     else if (act === 'trade') w = 300 + (fr - 50) * 60;
     else if (act === 'help') w = -(1500 + (arg && s.X[arg] ? TK.power(TK.siteSide(arg)) / 8 : 1000)) + (fr - 70) * 50;
@@ -4813,7 +4909,7 @@ G.TK = G.TK || {};
     if (act === 'ally' || act === 'trade' || act === 'truce') w += ((TK.cred ? TK.cred(g, f) : 50) - 50) * 25;
     return Math.round(w / (PK[D().FB[g] && D().FB[g].pers] || 1)); };
 
-  DL.need = function (f, g, act, env, arg) { let n = -DL.want(g, f, act, arg); if (n > 0 && env && H(env)) n *= Math.pow(0.95, (TK.hs(env)[4] - 50) / 10); return Math.round(Math.max(-6000, n)); };
+  DL.need = function (f, g, act, env, arg) { let n = -DL.want(g, f, act, arg); if (n > 0 && env && H(env)) n *= Math.pow(0.95, (TK.hs(env)[4] - 50) / 10); if (act === 'truce') n = Math.max(n, TK.truceCost(g) * 0.8);     return Math.round(Math.max(-6000, n)); };
 
   DL.offer = function (f, g, act, arg) { const s = S(), d = DL.empty(), w = DL.want(f, g, act, arg), R = s.F[f].res; if (w <= 0) return d; let left = Math.floor(w * 0.8);
     const gap = Math.max(1, TK.facPower(g)) / Math.max(1, TK.facPower(f));
@@ -4893,7 +4989,7 @@ G.TK = G.TK || {};
   const TK = G.TK, NG = TK.NEGO = {}, U = TK.UI, X = U.kit, K = TK.KIT, S = () => TK.S, D = () => TK.D, H = n => TK.S.H[n], pf = () => TK.S.pf, ctx = () => G.ctx, M = () => TK.MAP;
   const CF = () => Object.assign({ unit: 30, dur: { ally: [72, 108, 180], truce: [36, 54, 90] }, item: { 珍品: 1500, 名物: 3000, 神器: 6000 }, site: [2000, 8000], wishK: 1.5, lord: 2000 }, D().N.nego || {});
   const fname = f => (f && D().FB[f] ? D().FB[f].n : '');
-  const MN = { gold: '金錢', food: '糧草', item: '名物', site: '割讓領地', tri: '每年進貢', prom: '約定出兵', ask: '索取酬金', lord: '約定城主' }, MS = { gold: '金錢', food: '糧草', item: '名物', site: '割地', tri: '進貢', prom: '約兵', ask: '索金', lord: '許城主' };    
+  const MN = { gold: '金錢', food: '糧草', item: '名物', site: '割讓領地', tri: '每年進貢', prom: '約定出兵', ask: '索取酬金', lord: '約定城主', med: '請盟友仲介' }, MS = { gold: '金錢', food: '糧草', item: '名物', site: '割地', tri: '進貢', prom: '約兵', ask: '索金', lord: '許城主', med: '仲介' };    
   const WN = { gold: '金錢', food: '糧草', item: '名物', site: '領地' };
   const TIER = { ally: ['結盟 2 年', '結盟 3 年', '結盟 5 年'], truce: ['停戰 12 個月', '停戰 18 個月', '停戰 30 個月'], trade: ['開始通商', '開始通商，友好 +5', '開始通商，友好 +10'], help: ['派出一軍', '派出兩軍', '主力出兵'], hire: ['加入（忠誠 55）', '加入（忠誠 70）', '加入（忠誠 85）'] };
   const ACTN = { ally: '同盟', truce: '停戰', trade: '通商', help: '請求出兵', hire: '登用' };
@@ -4901,6 +4997,8 @@ G.TK = G.TK || {};
    
   NG.siteCands = (f, g) => { const gr = new Set(TK.sitesOf(g).map(id => D().S[id].r)); return TK.sitesOf(f).filter(id => { const x = S().X[id], r = D().S[id].r; return !x.cap && (gr.has(r) || D().R[r].adj.some(q => gr.has(q))); }); };
   NG.promCands = (f, g) => { const mine = new Set(TK.sitesOf(f).map(id => D().S[id].r)); return Object.keys(S().X).filter(id => { const o = S().X[id].o, r = D().S[id].r; return o && o !== f && o !== g && TK.relOf(g, o).k === 'war' && !TK.peace(f, o) && (mine.has(r) || D().R[r].adj.some(q => mine.has(q))); }).slice(0, 12); };
+   
+  NG.medCands = (f, g) => { const c = (D().N.nego || {}).med || { cr: 40 }, Pg = TK.facPower(g); return Object.keys(S().F).filter(q => q !== f && q !== g && S().F[q].alive && TK.allied(f, q) && TK.cred(q, f) >= c.cr && TK.facPower(q) > Pg); };
   NG.wish = function (g, f) { if (!g || !S().F[g]) return 'gold'; const B = TK.budget(g), R = S().F[g].res, pe = D().FB[g].pers;
     if (B.f < 0 || (R.food || 0) < TK.reserve(g).food * 2) return 'food'; if (pe === 'war' && NG.siteCands(f, g).length) return 'site'; if ((pe === 'plot' || pe === 'calm') && S().F[f].items.length) return 'item'; return 'gold'; };
 
@@ -4908,6 +5006,7 @@ G.TK = G.TK || {};
   NG.val = function (m, p) { const c = CF(); let v = 0;
     if (m.k === 'gold' || m.k === 'ask') v = m.v; else if (m.k === 'food') v = m.v * 0.5; else if (m.k === 'tri') v = m.v * 3; else if (m.k === 'lord') v = c.lord;
     else if (m.k === 'item') v = m.id ? c.item[TK.itOf(m.id).r] || 1500 : 0; else if (m.k === 'site') { const x = m.id && S().X[m.id]; v = x ? (x.city ? c.site[1] : c.site[0] * (x.lv || 1)) : 0; }
+    else if (m.k === 'med') v = m.id ? ((D().N.nego || {}).med || { pt: 100 }).pt * c.unit : 0;
     else if (m.k === 'prom') v = m.id ? 1500 + TK.power(TK.siteSide(m.id)) / 8 : 0;
     if (!m.fx && (m.k === p.wish || (m.k === 'site' && p.wish === 'site'))) v *= c.wishK; return m.k === 'ask' ? -v : v; };    
   NG.base = function (p) { const c = CF(), ch = p.L.env ? (TK.hs(p.L.env)[4] - 50) / 2 : 0;
@@ -4927,7 +5026,7 @@ G.TK = G.TK || {};
     p._lk = key; p._lt = t || line0(v); return p._lt; };
 
    
-  const lordOf = f => D().FB[f].lead, bestEnv = f => TK.heroesOf(f).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0];
+  const lordOf = f => D().FB[f].lead, bestEnv = f => TK.heroesOf(f).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.isLord(a) - TK.isLord(b) || TK.hs(b)[4] - TK.hs(a)[4])[0];    
   NG.open = function (mode, o) { const me = pf(), p = Object.assign({ k: 'nego', mode, mats: [], fixed: [], back: U.V.pnl }, o);
     if (mode === 'dip') { p.L = { n: o.env, env: o.env }; p.R = { n: lordOf(o.g) }; p.wish = NG.wish(o.g, me); }
     else if (mode === 'prop') { const q = (S().prop || [])[0]; p.q = q; p.g = q.f; p.act = q.act; p.arg = q.tgt; p.L = { n: lordOf(me) }; p.R = { n: bestEnv(q.f) || lordOf(q.f) }; p.wish = NG.wish(q.f, me);
@@ -4935,16 +5034,17 @@ G.TK = G.TK || {};
     else if (mode === 'hire') { p.L = { n: o.env, env: o.env }; p.R = { n: o.t }; p.act = 'hire'; p.wish = 'gold'; }
     U.V.pnl = p; };
    
-  NG.kinds = p => p.mode === 'hire' ? ['gold', 'item', 'lord'] : ['gold', 'food', 'item', 'site', 'tri', 'prom'].concat(p.mode === 'prop' ? ['ask'] : []).filter(k => !(k === 'tri' && p.act !== 'ally') && !(k === 'site' && p.mode === 'hire'));
+  NG.kinds = p => p.mode === 'hire' ? ['gold', 'item', 'lord'] : ['gold', 'food', 'item', 'site', 'tri', 'prom'].concat(p.mode === 'prop' ? ['ask'] : p.act === 'truce' ? ['med'] : []).filter(k => !(k === 'tri' && p.act !== 'ally') && !(k === 'site' && p.mode === 'hire'));
   NG.add = function (p, k) { if (p.mats.some(m => m.k === k)) return '已經放進交涉材料'; const me = pf(), F = S().F[me];
     if (k === 'gold') { if ((F.res.gold || 0) < 500) return '金不足'; p.mats.push({ k, v: 500 }); }
     else if (k === 'food') { if ((F.res.food || 0) < 1000) return '糧不足'; p.mats.push({ k, v: 1000 }); }
     else if (k === 'tri') p.mats.push({ k, v: 200 }); else if (k === 'ask') p.mats.push({ k, v: 500 }); else if (k === 'lord') p.mats.push({ k });
     else if (k === 'item') { if (!F.items.length) return '沒有名物'; p.mats.push({ k, id: F.items[0] }); }
     else if (k === 'site') { const L = NG.siteCands(me, p.g); if (!L.length) return '沒有跟對方相鄰、可以割讓的據點'; p.mats.push({ k, id: L[0] }); }
+    else if (k === 'med') { const L = NG.medCands(me, p.g); if (!L.length) return '沒有比對方強、又信得過我們的盟友'; p.mats.push({ k, id: L[0] }); }
     else if (k === 'prom') { const L = NG.promCands(me, p.g); if (!L.length) return '附近沒有對方的敵人'; p.mats.push({ k, id: L[0] }); }
     return true; };
-  NG.cycle = function (p, m) { const me = pf(), L = m.k === 'item' ? S().F[me].items : m.k === 'site' ? NG.siteCands(me, p.g) : NG.promCands(me, p.g); if (L.length < 2) return; m.id = L[(L.indexOf(m.id) + 1) % L.length]; };
+  NG.cycle = function (p, m) { const me = pf(), L = m.k === 'item' ? S().F[me].items : m.k === 'site' ? NG.siteCands(me, p.g) : m.k === 'med' ? NG.medCands(me, p.g) : NG.promCands(me, p.g); if (L.length < 2) return; m.id = L[(L.indexOf(m.id) + 1) % L.length]; };
   const STEP = { gold: 500, food: 1000, tri: 200, ask: 500 };
   const canPay = p => { const R = S().F[pf()].res; for (const m of p.mats) { if (m.k === 'gold' && (R.gold || 0) < m.v) return '金不足'; if (m.k === 'food' && (R.food || 0) < m.v) return '糧不足'; } return true; };
 
@@ -4954,6 +5054,7 @@ G.TK = G.TK || {};
       else if (m.k === 'item') { const i = A.items.indexOf(m.id); if (i >= 0) { A.items.splice(i, 1); if (B) B.items.push(m.id); else if (p.t) H(p.t).it.push(m.id); } }
       else if (m.k === 'site' && B) { const x = s.X[m.id], cap = s.X[A.capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = g; x.lord = ''; }
       else if (m.k === 'tri' && B) TK.rel(me, g).tri = { from: me, to: g, v: m.v };
+      else if (m.k === 'med') TK.credAdd(me, m.id, -((D().N.nego || {}).med || { cr: 40 }).cr);
       else if (m.k === 'prom' && B) (s.PM = s.PM || []).push({ f: g, tgt: m.id, until: s.t + 12 });
       else if (m.k === 'ask' && B) { const v = Math.min(B.res.gold || 0, m.v); B.res.gold -= v; A.res.gold += v; } }
     for (const m of p.fixed || []) if (B && (m.k === 'gold' || m.k === 'food')) { const v = Math.min(B.res[m.k] || 0, m.v); B.res[m.k] -= v; A.res[m.k] = (A.res[m.k] || 0) + v; } else if (B && m.k === 'tri') TK.rel(g, me).tri = { from: g, to: me, v: m.v };
@@ -5000,9 +5101,9 @@ G.TK = G.TK || {};
     const ry0 = y + 38, rhh = lb - 4 - ry0; X.scrollBox(cx0, ry0, cw, rhh, rows.length * lh, oy => { const r0 = X.reg(); rows.forEach((r, i) => { const yy = ry0 + 2 + i * lh - oy, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && yy >= ry0 - 1 && yy + 20 <= ry0 + rhh + 1); if (!K.h3('nego_row', cx0 + 8, yy - 1, cw - 16, 22)) { c.fillStyle = 'rgba(133,79,11,.08)'; c.fillRect(cx0 + 4, yy - 2, cw - 8, lh - 4); }
       const gain = r.fixed || m.k === 'ask', nr = cw < 460; G.txt(nr ? (gain ? '得・' : '付・') + MS[m.k] : r.fixed ? '我方得到・' + (m.k === 'site' ? '領地' : MN[m.k]) : m.k === 'ask' ? '我方索取・金錢' : '我方付出・' + MN[m.k], cx0 + 12, yy + 10, 12, gain ? P.ok : P.ng, 'left', G.FONT_S, 900);    
       const vx = cx0 + (nr ? 78 : 130), vw = cw - (nr ? 78 : 130) - 100; let vt = '';
-      if (m.v !== undefined) vt = (m.k === 'tri' ? '每年 ' : '') + m.v; else if (m.k === 'item') vt = m.id; else if (m.k === 'site' || m.k === 'prom') vt = M().siteName(m.id); else if (m.k === 'lord') vt = '任命為城主';
+      if (m.v !== undefined) vt = (m.k === 'tri' ? '每年 ' : '') + m.v; else if (m.k === 'item') vt = m.id; else if (m.k === 'site' || m.k === 'prom') vt = M().siteName(m.id); else if (m.k === 'med') vt = fname(m.id); else if (m.k === 'lord') vt = '任命為城主';
       if (!r.fixed && m.v !== undefined) { X.btn(vx, yy, 24, 20, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, { fs: 12 }); G.txt(vt, vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT, 900); X.btn(vx + vw - 24, yy, 24, 20, '+', () => { m.v += STEP[m.k]; }, { fs: 12 }); }
-      else if (!r.fixed && (m.k === 'item' || m.k === 'site' || m.k === 'prom')) X.btn(vx, yy, vw, 20, X.fit(vt, vw - 12, 12), () => NG.cycle(p, m), { fs: 11 });
+      else if (!r.fixed && (m.k === 'item' || m.k === 'site' || m.k === 'prom' || m.k === 'med')) X.btn(vx, yy, vw, 20, X.fit(vt, vw - 12, 12), () => NG.cycle(p, m), { fs: 11 });
       else G.txt(X.fit(vt, vw, 12), vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT_S, 900);
       G.txt('意願 ' + (r.pts >= 0 ? '+' : '') + r.pts, cx1 - 40, yy + 10.5, 11, P.sub, 'right', G.FONT, 700);    
       if (!r.fixed) X.btn(cx1 - 32, yy, 24, 20, '×', () => { p.mats.splice(p.mats.indexOf(m), 1); }, { fs: 12 }); }); X.setReg(r0); });    
@@ -5068,7 +5169,7 @@ G.TK = G.TK || {};
         const pt = (r.base || r.pts < 0 ? '' : '+') + r.pts, ptc = r.base ? INK : r.pts >= 0 ? OK : RED, xr = ix + iw - (r.base || r.fixed ? 4 : 30); G.txt(pt, xr, my + 0.5, 15, ptc, 'right', G.FONT, 900);
         if (r.base) { G.txt('對方的意向', ix + 2, my, 14, INK, 'left', G.FONT_S, 900); return; }
         const gain = r.fixed || m.k === 'ask'; G.txt(gain ? '得' : '付', ix + 10, my, 13, gain ? OK : RED, 'center', G.FONT_S, 900); G.txt(MS[m.k], ix + 24, my, 14, INK, 'left', G.FONT_S, 900);
-        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : M().siteName(m.id);
+        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id);
         if (!r.fixed && m.v !== undefined) { const lo = m.v <= STEP[m.k]; CARD.rbtn(vx, my - 13, 26, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, lo, 0); CARD.rbtn(vr - 26, my - 13, 26, '＋', () => { m.v += STEP[m.k]; }, false, 1); const [t, z] = fitS(vt, vr - vx - 56, 15, 9); G.txt(t, vm, my + 0.5, z, NAVY, 'center', G.FONT, 900); }
         else if (!r.fixed && m.k !== 'lord') { U2.draw('u2_row', vx, yy + 3, vr - vx, lh - 7); const [t, z] = fitS(vt, vr - vx - 26, 14, 9); G.txt(t, vm - 5, my, z, NAVY, 'center', G.FONT_S, 900); G.txt('›', vr - 6, my, 15, SUB, 'right', G.FONT_S, 900); X.push({ x: vx, y: yy + 1, w: vr - vx, h: lh - 3, t: 'mat_' + m.k, b: 1, wide: 1, f: () => { p.pk = 'm_' + m.k; U.V.sc = 0; } }); }
         else { const [t, z] = fitS(vt, vr - vx, 14, 9); G.txt(t, vm, my, z, NAVY, 'center', G.FONT_S, 900); }
@@ -5080,7 +5181,7 @@ G.TK = G.TK || {};
      
     const E = p.mode === 'prop' ? [] : TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]); if (E.length > 1) CARD.btn(L + 6, Hh - sh - 38, Math.min(118, vw - 10), 32, '換使者', () => { p.pk = 'h'; U.V.sc = 0; }, { fs: 14 });
     if (p.pk) { const bx = 8 + L, w = Math.max(290, vw - 14); let q = null; if (p.pk === 'h' && E.length) q = CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; });
-      else { const k = p.pk.slice(2), m = p.mats.find(e => e.k === k); if (m) { const Q = k === 'item' ? S().F[me].items : k === 'site' ? NG.siteCands(me, p.g) : NG.promCands(me, p.g); q = { p, k: p.pk, t: { item: '選擇名物', site: '割讓哪裡', prom: '約定攻打哪裡' }[k], head: k === 'item' ? '名物' : '據點', cols: [{ t: '交涉值', w: 64 }], sel: m.id, onSel: id => { m.id = id; }, rows: [...new Set(Q)].map(id => ({ id, n: k === 'item' ? id : M().siteName(id), sub: k === 'item' ? (TK.itOf(id) || {}).r : k === 'prom' ? fname(S().X[id].o) : S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1), ic: k === 'item' && CARD.itIc ? (x, y, s2) => CARD.itIc(id, x, y, s2) : null, ict: k === 'item' ? null : S().X[id].city ? '城' : '據', v: ['+' + Math.round(NG.val(Object.assign({}, m, { id }), p) / CF().unit)] })) }; } }
+      else { const k = p.pk.slice(2), m = p.mats.find(e => e.k === k); if (m) { const Q = k === 'item' ? S().F[me].items : k === 'site' ? NG.siteCands(me, p.g) : k === 'med' ? NG.medCands(me, p.g) : NG.promCands(me, p.g); q = { p, k: p.pk, t: { item: '選擇名物', site: '割讓哪裡', prom: '約定攻打哪裡', med: '請誰出面' }[k], head: k === 'item' ? '名物' : k === 'med' ? '盟友' : '據點', cols: [{ t: '交涉值', w: 64 }], sel: m.id, onSel: id => { m.id = id; }, rows: [...new Set(Q)].map(id => ({ id, n: k === 'item' ? id : k === 'med' ? fname(id) : M().siteName(id), sub: k === 'item' ? (TK.itOf(id) || {}).r : k === 'med' ? '信用 ' + TK.cred(id, me) : k === 'prom' ? fname(S().X[id].o) : S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1), ic: k === 'item' && CARD.itIc ? (x, y, s2) => CARD.itIc(id, x, y, s2) : null, ict: k === 'item' ? null : k === 'med' ? '盟' : S().X[id].city ? '城' : '據', v: ['+' + Math.round(NG.val(Object.assign({}, m, { id }), p) / CF().unit)] })) }; } }
       if (q) CARD.pickBox(q, bx, 36, w, Hh - 44); else p.pk = null; } };
 })();
 
@@ -5217,7 +5318,7 @@ G.TK = G.TK || {};
       for (const k in s) if (typeof s[k] === 'number' && !/^_/.test(k)) s[k] = 0;    
       s.atk = Math.round(a * (0.55 + st[1] / 150)); s.hp = Math.round(hp * (0.55 + st[0] / 150)); s.def = Math.round(dr / Math.max(0.05, 1 - dr) * 80);
       s.crit = 5 + Math.round(st[1] / 20); s.critD = 150; s.cdr = Math.min(30, Math.round(st[2] / 6)); s.spd = 0; s.ls = 0; s.mf = 0; s.gf = 0; s._atk0 = s.atk;
-      if (g) { s.hp = g.hp; s.atk = g.atk; s.def = g.def; H.tks = g; }    
+      if (g) { if (TL.o.pk && TL.o.pk[0]) g.atk = Math.round(g.atk * (1 + TL.o.pk[0])); s.hp = g.hp; s.atk = g.atk; s.def = g.def; H.tks = g; }    
       R.S = s; H.hpMax = s.hp; H.hp = Math.min(H.hpMax, old ? H.hp : H.hpMax); return s; }; })();
    
   setTimeout(function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 200);
@@ -5236,14 +5337,14 @@ G.TK = G.TK || {};
   (function hk2() { if (!G.hurtHero) return setTimeout(hk2, 50); const hh = G.hurtHero; G.hurtHero = function (d) { if (TL.on && G.H.tkSh > G.t) arguments[0] = d * 0.6; return hh.apply(this, arguments); }; })();    
   TL.mob = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };    
   TL.start = function (o) { if (TL.on) return false; const keep = G.SAVE.data; if (G.UI) { G.UI.ban = null; if (G.UI.bq) G.UI.bq.length = 0; }    
-    const sb = G.SAVE.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'gfx', 'glr', 'pad', 'vib']) if (keep && keep[k] !== undefined) sb[k] = keep[k];    
+    const sb = G.SAVE.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'sfxV', 'gfx', 'glr', 'pad', 'vib']) if (keep && keep[k] !== undefined) sb[k] = keep[k];    
     sb.flags.prologue = 1; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o); if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }    
     sb.kz = { gk: 0, lv: {}, dl: {}, up: {}, br: {}, kamon: 0, sel: (o.units || ['spear', 'shield', 'bow', 'gun']).slice(0, 4), clr: {} };
     const gens = (o.gens || [{ n: o.hero, k: 'spear', teams: 0 }]).map(q => Object.assign({}, q)), pool = {};
     for (const q of gens) if (q.k) pool[q.k] = (pool[q.k] || 0) + (q.teams || 0);    
     if (sb.rpg) { const ps = gens.map(q => { const at = ((TK.D.HB[q.n] || {}).at || ''), m = /^p_(\w+?)_\d+$/.exec(at); return m ? m[1] : null; }).filter(Boolean).slice(0, 2);    
       sb.rpg.party = [ps[0] || null, ps[1] || null]; for (const id of ps) { if (id === 'shiro') sb.flags.shiroJoin = 1; else sb.flags['join_' + id] = 1; sb.rpg.comp = sb.rpg.comp || {}; sb.rpg.comp[id] = Object.assign({}, sb.rpg.comp[id] || {}, { lv: o.lv, exp: 0 }); } }
-    sb.war = { mode: o.mode || 'home', ch: 0, map: o.map, diff: { off: 0, i: 0, n: '普通', hp: 1, atk: 1, drop: 0, q: 0 }, tk: { lv: o.lv, gens, pool: o.gens ? pool : Object.assign({}, o.pool || {}), out: {}, foe: Object.assign({}, o.foe || {}), fg: o.fg || [], noRe: o.noRe ? 1 : 0, cap: o.cap || (TL.mob() ? 26 : 40), build: !!o.build, title: o.title || '野戰', sub: o.sub || '', ekamon: o.ekamon, bf: o.bf || null, gid: o.gid || 0, sg: !!o.S, sgSide: o.sgSide || 0, ef: o.ef || null, exp: o.exp || null, watch: o.watch === undefined ? undefined : !!o.watch } }; TL.S = o.S || null;
+    sb.war = { mode: o.mode || 'home', ch: 0, map: o.map, diff: { off: 0, i: 0, n: '普通', hp: 1, atk: 1, drop: 0, q: 0 }, tk: { lv: o.lv, gens, pool: o.gens ? pool : Object.assign({}, o.pool || {}), out: {}, foe: Object.assign({}, o.foe || {}), fg: o.fg || [], pk: o.pk || [0, 0], fl: o.fl || null, noRe: o.noRe ? 1 : 0, cap: o.cap || (TL.mob() ? 26 : 40), build: !!o.build, title: o.title || '野戰', sub: o.sub || '', ekamon: o.ekamon, bf: o.bf || null, gid: o.gid || 0, sg: !!o.S, sgSide: o.sgSide || 0, ef: o.ef || null, exp: o.exp || null, watch: o.watch === undefined ? undefined : !!o.watch } }; TL.S = o.S || null;
     if (sb.rpg) { const r = sb.rpg, w = r.eq && r.eq.weapon; r.lv = o.lv; r.pk = 0; r.eq = w ? { weapon: Object.assign({}, w, { aff: [], set: null, rn: 0, sock: [], lk: 0 }) } : {}; r.bag = []; }    
     TL.keep = keep; TL.sb = sb; TL.o = o; TL.on = true; TL.mode0 = G.mode; TL.t0 = G.t; TL.endT = 0;
     G.SAVE.data = sb; G.MENU.open = false; G.DLG.list = null;
@@ -5254,47 +5355,57 @@ G.TK = G.TK || {};
    
   function leave(res) { if (!TL.on) return; const o = TL.o; try { TL.reinEnd(); } catch (e) { console.warn('tk rein end', e); } TL.errs = []; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}    
     try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); if (G.OLB && G.OLB.GX) G.OLB.GX.reset(); } catch (e) { console.warn('tk live clean', e); }    
-    try { if (G.TK.KZ) { G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
-    delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; if (G.GLR) G.GLR.TK = null; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
+    try { if (G.TK.KZ) { if (G.TK.KZ.clearQ) G.TK.KZ.clearQ(); G.TK.KZ.NT = null; G.TK.KZ.look = null; G.TK.KZ.camF = null; G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
+    if (G.SC) G.SC.lock = {}; delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; TL.pz = null; if (G.GLR) G.GLR.TK = null; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
     try { G.RPG.init(); G.RPG.recalc(); } catch (e) {}
     G.mode = 'tenka'; G.MENU.open = false; G.DLG.list = null; if (TK.UI && TK.UI.V && !TK.UI.V.pnl && !['world', 'region'].includes(TK.UI.V.scr)) TK.UI.open('world');    
     try { bring(res); } catch (e) { console.warn('tk bring', e); }
     if (o && o.done) try { o.done(res); } catch (e) { console.warn(e); } }
    
   function tally(c) { const tk = c.tk || {}, my = {}, foe = {};
-    for (const k in tk.pool || {}) my[k] = (tk.pool[k] || 0) * 4; for (const u of c.units || []) if (u.hp > 0) my[u.k] = (my[u.k] || 0) + 1;
+    for (const k in tk.pool || {}) my[k] = (tk.pool[k] || 0) * 4; const R1 = o => Math.max(0, Math.min(1, o.hp / (o.hpMax || 1))); for (const u of c.units || []) if (u.hp > 0) my[u.k] = (my[u.k] || 0) + R1(u);    
     for (const q of (c.foeQ || []).concat(c.spawnQ || [], c.bq || [])) if (q.tk) foe[q.tk] = (foe[q.tk] || 0) + 1;
-    if (c.tkLeft) for (const k in c.tkLeft) foe[k] = (foe[k] || 0) + c.tkLeft[k]; else for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) foe[e.tkK] = (foe[e.tkK] || 0) + 1;
+    if (c.tkLeft) for (const k in c.tkLeft) foe[k] = (foe[k] || 0) + c.tkLeft[k]; else for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK && !e.tkGen) foe[e.tkK] = (foe[e.tkK] || 0) + R1(e);
     const expW = c.ex ? Math.max(0, c.ex.w) : 0, GN = G.TK.KZ && G.TK.KZ.GEN, down = (tk.gens || []).filter(q => q.n && !q.anon && (q.dead || q.downs > 0)).map(q => q.n);    
     return { ok: !!(c.res && c.res.ok), why: (c.res && c.res.why) || '', my, foe, down, expW, kills: c.kills || 0, bhp: c.bhpMax ? c.bhp / c.bhpMax : 0, items: (c.items || []).slice(), rice: Math.max(0, (c.rice || 0) - (c.rice0 || 0)) }; }
    
   function bring(res) { const S = TK.S, fs = S && S.F[S.pf]; if (!fs || !res) return; const got = [], WL = (TK.D.N.warItem || {}).list || {}; fs.wi = fs.wi || {};
     for (const k of res.items || []) if (WL[k]) { fs.wi[k] = (fs.wi[k] || 0) + 1; got.push(WL[k].n); } if (res.rice > 0) { fs.res.food += res.rice; got.push('糧 +' + res.rice); }
-    if (got.length && fs.capId) TK.log(fs.capId, { k: 'big', n: '戰場帶回　' + got.join('、') }); res.got = got; }
+    const cnt = {}; for (const g of got) cnt[g] = (cnt[g] || 0) + 1; const G2 = Object.keys(cnt).map(k => k + (cnt[k] > 1 ? '×' + cnt[k] : '')); if (G2.length && fs.capId) TK.log(fs.capId, { k: 'big', n: '戰場帶回　' + G2.join('、') }); res.got = G2; }
    
   const KK = { yari: 'spear', tate: 'shield', yumi: 'bow', teppo: 'gun', nin: 'ninja', musha: 'samurai' }, TT = { spear: 'yari', shield: 'tate', bow: 'yumi', gun: 'teppo', ninja: 'nin', samurai: 'musha' };
   function gensOf(sd) { if (sd.u && sd.u.length) { const L = sd.u.filter(u => u.c > 0 && KK[u.k]).map(u => ({ n: u.n || '', anon: u.n ? 0 : 1, k: KK[u.k], teams: u.c, w: u.w })); for (const n of sd.H || []) if (n && !L.some(q => q.n === n)) L.push({ n, k: L[0] ? L[0].k : 'spear', teams: 0 }); return L; }    
     const ks = Object.keys(sd.tr || {}).filter(k => sd.tr[k] > 0).sort((a, b) => sd.tr[b] - sd.tr[a]), H = (sd.H || (sd.u || []).map(u => u.n) || []).filter(Boolean), L = [];
     ks.forEach((k, i) => { const n = H[i]; if (n) L.push({ n, k: KK[k], teams: sd.tr[k] }); else L.push({ n: '', anon: 1, k: KK[k], teams: sd.tr[k] }); });    
     for (let i = ks.length; i < H.length; i++) L.push({ n: H[i], k: L[0] ? L[0].k : 'spear', teams: 0 }); return L; }
+   
+  const snap = L => { const S = TK.S, f = S.F[S.pf], h = {}; for (const n of L) if (n && S.H[n]) h[n] = [S.H[n].lv || 1, S.H[n].xp || 0, S.H[n].hurt || 0]; return { h, g: f.res.gold, fo: f.res.food, p: S.P.map(q => q.n) }; };
+  const diff = q => { const S = TK.S, f = S.F[S.pf], xp = [], hurt = [], P = S.P.filter(z => !q.p.includes(z.n)), tot = (a, b) => { let v = 0; for (let l = a; l < b; l++) v += TK.xpNeed(l); return v; }; for (const n in q.h) { const h = S.H[n]; if (!h) continue; xp.push([n, Math.max(0, tot(q.h[n][0], h.lv) + (h.xp || 0) - q.h[n][1]), q.h[n][0], h.lv]); if ((h.hurt || 0) > q.h[n][2]) hurt.push(n); } return { xp, hurt, cap: P.filter(z => z.by === S.pf).map(z => z.n), lost: P.filter(z => S.H[z.n] && S.H[z.n].f === S.pf).map(z => z.n), gold: f.res.gold - q.g, food: f.res.food - q.fo }; };
   TL.can = p => { const b = TK.battleOf && TK.battleOf(p); return !!(b && (p.k === 'field' || (p.k === 'siege' && b.site && TK.SG)) && [b.A, b.B].some(s => s.f === TK.S.pf)); };
   TL.fromBattle = function (p, after, opt) { opt = opt || {}; const b = TK.battleOf(p); if (!TL.can(p)) return false; const si = b.A.f === TK.S.pf ? 0 : 1, me = si ? b.B : b.A, en = si ? b.A : b.B;
     const S = p.k === 'siege' ? TK.BAT.start(p) : null, F = S ? S.F : TK.BAT.field(b);    
     if (p.k === 'siege' && !S) return false;
     const gens = gensOf(me), foe = {}; for (const k in en.tr || {}) if (en.tr[k] > 0) foe[KK[k]] = (foe[KK[k]] || 0) + en.tr[k];
-    const fg = (en.H || (en.u || []).map(u => u.n) || []).filter(Boolean).map(n => ({ n }));
+     
+    const PM = ((TK.D.N.mil || {}).per || {}).max || 60, tg = gens.reduce((a, q) => a + (q.teams || 0), 0), tf = Object.values(foe).reduce((a, v) => a + v, 0), per = Math.max(1, Math.max(tg, tf) / PM), sc2 = [{}, {}];
+    for (const q of gens) if (q.teams > 0) { q.teams = Math.max(1, Math.round(q.teams / per)); sc2[0][q.k] = (sc2[0][q.k] || 0) + q.teams; } for (const k in foe) { foe[k] = Math.max(1, Math.round(foe[k] / per)); sc2[1][k] = foe[k]; }
+    const NG = 6, isH = q => (TK.D.HB[q.n] || {}).at === 'hero'; { const nm = gens.filter(q => !q.anon), hi = nm.findIndex(isH); if (hi >= NG) { gens.splice(gens.indexOf(nm[hi]), 1); gens.unshift(nm[hi]); } let c9 = 0; for (const q of gens) if (!q.anon && ++c9 > NG) { q.anon = 1; q.n = ''; } }    
+    const fg = (en.H || (en.u || []).map(u => u.n) || []).filter(Boolean).slice(0, NG).map(n => ({ n }));
+    const fl = {}; { const L = gensOf(en), all = L.filter(q => q.n).map(q => q.n); for (const q of L) if (q.n && !fl[q.k]) fl[q.k] = q.n; fl._ = all[0] || null; }    
     const named = gens.filter(q => !q.anon), hero = (named.find(q => (TK.D.HB[q.n] || {}).at === 'hero') || named[0] || {}).n || '蒼真';
     const sc = S || F.big ? TK.SG.scene(F) : F.sc, map = sc && G.D.scenes[sc] ? sc : 'WAR_MOMIJI';
-    TL.errs = []; TL.rb = { me, en, si, site: b.site || (TK.D.RS[b.r] || [])[0], atk: [p.k === 'siege' && si === 0, p.k === 'siege' && si === 1], n: [0, 0], used: [[], []], q: [], aiT: 0 };    
-    return TL.start({ map, bf: map === sc ? F.bf : null, S, sgSide: si, hero, watch: !!opt.watch, lv: 40, gens, foe, fg, title: S ? (si ? '守城戰' : '攻城戰') : '野戰', ef: en.f || null, sub: (TK.D.FB[en.f] || {}).n || '野武士', ekamon: en.f ? [...en.f].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8 : 3,
+    TL.errs = []; TL.rb = { me, en, si, site: b.site || (TK.D.RS[b.r] || [])[0], atk: [p.k === 'siege' && si === 0, p.k === 'siege' && si === 1], n: [0, 0], used: [[], []], q: [], aiT: 0, per, sc: sc2 }; const RB = TL.rb;    
+    return TL.start({ map, bf: map === sc ? F.bf : null, S, sgSide: si, hero, watch: !!opt.watch, lv: 40, gens, foe, fg, pk: [me.pk || 0, en.pk || 0], fl, title: S ? (si ? '守城戰' : '攻城戰') : '野戰', ef: en.f || null, sub: (TK.D.FB[en.f] || {}).n || '野武士', ekamon: en.f ? [...en.f].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8 : 3,
       done: r => { const d = { A: {}, B: {} }, myId = si ? 'B' : 'A', enId = si ? 'A' : 'B';
-        for (const [sd, id, rem] of [[me, myId, r.my || {}], [en, enId, r.foe || {}]]) for (const k in sd.tr) { const left = Math.min(sd.tr[k], Math.ceil((rem[KK[k]] || 0) / 4)), dead = sd.tr[k] - left; if (dead > 0) d[id][k] = dead; sd.tr[k] = left; }    
+        const n0 = [TK.teams(me.tr), TK.teams(en.tr)];
+        for (const [sd, id, rem, sc] of [[me, myId, r.my || {}, RB.sc[0]], [en, enId, r.foe || {}, RB.sc[1]]]) for (const k in sd.tr) { const t = sc[KK[k]] || 0, left = t ? Math.min(sd.tr[k], Math.ceil(sd.tr[k] * (rem[KK[k]] || 0) / (t * 4) - 1e-6)) : sd.tr[k], dead = sd.tr[k] - left; if (dead > 0) d[id][k] = dead; sd.tr[k] = left; }    
+        const n1 = [TK.teams(me.tr), TK.teams(en.tr)], sn = snap(me.H.concat(r.down || []));
         const win = r.ok ? myId : enId; if (S) { S.done = { win, retreat: r.why === '撤退', rem: [0, 0] }; try { TK.BAT.sgCommit(S); } catch (x) { console.warn('tk sgCommit', x); } TK.BAT.b = null; TL.S = null; }    
         const ev = TK.resolve(p, { win, dA: d.A, dB: d.B, live: 1, why: r.ok ? '' : (r.why || '') });
         for (const n of r.down || []) { const h = TK.S.H[n]; if (h && !h.cap && !h.dead) { h.hurt = Math.max(h.hurt || 0, TK.S.t + 2); ev.push({ k: 'hurt', n }); } }    
-        if (after) after(ev, r); } }); };
+        r.sum = Object.assign(diff(sn), { md: S ? (si ? '守城' : '攻城') : '野戰', at: S ? TK.MAP.siteName(b.site) : TK.D.R[b.r].n, en: en.f || '', n0, n1, per: RB.per }); if (after) after(ev, r); } }); };
    
-  TL.fromExp = function (bp, after) { const D = TK.D, s0 = D.S[bp.id] || {}, bf0 = TK.siteBf ? TK.siteBf(bp.id) : s0.bf, sc = bf0 ? s0.sc : 'TKB_' + (((TK.D.N.terr || {})[s0.r]) || 'plain'),     EX = TK.EXP, n = EX.waves(bp.id, bp.m), rb = EX.rb(bp.id), r = s0.r;
+  TL.fromExp = function (bp, after) { const D = TK.D, s0 = D.S[bp.id] || {}, bf0 = TK.siteBf ? TK.siteBf(bp.id) : s0.bf, sc = bf0 ? s0.sc : 'TKB_' + (((TK.D.N.terr || {})[s0.r]) || 'plain'),     EX = TK.EXP, n = EX.waves(bp.id, bp.m, bp.lv), rb = EX.rb(bp.id), r = s0.r;
     const kind = bp.m === 'trial' ? 'yokai' : rb ? rb.k : (EX.yq(bp.id) >= 50 || ((D.N.terr || {})[r] === 'yokai')) ? 'yokai' : 'bandit';
     const gens = (bp.u || []).filter(u => KK[u.k] && (u.n || u.c)).map(u => ({ n: u.n || '', anon: u.n ? 0 : 1, k: KK[u.k], teams: u.c || 0 })), named = gens.filter(q => !q.anon);
     const hero = (named.find(q => (D.HB[q.n] || {}).at === 'hero') || named[0] || {}).n || '蒼真', src = TK.S.X[bp.src], heal = 0.3 * (1 + 0.1 * (src && TK.bonus ? TK.bonus(src, 'wdT') : 0));
@@ -5303,7 +5414,8 @@ G.TK = G.TK || {};
       exp: { n, kind, yt: D.YT[r] || D.YT.C || [], rf: TL.regFoes(r, bp.id), trial: bp.m === 'trial', lv: bp.lv || 1, bag: bp.bag || 0, heal, wk, rb: rb ? rb.lv || 1 : 0 },
       done: r2 => { const d = {}; for (const k in bp.tr) { const left = Math.min(bp.tr[k], Math.ceil(((r2.my || {})[KK[k]] || 0) / 4)), dead = bp.tr[k] - left; if (dead > 0) d[k] = dead; bp.tr[k] = left; }
         const cleared = r2.ok ? n : Math.max(0, r2.expW || 0); TK.BAT.b = { ex: { n, w: cleared }, done: { retreat: r2.why === '撤退' || r2.why === '時間到' } };    
-        let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; } if (after) after(ev, r2); } }); };
+        const n1 = TK.teams(bp.tr), n0 = n1 + TK.teams(d), sn = snap(bp.H || []); let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; }
+        r2.sum = Object.assign(diff(sn), { md: bp.m === 'trial' ? '試煉' : '探索', at: TK.MAP.siteName(bp.id), n0: [n0, 0], n1: [n1, 0], ex: [cleared, n] }); if (after) after(ev, r2); } }); };
   
 
 
@@ -5318,11 +5430,14 @@ G.TK = G.TK || {};
     const L = RE.cands(f, R.site, R.atk[side], R.used[side]); if (!L.length) return { ok: false, why: '附近沒有可派兵的據點', left };
     const q = L[0], cost = q.n * c0.food; if ((TK.S.F[f].res.food || 0) < cost) return { ok: false, why: '糧不足（需 ' + cost + '）', left, q, cost };
     return { ok: true, left, q, cost, sec: c0.t0 + c0.tD * q.d }; };
+   
+  TL.pause = () => { const c = TK.KZ && TK.KZ.c; if (!TL.on || !c || c.done || !c.ready) return; TL.pz = TL.pz ? null : {}; if (G.IN) { G.IN.stick = null; G.IN.keys.clear(); } };
+  TL.vol = (k, v) => { G.SAVE.data[k] = v; if (TL.keep) TL.keep[k] = v; if (k === 'bgm' && G.AU && G.AU.setVol) G.AU.setVol(); };
   TL.reinCall = function (side) { const I = TL.reinInfo(side); if (!I.ok) return I.why; const R = TL.rb, sd = side ? R.en : R.me;
     TK.S.F[sd.f].res.food -= I.cost; const tr = TK.REIN.take(I.q.id, I.q.n); R.n[side]++; R.used[side].push(I.q.id); R.q.push({ at: G.t + I.sec * 60, tr, id: I.q.id, side, f: sd.f });
     G.UI.toast((side ? '敵方援兵：' : '援兵：') + TK.MAP.siteName(I.q.id) + ' ' + I.q.n + ' 隊，約 ' + I.sec + ' 秒後到' + (side ? '' : '（糧 −' + I.cost + '）')); return null; };
   TL.reinStep = function (c) { const R = TL.rb; if (!R) return; const K = G.TK.KZ;
-    for (const q of R.q.slice()) { if (G.t < q.at) continue; R.q.splice(R.q.indexOf(q), 1); const sd = q.side ? R.en : R.me; for (const k in q.tr) sd.tr[k] = (sd.tr[k] || 0) + q.tr[k];    
+    for (const q of R.q.slice()) { if (G.t < q.at) continue; R.q.splice(R.q.indexOf(q), 1); const sd = q.side ? R.en : R.me; const side = q.side ? 1 : 0, mo = c.tk.mo; for (const k in q.tr) { sd.tr[k] = (sd.tr[k] || 0) + q.tr[k]; if (q.tr[k] > 0 && KK[k]) { q.tr[k] = Math.max(1, Math.round(q.tr[k] / (R.per || 1))); R.sc[side][KK[k]] = (R.sc[side][KK[k]] || 0) + q.tr[k]; if (mo) mo[side ? 'B0' : 'A0'] += q.tr[k] * 4; } }    
       if (!q.side) { for (const k in q.tr) { const kk = KK[k]; if (!kk || !(q.tr[k] > 0)) continue; c.tk.gens.push({ n: '', anon: 1, k: kk, teams: q.tr[k], kind: 'anon' }); c.tk.pool[kk] = (c.tk.pool[kk] || 0) + q.tr[k]; } G.UI.banner('援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); }
       else { for (const k in q.tr) if (KK[k]) K.foeAdd(c, KK[k], q.tr[k]); G.UI.banner('敵方援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); } }
     if (c.ph !== 'wave' || G.t < (R.aiT || 0)) return; R.aiT = G.t + 3600;    
@@ -5337,7 +5452,7 @@ G.TK = G.TK || {};
   TL.abort = () => { const c = G.TK.KZ && G.TK.KZ.c; leave(c ? Object.assign(tally(c), { ok: false, why: '撤退' }) : { ok: false, why: '撤退' }); };
    
   TL.tick = function () { if (!TL.on) return; const K = G.TK.KZ, c = K && K.c; try { if (c && !c.done) TL.reinStep(c); } catch (e) { console.warn('tk rein', e); } if (c && c.rice0 === undefined && c.rice !== undefined) c.rice0 = c.rice;    
-    if (c && c.done && c.res) { if (!TL.endT) TL.endT = G.t + 90; if (G.t >= TL.endT) leave(tally(c)); } };
+    if (c && c.done && c.res) { if (!TL.endT) TL.endT = G.t + 110; if (G.t >= TL.endT) leave(tally(c)); } };
    
   TL.need = function (o) { const D = TK.D, KZ = G.TK.KZ, A = G.ANIM, J = [], seen = new Set();
     const add = (lab, key, fn) => { if (!key || seen.has(key)) return; seen.add(key); J.push({ lab, key, fn }); };
@@ -5568,13 +5683,16 @@ try{(function(){
     return c;
   };
   function objText(c) { if (c.tk && c.sgm && G.TK.SG) return G.TK.SG.obj(c);
-    if (c.tk && c.tk.exp) { const e = c.ex || { w: -1 }, X = c.tk.exp; if (c.ph === 'prep') return '布陣（' + Math.ceil(c.T / 60) + ' 秒）'; if (e.rest) return '整備（' + Math.ceil(e.rest / 60) + ' 秒）'; return (X.trial ? '試煉' : '探索') + '　第 ' + Math.max(1, e.w + 1) + '／' + X.n + ' 波・敵 ' + G.E.filter(q => q.kz && !q.wo && q.st !== 'dead').length; } if (c.tk) { const left = (c.foeQ || []).length + (c.spawnQ || []).length + G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; const fr = !c.sgm && c.tk.ft0 ? Math.max(0, Math.ceil((FLDT - (G.t - c.tk.ft0)) / 60)) : -1; return c.ph === 'prep' ? '布陣（' + Math.ceil(c.T / 60) + ' 秒）' : '敵軍 ' + left + ' 名' + (fr >= 0 ? '・' + ((fr / 60) | 0) + ':' + String(fr % 60).padStart(2, '0') : ''); } const W = c.endless ? '第 ' + Math.max(1, c.wave) + ' 波（無限）' : '第 ' + Math.max(1, c.wave) + '／8 波';
+    if (c.tk && c.tk.exp) { const e = c.ex || { w: -1 }, X = c.tk.exp; if (c.ph === 'prep') return '布陣（' + Math.ceil(c.T / 60) + ' 秒）'; if (e.rest) return '整備（' + Math.ceil(e.rest / 60) + ' 秒）'; return (X.trial ? '試煉' : '探索') + '　第 ' + Math.max(1, e.w + 1) + '／' + X.n + ' 波・敵 ' + G.E.filter(q => q.kz && !q.wo && q.st !== 'dead').length; } if (c.tk) { const left = (c.foeQ || []).length + (c.spawnQ || []).length + G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; if (c.ph !== 'prep' && !c.sgm) return '';   const fr = !c.sgm && c.tk.ft0 ? Math.max(0, Math.ceil((FLDT - (G.t - c.tk.ft0)) / 60)) : -1; return c.ph === 'prep' ? '布陣（' + Math.ceil(c.T / 60) + ' 秒）' : '敵軍 ' + left + ' 名' + (fr >= 0 ? '・' + ((fr / 60) | 0) + ':' + String(fr % 60).padStart(2, '0') : ''); } const W = c.endless ? '第 ' + Math.max(1, c.wave) + ' 波（無限）' : '第 ' + Math.max(1, c.wave) + '／8 波';
     if (c.ph === 'prep') return '防衛・布陣（' + Math.ceil(c.T / 60) + ' 秒）'; if (c.ph === 'rest') return '防衛・' + W + ' 結束（休息 ' + Math.ceil(c.T / 60) + ' 秒）';
     if (c.ph === 'wave') return '防衛・' + W + '　守住' + (c.M.gate ? '城門' : '本陣'); return ''; }
+   
+  K.note = function (t, now) { const c = K.c; t = String(t || '').trim(); if (!c || !t || /習得|領悟|學會|經驗|撿|獲得|背包|任務|主線|委託|解鎖|章|升到|升級|存檔|軍功|圖鑑|稱號|無法離開|分身|——|要來了|[！!]$/.test(t)) return; const N = K.NT || (K.NT = { q: [], cur: null }); if ((N.cur && N.cur.t === t) || N.q.includes(t)) return; if (now || /不足|不能|無法|用完|冷卻/.test(t)) { N.cur = { t, u: 100 }; return; } N.q.push(t); if (N.q.length > 3) N.q.shift(); };
+  function noteDraw(x0, y) { const N = K.NT; if (!N) return; if (!N.cur || --N.cur.u <= 0) N.cur = N.q.length ? { t: N.q.shift(), u: 110 } : null; if (!N.cur) return; const a = Math.min(1, N.cur.u / 14), fs = 12; ctx.save(); ctx.globalAlpha = a; ctx.font = `900 ${fs * G.FS()}px ${G.FONT_S}`; const w = Math.min(G.LW * 0.62, ctx.measureText(N.cur.t).width + 18); ctx.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y, w, 21, 6); ctx.fill(); G.txt(N.cur.t, x0, y + 11, fs, '#ffe2a0', 'left', G.FONT_S, 900); ctx.restore(); }
   const FLDT = 5 * 60 * 60;    
   function win(c, why) { if (c.done) return; finishK(c, true, why); }
   function lose(c, why) { if (c.done) return; if (c.endless && c.wave > 8) return finishK(c, true, why + '・撐到第 ' + c.wave + ' 波'); finishK(c, false, why); }
-  function finishK(c, ok, why) { if (c.tk) { if (c.done) return; c.rank = ok ? 'win' : ''; c.tkLeft = {}; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) c.tkLeft[e.tkK] = (c.tkLeft[e.tkK] || 0) + 1;     for (const e of G.E) if (e.kz && e.st !== 'dead') { e.st = 'dead'; e.t = 0; e.hp = 0; } delete SC.lock.east; delete SC.lock.west; c.res = { ok, t: 420, why }; c.done = true; G.UI.banner(ok ? '勝利' : '敗北', why || ''); return; }    
+  function finishK(c, ok, why) { if (c.tk) { if (c.done) return; c.rank = ok ? 'win' : ''; c.tkLeft = {}; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) c.tkLeft[e.tkK] = (c.tkLeft[e.tkK] || 0) + (e.tkGen ? 0 : Math.max(0, Math.min(1, e.hp / (e.hpMax || 1))));     for (const e of G.E) if (e.kz && e.st !== 'dead') { e.st = 'dead'; e.t = 0; e.hp = 0; } c.res = { ok, t: 420, why }; c.done = true; try { autoKeys(null); } catch (x) {} return; }        
     if (ok && !c.done) try { G.JXP && G.JXP.kzWin && G.JXP.kzWin(c); } catch (e) {}    
     const s = KS(), i = c.diff, pct = c.endless ? 1 : c.bhp / c.bhpMax, mk = [1, 1.5, 2, 3][i] * (c.endless ? 1 + Math.max(0, c.wave - 8) * 0.15 : 1);
     if (c.endless) { s.best = s.best || {}; s.best[c.id] = Math.max(s.best[c.id] || 0, c.wave); }
@@ -5592,7 +5710,7 @@ try{(function(){
    
    
   function doneStep(c) { if (c.res && c.res.t > 0) { c.res.t--; if (c.res.t < 100) for (const l of G.LOOT) { l.t = Math.max(l.t, 24); l.x += (H.x - l.x) * 0.3; l.y += (H.y - l.y) * 0.3; }    
-        if (c.res.t === 1 && G.HUB && G.HUB.goCity && SC.id === c.id && !SC.trans) (G.HUB.goCityAt ? G.HUB.goCityAt('shigure') : G.HUB.goCity()); } stepUnits(c); }
+        if (c.res.t === 1 && !c.tk && G.HUB && G.HUB.goCity && SC.id === c.id && !SC.trans) (G.HUB.goCityAt ? G.HUB.goCityAt('shigure') : G.HUB.goCity()); } stepUnits(c); }
   { const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments); const c = K.c; if (c && c.done && c.res && c.res.t > 0 && SC.id === c.id) doneStep(c); }; }
   function step(c) {
     if (c.done) return doneStep(c);
@@ -5601,8 +5719,8 @@ try{(function(){
     if (c.t % 60 === 0) { c.rice += Math.round((c.ph === 'wave' ? 10 : 6 * (gu('rice') >= 3 ? 2 : 1)) * (1 + 0.1 * gu('rice')) * (1 + 0.15 * c.rlv)); c.bhp = Math.min(c.bhpMax, c.bhp + c.bhpMax * (0.0005 * gu('base') * (gu('base') >= 10 ? 3 : 1) + 0.0015 * c.blv)); }    
     for (const k in c.buf) if (c.buf[k] > 0) c.buf[k]--; for (const k in c.cdS) if (c.cdS[k] > 0) c.cdS[k]--;
      
-    const dn = (G.SAVE.data.flags.downs || 0) - c.downs0; if (dn > c.downs && c.tk) { c.downs = dn; const hq = c.tk.gens.find(q => q.kind === 'hero'); if (hq) { hq.downT = G.t + 900; hq.downs = (hq.downs || 0) + 1; hq.on = false; hq.ref = null; }    
-      c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; H.inv = 1e9; const b = c.M.base; H.x = b.x + 110; H.y = b.y + 60; if (G.UI.bq) G.UI.bq.length = 0; G.UI.ban = null; G.UI.banner('蒼真 退回本陣重整', '15 秒後再上陣・先指揮其他武將'); }
+    const dn = (G.SAVE.data.flags.downs || 0) - c.downs0; if (dn > c.downs && c.tk) { c.downs = dn; const hq = c.tk.gens.find(q => q.kind === 'hero'); if (hq) { hq.downT = G.t + 900; hq.downs = (hq.downs || 0) + 1; hq.dx = H.x; hq.dy = H.y; hq.on = false; hq.ref = null; }    
+      c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; H.inv = 1e9; const b = c.M.base; H.x = b.x + 110; H.y = b.y + 60; if (G.UI.bq) G.UI.bq.length = 0; G.UI.ban = null; G.UI.toast('蒼真 倒下，15 秒後再上陣'); }
     else if (dn > c.downs) { c.downs = dn; if (dn >= 2) return lose(c, '主角第 2 次倒下');
       const b = c.M.base; H.x = b.x + (c.M.gate ? 0 : 110); H.y = b.y + (c.M.gate ? 90 : 60); H.inv = 600; c.reviveT = 600; G.UI.banner('退回' + (c.M.gate ? '城門' : '本陣') + '重整', '10 秒後再上陣・再倒下一次就失敗'); }
     if (c.reviveT > 0) { c.reviveT--; const b = c.M.base; H.x = b.x + (c.M.gate ? 0 : 110); H.y = b.y + (c.M.gate ? 90 : 60); H.act = null; }
@@ -5639,7 +5757,8 @@ try{(function(){
     return Q; }
   function tkWave(c) { c.ph = 'wave'; c.wave++; c.edit = false; K.menu = null; const n = Math.min(c.foeQ.length, 24), M = c.mpTk || c.M;
     c.spawnQ = c.foeQ.splice(0, n).map((q, k) => Object.assign(q, { r: M.routes[k % M.routes.length] }));
-    if (c.wave === 1) G.UI.banner('敵軍來襲', ''); c.qT = 0; c.bq = []; }
+    if (c.wave === 1) { G.UI.banner('敵軍來襲', ''); if (!(c.sgm && c.sgm.mine === 0)) { const m = Math.min(CAP() - 3, c.units.filter(u => u.hp > 0).length), L = c.spawnQ.splice(0, m); for (const q of L) { const p = rpt(q.r); spawnFoe(c, q.t, p[0] + R(-40, 40), p[1] + R(-30, 30), q); } } }    
+    c.qT = 0; c.bq = []; }
   function nextWave(c) { if (c.tk) return tkWave(c); for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > 8 && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
     const i = c.diff, w = c.wave, M = c.M, n = Math.min(110, 18 + w * 6 + i * 4), Q = c.spawnQ = [], ex = Math.max(0, w - 8);        
     const pool = M.human.concat(w >= 3 ? M.yokai : []).concat(w >= 5 && M.night ? [] : w >= 4 ? ['ninja'] : []);
@@ -5674,27 +5793,34 @@ try{(function(){
     enc.units = m; }
    
   function aliasType(at) { const u = G.ANIM.get(at); if (!u) { G.ANIM.load(at).catch(() => {}); return null; } const k = 'tkg_' + at;
-    if (!G.ANIM.U['e_' + k]) { const X = u.act, f = (...ns) => { for (const n of ns) if (X[n]) return X[n]; return null; }, w = Object.create(u);
-      w.act = Object.assign({}, X, { walk: f('walk', 'run', 'idle'), attack: f('attack', 'atk', 'attack_1', 'slash'), hit: f('hit', 'hurt'), death: f('death', 'dead', 'down', 'fall') }); G.ANIM.U['e_' + k] = w; } return k; }
+    if (!G.ANIM.U['e_' + k]) { const X = u.act, KS2 = Object.keys(X), RX = { walk: /walk|run|move|fly|hover|idle/, attack: /attack|atk|normal_1|slash|claw|bite|strike|swipe|swing|cast|skill/, hit: /hurt|hit|stagger/, death: /death|dead|down|fall|die/ }, f = (...ns) => { for (const n of ns) if (X[n]) return X[n]; const r = RX[ns[0]], z = r && KS2.find(n => r.test(n) && X[n].f && X[n].f.length); return z ? X[z] : null; }, w = Object.create(u);    
+      const wk = f('walk', 'run', 'idle') || X[KS2[0]]; w.act = Object.assign({}, X, { walk: wk, attack: f('attack', 'atk', 'attack_1', 'slash') || wk, hit: f('hit', 'hurt') || wk, death: f('death', 'dead', 'down', 'fall') || f('hit', 'hurt') || wk }); G.ANIM.U['e_' + k] = w; } return k; }
   K.aliasType = aliasType;
+   
+  const TNT = {}; K.tintU = (u, col) => { if (!u || !u.imgs) return u; const k = u.key + col; if (TNT[k]) return TNT[k]; const w = Object.create(u), cv = []; w.key = u.key + '_r'; w.imgs = u.imgs.map((_, i) => null);
+    u.imgs.forEach((_, i) => Object.defineProperty(w.imgs, i, { configurable: true, enumerable: true, get() { if (cv[i]) return cv[i]; const im = u.imgs[i]; if (!im || !(im.naturalWidth || im.width)) return null; const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'color'; g.globalAlpha = 0.5; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0); c.__k = w.key; if (im.__hs) c.__hs = im.__hs; return (cv[i] = c); } }));
+    return (TNT[k] = w); };
+  K.foeU = e => { const c = K.c; if (!c || !c.tk || c.tk.exp || !e.tkK || e.tkGen) return null; const u = G.enemyUnit(e.type); return u ? K.tintU(u, '#b0301e') : null; };
   K.foeAdd = (c, k, n) => { if (!c || !c.foeQ) return; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const sp = foeSpr(c, k); c.foeQ.push({ t: (sp && sp.t) || TKFOE[k] || 'yaribushi', at: sp && sp.at, tk: k }); } };    
   const TT2 = { spear: 'yari', shield: 'tate', bow: 'yumi', gun: 'teppo', ninja: 'nin', samurai: 'musha' };
    
   function foeSpr(c, k) { const W = G.TK.WAR, ef = c.tk.ef; if (!W || !W.sprKey || !ef) return null; const key = W.sprKey(ef, TT2[k]); if (!key) return null; return key.startsWith('e:') ? { t: key.slice(2) } : { at: key }; }
   function tkGenFoe(c, o, x, y) { const HB = G.TK.D.HB, b = HB[o.gen] || {}, at = b.at || '', bid = /^b_/.test(at) ? at.slice(2) : null, B = G.BOSS, st = G.TK.hs(o.gen) || [60, 60, 60];
-    const hpK = 0.55 + st[0] / 150, akK = 0.55 + st[1] / 150, again = () => { if ((o.fw = (o.fw || 0) + 1) < 40) { c.spawnQ.push(o); return null; } return false; };
+    const hpK = 0.55 + st[0] / 150, akK = 0.55 + st[1] / 150;
     if (bid && B.DEF[bid]) { 
       const big = !c.tkBig && !(B.enc && !B.enc.done); if (big) c.tkBig = 1;
       c.tkBL = (c.tkBL || 0) + 1; B.load(bid).then(() => { c.tkBL--; if (K.c !== c || c.done) return; const hp = Math.round(refHp(c) * 16 * hpK), atk = Math.round(refAtk(c) * 1.3 * akK);
         const enc = big ? B.start(bid, { x, y, lv: c.lv, sub: '敵將' }) : B.foeStart(bid, { x, y, lv: c.lv, hp, atk, name: o.gen });     if (!enc) return; keepActor(enc, o.gen); enc.name = o.gen; enc.tkFoe = 1;
         const n = enc.units.length || 1; for (const u of enc.units) { u.kz = 1; u.hp = u.hpMax = Math.round(hp / n); u.atk = atk; u.tkGen = o.gen; if (c.sgm && c.sgm.mine === 0) u.tkDef = { x: u.x, y: u.y, face: -1 }; if (!big) { u.kzBoss = 1; u.elite = o.gen; } } }).catch(e => { c.tkBL--; console.warn('tk foe boss', e); });
       return null; }
-    let t = null; if (G.enemyUnit(at)) t = at;
-    else if (at && !/_/.test(at)) { if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([at]); const r = again(); if (r !== false) return r; }    
-    else if (/^(n|sz|vp|ol|hkb|gd|p)_/.test(at)) { t = aliasType(at); if (!t) { const r = again(); if (r !== false) return r; } }
-    const e = spawnFoe(c, t || 'kagemusha', x, y, Object.assign({}, o, { gen: null, boss: false, elite: false, tkG: o.gen })); if (!e) return e;
-    c.h.elite(e, 1); e.elite = o.gen; e.tkGen = o.gen; e.hp = e.hpMax = Math.round(refHp(c) * 9 * hpK); e.atk = Math.round(refAtk(c) * 1.3 * akK); e.ratio *= 1.15; return e; }
+     
+    const at2 = at === 'hero' ? 'w_' + (((G.TK.S.H || {})[o.gen] || {}).w || 'katana') : at, isE = !!(G.ENEMY_IDX && G.ENEMY_IDX[at2]), ok = () => (isE ? (G.enemyUnit(at2) ? at2 : null) : aliasType(at2)), put = t => {
+      const e = spawnFoe(c, t || 'kagemusha', x, y, Object.assign({}, o, { gen: null, boss: false, elite: false, tkG: o.gen })); if (!e) return e;
+      c.h.elite(e, 1); e.elite = o.gen; e.tkGen = o.gen; e.hp = e.hpMax = Math.round(refHp(c) * 9 * hpK); e.atk = Math.round(refAtk(c) * 1.3 * akK); e.ratio *= 1.15; e._dg = 0; e.delay = Math.min(e.delay || 0, 10); e.kzBoss = 1; if (!isE && !(G.enemyUnit(t) || {}).v2) e.kzh = 0; return e; };
+    const t = ok(); if (t) return put(t); c.tkBL = (c.tkBL || 0) + 1; let tr = 0; const go = () => { if (K.c !== c || c.done) { c.tkBL--; return; } const z = ok(); if (z || ++tr > 60) { c.tkBL--; put(z); return; } setTimeout(go, 250); };
+    try { Promise.resolve(isE ? G.ASSET.enemies([at2]) : at2.startsWith('w_') && G.ANIM.useWeapon ? G.ANIM.load(at2) : G.ANIM.load(at2)).then(go, go); } catch (x2) { go(); } return null; }
   function spawnFoe(c, t, x, y, o) { o = o || {}; if (c.tk && o.gen) return tkGenFoe(c, o, x, y); if (c.tk && o.at) { const a = aliasType(o.at); if (a) t = a; }     if (o.fk && !G.enemyUnit(o.fk) && (o.fw = (o.fw || 0) + 1) < 20) { G.ASSET.enemies([o.fk]); c.spawnQ.push(o); return null; }    
+    if (c.tk && SC.snap && !SC.walkable(x, y)) { const p = SC.snap(x, y, 'open', 200) || SC.snap(x, y, 'walk', 500); if (p) [x, y] = p; }
     const e = G.spawnOni(x, y, 10, c.lv + (o.lvUp || 0), t); if (!e) return null; if (G.FOES && !o.boss) G.FOES.initFoe(e); e.kz = 1; e.ev = 1; if (o.r && o.r.path) { const j = R(-35, 35); e.wpath = o.r.path.map(p => [p[0] + R(-20, 20), p[1] + j]); e.wi = 0; } e.kzh = !/oni$|shikigami/.test(t); e.cd = 40 + Math.random() * 60;
     if (o.elite) { c.h.elite(e, 4); e.elite = '精英'; if (o.fk && G.FUMU) { e.elite = G.FUMU.name(o.fk); G.FUMU.tag(e, o.fk, 0, 1); } }
     if (c.M.foeK) { e.hp = e.hpMax = Math.round(e.hpMax * c.M.foeK); }
@@ -5717,29 +5843,31 @@ try{(function(){
   const expPut = e => { if (e && e.hp > 0) K.TKS.put(e, K.TKS.wild(e)); return e; };    
   function expWave(c) { const X = c.tk.exp, w = ++c.ex.w, last = w === X.n - 1, L = expFoes(c);
     const put = (t, o) => { if (!G.enemyUnit(t) && (c.ex.miss = (c.ex.miss || 0) + 1) < 400) { (c.ex.late = c.ex.late || []).push([t, o]); return; } const p = expSpawnPt(c); if (p) expPut(spawnFoe(c, t, p[0], p[1], Object.assign({ tk: 'yk' }, o || {}))); };    
-    const n = (2 + w + (X.trial ? Math.floor((X.lv || 1) / 2) : 0)) * 3; for (let i = 0; i < n; i++) put(L[(i + w * 3) % L.length]);    
-    if (last) { const ne = 1 + (X.trial && (X.lv || 1) >= 3 ? 1 : 0); for (let i = 0; i < ne; i++) put(X.E[(i + w) % X.E.length], X.rb && !i ? { boss: true } : { elite: 1 }); }    
+    const n = Math.min(G.TK.LIVE && G.TK.LIVE.mob() ? 24 : 32, X.trial ? 10 + w * 2 + (X.lv || 1) * 2 : 10 + w * 2); for (let i = 0; i < n; i++) put(L[(i + w * 3) % L.length]);    
+    if (last) { const ne = 1 + (X.trial && (X.lv || 1) >= 3 ? 1 : 0); for (let i = 0; i < ne; i++) put(X.E[(i + w) % X.E.length], (X.rb || X.trial) && !i ? { boss: true } : { elite: 1 }); }    
     G.UI.banner(X.trial ? '試煉　第 ' + (w + 1) + '／' + X.n + ' 波' : '第 ' + (w + 1) + '／' + X.n + ' 波', ''); }
-  function expStep(c) { const X = c.tk.exp, e = c.ex || (c.ex = { w: -1, rest: 0, t: 0 }); if (++e.t > (X.n * 150 + 60) * 60) return lose(c, '時間到');     if (e.w < 0) return expWave(c);
+  function expStep(c) { const X = c.tk.exp, e = c.ex || (c.ex = { w: -1, rest: 0, t: 0 }); if (++e.t > (X.n * 110 + 60) * 60) return lose(c, '時間到');     if (e.w < 0) return expWave(c);
     if (e.late && e.late.length && G.t % 30 === 0) { const L = e.late; e.late = []; for (const [t, o] of L) { if (!G.enemyUnit(t) && (e.miss = (e.miss || 0) + 1) < 400) { e.late.push([t, o]); continue; } const p = expSpawnPt(c); if (p) expPut(spawnFoe(c, t, p[0], p[1], Object.assign({ tk: 'yk' }, o || {}))); } }
     const al = G.E.filter(q => q.kz && !q.wo && q.st !== 'dead').length; if (al || (e.late && e.late.length)) return;
     if (e.w >= X.n - 1) return win(c, X.trial ? '試煉通過' : '清除完成');
-    if (!e.rest) { e.rest = 600; const k = X.heal || 0.3; for (const u of c.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * k); for (const q of c.tk.gens) { const r = q.ref; if (!r) continue; if (r === H) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * k); else if (r.units) { for (const u of r.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * k); } else if (r.hp > 0) r.hp = Math.min(r.hpMax, r.hp + r.hpMax * k); }
-      G.UI.banner('整備', '全軍回復・10 秒後下一波'); }
+    if (!e.rest) { e.rest = 180; const k = (X.heal || 0.3) / 2; for (const u of c.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * k); for (const q of c.tk.gens) { const r = q.ref; if (!r) continue; if (r === H) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * k); else if (r.units) { for (const u of r.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * k); } else if (r.hp > 0) r.hp = Math.min(r.hpMax, r.hp + r.hpMax * k); }
+      G.UI.toast('整備　3 秒後下一波'); }
     if (--e.rest <= 0) { e.rest = 0; expWave(c); } }
   K.expBag = () => { const c = K.c, X = c && c.tk && c.tk.exp; if (!X || c.done) return '不是探索'; if (!(X.bag > 0)) return '兵糧袋用完了'; X.bag--; for (const u of c.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.25); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.25); G.UI.toast('兵糧袋：全軍回復'); return null; };
   function waveStep(c) { if (!c.ready) return; c.qT--; if (c.tk && c.tk.exp) { if (c.ph === 'wave') expStep(c); return; }
+    if (c.tk) { const al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length, sg0 = c.sgm && c.sgm.mine === 0; c.tkQ = (c.tkQ || 0) + 1;    
+      if (!c.spawnQ.length && c.foeQ.length) tkWave(c);
+      if (!sg0 && c.spawnQ.length && c.tkQ % 40 === 0 && al < CAP() - 3) { const L = c.spawnQ.splice(0, 4), r = L[0].r; for (const q of L) { if (!q.gen) q.r = r; const p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); } }
+      if (!c.spawnQ.length && !c.foeQ.length && !al && !c.tkBL) return win(c, '敵軍潰散'); return; }
      
     if (c.bq && c.bq.length) { if (--c.bqT <= 0) { const q = c.bq.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.bqT = 6; } }    
     else if (c.spawnQ.length) { const alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length;
       if (alive < Math.min(c.endless ? 40 : 32, c.tk ? (K.pcap || 40) - 4 : 99) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 300; } }    
      
     const b = c.bossE; if (b && b.st !== 'dead' && (b.type === 'doma_ritualist' || b.type === 'doma_general') && --b.sumT <= 0) { b.sumT = 480; for (let k = 0; k < 2; k++) spawnFoe(c, 'shikigami', b.x + R(-60, 60), b.y + R(-20, 20)); G.UI.toast('陰陽大將召喚紙人'); }
-    if (c.bossE && c.bossE.st === 'dead' && c.tk) { G.UI.banner('敵將 ' + (c.bossE.elite || '') + ' 敗走', ''); c.bossE = null; }
     if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限防衛繼續'); }
      
     for (const e of G.E) if (e.wo === 'ladder' && e.st !== 'dead' && --e.sT <= 0) { e.sT = 360; if (G.E.filter(q => q.fromL === e && q.st !== 'dead').length < 3) { const n = spawnFoe(c, 'ninja', e.x + R(-10, 10), e.y + 8); if (n) n.fromL = e; } }
-    if (c.tk && !c.spawnQ.length && !(c.bq && c.bq.length)) { const al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; if (c.foeQ.length && al < 12) tkWave(c); else if (!c.foeQ.length && !al && !c.tkBL) return win(c, '敵軍潰散'); return; }    
     if (!c.spawnQ.length && !(c.bq && c.bq.length) && !G.E.some(e => e.kz && !e.wo && e.st !== 'dead')) { G.E.forEach(e => { if (e.wo && e.wo !== 'ladder' && e.wo !== 'ecannon' && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; e.t = 0; } });
       c.gk += 30 + c.wave * 8 + (c.endless ? Math.max(0, c.wave - 8) * 6 : 0); if (c.wave >= 8 && !c.endless) return win(c, '守住 8 波'); c.ph = 'rest'; c.T = 3600; if (gu('eng') >= 6) for (const b of c.st) if (b.hp > 0) b.hp = Math.min(b.hpMax, b.hp + b.hpMax * 0.5); G.UI.toast('第 ' + c.wave + ' 波擊退・軍功 +' + (30 + c.wave * 8) + '・休息 ' + (c.T / 60) + ' 秒（可修理／建造／強化）'); } }
 
@@ -5754,14 +5882,24 @@ try{(function(){
    
   const gateHit = (c, x, y) => c.st.some(b => b.gate && b.hp > 0 && b.gpoly && G.inPoly(x, y, b.gpoly));
   { const wk0 = SC.walkable.bind(SC); SC.walkable = function (x, y) { if (K.fm && K.c && !K.c.done && gateHit(K.c, x, y)) return false; return wk0.apply(SC, arguments); }; }
+   
+  const tkU = (c, e) => (c && c.tk && e.tkK && !e.tkGen ? UNIT[e.tkK] || null : null), isR = e => { const U = K.c && tkU(K.c, e); if (!U && e.tkGen && !e.bb && K.c && K.c.tk) return e.tkRg === undefined ? (e.tkRg = !!atkRg({ n: e.tkGen })) : e.tkRg; return U ? !!U.rg : RANGED.has(e.type); };
+  K.isR = isR;
   function pick(c, e) { return c.sgm && G.TK.SG ? G.TK.SG.pick(c, e, pick0) : pick0(c, e); }    
-  function pick0(c, e) {
+   
+  const genU = c => { const L = []; for (const q of c.tk.gens || []) { const r = q.ref; if (!r || r === H || q.downT) continue; if (r.units) { for (const u of r.units) if (u.hp > 0 && u.st !== 'dead') L.push(u); } else if (r.hp > 0 && r.st !== 'dead' && r.st !== 'down') L.push(r); } return L; };
+  function pickTk(c, e) { const heroOk = H.hp > 0 && !(c.reviveT > 0) && !K.pos, dh = heroOk ? Math.hypot(H.x - e.x, (H.y - e.y) * 1.4) : 1e9; let b = null, bd = 1e9, g = 0;
+    for (const u of c.units) { if (u.hp <= 0) continue; const d = dist(u, e); if (d < bd) { bd = d; b = u; g = 0; } }
+    for (const o of genU(c)) { const d = dist(o, e); if (d < bd && G.E.reduce((a, z) => a + (z !== e && z.kz && z.st !== 'dead' && z.kt && z.kt.gen === o ? 1 : 0), 0) < 4) { bd = d; b = o; g = 1; } }
+    if (heroOk && dh < Math.min(190, bd + 40)) return null; if (!b || bd > 1100) return undefined; if (!g) return soldierT(b);
+    return { gen: b, get x() { return b.x; }, get y() { return b.y; }, r: 14, alive: () => b.hp > 0 && b.st !== 'dead' && b.st !== 'down', hurt: (d, z) => G.TK.SG.hurtOurs(c, b, d, z) }; }
+  function pick0(c, e) { if (c.tk && !(c.sgm && c.sgm.mine === 0)) { const r = pickTk(c, e); if (r !== undefined) return r; }
     const dh = Math.hypot(H.x - e.x, (H.y - e.y) * 1.4), heroOk = H.hp > 0 && !(c.reviveT > 0) && !K.pos;    
      
-    let su = null, sd = 1e9; const full = u => G.SLOT && G.SLOT.count({ u })[RANGED.has(e.type) ? 1 : 0] >= (RANGED.has(e.type) ? 1 : 2) && !(e.kt && e.kt.u === u);    
+    let su = null, sd = 1e9; const full = u => !c.tk && G.SLOT && G.SLOT.count({ u })[isR(e) ? 1 : 0] >= (isR(e) ? 1 : 2) && !(e.kt && e.kt.u === u);    
     for (const u of c.units) { if (u.hp <= 0 || full(u)) continue; const d = dist(u, e); if (d < sd) { sd = d; su = u; } }
-    { const sw = G.SUPT && G.SUPT.near(e, Math.min(su ? sd + 20 : 1e9, heroOk ? dh + 40 : 1e9), RANGED.has(e.type) ? 250 : 160); if (sw) return sw; }    
-    if (RANGED.has(e.type)) { if (su && sd < 250 && (sd < dh || !heroOk || dh > 250)) return soldierT(su); if (heroOk && dh > 90 && dh < 250) return heroT; }    
+    { const sw = G.SUPT && G.SUPT.near(e, Math.min(su ? sd + 20 : 1e9, heroOk ? dh + 40 : 1e9), isR(e) ? 250 : 160); if (sw) return sw; }    
+    if (isR(e)) { if (su && sd < 250 && (sd < dh || !heroOk || dh > 250)) return soldierT(su); if (heroOk && dh > 90 && dh < 250) return heroT; }    
     else if (su && sd < 160 && (!heroOk || sd <= dh + 40)) return soldierT(su);
     if (heroOk && dh < 190) return null;
     if (G.PARTY && G.PARTY.list.some(p => p.hp > 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < 150)) return null;
@@ -5776,23 +5914,28 @@ try{(function(){
   function foeStep(c, e) {
     if (e.delay > 0 || e.st === 'dead' || e.st === 'hurt' || e.stun > 0) return oni0(e);
     if (e.kt === undefined || G.t % 15 === (e.ph | 0) % 15 || (e.kt && e.kt.alive && !e.kt.alive())) e.kt = pick(c, e);
-    const T = e.kt; if (!T) return oni0(e);
+    const T = e.kt, tU = tkU(c, e);
+    if (tU && !c.done) { if (!e.tkRet && e.hp < e.hpMax * 0.15) e.tkRet = 1; else if (e.tkRet && e.hp >= e.hpMax * 0.8) e.tkRet = 0;    
+      if (e.tkRet) { const B = c.tkEB || (c.tkEB = TKgen.foeBase(c)), dx = B[0] + ((e.ph | 0) % 5 - 2) * 26 - e.x, dy = B[1] + ((e.ph | 0) % 3 - 1) * 22 - e.y, d = Math.hypot(dx, dy); if (c.sgm && G.TK.SG && G.TK.SG.blocked(c, e, B[0], B[1])) e.tkRet = 2;
+        if (e.tkRet === 1) { e.t++; if (e.flash > 0) e.flash--; e.kb = 0; if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } if (d > 30) { e.face = Math.sign(dx) || e.face; G.tryMove(e, dx / d * tU.sp, dy / d * tU.sp * 0.75); } else e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.0005); return; } } }
+    if (!T) return oni0(e);
     e.t++; if (e.flash > 0) e.flash--;
     if (T.mp) { if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } const mx = T.x - e.x, my = T.y - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); if (Math.hypot(mx, my) > 8) G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * 1.05 : 0, Math.abs(my) > 6 ? Math.sign(my) * 0.65 : 0); if (T.cross) T.cross(e); return; }    
     if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     G.enemyDebStep && G.enemyDebStep(e);
     if (T.push) { const r = T.push, sl = e.slot | 0; e.x += (r.x - r.face * (60 + (sl % 2) * 26) - e.x) * 0.25; e.y += (r.y + (sl < 2 ? -14 : 14) - e.y) * 0.25; e.face = r.face; e.st = 'walk'; return; }
-    const rg = RANGED.has(e.type), bx = G.bodyX(e), reach = rg ? 230 : (T.r || 20) + 34 + bx, dx = T.x - e.x, dy = T.y - e.y, dd = Math.hypot(dx, dy * 1.4);
+    const rg = isR(e), bx = G.bodyX(e), reach = tU ? (rg ? tU.reach : tU.reach + (T.r || 14)) : rg ? 230 : (T.r || 20) + 34 + bx, dx = T.x - e.x, dy = T.y - e.y, dd = Math.hypot(dx, dy * 1.4);
     const slow = abatisSlow(c, e);
     let wp = null; if (T.base && e.wpath) { const B = c.M.base; while (e.wi < e.wpath.length) { const q = e.wpath[e.wi]; if (Math.hypot(q[0] - e.x, (q[1] - e.y) * 1.4) < 50 || Math.hypot(e.x - B.x, (e.y - B.y) * 1.4) < Math.hypot(q[0] - B.x, (q[1] - B.y) * 1.4)) e.wi++; else break; } if (e.wi < e.wpath.length) wp = e.wpath[e.wi]; }    
     if (e.st === 'walk' && wp) { const mx = wp[0] - e.x, my = wp[1] - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); e.cd--; const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * sp : 0, Math.abs(my) > 6 ? Math.sign(my) * sp * 0.6 : 0); }
     else if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd--;
-      if (dd <= reach) { if (e.cd <= 0 && (!G.SLOT || G.SLOT.ok(e, T, rg))) { e.st = 'atk'; e.t = 0; e.atkHit = false; const r = e.u0 || (e.u0 = G.enemyUnit(e.type)), rec = r && (r.act.attack || r.act.atk); e.atkMs = (rec ? Math.max(600, A.dur(rec)) : 966) * 1.6 * (e._cwu || 1); } }
+      if (dd <= reach) { if (e.cd <= 0 && ((tU && T.u) || !G.SLOT || G.SLOT.ok(e, T, rg))) { e.st = 'atk'; e.t = 0; e.atkHit = false; const r = e.u0 || (e.u0 = G.enemyUnit(e.type)), rec = r && (r.act.attack || r.act.atk); e.atkMs = tU ? (rec ? Math.max(500, A.dur(rec)) * (r.v2 ? 1 : 1.25) : 1000) : (rec ? Math.max(600, A.dur(rec)) : 966) * 1.6 * (e._cwu || 1); } }
+      else if (tU || (c.tk && e.tkGen)) { const d9 = Math.hypot(dx, dy) || 1, sp9 = tU ? tU.sp : 2.0; G.tryMove(e, dx / d9 * sp9 * slow, dy / d9 * sp9 * 0.75 * slow); }
       else { const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(dx) > 4 ? Math.sign(dx) * sp : 0, Math.abs(dy) > 6 ? Math.sign(dy) * sp * 0.6 : 0); } }
     else if (e.st === 'atk') { const ms = e.t * TK;
-      if (!e.atkHit && ms >= e.atkMs * (rg ? sT(e.type, 0.48) : 0.48)) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const sm = e.smoke > 0 ? 0 : 1; if (rg) { const o = sxy(e.type, e, e.ratio); tracer(o[0], o[1], T.x, T.y - 18, e.type === 'ashigun' ? 'gun' : 'arrow'); }
+      if (!e.atkHit && ms >= e.atkMs * (rg ? sT(e.type, 0.48) : 0.48)) { e.atkHit = true; if (T.alive() && dd <= reach * 1.3) { const sm = e.smoke > 0 ? 0 : 1; if (c.tk && e.tkGen) { const q9 = TKgen.fq(c, e); e._rq = ((e._rq === undefined ? -1 : e._rq) + 1) % 3; try { if (rg) FXK.bolt(q9)(e, { x: T.x, y: T.y }); else FXK.swing(q9)(e, [{ x: T.x, y: T.y }]); } catch (x) {} } else if (rg) { const o = sxy(e.type, e, e.ratio); tracer(o[0], o[1], T.x, T.y - 18, e.type === 'ashigun' ? 'gun' : 'arrow'); }
           T.hurt(e.atk * sm * (T.base || T.hero ? 1 : 1.2), e); if (!rg) G.FX.push({ k: 'dust', x: T.x, y: T.y, t: 0, life: 16 }); } }
-      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (60 + Math.random() * 60) * (e._cit || 1); } }
+      if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = tU ? (tU.rel ? tU.rel : e.tkK === 'ninja' ? 26 : e.tkK === 'bow' ? 70 : 46) : c.tk && e.tkGen ? 40 + Math.random() * 12 : (60 + Math.random() * 60) * (e._cit || 1); } }
     if (e.smoke > 0) e.smoke--; }
   function abatisSlow(c, e) { let k = 1;
     for (const b of c.st) { if (b.hp <= 0) continue;
@@ -5845,7 +5988,7 @@ try{(function(){
     if (c.tk && !free) { if (!((c.tk.pool[k] || 0) > 0)) return; if ((c.cdU[k] || 0) > 0) return; if (cap <= 0) return G.UI.toast('兵力已滿'); c.tk.pool[k]--; c.tk.out[k] = (c.tk.out[k] || 0) + 1; free = 1; c.cdU[k] = Math.round(U.cd * 0.5); }    
     if (!free) { if (!unlocked(k)) return G.UI.toast(U.n + '尚未解鎖'); if ((c.cdU[k] || 0) > 0) return; if (c.rice < uRice(k)) return G.UI.toast('兵糧不足'); } if (cap <= 0) return G.UI.toast('兵力已滿（最多 ' + CAP() + ' 名）');
     if (!free) { c.rice -= uRice(k); c.cdU[k] = Math.round(U.cd * (1 - 0.04 * gu('drill')) * (gu('drill') >= 6 ? 0.75 : 1) * (gu('bar') >= 3 ? 0.8 : 1)); if (gu('drill') >= 10) c.buf.aspd10 = c.t + 600; } const B = c.M.base, mh = uHp(c, k), ma = uAtk(c, k), sq = { k, i: (c.sqN = (c.sqN || 0) + 1), ord: K.ordAll && K.ordAll !== 'hold' ? K.ordAll : 'atk' };
-    for (let j = 0; j < Math.min(n, cap); j++) { const x = B.x + (c.M.gate ? R(-60, 60) : R(60, 110)), y = B.y + (c.M.gate ? R(60, 100) : R(20, 70));
+    for (let j = 0; j < Math.min(n, cap); j++) { let x = B.x + (c.M.gate ? R(-60, 60) : R(60, 110)), y = B.y + (c.M.gate ? R(60, 100) : R(20, 70)); if (c.tk && SC.snap && !SC.walkable(x, y)) { const p = SC.snap(x, y, 'open', 160) || SC.snap(x, y, 'walk', 400) || [B.x, B.y]; x = p[0]; y = p[1]; }    
       c.units.push({ k, U, sq, j, x, y, face: c.M.gate ? 1 : 1, hp: refAtk(c) * U.hp * HPK * mh, hpMax: refAtk(c) * U.hp * HPK * mh, atkK: U.atk * ma, inv: gu('drill') >= 3 ? 180 : 0, st: 'walk', t: 0, cd: 30 + j * 25, ph: Math.random() * 999, alpha: 0 }); }
     if (!free) G.UI.toast('出兵：' + U.n + ' Lv' + L + (ulv(c, k) ? '・強化 +' + ulv(c, k) : '')); return sq; }
   K.dispatch = k => K.c && dispatch(K.c, k);
@@ -5856,10 +5999,15 @@ try{(function(){
   K.plate = () => { const c = K.c, q = c && c.tk && c.tk.gens.find(g => g.on), u = K.pos; if (!q || !u || q.ref === H) return null; const hm = u.hpMax || 1;
     return { nm: q.n, hp: Math.max(0, u.hp), hpMax: hm, port: (x, y, s) => TK0().PORT.draw(q.n, x, y, s, s) }; };
    
+   
+  const uW = u => u._bw || (u._bw = { get x() { return u.x; }, get y() { return u.y; }, get hp() { return u.hp; }, get hpMax() { return u.hpMax; }, get st() { return u.st; }, face: 1, tkU: u });
+  G.BOSS.tkTgt = e => { const c = K.c; if (!c || !c.tk || c.done || !(e.enc && e.enc.foe) || !(G.TK.LIVE && G.TK.LIVE.on)) return null; const o0 = e._tkT; if (o0 && e._tkTT > G.t && o0.hp > 0 && o0.st !== 'dead' && o0.st !== 'down') return o0; e._tkTT = G.t + 80; let b = null, bd = 600; for (const g of genU(c).concat(H.hp > 0 && !K.pos ? [H] : [])) { if (!(g.hp > 0) || g.st === 'down' || g.st === 'dead') continue; const d = Math.hypot(g.x - e.x, (g.y - e.y) * 1.4); if (d < bd) { bd = d; b = g; } }
+    if (!b) { bd = 1e9; for (const u of c.units) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - e.x, (u.y - e.y) * 1.4); if (d < bd) { bd = d; b = uW(u); } } } return (e._tkT = b); };
   G.BOSS.whoX = () => { const c = K.c; if (!c || !c.tk || c.done) return []; const L = []; for (const u of c.units) if (u.hp > 0) L.push({ x: u.x, y: u.y, tkU: u }); return L; };
-  G.BOSS.hurtX = (u, d, e) => hurtUnit(u, d, e);
+  G.BOSS.hurtX = (u, d, e, m) => { if (K.c && K.c.tk && e && e.tks && u.tks) { K.XD = Math.max(1, Math.round(TKS.dmg(e, u.tks) * K.genK() * Math.max(1, Math.min(2.5, m || 1)))); try { return hurtUnit(u, d, e); } finally { K.XD = 0; } } return hurtUnit(u, d, e); };    
   K.vis = k => TKgen.vis(k); K.drawBtns = (B, round) => TKgen.drawBtns(B, round);        
-  function hurtUnit(u, d, src) { if (u.hp <= 0) return; const c = K.c; let k = 1; if (u.tks && c && c.tk) d = src && src.tks ? TKS.dmg(src, u.tks) : d * 100 / (100 + (u.tks.def || 0));    
+  K.XD = 0;    
+  function hurtUnit(u, d, src) { if (u.hp <= 0) return; const c = K.c; let k = 1; if (u.tks && c && c.tk) d = K.XD ? K.XD : src && src.tks ? TKS.dmg(src, u.tks) * (src.tkGen ? K.genK() : 1) : d * 100 / (100 + (u.tks.def || 0));    
     if (c) { for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0 && inZ(b, u.x, u.y, 90)) { k = Math.min(k, bamK(b)); }
       const ts = uT('shield', 'A'); if (k === 1 && u.k !== 'shield' && ts) for (const s of c.units) if (s.k === 'shield' && s.hp > 0 && Math.hypot(s.x - u.x, s.y - u.y) < tv(ts, 70, 100, 130, 0)) { k = tv(ts, 0.5, 0.4, 0.3, 1); break; } }
     if (u.tkSh > G.t) k *= 0.6;    
@@ -5899,7 +6047,7 @@ try{(function(){
           const cx = (u.j % 4 - 1.5) * 48, ry = Math.floor(u.j / 4) * 34;    
           let hx = B.x + (c.M.gate ? (u.sq.i % 3 - 1) * 210 + cx : 220 + cx + (Math.floor(u.sq.i / 3) % 3) * 210), hy = B.y + (c.M.gate ? 110 + (u.sq.i % 2) * 80 : 60 + (u.sq.i % 3) * 80) + ry;
           if (od === 'hold') { hx = u.sq.hx + cx; hy = u.sq.hy + ry - 17; } else if (od === 'follow') { hx = H.x - (H.face || 1) * (110 + (u.sq.i % 3) * 60) + cx; hy = H.y + (u.sq.i % 2 ? 40 : -40) + ry; }
-          if ((od === 'back' || (od === 'hold' && Math.hypot(u.sq.hx - c.M.base.x, u.sq.hy - c.M.base.y) < 200)) && Math.hypot(u.x - hx, u.y - hy) < 60) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.004);    
+          if ((od === 'back' || (od === 'hold' && Math.hypot(u.sq.hx - c.M.base.x, u.sq.hy - c.M.base.y) < 200)) && Math.hypot(u.x - hx, u.y - hy) < 60) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * (c.tk ? 0.0005 : 0.004));    
           G.troopWalk(u, hx, hy, U.sp); continue; }
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;     } }
@@ -6080,6 +6228,7 @@ try{(function(){
       ctx.save(); ctx.fillStyle = 'rgba(' + rc[0] + ',' + 0.3 * pu + ')'; ctx.beginPath(); ctx.ellipse(sl.x, sl.y + 6, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(' + rc[1] + ',' + 0.95 * pu + ')'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.restore();
       VX.draw2(ctx, 'war_slot', 0, sl.x, sl.y + 6, 0.78, { a: on ? 1 : 0.4 }); }
     for (const u of c.units) if (u.hp > 0) VX.draw2(ctx, 'fx_ally_circle', 0, u.x, u.y, 0.3, { sy: 0.32, a: 0.55 * u.alpha });
+    if (c.tk && !c.done) { const u = K.pos && !K.pos.tkDummy ? K.pos : H.hp > 0 && !c.tk.noHero ? H : null; if (u) { const s = S(u.y), p = 0.75 + 0.25 * Math.sin(G.t * 0.1), g = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, 34 * s); ctx.save(); ctx.translate(u.x, u.y + 2); ctx.scale(1, 0.38); g.addColorStop(0, 'rgba(255,214,110,' + 0.5 * p + ')'); g.addColorStop(0.7, 'rgba(255,196,80,' + 0.3 * p + ')'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 34 * s, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,226,140,' + p + ')'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 27 * s, 0, 6.283); ctx.stroke(); ctx.restore(); } }    
     for (const b of c.bags) { if (!b.it) { VX.draw2(ctx, 'war_rice', 0, b.x, b.y, 0.55); continue; } const I = ITEM[b.it], s = S(b.y), y = b.y - 12 * s - Math.sin(G.t * 0.08 + b.x) * 3;    
       ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, 12 * s, 4 * s, 0, 0, 6.283); ctx.fill(); ctx.shadowColor = I.col; ctx.shadowBlur = 10; ctx.fillStyle = 'rgba(30,20,16,.9)'; ctx.beginPath(); ctx.arc(b.x, y, 11 * s, 0, 6.283); ctx.fill();
       ctx.strokeStyle = I.col; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); ctx.font = `900 ${12 * s}px ${G.FONT_S}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = I.col; ctx.fillText(I.c, b.x, y + 1); }
@@ -6114,6 +6263,10 @@ try{(function(){
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 14; VX.draw2(ctx, e.wo === 'ram' ? 'war_ram' : e.wo === 'cart' ? 'war_bamboo_cart' : e.wo === 'ladder' ? 'war_ladder_a' : 'war_cannon', 0, e.x, e.y, e.wo === 'ram' ? 1.25 : e.wo === 'ladder' ? 0.66 : 1.05, { add: 1, flip: e.wo !== 'ladder' && e.face < 0 }); ctx.restore(); }
     if (e.st !== 'dead' && e.hp < e.hpMax) { const s = S(e.y), w = 54 * s, y = e.y - (e.wo === 'ladder' ? 150 : 80) * s; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); } }
    
+  function drawTags() { const c = K.c; if (!c || !c.tk || c.done || SC.id !== c.id) return; const z = 1 / Math.max(0.5, SC.zoom()), V0 = SC.view();
+    for (const q of c.tk.gens || []) { if (q.anon || q.downT) continue; const u = q.ref === H ? (c.tk.noHero && !q.on ? null : H) : TKgen.unitOf(q); if (!u || !(u.hp > 0) || Math.abs(u.x - SC.cam.x) > V0.vw / 2 + 60) continue; const s = S(u.y), h = u.bb ? Math.min(2.4, u.size || 1) * 1.05 : u.fitH || 1.25, y = u.y - HH() * h * s - 12 * z, on = !!q.on, fs = 11 * z;
+      ctx.save(); ctx.font = '900 ' + fs + 'px ' + G.FONT_S; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 3 * z; ctx.strokeStyle = 'rgba(8,14,30,.9)'; ctx.strokeText(q.n, u.x, y); ctx.fillStyle = on ? '#ffe08a' : '#bfe0ff'; ctx.fillText(q.n, u.x, y); const w = 40 * z, r = Math.max(0, Math.min(1, u.hp / (u.hpMax || 1))); ctx.fillStyle = 'rgba(8,10,16,.8)'; ctx.fillRect(u.x - w / 2 - z, y + 3 * z, w + 2 * z, 5 * z); ctx.fillStyle = r < 0.3 ? '#e8684a' : '#6fb0f0'; ctx.fillRect(u.x - w / 2, y + 4 * z, w * r, 3 * z); ctx.restore(); } }
+   
   let NC = null;
   function drawNight() { const c = K.c; if (!c || !c.M.night || SC.id !== c.id) return; const d = SC.def, q = 4;
     if (!NC) { NC = document.createElement('canvas'); NC.width = Math.ceil(d.w / q); NC.height = Math.ceil(d.h / q); } const g = NC.getContext('2d');
@@ -6129,14 +6282,15 @@ try{(function(){
         AU.play(G.E.some(e => e.boss && e.st !== 'dead' && e.delay <= 0) ? 'boss' : 'war'); return; } return t0.apply(this, arguments); }; })();
    
   K.zf = 1;
-  (function hkZ() { if (!SC.zoom || !G.UI || !G.UI.step) return setTimeout(hkZ, 60); const z0 = SC.zoom; SC.zoom = function () { return z0.apply(this, arguments) * K.zf; };
+  (function hkZ() { if (!SC.zoom || !G.UI || !G.UI.step) return setTimeout(hkZ, 60); const z0 = SC.zoom, tk9 = () => K.c && K.c.tk && G.TK.LIVE && G.TK.LIVE.on && G.mode === 'play'; SC.zoom = function () { const z = z0.apply(this, arguments) * K.zf; if (!tk9() || !SC.def) return z; return Math.max(z * (K.zu || 1), G.LH / (SC.def.h || 1e4), G.LW / (SC.def.w || 1e4)); };    
+    const ct0 = SC.camTarget; SC.camTarget = function () { const F = tk9() && !K.c.done ? K.camF : null; if (!F) return ct0.apply(this, arguments); const { vw, vh } = SC.view(), d = SC.def; return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, F.x)), y: vh >= d.h ? d.h / 2 : Math.max(vh / 2, Math.min(d.h - vh / 2, F.y)) }; };
     const us0 = G.UI.step; G.UI.step = function () { const r = us0.apply(this, arguments); const c = K.c, on = !!(c && !c.done && SC.id === c.id && K.aim && K.aim.k === 'build' && G.mode === 'play');
       let tg = 1; if (on) { const z = z0.call(SC), d = SC.def; tg = Math.min(1, Math.max(z * 0.55, G.LH / (d.h * 1.05), G.LW / (d.w * 1.05)) / z); } K.zf += (tg - K.zf) * 0.2; if (Math.abs(tg - K.zf) < 0.002) K.zf = tg; return r; }; })();
   (function hook() { if (!(G.drawLoot && G.OCC && G.PARTY && G.PARTY.tap && G.drawFx && G.STORY && G.WARP)) return setTimeout(hook, 30);
     const dl0 = G.drawLoot; G.drawLoot = function (Z) { try { drawGround(); } catch (x) { console.warn('kz', x); } return dl0.apply(this, arguments); };
     const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); try { addSorted(L); } catch (x) { console.warn('kz', x); } };
     const od0 = G.OCC.draw; G.OCC.draw = function (o) { if ((o.kzU || o.kzB || o.kzF) && K.c) return drawSorted(o); return od0.call(this, o); };
-    const fx0 = G.drawFx; G.drawFx = function (Z) { const r = fx0.apply(this, arguments); try { drawNight(); } catch (x) { console.warn('kz', x); } return r; };
+    const fx0 = G.drawFx; G.drawFx = function (Z) { const r = fx0.apply(this, arguments); try { drawTags(); } catch (x) { console.warn('kz', x); } try { drawNight(); } catch (x) { console.warn('kz', x); } return r; };
     const tp0 = G.PARTY.tap; G.PARTY.tap = function (p) { return tap(p) || tp0.call(this, p); };
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { hud(); } catch (x) { console.warn('kz', x); } };
     const ok0 = G.RPG.onKill; G.RPG.onKill = function (e) { if (e && e.kz && K.c) return; return ok0.apply(this, arguments); };    
@@ -6205,6 +6359,8 @@ try{(function(){
     for (let i = 1; i <= n; i++) SKQ.push({ at: G.t + i, fn: () => { const nx = u.x + dx * D / n, ny = u.y + dy * D / n * 0.7; if (SC.walkable(nx, ny)) { u.x = nx; u.y = ny; u.hx = nx; u.hy = ny; } if (i % 3 === 0) fxSt('WI3', u.x, u.y - 0.5 * HH(), 0.7, { life: 200, a: 0.5, f: u.face }, P); } }); }
   const FBR = { sk: [{ s: 'c1', n: '法球', cd: 480, ai: 'shot' }, { s: 'c2', n: '結界', cd: 720, ai: 'ring' }, { s: 'c3', n: '療傷', cd: 1080, ai: 'heal' }, { s: 'skA', n: '號令', cd: 1200, ai: 'rally' }] };    
   const FBK = { cl: null, rg: false, pal: null, sk: [{ s: 'c1', n: '斬擊', cd: 360, ai: 'arc' }, { s: 'c2', n: '飛擊', cd: 600, ai: 'shot' }, { s: 'c3', n: '療傷', cd: 1080, ai: 'heal' }, { s: 'skA', n: '號令', cd: 1200, ai: 'rally' }, { s: 'ult', n: '奧義', cd: 1800, ai: 'ult' }] };
+  K.clearQ = () => { SKQ.length = 0; };    
+  K.later = (n, fn) => SKQ.push({ at: G.t + n, fn });
   const SKQ = [];    
    
   let XU = KIT.小雪.pal; const PN = () => G.PFXN, PT = () => { const N = PN(); return N && N.T(); };
@@ -6214,7 +6370,7 @@ try{(function(){
   const fxId = src => src.startsWith('e:') ? 'e_' + src.slice(2) : src.startsWith('x2:') ? src.slice(3) : src;
   const fxLoad = src => { const id = fxId(src), A = G.ANIM; if (A.get(id)) return Promise.resolve(A.get(id)); if (src.startsWith('e:')) { const EI = G.ENEMY_IDX && G.ENEMY_IDX[src.slice(2)]; if (!EI) return Promise.reject(new Error('no enemy ' + src)); return A.load(id, JSON.parse(JSON.stringify(EI))); } return A.load(id); };
   const fxRec = spec => { if (!spec) return null; const i = spec.indexOf('|'), src = spec.slice(0, i), n = spec.slice(i + 1), u = G.ANIM.get(fxId(src)); if (!u) { fxLoad(src).catch(() => {}); return null; } const r = (u.fx && u.fx[n]) || (u.act && u.act[n]); return r ? [u, r] : null; };
-  function sfx(spec, x, y, face, hK, o) { if (FXOFF) return false; const q = fxRec(spec); if (!q) return false; const [u, r] = q; let mh = 1; for (const f of r.f) mh = Math.max(mh, f[3] * (f[8] || 1)); let mw = 1; for (const f of r.f) mw = Math.max(mw, f[2] * (f[8] || 1)); const h1 = HH() * SC.depth(y), want = Math.min(h1 * (hK || 1.5), h1 * 4.6 * mh / mw), ms = Math.max(720, G.ANIM.dur(r));    
+  function sfx(spec, x, y, face, hK, o) { if (FXOFF) return false; const q = fxRec(spec); if (!q) return false; const [u, r] = q; let mh = 1; for (const f of r.f) mh = Math.max(mh, f[3] * (f[8] || 1)); let mw = 1; for (const f of r.f) mw = Math.max(mw, f[2] * (f[8] || 1)); const h1 = HH() * SC.depth(y), want = Math.min(h1 * (hK || 1.5), h1 * ((o && o.mxw) || 4.6) * mh / mw), ms = Math.max(720, G.ANIM.dur(r));    
     G.FX.push(Object.assign({ k: 'spr', u: u.key || fxId(spec.slice(0, spec.indexOf('|'))), r, x, y, face: face || 1, s: want / mh * 130 / (G.HERO_H || 64), t: 0, life: Math.round(ms / TK), tot: ms, glow: 0.35 }, o || {})); return true; }
   K.sfx = sfx; K.fxLoad = fxLoad; K.fxRec = fxRec; K.kitOf = q => kitOf(q); K.atkRg = q => atkRg(q); K._kc = (q, k) => K.c && kitCast(K.c, q, TKgen.unitOf(q), k);
   (function hkBF() { const B = G.BOSS; if (!B || !B.begin && !B.api) return setTimeout(hkBF, 80); const b0 = B.onBegun; B.onBegun = function (e, m) { const r = b0 ? b0.apply(this, arguments) : undefined; if (G.TK.LIVE && G.TK.LIVE.on && K.c) try { FXK.boss(e, m); } catch (x) { console.warn('tk boss fx', x); } return r; }; })();
@@ -6271,7 +6427,10 @@ try{(function(){
       if (ai === 'dash') return /刺|突|槍/.test(n) ? '08' : /躍|撲|俯|跳/.test(n) ? '12' : '01'; if (ai === 'ring') return /震|踏|砸|地/.test(n) ? '22' : /吼|嚎|咆|歌|鳴|聲/.test(n) ? '24' : /旋風|颶|嵐|渦|捲/.test(n) ? '21' : /旋|迴|回|斬|薙/.test(n) ? '07' : '23';
       if (ai === 'shot') return /息|噴|吐|光束/.test(n) ? '17' : /縛|網|鎖|絲|魅/.test(n) ? '26' : '03'; if (ai === 'circle') return /吸|吞|噬/.test(n) ? '25' : /落|降|雨|隕/.test(n) ? '18' : '04'; return ''; };
      
-    function play(q, s, sk, ai, tg, at, me) { const e = el(q, sk), C = COL[e], cat = catOf(sk, ai), f = s.face, d = (sk.card && G.TK.CARDS && G.TK.CARDS.D && G.TK.CARDS.D.cards[sk.card.k]) || {}, tag = d.tag || mainOf(q.n), mg = !PHY.has(e), k = KY(s.y) * (s.bb ? Math.max(1, Math.min(1.45, s.size || 1)) : 1),     spr = !!(sk.fx && fxRec(sk.fx)), Q = (dt, fn) => SKQ.push({ at: at + dt, fn, fxo: 1 }), nh = Math.min(6, (sk.card && sk.card.n) || 1), tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;
+     
+    const TIER = { n: [1, 1.5, 2.2], e: [1.15, 1.7, 2.5], b: [1.4, 2.1, 3] }, BW = 1.15, tierK = (q, s) => { if (s.tierK) return s.tierK; const h = (G.TK.D.HB || {})[q.n] || {}, at = h.at || '', sm = (h.s || []).reduce((a, v) => a + v, 0); return s.bb || /^b_/.test(at) ? 'b' : sm >= 380 ? 'e' : 'n'; };
+    const tier = (q, s) => TIER[tierK(q, s)].map(v => v * BW), NOM = { arc: 2.8, ring: 3.7, ultR: 5.2, shot: 2.1, orb: 2.1, circle: 3.6, pillar: 2.2, ult: 4.4, ultS: 2.2, dash: 3.0, buff: 2.7, rally: 2.0, heal: 1.9 }, P30 = p3, IMP0 = imp, GND0 = gnd, FLY0 = fly;
+    function play(q, s, sk, ai, tg, at, me) { const FS = Math.min(1, tier(q, s)[sk.s === 'ult' ? 2 : 1] / (NOM[ai] || 2.8)), p3 = (n, x, y, k, w, C, o) => P30(n, x, y, k, w * FS, C, o), imp = (e, x, y, k, w, l) => IMP0(e, x, y, k, Math.max(0.6, w * FS), l), gnd = (e, x, y, k, w, l) => GND0(e, x, y, k, w * FS, l), fly = (e, P0, x0, y0, x1, y1, n, w, f) => FLY0(e, P0, x0, y0, x1, y1, n, (w || 1) * Math.max(0.7, FS), f); const e = el(q, sk), C = COL[e], cat = catOf(sk, ai), f = s.face, d = (sk.card && G.TK.CARDS && G.TK.CARDS.D && G.TK.CARDS.D.cards[sk.card.k]) || {}, tag = d.tag || mainOf(q.n), mg = !PHY.has(e), k = KY(s.y) * (s.bb ? Math.max(1, Math.min(1.45, s.size || 1)) : 1),     spr = !!(sk.fx && fxRec(sk.fx)), Q = (dt, fn) => SKQ.push({ at: at + dt, fn, fxo: 1 }), nh = Math.min(6, (sk.card && sk.card.n) || 1), tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;
       const P0 = (THROW.find(z => z[0].test(sk.n || '')) || [])[1] || (PRJ[tag] && !(mg && !/符術|翼擊|蛛絲/.test(tag)) ? PRJ[tag] : PRE[e]);
       if (me) { if (mg || ai === 'heal' || ai === 'buff') p3('P2_4', s.x, s.y, k, 1.9, C, { sy: 0.45, life: 620, a: 0.9 }); else p3('SL9', s.x + f * 0.35 * k, s.y - 0.75 * k, k, 0.7, C, { life: 340 }); }
       if (ai === 'arc') { const L = (ARC[cat] || ARC['02']).slice(spr ? 1 : 0); let last = 0; for (let i = L.length; i < nh; i++) L.push([L[i % L.length][0], L[i % L.length][1], i * 9, L[i % L.length][3]]);
@@ -6297,7 +6456,7 @@ try{(function(){
         L.forEach((o, i) => Q(10 + i * 12, () => { if (o.st === 'dead' && !o.x) return; const kt = KY(o.y), x = o.x, y = o.y; if (FXOFF) return; if (e === 'thunder' && G.YSK && G.YSK.ELFX) { try { G.YSK.ELFX.KIND.strike({ face: f }, { p: 'thunder' }, C, x, y, kt * m, 50, y, 0.8); } catch (z) {} } else { const [n, w] = PIL[e]; p3(n, x, n === 'P4_7' ? y - 1.3 * kt * m : y, kt, w * m, C, n === 'P4_7' ? { sy: 1.3, life: 900, fp: 3 } : { g: 1, lift: 0.46, life: 900, fp: 3 }); }
           imp(e, x, y, kt, 1.5 * m, 640); gnd(e, x, y, kt, 1.9 * m, 1200); SC.shake = Math.max(SC.shake || 0, me ? 6 : 0); }));
         if (U && L.length) Q(16 + L.length * 12, () => { const x = L.reduce((a, o) => a + o.x, 0) / L.length, y = L.reduce((a, o) => a + o.y, 0) / L.length, kt = KY(y); NOV[e].forEach((n, i) => p3(n, x, y - 0.6 * kt, kt, 4.2 + i * 0.5, C, { life: 760, wait: i * 130 })); spk(e, x, y, kt, 12); SC.shake = Math.max(SC.shake || 0, me ? 9 : 0); }); }
-      else if (ai === 'ultS') { const L = foesNear(s.x, s.y, RNG.ult || 600).slice(0, me ? 6 : 3), x0 = s.x + f * 0.5 * k, y0 = s.y - 0.65 * k; L.forEach((o, i) => { const X = o.x, Y = o.y, kt = KY(Y); Q(i * 7, () => fly(e, P0, x0, y0, X, Y - 0.5 * kt, 12, 1.2, X >= s.x ? 1 : -1)); Q(i * 7 + 12, () => { imp(e, X, Y, kt, 2.2, 640); gnd(e, X, Y, kt, 1.8, 1000); SC.shake = Math.max(SC.shake || 0, me ? 4 : 0); }); }); }
+      else if (ai === 'ultS') { const L = (sk.tgs || foesNear(s.x, s.y, RNG.ult || 600)).slice(0, me ? 6 : 3), x0 = s.x + f * 0.5 * k, y0 = s.y - 0.65 * k; L.forEach((o, i) => { const X = o.x, Y = o.y, kt = KY(Y); Q(i * 7, () => fly(e, P0, x0, y0, X, Y - 0.5 * kt, 12, 1.2, X >= s.x ? 1 : -1)); Q(i * 7 + 12, () => { imp(e, X, Y, kt, 2.2, 640); gnd(e, X, Y, kt, 1.8, 1000); SC.shake = Math.max(SC.shake || 0, me ? 4 : 0); }); }); }
       else if (ai === 'dash') { const t = cat === '08' ? 'TH1' : cat === '12' ? 'WI5' : 'WI9'; Q(-8, () => { p3('TH3', s.x - f * 0.3 * k, s.y, k, 2.2, COL.earth, { g: 1, f, life: 760, a: 0.7 }); p3(t, s.x, s.y, k, 2.6, C, { f, at: () => [s.x - f * 0.3 * k, s.y - 0.55 * k], life: 460, fp: 3 }); });
         if (cat === '08') [['TH1', 2.6], ['TH2', 3.0], ['SL6', 3.2]].forEach(([n, w], i) => Q(6 + i * 8, () => p3(n, s.x + f * 1.0 * k, s.y - (0.5 + (i - 1) * 0.18) * k, k, w, C, { f, life: 460 }))); else if (cat === '11') Q(8, () => p3('CL3', s.x + f * 0.8 * k, s.y - 0.55 * k, k, 2.2, C, { f, life: 620 })); else if (cat === '12') Q(9, () => { p3('IM1', s.x + f * 0.4 * k, s.y, k, 2.6, C, { g: 1, life: 640 }); p3('IM5', s.x + f * 0.4 * k, s.y, k, 3.0, COL.earth, { g: 1, lift: 0.25, sy: 0.7, life: 1300 }); }); else if (!spr) Q(8, () => p3(e === 'claw' ? 'CL1' : 'SL1', s.x + f * 0.7 * k, s.y - 0.55 * k, k, 2.6, C, { f, life: 560 }));
         Q(10, () => { imp(e, s.x + f * 0.9 * k, s.y, k, 1.9, 620); p3('IM7', s.x, s.y, k, 2.2, COL.earth, { g: 1, life: 800, a: 0.6 }); SC.shake = Math.max(SC.shake || 0, me ? 4 : 0); }); Q(16, () => { if (mg) gnd(e, s.x + f * 0.8 * k, s.y, k, 2.0, 1000); }); }
@@ -6314,45 +6473,56 @@ try{(function(){
       'sz_taotie/skill1': ['circle', '25', 'curse'], 'sz_taotie/skill3': ['dash', '01', 'earth'], 'sz_taowu/harden': ['buff', '15', 'earth'], 'sz_zaochi/shield': ['buff', '15', 'steel'], 'sz_zaochi/thrust': ['dash', '08', 'steel'], 'ts_chiyou/slash': ['arc', '09', 'blood'], 'ts_oni/sweep': ['arc', '05', 'claw'], 'tsuchigumo/spit': ['shot', '26', 'web'], 'tsuchigumo/stab': ['arc', '19', 'claw'],
       'vp_dracula/blade': ['arc', '02', 'blood'], 'vp_dracula/drain': ['circle', '25', 'blood'], 'watatsumi/pillars': ['pillar', '20', 'water'], 'watatsumi/thrust': ['dash', '08', 'water'], 'yoshitsune/iai': ['arc', '02', 'steel'] };
      
-    const hit = (q, sk, o, big) => { const e = el(q, sk), k = KY(o.y); imp(e, o.x + (Math.random() - 0.5) * 0.2 * k, o.y, k, big ? 1.5 : 1.15, 480); };
+    const hit = (q, sk, o, big) => { const e = el(q, sk), k = KY(o.y); p3('SL9', o.x + (Math.random() - 0.5) * 0.2 * k, o.y - 0.5 * k, k, big ? 0.85 : 0.65, COL[e], { life: 360 }); spk(e, o.x, o.y, k, 2); };    
      
     const boon = (kind, q, sk, o) => { const e = el(q, sk), C = COL[e], k = KY(o.y); if (kind === 'heal') { p3('P4_7', o.x, o.y - 1.1 * k, k, 0.75, C, { sy: 1.4, life: 1100, a: 0.75 }); spk('holy', o.x, o.y, k, 7, 70); } else if (kind === 'buff') p3('MA1', o.x, o.y - 0.5 * k, k, 1.6, C, { life: 1100, a: 0.75, fp: 3 }); else p3('CN9', o.x, o.y, k, 1.3, C, { g: 1, lift: 0.46, life: 1000, a: 0.75 }); };
      
     const CLW = /爪擊|獸型衝撲|咬擊|尾鞭|蛇身/, BLU = /重棍|重甲|戰斧|重裝武鬥|持盾|角撞|滾輪/, THR = /長槍|和弓|弩機|鐵砲/, SW = { claw: ['CL1', 'CL5', 'CL2'], blunt: ['SL2', 'WM8', 'SL7'], thrust: ['TH1', 'SL6', 'TH1'], cut: ['SL1', 'SL2', 'WI1'] };
-    const swing = q => { const m = mainOf(q.n), c = CLW.test(m) ? 'claw' : BLU.test(m) ? 'blunt' : THR.test(m) ? 'thrust' : 'cut', e0 = TAG[m] || 'steel', C = COL[c === 'claw' && e0 === 'poison' ? 'claw' : e0]; return (s, L) => { FXP = s === K.pos ? 1 : 0; FXL = FXP ? 0 : (K.fms || 0) > 22 ? 1 : 2; const i = s._rq || 0, k = KY(s.y), f = s.face, w = [2.0, 2.1, 2.7][i]; p3(SW[c][i], s.x + f * 0.8 * k, s.y - 0.55 * k, k, w, C, { f, rot: (i === 1 ? -0.2 : 0.05) + (Math.random() - 0.5) * 0.2, life: i === 2 ? 560 : 440 }); if (i === 2) p3('IM7', s.x + f * k, s.y, k, 1.6, COL.earth, { g: 1, life: 640, a: 0.55 });
+    const FLYN = 18;    
+    const swing = q => { const m = mainOf(q.n), c = CLW.test(m) ? 'claw' : BLU.test(m) ? 'blunt' : THR.test(m) ? 'thrust' : 'cut', e0 = TAG[m] || 'steel', C = COL[c === 'claw' && e0 === 'poison' ? 'claw' : e0]; return (s, L) => { FXP = s === K.pos ? 1 : 0; FXL = FXP ? 0 : (K.fms || 0) > 22 ? 1 : 2; const i = s._rq || 0, k = KY(s.y), f = s.face, tw = tier(q, s)[0], w = [1, 1.05, 1.3][i] * tw; p3(SW[c][i], s.x + f * 0.8 * k, s.y - 0.55 * k, k, w, C, { f, rot: (i === 1 ? -0.2 : 0.05) + (Math.random() - 0.5) * 0.2, life: i === 2 ? 560 : 440 }); if (i === 2) p3('IM7', s.x + f * k, s.y, k, 1.6, COL.earth, { g: 1, life: 640, a: 0.55 });
       for (const o of L.slice(0, s === K.pos ? 3 : 1)) { const ko = KY(o.y); p3('SL9', o.x, o.y - 0.5 * ko, ko, i === 2 ? 1.2 : 0.9, C, { life: 380 }); } FXP = FXL = 0; }; };
-    const bolt = q => { const m = mainOf(q.n), e = TAG[m] || 'holy', P0 = PRJ[m] || PRE[e]; return (s, o) => { const pri = FXP = s === K.pos ? 1 : 0, lt = FXL = pri ? 0 : (K.fms || 0) > 22 ? 1 : 2, k = KY(s.y), x = o.x, y = o.y, ko = KY(y), big = (s._rq || 0) === 2; fly(e, P0, s.x + s.face * 0.45 * k, s.y - 0.65 * k, x, y - 0.5 * ko, 8, big ? 0.95 : 0.75, x >= s.x ? 1 : -1); SKQ.push({ at: G.t + 8, pri, lt, fn: () => imp(e, x, y, ko, big ? 1.7 : 1.25, 480) }); FXP = FXL = 0; }; };
+    const bolt = q => { const m = mainOf(q.n), e = !TAG[m] || TAG[m] === 'holy' ? 'ghost' : TAG[m],     P0 = PRJ[m] || PRE[e];
+      const fire = (s, o) => { const pri = FXP = s === K.pos ? 1 : 0, lt = FXL = pri ? 0 : (K.fms || 0) > 22 ? 1 : 2, k = KY(s.y), x = o.x, y = o.y, ko = KY(y), big = (s._rq || 0) === 2, tw = tier(q, s)[0]; fly(e, P0, s.x + s.face * 0.45 * k, s.y - 0.65 * k, x, y - 0.5 * ko, FLYN, (big ? 1.15 : 0.95) * Math.max(0.9, tw / 1.3), x >= s.x ? 1 : -1); SKQ.push({ at: G.t + FLYN, pri, lt, fn: () => imp(e, x, y, ko, tw * (big ? 1.25 : 1), 480) }); FXP = FXL = 0; };
+      fire.fly = FLYN; fire.pre = s => { FXP = s === K.pos ? 1 : 0; FXL = FXP ? 0 : 2; const k = KY(s.y); p3('P2_4', s.x + s.face * 0.42 * k, s.y - 0.62 * k, k, 0.75, COL[e], { life: 360, fp: 3 }); spk(e, s.x + s.face * 0.42 * k, s.y - 0.4 * k, k, 3, 20); FXP = FXL = 0; }; return fire; };    
      
-    const act = []; const allow = s => { for (let i = act.length - 1; i >= 0; i--) if (act[i] <= G.t) act.splice(i, 1); if (Math.abs(s.x - H.x) > SC.view().vw * 0.6 + 60) return 0; const n = act.length; if (n >= 9) return 0; act.push(G.t + 60); return n >= ((K.fms || 0) > 22 ? 1 : 3) ? 2 : 1; };    
+    const act = []; const allow = s => { for (let i = act.length - 1; i >= 0; i--) if (act[i] <= G.t) act.splice(i, 1); if (Math.abs(s.x - SC.cam.x) > SC.view().vw * 0.6 + 60) return 0; const n = act.length; if (n >= 9) return 0; act.push(G.t + 60); return n >= ((K.fms || 0) > 22 ? 1 : 3) ? 2 : 1; };    
      
     const boss = (e, m) => { const c = K.c, f = m && e && e.enc && BFX[e.enc.id + '/' + m.k]; if (!f || !c || !c.tk || c.done) return; const me = e === K.pos, foe = !e.ally; const av = me ? 1 : allow(e); if (!av) return; const T1 = Array.isArray(m.E) ? m.E[0] : typeof m.T === 'number' ? m.T : 24, q = { n: e.tkGen || (e.enc && e.enc.name) || '' };
       const L = foe ? friends(c).concat(K.pos ? [] : [H]) : G.E.filter(o => o.kz && o.st !== 'dead' && o.hp > 0 && !o.wo); let tg = null, bd = 1e9; for (const o of L) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.4); if (d < bd) { bd = d; tg = o; } } if (tg && bd > 700) tg = null; if (!tg) tg = { x: e.x + (e.face || 1) * 200, y: e.y };
       const n0 = SKQ.length; play(q, e, { n: MVN[m.k] || '', el: f[2], cat: f[1], card: {}, tgs: L.filter(o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 520).slice(0, 5) }, f[0], tg, G.t + Math.max(6, Math.min(70, Math.round(T1) - (f[0] === 'shot' ? 14 : 2))), me); for (let i = n0; i < SKQ.length; i++) { SKQ[i].pri = me ? 1 : 0; if (av === 2) SKQ[i].lt = 1; } };
-    return { boss, play, hit, boon, swing, bolt, allow, pre, ready, el, catOf, COL }; })();
+    return { boss, play, tier, hit, boon, swing, bolt, allow, pre, ready, el, catOf, COL }; })();
   const RNG = { summon: 480, orb: 520, circle: 520, pillar: 560, shot: 440, arc: 170, ring: 150, dash: 300, ysk: 260, ult: 300, ultR: 240, ultS: 520 };
    
   function glKeep(c) { const S = new Set(), D = G.TK.D.HB || {}, add = t => { if (!t) return; S.add(t); S.add('e_' + t); for (const u of [G.enemyUnit && G.enemyUnit(t), G.ANIM.get(t)]) if (u && u.key) S.add(u.key); };
-    for (const q of (c.tk.gens || []).concat(c.tk.fg || [])) add((D[q.n] || {}).at); for (const q of (c.foeQ || []).slice(0, 60)) { add(q.at); add(q.t); } for (const e of G.E) add(e.type); for (const u of c.units) add((u.U || {}).u); G.GLR.TK = S; }
+    if (!c.tk.exp) { const L = [...new Set((c.foeQ || []).slice(0, 80).map(q => (q.at ? aliasType(q.at) : q.t)).filter(Boolean))]; for (const t of L) { const u = G.enemyUnit(t), w = u && K.tintU(u, '#b0301e'); if (w) for (let i = 0; i < w.imgs.length; i++) if (w.imgs[i] && !w._up) { w._up = 1; break; } } }    
+    for (const q of (c.tk.gens || []).concat(c.tk.fg || [])) add((D[q.n] || {}).at); for (const q of (c.foeQ || []).slice(0, 60)) { add(q.at); add(q.t); } for (const k in TNT) S.add(TNT[k].key); for (const e of G.E) add(e.type); for (const u of c.units) add((u.U || {}).u); G.GLR.TK = S; }
+   
+  const foeSees = (c, x, y, r) => G.TK.SG.ours(c).filter(o => o.hp > 0 && !o.eng && Math.hypot(o.x - x, (o.y - y) * 1.4) < r);
+  const foePals = () => G.E.filter(e => e.kz && !e.wo && e.st !== 'dead' && e.hp > 0);
+  function foeHit(c, s, o, m) { if (!o || o.hp <= 0) return; K.XD = Math.max(1, Math.round((s.tks && (o.tks || o === H) ? TKS.dmg(s, o === H ? H.tks || {} : o.tks) : 10) * m * (o.tkSh > G.t ? 0.6 : 1) * (s.tkGen && c.units.includes(o) ? K.genK() : 1))); try { G.TK.SG.hurtOurs(c, o, K.XD, s); } catch (x) { console.warn('tk foe hit', x); } finally { K.XD = 0; } }
   function kitCast(c, q, s, k) { try { return kitCast0(c, q, s, k); } finally { FXOFF = false; FXL = 0; FXP = 0; } }
    
   const sumCl = (u, K0) => { const A = G.ANIM && G.ANIM.get(u), L = A && A.act ? Object.keys(A.act).filter(x => A.act[x].f && A.act[x].f.length >= 2) : []; if (!L.length) return undefined; const f = re => L.find(x => re.test(x));
     const id = f(/(^|_)idle/) || L[0]; return { idle: id, walk: f(/walk|run|move/) || id, attack: (K0 && K0.cl && K0.cl.attack) || (K0 && K0.cmb && K0.cmb[0]) || f(/attack|slash|claw|bite|strike|swipe|tail/) || id, hurt: f(/hurt|hit/) || id }; };
-  function kitCast0(c, q, s, k) { const K0 = kitOf(q), sk = K0 && K0.sk.find(x => x.s === k); if (!sk || s._skT > G.t || s.st === 'dead' || s.st === 'hurt') return false;     const cd = q.kcd || (q.kcd = {}); if (cd[k] > G.t) return false;
+  function kitCast0(c, q, s, k) { const K0 = kitOf(q), sk = K0 && K0.sk.find(x => x.s === k); if (!sk || s._skT > G.t || s.st === 'dead' || (s.st === 'hurt' && !q.foe)) return false; const fo = !!q.foe, FN = fo ? (x, y, r) => foeSees(c, x, y, r) : foesNear, FR = fo ? foePals : friends;    
+        const cd = q.kcd || (q.kcd = {}); if (cd[k] > G.t) return false;
     const cc = sk.card || null, PK = cc ? cc.pk : '', V = cc ? cc.v : 1, me = s === K.pos, q0 = SKQ.length;    
     const RL = cc ? V / Math.max(0.01, cc.v1) : 1, RK = cc && /^(r|w|ang)$/.test(PK) ? RL : 1, DK = cc && PK === 'dist' ? RL : 1;    
-    const ai = sk.ai, tg = foesNear(s.x, s.y, (RNG[ai] || 520) * DK).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+    const ai = sk.ai, tg0 = FN(s.x, s.y, (RNG[ai] || 520) * DK).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+    if (fo && ai === 'summon') return false;
+    const tg = tg0 || (me && !c.tk.watch ? { x: s.x + (s.face || 1) * 230, y: s.y, _dm: 1 } : null);    
     if (ai !== 'heal' && ai !== 'buff' && ai !== 'rally' && !tg) return false;
-    cd[k] = G.t + sk.cd; s._skT = G.t + 45; const isP = q.kind === 'party' || !!s.bb;     if (!isP) { s.st = 'atk'; s.t = 0; s.hit = 1; s.mv = 0; s.cd = 40; } if (tg) s.face = tg.x >= s.x ? 1 : -1;     if (me) { if (G.UI.bq) G.UI.bq.length = 0; G.UI.ban = null; G.UI.banner(q.n + '・' + sk.n + (cc ? ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][cc.lv - 1] : ''), ''); }    
-    if (sk.clip && !isP) { if (!('_cl0' in s)) s._cl0 = s.cl; const cl0 = s._cl0, tok = s._clT = (s._clT || 0) + 1; s.cl = Object.assign({}, cl0 || {}, { attack: sk.clip }); SKQ.push({ at: G.t + 60, fn: () => { if (s._clT === tok) s.cl = cl0; } }); }        
-    const at = G.t + 22, atk = s.atk, P = K0.pal || XU, N = PN(), KP = y => (N ? N.KP(y) : HH()), hit = (e, m, big) => G.damageOni(e, m, !!big, false, Object.assign({ party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk, crit: 10, critD: 150 }, cc ? { tkM: m } : {}, s.tks ? { tkA: s.tks } : {}));    
+    cd[k] = G.t + sk.cd; s._skT = G.t + 45; const isP = q.kind === 'party' || !!s.bb; if (fo && !isP) { const u9 = G.enemyUnit(s.type), r9 = u9 && (u9.act.attack || u9.act.atk); s.st = 'atk'; s.t = 0; s.atkHit = true; s.atkMs = r9 ? Math.max(500, A.dur(r9)) : 700; if (u9 && sk.clip && u9.act[sk.clip]) s._an = { n: sk.clip, t0: G.t, u: G.t + 45 }; }     if (!isP && !fo) { s.st = 'atk'; s.t = 0; s.hit = 1; s.mv = 0; s.cd = 40; } if (tg && !tg._dm) s.face = tg.x >= s.x ? 1 : -1;     if (me) K.note(sk.n + (cc ? ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][cc.lv - 1] : ''), 1);    
+    if (sk.clip && !isP && !fo) { if (!('_cl0' in s)) s._cl0 = s.cl; const cl0 = s._cl0, tok = s._clT = (s._clT || 0) + 1; s.cl = Object.assign({}, cl0 || {}, { attack: sk.clip }); SKQ.push({ at: G.t + 60, fn: () => { if (s._clT === tok) s.cl = cl0; } }); }        
+    const at = G.t + 22, atk = s.atk, P = K0.pal || XU, N = PN(), KP = y => (N ? N.KP(y) : HH()), hit = (e, m, big) => fo ? foeHit(c, s, e, m) : G.damageOni(e, m, !!big, false, Object.assign({ party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk, crit: 10, critD: 150 }, cc ? { tkM: m } : {}, s.tks ? { tkA: s.tks } : {}));    
     let nfx = 0; const av = me ? 1 : sk ? FXK.allow(s) : 0, vis = !!av, HM = me ? 4 : 2; if (!vis) FXOFF = true; FXL = av === 2 ? 1 : 0; FXP = me ? 1 : 0;    
     const TG = cc ? (cc.tgt || (sk.s === 'ult' ? 8 : 6)) : 99, NH = cc ? cc.n : 1, MK = cc ? (NH > 1 ? cc.cap / NH : 1) * (PK === 'dmg' || PK === 'buff' && ai !== 'buff' && ai !== 'rally' ? V / Math.max(0.01, cc.v1) : 1) : 1;
     const ctl = e => { if (!cc) return; if (PK === 'kb') { const d = V * HH() * (e.boss || e.kzBoss ? 0.3 : 1), dx = Math.sign(e.x - s.x) || s.face; for (let i = 0; i < 6; i++) { const nx = e.x + dx * d / 6; if (!SC.walkable(nx, e.y)) break; e.x = nx; } }
       else if (PK === 'slow') { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, Math.min(0.6, V)); e.slowT = Math.max(e.slowT || 0, 180); }
       else if (PK === 'dur' && /控制|束縛|定身|凍|暈/.test(cc.up + (cc.rule || '')) && !(e.boss || e.kzBoss) && !(e._tkCC > G.t)) { e.stun = Math.max(e.stun || 0, Math.min(48, Math.round(V * 60))); e._tkCC = G.t + 120; } };    
-    const area0 = (x, y, r, m, big, ff) => { const L = foesNear(x, y, r * RK).filter(e => !ff || (e.x - s.x) * ff > -20).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, TG); for (const e of L) { hit(e, (cc ? (sk.s === 'ult' ? (cc.hid ? 2.35 : 2) : 1) / ({ ring: 2, circle: 2, ultR: 3 }[ai] || 1) : m) * MK * ((PK === 'brk' && (e.elite || e.boss || e.kzBoss)) ? 1 + 0.15 * cc.lv : 1) * (PK === 'pen' ? 1 + V * 0.5 : 1), big); ctl(e); if (nfx < HM) { nfx++; FXK.hit(q, sk, e, big); } } return L.length; };
+    const area0 = (x, y, r, m, big, ff) => { const L = FN(x, y, r * RK).filter(e => !ff || (e.x - s.x) * ff > -20).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, TG); for (const e of L) { hit(e, (cc ? (sk.s === 'ult' ? (cc.hid ? 2.35 : 2) : 1) / ({ ring: 2, circle: 2, ultR: 3 }[ai] || 1) : m) * MK * ((PK === 'brk' && (e.elite || e.boss || e.kzBoss)) ? 1 + 0.15 * cc.lv : 1) * (PK === 'pen' ? 1 + V * 0.5 : 1), big); ctl(e); if (nfx < HM) { nfx++; FXK.hit(q, sk, e, big); } } return L.length; };
     const area = (x, y, r, m, big, ff) => { area0(x, y, r, m, big, ff); for (let i = 1; i < NH; i++) SKQ.push({ at: G.t + i * 8, off: !vis, pri: me ? 1 : 0, fn: () => { nfx = 0; area0(x, y, r, m, false, ff); } }); };    
-    if (ai !== 'summon' && ai !== 'ysk' && vis) FXK.play(q, s, sk, ai, tg, at, me);
+    if (ai !== 'summon' && ai !== 'ysk' && vis) FXK.play(q, s, fo ? Object.assign({}, sk, { tgs: FN(s.x, s.y, RNG[ai] || 520) }) : sk, ai, tg, at, me);
     if (ai === 'summon') { const sm = (cc && cc.sum) || { n: 1, dur: 5 }, HB0 = (G.TK.D.HB || {})[q.n] || {}, own = q.n, ML = G.MALLY;    
       if (ML) SKQ.push({ at, fn: () => { const mine = ML.list.filter(x => x.tkSumO === own && x.hp > 0), all = ML.list.filter(x => x.tkSumO && x.hp > 0); fxSt('MA3', s.x, s.y, 2.6, { g: 1, lift: 0.32, life: 1300, a: 0.95 }, P);
         const room = Math.max(0, Math.min(sm.n, 3 - mine.length, 12 - all.length)), U0 = sm.clone ? (HB0.at && HB0.at !== 'hero' ? HB0.at : 'kagemusha') : sm.u, T0 = s.tks || (s.U && s.U.tks) || null;
@@ -6362,14 +6532,14 @@ try{(function(){
           fxSt('P2_5', m.x, m.y - 0.5 * KP(m.y), 0.9, { life: 500, a: 0.8 }, P);
           SKQ.push({ at: G.t + Math.round(sm.dur * 60), fn: () => { const k = ML.list.indexOf(m); if (k >= 0) { if (m.hp > 0) fxSt('P2_5', m.x, m.y - 0.5 * KP(m.y), 0.8, { life: 400, a: 0.6 }, P); ML.list.splice(k, 1); } } }); } } });
       return true; }
-    if (ai === 'heal') SKQ.push({ at, fn: () => { for (const o of friends(c).filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220 * RK).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax).slice(0, cc && PK === 'tgt' ? cc.tgt : 99)) { const v = Math.round(o.hpMax * (cc && PK === 'heal' ? Math.min(0.4, V) : 0.12)); o.hp = Math.min(o.hpMax, o.hp + v); G.NUMS.push({ x: o.x, y: o.y - 60, v: '+' + v, t: 0, heal: 1 }); if (o === H || o.name || o.bb) FXK.boon('heal', q, sk, o); } } });
-    else if (ai === 'buff') SKQ.push({ at, fn: () => { for (const o of friends(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 240) { o.tkSh = G.t + 480; if (o !== s && (o === H || o.name || o.bb)) FXK.boon('buff', q, sk, o); } } });
-    else if (ai === 'rally') SKQ.push({ at, fn: () => { for (const o of friends(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 260) { o.tkAtkB = G.t + 480; if (o !== s && (o === H || o.name || o.bb)) FXK.boon('rally', q, sk, o); } } });
+    if (ai === 'heal') SKQ.push({ at, fn: () => { for (const o of FR(c).filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220 * RK).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax).slice(0, cc && PK === 'tgt' ? cc.tgt : 99)) { const v = Math.round(o.hpMax * (cc && PK === 'heal' ? Math.min(0.4, V) : 0.12)); o.hp = Math.min(o.hpMax, o.hp + v); G.NUMS.push({ x: o.x, y: o.y - 60, v: '+' + v, t: 0, heal: 1 }); if (o === H || o.name || o.bb || o.tkGen) FXK.boon('heal', q, sk, o); } } });
+    else if (ai === 'buff') SKQ.push({ at, fn: () => { for (const o of FR(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 240) { o.tkSh = G.t + 480; if (o !== s && (o === H || o.name || o.bb || o.tkGen)) FXK.boon('buff', q, sk, o); } } });
+    else if (ai === 'rally') SKQ.push({ at, fn: () => { for (const o of FR(c)) if (Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 260) { o.tkAtkB = G.t + 480; if (o !== s && (o === H || o.name || o.bb || o.tkGen)) FXK.boon('rally', q, sk, o); } } });
     else if (ai === 'orb' || ai === 'shot') { const tx = tg.x, ty = tg.y; SKQ.push({ at: at + 18, fn: () => area(tx, ty, ai === 'orb' ? 90 : 80, ai === 'orb' ? 1.6 : 1.5, true) }); }    
     else if (ai === 'circle') { const tx = tg.x, ty = tg.y; for (const d of [30, 60]) SKQ.push({ at: at + d, fn: () => { nfx = 0; area(tx, ty, 120, 1.1); } }); }
-    else if (ai === 'pillar' || ai === 'ult') foesNear(s.x, s.y, RNG[ai]).slice(0, 5).forEach((e, i) => SKQ.push({ at: at + 10 + i * 12, fn: () => { if (e.st !== 'dead') area(e.x, e.y, 110, ai === 'ult' ? 2.6 : 3.2, true); } }));
+    else if (ai === 'pillar' || ai === 'ult') FN(s.x, s.y, RNG[ai]).slice(0, 5).forEach((e, i) => SKQ.push({ at: at + 10 + i * 12, fn: () => { if (e.st !== 'dead') area(e.x, e.y, 110, ai === 'ult' ? 2.6 : 3.2, true); } }));
     else if (ai === 'ultR') [0, 18, 40].forEach((d, i) => SKQ.push({ at: at + d, fn: () => { nfx = 0; area(s.x, s.y, [170, 200, 250][i], [1.0, 1.0, 1.9][i], i === 2); } }));    
-    else if (ai === 'ultS') foesNear(s.x, s.y, RNG.ult || 600).slice(0, 6).forEach((e, i) => { const tx = e.x, ty = e.y; SKQ.push({ at: at + i * 7 + 12, fn: () => area(tx, ty, 90, 2.0, true) }); });    
+    else if (ai === 'ultS') FN(s.x, s.y, RNG.ult || 600).slice(0, 6).forEach((e, i) => { const tx = e.x, ty = e.y; SKQ.push({ at: at + i * 7 + 12, fn: () => area(tx, ty, 90, 2.0, true) }); });    
     else if (ai === 'arc') SKQ.push({ at, fn: () => area(s.x + s.face * 0.9 * KP(s.y), s.y, 150, 1.6, true, s.face) });
     else if (ai === 'ring') for (const d of [0, 24]) SKQ.push({ at: at + d, fn: () => { nfx = 0; area(s.x, s.y, 150, 1.2); } });
     else if (ai === 'dash') { const sx = s.x, sy = s.y, dx = tg.x - sx, dy = tg.y - sy, d = Math.max(1, Math.hypot(dx, dy)), L = Math.min(300, d + 40), ex = sx + dx / d * L, ey = sy + dy / d * L * 0.7;
@@ -6380,29 +6550,31 @@ try{(function(){
       SKQ.push({ at, fn: () => { const ground = kd === 'ground' || kd === 'proj', x = ground ? tx : kd === 'melee' || kd === 'beam' ? s.x + s.face * r * 0.8 : s.x, y = ground ? ty : s.y; fe.x = s.x; fe.y = s.y;
         let ok = false; if (EL && EL.on && ys.efx) try { ok = EL.go(fe, ys.efx, x, y, { g: 1 }, 60); } catch (x2) {} if (!ok) { fxSt('WI2', x, y, Math.max(1.2, r / KP(y) * 1.6), { g: 1, lift: 0.45, life: 600, a: 0.7 }, P); fxSpark(x, y, 4, 50, P); }
         area(x, y, Math.max(90, r * (kd === 'beam' ? 1.6 : 1.2)), Math.max(1.2, (ys.m || 1) * 1.6), true); } }); }
-    if (sk.fx && vis) { const GR = { ring: 2.4, buff: 2.0, heal: 1.8, rally: 2.0, ult: 3.0, ultR: 3.0, circle: 2.6 }, AT = { arc: [1.9, 0], dash: [1.7, 12], shot: [1.8, 18], orb: [1.8, 18], pillar: [2.4, 10], ultS: [2.0, 14] }, tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y;    
-      SKQ.push({ at: at + (AT[ai] ? AT[ai][1] : 0), fn: () => { const KY = KP(s.y), by = { by: q.n };
-        if (ai === 'circle') sfx(sk.fx, tx, ty, s.face, GR.circle, by); else if (GR[ai]) sfx(sk.fx, s.x, s.y, s.face, GR[ai], by);
-        else if (ai === 'arc') sfx(sk.fx, s.x + s.face * 0.8 * KY, s.y - 0.1 * KY, s.face, AT.arc[0], by);
-        else if (ai === 'dash') sfx(sk.fx, s.x, s.y - 0.1 * KY, s.face, AT.dash[0], by);
-        else sfx(sk.fx, tx, ty, s.face, (AT[ai] || [1.8])[0], by); } }); }
+    if (sk.fx && vis) { const GR = { ring: 2.4, buff: 2.0, heal: 1.8, rally: 2.0, ult: 3.0, ultR: 3.0, circle: 2.6 }, AT = { arc: [1.9, 0], dash: [1.7, 12], shot: [1.8, 18], orb: [1.8, 18], pillar: [2.4, 10], ultS: [2.0, 14] }, tx = tg ? tg.x : s.x, ty = tg ? tg.y : s.y, FT = FXK.tier(q, s)[sk.s === 'ult' ? 2 : 1], cap9 = v => Math.min(v, FT);    
+      SKQ.push({ at: at + (AT[ai] ? AT[ai][1] : 0), fn: () => { const KY = KP(s.y), by = { by: q.n, mxw: FT * 1.25 };
+        if (ai === 'circle') sfx(sk.fx, tx, ty, s.face, cap9(GR.circle), by); else if (GR[ai]) sfx(sk.fx, s.x, s.y, s.face, cap9(GR[ai]), by);
+        else if (ai === 'arc') sfx(sk.fx, s.x + s.face * 0.8 * KY, s.y - 0.1 * KY, s.face, cap9(AT.arc[0]), by);
+        else if (ai === 'dash') sfx(sk.fx, s.x, s.y - 0.1 * KY, s.face, cap9(AT.dash[0]), by);
+        else sfx(sk.fx, tx, ty, s.face, cap9((AT[ai] || [1.8])[0]), by); } }); }
     for (let i = q0; i < SKQ.length; i++) SKQ[i].pri = FXP;
     if (av !== 1) for (let i = q0; i < SKQ.length; i++) SKQ[i][vis ? 'lt' : 'off'] = 1;    
     return true; }
   function kitStep(c) { for (let i = SKQ.length - 1; i >= 0; i--) if (SKQ[i].at <= G.t) { const j = SKQ.splice(i, 1)[0]; FXOFF = !!j.off; FXL = j.lt || 0; FXP = j.pri || 0; try { j.fn(); } catch (x) { console.warn('tk kit', x); } finally { FXOFF = false; FXL = 0; FXP = 0; } }
     if (G.t % 30) return; for (const q of c.tk.gens) { const s = q.ref; if (!s || s === H || s.tkCtl || s.hp <= 0) continue; if (s.units) { const K1 = G.TK.CARDS && G.TK.CARDS.on(q.n) ? kitOf(q) : null, u1 = TKgen.unitOf(q); if (!K1 || !K1.cards || !u1 || u1.mv || Math.random() < 0.5) continue; const km = TKgen.keys(q, u1), L1 = Object.keys(km).filter(k => km[k].kit).sort(() => Math.random() - 0.5); for (const k of L1) if (kitCast(c, q, u1, km[k].ks)) break; continue; }     if (q.kind === 'party') { const K1 = G.TK.CARDS && G.TK.CARDS.on(q.n) ? kitOf(q) : null; if (!K1 || !K1.cards) continue; const L1 = K1.sk.filter(x => !x.pch && !x.hide).sort(() => Math.random() - 0.5); for (const x of L1) if (kitCast(c, q, s, x.s)) break; continue; }         const K0 = kitOf(q); if (!K0) continue; if (K0.cl && !s.cl) s.cl = K0.cl; s.tkAlv = K0.cards ? K0.alv : 0;        
-      const has = ai => K0.sk.find(x => x.ai === ai), tryAi = ai => { const x = has(ai); return x && kitCast(c, q, s, x.s); };
-      const FR = friends(c), hurt = FR.filter(o => o.hp < o.hpMax * 0.6 && Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220).length;
-      if (hurt >= 2 && tryAi('heal')) continue; if (foesNear(s.x, s.y, 300).length >= 3 && (tryAi('buff') || tryAi('rally'))) continue;
-      if (foesNear(s.x, s.y, 560).length >= 5 && (tryAi('pillar') || tryAi('ult'))) continue;
-      const dmg = K0.sk.filter(x => !x.hide && !['heal', 'buff', 'rally', 'pillar', 'ult'].includes(x.ai)).sort(() => Math.random() - 0.5); for (const x of dmg) if (kitCast(c, q, s, x.s)) break; } }
+      aiCast(c, q, s, K0, friends(c), foesNear); }
+    TKgen.foeCast(c); }
+   
+  function aiCast(c, q, s, K0, FR, FN) { const has = ai => K0.sk.find(x => x.ai === ai && !x.hide), tryAi = ai => { const x = has(ai); return x && kitCast(c, q, s, x.s); };
+    if (FR.filter(o => o.hp < o.hpMax * 0.6 && Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < 220).length >= 2 && tryAi('heal')) return true; if (FN(s.x, s.y, 300).length >= 3 && (tryAi('buff') || tryAi('rally'))) return true;
+    if (FN(s.x, s.y, 560).length >= 5) { const u = K0.sk.find(x => x.s === 'ult' && !x.hide); if (tryAi('pillar') || tryAi('ult') || (u && kitCast(c, q, s, 'ult'))) return true; }
+    const L = K0.sk.filter(x => !x.hide && x.s !== 'ult' && !['heal', 'buff', 'rally', 'pillar', 'ult'].includes(x.ai)).sort(() => Math.random() - 0.5); for (const x of L) if (kitCast(c, q, s, x.s)) return true; return false; }
    
   const AK = new Set();
   function autoKeys(dir) { const S = G.IN.keys; for (const k of AK) S.delete(k); AK.clear(); if (!dir) return; for (const k of dir) { S.add(k); AK.add(k); } }
   function autoStep(c) { const tk = c.tk; if (!tk.watch || c.done || c.ph === 'prep') { if (AK.size) autoKeys(null); return; }
     if (K.pos && K.pos.tkDummy) { const nx = TKgen.pick(c); if (nx) { tk.swT = 0; TKgen.swap(c, nx); } return; }
     const u = K.pos || H; if (!u || u.hp <= 0) return autoKeys(null); let tg = null, bd = 1e9;
-    if (u.hp < (u.hpMax || 1) * 0.35) { const b = c.M.base, dx = b.x - u.x, dy = b.y - u.y; return autoKeys(Math.hypot(dx, dy) > 60 ? [dx > 0 ? 'd' : 'a'].concat(Math.abs(dy) > 12 ? [dy > 0 ? 's' : 'w'] : []) : null); }    
+    if (u.hp < (u.hpMax || 1) * 0.35 && G.t % 30 === 0 && !(tk.swT > 0)) { const nx = tk.gens.filter(g => !g.anon && !g.on && TKgen.hp(g) > 0.5 && TKgen.unitOf(g)).sort((a, b) => TKgen.hp(b) - TKgen.hp(a))[0]; if (nx) { TKgen.swap(c, nx); return autoKeys(null); } }    
     for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || (e.delay || 0) > 0) continue; if (e.wo && !(e.sgo || e.wo === 'ram' || e.wo === 'ladder')) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + (e.wo ? 260 : 0); if (d < bd) { bd = d; tg = e; } }
     if (!tg) { const b = c.M.base, d = Math.hypot(b.x - u.x, b.y - u.y); return autoKeys(d > 160 ? [(b.x > u.x ? 'd' : 'a')] : null); }
     let gx = tg.x, gy = tg.y, hold = 0; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, u, tg); if (v && v.mp) { gx = v.x; gy = v.y; hold = v.hold; if (v.cross) v.cross(u); } else if (v) { gx = v.x; gy = v.y; tg = v; } }
@@ -6413,13 +6585,30 @@ try{(function(){
     autoKeys(null); if (u === H) H.face = dx >= 0 ? 1 : -1; else u.face = dx >= 0 ? 1 : -1;
     if (G.t % 14 === 0) G.IN.atk = true;    
     if (G.t % 150 === 75) { const L = u === H ? ['skA', 'skB', 'c1', 'c2', 'c3'] : Object.keys(TKgen.keys(tk.gens.find(g => g.on), u)).filter(k => k !== 'atk' && k !== 'ult'); const k = L[Math.floor(Math.random() * L.length)]; if (k) G.IN[k] = true; }
-    if (G.t % 600 === 300) G.IN.ult = true; }
-  K.autoStep = autoStep;
+    { const cd9 = (tk.ccd || {}).ult || 0, rdy = u === H ? (G.RPG.d().qi || 0) >= 100 : !(cd9 > G.t); if (rdy && G.t % 60 === 30 && bd < 260) G.IN.ult = true; } }    
+  K.autoStep = autoStep; K.hideB = () => !!(K.c && K.c.tk && (K.c.done || K.c.tk.watch));    
    
+  K.zu = 1; K.zuT = 1; const ZL = [0.72, 1, 1.32];
+  K.zoomSet = v => { K.zuT = Math.max(0.55, Math.min(1.6, v)); }; K.zoomI = () => { let i = 0; for (let j = 0; j < 3; j++) if (Math.abs(ZL[j] - K.zuT) < Math.abs(ZL[i] - K.zuT)) i = j; return i; };
+  K.zoomStep = d => K.zoomSet(ZL[Math.max(0, Math.min(2, K.zoomI() + d))]); K.zoomNext = () => K.zoomSet(ZL[(K.zoomI() + 1) % 3]);
+  function camStep(c) { K.zu += (K.zuT - K.zu) * 0.14; if (K.look && K.look.u <= G.t) K.look = null;
+    if (K.look) { K.camF = K.look; return; } if (!c.tk.watch || c.ph === 'prep') { K.camF = null; return; }
+    if (c._cfT > G.t && K.camF) return; c._cfT = G.t + 24; const mine = c.units.filter(u => u.hp > 0).concat(genU(c), K.pos || H.hp <= 0 ? [] : [H]), foe = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo); let b = null, bs = 0;
+    for (const o of mine) { let n = 0, m = 0; for (const e of foe) if (Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < 300) n++; if (!n) continue; for (const u of mine) if (Math.hypot(u.x - o.x, (u.y - o.y) * 1.4) < 300) m++; const s = Math.min(n, m) * 2 + n + m + (K.camF && Math.hypot(K.camF.x - o.x, K.camF.y - o.y) < 260 ? 6 : 0); if (s > bs) { bs = s; b = o; } }
+    if (!b && mine.length) { let bd = 1e9; for (const o of mine) for (const e of foe) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < bd) { bd = d; b = o; } } }    
+    if (b) K.camF = { x: b.x, y: b.y - 40 }; }
+   
+  const aimList = c => { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); return L; };
+  K.locate = () => { const c = K.c, u = (K.pos && !K.pos.tkDummy ? K.pos : H); if (!c) return; const P = K._lcL && K._lcT > G.t ? K._lcL : [], L = aimList(c).filter(e => !P.includes(e)).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)), e = L[0] || (c.sgm && c.sgm.mine === 0 ? c.sgm.sg.base : null); if (!e) return; K._lcL = P.concat([e]).slice(-8); K._lcT = G.t + 300; K.look = { x: e.x, y: e.y - 30, u: G.t + 150 }; K.lookE = e; };
+   
+   
+  function bias(s, e) { const c = K.c; if (!c || !c.tk || c.done) return 0; let n = 0; for (const o of genU(c)) { if (o === s || !o.tkTg || o.tkTg.st === 'dead') continue; if (o.tkTg === e || Math.hypot(o.tkTg.x - e.x, (o.tkTg.y - e.y) * 1.4) < 150) n++; } return n * 240; }
+  (function hkM() { if (!G.MALLY) return setTimeout(hkM, 80); G.MALLY.bias = (s, e) => (K.c && K.c.tk && !K.c.done && G.TK.LIVE && G.TK.LIVE.on ? bias(s, e) : 0); })();
   if (G.PARTY) G.PARTY.anchorOf = P => { const c = K.c; if (!c || !c.tk || c.done || c.ph === 'prep' || !(G.TK.LIVE && G.TK.LIVE.on)) return null;
     if (P._anT > G.t && P._an) { if (P._an.cross) P._an.cross(P); return P._an.o; }
-    let e = null, bd = 1e9; for (const q of G.E) { if (!q.kz || q.st === 'dead' || q.hp <= 0 || (q.delay || 0) > 0 || (q.wo && !q.sgo)) continue; const d = Math.hypot(q.x - P.x, (q.y - P.y) * 1.4) + (q.wo ? 300 : 0); if (d < bd) { bd = d; e = q; } }
-    let o = null, cross = null; if (e) { o = { x: e.x, y: e.y, face: e.x >= P.x ? 1 : -1 }; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, P, e); if (v && v.mp) { o = { x: v.x, y: v.y, face: e.x >= P.x ? 1 : -1 }; cross = v.cross; } else if (v) o = { x: v.x, y: v.y, face: v.x >= P.x ? 1 : -1 }; } }
+    const gq = (c.tk.gens || []).find(g => g.ref === P || (g.ref && g.ref.units && g.ref.units.includes(P))), GP = gq && !P.ctlU ? gq.tkP : null, GL = gq ? gq.tkL : 4000;    
+    let e = null, bd = 1e9; for (const q of G.E) { if (!q.kz || q.st === 'dead' || q.hp <= 0 || (q.delay || 0) > 0 || (q.wo && !q.sgo)) continue; if (GP && Math.hypot(q.x - GP[0], (q.y - GP[1]) * 1.4) > GL) continue; const d = Math.hypot(q.x - P.x, (q.y - P.y) * 1.4) + (q.wo ? 300 : 0) + bias(P, q); if (d < bd) { bd = d; e = q; } }
+    P.tkTg = e; let o = null, cross = null; if (!e && GP) o = { x: GP[0], y: GP[1], face: P.face || 1 }; if (e) { o = { x: e.x, y: e.y, face: e.x >= P.x ? 1 : -1 }; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, P, e); if (v && v.mp) { o = { x: v.x, y: v.y, face: e.x >= P.x ? 1 : -1 }; cross = v.cross; } else if (v) o = { x: v.x, y: v.y, face: v.x >= P.x ? 1 : -1 }; } }
     P._an = { o, cross }; P._anT = G.t + 20; if (cross) cross(P); return o; };
    
   const oursNear = (c, x, y, r) => { if (H.hp > 0 && !(K.pos && !K.pos.tkDummy) && Math.hypot(H.x - x, (H.y - y) * 1.4) < r) return true; if (K.pos && !K.pos.tkDummy && Math.hypot(K.pos.x - x, (K.pos.y - y) * 1.4) < r) return true;
@@ -6446,11 +6635,12 @@ try{(function(){
     put(o, s) { const r = o.hpMax ? Math.max(0, o.hp) / o.hpMax : 1; o.tks = s; o.hpMax = s.hp; o.hp = Math.round(s.hp * r); if (o.atk !== undefined && !o.U) o.atk = Math.max(1, Math.round(s.atk * 10) / 10); },    
      
     sweep(c) { if (!c.tk || G.t % 15) return; const tk = c.tk, ef = tk.ef || null, exp = !!tk.exp;
-      for (const u of c.units) if (!u.tks && u.hp > 0) TKS.put(u, TKS.troop(u.k, TK0().S.pf, u.sq && u.sq.gen));
+      const P9 = tk.pk || [0, 0], pw = (s, i) => { if (P9[i]) s.atk = Math.round(s.atk * (1 + P9[i]) * 10) / 10; return s; };    
+      for (const u of c.units) if (!u.tks && u.hp > 0) TKS.put(u, pw(TKS.troop(u.k, TK0().S.pf, u.sq && u.sq.gen), 0));
       for (const e of G.E) { if (e.tks || e.st === 'dead' || e.wo || !(e.kz || e.ally)) continue;
-        if (e.tkGen) { const s = TKS.gen(e.tkGen), B = G.BOSS, enc = B && B.foes && B.foes.find(f => f.units && f.units.includes(e)), n = enc ? enc.units.length || 1 : 1; TKS.put(e, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); }    
-        else if (exp && (!e.tkK || e.tkK === 'yk')) TKS.put(e, TKS.wild(e));     else if (e.kz) TKS.put(e, TKS.troop(e.tkK || 'spear', ef, null)); }
-      for (const q of tk.gens || []) { const r = q.ref; if (!r || r === H || q.anon) continue; if (r.units) { const s = TKS.gen(q.n), n = r.units.length || 1; for (const u of r.units) if (!u.tks) TKS.put(u, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); } else if (!r.tks) TKS.put(r, TKS.gen(q.n)); }
+        if (e.tkGen) { const s = pw(TKS.gen(e.tkGen), 1), B = G.BOSS, enc = B && B.foes && B.foes.find(f => f.units && f.units.includes(e)), n = enc ? enc.units.length || 1 : 1; TKS.put(e, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); }    
+        else if (exp && (!e.tkK || e.tkK === 'yk')) TKS.put(e, TKS.wild(e));     else if (e.kz) TKS.put(e, pw(TKS.troop(e.tkK || 'spear', ef, tk.fl ? tk.fl[e.tkK] || tk.fl._ : null), 1)); }
+      for (const q of tk.gens || []) { const r = q.ref; if (!r || r === H || q.anon) continue; if (r.units) { const s = pw(TKS.gen(q.n), 0), n = r.units.length || 1; for (const u of r.units) if (!u.tks) TKS.put(u, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); } else if (!r.tks) TKS.put(r, pw(TKS.gen(q.n), 0)); }
       if (!H.tks) { const hq = (tk.gens || []).find(q => q.kind === 'hero'); H.tks = TKS.gen(hq ? hq.n : '蒼真'); } },
     near(x, y, L) { let b = null, bd = 1e9; for (const o of L) { if (!o || !o.tks || o.hp <= 0 || o.st === 'dead') continue; const d = Math.hypot(o.x - x, (o.y - y) * 1.4); if (d < bd) { bd = d; b = o; } } return bd < 700 ? b : null; } };
    
@@ -6459,14 +6649,16 @@ try{(function(){
     const unk = (atk, mult, d) => Math.max(1, Math.round((atk || 0) * (mult || 1) * (100 / Math.max(1, refHp(K.c))) * TKN.troop.spear[0] / TKN.per * 100 / (100 + (d.def || 0))));    
     const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (!on() || !e || !e.tks || e.st === 'dead') return d0.apply(this, arguments);
       let A = opt && (opt.tkA || (opt.src && opt.src.tks && opt.src) || (opt.party && opt.party.tks && opt.party)); if (!A && opt && opt.party && opt.party.mally) A = TKS.near(opt.party.x, opt.party.y, G.MALLY.list.concat(G.BOSS.allies.flatMap(a => a.units || [])));
-      const hero = !opt || (!opt.party && !opt.src && !opt.tkA); if (hero) A = (K.pos && K.pos.tks) || H.tks; let d = A ? TKS.dmg(A, e) : unk(opt && opt.atk, mult, e.tks); const df = e.def; e.def = 0;
-      if (A && opt) { let mk = opt.tkM || 1; if (!opt.tkM && A._rq === 2 && A.tkAlv && opt.party && opt.party.mally) mk *= [1.6, 1.75, 1.9][A.tkAlv - 1]; if (mk !== 1) d = Math.max(1, Math.round(d * mk)); }    
+      const hero = !opt || (!opt.party && !opt.src && !opt.tkA); if (hero) A = (K.pos && K.pos.tks) || H.tks; let d = A ? TKS.dmg(A, e) : unk(opt && opt.atk, mult, e.tks); const df = e.def, st0 = e.st, t0 = e.t; e.def = 0; if (e.tkSh > G.t) d = Math.max(1, Math.round(d * 0.6));
+      if (A && opt) { let mk = opt.tkM || 1; if (!opt.tkM && A._rq === 2 && A.tkAlv && opt.party && opt.party.mally) mk *= [1.6, 1.75, 1.9][A.tkAlv - 1]; if (mk !== 1) d = Math.max(1, Math.round(d * mk)); }
+      if (opt && opt.party && opt.party.bb && !opt.tkM) d = Math.max(1, Math.round(d * Math.max(1, Math.min(2.5, mult / 1.2))));    
+      if (A && A.n && e.tkK && e.tkK !== 'yk' && !e.tkGen) d = Math.max(1, Math.round(d * K.genK()));    
       try { if (hero) { const S = RS(), a0 = S.atk, c0 = S.crit; S.atk = d; S.crit = -1e9; try { return d0.call(this, e, 1, big, false, opt); } finally { S.atk = a0; S.crit = c0; } }
-        return d0.call(this, e, 1, big, false, Object.assign({}, opt, { party: (opt && opt.party) || { face: (opt && opt.src && opt.src.face) || 1 }, atk: d, crit: -1e9, critD: 100 })); } finally { e.def = df; } };
+        return d0.call(this, e, 1, big, false, Object.assign({}, opt, { party: (opt && opt.party) || { face: (opt && opt.src && opt.src.face) || 1 }, atk: d, crit: -1e9, critD: 100 })); } finally { e.def = df; if (e.tkK && !e.tkGen && !e.bb && e.st === 'hurt') { if (st0 === 'atk') { e.st = 'atk'; e.t = t0; e.kb = (e.kb || 0) * 0.3; } else if (e._hsT > G.t) { e.st = 'walk'; e.t = 0; } else e._hsT = G.t + 30; } } };    
     const foeAt = (x, y) => TKS.near(x, y, G.E.filter(o => !o.ally && !o.wo));
-    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (!on() || !H.tks) return hh0.apply(this, arguments); const A = foeAt(srcX, H.y), d = A ? TKS.dmg(A, H.tks) : unk(atk, 1, H.tks), S = RS(), df = S.def; S.def = 0; try { return hh0.call(this, d, srcX); } finally { S.def = df; } };
-    const ph0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk, srcX, src) { if (!on() || !P || !P.tks) return ph0.apply(this, arguments); const A = (src && src.tks) ? src : foeAt(srcX, P.y), d = A ? TKS.dmg(A, P.tks) : unk(atk, 1, P.tks), s = G.PARTY.stats(P.id), k = 1 - (s.def || 0) / ((s.def || 0) + 60); return ph0.call(this, P, d / Math.max(0.05, k), srcX, src); };    
-    const mh0 = G.MALLY.hurt; G.MALLY.hurt = function (s, d) { if (!on() || !s || !s.tks) return mh0.apply(this, arguments); const A = foeAt(s.x, s.y); return mh0.call(this, s, A ? TKS.dmg(A, s.tks) : unk(d, 1, s.tks)); }; })();
+    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (!on() || !H.tks) return hh0.apply(this, arguments); const A = K.XD ? null : foeAt(srcX, H.y), d = K.XD ? K.XD : A ? TKS.dmg(A, H.tks) : unk(atk, 1, H.tks), S = RS(), df = S.def; S.def = 0; try { return hh0.call(this, d, srcX); } finally { S.def = df; } };
+    const ph0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk, srcX, src) { if (on() && P && !G.PARTY.list.includes(P)) return false;     if (!on() || !P || !P.tks) return ph0.apply(this, arguments); const A = (src && src.tks) ? src : foeAt(srcX, P.y), d = K.XD ? K.XD : A ? TKS.dmg(A, P.tks) : unk(atk, 1, P.tks), s = G.PARTY.stats(P.id), k = 1 - (s.def || 0) / ((s.def || 0) + 60); return ph0.call(this, P, d / Math.max(0.05, k), srcX, src); };    
+    const mh0 = G.MALLY.hurt; G.MALLY.hurt = function (s, d, src) { if (!on() || !s || !s.tks) return mh0.apply(this, arguments); const A = src && src.tks ? src : foeAt(s.x, s.y); return mh0.call(this, s, K.XD ? K.XD : A ? TKS.dmg(A, s.tks) : unk(d, 1, s.tks)); }; })();
   
 
 
@@ -6489,7 +6681,31 @@ try{(function(){
     if ((D.mv ? D.mv.ult : B.mvOf && B.mvOf(u, 'ult')) && !ban.includes('ult')) put('ult', 'ult', 1500, '奧義'); else if (D.kit && D.kit.burst) put('ult', '__burst', 1500, '奧義'); else { const K0 = kitOf(q), x = K0 && K0.sk.find(y => y.s === 'ult'); if (x) m.ult = { k: 'ult', n: '奧義', cd: x.cd || 1800, kit: 1, ks: 'ult' }; }    
     return m; }
   K.bossKeys = bossKeys; K.MVN = MVN;
+   
+  const sumV = o => Object.values(o || {}).reduce((a, v) => a + (v || 0), 0), hpR9 = o => Math.max(0, Math.min(1, o.hp / (o.hpMax || 1))), foeMen = c => (c.foeQ || []).filter(q => !q.gen).length + (c.spawnQ || []).filter(q => !q.gen).length + G.E.reduce((a, e) => a + (e.kz && !e.wo && !e.tkGen && e.st !== 'dead' && e.hp > 0 ? hpR9(e) : 0), 0), myMen = c => c.units.reduce((a, u) => a + (u.hp > 0 ? hpR9(u) : 0), 0) + sumV(c.tk.pool) * 4;    
+   
+  K.genK = () => ((TK0().D.N.mil || {}).live || {}).genK || 1;
+  K.command = (c, k, pt) => command(c, k, pt);
+  K.cap = () => CAP(); K.men = c => [Math.ceil(myMen(c)), Math.ceil(foeMen(c))]; K.hpR9 = hpR9;
   const TKgen = K.GEN = {
+     
+    fq(c, e) { const Q = c.tk.fq || (c.tk.fq = {}), q = Q[e.tkGen] || (Q[e.tkGen] = { n: e.tkGen, foe: 1, kcd: {}, kind: e.bb ? 'boss' : 'ally' }); q.ref = e.bb ? e.enc : e; return q; },
+    foeBase(c) { if (c.sgm) { const sg = c.sgm.sg; if (c.sgm.mine === 0) return [sg.base.x - 60, sg.base.y]; } const M0 = c.mpTk || c.M, r = (M0.routes || [])[0], p = r ? rpt(r) : c.M.ebanner || [H.x + 900, H.y]; return SC.snap ? SC.snap(p[0], p[1], 'open', 200) || p : p; },
+     
+    foeCast(c) { if (c.done || c.ph !== 'wave' || c.tk.exp) return; for (const e of G.E.slice()) { if (!e.tkGen || e.st === 'dead' || e.hp <= 0 || e.tkHold || e.stun > 0 || (e.delay || 0) > 0) continue; if (!foeSees(c, e.x, e.y, 560).length) continue; const q = TKgen.fq(c, e);
+        if (e.bb) { if (e.mv || Math.random() < 0.45) continue; const km = TKgen.keys(q, e), L = Object.keys(km).filter(k => km[k].kit && (k !== 'ult' || foeSees(c, e.x, e.y, 420).length >= 3)).sort(() => Math.random() - 0.5); for (const k of L) if (kitCast(c, q, e, km[k].ks)) break; continue; }
+        const K0 = kitOf(q); if (K0 && Math.random() < 0.75) aiCast(c, q, e, K0, foePals(), (x, y, r) => foeSees(c, x, y, r)); } },
+     
+    morale(c) { if (c.tk.noMo) return;   const tk = c.tk, N = (TK0().D.N.mil || {}).morale || {}, M = tk.mo || (tk.mo = { a: 100, b: 100, A0: myMen(c), B0: foeMen(c) }), my = myMen(c), fo = foeMen(c); M.A0 = Math.max(M.A0, my); M.B0 = Math.max(M.B0, fo);
+      const dn = L => Math.min(N.genMax || 30, (N.gen || 5) * L), f = (n0, n, d) => Math.max(0, 100 - (n0 > 0 ? (1 - n / n0) * 100 * (N.loss || 1.4) : 0) - dn(d)); M.da = (tk.gens || []).reduce((a, q) => a + (q.downs || 0), 0); M.db = tk.fdn || 0; M.a = f(M.A0, my, M.da); M.b = f(M.B0, fo, M.db);
+      if (M.B0 > 0 && M.b <= 0) return win(c, '敵軍士氣崩潰'); if (M.A0 > 0 && M.a <= 0) return lose(c, '我軍士氣崩潰'); },
+     
+    ordOf: q => q.ord || K.ordAll || 'atk',
+    order(c) { const lead = K.pos && !K.pos.tkDummy ? K.pos : H, B = c.M.base, gs = c.tk.gens || []; gs.forEach((q, i) => { const r = q.ref; if (!r || r === H || q.anon || q.on || r.tkCtl) return; const us = r.units || [r], u = us.find(x => x.hp > 0) || us[0]; if (!u) return; const o = c.ph === 'prep' ? 'prep' : TKgen.ordOf(q); if (o !== q._o) { q._o = o; q.hx = u.x; q.hy = u.y; } let P = null, ls = 4000;
+        if (o === 'prep' || o === 'hold') { P = [q.hx, q.hy]; ls = o === 'prep' ? 0 : 260; } else if (o === 'follow') { P = [lead.x - (lead.face || 1) * (90 + (i % 3) * 55), lead.y + (i % 2 ? 42 : -42)]; ls = 260; } else if (o === 'back') { P = [B.x + 60 + (i % 4) * 50, B.y + 40 + (i % 2) * 40]; ls = 0; if (Math.hypot(u.x - P[0], u.y - P[1]) < 80) for (const z of us) if (z.hp > 0) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.01); }
+        else { const L0 = c.units.filter(z => z.hp > 0 && !z.tkRet), L1 = L0.filter(z => z.sq && z.sq.gen === q.n), L = (L1.length >= 3 ? L1 : L0).sort((a, z) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(z.x - u.x, z.y - u.y)).slice(0, 6); let de = 1e9; for (const e of G.E) if (e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo) de = Math.min(de, Math.hypot(e.x - u.x, (e.y - u.y) * 1.4));
+          if (L.length >= 3 && de > 380 && !c.tk.exp) { const mx = L.reduce((a, z) => a + z.x, 0) / L.length, my = L.reduce((a, z) => a + z.y, 0) / L.length; if (Math.hypot(mx - u.x, my - u.y) > 130) { P = [mx + (u.x > mx ? 60 : -60), my]; ls = 240; } } }    
+        q.tkP = P; q.tkL = ls; if (!r.units && q.kind !== 'party') { r.noTick = 1; r.leash = ls; if (P) { r.hx = P[0]; r.hy = P[1]; } else { r.hx = r.x; r.hy = r.y; } } }); },
     kindOf(n) { const b = G.TK.D && G.TK.D.HB[n], at = (b && b.at) || ''; if (at === 'hero') return 'hero'; if (/^p_/.test(at)) return 'party';
       if (/^b_/.test(at) && G.BOSS && G.BOSS.DEF[at.slice(2)]) return 'boss'; return 'ally'; },
     pid: n => { const at = ((G.TK.D.HB[n] || {}).at || ''); const m = /^p_(\w+?)_\d+$/.exec(at); return m ? m[1] : null; },
@@ -6497,10 +6713,11 @@ try{(function(){
     stat(n, lv) { const st = TK0().hs(n) || [60, 60, 60], [a, hp] = G.BAL.std(lv); return { atk: Math.round(a * (0.55 + st[1] / 150)), hp: Math.round(hp * (0.55 + st[0] / 150)) }; },
      
     foeAlive(c, n) { if (G.E.some(e => e.tkGen === n && e.st !== 'dead' && e.hp > 0)) return true; for (const enc of [G.BOSS.enc].concat(G.BOSS.foes || [])) if (enc && !enc.done && (enc.units || []).some(u => u.tkGen === n && u.hp > 0 && u.st !== 'dead')) return true; return false; },
-    foeAt(c, i) { const M0 = c.mpTk || c.M, R0 = M0.routes || []; const r = R0.length ? R0[i % R0.length] : null; return r ? rpt(r) : [c.M.base.x + 900, c.M.base.y]; },
+    foeAt(c, i) { if (c.sgm && c.sgm.mine === 0 && c.sgm.F.big) { const sg = c.sgm.sg, LX = G.TK.BAT.LX, n = sg.lines.length, b = sg.base, y = b.y + ((i % 2) * 2 - 1) * (50 + 40 * Math.floor(i / 3)), z = i % 3, p = z === 0 ? [LX(sg.lines[0], y) + 150, y] : z === 1 ? (n > 1 ? [LX(sg.lines[n - 1], y) + 150, y] : [(LX(sg.lines[0], y) + b.x) / 2, y]) : [b.x - 70, b.y + (i % 2 ? 40 : -40)]; return (SC.snap && SC.snap(p[0], p[1], 'open', 160)) || p; }    
+      const M0 = c.mpTk || c.M, R0 = M0.routes || []; const r = R0.length ? R0[i % R0.length] : null; return r ? rpt(r) : [c.M.base.x + 900, c.M.base.y]; },
     foeInit(c) { const tk = c.tk, fg = tk.fg || []; tk.fgS = {}; if (!fg.length) return; const def = !!(c.sgm && c.sgm.mine === 0) || (!c.sgm && !tk.exp);    
-      fg.forEach(g => { tk.fgS[g.n] = { seen: 0, downT: 0 }; }); if (!def) { G.UI.banner('敵將 ' + fg.map(g => g.n).join('、'), '隨第一波來襲'); return; }
-      c.foeQ = (c.foeQ || []).filter(q => !q.gen); fg.forEach((g, i) => { const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); }); G.UI.banner('敵將 ' + fg.map(g => g.n).join('、') + ' 布陣', '已在敵陣等候'); },
+      fg.forEach(g => { tk.fgS[g.n] = { seen: 0, downT: 0 }; }); if (!def) { G.UI.toast('敵將 ' + (fg.length > 2 ? fg.slice(0, 2).map(g => g.n).join('、') + ' 等 ' + fg.length + ' 名' : fg.map(g => g.n).join('、'))); return; }
+      c.foeQ = (c.foeQ || []).filter(q => !q.gen); fg.forEach((g, i) => { const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); }); G.UI.toast('敵將 ' + (fg.length > 2 ? fg.slice(0, 2).map(g => g.n).join('、') + ' 等 ' + fg.length + ' 名' : fg.map(g => g.n).join('、')) + ' 已布陣'); },
     foeTr(c) { return !!((c.foeQ || []).some(q => !q.gen) || (c.spawnQ || []).some(q => !q.gen) || (c.bq || []).some(q => !q.gen) || G.E.some(e => e.kz && !e.wo && !e.tkGen && e.st !== 'dead' && e.hp > 0)); },    
     foeStep(c) { const tk = c.tk; if (!tk.fgS || c.done || tk.exp || tk.noRe) return; tk.fsT = (tk.fsT || 0) + 1; if (tk.fsT % 10) return;    
       const Q = n => [c.spawnQ, c.bq, c.foeQ].some(L => (L || []).some(q => q.gen === n)), T = { up: [], dn: [], out: [] };    
@@ -6508,16 +6725,18 @@ try{(function(){
         if (st.downT) { if (G.t < st.downT) return; st.downT = 0; if (!TKgen.foeTr(c)) return;    
           const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); T.up.push(g.n); return; }
         if (TKgen.foeAlive(c, g.n) || Q(g.n)) { st.seen = 1; return; } if (!st.seen || c.tkBL > 0) return;
-        st.seen = 0; if (!TKgen.foeTr(c)) { T.out.push(g.n); return; }
-        st.downT = G.t + 900; T.dn.push(g.n); });
-      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 重整完畢，再次上陣'); if (T.dn.length) G.UI.toast('敵將 ' + nm(T.dn) + ' 退回本陣重整（15 秒）'); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
+        st.seen = 0; if (!TKgen.foeTr(c)) { tk.fdn = (tk.fdn || 0) + 1; T.out.push(g.n); return; }
+        st.downT = G.t + 900; tk.fdn = (tk.fdn || 0) + 1; T.dn.push(g.n); });
+      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 再次上陣'); if (T.dn.length) G.UI.toast('擊倒敵將 ' + nm(T.dn)); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
     init(c) { K.pos = null; c.tk.t0 = G.t; c.tk.picked = 0; const B = c.M.base, gs = c.tk.gens || [];    
       if (!gs.some(q => !q.anon && TKgen.kindOf(q.n) === 'hero')) { c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; }    
       gs.forEach((q, i) => { if (q.anon) { q.kind = 'anon'; return; } q.kind = q.kind || TKgen.kindOf(q.n);
         if (q.kind === 'party' && gs.filter(g => g.kind === 'party').indexOf(q) >= 2) q.kind = 'ally';    
         TKgen.spawn(c, q, i, 1); }); },
      
-    spawn(c, q, i, r) { const B = c.M.base, x = B.x + 120 + (i % 3) * 60, y = B.y + 40 + Math.floor(i / 3) * 50, S = TKgen.stat(q.n, c.lv), HB = G.TK.D.HB[q.n] || {};
+     
+    near(c, q) { if (q.dx === undefined) return null; let b = null, bd = 1e9; for (const u of c.units.concat(genU(c))) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - q.dx, (u.y - q.dy) * 1.4); if (d < bd) { bd = d; b = u; } } if (!b) return null; return (SC.snap && SC.snap(b.x - 50, b.y, 'open', 160)) || [b.x, b.y]; },
+    spawn(c, q, i, r, NP) { const B = c.M.base, P0 = NP || (SC.snap && SC.snap(B.x + 120 + (i % 3) * 60, B.y + 40 + Math.floor(i / 3) * 50, 'open', 200)) || [B.x + 60, B.y + 20], x = P0[0], y = P0[1], S = TKgen.stat(q.n, c.lv), HB = G.TK.D.HB[q.n] || {};
       if (q.kind === 'hero') { q.ref = H; if (i === 0 || !K.pos) { q.on = true; c.tk.picked = 1; } return; }
       if (q.kind === 'boss') { const id = HB.at.slice(2); G.BOSS.load(id).then(() => { if (K.c !== c) return; const enc = G.BOSS.allyStart(id, { x, y, hpk: (q.hpK || 1), name: q.n }); q.ref = enc; if (enc) { keepActor(enc, q.n); enc.life = 0; enc.tkGen = q.n; const n = enc.units.length || 1; for (const u of enc.units) { u.hpMax = Math.round(S.hp / n); u.hp = Math.round(u.hpMax * r); u.tkAtk = S.atk; } } }).catch(e => console.warn('tk boss', e)); return; }
       if (q.kind === 'party') { q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; return; }
@@ -6525,17 +6744,20 @@ try{(function(){
         if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; q.ref.cmb = ((kitOf(q) || {}).cmb || []).slice(); } };    
       if (/^[pn]_/.test(HB.at || '') && !G.ANIM.get(HB.at)) { let d = 0; const g1 = () => { if (!d) { d = 1; go(); } }; G.ANIM.load(HB.at).then(g1, g1); setTimeout(g1, 6000); } else go(); },    
      
+    clean(c) { for (let i = G.E.length - 1; i >= 0; i--) { const e = G.E[i]; if (!e.kz || e.wo || e.st !== 'dead') continue; e._dt = (e._dt || 0) + 1; if (!e.bb) { if (e._dt > 150) e.alpha = 0; continue; } if (e._dt > 90) { e.alpha = Math.max(0, 1 - (e._dt - 90) / 40); if (e.alpha <= 0) { G.E.splice(i, 1); } } }
+      for (const enc of G.BOSS.allies.slice()) if (enc.units.length && enc.units.every(u => u.st === 'dead' && (u._dt = (u._dt || 0) + 1) > 130)) { for (const u of enc.units) u.alpha = 0; } },
+     
     revive(c) { c.tk.rvT = (c.tk.rvT || 0) + 1; if (c.tk.rvT % 10) return; const gs = c.tk.gens || [], B = c.M.base;
       gs.forEach((q, i) => { if (q.anon) return; const r = q.ref;
         if (q.downT) { if (G.t < q.downT) return; q.downT = 0;
-          if (q.kind === 'hero') { H.hp = Math.round(H.hpMax * 0.5); H.inv = 90; H.x = B.x + 110; H.y = B.y + 60; if (q.ref && q.ref !== H) { const k = G.MALLY.list.indexOf(q.ref); if (k >= 0) G.MALLY.list.splice(k, 1); } q.ref = H; c.tk.noHero = 0; if (K.pos && K.pos.tkDummy) { K.pos = null; q.on = true; } else if (K.pos) TKgen.heroOut(c); }
-          else if (q.kind === 'party') { const P = r; if (P) { P.st = 'follow'; P.down = 0; P.rev = 0; P.hp = Math.round(P.hpMax * 0.5); P.inv = 90; P.x = B.x + 110 + i * 30; P.y = B.y + 70; } }
-          else { if (r && r.units && G.BOSS.allyEnd) try { G.BOSS.allyEnd(r); } catch (x) {} if (r && !r.units && G.MALLY) { const k = G.MALLY.list.indexOf(r); if (k >= 0) G.MALLY.list.splice(k, 1); } q.ref = null; TKgen.spawn(c, q, i, 0.5); }
-          G.UI.toast(q.n + ' 重整完畢，回到戰場'); return; }
+          const NP = TKgen.near(c, q) || [B.x + 110 + (i % 3) * 30, B.y + 60]; if (q.kind === 'hero') { H.hp = Math.round(H.hpMax * 0.5); H.inv = 90; H.x = NP[0]; H.y = NP[1]; if (q.ref && q.ref !== H) { const k = G.MALLY.list.indexOf(q.ref); if (k >= 0) G.MALLY.list.splice(k, 1); } q.ref = H; c.tk.noHero = 0; if (K.pos && K.pos.tkDummy) { K.pos = null; q.on = true; } else if (K.pos) TKgen.heroOut(c); }
+          else if (q.kind === 'party') { const P = r; if (P) { P.st = 'follow'; P.down = 0; P.rev = 0; P.hp = Math.round(P.hpMax * 0.5); P.inv = 90; P.x = NP[0]; P.y = NP[1]; } }
+          else { if (r && r.units && G.BOSS.allyEnd) try { G.BOSS.allyEnd(r); } catch (x) {} if (r && !r.units && G.MALLY) { const k = G.MALLY.list.indexOf(r); if (k >= 0) G.MALLY.list.splice(k, 1); } q.ref = null; TKgen.spawn(c, q, i, 0.5, NP); }
+          G.UI.toast(q.n + ' 再次上陣'); return; }
         let down = false; if (q.kind === 'hero') down = !!(r && r !== H && (r.hp <= 0 || r.st === 'dead'));    
         else if (q.kind === 'party') { if (r && r.st === 'down') { down = true; r.down = 0; r.rev = 0; } }
         else if (r && r.units) down = r.units.every(u => u.hp <= 0 || u.st === 'dead'); else if (r) down = r.hp <= 0 || r.st === 'dead';
-        if (down) { q.downT = G.t + 900; q.downs = (q.downs || 0) + 1; if (q.on) { q.on = false; } G.UI.toast(q.n + ' 倒下，退回本陣重整（15 秒）'); } });
+        if (down) { const du = r && r.units ? r.units[0] : r; q.dx = du ? du.x : H.x; q.dy = du ? du.y : H.y; q.downT = G.t + 900; q.downs = (q.downs || 0) + 1; if (q.on) { q.on = false; } G.UI.toast(q.n + ' 倒下，15 秒後再上陣'); } });
       for (const q of gs) if (q.downT && q.kind === 'party' && q.ref && q.ref.st === 'down') { q.ref.down = 0; q.ref.rev = 0; } },    
     hp(q) { if (q.anon) return q.teams > 0 ? 1 : 0; if (q.downT) return 0; if (q.kind === 'party' && !q.ref) q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; const r = q.ref; if (!r) return q.dead ? 0 : 1; if (r === H) return H.hp / H.hpMax;
       if (r.units) { let a = 0, m = 0; for (const u of r.units) { a += Math.max(0, u.hp); m += u.hpMax; } return m ? a / m : 0; }
@@ -6571,10 +6793,11 @@ try{(function(){
      
     vis(k) { const c = K.c, q = c && c.tk && c.tk.gens.find(g => g.on); return !!(q && TKgen.keys(q, K.pos)[k]); },
     drawBtns(B, round) { const c = K.c, q = c && c.tk && c.tk.gens.find(g => g.on); if (!q) return; const km = TKgen.keys(q, K.pos), cd = c.tk.ccd || {};
-      for (const s in km) { const b = B[s]; if (!b) continue; const m = km[s], left = Math.max(0, (cd[s] || 0) - G.t), f = m.cd ? Math.min(1, left / m.cd) : 0;
-        b.label = s === 'atk' ? m.n[0] : m.n[0]; round(b, s, s === 'atk', m.wait ? 1 : f, s === 'atk' ? '' : m.n, s === 'ult' && !f, false, null); } },
+      const CD = G.TK.CARDS, K0 = kitOf(q), ct = q._cat || (q._cat = {}); for (const s in km) { const b = B[s]; if (!b) continue; const m = km[s], left = Math.max(0, (cd[s] || 0) - G.t), f = m.cd ? Math.min(1, left / m.cd) : 0;
+        if (ct[s] === undefined && !m.wait) { const x = K0 && K0.cards && K0.sk.find(y => y.s === s && !y.hide), k = x && x.card && x.card.k; ct[s] = (k && CD && CD.catNo && CD.catNo(q.n, k)) || 0; }
+        b.label = m.n.slice(0, 2); round(b, s, s === 'atk', m.wait ? 1 : f, s === 'atk' ? '' : ct[s] ? m.n.slice(0, 4) : '', s === 'ult' && !f, false, ct[s] ? (x, y, w, a) => CD.thumb(ct[s], x, y, w, a) : null); } },    
      
-    stance(c) { if (G.t % 20 || !c.tc) return; const th = { keep: 0.5, safe: 0.3, die: 0 }[c.tc.stance] || 0, B = c.M.base;
+    stance(c) { if (G.t % 20 || !c.tc) return; const th = { keep: 0.4, safe: 0.15, die: 0 }[c.tc.stance] || 0, B = c.M.base;
       for (const u of c.units) { if (u.hp <= 0) continue; if (!u.tkRet && th && u.hp < u.hpMax * th) { u.tkRet = { sq: u.sq }; u.sq = { ord: 'back', hx: B.x, hy: B.y, k: u.k, i: u.sq.i || 0, gen: u.sq.gen, tkR: 1 }; u.tg = null; }
         else if (u.tkRet && (u.hp >= u.hpMax * 0.8 || !th)) { u.sq = u.tkRet.sq; u.tkRet = null; } } },
      
@@ -6589,12 +6812,12 @@ try{(function(){
         else if (key && !u.mv && !(u.rec > 0)) { if (!B.mvOf || B.mvOf(u, km[key].k)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } }     else if (key && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: G.t + 10 }; }
       else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key && km[key].pch) { t.k = km[key].pch; cd[key] = G.t + km[key].cd; } else if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) { cd[key] = 0; if (u._skT > G.t && u._skT - G.t <= 10 && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: u._skT + 1 }; } else cd[key] = (q.kcd || {})[key] || 0; } } },
     step(c) { const tk = c.tk; if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.fms = av; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(40, (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }     { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }     if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } if (G.GLR && c.ready && c.ph === 'prep' && G.t % 20 === 0) glKeep(c); TKgen.foeStep(c);
-      TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); if (c.sgm) G.TK.SG.step(c);
+      camStep(c); TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); tk.stN = (tk.stN || 0) + 1; if (tk.stN % 20 === 0) TKgen.order(c); if (tk.stN % 15 === 0 && c.ph === 'wave' && !tk.exp && c.ready && !(c.tkBL > 0 && !tk.mo)) { TKgen.morale(c); if (c.done) return; } TKgen.clean(c); if (c.sgm) G.TK.SG.step(c);
+      if (tk.stN % 10 === 0) { if (G.NPC.some(n => !n.allyU)) G.NPC = G.NPC.filter(n => n.allyU); if (G.AMB && G.AMB.list && G.AMB.list.length) G.AMB.list.length = 0; if (G.LOOT.length) G.LOOT = G.LOOT.filter(l => l.kz); if (G.UI) G.UI.near = null; }    
       if (c.M.auto && G.t % 10 === 0) { for (const L of [G.HUB && G.HUB.marks, G.QST && G.QST.marks]) for (const m of L || []) if (m.x > -9000) { m._tkx = m.x; m.x = -9999; } }    
       if (G.t % 30 === 0 && c.ready && c.ph !== 'prep') { const named = tk.gens.filter(q => !q.anon), gUp = named.some(q => !q.dead && (q.ref === H ? H.hp > 0 && !(c.tk.noHero && !q.on) : TKgen.hp(q) > 0)), tr = c.units.some(u => u.hp > 0) || Object.values(tk.pool || {}).some(v => v > 0);
         const fld = !tk.exp && !c.sgm; if (!gUp && !tr && (fld || !named.some(q => q.downT))) return lose(c, '全軍覆沒');    
-        if (fld && c.ph === 'wave') { if (!tk.ft0) tk.ft0 = G.t; if (G.t - tk.ft0 >= FLDT) return lose(c, '時間到・撤退'); } }     if (!c.tk.fxp) { c.tk.fxp = 1; fxPre(); }
-      if (G.t % 30 === 0) for (const q of tk.gens || []) { const r = q.ref; if (r && r !== H && !r.units && !r.tkCtl && r.hx !== undefined) { const lead = K.pos || H; r.hx = lead.x + 60 * ((tk.gens.indexOf(q) % 3) - 1); r.hy = lead.y + 30; } }    
+        if (fld && c.ph === 'wave') { if (!tk.ft0) tk.ft0 = G.t; if (G.t - tk.ft0 >= FLDT) { const m = tk.mo || { a: 0, b: 1 }; return m.a >= m.b ? win(c, '時間到・我軍士氣較高') : lose(c, '時間到・敵軍士氣較高'); } } }     if (!c.tk.fxp) { c.tk.fxp = 1; fxPre(); }
        
       if (c.ph !== 'wave' && c.ph !== 'prep') return; tk.spT = (tk.spT || 0) + 1; if (tk.spT % 40) return;    
       const alive = c.units.filter(u => u.hp > 0).length; if (alive >= CAP() - 3) return;
@@ -6616,26 +6839,46 @@ try{(function(){
      
     const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 40, x0 = 38 + Math.min(G.SAFE.l, 6), y0 = 10 + G.SAFE.t;         { const ot0 = objText(c); x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const pw = Math.max(gs.length * (sz + 6) - 6, x.measureText(ot0 || '').width, 110) + 16; x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y0 - 6, pw, sz + 46, 10); x.fill(); x.strokeStyle = 'rgba(243,217,138,.28)'; x.lineWidth = 1; G.rr(x0 - 7.5, y0 - 5.5, pw - 1, sz + 45, 10); x.stroke(); }     K.portR = [];        
     gs.forEach((q, i) => { if (q.anon) return; const px = x0 + i * (sz + 6), hp = TKgen.hp(q); x.save(); x.globalAlpha = hp > 0 ? 1 : 0.4; TK0().PORT.draw(q.n, px, y0, sz, sz); x.restore();
-      x.strokeStyle = q.on ? '#e8c25a' : 'rgba(20,14,10,.8)'; x.lineWidth = q.on ? 2.5 : 1; x.strokeRect(px, y0, sz, sz);
+      { const low = hp > 0 && hp < 0.3 && (G.t % 40) < 20; x.strokeStyle = low ? '#ff5a40' : q.on ? '#e8c25a' : 'rgba(20,14,10,.8)'; x.lineWidth = low ? 3 : q.on ? 2.5 : 1; x.strokeRect(px, y0, sz, sz); }    
       x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, y0 + sz + 1, sz, 4); x.fillStyle = hp < 0.3 ? '#e8684a' : '#7ed06a'; x.fillRect(px, y0 + sz + 1, sz * Math.max(0, hp), 4);
       if (c.tk.swT > 0 && !q.on && hp > 0) { x.fillStyle = 'rgba(10,8,6,.55)'; x.fillRect(px, y0, sz, sz * c.tk.swT / 300); }
       if (q.downT) { x.fillStyle = 'rgba(10,8,6,.6)'; x.fillRect(px, y0, sz, sz); G.txt(String(Math.max(1, Math.ceil((q.downT - G.t) / 60))), px + sz / 2, y0 + sz / 2 + 1, 15, '#f0d896', 'center', G.FONT_S, 900); }    
       btn(px, y0, sz, sz + 6, () => TKgen.swap(c, q)); K.portR.push(BT[BT.length - 1]); });
     { const cur = gs.find(q => q.on); if (cur) { const hp = TKgen.hp(cur), tx = x0; G.txt(cur.n + '　' + Math.round(hp * 100) + '%', tx, y0 + sz + 16, 11, hp < 0.3 ? '#ff8a7a' : '#f3e8d2', 'left', G.FONT_S, 900); } }    
-    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 31, 11, '#f3e8d2', 'left', G.FONT_S, 900); }
+    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 31, 11, '#f3e8d2', 'left', G.FONT_S, 900); noteDraw(x0, y0 + sz + 44); }
+     
+    if (c.tk.mo && c.ph === 'wave' && !c.done) { const M = c.tk.mo, pr = x0 + Math.max(gs.length * (sz + 6) - 6, 110) + 16, gR = G.LW - 104 - G.SAFE.r, w = Math.min(300, gR - pr), cx = (pr + gR) / 2, y = 10 + G.SAFE.t, tw = 44, bw = (w - tw) / 2 - 24; if (bw > 24) {
+        x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(cx - w / 2, y, w, 34, 8); x.fill(); const bar = (l, v, col, rt) => { x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(l, y + 7, bw, 8); x.fillStyle = v < 30 ? '#ff7a5a' : col; const q = bw * Math.max(0, Math.min(1, v / 100)); x.fillRect(rt ? l + bw - q : l, y + 7, q, 8); };
+        bar(cx - tw / 2 - bw, M.a, '#6fb0f0', 1); bar(cx + tw / 2, M.b, '#e0664e', 0); G.txt(String(Math.ceil(M.a)), cx - w / 2 + 5, y + 12, 12, '#bfe0ff', 'left', G.FONT, 900); G.txt(String(Math.ceil(M.b)), cx + w / 2 - 5, y + 12, 12, '#ffc0b0', 'right', G.FONT, 900);
+        const s = c.sgm ? Math.max(0, Math.ceil((c.sgm.tmax - c.sgm.t0) / 60)) : c.tk.ft0 ? Math.max(0, Math.ceil((FLDT - (G.t - c.tk.ft0)) / 60)) : FLDT / 60; G.txt(((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'), cx, y + 12, 13, s < 30 ? '#ff9a7a' : '#f0d896', 'center', G.FONT, 900);
+        if (!c._mn || G.t - c._mnT > 20 || G.t < c._mnT) { c._mn = K.men(c); c._mnT = G.t; } G.txt('我軍 ' + c._mn[0] + ' 名', cx - w / 2 + 5, y + 26, 10, '#d8e6f5', 'left', G.FONT_S, 800); G.txt('士氣', cx, y + 26, 10, '#cdbfa6', 'center', G.FONT_S, 800); G.txt('敵軍 ' + c._mn[1] + ' 名', cx + w / 2 - 5, y + 26, 10, '#f5dcd4', 'right', G.FONT_S, 800); } }
+    aimArrow(c, x);
      
     const mr = [G.LW - 92 - G.SAFE.r, 40 + G.SAFE.t, 86, 30];
     if (!KI.h3('ui_title_plate', mr[0], mr[1], mr[2], mr[3])) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(mr[0], mr[1], mr[2], mr[3], 5); x.fill(); }
     G.txt('軍令', mr[0] + mr[2] / 2, mr[1] + mr[3] / 2 + 1, 13, tc.menu ? '#ffe9a8' : '#f0d896', 'center', G.FONT_S, 900); btn(mr[0], mr[1], mr[2], mr[3], () => { tc.menu = !tc.menu; K.aim = null; c.tk.ibuf = null; if (!tc.menu) tc.pane = null; });
-    if (c.tk.watch !== undefined) { const ar = [mr[0], mr[1] + 36, 86, 28], on = !!c.tk.watch;    
+    if (!tc.menu) { const y2 = mr[1] + 36 + (c.tk.watch !== undefined ? 32 : 0), sm = (bx, t, f, on) => { if (!KI.h3('ui_btn_wood', bx, y2, 41, 28)) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(bx, y2, 41, 28, 5); x.fill(); } G.txt(t, bx + 20.5, y2 + 15, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(bx, y2, 41, 28, f); };    
+      sm(mr[0], ['遠', '中', '近'][K.zoomI()], () => K.zoomNext()); sm(mr[0] + 45, '定位', () => K.locate(), !!K.look); }
+    if (c.tk.watch !== undefined && !tc.menu) { const ar = [mr[0], mr[1] + 36, 86, 28], on = !!c.tk.watch;    
       if (!KI.h3(on ? 'ui_btn_wood_on' : 'ui_btn_wood', ar[0], ar[1], ar[2], ar[3])) { x.fillStyle = on ? 'rgba(90,60,20,.85)' : 'rgba(18,12,10,.8)'; G.rr(ar[0], ar[1], ar[2], ar[3], 5); x.fill(); }
-      G.txt(on ? '自動中' : '自動', ar[0] + ar[2] / 2, ar[1] + ar[3] / 2 + 1, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(ar[0], ar[1], ar[2], ar[3], () => { c.tk.watch = !c.tk.watch; autoKeys(null); }); }
+      G.txt(on ? '接手' : '自動', ar[0] + ar[2] / 2, ar[1] + ar[3] / 2 + 1, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(ar[0], ar[1], ar[2], ar[3], () => { c.tk.watch = !c.tk.watch; autoKeys(null); }); }
     if (!tc.menu) return;
     const tabs = [['act', '行動'], ['strat', '軍略'], ['wi', '道具']].concat(c.sgm && G.TK.SG && G.TK.SG.info ? [['sg', c.sgm.mine === 0 ? '器具' : '城防']] : []);    
     tabs.forEach(([k, t], i) => { const r = [mr[0] + 4, mr[1] + 34 + i * 30, 78, 26], on = tc.pane === k;
       if (!KI.h3(on ? 'ui_btn_wood_sel' : 'ui_btn_wood_n', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? 'rgba(150,40,30,.88)' : 'rgba(18,12,10,.78)'; G.rr(r[0], r[1], r[2], r[3], 5); x.fill(); }
       G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 12, on ? '#7a1e10' : ink, 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => { tc.pane = tc.pane === k ? null : k; }); });
     if (tc.pane) tkPane(c, tc, x, KI, ink, mr); }
+   
+  function aimArrow(c, x) { if (c.done || c.ph !== 'wave') return; if (!c._aeT || G.t - c._aeT > 15 || G.t < c._aeT) { c._aeT = G.t; const u = K.pos && !K.pos.tkDummy ? K.pos : H, L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); let b = null, bd = 1e9; for (const e of L) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; b = e; } } c._ae = b; }
+    const e = K.lookE && K.look ? K.lookE : c._ae; if (!e || e.st === 'dead') return; const V = SC.view(), sx = (e.x - SC.cam.x + V.vw / 2) * V.Z, sy = (e.y - SC.cam.y + V.vh / 2) * V.Z, m = 30; if (sx > 0 && sx < G.LW && sy > 0 && sy < G.LH) return;
+    const cx = G.LW / 2, cy = G.LH / 2, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m - G.SAFE.l) / Math.max(1, Math.abs(dx)), (cy - m) / Math.max(1, Math.abs(dy))), px = cx + dx * k, py = cy + dy * k, a = Math.atan2(dy, dx), p = 0.7 + 0.3 * Math.sin(G.t * 0.12);
+    x.save(); x.globalAlpha = p; x.translate(px, py); x.rotate(a); x.fillStyle = '#e0503c'; x.strokeStyle = 'rgba(20,8,6,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+   
+  function pauseDraw(c) { const x = ctx, T = TK0(), L = T.LIVE, CD = T.CARD, d = G.SAVE.data, w = Math.min(340, G.LW - 40), h = Math.min(250, G.LH - 30), X = (G.LW - w) / 2, Y = (G.LH - h) / 2; BT.length = 0; btn(0, 0, G.LW, G.LH, () => {}); x.fillStyle = 'rgba(8,6,6,.55)'; x.fillRect(0, 0, G.LW, G.LH); CD.paper(X, Y, w, h, 1);
+    G.txt('暫停', X + w / 2, Y + 28, 19, '#3a2412', 'center', G.FONT_S, 900); const row = (y, t, L2, cur, f) => { G.txt(t, X + 26, y + 15, 14, '#3a2412', 'left', G.FONT_S, 900); const bw = (w - 130) / L2.length; L2.forEach((s, i) => { const bx = X + 104 + i * bw; CD.btn(bx, y, bw - 5, 30, s, () => f(i), { fs: 13, main: i === cur, noHit: 1 }); btn(bx, y, bw - 5, 30, () => f(i)); }); };
+    row(Y + 52, '音樂', ['關', '小', '中', '大'], d.bgm === undefined ? 2 : d.bgm, i => L.vol('bgm', i)); const so = d.sfx === undefined || d.sfx; row(Y + 92, '音效', ['關', '小', '中', '大'], so ? (d.sfxV === undefined ? 1 : d.sfxV) + 1 : 0, i => { L.vol('sfx', i > 0); if (i) L.vol('sfxV', i - 1); });
+    const by = Y + h - 88; if (c._ab) { G.txt('撤退算這一仗輸，確定？', X + w / 2, by + 2, 14, '#b8352a', 'center', G.FONT_S, 900); } else G.txt((c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? '探索' : '野戰'), X + w / 2, by + 2, 13, '#6a4a26', 'center', G.FONT_S, 800);
+    const b2 = (w - 66) / 2, y2 = Y + h - 58, bt2 = (bx, t, f, m) => { CD.btn(bx, y2, b2, 38, t, f, { fs: 15, main: m, noHit: 1 }); btn(bx, y2, b2, 38, f); }; bt2(X + 26, c._ab ? '確定撤退' : '撤退', () => { if (!c._ab) { c._ab = 1; return; } L.pz = null; L.abort(); }); bt2(X + 40 + b2, c._ab ? '取消' : '繼續', () => { if (c._ab) { c._ab = 0; return; } L.pause(); }, 1); }
   function tkPane(c, tc, x, KI, ink, mr) { const cols = 3, cw = 96, ch = 56, gap = 5, pw = cols * cw + (cols - 1) * gap + 20, ph = 58 + 2 * ch + gap + 8, px = mr[0] - pw - 8, py = mr[1];
     if (!KI.nine('ui_panel_lacquer', px, py, pw, ph, 0.35)) { x.fillStyle = 'rgba(28,16,12,.92)'; G.rr(px, py, pw, ph, 8); x.fill(); }
     TKL.pane = [px, py, pw, ph]; btn(px, py, pw, ph, () => {}); KI.h3('ui_title_plate', px + 8, py + 6, pw - 16, 24); G.txt({ act: '行動方針', strat: '軍略', wi: '戰前道具', sg: c.sgm && c.sgm.mine === 0 ? '攻城器具' : '城防' }[tc.pane] || '', px + pw / 2, py + 18, 12, '#f0d896', 'center', G.FONT_S, 900);
@@ -6643,7 +6886,7 @@ try{(function(){
       G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 11, on ? '#3a2412' : '#cdbfa6', 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => set(k)); });
     let items = [], info = '', gold = null;
     if (tc.pane === 'act') { tabRow([['all', '全軍'], ['stance', '戰況'], ['squad', '本隊']], tc.atab, k => { tc.atab = k; });
-      if (tc.atab === 'all') items = [['atk', '前進', '進', 'icon_ord_adv'], ['hold', '固守', '守', 'icon_ord_hold'], ['focus', '集中', '集', 'icon_ord_focus'], ['back', '全軍撤退', '退', 'icon_ord_ret']].map(([o, n, gl, ic]) => ({ n, gl, ic, sel: (K.ordAll || 'atk') === o, tap: () => { if (o === 'focus') { K.aim = { k: 'focus', n }; tc.menu = false; return; }     K.selSq = null; command(c, o); } }));
+      if (tc.atab === 'all') items = [['atk', '前進', '進', 'icon_ord_adv'], ['hold', '固守', '守', 'icon_ord_hold'], ['follow', '跟隨', '隨'], ['focus', '集中', '集', 'icon_ord_focus'], ['back', '全軍撤退', '退', 'icon_ord_ret']].map(([o, n, gl, ic]) => ({ n, gl, ic, sel: (K.ordAll || 'atk') === o, tap: () => { if (o === 'focus') { K.aim = { k: 'focus', n }; tc.menu = false; return; }     K.selSq = null; command(c, o); } }));
       if (tc.atab === 'all' && G.TK.LIVE && G.TK.LIVE.rb) { const I = G.TK.LIVE.reinInfo(0); items.push({ n: '援兵', gl: '援', sub: I.ok ? I.q.n + '隊・' + I.sec + '秒' : /糧/.test(I.why) ? '糧不足' : /用完/.test(I.why) ? '已用完' : '無可派', dis: !I.ok, tap: () => { const w = G.TK.LIVE.reinCall(0); if (w) G.UI.toast(w); } }); }    
       else if (tc.atab === 'stance') items = [['die', '死戰', '死'], ['safe', '穩健', '穩'], ['keep', '保全', '保']].map(([k, n, gl]) => ({ n, gl, sel: tc.stance === k, tap: () => { tc.stance = k; } }));
       else items = [['follow', '跟隨', '隨'], ['free', '自由', '自'], ['stay', '守此地', '駐']].map(([k, n, gl]) => ({ n, gl, sel: tc.sq === k, tap: () => { tc.sq = k; for (const q of sqsOf(c)) if (q.gen === TKgen.cur(c)) { q.ord = k === 'follow' ? 'follow' : k === 'stay' ? 'hold' : 'atk'; if (k === 'stay') { q.hx = H.x; q.hy = H.y; } } } })); }
@@ -6675,6 +6918,12 @@ try{(function(){
     x.restore();
     if (mx > 0) { const bh = vp[3] * vp[3] / hc, by = vp[1] + (vp[3] - bh) * off / mx; x.fillStyle = 'rgba(240,216,150,.18)'; G.rr(px + pw - 8, vp[1], 3, vp[3], 2); x.fill(); x.fillStyle = 'rgba(240,216,150,.7)'; G.rr(px + pw - 8, by, 3, bh, 2); x.fill(); } }
    
+  { const PT = new Map(); let pin = null; const on = () => K.c && K.c.tk && !K.c.done && G.mode === 'play' && G.TK.LIVE && G.TK.LIVE.on && !G.TK.LIVE.pz, lp = e => { const r = G.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height }; };
+    const onB = p => { const B = G.UI && G.UI.B; if (B && !(K.hideB && K.hideB())) for (const k in B) { const b = B[k]; if (b && b.r && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 6) return true; } return BT.some(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h); };
+    window.addEventListener('pointerdown', e => { if (!on() || e.pointerType === 'mouse') return; const p = lp(e); PT.set(e.pointerId, { p, t: performance.now(), b: onB(p) }); if (PT.size === 2) { const [a, b] = [...PT.values()]; if (Math.abs(a.t - b.t) < 250 && !a.b && !b.b) { pin = { d: Math.max(20, Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y)), z: K.zuT }; if (G.IN) G.IN.stick = null; e.stopPropagation(); e.preventDefault(); } } }, true);
+    window.addEventListener('pointermove', e => { const q = PT.get(e.pointerId); if (!q) return; q.p = lp(e); if (pin && PT.size >= 2) { const [a, b] = [...PT.values()]; K.zoomSet(pin.z * Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) / pin.d); if (G.IN) G.IN.stick = null; e.stopPropagation(); } }, true);
+    const up = e => { if (PT.delete(e.pointerId) && PT.size < 2) pin = null; }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }
+   
   { let pd = null; const lp = e => { const r = G.cv ? G.cv.getBoundingClientRect() : null; return r ? { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height } : null; };
     window.addEventListener('pointerdown', e => { const p = lp(e), v = TKL.vp; pd = K.c && K.c.tk && p && v && p.x >= v[0] && p.x <= v[0] + v[2] && p.y >= v[1] && p.y <= v[1] + v[3] ? { id: e.pointerId, y0: p.y, s0: (TKL.tc.scr[TKL.vkey] || 0) } : null; }, true);
     window.addEventListener('pointermove', e => { if (!pd || pd.id !== e.pointerId) return; const p = lp(e); if (!p) return; const dy = p.y - pd.y0; if (Math.abs(dy) > 6) TKL.tc.scr[TKL.vkey] = Math.max(0, Math.min(TKL.vmax, pd.s0 - dy)); }, true);
@@ -6698,9 +6947,10 @@ try{(function(){
   const ONM = { atk: '突襲', hold: '攻擊', follow: '跟隨', back: '撤退' };
   function sqsOf(c) { const L = []; for (const u of c.units) if (u.hp > 0 && !u.sq.tkR && !L.includes(u.sq)) L.push(u.sq); return L; }    
   function command(c, k, pt) { const all = sqsOf(c), T = K.selSq ? [K.selSq] : all; if (!K.selSq) K.ordAll = k; const sn = K.selSq ? UNIT[K.selSq.k].n + K.selSq.i : '全軍';
-    for (const q of T) { q.ord = k; if (k === 'hold' && pt) { q.hx = pt.x; q.hy = pt.y; } }
+    for (const q of T) { q.ord = k; if (k === 'hold') { const L = pt ? null : c.units.filter(u => u.sq === q && u.hp > 0); q.hx = pt ? pt.x : L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = pt ? pt.y : L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } }
+    if (c.tk && !K.selSq) for (const g of c.tk.gens || []) { g.ord = null; g._o = null; }    
     if (pt) VX.ring && VX.ring({ x: pt.x, y: pt.y, r1: 1.2, life: 24, col: '255,214,120', lw: 0.09 });
-    G.UI.toast(sn + '：' + (k === 'hold' ? '往指定地點進攻' : ONM[k])); }
+    G.UI.toast(sn + '：' + (c.tk ? { atk: '前進', hold: '固守', follow: '跟隨', back: '撤退' }[k] : k === 'hold' ? '往指定地點進攻' : ONM[k])); }
   const GLY = { fence: '柵', abatis: '茂', bamboo: '竹', tower: '櫓', cannon: '筒', brazier: '火' };
   function stratList(c) { const L = [];
     for (const k of ['rain', 'cannon', 'ram', 'rally', 'aid']) { const O = ORD[k], cd = c.cdS[k] || 0, ok = cd <= 0 && c.rice >= oRice(O);
@@ -6794,7 +7044,7 @@ try{(function(){
       G.txt(c.M.gate ? '城門' : '本陣', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw * r, 8);
       G.txt('兵糧 ' + c.rice, cx + bw / 2 - 12, top + 13, 11, '#f3d98a', 'left', G.FONT, 800); }
-    if (c.tk) { tkHud(c); aimHud(c); return; }    
+    if (c.tk) { tkHud(c); aimHud(c); if (G.TK.LIVE && G.TK.LIVE.pz) { K._pz = 1; pauseDraw(c); } return; }    
     if (!hot) G.txt(objText(c), cx, top + 13, 12, '#f3e8d2', 'center', G.FONT_S, 900); else if (c.ph === 'wave') G.txt(objText(c), cx, top + 38, 11, '#f3e8d2', 'center', G.FONT_S, 900);    
      
      
@@ -6961,7 +7211,10 @@ try{(function(){
     else if (it === 'smoke') { for (const e of G.E) if (e.kz && e.st !== 'dead') { e.db = e.db || {}; e.db.slow = 1; e.kzSlow = 720; } VX.s2('fx_smoke', { x: H.x + 200, y: H.y, k: 3, life: 60 }); }
     else if (it === 'powder') { const e = densest(c, 150); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { VX.s2('fx_blast', { x, y, k: 2.4, life: 34 }); SC.shake = 4; hitArea(c, x, y, 170, 0.9, true); } }); } }
     VX.ring && VX.ring({ x: H.x, y: H.y, r1: 2.4, life: 24, col: '255,220,140', lw: 0.08 }); G.UI.banner(I.n, I.d); }
-  function result(c) { const w = Math.min(360, G.LW - 40), h = 150, x = (G.LW - w) / 2, y = G.LH * 0.28; ctx.fillStyle = '#100b0d'; G.rr(x, y, w, h, 8); ctx.fill(); panel(x, y, w, h);
+   
+  function tkResult(c) { const md = c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰', ok = c.res.ok, T = TK0(), w = Math.min(340, G.LW - 40), h = 128, X = (G.LW - w) / 2, Y = G.LH * 0.3 - 10; if (!(T.CARD && T.CARD.paper)) return false; T.CARD.paper(X, Y, w, h, 1);
+    G.txt(md, X + w / 2, Y + 26, 14, '#6a4a26', 'center', G.FONT_S, 900); G.txt(ok ? '勝利' : '敗北', X + w / 2, Y + 60, 32, ok ? '#a8401c' : '#3a4a6a', 'center', G.FONT_S, 900); if (c.res.why) G.txt(c.res.why, X + w / 2, Y + 98, 14, '#3a2412', 'center', G.FONT_S, 900); return true; }
+  function result(c) { if (c.tk && tkResult(c)) return; const w = Math.min(360, G.LW - 40), h = 150, x = (G.LW - w) / 2, y = G.LH * 0.28; ctx.fillStyle = '#100b0d'; G.rr(x, y, w, h, 8); ctx.fill(); panel(x, y, w, h);
     if (c.tk) { const md = c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰', ok = c.res.ok;    
       G.txt(md + '　' + (ok ? '勝利' : '失敗'), x + w / 2, y + 30, 20, ok ? '#e3c27a' : '#e07a6a', 'center', G.FONT_S, 900);
       if (c.res.why) G.txt(c.res.why, x + w / 2, y + 62, 14, '#f3e8d2', 'center', G.FONT_S, 800);
@@ -7111,6 +7364,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -7229,7 +7483,7 @@ G.TK = G.TK || {};
     for (const q of (CG().zonesOf ? CG().zonesOf(x) : [])) { const k = q.n + Math.round(q.k * 100); if (!x.zs[k]) { x.zs[k] = 1; out.push({ n: q.n + '成立', t: '加成 +' + Math.round(q.k * 100) + '%' }); } }
     return out; };
   const KN = { comK: '商業', agrK: '農業', gold: '金', food: '糧', wood: '木', stone: '石', iron: '鐵', goldF: '宿場港口金', autumn: '秋收', popG: '人口成長', popCap: '人口上限', sec: '治安／回合', loy: '忠誠／季',
-    rp: '研發', train: '訓練', rec: '兵力恢復', recC: '徵兵費', cap: '徵兵上限', def: '城防', heal: '傷兵恢復', store: '倉儲上限', costK: '工坊費', costW: '鐵砲盾隊徵兵費', fixC: '修牆費', clearC: '開墾費', shurenC: '修煉費', plot: '計略', cavAtk: '騎兵攻擊', trade: '交易', zoneUp: '兩個町加成' };
+    rp: '研發', train: '訓練', rec: '兵力恢復', recC: '補兵費', cap: '補兵速度', def: '城防', heal: '傷兵恢復', store: '倉儲上限', costK: '工坊費', costW: '鐵砲盾隊補兵費', fixC: '修牆費', clearC: '開墾費', shurenC: '修煉費', plot: '計略', cavAtk: '騎兵攻擊', trade: '交易', zoneUp: '兩個町加成' };
   const NEG = { recC: 1, costK: 1, costW: 1, fixC: 1, clearC: 1, shurenC: 1 };
   Z.kn = (k, v) => (KN[k] || k) + (k === 'sec' || k === 'loy' ? ' +' + v : (NEG[k] ? ' −' : ' +') + Math.round(v * 100) + '%');
 })();
@@ -7304,6 +7558,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -7321,6 +7576,7 @@ G.TK = G.TK || {};
       if (e.k === 'siege' && e.win === e.a) N.add({ k: 'cap', a: e.a, b: e.b, id: e.id, r: regOf(e.id), imp: s.X[e.id] && s.X[e.id].city ? 2 : 1, n: e.ta });
       else if (e.k === 'siege') N.add({ k: 'hold', a: e.a, b: e.b, id: e.id, r: regOf(e.id), imp: 1 });
       else if (e.k === 'field') N.add({ k: 'field', a: e.a, b: e.b, win: e.win, r: e.r, imp: 1, n: (e.ta || 0) + (e.tb || 0) });
+      else if (e.k === 'awe' && e.ids.length) N.add({ k: 'awe', a: e.a, b: e.b, r: e.r, imp: 1, n: e.fl || 0 });
       else if (e.k === 'fall') N.add({ k: 'fall', a: e.f, imp: 2 });
       else if (e.k === 'move') N.add({ k: 'move', a: e.f, id: e.to, r: regOf(e.to), imp: 2 }); }
     N.momentum(war); N.rumor(); };
@@ -7329,8 +7585,8 @@ G.TK = G.TK || {};
     for (const e of war || []) if (e.k === 'siege' && e.win === e.a && e.a && s.X[e.id] && s.X[e.id].city) got[e.a] = (got[e.a] || 0) + 1;
     for (const A in got) { const P = TK.facPower(A), nb = TK.neighbors ? TK.neighbors(A) : [];
       for (const g of nb) { if (g === A || !s.F[g] || !s.F[g].alive || g === me) continue; if (TK.facPower(g) > P * 0.5) continue; const r = TK.rel(A, g), war2 = TK.relOf && TK.relOf(A, g).k === 'war' && !TK.peace(A, g);
-        if (war2 && rnd() < 0.35) { if (A === me) { if (!(s.prop || []).some(q => q.f === g)) (s.prop = s.prop || []).push({ f: g, act: 'truce', t: s.t, deal: TK.DEAL ? TK.DEAL.offer(g, me, 'truce') : null }); }
-          else { r.tr = s.t + 36; N.add({ k: 'sue', a: g, b: A, imp: 2 }); } }
+        if (war2 && rnd() < 0.35) { const pay = Math.round(TK.truceCost(A) * 0.8);     if (A === me) { if (!(s.prop || []).some(q => q.f === g)) (s.prop = s.prop || []).push({ f: g, act: 'truce', t: s.t, deal: TK.DEAL ? TK.DEAL.offer(g, me, 'truce') : null }); }
+          else if ((s.F[g].res.gold || 0) >= pay) { s.F[g].res.gold -= pay; s.F[A].res.gold += pay; r.tr = s.t + 36; N.add({ k: 'sue', a: g, b: A, imp: 2 }); } }
         else if (!war2) { r.fr = Math.min(100, (r.fr || 50) + 4); if (A === me && r.fr >= 60 && !TK.allied(A, g) && rnd() < 0.15 && !(s.prop || []).some(q => q.f === g)) (s.prop = s.prop || []).push({ f: g, act: 'ally', t: s.t, deal: TK.DEAL ? TK.DEAL.offer(g, me, 'ally') : null }); } } } };
 
   N.rumor = function () { const s = S(), me = pf();
@@ -7350,6 +7606,7 @@ G.TK = G.TK || {};
       case 'fall': return fn(e.a) + ' 滅亡';
       case 'move': return fn(e.a) + ' 主城失守，遷往 ' + sn(e.id);
       case 'sue': return fn(e.a) + ' 畏懼 ' + fn(e.b) + ' 的聲勢，遣使求和';
+      case 'awe': return heard + fn(e.a) + ' 威風大振，' + fn(e.b) + (e.n ? ' 逃兵 ' + e.n + ' 隊' : ' 民心動搖');
       case 'rumor': return '傳聞：' + fn(e.a) + ' 似乎在' + rn(e.r) + '一帶集結兵力';
       case 'dip_ally': return heard + fn(e.a) + ' 與 ' + fn(e.b) + ' 結盟';
       case 'dip_truce': return heard + fn(e.a) + ' 與 ' + fn(e.b) + ' 停戰';
@@ -7371,7 +7628,7 @@ G.TK = G.TK || {};
       if (x.dev.sec < 50) { const n = who(3); if (n) { used.add(n); L.push({ n, k: 'dev', id, item: 'sec', txt: pre(n) + sn(id) + '治安只剩 ' + x.dev.sec + '，請讓臣去安撫民心。' }); continue; } }
       if (TK.ZONE && TK.ZONE.ready()) { const z = TK.ZONE.list().find(z2 => !z2.need._adj && !TK.ZONE.active(x, z2.id) && TK.ZONE.miss(x, z2) === 1); if (z && TK.freeSlot(x) >= 0) { const nx = TK.ZONE.aiNext(me, id, 'calm'), k = TK.ZONE.needTxt(x, z); const n = who(3); if (n && nx && nx[1]) { used.add(n); L.push({ n, k: 'zone', id, b: nx[0], tile: nx[1], txt: pre(n) + sn(id) + '只差一棟' + k + '就能成立' + z.n + '，臣願監工。' }); continue; } } } }
     if (L.length < 3) { const cp = fs.capId, lg = (s.LG || []).filter(e => e.k === 'store' && e.id === cp && e.t >= s.t - 2).pop(), x = cp && s.X[cp];
-      if (lg && x && x.city && TK.freeSlot(x) >= 0 && TK.CG && TK.CG.best) { const tile = TK.CG.best(cp, 'souko'), n = who(3), lost = Object.keys(lg.lost || {}).map(r => TK.RN[r] + ' ' + lg.lost[r]).join('、'); if (tile && n) { used.add(n); L.push({ n, k: 'zone', id: cp, b: 'souko', tile, txt: pre(n) + sn(cp) + '的倉庫放不下，上一旬白白損失' + lost + '。請讓臣加蓋一座倉庫。' }); } } }
+      if (lg && x && x.city && TK.freeSlot(x) >= 0 && TK.CG && TK.CG.best) { const tile = TK.CG.best(cp, 'souko'), n = who(3), lost = Object.keys(lg.lost || {}).map(r => TK.RN[r] + ' ' + lg.lost[r]).join('、'); if (tile && n) { used.add(n); L.push({ n, k: 'zone', id: cp, b: 'souko', tile, txt: pre(n) + sn(cp) + '的倉庫放不下，上一回合白白損失' + lost + '。請讓臣加蓋一座倉庫。' }); } } }
     { const low = TK.heroesOf(me).filter(n => !TK.isLord(n) && H(n).loy < 50).sort((a, b) => H(a).loy - H(b).loy)[0]; if (low && L.length < 3 && fs.res.gold >= 500) { const n = who(4); if (n && n !== low) { used.add(n); L.push({ n, k: 'reward', t: low, txt: pre(n) + low + '近來心有不滿（忠誠 ' + H(low).loy + '），不如賞賜金 500。' }); } } }
     if (L.length < 3) { const tg = N.weakTarget(); if (tg) { const n = who(0); if (n) { used.add(n); L.push({ n, k: 'march', id: tg[0], from: tg[1], txt: pre(n) + sn(tg[0]) + '守軍只有 ' + tg[2] + ' 隊，正是出兵的好時機。' }); } } }
     if (L.length < 3) for (const id of TK.citiesOf(me)) { if (L.length >= 3) break; const x = s.X[id], it = ['com', 'agr'].sort((a, b) => x.dev[a] - x.dev[b])[0]; if (x.dev[it] >= TK.devCap(it)) continue; const n = who(3); if (!n) break; used.add(n); L.push({ n, k: 'dev', id, item: it, txt: pre(n) + sn(id) + '的' + TK.DEV[it][0] + '還有發展空間，臣願前往。' }); break; }
@@ -7396,10 +7653,13 @@ G.TK = G.TK || {};
 
 
   N.gsCount = () => { const s = S(); if (!s) return 0; const no = s.gsNo || {}; return (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)).length; };
-  N.pending = function () { const s = S(); if (!s || s.end) return null; if (s.nwSeen !== s.t && N.ofTurn(s.t - 1).length) return 'news'; if (s.gsSeen !== s.t && !(s.pend || []).length) { N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)); if (L.length) return 'gushin'; s.gsSeen = s.t; } return null; };
+
+  N.big = () => { const s = S(), me = pf(); return s ? N.ofTurn(s.t - 1).filter(e => e.imp >= 2 && e.a !== me && e.b !== me).slice(0, 6).map(q => ({ k: 'nw', q })) : []; };
+  N.nwCount = () => { const s = S(); return s && s.nwSeen !== s.t ? N.ofTurn(s.t - 1).length : 0; };
+  N.pending = function () { const s = S(); if (!s || s.end || s.gsSeen === s.t || (s.pend || []).length) return null; N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)), sea = Math.max(1, Math.round((D().N.turnsPerYear || 36) / 4)), ur = s.gsUr || (s.gsUr = {}), hot = L.filter(q => (q.k === 'lord' || (q.k === 'dev' && q.item === 'sec' && s.X[q.id].dev.sec < 35)) && !(ur[gKey(q)] > s.t)); s.gsSeen = s.t; if (!L.length || !(hot.length || s.t % sea === 0)) return null; for (const q of hot) ur[gKey(q)] = s.t + 9; return 'gushin'; };
   (function wait() { if (!TK.UI || !TK.UI.ext || !TK.UI.kit) return setTimeout(wait, 100); ui(); })();
   function ui() { const U = TK.UI, X = U.kit, C = X.C, ctx = () => G.ctx;
-    const KC = { cap: '#b8352a', fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: '#b8352a', dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
+    const KC = { cap: '#b8352a', fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', awe: '#b8352a', rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: '#b8352a', dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
     const crest = (f, x, y, r) => { if (f && D().FB[f] && TK.MAP && TK.MAP.crest) TK.MAP.crest(x, y, r, D().FB[f].col, TK.MAP.crestOf ? TK.MAP.crestOf(f) : null); };
     U.ext.news = function (p) { const s = S(); s.nwSeen = s.t; const L = p.L || (p.L = N.ofTurn(s.t - 1)), f = X.frame('天下動向　' + TK.timeTxt(s.t - 1), Math.min(620, G.LW - 30), G.LH - 24), x0 = f.x + 14, W = f.w - 28, top = f.y + 40, RH = 46, hh = f.y + f.h - 52 - top;
       p.sc = Math.max(0, Math.min(p.sc || 0, L.length * RH - hh)); X.clip(x0 - 4, top, W + 8, hh, () => L.forEach((e, i) => { const yy = top + i * RH - p.sc; if (yy + RH < top || yy > top + hh) return;
@@ -7422,6 +7682,7 @@ G.TK = G.TK || {};
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("434_tk_news.js："+(e&&e.message));console.error("434_tk_news.js",e)}
 try{(function(){
+
 
 
 
@@ -7461,7 +7722,7 @@ G.TK = G.TK || {};
         c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(im, 0, 0, 840, 400, x + dx / 2, y, dw / 2, dh / 2); c.restore(); } return true; };
 
      
-    CARD.draw = function (o) { const c = ctx(), W = G.LW, Hh = G.LH, live = X.reg();
+    CARD.draw = function (o) { if (o.spk && o.spk.n && TK.lordTalk) o.spk.t = TK.lordTalk(o.spk.n, o.spk.t);     const c = ctx(), W = G.LW, Hh = G.LH, live = X.reg();
       if (live) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
        
       if (!o.noScene) { const im = sceneImg(o.scene, o.cul || 'jp'); c.fillStyle = '#1a120c'; c.fillRect(0, 0, W, Hh);
@@ -7529,7 +7790,7 @@ G.TK = G.TK || {};
       else if (o.spk && o.spk.t) { const stripY = Hh - 46 - G.SAFE.b, stripW = cx - 16, g = c.createLinearGradient(0, 0, stripW, 0); g.addColorStop(0, 'rgba(12,9,7,0)'); g.addColorStop(0.15, 'rgba(12,9,7,.8)'); g.addColorStop(0.85, 'rgba(12,9,7,.8)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, stripY, stripW, 34); G.txt(X.fit(o.spk.t, stripW - 40, 14), stripW / 2, stripY + 17, 14, '#f3e8d2', 'center', G.FONT_S, 900); }
     };
      
-    CARD.lines = (t, w) => { const c = ctx(), out = []; let cur = ''; for (const ch of String(t)) { if (c.measureText(cur + ch).width > w && cur) { out.push(cur); cur = ch; } else cur += ch; } if (cur) out.push(cur); return out; };    
+    CARD.lines = (t, w) => G.wrap(String(t), w);    
     function wrap2(t, w) { const c = ctx(), mw = q => c.measureText(q).width; if (mw(t) <= w) return [t]; let best = -1, bs = 1e9; for (let i = 1; i < t.length; i++) { const a = t.slice(0, i), b = t.slice(i); if (mw(a) > w || mw(b) > w) continue; const sc = Math.abs(mw(a) - mw(b)) - ('，、。！？'.includes(t[i - 1]) ? w * 0.5 : 0); if (sc < bs) { bs = sc; best = i; } } return best > 0 ? [t.slice(0, best), t.slice(best)] : G.wrap(t, w); }
      
     const fitS = CARD.fitS = (t, w, sz, min) => { const c = ctx(); t = String(t); for (let q = sz; q >= (min || 11); q--) { c.font = `900 ${q * G.FS()}px ${G.FONT_S}`; if (c.measureText(t).width <= w) return [t, q]; } return [X.fit(t, w, min || 11), min || 11]; };
@@ -7563,21 +7824,21 @@ G.TK = G.TK || {};
      
     U.ext.v2arms = function (p) { const id = p.id, x = S().X[id], f = pf(), s = S().F[f], m = D().N.mil; if (!x || x.o !== f) { U.V.pnl = null; return; } p.tab = p.tab || 'rec';
       const ks = TK.TT.filter(k => m.types[k]); p.uk = p.uk && ks.includes(p.uk) ? p.uk : ks[0]; const tn = k => TK.ttName(k);
-      const base = { cul: cul(id), title: { rec: '招募士兵', tr: '操練軍士', def: '築防' }[p.tab], seal: '令', sub: M.siteName(id), tabs: [['rec', '募兵'], ['tr', '訓練'], ['def', '築防']], tab: p.tab, onTab: k => { p.tab = k; p.n = null; p.hi = 0; }, back: () => { U.V.pnl = p.back || null; } };
+      const base = { cul: cul(id), title: { rec: '補充士兵', tr: '操練軍士', def: '築防' }[p.tab], seal: '令', sub: M.siteName(id), tabs: [['rec', '補兵'], ['tr', '訓練'], ['def', '築防']], tab: p.tab, onTab: k => { p.tab = k; p.n = null; p.hi = 0; }, back: () => { U.V.pnl = p.back || null; } };
       const free = TK.heroesOf(f).filter(n => H(n).at === id && !H(n).busy && !H(n).arm).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]);
       if (p.tab === 'rec') { const hei = TK.heiei(x);
         if (!hei) return CARD.draw(Object.assign(base, { scene: 'drill', main: '兵營尚未建立', mainCol: RED, rows: ks.slice(0, 3).map(k => [tn(k), '須有兵營', RED]), spk: { n: spkOf(id), t: '先為新兵準備落腳的地方。' }, act: ['興建兵營', () => { U.V.pnl = { k: 'city', id }; X.toast('選一塊空地蓋兵營'); }] }));
-        const left = TK.recruitLeft(f, id), have = x.tr[p.uk] || 0; if (p.n == null) p.n = Math.min(5, left); p.n = Math.max(0, Math.min(p.n, left)); const cst = TK.troopCost(p.uk, p.n, f), ok = p.n > 0 && TK.afford(f, cst);
-        return CARD.draw(Object.assign(base, { scene: 'drill', main: tn(p.uk) + '　' + p.n + ' 隊', adj: [() => { p.n = Math.max(0, p.n - 1); }, () => { p.n = Math.min(left, p.n + 1); }, p.n <= 0, p.n >= left],
-          rows: [['城內' + tn(p.uk), have + ' → ' + (have + p.n) + ' 隊'], ['費用', costTxt(cst), ok || !p.n ? NAVY : RED], ['本旬還可徵', left + ' 隊・每旬糧 +' + Math.round(p.n * (m.upkeep || 1))]],
-          tabs2: ks.map(k => [k, tn(k)]), tab2: p.uk, onTab2: k => { p.uk = k; p.n = null; },
-          spk: { n: spkOf(id), t: !left ? '本旬已徵滿，下一旬再說。' : !ok && p.n ? '錢糧不夠，先少徵幾隊。' : '本旬還能徵 ' + left + ' 隊。' },
-          act: ['徵募 ' + p.n + ' 隊', () => { const r = TK.recruit(f, id, p.uk, p.n); if (r === true) { X.toast('徵募 ' + tn(p.uk) + ' ' + p.n + ' 隊'); p.n = null; } else X.toast(r); }, { off: !ok, why: !left ? '本旬徵兵已達上限' : '資源不足' }] })); }
+          const mix = TK.mixOf(f), w = mix[p.uk] || 0, sum = ks.reduce((q, k) => q + (mix[k] || 0), 0), tot = TK.armyTot(f), lim = TK.levyTot(f), cst = TK.recCost(f, x, p.uk);
+        return CARD.draw(Object.assign(base, { scene: 'drill', main: tn(p.uk) + '　比重 ' + w + (sum ? '（' + Math.round(w / sum * 100) + '%）' : ''), adj: [() => { mix[p.uk] = Math.max(0, w - 1); }, () => { mix[p.uk] = Math.min(5, w + 1); }, w <= 0 || sum <= w, w >= 5],
+          rows: [['全軍兵力', tot + '／' + lim + ' 隊', tot >= lim ? '#8a5a12' : NAVY], ['這座城每回合', '補 ' + TK.recSpd(f, x) + ' 隊' + (x.rc ? '・上回合 ' + x.rc : '')], ['每隊費用', costTxt(cst)], ['補兵', s.recOff ? '暫停中' : s.recW || '進行中', s.recOff || s.recW ? RED : '#2e7d32']],
+          tabs2: ks.map(k => [k, tn(k) + (mix[k] || 0)]), tab2: p.uk, onTab2: k => { p.uk = k; },
+          spk: { n: spkOf(id), t: s.recOff ? '補兵先停著，省下的錢另作他用。' : tot >= lim ? '兵已經滿了，要再多，得讓百姓多起來。' : '新兵會自己補上，要哪種兵多一些？' },
+          act: [s.recOff ? '恢復補兵' : '暫停補兵', () => { s.recOff = s.recOff ? 0 : 1; X.toast(s.recOff ? '全部的城暫停補兵' : '恢復補兵'); }] })); }
       if (p.tab === 'tr') { const lv = s.lv[p.uk], need = m.xpNeed[lv], cap = TK.lvCap ? TK.lvCap(f, p.uk) : 5; p.hi = Math.min(p.hi || 0, Math.max(0, free.length - 1)); const h = free[p.hi];
-        const capd = lv >= cap; return CARD.draw(Object.assign(base, { scene: 'drill', main: tn(p.uk) + (capd ? '　已達上限' : '操練'), mainCol: capd ? RED : null, rows: [['兵種等級', 'Lv' + lv + '／' + cap + (need != null && !capd ? '　' + s.xp[p.uk] + '／' + need : '')], ['教官', h ? h + '（統率 ' + TK.hs(h)[0] + '）' : '沒有空閒的武將', h ? NAVY : RED, free.length > 1 ? pkTap(p, 'h') : null], ['本旬增加', h ? '+' + TK.trainGain(id, h) + ' 經驗' : '—']],
+        const capd = lv >= cap; return CARD.draw(Object.assign(base, { scene: 'drill', main: tn(p.uk) + (capd ? '　已達上限' : '操練'), mainCol: capd ? RED : null, rows: [['兵種等級', 'Lv' + lv + '／' + cap + (need != null && !capd ? '　' + s.xp[p.uk] + '／' + need : '')], ['教官', h ? h + '（統率 ' + TK.hs(h)[0] + '）' : '沒有空閒的武將', h ? NAVY : RED, free.length > 1 ? pkTap(p, 'h') : null], ['本回合增加', h ? '+' + TK.trainGain(id, h) + ' 經驗' : '—']],
           pick: heroPk(p, '選擇教官', free, h, [{ t: '統率', w: 56 }, { t: '經驗', w: 60 }], n => [String(TK.hs(n)[0]), ['+' + TK.trainGain(id, n), '#2e7d32']], n => { p.hi = free.indexOf(n); }),
           tabs2: ks.map(k => [k, tn(k)]), tab2: p.uk, onTab2: k => { p.uk = k; },
-          spk: { n: h || spkOf(id), t: capd ? '要先研發兵法，才能再往上練。' : h ? '交給我，這一旬把' + tn(p.uk) + '練起來。' : '城裡沒有空閒的人手。' },
+          spk: { n: h || spkOf(id), t: capd ? '要先研發兵法，才能再往上練。' : h ? '交給我，這一回合把' + tn(p.uk) + '練起來。' : '城裡沒有空閒的人手。' },
           act: [h ? '派 ' + h + ' 操練' : '沒有教官', () => { const r = TK.train(f, id, p.uk, h); if (r === true) X.toast(h + ' 開始操練' + tn(p.uk)); else X.toast(r); }, { off: !h || !s.cmd || capd, why: capd ? '已達上限，要先研發兵法' : !h ? '沒有空閒的武將' : '命令不足' }] })); }
         { const cap = TK.defCap(id), amt = p.amt || 500;     free.sort((a, b) => TK.fortGain(500, b, f) - TK.fortGain(500, a, f));     p.hi = Math.min(p.hi || 0, Math.max(0, free.length - 1)); const h = free[p.hi], full = x.def.lv >= cap;
         return CARD.draw(Object.assign(base, { scene: 'workshop', main: '投入 金 ' + amt, adj: [() => { p.amt = Math.max(100, amt - 100); }, () => { p.amt = Math.min(1000, amt + 100); }, amt <= 100, amt >= 1000],
@@ -7597,10 +7858,10 @@ G.TK = G.TK || {};
       const k = p.it, si = TK.DEV[k][1], v = x.dev[k], cp = TK.devCap(k), full = v >= cp, L = TK.heroesOf(f).filter(n => H(n).at === id && !H(n).busy && !H(n).arm && !H(n).learn).sort((a, b) => TK.hs(b)[si] - TK.hs(a)[si]);
       p.hi = Math.max(0, Math.min(p.hi || 0, L.length - 1)); const h = L[p.hi], g = h ? TK.devGain(x, k, h) : 0, J = (S().JB || []).filter(o => o.k === 'dev' && o.id === id && o.item === k), ST = ['統率', '武力', '智力', '政治', '魅力'];
       return CARD.draw(Object.assign(base, { title: '開發' + TK.DEV[k][0], icons: null, main: full ? TK.DEV[k][0] + '已達上限' : TK.DEV[k][0] + ' +' + Math.round(Math.min(cp, v + g) - v), mainCol: full || !h ? RED : NAVY,
-        rows: [['負責', h ? h + '（' + ST[si] + ' ' + TK.hs(h)[si] + '）' : '沒有空閒的武將', h ? NAVY : RED, L.length > 1 ? pkTap(p, 'h') : null], [TK.DEV[k][0], full ? Math.round(v) + '（已達上限）' : Math.round(v) + ' → ' + Math.round(Math.min(cp, v + g)), full ? RED : NAVY], ['工期', '一旬'], ['費用', '金 ' + N.dev.cost, fs.res.gold >= N.dev.cost ? NAVY : RED]],
+        rows: [['負責', h ? h + '（' + ST[si] + ' ' + TK.hs(h)[si] + '）' : '沒有空閒的武將', h ? NAVY : RED, L.length > 1 ? pkTap(p, 'h') : null], [TK.DEV[k][0], full ? Math.round(v) + '（已達上限）' : Math.round(v) + ' → ' + Math.round(Math.min(cp, v + g)), full ? RED : NAVY], ['工期', '一回合'], ['費用', '金 ' + N.dev.cost, fs.res.gold >= N.dev.cost ? NAVY : RED]],
         note: J.length ? J.map(o => o.n).join('、') + ' 執行中' : '',
         pick: heroPk(p, '選擇負責武將', L, h, [{ t: ST[si], w: 56 }, { t: TK.DEV[k][0], w: 60 }], n => [String(TK.hs(n)[si]), ['+' + Math.round(Math.min(cp, v + TK.devGain(x, k, n)) - v), '#2e7d32']], n => { p.hi = L.indexOf(n); }),
-        spk: { n: h || spkOf(id), t: full ? '這一項已經做到頂了。' : h ? { agr: '給我一旬，先把田渠疏通。', com: '市集熱絡起來，稅收自然多。', sec: '巡夜加派人手，城裡會安穩些。', tec: '工匠們手藝精進，城裡自然興旺。' }[k] || '交給我吧。' : '城裡沒有空閒的人手。' },
+        spk: { n: h || spkOf(id), t: full ? '這一項已經做到頂了。' : h ? { agr: '給我一回合，先把田渠疏通。', com: '市集熱絡起來，稅收自然多。', sec: '巡夜加派人手，城裡會安穩些。', tec: '工匠們手藝精進，城裡自然興旺。' }[k] || '交給我吧。' : '城裡沒有空閒的人手。' },
         act: [h ? '派遣' + h : '無人可派', () => { const r = TK.dev(f, id, k, h); if (r === true) { X.toast(h + ' 前往開發' + TK.DEV[k][0]); p.hi = 0; } else X.toast(r); }, { off: !h || full || !fs.cmd || fs.res.gold < N.dev.cost, why: full ? '已達上限' : !h ? '沒有空閒的武將' : !fs.cmd ? '命令不足' : '資源不足' }] })); };
 
      
@@ -7618,7 +7879,7 @@ G.TK = G.TK || {};
 
      
     U.ext.v2deleg = function (p) { const id = p.id, x = S().X[id], f = pf(); if (!x || x.o !== f || !x.city || x.cap) { U.V.pnl = p.back || null; return; }
-      const DS = { '': ['不委任', '由主公親自下令', '城主不會自動開發'], 內政: ['內政', '自動開發農商治技', '以政治高低決定效率'], 軍事: ['軍事', '自動募兵、訓練、築防', '以統率高低決定效率'], 均衡: ['均衡', '內政、軍事輪流', '兩邊兼顧，各慢一點'] };
+      const DS = { '': ['不委任', '由主公親自下令', '城主不會自動開發'], 內政: ['內政', '自動開發農商治技', '以政治高低決定效率'], 軍事: ['軍事', '自動蓋兵營、工坊，築城防', '以統率高低決定效率'], 均衡: ['均衡', '內政、軍事輪流', '兩邊兼顧，各慢一點'] };
       if (p.dl == null) p.dl = x.dl || ''; const d = DS[p.dl], hs = x.lord ? TK.hs(x.lord) : null;
       return CARD.draw({ scene: 'hall', cul: cul(id), title: '委任方針', seal: '令', sub: M.siteName(id) + '　城主 ' + (x.lord || '未任命'), tabs: TK.DL.map(k => [k || '_', DS[k][0]]), tab: p.dl || '_', onTab: k => { p.dl = k === '_' ? '' : k; }, main: d[0],
         rows: [['內容', d[1]], ['效率', d[2]], ['城主能力', hs ? '政治 ' + hs[3] + '・統率 ' + hs[0] : '—'], ['目前', DS[x.dl || ''][0], (x.dl || '') === p.dl ? '#2e7d32' : NAVY]],
@@ -7645,11 +7906,14 @@ G.TK = G.TK || {};
         act = [x.pb ? '升級' : '建造', () => U.supPick('派誰監工產出建物？', n => TK.upPb(f, id, 0, n), p), { off: !pc || busy, why: busy ? '已有工程進行中' : '已達最高等級' }]; spk = pc ? '多蓋一些，產出就多一些。' : '產出建物已經蓋到最好了。'; }
       else if (p.tab === 'lv') { main = '據點等級 Lv' + x.lv + (lc ? ' → Lv' + (x.lv + 1) : '（最高）'); rows = [['人口', x.pop + '／' + TK.popCap(x) + (lc ? '・上限 +' + N.popSiteLv : '')], ['費用', lc ? TK.costTxt(lc) : '—', lc && !TK.afford(f, lc) ? RED : NAVY], ['工期', lc ? TK.timeOf(x.lv + 1, x) + ' 回合' : '—']];
         act = ['升級', () => U.supPick('派誰監工據點升級？', n => TK.upLv(f, id, 0, n), p), { off: !lc || busy, why: busy ? '已有工程進行中' : '已達最高等級' }]; spk = lc ? '據點大了，人也會跟著來。' : '據點已經是最高等級。'; }
-      else { const can = x.lv >= lm; main = '升為分城'; rows = [['條件', can ? '已符合' : '據點等級升滿（Lv' + lm + '）', can ? '#2e7d32' : RED], ['費用', TK.costTxt(N.toCity.c), can && !TK.afford(f, N.toCity.c) ? RED : NAVY], ['工期', N.toCity.t + ' 回合'], ['升城後', s.main ? '改稱「' + D().R[s.r].city + '」' : '可開發、蓋建築']];
-        act = ['升城', () => U.supPick('派誰監工升城？', n => TK.toCity(f, id, 0, n), p), { off: !can || busy, why: !can ? '據點等級要先升滿' : '已有工程進行中' }]; spk = can ? '升為分城，這裡就能好好經營了。' : '等據點再大一些，才能升城。'; }
+      else { const nCity = TK.regCities(id), can = x.lv >= lm && nCity < (N.toCity.perReg || 3); main = '升為分城'; rows = [['條件', nCity >= (N.toCity.perReg || 3) ? '這一區已有 ' + nCity + ' 座城' : can ? '已符合' : '據點等級升滿（Lv' + lm + '）', can ? '#2e7d32' : RED], ['費用', TK.costTxt(N.toCity.c), can && !TK.afford(f, N.toCity.c) ? RED : NAVY], ['工期', N.toCity.t + ' 回合'], ['升城後', s.main ? '改稱「' + D().R[s.r].city + '」' : '可開發、蓋建築']];
+        act = ['升城', () => U.supPick('派誰監工升城？', n => TK.toCity(f, id, 0, n), p), { off: !can || busy, why: !can ? (nCity >= (N.toCity.perReg || 3) ? '這一區不能再升城' : '據點等級要先升滿') : '已有工程進行中' }]; spk = can ? '升為分城，這裡就能好好經營了。' : '等據點再大一些，才能升城。'; }
       if (busy) rows.push(['工程中', qName2(x.q) + '・剩 ' + x.q.left + ' 回合', '#9a5a10']);
-      const lead = D().FB[f].lead, sp = Object.keys(S().H).find(n => S().H[n].f === f && S().H[n].at === id) || lead;
-      return CARD.draw({ scene: 'village', cul: cul(id), title: '據點建設', seal: '令', sub: M.siteName(id) + '　據點 Lv' + x.lv + '・每回合 ' + (TK.RES.filter(r => inc[r]).map(r => TK.RN[r] + inc[r]).join(' ') || '無'), tabs: [['pb', '產出建物'], ['lv', '據點等級'], ['city', '升城']], tab: p.tab, onTab: k => { p.tab = k; }, main, rows,
+      const RL = [''].concat(TK.heroesOf(f).filter(n => !TK.isLord(n) && !H(n).arm && !H(n).cap && !H(n).mv && !H(n).learn && !Object.keys(S().X).some(k => S().X[k].lord === n && (S().X[k].city || k === id))).sort((a, b) => (H(b).at === id) - (H(a).at === id) || TK.hs(b)[3] - TK.hs(a)[3]));    
+      if (rows.length < 5) rows.push(['領主', x.lord ? x.lord + (H(x.lord) && H(x.lord).mv ? '（赴任中）' : '') : '未派', x.lord ? NAVY : SUB, pkTap(p, 'h')]);
+      const pickR = heroPk(p, '選擇領主', x.lord ? RL : RL.filter(Boolean), x.lord || '', [{ t: '政治', w: 50 }, { t: '等級', w: 50 }], n => n ? [String(TK.hs(n)[3]), 'Lv' + H(n).lv] : [], n => { const r = TK.setRyo(f, id, n); p.pk = null; if (r === true) X.toast(n ? n + ' 就任領主，會自己升級據點' : '已撤下領主'); else X.toast(r); });
+      const lead = D().FB[f].lead, sp = x.lord || Object.keys(S().H).find(n => S().H[n].f === f && S().H[n].at === id) || lead;
+      return CARD.draw({ scene: 'village', cul: cul(id), title: '據點建設', seal: '令', sub: M.siteName(id) + '　據點 Lv' + x.lv + '・每回合 ' + (TK.RES.filter(r => inc[r]).map(r => TK.RN[r] + inc[r]).join(' ') || '無'), tabs: [['pb', '產出建物'], ['lv', '據點等級'], ['city', '升城']], tab: p.tab, onTab: k => { p.tab = k; }, main, rows, pick: pickR,
         spk: { n: sp, t: busy ? '工程還在進行，完工後再說。' : spk }, act, back: () => { U.V.pnl = p.back || null; } }); };
     const qName2 = q => !q ? '' : q.k === 'pb' ? '產出建物 Lv' + q.to : q.k === 'lv' ? '據點 Lv' + q.to : '升為分城';
 
@@ -7657,7 +7921,7 @@ G.TK = G.TK || {};
     CARD.cul = cul;
     U.ext.v2citylord = function (p) { const id = p.id, x = S().X[id], f = pf(); if (!x || x.o !== f) { U.V.pnl = p.back || null; return; } const n = x.lord, hs = n ? TK.hs(n) : null, DN = { '': '不委任', 內政: '內政', 軍事: '軍事', 均衡: '均衡' }, here = Object.keys(S().H).filter(q => S().H[q].f === f && S().H[q].at === id && !S().H[q].cap).length;
       return CARD.draw({ scene: 'hall', cul: cul(id), title: '城主', seal: '令', sub: M.siteName(id) + (x.cap ? '　主城' : '　分城'), main: n || '未任命', mainCol: n ? NAVY : RED,
-        rows: [['統率・政治', hs ? hs[0] + '・' + hs[3] : '—'], ['方針', x.cap ? '主城由主公直轄' : DN[x.dl || ''] + (n ? '　變更' : ''), NAVY, !x.cap && n ? () => { U.V.pnl = { k: 'v2deleg', id, back: p }; } : null], ['城內武將', here + ' 名', NAVY, () => { U.V.pnl = { k: 'heroes', at: id, back: p }; }], ['治安', String(Math.round(x.dev.sec)), x.dev.sec < 30 ? RED : NAVY]],
+        rows: [['統率・政治', hs ? hs[0] + '・' + hs[3] : '—'], ['方針', x.cap ? '主城由主公直轄' : DN[x.dl || ''] + (n ? '　變更' : ''), NAVY, !x.cap && n ? () => { U.V.pnl = { k: 'v2deleg', id, back: p }; } : null], ['城內武將', here + ' 名', NAVY, () => { U.V.pnl = { k: 'heroes', at: id, back: p }; }], ['治安', String(Math.round(x.dev.sec)), x.dev.sec < 30 ? RED : NAVY], ['統治範圍', TK.inGov(id) ? '範圍內' : '範圍外（金收入大減）', TK.inGov(id) ? '#2e7d32' : RED]],
         spk: n ? { n, t: x.cap ? '主城諸事，聽候主公吩咐。' : x.dl ? '城中事務，屬下照方針打理。' : '請主公示下方針。' } : { n: D().FB[f].lead, t: '這座城還沒有城主。' },
         back: () => { U.V.pnl = p.back || null; }, act: [n ? '換城主' : '任命', () => { U.V.pnl = { k: 'v2lord', id, back: p }; }] }); };
 
@@ -7674,9 +7938,9 @@ G.TK = G.TK || {};
       const back = () => { const pr = { from: null, form: 'from', edit: 'form', eq: 'form', conf: amb ? 'form' : 'eq' }[p.step]; if (pr) p.step = pr; else U.V.pnl = p.back || null; }, tn = amb ? D().R[p.reg].n + '（埋伏）' : M.siteName(tgt), tc = amb ? cul((D().RS[p.reg] || [])[0]) : cul(tgt);
       if (p.step === 'from') { if (!C0.length) return CARD.draw({ scene: 'march', cul: tc, title: '出發城', seal: '令', sub: tn, main: '沒有可出陣的據點', mainCol: RED, rows: [['武將', '至少 1 名'], ['駐軍', '多於留守']], back, spk: { n: D().FB[pf()].lead, t: '兵將不足，先整備再說。' } });
         p.fi = Math.max(0, Math.min(p.fi || 0, C0.length - 1)); const q = C0[p.fi], eg = TK.BAT.engPrev(q.id);
-        return CARD.draw({ scene: 'march', cul: cul(q.id), title: '出發城', seal: '令', sub: '目標　' + tn, tabs: [['eta', '抵達旬'], ['tr', '可派兵'], ['eng', '工坊']], tab: p.sort, onTab: k => { p.sort = k; p.fi = 0; },
+        return CARD.draw({ scene: 'march', cul: cul(q.id), title: '出發城', seal: '令', sub: '目標　' + tn, tabs: [['eta', '抵達'], ['tr', '可派兵'], ['eng', '工坊']], tab: p.sort, onTab: k => { p.sort = k; p.fi = 0; },
           main: M.siteName(q.id),
-          rows: [...(C0.length > 1 ? [['出發城', M.siteName(q.id), NAVY, pkTap(p, 's')]] : []), ['抵達', q.eta + ' 回合後'], ['可派兵', q.spare + ' 隊'], ['可用武將', q.gen + ' 名'], ['可帶器械', tx.o ? (eg.join('、') || '無（沒有工坊）') : '—']], note: '依「' + { eta: '抵達旬', tr: '可派兵', eng: '工坊' }[p.sort] + '」排序',
+          rows: [...(C0.length > 1 ? [['出發城', M.siteName(q.id), NAVY, pkTap(p, 's')]] : []), ['抵達', q.eta + ' 回合後'], ['可派兵', q.spare + ' 隊'], ['可用武將', q.gen + ' 名'], ['可帶器械', tx.o ? (eg.join('、') || '無（沒有工坊）') : '—']], note: '依「' + { eta: '抵達', tr: '可派兵', eng: '工坊' }[p.sort] + '」排序',
           pick: sitePk(p, '選擇出發城', C0.map(e => e.id), q.id, [{ t: '抵達', w: 56 }, { t: '可派', w: 50 }, { t: '武將', w: 46 }], id => { const e = C0.find(z => z.id === id); return [e.eta + '回合', String(e.spare), String(e.gen)]; }, id => { p.fi = C0.findIndex(e => e.id === id); }),
           back, spk: { n: spkOf(q.id), t: eg.length && tx.o ? '若從此城出兵，便能帶上' + eg[0] + '。' : '從這裡出兵，' + q.eta + ' 回合可到。' }, act: ['選定此城', () => { if (p.from !== q.id) p.u = null; p.from = q.id; p.step = 'form'; }] }); }
       const P0 = plan(p); if (p.mode === 'man' && !p.u) p.u = P0.u.map(q => Object.assign({}, q)); const u = p.mode === 'man' ? p.u : P0.u, tr = TK.unitsTr(u), n = TK.teams(tr), sd = amb ? null : TK.siteSide(tgt), me0 = { f, tr, H: u.map(q => q.n) }, my = amb ? 1 : TK.power(me0, sd), dp = amb ? 0 : TK.power(sd, me0), rt = dp ? my / dp : 9;
@@ -7704,7 +7968,7 @@ G.TK = G.TK || {};
           back, spk: { n: spkOf(p.from), t: eg.length ? '本軍將攜' + eg.join('、') + '出陣。' : '沒有器械，只能靠兵力硬攻。' }, act: ['下一步', () => { p.step = 'conf'; }] }); }
         { const pa = TK.path(D().S[p.from].r, r1), eta = Math.max(1, TK.eta({ f, path: pa, i: 0 })), food = TK.marchCost(tr), rv = !amb && TK.REIN ? TK.REIN.expect(f, tgt) : 0, fs = S0.F[f], WI = (D().N.warItem || {}).list || {}; if (p.wi === undefined) p.wi = (fs.wiLast || []).filter(k => (fs.wi || {})[k] > 0); const hasWi = Object.keys(fs.wi || {}).some(k => fs.wi[k] > 0);    
         return CARD.draw({ scene: 'council', cul: cul(p.from), title: '戰前軍議', seal: '令', sub: M.siteName(p.from) + '　→　' + tn, main: '出陣 ' + n + ' 隊・' + eta + ' 回合後抵達',
-          rows: [['兵糧', (food ? '−' + food : '0') + '（剩 ' + Math.floor(fs.res.food - food) + '）', fs.res.food >= food ? NAVY : RED], amb ? ['埋伏', D().R[p.reg].n + '・等敵軍經過'] : ['戰力比', rt >= 9 ? '空城' : rt.toFixed(2) + ' 倍', rt >= 1.2 ? NAVY : RED], ['附近可援', rv ? '最多 ' + rv + ' 隊' : '無'], ['道具', p.wi.length ? p.wi.map(k => WI[k].n).join('、') : hasWi ? '不帶（點選）' : '沒有道具', p.wi.length ? '#2e7d32' : SUB, hasWi ? () => { U.V.pnl = { k: 'v2wisel', back: p }; } : null], ['命令', fs.cmd + ' 點', fs.cmd ? NAVY : RED]],
+          rows: [['兵糧', (food ? '−' + food : '0') + '（剩 ' + Math.floor(fs.res.food - food) + '）', fs.res.food >= food ? NAVY : RED], ['出征糧', '離開領地後可撐 ' + TK.ration(f, fx) + ' 回合'], ...(fx.city ? [['備戰', TK.prepRdy(fx) ? '完成　攻擊 +10%' : TK.prepOn(fx) ? '準備中　剩 ' + (fx.prep.r - S0.t) + ' 回合' : '不備戰，直接出陣', TK.prepRdy(fx) ? '#2e7d32' : NAVY, TK.prepRdy(fx) || TK.prepOn(fx) ? null : () => { U.V.pnl = { k: 'confirm', t: '先備戰再出陣？', sub: '準備 6 回合，這座城暫停開發；之後 12 回合內出陣攻擊 +10%、多帶 2 回合糧', yes: '備戰', f: () => { if (X.res(TK.prep(f, p.from))) X.toast(M.siteName(p.from) + ' 開始備戰'); U.V.pnl = p; }, back: p }; }]] : []), amb ? ['埋伏', D().R[p.reg].n + '・等敵軍經過'] : ['戰力比', rt >= 9 ? '空城' : rt.toFixed(2) + ' 倍', rt >= 1.2 ? NAVY : RED], ['附近可援', rv ? '最多 ' + rv + ' 隊' : '無'], ['道具', p.wi.length ? p.wi.map(k => WI[k].n).join('、') : hasWi ? '不帶（點選）' : '沒有道具', p.wi.length ? '#2e7d32' : SUB, hasWi ? () => { U.V.pnl = { k: 'v2wisel', back: p }; } : null]],
           back, spk: { n: u[0] ? u[0].n : spkOf(p.from), t: rt >= 1.2 ? '萬事俱備，只待主公一聲令下。' : '敵眾我寡，主公三思。' },
           act: ['出陣', () => { const u9 = u.map(q => Object.assign({ n: q.n, k: q.k, c: q.c }, wpOf(q.n) ? { w: wpOf(q.n) } : {})), r = amb ? TK.march(f, p.from, null, u9, 'amb', p.reg) : TK.march(f, p.from, tgt, u9, 'atk'); if (r && typeof r === 'object') { if (p.wi && p.wi.length) { r.wi = p.wi.slice(); fs.wiLast = p.wi.slice(); } X.toast((amb ? '部隊出發埋伏：' : '出陣：') + n + ' 隊，' + eta + ' 回合後抵達'); U.V.pnl = null; } else X.toast(String(r)); }, { off: !n || fs.res.food < food || !fs.cmd, why: !n ? '沒有兵' : fs.res.food < food ? '兵糧不足' : '命令不足' }] }); } };
 
@@ -7771,7 +8035,7 @@ G.TK = G.TK || {};
     function goU(p) { const s = S(), f = pf(), src = s.X[p.src], tr = {}; for (const q of p.u) { const c = Math.min(q.c, src.tr[q.k] || 0); q.c = c; if (c > 0) { tr[q.k] = (tr[q.k] || 0) + c; src.tr[q.k] -= c; } } TK.addTr(src.tr, {});
       s.F[f].cmd--; s.F[f].res.food -= p.bag * 300; const H0 = p.u.map(q => q.n); H0.forEach(h => { s.H[h].arm = 'exp'; });
       const bp = { k: 'exp', m: p.m || 'exp', id: p.id, H: H0, u: p.u.map(q => Object.assign({ n: q.n, k: q.k, c: q.c }, wpOf(q.n) ? { w: wpOf(q.n) } : {})), tr, src: p.src, bag: p.bag, lv: p.lv, a: 1 };
-      if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, ev => { const W = TK.WAR; if (W) { W.ev.push(...(ev || [])); if (!W.next()) TK.UI.V.pnl = null; } }); return; }
+      if (TK.LIVE && TK.LIVE.fromExp) { TK.UI.V.pnl = null; TK.LIVE.fromExp(bp, (ev, r) => { if (TK.WAR) TK.WAR.live(ev, r); }); return; }
       const B = TK.BAT.start(bp); if (!B) return; TK.CTRL.begin(B); TK.WAR.cam = 0; TK.WAR.man = 0; TK.UI.V.pnl = { k: 'war' }; }
 
      
@@ -7835,17 +8099,18 @@ G.TK = G.TK || {};
 
     const NAVY2 = '#1F2F5A', GOLD = '#C9A45C';
     function lacq(x, y, w, h, r, top, key) { if (key && U2.draw(key, x, y, w, h)) return; const c = ctx(), g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#24356a'); g.addColorStop(1, '#141f40'); c.fillStyle = g; G.rr(x, y, w, h, r); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 1.2; c.beginPath(); if (top) { c.moveTo(x, y + 0.5); c.lineTo(x + w, y + 0.5); } else { c.moveTo(x, y + h - 0.5); c.lineTo(x + w, y + h - 0.5); } c.stroke(); }
+    CARD.paper = (x, y, w, h, det) => frameP(x, y, w, h, det);    
     CARD.btn = function (x, y, w, h, t, f, o) { o = o || {}; const c = ctx(), off = !!o.off, pr = !off && U.V.press && U.V.press.x >= x && U.V.press.x <= x + w && U.V.press.y >= y && U.V.press.y <= y + h, k2 = o.main ? (off ? 'u2_btn_main_off' : pr ? 'u2_btn_main_p' : 'u2_btn_main_n') : (off ? 'u2_btn_sub_off' : pr ? 'u2_btn_sub_p' : 'u2_btn_sub_n');    
       if (U2.draw(k2, x, y, w, h)) {} else if (o.main) { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, off ? '#5a6075' : '#34497f'); g.addColorStop(1, off ? '#454a5c' : '#1a2850'); c.fillStyle = g; } else c.fillStyle = off ? '#cfc7b6' : '#f1e8d4';
       if (!U2.img(k2) || !U2.meta) { G.rr(x, y, w, h, h / 2); c.fill(); c.strokeStyle = off ? '#8a8270' : GOLD; c.lineWidth = 1.6; G.rr(x + 1, y + 1, w - 2, h - 2, h / 2 - 1); c.stroke(); }
       const tc = o.main ? (off ? '#c8ccd8' : '#f6ecd6') : (off ? '#8a8270' : INK), fz = o.fs || 15; if (o.icon && U2.img(o.icon)) { c.font = `900 ${fz * G.FS()}px ${G.FONT_S}`; const is = Math.min(h - 8, w < 80 ? 18 : 22), lt = X.fit(t, w - is - 7, fz), tw2 = c.measureText(lt).width, sx = x + (w - is - 3 - tw2) / 2; if (off) c.globalAlpha = 0.5; U2.draw(o.icon, sx, y + (h - is) / 2, is, is); c.globalAlpha = 1; G.txt(lt, sx + is + 3, y + h / 2 + 1, fz, tc, 'left', G.FONT_S, 900); }    
       else G.txt(X.fit(t, w - (w < 52 ? 6 : 16), fz), x + w / 2, y + h / 2 + 1, fz, tc, 'center', G.FONT_S, 900);
-      X.push({ x, y, w, h, t, b: 1, wide: 1, f: () => { if (off) { if (o.why) X.toast(o.why); return; } f(); } }); };    
+      if (!o.noHit) X.push({ x, y, w, h, t, b: 1, wide: 1, f: () => { if (off) { if (o.why) X.toast(o.why); return; } f(); } }); };    
     CARD.rbtn = function (x, y, d, t, f, off, plus) { if (!U2.draw(off ? 'u2_btn_round_off' : plus ? 'u2_btn_plus' : 'u2_btn_minus', x, y, d, d)) { X.btn(x, y, d, d, t, f, { fs: 15, off }); return; } G.txt(t, x + d / 2, y + d / 2 + 1, 15, off ? '#8a8270' : plus ? '#f6ecd6' : INK, 'center', G.FONT_S, 900); X.push({ x, y, w: d, h: d, t, b: 1, f: () => { if (!off) f(); } }); };
     function frameP(x, y, w, h, det) { const c = ctx(); if (U2.draw(det ? 'u2_detail_frame' : 'u2_list_frame', x, y, w, h)) return; if (!K.washi(x, y, w, h)) X.box(x, y, w, h, '#efe6d2', '#854f0b'); c.strokeStyle = GOLD; c.lineWidth = 2;    
       for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) { c.beginPath(); c.moveTo(cx + sx * 4, cy + sy * 26); c.lineTo(cx + sx * 4, cy + sy * 4); c.lineTo(cx + sx * 26, cy + sy * 4); c.stroke(); c.fillStyle = GOLD; c.beginPath(); c.arc(cx + sx * 4, cy + sy * 4, 2.6, 0, 7); c.fill(); } }
     function inkTab(x, y, w, h, on) { const c = ctx(); if (!on) return; c.fillStyle = 'rgba(20,14,10,.9)'; c.beginPath(); c.moveTo(x + 6, y + 3); c.lineTo(x + w - 2, y + 1); c.lineTo(x + w - 10, y + h / 2); c.lineTo(x + w, y + h - 2); c.lineTo(x + 2, y + h - 3); c.lineTo(x + 8, y + h / 2); c.closePath(); c.fill(); }
-    CARD.split = function (o) { const c = ctx(), W = G.LW, Hh = G.LH, L = G.SAFE.l, R = G.SAFE.r, T = G.SAFE.t, B = G.SAFE.b, live = X.reg(); if (live) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
+    CARD.split = function (o) {  const c = ctx(), W = G.LW, Hh = G.LH, L = G.SAFE.l, R = G.SAFE.r, T = G.SAFE.t, B = G.SAFE.b, live = X.reg(); if (live) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
       const im = sceneImg(o.scene || 'hall', o.cul || 'jp'); c.fillStyle = '#1a120c'; c.fillRect(0, 0, W, Hh); if (im) { const k = Math.max(W / 2048, Hh / 960); c.drawImage(im, W - 2048 * k, (Hh - 960 * k) / 2, 2048 * k, 960 * k); }
       X.push({ x: 0, y: 0, w: W, h: Hh, t: '_bg', f: () => {} });
         const th = 40 + T; lacq(0, 0, W, th, 0, false, 'u2_bar_top'); const cr = TK.MAP.crestOf ? TK.MAP.crestOf(pf()) : null; if (cr && TK.MAP.crest) TK.MAP.crest(18 + L + 4, T + 20, 15, (D().FB[pf()] || {}).col || '#334', cr);
@@ -7961,7 +8226,6 @@ G.TK = G.TK || {};
           const tg = [...n].slice(0, 6), lh = tg.length > 5 ? 19 : 22, th3 = tg.length * lh + 20, tx3 = x + w - 38, ty3 = y + 6; if (!U2.draw('u2_name_tag', tx3, ty3, 32, th3)) { c.fillStyle = '#8a2418'; c.fillRect(tx3, ty3, 32, th3); c.strokeStyle = GOLD; c.strokeRect(tx3 + 2, ty3 + 2, 28, th3 - 4); } tg.forEach((ch, q) => G.txt(ch, tx3 + 16, ty3 + 21 + q * lh, 17, '#f6ecd6', 'center', G.FONT_S, 900));
           if (p.L && p.L.length > 1) CARD.btn(x, y + 2, 92, 32, '換武將', pkTap(p, 'h'), { fs: 14 }); } }); };
      
-    const PERS = { war: '好戰', plot: '謀略', calm: '穩健', guard: '守成' };
     U.selDraw = function () { const V = U.V, c = ctx(), W = G.LW, Hh = G.LH, L = G.SAFE.l, Rr = G.SAFE.r, T = G.SAFE.t, B = G.SAFE.b, F = D().F, live = X.reg(); if (!V.pick) V.pick = F[0].id; const f = D().FB[V.pick], RG = D().R, xy = RG[f.cap].xy, pp = V.selP || (V.selP = {}), flip = xy[0] < 760 && pp.pk !== 'f',     hero = D().H.filter(h => h.f === f.id).map(h => h.n), rest = hero.filter(n => n !== f.lead), capId = (D().RS[f.cap] || []).find(id => D().S[id].main) || D().RS[f.cap][0], capN = RG[f.cap].city || D().S[capId].n;
        
       const z = Math.max(M.zMin() * 1.9, 0.95), tx = W * (flip ? 0.3 : 0.69), ty = T + 158, btnY = Hh - B - 42, sh = 108, sy0 = btnY - sh - 2; if (V.selCam !== V.pick) { V.selCam = V.pick; V.selGo = 1; if (!V.selIn) { V.selIn = 1; M.cam.z = z; M.cam.x = xy[0] - (tx - W / 2) / z; M.cam.y = xy[1] - (ty - Hh / 2) / z; } }
@@ -7975,18 +8239,18 @@ G.TK = G.TK || {};
        
       if (!U2.draw('u2_top_fade', 0, T, W * 0.6, 40)) { const g = c.createLinearGradient(0, 0, W * 0.6, 0); g.addColorStop(0, 'rgba(12,9,7,.9)'); g.addColorStop(1, 'rgba(12,9,7,0)'); c.fillStyle = g; c.fillRect(0, T, W * 0.6, 40); }
       { const sx = 8 + L; if (!U2.draw('u2_seal_round', sx, T + 4, 32, 32)) { c.fillStyle = '#9a2418'; c.beginPath(); c.arc(sx + 16, T + 20, 15, 0, 7); c.fill(); } G.txt('戰', sx + 16, T + 20.5, 15, '#f6e6d0', 'center', G.FONT_S, 900); G.txt('天下爭霸　選擇勢力', sx + 42, T + 20.5, 17, '#f3e8d2', 'left', G.FONT_S, 900); }
-      { const t = f.n + '　' + f.lead; c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = W - Rr - w2 + 16; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } const [t1, z1] = fitS(t, w2 - 60, 17, 11); G.txt(t1, ix + w2 / 2, T + 21, z1, '#f3e8d2', 'center', G.FONT_S, 900); }
+      { const t = f.n === f.lead ? f.n : f.n + '　' + f.lead; c.font = `900 ${17 * G.FS()}px ${G.FONT_S}`; const w2 = Math.min(W * 0.4, c.measureText(t).width + 140), ix = W - Rr - w2 + 16; if (!U2.draw('u2_ink_strip', ix, T - 4, w2, 50)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(ix, T + 6, w2, 30); } const [t1, z1] = fitS(t, w2 - 60, 17, 11); G.txt(t1, ix + w2 / 2, T + 21, z1, '#f3e8d2', 'center', G.FONT_S, 900); }
        
       const bw0 = Math.min(W * 0.38, Hh * 0.9), bs = Math.min(Hh - T - 40, bw0 + 20), open = pp.pk === 'f', pw = Math.max(280, bs * 0.92 - 8), side = open ? L + pw + 14 : L + bs * 0.92, x1 = flip ? 14 + L : side + 6, x2 = flip ? W - Rr - bs * 0.92 - 6 : W - 14 - Rr, tw = x2 - x1;
       { const g = c.createLinearGradient(0, sy0 - 26, 0, Hh); g.addColorStop(0, 'rgba(12,9,7,0)'); g.addColorStop(0.2, 'rgba(12,9,7,.72)'); g.addColorStop(1, 'rgba(12,9,7,.9)'); c.fillStyle = g; c.fillRect(0, sy0 - 26, W, Hh - sy0 + 26); }
       c.save(); c.beginPath(); c.rect(0, sy0 - 12, W, sh + 24); c.clip(); U2.draw('u2_ink_talk', x1 - 150, sy0 - 4, tw + 300, sh + 8); c.restore();
        
       if (pp.pk !== 'f') { const bx = flip ? W - Rr - bs + 6 : L - 6; if (TK.CL && TK.CL.drawBust) TK.CL.drawBust(busOf(f.lead), f.lead, bx, Hh - bs + 10, bs, flip, false); }
-      { M.crest(x1 + 16, sy0 + 23, 14, f.col, M.crestOf(f.id)); G.txt(f.n, x1 + 38, sy0 + 23.5, 20, '#f6ecd6', 'left', G.FONT_S, 900); c.font = `900 ${20 * G.FS()}px ${G.FONT_S}`; const nx = x1 + 38 + c.measureText(f.n).width + 18, t = capN + '　領地 ' + f.reg.length + ' 區　武將 ' + hero.length + ' 人　' + (PERS[f.pers] || ''), [t1, z1] = fitS(t, x2 - nx, 15, 10); G.txt(t1, nx, sy0 + 24, z1, '#e8c25a', 'left', G.FONT_S, 900);
+      { M.crest(x1 + 16, sy0 + 23, 14, f.col, M.crestOf(f.id)); G.txt(f.n, x1 + 38, sy0 + 23.5, 20, '#f6ecd6', 'left', G.FONT_S, 900); c.font = `900 ${20 * G.FS()}px ${G.FONT_S}`; const nx = x1 + 38 + c.measureText(f.n).width + 18, t = capN + '　領地 ' + f.reg.length + ' 區　武將 ' + hero.length + ' 人', [t1, z1] = fitS(t, x2 - nx, 15, 10); G.txt(t1, nx, sy0 + 24, z1, '#e8c25a', 'left', G.FONT_S, 900);
         const n = paraN(f.d || '', x1 + 4, sy0 + 48, tw - 8, 13, '#f3e8d2', 18, tw < 300 ? 3 : 2); if (rest.length && n < 3) { const [t2, z2] = fitS('武將　' + rest.join('、'), tw - 8, 12, 11); G.txt(t2, x1 + 4, sy0 + 48 + Math.max(n, 2) * 18 + 1, z2, '#cbbd9e', 'left', G.FONT_S, 800); } }
        
       const g2 = 8, mw = Math.min(190, tw * (open && tw < 400 ? 0.6 : 0.36)), few = open && tw < 400, shortL = !few && (tw - Math.min(190, tw * 0.36) - 24) / 3 < 84, sw = few ? Math.min(104, tw - mw - g2) : Math.min(104, (tw - mw - g2 * 3) / 3); let bx = x2 - mw; CARD.btn(bx, btnY, mw, 36, '以「' + f.n + '」開始', () => U.selStart(), { main: 1, fs: fitS('以「' + f.n + '」開始', mw - 34, 15, 11)[1] }); bx -= sw + g2; CARD.btn(bx, btnY, sw, 36, few ? '關清單' : shortL ? '勢力' : '其他勢力', () => { pp.pk = pp.pk === 'f' ? null : 'f'; V.selGo = 1; V.sc = Math.max(0, F.findIndex(q => q.id === V.pick) * 46 - 92); }, { fs: 14 }); if (!few) { bx -= sw + g2; CARD.btn(bx, btnY, sw, 36, shortL ? '讀檔' : '讀取存檔', () => X.panel({ k: 'load' }), { fs: 14 }); bx -= sw + g2; CARD.btn(bx, btnY, sw, 36, shortL ? '返回' : '返回首頁', () => TK.exit(), { fs: 14 }); }
-      if (open) { const px = 8 + L; CARD.pickBox({ p: pp, k: 'f', t: '選擇勢力', head: '勢力', cols: [{ t: '領地', w: 46 }, { t: '武將', w: 46 }, { t: '性格', w: 52 }], sel: f.id, onSel: id => { V.pick = id; V.selGo = 1; }, rows: F.map(q => ({ id: q.id, n: q.n, sub: q.lead, ic: (x, y, s2) => M.crest(x + s2 / 2, y + s2 / 2, s2 / 2 - 2, q.col, M.crestOf(q.id)), v: [String(q.reg.length), String(D().H.filter(h => h.f === q.id).length), PERS[q.pers] || '—'] })) }, px, T + 44, pw, Hh - T - 44 - 8 - B); } };
+      if (open) { const px = 8 + L; CARD.pickBox({ p: pp, k: 'f', t: '選擇勢力', head: '勢力', cols: [{ t: '領地', w: 46 }, { t: '武將', w: 46 }], sel: f.id, onSel: id => { V.pick = id; V.selGo = 1; }, rows: F.map(q => ({ id: q.id, n: q.n, sub: q.lead, ic: (x, y, s2) => M.crest(x + s2 / 2, y + s2 / 2, s2 / 2 - 2, q.col, M.crestOf(q.id)), v: [String(q.reg.length), String(D().H.filter(h => h.f === q.id).length)] })) }, px, T + 44, pw, Hh - T - 44 - 8 - B); } };
      
     U.ext.v2pickcity = function (p) { const S0 = S(), f = pf(), n = p.n, hd = H(n), L = TK.sitesOf(f).filter(id => S0.X[id].city); if (!L.includes(p.sel)) p.sel = L.find(id => id === hd.at) || L[0];
       const x = S0.X[p.sel], here = p.sel === hd.at, eta = here ? 0 : TK.moveEta(hd.at, p.sel);
@@ -8058,7 +8322,7 @@ G.TK = G.TK || {};
      
     const RIC = { gold: 'icon_gold', food: 'icon_food', wood: 'icon_wood', stone: 'icon_stone', iron: 'icon_iron' }, RCOL = { food: '#9a7a2a', wood: '#5f8f3a', stone: '#6a6a7a', iron: '#3a5a8a' }, ICX = (k, x, y, s) => TK.KIT.icon(k, x + s / 2, y + s / 2, s - 6);
     U.ext.v2trade = function (p) { const S0 = S(), me = pf(), fs = S0.F[me], MK = S0.MK, MC = S0.MC, WI = ((D().N || {}).warItem || {}).list || {}; p.tab = p.tab || 'mk'; fs.wi = fs.wi || {};
-      const q = p.q = Math.max(100, Math.min(1000, p.q || 100)), RK = { 神器: '#b8352a', 名物: '#854f0b', 珍品: '#3b6d11' }, ST5 = ['統率', '武力', '智力', '政治', '魅力'];
+      const q = p.q = Math.max(100, Math.min(5000, p.q || 100)), RK = { 神器: '#b8352a', 名物: '#854f0b', 珍品: '#3b6d11' }, ST5 = ['統率', '武力', '智力', '政治', '魅力'];
       let rows = [], cols = [], head = '', detail = null, act = null, sec = null, hint = '', empty = '';
       if (p.tab === 'mk') { head = '資源'; cols = [{ t: '買價', w: 70 }, { t: '持有', w: 76 }]; const ix = r => TK.MR.indexOf(r), dlt = r => { const pr = TK.mkPrice(r), l = MK.h.length > 1 ? MK.h[MK.h.length - 2][ix(r)] : pr; return pr - l; };
         rows = TK.MR.map(r => { const d = dlt(r); return { id: r, n: TK.RN[r], subIc: d > 0 ? 'u2_mk_up' : d < 0 ? 'u2_mk_down' : 'u2_mk_flat', sub: d > 0 ? '漲 ' + d : d < 0 ? '跌 ' + (-d) : '持平', ic: (x, y, s2) => ICX(RIC[r], x, y, s2), v: [String(TK.mkPrice(r)), String(Math.floor(fs.res[r] || 0))] }; }); if (!TK.MR.includes(p.sel)) p.sel = TK.MR[0];
@@ -8066,9 +8330,9 @@ G.TK = G.TK || {};
         detail = (x2, y, w, h) => { ICX(RIC[r], x2, y, 40); G.txt(TK.RN[r], x2 + 50, y + 20, 18, INK, 'left', G.FONT_S, 900); G.txt('持有 ' + has, x2 + w, y + 20, 14, NAVY, 'right', G.FONT_S, 900);
           const c = ctx(), px = x2, py = y + 46, pw = w, ph = Math.max(30, h - 46 - 52), L2 = MK.h.map(v => v[ix(r)] / TK.MBASE[r] * 100); c.strokeStyle = 'rgba(90,74,58,.25)'; c.lineWidth = 1; c.strokeRect(px + .5, py + .5, pw - 1, ph - 1); { const lo0 = Math.min(90, ...L2) - 5, hi0 = Math.max(110, ...L2) + 5, yy = py + ph - (100 - lo0) / (hi0 - lo0) * ph; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(px, yy); c.lineTo(px + pw, yy); c.stroke(); c.setLineDash([]); }
           const lo = Math.min(90, ...L2) - 5, hi = Math.max(110, ...L2) + 5;     if (L2.length > 1) { c.strokeStyle = RCOL[r]; c.lineWidth = 2; c.beginPath(); L2.forEach((v, j) => { const xx = px + pw * j / Math.max(1, L2.length - 1), yy = py + ph - (v - lo) / (hi - lo) * ph; j ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }); c.stroke(); } G.txt('近 ' + MK.h.length + ' 回合', px + pw - 4, py + 10, 11, SUB, 'right');
-          const ay = py + ph + 8, d = 30; CARD.slider(x2, ay, d * 2 + 60, d, q, 100, 1000, 100, v => { p.q = v; });
+          const ay = py + ph + 8, d = 30; CARD.slider(x2, ay, d * 2 + 60, d, q, 100, 5000, 100, v => { p.q = v; });
           CARD.kv(x2 + d * 2 + 76, ay - 6, w - d * 2 - 76, [['買入花費', '金 ' + bc, fs.res.gold >= bc ? NAVY : RED], ['賣出所得', '金 ' + sg, has >= q ? NAVY : SUB]], 22); };
-        act = ['買入 ' + q, () => X.res(TK.mkBuy(me, r, q)), { off: fs.res.gold < bc, why: '金不足' }]; sec = ['賣出 ' + q, () => X.res(TK.mkSell(me, r, q)), { off: has < q, why: TK.RN[r] + '不足' }]; hint = '一次 100，最多 1000；買賣會推動匯率'; }
+        act = ['買入 ' + q, () => X.res(TK.mkBuy(me, r, q)), { off: fs.res.gold < bc, why: '金不足' }]; sec = ['賣出 ' + q, () => X.res(TK.mkSell(me, r, q)), { off: has < q, why: TK.RN[r] + '不足' }]; hint = '一次最多 5000；買多會漲、賣多會跌'; }
       else if (p.tab === 'mc') { head = '商品'; cols = [{ t: '等級', w: 60 }, { t: '價格', w: 76 }]; const L = MC ? MC.goods : []; if (!L.find(g => g.n === p.sel)) p.sel = L[0] ? L[0].n : null; empty = MC ? '商品都賣完了' : '這一季沒有商人來';
         rows = L.map(g => { const it = TK.itOf(g.n); return { id: g.n, n: g.n, sub: ST5[it.st] + ' +' + it.v, ic: (x, y, s2) => CARD.itIc(g.n, x, y, s2), v: [[it.r, RK[it.r]], [String(g.price), fs.res.gold >= g.price ? NAVY : RED]] }; });
         const g = L.find(e => e.n === p.sel); if (g) { const it = TK.itOf(g.n); detail = (x2, y, w, h) => { CARD.itIc(g.n, x2, y, 44); G.txt(g.n, x2 + 52, y + 18, 18, INK, 'left', G.FONT_S, 900); G.txt(it.r, x2 + w, y + 18, 14, RK[it.r], 'right', G.FONT_S, 900); const c = ctx(); c.font = `800 ${13 * G.FS()}px ${G.FONT_S}`; CARD.lines(it.d || '', w).slice(0, 3).forEach((s2, i) => G.txt(s2, x2, y + 60 + i * 19, 13, NAVY, 'left', G.FONT_S, 800));
@@ -8117,7 +8381,15 @@ G.TK = G.TK || {};
 
      
     CARD.techIc = (q, x, y, s) => { if (q.br !== 'fac') { const i = D().T.list.filter(e => e.br === q.br).indexOf(q); if (i >= 0 && U2.draw('u2_tech_' + q.br + '_' + String(i + 1).padStart(2, '0'), x, y, s, s)) return true; } const k = TK.techIcon && TK.techIcon(q.br, q.fac); return !!(k && TK.KIT.icon(k, x + s / 2, y + s / 2, s - 4)); };
-    U.ext.v2tech = function (p) { const S0 = S(), F0 = pf(), fs = S0.F[F0], T = D().T, BR = T.br, gain = TK.rpGain(F0), TN = '一二三四五', c = ctx(); p.br = p.br || 'nai'; p.selB = p.selB || {};    
+     
+    U.ext.v2pol = function (p) { const f = pf(), fs = S().F[f], L = TK.polList(), pe = D().N.mil.payEvery || 3; if (!L.find(q => q.k === p.sel)) p.sel = L[0].k; const q = L.find(e => e.k === p.sel), lv = TK.polLv(f, q.k), ln = TK.polLv(f, q.k, 1), mx = q.c.length, now = TK.polCost(f), nx = TK.polCost(f, 1), left = pe - S().t % pe;
+      const fv = (e, i) => (i ? '+' + (e.u === '%' ? Math.round(e.v[i - 1] * 100) + '%' : e.v[i - 1] + (e.u ? ' ' + e.u : '')) : '—');
+      CARD.split({ scene: 'council', cul: 'jp', title: '政策', seal: '政', sub: '每 ' + pe + ' 回合付費', stats: [['金', Math.floor(fs.res.gold)], ['下次付', nx + ' 金', nx > fs.res.gold ? '#ff9a8a' : null], ['還有', left + ' 回合']],
+        tabs: D().T.br.map(([k, n]) => [k, n]).concat([['pol', '政策']]), tab: 'pol', onTab: k => { if (k !== 'pol') U.V.pnl = { k: 'v2tech', br: k, back: p.back }; }, head: '政策', cols: [{ t: '等級', w: 70 }, { t: '效果', w: 76 }, { t: '費用', w: 70 }],
+        rows: L.map(e => { const a = TK.polLv(f, e.k), b = TK.polLv(f, e.k, 1); return { id: e.k, n: e.n, sub: e.d, ict: '政', icc: a ? '#2e7d32' : SUB, v: [[a === b ? 'Lv' + a : 'Lv' + a + '→' + b, a === b ? NAVY : '#8a5a12'], fv(e, b), b ? String(e.c[b - 1]) : '—'] }; }), sel: p.sel, onSel: k => { p.sel = k; }, det: p.det, onDet: v => { p.det = v; },
+        rtitle: q.n, detail: (x2, y, w, h) => { G.txt(q.d + '提高', x2, y + 10, 14, INK, 'left', G.FONT_S, 900); CARD.kv(x2, y + 26, w, q.c.map((c, i) => ['Lv' + (i + 1) + '　' + fv(q, i + 1), c + ' 金', i + 1 === ln ? '#2e7d32' : i + 1 === lv ? '#8a5a12' : NAVY]), Math.min(30, (h - 30) / q.c.length)); },
+        hint: lv === ln ? (nx > fs.res.gold ? '金不夠付，到時政策會全部停止' : '目前費用 ' + now + ' 金') : left + ' 回合後付費，付完才生效', sec: ['降低', () => { TK.setPol(f, q.k, ln - 1); }, { off: ln <= 0, why: '還沒有實施' }], act: ['提高', () => { TK.setPol(f, q.k, ln + 1); }, { off: ln >= mx, why: '已達最高等級' }], back: () => { U.V.pnl = p.back || null; } }); };
+    U.ext.v2tech = function (p) { if (p.br === 'pol') { U.V.pnl = { k: 'v2pol', back: p.back || null }; return; } const S0 = S(), F0 = pf(), fs = S0.F[F0], T = D().T, BR = T.br, gain = TK.rpGain(F0), TN = '一二三四五', c = ctx(); p.br = p.br || 'nai'; p.selB = p.selB || {};    
       let L = T.list.filter(q => q.br === p.br); if (p.br === 'fac') L = L.filter(q => q.fac === F0).concat(L.filter(q => q.fac !== F0)); else L = L.slice().sort((a, b) => a.t - b.t);
       if (!L.find(q => q.n === p.sel)) p.sel = p.selB[p.br] && L.find(q => q.n === p.selB[p.br]) ? p.selB[p.br] : L[0] ? L[0].n : null; p.selB[p.br] = p.sel; const q = p.sel && TK.techOf(p.sel), st = q && TK.techState(F0, q.n);
       const stv = s2 => s2.k === 'lock' ? ['未解鎖', SUB] : s2.k === 'run' ? ['研發中', '#3a5a8a'] : s2.k === 'max' ? ['已滿級', '#8a5a12'] : ['可研發', '#2e7d32'];
@@ -8146,7 +8418,7 @@ G.TK = G.TK || {};
       else if (st && st.k === 'open') { const c2 = TK.techCost(F0, q.n, st.lv + 1); act = [st.lv ? '研發 Lv' + (st.lv + 1) : '開始研發', () => { if (X.res(TK.research(F0, q.n))) X.toast('開始研發「' + q.n + '」'); }, { off: full || !fs.cmd || fs.res.gold < c2.gold, why: full ? '研發欄已滿' : !fs.cmd ? '命令不足' : '金不足' }]; }
       const SC = { nai: 'village', jo: 'workshop', ki: 'workshop', hei: 'drill', rei: 'shrine', fac: 'council' };
       CARD.split({ scene: SC[p.br] || 'hall', cul: 'jp', title: '研發', seal: '研', sub: '技術系譜', stats: [['研發點', Math.round(fs.rp || 0)], ['每回合', '+' + gain], ['研究中', run.length + '／' + sl]], lwk: 0.62, dh: 0.6,
-        tabs: BR.map(([k, n]) => [k, n]), tab: p.br, onTab: k => { p.br = k; p.sel = null; p.det = false; }, leftBody: tree, rows: [], sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; },
+        tabs: BR.map(([k, n]) => [k, n]).concat([['pol', '政策']]), tab: p.br, onTab: k => { p.br = k; p.sel = null; p.det = false; }, leftBody: tree, rows: [], sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; },
         rtitle: q ? (q.br === 'fac' ? D().FB[q.fac].n + '專屬' : (BR.find(b => b[0] === q.br) || [, ''])[1] + '　第' + TN[q.t - 1] + '階') : null,
         detail: q ? (x2, y, w, h) => { CARD.techIc(q, x2, y, 44); G.txt(q.n, x2 + 56, y + 12, 18, INK, 'left', G.FONT_S, 900); const [sv, sc] = stv(st); G.txt((st.lv ? '等級 ' + st.lv : '未研究') + (st.lv < 3 ? '　→　等級 ' + (st.lv + 1) : ''), x2 + 56, y + 34, 13, NAVY, 'left', G.FONT_S, 900); G.txt(sv, x2 + w, y + 12, 13, sc, 'right', G.FONT_S, 900);
           const rows = [['目前', st.lv ? q.d[st.lv - 1] : '尚未研發', st.lv ? NAVY : SUB]]; if (st.lv < 3) rows.push(['下一級', q.d[st.lv], '#2e7d32']);
@@ -8202,7 +8474,7 @@ G.TK = G.TK || {};
 
      
     U.ext.v2news = function (p) { const s = S(), N = TK.NEWS; s.nwSeen = s.t; const L = p.L || (p.L = N.ofTurn(s.t - 1)); if (p.sel == null || p.sel >= L.length) p.sel = L.length ? 0 : null; const e = p.sel != null && L[p.sel];
-      const KC = { cap: RED, fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: RED, dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
+      const KC = { cap: RED, fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', awe: RED, rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: RED, dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
       const rows = L.map((q, i) => ({ id: i, n: X.fit(N.txt(q), 230, 13), sub: q.vis ? '' : '傳聞', ic: q.a && D().FB[q.a] ? (x, y, s2) => crestAt(q.a, x + s2 / 2, y + s2 / 2, s2 / 2 - 2) : null, ict: '報', icc: KC[q.k] || SUB, v: [q.imp >= 2 ? ['大事', RED] : ['', SUB]] }));
       CARD.split({ scene: 'hall', cul: 'jp', title: '天下動向', seal: '報', sub: TK.timeTxt(s.t - 1), stats: [['消息', L.length + ' 則']], head: '消息', cols: [{ t: '', w: 50 }], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '天下還算太平',
         detail: e ? (x2, y, w, h) => { let cx = x2; for (const g of [e.a, e.b]) if (g && D().FB[g]) { crestAt(g, cx + 16, y + 16, 15); G.txt(D().FB[g].n, cx + 36, y + 16, 14, INK, 'left', G.FONT_S, 900); cx += 130; }
@@ -8269,7 +8541,7 @@ G.TK = G.TK || {};
       const L2 = a === 'ally' ? '期限 3 年' : a === 'truce' ? '期限 1 年' + (isD ? '' : '・金 ' + TK.truceCost(g)) : a === 'trade' ? '每回合雙方各收金 ' + TK.ptGold(me, g) : a === 'sur' ? '領地、部隊、名物全部歸我方' : a === 'break' ? '撕毀同盟' : argTxt, r = TK.rel(me, g), rl = TK.relOf(me, g);
       const go = () => { if (isD) { TK.NEGO.open('dip', { g, act: a, env: e, arg }); return; } const res = TK.dip(me, g, a, e, arg); if (res === true || res === false) { const AN = { gift: '送禮', split: '離間', sur: '歸順' }, okk = res === true, k = a + (okk ? '_ok' : '_ng'), lead = fd.lead;
           if (!(TK.CL && TK.CL.scene && TK.CL.scene(a === 'split' && okk ? { f: g, L: e, R: lead, side: 'L', k, back: p.back } : { f: g, L: e, R: lead, pre: ['L', 'env'], v: { A: AN[a] || '' }, k, back: p.back }))) { X.toast(fd.n + (okk ? '：同意了' : ' 拒絕了')); U.V.pnl = p.back || null; } } else X.toast(res); };
-      return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an + '　選使者', seal: '使', sub: fd.n, stats: [['命令', fs.cmd]], head: '使者', cols: [{ t: si === 2 ? '智' : '魅', w: 48 }, { t: '成功率', w: 76 }], rows, sel: e, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可派的武將',
+      return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an + '　選使者', seal: '使', sub: fd.n, stats: [['命令', fs.cmd]], head: '使者', cols: [{ t: si === 2 ? '智' : '魅', w: 48 }, { t: a === 'gift' || isD ? '狀態' : '成功率', w: 76 }], rows, sel: e, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可派的武將',
         right: e ? (x2, y, w, h, bot) => bustAt(e, x2, y, w, h, bot) : null, rtitle: e ? '使者　' + e : null, tag: e,
         detail: e ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象', fd.n + '・' + rl.n, RELC2[rl.k]], ['友好度', String(r.fr), frC(r.fr)], ['內容', L2], ['使者', e], ['成功率', H(e).busy ? '本回合已行動' : a === 'gift' ? '必定送達' : isD ? '進入交涉後決定' : rt(e) + '%', H(e).busy ? SUB : '#2e7d32']], 30) : null,
         hint: ok !== true ? String(ok) : isD ? '進入交涉，可談條件' : '派出後本回合不能再行動', sec: hasArg ? ['改' + (a === 'gift' ? '禮物' : a === 'split' ? '對象' : '目標'), () => { p.step = 'arg'; }] : null,
@@ -8277,14 +8549,29 @@ G.TK = G.TK || {};
 
      
     U.ext.v2report = function (p) { const S0 = S(), me = pf(), L = p.L || []; if (p.sel == null || p.sel >= L.length) p.sel = L.length ? 0 : null; const e = p.sel != null && L[p.sel], np = S0.P.filter(q => q.by === me).length;
-      const tag = q => { const good = q.win === me || (q.k === 'cap' && q.by === me) || (q.k === 'fall' && q.f !== me); return q.k === 'cap' ? ['俘', good ? '#2e7d32' : RED] : q.k === 'fall' ? ['亡', '#8a5a12'] : q.k === 'exp' ? ['探', '#3a5a8a'] : q.k === 'hurt' ? ['傷', RED] : [good ? '勝' : '敗', good ? '#2e7d32' : RED]; };
+      const tag = q => { const good = q.win === me || (q.k === 'cap' && q.by === me) || (q.k === 'fall' && q.f !== me) || (q.k === 'awe' && q.a === me); return q.k === 'nw' ? ['報', '#6a4a20'] : q.k === 'awe' ? ['威', good ? '#2e7d32' : RED] : q.k === 'cap' ? ['俘', good ? '#2e7d32' : RED] : q.k === 'fall' ? ['亡', '#8a5a12'] : q.k === 'exp' ? ['探', '#3a5a8a'] : q.k === 'hurt' ? ['傷', RED] : [good ? '勝' : '敗', good ? '#2e7d32' : RED]; };
       const rows = L.map((q, i) => { const [t, c] = tag(q); return { id: i, n: X.fit(U.repTxt(q), 230, 13), sub: X.fit(U.repSub(q) || '', 230, 11), ict: t, icc: c, v: [] }; });
-      CARD.split({ scene: 'march', cul: 'jp', title: '戰報', seal: '報', sub: TK.timeTxt(), stats: [['共', L.length + ' 筆']], head: '戰況', cols: [], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '這回合沒有戰事',
+      const onlyN = L.length && L.every(q => q.k === 'nw'); CARD.split({ scene: 'march', cul: 'jp', title: onlyN ? '天下動向' : '戰報', seal: '報', sub: TK.timeTxt(), stats: [['共', L.length + ' 筆']], head: onlyN ? '消息' : '戰況', cols: [], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '這回合沒有戰事',
         detail: e && e.k === 'exp' && e.gn ? (x2, y, w, h) => { const c = ctx(); G.txt(tag(e)[0], x2 + 16, y + 16, 22, tag(e)[1], 'center', G.FONT_S, 900); G.txt(X.fit((e.m === 'trial' ? '試煉　' : '探索　') + M.siteName(e.id), w - 130, 16), x2 + 40, y + 16, 16, INK, 'left', G.FONT_S, 900); G.txt(e.win ? (e.m === 'trial' ? '通過' : '清除完成') : e.done + '／' + e.n + ' 波', x2 + w, y + 16, 14, e.win ? '#2e7d32' : RED, 'right', G.FONT_S, 900);    
           const R = []; if (e.gn.length) R.push(['獲得', e.gn.join('　')]); e.it.forEach((n, i) => R.push([i ? '' : '名物', n, '#8a5a12'])); e.ot.forEach(n => R.push(['其他', n])); e.nw.forEach(([n, at], i) => R.push([i ? '' : '在野武將', n + '（' + M.siteName(at) + '）'])); if (!R.length) R.push(['獲得', '沒有收穫', SUB]); CARD.kv(x2, y + 38, w, R, Math.min(30, (h - 40) / Math.max(1, R.length))); }
           : e ? (x2, y, w, h) => { const [t, col] = tag(e), c = ctx(); G.txt(t, x2 + 16, y + 16, 22, col, 'center', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const A = CARD.lines(U.repTxt(e), w - 40).slice(0, 3); A.forEach((s2, i) => G.txt(s2, x2 + 40, y + 16 + i * 22, 15, INK, 'left', G.FONT_S, 900));
           const sb = U.repSub(e); if (sb) { c.font = `800 ${13 * G.FS()}px ${G.FONT_S}`; sb.split(/[　；]+/).filter(Boolean).flatMap(q => CARD.lines(q, w)).slice(0, 7).forEach((s2, i) => G.txt(s2, x2, y + 34 + A.length * 22 + i * 21, 13, NAVY, 'left', G.FONT_S, 800));     } } : null,
         hint: np ? '有 ' + np + ' 名俘虜待處置' : '點各場看細節', act: np ? ['俘虜處置', () => { U.V.pnl = { k: 'pris' }; }] : null, backT: '知道了', back: () => { U.closePanel(); } }); };
+
+     
+    U.ext.v2after = function (p) { const r = p.r, Z = r.sum, ev = p.ev || [], me = pf(), fnm = f => (f ? D().FB[f].n : '野武士'); if (p.det === undefined) p.det = true; const L = Z.xp || []; if (p.sel == null) p.sel = L.length ? 0 : -1;
+      const rows = L.map(([n, v, a, b], i) => ({ id: i, n, ic: (x, y, s) => TK.PORT.draw(n, x, y, s, s), sub: (b > a ? 'Lv' + a + ' → Lv' + b : 'Lv' + b) + (Z.lost.includes(n) ? '　被俘' : Z.hurt.includes(n) ? '　負傷' : ''), v: [['+' + v, v ? '#2e7d32' : SUB]] }));
+      const lossA = Z.n0[0] - Z.n1[0], lossB = Z.n0[1] - Z.n1[1], pct = (a, b) => (b > 0 ? Math.round(a / b * 100) + '%' : ''), ot = ev.filter(e => !['siege', 'field', 'cap', 'hurt', 'exp'].includes(e.k)).map(e => U.repTxt(e)).filter(Boolean), ex = ev.find(e => e.k === 'exp'), cp = ev.find(e => e.k === 'siege' && e.win === e.a);
+      const done = () => { U.V.pnl = null; if (TK.WAR) TK.WAR.next(); };
+      CARD.split({ scene: 'march', cul: 'jp', title: '戰後結算', seal: r.ok ? '勝' : '敗', sub: Z.md + '　' + Z.at, head: '武將', cols: [{ t: '經驗', w: 90 }], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有武將出陣',
+        detail: (x, y, w, h) => { G.txt(r.ok ? '勝利' : '敗北', x, y + 16, 24, r.ok ? '#a8401c' : NAVY, 'left', G.FONT_S, 900); G.txt(X.fit(r.why || '', w - 90, 14), x + w, y + 17, 14, INK, 'right', G.FONT_S, 900);
+          let yy = CARD.trio(x, y + 38, w, [['我軍損失', lossA + ' 隊', '剩 ' + Z.n1[0] + ' 隊　' + pct(lossA, Z.n0[0]), lossA ? RED : NAVY], Z.ex ? ['清除', Z.ex[0] + '／' + Z.ex[1] + ' 波', r.kills + ' 隻', NAVY] : ['敵軍損失', lossB + ' 隊', '剩 ' + Z.n1[1] + ' 隊　' + pct(lossB, Z.n0[1]), '#2e7d32']]) + 2; const R = [];
+          if (cp) R.push(['據點', cp.a === me ? '攻下 ' + M.siteName(cp.id) : M.siteName(cp.id) + ' 失守', cp.a === me ? '#2e7d32' : RED]);
+          if (ex) { if (ex.gn.length) R.push(['獲得', ex.gn.join('　')]); ex.it.forEach(n => R.push(['名物', n, '#8a5a12'])); ex.ot.forEach(n => R.push(['其他', n])); ex.nw.forEach(([n, at]) => R.push(['在野武將', n + '（' + M.siteName(at) + '）'])); }
+          else { const g = []; if (Z.gold > 0) g.push('金 +' + Z.gold.toLocaleString()); if (Z.food > 0) g.push('糧 +' + Z.food.toLocaleString()); if (g.length) R.push(['戰利品', g.join('　')]); }
+          if (r.got && r.got.length) R.push(['帶回', r.got.join('、')]); if (Z.cap.length) R.push(['俘虜', Z.cap.join('、'), '#2e7d32']); if (Z.lost.length) R.push(['被俘', Z.lost.join('、'), RED]); if (Z.hurt.length) R.push(['負傷', Z.hurt.join('、'), RED]); ot.forEach(t => R.push(['消息', t]));
+          if (R.length) CARD.kv(x, yy, w, R, Math.max(20, Math.min(28, (y + h - yy) / R.length))); },
+        hint: Z.cap.length ? '俘虜在人事處置' : '', act: Z.cap.length ? ['俘虜處置', () => { U.V.pnl = { k: 'pris', back: p }; }] : null, backT: '繼續', back: done }); };
 
      
     U.ext.v2exit = function (p) { const S0 = S(), f = pf(), L = p.to || []; if (!L.includes(p.sel)) p.sel = L[0] || null; const r = p.sel, thr = TK.threats ? TK.threats() : [];
@@ -8301,7 +8588,7 @@ G.TK = G.TK || {};
       let L = all.filter(id => p.tab === 'all' || (p.tab === 'over' ? over(id) : p.tab === 'city' ? S0.X[id].city : typ(id) === 'site')); L.sort((a, b) => p.sort === 'n' ? TK.teams(S0.X[b].tr) - TK.teams(S0.X[a].tr) : p.sort === 'cap' ? (TK.garCap(S0.X[b]) - TK.teams(S0.X[b].tr)) - (TK.garCap(S0.X[a]) - TK.teams(S0.X[a].tr)) : (S0.X[b].city - S0.X[a].city));
       if (!L.includes(p.sel)) p.sel = L[0] || null; const id = p.sel, x = id && S0.X[id], np = S0.P.filter(q => q.by === f).length;
       const bic = q => { const X0 = S0.X[q]; return X0.city ? 'bld_castle_' + cul(q) + '_' + Math.min(3, X0.hm || 1) : null; };
-      CARD.split({ scene: 'drill', cul: id ? cul(id) : 'jp', title: '駐軍一覽', seal: '軍', sub: '軍事', stats: [['全境駐軍', tot + ' 隊'], ['每 ' + pe + ' 回合兵餉', pay + ' 金', s0.res.gold < pay ? '#ff9a8a' : null]],
+      CARD.split({ scene: 'drill', cul: id ? cul(id) : 'jp', title: '駐軍一覽', seal: '軍', sub: '軍事', stats: [['全軍', TK.armyTot(f) + '／' + TK.levyTot(f) + ' 隊'], ['每 ' + pe + ' 回合兵餉', pay + ' 金', s0.res.gold < pay ? '#ff9a8a' : null]],
         tabs: [['all', '全部 ' + all.length], ['city', '城 ' + all.filter(q => S0.X[q].city).length], ['site', '據點 ' + all.filter(q => !S0.X[q].city).length], ['over', '超額 ' + all.filter(over).length]], tab: p.tab, onTab: k => { p.tab = k; p.sel = null; p.det = false; },
         head: '領地', cols: [{ t: '城防', w: 58 }, { t: '駐軍', w: 110, sort: 'n' }, { t: '上限', w: 56, sort: 'cap' }], sortK: p.sort, onSort: k => { p.sort = k; },
         rows: L.map(q => { const X0 = S0.X[q], n = TK.teams(X0.tr), cap = TK.garCap(X0); return { id: q, n: M.siteName(q), sub: X0.cap ? '主城' : X0.city ? '分城' : '據點 Lv' + (X0.lv || 1), nc: X0.city ? '#8a5a12' : INK, ict: X0.city ? '城' : '據', icc: X0.city ? RED : SUB, v: ['Lv' + (X0.def && X0.def.lv || 1), [String(n), n > cap ? RED : NAVY, n / Math.max(1, cap)], String(cap)] }; }),
@@ -8311,7 +8598,7 @@ G.TK = G.TK || {};
           const cw = w / Math.max(3, ks.length), c = ctx(), uy = dy + 30, uh = Math.max(40, h - 110); ks.forEach((k, i) => { const cx = dx + cw * (i + 0.5); if (!(TK.WAR && TK.WAR.unitPic && TK.WAR.unitPic(f, k, cx, uy + uh, uh))) G.txt(TK.ttName(k), cx, uy + uh / 2, 16, SUB, 'center'); G.txt(TK.ttName(k) + ' ' + x.tr[k], cx, uy + uh + 14, 14, NAVY, 'center', G.FONT_S, 900); });
           const COL = ['#1F2F5A', '#2e6b5a', '#8a2418', '#8a5a12', '#4a3a6a', '#3a5a2a']; let bx = dx; ks.forEach((k, i) => { const bw = w * x.tr[k] / Math.max(1, n); c.fillStyle = COL[i % COL.length]; c.fillRect(bx, uy + uh + 28, bw - 2, 8); bx += bw; });
           G.txt('全境占比 ' + Math.round(n / Math.max(1, tot) * 100) + '%', dx + w * 0.25, dy + h - 8, 13, INK, 'center', G.FONT_S, 900); G.txt(n > cap ? '超額 ' + (n - cap) + ' 隊' : '尚可增駐 ' + (cap - n) + ' 隊', dx + w * 0.72, dy + h - 8, 13, n > cap ? RED : INK, 'center', G.FONT_S, 900); },
-        hint: id ? (x.city ? '軍備可募兵、訓練、築防；調兵移到鄰近己方據點' : '據點只能調兵') : '', hintIc: 'icon_cmd_gunji',
+        hint: id ? (x.city ? '軍備可調補兵、訓練、築防；調兵移到鄰近己方據點' : '據點只能調兵') : '', hintIc: 'icon_cmd_gunji',
         sec: x && x.city ? ['軍備', () => { U.V.pnl = { k: 'v2arms', id, back: p }; }] : null, act: id ? ['調兵', () => { U.V.pnl = { k: 'v2xfer', id, tr: {}, back: p }; }] : null, back: () => { U.V.pnl = p.back || null; } }); };
      
     U.ext.v2sites = function (p) { const S0 = S(), f = pf(), all = TK.sitesOf(f).sort((a, b) => (S0.X[b].city - S0.X[a].city) || (a < b ? -1 : 1)); p.tab = p.tab || 'all';
@@ -8389,6 +8676,7 @@ try{(function(){
 
 
 
+
 G.TK = G.TK || {};
 (function () {
   const TK = G.TK, SC = G.SC, H = G.H, HH = () => G.HERO_H, SGM = TK.SG = {};
@@ -8413,6 +8701,7 @@ G.TK = G.TK || {};
     if (mine === 1) { base = { x: sg.base.x, y: sg.base.y, r: 46 }; routes = [0.5, 0.25, 0.75].map(f => { const p = sn(F.x0 + 40, F.y0 + hh * f); return { x: [p[0] - 6, p[0] + 6], y: [p[1] - 8, p[1] + 8], w: 1, path: [] }; }); }
     else { const p0 = sn(F.x0 + 140, cy); base = { x: p0[0], y: p0[1], r: 46 };
       routes = [0.5, 0.25, 0.75].map(f => { const y = F.y0 + hh * f, x = LX(front, y) + 90, x1 = Math.min(sg.base.x - 60, x + (F.big ? 200 : 120));     return { x: [x, Math.max(x + 10, x1)], y: [y - 30, y + 30], w: 1, path: [] }; }); }
+
     return { n: S.info && S.info.site && TK.D.S[S.info.site] ? TK.D.S[S.info.site].n : '城', p: 4, auto: 1, sg: 1, base, banner: [base.x + 27, base.y - 8], ebanner: mine === 1 ? [F.x0 + 60, cy] : [sg.base.x - 20, sg.base.y - 10], routes, slots: [],
       human: ['yaribushi', 'ashiyumi'], yokai: ['akaoni'], boss: 'kagemusha', bossN: '敵將' }; };
 
@@ -8484,6 +8773,7 @@ G.TK = G.TK || {};
         return { mp: 1, x: fx, y: best, cross }; }
       return Math.abs(o.x - X) < 60 + ext && Math.abs(o.y - best) < 12 ? { mp: 1, x: X + dir * (90 + ext), y: best } : { mp: 1, x: X - dir * (40 + ext), y: best }; }
     if (side === 0) return { wall: L }; const X = LX(L, o.y), p = pieceAt(L, o.y), e2 = p ? (dir > 0 ? p.hl : p.hr) : 22; return { mp: 1, x: X - dir * (50 + e2), y: o.y, hold: 1 }; }
+  SGM.blocked = (c, o, x, y) => !!firstLine(c.sgm.sg, o.x, x, o.y);
 
   function wallOf(c, o, L) { let best = null, bd = 1e9; for (const p of L.P) { if (p.hp <= 0) continue; const lo = Math.max(p.top, c.sgm.F.y0), hi = Math.min(p.bot, c.sgm.F.y1); if (lo > hi) continue; const d = Math.abs(cl(o.y, lo, hi) - o.y) - (p.g ? 40 : 0); if (d < bd) { bd = d; best = p; } } return best; }
 
@@ -8504,7 +8794,7 @@ G.TK = G.TK || {};
   SGM.viaM = function (s, e) { const c = K() && K().c; if (!c || !c.sgm || c.done || !e) return null; const r = route(c, s, e.x, e.y, c.sgm.mine, s.rg ? 300 : 0); if (!r) return null; if (r.mp) return r;
     const p = wallOf(c, s, r.wall); return p && p.ge && p.ge.st !== 'dead' ? p.ge : { mp: 1, x: s.x, y: s.y, hold: 1 }; };
 
-  const RG = e => /ashiyumi|ashigun|archer|gun|yumi/.test(e.type || '');
+  const RG = e => (K().isR ? K().isR(e) : /ashiyumi|ashigun|archer|gun|yumi/.test(e.type || ''));
   SGM.pick = function (c, e, pick0) { const M = c.sgm; if (e.wo) return pick0(c, e);
     if (M.mine === 0) { if (!e.tkDef) e.tkDef = { x: e.x, y: e.y };
       const L = ours(c); let b = null, bd = 1e9; for (const o of L) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.4); if (d < bd) { bd = d; b = o; } }
@@ -8515,12 +8805,13 @@ G.TK = G.TK || {};
     const p = wallOf(c, e, r.wall); return p ? pieceT(c, p, e.y) : T; };
 
 
+  SGM.ours = c => ours(c); SGM.hurtOurs = (c, o, d, src) => hurtOurs(c, o, d, src);
   function ours(c) { const L = c.units.filter(u => u.hp > 0); if (H.hp > 0 && !K().pos && !(c.reviveT > 0)) L.push(H); const P = K().pos; if (P && !P.tkDummy && P.hp > 0) L.push(P);
     for (const q of c.tk.gens || []) { const r = q.ref; if (!r || r === H) continue; if (r.units) { for (const u of r.units) if (u.hp > 0 && !L.includes(u)) L.push(u); } else if (r.hp > 0 && !L.includes(r)) L.push(r); } return L; }
   function hurtOurs(c, o, d, src) { if (!o || d <= 0) return; if (o === H) return G.hurtHero(d, src ? src.x : H.x);
-    if (c.units.includes(o)) return I().hurtUnit(o, d, src); if (G.MALLY && G.MALLY.list.includes(o)) return G.MALLY.hurt(o, d);
+    if (c.units.includes(o)) return I().hurtUnit(o, d, src); if (G.MALLY && G.MALLY.list.includes(o)) return G.MALLY.hurt(o, d, src); if (G.PARTY && G.PARTY.list.includes(o)) return G.PARTY.hurt(o, d, src ? src.x : o.x, src);
     if (o.eng) { o.hp -= d; o.fl = 10; o.hitT = 14; if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; o.t = 0; } return; }
-    if (o.tkInv > G.t) return; o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
+    if (o.tkInv > G.t) return; if (K().XD) d = K().XD; else if (src && src.tks && o.tks && K().TKS) d = K().TKS.dmg(src, o.tks); o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
   const tgtOf = (c, o) => ({ get x() { return o.x; }, get y() { return o.y; }, r: 14, u: c.units.includes(o) ? o : null, hero: o === H ? 1 : 0, alive: () => (o === H ? H.hp > 0 : o.hp > 0 && o.st !== 'dead'), hurt: (d, e) => hurtOurs(c, o, d * (o.eng ? 1.5 : 1), e) });
 
 
@@ -8529,7 +8820,7 @@ G.TK = G.TK || {};
     for (const b of sg.B) { if (b.ge) { if (b.ge._px === undefined) { b.ge._px = b.ge.x; b.ge._py = b.ge.y; } b.ge.x = b.ge._px; b.ge.y = b.ge._py; if (b.ge.hp < b.hp) { b.hp = Math.max(0, b.ge.hp); b.fl = 16; } if ((b.ge.st === 'dead' || b.hp <= 0) && b.hp > 0) killB(c, b); else if (b.ge.st === 'dead' && b.poly) killB(c, b); }
       if (b.kst) { b.hp = b.kst.hp > 0 ? b.kst.hp / b.kst.hpMax * b.max : 0; } if (b.fl > 0) b.fl--; }
     if (M.mine === 0) { for (const b of sg.B) bldStep(c, b);
-      if (G.t % 20 === 0) { let al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; while (c.spawnQ.length && al < 36) { const q = c.spawnQ.shift(), r = q.r || c.M.routes[0], x = Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, y = Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y; if (I().spawnFoe(c, q.t, x, y, q)) al++; } } }
+      if (G.t % 20 === 0) { let al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; while (c.spawnQ.length && al < (K().cap ? K().cap() : 36)) { const q = c.spawnQ.shift(), r = q.r || c.M.routes[0], x = Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, y = Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y; if (I().spawnFoe(c, q.t, x, y, q)) al++; } } }
     for (const e of M.eng) engStep(c, e); if (M.cmdCd && M.cmdCd.fix > 0) M.cmdCd.fix--; if (sg.buyCd > 0) sg.buyCd--; if (sg.dbuyCd > 0) sg.dbuyCd--; try { aiCmd(c); } catch (x) { console.warn('tk sg ai', x); }
 
     if (M.mine === 0) { const B = sg.base, near = o => Math.hypot(o.x - B.x, (o.y - B.y) * 1.4) < B.r;
@@ -8619,7 +8910,7 @@ G.TK = G.TK || {};
   const S = () => TK.S, D = () => TK.D, pf = () => TK.S.pf, ctx = () => G.ctx, M = () => TK.MAP, CG = () => TK.CG;
   const SW = 2880, SH = 1728, NN = () => CG().NN, CC = () => CG().C, CK = () => CG().CK;    
   const ART = { chaya: 'chaya', jinja: 'jinja', iyaku: 'iyaku', yagura: 'yagura', shinobi: 'shinobi', umaya: 'umaya', kawara: 'kawara', shuku: 'shuku', souko: 'warehouse', heiei: 'barracks', kobo: 'workshop', kenkyu: 'academy', kojo: 'training', minato: 'port', ta: 'field', ichi: 'market', bassai: 'lumber', ishi: 'quarry', kaji: 'forge', shuren: 'shuren' };    
-  const EF = { chaya: '武將忠誠、登用', jinja: '治安', iyaku: '傷兵歸隊', yagura: '城防經驗、預警', shinobi: '偵察、計略', umaya: '徵兵上限', kawara: '工期、修牆', shuku: '金、浪人來訪', souko: '倉庫儲量', heiei: '徵兵上限、訓練', kobo: '攻城器具等級', kenkyu: '研究點數、研發欄位', kojo: '學習特性、訓練', minato: '航路、港口通商', ta: '農業點', ichi: '商業點', bassai: '木材產量', ishi: '石材產量', kaji: '鐵產量', shuren: '武將能力修練' };
+  const EF = { chaya: '武將忠誠、登用', jinja: '治安', iyaku: '傷兵歸隊', yagura: '城防經驗、預警', shinobi: '偵察、計略', umaya: '補兵加快', kawara: '工期、修牆', shuku: '金、浪人來訪', souko: '倉庫儲量', heiei: '徵兵上限、訓練', kobo: '攻城器具等級', kenkyu: '研究點數、研發欄位', kojo: '學習特性、訓練', minato: '航路、港口通商', ta: '農業點', ichi: '商業點', bassai: '木材產量', ishi: '石材產量', kaji: '鐵產量', shuren: '武將能力修練' };
   const TRN = { water: '靠水', mount: '靠山', wood: '靠林', street: '主街', hill: '高台', mine: '鄰近礦山', quarry: '鄰近石場', onsen: '鄰近溫泉' };
   const TEF = { forest: '鄰格的伐木所有加成', bamboo: '鄰格的伐木所有加成', hill: '蓋在上面的研究所、兵營有加成', rock: '鄰格算靠山；擋在城牆外就是天然屏障', mine: '範圍內的鍛冶場鐵 +30%', quarry: '範圍內的石切場石材 +30%', lake: '鄰格算靠水；擋在城牆外就是天然屏障', onsen: '鄰格兵營、校場的傷兵恢復較快' };
   let PW = 272;    
@@ -8900,6 +9191,8 @@ G.TK = G.TK || {};
     nm.forEach((ch, i) => G.txt(ch, x0 + w * 0.6, y0 + top + step / 2 + i * step, 14, '#f6ecd6', 'center', G.FONT_S, 900));
     M().crest(x0 + w / 2, y0 + h + 13, 13, col, M().crestOf ? M().crestOf(f) : null); }
    
+  const FEN = { gold: '金收入', food: '糧收入', wood: '木材每回合', stone: '石材每回合', iron: '鐵每回合', sec: '治安每回合', rp: '研發點', wdT: '傷兵歸隊', rec: '補兵每回合' }, featTxt = id => { const fe = ((D().N.city || {}).feat || {})[id] || ['', '', 0], pct = fe[1] === 'gold' || fe[1] === 'food' || fe[1] === 'rp'; return [FEN[fe[1]] || '', pct ? '+' + Math.round(fe[2] * 100) + '%' : fe[1] === 'wdT' ? '快 ' + fe[2] + ' 回合' : fe[1] ? '+' + fe[2] : '']; };
+   
   const cities = () => TK.sitesOf(pf()).filter(i => S().X[i].city).sort((a, b) => (S().X[b].cap - S().X[a].cap) || (a < b ? -1 : 1));
   function topBar(p, live) { const id = p.id, x = S().X[id], fs = S().F[pf()], inc = TK.siteIncome(id), c = ctx(), h = 34, y = G.SAFE.t;
     if (TK.U2 && TK.U2.meta && TK.U2.img('u2_bar_top')) { TK.U2.draw('u2_bar_top', 0, y - G.SAFE.t, G.LW, h + G.SAFE.t); } else if (!K.h3('ui_topbar', 0, y, G.LW, h)) { c.fillStyle = 'rgba(26,15,12,.88)'; c.fillRect(0, y, G.LW, h); }    
@@ -8910,8 +9203,8 @@ G.TK = G.TK || {};
       if (live && on) X.push({ x: tx, y, w: 22, h, t: d < 0 ? 'prevCity' : 'nextCity', f: () => go(d) }); tx += 24; };
     arrow(-1); const nm = M().siteName(id); G.txt(nm, tx, y + h / 2, 15, '#f0d896', 'left', G.FONT_S, 900); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; tx += c.measureText(nm).width + 6;
     X.box(tx, y + 9, 38, 17, x.cap ? '#b8352a' : 'rgba(201,164,92,.25)', '#c9a45c', 8); G.txt(x.cap ? '主城' : '分城', tx + 19, y + h / 2 + 1, 12, '#efe6d2', 'center', G.FONT, 900); tx += 42; arrow(1); tx += 6;
-    const right = G.LW - 130 - G.SAFE.r, cw = Math.min(104, (right - tx) / 5);
-    { let bx = tx; const cmp = cw < 88; for (const r of TK.RES) { if (bx + (cmp ? 58 : 80) > right) break; const v = fs.res[r] || 0, d = Math.round(inc[r] || 0), u = X.resChip(r, bx, y + h / 2, v, d, cmp); bx += cmp ? Math.max(u + 8, 50) : cw; } }        
+    const right = G.LW - 130 - G.SAFE.r, cw = (right - tx) / 5;
+    { let bx = tx; const cmp = cw < 88; for (const r of TK.RES) { if (bx + (cmp ? 46 : 70) > right) break; const v = fs.res[r] || 0, d = Math.round(inc[r] || 0), u = X.resChip(r, bx, y + h / 2, v, d, cmp); bx += Math.max(u + (cmp ? 7 : 12), cmp ? 46 : Math.min(cw, 92)); } }        
     if (!(TK.U2 && TK.U2.draw('u2_res_cmd', G.LW - 121 - G.SAFE.r, y + h / 2 - 11, 22, 22))) K.icon('icon_st_cmd', G.LW - 110 - G.SAFE.r, y + h / 2, 20); G.txt('命令 ' + fs.cmd, G.LW - 96 - G.SAFE.r, y + h / 2 + 1, 13, fs.cmd ? '#f0d896' : '#e8806c', 'left', G.FONT, 900);
     xBtn(G.LW - 36 - G.SAFE.r, y + 2, 30, () => { if (live && paneOpen(p)) closePane(p); else X.back(); }); }    
   function statusChips(p) { const x = S().X[p.id], y = G.LH - 30 - G.SAFE.b; let tx = SBX() + 4; const c = ctx(), sec = (x.dev && x.dev.sec) || 0, W = CG().walls(p.id), nb = x.b.filter(Boolean).length;
@@ -8970,7 +9263,7 @@ G.TK = G.TK || {};
       c.globalAlpha = (i ? 0.82 : 1) * fa; chipBg(xr - w, y, w, h, 'rgba(26,15,12,.8)', e.t === S().t || e.t === S().t - 1 ? 'rgba(240,216,150,.8)' : 'rgba(201,164,92,.45)', 11); logIcon(e, who, xr - w + 12, y + h / 2, 9);
       G.txt(tt, xr - w + 26, y + h / 2 + 1, 12, '#efe6d2', 'left', G.FONT, 900); c.globalAlpha = 1; X.push({ x: xr - w, y, w, h, t: 'feed' + i, f: () => { if (U.ext.v2cityinfo && TK.CARD) { X.panel({ k: 'v2cityinfo', id: p.id, tab: 'log', back: p }); return; } p.tab = 'log'; p.sel = null; p.mode = null; } }); });
     return y; }
-  const TABS = [['fac', '設施一覽'], ['inc', '收支'], ['log', '旬報']];
+  const TABS = [['fac', '設施一覽'], ['inc', '收支'], ['log', '近況']];
   function bottomTabs(p, open) { const y = G.LH - 30 - G.SAFE.b, w = 70, xr = G.LW - 8 - G.SAFE.r; if (open) return y;    
     TABS.forEach(([k, t], i) => { const bx = xr - (TABS.length - i) * (w + 4), on = p.tab === k; if (!K.nine(on ? 'ui_tab2_on' : 'ui_tab2_n', bx, y, w, 22, 0.5)) X.box(bx, y, w, 22, on ? 'rgba(133,79,11,.95)' : 'rgba(26,15,12,.82)', on ? '#f0d896' : 'rgba(201,164,92,.6)', 11);
       G.txt(t, bx + w / 2, y + 12, 12, on ? '#fff0c0' : '#efe6d2', 'center', G.FONT_S, 900); X.push({ x: bx, y: y - 4, w, h: 30, t: 'tab_' + k, f: () => { if (U.ext.v2cityinfo && TK.CARD) { X.panel({ k: 'v2cityinfo', id: p.id, tab: k, back: p }); return; } p.tab = on ? 'b' : k; p.sel = null; p.mode = null; U.V.sc = 0; } }); });    
@@ -9000,7 +9293,7 @@ G.TK = G.TK || {};
       const ing = b.i === -2 || !!TK.qBld(x, b.i), off = b.off > S().t, mul = b.i >= 0 && !off ? cg.mul(x, b.i) : 1;
       X.box(x0, yy + 1, w, RH - 4, p.sel === b.t ? 'rgba(201,164,92,.28)' : 'rgba(255,250,236,.7)', 'rgba(133,79,11,.3)', 4);
       if (b.i === -3) { const fe = ((N.city || {}).feat || {})[b.fid] || ['']; const im = M().img('feat_' + b.fid, 'feat'); if (im) ctx().drawImage(im, 60, 80, 300, 280, x0 + 3, yy + 3, RH - 8, (RH - 8) * 280 / 300);
-        G.txt(fe[0], x0 + RH + 2, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt('特色建築', x0 + RH + 2, yy + y2, 12, P.sub, 'left'); X.push({ x: x0, y: yy + 1, w, h: RH - 4, t: 'fac' + n, f: () => goTile(p, b.t) }); return; }
+        G.txt(fe[0], x0 + RH + 2, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt(featTxt(b.fid).join(' '), x0 + RH + 2, yy + y2, 12, P.sub, 'left'); X.push({ x: x0, y: yy + 1, w, h: RH - 4, t: 'fac' + n, f: () => goTile(p, b.t) }); return; }
       thumb(b.i === -1 ? 'city_keep_' + st + '_' + Math.max(1, Math.min(5, b.lv)) : b.i === -2 ? 'site_scaffold' : bName(b.k, st, b.lv), x0 + 3, yy + 3, RH - 8, off ? 0.5 : undefined);
       { const c = ctx(); c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const nw = c.measureText(N.bld[b.k].n).width; G.txt(N.bld[b.k].n, x0 + RH + 2, yy + y1, 13, P.ink, 'left', G.FONT_S, 900); G.txt(b.lv ? 'Lv' + b.lv : '新建', x0 + RH + 2 + nw + 8, yy + y1, 12, P.acc, 'left', G.FONT, 900); }
       G.txt(X.fit(ing ? '施工中' : off ? '移建中，下回合恢復' : b.i === -1 ? '建築上限 ' + TK.slots(x) + ' 棟' : EF[b.k] || '', w - RH - 60, 12), x0 + RH + 2, yy + y2, 12, ing || off ? '#9a5a10' : P.sub, 'left');
@@ -9080,8 +9373,8 @@ G.TK = G.TK || {};
       if (fx) { costRow(x0, bot - 76, z.fn === 'katana' ? ZO.KAT : z.fn === 'nanban' ? ZO.NB : {}); X.btn(x0 + bw + 8, bot - 40, bw, 34, fx[0], fx[1], { fs: 12, off: dorm, why: '休眠中' }); }
       const ok = ZO.canUp(pf(), id, zid); if (lv < 3) { if (!fx) costRow(x0, bot - 76, ZO.cost(lv + 1)); X.btn(x0, bot - 40, fx ? bw : w, 34, '升級 Lv' + (lv + 1), () => U.supPick('派誰監工「' + z.ln + '」升級？', n => ZO.up(pf(), id, zid, n), p), { main: 1, fs: 13, off: ok !== true, why: ok }); }
       return; }
-    if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((N.city || {}).feat || {})[fq.id] || ['', '', 0], FEN = { gold: '金收入', food: '糧收入', wood: '木材每回合', stone: '石材每回合', iron: '鐵每回合', sec: '治安每回合', rp: '研發點', wdT: '傷兵歸隊', rec: '徵兵上限' };
-      head(fe[0], '特色建築'); const pct = fe[1] === 'gold' || fe[1] === 'food' || fe[1] === 'rp'; G.txt(FEN[fe[1]] || '', x0, y + 6, 13, P.ink, 'left', G.FONT_S, 900); G.txt((pct ? '+' + Math.round(fe[2] * 100) + '%' : fe[1] === 'wdT' ? '快 ' + fe[2] + ' 回合' : '+' + fe[2]), x0 + w, y + 6, 13, P.ok, 'right', G.FONT, 900); return; }
+    if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((N.city || {}).feat || {})[fq.id] || ['', '', 0], ft = featTxt(fq.id);
+      head(fe[0], '特色建築'); G.txt(ft[0], x0, y + 6, 13, P.ink, 'left', G.FONT_S, 900); G.txt(ft[1], x0 + w, y + 6, 13, P.ok, 'right', G.FONT, 900); return; }
     if (bi === -2) { const qq = TK.qTile(x, k); if (!qq) return; head(N.bld[qq.b].n, '建造中'); G.txt(EF[qq.b] || '', x0, y + 6, 12, P.sub); y += 24; X.secHead(x0, y, w, '完工', '剩 ' + qq.left + ' 回合'); y += 16; K.bar(x0, y, w, 10, 1 - qq.left / Math.max(qq.left, TK.timeOf(1, x))); return; }
     const t = cg.terAt(id, i, j);
     if (t && t !== 'hill') { head(cg.TN[t]); G.txt(TEF[t] || '', x0, y + 6, 12, P.sub);
@@ -9151,7 +9444,7 @@ G.TK = G.TK || {};
     Object.keys(TK.DEV).forEach(k => { const v = x.dev[k], cp = TK.devCap(k);
       G.txt(TK.DEV[k][0], x0, y + 9, 13, P.ink, 'left', G.FONT_S, 900); G.txt(String(Math.round(v)), x0 + 96, y + 9, 13, P.acc, 'right', G.FONT, 900);
       K.bar(x0 + 104, y + 3, w - 104 - 62, 12, v / cp, k === 'sec' && v < 60 ? '#b8352a' : null);
-      { const J = (S().JB || []).filter(o => o.k === 'dev' && o.id === id && o.item === k); if (J.length) { const add = J.reduce((a2, o) => a2 + (o.v || 0), 0); G.txt(J.map(o => o.n).join('、') + ' 執行中，次旬約 ' + Math.round(Math.min(cp, v + add)), x0 + 104, y + 22, 10, P.ok, 'left', G.FONT, 800); } }    
+      { const J = (S().JB || []).filter(o => o.k === 'dev' && o.id === id && o.item === k); if (J.length) { const add = J.reduce((a2, o) => a2 + (o.v || 0), 0); G.txt(J.map(o => o.n).join('、') + ' 執行中，下回合約 ' + Math.round(Math.min(cp, v + add)), x0 + 104, y + 22, 10, P.ok, 'left', G.FONT, 800); } }    
       X.btn(x0 + w - 56, y - 2, 56, 32, '開發', () => X.panel({ k: 'pickH', id, item: k, back: p }), { fs: 13, off: v >= cp || !fs.cmd, why: v >= cp ? '已達上限' : '命令不足' }); y += 36; });
     y += 4; K.icon('icon_gold', x0 + 9, y + 6, 18); G.txt('每次 ' + N.dev.cost, x0 + 22, y + 7, 12, P.sub); y += 30;
      
@@ -9221,7 +9514,7 @@ G.TK = G.TK || {};
         else if (b.k === '_zu') detail = (x2, y, w) => G.txt('還有 ' + b.n + ' 種組合町未發現', x2, y + 14, 15, SUB, 'left', G.FONT_S, 900);
         else { const off = b.off > S().t, ing = b.i === -2 || !!TK.qBld(x, b.i), mul = b.i >= 0 && !off ? CG().mul(x, b.i) : 1, src = b.i >= 0 ? (CG().bonOf(x, b.i).src || []) : [];
           detail = (x2, y, w, h) => { const nm = b.i === -3 ? ((((N.city || {}).feat || {})[b.fid]) || [''])[0] : N.bld[b.k].n; G.txt(nm, x2, y + 14, 18, INK, 'left', G.FONT_S, 900); if (b.lv) G.txt('Lv' + b.lv, x2 + w, y + 14, 15, AC, 'right', G.FONT_S, 900);
-            CARD.kv(x2, y + 34, w, [['效果', b.i === -1 ? '建築上限 ' + TK.slots(x) + ' 棟' : b.i === -3 ? '特色建築' : EF[b.k] || '—'], ['狀態', ing ? '施工中' : off ? '移建中，下回合恢復' : '運作中', ing || off ? '#9a5a10' : OK], ...(b.i >= 0 ? [['加成', '×' + mul.toFixed(2), mul >= 1.005 ? OK : mul <= 0.995 ? NG : NAVY]] : []), ...src.slice(0, 2).map(q => ['來源', q[0] + (typeof q[1] === 'number' ? '　+' + Math.round(q[1] * 100) + '%' : q[1] ? '　' + q[1] : ''), OK])], 28); };
+            CARD.kv(x2, y + 34, w, [['效果', b.i === -1 ? '建築上限 ' + TK.slots(x) + ' 棟' : b.i === -3 ? featTxt(b.fid).join(' ') : EF[b.k] || '—'], ['狀態', ing ? '施工中' : off ? '移建中，下回合恢復' : '運作中', ing || off ? '#9a5a10' : OK], ...(b.i >= 0 ? [['加成', '×' + mul.toFixed(2), mul >= 1.005 ? OK : mul <= 0.995 ? NG : NAVY]] : []), ...src.slice(0, 2).map(q => ['來源', q[0] + (typeof q[1] === 'number' ? '　+' + Math.round(q[1] * 100) + '%' : q[1] ? '　' + q[1] : ''), OK])], 28); };
           act = ['前往', () => goT(b.t)]; } }
       hint = '點「前往」回城內看這一格'; }
     else if (p.tab === 'inc') { const { rows: L, inc, sf } = incRows(id); head = '收入來源'; cols = [{ t: '每回合', w: 84 }, { t: '加成', w: 60 }]; empty = '沒有收入';
@@ -9235,14 +9528,15 @@ G.TK = G.TK || {};
       if (e) { const [who, t] = logTxt(e); detail = (x2, y, w) => { G.txt('第 ' + TK.year(e.t) + ' 年 ' + sea[TK.season(e.t)], x2, y + 12, 14, SUB, 'left', G.FONT_S, 900); const c = ctx2(); c.font = `900 ${16 * G.FS()}px ${G.FONT_S}`; CARD.lines(t, w).slice(0, 4).forEach((s2, i) => G.txt(s2, x2, y + 44 + i * 26, 16, INK, 'left', G.FONT_S, 900)); if (who) G.txt(who, x2 + w, y + 12, 14, AC, 'right', G.FONT_S, 900); }; }
       hint = '這座城最近的消息'; }
     const inc = TK.siteIncome(id);
-    CARD.split({ scene: 'workshop', cul: TK.CARD.cul ? TK.CARD.cul(id) : 'jp', title: { fac: '設施一覽', inc: '收支', log: '旬報' }[p.tab], seal: '城', sub: M().siteName(id), stats: [['金', '+' + Math.round(inc.gold || 0)], ['糧', '+' + Math.round(inc.food || 0)]],
-      tabs: [['fac', '設施一覽'], ['inc', '收支'], ['log', '旬報']], tab: p.tab, onTab: k => { p.tab = k; p.sel = null; p.det = false; }, head, cols, rows, sel: p.sel, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty, detail, hint, act, back: () => { U.V.pnl = cp || null; } }); };
+    CARD.split({ scene: 'workshop', cul: TK.CARD.cul ? TK.CARD.cul(id) : 'jp', title: { fac: '設施一覽', inc: '收支', log: '近況' }[p.tab], seal: '城', sub: M().siteName(id), stats: [['金', '+' + Math.round(inc.gold || 0)], ['糧', '+' + Math.round(inc.food || 0)]],
+      tabs: [['fac', '設施一覽'], ['inc', '收支'], ['log', '近況']], tab: p.tab, onTab: k => { p.tab = k; p.sel = null; p.det = false; }, head, cols, rows, sel: p.sel, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty, detail, hint, act, back: () => { U.V.pnl = cp || null; } }); };
   U.ext.city = p => { if (!S().X[p.id]) return draw(p); CG().fix(p.id); return CG().hold ? CG().hold(p.id, () => draw(p)) : draw(p); };    
   for (const k of ['bg', 'pan', 'rel', 'zoom', 'esc']) U.ext.city[k] = draw[k];    
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("419_tk_city_ui.js："+(e&&e.message));console.error("419_tk_city_ui.js",e)}
 try{(function(){
+
 
 
 
@@ -9461,6 +9755,9 @@ G.TK = G.TK || {};
     if (c.cat) { let a = SHP[c.cat] || 'arc'; if (c.cat === '28' && /shield|dr|buff/.test(pk)) a = 'buff'; if (c.cat === '15' && pk === 'heal') a = 'heal'; return a; }
     const p = C.prof(n), e = p && p[k.slice(1)], m = e && /^(S[1-4]|U)\b/.exec(e.src || ''), r = m && p.src && p.src[m[1]];    
     return (r && RTY[r.ty]) || (pk === 'heal' ? 'heal' : pk === 'shield' || pk === 'dr' ? 'buff' : 'arc'); }
+   
+  const WH = { dash: '往前衝，打到一路上的敵人', arc: '攻擊前方近處的敵人', shot: '射向遠處，打中前方的敵人', circle: '在敵人腳下放出範圍攻擊', ring: '攻擊四周的敵人', pillar: '落雷攻擊敵人', buff: '給附近的隊友護盾', heal: '替附近的隊友補血', rally: '附近的隊友攻擊提高', summon: '召喚同伴一起戰鬥', ultR: '四周大範圍攻擊', ultS: '往遠處大範圍攻擊', ult: '大範圍攻擊' };
+  C.what = (n, k) => { try { const c = C.card(n, k) || (C.D && C.D.cards[k]); if (!c) return ''; const u = k === '@u' || c.pool === 'ult' || k === (C.keys(n) || {}).u; return WH[shapeOf(n, k, c, u ? 'ult' : '')] || ''; } catch (e) { return ''; } };
   function epOf(n, k, c) { const out = []; for (const s of (c.srcs || [])) for (const t of String(s.fx || '').split(',')) { const m = /^ep_([A-Z]{1,3}\d(?:_\d+)?)$/.exec(t.trim()); if (m && !out.includes(m[1])) out.push(m[1]); } return out.slice(0, 4); }
   function rosterFx(n, k) { const p = C.prof(n); if (!p) return null; const e = p[k === (C.keys(n) || {}).u ? 'u' : k === (C.keys(n) || {}).s2 ? 's2' : 's1'], m = e && /·\s*(\S+)$/.exec(e.src || ''); return m ? m[1].replace('／', '|') : null; }
   C.kit = function (q, base) { const sn = q._snap || (q._snap = C.snap(q.n)); if (!sn) return null; const sk = [], SL = ['c1', 'c2', 'c3', 'skA'];
@@ -9529,6 +9826,8 @@ G.TK = G.TK || {};
       if (seal) { const sh = sw * 1.05, sx = gx + tw + gap, sy = cy - sh / 2; c.fillStyle = '#a8321f'; G.rr(sx, sy, sw, sh, 2); c.fill(); c.strokeStyle = 'rgba(255,225,190,.75)'; c.lineWidth = 1; G.rr(sx + 2, sy + 2, sw - 4, sh - 4, 1); c.stroke(); G.txt(seal, sx + sw / 2, cy + 1, sw * 0.74 / G.FS(), '#fbefd9', 'center', G.FONT_S, 900); }
       if (o.lock) { c.fillStyle = 'rgba(10,8,6,.55)'; G.rr(x, y, w, h, 8); c.fill(); G.txt(o.lock, x + w / 2, y + h / 2, 14, '#f3e3c0', 'center', G.FONT_S, 900); } }
     C.face = face;
+     
+    C.thumb = (no, x, y, w, a) => { const i = img('cat' + no); if (!i) return false; const c = ctx(), iw = i.naturalWidth, ih = i.naturalHeight, s = Math.min(iw, ih) * 0.72; c.save(); c.globalAlpha *= a === undefined ? 1 : a; c.drawImage(i, (iw - s) / 2, ih * 0.38 - s / 2, s, s, x, y, w, w); c.restore(); return true; };
     const wrap = (t, x, y, w, fs, col, max, lh) => { const c = ctx(); c.font = `800 ${fs * G.FS()}px ${G.FONT_S}`; let L = []; if (String(t).includes('　')) { let cur = ''; for (const tk of String(t).split('　')) { const nx = cur ? cur + '　' + tk : tk; if (c.measureText(nx).width > w && cur) { L.push(cur); cur = tk; } else cur = nx; } if (cur) L.push(cur); L = L.flatMap(q => c.measureText(q).width > w ? CARD.lines(q, w) : [q]); } else L = CARD.lines(t, w); L = L.slice(0, max || 3);     L.forEach((q, i) => G.txt(q, x, y + i * (lh || fs + 6), fs, col, 'left', G.FONT_S, 800)); return L.length * (lh || fs + 6); };
     const catN = (n, k) => C.catNo(n, k);
     const optName = (n, o) => o.t === 'up' ? (o.k ? C.nm(n, o.k) : '強化招式') : C.nm(n, o.k);
@@ -9549,7 +9848,7 @@ G.TK = G.TK || {};
               if (up) { if (k0) { yy += wrap(C.nm(n, k0), tx, yy, tw, 16, INK, 1); yy += wrap(C.upTxt(n, k0), tx, yy, tw, 14, NAVY, 3); G.txt('只強化選中的一招', tx, yy + 4, 12, SUB, 'left', G.FONT_S, 800); } }
               else { yy += wrap((k0 ? C.nm(n, k0) + ' ' + ROM[C.lvOf(n, k0)] + ' → ' : '') + C.nm(n, nk) + ' 壹', tx, yy, tw, 15, INK, 2);
                 const cdA = k0 ? C.cdS(n, k0) : null, cdB = C.cdS(n, nk); if (cdB != null) { G.txt('冷卻 ' + (cdA != null ? cdA + ' 秒 → ' : '') + cdB + ' 秒', tx, yy, 14, NAVY, 'left', G.FONT_S, 900); yy += 22; }
-                yy += wrap(C.card(n, nk).up + '　' + C.lvTxt(n, nk, 1), tx, yy, tw, 13, SUB, 2);
+                { const wt = C.what(n, nk); if (wt) yy += wrap(wt, tx, yy, tw, 14, INK, 2); } yy += wrap(C.card(n, nk).up + '　' + C.lvTxt(n, nk, 1), tx, yy, tw, 13, SUB, 2);
                 if (k0) wrap(C.nm(n, k0) + '保留原等級，戰前可換回', tx, yy, tw, 12, '#8a5a12', 2); } },
           hint: up ? (bad ? (k0 ? '這招已滿級' : '空位不能強化') : C.nm(n, k0) + ' ' + ROM[C.lvOf(n, k0)] + ' → ' + ROM[C.lvOf(n, k0) + 1]) : (k0 ? '換下 ' + C.nm(n, k0) : '放進第 ' + (p.slot + 1) + ' 格'),
           backT: '返回', back: () => { p.step = 0; p.slot = null; },
@@ -9563,7 +9862,7 @@ G.TK = G.TK || {};
           X.push({ x, y, w: cw2, h: ch, t: 'card_' + i, f: () => { p.i = i; } }); });
         if (nar && L2.length > 1) { CARD.btn(ix, y + ch / 2 - 16, 32, 32, '‹', () => { p.i = (p.i + L2.length - 1) % L2.length; }, { fs: 16 }); CARD.btn(ix + iw - 32, y + ch / 2 - 16, 32, 32, '›', () => { p.i = (p.i + 1) % L2.length; }, { fs: 16 }); G.txt((p.i + 1) + '／' + L2.length, ix + iw / 2, y + ch + 12, 12, SUB, 'center', G.FONT_S, 900); } };
       const up = op.t === 'up', k1 = up ? op.k : op.k, more = L.length - 1;
-      const hint = up ? (op.k ? C.upTxt(n, op.k) : '選一招在裝、未滿級的招式強化') : (C.card(n, op.k).up + '　' + C.lvTxt(n, op.k, 1) + (C.cdS(n, op.k) != null ? '　冷卻 ' + C.cdS(n, op.k) + ' 秒' : ''));
+      const hint = up ? (op.k ? C.upTxt(n, op.k) : '選一招在裝、未滿級的招式強化') : ((C.what(n, op.k) ? C.what(n, op.k) + '　' : '') + C.card(n, op.k).up + '　' + C.lvTxt(n, op.k, 1) + (C.cdS(n, op.k) != null ? '　冷卻 ' + C.cdS(n, op.k) + ' 秒' : ''));
       CARD.split({ scene: 'hall', cul: cul(n), title: uk ? '習得奧義' : '習得招式', seal: uk ? '奧' : '招', sub: n + '　Lv ' + h.lv + (more ? '　（另有 ' + more + ' 位）' : ''), lwk: 0.66, noX: 1, leftBody, sel: 0, rows: [],
         right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n + '　Lv ' + h.lv,
         detail: (x2, y, w, hh) => { let yy = y + 10; yy += wrap(optName(n, op), x2, yy, w, 17, INK, 2) + 4; yy += wrap(hint, x2, yy, w, 13, NAVY, 3) + 4;
@@ -9612,7 +9911,7 @@ G.TK = G.TK || {};
         right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n,
         detail: (x2, y, w, hh) => { const k = p.tab === 'u' ? sel : p.pick == null ? r.slots[sel] : (sel === '_none' ? null : sel); if (!k) { G.txt(p.pick == null ? '空位' : '這格空著', x2, y + 14, 16, SUB, 'left', G.FONT_S, 900); return; } const c = C.card(n, k), lv = r.known[k];
           const fw = w >= 260 ? Math.min(96, w * 0.3, (hh - 8) / 1.406) : 0; if (fw) { face(x2, y + 4, fw, fw * 1.406, { name: C.nm(n, k), lv: ROM[lv], fr: c.hid ? 'h' : isU(k) ? 'u' : 'n', ci: catN(n, k) }); x2 += fw + 12; w -= fw + 12; }    
-          let yy = y + 4; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; yy += wrap(c.up + '　' + ['壹', '貳', '參'].map((t, i) => t + ' ' + C.lvTxt(n, k, i + 1)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
+          let yy = y + 4; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; { const wt = C.what(n, k); if (wt) yy += wrap(wt, x2, yy, w, 14, INK, 2) + 2; } yy += wrap(c.up + '　' + ['壹', '貳', '參'].map((t, i) => t + ' ' + C.lvTxt(n, k, i + 1)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
           if (C.cdS(n, k) != null) yy += wrap('冷卻 ' + C.cdS(n, k) + ' 秒', x2, yy, w, 13, SUB, 1); if (c.rule) wrap(c.rule, x2, yy + 2, w, 12, SUB, Math.max(1, Math.floor((y + hh - yy - 6) / 18)), 18); },
         hint: pend ? '有待選的招式' : p.tab === 'u' ? '奧義只能裝一招' : p.pick == null ? '點格子，戰前可自由換已學的招' : '選要放進第 ' + (p.slot + 1) + ' 格的招',
         sec: pend ? ['選招式', () => { U.V.pnl = { k: 'v2cards', n, back: p }; }] : null,
@@ -9623,4 +9922,4 @@ G.TK = G.TK || {};
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("436_tk_skillcards.js："+(e&&e.message));console.error("436_tk_skillcards.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[50,"401_tk_data.js"],[83,"402_tk_map.js"],[278,"403_tk_turn.js"],[474,"404_tk_city.js"],[616,"405_tk_army.js"],[727,"406_tk_war.js"],[1036,"407_tk_port.js"],[1090,"408_tk_kit.js"],[1144,"409_tk_battle.js"],[1584,"410_tk_tech.js"],[1676,"411_tk_ctrl.js"],[1964,"412_tk_hero.js"],[2207,"413_tk_ui.js"],[2894,"414_tk_battle_ui.js"],[3254,"416_tk_hero_ui.js"],[3472,"417_tk_diplo.js"],[3692,"418_tk_diplo_ui.js"],[3873,"420_tk_city_grid.js"],[4166,"421_tk_city_life.js"],[4466,"422_tk_explore.js"],[4598,"423_tk_intel.js"],[4700,"424_tk_rein.js"],[4770,"425_tk_deal.js"],[4871,"426_tk_nego.js"],[5089,"427_tk_wall.js"],[5145,"428_tk_job.js"],[5188,"430_tk_live.js"],[5372,"431_tk_kassen.js"],[7100,"432_tk_zone.js"],[7239,"433_tk_test.js"],[7294,"434_tk_news.js"],[7425,"435_tk_card.js"],[8374,"432_tk_siege.js"],[8598,"419_tk_city_ui.js"],[9246,"436_tk_skillcards.js"]];
+(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[51,"401_tk_data.js"],[84,"402_tk_map.js"],[279,"403_tk_turn.js"],[490,"404_tk_city.js"],[643,"405_tk_army.js"],[783,"406_tk_war.js"],[1090,"407_tk_port.js"],[1144,"408_tk_kit.js"],[1198,"409_tk_battle.js"],[1638,"410_tk_tech.js"],[1747,"411_tk_ctrl.js"],[2035,"412_tk_hero.js"],[2286,"413_tk_ui.js"],[2979,"414_tk_battle_ui.js"],[3341,"416_tk_hero_ui.js"],[3559,"417_tk_diplo.js"],[3783,"418_tk_diplo_ui.js"],[3964,"420_tk_city_grid.js"],[4257,"421_tk_city_life.js"],[4557,"422_tk_explore.js"],[4691,"423_tk_intel.js"],[4795,"424_tk_rein.js"],[4865,"425_tk_deal.js"],[4967,"426_tk_nego.js"],[5190,"427_tk_wall.js"],[5246,"428_tk_job.js"],[5289,"430_tk_live.js"],[5487,"431_tk_kassen.js"],[7353,"432_tk_zone.js"],[7493,"433_tk_test.js"],[7548,"434_tk_news.js"],[7685,"435_tk_card.js"],[8661,"432_tk_siege.js"],[8889,"419_tk_city_ui.js"],[9539,"436_tk_skillcards.js"]];

@@ -990,9 +990,9 @@ try{(function(){
   'use strict';
   const ctx = G.ctx, H = G.H, SC = G.SC, A = G.ANIM, TK = 1000 / 60, M = G.MENU, GR = G.GROW;
   if (!GR || !M) return;
-  const IDS = { sterne: { n: '斯特恩', key: 'sk_sterne', fac: '長劍', desc: '紅披風的劍士。換上後，任何武器都會顯示這個外觀（招式與特效不變）。' },
-    mont: { n: '蒙特', key: 'sk_mont', fac: '龍首槍', desc: '白毛披肩的槍兵。換上後，任何武器都會顯示這個外觀（招式與特效不變）。' },
-    ramza: { n: '拉薩姆', key: 'sk_ramza', fac: '細劍', desc: '藍衣白披風的劍士。換上後，任何武器都會顯示這個外觀（招式與特效不變）。' } };
+  const IDS = { sterne: { n: '斯特恩', key: 'sk_sterne', fac: '長劍', desc: '紅披風的劍士。' },
+    mont: { n: '蒙特', key: 'sk_mont', fac: '龍首槍', desc: '白毛披肩的槍兵。' },
+    ramza: { n: '拉薩姆', key: 'sk_ramza', fac: '細劍', desc: '藍衣白披風的劍士。' } };
   const F = () => G.SAVE.data.flags || {};
   let clT = -1e9, clV = false;
   const unlocked = () => { if (Math.abs(G.t - clT) >= 120) { clT = G.t; const f = F(); clV = !!f.gameClear || Object.keys(f).some(k => /^clear_/.test(k) && f[k]); } return clV || !!F().leonOpen || !!(G.CHEAT && G.CHEAT.on.unlock); };
@@ -2472,6 +2472,7 @@ try{(function(){
 
 
 
+
 (function () {
   'use strict';
   const Q = G.QST, SC = G.SC, F = () => G.SAVE.data.flags; if (!Q || !SC) return;
@@ -2544,7 +2545,7 @@ try{(function(){
       const left = Math.max(0, Math.ceil((o.T - o.t) / 60)), mm = Math.floor(left / 60), ss = ('0' + (left % 60)).slice(-2);
       D.hud = o.title + '　剩下 ' + mm + ':' + ss; c.restore(); return r; }; })();
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 60); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); if (D.on && SC.id === D.on.map && D.hud && G.mode === 'play' && !G.DLG.active()) G.SUMI.note(D.hud); return r; }; })();
-  const ob0 = G.STORY.objective && G.STORY.objective.bind(G.STORY); if (ob0) G.STORY.objective = function () { const o = D.on; if (o && SC.id === o.map) return o.title + '　守住' + o.G.map(g => g.name).join('、'); return ob0(); };
+  const ob0 = G.STORY.objective && G.STORY.objective.bind(G.STORY); if (ob0) G.STORY.objective = function () { const o = D.on; if (!G._mainOnly && o && SC.id === o.map) return o.title + '　守住' + o.G.map(g => g.name).join('、'); return ob0(); };
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter; G.STORY.onEnter = function () { if (D.on) { D.on = null; resafe(); D.stash = []; } if (D.amList) { D.amList = null; } if (D.hid) { D.hid = 0; quiet(); }     D.allies = []; D.manual = 0; return en0.apply(this, arguments); }; })();
 
 
@@ -2819,7 +2820,7 @@ try{(function(){
     return null; }
   function talk() { const x = qs();
     if (!x) { const no = notYet(); if (no) return G.DLG.start(no);
-      return G.DLG.start(OPEN(), () => { Q.start(QID); G.RPG.d().track = QID; dirty(); G.UI.banner('接下任務', '雪的歸來'); }); }
+      return G.DLG.start(OPEN(), () => { Q.start(QID); dirty(); G.UI.banner('接下任務', '雪的歸來'); }); }
     if (x.done) return G.DLG.start([say('seimei', '寶珠，已經不需要任何人去補了。')]);
     if (x.s === 0) { const miss = [], a = !F().ng2_ten, b = !F().ng2_chi, n = NG2.shinN();
       if (a || b) miss.push(a && b ? '兩處祕境的地脈之力' : a ? '天之脈（形代御前的祕境）' : '地之脈（道反之大神的祕境）'); if (n < 3) miss.push('真・三神器（還差 ' + (3 - n) + ' 件，找砂狐）');
@@ -5333,7 +5334,7 @@ try{(function(){
     spr(ctx, 'k_combo', w + 27, 10, 50, { col: '#0c0908', a: 0.75 * a, rot: -0.1 }); spr(ctx, 'k_combo', w + 26, 9, 50, { col: T.lab, a, rot: -0.1 });
     if (T.kj && tt < 34) { const z = slam(tt, 2.6), b = tt > 24 ? 1 - (tt - 24) / 10 : 1; spr(ctx, 'k_kiwami', w + 72, -16, 62 * z, { col: '#fff4e0', a: a * b, rot: 0.08 }); spr(ctx, 'k_kiwami', w + 71, -17, 58 * z, { col: '#c3231a', a: a * b, rot: 0.08 }); }
     const lf = on ? cl(1 - idle / IK.keepT, 0, 1) : 0; if (lf > 0) spr(ctx, 'brush_c', 58, 27, 124, { q: lf, a: 0.85 * a, col: ti >= 2 ? T.lab : '#fbf3e0' });
-    const b = IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', 2, 40, 11.5, '#ffe9b0', 'left', G.FONT_S, 900); ctx.restore(); }
+    const b = G.TK && G.TK.LIVE && G.TK.LIVE.on ? 0 : IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', 2, 40, 11.5, '#ffe9b0', 'left', G.FONT_S, 900); ctx.restore(); }
   (function hu() { if (!G.UI || !G.UI.draw) return setTimeout(hu, 80);
     const ud = G.UI.draw; G.UI.draw = function () { try { IK.late(); } catch (x) { if (!IK.err) IK.err = String(x && x.stack || x); } const r = ud.apply(this, arguments); if (IK.on && G.mode === 'play') try { drawCombo(); if (G.t - flashT < 3) { const c = G.ctx; c.save(); c.globalAlpha = 0.28 * (1 - (G.t - flashT) / 3); c.fillStyle = '#fffaf0'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } } catch (x) { } return r; }; })();
    
@@ -12909,9 +12910,9 @@ try{(function(){
 (function () {
   const F = () => G.SAVE.data.flags, d = () => G.RPG.d(), say = (who, text) => ({ who, text });
   const cheat = () => !!(G.CHEAT && G.CHEAT.on.unlock);
-  const SK = { norse: { n: '北歐符文劍戰士', key: 'sk_norse', bust: 'bust_sk_norse', fac: '符文劍', desc: '狼毛披肩、刻著符文的長劍。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', how: '芙蕾雅的商店（英靈之證 120）', cur: 'eiyu', cost: 120, by: '芙蕾雅' },
-    hoplite: { n: '雅典娜的祝福', key: 'sk_hoplite', bust: 'bust_sk_hoplite', fac: '長槍與圓盾', desc: '青銅胸甲、紅披風、獅紋圓盾。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', how: '雅典娜兌換（神諭石 30）', cur: 'olk', cost: 30, by: '雅典娜' },
-    hunter: { n: '父親的威光', key: 'sk_hunter', bust: 'bust_sk_hunter', fac: '細劍', desc: '黑色哥德長大衣、紅襯披風、金柄細劍。換上後，任何武器都會顯示這個外觀（招式與特效不變）。和阿魯卡多之劍、閃爍的金戒指一起裝備，可以魔獸化。', how: '亞瑟兌換（獵魔徽章 30）', cur: 'vpk', cost: 30, by: '亞瑟' } };
+  const SK = { norse: { n: '北歐符文劍戰士', key: 'sk_norse', bust: 'bust_sk_norse', fac: '符文劍', desc: '狼毛披肩、刻著符文的長劍。', how: '芙蕾雅的商店（英靈之證 120）', cur: 'eiyu', cost: 120, by: '芙蕾雅' },
+    hoplite: { n: '雅典娜的祝福', key: 'sk_hoplite', bust: 'bust_sk_hoplite', fac: '長槍與圓盾', desc: '青銅胸甲、紅披風、獅紋圓盾。', how: '雅典娜兌換（神諭石 30）', cur: 'olk', cost: 30, by: '雅典娜' },
+    hunter: { n: '父親的威光', key: 'sk_hunter', bust: 'bust_sk_hunter', fac: '細劍', desc: '黑色哥德長大衣、紅襯披風、金柄細劍。', st: ['魔獸化', '阿魯卡多之劍・閃爍的金戒指'], how: '亞瑟兌換（獵魔徽章 30）', cur: 'vpk', cost: 30, by: '亞瑟' } };
   (function reg(n) { const S = G.SKIN2; if (!S || !S.IDS) { if ((n || 0) < 300) setTimeout(() => reg((n || 0) + 1), 50); return; }
     for (const id in SK) S.IDS[id] = Object.assign({}, SK[id], { lock: () => !!F()['sk_' + id] || cheat() }); })();
 
@@ -12922,8 +12923,8 @@ try{(function(){
     const line = id === 'norse' ? [say('芙蕾雅', '北方的戰士都穿這個。……你穿起來，比我想的還像樣。'), say('奧丁', '（遠處傳來一聲低笑）那把刀，配得上英靈殿的披肩。')]
       : id === 'hunter' ? [say('亞瑟', '……這件大衣，是很久以前一位客人留下的。說是「父親的東西，我不想再穿」。'), say('塞拉', '穿上看看？……嗯，比他還適合。'), say('亞瑟', '別告訴城堡裡的那位。他會不高興。')]
       : [say('雅典娜', '這是我年輕時，給第一位英雄的祝福。'), say('雅典娜', '……現在，給你。')];
-    G.DLG.start(line.concat([{ choice: [{ label: '現在換上', then: [{ do: () => { if (G.LEON && G.LEON.on && G.LEON.on() && G.LEON.setOn) G.LEON.setOn(0); G.GROW.setSkin(id); } }] }, { label: '之後再換（角色 › 職業）', then: [] }] }]));
-    G.UI.banner('獲得外觀　' + s.n, '角色 › 職業 清單可以切換'); }
+    G.DLG.start(line.concat([{ choice: [{ label: '現在換上', then: [{ do: () => { if (G.LEON && G.LEON.on && G.LEON.on() && G.LEON.setOn) G.LEON.setOn(0); G.GROW.setSkin(id); } }] }, { label: '之後再換', then: [] }] }]));
+    G.UI.banner('獲得外觀　' + s.n, ''); }
   G.SKIN3X = { SK, has, buy };
   const opt = (id, back) => ({ label: '外觀：' + SK[id].n + (has(id) ? '（已擁有）' : '　' + SK[id].cost), then: [{ do: () => { if (has(id)) { G.UI.toast('已經擁有了'); return back && back(); }
     G.DLG.start([{ who: '', text: '（' + SK[id].desc + '）' }, { choice: [{ label: '交換（' + SK[id].cost + '）', then: [{ do: () => buy(id, back) }] }, { label: '再看看', then: [{ do: back }] }] }]); } }] });
@@ -13874,7 +13875,7 @@ try{(function(){
     return L; };
   const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
   const clip = (un, n, s) => (s && s.cl && un && un.act && un.act[s.cl[n]]) || clip0(un, n);
-  function hurt(s, d) { if (s.hp <= 0 || s.off || s.tkInv > G.t) return; if (s.tkSh > G.t) d *= 0.6;         s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
+  function hurt(s, d, src) { if (s.hp <= 0 || s.off || s.tkInv > G.t) return; if (s.tkSh > G.t) d *= 0.6;         s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
     if (s.hp <= 0) { if (s.onDown) { s.hp = 1; try { s.onDown(s); } catch (x) {} } else if (s.mortal) { s.hp = 0; s.st = 'dead'; s.t = 0; } else { s.hp = 1; s.ret = 1; } } else if (!s.mortal && !s.onDown && s.hp < s.hpMax * 0.25) s.ret = 1;
     if (s.st !== 'atk' && s.st !== 'dead' && !(s.name && s.name !== '士兵' && s.hp > s.hpMax * 0.3)) { s.st = 'hurt'; s.t = 0; } }
   function step(s) { s.t++; if (s.fl > 0) s.fl--; const un = unit(s.u); if (s.st === 'dead') return; const k = HH() * SC.depth(s.y);
@@ -13886,25 +13887,27 @@ try{(function(){
         if (!s.rg && G.TK && G.TK.LIVE && G.TK.LIVE.on) { const R = k * 1.9, L = foes().filter(o => o.st !== 'dead' && o.hp > 0 && (o.x - s.x) * s.face > -k * 0.3 && (o.x - s.x) * s.face < R && Math.abs(o.y - s.y) < k * 0.75);
           for (const o of L) G.damageOni(o, (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (o.bb || o.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.sw) { try { s.sw(s, L, k); } catch (x) {} } else if (L.length && s.hfx) { try { s.hfx(s, L[0], k); } catch (x) {} } else if (L.length && s.cmb && G.spawnFx) G.spawnFx(['weapon_cut_a', 'weapon_cut_b', 'weapon_thrust_a'][s._rq || 0], 0, L[0].x, L[0].y - k * 0.45, s.face, SC.depth(L[0].y) * (s._rq === 2 ? 1.5 : 1.15));     }
+        else if (s.rg && s.hfx && s.hfx.fly && G.TK && G.TK.LIVE && G.TK.LIVE.on) { const ok = e && e.st !== 'dead' && e.hp > 0, tx = ok ? e : { x: s.x + s.face * k * 5, y: s.y }, rk = s._rk || 1; try { s.hfx(s, tx, k); } catch (x) {}
+          if (ok) G.TK.KZ.later(s.hfx.fly, () => { if (e.st !== 'dead' && e.hp > 0) G.damageOni(e, 1.4 * rk * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atk, crit: 5, critD: 150 }); }); }
         else if (e && e.st !== 'dead' && e.hp > 0) {
           G.damageOni(e, (s.rg ? 1.4 : 1) * (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.hfx) { try { s.hfx(s, e, k); } catch (x) {} } else if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }
       if (ms >= dur) { s.st = 'idle'; s.t = 0; if (!nm) s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }
     if (s.cd > 0) s.cd--;
     if (s.tkCtl) { const c = s.tkCtl; if (c.k && s.cd <= 0) { c.k = null; let b = null, bd = 1e9; for (const e of foes()) { const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } }
-        if (b && bd < k * (s.rg ? 6 : 2.2)) { s.tg = b; s.face = b.x >= s.x ? 1 : -1; } else s.tg = s.rg ? null : s.tg;
-        if (!s.rg || s.tg) { s.st = 'atk'; s.t = 0; s.hit = 0; s.mv = 0; s.cd = 18; if (s.cmb) { rot(s, un); if (s._rq < 2) s.cd = 8; } return; } }
+        if (b && bd < k * (s.rg ? 6 : 2.2)) { s.tg = b; s.face = b.x >= s.x ? 1 : -1; } else s.tg = s.rg ? null : s.tg; const lv9 = !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
+        if (!s.rg || s.tg || lv9) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; s.mv = 0; s.cd = 18; if (s.cmb) { rot(s, un); if (s._rq < 2) s.cd = 8; } return; } }
       c.k = null; if (Math.hypot(c.vx, c.vy) > 0.15) { move(s, s.x + c.vx * 80, s.y + c.vy * 80, k); s.hx = s.x; s.hy = s.y; } else s.mv = 0; return; }
 
     if (s.off) { s.tg = null; move(s, s.hx, s.hy, k); return; }
     if (s.ret) { if (s.hp < s.hpMax && s.t % 60 === 0) s.hp = Math.min(s.hpMax, s.hp + s.hpMax * 0.03); if (s.hp >= s.hpMax * 0.7) s.ret = 0; else { move(s, s.hx, s.hy, k); return; } }
 
-    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 15 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;     const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4); if (d < bd) { bd = d; b = e; } } s.tg = b; }
+    if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 15 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;     const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) + (G.MALLY.bias ? G.MALLY.bias(s, e) : 0); if (d < bd) { bd = d; b = e; } } s.tg = b; }
     let e = s.tg; if (!e) { move(s, s.hx, s.hy, k); return; }
     if (G.TK && G.TK.SG && G.TK.SG.viaM) { const v = G.TK.SG.viaM(s, e); if (v && v.mp) { move(s, v.x, v.y, k); if (v.cross) v.cross(s); return; } if (v) e = s.tg = v; }
     const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.7 + bx,     dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
     s.face = Math.sign(dx) || s.face;
-    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }
+    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }
     else move(s, e.x - Math.sign(dx || 1) * (s.rg ? k * 3 : k * 0.5 + bx), e.y + ((s.ph % 3) - 1) * 6, k);
 
     if (!s.noTick && --s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); if ((o.elite || o.bb || o.boss) && G.knockAlly) G.knockAlly(s, o.x, o.y, o.bb || o.boss ? 1.4 : 1.0, 0); } } }
@@ -21877,7 +21880,7 @@ try{(function(){
       const k = HH() * S(e.y); if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.5) < k * 2.2) continue; const dx = g.x - e.x, dy = g.y + 20 - e.y, d = Math.hypot(dx, dy); if (d < g.r * 0.7) continue;
       const v = Math.min(d, 1.1 * S(e.y)), nx = e.x + dx / d * v, ny = e.y + dy / d * v; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; e.face = Math.sign(dx) || e.face; } } }
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { step(); if (SC.id === CO && G.HW && G.HW.fight && G.HW.fight.guard) { const d = G.HW.fight.dur; march(G.HW.fight); bgState(d > 75 ? 0 : d > 50 ? 1 : d > 25 ? 2 : 3); } if (G.t % 60 === 0) wevTick(); } catch (x) { console.warn('hyakki', x); } };
-  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const o = HK.on; if (o && SC.id === o.map) return '百鬼夜行　' + Math.min(100, o.n) + '／100'; return ob0(); };
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const o = HK.on; if (!G._mainOnly && o && SC.id === o.map) return '百鬼夜行　' + Math.min(100, o.n) + '／100'; return ob0(); };
   (function hkN() { if (!G.drawNpc) return setTimeout(hkN, 60); const dn = G.drawNpc; G.drawNpc = function (n) { if (n && n.hkA && n.un && n.un.act[n.hkA] && n.st !== 'walk') { n.act = n.hkA; n.ms = (G.t - n.hkT0) * TK; } return dn.apply(this, arguments); }; })();
   (function hkD() { if (!G.drawLoot || !G.UI || !G.UI.draw) return setTimeout(hkD, 60); const d0 = G.drawLoot; G.drawLoot = function () { try { drawGround(); } catch (x) {} return d0.apply(this, arguments); };
     const u0 = G.UI.draw; G.UI.draw = function () { try { drawLan(); } catch (x) {} u0.apply(this, arguments); try { drawHud(); } catch (x) {} }; })();
@@ -22492,6 +22495,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const R = G.RPG, H = G.H, SC = G.SC, A = G.ANIM, MB = G.MEIBUTSU, TK = 1000 / 60; if (!R || !MB) return;
@@ -22519,7 +22523,7 @@ try{(function(){
 
 
   (function reg(n) { const S = G.SKIN2; if (!S || !S.IDS) { if ((n || 0) < 300) setTimeout(() => reg((n || 0) + 1), 60); return; }
-    S.IDS.dragon = { n: '磐守龍鎧', key: 'sk_dragon', fac: '太刀', bust: 'bust_soma_dragon', desc: '岩灰的龍鱗鎧、龍角岩冠。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', how: '擊敗腐化巨龍', lock: () => !!F().sk_dragon || cheat() }; })();
+    S.IDS.dragon = { n: '磐守龍鎧', key: 'sk_dragon', fac: '太刀', bust: 'bust_soma_dragon', desc: '岩灰的龍鱗鎧、龍角岩冠。', how: '擊敗腐化巨龍', lock: () => !!F().sk_dragon || cheat() }; })();
 
 
   const MN = { scale: '磐鱗片', cry: '腐化結晶', wick: '百鬼燈芯' };
@@ -22535,7 +22539,7 @@ try{(function(){
   DG.give = give;
   (function hkR() { const D = G.DRAGON; if (!D) return setTimeout(hkR, 200); D.reward = k => { const f = F();
       if (k === 'twins' && !f.dr_g1) { f.dr_g1 = 1; give('dr_kakushaku'); give('dr_sagiri'); G.UI.banner('兩片濕透的鱗', '赫灼の火繩、沙霧の濡れ注連'); }
-      if (k === 'dragon' && !f.dr_g2) { f.dr_g2 = 1; f.sk_dragon = 1; give('dr_armor'); G.UI.banner('磐守の龍鎧', '外觀「磐守龍鎧」可在 角色 › 職業 換上'); }
+      if (k === 'dragon' && !f.dr_g2) { f.dr_g2 = 1; f.sk_dragon = 1; give('dr_armor'); G.UI.banner('磐守の龍鎧', '獲得外觀「磐守龍鎧」'); }
       G.SAVE.markDirty(); }; })();
 
 
@@ -28859,4 +28863,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("364_foe_poise.js："+(e&&e.message));console.error("364_foe_poise.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1066,"177_fumu.js"],[1201,"178_fumu2.js"],[1415,"179_eqgrow.js"],[1457,"180_train10.js"],[1594,"181_ch3fox.js"],[1676,"182_hill.js"],[1759,"184_carrier.js"],[1816,"185_evfix.js"],[1938,"186_tune.js"],[1991,"187_norm2.js"],[2165,"188_uiv2.js"],[2290,"189_mapart.js"],[2458,"190_defend.js"],[2602,"191_rumor.js"],[2645,"192_kobun.js"],[2703,"193_storyfirst.js"],[2726,"194_ng2.js"],[3117,"195_book.js"],[3226,"196_jobskin.js"],[3294,"197_slow.js"],[3330,"198_hubrestore.js"],[3443,"199_hwrside.js"],[3658,"200_hwrhide.js"],[3924,"201_majin.js"],[4006,"202_ids.js"],[4115,"203_kzgear.js"],[4168,"204_yokai.js"],[4439,"205_yskill.js"],[5019,"206_hitreact.js"],[5067,"207_heroimpact.js"],[5124,"208_dmgnum.js"],[5184,"209_inkfx.js"],[5345,"210_yskill3.js"],[5813,"213_title.js"],[6140,"214_juice.js"],[6214,"215_ambient.js"],[6377,"217_mapfx.js"],[6567,"218_perfmon.js"],[6614,"219_glr.js"],[6848,"220_glfx.js"],[6908,"221_warnfx.js"],[7063,"222_gd_hraes.js"],[7210,"223_gd_sigrun.js"],[7326,"224_gd_oslin.js"],[7462,"225_gaiden.js"],[7747,"226_gd_fenrir.js"],[7905,"227_gd_jorm.js"],[8067,"228_gd_hel.js"],[8231,"229_gd_loki.js"],[8383,"230_gd_norns.js"],[8556,"231_gaiden2.js"],[8724,"232_gd_after.js"],[8928,"233_gd_scene.js"],[8973,"234_ragnarok.js"],[9151,"235_rg_war.js"],[9416,"236_ts_mobs.js"],[9521,"237_ts_story.js"],[9694,"238_ts_chiyou.js"],[9927,"239_ts_oni.js"],[10137,"240_gd_true.js"],[10177,"241_gd_art.js"],[10312,"242_rg_art.js"],[10400,"243_job2.js"],[10608,"244_rhythm.js"],[10648,"245_vp_base.js"],[10733,"246_vp_dracula.js"],[10966,"247_vp_story.js"],[11202,"248_vp_mobs.js"],[11321,"249_ol_base.js"],[11374,"250_ol_mobs.js"],[11503,"251_ol_bosses.js"],[11783,"252_ol_field.js"],[11845,"253_ol_arena.js"],[12180,"254_ol_story.js"],[12307,"255_xue_trip.js"],[12367,"256_items.js"],[12472,"257_eqskill.js"],[12586,"258_rewards.js"],[12684,"259_beast.js"],[12796,"260_flow.js"],[12840,"261_soma_wpn.js"],[12893,"262_skin3.js"],[12948,"263_portalfix.js"],[12975,"264_gdroam.js"],[13062,"265_gdlv.js"],[13087,"266_hwrcast.js"],[13110,"267_gdnpc.js"],[13179,"268_g12npc.js"],[13226,"269_gdobj.js"],[13272,"270_gdscene.js"],[13407,"271_gd_sigrun_npc.js"],[13545,"272_war_lite.js"],[13571,"273_toast_daily.js"],[13590,"274_rg_mix.js"],[13618,"275_gd_fix.js"],[13716,"276_hitfx_cap.js"],[13744,"277_rg_loot.js"],[13762,"278_rg_assist.js"],[13778,"279_ally_power.js"],[13818,"280_wev_gate.js"],[13843,"281_mapally.js"],[13934,"282_gd_guard.js"],[13957,"283_ch1_intro.js"],[14076,"284_balance.js"],[14252,"285_slots.js"],[14305,"286_support_hit.js"],[14337,"287_ring_clone.js"],[14419,"288_gd_pair.js"],[14502,"289_xshop.js"],[14546,"290_vp_g06.js"],[14588,"291_port_story.js"],[14884,"292_main_more.js"],[15552,"293_doma_more.js"],[15621,"294_yokai_more.js"],[15811,"295_newmaps.js"],[15981,"297_bufpop.js"],[16046,"298_ndheavy.js"],[16109,"300_anlock.js"],[16133,"301_gdfoes.js"],[16159,"302_runefx.js"],[16187,"303_eqsk2.js"],[16262,"304_slashfx.js"],[17333,"305_kat_rework.js"],[17422,"306_nod_rework.js"],[17649,"307_yari_rework.js"],[17837,"308_kat_lv.js"],[17918,"309_nag_rework.js"],[18158,"310_yumi_rework.js"],[18311,"320_teppo.js"],[18534,"313_hitfeel.js"],[18600,"216_sfx.js"],[18695,"324_stfx2.js"],[18874,"325_bestiary.js"],[19058,"330_combo2.js"],[19339,"331_movecombo.js"],[19484,"332_dojo.js"],[19650,"333_dojo_map.js"],[19909,"334_dojo_quest.js"],[20132,"335_dojo_board.js"],[20259,"336_kengo.js"],[20680,"338_kengo2.js"],[20856,"339_kengo_enemy.js"],[21015,"340_dojo_events.js"],[21130,"337_kengo_gear.js"],[21313,"341_fx_read.js"],[21421,"342_body2.js"],[21550,"343_hyakki.js"],[21977,"344_dragon_story.js"],[22237,"345_dragon_boss.js"],[22476,"346_dragon_gear.js"],[22683,"347_sz_boss.js"],[23274,"348_sz_maps.js"],[23535,"349_sz_folk.js"],[23724,"350_sz_story.js"],[24308,"351_sz_story2.js"],[26682,"352_sz_gear.js"],[26897,"353_elite_ai.js"],[27022,"354_sz_wev.js"],[27194,"355_sz_yokai.js"],[27378,"356_qstage.js"],[27737,"357_sz_chat.js"],[27976,"358_jxp.js"],[28029,"359_sz_ally.js"],[28089,"360_sz_follow.js"],[28183,"361_sz_lore.js"],[28403,"362_sz_scnfx.js"],[28561,"363_sz_defense.js"],[28731,"364_foe_poise.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1066,"177_fumu.js"],[1201,"178_fumu2.js"],[1415,"179_eqgrow.js"],[1457,"180_train10.js"],[1594,"181_ch3fox.js"],[1676,"182_hill.js"],[1759,"184_carrier.js"],[1816,"185_evfix.js"],[1938,"186_tune.js"],[1991,"187_norm2.js"],[2165,"188_uiv2.js"],[2290,"189_mapart.js"],[2458,"190_defend.js"],[2603,"191_rumor.js"],[2646,"192_kobun.js"],[2704,"193_storyfirst.js"],[2727,"194_ng2.js"],[3118,"195_book.js"],[3227,"196_jobskin.js"],[3295,"197_slow.js"],[3331,"198_hubrestore.js"],[3444,"199_hwrside.js"],[3659,"200_hwrhide.js"],[3925,"201_majin.js"],[4007,"202_ids.js"],[4116,"203_kzgear.js"],[4169,"204_yokai.js"],[4440,"205_yskill.js"],[5020,"206_hitreact.js"],[5068,"207_heroimpact.js"],[5125,"208_dmgnum.js"],[5185,"209_inkfx.js"],[5346,"210_yskill3.js"],[5814,"213_title.js"],[6141,"214_juice.js"],[6215,"215_ambient.js"],[6378,"217_mapfx.js"],[6568,"218_perfmon.js"],[6615,"219_glr.js"],[6849,"220_glfx.js"],[6909,"221_warnfx.js"],[7064,"222_gd_hraes.js"],[7211,"223_gd_sigrun.js"],[7327,"224_gd_oslin.js"],[7463,"225_gaiden.js"],[7748,"226_gd_fenrir.js"],[7906,"227_gd_jorm.js"],[8068,"228_gd_hel.js"],[8232,"229_gd_loki.js"],[8384,"230_gd_norns.js"],[8557,"231_gaiden2.js"],[8725,"232_gd_after.js"],[8929,"233_gd_scene.js"],[8974,"234_ragnarok.js"],[9152,"235_rg_war.js"],[9417,"236_ts_mobs.js"],[9522,"237_ts_story.js"],[9695,"238_ts_chiyou.js"],[9928,"239_ts_oni.js"],[10138,"240_gd_true.js"],[10178,"241_gd_art.js"],[10313,"242_rg_art.js"],[10401,"243_job2.js"],[10609,"244_rhythm.js"],[10649,"245_vp_base.js"],[10734,"246_vp_dracula.js"],[10967,"247_vp_story.js"],[11203,"248_vp_mobs.js"],[11322,"249_ol_base.js"],[11375,"250_ol_mobs.js"],[11504,"251_ol_bosses.js"],[11784,"252_ol_field.js"],[11846,"253_ol_arena.js"],[12181,"254_ol_story.js"],[12308,"255_xue_trip.js"],[12368,"256_items.js"],[12473,"257_eqskill.js"],[12587,"258_rewards.js"],[12685,"259_beast.js"],[12797,"260_flow.js"],[12841,"261_soma_wpn.js"],[12894,"262_skin3.js"],[12949,"263_portalfix.js"],[12976,"264_gdroam.js"],[13063,"265_gdlv.js"],[13088,"266_hwrcast.js"],[13111,"267_gdnpc.js"],[13180,"268_g12npc.js"],[13227,"269_gdobj.js"],[13273,"270_gdscene.js"],[13408,"271_gd_sigrun_npc.js"],[13546,"272_war_lite.js"],[13572,"273_toast_daily.js"],[13591,"274_rg_mix.js"],[13619,"275_gd_fix.js"],[13717,"276_hitfx_cap.js"],[13745,"277_rg_loot.js"],[13763,"278_rg_assist.js"],[13779,"279_ally_power.js"],[13819,"280_wev_gate.js"],[13844,"281_mapally.js"],[13937,"282_gd_guard.js"],[13960,"283_ch1_intro.js"],[14079,"284_balance.js"],[14255,"285_slots.js"],[14308,"286_support_hit.js"],[14340,"287_ring_clone.js"],[14422,"288_gd_pair.js"],[14505,"289_xshop.js"],[14549,"290_vp_g06.js"],[14591,"291_port_story.js"],[14887,"292_main_more.js"],[15555,"293_doma_more.js"],[15624,"294_yokai_more.js"],[15814,"295_newmaps.js"],[15984,"297_bufpop.js"],[16049,"298_ndheavy.js"],[16112,"300_anlock.js"],[16136,"301_gdfoes.js"],[16162,"302_runefx.js"],[16190,"303_eqsk2.js"],[16265,"304_slashfx.js"],[17336,"305_kat_rework.js"],[17425,"306_nod_rework.js"],[17652,"307_yari_rework.js"],[17840,"308_kat_lv.js"],[17921,"309_nag_rework.js"],[18161,"310_yumi_rework.js"],[18314,"320_teppo.js"],[18537,"313_hitfeel.js"],[18603,"216_sfx.js"],[18698,"324_stfx2.js"],[18877,"325_bestiary.js"],[19061,"330_combo2.js"],[19342,"331_movecombo.js"],[19487,"332_dojo.js"],[19653,"333_dojo_map.js"],[19912,"334_dojo_quest.js"],[20135,"335_dojo_board.js"],[20262,"336_kengo.js"],[20683,"338_kengo2.js"],[20859,"339_kengo_enemy.js"],[21018,"340_dojo_events.js"],[21133,"337_kengo_gear.js"],[21316,"341_fx_read.js"],[21424,"342_body2.js"],[21553,"343_hyakki.js"],[21980,"344_dragon_story.js"],[22240,"345_dragon_boss.js"],[22479,"346_dragon_gear.js"],[22687,"347_sz_boss.js"],[23278,"348_sz_maps.js"],[23539,"349_sz_folk.js"],[23728,"350_sz_story.js"],[24312,"351_sz_story2.js"],[26686,"352_sz_gear.js"],[26901,"353_elite_ai.js"],[27026,"354_sz_wev.js"],[27198,"355_sz_yokai.js"],[27382,"356_qstage.js"],[27741,"357_sz_chat.js"],[27980,"358_jxp.js"],[28033,"359_sz_ally.js"],[28093,"360_sz_follow.js"],[28187,"361_sz_lore.js"],[28407,"362_sz_scnfx.js"],[28565,"363_sz_defense.js"],[28735,"364_foe_poise.js"]];
