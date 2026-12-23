@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 100_meibutsu.js
- * Version : r3.748.0  (2026-12-14)　赤糸威大鎧的反彈：改成胸口射出紅光粒子飛回攻擊者炸開（0.3 秒一次），不再把紅繩圖拉長成粗紅帶
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧的反彈：改成胸口射出紅光粒子飛回攻擊者炸開（0.3 秒一次），不再把紅繩圖拉長成粗紅帶
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.628  (2026-12-10)　天狗名物：閃身／瞬步後不再在原地留旋風，改短風痕
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
- * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
- * 舊版    : r3.313.0  (2026-12-01)　月夜城三路；一般戰鬥對帳修正（spd 增益生效、稱號遵守上限）
  * 變更    : r3.61.0 新增。名物（獨特裝備）15 件：
  *           ・神話底材＋固定名稱＋固定 5 條強化詞條（數值為同等級神話的 1.6 倍）＋2 條 Lv3 靈紋＋專屬特效。
  *           ・隨等級與難度變強：掉落等級＝主角等級＋難度加成（困難 +5、修羅 +12、無間 +20）；詞條與特效強度都跟著物品等級成長（特效 ×(1＋等級/100)）。
@@ -22,15 +21,15 @@
   const SLOTI = { weapon: 0, head: 1, body: 2, hands: 3, feet: 4, charm: 5 };
   /* [代號, 名稱, 部位, 武器種類, 詞條, 靈紋, 特效說明] */
   const UQ = {
-    dojigiri: ['童子切安綱', 'weapon', 'katana', ['atk', 'critD', 'crit', 'cdr', 'hp'], [['zan', 3], ['shin', 3]], '對鬼族傷害 +40%；重擊時 25% 斬出「鬼切」（目標周圍 200%）'],
+    dojigiri: ['童子切安綱', 'weapon', 'katana', ['atk', 'critD', 'crit', 'cdr', 'hp'], [['zan', 3], ['shin', 3]], '對鬼族傷害 +40%；重擊時 25% 斬出「鬼切」（目標周圍 60%）'],
     onimaru: ['鬼丸國綱', 'weapon', 'katana', ['atk', 'ls', 'crit', 'hp', 'def'], [['kon', 3], ['ha', 3]], '擊殺時回血 5%，攻擊 +12%（8 秒，最多 3 層）'],
-    raikiri: ['雷切', 'weapon', 'katana', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['rai', 3], ['den', 3]], '會心時落雷 180%（每秒最多一次）'],
+    raikiri: ['雷切', 'weapon', 'katana', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['rai', 3], ['den', 3]], '會心時落雷 50%（每秒最多一次）'],
     tonbo: ['蜻蛉切', 'weapon', 'yari', ['atk', 'critD', 'hp', 'def', 'crit'], [['kaze', 3], ['ha', 3]], '每次命中，目標後方一名敵人受 60% 貫穿傷害'],
-    mikazuki: ['三日月宗近', 'weapon', 'nodachi', ['crit', 'critD', 'atk', 'cdr', 'spd'], [['zan', 3], ['toki', 3]], '會心時 20% 再斬一次 100%'],
-    iwatoshi: ['岩融', 'weapon', 'naginata', ['atk', 'hp', 'def', 'critD', 'ls'], [['shin', 3], ['ikari', 3]], '重擊震地 220%（範圍 1.4 身高，4 秒一次）'],
+    mikazuki: ['三日月宗近', 'weapon', 'nodachi', ['crit', 'critD', 'atk', 'cdr', 'spd'], [['zan', 3], ['toki', 3]], '會心時 20% 再斬一次 70%'],
+    iwatoshi: ['岩融', 'weapon', 'naginata', ['atk', 'hp', 'def', 'critD', 'ls'], [['shin', 3], ['ikari', 3]], '重擊震地 160%（範圍 1.4 身高，4 秒一次）'],
     yoichi: ['與一之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'spd', 'mf'], [['un', 3], ['kaze', 3]], '每隻敵人的第一擊必定會心，傷害 +50%'],
-    inatomi: ['種子島・稻富', 'weapon', 'teppo', ['atk', 'cdr', 'critD', 'crit', 'gf'], [['un', 3], ['en', 3]], '每第 5 次命中引爆火藥 300%（範圍）'],
-    muramasa: ['村正', 'weapon', 'katana', ['atk', 'atk', 'critD', 'ls', 'crit'], [['ikari', 3], ['en', 3]], '攻擊 +35%、吸血 +6%；但受到的傷害 +15%'],
+    inatomi: ['種子島・稻富', 'weapon', 'teppo', ['atk', 'cdr', 'critD', 'crit', 'gf'], [['un', 3], ['en', 3]], '每第 5 次命中引爆火藥 50%（範圍）'],
+    muramasa: ['村正', 'weapon', 'katana', ['atk', 'atk', 'critD', 'ls', 'crit'], [['ikari', 3], ['en', 3]], '攻擊 +12%、吸血 +6%；但受到的傷害 +15%'],
     akaito: ['赤糸威大鎧', 'body', null, ['def', 'hp', 'hp', 'def', 'ls'], [['goho', 3], ['mi', 3]], '受擊時把 60% 傷害反彈給最近的敵人；防禦大幅提升'],
     tengu: ['天狗下駄', 'feet', null, ['spd', 'crit', 'hp', 'def', 'cdr'], [['kaze', 3], ['toki', 3]], '閃避後 3 秒移速 +30%，下一擊必定會心'],
     kappa: ['河童之皿', 'head', null, ['hp', 'def', 'hp', 'ls', 'cdr'], [['kon', 3], ['goho', 3]], '每 5 秒回復 3% 生命'],
@@ -44,21 +43,22 @@
   /* r3.509.0：名物（含外傳兌換品）＝標準值往上加，不走 ±25% */
   const up = (a, b) => Math.round((a + Math.random() * (b - a)) * 100) / 100, FLAT = /^(atk|def|hp)$/, upA = k => FLAT.test(k) ? up(1.2, 1.5) : up(1.2, 1.4);
   /* 舊存檔：已拿到的名物補擲一次（每件一次） */
-  function boost(it) { if (!it || !it.uq || it.mb2) return; it.mb2 = 1; it.aff = (it.aff || []).map(a => [a[0], Math.round(a[1] * upA(a[0]) * 10) / 10]); it.bv = up(1.2, 1.4); it.rk = up(1.2, 1.4); }
+  function boost(it) { if (!it || !it.uq || it.mb2) return; it.mb2 = 1; it.aff = (it.aff || []).map(a => [a[0], Math.round(a[1] * upA(a[0]) * 10) / 10]); it.bv = up(1.1, 1.25); it.rk = up(1.2, 1.4); }
   (function mig(n) { n = n || 0; const d = G.SAVE && G.SAVE.data && G.SAVE.data.rpg; if (!d || !d.bag) { if (n < 600) setTimeout(() => mig(n + 1), 500); return; } let c = 0; for (const it of d.bag) if (it && it.uq && !it.mb2) { boost(it); c++; } for (const s in d.eq || {}) { const it = d.eq[s]; if (it && it.uq && !it.mb2) { boost(it); c++; } } if (c) { G.SAVE.markDirty(); try { R.recalc(); } catch (e) {} } setTimeout(() => mig(0), 3000); })();
+  const UQK = 1.1;   /* r3.832.0：名物詞條 1.6 → 1.1 倍（再 ×1.2～1.5；攻防血詞條的成長拉高後，單件會超過 +20%） */
   function make(id, lv) { const U = UQ[id]; if (!U) return null; lv = Math.max(1, Math.round(lv || R.d().lv)); const tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = SLOTI[U[1]] * 16 + tier * 2 + 1, A = AFFB();
-    const aff = U[3].map(k => [k, Math.round((G.RPG.affBase ? G.RPG.affBase(k, lv) : ((A[k] || ['', 1])[1]) * (1 + lv * 0.18)) * 1.6 * upA(k) * 10) / 10]);   /* r3.607.0：等級基本值 */   /* r3.509.0：名物詞條＝標準值 +20～40%（百分比類）／+20～50%（數值類），不再 ±25% */
-    const it = R.make(tid, 5, lv, aff, null); it.uq = id; if (U[2]) it.wk = U[2]; it.rn = U[4].map(r => r.slice()); it.bv = up(1.2, 1.4); it.rk = up(1.2, 1.4); it.mb2 = 1; return it; }
+    const aff = U[3].map(k => [k, Math.round((G.RPG.affBase ? G.RPG.affBase(k, lv) : ((A[k] || ['', 1])[1]) * (1 + lv * 0.18)) * UQK * upA(k) * 10) / 10]);   /* r3.607.0：等級基本值 */   /* r3.509.0：名物詞條＝標準值 +20～40%（百分比類）／+20～50%（數值類），不再 ±25% */
+    const it = R.make(tid, 5, lv, aff, null); it.uq = id; if (U[2]) it.wk = U[2]; it.rn = U[4].map(r => r.slice()); it.bv = up(1.1, 1.25); it.rk = up(1.2, 1.4); it.mb2 = 1; return it; }
   function drop(lv, x, y, why) { const id = UK[Math.floor(Math.random() * UK.length)], it = make(id, lv + diffOff()); if (!it) return null;
     G.LOOT.push({ x: x === undefined ? H.x + 30 : x, y: y === undefined ? H.y + 6 : y, t: 0, kind: 'item', it }); G.UI.banner('名物出現！', UQ[id][0] + (why ? '・' + why : '')); return it; }
   /* ---------- 名稱、說明 ---------- */
   const nm0 = R.name.bind(R); R.name = function (it) { return it && it.uq && UQ[it.uq] ? '【名物】' + UQ[it.uq][0] : nm0(it); };
-  const k = it => (1 + (it.lv || 1) / 100) * (it.rk || 1);   // 特效隨物品等級變強；r3.509.0：再乘這件名物的靈紋／特效強度（1.2～1.4）
+  const k = it => (1 + Math.min(100, it.lv || 1) / 200) * (1 + ((it.rk || 1) - 1) * 0.5);   /* r3.832.0：強度最高約 ×2.6 → ×1.8（單件名物目標 +10～20%） */   // 特效隨物品等級變強；r3.509.0：再乘這件名物的靈紋／特效強度（1.2～1.4）
   (function hookLines() { if (!G.RUNE || !G.RUNE.lines) return setTimeout(hookLines, 50); const l0 = G.RUNE.lines; G.RUNE.lines = function (it) { const L = l0.apply(this, arguments) || [];
       if (it && it.uq && UQ[it.uq]) L.unshift(['◆ 名物特效（強度 ×' + k(it).toFixed(2) + '）：' + UQ[it.uq][5], '#ff8a5a']); return L; }; })();
   /* ---------- 生效中的名物（裝備變動時重算，非每格） ---------- */
   let ON = {}; const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments); ON = {}; const d = R.d(); for (const s in d.eq) { const it = d.eq[s]; if (it && it.uq) ON[it.uq] = it; }
-    if (ON.muramasa) { R.addAtkP(35 * k(ON.muramasa)); R.S.ls = Math.min(15, (R.S.ls || 0) + 6); }
+    if (ON.muramasa) { R.addAtkP(12 * k(ON.muramasa)); R.S.ls = Math.min(15, (R.S.ls || 0) + 6); }
     if (ON.akaito) R.S.def = Math.round(R.S.def * (1 + 0.3 * k(ON.akaito)));
     return r; };
   const on = id => ON[id];
@@ -110,12 +110,12 @@
     const n0 = G.NUMS.length, h0 = e.hp, r = do0.call(this, e, m, big, fc, opt); if (!(e.hp < h0)) return r;
     const nm = G.NUMS[G.NUMS.length - 1], crit = G.NUMS.length > n0 && nm && nm.crit, V = VX();
     try {
-      if (on('dojigiri') && big && G.PROC('m_doji', 30) && Math.random() < 0.25) { oniCut(e.x, e.y); area(e.x, e.y, HH() * 1.3, 2.0 * k(ON.dojigiri)); }
-      if (on('raikiri') && crit && G.PROC('m_rai', 0) && ready('rai', 1)) { KU('moon', () => { const K2 = G.KF, kq = kk(e.y), hq = kk(H.y); const ex = e.x, ey = e.y; AFX().play('b_izanami', 'izanami_thunder', { x: ex, y: ey + kq * 0.08, size: kq * 5, by: 'h', anc: 'b', tpf: 3, hold: 2, fb: () => KU('moon', () => G.KF.bolt(ex + rnd(-0.4, 0.4) * kq, ey - 6 * kq, ex, ey - 0.2 * kq, 16, 3, 3)) }); K2.light(e.x, e.y, 1.4, 16, 0.7, 0.5); K2.puff(e.x, e.y, 0.9); K2.scar && K2.scar(e.x, e.y, 1, 1.5); AFX().play('b_raiju', 'raijuo_electric_burst', { size: hq * 1.1, tpf: 3, at: () => [H.x + H.face * hq * 0.55, H.y - hq * 0.65] }); });   /* r3.197.0：雷切＝手繪落雷＋刀上手繪電光 */ rdmg(e, 1.8 * k(ON.raikiri), true); }   /* 雷切：粗雷落下＋刀上殘留電弧 */
+      if (on('dojigiri') && big && G.PROC('m_doji', 30) && Math.random() < 0.25) { oniCut(e.x, e.y); area(e.x, e.y, HH() * 1.3, 0.6 * k(ON.dojigiri)); }
+      if (on('raikiri') && crit && G.PROC('m_rai', 0) && ready('rai', 1)) { KU('moon', () => { const K2 = G.KF, kq = kk(e.y), hq = kk(H.y); const ex = e.x, ey = e.y; AFX().play('b_izanami', 'izanami_thunder', { x: ex, y: ey + kq * 0.08, size: kq * 5, by: 'h', anc: 'b', tpf: 3, hold: 2, fb: () => KU('moon', () => G.KF.bolt(ex + rnd(-0.4, 0.4) * kq, ey - 6 * kq, ex, ey - 0.2 * kq, 16, 3, 3)) }); K2.light(e.x, e.y, 1.4, 16, 0.7, 0.5); K2.puff(e.x, e.y, 0.9); K2.scar && K2.scar(e.x, e.y, 1, 1.5); AFX().play('b_raiju', 'raijuo_electric_burst', { size: hq * 1.1, tpf: 3, at: () => [H.x + H.face * hq * 0.55, H.y - hq * 0.65] }); });   /* r3.197.0：雷切＝手繪落雷＋刀上手繪電光 */ rdmg(e, 0.5 * k(ON.raikiri), true); }   /* 雷切：粗雷落下＋刀上殘留電弧 */
       if (on('tonbo') && G.PROC('m_tonbo', 15)) { const f = Math.sign(e.x - H.x) || H.face; let b = null, bd = 99; for (const q of G.E) if (alive(q) && q !== e && (q.x - e.x) * f > 0 && Math.abs(q.x - e.x) < bd && Math.abs(q.y - e.y) < 30) { bd = Math.abs(q.x - e.x); b = q; } if (b) { rdmg(b, 0.6 * k(ON.tonbo)); if (every('tonbo', 6)) { const x0 = e.x, x1 = b.x, y0 = e.y, z = 0.55; const kq = kk(y0), sx = x0 - f * kq * 0.9, ex = x1 + f * kq * 0.2; /* r3.199.0：蜻蛉切＝里歐「惡魔之槍」的手繪長槍，轉成水平、順著出槍方向從目標穿到後面那隻 */ AFX().play('lv_demonslance', null, { fr: [4, 9], tpf: 2, hold: 2, size: kq * 3.4, by: 'w', ang: -0.7, flip: f < 0, at: u => { const q = Math.min(1, u / 7); return [sx + (ex - sx) * (1 - (1 - q) * (1 - q)), y0 - z * kq]; }, fb: () => KU('lance', () => G.KF.qi({ x: (x0 + x1) / 2, y: y0, z, ang: 0, len: Math.abs(x1 - x0) / kq + 0.8, w: 0.045, dur: 2, life: 10, motes: 2 })) }); KU('lance', () => { const K2 = G.KF; K2.pierce && K2.pierce(x1 + f * 0.25 * kk(y0), y0 - z * kk(y0), f, 0, 0.7); }); } } }   /* 蜻蛉切：一道細槍光穿過目標刺進後面那隻 */
-      if (on('mikazuki') && crit && G.PROC('m_mika', 30) && Math.random() < 0.2) G.STORY.later(6, () => { if (!alive(e)) return; { const f = Math.sign(e.x - H.x) || 1, ex = e.x, ey = e.y, kq = kk(ey); /* r3.199.0：三日月＝里歐「月閃光」的手繪新月 */ AFX().play('lv_gessenkou', null, { x: ex - f * kq * 0.25, y: ey - kq * 0.6, fr: [3, 12], tpf: 2, size: kq * 3.6, by: 'w', flip: f < 0, tint: '255,206,96', fb: () => KU('lance', () => G.KF.smear({ x: ex - f * 0.9 * kq, y: ey, f, cy: 0.6, r: 1.2, sq: 0.9, a0: -1.2, a1: 1.2, w: 0.42, dur: 3, life: 18, tier: 2, trail: 2.4 })) }); KU('holy', () => { G.KF.glint(ex, ey, 0.6, 0.45, 12); G.KF.light(ex, ey, 1.2, 14, 0.5, 0.5); }); } rdmg(e, 1.0 * k(ON.mikazuki), true); });   /* 三日月：追加的一斬是金色新月 */
-      if (on('iwatoshi') && big && G.PROC('m_iwa', 0) && ready('iwa', 4)) { KU('lance', () => { const K2 = G.KF, kq = kk(e.y); const ex = e.x, ey = e.y; AFX().play('lv_granddasher', null, { x: ex, y: ey, size: kq * 5.4, by: 'w', anc: [0.5, 0.79], tpf: 3, fb: () => KU('lance', () => { const K3 = G.KF; K3.crack(ex, ey, 2.0, 90, true); K3.rocks(ex, ey, 22, 2.0); for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; K3.puff(ex + Math.cos(an) * 1.4 * kq, ey + Math.sin(an) * 0.55 * kq, 1.4); } }) }); K2.light(e.x, e.y, 2, 18, 0.5, 0.2); });   /* r3.197.0：岩融＝里歐「地裂」的手繪岩柱 */ SC.shake = Math.max(SC.shake || 0, 9); area(e.x, e.y, HH() * 1.4, 2.2 * k(ON.iwatoshi)); }   /* 岩融：比震地更大的地裂、岩塊、塵柱 */
-      if (on('inatomi') && G.PROC('m_ina', 0) && ++shots % 5 === 0) { const bx = e.x, by = e.y, B = G.KF && G.KF.boom; /* r3.199.0：稻富＝手繪爆炸一大三小連環引爆 */ if (AFX().play('x2_core', 'fx_blast', { x: bx, y: by + kk(by) * 0.1, size: kk(by) * 2.6, by: 'h', anc: 'b', tpf: 3 })) { for (let i = 0; i < 3; i++) AFX().play('x2_core', 'fx_blast', { x: bx + rnd(-1, 1) * kk(by), y: by + rnd(-0.25, 0.3) * kk(by), size: kk(by) * rnd(1.3, 1.8), by: 'h', anc: 'b', tpf: 3, delay: 4 + i * 4 }); SC.shake = Math.max(SC.shake || 0, 6); } else if (B) { B(null, bx, by, 1.5); for (let i = 0; i < 3; i++) G.STORY.later(3 + i * 3, () => B(null, bx + rnd(-1, 1) * kk(by), by + rnd(-0.3, 0.3) * kk(by), 0.9)); } else G.VX && G.VX.s2 && G.VX.s2('fx_blast', { x: bx, y: by, k: 1.2, life: 26 }); area(e.x, e.y, HH() * 1.2, 3.0 * k(ON.inatomi)); }   /* 稻富：火藥連環引爆 */
+      if (on('mikazuki') && crit && G.PROC('m_mika', 30) && Math.random() < 0.2) G.STORY.later(6, () => { if (!alive(e)) return; { const f = Math.sign(e.x - H.x) || 1, ex = e.x, ey = e.y, kq = kk(ey); /* r3.199.0：三日月＝里歐「月閃光」的手繪新月 */ AFX().play('lv_gessenkou', null, { x: ex - f * kq * 0.25, y: ey - kq * 0.6, fr: [3, 12], tpf: 2, size: kq * 3.6, by: 'w', flip: f < 0, tint: '255,206,96', fb: () => KU('lance', () => G.KF.smear({ x: ex - f * 0.9 * kq, y: ey, f, cy: 0.6, r: 1.2, sq: 0.9, a0: -1.2, a1: 1.2, w: 0.42, dur: 3, life: 18, tier: 2, trail: 2.4 })) }); KU('holy', () => { G.KF.glint(ex, ey, 0.6, 0.45, 12); G.KF.light(ex, ey, 1.2, 14, 0.5, 0.5); }); } rdmg(e, 0.7 * k(ON.mikazuki), true); });   /* 三日月：追加的一斬是金色新月 */
+      if (on('iwatoshi') && big && G.PROC('m_iwa', 0) && ready('iwa', 4)) { KU('lance', () => { const K2 = G.KF, kq = kk(e.y); const ex = e.x, ey = e.y; AFX().play('lv_granddasher', null, { x: ex, y: ey, size: kq * 5.4, by: 'w', anc: [0.5, 0.79], tpf: 3, fb: () => KU('lance', () => { const K3 = G.KF; K3.crack(ex, ey, 2.0, 90, true); K3.rocks(ex, ey, 22, 2.0); for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; K3.puff(ex + Math.cos(an) * 1.4 * kq, ey + Math.sin(an) * 0.55 * kq, 1.4); } }) }); K2.light(e.x, e.y, 2, 18, 0.5, 0.2); });   /* r3.197.0：岩融＝里歐「地裂」的手繪岩柱 */ SC.shake = Math.max(SC.shake || 0, 9); area(e.x, e.y, HH() * 1.4, 1.6 * k(ON.iwatoshi)); }   /* 岩融：比震地更大的地裂、岩塊、塵柱 */
+      if (on('inatomi') && G.PROC('m_ina', 0) && ++shots % 5 === 0) { const bx = e.x, by = e.y, B = G.KF && G.KF.boom; /* r3.199.0：稻富＝手繪爆炸一大三小連環引爆 */ if (AFX().play('x2_core', 'fx_blast', { x: bx, y: by + kk(by) * 0.1, size: kk(by) * 2.6, by: 'h', anc: 'b', tpf: 3 })) { for (let i = 0; i < 3; i++) AFX().play('x2_core', 'fx_blast', { x: bx + rnd(-1, 1) * kk(by), y: by + rnd(-0.25, 0.3) * kk(by), size: kk(by) * rnd(1.3, 1.8), by: 'h', anc: 'b', tpf: 3, delay: 4 + i * 4 }); SC.shake = Math.max(SC.shake || 0, 6); } else if (B) { B(null, bx, by, 1.5); for (let i = 0; i < 3; i++) G.STORY.later(3 + i * 3, () => B(null, bx + rnd(-1, 1) * kk(by), by + rnd(-0.3, 0.3) * kk(by), 0.9)); } else G.VX && G.VX.s2 && G.VX.s2('fx_blast', { x: bx, y: by, k: 1.2, life: 26 }); area(e.x, e.y, HH() * 1.2, 0.5 * k(ON.inatomi)); }   /* 稻富：火藥連環引爆 */
       if (on('yukionna') && G.PROC('m_yuki', 30, e) && Math.random() < 0.2 && G.RUNE && G.RUNE.frost) { G.RUNE.frost(e); if (every('yuki', 12)) { const hx = H.x + H.face * kk(H.y) * 0.4, hy = H.y - kk(H.y) * 0.6, Fl = []; for (let i = 0; i < 6; i++) Fl.push([rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0, 6)]); if (!AFX().play('p_shion_fx', 'freeze_snap', { size: kk(H.y) * 0.8, by: 'h', tpf: 3, at: () => [H.x + H.face * kk(H.y) * 0.45, H.y - kk(H.y) * 0.55] })) KFa(26, 'o', (c2, u) => { const kq = kk(H.y), sn = FXR().snow; if (!sn) return; for (const fl of Fl) sn(c2, hx + fl[0] * kq + H.face * u * kq * 0.012, hy + fl[1] * kq + u * kq * 0.008, kq * 0.06, u * 0.08 + fl[2], Math.min(1, u / 4) * (1 - u / 26)); }); KU('moon', () => G.KF.puff(hx, H.y, 0.5, 22)); } }   /* 雪女：手邊飄出雪花與白息 */
     } catch (x) { console.warn('meibutsu', x); }
     try {

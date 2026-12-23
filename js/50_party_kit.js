@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 50_party_kit.js
- * Version : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.575.0  (2026-12-09)　夥伴招式擊退 ×1.8、補擊飛（KBUP 表，8 位夥伴）
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.154.0  (2026-11-27)　r3.154.0：夥伴招式特效放大 10%＋發光層，跟主角招式亮度一致
  * 變更    : r3.10.1 unit/refH 改用顯示階段 P.stg。
  * 變更    : r3.10.0 新增。8 位夥伴的資料、13 招（五通道＋A/B 路線異式）與事件結算：
  *           ・白丸／颯／葛葉／茨木童子／汐音：招式片段與事件時點取自素材包（p_<id>_<階>：sk_<招>）。
@@ -20,6 +20,10 @@
   const alive = e => e && e.st !== 'dead' && !(e.delay > 0);
   const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.6);
   const ROM = ['', 'i', 'ii', 'iii'];
+  /* r3.832.0：護擋對頭目的攻擊改成減傷 60%（小怪照舊整下擋）。頭目招式不帶來源：正在跑的敵人（G.CURFOE）或頭目戰進行中就算頭目 */
+  const inTK = () => !!(G.TK && ((G.TK.KZ && G.TK.KZ.on) || (G.TK.LIVE && G.TK.LIVE.on)));   /* 天下爭霸照舊 */
+  const isBoss = e => !!(e && (e.boss || e.bb) && !e.ally), encOn = () => !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done);
+  const byBoss = src => inTK() ? false : src ? isBoss(src) : G.CURFOE ? isBoss(G.CURFOE) : encOn(), bossNear = () => !inTK() && (encOn() || G.E.some(e => isBoss(e) && alive(e)));
 
   /* ---------- 夥伴定義 ---------- */
   const P5 = (id, o) => Object.assign({ id, pre: '', fx: 'p_' + id + '_fx', unit: P => 'p_' + id + '_' + ((P && P.stg) || PY.stage(id)), refH: P => (PY.K5[id] || {})[ROM[(P && P.stg) || PY.stage(id)]] || 190,   // P.stg＝目前顯示的階段（新階圖載完才切換）
@@ -222,7 +226,9 @@
       const tx = e ? e.x : P.x + P.face * 400, ty = e ? e.y : P.y; let m = ev.m; if (ev.useRead && P.read >= 3) { m *= 1.5; P.read = 0; }
       PY.proj.push({ P, ch: c.ch, sid: c.sid, ev, m, x: sx, y: sy, gy: P.y + (ev.dy || 0) * 0.2, vx: Math.sign(tx - sx || P.face) * 9, tg: e, life: 70, hit: new Set(), face: Math.sign(tx - sx || P.face) });
       if (ev.lv5x && lv5(P, c.sid)) PY.proj.push(Object.assign({}, PY.proj[PY.proj.length - 1], { y: sy - 10, hit: new Set(), life: 76 })); },
-    guard(P, ev, c) { let n = ev.n; if (ev.lv5n && lv5(P, c.sid)) n = ev.lv5n; PY.hg = { n, t: Math.round(ev.dur * 60), proj: ev.proj, P, fx: ev.fx }; P.taunt = Math.max(P.taunt || 0, 30); },
+    /* r3.832.0：頭目戰中，白丸自己放的護衛至少隔 15 秒才再蓋一次（原本輪流續盾，9 成時間都有）；玩家點頭像下的指令不受限，但一樣重算 15 秒。沒有頭目時照舊 */
+    guard(P, ev, c) { if (P.id === 'shiro' && bossNear()) { const left = (PY.hgLock || 0) - G.t; if (left > 0 && left <= 900 && !(c && c.why === 'tap')) return; PY.hgLock = G.t + 900; }
+      let n = ev.n; if (ev.lv5n && lv5(P, c.sid)) n = ev.lv5n; PY.hg = { n, t: Math.round(ev.dur * 60), proj: ev.proj, P, fx: ev.fx }; P.taunt = Math.max(P.taunt || 0, 30); },
     taunt(P, ev) { P.taunt = Math.round(ev.dur * 60); let k = 0; for (const e of G.E) if (alive(e) && !e.boss && !e.bb && dist(e, P) < ev.r && (!ev.max || k++ < ev.max)) { e.tgO = P; e.tgT = P.taunt; } },
     mark(P, ev, c) { const e = alive(c.tg) ? c.tg : P.tg; if (!e) return; P.read = 3; e.mk = 360; fxSpawn(P, ev.fx, e.x, e.y - HH() * 0.9, 1, 0.8); },
     self(P, ev) { P.dr = ev.dr || 0; P.drT = Math.round((ev.dur || 1) * 60); if (ev.dash) { const nx = P.x + P.face * ev.dash; if (SC.walkable(nx, P.y)) P.x = nx; } if (ev.fx) fxSpawn(P, ev.fx, P.x + P.face * 16, P.y - HH() * 0.5, P.face); },
@@ -264,7 +270,8 @@
         if (Z.t >= Z.life) PY.zones.splice(i, 1); }
     },
     /* 主角受傷前：白丸護擋／葛葉護印／自身減傷 */
-    heroTaken(d, src, isProj) { if (PY.hg && PY.hg.n > 0 && (!PY.hg.proj || isProj)) { const g = PY.hg; g.n--; fxSpawn(g.P, g.fx, H.x + H.face * 16, H.y - HH() * 0.5, H.face); PY.kpiAdd(g.P.id, 'block', d); if (g.n <= 0) PY.hg = null; return 0; }
+    heroTaken(d, src, isProj) { if (PY.hg && PY.hg.n > 0 && (!PY.hg.proj || isProj)) { const g = PY.hg, r = byBoss(src) ? Math.max(1, Math.round(d * 0.4)) : 0; g.n--; fxSpawn(g.P, g.fx, H.x + H.face * 16, H.y - HH() * 0.5, H.face); PY.kpiAdd(g.P.id, 'block', d - r); if (g.n <= 0) PY.hg = null;
+        if (r) { PY._a0 = PY.armorT || 0; PY.armorT = Math.max(PY._a0, 2); }   /* 有盾時不會被打斷（原本整下擋掉也不會）；hurtHero 結束就還原（97） */ return r; }
       for (const Z of PY.zones) if (Z.z === 'ward' && Math.hypot(H.x - Z.x, (H.y - Z.y) * 1.6) < Z.r + 10) { const r = Math.round(d * Z.ev.dr); PY.kpiAdd(Z.P.id, 'ward', r); if (Z.ev.once) Z.t = Z.life; return d - r; }
       const sh = PY.list.find(p => p.id === 'shiro' && p.st !== 'down'); if (sh && Math.hypot(H.x - sh.x, H.y - sh.y) < 90) { const r = Math.round(d * 0.15); PY.kpiAdd('shiro', 'share', r); return d - r; }
       return d; },

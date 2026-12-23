@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 99_partner6.js
- * Version : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.293.4  (2026-12-01)　役小角的前鬼、後鬼只在戰鬥時現身（附近有敵人），敵人清光 3 秒後收回；對話、過場不出現
  * 舊版    : r3.213.0  (2026-11-28)　r3.213.0：役小角的前鬼後鬼換地圖時直接出現在身邊
@@ -150,7 +151,7 @@
       if (e.k === 'armor') armor = Math.max(armor, e.dur); if (e.spd || e.z === 'haste') spd = Math.max(spd, e.spd || 10); if (e.k === 'cleanse') cleanse = 1; if (e.k === 'taunt') taunt = e.max || 3; }
     if (m) out.push('傷害 ' + Math.round(m * dm * 100) + '%' + (n > 1 ? '（' + n + ' 段）' : ''));
     if (heals.length) out.push((all ? '全隊' : '最傷者') + '回復 ' + heals.map(v => f1(v) + '%').join('＋'));
-    if (guard) out.push((gp ? '投射' : '') + '護擋 ' + guard + ' 次' + (ctr ? '・擋下後反撞 120%' : '')); if (dr) out.push('減傷 ' + Math.round(dr * 100) + '%' + (dur ? ' ' + f1(dur) + ' 秒' : '')); else if (dur) out.push('持續 ' + f1(dur) + ' 秒');
+    if (guard) out.push((gp ? '投射' : '') + '護擋 ' + guard + ' 次（頭目改減傷 60%）' + (ctr ? '・擋下後反撞 120%' : '')); if (dr) out.push('減傷 ' + Math.round(dr * 100) + '%' + (dur ? ' ' + f1(dur) + ' 秒' : '')); else if (dur) out.push('持續 ' + f1(dur) + ' 秒');
     if (stun) out.push('失衡 ' + f1(stun / 60) + ' 秒'); if (root) out.push('束縛 ' + f1(root / 60) + ' 秒'); if (slowT) out.push('緩速 ' + f1(slowT) + ' 秒');
     if (burn) out.push('灼燒 ' + burn + ' 次'); if (kb) out.push(kbUp ? '推退加倍' : '推退'); if (rUp) out.push('範圍 +' + Math.round(rUp * 100) + '%'); if (pierce) out.push('穿透 ' + pierce); if (ign) out.push('無視防禦 ' + ign + '%'); if (fc) out.push('必暴擊');
     if (armor) out.push('主角抗硬直 ' + f1(armor) + ' 秒'); if (spd) out.push('移速 +' + spd + '%'); if (cleanse) out.push('淨化'); if (taunt) out.push('嘲諷 ' + taunt + ' 隻');

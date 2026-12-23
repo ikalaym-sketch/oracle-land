@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；r3.817.0：天下爭霸操作別的武將時主角不動不畫
  * 舊版    : r3.807.0  (2026-12-18)　一般怪近戰背擊+25%；出手動作最短0.55秒；同一處連續出現的文字數字（掉落／獲得）往上疊開，不重疊
- * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -72,12 +72,20 @@ G.ONI_RATIO = 1.38;
   function canCancel(slot) { const a = H.act; if (!a) return true; if (a.kind === 'hurt') return false; const cx = a.c && a.c.cx;
     const at = cx && cx[slot] != null ? cx[slot] : a.T * 0.6; return H.t >= at; }
 
+  /* r3.832.0：武技（不含招式、秘傳、奧義）第一下打中後 2 格就能用閃避、瞬步中斷；沒打中則過八成可以（太早放行會連第一下都沒出就被取消）。中斷後近戰剩下的段數作廢（_cut＝1）；弓、鐵砲已經射出去的照常炸，只是不再補射（_cut＝2）；消耗與冷卻照算 */
+  const isSk = a => !!(a && a.sk && a.kind !== 'ult' && a.sk.t !== '奧義' && a.chainK == null && !(a.mvx && a.mvx.hd));   /* mvx.hiden 不能用：時間軸做的武技也帶這個記號，秘傳看 mvx.hd */
+  function canDodge() { if (canCancel(1)) return true; const a = H.act; return isSk(a) && H.t >= (a._h1 != null ? a._h1 + 2 : a.T * 0.8); }
+
+  /* r3.832.0：標記「這一下是哪一招打的」（HITA）與「招式本身的命中」（HITN＝1，131 據此乘武器／武技校正；觸發特效、召喚物不乘） */
+  function hitN(a, fn) { const pa = G.HITA; G.HITA = a; G.HITN = 1; try { fn(); } finally { G.HITA = pa; G.HITN = 0; } }
+  G.hitN = hitN;
+
   /* 按鍵：atk 普攻｜c1–c3 招式（組合技）｜skA skB 技／特技｜m1 m2 身法｜ult 奧義 */
   const KEYS = ['c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult'];
   /* r3.804.0：招式耗氣（同一招式鍵第 1／2／3 招＝8／10／12，秘傳另耗 15；防禦類免費；不夠就不能出）。招式傷害 ×1.15 補償；招式／秘傳命中不回氣；附近沒敵人時每秒回 5 */
   const QI = G.MVQI = { cost: [8, 10, 12], hiden: 15, dmg: 1.15, need: (seg, mv) => (mv && mv.k === 'guard') || cheat('qi') ? 0 : QI.cost[seg] || 0,
     short() { if (G.t - (QI._t || -999) > 50) { QI._t = G.t; G.UI.toast('「氣」不足'); } },
-    mvHit() { const a = H.act; return !!(a && (a.chainK != null || (a.mvx && a.mvx.hiden))); },
+    mvHit() { const p = G.CMB2 && G.CMB2.curProj, a = G.HITA || (p && p.a) || H.act; return !!(a && (a.kind === 'ult' || a.chainK != null || (a.mvx && a.mvx.hd) || (a.sk && a.sk.t === '奧義'))); },   /* r3.832.0：奧義命中也不回氣，武技命中照回（時間軸武技也帶 hiden 記號，所以秘傳改看 hd）；看「是哪一招打的」（箭、延遲段打中時主角可能已經在做別的動作） */
     regen(rd) { if (G.t % 30 || rd.qi >= 100) return; const near = G.E.some(e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900); if (!near) rd.qi = Math.min(100, rd.qi + 2.5); } };
   G.heroStep = function () {
     if (G.LEON && G.LEON.CUR) return;
@@ -89,16 +97,16 @@ G.ONI_RATIO = 1.38;
     const wp = W.cur(), u = U();
     if (!u) { IN.atk = false; for (const k of KEYS) IN[k] = false; return; }
     const sl = W.slots(), CD = (k, t) => { H.cd[k] = cheat('nocd') ? 0 : t; };
-    if (H.bodyBuf) { if (H.act && H.act.kind === 'hurt') H.bodyBuf = null; else if (--H.bodyBuf.t < 0) H.bodyBuf = null; else if (!H.act || canCancel(1)) { IN[H.bodyBuf.k] = true; H.bodyBuf = null; H.chainBuf = null; } }   /* r3.720.0：身法預輸入（最多 6 格；優先於招式緩衝） */
+    if (H.bodyBuf) { if (H.act && H.act.kind === 'hurt') H.bodyBuf = null; else if (--H.bodyBuf.t < 0) H.bodyBuf = null; else if (!H.act || canDodge()) { IN[H.bodyBuf.k] = true; H.bodyBuf = null; H.chainBuf = null; } }   /* r3.720.0：身法預輸入（最多 6 格；優先於招式緩衝） */
     if (H.chainBuf && (!H.act || canCancel(1))) { IN[H.chainBuf] = true; H.chainBuf = null; }   // 招式鍵連按緩衝：出招中按下，可取消時自動接下一段
     for (const key of KEYS) { if (!IN[key]) continue; IN[key] = false;
       if (key[0] === 'c' && H.act && !canCancel(1)) { H.chainBuf = key; continue; }   // r3.71.1：任何招式鍵在出招中按下都先緩衝（原本只緩衝同一鍵，接別的鍵會被吃掉）
-      if ((key === 'm1' || key === 'm2') && !(free || canCancel(1))) { if (H.act && H.act.kind !== 'hurt') H.bodyBuf = { k: key, t: 6 }; continue; }
-      if (!(free || canCancel(1))) continue;
+      if (key === 'm1' || key === 'm2') { if (!(free || canDodge())) { if (H.act && H.act.kind !== 'hurt') H.bodyBuf = { k: key, t: isSk(H.act) ? 12 : 6 }; continue; } }   /* r3.832.0：武技中的預輸入 6 → 12 格 */
+      else if (!(free || canCancel(1))) continue;
       /* 身法 */
       if (key === 'm1' || key === 'm2') { const b = wp.BD[sl.M[key === 'm1' ? 0 : 1]]; if (!b) continue; const ck = 'm:' + b.id; if ((H.cd[ck] || 0) > 0) continue;
-        let clip = b.a; if (b.id === 'dodge') { if (Math.abs(mx) > 0.2) H.face = Math.sign(mx); else clip = REC('backstep') ? 'backstep' : clip; } else if (b.id !== 'backstep') face();   /* r3.721.0：後跳不轉向（往後推＝長跳） */   // 閃身：推搖桿＝往該方向；不推＝後跳
-        if (startAct(clip, b.id === 'shunpo' || b.id === 'slide' ? 'dash' : 'dodge')) { const GW = G.GROW; CD(ck, GW && b.id !== 'dodge' && b.id !== 'backstep' ? Math.max(6, Math.round(b.cd * GW.dodgeMul())) : b.cd);   /* r3.722.0：閃身、後跳冷卻固定 20 格（不吃身輕／修練縮減，避免連按） */ H.inv = Math.max(H.inv, 12); H.act.dm = (GW ? GW.distMul(H.act.kind) : 1);   /* r3.722.0：踏跳距離改只加在長後跳（342） */ H.lastBody = b.id; if (GW && H.act.kind === 'dodge') GW.onDodge(); }
+        let clip = b.a; if (b.id === 'dodge') { if (Math.abs(mx) > 0.2) H.face = Math.sign(mx); else clip = REC('backstep') ? 'backstep' : clip; } else if (b.id !== 'backstep') face(); const cutA = H.act, early = isSk(cutA) && !canCancel(1);   /* r3.721.0：後跳不轉向（往後推＝長跳） */   // 閃身：推搖桿＝往該方向；不推＝後跳
+        if (startAct(clip, b.id === 'shunpo' || b.id === 'slide' ? 'dash' : 'dodge')) { if (early) cutA._cut = /yumi|teppo/.test(W.curId()) ? 2 : 1; const GW = G.GROW; CD(ck, GW && b.id !== 'dodge' && b.id !== 'backstep' ? Math.max(6, Math.round(b.cd * GW.dodgeMul())) : b.cd);   /* r3.722.0：閃身、後跳冷卻固定 20 格（不吃身輕／修練縮減，避免連按） */ H.inv = Math.max(H.inv, 12); H.act.dm = (GW ? GW.distMul(H.act.kind) : 1);   /* r3.722.0：踏跳距離改只加在長後跳（342） */ H.lastBody = b.id; if (GW && H.act.kind === 'dodge') GW.onDodge(); }
         continue; }
       /* 招式（組合技） */
       const T4 = W.tk4 ? W.tk4() : null; if (T4 && (key === 'skB' || (key[0] === 'c' && !T4[key]))) continue;   /* 天下爭霸：4 技能鍵 */
@@ -202,7 +210,7 @@ G.ONI_RATIO = 1.38;
       else if (ev.shape === 'line') ok = dx > -12 - bx && dx < reach + 22 + bx && ad < wdt + bx * 0.25;
       else ok = dx > -12 - bx && dx < reach + 22 + bx && ad < Math.max(30, reach * Math.sin(Math.min(1.5, (ev.arc || 1.2) / 2)) * 0.55) + bx * 0.25;
       if (!ok && a.kind === 'atk' && G.SLHIT) try { ok = G.SLHIT(e, a); } catch (x) {}   /* r3.643.0：普攻另外用刀光實際掃過的形狀判定（含屬性外圈） */
-      if (ok) { any++; if (md.pull) e.x += (H.x + H.face * 30 - e.x) * 0.5; G.damageOni(e, mult, big, md.crit && last); if (ev.kb) e.kb = H.face * ev.kb * G.HERO_H * s / 5 / (e.ratio || 1); if (md.stun && last) e.stun = 60; hitFx(e, wp); } }
+      if (ok) { any++; if (md.pull) e.x += (H.x + H.face * 30 - e.x) * 0.5; hitN(a, () => G.damageOni(e, mult, big, md.crit && last)); if (ev.kb) e.kb = H.face * ev.kb * G.HERO_H * s / 5 / (e.ratio || 1); if (md.stun && last) e.stun = 60; hitFx(e, wp); } }
     if (md.dot && last) G.FIELDS.push({ x: ev.shape === 'circle' || ev.shape === 'field' ? H.x : H.x + H.face * reach * 0.6, y: H.y, r: Math.max(50, reach * 0.7), t: 0, life: 180, mult: mult * 0.25, fx: a.elem || 'skill_fire_ground_a' });
     if (any) { G.hitstop = big ? 6 : 3; SC.shake = big ? 7 : 3; G.WPN.gainProf(1); if (G.HIMP) G.HIMP.onHit(a, big); if (G.CMB2 && G.CMB2.onHit) try { G.CMB2.onHit(a, big, any); } catch (x) {} }
   }
@@ -237,7 +245,7 @@ G.ONI_RATIO = 1.38;
       if (p.x < 0 || p.x > SC.def.w) p.left = 0;
       for (const e of G.E) { if (p.left <= 0) break; if (e.st === 'dead' || e.delay > 0 || p.hits.includes(e)) continue;
         const bx = G.bodyX(e); if (Math.abs(e.x - p.x) < 22 + bx && Math.abs(e.y - p.y) < 26 + bx * 0.25) { p.hits.push(e); if (G.CMB2) G.CMB2.curProj = p;   /* r3.687.0：普攻射出的箭／子彈命中時，讓 330 知道是哪一招射的 */
-          if (p.a && G.SKB) G.SKB.hitE(e, p.a, p.raw !== undefined ? p.raw : p.mult, { big: p.big, crit: p.crit, stun: p.stun, last: p.big, ign: p.ign }); else { G.damageOni(e, p.mult, p.big); if (p.stun) e.stun = 60; }
+          if (p.a && G.SKB) G.SKB.hitE(e, p.a, p.raw !== undefined ? p.raw : p.mult, { big: p.big, crit: p.crit, stun: p.stun, last: p.big, ign: p.ign }); else { hitN(p.a || H.act, () => G.damageOni(e, p.mult, p.big)); if (p.stun) e.stun = 60; }
           if (p.kb) e.kb = Math.sign(p.vx || p.face) * p.kb / (e.ratio || 1); hitFx(e, G.WPN.cur()); G.hitstop = 2; if (G.CMB2) { try { G.CMB2.onProj && G.CMB2.onProj(p, e); } catch (x) {} G.CMB2.curProj = null; }
           if (p.scatter) for (let k = -1; k <= 1; k++) G.PROJ.push({ x: p.x, y: p.y, h: p.h, vx: p.vx, vy: k * 2, left: 120, mult: p.mult * 0.5, raw: (p.raw || p.mult) * 0.5, a: p.a, big: false, pierce: 1, hits: [e], face: p.face, img: p.img, sc: 1.6 });
           if (p.hits.length >= p.pierce || p.bomb) p.left = 0; } }
@@ -322,6 +330,7 @@ G.ONI_RATIO = 1.38;
     const def = e.def * (1 - ((opt && opt.ign) || 0) / 100) * (1 - (db.def || 0) / 100), up = (BF && BF.get('atk') ? (100 + (S._atkP || 0) + BF.get('atk')) / (100 + (S._atkP || 0)) : 1) * (1 + inc) * (1 + vu);
     const d = cheat('kill') ? Math.ceil(e.hp) : Math.max(1, Math.round(S.atk * mult * up * (1 - def / (def + 80)) * (crit ? (S.critD + (BF ? BF.get('critD') : 0)) / 100 : 1) * (0.92 + Math.random() * 0.16)));
     if (BF && BF.get('ls')) H.hp = Math.min(H.hpMax, H.hp + d * BF.get('ls') / 100);
+    if (!pa && !(opt && (opt.rune || opt.dot || opt.mg)) && !G._bleedTick) { const a1 = G.HITA || H.act; if (a1 && a1 === H.act && a1._h1 == null) a1._h1 = H.t; }
     const rd = G.RPG.d(); if (!pa) { if (!QI.mvHit()) rd.qi = Math.min(100, rd.qi + (big ? 5 : 3));   /* r3.804.0：招式／秘傳命中不回氣 */ H.lastHit = e; if (G.PARTY) { G.PARTY.threat(e, 'hero', d); if (big) G.PARTY.onHeroBig(e); } }
     if (S.ls > 0) H.hp = Math.min(H.hpMax, H.hp + d * S.ls / 100);
     e.hp -= d; e.flash = 8; e.kb = (pa ? pa.face : H.face) * (big ? 7 : 3.5) / e.ratio;
@@ -397,7 +406,7 @@ G.ONI_RATIO = 1.38;
       tryMove(e, mx, my);
     } else if (e.st === 'atk') {
       const ms = e.t * TK, hitMs = e.atkMs * 0.48;
-      if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; e.hold = 200; e.atkMs += 200;   /* r3.221.0：命中那一格停 0.2 秒再收招 */ SC.shake = 3 + 2 * rr; if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);   /* r3.197.0：普通近戰出手時有爪痕／揮擊弧光 */
+      if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; { const fx = (T.x - e.x) * e.face, hd = fx > -10 && fx < reach && Math.abs(T.y - e.y) < 30 ? 200 : 70; e.hold = hd; e.atkMs += hd; }   /* r3.221.0：命中那一格停 0.2 秒再收招；r3.832.0：揮空只停 0.07 秒 */ SC.shake = 3 + 2 * rr; if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);   /* r3.197.0：普通近戰出手時有爪痕／揮擊弧光 */
         G.FX.push({ k: 'dust', x: e.x + e.face * 60 * rr, y: e.y, t: 0, life: 20 });
         const rx = (H.x - e.x) * e.face;
         if (G.FOEHIT && T === H) { const da = H.act && H.act.kind === 'dodge' && H.act.ox != null ? H.act : null, ox = da ? da.ox : H.x, oy = da ? da.oy : H.y, rxo = (ox - e.x) * e.face; if ((rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30) || (rxo > -10 && rxo < reach && Math.abs(oy - e.y) < 30)) G.FOEHIT(e, e.x); }   /* r3.720.0：真的會打中原位置的那一刻（完美閃避讀這個，不再讀 atkHit） */

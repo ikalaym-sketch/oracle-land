@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 124_statui.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.277.2  (2026-12-01)　夥伴屬性頁拿掉說明文字
  * 舊版    : r3.275.0  (2026-12-01)　狀態只留總覽（其他移到詳細）
  * 舊版    : r3.273.0  (2026-12-01)　UI v2：總覽右下加「詳細」（詳細視窗）
  * 舊版    : r3.203.0  (2026-11-28)　r3.203.0：夥伴屬性頁改成有欄名的表格
- * 舊版    : r3.102.0  (2026-11-26)　r3.102.0：角色頁可由其他模組加分頁（M.CTABX：共鳴、玉銘）；詞條頁勾玉改顯示新勾玉合計
  * 變更    : r3.97.0 新增。屬性介面（平衡第 5 步，分頁版）。
  *           ・角色 › 狀態：上方分頁「總覽／屬性／輸出與防護／詞條／套裝」。
  *             屬性：基礎（等級、巔峰、武器熟練、神社、職業、修練、稱號）＋綠字裝備加成（裝備基礎、強化、詞條、勾玉、套裝、名物）＝合計。
@@ -21,7 +21,7 @@
   const M = G.MENU, R = G.RPG, C = G.C, fs = () => G.FS(); if (!M || !R || !M.PAGE) return;
   const GREEN = '#7fd36b';
   const KEYS = ['hp', 'atk', 'def', 'crit', 'critD', 'spd', 'cdr', 'ls', 'mf', 'gf'];
-  const PCT = { crit: 1, critD: 1, spd: 1, cdr: 1, ls: 1, mf: 1, gf: 1 };
+  const PCT = { crit: 1, critD: 1, spd: 1, cdr: 1, ls: 1, mf: 1, gf: 1, gdr: 1, gsdr: 1, gdmg: 1, gboss: 1, gelite: 1 };
   const num = (k, v) => { const r = Math.round(v * 10) / 10; return (Number.isInteger(r) ? r : r.toFixed(1)) + (PCT[k] ? '%' : ''); };
 
   /* ---------- 主角：基礎／裝備拆分（R.S 換新才重算） ---------- */
@@ -53,7 +53,7 @@
   /* ---------- 夥伴：屬性分頁（51_party_grow 呼叫） ---------- */
   const PY = G.PARTY;
   if (PY) PY.attrTab = function (id, x, y, w, h) { const s = PY.stats(id), c = PY.data(id) || {}, g = {};
-    for (const k in c.eq || {}) { const it = c.eq[k]; if (!it) continue; const st = R.itemStats(it); for (const a of ['hp', 'atk', 'def', 'crit', 'critD']) g[a] = (g[a] || 0) + (st[a] || 0); }
+    for (const k in c.eq || {}) { const it = c.eq[k]; if (!it) continue; const st = R.itemStats(it); for (const a of ['hp', 'atk', 'def', 'critD']) g[a] = (g[a] || 0) + (st[a] || 0); } g.crit = R.rtDR(s.rtc || 0);
     const L = 24 * fs(), ks = ['hp', 'atk', 'def', 'crit', 'critD'];
     /* r3.203.0：屬性頁改成表格——每列一項：本身／裝備加成／合計，上面有欄位名稱（原本只有一行說明文字，數字沒有欄名） */
     const RHh = Math.min(30 * fs(), (h - 70) / 6), x0 = x + 14, wAll = w - 28, cA = x0 + wAll * 0.46, cB = x0 + wAll * 0.70, cC = x0 + wAll - 10;

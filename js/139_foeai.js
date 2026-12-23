@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；擊退浮空物理拆成 G.KBPHYS
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）；G.knockAlly：夥伴、地圖盟友被頭目／菁英擊退、震飛（跟主角同一套距離），期間不能行動
  * 舊版    : r3.790.0  (2026-12-17)　妖怪遠程彈種：依妖怪換圖（狐火、鬼火、符咒、羽、網、水、火、毒、針、冰、黑球）＋招式隨機（直射、扇形、追蹤、拋物、貫穿）
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
- * 舊版    : r3.719.0  (2026-12-13)　身法：遠程敵人射程 4.5 身高且要在畫面內才出手、閃身後跳分身距離 ×1.35、新增縮地／疾駆／霧隱
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -119,12 +119,13 @@
     leap: { step(e, m) { if (m.t < m.W) return; const n = m.n || 12, q = Math.min(1, (m.t - m.W) / n), k = HH() * S(e.y); glide(e, m, m.sx + (m.tx - m.sx) * q, m.sy + (m.ty - m.sy) * q, Math.hypot(m.tx - m.sx, m.ty - m.sy), n);
         if (q >= 1 && !m.hit) { m.hit = 1; meleeFx(e, 0, m.tx, m.ty); if (inCirc(m.tx, m.ty, k * 0.45)) hurt(e, 1.0, 0.35); dust(m.tx, m.ty); } return m.t > m.W + n + 20; } },
     /* 雜兵：踏步斬 */
-    stepcut: { ok: (e, d) => d > 1.0 && d < 2.3, start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 1.5, x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 36);
+    stepcut: { ok: (e, d) => d > 1.0 && d < 1.7,   /* r3.832.0：各招的出手距離改成「真的打得到」的距離（原本踏步斬 2.3、衝刺 4.8、橫掃 1.8、盾擊 2.4、重踩 2.2，站著不動也常打空） */
+      start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 1.5, x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 36);
         begin(e, 'cut', Wf, { sx: e.x, sy: e.y, x1, y1, L, n: NF(L * 0.85, e.y, 1.1) }); lane(e, e.x, e.y, x1, y1, k * 0.55, Wf); e._m2 = G.t + cd2(e, 300); } },
     cut: { step(e, m) { if (m.t < m.W) return; const n = m.n || 10, q = Math.min(1, (m.t - m.W) / n), k = HH() * S(e.y); glide(e, m, m.sx + (m.x1 - m.sx) * q * 0.85, m.sy + (m.y1 - m.sy) * q * 0.85, Math.hypot(m.x1 - m.sx, m.y1 - m.sy) * 0.85, n);
         if (!m.fx && q > 0.5) { m.fx = 1; meleeFx(e); } if (!m.hit && q > 0.5 && inLane(m.sx, m.sy, m.x1, m.y1, k * 0.55)) { m.hit = 1; hurt(e, 1.2, 0.4); } if (q >= 1 && !m.d) { m.d = 1; dust(e.x + e.face * k * 0.4, e.y); } return m.t > m.W + n + 24; } },
     /* 突擊：衝刺＋迴身斬 */
-    dash: { ok: (e, d) => d > 1.8 && d < 4.8 && G.E.filter(o => o.mv && o.mv.k === 'run').length < 2, start(e, turn) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.min(k * 2.5, dist(e) * k + k), x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, turn ? 44 : 60), n = Math.max(14, Math.round(Math.hypot(x1 - e.x, y1 - e.y) / (2.75 * 0.8 * S(e.y))));   /* r3.214.0：衝刺放慢——起手 44 → 60 格（迴身 30 → 44），衝過來的速度約降兩成（跟主角跑步差不多） */   /* 實測約主角跑步 ×1.2（含縱向位移） */
+    dash: { ok: (e, d) => d > 1.8 && d < 3.1 && G.E.filter(o => o.mv && o.mv.k === 'run').length < 2, start(e, turn) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.min(k * 2.5, dist(e) * k + k), x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, turn ? 44 : 60), n = Math.max(14, Math.round(Math.hypot(x1 - e.x, y1 - e.y) / (2.75 * 0.8 * S(e.y))));   /* r3.214.0：衝刺放慢——起手 44 → 60 格（迴身 30 → 44），衝過來的速度約降兩成（跟主角跑步差不多） */   /* 實測約主角跑步 ×1.2（含縱向位移） */
         begin(e, 'run', Wf, { sx: e.x, sy: e.y, x1, y1, turn, n }); lane(e, e.x, e.y, x1, y1, k * 0.6, Wf); if (!turn) e._m1 = G.t + 240; } },
     run: { step(e, m) { if (m.t < m.W) return; const n = m.n || 16, q = Math.min(1, (m.t - m.W) / n), k = HH() * S(e.y); if (!glide(e, m, m.sx + (m.x1 - m.sx) * q, m.sy + (m.y1 - m.sy) * q, Math.hypot(m.x1 - m.sx, m.y1 - m.sy), n)) m.t = Math.max(m.t, m.W + n);
         if (!m.hit && inLane(m.sx, m.sy, e.x, e.y, k * 0.6) && Math.hypot(H.x - e.x, H.y - e.y) < k * 0.7) { m.hit = 1; meleeFx(e); hurt(e, m.turn ? 1.1 : 1.3, 0.9, 0, 0, [e.x - m.sx, e.y - m.sy]); }
@@ -153,18 +154,18 @@
     burst: { ok: (e, d) => d > 1.5 && d < 7, start(e) { const k = HH() * S(H.y), Wf = wk(e, 54), x = H.x, y = H.y; begin(e, 'boom', Wf, { x, y, r: k * 0.75 }); circ(e, x, y, k * 0.75, Wf, MAG); e._m2 = G.t + cd2(e, 420); } },
     boom: { step(e, m) { if (m.t === m.W) { boomFx(m.x, m.y, m.r); if (inCirc(m.x, m.y, m.r)) hurt(e, 1.3, 0.8, m.x, m.y); } return m.t > m.W + 24; } },
     /* r3.112.0 重甲：橫掃 */
-    sweep: { ok: (e, d) => d < 1.8, start(e) { const k = HH() * S(e.y), Wf = wk(e, 48); if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); const x = e.x + e.face * k * 0.6, y = e.y;
+    sweep: { ok: (e, d) => d < 1.45, start(e) { const k = HH() * S(e.y), Wf = wk(e, 48); if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); const x = e.x + e.face * k * 0.6, y = e.y;
         begin(e, 'swing', Wf, { x, y, r: k * 0.95 }); circ(e, x, y, k * 0.95, Wf); e._m1 = G.t + 240; } },
     swing: { step(e, m) { if (m.t === m.W) { meleeFx(e, 1, m.x, m.y); dust(m.x, m.y); G.SC.shake = Math.max(G.SC.shake || 0, 4); if (inCirc(m.x, m.y, m.r)) hurt(e, 1.3, 0.8, m.x, m.y); } return m.t > m.W + 28; } },
     /* 重甲：盾擊（擊退＋暈 0.5 秒） */
-    bash: { ok: (e, d) => d > 0.8 && d < 2.4, start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 1.6, x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 36);
+    bash: { ok: (e, d) => d > 0.8 && d < 1.9, start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = k * 1.6, x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 36);
         begin(e, 'shove', Wf, { sx: e.x, sy: e.y, x1, y1, a, n: NF(L * 0.8, e.y, 1.1) }); lane(e, e.x, e.y, x1, y1, k * 0.6, Wf); e._m2 = G.t + cd2(e, 420); } },
     shove: { step(e, m) { if (m.t < m.W) return; const n = m.n || 10, q = Math.min(1, (m.t - m.W) / n), k = HH() * S(e.y); glide(e, m, m.sx + (m.x1 - m.sx) * q * 0.8, m.sy + (m.y1 - m.sy) * q * 0.8, Math.hypot(m.x1 - m.sx, m.y1 - m.sy) * 0.8, n);
         if (!m.hit && inLane(m.sx, m.sy, m.x1, m.y1, k * 0.6) && Math.hypot(H.x - e.x, H.y - e.y) < k * 0.8) { m.hit = 1; meleeFx(e); const hp0 = H.hp; hurt(e, 1.0, 0.5);
           if (H.hp < hp0) { for (let i = 0; i < 6; i++) { const nx = H.x + Math.cos(m.a) * k * 0.12; if (SC.walkable(nx, H.y)) H.x = nx; } H._stn = 30; G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 20, v: '暈', t: 0, col: '#ffd08a' }); } }
         return m.t > m.W + n + 20; } },
     /* 巨體：重踩（自身大圈＋震波） */
-    stomp: { ok: (e, d) => d < 2.2, start(e) { const k = HH() * S(e.y), Wf = wk(e, 60); begin(e, 'quake', Wf, { x: e.x, y: e.y, r: k * 1.5 }); circ(e, e.x, e.y, k * 1.5, Wf, HEV); e._m1 = G.t + 300; } },
+    stomp: { ok: (e, d) => d < 1.45, start(e) { const k = HH() * S(e.y), Wf = wk(e, 60); begin(e, 'quake', Wf, { x: e.x, y: e.y, r: k * 1.5 }); circ(e, e.x, e.y, k * 1.5, Wf, HEV); e._m1 = G.t + 300; } },
     quake: { step(e, m) { if (m.t === m.W) { shock(m.x, m.y, m.r); { const N2 = G.NORM2, kk = HH() * S(m.y) * Math.min(1.8, e.ratio || 1); if (N2 && N2.crack) { N2.crack(m.x, m.y, kk * 2.4, 'fx_crack_l'); N2.debris(m.x, m.y, kk, 12); } }   /* r3.270.0：踩地加地裂＋碎石噴飛 */ if (inCirc(m.x, m.y, m.r)) hurt(e, 1.5, 1.0, m.x, m.y); } return m.t > m.W + 30; } },
     /* 巨體：衝撞（撞牆暈 1 秒） */
     ram: { ok: (e, d) => d > 2 && d < 6, start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.min(k * 5, dist(e) * k + k), x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 54);

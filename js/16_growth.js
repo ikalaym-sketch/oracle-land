@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 16_growth.js
- * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.816.0  (2026-12-20)　浪人事件 7 種＋神明降臨、妖怪來訪（武將分人／神／妖／獸／器魂）；修練卡片精簡；裝備比較改兩欄；修行之書圖示；還沒出場（delay）的敵人不算戰鬥，不切戰鬥曲
- * 舊版    : r3.797.0  (2026-12-18)　擊殺職業經驗 3／15／80；修練卡片拿掉每級／Lv5 說明（右邊詳情已有），卡片變矮
  * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
  * 變更    : r3.8.2 地圖頁據點加「神社後山」。
  * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
@@ -85,7 +85,7 @@
     T('body', '基礎', '體魄', '生命 +3%', '生命低於 30% 時受傷 −15%', { hpP: 3 }, 'lowDr'),
     T('power', '基礎', '力量', '攻擊 +2%', '暴擊傷害 +20%', { atkP: 2 }, 'critD20'),
     T('guard', '基礎', '硬氣', '防禦 +3%', '受擊 5% 機率完全格擋', { defP: 3 }, 'block5'),
-    T('calm', '基礎', '靜心', '冷卻縮減 +3%', '武技 10% 機率不進冷卻', { cdr: 3 }, 'nocd10'),
+    T('calm', '基礎', '靜心', '冷卻縮減 +1.5%', '武技 10% 機率不進冷卻', { cdr: 1.5 }, 'nocd10'),
     T('qisea', '基礎', '氣海', '氣力獲得 +5%（上限固定 100）', '氣力滿時移速 +10%', { qiP: 5 }, 'qiFullSpd'),
     T('breath', '基礎', '調息', '氣力回復 +5%', '擊殺回復 2 氣力', { qiP: 5 }, 'killQi'),
     T('insight', '基礎', '洞察', '暴擊率 +1%', '暴擊時回復 1 氣力', { crit: 1 }, 'critQi'),
@@ -94,7 +94,7 @@
     T('counter', '進階', '閃避反擊', '完美閃避自動反擊 100%＋25%', '反擊附帶暈眩 1 秒（頭目 0.5 秒）', {}, null, 40),
     T('burst', '進階', '氣力爆發', '氣力滿時武技 +6%', '施放奧義後 3 秒內，武技仍享有氣力滿的加成', { qiSk: 6 }, null, 50),
     T('breach', '進階', '破綻追擊', '對暈眩／破綻中的敵人傷害 +6%', '對暈眩／破綻中的敵人必定會心', {}, null, 50),
-    T('chain', '進階', '武技連鎖', '技接不同技 +4%', '第 3 個不同武技傷害 ×1.5', { chain: 4 }, 'chain3', 60),
+    T('chain', '進階', '武技連鎖', '技接不同技 +4%', '第 3 個不同武技傷害 +50%', { chain: 4 }, 'chain3', 60),
     T('ultup', '進階', '奧義加速', '奧義集氣 +5%（奧義用氣力，無冷卻）', '擊殺頭目時氣力集滿', { ultQi: 5 }, 'bossQi', 70),
     T('potion', '輔助', '自動服藥', '生命低於（10＋2×等級）% 自動用藥', '用藥時無敵 1 秒', { autoPot: 1 }, 'potInv'),
     T('ally', '輔助', '同伴強化', '同伴傷害 +6%', '同伴受到的傷害 −20%', { allyDmg: 6 }, 'allyGuard'),
@@ -139,7 +139,7 @@
       s.aspd = (s.aspd || 0) + (A.aspd || 0); s.dr = Math.min(50, A.dr || 0); s.res = (s.res || 0) + (A.res || 0);
       GR.A = A; GR.F = F; return s; },
     /* ---------- 傷害倍率（造成） ---------- */
-    dmgMul(e) { const F = GR.F, A = GR.A || {}, st = GR.st, a = H.act; let m = (A.dmgP || 0) / 100;   // r3.94.0：全部改相加（增傷區），招式倍率 a.gm 另計
+    dmgMul(e) { const F = GR.F, A = GR.A || {}, st = GR.st, a = H.act; let m = (A.dmgP || 0) / 100;   // r3.94.0：全部改相加（增傷區）；r3.832.0：a.gm 也併進同一區
       if (F.kamae && st.kamae) { m += 0.4; st.kamae = false; }
       if (F.ichii && st.wpnT >= 1800) m += 0.2;
       if (F.katsuketsu) m += 0.04 * Math.floor((1 - H.hp / H.hpMax) * 10);
@@ -151,9 +151,10 @@
       return 1 + m; },
     onHit(e, crit, big) { const F = GR.F, st = GR.st, rd = d(); st.combatT = 0;
       if (F.shuradou) { st.stacks = Math.min(15, st.stacks + 1); st.stackT = 180; }
-      if (crit && F.michikake) rd.qi = Math.min(100, rd.qi + 2);
-      if (crit && F.critQi) rd.qi = Math.min(100, rd.qi + 1);
-      if (GR.A && GR.A.qiP) rd.qi = Math.min(100, rd.qi + (big ? 5 : 3) * GR.A.qiP / 100);
+      const noQi = GR._pr || (G.MVQI && G.MVQI.mvHit());   /* r3.832.0：夥伴、觸發特效、招式、秘傳、奧義的命中不回氣 */
+      if (crit && F.michikake && !noQi) rd.qi = Math.min(100, rd.qi + 2);
+      if (crit && F.critQi && !noQi) rd.qi = Math.min(100, rd.qi + 1);
+      /* r3.832.0：「氣」獲得 +% 只在 58_forge 算一次（原本這裡也加，等於算兩次，而且夥伴命中也會加） */
       if (crit && F.kimen && !GR._splash) { GR._splash = true; for (const o of G.E) if (o !== e && o.st !== 'dead' && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < G.HERO_H * 1.2) G.damageOni(o, 0.5, false); GR._splash = false; }
       const a = H.act, wp = G.WPN.cur();
       if (F.tsuigeki && a && a.kind === 'atk' && H.combo === wp.combo.length - 1 && st.tsuigeki !== a) { st.tsuigeki = a; st.followE = e; st.followT = 10; } },
@@ -192,10 +193,10 @@
     mvLv() { const L = jlv(jd().cur); return L >= 20 ? 5 : L >= 15 ? 4 : L >= 10 ? 3 : L >= 5 ? 2 : 1; },
     mvMul() { const L = jlv(jd().cur); return L >= 30 ? 1.8 : [1, 1.15, 1.3, 1.45, 1.6][GR.mvLv() - 1]; },
     onSkill(a, s, key) { const F = GR.F, A = GR.A || {}, st = GR.st, rd = d(); let gm = 1;
-      if (A.qiSk && (rd.qi >= 100 || (st.burstT || 0) > G.t) && s.t !== '奧義') gm *= 1 + A.qiSk / 100;
+      if (A.qiSk && (rd.qi >= 100 || (st.burstT || 0) > G.t) && s.t !== '奧義') gm += A.qiSk / 100;   /* r3.832.0：滿氣、連鎖、憤怒一擊、一刀、血祭、勢 全部相加（同一個增傷區，原本彼此相乘） */
       if (s.t === '奧義' && rd.qi >= 100 && ((d().train || {}).burst || 0) >= 5) st.burstT = G.t + 180;   /* r3.724.0：氣力爆發 Lv5：放奧義後 3 秒內武技仍享滿氣加成（原說明「不耗氣力」，但武技本來就不耗氣力） */
-      if (A.chain && s.t !== '奧義') { if (st.chainT <= 0) st.chain = []; if (st.chain[st.chain.length - 1] !== s.id) { st.chain.push(s.id); if (st.chain.length > 1) gm *= 1 + A.chain / 100; if (F.chain3 && new Set(st.chain.slice(-3)).size === 3 && st.chain.length >= 3) gm *= 1.5; } st.chainT = 180; }
-      if (F.rageHit && st.rage >= 10) { gm *= 1.6; st.rage = 0; G.UI.toast('憤怒一擊 +60%'); }
+      if (A.chain && s.t !== '奧義') { if (st.chainT <= 0) st.chain = []; if (st.chain[st.chain.length - 1] !== s.id) { st.chain.push(s.id); if (st.chain.length > 1) gm += A.chain / 100; if (F.chain3 && new Set(st.chain.slice(-3)).size === 3 && st.chain.length >= 3) gm += 0.5; } st.chainT = 180; }
+      if (F.rageHit && st.rage >= 10) { gm += 0.6; st.rage = 0; G.UI.toast('憤怒一擊 +60%'); }
       if (F.nocd10 && s.t !== '奧義' && Math.random() < 0.1) { H.cd[s.id] = 0; G.UI.toast('靜心：不進冷卻'); }
       a.gm = gm; },
     /* ---------- 擊殺／經驗 ---------- */
@@ -259,8 +260,8 @@
   /* ---------- 包裝既有函式（不改原檔邏輯） ---------- */
   const dmg0 = G.damageOni;
   G.damageOni = function (e, mult, big, forceCrit, opt) { if (!e || e.st === 'dead') return; const n0 = G.NUMS.length, ls0 = R().S.ls, lm = GR.lsMul();
-    if (lm > 1) R().S.ls = ls0 * lm; const pr = opt && (opt.party || opt.rune); if (!pr) G.DZ.add(GR.dmgMul(e) - 1); dmg0(e, mult * (!pr && H.act && H.act.gm ? H.act.gm : 1), big, forceCrit, opt); if (lm > 1) R().S.ls = ls0;
-    const num = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null; GR.onHit(e, num && num.crit, big); G.AU.sfx(num && num.crit ? 'crit' : big ? 'heavy' : 'hit'); };
+    if (lm > 1) R().S.ls = ls0 * lm; const pr = opt && (opt.party || opt.rune); if (!pr) { const sa = G.HITA || H.act; G.DZ.add(GR.dmgMul(e) - 1 + (sa && sa.gm ? sa.gm - 1 : 0)); } dmg0(e, mult, big, forceCrit, opt); if (lm > 1) R().S.ls = ls0;
+    const num = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null; GR._pr = pr; try { GR.onHit(e, num && num.crit, big); } finally { GR._pr = null; } G.AU.sfx(num && num.crit ? 'crit' : big ? 'heavy' : 'hit'); };
   const kill0 = G.RPG.onKill; G.RPG.onKill = function (e) { kill0(e); GR.onKill(e); };
   const exp0 = G.RPG.gainExp; G.RPG.gainExp = function (n) { exp0(Math.round(n * (1 + ((GR.A && GR.A.expP) || 0) / 100))); };
   const prof0 = G.WPN.gainProf; G.WPN.gainProf = function (n, id) { return prof0.call(G.WPN, Math.round(n * (1 + ((GR.A && GR.A.profP) || 0) / 100)), id); };

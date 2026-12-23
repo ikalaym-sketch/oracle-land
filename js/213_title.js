@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/213_title.js
- * 版本    : r3.831.0  (2026-12-23)　首頁全新：每個物件分層、WebGL 合成。開場＝赤富士曙光（太陽飛到和紙變朱日）、待機＝風起楓落、進遊戲＝和紙鋪開寫對句；天下爭霸、旅程回憶、從頭開始各有自己的對句與轉場；從頭開始的確認直接寫在和紙上
+ * 版本    : r3.832.0  (2026-12-23)　對句與確認文字的毛筆字型改放遊戲內（a/home2/yujiboku.woff2），不再連 Google
+ * 舊版    : r3.831.0  (2026-12-23)　首頁全新：每個物件分層、WebGL 合成。開場＝赤富士曙光（太陽飛到和紙變朱日）、待機＝風起楓落、進遊戲＝和紙鋪開寫對句；天下爭霸、旅程回憶、從頭開始各有自己的對句與轉場；從頭開始的確認直接寫在和紙上
  * 舊版    : r3.698.0～r3.764.0  標題下方七言對句（依進度 7 組＋暴雨路線 1 組）
  * 舊版    : r3.674.0～r3.680.0  兩段式點擊、首頁天氣依結局走向、陰天／暴雨換枯葉
  * 說明    : 1. 首頁自己一張 WebGL 畫布（#hmcv），放在主畫布下面；主畫布只畫版本號與確認文字。離開首頁就整張拆掉、釋放貼圖。
@@ -31,11 +32,9 @@
   TT.tag = function () { const S = G.SAVE, has = S && S.has && S.has(), Q = has ? S.data || {} : {}, f = Q.flags || {}; if (!has) return TAG[0]; if (TT.wx() === 2) return STORM;
     if (f.end || f.ending || f.gameClear) return TAG[6]; let c = 1; try { c = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; } catch (x) {} if (c > 12) return TAG[6]; let r = TAG[1]; for (const T of TAG) if (T[0] >= 1 && T[0] < 99 && c >= T[0]) r = T; return r; };
   const poem = k => { const T = k === 1 ? WAR : k === 2 ? MEMO : k === 3 ? TAG[0] : TT.tag(); return T[1] + T[2]; };
-  /* 毛筆字型：只抓對句用到的字。字型裡沒有的字換成異體字，再沒有就用兩個偏旁拼 */
-  const FONT = { ok: false, css: '400 104px "Yuji Boku","Noto Serif TC","Songti TC",serif', V: { 淚: '涙', 黃: '黄', 黑: '黒', 沉: '沈', 翎: '令羽' }, M: {},
-    alt(h) { const v = FONT.V[h]; if (!v || !FONT.ok) return h; if (FONT.M[h] === undefined) { const w = q => { const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d', { willReadFrequently: true }); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 40px ' + q; g.fillText(h, 24, 24); return g.getImageData(0, 0, 48, 48).data.join(); }; FONT.M[h] = w('"Yuji Boku",serif') === w('serif') ? v : h; } return FONT.M[h]; },
-    load() { if (FONT.p) return FONT.p; const T = [...TAG, STORM, WAR, MEMO].map(t => t[1] + t[2]).join('') + Object.values(FONT.V).join('') + '從頭開始？保留進度覆寫並', s = [...new Set(T)].join(''); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Boku&display=swap&text=' + encodeURIComponent(s);
-      return (FONT.p = new Promise(r => { l.onload = () => document.fonts.load('400 40px "Yuji Boku"', s).then(L => { FONT.ok = L.length > 0; r(); }, r); l.onerror = () => r(); document.head.appendChild(l); })); } };
+  /* 毛筆字型（Yuji Boku，OFL 授權，只留對句用到的字；加新對句要用 tools 的 mkfont 重做一次）。字型裡沒有的：沉＝沈、翎＝令＋羽拼 */
+  const FONT = { ok: false, css: '400 104px "OL Brush","Noto Serif TC","Songti TC",serif', V: { 沉: '沈', 翎: '令羽' }, alt: h => (FONT.ok && FONT.V[h]) || h,
+    load() { if (FONT.p) return FONT.p; if (!window.FontFace) return (FONT.p = Promise.resolve()); const f = new FontFace('OL Brush', 'url(a/home2/yujiboku.woff2?v=' + G.VER + ')'); return (FONT.p = f.load().then(q => { document.fonts.add(q); FONT.ok = true; }, () => {})); } };
   const TXC = new Map();   /* 寫好的對句圖（最多 8 張） */
 
   /* ---------- 天氣：依結局走向／道摩搶走的玉 ---------- */
@@ -291,7 +290,7 @@
   const KEY = { 繼續旅程: 'continue', 開始旅程: 'start', 天下爭霸: 'conquest', 旅程回憶: 'journey', 從頭開始: 'restart' };
   let ITEMS = [], SEL = 0;
   function size() { const w = innerWidth, h = innerHeight, k = Math.min(G.DPR || 1, 1844 / w, 2.5) * Q, a = Math.round(w * k), b = Math.round(h * k); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } Z.fit(w, h); }
-  const write = k => { if (FX) FX.text(poem(k), FONT.css, { bold: FONT.ok ? .05 : .03 }, k); };
+  const write = k => { if (FX) FX.text(poem(k), FONT.css, { bold: FONT.ok ? .02 : .03 }, k); };
   function mount() { if (FX || tries > 3) return; cv = document.createElement('canvas'); cv.id = 'hmcv'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:#FBE8D8'; cv0.parentNode.insertBefore(cv, cv0); cv0.style.background = 'transparent';
     try { FX = engine(cv); } catch (e) { console.warn('home', e); FX = null; } if (!FX) { TT.bad = 1; cv.remove(); cv = null; cv0.style.background = ''; return; }
     const me = FX; stage(me); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (FX === me) { TT.leave(); tries++; } }); size(); me.ST.items = ITEMS; me.ST.sel = me.ST.prev = SEL; me.ST.mate = pickMate();
@@ -312,7 +311,7 @@
     const Y = ROWS(L.length), r = D.L.brush, w = r[2] * Z.gs * Z.k(), h = 86 * Z.gs * Z.k(), x = Z.X(Z.gx(r[0])); return L.map((b, n) => Object.assign({}, b, { x, y: Z.Y(Z.gy(Y[n])) - h / 2, w, h })); };
   TT.conf = c => { CONF = c || null; };
   /* 確認框的字：直接寫在和紙上 */
-  TT.confText = function (c, B) { const S = FX && FX.ST; if (!S) return; const k = Z.k() / .48, a = Math.max(0, Math.min(1, (S.sp - .25) / .6)); if (S.ph !== 'idle' || a <= 0) return; const F = '"Yuji Boku",' + G.FONT_S, cx = B[0].x + B[0].w / 2, y = v => Z.Y(Z.gy(v)); ctx.save(); ctx.globalAlpha = a;
+  TT.confText = function (c, B) { const S = FX && FX.ST; if (!S) return; const k = Z.k() / .48, a = Math.max(0, Math.min(1, (S.sp - .25) / .6)); if (S.ph !== 'idle' || a <= 0) return; const F = '"OL Brush",' + G.FONT_S, cx = B[0].x + B[0].w / 2, y = v => Z.Y(Z.gy(v)); ctx.save(); ctx.globalAlpha = a;
     G.txt('從頭開始？', cx, y(236), 25 * k, '#231c18', 'center', F, FONT.ok ? 400 : 900); G.txt('目前：' + (c.c > 12 ? '全章完成' : '第 ' + c.c + ' 章') + '・Lv ' + c.lv + (c.pk ? '・巔峰 ' + c.pk : ''), cx, y(322), 14 * k, '#9a2a1a', 'center', G.FONT_S, 900);
     G.txt('舊進度會先備份一份，', cx, y(392), 12.5 * k, '#54453a', 'center', G.FONT_S, 700); G.txt('但新旅程會覆寫目前存檔。', cx, y(440), 12.5 * k, '#54453a', 'center', G.FONT_S, 700);
     B.forEach((b, i) => { const on = i === S.sel ? Math.min(1, S.selT / .24) : 0, m = (p, q) => Math.round(p + (q - p) * on); G.txt(b.n, cx, b.y + b.h / 2, 18 * k, `rgb(${m(35, 255)},${m(28, 243)},${m(24, 214)})`, 'center', F, FONT.ok ? 400 : 900); }); ctx.restore(); };

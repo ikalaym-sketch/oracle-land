@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 129_magatama.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.777.0  (2026-12-16)　終章：器魂勾玉 12 顆（鎮妖塔代幣購買／升級、挑戰影子刷代幣）、SZ_Redraw 地圖與物件接入、鎮妖塔詞綴每次隨機、器紋要先和凌寒說話
  * 舊版    : r3.776.0  (2026-12-16)　器魂勾玉：K[k][5]='sz' 的勾玉顯示完整名稱、分行說明、限定武器種類；不能精煉／合成／刻印（只能用鎮妖塔代幣升級）
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
- * 舊版    : r3.630  (2026-12-10)　勾玉單顆分解：玉匣詳情「鎖定」旁加「分解」（按兩次確認）
  * 變更    : r3.102.0 新增。勾玉重做（平衡第 8 步，含夥伴孔）。
  *           ・勾玉 28 種：基礎 10（剛堅命銳烈疾迅玄吸福）、元素 6（火雷冰風聖冥，附全抗）、秘法 12（每件裝備限 1 顆，同名只取最高）。
  *           ・每顆：品階 1～9（7～9 只在修羅／無間掉落）、品質凡～神、品相 80～120%、詞綴 0～4（預算 160／125+35／100+30×2／85+26×3／70+25×4）、
@@ -205,7 +205,7 @@
     E.el = st.el || 0; AG = { st, cnt, hi, ins, E, gc }; return AG; }
   const ap0 = GR.apply.bind(GR); GR.apply = function (s) { const r = ap0(s); try { compute(); const t = AG.st, A = GR.A || (GR.A = {});
       s._atkP = (s._atkP || 0) + (t.atkP || 0); s.def *= 1 + (t.defP || 0) / 100; s.hp *= 1 + (t.hpP || 0) / 100;
-      for (const k of ['crit', 'critD', 'aspd', 'spd', 'cdr', 'ls', 'mf', 'gf', 'res', 'gdmg', 'gboss', 'gelite', 'gsdr']) if (t[k]) s[k] = (s[k] || 0) + t[k];
+      for (const k of ['crit', 'critD', 'aspd', 'spd', 'cdr', 'ls', 'mf', 'gf', 'res', 'gdmg', 'gboss', 'gelite', 'gsdr']) if (t[k]) { if (R.RT[k] && s._rt) s._rt[k] += t[k]; else s[k] = (s[k] || 0) + t[k]; }   /* r3.832.0：會心、冷卻、移速和裝備一起算遞減（07 recalc） */
       if (t.gdr) { const g0 = s.gdr || 0; s.gdr = g0 + t.gdr; s.dr = Math.min(50, (s.dr || 0) + Math.min(25, s.gdr) - Math.min(25, g0)); }
       A.dmgP = (A.dmgP || 0) + (t.dmgP || 0); A.allyDmg = (A.allyDmg || 0) + (t.allyDmg || 0); } catch (x) { console.warn('maga', x); } return r; };
   /* 夥伴 */
@@ -213,7 +213,7 @@
     const pg = {}; for (const k in cnt) if (GOF[k]) pg[GOF[k]] = (pg[GOF[k]] || 0) + cnt[k]; for (const gk in pg) if (pg[gk] >= 3) { const o = GRP[gk].fx[0]; for (const q in o) if (typeof o[q] === 'number') st[q] = (st[q] || 0) + o[q]; }   /* r3.512.0：夥伴同系 3 顆＝小共鳴 */
     PE[id] = st.el || 0; return { st, cnt }; }
   if (PY && PY.stats) { const ps0 = PY.stats; PY.stats = function (id) { const s = ps0.apply(this, arguments); try { const t = pStats(id).st;
-      s.atk *= 1 + (t.atkP || 0) / 100; s.def *= 1 + (t.defP || 0) / 100; s.hp *= 1 + (t.hpP || 0) / 100; s.crit += t.crit || 0; s.critD += t.critD || 0; } catch (x) {} return s; }; }
+      s.atk *= 1 + (t.atkP || 0) / 100; s.def *= 1 + (t.defP || 0) / 100; s.hp *= 1 + (t.hpP || 0) / 100; if (t.crit) { const q = s.rtc || 0; s.crit += R.rtDR(q + t.crit) - R.rtDR(q); s.rtc = q + t.crit; } s.critD += t.critD || 0; } catch (x) {} return s; }; }
   /* 裝備自己的數值不含勾玉（勾玉改由上面彙整） */
   const is0 = R.itemStats; R.itemStats = function (it) { const s = it && it.sock; if (!s || !s.length) return is0.apply(this, arguments); it.sock = null; try { return is0.apply(this, arguments); } finally { it.sock = s; } };
 

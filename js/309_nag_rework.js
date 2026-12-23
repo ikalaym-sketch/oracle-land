@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 309_nag_rework.js
- * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
@@ -142,7 +143,7 @@
         if (t === s) go(); if (L >= 5 && t === s + 10) go(); },
       reverse_leaf(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
         if (t === s) { sweep(c, { a0: 1.0, a1: -1.6, r: 1.7, sq: 0.9, rot: -0.2 }); m.up = hitS(c, { r: 1.8, arc: 2.0, m: 1.1 }); for (const e of m.up) KT.lift(e, L >= 3 ? 1.5 : 1.0); FX('ng_E3', H.x + c.f * 1.0 * c.hh, H.y - 0.7 * c.hh, { life: 400, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
-        if (L >= 5 && t === s + 14 && m.up) { sweep(c, { a0: -1.9, a1: 1.1, r: 1.7, sq: 0.95, w: 0.5 }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.damageOni(e, 0.9 * c.mul, true, false); c.later(4, () => NF.dust(e.x, e.y, K(e.y), 0.7)); } } },
+        if (L >= 5 && t === s + 14 && m.up) { sweep(c, { a0: -1.9, a1: 1.1, r: 1.7, sq: 0.95, w: 0.5 }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); c.later(4, () => NF.dust(e.x, e.y, K(e.y), 0.7)); } } },
       low_leaf(c, t) { const s = S0(c), L = lv(), k = c.hh, len = 2.0 * (L >= 3 ? 1.5 : 1);
         if (t === s) { sweep(c, { a0: -2.8, a1: 0.85, r: 1.5, sq: 0.22, cy: 0.25 }); FX('ng_D1', H.x + c.f * 0.15 * k, H.y - 0.04 * k, { f: c.f, life: 460, s: 0.62 * len / 2, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.55 }); FX('ng_D2', H.x + c.f * 0.9 * k, H.y - 0.08 * k, { f: c.f, t: -40, life: 600, s: 0.5, grow: 0.4, rise: 8, mode: 'source-over', col: '#b5a27c', a: 0.5, ink: 0 });
           for (const e of c.hit({ shape: 'line', len, w: 0.42, m: 1.2, slow: 40, lv: 'mid', kind: 'cut' }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#c8f0dc'); } } },

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/284_balance.js
- * 版本    : r3.805.0  (2026-12-18)　雜兵／精英血量：契約5→6刀、×(1+0.017×巔峰等級)；精英血量不再額外×1.5（攻擊照舊）
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.805.0  (2026-12-18)　雜兵／精英血量：契約5→6刀、×(1+0.017×巔峰等級)；精英血量不再額外×1.5（攻擊照舊）
  * 舊版    : r3.794.0  (2026-12-17)　整體難度上調：雜兵血量×3.4、頭目×3.0（實測校正）；等級倍率 困難1.5／修羅2／無間4；難度等級差不算級距；精英血攻再×1.5；獎勵等級上限主角+10／20／30
  * 舊版    : r3.763.0  (2026-12-15)　神州大陸頭目（sz_）照外傳級 300 秒
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
- * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修煉場對話改寫
  * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
  *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
  *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
@@ -35,48 +35,82 @@
   const DMIT = [-0.05, 0, 0.10, 0.20, 0.30], DLV = [0.85, 1, 1.5, 2, 4];   /* r3.794.0：等級倍率 困難 1.2→1.5、修羅 1.5→2、無間 2→4 */
   /* r3.794.0：實測校正——標準主角表只算掉落裝備，實際玩家（熟練度、暴擊、職業等）普攻 2～3 下就打死雜兵、一招打掉 1.5 隻。
    *   雜兵血量 ×3.4（實測正常玩家普攻約 9 下）、頭目血量 ×3.0（實測普攻每秒輸出約為契約的 3 倍）。精英另外 ×1.5 血量與攻擊（見下方）。 */
-  const CAL = 3.4, BCAL = 3.0, ELK = 1.5, RCAP = [0, 0, 10, 20, 30];
-  const HK2 = 6 / HITS, PKH = 0.017, ELH = 1;   /* r3.805.0：雜兵契約 5→6 刀（只套敵人，不動盟友／士兵共用的 LVS）；巔峰每級 +1.7% 血量（實測：巔峰 100 名物全身，普通雜兵 7～9 刀） */
+  const CAL = 3.4, ELK = 1.5, RCAP = [0, 0, 10, 20, 30];
+  const ELH = 1;   /* r3.805.0：雜兵契約 5→6 刀（只套敵人，不動盟友／士兵共用的 LVS）；巔峰每級 +1.7% 血量（實測：巔峰 100 名物全身，普通雜兵 7～9 刀） */
   const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
   const defOf = m => 80 * m / Math.max(0.05, 1 - m);
+  /* ---------- r3.832.0：實力表 ----------
+   * 用「每個等級的一般裝備」（5 級凡品 → 15 良 → 30 精 → 65 稀 → 100 稀 +22 → 巔峰 50／100 傳說 → 巔峰 200 神話，六把武器平均）實測主角輸出與承傷，重定敵人。
+   *   MH 雜兵有效血量（扣減傷前；普通難度約普攻 8～10 刀、武技一招不死） MA 雜兵攻擊（普通約挨 14～21 下倒）
+   *   BF 主角全循環每秒輸出（普攻＋武技＋招式＋奧義） BA 主角「被打 1 點攻擊扣幾成」的倒數（生命 ÷ 承傷率）
+   *   巔峰：血 PH、攻 PA、頭目血 PB 依主角巔峰等級放大（敵人不再因為巔峰而降級）。
+   *   DR／DA：各難度的有效血量、攻擊倍率（輕鬆、普通、困難、修羅、無間）。 */
+  const lerp = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } const a = T[T.length - 2], b = T[T.length - 1]; return b[1] + (b[1] - a[1]) * (x - b[0]) / (b[0] - a[0]); };
+  const MH = [[1, 457], [5, 790], [10, 1368], [15, 2112], [20, 3400], [30, 7864], [45, 15152], [65, 46000], [85, 120000], [100, 245000]],
+    MA = [[1, 14.8], [5, 24], [10, 44], [15, 60], [20, 85], [30, 213], [45, 393], [65, 954], [85, 2131], [100, 3426]],
+    BF = [[1, 70], [5, 177], [10, 455], [15, 711], [20, 1162], [30, 2783], [45, 5775], [65, 19547], [85, 46580], [100, 95355]],
+    BA = [[1, 129], [5, 278], [10, 653], [15, 1014], [20, 1528], [30, 3829], [45, 7469], [65, 19080], [85, 42626], [100, 71945]],
+    PH = [[0, 1], [50, 2.36], [100, 3.65], [200, 7.5]], PB = [[0, 1], [50, 2.63], [100, 4.39], [200, 8.31]], PA = [[0, 1], [50, 1.55], [100, 2.07], [200, 3.43]],
+    DR = [0.75, 1, 1.4, 1.9, 2.75], DA = [0.7, 1, 1.25, 1.5, 1.9], TYH = 1.6, TYA = 1.64;
+  const pkOf = () => (G.RPG && G.RPG.d() && G.RPG.d().pk) || 0;
+  /* 地圖等級超過 100（轉生、神州）時，不足的巔峰照地圖等級補 */
+  const pkAt = (L, own) => Math.max(pkOf(), L - (own ? 100 : 112), 0);
   const L0 = Object.assign({}, G.LVS);
   G.LVS.hp = L => CAL * HITS * std(L)[0] * HK * (1 - baseMit(L)) / (G.EHP || 2.5);
   G.LVS.atk = L => { const s = std(L); return PCT * s[1] / (1 - s[2]); };
   G.LVS.def = L => defOf(baseMit(L));
   /* ---------- 四、級距 ---------- */
   const heroLv = () => (G.RPG && G.RPG.effLv ? G.RPG.effLv() : (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1);
+  const baseLv = () => (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1;
   const band = d => Math.max(-16, Math.min(16, Math.sign(d) * Math.round(Math.abs(d) / 5)));   /* 差 3～7＝1、8～12＝2…；±16 級距＝±48%（上限 50%） */
   /* r3.472.0：挑戰內容（副本、合戰、丘陵合戰）用自己的難度：傳送役 普通／困難／地獄／無間 → 等級 ×1／×1.2／×1.5／×2、減傷 0／+10／+20／+30%（不疊全域難度）；丘陵合戰固定修羅級 */
   const WOFF = { 0: 1, 12: 2, 28: 3, 45: 4 }, wIdx = D => (D && WOFF[D.off]) || (D && D.i !== undefined ? Math.min(4, D.i + 1) : 1), wmul = D => DLV[wIdx(D)] || 1;
-  function ctxIdx(e) { try { if (e._rg || (G.RGWAR && G.RGWAR.on && G.RGWAR.on())) return 3; const K = G.KASSEN; if (K && K.c && !K.c.done && K.c.w && G.SC.id === K.c.id) return wIdx(K.c.w.diff);
-      const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return di(); }
+  const SC0 = () => G.SC;
+  function ctxOwn(e) { try { if (e._rg || (G.RGWAR && G.RGWAR.on && G.RGWAR.on())) return 3; const K = G.KASSEN; if (K && K.c && !K.c.done && K.c.w && G.SC.id === K.c.id) return wIdx(K.c.w.diff);
+      const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return null; }
+  const ctxIdx = e => { const w = ctxOwn(e); return w == null ? di() : w; };
+  /* r3.832.0：只有「等級真的乘過難度倍率」的地方才除回來（主線與外傳地圖、副本、合戰、丘陵合戰）；神州、龍篇、八絃蛛窟、黃泉淨化之地、月下渡口等地圖是「取地圖與主角較高者＋難度」，沒有乘過，原本照除 → 被當成低 100 多級、減傷與攻擊大減 */
+  function lvK(e) { if (range(SC0().id)) return DLV[ctxIdx(e)] || 1; const w = ctxOwn(e); return w == null ? 1 : DLV[w] || 1; }
+  /* r3.832.0：同一張圖、同等級的雜兵，血與攻被放大幾倍（地圖友軍 281 照這個比例跟著放大，友軍跟敵人互打的強弱不變） */
+  function foeK(lv) { const e = { lv: Math.max(1, lv || 1) }, own = !!range(SC0().id), Lb = Math.max(1, e.lv / lvK(e)), ci = ctxIdx(e), L = Math.min(100, Lb), pk = pkAt(Lb, own), m0 = Math.max(0, Math.min(0.9, baseMit(e.lv) + DMIT[ci]));
+    return [lerp(MH, L) * lerp(PH, pk) * DR[ci] * (1 - m0) / (G.LVS.hp(e.lv) * TYH), lerp(MA, L) * lerp(PA, pk) * DA[ci] / (G.LVS.atk(e.lv) * TYA)]; }
   (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
     G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
-        if (!e._pkH && !(e.hwObj || e.kz || e.train || e.ally)) { e._pkH = 1; const pk = (G.RPG && G.RPG.d() && G.RPG.d().pk) || 0, k = HK2 * (1 + PKH * pk); e.hpMax = Math.max(1, Math.round(e.hpMax * k)); e.hp = Math.max(1, Math.round(e.hp * k)); }   /* r3.805.0：雜兵／精英血量＝契約 6 刀（×1.2）×（1＋0.017×巔峰等級）；頭目不套 */
-        const b = band(Math.round((e.lv || 1) / (DLV[ctxIdx(e)] || 1)) - heroLv()),   /* r3.794.0：難度造成的等級差不算級距（只算地圖本身比主角高或低） */ m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+        const own = !!range(SC0().id), Lb = Math.max(1, (e.lv || 1) / lvK(e));
+        if (!e._pkH && !(e.hwObj || e.kz || e.train || e.ally)) { e._pkH = 1;   /* r3.832.0：雜兵／精英的血、攻照實力表（體型、種類、精英的係數照乘）；頭目、合戰士兵不套 */
+          const [k, ka] = foeK(e.lv);
+          e.hpMax = Math.max(1, Math.round(e.hpMax * k)); e.hp = Math.max(1, Math.round(e.hp * k)); e.atk = Math.max(1, Math.round(e.atk * ka)); }
+        const b = band(Math.round(Lb) - (own ? baseLv() : Math.min(heroLv(), Math.max(baseLv(), Math.round(Lb))))),   /* r3.832.0：只跟主角本級比，巔峰不再讓敵人降級（神州等取高者的地圖，敵人比主角＋巔峰還高時才算往上的級距） */   /* r3.794.0：難度造成的等級差不算級距（只算地圖本身比主角高或低） */ m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
   /* ---------- 五、章節等級 ---------- */
   const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
   const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
   function range(id) { if (!id) return null; let m = /^W_R(\d\d)_/.exec(id); if (m) return CH[+m[1]] || null;
     m = /^E(\d\d)_(\d)(B?)$/.exec(id); if (m) { const r = CH[+m[1]]; if (!r) return null; const a = 3 + (m[3] || ((+m[1] === 2 || +m[1] === 5) && m[2] === '2') ? 3 : 0); return [r[0] + a, r[1] + a]; }   /* r3.507.1：探索、祕境也用底線／固定（該章 +3，深處再 +3） */ m = /^([GTEO])\d\d$/.exec(id); return m ? GD[m[1]] : null; }
   const rb = () => (G.REBIRTH && G.REBIRTH.bonus()) || 0;
-  const mapLv = id => { const r = range(id); if (!r) return null; const h = (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], h)) + rb()) * DLV[di()])); };
-  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((r[1] + 5 + rb()) * DLV[di()])); };
+  /* r3.832.0：困難以上，舊章節、外傳的敵人至少跟主角同級（再加轉生、乘難度倍率）；輕鬆、普通照章節上限 */
+  const hLv = () => di() >= 2 ? baseLv() : 0;
+  const mapLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], baseLv()), hLv()) + rb()) * DLV[di()])); };
+  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r[1], hLv()) + 5 + rb()) * DLV[di()])); };
   function fix() { const S = G.D && G.D.scenes; if (!S) return; for (const id in S) { const d = S[id]; if (!d || d._lv2 || !range(id)) continue;
       let base = d.lv; Object.defineProperty(d, 'lv', { configurable: true, enumerable: true, get: () => mapLv(id), set(v) { base = v; } }); Object.defineProperty(d, '_lv2', { value: 1 }); d._lvDesign = () => base; } }
   const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };
   (function hkb() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkb, 50); const b0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => b0().then(r => { try { fix(); } catch (e) {} return r; }); })();
   setTimeout(() => { try { fix(); } catch (e) {} }, 1500);
-  /* ---------- 七、頭目契約（r3.665.0）：普通難度、同等級標準主角「持續普攻」幾秒打倒（小頭目 60／章節 180／外傳 300／隱藏 420 秒）
+  /* ---------- 七、頭目契約（r3.665.0；r3.832.0 起血、攻改照實力表，見下方 bossE／bossA；下面這段是舊算法的說明）：普通難度、同等級標準主角「持續普攻」幾秒打倒（小頭目 60／章節 180／外傳 300／隱藏 420 秒）
    *   標準普攻輸出＝標準攻擊 × 1.4（含暴擊）× 每秒 2 下（打刀實測 1.98）；頭目減傷＝等級基礎＋難度（同雜兵），所以普通難度剛好是目標秒數，
    *   困難以上靠等級倍率（×1.2／1.5／2）＋減傷（+10／20／30%）自然變長。攻擊：招式倍率 1＝打掉標準主角 10% 生命（扣主角減傷前），依級別 ×0.9／1／1.1／1.2。
    *   套用：B.start 開打時（全部頭目引擎的頭目、世界頭目、五條再戰）；spawnOni 做出來的頭目（蘇爾特、霜巨人王、合戰大將、嵐丸殘影、野外首領）呼叫 G.BAL.applyBoss。多隻同場按原本血量比例分總血量。 */
-  const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 }, DPSK = 1.4 * 2.0, P1 = 0.10;
+  const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 };
   const MINI = /^(kama|ibaraki|ezo_shadow|mb_|gojo_benkei|fumu_|t_)/;
   const tierOf = id => /^h_/.test(id) ? 'hid' : /^(gd_|ts_|vp_|ol_|sz_)/.test(id) ? 'gd' : MINI.test(id || '') ? 'mini' : 'ch';
-  const bossHP = (L, t) => BCAL * TTK[t] * DPSK * std(L)[0] * (1 - baseMit(L)), bossAtk = (L, t) => { const s = std(L); return P1 * AK[t] * s[1] / (1 - s[2]); };
-  function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), hp = Math.round(bossHP(L, t) * (o.share == null ? 1 : o.share) * (o.k || 1));
-    e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossAtk(L, t) * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
+  /* r3.832.0：頭目血量＝主角全循環輸出 × 秒數（章節頭目 170 秒 → 65 級以後 105 秒；小頭目 1/3、外傳 5/3、隱藏 7/3）；實戰要閃招、走位，約再 ×1.5。
+     攻擊倍率 1 的一招＝打掉一般主角 5.5～6.5% 生命。L 超過 100＝本級 100＋巔峰 */
+  const TTF = [[10, 170], [45, 125], [65, 105]], BP = [[10, 0.065], [45, 0.055]], split = L => [Math.min(100, Math.max(1, L)), Math.max(0, L - 100)];
+  const bossE = (l, pk, t) => lerp(BF, l) * lerp(PB, pk) * lerp(TTF, Math.min(65, l)) * TTK[t] / 180, bossA = (l, pk, t) => lerp(BP, Math.min(45, l)) * AK[t] * lerp(BA, l) * lerp(PA, pk);
+  const bossHP = (L, t) => bossE(...split(L), t) * (1 - baseMit(L)), bossAtk = (L, t) => bossA(...split(L), t);
+  function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), own = !!range(SC0().id), ci = ctxIdx(e), Lb = Math.max(1, L / lvK(e) - (own ? 5 : 0)), l = Math.min(100, Lb), pk = pkAt(Lb, own), mt = Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ci]));   /* 主線、外傳頭目等級＝該區上限＋5，實力照上限算 */
+    const hp = Math.round(bossE(l, pk, t) * DR[ci] * (1 - mt) * (o.share == null ? 1 : o.share) * (o.k || 1));
+    e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossA(l, pk, t) * DA[ci] * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
   (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 60); const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
       try { if (enc && enc.units && enc.units.length) { const t = tierOf(id), U = enc.units.filter(u => !u.ally), sum = U.reduce((a, u) => a + (u.hpMax || 1), 0); for (const u of U) applyBoss(u, t, { share: (u.hpMax || 1) / sum }); enc.tier = t; } } catch (x) { console.warn('bal boss', x); }
       return enc; }; })();
@@ -87,7 +121,7 @@
   (function hkR() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkR, 50); const b0 = G.ASSET.boot.bind(G.ASSET);
     G.ASSET.boot = () => b0().then(r => { const R = G.RPG, k0 = R.onKill; R.onKill = function (e) { const cap = e && !e.boss ? RCAP[ctxIdx(e)] : 0; if (!cap || !e.lv) return k0.apply(this, arguments);
         const lv0 = e.lv, top = heroLv() + cap; if (lv0 <= top) return k0.apply(this, arguments); e.lv = top; try { return k0.apply(this, arguments); } finally { e.lv = lv0; } }; return r; }); })();
-  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, CAL, BCAL, ELK, RCAP, tierOf, bossHP, bossAtk, applyBoss, di };
+  G.BAL = { foeK, wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, CAL, ELK, RCAP, tierOf, bossHP, bossAtk, applyBoss, di };
 })();
 
 /* ===== r3.555 合併：原 296_gearbal.js 全文（逐字搬入；中間 285～295 都不碰裝備數值、擊殺掉落。原檔移到 js/_off 保留） ===== */
@@ -95,7 +129,7 @@ try {
 (function () {
   const R = G.RPG; if (!R || !R.itemStats) return;
   /* ---------- 單一詞條上限（實際數值：品質、淬鍊都算進去） ---------- */
-  const CAPA = { atk: 80, def: 60, hp: 400, crit: 8, critD: 40, spd: 8, cdr: 8, ls: 3, mf: 40, gf: 50, gdr: 4, gsdr: 6, gdmg: 8, gboss: 10, gelite: 10 };
+  const CAPA = { atk: 300, def: 270, hp: 1200, critD: 30, ls: 3, mf: 40, gf: 50, gdr: 4, gsdr: 6, gdmg: 8, gboss: 10, gelite: 10 };
   const QMOf = it => { const Q = G.FORGE && G.FORGE.QM; return Q ? Q[it.q] || 1 : 1; };
   R.AFFCAP = CAPA;
   R.affLine = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const L = i === 'x' ? 0 : ((it.aq || [])[i] || 0); return a[1] * (QMOf(it) + 0.1 * L); };

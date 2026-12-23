@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/285_slots.js
- * 版本    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角
  * 舊版    : r3.807.0  (2026-12-18)　困難以上近戰名額+1；外圈繞得更近
  * 舊版    : r3.565.0  (2026-12-09)　打怪節奏②：敵人出手更快更頻繁（各難度同比例）
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
@@ -21,13 +22,15 @@
   /* r3.471.0：難度影響——主角名額（輕鬆 2/1、普通 3/2、困難 3/2、修羅 4/2、無間 4/3）、外圈半徑、等待多久再試 */
   const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
   const HCAP = [[3, 1], [4, 2], [5, 2], [6, 2], [6, 3]], RK = [2.0, 1.6, 1.5, 1.4, 1.3],   /* r3.807.0：困難以上近戰名額 +1；外圈繞得更近 */ RT = [49, 35, 27, 20, 14];   /* r3.564：各難度近戰名額 +1、等待反應 ×0.7（難度之間比例不變） */
-  const M = new WeakMap(), HOLD = 120;
+  const M = new WeakMap(), HOLD = 120, GAP = [18, 12, 0, 0, 0];
   const kindOf = t => t === G.H || (t && t.hero) ? 'hero' : (t && (t.b || t.base || t.wo || t.camp)) ? 'struct' : 'unit';
   const keyOf = t => !t ? null : t.hero ? G.H : (t.u || t.b || t);
   function ok(e, t, rk) { if (!e || !t || e.boss || e.bb || e.elite === '霜巨人王') return true; const k = keyOf(t); if (!k || typeof k !== 'object') return true;
     let s = M.get(k); if (!s) M.set(k, s = { m: new Map(), r: new Map() }); const r = rk !== undefined ? rk : isR(e), L = r ? s.r : s.m, kd = kindOf(t), cap = (kd === 'hero' ? HCAP[di()] : CAP[kd])[r ? 1 : 0];
     for (const [o, x] of L) if (x < G.t || o.st === 'dead' || !(o.hp > 0)) L.delete(o);
-    if (L.has(e) || L.size < cap) { L.set(e, G.t + HOLD); return true; }
+    /* r3.832.0：輕鬆、普通——圍著主角的敵人錯開出手（輕鬆 18 格、普通 12 格）；困難以上不錯開，保留包圍壓力 */
+    const gp = kd === 'hero' ? GAP[di()] : 0; if (gp && G.t - (s.last || -99) < gp && s.lastE !== e) { e.cd = Math.max(e.cd || 0, gp - (G.t - s.last) + Math.random() * 4); return false; }
+    if (L.has(e) || L.size < cap) { L.set(e, G.t + HOLD); s.last = G.t; s.lastE = e; return true; }
     e.cd = Math.max(e.cd || 0, 20 + Math.random() * 20); if (!e.kz && !e._rg && !(e._wt > G.t)) { e._wt = G.t + 99999; e._wd = G.t + Math.random() * 36; e._rt = G.t + RT[di()] * (0.7 + Math.random() * 0.6); e._ang = null; } return false; }
   function free(e, t, rk) { const k = keyOf(t); if (!k || typeof k !== 'object') return true; const s = M.get(k); if (!s) return true; const r = rk !== undefined ? rk : isR(e), L = r ? s.r : s.m, kd = kindOf(t), cap = (kd === 'hero' ? HCAP[di()] : CAP[kd])[r ? 1 : 0];
     let n = 0; for (const [o, x] of L) if (x >= G.t && o.st !== 'dead' && o.hp > 0 && o !== e) n++; return n < cap; }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 85_normal.js
- * Version : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 舊版    : r3.37.0  (2026-11-17)  r3.37.0：鐵砲普攻槍火交給 c.muzzle
  * 變更    : r3.36.0 新增。普攻連打重做（打刀不動）：野太刀、薙刀、槍、和弓、鐵砲。
  *           ・照打刀普攻的做法：刀幕／突刺／箭／彈由程式特效畫出，命中時頓幀＋震動＋斬痕（VX.impact），最後一段最重。
@@ -67,7 +68,7 @@
   /* ---------- 接管：普攻開始的那一格換成時間軸 ---------- */
   (function wait() { if (!G.heroStep || !G.SKB || !MV2.U) return setTimeout(wait, 20);
     const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); const a = H.act;
-      if (a && a.kind === 'atk' && !a.mvx && !a._n) { a._n = 1; const L = N[W.curId()], i = W.cur().combo.indexOf(a.name), d = L && L[i];
+      if (a && a.kind === 'atk' && !a.mvx && !a._n) { a._n = 1; const L = N[W.curId()], i = (W.cur()._combo0 || W.cur().combo).indexOf(a.name), d = L && L[i];   /* r3.832.0：用原本的段序對表（學了「連段延伸」會多一段，收招對不到 → 掉回舊刀光、傷害變 2 倍） */
         if (d && H.t <= 2) { a.ev0 = a.ev; a.ev = []; a.ei = 0; a.face0 = H.face; a.mvx = { def: d, mul: a.mult || 1, fin: false, hiden: false, hit: 0, rec: 1, lv: 1, norm: 1 }; } }
       return r; }; })();
 })();

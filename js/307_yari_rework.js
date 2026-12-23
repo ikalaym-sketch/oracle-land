@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 307_yari_rework.js
- * Version : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.528.0  (2026-12-06)　直刺元件（探海長刺、槍影）改用跟刀光同一套上色：墨底＋屬性外光＋主色＋白芯；無屬性為白金；元件預設色不再寫死白色
  * 舊版    : r3.527.0  (2026-12-06)　打刀補齊招式 Lv3/Lv5（低探、挑刃散勢、回身分月、弧步、返織、落斬收勢、離刃、納刀退、見切、踏步引刃 Lv5）；直刺（野太刀長線、長槍）跟勾玉屬性變色並噴屬性粒子；長槍秘傳點綴跟勾玉
- * 舊版    : r3.526.0  (2026-12-08)　新增。長槍重整：
  *           ・移除四個特技（回身刺、不動構、一文字、車返）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・技：一番槍（拿掉落雷，敵人頂在槍尖一路推）、槍花繚亂（改成槍影連擊：時間／距離／多方向）、
  *                 挑月（挑起→橫劈擊飛）、針山 → 一文字（沿直線貫穿、路上依序炸開）。除了奧義都沒有雷。
@@ -74,9 +74,10 @@
     R.skill_ryusei = function (c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5) + (lv >= 10 ? 2 : 0), D = lv >= 3 ? 3.2 : 2.5, t0 = 12, t1 = t0 + 12, ts = t1 + 4;
       if (t === 1) { c.a.T = ts + n * 7 + 18; m.sk = []; }
       if (t < t0 && t % 3 === 0) NF.dust(H.x - c.f * 0.2 * k, H.y, k, 0.35);
-      if (t >= t0 && t < t1) { c.move(D / 12, 0); c.inv(4); if (t % 2) c.ghost(8); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.45);
+      if (t >= t0 && t < t1) { { let st = D / 12;   /* r3.832.0：推不動的（頭目、背後沒路）擋在前面 → 停在槍尖距離（0.95 個身高），不再衝到背後讓連刺落空 */
+          for (const e of G.E) { if (!alive(e) || !(e.boss || e.bb || e._yrStop === c.a) || Math.abs(e.y - H.y) > k * 0.6) continue; const gap = (e.x - H.x) * c.f / k; if (gap > 0) st = Math.min(st, Math.max(0, gap - 0.95)); } if (st > 0) c.move(st, 0); } c.inv(4); if (t % 2) c.ghost(8); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.45);
         for (const e of c.hit({ shape: 'circle', x: H.x + c.f * 0.8 * k, y: H.y, r: 0.75, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk })) m.sk.push(e);
-        for (const e of m.sk) if (alive(e) && !e.boss && !e.bb) { const tx = H.x + c.f * (0.85 + 0.25 * (e.ratio || 1)) * k; if (SC.walkable(tx, e.y)) e.x = tx; e.y += (H.y - e.y) * 0.25; e.kb = 0; e.stun = Math.max(e.stun || 0, 40); }   /* 頂在槍尖一路推 */
+        for (const e of m.sk) if (alive(e) && !e.boss && !e.bb) { const tx = H.x + c.f * (0.85 + 0.25 * (e.ratio || 1)) * k; if (SC.walkable(tx, e.y)) e.x = tx; else e._yrStop = c.a; e.y += (H.y - e.y) * 0.25; e.kb = 0; e.stun = Math.max(e.stun || 0, 40); }   /* 頂在槍尖一路推 */
         if (t === t0) stab(c, 1.3, 0, 1.1, { yr: 'S01' }); }
       for (let i = 0; i < n; i++) if (t === ts + i * 7) { const last = i === n - 1, len = last && lv >= 10 ? 3.2 : 2.0, a = last ? 0 : Math.sin(i * 1.9) * 0.12; stab(c, len, a, last ? 1.4 : 1, last ? {} : { yr: 'S02' });
         const hs = line(c, { len, ang: a, m: last ? 1.2 : 0.5, lv: last ? 'heavy' : 'light', kb: last ? 2.4 : 0 }); if (last) { stop(6); shake(5); if (lv >= 7) for (const e of hs) NF.fly(e, 1.2, 2.6, c.f); } } };
@@ -128,7 +129,7 @@
         if (L >= 5 && t === s + 8) { stab(c, 2.0, 0.06, 1, { yr: 'S02' }); line(c, { len: 2.0, w: 0.7, ang: 0.06, m: 0.7, lv: 'mid' }); } },
       rising_point(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
         if (t === s) { stab(c, 2.0, -0.6, 1.1, { yr: 'M06' }); m.up = line(c, { len: 2.0, ang: -0.6, w: 0.6, m: 1.0, lv: 'heavy', kind: 'cut' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); }
-        if (L >= 5 && t === s + 14 && m.up) { stab(c, 2.0, -0.3, 1.2, { yr: 'M06' }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.damageOni(e, 0.8 * c.mul, true, false); c.later(4, () => { NF.dust(e.x, e.y, K(e.y), 0.7); e.stun = Math.max(e.stun || 0, 40); }); } } },
+        if (L >= 5 && t === s + 14 && m.up) { stab(c, 2.0, -0.3, 1.2, { yr: 'M06' }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.8 * c.mul, true, false)); c.later(4, () => { NF.dust(e.x, e.y, K(e.y), 0.7); e.stun = Math.max(e.stun || 0, 40); }); } } },
       ground_sweep(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), k = c.hh, R = L >= 3 ? 2.1 : 1.6;
         if (t === s) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.3, cy: 0.25, dur: 7, life: 18, trail: 3.6, yrs: 'M07' }); NF.dust(H.x, H.y, k, R / 1.4);
           for (const e of c.hit({ shape: 'circle', r: R, m: 1.1, lv: 'mid', kind: 'cut', slow: 40 }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#f3e6c0'); } } },

@@ -1,20 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.827.0  (2026-12-22)　奧丁：挑選對手改成挑戰頁
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.827.0  (2026-12-22)　奧丁：挑選對手改成挑戰頁
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
  * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
- * 舊版    : r3.475.0  (2026-12-05)　雷神鐵手套：落雷改看連擊數第 4 下起（普攻只有 3 段，原本永遠不觸發）
- * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
- * 舊版    : r3.473.0  (2026-12-01)　烏勒爾之弓：和弓每一下普攻的箭都改成追蹤（原本接錯地方，普攻沒套到）
- * 舊版    : r3.446.0  (2026-12-05)　奧丁王座兩側加雙狼基利、庫力奇
- * 舊版    : r3.443.0  (2026-12-05)　奧丁說明由來時，芙蕾雅改站奧丁旁（商店那邊先不畫）
- * 舊版    : r3.430.0  (2026-12-05)　天槍範圍 1.9 → 3.2 個身高、落點前移、地裂碎石放大
- * 舊版    : r3.404.0  (2026-12-01)　裝備技補4個：陽陣號令、英靈降臨（3英靈戰士20秒）、天槍、命運女神（後兩者改按鍵發動）
- * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
- * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
- * 舊版    : r3.379.0  (2026-12-04)　新增：外傳後內容——奧丁試煉、英靈之證、芙蕾雅商店（北歐神話裝備 12 件）、諾倫之線、港口／花原後續對話
  * 說明    : 一、英靈之證：外傳頭目第一次打贏 +30；奧丁試煉（再戰）第一次 +20、之後 +5（每天最多 50）。
  *           二、奧丁（G11 王座）：「命運的試煉」＝三女神戰；「挑選對手」＝外傳頭目 B1～B7 再戰（到各自的地圖開打）。八場都在試煉中贏過＝奧丁試煉全勝。
  *           三、芙蕾雅商店（G11 攤位）：用英靈之證換北歐神話裝備。全部是名物（it.uq＝gd_*）：固定詞條、靈紋、專屬特效，
@@ -33,7 +24,7 @@
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t });
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally;
   const KU = (p, fn) => { const k = G.RFX && G.RFX.KU; if (k) k(p, fn); };
-  const ON = () => MB.ON(), on = id => ON()[id], kk = it => 1 + ((it && it.lv) || 1) / 100;
+  const ON = () => MB.ON(), on = id => ON()[id], kk = it => 1 + Math.min(100, (it && it.lv) || 1) / 200;   /* r3.832.0：同 100（名物強度） */
   const GX = (k, a) => !!(G.GDFX && G.GDFX.ev(k, a));   /* r3.388.0：裝備特效圖（241）；圖還沒載好就用原本的程式光效 */
 
   /* ============================ 一、英靈之證 ============================ */
@@ -64,14 +55,14 @@
   /* [名稱, 部位, 武器種類, 詞條, 靈紋, 特效說明]＋價格、解鎖條件 */
   const UQ = MB.UQ;
   const GD = {
-    gd_tyrfing: [['魔劍・提爾鋒', 'weapon', 'katana', ['crit', 'critD', 'atk', 'atk', 'spd'], [['ikari', 3], ['zan', 3]], '必定會心；每次出手扣自己 1% 生命；生命低於 30% 時傷害 +40%'], 120, 'gd_loki', '擊敗洛基'],
-    gd_gram: [['屠龍劍・格拉墨', 'weapon', 'nodachi', ['atk', 'critD', 'hp', 'crit', 'cdr'], [['zan', 3], ['shin', 3]], '對頭目傷害 +25%；頭目破綻、暈眩中命中時追加一斬 300%（3 秒一次）'], 120, 'gd_fenrir', '擊敗芬里爾'],
+    gd_tyrfing: [['魔劍・提爾鋒', 'weapon', 'katana', ['crit', 'critD', 'atk', 'atk', 'spd'], [['ikari', 3], ['zan', 3]], '必定會心，但會心傷害 −50%；每次出手扣自己 1% 生命；生命低於 30% 時傷害 +40%'], 120, 'gd_loki', '擊敗洛基'],
+    gd_gram: [['屠龍劍・格拉墨', 'weapon', 'nodachi', ['atk', 'critD', 'hp', 'crit', 'cdr'], [['zan', 3], ['shin', 3]], '對頭目傷害 +12%；頭目破綻、暈眩中命中時追加一斬 100%（3 秒一次）'], 120, 'gd_fenrir', '擊敗芬里爾'],
     gd_helscythe: [['冥冰鐮', 'weapon', 'naginata', ['atk', 'hp', 'critD', 'def', 'crit'], [['hyo', 3], ['kon', 3]], '重擊在地上留下冰痕 2 秒：踩到的敵人被冰霜減速、每 0.3 秒受 30% 傷害'], 120, 'gd_hel', '擊敗赫爾'],
     gd_gungnir: [['永恆之槍・昆古尼爾', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'cdr'], [['rai', 3], ['ha', 3]], '裝備技「天槍」（冷卻 60 秒）：槍升上天空，往前方砸下，中範圍炸裂 800%（地裂碎石）'], 200, 'gd_trial_all', '奧丁試煉全勝'],
     gd_ullr: [['烏勒爾之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'spd', 'mf'], [['kaze', 3], ['un', 3]], '普攻改為追魂箭（自動追蹤）；越遠的敵人傷害越高（最多 +40%）'], 120, 'gd_summit', '擊敗赫拉斯瓦爾格'],
     gd_mjolnir: [['雷神之鎚（雷彈）', 'weapon', 'teppo', ['atk', 'cdr', 'critD', 'crit', 'gf'], [['rai', 3], ['den', 3]], '子彈化為雷彈：命中時連鎖電擊附近 3 名敵人，各 60%'], 120, 'gd_jorm', '擊敗耶夢加得'],
     gd_aegis: [['恐懼之盔', 'head', null, ['hp', 'def', 'hp', 'cdr', 'ls'], [['goho', 3], ['kon', 3]], '受擊時，周圍每名敵人 10% 機率陷入恐懼 1 秒（停止行動）【英靈殿套裝】'], 80, 'gd_meadow', '擊敗希格倫'],
-    gd_jarn: [['雷神鐵手套', 'hands', null, ['atk', 'crit', 'critD', 'def', 'hp'], [['rai', 3], ['den', 3]], '連段第 4 下起，每下追加落雷 80%【英靈殿套裝】'], 80, 'gd_jorm', '擊敗耶夢加得'],
+    gd_jarn: [['雷神鐵手套', 'hands', null, ['atk', 'crit', 'critD', 'def', 'hp'], [['rai', 3], ['den', 3]], '連段第 4 下起，每下追加落雷 20%【英靈殿套裝】'], 80, 'gd_jorm', '擊敗耶夢加得'],
     gd_megin: [['力量腰帶', 'body', null, ['def', 'hp', 'atk', 'hp', 'ls'], [['ikari', 3], ['goho', 3]], '生命越低傷害越高（最多 +30%）【英靈殿套裝】'], 80, 'gd_crystal', '擊敗奧斯林'],
     gd_sleipnir: [['八足神駒蹄', 'feet', null, ['spd', 'cdr', 'hp', 'def', 'crit'], [['kaze', 3], ['toki', 3]], '翻滾距離 +30%；翻滾後 1 秒移動速度 +20%【英靈殿套裝】'], 80, 'gd_hel', '擊敗赫爾'],
     gd_draupnir: [['金環・德羅普尼爾', 'charm', null, ['mf', 'gf', 'atk', 'crit', 'hp'], [['un', 3], ['en', 3]], '擊殺時 20% 機率多掉一份錢'], 60, 'gd_end', '外傳通關'],
@@ -105,19 +96,19 @@
     const hero = e && e.st !== 'dead' && !e.ally && !(opt && (opt.party || opt.rune)) && !G._bleedTick && !e.kz && !e.fake && !e.scl && !e.lnk && !e.soul;
     if (!hero) return do0.apply(this, arguments); let up = 0; const lo = H.hp / Math.max(1, H.hpMax);
     if (on('gd_tyrfing')) { fc = true; if (lo < 0.3) up += 0.4 * kk(on('gd_tyrfing')); }
-    if (on('gd_gram') && (e.bb || e.boss)) up += 0.25 * kk(on('gd_gram'));
+    if (on('gd_gram') && (e.bb || e.boss)) up += 0.12 * kk(on('gd_gram'));
     if (on('gd_ullr') && G.WPN.curId() === 'yumi') up += Math.min(0.4, Math.hypot(e.x - H.x, e.y - H.y) / (HH() * 8) * 0.4) * kk(on('gd_ullr'));
     if (on('gd_megin')) up += 0.3 * (1 - lo) * kk(on('gd_megin'));
     if (up && G.DZ && G.DZ.add) G.DZ.add(up);
-    const h0 = e.hp, r = do0.call(this, e, mult, big, fc, opt); if (!(e.hp < h0)) return r;
+    const h0 = e.hp, S0 = R.S, cdT = on('gd_tyrfing') && S0 ? Math.min(50, S0.critD - 100) : 0; if (cdT) S0.critD -= cdT; let r; try { r = do0.call(this, e, mult, big, fc, opt); } finally { if (cdT) S0.critD += cdT; } if (!(e.hp < h0)) return r;   /* r3.832.0：提爾鋒必定會心，會心傷害 −50% */
     try {
       if (on('gd_tyrfing') && ready('tyr', 0.33)) { GX('tyr', e); if (H.hp > H.hpMax * 0.02) H.hp = Math.max(1, H.hp - Math.round(H.hpMax * 0.01)); }
-      if (on('gd_gram') && (e.bb || e.boss) && (e.open > 0 || e.dizzy || e.stun > 0 || e.an === 'stunned') && ready('gram', 3)) { G.STORY.later(5, () => { rd(e, 3 * kk(on('gd_gram'))); GX('gram', e) || KU('moon', () => G.KF.scar && G.KF.scar(e.x, e.y, 1.2, 3)); }); }
+      if (on('gd_gram') && (e.bb || e.boss) && (e.open > 0 || e.dizzy || e.stun > 0 || e.an === 'stunned') && ready('gram', 3)) { G.STORY.later(5, () => { rd(e, 1.0 * kk(on('gd_gram'))); GX('gram', e) || KU('moon', () => G.KF.scar && G.KF.scar(e.x, e.y, 1.2, 3)); }); }
       if (on('gd_helscythe') && big && G.WPN.curId() === 'naginata' && ready('ice', 0.5)) { const c = { x: e.x, y: e.y, t: 0, life: 120 }; c.gx = GX('ice', c); ICE.push(c); }
       if (on('gd_mjolnir') && G.WPN.curId() === 'teppo' && ready('mj', 0.25)) { let p = e; const hit = [e];
         for (let i = 0; i < 3; i++) { let b = null, bd = HH() * 3.2; for (const q of G.E) if (alive(q) && !hit.includes(q)) { const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; b = q; } } if (!b) break;
           { const o = { k: 'bolt', x0: p.x, y0: p.y - HH() * 0.5, x1: b.x, y1: b.y - HH() * 0.5, t: 0, life: 10 }; GX('chain', o) || FXL.push(o); } rd(b, 0.6 * kk(on('gd_mjolnir'))); hit.push(b); p = b; } }
-      if (on('gd_jarn') && ((H.combo || 0) >= 3 || (G.INK && G.INK.combo.n >= 3 && G.t - G.INK.combo.t <= 110)) && ready('jarn', 0.22))   /* r3.475.0：普攻段數最多 3 段 → 改看連擊數（第 4 下起） */ { rd(e, 0.8 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
+      if (on('gd_jarn') && ((H.combo || 0) >= 3 || (G.INK && G.INK.combo.n >= 3 && G.t - G.INK.combo.t <= 110)) && ready('jarn', 0.22))   /* r3.475.0：普攻段數最多 3 段 → 改看連擊數（第 4 下起） */ { rd(e, 0.2 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
     } catch (x) { console.warn('gd uq', x); }
     return r; };
   /* 受傷：恐懼之盔、英靈殿套裝 */

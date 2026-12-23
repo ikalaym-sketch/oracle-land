@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 97_partner5.js
- * Version : r3.58.0  (2026-11-24)
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.58.0  (2026-11-24)
  * 變更    : r3.58.0 新增。夥伴強化：
  *           ・能力值隨主角成長：依定位取主角攻擊／生命／防禦的比例（坦 .45／遠 .75／控 .6／破 .85／癒 .4／近 .8），
  *             夥伴等級低於主角時打折（最低 55%）；與原公式取高者。結果快取 200ms（PY.stats 每次出傷都會呼叫）。
@@ -94,7 +95,7 @@
     if (G.P5 && G.P5.log) G.P5.log.push({ id: P.id, sid: c.sid, on, e });
     const r = run1(P, e, c); if (e.k === 'guard' && e.ctr && PY.hg) PY.hg.ctr = 1; return r; };
   /* ---------- 3. 護擋：投射判定＋白丸 A2 滿級反撞 ---------- */
-  let hsx = null; const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { hsx = srcX; try { return hh0.apply(this, arguments); } finally { hsx = null; } };
+  let hsx = null; const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { hsx = srcX; PY._a0 = null; try { return hh0.apply(this, arguments); } finally { hsx = null; if (PY._a0 != null) { PY.armorT = PY._a0; PY._a0 = null; } } };
   const ht0 = PY.heroTaken; PY.heroTaken = G.PEV.heroTaken = function (d, src, isProj) { const g = PY.hg, n0 = g ? g.n : 0;
     if (!isProj && hsx != null && Math.abs(hsx - H.x) > 120) isProj = true;
     const r = ht0.call(this, d, src, isProj);

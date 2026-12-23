@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 162_fx3.js
- * Version : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
  * 舊版    : r3.196.0  (2026-11-28)　r3.196.0：妖怪倒下散灰燼；秘傳演出時傷害改成右側累計數字
  * 舊版    : r3.189.0  (2026-11-28)　r3.189.0：秘傳招名提示改成演出的一部分（左下大字滑入＋上方黑邊中央），不再被黑邊蓋住
  * 舊版    : r3.184.0  (2026-11-28)　上下黑邊只在秘傳、奧義演出時出現，一般技能與特技不出現
  * 舊版    : r3.177.0  (2026-11-28)　r3.177.0：秘傳演出時上下黑邊
- * 舊版    : r3.176.0  (2026-11-28)　r3.176.0：鐵砲命中也有受擊染色
- * 舊版    : r3.170.0  (2026-11-27)
  * 變更    : r3.170.0 新增。特效第三版的受擊反應（先套打刀當樣板；111_katana_fx 命中時寫入 e._hf）。
  *           ・染色外光：被打的瞬間，妖怪身後多一圈武器色的輪廓光（放大 6% 的剪影），0.15 秒淡掉。
  *           ・染色閃光：身上疊一層武器色（取代純白閃）。
@@ -49,11 +48,7 @@
       if (hd && e && e.hp < hp0) { if (acc.a !== A) { acc.a = A; acc.v = 0; acc.n = 0; } acc.v += hp0 - Math.max(0, e.hp); acc.n++; acc.t = G.t; const nm = G.NUMS[G.NUMS.length - 1]; if (nm && nm.crit && (G.NUMS.length > n0 || nm.pop === G.t)) acc.crit = G.t; acc.end = G.t + 70;
         for (let i = G.NUMS.length - 1; i >= 0; i--) { const n = G.NUMS[i]; if (!n.hurt && !n.gold && !n.heal) G.NUMS.splice(i, 1); } }
       return r; };
-    const ud1 = G.UI.draw; G.UI.draw = function () { const r = ud1.apply(this, arguments); if (!(acc.end > G.t) || !acc.n) return r; const pop = Math.max(0, 1 - (G.t - acc.t) / 6), a = Math.min(1, (acc.end - G.t) / 14), x = G.LW - 150, y = G.LH * 0.42, cr = G.t - acc.crit < 20;
-      ctx.save(); ctx.globalAlpha = a; const g = ctx.createLinearGradient(x - 110, 0, x + 60, 0); g.addColorStop(0, 'rgba(5,4,6,0)'); g.addColorStop(0.5, 'rgba(5,4,6,0.6)'); g.addColorStop(1, 'rgba(5,4,6,0)'); ctx.fillStyle = g; ctx.fillRect(x - 110, y - 34, 170, 58);
-      G.txt(acc.n + ' 連擊', x, y - 20, 11, '#e8c878', 'center', G.FONT_S, 900); ctx.translate(x, y + 10); ctx.scale(1 + 0.25 * pop, 1 + 0.25 * pop); ctx.rotate(-0.06);
-      ctx.font = `900 30px ${G.FONT_S}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const tx = G.fmtN ? G.fmtN(Math.round(acc.v)) : String(Math.round(acc.v)); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(70,10,6,.92)'; ctx.strokeText(tx, 0, 0); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,240,200,.9)'; ctx.strokeText(tx, 0, 0);
-      const g2 = ctx.createLinearGradient(0, -26, 0, 2); g2.addColorStop(0, '#fff2b0'); g2.addColorStop(0.45, cr ? '#ffc23a' : '#ffe08a'); g2.addColorStop(1, cr ? '#ff5a2a' : '#f0a040'); ctx.fillStyle = g2; ctx.fillText(tx, 0, 0); ctx.restore(); return r; }; })();
+    const ud1 = G.UI.draw; G.UI.draw = function () { const r = ud1.apply(this, arguments); if (!(acc.end > G.t) || !acc.n) return r; if (G.INK && G.INK.totT > acc.t) acc.end = Math.min(acc.end, G.INK.totT + 12);   /* 場上的合計砸下來了：右側收掉 */ if (G.INK && G.INK.side) G.INK.side(acc.n, acc.v, G.t - acc.t, Math.max(0, Math.min(1, (acc.end - G.t) / 14))); return r; }; })();
   const d0 = G.drawOni; G.drawOni = function (e) { const h = e && e._hf, age = h ? G.t - h.t : 99;
     if (!h || age < 0 || age >= LIFE || !e._fx3 || e.bb || e.st === 'dead') return d0.apply(this, arguments);
     const q = age / LIFE, a = (1 - q) * (1 - q) * (h.k || 1), pw = h.pw || 1, GX = G.GLFX && G.GLFX.on() ? G.GLFX : null; let im = null; if (!GX) try { im = tint(e._fx3[0], e._fx3[1], h.c); } catch (x) {}   /* r3.355.0：WebGL 時改邊緣光（220），不畫染色剪影 */

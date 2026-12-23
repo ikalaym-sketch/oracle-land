@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 109_katana.js
- * Version : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
- * 舊版    : r3.521.0  (2026-12-08)　離刃的月牙爆裂改成一定會觸發（原本常超過招式總長而沒爆）
  * 變更    : r3.74.0 普攻換成殘月藍（新增 MV2.N.katana：出手時間與倍率照動作圖事件，刀光改實心藍月牙、命中改藍色）。
  *           r3.73.0 全部招式／技／特技的特效改由 111_katana_fx 繪製：實心漸細刀光（刀幕不再畫，判定照舊）、突刺光、聚氣、刀鍔閃、架勢刀身光、緩速冰霧、地面揚霧＋局部光取代所有地面圈；斷風改實心月牙。
  *           r3.72.0 特效改藍系（深藍／中藍為主、白只留細刃芯），移除白色半橢圓架勢框、地面白線、全部 lighter 疊加；居合畫面縮為 1.3 身高（判定 1.8）；匯出 G.KT 給 110。
@@ -202,7 +202,7 @@ try {
     diagonal_lane: { n: '斜線截路', cat: '起', cd: 30, T: 30, d: '斜向穿過敵人到另一側，路徑上全部斬中（推搖桿上下決定方向）', run(c, t) { const s = ST(c), m = c.a.mvx;
         if (t === 1) { m.p0 = [c.x, c.y]; m.dy = (G.IN.my || 0) > 0.2 ? 1 : (G.IN.my || 0) < -0.2 ? -1 : (c.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); m.sk = []; }
         if (t >= 2 && t <= s) { const k = c.hh; pass(c, H.x + c.f * 2.2 * k / (s - 1), H.y + m.dy * 0.45 * k / (s - 1)); c.ghost(8); for (const e of G.E) if (e.st !== 'dead' && e.delay <= 0 && !m.sk.includes(e) && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < 0.85 * k) m.sk.push(e); }
-        if (t === s) { for (const e of m.sk) if (e.st !== 'dead') { G.damageOni(e, 1.8 * c.mul, false); VX.impact && VX.impact(e, 'mid', 'cut'); c.a.mvx.hit = 1; } if (m.sk.length) MV2.onHit && MV2.onHit(c.a); const [x0, y0] = m.p0, L = Math.hypot(H.x - x0, (H.y - y0)), an = Math.atan2(H.y - y0, H.x - x0); scar((x0 + H.x) / 2, (y0 + H.y) / 2, 0.5, an, L / c.hh, 30); dust(H.x, H.y, 0.5, 6, 1); } } },
+        if (t === s) { for (const e of m.sk) if (e.st !== 'dead') { G.hitN(c.a, () => G.damageOni(e, 1.8 * c.mul, false)); VX.impact && VX.impact(e, 'mid', 'cut'); c.a.mvx.hit = 1; } if (m.sk.length) MV2.onHit && MV2.onHit(c.a); const [x0, y0] = m.p0, L = Math.hypot(H.x - x0, (H.y - y0)), an = Math.atan2(H.y - y0, H.x - x0); scar((x0 + H.x) / 2, (y0 + H.y) / 2, 0.5, an, L / c.hh, 30); dust(H.x, H.y, 0.5, 6, 1); } } },
     low_probe: { n: '低探', cat: '起', cd: 24, T: 24, d: '下段刺，命中敵人緩速 40%', run(c, t) { const s = ST(c);
         if (t === s) { KF().stab({ x: c.x, y: c.y, f: c.f, len: 1.6, w: 0.11, cy: 0.3, dur: 2, life: 12 });
           const hs = c.hit({ shape: 'line', len: 1.75, w: 0.4, m: 1.5, slow: 40, lv: 'light', kind: 'pierce' }); for (const e of hs) { KF().frost(e, 120); tag(e, '緩速', '#9fd0ff'); } dust(c.x + c.f * 1.2 * c.hh, c.y, 0.25, 4, 0.7); } } },
@@ -220,7 +220,7 @@ try {
     downward_finish: { n: '落斬收勢', cat: '收', cd: 48, T: 38, d: '躍起下劈，擊暈 0.5 秒；空中的敵人額外受一次會心並被砸回地面', run(c, t) { const s = ST(c);
         if (t >= 2 && t < s - 2) c.move(0.5 / (s - 4), 0); if (t === 3) c.ghost(14);
         if (t === s) { sl(c, fin(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.3, w: 0.42, m: 3.2, lv: 'heavy', stun: 30, kb: 0.6, sw: 4, kt: 'M07' })); const x = c.x + c.f * 0.75 * c.hh; if (KTON()) c.later(2, () => kts('F06', c.x, c.y, c.f));
-          for (const e of G.E) if (e.st !== 'dead' && e.lz > 0 && Math.hypot(e.x - x, (e.y - c.y) * 1.5) < 1.7 * c.hh) { G.damageOni(e, 1.4 * c.mul, true); e.lzv = -14; tag(e, '墜', '#ffd76a'); KF().burst(e.x, e.y, 0.5 * (e.ratio || 1) + e.lz / (HH() * S(e.y)), 2); }   /* r3.174.0：挑飛的後續 */
+          for (const e of G.E) if (e.st !== 'dead' && e.lz > 0 && Math.hypot(e.x - x, (e.y - c.y) * 1.5) < 1.7 * c.hh) { G.hitN(c.a, () => G.damageOni(e, 1.4 * c.mul, true)); e.lzv = -14; tag(e, '墜', '#ffd76a'); KF().burst(e.x, e.y, 0.5 * (e.ratio || 1) + e.lz / (HH() * S(e.y)), 2); }   /* r3.174.0：挑飛的後續 */
           crescent(x, c.y, 0.7, c.f, 1.3, 1.25, 22, 0); scar(x, c.y, 0.02, 0.15 * c.f, 1.4, 40); dust(x, c.y, 0.2, 12, 1.4); KF().puff(x, c.y, 1.2); SC.shake = Math.max(SC.shake || 0, 4); stop(5); } } },
     leaving_cut: { n: '離刃', cat: '收', cd: 48, T: 38, d: '斬完立刻後退，0.4 秒後原地月牙爆裂', run(c, t) { const s = ST(c), m = c.a.mvx;
         if (t === s) { sl(c, fin(c, { a0: -2.5, a1: 1.2, r: 1.35, w: 0.36, m: 1.2, sw: 5, arc: 2.8, kt: 'M06', kfh: [[7, 'F04', 1], [13, 'F05', 1]] })); m.p = [c.x + c.f * 0.85 * c.hh, c.y]; crescent(m.p[0], c.y, 0.55, c.f, 0.6, 0, 26, 0); }
@@ -269,7 +269,7 @@ try {
         if (t > s - 5 && t <= s) { pass(c, H.x + c.f * 3.2 * c.hh / 5, H.y); c.ghost(12); c.inv(12); for (const e of G.E) if (e.st !== 'dead' && !m.sk.includes(e) && Math.abs(e.x - H.x) < 0.5 * c.hh && Math.abs(e.y - H.y) < 0.45 * c.hh) m.sk.push(e); }
         if (t === s + 1) { const [x0, y0] = m.p0, L = Math.abs(H.x - x0) / c.hh; scar((x0 + H.x) / 2, y0, 0.5, 0, L, 40); }
         if (t === s + 18) { const [x0, y0] = m.p0; KF().light((x0 + H.x) / 2, y0, Math.abs(H.x - x0) / c.hh * 0.6 + 0.8, 24, 0.6, 0.5); stop(10); SC.shake = Math.max(SC.shake || 0, 6);
-          for (const e of m.sk) { if (e.st === 'dead') continue; G.damageOni(e, 2.6 * c.mul, true, lv >= 5); VX.impact && VX.impact(e, 'heavy', 'cut'); crescent(e.x, e.y, 0.6, c.f, 0.9, rnd(-0.5, 0.5), 18); dust(e.x, e.y, 0.6, 8, 1.4); c.a.mvx.hit = 1; }
+          for (const e of m.sk) { if (e.st === 'dead') continue; G.hitN(c.a, () => G.damageOni(e, 2.6 * c.mul, true, lv >= 5)); VX.impact && VX.impact(e, 'heavy', 'cut'); crescent(e.x, e.y, 0.6, c.f, 0.9, rnd(-0.5, 0.5), 18); dust(e.x, e.y, 0.6, 8, 1.4); c.a.mvx.hit = 1; }
           if (m.sk.length) MV2.onHit && MV2.onHit(c.a); if (lv >= 3 && H.cd) for (const kk in H.cd) if (/^m:/.test(kk)) H.cd[kk] = 0; } } },
     tsubame: { n: '燕返', kind: 'skill', T: 40, run(c, t) { const lv = LV(c), s = ST(c);
         if (t === s) { sl(c, { a0: 1.2, a1: -1.4, sq: 1, r: 1.15, w: 0.38, m: 1.1, launch: 30, cutAng: -1.2 }); }
@@ -281,7 +281,7 @@ try {
     special_breath: { n: '一息截隙', kind: 'skill', T: 34, run(c, t) { const lv = LV(c), s = ST(c);
         if (t === s) { const busy = G.E.filter(e => e.st === 'atk' && !e.atkHit), hs = slH(c, { a0: -0.6, a1: 0.5, sq: 0.35, r: 1.4, w: 0.22, sw: 2, m: 1.0, stun: 40 }), cut = hs.some(e => busy.includes(e));
           const d = G.RPG.d(), q = cut ? 30 : 15; d.qi = Math.min(100, (d.qi || 0) + q * (lv >= 3 ? 1.5 : 1)); scar(c.x + c.f * 0.8 * c.hh, c.y, 0.5, 0, 1.4, 20);
-          if (cut) { for (const e of hs) if (busy.includes(e)) { G.damageOni(e, 0.6 * c.mul, true, true); tag(e, '截', '#ffd76a'); KF().use('holy', () => { KF().burst(e.x, e.y, 0.55 * (e.ratio || 1), 2.4); KF().glint(e.x, e.y, 0.6 * (e.ratio || 1), 0.7, 16); }); } stop(14); SC.shake = Math.max(SC.shake || 0, 4); G.UI.toast('截隙成功　氣大量回復'); dust(c.x + c.f * 0.8 * c.hh, c.y, 0.5, 10, 1.2); }   /* r3.174.0：打斷成功的回饋加強（金色星光、較長定格、提示） */
+          if (cut) { for (const e of hs) if (busy.includes(e)) { G.hitN(c.a, () => G.damageOni(e, 0.6 * c.mul, true, true)); tag(e, '截', '#ffd76a'); KF().use('holy', () => { KF().burst(e.x, e.y, 0.55 * (e.ratio || 1), 2.4); KF().glint(e.x, e.y, 0.6 * (e.ratio || 1), 0.7, 16); }); } stop(14); SC.shake = Math.max(SC.shake || 0, 4); G.UI.toast('截隙成功　氣大量回復'); dust(c.x + c.f * 0.8 * c.hh, c.y, 0.5, 10, 1.2); }   /* r3.174.0：打斷成功的回饋加強（金色星光、較長定格、提示） */
           G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '氣 +' + Math.round(q * (lv >= 3 ? 1.5 : 1)), t: 0, col: '#ffc0d6' }); if (lv >= 5) G.BUFF.add('aspd', 15, 300); } } },
     special_home: { n: '半月歸鞘', kind: 'guard', cat: '架', T: 52, run(c, t) { if (t === 1) stance(c.a.T - 6);
         if (t === c.a.T - 6 && !c.a.mvx.ctr) { sl(c, { a0: -0.5, a1: 0.4, sq: 0.3, r: 1.8, w: 0.2, sw: 2, m: 0.8 }); scar(c.x + c.f * 1.0 * c.hh, c.y, 0.5, 0, 1.6, 22); } },

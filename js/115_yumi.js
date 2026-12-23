@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 舊版    : r3.194.0  (2026-11-28)　r3.194.0：普攻箭光縮小；換步藏弓、標瞄、穩神、凝神追點補表現；穿點離弦、滿弦、追射做出區分
- * 舊版    : r3.190.0  (2026-11-28)　r3.190.0：箭的飛行重做（更快、光帶、離弦氣環）；五招秘傳加演出層；月影整招重做（消失→滿月→月上剪影→一箭→地裂粉塵）
  * 變更    : r3.81.0 神聖大範圍清怪：追魂矢 Lv1/3/5 = 1/3/5 支（扇形散開再各追一隻，追蹤箭留轉彎軌跡）；凝神追點剩餘箭數改金羽浮在頭上；
  *                   爆裂矢＝神聖光爆（範圍 1.2H）；天弓箭更密、範圍 2.1H；
  *                   秘傳：破魔矢（天空裂光→巨光矢垂直落下→神社法陣原素材＋放射光紋＋金羽爆散→光羽如櫻花飄落，碰到敵人光球炸裂）、
@@ -99,7 +99,7 @@ try {
       run(c, t) { if (t === 1) intro(c, YM, 50); const k = c.hh, P = [[-0.6, -0.5], [-0.6, 0.5], [-1.1, -0.2], [-1.1, 0.3]];
         if (t === 6) P.forEach(([dx, dy]) => clone(c, c.x + c.f * dx * k, c.y + dy * k, c.f, 36, YM));
         if (t >= 14 && t <= 30 && t % 4 === 2) P.concat([[0, 0]]).forEach(([dx, dy]) => { for (let i = -2; i <= 2; i++) VX.shot({ k: 'arrow', x: c.x + c.f * (dx + 0.45) * k, y: c.y + dy * k, z: 0.7 * k, vx: c.f * 0.45 * k * Math.cos(i * 0.12), vy: Math.sin(i * 0.12) * 0.45 * k * 0.6, range: 8 * k, col: YM, trail: 3,
-          onHit: e => { G.damageOni(e, 0.11 * c.mul, false); VX.impact(e, 'light', 'arrow'); c.a.mvx.hit = 1; } }); }); } },
+          onHit: e => { G.hitN(c.a, () => G.damageOni(e, 0.11 * c.mul, false)); VX.impact(e, 'light', 'arrow'); c.a.mvx.hit = 1; } }); }); } },
     { id: 'm_hamaya', n: '破魔矢', seq: ['steady_focus', 'full_aim', 'piercing_shot'], hint: '穩神，滿弦，穿點', clip: 'skill_tsuikon_master', T: 56,
       run(c, t) { if (t === 1) { intro(c, '255,255,255', 56); VX.glyph({ x: c.x, y: c.y, r: 1.2, life: 40, col: '255,250,230' }); }
         if (t === 22) { const p = c.shoot('orb', { spd: 0.6, range: 12, pierce: 99, r: 0.22, col: '255,250,230', m: 0.6, lv: 'heavy' }); VX.custom((o, ctx) => { if (p.dead) { o.t = o.life; return; } const s = S(p.y), k = HH() * s; ctx.save(); ctx.translate(p.x, p.y - p.z); ctx.rotate(o.t * 0.2); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,245,210,.8)'; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.arc(0, 0, 0.35 * k, 0, TAU); ctx.stroke(); for (let i = 0; i < 6; i++) { ctx.rotate(1.047); ctx.beginPath(); ctx.moveTo(0.25 * k, 0); ctx.lineTo(0.42 * k, 0); ctx.stroke(); } ctx.restore();
@@ -207,8 +207,8 @@ try {
   function moonBounce(c, e, n) { const seen = [e]; let cur = e, x = e.x, y = e.y, z = (e.ratio || 1) * 0.55, tx = x, ty = y, mv = 0, hopT = 0, left = n, sp = 0;   // 金色月牙在命中點旋斬，再依序彈向附近敵人
     VX.custom((q, ctx) => { sp += 0.45; const k = HH() * S(y); ctx.save(); ctx.translate(x, y - z * k); ctx.rotate(sp); Hy(() => KF().moonShape(ctx, 0, 0, 0.42 * k, 1, Math.min(1, (q.life - q.t) / 8), k)); ctx.restore(); }, 26 + n * 14, 'o',
       { step: (q, tt) => { if (tt % 2 === 0) Hy(() => KF().motes(x, y, z, 1, { sp: 0.5, life: 16 }));
-          if (tt === 2) { G.damageOni(cur, 0.7 * c.mul, false, false); VX.impact(cur, 'mid', 'cut'); c.a.mvx.hit = 1; }
-          if (mv > 0) { x += (tx - x) / mv; y += (ty - y) / mv; mv--; if (mv === 0 && cur.st !== 'dead') { G.damageOni(cur, 0.7 * c.mul, false, false); VX.impact(cur, 'mid', 'cut'); } return; }
+          if (tt === 2) { G.hitN(c.a, () => G.damageOni(cur, 0.7 * c.mul, false, false)); VX.impact(cur, 'mid', 'cut'); c.a.mvx.hit = 1; }
+          if (mv > 0) { x += (tx - x) / mv; y += (ty - y) / mv; mv--; if (mv === 0 && cur.st !== 'dead') { G.hitN(c.a, () => G.damageOni(cur, 0.7 * c.mul, false, false)); VX.impact(cur, 'mid', 'cut'); } return; }
           if (++hopT >= 12 && left > 0) { hopT = 0; const nx = G.E.filter(q2 => q2.st !== 'dead' && q2.hp > 0 && !seen.includes(q2) && Math.hypot(q2.x - x, (q2.y - y) * 1.6) < 3.2 * HH() * S(y)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
             if (!nx) { left = 0; q.life = Math.min(q.life, q.t + 10); return; } seen.push(nx); cur = nx; tx = nx.x; ty = nx.y; mv = 8; left--; } } }); }
   const near3 = (c, n) => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.bb && Math.hypot(e.x - c.x, (e.y - c.y) * 1.6) < 9 * c.hh).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, n);
@@ -217,12 +217,12 @@ try {
       if (t === r1) { m.es = near3(c, 3); m.es.forEach(e => { e.db = e.db || {}; e.db.mark = 20; e.db.markT = 300; }); }
       if (t === r2) { string(c); upArrow(c); const es = m.es && m.es.length ? m.es : null, cx = es ? es.reduce((a, e) => a + e.x, 0) / es.length : c.x + c.f * 3 * k, cy = es ? es.reduce((a, e) => a + e.y, 0) / es.length : c.y;
         Hy(() => KF().light(cx, cy, 2, 70, 0.35)); for (let i = 0; i < 26; i++) c.later(6 + i * 2, () => featherFall(cx + rnd(-1.6, 1.6) * k, cy + rnd(-0.5, 0.5) * k)); }
-      if (t === r3 && m.es) { string(c); m.es.forEach((e, j) => { for (let i = 0; i < 5; i++) c.later(j * 2 + i * 5, () => { if (e.st === 'dead' || e.hp <= 0) return; holyCut(e); G.damageOni(e, 0.35 * c.mul, i === 4, false); VX.impact(e, i === 4 ? 'heavy' : 'light', 'arrow'); m.hit = 1; }); }); } },
+      if (t === r3 && m.es) { string(c); m.es.forEach((e, j) => { for (let i = 0; i < 5; i++) c.later(j * 2 + i * 5, () => { if (e.st === 'dead' || e.hp <= 0) return; holyCut(e); G.hitN(c.a, () => G.damageOni(e, 0.35 * c.mul, i === 4, false)); VX.impact(e, i === 4 ? 'heavy' : 'light', 'arrow'); m.hit = 1; }); }); } },
     m_senba(c, t, C) { const [r1, r2, r3] = C.rel, m = c.a.mvx, hitE = m.he = m.he || new Set(), on = e => hitE.add(e);
       if (t < r1) c.move(0, 0.025);
       if (t === r1) { string(c); arw(c, { m: 0.5, onHit: on }); }
       if (t === r2 || t === r3) { string(c); for (let i = 0; i < 5; i++) featherFall(c.x + c.f * rnd(0.2, 0.8) * c.hh, c.y + rnd(-0.2, 0.2) * c.hh); for (let i = -4; i <= 4; i++) arw(c, { m: 0.28, ang: i * 0.11, range: t === r2 ? 6 : 9, onHit: on }); }
-      if (t === r3 + 18) [...hitE].forEach((e, i) => c.later(i * 4, () => { if (e.st === 'dead') return; Hy(() => { KF().glint(e.x, e.y, (e.ratio || 1) * 0.5, 0.45, 14); KF().burst(e.x, e.y, (e.ratio || 1) * 0.5, 1.2); }); G.damageOni(e, 0.6 * c.mul, false, false); m.hit = 1; })); },
+      if (t === r3 + 18) [...hitE].forEach((e, i) => c.later(i * 4, () => { if (e.st === 'dead') return; Hy(() => { KF().glint(e.x, e.y, (e.ratio || 1) * 0.5, 0.45, 14); KF().burst(e.x, e.y, (e.ratio || 1) * 0.5, 1.2); }); G.hitN(c.a, () => G.damageOni(e, 0.6 * c.mul, false, false)); m.hit = 1; })); },
     m_tsukikage(c, t, C) { const [, , r3] = C.rel;
       if (t < 14) { c.move(-0.04, 0); if (t === 4 || t === 9) c.ghost(10); }
       if (t === r3) { string(c); arw(c, { m: 1.0, col: '255,225,160', home: MV2.near(c, 9), turn: 0.2, onHit: e => moonBounce(c, e, 3) }); } }
@@ -239,7 +239,7 @@ try {
       (o, tt) => { if (tt < frames && tt % every === 0) for (let i = 0; i < (per || 2); i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R; F.push({ x: px + Math.cos(a) * r * c.hh, y: py + Math.sin(a) * r * 0.4 * c.hh, z: rnd(1.6, 2.7), sp: rnd(0.015, 0.025), ph: rnd(0, TAU), t: 0, L: rnd(0.3, 0.42), rot: rnd(-0.3, 0.3), a: 0 }); }
         for (const p of F) { if (p.dead) continue; p.t++; p.z -= p.sp; p.a = Math.min(1, p.t / 8); const k = HH() * S(p.y), sx = p.x + Math.sin(p.t * 0.08 + p.ph) * 0.3 * k;
           if (p.z <= 0) { p.dead = 1; Hy(() => KF().glint(sx, p.y, 0.05, 0.2, 8)); continue; }
-          for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.bb) continue; const ek = HH() * S(e.y), r = e.ratio || 1; if (Math.abs(e.x - sx) < 0.3 * ek * r && Math.abs(e.y - p.y) < 0.3 * ek && p.z * k < ek * r * 1.05) { p.dead = 1; orbBurst(sx, e.y, p.z * k / ek); G.damageOni(e, dmg * c.mul, false, false); VX.impact(e, 'light', 'arrow'); c.a.mvx && (c.a.mvx.hit = 1); break; } } } })); }
+          for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.bb) continue; const ek = HH() * S(e.y), r = e.ratio || 1; if (Math.abs(e.x - sx) < 0.3 * ek * r && Math.abs(e.y - p.y) < 0.3 * ek && p.z * k < ek * r * 1.05) { p.dead = 1; orbBurst(sx, e.y, p.z * k / ek); G.hitN(c.a, () => G.damageOni(e, dmg * c.mul, false, false)); VX.impact(e, 'light', 'arrow'); c.a.mvx && (c.a.mvx.hit = 1); break; } } } })); }
   /* 天降巨光矢（破魔矢）：垂直落下，後拖柔光 */
   function bigFall(x, y, life) { VX.custom((q, ctx) => { const k = HH() * S(y), u = Math.min(1, q.t / life), pz = (1 - u * u) * 6 * k, C = KF().PAL.holy; if (u >= 1) return; ctx.save(); ctx.globalCompositeOperation = 'screen';
       for (let i = 1; i <= 7; i++) KF().spr(ctx, C.T.gm, x, y - pz - i * 0.32 * k, k * (0.6 - i * 0.05), k * (0.9 - i * 0.06), 0.6 - i * 0.07); KF().spr(ctx, C.T.gl, x, y - pz, k * 0.9, k * 0.9, 0.7); ctx.globalCompositeOperation = 'source-over';
@@ -281,14 +281,14 @@ try {
       if (t === r2) { string(c); upArrow(c); const es = m.es && m.es.length ? m.es : null, cx = es ? es.reduce((a, e) => a + e.x, 0) / es.length : c.x + c.f * 3 * k, cy = es ? es.reduce((a, e) => a + e.y, 0) / es.length : c.y; featherStorm(c, cx, cy, 2.0, 40, 3, 0.2, 2); }
       if (t === r3) { string(c); const sk = new Set(); arw(c, { k: 'bigarrow', m: 1.6, spd: 0.85, range: 11, pierce: 99, lv: 'hiden', onHit: e => { if (sk.has(e)) return; sk.add(e); holyBoom(c, e.x, e.y, 0.9); } });
         for (let i = 1; i <= 5; i++) c.later(i * 2, () => Hy(() => KF().light(c.x + c.f * i * 1.8 * k, c.y, 1.0, 20, 0.4, 0.6)));
-        if (m.es) m.es.forEach((e, j) => { for (let i = 0; i < 3; i++) c.later(10 + j * 2 + i * 5, () => { if (e.st === 'dead' || e.hp <= 0) return; holyCut(e); G.damageOni(e, 0.4 * c.mul, i === 2, false); VX.impact(e, i === 2 ? 'heavy' : 'light', 'arrow'); m.hit = 1; }); }); } },
+        if (m.es) m.es.forEach((e, j) => { for (let i = 0; i < 3; i++) c.later(10 + j * 2 + i * 5, () => { if (e.st === 'dead' || e.hp <= 0) return; holyCut(e); G.hitN(c.a, () => G.damageOni(e, 0.4 * c.mul, i === 2, false)); VX.impact(e, i === 2 ? 'heavy' : 'light', 'arrow'); m.hit = 1; }); }); } },
     /* 千羽：兩波九箭扇射 → 前方 6H 扇形天降光箭，落地光球炸裂 → 中箭者光爆 */
     m_senba(c, t, C) { const [r1, r2, r3] = C.rel, m = c.a.mvx, hitE = m.he = m.he || new Set(), on = e => hitE.add(e), k = c.hh;
       if (t < r1) c.move(0, 0.025);
       if (t === r1) { string(c); arw(c, { m: 0.5, onHit: on }); }
       if (t === r2 || t === r3) { string(c); for (let i = -4; i <= 4; i++) arw(c, { m: 0.28, ang: i * 0.11, range: t === r2 ? 6 : 9, onHit: on }); }
       if (t === r3) for (let i = 0; i < 28; i++) c.later(6 + i * 2, () => { const d = rnd(1.2, 6), w = d * 0.3, x = c.x + c.f * d * k, y = c.y + rnd(-w, w) * k * 0.5; MV2.fallArrow(c, x, y, { col: Y, h: rnd(4, 5.5), dx: -c.f * rnd(0.3, 0.6), life: 10, r: 0.6, m: 0.3, on: (x2, y2) => orbBurst(x2, y2, 0.15) }); });
-      if (t === r3 + 30) [...hitE].forEach((e, i) => c.later(i * 3, () => { if (e.st === 'dead') return; holyBoom(c, e.x, e.y, 0.8); G.damageOni(e, 0.6 * c.mul, false, false); m.hit = 1; })); },
+      if (t === r3 + 30) [...hitE].forEach((e, i) => c.later(i * 3, () => { if (e.st === 'dead') return; holyBoom(c, e.x, e.y, 0.8); G.hitN(c.a, () => G.damageOni(e, 0.6 * c.mul, false, false)); m.hit = 1; })); },
     /* 月影：後滑留下分身 → 本體與分身同時放箭交叉在目標 → 交叉點神聖大光爆＋月牙連彈 5 次 */
     m_tsukikage(c, t, C) { const [, , r3] = C.rel, m = c.a.mvx;
       if (t === 1 || t === 2) { m.x0 = m.x0 || c.x; m.y0 = m.y0 || c.y; }
@@ -404,8 +404,8 @@ try {
     if (U) for (const k of ['skill_tenkyu', 'special_marked']) { const d = U[k]; if (d && d.run !== WRU[k]) { WRU[k] = d.run = filtered(k === 'skill_tenkyu' ? tenkyuMore(d.run) : d.run); } }
     if (U && U.skill_tsuikon && U.skill_tsuikon.run !== WRU.ts) WRU.ts = U.skill_tsuikon.run = tsuikon(U.skill_tsuikon.run);
     if (U && U.skill_bakuretsu && U.skill_bakuretsu.run !== bakuretsu) U.skill_bakuretsu.run = bakuretsu;
-    if (L) for (const h of L) { const f = DH[h.id]; if (!f || h.run === WRP[h.id]) continue; const base = h.run;
-      WRP[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) f(c, t, C); else base.call(this, c, t); }; } }
+    if (L) for (const h of L) { const f = DH[h.id]; if (!f || h.run.__wrp) continue; const base = h.run.__raw || h.run;   /* r3.832.0：310 包過的會帶 __wrp／__raw；原本每格互相再包一層，約 1 分鐘後疊爆、秘傳失效 */
+      WRP[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) f(c, t, C); else base.call(this, c, t); }; h.run.__wrp = 1; } }
   /* r3.190.0：普攻與技的箭走的是另一套飛行物（G.PROJ），一樣掛上光帶 */
   function scanProj() { if (!isY() || !G.PROJ || !G.PROJ.length) return; for (const p of G.PROJ) { if (p._afx || p.enemy || p.lob || p.petal) continue; p._afx = 1;
       arrowFx({ get x() { return p.x; }, get y() { return p.y; }, get z() { return (p.h || 0) + (p.arc || 0); }, get dead() { return p.left <= 0 || G.PROJ.indexOf(p) < 0; }, vx: p.vx, vy: p.vy }, !!p.big); } }

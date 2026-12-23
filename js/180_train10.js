@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 180_train10.js
- * Version : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.724.0  (2026-12-13)　修練檢查：補上護體 Lv5（異常時間減半）、連段延伸 Lv5（普攻多 1 段）、氣力爆發 Lv5（改為放奧義後 3 秒仍享滿氣加成）
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 舊版    : r3.261.0  (2026-11-29)　r3.261.0：拿掉「閃」鍵上方次數顯示；輔助類加 Lv10 極
@@ -103,7 +104,7 @@
     } catch (x) { console.warn(x); } };
   /* ---------- 武技 ---------- */
   const os0 = GR.onSkill.bind(GR); GR.onSkill = function (a, s, key) { const rq = rd().qi; os0(a, s, key); try { const isU = s && s.t === '奧義';
-      if (on('x_ikioi') && ST.mv >= IKT() && !isU) { a.gm = (a.gm || 1) * 1.4; ST.mv = 0; ST.mvT = 0; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢 +40%', t: 0, col: '#9fe0ff' }); }
+      if (on('x_ikioi') && ST.mv >= IKT() && !isU) { a.gm = (a.gm || 1) + 0.4; ST.mv = 0; ST.mvT = 0; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢 +40%', t: 0, col: '#9fe0ff' }); }
       if (on('x_meikyo') && !isU && s && use('calm')) { ST.cdFix.push([s.id, 0]); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '明鏡', t: 0, col: '#cfe8ff' }); }
       if (on('x_kijin') && !isU && rq >= 100 && ST.kin <= 0) { ST.kin = sec(6); const f = H.face; G.STORY.later(8, () => lane(f, 5, 0.5, 2.0)); }
       if (on('x_renkan') && !isU && ST.ren <= 0) { const c = GR.st.chain || []; if (c.length >= 4 && new Set(c.slice(-4)).size === 4) { ST.ren = sec(10); for (const k in H.cd) if (!/^m:/.test(k) && k !== s.id) ST.cdFix.push([k, 0.7]); G.UI.toast('連環：武技冷卻 −30%'); } }

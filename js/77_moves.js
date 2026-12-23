@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 77_moves.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 舊版    : r3.798.0  (2026-12-18)　秘傳倍率依武器熟練度分段提高
  * 舊版    : r3.667.0  (2026-12-11)　任務頁重排：頂列類型（全部／主線／支線／委託／可接／已完成）、章節選單（預設本章、可選各章與全部、標未完成數）、指引設定收進選單；左清單（追蹤置頂、類型色標、目標＋進度條、地點）＋前面章節未完成可展開；右詳情（說明、步驟、地點、獎勵、追蹤鍵；主線目標是支線時可跳過去）。左欄「武器」改「技能」、可上下滑動、系統上方加「圖鑑」（妖怪・人物）
- * 舊版    : r3.643.0  (2026-12-11)　普攻命中改用刀光實際掃過的範圍（刀身＋有屬性時的屬性外圈，對敵人身體判定），原本地面判定保留；野太刀火焰外圈 ×0.65→×0.45
  * 變更    : r3.34.0 新增。招式（組合技）新引擎＋秘傳連技（規格 VFX_SPEC v2.1 第二、三節）。
  *           ・招式池：每把武器 12 招（沿用 12 個動作圖），分類 起／連／收／架；熟練度 1–11 逐招解鎖。
  *           ・招式依「招式設計」演出：時間軸（第幾格做什麼）＋程式特效（76_vfx），命中判定與特效同一份路徑，不看人物圖的武器位置。
@@ -27,21 +27,22 @@
     const U = [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; w.mv = Object.keys(MV2.D[wid]).map((id, i) => { const d = MV2.D[wid][id]; return { id, n: d.n, k: d.cat === '架' ? 'guard' : 'attack', u: d.u || U[i] || 11, cd: d.cd || 36, cat: d.cat }; });
     w.MV = {}; for (const m of w.mv) w.MV[m.id] = m; };
   MV2.hiden = function (wid, list) { MV2.HD[wid] = list; };
-  MV2.BAL = {"teppo":{"retreat_shot":2.54,"point_shot":2.69,"aim_shift":3.27,"pressure_shot":1.47,"focused_shot":1.99,"denial_fire":2.74,"steady_rifle":1.9,"rifle_retreat":1.63,"shoulder_guard":1.8,"stock_deflect":1.8},"yumi":{"moving_shot":3.45,"quick_shot":2.35,"follow_shot":2.75,"fan_release":1.64,"spread_shot":1.4,"piercing_shot":3.22,"full_aim":2.27,"denial_shot":4,"steady_focus":1.8,"lower_retreat":1.8},"nodachi":{"advancing_weight":3.01,"side_path":3.87,"dawn_draw":2.79,"dragging_line":1.07,"low_ridge":3.79,"back_turn":3.04,"retreat_peak":2.75,"planted_break":3.98,"falling_ridge":3.61,"sinking_charge":3.01,"long_line":3.6,"opening_brace":1.8},"yari":{"long_pierce":1.62,"tip_probe":1.61,"intercept_thrust":2.17,"double_thrust":1.55,"side_gap":1.95,"rising_point":1.99,"ground_sweep":2.52,"shaft_break":2.59,"focused_point":1.6,"pulling_retreat":3.72,"fixed_line":1.8,"shaft_gate":1.8},"naginata":{"gliding_wing":1.58,"side_wave":1.94,"retreat_swallow":1.94,"wide_leaf":2.04,"fan_sweep":1.76,"around_diagonal":2.27,"reverse_leaf":2.27,"low_leaf":2.7,"reverse_whirl":2.04,"sinking_leaf":2.39,"upright_deny":1.8,"wing_brace":1.8}};   /* r3.176.0：各武器招式傷害補正倍率（打刀已在 109 直接改數值，不在表內） */
+  MV2.HDB = {"k_tsubame":0.771,"k_issen":0.773,"k_bunshin":0.792,"k_raimyaku":1.326,"k_chidori":0.642,"n_tendan":0.817,"n_guruma":0.782,"n_dangaku":0.707,"n_haou":0.871,"n_yuuhi":0.9,"g_kuen":0.667,"g_ranyou":0.833,"g_fuujin":0.913,"g_sougetsu":0.668,"g_narukami":0.777,"y_hyakusen":0.469,"y_shoryu":0.699,"y_ryusei":0.6,"y_kaiten":0.576,"y_bakuryu":0.757,"m_ryusei":1.127,"m_amenoha":1.012,"m_senba":0.702,"m_hamaya":0.605,"m_tsukikage":1.001,"t_karyu":0.388,"t_sandan":0.65,"t_namari":0.805,"t_raitou":1.507,"t_horoku":0.812};   /* r3.832.0：秘傳傷害校正（熟練 100、職業 100 時單體約 16～25 倍） */
+  MV2.BAL = {"teppo":{"retreat_shot":0.736,"point_shot":1.086,"aim_shift":1.368,"pressure_shot":0.649,"focused_shot":0.711,"denial_fire":1.711,"steady_rifle":0.413,"rifle_retreat":0.846,"shoulder_guard":0.904,"stock_deflect":0.904,"close_scatter":0.681,"ramrod_load":0.502},"yumi":{"moving_shot":0.928,"quick_shot":0.803,"follow_shot":0.586,"fan_release":0.84,"spread_shot":0.89,"piercing_shot":1.629,"full_aim":0.545,"denial_shot":2.419,"steady_focus":1.093,"lower_retreat":1.093,"covered_step":1.256,"mark_aim":0.607},"nodachi":{"advancing_weight":1.686,"side_path":1.332,"dawn_draw":4.033,"dragging_line":0.293,"low_ridge":1.166,"back_turn":1.03,"retreat_peak":0.788,"planted_break":2.117,"falling_ridge":1.206,"sinking_charge":0.801,"long_line":1.897,"opening_brace":0.732},"yari":{"long_pierce":1.309,"tip_probe":0.803,"intercept_thrust":1.373,"double_thrust":0.882,"side_gap":1.139,"rising_point":1.178,"ground_sweep":1.301,"shaft_break":1.606,"focused_point":0.782,"pulling_retreat":2.726,"fixed_line":1.279,"shaft_gate":1.279},"naginata":{"gliding_wing":1.154,"side_wave":0.85,"retreat_swallow":0.975,"wide_leaf":1.189,"fan_sweep":0.919,"around_diagonal":0.89,"reverse_leaf":0.937,"low_leaf":2.319,"reverse_whirl":1.426,"sinking_leaf":1.48,"upright_deny":1.259,"wing_brace":1.259},"katana":{"step_cut":0.558,"diagonal_lane":0.772,"low_probe":0.565,"rising_disrupt":0.606,"turning_sweep":0.447,"arc_step":0.481,"return_weave":0.498,"downward_finish":0.814,"leaving_cut":0.628,"sheathed_retreat":0.965,"blade_receive":0.727,"open_guard":0.727}};   /* r3.176.0：各武器招式傷害補正倍率（打刀已在 109 直接改數值，不在表內） */
   const DEF = (wid, id) => MV2.D[wid] && MV2.D[wid][id];
   /* ---------- 執行環境 c ---------- */
   function ctxOf(a) { const m = a.mvx; if (m.c) return m.c;
     const c = m.c = { a, def: m.def, get t() { return H.t; }, get f() { return a.face0; }, get s() { return S(H.y); }, get x() { return H.x; }, get y() { return H.y; }, get hh() { return HH() * S(H.y); }, mul: m.mul, fin: m.fin, hiden: m.hiden,
       move(dx, dy) { const k = HH() * S(H.y); if (!(G.tryMove && G.tryMove(H, dx * k * a.face0, (dy || 0) * k))) { H.x += dx * k * a.face0; } },
       inv(n) { H.inv = Math.max(H.inv, n); },
-      later(n, fn) { G.STORY.later(n, () => { try { fn(c); } catch (x) { console.warn('mv2 later', x); } }); },
+      later(n, fn) { G.STORY.later(n, () => { if (a._cut === 1) return; try { fn(c); } catch (x) { console.warn('mv2 later', x); } }); },
       at(dx, dz) { const k = HH() * S(H.y); return [H.x + a.face0 * dx * k, H.y, (dz || 0) * k]; },   // 主角相對點（前 dx、高 dz）
       /* 傷害：o={shape,r,arc,ang,len,w,x,y,back,m,lv,kind,kb,stun,launch,def,ign,crit,col,face,skip} */
-      hit(o) { let hits = VX.area(Object.assign({ face: a.face0 }, o));
+      hit(o) { if (a._cut === 1) return []; let hits = VX.area(Object.assign({ face: a.face0 }, o));
         if (a.kind === 'atk' && G.SLHIT) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.hp <= 0 || (o.skip && o.skip.includes(e)) || hits.includes(e)) continue; try { if (G.SLHIT(e, a)) hits.push(e); } catch (x) {} }   /* r3.643.0：普攻再加刀光實際掃過的範圍（含屬性外圈） */
         if (!hits.length) return hits;
         if (a.kind === 'atk' && o.shape === 'line' && G.WPN.curId() === 'yari' && hits.length > 3) { hits = hits.sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x)).slice(0, 3); }   /* r3.143.0：槍 貫穿最多 3 個 */ const lv0 = o.lv || 'light', lv = c.fin && lv0 === 'light' ? 'mid' : c.fin && lv0 === 'mid' ? 'heavy' : lv0;
-        for (const e of hits) { const big = lv === 'heavy' || lv === 'hiden'; G.damageOni(e, (o.m || 1) * c.mul, big, !!o.crit, o.ign ? { ign: o.ign } : undefined);
+        for (const e of hits) { const big = lv === 'heavy' || lv === 'hiden'; G.hitN(a, () => G.damageOni(e, (o.m || 1) * c.mul, big, !!o.crit, o.ign ? { ign: o.ign } : undefined));
           if (o.kb !== undefined) e.kb = (o.kbDir || a.face0) * o.kb * HH() * S(e.y) / 6 / (e.ratio || 1) * (G.WPN.TR ? G.WPN.TR.kb() : 1);
           if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.launch) { e.stun = Math.max(e.stun || 0, o.launch); e.air = Math.max(e.air || 0, o.launch); }
           if (o.def && e.db !== undefined || o.def) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, o.def); e.db.defT = Math.max(e.db.defT || 0, 180); }
@@ -56,9 +57,9 @@
           if (hf <= 0) c.hit(H0); else c.later(hf, () => c.hit(Object.assign(H0, { x: H.x, y: H.y }))); } },
       ghost(n) { VX.ghost(n || 12); },
       /* 射擊：kind bullet|pellet|arrow|bigarrow|bomb|orb；o={ang(徑度,0=前),spd(HH/格),range(HH),m,lv,pierce,home,from:[dx,dz],col,onHit,trail,grav,vz} */
-      shoot(kind, o) { if (G.HIMP) G.HIMP.onSwing(a, 0, 'shoot'); const s = S(H.y), k = HH() * s, mz = !o.from && W.muzzle && W.muzzle(), fr = o.from || (mz ? [(mz[0] - H.x) * a.face0 / k, (H.y - mz[1]) / k] : W.curId() === 'teppo' ? [0.95, 0.62] : [0.45, 0.7]), ang = o.ang || 0, sp = (o.spd || 0.3) * HH() * s;   // r3.36.0：從弓弦／槍口錨點（逐格）射出
+      shoot(kind, o) { if (a._cut) return { dead: 1, x: H.x, y: H.y, vx: 0, vy: 0, hits: [] }; if (G.HIMP) G.HIMP.onSwing(a, 0, 'shoot'); const s = S(H.y), k = HH() * s, mz = !o.from && W.muzzle && W.muzzle(), fr = o.from || (mz ? [(mz[0] - H.x) * a.face0 / k, (H.y - mz[1]) / k] : W.curId() === 'teppo' ? [0.95, 0.62] : [0.45, 0.7]), ang = o.ang || 0, sp = (o.spd || 0.3) * HH() * s;   // r3.36.0：從弓弦／槍口錨點（逐格）射出
         const p = VX.shot({ k: kind, x: H.x + a.face0 * fr[0] * k, y: H.y + Math.sin(ang) * fr[0] * k * 0.3, z: fr[1] * k, vx: Math.cos(ang) * sp * a.face0, vy: Math.sin(ang) * sp * 0.6, range: (o.range || 8) * k, pierce: o.pierce || 1, col: o.col || (kind === 'arrow' || kind === 'bigarrow' ? '255,240,200' : '255,190,100'), trail: o.trail || (kind === 'arrow' ? 4 : kind === 'bigarrow' ? 8 : 0), home: o.home, turn: o.turn, grav: o.grav, vz: o.vz || 0, r: o.r,
-          onHit: (e, p) => { if (o.onHit && o.onHit(e, p, c) === false) return; const lv0 = o.lv || 'light', lv = c.fin && lv0 === 'light' ? 'mid' : lv0; G.damageOni(e, (o.m || 1) * c.mul, lv === 'heavy', !!o.crit); if (o.kb) e.kb = a.face0 * o.kb * HH() * S(e.y) / 6 / (e.ratio || 1); if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.def) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, o.def); e.db.defT = 180; }
+          onHit: (e, p) => { if (o.onHit && o.onHit(e, p, c) === false) return; const lv0 = o.lv || 'light', lv = c.fin && lv0 === 'light' ? 'mid' : lv0; G.hitN(a, () => G.damageOni(e, (o.m || 1) * c.mul, lv === 'heavy', !!o.crit)); if (o.kb) e.kb = a.face0 * o.kb * HH() * S(e.y) / 6 / (e.ratio || 1); if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.def) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, o.def); e.db.defT = 180; }
             VX.impact(e, lv, kind === 'arrow' || kind === 'bigarrow' ? 'arrow' : 'shot', undefined, o.hcol); G.WPN.gainProf(1); m.hit = 1; onHit(a); }, onLand: o.onLand, onEnd: o.onEnd });
         return p; },
       muzzle(big, ang) { const s = S(H.y), k = HH() * s, mz = W.muzzle && W.muzzle(), fr = mz ? [(mz[0] - H.x) * a.face0 / k, (H.y - mz[1]) / k] : W.curId() === 'teppo' ? [0.95, 0.62] : [0.45, 0.7], x = H.x + a.face0 * fr[0] * k, z = fr[1];
@@ -103,7 +104,7 @@
   /* ---------- 秘傳發動 ---------- */
   function startHiden(R) { const hd = (MV2.HD[R.wid] || []).find(x => x.id === R.id); H.hidenRdy = null; if (!hd) return;
     H.act = null; H.st = 'idle'; if (!G.heroStartAct(hd.clip, 'ult', { mult: 1 })) G.heroStartAct(W.cur().combo[0], 'ult', { mult: 1 });
-    const a = H.act; a.chainK = R.k; begin(a, hd, true); a.mvx.hd = 1; a.mvx.mul = (G.GROW ? G.GROW.mvMul() : 1) * hdProf();
+    const a = H.act; a.chainK = R.k; begin(a, hd, true); a.mvx.hd = 1; a.mvx.mul = (G.GROW ? G.GROW.mvMul() : 1) * hdProf() * ((MV2.HDB || {})[hd.id] || 1);   /* HDB＝秘傳校正（131） */
     H.inv = Math.max(H.inv, hd.T + 6); MV2.hist = [];
     if (R.test) { G.UI.banner('秘傳・' + hd.n, '（測試施放）'); return; }
     const d = rd(); d.hiden = d.hiden || {}; const first = !d.hiden[hd.id]; d.hiden[hd.id] = 1; if (first) { G.SAVE.markDirty(); G.UI.banner('秘傳・' + hd.n, '參悟了新的秘傳連技'); } else G.UI.banner('秘傳・' + hd.n, ''); }

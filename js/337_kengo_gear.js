@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/337_kengo_gear.js
- * 版本    : r3.753.0  (2026-12-14)　修羅首勝專屬裝備直接進背包（不再掉地上），背包滿先寄放、有空位自動領回
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.753.0  (2026-12-14)　修羅首勝專屬裝備直接進背包（不再掉地上），背包滿先寄放、有空位自動領回
  * 舊版    : r3.752.0  (2026-12-14)　匯出 KENGO.GEAROF 給再戰頁顯示專屬裝備名
  * 舊版    : r3.751.0  (2026-12-14)　劍豪裝備技 13 招：自畫線／圈／弧換成招式素材（突刺光痕、刀光素材、義經居合斬、裂地爆裂、風壓、水花、鎖鏈），架勢改成身上護光；每招加主角出招動作
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.707.0  (2026-12-12)　敵方劍豪專屬裝備 5 件：吉岡染羽織、鐵環木刀、瓶割刀、天狗之一本齒、鎖鎌之鏈
- * 舊版    : r3.706.0  (2026-12-12)　劍豪專屬裝備第二批 5 件：蜻蛉之鉢金、無刀之手甲、物干竿、二天之鍔、新陰之羽織（固定特效＋裝備技）
- * 舊版    : r3.705.0  (2026-12-12)　新增：劍豪專屬裝備（第一批 3 件）——居合之鞘、鹿島之草鞋、一刀之鍔
  * 說明    : 一、比照名物：固定名稱、固定 5 條強化詞條＋2 條 Lv3 靈紋，等級＝主角等級＋難度加成；特效強度 ×(1＋等級/100)×靈紋強度。名字顯示「【劍豪】」。
  *           二、掉落（336 決鬥打贏時呼叫 G.KENGO.gear）：
  *               ・修羅以上第一次打贏：必掉完整版（固定特效＋裝備技）。之後修羅以上：改掉一件高品質一般裝備。
@@ -32,7 +31,7 @@
     kg_tsuba: ['一刀之鍔', 'charm', null, ['atk', 'spd', 'critD', 'crit', 'cdr'], [['zan', 3], ['ikari', 3]], '招式連段每接一招，下一招 +12%（最多 +60%）｜裝備技「一刀・切落」：直線連斬 5 刀各 240%＋最後 600%（20 秒）'],
     kg_hachigane: ['蜻蛉之鉢金', 'head', null, ['atk', 'critD', 'hp', 'def', 'crit'], [['ikari', 3], ['shin', 3]], '普攻第 3 段變「雲耀」：傷害 +80%、地裂｜裝備技「雲耀」：大吼蓄力 1 秒（無敵）→ 直劈 1800%、大範圍地裂（25 秒）'],
     kg_tekko: ['無刀之手甲', 'hands', null, ['def', 'hp', 'crit', 'atk', 'cdr'], [['goho', 3], ['mi', 3]], '無刀取冷卻 −50%；成功後下一擊 +100%，該敵人 10 秒攻擊 −30%｜裝備技「無刀取」：抓住前方一敵 450%＋暈 3 秒（頭目只受傷害）（15 秒）'],
-    kg_monohoshi: ['物干竿', 'weapon', 'nodachi', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['kaze', 3], ['zan', 3]], '普攻最後一段打中後追加「燕返」120%｜裝備技「燕返・祕」：斬下、斬上各 750%，第二刀擊飛（20 秒）'],
+    kg_monohoshi: ['物干竿', 'weapon', 'nodachi', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['kaze', 3], ['zan', 3]], '普攻最後一段打中後追加「燕返」80%｜裝備技「燕返・祕」：斬下、斬上各 750%，第二刀擊飛（20 秒）'],
     kg_niten: ['二天之鍔', 'charm', null, ['atk', 'spd', 'crit', 'hp', 'critD'], [['zan', 3], ['goho', 3]], '普攻每下追加副手短刀斬 40%；招式連段中受到的傷害 −25%｜裝備技「二天・擲刀」：擲刀貫穿直線 450%＋釘住 3 秒，接二刀交叉斬 900%（20 秒）'],
     kg_haori: ['新陰之羽織', 'body', null, ['def', 'hp', 'hp', 'crit', 'cdr'], [['toki', 3], ['goho', 3]], '被攻擊時 15% 機率「轉」：不受傷，閃到側面反擊 200%（3 秒一次）｜裝備技「活人劍・轉」：2 秒內化解所有攻擊，每次反擊 375%（25 秒）'],
     kg_somebaori: ['吉岡染羽織', 'body', null, ['atk', 'crit', 'def', 'hp', 'spd'], [['zan', 3], ['en', 3]], '普攻第 2 段變三連袈裟斬（每下 50%）｜裝備技「京八流・連斬」：前進連斬 6 刀各 225%（20 秒）'],
@@ -44,7 +43,7 @@
   for (const k in GEAR) MB.UQ[k] = GEAR[k];   /* 不放進 UK：不會被一般名物隨機抽到 */
   const nm0 = R.name.bind(R); R.name = function (it) { if (it && it.uq && GEAR[it.uq]) return '【劍豪】' + GEAR[it.uq][0]; if (it && it.kgR && GEAR[it.kgR]) return GEAR[it.kgR][0]; return nm0(it); };
   const ON = id => (MB.ON() || {})[id];
-  const kOf = it => (1 + (it.lv || 1) / 100) * (it.rk || 1);
+  const kOf = it => (1 + Math.min(100, it.lv || 1) / 200) * (1 + ((it.rk || 1) - 1) * 0.5);   /* r3.832.0：同 100（名物強度） */
 
   /* ---------- 掉落 ---------- */
   const diffOff = di => [0, 0, 5, 12, 20][di || 1];
@@ -79,7 +78,7 @@
       if (X.crit) { X.crit = 0; arguments[3] = true; }
       const ks2 = ON('kg_kusari'); if (ks2 && a && a.kind === 'skill' && !a._ks && Math.random() < 0.2) { a._ks = 1; let b = null, bd = 1e9; for (const q of G.E) { if (!alive(q) || q === e || q.boss || q.bb) continue; const dd = Math.hypot(q.x - H.x, q.y - H.y); if (dd < K(H.y) * 3 && dd < bd) { bd = dd; b = q; } }
         if (b) { const tx = H.x + H.face * K(H.y) * 0.8; line(H.x, H.y - K(H.y) * 0.5, b.x, b.y - K(b.y) * 0.5, 2, '210,200,170', 10); if (SC.walkable(tx, H.y)) { b.x = tx; b.y = H.y + 4; } b.stun = Math.max(b.stun || 0, 30); } }
-      const mh = ON('kg_monohoshi'); if (mh && a && a.kind === 'atk' && !X.inExtra && !a._mh) { const W = G.WPN && G.WPN.cur && G.WPN.cur(), last = W && W.combo ? W.combo.length - 1 : 2; if (H.combo === last) { a._mh = 1; const tg = e; G.STORY.later(8, () => extra(tg, 1.2 * kOf(mh), '220,200,255', 1)); } } }
+      const mh = ON('kg_monohoshi'); if (mh && a && a.kind === 'atk' && !X.inExtra && !a._mh) { const W = G.WPN && G.WPN.cur && G.WPN.cur(), last = W && W.combo ? W.combo.length - 1 : 2; if (H.combo === last) { a._mh = 1; const tg = e; G.STORY.later(8, () => extra(tg, 0.8 * kOf(mh), '220,200,255', 1)); } } }
     return d0.apply(this, arguments); }; })();
   const X = { boost: 0, inExtra: 0 };
   function extra(e, m, col, up) { if (!alive(e)) return; X.inExtra = 1; try { G.damageOni(e, m, !!up); } finally { X.inExtra = 0; } arcFx({ x: H.x, y: H.y, face: H.face }, 1.5, col, up); }

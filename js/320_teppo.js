@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/320_teppo.js
- * 版本    : r3.543.0  (2026-12-08)　新增：鐵炮專屬檔（合併 311_teppo_rework＋312_teppo_moves，內容逐字不變、執行順序不變）
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.543.0  (2026-12-08)　新增：鐵炮專屬檔（合併 311_teppo_rework＋312_teppo_moves，內容逐字不變、執行順序不變）
  * 用途    : 鐵炮的技（召喚鐵炮隊、常駐大筒）、12 招、四特技移除、招式說明。
  * 負責範圍: 鐵炮 skill_rensha／skill_sogeki、MV2.D.teppo 12 招的 run、特技 guardshot／precision／reloadshot／scatterback 移除。
  *           （尚在 117_teppo：特效元件、焙烙火矢／霰彈、秘傳、命中與射擊表現；尚在共用檔：78 招式資料、81 秘傳資料、82 百連發、83 技資料）
@@ -59,8 +60,9 @@ try {
     u.face = Math.sign(dx) || u.face; u.cst = 'idle';
     if (u.wait <= 0) { const r = uRec('attack'); u.act = { name: 'attack', r, T: durT(r) }; u.at = 0; u.hit = 0; } }
   /* ---------- 常駐大砲 ---------- */
+  const CNK = [0.82, 0.72, 0.63, 0.57, 0.51, 0.52, 0.52, 0.45, 0.38, 0.3];   /* r3.832.0：逐級校正（10 秒總傷害 8 → 30 倍；原本 10 級 100 倍） */
   function spawnCannon(c, lv) { clear('cannon'); const k = HH() * S(H.y), x0 = H.x - H.face * 0.9 * k, y0 = H.y + 0.15 * k, q = (SC.snap && SC.snap(x0, y0, 'walk', 80)) || [H.x, H.y], hp = lv >= 7 ? 450 : 300;
-    const u = { cannon: 1, tpUnit: 1, st: 'decoy', name: '', x: q[0], y: q[1], face: H.face, t: 0, life: 600, hp, hpMax: hp, lv, gap: lv >= 3 ? 40 : 55, cd: 14, n: 0, rec: 0, mul: c.mul || 1, hurtT: 0 };
+    const u = { cannon: 1, tpUnit: 1, st: 'decoy', name: '', x: q[0], y: q[1], face: H.face, t: 0, life: 600, hp, hpMax: hp, lv, gap: lv >= 3 ? 40 : 55, cd: 14, n: 0, rec: 0, mul: (c.mul || 1) * CNK[Math.max(0, Math.min(9, lv - 1))], hurtT: 0 };
     UN.push(u); G.NPC.push(u); if (G.VX.s2) G.VX.s2('fx_smoke', { x: u.x, y: u.y, z: 0.1 * k, k: 0.9, life: 40, a: 0.7 }); }
   function cannonFire(u) { const k = HH() * S(u.y), e = nearFoe(u.x, u.y, k * 11); if (!e) return false; u.face = Math.sign(e.x - u.x) || u.face; u.n++;
     const big = u.lv >= 5 && u.n % 4 === 0, shots = u.lv >= 10 ? 2 : 1, mx = u.x + u.face * 0.66 * k, my = u.y - 0.4 * k; u.rec = 0.16;

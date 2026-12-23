@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/345_dragon_boss.js
- * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.747.0  (2026-12-14)　全頭目「震開」（防連續近身，既有粒子招式）；分身決戰（倒下／暴走吸收／復活）；腐化巨龍龍形態（吐息、岩爪、落石、換邊、淵音介入）
  * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——八岐分身（赫灼／沙霧）、腐化巨龍人形
  * 說明    : 一、共用：頭目＝一般敵人圖集（hkb_*），由本檔驅動（stun＝不走一般 AI）；血量照頭目契約 G.BAL.bossHP(L, 層級)；
@@ -24,7 +25,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[(Math.random() * L.length) | 0], sgn = v => v < 0 ? -1 : 1;
   const U = () => G.FOEAI && G.FOEAI.U, Y = () => G.YSK;
   const DRB = G.DRB = { on: null };
-  const lv = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG && G.RPG.d().lv) || 1);
+  const lv = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG && (G.RPG.d().lv || 1) + (G.RPG.d().pk || 0)) || 1);   /* r3.832.0：含巔峰 */
   const unit = e => G.enemyUnit(e.type);
   const durMs = (e, n) => { const u = unit(e), r = u && u.act[n]; return r ? A.dur(r) : 600; };
   const hitMs = (e, n, i) => { const u = unit(e), r = u && u.act[n]; return (r && r.hitMs && r.hitMs[i || 0]) || durMs(e, n) * 0.45; };
@@ -207,7 +208,7 @@
   DRB.dragonCalm = function (D) { D = D || DRB.on; if (!D || D.kind !== 'dragon') return; D.seq = null; D.claw = null; dPlay(D, 'head', 'calm'); };   /* 結尾：閉上眼睛 */
 
   /* ======================= 共通：每格、結束、血條 ======================= */
-  DRB.end = function (r) { const D = DRB.on; if (!D) return; DRB.on = D.kind === 'dragon' ? Object.assign(D, { ended: 1 }) : null; PZ.length = 0; for (const e of D.list) { if (!e.bs) continue; e.bs.mv = null; if (D.kind !== 'dragon') e._an = { n: 'idle', t0: G.t, u: G.t + 1e6 }; } if (D.kind === 'dragon') { D.seq = null; if (D.br) D.br.t = D.br.life; } if (D.o.onEnd) D.o.onEnd(r, D); };
+  DRB.end = function (r) { const D = DRB.on; if (!D) return; if (r === 'floor' && G.BESTIARY && G.BESTIARY.won) for (const e of D.list) if (e.floor < e.hpMax * 0.02 && !e._bw) { e._bw = 1; G.BESTIARY.won(e.type); }   /* 圖鑑：撤退戰不算討伐 */ DRB.on = D.kind === 'dragon' ? Object.assign(D, { ended: 1 }) : null; PZ.length = 0; for (const e of D.list) { if (!e.bs) continue; e.bs.mv = null; if (D.kind !== 'dragon') e._an = { n: 'idle', t0: G.t, u: G.t + 1e6 }; } if (D.kind === 'dragon') { D.seq = null; if (D.br) D.br.t = D.br.life; } if (D.o.onEnd) D.o.onEnd(r, D); };
   DRB.purge = function () { DRB.on = null; PZ.length = 0; G.E = G.E.filter(e => !e.hkb); };   /* 輸了重來：舊的頭目收掉 */
   DRB.clear = function () { DRB.on = null; PZ.length = 0; };   /* 龍形結束後演出播完再收 */
   function step() { const D = DRB.on; if (!D) return; if (G.mode !== 'play' || (G.DLG && G.DLG.active()) || SC.trans) return; if (SC.id !== D.o.map) { DRB.on = null; PZ.length = 0; return; } D.t++; pzStep();

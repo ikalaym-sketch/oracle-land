@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔名    : 325_bestiary.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.798.0  (2026-12-18)　終章分類、外部資料檔補條目（G.BST.add）、別名登錄、後記可依任務完成顯示
  * 舊版    : r3.763.0  (2026-12-15)　圖鑑分類「大陸／中國」改名「神州大陸」
  * 舊版    : r3.754.0  (2026-12-14)　汐音條目：浮網歸帆灣初遇、河童大將戰後才同行
- * 舊版    : r3.753.0  (2026-12-14)　圖鑑去掉第八章；茨木改阿菊條目（避免與賴光決鬥選項矛盾）；汐音母親改「自己走進海裡」
  * 內容    : ・分頁：日本／大陸／南蠻（G.YK 編號表 Y001～）、頭目（G.BOSS.DEF）。
  *           ・左：卡片牆（沒遇過＝剪影＋？？？；遇過＝名字；打倒過＝紅色「討」印）。圖集在記憶體裡才畫立繪，沒載入就畫名字印章（不為了縮圖去載圖集）。
  *           ・右：立繪舞台（可切換待機／攻擊／技能動作）、編號、名稱、讀音、分類、討伐數、首次遇見地點、出處、傳說、本作中的樣子、出沒地圖。
@@ -25,8 +25,25 @@
     const ROLE = { grunt: '雜兵', armor: '重甲', swarm: '群聚', spirit: '術士', assault: '突擊', giant: '巨體', ranged: '遠程' }, SZ = { S: '小型', M: '中型', L: '大型' };
     const REG = [['jp', '日本', '日本'], ['cn', '神州大陸', '神州大陸'], ['eu', '南蠻', '歐美'], ['boss', '頭目']];
     /* ---------- 存檔 ---------- */
-    const data = () => { const d = G.RPG.d(); return d.bst || (d.bst = { s: {}, k: {}, f: {} }); };
-    const ykCode = t => { try { return YK.code(t); } catch (x) { return null; } };
+    /* r3.832.0：外傳的怪物（北歐、瓦拉克、希臘、對馬）與守護之龍的頭目。不放進 204 的編號表（那張表會影響抽怪與體型），編號接在 Y170 後面，204 之後新增請從 Y207 開始。
+     *  編號: [名稱, 定位, 體型, 棲地, 出身, 代號 代號（第一個＝圖鑑播動作用）] */
+    const XF = { Y171: ['屍鬼', 'grunt', 'M', '墓 野', '歐美', 'gd_draugr'], Y172: ['狼皮戰士', 'assault', 'M', '森 野', '歐美', 'gd_ulfhednar'], Y173: ['霜巨人兵', 'giant', 'L', '山 野', '歐美', 'gd_frost_giant'], Y174: ['火巨人兵', 'giant', 'L', '冥 野', '歐美', 'gd_fire_giant'], Y175: ['黑暗精靈', 'assault', 'M', '森 野', '歐美', 'gd_dark_elf'],
+      Y176: ['預言女巫', 'spirit', 'M', '森', '歐美', 'gd_volva'], Y177: ['符文石像', 'armor', 'L', '山', '歐美', 'gd_rune_golem'], Y178: ['海蛇幼體', 'ranged', 'M', '海', '歐美', 'gd_sea_wyrmling'], Y179: ['迷途亡魂', 'swarm', 'S', '墓 冥', '歐美', 'gd_lost_soul'], Y180: ['墮落女武神', 'assault', 'M', '天 野', '歐美', 'gd_valkyrie'],
+      Y181: ['穆斯貝爾', 'giant', 'L', '野', '歐美', 'gd_muspell'], Y182: ['墮落英靈', 'armor', 'M', '野 城', '歐美', 'gd_einherjar_sword gd_einherjar_axe gd_einherjar_twin gd_einherjar_great'], Y183: ['人造人', 'swarm', 'S', '城', '歐美', 'gd_homunculus'], Y184: ['霧狼', 'assault', 'M', '山 野', '歐美', 'gd_mistwolf'],
+      Y185: ['吸血鬼村民', 'grunt', 'M', '鄉', '歐美', 'vp_villager_m vp_villager_f'], Y186: ['血蝙蝠群', 'swarm', 'S', '鄉 森 城', '歐美', 'vp_bats'], Y187: ['食屍鬼', 'assault', 'M', '墓 森', '歐美', 'vp_ghoul'], Y188: ['狂暴狼人', 'assault', 'M', '森', '歐美', 'vp_werewolf'], Y189: ['狼人首領', 'assault', 'L', '森', '歐美', 'vp_wolf_alpha'],
+      Y190: ['吸血鬼騎士', 'armor', 'M', '城', '歐美', 'vp_knight'], Y191: ['古堡石像鬼', 'armor', 'L', '城', '歐美', 'vp_gargoyle'], Y192: ['吸血鬼新娘', 'spirit', 'L', '鄉 城', '歐美', 'vp_bride'],
+      Y193: ['哈耳庇厄', 'ranged', 'M', '天 海', '歐美', 'ol_harpy'], Y194: ['海妖賽蓮', 'spirit', 'M', '海', '歐美', 'ol_siren'], Y195: ['龍牙兵', 'armor', 'M', '城', '歐美', 'ol_spartoi'], Y196: ['獨眼巨人兵', 'giant', 'L', '海 山', '歐美', 'ol_cyclops'], Y197: ['薩堤爾', 'spirit', 'M', '森 城', '歐美', 'ol_satyr'],
+      Y198: ['半人馬弓手', 'ranged', 'L', '野 城', '歐美', 'ol_centaur'], Y199: ['石化戰士', 'armor', 'M', '城', '歐美', 'ol_stone_warrior'], Y200: ['斯廷法利斯怪鳥', 'ranged', 'M', '天 山', '歐美', 'ol_stymphalian'], Y201: ['恩普莎', 'assault', 'M', '山', '歐美', 'ol_empusa'],
+      Y202: ['拉米亞', 'spirit', 'L', '海', '歐美', 'ol_lamia'], Y203: ['戈爾貢姊妹', 'spirit', 'L', '城', '歐美', 'ol_gorgon_sisters'], Y204: ['克里特公牛', 'assault', 'L', '城', '歐美', 'ol_cretan_bull'], Y205: ['青銅巨人塔羅斯', 'giant', 'L', '城', '歐美', 'ol_talos'],
+      Y206: ['元軍怨靈兵', 'grunt', 'M', '海 鄉', '神州大陸', 'ts_yuan_spear ts_yuan_bow ts_yuan_bomb'] };
+    const XI = { hkb_kakushaku: 'B:hkb_kakushaku', hkb_kakushaku_r: 'B:hkb_kakushaku', hkb_sagiri: 'B:hkb_sagiri', hkb_sagiri_r: 'B:hkb_sagiri', hkb_iwamori: 'B:hkb_iwamori', hk_proxy: 'B:hkb_dragon', gd_surtr: 'B:sz_ab_surtr' }; for (const c in XF) for (const t of XF[c][5].split(' ')) XI[t] = c;
+    const HKB = [['hkb_kakushaku', '赫灼', '八岐分身'], ['hkb_sagiri', '沙霧', '八岐分身'], ['hkb_iwamori', '腐化巨龍・磐守', '守護之龍'], ['hkb_dragon', '腐化巨龍', '守護之龍']];
+    /* 換色版（綠鬼、赤鬼…）算在本體那一筆；召喚出來的小紙人、小鼠不算 */
+    const ykCode = t => { if (XI[t]) return XI[t]; try { const i = YK.of(t); return i && !i.summon ? i.d.code : null; } catch (x) { return null; } };
+    const data = () => { const d = G.RPG.d(), b = d.bst || (d.bst = { s: {}, k: {}, f: {}, v: 2 }); if (b.v !== 2) fix2(b); return b; };
+    /* 舊存檔：換色版以前記成「Y001-2」，圖鑑看不到 → 併回本體；守護之龍打過的補登 */
+    function fix2(b) { b.v = 2; for (const o of [b.s, b.k, b.f]) for (const c of Object.keys(o)) { const m = c.match(/^(Y\d+)-(\w+)$/); if (!m) continue; if (m[2] !== 's') { if (o === b.k) o[m[1]] = (o[m[1]] || 0) + o[c]; else if (!o[m[1]]) o[m[1]] = o[c]; } delete o[c]; }
+      const f = (G.SAVE.data && G.SAVE.data.flags) || {}; for (const [id, k] of [['hkb_kakushaku', 'dr_g1'], ['hkb_sagiri', 'dr_g1'], ['hkb_iwamori', 'dr_g2'], ['hkb_dragon', 'dr_g2']]) if (f[k] && !b.s['B:' + id]) { b.s['B:' + id] = 1; b.k['B:' + id] = 1; } if (G.SAVE.markDirty) G.SAVE.markDirty(); }
     function see(code) { const b = data(); if (b.s[code]) return; b.s[code] = 1; b.f[code] = b.f[code] || (G.SC && G.SC.id) || ''; G.SAVE && G.SAVE.markDirty && G.SAVE.markDirty(); }
     { const k0 = G.RPG.onKill; G.RPG.onKill = function (e) { try { if (e && !e.ally) { const c = e.enc ? null : ykCode(e.type); if (c) { see(c); const b = data(); b.k[c] = (b.k[c] || 0) + 1; } } } catch (x) {} return k0.apply(this, arguments); }; }
     if (G.BOSS) { const oe = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { try { if (enc && enc.id && !enc.ally) { const c = 'B:' + enc.id; see(c); const b = data(); b.k[c] = (b.k[c] || 0) + 1; } } catch (x) {} return oe ? oe.apply(this, arguments) : undefined; }; }
@@ -47,17 +64,20 @@
     let LIST = null;
     function lists() { if (LIST) return LIST; LIST = { jp: [], cn: [], eu: [], boss: [] };
       for (const code of Object.keys(YK.D).sort()) { const d = YK.D[code], reg = d.org === '神州大陸' ? 'cn' : d.org === '歐美' ? 'eu' : 'jp'; LIST[reg].push({ code, kind: 'y', n: d.n, d, ids: d.ids || [] }); }
+      for (const code in XF) { const [n, role, sz, hab, org, ids] = XF[code]; LIST[org === '歐美' ? 'eu' : 'cn'].push({ code, kind: 'y', n, d: { n, role, sz, hab: hab.split(' '), org }, ids: ids.split(' ') }); }
       const D = (G.BOSS && G.BOSS.DEF) || {}; for (const id of Object.keys(D)) { const q = D[id]; if (!q || !q.name || !q.unit || /^gdn_/.test(id)) continue; if (ONE[id]) { for (const [k, n, src, unit, sub] of ONE[id]) LIST.boss.push({ code: 'B:' + k, kind: 'b', n, sub: sub || q.sub, id: k, unit, D: D[k] || q, src }); continue; } LIST.boss.push({ code: 'B:' + id, kind: 'b', n: q.name, sub: q.sub, id, unit: q.unit, D: q }); }
+      for (const [id, n, sub] of HKB) LIST.boss.push({ code: 'B:' + id, kind: 'b', n, sub, id, unit: 'e_' + id, foe: id, na: id === 'hkb_dragon' });   /* na＝不給看動作（龍頭只有半身，從畫面邊緣探出來） */
+      for (const k in RW) RW[k][RW[k].length - 1][0] = LIST[k].length;   /* 最後一格＝全部收錄 */
       return LIST; }
     /* 立繪：只用已在記憶體的圖集；選到的那一隻才載入 */
     const asked = {};
-    function unitOf(en, load) { let u = null; if (en.kind === 'y') { const id = en.ids[0]; u = id && G.enemyUnit ? G.enemyUnit(id) : null; if (!u && load && id && !asked[id] && G.ASSET && G.ASSET.enemies) { asked[id] = 1; G.ASSET.enemies([id]).catch(() => { asked[id] = 0; }); } }
+    function unitOf(en, load) { let u = null; if (en.kind === 'y' || en.foe) { const id = en.foe || en.ids[0]; u = id && G.enemyUnit ? G.enemyUnit(id) : null; if (!u && load && id && !asked[id] && G.ASSET && G.ASSET.enemies) { asked[id] = 1; G.ASSET.enemies([id]).catch(() => { asked[id] = 0; }); } }
       else { u = A.get(en.unit); if (!u && load && !asked[en.unit]) { asked[en.unit] = 1; A.load(en.unit).catch(() => { asked[en.unit] = 0; }); } }
       return u && u.ready !== false && u.act ? u : null; }
     /* r3.651.0：卡片牆改用預先算好的縮圖集（a/p/bst_thumbs.webp，112 格；組合頭目如八岐、九尾尾巴也都畫好），不必為了卡片載入每隻的圖集 */
     const TI = {"c":112,"cols":16,"i":{"B:doma":0,"B:ezo":1,"B:ezo_shadow":2,"B:ezo_shadow2":3,"B:fumu_gensaku":4,"B:fumu_tetsuzo":5,"B:fumu_toki":6,"B:gd_fenrir":7,"B:gd_hel":8,"B:gd_hraes":9,"B:gd_jorm":10,"B:gd_loki":11,"B:gd_norns":12,"B:gd_oslin":13,"B:gd_sigrun":14,"B:gojo_benkei":15,"B:h_chigaeshi":16,"B:h_enno":17,"B:h_katashiro":18,"B:h_owl":19,"B:h_takemikazuchi":20,"B:h_yorimitsu":21,"B:ibaraki":22,"B:izanami":23,"B:kama":24,"B:kappa":25,"B:kyubi":26,"B:kyubi_h":27,"B:mb_fuji2":28,"B:mb_fuji3":29,"B:mb_izumo3":30,"B:mb_sky2":31,"B:mb_sky3":32,"B:ol_athena":33,"B:ol_chimera":34,"B:ol_medusa":35,"B:ol_minotaur":36,"B:ol_nemean_lion":37,"B:ol_polyphemus":38,"B:ol_sphinx":39,"B:ol_zeus":40,"B:omagatsuhi":41,"B:oni":42,"B:orochi":43,"B:osakabe":44,"B:raiju":45,"B:seimei":46,"B:shuten":47,"B:susanoo":48,"B:t_akaorochi":49,"B:t_kinhannya":50,"B:t_komakin":51,"B:ts_chiyou":52,"B:ts_oni":53,"B:tsuchigumo":54,"B:vp_dracula":55,"B:watatsumi":56,"B:yoshitsune":57,"Y001":58,"Y002":59,"Y003":60,"Y004":61,"Y005":62,"Y006":63,"Y007":64,"Y008":65,"Y009":66,"Y010":67,"Y011":68,"Y012":69,"Y013":70,"Y014":71,"Y015":72,"Y016":73,"Y017":74,"Y018":75,"Y019":76,"Y020":77,"Y021":78,"Y022":79,"Y023":80,"Y024":81,"Y025":82,"Y026":83,"Y027":84,"Y028":85,"Y029":86,"Y030":87,"Y031":88,"Y032":89,"Y033":90,"Y034":91,"Y035":92,"Y036":93,"Y037":94,"Y038":95,"Y039":96,"Y040":97,"Y041":98,"Y042":99,"Y043":100,"Y044":101,"Y045":102,"Y046":103,"Y047":104,"Y048":105,"Y049":106,"Y050":107,"Y051":108,"Y052":109,"Y053":110,"Y054":111,"Y055":112,"Y056":113,"Y057":114,"Y058":115,"Y059":116,"Y060":117,"Y061":118,"Y062":119,"Y063":120,"Y064":121,"Y065":122,"Y066":123,"Y067":124,"Y068":125,"Y069":126,"Y070":127,"Y071":128,"Y072":129,"Y073":130,"Y074":131,"Y075":132,"Y076":133,"Y077":134,"Y078":135,"Y079":136,"Y080":137,"Y081":138,"Y082":139,"Y083":140,"Y084":141,"Y085":142,"Y086":143,"Y087":144,"Y088":145,"Y089":146,"Y090":147,"Y091":148,"Y092":149,"Y093":150,"Y094":151,"Y095":152,"Y096":153,"Y097":154,"Y098":155,"Y099":156,"Y100":157,"Y101":158}}; 
     /* r3.827.0：第二張縮圖集（a/p/bst_thumbs2.webp）補上腐化妖怪、神州大陸、終章頭目等 106 種 */
-    const TI2 = {}; ["Y102","Y103","Y104","Y105","Y106","Y107","Y108","Y109","Y110","Y111","Y112","Y113","Y114","Y115","Y116","Y117","Y118","Y119","Y120","Y121","Y122","Y123","Y124","Y125","Y126","Y127","Y128","Y129","Y130","Y131","Y132","Y133","Y134","Y135","Y136","Y137","Y138","Y139","Y140","Y141","Y142","Y143","Y144","Y145","Y146","Y147","Y148","Y149","Y150","Y151","Y152","Y153","Y154","Y155","Y156","Y157","Y158","Y159","Y160","Y161","Y162","Y163","Y164","Y165","Y166","Y167","Y168","Y169","Y170","B:sz_zaochi","B:sz_jiuying","B:sz_xiangliu","B:sz_tu_gang","B:sz_helian_mo","B:sz_hugong","B:sz_dafeng","B:sz_fengxi","B:sz_xiushe","B:sz_taotie","B:sz_qiongqi","B:sz_taowu","B:sz_hundun","B:sz_kui_king","B:sz_chiyou_axe","B:sz_jiguan_chief","B:sz_kronos","B:sz_hyperion","B:sz_iapetus","B:sz_niumo","B:sz_niumo_bull","B:sz_satan","B:sz_satan_fallen","B:sz_av_kongtong","B:sz_av_shennong","B:sz_av_fuxi","B:sz_av_nuwa","B:sz_av_kunlun","B:sz_av_lianyao","B:sz_av_haotian","B:sz_av_donghuang","B:sz_av_pangu","B:sz_av_xuanyuan","B:sz_ab_fenrir","B:sz_ab_surtr","B:sz_ab_loki","B:sz_luo_duel","B:w_ise","B:w_kaison","B:w_suzaku","B:w_genbu","B:w_goki","B:w_hearth","B:w_garm","B:w_verdandi","B:w_skuld","B:w_kama2","B:w_kama3"].forEach((c, i) => { TI2[c] = i; });
+    const TI2 = {}; ["Y102","Y103","Y104","Y105","Y106","Y107","Y108","Y109","Y110","Y111","Y112","Y113","Y114","Y115","Y116","Y117","Y118","Y119","Y120","Y121","Y122","Y123","Y124","Y125","Y126","Y127","Y128","Y129","Y130","Y131","Y132","Y133","Y134","Y135","Y136","Y137","Y138","Y139","Y140","Y141","Y142","Y143","Y144","Y145","Y146","Y147","Y148","Y149","Y150","Y151","Y152","Y153","Y154","Y155","Y156","Y157","Y158","Y159","Y160","Y161","Y162","Y163","Y164","Y165","Y166","Y167","Y168","Y169","Y170","B:sz_zaochi","B:sz_jiuying","B:sz_xiangliu","B:sz_tu_gang","B:sz_helian_mo","B:sz_hugong","B:sz_dafeng","B:sz_fengxi","B:sz_xiushe","B:sz_taotie","B:sz_qiongqi","B:sz_taowu","B:sz_hundun","B:sz_kui_king","B:sz_chiyou_axe","B:sz_jiguan_chief","B:sz_kronos","B:sz_hyperion","B:sz_iapetus","B:sz_niumo","B:sz_niumo_bull","B:sz_satan","B:sz_satan_fallen","B:sz_av_kongtong","B:sz_av_shennong","B:sz_av_fuxi","B:sz_av_nuwa","B:sz_av_kunlun","B:sz_av_lianyao","B:sz_av_haotian","B:sz_av_donghuang","B:sz_av_pangu","B:sz_av_xuanyuan","B:sz_ab_fenrir","B:sz_ab_surtr","B:sz_ab_loki","B:sz_luo_duel","B:w_ise","B:w_kaison","B:w_suzaku","B:w_genbu","B:w_goki","B:w_hearth","B:w_garm","B:w_verdandi","B:w_skuld","B:w_kama2","B:w_kama3","Y171","Y172","Y173","Y174","Y175","Y176","Y177","Y178","Y179","Y180","Y181","Y182","Y183","Y184","Y185","Y186","Y187","Y188","Y189","Y190","Y191","Y192","Y193","Y194","Y195","Y196","Y197","Y198","Y199","Y200","Y201","Y202","Y203","Y204","Y205","Y206","B:hkb_kakushaku","B:hkb_sagiri","B:hkb_iwamori","B:hkb_dragon"].forEach((c, i) => { TI2[c] = i; });
     for (const [a, b] of [['w_bear', 'ezo_shadow'], ['w_kamei', 'mb_fuji3'], ['w_byakko', 'mb_sky2'], ['w_seiryu', 'mb_sky3'], ['w_zenki', 'mb_izumo3'], ['w_kama1', 'kama'], ['w_hel', 'gd_hel'], ['w_urd', 'gd_norns']]) TI.i['B:' + a] = TI.i['B:' + b];
     /* r3.651.0：動作挑選改成「主體優先」：排除特效、零件（手臂、尾巴、蛇頭、蛇頸）、式神／分身、召喚物、王座／對話、倒地受擊等；
      *  待機取「前綴_idle」那一個（例：ibaraki_idle_right3q、dr_idle、at_idle），攻擊只從同前綴、身高跟待機差不多的動作裡挑 */
@@ -97,11 +117,11 @@
     /* ---------- 繪圖工具 ---------- */
     /* ---------- 收集獎勵（r3.646.0） ---------- */
     /* 依區域收錄數（遇見）領獎：勾玉、穿玉錐、稱號；全部收錄另有稱號。已領記在 bst.cl */
-    const RW = { jp: [[10, [['gem', 1]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [75, [['title', 'bst_jp'], ['awl', 2]]]],
-      cn: [[3, [['gem', 1]]], [6, [['title', 'bst_cn'], ['awl', 1]]]],
-      eu: [[5, [['gem', 1]]], [10, [['awl', 1]]], [20, [['title', 'bst_eu'], ['awl', 1]]]],
-      boss: [[10, [['gem', 2]]], [25, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [58, [['title', 'bst_boss'], ['awl', 2]]]] };
-    const TT = { bst_jp: ['百鬼通曉', '日本妖怪全部收錄', { atkP: 3 }, '攻擊 +3%'], bst_cn: ['山海經通', '大陸妖怪全部收錄', { critD: 6 }, '會心傷害 +6%'], bst_eu: ['南蠻見聞', '南蠻妖怪全部收錄', { mf: 20 }, '寶物發現 +20%'],
+    const RW = { jp: [[10, [['gem', 1]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [87, [['title', 'bst_jp'], ['awl', 2]]]],
+      cn: [[6, [['gem', 1]]], [20, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [61, [['title', 'bst_cn'], ['awl', 2]]]],
+      eu: [[5, [['gem', 1]]], [20, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [58, [['title', 'bst_eu'], ['awl', 2]]]],
+      boss: [[10, [['gem', 2]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [90, [['title', 'bst_boss'], ['awl', 2]]]] };
+    const TT = { bst_jp: ['百鬼通曉', '日本妖怪全部收錄', { atkP: 3 }, '攻擊 +3%'], bst_cn: ['山海經通', '神州大陸妖怪全部收錄', { critD: 6 }, '會心傷害 +6%'], bst_eu: ['南蠻見聞', '南蠻妖怪全部收錄', { mf: 20 }, '寶物發現 +20%'],
       bst_boss: ['降魔錄', '頭目全部收錄', { atkP: 2, defP: 3 }, '攻擊 +2%、防禦 +3%'], bst_all: ['妖怪博士', '圖鑑全部收錄', { hpP: 5, crit: 2 }, '生命 +5%、會心率 +2%'] };
     const cl = () => { const b = data(); return b.cl || (b.cl = {}); };
     (function addT() { if (!G.TITLE || !G.TITLE.add) return setTimeout(addT, 300); for (const k in TT) { const q = TT[k]; G.TITLE.add([k, q[0], q[1], () => !!cl()['t:' + k], q[2], q[3]]); } })();
@@ -118,7 +138,7 @@
     function claim(reg, need) { const k = reg + ':' + need, row = RW[reg].find(q => q[0] === need); if (!row || cl()[k] || seenIn(reg) < need) return; cl()[k] = 1; give(row[1]); G.UI.toast('圖鑑獎勵：' + rwTxt(row[1]).replace(/「/g, '稱號「')); }
     function claimAll() { if (allSeen() >= allN() && !cl()['t:bst_all']) { cl()['t:bst_all'] = 1; give([]); G.UI.toast('圖鑑獎勵：稱號「妖怪博士」'); } }
     /* 討伐加成：同一種妖怪打倒 50 隻，之後對牠的傷害 +5% */
-    const KB = 50; (function hkD() { if (!G.damageOni) return setTimeout(hkD, 300); const d0 = G.damageOni; G.damageOni = function (e, m) { try { if (e && !e.ally && !e.enc && typeof m === 'number') { const c = ykCode(e.type); if (c && (data().k[c] || 0) >= KB) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.05; return d0.apply(this, a); } } } catch (x) {} return d0.apply(this, arguments); }; })();
+    const KB = 50; (function hkD() { if (!G.damageOni) return setTimeout(hkD, 300); const d0 = G.damageOni; G.damageOni = function (e, m) { try { if (e && !e.ally && !e.enc && typeof m === 'number') { const c = ykCode(e.type); if (c && c[0] === 'Y' && (data().k[c] || 0) >= KB) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.05; return d0.apply(this, a); } } } catch (x) {} return d0.apply(this, arguments); }; })();
     /* 測試頁：圖鑑全開 */
     (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._bst) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'prog') return r;
         try { u.head('妖怪圖鑑'); const all = () => { const L = lists(); return [...L.jp, ...L.cn, ...L.eu, ...L.boss]; };
@@ -155,7 +175,7 @@
     /* 收集獎勵面板（蓋在頁面上，點外面收起） */
     { const gt = M.GROUPS.find(q => q[0] === '任務'); if (gt) gt[1] = gt[1].filter(q => q[1] !== '妖怪圖鑑'); }   /* r3.667.0：圖鑑改放左欄「圖鑑」 */
     const g = M.GROUPS.find(q => q[0] === '圖鑑'); if (g && !g[1].some(q => q[1] === '妖怪圖鑑')) g[1].push(['妖怪・人物', '妖怪圖鑑']);
-    G.BESTIARY = { PL, pd, pSee, data, see, lists, LORE, actOf,
+    G.BESTIARY = { PL, pd, pSee, data, see, lists, LORE, actOf, won: t => { const c = ykCode(t); if (!c) return; see(c); const b = data(); b.k[c] = (b.k[c] || 0) + 1; G.SAVE.markDirty(); },
       X: { TI, TI2, ROLE, SZ, REG, RW, KB, PCAT, PCOL, claimable, claimAll, claim, cl, rwTxt, seenIn, allN, allSeen, seenE, killE, firstE, ng2, thumb, unitOf, drawUnit, drawOrochi, ubox } };   /* r3.827.0：X 給水墨圖鑑頁（445）共用 */
   }
 })();

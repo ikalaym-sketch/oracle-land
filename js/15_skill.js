@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 15_skill.js
- * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.99.0  (2026-11-26)　r3.99.0：技能 Lv10「極」：範圍 +20%、多 1 段
  * 舊版    : r3.94.0  (2026-11-26)　r3.94.0：對頭目／對妖怪加成改增傷區（G.DZ）
  * 舊版    : r3.12.0  (2026-11-14)
@@ -42,7 +43,8 @@
   /* 傷害包裝：倍率×技能倍率，處理暴擊／暈眩／擊退／降防／無視防禦／易傷 */
   function hit(e, a, mult, o) { o = o || {}; const B = a.B || {};
     if (B.boss && (e.boss || e.bb)) G.DZ.add(B.boss / 100); if (B.yokai) G.DZ.add(B.yokai / 100);   // r3.94.0：增傷區
-    G.damageOni(e, mult * (a.mult || 1), !!o.big, o.crit || B.crit && o.last || B.critBroken && e.db && e.db.def > 0, { ign: B.ignoreDef || 0 });
+    if (a._cut === 1) return;   /* r3.832.0：被閃避中斷的武技，剩下的段數作廢 */
+    G.hitN(a, () => G.damageOni(e, mult * (a.mult || 1), !!o.big, o.crit || B.crit && o.last || B.critBroken && e.db && e.db.def > 0, { ign: B.ignoreDef || 0 }));
     if (B.defdown) deb(e, 'def', B.defdown, 300 * (B.debuffT || 1)); if (B.vuln && o.last) deb(e, 'vuln', B.vuln, 240); if (B.mark && o.last) deb(e, 'mark', B.mark, 300);
     const st = o.stun || (o.last && B.stun) || (B.down && o.last ? 70 : 0); if (st) e.stun = Math.max(e.stun || 0, st);
     if (B.root && o.root) e.stun = Math.max(e.stun || 0, B.root);

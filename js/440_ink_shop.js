@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 440_ink_shop.js
- * Version : r3.829.0  (2026-12-22)　店舖、勾玉、夥伴……原本 14 個水墨檔併成 3 個（438 外框、441 選單、440 店舖與出門），程式不變
+ * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.829.0  (2026-12-22)　店舖、勾玉、夥伴……原本 14 個水墨檔併成 3 個（438 外框、441 選單、440 店舖與出門），程式不變
  * 內容    : 店舖與出門水墨頁：店舖、工坊、研究、合戰、祕境、試煉石、行旅、軍備、挑戰與證詞
  *   【440】店舖
  *     ・左分頁：購買、賣出、工坊（鍛冶舖）／研究（珍品屋）、升級；工坊、研究點進去是下一層，左下回店舖
@@ -198,7 +199,7 @@
   const pickRow = (n, v, x, y, w, rh, f, col) => { const z = IP.z; IP.txt(n, x, y + rh / 2 + 1, 13, C.sub); IP.chev(x + w - 6 * z, y + rh / 2, 4 * z, C.red); IP.fit(v, x + w - 15 * z, y + rh / 2 + 1, w - 26 * z - IP.wid(n, 13, 700), 13, col || C.red, 'right', 900); IP.line(x, y + rh - .5, w); M.ui.hit(x - 4 * z, y, w + 8 * z, rh, f); return y + rh; };
   const segs = (c, y, L, cur, set) => IP.diff(c.rx - 4 * IP.z, y, c.rw + 8 * IP.z, 30 * IP.z * Math.min(1.12, fk()), L.map(t => ({ t })), cur, set) + 4 * IP.z;
   const none = (a, t) => IP.txt(t, a.x + a.w / 2, a.y + a.h * .52, 16, C.sub, 'center');
-  const affTxt = (it, i) => { const [k, v] = it.aff[i], A = R.AFF[k] || [k, 1, '']; return [A[0], '+' + (R.affShow ? R.affShow(it, i) : v) + A[2]]; };
+  const affTxt = (it, i) => { const [k, v] = it.aff[i], A = R.AFF[k] || [k, 1, '']; const n = R.affShow ? R.affShow(it, i) : v; return [A[0], '+' + n + A[2] + (R.RT[k] ? '（' + Math.round(R.rtPct(n) * 10) / 10 + '%）' : '')]; };
   const fst = () => F2.X.fm();
 
   /* ---------- 賣出 ---------- */

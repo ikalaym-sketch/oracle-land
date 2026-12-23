@@ -127,7 +127,7 @@ G.WSK = (function () {
       if (t === 1) { c.a.T = tb + 22; pts('drop', c.x, c.y - 0.5 * kk, kk, 8, { orb: 0.9, inward: 1, up: 0.5, life: 22, stag: 14 }); m.sk = []; m.n = new Map(); }
       for (let p = 0; p < pass; p++) { const t0 = 22 + p * 12; if (t === t0) { if (p) { H.face = -H.face; c.a.face0 = H.face; } const x0 = c.x, y0 = c.y, f = c.f; if (ktOn()) { c.a._kt = 1; [[1.5, 0.36, 4], [2.3, 0.44, 7]].forEach(([R, W, dl]) => G.STORY.later(dl, () => G.SLASHFX.brush({ id: 'X03', x: x0, y: y0, f, c: [0, 0.5, 0.22, 0], a0: 0, a1: -Math.PI * 2.04, R, W, dur: 3, hold: 110, mai: 1, ft: 0.5 }))); }     else G.STORY.later(4, () => G.WFX.arc({ x: x0 + f * 1.6 * kk, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: 1.7, dur: 4 }, 1.7));     }
         if (t > t0 && t <= t0 + 5) { c.move(3.2 / 5, 0); c.ghost(12); c.inv(12); for (const e of G.E) if (alive(e) && Math.abs(e.x - H.x) < 0.6 * kk && Math.abs(e.y - H.y) < 0.5 * kk && (m.n.get(e) || 0) <= p) { m.n.set(e, p + 1); if (!m.sk.includes(e)) m.sk.push(e); e.stun = Math.max(e.stun || 0, 60); } } }
-      if (t === tb) { stop(10); shake(6); for (const e of m.sk) { if (!alive(e)) continue; const k2 = m.n.get(e) || 1; if (ktOn()) ['F04', 'F05', 'F09'].slice(0, k2).forEach((id, j) => { if (j) c.later(j * 5, () => G.KT.ktE(id, e, c.f)); else G.KT.ktE(id, e, c.f); }); else marks(e, kk, 3 + k2 * 2);     G.damageOni(e, 2.6 * c.mul, true, lv >= 5); for (let j = 1; j < k2; j++) c.later(j * 5, () => { if (alive(e)) G.damageOni(e, 1.0 * c.mul, true, false); }); pts('drop', e.x, e.y - 0.5 * kk, kk, 6 + k2 * 2, { sp: 3.4, up: 1.2, life: 28 }); c.a.mvx.hit = 1; }
+      if (t === tb) { stop(10); shake(6); for (const e of m.sk) { if (!alive(e)) continue; const k2 = m.n.get(e) || 1; if (ktOn()) ['F04', 'F05', 'F09'].slice(0, k2).forEach((id, j) => { if (j) c.later(j * 5, () => G.KT.ktE(id, e, c.f)); else G.KT.ktE(id, e, c.f); }); else marks(e, kk, 3 + k2 * 2);     G.hitN(c.a, () => G.damageOni(e, 2.6 * c.mul, true, lv >= 5)); for (let j = 1; j < k2; j++) c.later(j * 5, () => { if (alive(e)) G.hitN(c.a, () => G.damageOni(e, 1.0 * c.mul, true, false)); }); pts('drop', e.x, e.y - 0.5 * kk, kk, 6 + k2 * 2, { sp: 3.4, up: 1.2, life: 28 }); c.a.mvx.hit = 1; }
         if (lv >= 3 && H.cd && m.sk.length) for (const q in H.cd) if (/^k:/.test(q)) H.cd[q] = 0; } },
 
     tsubame(c, t) { const lv = LV(c), kk = K(c.y), rounds = lv >= 7 ? 3 : lv >= 5 ? 2 : 1, ex = lv >= 3, per = ex ? 26 : 20, m = c.a.mvx;
@@ -143,7 +143,7 @@ G.WSK = (function () {
       if (t === 1) c.a.T = 34 + (lv >= 7 ? 14 : 0);
       if (t === 7) { const busy = G.E.filter(e => e.st === 'atk' && !e.atkHit), hs = cut(c, { a0: -0.7, a1: 0.6, r: 1.7, sq: 0.35, dur: 3 }, { r: 1.8, arc: 1.8, m: 1.0, stun: 40 }), ok = hs.filter(e => busy.includes(e)), d = G.RPG.d(), q = (ok.length ? 30 : 15) * (lv >= 3 ? 1.5 : 1) + (lv >= 10 && ok.length ? 10 : 0);
         d.qi = Math.min(100, (d.qi || 0) + q); G.NUMS.push({ x: H.x, y: H.y - kk - 10, v: '氣 +' + Math.round(q), t: 0, col: '#ffc0d6' }); if (lv >= 5) G.BUFF.add('aspd', 15, 300); m.ok = ok.length;
-        if (ok.length) { stop(14); shake(4); G.UI.toast('截隙成功　氣大量回復'); say('截', kk); for (const e of ok) { G.damageOni(e, 0.6 * c.mul, true, true); marks(e, kk, 4, '255,226,150'); pts('drop', e.x, e.y - 0.5 * kk, kk, 8, { sp: 3.4, up: 1.2, life: 26 }); if (lv >= 10) e.stun = Math.max(e.stun || 0, 90); } } }
+        if (ok.length) { stop(14); shake(4); G.UI.toast('截隙成功　氣大量回復'); say('截', kk); for (const e of ok) { G.hitN(c.a, () => G.damageOni(e, 0.6 * c.mul, true, true)); marks(e, kk, 4, '255,226,150'); pts('drop', e.x, e.y - 0.5 * kk, kk, 8, { sp: 3.4, up: 1.2, life: 26 }); if (lv >= 10) e.stun = Math.max(e.stun || 0, 90); } } }
       if (lv >= 7 && m.ok) for (let i = 0; i < 3; i++) if (t === 16 + i * 6) cut(c, { a0: i % 2 ? 0.95 : -1.9, a1: i % 2 ? -1.55 : 0.75, r: 1.6, sq: 0.7, dur: 3 }, { r: 1.7, m: 0.3, lv: i === 2 ? 'heavy' : 'light' }); },
 
     special_home(c, t) { const lv = LV(c), kk = K(c.y), T = 52 + (lv >= 3 ? 30 : 0);
@@ -182,6 +182,7 @@ G.WSK = (function () {
       if (t === 6) cut(c, { a0: -2.25, a1: 0.95, r: 1.85, sq: 0.95, dur: 5, msk: 'S04' }, { r: 1.95, m: 0.6 });
       if (t === 16) cut(c, { a0: 1.05, a1: -2.0, r: 1.85, sq: 0.9, dur: 5, msk: 'S05' }, { r: 1.95, m: 0.6 });
       if (t === 28) arc(c, { a0: -2.5, a1: 1.15, r: 2.1, sq: 1, dur: 5, msk: 'S06' });
+      if (t === 31) c.hit({ shape: 'sector', r: 2.0, arc: 2.4, m: 3.0, lv: 'heavy', kind: 'cut', kb: 0 });
       if (t === 32) { shake(5); stop(5); const f = c.f, x0 = c.x + f * 1.0 * kk, y0 = c.y, D = 5, n = 5, lanes = lv >= 3 ? [-0.9, 0.9] : [0]; GR.dust(x0, y0, kk, 1.0);
         for (const dy of lanes) { const sk = []; for (let i = 0; i < n; i++) { const x = x0 + f * (0.4 + i * D / n) * kk, y = y0 + dy * kk * (i + 1) / n, last = i === n - 1; c.later(i * 4, () => { GR.crack(x, y, kk, last ? 1.3 : 0.85 + 0.1 * i, 110); pts('ember', x, y - 0.1 * kk, kk, 3, { dir: -Math.PI / 2, spread: 0.7, sp: 2.4, life: 22 }); c.hit({ shape: 'circle', x, y, r: 0.85, m: 1.4, lv: 'heavy', kind: 'cut', launch: 30, skip: sk }).forEach(e => sk.push(e));
               if (last) { if (lv >= 10) { GR.boom(x, y, kk, 1.5); c.hit({ shape: 'circle', x, y, r: 1.6, m: 1.0, lv: 'heavy', kind: 'cut', launch: 50 }); } if (lv >= 7) GR.burn(c, x - f * D * 0.4 * kk, y, kk, 1.6, 90, 0.15, 6, 1); } });
@@ -201,8 +202,8 @@ G.WSK = (function () {
       if (t === 1) { c.a.T = 50 + (lv >= 7 ? 16 : 0) + (lv >= 10 ? 14 : 0); if (G.VX && G.VX.dim) G.VX.dim(26, 0.35); }
       if (t === 12) c.ghost(10);
       if (t === 18) { const x = c.x + c.f * 1.1 * kk, y = c.y; arc(c, { a0: -2.3, a1: 1.0, r: 2.1, sq: 0.9, dur: 3, msk: 'S08' });
-        stop(10); shake(7); m.hs = c.hit({ shape: 'sector', r: 2.1, arc: 2, m: 2.6, lv: 'heavy', kind: 'cut', ign: lv >= 3 ? 80 : 50 }); if (lv >= 5) for (const e of m.hs) if (e.boss && alive(e)) G.damageOni(e, 1.3 * c.mul, true, false, { ign: 80 }); GR.crack(x, y, kk, 0.9, 80); }
-      if (lv >= 7 && m.hs) for (let i = 0; i < 3; i++) if (t === 34 + i * 6) for (const e of m.hs) if (alive(e)) { marks(e, kk, 3, '255,206,130'); G.damageOni(e, 0.3 * c.mul, i === 2, false, { ign: 80 }); pts('ember', e.x, e.y - 0.5 * kk, kk, 4, { sp: 2.6, up: 1, life: 22 }); }
+        stop(10); shake(7); m.hs = c.hit({ shape: 'sector', r: 2.1, arc: 2, m: 2.6, lv: 'heavy', kind: 'cut', ign: lv >= 3 ? 80 : 50 }); if (lv >= 5) for (const e of m.hs) if (e.boss && alive(e)) G.hitN(c.a, () => G.damageOni(e, 1.3 * c.mul, true, false, { ign: 80 })); GR.crack(x, y, kk, 0.9, 80); }
+      if (lv >= 7 && m.hs) for (let i = 0; i < 3; i++) if (t === 34 + i * 6) for (const e of m.hs) if (alive(e)) { marks(e, kk, 3, '255,206,130'); G.hitN(c.a, () => G.damageOni(e, 0.3 * c.mul, i === 2, false, { ign: 80 })); pts('ember', e.x, e.y - 0.5 * kk, kk, 4, { sp: 2.6, up: 1, life: 22 }); }
       if (lv >= 10 && t === 56) { cut(c, { a0: 1.05, a1: -2.2, r: 2.2, sq: 0.9, dur: 4, msk: 'S09' }, { r: 2.3, m: 1.0, lv: 'heavy', ign: 80, launch: 40 }); shake(6); stop(6); } },
 
     special_backline(c, t) { const lv = LV(c), kk = K(c.y);
@@ -216,7 +217,7 @@ G.WSK = (function () {
       if (t === 1) c.a.T = 58;
       if (t > 1 && t < 16 && t % 4 === 0) pts('ember', c.x, c.y - 0.1 * kk, kk, 3, { orb: 0.9, inward: 1, up: 1.6, life: 18, stag: 2 });
       if (t === 20) { stop(6); shake(5); const T2 = lv >= 5 ? 360 : 180; m.hs = cut(c, { a0: -2.1, a1: 0.95, r: 2.0, sq: 1, rot: 0.15, dur: 5 }, { r: 2.1, arc: 2.2, m: 1.2, def: lv >= 3 ? 30 : 20, lv: 'heavy' });
-        for (const e of m.hs) { e.db = e.db || {}; e.db.defT = T2; marks(e, kk, 3, '255,206,130'); for (let i = 0; i * 30 < T2; i++) c.later(i * 30, () => { if (!alive(e) || !(e.db && e.db.defT > 0)) return; pts('ember', e.x, e.y - 0.6 * kk * (e.ratio || 1), kk, 3, { sp: 1, up: 1.2, life: 26, rx: 0.3 }); if (lv >= 7 && i % 2 === 0 && i < 10) G.damageOni(e, 0.15 * c.mul, false, false); }); } if (m.hs.length) say('破守', kk); }
+        for (const e of m.hs) { e.db = e.db || {}; e.db.defT = T2; marks(e, kk, 3, '255,206,130'); for (let i = 0; i * 30 < T2; i++) c.later(i * 30, () => { if (!alive(e) || !(e.db && e.db.defT > 0)) return; pts('ember', e.x, e.y - 0.6 * kk * (e.ratio || 1), kk, 3, { sp: 1, up: 1.2, life: 26, rx: 0.3 }); if (lv >= 7 && i % 2 === 0 && i < 10) G.hitN(c.a, () => G.damageOni(e, 0.15 * c.mul, false, false)); }); } if (m.hs.length) say('破守', kk); }
       if (t === 34) { const x = c.x + c.f * 1.2 * kk; cut(c, { a0: -2.5, a1: 1.15, r: 2.1, sq: 1, dur: 5 }, { r: 2.2, m: 0.6, lv: 'heavy' }); GR.crack(x, c.y, kk, 1.0, 80); shake(4); if (lv >= 10) { GR.boom(x, c.y, kk, 1.6, 2); c.later(2, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.7, m: 0.8, lv: 'heavy', kind: 'cut', launch: 40 })); } } },
 
     special_drawline(c, t) { const lv = LV(c), kk = K(c.y), D = lv >= 3 ? 4.5 : 3;
@@ -1471,6 +1472,7 @@ try{(function(){
 
 
 
+
 (function () {
   'use strict';
   const GR = G.GROW, H = G.H, SC = G.SC; if (!GR || !GR.TB) return;
@@ -1558,7 +1560,7 @@ try{(function(){
     } catch (x) { console.warn(x); } };
 
   const os0 = GR.onSkill.bind(GR); GR.onSkill = function (a, s, key) { const rq = rd().qi; os0(a, s, key); try { const isU = s && s.t === '奧義';
-      if (on('x_ikioi') && ST.mv >= IKT() && !isU) { a.gm = (a.gm || 1) * 1.4; ST.mv = 0; ST.mvT = 0; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢 +40%', t: 0, col: '#9fe0ff' }); }
+      if (on('x_ikioi') && ST.mv >= IKT() && !isU) { a.gm = (a.gm || 1) + 0.4; ST.mv = 0; ST.mvT = 0; G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '勢 +40%', t: 0, col: '#9fe0ff' }); }
       if (on('x_meikyo') && !isU && s && use('calm')) { ST.cdFix.push([s.id, 0]); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '明鏡', t: 0, col: '#cfe8ff' }); }
       if (on('x_kijin') && !isU && rq >= 100 && ST.kin <= 0) { ST.kin = sec(6); const f = H.face; G.STORY.later(8, () => lane(f, 5, 0.5, 2.0)); }
       if (on('x_renkan') && !isU && ST.ren <= 0) { const c = GR.st.chain || []; if (c.length >= 4 && new Set(c.slice(-4)).size === 4) { ST.ren = sec(10); for (const k in H.cd) if (!/^m:/.test(k) && k !== s.id) ST.cdFix.push([k, 0.7]); G.UI.toast('連環：武技冷卻 −30%'); } }
@@ -1947,9 +1949,10 @@ try{(function(){
 
 
 
+
 (function () {
   'use strict';
-  const R = G.RPG, CAP = 200;
+  const R = G.RPG, CAP = 250;
   const gi = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1), pk = () => (R.d() && R.d().pk) || 0, eff = () => (R.effLv ? R.effLv() : (R.d().lv || 1));
 
   const HP = { n: [0.3, 0.27, 0.2, 0.1], e: [2.6, 3.5, 3.5, 0.33], b: [2.7, 3, 3.6, 0.08] }, AT = { n: [2, 2, 2, 0.1], e: [3, 3, 3, 0.15], b: [3, 3, 3, 0.15] };
@@ -4372,7 +4375,7 @@ try{(function(){
     134: 862, 135: 706, 136: 862, 137: 862, 138: 1019, 139: 1019, 140: 784, 141: 706, 142: 510, 143: 510, 144: 862, 145: 1098, 146: 941, 147: 510, 148: 784, 149: 784,
     150: 510, 151: 1019, 152: 862, 153: 1019, 154: 1019, 155: 941, 156: 784, 157: 627, 158: 784, 159: 784, 160: 784, 161: 470, 162: 784, 163: 627, 164: 627, 165: 706, 166: 784, 167: 510, 168: 627, 169: 1176, 170: 862 };            
   const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
-  const org = n => n >= 81 && n <= 100 ? '歐美' : (n >= 75 && n <= 80) || (n >= 114 && n <= 199) ? '神州大陸' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : n <= 113 ? 6 : n <= 199 ? 7 : 0;    
+  const org = n => (n >= 81 && n <= 100) || (n >= 158 && n <= 160) ? '歐美' : (n >= 75 && n <= 80) || (n >= 114 && n <= 199) ? '神州大陸' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : n <= 113 ? 6 : n <= 199 ? 7 : 0;    
   for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
     const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
     ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
@@ -5132,15 +5135,10 @@ try{(function(){
 
 
 
-
-
-
-
-
 (function () {
   'use strict';
   const H = G.H, HH = () => G.HERO_H, S = y => G.SC.depth(y), rnd = (a, b) => a + Math.random() * (b - a);
-  const K = { nS: 14, nA: 0.72, killS: 24, killHold: 18, sumHold: 40, inkGap: 36, jit: 2.4, jitKill: 2.8, jitHurt: 2.2, sinkV: 0.55 };
+  const K = { nS: 14, nA: 0.72, jitHurt: 2.2, sinkV: 0.55 };
   const DN = G.DNUM = { K, on: true };
    
   const JIT = [
@@ -5151,59 +5149,26 @@ try{(function(){
     (t, w) => [Math.cos(t * 1.9) * w * 0.7, Math.sin(t * 1.9) * w * 0.7],
     (t, w, n) => { const s = Math.sin(t * 12.9898 + n.sd * 78.233) * 43758.5453; return [((s - Math.floor(s)) - 0.5) * 2 * w, ((s * 7.31 - Math.floor(s * 7.31)) - 0.5) * 1.4 * w]; } ];
   const jitter = (n, t, amp, len) => { if (t >= len) return [0, 0]; if (n._jp === undefined) { n._jp = Math.floor(Math.random() * JIT.length); n.sd = Math.random(); } const w = amp * Math.pow(1 - t / len, 1.6); return JIT[n._jp](t, w, n); };
-  const tag = (n, o) => { Object.assign(n, o); if (n._jp === undefined) { n._jp = Math.floor(Math.random() * JIT.length); n.sd = Math.random(); } return n; };
    
-  let inkT = -999;
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
       if (!e || e.st === 'dead' || G.AOE) return d0.apply(this, arguments); const h0 = e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments); if (!(e.hp < h0)) return r;
       const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null;
-      if (nn && !nn.hurt && !nn.gold && !nn.col && typeof nn.v === 'number') { const kill = e.st === 'dead' || e.hp <= 0;
-         
-        if ((opt && (opt.party || opt.rune)) || G._bleedTick) { nn._al = 1; nn.crit = false; let k = 0; for (let i = G.NUMS.length - 1; i >= 0; i--) if (G.NUMS[i]._al && ++k > 8) G.NUMS.splice(i, 1); return r; }
-        if (kill) { const ink = !!nn.crit && G.t - inkT >= K.inkGap; if (ink) inkT = G.t; tag(nn, { _kl: 1, _ink: ink }); } else tag(nn, {}); }
+      const al = (opt && (opt.party || opt.rune)) || G._bleedTick ? 1 : 0, dead = e.st === 'dead' || e.hp <= 0;
+      if (nn && !nn.hurt && !nn.gold && !nn.col && typeof nn.v === 'number') { G.INK.add(e, nn, al, dead); }
        
-      const a = H.act; if (a && !(opt && opt.party) && (a.kind === 'skill' || a.kind === 'ult')) { const s = a._sum || (a._sum = { d: 0, n: 0, x: 0, y: 0, r: 1 }); s.d += Math.max(0, h0 - Math.max(0, e.hp)); s.n++; s.x = e.x; s.y = e.y; s.r = e.ratio || 1; DN.sa = a; }
+      const a = H.act; if (a && !(opt && opt.party) && (a.kind === 'skill' || a.kind === 'ult')) { const s = a._sum || (a._sum = { d: 0, n: 0, x: 0, y: 0 }); s.d += Math.max(0, h0 - Math.max(0, e.hp)); s.n++; if (dead && nn && nn.crit) s.kc = 1; s.x = e.x; s.y = e.y; DN.sa = a; }
       return r; }; })();
-  function sumOut(a) { const s = a && a._sum; if (!s || s.n < 2 || s.d <= 0) return; a._sum = null; const y = s.y - HH() * s.r * S(s.y) - 24;
-    G.NUMS.push(tag({ x: s.x, y, v: Math.round(s.d), t: 0, _sm: s.n }, {})); }
+  function sumOut(a) { const s = a && a._sum; if (!s || s.n < 2 || s.d <= 0) return; a._sum = null; G.INK.total(s); }
   (function hkS() { if (!G.heroStep) return setTimeout(hkS, 50); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); if (DN.sa && H.act !== DN.sa) { sumOut(DN.sa); DN.sa = null; } return r; }; })();
    
-  (function hkL() { if (!G.fxStep) return setTimeout(hkL, 50); const f0 = G.fxStep; G.fxStep = function () { for (const n of G.NUMS) if ((n._sm || n._kl) && n.t === 40 && !n._ext) { n._ext = 1; n.t = 40 - (n._sm ? 30 : 12); n.tx = (n._sm ? 30 : 12); } return f0.apply(this, arguments); }; })();
-   
   function stroke(ctx, s, w, col) { ctx.lineJoin = 'round'; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.strokeText(s, 0, 0); }
-  function critText(ctx, nv) { ctx.font = `900 30px ${G.FONT_S}`; stroke(ctx, nv, 6, 'rgba(70,10,6,.92)'); stroke(ctx, nv, 2, 'rgba(255,240,200,.9)');
-    const g2 = ctx.createLinearGradient(0, -26, 0, 2); g2.addColorStop(0, '#fff2b0'); g2.addColorStop(0.45, '#ffc23a'); g2.addColorStop(1, '#ff5a2a'); ctx.fillStyle = g2; ctx.fillText(nv, 0, 0); }
-  function slash(ctx, n, pt, w) { if (pt >= 10) return; const q = pt / 10, L = (w * 0.5 + 26) * (0.5 + 0.5 * Math.min(1, pt / 3)), g = ctx.createLinearGradient(-L, 0, L, 0); g.addColorStop(0, 'rgba(255,210,110,0)'); g.addColorStop(0.5, 'rgba(255,236,170,' + 0.95 * (1 - q) + ')'); g.addColorStop(1, 'rgba(255,210,110,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-L, -11); ctx.quadraticCurveTo(0, -11 - 7 * (1 - q), L, -11); ctx.quadraticCurveTo(0, -11 + 7 * (1 - q), -L, -11); ctx.fill();
-    ctx.fillStyle = 'rgba(255,240,190,' + (1 - q) + ')'; for (let i = 0; i < 6; i++) { const an = i * 1.05 + (n.x % 7), d = 18 + q * 26; ctx.fillRect(Math.cos(an) * d * 1.5, -11 + Math.sin(an) * d * 0.7, 2.5, 2.5); } }
-   
-  function ink(ctx, n, pt, w) { const q = Math.min(1, pt / 6), e = 1 - Math.pow(1 - q, 3), L = (w + 70) * e, x0 = -(w + 70) / 2, y = -11, h = 26;
-    if (L < 2) return; const sd = n.sd * 10;
-    ctx.save(); ctx.rotate(-0.06);
-    ctx.fillStyle = 'rgba(12,8,6,.92)'; ctx.beginPath(); ctx.moveTo(x0, y + 3); ctx.quadraticCurveTo(x0 + L * 0.08, y - h * 0.55, x0 + L * 0.3, y - h * 0.5); ctx.lineTo(x0 + L * 0.85, y - h * 0.42 + Math.sin(sd) * 2); ctx.quadraticCurveTo(x0 + L, y - h * 0.2, x0 + L * 0.98, y + h * 0.1);
-    ctx.lineTo(x0 + L * 0.7, y + h * 0.42); ctx.quadraticCurveTo(x0 + L * 0.3, y + h * 0.5, x0 + L * 0.08, y + h * 0.3); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(40,24,16,.75)'; for (let i = 0; i < 5; i++) { const yy = y - h * 0.38 + i * h * 0.19 + Math.sin(sd + i) * 1.5, l0 = L * (0.55 + 0.1 * Math.sin(sd * 3 + i)); ctx.fillRect(x0 + L - l0 * 0.15, yy, l0 * 0.22 * e, 1.6); }
-    ctx.fillStyle = 'rgba(70,46,30,.55)'; ctx.fillRect(x0 + L * 0.12, y - h * 0.5, L * 0.6, 2); ctx.fillRect(x0 + L * 0.2, y + h * 0.36, L * 0.5, 1.6);
-    if (q >= 1) { ctx.fillStyle = 'rgba(12,8,6,.85)'; for (let i = 0; i < 5; i++) { const a = sd + i * 1.7, r = 1.4 + (i % 3); ctx.beginPath(); ctx.arc(x0 + L + 4 + Math.cos(a) * 10 + i * 3, y + Math.sin(a) * 9, r, 0, 6.283); ctx.fill(); } }
-    ctx.restore(); }
   DN.draw = function (Z) { if (!DN.on) return false; const ctx = G.ctx;
-    for (const n of G.NUMS) { const tx = n.tx || 0, tt = n.t + tx, pt = n.pop != null ? G.t - n.pop : tt;
-      const cr = !!n.crit && !n.hurt && !n.gold, kind = n._sm ? 'sum' : n.hurt ? 'hurt' : n._kl ? 'kill' : cr ? 'crit' : 'norm';
-      let a, s, ox = 0, oy = 0, by = 0;
-      if (kind === 'norm') { a = (1 - tt / 50) * (n.col || n.gold || n.txt || typeof n.v !== 'number' ? 1 : K.nA); s = 1 + 0.3 * Math.max(0, 1 - pt / 8); }
-      else if (kind === 'crit') { a = Math.min(1, (50 - n.t) / 12); s = pt < 5 ? 1.9 - 0.9 * (pt / 5) : 1 + 0.12 * Math.max(0, 1 - (pt - 5) / 5); by = tt * 0.35; }
-      else if (kind === 'kill') { a = Math.min(1, (50 - n.t) / 12); s = pt < 5 ? 1.8 - 0.8 * (pt / 5) : 1; by = Math.min(tt, K.killHold) * 0.6 + (n._ink ? tt * 0.15 : 0); [ox, oy] = jitter(n, Math.max(0, pt - 3), K.jitKill, 16); }
-      else if (kind === 'sum') { a = Math.min(1, (50 - n.t) / 12); s = pt < 5 ? 1.7 - 0.7 * (pt / 5) : 1; by = Math.min(tt, K.sumHold) * 0.6; }
-      else { a = Math.min(1, (50 - n.t) / 16); s = pt < 4 ? 1.35 - 0.35 * (pt / 4) : 1; by = tt * (0.6 + K.sinkV); [ox, oy] = jitter(n, pt, K.jitHurt, 12); }
-      ctx.save(); ctx.translate(n.x + ox, n.y + by + oy); ctx.scale(s / Z, s / Z); ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.textAlign = 'center';
-      if (kind === 'crit') { const nv = G.fmtN(n.v) + '！'; ctx.rotate(-0.1); ctx.font = `900 30px ${G.FONT_S}`; slash(ctx, n, pt, ctx.measureText(nv).width); critText(ctx, nv); }
-      else if (kind === 'kill' && n.crit) { const nv = G.fmtN(n.v) + '！'; ctx.font = `900 32px ${G.FONT_S}`; const w = ctx.measureText(nv).width; if (n._ink) ink(ctx, n, pt, w); else { ctx.rotate(-0.1); slash(ctx, n, pt, w); } ctx.scale(32 / 30, 32 / 30); critText(ctx, nv); }
-      else if (kind === 'kill') { const nv = G.fmtN(n.v); ctx.font = `900 ${K.killS}px ${G.FONT_S}`; stroke(ctx, nv, 5, 'rgba(20,10,8,.9)'); ctx.fillStyle = '#fff0d0'; ctx.fillText(nv, 0, 0); }
-      else if (kind === 'sum') { const nv = G.fmtN(n.v), big = Math.min(1.35, 1 + (n._sm - 2) * 0.04); ctx.scale(big, big); ctx.font = `900 22px ${G.FONT_S}`; const w = ctx.measureText(nv).width;
-        stroke(ctx, nv, 5, 'rgba(60,30,6,.92)'); const g = ctx.createLinearGradient(0, -20, 0, 2); g.addColorStop(0, '#fff4c8'); g.addColorStop(1, '#f0b440'); ctx.fillStyle = g; ctx.fillText(nv, 0, 0);
-        ctx.textAlign = 'left'; ctx.font = `900 12px ${G.FONT_S}`; const hs = n._sm + ' Hit'; stroke(ctx, hs, 4, 'rgba(60,30,6,.92)'); ctx.fillStyle = '#ffd08a'; ctx.fillText(hs, w / 2 + 5, -1); }
-      else { const nv = typeof n.v === 'number' ? G.fmtN(n.v) : n.v, sz = kind === 'hurt' ? 17 : n.gold ? 13 : typeof n.v === 'number' && !n.col ? K.nS : 16; ctx.font = `900 ${sz}px ${G.FONT_S}`; stroke(ctx, nv, kind === 'hurt' ? 4 : 3.5, kind === 'hurt' ? 'rgba(40,6,4,.9)' : 'rgba(20,10,8,.85)');
-        ctx.fillStyle = n.col || (n.gold ? '#f3d36a' : kind === 'hurt' ? '#ff6a55' : '#fff4e0'); ctx.fillText(nv, 0, 0); }
-      ctx.restore(); }
+    for (const n of G.NUMS) { if (n._mg) continue; const num = typeof n.v === 'number', pt = n.pop != null ? G.t - n.pop : n.t; let a, s, ox = 0, oy = 0, by = 0;
+      if (n.hurt) { a = Math.min(1, (50 - n.t) / 16); s = pt < 4 ? 1.35 - 0.35 * (pt / 4) : 1; by = n.t * (0.6 + K.sinkV); [ox, oy] = jitter(n, pt, K.jitHurt, 12); }
+      else { a = (1 - n.t / 50) * (n.col || n.gold || n.txt || !num ? 1 : K.nA); s = 1 + 0.3 * Math.max(0, 1 - pt / 8); }
+      const nv = num ? G.fmtN(n.v) : n.v, sz = n.hurt ? 17 : n.gold ? 13 : num && !n.col ? K.nS : 16;
+      ctx.save(); ctx.translate(n.x + ox, n.y + by + oy); ctx.scale(s / Z, s / Z); ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.textAlign = 'center'; ctx.font = `900 ${sz}px ${G.FONT_S}`; stroke(ctx, nv, n.hurt ? 4 : 3.5, n.hurt ? 'rgba(40,6,4,.9)' : 'rgba(20,10,8,.85)');
+      ctx.fillStyle = n.col || (n.gold ? '#f3d36a' : n.hurt ? '#ff6a55' : '#fff4e0'); ctx.fillText(nv, 0, 0); ctx.restore(); }
     return true; };
    
   (function hkP() { const PY = G.PARTY; if (!PY || !PY.hurt || !PY.draw) return setTimeout(hkP, 100);
@@ -5240,63 +5205,18 @@ try{(function(){
 (function () {
   'use strict';
   const DN = G.DNUM; if (!DN) return;
-  const H = G.H, rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v;
-  const IK = G.INK = { on: true, halo: true, critCut: 0.35, max: 24, keepT: 110, warnT: 80, combo: { n: 0, t: -999, pop: -99, hi: 0, show: 0, last: 0 } };
-  const DG = { 0: [0, 0, 126, 126], 1: [130, 0, 128, 126], 2: [262, 0, 127, 126], 3: [393, 0, 127, 126], 4: [524, 0, 128, 128], 5: [656, 0, 128, 132], 6: [788, 0, 128, 127], 7: [920, 0, 127, 134], 8: [1051, 0, 127, 128], 9: [1182, 0, 128, 134] }, GH = 128;
+  const H = G.H, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  const IK = G.INK = { on: true, keepT: 110, combo: { n: 0, t: -999, pop: -99, hi: 0, last: 0 } };
   let ATL = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 100); G.ASSET.img('ink_digits', 'a/ui/ink_digits.webp').then(im => { ATL = im; }).catch(() => {}); })();
    
   const FR = {"burst_a":[0,0,230,209],"burst_c":[232,0,334,195],"smoke_r":[568,0,104,179],"k_man":[674,0,120,127],"d0":[796,0,98,124],"d1":[896,0,62,124],"d2":[960,0,111,124],"d3":[1073,0,90,124],"d4":[1165,0,88,124],"d5":[1255,0,110,124],"d6":[1367,0,79,124],"d7":[1448,0,76,124],"d8":[1526,0,90,124],"d9":[1618,0,74,124],"d.":[1694,0,20,124],"d!":[1716,0,51,124],"burst_b":[0,211,334,122],"arc":[336,211,334,121],"seal":[672,211,119,117],"k_oku":[793,211,127,103],"k_kiwami":[922,211,127,97],"k_go":[1051,211,127,95],"slash":[1180,211,353,90],"k_issen":[1535,211,127,87],"brush_b":[1664,211,297,84],"k_kaishin":[0,335,127,79],"smoke_d":[129,335,179,69],"brush_a":[310,335,334,66],"p13":[646,335,22,65],"k_combo":[670,335,127,59],"p03":[799,335,63,57],"p23":[864,335,54,50],"sh0":[920,335,39,49],"p12":[961,335,53,48],"p11":[1016,335,50,47],"sh1":[1068,335,59,47],"p21":[1129,335,49,46],"sh4":[1180,335,53,45],"sh3":[1235,335,52,43],"sh2":[1289,335,52,40],"brush_c":[1343,335,334,39],"p22":[1679,335,62,39],"p20":[1743,335,40,38],"p02":[1785,335,37,33],"p10":[1824,335,61,21],"sh5":[1887,335,49,20],"p01":[1938,335,23,18],"p00":[1963,335,13,10]};
   let FXA = null; (function ld2() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld2, 100); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { FXA = im; }).catch(() => {}); })();
-  const FT = {}; function fxa(col) { if (!FXA) return null; if (!col) return FXA; if (FT[col]) return FT[col]; const c = document.createElement('canvas'); c.width = FXA.width; c.height = FXA.height; const g = c.getContext('2d'); g.drawImage(FXA, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (FT[col] = c); }
    
    
   const TCR = new Map(); function tcrop(k, r, col) { const key = k + col; let c = TCR.get(key); if (c) return c; if (!FXA) return null; c = document.createElement('canvas'); c.width = r[2]; c.height = r[3]; const g = c.getContext('2d'); g.drawImage(FXA, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, r[2], r[3]); TCR.set(key, c); return c; }
   function spr(ctx, k, x, y, w, o) { const r = FR[k]; if (!r || !FXA) return false; o = o || {}; const T = o.col ? tcrop(k, r, o.col) : null, h = w * r[3] / r[2], q = o.q === undefined ? 1 : cl(o.q, 0, 1); if (q <= 0) return true;
     ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.fx) ctx.scale(-1, 1); ctx.globalAlpha *= cl(o.a === undefined ? 1 : o.a, 0, 1);
     if (T) ctx.drawImage(T, 0, 0, r[2] * q, r[3], -w / 2, -h / 2, w * q, h); else ctx.drawImage(FXA, r[0], r[1], r[2] * q, r[3], -w / 2, -h / 2, w * q, h); ctx.restore(); return true; }
-   
-  const TINT = {}; function atlas(col) { if (!ATL) return null; if (!col) return ATL; if (TINT[col]) return TINT[col]; const c = document.createElement('canvas'); c.width = ATL.width; c.height = ATL.height; const g = c.getContext('2d'); g.drawImage(ATL, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (TINT[col] = c); }
-   
-   
-  const NZ = [], NZP = [], TG0 = document.createElement('canvas').getContext('2d'); let SMK = null, SLH = null;
-  (function () { const hs = (i, k, a, b) => Math.abs(Math.sin(i * a + k * b) * 43758.5453) % 1;
-    for (let k = 0; k < 4; k++) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000';
-      for (let i = 0, N = 42 + k * 48; i < N; i++) { const x = hs(i, k, 12.9898, 78.233) * 128, y = hs(i, k, 39.346, 11.135) * 128, h3 = hs(i, k, 93.989, 67.345), r = 1.5 + h3 * (3.5 + k * 2.8); g.beginPath(); g.ellipse(x, y, r * 1.35, r * 0.85, h3 * 3.14, 0, 6.283); g.fill(); }
-      NZ.push(c); NZP.push(TG0.createPattern(c, 'repeat')); }
-    const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sg = sc.getContext('2d'), gr = sg.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(36,32,30,.45)'); gr.addColorStop(0.55, 'rgba(42,38,36,.2)'); gr.addColorStop(1, 'rgba(42,38,36,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64); SMK = sc;
-    const lc = document.createElement('canvas'); lc.width = 160; lc.height = 32; const lg = lc.getContext('2d'), lgr = lg.createLinearGradient(0, 16, 160, 16); lgr.addColorStop(0, 'rgba(255,255,255,0)'); lgr.addColorStop(0.5, 'rgba(255,255,255,1)'); lgr.addColorStop(1, 'rgba(255,255,255,0)'); lg.fillStyle = lgr; lg.beginPath(); lg.moveTo(0, 16); lg.quadraticCurveTo(80, 7, 160, 16); lg.quadraticCurveTo(80, 25, 0, 16); lg.fill(); SLH = lc; })();
-   
-  const ADV = 0.6;    
-  function build(s, h, col, rim, thin) { const A = thin ? fxa(col) : atlas(col), sc = h / (thin ? 124 : GH); let w = 0; const parts = [];
-    for (const ch of s) { const tk = 'd' + (ch === '！' ? '!' : ch); if (thin && FR[tk] && A) { const r = FR[tk], ww = r[2] * sc; parts.push({ d: r, x: w, w: ww, th: 1 }); w += ww + h * 0.02; }
-      else if (!thin && DG[ch] && A) { const d = DG[ch], ww = d[2] * sc; parts.push({ d, x: w, w: ww }); w += h * ADV; } else { parts.push({ ch, x: w }); w += h * (ch === '.' ? 0.3 : ch === '!' || ch === '！' ? 0.42 : 0.85); } }
-    w += h * 0.5; const pad = Math.ceil(h * 0.25), c = document.createElement('canvas'); c.width = Math.ceil(w + pad * 2); c.height = Math.ceil(h * 1.35 + pad * 2); const g = c.getContext('2d');
-    const draw = (A2, f) => { for (const p of parts) { if (p.d) g.drawImage(A2, p.d[0], p.d[1], p.d[2], p.d[3], pad + p.x - (p.th ? 0 : h * 0.1), pad, p.w, p.d[3] * sc); else { g.font = `900 ${Math.round(h * (p.ch === '萬' || p.ch === '億' ? 0.62 : 0.9))}px ${G.FONT_S}`; g.textBaseline = 'alphabetic'; g.fillStyle = f; g.fillText(p.ch === '!' ? '！' : p.ch, pad + p.x, pad + h * 0.95); } } };
-    if (rim) { const R = thin ? fxa(rim) : atlas(rim); if (R) { g.save(); g.shadowColor = rim; g.shadowBlur = Math.max(3, Math.ceil(h * 0.14)); g.globalAlpha = 0.92; draw(R, rim); draw(R, rim); g.restore(); } }    
-    draw(A, col || '#0e0a08'); return { c, w: c.width, h: c.height, pad }; }
-  const TMP = document.createElement('canvas'), TG = TMP.getContext('2d');
-   
-  function blit(ctx, B, x, y, s, a, dis, cut) { const w = B.w * s, h = B.h * s; ctx.save(); ctx.globalAlpha = cl(a * (dis > 0 ? 1 - cl(dis, 0, 1) : 1), 0, 1);
-    if (dis > 0 && IK.dissolve) { if (TMP.width < B.w || TMP.height < B.h) { TMP.width = Math.max(TMP.width, B.w); TMP.height = Math.max(TMP.height, B.h); } TG.clearRect(0, 0, B.w, B.h); TG.globalCompositeOperation = 'source-over'; TG.drawImage(B.c, 0, 0);
-      TG.globalCompositeOperation = 'destination-out'; TG.fillStyle = NZP[Math.min(3, (dis * 4) | 0)]; TG.fillRect(0, 0, B.w, B.h); TG.globalCompositeOperation = 'source-over'; ctx.drawImage(TMP, 0, 0, B.w, B.h, x - w / 2, y - h / 2, w, h); }
-    else ctx.drawImage(B.c, x - w / 2, y - h / 2, w, h); ctx.restore(); }
-   
-   
-  function swoosh(ctx, x0, y0, cx, cy, x1, y1, th, col, sd) { const N = 28, P = [], Q = []; for (let i = 0; i <= N; i++) { const t = i / N, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1, dx = 2 * (1 - t) * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * (1 - t) * (cy - y0) + 2 * t * (y1 - cy), L = Math.hypot(dx, dy) || 1, w = th * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.7) * (0.85 + 0.15 * Math.sin(sd + t * 9)); P.push([x - dy / L * w, y + dx / L * w]); Q.push([x + dy / L * w * 0.6, y - dx / L * w * 0.6]); }
-    ctx.save(); ctx.fillStyle = col; ctx.beginPath(); P.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); for (let i = Q.length - 1; i >= 0; i--) ctx.lineTo(Q[i][0], Q[i][1]); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = col; ctx.globalAlpha *= 0.5; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { ctx.beginPath(); for (let i = 6; i <= N; i++) { const p = P[i], q = Q[i], f = 0.15 + k * 0.25; ctx[i === 6 ? 'moveTo' : 'lineTo'](p[0] + (q[0] - p[0]) * f + 6 + k * 3, p[1] + (q[1] - p[1]) * f + th * (0.9 + k * 0.25)); } ctx.stroke(); } ctx.restore(); }
-  function dots(ctx, x, y, n, R, a, col, sd, sz) { ctx.save(); ctx.fillStyle = col; ctx.globalAlpha = cl(a, 0, 1); for (let i = 0; i < n; i++) { const an = sd * 7 + i * 2.399, r = R * (0.4 + ((Math.sin(sd * 13 + i * 3.7) + 1) / 2) * 0.8), s = (sz || 2.2) * (0.5 + ((i * 7) % 5) / 5); ctx.beginPath(); ctx.arc(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.75, s, 0, 6.283); ctx.fill(); } ctx.restore(); }
-  function smoke(ctx, x, y, R, a) { if (!SMK || a <= 0.02) return; ctx.save(); for (let i = 0; i < 3; i++) { const r = R * (0.75 + i * 0.22); ctx.globalAlpha = cl(a * (0.85 - i * 0.18), 0, 1); ctx.drawImage(SMK, x + i * R * 0.38 - r, y - i * R * 0.32 - r, r * 2, r * 2); } ctx.restore(); }
-  function splat(ctx, x, y, R, a, sd) { ctx.save(); ctx.globalAlpha = cl(a, 0, 1); for (const [k, al] of [[1.18, 0.35], [1.0, 0.92]]) { ctx.fillStyle = `rgba(11,8,7,${al})`; ctx.beginPath(); const N = 40, pts = []; for (let i = 0; i < N; i++) { const an = i / N * 6.283, r = R * k * (0.8 + 0.12 * Math.sin(sd * 5 + i * 0.9) + 0.08 * Math.sin(sd * 3 + i * 2.3)); pts.push([x + Math.cos(an) * r * 1.4, y + Math.sin(an) * r * 0.78]); } ctx.moveTo((pts[0][0] + pts[N - 1][0]) / 2, (pts[0][1] + pts[N - 1][1]) / 2); for (let i = 0; i < N; i++) { const a2 = pts[i], b2 = pts[(i + 1) % N]; ctx.quadraticCurveTo(a2[0], a2[1], (a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2); } ctx.closePath(); ctx.fill(); }
-    if (SMK) { ctx.globalAlpha = cl(a * 0.65, 0, 1); ctx.drawImage(SMK, x - R * 2.1, y - R * 1.35, R * 4.2, R * 2.7); } ctx.restore(); dots(ctx, x, y, 14, R * 1.9, a, '#0b0807', sd, 2.6); }
-  function stamp(ctx, t, x, y, sz, col, a, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.globalAlpha = cl(a, 0, 1); ctx.font = `900 ${sz}px ${G.FONT_S}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.16; ctx.strokeStyle = col === '#f4efe4' ? 'rgba(10,8,6,.9)' : 'rgba(250,244,230,.85)'; ctx.strokeText(t, 0, 0); ctx.fillStyle = col; ctx.fillText(t, 0, 0); ctx.restore(); }
-   
-  function pdots(ctx, x, y, n, R, a, sd, row, sz) { if (!FXA) return dots(ctx, x, y, n, R, a, '#0b0807', sd, sz); for (let i = 0; i < n; i++) { const an = sd * 7 + i * 2.399, r = R * (0.4 + ((Math.sin(sd * 13 + i * 3.7) + 1) / 2) * 0.8), w = (sz || 2.2) * 4.2 * (0.5 + ((i * 7) % 5) / 5), k = 'p' + (row === undefined ? (i % 3 ? 0 : 1) : row) + ((i + (sd * 10 | 0)) % 4); spr(ctx, k, x + Math.cos(an) * r, y + Math.sin(an) * r * 0.75, w, { a, rot: row === 1 ? an : 0 }); } }
-   
-  function halo(ctx, tt, R, sd, n, aM, life, puff) { if (!IK.halo || !FXA || tt > life) return; const q = tt / life, e = 1 - Math.pow(1 - q, 2.2), fade = q < 0.15 ? q / 0.15 : 1 - Math.max(0, q - 0.45) / 0.55;
-    if (puff) spr(ctx, sd < 0.5 ? 'smoke_d' : 'smoke_r', 0, 0, R * 2.6 * (0.8 + e * 0.35), { a: aM * 0.32 * fade, rot: sd * 2 });
-    for (let i = 0; i < n; i++) { const an = sd * 11 + i * 2.399, dn = 0.18 + 0.82 * (((i * 5 + (sd * 7 | 0)) % 7) / 6), r = R * (0.55 + 0.25 * ((i * 3) % 5) / 4 + e * (0.35 + dn * 0.3)), w = R * (0.16 + 0.22 * (1 - dn) + (i % 3) * 0.04);
-      spr(ctx, (i % 3 === 0 ? 'p1' : 'p0') + ((i + (sd * 10 | 0)) % 4), Math.cos(an) * r, Math.sin(an) * r * 0.7, w, { a: aM * dn * fade, rot: i % 3 === 0 ? an + 1.57 : 0 }); } }
   
 
   function blade(ctx, L, th, head, tail, a) { if (a <= 0.01 || head - tail < 0.02) return; const x0 = -L / 2 + L * tail, x1 = -L / 2 + L * head, w = x1 - x0, m = x0 + w * 0.62, bow = w * 0.03;
@@ -5305,111 +5225,120 @@ try{(function(){
    
   function cut2(ctx, ang, P, draw, seam, seamL) { for (const sg of [-1, 1]) { const [s1, s2, rot] = P(sg); ctx.save(); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-900, sg < 0 ? -900 : 0, 1800, 900); ctx.clip(); ctx.translate(s1, s2); ctx.rotate(rot); ctx.rotate(-ang); draw();
       if (seam > 0.01) { ctx.rotate(ang); blade(ctx, seamL, 1.4, 1, 0, seam); } ctx.restore(); } }
-   
-  const SPLIT_A = {
-    A2: { sweep: 2, freeze: 8, k: 1.1, life: 14, shN: 8, dotN: 10, P: (sg, e, sp) => [sg * (40 * e + sp * 1.4), sg * (8 + 14 * e) + (sg > 0 ? sp * sp * 0.09 : 0), sg * 0.14 * e] },
-    A6: { sweep: 2, freeze: 0, k: 1.6, life: 16, shN: 3, dotN: 4, P: (sg, e, sp) => [sg * (30 * e + Math.max(0, sp - 8) * 1.6), sg * (5 + 10 * e) + (sg > 0 && sp > 5 ? Math.pow(sp - 5, 2) * 0.13 : sg < 0 && sp > 9 ? (sp - 9) * 0.5 : 0), sg * (sg > 0 ? 0.12 : 0.09) * e] } };
-  const SPLIT_B = [
-    { ang: 0.42, at: 8, k: 10, P: (sg, e, sp) => [sg * (9 * e + sp * 0.28), sg * (1.5 + 3 * e) + (sg > 0 ? sp * 0.1 : 0), sg * 0.025 * e] },
-    { ang: -0.36, at: 8, k: 10, P: (sg, e, sp) => [sg * (9 * e + sp * 0.28), sg * (1.5 + 3 * e) + (sg > 0 ? sp * 0.1 : 0), sg * 0.025 * e] },
-    { ang: 0.1, at: 8, k: 9, P: (sg, e, sp) => sg < 0 ? [-(12 * e + sp * 0.45), 1 + 3 * e + sp * 0.12, -0.03 * e] : [0, 0.5, 0] },
-    { ang: 0.5, at: 8, k: 12, P: (sg, e, sp) => sg < 0 ? [0, -0.5, 0] : [14 * e + sp * 0.35, 1.5 + 2 * e, 0.03 * e] },
-    { ang: 0.3, at: 8, k: 4, P: (sg, e) => [sg * 5 * e, sg * 1.5 * e, 0] }];
-  const cutLog = []; function pickCut() { if (!FXA || Math.random() >= IK.critCut) return 0; while (cutLog.length && G.t - cutLog[0] > 600) cutLog.shift(); if (cutLog.length >= 2) return 0; cutLog.push(G.t); return 1 + ((Math.random() * SPLIT_B.length) | 0); }
   let ISS = null; (function ld3() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld3, 100); G.ASSET.img('ink_issen', 'a/ui/ink_issen.webp').then(im => { ISS = im; }).catch(() => {}); })();
   const IT = {}; const issT = col => { if (!ISS) return null; if (IT[col]) return IT[col]; const c = document.createElement('canvas'); c.width = ISS.width; c.height = ISS.height; const g = c.getContext('2d'); g.drawImage(ISS, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (IT[col] = c); };
    
-  function stampK(ctx, k, t, x, y, w, col, a, rot, seal) { if (!FXA) return stamp(ctx, t, x, y, w * 0.6, col, a, rot); if (seal) spr(ctx, 'seal', x, y, w * 1.05, { col: '#b8231c', a: a * 0.95, rot }); if (col === '#f4efe4') spr(ctx, k, x + 1.2, y + 1.2, w, { a: a * 0.7, rot }); spr(ctx, k, x, y, w * (seal ? 0.78 : 1), { col, a, rot }); }
+  function stampK(ctx, k, x, y, w, col, a, rot, seal) { if (!FXA) return; if (seal) spr(ctx, 'seal', x, y, w * 1.05, { col: '#b8231c', a: a * 0.95, rot }); if (col === '#f4efe4') spr(ctx, k, x + 1.2, y + 1.2, w, { a: a * 0.7, rot }); spr(ctx, k, x, y, w * (seal ? 0.78 : 1), { col, a, rot }); }
    
-  const lab = n => typeof n.v === 'number' ? String(G.fmtN(n.v)).replace(/,/g, '') : String(n.v);
-  function inkNum(ctx, n, Z) { const tx = n.tx || 0, tt = n.t + tx, pt = n.pop != null ? G.t - n.pop : tt, sd = n.sd || (n.sd = Math.random()), iz = 1 / Z;
-    const kind = n._al ? 'norm' : n._sm ? 'sum' : n._kl && n.crit ? 'crit' : n.crit ? 'heavy' : 'norm';    
-    if (!n._ink2) { const h = n._al ? 26 : kind === 'crit' ? 58 : kind === 'heavy' || kind === 'sum' ? 42 : n._bg ? 43 : 36;     n._ink2 = { B: build(lab(n), h, kind === 'crit' ? '#f4efe4' : null, kind === 'crit' || n._al ? null : '#f4efe4', kind === 'norm' && !!FXA), a0: rnd(-20, 20) * Math.PI / 180, h }; }
-    const I = n._ink2, B = I.B; ctx.save(); ctx.translate(n.x, n.y); ctx.scale(iz, iz);
-    if (kind === 'norm') {   if (tt > 34) { ctx.restore(); return; } let x = 0, y = 0; if (tt < 4) { x = tt * 0.8; y = -tt * 0.45; } else { const u = tt - 4; x = 3.2 + Math.sin(I.a0) * u * 1.45 + u * 0.4; y = -1.8 - u * 1.55 + u * u * 0.058; }
-      const dis = tt > 20 ? (tt - 20) / 14 : 0, a = 1 - Math.max(0, tt - 28) / 6; if (n._kl && tt > 2 && tt < 18) { const w = 2.4 * Math.pow(1 - (tt - 2) / 16, 1.6); x += Math.sin(tt * 2.4 + sd * 9) * w; y += Math.cos(tt * 2.1) * w * 0.5; }    
-      ctx.translate(x, y + tt * 0.6); if (!n._al) { halo(ctx, tt, B.h * 0.75, sd, n._kl || n._bg ? 7 : 5, 0.6, 24, 0); pdots(ctx, -B.w * 0.12, 4, 3, 13, Math.max(0, 0.65 - tt / 18), sd, tt > 16 ? 2 : undefined, 1.4); } blit(ctx, B, 0, 0, tt < 3 ? 1.25 - tt * 0.083 : 1, a, dis); }
-    else if (kind === 'heavy' || kind === 'sum') { const s = tt < 5 ? 1.5 - 0.5 * (tt / 5) : 1, hold = n._kl ? 18 : kind === 'sum' ? 40 : 10, by = Math.min(tt, hold) * 0.6 + Math.max(0, tt - hold) * 0.3, dis = tt > 38 ? (tt - 38) / 10 : 0; let jx = 0, jy = 0; if (n._kl && tt > 3 && tt < 20) { const w = 2.6 * Math.pow(1 - (tt - 3) / 17, 1.6); jx = Math.sin(tt * 2.4 + sd * 9) * w; jy = Math.cos(tt * 2.1) * w * 0.5; }
-      ctx.translate(jx, by + jy); const fa = Math.min(1, (50 - n.t) / 10), q5 = 1 - Math.pow(1 - Math.min(1, tt / 5), 3);
-      if (FXA) spr(ctx, sd < 0.5 ? 'smoke_d' : 'smoke_r', B.w * 0.22 + tt * 0.4, -B.h * 0.2 - tt * 0.25, B.h * 2.2, { a: Math.min(1, tt / 5) * fa * 0.75 }); else smoke(ctx, B.w * 0.25, -B.h * 0.25, B.h * 0.55, Math.min(1, tt / 5) * fa * 0.8);
-       
-      const body = sc => { if (FXA) spr(ctx, sd < 0.5 ? 'brush_a' : 'brush_b', 0, B.h * 0.18, B.w * 1.55, { a: 0.92 * fa, q: q5, rot: -0.06 }); else { const L = B.w * 0.62; ctx.save(); ctx.beginPath(); ctx.rect(-L - 10, -B.h, (2 * L + 20) * q5, B.h * 2); ctx.clip(); swoosh(ctx, -L, B.h * 0.32, 0, B.h * 0.5, L, -B.h * 0.05, B.h * 0.2, `rgba(12,9,8,${0.88 * fa})`, sd * 10); ctx.restore(); } blit(ctx, B, 0, 0, sc, fa, dis); };
-      pdots(ctx, B.w * 0.5, 0, 9, B.h * 0.7, fa * Math.min(1, tt / 3), sd, undefined, 2.2); halo(ctx, tt, B.w * 0.42, sd, 10, 0.62 * fa, 32, 1);
-      if (n._sv === undefined) n._sv = kind === 'heavy' && n.crit ? pickCut() : 0;
-      const V = SPLIT_B[n._sv - 1];
-      if (V && tt >= V.at) { const ct = tt - V.at, sp = Math.max(0, ct - 2), e = 1 - Math.exp(-sp / V.k); cut2(ctx, V.ang, sg => V.P(sg, e, sp), () => body(1), sp > 0 ? Math.max(0, 0.85 - sp / 14) * fa : 0, B.w * 1.25);
-        if (ct < 9) { ctx.save(); ctx.rotate(V.ang); blade(ctx, B.w * 1.3, 2.6, Math.min(1, (ct + 1) / 2.5), Math.max(0, (ct - 1) / 5), fa); ctx.restore(); } }
-      else body(s);
-      if (kind === 'sum') stampK(ctx, 'k_go', '合', -B.w * 0.55, -B.h * 0.2, 24, '#f4efe4', fa, -0.1, 1); }
-    else {  
-      const V = SPLIT_A[n._iv || (n._iv = Math.random() < 0.5 ? 'A2' : 'A6')], ang = n._ang || (n._ang = rnd(0.3, 0.75)), fa = Math.min(1, (50 - n.t) / 10), S0 = tt < 4 ? 1.55 - 0.55 * (tt / 4) : 1, cutT = tt - 6, sw = V.sweep, sp = cutT - sw * 0.7 - V.freeze, hold = V.freeze && cutT >= sw * 0.7 && sp < 0;
-      const e = sp <= 0 ? 0 : 1 - Math.exp(-sp / V.k), dis = sp > V.life + 4 ? Math.min(1, (sp - V.life - 4) / 10) : 0, aS = sp > V.life ? fa * Math.max(0, 1 - (sp - V.life) / 12) : fa, bk = 'burst_' + 'abc'[(sd * 3) | 0], bw = B.h * 1.85 * Math.min(1, 0.65 + tt / 4);
-      let jx = 0, jy = 0; if (tt >= 4 && tt < 14) { const w = 2.6 * (1 - (tt - 4) / 10); jx = Math.sin(tt * 3.4) * w; jy = Math.cos(tt * 2.8) * w * 0.6; } ctx.translate(jx, Math.min(tt, 20) * 0.35 + jy);
-      const body = sc => { if (!(FXA && spr(ctx, bk, 0, 0, bw, { a: aS * 0.92 }))) splat(ctx, 0, 0, B.h * 0.62 * Math.min(1, 0.65 + tt / 4), aS * 0.95, sd); blit(ctx, B, 0, 0, sc, aS, dis); };
-      if (FXA) { pdots(ctx, 0, 0, V.dotN, B.h * 1.5, fa * Math.max(0, 1 - tt / 20), sd, 1, 2.8); halo(ctx, tt, B.h * 1.05, sd, V.dotN + 4, 0.7 * fa, 36, 0); }
-      if (cutT < sw * 0.7) body(S0); else if (hold) cut2(ctx, ang, sg => [sg * 2.5, sg * 2, 0], () => body(1), fa, B.w * 1.1); else cut2(ctx, ang, sg => V.P(sg, e, sp), () => body(1), Math.max(0, 1 - sp / 9) * fa, B.w * 1.1);
-      if (cutT >= 0 && cutT < sw + 5) { ctx.save(); ctx.rotate(ang); blade(ctx, B.w * 1.3, 4, Math.min(1, (cutT + 1) / sw), Math.max(0, (cutT - sw * 0.5) / (sw + 3)), fa); ctx.restore(); }
-      if (cutT >= sw * 0.7 && cutT < 22) { const c0 = cutT - sw * 0.7; ctx.save(); ctx.rotate(ang); ctx.globalAlpha = cl(fa * (1 - Math.max(0, cutT - 10) / 12), 0, 1);
-        for (let i = 0; i < V.shN; i++) { const s2 = i % 2 ? 1 : -1, d = (6 + (i % 4) * 6) * Math.min(1, c0 / 5) + Math.max(0, c0 - 5) * 1.1, col = i % 3 === 0 ? '#e0b046' : i % 3 === 1 ? '#b8231c' : '#1a100c'; ctx.save(); ctx.translate((i - V.shN / 2) * B.w / 7 + s2 * d * 0.3, s2 * d); ctx.rotate(i + c0 * 0.3 * s2); if (!(FXA && spr(ctx, 'sh' + (i % 6), 0, 0, 8 + (i % 3) * 4, { col }))) { ctx.fillStyle = col; ctx.fillRect(-3, -1.2, 6 + (i % 3) * 3, 2.4); } ctx.restore(); } ctx.restore(); }
-       
-      { const lt = cutT - 1; if (lt >= 0 && tt < 62) { const sc = lt < 3 ? 2.2 - 1.25 * lt / 3 : lt < 6 ? 0.95 + 0.05 * (lt - 3) / 3 : 1, a = fa * Math.min(1, (lt + 1) / 2) * (tt > 44 ? Math.max(0, (62 - tt) / 18) : 1), W = 118 * sc, W2 = W * 0.62;
-        ctx.save(); ctx.translate(-B.w * 0.5, -B.h * 0.62); ctx.rotate(-0.1); if (FXA) spr(ctx, 'brush_a', 8, 10, W * 1.25, { a: a * 0.85, rot: 0.05 });
-        const iw = issT('#f4efe4'), ik = issT('#0c0908'); if (iw) { const h = W * ISS.height / ISS.width; ctx.globalAlpha *= cl(a, 0, 1); ctx.drawImage(ik, -W / 2 + 3, -h / 2 + 4, W, h); ctx.drawImage(iw, -W / 2, -h / 2, W, h); } else { ctx.restore(); ctx.save(); stampK(ctx, 'k_issen', '一閃', -B.w * 0.5, -B.h * 0.62, W2, '#f4efe4', a, -0.1); }
-        ctx.restore(); } } }
+  const GD = { 0: [12, 11, 94, 103], 1: [158, 6, 62, 115], 2: [280, 8, 104, 110], 3: [411, 6, 88, 115], 4: [537, 5, 101, 120], 5: [669, 8, 110, 120], 6: [802, 0, 89, 119], 7: [936, 6, 93, 128], 8: [1068, 7, 89, 116], 9: [1202, 6, 87, 128] };    
+  const STY = { ink: { f: ['#3a2a21', '#120c09', '#0a0605'], rim: '#fbf3e0', rw: 7, sh: 'rgba(0,0,0,.55)' }, crit: { f: ['#ff7a4a', '#e0241a', '#8c0d0b'], rim: '#fff4e0', rw: 6, out: '#2a0504', ow: 4, sh: 'rgba(40,0,0,.6)' },
+    gold: { f: ['#fffce6', '#ffd04a', '#e8741a'], rim: '#3b1303', rw: 8, sh: 'rgba(255,140,30,.85)' }, iss: { f: ['#ffffff', '#fffaf0', '#ffe9c4'], rim: '#b5160f', rw: 6, out: '#1a0302', ow: 5, sh: 'rgba(0,0,0,.6)' }, ally: { f: ['#f3ead6', '#d9cdb4', '#c9bb9e'], rim: '#1c1410', rw: 7 } };
+  const GH0 = 118, PD = 24, GC = {};
+  function glyph(st, ch) { const key = st + ch; if (GC[key]) return GC[key]; const S = STY[st], d = GD[ch], K = ch === '萬' ? 'k_man' : ch === '億' ? 'k_oku' : null; if ((d && !ATL) || (K && !FXA)) return null;
+    let w, h, y; const m = document.createElement('canvas'), g = m.getContext('2d');
+    if (d) { h = d[3]; w = d[2]; y = (GH0 - h) / 2; } else if (K) { const r = FR[K]; h = GH0 * 0.74; w = r[2] * h / r[3]; y = GH0 - h; } else { h = 30; w = ch === '.' ? 26 : 60; y = GH0 - 30; }
+    m.width = Math.ceil(w + PD * 2); m.height = Math.ceil(GH0 + PD * 2 + 10); if (d) g.drawImage(ATL, d[0], d[1], d[2], d[3], PD, PD + y, w, h); else if (K) { const r = FR[K]; g.drawImage(FXA, r[0], r[1], r[2], r[3], PD, PD + y, w, h); } else if (ch === '.') { g.beginPath(); g.arc(PD + 12, PD + GH0 - 12, 11, 0, 6.283); g.fill(); } else { g.font = `900 100px ${G.FONT_S}`; g.fillText(ch, PD, PD + GH0 - 8); }
+    const tint = c => { const q = document.createElement('canvas'); q.width = m.width; q.height = m.height; const e = q.getContext('2d'); e.drawImage(m, 0, 0); e.globalCompositeOperation = 'source-in'; if (typeof c === 'string') e.fillStyle = c; else { const G2 = e.createLinearGradient(0, PD, 0, PD + GH0); c.forEach((v, i) => G2.addColorStop(i / (c.length - 1), v)); e.fillStyle = G2; } e.fillRect(0, 0, q.width, q.height); return q; };
+    const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const e = c.getContext('2d'), ring = (im, r) => { for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; e.drawImage(im, Math.cos(a) * r, Math.sin(a) * r); } };
+    if (S.sh) { e.save(); e.shadowColor = S.sh; e.shadowBlur = 12; e.shadowOffsetY = st === 'gold' ? 0 : 4; ring(tint(S.out || S.rim), S.rw); e.restore(); } if (S.out) ring(tint(S.out), S.rw + S.ow); ring(tint(S.rim), S.rw); e.drawImage(tint(S.f), 0, 0);
+    return (GC[key] = { c, w }); }
+  const slam = (t, s0) => t < 3 ? s0 + (0.88 - s0) * Math.pow(t / 3, 0.7) : t < 6 ? 0.88 + 0.12 * (t - 3) / 3 : 1;
+  const wOf = (s, st, h) => { let w = 0; for (const ch of s) { const q = glyph(st, ch); w += (q ? q.w : 60) * 0.9; } return w * h / GH0; };
+   
+  function ndraw(ctx, s, st, h, o) { const k = h / GH0; let x = -wOf(s, st, h) / 2, i = 0; const t = o.t === undefined ? 99 : o.t, stg = o.stg || 0; for (const ch of s) { const q = glyph(st, ch); if (!q) { i++; continue; } const lt = t - i * stg, aw = q.w * 0.9 * k; if (lt >= 0) { const z = slam(lt, o.s0 || 1.6), b = ((i * 7 + (o.sd || 0) * 10 | 0) % 3 - 1) * 0.03 * h, w = q.c.width * k * z, hh = q.c.height * k * z; ctx.globalAlpha = cl((o.a === undefined ? 1 : o.a) * (lt < 1 ? 0.6 : 1), 0, 1); ctx.drawImage(q.c, x + aw / 2 - w / 2, b - (PD + GH0 / 2) * k * z, w, hh); } x += aw; i++; } }
+  const lab = v => String(G.fmtN(v)).replace(/,/g, '');
+   
+  let isT0 = -99, burstL = [];
+  const burstOK = () => { burstL = burstL.filter(t => G.t - t < 12); if (burstL.length >= 2) return false; burstL.push(G.t); return true; };
+  IK.add = function (e, n, al, dead) { const D = e._dn || (e._dn = {}), key = al ? 'a' : 'm', L = D[key], inSk = H.act && (H.act.kind === 'skill' || H.act.kind === 'ult');
+    if (L && !L._off && G.NUMS.includes(L) && G.t - L.th < 26 && !L._sk && !L._is) { n._mg = 1; L.v += n.v; L.k++; L.th = G.t; L.t = 0; if (n.crit && !al) { if (!L.crit) L.tb = G.t; L.crit = true; if (G.t - (L.bt || -99) > 16 && burstOK()) L.bt = G.t; } if (dead) L.kl = G.t; if (dead && L.crit && !al && !inSk && G.t - isT0 > 30) { isT0 = G.t; L._is = G.t; IK.flash(); } return L; }
+    Object.assign(n, { k: 1, tb: G.t, th: G.t, e, al, dv: 0, sd: Math.random(), hy: n.y - e.y }); if (al) n.crit = false; D[key] = n; if (dead) n.kl = G.t; if (n.crit) { if (burstOK()) n.bt = G.t; if (dead && !inSk && G.t - isT0 > 30) { isT0 = G.t; n._is = G.t; IK.flash(); } } return n; };
+   
+  IK.total = function (s) { const x = (s.x + H.x) / 2, y = Math.min(s.y, H.y) - G.HERO_H * G.SC.depth(s.y) * 1.75, T = { x, y, v: Math.round(s.d), t: 0, _sm: s.n, tb: G.t, th: G.t, sd: Math.random(), iss: s.kc ? 1 : 0 }; let c = 0; IK.totT = G.t;
+    for (const n of G.NUMS) { if (n._mg) continue; if (n._sm) { n._off = G.t; continue; } if (!n.e || n.al || n._sk || n._is || Math.abs(n.x - x) > 480) continue; n._sk = { t: G.t + Math.min(5, c++), to: T }; } T.tb += c ? 5 : 0; G.NUMS.push(T); if (T.iss) isT0 = G.t; return T; };
+  const hold = (n, q) => { const u = cl((q - 6) / 7, 0, 1), e = u * u * (3 - 2 * u); return 1 - (n.crit ? 0.34 : 0.24) * e; };
+  const big = n => 1 + Math.min(0.36, ((n.k || 1) - 1) * 0.04);
+  function one(ctx, n, iz, px, py) { const t = G.t - n.tb, q = G.t - n.th, crit = n.crit && !n.al, d = n.v - (n.dv || 0); n.dv = Math.abs(d) < 1 || !n.dv ? (n.k > 1 && n.dv ? n.dv + d * 0.45 : n.v) : n.dv + d * 0.45; if (Math.abs(n.v - n.dv) < Math.max(1, n.v * 0.01)) n.dv = n.v; const s = lab(Math.round(n.dv));
+    let a = 1, sc = 1, x = px, y = py; if (n._sk) { const u = (G.t - n._sk.t) / 7; if (u >= 1) { n.t = 99; return; } if (u > 0) { const e = u * u; x += (n._sk.to.x - x) * e; y += (n._sk.to.y - y) * e; sc = 1 - 0.5 * e; a = 1 - 0.5 * e; } }
+    ctx.save(); ctx.translate(x, y); ctx.scale(iz, iz);
+    if (n.al) { const o = q > 16 ? (q - 16) / 8 : 0; if (o >= 1) { n.t = 99; ctx.restore(); return; } ndraw(ctx, s, 'ally', 15, { t, s0: 1.3, a: 0.8 * (1 - o) }); ctx.restore(); return; }
+    if (n._is) { issen(ctx, n, s); ctx.restore(); return; }
+    const life = crit ? 22 : 18, o = !n._sk && q > life ? (q - life) / 7 : 0; if (o >= 1) { n.t = 99; ctx.restore(); return; } const st = crit ? 'crit' : 'ink', h = (crit ? 44 : 30) * big(n) * (n.r2 || 1) * (n.kl ? 1.1 : 1) * hold(n, q), pch = n.k > 1 && q < 9 ? 1 + 0.3 * Math.exp(-q / 2.2) : 1, jx = q < 6 ? Math.sin(q * 2.9 + n.sd * 9) * 2.4 * (1 - q / 6) : 0;
+    ctx.translate(jx, -o * 12); ctx.rotate(-0.07); const w = wOf(s, st, h);
+    if (crit && n.bt !== undefined && G.t - n.bt < 11) { const b = G.t - n.bt, e = 1 - Math.pow(1 - Math.min(1, b / 4), 3); spr(ctx, 'burst_' + 'abc'[(n.sd * 3) | 0], 0, 0, Math.max(w * 1.35, h * 2.4) * (0.55 + 0.5 * e), { a: a * (b < 4 ? 0.92 : 0.92 * (1 - (b - 4) / 7)), rot: n.sd * 0.6 - 0.3 }); }
+    if (n.kl && G.t - n.kl < 14) { const b = G.t - n.kl; for (let i = 0; i < 7; i++) { const an = i * 0.9 + n.sd * 6, r = h * (0.5 + b * 0.13); spr(ctx, 'sh' + i % 6, Math.cos(an) * r * 1.6, Math.sin(an) * r + b * b * 0.09, 12 + i % 3 * 5, { a: a * (1 - b / 14), rot: an + b * 0.25, col: i % 3 ? '#140d0a' : '#c3231a' }); } }
+    ctx.save(); ctx.scale(sc * pch, sc * pch); ndraw(ctx, s, st, h, { t, s0: crit ? 2.3 : 1.7, stg: crit ? 0.7 : 0, a: a * (1 - o), sd: n.sd }); ctx.restore();
+    if (crit && !n._sk && n === IK._kp) { const e = slam(Math.max(0, t - 2), 2.2); if (t >= 2) { const K1 = kai(); if (K1) { const kw = 48 * e * Math.sqrt(hold(n, q)), kh = kw * K1.height / K1.width; ctx.save(); ctx.translate(-w * 0.5 - 8, -h * 0.6); ctx.rotate(-0.12); ctx.globalAlpha = 1 - o; ctx.drawImage(K1, -kw / 2, -kh / 2, kw, kh); ctx.restore(); } } }
+    ctx.restore(); }
+  let KAI = null; const kai = () => { if (KAI || !FXA) return KAI; const r = FR.k_kaishin, p = 10, k = 1; KAI = document.createElement('canvas'); KAI.width = r[2] * k + p * 2; KAI.height = r[3] * k + p * 2; const g = KAI.getContext('2d'), A1 = tcrop('k_kaishin', r, '#fff4e0'), B1 = tcrop('k_kaishin', r, '#b5160f'); for (let i = 0; i < 16; i++) g.drawImage(A1, p + Math.cos(i / 16 * 6.283) * 6, p + Math.sin(i / 16 * 6.283) * 6); g.drawImage(B1, p, p); return KAI; };
+   
+  function issen(ctx, n, s) { const t = G.t - n._is, L = 31; if (t >= L) { n.t = 99; return; } const h = 64, w = wOf(s, 'iss', h), cutAt = 16, e = t < cutAt ? 0 : 1 - Math.exp(-(t - cutAt) / 5), a = t > 21 ? 1 - (t - 21) / 10 : 1;
+    ctx.rotate(-0.09); const body = () => { spr(ctx, 'brush_a', w * 0.04, h * 0.05, w * 1.75, { q: Math.min(1, (t + 1) / 4), a: 0.94 * a }); ndraw(ctx, s, 'iss', h, { t: t - 1, s0: 2.7, stg: 0.6, a, sd: n.sd }); };
+    if (t < cutAt) body(); else cut2(ctx, -0.42, sg => [sg * 8 * e, sg * (3 + 8 * e + (t - cutAt) * 0.5), sg * 0.045 * e], body, Math.max(0, 1 - (t - cutAt) / 8) * a, w * 1.1);
+    if (t >= cutAt - 2 && t < cutAt + 6) { const u = t - cutAt + 2; ctx.save(); ctx.rotate(-0.42); blade(ctx, w * 1.7, 5, Math.min(1, u / 2.5), Math.max(0, (u - 2) / 6), 1); ctx.restore(); }
+    if (t >= 3) stampI(ctx, -w * 0.5 - 12, -h * 0.78, 92 * slam(t - 3, 2.4), a); }
+  let ISK = null; function stampI(ctx, x, y, w, a) { if (!ISK) { const A1 = issT('#fff6e4'), B1 = issT('#b5160f'); if (!A1) return; const p = Math.round(ISS.width * 0.05), q = ISS.width * 0.026; ISK = document.createElement('canvas'); ISK.width = ISS.width + p * 2; ISK.height = ISS.height + p * 2; const g = ISK.getContext('2d'); for (let i = 0; i < 16; i++) g.drawImage(A1, p + Math.cos(i / 16 * 6.283) * q, p + Math.sin(i / 16 * 6.283) * q); g.drawImage(B1, p, p); }
+    w *= 1.1; const h = w * ISK.height / ISK.width; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08); ctx.globalAlpha = cl(a, 0, 1); ctx.drawImage(ISK, -w / 2, -h / 2, w, h); ctx.restore(); }
+   
+  function total(ctx, n, iz, px, py) { const t = G.t - n.tb, L = n._off ? Math.min(46, n._off - n.tb + 7) : 46; if (t >= L) { n.t = 99; return; } if (t < 0) return; const u = Math.min(1, t / 9), v = Math.round(n.v * (0.3 + 0.7 * (1 - Math.pow(1 - u, 2)))), s = lab(t >= 9 ? n.v : v), h = 58 + Math.min(20, n._sm * 1.3), w = wOf(lab(n.v), 'gold', h), a = t > L - 9 ? (L - t) / 9 : 1;
+    if (t >= 9 && !n._hit) { n._hit = 1; G.SC.shake = Math.max(G.SC.shake || 0, 5); if (n.iss) IK.flash(); } const p = t >= 9 ? 1 + 0.34 * Math.exp(-(t - 9) / 2.4) : 1, jx = t >= 9 && t < 17 ? Math.sin(t * 2.7) * 3 * (1 - (t - 9) / 8) : 0;
+    ctx.save(); ctx.translate(px, py); ctx.scale(iz, iz); ctx.rotate(-0.08); ctx.translate(jx, 0); const body = () => { spr(ctx, 'brush_b', w * 0.05, h * 0.16, w * 1.62, { q: Math.min(1, (t + 1) / 5), a: 0.92 * a, rot: 0.1 }); ctx.save(); ctx.scale(p, p); ndraw(ctx, s, 'gold', h, { t, s0: 2.6, stg: 0.8, a, sd: n.sd }); ctx.restore(); };
+    if (n.iss && t >= 24) { const e = 1 - Math.exp(-(t - 24) / 6); cut2(ctx, -0.36, sg => [sg * 8 * e, sg * (3 + 8 * e + (t - 24) * 0.5), sg * 0.04 * e], body, Math.max(0, 1 - (t - 24) / 9) * a, w * 1.1); if (t < 31) { ctx.save(); ctx.rotate(-0.36); blade(ctx, w * 1.6, 5, Math.min(1, (t - 23) / 2.5), Math.max(0, (t - 25) / 6), 1); ctx.restore(); } } else body();
+    if (t >= 9 && t < 21) { const b = t - 9; for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283 + n.sd, r = h * (0.7 + b * 0.11); spr(ctx, (i % 3 ? 'p0' : 'p1') + i % 4, Math.cos(an) * r * 2, Math.sin(an) * r * 0.9, 10 + i % 4 * 4, { a: a * (1 - b / 12), rot: an + 1.57, col: i % 2 ? '#1a0f0a' : '#ffbf45' }); } }
+    if (t >= 6) { const z = slam(t - 6, 2.2); if (n.iss) stampI(ctx, -w * 0.5 - 20, -h * 0.72, 96 * z, a); else stampK(ctx, 'k_go', -w * 0.5 - 20, -h * 0.36, 38 * z, '#fff4e0', a, -0.1, 1); }
     ctx.restore(); }
    
   let flashT = -99; IK.flash = () => { if (G.t - flashT > 30) flashT = G.t; };
    
-  const d0 = DN.draw; DN.draw = function (Z) { if (!IK.on || !ATL) return d0.call(this, Z); const ctx = G.ctx, keep = [], ink = []; for (const n of G.NUMS) { if (!n.hurt && !n.gold && !n.col && typeof n.v === 'number' && !n.txt) ink.push(n); else keep.push(n); }
-    if (ink.length > IK.max) for (const n of ink.slice(0, ink.length - IK.max)) n.t = Math.max(n.t, 46);
-    for (const n of ink) { if (n.crit && n._kl && !n._fl && n.t < 2) { n._fl = 1; IK.flash(); } try { inkNum(ctx, n, Z); } catch (x) { if (!IK.err) { IK.err = String(x && x.stack || x); console.warn("ink", x); } } }
-    const all = G.NUMS; G.NUMS = keep; try { d0.call(this, Z); } finally { G.NUMS = all; } return true; };
+   
+  const d0 = DN.draw; let PEND = null; DN.draw = function (Z) { if (!IK.on || !ATL) return d0.call(this, Z); PEND = { Z, m: G.ctx.getTransform(), t: G.t }; return true; };
+  IK.late = function () { const P0 = PEND; PEND = null; if (!P0 || G.t - P0.t > 2) return; const ctx = G.ctx; ctx.save(); ctx.setTransform(P0.m); try { paint(P0.Z); } finally { ctx.restore(); } };
+  function paint(Z) { const ctx = G.ctx, keep = [], L = [], AL = [], T = []; for (const n of G.NUMS) { if (n._mg) { n.t = 99; continue; } if (n.hurt || n.gold || n.col || typeof n.v !== 'number' || n.txt) { keep.push(n); continue; } if (n.tb === undefined) Object.assign(n, { k: 1, tb: G.t, th: G.t, sd: Math.random(), al: n._al }); if (n.t < 90) n.t = 0; (n._sm ? T : n.al ? AL : L).push(n); }
+    const iz = 1 / Z, m = ctx.getTransform(), D = G.DPR || 2, sy = y => (m.d * y + m.f) / D, sx = x => (m.a * x + m.e) / D, HX = 0.355 * G.LW + (G.SAFE.l || 0), HR = 0.625 * G.LW - (G.SAFE.r || 0), low = (y, h, x, w) => { const hp = h * m.d / D, tp = (G.SAFE.t || 0) + (x !== undefined && (sx(x - w / 2) < HX || sx(x + w / 2) > HR) ? 80 : 40) + hp / 2, s = sy(y); return s < tp ? y + (tp - s) * D / m.d : y; }, inx = (x, l, r) => { const s = sx(x), q = cl(s, l, r); return x + (q - s) * D / m.a; };
+    const topY = (e, n) => { if (e.boss || e.bb || !e.type) return e.y + n.hy; const s = G.SC.depth(e.y); return Math.min(e.y + n.hy, e.y - G.HERO_H * (e.ratio || 1) * (G.EDK ? G.EDK(e) : 1) * s - 7); };
+    if (AL.length > 5) for (const n of AL.slice(0, AL.length - 5)) n.t = 99;
+     
+    L.sort((a, b) => (b._is ? 1 : 0) - (a._is ? 1 : 0) || b.v - a.v); IK._kp = L.filter(n => n.crit && !n._is).sort((a, b) => b.tb - a.tb)[0]; const P = [], BT = Object.values((G.UI && G.UI.B) || {}).filter(b => b && b.r && b.x != null), onBtn = (x, y, w, h) => { const X = sx(x), Y = sy(y), W = w * m.a / D / 2, HH = h * m.d / D / 2; return BT.some(b => Math.hypot(Math.max(0, Math.abs(b.x - X) - W), Math.max(0, Math.abs(b.y - Y) - HH)) < b.r); }; let rk = 0;
+    for (const n of T) { const h = (58 + Math.min(20, n._sm * 1.3)) * iz, w = (wOf(lab(n.v), 'gold', h / iz) + 60) * iz; n.qx = inx(n.x, G.LW * 0.3, G.LW * 0.66); n.qy = low(n.y, h * 1.9, n.qx, 0); P.push({ x: n.qx - 20 * iz, y: n.qy, w, h: h * 1.15 }); }    
+    for (const n of L) { const e = n.e, act = G.t - n.th < 5; n.rs = n._is ? 1 : rk === 0 ? 1.12 : L.length < 3 ? 0.86 : [0, 0.76, 0.64][rk] || 0.54; if (rk > 3 && !n._is && !n._sk) { rk++; n._hide = 1; n.px = n.py = undefined; continue; } rk++; n.r2 = n.r2 === undefined ? n.rs : n.r2 + (n.rs - n.r2) * 0.3;
+      const st = n._is ? 'iss' : n.crit ? 'crit' : 'ink', h0 = n._is ? 64 : (n.crit ? 44 : 30) * big(n) * n.rs * hold(n, Math.max(0, G.t - n.th)), h = h0 * iz * 1.02, w = (wOf(lab(n.v), st, h0) + 10) * iz, bx = inx(e ? e.x : n.x, w * m.a / D / 2 + 10 + (G.SAFE.l || 0), G.LW - w * m.a / D / 2 - 10 - (G.SAFE.r || 0)), ht = h * (n._is ? 1.9 : 1), by = low((e ? topY(e, n) : n.y) - h * 0.5, ht, bx, w);
+        let bst = null; for (const [dx, dy] of [[0, 0], [0, -1], [0.62, -0.6], [-0.62, -0.6], [0.95, 0], [-0.95, 0], [0.5, -1.4], [-0.5, -1.4], [0, 0.9], [0, -2], [1.05, 0.8], [-1.05, 0.8], [-1.6, -0.3]]) { const x = bx + dx * w, y = low(by + dy * h, ht, x, w); if (P.some(o => Math.abs(o.x - x) < (o.w + w) * 0.52 && Math.abs(o.y - y) < (o.h + h) * 0.46) || onBtn(x, y, w, h)) continue; bst = [x, y]; break; }
+      if (!bst) { if (!act && !n._is) n.th = Math.min(n.th, G.t - 27); n._hide = 1; n.px = bx; n.py = by; continue; } n._hide = 0; P.push({ x: bst[0], y: bst[1], w, h }); n.px = n.px === undefined ? bst[0] : n.px + (bst[0] - n.px) * 0.45; n.py = n.py === undefined ? bst[1] : n.py + (bst[1] - n.py) * 0.45; n.x = n.px; n.y = n.py; }
+    const safe = f => { try { f(); } catch (x) { if (!IK.err) { IK.err = String(x && x.stack || x); console.warn('ink', x); } } };
+    for (const n of AL) safe(() => one(ctx, n, iz, (n.e ? n.e.x : n.x) + 26 * iz, (n.e ? n.e.y + n.hy : n.y) + 12 * iz)); for (let i = L.length - 1; i >= 0; i--) { const n = L[i]; if (n._hide) { if (G.t - n.th > 26 || n._sk) n.t = 99; continue; } safe(() => one(ctx, n, iz, n.px, n.py)); }
+    for (const n of T) { n.x = n.qx; n.y = n.qy; safe(() => total(ctx, n, iz, n.qx, n.qy)); }
+    const all = G.NUMS; G.NUMS = keep; try { d0.call(DN, Z); } finally { G.NUMS = all; } }
    
   const C = IK.combo;
-  (function hk() { if (!G.damageOni) return setTimeout(hk, 60); const dm = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const h0 = e && e.hp, n0 = G.NUMS.length, r = dm.apply(this, arguments);
+  (function hk() { if (!G.damageOni) return setTimeout(hk, 60); const dm = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const h0 = e && e.hp, r = dm.apply(this, arguments);
       if (e && e.hp < h0 && !(opt && opt.party)) { if (G.t - C.t > IK.keepT) C.n = 0;     C.n++; C.t = G.t; C.pop = G.t; C.hi = Math.max(C.hi, C.n); if (C.n === 30 || C.n === 50 || C.n === 100) C.lv = G.t; }
-      const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null; if (nn && big) nn._bg = 1; return r; }; })();
+      return r; }; })();
   const comboOn = () => C.n >= 3 && G.t - C.t <= IK.keepT;
   IK.expBonus = () => !comboOn() ? 0 : C.n >= 100 ? 0.3 : C.n >= 50 ? 0.2 : C.n >= 30 ? 0.1 : 0;    
    
-  const TIERS = [{ n: 0, lab: '#f4efe4', fill: null, rim: '#f4efe4', spark: null, dots: 4 }, { n: 10, lab: '#e8843a', fill: null, rim: '#e8843a', spark: null, dots: 6 }, { n: 30, lab: '#e0402e', fill: null, rim: '#e0402e', spark: '#e0402e', dots: 8 },
-    { n: 50, lab: '#e8b64a', fill: '#e8b64a', rim: '#2a1208', spark: '#ffd27a', dots: 10, kj: 1 }, { n: 100, lab: '#ffcf5a', fill: '#ffcf5a', rim: '#9e1b12', spark: '#ff8a3a', dots: 12, kj: 1 },
-    { n: 500, lab: '#fff3d6', fill: '#fff6e4', rim: '#d9a441', spark: '#fff0b0', dots: 14, kj: 1, glow: '#ffd98a' }, { n: 999, lab: '#ffcf5a', fill: '#1a0d08', rim: '#ffcf5a', spark: '#ff5a2a', dots: 16, kj: 1, glow: '#ff6a2a' }];
+  IK.side = function (n, v, q, a) { if (!ATL || !FXA) return; const ctx = G.ctx, x = G.LW - 150 - (G.SAFE.r || 0), y = G.LH * 0.42, s = lab(Math.round(v)), h = 44, w = wOf(s, 'gold', h), p = 1 + 0.28 * Math.exp(-q / 2.4);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.07); spr(ctx, 'brush_b', 4, 8, w * 1.6, { a: 0.9 * a, rot: 0.08 }); G.txt(n + ' 連擊', -w * 0.5, -h * 0.72, 12, '#ffe0a0', 'left', G.FONT_S, 900); ctx.scale(p, p); ndraw(ctx, s, 'gold', h, { a, sd: 0.3 }); ctx.restore(); };
+   
+  (function warm() { if (!ATL || !FXA || !ISS) return setTimeout(warm, 500); const Q = []; for (const st of ['ink', 'crit', 'ally', 'gold', 'iss']) for (const ch of '0123456789.萬') Q.push([st, ch]); (function go() { const q = Q.shift(); if (!q) { kai(); return; } glyph(q[0], q[1]); setTimeout(go, 60); })(); })();
+   
+  const TIERS = [{ n: 0, st: 'ink', lab: '#fbf3e0' }, { n: 10, st: 'ink', lab: '#e8843a' }, { n: 30, st: 'crit', lab: '#e0402e' }, { n: 50, st: 'gold', lab: '#ffc63a', kj: 1 }, { n: 100, st: 'gold', lab: '#ffd96a', kj: 1 }, { n: 500, st: 'iss', lab: '#fff3d6', kj: 1 }];
   const tierOf = n => { let i = 0; for (let k = 0; k < TIERS.length; k++) if (n >= TIERS[k].n) i = k; return i; };
-  const CN = new Map(); function cnum(n, ti) { const k = n * 8 + ti; let B = CN.get(k); if (!B) { if (CN.size > 60) CN.clear(); B = build(String(n), 70, TIERS[ti].fill, TIERS[ti].rim); CN.set(k, B); } return B; }
-  function cLabel(ctx, x, y, ti, tt, s) { const T = TIERS[ti], fl = tt < 8 ? 1 - tt / 8 : 0, w = (ti >= 3 ? 94 : 86) * (s || 1); spr(ctx, 'k_combo', x + 44, y + 52, w, { col: '#0c0908', a: 0.7, rot: -0.12 }); ctx.save(); if (T.glow) { ctx.shadowColor = T.glow; ctx.shadowBlur = 10 + fl * 14; }     spr(ctx, 'k_combo', x + 42, y + 50, w * (1 + fl * 0.18), { col: T.lab, rot: -0.12 }); ctx.restore(); }
-  function cRing(ctx, cx, cy, n, ti, pt) { const T = TIERS[ti]; if (pt > 14) return; const q = pt / 14, e = 1 - Math.pow(1 - q, 2);
-    for (let i = 0; i < T.dots; i++) { const an = i / T.dots * 6.283 + n * 0.7, r = 36 + e * (30 + ti * 6), dn = 0.25 + 0.75 * ((i * 5 + n) % 7) / 6; spr(ctx, 'p' + (i % 3 ? 0 : 1) + ((i + n) % 4), cx + Math.cos(an) * r * 1.3, cy + Math.sin(an) * r * 0.7, 5 + (1 - dn) * 7 + ti, { a: (1 - q) * dn * 0.9, rot: i % 3 ? 0 : an + 1.57 }); }
-    if (T.spark) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = T.spark; for (let i = 0; i < T.dots / 2; i++) { const an = -1.2 + i * 0.5 + n, r = 20 + e * (40 + ti * 8); ctx.globalAlpha = (1 - q) * 0.9; ctx.beginPath(); ctx.arc(cx + Math.cos(an) * r * 1.4, cy + Math.sin(an) * r * 0.8 - e * 10, 1.6 + ti * 0.3, 0, 6.283); ctx.fill(); } ctx.restore(); } }
-  function cKanji(ctx, x, y, n, ti, tt) { const T = TIERS[ti]; if (!T.kj) return; const big = tt < 26, sc = tt < 3 ? 2.4 - 1.4 * tt / 3 : tt < 6 ? 0.95 + 0.05 * (tt - 3) / 3 : 1, W = big ? (tt < 20 ? 96 : 96 - (tt - 20) * 7) * sc : 54, nx = x + 30 + String(n).length * 42, px = big ? nx + 50 - Math.min(1, Math.max(0, tt - 20) / 6) * 10 : nx + 34, py = big ? y - 40 : y - 48;
-    ctx.save(); ctx.translate(px, py); ctx.rotate(0.08); if (big) spr(ctx, 'brush_a', 6, 8, W * 1.4, { a: Math.min(1, tt / 2) * 0.85, rot: -0.1 }); spr(ctx, 'k_kiwami', 2, 3, W, { col: '#0c0908', a: 0.75 }); if (T.glow) { ctx.shadowColor = T.glow; ctx.shadowBlur = 14; } spr(ctx, 'k_kiwami', 0, 0, W, { col: T.lab }); ctx.restore();
-    if (tt < 4) { ctx.save(); ctx.globalAlpha = 0.18 * (1 - tt / 4); ctx.fillStyle = '#fff8e8'; ctx.fillRect(0, 0, G.LW, G.LH); ctx.restore(); } }
-  const CSTY = {
-    C1: { draw(ctx, x, y, n, ti, numTi, pt) { const hv = Math.min(3, ti); spr(ctx, 'arc', x + 96 + hv * 12, y + 36, 250 + hv * 30, { a: 0.88 }); const B = cnum(n, numTi), ps = pt < 6 ? 1 + 0.15 * (1 - pt / 6) : 1, tl = (n % 2 ? 1 : -1) * 0.044 * Math.max(0, 1 - pt / 10);
-        ctx.save(); ctx.translate(x + B.w * 0.5 - 10, y - 8); ctx.rotate(tl); if (TIERS[numTi].glow) { ctx.shadowColor = TIERS[numTi].glow; ctx.shadowBlur = 12; } blit(ctx, B, 0, 0, ps, 1, 0); ctx.restore(); },
-      brk(ctx, bt, x, y, n, ti) { if (bt > 40) return true; ctx.globalAlpha *= 1 - bt / 40; ctx.translate(0, bt * 0.8); spr(ctx, 'arc', x + 120, y + 36, 300, { a: 0.85 }); const B = cnum(n, ti); blit(ctx, B, x + B.w * 0.5 - 10, y - 8, 1, 1, 0); cLabel(ctx, x, y, ti, 99); } },
-    C2: { draw(ctx, x, y, n, ti, numTi, pt) { const q = Math.min(1, pt / 4), e = 1 - Math.pow(1 - q, 3), hv = Math.min(3, ti); ctx.save(); ctx.beginPath(); ctx.rect(x - 30, y - 80, (300 + hv * 30) * e, 200); ctx.clip(); spr(ctx, 'brush_a', x + 110, y + 18, 260 + hv * 36, { a: 0.9 }); if (ti >= 2) spr(ctx, 'brush_c', x + 120, y + 48, 220, { a: 0.7 }); ctx.restore();
-        const B = cnum(n, numTi); ctx.save(); if (TIERS[numTi].glow) { ctx.shadowColor = TIERS[numTi].glow; ctx.shadowBlur = 12; } blit(ctx, B, x + B.w * 0.5 - 10 - (1 - e) * 24, y - 6, 1, Math.min(1, 0.4 + e), 0); ctx.restore(); },
-      brk(ctx, bt, x, y, n, ti) { if (bt > 46) return true; ctx.globalAlpha *= 1 - Math.max(0, bt - 14) / 32; spr(ctx, 'brush_a', x + 110, y + 18, 300, { a: 0.9 * Math.max(0, 1 - bt / 30) }); const B = cnum(n, ti); blit(ctx, B, x + B.w * 0.5 - 10, y - 6 + bt * 0.3, 1, 1 - bt / 46, 0);
-        for (let i = 0; i < 14; i++) { const an = i * 2.4, r = bt * (1.4 + (i % 4) * 0.5); spr(ctx, 'p2' + (i % 4), x + 60 + (i - 7) * 16 + Math.cos(an) * r, y + 20 + Math.sin(an) * r * 0.5 + bt * bt * 0.02 * (1 + i % 3), 10 + (i % 3) * 5, { a: Math.min(1, bt / 4) * (1 - bt / 46), rot: i + bt * 0.1 }); } } } };
-  function drawCombo() { const ctx = G.ctx, on = comboOn(); if (!FXA) return;
-    { const b = IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', (G.SAFE.l || 0) + 30, G.LH * 0.46 + 58, 13, '#e8c76a', 'left', G.FONT_S, 900); }    
-    if (on) { if (!C.sty || C.n < C.last) C.sty = Math.random() < 0.5 ? 'C1' : 'C2'; C.last = C.n; const ti = tierOf(C.n); if (ti !== C.ti) { C.ti = ti; C.tiT = G.t; } C.show = 1; }
-    else if (!C.last) { C.show = 0; return; }
-    const x = (G.SAFE.l || 0) + 30, y = G.LH * 0.46, n = C.last, ti = C.ti || 0, S = CSTY[C.sty || 'C1'], idle = G.t - C.t, pt = G.t - C.pop, tt = G.t - (C.tiT || -999);
-    ctx.save();
-    if (!on) { const bt = idle - IK.keepT; if (bt < 0 || C.n < 3) { C.last = 0; C.show = 0; ctx.restore(); return; } const done = S.brk(ctx, bt, x, y, n, ti); ctx.restore(); if (done) { C.last = 0; C.show = 0; C.ti = 0; C.tiT = -999; } else C.show = 1; return; }
-    const warn = idle > IK.warnT ? (idle - IK.warnT) / (IK.keepT - IK.warnT) : 0; if (warn) { ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.cos(idle * 0.35)); ctx.translate(0, warn * 8); }
-    const numTi = tt < 10 ? Math.max(0, ti - 1) : ti;
-    S.draw(ctx, x, y, n, ti, numTi, pt); cLabel(ctx, C.sty === 'C2' ? x + 6 : x, C.sty === 'C2' ? y + 4 : y, ti, tt); cRing(ctx, x + 60, y - 4, n, ti, pt); cKanji(ctx, x, y, n, ti, tt);
-    ctx.restore(); }
-  (function hu() { if (!G.UI || !G.UI.draw || !G.PARTY || !G.PARTY.hud) return setTimeout(hu, 80);
-    const ph = G.PARTY.hud; G.PARTY.hud = function () { if (IK.on && C.show > 0.05) return; return ph.apply(this, arguments); };    
-    const ud = G.UI.draw; G.UI.draw = function () { const r = ud.apply(this, arguments); if (IK.on && G.mode === 'play') try { if (G.GLR && G.GLR.extra) G.GLR.extra(drawCombo); else drawCombo(); if (G.t - flashT < 3) { const c = G.ctx; c.save(); c.globalAlpha = 0.28 * (1 - (G.t - flashT) / 3); c.fillStyle = '#fffaf0'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } } catch (x) { } return r; }; })();
+  function drawCombo() { const ctx = G.ctx, on = comboOn(); if (!FXA || !ATL) return; if (on) { C.last = C.n; const ti = tierOf(C.n); if (ti !== C.ti) { if (ti > (C.ti || 0)) C.tiT = G.t; C.ti = ti; } } else if (!C.last) return;
+    const n = C.last, ti = C.ti || 0, T = TIERS[ti], idle = G.t - C.t, pt = G.t - C.pop, tt = G.t - (C.tiT === undefined ? -999 : C.tiT), pn = G.PARTY && G.PARTY.list ? G.PARTY.list.length : 0, x = (G.SAFE.l || 0) + 24, y = G.LH * (pn ? 0.36 + pn * 0.105 : 0.42);
+    let a = 1; if (!on) { const bt = idle - IK.keepT; if (bt < 0 || bt > 22 || C.n < 3) { C.last = 0; C.ti = 0; C.tiT = -999; return; } a = 1 - bt / 22; }
+    const s = String(n), up = tt < 22 ? 1 + 0.75 * Math.pow(1 - tt / 22, 2) : 1, h = 40 * up, p = pt < 8 ? 1 + 0.26 * Math.exp(-pt / 2.2) : 1, w = wOf(s, T.st, h);
+    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
+    if (tt < 16) { const e = 1 - Math.pow(1 - Math.min(1, tt / 5), 3); spr(ctx, 'burst_b', w * 0.5 + 10, 0, (w + 90) * (0.6 + 0.5 * e), { a: a * (tt < 6 ? 0.9 : 0.9 * (1 - (tt - 6) / 10)) }); }
+    ctx.save(); ctx.translate(w / 2, 0); ctx.rotate(-0.08); ctx.scale(p, p); ndraw(ctx, s, T.st, h, { t: tt < 22 ? tt : 99, s0: 2, a, sd: 0.3 }); ctx.restore();
+    spr(ctx, 'k_combo', w + 27, 10, 50, { col: '#0c0908', a: 0.75 * a, rot: -0.1 }); spr(ctx, 'k_combo', w + 26, 9, 50, { col: T.lab, a, rot: -0.1 });
+    if (T.kj && tt < 34) { const z = slam(tt, 2.6), b = tt > 24 ? 1 - (tt - 24) / 10 : 1; spr(ctx, 'k_kiwami', w + 72, -16, 62 * z, { col: '#fff4e0', a: a * b, rot: 0.08 }); spr(ctx, 'k_kiwami', w + 71, -17, 58 * z, { col: '#c3231a', a: a * b, rot: 0.08 }); }
+    const lf = on ? cl(1 - idle / IK.keepT, 0, 1) : 0; if (lf > 0) spr(ctx, 'brush_c', 58, 27, 124, { q: lf, a: 0.85 * a, col: ti >= 2 ? T.lab : '#fbf3e0' });
+    const b = IK.expBonus(); if (b) G.txt('經驗 +' + Math.round(b * 100) + '%', 2, 40, 11.5, '#ffe9b0', 'left', G.FONT_S, 900); ctx.restore(); }
+  (function hu() { if (!G.UI || !G.UI.draw) return setTimeout(hu, 80);
+    const ud = G.UI.draw; G.UI.draw = function () { try { IK.late(); } catch (x) { if (!IK.err) IK.err = String(x && x.stack || x); } const r = ud.apply(this, arguments); if (IK.on && G.mode === 'play') try { drawCombo(); if (G.t - flashT < 3) { const c = G.ctx; c.save(); c.globalAlpha = 0.28 * (1 - (G.t - flashT) / 3); c.fillStyle = '#fffaf0'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } } catch (x) { } return r; }; })();
    
   IK.noHit = true;
 })();
- 
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("209_inkfx.js："+(e&&e.message));console.error("209_inkfx.js",e)}
 try{(function(){
@@ -5894,6 +5823,7 @@ try{(function(){
 
 
 
+
 (function () {
   'use strict';
   const ctx = G.ctx, cv0 = G.cv, H = 853;
@@ -5915,10 +5845,8 @@ try{(function(){
     if (f.end || f.ending || f.gameClear) return TAG[6]; let c = 1; try { c = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; } catch (x) {} if (c > 12) return TAG[6]; let r = TAG[1]; for (const T of TAG) if (T[0] >= 1 && T[0] < 99 && c >= T[0]) r = T; return r; };
   const poem = k => { const T = k === 1 ? WAR : k === 2 ? MEMO : k === 3 ? TAG[0] : TT.tag(); return T[1] + T[2]; };
    
-  const FONT = { ok: false, css: '400 104px "Yuji Boku","Noto Serif TC","Songti TC",serif', V: { 淚: '涙', 黃: '黄', 黑: '黒', 沉: '沈', 翎: '令羽' }, M: {},
-    alt(h) { const v = FONT.V[h]; if (!v || !FONT.ok) return h; if (FONT.M[h] === undefined) { const w = q => { const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d', { willReadFrequently: true }); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 40px ' + q; g.fillText(h, 24, 24); return g.getImageData(0, 0, 48, 48).data.join(); }; FONT.M[h] = w('"Yuji Boku",serif') === w('serif') ? v : h; } return FONT.M[h]; },
-    load() { if (FONT.p) return FONT.p; const T = [...TAG, STORM, WAR, MEMO].map(t => t[1] + t[2]).join('') + Object.values(FONT.V).join('') + '從頭開始？保留進度覆寫並', s = [...new Set(T)].join(''); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Boku&display=swap&text=' + encodeURIComponent(s);
-      return (FONT.p = new Promise(r => { l.onload = () => document.fonts.load('400 40px "Yuji Boku"', s).then(L => { FONT.ok = L.length > 0; r(); }, r); l.onerror = () => r(); document.head.appendChild(l); })); } };
+  const FONT = { ok: false, css: '400 104px "OL Brush","Noto Serif TC","Songti TC",serif', V: { 沉: '沈', 翎: '令羽' }, alt: h => (FONT.ok && FONT.V[h]) || h,
+    load() { if (FONT.p) return FONT.p; if (!window.FontFace) return (FONT.p = Promise.resolve()); const f = new FontFace('OL Brush', 'url(a/home2/yujiboku.woff2?v=' + G.VER + ')'); return (FONT.p = f.load().then(q => { document.fonts.add(q); FONT.ok = true; }, () => {})); } };
   const TXC = new Map();    
 
    
@@ -6174,7 +6102,7 @@ try{(function(){
   const KEY = { 繼續旅程: 'continue', 開始旅程: 'start', 天下爭霸: 'conquest', 旅程回憶: 'journey', 從頭開始: 'restart' };
   let ITEMS = [], SEL = 0;
   function size() { const w = innerWidth, h = innerHeight, k = Math.min(G.DPR || 1, 1844 / w, 2.5) * Q, a = Math.round(w * k), b = Math.round(h * k); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } Z.fit(w, h); }
-  const write = k => { if (FX) FX.text(poem(k), FONT.css, { bold: FONT.ok ? .05 : .03 }, k); };
+  const write = k => { if (FX) FX.text(poem(k), FONT.css, { bold: FONT.ok ? .02 : .03 }, k); };
   function mount() { if (FX || tries > 3) return; cv = document.createElement('canvas'); cv.id = 'hmcv'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:#FBE8D8'; cv0.parentNode.insertBefore(cv, cv0); cv0.style.background = 'transparent';
     try { FX = engine(cv); } catch (e) { console.warn('home', e); FX = null; } if (!FX) { TT.bad = 1; cv.remove(); cv = null; cv0.style.background = ''; return; }
     const me = FX; stage(me); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (FX === me) { TT.leave(); tries++; } }); size(); me.ST.items = ITEMS; me.ST.sel = me.ST.prev = SEL; me.ST.mate = pickMate();
@@ -6195,7 +6123,7 @@ try{(function(){
     const Y = ROWS(L.length), r = D.L.brush, w = r[2] * Z.gs * Z.k(), h = 86 * Z.gs * Z.k(), x = Z.X(Z.gx(r[0])); return L.map((b, n) => Object.assign({}, b, { x, y: Z.Y(Z.gy(Y[n])) - h / 2, w, h })); };
   TT.conf = c => { CONF = c || null; };
    
-  TT.confText = function (c, B) { const S = FX && FX.ST; if (!S) return; const k = Z.k() / .48, a = Math.max(0, Math.min(1, (S.sp - .25) / .6)); if (S.ph !== 'idle' || a <= 0) return; const F = '"Yuji Boku",' + G.FONT_S, cx = B[0].x + B[0].w / 2, y = v => Z.Y(Z.gy(v)); ctx.save(); ctx.globalAlpha = a;
+  TT.confText = function (c, B) { const S = FX && FX.ST; if (!S) return; const k = Z.k() / .48, a = Math.max(0, Math.min(1, (S.sp - .25) / .6)); if (S.ph !== 'idle' || a <= 0) return; const F = '"OL Brush",' + G.FONT_S, cx = B[0].x + B[0].w / 2, y = v => Z.Y(Z.gy(v)); ctx.save(); ctx.globalAlpha = a;
     G.txt('從頭開始？', cx, y(236), 25 * k, '#231c18', 'center', F, FONT.ok ? 400 : 900); G.txt('目前：' + (c.c > 12 ? '全章完成' : '第 ' + c.c + ' 章') + '・Lv ' + c.lv + (c.pk ? '・巔峰 ' + c.pk : ''), cx, y(322), 14 * k, '#9a2a1a', 'center', G.FONT_S, 900);
     G.txt('舊進度會先備份一份，', cx, y(392), 12.5 * k, '#54453a', 'center', G.FONT_S, 700); G.txt('但新旅程會覆寫目前存檔。', cx, y(440), 12.5 * k, '#54453a', 'center', G.FONT_S, 700);
     B.forEach((b, i) => { const on = i === S.sel ? Math.min(1, S.selT / .24) : 0, m = (p, q) => Math.round(p + (q - p) * on); G.txt(b.n, cx, b.y + b.h / 2, 18 * k, `rgb(${m(35, 255)},${m(28, 243)},${m(24, 214)})`, 'center', F, FONT.ok ? 400 : 900); }); ctx.restore(); };
@@ -6647,6 +6575,7 @@ try{(function(){
 
 
 
+
 (function () {
   'use strict';
   const on = () => !!(G.SAVE && G.SAVE.data && G.SAVE.data.perf);
@@ -6658,7 +6587,7 @@ try{(function(){
     if (!G.render || !G.step || !G.drawWorld || !G.UI || !G.UI.draw) return setTimeout(hk, 200);
 
     setTimeout(() => {
-      wrap(G, 'step', 'step'); wrap(G, 'drawWorld', 'world'); wrap(G.UI, 'draw', 'ui'); if (G.DNUM) wrap(G.DNUM, 'draw', 'num');
+      wrap(G, 'step', 'step'); wrap(G, 'drawWorld', 'world'); wrap(G.UI, 'draw', 'ui'); if (G.INK && G.INK.late) wrap(G.INK, 'late', 'num'); else if (G.DNUM) wrap(G.DNUM, 'draw', 'num');
       const r0 = G.render; G.render = function () { const r = r0.apply(this, arguments); if (on()) { try { tick(); draw(); } catch (e) {} } return r; };
     }, 1500);
   })();
@@ -8799,15 +8728,6 @@ try{(function(){
 
 
 
-
-
-
-
-
-
-
-
-
 'use strict';
 (function () {
   const R = G.RPG, MB = G.MEIBUTSU, B = G.BOSS; if (!R || !MB || !B) return;
@@ -8815,7 +8735,7 @@ try{(function(){
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t });
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally;
   const KU = (p, fn) => { const k = G.RFX && G.RFX.KU; if (k) k(p, fn); };
-  const ON = () => MB.ON(), on = id => ON()[id], kk = it => 1 + ((it && it.lv) || 1) / 100;
+  const ON = () => MB.ON(), on = id => ON()[id], kk = it => 1 + Math.min(100, (it && it.lv) || 1) / 200;
   const GX = (k, a) => !!(G.GDFX && G.GDFX.ev(k, a));
 
 
@@ -8846,14 +8766,14 @@ try{(function(){
 
   const UQ = MB.UQ;
   const GD = {
-    gd_tyrfing: [['魔劍・提爾鋒', 'weapon', 'katana', ['crit', 'critD', 'atk', 'atk', 'spd'], [['ikari', 3], ['zan', 3]], '必定會心；每次出手扣自己 1% 生命；生命低於 30% 時傷害 +40%'], 120, 'gd_loki', '擊敗洛基'],
-    gd_gram: [['屠龍劍・格拉墨', 'weapon', 'nodachi', ['atk', 'critD', 'hp', 'crit', 'cdr'], [['zan', 3], ['shin', 3]], '對頭目傷害 +25%；頭目破綻、暈眩中命中時追加一斬 300%（3 秒一次）'], 120, 'gd_fenrir', '擊敗芬里爾'],
+    gd_tyrfing: [['魔劍・提爾鋒', 'weapon', 'katana', ['crit', 'critD', 'atk', 'atk', 'spd'], [['ikari', 3], ['zan', 3]], '必定會心，但會心傷害 −50%；每次出手扣自己 1% 生命；生命低於 30% 時傷害 +40%'], 120, 'gd_loki', '擊敗洛基'],
+    gd_gram: [['屠龍劍・格拉墨', 'weapon', 'nodachi', ['atk', 'critD', 'hp', 'crit', 'cdr'], [['zan', 3], ['shin', 3]], '對頭目傷害 +12%；頭目破綻、暈眩中命中時追加一斬 100%（3 秒一次）'], 120, 'gd_fenrir', '擊敗芬里爾'],
     gd_helscythe: [['冥冰鐮', 'weapon', 'naginata', ['atk', 'hp', 'critD', 'def', 'crit'], [['hyo', 3], ['kon', 3]], '重擊在地上留下冰痕 2 秒：踩到的敵人被冰霜減速、每 0.3 秒受 30% 傷害'], 120, 'gd_hel', '擊敗赫爾'],
     gd_gungnir: [['永恆之槍・昆古尼爾', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'cdr'], [['rai', 3], ['ha', 3]], '裝備技「天槍」（冷卻 60 秒）：槍升上天空，往前方砸下，中範圍炸裂 800%（地裂碎石）'], 200, 'gd_trial_all', '奧丁試煉全勝'],
     gd_ullr: [['烏勒爾之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'spd', 'mf'], [['kaze', 3], ['un', 3]], '普攻改為追魂箭（自動追蹤）；越遠的敵人傷害越高（最多 +40%）'], 120, 'gd_summit', '擊敗赫拉斯瓦爾格'],
     gd_mjolnir: [['雷神之鎚（雷彈）', 'weapon', 'teppo', ['atk', 'cdr', 'critD', 'crit', 'gf'], [['rai', 3], ['den', 3]], '子彈化為雷彈：命中時連鎖電擊附近 3 名敵人，各 60%'], 120, 'gd_jorm', '擊敗耶夢加得'],
     gd_aegis: [['恐懼之盔', 'head', null, ['hp', 'def', 'hp', 'cdr', 'ls'], [['goho', 3], ['kon', 3]], '受擊時，周圍每名敵人 10% 機率陷入恐懼 1 秒（停止行動）【英靈殿套裝】'], 80, 'gd_meadow', '擊敗希格倫'],
-    gd_jarn: [['雷神鐵手套', 'hands', null, ['atk', 'crit', 'critD', 'def', 'hp'], [['rai', 3], ['den', 3]], '連段第 4 下起，每下追加落雷 80%【英靈殿套裝】'], 80, 'gd_jorm', '擊敗耶夢加得'],
+    gd_jarn: [['雷神鐵手套', 'hands', null, ['atk', 'crit', 'critD', 'def', 'hp'], [['rai', 3], ['den', 3]], '連段第 4 下起，每下追加落雷 20%【英靈殿套裝】'], 80, 'gd_jorm', '擊敗耶夢加得'],
     gd_megin: [['力量腰帶', 'body', null, ['def', 'hp', 'atk', 'hp', 'ls'], [['ikari', 3], ['goho', 3]], '生命越低傷害越高（最多 +30%）【英靈殿套裝】'], 80, 'gd_crystal', '擊敗奧斯林'],
     gd_sleipnir: [['八足神駒蹄', 'feet', null, ['spd', 'cdr', 'hp', 'def', 'crit'], [['kaze', 3], ['toki', 3]], '翻滾距離 +30%；翻滾後 1 秒移動速度 +20%【英靈殿套裝】'], 80, 'gd_hel', '擊敗赫爾'],
     gd_draupnir: [['金環・德羅普尼爾', 'charm', null, ['mf', 'gf', 'atk', 'crit', 'hp'], [['un', 3], ['en', 3]], '擊殺時 20% 機率多掉一份錢'], 60, 'gd_end', '外傳通關'],
@@ -8887,19 +8807,19 @@ try{(function(){
     const hero = e && e.st !== 'dead' && !e.ally && !(opt && (opt.party || opt.rune)) && !G._bleedTick && !e.kz && !e.fake && !e.scl && !e.lnk && !e.soul;
     if (!hero) return do0.apply(this, arguments); let up = 0; const lo = H.hp / Math.max(1, H.hpMax);
     if (on('gd_tyrfing')) { fc = true; if (lo < 0.3) up += 0.4 * kk(on('gd_tyrfing')); }
-    if (on('gd_gram') && (e.bb || e.boss)) up += 0.25 * kk(on('gd_gram'));
+    if (on('gd_gram') && (e.bb || e.boss)) up += 0.12 * kk(on('gd_gram'));
     if (on('gd_ullr') && G.WPN.curId() === 'yumi') up += Math.min(0.4, Math.hypot(e.x - H.x, e.y - H.y) / (HH() * 8) * 0.4) * kk(on('gd_ullr'));
     if (on('gd_megin')) up += 0.3 * (1 - lo) * kk(on('gd_megin'));
     if (up && G.DZ && G.DZ.add) G.DZ.add(up);
-    const h0 = e.hp, r = do0.call(this, e, mult, big, fc, opt); if (!(e.hp < h0)) return r;
+    const h0 = e.hp, S0 = R.S, cdT = on('gd_tyrfing') && S0 ? Math.min(50, S0.critD - 100) : 0; if (cdT) S0.critD -= cdT; let r; try { r = do0.call(this, e, mult, big, fc, opt); } finally { if (cdT) S0.critD += cdT; } if (!(e.hp < h0)) return r;
     try {
       if (on('gd_tyrfing') && ready('tyr', 0.33)) { GX('tyr', e); if (H.hp > H.hpMax * 0.02) H.hp = Math.max(1, H.hp - Math.round(H.hpMax * 0.01)); }
-      if (on('gd_gram') && (e.bb || e.boss) && (e.open > 0 || e.dizzy || e.stun > 0 || e.an === 'stunned') && ready('gram', 3)) { G.STORY.later(5, () => { rd(e, 3 * kk(on('gd_gram'))); GX('gram', e) || KU('moon', () => G.KF.scar && G.KF.scar(e.x, e.y, 1.2, 3)); }); }
+      if (on('gd_gram') && (e.bb || e.boss) && (e.open > 0 || e.dizzy || e.stun > 0 || e.an === 'stunned') && ready('gram', 3)) { G.STORY.later(5, () => { rd(e, 1.0 * kk(on('gd_gram'))); GX('gram', e) || KU('moon', () => G.KF.scar && G.KF.scar(e.x, e.y, 1.2, 3)); }); }
       if (on('gd_helscythe') && big && G.WPN.curId() === 'naginata' && ready('ice', 0.5)) { const c = { x: e.x, y: e.y, t: 0, life: 120 }; c.gx = GX('ice', c); ICE.push(c); }
       if (on('gd_mjolnir') && G.WPN.curId() === 'teppo' && ready('mj', 0.25)) { let p = e; const hit = [e];
         for (let i = 0; i < 3; i++) { let b = null, bd = HH() * 3.2; for (const q of G.E) if (alive(q) && !hit.includes(q)) { const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; b = q; } } if (!b) break;
           { const o = { k: 'bolt', x0: p.x, y0: p.y - HH() * 0.5, x1: b.x, y1: b.y - HH() * 0.5, t: 0, life: 10 }; GX('chain', o) || FXL.push(o); } rd(b, 0.6 * kk(on('gd_mjolnir'))); hit.push(b); p = b; } }
-      if (on('gd_jarn') && ((H.combo || 0) >= 3 || (G.INK && G.INK.combo.n >= 3 && G.t - G.INK.combo.t <= 110)) && ready('jarn', 0.22))     { rd(e, 0.8 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
+      if (on('gd_jarn') && ((H.combo || 0) >= 3 || (G.INK && G.INK.combo.n >= 3 && G.t - G.INK.combo.t <= 110)) && ready('jarn', 0.22))     { rd(e, 0.2 * kk(on('gd_jarn'))); GX('jarn', e) || KU('moon', () => G.KF.bolt && G.KF.bolt(e.x, e.y - HH() * 4, e.x, e.y - HH() * 0.2, 10, 3)); }
     } catch (x) { console.warn('gd uq', x); }
     return r; };
 
@@ -10495,20 +10415,20 @@ try{(function(){
       P(40, '刀術', '攻擊 +5%', { atkP: 5 }, 1), P(50, '堅忍', '防禦 +8%', { defP: 8 }, 1), P(60, '一意專心', '同一把武器連續用 30 秒後，全傷害 +20%、招式冷卻 −20%', { rt: 'ichii' }, 1),
       P(70, '不屈', '受到致命傷害時留 1 點生命（冷卻 90 秒）', { rt: 'fukutsu' }, 1), P(80, '百戰', '全抗 +10%', { res: 10 }, 1), P(90, '一心一念', '職業經驗獲得 +30%', { jxpP: 30 }),
       P(100, '心技體', '攻擊、防禦、生命 +5%', { atkP: 5, defP: 5, hpP: 5 }, 1)] },
-    { id: 'kensei', n: '劍聖', fac: '光', role: '技巧・會心', max: 100, req: ['samurai', 1, 2], per: { crit: 0.15, critD: 0.5, cdr: 0.1 }, perT: '會心率 +0.15%、會心傷害 +0.5%、冷卻 −0.1%', ab: [
+    { id: 'kensei', n: '劍聖', fac: '光', role: '技巧・會心', max: 100, req: ['samurai', 1, 2], per: { crit: 0.1, critD: 0.3, cdr: 0.05 }, perT: '會心率 +0.1%、會心傷害 +0.3%、冷卻 −0.05%', ab: [
       P(10, '明鏡', '會心率 +5%', { crit: 5 }), P(20, '流水', '閃身後 2 秒內，下一擊必定會心', { rt: 'j2_ryusui' }), P(30, '心眼', '對頭目的會心傷害 +20%', { rt: 'j2_shingan' }, 1),
       P(40, '疾風', '冷卻縮減 +8%', { cdr: 8 }), P(50, '連綿', '普攻最後一段傷害 +20%', { rt: 'j2_renmen' }), P(60, '一刀', '每 10 秒，下一個招式必定會心，傷害 +50%', { rt: 'j2_itto' }, 1),
-      P(70, '破綻', '會心時 15% 讓敵人破防 2 秒（受到傷害 +15%）', { rt: 'j2_haten' }), P(80, '殘心', '擊殺時所有招式冷卻 −1 秒', { rt: 'j2_zanshin' }), P(90, '達人', '會心傷害 +25%', { critD: 25 }),
+      P(70, '破綻', '會心時 15% 讓敵人破防 2 秒（受到傷害 +15%）', { rt: 'j2_haten' }), P(80, '殘心', '擊殺時所有招式冷卻 −1 秒', { rt: 'j2_zanshin' }), P(90, '達人', '會心傷害 +15%', { critD: 15 }),
       P(100, '劍聖之境', '會心時追加一道藍白水刃斬擊（50%）', { rt: 'j2_mizu' }, 1)] },
     { id: 'shura', n: '修羅', fac: '闇', role: '狂攻・吸血', max: 100, req: ['samurai', 1, 2], per: { atkP: 0.3, ls: 0.03 }, perT: '攻擊 +0.3%、吸血 +0.03%', ab: [
       P(10, '怒氣', '生命每少 10%，傷害 +3%', { rt: 'j2_ikari' }), P(20, '嗜血', '擊殺時回 2% 生命', { rt: 'j2_shiketsu' }), P(30, '血祭', '招式消耗 3% 生命，傷害 +25%', { rt: 'j2_kessai' }, 1),
       P(40, '猛攻', '攻擊速度 +15%', { aspd: 15 }), P(50, '捨身', '防禦 −10%，攻擊 +12%', { defP: -10, atkP: 12 }), P(60, '死戰', '受到致命傷害時留 1 點生命（每場戰鬥 1 次）', { rt: 'j2_shisen' }, 1),
       P(70, '追擊', '對生命低於 30% 的敵人傷害 +20%', { rt: 'j2_tsuigeki' }), P(80, '狂血', '吸血 +3%', { ls: 3 }), P(90, '破軍', '對精英、頭目傷害 +15%', { rt: 'j2_hagun' }),
       P(100, '修羅暴走', '生命低於 30% 時暴走 10 秒：攻速 +30%、吸血加倍（冷卻 90 秒）', { rt: 'j2_bousou' }, 1)] },
-    { id: 'amaterasu', n: '天照', fac: '光', role: '守護・支援', max: 100, req: ['samurai', 1, 2], per: { hpP: 0.3, regen: 0.002, allyDmg: 0.2 }, perT: '生命 +0.3%、每秒回復 +0.002%、夥伴傷害 +0.2%', ab: [
-      P(10, '日輪', '受到的傷害 −5%', { dr: 5 }), P(20, '慈光', '夥伴受到的傷害 −10%', { rt: 'j2_jikou' }), P(30, '天岩戶', '生命低於 40% 時展開光盾，吸收最大生命 20%（冷卻 60 秒）', { rt: 'j2_iwato' }, 1),
+    { id: 'amaterasu', n: '天照', fac: '光', role: '守護・支援', max: 100, req: ['samurai', 1, 2], per: { hpP: 0.5, regen: 0.002, allyDmg: 0.2 }, perT: '生命 +0.5%、每秒回復 +0.002%、夥伴傷害 +0.2%', ab: [
+      P(10, '日輪', '受到的傷害 −10%', { dr: 10 }), P(20, '慈光', '夥伴受到的傷害 −10%', { rt: 'j2_jikou' }), P(30, '天岩戶', '生命低於 40% 時展開光盾，吸收最大生命 20%（冷卻 60 秒）', { rt: 'j2_iwato' }, 1),
       P(40, '晨曦', '藥水回復量 +30%', { rt: 'j2_shoko' }), P(50, '堅守', '受擊後 2 秒內受到的傷害 −15%', { rt: 'j2_kenshu' }), P(60, '御光', '每 15 秒自動淨化一次負面狀態', { rt: 'j2_mikou' }, 1),
-      P(70, '照拂', '附近夥伴每秒回 1% 生命', { rt: 'j2_shoufu' }), P(80, '暖光', '使用藥水時，附近夥伴也回復一半的量', { rt: 'j2_danko' }), P(90, '長生', '生命 +10%', { hpP: 10 }),
+      P(70, '照拂', '附近夥伴每秒回 1% 生命', { rt: 'j2_shoufu' }), P(80, '暖光', '使用藥水時，附近夥伴也回復一半的量', { rt: 'j2_danko' }), P(90, '長生', '生命 +15%', { hpP: 15 }),
       P(100, '大御神', '倒下時復活一次（50%），腳下留日輪 8 秒：敵人灼傷、我方回血', { rt: 'j2_omikami' }, 1)] },
     { id: 'myoo', n: '明王', fac: '闇', role: '坦・鎮壓', max: 100, req: ['samurai', 1, 2], per: { dr: 0.3, hpP: 0.5 }, perT: '減傷 +0.3%（突破上限）、生命 +0.5%', ab: [
       P(10, '鐵身', '生命 +8%', { hpP: 8 }), P(20, '怒目', '命中時 5% 讓敵人暈眩 1.5 秒（頭目 0.5 秒）', { rt: 'j2_dokume' }), P(30, '金剛不壞', '生命低於 50% 時，受到的傷害再 −15%', { rt: 'j2_kongou' }, 1),
@@ -10611,8 +10531,8 @@ try{(function(){
 
   const os0 = GR.onSkill; GR.onSkill = function (a, s, key) { const r = os0.apply(this, arguments); const f = F();
     try { if (f.j2_tenka && s && J.last && J.last !== s.id) { J.tenkaT = G.t + 300; KU('holy', () => G.KF.aura(40)); } if (s) J.last = s.id;
-      if (f.j2_kessai && H.hp > H.hpMax * 0.05) { H.hp -= Math.round(H.hpMax * 0.03); a.gm = (a.gm || 1) * 1.25; }
-      if (f.j2_itto && G.t >= J.ittoCd) { a._itto = 1; a.gm = (a.gm || 1) * 1.5; J.ittoCd = G.t + 600; }
+      if (f.j2_kessai && H.hp > H.hpMax * 0.05) { H.hp -= Math.round(H.hpMax * 0.03); a.gm = (a.gm || 1) + 0.25; }
+      if (f.j2_itto && G.t >= J.ittoCd) { a._itto = 1; a.gm = (a.gm || 1) + 0.5; J.ittoCd = G.t + 600; }
       if (J.goma && key) { J.goma = 0; G.STORY.later(1, () => { if (H.cd && H.cd[key]) H.cd[key] = Math.round(H.cd[key] * 0.5); }); }
       if (f.j2_shinsetsu && s && (s.t === '奧義' || /秘傳/.test(s.t || ''))) G.STORY.later(40, () => { for (const q of G.E) if (alive(q) && Math.hypot(q.x - H.x, q.y - H.y) < HH() * 3) q.stun = Math.max(q.stun || 0, 60); });
     } catch (x) {} return r; };
@@ -12683,7 +12603,7 @@ try{(function(){
     ol_cuirass: [['阿基里斯的胸甲', 'body', null, ['def', 'hp', 'def', 'hp', 'ls'], [['goho', 3], ['ikari', 3]], '【奧林匹斯的庇護】'], 10, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
     ol_bracer: [['赫菲斯托斯的護臂', 'hands', null, ['def', 'atk', 'atk', 'crit', 'hp'], [['rai', 3], ['zan', 3]], '【奧林匹斯的庇護】'], 10, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
     ol_greaves: [['赫耳墨斯的脛甲', 'feet', null, ['def', 'spd', 'spd', 'hp', 'cdr'], [['kaze', 3], ['toki', 3]], '【奧林匹斯的庇護】'], 10, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
-    ol_pelion: [['佩利翁之槍', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'spd'], [['rai', 3], ['ha', 3]], '阿基里斯的長槍。重擊（第三段）固定連續發動三次；普攻擊退 ×1.5、判定範圍 +20%'], 20, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
+    ol_pelion: [['佩利翁之槍', 'weapon', 'yari', ['atk', 'atk', 'critD', 'crit', 'spd'], [['rai', 3], ['ha', 3]], '阿基里斯的長槍。重擊（第三段）固定連續發動三次（後兩下各 40%）；普攻擊退 ×1.5、判定範圍 +20%'], 20, 'olk', 'ol_temple', '在奧林匹斯神殿聽完眾神的委託'],
     vp_alucard: [['阿魯卡多之劍', 'weapon', 'katana', ['atk', 'crit', 'critD', 'spd', 'ls'], [['zan', 3], ['ikari', 3]], '細劍。攻擊速度 +30%；重擊命中回復 5% 生命'], 20, 'vpk', 'vp_end', '外傳二通關'],
     vp_ring: [['閃爍的金戒指', 'charm', null, ['crit', 'hp', 'critD', 'atk', 'hp'], [['un', 3], ['en', 3]], '一枚有著紅寶石的金戒指。普攻命中時 30% 召喚分身 10 秒（自動攻擊、傷害 50%，冷卻 15 秒）'], 15, 'vpk', 'vp_end', '外傳二通關'] };
   for (const k in RW) RW[k][1] *= 5;
@@ -12719,7 +12639,7 @@ try{(function(){
   function pelion(n, m) { for (let j = 1; j < n; j++) G.STORY.later(7 * j, () => { const last = j === n - 1, hx = H.x, hy = H.y, ff = H.face, k = HH() * SD(hy);
       if (G.WFX && G.WFX.spear) G.WFX.spear({ x: hx, y: hy, face: ff, ns: 1 });
       for (const e of G.E) { if (!e || e.st === 'dead' || e.hp <= 0 || e.ally || e.delay > 0) continue; const dx = (e.x - hx) * ff, dy = Math.abs(e.y - hy), bx = G.bodyX ? G.bodyX(e) : 20;
-        if (dx > -12 - bx && dx < k * 2.2 + bx && dy < 34 + bx * 0.25) G.damageOni(e, m, last, false, { pel: 1 }); }
+        if (dx > -12 - bx && dx < k * 2.2 + bx && dy < 34 + bx * 0.25) G.damageOni(e, m * 0.4, last, false, { pel: 1 });      }
       if (last) { G.SC.shake = Math.max(G.SC.shake || 0, 5); G.hitstop = 3; } }); }
 
 
@@ -13860,16 +13780,19 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const AP = G.ALLYPOW = { r: 2, L: [] };
+  const PKC = { shiro: 1.25, hayate: 0.9, kuzuha: 1.2, ibaraki: 1, shion: 1.25, yorimitsu: 0.75, takemikazuchi: 0.75, enno: 0.8 };
   const push = v => { const L = AP.L; L.push(v); if (L.length > 20) L.shift(); AP.r = Math.max(1, Math.min(8, L.reduce((a, b) => a + b, 0) / L.length)); };
   setTimeout(function hk() { if (!G.damageOni || !G.RPG) return setTimeout(hk, 200); const d0 = G.damageOni;
     G.damageOni = function (e, mult, big, fc, opt) { const P = opt && opt.party;
       if (!P) {
-        if (!e || e.st === 'dead' || !(mult > 0)) return d0.apply(this, arguments); const h0 = e.hp, S = G.RPG.S, def = e.def || 0;
-        const r = d0.apply(this, arguments); const dd = h0 - e.hp; if (dd > 0 && e.hp > 0 && S && S.atk > 0 && !(G.CHEAT && G.CHEAT.on && G.CHEAT.on.kill)) push(dd / (S.atk * mult * (1 - def / (def + 80)))); return r; }
+        if (!e || e.st === 'dead' || !(mult > 0)) return d0.apply(this, arguments); const h0 = e.hp, S = G.RPG.S, def = e.def || 0; G._calk = 1;
+        const r = d0.apply(this, arguments); const dd = h0 - e.hp; if (dd > 0 && e.hp > 0 && S && S.atk > 0 && !(G.CHEAT && G.CHEAT.on && G.CHEAT.on.kill)) push(dd / (S.atk * mult * (G._calk || 1) * (1 - def / (def + 80)))); return r; }
       const cam = G.ALLY && G.ALLY.cam && G.ALLY.cam.includes(P), kind = P._ein ? 0.5 : (P.ally && P.allyU) ? 0.8 : cam ? 1.0 : 0;
+      if (!kind && e && PKC[P.id] && G.PARTY && G.PARTY.list.includes(P)) { const a = Array.prototype.slice.call(arguments); a[1] = mult * AP.r * PKC[P.id]; return d0.apply(this, a); }
       if (!kind || !e) return d0.apply(this, arguments);
       const S = G.RPG.S, bossT = !!(e.bb || e.boss);
       let lvl; if (P._ein) lvl = 1; else if (P.ally && P.allyU) lvl = mult / 1.2 / (bossT ? 0.5 : 1); else lvl = mult;
@@ -13928,8 +13851,9 @@ try{(function(){
   const A = G.ANIM, SC = G.SC, HH = () => G.HERO_H, TK = 1000 / 60, L = [];
   const gd = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 });
   const unit = k => A.get(k) || (G.enemyUnit && G.enemyUnit(k));
-  function spawn(o) { const lv = Math.max(1, o.lv || 1), hp = o.hp || G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp;
-    const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk, rg: !!o.rg, leash: o.leash || HH() * 5,
+  function spawn(o) { const lv = Math.max(1, o.lv || 1), fk = !o.rg && G.BAL && G.BAL.foeK && !(G.WARLITE && G.WARLITE()) && !(G.TK && G.TK.KZ && (G.TK.KZ.on === true || G.TK.KZ.c)) ? G.BAL.foeK(lv) : [1, 1],
+      hp = o.hp || G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp * fk[1];
+    const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk * fk[0], rg: !!o.rg, leash: o.leash || HH() * 5,
       mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, hfx: o.hfx || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
     if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
     L.push(s); return s; }
@@ -14174,33 +14098,62 @@ try{(function(){
   const DMIT = [-0.05, 0, 0.10, 0.20, 0.30], DLV = [0.85, 1, 1.5, 2, 4];
 
 
-  const CAL = 3.4, BCAL = 3.0, ELK = 1.5, RCAP = [0, 0, 10, 20, 30];
-  const HK2 = 6 / HITS, PKH = 0.017, ELH = 1;
+  const CAL = 3.4, ELK = 1.5, RCAP = [0, 0, 10, 20, 30];
+  const ELH = 1;
   const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
   const defOf = m => 80 * m / Math.max(0.05, 1 - m);
+
+
+
+
+
+
+  const lerp = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } const a = T[T.length - 2], b = T[T.length - 1]; return b[1] + (b[1] - a[1]) * (x - b[0]) / (b[0] - a[0]); };
+  const MH = [[1, 457], [5, 790], [10, 1368], [15, 2112], [20, 3400], [30, 7864], [45, 15152], [65, 46000], [85, 120000], [100, 245000]],
+    MA = [[1, 14.8], [5, 24], [10, 44], [15, 60], [20, 85], [30, 213], [45, 393], [65, 954], [85, 2131], [100, 3426]],
+    BF = [[1, 70], [5, 177], [10, 455], [15, 711], [20, 1162], [30, 2783], [45, 5775], [65, 19547], [85, 46580], [100, 95355]],
+    BA = [[1, 129], [5, 278], [10, 653], [15, 1014], [20, 1528], [30, 3829], [45, 7469], [65, 19080], [85, 42626], [100, 71945]],
+    PH = [[0, 1], [50, 2.36], [100, 3.65], [200, 7.5]], PB = [[0, 1], [50, 2.63], [100, 4.39], [200, 8.31]], PA = [[0, 1], [50, 1.55], [100, 2.07], [200, 3.43]],
+    DR = [0.75, 1, 1.4, 1.9, 2.75], DA = [0.7, 1, 1.25, 1.5, 1.9], TYH = 1.6, TYA = 1.64;
+  const pkOf = () => (G.RPG && G.RPG.d() && G.RPG.d().pk) || 0;
+
+  const pkAt = (L, own) => Math.max(pkOf(), L - (own ? 100 : 112), 0);
   const L0 = Object.assign({}, G.LVS);
   G.LVS.hp = L => CAL * HITS * std(L)[0] * HK * (1 - baseMit(L)) / (G.EHP || 2.5);
   G.LVS.atk = L => { const s = std(L); return PCT * s[1] / (1 - s[2]); };
   G.LVS.def = L => defOf(baseMit(L));
 
   const heroLv = () => (G.RPG && G.RPG.effLv ? G.RPG.effLv() : (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1);
+  const baseLv = () => (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1;
   const band = d => Math.max(-16, Math.min(16, Math.sign(d) * Math.round(Math.abs(d) / 5)));
 
   const WOFF = { 0: 1, 12: 2, 28: 3, 45: 4 }, wIdx = D => (D && WOFF[D.off]) || (D && D.i !== undefined ? Math.min(4, D.i + 1) : 1), wmul = D => DLV[wIdx(D)] || 1;
-  function ctxIdx(e) { try { if (e._rg || (G.RGWAR && G.RGWAR.on && G.RGWAR.on())) return 3; const K = G.KASSEN; if (K && K.c && !K.c.done && K.c.w && G.SC.id === K.c.id) return wIdx(K.c.w.diff);
-      const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return di(); }
+  const SC0 = () => G.SC;
+  function ctxOwn(e) { try { if (e._rg || (G.RGWAR && G.RGWAR.on && G.RGWAR.on())) return 3; const K = G.KASSEN; if (K && K.c && !K.c.done && K.c.w && G.SC.id === K.c.id) return wIdx(K.c.w.diff);
+      const d = G.SC.def; if (d && d.dungeon && G.SAVE.data.diff) return wIdx(G.SAVE.data.diff); const c = G.EV && G.EV.cur; if (c && c.war && c.w && c.w.diff) return wIdx(c.w.diff); } catch (x) {} return null; }
+  const ctxIdx = e => { const w = ctxOwn(e); return w == null ? di() : w; };
+
+  function lvK(e) { if (range(SC0().id)) return DLV[ctxIdx(e)] || 1; const w = ctxOwn(e); return w == null ? 1 : DLV[w] || 1; }
+
+  function foeK(lv) { const e = { lv: Math.max(1, lv || 1) }, own = !!range(SC0().id), Lb = Math.max(1, e.lv / lvK(e)), ci = ctxIdx(e), L = Math.min(100, Lb), pk = pkAt(Lb, own), m0 = Math.max(0, Math.min(0.9, baseMit(e.lv) + DMIT[ci]));
+    return [lerp(MH, L) * lerp(PH, pk) * DR[ci] * (1 - m0) / (G.LVS.hp(e.lv) * TYH), lerp(MA, L) * lerp(PA, pk) * DA[ci] / (G.LVS.atk(e.lv) * TYA)]; }
   (function hk() { if (!G.spawnOni || !G.FOEAI) return setTimeout(hk, 60); const sp0 = G.spawnOni;
     G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.bb || e.boss) return e; try {
-        if (!e._pkH && !(e.hwObj || e.kz || e.train || e.ally)) { e._pkH = 1; const pk = (G.RPG && G.RPG.d() && G.RPG.d().pk) || 0, k = HK2 * (1 + PKH * pk); e.hpMax = Math.max(1, Math.round(e.hpMax * k)); e.hp = Math.max(1, Math.round(e.hp * k)); }
-        const b = band(Math.round((e.lv || 1) / (DLV[ctxIdx(e)] || 1)) - heroLv()),     m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+        const own = !!range(SC0().id), Lb = Math.max(1, (e.lv || 1) / lvK(e));
+        if (!e._pkH && !(e.hwObj || e.kz || e.train || e.ally)) { e._pkH = 1;
+          const [k, ka] = foeK(e.lv);
+          e.hpMax = Math.max(1, Math.round(e.hpMax * k)); e.hp = Math.max(1, Math.round(e.hp * k)); e.atk = Math.max(1, Math.round(e.atk * ka)); }
+        const b = band(Math.round(Lb) - (own ? baseLv() : Math.min(heroLv(), Math.max(baseLv(), Math.round(Lb))))),         m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
 
   const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
   const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
   function range(id) { if (!id) return null; let m = /^W_R(\d\d)_/.exec(id); if (m) return CH[+m[1]] || null;
     m = /^E(\d\d)_(\d)(B?)$/.exec(id); if (m) { const r = CH[+m[1]]; if (!r) return null; const a = 3 + (m[3] || ((+m[1] === 2 || +m[1] === 5) && m[2] === '2') ? 3 : 0); return [r[0] + a, r[1] + a]; }     m = /^([GTEO])\d\d$/.exec(id); return m ? GD[m[1]] : null; }
   const rb = () => (G.REBIRTH && G.REBIRTH.bonus()) || 0;
-  const mapLv = id => { const r = range(id); if (!r) return null; const h = (G.RPG && G.RPG.d() && G.RPG.d().lv) || 1; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], h)) + rb()) * DLV[di()])); };
-  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((r[1] + 5 + rb()) * DLV[di()])); };
+
+  const hLv = () => di() >= 2 ? baseLv() : 0;
+  const mapLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], baseLv()), hLv()) + rb()) * DLV[di()])); };
+  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r[1], hLv()) + 5 + rb()) * DLV[di()])); };
   function fix() { const S = G.D && G.D.scenes; if (!S) return; for (const id in S) { const d = S[id]; if (!d || d._lv2 || !range(id)) continue;
       let base = d.lv; Object.defineProperty(d, 'lv', { configurable: true, enumerable: true, get: () => mapLv(id), set(v) { base = v; } }); Object.defineProperty(d, '_lv2', { value: 1 }); d._lvDesign = () => base; } }
   const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };
@@ -14210,12 +14163,17 @@ try{(function(){
 
 
 
-  const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 }, DPSK = 1.4 * 2.0, P1 = 0.10;
+  const TTK = { mini: 60, ch: 180, gd: 300, hid: 420 }, AK = { mini: 0.9, ch: 1, gd: 1.1, hid: 1.2 };
   const MINI = /^(kama|ibaraki|ezo_shadow|mb_|gojo_benkei|fumu_|t_)/;
   const tierOf = id => /^h_/.test(id) ? 'hid' : /^(gd_|ts_|vp_|ol_|sz_)/.test(id) ? 'gd' : MINI.test(id || '') ? 'mini' : 'ch';
-  const bossHP = (L, t) => BCAL * TTK[t] * DPSK * std(L)[0] * (1 - baseMit(L)), bossAtk = (L, t) => { const s = std(L); return P1 * AK[t] * s[1] / (1 - s[2]); };
-  function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), hp = Math.round(bossHP(L, t) * (o.share == null ? 1 : o.share) * (o.k || 1));
-    e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossAtk(L, t) * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
+
+
+  const TTF = [[10, 170], [45, 125], [65, 105]], BP = [[10, 0.065], [45, 0.055]], split = L => [Math.min(100, Math.max(1, L)), Math.max(0, L - 100)];
+  const bossE = (l, pk, t) => lerp(BF, l) * lerp(PB, pk) * lerp(TTF, Math.min(65, l)) * TTK[t] / 180, bossA = (l, pk, t) => lerp(BP, Math.min(45, l)) * AK[t] * lerp(BA, l) * lerp(PA, pk);
+  const bossHP = (L, t) => bossE(...split(L), t) * (1 - baseMit(L)), bossAtk = (L, t) => bossA(...split(L), t);
+  function applyBoss(e, t, o) { if (!e || e.ally) return; o = o || {}; const L = Math.max(1, e.lv || 1), own = !!range(SC0().id), ci = ctxIdx(e), Lb = Math.max(1, L / lvK(e) - (own ? 5 : 0)), l = Math.min(100, Lb), pk = pkAt(Lb, own), mt = Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ci]));
+    const hp = Math.round(bossE(l, pk, t) * DR[ci] * (1 - mt) * (o.share == null ? 1 : o.share) * (o.k || 1));
+    e.hp = e.hpMax = Math.max(1, hp); if (!o.keepAtk) e.atk = Math.max(1, Math.round(bossA(l, pk, t) * DA[ci] * (o.ak || 1))); e.def = defOf(Math.max(0, Math.min(0.9, baseMit(L) + DMIT[ctxIdx(e)]))); e._bal = t; }
   (function hkB() { const B = G.BOSS; if (!B || !B.start) return setTimeout(hkB, 60); const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
       try { if (enc && enc.units && enc.units.length) { const t = tierOf(id), U = enc.units.filter(u => !u.ally), sum = U.reduce((a, u) => a + (u.hpMax || 1), 0); for (const u of U) applyBoss(u, t, { share: (u.hpMax || 1) / sum }); enc.tier = t; } } catch (x) { console.warn('bal boss', x); }
       return enc; }; })();
@@ -14226,7 +14184,7 @@ try{(function(){
   (function hkR() { if (!G.ASSET || !G.ASSET.boot) return setTimeout(hkR, 50); const b0 = G.ASSET.boot.bind(G.ASSET);
     G.ASSET.boot = () => b0().then(r => { const R = G.RPG, k0 = R.onKill; R.onKill = function (e) { const cap = e && !e.boss ? RCAP[ctxIdx(e)] : 0; if (!cap || !e.lv) return k0.apply(this, arguments);
         const lv0 = e.lv, top = heroLv() + cap; if (lv0 <= top) return k0.apply(this, arguments); e.lv = top; try { return k0.apply(this, arguments); } finally { e.lv = lv0; } }; return r; }); })();
-  G.BAL = { wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, CAL, BCAL, ELK, RCAP, tierOf, bossHP, bossAtk, applyBoss, di };
+  G.BAL = { foeK, wmul, wIdx, ctxIdx, STD, std, baseMit, band, mapLv, bossLv, range, chap: id => !!range(id), fix, DLV, DMIT, L0, HITS, PCT, HK, TTK, CAL, ELK, RCAP, tierOf, bossHP, bossAtk, applyBoss, di };
 })();
 
 
@@ -14234,7 +14192,7 @@ try {
 (function () {
   const R = G.RPG; if (!R || !R.itemStats) return;
 
-  const CAPA = { atk: 80, def: 60, hp: 400, crit: 8, critD: 40, spd: 8, cdr: 8, ls: 3, mf: 40, gf: 50, gdr: 4, gsdr: 6, gdmg: 8, gboss: 10, gelite: 10 };
+  const CAPA = { atk: 300, def: 270, hp: 1200, critD: 30, ls: 3, mf: 40, gf: 50, gdr: 4, gsdr: 6, gdmg: 8, gboss: 10, gelite: 10 };
   const QMOf = it => { const Q = G.FORGE && G.FORGE.QM; return Q ? Q[it.q] || 1 : 1; };
   R.AFFCAP = CAPA;
   R.affLine = (it, i) => { const a = i === 'x' ? it.affX : (it.aff || [])[i]; if (!a) return 0; const L = i === 'x' ? 0 : ((it.aq || [])[i] || 0); return a[1] * (QMOf(it) + 0.1 * L); };
@@ -14294,6 +14252,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const RG = new Set(['ashiyumi', 'ashigun', 'bandit_archer', 'doma_archer', 'skelgun']);
@@ -14302,13 +14261,15 @@ try{(function(){
 
   const di = () => { const v = G.SAVE && G.SAVE.data ? G.SAVE.data.gdiff : 1; return v === undefined ? 1 : Math.max(0, Math.min(4, v)); };
   const HCAP = [[3, 1], [4, 2], [5, 2], [6, 2], [6, 3]], RK = [2.0, 1.6, 1.5, 1.4, 1.3],     RT = [49, 35, 27, 20, 14];
-  const M = new WeakMap(), HOLD = 120;
+  const M = new WeakMap(), HOLD = 120, GAP = [18, 12, 0, 0, 0];
   const kindOf = t => t === G.H || (t && t.hero) ? 'hero' : (t && (t.b || t.base || t.wo || t.camp)) ? 'struct' : 'unit';
   const keyOf = t => !t ? null : t.hero ? G.H : (t.u || t.b || t);
   function ok(e, t, rk) { if (!e || !t || e.boss || e.bb || e.elite === '霜巨人王') return true; const k = keyOf(t); if (!k || typeof k !== 'object') return true;
     let s = M.get(k); if (!s) M.set(k, s = { m: new Map(), r: new Map() }); const r = rk !== undefined ? rk : isR(e), L = r ? s.r : s.m, kd = kindOf(t), cap = (kd === 'hero' ? HCAP[di()] : CAP[kd])[r ? 1 : 0];
     for (const [o, x] of L) if (x < G.t || o.st === 'dead' || !(o.hp > 0)) L.delete(o);
-    if (L.has(e) || L.size < cap) { L.set(e, G.t + HOLD); return true; }
+
+    const gp = kd === 'hero' ? GAP[di()] : 0; if (gp && G.t - (s.last || -99) < gp && s.lastE !== e) { e.cd = Math.max(e.cd || 0, gp - (G.t - s.last) + Math.random() * 4); return false; }
+    if (L.has(e) || L.size < cap) { L.set(e, G.t + HOLD); s.last = G.t; s.lastE = e; return true; }
     e.cd = Math.max(e.cd || 0, 20 + Math.random() * 20); if (!e.kz && !e._rg && !(e._wt > G.t)) { e._wt = G.t + 99999; e._wd = G.t + Math.random() * 36; e._rt = G.t + RT[di()] * (0.7 + Math.random() * 0.6); e._ang = null; } return false; }
   function free(e, t, rk) { const k = keyOf(t); if (!k || typeof k !== 'object') return true; const s = M.get(k); if (!s) return true; const r = rk !== undefined ? rk : isR(e), L = r ? s.r : s.m, kd = kindOf(t), cap = (kd === 'hero' ? HCAP[di()] : CAP[kd])[r ? 1 : 0];
     let n = 0; for (const [o, x] of L) if (x >= G.t && o.st !== 'dead' && o.hp > 0 && o !== e) n++; return n < cap; }
@@ -14877,9 +14838,9 @@ try{(function(){
 
 
   (function mb() { const MB = G.MEIBUTSU; if (!MB || !MB.UQ || !G.damageOni) return setTimeout(mb, 100);
-    MB.UQ.ts_kagetaka = ['景隆之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'hp', 'cdr'], [['hyo', 3], ['goho', 3]], '命中時敵人緩速 40%（2 秒）；對緩速中的敵人傷害 +20%'];
+    MB.UQ.ts_kagetaka = ['景隆之弓', 'weapon', 'yumi', ['atk', 'crit', 'critD', 'hp', 'cdr'], [['hyo', 3], ['goho', 3]], '命中時敵人緩速 40%（2 秒）；對緩速中的敵人傷害 +12%'];
     const dm = G.damageOni; G.damageOni = function (e, m) { const it = MB.ON().ts_kagetaka, o = arguments[4];
-      if (it && e && !(o && (o.party || o.rune || o.mally))) { const k = 1 + (it.lv || 1) / 100; if ((e.slowT || 0) > 0) arguments[1] = m * (1 + 0.2 * k);
+      if (it && e && !(o && (o.party || o.rune || o.mally))) { const k = 1 + Math.min(100, it.lv || 1) / 200; if ((e.slowT || 0) > 0) G.DZ.add(0.12 * k);
         e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, 120); e._kgT = G.t; }
       return dm.apply(this, arguments); };
 
@@ -17608,7 +17569,7 @@ try{(function(){
         if (t === s - 4) { slash(c, { a0: 0.9, a1: -2.5, r: 1.35, sq: 0.45, rot: 0.15, lv: 'mid', msk: 'A06' }); hitS(c, { r: 1.45, m: 0.5, lv: 'mid' }); }
         if (t === s) { slash(c, { a0: 1.25, a1: -1.45, r: 1.55, sq: 0.9, rot: -0.3, w: 0.48, msk: 'M07' }); m.up = hitS(c, { r: 1.6, m: 1.0 }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); G.SLASHFX.fxSpr('ng_E3', H.x + c.f * 1.0 * k, H.y - 0.6 * k, { life: 420, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
         if (L >= 5 && t === s + 16) { slash(c, { a0: -1.9, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5, msk: 'A06' }); stop(7); shake(6);
-          for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.damageOni(e, 0.9 * c.mul, true, false); c.later(4, () => { split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } },
+          for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); c.later(4, () => { split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } },
 
       planted_break(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('slam'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh;
         if (t === s) { const x = H.x + c.f * 0.75 * k, y = H.y; slash(c, { a0: -1.95, a1: 1.1, r: 1.5, sq: 0.95, rot: -0.05, w: 0.5, dur: 4, msk: 'M08' }); split(x, y, k, 1.35); chips(x, y, k, 1.2); stop(8); shake(6);
@@ -17746,9 +17707,10 @@ try{(function(){
     R.skill_ryusei = function (c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5) + (lv >= 10 ? 2 : 0), D = lv >= 3 ? 3.2 : 2.5, t0 = 12, t1 = t0 + 12, ts = t1 + 4;
       if (t === 1) { c.a.T = ts + n * 7 + 18; m.sk = []; }
       if (t < t0 && t % 3 === 0) NF.dust(H.x - c.f * 0.2 * k, H.y, k, 0.35);
-      if (t >= t0 && t < t1) { c.move(D / 12, 0); c.inv(4); if (t % 2) c.ghost(8); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.45);
+      if (t >= t0 && t < t1) { { let st = D / 12;
+          for (const e of G.E) { if (!alive(e) || !(e.boss || e.bb || e._yrStop === c.a) || Math.abs(e.y - H.y) > k * 0.6) continue; const gap = (e.x - H.x) * c.f / k; if (gap > 0) st = Math.min(st, Math.max(0, gap - 0.95)); } if (st > 0) c.move(st, 0); } c.inv(4); if (t % 2) c.ghost(8); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.45);
         for (const e of c.hit({ shape: 'circle', x: H.x + c.f * 0.8 * k, y: H.y, r: 0.75, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk })) m.sk.push(e);
-        for (const e of m.sk) if (alive(e) && !e.boss && !e.bb) { const tx = H.x + c.f * (0.85 + 0.25 * (e.ratio || 1)) * k; if (SC.walkable(tx, e.y)) e.x = tx; e.y += (H.y - e.y) * 0.25; e.kb = 0; e.stun = Math.max(e.stun || 0, 40); }
+        for (const e of m.sk) if (alive(e) && !e.boss && !e.bb) { const tx = H.x + c.f * (0.85 + 0.25 * (e.ratio || 1)) * k; if (SC.walkable(tx, e.y)) e.x = tx; else e._yrStop = c.a; e.y += (H.y - e.y) * 0.25; e.kb = 0; e.stun = Math.max(e.stun || 0, 40); }
         if (t === t0) stab(c, 1.3, 0, 1.1, { yr: 'S01' }); }
       for (let i = 0; i < n; i++) if (t === ts + i * 7) { const last = i === n - 1, len = last && lv >= 10 ? 3.2 : 2.0, a = last ? 0 : Math.sin(i * 1.9) * 0.12; stab(c, len, a, last ? 1.4 : 1, last ? {} : { yr: 'S02' });
         const hs = line(c, { len, ang: a, m: last ? 1.2 : 0.5, lv: last ? 'heavy' : 'light', kb: last ? 2.4 : 0 }); if (last) { stop(6); shake(5); if (lv >= 7) for (const e of hs) NF.fly(e, 1.2, 2.6, c.f); } } };
@@ -17800,7 +17762,7 @@ try{(function(){
         if (L >= 5 && t === s + 8) { stab(c, 2.0, 0.06, 1, { yr: 'S02' }); line(c, { len: 2.0, w: 0.7, ang: 0.06, m: 0.7, lv: 'mid' }); } },
       rising_point(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
         if (t === s) { stab(c, 2.0, -0.6, 1.1, { yr: 'M06' }); m.up = line(c, { len: 2.0, ang: -0.6, w: 0.6, m: 1.0, lv: 'heavy', kind: 'cut' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); }
-        if (L >= 5 && t === s + 14 && m.up) { stab(c, 2.0, -0.3, 1.2, { yr: 'M06' }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.damageOni(e, 0.8 * c.mul, true, false); c.later(4, () => { NF.dust(e.x, e.y, K(e.y), 0.7); e.stun = Math.max(e.stun || 0, 40); }); } } },
+        if (L >= 5 && t === s + 14 && m.up) { stab(c, 2.0, -0.3, 1.2, { yr: 'M06' }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.8 * c.mul, true, false)); c.later(4, () => { NF.dust(e.x, e.y, K(e.y), 0.7); e.stun = Math.max(e.stun || 0, 40); }); } } },
       ground_sweep(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), k = c.hh, R = L >= 3 ? 2.1 : 1.6;
         if (t === s) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.3, cy: 0.25, dur: 7, life: 18, trail: 3.6, yrs: 'M07' }); NF.dust(H.x, H.y, k, R / 1.4);
           for (const e of c.hit({ shape: 'circle', r: R, m: 1.1, lv: 'mid', kind: 'cut', slow: 40 }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#f3e6c0'); } } },
@@ -17953,6 +17915,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const rnd = (a, b) => a + Math.random() * (b - a), TAU = 6.2832, PI = Math.PI, TK = 1000 / 60;
@@ -18082,7 +18045,7 @@ try{(function(){
         if (t === s) go(); if (L >= 5 && t === s + 10) go(); },
       reverse_leaf(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
         if (t === s) { sweep(c, { a0: 1.0, a1: -1.6, r: 1.7, sq: 0.9, rot: -0.2 }); m.up = hitS(c, { r: 1.8, arc: 2.0, m: 1.1 }); for (const e of m.up) KT.lift(e, L >= 3 ? 1.5 : 1.0); FX('ng_E3', H.x + c.f * 1.0 * c.hh, H.y - 0.7 * c.hh, { life: 400, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
-        if (L >= 5 && t === s + 14 && m.up) { sweep(c, { a0: -1.9, a1: 1.1, r: 1.7, sq: 0.95, w: 0.5 }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.damageOni(e, 0.9 * c.mul, true, false); c.later(4, () => NF.dust(e.x, e.y, K(e.y), 0.7)); } } },
+        if (L >= 5 && t === s + 14 && m.up) { sweep(c, { a0: -1.9, a1: 1.1, r: 1.7, sq: 0.95, w: 0.5 }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); c.later(4, () => NF.dust(e.x, e.y, K(e.y), 0.7)); } } },
       low_leaf(c, t) { const s = S0(c), L = lv(), k = c.hh, len = 2.0 * (L >= 3 ? 1.5 : 1);
         if (t === s) { sweep(c, { a0: -2.8, a1: 0.85, r: 1.5, sq: 0.22, cy: 0.25 }); FX('ng_D1', H.x + c.f * 0.15 * k, H.y - 0.04 * k, { f: c.f, life: 460, s: 0.62 * len / 2, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.55 }); FX('ng_D2', H.x + c.f * 0.9 * k, H.y - 0.08 * k, { f: c.f, t: -40, life: 600, s: 0.5, grow: 0.4, rise: 8, mode: 'source-over', col: '#b5a27c', a: 0.5, ink: 0 });
           for (const e of c.hit({ shape: 'line', len, w: 0.42, m: 1.2, slow: 40, lv: 'mid', kind: 'cut' }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#c8f0dc'); } } },
@@ -18319,7 +18282,7 @@ try{(function(){
 
 
     const HDW = new Map(); const hdWrap = (fn) => { if (fn.__ymh) return fn; const w = function (c, t) { const sh = c.shoot; const rep = function (k, o) { c.shoot = sh; try { const big = /big|giant|huge/.test(k) || (o && (o.r || 0) > 1.2); return SF.rShot(c, k, o || {}, big ? 2 : 1); } finally { c.shoot = rep; } };
-        c.shoot = rep; try { return fn.call(this, c, t); } finally { c.shoot = sh; } }; w.__ymh = 1; return w; };
+        c.shoot = rep; try { return fn.call(this, c, t); } finally { c.shoot = sh; } }; w.__ymh = 1; w.__wrp = fn.__wrp; w.__raw = fn; return w; };
     const apply = () => { const D = MV2.D.yumi, U = MV2.U.yumi; const HD = MV2.HD.yumi; if (HD) for (const h of HD) if (h.run && !h.run.__ymh) h.run = hdWrap(h.run); if (D) { for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
         const g = D.steady_focus; if (g && g.run !== SFC) { g.run = SFC; g.counter = SFCC; g.kind = 'guard'; g.noHit = 0; } }
       if (U) for (const id in UR) if (U[id] && U[id].run !== UR[id]) U[id].run = UR[id]; };
@@ -18330,6 +18293,7 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("310_yumi_rework.js："+(e&&e.message));console.error("310_yumi_rework.js",e)}
 try{(function(){
+
 
 
 
@@ -18391,8 +18355,9 @@ try {
     u.face = Math.sign(dx) || u.face; u.cst = 'idle';
     if (u.wait <= 0) { const r = uRec('attack'); u.act = { name: 'attack', r, T: durT(r) }; u.at = 0; u.hit = 0; } }
 
+  const CNK = [0.82, 0.72, 0.63, 0.57, 0.51, 0.52, 0.52, 0.45, 0.38, 0.3];
   function spawnCannon(c, lv) { clear('cannon'); const k = HH() * S(H.y), x0 = H.x - H.face * 0.9 * k, y0 = H.y + 0.15 * k, q = (SC.snap && SC.snap(x0, y0, 'walk', 80)) || [H.x, H.y], hp = lv >= 7 ? 450 : 300;
-    const u = { cannon: 1, tpUnit: 1, st: 'decoy', name: '', x: q[0], y: q[1], face: H.face, t: 0, life: 600, hp, hpMax: hp, lv, gap: lv >= 3 ? 40 : 55, cd: 14, n: 0, rec: 0, mul: c.mul || 1, hurtT: 0 };
+    const u = { cannon: 1, tpUnit: 1, st: 'decoy', name: '', x: q[0], y: q[1], face: H.face, t: 0, life: 600, hp, hpMax: hp, lv, gap: lv >= 3 ? 40 : 55, cd: 14, n: 0, rec: 0, mul: (c.mul || 1) * CNK[Math.max(0, Math.min(9, lv - 1))], hurtT: 0 };
     UN.push(u); G.NPC.push(u); if (G.VX.s2) G.VX.s2('fx_smoke', { x: u.x, y: u.y, z: 0.1 * k, k: 0.9, life: 40, a: 0.7 }); }
   function cannonFire(u) { const k = HH() * S(u.y), e = nearFoe(u.x, u.y, k * 11); if (!e) return false; u.face = Math.sign(e.x - u.x) || u.face; u.n++;
     const big = u.lv >= 5 && u.n % 4 === 0, shots = u.lv >= 10 ? 2 : 1, mx = u.x + u.face * 0.66 * k, my = u.y - 0.4 * k; u.rec = 0.16;
@@ -18918,8 +18883,25 @@ try{(function(){
     const ROLE = { grunt: '雜兵', armor: '重甲', swarm: '群聚', spirit: '術士', assault: '突擊', giant: '巨體', ranged: '遠程' }, SZ = { S: '小型', M: '中型', L: '大型' };
     const REG = [['jp', '日本', '日本'], ['cn', '神州大陸', '神州大陸'], ['eu', '南蠻', '歐美'], ['boss', '頭目']];
 
-    const data = () => { const d = G.RPG.d(); return d.bst || (d.bst = { s: {}, k: {}, f: {} }); };
-    const ykCode = t => { try { return YK.code(t); } catch (x) { return null; } };
+
+
+    const XF = { Y171: ['屍鬼', 'grunt', 'M', '墓 野', '歐美', 'gd_draugr'], Y172: ['狼皮戰士', 'assault', 'M', '森 野', '歐美', 'gd_ulfhednar'], Y173: ['霜巨人兵', 'giant', 'L', '山 野', '歐美', 'gd_frost_giant'], Y174: ['火巨人兵', 'giant', 'L', '冥 野', '歐美', 'gd_fire_giant'], Y175: ['黑暗精靈', 'assault', 'M', '森 野', '歐美', 'gd_dark_elf'],
+      Y176: ['預言女巫', 'spirit', 'M', '森', '歐美', 'gd_volva'], Y177: ['符文石像', 'armor', 'L', '山', '歐美', 'gd_rune_golem'], Y178: ['海蛇幼體', 'ranged', 'M', '海', '歐美', 'gd_sea_wyrmling'], Y179: ['迷途亡魂', 'swarm', 'S', '墓 冥', '歐美', 'gd_lost_soul'], Y180: ['墮落女武神', 'assault', 'M', '天 野', '歐美', 'gd_valkyrie'],
+      Y181: ['穆斯貝爾', 'giant', 'L', '野', '歐美', 'gd_muspell'], Y182: ['墮落英靈', 'armor', 'M', '野 城', '歐美', 'gd_einherjar_sword gd_einherjar_axe gd_einherjar_twin gd_einherjar_great'], Y183: ['人造人', 'swarm', 'S', '城', '歐美', 'gd_homunculus'], Y184: ['霧狼', 'assault', 'M', '山 野', '歐美', 'gd_mistwolf'],
+      Y185: ['吸血鬼村民', 'grunt', 'M', '鄉', '歐美', 'vp_villager_m vp_villager_f'], Y186: ['血蝙蝠群', 'swarm', 'S', '鄉 森 城', '歐美', 'vp_bats'], Y187: ['食屍鬼', 'assault', 'M', '墓 森', '歐美', 'vp_ghoul'], Y188: ['狂暴狼人', 'assault', 'M', '森', '歐美', 'vp_werewolf'], Y189: ['狼人首領', 'assault', 'L', '森', '歐美', 'vp_wolf_alpha'],
+      Y190: ['吸血鬼騎士', 'armor', 'M', '城', '歐美', 'vp_knight'], Y191: ['古堡石像鬼', 'armor', 'L', '城', '歐美', 'vp_gargoyle'], Y192: ['吸血鬼新娘', 'spirit', 'L', '鄉 城', '歐美', 'vp_bride'],
+      Y193: ['哈耳庇厄', 'ranged', 'M', '天 海', '歐美', 'ol_harpy'], Y194: ['海妖賽蓮', 'spirit', 'M', '海', '歐美', 'ol_siren'], Y195: ['龍牙兵', 'armor', 'M', '城', '歐美', 'ol_spartoi'], Y196: ['獨眼巨人兵', 'giant', 'L', '海 山', '歐美', 'ol_cyclops'], Y197: ['薩堤爾', 'spirit', 'M', '森 城', '歐美', 'ol_satyr'],
+      Y198: ['半人馬弓手', 'ranged', 'L', '野 城', '歐美', 'ol_centaur'], Y199: ['石化戰士', 'armor', 'M', '城', '歐美', 'ol_stone_warrior'], Y200: ['斯廷法利斯怪鳥', 'ranged', 'M', '天 山', '歐美', 'ol_stymphalian'], Y201: ['恩普莎', 'assault', 'M', '山', '歐美', 'ol_empusa'],
+      Y202: ['拉米亞', 'spirit', 'L', '海', '歐美', 'ol_lamia'], Y203: ['戈爾貢姊妹', 'spirit', 'L', '城', '歐美', 'ol_gorgon_sisters'], Y204: ['克里特公牛', 'assault', 'L', '城', '歐美', 'ol_cretan_bull'], Y205: ['青銅巨人塔羅斯', 'giant', 'L', '城', '歐美', 'ol_talos'],
+      Y206: ['元軍怨靈兵', 'grunt', 'M', '海 鄉', '神州大陸', 'ts_yuan_spear ts_yuan_bow ts_yuan_bomb'] };
+    const XI = { hkb_kakushaku: 'B:hkb_kakushaku', hkb_kakushaku_r: 'B:hkb_kakushaku', hkb_sagiri: 'B:hkb_sagiri', hkb_sagiri_r: 'B:hkb_sagiri', hkb_iwamori: 'B:hkb_iwamori', hk_proxy: 'B:hkb_dragon', gd_surtr: 'B:sz_ab_surtr' }; for (const c in XF) for (const t of XF[c][5].split(' ')) XI[t] = c;
+    const HKB = [['hkb_kakushaku', '赫灼', '八岐分身'], ['hkb_sagiri', '沙霧', '八岐分身'], ['hkb_iwamori', '腐化巨龍・磐守', '守護之龍'], ['hkb_dragon', '腐化巨龍', '守護之龍']];
+
+    const ykCode = t => { if (XI[t]) return XI[t]; try { const i = YK.of(t); return i && !i.summon ? i.d.code : null; } catch (x) { return null; } };
+    const data = () => { const d = G.RPG.d(), b = d.bst || (d.bst = { s: {}, k: {}, f: {}, v: 2 }); if (b.v !== 2) fix2(b); return b; };
+
+    function fix2(b) { b.v = 2; for (const o of [b.s, b.k, b.f]) for (const c of Object.keys(o)) { const m = c.match(/^(Y\d+)-(\w+)$/); if (!m) continue; if (m[2] !== 's') { if (o === b.k) o[m[1]] = (o[m[1]] || 0) + o[c]; else if (!o[m[1]]) o[m[1]] = o[c]; } delete o[c]; }
+      const f = (G.SAVE.data && G.SAVE.data.flags) || {}; for (const [id, k] of [['hkb_kakushaku', 'dr_g1'], ['hkb_sagiri', 'dr_g1'], ['hkb_iwamori', 'dr_g2'], ['hkb_dragon', 'dr_g2']]) if (f[k] && !b.s['B:' + id]) { b.s['B:' + id] = 1; b.k['B:' + id] = 1; } if (G.SAVE.markDirty) G.SAVE.markDirty(); }
     function see(code) { const b = data(); if (b.s[code]) return; b.s[code] = 1; b.f[code] = b.f[code] || (G.SC && G.SC.id) || ''; G.SAVE && G.SAVE.markDirty && G.SAVE.markDirty(); }
     { const k0 = G.RPG.onKill; G.RPG.onKill = function (e) { try { if (e && !e.ally) { const c = e.enc ? null : ykCode(e.type); if (c) { see(c); const b = data(); b.k[c] = (b.k[c] || 0) + 1; } } } catch (x) {} return k0.apply(this, arguments); }; }
     if (G.BOSS) { const oe = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { try { if (enc && enc.id && !enc.ally) { const c = 'B:' + enc.id; see(c); const b = data(); b.k[c] = (b.k[c] || 0) + 1; } } catch (x) {} return oe ? oe.apply(this, arguments) : undefined; }; }
@@ -18940,17 +18922,20 @@ try{(function(){
     let LIST = null;
     function lists() { if (LIST) return LIST; LIST = { jp: [], cn: [], eu: [], boss: [] };
       for (const code of Object.keys(YK.D).sort()) { const d = YK.D[code], reg = d.org === '神州大陸' ? 'cn' : d.org === '歐美' ? 'eu' : 'jp'; LIST[reg].push({ code, kind: 'y', n: d.n, d, ids: d.ids || [] }); }
+      for (const code in XF) { const [n, role, sz, hab, org, ids] = XF[code]; LIST[org === '歐美' ? 'eu' : 'cn'].push({ code, kind: 'y', n, d: { n, role, sz, hab: hab.split(' '), org }, ids: ids.split(' ') }); }
       const D = (G.BOSS && G.BOSS.DEF) || {}; for (const id of Object.keys(D)) { const q = D[id]; if (!q || !q.name || !q.unit || /^gdn_/.test(id)) continue; if (ONE[id]) { for (const [k, n, src, unit, sub] of ONE[id]) LIST.boss.push({ code: 'B:' + k, kind: 'b', n, sub: sub || q.sub, id: k, unit, D: D[k] || q, src }); continue; } LIST.boss.push({ code: 'B:' + id, kind: 'b', n: q.name, sub: q.sub, id, unit: q.unit, D: q }); }
+      for (const [id, n, sub] of HKB) LIST.boss.push({ code: 'B:' + id, kind: 'b', n, sub, id, unit: 'e_' + id, foe: id, na: id === 'hkb_dragon' });
+      for (const k in RW) RW[k][RW[k].length - 1][0] = LIST[k].length;
       return LIST; }
 
     const asked = {};
-    function unitOf(en, load) { let u = null; if (en.kind === 'y') { const id = en.ids[0]; u = id && G.enemyUnit ? G.enemyUnit(id) : null; if (!u && load && id && !asked[id] && G.ASSET && G.ASSET.enemies) { asked[id] = 1; G.ASSET.enemies([id]).catch(() => { asked[id] = 0; }); } }
+    function unitOf(en, load) { let u = null; if (en.kind === 'y' || en.foe) { const id = en.foe || en.ids[0]; u = id && G.enemyUnit ? G.enemyUnit(id) : null; if (!u && load && id && !asked[id] && G.ASSET && G.ASSET.enemies) { asked[id] = 1; G.ASSET.enemies([id]).catch(() => { asked[id] = 0; }); } }
       else { u = A.get(en.unit); if (!u && load && !asked[en.unit]) { asked[en.unit] = 1; A.load(en.unit).catch(() => { asked[en.unit] = 0; }); } }
       return u && u.ready !== false && u.act ? u : null; }
 
     const TI = {"c":112,"cols":16,"i":{"B:doma":0,"B:ezo":1,"B:ezo_shadow":2,"B:ezo_shadow2":3,"B:fumu_gensaku":4,"B:fumu_tetsuzo":5,"B:fumu_toki":6,"B:gd_fenrir":7,"B:gd_hel":8,"B:gd_hraes":9,"B:gd_jorm":10,"B:gd_loki":11,"B:gd_norns":12,"B:gd_oslin":13,"B:gd_sigrun":14,"B:gojo_benkei":15,"B:h_chigaeshi":16,"B:h_enno":17,"B:h_katashiro":18,"B:h_owl":19,"B:h_takemikazuchi":20,"B:h_yorimitsu":21,"B:ibaraki":22,"B:izanami":23,"B:kama":24,"B:kappa":25,"B:kyubi":26,"B:kyubi_h":27,"B:mb_fuji2":28,"B:mb_fuji3":29,"B:mb_izumo3":30,"B:mb_sky2":31,"B:mb_sky3":32,"B:ol_athena":33,"B:ol_chimera":34,"B:ol_medusa":35,"B:ol_minotaur":36,"B:ol_nemean_lion":37,"B:ol_polyphemus":38,"B:ol_sphinx":39,"B:ol_zeus":40,"B:omagatsuhi":41,"B:oni":42,"B:orochi":43,"B:osakabe":44,"B:raiju":45,"B:seimei":46,"B:shuten":47,"B:susanoo":48,"B:t_akaorochi":49,"B:t_kinhannya":50,"B:t_komakin":51,"B:ts_chiyou":52,"B:ts_oni":53,"B:tsuchigumo":54,"B:vp_dracula":55,"B:watatsumi":56,"B:yoshitsune":57,"Y001":58,"Y002":59,"Y003":60,"Y004":61,"Y005":62,"Y006":63,"Y007":64,"Y008":65,"Y009":66,"Y010":67,"Y011":68,"Y012":69,"Y013":70,"Y014":71,"Y015":72,"Y016":73,"Y017":74,"Y018":75,"Y019":76,"Y020":77,"Y021":78,"Y022":79,"Y023":80,"Y024":81,"Y025":82,"Y026":83,"Y027":84,"Y028":85,"Y029":86,"Y030":87,"Y031":88,"Y032":89,"Y033":90,"Y034":91,"Y035":92,"Y036":93,"Y037":94,"Y038":95,"Y039":96,"Y040":97,"Y041":98,"Y042":99,"Y043":100,"Y044":101,"Y045":102,"Y046":103,"Y047":104,"Y048":105,"Y049":106,"Y050":107,"Y051":108,"Y052":109,"Y053":110,"Y054":111,"Y055":112,"Y056":113,"Y057":114,"Y058":115,"Y059":116,"Y060":117,"Y061":118,"Y062":119,"Y063":120,"Y064":121,"Y065":122,"Y066":123,"Y067":124,"Y068":125,"Y069":126,"Y070":127,"Y071":128,"Y072":129,"Y073":130,"Y074":131,"Y075":132,"Y076":133,"Y077":134,"Y078":135,"Y079":136,"Y080":137,"Y081":138,"Y082":139,"Y083":140,"Y084":141,"Y085":142,"Y086":143,"Y087":144,"Y088":145,"Y089":146,"Y090":147,"Y091":148,"Y092":149,"Y093":150,"Y094":151,"Y095":152,"Y096":153,"Y097":154,"Y098":155,"Y099":156,"Y100":157,"Y101":158}};
 
-    const TI2 = {}; ["Y102","Y103","Y104","Y105","Y106","Y107","Y108","Y109","Y110","Y111","Y112","Y113","Y114","Y115","Y116","Y117","Y118","Y119","Y120","Y121","Y122","Y123","Y124","Y125","Y126","Y127","Y128","Y129","Y130","Y131","Y132","Y133","Y134","Y135","Y136","Y137","Y138","Y139","Y140","Y141","Y142","Y143","Y144","Y145","Y146","Y147","Y148","Y149","Y150","Y151","Y152","Y153","Y154","Y155","Y156","Y157","Y158","Y159","Y160","Y161","Y162","Y163","Y164","Y165","Y166","Y167","Y168","Y169","Y170","B:sz_zaochi","B:sz_jiuying","B:sz_xiangliu","B:sz_tu_gang","B:sz_helian_mo","B:sz_hugong","B:sz_dafeng","B:sz_fengxi","B:sz_xiushe","B:sz_taotie","B:sz_qiongqi","B:sz_taowu","B:sz_hundun","B:sz_kui_king","B:sz_chiyou_axe","B:sz_jiguan_chief","B:sz_kronos","B:sz_hyperion","B:sz_iapetus","B:sz_niumo","B:sz_niumo_bull","B:sz_satan","B:sz_satan_fallen","B:sz_av_kongtong","B:sz_av_shennong","B:sz_av_fuxi","B:sz_av_nuwa","B:sz_av_kunlun","B:sz_av_lianyao","B:sz_av_haotian","B:sz_av_donghuang","B:sz_av_pangu","B:sz_av_xuanyuan","B:sz_ab_fenrir","B:sz_ab_surtr","B:sz_ab_loki","B:sz_luo_duel","B:w_ise","B:w_kaison","B:w_suzaku","B:w_genbu","B:w_goki","B:w_hearth","B:w_garm","B:w_verdandi","B:w_skuld","B:w_kama2","B:w_kama3"].forEach((c, i) => { TI2[c] = i; });
+    const TI2 = {}; ["Y102","Y103","Y104","Y105","Y106","Y107","Y108","Y109","Y110","Y111","Y112","Y113","Y114","Y115","Y116","Y117","Y118","Y119","Y120","Y121","Y122","Y123","Y124","Y125","Y126","Y127","Y128","Y129","Y130","Y131","Y132","Y133","Y134","Y135","Y136","Y137","Y138","Y139","Y140","Y141","Y142","Y143","Y144","Y145","Y146","Y147","Y148","Y149","Y150","Y151","Y152","Y153","Y154","Y155","Y156","Y157","Y158","Y159","Y160","Y161","Y162","Y163","Y164","Y165","Y166","Y167","Y168","Y169","Y170","B:sz_zaochi","B:sz_jiuying","B:sz_xiangliu","B:sz_tu_gang","B:sz_helian_mo","B:sz_hugong","B:sz_dafeng","B:sz_fengxi","B:sz_xiushe","B:sz_taotie","B:sz_qiongqi","B:sz_taowu","B:sz_hundun","B:sz_kui_king","B:sz_chiyou_axe","B:sz_jiguan_chief","B:sz_kronos","B:sz_hyperion","B:sz_iapetus","B:sz_niumo","B:sz_niumo_bull","B:sz_satan","B:sz_satan_fallen","B:sz_av_kongtong","B:sz_av_shennong","B:sz_av_fuxi","B:sz_av_nuwa","B:sz_av_kunlun","B:sz_av_lianyao","B:sz_av_haotian","B:sz_av_donghuang","B:sz_av_pangu","B:sz_av_xuanyuan","B:sz_ab_fenrir","B:sz_ab_surtr","B:sz_ab_loki","B:sz_luo_duel","B:w_ise","B:w_kaison","B:w_suzaku","B:w_genbu","B:w_goki","B:w_hearth","B:w_garm","B:w_verdandi","B:w_skuld","B:w_kama2","B:w_kama3","Y171","Y172","Y173","Y174","Y175","Y176","Y177","Y178","Y179","Y180","Y181","Y182","Y183","Y184","Y185","Y186","Y187","Y188","Y189","Y190","Y191","Y192","Y193","Y194","Y195","Y196","Y197","Y198","Y199","Y200","Y201","Y202","Y203","Y204","Y205","Y206","B:hkb_kakushaku","B:hkb_sagiri","B:hkb_iwamori","B:hkb_dragon"].forEach((c, i) => { TI2[c] = i; });
     for (const [a, b] of [['w_bear', 'ezo_shadow'], ['w_kamei', 'mb_fuji3'], ['w_byakko', 'mb_sky2'], ['w_seiryu', 'mb_sky3'], ['w_zenki', 'mb_izumo3'], ['w_kama1', 'kama'], ['w_hel', 'gd_hel'], ['w_urd', 'gd_norns']]) TI.i['B:' + a] = TI.i['B:' + b];
 
 
@@ -18990,11 +18975,11 @@ try{(function(){
 
 
 
-    const RW = { jp: [[10, [['gem', 1]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [75, [['title', 'bst_jp'], ['awl', 2]]]],
-      cn: [[3, [['gem', 1]]], [6, [['title', 'bst_cn'], ['awl', 1]]]],
-      eu: [[5, [['gem', 1]]], [10, [['awl', 1]]], [20, [['title', 'bst_eu'], ['awl', 1]]]],
-      boss: [[10, [['gem', 2]]], [25, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [58, [['title', 'bst_boss'], ['awl', 2]]]] };
-    const TT = { bst_jp: ['百鬼通曉', '日本妖怪全部收錄', { atkP: 3 }, '攻擊 +3%'], bst_cn: ['山海經通', '大陸妖怪全部收錄', { critD: 6 }, '會心傷害 +6%'], bst_eu: ['南蠻見聞', '南蠻妖怪全部收錄', { mf: 20 }, '寶物發現 +20%'],
+    const RW = { jp: [[10, [['gem', 1]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [87, [['title', 'bst_jp'], ['awl', 2]]]],
+      cn: [[6, [['gem', 1]]], [20, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [61, [['title', 'bst_cn'], ['awl', 2]]]],
+      eu: [[5, [['gem', 1]]], [20, [['awl', 1]]], [40, [['gem', 2], ['awl', 1]]], [58, [['title', 'bst_eu'], ['awl', 2]]]],
+      boss: [[10, [['gem', 2]]], [25, [['awl', 1]]], [50, [['gem', 2], ['awl', 1]]], [90, [['title', 'bst_boss'], ['awl', 2]]]] };
+    const TT = { bst_jp: ['百鬼通曉', '日本妖怪全部收錄', { atkP: 3 }, '攻擊 +3%'], bst_cn: ['山海經通', '神州大陸妖怪全部收錄', { critD: 6 }, '會心傷害 +6%'], bst_eu: ['南蠻見聞', '南蠻妖怪全部收錄', { mf: 20 }, '寶物發現 +20%'],
       bst_boss: ['降魔錄', '頭目全部收錄', { atkP: 2, defP: 3 }, '攻擊 +2%、防禦 +3%'], bst_all: ['妖怪博士', '圖鑑全部收錄', { hpP: 5, crit: 2 }, '生命 +5%、會心率 +2%'] };
     const cl = () => { const b = data(); return b.cl || (b.cl = {}); };
     (function addT() { if (!G.TITLE || !G.TITLE.add) return setTimeout(addT, 300); for (const k in TT) { const q = TT[k]; G.TITLE.add([k, q[0], q[1], () => !!cl()['t:' + k], q[2], q[3]]); } })();
@@ -19011,7 +18996,7 @@ try{(function(){
     function claim(reg, need) { const k = reg + ':' + need, row = RW[reg].find(q => q[0] === need); if (!row || cl()[k] || seenIn(reg) < need) return; cl()[k] = 1; give(row[1]); G.UI.toast('圖鑑獎勵：' + rwTxt(row[1]).replace(/「/g, '稱號「')); }
     function claimAll() { if (allSeen() >= allN() && !cl()['t:bst_all']) { cl()['t:bst_all'] = 1; give([]); G.UI.toast('圖鑑獎勵：稱號「妖怪博士」'); } }
 
-    const KB = 50; (function hkD() { if (!G.damageOni) return setTimeout(hkD, 300); const d0 = G.damageOni; G.damageOni = function (e, m) { try { if (e && !e.ally && !e.enc && typeof m === 'number') { const c = ykCode(e.type); if (c && (data().k[c] || 0) >= KB) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.05; return d0.apply(this, a); } } } catch (x) {} return d0.apply(this, arguments); }; })();
+    const KB = 50; (function hkD() { if (!G.damageOni) return setTimeout(hkD, 300); const d0 = G.damageOni; G.damageOni = function (e, m) { try { if (e && !e.ally && !e.enc && typeof m === 'number') { const c = ykCode(e.type); if (c && c[0] === 'Y' && (data().k[c] || 0) >= KB) { const a = Array.prototype.slice.call(arguments); a[1] = m * 1.05; return d0.apply(this, a); } } } catch (x) {} return d0.apply(this, arguments); }; })();
 
     (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._bst) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'prog') return r;
         try { u.head('妖怪圖鑑'); const all = () => { const L = lists(); return [...L.jp, ...L.cn, ...L.eu, ...L.boss]; };
@@ -19048,7 +19033,7 @@ try{(function(){
 
     { const gt = M.GROUPS.find(q => q[0] === '任務'); if (gt) gt[1] = gt[1].filter(q => q[1] !== '妖怪圖鑑'); }
     const g = M.GROUPS.find(q => q[0] === '圖鑑'); if (g && !g[1].some(q => q[1] === '妖怪圖鑑')) g[1].push(['妖怪・人物', '妖怪圖鑑']);
-    G.BESTIARY = { PL, pd, pSee, data, see, lists, LORE, actOf,
+    G.BESTIARY = { PL, pd, pSee, data, see, lists, LORE, actOf, won: t => { const c = ykCode(t); if (!c) return; see(c); const b = data(); b.k[c] = (b.k[c] || 0) + 1; G.SAVE.markDirty(); },
       X: { TI, TI2, ROLE, SZ, REG, RW, KB, PCAT, PCOL, claimable, claimAll, claim, cl, rwTxt, seenIn, allN, allSeen, seenE, killE, firstE, ng2, thumb, unitOf, drawUnit, drawOrochi, ubox } };
   }
 })();
@@ -19102,6 +19087,12 @@ try{(function(){
           if (a._cm2 && a._cm2.onHit) a._cm2.onHit(e); } } catch (x) {}
       return r; }; })();
   CM.onHit = null;
+
+
+  const RCAP = { yumi: [2, 4], teppo: [3, 7] }; let hsLeft = 0, hsT = -99;
+  CM.capStop = function () { const c = RCAP[wid()], n = G.hitstop; if (c && CM.on && n > hsLeft && G.t - (H._iT == null ? -99 : H._iT) > 2) {
+      if (G.t - hsT < 12) G.hitstop = Math.max(hsLeft, 1); else { G.hitstop = Math.min(n, n >= 8 || (H.act && H.act.kind === 'atk' && isFin()) ? c[1] : c[0]); hsT = G.t + G.hitstop; } }
+    hsLeft = Math.max(0, G.hitstop - 1); };
 
 
   const RT = { katana: [0.38, 0.32, 0.80, 0, 1.6, 0.44], nodachi: [0.62, 0.55, 1.35, 0, 2.2], naginata: [0.52, 0.45, 1.20, 0, 1.9, 0.62], yari: [0.42, 0.36, 1.05, 0, 1.8], yumi: [0.48, 0.42, 1.10, 0, 1.8], teppo: [0.55, 0.48, 1.40, 0, 2.3] };
@@ -21144,7 +21135,6 @@ try{(function(){
 
 
 
-
 'use strict';
 (function () {
   const R = G.RPG, H = G.H, SC = G.SC, MB = G.MEIBUTSU, DJ = G.DOJO; if (!R || !MB || !DJ) return;
@@ -21155,7 +21145,7 @@ try{(function(){
     kg_tsuba: ['一刀之鍔', 'charm', null, ['atk', 'spd', 'critD', 'crit', 'cdr'], [['zan', 3], ['ikari', 3]], '招式連段每接一招，下一招 +12%（最多 +60%）｜裝備技「一刀・切落」：直線連斬 5 刀各 240%＋最後 600%（20 秒）'],
     kg_hachigane: ['蜻蛉之鉢金', 'head', null, ['atk', 'critD', 'hp', 'def', 'crit'], [['ikari', 3], ['shin', 3]], '普攻第 3 段變「雲耀」：傷害 +80%、地裂｜裝備技「雲耀」：大吼蓄力 1 秒（無敵）→ 直劈 1800%、大範圍地裂（25 秒）'],
     kg_tekko: ['無刀之手甲', 'hands', null, ['def', 'hp', 'crit', 'atk', 'cdr'], [['goho', 3], ['mi', 3]], '無刀取冷卻 −50%；成功後下一擊 +100%，該敵人 10 秒攻擊 −30%｜裝備技「無刀取」：抓住前方一敵 450%＋暈 3 秒（頭目只受傷害）（15 秒）'],
-    kg_monohoshi: ['物干竿', 'weapon', 'nodachi', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['kaze', 3], ['zan', 3]], '普攻最後一段打中後追加「燕返」120%｜裝備技「燕返・祕」：斬下、斬上各 750%，第二刀擊飛（20 秒）'],
+    kg_monohoshi: ['物干竿', 'weapon', 'nodachi', ['atk', 'crit', 'critD', 'spd', 'cdr'], [['kaze', 3], ['zan', 3]], '普攻最後一段打中後追加「燕返」80%｜裝備技「燕返・祕」：斬下、斬上各 750%，第二刀擊飛（20 秒）'],
     kg_niten: ['二天之鍔', 'charm', null, ['atk', 'spd', 'crit', 'hp', 'critD'], [['zan', 3], ['goho', 3]], '普攻每下追加副手短刀斬 40%；招式連段中受到的傷害 −25%｜裝備技「二天・擲刀」：擲刀貫穿直線 450%＋釘住 3 秒，接二刀交叉斬 900%（20 秒）'],
     kg_haori: ['新陰之羽織', 'body', null, ['def', 'hp', 'hp', 'crit', 'cdr'], [['toki', 3], ['goho', 3]], '被攻擊時 15% 機率「轉」：不受傷，閃到側面反擊 200%（3 秒一次）｜裝備技「活人劍・轉」：2 秒內化解所有攻擊，每次反擊 375%（25 秒）'],
     kg_somebaori: ['吉岡染羽織', 'body', null, ['atk', 'crit', 'def', 'hp', 'spd'], [['zan', 3], ['en', 3]], '普攻第 2 段變三連袈裟斬（每下 50%）｜裝備技「京八流・連斬」：前進連斬 6 刀各 225%（20 秒）'],
@@ -21167,7 +21157,7 @@ try{(function(){
   for (const k in GEAR) MB.UQ[k] = GEAR[k];
   const nm0 = R.name.bind(R); R.name = function (it) { if (it && it.uq && GEAR[it.uq]) return '【劍豪】' + GEAR[it.uq][0]; if (it && it.kgR && GEAR[it.kgR]) return GEAR[it.kgR][0]; return nm0(it); };
   const ON = id => (MB.ON() || {})[id];
-  const kOf = it => (1 + (it.lv || 1) / 100) * (it.rk || 1);
+  const kOf = it => (1 + Math.min(100, it.lv || 1) / 200) * (1 + ((it.rk || 1) - 1) * 0.5);
 
 
   const diffOff = di => [0, 0, 5, 12, 20][di || 1];
@@ -21202,7 +21192,7 @@ try{(function(){
       if (X.crit) { X.crit = 0; arguments[3] = true; }
       const ks2 = ON('kg_kusari'); if (ks2 && a && a.kind === 'skill' && !a._ks && Math.random() < 0.2) { a._ks = 1; let b = null, bd = 1e9; for (const q of G.E) { if (!alive(q) || q === e || q.boss || q.bb) continue; const dd = Math.hypot(q.x - H.x, q.y - H.y); if (dd < K(H.y) * 3 && dd < bd) { bd = dd; b = q; } }
         if (b) { const tx = H.x + H.face * K(H.y) * 0.8; line(H.x, H.y - K(H.y) * 0.5, b.x, b.y - K(b.y) * 0.5, 2, '210,200,170', 10); if (SC.walkable(tx, H.y)) { b.x = tx; b.y = H.y + 4; } b.stun = Math.max(b.stun || 0, 30); } }
-      const mh = ON('kg_monohoshi'); if (mh && a && a.kind === 'atk' && !X.inExtra && !a._mh) { const W = G.WPN && G.WPN.cur && G.WPN.cur(), last = W && W.combo ? W.combo.length - 1 : 2; if (H.combo === last) { a._mh = 1; const tg = e; G.STORY.later(8, () => extra(tg, 1.2 * kOf(mh), '220,200,255', 1)); } } }
+      const mh = ON('kg_monohoshi'); if (mh && a && a.kind === 'atk' && !X.inExtra && !a._mh) { const W = G.WPN && G.WPN.cur && G.WPN.cur(), last = W && W.combo ? W.combo.length - 1 : 2; if (H.combo === last) { a._mh = 1; const tg = e; G.STORY.later(8, () => extra(tg, 0.8 * kOf(mh), '220,200,255', 1)); } } }
     return d0.apply(this, arguments); }; })();
   const X = { boost: 0, inExtra: 0 };
   function extra(e, m, col, up) { if (!alive(e)) return; X.inExtra = 1; try { G.damageOni(e, m, !!up); } finally { X.inExtra = 0; } arcFx({ x: H.x, y: H.y, face: H.face }, 1.5, col, up); }
@@ -21318,27 +21308,12 @@ try{(function(){
 
 
 
+
 (function () {
   'use strict';
   const H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y), rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
   const wid = () => (G.WPN && G.WPN.curId && G.WPN.curId()) || '';
   const FX = G.FXREAD = { on: true };
-
-
-  (function hkD(n) { n = n || 0; if (!G.damageOni || !G.DNUM) { if (n < 400) setTimeout(() => hkD(n + 1), 60); return; } const d0 = G.damageOni;
-    G.damageOni = function (e, mult, big, fc, opt) { const n0 = G.NUMS.length, r = d0.apply(this, arguments);
-      try { const a = H.act; if (FX.on && a && !(opt && (opt.party || opt.rune)) && (a.kind === 'skill' || a.kind === 'ult') && G.NUMS.length > n0) {
-          a._fxN = (a._fxN || 0) + 1; const nn = G.NUMS[G.NUMS.length - 1];
-          if (a._fxN >= 3 && nn && typeof nn.v === 'number' && !nn.crit && !nn._kl && !nn.hurt && !nn._sm) G.NUMS.pop(); } } catch (x) {}
-      return r; }; })(0);
-  function btnHit(sx, sy) { const B = G.UI && G.UI.B; if (!B) return null; for (const k in B) { const b = B[k]; if (!b || b.x == null || !b.r) continue; const d = Math.hypot(sx - b.x, sy - b.y), need = b.r + 34; if (d < need) return [b, d, need]; } return null; }
-  (function hkN() { if (!G.fxStep) return setTimeout(hkN, 50); const f0 = G.fxStep; G.fxStep = function () { const r = f0.apply(this, arguments);
-      try { if (FX.on && G.NUMS.length) { const Z = (SC.view && SC.view().Z) || 1;
-          for (const n of G.NUMS) { if (n.hurt || n.gold || typeof n.v !== 'number') continue;
-            if (n._vx === undefined) n._vx = (Math.sign(n.x - H.x) || 1) * rnd(0.5, 0.9);
-            if (n.t < 18) n.x += n._vx * (1 - n.t / 18);
-            if (n.t <= 24 && SC.toScreen) { const p = SC.toScreen(n.x, n.y), hb = btnHit(p.x, p.y); if (hb) { const [b, d, need] = hb, ux = (p.x - b.x) / (d || 1), uy = (p.y - b.y) / (d || 1), push = (need - d) / Z; n.x += (ux || -1) * push; n.y += (uy || -1) * push; } } } } } catch (x) {}
-      return r; }; })();
 
 
   const KF = () => G.KF;
@@ -21594,7 +21569,7 @@ try{(function(){
   const open = () => !!(F().gameClear || F().ending);
   const xueHere = () => !(F().ending === 'storm' && !F().endBreak);
   const 雪 = (t, alt) => xueHere() ? say('xue', t) : (alt ? say('shiro', alt) : null);
-  const lv = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG && G.RPG.d().lv) || 1);
+  const lv = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG && (G.RPG.d().lv || 1) + (G.RPG.d().pk || 0)) || 1);
   const BAL = () => G.BAL;
   const clean = L => L.filter(Boolean);
 
@@ -22264,13 +22239,14 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const SC = G.SC, H = G.H, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H, S = y => SC.depth(y), K = y => HH() * S(y);
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[(Math.random() * L.length) | 0], sgn = v => v < 0 ? -1 : 1;
   const U = () => G.FOEAI && G.FOEAI.U, Y = () => G.YSK;
   const DRB = G.DRB = { on: null };
-  const lv = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG && G.RPG.d().lv) || 1);
+  const lv = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG && (G.RPG.d().lv || 1) + (G.RPG.d().pk || 0)) || 1);
   const unit = e => G.enemyUnit(e.type);
   const durMs = (e, n) => { const u = unit(e), r = u && u.act[n]; return r ? A.dur(r) : 600; };
   const hitMs = (e, n, i) => { const u = unit(e), r = u && u.act[n]; return (r && r.hitMs && r.hitMs[i || 0]) || durMs(e, n) * 0.45; };
@@ -22453,7 +22429,7 @@ try{(function(){
   DRB.dragonCalm = function (D) { D = D || DRB.on; if (!D || D.kind !== 'dragon') return; D.seq = null; D.claw = null; dPlay(D, 'head', 'calm'); };
 
 
-  DRB.end = function (r) { const D = DRB.on; if (!D) return; DRB.on = D.kind === 'dragon' ? Object.assign(D, { ended: 1 }) : null; PZ.length = 0; for (const e of D.list) { if (!e.bs) continue; e.bs.mv = null; if (D.kind !== 'dragon') e._an = { n: 'idle', t0: G.t, u: G.t + 1e6 }; } if (D.kind === 'dragon') { D.seq = null; if (D.br) D.br.t = D.br.life; } if (D.o.onEnd) D.o.onEnd(r, D); };
+  DRB.end = function (r) { const D = DRB.on; if (!D) return; if (r === 'floor' && G.BESTIARY && G.BESTIARY.won) for (const e of D.list) if (e.floor < e.hpMax * 0.02 && !e._bw) { e._bw = 1; G.BESTIARY.won(e.type); }     DRB.on = D.kind === 'dragon' ? Object.assign(D, { ended: 1 }) : null; PZ.length = 0; for (const e of D.list) { if (!e.bs) continue; e.bs.mv = null; if (D.kind !== 'dragon') e._an = { n: 'idle', t0: G.t, u: G.t + 1e6 }; } if (D.kind === 'dragon') { D.seq = null; if (D.br) D.br.t = D.br.life; } if (D.o.onEnd) D.o.onEnd(r, D); };
   DRB.purge = function () { DRB.on = null; PZ.length = 0; G.E = G.E.filter(e => !e.hkb); };
   DRB.clear = function () { DRB.on = null; PZ.length = 0; };
   function step() { const D = DRB.on; if (!D) return; if (G.mode !== 'play' || (G.DLG && G.DLG.active()) || SC.trans) return; if (SC.id !== D.o.map) { DRB.on = null; PZ.length = 0; return; } D.t++; pzStep();
@@ -22500,6 +22476,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const R = G.RPG, H = G.H, SC = G.SC, A = G.ANIM, MB = G.MEIBUTSU, TK = 1000 / 60; if (!R || !MB) return;
@@ -22514,7 +22491,7 @@ try{(function(){
   for (const k in GEAR) MB.UQ[k] = GEAR[k];
   const TAG = { dr_kakushaku: '【八岐】', dr_sagiri: '【八岐】', dr_yoinari: '【百鬼】', dr_armor: '' };
   (function hn() { if (!R.name) return setTimeout(hn, 100); const nm0 = R.name.bind(R); R.name = function (it) { if (it && it.uq && GEAR[it.uq]) return TAG[it.uq] + GEAR[it.uq][0]; return nm0(it); }; })();
-  const ON = id => (MB.ON() || {})[id], kOf = it => (1 + (it.lv || 1) / 100) * (it.rk || 1);
+  const ON = id => (MB.ON() || {})[id], kOf = it => (1 + Math.min(100, it.lv || 1) / 200) * (1 + ((it.rk || 1) - 1) * 0.5);
   const DG = G.DRGEAR = { GEAR };
 
 
@@ -22527,7 +22504,7 @@ try{(function(){
 
 
   (function reg(n) { const S = G.SKIN2; if (!S || !S.IDS) { if ((n || 0) < 300) setTimeout(() => reg((n || 0) + 1), 60); return; }
-    S.IDS.dragon = { n: '磐守龍鎧', key: 'sk_dragon', fac: '龍鎧', bust: 'bust_soma_dragon', desc: '岩灰的龍鱗鎧、龍角岩冠。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', how: '擊敗腐化巨龍', lock: () => !!F().sk_dragon || cheat() }; })();
+    S.IDS.dragon = { n: '磐守龍鎧', key: 'sk_dragon', fac: '太刀', bust: 'bust_soma_dragon', desc: '岩灰的龍鱗鎧、龍角岩冠。換上後，任何武器都會顯示這個外觀（招式與特效不變）。', how: '擊敗腐化巨龍', lock: () => !!F().sk_dragon || cheat() }; })();
 
 
   const MN = { scale: '磐鱗片', cry: '腐化結晶', wick: '百鬼燈芯' };
@@ -28196,6 +28173,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const Y = (r, src, t, g) => ({ r, src, t, g });
@@ -28266,6 +28244,53 @@ try{(function(){
     Y161: Y('しんえんのはうもの', '本作原創', ['從深淵大門的縫隙裡爬出來的東西。', '女媧說，深淵最底下是天地分開時攪不開的「混沌」；這些東西，是混沌裡最先醒來的一批。'], '貼著地面爬得很快，一次來一大群。'),
     Y162: Y('しんえんのしょくしゅ', '本作原創', ['從地底伸出來的巨大觸鬚，看不到盡頭。', '沒有人知道它連著什麼。'], '從地面竄出拍打，出現前地面會先裂開。'),
 
+    Y169: Y('はだ', '《山海經》〈海內南經〉；《楚辭》〈天問〉', ['「巴蛇食象，三歲而出其骨」：巴蛇能吞下大象，過了三年才吐出骨頭。', '〈天問〉也問過：能吞下大象的蛇，到底有多大？', '《山海經》說，吃了牠吐出的象骨，心口和肚子的病就會好。', '成語「人心不足蛇吞象」就是從這裡來的。'], '身體巨大，在山林裡纏住獵物；十大兇獸「修蛇」是牠的同類。'),
+    Y170: Y('さんそう', '《神異經》〈西荒經〉；《荊楚歲時記》', ['住在西方深山裡的山中野人，也寫作「山臊」，叫聲就是自己的名字。', '牠不怕人，會趁旅人過夜時靠近火堆，烤抓來的蝦蟹吃；冒犯牠的人會忽冷忽熱、生起病來。', '牠最怕竹子在火裡爆裂的聲音。', '《荊楚歲時記》說，正月初一在庭院燒竹子，就是為了嚇走山臊，也就是「爆竹」的由來。'], '在森林和山裡成群跳出來，力氣很大。'),
+
+    Y171: Y('', '《格雷蒂爾薩迦》；冰島薩迦中的「屍鬼（draugr）」', ['古北歐傳說中的不死者。死後身體仍會動，守著自己的墳丘和陪葬品，力氣比生前更大。', '《格雷蒂爾薩迦》裡，牧羊人格拉姆死後夜夜出來作祟，騎在屋頂上、殺死牲畜和人。', '英雄格雷蒂爾徒手和他搏鬥，打倒後砍下他的頭、把屍體燒成灰，才總算平息。'], '外傳各地最常見的敵人，成群圍上來。'),
+    Y172: Y('', '《哈拉爾之歌》；《瓦特恩峽谷薩迦》；《伊林格薩迦》', ['披著狼皮上陣的戰士，和披熊皮的「狂戰士」並稱。', '薩迦記載，挪威的金髮王哈拉爾讓他們站在船頭作戰，狼皮就是他們的鎧甲。', '《伊林格薩迦》說奧丁的戰士不穿鎧甲，像狼一樣狂暴，咬著自己的盾牌，火與鐵都傷不了他們。'], '動作快，衝上來連續揮砍。'),
+    Y173: Y('', '《散文埃達》〈欺騙古魯菲〉', ['北歐神話中與眾神為敵的「霜巨人」。', '始祖尤彌爾，是從寒冰融化的水滴中誕生的。', '奧丁三兄弟殺死尤彌爾時，血流成海，淹死了所有的霜巨人，只有貝爾格米爾和家人逃過一劫，後來的霜巨人都是他的子孫。'], '會吐出一道寒氣，被掃到會停頓一下，往旁邊閃。'),
+    Y174: Y('', '《散文埃達》〈欺騙古魯菲〉；《詩體埃達》〈女巫的預言〉', ['南方的火焰國度穆斯貝爾海姆，外人無法居住，由手持火焰劍的蘇爾特守著邊界。', '諸神黃昏時，「穆斯貝爾之子」會騎馬衝過彩虹橋，橋在他們腳下崩塌。', '最後蘇爾特把火拋向大地，整個世界燒成一片。'], '往地上掀起火浪，看到腳下的紅圈就離開。'),
+    Y175: Y('', '《散文埃達》〈欺騙古魯菲〉', ['《散文埃達》把精靈分成兩種：光明精靈住在天上的精靈之國，比太陽還美麗。', '黑暗精靈住在地底下，比瀝青還黑，性情也和光明精靈完全不同。', '後世常把黑暗精靈和擅長鍛造的矮人看成同一族。'], '會從你腳下的影子伸手抓住你，被抓到就動不了。'),
+    Y176: Y('', '《紅髮艾瑞克薩迦》；《詩體埃達》〈女巫的預言〉', ['能預見未來的女祭司，手持長杖，在各地農莊之間走訪，為人占卜。', '《紅髮艾瑞克薩迦》仔細描寫了一位女巫的打扮：鑲著寶石的藍斗篷、黑羔羊皮的兜帽、貓皮手套，手杖頂端有黃銅的圓球。', '奧丁自己也曾喚醒死去的女巫，請她說出世界的開始與終結，那就是〈女巫的預言〉。'], '遠遠地在你腳下刻咒，咒文發光時快走開。'),
+    Y177: Y('', '本作原創。原型參考《散文埃達》〈詩語法〉的黏土巨人', ['《散文埃達》中，巨人們為了幫助赫隆格尼爾對抗索爾，用黏土做了一個巨大的人，胸中放進母馬的心臟。', '黏土巨人名叫莫庫卡爾維，外表嚇人，看到索爾卻害怕得發抖，最後被索爾的隨從打倒。', '本作的石像由古代的符文驅動，守在英靈丘陵一帶。'], '身體很硬。會震開靠近的人，等它抬手再退開。'),
+    Y178: Y('', '本作原創。原型參考耶夢加得，與《北方民族史》（1555）的大海蛇', ['北歐神話中，環繞整個人間、咬著自己尾巴的世界蛇叫耶夢加得。', '1555 年瑞典主教烏勞斯・馬格努斯寫下《北方民族史》，說卑爾根外海的岩洞裡住著兩百呎長的大海蛇，會在夏夜出來吃牛羊。', '後來幾百年，北海的水手一直相信有這種怪物。'], '往地上吐毒液，毒會留一陣子。'),
+    Y179: Y('', '《散文埃達》〈欺騙古魯菲〉赫爾莫德的冥界之行', ['北歐神話中，病死或老死的人會去赫爾掌管的冥界。', '赫爾莫德騎著八足神駒去冥界找巴德爾，在又深又暗的山谷裡走了九個晚上，才到金光閃閃的冥河之橋。', '守橋的少女說，前一天才有五群死者從橋上騎過。', '本作中的亡魂，是在路上迷失了方向的人。'], '很弱，但會分裂；送牠們走，也是一種幫忙。'),
+    Y180: Y('', '《詩體埃達》〈格林尼爾之歌〉、〈西格德莉法之歌〉', ['「女武神」的意思是「挑選戰死者的人」。她們騎馬越過戰場，決定誰該戰死、誰能獲勝。', '戰死的勇士被帶到英靈殿，由她們端上蜜酒。', '〈西格德莉法之歌〉中，女武神違背奧丁的命令，讓另一方戰死，因此被刺上睡棘、長睡不醒。', '墮落的女武神是本作的設定。'], '從空中直線俯衝刺下來，看準方向往旁邊翻滾。'),
+    Y181: Y('', '《散文埃達》〈欺騙古魯菲〉；《詩體埃達》〈女巫的預言〉', ['「穆斯貝爾」既是南方火焰國度的名字，也被說成是一位火巨人。', '《散文埃達》說，用死者指甲造成的大船納吉爾法，就是屬於穆斯貝爾的。', '〈女巫的預言〉中，穆斯貝爾的軍勢在世界終結時乘船從東方而來，由洛基掌舵。'], '諸神黃昏時出現的巨大火巨人，腳下會噴發岩漿。'),
+    Y182: Y('', '《詩體埃達》〈格林尼爾之歌〉；《散文埃達》', ['戰死後被奧丁選中、住進英靈殿的勇士，稱為「英靈戰士」。', '他們每天互相廝殺，傍晚又全部復活，一起喝蜜酒、吃永遠吃不完的豬肉。', '英靈殿有五百四十道門，諸神黃昏那天，每道門會衝出八百名戰士。', '本作中的墮落英靈，是被烙上紫色符文的戰士。分成劍盾、戰斧、雙劍、巨斧四種。'], '四種武器打法不同；拿戰斧的會遠遠丟斧頭過來。'),
+    Y183: Y('', '題名帕拉塞爾蘇斯《論事物的本質》；歌德《浮士德》第二部', ['煉金術傳說中，在燒瓶裡造出來的小人。', '題為帕拉塞爾蘇斯所作的《論事物的本質》，寫了把材料密封保溫四十天、再用人血的精華養育四十週的造人方法。', '歌德的《浮士德》第二部，也有一個住在玻璃瓶裡、渴望得到真正身體的人造人。'], '墮落術士奧斯林造出來的僕從，數量多、不耐打。'),
+    Y184: Y('', '本作原創。原型參考《散文埃達》的狼族', ['《散文埃達》說，東方鐵森林裡住著一個老女巨人，生下許多狼形的孩子。', '其中斯庫爾追著太陽跑，哈提追著月亮跑，總有一天會追上。', '本作的霧狼是從魔狼芬里爾的霧氣中生出來的分身。'], '成群奔跑撲咬，魔狼吼叫時會被叫出來。'),
+
+    Y185: Y('', '1725 年塞爾維亞基西洛瓦村的官方報告', ['1725 年，塞爾維亞基西洛瓦村的彼得・普洛戈約維茨死後，八天內有九個村民接連死去。', '死者臨終前都說，彼得夜裡來過，掐住他們的喉嚨。', '村民挖開墳墓，見屍體沒有腐爛，便用木樁刺穿心臟、燒成灰。奧地利官員把經過寫成報告，「吸血鬼」這個詞從此傳遍歐洲。'], '被咬過的村民。男的會撲上來咬住，女的會尖叫，讓你走不快。'),
+    Y186: Y('', '布拉姆・斯托克《德古拉》（1897）', ['會吸血的蝙蝠真的存在，只住在美洲，靠舔食牲畜的血過活。', '歐洲人到了美洲之後，才借用故鄉的傳說，把牠們取名為「吸血蝠」。', '小說《德古拉》出版後，蝙蝠從此成為吸血鬼的化身。'], '一群一起飛，散開後撲到你腳下。'),
+    Y187: Y('', '阿拉伯傳說「ghūl」；《一千零一夜》', ['原本是阿拉伯沙漠中的妖魔，會變成女人的模樣，把旅人引到偏僻的地方吃掉。', '十八世紀初《一千零一夜》譯成法文時，加進了挖墳吃屍體的描寫。', '之後「食屍鬼」就成了在墓地徘徊、啃食死者的怪物。'], '四肢著地爬行，會貼著地面突然撲過來。'),
+    Y188: Y('', '1589 年德意志貝德堡的彼得・施通普審判', ['1589 年，德意志貝德堡的農夫彼得・施通普，被控用魔鬼給的腰帶變成狼、殺人吃人，遭到處決。', '這件事被印成小冊子，在歐洲各國流傳。', '十六、十七世紀，類似的「狼人」審判在各地發生過很多次。'], '嚎叫會讓你腳步變慢，聽到就先拉開距離。'),
+    Y189: Y('', '希羅多德《歷史》卷四；熱沃當之獸（1764～1767）', ['希羅多德記載，北方的涅烏里人每年都會變成狼，過幾天又變回人；他自己並不相信。', '1764 年起，法國熱沃當地區有巨獸連續殺死近百人，國王派兵圍捕，三年後才平息。', '到底是狼還是別的野獸，到現在還沒有定論。'], '狂暴狼人的首領。會呼喚同伴，月光下出手更快、更重。'),
+    Y190: Y('', '本作原創。原型參考龍騎士團', ['1408 年匈牙利國王西吉斯蒙德創立龍騎士團，誓言保護基督教世界。', '弗拉德三世的父親加入騎士團，得到「德古爾（龍）」的稱號；「德古拉」就是「龍之子」。', '本作中，生前宣誓效忠的騎士死後仍守著瓦拉克古堡。'], '用染血的劍往前方橫掃，從側面靠近比較安全。'),
+    Y191: Y('', '法國盧昂的聖羅曼傳說；哥德式教堂的滴水獸', ['石像鬼原本是教堂屋簷上的排水口，雨水從嘴裡吐出來。', '法文「gargouille」和「喉嚨」是同一個字源。', '盧昂的傳說裡，聖羅曼收服了塞納河的巨龍，龍的頭燒不壞，便掛在教堂上，成了石像鬼的起源。'], '蓄力時身體變成石頭，很難打傷；落地時會重擊。'),
+    Y192: Y('', '布拉姆・斯托克《德古拉》；雪利登・勒芬紐《卡蜜拉》（1872）', ['小說《德古拉》中，古堡裡住著三個美麗的女吸血鬼，差點咬了主角的喉嚨。', '書裡沒有寫她們是誰，「新娘」是後來的讀者和電影取的稱呼。', '比《德古拉》更早的《卡蜜拉》，主角就是一位女吸血鬼。'], '會把你一步步拉向她，還會分出兩個血霧分身。'),
+
+    Y193: Y('', '赫西俄德《神譜》；阿波羅尼奧斯《阿爾戈英雄記》卷二', ['即「鷹身女妖」。赫西俄德筆下，她們是彩虹女神的姊妹，長髮、有翅膀，飛得比風還快。', '到了《阿爾戈英雄記》，她們奉宙斯之命，不停搶走盲眼先知菲紐斯的食物，留下惡臭。', '北風神的兩個兒子拔劍追趕，她們才答應不再騷擾他。', '這一支棲息在希臘群島，羽毛比別處的更硬。'], '一次射出三枚羽刃，成扇形散開。'),
+    Y194: Y('', '荷馬《奧德賽》卷十二', ['用歌聲迷惑水手的海妖，聽到歌聲的人會忘記回家，死在她們的島上。', '奧德修斯用蠟封住同伴的耳朵，把自己綁在桅杆上，才平安聽完歌聲。', '古希臘的陶器上，賽蓮是人頭鳥身；變成美人魚的模樣，是中世紀以後的事。'], '唱歌時會把你往她身邊拉，一邊拉一邊受傷；打斷她。'),
+    Y195: Y('', '阿波羅多洛斯《書庫》卷三；《阿爾戈英雄記》卷三', ['卡德摩斯殺死戰神的巨龍，照雅典娜的指示把龍牙種進土裡，長出全副武裝的戰士。', '他往人群裡丟了一塊石頭，戰士們以為是同伴動手，互相殘殺，只剩下五個。', '這五人後來幫他建立了底比斯城。伊阿宋取金羊毛時，也遇過同樣的龍牙戰士。'], '幾個人舉起盾排成一排往前推，繞到旁邊再打。'),
+    Y196: Y('', '赫西俄德《神譜》', ['《神譜》中最早的獨眼巨人是三兄弟：布戎特斯、斯特洛佩斯、阿爾蓋斯，名字的意思是雷鳴、閃電與光。', '他們替宙斯打造雷霆，也替黑帝斯做了隱身頭盔、替波賽頓做了三叉戟。', '希臘人看到用巨石砌成的古城牆，會說那是獨眼巨人蓋的。'], '抓起大石丟過來，看準落點離開；隊長的體型更大。'),
+    Y197: Y('', '希羅多德《歷史》；奧維德《變形記》卷六', ['酒神戴奧尼索斯的隨從，愛喝酒、跳舞、吹笛子。', '早期的希臘陶器上，他們長著馬耳朵和馬尾巴，後來才和牧神混在一起，變成羊腳。', '薩堤爾瑪爾敘阿斯和阿波羅比賽音樂，輸了之後被剝了皮。'], '吹排笛讓附近的同伴出手變快，先打他。'),
+    Y198: Y('', '阿波羅多洛斯《書庫》摘要；奧維德《變形記》卷十二', ['上半身是人、下半身是馬的種族，傳說是伊克西翁和雲之幻影的後代。', '他們在拉庇泰人的婚宴上喝醉鬧事，想搶走新娘，引發一場大戰。', '半人馬中也有賢者，喀戎就教導過阿基里斯和許多英雄。'], '一邊橫向跑動一邊連射三箭，不要站著不動。'),
+    Y199: Y('', '本作原創。原型參考奧維德《變形記》卷五', ['柏修斯的婚宴上，菲紐斯帶人前來搶親，雙方大打出手。', '柏修斯最後舉起美杜莎的頭，剩下的兩百人全部變成石像，姿勢停在揮劍的那一刻。', '本作中，美杜莎神殿裡的石像還記得自己是戰士。'], '正面有盾牌擋著，傷害減半，繞到背後打。'),
+    Y200: Y('', '保薩尼亞斯《希臘誌》卷八；阿波羅多洛斯《書庫》卷二', ['棲息在阿卡迪亞斯廷法利斯湖的怪鳥，數量多得遮住天空。', '趕走牠們是海克力斯的十二項功業之一：他搖響雅典娜給的青銅響板，把鳥嚇飛，再用箭射下來。', '保薩尼亞斯說，牠們大小像鶴，嘴能啄穿青銅的盔甲。'], '三隻一起行動，把銅羽像箭一樣射出來。'),
+    Y201: Y('', '亞里斯多芬《蛙》；斐洛斯特拉圖斯《阿波羅尼奧斯傳》', ['冥界女神黑卡蒂派來嚇旅人的女妖，一條腿是青銅做的。', '喜劇《蛙》裡，她一下變成牛、一下變成騾子、一下變成美女，臉上冒著火光。', '《阿波羅尼奧斯傳》中，她化身美麗的外國女子，要在婚禮後吃掉年輕的新郎，被智者識破。'], '帶著火直線衝過來，跑過的地方會燒一陣子。'),
+    Y202: Y('', '狄奧多羅斯《歷史叢書》卷二十；約翰・濟慈〈拉米亞〉（1820）', ['傳說原本是利比亞的美麗女王，受到宙斯寵愛，孩子卻被嫉妒的赫拉奪走。', '她悲傷過度，開始搶走、吃掉別人的孩子；古希臘的母親常用她的名字嚇唬小孩。', '詩人濟慈筆下，她是化成美女的蛇，現在半人半蛇的形象多半由此而來。'], '蛇尾會把人纏住、動彈不得；受傷後會分出兩個幻影。'),
+    Y203: Y('', '赫西俄德《神譜》；阿波羅多洛斯《書庫》卷二', ['戈爾貢是三姊妹：斯忒諾、歐律阿勒和美杜莎，只有美杜莎不是不死之身。', '阿波羅多洛斯說，她們頭上盤著蛇、牙齒像野豬、手是青銅、翅膀是黃金，看到她們的人都會變成石頭。', '美杜莎被殺後，兩個姊姊追趕柏修斯，因為他戴著隱身頭盔，沒有追到。'], '被她們盯著時要轉過身背對，或躲到石像後面。'),
+    Y204: Y('', '阿波羅多洛斯《書庫》卷二；狄奧多羅斯《歷史叢書》卷四', ['海神送給克里特王米諾斯的雪白公牛，要他獻祭；米諾斯捨不得，換了一頭別的牛。', '憤怒的海神讓王后愛上這頭牛，生下了牛頭人米諾陶。', '後來海克力斯把牠活捉帶回，放走之後，牠跑到馬拉松作亂，最後死在忒修斯手上。'], '會連撞三次，每次都重新瞄準你，別急著反擊。'),
+    Y205: Y('', '阿波羅尼奧斯《阿爾戈英雄記》卷四', ['看守克里特島的青銅巨人，每天繞島三圈，對靠近的船投擲巨石。', '他全身都是青銅，只有腳踝有一條血管，外面包著薄薄的皮。', '阿爾戈號來到時，女巫美狄亞施法迷惑他，他的腳踝撞上岩石，神血流光而倒下。'], '弱點在腳踝，從背後打那裡，傷害加倍；靠太近會被燙傷。'),
+
+    Y206: Y('げんぐん', '《八幡愚童訓》；《蒙古襲來繪詞》；《元史》', ['文永十一年（1274）十月，元與高麗的聯軍渡海，先在對馬的小茂田濱登陸，再攻壹岐。', '對馬的守護代宗助國帶八十多騎迎戰，全員戰死；壹岐的平景隆也在城中自盡。', '《蒙古襲來繪詞》畫下了元軍會爆炸的「鐵炮（てつはう）」，也就是震天雷，在長崎鷹島的海底挖出過實物。', '本作中，沒能回到大陸的士兵成了怨靈。分成長槍、弓箭、震天雷三種。'], '長槍兵會排成盾牆、弓兵一起放箭、震天雷落地後才會爆炸。'),
+
+    'B:hkb_kakushaku': Y('かくしゃく', '本作原創。原型參考《日本書紀》的八岐大蛇', ['八岐大蛇的分身之一，火與雷的那一半。', '《日本書紀》說，八岐大蛇眼睛紅得像酸漿果，一身八頭八尾。', '在地底醒來後，和沙霧一起吃著地脈裡流下來的東西。倒下時，化成了一片濕透的鱗。'], '火繩連打三下，會往你腳下落雷；兩人都受傷後，會從左右一起放出蛇頭。'),
+    'B:hkb_sagiri': Y('さぎり', '本作原創。名字取自《古事記》的「天之狹霧神」', ['八岐大蛇的分身之一，水與毒的那一半。', '《古事記》中，掌管霧的神叫天之狹霧神、國之狹霧神。', '和赫灼總是同時出現。倒下時，也化成了一片濕透的鱗。'], '用濕透的注連繩抽打，放出水蛇和毒霧；不要站在霧裡。'),
+    'B:hkb_iwamori': Y('いわもり', '本作原創。原型參考《日本書紀》的龍蛇與山神信仰', ['守護地脈的龍，名叫磐守。寶珠碎裂時漏出的禍津之氣，順著地脈全流到牠身上，讓牠變成了這個模樣。', '「磐」是巨大的岩石；日本自古相信神會降臨在大岩石上，稱為「磐座」。', '牠已經認不得人了，滑瓢卻還記得牠的名字。'], '全身長出岩甲時很難打傷，打碎岩甲後會露出破綻。'),
+    'B:hkb_dragon': Y('いわもり', '本作原創。原型參考中國與日本的龍脈信仰', ['磐守真正的樣子，身體就是地脈，龍頭比一座山門還大。', '風水中把連綿的山勢稱為「龍脈」，認為大地的氣順著它流動。', '牠答應過要撐到最後，也確實撐到了最後。'], '龍頭從左右兩邊探出來。吐息之前會吸氣，看準方向跑到另一側。'),
 
     'B:sz_zaochi': Y('さくし', '《山海經》〈海外南經〉；《淮南子》〈本經訓〉', ['堯的時候，十個太陽一起出來，又有許多怪物害人，堯命后羿一一除掉。', '鑿齒是其中之一：牙齒像鑿子，長五六尺。', '〈海外南經〉說，羿和鑿齒在壽華之野交戰，羿射死了他；當時羿拿弓箭，鑿齒拿盾。'], '十大兇獸之一。舉盾的時候別打，等盾放下再攻。'),
     'B:sz_jiuying': Y('きゅうえい', '《淮南子》〈本經訓〉；高誘注', ['《淮南子》說后羿「殺九嬰於凶水之上」。', '高誘注：九嬰是水火之怪，會害人。', '後世傳說九嬰有九個頭，能同時吐水噴火，九頭不全斬斷就不會死。'], '十大兇獸之一，守在瑤池。九個頭水火同吐，看到紫色長條就往旁邊閃。'),
@@ -28819,4 +28844,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("364_foe_poise.js："+(e&&e.message));console.error("364_foe_poise.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[344,"171_art2.js"],[403,"172_stfx.js"],[446,"173_jewels.js"],[612,"174_jwtalk.js"],[767,"175_ch12.js"],[973,"176_skin2.js"],[1065,"177_fumu.js"],[1200,"178_fumu2.js"],[1414,"179_eqgrow.js"],[1456,"180_train10.js"],[1592,"181_ch3fox.js"],[1674,"182_hill.js"],[1757,"184_carrier.js"],[1814,"185_evfix.js"],[1936,"186_tune.js"],[1988,"187_norm2.js"],[2162,"188_uiv2.js"],[2287,"189_mapart.js"],[2455,"190_defend.js"],[2599,"191_rumor.js"],[2642,"192_kobun.js"],[2700,"193_storyfirst.js"],[2723,"194_ng2.js"],[3114,"195_book.js"],[3223,"196_jobskin.js"],[3291,"197_slow.js"],[3327,"198_hubrestore.js"],[3440,"199_hwrside.js"],[3655,"200_hwrhide.js"],[3921,"201_majin.js"],[4003,"202_ids.js"],[4112,"203_kzgear.js"],[4165,"204_yokai.js"],[4436,"205_yskill.js"],[5016,"206_hitreact.js"],[5064,"207_heroimpact.js"],[5121,"208_dmgnum.js"],[5219,"209_inkfx.js"],[5416,"210_yskill3.js"],[5884,"213_title.js"],[6212,"214_juice.js"],[6286,"215_ambient.js"],[6449,"217_mapfx.js"],[6639,"218_perfmon.js"],[6685,"219_glr.js"],[6913,"220_glfx.js"],[6973,"221_warnfx.js"],[7128,"222_gd_hraes.js"],[7275,"223_gd_sigrun.js"],[7391,"224_gd_oslin.js"],[7527,"225_gaiden.js"],[7812,"226_gd_fenrir.js"],[7968,"227_gd_jorm.js"],[8126,"228_gd_hel.js"],[8290,"229_gd_loki.js"],[8442,"230_gd_norns.js"],[8615,"231_gaiden2.js"],[8783,"232_gd_after.js"],[8996,"233_gd_scene.js"],[9041,"234_ragnarok.js"],[9219,"235_rg_war.js"],[9484,"236_ts_mobs.js"],[9589,"237_ts_story.js"],[9762,"238_ts_chiyou.js"],[9995,"239_ts_oni.js"],[10205,"240_gd_true.js"],[10245,"241_gd_art.js"],[10380,"242_rg_art.js"],[10468,"243_job2.js"],[10676,"244_rhythm.js"],[10716,"245_vp_base.js"],[10801,"246_vp_dracula.js"],[11034,"247_vp_story.js"],[11270,"248_vp_mobs.js"],[11389,"249_ol_base.js"],[11442,"250_ol_mobs.js"],[11571,"251_ol_bosses.js"],[11851,"252_ol_field.js"],[11913,"253_ol_arena.js"],[12248,"254_ol_story.js"],[12375,"255_xue_trip.js"],[12435,"256_items.js"],[12540,"257_eqskill.js"],[12654,"258_rewards.js"],[12752,"259_beast.js"],[12864,"260_flow.js"],[12908,"261_soma_wpn.js"],[12961,"262_skin3.js"],[13016,"263_portalfix.js"],[13043,"264_gdroam.js"],[13130,"265_gdlv.js"],[13155,"266_hwrcast.js"],[13178,"267_gdnpc.js"],[13247,"268_g12npc.js"],[13294,"269_gdobj.js"],[13340,"270_gdscene.js"],[13475,"271_gd_sigrun_npc.js"],[13613,"272_war_lite.js"],[13639,"273_toast_daily.js"],[13658,"274_rg_mix.js"],[13686,"275_gd_fix.js"],[13784,"276_hitfx_cap.js"],[13812,"277_rg_loot.js"],[13830,"278_rg_assist.js"],[13846,"279_ally_power.js"],[13883,"280_wev_gate.js"],[13908,"281_mapally.js"],[13998,"282_gd_guard.js"],[14021,"283_ch1_intro.js"],[14140,"284_balance.js"],[14282,"285_slots.js"],[14332,"286_support_hit.js"],[14364,"287_ring_clone.js"],[14446,"288_gd_pair.js"],[14529,"289_xshop.js"],[14573,"290_vp_g06.js"],[14615,"291_port_story.js"],[14911,"292_main_more.js"],[15579,"293_doma_more.js"],[15648,"294_yokai_more.js"],[15838,"295_newmaps.js"],[16008,"297_bufpop.js"],[16073,"298_ndheavy.js"],[16136,"300_anlock.js"],[16160,"301_gdfoes.js"],[16186,"302_runefx.js"],[16214,"303_eqsk2.js"],[16289,"304_slashfx.js"],[17357,"305_kat_rework.js"],[17446,"306_nod_rework.js"],[17673,"307_yari_rework.js"],[17860,"308_kat_lv.js"],[17941,"309_nag_rework.js"],[18180,"310_yumi_rework.js"],[18333,"320_teppo.js"],[18554,"313_hitfeel.js"],[18620,"216_sfx.js"],[18715,"324_stfx2.js"],[18894,"325_bestiary.js"],[19058,"330_combo2.js"],[19333,"331_movecombo.js"],[19478,"332_dojo.js"],[19644,"333_dojo_map.js"],[19903,"334_dojo_quest.js"],[20126,"335_dojo_board.js"],[20253,"336_kengo.js"],[20674,"338_kengo2.js"],[20850,"339_kengo_enemy.js"],[21009,"340_dojo_events.js"],[21124,"337_kengo_gear.js"],[21308,"341_fx_read.js"],[21431,"342_body2.js"],[21560,"343_hyakki.js"],[21987,"344_dragon_story.js"],[22247,"345_dragon_boss.js"],[22485,"346_dragon_gear.js"],[22691,"347_sz_boss.js"],[23282,"348_sz_maps.js"],[23543,"349_sz_folk.js"],[23732,"350_sz_story.js"],[24316,"351_sz_story2.js"],[26690,"352_sz_gear.js"],[26905,"353_elite_ai.js"],[27030,"354_sz_wev.js"],[27202,"355_sz_yokai.js"],[27386,"356_qstage.js"],[27745,"357_sz_chat.js"],[27984,"358_jxp.js"],[28037,"359_sz_ally.js"],[28097,"360_sz_follow.js"],[28191,"361_sz_lore.js"],[28363,"362_sz_scnfx.js"],[28521,"363_sz_defense.js"],[28691,"364_foe_poise.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1066,"177_fumu.js"],[1201,"178_fumu2.js"],[1415,"179_eqgrow.js"],[1457,"180_train10.js"],[1594,"181_ch3fox.js"],[1676,"182_hill.js"],[1759,"184_carrier.js"],[1816,"185_evfix.js"],[1938,"186_tune.js"],[1991,"187_norm2.js"],[2165,"188_uiv2.js"],[2290,"189_mapart.js"],[2458,"190_defend.js"],[2602,"191_rumor.js"],[2645,"192_kobun.js"],[2703,"193_storyfirst.js"],[2726,"194_ng2.js"],[3117,"195_book.js"],[3226,"196_jobskin.js"],[3294,"197_slow.js"],[3330,"198_hubrestore.js"],[3443,"199_hwrside.js"],[3658,"200_hwrhide.js"],[3924,"201_majin.js"],[4006,"202_ids.js"],[4115,"203_kzgear.js"],[4168,"204_yokai.js"],[4439,"205_yskill.js"],[5019,"206_hitreact.js"],[5067,"207_heroimpact.js"],[5124,"208_dmgnum.js"],[5184,"209_inkfx.js"],[5345,"210_yskill3.js"],[5813,"213_title.js"],[6140,"214_juice.js"],[6214,"215_ambient.js"],[6377,"217_mapfx.js"],[6567,"218_perfmon.js"],[6614,"219_glr.js"],[6842,"220_glfx.js"],[6902,"221_warnfx.js"],[7057,"222_gd_hraes.js"],[7204,"223_gd_sigrun.js"],[7320,"224_gd_oslin.js"],[7456,"225_gaiden.js"],[7741,"226_gd_fenrir.js"],[7897,"227_gd_jorm.js"],[8055,"228_gd_hel.js"],[8219,"229_gd_loki.js"],[8371,"230_gd_norns.js"],[8544,"231_gaiden2.js"],[8712,"232_gd_after.js"],[8916,"233_gd_scene.js"],[8961,"234_ragnarok.js"],[9139,"235_rg_war.js"],[9404,"236_ts_mobs.js"],[9509,"237_ts_story.js"],[9682,"238_ts_chiyou.js"],[9915,"239_ts_oni.js"],[10125,"240_gd_true.js"],[10165,"241_gd_art.js"],[10300,"242_rg_art.js"],[10388,"243_job2.js"],[10596,"244_rhythm.js"],[10636,"245_vp_base.js"],[10721,"246_vp_dracula.js"],[10954,"247_vp_story.js"],[11190,"248_vp_mobs.js"],[11309,"249_ol_base.js"],[11362,"250_ol_mobs.js"],[11491,"251_ol_bosses.js"],[11771,"252_ol_field.js"],[11833,"253_ol_arena.js"],[12168,"254_ol_story.js"],[12295,"255_xue_trip.js"],[12355,"256_items.js"],[12460,"257_eqskill.js"],[12574,"258_rewards.js"],[12672,"259_beast.js"],[12784,"260_flow.js"],[12828,"261_soma_wpn.js"],[12881,"262_skin3.js"],[12936,"263_portalfix.js"],[12963,"264_gdroam.js"],[13050,"265_gdlv.js"],[13075,"266_hwrcast.js"],[13098,"267_gdnpc.js"],[13167,"268_g12npc.js"],[13214,"269_gdobj.js"],[13260,"270_gdscene.js"],[13395,"271_gd_sigrun_npc.js"],[13533,"272_war_lite.js"],[13559,"273_toast_daily.js"],[13578,"274_rg_mix.js"],[13606,"275_gd_fix.js"],[13704,"276_hitfx_cap.js"],[13732,"277_rg_loot.js"],[13750,"278_rg_assist.js"],[13766,"279_ally_power.js"],[13806,"280_wev_gate.js"],[13831,"281_mapally.js"],[13922,"282_gd_guard.js"],[13945,"283_ch1_intro.js"],[14064,"284_balance.js"],[14240,"285_slots.js"],[14293,"286_support_hit.js"],[14325,"287_ring_clone.js"],[14407,"288_gd_pair.js"],[14490,"289_xshop.js"],[14534,"290_vp_g06.js"],[14576,"291_port_story.js"],[14872,"292_main_more.js"],[15540,"293_doma_more.js"],[15609,"294_yokai_more.js"],[15799,"295_newmaps.js"],[15969,"297_bufpop.js"],[16034,"298_ndheavy.js"],[16097,"300_anlock.js"],[16121,"301_gdfoes.js"],[16147,"302_runefx.js"],[16175,"303_eqsk2.js"],[16250,"304_slashfx.js"],[17318,"305_kat_rework.js"],[17407,"306_nod_rework.js"],[17634,"307_yari_rework.js"],[17822,"308_kat_lv.js"],[17903,"309_nag_rework.js"],[18143,"310_yumi_rework.js"],[18296,"320_teppo.js"],[18519,"313_hitfeel.js"],[18585,"216_sfx.js"],[18680,"324_stfx2.js"],[18859,"325_bestiary.js"],[19043,"330_combo2.js"],[19324,"331_movecombo.js"],[19469,"332_dojo.js"],[19635,"333_dojo_map.js"],[19894,"334_dojo_quest.js"],[20117,"335_dojo_board.js"],[20244,"336_kengo.js"],[20665,"338_kengo2.js"],[20841,"339_kengo_enemy.js"],[21000,"340_dojo_events.js"],[21115,"337_kengo_gear.js"],[21298,"341_fx_read.js"],[21406,"342_body2.js"],[21535,"343_hyakki.js"],[21962,"344_dragon_story.js"],[22222,"345_dragon_boss.js"],[22461,"346_dragon_gear.js"],[22668,"347_sz_boss.js"],[23259,"348_sz_maps.js"],[23520,"349_sz_folk.js"],[23709,"350_sz_story.js"],[24293,"351_sz_story2.js"],[26667,"352_sz_gear.js"],[26882,"353_elite_ai.js"],[27007,"354_sz_wev.js"],[27179,"355_sz_yokai.js"],[27363,"356_qstage.js"],[27722,"357_sz_chat.js"],[27961,"358_jxp.js"],[28014,"359_sz_ally.js"],[28074,"360_sz_follow.js"],[28168,"361_sz_lore.js"],[28388,"362_sz_scnfx.js"],[28546,"363_sz_defense.js"],[28716,"364_foe_poise.js"]];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/218_perfmon.js
- * 版本    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
  * 舊版    : r3.351.0  (2026-12-01)　WebGL 繪圖層第一步：場景中的圖片（背景、角色、敵人、夥伴、遮擋、特效圖集、程式小畫布）改由 WebGL 批次畫在下層，線條文字介面留在 2D 上層；設定可關；效能監看顯示 GL 張數／批次
  * 舊版    : r3.349.0  (2026-12-04)　效能監看：設定→遊戲「效能監看」開啟後，畫面上方中央顯示每秒格數與各段耗時（實機找延遲用）
  * 說明    : 量的是 JS 下指令的時間（不含顯示卡實際畫的時間）；「整格」＝兩次畫面更新的間隔，顯示卡慢會反映在這裡。
@@ -20,7 +21,7 @@
     if (!G.render || !G.step || !G.drawWorld || !G.UI || !G.UI.draw) return setTimeout(hk, 200);
     /* 等其他模組都掛完再包在最外層 */
     setTimeout(() => {
-      wrap(G, 'step', 'step'); wrap(G, 'drawWorld', 'world'); wrap(G.UI, 'draw', 'ui'); if (G.DNUM) wrap(G.DNUM, 'draw', 'num');
+      wrap(G, 'step', 'step'); wrap(G, 'drawWorld', 'world'); wrap(G.UI, 'draw', 'ui'); if (G.INK && G.INK.late) wrap(G.INK, 'late', 'num'); else if (G.DNUM) wrap(G.DNUM, 'draw', 'num');
       const r0 = G.render; G.render = function () { const r = r0.apply(this, arguments); if (on()) { try { tick(); draw(); } catch (e) {} } return r; };
     }, 1500);
   })();

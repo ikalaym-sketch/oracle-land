@@ -1,9 +1,10 @@
 /* ==========================================================================
  * 檔案    : js/341_fx_read.js
- * 版本    : r3.717.0  (2026-12-13)　架勢可讀性：架著＝刃上游光＋身前一彎淡光（鐵砲加淡準線），鬆開即消失；接住＝接觸點八道火花＋白芯，6 格後第二道亮線
+ * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 舊版    : r3.717.0  (2026-12-13)　架勢可讀性：架著＝刃上游光＋身前一彎淡光（鐵砲加淡準線），鬆開即消失；接住＝接觸點八道火花＋白芯，6 格後第二道亮線
  * 舊版    : r3.716.0  (2026-12-13)　新增：戰鬥可讀性特效（依《六武器實戰評測》第一批美術細節）
  * 說明    : 不畫線框、不畫圓圈；一律用光點、塵、火星這類跟著動作走的短暫效果。
- *           1. 傷害數字：技能／奧義第 3 下起，一般小傷害不再個別跳字（合計與最後一擊照舊）；數字往敵人外側飄，碰到按鍵範圍自動讓開。
+ *           1. 傷害數字：改由 209 統一處理（r3.832.0）。
  *           2. 預示：天弓＝天上先落一道引導光到中心，邊緣零星落下光點；焙烙火矢＝落點先迸火星。（落脊的落點裂紋在 306）
  *           3. 位移：衝刺類招式起點留殘影、腳下踢起塵；後退類先在落腳處揚一小撮塵。
  *           4. 命中分級：同一招多段命中，第一下照原本強度，之後降一級（亮度、碎屑變小）。
@@ -16,22 +17,6 @@
   const H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y), rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
   const wid = () => (G.WPN && G.WPN.curId && G.WPN.curId()) || '';
   const FX = G.FXREAD = { on: true };
-
-  /* ---------- 1. 傷害數字 ---------- */
-  (function hkD(n) { n = n || 0; if (!G.damageOni || !G.DNUM) { if (n < 400) setTimeout(() => hkD(n + 1), 60); return; } const d0 = G.damageOni;
-    G.damageOni = function (e, mult, big, fc, opt) { const n0 = G.NUMS.length, r = d0.apply(this, arguments);
-      try { const a = H.act; if (FX.on && a && !(opt && (opt.party || opt.rune)) && (a.kind === 'skill' || a.kind === 'ult') && G.NUMS.length > n0) {
-          a._fxN = (a._fxN || 0) + 1; const nn = G.NUMS[G.NUMS.length - 1];
-          if (a._fxN >= 3 && nn && typeof nn.v === 'number' && !nn.crit && !nn._kl && !nn.hurt && !nn._sm) G.NUMS.pop(); } } catch (x) {}
-      return r; }; })(0);
-  function btnHit(sx, sy) { const B = G.UI && G.UI.B; if (!B) return null; for (const k in B) { const b = B[k]; if (!b || b.x == null || !b.r) continue; const d = Math.hypot(sx - b.x, sy - b.y), need = b.r + 34; if (d < need) return [b, d, need]; } return null; }
-  (function hkN() { if (!G.fxStep) return setTimeout(hkN, 50); const f0 = G.fxStep; G.fxStep = function () { const r = f0.apply(this, arguments);
-      try { if (FX.on && G.NUMS.length) { const Z = (SC.view && SC.view().Z) || 1;
-          for (const n of G.NUMS) { if (n.hurt || n.gold || typeof n.v !== 'number') continue;
-            if (n._vx === undefined) n._vx = (Math.sign(n.x - H.x) || 1) * rnd(0.5, 0.9);
-            if (n.t < 18) n.x += n._vx * (1 - n.t / 18);
-            if (n.t <= 24 && SC.toScreen) { const p = SC.toScreen(n.x, n.y), hb = btnHit(p.x, p.y); if (hb) { const [b, d, need] = hb, ux = (p.x - b.x) / (d || 1), uy = (p.y - b.y) / (d || 1), push = (need - d) / Z; n.x += (ux || -1) * push; n.y += (uy || -1) * push; } } } } } catch (x) {}
-      return r; }; })();
 
   /* ---------- 共用：短暫的世界座標特效 ---------- */
   const KF = () => G.KF;
