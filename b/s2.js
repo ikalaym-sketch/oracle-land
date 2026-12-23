@@ -17046,7 +17046,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         const sx = o.s * U * (o.sx0 !== undefined ? o.sx0 + (o.sx1 - o.sx0) * e : 1) * (1 + (o.grow || 0) * q), sy = o.s * U * (o.sy || 1) * (1 + (o.grow || 0) * q), A = (o.a || 1) * (q < fi ? q / fi : 1 - Math.pow((q - fi) / (1 - fi), o.fp || 1)), w = im.width * sx, h = im.height * sy, ax = o.ax === undefined ? 0.5 : o.ax;
         ctx.translate(0, -(o.rise || 0) * q * U); if (o.fx) ctx.scale(o.fx, 1); ctx.rotate(o.rot + (o.spin || 0) * o.t); if (o.fl) ctx.scale(-1, 1);
         if (o.ink) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A * o.ink; TD(ctx, im0, o.img, EL[o.el].ink, -w * ax - w * 0.03, -h * 0.58, w * 1.06, h * 1.16); }
-        ctx.globalCompositeOperation = o.mode || 'lighter'; ctx.globalAlpha = A; TD(ctx, im0, o.img, col, -w * ax, -h / 2, w, h); }
+        ctx.globalCompositeOperation = o.mode || 'lighter'; ctx.globalAlpha = A; if (o.raw) ctx.drawImage(im0, -w * ax, -h / 2, w, h); else TD(ctx, im0, o.img, col, -w * ax, -h / 2, w, h); }    
       else if (o.k === 'wring') { ctx.globalCompositeOperation = 'source-over'; ctx.scale(1, 0.26); const r = o.r * U * (0.3 + eo3(q) * 0.9), A = (1 - q) * 0.75; ctx.lineWidth = (3 * (1 - q) + 1) * U;    
         ctx.globalAlpha = A * 0.6; ctx.strokeStyle = EL.water.ink; ctx.beginPath(); ctx.arc(0, 0, r + 2 * U, 0, TAU); ctx.stroke(); ctx.globalAlpha = A; ctx.strokeStyle = o.ice ? '#f2fbff' : '#bfe8ff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.globalAlpha = A * 0.6; ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0, TAU); ctx.stroke(); }
       else if (o.k === 'gzap') { if (!o.P || Math.random() < 0.5) { o.P = []; for (let j = 0; j < o.n; j++) { const an = j / o.n * TAU + rnd(-0.3, 0.3), L = rnd(90, 170) * U, pts = []; for (let k = 0; k <= 5; k++) pts.push([Math.cos(an) * L * k / 5, Math.sin(an) * L * k / 5 * 0.28]); o.P.push(zapPath(pts, 7 * U)); } }    
@@ -17184,10 +17184,9 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     for (const id in NGS) { const n = 'ngp_' + id, im = new Image(); im.onload = () => { IM[n] = im; }; im.src = 'a/p/sx_' + n + '.png'; }
     const NGON = () => G.KTSLASH !== false && G.NGMESH !== false && !!IM.ngp_N01;
      
-    const NGA = { gliding_wing: ['M01'], side_wave: ['M02', 'S02'], retreat_swallow: ['M03'], wide_leaf: ['M04'], fan_sweep: ['S01', 'A04', 'S01'], around_diagonal: ['M06', 'A06'], reverse_leaf: ['M07', 'A05'],
-      low_leaf: ['M08'], reverse_whirl: ['M09', 'A06'], sinking_leaf: ['A01'], upright_deny: ['A02'], wing_brace: ['A03'],
+    const NGA = { gliding_wing: ['M01'], side_wave: ['M02', 'S02'], retreat_swallow: ['M03'], 
       g_kuen: ['M04', 'S08', 'S08', 'S08'], g_ranyou: ['M02', 'M07', 'M08'], g_fuujin: ['M01', 'S03', 'P04'], g_sougetsu: ['M02', 'M04'], g_narukami: ['M04'] };
-    function ngAuto(o) { const A = G.H && G.H.act; if (!A || !NGON() || normAct() || o._rb) return null;     const key = (A.mvx && A.mvx.hd && A.mvx.def && A.mvx.def.id) || A.name;
+    function ngAuto(o) { const A = G.H && G.H.act; if (!A || !NGON() || normAct() || o._rb) return null; if (o.ngs) return o.ngs;         const key = (A.mvx && A.mvx.hd && A.mvx.def && A.mvx.def.id) || A.name;
       if (/^skill_/.test(key)) { const a0 = o.a0, a1 = o.a1, nr = (x, v) => Math.abs(x - v) < 0.12; if (Math.abs(a1 - a0) > 5.5) return key === 'skill_senpu' ? 'S08' : 'S07';
         if (nr(a0, -2.6) && nr(a1, 1.05)) return 'S01'; if (nr(a0, 1.05) && nr(a1, -2.6)) return 'S02'; if (nr(a0, 1.3) && nr(a1, -1.5)) return 'S03'; if (nr(a0, -1.95) && nr(a1, 1.15)) return key === 'skill_senpu' ? 'S09' : 'S04'; if (nr(a0, -2.3) && nr(a1, 0.95)) return 'S05';
         return a1 > a0 ? 'S01' : 'S02'; }
@@ -17249,7 +17248,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
       wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
      
-    const ELT = {}, T0 = new Map(), setT = (o, el) => { if (!o || !o.T || !G.KF.mkT) return; if (!T0.has(o)) T0.set(o, o.T); o.T = el === 'none' ? T0.get(o) : ELT[el] || (ELT[el] = G.KF.mkT(KPAL[el])); };
+    const ELT = {}, setT = (o, el) => { if (!o || !o.T || !G.KF.mkT) return; o.T = ELT[el] || (ELT[el] = G.KF.mkT(KPAL[el] || KPAL.none)); };
     let GUN0 = null;
     let palEl = null, palW = null, EMB0 = null, LAN0 = null, GAL0 = null, HOL0 = null; const palSync = () => { if (!G.SAVE.data) return; const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
       if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }
@@ -17375,7 +17374,7 @@ try{(function(){
 'use strict';
 (function () {
   const DROP = new Set(['special_breath', 'special_home', 'special_return', 'special_tide']);
-  const MVD = { step_cut: '踏步突進橫斬，拉近距離；招式 Lv3 反手再橫斬一刀、Lv5 突進距離 +50%', diagonal_lane: '沿斜線移動到位後橫斬，大幅擊退（推搖桿上下決定方向）；招式 Lv3 斬完退回原位、Lv5 擊退更遠', low_probe: '從腳前貼地推出斬風波，命中緩速 40%；招式 Lv3 斬風波射程 +50%、Lv5 打中的敵人暈眩 1 秒' };
+  const MVD = { step_cut: '踏步突進橫斬，拉近距離；招式 Lv3 反手再橫斬一刀、Lv5 突進距離 +50%', diagonal_lane: '沿斜線移動到位後橫斬，大幅擊退（推搖桿上下決定方向）；招式 Lv3 斬完退回原位、Lv5 擊退更遠' };
   const D10 = { sakura: '範圍 +20%，多一段迴旋斬', sakuramai: '範圍 +20%，多斬一次' };
   function boot() { const W = G.WPN; if (!W || !W.BY || !W.BY.katana || !W.LIST || !W.slots) return setTimeout(boot, 50);
     const clean = () => { const L = W.LIST.find(x => x.id === 'katana'), B = W.BY.katana;
@@ -17410,41 +17409,7 @@ try{(function(){
       if (t >= 2 && t < s) { const u = 1 / (s - t), nx = H.x + (m.tx - H.x) * u, ny = H.y + (m.ty - H.y) * u; if (walk(nx, ny)) { H.x = nx; H.y = ny; } if (t % 2) c.ghost(8); }
       if (t === s) { sw(c, { a0: -2.7, a1: 1.05, r: 1.45, m: 1.8, kb: L >= 5 ? 4.2 : 2.8, lv: 'heavy', kt: 'A01', kfh: [[6, 'F07']] }); KT.dust && KT.dust(H.x + c.f * 0.6 * c.hh, H.y, 0.5, 8, 1.2); G.SC.shake = Math.max(G.SC.shake || 0, 3); }
       if (L >= 3 && t > s + 3 && t <= s + 13) { const [x0, y0] = m.p0, u = 1 / (s + 14 - t), nx = H.x + (x0 - H.x) * u, ny = H.y + (y0 - H.y) * u; if (walk(nx, ny)) { H.x = nx; H.y = ny; } if (t % 2) c.ghost(8); } };
-    if (D.low_probe) D.low_probe.run = function (c, t) { const s = KT.ST(c);
-      if (t === s) { const k = c.hh; if (KT.on && KT.on()) KT.kts('M03', H.x, H.y, c.f); else FX('ng_D1', H.x + c.f * 0.15 * k, H.y - 0.04 * k, { f: c.f, life: 420, s: 0.62, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.55 });
-        FX('ng_D2', H.x + c.f * 0.9 * k, H.y - 0.08 * k, { f: c.f, t: -40, life: 620, s: 0.5, grow: 0.4, rise: 8, mode: 'source-over', col: '#b5a27c', a: 0.55 });
-        const hs = c.hit({ shape: 'line', len: 1.9, w: 0.4, m: 1.5, slow: 40, lv: 'light', kind: 'pierce' }) || []; for (const e of hs) { G.KF.frost && G.KF.frost(e, 120); KT.tag && KT.tag(e, '緩速', '#9fd0ff'); } } };
-    if (D.turning_sweep) D.turning_sweep.run = function (c, t) { const s = KT.ST(c), m = c.a.mvx;
-      if (t === 1) { m.f0 = H.face; }
-      if (t > 1 && t < s) { if (t % 3 === 0) { H.face = -H.face; c.a.face0 = H.face; } }
-      if (t === s) { H.face = m.f0; c.a.face0 = m.f0; sw(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.45, sq: 0.38, r: 1.35, sw: 7, life: 16, trail: 3.6, m: 2.1, kt: 'M05', kfh: [[7, 'M02', 0, 1]] });
-        KT.dust && KT.dust(H.x, H.y, 0.5, 8, 1.3); } };
   }
-  boot();
-})();
-
-
-(function () {
-  function boot() { const MV2 = G.MV2, KT = G.KT; if (!MV2 || !MV2.D || !MV2.D.katana || !MV2.D.katana.blade_receive || !KT || !G.KF || !G.WPN.unit) return setTimeout(boot, 60);
-    const D = MV2.D.katana.blade_receive, H = G.H, IN = G.IN, SC = G.SC, lv = () => (G.WPN.mvLv ? G.WPN.mvLv() : 1), TKM = 1000 / 60;
-    let OTH = 0; const other = () => OTH;
-    const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); };
-    D.kind = 'guard';
-    D.run = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;
-      if (t === 1) { m.mode = 'hold'; m.hold = 0; m.r0 = c.a.r; if (L >= 3) { G.BUFF.add('dr', 15, 1800); G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 10, v: '減傷 +15%', t: 0, col: '#bfe0ff' }); } }
-      if (m.mode === 'hold') { const mv = Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
-        if (t > 4 && (other() || (mv && L < 5))) { c.a.T = t; c.a.animMs = undefined; return; }
-        c.a.T = t + 12; m.hold++; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 800; c.a.animMs = Math.min(nat - 1, t * TKM);
-        if (mv && L >= 5) { const sp = G.HERO_H * SC.depth(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } }
-        if (t % 20 === 1) KT.stance && KT.stance(26);
-        if (m.hold >= 300 && (m.hold - 300) % 180 === 0) { const v = Math.max(1, Math.round(H.hpMax * 0.05)); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 10, v: '+' + v, t: 0, col: '#7fe08a' }); G.KF.light && G.KF.light(H.x, H.y, 0.8, 14, 0.4, 0.4); }
-        return; }
-      if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TKM;
-        if (u === 12) { const sw = { a0: 1.25, a1: -1.45, sq: 0.85, rot: -0.35, r: 1.45, w: 0.44, sw: 3, life: 14, trail: 2.4, hf: 0, lv: 'heavy', arc: 2.4, m: 3.0, stun: 50, kb: 0.6 };
-          if (KT.on && KT.on()) { KT.kts('F08', H.x, H.y, c.f); KT.kts('M09', H.x, H.y, c.f); } else G.KF.smear({ x: H.x, y: H.y, cy: 0.55, f: c.f, r: sw.r, sq: sw.sq, rot: sw.rot, a0: sw.a0, a1: sw.a1, w: sw.w * 1.2, dur: 3, life: 18, trail: 2.4, tier: 1, lit: 1 }); c.slash(Object.assign({}, sw, { life: 0, shat: 0 })); KT.stop && KT.stop(8); SC.shake = Math.max(SC.shake || 0, 4); } } };
-    D.counter = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const u = G.WPN.unit(), R = u && u.act && u.act.counter; if (R) c.a.r = R; c.a.T = m.c0 + 34; KT.tag && KT.tag(e, '返', '#bfe0ff'); };
-    const MVD = '按下後不按其他鍵、不移動就一直架著蓄力；被打中往上斜劈反擊並擊暈；架超過 5 秒起每 3 秒回復 5% 生命；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動';
-    setInterval(() => { if (D.d !== MVD) D.d = MVD; const B = G.WPN.BY.katana; if (B && B.mv) for (const q of B.mv) if (q.id === 'blade_receive' && q.d !== MVD) q.d = MVD; }, 2000); }
   boot();
 })();
 
@@ -17471,20 +17436,20 @@ try{(function(){
   const MVD = {
     advancing_weight: '壓低重心往前衝，一刀把敵人遠遠擊退；招式 Lv3 衝刺距離 +30%、Lv5 衝刺中不會被打斷',
     side_path: '往側邊踏一步再橫斬，閃開正面攻擊（推搖桿上下決定方向）；招式 Lv3 側移後多斬一刀、Lv5 斬完留下一道火痕',
-    dawn_draw: '蓄力後拔刀劈地，地面裂開往前竄，碎石飛濺；招式 Lv3 裂地距離變長、Lv5 被打中的敵人擊昏',
+    dawn_draw: '刀尖拖著地面往前奔，衝到敵人面前由下往上撩起；招式 Lv3 衝刺距離 +30%、Lv5 打中的敵人暈眩',
     dragging_line: '刀拖地往前劃，留下燃燒的刀痕；招式 Lv3 燃燒時間加倍、Lv5 火痕變寬',
-    low_ridge: '刀身貼地一揮，掀起往前推的火浪，敵人被緩速；招式 Lv3 火浪變兩道、Lv5 打中直接倒地',
-    back_turn: '轉身大迴旋，一刀掃過前後兩邊；招式 Lv3 迴旋範圍更大、Lv5 多轉一圈',
+    low_ridge: '矮身蹬步，貼地大掃，火浪往前推，敵人被緩速；招式 Lv3 掃兩次、火浪變兩道、Lv5 打中直接倒地',
+    back_turn: '連人帶刀往前翻滾一圈，翻完重重劈下；招式 Lv3 範圍更大、Lv5 多翻一圈',
     retreat_peak: '邊退邊連砍三刀，最後一刀把敵人挑上空；招式 Lv3 挑得更高、Lv5 最後一刀把敵人砸回地面',
-    planted_break: '把刀砸進地面，碎石震飛，敵人防禦下降；招式 Lv3 防禦再降 15、Lv5 打中的敵人暈眩',
+    planted_break: '把刀插進地裡往上一掀，岩塊帶著敵人飛起來，防禦下降；招式 Lv3 防禦再降 15、Lv5 打中的敵人暈眩',
     falling_ridge: '高高躍起往下劈，落地炸開火焰；招式 Lv3 落地多一圈火焰震波、Lv5 落地爆炸並把敵人震飛',
-    sinking_charge: '按下後不按其他鍵、不移動就沉身蓄力，放開（按其他鍵或移動）就重斬；蓄滿 0.75 秒刀光變大並把敵人震飛；招式 Lv3 蓄力時不會被打斷、Lv5 斬兩刀',
-    long_line: '往前直刺，打出一道長長的刺擊刀氣，命中第一個敵人；招式 Lv3 射程 +30%、Lv5 穿透所有敵人',
-    opening_brace: '按下後不按其他鍵、不移動就一直架著刀；被打中往前突刺反擊並大幅擊退；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動' };
+    sinking_charge: '一步一步踏地逼近，蓄力 0.6 秒後重斬，把敵人震飛；招式 Lv3 蓄力時不會被打斷、Lv5 斬兩刀',
+    long_line: '平舉大刀往前猛衝，貫穿整排敵人，衝到底時全部炸開；招式 Lv3 距離 +30%、Lv5 終點爆炸加大並把敵人震飛',
+    opening_brace: '用肩膀頂上去，剛好擋下攻擊就把敵人撞開，再重重劈下；沒擋到也會往前撞出去；招式 Lv3 發動時減傷 +15%（30 秒）、Lv5 反擊多一道地裂' };
 
   const KB = { advancing_weight: { kb: 3.4, hs: 8, sh: 4 }, side_path: { kb: 2.2, hs: 6, sh: 3 }, dawn_draw: { kb: 1.4, hs: 8, sh: 4 }, dragging_line: { kb: 1.8, hs: 6, sh: 3 },
-    low_ridge: { kb: 1.4, hs: 7, sh: 3 }, back_turn: { kb: 2.8, hs: 8, sh: 4 }, retreat_peak: { kb: 0.4, hs: 7, sh: 3 }, planted_break: { kb: 2.8, hs: 9, sh: 5 },
-    falling_ridge: { kb: 1.4, hs: 9, sh: 5 }, sinking_charge: { kb: 3.0, hs: 10, sh: 5 }, long_line: { kb: 2.4, hs: 7, sh: 3 }, opening_brace: { kb: 3.4, hs: 10, sh: 6 } };
+    low_ridge: { kb: 0.6, hs: 6, sh: 3 }, back_turn: { kb: 0.3, hs: 6, sh: 4 }, retreat_peak: { kb: 0.4, hs: 7, sh: 3 }, planted_break: { kb: 0.4, hs: 9, sh: 6 },
+    falling_ridge: { kb: 1.4, hs: 9, sh: 5 }, sinking_charge: { kb: 3.0, hs: 10, sh: 5 }, long_line: { kb: 0.4, hs: 6, sh: 3 }, opening_brace: { kb: 0.35, hs: 8, sh: 6 } };
 
   function boot() { const W = G.WPN, MV2 = G.MV2, KT = G.KT, SF = G.SLASHFX, VX = G.VX;
     if (!W || !W.BY || !W.BY.nodachi || !W.LIST || !W.slots || !MV2 || !MV2.D || !MV2.D.nodachi || !KT || !KT.ST || !SF || !SF.free || !G.KF || !G.AFX || !VX || !VX.s2 || !G.NDHEAVY || !W.unit || !G.BUFF) return setTimeout(boot, 80);
@@ -17497,16 +17462,18 @@ try{(function(){
     const U = y => SF.uAt(y), sc2s = (img, px, y) => px / Math.max(1, SF.imW(img) * U(y));
     const F_OUT = '#ff5a18', F_MID = '#ffa040', F_CORE = '#fff0c8';
 
-    function flame(x, y, wpx, o) { o = o || {}; const s = sc2s('nd_flame', wpx, y), h = SF.imH('nd_flame') * s * U(y), fl = Math.random() < 0.5, life = o.life || rnd(420, 620), t0 = o.t || 0;
-      SF.RS('nd_flame', x, y - h * 0.42, { s, life, t: t0, col: F_OUT, mode: 'lighter', a: 0.95, ink: 0.28, rise: 10, grow: 0.15, fl, fi: 0.15 });
-      SF.RS('nd_flame', x, y - h * 0.3, { s: s * 0.62, life: life * 0.8, t: t0 - 40, col: F_CORE, mode: 'lighter', a: 0.85, ink: 0, rise: 14, grow: 0.1, fl: !fl, fi: 0.2 }); }
-    function embers(x, y, k, n, sp) { for (let j = 0; j < n; j++) { const a = -PI / 2 + rnd(-0.9, 0.9), v = rnd(1.5, sp || 4) * k / 100; SF.sprP(Math.random() < 0.25 ? 'fire_flame' : 'fire_ember', x + rnd(-0.3, 0.3) * k, y - rnd(0, 0.3) * k, Math.cos(a) * v, Math.sin(a) * v, { big: rnd(0.7, 1.3) }); } }
+    const FC = { water: ['#1d5fe0', '#4fb8ff', '#d8f6ff', '#9fe4ff'], ice: ['#2f8fe8', '#86d2ff', '#e8f7ff', '#c4ecff'], thunder: ['#5a2cf0', '#9a78ff', '#dccfff', '#c9b4ff'], wind: ['#1f9e3c', '#74dc6c', '#dcfad4', '#b4f0a6'] }, FC0 = [F_OUT, F_MID, F_CORE, '#ffd08a'], fcol = () => FC[SF.curEl()] || FC0;
+
+    function flame(x, y, wpx, o) { o = o || {}; const s = sc2s('nd_flame', wpx, y), h = SF.imH('nd_flame') * s * U(y), fl = Math.random() < 0.5, life = o.life || rnd(420, 620), t0 = o.t || 0, C = fcol();
+      SF.RS('nd_flame', x, y - h * 0.42, { s, life, t: t0, col: C[0], mode: 'lighter', a: 0.95, ink: 0.28, rise: 10, grow: 0.15, fl, fi: 0.15 });
+      SF.RS('nd_flame', x, y - h * 0.3, { s: s * 0.62, life: life * 0.8, t: t0 - 40, col: C[2], mode: 'lighter', a: 0.85, ink: 0, rise: 14, grow: 0.1, fl: !fl, fi: 0.2 }); }
+    function embers(x, y, k, n, sp) { for (let j = 0; j < n; j++) { const a = -PI / 2 + rnd(-0.9, 0.9), v = rnd(1.5, sp || 4) * k / 100; SF.sprP(Math.random() < 0.25 ? 'fire_flame' : 'fire_ember', x + rnd(-0.3, 0.3) * k, y - rnd(0, 0.3) * k, Math.cos(a) * v, Math.sin(a) * v, { big: rnd(0.7, 1.3), col: elc() }); } }
     function smoke(x, y, k, sc, t) { const s = sc2s('nd_smoke', 1.6 * k * sc, y); SF.RS('nd_smoke', x, y - 0.55 * k * sc, { s, life: 1100, t: t || -120, col: '#5c4c42', mode: 'source-over', a: 0.4, ink: 0, rise: 34, grow: 0.45, fl: Math.random() < 0.5, fi: 0.25 }); }
     function scorch(x, y, k, sc, life) { const s = sc2s('nd_scorch', 1.8 * k * sc, y); SF.RS('nd_scorch', x, y - 0.05 * k, { s, sy: 0.45, life: life || 1600, col: '#24120a', mode: 'source-over', a: 0.55, ink: 0, fi: 0.05, fp: 3 }); }
 
     function burst(x, y, k, sc) { sc = sc || 1; scorch(x, y, k, sc * 1.2); flame(x, y, 1.5 * k * sc, { life: 560 }); flame(x + rnd(-0.3, 0.3) * k * sc, y + 0.05 * k, 1.0 * k * sc, { t: -70, life: 480 });
-      const s = sc2s('nd_wisp', 1.2 * k * sc, y); SF.RS('nd_wisp', x, y - 0.7 * k * sc, { s, life: 520, col: F_MID, mode: 'lighter', a: 0.9, ink: 0.2, rise: 30, grow: 0.3, fl: Math.random() < 0.5 });
-      const s2 = sc2s('nd_spark', 1.3 * k * sc, y); SF.RS('nd_spark', x, y - 0.6 * k * sc, { s: s2, life: 600, t: -60, col: '#ffd08a', mode: 'lighter', a: 1, ink: 0, rise: 26, grow: 0.4 });
+      const s = sc2s('nd_wisp', 1.2 * k * sc, y); SF.RS('nd_wisp', x, y - 0.7 * k * sc, { s, life: 520, col: fcol()[1], mode: 'lighter', a: 0.9, ink: 0.2, rise: 30, grow: 0.3, fl: Math.random() < 0.5 });
+      const s2 = sc2s('nd_spark', 1.3 * k * sc, y); SF.RS('nd_spark', x, y - 0.6 * k * sc, { s: s2, life: 600, t: -60, col: fcol()[3], mode: 'lighter', a: 1, ink: 0, rise: 26, grow: 0.4 });
       embers(x, y, k, Math.round(10 * sc), 6 * sc); smoke(x, y, k, sc); }
 
     function dust(x, y, k, sc) { sc = sc || 1; G.SLASHFX.fxSpr('ng_D2', x, y - 0.12 * k * sc, { f: Math.random() < 0.5 ? 1 : -1, life: 640, s: 0.42 * sc, grow: 0.45, rise: 8, mode: 'source-over', col: '#b5a27c', a: 0.5, ink: 0 });
@@ -17515,8 +17482,26 @@ try{(function(){
     function chips(x, y, k, sc) { sc = sc || 1; const s = sc2s('nd_chips', 1.1 * k * sc, y); SF.RS('nd_chips', x, y - 0.45 * k * sc, { s, life: 520, col: '#d8ccb4', mode: 'source-over', a: 0.95, ink: 0.5, rise: 22, grow: 0.5, fl: Math.random() < 0.5, fp: 2 });
       if (VX.debris2) VX.debris2({ x, y, n: Math.round(5 * sc), spd: 1.1 * sc, up: 1.4 }); }
 
-    function split(x, y, k, sc) { sc = sc || 1; const z = sc >= 1.3 ? 'l' : sc >= 0.9 ? 'm' : 's'; VX.s2('fx_crack_' + z, { x, y, k: 0.95 * sc, sy: 0.5, l: 'g', life: 90, a: 0.95, _nd: 1 }); VX.s2('fx_crack_glow_' + z, { x, y, k: 0.95 * sc, sy: 0.5, l: 'g', life: 30, a: 0.8, _nd: 1 });
+    function split(x, y, k, sc) { sc = sc || 1; const z = sc >= 1.2 ? 'l' : sc >= 0.8 ? 'm' : 's', el = SF.curEl(), o = { x, y, size: k * 2.3 * sc, by: 'w', layer: 'g', flip: Math.random() < 0.5 };
+      G.AFX.play('x2_core', 'fx_crack_' + z, Object.assign({ tpf: 90, fade: 26 }, o)); if (el === 'none' || el === 'fire') G.AFX.play('x2_core', 'fx_crack_glow_' + z, Object.assign({ tpf: 28, fade: 20, add: 1 }, o)); else VX.s2('fx_crack_glow_' + z, { x, y, k: 0.95 * sc, sy: 0.5, l: 'g', life: 30, a: 0.8, _nd: 1 });
       chips(x, y, k, sc); dust(x, y, k, sc * 0.9); }
+
+    for (const n of ['EA5', 'EA8', 'EA9', 'IM1', 'IM6', 'IM7', 'IM8', 'WI2', 'SL6']) { const im = new Image(); im.onload = () => { SF.addIm('ep_' + n, im);
+        if (n === 'EA8' || n === 'IM6') { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height; g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data;
+          for (let p = 0; p < d.length; p += 4) { const a = d[p + 3] / 255, q = Math.min(1, a * 1.15) * d[p] / 255; d[p] = 50 + q * 134; d[p + 1] = 38 + q * 118; d[p + 2] = 28 + q * 92; d[p + 3] = Math.min(255, Math.max(0, a - 0.05) * 5 * 255); } g.putImageData(D, 0, 0); SF.addIm('rk_' + n, c); } };
+      im.src = 'a/p/ep/' + n + '.webp'; }
+    const has = n => SF.hasIm(n);
+    function heave(x, y, k, sc) { sc = sc || 1; const fl = Math.random() < 0.5; if (has('ep_IM7')) SF.RS('ep_IM7', x, y - 0.3 * k * sc, { s: sc2s('ep_IM7', 2.5 * k * sc, y), life: 720, col: '#a8977a', mode: 'source-over', a: 0.6, ink: 0, grow: 0.45, rise: 8, fl, fi: 0.05 });
+      if (has('rk_EA8')) SF.RS('rk_EA8', x, y - 0.56 * k * sc, { s: sc2s('rk_EA8', 1.7 * k * sc, y), life: 680, raw: 1, mode: 'source-over', a: 1, ink: 0, grow: 0.12, rise: 6, fl, fi: 0.05, fp: 4 });
+      if (has('rk_IM6')) SF.RS('rk_IM6', x, y - 0.7 * k * sc, { s: sc2s('rk_IM6', 2.0 * k * sc, y), life: 460, raw: 1, mode: 'source-over', a: 0.95, ink: 0, grow: 0.55, rise: 34, fl: !fl, fi: 0.05, fp: 2 });
+      if (VX.debris2) VX.debris2({ x, y, n: Math.round(9 * sc), spd: 1.5, up: 2.1, k: 1.3 }); dust(x, y, k, 1.3 * sc); }
+
+    function impact(x, y, k, sc) { if (has('ep_IM1')) SF.fxSpr('ep_IM1', x, y - 0.55 * k * (sc || 1), { life: 340, s: sc2s('ep_IM1', 1.5 * k * (sc || 1), y), grow: 0.25, mode: 'lighter', a: 0.9, ink: 0.4 }); }
+
+    function cone(x, y, k, f, sc, al) { if (has('ep_IM8')) SF.fxSpr('ep_IM8', x + f * 0.9 * k * (sc || 1), y, { f, life: 300, s: sc2s('ep_IM8', 2.2 * k * (sc || 1), y + 0.55 * k), sx0: 0.45, sx1: 1.2, mode: 'lighter', a: al || 0.8, ink: 0.35 }); }
+
+    function shockDust(x, y, k, sc) { sc = sc || 1; for (const f of [1, -1]) if (has('ep_EA5')) SF.RS('ep_EA5', x + f * 0.5 * k * sc, y - 0.28 * k * sc, { f, s: sc2s('ep_EA5', 1.5 * k * sc, y), life: 560, col: '#b5a27c', mode: 'source-over', a: 0.75, ink: 0, grow: 0.35, drift: f * 2.5, fi: 0.05 });
+      if (has('ep_IM7')) SF.RS('ep_IM7', x, y - 0.25 * k * sc, { s: sc2s('ep_IM7', 3.0 * k * sc, y), life: 620, col: '#b5a27c', mode: 'source-over', a: 0.55, ink: 0, grow: 0.6, fi: 0.05 }); }
 
     function field(x, y, k, R, life, d0) { d0 = d0 || 0; let nx = d0, nsm = d0 + 10; const T = d0 + life;
       G.KF.add(T + 2, 'g', (ctx, u) => { if (u < d0) return; if (u >= nx && u < T - 12) { nx = u + rnd(5, 9); const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R * 0.85 * k, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.35;
@@ -17527,7 +17512,16 @@ try{(function(){
     function blast(x, y, k, sc) { sc = sc || 1; const el = SF.curEl(); if (el === 'none' || el === 'fire') return burst(x, y, k, sc); const cy = y - 0.42 * k * sc;
       SF.fxSpr('fx_burst', x, cy, { life: 460, s: 0.68 * sc, rot: rnd(0, 3), sx0: 0.4, sx1: 1.15, mode: 'lighter', a: 0.95, ink: 0.5 }); SF.fxSpr('fx_burst', x, cy, { life: 280, s: 0.38 * sc, rot: rnd(0, 3), col: '#ffffff', mode: 'lighter', a: 0.85, ink: 0 });
       SF.burst(x, cy, 2.4 * sc); SF.burst(x + rnd(-0.35, 0.35) * k * sc, y - 0.2 * k * sc, 1.6 * sc); chips(x, y, k, sc); dust(x, y, k, 1.1 * sc); }
-    G.NDFX = { field, burst, blast, split, dust, chips, flame, embers };
+
+    const elc = q => { const el = SF.curEl(); return el === 'none' || el === 'fire' ? undefined : SF.ramp(q === undefined ? 0.36 : q); };
+    function sparks(x, y, k, n, sp, f) { for (let j = 0; j < n; j++) { const a = f ? (f > 0 ? 0 : PI) - f * rnd(0.1, 0.9) : -PI / 2 + rnd(-0.9, 0.9), v = rnd(1.5, sp || 4) * k / 100; SF.sprP('fire_ember', x + rnd(-0.2, 0.2) * k, y - rnd(0, 0.15) * k, Math.cos(a) * v, Math.sin(a) * v, { big: rnd(0.9, 1.6), col: elc() }); } }
+
+    function bash(x, y, k, f, sc, z) { sc = sc || 1; const yy = y - (z === undefined ? 0.5 : z) * k; SF.fxSpr('tp_D3', x - f * 0.1 * k, yy, { f, ax: 0, life: 260, s: 0.42 * sc, sx0: 0.4, sx1: 1.25, mode: 'lighter', a: 0.85, ink: 0.5 }); SF.fxSpr('tp_B3', x + f * 0.1 * k, yy, { life: 200, s: 0.5 * sc, rot: rnd(0, 3), mode: 'lighter', a: 1, ink: 0.5 }); chips(x, y, k, 0.6 * sc); }
+
+    function wave(x0, y, k, f, len) { const el = SF.curEl(), hot = el === 'none' || el === 'fire', s = sc2s('nd_streak', len * k, y), n = Math.max(3, Math.round(len / 0.42));
+      SF.RS('nd_streak', x0, y - 0.18 * k, { f, s, sy: 0.8, life: 520, col: hot ? F_MID : SF.ramp(0.3), mode: 'lighter', a: 1, ink: 0.4, sx0: 0.25, sx1: 1.1, ax: 0 });
+      for (let i = 0; i < n; i++) G.STORY.later(1 + i * 2, () => { const x = x0 + f * (0.35 + i * 0.42) * k; if (hot) { flame(x, y, k * (0.5 + i * 0.05), { life: 460 }); embers(x, y, k, 2, 3); } else { SF.burst(x, y - 0.2 * k, 0.55); sparks(x, y, k, 2, 3); } if (i % 2) dust(x, y, k, 0.5); }); }
+    G.NDFX = { field, burst, blast, split, dust, chips, flame, embers, sparks, bash, wave, heave, impact, shockDust, cone, wide: sc2s };
 
 
     { const A0 = G.AFX.play; G.AFX.play = function (u, c, o) { if (ndOn() && o) { const x = o.x, y = o.y, k = K(y), sz = (o.size || k * 2) / k;
@@ -17551,8 +17545,6 @@ try{(function(){
         try { for (const e of FLY) { const q = e._ndFly; if (!q || !alive(e) || q.n++ > 90) { FLY.delete(e); continue; } if ((e.lz || 0) <= 0 && q.n > 3) { e.kb = q.vx * 0.6; FLY.delete(e); dust(e.x, e.y, K(e.y), 0.7); continue; }
             const nx = e.x + q.vx; if (SC.walkable(nx, e.y)) e.x = nx; else q.vx *= -0.3; } } catch (x) { } return r; }; }
     G.NDFX.fly = fly;
-    let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }
-    const moving = () => Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
     const tag = (txt, col) => G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: txt, t: 0, col: col || '#ffd9a0' });
 
 
@@ -17568,6 +17560,7 @@ try{(function(){
 
 
     const ST = c => KT.ST(c), S0 = c => { const m = c.a.mvx; if (m._s === undefined) m._s = Math.max(2, Math.min(ST(c), c.a.T - 3)); return m._s; };
+    const MX = MV2.mx;
     const RUN = {
 
       advancing_weight(c, t) { const s = S0(c), L = lv(), k = c.hh;
@@ -17582,13 +17575,12 @@ try{(function(){
           if (L >= 5) { const x = H.x + c.f * 1.0 * k, y = H.y; field(x, y, k, 0.9, 150, 0); for (let q = 1; q <= 5; q++) c.later(q * 30, () => c.hit({ shape: 'circle', x, y, r: 0.9, m: 0.15, lv: 'light', kind: 'cut' })); } }
         if (L >= 3 && t === s + 8) { slash(c, { a0: 1.0, a1: -2.6, r: 1.45, sq: 0.3, rot: 0.08, msk: 'A04' }); hitS(c, { r: 1.5, m: 0.7 }); } },
 
-      dawn_draw(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, N = 20;
-        if (m.s0 === undefined) { m.s0 = ST(c); m.T0 = c.a.T; c.a.T = m.T0 + N; }
-        const pre = Math.max(1, m.s0 - 3); if (t <= N) { c.a.animMs = t / N * pre * TK; if (t % 3 === 0) embers(H.x + c.f * 0.4 * k, H.y - 0.3 * k, k, 2, 2.5); if (t % 8 === 0) dust(H.x, H.y, k, 0.35 + t / N * 0.3); return; }
-        c.a.animMs = (t - N + pre) * TK; const s = N + 3;
-        if (t === s) { slash(c, { a0: -1.95, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5, dur: 4, msk: 'M03' }); shake(5); stop(6);
-          const x0 = H.x, y = H.y, f = c.f, n = L >= 3 ? 8 : 5, sk = [];
-          for (let i = 0; i < n; i++) c.later(i * 3, () => { const x = x0 + f * (0.9 + i * 0.62) * k; split(x, y, k, 0.75 + i * 0.06); for (const e of c.hit({ shape: 'circle', x, y, r: 0.75, m: i === n - 1 ? 0.9 : 0.55, lv: 'heavy', kind: 'blunt', stun: L >= 5 ? 75 : 0, skip: sk })) sk.push(e); if (i % 2 === 0) shake(3); }); } },
+      dawn_draw(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 13, far = L >= 3 ? 1.3 : 1;
+        if (t === 1) { MX.len(c, 34, 25); m.g = MX.goal(c, { gap: 0.75, D: 1.7 * far, max: 2.4 * far, X: 3.2 * far, Y: 1.0 }); dust(H.x, H.y, k, 1.0); }
+        MX.to(c, t, 2, A - 1, m.g.x, m.g.y, 1); MX.seg(c, t, [[1, A, 'dragging_line', 0.08, 0.36], [A, 99, 'rising', 0.4, 1]]); c.body(t < A ? 0.2 : t < A + 8 ? -0.2 * (1 - (t - A) / 8) : 0, 1, t < A ? 0.95 : 1);
+        if (t < A) { sparks(H.x - c.f * 0.55 * k, H.y, k, 3, 5, -c.f); if (t % 3 === 0) { dust(H.x - c.f * 0.4 * k, H.y, k, 0.55); VX.s2('fx_crack_s', { x: H.x - c.f * 0.5 * k, y: H.y, k: 0.5, sy: 0.5, l: 'g', life: 40, a: 0.7, _nd: 1 }); } if (t % 3 === 1) c.ghost(10); }
+        if (t === A) { slash(c, { a0: 1.25, a1: -1.45, r: 1.6, sq: 0.9, rot: -0.25, w: 0.5, dur: 4, msk: 'M07' }); hitS(c, { r: 1.75, arc: 2.6, m: 1.6, stun: L >= 5 ? 75 : 0 }); stop(7); shake(5);
+          for (let i = 0; i < 3; i++) c.later(i * 2, () => { const x = H.x + c.f * (0.8 + i * 0.5) * k; chips(x, H.y, k, 0.8); dust(x, H.y, k, 0.7); if (VX.debris2) VX.debris2({ x, y: H.y, n: 3, spd: 1.8, up: 1.7 }); }); sparks(H.x + c.f * 0.7 * k, H.y, k, 12, 8); } },
 
       dragging_line(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         m.pts = m.pts || [];
@@ -17596,21 +17588,21 @@ try{(function(){
         if (t === s) { slash(c, { a0: -2.4, a1: 1.05, r: 1.5, sq: 0.42, msk: 'M04' }); hitS(c, { r: 1.55, m: 1.0 }); const life = L >= 3 ? 240 : 120, R = L >= 5 ? 0.75 : 0.5;
           for (const [x, y] of m.pts) { field(x, y, k, R, life, 0); for (let q = 1; q * 20 <= life; q++) c.later(q * 20, () => c.hit({ shape: 'circle', x, y, r: R, m: 0.2, lv: 'light', kind: 'cut' })); } } },
 
-      low_ridge(c, t) { const s = S0(c), L = lv(), k = c.hh;
-        if (t === 1 && L >= 3) c.a.T = Math.max(c.a.T, s + 14);
-        const wave = (dy) => { const y = H.y + dy * k, x0 = H.x + c.f * 0.2 * k, f = c.f, sw = sc2s('nd_streak', 2.6 * k, y);
-          SF.RS('nd_streak', x0, y - 0.18 * k, { f, s: sw, sy: 0.8, life: 520, col: F_MID, mode: 'lighter', a: 1, ink: 0.4, sx0: 0.25, sx1: 1.1, ax: 0 });
-          for (let i = 0; i < 6; i++) c.later(i * 2, () => { const x = x0 + f * (0.4 + i * 0.4) * k; flame(x, y, k * (0.5 + i * 0.05), { life: 460 }); embers(x, y, k, 2, 3); if (i % 2) dust(x, y, k, 0.45); });
-          const hs = c.hit({ shape: 'line', y, len: 2.6, w: 0.45, m: 1.1, slow: 40, lv: 'mid', kind: 'cut' }) || []; if (L >= 5) for (const e of hs) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#ffb070'); } };
-        if (t === s) { slash(c, { a0: -2.8, a1: 0.85, r: 1.45, sq: 0.24, cy: 0.28, msk: 'M05' }); wave(0); }
-        if (L >= 3 && t === s + 10) { slash(c, { a0: 0.85, a1: -2.8, r: 1.45, sq: 0.22, cy: 0.26, msk: 'A07' }); wave(0.12); } },
+      low_ridge(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 9, B = 19;
+        if (t === 1) { MX.len(c, L >= 3 ? 40 : 32, L >= 3 ? 31 : 23); m.g = MX.goal(c, { gap: 0.8, D: 0.8, max: 1.4, X: 2.6, Y: 0.9 }); dust(H.x, H.y, k, 0.7); }
+        MX.to(c, t, 2, A - 1, m.g.x, m.g.y); if (L >= 3) MX.go(c, t, A + 3, B - 2, 0.25); if (t < A && t % 3 === 0) c.ghost(10);
+        MX.seg(c, t, [[1, A, 'low_ridge', 0.05, 0.38], [A, L >= 3 ? A + 5 : 99, 'low_ridge', 0.45, L >= 3 ? 0.65 : 1], [A + 5, B, 'sweep', 0.1, 0.4], [B, 99, 'sweep', 0.46, 1]]); c.body(t < B + 6 ? 0.08 : 0, 1.03, t < (L >= 3 ? B : A) + 6 ? 0.86 : 1);
+        const go = (id, o) => { slash(c, Object.assign({ r: 1.45, sq: 0.24, cy: 0.28, msk: id }, o)); wave(H.x + c.f * 0.2 * k, H.y, k, c.f, 2.8); const hs = c.hit({ shape: 'line', len: 2.8, w: 0.6, m: 1.1, slow: 40, lv: 'mid', kind: 'cut' }) || []; if (L >= 5) for (const e of hs) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#ffb070'); } stop(5); shake(3); };
+        if (t === A) go('M05', { a0: -2.8, a1: 0.85 }); if (L >= 3 && t === B) go('A07', { a0: 0.85, a1: -2.8 }); },
 
-      back_turn(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('sweep'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx, R = L >= 3 ? 2.05 : 1.65;
-        if (t === 1) { m.f0 = H.face; if (L >= 5) c.a.T = Math.max(c.a.T, s + 14); }
-        if (t > 1 && t < s && t % 3 === 0) { H.face = -H.face; c.a.face0 = H.face; }
-        const spin = (mm) => { H.face = m.f0; c.a.face0 = m.f0; slash(c, { a0: PI, a1: -PI * 1.02, r: R * 0.95, sq: 0.38, dur: 7, life: 20, trail: 3.8, msk: (m.spn = (m.spn || 0) + 1) > 1 ? 'A05' : 'M06' }); c.hit({ shape: 'circle', r: R, m: mm, lv: 'heavy', kind: 'cut' });
-          dust(H.x, H.y, k, R / 1.4); shake(4); };
-        if (t === s) spin(1.3); if (L >= 5 && t === s + 10) spin(0.9); },
+      back_turn(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, R = L >= 3 ? 1.75 : 1.35, N = L >= 5 ? 2 : 1, P = 15, S = 3, E = S + N * P;
+        if (t === 1) { MX.len(c, E + 16, E + 7); m.g = MX.goal(c, { gap: 0.55, D: 1.5 * N, max: 1.9 * N, X: 2.6 * N, Y: 1.0 }); dust(H.x, H.y, k, 0.9); }
+        MX.to(c, t, S, E - 1, m.g.x, m.g.y, 1); const u = t - S, i = Math.floor(u / P), q = (u % P) / P, roll = t >= S && t < E;
+        if (roll) { c.hop(Math.sin(q * PI) * 0.6); c.body(TAU * q); c.inv(2); if (t % 3 === 0) c.ghost(11); if (u % P === 0 && u) { dust(H.x, H.y, k, 0.9); shake(3); } } else { if (t === E) c.hop(0); c.body(t < S ? 0.12 : t < E + 6 ? 0.1 : 0, 1, t < E + 6 ? 0.88 : 1); }
+        MX.seg(c, t, [[1, S, 'planted_break', 0.05, 0.2], [S, E, 'planted_break', 0.3, 0.3], [E, 99, 'planted_break', 0.45, 1]]);
+        if (roll && (u % P === 2 || u % P === 8)) { const hi = u % P === 2; SF.free({ x: H.x + c.f * 0.12 * k, y: H.y - H.hop, f: c.f, cy: 0.5, sq: 1, rot: 0, r: 1.0, w: 0.4, a0: hi ? -3.3 : -1.0, a1: hi ? -0.6 : 1.9, dur: 5, life: 11, trail: 2.6, lv: 'heavy' }); }
+        if (roll && (u % P === 5 || u % P === 11)) for (const e of c.hit({ shape: 'circle', r: R, m: 0.45, lv: 'mid', kind: 'cut' }) || []) sparks(e.x, e.y - 0.4 * k, k, 3, 5);
+        if (t === E) { slash(c, { a0: -2.0, a1: 1.15, r: 1.6, sq: 0.95, rot: -0.08, w: 0.52, dur: 4, msk: 'M09' }); const x = H.x + c.f * 0.95 * k; split(x, H.y, k, 1.2); shockDust(x, H.y, k, 0.8); for (const e of c.hit({ shape: 'circle', x: H.x + c.f * 0.6 * k, y: H.y, r: R, m: 1.3, lv: 'heavy', kind: 'cut' }) || []) e.kb = c.f * 1.8 * K(e.y) / 6 / (e.ratio || 1); stop(8); shake(6); } },
 
       retreat_peak(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx, B = Math.max(4, s - 4);
         if (t === 1) { m.up = []; if (L >= 5) c.a.T = Math.max(c.a.T, s + 22); }
@@ -17619,11 +17611,15 @@ try{(function(){
         if (t === s - 4) { slash(c, { a0: 0.9, a1: -2.5, r: 1.35, sq: 0.45, rot: 0.15, lv: 'mid', msk: 'A06' }); hitS(c, { r: 1.45, m: 0.5, lv: 'mid' }); }
         if (t === s) { slash(c, { a0: 1.25, a1: -1.45, r: 1.55, sq: 0.9, rot: -0.3, w: 0.48, msk: 'M07' }); m.up = hitS(c, { r: 1.6, m: 1.0 }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); G.SLASHFX.fxSpr('ng_E3', H.x + c.f * 1.0 * k, H.y - 0.6 * k, { life: 420, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
         if (L >= 5 && t === s + 16) { slash(c, { a0: -1.9, a1: 1.15, r: 1.6, sq: 0.9, rot: -0.1, w: 0.5, msk: 'A06' }); stop(7); shake(6);
-          for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); c.later(4, () => { split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } },
+          for (const e of m.up) if (alive(e)) { G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); e.lzv = -Math.abs(e.lzv || 0) - 26;     c.later(4, () => { split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } },
 
-      planted_break(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('slam'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh;
-        if (t === s) { const x = H.x + c.f * 0.75 * k, y = H.y; slash(c, { a0: -1.95, a1: 1.1, r: 1.5, sq: 0.95, rot: -0.05, w: 0.5, dur: 4, msk: 'M08' }); split(x, y, k, 1.35); chips(x, y, k, 1.2); stop(8); shake(6);
-          c.hit({ shape: 'circle', x, y, r: 1.35, m: 1.4, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 25 : 10, stun: L >= 5 ? 60 : 0 }); } },
+      planted_break(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 8, B = 19;
+        if (t === 1) { MX.len(c, 40, 30); m.g = MX.goal(c, { gap: 0.75, D: 0.7, max: 1.4, X: 2.4, Y: 0.9 }); dust(H.x, H.y, k, 0.7); }
+        MX.to(c, t, 1, A - 1, m.g.x, m.g.y); MX.seg(c, t, [[1, A, 'planted_break', 0.08, 0.4], [A, B - 1, 'planted_break', 0.5, 0.58], [B - 1, 99, 'rising', 0.36, 1]]); MX.go(c, t, B, B + 7, -0.3); if (t >= B && t <= B + 8) c.hop(Math.sin((t - B) / 8 * PI) * 0.22);
+        c.body(t < A ? 0.1 : t < B ? 0.1 + 0.14 * Math.sin((t - A) * 1.4) * 0.3 + 0.1 : t < B + 9 ? -0.3 * (1 - (t - B) / 9) : 0, 1, t >= A && t < B ? 0.86 : 1);
+        const x = H.x + c.f * 0.9 * k; if (t === A) { m.p = [x, H.y]; split(x, H.y, k, 0.75); c.hit({ shape: 'circle', x, y: H.y, r: 1.0, m: 0.5, lv: 'mid', kind: 'cut', stun: 30 }); stop(5); shake(3); } if (t > A && t < B && t % 3 === 0) { chips(m.p[0] + rnd(-0.3, 0.3) * k, m.p[1], k, 0.4); shake(2); }
+        if (t === B) { const [px, py] = m.p; slash(c, { a0: 1.25, a1: -1.45, r: 1.6, sq: 0.9, rot: -0.2, w: 0.5, dur: 4, msk: 'M07' }); split(px + c.f * 0.2 * k, py, k, 1.7); heave(px + c.f * 0.25 * k, py, k, 1.25); c.later(4, () => heave(px + c.f * 0.95 * k, py, k, 0.85)); stop(9); shake(8);
+          for (const e of c.hit({ shape: 'circle', x: px + c.f * 0.2 * k, y: py, r: 1.5, m: 1.6, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 25 : 10, stun: L >= 5 ? 75 : 0 }) || []) fly(e, 1.5, 1.4, c.f); } },
 
       falling_ridge(c, t) { const m = c.a.mvx; if (m._s === undefined) { m._o = Math.max(2, Math.min(ST(c), c.a.T - 3)); m._s = Math.max(m._o, 22); c.a.T += m._s - m._o; }
         const s = S0(c), L = lv(), k = c.hh; c.a.animMs = (t < s ? t * m._o / s : m._o + (t - s)) * TK;
@@ -17640,38 +17636,36 @@ try{(function(){
           if (L >= 3) c.later(9, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; flame(x + Math.cos(a) * 1.3 * k, y + Math.sin(a) * 0.45 * k, k * 0.6, { life: 480 }); } embers(x, y, k, 10, 6); dust(x, y, k, 1.4); c.hit({ shape: 'circle', x, y, r: 1.6, m: 0.6, lv: 'heavy', kind: 'blunt' }); shake(4); });
           if (L >= 5) c.later(17, () => { burst(x, y, k, 1.9); split(x, y, k, 1.5); stop(6); shake(8); for (const e of c.hit({ shape: 'circle', x, y, r: 2.3, m: 1.2, lv: 'heavy', kind: 'blunt' })) fly(e, 1.3, 2.6, Math.sign(e.x - x) || f); }); } },
 
-      sinking_charge(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, FULL = 45;
-        if (!m.mode) { m.mode = 'ch'; m.ch = 0; m.s0 = ST(c); m.T0 = c.a.T; }
-        const pre = Math.max(1, m.s0 - 3);
-        if (m.mode === 'ch') { if (t > 4 && (OTH || moving()) || m.ch >= FULL) { m.mode = 'go'; m.g0 = t; m.full = m.ch >= FULL; c.a.T = t + (m.T0 - m.s0) + 3 + (L >= 5 ? 12 : 0); }
-          else { m.ch++; c.a.T = t + 30; c.a.animMs = Math.min(1, m.ch / 24) * pre * TK; if (L >= 3) G.BUFF.add('armor', 1, 4);
-            if (m.ch % 4 === 0) { const a = rnd(0, TAU), r = rnd(0.9, 1.4) * k; SF.sprP('fire_ember', H.x + Math.cos(a) * r, H.y - 0.4 * k + Math.sin(a) * r * 0.5, -Math.cos(a) * r / 18, -Math.sin(a) * r * 0.5 / 18, { big: rnd(0.8, 1.3) }); }
-            if (m.ch % 12 === 0) dust(H.x, H.y, k, 0.3 + m.ch / FULL * 0.5);
-            if (m.ch === FULL - 1) { tag('蓄滿！', '#ffcf7a'); G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 16, 0.5, 0.5)); }
-            return; } }
-        const u = t - m.g0; c.a.animMs = (u + pre) * TK; const big = m.full ? 1.5 : 1;
-        const cut = (rev, mm) => { slash(c, rev ? { a0: 1.0, a1: -2.6, r: 1.55 * big, sq: 0.42, w: 0.5 * big, rot: 0.06, msk: 'A01' } : { a0: -2.7, a1: 1.0, r: 1.6 * big, sq: 0.4, w: 0.52 * big, dur: 6, msk: 'A01' });
-          const hs = hitS(c, { r: 1.7 * (m.full ? 1.4 : 1), arc: 2.8, m: mm * (m.full ? 1.6 : 1) }); if (m.full) for (const e of hs) fly(e, 1.4, 3.0, c.f); dust(H.x + c.f * 1.0 * k, H.y, k, 0.8 * big); stop(m.full ? 10 : 7); shake(m.full ? 8 : 5); };
-        if (u === 3) cut(0, 2.0); if (L >= 5 && u === 14) cut(1, 1.2); },
+      sinking_charge(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, F = 38, G2 = F + 13; if (t === 1) { MX.len(c, L >= 5 ? F + 34 : F + 22, L >= 5 ? F + 25 : F + 13); m.mode = 'ch'; m.ch = 0; }
+        if (t < F) { m.ch = t; if (L >= 3) G.BUFF.add('armor', 1, 4); for (const p of [3, 14, 25]) { if (t === p) m.g = MX.goal(c, { gap: 0.8, D: 0.5, max: 0.6, X: 3.4, Y: 1.2 }); if (m.g) MX.to(c, t, p, p + 6, m.g.x, H.y + (m.g.y - H.y) * 0.5); if (t === p + 6) { const s = 0.5 + p / 60; split(H.x + c.f * 0.15 * k, H.y, k, s); shake(3 + p / 12); } }
+          if (t % 2 === 0) { const a = rnd(0, TAU), r = rnd(0.9, 1.4) * k; SF.sprP('fire_ember', H.x + Math.cos(a) * r, H.y - 0.5 * k + Math.sin(a) * r * 0.5, -Math.cos(a) * r / 16, -Math.sin(a) * r * 0.5 / 16, { big: rnd(0.8, 1.3), col: elc() }); }
+          if (t === F - 6) G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 16, 0.5, 0.5)); const st = [3, 14, 25].some(p => t >= p && t < p + 6); c.body(st ? 0.12 : 0.02, 1, st ? 0.96 : 0.9); MX.seg(c, t, [[1, F, 'sinking_charge', 0.04, 0.34]]); }
+        else { if (t === F) m.mode = 'go'; c.body(t < F + 8 ? 0.14 : 0); MX.seg(c, t, [[F, L >= 5 ? F + 7 : 99, 'sinking_charge', 0.42, L >= 5 ? 0.62 : 1], [F + 7, G2, 'sweep', 0.1, 0.4], [G2, 99, 'sweep', 0.46, 1]]); }
+        const chop = (rev, mm) => { MX.adv(c, 0.3, 0.6); slash(c, rev ? { a0: 1.0, a1: -2.6, r: 1.75, sq: 0.42, w: 0.6, rot: 0.06, msk: 'A04' } : { a0: -2.7, a1: 1.0, r: 1.9, sq: 0.4, w: 0.65, dur: 6, msk: 'M01' }); for (const e of hitS(c, { r: 2.3, arc: 2.9, m: mm })) { if (rev || L < 5) fly(e, 1.4, 3.0, c.f); else e.stun = Math.max(e.stun || 0, 40); } const x = H.x + c.f * 1.1 * k; split(x, H.y, k, 1.4); shockDust(x, H.y, k, 1.1); impact(x, H.y, k, 1.1); sparks(x, H.y, k, 10, 8); stop(10); shake(8); };
+        if (t === F + 2) chop(0, 3.0); if (L >= 5 && t === G2) chop(1, 1.8); },
 
-      long_line(c, t) { if (!c.a.mvx._r) { c.a.mvx._r = 1; const r = unitAct('thrust'); if (r) c.a.r = r; } const s = S0(c), L = lv(), k = c.hh;
-        if (t === s) { const len = 3.3 * (L >= 3 ? 1.3 : 1), y = H.y, x0 = H.x + c.f * 0.25 * k, sw = sc2s('ng_C1', len * k, y);
-          let ln = len; if (L < 5) { let best = 1e9; for (const e of G.E) { if (!alive(e) || e.delay > 0) continue; const dx = (e.x - H.x) * c.f; if (dx > 0 && dx < len * k && Math.abs(e.y - y) < 0.5 * k && dx < best) best = dx; } if (best < 1e9) ln = Math.min(len, best / k + 0.1); }
-          SF.stab('ng_C1', x0, y - 0.55 * k, c.f, ln * k, 0, { big: 1.2, life: 480 });
-          G.SLASHFX.fxSpr('ng_E3', x0 + c.f * ln * k, y - 0.55 * k, { life: 380, s: 0.35, mode: 'lighter', a: 0.9, ink: 0.4 }); stop(6); shake(4);
-          c.hit({ shape: 'line', len: ln, w: 0.42, m: 1.6, lv: 'heavy', kind: 'cut' }); } } };
+      long_line(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 8, B = 18, D = 3.0 * (L >= 3 ? 1.3 : 1);
+        if (t === 1) { MX.len(c, 42, 32); m.sk = []; const e = MX.tgt(c, D + 0.6, 0.9, 0); m.ty = e ? e.y : H.y; } MX.lane(c, t, 2, A - 1, m.ty); MX.go(c, t, 2, A - 2, -0.2);
+        if (t === A) { m.x1 = H.x + c.f * D * k; SF.stab('ng_C1', H.x + c.f * 0.3 * k, H.y - 0.55 * k, c.f, (D + 0.9) * k, 0, { big: 0.85, life: 420 }); dust(H.x, H.y, k, 1.3); shake(4); } if (m.x1 !== undefined) MX.to(c, t, A, B, m.x1, H.y);
+        MX.seg(c, t, [[1, A, 'long_line', 0.05, 0.34], [A, B + 2, 'long_line', 0.42, 0.55], [B + 2, 99, 'long_line', 0.55, 1]]); c.body(t < A ? -0.1 : t < B ? 0.16 : t < B + 7 ? 0.08 : 0, t >= A && t < B ? 1.04 : 1, 1);
+        if (t >= A && t <= B) { c.inv(2); if (t % 2) c.ghost(10); dust(H.x - c.f * 0.4 * k, H.y, k, 0.6); sparks(H.x, H.y, k, 2, 5, -c.f); for (const e of c.hit({ shape: 'circle', x: H.x + c.f * 0.5 * k, y: H.y, r: 0.85, m: 1.6, lv: 'heavy', kind: 'pierce', stun: 30, skip: m.sk }) || []) { m.sk.push(e); stop(3); } }
+        if (t === B + 2) { const x = H.x + c.f * 0.85 * k, y = H.y, s = L >= 5 ? 1.45 : 1.0; blast(x, y, k, s); split(x, y, k, 0.9 * s); stop(7); shake(L >= 5 ? 9 : 6); const hs = c.hit({ shape: 'circle', x: H.x + c.f * 0.3 * k, y, r: L >= 5 ? 2.0 : 1.5, m: 0.6, lv: 'heavy', kind: 'blunt' }) || []; let far = m.sk.filter(e => e.st !== 'dead' && !hs.includes(e)).slice(0, 6);
+          for (const e of far) { blast(e.x, e.y, k, 0.55); hs.push(...(c.hit({ shape: 'circle', x: e.x, y: e.y, r: 0.45, m: 0.6, lv: 'heavy', kind: 'blunt', skip: hs }) || [])); }
+          for (const e of hs) if (L >= 5) fly(e, 1.3, 2.6, Math.sign(e.x - H.x) || c.f); else e.kb = c.f * 1.8 * K(e.y) / 6 / (e.ratio || 1); } } };
 
-    const GRUN = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;
-          if (!m.mode) { m.mode = 'hold'; const r = unitAct('guard'); if (r) c.a.r = r; if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%', '#ffd9a0'); } }
-          if (m.mode === 'hold') { const mv = moving(); if (t > 4 && (OTH || (mv && L < 5))) { c.a.T = t; c.a.animMs = undefined; return; }
-            c.a.T = t + 12; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 600; c.a.animMs = Math.min(nat - 1, t * TK);
-            if (mv && L >= 5) { const sp = K(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } }
-            if (t % 20 === 1) embers(H.x + c.f * 0.5 * c.hh, H.y - 0.5 * c.hh, c.hh, 2, 2); return; }
-          if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TK;
-            if (u === 8) { const k = c.hh, y = H.y, x0 = H.x + c.f * 0.2 * k, sw = sc2s('ng_C1', 2.3 * k, y); SF.stab('ng_C1', x0, y - 0.55 * k, c.f, 2.3 * k, 0, { big: 1.3, life: 380 });
-              slash(c, { a0: -2.9, a1: 0.35, r: 1.4, sq: 0.18, w: 0.45, dur: 3, msk: 'A03' }); c.hit({ shape: 'line', len: 2.3, w: 0.5, m: 1.7, lv: 'heavy', kind: 'cut', stun: 30 }); stop(8); shake(5); } } };
+    for (const id of ['dawn_draw', 'low_ridge', 'back_turn', 'planted_break', 'sinking_charge', 'long_line']) RUN[id] = MX.from1(RUN[id]);
     G.NDRW = Object.assign({ opening_brace: 1 }, RUN);
-    const GCTR = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('counter'); if (r) c.a.r = r; c.a.T = m.c0 + 30; KT.tag && KT.tag(e, '返', '#ffd9a0'); };
+
+    const GRUN = function (c, t) { const m = c.a.mvx, L = lv(), k = c.hh; m.t = t; if (t < 1) return;
+      if (t === 1) { MX.len(c, 36, 26, 0); if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%', '#ffd9a0'); } }
+      const push = (e, v, f) => { e.kb = f * v * K(e.y) / 6 / (e.ratio || 1); }, ram = (r, mm, kb) => { const x = H.x + c.f * 0.65 * k; bash(x, H.y, k, c.f, 1.3); split(x, H.y, k, 0.7); const hs = c.hit({ shape: 'circle', x, y: H.y, r, m: mm, lv: 'heavy', kind: 'blunt', stun: 40 }) || []; for (const e of hs) push(e, kb, c.f); dust(H.x, H.y, k, 1.1); stop(7); shake(6); return hs; };
+      if (m.ctr) { const u = t - m.c0; MX.seg(c, u, [[0, 4, 'counter', 0.2, 0.4], [4, 13, 'planted_break', 0.05, 0.36], [13, 99, 'planted_break', 0.45, 1]]); c.body(u < 4 ? 0.3 : u < 13 ? -0.18 : u < 19 ? 0.16 : 0); MX.go(c, u, 1, 3, 0.5); MX.go(c, u, 7, 12, 0.7);
+        if (u === 3) ram(1.3, 1.2, 0.9); if (u === 13) { const x = H.x + c.f * 1.0 * k; slash(c, { a0: -2.0, a1: 1.15, r: 1.7, sq: 0.95, rot: -0.08, w: 0.55, dur: 4, msk: 'M09' }); split(x, H.y, k, 1.5); heave(x, H.y, k, 1.0); impact(x, H.y, k, 1.2); for (const e of c.hit({ shape: 'circle', x, y: H.y, r: 1.6, m: 2.2, lv: 'heavy', kind: 'cut', stun: 40 }) || []) push(e, 3.0, c.f); stop(10); shake(8);
+          if (L >= 5) { const y = H.y, f = c.f; c.later(7, () => { const x2 = x + f * 1.3 * k; split(x2, y, k, 1.6); heave(x2, y, k, 1.15); c.hit({ shape: 'circle', x: x2, y, r: 1.6, m: 1.1, lv: 'heavy', kind: 'blunt' }); shake(7); }); } } return; }
+      if (t === 17) { c.a.kind = 'skill'; H.st = 'skill'; H.guard = false; if (!m.g) m.g = MX.goal(c, { gap: 0.5, D: 0.9, max: 1.4, X: 2.6, Y: 0.9 }); }
+      MX.go(c, t, 1, 8, 0.2); if (m.g) MX.to(c, t, 17, 21, m.g.x, m.g.y); MX.seg(c, t, [[1, 17, 'opening_brace', 0.1, 0.5], [17, 23, 'counter', 0.15, 0.42], [23, 99, 'counter', 0.45, 1]]); c.body(t < 17 ? 0.08 : t < 26 ? 0.28 : 0, 1, t < 17 ? 0.94 : 1);
+      if (t > 17 && t < 22 && t % 2) c.ghost(10); if (t === 22) ram(1.2, 1.4, 2.4); };
+    const GCTR = function (c, e) { const m = c.a.mvx; if (m.ctr || (m.t || 0) > 16) return; m.ctr = 1; m.c0 = m.t || 1; c.a.T = m.c0 + 38; if (c.a.c) c.a.c.cx = [m.c0 + 26, m.c0 + 26]; MX.keep(c, m.c0 + 18); c.inv(24); if (e) c.turn(Math.sign(e.x - H.x) || c.f); G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 14, 0.55, 0.6)); KT.tag && KT.tag(e, '擋', '#ffcf7a'); };
     const apply = () => { const D = MV2.D && MV2.D.nodachi; if (!D) return; for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
       const g = D.opening_brace; if (g && g.run !== GRUN) { g.run = GRUN; g.counter = GCTR; g.kind = 'guard'; } };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'nodachi') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }
@@ -17708,17 +17702,17 @@ try{(function(){
     ultimate_ryuga: ['天沼矛', '槍擺三下，接十連刺，最後一刺長距離穿透，連刺途中前方落下小雷', '收尾改成一道巨雷', '傷害 +25%'] };
   const MVD = {
     long_pierce: '往前衝到最近的敵人面前刺出一槍並擊退；招式 Lv3 衝刺距離 +30%、Lv5 刺穿後面的敵人',
-    tip_probe: '快速點刺兩下；招式 Lv3 變三下、Lv5 最後一下必定暴擊',
+    tip_probe: '往前小跑，邊跑邊快刺四下；招式 Lv3 變五下、Lv5 最後一下必定暴擊',
     intercept_thrust: '移到最近的敵人身邊，橫掃一擊；招式 Lv3 可移動的距離增加、Lv5 橫掃範圍加大',
-    double_thrust: '連續兩刺；招式 Lv3 變三刺、Lv5 最後一刺擊退',
+    double_thrust: '刺一槍後從敵人側邊滑過去，在背後回身再刺；招式 Lv3 背後連刺兩下、Lv5 最後一刺擊退',
     side_gap: '往側邊跳一步再刺（推搖桿上下決定方向）；招式 Lv3 側跳時無敵、Lv5 落地再多刺一槍',
-    rising_point: '由下往上挑刺，把敵人挑上空中；招式 Lv3 挑得更高、Lv5 追加一刺把空中的敵人刺落地面',
-    ground_sweep: '槍桿貼地橫掃一圈，敵人緩速；招式 Lv3 範圍 +30%、Lv5 掃中的敵人倒地',
-    shaft_break: '跳起來用槍尾往下砸，地面裂開，敵人防禦下降；招式 Lv3 降防加倍、Lv5 落地震波擊退四周',
-    focused_point: '按下後不按其他鍵、不移動就蓄力，放開（按其他鍵或移動）刺出貫穿長刺；蓄滿 0.75 秒刺擊變長並把敵人震飛；招式 Lv3 蓄力時不會被打斷、Lv5 刺兩次',
+    rising_point: '挑起敵人，自己跟著躍上去追刺；招式 Lv3 挑得更高、Lv5 追加一刺把敵人刺落地面',
+    ground_sweep: '槍身繞腰轉兩圈往前走，把周圍的敵人掃倒並緩速；招式 Lv3 範圍 +30%、Lv5 掃中倒地',
+    shaft_break: '撐竿躍上高空，槍尾朝下砸進地面，敵人防禦下降；招式 Lv3 降防加倍、Lv5 落地震波擊退四周',
+    focused_point: '轉身假退兩步，猛然回身一記長刺貫穿整排，把敵人震飛；招式 Lv3 假退時不會被打斷、Lv5 刺兩次',
     pulling_retreat: '槍鉤住前方敵人拉到身前，自己後退一步；招式 Lv3 鉤的距離 +50%、Lv5 拉回後暈眩',
-    fixed_line: '按下後不按其他鍵、不移動就一直架著槍；被打中往前刺反擊並大幅擊退；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動',
-    shaft_gate: '架起槍桿擋住攻擊，擋下後迴旋一掃推開四周敵人；招式 Lv3 迴旋範圍更大、Lv5 擋下時回 10 氣力' };
+    fixed_line: '插槍撐竿，從敵人頭頂飛過去，落地回身一刺；招式 Lv3 發動時減傷 +15%（30 秒）、Lv5 落地多刺一槍',
+    shaft_gate: '槍桿頂出去，剛好擋下攻擊就滑到側面迴旋一掃；沒擋到也會掃出去；招式 Lv3 迴旋範圍更大、Lv5 擋下時回 10 氣力' };
 
   function boot() { const W = G.WPN, MV2 = G.MV2, KT = G.KT, SF = G.SLASHFX, YF = G.YFX, NF = G.NDFX;
     if (!W || !W.BY || !W.BY.yari || !W.LIST || !W.slots || !MV2 || !MV2.D || !MV2.D.yari || !KT || !KT.ST || !SF || !SF.free || !YF || !YF.RUN || !NF || !NF.fly || !W.unit || !G.BUFF) return setTimeout(boot, 80);
@@ -17727,15 +17721,13 @@ try{(function(){
     const U = y => SF.uAt(y), tag = (txt, col) => G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: txt, t: 0, col: col || '#f3e6c0' });
     const unitAct = n => { const u = W.unit(); return u && u.act && u.act[n]; };
 
-    function stab(c, len, ang, big, o) { o = o || {}; const k = c.hh; SF.stab('ng_C1', H.x + c.f * 0.2 * k, H.y - (o.cy || 0.55) * k, c.f, len * k, ang || 0, { big: big || 1, life: 360, yr: o.yr }); }
+    function stab(c, len, ang, big, o) { o = o || {}; const k = c.hh; SF.stab('ng_C1', H.x + c.f * 0.2 * k, H.y - (H.hop || 0) - (o.cy || 0.55) * k, c.f, len * k, ang || 0, { big: big || 1, life: 360, yr: o.yr }); }
     function combo(c, len, ang) { const k = c.hh, y = H.y; SF.stab('yr_combo', H.x + c.f * Math.cos(ang) * 0.15 * k, y - 0.55 * k + Math.sin(ang) * 0.1 * k, c.f, len * k, ang + rnd(-0.06, 0.06), { yr: 'S02', sy: rnd(0.3, 0.42), life: 200, sx0: 0.35, fl: Math.random() < 0.5, noFx: Math.random() < 0.7 }); }
     const sweep = (c, o) => SF.free(Object.assign({ x: H.x, y: H.y, f: c.f, cy: 0.5, sq: 0.36, rot: 0, r: 1.6, w: 0.36, dur: 5, life: 16, trail: 2.8, lv: 'heavy' }, o));
     const line = (c, o) => c.hit(Object.assign({ shape: 'line', len: 2.0, w: 0.4, m: 1.0, lv: 'mid', kind: 'pierce' }, o)) || [];
     const ST = c => KT.ST(c), S0 = c => { const m = c.a.mvx; if (m._s === undefined) m._s = Math.max(2, Math.min(ST(c), c.a.T - 3)); return m._s; };
     const swap = (c, n) => { const m = c.a.mvx; if (!m._r) { m._r = 1; const r = unitAct(n); if (r) c.a.r = r; } };
     const nearF = (c, R) => { let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e) || e.delay > 0) continue; const dx = (e.x - H.x) * c.f, d = Math.hypot(e.x - H.x, (e.y - H.y) * 1.5); if (dx > -0.2 * c.hh && d < R * c.hh && d < bd) { bd = d; b = e; } } return b; };
-    let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }
-    const moving = () => Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
 
 
     const clean = () => { const L = W.LIST.find(x => x.id === 'yari'), B = W.BY.yari;
@@ -17792,59 +17784,80 @@ try{(function(){
             else { G.SLASHFX.fxSpr('ng_E3', x, y0 - 0.5 * k, { life: 380, s: 0.4, mode: 'lighter', a: 0.95, ink: 0.45 }); NF.dust(x, y0, k, 0.6); if (lv >= 7) c.hit({ shape: 'circle', x, y: y0, r: 0.9, m: 0.4, lv: 'mid', kind: 'pierce' }); shake(2); } }); } } };
 
 
+    const MX = MV2.mx;
+
+    const poke = (c, len, ang, big, o) => { stab(c, len, ang, big, o); const k = c.hh, y = H.y - (H.hop || 0) - 0.55 * k, a = ang || 0; if (SF.hasIm('ep_SL6')) G.SLASHFX.fxSpr('ep_SL6', H.x + c.f * (0.35 + len * 0.5) * k * Math.cos(a), y + Math.sin(a) * (0.35 + len * 0.5) * k, { f: c.f, rot: a * c.f, life: 210, s: NF.wide('ep_SL6', (len + 0.2) * k, H.y), sy: 0.9 * (big || 1), sx0: 0.45, sx1: 1.08, mode: 'lighter', a: 0.8, ink: 0.35 }); };
     const RUN = {
       long_pierce(c, t) { swap(c, 'dash_attack'); const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         if (t <= 1 || m.tx === undefined) { const e = nearF(c, 2.8 * (L >= 3 ? 1.3 : 1)); m.tx = e ? e.x - c.f * (1.0 + 0.2 * (e.ratio || 1)) * k : H.x + c.f * 1.6 * k * (L >= 3 ? 1.3 : 1); }
         if (t < s) { const u = 1 / Math.max(1, s - t), nx = H.x + (m.tx - H.x) * u; if ((m.tx - H.x) * c.f > 0 && SC.walkable(nx, H.y)) H.x = nx; if (t % 2) c.ghost(8); }
         if (t === s) { const e = nearF(c, 3.2); let len = 2.2; if (L < 5 && e) len = Math.min(2.4, Math.abs(e.x - H.x) / k + 0.15); else if (L >= 5) len = 3.0; stab(c, len, 0, 1.2, { yr: 'M01' }); line(c, { len, m: 1.2, lv: 'heavy', kb: 2.2 }); NF.dust(H.x, H.y, k, 0.5); } },
-      tip_probe(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 3 : 2; if (t === 1) c.a.T = Math.max(c.a.T, s + (n - 1) * 6 + 8);
-        for (let i = 0; i < n; i++) if (t === s + i * 6) { const a = [-0.06, 0.08, -0.02][i]; stab(c, 1.8, a, 0.9, { yr: 'M02' }); line(c, { len: 1.8, ang: a, m: 0.6, lv: 'light', crit: L >= 5 && i === n - 1 }); } },
+
+      tip_probe(c, t) { const L = lv(), k = c.hh, n = L >= 3 ? 5 : 4, S = 5, g = 5, E = S + (n - 1) * g; if (t === 1) { MX.len(c, E + 14, E + 5); NF.dust(H.x, H.y, k, 0.6); }
+        if (t < E) { MX.adv(c, 0.095, 0.95); if (t % 5 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.4); if (t % 4 === 0) c.ghost(7); c.hop(Math.abs(Math.sin(t / 5 * PI)) * 0.05); } else c.hop(0);
+        const q = t < S ? 0.1 + t / S * 0.2 : t < E ? 0.32 + ((t - S) % g) / g * 0.25 : 0.4 + (t - E) / 14 * 0.6; c.clip(t < E ? 'tip_probe' : 'thrust', q); c.body(t < E + 3 ? 0.12 : 0);
+        for (let i = 0; i < n; i++) if (t === S + i * g) { const last = i === n - 1, a = [-0.07, 0.06, -0.03, 0.08, 0][i]; poke(c, last ? 2.1 : 1.8, last ? 0 : a, last ? 1.1 : 0.9, { yr: last ? 'M01' : i % 2 ? 'S02' : 'M02' }); line(c, { len: last ? 2.1 : 1.8, ang: last ? 0 : a, w: 0.6, m: last ? 0.8 : 0.4, lv: last ? 'mid' : 'light', crit: L >= 5 && last }); if (last) { stop(4); shake(2); } } },
       intercept_thrust(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         if (m.tx === undefined) { const e = nearF(c, L >= 3 ? 3.4 : 2.4); m.tx = e ? e.x - c.f * 0.8 * k : H.x; m.ty = e ? e.y : H.y; }
         if (t < s) { const u = 1 / Math.max(1, s - t), nx = H.x + (m.tx - H.x) * u, ny = H.y + (m.ty - H.y) * u; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (t % 2) c.ghost(8); }
         if (t === s) { const R = L >= 5 ? 2.1 : 1.6; sweep(c, { a0: -2.6, a1: 1.0, r: R * 0.95, yrs: 'M03' }); c.hit({ shape: 'sector', r: R, arc: 2.7, m: 1.2, lv: 'heavy', kind: 'cut', kb: 1.4 }); NF.dust(H.x + c.f * 0.6 * k, H.y, k, 0.6); } },
-      double_thrust(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 3 : 2; if (t === 1) c.a.T = Math.max(c.a.T, s + (n - 1) * 7 + 8);
-        for (let i = 0; i < n; i++) if (t === s + i * 7) { const last = i === n - 1, a = [-0.08, 0.1, 0][i]; stab(c, 2.0, a, last ? 1.2 : 1, { yr: last ? 'M01' : 'M04' }); line(c, { len: 2.0, ang: a, m: 0.8, lv: last ? 'heavy' : 'mid', kb: last && L >= 5 ? 2.4 : 0 }); } },
+
+      double_thrust(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 5, B = 20, C = 27;
+        if (t === 1) { MX.len(c, L >= 3 ? 44 : 37, L >= 3 ? 33 : 26); m.g0 = MX.goal(c, { gap: 1.0, D: 0.3, max: 0.7, X: 2.6, Y: 0.9 }); } MX.to(c, t, 1, A - 1, m.g0.x, m.g0.y);
+        if (t === A) { poke(c, 2.0, 0, 1, { yr: 'M04' }); line(c, { len: 2.0, w: 0.6, m: 0.8, lv: 'mid', stun: 40 }); stop(3); } if (t === A + 4) { m.g = MX.goal(c, { past: 0.95, D: 1.7, max: 3.0, X: 2.6, Y: 1.0 }); m.y0 = H.y; m.dy = SC.walkable(H.x + c.f * k, H.y + 0.5 * k) ? 1 : -1; }
+        if (m.g && t >= A + 4 && t <= B - 4) { MX.to(c, t, A + 4, B - 4, m.g.x, m.g.y); const q = (t - A - 4) / (B - 8 - A), oy = m.dy * Math.sin(q * PI) * 0.4 * k, d = oy - (m.oy || 0); if (SC.walkable(H.x, H.y + d)) { H.y += d; m.oy = oy; } c.inv(2); if (t % 2) c.ghost(9); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.5); }
+        if (t === B - 3) { c.turn(-c.f); NF.dust(H.x, H.y, k, 0.8); } c.body(t < A ? 0.06 : t < B - 3 ? 0.18 : 0.06, 1, t > A + 3 && t < B - 3 ? 0.9 : 1); MX.seg(c, t, [[1, A, 'double_thrust', 0.03, 0.18], [A, A + 4, 'double_thrust', 0.22, 0.32], [A + 4, B - 3, 'slide', 0.2, 0.7], [B - 3, B, 'thrust', 0.15, 0.36], [B, C, 'thrust', 0.42, 0.7], [C, 99, 'thrust', 0.42, 1]]);
+        const back = (last) => { poke(c, 2.2, last ? 0 : -0.04, 1.2, { yr: last ? 'M01' : 'M05' }); line(c, { len: 2.2, w: 0.6, m: last && L >= 3 ? 0.9 : 1.1, lv: 'heavy', kb: last && L >= 5 ? 2.4 : 0 }); stop(5); shake(3); }; if (t === B) back(L < 3); if (L >= 3 && t === C) back(1); },
       side_gap(c, t) { const s = S0(c), L = lv(), m = c.a.mvx;
         if (m.dy === undefined) { m.dy = (IN.my || 0) < -0.2 ? -1 : (IN.my || 0) > 0.2 ? 1 : (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); if (L >= 5) c.a.T = Math.max(c.a.T, s + 10); }
         if (t < s) { c.move(0.01, m.dy * 0.045); if (L >= 3) c.inv(3); if (t % 2) c.ghost(8); }
-        if (t === s) { stab(c, 2.0, 0, 1.1, { yr: 'M05' }); line(c, { len: 2.0, w: 0.7, m: 1.1, lv: 'heavy' }); }
-        if (L >= 5 && t === s + 8) { stab(c, 2.0, 0.06, 1, { yr: 'S02' }); line(c, { len: 2.0, w: 0.7, ang: 0.06, m: 0.7, lv: 'mid' }); } },
-      rising_point(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
-        if (t === s) { stab(c, 2.0, -0.6, 1.1, { yr: 'M06' }); m.up = line(c, { len: 2.0, ang: -0.6, w: 0.6, m: 1.0, lv: 'heavy', kind: 'cut' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); }
-        if (L >= 5 && t === s + 14 && m.up) { stab(c, 2.0, -0.3, 1.2, { yr: 'M06' }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.8 * c.mul, true, false)); c.later(4, () => { NF.dust(e.x, e.y, K(e.y), 0.7); e.stun = Math.max(e.stun || 0, 40); }); } } },
-      ground_sweep(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), k = c.hh, R = L >= 3 ? 2.1 : 1.6;
-        if (t === s) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.3, cy: 0.25, dur: 7, life: 18, trail: 3.6, yrs: 'M07' }); NF.dust(H.x, H.y, k, R / 1.4);
-          for (const e of c.hit({ shape: 'circle', r: R, m: 1.1, lv: 'mid', kind: 'cut', slow: 40 }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#f3e6c0'); } } },
-      shaft_break(c, t) { const s = S0(c), L = lv(), k = c.hh; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 10);
-        if (t === s) { const x = H.x + c.f * 0.85 * k, y = H.y; sweep(c, { a0: -1.9, a1: 1.1, r: 1.4, sq: 0.9, rot: -0.1, w: 0.4, dur: 4 }); NF.split(x, y, k, 1.1); stop(7); shake(5);
-          c.hit({ shape: 'circle', x, y, r: 1.2, m: 1.4, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 40 : 20 });
-          if (L >= 5) c.later(6, () => { NF.dust(x, y, k, 1.5); NF.chips(x, y, k, 1.2); for (const e of c.hit({ shape: 'circle', x, y, r: 2.0, m: 0.6, lv: 'heavy', kind: 'blunt' }) || []) { e.kb = Math.sign(e.x - x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); } shake(4); }); } },
-      focused_point(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, FULL = 45;
-        if (!m.mode) { m.mode = 'ch'; m.ch = 0; const r = unitAct('charge'); if (r) c.a.r = r; }
-        if (m.mode === 'ch') { if (t > 4 && (OTH || moving()) || m.ch >= FULL) { m.mode = 'go'; m.g0 = t; m.full = m.ch >= FULL; const r = unitAct('thrust'); if (r) c.a.r = r; m.s1 = Math.max(3, Math.min(KT.ST(c), 14)); c.a.T = t + m.s1 + 14 + (L >= 5 ? 10 : 0); }
-          else { m.ch++; c.a.T = t + 30; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 500; c.a.animMs = Math.min(nat - 1, m.ch * TK); if (L >= 3) G.BUFF.add('armor', 1, 4);
-            if (m.ch % 10 === 0) NF.dust(H.x, H.y, k, 0.3 + m.ch / FULL * 0.5); if (m.ch === FULL - 1) { tag('蓄滿！'); G.KF.mine(() => G.KF.light(H.x, H.y, 1.0, 16, 0.5, 0.5)); } return; } }
-        const u = t - m.g0; c.a.animMs = u * TK; const len = m.full ? 4.2 : 2.6;
-        const go = (mm, a) => { stab(c, len, a, m.full ? 1.6 : 1.2, m.full ? {} : { yr: 'A02' }); const hs = line(c, { len, ang: a, m: mm * (m.full ? 1.6 : 1), lv: 'heavy', kb: m.full ? 0 : 2.0 }); if (m.full) for (const e of hs) NF.fly(e, 1.3, 3.0, c.f); stop(m.full ? 10 : 7); shake(m.full ? 7 : 4); };
-        if (u === m.s1) go(1.9, 0); if (L >= 5 && u === m.s1 + 10) go(1.1, 0.05); },
+        if (t === s) { poke(c, 2.0, 0, 1.1, { yr: 'M05' }); line(c, { len: 2.0, w: 0.7, m: 1.1, lv: 'heavy' }); }
+        if (L >= 5 && t === s + 8) { poke(c, 2.0, 0.06, 1, { yr: 'S02' }); line(c, { len: 2.0, w: 0.7, ang: 0.06, m: 0.7, lv: 'mid' }); } },
+
+      rising_point(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 8, D = L >= 5 ? 34 : 30, top = L >= 3 ? 1.45 : 1.15;
+        if (t === 1) { MX.len(c, D + 8, D + 1); m.g = MX.goal(c, { gap: 0.95, D: 0.5, max: 1.2, X: 2.6, Y: 0.9 }); } MX.to(c, t, 1, U - 2, m.g.x, m.g.y); MX.jump(c, t, U + 1, D, top); if (t > U && t < D && t % 4 === 0) c.ghost(11);
+        MX.seg(c, t, [[1, U, 'rising_point', 0.05, 0.36], [U, U + 6, 'rising_point', 0.42, 0.65], [U + 6, U + 10, 'thrust', 0.2, 0.36], [U + 10, D - 6, 'thrust', 0.42, 0.7], [D - 6, D, 'fall', 0.2, 0.5], [D, 99, 'land', 0.1, 1]]); c.body(t < U ? 0.12 : t < U + 7 ? -0.3 : t < D - 6 ? -0.25 : 0, 1, t >= D && t < D + 5 ? 0.88 : 1);
+        if (t === U) { poke(c, 2.0, -0.7, 1.15, { yr: 'M01' }); m.up = line(c, { len: 2.0, ang: 0, w: 0.6, m: 0.9, lv: 'heavy', kind: 'cut' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 2.0 : 1.4); NF.dust(H.x + c.f * 0.8 * k, H.y, k, 1.0); stop(4); shake(3); }
+        const air = (a, len, mm, yr) => { poke(c, len, a, 1.1, { yr }); for (const e of m.up || []) if (alive(e) && Math.abs(e.x - H.x) < 2.8 * k) { G.hitN(c.a, () => G.damageOni(e, mm * c.mul, true, false)); G.VX.impact(e, 'heavy', 'pierce'); } stop(4); shake(3); };
+        if (t === U + 10) air(-0.55, 2.0, 0.6, 'M05'); if (L >= 5 && t === U + 18) { air(0.5, 2.0, 0.8, 'M01'); for (const e of m.up || []) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; c.later(4, () => { NF.split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } if (t === D) { NF.dust(H.x, H.y, k, 1.0); shake(2); } },
+
+      ground_sweep(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, R = L >= 3 ? 2.1 : 1.65, A = 8, B = 19;
+        if (t === 1) { MX.len(c, 36, 26); m.f0 = c.f; } if (t < B) { MX.adv(c, 0.055, 0.7); if (t % 4 === 0) NF.dust(H.x, H.y, k, 0.55); } if (t >= A - 2 && t < B + 4 && t % 4 === 0) { m.sf = -(m.sf || m.f0); H.face = m.sf; } if (t === B + 4) c.turn(m.f0);
+        const go = (id, mm) => { H.face = m.f0; c.a.face0 = m.f0; sweep(c, { a0: PI, a1: -PI * 1.02, r: L >= 3 ? 1.65 : 1.4, sq: 0.3, cy: 0.35, dur: 7, life: 18, trail: 3.6, yrs: id }); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); NF.shockDust(H.x, H.y, k, R / 2.1); for (const e of c.hit({ shape: 'circle', r: R, m: mm, lv: 'mid', kind: 'cut', slow: 40 }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#f3e6c0'); } stop(3); shake(3); };
+        if (t === A) go('M07', 0.75); if (t === B) go('A09', 0.85); MX.seg(c, t, [[1, A, 'ground_sweep', 0.05, 0.36], [A, B, 'ground_sweep', 0.42, 0.58], [B, 99, 'ground_sweep', 0.46, 1]]); c.body(t < B ? 0.06 : 0, 1, t < B + 4 ? 0.95 : 1); },
+
+      shaft_break(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 6, D = 28;
+        if (t === 1) { MX.len(c, L >= 5 ? 48 : 42, L >= 5 ? 38 : 33); m.g = MX.goal(c, { gap: 0.4, D: 1.3, max: 2.4, X: 3.2, Y: 1.0 }); if (G.FXREAD && G.FXREAD.landPrev) G.FXREAD.landPrev(m.g.x + c.f * 0.4 * k, m.g.y, D); } if (t === U - 1) { NF.dust(H.x + c.f * 0.4 * k, H.y, k, 1.2); NF.split(H.x + c.f * 0.4 * k, H.y, k, 0.5); }
+        MX.to(c, t, U, D - 3, m.g.x, m.g.y); MX.jump(c, t, U, D, 2.0); if (t > U && t < D - 4) { c.inv(2); if (t % 4 === 0) c.ghost(12); }
+        MX.seg(c, t, [[1, U, 'shaft_break', 0.03, 0.15], [U, U + 8, 'jump_start', 0.7, 1], [U + 8, D - 3, 'shaft_break', 0.12, 0.34], [D - 3, D, 'shaft_break', 0.36, 0.44], [D, 99, 'shaft_break', 0.5, 1]]); c.body(t < U ? 0.15 : t < U + 9 ? -0.35 : t < D - 3 ? -0.1 : t < D + 4 ? 0.1 : 0, 1, t >= D && t < D + 8 ? 0.84 : 1);
+        if (t === D) { const x = H.x + c.f * 0.4 * k, y = H.y; m.p = [x, y]; NF.bash(x, y, k, c.f, 1.4, 0.15); NF.split(x, y, k, 1.55); NF.heave(x, y, k, 0.75); NF.impact(x, y, k, 1.2); stop(9); shake(8); c.hit({ shape: 'circle', x, y, r: 1.4, m: 1.7, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 40 : 20 }); }
+        if (L >= 5 && t === D + 6) { const [x, y] = m.p; NF.shockDust(x, y, k, 1.5); NF.chips(x, y, k, 1.3); shake(5); for (const e of c.hit({ shape: 'circle', x, y, r: 2.1, m: 0.7, lv: 'heavy', kind: 'blunt' }) || []) e.kb = Math.sign(e.x - x || c.f) * 2.6 * K(e.y) / 6 / (e.ratio || 1); } },
+
+      focused_point(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, B = 15, C = 20, E2 = C + 11, big = 4.2;
+        if (t === 1) { MX.len(c, L >= 5 ? 56 : 44, L >= 5 ? 45 : 34); m.f0 = c.f; const e = MX.tgt(c, 4.5, 1.2, 0.3); m.ty = e ? e.y : H.y; c.turn(-m.f0); } if (t < C && L >= 3) G.BUFF.add('armor', 1, 4);
+        if (t >= 2 && t < B - 2) { c.move(0.095, 0); c.hop(Math.abs(Math.sin((t - 2) / 5.5 * PI)) * 0.08); if (t === 7 || t === 12) NF.dust(H.x, H.y, k, 0.7); } if (t === B - 2) c.hop(0); if (t === B) { c.turn(m.f0); NF.dust(H.x, H.y, k, 1.1); G.KF.mine(() => G.KF.light(H.x, H.y, 0.9, 12, 0.5, 0.5)); }
+        MX.lane(c, t, B, C - 1, m.ty); MX.seg(c, t, [[1, B - 2, 'run', 0.05, 0.75], [B - 2, B, 'slide', 0.3, 0.5], [B, C, 'focused_point', 0.12, 0.36], [C, L >= 5 ? E2 - 4 : 99, 'focused_point', 0.42, L >= 5 ? 0.62 : 1], [E2 - 4, E2, 'thrust', 0.15, 0.36], [E2, 99, 'thrust', 0.42, 1]]); c.body(t < B ? 0.16 : t < C ? -0.16 : t < C + 8 ? 0.16 : 0, t >= C && t < C + 5 ? 1.05 : 1, 1);
+        const go = (mm, a, last) => { if (last < 2) { const e = MX.tgt(c, 3.2, 1.0, 0), room = e ? Math.max(0, (e.x - H.x) * c.f / k - 0.9) : 1.1; for (let j = 1; j <= 4; j++) c.later(j, () => c.move(Math.min(1.1, room) / 4, 0)); } poke(c, big, a, 1.5, { yr: 'M01' }); NF.cone(H.x + c.f * 1.5 * k, H.y - 0.55 * k, k, c.f, 1, 0.4); const hs = line(c, { len: big, ang: a, w: 0.8, m: mm, lv: 'heavy' }); if (last) for (const e of hs) NF.fly(e, 1.2, 3.0, c.f); NF.dust(H.x, H.y, k, 1.2); stop(9); shake(7); };
+        if (t === C) go(2.4, 0, L < 5 ? 1 : 0); if (L >= 5 && t === E2) go(1.5, 0.03, 2); },
       pulling_retreat(c, t) { swap(c, 'backstep'); const s = S0(c), L = lv(), k = c.hh;
-        if (t === s) { const len = L >= 3 ? 3.4 : 2.3; stab(c, len, 0, 1, { yr: 'A04' }); const hs = line(c, { len, w: 0.5, m: 1.0, lv: 'mid', stun: L >= 5 ? 60 : 20 }), f = c.f, x0 = H.x;
+        if (t === s) { const len = L >= 3 ? 3.4 : 2.3; poke(c, len, 0, 1, { yr: 'A04' }); const hs = line(c, { len, w: 0.5, m: 1.0, lv: 'mid', stun: L >= 5 ? 60 : 20 }), f = c.f, x0 = H.x;
           for (const e of hs) { if (e.boss || e.bb) continue; for (let j = 1; j <= 8; j++) c.later(j, () => { if (!alive(e)) return; const tx = H.x + f * 0.75 * k; if (SC.walkable(e.x + (tx - e.x) * 0.35, e.y)) e.x += (tx - e.x) * 0.35; e.y += (H.y - e.y) * 0.3; e.kb = 0; }); }
-          for (let j = 1; j <= 6; j++) c.later(j, () => { const nx = H.x - f * 0.5 * k / 6; if (SC.walkable(nx, H.y)) H.x = nx; }); if (L >= 5) for (const e of hs) KT.tag && KT.tag(e, '暈', '#f3e6c0'); } } };
+          for (let j = 1; j <= 6; j++) c.later(j, () => { const nx = H.x - f * 0.5 * k / 6; if (SC.walkable(nx, H.y)) H.x = nx; }); if (L >= 5) for (const e of hs) KT.tag && KT.tag(e, '暈', '#f3e6c0'); } },
 
+      fixed_line(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 6, D = 26, S = D + 6, S2 = S + 8;
+        if (t === 1) { MX.len(c, L >= 5 ? S2 + 14 : S + 14, L >= 5 ? S2 + 5 : S + 5); m.g = MX.goal(c, { past: 0.95, D: 2.0, max: 3.4, X: 3.0, Y: 1.0 }); if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%'); } } if (t === U - 1) { NF.dust(H.x + c.f * 0.4 * k, H.y, k, 1.2); NF.split(H.x + c.f * 0.45 * k, H.y, k, 0.55); shake(2); }
+        MX.to(c, t, U, D - 1, m.g.x, m.g.y, 1); MX.jump(c, t, U, D, 1.75); if (t > U && t < D) { c.inv(2); if (t % 3 === 0) c.ghost(12); } if (t === D) { NF.dust(H.x, H.y, k, 1.1); shake(3); } if (t === D + 2) c.turn(m.g.e ? Math.sign(m.g.e.x - H.x) || -c.f : c.f);
+        const q = MX.cl((t - U) / (D - U)); c.body(t < U ? 0.12 : t < D ? -0.5 + q * 0.8 - Math.sin(q * PI) * 0.6 : t < S ? 0 : 0.1, 1, t >= D && t < D + 5 ? 0.86 : 1); MX.seg(c, t, [[1, U, 'fixed_line', 0.1, 0.4], [U, D - 4, 'jump_start', 0.7, 1], [D - 4, D, 'fall', 0.2, 0.5], [D, S - 3, 'land', 0.2, 0.7], [S - 3, S, 'thrust', 0.2, 0.36], [S, L >= 5 ? S2 - 3 : 99, 'thrust', 0.42, L >= 5 ? 0.6 : 1], [S2 - 3, S2, 'thrust', 0.3, 0.38], [S2, 99, 'thrust', 0.42, 1]]);
+        const go = (yr, mm, last) => { poke(c, 2.4, 0, 1.2, { yr }); line(c, { len: 2.4, w: 0.6, m: mm, lv: 'heavy', kb: last ? 1.6 : 0 }); stop(6); shake(4); }; if (t === S) go('M01', 1.8, L < 5); if (L >= 5 && t === S2) go('M04', 1.0, 1); } };
 
-    const FL = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;
-      if (!m.mode) { m.mode = 'hold'; const r = unitAct('guard'); if (r) c.a.r = r; if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%'); } }
-      if (m.mode === 'hold') { const mv = moving(); if (t > 4 && (OTH || (mv && L < 5))) { c.a.T = t; c.a.animMs = undefined; return; }
-        c.a.T = t + 12; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 600; c.a.animMs = Math.min(nat - 1, t * TK);
-        if (mv && L >= 5) { const sp = K(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } } return; }
-      if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TK; if (u === 8) { stab(c, 2.6, 0, 1.4, { yr: 'A06' }); line(c, { len: 2.6, w: 0.5, m: 1.7, lv: 'heavy', kb: 3.0, stun: 30 }); stop(8); shake(5); } } };
-    const FLC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('counter'); if (r) c.a.r = r; c.a.T = m.c0 + 30; KT.tag && KT.tag(e, '返', '#f3e6c0'); };
+for (const id of ['tip_probe', 'double_thrust', 'rising_point', 'ground_sweep', 'shaft_break', 'focused_point', 'fixed_line']) RUN[id] = MX.from1(RUN[id]);
 
-    const SG = function (c, t) { const m = c.a.mvx; if (!m.init) { m.init = 1; c.a.T = Math.max(c.a.T, 54); } if (m.mode === 'ctr') { const u = t - m.c0, L = lv(), R = L >= 3 ? 2.1 : 1.6;
-        if (u === 4) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.38, dur: 6, life: 18, trail: 3.6 }); NF.dust(H.x, H.y, c.hh, R / 1.4); for (const e of c.hit({ shape: 'circle', r: R, m: 1.4, lv: 'heavy', kind: 'cut' }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); stop(6); shake(4); } } };
-    const SGC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = H.t || 1; c.a.T = Math.max(c.a.T, m.c0 + 22); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣 +10'); } KT.tag && KT.tag(e, '受', '#f3e6c0'); };
+    const SG = MX.from1(function (c, t) { const m = c.a.mvx, L = lv(), k = c.hh, R = L >= 3 ? 2.15 : 1.7; m.t = t; if (t === 1) { MX.len(c, 36, 26, 0); NF.dust(H.x, H.y, k, 0.5); }
+      if (m.ctr) { const u = t - m.c0; if (u === 1) { NF.bash(H.x + c.f * 0.6 * k, H.y, k, c.f, 1.1); m.y1 = MX.okY(H.y, (SC.walkable(H.x, H.y + 0.6 * k) ? 1 : -1) * 0.5 * k); } if (u >= 1) MX.lane(c, u, 1, 6, m.y1); MX.go(c, u, 1, 6, 0.4); if (u < 7 && u % 2) c.ghost(9); MX.seg(c, u, [[0, 7, 'counter', 0.15, 0.4], [7, 99, 'ground_sweep', 0.44, 1]]);
+        if (u === 7) { sweep(c, { a0: PI, a1: -PI * 1.02, r: L >= 3 ? 1.65 : 1.4, sq: 0.38, dur: 6, life: 18, trail: 3.6, yrs: 'A09' }); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); NF.shockDust(H.x, H.y, k, R / 1.7); for (const e of c.hit({ shape: 'circle', r: R, m: 2.6, lv: 'heavy', kind: 'cut', stun: 30 }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.6 * K(e.y) / 6 / (e.ratio || 1); stop(9); shake(6); } return; }
+      if (t === 17) { c.a.kind = 'skill'; H.st = 'skill'; H.guard = false; m.g = MX.goal(c, { gap: 0.8, D: 0.4, max: 1.1, X: 2.8, Y: 1.0 }); } MX.go(c, t, 2, 8, 0.25); if (m.g) MX.to(c, t, 17, 20, m.g.x, m.g.y); MX.seg(c, t, [[1, 17, 'shaft_gate', 0.08, 0.4], [17, 21, 'sweep', 0.2, 0.4], [21, 99, 'sweep', 0.45, 1]]); c.body(t < 9 ? 0.1 : 0);
+      if (t === 21) { sweep(c, { a0: -2.6, a1: 1.0, r: 1.6, yrs: 'M03' }); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); c.hit({ shape: 'sector', r: 1.8, arc: 2.7, m: 1.4, lv: 'heavy', kind: 'cut', kb: 1.2 }); NF.dust(H.x + c.f * 0.7 * k, H.y, k, 0.8); stop(4); shake(3); } });
+    const SGC = function (c, e) { const m = c.a.mvx; if (m.ctr || (m.t || 0) > 16) return; m.ctr = 1; m.c0 = m.t || 1; c.a.T = m.c0 + 32; if (c.a.c) c.a.c.cx = [m.c0 + 21, m.c0 + 21]; MX.keep(c, m.c0 + 14); c.inv(22); if (e) c.turn(Math.sign(e.x - H.x) || c.f); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣力 +10'); } G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 14, 0.55, 0.6)); KT.tag && KT.tag(e, '擋', '#f3e6c0'); };
 
     { const hdOn = () => { const A = H.act; return W.curId() === 'yari' && A && A.mvx && A.mvx.hd && SF.ready(); }, Y = YF;
       const wrap = (name, alt) => { const f0 = Y[name]; if (typeof f0 !== 'function') return; Y[name] = function () { if (hdOn()) { try { return alt.apply(this, arguments); } catch (e) { } } return f0.apply(this, arguments); }; };
@@ -17861,7 +17874,7 @@ try{(function(){
         return VT.apply(this, arguments); }; }
     G.YRW = Object.assign({ fixed_line: 1, shaft_gate: 1 }, RUN);
     const apply = () => { const D = MV2.D && MV2.D.yari; if (!D) return; for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
-      const g = D.fixed_line; if (g && g.run !== FL) { g.run = FL; g.counter = FLC; g.kind = 'guard'; }
+      { const d = D.fixed_line; if (d && (d.counter || d.kind)) { delete d.counter; d.kind = undefined; } }
       const h = D.shaft_gate; if (h && h.run !== SG) { h.run = SG; h.counter = SGC; h.kind = 'guard'; } };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'yari') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }
   }
@@ -17879,18 +17892,20 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const MVD = {
     step_cut: '踏步突進橫斬，拉近距離；招式 Lv3 反手再橫斬一刀、Lv5 突進距離 +50%',
-    low_probe: '從腳前貼地推出斬風波，命中緩速 40%；招式 Lv3 斬風波射程 +50%、Lv5 打中的敵人暈眩 1 秒',
-    rising_disrupt: '由下往上挑，把敵人挑上空中（接「落斬收勢」可把空中的敵人砸回地面）；招式 Lv3 挑得更高、Lv5 追加一斬打空中的敵人',
-    turning_sweep: '原地迴身一圈，前後敵人同時斬中；招式 Lv3 範圍 +30%、Lv5 多轉一圈',
+    low_probe: '壓低身子從敵人腳邊滑過，沿路斬腿，緩速 40%；招式 Lv3 滑得更遠、Lv5 斬中的敵人暈眩 1 秒',
+    rising_disrupt: '貼近後旋身上挑，跟敵人一起躍上半空（接「落月斬」可把空中的敵人砸回地面）；招式 Lv3 挑得更高、Lv5 空中追加一斬',
+    turning_sweep: '踏步斬前方，再踏一步轉身斬身後；招式 Lv3 範圍 +30%、Lv5 回頭多斬一刀',
     arc_step: '弧線繞到敵人背後再斬，背擊必定暴擊；招式 Lv3 背擊後敵人暈眩 1 秒、Lv5 背擊後追加一刀',
-    return_weave: '往返兩斬，第二斬破防 15%；招式 Lv3 破防提高到 30%、Lv5 追加第三斬並擊退',
-    downward_finish: '躍起下劈，擊暈 0.5 秒；空中的敵人額外受一次會心並被砸回地面；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛',
+    return_weave: '斬著穿過敵人，回身再斬著穿回來，第二斬破防 15%；招式 Lv3 破防提高到 30%、Lv5 追加第三斬並擊退',
+    downward_finish: '躍過敵人頭頂，轉身劈落，打中暈眩；空中的敵人必定暴擊並被砸回地面；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛',
     leaving_cut: '斬完立刻後退，0.4 秒後原地月牙爆裂；招式 Lv3 爆裂範圍 +50%、Lv5 再爆裂一次',
-    sheathed_retreat: '一刀後退步收刀：下一擊必暴、氣 +5；招式 Lv3 氣改成 +10、Lv5 收刀時放出一道斬風波',
+    sheathed_retreat: '左、右、正面各閃一次，各斬一刀；下一擊必暴；招式 Lv3 閃身時無敵、Lv5 最後放出一道斬風波',
+    blade_receive: '踹開敵人，借力往後空翻，落地揮出斬風波追過去；招式 Lv3 發動時減傷 +15%（30 秒）、Lv5 斬風波變兩道',
     open_guard: '看穿出手：架起後 0.25 秒內被打→瞬間繞到敵人背後，必暴一刀並擊暈 1 秒；太晚才被打→一般反擊；沒被打→收架補斬；招式 Lv3 看穿的時間放寬到 0.4 秒、Lv5 看穿後再追加一刀' };
   function boot() { const MV2 = G.MV2, KT = G.KT, W = G.WPN, NF = G.NDFX; if (!MV2 || !MV2.D || !MV2.D.katana || !KT || !KT.ST || !G.KF || !G.KF.smear || !W || !W.BY || !W.BY.katana || !NF || !NF.fly) return setTimeout(boot, 80);
     const H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y), K = y => HH() * S(y), lv = () => (W.mvLv ? W.mvLv() : 1), ST = c => KT.ST(c), PI = Math.PI;
@@ -17902,45 +17917,95 @@ try{(function(){
     const FX = (img, x, y, o) => G.SLASHFX && G.SLASHFX.fxSpr && G.SLASHFX.fxSpr(img, x, y, o);
     const S0 = c => { const m = c.a.mvx; if (m._s0 === undefined) m._s0 = ST(c); return m._s0; };
 
+    const MX = MV2.mx, TAU = PI * 2, FXS = (img, x, y, o) => G.SLASHFX.fxSpr(img, x, y, o);
+
+    const cut = (c, id, h, f) => { f = f || c.f; const y = H.y - (H.hop || 0); if (kton()) KT.kts(id, H.x, y, f); else G.KF.smear({ x: H.x, y, cy: 0.55, f, r: 1.3, sq: 0.4, rot: 0, a0: -2.6, a1: 1.0, w: 0.4, dur: 4, life: 17, trail: 2.4, tier: 1, lit: 1 });
+      if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); return h ? c.hit(Object.assign({ shape: 'sector', r: 1.5, arc: 2.6, m: 1.0, lv: 'mid', kind: 'cut', face: f, kbDir: f }, h)) || [] : []; };
+    const trail = (c, t, n, s) => { if (t % n === 0) NF.dust(H.x - c.f * 0.3 * c.hh, H.y, c.hh, s || 0.45); };
+
+    const wave = (c, f, len, h) => { const k = c.hh, x0 = H.x, y = H.y, n = Math.max(1, Math.round(len / 1.25)); for (let i = 0; i < n; i++) c.later(i * 3, () => { const x = x0 + f * (0.1 + i * 1.15) * k; if (kton()) KT.kts('M03', x, y, f); else FXS('ng_D1', x, y - 0.04 * k, { f, life: 420, s: 0.6, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.5 }); NF.dust(x + f * 0.8 * k, y, k, 0.5); });
+      return c.hit(Object.assign({ shape: 'line', x: x0, y, len, w: 0.5, m: 1.0, lv: 'mid', kind: 'cut', face: f, kbDir: f }, h)) || []; };
+    const RUN = {
+
+      low_probe(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 13;
+        if (t === 1) { MX.len(c, 28, 19); m.g = MX.goal(c, { past: L >= 3 ? 1.2 : 0.75, D: L >= 3 ? 2.85 : 1.9, max: L >= 3 ? 3.9 : 2.6, X: L >= 3 ? 3.4 : 2.4, Y: 0.9 }); m.sk = []; NF.dust(H.x, H.y, k, 0.9); }
+        MX.seg(c, t, [[1, 4, 'low_probe', 0.1, 0.3], [4, A + 1, 'slide', 0.2, 0.75], [A + 1, 99, 'low_probe', 0.5, 1]]); MX.to(c, t, 2, A, m.g.x, m.g.y);
+        if (t <= A) { c.body(0.1, 1.05, 0.8); c.inv(2); trail(c, t, 2, 0.45); if (t % 3 === 0) c.ghost(10); if (t >= 4) for (const e of c.hit({ shape: 'circle', r: 0.85, m: 1.0, lv: 'mid', kind: 'cut', slow: 40, stun: L >= 5 ? 60 : 0, skip: m.sk }) || []) { m.sk.push(e); NF.dust(e.x, e.y, K(e.y), 0.6); KT.tag && KT.tag(e, L >= 5 ? '暈' : '緩速', '#9fd0ff'); } } else c.body(0);
+        if (t === 4) cut(c, 'M03'); if (t === 8) cut(c, 'M06'); if (t === A + 2) { NF.dust(H.x, H.y, k, 0.8); MX.face(c, m.g.e); } },
+
+      rising_disrupt(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 7, top = L >= 3 ? 1.2 : 0.95, D = L >= 3 ? 27 : 25;
+        if (t === 1) { MX.len(c, D + 8, D + 1); m.g = MX.goal(c, { gap: 0.5, D: 0.7, max: 1.3, X: 2.2, Y: 0.8 }); }
+        MX.to(c, t, 1, U - 1, m.g.x, m.g.y); MX.jump(c, t, U, D, top);
+        MX.seg(c, t, [[1, U, 'rising_disrupt', 0.08, 0.36], [U, U + 8, 'rising_disrupt', 0.42, 0.72], [U + 8, D - 6, 'air', 0.2, 0.6], [D - 6, D, 'fall', 0.2, 0.5], [D, 99, 'land', 0.1, 1]]);
+        c.body(t < U ? 0.14 : t < U + 8 ? -0.2 : t < D ? -0.2 * (1 - (t - U - 8) / (D - U - 8)) : 0, 1, t < U ? 0.94 : t >= D && t < D + 5 ? 0.88 : 1);
+        if (t === U) { m.up = cut(c, 'M04', { r: 1.5, arc: 2.4, m: 1.2, lv: 'heavy' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.9 : 1.3); NF.dust(H.x, H.y, k, 1.1); stop(4); shake(3); } if (t === U + 3 || t === U + 6) c.ghost(12);
+        if (L >= 5 && t === U + 11) { c.clip('attack_2', 0.5); cut(c, 'A07', { r: 1.6, arc: 2.6, m: 1.1, lv: 'heavy' }); stop(5); shake(3); }
+        if (t === D) { NF.dust(H.x, H.y, k, 1.0); shake(2); } },
+
+      turning_sweep(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, R = L >= 3 ? 1.95 : 1.5, A = 8, B = 18, C = 28;
+        if (t === 1) { MX.len(c, L >= 5 ? 40 : 30, L >= 5 ? 32 : 22); m.f0 = c.f; m.g = MX.goal(c, { gap: 0.5, D: 0.75, max: 1.4, X: 2.6, Y: 0.9 }); NF.dust(H.x, H.y, k, 0.6); }
+        MX.to(c, t, 1, A - 1, m.g.x, m.g.y); if (t === A + 1) m.g2 = MX.goal(c, { past: 0.3, D: 0.6, max: 1.3, X: 1.6, Y: 0.8 }); if (m.g2) MX.to(c, t, A + 1, B - 3, m.g2.x, m.g2.y);
+        MX.seg(c, t, [[1, A, 'turning_sweep', 0.05, 0.36], [A, A + 5, 'turning_sweep', 0.42, 0.6], [A + 5, B, 'attack_2', 0.1, 0.4], [B, L >= 5 ? C - 4 : 99, 'attack_2', 0.45, 1], [C - 4, C, 'attack_1', 0.1, 0.4], [C, 99, 'attack_1', 0.45, 1]]);
+        if (t === A) { cut(c, 'M01', { r: R, arc: 2.6, m: 1.0 }); NF.dust(H.x + c.f * 0.6 * k, H.y, k, 0.6); stop(3); } if (t > A && t < B - 2 && t % 3 === 0) c.ghost(8);
+        if (t === B - 3) c.turn(-m.f0); if (t === B) { cut(c, 'M02', { r: R, arc: 2.8, m: 1.2, lv: 'heavy', kb: 0.6 }); NF.dust(H.x + c.f * 0.6 * k, H.y, k, 0.8); stop(4); shake(3); }
+        if (L >= 5 && t === C - 3) c.turn(m.f0); if (L >= 5 && t === C) { cut(c, 'A09', { r: R, arc: 2.8, m: 1.1, lv: 'heavy' }); stop(5); shake(3); }
+        c.body(t < A ? 0.08 : t < B - 3 ? 0.05 : 0); },
+
+      return_weave(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, df = L >= 3 ? 30 : 15;
+        if (t === 1) { MX.len(c, L >= 5 ? 42 : 31, L >= 5 ? 33 : 23); m.f0 = c.f; m.g = MX.goal(c, { past: 0.8, D: 1.6, max: 2.6, X: 2.4, Y: 0.9 }); }
+        MX.to(c, t, 3, 9, m.g.x, m.g.y); if (t === 12) { c.turn(-m.f0); m.g2 = MX.goal(c, { past: 0.8, D: 1.6, max: 2.6, X: 2.4, Y: 0.9 }); } if (m.g2) MX.to(c, t, 14, 20, m.g2.x, m.g2.y);
+        MX.seg(c, t, [[1, 5, 'return_weave', 0.02, 0.2], [5, 12, 'return_weave', 0.25, 0.42], [12, 16, 'return_weave', 0.45, 0.55], [16, 26, 'return_weave', 0.6, 0.85], [26, 99, 'attack_3', 0.2, 1]]);
+        if (t >= 3 && t <= 9 || t >= 14 && t <= 20) { c.body(0.16); c.inv(2); if (t % 2) c.ghost(9); trail(c, t, 3, 0.4); } else c.body(0);
+        if (t === 2) { cut(c, 'M07', { shape: 'line', len: 1.9, w: 0.7, back: 0.3, m: 0.9 }); stop(3); } if (t === 13) { cut(c, 'M09', { shape: 'line', len: 1.9, w: 0.7, back: 0.3, m: 1.1, lv: 'heavy', def: df }); stop(5); shake(3); }
+        if (t === 23) { const e = m.g.e || m.g2.e; if (alive(e)) MX.face(c, e); else c.turn(m.f0); }
+        if (L >= 5 && t === 31) { cut(c, 'A09', { r: 1.6, m: 1.3, lv: 'heavy', kb: 2.4 }); NF.dust(H.x + c.f * 0.8 * k, H.y, k, 0.9); stop(6); shake(4); } },
+
+      downward_finish(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 5, D = 23;
+        if (t === 1) { MX.len(c, L >= 3 ? 44 : 38, L >= 3 ? 35 : 30); m.f0 = c.f; m.g = MX.goal(c, { past: 0.55, D: 1.3, max: 2.9, X: 2.8, Y: 0.9 }); NF.dust(H.x, H.y, k, 1.0); }
+        MX.to(c, t, U, D - 1, m.g.x, m.g.y, 1); MX.jump(c, t, U, D, 1.55); if (t > U && t < D - 3) { c.inv(2); if (t % 4 === 0) c.ghost(12); }
+        if (t === 14 && m.g.e) c.turn(Math.sign(m.g.e.x - m.g.x) || c.f);
+        MX.seg(c, t, [[1, U, 'jump_start', 0.1, 0.7], [U, 12, 'jump_start', 0.8, 1], [12, D - 3, 'downward_finish', 0.1, 0.34], [D - 3, 99, 'downward_finish', 0.42, 1]]);
+        c.body(t < U ? 0 : t < 12 ? 0.12 : t < D - 3 ? -0.22 : t < D + 2 ? 0.2 : 0, 1, t < U ? 0.88 : t >= D && t < D + 6 ? 0.88 : 1);
+        if (t === D - 2) cut(c, 'M07');
+        if (t === D) { const x = H.x + c.f * 0.75 * k, y = H.y; NF.split(x, y, k, 1.25); NF.shockDust(x, y, k, 0.7); NF.impact(x, y, k, 0.9); stop(8); shake(6); const air = G.E.filter(e => alive(e) && (e.lz || 0) > 4), h = { shape: 'circle', x, y, r: 1.25, m: 1.7, lv: 'heavy', kind: 'cut', stun: 45, crit: !!c.fin, def: c.fin ? 15 : undefined };
+          c.hit(Object.assign({}, h, { crit: true, skip: G.E.filter(e => !air.includes(e)) })); c.hit(Object.assign({}, h, { skip: air })); m.p = [x, y]; }
+        if (L >= 3 && t === D + 6) { const [x, y] = m.p; NF.shockDust(x, y, k, 1.3); NF.chips(x, y, k, 1.2); shake(5); for (const e of c.hit({ shape: 'circle', x, y, r: 1.9, m: 0.8, lv: 'heavy', kind: 'blunt' }) || []) if (L >= 5) NF.fly(e, 1.1, 2.4, Math.sign(e.x - x) || c.f); } },
+
+      sheathed_retreat(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, P = [5, 13, 22], OFF = [[0.75, -0.55], [0.7, 0.55], [0.5, 0]];
+        if (t === 1) { MX.len(c, L >= 5 ? 44 : 38, L >= 5 ? 36 : 30); m.e = MX.tgt(c, 2.8, 1.1, 0.5); m.x0 = m.e ? 0 : H.x + c.f * 1.2 * k; m.y0 = H.y; }
+        for (let i = 0; i < 3; i++) { const p = P[i]; if (t === p - 4) { const e = alive(m.e) ? m.e : null, ex = e ? e.x - c.f * G.bodyX(e) : m.x0, ey = e ? e.y : m.y0; m.tx = ex - c.f * OFF[i][0] * k; m.ty = MX.okY(H.y, ey + OFF[i][1] * k - H.y); }
+          MX.to(c, t, p - 4, p - 1, m.tx, m.ty); if (t >= p - 4 && t < p) { c.ghost(14); if (L >= 3) c.inv(3); }
+          if (t === p) { const last = i === 2; cut(c, ['A02', 'A03', 'A01'][i], { r: 1.6, arc: 2.9, m: last ? 1.3 : 0.7, lv: last ? 'heavy' : 'mid', kb: last ? 1.0 : 0, crit: !!c.fin, def: c.fin ? 15 : undefined }); NF.dust(H.x, H.y, k, 0.6); stop(last ? 8 : 3); if (last) { G.slowT = Math.max(G.slowT || 0, 10); shake(4); G.BUFF.add('nextCrit', 100, 300); } } }
+        MX.seg(c, t, [[1, 5, 'iai_basic', 0.05, 0.3], [5, 9, 'iai_basic', 0.4, 0.55], [9, 13, 'attack_2', 0.1, 0.4], [13, 18, 'attack_2', 0.45, 0.65], [18, 22, 'iai_master', 0.1, 0.35], [22, 99, 'iai_master', 0.42, 1]]); c.body(t < 22 ? 0.1 : 0);
+        if (L >= 5 && t === 29) { c.clip('attack_1', 0.5); wave(c, c.f, 3.2, { m: 1.1 }); shake(3); } },
+
+      blade_receive(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 6, U = 9, D = 23, E = 27;
+        if (t === 1) { MX.len(c, L >= 5 ? 48 : 40, L >= 5 ? 40 : 32); m.g = MX.goal(c, { gap: 0.4, D: 0.8, max: 1.6, X: 2.4, Y: 0.9 }); if (L >= 3) { G.BUFF.add('dr', 15, 1800); G.NUMS.push({ x: H.x, y: H.y - K(H.y) - 10, v: '減傷 +15%', t: 0, col: '#bfe0ff' }); } NF.dust(H.x, H.y, k, 0.6); }
+        MX.to(c, t, 1, A - 1, m.g.x, m.g.y); if (t >= U && t < D) { c.inv(2); if (t % 3 === 0) c.ghost(12); } MX.go(c, t, U, D - 1, -1.25); MX.jump(c, t, U, D, 1.05);
+        c.body(t < A ? 0.12 : t < U ? -0.34 : t < D ? -0.34 - (TAU - 0.34) * MX.eo((t - U) / (D - U)) : 0, 1, t >= D && t < D + 4 ? 0.88 : 1);
+        MX.seg(c, t, [[1, A, 'dash_attack', 0.1, 0.3], [A, U, 'backstep', 0.1, 0.25], [U, D, 'jump_start', 0.7, 1], [D, E - 2, 'land', 0.2, 0.7], [E - 2, 99, 'combo_finish_1', 0.3, 1]]);
+        if (t === A) { NF.bash(H.x + c.f * 0.65 * k, H.y, k, c.f, 1); for (const e of c.hit({ shape: 'circle', x: H.x + c.f * 0.6 * k, y: H.y, r: 1.0, m: 0.7, lv: 'heavy', kind: 'blunt', kb: 1.3, stun: 40 }) || []) NF.dust(e.x, e.y, K(e.y), 0.7); stop(6); shake(4); }
+        if (t === D) { NF.dust(H.x, H.y, k, 1.0); shake(2); }
+        if (t === E) { cut(c, 'M01'); wave(c, c.f, 3.6, { m: 1.3, lv: 'heavy', crit: !!c.fin, def: c.fin ? 15 : undefined }); stop(3); shake(3); } if (L >= 5 && t === E + 9) { c.clip('attack_2', 0.45); cut(c, 'M02'); wave(c, c.f, 3.6, { m: 0.9 }); shake(3); } } };
+
     const X = {
       step_cut: { pre(c, t) { const s = S0(c); if (lv() >= 5 && t >= 1 && t < s) c.move(0.6 / Math.max(1, s - 1), 0); } },
-      low_probe: { post(c, t) { const s = S0(c), L = lv(), k = c.hh; if (t !== s || L < 3) return;
-          if (kton()) KT.kts('M03', H.x + c.f * 0.95 * k, H.y, c.f); else FX('ng_D1', H.x + c.f * 1.7 * k, H.y - 0.04 * k, { f: c.f, life: 420, s: 0.5, sy: 0.7, sx0: 0.3, sx1: 1.2, ax: 0, mode: 'lighter', a: 0.85, ink: 0.5 });
-          const hs = c.hit({ shape: 'line', x: H.x + c.f * 1.6 * k, len: 1.2, w: 0.4, m: 0.9, slow: 40, lv: 'light', kind: 'pierce' }) || [];
-          if (L >= 5) for (const e of G.E) if (alive(e) && e.db && e.db.slow && Math.abs(e.y - H.y) < 0.5 * k && (e.x - H.x) * c.f > 0 && (e.x - H.x) * c.f < 3.0 * k) { e.stun = Math.max(e.stun || 0, 60); KT.tag && KT.tag(e, '暈', '#bfe0ff'); } } },
-      rising_disrupt: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 16); },
-        post(c, t) { const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
-          if (t === s + 1) { m.up = G.E.filter(e => alive(e) && (e.lz || 0) > 0 && Math.abs(e.x - H.x) < 2.0 * k); if (L >= 3) for (const e of m.up) KT.lift && KT.lift(e, 1.5); }
-          if (L >= 5 && t === s + 6) { sw(c, { a0: -1.4, a1: 1.1, sq: 0.9, rot: -0.3, r: 1.35, m: 1.3, lv: 'heavy', kt: 'A07' }); stop(5); shake(3); } } },
-      turning_sweep: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 14); },
-        post(c, t) { const s = S0(c), L = lv(), k = c.hh;
-          if (L >= 3 && t === s) { c.hit({ shape: 'ring', r: 1.9, r0: 1.4, m: 1.2, lv: 'mid', kind: 'cut' }); }
-          if (L >= 5 && t === s + 5) { sw(c, { a0: PI, a1: -PI * 1.02, shape: 'circle', hr: L >= 3 ? 1.9 : 1.45, sq: 0.38, r: L >= 3 ? 1.6 : 1.35, sw: 7, life: 16, trail: 3.6, m: 1.5, kt: 'A08' }); NF.dust(H.x, H.y, k, 1.0); shake(3); } } },
       arc_step: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 12); },
         post(c, t) { const s = S0(c), L = lv(), m = c.a.mvx;
           if (t === s && m.e && alive(m.e) && L >= 3) { m.e.stun = Math.max(m.e.stun || 0, 60); KT.tag && KT.tag(m.e, '暈', '#ffd76a'); }
           if (L >= 5 && t === s + 4 && m.e) { sw(c, { a0: 1.0, a1: -2.0, sq: 0.6, rot: 0.2, r: 1.25, m: 1.6, lv: 'heavy', crit: true, kt: 'M04' }); stop(5); } } },
-      return_weave: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 14); },
-        post(c, t) { const s = S0(c), L = lv();
-          if (L >= 3 && t === s + 3) c.hit({ shape: 'sector', r: 1.3, arc: 2.4, m: 0.2, lv: 'light', kind: 'cut', def: 30 });
-          if (L >= 5 && t === s + 5) { sw(c, { a0: -2.6, a1: 1.0, r: 1.4, sq: 0.32, m: 1.4, lv: 'heavy', kb: 2.4, kt: 'A09' }); stop(5); shake(3); } } },
-      downward_finish: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 3) c.a.T = Math.max(c.a.T, s + 10); },
-        post(c, t) { const s = S0(c), L = lv(), k = c.hh; if (L < 3 || t !== s + 3) return; const x = H.x + c.f * 0.75 * k, y = H.y; NF.dust(x, y, k, 1.4); NF.chips(x, y, k, 0.9); shake(4);
-          for (const e of c.hit({ shape: 'circle', x, y, r: 1.7, m: 0.9, lv: 'heavy', kind: 'blunt' }) || []) if (L >= 5) NF.fly(e, 1.0, 2.2, Math.sign(e.x - x) || c.f); } },
       leaving_cut: { pre(c, t) { const s = S0(c); if (t === 1 && lv() >= 5) c.a.T = Math.max(c.a.T, s + 40); },
         post(c, t) { const s = S0(c), L = lv(), m = c.a.mvx, k = c.hh, tb = Math.min(s + 24, c.a.T - 2); if (!m.p) return; const [x, y] = m.p;
           if (L >= 3 && t === tb) { c.hit({ shape: 'ring', x, y, r: 1.5, r0: 1.0, m: 1.2, lv: 'heavy', kind: 'cut' }); NF.dust(x, y, k, 1.2); }
           if (L >= 5 && t === tb + 12) { if (kton()) KT.kts('M08', 0, 0, -c.f, { at: [x, y - 0.56 * k] }); else FX('ng_B3', x, y - 0.5 * k, { life: 420, s: 0.55, grow: 0.5, mode: 'lighter', a: 0.85, ink: 0.4, spin: 0.03 }); c.hit({ shape: 'circle', x, y, r: L >= 3 ? 1.5 : 1.0, m: 1.6, lv: 'heavy', kind: 'cut' }); NF.dust(x, y, k, 1.2); stop(4); shake(4); } } },
-      sheathed_retreat: { post(c, t) { const s = S0(c), L = lv(), k = c.hh;
-          if (L >= 3 && t === c.a.T - 6) { const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 5); }
-          if (L >= 5 && t === s) { if (!kton()) FX('ng_D1', H.x + c.f * 0.4 * k, H.y - 0.3 * k, { f: c.f, life: 460, s: 0.6, sy: 0.6, sx0: 0.3, sx1: 1.3, ax: 0, mode: 'lighter', a: 0.9, ink: 0.5 });     c.hit({ shape: 'line', len: 3.0, w: 0.45, m: 1.2, lv: 'mid', kind: 'cut' }); } } },
       open_guard: {} };
     const MINE = {}, ORIG = {}, OCTR = { f: null };
     for (const id in X) { const x = X[id]; MINE[id] = function (c, t) { if (x.pre) try { x.pre(c, t); } catch (e) { console.warn('katlv', id, e); } const o = ORIG[id], r = o ? o.call(this, c, t) : undefined; if (x.post) try { x.post(c, t); } catch (e) { console.warn('katlv', id, e); } return r; }; }
 
     const MYCTR = function (c, e) { const L = lv(), t0 = H.t, perfect = t0 <= (L >= 3 ? 24 : 15); if (perfect && t0 > 15) H.t = 15; let r; try { r = OCTR.f && OCTR.f.call(this, c, e); } finally { if (H.t === 15 && t0 > 15) H.t = t0; }
       if (perfect && L >= 5 && e) { c.a.T = Math.max(c.a.T, (c.a.mvx._ct = H.t) + 16); c.later(10, () => { sw(c, { a0: 1.0, a1: -2.2, sq: 0.6, r: 1.35, m: 2.0, lv: 'heavy', crit: true, stun: 30, kt: 'M04' }); stop(6); shake(4); }); } return r; };
-    const apply = () => { const D = MV2.D.katana; for (const id in MINE) { const d = D[id]; if (!d) continue; if (d.run !== MINE[id]) { ORIG[id] = d.run; d.run = MINE[id]; } }
+    for (const id in RUN) RUN[id] = MX.from1(RUN[id]);
+    const apply = () => { const D = MV2.D.katana; for (const id in RUN) { const d = D[id]; if (d && d.run !== RUN[id]) { d.run = RUN[id]; if (d.counter) delete d.counter; d.kind = undefined; } } for (const id in MINE) { const d = D[id]; if (!d) continue; if (d.run !== MINE[id]) { ORIG[id] = d.run; d.run = MINE[id]; } }
       const g = D.open_guard; if (g && g.counter && g.counter !== MYCTR) { OCTR.f = g.counter; g.counter = MYCTR; }
       const B = W.BY.katana; for (const id in MVD) { if (D[id] && D[id].d !== MVD[id]) D[id].d = MVD[id]; if (B && B.mv) for (const m of B.mv) if (m.id === id && m.d !== MVD[id]) m.d = MVD[id]; } };
     apply(); setInterval(() => { try { apply(); } catch (e) { } }, 1000);
@@ -17981,15 +18046,15 @@ try{(function(){
     gliding_wing: '滑步前衝一斬；招式 Lv3 距離 +30%、Lv5 穿過時沿路全斬中',
     side_wave: '側移後斜斬（推搖桿上下決定方向）；招式 Lv3 側移時無敵、Lv5 落點再掃一刀',
     retreat_swallow: '往後跳開時順勢一斬；招式 Lv3 後跳距離 +50%、Lv5 落地放出貼地斬風波',
-    wide_leaf: '一記長距離大橫掃；招式 Lv3 範圍 +30%、Lv5 擊退',
-    fan_sweep: '前方扇形連掃兩下；招式 Lv3 變三下、Lv5 最後一下把敵人吹飛',
-    around_diagonal: '斜斬繞身一圈，前後都打到；招式 Lv3 範圍 +30%、Lv5 多繞一圈',
-    reverse_leaf: '逆袈裟上撩，把敵人挑起；招式 Lv3 挑得更高、Lv5 追加下劈把敵人砸回地面',
-    low_leaf: '貼地放出斬風波，敵人緩速；招式 Lv3 射程 +50%、Lv5 打中倒地',
-    reverse_whirl: '轉身大迴旋，一刀掃過四周；招式 Lv3 範圍 +30%、Lv5 多轉一圈',
-    sinking_leaf: '躍起往下劈，碎石飛濺；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛',
-    upright_deny: '按下後不按其他鍵、不移動就一直架著；被打中反擊一掃並大幅擊退；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動',
-    wing_brace: '架起長柄擋住攻擊，擋下後迴旋一掃推開四周；招式 Lv3 迴旋範圍更大、Lv5 擋下時回 10 氣力' };
+    wide_leaf: '兩大步往前，一步一掃；招式 Lv3 範圍 +30%、Lv5 第二掃擊退',
+    fan_sweep: '左右之字走位，連掃三下；招式 Lv3 變四下、Lv5 最後一下把敵人吹飛',
+    around_diagonal: '繞著敵人走半圈，長刀一路掃過去；招式 Lv3 範圍 +30%、Lv5 繞滿一圈',
+    reverse_leaf: '長柄撐地躍起，把敵人捲上半空；招式 Lv3 挑得更高、Lv5 從空中劈下把敵人砸回地面',
+    low_leaf: '壓低貼地滑行，掃出一道貼地的風，敵人緩速；招式 Lv3 射程 +50%、Lv5 打中倒地',
+    reverse_whirl: '連轉三圈往前推進，推著敵人走，最後一圈甩飛；招式 Lv3 範圍 +30%、Lv5 多轉一圈',
+    sinking_leaf: '高高躍起翻身，帶著長刀砸下來，地面裂開；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛',
+    upright_deny: '長刀撐地，雙腳離地繞著刀踢一圈，落地再補一刀；招式 Lv3 發動時減傷 +15%（30 秒）、Lv5 踢兩圈',
+    wing_brace: '側身滑開並架住長柄，剛好擋下攻擊就迴旋一掃推開四周；沒擋到也會掃一刀；招式 Lv3 迴旋範圍更大、Lv5 擋下時回 10 氣力' };
 
   function boot() { const W = G.WPN, MV2 = G.MV2, KT = G.KT, SF = G.SLASHFX, NF = G.NDFX, WS = G.WSK;
     if (!W || !W.BY || !W.BY.naginata || !W.LIST || !W.slots || !MV2 || !MV2.D || !MV2.D.naginata || !MV2.U || !MV2.U.naginata || !KT || !KT.ST || !KT.lift || !SF || !SF.spawnK || !NF || !NF.fly || !WS || !WS.N || !W.unit || !G.BUFF) return setTimeout(boot, 80);
@@ -18009,8 +18074,6 @@ try{(function(){
     const boom = (x, y, k, sc) => { NF.split(x, y, k, sc); FX('fx_burst', x, y - 0.35 * k, { life: 380, s: 0.6 * sc, mode: 'lighter', a: 0.9, ink: 0.45 }); NF.chips(x, y, k, sc); shake(4); };
     const S0 = c => { const m = c.a.mvx; if (m._s === undefined) m._s = Math.max(2, Math.min(KT.ST(c), c.a.T - 3)); return m._s; };
     const swap = (c, n) => { const m = c.a.mvx; if (!m._r) { m._r = 1; const r = unitAct(n); if (r) c.a.r = r; } };
-    let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }
-    const moving = () => Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
 
     const onLand = (c, list, fn, max) => { const st = new Map(); for (const e of list) st.set(e, 0); for (let i = 1; i <= (max || 120); i++) c.later(i, () => { for (const [e, s] of st) { if (s === 2) continue; if (!alive(e)) { st.set(e, 2); continue; } const z = e.lz || 0; if (s === 0 && z > 4) st.set(e, 1); else if (s === 1 && z <= 0.5) { st.set(e, 2); fn(e); } } }); };
 
@@ -18073,6 +18136,11 @@ try{(function(){
           if (i === LIFE) { shake(8); for (const p of P) for (const e of foes(p[0], p[1], R)) { const f = Math.random() < 0.5 ? -1 : 1; NF.fly(e, rnd(1.2, 1.8), rnd(2.4, 3.6), f); e.lzv = (e.lzv || 0); } for (const p of P) c.hit({ shape: 'circle', x: p[0], y: p[1], r: 1.8, m: 0.8, lv: 'heavy', kind: 'cut' }); } }); } };
 
 
+    const MX = MV2.mx;
+
+    const cut = (c, ngs, o, h) => { sweep(c, Object.assign({ ngs, y: H.y - (H.hop || 0) }, o)); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); return h ? hitS(c, h) : []; };
+    const petals = (c, n) => { G.KF.mine(() => G.KF.leaves(H.x + c.f * 0.7 * c.hh, H.y, 0.6, n, { sp: 1.8, life: 40, rx: 0.9 })); if (n >= 6 && SF.hasIm('ep_EA9')) FX('ep_EA9', H.x + c.f * 0.9 * c.hh, H.y - 0.6 * c.hh, { f: c.f, life: 620, s: NF.wide('ep_EA9', 1.7 * c.hh, H.y), grow: 0.3, mode: 'source-over', a: 0.85, ink: 0.3 }); };
+    const sand = (c, sc) => { const x = H.x + c.f * 0.9 * c.hh; if (SF.hasIm('ep_EA5')) SF.RS('ep_EA5', x, H.y - 0.25 * c.hh, { f: c.f, s: NF.wide('ep_EA5', 1.5 * c.hh * sc, H.y), life: 520, col: '#b5a27c', mode: 'source-over', a: 0.7, ink: 0, grow: 0.3, fi: 0.05 }); NF.dust(x, H.y, c.hh, 0.7 * sc); };
     const RUN = {
       gliding_wing(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; m.sk = m.sk || [];
         if (t < s) { c.move(0.09 * (L >= 3 ? 1.3 : 1), 0); if (t % 2) c.ghost(8); if (L >= 5) for (const e of c.hit({ shape: 'circle', r: 0.8, m: 0.5, lv: 'mid', kind: 'cut', skip: m.sk }) || []) m.sk.push(e); }
@@ -18087,40 +18155,73 @@ try{(function(){
         if (t < s) c.move(-0.02, 0); if (t > s && t <= s + 8) { c.move(-0.09 * (L >= 3 ? 1.5 : 1), 0); if (t % 2) c.ghost(8); }
         if (t === s) { sweep(c, V3() ? { a0: -2.5, a1: 1.0, r: 1.6, sq: 0.34, cy: 0.42 } : { a0: -2.4, a1: 1.0, r: 1.6, sq: 0.5 }); hitS(c, { r: 1.7, m: 1.0 }); }
         if (L >= 5 && t === s + 10) { FX('ng_D1', H.x + c.f * 0.2 * k, H.y - 0.04 * k, { f: c.f, life: 460, s: 0.62, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.5 }); c.hit({ shape: 'line', len: 2.6, w: 0.45, m: 0.8, lv: 'mid', kind: 'cut' }); } },
-      wide_leaf(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), R = 1.9 * (L >= 3 ? 1.3 : 1);
-        if (t === s) { sweep(c, { a0: -2.8, a1: 1.1, r: R * 0.95, sq: 0.32, dur: 6 }); hitS(c, { r: R, arc: 2.9, m: 1.2, kb: L >= 5 ? 2.4 : 0 }); NF.dust(H.x + c.f * 0.8 * c.hh, H.y, c.hh, 0.7); } },
-      fan_sweep(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 3 : 2; if (t === 1) c.a.T = Math.max(c.a.T, s + (n - 1) * 7 + 8);
-        for (let i = 0; i < n; i++) if (t === s + i * 7) { const last = i === n - 1; sweep(c, i % 2 ? { a0: 1.0, a1: -2.4, r: 1.7, sq: 0.45 } : { a0: -2.4, a1: 1.0, r: 1.7, sq: 0.45 }); const hs = hitS(c, { r: 1.8, m: 0.8, lv: last ? 'heavy' : 'mid' }); if (last && L >= 5) for (const e of hs) NF.fly(e, 1.0, 2.6, c.f); } },
-      around_diagonal(c, t) { swap(c, 'multi'); const s = S0(c), L = lv(), R = 1.6 * (L >= 3 ? 1.3 : 1); if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 12);
-        const go = () => { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.55, rot: -0.3, dur: 7, trail: 3.6 }); c.hit({ shape: 'circle', r: R, m: 1.0, lv: 'heavy', kind: 'cut' }); shake(2); };
-        if (t === s) go(); if (L >= 5 && t === s + 10) go(); },
-      reverse_leaf(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
-        if (t === s) { sweep(c, { a0: 1.0, a1: -1.6, r: 1.7, sq: 0.9, rot: -0.2 }); m.up = hitS(c, { r: 1.8, arc: 2.0, m: 1.1 }); for (const e of m.up) KT.lift(e, L >= 3 ? 1.5 : 1.0); FX('ng_E3', H.x + c.f * 1.0 * c.hh, H.y - 0.7 * c.hh, { life: 400, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); }
-        if (L >= 5 && t === s + 14 && m.up) { sweep(c, { a0: -1.9, a1: 1.1, r: 1.7, sq: 0.95, w: 0.5 }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); c.later(4, () => NF.dust(e.x, e.y, K(e.y), 0.7)); } } },
-      low_leaf(c, t) { const s = S0(c), L = lv(), k = c.hh, len = 2.0 * (L >= 3 ? 1.5 : 1);
-        if (t === s) { sweep(c, { a0: -2.8, a1: 0.85, r: 1.5, sq: 0.22, cy: 0.25 }); FX('ng_D1', H.x + c.f * 0.15 * k, H.y - 0.04 * k, { f: c.f, life: 460, s: 0.62 * len / 2, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.55 }); FX('ng_D2', H.x + c.f * 0.9 * k, H.y - 0.08 * k, { f: c.f, t: -40, life: 600, s: 0.5, grow: 0.4, rise: 8, mode: 'source-over', col: '#b5a27c', a: 0.5, ink: 0 });
-          for (const e of c.hit({ shape: 'line', len, w: 0.42, m: 1.2, slow: 40, lv: 'mid', kind: 'cut' }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#c8f0dc'); } } },
-      reverse_whirl(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), m = c.a.mvx, R = 1.7 * (L >= 3 ? 1.3 : 1), k = c.hh;
-        if (t === 1) { m.f0 = H.face; if (L >= 5) c.a.T = Math.max(c.a.T, s + 12); if (!V3()) FX('ng_B2', H.x, H.y - 0.05 * k, { life: 560, s: 0.62 * R / 1.7, sy: 0.55, grow: 0.25, mode: 'lighter', a: 0.85, ink: 0.45, spin: 0.02 }); }
-        if (t > 1 && t < s && t % 3 === 0) { H.face = -H.face; c.a.face0 = H.face; }
-        const go = mm => { H.face = m.f0; c.a.face0 = m.f0; sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.38, dur: 7, life: 20, trail: 3.8 }); c.hit({ shape: 'circle', r: R, m: mm, lv: 'heavy', kind: 'cut' }); if (!V3()) FX('ng_B3', H.x, H.y - 0.5 * k, { life: 460, s: 0.5 * R / 1.7, grow: 0.5, mode: 'lighter', a: 0.8, ink: 0.4, spin: -0.02 }); NF.dust(H.x, H.y, k, R / 1.4); shake(3); };
-        if (t === s) go(1.4); if (L >= 5 && t === s + 10) go(1.0); },
-      sinking_leaf(c, t) { const s = S0(c), L = lv(), k = c.hh; if (t === 1 && L >= 3) c.a.T = Math.max(c.a.T, s + 10);
-        if (t === s) { const x = H.x + c.f * 0.9 * k, y = H.y; sweep(c, { a0: -1.95, a1: 1.15, r: 1.7, sq: 0.95, rot: -0.08, w: 0.5, dur: 4 }); NF.split(x, y, k, 1.2); stop(7); shake(5); c.hit({ shape: 'circle', x, y, r: 1.3, m: 1.6, lv: 'heavy', kind: 'blunt' });
-          if (L >= 3) c.later(6, () => { NF.dust(x, y, k, 1.5); NF.chips(x, y, k, 1.2); for (const e of c.hit({ shape: 'circle', x, y, r: 1.9, m: 0.7, lv: 'heavy', kind: 'blunt' }) || []) if (L >= 5) NF.fly(e, 1.1, 2.4, Math.sign(e.x - x) || c.f); shake(4); }); } } };
 
+      wide_leaf(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, R = 1.9 * (L >= 3 ? 1.3 : 1), A = 9, B = 21;
+        if (t === 1) { MX.len(c, 40, 30); m.g = MX.goal(c, { gap: 0.95, D: 0.85, max: 1.5, X: 3.0, Y: 1.0 }); NF.dust(H.x, H.y, k, 0.8); } if (t === A + 4) m.g = MX.goal(c, { gap: 0.8, D: 0.7, max: 1.1, X: 3.0, Y: 1.0 });
+        MX.to(c, t, 1, A - 1, m.g.x, m.g.y); MX.to(c, t, A + 4, B - 1, m.g.x, m.g.y); if (t === A + 4) NF.dust(H.x, H.y, k, 0.8); if ((t < A || t > A + 3 && t < B) && t % 3 === 0) c.ghost(8);
+        MX.seg(c, t, [[1, A, 'wide_leaf', 0.05, 0.36], [A, A + 5, 'wide_leaf', 0.44, 0.62], [A + 5, B, 'sweep', 0.12, 0.4], [B, 99, 'sweep', 0.46, 1]]); c.body(t < A ? 0.1 : t < A + 5 ? 0.04 : t < B ? 0.1 : 0);
+        if (t === A) { cut(c, 'M04', { a0: -2.8, a1: 1.1, r: R * 0.95, sq: 0.32, dur: 6 }, { r: R, arc: 2.9, m: 1.0, lv: 'mid' }); sand(c, 1); shake(2); }
+        if (t === B) { cut(c, 'M03', { a0: 1.1, a1: -2.8, r: R * 0.95, sq: 0.32, dur: 6 }, { r: R, arc: 2.9, m: 1.2, kb: L >= 5 ? 2.4 : 0.4 }); sand(c, 1.2); stop(6); shake(4); } },
 
-    const UD = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;
-      if (!m.mode) { m.mode = 'hold'; const r = unitAct('guard'); if (r) c.a.r = r; if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%'); } }
-      if (m.mode === 'hold') { const mv = moving(); if (t > 4 && (OTH || (mv && L < 5))) { c.a.T = t; c.a.animMs = undefined; return; }
-        c.a.T = t + 12; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 600; c.a.animMs = Math.min(nat - 1, t * TK);
-        if (mv && L >= 5) { const sp = K(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } } return; }
-      if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TK; if (u === 8) { sweep(c, { a0: -2.7, a1: 1.05, r: 1.8, sq: 0.36, w: 0.46 }); hitS(c, { r: 1.9, arc: 2.8, m: 1.7, kb: 3.0, stun: 30 }); stop(8); shake(5); } } };
-    const UDC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('counter'); if (r) c.a.r = r; c.a.T = m.c0 + 30; KT.tag && KT.tag(e, '返', '#c8f0dc'); };
-    const WB = function (c, t) { const m = c.a.mvx; if (!m.init) { m.init = 1; c.a.T = Math.max(c.a.T, 54); } if (m.mode === 'ctr') { const u = t - m.c0, L = lv(), R = L >= 3 ? 2.1 : 1.6;
-        if (u === 4) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.38, dur: 6, life: 18, trail: 3.6 }); NF.dust(H.x, H.y, c.hh, R / 1.4); for (const e of c.hit({ shape: 'circle', r: R, m: 1.4, lv: 'heavy', kind: 'cut' }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); stop(6); shake(4); } } };
-    const WBC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = H.t || 1; c.a.T = Math.max(c.a.T, m.c0 + 22); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣 +10'); } KT.tag && KT.tag(e, '受', '#c8f0dc'); };
+      fan_sweep(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, n = L >= 3 ? 4 : 3, S = 7, g = 7, E = S + (n - 1) * g;
+        if (t === 1) { MX.len(c, E + 15, E + 6); m.y0 = H.y; NF.dust(H.x, H.y, k, 0.6); }
+        for (let i = 0; i < n; i++) { const p = S + i * g, last = i === n - 1; if (t === p - 6) { const q = MX.goal(c, { gap: 0.85, D: 0.45, max: 0.75, X: 2.8, Y: 1.4 }); m.tx = q.x; m.ty = MX.okY(H.y, (q.e ? q.e.y : m.y0) + (last ? 0 : i % 2 ? 0.5 : -0.5) * k - H.y); }
+          MX.to(c, t, p - 6, p - 1, m.tx, m.ty); if (t === p) { const rv = i % 2; cut(c, ['S01', 'S02', 'S01', 'M03'][i], rv ? { a0: 1.0, a1: -2.4, r: 1.7, sq: 0.42 } : { a0: -2.4, a1: 1.0, r: 1.7, sq: 0.42 }, { r: 1.85, arc: 2.9, m: 0.8, lv: last ? 'heavy' : 'mid' }).forEach(e => { if (last && L >= 5) NF.fly(e, 1.0, 2.6, c.f); }); petals(c, last ? 9 : 5); NF.dust(H.x, H.y, k, 0.6); if (last) { stop(6); shake(4); } } }
+        if (t < E && t % 3 === 0) c.ghost(8); const i = Math.max(0, Math.floor((t - S) / g)), q = t < S ? t / S * 0.36 : 0.42 + ((t - S) % g) / g * 0.2; MX.seg(c, t, t < S ? [[1, S, 'fan_sweep', 0.05, 0.36]] : t < E ? [[0, 99, i % 2 ? 'sweep' : 'fan_sweep', q, q]] : [[E, 99, 'fan_sweep', 0.45, 1]]); c.body(t < E ? (i % 2 ? -0.06 : 0.08) : 0); },
 
+      around_diagonal(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, N = L >= 5 ? 2 : 1, P = 16, S = 3, E = S + N * P, R = 1.6 * (L >= 3 ? 1.3 : 1);
+        if (t === 1) { MX.len(c, E + 15, E + 5); m.f0 = c.f; const e = m.e = MX.tgt(c, 3.0, 1.2, 0.3); m.cx = e ? e.x : H.x + c.f * 1.1 * k; m.cy = e ? e.y : H.y; m.rad = (e ? G.bodyX(e) : 0) + 0.95 * k; m.dir = SC.walkable(m.cx, m.cy + 0.6 * k) ? 1 : -1; NF.dust(H.x, H.y, k, 0.8); }
+        if (m.e && alive(m.e)) { m.cx += (m.e.x - m.cx) * 0.3; m.cy += (m.e.y - m.cy) * 0.3; }
+        if (t >= S && t <= E) { const q = (t - S) / P, a = PI - q * PI, x = m.cx + m.f0 * Math.cos(a) * m.rad, y = m.cy + m.dir * Math.sin(a) * 0.62 * k, u = t < S + 4 ? 0.45 : 0.9; if (SC.walkable(H.x + (x - H.x) * u, H.y + (y - H.y) * u)) { H.x += (x - H.x) * u; H.y += (y - H.y) * u; } if (t % 2 === 0) { c.ghost(9); NF.dust(H.x, H.y, k, 0.5); } c.turn(Math.sign(m.cx - H.x) || c.f); }
+        for (let i = 0; i < N * 2; i++) if (t === S + 4 + i * 8) { cut(c, i % 2 ? 'M03' : 'M01', i % 2 ? { a0: 1.1, a1: -2.8, r: 1.6, sq: 0.34, dur: 5 } : { a0: -2.6, a1: 1.0, r: 1.6, sq: 0.34, dur: 5 }, null); sand(c, 0.8); for (const e of c.hit({ shape: 'circle', x: (H.x + m.cx) / 2, y: (H.y + m.cy) / 2, r: R, m: 0.75, lv: i === N * 2 - 1 ? 'heavy' : 'mid', kind: 'cut' }) || []) NF.sparks(e.x, e.y - 0.4 * k, k, 2, 4); shake(2); }
+        if (t === E + 1) { const e = m.e; if (alive(e)) MX.face(c, e); NF.dust(H.x, H.y, k, 0.8); } MX.seg(c, t, [[1, S + 4, 'around_diagonal', 0.05, 0.36], [S + 4, E, 'around_diagonal', 0.42, 0.7], [E, 99, 'around_diagonal', 0.72, 1]]); c.body(t < E ? 0.1 : 0); },
+
+      reverse_leaf(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 8, top = L >= 3 ? 1.5 : 1.2, D = L >= 5 ? 32 : 29;
+        if (t === 1) { MX.len(c, D + 9, D + 1); m.g = MX.goal(c, { gap: 0.75, D: 0.6, max: 1.3, X: 2.6, Y: 0.9 }); }
+        MX.to(c, t, 1, U - 2, m.g.x, m.g.y); MX.jump(c, t, U, D, top); if (t > U && t < D && t % 4 === 0) c.ghost(12);
+        MX.seg(c, t, [[1, U, 'reverse_leaf', 0.05, 0.36], [U, U + 8, 'reverse_leaf', 0.42, 0.7], [U + 8, D - 9, 'air', 0.2, 0.6], [D - 9, D, L >= 5 ? 'sinking_leaf' : 'fall', L >= 5 ? 0.15 : 0.2, L >= 5 ? 0.5 : 0.5], [D, 99, 'land', 0.1, 1]]); c.body(t < U ? 0.16 : t < U + 10 ? -0.22 : t < D - 6 ? -0.08 : t < D ? 0.12 : 0, 1, t < U ? 0.92 : t >= D && t < D + 5 ? 0.88 : 1);
+        if (t === U) { m.up = cut(c, 'M07', { a0: 1.0, a1: -1.6, r: 1.7, sq: 0.9, rot: -0.2 }, { r: 1.85, arc: 2.2, m: 1.1 }); for (const e of m.up) KT.lift(e, L >= 3 ? 2.0 : 1.4); const x = H.x + c.f * 0.95 * k; if (SF.hasIm('ep_WI2')) FX('ep_WI2', x, H.y - 0.85 * k, { life: 620, s: NF.wide('ep_WI2', 1.25 * k, H.y), grow: 0.3, rise: 22, mode: 'lighter', a: 0.9, ink: 0.4 }); NF.shockDust(x, H.y, k, 0.6); petals(c, 7); stop(5); shake(3); }
+        if (L >= 5 && t === D - 8) { cut(c, 'A05', { a0: -1.9, a1: 1.1, r: 1.7, sq: 0.95, w: 0.5 }, null); stop(6); shake(5); for (const e of m.up || []) if (alive(e)) { G.hitN(c.a, () => G.damageOni(e, 0.9 * c.mul, true, false)); e.lzv = -Math.abs(e.lzv || 0) - 26; c.later(4, () => { NF.split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } }
+        if (t === D) { NF.dust(H.x, H.y, k, 1.0); shake(2); } },
+
+      low_leaf(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 11, len = 2.6 * (L >= 3 ? 1.5 : 1);
+        if (t === 1) { MX.len(c, 36, 26); m.g = MX.goal(c, { gap: 0.95, D: 1.4, max: 2.1, X: 3.2, Y: 0.9 }); NF.dust(H.x, H.y, k, 0.9); }
+        MX.to(c, t, 2, A + 2, m.g.x, m.g.y); if (t < A + 2) { if (t % 2 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.5); if (t % 3 === 0) c.ghost(9); }
+        MX.seg(c, t, [[1, A - 2, 'slide', 0.2, 0.6], [A - 2, A, 'low_leaf', 0.25, 0.36], [A, 99, 'low_leaf', 0.44, 1]]); c.body(t < A + 4 ? 0.1 : 0, 1.03, t < A + 4 ? 0.82 : 1);
+        if (t === A) { cut(c, 'M08', { a0: -2.8, a1: 0.85, r: 1.5, sq: 0.22, cy: 0.25 }, null); const y = H.y, x0 = H.x, f = c.f; for (let i = 0; i < Math.round(len / 0.9); i++) c.later(i * 3, () => { const x = x0 + f * (0.5 + i * 0.9) * k; FX('ng_D1', x - f * 0.4 * k, y - 0.04 * k, { f, life: 420, s: 0.55, sy: 0.75, sx0: 0.35, sx1: 1.25, ax: 0, mode: 'lighter', a: 0.9, ink: 0.55 }); if (SF.hasIm('ep_EA5')) SF.RS('ep_EA5', x, y - 0.3 * k, { f, s: NF.wide('ep_EA5', 1.5 * k, y), life: 460, col: '#b5a27c', mode: 'source-over', a: 0.75, ink: 0, grow: 0.3, fi: 0.05 }); }); petals(c, 6);
+          for (const e of c.hit({ shape: 'line', len, w: 0.6, m: 1.2, slow: 40, lv: 'mid', kind: 'cut' }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#c8f0dc'); } stop(5); shake(3); } },
+
+      reverse_whirl(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, n = L >= 5 ? 4 : 3, S = 6, g = 8, R = 1.65 * (L >= 3 ? 1.3 : 1), E = S + (n - 1) * g;
+        if (t === 1) { MX.len(c, E + 18, E + 7); m.f0 = c.f; NF.dust(H.x, H.y, k, 0.9); } const spin = t >= S - 3 && t < E + 6;
+        if (t >= 2 && t < E) { c.a.face0 = m.f0; const e = MX.tgt(c, 2.4, 0.9, 0.2), far = e ? (e.x - H.x) * m.f0 / k - G.bodyX(e) / k : 9; c.move(far > 0.6 ? 0.1 : 0.05, 0); if (e) MX.lane(c, t, t, t + 8, e.y); }
+        if (spin && t % 3 === 0) { m.sf = -(m.sf || m.f0); H.face = m.sf; } if (t === E + 6) c.turn(m.f0); if (t % 8 === 0 && t < E) NF.dust(H.x, H.y, k, 0.7);
+        for (let i = 0; i < n; i++) if (t === S + i * g) { const last = i === n - 1; H.face = m.f0; c.a.face0 = m.f0; cut(c, ['M09', 'A06', 'M06', 'M09'][last ? 0 : i], { a0: PI, a1: -PI * 1.02, r: L >= 3 ? 1.5 : 1.3, sq: 0.38, dur: 6, life: 9, trail: 3.8 }, null); for (const e of c.hit({ shape: 'circle', r: R, m: last ? 1.2 : 0.65, lv: last ? 'heavy' : 'mid', kind: 'cut' }) || []) { if (last) NF.fly(e, 1.1, 2.8, (e.x - H.x) * m.f0 > -0.3 * k ? m.f0 : -m.f0); else if (!e.boss && !e.bb) { const nx = e.x + m.f0 * 0.4 * k; if (SC.walkable(nx, e.y)) e.x = nx; } } NF.shockDust(H.x, H.y, k, last ? 0.9 : 0.55); petals(c, 4); stop(last ? 7 : 2); shake(last ? 5 : 2); }
+        MX.seg(c, t, [[1, S, 'reverse_whirl', 0.05, 0.36], [S, E, 'reverse_whirl', 0.42, 0.55], [E, 99, 'reverse_whirl', 0.46, 1]]); c.body(t < E ? 0.08 : 0); },
+
+      sinking_leaf(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 5, D = 28;
+        if (t === 1) { MX.len(c, L >= 3 ? 50 : 44, L >= 3 ? 40 : 35); m.g = MX.goal(c, { gap: 0.75, D: 1.4, max: 2.4, X: 3.2, Y: 1.0 }); NF.dust(H.x, H.y, k, 1.2); if (G.FXREAD && G.FXREAD.landPrev) G.FXREAD.landPrev(m.g.x + c.f * 0.9 * k, m.g.y, D); }
+        MX.to(c, t, U, D - 2, m.g.x, m.g.y, 1); MX.jump(c, t, U, D, 1.9); if (t > U && t < D - 4) { c.inv(2); if (t % 3 === 0) c.ghost(12); } const q = MX.cl((t - U - 3) / 15);
+        MX.seg(c, t, [[1, U, 'jump_start', 0.1, 0.7], [U, U + 3, 'jump_start', 0.8, 1], [U + 3, D - 5, 'sinking_leaf', 0.08, 0.26], [D - 5, D, 'sinking_leaf', 0.3, 0.42], [D, 99, 'sinking_leaf', 0.48, 1]]); c.body(t < U ? 0 : t < D - 6 ? TAU * q : t < D + 3 ? 0.18 : 0, 1, t < U ? 0.86 : t >= D && t < D + 7 ? 0.86 : 1);
+        if (t === D - 2) cut(c, 'A01', { a0: -1.95, a1: 1.15, r: 1.7, sq: 0.95, rot: -0.08, w: 0.5, dur: 4 }, null);
+        if (t === D) { const x = H.x + c.f * 0.9 * k, y = H.y; m.p = [x, y]; NF.split(x, y, k, 1.45); NF.shockDust(x, y, k, 1.0); NF.impact(x, y, k, 1.1); petals(c, 8); stop(9); shake(7); c.hit({ shape: 'circle', x, y, r: 1.45, m: 1.7, lv: 'heavy', kind: 'blunt' }); }
+        if (L >= 3 && t === D + 6) { const [x, y] = m.p; NF.shockDust(x, y, k, 1.5); NF.chips(x, y, k, 1.3); shake(5); for (const e of c.hit({ shape: 'circle', x, y, r: 2.0, m: 0.7, lv: 'heavy', kind: 'blunt' }) || []) if (L >= 5) NF.fly(e, 1.1, 2.4, Math.sign(e.x - x) || c.f); } },
+
+      upright_deny(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, N = L >= 5 ? 2 : 1, U = 6, P = 14, D = U + N * P, E = D + 5;
+        if (t === 1) { MX.len(c, E + 16, E + 7); m.f0 = c.f; m.g = MX.goal(c, { gap: 0.55, D: 0.7, max: 1.5, X: 2.8, Y: 0.9 }); if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%'); } NF.dust(H.x, H.y, k, 0.7); }
+        MX.to(c, t, 1, U - 1, m.g.x, m.g.y); if (t === U) { m.px = H.x; m.py = H.y; NF.split(H.x + c.f * 0.2 * k, H.y, k, 0.6); }
+        if (t > U && t < D) { const a = (t - U) / P * TAU, x = m.px - m.f0 * Math.sin(a) * 0.38 * k, y = m.py - (1 - Math.cos(a)) * 0.12 * k; MX.put(x, y); H.face = Math.cos(a) >= 0 ? m.f0 : -m.f0; c.hop(0.5 + Math.sin((t - U) / (D - U) * PI) * 0.15); c.body(-1.15 * (H.face === m.f0 ? 1 : 1), 1, 0.96); c.inv(2); if (t % 3 === 0) { c.ghost(11); NF.dust(m.px, m.py, k, 0.5); } } else { if (t === D) { c.hop(0); c.turn(m.f0); NF.dust(H.x, H.y, k, 0.9); } c.body(t < U ? 0.14 : 0, 1, t >= D && t < D + 4 ? 0.88 : 1); }
+        for (let i = 0; i < N * 2; i++) if (t === U + 4 + i * 7) { c.a.face0 = m.f0; const f = i % 2 ? -m.f0 : m.f0; NF.bash(m.px + f * 0.8 * k, m.py, k, f, 1.35, 0.6); sweep(c, { ngs: i % 2 ? 'S02' : 'S01', x: m.px, y: m.py - 0.18 * k, f, a0: -2.6, a1: 1.0, r: 1.35, sq: 0.36, w: 0.36, dur: 5 }); if (i % 2 === 0) NF.shockDust(m.px, m.py, k, 0.6); c.hit({ shape: 'circle', x: m.px, y: m.py, r: 1.35, m: 0.6, lv: 'mid', kind: 'blunt', stun: 30 }); stop(3); shake(3); }
+        if (t === E) { cut(c, 'M02', { a0: -2.4, a1: 1.0, r: 1.75, sq: 0.45 }, { r: 1.9, arc: 2.8, m: 1.3, kb: 1.6 }); sand(c, 1); stop(6); shake(4); }
+        MX.seg(c, t, [[1, U, 'upright_deny', 0.05, 0.35], [U, D, 'slide', 0.3, 0.5], [D, E - 1, 'land', 0.2, 0.7], [E - 1, 99, 'wide_leaf', 0.4, 1]]); } };
+
+for (const id of ['wide_leaf', 'fan_sweep', 'around_diagonal', 'reverse_leaf', 'low_leaf', 'reverse_whirl', 'sinking_leaf', 'upright_deny']) RUN[id] = MX.from1(RUN[id]);
+
+    const WB = MX.from1(function (c, t) { const m = c.a.mvx, L = lv(), k = c.hh, R = L >= 3 ? 2.1 : 1.65; m.t = t; if (t === 1) { MX.len(c, 36, 26, 0); m.y1 = MX.okY(H.y, (IN.my < -0.2 ? -1 : IN.my > 0.2 ? 1 : H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1) * 0.45 * k); NF.dust(H.x, H.y, k, 0.6); }
+      if (m.ctr) { const u = t - m.c0; MX.seg(c, u, [[0, 5, 'counter', 0.15, 0.4], [5, 99, 'reverse_whirl', 0.44, 1]]); if (u < 9 && u % 3 === 0) { m.sf = -(m.sf || c.f); H.face = m.sf; } if (u === 9) H.face = c.a.face0;
+        if (u === 5) { cut(c, 'A03', { a0: PI, a1: -PI * 1.02, r: L >= 3 ? 1.5 : 1.3, sq: 0.38, dur: 6, life: 12, trail: 3.6 }, null); NF.shockDust(H.x, H.y, k, R / 1.6); petals(c, 9); for (const e of c.hit({ shape: 'circle', r: R, m: 2.6, lv: 'heavy', kind: 'cut', stun: 30 }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.6 * K(e.y) / 6 / (e.ratio || 1); stop(9); shake(6); } return; }
+      if (t === 17) { c.a.kind = 'skill'; H.st = 'skill'; H.guard = false; m.g = MX.goal(c, { gap: 0.9, D: 0.4, max: 1.1, X: 2.8, Y: 1.0 }); } MX.lane(c, t, 1, 8, m.y1); if (t < 9 && t % 3 === 0) c.ghost(9); if (m.g) MX.to(c, t, 17, 20, m.g.x, m.g.y);
+      MX.seg(c, t, [[1, 17, 'wing_brace', 0.1, 0.55], [17, 21, 'sweep', 0.2, 0.4], [21, 99, 'sweep', 0.45, 1]]); c.body(t < 17 ? -0.08 : 0); if (t === 21) { cut(c, 'S01', { a0: -2.6, a1: 1.0, r: 1.7, sq: 0.36 }, { r: 1.85, m: 1.4, kb: 1.2 }); sand(c, 0.9); stop(4); shake(3); } });
+    const WBC = function (c, e) { const m = c.a.mvx; if (m.ctr || (m.t || 0) > 16) return; m.ctr = 1; m.c0 = m.t || 1; c.a.T = m.c0 + 30; if (c.a.c) c.a.c.cx = [m.c0 + 19, m.c0 + 19]; MX.keep(c, m.c0 + 12); c.inv(22); if (e) c.turn(Math.sign(e.x - H.x) || c.f); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣力 +10'); } G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 14, 0.55, 0.6)); KT.tag && KT.tag(e, '擋', '#c8f0dc'); };
 
     const hdOn = () => { const A = H.act; return W.curId() === 'naginata' && A && A.mvx && A.mvx.hd; };
     { const B0 = G.KF.bolt; G.KF.bolt = function (x0, y0, x1, y1) { if (hdOn() && SF.ready()) { const L = Math.hypot(x1 - x0, y1 - y0); SF.stab('ng_C1', x0, y0, 1, L, Math.atan2(y1 - y0, x1 - x0), { big: 1.2, life: 300, noFx: 1 }); FX('ng_E3', x1, y1, { life: 320, s: 0.4, mode: 'lighter', a: 0.9, ink: 0.4 }); return; } return B0.apply(this, arguments); };
@@ -18170,7 +18271,8 @@ try{(function(){
         for (let i = 0; i < n2; i++) if (t === tH + i * 12) { cut3(c, 'down'); const hs = hitS(c, { r: 1.8, arc: 2.2, m: 1.8, stun: lv >= 5 ? 60 : 0 }); stop(8); shake(6);
           if (lv >= 10 && i === n2 - 1) { const x = H.x + H.face * 1.0 * k; boom(x, H.y, k, 1.3); c.hit({ shape: 'circle', x, y: H.y, r: 1.4, m: 1.0, lv: 'heavy', kind: 'blunt' }); } } } };
     const apply = () => { const D = MV2.D.naginata, U = MV2.U.naginata; if (D) { for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
-        const g = D.upright_deny; if (g && g.run !== UD) { g.run = UD; g.counter = UDC; g.kind = 'guard'; } const h = D.wing_brace; if (h && h.run !== WB) { h.run = WB; h.counter = WBC; h.kind = 'guard'; } }
+        { const d = D.upright_deny; if (d && (d.counter || d.kind)) { delete d.counter; d.kind = undefined; } }
+        const h = D.wing_brace; if (h && h.run !== WB) { h.run = WB; h.counter = WBC; h.kind = 'guard'; } }
       if (U) for (const id in UR) { const fn = (V3() && UR3[id]) || UR[id]; if (U[id] && U[id].run !== fn) { U[id].run = fn; if (U[id].counter) U[id].counter = null; } } };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'naginata') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }
   }
@@ -19484,40 +19586,30 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const H = G.H, SC = G.SC, HH = () => G.HERO_H, S = y => SC.depth(y);
   const MC = G.MCOMBO = { on: true, n: 0, last: -99, tk: 0, tg: new Set() };
   const DASH = new Set(['step_cut', 'advancing_weight', 'gliding_wing', 'side_gap', 'long_pierce']);
-  const LAUNCH = { rising_disrupt: 1.6, falling_ridge: 1.8, low_leaf: 1.7, rising_point: 1.7 };
-  const SLAM = new Set(['downward_finish', 'planted_break', 'sinking_leaf', 'shaft_break']);
-  const LONG = new Set(['sinking_charge', 'focused_point']);
+  const LAUNCH = { falling_ridge: 1.8 };
+  const SLAM = new Set(['downward_finish', 'sinking_leaf', 'shaft_break']);
+  const LONG = new Set(['sinking_charge']);
   const RNG = () => /yumi|teppo/.test((G.WPN && G.WPN.curId && G.WPN.curId()) || '');
   const GAP = 36;
 
   const SL = (d, a0, a1, o) => Object.assign({ d, k: 's', a0, a1, r: 1.3, w: 0.4, sq: 1, sw: 4, life: 14, m: 0.45, lv: 'mid', arc: 2.4, kb: 0.4, hf: 2 }, o || {});
-  const TH = (d, o) => Object.assign({ d, k: 't', len: 1.7, w: 0.3, life: 10, m: 0.35, lv: 'light', kb: 0.3, hf: 1 }, o || {});
   const HT = (d, o) => Object.assign({ d, k: 'h', shape: 'circle', r: 1.2, m: 0.5, lv: 'heavy', kb: 0.5 }, o || {});
   const FU = {
     diagonal_lane: [SL(6, 1.0, -2.1, { sq: 0.8, rot: 0.25 })],
-    low_probe: [SL(6, 1.1, -2.0, { cy: 0.5, r: 1.2 })],
-    turning_sweep: [SL(7, -2.2, 1.0, { back: 1, r: 1.4, sq: 0.6, shape: 'circle' })],
     arc_step: [SL(7, -2.0, 0.9, { r: 1.35 })],
-    return_weave: [HT(8, { r: 1.1, m: 0.6 })],
     leaving_cut: [HT(7, { m: 0.45, lv: 'mid' }), HT(13, { m: 0.6 })],
     side_wave: [SL(7, 1.0, -2.2, { r: 1.6, sq: 0.55, w: 0.45 })],
-    wide_leaf: [SL(7, -2.6, 1.3, { r: 1.7, sq: 0.5, cy: 0.35 })],
-    around_diagonal: [SL(8, 2.4, -1.4, { r: 1.6, sq: 0.45, rot: -0.3 })],
-    reverse_leaf: [SL(7, -2.1, 1.0, { r: 1.5 })],
-    tip_probe: [TH(5), TH(10, { m: 0.45, lv: 'mid' })],
-    ground_sweep: [SL(7, 0.6, -0.6, { r: 1.8, sq: 0.3, cy: 0.12, w: 0.3 })],
   };
-  const IAI = new Set(['sheathed_retreat']);
   function follow(a, e) { const L = FU[idOf(a)], c = a.mvx && a.mvx.c; if (!L || !c) return; const t0 = H.t;
     a._mcMin = Math.min(a.T, t0 + L[L.length - 1].d + 4);
     for (const s of L) G.STORY.later(s.d, () => { if (H.act !== a && H.act) return; try {
       if (s.k === 's') c.slash(Object.assign({}, s, { face: s.back ? -a.face0 : a.face0, col: '255,255,255', edge: '255,255,255' }));
-      else if (s.k === 't') c.thrust(Object.assign({}, s, { col: '255,255,255' }));
       else if (s.k === 'h') { const k = HH() * S(H.y), x = e && e.st !== 'dead' ? e.x : H.x + a.face0 * k; c.hit(Object.assign({}, s, { x, y: e ? e.y : H.y })); }
     } catch (x) { console.warn('mcombo fu', x); } }); }
   const isMv = a => a && a.mvx && !a.mvx.hiden && a.chainK !== undefined;
@@ -19528,15 +19620,17 @@ try{(function(){
   const lift = (e, h) => { if (G.KT && G.KT.lift) G.KT.lift(e, h); };
 
   (function hk() { if (!G.damageOni) return setTimeout(hk, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const a = H.act, own = !(opt && opt.party) && !G.EXTD(opt);
+
+      const src = G.HITA, late = MC.on && src && src !== a && isMv(src) && e && e.st !== 'dead';
+      if (late) { if (!src._mc) { src._mc = { hit: 0, L: new Set() }; if (inChain()) MC.n++; else { MC.n = 1; MC.tg.clear(); } } if (typeof mult === 'number' && MC.n > 1) arguments[1] = mult * (1 + Math.min(0.3, 0.05 * (MC.n - 1)));
+        const r = d0.apply(this, arguments); src._mc.hit++; MC.last = MC.tk; MC.tg.add(e); e._mcT = MC.tk; e._mcCat = catOf(src); e._mcA = src; if (!e.boss && !e.bb) e.stun = Math.max(e.stun || 0, GAP); return r; }
       if (!MC.on || !isMv(a) || !e || e.st === 'dead') return d0.apply(this, arguments);
       if (!a._mc) { a._mc = { hit: 0, L: new Set() }; if (inChain()) MC.n++; else { MC.n = 1; MC.tg.clear(); } }
       const n = MC.n; if (typeof mult === 'number' && n > 1) arguments[1] = mult * (1 + Math.min(0.3, 0.05 * (n - 1)));
       const r = d0.apply(this, arguments);
       try { a._mc.hit++; MC.last = MC.tk; MC.tg.add(e); e._mcT = MC.tk; e._mcCat = catOf(a); e._mcA = a;
 
-        if (a._mc.hit === 1) { follow(a, e); const id1 = idOf(a);
-          if (own && IAI.has(id1)) { G.slowT = Math.max(G.slowT || 0, 14); G.hitstop = Math.max(G.hitstop || 0, 14); }
-        }
+        if (a._mc.hit === 1) follow(a, e);
         const c = a.c || (a.c = {}), t4 = Math.max(H.t + 4, a._mcMin || 0); c.cx = a._mcMin ? [a._mcMin, a._mcMin] : [Math.min((c.cx && c.cx[0]) || a.T, t4), Math.min((c.cx && c.cx[1]) || a.T, t4)];
 
         if (!e.boss && !e.bb) e.stun = Math.max(e.stun || 0, GAP);
@@ -19555,11 +19649,11 @@ try{(function(){
   (function hs() { if (!G.heroStep) return setTimeout(hs, 60); const s0 = G.heroStep; G.heroStep = function () { MC.tk++; const a = H.act;
       if (!MC.on) return s0.apply(this, arguments);
 
-      if (isMv(a) && !a._mcs) { a._mcs = 1; const ch = inChain(); a._mcChain = ch; const id = idOf(a), pv = MC.prevId; MC.prevId = id;
+      if (isMv(a) && !a._mcs) { a._mcs = 1; const ch = inChain(), pa = MC.pa, back = !!(pa && (H.x - pa.x) * pa.f < -HH() * S(H.y) * 0.5); MC.pa = { x: H.x, f: a.face0 || H.face };     a._mcChain = ch; const id = idOf(a), pv = MC.prevId; MC.prevId = id;
         const PUSH = ch && pv === 'advancing_weight';
         if (PUSH) for (const e of MC.tg) if (e.st !== 'dead' && !e.boss && !e.bb) e.kb = (e.kb || 0) * 0.2;
         if (ch && catOf(a) !== '架') { let best = null, bd = 1e9; for (const e of MC.tg) if (e.st !== 'dead' && G.E.includes(e)) { const d = Math.abs(e.x - H.x) + Math.abs(e.y - H.y) * 1.5; if (d < bd) { bd = d; best = e; } }
-          if (best && !RNG()) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * (PUSH ? 1.8 : 0.8); H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
+          if (best && !RNG()) { const k = HH() * S(H.y), want = best.x - Math.sign(best.x - H.x || H.face) * (k * 0.4 + G.bodyX(best)), dx = want - H.x, cap = k * (PUSH ? 1.8 : back ? 2.0 : 0.8); H.face = Math.sign(best.x - H.x) || H.face; a.face0 = H.face; a._mag = { dx: Math.max(-cap, Math.min(cap, dx)) / 5, dy: Math.max(-k * 0.3, Math.min(k * 0.3, best.y - H.y)) / 5, n: 5 }; } }
         if (LONG.has(id) && ch) a._fast = 1; }
       if (a && a._mag && a._mag.n > 0) { H.x += a._mag.dx; H.y += a._mag.dy; a._mag.n--; }
       const x0 = H.x, y0 = H.y, hit0 = new Map(); for (const e of G.E) hit0.set(e, e.kb);
@@ -19573,35 +19667,16 @@ try{(function(){
         if (id === 'side_gap' && H.t <= 10) { let tg = null, bd = 1e9; for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.ally) continue; const rel = (e.x - H.x) * (a.face0 || H.face), dy = Math.abs(e.y - y0); if (rel > -k * 0.2 && rel < k * 2.6 && dy < k * 1.2 && rel + dy * 2 < bd) { bd = rel + dy * 2; tg = e; } }
           if (tg) H.y = y0 + (tg.y - y0) * 0.35; }
 
-        if (a._mcChain && !RNG() && dx * (a.face0 || H.face) < 0) H.x = x0;
-
         if (DASH.has(id) && dx * (a.face0 || H.face) > 0) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.ally) continue; const f = a.face0 || H.face, rel = (e.x - H.x) * f;
           const bx = G.bodyX(e); if (Math.abs(e.y - H.y) < k * 0.5 && rel > -k * 0.2 && rel < k * 0.4 + bx && (e.x - x0) * f > 0) { H.x = e.x - f * (k * 0.4 + bx); break; } }
 
         if (catOf(a) !== '收') for (const e of G.E) if (e._mcT === MC.tk && e._mcA === a && e.kb && e.kb !== hit0.get(e)) e.kb *= 0.25; }
       return r; }; })();
 
-  const STAB = { long_pierce: 'ep_TH1', tip_probe: 'ep_TH2', side_gap: 'ep_TH2', double_thrust: 'yr_tip', focused_point: 'yr_pierce', long_line: 'yr_beam' };
-  const SPIN = { turning_sweep: ['ng_B2'], back_turn: ['ep_SL4'], around_diagonal: ['ep_SL4'], reverse_whirl: ['ng_B1', 'ng_B1', 'ep_SL4'] };
-  const EXTRA = { rising_point: { img: 'ep_TH8', dx: 0.9, cy: 0.9, s: 1.05, rot: 0 }, shaft_break: { img: 'ep_SL9', dx: 0.85, cy: 0.2, s: 0.8, rot: 0 } };
-  (function fxb() { const SF = G.SLASHFX; if (!SF || !SF.addIm || !SF.free || !SF.stab || !SF.fxSpr || !G.VX || !G.VX.ribbon) return setTimeout(fxb, 80);
-    for (const n of ['SL4', 'SL9', 'TH1', 'TH2', 'TH8']) { const im = new Image(); im.onload = () => SF.addIm('ep_' + n, im); im.src = 'a/p/ep/' + n + '.webp'; }
-    const nm = () => (H.act && H.act.mvx && !H.act.mvx.hiden) ? H.act.name : '';
-
-    function ring(o) { const id = nm(), L = SPIN[id]; if (!L || !o || Math.abs((o.a1 || 0) - (o.a0 || 0)) < 5.5) return; const a = H.act, i = a._spin = (a._spin || 0) + 1, img = L[Math.min(i, L.length) - 1]; if (!SF.hasIm(img)) return;
-      const y0 = o.y === undefined ? H.y : o.y, k = HH() * S(y0), r = (o.r || 1.3) * k * (id === 'back_turn' ? 1.12 : 1), w = SF.imW(img), h = SF.imH(img), U = k * 0.9 / 230, sc = 2.1 * r / (w * U), sq = Math.max(0.28, Math.min(0.6, o.sq || 0.4)), sy = sq * w / h * 0.95, x = o.x === undefined ? H.x : o.x, cy = o.cy === undefined ? 0.55 : o.cy;
-      const big = img === 'ep_SL4' ? 1 : 0.8, life = Math.max(260, (o.life || 16) * 22);
-      SF.fxSpr(img, x, y0 - cy * k, { s: sc, sy, rot: (o.rot || 0) * (o.f || o.face || H.face || 1), life, mode: 'lighter', a: 0.85 * big, ink: 0.4, sx0: 0.55, sx1: 1, grow: 0.08, fi: 0.12 }); }
-    function extra(f) { const id = nm(), ex = EXTRA[id], a = H.act; if (!ex || !a || a._ex || !SF.hasIm(ex.img)) return; a._ex = 1; const k = HH() * S(H.y), U = k * 0.9 / 230; f = a.face0 || f || H.face;
-      SF.fxSpr(ex.img, H.x + f * ex.dx * k, H.y - ex.cy * k, { s: ex.s * k / (SF.imH(ex.img) * U), rot: ex.rot, f, life: 380, mode: 'lighter', a: 0.95, ink: 0.45, grow: 0.1, fi: 0.1 }); }
-    const fr0 = SF.free; SF.free = function (o) { try { ring(o); extra(o && o.f); } catch (x) {} return fr0.apply(this, arguments); };
-    const sm0 = G.KF && G.KF.smear; if (sm0) G.KF.smear = function (o) { try { ring(o); } catch (x) {} return sm0.apply(this, arguments); };
-    const rb0 = G.VX.ribbon; G.VX.ribbon = function (o) { try { if (o && (o.life || 0) > 0) ring(o); } catch (x) {} return rb0.apply(this, arguments); };
-
-    const st0 = SF.stab; SF.stab = function (img, x0, y, f, L, ang, o) { const id = nm(); try {
-        if (img === 'ng_C1' && STAB[id] && SF.hasIm(STAB[id])) img = STAB[id];
-        extra(f);
-      } catch (x) {} return st0.call(this, img, x0, y, f, L, ang, o); };
+  const STAB = { long_pierce: 'ep_TH1', side_gap: 'ep_TH2', long_line: 'yr_beam' };
+  (function fxb() { const SF = G.SLASHFX; if (!SF || !SF.addIm || !SF.stab) return setTimeout(fxb, 80);
+    for (const n of ['TH1', 'TH2']) { const im = new Image(); im.onload = () => SF.addIm('ep_' + n, im); im.src = 'a/p/ep/' + n + '.webp'; }
+    const st0 = SF.stab; SF.stab = function (img, x0, y, f, L, ang, o) { const a = H.act, id = a && a.mvx && !a.mvx.hiden ? a.name : ''; if (img === 'ng_C1' && STAB[id] && SF.hasIm(STAB[id])) img = STAB[id]; return st0.call(this, img, x0, y, f, L, ang, o); };
   })();
 
 })();
@@ -28988,4 +29063,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("364_foe_poise.js："+(e&&e.message));console.error("364_foe_poise.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1202,"178_fumu2.js"],[1416,"179_eqgrow.js"],[1458,"180_train10.js"],[1595,"181_ch3fox.js"],[1677,"182_hill.js"],[1760,"184_carrier.js"],[1817,"185_evfix.js"],[1939,"186_tune.js"],[1992,"187_norm2.js"],[2166,"188_uiv2.js"],[2291,"189_mapart.js"],[2459,"190_defend.js"],[2604,"191_rumor.js"],[2647,"192_kobun.js"],[2705,"193_storyfirst.js"],[2728,"194_ng2.js"],[3119,"195_book.js"],[3228,"196_jobskin.js"],[3296,"197_slow.js"],[3332,"198_hubrestore.js"],[3445,"199_hwrside.js"],[3660,"200_hwrhide.js"],[3926,"201_majin.js"],[4008,"202_ids.js"],[4117,"203_kzgear.js"],[4170,"204_yokai.js"],[4441,"205_yskill.js"],[5021,"206_hitreact.js"],[5070,"207_heroimpact.js"],[5127,"208_dmgnum.js"],[5187,"209_inkfx.js"],[5348,"210_yskill3.js"],[5816,"213_title.js"],[6143,"214_juice.js"],[6218,"215_ambient.js"],[6381,"217_mapfx.js"],[6571,"218_perfmon.js"],[6618,"219_glr.js"],[6854,"220_glfx.js"],[6914,"221_warnfx.js"],[7069,"222_gd_hraes.js"],[7216,"223_gd_sigrun.js"],[7332,"224_gd_oslin.js"],[7468,"225_gaiden.js"],[7753,"226_gd_fenrir.js"],[7911,"227_gd_jorm.js"],[8073,"228_gd_hel.js"],[8237,"229_gd_loki.js"],[8389,"230_gd_norns.js"],[8562,"231_gaiden2.js"],[8730,"232_gd_after.js"],[8934,"233_gd_scene.js"],[8979,"234_ragnarok.js"],[9157,"235_rg_war.js"],[9422,"236_ts_mobs.js"],[9527,"237_ts_story.js"],[9700,"238_ts_chiyou.js"],[9933,"239_ts_oni.js"],[10143,"240_gd_true.js"],[10183,"241_gd_art.js"],[10318,"242_rg_art.js"],[10406,"243_job2.js"],[10614,"244_rhythm.js"],[10654,"245_vp_base.js"],[10739,"246_vp_dracula.js"],[10972,"247_vp_story.js"],[11208,"248_vp_mobs.js"],[11327,"249_ol_base.js"],[11380,"250_ol_mobs.js"],[11509,"251_ol_bosses.js"],[11789,"252_ol_field.js"],[11851,"253_ol_arena.js"],[12186,"254_ol_story.js"],[12313,"255_xue_trip.js"],[12373,"256_items.js"],[12478,"257_eqskill.js"],[12592,"258_rewards.js"],[12690,"259_beast.js"],[12802,"260_flow.js"],[12846,"261_soma_wpn.js"],[12899,"262_skin3.js"],[12954,"263_portalfix.js"],[12981,"264_gdroam.js"],[13068,"265_gdlv.js"],[13093,"266_hwrcast.js"],[13116,"267_gdnpc.js"],[13185,"268_g12npc.js"],[13232,"269_gdobj.js"],[13278,"270_gdscene.js"],[13413,"271_gd_sigrun_npc.js"],[13551,"272_war_lite.js"],[13577,"273_toast_daily.js"],[13596,"274_rg_mix.js"],[13624,"275_gd_fix.js"],[13722,"276_hitfx_cap.js"],[13750,"277_rg_loot.js"],[13768,"278_rg_assist.js"],[13784,"279_ally_power.js"],[13824,"280_wev_gate.js"],[13849,"281_mapally.js"],[13942,"282_gd_guard.js"],[13965,"283_ch1_intro.js"],[14084,"284_balance.js"],[14260,"285_slots.js"],[14313,"286_support_hit.js"],[14345,"287_ring_clone.js"],[14427,"288_gd_pair.js"],[14510,"289_xshop.js"],[14554,"290_vp_g06.js"],[14596,"291_port_story.js"],[14892,"292_main_more.js"],[15560,"293_doma_more.js"],[15629,"294_yokai_more.js"],[15819,"295_newmaps.js"],[15989,"297_bufpop.js"],[16054,"298_ndheavy.js"],[16117,"300_anlock.js"],[16141,"301_gdfoes.js"],[16167,"302_runefx.js"],[16195,"303_eqsk2.js"],[16270,"304_slashfx.js"],[17364,"305_kat_rework.js"],[17453,"306_nod_rework.js"],[17684,"307_yari_rework.js"],[17873,"308_kat_lv.js"],[17954,"309_nag_rework.js"],[18194,"310_yumi_rework.js"],[18399,"320_teppo.js"],[18662,"313_hitfeel.js"],[18728,"216_sfx.js"],[18823,"324_stfx2.js"],[19002,"325_bestiary.js"],[19186,"330_combo2.js"],[19467,"331_movecombo.js"],[19611,"332_dojo.js"],[19777,"333_dojo_map.js"],[20036,"334_dojo_quest.js"],[20259,"335_dojo_board.js"],[20386,"336_kengo.js"],[20807,"338_kengo2.js"],[20983,"339_kengo_enemy.js"],[21142,"340_dojo_events.js"],[21257,"337_kengo_gear.js"],[21440,"341_fx_read.js"],[21549,"342_body2.js"],[21678,"343_hyakki.js"],[22105,"344_dragon_story.js"],[22365,"345_dragon_boss.js"],[22604,"346_dragon_gear.js"],[22812,"347_sz_boss.js"],[23403,"348_sz_maps.js"],[23664,"349_sz_folk.js"],[23853,"350_sz_story.js"],[24437,"351_sz_story2.js"],[26811,"352_sz_gear.js"],[27026,"353_elite_ai.js"],[27151,"354_sz_wev.js"],[27323,"355_sz_yokai.js"],[27507,"356_qstage.js"],[27866,"357_sz_chat.js"],[28105,"358_jxp.js"],[28158,"359_sz_ally.js"],[28218,"360_sz_follow.js"],[28312,"361_sz_lore.js"],[28532,"362_sz_scnfx.js"],[28690,"363_sz_defense.js"],[28860,"364_foe_poise.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1202,"178_fumu2.js"],[1416,"179_eqgrow.js"],[1458,"180_train10.js"],[1595,"181_ch3fox.js"],[1677,"182_hill.js"],[1760,"184_carrier.js"],[1817,"185_evfix.js"],[1939,"186_tune.js"],[1992,"187_norm2.js"],[2166,"188_uiv2.js"],[2291,"189_mapart.js"],[2459,"190_defend.js"],[2604,"191_rumor.js"],[2647,"192_kobun.js"],[2705,"193_storyfirst.js"],[2728,"194_ng2.js"],[3119,"195_book.js"],[3228,"196_jobskin.js"],[3296,"197_slow.js"],[3332,"198_hubrestore.js"],[3445,"199_hwrside.js"],[3660,"200_hwrhide.js"],[3926,"201_majin.js"],[4008,"202_ids.js"],[4117,"203_kzgear.js"],[4170,"204_yokai.js"],[4441,"205_yskill.js"],[5021,"206_hitreact.js"],[5070,"207_heroimpact.js"],[5127,"208_dmgnum.js"],[5187,"209_inkfx.js"],[5348,"210_yskill3.js"],[5816,"213_title.js"],[6143,"214_juice.js"],[6218,"215_ambient.js"],[6381,"217_mapfx.js"],[6571,"218_perfmon.js"],[6618,"219_glr.js"],[6854,"220_glfx.js"],[6914,"221_warnfx.js"],[7069,"222_gd_hraes.js"],[7216,"223_gd_sigrun.js"],[7332,"224_gd_oslin.js"],[7468,"225_gaiden.js"],[7753,"226_gd_fenrir.js"],[7911,"227_gd_jorm.js"],[8073,"228_gd_hel.js"],[8237,"229_gd_loki.js"],[8389,"230_gd_norns.js"],[8562,"231_gaiden2.js"],[8730,"232_gd_after.js"],[8934,"233_gd_scene.js"],[8979,"234_ragnarok.js"],[9157,"235_rg_war.js"],[9422,"236_ts_mobs.js"],[9527,"237_ts_story.js"],[9700,"238_ts_chiyou.js"],[9933,"239_ts_oni.js"],[10143,"240_gd_true.js"],[10183,"241_gd_art.js"],[10318,"242_rg_art.js"],[10406,"243_job2.js"],[10614,"244_rhythm.js"],[10654,"245_vp_base.js"],[10739,"246_vp_dracula.js"],[10972,"247_vp_story.js"],[11208,"248_vp_mobs.js"],[11327,"249_ol_base.js"],[11380,"250_ol_mobs.js"],[11509,"251_ol_bosses.js"],[11789,"252_ol_field.js"],[11851,"253_ol_arena.js"],[12186,"254_ol_story.js"],[12313,"255_xue_trip.js"],[12373,"256_items.js"],[12478,"257_eqskill.js"],[12592,"258_rewards.js"],[12690,"259_beast.js"],[12802,"260_flow.js"],[12846,"261_soma_wpn.js"],[12899,"262_skin3.js"],[12954,"263_portalfix.js"],[12981,"264_gdroam.js"],[13068,"265_gdlv.js"],[13093,"266_hwrcast.js"],[13116,"267_gdnpc.js"],[13185,"268_g12npc.js"],[13232,"269_gdobj.js"],[13278,"270_gdscene.js"],[13413,"271_gd_sigrun_npc.js"],[13551,"272_war_lite.js"],[13577,"273_toast_daily.js"],[13596,"274_rg_mix.js"],[13624,"275_gd_fix.js"],[13722,"276_hitfx_cap.js"],[13750,"277_rg_loot.js"],[13768,"278_rg_assist.js"],[13784,"279_ally_power.js"],[13824,"280_wev_gate.js"],[13849,"281_mapally.js"],[13942,"282_gd_guard.js"],[13965,"283_ch1_intro.js"],[14084,"284_balance.js"],[14260,"285_slots.js"],[14313,"286_support_hit.js"],[14345,"287_ring_clone.js"],[14427,"288_gd_pair.js"],[14510,"289_xshop.js"],[14554,"290_vp_g06.js"],[14596,"291_port_story.js"],[14892,"292_main_more.js"],[15560,"293_doma_more.js"],[15629,"294_yokai_more.js"],[15819,"295_newmaps.js"],[15989,"297_bufpop.js"],[16054,"298_ndheavy.js"],[16117,"300_anlock.js"],[16141,"301_gdfoes.js"],[16167,"302_runefx.js"],[16195,"303_eqsk2.js"],[16270,"304_slashfx.js"],[17363,"305_kat_rework.js"],[17418,"306_nod_rework.js"],[17678,"307_yari_rework.js"],[17886,"308_kat_lv.js"],[18019,"309_nag_rework.js"],[18296,"310_yumi_rework.js"],[18501,"320_teppo.js"],[18764,"313_hitfeel.js"],[18830,"216_sfx.js"],[18925,"324_stfx2.js"],[19104,"325_bestiary.js"],[19288,"330_combo2.js"],[19569,"331_movecombo.js"],[19686,"332_dojo.js"],[19852,"333_dojo_map.js"],[20111,"334_dojo_quest.js"],[20334,"335_dojo_board.js"],[20461,"336_kengo.js"],[20882,"338_kengo2.js"],[21058,"339_kengo_enemy.js"],[21217,"340_dojo_events.js"],[21332,"337_kengo_gear.js"],[21515,"341_fx_read.js"],[21624,"342_body2.js"],[21753,"343_hyakki.js"],[22180,"344_dragon_story.js"],[22440,"345_dragon_boss.js"],[22679,"346_dragon_gear.js"],[22887,"347_sz_boss.js"],[23478,"348_sz_maps.js"],[23739,"349_sz_folk.js"],[23928,"350_sz_story.js"],[24512,"351_sz_story2.js"],[26886,"352_sz_gear.js"],[27101,"353_elite_ai.js"],[27226,"354_sz_wev.js"],[27398,"355_sz_yokai.js"],[27582,"356_qstage.js"],[27941,"357_sz_chat.js"],[28180,"358_jxp.js"],[28233,"359_sz_ally.js"],[28293,"360_sz_follow.js"],[28387,"361_sz_lore.js"],[28607,"362_sz_scnfx.js"],[28765,"363_sz_defense.js"],[28935,"364_foe_poise.js"]];

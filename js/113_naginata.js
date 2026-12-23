@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 113_naginata.js
- * Version : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
+ * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.550.0  (2026-12-08)　JS整理⑥：薙刀招式/秘傳資料從79/81搬到113
  * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
- * 舊版    : r3.197.0  (2026-11-28)　r3.197.0：颶燕的龍捲風改成手繪龍捲
  * 變更    : r3.76.0 新增。薙刀「沉重感的大範圍」（青碧 gale 色盤，用 111 元件）。
  *           範圍：招式／技的判定與刀光半徑 ×1.15、直線長度 ×1.1（招式資料不改，出招時套用）。
  *           份量：刀光更厚、掃得慢、殘留久；每次揮掃沿刀弧在地面推開風壓塵霧＋葉片；大範圍收招與秘傳落點鏡頭微微拉遠。
@@ -39,19 +39,19 @@ try {
     gliding_wing: { n: '滑翼', cat: '起', T: 30, cx: 22, run(c, t) { if (t <= 12) c.move(0.15, 0); if (t % 3 === 0 && t < 12) c.ghost(10); if (t === 9) ns(c, { a0: -1.6, a1: 0.9, m: 1.2, r: 1.3 }); } },
     side_wave: { n: '側浪', cat: '起', T: 30, cx: 22, run(c, t) { if (t <= 9) c.move(0, (G.IN.my || 0.6) * 0.07); if (t === 9) { ns(c, { m: 1.0, r: 1.4, sq: 0.55, rot: 0.15 }); c.later(3, () => ns(c, { m: 0, r: 1.25, sq: 0.35, rot: -0.1, wind: false, w: 0.2 })); } } },
     retreat_swallow: { n: '退燕', cat: '起', T: 30, cx: 22, inv: 8, run(c, t) { if (t > 6 && t <= 16) c.move(-0.1, 0); if (t === 5) { ns(c, { a0: -1.8, a1: 0.8, sq: 0.7, rot: -0.3, m: 1.0, r: 1.35 }); swallow(c, 1); } } },
-    wide_leaf: { n: '寬葉', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 8) { ns(c, { a0: -2.8, a1: 1.4, m: 1.15, r: 1.5, arc: 3.1, sw: 7 }); leaves(c, 8); } } },
-    fan_sweep: { n: '扇掃', cat: '連', T: 34, cx: 27, run(c, t) { if (t === 6) ns(c, { m: 0.65, r: 1.45 }); if (t === 14) ns(c, { a0: 1.1, a1: -2.4, m: 0.7, r: 1.55, sq: 0.38 }); } },
-    around_diagonal: { n: '環斜', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 7) { ring(c, { r: 1.35, w: 0.3, sq: 0.62, rot: -0.3, col: NC.col, edge: NC.edge, m: 1.0 }); VX.wind({ x: c.x, y: c.y, r: 1.3, n: 5, life: 20, col: '200,255,235', face: c.f, spin: 0.35 }); } } },
-    reverse_leaf: { n: '反葉', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 8) { ns(c, { a0: 1.0, a1: -2.1, sq: 1, r: 1.3, m: 1.05, launch: 45, lv: 'mid', wind: false }); VX.wind({ x: c.x + c.f * 0.6 * c.hh, y: c.y, r: 0.7, n: 4, life: 20, cy: 0.8, sq: 1, col: '200,255,235', face: c.f, spin: 0.4 }); } } },
-    low_leaf: { n: '低葉', cat: '收', T: 36, cx: 30, run(c, t) { if (t === 9) { ns(c, { a0: -2.6, a1: 1.3, cy: 0.18, sq: 0.35, r: 1.6, w: 0.4, m: 1.3, slow: 40, lv: 'mid', arc: 3 }); leaves(c, 10); VX.smoke({ x: c.x + c.f * 0.8 * c.hh, y: c.y, z: 4, n: 4, r: 0.2, life: 28, a: 0.3, col: '170,160,130' }); } } },
-    reverse_whirl: { n: '反旋', cat: '收', T: 42, cx: 36, run(c, t) { if (t === 6) ring(c, { r: 1.4, w: 0.3, col: NC.col, edge: NC.edge, m: 0.7, a0: Math.PI, a1: -Math.PI * 1.05 });
+    wide_leaf: { n: '踏浪橫薙', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 8) { ns(c, { a0: -2.8, a1: 1.4, m: 1.15, r: 1.5, arc: 3.1, sw: 7 }); leaves(c, 8); } } },
+    fan_sweep: { n: '穿花舞', cat: '連', T: 34, cx: 27, run(c, t) { if (t === 6) ns(c, { m: 0.65, r: 1.45 }); if (t === 14) ns(c, { a0: 1.1, a1: -2.4, m: 0.7, r: 1.55, sq: 0.38 }); } },
+    around_diagonal: { n: '迴翔斬', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 7) { ring(c, { r: 1.35, w: 0.3, sq: 0.62, rot: -0.3, col: NC.col, edge: NC.edge, m: 1.0 }); VX.wind({ x: c.x, y: c.y, r: 1.3, n: 5, life: 20, col: '200,255,235', face: c.f, spin: 0.35 }); } } },
+    reverse_leaf: { n: '撩天翼', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 8) { ns(c, { a0: 1.0, a1: -2.1, sq: 1, r: 1.3, m: 1.05, launch: 45, lv: 'mid', wind: false }); VX.wind({ x: c.x + c.f * 0.6 * c.hh, y: c.y, r: 0.7, n: 4, life: 20, cy: 0.8, sq: 1, col: '200,255,235', face: c.f, spin: 0.4 }); } } },
+    low_leaf: { n: '掠地風', cat: '收', T: 36, cx: 30, run(c, t) { if (t === 9) { ns(c, { a0: -2.6, a1: 1.3, cy: 0.18, sq: 0.35, r: 1.6, w: 0.4, m: 1.3, slow: 40, lv: 'mid', arc: 3 }); leaves(c, 10); VX.smoke({ x: c.x + c.f * 0.8 * c.hh, y: c.y, z: 4, n: 4, r: 0.2, life: 28, a: 0.3, col: '170,160,130' }); } } },
+    reverse_whirl: { n: '旋風進', cat: '收', T: 42, cx: 36, run(c, t) { if (t === 6) ring(c, { r: 1.4, w: 0.3, col: NC.col, edge: NC.edge, m: 0.7, a0: Math.PI, a1: -Math.PI * 1.05 });
         if (t === 16) { ring(c, { r: 1.5, w: 0.38, col: NC.col, edge: NC.edge, m: 1.0, lv: 'heavy', kb: 1.2, a0: Math.PI, a1: -Math.PI * 1.05 }); VX.wind({ x: c.x, y: c.y, r: 1.6, n: 6, life: 26, col: '200,255,235', face: -c.f, spin: 0.4 }); VX.ring({ x: c.x, y: c.y, r1: 1.7, life: 16, col: '190,255,230' }); } } },
-    sinking_leaf: { n: '沉葉', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 4) c.ghost(14); if (t === 16) { ns(c, { a0: -2.0, a1: 1.0, sq: 1, r: 1.3, w: 0.4, m: 1.5, lv: 'heavy', wind: false }); c.later(3, () => { VX.ring({ x: c.x + c.f * 0.4 * c.hh, y: c.y, r1: 1.5, life: 16, col: '190,255,230' }); VX.wind({ x: c.x + c.f * 0.4 * c.hh, y: c.y, r: 1.4, n: 6, life: 22, cy: 0.1, col: '200,255,235', face: c.f, spin: 0.45 }); leaves(c, 10); G.SC.shake = 4; }); } } },
-    upright_deny: { n: '立架拒', cat: '架', T: 44, cx: 38, run(c, t) { if (t === 2) VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, a = Math.min(1, o.t / 6) * (1 - o.t / o.life); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    sinking_leaf: { n: '落鳶', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 4) c.ghost(14); if (t === 16) { ns(c, { a0: -2.0, a1: 1.0, sq: 1, r: 1.3, w: 0.4, m: 1.5, lv: 'heavy', wind: false }); c.later(3, () => { VX.ring({ x: c.x + c.f * 0.4 * c.hh, y: c.y, r1: 1.5, life: 16, col: '190,255,230' }); VX.wind({ x: c.x + c.f * 0.4 * c.hh, y: c.y, r: 1.4, n: 6, life: 22, cy: 0.1, col: '200,255,235', face: c.f, spin: 0.45 }); leaves(c, 10); G.SC.shake = 4; }); } } },
+    upright_deny: { n: '燕迴蹴', cat: '收', T: 44, cx: 38, run(c, t) { if (t === 2) VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, a = Math.min(1, o.t / 6) * (1 - o.t / o.life); ctx.save(); ctx.globalCompositeOperation = 'lighter';
           for (let i = 0; i < 5; i++) { const x = H.x + o.f * (0.55 + i * 0.03) * k, ph = o.t * 0.3 + i; ctx.strokeStyle = 'rgba(190,255,230,' + a * (0.3 + 0.12 * i) + ')'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(x + Math.sin(ph) * 4 * s, H.y - 1.4 * k); ctx.quadraticCurveTo(x - Math.sin(ph) * 8 * s, H.y - 0.7 * k, x + Math.sin(ph + 1) * 4 * s, H.y); ctx.stroke(); } ctx.restore(); }, 40, 'o', { f: c.f });
         for (const p of G.PROJ) if (p.enemy && Math.abs(p.x - (H.x + c.f * 0.6 * c.hh)) < 30 && Math.abs(p.y - H.y) < 30) p.left = 0; if (t === 30) mark(c); },
       counter(c, e) { mark(c); ns(c, { m: 1.2, lv: 'heavy', kb: 1.4 }); } },
-    wing_brace: { n: '翼架', cat: '架', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x, y: c.y, z: 0.55, r: 0.5, col: '190,255,230', life: 10 }); if (t === 26) mark(c); },
+    wing_brace: { n: '翼返', cat: '架', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x, y: c.y, z: 0.55, r: 0.5, col: '190,255,230', life: 10 }); if (t === 26) mark(c); },
       counter(c, e) { mark(c); ring(c, { r: 1.3, w: 0.32, col: NC.col, edge: NC.edge, m: 1.3, lv: 'heavy', kb: 1.4 }); VX.wind({ x: c.x, y: c.y, r: 1.3, n: 5, life: 20, col: '200,255,235', face: c.f }); } }
   });
 })();
@@ -69,7 +69,7 @@ try {
   /* ---------------- 薙刀 ---------------- */
   const NG = '150,235,205';
   D.naginata = [
-    { id: 'g_kuen', n: '颶燕', seq: ['retreat_swallow', 'fan_sweep', 'reverse_whirl'], hint: '退燕，扇開，反旋', clip: 'ultimate_daikufu_basic', T: 62,
+    { id: 'g_kuen', n: '颶燕', seq: ['retreat_swallow', 'fan_sweep', 'reverse_whirl'], hint: '退燕，穿花連舞，旋風前進', clip: 'ultimate_daikufu_basic', T: 62,
       run(c, t) { if (t === 1) { intro(c, NG, 62); c.a.mvx.b = []; for (let i = 0; i < 8; i++) c.a.mvx.b.push({ a: i * TAU / 8 }); }
         const B = c.a.mvx.b, k = c.hh;
         if (t === 2) VX.custom((o, ctx) => { const s = S(H.y); for (const b of B) { if (b.done || b.px === undefined) continue; const ang = b.go ? Math.atan2(b.ty - b.y0, b.tx - b.x0) : b.a + 1.57;
@@ -80,21 +80,21 @@ try {
               if (b.u >= 1) { b.done = 1; VX.cut({ x: b.tx, y: b.ty + 0.5 * k, z: 0.5, ang: rnd(-1, 1), len: 1.0, w: 0.07, col: '255,255,255', glowC: NG, life: 16 }); big(c, { shape: 'circle', x: b.tx, y: b.ty + 0.5 * k, r: 0.7, m: 0.35, kind: 'cut', lv: 'heavy' }); } } } });
         if (t === 28) { const es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - H.x, (e.y - H.y) * 1.6) < 6 * k); B.forEach((b, i) => { const e = es[i % Math.max(1, es.length)]; b.go = 1; b.x0 = b.px; b.y0 = b.py; b.tx = e ? e.x : H.x + c.f * (1 + i * 0.3) * k; b.ty = (e ? e.y : H.y) - 0.5 * k; b.u = -i * 0.08; }); }
         if (t === 44) { VX.ring({ x: c.x, y: c.y, r1: 2.4, life: 18, col: '200,255,235', lw: 0.1 }); VX.wind({ x: c.x, y: c.y, r: 2.0, n: 7, life: 22, col: '200,255,235', face: c.f, spin: 0.45 }); big(c, { shape: 'circle', r: 2.2, m: 0.8, kind: 'cut' }); VX.flash(1); } } },
-    { id: 'g_ranyou', n: '嵐葉舞', seq: ['around_diagonal', 'reverse_leaf', 'low_leaf'], hint: '斜環，反葉，低掃', clip: 'skill_arashi_master', T: 110,
+    { id: 'g_ranyou', n: '嵐葉舞', seq: ['around_diagonal', 'reverse_leaf', 'low_leaf'], hint: '迴翔環斬，撩天躍起，貼地掠過', clip: 'skill_arashi_master', T: 110,
       run(c, t) { if (t === 1) intro(c, NG, 110); if (t % 6 === 0 && t < 96) { VX.wind({ x: H.x, y: H.y, r: 1.9, n: 6, life: 14, col: '200,255,235', face: c.f, spin: 0.5 }); MV2.leaves(c, 3); }
         if (t % 12 === 6 && t < 96) { const a = rnd(0, TAU); VX.ribbon({ x: H.x, y: H.y, face: Math.random() < 0.5 ? 1 : -1, a0: a, a1: a + rnd(2.4, 3.4), sq: rnd(0.35, 0.8), rot: rnd(-0.4, 0.4), r: rnd(1.3, 1.8), w: 0.32, sw: 4, life: 12, col: NG, edge: '235,255,248', shat: 4 }); big(c, { shape: 'circle', r: 1.9, m: 0.32, kind: 'cut', lv: 'heavy' }); }
         if (t === 98) { VX.ring({ x: H.x, y: H.y, r1: 2.8, life: 20, col: '200,255,235', lw: 0.12 }); MV2.leaves(c, 20); big(c, { shape: 'circle', r: 2.6, m: 1.0, kind: 'cut', kb: 2 }); VX.flash(2); G.SC.shake = 6; } } },
-    { id: 'g_fuujin', n: '風神降', seq: ['gliding_wing', 'reverse_leaf', 'sinking_leaf'], hint: '滑行，反挑，沉落', clip: 'skill_senpu_master', T: 56,
+    { id: 'g_fuujin', n: '風神降', seq: ['gliding_wing', 'reverse_leaf', 'sinking_leaf'], hint: '滑行，撩天躍起，落鳶俯衝', clip: 'skill_senpu_master', T: 56,
       run(c, t) { if (t === 1) intro(c, NG, 56); const [px, py] = ptAhead(c, 1.2);
         if (t === 5) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: 1.0, a1: -2.1, sq: 1, r: 1.4, w: 0.4, sw: 4, life: 14, col: NG, edge: '235,255,248' }); big(c, { shape: 'circle', x: px, y: py, r: 1.1, m: 0.6, kind: 'cut', lv: 'heavy', launch: 70 }); }
         if (t === 10) { ghostAt(H.x, H.y, H.face, 20); VX.streak({ x: c.x, y: c.y, ang: -1.57, face: 1, len: 2.2, n: 6, life: 10, cy: 1.2, col: '220,255,245' }); }
         if (t === 24) VX.custom((o, ctx) => { const s = S(py), k = HH() * s, q = o.t / o.life, a = q < 0.8 ? 1 : (1 - q) / 0.2; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
             for (let i = 0; i < 26; i++) { const u = i / 25, y = py - u * 4.5 * k, r = (0.35 + 0.5 * (1 - u)) * k, an = o.t * 0.5 + u * 10; ctx.strokeStyle = 'rgba(200,255,235,' + a * (0.25 + 0.5 * (1 - u)) + ')'; ctx.lineWidth = 2.2 * s; ctx.beginPath(); ctx.ellipse(px, y, r, r * 0.35, 0, an, an + 1.6); ctx.stroke(); } ctx.restore(); }, 28, 'o');
         if (t === 30) { [0, 4, 8].forEach((d, i) => c.later(d, () => VX.ring({ x: px, y: py, r1: 1.4 + i * 0.6, life: 16, col: '200,255,235', lw: 0.1 }))); big(c, { shape: 'circle', x: px, y: py, r: 1.8, m: 2.4, kind: 'blunt', kb: 2 }); MV2.leaves(c, 14); VX.flash(2); G.SC.shake = 7; } } },
-    { id: 'g_sougetsu', n: '雙月', seq: ['side_wave', 'fan_sweep', 'wide_leaf'], hint: '側浪，扇掃，寬葉', clip: 'skill_enbu_master', T: 44,
+    { id: 'g_sougetsu', n: '雙月', seq: ['side_wave', 'fan_sweep', 'wide_leaf'], hint: '側浪，穿花連舞，踏浪橫薙', clip: 'skill_enbu_master', T: 44,
       run(c, t) { if (t === 1) intro(c, NG, 44); if (t === 10) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: -2.9, a1: 1.5, sq: 0.55, rot: 0.35, r: 2.2, w: 0.6, sw: 5, life: 22, col: NG, edge: '255,255,255', trail: 4, shat: 12, ew: 2 }); VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: 2.9, a1: -1.5, sq: 0.55, rot: -0.35, r: 2.2, w: 0.6, sw: 5, life: 22, col: '200,240,255', edge: '255,255,255', trail: 4, shat: 12, ew: 2 });
           c.later(4, () => { VX.glow({ x: c.x + c.f * 2.0 * c.hh, y: c.y, z: 0.55, r: 0.9, col: '255,255,255', life: 10 }); big(c, { shape: 'sector', r: 2.4, arc: 3.2, m: 3.0, kind: 'cut' }); VX.flash(1); G.SC.shake = 6; }); } } },
-    { id: 'g_narukami', n: '鳴神薙', seq: ['wing_brace', 'fan_sweep', 'reverse_whirl'], hint: '展翼，扇掃，反旋', clip: 'skill_chidori_master', T: 52,
+    { id: 'g_narukami', n: '鳴神薙', seq: ['wing_brace', 'fan_sweep', 'reverse_whirl'], hint: '翼返反擊，穿花連舞，旋風前進', clip: 'skill_chidori_master', T: 52,
       run(c, t) { if (t === 1) intro(c, '190,210,255', 52); if (t > 1 && t < 20 && t % 2 === 0) { const a = t * 0.7; VX.bolt({ x0: c.x + Math.cos(a) * 0.4 * c.hh, y0: c.y - 0.6 * c.hh, x1: c.x + Math.cos(a + 1) * 1.1 * c.hh, y1: c.y - (0.6 + Math.sin(a) * 0.3) * c.hh, life: 4, w: 2, br: 0 }); }
         if (t === 22) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: Math.PI, a1: -Math.PI * 1.05, sq: 0.42, r: 1.7, w: 0.45, sw: 7, life: 16, col: '190,210,255', edge: '255,255,255', trail: 4.5 }); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, x = c.x + Math.cos(a) * 1.9 * c.hh, y = c.y + Math.sin(a) * 0.7 * c.hh; c.later(4 + i, () => VX.bolt({ x0: x + rnd(-10, 10), y0: y - 4 * c.hh, x1: x, y1: y, life: 12, w: 3, br: 2 })); }
           c.later(6, () => { VX.ring({ x: c.x, y: c.y, r1: 2.4, life: 18, col: '200,220,255', lw: 0.1 }); big(c, { shape: 'circle', r: 2.2, m: 2.8, kind: 'cut', stun: 60, col: '190,210,255' }); VX.flash(2); G.SC.shake = 7; }); } } }

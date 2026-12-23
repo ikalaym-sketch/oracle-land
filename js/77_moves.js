@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 77_moves.js
- * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
- * 舊版    : r3.804.0  (2026-12-18)　招式耗氣：同鍵第1/2/3招耗8/10/12、秘傳15、不夠不能出（鍵變灰）；招式×1.15；招式命中不回氣；無敵人時每秒回5
  * 變更    : r3.34.0 新增。招式（組合技）新引擎＋秘傳連技（規格 VFX_SPEC v2.1 第二、三節）。
  *           ・招式池：每把武器 12 招（沿用 12 個動作圖），分類 起／連／收／架；熟練度 1–11 逐招解鎖。
  *           ・招式依「招式設計」演出：時間軸（第幾格做什麼）＋程式特效（76_vfx），命中判定與特效同一份路徑，不看人物圖的武器位置。
@@ -28,7 +28,7 @@
     w.MV = {}; for (const m of w.mv) w.MV[m.id] = m; };
   MV2.hiden = function (wid, list) { MV2.HD[wid] = list; };
   MV2.HDB = {"k_tsubame":0.771,"k_issen":0.773,"k_bunshin":0.792,"k_raimyaku":1.326,"k_chidori":0.642,"n_tendan":0.817,"n_guruma":0.782,"n_dangaku":0.707,"n_haou":0.871,"n_yuuhi":0.9,"g_kuen":0.667,"g_ranyou":0.833,"g_fuujin":0.913,"g_sougetsu":0.668,"g_narukami":0.777,"y_hyakusen":0.469,"y_shoryu":0.699,"y_ryusei":0.6,"y_kaiten":0.576,"y_bakuryu":0.757,"m_ryusei":1.127,"m_amenoha":1.012,"m_senba":0.702,"m_hamaya":0.605,"m_tsukikage":1.001,"t_karyu":0.388,"t_sandan":0.65,"t_namari":0.805,"t_raitou":1.507,"t_horoku":0.812};   /* r3.832.0：秘傳傷害校正（熟練 100、職業 100 時單體約 16～25 倍） */
-  MV2.BAL = {"teppo":{"retreat_shot":0.818,"point_shot":1.09,"aim_shift":1.363,"pressure_shot":0.65,"focused_shot":1.04,"denial_fire":1.029,"steady_rifle":1.026,"rifle_retreat":0.833,"shoulder_guard":1.28,"stock_deflect":0.693,"close_scatter":0.84,"ramrod_load":1.073},"yumi":{"moving_shot":0.664,"quick_shot":0.679,"follow_shot":0.95,"fan_release":2.0,"spread_shot":1.083,"piercing_shot":1.625,"full_aim":1.068,"denial_shot":1.274,"steady_focus":0.95,"lower_retreat":1.134,"covered_step":1.05,"mark_aim":0.704},"nodachi":{"advancing_weight":1.686,"side_path":1.332,"dawn_draw":4.033,"dragging_line":0.293,"low_ridge":1.166,"back_turn":1.03,"retreat_peak":0.788,"planted_break":2.117,"falling_ridge":1.206,"sinking_charge":0.801,"long_line":1.897,"opening_brace":0.732},"yari":{"long_pierce":1.309,"tip_probe":0.803,"intercept_thrust":1.373,"double_thrust":0.882,"side_gap":1.139,"rising_point":1.178,"ground_sweep":1.301,"shaft_break":1.606,"focused_point":0.782,"pulling_retreat":2.726,"fixed_line":1.279,"shaft_gate":1.279},"naginata":{"gliding_wing":1.154,"side_wave":0.85,"retreat_swallow":0.975,"wide_leaf":1.189,"fan_sweep":0.919,"around_diagonal":0.89,"reverse_leaf":0.937,"low_leaf":2.319,"reverse_whirl":1.426,"sinking_leaf":1.48,"upright_deny":1.259,"wing_brace":1.259},"katana":{"step_cut":0.558,"diagonal_lane":0.772,"low_probe":0.565,"rising_disrupt":0.606,"turning_sweep":0.447,"arc_step":0.481,"return_weave":0.498,"downward_finish":0.814,"leaving_cut":0.628,"sheathed_retreat":0.965,"blade_receive":0.727,"open_guard":0.727}};   /* r3.176.0：各武器招式傷害補正倍率（打刀已在 109 直接改數值，不在表內） */
+  MV2.BAL = {"teppo":{"retreat_shot":0.818,"point_shot":1.09,"aim_shift":1.363,"pressure_shot":0.65,"focused_shot":1.04,"denial_fire":1.029,"steady_rifle":1.026,"rifle_retreat":0.833,"shoulder_guard":1.28,"stock_deflect":0.693,"close_scatter":0.84,"ramrod_load":1.073},"yumi":{"moving_shot":0.664,"quick_shot":0.679,"follow_shot":0.95,"fan_release":2.0,"spread_shot":1.083,"piercing_shot":1.625,"full_aim":1.068,"denial_shot":1.274,"steady_focus":0.95,"lower_retreat":1.134,"covered_step":1.05,"mark_aim":0.704},"nodachi":{"advancing_weight":1.686,"side_path":1.332,"dawn_draw":1.847,"dragging_line":0.293,"low_ridge":1.612,"back_turn":0.804,"retreat_peak":0.788,"planted_break":1.863,"falling_ridge":1.206,"sinking_charge":1.128,"long_line":1.821,"opening_brace":0.985},"yari":{"long_pierce":1.309,"tip_probe":0.554,"intercept_thrust":1.373,"double_thrust":0.854,"side_gap":1.139,"rising_point":0.904,"ground_sweep":1.029,"shaft_break":1.521,"focused_point":1.139,"pulling_retreat":2.726,"fixed_line":1.565,"shaft_gate":0.847},"naginata":{"gliding_wing":1.154,"side_wave":0.85,"retreat_swallow":0.975,"wide_leaf":0.791,"fan_sweep":0.747,"around_diagonal":0.724,"reverse_leaf":1.143,"low_leaf":2.829,"reverse_whirl":0.974,"sinking_leaf":1.699,"upright_deny":1.163,"wing_brace":0.774},"katana":{"step_cut":0.558,"diagonal_lane":0.772,"low_probe":0.974,"rising_disrupt":1.103,"turning_sweep":0.491,"arc_step":0.481,"return_weave":0.63,"downward_finish":1.762,"leaving_cut":0.628,"sheathed_retreat":0.904,"blade_receive":1.291,"open_guard":0.727}};   /* r3.176.0：各武器招式傷害補正倍率（打刀已在 109 直接改數值，不在表內） */
   const DEF = (wid, id) => MV2.D[wid] && MV2.D[wid][id];
   /* ---------- 執行環境 c ---------- */
   function ctxOf(a) { const m = a.mvx; if (m.c) return m.c;
@@ -143,6 +143,19 @@
     /* 直線招式：出手前第 1～n 格順勢對準前方最近敵人那一排（接在繞背、換步後面才不會射偏）；玩家往反方向推就不管 */
     line(c, t, n) { const m = c.a.mvx; if (t === 1) { const e = MX.tgt(c, 9, 1.3, 0.3); m.lnY = e && Math.abs(e.y - H.y) > 0.25 * c.hh && (G.IN.my || 0) * Math.sign(e.y - H.y) > -0.2 ? MX.okY(H.y, e.y - H.y) : undefined; } if (m.lnY !== undefined && t <= n) MX.lane(c, t, 1, n, m.lnY); },
     from1: (f, n) => function (c, t) { if (t >= 1) { if (n) MX.line(c, t, n); f(c, t); } },   /* 按鍵出招的那一格 H.t＝0：招式從第 1 格開始算，避免還沒初始化就移動 */
+    /* ---------- 近戰招式共用（306～309 用） ---------- */
+    /* 這一招全長 T 格，第 cx 格起可接下一招；命中後最早第 kp 格才能接（動作不會只剩半套） */
+    len(c, T, cx, kp) { c.a.T = T; if (c.a.c) c.a.c.cx = [cx, cx]; MX.keep(c, kp === undefined ? cx - 2 : kp); },
+    /* 找前方最近的敵人並算出要走到哪：gap＝停在敵人身前多遠；past＝穿到敵人身後多遠；D＝前方沒敵人時走多遠；max＝最多走多遠；dy＝上下偏移（單位都是身高） */
+    goal(c, o) { const k = c.hh, e = MX.tgt(c, o.X || 3.2, o.Y || 1.1, o.back === undefined ? 0.5 : o.back), my = (G.IN && G.IN.my) || 0; let x, y = H.y + (e ? 0 : my * 0.35 * k * (o.D > 0.8 ? 1 : 0)), d;
+      if (e) { const b = bx(e); x = o.past ? e.x + c.f * (b + o.past * k) : e.x - c.f * (b + (o.gap === undefined ? 0.55 : o.gap) * k); y = e.y; } else x = H.x + c.f * o.D * k;
+      if (o.dy) y += o.dy * k; d = (x - H.x) * c.f / k; const mx = o.max || 3; if (d > mx) x = H.x + c.f * mx * k; else if (d < 0 && !o.neg) x = H.x; return { e, x, y }; },
+    /* 第 t0～t1 格走到 (x, y)：先快後慢，只看剩下的距離（被推開、吸附都不會跳位）；走不過去就停在邊上。lin＝等速 */
+    to(c, t, t0, t1, x, y, lin) { if (t < t0 || t > t1) return; const n = t1 - t0 + 1, f = lin ? q => q : eo, a = f((t - t0) / n), b = f((t - t0 + 1) / n), u = a >= 1 ? 1 : (b - a) / (1 - a), nx = H.x + (x - H.x) * u, ny = H.y + (y - H.y) * u;
+      if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } else if (SC.walkable(nx, H.y)) H.x = nx; else if (SC.walkable(H.x, ny)) H.y = ny; },
+    /* 跳躍高度：第 t0 格離地、t1 格落地，最高 h */
+    jump(c, t, t0, t1, h) { if (t < t0 || t > t1) return; c.hop(t >= t1 ? 0 : Math.sin((t - t0 + 1) / (t1 - t0 + 1) * Math.PI) * h); },
+    face(c, e) { if (live(e)) c.turn(Math.sign(e.x - H.x) || c.f); },
     keep(c, n) { c.a._mcMin = Math.max(c.a._mcMin || 0, n); } };   /* 連段提早接招：至少做到第 n 格（動作不會只剩半套） */
   MV2.play = id => { const wid = W.curId(), hd = (MV2.HD[wid] || []).find(x => x.id === id); if (hd) startHiden({ k: 0, id, wid, test: 1 }); };   // 測試頁直接施放秘傳
 })();

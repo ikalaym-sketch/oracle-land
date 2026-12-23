@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 112_nodachi.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.633.1  (2026-12-10)　天地一刀劍陣改用現有素材：插地劍＝obj_relic_blade、陣圈＝核心圖集符陣 fx_sigil_onmyo（地面層）
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.549.0  (2026-12-08)　JS整理⑤：野太刀招式/秘傳/技能資料從80/81/83搬到112
  * 變更    : r3.77.0 擊退放大只套收招／技／秘傳／普攻，起手與連接招不放大（修正秘傳「天斷」第 2 段打不到、湊不出來）。
  *           r3.76.0 天地一刀的天裂降到 4.6 身高以內（原本在畫面外）。
  *           r3.75.0 暴力感：刀光掃過 3 格、殘留 26 格、更厚；秘傳／奧義落點加「衝擊格」（背景瞬間壓暗＋鏡頭推近＋重停頓）；擊退 ×1.5 並在地上拖出揚塵碎石；
@@ -40,22 +40,22 @@ try {
   MV2.reg('nodachi', {
     advancing_weight: { n: '推進重心', cat: '起', T: 34, cx: 26, run(c, t) { if (t <= 12) { c.move(0.12, 0); H.inv = Math.max(H.inv, 1); } if (t % 4 === 0 && t < 12) c.ghost(14); if (t === 10) { nd(c, { m: 1.4, lv: 'mid' }); VX.smoke({ x: c.x, y: c.y, z: 4, n: 4, r: 0.2, life: 26, a: 0.3, col: '170,150,120' }); } } },
     side_path: { n: '側路', cat: '起', T: 32, cx: 24, run(c, t) { if (t <= 10) c.move(0.03, (G.IN.my || 0.6) * 0.08); if (t === 3) c.ghost(14); if (t === 11) nd(c, { m: 1.2, sq: 0.6, rot: 0.25 }); } },
-    dawn_draw: { n: '黎明拔刀', cat: '起', T: 34, cx: 26, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.2 * c.hh, y: c.y, z: 0.5, r: 0.3, col: '255,230,170', life: 10 });
+    dawn_draw: { n: '破曉衝斬', cat: '起', T: 34, cx: 26, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.2 * c.hh, y: c.y, z: 0.5, r: 0.3, col: '255,230,170', life: 10 });
         if (t === 11) { VX.thrust({ x: c.x, y: c.y, face: c.f, len: 2.9, w: 0.12, cy: 0.5, ext: 2, life: 14, col: '255,215,150', edge: '255,250,230', lines: 4 }); c.hit({ shape: 'line', len: 2.9, w: 0.4, m: 1.4, lv: 'mid', kind: 'cut', cutAng: 0 }); VX.streak({ x: c.x + c.f * 1.2 * c.hh, y: c.y, face: c.f, len: 1.6, n: 4, life: 8, col: '255,240,210' }); } } },
     dragging_line: { n: '拖線', cat: '連', T: 40, cx: 32, run(c, t) { if (t > 4 && t <= 22) { c.move(0.09, 0); if (t % 2 === 0) VX.spark({ x: c.x + c.f * 0.9 * c.hh, y: c.y, z: 2, n: 2, ang: c.f > 0 ? Math.PI * 0.85 : Math.PI * 0.15, spread: 0.3, spd: 4, col: '255,190,110' });
           if (t % 6 === 0) c.hit({ shape: 'circle', x: c.x + c.f * 0.9 * c.hh, y: c.y, r: 0.6, m: 0.4, lv: 'light', kind: 'cut' }); }
         if (t === 5) VX.custom((o, ctx) => { const s = G.SC.depth(o.y), a = 1 - o.t / o.life; ctx.save(); ctx.strokeStyle = 'rgba(40,28,20,' + 0.6 * a + ')'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(o.x0, o.y); ctx.lineTo(H.x + o.f * 0.9 * G.HERO_H * s, o.y); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,170,90,' + 0.5 * a + ')'; ctx.lineWidth = 1.2 * s; ctx.stroke(); ctx.restore(); }, 50, 'g', { x0: c.x + c.f * 0.9 * c.hh, y: c.y, f: c.f });
         if (t === 24) nd(c, { a0: 1.0, a1: -1.6, sq: 0.9, m: 0.9, lv: 'mid' }); } },
-    low_ridge: { n: '低脊', cat: '連', T: 34, cx: 27, run(c, t) { if (t === 9) { nd(c, { a0: -2.6, a1: 1.3, cy: 0.18, sq: 0.35, r: 1.55, m: 1.2, stun: 40, lv: 'mid', arc: 3 }); VX.smoke({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 4, n: 5, r: 0.22, life: 28, a: 0.35, col: '170,150,120' }); } } },
-    back_turn: { n: '回身', cat: '連', T: 36, cx: 29, run(c, t) { if (t === 8) nd(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.55, sw: 9, life: 20, trail: 4.2, m: 1.25 }); } },
+    low_ridge: { n: '焰掃', cat: '連', T: 34, cx: 27, run(c, t) { if (t === 9) { nd(c, { a0: -2.6, a1: 1.3, cy: 0.18, sq: 0.35, r: 1.55, m: 1.2, stun: 40, lv: 'mid', arc: 3 }); VX.smoke({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 4, n: 5, r: 0.22, life: 28, a: 0.35, col: '170,150,120' }); } } },
+    back_turn: { n: '滾輪斬', cat: '連', T: 36, cx: 29, run(c, t) { if (t === 8) nd(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.55, sw: 9, life: 20, trail: 4.2, m: 1.25 }); } },
     retreat_peak: { n: '退峰', cat: '連', T: 34, cx: 27, run(c, t) { if (t > 8 && t <= 18) c.move(-0.09, 0); if (t === 10) c.ghost(14); if (t === 6) nd(c, { a0: 1.1, a1: -2.0, sq: 1, r: 1.35, m: 1.15, launch: 50, lv: 'mid' }); } },
-    planted_break: { n: '定地破', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 1) VX.glow({ x: c.x, y: c.y, z: 0.6, r: 0.5, col: '255,210,140', life: 12 }); if (t === 14) { nd(c, { a0: -2.0, a1: 0.9, sq: 1, r: 1.4, m: 1.5, def: 20, lv: 'heavy' }); c.later(4, () => VX.shard({ x: c.x + c.f * 1.1 * c.hh, y: c.y, z: 0.55, n: 10, col: '210,200,190' })); } } },
+    planted_break: { n: '掀岩', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 1) VX.glow({ x: c.x, y: c.y, z: 0.6, r: 0.5, col: '255,210,140', life: 12 }); if (t === 14) { nd(c, { a0: -2.0, a1: 0.9, sq: 1, r: 1.4, m: 1.5, def: 20, lv: 'heavy' }); c.later(4, () => VX.shard({ x: c.x + c.f * 1.1 * c.hh, y: c.y, z: 0.55, n: 10, col: '210,200,190' })); } } },
     falling_ridge: { n: '落脊', cat: '收', T: 44, cx: 38, run(c, t) { if (t === 3) c.ghost(16); if (t > 3 && t <= 14) c.move(0.06, 0); if (t === 16) { nd(c, { a0: -2.2, a1: 0.95, sq: 1, r: 1.35, w: 0.55, m: 1.6, lv: 'heavy', sw: 5 }); c.later(3, () => crack(c, 1.0, 1.3)); } } },
-    sinking_charge: { n: '沉蓄', cat: '收', T: 52, cx: 46, run(c, t) { if (t === 1) { VX.glyph({ x: c.x, y: c.y, r: 0.9, life: 26, col: '255,200,120', spin: 0.08 }); VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, q = o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    sinking_charge: { n: '沉步怒斬', cat: '收', T: 52, cx: 46, run(c, t) { if (t === 1) { VX.glyph({ x: c.x, y: c.y, r: 0.9, life: 26, col: '255,200,120', spin: 0.08 }); VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, q = o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter';
             for (let i = 0; i < 14; i++) { const a = i * 0.45 + o.t * 0.12, r = (1 - q) * k * 1.1; ctx.fillStyle = 'rgba(255,205,130,' + (0.25 + 0.6 * q) + ')'; ctx.beginPath(); ctx.arc(H.x + Math.cos(a) * r, H.y - 0.55 * k + Math.sin(a) * r * 0.5, 2 * s, 0, 6.283); ctx.fill(); } ctx.restore(); }, 24, 'o'); }
         if (t === 25) { nd(c, { a0: -2.9, a1: 1.5, r: 1.85, w: 0.6, sw: 8, life: 22, trail: 3.4, m: 2.0, lv: 'heavy', arc: 3.0, hr: 1.95, shat: 14 }); c.later(5, () => { G.SC.shake = 6; VX.ring({ x: c.x, y: c.y, r1: 2.0, life: 18, col: '255,220,160' }); }); } } },
-    long_line: { n: '長線', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 10) { nd(c, { a0: -0.5, a1: 0.25, sq: 0.3, r: 2.9, w: 0.2, sw: 3, life: 14, m: 0 }); delayLine(c, 2.9, 4, 3, 1.6, '255,200,130'); } } },
-    opening_brace: { n: '開架', cat: '架', T: 36, cx: 30, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.6, r: 0.45, col: '255,225,170', life: 10 }); if (t === 28) mark(c); },
+    long_line: { n: '長虹突貫', cat: '收', T: 40, cx: 34, run(c, t) { if (t === 10) { nd(c, { a0: -0.5, a1: 0.25, sq: 0.3, r: 2.9, w: 0.2, sw: 3, life: 14, m: 0 }); delayLine(c, 2.9, 4, 3, 1.6, '255,200,130'); } } },
+    opening_brace: { n: '鐵山返', cat: '架', T: 36, cx: 30, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.6, r: 0.45, col: '255,225,170', life: 10 }); if (t === 28) mark(c); },
       counter(c, e) { mark(c); VX.spark({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6 * c.hh, n: 12, spd: 6, col: '255,220,150' }); nd(c, { m: 1.7, lv: 'heavy', kb: 1.4 }); } }
   });
 })();
@@ -74,22 +74,22 @@ try {
   /* ---------------- 野太刀 ---------------- */
   const NA = '255,190,110';
   D.nodachi = [
-    { id: 'n_tendan', n: '天斷', seq: ['dawn_draw', 'retreat_peak', 'falling_ridge'], hint: '拔刀，退上峰頂，從天落下', clip: 'ultimate_tenchi_basic', T: 60,
+    { id: 'n_tendan', n: '天斷', seq: ['dawn_draw', 'retreat_peak', 'falling_ridge'], hint: '破曉衝斬，退上峰頂，從天落下', clip: 'ultimate_tenchi_basic', T: 60,
       run(c, t) { if (t === 1) { intro(c, NA, 60); VX.beam({ x: c.x + c.f * 1.2 * c.hh, y: c.y, w: 0.06, h: 7, life: 22, col: '255,230,170' }); } if (t === 8) { ghostAt(H.x, H.y, H.face, 18); VX.streak({ x: c.x, y: c.y, ang: -1.57, face: 1, len: 2, n: 6, life: 10, cy: 1 }); }
         if (t === 22) { giantChop(c, c.x, c.y, NA, 2.6); c.later(4, () => { for (let i = 1; i <= 3; i++) VX.crack({ x: c.x + c.f * (0.8 + i * 0.9) * c.hh, y: c.y, r: 1.0, n: 7, col: NA, dir: c.f > 0 ? 0 : Math.PI }); big(c, { shape: 'line', len: 3.8, w: 0.7, m: 3.3, kind: 'cut', col: NA, hang: -1.4 }); }); } } },
-    { id: 'n_guruma', n: '鬼斬車', seq: ['advancing_weight', 'back_turn', 'sinking_charge'], hint: '推進，回身，沉蓄', clip: 'skill_daisharin_master', T: 60,
+    { id: 'n_guruma', n: '鬼斬車', seq: ['advancing_weight', 'back_turn', 'sinking_charge'], hint: '推進，翻滾輪斬，沉步重斬', clip: 'skill_daisharin_master', T: 60,
       run(c, t) { if (t === 1) intro(c, NA, 60); [[6, 1.4], [16, 1.7], [26, 2.05]].forEach(([f, r], i) => { if (t === f) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: Math.PI, a1: -Math.PI * 1.02, sq: 0.42, r, w: 0.5 + i * 0.1, sw: 7, life: 16, col: NA, edge: '255,248,225', trail: 4.5, shat: 10, ew: 1.5 }); VX.wind({ x: c.x, y: c.y, r, n: 5, life: 16, col: '255,220,170', face: c.f, spin: 0.4 }); c.later(4, () => big(c, { shape: 'circle', r: r + 0.1, m: 0.8, kind: 'cut', lv: i < 2 ? 'heavy' : 'hiden' })); } });
         if (t === 36) { VX.ring({ x: c.x, y: c.y, r1: 3.0, life: 22, col: '255,220,160', lw: 0.12 }); VX.ring({ x: c.x, y: c.y, r1: 2.4, life: 18, col: '255,250,230' }); big(c, { shape: 'circle', r: 2.8, m: 0.9, kind: 'blunt', kb: 2.5 }); VX.flash(1); } } },
-    { id: 'n_dangaku', n: '斷岳', seq: ['planted_break', 'dragging_line', 'falling_ridge'], hint: '定地，拖行，落脊', clip: 'skill_haousan_master', T: 58,
+    { id: 'n_dangaku', n: '斷岳', seq: ['planted_break', 'dragging_line', 'falling_ridge'], hint: '掀起岩塊，拖刀，落脊', clip: 'skill_haousan_master', T: 58,
       run(c, t) { if (t === 1) intro(c, NA, 58); if (t === 10) { VX.glow({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.1, r: 0.8, col: NA, life: 14 }); G.SC.shake = 4; }
         if (t > 12 && t <= 32 && t % 4 === 0) { const i = (t - 12) / 4, x = c.x + c.f * (0.6 + i * 0.75) * c.hh; VX.crack({ x, y: c.y, r: 0.9, n: 6, col: NA, dir: c.f > 0 ? 0 : Math.PI }); VX.glow({ x, y: c.y, z: 0.1, r: 0.5, col: NA, life: 10 }); VX.shard({ x, y: c.y, z: 0.05, n: 4, col: '150,130,110' }); big(c, { shape: 'circle', x, y: c.y, r: 1.05, m: 0.6, kind: 'blunt', lv: 'heavy' }); }
         if (t === 36) { const x = c.x + c.f * 4.3 * c.hh; for (let i = 0; i < 5; i++) VX.beam({ x: x + rnd(-0.5, 0.5) * c.hh, y: c.y + rnd(-0.2, 0.2) * c.hh, w: 0.18, h: rnd(1.2, 2.2), life: 22, col: NA }); VX.ring({ x, y: c.y, r1: 2.0, life: 18, col: '255,220,160' }); big(c, { shape: 'circle', x, y: c.y, r: 1.5, m: 1.5, kind: 'blunt', launch: 50 }); VX.flash(2); G.SC.shake = 8; } } },
-    { id: 'n_haou', n: '霸王・崩', seq: ['low_ridge', 'advancing_weight', 'sinking_charge'], hint: '掃低，推進，蓄滿', clip: 'skill_haousan_master', T: 56,
+    { id: 'n_haou', n: '霸王・崩', seq: ['low_ridge', 'advancing_weight', 'sinking_charge'], hint: '貼地掃火，推進，沉步重斬', clip: 'skill_haousan_master', T: 56,
       run(c, t) { if (t === 1) intro(c, NA, 56); if (t === 5) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: -2.6, a1: 1.3, cy: 0.18, sq: 0.35, r: 1.6, w: 0.45, sw: 5, life: 14, col: NA, edge: '255,248,225' }); big(c, { shape: 'sector', r: 1.7, arc: 3, m: 0.8, kind: 'cut', lv: 'heavy', launch: 60 }); VX.shard({ x: c.x + c.f * 0.8 * c.hh, y: c.y, z: 0.05, n: 10, col: '150,130,110' }); }
         if (t > 10 && t <= 20) { c.move(0.12, 0); ghostAt(H.x, H.y, H.face, 12); }
         if (t === 22) VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: -2.0, a1: 0.9, sq: 1, r: 1.6, w: 0.55, cy: 1.0, sw: 4, life: 16, col: NA, edge: '255,248,225', ew: 1.8 });
         if (t === 26) { big(c, { shape: 'circle', x: c.x + c.f * 0.8 * c.hh, y: c.y, r: 1.3, m: 1.4, kind: 'cut' }); [0, 5, 10].forEach((d, i) => c.later(d, () => { VX.ring({ x: c.x + c.f * 0.8 * c.hh, y: c.y, r1: 1.4 + i * 0.6, life: 16, col: '255,220,160', lw: 0.1 }); if (i === 2) { big(c, { shape: 'circle', x: c.x + c.f * 0.8 * c.hh, y: c.y, r: 2.4, m: 0.8, kind: 'blunt', kb: 2 }); } })); VX.crack({ x: c.x + c.f * 0.8 * c.hh, y: c.y, r: 1.6, n: 11, col: NA }); VX.flash(2); G.SC.shake = 8; } } },
-    { id: 'n_yuuhi', n: '夕陽一文字', seq: ['side_path', 'long_line', 'dawn_draw'], hint: '側行，拉長，拔刀', clip: 'skill_zantetsu_master', T: 56,
+    { id: 'n_yuuhi', n: '夕陽一文字', seq: ['side_path', 'long_line', 'dawn_draw'], hint: '側行，長虹突貫，破曉衝斬', clip: 'skill_zantetsu_master', T: 56,
       run(c, t) { if (t === 1) { intro(c, '255,150,80', 56); VX.custom((o, ctx) => { const a = Math.sin(Math.min(1, o.t / o.life) * 3.14) * 0.35; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height); g.addColorStop(0, 'rgba(255,120,40,' + a + ')'); g.addColorStop(1, 'rgba(120,30,40,' + a * 0.8 + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }, 56, 'g'); }
         if (t === 18) { VX.thrust({ x: c.x - c.f * 1.5 * c.hh, y: c.y, face: c.f, len: 10, w: 0.08, cy: 0.5, ext: 3, life: 26, col: '255,170,90', edge: '255,250,235', lines: 0 }); c.later(4, () => { for (let i = 0; i < 6; i++) c.later(i * 2, () => { const x = c.x + c.f * (0.6 + i * 1.3) * c.hh; VX.cut({ x, y: c.y, z: 0.5, ang: 0, len: 1.4, w: 0.1, col: '255,255,255', glowC: '255,150,80', life: 22 }); VX.spark({ x, y: c.y, z: 0.5 * c.hh, n: 6, spd: 5, col: '255,200,140' }); });
             big(c, { shape: 'line', back: 1.5, len: 8, w: 0.6, m: 3.0, kind: 'cut', col: '255,150,80', hang: 0 }); VX.flash(1); }); } } }

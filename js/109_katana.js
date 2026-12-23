@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 109_katana.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
  * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
- * 舊版    : r3.548.0  (2026-12-08)　JS整理④：打刀招式/秘傳/技能資料從80/81/83搬到109；補鐵炮秘傳漏帶的小工具
  * 變更    : r3.74.0 普攻換成殘月藍（新增 MV2.N.katana：出手時間與倍率照動作圖事件，刀光改實心藍月牙、命中改藍色）。
  *           r3.73.0 全部招式／技／特技的特效改由 111_katana_fx 繪製：實心漸細刀光（刀幕不再畫，判定照舊）、突刺光、聚氣、刀鍔閃、架勢刀身光、緩速冰霧、地面揚霧＋局部光取代所有地面圈；斷風改實心月牙。
  *           r3.72.0 特效改藍系（深藍／中藍為主、白只留細刃芯），移除白色半橢圓架勢框、地面白線、全部 lighter 疊加；居合畫面縮為 1.3 身高（判定 1.8）；匯出 G.KT 給 110。
@@ -46,16 +46,16 @@ try {
     diagonal_lane: { n: '斜線截路', cat: '起', T: 30, cx: 22, inv: 10, run(c, t) { if (t <= 10) c.move(0.22, (G.IN.my || 0) * 0.05); if (t % 2 === 0 && t <= 10) c.ghost(10);
         if (t === 1) c.a.mvx.x0 = c.x; if (t === 11) { const L = Math.abs(c.x - c.a.mvx.x0) / c.hh; VX.thrust({ x: c.a.mvx.x0, y: c.y, face: c.f, len: L + 0.3, w: 0.06, cy: 0.5, ext: 1, life: 10, col: KC.col, edge: KC.edge, lines: 0 });
           c.later(3, () => { VX.cut({ x: c.a.mvx.x0 + c.f * (L / 2) * c.hh, y: c.y, z: 0.5, ang: 0, len: L, w: 0.06, col: '255,255,255', glowC: '170,210,255', life: 14 }); c.hit({ shape: 'line', x: c.a.mvx.x0, y: c.y, len: L + 0.3, w: 0.4, m: 1.2, lv: 'mid', kind: 'cut', cutAng: 0 }); }); } } },
-    low_probe: { n: '低探', cat: '起', T: 24, cx: 17, run(c, t) { if (t === 6) { c.thrust({ len: 1.4, w: 0.12, cy: 0.25, col: KC.col, edge: KC.edge, m: 0.8, slow: 30, kind: 'cut' }); VX.smoke({ x: c.x + c.f * 0.9 * c.hh, y: c.y, z: 3, n: 2, r: 0.12, life: 20, a: 0.25, col: '180,165,140' }); } } },
-    rising_disrupt: { n: '挑刃散勢', cat: '連', T: 28, cx: 21, run(c, t) { if (t === 7) { kt(c, { a0: 1.1, a1: -1.9, sq: 1, r: 1.15, m: 1.0, launch: 45, lv: 'mid' }); VX.spark({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.9 * c.hh, n: 8, up: 4, spd: 3, col: '210,230,255' }); } } },
-    turning_sweep: { n: '回身分月', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 7) { kt(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.35, sw: 7, life: 16, trail: 3.6, m: 1.0 }); c.later(6, () => VX.custom((o, ctx) => { const s = G.SC.depth(o.y), k = G.HERO_H * s, a = 1 - o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,230,255,' + 0.7 * a + ')'; ctx.lineWidth = 4 * s * a; ctx.beginPath(); ctx.arc(o.x, o.y - 0.9 * k, 0.6 * k, 0.4, 2.7); ctx.stroke(); ctx.restore(); }, 14, 'o', { x: c.x, y: c.y })); } } },
+    low_probe: { n: '潛身斬', cat: '起', T: 24, cx: 17, run(c, t) { if (t === 6) { c.thrust({ len: 1.4, w: 0.12, cy: 0.25, col: KC.col, edge: KC.edge, m: 0.8, slow: 30, kind: 'cut' }); VX.smoke({ x: c.x + c.f * 0.9 * c.hh, y: c.y, z: 3, n: 2, r: 0.12, life: 20, a: 0.25, col: '180,165,140' }); } } },
+    rising_disrupt: { n: '昇月斬', cat: '連', T: 28, cx: 21, run(c, t) { if (t === 7) { kt(c, { a0: 1.1, a1: -1.9, sq: 1, r: 1.15, m: 1.0, launch: 45, lv: 'mid' }); VX.spark({ x: c.x + c.f * 0.6 * c.hh, y: c.y, z: 0.9 * c.hh, n: 8, up: 4, spd: 3, col: '210,230,255' }); } } },
+    turning_sweep: { n: '旋步分月', cat: '連', T: 32, cx: 25, run(c, t) { if (t === 7) { kt(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.35, sw: 7, life: 16, trail: 3.6, m: 1.0 }); c.later(6, () => VX.custom((o, ctx) => { const s = G.SC.depth(o.y), k = G.HERO_H * s, a = 1 - o.t / o.life; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(210,230,255,' + 0.7 * a + ')'; ctx.lineWidth = 4 * s * a; ctx.beginPath(); ctx.arc(o.x, o.y - 0.9 * k, 0.6 * k, 0.4, 2.7); ctx.stroke(); ctx.restore(); }, 14, 'o', { x: c.x, y: c.y })); } } },
     arc_step: { n: '弧步', cat: '連', T: 30, cx: 23, run(c, t) { if (t <= 10) { const a = t / 10 * Math.PI; c.move(0.12 * Math.cos(a * 0.5), 0.09 * Math.sin(a)); } if (t % 3 === 0 && t <= 10) c.ghost(10); if (t === 10) kt(c, { a0: -1.8, a1: 1.0, sq: 0.55, rot: 0.3, m: 1.05 }); } },
-    return_weave: { n: '返織', cat: '連', T: 30, cx: 23, run(c, t) { if (t === 5) kt(c, { a0: -2.0, a1: 0.9, sq: 0.8, rot: -0.45, m: 0.6 }); if (t === 11) kt(c, { a0: 2.0, a1: -0.9, sq: 0.8, rot: 0.45, m: 0.65, cutAng: 0.6 }); } },
-    downward_finish: { n: '落斬收勢', cat: '收', T: 38, cx: 32, run(c, t) { if (t === 3) c.ghost(14); if (t > 3 && t <= 12) c.move(0.06, 0); if (t === 14) { kt(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.25, w: 0.4, m: 1.5, lv: 'heavy', sw: 4 }); c.later(3, () => { VX.crack({ x: c.x + c.f * 0.9 * c.hh, y: c.y, r: 1.0, n: 7, col: '190,215,255' }); VX.ring({ x: c.x + c.f * 0.9 * c.hh, y: c.y, r1: 1.2, life: 14, col: '210,230,255' }); G.SC.shake = 4; }); } } },
+    return_weave: { n: '交錯返織', cat: '連', T: 30, cx: 23, run(c, t) { if (t === 5) kt(c, { a0: -2.0, a1: 0.9, sq: 0.8, rot: -0.45, m: 0.6 }); if (t === 11) kt(c, { a0: 2.0, a1: -0.9, sq: 0.8, rot: 0.45, m: 0.65, cutAng: 0.6 }); } },
+    downward_finish: { n: '落月斬', cat: '收', T: 38, cx: 32, run(c, t) { if (t === 3) c.ghost(14); if (t > 3 && t <= 12) c.move(0.06, 0); if (t === 14) { kt(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.25, w: 0.4, m: 1.5, lv: 'heavy', sw: 4 }); c.later(3, () => { VX.crack({ x: c.x + c.f * 0.9 * c.hh, y: c.y, r: 1.0, n: 7, col: '190,215,255' }); VX.ring({ x: c.x + c.f * 0.9 * c.hh, y: c.y, r1: 1.2, life: 14, col: '210,230,255' }); G.SC.shake = 4; }); } } },
     leaving_cut: { n: '離刃', cat: '收', T: 38, cx: 32, run(c, t) { if (t === 6) { kt(c, { a0: -2.5, a1: 1.2, r: 1.4, w: 0.36, m: 0.8, sw: 5, arc: 2.8 }); c.a.mvx.p = [c.x, c.y]; } if (t > 10 && t <= 20) c.move(-0.12, 0); if (t === 12) c.ghost(12);
         if (t === 20) { const [x, y] = c.a.mvx.p; VX.cut({ x: x + c.f * 0.8 * c.hh, y, z: 0.55, ang: -0.5, len: 1.4, w: 0.09, col: '255,255,255', glowC: '170,210,255', life: 16 }); c.hit({ shape: 'circle', x: x + c.f * 0.8 * c.hh, y, r: 0.9, m: 0.9, lv: 'heavy', kind: 'cut' }); } } },
-    sheathed_retreat: { n: '納刀退', cat: '收', T: 40, cx: 34, run(c, t) { if (t <= 10) c.move(-0.08, 0); if (t === 14) { VX.glow({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, r: 0.18, col: '255,255,255', life: 8 }); VX.ring({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, sq: 1, r0: 0.05, r1: 0.35, life: 10, col: '230,240,255', lw: 0.03 }); delayLine(c, 2.2, 3, 3, 1.8, '170,210,255'); } } },
-    blade_receive: { n: '交鋒返脈', cat: '架', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.6, r: 0.4, col: '210,230,255', life: 10 }); if (t === 26) mark(c); },
+    sheathed_retreat: { n: '幻步三閃', cat: '收', T: 40, cx: 34, run(c, t) { if (t <= 10) c.move(-0.08, 0); if (t === 14) { VX.glow({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, r: 0.18, col: '255,255,255', life: 8 }); VX.ring({ x: c.x + c.f * 0.15 * c.hh, y: c.y, z: 0.5, sq: 1, r0: 0.05, r1: 0.35, life: 10, col: '230,240,255', lw: 0.03 }); delayLine(c, 2.2, 3, 3, 1.8, '170,210,255'); } } },
+    blade_receive: { n: '踢月翻斬', cat: '收', T: 34, cx: 28, run(c, t) { if (t === 2) VX.glow({ x: c.x + c.f * 0.3 * c.hh, y: c.y, z: 0.6, r: 0.4, col: '210,230,255', life: 10 }); if (t === 26) mark(c); },
       counter(c, e) { mark(c); VX.spark({ x: c.x + c.f * 0.4 * c.hh, y: c.y, z: 0.6 * c.hh, n: 12, spd: 6, col: '220,235,255' }); kt(c, { m: 1.6, lv: 'heavy', sw: 3 }); } },
     open_guard: { n: '開架', cat: '架', T: 36, cx: 30, run(c, t) { if (t === 1) VX.custom((o, ctx) => { const s = G.SC.depth(H.y), k = G.HERO_H * s, a = Math.sin(o.t / o.life * 3.14); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(200,225,255,' + a + ')'; ctx.lineWidth = 2.5 * s; const p = (o.t % 12) / 12;
           ctx.beginPath(); ctx.moveTo(H.x + o.f * 0.15 * k, H.y - 0.5 * k); ctx.lineTo(H.x + o.f * (0.15 + p * 0.9) * k, H.y - (0.5 + p * 0.45) * k); ctx.stroke(); ctx.restore(); }, 34, 'o', { f: c.f }); if (t === 28) mark(c); },
@@ -78,29 +78,29 @@ try {
   const D = {};
   /* ---------------- 打刀 ---------------- */
   D.katana = [
-    { id: 'k_tsubame', n: '燕返・真', seq: ['rising_disrupt', 'return_weave', 'downward_finish'], hint: '先挑起，再往返，最後落下', clip: 'tsubame_master', T: 54,
+    { id: 'k_tsubame', n: '燕返・真', seq: ['rising_disrupt', 'return_weave', 'downward_finish'], hint: '躍起挑空，往返兩斬，落月劈下', clip: 'tsubame_master', T: 54,
       run(c, t) { if (t === 1) { intro(c, '255,110,90', 54); c.a.mvx.e = tgt(c, 6); }
         const e = c.a.mvx.e; if (t === 6) { ghostAt(H.x, H.y, H.face, 14); if (e) tp(e.x - c.f * 0.6 * c.hh, e.y); VX.glow({ x: H.x, y: H.y, z: 0.6, r: 0.8, col: '255,120,100', life: 10 }); }
         if (t === 10) { VX.ribbon({ x: H.x, y: H.y, face: c.f, a0: -2.2, a1: 1.0, sq: 1, r: 1.7, w: 0.55, cy: 0.9, sw: 3, life: 20, col: '255,110,90', edge: '255,255,255', trail: 2.4, shat: 12, ew: 2 }); c.later(2, () => big(c, { shape: 'circle', x: H.x + c.f * 0.7 * c.hh, y: H.y, r: 1.2, m: 1.5, kind: 'cut', hang: -1.0 })); }
         if (t === 20) { VX.ribbon({ x: H.x, y: H.y, face: c.f, a0: 1.0, a1: -2.2, sq: 1, r: 1.7, w: 0.55, cy: 0.9, sw: 3, life: 20, col: '255,110,90', edge: '255,255,255', trail: 2.4, shat: 12, ew: 2 }); c.later(2, () => { const hs = big(c, { shape: 'circle', x: H.x + c.f * 0.7 * c.hh, y: H.y, r: 1.2, m: 1.5, kind: 'cut', hang: 1.0 });
             for (const q of hs) for (const a of [-0.8, 0.8]) VX.cut({ x: q.x, y: q.y, z: 0.55, ang: a, len: 1.6, w: 0.09, col: '255,255,255', glowC: '255,110,90', life: 30 }); VX.flash(2); }); } } },
-    { id: 'k_issen', n: '一閃・朧', seq: ['step_cut', 'diagonal_lane', 'sheathed_retreat'], hint: '踏入，穿過，收刀', clip: 'issen_master', T: 60,
+    { id: 'k_issen', n: '一閃・朧', seq: ['step_cut', 'diagonal_lane', 'sheathed_retreat'], hint: '踏入，斜穿，幻步收刀', clip: 'issen_master', T: 60,
       run(c, t) { if (t === 1) { intro(c, '220,235,255', 60); c.a.mvx.x0 = c.x; VX.thrust({ x: c.x, y: c.y, face: c.f, len: 6, w: 0.03, cy: 0.5, ext: 2, life: 14, col: '230,240,255', edge: '255,255,255', lines: 0 }); }
         if (t >= 6 && t <= 12) { c.move(0.7, 0); ghostAt(H.x, H.y, H.face, 14); H.inv = 20; }
         if (t === 26) { VX.glow({ x: H.x + c.f * 0.15 * c.hh, y: H.y, z: 0.5, r: 0.25, col: '255,255,255', life: 8 }); VX.ring({ x: H.x + c.f * 0.15 * c.hh, y: H.y, z: 0.5, sq: 1, r0: 0.05, r1: 0.4, life: 10, col: '230,240,255', lw: 0.03 }); }
         if (t === 30) { const x0 = c.a.mvx.x0, x1 = H.x, y = H.y; for (let i = 0; i < 5; i++) c.later(i * 3, () => { const x = x0 + (x1 - x0) * (i + 0.5) / 5; VX.cut({ x, y, z: 0.5, ang: i % 2 ? 0.6 : -0.6, len: 1.3, w: 0.09, col: '255,255,255', glowC: '170,210,255', life: 20 }); VX.spark({ x, y, z: 0.5 * c.hh, n: 6, spd: 5, col: '230,240,255' }); big(c, { shape: 'circle', x, y, r: Math.abs(x1 - x0) / c.hh / 6 + 0.8, m: 0.6, kind: 'cut', lv: i === 4 ? 'hiden' : 'heavy' }); });
           c.later(16, () => { for (let i = 0; i < 16; i++) VX.shard({ x: x0 + (x1 - x0) * Math.random(), y, z: 1.2, n: 1, col: '245,245,250', life: 40 }); }); } } },
-    { id: 'k_bunshin', n: '月下分身', seq: ['arc_step', 'turning_sweep', 'leaving_cut'], hint: '繞行，回身，離去', clip: 'special_return', T: 50,
+    { id: 'k_bunshin', n: '月下分身', seq: ['arc_step', 'turning_sweep', 'leaving_cut'], hint: '繞行，前後兩斬，離去', clip: 'special_return', T: 50,
       run(c, t) { if (t === 1) { intro(c, '170,200,255', 50); const e = tgt(c, 6); c.a.mvx.p = e ? [e.x, e.y] : ptAhead(c, 1.4); }
         const [px, py] = c.a.mvx.p || [c.x, c.y], k = c.hh, P = [[px - 1.3 * k, py], [px + 1.3 * k, py + 0.2 * k], [px, py - 0.5 * k]];
         if (t === 6) P.forEach(([x, y], i) => clone(c, x, y, x < px ? 1 : -1, 30, '170,200,255'));
         if (t === 14) { P.forEach(([x, y]) => VX.ribbon({ x, y, face: x < px ? 1 : -1, a0: -2.0, a1: 0.9, sq: 0.6, rot: -0.3, r: 1.3, w: 0.4, sw: 4, life: 18, col: '170,200,255', edge: '255,255,255', shat: 8 })); c.later(3, () => { big(c, { shape: 'circle', x: px, y: py, r: 1.2, m: 2.4, kind: 'cut' }); VX.ring({ x: px, y: py, r1: 1.8, life: 18, col: '200,220,255' }); VX.flash(1); }); } } },
-    { id: 'k_raimyaku', n: '返脈・雷', seq: ['open_guard', 'blade_receive', 'downward_finish'], hint: '架起，接住，劈下', clip: 'iai_master', T: 46,
+    { id: 'k_raimyaku', n: '返脈・雷', seq: ['open_guard', 'blade_receive', 'downward_finish'], hint: '見切反擊，翻身踢斬，落月劈下', clip: 'iai_master', T: 46,
       run(c, t) { if (t === 1) intro(c, '190,210,255', 46); if (t > 1 && t < 14 && t % 3 === 0) VX.bolt({ x0: c.x + c.f * 0.2 * c.hh, y0: c.y - 0.6 * c.hh, x1: c.x + c.f * 1.0 * c.hh, y1: c.y - 1.1 * c.hh, life: 4, w: 2 });
         if (t === 16) { VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: -2.1, a1: 0.95, sq: 1, r: 1.5, w: 0.5, cy: 0.7, sw: 4, life: 18, col: '190,210,255', edge: '255,255,255', shat: 10, ew: 1.8 });
           c.later(3, () => { for (let i = 0; i < 3; i++) { const x = c.x + c.f * (0.8 + i * 0.6) * c.hh, y = c.y + (i - 1) * 0.15 * c.hh; VX.bolt({ x0: x + rnd(-10, 10), y0: y - 5 * c.hh, x1: x, y1: y, life: 14, w: 3, br: 3 }); VX.custom((o, ctx) => { ctx.save(); ctx.fillStyle = 'rgba(30,25,35,' + 0.5 * (1 - o.t / o.life) + ')'; ctx.beginPath(); ctx.ellipse(x, y, 0.4 * c.hh, 0.14 * c.hh, 0, 0, TAU); ctx.fill(); ctx.restore(); }, 60, 'g'); }
             big(c, { shape: 'line', len: 2.4, w: 0.6, m: 3.0, kind: 'cut', col: '190,210,255' }); VX.flash(2); G.SC.shake = 7; }); } } },
-    { id: 'k_chidori', n: '千鳥十字', seq: ['low_probe', 'rising_disrupt', 'downward_finish'], hint: '探低，挑高，斬下', clip: 'tsubame_evolved', T: 56,
+    { id: 'k_chidori', n: '千鳥十字', seq: ['low_probe', 'rising_disrupt', 'downward_finish'], hint: '潛身，躍起，落月劈下', clip: 'tsubame_evolved', T: 56,
       run(c, t) { if (t === 1) intro(c, '200,225,255', 56); const [px, py] = ptAhead(c, 1.0);
         if (t === 6) { for (const a of [0.15, -0.15]) VX.cut({ x: px, y: py, z: 0.05, ang: a + (a > 0 ? 0.5 : -0.5), len: 1.6, w: 0.07, col: '255,255,255', glowC: '170,210,255', life: 50 }); big(c, { shape: 'circle', x: px, y: py, r: 1.0, m: 0.8, kind: 'cut', lv: 'heavy', launch: 60 }); }
         if (t === 12) VX.ribbon({ x: c.x, y: c.y, face: c.f, a0: 1.1, a1: -2.0, sq: 1, r: 1.3, w: 0.4, sw: 4, life: 14, col: '190,220,255', edge: '255,255,255' });
@@ -203,36 +203,22 @@ try {
         if (t === 1) { m.p0 = [c.x, c.y]; m.dy = (G.IN.my || 0) > 0.2 ? 1 : (G.IN.my || 0) < -0.2 ? -1 : (c.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); m.sk = []; }
         if (t >= 2 && t <= s) { const k = c.hh; pass(c, H.x + c.f * 2.2 * k / (s - 1), H.y + m.dy * 0.45 * k / (s - 1)); c.ghost(8); for (const e of G.E) if (e.st !== 'dead' && e.delay <= 0 && !m.sk.includes(e) && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < 0.85 * k) m.sk.push(e); }
         if (t === s) { for (const e of m.sk) if (e.st !== 'dead') { G.hitN(c.a, () => G.damageOni(e, 1.8 * c.mul, false)); VX.impact && VX.impact(e, 'mid', 'cut'); c.a.mvx.hit = 1; } if (m.sk.length) MV2.onHit && MV2.onHit(c.a); const [x0, y0] = m.p0, L = Math.hypot(H.x - x0, (H.y - y0)), an = Math.atan2(H.y - y0, H.x - x0); scar((x0 + H.x) / 2, (y0 + H.y) / 2, 0.5, an, L / c.hh, 30); dust(H.x, H.y, 0.5, 6, 1); } } },
-    low_probe: { n: '低探', cat: '起', cd: 24, T: 24, d: '下段刺，命中敵人緩速 40%', run(c, t) { const s = ST(c);
-        if (t === s) { KF().stab({ x: c.x, y: c.y, f: c.f, len: 1.6, w: 0.11, cy: 0.3, dur: 2, life: 12 });
-          const hs = c.hit({ shape: 'line', len: 1.75, w: 0.4, m: 1.5, slow: 40, lv: 'light', kind: 'pierce' }); for (const e of hs) { KF().frost(e, 120); tag(e, '緩速', '#9fd0ff'); } dust(c.x + c.f * 1.2 * c.hh, c.y, 0.25, 4, 0.7); } } },
-    rising_disrupt: { n: '挑刃散勢', cat: '連', cd: 30, T: 28, d: '由下往上挑，把敵人挑上空中（接「落斬收勢」可把空中的敵人砸回地面）', run(c, t) { const s = ST(c);
-        if (t === s) { sl(c, { a0: 1.2, a1: -1.35, sq: 1, r: 1.1, m: 1.9, launch: 50, kt: 'M04' }); dust(c.x + c.f * 0.6 * c.hh, c.y, 0.9, 8, 1.2); } } },
-    turning_sweep: { n: '回身分月', cat: '連', cd: 30, T: 32, d: '原地迴身一圈，前後敵人同時斬中', run(c, t) { const s = ST(c);
-        if (t === s) { sl(c, { a0: Math.PI, a1: -Math.PI * 1.02, shape: 'circle', hr: 1.45, sw: 7, life: 16, trail: 3.6, m: 2.1 }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.5, c.f, 1.1, 0, 16); crescent(c.x - c.f * 0.6 * c.hh, c.y, 0.5, -c.f, 1.1, 0, 16); dust(c.x, c.y, 0.5, 8, 1.3); } } },
+    low_probe: { n: '潛身斬', cat: '起', cd: 24, T: 28, d: '壓低身子從敵人腳邊滑過，沿路斬腿，緩速 40%；招式 Lv3 滑得更遠、Lv5 斬中的敵人暈眩 1 秒', run() { } },
+    rising_disrupt: { n: '昇月斬', cat: '連', cd: 30, T: 33, d: '貼近後旋身上挑，跟敵人一起躍上半空（接「落月斬」可把空中的敵人砸回地面）；招式 Lv3 挑得更高、Lv5 空中追加一斬', run() { } },
+    turning_sweep: { n: '旋步分月', cat: '連', cd: 30, T: 30, d: '踏步斬前方，再踏一步轉身斬身後；招式 Lv3 範圍 +30%、Lv5 回頭多斬一刀', run() { } },
     arc_step: { n: '弧步', cat: '連', cd: 30, T: 30, d: '弧線繞到敵人背後再斬，背擊傷害 ×1.3', run(c, t) { const s = ST(c), m = c.a.mvx;
         if (t === 1) { const e = near(c, 2.8); m.e = e; m.p0 = [c.x, c.y]; m.p1 = e ? [e.x + c.f * 0.75 * c.hh, e.y] : [c.x + c.f * 1.5 * c.hh, c.y]; m.side = (G.IN.my || 0) > 0 ? 1 : -1; }
         if (t >= 1 && t < s) { const u = t / (s - 1), [x0, y0] = m.p0, [x1, y1] = m.p1, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + m.side * Math.sin(u * Math.PI) * 0.55 * c.hh; if (ok(x, y)) { H.x = x; H.y = y; } if (t % 2) c.ghost(10); }
         if (t === s) { if (m.e) { H.face = -c.a.face0; c.a.face0 = H.face; } sl(c, { a0: -1.8, a1: 1.0, sq: 0.55, r: 1.2, m: m.e ? 2.5 : 1.9, crit: !!m.e, kt: 'M06', kfh: [[2, 'F02', 1]] }); fx(c, 0.6, 1.0, 0.2, 1); if (m.e) tag(m.e, '背擊', '#ffd76a'); } } },
-    return_weave: { n: '返織', cat: '連', cd: 30, T: 30, d: '往返兩斬，第二斬破防 15%', run(c, t) { const s = ST(c);
-        if (t === s - 4) { sl(c, { a0: -2.0, a1: 0.9, sq: 0.8, rot: -0.45, m: 1.0, kt: 'A02' }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.6, c.f, 0.9, -0.45, 14); }
-        if (t === s + 3) { sl(c, { a0: 2.0, a1: -0.9, sq: 0.8, rot: 0.45, m: 1.2, def: 15, cutAng: 0.6, kt: 'A03', kfh: [[1, 'F03', 1]] }); crescent(c.x + c.f * 0.6 * c.hh, c.y, 0.5, c.f, 0.9, 0.45, 14); dust(c.x + c.f * 0.6 * c.hh, c.y, 0.5, 5, 0.9); } } },
-    downward_finish: { n: '落斬收勢', cat: '收', cd: 48, T: 38, d: '躍起下劈，擊暈 0.5 秒；空中的敵人額外受一次會心並被砸回地面', run(c, t) { const s = ST(c);
-        if (t >= 2 && t < s - 2) c.move(0.5 / (s - 4), 0); if (t === 3) c.ghost(14);
-        if (t === s) { sl(c, fin(c, { a0: -2.1, a1: 0.95, sq: 1, r: 1.3, w: 0.42, m: 3.2, lv: 'heavy', stun: 30, kb: 0.6, sw: 4, kt: 'M07' })); const x = c.x + c.f * 0.75 * c.hh; if (KTON()) c.later(2, () => kts('F06', c.x, c.y, c.f));
-          for (const e of G.E) if (e.st !== 'dead' && e.lz > 0 && Math.hypot(e.x - x, (e.y - c.y) * 1.5) < 1.7 * c.hh) { G.hitN(c.a, () => G.damageOni(e, 1.4 * c.mul, true)); e.lzv = -14; tag(e, '墜', '#ffd76a'); KF().burst(e.x, e.y, 0.5 * (e.ratio || 1) + e.lz / (HH() * S(e.y)), 2); }   /* r3.174.0：挑飛的後續 */
-          crescent(x, c.y, 0.7, c.f, 1.3, 1.25, 22, 0); scar(x, c.y, 0.02, 0.15 * c.f, 1.4, 40); dust(x, c.y, 0.2, 12, 1.4); KF().puff(x, c.y, 1.2); SC.shake = Math.max(SC.shake || 0, 4); stop(5); } } },
+    return_weave: { n: '交錯返織', cat: '連', cd: 30, T: 31, d: '斬著穿過敵人，回身再斬著穿回來，第二斬破防 15%；招式 Lv3 破防提高到 30%、Lv5 追加第三斬並擊退', run() { } },
+    downward_finish: { n: '落月斬', cat: '收', cd: 48, T: 38, d: '躍過敵人頭頂，轉身劈落，打中暈眩；空中的敵人必定暴擊並被砸回地面；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛', run() { } },
     leaving_cut: { n: '離刃', cat: '收', cd: 48, T: 38, d: '斬完立刻後退，0.4 秒後原地月牙爆裂', run(c, t) { const s = ST(c), m = c.a.mvx;
         if (t === s) { sl(c, fin(c, { a0: -2.5, a1: 1.2, r: 1.35, w: 0.36, m: 1.2, sw: 5, arc: 2.8, kt: 'M06', kfh: [[7, 'F04', 1], [13, 'F05', 1]] })); m.p = [c.x + c.f * 0.85 * c.hh, c.y]; crescent(m.p[0], c.y, 0.55, c.f, 0.6, 0, 26, 0); }
         if (t > s && t <= s + 9) c.move(-0.12, 0); if (t === s + 2) c.ghost(12);
         if (t === Math.min(s + 24, c.a.T - 2)) { const [x, y] = m.p; if (KTON()) kts('M08', 0, 0, c.f, { at: [x, y - 0.56 * HH() * S(y)] }); crescent(x, y, 0.5, c.f, 1.4, 0, 20, 0);   /* r3.521.0：s+24 常超過招式總長 → 月牙爆裂沒觸發；改成最晚在收招前 2 格爆 */ crescent(x, y, 0.5, -c.f, 1.4, 0, 20, 0); dust(x, y, 0.5, 14, 1.6); KF().puff(x, y, 1); KF().light(x, y, 1.2, 16, 0.5, 0.5);
           c.hit(fin(c, { shape: 'circle', x, y, r: 1.0, m: 2.0, lv: 'heavy', kind: 'cut' })); stop(4); } } },
-    sheathed_retreat: { n: '納刀退', cat: '收', cd: 48, T: 40, d: '一刀後退步收刀：下一擊必暴、氣 +5', run(c, t) { const s = ST(c);
-        if (t < s && t <= 10) c.move(-0.07, 0);
-        if (t === s) { sl(c, fin(c, { a0: -0.4, a1: 0.3, sq: 0.25, r: 1.6, w: 0.18, m: 2.2, sw: 2, kt: 'A04' })); scar(c.x + c.f * 0.9 * c.hh, c.y, 0.5, 0, 1.5, 22); }
-        if (t === c.a.T - 6) { G.BUFF.add('nextCrit', 100, 300); const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 5); KF().glint(c.x + c.f * 0.15 * c.hh, c.y, 0.45, 0.3, 12); dust(c.x + c.f * 0.15 * c.hh, c.y, 0.45, 6, 0.6); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '下一擊必暴', t: 0, col: '#ffd76a' }); if (KTON()) kts('F01', c.x, c.y, c.f); } } },
-    blade_receive: { n: '交鋒返脈', cat: '架', cd: 36, T: 34, d: '架刀：被打→反擊斬並擊暈；沒被打→收架補斬', run: guardRun({}),
-      counter(c, e) { c.a.mvx.ctr = 1; if (KTON()) kts('F08', H.x, H.y, c.f); sl(c, { a0: -2.4, a1: 1.1, r: 1.4, w: 0.45, m: 3.0, lv: 'heavy', stun: 40, sw: 3, kt: 'M09', kfh: [[2, 'F02', 1]] }); fx(c, 0.6, 1.3, 0, 2); tag(e, '返', '#bfe0ff'); stop(8); } },
+    sheathed_retreat: { n: '幻步三閃', cat: '收', cd: 48, T: 38, d: '左、右、正面各閃一次，各斬一刀；下一擊必暴；招式 Lv3 閃身時無敵、Lv5 最後放出一道斬風波', run() { } },
+    blade_receive: { n: '踢月翻斬', cat: '收', cd: 48, T: 40, d: '踹開敵人，借力往後空翻，落地揮出斬風波追過去；招式 Lv3 發動時減傷 +15%（30 秒）、Lv5 斬風波變兩道', run() { } },
     /* r3.174.0：原「開架」跟「交鋒返脈」幾乎一樣 → 改成「見切」：前 0.25 秒內被打＝繞到背後必暴一刀＋擊暈；之後才被打＝一般格擋反擊 */
     open_guard: { n: '見切', cat: '架', cd: 36, T: 36, d: '看穿出手：架起後 0.25 秒內被打→瞬間繞到敵人背後，必暴一刀並擊暈 1 秒；太晚才被打→一般反擊；沒被打→收架補斬', run: guardRun({ col: '190,215,255' }),
       counter(c, e) { c.a.mvx.ctr = 1; const perfect = H.t <= 15;

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 307_yari_rework.js
- * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
- * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  *           ・移除四個特技（回身刺、不動構、一文字、車返）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・技：一番槍（拿掉落雷，敵人頂在槍尖一路推）、槍花繚亂（改成槍影連擊：時間／距離／多方向）、
  *                 挑月（挑起→橫劈擊飛）、針山 → 一文字（沿直線貫穿、路上依序炸開）。除了奧義都沒有雷。
@@ -25,17 +25,17 @@
     ultimate_ryuga: ['天沼矛', '槍擺三下，接十連刺，最後一刺長距離穿透，連刺途中前方落下小雷', '收尾改成一道巨雷', '傷害 +25%'] };
   const MVD = {
     long_pierce: '往前衝到最近的敵人面前刺出一槍並擊退；招式 Lv3 衝刺距離 +30%、Lv5 刺穿後面的敵人',
-    tip_probe: '快速點刺兩下；招式 Lv3 變三下、Lv5 最後一下必定暴擊',
+    tip_probe: '往前小跑，邊跑邊快刺四下；招式 Lv3 變五下、Lv5 最後一下必定暴擊',
     intercept_thrust: '移到最近的敵人身邊，橫掃一擊；招式 Lv3 可移動的距離增加、Lv5 橫掃範圍加大',
-    double_thrust: '連續兩刺；招式 Lv3 變三刺、Lv5 最後一刺擊退',
+    double_thrust: '刺一槍後從敵人側邊滑過去，在背後回身再刺；招式 Lv3 背後連刺兩下、Lv5 最後一刺擊退',
     side_gap: '往側邊跳一步再刺（推搖桿上下決定方向）；招式 Lv3 側跳時無敵、Lv5 落地再多刺一槍',
-    rising_point: '由下往上挑刺，把敵人挑上空中；招式 Lv3 挑得更高、Lv5 追加一刺把空中的敵人刺落地面',
-    ground_sweep: '槍桿貼地橫掃一圈，敵人緩速；招式 Lv3 範圍 +30%、Lv5 掃中的敵人倒地',
-    shaft_break: '跳起來用槍尾往下砸，地面裂開，敵人防禦下降；招式 Lv3 降防加倍、Lv5 落地震波擊退四周',
-    focused_point: '按下後不按其他鍵、不移動就蓄力，放開（按其他鍵或移動）刺出貫穿長刺；蓄滿 0.75 秒刺擊變長並把敵人震飛；招式 Lv3 蓄力時不會被打斷、Lv5 刺兩次',
+    rising_point: '挑起敵人，自己跟著躍上去追刺；招式 Lv3 挑得更高、Lv5 追加一刺把敵人刺落地面',
+    ground_sweep: '槍身繞腰轉兩圈往前走，把周圍的敵人掃倒並緩速；招式 Lv3 範圍 +30%、Lv5 掃中倒地',
+    shaft_break: '撐竿躍上高空，槍尾朝下砸進地面，敵人防禦下降；招式 Lv3 降防加倍、Lv5 落地震波擊退四周',
+    focused_point: '轉身假退兩步，猛然回身一記長刺貫穿整排，把敵人震飛；招式 Lv3 假退時不會被打斷、Lv5 刺兩次',
     pulling_retreat: '槍鉤住前方敵人拉到身前，自己後退一步；招式 Lv3 鉤的距離 +50%、Lv5 拉回後暈眩',
-    fixed_line: '按下後不按其他鍵、不移動就一直架著槍；被打中往前刺反擊並大幅擊退；招式 Lv3 進入架勢時減傷 +15%（30 秒）、Lv5 架勢中可移動',
-    shaft_gate: '架起槍桿擋住攻擊，擋下後迴旋一掃推開四周敵人；招式 Lv3 迴旋範圍更大、Lv5 擋下時回 10 氣力' };
+    fixed_line: '插槍撐竿，從敵人頭頂飛過去，落地回身一刺；招式 Lv3 發動時減傷 +15%（30 秒）、Lv5 落地多刺一槍',
+    shaft_gate: '槍桿頂出去，剛好擋下攻擊就滑到側面迴旋一掃；沒擋到也會掃出去；招式 Lv3 迴旋範圍更大、Lv5 擋下時回 10 氣力' };
 
   function boot() { const W = G.WPN, MV2 = G.MV2, KT = G.KT, SF = G.SLASHFX, YF = G.YFX, NF = G.NDFX;
     if (!W || !W.BY || !W.BY.yari || !W.LIST || !W.slots || !MV2 || !MV2.D || !MV2.D.yari || !KT || !KT.ST || !SF || !SF.free || !YF || !YF.RUN || !NF || !NF.fly || !W.unit || !G.BUFF) return setTimeout(boot, 80);
@@ -44,15 +44,13 @@
     const U = y => SF.uAt(y), tag = (txt, col) => G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: txt, t: 0, col: col || '#f3e6c0' });
     const unitAct = n => { const u = W.unit(); return u && u.act && u.act[n]; };
     /* ---------- 特效：直刺（探海長刺元件）、槍影連擊、橫掃（新刀光） ---------- */
-    function stab(c, len, ang, big, o) { o = o || {}; const k = c.hh; SF.stab('ng_C1', H.x + c.f * 0.2 * k, H.y - (o.cy || 0.55) * k, c.f, len * k, ang || 0, { big: big || 1, life: 360, yr: o.yr }); }   /* r3.741.0 o.yr＝交接圖號（外形照長槍交接，畫法走原本刀光） */   /* r3.528.0：跟刀光同一套上色 */
+    function stab(c, len, ang, big, o) { o = o || {}; const k = c.hh; SF.stab('ng_C1', H.x + c.f * 0.2 * k, H.y - (H.hop || 0) - (o.cy || 0.55) * k, c.f, len * k, ang || 0, { big: big || 1, life: 360, yr: o.yr }); }   /* r3.741.0 o.yr＝交接圖號（外形照長槍交接，畫法走原本刀光） */   /* r3.528.0：跟刀光同一套上色 */
     function combo(c, len, ang) { const k = c.hh, y = H.y; SF.stab('yr_combo', H.x + c.f * Math.cos(ang) * 0.15 * k, y - 0.55 * k + Math.sin(ang) * 0.1 * k, c.f, len * k, ang + rnd(-0.06, 0.06), { yr: 'S02', sy: rnd(0.3, 0.42), life: 200, sx0: 0.35, fl: Math.random() < 0.5, noFx: Math.random() < 0.7 }); }
     const sweep = (c, o) => SF.free(Object.assign({ x: H.x, y: H.y, f: c.f, cy: 0.5, sq: 0.36, rot: 0, r: 1.6, w: 0.36, dur: 5, life: 16, trail: 2.8, lv: 'heavy' }, o));
     const line = (c, o) => c.hit(Object.assign({ shape: 'line', len: 2.0, w: 0.4, m: 1.0, lv: 'mid', kind: 'pierce' }, o)) || [];
     const ST = c => KT.ST(c), S0 = c => { const m = c.a.mvx; if (m._s === undefined) m._s = Math.max(2, Math.min(ST(c), c.a.T - 3)); return m._s; };
     const swap = (c, n) => { const m = c.a.mvx; if (!m._r) { m._r = 1; const r = unitAct(n); if (r) c.a.r = r; } };
     const nearF = (c, R) => { let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e) || e.delay > 0) continue; const dx = (e.x - H.x) * c.f, d = Math.hypot(e.x - H.x, (e.y - H.y) * 1.5); if (dx > -0.2 * c.hh && d < R * c.hh && d < bd) { bd = d; b = e; } } return b; };
-    let OTH = 0; { const hs0 = G.heroStep; G.heroStep = function () { OTH = !!(IN.atk || IN.skA || IN.skB || IN.ult || IN.c1 || IN.c2 || IN.c3 || IN.m1 || IN.m2); return hs0.apply(this, arguments); }; }
-    const moving = () => Math.abs(IN.mx || 0) + Math.abs(IN.my || 0) > 0.2;
 
     /* ================= 特技移除、說明 ================= */
     const clean = () => { const L = W.LIST.find(x => x.id === 'yari'), B = W.BY.yari;
@@ -109,59 +107,80 @@
             else { G.SLASHFX.fxSpr('ng_E3', x, y0 - 0.5 * k, { life: 380, s: 0.4, mode: 'lighter', a: 0.95, ink: 0.45 }); NF.dust(x, y0, k, 0.6); if (lv >= 7) c.hit({ shape: 'circle', x, y: y0, r: 0.9, m: 0.4, lv: 'mid', kind: 'pierce' }); shake(2); } }); } } };
 
     /* ================= 招式 ================= */
+    const MX = MV2.mx;
+    /* 一刺：槍芒（外形不變）＋一道收尖的刺擊光，讓每一刺都看得清楚 */
+    const poke = (c, len, ang, big, o) => { stab(c, len, ang, big, o); const k = c.hh, y = H.y - (H.hop || 0) - 0.55 * k, a = ang || 0; if (SF.hasIm('ep_SL6')) G.SLASHFX.fxSpr('ep_SL6', H.x + c.f * (0.35 + len * 0.5) * k * Math.cos(a), y + Math.sin(a) * (0.35 + len * 0.5) * k, { f: c.f, rot: a * c.f, life: 210, s: NF.wide('ep_SL6', (len + 0.2) * k, H.y), sy: 0.9 * (big || 1), sx0: 0.45, sx1: 1.08, mode: 'lighter', a: 0.8, ink: 0.35 }); };
     const RUN = {
       long_pierce(c, t) { swap(c, 'dash_attack'); const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         if (t <= 1 || m.tx === undefined) { const e = nearF(c, 2.8 * (L >= 3 ? 1.3 : 1)); m.tx = e ? e.x - c.f * (1.0 + 0.2 * (e.ratio || 1)) * k : H.x + c.f * 1.6 * k * (L >= 3 ? 1.3 : 1); }
         if (t < s) { const u = 1 / Math.max(1, s - t), nx = H.x + (m.tx - H.x) * u; if ((m.tx - H.x) * c.f > 0 && SC.walkable(nx, H.y)) H.x = nx; if (t % 2) c.ghost(8); }
         if (t === s) { const e = nearF(c, 3.2); let len = 2.2; if (L < 5 && e) len = Math.min(2.4, Math.abs(e.x - H.x) / k + 0.15); else if (L >= 5) len = 3.0; stab(c, len, 0, 1.2, { yr: 'M01' }); line(c, { len, m: 1.2, lv: 'heavy', kb: 2.2 }); NF.dust(H.x, H.y, k, 0.5); } },
-      tip_probe(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 3 : 2; if (t === 1) c.a.T = Math.max(c.a.T, s + (n - 1) * 6 + 8);
-        for (let i = 0; i < n; i++) if (t === s + i * 6) { const a = [-0.06, 0.08, -0.02][i]; stab(c, 1.8, a, 0.9, { yr: 'M02' }); line(c, { len: 1.8, ang: a, m: 0.6, lv: 'light', crit: L >= 5 && i === n - 1 }); } },
+      /* 追步連點：往前小跑，邊跑邊快刺；Lv3 五下、Lv5 最後一下必暴 */
+      tip_probe(c, t) { const L = lv(), k = c.hh, n = L >= 3 ? 5 : 4, S = 5, g = 5, E = S + (n - 1) * g; if (t === 1) { MX.len(c, E + 14, E + 5); NF.dust(H.x, H.y, k, 0.6); }
+        if (t < E) { MX.adv(c, 0.095, 0.95); if (t % 5 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.4); if (t % 4 === 0) c.ghost(7); c.hop(Math.abs(Math.sin(t / 5 * PI)) * 0.05); } else c.hop(0);
+        const q = t < S ? 0.1 + t / S * 0.2 : t < E ? 0.32 + ((t - S) % g) / g * 0.25 : 0.4 + (t - E) / 14 * 0.6; c.clip(t < E ? 'tip_probe' : 'thrust', q); c.body(t < E + 3 ? 0.12 : 0);
+        for (let i = 0; i < n; i++) if (t === S + i * g) { const last = i === n - 1, a = [-0.07, 0.06, -0.03, 0.08, 0][i]; poke(c, last ? 2.1 : 1.8, last ? 0 : a, last ? 1.1 : 0.9, { yr: last ? 'M01' : i % 2 ? 'S02' : 'M02' }); line(c, { len: last ? 2.1 : 1.8, ang: last ? 0 : a, w: 0.6, m: last ? 0.8 : 0.4, lv: last ? 'mid' : 'light', crit: L >= 5 && last }); if (last) { stop(4); shake(2); } } },
       intercept_thrust(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), k = c.hh, m = c.a.mvx;
         if (m.tx === undefined) { const e = nearF(c, L >= 3 ? 3.4 : 2.4); m.tx = e ? e.x - c.f * 0.8 * k : H.x; m.ty = e ? e.y : H.y; }
         if (t < s) { const u = 1 / Math.max(1, s - t), nx = H.x + (m.tx - H.x) * u, ny = H.y + (m.ty - H.y) * u; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (t % 2) c.ghost(8); }
         if (t === s) { const R = L >= 5 ? 2.1 : 1.6; sweep(c, { a0: -2.6, a1: 1.0, r: R * 0.95, yrs: 'M03' }); c.hit({ shape: 'sector', r: R, arc: 2.7, m: 1.2, lv: 'heavy', kind: 'cut', kb: 1.4 }); NF.dust(H.x + c.f * 0.6 * k, H.y, k, 0.6); } },
-      double_thrust(c, t) { const s = S0(c), L = lv(), n = L >= 3 ? 3 : 2; if (t === 1) c.a.T = Math.max(c.a.T, s + (n - 1) * 7 + 8);
-        for (let i = 0; i < n; i++) if (t === s + i * 7) { const last = i === n - 1, a = [-0.08, 0.1, 0][i]; stab(c, 2.0, a, last ? 1.2 : 1, { yr: last ? 'M01' : 'M04' }); line(c, { len: 2.0, ang: a, m: 0.8, lv: last ? 'heavy' : 'mid', kb: last && L >= 5 ? 2.4 : 0 }); } },
+      /* 穿身雙刺：刺一槍，從敵人側邊滑過去，在背後回身再刺；Lv3 背後連刺兩下 */
+      double_thrust(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, A = 5, B = 20, C = 27;
+        if (t === 1) { MX.len(c, L >= 3 ? 44 : 37, L >= 3 ? 33 : 26); m.g0 = MX.goal(c, { gap: 1.0, D: 0.3, max: 0.7, X: 2.6, Y: 0.9 }); } MX.to(c, t, 1, A - 1, m.g0.x, m.g0.y);
+        if (t === A) { poke(c, 2.0, 0, 1, { yr: 'M04' }); line(c, { len: 2.0, w: 0.6, m: 0.8, lv: 'mid', stun: 40 }); stop(3); } if (t === A + 4) { m.g = MX.goal(c, { past: 0.95, D: 1.7, max: 3.0, X: 2.6, Y: 1.0 }); m.y0 = H.y; m.dy = SC.walkable(H.x + c.f * k, H.y + 0.5 * k) ? 1 : -1; }
+        if (m.g && t >= A + 4 && t <= B - 4) { MX.to(c, t, A + 4, B - 4, m.g.x, m.g.y); const q = (t - A - 4) / (B - 8 - A), oy = m.dy * Math.sin(q * PI) * 0.4 * k, d = oy - (m.oy || 0); if (SC.walkable(H.x, H.y + d)) { H.y += d; m.oy = oy; } c.inv(2); if (t % 2) c.ghost(9); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.5); }
+        if (t === B - 3) { c.turn(-c.f); NF.dust(H.x, H.y, k, 0.8); } c.body(t < A ? 0.06 : t < B - 3 ? 0.18 : 0.06, 1, t > A + 3 && t < B - 3 ? 0.9 : 1); MX.seg(c, t, [[1, A, 'double_thrust', 0.03, 0.18], [A, A + 4, 'double_thrust', 0.22, 0.32], [A + 4, B - 3, 'slide', 0.2, 0.7], [B - 3, B, 'thrust', 0.15, 0.36], [B, C, 'thrust', 0.42, 0.7], [C, 99, 'thrust', 0.42, 1]]);
+        const back = (last) => { poke(c, 2.2, last ? 0 : -0.04, 1.2, { yr: last ? 'M01' : 'M05' }); line(c, { len: 2.2, w: 0.6, m: last && L >= 3 ? 0.9 : 1.1, lv: 'heavy', kb: last && L >= 5 ? 2.4 : 0 }); stop(5); shake(3); }; if (t === B) back(L < 3); if (L >= 3 && t === C) back(1); },
       side_gap(c, t) { const s = S0(c), L = lv(), m = c.a.mvx;
         if (m.dy === undefined) { m.dy = (IN.my || 0) < -0.2 ? -1 : (IN.my || 0) > 0.2 ? 1 : (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); if (L >= 5) c.a.T = Math.max(c.a.T, s + 10); }
         if (t < s) { c.move(0.01, m.dy * 0.045); if (L >= 3) c.inv(3); if (t % 2) c.ghost(8); }
-        if (t === s) { stab(c, 2.0, 0, 1.1, { yr: 'M05' }); line(c, { len: 2.0, w: 0.7, m: 1.1, lv: 'heavy' }); }
-        if (L >= 5 && t === s + 8) { stab(c, 2.0, 0.06, 1, { yr: 'S02' }); line(c, { len: 2.0, w: 0.7, ang: 0.06, m: 0.7, lv: 'mid' }); } },
-      rising_point(c, t) { const s = S0(c), L = lv(), m = c.a.mvx; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 18);
-        if (t === s) { stab(c, 2.0, -0.6, 1.1, { yr: 'M06' }); m.up = line(c, { len: 2.0, ang: -0.6, w: 0.6, m: 1.0, lv: 'heavy', kind: 'cut' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 1.5 : 1.0); }
-        if (L >= 5 && t === s + 14 && m.up) { stab(c, 2.0, -0.3, 1.2, { yr: 'M06' }); stop(6); shake(5); for (const e of m.up) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; G.hitN(c.a, () => G.damageOni(e, 0.8 * c.mul, true, false)); c.later(4, () => { NF.dust(e.x, e.y, K(e.y), 0.7); e.stun = Math.max(e.stun || 0, 40); }); } } },
-      ground_sweep(c, t) { swap(c, 'sweep'); const s = S0(c), L = lv(), k = c.hh, R = L >= 3 ? 2.1 : 1.6;
-        if (t === s) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.3, cy: 0.25, dur: 7, life: 18, trail: 3.6, yrs: 'M07' }); NF.dust(H.x, H.y, k, R / 1.4);
-          for (const e of c.hit({ shape: 'circle', r: R, m: 1.1, lv: 'mid', kind: 'cut', slow: 40 }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#f3e6c0'); } } },
-      shaft_break(c, t) { const s = S0(c), L = lv(), k = c.hh; if (t === 1 && L >= 5) c.a.T = Math.max(c.a.T, s + 10);
-        if (t === s) { const x = H.x + c.f * 0.85 * k, y = H.y; sweep(c, { a0: -1.9, a1: 1.1, r: 1.4, sq: 0.9, rot: -0.1, w: 0.4, dur: 4 }); NF.split(x, y, k, 1.1); stop(7); shake(5);
-          c.hit({ shape: 'circle', x, y, r: 1.2, m: 1.4, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 40 : 20 });
-          if (L >= 5) c.later(6, () => { NF.dust(x, y, k, 1.5); NF.chips(x, y, k, 1.2); for (const e of c.hit({ shape: 'circle', x, y, r: 2.0, m: 0.6, lv: 'heavy', kind: 'blunt' }) || []) { e.kb = Math.sign(e.x - x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); } shake(4); }); } },
-      focused_point(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, FULL = 45;
-        if (!m.mode) { m.mode = 'ch'; m.ch = 0; const r = unitAct('charge'); if (r) c.a.r = r; }
-        if (m.mode === 'ch') { if (t > 4 && (OTH || moving()) || m.ch >= FULL) { m.mode = 'go'; m.g0 = t; m.full = m.ch >= FULL; const r = unitAct('thrust'); if (r) c.a.r = r; m.s1 = Math.max(3, Math.min(KT.ST(c), 14)); c.a.T = t + m.s1 + 14 + (L >= 5 ? 10 : 0); }
-          else { m.ch++; c.a.T = t + 30; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 500; c.a.animMs = Math.min(nat - 1, m.ch * TK); if (L >= 3) G.BUFF.add('armor', 1, 4);
-            if (m.ch % 10 === 0) NF.dust(H.x, H.y, k, 0.3 + m.ch / FULL * 0.5); if (m.ch === FULL - 1) { tag('蓄滿！'); G.KF.mine(() => G.KF.light(H.x, H.y, 1.0, 16, 0.5, 0.5)); } return; } }
-        const u = t - m.g0; c.a.animMs = u * TK; const len = m.full ? 4.2 : 2.6;
-        const go = (mm, a) => { stab(c, len, a, m.full ? 1.6 : 1.2, m.full ? {} : { yr: 'A02' }); const hs = line(c, { len, ang: a, m: mm * (m.full ? 1.6 : 1), lv: 'heavy', kb: m.full ? 0 : 2.0 }); if (m.full) for (const e of hs) NF.fly(e, 1.3, 3.0, c.f); stop(m.full ? 10 : 7); shake(m.full ? 7 : 4); };
-        if (u === m.s1) go(1.9, 0); if (L >= 5 && u === m.s1 + 10) go(1.1, 0.05); },
+        if (t === s) { poke(c, 2.0, 0, 1.1, { yr: 'M05' }); line(c, { len: 2.0, w: 0.7, m: 1.1, lv: 'heavy' }); }
+        if (L >= 5 && t === s + 8) { poke(c, 2.0, 0.06, 1, { yr: 'S02' }); line(c, { len: 2.0, w: 0.7, ang: 0.06, m: 0.7, lv: 'mid' }); } },
+      /* 挑穗追天：挑起敵人，自己跟著躍上去追刺；Lv5 再一刺把人釘回地面 */
+      rising_point(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 8, D = L >= 5 ? 34 : 30, top = L >= 3 ? 1.45 : 1.15;
+        if (t === 1) { MX.len(c, D + 8, D + 1); m.g = MX.goal(c, { gap: 0.95, D: 0.5, max: 1.2, X: 2.6, Y: 0.9 }); } MX.to(c, t, 1, U - 2, m.g.x, m.g.y); MX.jump(c, t, U + 1, D, top); if (t > U && t < D && t % 4 === 0) c.ghost(11);
+        MX.seg(c, t, [[1, U, 'rising_point', 0.05, 0.36], [U, U + 6, 'rising_point', 0.42, 0.65], [U + 6, U + 10, 'thrust', 0.2, 0.36], [U + 10, D - 6, 'thrust', 0.42, 0.7], [D - 6, D, 'fall', 0.2, 0.5], [D, 99, 'land', 0.1, 1]]); c.body(t < U ? 0.12 : t < U + 7 ? -0.3 : t < D - 6 ? -0.25 : 0, 1, t >= D && t < D + 5 ? 0.88 : 1);
+        if (t === U) { poke(c, 2.0, -0.7, 1.15, { yr: 'M01' }); m.up = line(c, { len: 2.0, ang: 0, w: 0.6, m: 0.9, lv: 'heavy', kind: 'cut' }); for (const e of m.up) KT.lift && KT.lift(e, L >= 3 ? 2.0 : 1.4); NF.dust(H.x + c.f * 0.8 * k, H.y, k, 1.0); stop(4); shake(3); }
+        const air = (a, len, mm, yr) => { poke(c, len, a, 1.1, { yr }); for (const e of m.up || []) if (alive(e) && Math.abs(e.x - H.x) < 2.8 * k) { G.hitN(c.a, () => G.damageOni(e, mm * c.mul, true, false)); G.VX.impact(e, 'heavy', 'pierce'); } stop(4); shake(3); };
+        if (t === U + 10) air(-0.55, 2.0, 0.6, 'M05'); if (L >= 5 && t === U + 18) { air(0.5, 2.0, 0.8, 'M01'); for (const e of m.up || []) if (alive(e)) { e.lzv = -Math.abs(e.lzv || 0) - 26; c.later(4, () => { NF.split(e.x, e.y, K(e.y), 0.9); e.stun = Math.max(e.stun || 0, 40); }); } } if (t === D) { NF.dust(H.x, H.y, k, 1.0); shake(2); } },
+      /* 盤槍掃：槍身繞腰轉兩圈往前走，把周圍掃倒 */
+      ground_sweep(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, R = L >= 3 ? 2.1 : 1.65, A = 8, B = 19;
+        if (t === 1) { MX.len(c, 36, 26); m.f0 = c.f; } if (t < B) { MX.adv(c, 0.055, 0.7); if (t % 4 === 0) NF.dust(H.x, H.y, k, 0.55); } if (t >= A - 2 && t < B + 4 && t % 4 === 0) { m.sf = -(m.sf || m.f0); H.face = m.sf; } if (t === B + 4) c.turn(m.f0);
+        const go = (id, mm) => { H.face = m.f0; c.a.face0 = m.f0; sweep(c, { a0: PI, a1: -PI * 1.02, r: L >= 3 ? 1.65 : 1.4, sq: 0.3, cy: 0.35, dur: 7, life: 18, trail: 3.6, yrs: id }); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); NF.shockDust(H.x, H.y, k, R / 2.1); for (const e of c.hit({ shape: 'circle', r: R, m: mm, lv: 'mid', kind: 'cut', slow: 40 }) || []) if (L >= 5) { e.stun = Math.max(e.stun || 0, 70); KT.lift && KT.lift(e, 0.25); KT.tag && KT.tag(e, '倒地', '#f3e6c0'); } stop(3); shake(3); };
+        if (t === A) go('M07', 0.75); if (t === B) go('A09', 0.85); MX.seg(c, t, [[1, A, 'ground_sweep', 0.05, 0.36], [A, B, 'ground_sweep', 0.42, 0.58], [B, 99, 'ground_sweep', 0.46, 1]]); c.body(t < B ? 0.06 : 0, 1, t < B + 4 ? 0.95 : 1); },
+      /* 天墜石突：撐竿躍上高空，槍尾朝下砸進地面；Lv5 落地震波擊退四周 */
+      shaft_break(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 6, D = 28;
+        if (t === 1) { MX.len(c, L >= 5 ? 48 : 42, L >= 5 ? 38 : 33); m.g = MX.goal(c, { gap: 0.4, D: 1.3, max: 2.4, X: 3.2, Y: 1.0 }); if (G.FXREAD && G.FXREAD.landPrev) G.FXREAD.landPrev(m.g.x + c.f * 0.4 * k, m.g.y, D); } if (t === U - 1) { NF.dust(H.x + c.f * 0.4 * k, H.y, k, 1.2); NF.split(H.x + c.f * 0.4 * k, H.y, k, 0.5); }
+        MX.to(c, t, U, D - 3, m.g.x, m.g.y); MX.jump(c, t, U, D, 2.0); if (t > U && t < D - 4) { c.inv(2); if (t % 4 === 0) c.ghost(12); }
+        MX.seg(c, t, [[1, U, 'shaft_break', 0.03, 0.15], [U, U + 8, 'jump_start', 0.7, 1], [U + 8, D - 3, 'shaft_break', 0.12, 0.34], [D - 3, D, 'shaft_break', 0.36, 0.44], [D, 99, 'shaft_break', 0.5, 1]]); c.body(t < U ? 0.15 : t < U + 9 ? -0.35 : t < D - 3 ? -0.1 : t < D + 4 ? 0.1 : 0, 1, t >= D && t < D + 8 ? 0.84 : 1);
+        if (t === D) { const x = H.x + c.f * 0.4 * k, y = H.y; m.p = [x, y]; NF.bash(x, y, k, c.f, 1.4, 0.15); NF.split(x, y, k, 1.55); NF.heave(x, y, k, 0.75); NF.impact(x, y, k, 1.2); stop(9); shake(8); c.hit({ shape: 'circle', x, y, r: 1.4, m: 1.7, lv: 'heavy', kind: 'blunt', def: L >= 3 ? 40 : 20 }); }
+        if (L >= 5 && t === D + 6) { const [x, y] = m.p; NF.shockDust(x, y, k, 1.5); NF.chips(x, y, k, 1.3); shake(5); for (const e of c.hit({ shape: 'circle', x, y, r: 2.1, m: 0.7, lv: 'heavy', kind: 'blunt' }) || []) e.kb = Math.sign(e.x - x || c.f) * 2.6 * K(e.y) / 6 / (e.ratio || 1); } },
+      /* 回馬槍：轉身假退兩步，猛然回身一記長刺貫穿整排；Lv3 假退時不會被打斷、Lv5 刺兩次 */
+      focused_point(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, B = 15, C = 20, E2 = C + 11, big = 4.2;
+        if (t === 1) { MX.len(c, L >= 5 ? 56 : 44, L >= 5 ? 45 : 34); m.f0 = c.f; const e = MX.tgt(c, 4.5, 1.2, 0.3); m.ty = e ? e.y : H.y; c.turn(-m.f0); } if (t < C && L >= 3) G.BUFF.add('armor', 1, 4);
+        if (t >= 2 && t < B - 2) { c.move(0.095, 0); c.hop(Math.abs(Math.sin((t - 2) / 5.5 * PI)) * 0.08); if (t === 7 || t === 12) NF.dust(H.x, H.y, k, 0.7); } if (t === B - 2) c.hop(0); if (t === B) { c.turn(m.f0); NF.dust(H.x, H.y, k, 1.1); G.KF.mine(() => G.KF.light(H.x, H.y, 0.9, 12, 0.5, 0.5)); }
+        MX.lane(c, t, B, C - 1, m.ty); MX.seg(c, t, [[1, B - 2, 'run', 0.05, 0.75], [B - 2, B, 'slide', 0.3, 0.5], [B, C, 'focused_point', 0.12, 0.36], [C, L >= 5 ? E2 - 4 : 99, 'focused_point', 0.42, L >= 5 ? 0.62 : 1], [E2 - 4, E2, 'thrust', 0.15, 0.36], [E2, 99, 'thrust', 0.42, 1]]); c.body(t < B ? 0.16 : t < C ? -0.16 : t < C + 8 ? 0.16 : 0, t >= C && t < C + 5 ? 1.05 : 1, 1);
+        const go = (mm, a, last) => { if (last < 2) { const e = MX.tgt(c, 3.2, 1.0, 0), room = e ? Math.max(0, (e.x - H.x) * c.f / k - 0.9) : 1.1; for (let j = 1; j <= 4; j++) c.later(j, () => c.move(Math.min(1.1, room) / 4, 0)); } poke(c, big, a, 1.5, { yr: 'M01' }); NF.cone(H.x + c.f * 1.5 * k, H.y - 0.55 * k, k, c.f, 1, 0.4); const hs = line(c, { len: big, ang: a, w: 0.8, m: mm, lv: 'heavy' }); if (last) for (const e of hs) NF.fly(e, 1.2, 3.0, c.f); NF.dust(H.x, H.y, k, 1.2); stop(9); shake(7); };
+        if (t === C) go(2.4, 0, L < 5 ? 1 : 0); if (L >= 5 && t === E2) go(1.5, 0.03, 2); },
       pulling_retreat(c, t) { swap(c, 'backstep'); const s = S0(c), L = lv(), k = c.hh;
-        if (t === s) { const len = L >= 3 ? 3.4 : 2.3; stab(c, len, 0, 1, { yr: 'A04' }); const hs = line(c, { len, w: 0.5, m: 1.0, lv: 'mid', stun: L >= 5 ? 60 : 20 }), f = c.f, x0 = H.x;
+        if (t === s) { const len = L >= 3 ? 3.4 : 2.3; poke(c, len, 0, 1, { yr: 'A04' }); const hs = line(c, { len, w: 0.5, m: 1.0, lv: 'mid', stun: L >= 5 ? 60 : 20 }), f = c.f, x0 = H.x;
           for (const e of hs) { if (e.boss || e.bb) continue; for (let j = 1; j <= 8; j++) c.later(j, () => { if (!alive(e)) return; const tx = H.x + f * 0.75 * k; if (SC.walkable(e.x + (tx - e.x) * 0.35, e.y)) e.x += (tx - e.x) * 0.35; e.y += (H.y - e.y) * 0.3; e.kb = 0; }); }
-          for (let j = 1; j <= 6; j++) c.later(j, () => { const nx = H.x - f * 0.5 * k / 6; if (SC.walkable(nx, H.y)) H.x = nx; }); if (L >= 5) for (const e of hs) KT.tag && KT.tag(e, '暈', '#f3e6c0'); } } };
+          for (let j = 1; j <= 6; j++) c.later(j, () => { const nx = H.x - f * 0.5 * k / 6; if (SC.walkable(nx, H.y)) H.x = nx; }); if (L >= 5) for (const e of hs) KT.tag && KT.tag(e, '暈', '#f3e6c0'); } },
+      /* 撐竿越：插槍撐竿，從敵人頭頂飛過去，落地回身一刺；Lv5 再補一槍 */
+      fixed_line(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, U = 6, D = 26, S = D + 6, S2 = S + 8;
+        if (t === 1) { MX.len(c, L >= 5 ? S2 + 14 : S + 14, L >= 5 ? S2 + 5 : S + 5); m.g = MX.goal(c, { past: 0.95, D: 2.0, max: 3.4, X: 3.0, Y: 1.0 }); if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%'); } } if (t === U - 1) { NF.dust(H.x + c.f * 0.4 * k, H.y, k, 1.2); NF.split(H.x + c.f * 0.45 * k, H.y, k, 0.55); shake(2); }
+        MX.to(c, t, U, D - 1, m.g.x, m.g.y, 1); MX.jump(c, t, U, D, 1.75); if (t > U && t < D) { c.inv(2); if (t % 3 === 0) c.ghost(12); } if (t === D) { NF.dust(H.x, H.y, k, 1.1); shake(3); } if (t === D + 2) c.turn(m.g.e ? Math.sign(m.g.e.x - H.x) || -c.f : c.f);
+        const q = MX.cl((t - U) / (D - U)); c.body(t < U ? 0.12 : t < D ? -0.5 + q * 0.8 - Math.sin(q * PI) * 0.6 : t < S ? 0 : 0.1, 1, t >= D && t < D + 5 ? 0.86 : 1); MX.seg(c, t, [[1, U, 'fixed_line', 0.1, 0.4], [U, D - 4, 'jump_start', 0.7, 1], [D - 4, D, 'fall', 0.2, 0.5], [D, S - 3, 'land', 0.2, 0.7], [S - 3, S, 'thrust', 0.2, 0.36], [S, L >= 5 ? S2 - 3 : 99, 'thrust', 0.42, L >= 5 ? 0.6 : 1], [S2 - 3, S2, 'thrust', 0.3, 0.38], [S2, 99, 'thrust', 0.42, 1]]);
+        const go = (yr, mm, last) => { poke(c, 2.4, 0, 1.2, { yr }); line(c, { len: 2.4, w: 0.6, m: mm, lv: 'heavy', kb: last ? 1.6 : 0 }); stop(6); shake(4); }; if (t === S) go('M01', 1.8, L < 5); if (L >= 5 && t === S2) go('M04', 1.0, 1); } };
 
-    /* 槍衾：架槍蓄勢（不按鍵不移動維持）→ 被打往前刺反擊；Lv3 減傷、Lv5 可移動 */
-    const FL = function (c, t) { const m = c.a.mvx, L = lv(); m.t = t;
-      if (!m.mode) { m.mode = 'hold'; const r = unitAct('guard'); if (r) c.a.r = r; if (L >= 3) { G.BUFF.add('dr', 15, 1800); tag('減傷 +15%'); } }
-      if (m.mode === 'hold') { const mv = moving(); if (t > 4 && (OTH || (mv && L < 5))) { c.a.T = t; c.a.animMs = undefined; return; }
-        c.a.T = t + 12; const nat = (c.a.r && G.ANIM && G.ANIM.dur) ? G.ANIM.dur(c.a.r) : 600; c.a.animMs = Math.min(nat - 1, t * TK);
-        if (mv && L >= 5) { const sp = K(H.y) * 0.025, nx = H.x + (IN.mx || 0) * sp, ny = H.y + (IN.my || 0) * sp * 0.6; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } if (Math.abs(IN.mx || 0) > 0.2) { H.face = Math.sign(IN.mx); c.a.face0 = H.face; } } return; }
-      if (m.mode === 'ctr') { const u = t - m.c0; c.a.animMs = u * TK; if (u === 8) { stab(c, 2.6, 0, 1.4, { yr: 'A06' }); line(c, { len: 2.6, w: 0.5, m: 1.7, lv: 'heavy', kb: 3.0, stun: 30 }); stop(8); shake(5); } } };
-    const FLC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = m.t || 1; const r = unitAct('counter'); if (r) c.a.r = r; c.a.T = m.c0 + 30; KT.tag && KT.tag(e, '返', '#f3e6c0'); };
-    /* 柄受：架起槍桿（固定時間）→ 擋下後迴旋一掃推開四周；Lv3 範圍更大、Lv5 回 10 氣 */
-    const SG = function (c, t) { const m = c.a.mvx; if (!m.init) { m.init = 1; c.a.T = Math.max(c.a.T, 54); } if (m.mode === 'ctr') { const u = t - m.c0, L = lv(), R = L >= 3 ? 2.1 : 1.6;
-        if (u === 4) { sweep(c, { a0: PI, a1: -PI * 1.02, r: R * 0.92, sq: 0.38, dur: 6, life: 18, trail: 3.6 }); NF.dust(H.x, H.y, c.hh, R / 1.4); for (const e of c.hit({ shape: 'circle', r: R, m: 1.4, lv: 'heavy', kind: 'cut' }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.4 * K(e.y) / 6 / (e.ratio || 1); stop(6); shake(4); } } };
-    const SGC = function (c, e) { const m = c.a.mvx; if (m.mode === 'ctr') return; m.mode = 'ctr'; m.c0 = H.t || 1; c.a.T = Math.max(c.a.T, m.c0 + 22); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣 +10'); } KT.tag && KT.tag(e, '受', '#f3e6c0'); };
+for (const id of ['tip_probe', 'double_thrust', 'rising_point', 'ground_sweep', 'shaft_break', 'focused_point', 'fixed_line']) RUN[id] = MX.from1(RUN[id]);   /* 第 1 格才開始動 */
+        /* 柄返（唯一反擊）：前 16 格槍桿頂出去接招，接到就滑到側面迴旋一掃；沒接到也會掃出去 */
+    const SG = MX.from1(function (c, t) { const m = c.a.mvx, L = lv(), k = c.hh, R = L >= 3 ? 2.15 : 1.7; m.t = t; if (t === 1) { MX.len(c, 36, 26, 0); NF.dust(H.x, H.y, k, 0.5); }
+      if (m.ctr) { const u = t - m.c0; if (u === 1) { NF.bash(H.x + c.f * 0.6 * k, H.y, k, c.f, 1.1); m.y1 = MX.okY(H.y, (SC.walkable(H.x, H.y + 0.6 * k) ? 1 : -1) * 0.5 * k); } if (u >= 1) MX.lane(c, u, 1, 6, m.y1); MX.go(c, u, 1, 6, 0.4); if (u < 7 && u % 2) c.ghost(9); MX.seg(c, u, [[0, 7, 'counter', 0.15, 0.4], [7, 99, 'ground_sweep', 0.44, 1]]);
+        if (u === 7) { sweep(c, { a0: PI, a1: -PI * 1.02, r: L >= 3 ? 1.65 : 1.4, sq: 0.38, dur: 6, life: 18, trail: 3.6, yrs: 'A09' }); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); NF.shockDust(H.x, H.y, k, R / 1.7); for (const e of c.hit({ shape: 'circle', r: R, m: 2.6, lv: 'heavy', kind: 'cut', stun: 30 }) || []) e.kb = Math.sign(e.x - H.x || c.f) * 2.6 * K(e.y) / 6 / (e.ratio || 1); stop(9); shake(6); } return; }
+      if (t === 17) { c.a.kind = 'skill'; H.st = 'skill'; H.guard = false; m.g = MX.goal(c, { gap: 0.8, D: 0.4, max: 1.1, X: 2.8, Y: 1.0 }); } MX.go(c, t, 2, 8, 0.25); if (m.g) MX.to(c, t, 17, 20, m.g.x, m.g.y); MX.seg(c, t, [[1, 17, 'shaft_gate', 0.08, 0.4], [17, 21, 'sweep', 0.2, 0.4], [21, 99, 'sweep', 0.45, 1]]); c.body(t < 9 ? 0.1 : 0);
+      if (t === 21) { sweep(c, { a0: -2.6, a1: 1.0, r: 1.6, yrs: 'M03' }); if (G.HIMP) G.HIMP.onSwing(c.a, 0, 'slash'); c.hit({ shape: 'sector', r: 1.8, arc: 2.7, m: 1.4, lv: 'heavy', kind: 'cut', kb: 1.2 }); NF.dust(H.x + c.f * 0.7 * k, H.y, k, 0.8); stop(4); shake(3); } });
+    const SGC = function (c, e) { const m = c.a.mvx; if (m.ctr || (m.t || 0) > 16) return; m.ctr = 1; m.c0 = m.t || 1; c.a.T = m.c0 + 32; if (c.a.c) c.a.c.cx = [m.c0 + 21, m.c0 + 21]; MX.keep(c, m.c0 + 14); c.inv(22); if (e) c.turn(Math.sign(e.x - H.x) || c.f); if (lv() >= 5) { const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + 10); tag('氣力 +10'); } G.KF.mine(() => G.KF.light(H.x, H.y, 1.1, 14, 0.55, 0.6)); KT.tag && KT.tag(e, '擋', '#f3e6c0'); };
     /* 秘傳（不含奧義）：169 的雷槍氣（紫色電光）改成新刺擊元件，秘傳不帶屬性 */
     { const hdOn = () => { const A = H.act; return W.curId() === 'yari' && A && A.mvx && A.mvx.hd && SF.ready(); }, Y = YF;
       const wrap = (name, alt) => { const f0 = Y[name]; if (typeof f0 !== 'function') return; Y[name] = function () { if (hdOn()) { try { return alt.apply(this, arguments); } catch (e) { } } return f0.apply(this, arguments); }; };
@@ -178,7 +197,7 @@
         return VT.apply(this, arguments); }; }
     G.YRW = Object.assign({ fixed_line: 1, shaft_gate: 1 }, RUN);
     const apply = () => { const D = MV2.D && MV2.D.yari; if (!D) return; for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
-      const g = D.fixed_line; if (g && g.run !== FL) { g.run = FL; g.counter = FLC; g.kind = 'guard'; }
+      { const d = D.fixed_line; if (d && (d.counter || d.kind)) { delete d.counter; d.kind = undefined; } }   /* 撐竿越已改成攻擊招，不留架勢 */
       const h = D.shaft_gate; if (h && h.run !== SG) { h.run = SG; h.counter = SGC; h.kind = 'guard'; } };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'yari') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }
   }

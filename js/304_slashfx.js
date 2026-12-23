@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * 版本    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * 版本    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.749.0  (2026-12-14)　新增 foe() 敵方刀光：用交接刀光素材、各自屬性與縮放，不干擾主角刀光與判定
  * 舊版    : r3.742.0  (2026-12-14)　薙刀刀光改交接外形（普攻筆觸／招式／技／秘傳；繞身迴旋照舊）
- * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -777,7 +777,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         const sx = o.s * U * (o.sx0 !== undefined ? o.sx0 + (o.sx1 - o.sx0) * e : 1) * (1 + (o.grow || 0) * q), sy = o.s * U * (o.sy || 1) * (1 + (o.grow || 0) * q), A = (o.a || 1) * (q < fi ? q / fi : 1 - Math.pow((q - fi) / (1 - fi), o.fp || 1)), w = im.width * sx, h = im.height * sy, ax = o.ax === undefined ? 0.5 : o.ax;
         ctx.translate(0, -(o.rise || 0) * q * U); if (o.fx) ctx.scale(o.fx, 1); ctx.rotate(o.rot + (o.spin || 0) * o.t); if (o.fl) ctx.scale(-1, 1);
         if (o.ink) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A * o.ink; TD(ctx, im0, o.img, EL[o.el].ink, -w * ax - w * 0.03, -h * 0.58, w * 1.06, h * 1.16); }
-        ctx.globalCompositeOperation = o.mode || 'lighter'; ctx.globalAlpha = A; TD(ctx, im0, o.img, col, -w * ax, -h / 2, w, h); }
+        ctx.globalCompositeOperation = o.mode || 'lighter'; ctx.globalAlpha = A; if (o.raw) ctx.drawImage(im0, -w * ax, -h / 2, w, h); else TD(ctx, im0, o.img, col, -w * ax, -h / 2, w, h); }   /* raw＝用圖本身的明暗（岩塊），不重新上色 */
       else if (o.k === 'wring') { ctx.globalCompositeOperation = 'source-over'; ctx.scale(1, 0.26); const r = o.r * U * (0.3 + eo3(q) * 0.9), A = (1 - q) * 0.75; ctx.lineWidth = (3 * (1 - q) + 1) * U;   /* 水／冰：貼地同心波紋 */
         ctx.globalAlpha = A * 0.6; ctx.strokeStyle = EL.water.ink; ctx.beginPath(); ctx.arc(0, 0, r + 2 * U, 0, TAU); ctx.stroke(); ctx.globalAlpha = A; ctx.strokeStyle = o.ice ? '#f2fbff' : '#bfe8ff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.globalAlpha = A * 0.6; ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0, TAU); ctx.stroke(); }
       else if (o.k === 'gzap') { if (!o.P || Math.random() < 0.5) { o.P = []; for (let j = 0; j < o.n; j++) { const an = j / o.n * TAU + rnd(-0.3, 0.3), L = rnd(90, 170) * U, pts = []; for (let k = 0; k <= 5; k++) pts.push([Math.cos(an) * L * k / 5, Math.sin(an) * L * k / 5 * 0.28]); o.P.push(zapPath(pts, 7 * U)); } }   /* 雷：落點放射狀地面電弧 */
@@ -915,10 +915,9 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     for (const id in NGS) { const n = 'ngp_' + id, im = new Image(); im.onload = () => { IM[n] = im; }; im.src = 'a/p/sx_' + n + '.png'; }
     const NGON = () => G.KTSLASH !== false && G.NGMESH !== false && !!IM.ngp_N01;
     /* 招式／秘傳：依動作照交接綁定順序取圖號（第 n 道刀光用第 n 個）；技能依刀光方向（正橫／逆橫／上撩／下劈／袈裟／整圈）取 */
-    const NGA = { gliding_wing: ['M01'], side_wave: ['M02', 'S02'], retreat_swallow: ['M03'], wide_leaf: ['M04'], fan_sweep: ['S01', 'A04', 'S01'], around_diagonal: ['M06', 'A06'], reverse_leaf: ['M07', 'A05'],
-      low_leaf: ['M08'], reverse_whirl: ['M09', 'A06'], sinking_leaf: ['A01'], upright_deny: ['A02'], wing_brace: ['A03'],
+    const NGA = { gliding_wing: ['M01'], side_wave: ['M02', 'S02'], retreat_swallow: ['M03'], 
       g_kuen: ['M04', 'S08', 'S08', 'S08'], g_ranyou: ['M02', 'M07', 'M08'], g_fuujin: ['M01', 'S03', 'P04'], g_sougetsu: ['M02', 'M04'], g_narukami: ['M04'] };
-    function ngAuto(o) { const A = G.H && G.H.act; if (!A || !NGON() || normAct() || o._rb) return null;   /* 武器殘影（ribbon）不算一道刀光、不佔順序 */ const key = (A.mvx && A.mvx.hd && A.mvx.def && A.mvx.def.id) || A.name;
+    function ngAuto(o) { const A = G.H && G.H.act; if (!A || !NGON() || normAct() || o._rb) return null; if (o.ngs) return o.ngs;   /* 招式直接指定外形 */   /* 武器殘影（ribbon）不算一道刀光、不佔順序 */ const key = (A.mvx && A.mvx.hd && A.mvx.def && A.mvx.def.id) || A.name;
       if (/^skill_/.test(key)) { const a0 = o.a0, a1 = o.a1, nr = (x, v) => Math.abs(x - v) < 0.12; if (Math.abs(a1 - a0) > 5.5) return key === 'skill_senpu' ? 'S08' : 'S07';
         if (nr(a0, -2.6) && nr(a1, 1.05)) return 'S01'; if (nr(a0, 1.05) && nr(a1, -2.6)) return 'S02'; if (nr(a0, 1.3) && nr(a1, -1.5)) return 'S03'; if (nr(a0, -1.95) && nr(a1, 1.15)) return key === 'skill_senpu' ? 'S09' : 'S04'; if (nr(a0, -2.3) && nr(a1, 0.95)) return 'S05';
         return a1 > a0 ? 'S01' : 'S02'; }
@@ -979,8 +978,8 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       ice: { ink: '22,42,56', deep: '79,179,240', mid: '159,220,255', lite: '232,247,255', ice: '200,240,255', hot: '245,252,255', fog: '190,215,235', core: '250,254,255' },
       thunder: { ink: '30,16,53', deep: '123,44,191', mid: '176,124,255', lite: '228,212,255', ice: '210,190,255', hot: '246,240,255', fog: '154,143,196', core: '248,244,255' },
       wind: { ink: '21,51,27', deep: '31,138,58', mid: '76,207,98', lite: '200,245,190', ice: '166,238,156', hot: '244,255,240', fog: '160,190,150', core: '244,255,240' } };
-    /* 光暈貼圖（T）是開機時畫死的，只換色碼不會變色 → 有屬性就換成該屬性的貼圖，沒屬性還原武器原本的 */
-    const ELT = {}, T0 = new Map(), setT = (o, el) => { if (!o || !o.T || !G.KF.mkT) return; if (!T0.has(o)) T0.set(o, o.T); o.T = el === 'none' ? T0.get(o) : ELT[el] || (ELT[el] = G.KF.mkT(KPAL[el])); };
+    /* 光暈貼圖（T）是開機時畫死的，只換色碼不會變色 → 跟著換成該屬性（沒裝屬性＝白金）的貼圖；弓的聖光金、鐵砲的火藥橙在沒裝屬性時由 HOL0／GUN0 還原 */
+    const ELT = {}, setT = (o, el) => { if (!o || !o.T || !G.KF.mkT) return; o.T = ELT[el] || (ELT[el] = G.KF.mkT(KPAL[el] || KPAL.none)); };
     let GUN0 = null;
     let palEl = null, palW = null, EMB0 = null, LAN0 = null, GAL0 = null, HOL0 = null; const palSync = () => { if (!G.SAVE.data) return; const w = wid(), EM = G.KF && G.KF.PAL && G.KF.PAL.ember; if (EM && !EMB0) EMB0 = Object.assign({}, EM);
       if (w !== 'nodachi' && palW === 'nodachi' && EM && EMB0) { Object.assign(EM, EMB0); palEl = null; }
