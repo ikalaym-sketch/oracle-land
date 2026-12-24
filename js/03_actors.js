@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
- * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -426,7 +426,7 @@ G.ONI_RATIO = 1.38;
     }
   };
   G.oniBar = function (e) { const s = SC.depth(e.y);
-    if (e.st !== 'dead' && e.hp < e.hpMax && !(G.VX && G.VX.dimT > 0 && H.act && H.act.mvx && H.act.mvx.hd)) { const w = 44 * s,   /* r3.196.0：秘傳演出時不顯示妖怪血條 */ y = e.y - G.HERO_H * e.ratio * G.EDK(e) * s - 4; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
+    if (e.st !== 'dead' && e.hp < e.hpMax * (e.tks && !e.tkGen && !e.elite && !e.bb && G.TK && G.TK.KZ && G.TK.KZ._dn ? 0.6 : 1) && !(G.VX && G.VX.dimT > 0 && H.act && H.act.mvx && H.act.mvx.hd)) { const w = 44 * s,   /* r3.196.0：秘傳演出時不顯示妖怪血條 */ y = e.y - G.HERO_H * e.ratio * G.EDK(e) * s - 4; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5);
       ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * G.hpR(e), 3); if (e.fel && G.ICO) G.ICO.drawC('ico_el_' + e.fel, e.x - w / 2 - 7, y + 1, 11); }
   };
   /* r3.420.0：主角新圖放大後，一般妖怪只放大畫面 ×1.1（受擊範圍 e.ratio 不變；頭目不套用） */
@@ -448,7 +448,7 @@ G.ONI_RATIO = 1.38;
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;   /* r3.170.0：給受擊染色用（162_fx3） */
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
     if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
-      A.whiteAt(u, fr, e.x - fr[4] * sc, e.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }
+      const s9 = sc * (fr[8] || 1); A.whiteAt(u, fr, e.x - fr[4] * s9, e.y - fr[5] * s9, fr[2] * s9, fr[3] * s9); ctx.restore(); }   /* 白閃跟本體一樣大 */
     if (!e._nobar) G.oniBar(e);   /* r3.315.0：血條抽成函式（206 受擊後仰時血條不跟著歪） */
     if (!G.FOEAI && e.st === 'atk' && e.t * TK < e.atkMs * 0.48) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.6), rr = e.ratio / 1.38, bx = G.bodyX(e); { const wx = e.x + e.face * 30, rx = 40 * (e.ratio || 1); ctx.save(); ctx.translate(wx, e.y); ctx.scale(1, 0.32); const gw = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); gw.addColorStop(0, `rgba(255,90,60,0)`); gw.addColorStop(0.75, `rgba(255,90,60,${a * 0.7})`); gw.addColorStop(1, `rgba(255,90,60,0)`); ctx.fillStyle = gw; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   /* r3.196.0：舊版預警改無外框的紅色柔光 */ ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x + e.face * (56 * Math.min(rr, 1.05) * s + bx), e.y, Math.max(24, 46 * rr) * s, 14 * s, 0, 0, 6.283); ctx.stroke(); }
   };

@@ -459,7 +459,7 @@
 "retreatLoss": 0.2,
 "capLoss": 0.3,
 "ambush": 1.3,
-"ambushT": 6,
+"ambushT": 6, "guard": 0.15, "bes": {"_說明": "存糧天數＝據點 site／分城 city／主城 cap ＋城防×def＋倉庫級數×souko；平時從共用糧倉補滿，被圍才只能吃這些；吃完每天逃 flee；守軍戰力是圍城的 sally 倍以上會殺出來；勸降每 dem 天一次；電腦戰力在 lo～hi 倍之間改用圍的；解圍後每天補回 back 天", "site": 20, "city": 40, "cap": 60, "def": 4, "souko": 4, "back": 3, "flee": 0.04, "sally": 1.25, "dem": 10, "lo": 0.85, "hi": 1.3}, "load": {"_說明": "出征帶多少：food＝基本出征糧的倍數（多帶走得慢 slow）；gold＝軍資金選項，每 per 金多買一次、最多 max 次；打敗仗被搶 loot", "food": [0.5, 1, 1.5, 2], "slow": 0.12, "gold": [0, 500, 1000, 2000, 3000, 5000], "per": 500, "max": 6, "loot": 0.5},
 "lose": [
 0.5,
 0.7
@@ -722,19 +722,7 @@
 200,
 1.5
 ],
-"rein": {
-"reach": 2,
-"part": 0.5,
-"max": 30,
-"min": 3,
-"keepCity": 10,
-"keepSite": 5,
-"calls": 2,
-"food": 30,
-"t0": 30,
-"tD": 15,
-"_說明": "424 援兵：reach 區內我方據點，每處派（駐軍−保留）×part、上限 max；每方每場 calls 次；糧 food×隊；到達 t0＋tD×距離 秒"
-},
+"rein": {"reach": 1, "part": 0.5, "max": 30, "min": 3, "keepCity": 10, "keepSite": 5, "calls": 2, "food": 30, "t0": 30, "tD": 10, "_說明": "424 援兵：day 天內走得到的我方據點（最多隔 reach 區），每處派（駐軍−保留）×part、上限 max；每方每場 calls 次；糧 food×隊；到達 t0＋tD×天數 秒", "day": 4},
 "garCap": {
 "hm": 100,
 "heiei": 100,
@@ -1224,6 +1212,7 @@
 "hero": {
 "xpWork": 30,
 "xpLord": 10,
+"xpStay": 6,
 "shuren": {
 "_說明": "修練所：選能力 +1～2；沒選的有 10%×建築等級 機率其中一項 +1；建築最高級可選 2 項；每項每人最多 10 次；花 1 命令＋金 gold×第幾次",
 "gold": 300,
@@ -1615,7 +1604,7 @@
 "k": "konida",
 "n": "小荷馱",
 "d": "出征糧",
-"u": "回合",
+"u": "日",
 "c": [
 500,
 2000,

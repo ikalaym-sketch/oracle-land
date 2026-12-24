@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/414_tk_battle_ui.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
- * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 城門城樓不再拉長
  * 說明    : 天下爭霸——戰鬥畫面。回合結束後，跟玩家有關的仗一場一場跳出「開戰」面板：
  *           雙方勢力、兵力、武將、戰力比 →「觀戰」進即時戰鬥（×1／×2／×4、我方可撤退），或「快進」直接算結果。
  *           戰場底圖：據點地圖（sites.json 的 sc，對到 a/m/ 底圖，可走範圍＝bf）；沒有地圖的用合戰地圖。
@@ -265,7 +265,7 @@ G.TK = G.TK || {};
       if (!no) U().kit.push({ x: px, y, w: cw, h: ch, t: n, f: () => { p.tac = k; } }); }); }
   /* 開戰畫面：左我方、右敵方；頭像、兵種圖示、器具與城牆圖示，不寫說明 */
   function pBattle(p) { const h = H(), b = TK.battleOf(p.p); if (!b) { TK.S.pend = TK.S.pend.filter(q => q !== p.p); W.next(); return; }
-    const pf = TK.S.pf, mineA = b.A.f === pf, sg = b.k === 'siege', title = sg ? (mineA ? '攻城：' : '守城：') + M().siteName(b.site) : (b.amb ? '攔截戰' : '野戰') + '：' + TK.D.R[b.r].n;
+    const pf = TK.S.pf, mineA = b.A.f === pf, sg = b.k === 'siege', title = sg ? (mineA ? '攻城：' : '守城：') + M().siteName(b.site) : (b.amb ? '攔截戰' : p.p.gd ? '守路戰' : '野戰') + '：' + TK.D.R[b.r].n;
     const f = h.frame(title, Math.min(620, G.LW - 40), 312), c = ctx(), P = K().P, hw = (f.w - 48 - 24) / 2, pv = sg ? (p.pv || (p.pv = BT.preview(p.p))) : null; (mineA ? [b.A, b.B] : [b.B, b.A]).forEach((sd, i) => { const x = f.x + 24 + i * (hw + 24), y = f.y + 42, col = sd.f ? TK.D.FB[sd.f].col : '#7a7468', def = sg && sd === b.B, L = (sd.H || []).slice(0, 6), s = 42;
       M().crest(x + 15, y + 14, 15, col, M().crestOf(sd.f)); G.txt(sd.f ? TK.D.FB[sd.f].n : '野武士', x + 38, y + 15, 17, P.ink, 'left', G.FONT_S, 900); G.txt(TK.teams(sd.tr) + ' 隊', x + hw, y + 15, 20, i ? P.ng : '#2f6fb0', 'right', G.FONT_S, 900);
       L.forEach((n, j) => { const px = x + j * (s + (L.length > 5 ? 4 : 5)), py = y + 36; TK.PORT.draw(n, px, py, s, s); c.strokeStyle = j ? 'rgba(90,60,30,.7)' : '#c9962e'; c.lineWidth = j ? 1 : 2.5; c.strokeRect(px, py, s, s); });   /* 金框＝總大將 */
@@ -275,6 +275,7 @@ G.TK = G.TK || {};
     const pa = TK.power(b.A, b.B), pb = TK.power(b.B, b.A), my = mineA ? pa : pb, en = mineA ? pb : pa, bx = f.x + 24, bw = f.w - 48, by = f.y + 166; c.fillStyle = '#b8483a'; G.rr(bx, by, bw, 15, 7); c.fill(); c.fillStyle = '#3f7fc4'; G.rr(bx, by, Math.max(14, bw * my / (my + en || 1)), 15, 7); c.fill(); G.txt('戰力 ' + (en ? (my / en).toFixed(1) : '∞') + ' 倍', bx + bw / 2, by + 8, 11, '#fff', 'center', G.FONT_S, 900);
     if (b.amb) { const me9 = (b.amb === 'A') === mineA; c.fillStyle = me9 ? '#2e7d32' : '#b8352a'; G.rr(bx + (me9 ? 0 : bw - 44), by - 7, 44, 16, 4); c.fill(); G.txt('伏兵', bx + (me9 ? 22 : bw - 22), by + 1.5, 11, '#fff', 'center', G.FONT_S, 900); }
     planRow(p, bx, f.y + 198, bw); let lx = bx + 22;
+    if (sg && mineA && TK.besiege && b.B.f) { const a9 = TK.S.A.find(q => q.id === p.p.a); if (a9) h.btn(f.x + f.w - 150, f.y + 8, 96, 30, '圍困', () => { TK.besiege(a9); U().toast ? U().toast('圍住了 ' + M().siteName(b.site)) : G.UI.toast('圍住了 ' + M().siteName(b.site)); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 13 }); }   /* 不打，先圍起來 */
     if (TK.REIN) { const me = mineA ? b.A : b.B, site = b.site || (TK.D.RS[b.r] || [])[0], RC = Object.assign({ calls: 2, food: 30 }, (TK.D.N.mil || {}).rein || {}), L = p.rl || (p.rl = site ? TK.REIN.cands(me.f, site, sg && mineA, []).slice(0, RC.calls) : []), off = !!TK.S.noRein;   /* 快進時戰力不足會自動調援軍：點一下開關 */
       if (L.length) { const n = L.reduce((a, q) => a + q.n, 0), y = f.y + f.h - 46; c.fillStyle = off ? 'rgba(70,48,28,.10)' : 'rgba(47,111,176,.16)'; G.rr(lx, y, 112, 32, 8); c.fill(); c.strokeStyle = off ? 'rgba(110,78,42,.4)' : '#2f6fb0'; c.lineWidth = 1.5; G.rr(lx, y, 112, 32, 8); c.stroke(); c.save(); if (off) c.globalAlpha = 0.45; K().icon('icon_st_aid', lx + 18, y + 16, 24); G.txt('援軍 ' + n + ' 隊', lx + 34, y + 17, 13, P.ink, 'left', G.FONT_S, 900); c.restore(); U().kit.push({ x: lx, y, w: 112, h: 32, t: '援軍', f: () => { TK.S.noRein = off ? 0 : 1; } }); lx += 122; } }
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);

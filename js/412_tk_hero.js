@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/412_tk_hero.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 調任武將
- * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 說明    : 天下爭霸——英雄（純邏輯，不碰畫面）。資料：a/tk/traits.json（一般 30、特殊 76）、a/tk/items.json（名物 67）。
  *           武將狀態 S.H[名]：lv 等級、xp 經驗、gr[5] 成長加值、loy 忠誠、amb 野心（隱藏）、tr[] 特性、it[] 名物、low 忠誠偏低回合數、learn 學習中。
  *           能力：TK.hs(名)＝原始＋成長＋名物＋魅力類特性（單項上限 100）。上陣時另外加「武力 +10」類（hv 的 g 範圍）。
@@ -116,7 +116,7 @@ G.TK = G.TK || {};
   TK.shurenCost = (n, x) => Math.round(SHN().gold * ((H(n).ts || 0) + 1) * (1 - (x && TK.ZONE ? TK.ZONE.val(x, 'shurenC') : 0)));   /* 第幾次修練 × 300；432 修驗町 */
   TK.shurenMax = x => SHN().max + (x && TK.ZONE && TK.ZONE.fn(x, 'shurenPlus') ? 2 : 0);
   TK.shurenOk = function (f, id, n, P) { const x = S().X[id], h = H(n), fs = S().F[f]; if (!x || x.o !== f || !x.city) return '不是自己的城'; const lv = TK.shurenLv(x); if (!lv) return '這座城沒有修練所';
-    if (!h || h.f !== f || h.cap || h.dead) return '不是我方武將'; if (h.busy || h.arm || h.learn) return '武將本回合已行動';
+    if (!h || h.f !== f || h.cap || h.dead) return '不是我方武將'; if (h.busy || h.arm || h.learn) return '武將正在忙';
     if (!P || !P.length) return '先選要修練的能力'; if (P.length > TK.shurenPick(x)) return '最多選 ' + TK.shurenPick(x) + ' 項'; const tn = h.tn || [];
     if ((h.ts || 0) >= TK.shurenMax(x)) return '修練次數已用完';   /* 每人合計 10 次（指定 2 項也算 1 次） */ if (fs.cmd <= 0) return '命令不足'; if (fs.res.gold < TK.shurenCost(n, x)) return '金不足'; return true; };
   TK.shuren = function (f, id, n, P) { const ok = TK.shurenOk(f, id, n, P); if (ok !== true) return ok; const h = H(n), fs = S().F[f], x = S().X[id];
@@ -162,20 +162,31 @@ G.TK = G.TK || {};
   TK.wildReach = (f, n) => { const h = H(n); return !!(h && h.at && TK.reachRegs(f).has(regOf(h.at))); };
   TK.wildKnown = (f, n) => !!((H(n).kn || {})[f]);
   TK.wildKnow = (f, n) => { const h = H(n); if (!h || h.f || h.dead) return; (h.kn = h.kn || {})[f] = { t: S().t, at: h.at }; };
-  TK.wildCd = (f, n) => Math.max(0, (((H(n).cd2 || {})[f]) || -99) - S().t);   /* 拜訪失敗後隔幾回合才能再去 */
+  TK.wildCd = (f, n) => TK.dLeft(((H(n).cd2 || {})[f]) || 0);   /* 拜訪失敗後隔幾天才能再去 */
   TK.wildOk = function (f, n, needKnow) { const h = H(n); if (!h || h.f || h.dead || h.cap) return '不是在野武將'; if (needKnow && !TK.wildKnown(f, n)) return '不知道他在哪裡';
-    if (!TK.wildReach(f, n)) return '他不在我方領地或相鄰的區'; const cd = TK.wildCd(f, n); if (cd > 0) return '他還不想見我們（' + cd + ' 回合）'; return true; };
+    if (!TK.wildReach(f, n)) return '他不在我方領地或相鄰的區'; const cd = TK.wildCd(f, n); if (cd > 0) return '他還不想見我們（' + cd + ' 日）'; return true; };
   TK.wildFail = (f, n) => { const h = H(n); (h.cd2 = h.cd2 || {})[f] = S().t + 6; (h.vf = h.vf || {})[f] = (h.vf[f] || 0) + 1; };
   TK.wildAt = f => Object.keys(S().H).filter(n => { const h = H(n); return !h.f && !h.cap && !h.dead && h.at && TK.wildReach(f, n) && TK.wildCd(f, n) <= 0; });
   /* 每季移動一次：一半的在野武將移到相鄰區（或同區）的據點，城、宿場、茶屋比較受歡迎；知道的人只記得最後看到的地方 */
   /* r3.825：登用後到我方的城報到（原本留在他國的據點，守城、任命都找不到人）：同區有我方據點就去那裡，否則主城 */
-  /* r3.825：調任（武將換駐地，不帶兵）：同區 1 回合，每多一區 +1 回合；途中不能派工、不能出陣；城主調走＝該城城主空缺 */
-  TK.moveEta = (from, to) => { const p = TK.path(TK.D.S[from].r, TK.D.S[to].r); return p ? Math.max(1, p.length) : 0; };
+  /* r3.825：調任（武將換駐地，不帶兵）：天數照距離（一個人走，每天約 370）；途中不能派工、不能出陣；城主調走＝該城城主空缺 */
+  TK.moveEta = (from, to) => (from === to ? 0 : TK.D.S[from] && TK.D.S[to] ? TK.tripD('', from, to, 0) : 0);
   TK.moveHero = function (f, n, to) { const s = S(), h = H(n), x = s.X[to]; if (!h || h.f !== f) return '不是我方武將'; if (!x || x.o !== f) return '目的地不是我方領地';
-    if (h.at === to) return '已經在這裡'; if (h.arm) return '出征中'; if (h.cap) return '被俘中'; if (h.mv) return '正在調任途中'; if (h.away > s.t) return '請假中'; if (h.learn) return '學習中'; if (h.busy) return '本回合已有差事';
-    const t = TK.moveEta(h.at, to); if (!t) return '到不了'; if (s.F[f].cmd <= 0) return '命令不足';
-    s.F[f].cmd--; for (const id in s.X) if (s.X[id].lord === n && id !== to) { s.X[id].lord = ''; s.X[id].dl = ''; }   /* 城主調走：原城空缺 */
-    h.mv = { to, at: s.t + t, from: h.at }; h.busy = 1; return true; };
+    if (h.at === to) return '已經在這裡'; if (h.arm) return '出征中'; if (h.cap) return '被俘中'; if (h.mv) return '正在調任途中'; if (h.away > s.t) return '請假中'; if (h.learn) return '學習中'; if (h.busy) return '正在忙別的差事';
+    const t = TK.moveEta(h.at, to); if (!t) return '到不了';
+    for (const id in s.X) if (s.X[id].lord === n && id !== to) { s.X[id].lord = ''; s.X[id].dl = ''; }   /* 城主調走：原城空缺 */
+    h.mv = { to, dd: TK.day() + t, d0: TK.day(), from: h.at }; h.busy = 1; return true; };
+  /* ---------- 使者、訪才：路上要走 ----------
+   * S.TP＝[{ id, k:'dip'｜'visit', n 使者, from, to, d0 出發日, dd 抵達日, st 0 去程｜1 到了等玩家處理｜2 回程, rd 回來那天, d 內容 }]；h.tp＝id。到了之後辦事 2 天再走回來。 */
+  TK.TRIP = { W: 2,
+    send(k, n, to, d) { const s = S(), h = H(n); if (!h || h.f !== s.pf || h.busy || h.arm || h.cap || h.learn) return '使者正在忙'; if (!TK.D.S[to]) return '找不到地方'; const t = TK.moveEta(h.at, to); if (h.at !== to && !t) return '到不了'; s.tpId = (s.tpId || 0) + 1; const q = { id: s.tpId, k, n, from: h.at, to, d0: TK.day(), dd: TK.day() + Math.max(1, t), st: 0, d: d || {} }; (s.TP = s.TP || []).push(q); h.tp = q.id; h.busy = 1; return q; },
+    get: n => (S().TP || []).find(q => q.n === n) || null, wait: () => (S().TP || []).find(q => q.st === 1) || null,
+    done(q) { q.st = 2; q.d1 = TK.day(); q.rd = TK.day() + this.W + Math.max(1, q.dd - q.d0); },
+    drop(q) { const s = S(), h = H(q.n); s.TP = (s.TP || []).filter(z => z !== q); if (h && h.tp === q.id) delete h.tp; } };
+  TK.tpLeft = h => { const q = (S().TP || []).find(z => z.id === h.tp); if (!q) return 0; const g = Math.max(1, q.dd - q.d0), d = TK.day(); return q.st === 2 ? Math.max(0, q.rd - d) : Math.max(0, q.dd - d) + TK.TRIP.W + g; };
+  TK.tripStep = function (ev) { const s = S(), day = TK.day(); for (const q of (s.TP || []).slice()) { const h = H(q.n); if (!h || h.dead || h.cap || h.f !== s.pf || h.tp !== q.id) { TK.TRIP.drop(q); continue; } if (q.st === 0 && q.dd <= day) { q.st = 1; if (!TK.defer) TK.TRIP.done(q); } else if (q.st === 2 && q.rd <= day) { TK.TRIP.drop(q); h.busy = 0; (s.fr = s.fr || []).push(q.n); ev.push(['', { k: 'arrive', n: q.n, id: h.at, bk: 1 }]); } } };
+  /* 走在路上的人（調任、使者）：給地圖畫 [{ n, from, to, k 走了幾成 }] */
+  TK.travelers = function () { const s = S(), day = TK.day(), L = []; for (const n in s.H) { const h = s.H[n]; if (h.f === s.pf && h.mv && h.mv.dd != null) L.push({ n, from: h.mv.from, to: h.mv.to, k: (day - (h.mv.d0 || day)) / Math.max(1, h.mv.dd - (h.mv.d0 || day)) }); } for (const q of s.TP || []) { if (q.st === 2) { const g = q.rd - q.d1 - TK.TRIP.W; L.push({ n: q.n, from: q.to, to: q.from, k: Math.max(0, (day - q.d1 - TK.TRIP.W) / Math.max(1, g)) }); } else L.push({ n: q.n, from: q.from, to: q.to, k: (day - q.d0) / Math.max(1, q.dd - q.d0) }); } return L; };
   TK.joinAt = function (f, n) { const h = H(n); if (!h) return; const own = TK.sitesOf(f), r = h.at && D().S[h.at] ? D().S[h.at].r : null; if (h.at && S().X[h.at] && S().X[h.at].o === f) return; const same = own.filter(id => D().S[id].r === r), c = same.find(id => S().X[id].city) || same[0] || S().F[f].capId; if (c) h.at = c; };
   /* r3.826：宿場、茶屋吸引在野武將——宿場每級 +120%、茶屋每棟 +60%（最多 ×6）；有宿場的城，兩區內的在野武將也會被吸引，而且每 6 回合多一次移動機會 */
   const pull = x => { const B = (x && x.b) || []; let sh = 0, ch = 0; for (const b of B) { if (!b) continue; if (b.k === 'shuku') sh = Math.max(sh, b.lv || 1); else if (b.k === 'chaya') ch++; } return { k: Math.min(6, 1 + 1.2 * sh + 0.6 * ch), sh }; };
@@ -192,13 +203,13 @@ G.TK = G.TK || {};
       if (!spy) continue; const V = TK.visRegs ? TK.visRegs(f) : new Set(); for (const n in s.H) { const h = s.H[n]; if (!h.f && !h.dead && !h.cap && h.at && V.has(regOf(h.at))) TK.wildKnow(f, n); } } };
   TK.visit = function (f, env, t) { const s = S().F[f], h = H(t), e = H(env);
     { const ok = TK.wildOk(f, t, f === S().pf); if (ok !== true) return ok; }
-    if (!e || e.f !== f || e.busy || e.arm) return '武將本回合已行動'; if (h.tried === S().t) return '本回合已經拜訪過'; if (s.cmd <= 0) return '命令不足';
+    if (!e || e.f !== f || e.busy || e.arm) return '武將正在忙'; if (h.tried === S().t) return '剛拜訪過'; if (s.cmd <= 0) return '命令不足';
     s.cmd--; e.busy = 1; h.tried = S().t; if (TK.gainXp) TK.gainXp(env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); if (rnd() >= TK.visitRate(f, env, t)) { TK.wildFail(f, t); return false; }
     h.f = f; h.loy = Math.round(55 + TK.hs(env)[4] * 0.3); h.low = 0; TK.joinAt(f, t); TK.hBump(); return true; };
   /* 俘虜登用（406 TK.judge 呼叫）：看勢力主魅力 */
   TK.capRate = function (by, n) { const L = D().FB[by].lead, c = TK.hs(L)[4], a = H(n).amb || 50;
     return Math.max(0.05, Math.min(0.95, 0.2 + (c - 50) / 150 + (100 - a) / 250 + TK.hireBonus(by, L) + TK.hv(L, 'hireCap', 'a'))); };
-  TK.capHire = function (by, n) { const p = S().P.find(q => q.n === n); if (p && p.tried === S().t) return '本回合已經勸過'; if (p) p.tried = S().t;
+  TK.capHire = function (by, n) { const p = S().P.find(q => q.n === n); if (p && p.tried === S().t) return '剛勸過，過幾天再說'; if (p) p.tried = S().t;
     return rnd() < TK.capRate(by, n) ? true : n + ' 拒絕登用'; };
 
   /* ---------- 學習特性 ---------- */
@@ -207,9 +218,10 @@ G.TK = G.TK || {};
   TK.learnT = n => Math.max(1, Math.round(TR().learnT * (1 - TK.hv(n, 'learnT', 'a'))));
   TK.learnOk = function (n, t) { const q = trOf(t), st = TK.hs(n); if (!q || q.c === '特殊') return '不能學'; if (H(n).tr.includes(t)) return '已經有了';
     return (TR().cats[q.c] || []).some(i => st[i] >= TR().need) ? true : '能力不足'; };
-  /* 幾回合後有空（0＝現在就能派；出征的看抵達、調任看到任、學習看剩餘、負傷請假看期滿） */
-  TK.freeIn = function (n) { const s = S(), h = H(n); if (!h || h.dead || h.cap) return 0; let t = h.busy ? 1 : 0; if (h.learn) t = Math.max(t, h.learn.left || 1); if (h.away > s.t) t = Math.max(t, h.away - s.t); if (h.hurt > s.t) t = Math.max(t, h.hurt - s.t); if (h.mv) t = Math.max(t, h.mv.at - s.t); if (h.arm) { const a = s.A.find(q => q.id === h.arm); if (a) t = Math.max(t, TK.eta(a) + 1); } return Math.max(0, t); };
-  TK.learn = function (f, n, t) { const s = S().F[f], h = H(n); if (!h || h.f !== f) return '不是我方武將'; if (h.busy || h.arm) return '武將本回合已行動'; if (h.learn) return '正在學習';
+  /* 幾天後有空（0＝現在就能派；出征的看抵達、調任看到任、學習看剩餘、負傷請假看期滿） */
+  TK.freeIn = function (n) { const s = S(), h = H(n), day = TK.day(); if (!h || h.dead || h.cap) return 0; let t = h.bz != null ? h.bz - day : h.busy && !h.arm && !h.mv && !h.learn && !h.tp && !(h.hurt > s.t) && !(h.away > s.t) ? 10 : 0; if (h.learn) t = Math.max(t, TK.learnD(h)); if (h.away > s.t) t = Math.max(t, TK.dLeft(h.away)); if (h.hurt > s.t) t = Math.max(t, TK.dLeft(h.hurt)); if (h.mv) t = Math.max(t, h.mv.dd - day); if (h.tp) t = Math.max(t, TK.tpLeft ? TK.tpLeft(h) : 1); if (h.arm) { const a = s.A.find(q => q.id === h.arm); if (a) t = Math.max(t, TK.eta(a)); } return Math.max(0, t); };
+  TK.learnD = h => (h.learn ? (h.learn.dd != null ? Math.max(1, h.learn.dd - TK.day()) : (h.learn.left || 1) * 10) : 0);   /* 學特性還要幾天 */
+  TK.learn = function (f, n, t) { const s = S().F[f], h = H(n); if (!h || h.f !== f) return '不是我方武將'; if (h.busy || h.arm) return '武將正在忙'; if (h.learn) return '正在學習';
     if (h.tr.length >= TR().max) return '最多 ' + TR().max + ' 種特性'; if (!TK.canLearnAt(n)) return '要在有研究所或校場的城'; const ok = TK.learnOk(n, t); if (ok !== true) return ok;
     const g = TK.learnCost(n); if (s.res.gold < g) return '金不足'; if (s.cmd <= 0) return '命令不足';
     s.cmd--; s.res.gold -= g; h.learn = { n: t, left: TK.learnT(n) }; h.busy = 1; return true; };
@@ -219,7 +231,6 @@ G.TK = G.TK || {};
   /* ---------- 每回合（403 endTurn：行動重置之後） ---------- */
   TK.heroTurn = function (ev) { const s = S(), season = s.t % 9 === 0; if (s.hq && s.hq.length) { ev.push(...s.hq.slice(-6)); s.hq = []; }
     for (const n in s.H) { const h = s.H[n]; if (!h.lv || h.dead) continue;
-      if (h.learn) { h.busy = 1; if (--h.learn.left <= 0) { if (h.tr.length < TR().max) h.tr.push(h.learn.n); if (h.f === s.pf) ev.push({ k: 'learn', n, t: h.learn.n }); h.learn = null; TK.hBump(); } }
       if (!h.f || h.cap || TK.isLord(n)) continue;
       if (season) { const v = TK.polV(h.f, 'hozen'); if (v) h.loy = Math.min(TK.loyCap(n), h.loy + v); }   /* 政策 領土保全 */
       if (season && h.amb >= 70) h.loy = Math.max(h.loyMin || 0, h.loy - 1);   /* 成親、還人情：忠誠下限 */

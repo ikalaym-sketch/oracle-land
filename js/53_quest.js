@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.796.0  (2026-12-18)　頭目／妖怪當委託人改用戰鬥圖待機站著：源義經、安倍晴明、道摩、河童大將、鬼女、傘妖、鎌鼬
  * 舊版    : r3.789.0  (2026-12-17)　封印門條件排除接在頭目後任務後面的主線（神社的難民、石狛犬的夜）
  * 舊版    : r3.787.0  (2026-12-17)　任務人物一定有身體：任務點是人但沒指定外觀、旁邊也沒人 → 依同名外觀／本人圖集／頭目外觀／身分通用村民補一個，跟任務點一起收；傘妖借唐傘、無名武士借骸骨兵的待機動作、仙鶴借役小角的鶴（摺翼待機）
- * 舊版    : r3.767.0  (2026-12-16)　Q.mapBusy：這張圖有進行中的任務（世界事件、世界頭目、劍豪避開用）
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -165,10 +165,12 @@
     return Q.L.some(q => q.main && q.ch >= 13 && Q.active(q.id) && q.steps[qs[q.id].s] && q.steps[qs[q.id].s].map === id && !/^hub_/.test(id)); };
   /* 自動追蹤只追主線：本傳這一章 → 本傳其他主線 → 外傳主線（人在外傳地圖時外傳排第一）。支線、委託要玩家自己按追蹤才會出現在指引（r3.834.0；原本沒有主線時會自動挑支線，右上「主線」就跟著顯示支線） */
   Q.rank = (q, c, gd) => !q.main ? -1 : q.ch >= 13 ? (gd ? 6 : 3) : 4 + (13 - (q.ch || 12)) / 20;   /* r3.511.0：本篇主線＝越早的章越優先（第十一章後日談先於第十二章） */
-  Q.pinned = function () { if (G._mainOnly) return null; /* 只問劇情本身的目標（107 story_main）：任務自己會列，不能再混進來 */ const t = TR(); if (t === 'off') return null; if (t && Q.active(t) && Q.by[t]) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
-    for (const q of Q.L) { if (!Q.active(q.id)) continue; const r = Q.rank(q, c, gd); if (r > br) { best = q; br = r; } }
+  Q.pinned = function () { if (G._mainOnly) return null; /* 只問劇情本身的目標（107 story_main）：任務自己會列，不能再混進來 */ const t = TR(); if (t === 'off') return null; const hid = q => !!(q.hideIf && q.hideIf());   /* 暫時不列的任務也不當指引目標：地圖頁和主線頁永遠是同一件事 */ if (t && Q.active(t) && Q.by[t] && !hid(Q.by[t])) return Q.by[t]; const c = HUB.cur(), gd = Q.inGd(); let best = null, br = 0;
+    for (const q of Q.L) { if (!Q.active(q.id) || hid(q)) continue; const r = Q.rank(q, c, gd); if (r > br) { best = q; br = r; } }
     return best; };
-  function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return t; }
+  /* 目標文字一律不出現括弧說明；(1／3) 這種進度留數字 */
+  Q.plain = t => String(t || '').replace(/（(\d+\s*／\s*\d+)）/g, '　$1').replace(/（[^（）]*）/g, '').replace('回神社，向小雪報告', G.XUE && G.XUE.o && SC.id !== 'hub_shrine' ? '和小雪一起回神社' : '回神社，向小雪報告').trim();   /* 小雪就在身邊時換一句；地圖頁、主線頁、任務頁都用這一份 */
+  function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return Q.plain(t); }
   Q.stepText = stepText;   /* r3.667.0：給新任務頁詳情用 */
   let gk = '', gv = null;   // 導引快取：任務／步驟／計數／地圖／標記數不變就不重算（避免每格 BFS）
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
@@ -180,16 +182,16 @@
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };
       if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; }
       return { text }; }
-    const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = text.includes(nm(to)) || !G.D.scenes[to] ? '' : '（' + nm(to) + '）';   /* r3.503.0：暫停中的步驟（不存在的地圖）不顯示地名 */
-    if (here && here === there) { const r = HUB.exitTo(to); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where, x, y, label: nm(r.p.to) + (r.steps > 1 ? '（還有 ' + r.steps + ' 張）' : '') }; } }
+    const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = '';   /* r3.840：目標只寫要找誰、做什麼，不加括弧說明（方向看箭頭） */   /* r3.503.0：暫停中的步驟（不存在的地圖）不顯示地名 */
+    if (here && here === there) { const r = HUB.exitTo(to); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where, x, y, label: nm(r.p.to) }; } }
     if (to === 'Q_field_seal_forest') { const hop = { hub_city: 'hub_shrine', hub_shrine: 'hub_mountain' }[SC.id];
-      if (hop) { const p = SC.def.portals.find(k => k.to === hop); if (p) { const [x, y] = HUB.portalXY(p); return { text: text + '（神社後山的封印禁林）', x, y, label: nm(hop) }; } }
+      if (hop) { const p = SC.def.portals.find(k => k.to === hop); if (p) { const [x, y] = HUB.portalXY(p); return { text, x, y, label: nm(hop) }; } }
       if (SC.id === 'hub_mountain') { const m = HUB.marks.find(k => k.id === 'seal'); if (m) return { text, x: m.x, y: m.y, label: m.label }; } }
-    if (SC.id === 'hub_city' && G.D.scenes[to] && G.D.scenes[to].quest) { const m = HUB.marks.find(k => k.id === 'trip:' + to); if (m) return { text: text + '（找渡口時雨）', x: m.x, y: m.y, label: '渡口・時雨（任務地點）' }; }
+    if (SC.id === 'hub_city' && G.D.scenes[to] && G.D.scenes[to].quest) { const m = HUB.marks.find(k => k.id === 'trip:' + to); if (m) return { text, x: m.x, y: m.y, label: '渡口・時雨' }; }
     if (SC.id === 'hub_city' && to === 'hub_shrine' || SC.id === 'hub_shrine' && to === 'hub_city') { const p = SC.def.portals.find(k => k.to === to); if (p) { const [x, y] = HUB.portalXY(p); return { text: text + where, x, y, label: nm(to) }; } }
     if (SC.id === 'hub_shrine') { const p = SC.def.portals.find(k => k.to === 'hub_city'); if (p) { const [x, y] = HUB.portalXY(p); return { text: text + where, x, y, label: '兩岸城' }; } }
     if (SC.id === 'hub_city') { const f = HUB.marks.find(m => m.id === 'ferry'); if (there && f) return { text: text + where + '：到渡口找時雨', x: f.x, y: f.y, label: '渡口' };
-      if (Q.trip && Q.trip[to]) { const m = HUB.marks.find(k => k.id === 'trip:' + to); if (m) return { text: text + '（找渡口時雨）', x: m.x, y: m.y, label: '渡口・時雨（任務地點）' }; } }
+      if (Q.trip && Q.trip[to]) { const m = HUB.marks.find(k => k.id === 'trip:' + to); if (m) return { text, x: m.x, y: m.y, label: '渡口・時雨' }; } }
     const stone = HUB.stoneHere(SC.id) && G.NAV && G.NAV.list.find(o => o.save); if (stone) return { text: text + where + '：先到祈願石回城', x: stone.x, y: stone.y, label: '祈願石' };
     const bk = HUB.marks.find(m => m.id === 'back'); if (bk) return { text: text + where + '：先返回', x: bk.x, y: bk.y, label: bk.label };
     if (here) { const r = HUB.exitTo(HUB.firstOf(here)); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where + '：回到本章第一站，在祈願石回城', x, y, label: nm(r.p.to) }; } }

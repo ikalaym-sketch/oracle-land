@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/436_tk_skillcards.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
- * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 說明    : 天下爭霸的招式：武將招式卡（發牌、升級、換裝、介面）＋普攻庫＋招式庫。對外只有 G.TK.CARDS；只在天下爭霸生效，劇情模式與蒼真都不經過這裡。
  *           資料：a/tk/cards.json＝每位武將的普攻、招式池、起手招（tools/tk_heroes.txt → tools/cards_build.py）。
  *           普攻庫：62 種三段連段（刀、槍、重兵器、拳腳、獸、遠距法術、射擊）。
@@ -273,27 +273,28 @@ G.TK = G.TK || {};
      * 第一步選招；第二步選出陣武將（最多 3 名、Lv30 以上才有意義但不限制）；花 1 點命令，打的是幻影，不扣兵、不影響外交。 */
     const busy = h => !!(h.arm || h.cap || h.dead || h.mv || h.hurt > (S().t || 0));
     C.hidTab = function (p, TB, onTab) { const S0 = S(), f = S0.pf, fs = S0.F[f], K = Object.keys(HID), sel = p.sel && HID[p.sel] ? p.sel : (p.sel = K[0]), z = HID[sel], open = C.hidOpen(sel);
+      const OT = Object.keys(S0.H).filter(n => S0.H[n].f !== f && !S0.H[n].dead && ((C.HB[n] || {}).hid || []).includes(sel)).sort((a, b) => (S0.H[a].f ? 1 : 0) - (S0.H[b].f ? 1 : 0) || (TK.wildKnown(f, b) ? 1 : 0) - (TK.wildKnown(f, a) ? 1 : 0));   /* 我方沒人能學時：外面誰會 */
       const fit = q => (TK.heroesOf(f) || []).filter(n => ((C.HB[n] || {}).hid || []).includes(q));
       if (p.step === 1) { const L = (TK.heroesOf(f) || []).filter(n => !busy(H(n))).sort((a, b) => (H(b).lv || 1) - (H(a).lv || 1)); p.pick = (p.pick || []).filter(n => L.includes(n));
         const rows = L.map(n => ({ id: n, n, sub: 'Lv ' + (H(n).lv || 1) + (((C.HB[n] || {}).hid || []).includes(sel) ? '　可學' : ''), v: [p.pick.includes(n) ? ['出陣', RED] : ['—', SUB]], ic: (x, y, s2) => { if (TK.PORT && TK.PORT.draw) TK.PORT.draw(n, x, y, s2, s2); } }));
-        return CARD.split({ scene: 'shrine', cul: 'jp', title: '秘傳試煉', seal: '秘', sub: z.n, stats: [['命令', String(fs.cmd)], ['出陣', p.pick.length + '／3']], head: '出陣武將', cols: [{ t: '狀態', w: 70 }], rows, sel: p.hs && L.includes(p.hs) ? p.hs : (p.pick[0] || L[0] || null),
+        return CARD.split({ scene: 'shrine', cul: 'jp', title: '秘傳試煉', seal: '秘', sub: z.n, stats: [['有空武將', TK.freeTxt()], ['出陣', p.pick.length + '／3']], head: '出陣武將', cols: [{ t: '狀態', w: 70 }], rows, sel: p.hs && L.includes(p.hs) ? p.hs : (p.pick[0] || L[0] || null),
           onSel: n => { p.hs = n; const i = p.pick.indexOf(n); if (i >= 0) p.pick.splice(i, 1); else if (p.pick.length < 3) p.pick.push(n); else toast('最多 3 名'); }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可出陣的武將',
           right: (x2, y, w, hh, bot) => bust(z.boss, x2, y, w, hh, bot), rtitle: '敵將　' + z.boss,
-          detail: (x2, y, w, hh) => CARD.kv(x2, y, w, [['敵將', z.boss, RED], ['出陣', p.pick.length ? p.pick.join('、') : '點左邊的武將', p.pick.length ? NAVY : SUB], ['代價', '命令 1（不扣兵）'], ['獎勵', '解鎖「' + z.n + '」']], 28),
-          hint: '點武將加入或取消，最多 3 名', backT: '返回', back: () => { p.step = 0; },
+          detail: (x2, y, w, hh) => CARD.kv(x2, y, w, [['敵將', z.boss, RED], ['出陣', p.pick.length ? p.pick.join('、') : '點左邊的武將', p.pick.length ? NAVY : SUB], ['獎勵', '解鎖「' + z.n + '」']], 28),
+          hint: '最多 3 名', backT: '返回', back: () => { p.step = 0; },
           act: ['出陣', () => { const TL = TK.LIVE; if (!TL || !TL.start) return toast('現在不能開戰'); const gens = p.pick.map(n => ({ n, k: 'spear', teams: 2 })), hero = (p.pick.find(n => (TK.D.HB[n] || {}).at === 'hero') || p.pick[0]);
             const ok = TL.start({ map: 'WAR_MOMIJI', hero, lv: 40, gens, foe: { spear: 3, bow: 2 }, fg: [{ n: z.boss }], noRe: 1, title: '秘傳試煉', sub: z.n,
               done: r2 => { const S1 = TK.S; if (r2 && r2.ok) { (S1.cards.hid = S1.cards.hid || {})[sel] = 1; TK.save && TK.save('auto'); toast('秘傳「' + z.n + '」解鎖：可學的武將在奧義手有機會抽到'); } else toast('秘傳試煉失敗'); } });
             if (ok === false) return toast('現在不能開戰'); fs.cmd--; p.step = 0; U.V.pnl = null; }, { off: !p.pick.length || fs.cmd < 1, why: fs.cmd < 1 ? '命令不足' : '至少選 1 名武將' }] }); }
       const rows = K.map(k => ({ id: k, n: HID[k].n, sub: '頭目　' + HID[k].boss, ict: '秘', icc: '#4a2a5a', v: [C.hidOpen(k) ? ['已解鎖', '#2e7d32'] : ['未解鎖', SUB], String(fit(k).length)] }));
-      return CARD.split({ scene: 'shrine', cul: 'jp', title: '出征目標', seal: '征', sub: '軍事', stats: [['已解鎖', K.filter(C.hidOpen).length + '／' + K.length], ['命令', String(fs.cmd)]], tabs: TB, tab: p.m, onTab,
+      return CARD.split({ scene: 'shrine', cul: 'jp', title: '出征目標', seal: '征', sub: '軍事', stats: [['已解鎖', K.filter(C.hidOpen).length + '／' + K.length], ['有空武將', TK.freeTxt()]], tabs: TB, tab: p.m, onTab,
         head: '秘傳', cols: [{ t: '狀態', w: 70 }, { t: '可學', w: 50 }], rows, sel, onSel: k => { p.sel = k; }, det: p.det, onDet: v => { p.det = v; },
         right: (x2, y, w, hh, bot) => bust(z.boss, x2, y, w, hh, bot), rtitle: '頭目　' + z.boss,
         detail: (x2, y, w, hh) => { const fw = w >= 260 ? Math.min(92, w * 0.28, (hh - 8) / 1.406) : 0; if (fw) { face(x2, y + 4, fw, fw * 1.406, { name: z.n, lv: '壹', fr: 'h', ci: C.art(z.k) }); x2 += fw + 12; w -= fw + 12; }
           const F = fit(sel); let yy = y + 4; yy += wrap(z.n, x2, yy, w, 17, INK, 1) + 2; yy += wrap([1, 2, 3].map(i => ROM[i] + ' ' + C.lvTxt('', sel, i)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
-          yy += wrap('可學：' + (F.length ? F.join('、') : '我方沒有'), x2, yy, w, 13, F.length ? INK : SUB, 2) + 2; wrap(open ? '已解鎖：可學的武將 Lv30 後，奧義手每次有機會抽到' : '打贏 ' + z.boss + ' 就解鎖', x2, yy, w, 12, open ? '#2e7d32' : SUB, 2); },
+          yy += wrap('可學：' + (F.length ? F.join('、') : '我方沒有'), x2, yy, w, 13, F.length ? INK : SUB, 2) + 2; if (!F.length) yy += wrap('外面有：' + (OT.length ? OT.slice(0, 3).map(n => n + '（' + (H(n).f ? TK.D.FB[H(n).f].n : TK.wildKnown(f, n) ? '在野・' + TK.MAP.siteName(H(n).at) : '下落不明') + '）').join('、') : '沒有人'), x2, yy, w, 13, NAVY, 2) + 2; wrap(open ? '已解鎖：可學的武將 Lv30 後，奧義手每次有機會抽到' : '打贏 ' + z.boss + ' 就解鎖', x2, yy, w, 12, open ? '#2e7d32' : SUB, 2); },
         hint: open ? '已解鎖' : '挑戰頭目，打贏解鎖這招隱藏奧義', back: () => { U.V.pnl = p.back || null; },
-        act: open ? null : ['挑戰', () => { p.step = 1; p.pick = []; p.hs = null; }, { off: fs.cmd < 1, why: '命令不足' }] }); };
+        sec: !fit(sel).length && OT.some(n => !S0.H[n].f && TK.wildKnown(f, n)) ? ['找人', () => { U.V.pnl = { k: 'v2heroes', tab: 'wild', sel: OT.find(n => !S0.H[n].f && TK.wildKnown(f, n)), back: p }; }] : null, act: open ? null : ['挑戰', () => { p.step = 1; p.pick = []; p.hs = null; }, { off: fs.cmd < 1, why: '命令不足' }] }); };
     /* ---------- 人事 → 招式 ---------- */
     U.ext.v2cslot = function (p) { const n = p.n, h = H(n), r = C.rec(n); if (!h || !r) { U.V.pnl = p.back || null; return; } p.tab = p.tab || 'n';
       const known = Object.keys(r.known), isU = k => (C.card(n, k) || {}).pool === 'ult';
@@ -309,7 +310,7 @@ G.TK = G.TK || {};
           const fw = w >= 260 ? Math.min(96, w * 0.3, (hh - 8) / 1.406) : 0; if (fw) { face(x2, y + 4, fw, fw * 1.406, { name: C.nm(n, k), lv: ROM[lv], fr: c.hid ? 'h' : isU(k) ? 'u' : 'n', ci: catN(n, k) }); x2 += fw + 12; w -= fw + 12; }   /* 卡面縮圖（寬度夠才放） */
           let yy = y + 4; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; { const wt = C.what(n, k); if (wt) yy += wrap(wt, x2, yy, w, 14, INK, 2) + 2; } for (let i = 1; i <= 3; i++) yy += wrap(ROM[i] + ' ' + C.lvTxt(n, k, i), x2, yy, w, 13, i === lv ? NAVY : SUB, 2); yy += 2;
           if (C.cdS(n, k) != null) yy += wrap('冷卻 ' + C.cdS(n, k) + ' 秒', x2, yy, w, 13, SUB, 1); },
-        hint: pend ? '有待選的招式' : p.tab === 'u' ? '奧義只能裝一招' : p.pick == null ? '點格子，戰前可自由換已學的招' : '選要放進第 ' + (p.slot + 1) + ' 格的招',
+        hint: pend ? '有待選的招式' : p.tab === 'u' ? '奧義只能裝一招' : p.pick == null ? '' : '選要放進第 ' + (p.slot + 1) + ' 格的招',
         sec: pend ? ['選招式', () => { U.V.pnl = { k: 'v2cards', n, back: p }; }] : null,
         backT: p.pick != null ? '返回' : '返回', back: p.pick != null ? () => { p.pick = null; } : (p.back ? () => { U.V.pnl = p.back; } : null),
         act: p.tab === 'u' ? ['裝備', () => { if (C.equip(n, 'u', sel)) toast('裝備奧義「' + C.nm(n, sel) + '」'); }, { off: !sel || r.ult === sel, why: '已經裝備' }]

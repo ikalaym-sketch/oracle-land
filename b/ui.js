@@ -463,6 +463,7 @@ try{(function(){
 
 
 
+
 'use strict';
 
 (function () {
@@ -837,7 +838,7 @@ try{(function(){
     4(a, id, def) { const z = a.z, HT = G.HEART, h = HT && HT.by[id], { rw, rx, by } = right(a); big(a, id, a.x, rx - 6 * z); if (!h) { IP.para('這位夥伴目前沒有心事。', rx, IP.name(def.name, rx, a.y + 48 * z, rw, '心事', 22) + 6 * z, rw, 13.5, C.sub); return; }
       const st = HT.state(id), q = h.q, SN = ['還沒到時候', '想跟你說', '進行中', '已解開'], y0 = IP.name(st >= 2 ? h.sub : h.name, rx, a.y + 48 * z, rw, SN[st], 21), hot = (st === 1 && HT.safe()) || st === 2;
       IP.scroll('inkht' + id, rx, y0, rw, (hot ? by : a.bot) - y0 - 4 * z, y => { y += 6 * z; if (st === 0) return IP.para(h.who + '好像有話放在心裡，只是還沒到開口的時候。', rx, y, rw, 13.5, C.ink); if (st === 1) { y = IP.para('「' + h.open[0] + '」', rx, y, rw, 14.5, C.ink, 0, 900) + 8 * z; return IP.para(HT.safe() ? '現在就可以聽他說。' : '回到神社或城鎮，就可以聽他說。', rx, y, rw, 12.5, C.sub); }
-        if (st === 2) { const s = G.QST.state(h.qid), sp = q.steps[s.s] || {}; if (q.desc) y = IP.para(q.desc, rx, y, rw, 13, C.ink) + 8 * z; return IP.sec('接下來', (sp.text || sp.label || '繼續前進') + (sp.map && G.D.scenes[sp.map] ? '（' + G.D.scenes[sp.map].name + '）' : ''), rx, y, rw); } if (q.desc) y = IP.para(q.desc, rx, y, rw, 12.5, C.sub) + 8 * z; y = IP.para('這件事，你陪他走完了。', rx, y, rw, 13.5, C.ink) + 8 * z; y = IP.sec('效果', h.eff, rx, y, rw, C.up); const k = G.ART2 && G.ART2.keepsake && G.ART2.keepsake(id); if (!k) return y; y = IP.sec('信物', k.n, rx, y + 4 * z, rw); const im = k.im, S = 64 * z; if (im.complete && im.naturalWidth) { const s = Math.min(S / im.naturalWidth, S / im.naturalHeight); ctx.drawImage(im, rx, y + 2 * z, im.naturalWidth * s, im.naturalHeight * s); } return y + S + 6 * z; });
+        if (st === 2) { const s = G.QST.state(h.qid), sp = q.steps[s.s] || {}; if (q.desc) y = IP.para(q.desc, rx, y, rw, 13, C.ink) + 8 * z; return IP.sec('接下來', G.QST.plain(sp.text || sp.label || '繼續前進') + (sp.map && G.D.scenes[sp.map] && !String(sp.text || '').includes(G.D.scenes[sp.map].name) ? '　' + G.D.scenes[sp.map].name : ''), rx, y, rw); } if (q.desc) y = IP.para(q.desc, rx, y, rw, 12.5, C.sub) + 8 * z; y = IP.para('這件事，你陪他走完了。', rx, y, rw, 13.5, C.ink) + 8 * z; y = IP.sec('效果', h.eff, rx, y, rw, C.up); const k = G.ART2 && G.ART2.keepsake && G.ART2.keepsake(id); if (!k) return y; y = IP.sec('信物', k.n, rx, y + 4 * z, rw); const im = k.im, S = 64 * z; if (im.complete && im.naturalWidth) { const s = Math.min(S / im.naturalWidth, S / im.naturalHeight); ctx.drawImage(im, rx, y + 2 * z, im.naturalWidth * s, im.naturalHeight * s); } return y + S + 6 * z; });
       if (st === 1 && HT.safe()) IP.btns(rx, by, rw, [['聽' + h.who + '說', () => { M.close(); HT.talk(id); }, 'main']]); if (st === 2) { const on = d().track === h.qid; IP.btns(rx, by, rw, [[on ? '取消追蹤' : '追蹤這件事', () => { d().track = on ? null : h.qid; dirty(); }, on ? 'sub' : 'main']]); } } };
 
   const spar = id => { const c = PY.data(id), nm = PY.DEF[id].name; if (!(G.SC.def && (G.SC.def.safe || /^hub_|^T_/.test(G.SC.id)))) return G.UI.toast('在神社或城鎮才能切磋'); if (!c.prac) { c.prac = 1; dirty(); return G.UI.toast(nm + '：切磋完成，技能點 +1'); } const m = d().mats, k = Object.keys(m).find(q => m[q] >= 10); if (!k) return G.UI.toast('需要任一素材 ×10'); m[k] -= 10; c.exp += G.RPG.need(c.lv) * .5; dirty(); G.UI.toast('切磋：獲得經驗'); };
@@ -1498,4 +1499,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[410,"441_ink_menu.js"],[995,"440_ink_shop.js"],[1355,"09_main.js"]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[410,"441_ink_menu.js"],[996,"440_ink_shop.js"],[1356,"09_main.js"]];

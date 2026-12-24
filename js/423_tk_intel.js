@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/423_tk_intel.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.815.0  (2026-12-20)　城防設施（城防頁、點城門、升級修理更換、合戰上場、電腦自動蓋）；談判／登用對話加多；城內事件三效果正式化；城內左側鈕可捲動、城名旗淡出；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
@@ -60,16 +61,16 @@ G.TK = G.TK || {};
       const mr = rk(pf()); G.txt('我方　天下第 ' + mr + ' 名　' + Math.round(fn(pf())), cx + cw, cy + 9, 12, P.acc, 'right', G.FONT_S, 900); }); }
   function chron(x0, y, W, bot) { const L = (S().CH || []).slice(-30).reverse(), sea = D().N.seasons; if (!L.length) { G.txt('天下還算太平', x0 + W / 2, y + 40, 13, P.dim, 'center', G.FONT_S, 900); return; }
     const RH = 34; X.scrollBox(x0, y, W, bot - y, L.length * RH, oy => { L.forEach((e, i) => { const yy = y + i * RH - oy; if (yy + RH < y || yy > bot) return; if (i % 2 === 0) { ctx().fillStyle = 'rgba(133,79,11,.07)'; ctx().fillRect(x0, yy, W, RH); }
-      G.txt('第 ' + TK.year(e.t) + ' 年 ' + sea[TK.season(e.t)], x0 + 8, yy + 17, 13, P.sub, 'left', G.FONT, 900); G.txt(X.fit(e.s, W - 140, 14), x0 + 130, yy + 17, 14, P.ink, 'left', G.FONT_S, 900); }); }); }
-  function mine(x0, y, W, bot) { const f = pf(), ids = TK.sitesOf(f).sort((a, b) => (S().X[b].city - S().X[a].city) || (S().X[b].cap ? 1 : 0) - (S().X[a].cap ? 1 : 0)), m = D().N.mil, tot = income(f), up = TK.upkeepOf(f);
+      G.txt(TK.timeTxt(e.t), x0 + 8, yy + 17, 13, P.sub, 'left', G.FONT, 900); G.txt(X.fit(e.s, W - 140, 14), x0 + 130, yy + 17, 14, P.ink, 'left', G.FONT_S, 900); }); }); }
+  function mine(x0, y, W, bot) { const f = pf(), ids = TK.sitesOf(f).sort((a, b) => (S().X[b].city - S().X[a].city) || (S().X[b].cap ? 1 : 0) - (S().X[a].cap ? 1 : 0)), m = D().N.mil, tot = TK.mFac(f), up = TK.mUp(f);
     X.box(x0, y, W, 40, 'rgba(255,250,236,.75)', 'rgba(133,79,11,.3)', 4); const cw = W / 8, pay = TK.payOf ? TK.payOf(f) : 0, pe = m.payEvery || 3;
     TK.RES.forEach((r, i) => { K.icon({ gold: 'icon_gold', food: 'icon_food', wood: 'icon_wood', stone: 'icon_stone', iron: 'icon_iron' }[r], x0 + i * cw + cw / 2, y + 12, 16); G.txt('+' + tot[r], x0 + i * cw + cw / 2, y + 30, 12, P.ink, 'center', G.FONT, 900); });
     G.txt('駐軍糧耗', x0 + 5 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt('−' + up, x0 + 5 * cw + cw / 2, y + 30, 12, P.ng, 'center', G.FONT, 900);
-    G.txt('兵餉／' + pe + '回合', x0 + 7 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt('−' + pay, x0 + 7 * cw + cw / 2, y + 30, 12, S().F[f].res.gold < pay ? P.ng : P.ink, 'center', G.FONT, 900);
+    G.txt('兵餉／月', x0 + 7 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt('−' + pay, x0 + 7 * cw + cw / 2, y + 30, 12, S().F[f].res.gold < pay ? P.ng : P.ink, 'center', G.FONT, 900);
     const net = tot.food - up; G.txt('糧淨收', x0 + 6 * cw + cw / 2, y + 12, 12, P.sub, 'center', G.FONT_S, 900); G.txt((net >= 0 ? '+' : '') + net, x0 + 6 * cw + cw / 2, y + 30, 12, net >= 0 ? P.ok : P.ng, 'center', G.FONT, 900); y += 48;
     const kx = Math.min(1, (W - 120) / 600), cX = v => Math.round(170 + (v - 170) * kx);   /* r3.825：欄位照寬度等比縮（原本固定座標，窄畫面「治安」疊到「鐵」） */
     const C = [['據點', 8], ['金', cX(260), 'center'], ['糧', cX(330), 'center'], ['木', cX(390), 'center'], ['石', cX(440), 'center'], ['鐵', cX(490), 'center'], ['駐軍', cX(560), 'center'], ['治安', W - 28, 'center']]; C.W = W; head(x0, y, C); y += 22;
-    const RH = 32; X.scrollBox(x0, y, W, bot - y, ids.length * RH, oy => { ids.forEach((id, i) => { const yy = y + i * RH - oy; if (yy + RH < y || yy > bot) return; const x = S().X[id], o = TK.siteIncome(id);
+    const RH = 32; X.scrollBox(x0, y, W, bot - y, ids.length * RH, oy => { ids.forEach((id, i) => { const yy = y + i * RH - oy; if (yy + RH < y || yy > bot) return; const x = S().X[id], o = TK.mInc(id);
       G.txt(X.fit(M().siteName(id) + (x.cap ? '　主城' : x.city ? '　分城' : ''), cX(260) - 40, 13), x0 + 8, yy + 16, 13, x.city ? P.ink : P.sub, 'left', G.FONT_S, 900);
       [['gold', 260], ['food', 330], ['wood', 390], ['stone', 440], ['iron', 490]].forEach(([r, cx]) => G.txt(o[r] ? String(o[r]) : '—', x0 + cX(cx), yy + 16, 13, o[r] ? P.ink : P.dim, 'center', G.FONT, 900));
       { const n = TK.teams(x.tr), cp = TK.garCap(x); G.txt(n + '／' + cp, x0 + cX(560), yy + 16, 12, n > cp ? P.ng : P.ink, 'center', G.FONT, 900); } if (x.city) G.txt(String(Math.round(x.dev.sec)), x0 + W - 28, yy + 16, 13, x.dev.sec < 30 ? P.ng : P.ink, 'center', G.FONT, 900); }); }); }

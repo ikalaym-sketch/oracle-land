@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/364_foe_poise.js
- * 版本    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角；菁英震開：夥伴、盟友貼身也觸發，範圍內一起震飛
  * 舊版    : r3.807.0  (2026-12-18)　新增：一般怪／菁英的霸體、閃避、震開（頭目機制縮小版）
  * 說明    : 一、菁英韌性（霸體）
@@ -117,7 +118,7 @@
   function tint(w, col, P) { const key = col + P; let m = TC.get(w); if (!m) { if (TC.size > 160) TC.clear(); TC.set(w, m = {}); } if (m[key]) return m[key];   /* 一次做好「上下左右各偏 P 的染色剪影」（P＝原圖像素），之後每格只畫 1 次 */
     const c = document.createElement('canvas'); c.width = w.width + P * 2; c.height = w.height + P * 2; const x = c.getContext('2d');
     for (const [dx, dy] of [[0, P], [P * 2, P], [P, 0], [P, P * 2], [P * 0.3, P * 0.3], [P * 1.7, P * 1.7], [P * 0.3, P * 1.7], [P * 1.7, P * 0.3]]) x.drawImage(w, dx, dy); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return (m[key] = c); }
-  function rim(e, col, a) { const f3 = e._fx3; if (!f3 || !A || !A.white) return; const [u, fr, sc] = f3; const w = A.white(u, fr); if (!w || w.width < 2) return; const ctx = G.ctx, k = fr[2] * sc / w.width, P = Math.max(1, Math.min(12, Math.round(2.5 / k))), t = tint(w, col, P), Ps = P * k;   /* 螢幕上約 2.5px */
+  function rim(e, col, a) { const f3 = e._fx3; if (!f3 || !A || !A.white) return; const [u, fr, sc0] = f3, sc = sc0 * (fr[8] || 1); const w = A.white(u, fr); if (!w || w.width < 2) return; const ctx = G.ctx, k = fr[2] * sc / w.width, P = Math.max(1, Math.min(12, Math.round(2.5 / k))), t = tint(w, col, P), Ps = P * k;   /* 螢幕上約 2.5px */
     ctx.save(); ctx.globalAlpha = a * (e.alpha === undefined ? 1 : e.alpha); if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
     ctx.drawImage(t, e.x - fr[4] * sc - Ps, e.y - fr[5] * sc - Ps, fr[2] * sc + Ps * 2, fr[3] * sc + Ps * 2); ctx.restore(); }
   (function hd() { if (!G.drawOni) return setTimeout(hd, 60); const dr0 = G.drawOni; G.drawOni = function (e) { try { if (OKF(e) && e.st !== 'dead') {

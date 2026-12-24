@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/424_tk_rein.js
- * 版本    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.814.0  (2026-12-20)　新增：合戰請求支援——從附近我方據點調真實援兵（扣兵、扣糧、依距離延遲進場），有工坊的城順便帶攻城兵器；快進與電腦也會用；r3.825 快進可關援軍
  * 說明    : 天下爭霸——援兵。數值在 numbers.json mil.rein。
  *           來源：戰場所在區起算 reach 區內、我方（不含戰場本身）的據點；每處最多派「駐軍−保留」的 part 比例、上限 max 隊，至少 min 隊。
@@ -16,16 +17,17 @@
 G.TK = G.TK || {};
 (function () {
   const TK = G.TK, RE = TK.REIN = {}, S0 = () => TK.S, D = () => TK.D, X = id => TK.S.X[id];
-  const C = () => Object.assign({ reach: 2, part: 0.5, max: 30, min: 3, keepCity: 10, keepSite: 5, calls: 2, food: 30, t0: 30, tD: 15, autoK: 1 }, D().N.mil.rein || {});
+  const C = () => Object.assign({ reach: 1, day: 4, part: 0.5, max: 30, min: 3, keepCity: 10, keepSite: 5, calls: 2, food: 30, t0: 30, tD: 10, autoK: 1 }, D().N.mil.rein || {});
   const kobo = x => x && x.city ? Math.max(0, ...(x.b || []).filter(q => q && q.k === 'kobo').map(q => q.lv)) : 0;
   const engK = lv => { const K = (D().N.mil.siege || {}).engKobo || []; return lv > 0 ? ((K[Math.min(3, lv)] || [])[0] || null) : null; };
 
-  /* 可派援兵的據點：[{ id, d（距離區數）, n（隊）, eng（器具種類或 null）}]，近的、多的優先 */
+  const DY = {}, days = (a, b) => { const k = a + '>' + b; return DY[k] === undefined ? (DY[k] = TK.tripD('', a, b, 30)) : DY[k]; };   /* 走幾天（只看地形，記住） */
+  /* 可派援兵的據點：[{ id, d（走幾天）, n（隊）, eng（器具種類或 null）}]，近的、多的優先 */
   RE.cands = function (f, site, atk, used) { if (!f) return []; const c = C(), r0 = D().S[site].r, near = {}; near[r0] = 0; let fr = [r0];
     for (let d = 1; d <= c.reach; d++) { const nx = []; for (const q of fr) for (const t of D().R[q].adj) if (!(t in near)) { near[t] = d; nx.push(t); } fr = nx; }
-    const L = []; for (const id of TK.sitesOf(f)) { if (id === site || (used && used.includes(id))) continue; const r = D().S[id].r; if (!(r in near)) continue;
-      const x = X(id), n = TK.teams(x.tr), send = Math.min(c.max, Math.floor((n - (x.city ? c.keepCity : c.keepSite)) * c.part)); if (send < c.min) continue;
-      L.push({ id, d: near[r], n: send, eng: atk && X(site).o !== f ? engK(kobo(x)) : null }); }
+    const L = []; for (const id of TK.sitesOf(f)) { if (id === site || (used && used.includes(id))) continue; const r = D().S[id].r; if (!(r in near)) continue; if (TK.besieger && TK.besieger(id)) continue; if (S0().A.some(a => a.mode === 'fnt' && a.f !== f && !(TK.peace && TK.peace(a.f, f)) && a.path[a.path.length - 1] === r && TK.aThere(a))) continue;   /* 被圍住、被佯攻牽制的地方派不出兵 */
+      const x = X(id), n = TK.teams(x.tr), send = Math.min(c.max, Math.floor((n - (x.city ? c.keepCity : c.keepSite)) * c.part)); if (send < c.min) continue; const d = days(id, site); if (!d || d > c.day) continue;   /* 趕不到的叫不來 */
+      L.push({ id, d, n: send, eng: atk && X(site).o !== f ? engK(kobo(x)) : null }); }
     return L.sort((a, b) => a.d - b.d || b.n - a.n); };
   /* 從據點抽 n 隊（兵多的種類先抽） */
   RE.take = function (id, n) { const x = X(id), tr = {}; let left = n; for (const k of Object.keys(x.tr).sort((a, b) => x.tr[b] - x.tr[a])) { const v = Math.min(x.tr[k], left); if (v > 0) { tr[k] = v; x.tr[k] -= v; left -= v; } if (!left) break; } TK.addTr(x.tr, {}); return tr; };

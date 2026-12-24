@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 30_boss_raiju.js
- * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.580.0  (2026-12-09)　樣本：普攻雷爪、雷光衝刺步、爆發（交叉型：兩道交叉突進→交點三連落雷）、落雷改新版雷電零件；反震＝電爆
  * 舊版    : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
@@ -152,7 +153,7 @@
     ctx.drawImage(u.imgs[f2[7]], f2[0], f2[1], f2[2], f2[3], -f2[4] * k, -f2[5] * k, f2[2] * k, f2[3] * k); ctx.restore();
     const dr = u.act[N + '_drum_ring'].f[0], dk = s * 0.5, cx = e.x + (fl ? -1 : 1) * (fr[2] * 0.42 - fr[4]) * s, cy = e.y - (fr[5] - fr[3] * 0.35) * s + dr[3] * dk * 0.45;   // 背上鼓環
     ctx.save(); ctx.globalAlpha = a; ctx.drawImage(u.imgs[dr[7]], dr[0], dr[1], dr[2], dr[3], cx - dr[4] * dk, cy - dr[5] * dk, dr[2] * dk, dr[3] * dk); ctx.restore();
-    if (e.trail) e.trail.forEach((p, i) => { ctx.save(); ctx.globalAlpha = 0.12 + i * 0.05; if (fl) { ctx.translate(p[0] * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], p[0] - fr[4] * s, p[1] - fr[5] * s, fr[2] * s, fr[3] * s); ctx.restore(); }); }
+    const s9 = s * (fr[8] || 1); if (e.trail) e.trail.forEach((p, i) => { ctx.save(); ctx.globalAlpha = 0.12 + i * 0.05; if (fl) { ctx.translate(p[0] * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], p[0] - fr[4] * s9, p[1] - fr[5] * s9, fr[2] * s9, fr[3] * s9); ctx.restore(); }); }
   function drawUnder(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     /* r3.364.0：水窪平常是淡淡的水面（無描邊），連鎖閃電鎖定時才亮 */
     for (const p of v.pools) { const hot = v.bolts.some(o => o.pool === p && o.t < 0), rx = HH() * 0.75, ry = HH() * 0.26; ctx.save();

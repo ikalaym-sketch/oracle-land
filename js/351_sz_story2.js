@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/351_sz_story2.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.802.0  (2026-12-18)　終章頭目強化：芬里爾、蘇爾特、洛基、許珀里翁、伊阿珀托斯、克洛諾斯每招專屬特效＋新招（吞噬、插劍熔岩、焚世半場、分身、五神器、日落、回溯、收割）、連段、護衛；赫爾亡者之手＋生死審判；安全圈顏色修正
- * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 說明    : 一、接 350 的站位劇情（G.SZK：fn 站位、bossStep 頭目、luoFight 洛千機協戰、LOCKS 進圖鎖出口）。台詞照各段台詞稿（docs 2026-12-16_06xx～09xx）。
  *           二、代用圖 SI（圖到了一次換，只改這張表）：沒有圖的人物先借相近的圖；anim＝頭目圖集當站位人物（hk＝身高倍率，已換算成約一個人高）。
  *              缺圖清單同步記在 docs/2026-12-16_1255_SZ_ART_PENDING。
@@ -710,7 +710,7 @@
       G.DLG.start(L(nar('（七種藥草齊了。古木的石門上，刻著七個小小的凹槽，排成一圈。）'))(), () => G.STORY.later(10, slot)); } };
   setInterval(() => { try { if (SC.id !== 'SZ15' || !F().sz9_door || !G.SZDOOR || (G.DLG && G.DLG.active()) || Math.random() < 0.6) return; const p2 = G.SZDOOR.sock(Math.floor(Math.random() * 7)); fx({ x: p2[0], y: p2[1], face: 1 }, 'holy_glint', 30); } catch (x) {} }, 900);   /* r3.775.0：石門打開後，七株藥草輪流微光 */
   /* 畢方：守爐。牠在藥爐旁邊被打到，藥爐跟著受傷；藥爐耐久歸零＝重來 */
-  const bifangStep = { t: 'fn', map: 'SZ16', text: '煉藥遺跡：打倒畢方（別打到藥爐）', run: (q, done) => { Promise.resolve(G.ASSET.enemies(['sz_bifang'])).then(() => { if (SC.id !== 'SZ16') return;
+  const bifangStep = { t: 'fn', map: 'SZ16', text: '煉藥遺跡：打倒畢方', run: (q, done) => { Promise.resolve(G.ASSET.enemies(['sz_bifang'])).then(() => { if (SC.id !== 'SZ16') return;
       const FUR = [862, 520]; let dur = 100, mark = 4, e = null, fin = 0;
       const spawn = () => { const p = (SC.snap && SC.snap(862, 600, 'open', 200)) || [862, 600]; e = G.spawnOni(p[0], p[1], 20, lvUp(3), 'sz_bifang'); if (!e) return; e.name = '畢方'; e.ratio = (e.ratio || 1) * 1.6; e.r0 = e.ratio;
         e.hp = e.hpMax = Math.round(e.hpMax * 14); e.atk = Math.round(e.atk * 1.3); e.qid = '_ck'; e._lh = e.hp; G.UI.banner('畢方', '守著神農藥爐的火鳥'); };
@@ -795,7 +795,7 @@
   /* 凌寒仙子（真）：岩漿洞的封印冰柱（SZO7）裡就畫著她，站位只放冰光（不另放人）；冰蠶沒有圖 → 并封、雪怪代替 */
   const 獵2 = t => say('sz_folk_hunter', t), 凌 = t => say('凌寒仙子', t), ICEW = [870, 470];
   /* 修蛇：冰牆有耐久，牠在冰牆附近撞（出招）就扣；冰牆破了 → 修蛇回滿血重來 */
-  const xiusheStep = { t: 'fn', map: 'SZ13', text: '天池岩漿洞：打倒撞冰牆的修蛇（守住冰牆）', run: (q, done) => { const B = G.BOSS; if (!B || !B.DEF.sz_xiushe) { done(); return; }
+  const xiusheStep = { t: 'fn', map: 'SZ13', text: '天池岩漿洞：打倒撞冰牆的修蛇', run: (q, done) => { const B = G.BOSS; if (!B || !B.DEF.sz_xiushe) { done(); return; }
       Promise.resolve(B.load('sz_xiushe')).then(() => { if (SC.id !== 'SZ13') return; let dur = 100, mark = 4, fin = 0;
         B.start('sz_xiushe', { x: 1000, y: 650, lv: lvUp(2), onWin: () => { fin = 1; G.STORY.later(30, done); } }); G.UI.toast('修蛇在冰牆旁邊出招，冰牆就會裂——把牠引離冰牆');
         const w = () => { const enc = B.enc; if (fin || SC.id !== 'SZ13' || !enc || enc.id !== 'sz_xiushe' || enc.done) return; const e = enc.units[0];
@@ -1246,7 +1246,7 @@
   const kgClip = (m, c) => { const o = m.C.kg; if (o && o.u && o.u.act[c]) o.clip = o.u.act[c]; };
   Q.add({ id: 'sz15', ch: 17, main: true, after: 'sz14', title: '崑崙會合', desc: '五件神器差一件——壺公正自己走去崑崙。', reward: { exp: 4200, gold: 2600 },
     steps: [
-      { t: 'fn', map: 'SZ18', text: '崑崙山道：等壺公（墨家機關谷先替他做腿）', run: (q, done) => { if (F().mo_kogong) { G.STORY.later(10, done); return; } G.UI.toast('壺公還沒有腿——先去墨家機關谷（天京山脈深處，有水車聲的地方）'); } },
+      { t: 'fn', map: 'SZ18', text: '崑崙山道：等壺公', run: (q, done) => { if (F().mo_kogong) { G.STORY.later(10, done); return; } G.UI.toast('壺公還沒有腿——先去墨家機關谷（天京山脈深處，有水車聲的地方）'); } },
       fn('SZ18', '崑崙山道：爬不上去的壺', { near: 'kg', r: 300, label: '卡在石階上的衛士', cast: [KG([1050, 560], -1), { k: 'li', u: U_LI, name: '李長歌', at: [760, 650], face: 1 }],
         beats: (C, m) => [{ fn: () => kgClip(m, 'wobble'), say: L(nar('（崑崙山道。很長很長的白石階。石階的第三十二階上，一具青銅衛士抬著一隻腳，卡在那裡，一動也不動。）'), 壺('（從衛士頭頂探出白鬍子）……哎喲。'),
             壺('這階梯……誰蓋的……這麼高……'), X('壺公！'), 壺('（慢慢轉頭——整個身體跟著一起轉）喔？是你們！來得正好！'), 壺('（壓低聲音）……幫我推一下。後面。')) },
@@ -1447,7 +1447,7 @@
   const GODS2 = () => [standIn('nw', 'nuwa', '女媧', [820, 580], -1), standIn('fx', 'fuxi', '伏羲', [940, 570], -1)];
   Q.add({ id: 'sz17', ch: 17, main: true, after: 'sz16', title: '香格里拉', desc: '高原的盡頭，雲海裡有一座白色的城。各地的人和神，都會往那裡去。', reward: { exp: 4800, gold: 3000 },
     steps: [
-      { t: 'fn', map: 'SZ38', text: '香格里拉：先替天京解決大陣（昭寧公主的信）', run: (q, done) => { if (F().wr_done) { G.STORY.later(10, done); return; } G.UI.toast('天京那邊還有事——先去天京，看看昭寧公主的信'); } },
+      { t: 'fn', map: 'SZ38', text: '香格里拉：先替天京解決大陣', run: (q, done) => { if (F().wr_done) { G.STORY.later(10, done); return; } G.UI.toast('天京那邊還有事——先去天京，看看昭寧公主的信'); } },
       fn('SZ38', '香格里拉：雲上的城', { near: null, cast: GODS2().concat([{ k: 'gd', u: 'n_sz_divine_guard', name: '守堡的神兵', at: [1100, 560], face: -1 }, { k: 'ly', u: U_LY, name: '黎鳶', at: [640, 640], face: 1 }, KG([520, 620], 1), LIa([720, 660])]),
         beats: (C, m) => [{ say: L({ do: () => { if (G.SZFX) G.SZFX.cue('cloudCity'); } }, nar('（高原的盡頭，雲海裡浮出一座白色的城。城牆是石頭砌的，城門上掛著很舊的旗，旗上畫著很多不同的神紋——有北方的符文、西方的月桂、東方的雲雷。）'), 黎('（抬頭看著城）……好漂亮。'),
             神兵('（在城門口行禮，聲音像石頭在說話）女媧大人。伏羲大人。……又見面了。'), 媧('（摸著城門上的舊旗）……還在。'), 媧('上古諸神之戰的時候，這裡是眾神的營地。北方的神、西方的神、我們，一起住在這座城裡。'),

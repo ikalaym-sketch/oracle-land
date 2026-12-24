@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/409_tk_battle.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
- * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
  * 說明    : 天下爭霸——即時戰鬥模擬（純邏輯，畫面在 414）。士兵行為照本傳合戰（93_kassen）：
  *           ・座標＝據點地圖的像素（sites.json 的 bf：可走範圍），戰場高度取寬度的 30%（置中）。攻方從左、守方從右進場。
  *           ・1 隊＝100 兵＝場上 3 名士兵（各自有血量、目標、冷卻）；每方場上最多 6 隊，其餘後援，整隊倒下才補下一隊（輪流從各將部隊補）。
@@ -162,11 +162,14 @@ G.TK = G.TK || {};
   BT.buyBld = function (S, k) { const sg = S.sg; if (!sg || S.done) return '不是攻城戰'; const I = BT.dbuyInfo(S), C = SG(), f = S.side[1].f;
     if (!I.ks.includes(k)) return '不能買'; if (I.n >= I.max) return '這一戰最多買 ' + I.max + ' 次'; if (I.cd > 0) return '冷卻中'; const pr = I.price(k); if (!f || I.gold < pr) return '金不足（需 ' + pr + '）';
     const b = placeB(S, k); if (!b) return '牆後沒有空位'; b.buy = 1; TK.S.F[f].res.gold -= pr; sg.dbuyN = I.n + 1; sg.dbuyCd = (C.buySec || 20) * 60; S.fx.push({ k: 'heal', x: b.x, y: b.y, t: 0, txt: '購入' + I.name(k) }); return null; };
-  BT.buyInfo = function (S) { const C = SG(), kb = koboOf(TK.S.A.find(a => a.id === (S.p && S.p.a))), ks = kb > 0 ? Object.keys(C.engCost || {}).filter(k => k !== 'cannon' || kb >= (C.cannonKobo || 3)) : (C.buyNoKobo || ['ladder', 'ram']), f = S.side[0].f;
-    return { ks, max: (C.buyMax || [3, 10])[kb > 0 ? 1 : 0] + TVs(S, 0, 'buyAdd'), n: S.sg.buyN || 0, cd: S.sg.buyCd || 0, gold: f && TK.S.F[f] ? TK.S.F[f].res.gold : 0, price: k => Math.round((C.engCost || {})[k] * (C.buyK || 2) * (1 - TVs(S, 0, 'engCost'))), name: k => C.eng[k].n }; };
+  /* 攻城方買器具：只能用這支部隊帶來的軍資金（舊存檔、測試戰沒帶的照舊用金庫）；每帶 500 金多買一次 */
+  const purse = S => { const a = TK.S.A.find(q => q.id === (S.p && S.p.a)); return a && a.g !== undefined ? a : null; }, buyPlus = a => { const L = TK.LOAD ? TK.LOAD() : { per: 500, max: 6 }; return a ? Math.min(L.max, Math.floor((a.g0 || 0) / L.per)) : 0; };
+  BT.purse = purse;
+  BT.buyInfo = function (S) { const pw = purse(S); const C = SG(), kb = koboOf(TK.S.A.find(a => a.id === (S.p && S.p.a))), ks = kb > 0 ? Object.keys(C.engCost || {}).filter(k => k !== 'cannon' || kb >= (C.cannonKobo || 3)) : (C.buyNoKobo || ['ladder', 'ram']), f = S.side[0].f;
+    return { ks, max: (C.buyMax || [3, 10])[kb > 0 ? 1 : 0] + TVs(S, 0, 'buyAdd') + buyPlus(pw), n: S.sg.buyN || 0, cd: S.sg.buyCd || 0, gold: pw ? pw.g : f && TK.S.F[f] ? TK.S.F[f].res.gold : 0, price: k => Math.round((C.engCost || {})[k] * (C.buyK || 2) * (1 - TVs(S, 0, 'engCost'))), name: k => C.eng[k].n }; };
   BT.buyEng = function (S, k) { const sg = S.sg; if (!sg || S.done) return '不是攻城戰'; const I = BT.buyInfo(S), C = SG(), F = S.F, f = S.side[0].f;
     if (!I.ks.includes(k)) return '出征城沒有工坊，只能買' + I.ks.map(I.name).join('、'); if (I.n >= I.max) return '這一戰最多買 ' + I.max + ' 次'; if (I.cd > 0) return '冷卻中';
-    const pr = I.price(k); if (!f || I.gold < pr) return '金不足（需 ' + pr + '）'; TK.S.F[f].res.gold -= pr; sg.buyN = I.n + 1; sg.buyCd = Math.round((C.buySec || 20) * 60 * (1 - TVs(S, 0, 'buyCd')));
+    const pr = I.price(k), pw = purse(S); if (!f || I.gold < pr) return (pw ? '軍資金不足（需 ' : '金不足（需 ') + pr + '）'; if (pw) pw.g -= pr; else TK.S.F[f].res.gold -= pr; sg.buyN = I.n + 1; sg.buyCd = Math.round((C.buySec || 20) * 60 * (1 - TVs(S, 0, 'buyCd')));
     const E = C.eng[k], y = cl((F.y0 + F.y1) / 2 + (rnd() - 0.5) * (F.y1 - F.y0) * 0.6, F.y0 + 20, F.y1 - 20), e = engLv(S, { str: 1, eng: 1, k, lv: 1, side: 0, x: F.x0 - 80, y, face: 1, st: 'walk', t: 0, cd: 0, mv: 1, use: 0 });
     e.max = e.hp = E.hp * (1 + 0.3 * (e.lv - 1)) * (e.br ? 1.2 : 1) * S.side[0].k; e.buy = 1; sg.eng.push(e); S.fx.push({ k: 'heal', x: e.x + 60, y, t: 0, txt: '購入' + E.n }); return null; };
   /* 424：援兵帶來的器具（免費） */

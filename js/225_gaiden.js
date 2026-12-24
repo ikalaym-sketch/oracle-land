@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.798.0  (2026-12-18)　殺出重圍：阿斯蒙德會出手（英靈之劍）
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.798.0  (2026-12-18)　殺出重圍：阿斯蒙德會出手（英靈之劍）
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
  * 舊版    : r3.768.0  (2026-12-16)　外傳開頭改成到兩岸城城門口找孫六（人站在帳篷前，走過去說話才開始）；台詞改成孫六本人說；主線未完時文也站在孫六旁邊、本人留話
  * 舊版    : r3.753.0  (2026-12-14)　外傳前兆：莉莉安（第五～七章一般地圖自言自語）、阿斯蒙德三趟探索圖找最後一片碎片；井邊、大船依前兆分支
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 說明    : 第七章結束後（r3.386.0 起；原本要主線通關），回神社開始。任務章節顯示為「外傳」。
  *           入口：兩岸城（城門口找孫六，r3.768.0 起；原本在神社）→ 兩岸城渡口（渡船夫）→ G01 河岸荒村；G06 港口（船長）→ G08 大船；妖怪村訓練場（天狗長者）→ G09 白鈴花原。
  *           回程：G01 棧橋渡船夫、G06 港口船長、G09 起點傳送光，都能回兩岸城／神社。
@@ -116,14 +115,14 @@
     steps: [
       { t: 'cut', map: 'G04', escort: LIL, lines: L(nar('（莉莉安身邊忽然浮起金色光點。）'), 莉('……對不起。我、我控制不住。'), T({ shiro: '怪物聞過來了。四面八方。' })) },
       /* r3.796.0：怪物是被莉莉安身上的金色靈氣引來的——牠們衝著她去，她站在光裡，三波各帶一隻菁英（356 ritual 守護＋一波清完） */
-      { t: 'fn', map: 'G04', escort: LIL, at: [420, 640], text: '擊退被靈氣引來的怪物（1／3）', run: (q, done) => QS(Object.assign({ map: 'G04', p: [420, 640], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
-        title: '被靈氣引來的怪物（1／3）', sub: '霧林獵手跟著光過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
+      { t: 'fn', map: 'G04', escort: LIL, at: [420, 640], text: '擊退被靈氣引來的怪物', run: (q, done) => QS(Object.assign({ map: 'G04', p: [420, 640], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+        title: '被靈氣引來的怪物　1／3', sub: '霧林獵手跟著光過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
       { t: 'cut', map: 'G04', escort: LIL, lines: [莉('每次心裡很亂，它就會跑出來。'), 蒼('在擔心哥哥？'), 莉('……嗯。')] },
-      { t: 'fn', map: 'G04', escort: LIL, at: null, text: '擊退被靈氣引來的怪物（2／3）', run: (q, done) => QS(Object.assign({ map: 'G04', at: 'center', npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
-        title: '被靈氣引來的怪物（2／3）', sub: '密林咒歌者在唱歌', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
+      { t: 'fn', map: 'G04', escort: LIL, at: null, text: '擊退被靈氣引來的怪物', run: (q, done) => QS(Object.assign({ map: 'G04', at: 'center', npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+        title: '被靈氣引來的怪物　2／3', sub: '密林咒歌者在唱歌', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
       { t: 'cut', map: 'G04', escort: LIL, lines: [莉('你們為什麼還願意帶著我？我一直在把怪物叫過來。'), 蒼('妳一個人走，牠們只會更多。'), 莉('……（小聲）跟他好像。')] },
-      { t: 'fn', map: 'G04', escort: LIL, at: [1260, 630], text: '擊退被靈氣引來的怪物（3／3）', run: (q, done) => QS(Object.assign({ map: 'G04', p: [1260, 630], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
-        title: '被靈氣引來的怪物（3／3）', sub: '狼皮狂戰士頭目衝過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
+      { t: 'fn', map: 'G04', escort: LIL, at: [1260, 630], text: '擊退被靈氣引來的怪物', run: (q, done) => QS(Object.assign({ map: 'G04', p: [1260, 630], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+        title: '被靈氣引來的怪物　3／3', sub: '狼皮狂戰士頭目衝過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
       { t: 'cut', map: 'G04', lines: [nar('（金色光點慢慢散去。往東是沿岸平原。）'), flag('gd_forest')] },
       { t: 'cut', map: 'G05', escort: LIL, lines: [nar('（路障前，港口的士兵正在苦撐。）'), say('gd_soldier|士兵', '增援？神社的？……謝天謝地！')] },
       /* r3.796.0：真的守路障——怪物衝的是路障本身，上方「路障」安危條與剩餘秒數（356 ritual 守護，無施法者） */

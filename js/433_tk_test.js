@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/433_tk_test.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.819.0  (2026-12-21)　新增：天下爭霸測試頁（系統 3 秒內連點 5 次開啟；test.html 一律開）；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 分頁：資源、回合、武將、城、軍事、外交、事件、結局。會改存檔的按鈕按一次變「再按一次」，2 秒內再按才執行。
@@ -12,16 +13,16 @@ G.TK = G.TK || {};
   const TK = G.TK; (function wait() { if (!TK.UI || !TK.UI.ext || !TK.UI.kit) return setTimeout(wait, 100); init(); })();
   function init() {
     const U = TK.UI, X = U.kit, S = () => TK.S, pf = () => TK.S.pf, H = n => TK.S.H[n];
-    const TABS = ['資源', '回合', '武將', '城', '組合町', '軍事', '外交', '事件', '結局'];
+    const TABS = ['資源', '時間', '武將', '城', '組合町', '軍事', '外交', '事件', '結局'];
     let conf = null, confT = 0;
     const cap = () => S().F[pf()].capId, capX = () => S().X[cap()], foes = () => Object.keys(S().F).filter(g => g !== pf() && S().F[g].alive !== false && TK.sitesOf(g).length);
     const near = () => { const r0 = TK.D.S[cap()].r; return foes().sort((a, b) => TK.path(r0, TK.D.S[S().F[a].capId].r).length - TK.path(r0, TK.D.S[S().F[b].capId].r).length)[0]; };
     const lvUp = (n, k) => { const h = H(n); for (let i = 0; i < k && h.lv < 50; i++) TK.gainXp(n, (TK.D.N.hero && TK.D.N.hero.xpNeed) || 200); };
-    const turns = n => { const t0 = S().t; for (let i = 0; i < n; i++) { const t1 = S().t; TK.endTurn(); if (S().end || S().t === t1) break; } const d = S().t - t0; if (d >= n) { TK.save('auto'); return '完成 ' + d + ' 回合（已自動存檔）'; } const pd = (S().pend || []).length; return '完成 ' + d + '／' + n + (pd ? '，有 ' + pd + ' 場待決戰鬥要先處理' : S().end ? '，天下爭霸已結束' : ''); };   /* r3.825：照實際前進的回合數回報 */
+    const turns = n => { const t0 = S().t; for (let i = 0; i < n; i++) { const t1 = S().t; TK.endTurn(); if (S().end || S().t === t1) break; } const d = S().t - t0; if (d >= n) { TK.save('auto'); return '過了 ' + d * 10 + ' 天（已自動存檔）'; } const pd = (S().pend || []).length; return '過了 ' + d * 10 + '／' + n * 10 + ' 天' + (pd ? '，有 ' + pd + ' 場待決戰鬥要先處理' : S().end ? '，天下爭霸已結束' : ''); };   /* r3.825：照實際前進的回合數回報 */
     const A = {
-      資源: [['五種資源 +10000', () => { const r = S().F[pf()].res; for (const k in r) r[k] += 10000; }], ['命令補滿', () => { S().F[pf()].cmd = TK.cmdMax(pf()); }], ['名物 +3（隨機）', () => { const own = new Set(S().F[pf()].items), L = TK.D.IT.list.filter(q => !own.has(q.n)); for (let i = 0; i < 3 && L.length; i++) S().F[pf()].items.push(L.splice(Math.floor(Math.random() * L.length), 1)[0].n); }],
+      資源: [['五種資源 +10000', () => { const r = S().F[pf()].res; for (const k in r) r[k] += 10000; }], ['名物 +3（隨機）', () => { const own = new Set(S().F[pf()].items), L = TK.D.IT.list.filter(q => !own.has(q.n)); for (let i = 0; i < 3 && L.length; i++) S().F[pf()].items.push(L.splice(Math.floor(Math.random() * L.length), 1)[0].n); }],
         ['合戰道具各 +3', () => { const s = S().F[pf()], WL = (TK.D.N.warItem || {}).list || {}; s.wi = s.wi || {}; for (const k in WL) s.wi[k] = Math.min(9, (s.wi[k] || 0) + 3); }], ['研發點 +500', () => TK.studyAdd(pf(), 500)]],
-      回合: [['結束 1 回合', () => turns(1), 1], ['快轉 10 回合', () => turns(10), 1], ['快轉 1 年（36 回合）', () => turns(36), 1], ['跳到下一季', () => turns(9 - S().t % 9), 1]],
+      時間: [['過 10 天', () => turns(1), 1], ['快轉 100 天', () => turns(10), 1], ['快轉 1 年', () => turns(36), 1], ['跳到下一季', () => turns(9 - S().t % 9), 1]],
       武將: [['我方全員 Lv +10', () => TK.heroesOf(pf()).forEach(n => lvUp(n, 10))], ['我方全員忠誠 100', () => TK.heroesOf(pf()).forEach(n => { H(n).loy = 100; })], ['在野武將全部登用', () => { for (const n in S().H) { const h = S().H[n]; if (!h.f && !h.dead) { h.f = pf(); h.at = cap(); h.loy = 70; } } TK.hBump && TK.hBump(); }, 1],
         ['修練次數重置', () => TK.heroesOf(pf()).forEach(n => { H(n).ts = 0; })], ['解除行動中', () => TK.heroesOf(pf()).forEach(n => { const h = H(n); h.busy = 0; h.learn = 0; })], ['特性領悟（Lv10、30、50）', () => TK.heroesOf(pf()).slice(0, 3).forEach(n => { const h = H(n); if (h.lv < 10) lvUp(n, 10 - h.lv); })]],
       城: [['主城開發全滿', () => { const x = capX(); x.dev.agr = x.dev.com = x.dev.tec = TK.devCap('agr'); x.dev.sec = TK.devCap('sec'); }], ['主城本丸 +1', () => { const x = capX(); x.hm = Math.min(5, (x.hm || 1) + 1); }], ['主城建築全部升到上限', () => { const x = capX(); x.b.forEach(b => { if (b) b.lv = Math.min(TK.D.N.bld[b.k].max, x.hm || 1); }); }],

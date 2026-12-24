@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/427_tk_wall.js
- * 版本    : r3.815.0  (2026-12-20)　新增：城防設施（城的防禦設施格，取代原本依城防等級自動擺）
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.815.0  (2026-12-20)　新增：城防設施（城的防禦設施格，取代原本依城防等級自動擺）
  * 說明    : 天下爭霸——城防設施。只用在城（x.city）；村莊、資源地照舊依城防等級自動擺（409）。
  *           x.dfx＝[{k, lv, r, q}]：k＝設施種類、lv＝Lv1–3、r＝耐久比例（0＝已毀，要花錢修）、q＝工程剩幾回合。
  *           格數＝mil.siege.slots[城防 Lv−1]；可蓋的種類＝defLv ≤ 城防 Lv；等級上限＝1＋該設施科技（bl_*，最多 +2）。
@@ -24,7 +25,7 @@ G.TK = G.TK || {};
     if (!x.dfx) x.dfx = DF.kinds(id).slice(0, DF.slots(id)).map(k => ({ k, lv: 1, r: 1, q: 0 }));   /* 第一次：原本自動擺的那一組，Lv1 */
     return x.dfx; };
   DF.cost = (k, lv) => { const b = CF().c[k] || { gold: 300, wood: 200 }, m = CF().upK[lv - 1] || 1, o = {}; for (const r in b) o[r] = Math.round(b[r] * m); return o; };
-  DF.fixCost = q => { const c = DF.cost(q.k, q.lv), o = {}; for (const r in c) o[r] = Math.round(c[r] * CF().rep); return o; };
+  DF.fixCost = (q, x) => { const c = DF.cost(q.k, q.lv), o = {}, k = CF().rep * (1 - (x && TK.ZONE ? Math.min(0.6, TK.ZONE.val(x, 'fixC')) : 0)); for (const r in c) o[r] = Math.round(c[r] * k); return o; };   /* 瓦町：修牆費 */
   const chk = (f, id) => { const x = S().X[id]; if (!x || x.o !== f) return '不是自己的城'; if (!x.city) return '只有城可以蓋'; return true; };
   /* 在第 i 格蓋（空位或換掉原本的設施） */
   DF.build = function (f, id, i, k) { const ok = chk(f, id); if (ok !== true) return ok; const L = DF.of(id); if (i > L.length || i >= DF.slots(id)) return '沒有空位';
@@ -34,7 +35,7 @@ G.TK = G.TK || {};
     if (q.lv >= 3) return '已達最高等級'; if (q.lv >= DF.cap(f, q.k)) return '要先研發城防科技'; const c = DF.cost(q.k, q.lv + 1); if (!TK.afford(f, c)) return '資源不足';
     TK.pay(f, c); q.lv++; q.q = CF().t[q.lv - 1]; q.r = 1; return true; };
   DF.fix = function (f, id, i) { const ok = chk(f, id); if (ok !== true) return ok; const q = DF.of(id)[i]; if (!q) return '沒有設施'; if (q.r > 0) return '不需要修'; if (q.q) return '工程進行中';
-    const c = DF.fixCost(q); if (!TK.afford(f, c)) return '資源不足'; TK.pay(f, c); q.r = 1; q.q = 1; return true; };
+    const c = DF.fixCost(q, S().X[id]); if (!TK.afford(f, c)) return '資源不足'; TK.pay(f, c); q.r = 1; q.q = 1; return true; };
   /* 合戰用：能上場的設施（工程中、已毀的不算） */
   DF.ready = id => (DF.of(id) || []).slice(0, DF.slots(id)).map((q, i) => ({ q, i })).filter(o => o.q && !o.q.q && o.q.r > 0);
   /* 每回合（405 armyTurn） */

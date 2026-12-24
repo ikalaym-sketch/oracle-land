@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度；r3.825 天下合戰不畫菁英血條
  * 舊版    : r3.767.0  (2026-12-16)　世界事件避開：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖（任務做完才補發）
- * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -108,7 +108,7 @@
       j.run = () => { if (c.done) return G.UI.toast('已經祈福過了'); G.H.hp = G.H.hpMax; G.BUFF.add('atk', 10, 18000); G.BUFF.add('crit', 5, 18000); j.glow = 0; finish(c, '地藏祈福', '生命全滿，5 分鐘內攻擊 +10%、會心 +5%'); };
       c.obj = () => c.done ? '' : '路邊有一尊地藏'; } },
     { k: 'foxwed', n: '狐狸娶親', w: 9, ch: [3, 3], quiet: 1, start(c) { const y = (SC.y0 + SC.y1) / 2, far = G.H.x < SC.def.w / 2, x0 = far ? SC.def.w - 160 : 160, x1 = SC.def.w / 2 + (far ? 120 : -120), dir = far ? 1 : -1, list = ['n_t_fox_elder', 'n_a_fox', 'n_a_fox', 'n_a_fox', 'n_a_fox'];
-      G.UI.banner('狐狸娶親', '別靠近隊伍，安靜地讓牠們過去'); c.obj = () => '狐狸娶親：別靠近隊伍（' + Math.max(0, Math.ceil((c.T || 0) / 60)) + ' 秒）'; c.T = 1500; c.q = [];
+      G.UI.banner('狐狸娶親', '別靠近隊伍，安靜地讓牠們過去'); c.obj = () => '狐狸娶親：別靠近隊伍　' + Math.max(0, Math.ceil((c.T || 0) / 60)) + ' 秒'; c.T = 1500; c.q = [];
       list.forEach((u, i) => { let yy = y + (i % 2 ? 14 : -10), xx = x0 + dir * i * 46; if (!SC.walkable(xx, yy)) yy = y; AM.add(u, xx, yy, { march: 1, R: 0, spd: 0.42, st: 'walk', tx: x1, ty: yy, hx: x1, hy: yy, onArrive: n => { n.gone = 1; } }).then(n => n && c.q.push(n)); });
       c.step = () => { if (c.done) return; c.T--; if (c.q.some(n => Math.hypot(n.x - G.H.x, (n.y - G.H.y) * 1.5) < 70)) { c.q.forEach(n => AM.remove(n)); fail(c, '隊伍被驚動，消失在霧裡'); return; }
         if (c.T <= 0 || (c.q.length && c.q.every(n => n.gone))) { c.q.forEach(n => AM.remove(n)); rd().mats.jade = (rd().mats.jade || 0) + 3; reward(c, 2, 2, 1); finish(c, '狐狸娶親', '狐族送來回禮：勾玉原石 ×3'); } }; } },
@@ -119,7 +119,7 @@
       const ch = prop('chest_village_normal_closed', p[0], p[1] + 6, { glow: 1, label: '動物守著的東西' }); ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = 'chest_village_normal_open'; reward(c, 1.6, 1); finish(c, '動物群的寶物'); };
       c.obj = () => ch.opened ? '' : '一群動物圍著什麼東西'; } },
     { k: 'spec', n: '妖氣異變', w: 7, start(c) { const sp = SPEC[SC.def.ch] || SPEC[1]; c.n = sp[0]; const f = sp[1].filter(has).length ? sp[1] : foesOf(SC.def);
-      c.early = 1; waves(c, [[f, 6], [f, 7], [f, 5, { elite: has(sp[2]) ? sp[2] : f[0], ek: 5 }]], () => { reward(c, 2.6, 2); finish(c, sp[0] + '　平息'); }); c.obj = () => sp[0] + '（第 ' + (c.wi + 1) + '／3 波）'; G.UI.banner(sp[0], '這一帶的妖氣突然變濃了'); } },
+      c.early = 1; waves(c, [[f, 6], [f, 7], [f, 5, { elite: has(sp[2]) ? sp[2] : f[0], ek: 5 }]], () => { reward(c, 2.6, 2); finish(c, sp[0] + '　平息'); }); c.obj = () => sp[0] + '　第 ' + (c.wi + 1) + '／3 波'; G.UI.banner(sp[0], '這一帶的妖氣突然變濃了'); } },
     { k: 'doma', n: '道摩斥候', w: 5, p: 4, start(c) { c.early = 1; waves(c, [[DOMA, 6], [DOMA, 6, { elite: 'doma_ritualist', ek: 4 }]], () => { reward(c, 2.4, 2); finish(c, '擊退道摩斥候', '他們在找勾玉……'); });
       c.obj = () => '道摩斥候（第 ' + (c.wi + 1) + '／2 波）'; G.UI.banner('道摩斥候', '黑衣人在搜索這一帶'); } }
   ];

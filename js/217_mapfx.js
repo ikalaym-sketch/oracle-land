@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.787.0  (2026-12-17)　劇情夜晚自動夜色；下一步提示不再在劇情換圖時亂跳；任務人物一定有身體（含仙鶴、傘妖、無名武士）；野外任務人物不再因附近有怪而消失；路人索引缺漏自動補；合戰判斷改用 G.KZA()（含天下爭霸 431）
  * 舊版    : r3.786.0  (2026-12-17)　劇情夜晚：對話開頭寫夜裡／深夜…或任務這一步寫明入夜時，白天的圖整張壓成夜色（對話與接著那場打完就恢復）
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.445.0  (2026-12-05)　合戰中（一般合戰、英靈合戰，見 272）畫質固定最低（3 級）
- * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -80,6 +80,19 @@
     T04:'spray,dust|0.25|overcast|none|sand|', T05:'ember,ash|0.2|dusk|none|dirt|', T06:'dust,wisp|0.3|cave|none|stone|h',
   };
   const MF = G.MAPFX = { TAB, cur: null, sid: null, puffs: [], rings: [], fl: 0, flT: 400, dap: [], hx: null, hy: null, acc: 0 };
+  /* 粒子營火：火舌（sx_nd_flame）一片片往上竄、淡掉，加火星（sx_nd_ember）與淡煙（sx_nd_smoke），底下暖光忽明忽暗。
+   * MF.fire(鍵, x 火堆中心, y 火底, w 火堆寬)：每一格在地面層呼叫；圖還沒到回 false（呼叫的地方可以先畫舊圖） */
+  const FI = {}, FT = {}, FE = {}, fim = n => { let i = FI[n]; if (!i) { i = FI[n] = new Image(); i.src = 'a/p/sx_nd_' + n + '.png?v=' + G.VER; } return i.complete && i.naturalWidth ? i : null; };
+  const ftint = (n, col) => { const k = n + col; if (FT[k]) return FT[k]; const im = fim(n); if (!im) return null; const z = Math.min(1, 300 / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.ceil(im.naturalWidth * z); c.height = Math.ceil(im.naturalHeight * z); const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (FT[k] = c); };
+  MF.fire = function (key, x, y, w) { const A = ftint('flame', '#ff5410'), B = ftint('flame', '#ffa02e'), C = ftint('flame', '#fff0b8'), M = ftint('ember', '#ffb050'), K = ftint('smoke', '#2a2320'); if (!A || !B || !C) return false; const c = G.ctx, t = G.t, R = Math.random; let q = FE[key]; if (!q || t - q.t > 30 || t < q.t) { q = FE[key] = { t, L: [], E: [], S: [] }; for (let i = 0; i < 7; i++) q.L.push({ x: (R() - 0.5) * 0.5, t: i * 7, n: 40 + R() * 16, s: 0.7 + R() * 0.45, f: R() < 0.5, l: R() - 0.5 }); }
+    for (let d = Math.min(3, t - q.t); d > 0; d--) { for (const L of [q.L, q.E, q.S]) for (let i = L.length - 1; i >= 0; i--) if (++L[i].t > L[i].n) L.splice(i, 1);
+      if (q.L.length < 8 && R() < (q.L.length < 6 ? 0.5 : 0.16)) q.L.push({ x: (R() - 0.5) * 0.55, t: 0, n: 36 + R() * 20, s: 0.7 + R() * 0.45, f: R() < 0.5, l: R() - 0.5 }); if (q.E.length < 14 && R() < 0.22) q.E.push({ x: (R() - 0.5) * 0.6, t: 0, n: 45 + R() * 45, v: 0.9 + R() * 0.9, p: R() * 6, s: 0.5 + R() * 0.8 }); if (q.S.length < 3 && R() < 0.02) q.S.push({ x: (R() - 0.5) * 0.3, t: 0, n: 110, f: R() < 0.5 }); } q.t = t;
+    c.save(); const fk = 0.85 + 0.1 * Math.sin(t * 0.21) + 0.05 * Math.sin(t * 0.57), gl = c.createRadialGradient(0, 0, 0, 0, 0, w * 1.7); gl.addColorStop(0, 'rgba(255,150,60,' + 0.42 * fk + ')'); gl.addColorStop(0.4, 'rgba(255,100,30,' + 0.18 * fk + ')'); gl.addColorStop(1, 'rgba(255,80,20,0)'); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(x, y - w * 0.12); c.scale(1, 0.62); c.fillStyle = gl; c.fillRect(-w * 1.7, -w * 1.7, w * 3.4, w * 3.4); c.restore();
+    if (K) { c.globalCompositeOperation = 'source-over'; for (const p of q.S) { const u = p.t / p.n, z = w * (0.5 + u * 0.7); c.globalAlpha = 0.22 * Math.sin(Math.PI * u); c.drawImage(K, x + p.x * w - z / 2 + u * w * 0.15, y - w * (0.75 + u * 0.9) - z / 2, z, z * K.height / K.width); } c.globalCompositeOperation = 'lighter'; }
+    const tongue = (im, p, k, a) => { const u = p.t / p.n, h0 = w * 0.98 * p.s * k * (0.72 + 0.5 * u), ww = w * 0.95 * p.s * k * (1.02 - 0.42 * u), al = Math.min(1, u * 5) * Math.pow(1 - u, 0.75) * a; if (al < 0.02) return; c.globalAlpha = al; c.save(); c.translate(x + p.x * w * (1 - u * 0.6), y - w * 0.1 * u * k + w * 0.04); c.transform(1, 0, p.l * 0.22 + Math.sin(t * 0.09 + p.n) * 0.07, 1, 0, 0); if (p.f) c.scale(-1, 1); c.drawImage(im, -ww * 0.44, -h0 * 0.97, ww, h0); c.restore(); };   /* 火舌：底寬上窄、越竄越高、左右擺 */
+    for (const p of q.L) tongue(A, p, 1, 0.62); for (const p of q.L) tongue(B, p, 0.74, 0.6); for (const p of q.L) tongue(C, p, 0.46, 0.5);
+    if (M) for (const p of q.E) { const u = p.t / p.n, z = w * 0.34 * p.s * (1 - u * 0.5); c.globalAlpha = Math.min(1, u * 6) * (1 - u); c.drawImage(M, x + p.x * w * (0.6 + u) + Math.sin(p.p + p.t * 0.12) * w * 0.05 - z / 2, y - w * 0.3 - p.v * p.t * w / 90 - z / 2, z, z * M.height / M.width); }
+    c.restore(); return true; };
   function parse(id) { const s = TAB[id]; if (!s) return null; const [p, f, t, l, g, o] = s.split('|');
     return { parts: p.split(','), fog: +f, tone: t, light: l, ground: g, wet: o.includes('w') || g === 'water', wind: o.includes('W'), flash: o.includes('f'), hero: o.includes('h') }; }
   MF.conf = parse;
