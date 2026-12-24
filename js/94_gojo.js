@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * Version : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.827.0  (2026-12-22)　橋上再戰改水墨頁（438）：左＝章節頭目／副本頭目／劍豪，中＝對手大圖，右＝難度與獎勵
  * 舊版    : r3.793.0  (2026-12-17)　封城～奪回作戰期間弁慶／牛若丸／九尾不在橋上
  * 舊版    : r3.699.0  (2026-12-12)　秘傳：打贏牛若丸先給一招；弁慶提示一次（舊存檔補發）；再戰掉落依難度 輕鬆5%／普通10%／困難25%／修羅60%／無間必掉；全學會改給錢與妖玉；再戰頁顯示機率
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 變更    : r3.54.0 新增。第 7 章大型支線「五條大橋」重做＋單挑模式＋弁慶再戰＋世界事件「五條月夜」。
  *           ・c7_s_benkei 改 5 段：守橋開場 → 擊敗武藏坊弁慶（b_mb_benkei 真圖集，橫掃／踏震／架勢）→ 牛若丸登場
  *             → 月下決鬥（單挑：夥伴退場、只剩主角；敵＝b_yoshitsune 招式組）→ 收尾（弁慶成為家臣、開放再戰）。
@@ -135,7 +135,9 @@
   /* 弁慶站在兩岸城橋上 */
   let BU = null, npc = null;
   const BRIDGE = [1370, 622];   // r3.86.0：兩岸城東側主道上的朱橋（原本放在中央廣場西側，不在橋上）
-  const onBridge = dx => { const x = BRIDGE[0] + dx, y = BRIDGE[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q && Math.hypot(q[0] - x, q[1] - y) < 40 ? q : [x, y]; };
+  /* 橋還沒修好（廢墟、重建中）：改站西岸橋頭的路上，不站在橋上 */
+  const bad = () => !!(G.HUBV && G.HUBV.bridgeBad && G.HUBV.bridgeBad()), WEST = [1030, 640];
+  const onBridge = dx => { if (bad()) { const x = WEST[0] + (dx > 0 ? -70 : 0), y = WEST[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q || [x, y]; } const x = BRIDGE[0] + dx, y = BRIDGE[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q && Math.hypot(q[0] - x, q[1] - y) < 40 ? q : [x, y]; };
   /* r3.793.0：封城～奪回作戰期間，弁慶、牛若丸、狐火事件都不在橋上 */
   const cityWar = () => { try { return /^(sealed|w6|base|battle)$/.test(G.HW && G.HW.phase ? G.HW.phase() : ''); } catch (e) { return false; } };
   const warClear = () => { G.NPC = G.NPC.filter(n => !n.gojo); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !/^(gojo|gojo_ev|kit_ev)$/.test(m.id)); };
@@ -148,7 +150,7 @@
     if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'kit_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'kitsune' && !w.done) kit(); } };   // r3.86.0：離開再回來／讀檔後牛若丸補回橋上
   /* ---------- 6. 世界事件：五條月夜 ---------- */
   (function wait() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait, 50);
-    EV.WEV.gojo = { n: '五條月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone, d: () => '牛若丸在兩岸城的橋上等你月下比劍',
+    EV.WEV.gojo = { n: '五條月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !bad(), d: () => '牛若丸在兩岸城的橋上等你月下比劍',
       start(c) { c.quiet = 1; c.obj = () => '五條月夜：到兩岸城橋上找牛若丸'; yoshi(c); } }; })();
   /* 牛若丸站上朱橋（事件開始時，或回到兩岸城時事件還沒完成） */
   let yLoad = 0;
@@ -160,7 +162,7 @@
             { choice: [{ label: '應戰', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '五條月夜' ? G.EV.cur : null); if (cc) cc.done = true; DU.pend = { id: 'yoshitsune', name: '牛若丸', pid: 'ushiwaka', up: 4, k: 2, solo: 1, ev: 1 }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '你們跟著笛聲走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { yLoad = 0; }); }
   /* ---------- 7. r3.292.0 世界事件：狐火月夜（九尾以人形邀戰；打過九尾、完成五條大橋） ---------- */
   (function wait2() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait2, 50);
-    EV.WEV.kitsune = { n: '狐火月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !!F().boss_W_R03_07, d: () => '九尾在兩岸城的橋上等你，想讓你見見她的本相',
+    EV.WEV.kitsune = { n: '狐火月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !!F().boss_W_R03_07 && !bad(), d: () => '九尾在兩岸城的橋上等你，想讓你見見她的本相',
       start(c) { c.quiet = 1; c.obj = () => '狐火月夜：到兩岸城橋上找九尾'; kit(c); } }; })();
   let kLoad = 0;
   function kit(c) { if (kLoad) return; kLoad = 1;

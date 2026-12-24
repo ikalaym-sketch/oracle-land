@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * Version : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；擊退浮空物理拆成 G.KBPHYS
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）；G.knockAlly：夥伴、地圖盟友被頭目／菁英擊退、震飛（跟主角同一套距離），期間不能行動
- * 舊版    : r3.790.0  (2026-12-17)　妖怪遠程彈種：依妖怪換圖（狐火、鬼火、符咒、羽、網、水、火、毒、針、冰、黑球）＋招式隨機（直射、扇形、追蹤、拋物、貫穿）
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -43,19 +43,45 @@
       if (id === 'kama' && !o.lv) o.lv = 9; if (G.BAL && G.BAL.chap(SC.id)) { o.lv = G.BAL.bossLv(SC.id); return bs0.call(this, id, o); }   /* r3.469.0：主線、外傳頭目＝章固定＋5（含轉生、難度倍率） */
       if (on() || (G.REBIRTH && G.REBIRTH.bonus())) o.lv = lvOf(o.lv || (SC.def.lv || 1) + 2); return bs0.call(this, id, o); }; })();
   /* ======================= 2. 第 1 章等級、各章敵人清單 ======================= */
-  const C1 = { W_R01_03: 3, W_R01_04: 5, W_R01_07: 7 }, C1F = { W_R01_03: ['kodama', 'baketanuki', 'kogumo'], W_R01_04: ['kodama', 'hihi', 'yamauba'], W_R01_07: ['kodama', 'hihi', 'yamauba', 'akaoni'] }, c1f = (d, id) => { d.foes = (d.foes || []).filter(t => t !== 'akaoni' || id === 'W_R01_07'); for (const t of C1F[id] || []) if (!d.foes.includes(t)) d.foes.push(t); };   /* r3.225.0：第 1 章由小到大——第一張圖只有小型，赤鬼（大型）到第三張才出現 */
-  const ADDF = { 2: ['bandit_archer'], 6: ['inugami'], 7: ['kageyumi'] }, ADDD = { IZUMO: ['inugami'] };
+  const C1 = { W_R01_03: 3, W_R01_04: 5, W_R01_07: 7 }, ADDD = { IZUMO: ['inugami'] };
   const RECL = { bandit_knife: 'assault', rokuro: 'spirit', nobushi: 'assault', kumohei: 'assault', isoonna: 'spirit', shikome: 'assault', hihi: 'assault', yamauba: 'spirit', kodama: 'swarm' };
-  function patch() { const D = G.D && G.D.scenes; if (!D || !G.FOES) return false; for (const t in RECL) G.FOES.CL[t] = RECL[t];
-    for (const id in C1) if (D[id]) { D[id].lv = C1[id]; c1f(D[id], id); }
+  /* 出怪組合：每章好幾組，每張圖每次進去抽一組（離開後重抽，不連續同一組）；一組只有 3 種，載入也比較快。
+   *  前面的字：a／b／c＝第 1 章第一張／第二張／後面幾張（由小到大）；h＝人類（祕境不出）；d＝守護之龍結束後才會出現 */
+  const SETS = {
+    1: ['a karakasa chochin baketanuki', 'a kogumo gaki amanojaku', 'a hitotsume akachochin amanojaku', 'a kodama baketanuki kogumo', 'a kyokotsu setotaisho karakasa',
+      'b bamboo hihi yamauba', 'b baketanuki kogumo tsurube_otoshi', 'b yamawaro amanojaku hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kyokotsu chochin',
+      'c akaoni kioni midorioni', 'c hihi yamauba yamawaro', 'c kurooni onihei gaki', 'c tsurube_otoshi bamboo amanojaku', 'c ippon_datara kyokotsu setotaisho', 'd fuka_kikori kyocho fuka_kaji'],
+    2: ['aokappa akakappa nozuchi', 'banditanuki chadanuki hitotsume', 'h sanzoku bandit_knife bandit_archer', 'nopperabo nopperabo_f akachochin', 'kyokotsu setotaisho karakasa', 'd fuka_ryoshi fuka_ashigaru kyocho'],
+    3: ['kitsunebi kitsunebi_ao yokyubi', 'kijo onryo shikigami', 'nekomata mikoshi_nyudo kudagitsune', 'nekomata futakuchi_onna akachochin', 'biwa_bokuboku kyokotsu kitsunebi_ao', 'd yoko_tora fuka_kikori kyocho'],
+    4: ['enemy_raiju muraiju naruikazuchi', 'kanakuma yamawaro fushiikazuchi', 'h bandit_axe sanzoku bandit_archer', 'nopperabo nopperabo_f hitotsume', 'nue sakuikazuchi wakaikazuchi', 'ippon_datara setotaisho onichochin', 'd yoko_tora fuka_kaji fuka_sohei'],
+    5: ['kasha onichochin yoioni', 'hitotsume rokuro futakuchi_onna', 'tesso sunakake_baba kioni', 'wanyudo kasha akachochin', 'kyokotsu biwa_bokuboku maikubi', 'd fuka_kaji fuka_ashigaru kyocho'],
+    6: ['komaishi nurikabe shikigami', 'h kagemiko kuroonmyo sohei', 'ittan satori yuki_doji', 'inugami gashadokuro aoonryo', 'itsumade inugami satori', 'setotaisho biwa_bokuboku ittan', 'd fuka_sohei yoko_tora fuka_ashigaru'],
+    7: ['kinkasa ittan kudagitsune', 'h kunoichi ninja kageshinobi', 'h kageyumi akashinobi kunoichi', 'hone_onna oboroguruma aoonryo', 'hannya kudagitsune hone_onna', 'kyokotsu setotaisho kinkasa', 'd fuka_ashigaru fuka_kaji fuka_ryoshi'],
+    8: ['h bandit_archer bandit_leader sanzoku', 'h nobushi yaribushi ashigun', 'h sohei yaribushi nobushi', 'domeki tsurube_otoshi konaki_jiji', 'gashadokuro fuhai hone_onna', 'ippon_datara maikubi kyokotsu', 'd fuka_sohei fuka_kikori yoko_tora'],
+    9: ['jorogumo kumohei kogumo', 'kijo ubume onryo', 'nure_onna omukade kumohei', 'akahannya aoonryo kijo', 'bamboo omukade kogumo', 'biwa_bokuboku maikubi hone_onna', 'd fuka_kikori yoko_tora kyocho'],
+    10: ['umibozu isoonna enemy_ningyo', 'wani aokappa tenaga_ashinaga', 'mizuchi oogama nure_onna', 'ushioni isoonna wani', 'maikubi kyokotsu enemy_ningyo', 'd fuka_ryoshi fuka_ashigaru maikubi'],
+    11: ['skel skelgun skelred', 'yomigun shikome chionryo', 'aoandon gaki aoonryo', 'fuhai gashadokuro skel', 'itsumade shikome gaki', 'kyokotsu hone_onna aoandon', 'd fuka_ashigaru fuka_sohei yomigun'],
+    12: ['h doma_spear_soldier doma_shield_soldier doma_archer', 'h doma_ritualist doma_spear_soldier kuroonmyo', 'h kagemusha taisho doma_archer', 'baku kudagitsune onimiko', 'setotaisho wanyudo biwa_bokuboku', 'd fuka_sohei fuka_ashigaru yoko_tora'] };
+  for (const c in SETS) SETS[c] = SETS[c].map(l => { const w = l.split(' '), f = w[0].length === 1 ? w.shift() : ''; return { f, t: w }; });
+  const chM = id => { const m = /^(?:W_R|E)(\d\d)_/.exec(id || ''); return m ? +m[1] : 0; }, TIER = { W_R01_02: 'a', W_R01_03: 'a', W_R01_04: 'b' };
+  function setsOf(id) { const c = chM(id), D = G.D.scenes[id] || {}, tr = c === 1 ? (TIER[id] || (/^E/.test(id) ? 'b' : 'c')) : ''; return (SETS[c] || []).filter(q => q.t.every(t => G.ENEMY_IDX[t]) && !(q.f === 'h' && D.hidden) && (q.f === 'd' || c !== 1 || q.f === tr)); }
+  function roll(id) { const d = G.D.scenes[id]; if (!d || d.safe || !SETS[chM(id)] || !(C1[id] || (d.foes && d.foes.length))) return; const all = setsOf(id), L = all.filter(q => q.f !== 'd' || F().dr_done); if (!L.length) return;
+    const N = L.filter(q => q !== d._fset), q = (N.length ? N : L)[Math.floor(Math.random() * (N.length || L.length))]; d._fset = q; d.foes = q.t.slice(); d.foesAll = [...new Set([].concat(...all.map(o => o.t)))];
+    const mt = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (mt) mt.foes = d.foes; d._ready = false; }   /* _ready＝false：下次進圖先把這組的圖載好 */
+  G.FOESET = { roll, sets: setsOf };
+  function patch() { const D = G.D && G.D.scenes; if (!D || !G.FOES || !G.ENEMY_IDX) return false; for (const t in RECL) G.FOES.CL[t] = RECL[t];
+    for (const id in C1) if (D[id]) D[id].lv = C1[id];
     const meta = (G.WORLD && G.WORLD.meta) || {};
-    for (const id in D) { const d = D[id], m = /^W_R(\d\d)_/.exec(id), dg = /^D_([A-Z]+)_/.exec(id), add = m ? ADDF[+m[1]] : dg ? ADDD[dg[1]] : null; if (!add || !d.foes) continue;
+    for (const id in D) { const d = D[id]; if (chM(id)) continue; const dg = /^D_([A-Z]+)_/.exec(id), add = dg ? ADDD[dg[1]] : null; if (!add || !d.foes) continue;
       for (const t of add) if (!d.foes.includes(t)) d.foes.push(t); if (meta[id] && meta[id].foes && meta[id].foes !== d.foes) for (const t of add) if (!meta[id].foes.includes(t)) meta[id].foes.push(t); }
     return true; }
-  (function hkP() { if (!G.WORLD || !G.WORLD.ready || !G.D || !G.D.scenes || !G.D.scenes.W_R02_01) return setTimeout(hkP, 200); patch(); })();
-  /* 第 1 章地圖不在 world.json，進圖時補載新加的妖怪圖（沒載好前 spawnOni 會退回赤鬼） */
-  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { W.length = 0; ORB.length = 0; const d = G.D.scenes[id];
-      if (C1[id] && d) { d.lv = C1[id]; c1f(d); if (G.ASSET && G.ASSET.enemies) Promise.resolve(G.ASSET.enemies(d.foes)).catch(() => 0); }
+  (function hkP() { if (!G.WORLD || !G.WORLD.ready || !G.ENEMY_IDX || !G.D || !G.D.scenes || !G.D.scenes.W_R02_01) return setTimeout(hkP, 200); patch();
+    let n = 0; const all = () => { for (const id in G.D.scenes) if (!G.D.scenes[id]._fset && id !== SC.id) roll(id); if (++n < 20) setTimeout(all, 500); }; all(); })();   /* 探索圖比較晚才建好，前 10 秒補抽 */
+  /* 換圖：離開的那張重抽；第 1 章三張圖不在 world.json（進圖不會等載圖），隔壁先載好 */
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); let last = null; G.STORY.onEnter = function (id) { W.length = 0; ORB.length = 0; const d = G.D.scenes[id];
+      if (last && last !== id) roll(last); last = id; const ld = L => { if (L && G.ASSET && G.ASSET.enemies) Promise.resolve(G.ASSET.enemies(L)).catch(() => 0); };
+      if (C1[id] && d) { d.lv = C1[id]; ld(d.foes); }
+      for (const p of (d && d.portals) || []) if (C1[p.to] && G.D.scenes[p.to]) ld(G.D.scenes[p.to].foes);
       return en0(id); }; })();
   /* ======================= 3. 預警（頭目同款） ======================= */
   const W = [], ORB = [], RED = '230,60,40', MAG = '170,90,255', HEV = '255,150,40';

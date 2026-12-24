@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/204_yokai.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.772.0  (2026-12-16)　神州補件第二輪敵人 Y163～Y168（欽原、魑魅、雨師妾、冰蠶、魍魎、水虎；SZV2_02）
  * 舊版    : r3.769.0  (2026-12-16)　神州補件敵人 Y157～Y162（青銅機關衛士＋菁英＋壺公寄身、泰坦眷屬拳鬥／投石／重盾＋菁英、深淵爬行者、深淵觸鬚）
- * 舊版    : r3.763.0  (2026-12-15)　終章・神州大陸 山海經妖怪第 7 批（Y114～Y156：SZ-1～SZ-5 共 43 種＋菁英外觀 6 種）；出身「中國」改名「神州大陸」；終章開放前不進抽怪池
  * 說明    : 妖怪編號系統（跟人物編號同一套用法）。
  *           1. 造型編號 Y001～Y100（＝重製企劃的序號）；換色／換武器版加 -2、-3…，例：Y001＝鬼（黃）、Y001-2＝綠鬼、Y013-s＝式神召喚的小紙人。
  *              X01＝沒有列在企劃裡的舊怪（赤鬼）；Y101＝輪入道（企劃外追加，第 2 批交）。
@@ -235,7 +235,7 @@
       if ((d.no > 101 || /_hk$/.test(id)) && !dragonOpen()) continue; if (d.no >= 114 && !szOpen()) continue; out.push(id); } return out; };   /* r3.763.0：神州山海經妖怪：終章開放（旗標 sz_open）前不進抽怪池 */   /* r3.745.0：龍篇新怪與行列精英：守護之龍劇情結束前不進一般抽怪池 */
   const szOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.sz_open); };
   const dragonOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.dr_done); };
-  YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foes || []).includes(id)) out.push(k); return out; };
+  YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foesAll || D[k].foes || []).includes(id)) out.push(k); return out; };
   /* 定位：新版圖照企劃的定位（131 舊表、139 舊改分類之後才套，所以延後到地圖資料讀好） */
   function applyRole() { const F = G.FOES; if (!F || !F.CL) return false; for (const id in YK.I) { if (YK.isNew(id)) F.CL[id] = YK.role(id); const b = YK.I[id].d.ids[0]; if (F.EL && !F.EL[id] && F.EL[b]) F.EL[id] = F.EL[b]; } return true; }   /* 換色版沒寫屬性 → 跟本體 */
   YK.ready = true;
@@ -244,11 +244,9 @@
   YK.applyRole = applyRole;
   /* 新增的換色版：本體出現的地圖也會出現（青狐火跟著狐火） */
   const ADDV = { kitsunebi: ['kitsunebi_ao'], nopperabo: ['nopperabo_f'] };
-  /* r3.321.0：第 3 批新增的日本妖怪分配到第 2～8 章野外圖（章：代號） */
-  const ADDC = { 2: ['nopperabo'], 3: ['mikoshi_nyudo'], 4: ['nopperabo'], 5: ['futakuchi_onna', 'tesso', 'sunakake_baba'], 6: ['gashadokuro', 'satori', 'yuki_doji'], 7: ['hone_onna', 'oboroguruma', 'kudagitsune'],
-    8: ['domeki', 'gashadokuro', 'tsurube_otoshi', 'konaki_jiji'], 9: ['nure_onna', 'omukade'], 10: ['tenaga_ashinaga', 'oogama'], 11: ['aoandon'], 12: ['baku', 'kudagitsune'] };   /* r3.324.0：第 4 批日本妖怪（中國 Y075～Y080 沒有大陸地圖，先只進冒險模式抽怪池） */
+  /* 第 1～12 章野外、探索圖的出怪改由 139 的「出怪組合」決定；這裡只補其他地圖（副本等）的換色版 */
   (function hv() { const D = G.D && G.D.scenes; if (!G.WORLD || !G.WORLD.ready || !D) return setTimeout(hv, 300); const meta = G.WORLD.meta || {};
-    for (const id in D) for (const L of [D[id].foes, meta[id] && meta[id].foes]) { if (!L) continue; const m = /^W_R(\d\d)_/.exec(id), add = m && ADDC[+m[1]]; if (add && L.length) for (const v of add) if (G.ENEMY_IDX && G.ENEMY_IDX[v] && !L.includes(v)) L.push(v); for (const b in ADDV) if (L.includes(b)) for (const v of ADDV[b]) if (!L.includes(v)) L.push(v); } })();
+    for (const id in D) for (const L of [D[id].foes, meta[id] && meta[id].foes]) { if (!L || /^(W_R|E)\d\d_/.test(id)) continue; for (const b in ADDV) if (L.includes(b)) for (const v of ADDV[b]) if (!L.includes(v)) L.push(v); } })();
   /* ---------- 顯示妖怪編號 ---------- */
   function tag(t, x, y) { const ctx = G.ctx; ctx.font = `700 10px ${G.FONT}`; const w = ctx.measureText(t).width + 8; ctx.fillStyle = 'rgba(10,12,16,.72)'; ctx.fillRect(x - w / 2, y - 7, w, 14); ctx.fillStyle = '#ffb49a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 0.5); }
   function overlay() { if (!YK.show || G.mode !== 'play' || !G.SC.toScreen || !G.E) return; const ctx = G.ctx; ctx.save();

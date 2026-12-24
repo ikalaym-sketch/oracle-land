@@ -4405,7 +4405,7 @@ try{(function(){
       if ((d.no > 101 || /_hk$/.test(id)) && !dragonOpen()) continue; if (d.no >= 114 && !szOpen()) continue; out.push(id); } return out; };        
   const szOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.sz_open); };
   const dragonOpen = () => { const f = G.SAVE && G.SAVE.data && G.SAVE.data.flags; return !!(f && f.dr_done); };
-  YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foes || []).includes(id)) out.push(k); return out; };
+  YK.where = id => { const D = G.D && G.D.scenes, out = []; if (!D) return out; for (const k in D) if ((D[k].foesAll || D[k].foes || []).includes(id)) out.push(k); return out; };
    
   function applyRole() { const F = G.FOES; if (!F || !F.CL) return false; for (const id in YK.I) { if (YK.isNew(id)) F.CL[id] = YK.role(id); const b = YK.I[id].d.ids[0]; if (F.EL && !F.EL[id] && F.EL[b]) F.EL[id] = F.EL[b]; } return true; }    
   YK.ready = true;
@@ -4415,10 +4415,8 @@ try{(function(){
    
   const ADDV = { kitsunebi: ['kitsunebi_ao'], nopperabo: ['nopperabo_f'] };
    
-  const ADDC = { 2: ['nopperabo'], 3: ['mikoshi_nyudo'], 4: ['nopperabo'], 5: ['futakuchi_onna', 'tesso', 'sunakake_baba'], 6: ['gashadokuro', 'satori', 'yuki_doji'], 7: ['hone_onna', 'oboroguruma', 'kudagitsune'],
-    8: ['domeki', 'gashadokuro', 'tsurube_otoshi', 'konaki_jiji'], 9: ['nure_onna', 'omukade'], 10: ['tenaga_ashinaga', 'oogama'], 11: ['aoandon'], 12: ['baku', 'kudagitsune'] };    
   (function hv() { const D = G.D && G.D.scenes; if (!G.WORLD || !G.WORLD.ready || !D) return setTimeout(hv, 300); const meta = G.WORLD.meta || {};
-    for (const id in D) for (const L of [D[id].foes, meta[id] && meta[id].foes]) { if (!L) continue; const m = /^W_R(\d\d)_/.exec(id), add = m && ADDC[+m[1]]; if (add && L.length) for (const v of add) if (G.ENEMY_IDX && G.ENEMY_IDX[v] && !L.includes(v)) L.push(v); for (const b in ADDV) if (L.includes(b)) for (const v of ADDV[b]) if (!L.includes(v)) L.push(v); } })();
+    for (const id in D) for (const L of [D[id].foes, meta[id] && meta[id].foes]) { if (!L || /^(W_R|E)\d\d_/.test(id)) continue; for (const b in ADDV) if (L.includes(b)) for (const v of ADDV[b]) if (!L.includes(v)) L.push(v); } })();
    
   function tag(t, x, y) { const ctx = G.ctx; ctx.font = `700 10px ${G.FONT}`; const w = ctx.measureText(t).width + 8; ctx.fillStyle = 'rgba(10,12,16,.72)'; ctx.fillRect(x - w / 2, y - 7, w, 14); ctx.fillStyle = '#ffb49a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 0.5); }
   function overlay() { if (!YK.show || G.mode !== 'play' || !G.SC.toScreen || !G.E) return; const ctx = G.ctx; ctx.save();
@@ -13414,10 +13412,10 @@ try{(function(){
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
     ['G05', 'n_gd_soldier_cpt', 880, 566, '士兵隊長', () => f('gd_barricade') || qAt('gd_m2', 7), talkL('士兵隊長', ['港口那邊總算穩下來了。……這道路障，我們會一直守著。', '吊橋那天，多虧你們。']), null, 1],
-    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => (f('gd_barricade') || qAt('gd_m2', 7, 8)) && !(G.MALLY && G.MALLY.on('G05')), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1],
-    ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => (f('gd_barricade') || qAt('gd_m2', 7)) && !(G.MALLY && G.MALLY.on('G05')), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
+    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => (f('gd_barricade') || qAt('gd_m2', 7, 8)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1],
+    ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => (f('gd_barricade') || qAt('gd_m2', 7)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
     ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1],
-    ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.MALLY && G.MALLY.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
+    ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.GDGUARD && G.GDGUARD.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
 
     ['G06', 'n_gd_captain', 260, 670, '船長', () => !qU('G06', 'n_gd_captain') && !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
     ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !qU('G06', 'n_gd_magistrate') && !(G.PORTST && G.PORTST.feastOn()), talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。']), null, 1],
@@ -13995,17 +13993,35 @@ try{(function(){
 
 
 
+
+
 'use strict';
 (function () {
   const SC = G.SC;
   const POS = { G02: { q: 'gd_m1', u: [['n_gd_soldier', 620, 650], ['n_gd_soldier', 560, 700], ['n_gd_soldier_gun', 470, 620, 1]] },
     G05: { q: 'gd_m2', u: [['n_gd_soldier', 1060, 560], ['n_gd_soldier', 960, 600], ['n_gd_soldier_gun', 760, 548, 1]] } };
-  let on = null;
-  setInterval(() => { try { const Q = G.QST, M = G.MALLY; if (!Q || !M || G.mode !== 'play') return; const P = POS[SC.id], h = Q.hold;
-      const act = P && h && h.q && h.q.id === P.q;
-      if (act && on !== SC.id) { on = SC.id; const lv = Math.max((SC.def && SC.def.lv) || 1, G.RPG.d().lv || 1);
-        for (const [u, x, y, rg] of P.u) { const q = (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y]; M.spawn({ map: SC.id, u, x: q[0], y: q[1], lv, rg: !!rg, hpK: 0.8, atkK: rg ? 1.2 : 1, leash: G.HERO_H * 6, face: 1, name: rg ? '火槍兵' : '士兵' }); } }
-      else if (!act && on) { M.clear(on); on = null; } } catch (x) {} }, 500);
+
+  const DUTY = { G02: { ok: () => !F().gd_bridge_broken, u: [['n_gd_soldier', 620, 650]] },
+    G05: { ok: () => !!F().gd_barricade, u: [['n_gd_soldier', 1060, 560], ['n_gd_soldier_gun', 760, 548, 1]] } };
+  const F = () => G.SAVE.data.flags || {}, mine = map => G.MALLY.list.filter(s => s.gdg && s.map === map);
+  G.GDGUARD = { on: map => !!G.MALLY && G.MALLY.list.some(s => s.map === map && /^n_gd_soldier/.test(s.u)) };
+  const R6 = () => G.HERO_H * 6, near = (x, y, r) => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && Math.hypot(e.x - x, (e.y - y) * 1.4) < r);
+  const post = (x, y) => (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
+  function put(L, o) { const lv = Math.max((SC.def && SC.def.lv) || 1, G.RPG.d().lv || 1);
+    for (const [u, x, y, rg] of L) { const q = post(x, y); const s = G.MALLY.spawn(Object.assign({ map: SC.id, u, x: q[0], y: q[1], lv, rg: !!rg, hpK: 0.8, atkK: rg ? 1.2 : 1, leash: R6(), face: 1, name: rg ? '火槍兵' : '士兵' }, o)); s.gdg = 1; } }
+  const drop = map => { const L = G.MALLY.list; for (let i = L.length - 1; i >= 0; i--) if (L[i].gdg && L[i].map === map) L.splice(i, 1); };
+  let on = null, md = '', calm = 0;
+  setInterval(() => { try { const Q = G.QST, M = G.MALLY; if (!Q || !M || G.mode !== 'play') return; const id = SC.id, P = POS[id], h = Q.hold, r = G.QSTAGE && G.QSTAGE.R;
+      if (on && on !== id) { drop(on); on = null; }
+      if (!P || SC.trans) return;
+      const act = (h && h.q && h.q.id === P.q) || (r && r.o && r.o.map === id);
+      if (act) { if (on !== id || md !== 'hold') { drop(id); put(P.u); on = id; md = 'hold'; } return; }
+      if (on && md === 'hold') { drop(id); on = null; }
+      const D = DUTY[id], boss = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done;
+      if (!on) { if (!D.ok() || boss || G.DLG.active() || G.GDGUARD.on(id)) return; if (D.u.some(([, x, y]) => near(x, y, R6() * 0.8))) { put(D.u); on = id; md = 'duty'; calm = 0; } return; }
+      if (boss || !D.ok() || G.MALLY.list.some(s => !s.gdg && s.map === id && /^n_gd_soldier/.test(s.u))) { drop(id); on = null; return; }
+      const L = mine(id); calm = L.some(s => s.tg || s.st === 'atk' || Math.hypot(s.x - s.hx, s.y - s.hy) > 12) ? 0 : calm + 1;
+      if (calm > 4) { drop(id); on = null; } } catch (x) {} }, 500);
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("282_gd_guard.js："+(e&&e.message));console.error("282_gd_guard.js",e)}
@@ -14987,7 +15003,7 @@ try{(function(){
     steps: [
       { t: 'look', map: 'W_R01_04', at: 'road_center', label: '燒過的灰堆', text: '竹海舊社：調查燒過的灰堆', lines: Lx(nar('（灰堆底下，壓著一角沒燒完的黑紙。紙上的墨，聞起來很香。）'), 蒼('……黑色的紙？'),
         S(白('就是這個味道。鎌鼬說的那種墨。')), nar('（黑紙忽然冒起黑煙。竹林深處，傳來沉重的腳步聲。）')) },
-      { t: 'kill', map: 'W_R01_04', at: 'road_center', text: '擊退被黑煙引來的赤鬼', n: 4 },
+      { t: 'kill', map: 'W_R01_04', at: 'road_center', text: '擊退被黑煙引來的赤鬼', n: 4, foes: ['akaoni'] },
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，把黑紙給小雪看', lines: Lx(雪('……這是什麼？紙是黑的，墨也是黑的。'), 雪('不是神社的東西，也不是我學過的任何一種符。上面的字我看不懂……只覺得很不舒服。'),
         say('gen', '一碰就冒黑煙，竹林裡的赤鬼跟著就來了。'), 蒼('有人在舊社燒了東西，又怕被人看見。'),
         雪('……風玉、收貨單、這張黑紙。收貨單上寫著「兩岸」。'), say('gen', '兩岸城。'), 雪('收貨單背面，還畫了一個水閘的記號。'), 蒼('水閘？'),
@@ -29207,4 +29223,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("364_foe_poise.js："+(e&&e.message));console.error("364_foe_poise.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1202,"178_fumu2.js"],[1416,"179_eqgrow.js"],[1458,"180_train10.js"],[1595,"181_ch3fox.js"],[1677,"182_hill.js"],[1760,"184_carrier.js"],[1817,"185_evfix.js"],[1939,"186_tune.js"],[1992,"187_norm2.js"],[2166,"188_uiv2.js"],[2291,"189_mapart.js"],[2459,"190_defend.js"],[2604,"191_rumor.js"],[2647,"192_kobun.js"],[2705,"193_storyfirst.js"],[2728,"194_ng2.js"],[3119,"195_book.js"],[3228,"196_jobskin.js"],[3296,"197_slow.js"],[3332,"198_hubrestore.js"],[3446,"199_hwrside.js"],[3661,"200_hwrhide.js"],[3927,"201_majin.js"],[4009,"202_ids.js"],[4118,"203_kzgear.js"],[4171,"204_yokai.js"],[4442,"205_yskill.js"],[5027,"206_hitreact.js"],[5076,"207_heroimpact.js"],[5133,"208_dmgnum.js"],[5193,"209_inkfx.js"],[5354,"210_yskill3.js"],[5823,"213_title.js"],[6150,"214_juice.js"],[6225,"215_ambient.js"],[6388,"217_mapfx.js"],[6591,"218_perfmon.js"],[6638,"219_glr.js"],[6874,"220_glfx.js"],[6936,"221_warnfx.js"],[7091,"222_gd_hraes.js"],[7239,"223_gd_sigrun.js"],[7356,"224_gd_oslin.js"],[7492,"225_gaiden.js"],[7776,"226_gd_fenrir.js"],[7934,"227_gd_jorm.js"],[8096,"228_gd_hel.js"],[8260,"229_gd_loki.js"],[8412,"230_gd_norns.js"],[8585,"231_gaiden2.js"],[8753,"232_gd_after.js"],[8957,"233_gd_scene.js"],[9002,"234_ragnarok.js"],[9180,"235_rg_war.js"],[9445,"236_ts_mobs.js"],[9550,"237_ts_story.js"],[9723,"238_ts_chiyou.js"],[9956,"239_ts_oni.js"],[10166,"240_gd_true.js"],[10206,"241_gd_art.js"],[10341,"242_rg_art.js"],[10429,"243_job2.js"],[10637,"244_rhythm.js"],[10677,"245_vp_base.js"],[10762,"246_vp_dracula.js"],[10996,"247_vp_story.js"],[11232,"248_vp_mobs.js"],[11351,"249_ol_base.js"],[11404,"250_ol_mobs.js"],[11534,"251_ol_bosses.js"],[11814,"252_ol_field.js"],[11876,"253_ol_arena.js"],[12211,"254_ol_story.js"],[12338,"255_xue_trip.js"],[12398,"256_items.js"],[12503,"257_eqskill.js"],[12638,"258_rewards.js"],[12738,"259_beast.js"],[12850,"260_flow.js"],[12894,"261_soma_wpn.js"],[12947,"262_skin3.js"],[13002,"263_portalfix.js"],[13029,"264_gdroam.js"],[13116,"265_gdlv.js"],[13141,"266_hwrcast.js"],[13164,"267_gdnpc.js"],[13233,"268_g12npc.js"],[13280,"269_gdobj.js"],[13326,"270_gdscene.js"],[13461,"271_gd_sigrun_npc.js"],[13599,"272_war_lite.js"],[13625,"273_toast_daily.js"],[13644,"274_rg_mix.js"],[13672,"275_gd_fix.js"],[13770,"276_hitfx_cap.js"],[13798,"277_rg_loot.js"],[13816,"278_rg_assist.js"],[13832,"279_ally_power.js"],[13872,"280_wev_gate.js"],[13897,"281_mapally.js"],[13990,"282_gd_guard.js"],[14013,"283_ch1_intro.js"],[14132,"284_balance.js"],[14308,"285_slots.js"],[14361,"286_support_hit.js"],[14393,"287_ring_clone.js"],[14475,"288_gd_pair.js"],[14558,"289_xshop.js"],[14602,"290_vp_g06.js"],[14644,"291_port_story.js"],[14940,"292_main_more.js"],[15608,"293_doma_more.js"],[15677,"294_yokai_more.js"],[15867,"295_newmaps.js"],[16037,"297_bufpop.js"],[16102,"298_ndheavy.js"],[16165,"300_anlock.js"],[16189,"301_gdfoes.js"],[16215,"302_runefx.js"],[16243,"303_eqsk2.js"],[16319,"304_slashfx.js"],[17412,"305_kat_rework.js"],[17467,"306_nod_rework.js"],[17727,"307_yari_rework.js"],[17935,"308_kat_lv.js"],[18068,"309_nag_rework.js"],[18345,"310_yumi_rework.js"],[18550,"320_teppo.js"],[18813,"313_hitfeel.js"],[18879,"216_sfx.js"],[18974,"324_stfx2.js"],[19153,"325_bestiary.js"],[19337,"330_combo2.js"],[19618,"331_movecombo.js"],[19735,"332_dojo.js"],[19901,"333_dojo_map.js"],[20160,"334_dojo_quest.js"],[20383,"335_dojo_board.js"],[20510,"336_kengo.js"],[20960,"338_kengo2.js"],[21137,"339_kengo_enemy.js"],[21296,"340_dojo_events.js"],[21411,"337_kengo_gear.js"],[21640,"341_fx_read.js"],[21749,"342_body2.js"],[21878,"343_hyakki.js"],[22305,"344_dragon_story.js"],[22565,"345_dragon_boss.js"],[22821,"346_dragon_gear.js"],[23030,"347_sz_boss.js"],[23621,"348_sz_maps.js"],[23882,"349_sz_folk.js"],[24071,"350_sz_story.js"],[24655,"351_sz_story2.js"],[27029,"352_sz_gear.js"],[27244,"353_elite_ai.js"],[27369,"354_sz_wev.js"],[27541,"355_sz_yokai.js"],[27725,"356_qstage.js"],[28084,"357_sz_chat.js"],[28323,"358_jxp.js"],[28376,"359_sz_ally.js"],[28436,"360_sz_follow.js"],[28530,"361_sz_lore.js"],[28750,"362_sz_scnfx.js"],[28908,"363_sz_defense.js"],[29078,"364_foe_poise.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1202,"178_fumu2.js"],[1416,"179_eqgrow.js"],[1458,"180_train10.js"],[1595,"181_ch3fox.js"],[1677,"182_hill.js"],[1760,"184_carrier.js"],[1817,"185_evfix.js"],[1939,"186_tune.js"],[1992,"187_norm2.js"],[2166,"188_uiv2.js"],[2291,"189_mapart.js"],[2459,"190_defend.js"],[2604,"191_rumor.js"],[2647,"192_kobun.js"],[2705,"193_storyfirst.js"],[2728,"194_ng2.js"],[3119,"195_book.js"],[3228,"196_jobskin.js"],[3296,"197_slow.js"],[3332,"198_hubrestore.js"],[3446,"199_hwrside.js"],[3661,"200_hwrhide.js"],[3927,"201_majin.js"],[4009,"202_ids.js"],[4118,"203_kzgear.js"],[4171,"204_yokai.js"],[4440,"205_yskill.js"],[5025,"206_hitreact.js"],[5074,"207_heroimpact.js"],[5131,"208_dmgnum.js"],[5191,"209_inkfx.js"],[5352,"210_yskill3.js"],[5821,"213_title.js"],[6148,"214_juice.js"],[6223,"215_ambient.js"],[6386,"217_mapfx.js"],[6589,"218_perfmon.js"],[6636,"219_glr.js"],[6872,"220_glfx.js"],[6934,"221_warnfx.js"],[7089,"222_gd_hraes.js"],[7237,"223_gd_sigrun.js"],[7354,"224_gd_oslin.js"],[7490,"225_gaiden.js"],[7774,"226_gd_fenrir.js"],[7932,"227_gd_jorm.js"],[8094,"228_gd_hel.js"],[8258,"229_gd_loki.js"],[8410,"230_gd_norns.js"],[8583,"231_gaiden2.js"],[8751,"232_gd_after.js"],[8955,"233_gd_scene.js"],[9000,"234_ragnarok.js"],[9178,"235_rg_war.js"],[9443,"236_ts_mobs.js"],[9548,"237_ts_story.js"],[9721,"238_ts_chiyou.js"],[9954,"239_ts_oni.js"],[10164,"240_gd_true.js"],[10204,"241_gd_art.js"],[10339,"242_rg_art.js"],[10427,"243_job2.js"],[10635,"244_rhythm.js"],[10675,"245_vp_base.js"],[10760,"246_vp_dracula.js"],[10994,"247_vp_story.js"],[11230,"248_vp_mobs.js"],[11349,"249_ol_base.js"],[11402,"250_ol_mobs.js"],[11532,"251_ol_bosses.js"],[11812,"252_ol_field.js"],[11874,"253_ol_arena.js"],[12209,"254_ol_story.js"],[12336,"255_xue_trip.js"],[12396,"256_items.js"],[12501,"257_eqskill.js"],[12636,"258_rewards.js"],[12736,"259_beast.js"],[12848,"260_flow.js"],[12892,"261_soma_wpn.js"],[12945,"262_skin3.js"],[13000,"263_portalfix.js"],[13027,"264_gdroam.js"],[13114,"265_gdlv.js"],[13139,"266_hwrcast.js"],[13162,"267_gdnpc.js"],[13231,"268_g12npc.js"],[13278,"269_gdobj.js"],[13324,"270_gdscene.js"],[13459,"271_gd_sigrun_npc.js"],[13597,"272_war_lite.js"],[13623,"273_toast_daily.js"],[13642,"274_rg_mix.js"],[13670,"275_gd_fix.js"],[13768,"276_hitfx_cap.js"],[13796,"277_rg_loot.js"],[13814,"278_rg_assist.js"],[13830,"279_ally_power.js"],[13870,"280_wev_gate.js"],[13895,"281_mapally.js"],[13988,"282_gd_guard.js"],[14029,"283_ch1_intro.js"],[14148,"284_balance.js"],[14324,"285_slots.js"],[14377,"286_support_hit.js"],[14409,"287_ring_clone.js"],[14491,"288_gd_pair.js"],[14574,"289_xshop.js"],[14618,"290_vp_g06.js"],[14660,"291_port_story.js"],[14956,"292_main_more.js"],[15624,"293_doma_more.js"],[15693,"294_yokai_more.js"],[15883,"295_newmaps.js"],[16053,"297_bufpop.js"],[16118,"298_ndheavy.js"],[16181,"300_anlock.js"],[16205,"301_gdfoes.js"],[16231,"302_runefx.js"],[16259,"303_eqsk2.js"],[16335,"304_slashfx.js"],[17428,"305_kat_rework.js"],[17483,"306_nod_rework.js"],[17743,"307_yari_rework.js"],[17951,"308_kat_lv.js"],[18084,"309_nag_rework.js"],[18361,"310_yumi_rework.js"],[18566,"320_teppo.js"],[18829,"313_hitfeel.js"],[18895,"216_sfx.js"],[18990,"324_stfx2.js"],[19169,"325_bestiary.js"],[19353,"330_combo2.js"],[19634,"331_movecombo.js"],[19751,"332_dojo.js"],[19917,"333_dojo_map.js"],[20176,"334_dojo_quest.js"],[20399,"335_dojo_board.js"],[20526,"336_kengo.js"],[20976,"338_kengo2.js"],[21153,"339_kengo_enemy.js"],[21312,"340_dojo_events.js"],[21427,"337_kengo_gear.js"],[21656,"341_fx_read.js"],[21765,"342_body2.js"],[21894,"343_hyakki.js"],[22321,"344_dragon_story.js"],[22581,"345_dragon_boss.js"],[22837,"346_dragon_gear.js"],[23046,"347_sz_boss.js"],[23637,"348_sz_maps.js"],[23898,"349_sz_folk.js"],[24087,"350_sz_story.js"],[24671,"351_sz_story2.js"],[27045,"352_sz_gear.js"],[27260,"353_elite_ai.js"],[27385,"354_sz_wev.js"],[27557,"355_sz_yokai.js"],[27741,"356_qstage.js"],[28100,"357_sz_chat.js"],[28339,"358_jxp.js"],[28392,"359_sz_ally.js"],[28452,"360_sz_follow.js"],[28546,"361_sz_lore.js"],[28766,"362_sz_scnfx.js"],[28924,"363_sz_defense.js"],[29094,"364_foe_poise.js"]];

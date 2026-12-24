@@ -1,11 +1,11 @@
 /* =====================================================================
  * 149_main1.js
- * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 版本    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.827.0  (2026-12-22)　第五章對照證詞改成頁面
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第六～九章：護送旅人（火符）、守門（白丸）、護送宗八、護送景綱、救出織娘（割蛛絲）；預警圈改用地面紅圈
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
- * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 說明    : 劇情補完・主線第 1 批（第 4、6、7、8 章）。
  *           ‧ 第 4 章「夢中的後山」（c4_dream）：小雪的夢，白衣的巫女問 3 題，答案決定小雪醒來的話；伏筆第 11 章遺物（後山封印石下的匣子，c11_s_relic）。
  *           ‧ 第 6 章「古約的幻影」：卸扣回身坡（W_R06_06）隨機 3 隻前章頭目幻影（60% 血），各留一句古約。
@@ -125,7 +125,7 @@
   /* r3.796.0：改用 356 護送隊——紙兵會衝著宗八去、宗八遇敵會停下縮著；上方「宗八安危」條；結尾台詞照舊 */
   function esConvoy(done) { G.QSTAGE.convoy({ map: EMAP, path: ['west_arrival', 'center', 'east_arrival'], speed: 0.8, title: '護送渡船夫', sub: '紙兵一直跟著宗八', barLabel: '宗八安危', failTitle: '宗八倒下了', hitOrb: ['x2_core', 'fx_hit_blunt'],
       members: [{ u: 'n_sohachi', name: '宗八', pid: 'sohachi', off: 0, lead: 1 }], sfx: ['fx_foeorb', 'dark', '230,225,210', 0.8],
-      ambush: [0.12, 0.45, 0.75].map((at, i) => ({ at, foes: (SC.def.foes && SC.def.foes.length ? SC.def.foes : ['kunoichi', 'kinkasa']).slice(0, 2), n: 3 + i, side: i === 1 ? 'front' : undefined, elite: i === 2, title: '紙兵追上來了', sub: '第 ' + (i + 1) + ' 波' })),
+      ambush: [0.12, 0.45, 0.75].map((at, i) => ({ at, foes: ['shikigami', 'kinkasa'], n: 3 + i, side: i === 1 ? 'front' : undefined, elite: i === 2, title: '紙兵追上來了', sub: '第 ' + (i + 1) + ' 波' })),
       lines: { start: '……走、走吧。', wait: '等、等等我！', low: '紙、紙割到手了……', end: '……到了。到了！' },
       outro: [say('sohachi', '（宗八扶著牆喘了好一會兒，才把船槳扛回肩上。）'), say('sohachi', '船就藏在前面的蘆葦裡。今晚月亮很亮，看得見水路。'),
         say('sohachi', '……我撐了一輩子的船，第一次有人為了我這種小人物拚命。'), say('xue', '宗八先生的船，是我們唯一的路呀。'), say('sohachi', '哈……說得也是。上船吧。這一趟，不收錢。')] }, done); }
@@ -146,7 +146,7 @@
     for (const o of foes) if (Math.hypot(o.x - n.x, (o.y - n.y) * 1.4) < 80) e.hp -= 0.09;
     if (e.hp <= 0) return esReset();
     const prog = e.pi / Math.max(1, e.P.length);
-    if (e.wave < 3 && prog >= [0.12, 0.45, 0.75][e.wave]) { e.wave++; const types = (SC.def.foes && SC.def.foes.length ? SC.def.foes : ['kunoichi', 'kinkasa']).slice(0, 2), lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
+    if (e.wave < 3 && prog >= [0.12, 0.45, 0.75][e.wave]) { e.wave++; const types = ['shikigami', 'kinkasa'], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
       Q.load(types).then(() => { for (let i = 0; i < 3 + e.wave; i++) { const p = SC.snap(n.x + 260 + i * 40, n.y + (i % 3 - 1) * 50, 'open', 200); if (!p) continue; const o = G.spawnOni(p[0], p[1], 10 + i * 12, lv, types[i % types.length]); if (o) o.esc = 1; } });
       G.UI.toast('紙兵追上來了！（第 ' + e.wave + ' 波）'); }
     const go = !near.length && Math.hypot(H.x - n.x, H.y - n.y) < 420;

@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.840.0',
+  VER: 'r3.841.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -330,7 +330,7 @@ function inBox(P, x, y) { let b = BOXC.get(P); if (!b) { b = [1e9, 1e9, -1e9, -1
 G.SC = {
   id: null, def: null, img: null, y0: 0, y1: 1, cam: { x: 0, y: 0 }, shake: 0, trans: null, lock: {},
   enter(id, at) {
-    const d = G.D.scenes[id]; if (!d) return false; Object.assign(d, META[id] || {});
+    const d = G.D.scenes[id]; if (!d) return false; const fs = d._fset ? d.foes : null; Object.assign(d, META[id] || {}); if (fs) d.foes = fs;
     this.id = id; this.def = d; this.img = G.IMG[id];
     const ys = d.outer.map(p => p[1]); this.y0 = Math.min(...ys); this.y1 = Math.max(...ys);
     let p = at || d.start; if (this._pin) p = this.high(p, d);
@@ -1694,7 +1694,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_03: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 90); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 90, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().basket, '供奉台那邊好像有東西');
         marks = [{ id: 'basket', node: 'offering_terrace', label: '供奉台', kind: 'look', main: true, when: () => S().cleared.W_R01_03 && !F().basket, run: () => G.DLG.start(T.basket, () => { F().basket = true; lockEast(false); G.UI.banner('往東・竹海舊社'); }) }];
       },
@@ -1704,7 +1704,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_04: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0); G.spawnOni(b[0] + 300, b[1] + 40, 60); G.spawnOni(a[0] + 280, a[1] + 30, 150); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 60, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 150, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().shoe, '古社旁好像有痕跡');
         marks = [{ id: 'shoe', node: 'shrine_stand', label: '古社旁', kind: 'look', main: true, when: () => S().cleared.W_R01_04 && !F().shoe,
           run: () => G.DLG.start(T.shoe.concat(F().gather ? T.gatherLine : T.aloneLine), () => { F().shoe = true; lockEast(false); G.UI.banner('往東・風口護巢灘'); }) }];
@@ -3384,16 +3384,18 @@ try{(function(){
     while (AM.used.length > 28) {     const u = AM.used.shift(); if (A.U[u] && !units.includes(u)) A.free(u); }
     Promise.all(units.map(u => A.load(u).catch(e => console.warn(e)))).then(() => { if (G.SC.id !== id) return; spawnAll(id, want); });
   };
+
+  const offB = (x, y) => !!(G.HUBV && G.HUBV.offBridge && G.HUBV.offBridge(x, y)), canW = (x, y) => SC.walkable(x, y) && !offB(x, y);
   function spot(rnd, avoid, minGap) {
     const d = SC.def, P = d.portals || [];
     for (let k = 0; k < 120; k++) { const x = 90 + rnd() * (d.w - 180), y = SC.y0 + rnd() * (SC.y1 - SC.y0);
-      if ((SC.room ? SC.room(x, y) : SC.walkable(x, y) ? 3 : 0) < 3) continue; if (P.some(p => { const px = p.line ? p.line[0][0] : p.x !== undefined ? p.x : (p.rect ? p.rect[0] : -999); return Math.abs(px - x) < 150; })) continue;
+      if ((SC.room ? SC.room(x, y) : SC.walkable(x, y) ? 3 : 0) < 3 || offB(x, y)) continue; if (P.some(p => { const px = p.line ? p.line[0][0] : p.x !== undefined ? p.x : (p.rect ? p.rect[0] : -999); return Math.abs(px - x) < 150; })) continue;
       if (avoid.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < minGap)) continue; return [x, y]; }
     return null;
   }
 
   function inZone(z, taken) { for (let k = 0; k < 60; k++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * z[2], x = z[0] + Math.cos(a) * r, y = z[1] + Math.sin(a) * r * 0.6;
-      if (SC.room(x, y) >= 3 && !taken.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < 50)) return [x, y]; } return null; }
+      if (SC.room(x, y) >= 3 && !offB(x, y) && !taken.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < 50)) return [x, y]; } return null; }
   function spawnAll(id, want) {
     const rs = seeded(id), rr = Math.random, taken = [[G.H.x, G.H.y]], PL = G.PLACE && G.PLACE[id]; let zi = 0;
     for (const [u, shop] of want) { const I = AM.idx[u], un = A.get(u); if (!I || !un) continue;
@@ -3429,7 +3431,7 @@ try{(function(){
     return A.frameAt(rec, n.act === 'dialogue' && n.st === 'idle' && !has(n, 'idle') ? n.ms * 0.7 : n.ms);
   }
   const busy = n => n.st === 'talk' || n.st === 'meet' || n.chat;
-  function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); for (let i = 1; i <= k; i++) if (!SC.walkable(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k)) return false; return true; }
+  function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); for (let i = 1; i <= k; i++) if (!canW(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k)) return false; return true; }
   function pickTarget(n) {
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, r = 50 + Math.random() * n.R, x = n.hx + Math.cos(a) * r, y = n.hy + Math.sin(a) * r * 0.45;
       if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && pathOk(n.x, n.y, x, y)) return [x, y]; }
@@ -3453,7 +3455,7 @@ try{(function(){
         else { play(n, idleAct(n) || 'idle'); if (--n.t <= 0) { const ex = extras(n); if (ex.length) { n.st = 'act'; play(n, ex[Math.floor(Math.random() * ex.length)]); } else n.t = 300; } }
         if (dh < 120 && Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); continue; }
       if (n.st === 'idle') { play(n, idleAct(n) || 'idle'); if (n.hold && n.pace && !n.chat && dh > 60 && --n.t <= 0) { const a = Math.random() * 6.283, r = 18 + Math.random() * 30, x = n.px + Math.cos(a) * r, y = n.py + Math.sin(a) * r * 0.4;
-          if (SC.walkable(x, y)) { n.st = 'walk'; n.tx = x; n.ty = y; } n.t = 180 + Math.random() * 240; continue; }
+          if (canW(x, y)) { n.st = 'walk'; n.tx = x; n.ty = y; } n.t = 180 + Math.random() * 240; continue; }
         if ((dh < 70 && !n.an) || n.hold) continue;
         if (--n.t <= 0) { const ex = extras(n), r = Math.random();
           if (ex.length && r < 0.3) { n.st = 'act'; play(n, ex[Math.floor(Math.random() * ex.length)]); }
@@ -3486,7 +3488,7 @@ try{(function(){
       const A1 = free.filter(n => !r[0] || n.role === r[0]); if (!A1.length) continue; const a = A1[Math.floor(Math.random() * A1.length)];
       const B1 = free.filter(n => n !== a && (!r[1] || n.role === r[1]) && Math.hypot(n.x - a.x, n.y - a.y) < 340); if (!B1.length) continue; const b = B1[Math.floor(Math.random() * B1.length)];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, sx = a.x < b.x ? -1 : 1;
-      const ta = [mx + sx * 26, my], tb = [mx - sx * 26, my]; if (!SC.walkable(ta[0], ta[1]) || !SC.walkable(tb[0], tb[1])) continue;
+      const ta = [mx + sx * 26, my], tb = [mx - sx * 26, my]; if (!canW(ta[0], ta[1]) || !canW(tb[0], tb[1])) continue; if (offB((a.x + ta[0]) / 2, (a.y + ta[1]) / 2) || offB((b.x + tb[0]) / 2, (b.y + tb[1]) / 2)) continue;
       for (const [n, t, m] of [[a, ta, b], [b, tb, a]]) { n.st = 'meet'; n.tx = t[0]; n.ty = t[1]; n.mate = m; n.mt = 360; }
       AM.conv = { a, b, lines: v.l, ph: 'meet', t: 0, i: 0 }; return; }
   }
@@ -17444,7 +17446,9 @@ try{(function(){
 
   let BU = null, npc = null;
   const BRIDGE = [1370, 622];
-  const onBridge = dx => { const x = BRIDGE[0] + dx, y = BRIDGE[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q && Math.hypot(q[0] - x, q[1] - y) < 40 ? q : [x, y]; };
+
+  const bad = () => !!(G.HUBV && G.HUBV.bridgeBad && G.HUBV.bridgeBad()), WEST = [1030, 640];
+  const onBridge = dx => { if (bad()) { const x = WEST[0] + (dx > 0 ? -70 : 0), y = WEST[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q || [x, y]; } const x = BRIDGE[0] + dx, y = BRIDGE[1], q = SC.snap && SC.snap(x, y, 'open', 60); return q && Math.hypot(q[0] - x, q[1] - y) < 40 ? q : [x, y]; };
 
   const cityWar = () => { try { return /^(sealed|w6|base|battle)$/.test(G.HW && G.HW.phase ? G.HW.phase() : ''); } catch (e) { return false; } };
   const warClear = () => { G.NPC = G.NPC.filter(n => !n.gojo); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !/^(gojo|gojo_ev|kit_ev)$/.test(m.id)); };
@@ -17457,7 +17461,7 @@ try{(function(){
     if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'kit_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'kitsune' && !w.done) kit(); } };
 
   (function wait() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait, 50);
-    EV.WEV.gojo = { n: '五條月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone, d: () => '牛若丸在兩岸城的橋上等你月下比劍',
+    EV.WEV.gojo = { n: '五條月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !bad(), d: () => '牛若丸在兩岸城的橋上等你月下比劍',
       start(c) { c.quiet = 1; c.obj = () => '五條月夜：到兩岸城橋上找牛若丸'; yoshi(c); } }; })();
 
   let yLoad = 0;
@@ -17469,7 +17473,7 @@ try{(function(){
             { choice: [{ label: '應戰', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '五條月夜' ? G.EV.cur : null); if (cc) cc.done = true; DU.pend = { id: 'yoshitsune', name: '牛若丸', pid: 'ushiwaka', up: 4, k: 2, solo: 1, ev: 1 }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '你們跟著笛聲走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { yLoad = 0; }); }
 
   (function wait2() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait2, 50);
-    EV.WEV.kitsune = { n: '狐火月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !!F().boss_W_R03_07, d: () => '九尾在兩岸城的橋上等你，想讓你見見她的本相',
+    EV.WEV.kitsune = { n: '狐火月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !!F().boss_W_R03_07 && !bad(), d: () => '九尾在兩岸城的橋上等你，想讓你見見她的本相',
       start(c) { c.quiet = 1; c.obj = () => '狐火月夜：到兩岸城橋上找九尾'; kit(c); } }; })();
   let kLoad = 0;
   function kit(c) { if (kLoad) return; kLoad = 1;
@@ -24318,19 +24322,45 @@ try{(function(){
       if (id === 'kama' && !o.lv) o.lv = 9; if (G.BAL && G.BAL.chap(SC.id)) { o.lv = G.BAL.bossLv(SC.id); return bs0.call(this, id, o); }    
       if (on() || (G.REBIRTH && G.REBIRTH.bonus())) o.lv = lvOf(o.lv || (SC.def.lv || 1) + 2); return bs0.call(this, id, o); }; })();
    
-  const C1 = { W_R01_03: 3, W_R01_04: 5, W_R01_07: 7 }, C1F = { W_R01_03: ['kodama', 'baketanuki', 'kogumo'], W_R01_04: ['kodama', 'hihi', 'yamauba'], W_R01_07: ['kodama', 'hihi', 'yamauba', 'akaoni'] }, c1f = (d, id) => { d.foes = (d.foes || []).filter(t => t !== 'akaoni' || id === 'W_R01_07'); for (const t of C1F[id] || []) if (!d.foes.includes(t)) d.foes.push(t); };    
-  const ADDF = { 2: ['bandit_archer'], 6: ['inugami'], 7: ['kageyumi'] }, ADDD = { IZUMO: ['inugami'] };
+  const C1 = { W_R01_03: 3, W_R01_04: 5, W_R01_07: 7 }, ADDD = { IZUMO: ['inugami'] };
   const RECL = { bandit_knife: 'assault', rokuro: 'spirit', nobushi: 'assault', kumohei: 'assault', isoonna: 'spirit', shikome: 'assault', hihi: 'assault', yamauba: 'spirit', kodama: 'swarm' };
-  function patch() { const D = G.D && G.D.scenes; if (!D || !G.FOES) return false; for (const t in RECL) G.FOES.CL[t] = RECL[t];
-    for (const id in C1) if (D[id]) { D[id].lv = C1[id]; c1f(D[id], id); }
+  
+
+  const SETS = {
+    1: ['a karakasa chochin baketanuki', 'a kogumo gaki amanojaku', 'a hitotsume akachochin amanojaku', 'a kodama baketanuki kogumo', 'a kyokotsu setotaisho karakasa',
+      'b bamboo hihi yamauba', 'b baketanuki kogumo tsurube_otoshi', 'b yamawaro amanojaku hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kyokotsu chochin',
+      'c akaoni kioni midorioni', 'c hihi yamauba yamawaro', 'c kurooni onihei gaki', 'c tsurube_otoshi bamboo amanojaku', 'c ippon_datara kyokotsu setotaisho', 'd fuka_kikori kyocho fuka_kaji'],
+    2: ['aokappa akakappa nozuchi', 'banditanuki chadanuki hitotsume', 'h sanzoku bandit_knife bandit_archer', 'nopperabo nopperabo_f akachochin', 'kyokotsu setotaisho karakasa', 'd fuka_ryoshi fuka_ashigaru kyocho'],
+    3: ['kitsunebi kitsunebi_ao yokyubi', 'kijo onryo shikigami', 'nekomata mikoshi_nyudo kudagitsune', 'nekomata futakuchi_onna akachochin', 'biwa_bokuboku kyokotsu kitsunebi_ao', 'd yoko_tora fuka_kikori kyocho'],
+    4: ['enemy_raiju muraiju naruikazuchi', 'kanakuma yamawaro fushiikazuchi', 'h bandit_axe sanzoku bandit_archer', 'nopperabo nopperabo_f hitotsume', 'nue sakuikazuchi wakaikazuchi', 'ippon_datara setotaisho onichochin', 'd yoko_tora fuka_kaji fuka_sohei'],
+    5: ['kasha onichochin yoioni', 'hitotsume rokuro futakuchi_onna', 'tesso sunakake_baba kioni', 'wanyudo kasha akachochin', 'kyokotsu biwa_bokuboku maikubi', 'd fuka_kaji fuka_ashigaru kyocho'],
+    6: ['komaishi nurikabe shikigami', 'h kagemiko kuroonmyo sohei', 'ittan satori yuki_doji', 'inugami gashadokuro aoonryo', 'itsumade inugami satori', 'setotaisho biwa_bokuboku ittan', 'd fuka_sohei yoko_tora fuka_ashigaru'],
+    7: ['kinkasa ittan kudagitsune', 'h kunoichi ninja kageshinobi', 'h kageyumi akashinobi kunoichi', 'hone_onna oboroguruma aoonryo', 'hannya kudagitsune hone_onna', 'kyokotsu setotaisho kinkasa', 'd fuka_ashigaru fuka_kaji fuka_ryoshi'],
+    8: ['h bandit_archer bandit_leader sanzoku', 'h nobushi yaribushi ashigun', 'h sohei yaribushi nobushi', 'domeki tsurube_otoshi konaki_jiji', 'gashadokuro fuhai hone_onna', 'ippon_datara maikubi kyokotsu', 'd fuka_sohei fuka_kikori yoko_tora'],
+    9: ['jorogumo kumohei kogumo', 'kijo ubume onryo', 'nure_onna omukade kumohei', 'akahannya aoonryo kijo', 'bamboo omukade kogumo', 'biwa_bokuboku maikubi hone_onna', 'd fuka_kikori yoko_tora kyocho'],
+    10: ['umibozu isoonna enemy_ningyo', 'wani aokappa tenaga_ashinaga', 'mizuchi oogama nure_onna', 'ushioni isoonna wani', 'maikubi kyokotsu enemy_ningyo', 'd fuka_ryoshi fuka_ashigaru maikubi'],
+    11: ['skel skelgun skelred', 'yomigun shikome chionryo', 'aoandon gaki aoonryo', 'fuhai gashadokuro skel', 'itsumade shikome gaki', 'kyokotsu hone_onna aoandon', 'd fuka_ashigaru fuka_sohei yomigun'],
+    12: ['h doma_spear_soldier doma_shield_soldier doma_archer', 'h doma_ritualist doma_spear_soldier kuroonmyo', 'h kagemusha taisho doma_archer', 'baku kudagitsune onimiko', 'setotaisho wanyudo biwa_bokuboku', 'd fuka_sohei fuka_ashigaru yoko_tora'] };
+  for (const c in SETS) SETS[c] = SETS[c].map(l => { const w = l.split(' '), f = w[0].length === 1 ? w.shift() : ''; return { f, t: w }; });
+  const chM = id => { const m = /^(?:W_R|E)(\d\d)_/.exec(id || ''); return m ? +m[1] : 0; }, TIER = { W_R01_02: 'a', W_R01_03: 'a', W_R01_04: 'b' };
+  function setsOf(id) { const c = chM(id), D = G.D.scenes[id] || {}, tr = c === 1 ? (TIER[id] || (/^E/.test(id) ? 'b' : 'c')) : ''; return (SETS[c] || []).filter(q => q.t.every(t => G.ENEMY_IDX[t]) && !(q.f === 'h' && D.hidden) && (q.f === 'd' || c !== 1 || q.f === tr)); }
+  function roll(id) { const d = G.D.scenes[id]; if (!d || d.safe || !SETS[chM(id)] || !(C1[id] || (d.foes && d.foes.length))) return; const all = setsOf(id), L = all.filter(q => q.f !== 'd' || F().dr_done); if (!L.length) return;
+    const N = L.filter(q => q !== d._fset), q = (N.length ? N : L)[Math.floor(Math.random() * (N.length || L.length))]; d._fset = q; d.foes = q.t.slice(); d.foesAll = [...new Set([].concat(...all.map(o => o.t)))];
+    const mt = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (mt) mt.foes = d.foes; d._ready = false; }    
+  G.FOESET = { roll, sets: setsOf };
+  function patch() { const D = G.D && G.D.scenes; if (!D || !G.FOES || !G.ENEMY_IDX) return false; for (const t in RECL) G.FOES.CL[t] = RECL[t];
+    for (const id in C1) if (D[id]) D[id].lv = C1[id];
     const meta = (G.WORLD && G.WORLD.meta) || {};
-    for (const id in D) { const d = D[id], m = /^W_R(\d\d)_/.exec(id), dg = /^D_([A-Z]+)_/.exec(id), add = m ? ADDF[+m[1]] : dg ? ADDD[dg[1]] : null; if (!add || !d.foes) continue;
+    for (const id in D) { const d = D[id]; if (chM(id)) continue; const dg = /^D_([A-Z]+)_/.exec(id), add = dg ? ADDD[dg[1]] : null; if (!add || !d.foes) continue;
       for (const t of add) if (!d.foes.includes(t)) d.foes.push(t); if (meta[id] && meta[id].foes && meta[id].foes !== d.foes) for (const t of add) if (!meta[id].foes.includes(t)) meta[id].foes.push(t); }
     return true; }
-  (function hkP() { if (!G.WORLD || !G.WORLD.ready || !G.D || !G.D.scenes || !G.D.scenes.W_R02_01) return setTimeout(hkP, 200); patch(); })();
+  (function hkP() { if (!G.WORLD || !G.WORLD.ready || !G.ENEMY_IDX || !G.D || !G.D.scenes || !G.D.scenes.W_R02_01) return setTimeout(hkP, 200); patch();
+    let n = 0; const all = () => { for (const id in G.D.scenes) if (!G.D.scenes[id]._fset && id !== SC.id) roll(id); if (++n < 20) setTimeout(all, 500); }; all(); })();    
    
-  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { W.length = 0; ORB.length = 0; const d = G.D.scenes[id];
-      if (C1[id] && d) { d.lv = C1[id]; c1f(d); if (G.ASSET && G.ASSET.enemies) Promise.resolve(G.ASSET.enemies(d.foes)).catch(() => 0); }
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); let last = null; G.STORY.onEnter = function (id) { W.length = 0; ORB.length = 0; const d = G.D.scenes[id];
+      if (last && last !== id) roll(last); last = id; const ld = L => { if (L && G.ASSET && G.ASSET.enemies) Promise.resolve(G.ASSET.enemies(L)).catch(() => 0); };
+      if (C1[id] && d) { d.lv = C1[id]; ld(d.foes); }
+      for (const p of (d && d.portals) || []) if (C1[p.to] && G.D.scenes[p.to]) ld(G.D.scenes[p.to].foes);
       return en0(id); }; })();
    
   const W = [], ORB = [], RED = '230,60,40', MAG = '170,90,255', HEV = '255,150,40';
@@ -25619,6 +25649,7 @@ try{(function(){
 
 
 
+
 (function () {
   const ID = 'hub_city', F = () => (G.SAVE.data && G.SAVE.data.flags) || {};
   const V = G.HUBV = { force: null, cur: null,
@@ -25632,6 +25663,10 @@ try{(function(){
     set(s) { V.force = s; if (G.SC.id === ID) G.SC.trans = { t: 0, to: ID, at: [G.H.x, G.H.y] }; } };
 
   const BROKEN = [[1100, 598], [1372, 598], [1372, 682], [1100, 682]];
+
+  V.bridgeBad = () => /^(ruin|war|rebuild)$/.test(V.state() || '');
+  const DECK = [[1086, 566], [1392, 566], [1392, 700], [1086, 700]];
+  V.offBridge = (x, y) => G.SC.id === ID && V.bridgeBad() && G.inPoly(x, y, DECK);
   function mask(s) { const W = G.WALK, k = W && W.M[ID]; if (!k) return;
     if (!k.m0) k.m0 = k.m.slice();
     const want = s === 'ruin' || s === 'war' ? s : ''; if (k._st === want) return; k._st = want;
@@ -25849,7 +25884,7 @@ try{(function(){
 
   function esConvoy(done) { G.QSTAGE.convoy({ map: EMAP, path: ['west_arrival', 'center', 'east_arrival'], speed: 0.8, title: '護送渡船夫', sub: '紙兵一直跟著宗八', barLabel: '宗八安危', failTitle: '宗八倒下了', hitOrb: ['x2_core', 'fx_hit_blunt'],
       members: [{ u: 'n_sohachi', name: '宗八', pid: 'sohachi', off: 0, lead: 1 }], sfx: ['fx_foeorb', 'dark', '230,225,210', 0.8],
-      ambush: [0.12, 0.45, 0.75].map((at, i) => ({ at, foes: (SC.def.foes && SC.def.foes.length ? SC.def.foes : ['kunoichi', 'kinkasa']).slice(0, 2), n: 3 + i, side: i === 1 ? 'front' : undefined, elite: i === 2, title: '紙兵追上來了', sub: '第 ' + (i + 1) + ' 波' })),
+      ambush: [0.12, 0.45, 0.75].map((at, i) => ({ at, foes: ['shikigami', 'kinkasa'], n: 3 + i, side: i === 1 ? 'front' : undefined, elite: i === 2, title: '紙兵追上來了', sub: '第 ' + (i + 1) + ' 波' })),
       lines: { start: '……走、走吧。', wait: '等、等等我！', low: '紙、紙割到手了……', end: '……到了。到了！' },
       outro: [say('sohachi', '（宗八扶著牆喘了好一會兒，才把船槳扛回肩上。）'), say('sohachi', '船就藏在前面的蘆葦裡。今晚月亮很亮，看得見水路。'),
         say('sohachi', '……我撐了一輩子的船，第一次有人為了我這種小人物拚命。'), say('xue', '宗八先生的船，是我們唯一的路呀。'), say('sohachi', '哈……說得也是。上船吧。這一趟，不收錢。')] }, done); }
@@ -25870,7 +25905,7 @@ try{(function(){
     for (const o of foes) if (Math.hypot(o.x - n.x, (o.y - n.y) * 1.4) < 80) e.hp -= 0.09;
     if (e.hp <= 0) return esReset();
     const prog = e.pi / Math.max(1, e.P.length);
-    if (e.wave < 3 && prog >= [0.12, 0.45, 0.75][e.wave]) { e.wave++; const types = (SC.def.foes && SC.def.foes.length ? SC.def.foes : ['kunoichi', 'kinkasa']).slice(0, 2), lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
+    if (e.wave < 3 && prog >= [0.12, 0.45, 0.75][e.wave]) { e.wave++; const types = ['shikigami', 'kinkasa'], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
       Q.load(types).then(() => { for (let i = 0; i < 3 + e.wave; i++) { const p = SC.snap(n.x + 260 + i * 40, n.y + (i % 3 - 1) * 50, 'open', 200); if (!p) continue; const o = G.spawnOni(p[0], p[1], 10 + i * 12, lv, types[i % types.length]); if (o) o.esc = 1; } });
       G.UI.toast('紙兵追上來了！（第 ' + e.wave + ' 波）'); }
     const go = !near.length && Math.hypot(H.x - n.x, H.y - n.y) < 420;
@@ -26112,7 +26147,7 @@ try{(function(){
         say('xue', '（小雪把耳朵貼近石頭。）……真的有聲音。很低，像打雷前的那種……'), say('xue', '它說：「還……我的……劍。」')] },
     steps: [{ t: 'look', map: 'W_R04_04', at: 'center', dx: 140, label: '井邊的雷紋', text: '帶著雷紋石到雷原井場', lines: [nar('（一走近井邊，雷紋石就開始發燙。井裡的雷光一閃一閃，跟石頭上的紋路一起亮起來。）'),
         say('shiro', '它在呼應這口井。……這塊石頭，原本是井的一部分。'), say('xue', '聲音變清楚了——「高原……最高的地方……」')] },
-      { t: 'kill', map: 'W_R04_05', at: 'center', n: 6, text: '在雷鳴高原擊退被石頭引來的雷妖' },
+      { t: 'kill', map: 'W_R04_05', at: 'center', n: 6, foes: ['enemy_raiju', 'muraiju', 'naruikazuchi'], text: '在雷鳴高原擊退被石頭引來的雷妖' },
       { t: 'look', map: 'W_R04_07', at: 'center', dx: -120, label: '神池的石台', text: '把雷紋石放回海崖神池的石台', lines: [nar('（石台中央有一個凹槽，形狀跟雷紋石一模一樣。你把石頭放上去——）'),
         nar('（天空裂開一道雷。雷光裡，站著一個看不清臉的高大武神。）'), say('雷之聲', '……三百年了。終於有人把它送回來。'),
         say('雷之聲', '我是建御雷。這塊石頭，是我的劍鍔。劍本身，我插在更高的地方，鎮住了這一帶的雷。'), say('雷之聲', '人類，你借了雷，也還了一塊石頭。……好。等你夠強的時候，來找我比一場。'),
@@ -28199,7 +28234,7 @@ try {
           pick('（抓住白丸的鬃毛，不放手。）', 'shiro_end', 'touch', [say('shiro', '……蒼真。手放開。我不走。'), say('shiro', '我只是想走近一點。讓她摸一下頭。'), nar('（雪的手穿過光，放在白丸頭上。白丸閉上了眼睛。）'), say('yuki|雪的殘影', '辛苦了。門，不用再守了。'), say('shiro', '……我還是要守。只是換一扇門。')])] },
         say('yuki|雪的殘影', '那個孩子，拜託你了。'), say('shiro', '不用妳拜託。'), nar('（門關上了。白丸在門前站了很久，然後仰起頭，長長地嚎了一聲。）'),
         say('shiro', '……雪要我守的，不是一扇門。是門後面的人。'), say('shiro', '這一次，我不會讓任何人一個人走進去。'), say('shiro', '包括你，蒼真。你要是敢一個人衝到最前面，我就咬你。'), say('soma', '好。那我們一起守。'), nar('（白丸哼了一聲，轉身走回隊伍。尾巴輕輕晃了一下。）')] }]; }
-    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (typeof atk === 'number' && Q.hold && Q.hold.q && Q.hold.q.id === 'c6_s_shiro' && inP('shiro')) arguments[0] = atk * 0.5; return hh0.apply(this, arguments); }; }
+    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const QR = G.QSTAGE && G.QSTAGE.R; if (typeof atk === 'number' && ((Q.hold && Q.hold.q && Q.hold.q.id === 'c6_s_shiro') || (QR && QR.o && QR.o.map === GATE && Q.active('c6_s_shiro'))) && inP('shiro')) arguments[0] = atk * 0.5; return hh0.apply(this, arguments); }; }
 
 
   const SUMI = 'W_R05_01';
@@ -28886,4 +28921,4 @@ G.YFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[996,"04_ui.js"],[1226,"05_dialog.js"],[1399,"06_story_ch1.js"],[1811,"07_rpg.js"],[1973,"13_weapons.js"],[2077,"15_skill.js"],[2303,"08_menu.js"],[2366,"16_growth.js"],[2709,"14_cheat.js"],[2736,"17_menu2.js"],[2784,"18_world.js"],[2886,"19_ui8.js"],[2936,"10_banter.js"],[3069,"11_npclife.js"],[3132,"20_npcdata.js"],[3333,"20_npc.js"],[3558,"21_shop.js"],[3680,"22_event.js"],[3982,"23_warp.js"],[4057,"24_nav.js"],[4203,"25_walk.js"],[4268,"26_boss.js"],[5105,"27_boss_kappa.js"],[5290,"28_trial.js"],[5398,"29_boss_kyubi.js"],[5738,"30_boss_raiju.js"],[5929,"31_boss_oni.js"],[6112,"32_boss_orochi.js"],[6353,"33_boss_osakabe.js"],[6550,"34_boss_shuten.js"],[6705,"35_boss_tsuchigumo.js"],[6904,"36_boss_watatsumi.js"],[7058,"37_boss_izanami.js"],[7206,"38_boss_omagatsuhi.js"],[7435,"39_boss_ibaraki.js"],[7668,"40_boss_doma.js"],[7840,"41_boss_yoshitsune.js"],[8012,"42_boss_susanoo.js"],[8139,"43_boss_seimei.js"],[8284,"44_boss_ezo.js"],[8434,"45_boss_mini.js"],[8683,"46_boss_hidden.js"],[8897,"47_partner.js"],[9001,"48_occlude.js"],[9108,"49_party.js"],[9340,"50_party_kit.js"],[9634,"51_party_grow.js"],[9766,"52_hub.js"],[10068,"53_quest.js"],[10352,"54_story_a.js"],[10567,"54_story_b.js"],[10800,"54_story_c.js"],[10994,"55_wpn_v2.js"],[11651,"56_camera.js"],[11728,"57_mem.js"],[11772,"58_forge.js"],[12114,"59_stage.js"],[12222,"60_pkit2.js"],[12305,"61_qwave.js"],[12405,"62_doma.js"],[12457,"63_text.js"],[12612,"64_fix.js"],[12658,"65_maps.js"],[12759,"66_lines.js"],[12869,"67_cast.js"],[13028,"68_xue.js"],[13128,"69_items.js"],[13202,"70_ending.js"],[13265,"71_dungeon.js"],[13313,"72_testui.js"],[13708,"73_diff.js"],[13800,"74_endui.js"],[13909,"75_partyup.js"],[13989,"76_vfx.js"],[14189,"77_moves.js"],[14353,"78_mv_ranged.js"],[14393,"81_hiden.js"],[14437,"83_skills.js"],[14510,"84_fxkit.js"],[14613,"85_normal.js"],[14690,"86_fx2.js"],[14763,"87_story2.js"],[15026,"88_rune.js"],[15430,"89_obj.js"],[15546,"90_fix.js"],[15583,"91_pfx.js"],[15705,"92_lab.js"],[16306,"93_kassen.js"],[17310,"94_gojo.js"],[17487,"95_board.js"],[17632,"96_choice.js"],[17685,"97_partner5.js"],[17813,"98_explore.js"],[17951,"99_partner6.js"],[18134,"100_meibutsu.js"],[18293,"101_shop2.js"],[18384,"102_fstory.js"],[18536,"103_title.js"],[18603,"104_side.js"],[18674,"105_forge2.js"],[18766,"106_play.js"],[18835,"107_ux2.js"],[18932,"108_route.js"],[19036,"109_katana.js"],[19358,"110_katana_hiden.js"],[19527,"111_katana_fx.js"],[19816,"112_nodachi.js"],[20166,"113_naginata.js"],[20460,"115_yumi.js"],[20876,"116_yari_fx.js"],[21382,"117_teppo.js"],[21873,"118_progress.js"],[21931,"119_banter2.js"],[21991,"120_pfx2.js"],[22433,"122_bal.js"],[22606,"124_statui.js"],[22673,"125_scenefix.js"],[22742,"126_peak.js"],[22865,"127_forge3.js"],[22935,"128_bunshin.js"],[22990,"129_magatama.js"],[23476,"130_icons.js"],[23525,"131_foes.js"],[23731,"132_shieldfx.js"],[23786,"133_bal10.js"],[23834,"134_econ.js"],[23973,"136_fort.js"],[24085,"137_props.js"],[24177,"138_feather.js"],[24276,"139_foeai.js"],[24676,"140_events.js"],[24745,"141_wboss.js"],[24816,"142_yvent.js"],[24986,"143_yaff.js"],[25068,"144_rebirth.js"],[25194,"145_leon.js"],[25530,"146_bgm.js"],[25610,"147_hubview.js"],[25656,"148_link.js"],[25725,"149_main1.js"],[26046,"151_side1.js"],[26575,"154_doma.js"],[26659,"155_heroxue.js"],[26788,"157_hubwar.js"],[27620,"160_hwside.js"],[27749,"161_hud2.js"],[27878,"162_fx3.js"],[27942,"163_heart.js"],[28426,"167_pskill.js"],[28544,"168_wfx.js"],[28708,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[996,"04_ui.js"],[1226,"05_dialog.js"],[1399,"06_story_ch1.js"],[1811,"07_rpg.js"],[1973,"13_weapons.js"],[2077,"15_skill.js"],[2303,"08_menu.js"],[2366,"16_growth.js"],[2709,"14_cheat.js"],[2736,"17_menu2.js"],[2784,"18_world.js"],[2886,"19_ui8.js"],[2936,"10_banter.js"],[3069,"11_npclife.js"],[3132,"20_npcdata.js"],[3333,"20_npc.js"],[3560,"21_shop.js"],[3682,"22_event.js"],[3984,"23_warp.js"],[4059,"24_nav.js"],[4205,"25_walk.js"],[4270,"26_boss.js"],[5107,"27_boss_kappa.js"],[5292,"28_trial.js"],[5400,"29_boss_kyubi.js"],[5740,"30_boss_raiju.js"],[5931,"31_boss_oni.js"],[6114,"32_boss_orochi.js"],[6355,"33_boss_osakabe.js"],[6552,"34_boss_shuten.js"],[6707,"35_boss_tsuchigumo.js"],[6906,"36_boss_watatsumi.js"],[7060,"37_boss_izanami.js"],[7208,"38_boss_omagatsuhi.js"],[7437,"39_boss_ibaraki.js"],[7670,"40_boss_doma.js"],[7842,"41_boss_yoshitsune.js"],[8014,"42_boss_susanoo.js"],[8141,"43_boss_seimei.js"],[8286,"44_boss_ezo.js"],[8436,"45_boss_mini.js"],[8685,"46_boss_hidden.js"],[8899,"47_partner.js"],[9003,"48_occlude.js"],[9110,"49_party.js"],[9342,"50_party_kit.js"],[9636,"51_party_grow.js"],[9768,"52_hub.js"],[10070,"53_quest.js"],[10354,"54_story_a.js"],[10569,"54_story_b.js"],[10802,"54_story_c.js"],[10996,"55_wpn_v2.js"],[11653,"56_camera.js"],[11730,"57_mem.js"],[11774,"58_forge.js"],[12116,"59_stage.js"],[12224,"60_pkit2.js"],[12307,"61_qwave.js"],[12407,"62_doma.js"],[12459,"63_text.js"],[12614,"64_fix.js"],[12660,"65_maps.js"],[12761,"66_lines.js"],[12871,"67_cast.js"],[13030,"68_xue.js"],[13130,"69_items.js"],[13204,"70_ending.js"],[13267,"71_dungeon.js"],[13315,"72_testui.js"],[13710,"73_diff.js"],[13802,"74_endui.js"],[13911,"75_partyup.js"],[13991,"76_vfx.js"],[14191,"77_moves.js"],[14355,"78_mv_ranged.js"],[14395,"81_hiden.js"],[14439,"83_skills.js"],[14512,"84_fxkit.js"],[14615,"85_normal.js"],[14692,"86_fx2.js"],[14765,"87_story2.js"],[15028,"88_rune.js"],[15432,"89_obj.js"],[15548,"90_fix.js"],[15585,"91_pfx.js"],[15707,"92_lab.js"],[16308,"93_kassen.js"],[17312,"94_gojo.js"],[17491,"95_board.js"],[17636,"96_choice.js"],[17689,"97_partner5.js"],[17817,"98_explore.js"],[17955,"99_partner6.js"],[18138,"100_meibutsu.js"],[18297,"101_shop2.js"],[18388,"102_fstory.js"],[18540,"103_title.js"],[18607,"104_side.js"],[18678,"105_forge2.js"],[18770,"106_play.js"],[18839,"107_ux2.js"],[18936,"108_route.js"],[19040,"109_katana.js"],[19362,"110_katana_hiden.js"],[19531,"111_katana_fx.js"],[19820,"112_nodachi.js"],[20170,"113_naginata.js"],[20464,"115_yumi.js"],[20880,"116_yari_fx.js"],[21386,"117_teppo.js"],[21877,"118_progress.js"],[21935,"119_banter2.js"],[21995,"120_pfx2.js"],[22437,"122_bal.js"],[22610,"124_statui.js"],[22677,"125_scenefix.js"],[22746,"126_peak.js"],[22869,"127_forge3.js"],[22939,"128_bunshin.js"],[22994,"129_magatama.js"],[23480,"130_icons.js"],[23529,"131_foes.js"],[23735,"132_shieldfx.js"],[23790,"133_bal10.js"],[23838,"134_econ.js"],[23977,"136_fort.js"],[24089,"137_props.js"],[24181,"138_feather.js"],[24280,"139_foeai.js"],[24706,"140_events.js"],[24775,"141_wboss.js"],[24846,"142_yvent.js"],[25016,"143_yaff.js"],[25098,"144_rebirth.js"],[25224,"145_leon.js"],[25560,"146_bgm.js"],[25640,"147_hubview.js"],[25691,"148_link.js"],[25760,"149_main1.js"],[26081,"151_side1.js"],[26610,"154_doma.js"],[26694,"155_heroxue.js"],[26823,"157_hubwar.js"],[27655,"160_hwside.js"],[27784,"161_hud2.js"],[27913,"162_fx3.js"],[27977,"163_heart.js"],[28461,"167_pskill.js"],[28579,"168_wfx.js"],[28743,"169_yarifx.js"]];
