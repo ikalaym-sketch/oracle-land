@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/432_tk_zone.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.822：接天下動向（434）
  * 舊版    : r3.819.0  (2026-12-21)　新增：組合町 30 種與 2×2 地標（成立判定、町加成、地標建造／升級／休眠、專屬功能）；r3.820：接上地標 450、地形 55、17×17 底圖、道路與橋、民居 75 張新圖；地標可壓過小路與可開墾地形
@@ -119,6 +120,10 @@ G.TK = G.TK || {};
 
   /* ---------- 電腦：依個性挑一個組合町當目標，回傳下一棟要蓋的 [建築, 格子] ---------- */
   const AIZ = { war: ['buke', 'teppo', 'ashigaru', 'kaji'], plot: ['kakurezato', 'gakumon', 'rakuichi', 'nanban'], calm: ['rakuichi', 'kokuso', 'shukuba', 'monzen'], guard: ['kokuso', 'ashigaru', 'kawaramachi', 'monzen'] };
+  /* 這個町還差的那一棟放哪裡：[建物, 格子]，放不了回 null（具申、電腦共用，說的跟蓋的才會一樣） */
+  Z.place = function (id, z) { const x = S().X[id], [, miss] = best(x, z); if (!miss.length) return null; const k = miss[0][0]; if (TK.D.N.bld[k].port && !TK.D.S[id].port) return null;
+    const T = [], add = q => { if (q && !T.includes(q)) T.push(q); }; for (const b of x.b || []) if (b && act(b) && z.need[b.k]) { const [i, j] = CG().unkey(b.t); for (const [p, q] of N4) if (CG().can(id, i + p, j + q, k) === true) add(CG().key(i + p, j + q)); } add(CG().best(id, k));
+    for (const t of T) { const n = { k, lv: 1, t }; x.b.push(n); let ok = false; try { ok = Z.active(x, z.id); } finally { x.b.splice(x.b.indexOf(n), 1); } if (ok) return [k, t]; } return null; };   /* 先試放一次：蓋了真的會成立才算 */
   Z.aiNext = function (f, id, pers) { if (!ZD) return null; const x = S().X[id];
     for (const zid of AIZ[pers] || AIZ.calm) { const z = ZN[zid]; if (!z || Z.active(x, zid)) continue; const [, miss] = best(x, z); if (!miss.length) continue; const k = miss[0][0];
       if (TK.D.N.bld[k].port && !TK.D.S[id].port) continue;

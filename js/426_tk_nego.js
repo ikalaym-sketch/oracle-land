@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/426_tk_nego.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
- * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 說明    : 天下爭霸——談判。U.ext.nego，p.mode：
  *             dip ：我方派使者 → 左＝我方使者、右＝對方勢力主。花 1 命令、使者本回合行動。
  *             prop：電腦派使者來（還價）→ 左＝我方勢力主、右＝對方使者。不花命令。
@@ -98,6 +98,8 @@ G.TK = G.TK || {};
     else if (p.act === 'truce') r.tr = s.t + c.dur.truce[tr - 1];
     else if (p.act === 'trade') { r.pt = 1; r.fr = Math.min(100, r.fr + [0, 5, 10][tr - 1]); }
     else if (p.act === 'help') { if (p.mode === 'prop') { (s.PM = s.PM || []).push({ f: g, tgt: p.arg, until: s.t + 12 }); return; } r.hc = s.t + 12; let n = 0; for (let i = 0; i < tr; i++) if (TK.aiAttack(g, p.arg, me)) n++; if (!n) { r.hc = s.t; return '盟友派不出兵'; } } }
+  /* 割讓來的據點守不守得到：跟我方相連的據點數、旁邊有沒有敵人 */
+  NG.siteTag = function (id) { const s = S(), me = pf(), r = D().S[id].r, R2 = new Set([r].concat(D().R[r].adj || [])), own = Object.keys(s.X).filter(q => q !== id && s.X[q].o === me && R2.has(D().S[q].r)).length, foe = new Set(Object.keys(s.X).filter(q => q !== id && s.X[q].o && s.X[q].o !== me && R2.has(D().S[q].r) && !(TK.peace && TK.peace(me, s.X[q].o))).map(q => s.X[q].o)).size; return (own ? '相連' : '孤立') + (foe ? '・鄰敵 ' + foe + ' 家' : ''); };
   NG.commit = function (p) { const me = pf(), s = S(), F = s.F[me], v = NG.total(p), tr = NG.tier(v), ok = canPay(p); if (ok !== true) return ok;
     if (p.mode !== 'prop') { const e = H(p.L.env); if (!e || e.busy || e.arm) return '使者本回合已行動'; if (F.cmd <= 0) return '命令不足'; F.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(p.L.env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     if (p.mode === 'hire') { const h = H(p.t); h.tried = s.t; if (!tr) { if (TK.wildFail) TK.wildFail(me, p.t); return false; } pay(p, me, null); h.f = me; if (TK.joinAt) TK.joinAt(me, p.t); h.loy = [55, 70, 85][tr - 1]; h.low = 0; if (p.mats.some(m => m.k === 'lord')) h.wantLord = 1; TK.hBump(); return true; }
@@ -159,7 +161,8 @@ G.TK = G.TK || {};
 
   /* 決定：成交或破局，接結果對話 */
   function decide(p) { const me = pf(); const v0 = NG.total(p), tr0 = NG.tier(v0), fr = p.g ? TK.rel(me, p.g).fr : 50, r = NG.commit(p); if (r !== true && r !== false) { X.toast(r); return; }   /* 結果做成對話場景 */
-      const ok = r === true, back = p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
+      const got = r === true && (p.fixed || []).filter(m => m.k === 'site' && S().X[m.id] && S().X[m.id].o === me && !TK.teams(S().X[m.id].tr))[0], from = got && TK.linked(me, got.id).filter(q => TK.teams(S().X[q].tr) > 10).sort((a, b) => TK.teams(S().X[b].tr) - TK.teams(S().X[a].tr))[0];   /* 新領地沒有駐軍：簽完就問 */
+      const ok = r === true, back = got ? { k: 'confirm', t: M().siteName(got.id) + '　駐軍 0 隊', sub: NG.siteTag(got.id) + (from ? '' : '，沒有相連的據點可以調兵'), yes: from ? '派兵接管' : '知道了', f: () => { U.V.pnl = from ? { k: 'v2xfer', id: got.id, tab: 'in' } : null; }, back: null } : p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
       /* 結果對話：開場（依友好／野心）→ 我方來意 → 對方答覆（大成功、差一點各有台詞）→ 我方收尾 */
       const big = ok && tr0 === 3, near = !ok && v0 >= 70, am = p.mode === 'hire' && H(p.t) ? H(p.t).amb || 50 : 50;
       const rk = b => ok ? (big ? [b + '_ok3', b + '_ok'] : [b + '_ok']) : (near ? [b + '_ng_near', b + '_ng'] : [b + '_ng']);
@@ -203,7 +206,7 @@ G.TK = G.TK || {};
         const pt = (r.base || r.pts < 0 ? '' : '+') + r.pts, ptc = r.base ? INK : r.pts >= 0 ? OK : RED, xr = ix + iw - (r.base || r.fixed ? 4 : 30); G.txt(pt, xr, my + 0.5, 15, ptc, 'right', G.FONT, 900);
         if (r.base) { G.txt('對方的意向', ix + 2, my, 14, INK, 'left', G.FONT_S, 900); return; }
         const gain = r.fixed || m.k === 'ask'; G.txt(gain ? '得' : '付', ix + 10, my, 13, gain ? OK : RED, 'center', G.FONT_S, 900); G.txt(MS[m.k], ix + 24, my, 14, INK, 'left', G.FONT_S, 900);
-        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id);
+        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id) + (r.fixed && m.k === 'site' ? '・' + NG.siteTag(m.id) : '');
         if (!r.fixed && m.v !== undefined) { const lo = m.v <= STEP[m.k]; CARD.rbtn(vx, my - 13, 26, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, lo, 0); CARD.rbtn(vr - 26, my - 13, 26, '＋', () => { m.v += STEP[m.k]; }, false, 1); const [t, z] = fitS(vt, vr - vx - 56, 15, 9); G.txt(t, vm, my + 0.5, z, NAVY, 'center', G.FONT, 900); }
         else if (!r.fixed && m.k !== 'lord') { U2.draw('u2_row', vx, yy + 3, vr - vx, lh - 7); const [t, z] = fitS(vt, vr - vx - 26, 14, 9); G.txt(t, vm - 5, my, z, NAVY, 'center', G.FONT_S, 900); G.txt('›', vr - 6, my, 15, SUB, 'right', G.FONT_S, 900); X.push({ x: vx, y: yy + 1, w: vr - vx, h: lh - 3, t: 'mat_' + m.k, b: 1, wide: 1, f: () => { p.pk = 'm_' + m.k; U.V.sc = 0; } }); }
         else { const [t, z] = fitS(vt, vr - vx, 14, 9); G.txt(t, vm, my, z, NAVY, 'center', G.FONT_S, 900); }

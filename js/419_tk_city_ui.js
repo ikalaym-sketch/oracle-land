@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/419_tk_city_ui.js
- * 版本    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
- * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 天下爭霸——城內畫面。邏輯在 420（TK.CG）。面板登記在 TK.UI.ext.city。
  *           場景（原圖 2880×1728，鏡頭 p.cam＝{x,y,z}：畫面中央對準的原圖座標與縮放）：
  *             底圖 2880×1728（四周鏡像補滿）→ 每圈地表（地表階 1–4）→ 範圍外壓暗 → 湖 → 大手道、小路、城外道路 → 冬天積雪疊色 →
@@ -173,6 +173,7 @@ G.TK = G.TK || {};
     { const LN = cg.lanes(id); LN.seg.forEach(([u0, v0, u1, v1], n) => { if (n % 3 !== 1) return; const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2, t1 = u0 === u1 ? [mu - 0.5, mv] : [mu, mv - 0.5], t2 = u0 === u1 ? [mu + 0.5, mv] : [mu, mv + 0.5];   /* r3.821：細路旁的燈籠樁 */
       if ([t1, t2].some(([a, b]) => bAt[cg.key(a, b)] !== undefined || H.has(cg.key(a, b)) || cg.terAt(id, a, b))) return; prop(sea === 3 ? 'prop_stone_1' : 'prop_lantern_row', mu, mv, { sc: 0.75 }); }); }
     const bTiles = k2 => (x.b || []).map(b => b && b.k === k2 && b.t && !(b.off > S().t) ? cg.unkey(b.t) : null).filter(Boolean);
+    const hidK = (mx, my) => my < 864 && my > 864 - 300 && Math.abs(mx - 1440) < 300 && my + 26 > 864 - 144 - (300 - Math.abs(mx - 1440)) * 0.5 - 20;   /* 名牌會壓到本丸的格子：改貼在屋頂 */
     const lowSec = x.o && sec < 30, ruin = new Set(lowSec ? HS.filter((h, n) => n % 3 === 1) : []);
     for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const d = cg.d(i, j); if (d <= 1 || WT.has(cg.key(i, j))) continue; const k = cg.key(i, j), [mx, my] = cg.pos(i, j), t = cg.terAt(id, i, j);
       if (t && t !== 'lake') { L.push({ y: my - 1, f: () => put(q, terName(ter, t, i, j, 0, sea), mx, my) }); if (t !== 'hill') continue; }
@@ -184,14 +185,14 @@ G.TK = G.TK || {};
         const zid = (l || qq).z, z = ZO.of(zid) || {}, lv = l ? l.lv : 1, [cx2, cy2] = cg.pos(i + 0.5, j + 0.5), [, by2] = cg.pos(i + 1, j + 1), dorm = l && !ZO.active(x, zid), up = TK.qs(x).some(o => o.k === 'lm' && o.z === zid && o.to > 1);
         L.push({ y: by2, f: () => { const n2 = 'city_lm_' + zid + '_' + st + '_' + lv, k1 = Object.keys(z.need || {})[0] || 'ichi';
           if (qq) put(q, 'site_scaffold', cx2, cy2, { sc: 1.9 }); else if (!put(q, n2, cx2, cy2, { al: dorm ? 0.55 : undefined, hits, hk: k })) { put(q, bName(k1, st, Math.max(1, lv * 2 - 1)), cx2, cy2, { sc: 1.75, al: dorm ? 0.55 : undefined }); }
-          if (up) put(q, 'site_scaffold', cx2 + 60, cy2, { al: 0.9 }); const w2 = 300 * q.z, X0 = sx(q, cx2), Y0 = sy(q, cy2); hits.push([[X0 - w2 / 2, Y0 - w2 * 0.6, w2, w2 * 0.75], k]);
+          if (up) put(q, 'site_scaffold', cx2, cy2, { sc: 1.5 }); const w2 = 300 * q.z, X0 = sx(q, cx2), Y0 = sy(q, cy2); hits.push([[X0 - w2 / 2, Y0 - w2 * 0.6, w2, w2 * 0.75], k]);
           if (q.z >= 0.3 || p.sel === k) PL.push(() => plaque(q, cx2, cy2 + 60, z.ln || '', qq ? 0 : lv, qq || up ? 'work' : null, p.sel === k)); } }); continue; }
       if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((D().N.city || {}).feat || {})[fq.id] || [''], fn = 'city_feat_' + fq.id; used.add(k);   /* 特色建築：俯視圖到之前用側面圖縮小 */
         L.push({ y: my, f: () => { if (ci(fn)) { put(q, fn, mx, my - lift, { hits, hk: k }); fxL(q, fn, mx, my - lift); } else { const w = 200 * q.z, X0 = sx(q, mx), Y0 = sy(q, my + 30 - lift); if (M().feat(fq.id, X0, Y0, w)) hits.push([[X0 - w * 0.4, Y0 - w * 0.55, w * 0.8, w * 0.6], k]); }
           if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, fe[0], 0, null)); } }); continue; }
       if (bi !== undefined) { const qt = bi === -2 ? TK.qTile(x, k) : null, b = bi === -2 ? { k: qt ? qt.b : 'ichi', lv: 1, nw: 1 } : x.b[bi], ing = bi === -2 || !!TK.qBld(x, bi), off = b.off > S().t; used.add(k);
         L.push({ y: my, f: () => { if (b.nw) put(q, 'site_scaffold', mx, my - lift, { hits, hk: k }); else { const fl = b.k === 'minato' && portFlip(id, i, j); put(q, bName(b.k, st, b.lv), mx, my - lift, { hits, hk: k, fl, al: off ? 0.6 : undefined }); if (ing) put(q, 'site_scaffold', mx, my - lift, { al: 0.9 }); }
-          if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, D().N.bld[b.k].n, b.nw ? 0 : b.lv, ing ? 'work' : null, p.sel === k)); } }); continue; }
+          if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + (hidK(mx, my) ? -78 : 26), D().N.bld[b.k].n, b.nw ? 0 : b.lv, ing ? 'work' : null, p.sel === k)); } }); continue; }
       if (isR(i, j)) continue;
       if (H.has(k)) { used.add(k); if (ruin.has(k)) { prop('prop_shack', i + 0.1, j + 0.1); prop('prop_refugee', i + 0.3, j - 0.15); continue; }
         const hz = cg.houseType ? cg.houseType(x, i, j) : null, hn = hz && ci('city_house_' + hz + '_' + st + '_' + ht) ? 'city_house_' + hz + '_' + st + '_' + ht : 'city_house_' + st + '_' + ht;   /* 民居外觀看附近的町 */
@@ -199,7 +200,7 @@ G.TK = G.TK || {};
       else L.push({ y: my, f: () => put(q, 'lot_stake', mx, my - lift, { hits, hk: k }) }); }
     /* 本丸（3×3） */
     L.push({ y: 864 + 1, f: () => { const r = put(q, 'city_keep_' + st + '_' + Math.max(1, Math.min(5, hm)), 1440, 864);   /* 本丸不登記圖框：點中央 3×3 格才算（圖太大會吃掉周圍格） */
-      if (TK.qBld(x, -1)) put(q, 'site_scaffold', 1440 + 150, 864 + 40, { sc: 1.5, al: 0.95 });
+      if (TK.qBld(x, -1)) put(q, 'site_scaffold', 1440, 864 - 60, { sc: 1.62 });   /* 升級中：鷹架搭在正殿上（原本放在右下角，壓住圍牆） */
       if (q.z >= 0.3 || p.sel === CK()) PL.push(() => plaque(q, 1440, 864 + 112, '本丸', hm, TK.qBld(x, -1) ? 'work' : null, true)); p._keepTop = r ? r[1] : sy(q, 600); } });
     LI.push([1440, 760, 2]);
     /* 主街上的格位：攤販（商業）、燈籠與巡邏（治安）、祭典（秋收） */
@@ -358,6 +359,7 @@ G.TK = G.TK || {};
     switch (e.k) { case 'dev': return [e.hn, e.hn + ' 前往開發' + TK.DEV[e.item][0]]; case 'jb': return [e.hn, e.hn + '　' + (e.big ? '大成功　' : '') + e.r]; case 'bst': return [null, B(e.b) + ' 開工']; case 'ust': return [null, B(e.b) + ' 升級到 Lv' + e.to + '，開工'];
       case 'back': return [e.hn, e.hn + ' 歸隊'];
       case 'arrive': return [e.hn, e.hn + ' 調任到任'];
+      case 'rin': return [e.hn, e.hn + ' 來到城裡'];
       case 'done': return [null, RQ(q) + ' 完工']; case 'lord': return [e.hn, e.hn + ' 就任城主']; case 'store': return [null, '倉庫放不下　' + Object.keys(e.lost || {}).map(r => TK.RN[r] + ' ' + e.lost[r]).join('、') + ' 損失']; case 'lordP': return [e.hn, e.hn + ' 依約就任城主']; case 'lordX': return [e.hn, '答應 ' + e.hn + ' 的城主沒兌現，忠誠 −15']; case 'unpaid': return [null, '兵餉發不出來，士兵逃走、治安下降']; case 'rew': return [null, '賞賜百姓　' + TK.RN[e.res] + ' ' + e.c + '，治安 +' + e.g]; case 'rec': return [null, '徵兵　' + TK.ttName(e.tt) + ' ' + e.n + ' 隊'];
       case 'trn': return [e.hn, e.hn + ' 訓練' + TK.ttName(e.tt)]; case 'fort': return [e.hn, e.hn + ' 加強城防' + (e.lv ? '，城防 Lv' + e.lv : '')]; case 'demo': return [null, B(e.b) + ' 拆除'];
       case 'mv': return [null, e.sw ? B(e.b) + '與' + B(e.sw) + '互換位置' : B(e.b) + ' 移建']; case 'clr': return [null, '開墾' + ((CG().TN || {})[e.t] || '') + (e.rr ? '，' + TK.RN[e.rr] + ' +' + e.rv : '')]; case 'lmfn': return [null, e.s]; case 'lmst': return [null, ((TK.ZONE && TK.ZONE.of(e.z)) || {}).ln + ' 開工']; case 'w': return [null, X.repTxt(e.e)];

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * Version : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
- * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -48,7 +48,7 @@ G.ONI_RATIO = 1.38;
   function navAdj(o, dx, dy) { if (!G.NAVF || !o.type || o.ally || o.bb || o.boss || o.kz || o._rg || o.hwObj || o.fly) return null; const L = Math.hypot(dx, dy); if (L < 0.05) return null;
     const far = Math.hypot(H.x - o.x, H.y - o.y) > G.HERO_H * 5; if (!far && !((o._stk || 0) > 12)) return null; const toward = (H.x - o.x) * dx + (H.y - o.y) * dy > 0; if (!toward && !far) return null;
     if (!toward) return null; const f = G.NAVF.dir(o.x, o.y); return f ? [f[0] * L, f[1] * L] : null; }
-  function tryMove(o, dx, dy) { { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
+  function tryMove(o, dx, dy) { if (o.tkMv && !o.act && o.st !== 'atk' && o.st !== 'skill' && o.st !== 'dash' && o.st !== 'dodge') { dx *= o.tkMv; dy *= o.tkMv; }   /* 天下爭霸・急行：只加快走路，招式位移不變 */ { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
   function tryMove0(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy;
     if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; return true; } if (Math.abs(dx) > 0.05 && SC.walkable(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && SC.walkable(o.x, ny)) { o.y = ny; return true; }
     const L = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx); if (L > 0.3) { const sg = o.sl || 1; for (const r of [0.6 * sg, -0.6 * sg, 1.2 * sg, -1.2 * sg, 1.57 * sg, -1.57 * sg]) { const ax = o.x + Math.cos(a0 + r) * L, ay = o.y + Math.sin(a0 + r) * L; if (SC.walkable(ax, ay)) { o.x = ax; o.y = ay; o.sl = Math.sign(r); return true; } } }   /* r3.21.0：正面撞牆時沿牆滑開，不卡在矮屋／障礙角 */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * Version : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　增益小窗開著時先收起夥伴列
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
- * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -137,7 +137,7 @@
   function step(P) {
     P.t++; if (P.inv > 0) P.inv--; if (P.taunt > 0) P.taunt--; if (P.hurtT > 0) P.hurtT--; for (const k in P.cd) if (P.cd[k] > 0) P.cd[k]--;
     if (P.dr && --P.drT <= 0) P.dr = 0;
-    const s = PY.stats(P.id); if (P.hpMax !== Math.round(s.hp)) { const r = P.hp / P.hpMax; P.hpMax = Math.round(s.hp); P.hp = Math.round(P.hpMax * r); }
+    const s = PY.stats(P.id), hm = Math.round(P.tks ? P.tks.hp : s.hp); if (P.hpMax !== hm) { const r = P.hp / P.hpMax; P.hpMax = hm; P.hp = Math.round(P.hpMax * r); }
     stageWatch(P);
     if (P.st === 'down') { P.ms += TK; downStep(P); return; }
     if (P.air || P._kbT > G.t) { P.ms += TK; return; }   /* 被擊退／震飛：落地前不能行動 */
@@ -151,7 +151,7 @@
     const def = PY.DEF[P.id], fdx = AN.x - P.x, fd = Math.hypot(fdx, AN.y - P.y);
     if (fd > 520 && AN === H) { P.x = AN.x - AN.face * 50; P.y = AN.y + 8; P.tg = null; }   // 走散太遠：直接回到主角身邊
     if ((P.t + P.slot * 5) % 10 === 0) { if (!alive(P.tg) || dist(P.tg, AN) > 620) P.tg = pickTarget(P); }
-    const e = alive(P.tg) ? P.tg : null; let moving = false, sp = def.spd;
+    const e = alive(P.tg) && !(PY.tkStay && PY.tkStay(P, P.tg)) ? P.tg : null; let moving = false, sp = def.spd;   /* tkStay（431）：天下爭霸的固守、跟隨、回陣，離站位太遠的敵人不打，先走回去 */
     if (e) {
       // 自主技：情境符合就放
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }

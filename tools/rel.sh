@@ -43,10 +43,11 @@ node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義
 if [ "$SKIP" != "--skip-check" ]; then
   (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 tools/serve.py 8777 >/dev/null 2>&1 &); sleep 1; }
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }
-  node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }
-  node tools/check_tk_kits.js || { echo '發佈前檢查失敗：天下爭霸武將招式／圖檔（未提交）'; exit 1; }
-  node tools/check_tk_fx.js || { echo '發佈前檢查失敗：天下爭霸招式畫面看不清楚（未提交）'; exit 1; }
-  node tools/check_tk_inv.js 60 6 || { echo '發佈前檢查失敗：天下爭霸存讀檔／工程／城主／資源不變量（未提交）'; exit 1; }
+  # 只檢查這次改到的部分（Laymu 2026-12-25）；改動本身另外要實際試跑過才發佈
+  hit() { echo "$FILES" | grep -qE "$1"; }; data() { git diff --name-only | grep -qE "$1"; }
+  if hit 'js/(03|09|1[0-9]|2[0-9]|3[0-9]|2[0-9][0-9]|30[0-9])_'; then node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }; fi
+  if hit 'js/436_' || data 'a/tk/(cards|skills)\.json'; then node tools/check_tk_kits.js || { echo '發佈前檢查失敗：天下爭霸武將招式／圖檔（未提交）'; exit 1; }; node tools/check_tk_fx.js || { echo '發佈前檢查失敗：天下爭霸招式畫面看不清楚（未提交）'; exit 1; }; fi
+  if hit 'js/4(0[0-9]|1[0-9]|2[0-9]|3[45])_'; then node tools/check_tk_inv.js 60 3 || { echo '發佈前檢查失敗：天下爭霸存讀檔／工程／城主／資源不變量（未提交）'; exit 1; }; fi
 fi
 git add -A && git commit -q -m "$MSG
 

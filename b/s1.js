@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.838.0',
+  VER: 'r3.839.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -466,7 +466,7 @@ G.ONI_RATIO = 1.38;
   function navAdj(o, dx, dy) { if (!G.NAVF || !o.type || o.ally || o.bb || o.boss || o.kz || o._rg || o.hwObj || o.fly) return null; const L = Math.hypot(dx, dy); if (L < 0.05) return null;
     const far = Math.hypot(H.x - o.x, H.y - o.y) > G.HERO_H * 5; if (!far && !((o._stk || 0) > 12)) return null; const toward = (H.x - o.x) * dx + (H.y - o.y) * dy > 0; if (!toward && !far) return null;
     if (!toward) return null; const f = G.NAVF.dir(o.x, o.y); return f ? [f[0] * L, f[1] * L] : null; }
-  function tryMove(o, dx, dy) { { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
+  function tryMove(o, dx, dy) { if (o.tkMv && !o.act && o.st !== 'atk' && o.st !== 'skill' && o.st !== 'dash' && o.st !== 'dodge') { dx *= o.tkMv; dy *= o.tkMv; }     { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
   function tryMove0(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy;
     if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; return true; } if (Math.abs(dx) > 0.05 && SC.walkable(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && SC.walkable(o.x, ny)) { o.y = ny; return true; }
     const L = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx); if (L > 0.3) { const sg = o.sl || 1; for (const r of [0.6 * sg, -0.6 * sg, 1.2 * sg, -1.2 * sg, 1.57 * sg, -1.57 * sg]) { const ax = o.x + Math.cos(a0 + r) * L, ay = o.y + Math.sin(a0 + r) * L; if (SC.walkable(ax, ay)) { o.x = ax; o.y = ay; o.sl = Math.sign(r); return true; } } }    
@@ -4330,7 +4330,7 @@ try{(function(){
 
   B.DEF = DEF; B.MAP = {};
   B.reg = (id, d) => { DEF[id] = d; for (const m of d.map || []) B.MAP[m] = id; };
-  B.load = id => { if (G.MFX && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.MFX.need(id, DEF[id].vf);     return Promise.all([DEF[id].unit].concat(DEF[id].actors.map(a => a.unit).filter(Boolean)).map(k => A.load(k))); };
+  B.load = id => { if (G.MFX && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.MFX.need(id, DEF[id].vf);     return Promise.all([DEF[id].unit].concat(DEF[id].actors.map(a => a.unit).filter(Boolean)).map(k => A.load(k)).concat(G.MFX && G.MFX.wait && !TKON() ? [G.MFX.wait(id)] : [])); };    
   const U = e => A.get(e.unit);
    
   function clip(e, n) { const u = U(e); if (!u) return null; const D = e.D, b = e.broken && D.brk && u.act[e.actor + '_' + n + '_' + D.brk + '_' + D.dir];
@@ -4362,7 +4362,7 @@ try{(function(){
   const hit = (e, m) => { const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
     for (const o of L) { if (!o) continue; if (B.tkHitOK && e && !B.tkHitOK(e, o)) continue;     if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: (e && e.tkAtk) || G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }    
       if (o.tkU) { B.hurtX(o.tkU, e.atk * m * 0.6, e, m); continue; }    
-      if (o.ally) { if (o.tkInv > G.t) continue; o.hp = Math.max(0, o.hp - (o.tks && e.tks && G.TK.KZ.TKS ? G.TK.KZ.TKS.dmg(e, o.tks) : e.atk * m * 0.6) * (o.tkSh > G.t ? 0.6 : 1));     o.flash = 8; r = true; continue; }
+      if (o.ally) { if (o.tkInv > G.t) continue; const KZ9 = o.tks && e.tks && G.TK.KZ.TKS ? G.TK.KZ : null; let d9 = (KZ9 ? KZ9.TKS.dmg(e, o) : e.atk * m * 0.6) * (o.tkSh > G.t ? 0.6 : 1); if (KZ9) d9 = KZ9.preHit(o, d9); if (!d9) continue; o.hp = Math.max(0, o.hp - d9); if (KZ9) KZ9.aftHit(e, o, d9);     o.flash = 8; r = true; continue; }
       if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * m * 0.5); akb(e, o, m); continue; }    
       if (o === HR) { const h = G.hurtHero(e.atk * m, e.x); if (h && B.onHeroHit) try { B.onHeroHit(e, m); } catch (x) { console.warn('kb', x); } r = h || r; } else { const h = G.PARTY.hurt(o, e.atk * m, e.x, e); if (h) akb(e, o, m); r = h || r; } } IN = []; if (r && e && e.enc && e.mv !== undefined && !(B._sparkT && G.t - B._sparkT < 8) && G.MFX && G.MFX.ok) { B._sparkT = G.t; const o = L.find(q => q) || HR; mx('spark', e, { x: o.x, y: o.y - 0.5 * HH() * SC.depth(o.y), w: HH() * SC.depth(o.y) * 1.05 }); } return r; };    
   function walkTo(e, tx, ty, sp) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < sp) return true;
@@ -9243,7 +9243,7 @@ try{(function(){
   function step(P) {
     P.t++; if (P.inv > 0) P.inv--; if (P.taunt > 0) P.taunt--; if (P.hurtT > 0) P.hurtT--; for (const k in P.cd) if (P.cd[k] > 0) P.cd[k]--;
     if (P.dr && --P.drT <= 0) P.dr = 0;
-    const s = PY.stats(P.id); if (P.hpMax !== Math.round(s.hp)) { const r = P.hp / P.hpMax; P.hpMax = Math.round(s.hp); P.hp = Math.round(P.hpMax * r); }
+    const s = PY.stats(P.id), hm = Math.round(P.tks ? P.tks.hp : s.hp); if (P.hpMax !== hm) { const r = P.hp / P.hpMax; P.hpMax = hm; P.hp = Math.round(P.hpMax * r); }
     stageWatch(P);
     if (P.st === 'down') { P.ms += TK; downStep(P); return; }
     if (P.air || P._kbT > G.t) { P.ms += TK; return; }    
@@ -9257,7 +9257,7 @@ try{(function(){
     const def = PY.DEF[P.id], fdx = AN.x - P.x, fd = Math.hypot(fdx, AN.y - P.y);
     if (fd > 520 && AN === H) { P.x = AN.x - AN.face * 50; P.y = AN.y + 8; P.tg = null; }    
     if ((P.t + P.slot * 5) % 10 === 0) { if (!alive(P.tg) || dist(P.tg, AN) > 620) P.tg = pickTarget(P); }
-    const e = alive(P.tg) ? P.tg : null; let moving = false, sp = def.spd;
+    const e = alive(P.tg) && !(PY.tkStay && PY.tkStay(P, P.tg)) ? P.tg : null; let moving = false, sp = def.spd;    
     if (e) {
        
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
@@ -16879,7 +16879,7 @@ try{(function(){
     for (let j = 0; j < n; j++) { const firing = at && dt < A.dur(at), rec = firing ? at : id, fr = firing ? A.frameAt(at, dt + j * 60) : rec.f[0]; A.draw(un, fr, cx + (j - (n - 1) / 2) * 62 * k, fy - (j % 2) * 4 * k, base * (rec.k || 1), face < 0, 1); } }
   function drawStruct(b) { const D = DEF[b.k], s = b.y; let fi = 0, n = D.s;
     if (b.hp <= 0) { if (b.k === 'brazier') n = 'war_brazier_out'; else fi = 2; }
-    else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = G.t - (b.fireT || -99) < 14 ? 1 : 0; else if (b.hp < b.hpMax * 0.5) fi = 1;
+    else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = 0;   else if (b.hp < b.hpMax * 0.5) fi = 1;
     const a = b.hp <= 0 ? Math.max(0.35, 1 - (G.t - b.dead) / 600) : 1;
     const rc = b.k === 'cannon' && b.hp > 0 ? Math.max(0, 14 - (G.t - (b.fireT || -99))) * 0.5 * -(b.face || 1) : 0;    
     if (b.k === 'oil') n = b.hp > 0 && b.cd > 0 ? 'war_oil_used' : 'war_oil';
@@ -16928,9 +16928,9 @@ try{(function(){
     drawOni0(e);
     if (e.kzBoss && e.st !== 'dead') { const y = e.y - HH() * e.ratio * S(e.y) - 18; ctx.save(); ctx.font = '900 12px ' + G.FONT_S; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,8,8,.85)'; ctx.strokeText(e.elite, e.x, y); ctx.fillStyle = '#f0ad52'; ctx.fillText(e.elite, e.x, y); ctx.restore(); } };
   function drawObj(e) { if (e.alpha <= 0) return; const a = e.alpha;
-    if (e.wo === 'ram') VX.draw2(ctx, 'war_ram', e.mv ? Math.floor(G.t / 7) % 6 : 0, e.x, e.y, 1.25, { a, flip: e.face < 0 });
+    if (e.wo === 'ram') VX.draw2(ctx, 'war_ram', e.st === 'dead' ? 5 : e.hp < e.hpMax * 0.5 ? 4 : e.mv ? Math.floor(G.t / 7) % 4 : 0, e.x, e.y, 1.25, { a, flip: e.face < 0 });
     else if (e.wo === 'cart') VX.draw2(ctx, e.st === 'dead' ? 'war_bamboo_cart_destroyed' : 'war_bamboo_cart', e.mv ? Math.floor(G.t / 8) % 4 : 0, e.x, e.y, 1.05, { a, flip: e.face < 0 });
-    else if (e.wo === 'ecannon') { VX.draw2(ctx, 'war_cannon', e.fT > 340 ? 1 : 0, e.x, e.y, 1.05, { a, flip: true }); }
+    else if (e.wo === 'ecannon') { VX.draw2(ctx, 'war_cannon', e.st === 'dead' ? 1 : 0, e.x + (e.fT > 340 ? (e.fT - 340) * 0.3 : 0), e.y, 1.05, { a, flip: true }); }
     else if (e.wo === 'ladder') { if (e.st === 'dead') VX.draw2(ctx, 'war_ladder_b', 0, e.x, e.y + 6, 0.32, { a }); else VX.draw2(ctx, 'war_ladder_a', 0, e.x, e.y, 0.66, { a }); }
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 14; VX.draw2(ctx, e.wo === 'ram' ? 'war_ram' : e.wo === 'cart' ? 'war_bamboo_cart' : e.wo === 'ladder' ? 'war_ladder_a' : 'war_cannon', 0, e.x, e.y, e.wo === 'ram' ? 1.25 : e.wo === 'ladder' ? 0.66 : 1.05, { add: 1, flip: e.wo !== 'ladder' && e.face < 0 }); ctx.restore(); }
     if (e.st !== 'dead' && e.hp < e.hpMax) { const s = S(e.y), w = 54 * s, y = e.y - (e.wo === 'ladder' ? 150 : 80) * s; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); } }
@@ -22104,7 +22104,7 @@ try{(function(){
       zen(X, o) { const L9 = (o.L9 || 4) , f = o.f || X.f; X.g('P24', o.x, o.y, 2.6, { p: 'crimson', life: 40, s0: 0.3 }); X.c('sZen', o.x + f * L9 * 0.4 * X.h, o.y - 0.7 * X.h, 3.4, { f, life: 26, s0: 0.75, gl: 0.3 }); for (let i = 1; i <= 4; i++) X.at(i * 2, () => { const x = o.x + f * L9 * i / 4.4 * X.h; X.b('eBImp', x, o.y, 1.7 + i * 0.12, { life: 28 }); X.g('eGlow', x, o.y, 1.8, { life: 60, flat: 0.5 }); X.g('eCrk', x, o.y, 1.7, { life: 76, fo: 28 }); }); },
       pour(X, o) { X.c('wPour', o.x, o.y - 0.7 * X.h, 2.3, { f: o.f || X.f, life: 26 }); },
       water(X, o) { X.b('wJet', o.x, o.y, 2.0, { f: o.f || X.f, life: 30, s0: 0.6 }); X.b('wSpl', o.x, o.y, 1.5, { life: 28, wt: 4 }); } } };
-  const von = P => { const M = G.MFX; return !!(P && PVF[P.id] && M && M.on && M.on('pt:' + P.id)); };
+  const von = P => { const M = G.MFX; return !!(P && PVF[P.id] && M && M.on && M.use('pt:' + P.id)); };
   const V = G.PFXV = (P, seg, o) => { if (!von(P)) return false; const f = PVF[P.id][seg]; if (f) G.MFX.run(P, 2, f, o || {}); return true; };
   V.on = von; const PX = id => PY.list.find(q => q && q.id === id);
 

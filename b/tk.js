@@ -473,7 +473,7 @@ G.TK = G.TK || {};
     if (TK.hrelTurn) TK.hrelTurn();
     if (TK.armyTurn) TK.armyTurn();
     if (TK.techTurn) for (const q of TK.techTurn()) ev.push(['', q]);
-    for (const h in S.H) { const q = S.H[h]; if (q.mv && q.mv.at <= S.t) { const ok = S.X[q.mv.to] && S.X[q.mv.to].o === q.f; if (ok) q.at = q.mv.to; delete q.mv; if (!ok && TK.joinAt) TK.joinAt(q.f, h);     if (q.f === S.pf && TK.log) TK.log(q.at, { k: 'arrive', hn: h }); }     q.busy = q.arm || q.hurt > S.t || q.away > S.t || q.mv ? 1 : 0; if (q.away && q.away <= S.t) { delete q.away; if (q.f === S.pf && TK.log && S.F[S.pf].capId) TK.log(S.F[S.pf].capId, { k: 'back', hn: h }); } }
+    for (const h in S.H) { const q = S.H[h]; if (q.mv && q.mv.at <= S.t + 1) { const M9 = q.mv, ok = S.X[M9.to] && S.X[M9.to].o === q.f;     if (ok) q.at = M9.to; delete q.mv; if (ok && M9.lord && S.X[M9.to].city) { if (!S.X[M9.to].lord) TK.setLord(q.f, M9.to, h); else if (q.f === S.pf && S.X[M9.to].lord !== h) TK.log(M9.to, { k: 'big', n: h + ' 到任，城主仍是 ' + S.X[M9.to].lord }); }     if (!ok && TK.joinAt) TK.joinAt(q.f, h);     if (q.f === S.pf && TK.log) TK.log(q.at, { k: 'arrive', hn: h }); }     q.busy = q.arm || q.hurt > S.t || q.away > S.t || q.mv ? 1 : 0; if (q.away && q.away <= S.t) { delete q.away; if (q.f === S.pf && TK.log && S.F[S.pf].capId) TK.log(S.F[S.pf].capId, { k: 'back', hn: h }); } }
     if (TK.NEWS) try { TK.NEWS.gushin(); } catch (e) { console.warn('tk gushin', e); }
     if (TK.wildMove) TK.wildMove();
     if (TK.heroTurn) { const he = []; TK.heroTurn(he); for (const q of he) { ev.push(['', q]); const h = q.n && S.H[q.n]; if (h && h.at && S.X[h.at] && S.X[h.at].city) TK.log(h.at, { k: 'h', q }); } }
@@ -629,13 +629,14 @@ G.TK = G.TK || {};
   TK.DL = ['', '內政', '軍事', '均衡'];
   TK.setDeleg = function (f, id, dl) { const x = X(id); if (!TK.own(x, f) || !x.city) return '只有城可以委任'; if (x.cap) return '主城不能委任'; if (dl && !x.lord) return '要先任命城主'; x.dl = dl; return true; };
 
-  TK.delegStep = function (f, id) { const x = X(id); if (!x.dl || !x.lord || !TK.S.H[x.lord] || TK.S.H[x.lord].busy) return;
+  TK.delegStep = function (f, id) { const x = X(id); if (!x.dl || !x.lord || !TK.S.H[x.lord] || TK.S.H[x.lord].busy) return; const R9 = FS(f).res, hold = Math.min(R9.gold, x.dlk || 0); R9.gold -= hold; try { dlStep(f, id, x); } finally { R9.gold += hold; } };
+  function dlStep(f, id, x) {
     if (x.dl !== '內政' && x.def && x.def.lv < TK.defCap(id) && TK.S.t % 4 === 0 && FS(f).res.gold > (TK.reserve ? TK.reserve(f).gold : 0) + 1500 && TK.fortify(f, id, 'gold', 500, x.lord, 1) === true) return;
     const mil = x.dl === '軍事' || (x.dl === '均衡' && TK.S.t % 2);
     if (mil) { if (TK.qFull(x)) return; const emp = TK.freeSlot(x);
       for (const k of ['heiei', 'kobo']) { const i = x.b.findIndex(b => b && b.k === k), r = i >= 0 ? TK.upBld(f, id, i, 1) : emp >= 0 ? TK.build(f, id, emp, k, 1) : '';
         if (r === true) { TK.S.H[x.lord].busy = 1; return; } } return; }
-    const it = ['agr', 'com', 'sec', 'tec'].sort((a, b) => x.dev[a] - x.dev[b])[0]; TK.dev(f, id, x.dev.sec < 60 ? 'sec' : it, x.lord, 1); };
+    const it = ['agr', 'com', 'sec', 'tec'].sort((a, b) => x.dev[a] / TK.devCap(a) - x.dev[b] / TK.devCap(b))[0];     TK.dev(f, id, x.dev.sec < 60 ? 'sec' : it, x.lord, 1); }
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("404_tk_city.js："+(e&&e.message));console.error("404_tk_city.js",e)}
@@ -849,7 +850,7 @@ G.TK = G.TK || {};
     p *= (1 + L * m.leadK) * (foe ? cf(side.tr, foe.tr) : 1) * (side.def ? Math.sqrt(m.defMult[side.def - 1]) * (side.site && X(side.site).city ? m.cityWall : 1) * (1 + (side.f ? TK.polV(side.f, 'joka') / 2 : 0)) : 1) * (side.k || 1) * (side.f ? 1 : TK.wildK()) * (1 - (foe ? TK.TV(foe.f, 'foeAtk') + TK.mvH(foe.H, 'foeAtk') : 0)) * (side.f && TK.S.F[side.f].feast ? 1 + TK.TV(side.f, 'feast') : 1)
       * (1 + (V.allAtk || 0) + (V.allDef || 0) + TK.mvH(side.H, 'allAtkM') + (side.def ? TK.mvH(side.H, 'defSiegeM') : 0));
     return p; };
-  TK.siteSide = id => { const x = X(id); return { f: x.o, tr: x.tr, H: Object.keys(TK.S.H).filter(n => TK.S.H[n].f === x.o && x.o && TK.S.H[n].at === id && !TK.S.H[n].arm && !TK.S.H[n].cap), def: x.def.lv, site: id }; };
+  TK.siteSide = id => { const x = X(id); return { f: x.o, tr: x.tr, H: Object.keys(TK.S.H).filter(n => TK.S.H[n].f === x.o && x.o && TK.S.H[n].at === id && !TK.S.H[n].arm && !TK.S.H[n].cap && !(TK.S.H[n].hurt > TK.S.t)), def: x.def.lv, site: id }; };
 
 
   TK.maxGen = id => MN().maxGen[X(id).city ? 'city' : 'site'];
@@ -876,14 +877,23 @@ G.TK = G.TK || {};
     const food = TK.marchCost(tr); if (S.F[f].res.food < food) return '兵糧不足：糧' + food;
     if (!free) { if (S.F[f].cmd <= 0) return '命令不足'; S.F[f].cmd--; }
     S.F[f].res.food -= food; for (const k in tr) x.tr[k] -= tr[k]; TK.addTr(x.tr, {});
-    const a = { id: S.aid++, f, from, tgt: mode === 'amb' ? null : tgt, mode: mode || 'atk', path, i: 0, H: heroes.slice(), u: units.filter(u => u.c > 0).map(u => Object.assign({ n: u.n, k: u.k, c: u.c }, u.w ? { w: u.w } : {})),     tr: Object.assign({}, tr), t: 0, wait: mode === 'amb' ? m.ambushT : 0, fx: TK.ration(f, x) }; a.fd = a.fx; if (TK.prepRdy(x)) a.pk = MN().prep.atk;
+    const a = { id: S.aid++, f, from, tgt: mode === 'amb' ? null : tgt, mode: mode || 'atk', path, i: 0, H: heroes.slice(), u: units.filter(u => u.c > 0).map(u => Object.assign({ n: u.n, k: u.k, c: u.c }, u.w ? { w: u.w } : {})),     tr: Object.assign({}, tr), t: 0, wait: mode === 'amb' ? m.ambushT : 0, fx: TK.ration(f, x) }; a.fd = a.fx; if (TK.BAT && TK.BAT.koboLv) a.kb = TK.BAT.koboLv(from);     if (TK.prepRdy(x)) a.pk = MN().prep.atk;
     for (const n of heroes) { S.H[n].arm = a.id; S.H[n].busy = 1; }
     S.A.push(a); if (mode !== 'amb' && X(tgt).o) { const V = S.F[X(tgt).o]; (V.hitBy = V.hitBy || {})[f] = S.t; }     if (mode !== 'amb' && TK.onAttack) TK.onAttack(f, X(tgt).o); return a; };
   TK.recall = function (a) { disband(a, a.from, 0); };
 
+  TK.linked = function (f, from) { const D = TK.D, own = {}; for (const id of TK.sitesOf(f)) (own[D.S[id].r] = own[D.S[id].r] || []).push(id); const r0 = D.S[from].r, V = new Set([r0]), Q = [r0]; while (Q.length) for (const q of D.R[Q.shift()].adj || []) if (own[q] && !V.has(q)) { V.add(q); Q.push(q); } return [...V].flatMap(q => own[q] || []).filter(id => id !== from); };
+  TK.takeTr = function (tr, n) { const o = {}; let left = Math.min(n, TK.teams(tr)), T = TK.teams(tr); if (left <= 0) return o; const ks = Object.keys(tr).filter(k => tr[k] > 0).sort((a, b) => tr[b] - tr[a]); for (const k of ks) { const v = Math.min(tr[k], Math.floor(n * tr[k] / T)); o[k] = v; left -= v; } for (const k of ks) while (left > 0 && o[k] < tr[k]) { o[k]++; left--; } for (const k of ks) if (!o[k]) delete o[k]; return o; };
+
+  TK.garPlan = function (f, id, mode) { const D = TK.D, S = TK.S, L = [id].concat(TK.linked(f, id)), foe = {}; for (const q in S.X) { const x = S.X[q]; if (x.o && x.o !== f && !(TK.peace && TK.peace(f, x.o))) { const r = D.S[q].r; foe[r] = Math.max(foe[r] || 0, TK.teams(x.tr) || 1); } }
+    const A = L.map(q => { const x = X(q), r = D.S[q].r, th = Math.max(foe[r] || 0, ...(D.R[r].adj || []).map(z => foe[z] || 0)); return { id: q, now: TK.teams(x.tr), cap: TK.garCap(x), min: x.city ? 10 : 5, th, front: th > 0, city: !!x.city, ck: x.cap ? 4 : x.city ? 3 : 1, to: 0 }; }), T = A.reduce((a, q) => a + q.now, 0); let left = T;
+    for (const q of A) { q.min = Math.min(q.min, q.cap); } const M = A.reduce((a, q) => a + q.min, 0), k0 = Math.min(1, T / Math.max(1, M)); for (const q of A) { q.to = Math.floor(q.min * k0); left -= q.to; }
+    const w = q => (mode === 'even' ? q.cap : q.front ? (1 + q.th / 20) * q.ck : 0); for (const pass of [w, q => q.city ? 1 : 0.001]) for (let g = 0; g < 40 && left > 0; g++) { const O = A.filter(q => q.to < q.cap && pass(q) > 0), W = O.reduce((a, q) => a + pass(q), 0); if (!W) break; const L0 = left; for (const q of O.sort((a, b) => pass(b) - pass(a))) { const v = Math.min(left, q.cap - q.to, Math.max(1, Math.round(L0 * pass(q) / W))); q.to += v; left -= v; if (left <= 0) break; } }
+    if (left > 0) A.sort((a, b) => b.cap - a.cap)[0].to += left; return A; };
+  TK.garDo = function (f, A) { const G9 = A.filter(q => q.to > q.now).map(q => ({ id: q.id, n: q.to - q.now })); let mv = 0; for (const d of A) { let s = d.now - d.to; while (s > 0 && G9.length) { const g = G9[0], n = Math.min(s, g.n); if (TK.transfer(f, d.id, g.id, TK.takeTr(X(d.id).tr, n)) !== true) return mv; s -= n; g.n -= n; mv += n; if (g.n <= 0) G9.shift(); } } return mv; };
   TK.transfer = function (f, from, to, tr) { const a = X(from), b = X(to), r0 = TK.D.S[from].r, r1 = TK.D.S[to].r;
     if (!TK.own(a, f) || !TK.own(b, f) || from === to) return '要在自己的兩個據點之間';
-    if (r0 !== r1 && !TK.D.R[r0].adj.includes(r1)) return '只能調到同區或相鄰區';
+    if (r0 !== r1 && !TK.D.R[r0].adj.includes(r1) && !TK.linked(f, from).includes(to)) return '中間沒有自己的據點連過去';
     for (const k in tr) if ((a.tr[k] || 0) < tr[k]) return TK.ttName(k) + ' 不足';
     for (const k in tr) { a.tr[k] -= tr[k]; b.tr[k] = (b.tr[k] || 0) + tr[k]; } TK.addTr(a.tr, {}); return true; };
 
@@ -957,6 +967,11 @@ G.TK = G.TK || {};
       disband(a, a.tgt, 0); TK.awe(a.f, old, r0, nL, ev); }
     else { wound(res.dB, a.tgt, old, D.H); spoils(old, x.tr, res.dB, res.dA); lootWin(old, a.H, a.f, 0, ev); const back = nearestOwn(a.f, TK.D.S[a.tgt].r); res.capK = TK.mvH(D.H, 'captK'); a.H = captureHeroes(a.H, old, !back, ev, res);
       ev.push({ k: 'siege', id: a.tgt, a: a.f, b: old, win: old, ta: TK.teams(a.tr), back, from: a.from }); disband(a, back, m.retreatLoss * Math.max(0, 1 - TK.mvH(a.H, 'retreatCut'))); if (old) TK.awe(old, a.f, r0, nL, ev); } }
+  const friend = (a, o) => !!(o && TK.peace && TK.peace(a.f, o)), goHome = (a, o, ev) => { const id = a.tgt; disband(a, X(a.from).o === a.f ? a.from : nearestOwn(a.f, TK.D.S[id].r), 0); ev.push({ k: 'aret', id, a: a.f, b: o }); };
+
+  TK.pendFix = function (p, ev) { const S = TK.S; if (!p || p.k === 'exp') return false; const off = () => { S.pend = S.pend.filter(q => q !== p); return true; };
+    if (p.k === 'field') { const A = S.A.find(a => a.id === p.A), B = S.A.find(a => a.id === p.B); return !A || !B || (TK.peace && TK.peace(A.f, B.f)) ? off() : false; }
+    const a = S.A.find(q => q.id === p.a), o = X(p.id).o; if (!a) return off(); if (o === a.f) { disband(a, p.id, 0); return off(); } if (friend(a, o)) { goHome(a, o, ev || []); return off(); } return false; };
   const mine = (...fs) => TK.defer && fs.includes(TK.S.pf);
   TK.warStep = function () { const S = TK.S, m = MN(), ev = []; S.pend = S.pend || [];
     for (const a of S.A.slice()) { if (a.i < a.path.length - 1 && (a.wt = (a.wt || 0) + 1) >= TK.legT(a, a.i)) { a.i++; a.wt = 0; if (a.i < a.path.length - 1 && TK.legT(a, a.i) === 1 && !a.sy && (TK.mvH(a.H, 'marchFast') > 0 || rnd() < TK.TV(a.f, 'march'))) a.i++; } else if (a.i >= a.path.length - 1 && a.wt < 0) { a.wt++; a.hd = S.t; }         a.t++;
@@ -978,6 +993,7 @@ G.TK = G.TK || {};
     for (const a of S.A.slice()) { if (!S.A.includes(a) || held.has(a) || a.hd === S.t || a.i < a.path.length - 1) continue;
       if (a.mode === 'amb') { if (--a.wait <= 0) disband(a, a.from, 0); continue; }
       const x = X(a.tgt); if (x.o === a.f) { disband(a, a.tgt, 0); continue; }
+      if (friend(a, x.o)) { goHome(a, x.o, ev); continue; }
       if (mine(a.f, x.o)) { S.pend.push({ k: 'siege', a: a.id, id: a.tgt }); held.add(a); continue; }
       const D = TK.siteSide(a.tgt), A0 = { f: a.f, tr: a.tr, H: a.H, k: 1 + (a.pk || 0) }; if (TK.REIN) TK.REIN.auto(A0, D, a.tgt); applySiege(a, D, TK.fight(A0, D), ev); }
     TK.fallCheck(ev); return ev; };
@@ -987,7 +1003,7 @@ G.TK = G.TK || {};
       return { k: 'field', r: p.r, site: null, A: { f: A.f, tr: A.tr, H: A.H, u: A.u, k: (p.amb === A.id && !TK.TV(B.f, 'shiki') ? m.ambush : 1) * (1 + (A.pk || 0)), pk: A.pk || 0 }, B: { f: B.f, tr: B.tr, H: B.H, u: B.u, k: (p.amb === B.id && !TK.TV(A.f, 'shiki') ? m.ambush : 1) * (1 + (B.pk || 0)), pk: B.pk || 0 }, amb: p.amb === A.id && !TK.TV(B.f, 'shiki') ? 'A' : p.amb === B.id && !TK.TV(A.f, 'shiki') ? 'B' : '' }; }
     const a = S.A.find(q => q.id === p.a); if (!a) return null; const D = TK.siteSide(p.id);
     return { k: 'siege', r: TK.D.S[p.id].r, site: p.id, A: { f: a.f, tr: a.tr, H: a.H, u: a.u, k: 1 + (a.pk || 0), pk: a.pk || 0 }, B: D, amb: '' }; };
-  TK.resolve = function (p, res) { const S = TK.S, ev = []; if (p.k === 'exp') return TK.EXP.resolve(p, res || { win: 'B', dA: {} }); S.pend = S.pend.filter(q => q !== p); const b = TK.battleOf(p); if (!b) return ev;
+  TK.resolve = function (p, res) { const S = TK.S, ev = []; if (p.k === 'exp') return TK.EXP.resolve(p, res || { win: 'B', dA: {} }); if (!res && TK.pendFix(p, ev)) return ev; S.pend = S.pend.filter(q => q !== p); const b = TK.battleOf(p); if (!b) return ev;
     const live = !!res, ro = !res && TK.REIN ? TK.REIN.auto(b.A, b.B, b.site || (TK.D.RS[b.r] || [])[0]) : null;
     const pa0 = TK.power(b.A, b.B), pb0 = TK.power(b.B, b.A), n0 = ev.length; res = res || TK.fight(b.A, b.B);
     if (TK.hrelAdd && res) { const W = res.win === 'A' ? b.A : res.win === 'B' ? b.B : null, L = W ? (W.H || (W.u || []).map(u => u.n) || []).filter(Boolean) : []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) TK.hrelAdd(L[i], L[j], 3); }
@@ -1296,14 +1312,15 @@ G.TK = G.TK || {};
     if (S.sg) { for (const e of S.sg.eng) { const E = SG().eng[e.k]; engLv(S, e); e.max = e.hp = E.hp * (1 + 0.3 * (e.lv - 1)) * (e.br ? 1.2 : 1) * S.side[0].k * (e.r0 || 1); if (e.r0) e.max = e.hp / e.r0; } for (const b of S.sg.B) if (b.r0) b.hp = b.max * b.r0; }
     return S; };
 
+  const wallN = (x, lv) => { const C = SG(); return (C.linesHm || C.lines)[(C.linesHm ? Math.max(1, Math.min(5, x.hm || 1)) : lv) - 1]; };
 
   function buildSiege(S, b, army) { const F = S.F, x = TK.S.X[b.site], C = SG(), lv = cl(x.def.lv, 1, 5), mult = defMult(x), cy = (F.y0 + F.y1) / 2;
     const sg = S.sg = { gw: F.big ? 60 : 50, gs: F.big ? 0.58 : 0.45, lines: [], B: [], eng: [], sty: TK.MAP && TK.MAP.rsty ? TK.MAP.rsty(b.r) : 'jp', tier: lv, mat: MAT[lv - 1], mult };
 
-    const wh = C.wallHp * mult * (1 + TVs(S, 1, 'wallK') + TVs(S, 1, 'kiwall') + TVs(S, 1, 'wallDef') + (x.o ? TK.polV(x.o, 'joka') : 0))    , mkP = (L, g, top, bot, t) => { const hp = wh * (L.hk || 1) * (g ? C.gateK * (1 + TVs(S, 1, 'gate')) : t ? 1.5 : 1), yc = (top + bot) / 2, hw = g ? sg.gw : HW;
-      L.P.push({ str: 1, pc: 1, L, g, t: t ? 1 : 0, hw, hl: hw + (t ? TW : 0), hr: hw, top, bot, yc, x: LX(L, yc) - (t ? TW / 2 : 0), y: bot, hp, max: hp, side: 1, lad: null }); };
+    const wb = 1 + TVs(S, 1, 'wallK') + TVs(S, 1, 'kiwall') + TVs(S, 1, 'wallDef') + (x.o ? TK.polV(x.o, 'joka') : 0)    , wh = C.wallHp * Math.sqrt(mult) * wb,     WD = C.wallArm || [0, 0, 0, 0, 0], mkP = (L, g, top, bot, t) => { const hp = wh * (L.hk || 1) * (g ? C.gateK * (1 + TVs(S, 1, 'gate')) : t ? 1.5 : 1), yc = (top + bot) / 2, hw = g ? sg.gw : HW;
+      L.P.push({ str: 1, pc: 1, L, g, t: t ? 1 : 0, hw, hl: hw + (t ? TW : 0), hr: hw, top, bot, yc, x: LX(L, yc) - (t ? TW / 2 : 0), y: bot, hp, max: hp, side: 1, lad: null, def: Math.round(WD[Math.max(0, Math.min(4, (L.tier || lv) - 1))] * wb * (g ? 1 + TVs(S, 1, 'gate') : 1)) }); };
     let xs, bx, by;
-    if (F.big) { xs = [2100, 1500, 900].slice(0, (C.linesHm || C.lines)[(C.linesHm ? Math.max(1, Math.min(5, x.hm || 1)) : lv) - 1]).reverse(); bx = 2720; by = 905; }
+    if (F.big) { xs = [2100, 1500, 900].slice(0, wallN(x, lv)).reverse(); bx = 2720; by = 905; }
     else { const W = F.x1 - F.x0; xs = [F.x0 + W * 0.6]; bx = F.x0 + W * 0.9; by = cy; }
     for (const wx of xs) { const li = sg.lines.length, L = { x: wx, yc: F.big ? 862 : cy, P: [], i: li, tier: Math.min(5, lv + li), hk: Math.pow((TK.D.N.city && TK.D.N.city.wallHpK) || 1.25, li) };
       if (F.big) { mkP(L, 0, 460, 620); mkP(L, 0, 620, 780, 1); mkP(L, 1, 780, 944); mkP(L, 0, 944, 1104, 1); mkP(L, 0, 1104, 1264); }
@@ -1339,9 +1356,10 @@ G.TK = G.TK || {};
     Y.sort((p, q) => p - q); for (let i = 0; i + 1 < Y.length; i += 2) if (Y[i] <= cy && cy <= Y[i + 1]) return [Math.min(Y[i], F.y0), Math.max(Y[i + 1], F.y1)];
     return [F.y0, F.y1]; }
 
-  const koboOf = army => { const fx = army && TK.S.X[army.from]; return fx && fx.city ? Math.max(0, ...(fx.b || []).filter(q => q && q.k === 'kobo').map(q => q.lv)) : 0; };
+  const koboOf = army => { if (army && army.kb !== undefined) return army.kb; const fx = army && TK.S.X[army.from]; return fx && fx.city ? Math.max(0, ...(fx.b || []).filter(q => q && q.k === 'kobo').map(q => q.lv)) : 0; };
   function engOf(army, S) { const K = SG().engKobo, kb = Math.min(3, koboOf(army)), L = []; for (let i = kb; i >= 1; i--) for (const k of K[i] || []) if (!L.includes(k)) L.push(k);
     return L.slice(0, 2 + (S ? TVs(S, 0, 'engN') : 0)); }
+  BT.koboLv = from => koboOf({ from });
   BT.engPrev = from => { if (!SG() || !SG().engKobo) return []; const L = engOf({ from }, null), E = SG().eng || {}; return L.map(k => (E[k] || {}).n || k); };
 
   function engLv(S, e) { const v = TVs(S, 0, 'el_' + e.k); e.lv = 1 + Math.min(2, v); e.br = v >= 3 ? 1 : 0; return e; }
@@ -1370,7 +1388,7 @@ G.TK = G.TK || {};
 
   const MATN = ['木柵', '木寨', '夯土', '石牆', '石垣'];
   BT.preview = function (pe) { const b = TK.battleOf(pe); if (!b || b.k !== 'siege') return null; const x = TK.S.X[b.site], C = SG(), lv = cl(x.def.lv, 1, 5), big = !!x.city;
-    return { lines: big ? C.lines[lv - 1] : 1, mat: MATN[lv - 1], bld: (big && TK.DFX ? TK.DFX.ready(b.site).length : C.defPri.filter(k => C.defLv[k] <= lv).slice(0, C.slots[lv - 1]).length) + (big ? 2 : 0), eng: engOf(TK.S.A.find(a => a.id === pe.a), { tv: [TK.tvAll(b.A.f)] }).map(k => C.eng[k].n), dmg: x.wall ? Math.round((1 - x.wall.flat().reduce((q, v) => q + v, 0) / Math.max(1, x.wall.flat().length)) * 100) : 0 }; };
+    return { lines: big ? wallN(x, lv) : 1, mat: MATN[lv - 1], bld: (big && TK.DFX ? TK.DFX.ready(b.site).length : C.defPri.filter(k => C.defLv[k] <= lv).slice(0, C.slots[lv - 1]).length) + (big ? 2 : 0), eng: engOf(TK.S.A.find(a => a.id === pe.a), { tv: [TK.tvAll(b.A.f)] }).concat(((TK.S.A.find(a => a.id === pe.a) || {}).eng || []).map(q => q.k)).filter(k => C.eng[k]).map(k => C.eng[k].n),     dmg: x.wall ? Math.round((1 - x.wall.flat().reduce((q, v) => q + v, 0) / Math.max(1, x.wall.flat().length)) * 100) : 0 }; };
   const pieceAt = (L, y) => L.P.find(p => y >= p.top && y < p.bot) || null;
 
   const passable = (p, u) => p.hp <= 0 || (u.side === 0 && p.lad && p.lad.hp > 0 && p.lad.st === 'set' && p.lad.use > 0) || (u.side === 1 && p.g && p.L.i > 0);
@@ -2212,7 +2230,7 @@ G.TK = G.TK || {};
     h.mv = { to, at: s.t + t, from: h.at }; h.busy = 1; return true; };
   TK.joinAt = function (f, n) { const h = H(n); if (!h) return; const own = TK.sitesOf(f), r = h.at && D().S[h.at] ? D().S[h.at].r : null; if (h.at && S().X[h.at] && S().X[h.at].o === f) return; const same = own.filter(id => D().S[id].r === r), c = same.find(id => S().X[id].city) || same[0] || S().F[f].capId; if (c) h.at = c; };
 
-  const pull = x => { const B = (x && x.b) || []; let sh = 0, ch = 0; for (const b of B) { if (!b) continue; if (b.k === 'shuku') sh = Math.max(sh, b.lv || 1); else if (b.k === 'chaya') ch++; } return { k: Math.min(3, 1 + 0.5 * sh + 0.3 * ch), sh }; };
+  const pull = x => { const B = (x && x.b) || []; let sh = 0, ch = 0; for (const b of B) { if (!b) continue; if (b.k === 'shuku') sh = Math.max(sh, b.lv || 1); else if (b.k === 'chaya') ch++; } return { k: Math.min(6, 1 + 1.2 * sh + 0.6 * ch), sh }; };
   const within2 = r0 => { const A = new Set([r0]); for (const q of (D().R[r0] || {}).adj || []) { A.add(q); for (const z of (D().R[q] || {}).adj || []) A.add(z); } return A; };
   TK.wildMove = function () { const s = S(), base = s.t % 9 === 4, extra = s.t % 6 === 1; if (!base && !extra) return; const ids = Object.keys(s.X), SH = ids.filter(id => s.X[id].city && pull(s.X[id]).sh > 0);
     for (const n in s.H) { const h = s.H[n]; if (h.f || h.dead || h.cap || !h.at || rnd() > (base ? 0.5 : 0.15)) continue; const r0 = regOf(h.at), R1 = new Set([r0].concat(D().R[r0] ? D().R[r0].adj || [] : [])), R2 = within2(r0);
@@ -2220,7 +2238,7 @@ G.TK = G.TK || {};
       if (!base && !far.length && !SH.some(id => R1.has(regOf(id)))) continue;
       const L = ids.filter(id => R1.has(regOf(id)) && id !== h.at).concat(far.filter(id => id !== h.at));
       if (!L.length) continue; let tot = 0; const W = L.map(id => { const x = s.X[id], w = (x.city ? 3 : 1) * pull(x).k * (R1.has(regOf(id)) ? 1 : 0.15); tot += w; return w; });
-      let k = rnd() * tot, i = 0; for (; i < L.length - 1; i++) { k -= W[i]; if (k <= 0) break; } h.at = L[i]; }
+      let k = rnd() * tot, i = 0; for (; i < L.length - 1; i++) { k -= W[i]; if (k <= 0) break; } h.at = L[i]; const x9 = s.X[L[i]]; if (x9 && x9.city && x9.o === s.pf) { TK.wildKnow(s.pf, n); if (TK.log) TK.log(L[i], { k: 'rin', hn: n }); } }
     if (!base) return;
     for (const f in s.F) { if (!s.F[f].alive) continue; const spy = TK.citiesOf(f).some(id => TK.bonus(s.X[id], 'spy') > 0) || (TK.ZONE && TK.ZONE.ffn(f, 'intelAll'));
       if (!spy) continue; const V = TK.visRegs ? TK.visRegs(f) : new Set(); for (const n in s.H) { const h = s.H[n]; if (!h.f && !h.dead && !h.cap && h.at && V.has(regOf(h.at))) TK.wildKnow(f, n); } } };
@@ -2241,6 +2259,8 @@ G.TK = G.TK || {};
   TK.learnT = n => Math.max(1, Math.round(TR().learnT * (1 - TK.hv(n, 'learnT', 'a'))));
   TK.learnOk = function (n, t) { const q = trOf(t), st = TK.hs(n); if (!q || q.c === '特殊') return '不能學'; if (H(n).tr.includes(t)) return '已經有了';
     return (TR().cats[q.c] || []).some(i => st[i] >= TR().need) ? true : '能力不足'; };
+
+  TK.freeIn = function (n) { const s = S(), h = H(n); if (!h || h.dead || h.cap) return 0; let t = h.busy ? 1 : 0; if (h.learn) t = Math.max(t, h.learn.left || 1); if (h.away > s.t) t = Math.max(t, h.away - s.t); if (h.hurt > s.t) t = Math.max(t, h.hurt - s.t); if (h.mv) t = Math.max(t, h.mv.at - s.t); if (h.arm) { const a = s.A.find(q => q.id === h.arm); if (a) t = Math.max(t, TK.eta(a) + 1); } return Math.max(0, t); };
   TK.learn = function (f, n, t) { const s = S().F[f], h = H(n); if (!h || h.f !== f) return '不是我方武將'; if (h.busy || h.arm) return '武將本回合已行動'; if (h.learn) return '正在學習';
     if (h.tr.length >= TR().max) return '最多 ' + TR().max + ' 種特性'; if (!TK.canLearnAt(n)) return '要在有研究所或校場的城'; const ok = TK.learnOk(n, t); if (ok !== true) return ok;
     const g = TK.learnCost(n); if (s.res.gold < g) return '金不足'; if (s.cmd <= 0) return '命令不足';
@@ -2343,7 +2363,7 @@ G.TK = G.TK || {};
     if (!cmp) G.txt(TK.RN[r], x + 24, cy + 0.5, 12, RCOL[r], 'left', G.FONT_S, 900); G.txt(vt, vx, cy + (d ? -5 : 0.5), 12, '#f6ecd6', 'left', G.FONT, 900);
     let vw = (c.font = `900 ${12 * G.FS()}px ${G.FONT}`, c.measureText(vt).width); if (d) { const dt = (d > 0 ? '+' : '') + d; G.txt(dt, vx, cy + 8, 10, d > 0 ? '#a8d888' : '#e8806c', 'left', G.FONT, 900); c.font = `900 ${10 * G.FS()}px ${G.FONT}`; vw = Math.max(vw, c.measureText(dt).width); }
     return vx + vw - x; }
-  U.ext = {}; U.goRegion = (...a) => goRegion(...a);     U.kit = { resChip: (...a) => resChip(...a), frame: (...a) => frame(...a), btn: (...a) => btn(...a), box: (...a) => box(...a), fit: (...a) => fit(...a), clip: (...a) => clip(...a), scrollBox: (...a) => scrollBox(...a), para: (...a) => para(...a), panel: q => panel(q), toast, res, C, reg: () => reg, push: o => { if (reg) B.push(o); }, setReg: v => { reg = v; }, sealBtn: (...a) => sealBtn(...a), secHead: (...a) => secHead(...a), back: () => closePanel(), maxSc: v => { maxSc = v; }, repTxt: e => repTxt(e) };
+  U.ext = {}; U.goRegion = (...a) => goRegion(...a);     U.kit = { resChip: (...a) => resChip(...a), frame: (...a) => frame(...a), btn: (...a) => btn(...a), box: (...a) => box(...a), fit: (...a) => fit(...a), clip: (...a) => clip(...a), scrollBox: (...a) => scrollBox(...a), slider: (...a) => slider(...a), para: (...a) => para(...a), panel: q => panel(q), toast, res, C, reg: () => reg, push: o => { if (reg) B.push(o); }, setReg: v => { reg = v; }, sealBtn: (...a) => sealBtn(...a), secHead: (...a) => secHead(...a), back: () => closePanel(), maxSc: v => { maxSc = v; }, repTxt: e => repTxt(e) };
   U.step = function () { if (V.pnl && V.pnl.k === 'war' && TK.WAR) TK.WAR.step(); };
 
    
@@ -2431,7 +2451,7 @@ G.TK = G.TK || {};
     { const ew = 120, ex = W - 10 - Rp - ew, eb = by - 36, cap = fs.capId, x1 = x0 + 4 * (s0 + gap) + s0 / 2 + 10; CARD.btn(ex, eb, ew, 34, '結束回合', endTurn, { main: 1, fs: 15 }); endBadge(ex + ew - 6, eb + 1);
       const xs = V.scr === 'region' ? null : cap, nw = 92; if (xs && ex - nw - 8 > x1) CARD.btn(ex - nw - 8, eb, nw, 34, '進城', () => { V.wsel = null; goRegion(D().S[xs].r, xs); panel({ k: 'city', id: xs }); }, { fs: 15 });
       if (xs) { const X0 = S().X[xs], t = M.siteName(xs) + '　' + (X0.cap ? '主城直轄' : X0.lord ? '城主 ' + X0.lord : '無城主'), sw = Math.min(W * 0.4, 340); if (eb - 50 > H * 0.5) { if (!U2.draw('u2_ink_strip', W - Rp - sw, eb - 48, sw, 40)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(W - Rp - sw, eb - 44, sw, 32); } G.txt(fit(t, sw - 60, 16), W - Rp - sw / 2, eb - 27.5, 16, '#f3e8d2', 'center', G.FONT_S, 900); } } } }
-  function drawHud() { if (TK.U2 && TK.U2.meta && TK.CARD && !U.oldHud) { drawHud2(); drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } return; } const fs = S().F[pf()], f = D().FB[pf()], y = 2 + G.SAFE.t, x0 = 4 + G.SAFE.l, W = G.LW - x0 * 2;
+  function drawHud() { if (TK.U2 && TK.U2.meta && TK.CARD && !U.oldHud) { drawHud2(); drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else if (TK.CL && TK.CL.ronPop && TK.CL.ronPop()) {} else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } return; } const fs = S().F[pf()], f = D().FB[pf()], y = 2 + G.SAFE.t, x0 = 4 + G.SAFE.l, W = G.LW - x0 * 2;
     if (!K.h3('ui_topbar', x0, y, W, 30)) box(x0, y, W, 30, 'rgba(26,15,12,.92)', '#c9a45c');
     M.crest(x0 + 18, y + 15, 11, f.col, M.crestOf(f.id));
     G.txt(TK.timeTxt(), x0 + 38, y + 15.5, 12, '#f0d896', 'left', G.FONT_S, 900);
@@ -2450,7 +2470,7 @@ G.TK = G.TK || {};
       T2.forEach(([t, n, fn], i) => { const tx = G.SAFE.l + 6, ty = 50 + G.SAFE.t + i * 40, tw = 92; { const c = ctx(); c.fillStyle = 'rgba(14,10,8,.86)'; G.rr(tx, ty, tw, 32, 4); c.fill(); c.strokeStyle = 'rgba(201,164,92,.85)'; c.lineWidth = 1.2; G.rr(tx + .5, ty + .5, tw - 1, 31, 4); c.stroke(); }
         G.txt(t, tx + 12, ty + 16, 14, '#f3e8d2', 'left', G.FONT_S, 900); { const c = ctx(); c.fillStyle = '#b8352a'; c.beginPath(); c.arc(tx + tw - 16, ty + 16, 11, 0, 7); c.fill(); } G.txt(String(n), tx + tw - 16, ty + 16.5, 12, '#fff', 'center', G.FONT, 900);
         if (reg) B.push({ x: tx, y: ty, w: tw, h: 32, t: 'todo_' + t, f: fn }); }); }
-    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } }                
+    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else if (TK.CL && TK.CL.ronPop && TK.CL.ronPop()) {} else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } }                
   function endTurn() { endTurn0(); }    
   function endBadge(x, y) { const n = S().F[pf()].cmd; if (!(n > 0)) return; const c = ctx(); c.fillStyle = '#b8352a'; c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); c.strokeStyle = '#f0d896'; c.lineWidth = 1.5; c.stroke(); G.txt('令' + (n > 9 ? '9+' : n), x, y + 0.5, 9, '#fff', 'center', G.FONT_S, 900); }
   function endTurn0() { if (TK.INTEL && TK.INTEL.check()) return; const t0 = S().t, r0 = Object.assign({}, S().F[pf()].res), ns0 = TK.sitesOf(pf()).length; const ev = TK.next(); V._ec = 1; if (ev) turnSum(t0, r0, ns0); if (!ev) { if (TK.INTEL && TK.INTEL.check()) return; if (S().pend && S().pend.length && TK.WAR) TK.WAR.next(); return; }
@@ -2462,7 +2482,7 @@ G.TK = G.TK || {};
   function turnSum(t0, r0, ns0) { const f = S().F[pf()], L = [], d = TK.RES.map(r => [r, Math.round(f.res[r] - r0[r])]).filter(q => q[1]);
     L.push(d.length ? d.map(([r, v]) => TK.RN[r] + (v > 0 ? '+' : '') + v).join('　') : '資源沒有變化');
     const mine = new Set(TK.sitesOf(pf())), LG = (S().LG || []).filter(e => e.t >= t0 && mine.has(e.id)), done = LG.filter(e => e.k === 'done').length, lost = LG.filter(e => e.k === 'store').reduce((a, e) => a + Object.values(e.lost || {}).reduce((x, y) => x + y, 0), 0);
-    const L2 = []; if (done) L2.push('完工 ' + done + ' 項'); if (lost) L2.push('倉庫放不下，損失 ' + Math.round(lost)); const ns = mine.size; if (ns !== ns0) L2.push('據點 ' + ns0 + ' → ' + ns); const th = TK.threats ? TK.threats() : []; if (th.length) L2.push('敵軍來襲 ' + th.length + ' 路');
+    const L2 = []; if (done) L2.push('完工 ' + done + ' 項'); if (lost) L2.push('倉庫放不下，損失 ' + Math.round(lost)); { const rn = LG.filter(e => e.k === 'rin').map(e => e.hn); if (rn.length) L2.push(rn.slice(0, 2).join('、') + (rn.length > 2 ? ' 等 ' + rn.length + ' 人' : '') + ' 來到城裡'); } const ns = mine.size; if (ns !== ns0) L2.push('據點 ' + ns0 + ' → ' + ns); const th = TK.threats ? TK.threats() : []; if (th.length) L2.push('敵軍來襲 ' + th.length + ' 路');
     if (TK.storeCap) { const cap = TK.storeCap(pf()), full = ['food', 'wood', 'stone', 'iron'].filter(r => f.res[r] >= cap * 0.9); if (full.length) L2.push(full.map(r => TK.RN[r]).join('、') + '快滿了：可到貿易賣掉、賞賜百姓，或蓋倉庫'); }    
     if (L2.length) L.push(L2.join('　')); V.tsum = { t: performance.now(), L, n: TK.timeTxt() }; }
    
@@ -2614,7 +2634,6 @@ G.TK = G.TK || {};
     if (V.pnl && V.pnl.k === 'hero' && !V.pnl.old && U.ext.v2hero) V.pnl = Object.assign({}, V.pnl, { k: 'v2hero' });    
     if (V.pnl && V.pnl.k === 'dact' && !V.pnl.old && U.ext.v2dact) V.pnl = { k: 'v2dact', g: V.pnl.g, a: V.pnl.a, back: V.pnl.back || null };    
     if (V.pnl && V.pnl.k === 'report' && !V.pnl.old && U.ext.v2report) V.pnl = Object.assign({}, V.pnl, { k: 'v2report' });    
-    if (V.pnl && V.pnl.k === 'wisel' && !V.pnl.old && U.ext.v2wisel) V.pnl = { k: 'v2wisel', back: V.pnl.back || null };    
     if (V.pnl && V.pnl.k === 'exit' && !V.pnl.old && U.ext.v2exit) V.pnl = { k: 'v2exit', to: V.pnl.to, from: V.pnl.from, back: V.pnl.back || null };    
     if (V.pnl && V.pnl.k === 'dipl' && !V.pnl.old && U.ext.v2dipl) V.pnl = { k: 'v2dipl', sel: V.pnl.sel, back: V.pnl.back || null };    
     if (V.pnl && V.pnl.k === 'list' && !V.pnl.old && U.ext.v2sites) V.pnl = { k: 'v2sites', back: V.pnl.back || null };
@@ -2924,6 +2943,7 @@ G.TK = G.TK || {};
     if (e.k === 'hurt') return '負傷：' + e.n + ' 在戰場上倒下，休養 2 回合';
     if (e.k === 'fall') return fn(e.f) + ' 滅亡';
     if (e.k === 'move') return fn(e.f) + ' 主城失守，遷往 ' + M.siteName(e.to);
+    if (e.k === 'aret') return M.siteName(e.id) + ' 已由友軍占領，' + fn(e.a) + '的部隊返程';
     if (e.k === 'exp') return (e.m === 'trial' ? '試煉' : '探索') + '　' + M.siteName(e.id) + '：' + (e.win ? (e.m === 'trial' ? '通過' : '清除完成') : e.m === 'trial' ? '清掉 ' + e.done + '／' + e.n + ' 波' : '清掉 ' + Math.round(e.done / Math.max(1, e.n) * 100) + '%') + (e.txt && !e.gn ? '　' + e.txt : '');
     return ''; }
    
@@ -3127,11 +3147,11 @@ G.TK = G.TK || {};
     WSP[k] = { b: 'wl/', wall: 'wall_' + t, gate: 'gate_' + t, tower: 'tower_' + t, endF: 'wallend_' + t + '_far', endN: 'wallend_' + t + '_near', A: { wall: [[210, 660], [88, 340]], gate: [[260, 836], [138, 516]], tower: [[320, 740], [198, 420]] }, top, wh, ph, px: 0.5, seg: 160 }; }
   const wset = sg => { const w = WSP[sg.sty + sg.tier]; if (!w || w.bad) return null; if (!w.ok) { const ks = ['wall', 'gate', 'tower']; let all = 1;    
       for (const k of ks) for (const st of ['_intact', '_breach']) { const im = M().img(w.b + w[k] + st, 'war'); if (!im) all = 0; }
-      for (const k of ['endF', 'endN']) if (!M().img(w.b + w[k], 'war')) all = 0; if (!all) return null; w.ok = 1; } return w; };
+      if (!M().img(w.b + w.gate + '_open', 'war')) all = 0; for (const k of ['endF', 'endN']) if (!M().img(w.b + w[k], 'war')) all = 0; if (!all) return null; w.ok = 1; } return w; };
   function tile(c, g, L, ya, yb, im, A, px) { const LX = BT.LX, N = g.toS(LX(L, yb), yb), Fp = g.toS(LX(L, ya), ya), ax = A[1][0] - A[0][0], ay = A[1][1] - A[0][1], bx = Fp[0] - N[0], by = Fp[1] - N[1], v = px * g.k;
       const m11 = bx / ax, m21 = (by - v * ay) / ax;    
     const e = N[0] - m11 * A[0][0], f = N[1] - m21 * A[0][0] - v * A[0][1]; c.save(); c.transform(m11, m21, 0, v, e, f); c.drawImage(im, 0, 0); c.restore(); return P => [m11 * P[0] + e, m21 * P[0] + v * P[1] + f]; }
-  function sprPiece(S, p, g, w, y0, y1) { const c = ctx(), L = p.L, br = p.hp <= 0 ? '_breach' : '_intact', im = n => M().img(w.b + n, 'war'), N = w.seg;
+  function sprPiece(S, p, g, w, y0, y1) { const c = ctx(), L = p.L, br = p.hp <= 0 ? '_breach' : p.op ? '_open' : '_intact',     im = n => M().img(w.b + n, 'war'), N = w.seg;
      
     const P0 = p.top, P1 = p.bot, last = !L.P.some(q => q.bot > p.bot), first = !L.P.some(q => q.top < p.top);
     const run = (a, b2, nmF) => { if (b2 - a < 2) return; const n = Math.max(1, Math.round((b2 - a) / N)); for (let i = 0; i < n; i++) { const ya = a + (b2 - a) * i / n, yb = a + (b2 - a) * (i + 1) / n; if (yb < y0) continue; tile(c, g, L, ya, yb, im(nmF(i)), w.A.wall, w.px); } };
@@ -3171,8 +3191,8 @@ G.TK = G.TK || {};
       ok = sty !== 'jp' ? art('def_tower_' + sty, x, y, T / 448, 256, 480, o) : x2('war_tower', dead ? 2 : b.hp < b.max * 0.5 ? 1 : 0, x, y, 0, 0, { H: T }); }
     else if (sty !== 'jp' && b.k === 'cannon') ok = art('def_' + b.k + '_' + sty, sx, sy, 1.8 * hpx / 456, 256, 480, o);    
     else if (b.k === 'bamboo' && sty !== 'jp' && sty !== 'cn') ok = art('def_bamboo_west', sx, sy, 1.0 * hpx / 456, 256, 480, o);
-    if (!ok) { const D = DX2[b.k]; if (D) { const nf = nF(D[0]), anim = b.k === 'brazier' || b.k === 'banner', fi = anim ? Math.floor(S.t / 8) % Math.max(1, nf) : b.k === 'cannon' ? (S.t - (b.shot || -99) < 12 ? 1 : 0) : nf >= 3 ? (dead ? 2 : b.hp < b.max * 0.5 ? 1 : 0) : 0;
-        ok = x2(b.k === 'oil' && b.cd > 0 && b.shot ? 'war_oil_used' : b.k === 'brazier' && dead ? 'war_brazier_out' : D[0], fi, sx, sy, hpx, D[1], nf >= 3 && !anim ? null : o); } }
+    if (!ok) { const D = DX2[b.k]; if (D) { const nf = nF(D[0]), anim = b.k === 'brazier' || b.k === 'banner', fi = anim ? Math.floor(S.t / 8) % Math.max(1, nf) : b.k === 'cannon' ? (dead ? 1 : 0) : nf >= 3 ? (dead ? 2 : b.hp < b.max * 0.5 ? 1 : 0) : 0;
+        ok = x2(b.k === 'oil' && b.cd > 0 && b.shot ? 'war_oil_used' : b.k === 'brazier' && dead ? 'war_brazier_out' : D[0], fi, sx + (b.k === 'cannon' && !dead ? Math.max(0, 12 - (S.t - (b.shot || -99))) * 0.5 * g.k : 0), sy, hpx, D[1], (nf >= 3 && !anim) || b.k === 'cannon' ? null : o); } }
     if (!ok) { const c = ctx(); c.fillStyle = dead ? '#3a332c' : '#7a6248'; c.fillRect(sx - 10, sy - 26, 20, 26); }
     if (!dead && b.hp < b.max) { if (tw) hpBar(tw[0], tw[1] - tw[2] - 8, 30, b.hp / b.max, '#d8503c'); else hpBar(sx, sy - hpx * (b.k === 'camp' ? 2.4 : 1.25), 30, b.hp / b.max, '#d8503c'); }
     if (b.fl > 0 && !dead) { const c = ctx(); c.globalAlpha = b.fl / 30; c.fillStyle = '#fff'; c.beginPath(); c.arc(tw ? tw[0] : sx, tw ? tw[1] - tw[2] * 0.5 : sy - hpx * 0.6, 8, 0, 7); c.fill(); c.globalAlpha = 1; } }
@@ -3182,11 +3202,11 @@ G.TK = G.TK || {};
     const sh = e.hitT > 0 ? (e.hitT--, Math.sin(e.hitT * 1.7) * 3) : 0;
      
     const Z = ENGZ[e.k] || { h: 1 }, fit = (n, fi, x, y, oo) => { const R = X2() && X2().fx && X2().fx[n]; if (!R) return false; const f0 = R.f[0]; return x2(n, fi, x, y, 0, 0, Object.assign({ H: Z.h ? Z.h * hpx : f0[3] * Z.w * hpx / f0[2] }, oo || {})); };
-    if (e.k === 'ram') fit('war_ram', e.mv ? Math.floor(S.t / 7) % 6 : 0, sx + sh, sy, o);
+    if (e.k === 'ram') fit('war_ram', dead ? 5 : e.hp < e.max * 0.5 ? 4 : e.mv ? Math.floor(S.t / 7) % 4 : 0, sx + sh, sy, o);    
     else if (e.k === 'cart') fit(e.used || dead ? 'war_bamboo_cart_destroyed' : 'war_bamboo_cart', e.mv ? Math.floor(S.t / 8) % 4 : 0, sx, sy, dead && !e.used ? o : null);
     else if (e.k === 'ladder') { if (e.st === 'set' && !dead) x2('war_ladder_a', 0, sx, sy, 0, 0, { H: (WHT[S.sg.tier - 1] + 10) * g.k }); else fit('war_ladder_b', 0, sx, sy + 6 * g.k, o); }    
     else if (e.k === 'catapult') art('siege_catapult_' + Math.min(3, e.lv), sx + sh, sy, Z.h * hpx / 385, 256, 480, o);
-    else if (e.k === 'cannon') fit('war_cannon', S.t - (e.cd > 280 ? S.t : -99) < 12 ? 1 : 0, sx + sh, sy, Object.assign({ flip: 1 }, o || {}));    
+    else if (e.k === 'cannon') fit('war_cannon', dead ? 1 : 0, sx + (e.hitT > 0 ? -e.hitT * 0.5 * g.k : 0), sy, Object.assign({ flip: 1 }, o || {}));    
     if (!dead && e.hp < e.max) hpBar(sx, sy - hpx * ((ENGZ[e.k] || {}).h || 0.7) - 8, 30, e.hp / e.max, '#5aa0e8'); }
   function drawBase(S, g) { const B = S.sg.base, [sx, sy] = g.toS(B.x, B.y), c = ctx(), col = S.side[1].f ? TK.D.FB[S.side[1].f].col : '#7a7468';
     c.save(); c.globalAlpha = 0.28; c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(sx, sy, B.r * g.k, B.r * g.k * 0.45, 0, 0, 7); c.stroke(); c.restore();
@@ -3225,33 +3245,41 @@ G.TK = G.TK || {};
   W.lop = p => { const r = ratio(p); return r >= 3 || r <= 0.33; };    
    
   W.live = (ev, r) => { if (r && r.sum && U().ext.v2after) { U().V.pnl = { k: 'v2after', r, ev: ev || [] }; return; } W.ev.push(...(ev || [])); if (!W.next()) U().V.pnl = null; };
-  W.next = function () { const PP = () => TK.S.pend || [];
+  W.next = function () { const PP = () => TK.S.pend || []; if (TK.pendFix) for (const q of PP().slice()) TK.pendFix(q, W.ev);    
     if (TK.S.autoL) { let k = 0; while (PP().length && W.lop(PP()[0]) && k++ < 20) { const q = PP()[0], ev = TK.resolve(q); W.ev.push(...ev); if (PP()[0] === q) TK.S.pend.shift(); } }    
     const P = PP(); if (P.length) { U().V.pnl = { k: 'battle', p: P[0] }; return true; }
     if (W.ev.length) { U().V.pnl = { k: 'report', L: W.ev.slice() }; W.ev = []; return true; } return false; };
   function sideTxt(sd) { return (sd.f ? TK.D.FB[sd.f].n : '野怪') + '　' + TK.teams(sd.tr) + ' 隊'; }
+   
+  W.plans = function (p) { const b = TK.battleOf(p), mine = b.A.f === TK.S.pf, r = ratio(p), pv = b.k === 'siege' ? BT.preview(p) : null, eg = (pv && pv.eng) || [], ram = eg.includes('衝車'), lad = eg.includes('雲梯');
+    if (b.k !== 'siege') return { rec: r >= 1.25 ? 'pincer' : r < 0.8 ? 'hold' : 'front', L: [['front', '正面突破', 'icon_act_adv'], ['pincer', '左右夾擊', 'icon_act_flank'], ['hold', '固守待援', 'icon_act_hold']] };
+    if (mine) return { rec: ram ? 'gate' : lad ? 'climb' : r >= 1.3 ? 'gate' : 'lure', L: [['gate', '強攻城門', 'icon_eng_ram'], ['climb', '架梯登城', 'icon_eng_ladder', lad ? '' : '需要雲梯'], ['lure', '誘敵出城', 'icon_act_feint']] };
+    const two = pv && pv.lines > 1; return { rec: r >= 1.15 ? 'sally' : two && r < 0.6 ? 'inner' : 'wall', L: [['wall', '死守城牆', 'icon_act_hold'], ['sally', '伺機出擊', 'icon_act_intercept'], ['inner', '退守內城', 'icon_act_relief', two ? '' : '只有一道牆']] }; };
+  const SGE = () => ((TK.D.N.mil || {}).siege || {}).eng || {};
+  function planRow(p, x, y, w) { const c = ctx(), P = K().P, Q = p.pq || (p.pq = W.plans(p.p)); if (!p.tac) p.tac = Q.rec; const gp = 10, cw = (w - gp * 2) / 3, ch = 50;
+    Q.L.forEach(([k, n, ic, no], i) => { const px = x + i * (cw + gp), on = p.tac === k; c.fillStyle = on ? 'rgba(150,40,26,.92)' : 'rgba(70,48,28,.10)'; G.rr(px, y, cw, ch, 8); c.fill(); c.strokeStyle = on ? '#e8c25a' : 'rgba(110,78,42,.45)'; c.lineWidth = on ? 2 : 1; G.rr(px + 0.5, y + 0.5, cw - 1, ch - 1, 8); c.stroke();
+      c.save(); if (no) c.globalAlpha = 0.4; if (on) { c.fillStyle = 'rgba(247,236,210,.92)'; c.beginPath(); c.arc(px + 32, y + ch / 2, 19, 0, 7); c.fill(); } K().icon(ic, px + 32, y + ch / 2, 34); G.txt(n, px + 62, y + (no ? 18 : 26), 16, on ? '#fff2d6' : P.ink, 'left', G.FONT_S, 900); c.restore();
+      if (no) G.txt(no, px + 62, y + 37, 11, P.ng, 'left', G.FONT_S, 900); if (k === Q.rec) { c.fillStyle = on ? '#e8c25a' : '#7a5a2a'; G.rr(px + cw - 38, y - 6, 34, 15, 4); c.fill(); G.txt('建議', px + cw - 21, y + 2, 10, on ? '#3a1a0c' : '#fff2d6', 'center', G.FONT_S, 900); }
+      if (!no) U().kit.push({ x: px, y, w: cw, h: ch, t: n, f: () => { p.tac = k; } }); }); }
+   
   function pBattle(p) { const h = H(), b = TK.battleOf(p.p); if (!b) { TK.S.pend = TK.S.pend.filter(q => q !== p.p); W.next(); return; }
-    const pf = TK.S.pf, mineA = b.A.f === pf, title = b.k === 'siege' ? (mineA ? '攻城：' : '守城：') + M().siteName(b.site) : (b.amb ? '攔截戰' : '野戰') + '：' + TK.D.R[b.r].n;
-    const f = h.frame(title, Math.min(620, G.LW - 40), 276), c = ctx(), P = K().P;
-    [b.A, b.B].forEach((sd, i) => { const x = f.x + 24 + i * (f.w / 2), y = f.y + 46, col = sd.f ? TK.D.FB[sd.f].col : '#7a7468';
-      M().crest(x + 14, y + 14, 14, col, M().crestOf(sd.f));
-      G.txt(sideTxt(sd), x + 36, y + 8, 13, P.ink, 'left', G.FONT_S, 900);
-      G.txt(i ? (b.k === 'siege' ? '守方' + (sd.def ? '・城防 Lv' + sd.def : '') : '') : '攻方', x + 36, y + 26, 10, P.sub);
-      G.txt(h.fit('武將：' + ((sd.H || []).join('、') || '—'), f.w / 2 - 40, 11), x, y + 50, 11, P.ink);
-      G.txt(h.fit(TK.TT.filter(k => sd.tr[k]).map(k => TK.ttName(k) + sd.tr[k]).join('　') || '—', f.w / 2 - 40, 11), x, y + 70, 11, P.sub); });
-    const pa = TK.power(b.A, b.B), pb = TK.power(b.B, b.A), bx = f.x + 24, bw = f.w - 48, by = f.y + 136;
-    c.fillStyle = 'rgba(30,20,14,.5)'; G.rr(bx, by, bw, 14, 7); c.fill(); c.fillStyle = mineA ? '#5f8f3a' : '#b8352a'; G.rr(bx, by, bw * pa / (pa + pb || 1), 14, 7); c.fill();
-    const my = mineA ? pa : pb, en = mineA ? pb : pa; G.txt('戰力比 ' + (en ? (my / en).toFixed(2) : '∞') + ' 倍', bx + bw / 2, by + 7.5, 10, '#fff', 'center', G.FONT, 900);
-    const pv = BT.preview(p.p); if (pv) G.txt(h.fit('城牆 ' + pv.lines + ' 道（' + pv.mat + (pv.dmg ? '，受損 ' + pv.dmg + '%' : '') + '）・設施 ' + pv.bld + ' 座・攻城器具：' + (pv.eng.join('、') || '無'), bw, 11), bx, by + 30, 11, P.sub);
-    if (b.amb) G.txt((b.amb === 'A') === mineA ? '我方埋伏：開場先攻' : '遭到埋伏：開場 3 秒無法行動', bx, by + 30, 11, (b.amb === 'A') === mineA ? P.ok : P.ng);
-    if (TK.REIN) { const me = mineA ? b.A : b.B, site = b.site || (TK.D.RS[b.r] || [])[0], RC = Object.assign({ calls: 2, food: 30 }, (TK.D.N.mil || {}).rein || {}), L = site ? TK.REIN.cands(me.f, site, b.k === 'siege' && mineA, []).slice(0, RC.calls) : [], off = !!TK.S.noRein;    
-      const t = !L.length ? '援軍：附近沒有可調兵的據點' : off ? '援軍：快進不調援軍（親自操作可在軍令叫援兵）' : '援軍（快進戰力不足時自動調）：' + L.map(q => M().siteName(q.id) + ' ' + q.n + ' 隊').join('、') + '・最多耗糧 ' + L.reduce((a, q) => a + q.n * RC.food, 0);
-      G.txt(h.fit(t, bw - 96, 11), bx, by + 50, 11, P.sub); if (L.length) h.btn(bx + bw - 88, by + 38, 88, 24, off ? '改為自動' : '不調援軍', () => { TK.S.noRein = off ? 0 : 1; }, { fs: 11 }); }
+    const pf = TK.S.pf, mineA = b.A.f === pf, sg = b.k === 'siege', title = sg ? (mineA ? '攻城：' : '守城：') + M().siteName(b.site) : (b.amb ? '攔截戰' : '野戰') + '：' + TK.D.R[b.r].n;
+    const f = h.frame(title, Math.min(620, G.LW - 40), 312), c = ctx(), P = K().P, hw = (f.w - 48 - 24) / 2, pv = sg ? (p.pv || (p.pv = BT.preview(p.p))) : null; (mineA ? [b.A, b.B] : [b.B, b.A]).forEach((sd, i) => { const x = f.x + 24 + i * (hw + 24), y = f.y + 42, col = sd.f ? TK.D.FB[sd.f].col : '#7a7468', def = sg && sd === b.B, L = (sd.H || []).slice(0, 6), s = 42;
+      M().crest(x + 15, y + 14, 15, col, M().crestOf(sd.f)); G.txt(sd.f ? TK.D.FB[sd.f].n : '野武士', x + 38, y + 15, 17, P.ink, 'left', G.FONT_S, 900); G.txt(TK.teams(sd.tr) + ' 隊', x + hw, y + 15, 20, i ? P.ng : '#2f6fb0', 'right', G.FONT_S, 900);
+      L.forEach((n, j) => { const px = x + j * (s + (L.length > 5 ? 4 : 5)), py = y + 36; TK.PORT.draw(n, px, py, s, s); c.strokeStyle = j ? 'rgba(90,60,30,.7)' : '#c9962e'; c.lineWidth = j ? 1 : 2.5; c.strokeRect(px, py, s, s); });    
+      let tx = x; const ty = y + 104; for (const k of TK.TT) if (sd.tr[k]) { c.save(); c.beginPath(); c.rect(tx - 4, ty - 22, 40, 38); c.clip(); try { drawUnit(sprKey(sd.f, k), 'idle', G.t * 16.67, 0, tx + 14, ty + 15, 34, i ? -1 : 1); } catch (e) {} c.restore(); G.txt(String(sd.tr[k]), tx + 31, ty + 4, 14, P.ink, 'left', G.FONT, 900); tx += 58; }    
+      if (pv && !def) (p.eic || (p.eic = [...new Set(pv.eng)].map(n => Object.keys(SGE()).find(k => SGE()[k].n === n)).filter(Boolean))).forEach((k, j) => K().icon('icon_eng_' + k, x + hw - 14 - j * 32, ty, 28));
+      if (def) { K().icon('icon_tech_fortification', x + hw - 42, ty, 28); G.txt('Lv' + (sd.def || 1), x + hw, ty + 1, 13, P.ink, 'right', G.FONT_S, 900); } });
+    const pa = TK.power(b.A, b.B), pb = TK.power(b.B, b.A), my = mineA ? pa : pb, en = mineA ? pb : pa, bx = f.x + 24, bw = f.w - 48, by = f.y + 166; c.fillStyle = '#b8483a'; G.rr(bx, by, bw, 15, 7); c.fill(); c.fillStyle = '#3f7fc4'; G.rr(bx, by, Math.max(14, bw * my / (my + en || 1)), 15, 7); c.fill(); G.txt('戰力 ' + (en ? (my / en).toFixed(1) : '∞') + ' 倍', bx + bw / 2, by + 8, 11, '#fff', 'center', G.FONT_S, 900);
+    if (b.amb) { const me9 = (b.amb === 'A') === mineA; c.fillStyle = me9 ? '#2e7d32' : '#b8352a'; G.rr(bx + (me9 ? 0 : bw - 44), by - 7, 44, 16, 4); c.fill(); G.txt('伏兵', bx + (me9 ? 22 : bw - 22), by + 1.5, 11, '#fff', 'center', G.FONT_S, 900); }
+    planRow(p, bx, f.y + 198, bw); let lx = bx + 22;
+    if (TK.REIN) { const me = mineA ? b.A : b.B, site = b.site || (TK.D.RS[b.r] || [])[0], RC = Object.assign({ calls: 2, food: 30 }, (TK.D.N.mil || {}).rein || {}), L = p.rl || (p.rl = site ? TK.REIN.cands(me.f, site, sg && mineA, []).slice(0, RC.calls) : []), off = !!TK.S.noRein;    
+      if (L.length) { const n = L.reduce((a, q) => a + q.n, 0), y = f.y + f.h - 46; c.fillStyle = off ? 'rgba(70,48,28,.10)' : 'rgba(47,111,176,.16)'; G.rr(lx, y, 112, 32, 8); c.fill(); c.strokeStyle = off ? 'rgba(110,78,42,.4)' : '#2f6fb0'; c.lineWidth = 1.5; G.rr(lx, y, 112, 32, 8); c.stroke(); c.save(); if (off) c.globalAlpha = 0.45; K().icon('icon_st_aid', lx + 18, y + 16, 24); G.txt('援軍 ' + n + ' 隊', lx + 34, y + 17, 13, P.ink, 'left', G.FONT_S, 900); c.restore(); U().kit.push({ x: lx, y, w: 112, h: 32, t: '援軍', f: () => { TK.S.noRein = off ? 0 : 1; } }); lx += 122; } }
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);
     h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { const ev = TK.resolve(p.p); U().V.pnl = { k: 'report', L: ev, nx: 1 }; }, { fs: 12 });    
-    if (W.lop(p.p)) { const lw = Math.max(84, Math.min(150, f.w - 372 - 24 - 10)); h.btn(f.x + 24, f.y + f.h - 46, lw, 32, lw < 140 ? '懸殊戰自動' : '懸殊戰一律自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 }); }    
-    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { watch: 1 }); return; } go(false); }, { fs: 12 });    
-    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }    
+    if (W.lop(p.p)) { const lw = Math.max(84, Math.min(112, f.x + f.w - 372 - 10 - lx)); h.btn(lx, f.y + f.h - 46, lw, 32, '懸殊自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 }); }    
+    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { watch: 1, plan: p.tac }); return; } go(false); }, { fs: 12 });    
+    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, (mineA ? b.A : b.B).H.length ? '親自操作' : '指揮守軍', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { plan: p.tac }); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }    
 
    
   function pWar() { const S = BT.b; if (!S) { U().V.pnl = null; return; } const g = geo(), c = ctx(), h = H(), pf = TK.S.pf;
@@ -3692,8 +3720,8 @@ G.TK = G.TK || {};
       else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 5000 : 1000)); } };
   TK.mkBuyCost = (r, q) => Math.round(S().MK.p[r] * q / 100);
   TK.mkSellGain = (r, q) => Math.round(S().MK.p[r] * q / 100 * 0.8);
-  TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
-  TK.mkSell = function (f, r, q) { const fs = S().F[f]; if ((fs.res[r] || 0) < q) return TK.RN[r] + '不足'; fs.res[r] -= q; fs.res.gold += TK.mkSellGain(r, q); S().MK.p[r] = Math.max(BASE[r] * 0.4, S().MK.p[r] * (1 - 0.004 * q / 100)); return true; };
+  TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; if (f === S().pf) (S().mkL = S().mkL || {})[r + 'b'] = [Math.round(c / q * 100), S().t]; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
+  TK.mkSell = function (f, r, q) { const fs = S().F[f]; if ((fs.res[r] || 0) < q) return TK.RN[r] + '不足'; fs.res[r] -= q; if (f === S().pf) (S().mkL = S().mkL || {})[r + 's'] = [Math.round(TK.mkSellGain(r, q) / q * 100), S().t]; fs.res.gold += TK.mkSellGain(r, q); S().MK.p[r] = Math.max(BASE[r] * 0.4, S().MK.p[r] * (1 - 0.004 * q / 100)); return true; };
   function mkTurn() { const s = S(), M = s.MK, se = TK.season(), war = s.A.length;
     for (const r of MR) { let t = BASE[r]; if (r === 'food') t *= se === 2 ? 0.75 : se === 3 ? 1.15 : 1; if (r === 'iron') t *= Math.min(1.5, 1 + war * 0.02);
       M.p[r] = Math.max(BASE[r] * 0.4, Math.min(BASE[r] * 2.5, M.p[r] + (t - M.p[r]) * 0.1 + BASE[r] * (rnd() - 0.5) * 0.06)); }
@@ -4334,11 +4362,20 @@ G.TK = G.TK || {};
     for (const id of TK.citiesOf(pf())) { const x = s.X[id], k = Math.floor(TK.bonus(x, 'loyB') * 2); if (k > 0) heroesAt(id).filter(n => !TK.isLord(n)).sort((a, b) => H(a).loy - H(b).loy).slice(0, k).forEach(n => { H(n).loy = Math.min(TK.loyCap ? TK.loyCap(n) : 100, H(n).loy + 1); }); }    
     if (!J) return; s.CE = s.CE || {};
     for (const id of TK.citiesOf(pf())) { const L = (s.CE[id] || []).filter(e => s.t - e.t0 < 3); s.CE[id] = L; const x = s.X[id]; if (L.length >= 2 || rnd() >= 0.2) continue;
-      const rnT = fs().rnT = fs().rnT || {}, ok = J.ev.filter(e => !L.some(o => o.k === e.k) && !(RON[e.k] && s.t - (rnT[e.k] || -99) < 24) && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;    
+      const ok = J.ev.filter(e => !L.some(o => o.k === e.k) && !RON[e.k] && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;    
       const wOf = e => (e.w || 1) * (e.k === 'yokai' && bAt(x, 'jinja').length ? 0.3 : 1) * (RON[e.k] === 1 ? (bAt(x, 'shuku').length ? 2.5 : 1) * (1 + 0.5 * bAt(x, 'chaya').length) * (TK.ZONE && TK.ZONE.fn(x, 'ronin2') ? 2 : 1) : 1) * (e.k === 'yokai' && TK.ZONE && TK.ZONE.fn(x, 'yokaiLow') ? 0.4 : 1);        
       let tot = 0; ok.forEach(e => (tot += wOf(e))); let r = rnd() * tot, e = ok[0]; for (const q of ok) { r -= wOf(q); if (r <= 0) { e = q; break; } }
-      if (RON[e.k]) rnT[e.k] = s.t; L.push(make(id, e.k)); }
-    CL.bigTurn(); };
+      L.push(make(id, e.k)); }
+    CL.ronTurn(); CL.bigTurn(); };
+  
+
+  CL.ronRate = function (id) { const x = S().X[id], sh = Math.max(0, ...bAt(x, 'shuku').map(b => b.lv || 1)), ld = x.lord && H(x.lord) ? TK.hs(x.lord)[4] : 50; return (sh ? 0.02 + sh * 0.04 : 0) + 0.03 * bAt(x, 'chaya').length + (TK.ZONE && TK.ZONE.fn(x, 'ronin2') ? 0.06 : 0) + Math.max(0, ld - 60) / 1000; };
+  CL.ronTurn = function () { const s = S(), F = fs(), cs = TK.citiesOf(pf()); if (!cs.length || s.t - (F.rnL === undefined ? -9 : F.rnL) < 3) return; const R = cs.map(id => [id, CL.ronRate(id)]).sort((a, b) => b[1] - a[1]), p = Math.min(0.4, 0.12 + R[0][1] + 0.01 * (cs.length - 1)); if (rnd() >= p) return;
+    const rnT = F.rnT = F.rnT || {}, rnP = F.rnP = F.rnP || {}; let tot = 0; const W = R.map(([id, r]) => { const w = 0.05 + r; tot += w; return [id, w]; }); let k = rnd() * tot, id = W[0][0]; for (const [q, w] of W) { k -= w; if (k <= 0) { id = q; break; } }
+    s.CE = s.CE || {}; const L = s.CE[id] = s.CE[id] || [], x = s.X[id]; let ok = J.ev.filter(e => RON[e.k] && !L.some(o => o.k === e.k) && TRIG[e.k] && TRIG[e.k](x, id)); const f2 = ok.filter(e => s.t - (rnT[e.k] || -99) >= 12); if (f2.length) ok = f2; if (!ok.length) return;
+    for (let i = 0; i < 6; i++) { const e = pick(ok), ev = make(id, e.k); if (ev.a && s.t - (rnP[ev.a] || -99) < 36) continue; if (ev.a) rnP[ev.a] = s.t; rnT[e.k] = s.t; F.rnL = s.t; ev.pop = 1; L.push(ev); TK.log(id, { k: 'big', n: (J.EB[e.k] || {}).n + (ev.a ? '：' + ev.a : '') }); return; } };
+   
+  CL.ronPop = function () { const s = S(); if (!J) return false; for (const id of TK.citiesOf(pf())) { const L = (s.CE || {})[id] || [], i = L.findIndex(e => e.pop); if (i >= 0) { delete L[i].pop; CL.open({ id, w: 1 }, i); return true; } } return false; };
    
   const citiesIn = r => (D().RS[r] || []).filter(id => S().X[id].city && S().X[id].o);
   const regs = f => Object.keys(D().R).filter(r => citiesIn(r).length && (!f || f(r)));
@@ -4477,7 +4514,7 @@ G.TK = G.TK || {};
       else go(null); };
     const menu = pp => { pp.seq = []; pp.i = 0; pp.opts = d.c.map(o0 => { const o = Object.assign({}, o0, { cost: cst(o0.cost) }), t = fill(o.t, v), poor = o.cost && !TK.afford(pf(), o.cost), noH = o.chk && o.chk[0] !== 'luck' && !freeAt(id).length;
       return { t, sub: o.cost ? Object.keys(o.cost).map(k => RN[k] + ' ' + o.cost[k]).join('　') : o.chk && o.chk[0] !== 'luck' ? '派武將' : '', off: poor || noH, why: poor ? '資源不足' : '沒有可派的武將', f: q => choose(q, o) }; }); };
-    openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p); };
+    openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p.w ? null : p); };
    
   CL.bubbles = function (q, p) { const out = [], c = ctx(); CL.active(p.id).forEach((e, n) => { const [i, j] = TK.CG.unkey(e.tile), [mx, my] = TK.CG.pos(i, j), X0 = q.ox + mx * q.z, Y0 = q.oy + (my - (e.tile === TK.CG.CK ? 330 : 150)) * q.z + Math.sin(G.t / 10 + n) * 3; if (X0 < 96 + G.SAFE.l || X0 > G.LW - 140 - G.SAFE.r || Y0 < 60 || Y0 > G.LH - 50) return;    
       if (!K.fix(S().t - e.t0 >= 2 ? 'ui_bubble_event_late' : 'ui_bubble_event', X0 - 16, Y0 - 17, 32, 36)) { c.save(); c.fillStyle = 'rgba(26,15,12,.9)'; c.beginPath(); c.moveTo(X0 - 6, Y0 + 12); c.lineTo(X0, Y0 + 22); c.lineTo(X0 + 6, Y0 + 12); c.fill(); c.beginPath(); c.arc(X0, Y0, 15, 0, Math.PI * 2); c.fill();
@@ -4509,7 +4546,7 @@ G.TK = G.TK || {};
     if (K.nine('ui_bubble_say', x0, y0, w, 24, 0.5)) K.fix('ui_bubble_tail', X0 - 6, y0 + 21, 12, 7); else { X.box(x0, y0, w, 22, 'rgba(255,250,236,.95)', '#6a4a20', 10); c.fillStyle = 'rgba(255,250,236,.95)'; c.beginPath(); c.moveTo(X0 - 5, y0 + 21); c.lineTo(X0, y0 + 28); c.lineTo(X0 + 5, y0 + 21); c.fill(); } G.txt(t, x0 + w / 2, y0 + 12, 12, '#2a1d12', 'center', G.FONT_S, 900); };
 
    
-  const htype = n => { const s = TK.hs(n), a = (H(n) || {}).amb || 50; return s[1] >= 80 && a >= 60 ? '好戰' : s[1] >= 75 && s[4] >= 60 ? '豪爽' : s[2] >= 80 && a >= 60 ? '狡猾' : a >= 80 ? '高傲' : s[4] < 40 ? '陰沉' : s[1] < 40 && s[0] < 45 ? '膽小' : s[0] >= 70 || s[2] >= 70 ? '沉穩' : '溫和'; };
+  const htype = n => { const s = TK.hs(n), a = (H(n) || {}).amb || 50, L0 = TK.isLord(n) && TK.D.FB[H(n).f].ty; return L0 ? L0 : s[1] >= 80 && a >= 60 ? '好戰' : s[1] >= 75 && s[4] >= 60 ? '豪爽' : s[2] >= 80 && a >= 60 ? '狡猾' : a >= 80 ? '高傲' : s[4] < 40 ? '陰沉' : s[1] < 40 && s[0] < 45 ? '膽小' : s[0] >= 70 || s[2] >= 70 ? '沉穩' : '溫和'; }; TK.htype = htype;    
   function advice(id) { const x = S().X[id], A = J.hero.adv, f = pf(), s = fs(), cg = TK.CG;    
     const th = (S().A || []).find(a => a.f !== f && a.mode === 'atk' && S().X[a.tgt] && S().X[a.tgt].o === f); if (th) return [fill(A.threat, { F: fname(th.f), T: M().siteName(th.tgt) }), 'mil'];
     if ((s.res.food || 0) < 1500) return [A.food, 'trade']; if (x.dev.sec < 60) return [A.sec, 'd']; if (x.wall && x.wall.some(L => L.some(q => q < 1))) return [A.wall, 'mil']; if (TK.teams(x.tr) < 3) return [A.troop, 'mil'];
@@ -4644,10 +4681,10 @@ G.TK = G.TK || {};
     if (p.m === 'trial') { if (win && EX.trialLv(p.id) < p.lv) { (s.TRL = s.TRL || {})[p.id] = p.lv; const rp = Math.round(TK.rpGain(pf()) * (0.5 + p.lv * 0.3)); if (TK.rpAdd) TK.rpAdd(pf(), rp); out.push('研發點 +' + rp); GN.push('研發點 +' + rp);
         const ld = p.H[0], h = s.H[ld]; if (h && TK.trCands) { const L = TK.trCands(ld, Math.max(h.lv, p.lv * 10)); if (L.length) { if (h.f === s.pf) (s.tro = s.tro || []).push({ n: ld, lv: h.lv, L }); else if (h.tr.length < (D().TR.max || 3)) h.tr.push(L[0]); out.push(ld + ' 有所領悟'); OT.push(ld + ' 有所領悟'); } } } }
     else { const q = s.YQ[p.id]; s.YQ[p.id] = win ? 0 : Math.round(q * (1 - done / n)); if (win && RB()[p.id]) { delete RB()[p.id]; out.push('作亂平定'); OT.push('作亂平定'); const c = TK.citiesOf(pf()).find(q2 => D().S[q2].r === D().S[p.id].r); if (c) s.X[c].dev.sec = Math.min(TK.devCap('sec'), s.X[c].dev.sec + 8); }
-      const cl = fs.clue && fs.clue.id === p.id && fs.clue.u >= s.t; if (cl) delete fs.clue;
+      const cl = fs.clue && fs.clue.id === p.id && fs.clue.u >= s.t; if (cl && win) delete fs.clue;
       if (win && (cl || rnd() < 0.25 + lv * 0.05)) { const own = new Set((fs.items || []).concat(...Object.values(s.H).map(h => h.it || []))), rk = cl || rnd() < 0.15 + lv * 0.03 ? '名物' : '珍品', L = D().IT.list.filter(q2 => q2.r === rk && !own.has(q2.n) && !q2.src); if (L.length) { const it = L[Math.floor(rnd() * L.length)]; (fs.items = fs.items || []).push(it.n); out.push('得到「' + it.n + '」'); IT2.push(it.n); } } }
     if (win && TK.wildKnow) { const r0 = D().S[p.id] && D().S[p.id].r, R2 = new Set([r0].concat((D().R[r0] || {}).adj || [])), L = Object.keys(s.H).filter(n => { const h = s.H[n]; return !h.f && !h.dead && !h.cap && h.at && D().S[h.at] && R2.has(D().S[h.at].r) && !TK.wildKnown(pf(), n); });
-      for (let k = 0; k < 2 && L.length; k++) { const n = L.splice(Math.floor(rnd() * L.length), 1)[0]; TK.wildKnow(pf(), n); NW.push([n, s.H[n].at]); } if (NW.length) out.push('得知 ' + NW.map(q => q[0]).join('、') + ' 的下落'); }
+      for (let k = 0; k < 2 && L.length; k++) { const Q = L.filter(q => TK.wildReach(pf(), q)), n = (Q.length ? Q : L)[Math.floor(rnd() * (Q.length || L.length))]; L.splice(L.indexOf(n), 1);     TK.wildKnow(pf(), n); NW.push([n, s.H[n].at]); } if (NW.length) out.push('得知 ' + NW.map(q => q[0]).join('、') + ' 的下落'); }
     if (!win && !(S0 && S0.done && S0.done.retreat)) p.H.forEach(h => { if (s.H[h]) s.H[h].hurt = s.t + 3; });
     p.H.forEach(h => { if (s.H[h]) { s.H[h].busy = 1; s.H[h].arm = null; } });
     const lg = { k: 'exp', m: p.m, win, done, n, at: p.id, r: out.join('、'), hn: p.H[0] }; TK.log(p.src, lg); if (p.id !== p.src && s.X[p.id].city && s.X[p.id].o === pf()) TK.log(p.id, lg);
@@ -5065,6 +5102,8 @@ G.TK = G.TK || {};
     else if (p.act === 'truce') r.tr = s.t + c.dur.truce[tr - 1];
     else if (p.act === 'trade') { r.pt = 1; r.fr = Math.min(100, r.fr + [0, 5, 10][tr - 1]); }
     else if (p.act === 'help') { if (p.mode === 'prop') { (s.PM = s.PM || []).push({ f: g, tgt: p.arg, until: s.t + 12 }); return; } r.hc = s.t + 12; let n = 0; for (let i = 0; i < tr; i++) if (TK.aiAttack(g, p.arg, me)) n++; if (!n) { r.hc = s.t; return '盟友派不出兵'; } } }
+   
+  NG.siteTag = function (id) { const s = S(), me = pf(), r = D().S[id].r, R2 = new Set([r].concat(D().R[r].adj || [])), own = Object.keys(s.X).filter(q => q !== id && s.X[q].o === me && R2.has(D().S[q].r)).length, foe = new Set(Object.keys(s.X).filter(q => q !== id && s.X[q].o && s.X[q].o !== me && R2.has(D().S[q].r) && !(TK.peace && TK.peace(me, s.X[q].o))).map(q => s.X[q].o)).size; return (own ? '相連' : '孤立') + (foe ? '・鄰敵 ' + foe + ' 家' : ''); };
   NG.commit = function (p) { const me = pf(), s = S(), F = s.F[me], v = NG.total(p), tr = NG.tier(v), ok = canPay(p); if (ok !== true) return ok;
     if (p.mode !== 'prop') { const e = H(p.L.env); if (!e || e.busy || e.arm) return '使者本回合已行動'; if (F.cmd <= 0) return '命令不足'; F.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(p.L.env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
     if (p.mode === 'hire') { const h = H(p.t); h.tried = s.t; if (!tr) { if (TK.wildFail) TK.wildFail(me, p.t); return false; } pay(p, me, null); h.f = me; if (TK.joinAt) TK.joinAt(me, p.t); h.loy = [55, 70, 85][tr - 1]; h.low = 0; if (p.mats.some(m => m.k === 'lord')) h.wantLord = 1; TK.hBump(); return true; }
@@ -5126,7 +5165,8 @@ G.TK = G.TK || {};
 
    
   function decide(p) { const me = pf(); const v0 = NG.total(p), tr0 = NG.tier(v0), fr = p.g ? TK.rel(me, p.g).fr : 50, r = NG.commit(p); if (r !== true && r !== false) { X.toast(r); return; }    
-      const ok = r === true, back = p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
+      const got = r === true && (p.fixed || []).filter(m => m.k === 'site' && S().X[m.id] && S().X[m.id].o === me && !TK.teams(S().X[m.id].tr))[0], from = got && TK.linked(me, got.id).filter(q => TK.teams(S().X[q].tr) > 10).sort((a, b) => TK.teams(S().X[b].tr) - TK.teams(S().X[a].tr))[0];    
+      const ok = r === true, back = got ? { k: 'confirm', t: M().siteName(got.id) + '　駐軍 0 隊', sub: NG.siteTag(got.id) + (from ? '' : '，沒有相連的據點可以調兵'), yes: from ? '派兵接管' : '知道了', f: () => { U.V.pnl = from ? { k: 'v2xfer', id: got.id, tab: 'in' } : null; }, back: null } : p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
        
       const big = ok && tr0 === 3, near = !ok && v0 >= 70, am = p.mode === 'hire' && H(p.t) ? H(p.t).amb || 50 : 50;
       const rk = b => ok ? (big ? [b + '_ok3', b + '_ok'] : [b + '_ok']) : (near ? [b + '_ng_near', b + '_ng'] : [b + '_ng']);
@@ -5170,7 +5210,7 @@ G.TK = G.TK || {};
         const pt = (r.base || r.pts < 0 ? '' : '+') + r.pts, ptc = r.base ? INK : r.pts >= 0 ? OK : RED, xr = ix + iw - (r.base || r.fixed ? 4 : 30); G.txt(pt, xr, my + 0.5, 15, ptc, 'right', G.FONT, 900);
         if (r.base) { G.txt('對方的意向', ix + 2, my, 14, INK, 'left', G.FONT_S, 900); return; }
         const gain = r.fixed || m.k === 'ask'; G.txt(gain ? '得' : '付', ix + 10, my, 13, gain ? OK : RED, 'center', G.FONT_S, 900); G.txt(MS[m.k], ix + 24, my, 14, INK, 'left', G.FONT_S, 900);
-        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id);
+        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id) + (r.fixed && m.k === 'site' ? '・' + NG.siteTag(m.id) : '');
         if (!r.fixed && m.v !== undefined) { const lo = m.v <= STEP[m.k]; CARD.rbtn(vx, my - 13, 26, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, lo, 0); CARD.rbtn(vr - 26, my - 13, 26, '＋', () => { m.v += STEP[m.k]; }, false, 1); const [t, z] = fitS(vt, vr - vx - 56, 15, 9); G.txt(t, vm, my + 0.5, z, NAVY, 'center', G.FONT, 900); }
         else if (!r.fixed && m.k !== 'lord') { U2.draw('u2_row', vx, yy + 3, vr - vx, lh - 7); const [t, z] = fitS(vt, vr - vx - 26, 14, 9); G.txt(t, vm - 5, my, z, NAVY, 'center', G.FONT_S, 900); G.txt('›', vr - 6, my, 15, SUB, 'right', G.FONT_S, 900); X.push({ x: vx, y: yy + 1, w: vr - vx, h: lh - 3, t: 'mat_' + m.k, b: 1, wide: 1, f: () => { p.pk = 'm_' + m.k; U.V.sc = 0; } }); }
         else { const [t, z] = fitS(vt, vr - vx, 14, 9); G.txt(t, vm, my, z, NAVY, 'center', G.FONT_S, 900); }
@@ -5315,12 +5355,12 @@ G.TK = G.TK || {};
    
   (function hk() { if (!G.RPG || !G.RPG.recalc || !G.BAL) return setTimeout(hk, 50); const R = G.RPG, rc0 = R.recalc;
     R.recalc = function () { const s = rc0.apply(this, arguments); if (!TL.on || !TL.o || !s) return s;
-      const st = TK.hs(TL.o.hero), [a, hp, dr] = G.BAL.std(TL.o.lv), H = G.H, old = H.hpMax, g = TK.KZ && TK.KZ.TKS ? TK.KZ.TKS.gen(TL.o.hero) : null;
+      const st = TK.hs(TL.o.hero), [a, hp, dr] = G.BAL.std(TL.o.lv), H = G.H, old = H.hpMax, K9 = TK.KZ && TK.KZ.TKS, g = K9 ? K9.fx(K9.gen(TL.o.hero), 0, { gen: 1, n: TL.o.hero, main: ((TL.o.gens || []).find(q => !q.anon) || {}).n === TL.o.hero }) : null;
       for (const k in s) if (typeof s[k] === 'number' && !/^_/.test(k)) s[k] = 0;    
       s.atk = Math.round(a * (0.55 + st[1] / 150)); s.hp = Math.round(hp * (0.55 + st[0] / 150)); s.def = Math.round(dr / Math.max(0.05, 1 - dr) * 80);
       s.crit = 5 + Math.round(st[1] / 20); s.critD = 150; s.cdr = Math.min(30, Math.round(st[2] / 6)); s.spd = 0; s.ls = 0; s.mf = 0; s.gf = 0; s._atk0 = s.atk;
-      if (g) { if (TL.o.pk && TL.o.pk[0]) g.atk = Math.round(g.atk * (1 + TL.o.pk[0])); s.hp = g.hp; s.atk = g.atk; s.def = g.def; H.tks = g; }    
-      R.S = s; H.hpMax = s.hp; H.hp = Math.min(H.hpMax, old ? H.hp : H.hpMax); return s; }; })();
+      if (g) { if (TL.o.pk && TL.o.pk[0]) g.atk = Math.round(g.atk * (1 + TL.o.pk[0])); s.hp = g.hp; s.atk = g.atk; s.def = g.def; g.mine = 2; H.tks = g; }    
+      R.S = s; H.hpMax = s.hp; H.hp = old && old !== H.hpMax ? Math.max(H.hp > 0 ? 1 : 0, Math.round(H.hpMax * Math.min(1, H.hp / old))) : Math.min(H.hpMax, old ? H.hp : H.hpMax);     return s; }; })();
    
   setTimeout(function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 200);
     const s0 = G.STORY.step; G.STORY.step = function () { if (TL.on) { if (G.KBPHYS) G.KBPHYS(); if (G.mode === 'play') { G.CAMLOOK = null;     const X = G.OLB && G.OLB.GX; if (X) X.step(); if (G.BOSS && G.BOSS.airStep) G.BOSS.airStep(); } return; }     return s0.apply(this, arguments); };    
@@ -5345,7 +5385,7 @@ G.TK = G.TK || {};
     for (const q of gens) if (q.k) pool[q.k] = (pool[q.k] || 0) + (q.teams || 0);    
     if (sb.rpg) { const ps = gens.map(q => { const at = ((TK.D.HB[q.n] || {}).at || ''), m = /^p_(\w+?)_\d+$/.exec(at); return m ? m[1] : null; }).filter(Boolean).slice(0, 4);    
       sb.rpg.party = ps.concat([null, null]).slice(0, Math.max(2, ps.length)); for (const id of ps) { if (id === 'shiro') sb.flags.shiroJoin = 1; else sb.flags['join_' + id] = 1; sb.rpg.comp = sb.rpg.comp || {}; sb.rpg.comp[id] = Object.assign({}, sb.rpg.comp[id] || {}, { lv: o.lv, exp: 0 }); } }
-    sb.war = { mode: o.mode || 'home', ch: 0, map: o.map, diff: { off: 0, i: 0, n: '普通', hp: 1, atk: 1, drop: 0, q: 0 }, tk: { lv: o.lv, gens, pool: o.gens ? pool : Object.assign({}, o.pool || {}), out: {}, foe: Object.assign({}, o.foe || {}), fg: o.fg || [], pk: o.pk || [0, 0], fl: o.fl || null, noRe: o.noRe ? 1 : 0, cap: o.cap || (TL.mob() ? 26 : 40), build: !!o.build, title: o.title || '野戰', sub: o.sub || '', ekamon: o.ekamon, bf: o.bf || null, gid: o.gid || 0, sg: !!o.S, sgSide: o.sgSide || 0, ef: o.ef || null, exp: o.exp || null, watch: o.watch === undefined ? undefined : !!o.watch } }; TL.S = o.S || null;
+    sb.war = { mode: o.mode || 'home', ch: 0, map: o.map, diff: { off: 0, i: 0, n: '普通', hp: 1, atk: 1, drop: 0, q: 0 }, tk: { lv: o.lv, gens, pool: o.gens ? pool : Object.assign({}, o.pool || {}), out: {}, foe: Object.assign({}, o.foe || {}), fg: o.fg || [], pk: o.pk || [0, 0], fl: o.fl || null, noRe: o.noRe ? 1 : 0, cap: o.cap || (TL.mob() ? 26 : 40), build: !!o.build, title: o.title || '野戰', sub: o.sub || '', ekamon: o.ekamon, bf: o.bf || null, gid: o.gid || 0, sg: !!o.S, sgSide: o.sgSide || 0, ef: o.ef || null, exp: o.exp || null, wi: o.wi || [], mk: o.mk || null, tv: o.tv || [{}, {}], ter: o.ter || 'plain', amb: o.amb === undefined ? -1 : o.amb, sp0: o.sp0 || null, fn: o.fn || [], fwi: (o.fwi || []).slice(), watch: o.watch === undefined ? undefined : !!o.watch, plan: o.plan || null } }; TL.S = o.S || null;
     if (sb.rpg) { const r = sb.rpg, w = r.eq && r.eq.weapon; r.lv = o.lv; r.pk = 0; r.eq = w ? { weapon: Object.assign({}, w, { aff: [], set: null, rn: 0, sock: [], lk: 0 }) } : {}; r.bag = []; }    
     TL.keep = keep; TL.sb = sb; TL.o = o; TL.on = true; TL.mode0 = G.mode; TL.t0 = G.t; TL.endT = 0;
     G.SAVE.data = sb; G.MENU.open = false; G.DLG.list = null;
@@ -5357,7 +5397,7 @@ G.TK = G.TK || {};
   function leave(res) { if (!TL.on) return; const o = TL.o; try { TL.reinEnd(); } catch (e) { console.warn('tk rein end', e); } TL.errs = []; try { if (TK.SG && TK.SG.clean) TK.SG.clean(); } catch (e) {}    
     try { const B = G.BOSS; if (B) { for (const e of B.allies.slice()) B.allyEnd(e); B.enc = null; B.foes.length = 0; for (const k of ['fx', 'proj', 'zones', 'tg', 'props']) if (B[k]) B[k].length = 0; } if (G.MALLY) G.MALLY.clear(); if (G.OLB && G.OLB.GX) G.OLB.GX.reset(); } catch (e) { console.warn('tk live clean', e); }    
     try { if (G.TK.KZ) { if (G.TK.KZ.clearQ) G.TK.KZ.clearQ(); if (G.TK.KZ.FXK && G.TK.KZ.FXK.drop) G.TK.KZ.FXK.drop(); G.TK.KZ.NT = null; G.TK.KZ.look = null; G.TK.KZ.camF = null; G.TK.KZ.on = false; G.TK.KZ.c = null; G.TK.KZ.menu = null; G.TK.KZ.pos = null; } if (G.EV) G.EV.cur = null; G.E.length = 0; if (G.LOOT) G.LOOT.length = 0; } catch (e) { console.warn(e); }
-    if (G.SC) G.SC.lock = {}; delete G.H.tks; G.SAVE.data = TL.keep; TL.on = false; TL.pz = null; if (G.GLR) G.GLR.TK = null; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
+    if (G.SC) G.SC.lock = {}; delete G.H.tks; delete G.H.tkMv; for (const P of (G.PARTY && G.PARTY.list) || []) if (P) delete P.tkMv; G.SAVE.data = TL.keep; TL.on = false; TL.pz = null; if (G.GLR) G.GLR.TK = null; if (G.UI) G.UI.layout(); TL.o = null; TL.sb = null; TL.keep = null;
     try { G.RPG.init(); G.RPG.recalc(); } catch (e) {}
     G.mode = 'tenka'; G.MENU.open = false; G.DLG.list = null; if (TK.UI && TK.UI.V && !TK.UI.V.pnl && !['world', 'region'].includes(TK.UI.V.scr)) TK.UI.open('world');    
     try { bring(res); } catch (e) { console.warn('tk bring', e); }
@@ -5368,9 +5408,10 @@ G.TK = G.TK || {};
     for (const q of (c.foeQ || []).concat(c.spawnQ || [], c.bq || [])) if (q.tk) foe[q.tk] = (foe[q.tk] || 0) + 1;
     if (c.tkLeft) for (const k in c.tkLeft) foe[k] = (foe[k] || 0) + c.tkLeft[k]; else for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK && !e.tkGen) foe[e.tkK] = (foe[e.tkK] || 0) + R1(e);
     const expW = c.ex ? Math.max(0, c.ex.w) : 0, GN = G.TK.KZ && G.TK.KZ.GEN, down = (tk.gens || []).filter(q => q.n && !q.anon && (q.dead || q.downs > 0)).map(q => q.n);    
-    return { ok: !!(c.res && c.res.ok), why: (c.res && c.res.why) || '', my, foe, down, expW, kills: c.kills || 0, bhp: c.bhpMax ? c.bhp / c.bhpMax : 0, items: (c.items || []).slice(), rice: Math.max(0, (c.rice || 0) - (c.rice0 || 0)) }; }
+    return { ok: !!(c.res && c.res.ok), why: (c.res && c.res.why) || '', turn: TK.KZ.MO ? TK.KZ.MO.top(c) : [], my, foe, down, expW, kills: c.kills || 0, bhp: c.bhpMax ? c.bhp / c.bhpMax : 0, items: (c.items || []).slice(), wi0: (tk.wi || []).slice(), capt: c.capt ? 1 : 0, capt2: c.capt2 ? 1 : 0, rice: Math.max(0, (c.rice || 0) - (c.rice0 || 0)), exN: c.ex && c.ex.N ? [c.ex.N - (c.ex.left === undefined ? c.ex.N : c.ex.left), c.ex.N] : null }; }
    
   function bring(res) { const S = TK.S, fs = S && S.F[S.pf]; if (!fs || !res) return; const got = [], WL = (TK.D.N.warItem || {}).list || {}; fs.wi = fs.wi || {};
+    { const L = (res.items || []).slice(); for (const k of res.wi0 || []) { const i = L.indexOf(k); if (i >= 0) L.splice(i, 1); else if (fs.wi[k] > 0) fs.wi[k]--; } res.items = L; }    
     for (const k of res.items || []) if (WL[k]) { fs.wi[k] = (fs.wi[k] || 0) + 1; got.push(WL[k].n); } if (res.rice > 0) { fs.res.food += res.rice; got.push('糧 +' + res.rice); }
     const cnt = {}; for (const g of got) cnt[g] = (cnt[g] || 0) + 1; const G2 = Object.keys(cnt).map(k => k + (cnt[k] > 1 ? '×' + cnt[k] : '')); if (G2.length && fs.capId) TK.log(fs.capId, { k: 'big', n: '戰場帶回　' + G2.join('、') }); res.got = G2; }
    
@@ -5383,7 +5424,13 @@ G.TK = G.TK || {};
   const snap = L => { const S = TK.S, f = S.F[S.pf], h = {}; for (const n of L) if (n && S.H[n]) h[n] = [S.H[n].lv || 1, S.H[n].xp || 0, S.H[n].hurt || 0]; return { h, g: f.res.gold, fo: f.res.food, p: S.P.map(q => q.n) }; };
   const diff = q => { const S = TK.S, f = S.F[S.pf], xp = [], hurt = [], P = S.P.filter(z => !q.p.includes(z.n)), tot = (a, b) => { let v = 0; for (let l = a; l < b; l++) v += TK.xpNeed(l); return v; }; for (const n in q.h) { const h = S.H[n]; if (!h) continue; xp.push([n, Math.max(0, tot(q.h[n][0], h.lv) + (h.xp || 0) - q.h[n][1]), q.h[n][0], h.lv]); if ((h.hurt || 0) > q.h[n][2]) hurt.push(n); } return { xp, hurt, cap: P.filter(z => z.by === S.pf).map(z => z.n), lost: P.filter(z => S.H[z.n] && S.H[z.n].f === S.pf).map(z => z.n), gold: f.res.gold - q.g, food: f.res.food - q.fo }; };
   TL.can = p => { const b = TK.battleOf && TK.battleOf(p); return !!(b && (p.k === 'field' || (p.k === 'siege' && b.site && TK.SG)) && [b.A, b.B].some(s => s.f === TK.S.pf)); };
+   
+  const tvOf = (sd, k) => { const L = (sd.H || (sd.u || []).map(u => u.n) || []).filter(Boolean), o = Object.assign({}, sd.f && TK.sideTV ? TK.sideTV(sd.f, L) : {}), F = sd.f && TK.S.F[sd.f], rl = TK.hrelArmyK ? TK.hrelArmyK(L) : 0, nt = L.reduce((a, n) => a + (TK.hv ? TK.hv(n, 'night', 'x') : 0), 0);
+    o.allAtk = (o.allAtk || 0) + (rl || 0) + (F && F.feast ? o.feast || 0 : 0) + ((k || 1) - 1); if (nt) o.steal = (o.steal || 0) + nt; return o; };
+   
+  const spOf = (sd, V, site, def) => { const Y = ((TK.D.N.mil || {}).yk || {}).sp || {}, F = sd.f && TK.S.F[sd.f], b = F && F.spB && F.spB.u >= TK.S.t ? F.spB.v : 0; if (b) delete F.spB; const x = def && site && TK.S.X[site]; return ((Y.start || 30) + (V.spStart || 0) + b) * (x && x.city && (x.b || []).some(q => q && q.k === 'jinja' && q.t) ? 1.5 : 1); };
   TL.fromBattle = function (p, after, opt) { opt = opt || {}; const b = TK.battleOf(p); if (!TL.can(p)) return false; const si = b.A.f === TK.S.pf ? 0 : 1, me = si ? b.B : b.A, en = si ? b.A : b.B;
+    const tv = [me, en].map(q => tvOf(q, (q.k || 1) / (1 + (q.pk || 0)))), sp0 = [me, en].map((q, i) => spOf(q, tv[i], b.site, p.k === 'siege' && i === (si ? 0 : 1))), ter = (TK.D.N.terr || {})[b.r] || 'plain', amb = b.amb ? (b.amb === (si ? 'B' : 'A') ? 0 : 1) : -1;
     const S = p.k === 'siege' ? TK.BAT.start(p) : null, F = S ? S.F : TK.BAT.field(b);    
     if (p.k === 'siege' && !S) return false;
     const gens = gensOf(me), foe = {}; for (const k in en.tr || {}) if (en.tr[k] > 0) foe[KK[k]] = (foe[KK[k]] || 0) + en.tr[k];
@@ -5395,28 +5442,30 @@ G.TK = G.TK || {};
     const fl = {}; { const L = gensOf(en), all = L.filter(q => q.n).map(q => q.n); for (const q of L) if (q.n && !fl[q.k]) fl[q.k] = q.n; fl._ = all[0] || null; }    
     const named = gens.filter(q => !q.anon), hero = (named.find(q => (TK.D.HB[q.n] || {}).at === 'hero') || named[0] || {}).n || '蒼真';
     const sc = S || F.big ? TK.SG.scene(F) : F.sc, map = sc && G.D.scenes[sc] ? sc : 'WAR_MOMIJI';
+    const arm = TK.S.A.find(a => a.id === (p.k === 'field' ? (si ? p.B : p.A) : si ? -1 : p.a)), wi = TK.BAT.wiPick(me.f, arm && arm.wi), sm = o => Object.values(o).reduce((a, v) => a + v, 0), mk = [me, en].map((q, i) => (sm(sc2[i]) ? TK.teams(q.tr) / sm(sc2[i]) : 1));    
     TL.errs = []; TL.rb = { me, en, si, site: b.site || (TK.D.RS[b.r] || [])[0], atk: [p.k === 'siege' && si === 0, p.k === 'siege' && si === 1], n: [0, 0], used: [[], []], q: [], aiT: 0, per, sc: sc2 }; const RB = TL.rb;    
-    return TL.start({ map, bf: map === sc ? F.bf : null, S, sgSide: si, hero, watch: !!opt.watch, lv: 40, gens, foe, fg, pk: [me.pk || 0, en.pk || 0], fl, title: S ? (si ? '守城戰' : '攻城戰') : '野戰', ef: en.f || null, sub: (TK.D.FB[en.f] || {}).n || '野武士', ekamon: en.f ? [...en.f].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8 : 3,
+    return TL.start({ map, bf: map === sc ? F.bf : null, S, sgSide: si, hero, watch: !!opt.watch, plan: opt.plan, lv: 40, gens, foe, fg, pk: [me.pk || 0, en.pk || 0], fl, wi, mk, tv, ter, amb, sp0, fn: [me.f, en.f], fwi: en.f ? TK.BAT.wiPick(en.f, (TK.S.A.find(a => a.id === (p.k === 'field' ? (si ? p.A : p.B) : si ? p.a : -1)) || {}).wi) : [], title: S ? (si ? '守城戰' : '攻城戰') : '野戰', ef: en.f || null, sub: (TK.D.FB[en.f] || {}).n || '野武士', ekamon: en.f ? [...en.f].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8 : 3,
       done: r => { const d = { A: {}, B: {} }, myId = si ? 'B' : 'A', enId = si ? 'A' : 'B';
         const n0 = [TK.teams(me.tr), TK.teams(en.tr)];
         for (const [sd, id, rem, sc] of [[me, myId, r.my || {}, RB.sc[0]], [en, enId, r.foe || {}, RB.sc[1]]]) for (const k in sd.tr) { const t = sc[KK[k]] || 0, left = t ? Math.min(sd.tr[k], Math.ceil(sd.tr[k] * (rem[KK[k]] || 0) / (t * 4) - 1e-6)) : sd.tr[k], dead = sd.tr[k] - left; if (dead > 0) d[id][k] = dead; sd.tr[k] = left; }    
         const n1 = [TK.teams(me.tr), TK.teams(en.tr)], sn = snap(me.H.concat(r.down || []));
         const win = r.ok ? myId : enId; if (S) { S.done = { win, retreat: r.why === '撤退', rem: [0, 0] }; try { TK.BAT.sgCommit(S); } catch (x) { console.warn('tk sgCommit', x); } TK.BAT.b = null; TL.S = null; }    
-        const ev = TK.resolve(p, { win, dA: d.A, dB: d.B, live: 1, why: r.ok ? '' : (r.why || '') });
+        const ev = TK.resolve(p, { win, dA: d.A, dB: d.B, live: 1, capt: [r.capt && me.f, r.capt2 && en.f].filter(Boolean), why: r.ok ? '' : (r.why || '') });
         for (const n of r.down || []) { const h = TK.S.H[n]; if (h && !h.cap && !h.dead) { h.hurt = Math.max(h.hurt || 0, TK.S.t + 2); ev.push({ k: 'hurt', n }); } }    
         r.sum = Object.assign(diff(sn), { md: S ? (si ? '守城' : '攻城') : '野戰', at: S ? TK.MAP.siteName(b.site) : TK.D.R[b.r].n, en: en.f || '', n0, n1, per: RB.per }); if (after) after(ev, r); } }); };
    
-  TL.fromExp = function (bp, after) { const D = TK.D, s0 = D.S[bp.id] || {}, bf0 = TK.siteBf ? TK.siteBf(bp.id) : s0.bf, sc = bf0 ? s0.sc : 'TKB_' + (((TK.D.N.terr || {})[s0.r]) || 'plain'),     EX = TK.EXP, n = EX.waves(bp.id, bp.m, bp.lv), rb = EX.rb(bp.id), r = s0.r;
+  TL.fromExp = function (bp, after) { TK.SG.reg(); const D = TK.D, s0 = D.S[bp.id] || {}, bf0 = TK.siteBf ? TK.siteBf(bp.id) : s0.bf, sc = bf0 ? s0.sc : 'TKB_' + (((TK.D.N.terr || {})[s0.r]) || 'plain'),     EX = TK.EXP, n = EX.waves(bp.id, bp.m, bp.lv), rb = EX.rb(bp.id), r = s0.r;
     const kind = bp.m === 'trial' ? 'yokai' : rb ? rb.k : (EX.yq(bp.id) >= 50 || ((D.N.terr || {})[r] === 'yokai')) ? 'yokai' : 'bandit';
     const gens = (bp.u || []).filter(u => KK[u.k] && (u.n || u.c)).map(u => ({ n: u.n || '', anon: u.n ? 0 : 1, k: KK[u.k], teams: u.c || 0 })), named = gens.filter(q => !q.anon);
     const hero = (named.find(q => (D.HB[q.n] || {}).at === 'hero') || named[0] || {}).n || '蒼真', src = TK.S.X[bp.src], heal = 0.3 * (1 + 0.1 * (src && TK.bonus ? TK.bonus(src, 'wdT') : 0));
     const wk = TL.wildK(bp, rb);    
-    return TL.start({ map: sc, bf: sc === s0.sc ? bf0 : null, hero, lv: 40, gens, foe: {}, fg: [], title: bp.m === 'trial' ? '試煉' : '探索', sub: s0.n || '',
+    const me9 = { f: TK.S.pf, H: bp.H }, tv = [tvOf(me9), {}];
+    return TL.start({ map: sc, bf: sc === s0.sc ? bf0 : null, hero, lv: 40, gens, foe: {}, fg: [], tv, ter: (D.N.terr || {})[r] || 'plain', sp0: [spOf(me9, tv[0]), 0], fn: [TK.S.pf, ''], title: bp.m === 'trial' ? '試煉' : '探索', sub: s0.n || '',
       exp: { n, kind, yt: D.YT[r] || D.YT.C || [], rf: TL.regFoes(r, bp.id), trial: bp.m === 'trial', lv: bp.lv || 1, bag: bp.bag || 0, heal, wk, rb: rb ? rb.lv || 1 : 0 },
       done: r2 => { const d = {}; for (const k in bp.tr) { const left = Math.min(bp.tr[k], Math.ceil(((r2.my || {})[KK[k]] || 0) / 4)), dead = bp.tr[k] - left; if (dead > 0) d[k] = dead; bp.tr[k] = left; }
         const cleared = r2.ok ? n : Math.max(0, r2.expW || 0); TK.BAT.b = { ex: { n, w: cleared }, done: { retreat: r2.why === '撤退' || r2.why === '時間到' } };    
-        const n1 = TK.teams(bp.tr), n0 = n1 + TK.teams(d), sn = snap(bp.H || []); let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; }
-        r2.sum = Object.assign(diff(sn), { md: bp.m === 'trial' ? '試煉' : '探索', at: TK.MAP.siteName(bp.id), n0: [n0, 0], n1: [n1, 0], ex: [cleared, n] }); if (after) after(ev, r2); } }); };
+        const n1 = TK.teams(bp.tr), n0 = n1 + TK.teams(d), sn = snap(bp.H || []), yq0 = EX.yq(bp.id); let ev = []; try { ev = TK.resolve(bp, { win: r2.ok ? 'A' : 'B', dA: d }); } finally { TK.BAT.b = null; }
+        r2.sum = Object.assign(diff(sn), { md: bp.m === 'trial' ? '試煉' : '探索', at: TK.MAP.siteName(bp.id), n0: [n0, 0], n1: [n1, 0], ex: [cleared, n], exN: r2.ok && r2.exN ? [r2.exN[1], r2.exN[1]] : r2.exN, cost: (bp.bag || 0) * 300, yq: [yq0, EX.yq(bp.id)] }); if (after) after(ev, r2); } }); };
   
 
 
@@ -5439,7 +5488,7 @@ G.TK = G.TK || {};
     G.UI.toast((side ? '敵方援兵：' : '援兵：') + TK.MAP.siteName(I.q.id) + ' ' + I.q.n + ' 隊，約 ' + I.sec + ' 秒後到' + (side ? '' : '（糧 −' + I.cost + '）')); return null; };
   TL.reinStep = function (c) { const R = TL.rb; if (!R) return; const K = G.TK.KZ;
     for (const q of R.q.slice()) { if (G.t < q.at) continue; R.q.splice(R.q.indexOf(q), 1); const sd = q.side ? R.en : R.me; const side = q.side ? 1 : 0, mo = c.tk.mo; for (const k in q.tr) { sd.tr[k] = (sd.tr[k] || 0) + q.tr[k]; if (q.tr[k] > 0 && KK[k]) { q.tr[k] = Math.max(1, Math.round(q.tr[k] / (R.per || 1))); R.sc[side][KK[k]] = (R.sc[side][KK[k]] || 0) + q.tr[k]; if (mo) mo[side ? 'B0' : 'A0'] += q.tr[k] * 4; } }    
-      if (!q.side) { for (const k in q.tr) { const kk = KK[k]; if (!kk || !(q.tr[k] > 0)) continue; c.tk.gens.push({ n: '', anon: 1, k: kk, teams: q.tr[k], kind: 'anon' }); c.tk.pool[kk] = (c.tk.pool[kk] || 0) + q.tr[k]; } G.UI.banner('援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); }
+      if (!q.side) { for (const k in q.tr) { const kk = KK[k]; if (!kk || !(q.tr[k] > 0)) continue; c.tk.gens.push({ n: '', anon: 1, k: kk, teams: q.tr[k], kind: 'anon' }); c.tk.pool[kk] = (c.tk.pool[kk] || 0) + q.tr[k]; } G.UI.banner('援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); if (K.MO && K.MO.warn) K.MO.warn(c, 'rein' + q.id, '援兵到達　' + TK.MAP.siteName(q.id), c.M.base.x + 60, c.M.base.y); }
       else { for (const k in q.tr) if (KK[k]) K.foeAdd(c, KK[k], q.tr[k]); G.UI.banner('敵方援兵到達', TK.MAP.siteName(q.id) + ' 的部隊趕到'); } }
     if (c.ph !== 'wave' || G.t < (R.aiT || 0)) return; R.aiT = G.t + 3600;    
     const mine = c.units.filter(u => u.hp > 0).length + Object.values(c.tk.pool || {}).reduce((a, v) => a + v * 4, 0), foe = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length + (c.foeQ || []).length + (c.spawnQ || []).length;
@@ -5595,10 +5644,15 @@ try{(function(){
   const GK = Object.keys(GU), GMAX = 10, GT = [3, 6, 10], gu = k => Math.min(GMAX, (KS().up || {})[k] || 0);
   const RK = () => gu('start') >= 10 ? 0.7 : 1, uRice = k => Math.round(UNIT[k].cost * RK() * (gu('bar') >= 10 ? 0.8 : 1)), oRice = O => Math.round((O.cost || 0) * RK() * (gu('cmd') >= 10 ? 0.5 : 1));
   const warBuild = c => c.ph !== 'wave' || gu('eng') >= 10;    
-  const CAP = () => K.c && K.c.tk ? Math.min(K.c.tk.cap || 40, K.pcap || 40) : 30 + 5 * gu('bar');        
+  const CAP = () => K.c && K.c.tk ? Math.min(Math.round((K.c.tk.cap || 40) * (1 + (((K.c.tk.tv || [])[0] || {}).fieldCap || 0) / 45)), K.pcap || 60) : 30 + 5 * gu('bar');    
+  const capMax = () => Math.round((K.c && K.c.tk && K.c.tk.cap || 40) * (1 + TVL(0, 'fieldCap') / 45));        
   const UMAX = 10, ulv = (c, k) => (c.ulv && c.ulv[k]) || 0, u3 = (f, l) => f(3 * l) + f(3 * l + 1) + f(3 * l + 2), uC0 = l => 30 + 20 * l + 2 * l * l, bC0 = l => 40 + 25 * l + 2 * l * l;
   const uCost = l => Math.round(u3(uC0, l) * RK()), bCost = l => Math.round(u3(bC0, l) * RK()), rCost = l => Math.round((80 + 60 * l) * RK());    
   const buf = (c, k) => !!(c.buf && c.buf[k] > 0);
+   
+  const atkB = () => { const c = K.c; return c && c.tk ? (buf(c, 'atk') ? 1.25 : 1) * (buf(c, 'rally') ? 1.3 : 1) : 1; }, defB = () => (K.c && K.c.tk && buf(K.c, 'dr') ? 0.7 : 1), mvB = (c, u) => (c.tk ? (c.mo9 && u ? MO.k(c, 0, u, 'spd') : 1) * (buf(c, 'mv') ? 1.3 : 1) * (buf(c, 'slow') ? 0.55 : 1) * ((u && u.tks && u.tks.sp) || 1) * (c.sgm && c.sgm.mine === 0 && u ? webK(c, 1, u) * (G.TK.SG.near(c, u, 'caltrop', 110) || G.TK.SG.near(c, u, 'abatis', 80) ? 0.6 : 1) : 1) : 1);    
+   
+  const webK = (c, i, u) => { const w = ((c.tk.tv || [])[i] || {}).web || 0; if (!w) return 1; if (!(u._wbT > G.t)) { u._wbT = G.t + 15; const L = i ? c.sgm.sg.B : c.st; u._wb = L.some(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot' && Math.hypot(b.x - u.x, (b.y - u.y) * 1.4) < 140) ? 1 - w : 1; } return u._wb; };
    
   const UG = { shield: { r: '坦', hp: 8, atk: 2, dr: 3 }, spear: { r: '均衡', hp: 5, atk: 4, dr: 2 }, samurai: { r: '均衡偏攻', hp: 5, atk: 6, dr: 1 }, bow: { r: '遠攻', hp: 3, atk: 6, dr: 1, spd: 1 }, gun: { r: '爆發', hp: 2, atk: 8, dr: 1 }, ninja: { r: '刺客', hp: 3, atk: 5, dr: 0, ev: 1 } };
   const ugN = (c, k) => 3 * ulv(c || {}, k) + 2 * (lvU(k) - 1), ugOf = k => UG[k] || UG.spear;
@@ -5620,7 +5674,7 @@ try{(function(){
     for (const u of c.units) if (u.hp > 0) reU(c, u);
     VX.ring && VX.ring({ x: c.M.base.x, y: c.M.base.y, r1: 1.6, life: 24, col: '255,214,120', lw: 0.08 }); G.UI.toast('軍備升級已套用到這一場'); }
   function reU(c, u) { const hm = refAtk(c) * u.U.hp * HPK * uHp(c, u.k), q = u.hp / u.hpMax; u.hpMax = hm; u.hp = hm * q; u.atkK = u.U.atk * uAtk(c, u.k); u.fl = 6; }
-  const early = c => { const sec = Math.floor(c.T / 60); if (sec > 0 && c.ready) { c.rice += sec; G.UI.toast('提早開打・兵糧 +' + sec); } c.T = 0; };
+  const early = c => { const sec = Math.floor(c.T / 60); if (sec > 0 && c.ready && !c.tk) { c.rice += sec; G.UI.toast('提早開打・兵糧 +' + sec); } c.T = 0; };
    
   const ITEM = { drum: { n: '軍太鼓', c: '鼓', col: '#e3b24a', d: '全軍攻速 +30%（20 秒）' }, sake: { n: '鬼神酒', c: '酒', col: '#e0503c', d: '全軍攻擊 +25%（20 秒）' }, pill: { n: '兵糧丸', c: '丸', col: '#7fd36b', d: '全軍與主角回血 30%' },
     armor: { n: '鐵甲符', c: '甲', col: '#9fc0e8', d: '全軍受傷 −30%（20 秒）' }, smoke: { n: '狼煙', c: '煙', col: '#cfc4b0', d: '敵軍全體緩速（12 秒）' }, powder: { n: '火藥桶', c: '火', col: '#ff8a3c', d: '敵人最密集處大爆炸' } };
@@ -5648,7 +5702,7 @@ try{(function(){
 
    
   const baseObj = c => c.baseT || (c.baseT = { base: 1, get x() { return c.M.base.x; }, get y() { return c.M.base.y; }, r: c.M.base.r, alive: () => c.bhp > 0,
-    hurt: (d, src) => { d *= (1 - 0.03 * gu('base')) / (1 + 0.09 * c.blv); c.bhp = Math.max(0, c.bhp - d); c.bflash = 8; c.bhT = c.t; if (c.bhp <= 0 && !c.done) lose(c, c.M.gate ? '城門被攻破' : '本陣被攻破'); } });
+    hurt: (d, src) => { d *= (1 - 0.03 * gu('base')) / (1 + 0.09 * c.blv) / (c.tk && c.sgm ? 1 + TVL(0, 'capNeed') : 1); c.bhp = Math.max(0, c.bhp - d); c.bflash = 8; c.bhT = c.t; if (c.bhp <= 0 && !c.done) lose(c, c.M.gate ? '城門被攻破' : '本陣被攻破'); } });
   const heroT = { hero: 1, get x() { return H.x; }, get y() { return H.y; }, r: 10, alive: () => H.hp > 0, hurt: (d, e) => G.hurtHero(d * 0.8, e ? e.x : H.x) };
   const soldierT = u => ({ x: u.x, y: u.y, r: 14, u, alive: () => u.hp > 0, hurt: (d, e) => hurtUnit(u, d, e) });
   const structT = b => ({ x: b.x, y: b.y, r: b.rot ? 30 : DEF[b.k].hw * HH() + 10, b, alive: () => b.hp > 0, hurt: d => hurtStruct(b, d) });
@@ -5667,7 +5721,7 @@ try{(function(){
     const routes = ents.map(e => { const P = path(e, bp) || [e, bp], wp = P.filter((q, i) => i > 0 && i < P.length - 3 && i % 6 === 0); return { x: [e[0] - 6, e[0] + 6], y: [e[1] - 6, e[1] + 6], w: 1, path: wp.length ? wp : [[(e[0] + bp[0]) / 2, (e[1] + bp[1]) / 2]] }; });
     return { n: d.n || id, p: 4, auto: 1, base: { x: bp[0], y: bp[1], r: 46 }, banner: [bp[0] + 27, bp[1] - 8], ebanner: ents[0], routes, slots: [], human: ['yaribushi', 'ashiyumi'], yokai: ['akaoni'], boss: 'kagemusha', bossN: '敵將' }; }
   K.autoMap = autoMap;
-  K.start = function (w, h) {
+  K.start = function (w, h) { K.ordAll = null; if (K.pcap >= 40) K.pcap = null;    
     const id = SC.id, M = MAP[id] || (w.tk && (w.tk.sg && G.TK.SG ? G.TK.SG.map(id, w.tk) : autoMap(id, w.tk.bf))); if (!M) return null;     const d = SC.def, i = w.diff.i, tk = w.tk || null, lv = tk ? tk.lv : G.BAL ? Math.round(((G.RPG.effLv && G.RPG.effLv()) || G.RPG.d().lv) * G.BAL.wmul(w.diff)) : G.RPG.d().lv + w.diff.off;    
     const c = { n: '防衛', k: 'war', war: 1, kz: 1, lv, t: 0, h, w, M, id, diff: i, ph: 'prep', T: 3600, wave: 0, rice: 400 + 80 * gu('start'), bhpMax: 1, ulv: {}, blv: 0, rlv: 0, buf: {}, items: [], cdS: {}, endless: w.mode === 'endless', downs0: G.SAVE.data.flags.downs || 0, downs: 0,
       units: [], st: [], bags: [], fx: [], tk, ekamon: tk ? (tk.ekamon || 3) % 8 : (KS().kamon + 3) % 8, kills: 0, wkill: 0, spawnQ: [], cdU: {}, edit: false, gk: 0 };
@@ -5677,7 +5731,7 @@ try{(function(){
     c.slots = [];    
     const all = M.human.concat(M.yokai, [M.boss, 'ninja', 'shikigami'], UK.map(k => UNIT[k].u));
     h.load(all).then(() => { c.ready = 1; });
-    if (tk) { c.T = tk.exp && !tk.exp.trial ? 0 : 600; c.rice = 400; c.foeQ = tkFoeQ(c);
+    if (tk) { c.T = tk.exp && !tk.exp.trial ? 0 : 600; c.rice = 400; c.items = (tk.wi || []).filter(k => ITEM[k]).slice(0, 3);     c.foeQ = tkFoeQ(c);
       { const b = M.base, sg = tk.sg && G.TK.LIVE.S && G.TK.LIVE.S.sg, L = sg && sg.lines[0]; let x = b.x + (tk.sgSide === 1 ? -90 : 90), y = b.y;    
         if (L && tk.sgSide === 1) x = Math.max(G.TK.BAT.LX(L, y) + 140, Math.min(x, b.x - 60)); const p = SC.snap ? SC.snap(x, y, 'open', 200) || SC.snap(x, y, 'walk', 400) : null; if (p) [x, y] = p; H.x = x; H.y = y; SC.cam.x = x; SC.cam.y = y; } if (tk.sg && G.TK.SG) G.TK.SG.setup(c); if (tk.exp) { c.foeQ = []; if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies((tk.exp.yt || []).map(y => y.k).concat(Object.values(TKFOE)));     for (let i = 0; i < (tk.exp.bag || 0) && c.items.length < 3; i++) c.items.push('pill'); } }        
     G.UI.banner(tk ? (tk.title || '野戰') : '合戰　防衛・' + M.n, tk ? (tk.sub || '') : (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒（左下「建」選防禦物，點地圖放置）');
@@ -5690,11 +5744,11 @@ try{(function(){
     if (c.ph === 'wave') return '防衛・' + W + '　守住' + (c.M.gate ? '城門' : '本陣'); return ''; }
    
   K.note = function (t, now) { const c = K.c; t = String(t || '').trim(); if (!c || !t || /習得|領悟|學會|經驗|撿|獲得|背包|任務|主線|委託|解鎖|章|升到|升級|存檔|軍功|圖鑑|稱號|無法離開|分身|——|要來了|[！!]$/.test(t)) return; const N = K.NT || (K.NT = { q: [], cur: null }); if ((N.cur && N.cur.t === t) || N.q.includes(t)) return; if (now || /不足|不能|無法|用完|冷卻/.test(t)) { N.cur = { t, u: 100 }; return; } N.q.push(t); if (N.q.length > 3) N.q.shift(); };
-  function noteDraw(x0, y) { const N = K.NT; if (!N) return; if (!N.cur || --N.cur.u <= 0) N.cur = N.q.length ? { t: N.q.shift(), u: 110 } : null; if (!N.cur) return; const a = Math.min(1, N.cur.u / 14), fs = 12; ctx.save(); ctx.globalAlpha = a; ctx.font = `900 ${fs * G.FS()}px ${G.FONT_S}`; const w = Math.min(G.LW * 0.62, ctx.measureText(N.cur.t).width + 18); ctx.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y, w, 21, 6); ctx.fill(); G.txt(N.cur.t, x0, y + 11, fs, '#ffe2a0', 'left', G.FONT_S, 900); ctx.restore(); }
+  function noteDraw(x0, y) { const N = K.NT; if (!N) return; if (!N.cur || --N.cur.u <= 0) N.cur = N.q.length ? { t: N.q.shift(), u: 110 } : null; if (!N.cur) return; const a = Math.min(1, N.cur.u / 14), fs = 12; ctx.save(); ctx.globalAlpha = a; ctx.font = `900 ${fs * G.FS()}px ${G.FONT_S}`; const w = Math.min(G.LW * 0.62, ctx.measureText(N.cur.t).width + (N.cur.at ? 34 : 18)); ctx.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y, w, 21, 6); ctx.fill(); G.txt(N.cur.t, x0, y + 11, fs, N.cur.at ? '#ffb090' : '#ffe2a0', 'left', G.FONT_S, 900); if (N.cur.at) { const q = N.cur.at; ctx.fillStyle = '#ffb090'; ctx.beginPath(); ctx.moveTo(x0 + w - 12, y + 6); ctx.lineTo(x0 + w - 5, y + 10.5); ctx.lineTo(x0 + w - 12, y + 15); ctx.fill(); btn(x0 - 10, y - 6, w + 10, 33, () => { K.look = { x: q.x, y: q.y, u: G.t + 200 }; K.lookE = null; N.cur.u = 1; }); } ctx.restore(); }
   const FLDT = 5 * 60 * 60;    
   function win(c, why) { if (c.done) return; finishK(c, true, why); }
   function lose(c, why) { if (c.done) return; if (c.endless && c.wave > 8) return finishK(c, true, why + '・撐到第 ' + c.wave + ' 波'); finishK(c, false, why); }
-  function finishK(c, ok, why) { if (c.tk) { if (c.done) return; c.rank = ok ? 'win' : ''; c.tkLeft = {}; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) c.tkLeft[e.tkK] = (c.tkLeft[e.tkK] || 0) + (e.tkGen ? 0 : Math.max(0, Math.min(1, e.hp / (e.hpMax || 1))));     for (const e of G.E) if (e.kz && e.st !== 'dead') { e.st = 'dead'; e.t = 0; e.hp = 0; } c.res = { ok, t: 420, why }; c.done = true; try { autoKeys(null); } catch (x) {} return; }        
+  function finishK(c, ok, why) { if (c.tk) { if (c.done) return; c.rank = ok ? 'win' : ''; c.tkLeft = {}; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) c.tkLeft[e.tkK] = (c.tkLeft[e.tkK] || 0) + (e.tkGen ? 0 : Math.max(0, Math.min(1, e.hp / (e.hpMax || 1))));     MO.end(c, ok); for (const e of G.E) if (e.kz && e.st !== 'dead' && !(e.tkEnd && ok)) { e.st = 'dead'; e.t = 0; e.hp = 0; } c.res = { ok, t: 420, why }; c.done = true; try { autoKeys(null); } catch (x) {} return; }        
     if (ok && !c.done) try { G.JXP && G.JXP.kzWin && G.JXP.kzWin(c); } catch (e) {}    
     const s = KS(), i = c.diff, pct = c.endless ? 1 : c.bhp / c.bhpMax, mk = [1, 1.5, 2, 3][i] * (c.endless ? 1 + Math.max(0, c.wave - 8) * 0.15 : 1);
     if (c.endless) { s.best = s.best || {}; s.best[c.id] = Math.max(s.best[c.id] || 0, c.wave); }
@@ -5718,7 +5772,7 @@ try{(function(){
     if (c.done) return doneStep(c);
     if (c.tk) TKgen.step(c);    
     c.t++; if (c.bflash > 0) c.bflash--;
-    if (c.t % 60 === 0) { c.rice += Math.round((c.ph === 'wave' ? 10 : 6 * (gu('rice') >= 3 ? 2 : 1)) * (1 + 0.1 * gu('rice')) * (1 + 0.15 * c.rlv)); c.bhp = Math.min(c.bhpMax, c.bhp + c.bhpMax * (0.0005 * gu('base') * (gu('base') >= 10 ? 3 : 1) + 0.0015 * c.blv)); }    
+    if (c.t % 60 === 0) { if (!c.tk) c.rice += Math.round((c.ph === 'wave' ? 10 : 6 * (gu('rice') >= 3 ? 2 : 1)) * (1 + 0.1 * gu('rice')) * (1 + 0.15 * c.rlv)); c.bhp = Math.min(c.bhpMax, c.bhp + c.bhpMax * (0.0005 * gu('base') * (gu('base') >= 10 ? 3 : 1) + 0.0015 * c.blv)); }    
     for (const k in c.buf) if (c.buf[k] > 0) c.buf[k]--; for (const k in c.cdS) if (c.cdS[k] > 0) c.cdS[k]--;
      
     const dn = (G.SAVE.data.flags.downs || 0) - c.downs0; if (dn > c.downs && c.tk) { c.downs = dn; const hq = c.tk.gens.find(q => q.kind === 'hero'); if (hq) { hq.downT = G.t + 900; hq.downs = (hq.downs || 0) + 1; hq.dx = H.x; hq.dy = H.y; hq.on = false; hq.ref = null; }    
@@ -5741,7 +5795,7 @@ try{(function(){
       if (e.kzSlow > 0 && --e.kzSlow <= 0 && e.db) e.db.slow = 0;
       if (e.kzPsn > 0 && --e.kzPsn % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.03 * (e.kzPK || 1) * (e.kzPD && Math.random() < 0.5 ? 2 : 1), 1, null)); VX.spark && VX.spark({ x: e.x, y: e.y, z: HH() * 0.4, n: 5, spd: 1.5, col: '120,220,90' }); }
       if (e.kzBleed > 0 && --e.kzBleed % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.04 * dk('abatis') * (e.kzBlK || 1), 1, null)); VX.spark && VX.spark({ x: e.x, y: e.y, z: HH() * 0.4, n: 5, spd: 2, col: '200,30,30' }); }
-      if (e.kzBurn > 0 && --e.kzBurn % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.03 * (e.kzBK || 1), 1, null)); VX.s2('fx_burn', { x: e.x, y: e.y - 20, k: 0.5, life: 24 }); } }
+      if (e.kzBurn > 0 && --e.kzBurn % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.03 * (e.kzBK || 1) * (c.tk ? fireK(0) : 1), 1, null)); VX.s2('fx_burn', { x: e.x, y: e.y - 20, k: 0.5, life: 24 }); } }
   }
   const revealed = (c, e) => !c.M.night || Math.hypot(e.x - LD().x, e.y - LD().y) < 150 || Math.hypot(e.x - H.x, e.y - H.y) < 150 || c.st.some(b => b.k === 'brazier' && b.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < braR(b));
   const braR = b => 175 * bgK('brazier', 'rad', b && b.up) * (bt(b, 'A') >= 10 ? 1.5 : 1);
@@ -5777,7 +5831,7 @@ try{(function(){
     else if (kind === 'ecannon' && M.ecannon && !G.E.some(e => e.wo === 'ecannon' && e.st !== 'dead')) spawnObj(c, 'ecannon', M.ecannon[0], M.ecannon[1], refHp(c) * 5);
   }
    
-  function clearField(c) { let r = 0, n = 0; for (const b of c.bags) { if (b.got) continue; if (b.it) { if (c.items.length < 3) { c.items.push(b.it); n++; } } else r += 45; } c.bags = []; if (r) { c.rice += r; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 40, v: '兵糧 +' + r, t: 0 }); }
+  function clearField(c) { let r = 0, n = 0; for (const b of c.bags) { if (b.got) continue; if (b.it) { if (c.items.length < 3) { c.items.push(b.it); n++; } } else r += c.tk ? 10 : 45; } c.bags = []; if (r) { c.rice += r; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 40, v: '兵糧 +' + r, t: 0 }); }
     for (const sl of c.slots) if (sl.b && sl.b.hp <= 0) { c.st = c.st.filter(q => q !== sl.b); sl.b = null; } c.slots = c.slots.filter(sl => sl.b); c.st = c.st.filter(b => b.hp > 0);
     c.units = c.units.filter(u => u.hp > 0); G.E = G.E.filter(e => !(e.kz && e.st === 'dead' && !e.wo)); if (n) G.UI.toast('撿回合戰道具 ' + n + ' 個'); }
    
@@ -5880,7 +5934,7 @@ try{(function(){
      
     if (c.bq && c.bq.length) { if (--c.bqT <= 0) { const q = c.bq.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.bqT = 6; } }    
     else if (c.spawnQ.length) { const alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length;
-      if (alive < Math.min(c.endless ? 40 : 32, c.tk ? (K.pcap || 40) - 4 : 99) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 300; } }    
+      if (alive < Math.min(c.endless ? 40 : 32, c.tk ? (K.pcap || 40) - 4 : 99) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = Math.round(300 * (1 - TVL(1, 'spawnCut'))); } }    
      
     const b = c.bossE; if (b && b.st !== 'dead' && (b.type === 'doma_ritualist' || b.type === 'doma_general') && --b.sumT <= 0) { b.sumT = 480; for (let k = 0; k < 2; k++) spawnFoe(c, 'shikigami', b.x + R(-60, 60), b.y + R(-20, 20)); G.UI.toast('陰陽大將召喚紙人'); }
     if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限防衛繼續'); }
@@ -5896,14 +5950,119 @@ try{(function(){
     if (!e.tkHold) { e.tkHold = 1; e.hx9 = e.x; e.hy9 = e.y; e.st = 'walk'; e.mv = null; if (e.bb) try { G.BOSS.api.play(e, 'idle', true); } catch (x) {} } e.t++; e.x = e.hx9; e.y = e.hy9; e.kb = 0;
     if (e.bb) e.at += 1000 / 60; else { const u = G.enemyUnit(e.type); if (u && u.act.idle && !u.v2 && !(e._an && e._an.u > G.t + 2)) e._an = { n: 'idle', t0: e._an ? e._an.t0 : G.t, u: G.t + 30 }; }
     const o = K.pos || H; if (c.ready && Math.hypot(o.x - e.x, o.y - e.y) < 460) c.T = 0; return true; };
-  G.oniStep = function (e) { if (!K.c) return oni0(e); if ((e.tkGen || e.tkHold) && prepHold(K.c, e)) return; if (!e.kz || e.bb || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); if (e.xr && !e.xw && !K.c.done) return roamIdle(K.c, e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
+  G.oniStep = function (e) { if (!K.c) return oni0(e); if (e.tkEnd && K.c.done && e.st !== 'dead') return MO.endStep(K.c, e); if ((e.tkGen || e.tkHold) && prepHold(K.c, e)) return; if (!e.kz || e.bb || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); if (e.xr && !e.xw && !K.c.done) return roamIdle(K.c, e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
    
   const gateHit = (c, x, y) => c.st.some(b => b.gate && b.hp > 0 && b.gpoly && G.inPoly(x, y, b.gpoly));
   { const wk0 = SC.walkable.bind(SC); SC.walkable = function (x, y) { if (K.fm && K.c && !K.c.done && gateHit(K.c, x, y)) return false; return wk0.apply(SC, arguments); }; }
    
   const tkU = (c, e) => (c && c.tk && e.tkK && !e.tkGen ? UNIT[e.tkK] || null : null), isR = e => { const U = K.c && tkU(K.c, e); if (!U && e.tkGen && !e.bb && K.c && K.c.tk) return e.tkRg === undefined ? (e.tkRg = !!atkRg({ n: e.tkGen })) : e.tkRg; return U ? !!U.rg : RANGED.has(e.type); };
   K.isR = isR;
-  function pick(c, e) { return c.sgm && G.TK.SG ? G.TK.SG.pick(c, e, pick0) : pick0(c, e); }    
+   
+  
+
+  const PT = {
+    豪爽: { post: 50, ret: 0.2, sol: 0.1, tac: r => (r < 0.6 ? 'charge' : r >= 1.5 ? 'pincer' : 'front'), res: 0, foc: 1, all: 50, sal: 0.3, stay: 200 },
+    好戰: { post: 0, ret: 0.12, sol: 0, tac: r => (r < 1 ? 'charge' : 'front'), res: 0, foc: 1, all: 50, sal: 0.7, stay: 260 },
+    高傲: { post: 120, ret: 0.2, sol: 0.1, tac: () => 'front', res: 0, foc: 1, all: 50, sal: 0.1, stay: 220 },
+    沉穩: { post: 200, ret: 0.3, sol: 0.15, tac: r => (r >= 1.25 ? 'pincer' : r < 0.7 ? 'hold' : 'front'), res: 1, foc: 2, all: 45, sal: 0, stay: 150 },
+    陰沉: { post: 230, ret: 0.3, sol: 0.15, tac: r => (r < 0.7 ? 'hold' : 'pincer'), res: 1, foc: 2, fei: 1, all: 45, sal: -0.1, stay: 150 },
+    狡猾: { post: 230, ret: 0.35, sol: 0.25, tac: r => (r < 0.8 ? 'hold' : 'pincer'), res: 1, foc: 2, fei: 1, bait: 1, all: 40, sal: 0.2, stay: 120 },
+    溫和: { post: 170, ret: 0.35, sol: 0.35, tac: r => (r < 0.9 ? 'hold' : 'front'), res: 1, foc: 0, all: 35, sal: -0.2, stay: 100 },
+    膽小: { post: 330, ret: 0.5, sol: 0.4, tac: r => (r >= 1.6 ? 'front' : 'hold'), res: 1, foc: 0, all: 25, sal: -0.6, stay: 80 } };
+  const CM = K.CM = {
+    PT,
+    on: (c, i) => !!(c && c.tk && !c.tk.exp && c.ph === 'wave' && !c.done) && (i === 1 || !!c.tk.watch || !K.ordAll),
+    of(c, i) { const M = c.cm9 || (c.cm9 = [null, null]); if (M[i]) return M[i]; const T = G.TK, n = i ? ((c.tk.fg || [])[0] || {}).n : ((c.tk.gens || []).find(q => !q.anon) || {}).n, s = (n && T.hs && T.hs(n)) || [60, 60, 60, 60, 60], ty = (n && T.htype && T.htype(n)) || '沉穩', p = PT[ty] || PT.沉穩;
+      return (M[i] = { n, ty, p, int: s[2], bold: p.sal, at: 0, tac: '', t0: G.t, task: [null, null, null], cnt: 0, id: 0 }); },
+    grp(m, o) { if (o._cm !== m) { o._cm = m; o._cn = m.cnt++; o._cg = [0, 0, 1, 2, 0, 1][Math.floor(o._cn / 4) % 6]; } return o._cg; },
+    ctr: L => [L.reduce((a, o) => a + o.x, 0) / L.length, L.reduce((a, o) => a + o.y, 0) / L.length],
+    step(c) { if (G.t % 15 === 0 && c.tk && !c.tk.exp && c.ph === 'wave' && !c.done) for (const i of [0, 1]) try { CM.lead(c, i); CM.gens(c, i); } catch (x) { console.warn('tk lead', x); }
+      for (const i of [0, 1]) { if (!CM.on(c, i)) continue; const m = CM.of(c, i); if (G.t < m.at && m.at - G.t < 999) continue; m.at = G.t + (m.int >= 85 ? 120 : m.int >= 65 ? 210 : 360); try { CM.think(c, i, m); MO.ai(c, i, m); } catch (x) { console.warn('tk cm', x); } } },
+    
+
+    lead(c, i) { const m = CM.of(c, i), B = i ? TKgen.foeBase(c) : [c.M.base.x + 40, c.M.base.y]; m.post = null; let us = null, dn = 0; if (i) { us = G.E.filter(e => e.tkGen === m.n && e.hp > 0 && e.st !== 'dead'); dn = c.tk.fdl || 0; } else { const q = (c.tk.gens || []).find(g => g.n === m.n); if (!q || (q.on && !c.tk.watch) || q.ord || !q.ref) return; us = q.ref.units || [q.ref]; dn = q.downs || 0; } us = us.filter(u => u.hp > 0); if (!us.length) { m.back = 0; return; } const k = us.reduce((a, u) => a + u.hp / u.hpMax, 0) / us.length;
+      if (!m.back && k < m.p.ret && c.ph === 'wave') { m.back = 1; K.note((i ? '敵方' : '我方') + '總大將 ' + m.n + ' 退回本陣'); } else if (m.back && k > Math.max(0.7, m.p.ret + 0.25)) m.back = 0;
+      if (m.back || dn >= 2) { m.post = [B[0], B[1], m.back ? 0 : 200]; }
+      else if (!MO.allOn(c, i)) { const S = K.sideL(c, i).filter(o => o.tks && !o.tks.gen && !o.tkRet && !(o.tkFl > G.t)); m.s0 = Math.max(m.s0 || 0, S.length); if (m.p.post > 0 && S.length > Math.max(3, m.s0 * (m.p.post > 300 ? 0.1 : 0.25))) { if (c.sgm && i === (c.sgm.mine === 0 ? 1 : 0)) m.post = [B[0] - (i ? 40 : 0), B[1], 260]; else { const A = CM.ctr(S), dir = i ? -1 : 1, x = A[0] - dir * m.p.post; m.post = [i ? Math.min(x, B[0]) : Math.max(x, B[0]), Math.max(SC.y0 + 50, Math.min(SC.y1 - 40, A[1])), 240]; } } }
+      if (i) for (const u of us) { if (u.tkDf === undefined) u.tkDf = u.tkDef || null; u.tkDef = m.post ? { x: m.post[0], y: m.post[1], face: -1 } : u.tkDf; } },
+     
+    gens(c, i) { const B = i ? TKgen.foeBase(c) : [c.M.base.x + 40, c.M.base.y], K9 = c.gbk || (c.gbk = [{}, {}]), L = {}; if (i) { for (const e of G.E) if (e.tkGen && e.hp > 0 && e.st !== 'dead') (L[e.tkGen] = L[e.tkGen] || []).push(e); } else for (const q of c.tk.gens || []) if (!q.anon && (!q.on || c.tk.watch) && !q.ord && q.ref && !q.downT) { const us = (q.ref.units || [q.ref]).filter(u => u.hp > 0); if (us.length) L[q.n] = us; }
+      const opp = K.sideL(c, 1 - i); for (const n in K9[i]) if (!L[n]) K9[i][n] = 0; for (const n in L) { const us = L[n], u = us[0], k = us.reduce((a, z) => a + z.hp / z.hpMax, 0) / us.length, p = PT[(G.TK.htype && G.TK.htype(n)) || '沉穩'] || PT.沉穩; if (!K9[i][n] && k < p.ret && !MO.allOn(c, i) && !(c.sgm && G.TK.SG.blocked(c, u, B[0], B[1]))) K9[i][n] = 1; else if (K9[i][n] && k > Math.max(0.6, p.ret + 0.25)) K9[i][n] = 0;
+        if (i && u.bb && !(c.cm9 && c.cm9[1] && c.cm9[1].n === n)) for (const z of us) { if (z._df0 === undefined) z._df0 = z.tkDef || null; z.tkDef = K9[i][n] ? { x: B[0], y: B[1], face: -1 } : z._df0; }    
+        if (Math.hypot(u.x - B[0], u.y - B[1]) < 190 && !opp.some(z => Math.hypot(z.x - u.x, (z.y - u.y) * 1.4) < 260)) for (const z of us) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.006); } },
+     
+    postOf: (c, i, n) => { const m = c && c.cm9 && c.cm9[i]; return m && m.n === n && m.post ? m.post : null; },
+    think(c, i, m) { const own = K.sideL(c, i).filter(o => !o.tkRet), opp = K.sideL(c, 1 - i), S = own.filter(o => !o.tks.gen); if (!S.length || !opp.length) return; const me = K.men(c), r = (me[i] || 0) / Math.max(1, me[1 - i]); for (const o of S) CM.grp(m, o); m.r = r; if (c.sgm) return G.TK.SG.think(c, i, m, S, opp, r);
+      const A = CM.ctr(S), E = CM.ctr(opp), dir = Math.sign(E[0] - A[0]) || (i ? -1 : 1), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y], ylo = SC.y0 + 46, yhi = SC.y1 - 40, el = G.t - (c.tk.ft0 || G.t);
+      let tac = m.tac; const old = G.t - m.t0 > 720, mo = c.tk.mo ? (i ? c.tk.mo.b - c.tk.mo.a : c.tk.mo.a - c.tk.mo.b) : 0;
+      const pl = !i && c.tk.plan; if (pl && !(pl === 'hold' && (el > 100 * 60 || r >= 1.3 || (c.mo9 && c.mo9.all[0])))) { if (!tac || old || tac !== pl) tac = pl; }    
+      else if (!tac || old) { tac = m.p.tac(r); if (tac === 'hold' && el > 200 * 60 && mo < 0) tac = 'front'; }    
+      if (tac !== m.tac) { m.tac = tac; m.t0 = G.t; m.task = [null, null, null]; const id = ++m.id, up = E[1] - ylo > yhi - E[1], ys = up ? ylo : yhi;
+        if (tac === 'pincer') m.task[1] = { k: 'path', id, P: [[A[0] + dir * 40, ys], [E[0] + dir * 150, ys], [E[0] + dir * 150, E[1]]] };
+        if (tac === 'hold') m.task = [0, 1, 2].map(g => ({ k: 'hold', id, x: B[0] + dir * (g === 0 ? 230 : 150), y: Math.max(ylo, Math.min(yhi, B[1] + [0, 90, -90][g])), r: 330, dir })); }
+      if (tac === 'front' || tac === 'pincer') { const G0 = S.filter(o => o._cg === 0); if (!m.p.res) m.res = 1; const hp = G0.length ? G0.reduce((a, o) => a + o.hp / o.hpMax, 0) / G0.length : 0; if (m.res === undefined && G.t - m.t0 < 1500 && hp > 0.62 && r < 1.6) m.task[2] = { k: 'hold', id: 'r', x: A[0] - dir * 190, y: A[1], r: 170, dir }; else if (m.res === undefined) { m.res = 1; m.task[2] = null; } }    
+      if (tac === 'charge') { const L = opp.filter(o => o.tks.gen); m.foc = L.length ? { o: L.sort((a, b) => Math.hypot(a.x - A[0], a.y - A[1]) - Math.hypot(b.x - A[0], b.y - A[1]))[0], u: G.t + 420 } : null; }
+      else if (m.p.foc === 1) { let b = null, bd = 520; for (const o of opp) if (o.tks.gen) { const d = Math.hypot(o.x - A[0], (o.y - A[1]) * 1.4); if (d < bd) { bd = d; b = o; } } m.foc = b ? { o: b, u: G.t + 360 } : null; }    
+      else if (m.p.foc === 2 && m.int >= 50) { let b = null; for (const o of opp) if (o.tks.gen && Math.hypot(o.x - A[0], (o.y - A[1]) * 1.4) < 620 && opp.filter(z => z !== o && Math.hypot(z.x - o.x, (z.y - o.y) * 1.4) < 240).length <= 2) b = o; m.foc = b ? { o: b, u: G.t + 360 } : null; }    
+      for (const g of own) if (g.tks.gen && g.hp < g.hpMax * 0.35 && opp.filter(z => Math.hypot(z.x - g.x, (z.y - g.y) * 1.4) < 190).length >= 3) { m.task[2] = { k: 'go', id: ++m.id, x: g.x, y: g.y, u: G.t + 300 }; m.res = 1; break; } },    
+     
+    go(c, i, o, rg) { if (!CM.on(c, i) || !o.tks || o.tks.gen || o.tkSum || o.tkSumO) return undefined; const m = CM.of(c, i), g = CM.grp(m, o), T = m.task[g]; if (m.esc && !rg && (g === 0 || o.k === 'shield' || o.tkK === 'shield') && m.esc.hp > 0 && m.esc.st !== 'dead') { const E = m.esc; let b = null, bd = 230; for (const z of K.sideL(c, 1 - i)) { const d = Math.hypot(z.x - E.x, (z.y - E.y) * 1.4); if (d < bd) { bd = d; b = z; } } if (b) return { tg: b }; if (o.k === 'shield' || o.tkK === 'shield') { const n = o._cn % 6; return { mp: 1, x: E.x + 46 + (n % 2) * 26, y: E.y + (Math.floor(n / 2) - 1) * 30 }; } }     if (m.foc && g === 0 && G.t < m.foc.u && m.foc.o.hp > 0 && m.foc.o.st !== 'dead' && o._cn % 6 < 4 && Math.hypot(m.foc.o.x - o.x, (m.foc.o.y - o.y) * 1.4) < 760) return { tg: m.foc.o };
+      if (!T || (T.u && G.t > T.u)) return undefined; const opp = i ? null : G.E; let nd = 1e9, near = 0; const see = z => { const d = Math.hypot(z.x - o.x, (z.y - o.y) * 1.4); if (d < nd) nd = d; if (T.r && Math.hypot(z.x - T.x, (z.y - T.y) * 1.4) < T.r) near = 1; };
+      if (i) { for (const u of c.units) if (u.hp > 0) see(u); for (const u of genU(c)) see(u); if (H.hp > 0 && hOn(c)) see(H); } else for (const e of opp) if (e.kz && !e.wo && e.hp > 0 && e.st !== 'dead') see(e);
+      if (T.k === 'hold') { if (near || nd < (rg ? 260 : 150)) return undefined; const n = o._cn % 16, x = T.x - T.dir * (n % 4) * 34, y = T.y + (Math.floor(n / 4) - 1.5) * 32; return { mp: 1, x, y }; }
+      if (T.k === 'path') { if (nd < 115) return undefined; if (o._ci !== T.id) { o._ci = T.id; o._cw = 0; } let q = T.P[o._cw]; if (q && Math.hypot(q[0] - o.x, q[1] - o.y) < 85) q = T.P[++o._cw]; return q ? { mp: 1, x: q[0], y: q[1] + (o._cn % 4 - 1.5) * 20 } : undefined; }
+      if (T.k === 'go') { if (nd < 150 || Math.hypot(T.x - o.x, T.y - o.y) < 90) return undefined; return { mp: 1, x: T.x, y: T.y }; } return undefined; } };
+   
+  const MO = K.MO = {
+    N: () => (TK0().D.N.mil || {}).moment || {}, on: c => !!(c && c.tk && !c.tk.exp && MO.N().rush),
+    of: c => c.mo9 || (c.mo9 = { rush: [0, 0], rn: [0, 0], all: [0, 0], used: [0, 0], loss: [0, 0], zone: [], pos: {}, seen: {}, rt: [0, 0], q: [], b: null }),
+    L: (c, i) => K.sideL(c, i).filter(o => o.tks),    
+    sd: t => (t.mine ? 0 : t.side === 1 ? 1 : 0), allOn: (c, i) => !!(c && c.mo9 && c.mo9.all[i] > G.t),
+     
+    k(c, i, o, w) { const X = c && c.mo9; if (!X) return 1; const N = MO.N(); let m = 1; if (X.all[i] > G.t) m *= N.all[w] || 1; if (w !== 'def' && X.rush[i] > G.t) m *= N.rush[w] || 1; if (w === 'atk' && o && o._hy > G.t) m *= N.kill.atk || 1; if (o && o.tkFl > G.t) m *= w === 'def' ? N.rout.def || 1 : w === 'spd' ? 1.2 : 1; return m; },
+     
+    log(c, s, w, i) { const X = MO.of(c); (X.log || (X.log = [])).push({ t: Math.max(0, Math.round((G.t - (X.t0 || G.t)) / 60)), s, w, i }); },
+    top(c) { const X = c && c.mo9; return ((X && X.log) || []).slice().sort((a, b) => b.w - a.w || a.t - b.t).slice(0, 3).sort((a, b) => a.t - b.t); },
+     
+    warn(c, k, t, x, y) { const X = MO.of(c), W = X.wn || (X.wn = {}); if (W[k] > G.t) return; W[k] = G.t + 1200; const N = K.NT || (K.NT = { q: [], cur: null }); N.cur = { t, u: 200, at: { x, y } }; },
+    watch(c) { const D = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.4), E = MO.L(c, 1); for (const g of MO.L(c, 0)) if (g.tks.gen && g.hp < g.hpMax * 0.4 && !(K.pos === g || (!K.pos && g === H)) && E.filter(z => D(z, g) < 200).length >= 4) { const n = nmOf(g); if (n) { MO.warn(c, 'g' + n, n + ' 被敵軍包圍', g.x, g.y); break; } }
+      if (c.sgm) { const M = c.sgm; if (M.mine === 1) { if (c.bhT !== undefined && c.t - c.bhT < 60) MO.warn(c, 'base', '本陣正被攻擊', c.M.base.x, c.M.base.y); for (const p of M.sg.lines[0].P) if (p.hp > 0 && p.hp < p.max * 0.35) { MO.warn(c, 'wall', (p.g ? '城門' : '城牆') + '快守不住了', G.TK.BAT.LX(p.L, p.yc), p.yc); break; } } else { const e = M.eng.find(q => q.k === 'ram' && q.hp > 0 && q.st !== 'dead' && q.hp < q.hpMax * 0.4); if (e) MO.warn(c, 'ram', '衝車快被打壞了', e.x, e.y); } }
+      else if (c.bhT !== undefined && c.t - c.bhT < 60) MO.warn(c, 'base', '本陣正被攻擊', c.M.base.x, c.M.base.y); },
+    say(c, t, o) { MO.of(c).q.push(Object.assign({ t, u: 110 }, o)); },
+    wait: n => (n < 2 ? 1200 : 2400),    
+     
+    rush(c, i, p) { if (!MO.on(c) || c.ph !== 'wave') return; const X = MO.of(c), N = MO.N().rush; X.rush[i] = G.t + N.t; if (X.rn[i]++ < N.max) X.loss[1 - i] += N.mo; if (X.rn[i] <= N.max) { MO.say(c, '突入', { s: p.g ? '城門攻破' : '城牆攻破', i }); MO.log(c, (i ? '敵軍' : '我軍') + '攻破' + (p.g ? '城門' : '城牆'), 9 - X.rn[i], i); } },
+     
+    kill(c, i, n, lead) { if (!MO.on(c)) return; const X = MO.of(c), N = MO.N().kill, w = 1 - i, P = X.pos[i + n]; if (P) { for (const o of MO.L(c, w)) if (Math.hypot(o.x - P.x, (o.y - P.y) * 1.4) < N.r) o._hy = G.t + N.t; for (const o of MO.L(c, i)) if (!o.tks.gen && Math.hypot(o.x - P.x, (o.y - P.y) * 1.4) < N.r * 0.8) { if (i) o.stun = Math.max(o.stun || 0, N.stun); else o.frz = Math.max(o.frz || 0, N.stun); } }
+      const k9 = i + n; X.seen[k9] = (X.seen[k9] || 0) + 1; if (X.seen[k9] === 1) MO.log(c, i ? '擊破' + (lead ? '敵方總大將 ' : '敵將 ') + n : (lead ? '總大將 ' : '') + n + ' 敗退', lead ? 7 : 3, w); if (X.seen[k9] > (lead ? 2 : 1)) return K.note((i ? '擊破敵將 ' : '我方 ') + n + (i ? '' : ' 敗退')); MO.say(c, i ? '擊破' : '敗退', { s: (lead ? '總大將　' : '') + n, i: w, face: n, u: lead ? 130 : 100 }); if (lead) G.slowT = Math.max(G.slowT || 0, 26); },
+     
+    why(c, i) { const X = MO.of(c), M = c.tk.mo, N = MO.N().all; if (!MO.on(c) || c.ph !== 'wave' || !M) return '開戰後'; if (X.all[i] > G.t) return Math.ceil((X.all[i] - G.t) / 60) + ' 秒'; if (X.used[i]) return '已用過'; const me = i ? M.b : M.a, op = i ? M.a : M.b; return op <= N.mo || me <= N.low ? '' : '敵士氣 ≤' + N.mo; },
+    go(c, i) { if (MO.why(c, i)) return false; const X = MO.of(c), N = MO.N().all; X.used[i] = 1; X.all[i] = G.t + N.t; MO.say(c, '總攻', { s: i ? '敵軍全軍突擊' : '全軍突擊', i }); MO.log(c, (i ? '敵軍' : '我軍') + '發動總攻', 6, i);
+      if (i) { for (const e of G.E) if (e.kz) { e.tkRet = 0; e.tkFl = 0; } } else { for (const u of c.units) { if (u.tkRet) { u.sq = u.tkRet.sq; u.tkRet = null; } u.tkFl = 0; } if (!c.tk.watch && K.ordAll) command(c, 'atk'); for (const g of c.tk.gens || []) if (g.ord) { g.ord = 'atk'; g._o = null; } for (const q of sqsOf(c)) if (q.ord) q.ord = 'atk'; }
+      const m = CM.of(c, i); m.task = [null, null, null]; m.foc = null; m.res = 1; m.t0 = G.t; if (!c.sgm) m.tac = 'front'; for (const o of MO.L(c, i).slice(0, 10)) G.FX.push({ k: 'dust', x: o.x, y: o.y, t: 0, life: 26 }); return true; },
+     
+    ai(c, i, m) { if (!MO.on(c) || (i === 0 && !c.tk.watch) || MO.why(c, i) || !c.tk.mo) return; const me = i ? c.tk.mo.b : c.tk.mo.a, op = i ? c.tk.mo.a : c.tk.mo.b, hole = !c.sgm || c.sgm.sg.lines.some(L => L.P.some(p => p.hp <= 0)); if (!hole) return; if ((op <= Math.min(MO.N().all.mo, m.p.all) && me >= op - 12 && (m.r || 1) >= 0.7) || (me <= MO.N().all.low && m.p.all >= 50)) MO.go(c, i); },
+     
+    step(c) { if (!MO.on(c) || c.ph !== 'wave' || c.done) return; const X = MO.of(c); if (!X.t0) X.t0 = G.t; if (G.t % 30 === 15) MO.watch(c); if (G.t % 10 === 0) for (const i of [0, 1]) for (const o of MO.L(c, i)) if (o.tkGen || o.tks.gen) { const n = i ? o.tkGen : ((c.tk.gens || []).find(q => q.ref === o || (q.ref && q.ref.units && q.ref.units.includes(o))) || {}).n; if (n) X.pos[i + n] = { x: o.x, y: o.y }; }
+      if (G.t % 30 || !c.tk.mo) return; const N = MO.N().rout; for (const i of [0, 1]) { const mo = i ? c.tk.mo.b : c.tk.mo.a; for (const e of i ? G.E : []) if (e.kz && e.tks && !e.bb) { if (e._mv0 === undefined) e._mv0 = e.tkMv || 0; const k = MO.k(c, 1, e, 'spd'); e.tkMv = k === 1 ? e._mv0 : (e._mv0 || 1) * k; }
+        if (X.all[i] > G.t) continue; const own = MO.L(c, i), G9 = own.filter(o => o.tks.gen); for (const o of own) if (o.tkFl > G.t && G9.some(g => Math.hypot(g.x - o.x, (g.y - o.y) * 1.4) < N.gen * 0.7)) o.tkFl = 0;
+        if (mo > N.mo) continue; const opp = MO.L(c, 1 - i), D = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.4); let n = 0;
+        for (const o of own) { if (o.tks.gen || o.tkSum || o.tkSumO || o.eng || o._sal || o.tkRet || o.tkFl > G.t || o._flC > G.t || o.hp > o.hpMax * N.hp) continue; const fo = opp.filter(z => D(z, o) < 220).length; if (!fo || fo < own.filter(z => D(z, o) < 220).length * N.out || G9.some(g => D(g, o) < N.gen)) continue; const B = MO.home(c, i); if (c.sgm && G.TK.SG.blocked && G.TK.SG.blocked(c, o, B[0], B[1])) continue; o.tkFl = G.t + N.t; o._flC = G.t + N.t + 600; n++; for (const z of own) if (z !== o && !z.tks.gen && !z.tkSum && !z.tkSumO && !z.eng && !(z.tkFl > G.t) && !(z._flC > G.t) && D(z, o) < 90 && Math.random() < 0.5) { z.tkFl = G.t + N.t; z._flC = G.t + N.t + 600; n++; } }
+        if (n && !X.rt[i]) { X.rt[i] = 1; MO.say(c, '潰逃', { s: i ? '敵軍開始逃跑' : '我軍開始逃跑', i: 1 - i }); MO.log(c, (i ? '敵軍' : '我軍') + '開始潰逃', 5, 1 - i); } } },
+    home: (c, i) => (i ? c.tkEB || (c.tkEB = TKgen.foeBase(c)) : [c.M.base.x + 60, c.M.base.y]),
+     
+    flee(c, i, o, sp, far) { const B = MO.home(c, i), n = o._cn || o.j || 0, dx = B[0] + (far || 0) * (i ? 1 : -1) + (n % 5 - 2) * 26 - o.x, dy = B[1] + (n % 3 - 1) * 24 - o.y, d = Math.hypot(dx, dy); if (o.st === 'atk' || o.st === 'hurt') { o.st = 'walk'; o.t = 0; } o.kb = 0; if (d > 34) { o.mv = 1; o.face = Math.sign(dx) || o.face; G.tryMove(o, dx / d * sp, dy / d * sp * 0.75); if ((o.t || 0) % 22 === 0) G.FX.push({ k: 'dust', x: o.x, y: o.y, t: 0, life: 18 }); } else o.mv = 0; },
+     
+    end(c, ok) { if (!MO.on(c)) return false; const X = MO.of(c); X.endT = G.t; X.lose = ok ? 1 : 0; X.q = []; X.b = null; MO.say(c, ok ? '敵軍潰走' : '我軍潰走', { i: ok ? 0 : 1, u: 96 }); if (ok) for (const e of G.E) if (e.kz && !e.wo && !e.bb && e.st !== 'dead' && e.tkK) { e.tkEnd = G.t; e.stun = 0; e.delay = 0; } { const L = ok ? G.E.filter(e => e.tkEnd) : c.units.filter(u => u.hp > 0); if (L.length) { const [x, y] = CM.ctr(L); K.look = { x, y, u: G.t + 130 }; K.lookE = null; } } return true; },
+    endStep(c, e) { const a = G.t - e.tkEnd; e.t++; MO.flee(c, 1, e, 2.3, 600); e.alpha = Math.max(0, Math.min(1, (130 - a) / 40)); if (a > 130) { e.st = 'dead'; e.t = 999; e.hp = 0; } },
+    showing: c => !!(c && c.mo9 && c.done && c.mo9.endT && G.t - c.mo9.endT < 100 && G.t >= c.mo9.endT),
+     
+    draw(c, x) { const X = c.mo9; if (!X) return; if (!X.b || G.t - X.b.at > X.b.u || G.t < X.b.at) { while (X.q.length > 2) X.q.shift(); X.b = X.q.shift() || null; if (X.b) X.b.at = G.t; } const b = X.b; if (!b) return; const a = G.t - b.at, k = Math.max(1, G.FS()), en = Math.min(1, a / 9), out = Math.min(1, Math.max(0, b.u - a) / 12), e3 = 1 - Math.pow(1 - en, 3), f = b.face ? 62 : 0, h = 66, cy = G.LH * 0.33, fz = 30, wt = (x.font = `900 ${fz * k}px ${G.FONT_S}`, x.measureText(b.t).width), ws = b.s ? (x.font = `900 ${15 * k}px ${G.FONT_S}`, x.measureText(b.s).width) : 0, tw = wt + (ws ? 14 + ws : 0), w = f + tw + 96, l = G.LW / 2 - w / 2 + (1 - e3) * 90;
+      x.save(); x.globalAlpha = Math.min(en * 1.4, out); if (x.globalAlpha > 1) x.globalAlpha = 1; x.save(); x.beginPath(); x.rect(l - 10, cy - h, (w + 20) * e3, h * 2); x.clip(); if (G.SUMI && G.SUMI.stroke) G.SUMI.stroke(x, b.i === 0 ? 'red' : 'a', l, cy - h / 2, w, h, 60); else { x.fillStyle = b.i === 0 ? 'rgba(150,30,18,.9)' : 'rgba(24,21,18,.92)'; x.fillRect(l, cy - h / 2, w, h); } x.restore();
+      let tx = l + 56; if (f) { x.save(); x.beginPath(); x.arc(tx + f / 2 - 8, cy, f / 2, 0, 6.283); x.clip(); TK0().PORT.draw(b.face, tx - 8, cy - f / 2, f, f); x.restore(); x.strokeStyle = '#E8BB60'; x.lineWidth = 2; x.beginPath(); x.arc(tx + f / 2 - 8, cy, f / 2, 0, 6.283); x.stroke(); tx += f + 6; }
+      G.txt(b.t, tx, cy + 1, fz, '#FFF2D6', 'left', G.FONT_S, 900); if (b.s) G.txt(b.s, tx + wt + 14, cy + 4, 15, b.i === 0 ? '#FFDFA0' : '#E6C9B8', 'left', G.FONT_S, 900); x.restore(); } };
+  function pick(c, e) { if (c.tk && e.tkGen && !e.bb) { if (c.gbk && c.gbk[1][e.tkGen]) { const B = TKgen.foeBase(c); return { mp: 1, x: B[0], y: B[1] }; } const T9 = !c.sgm && c.cm9 && c.cm9[1] && c.cm9[1].n !== e.tkGen && c.cm9[1].task[0]; if (T9 && T9.k === 'hold') { let b = null, bd = T9.r + 40; for (const o of K.sideL(c, 0)) { const d = Math.hypot(o.x - T9.x, (o.y - T9.y) * 1.4); if (d < bd) { bd = d; b = o; } } return b ? G.TK.SG.tgtOf(c, b) : { mp: 1, x: T9.x + T9.dir * 60, y: T9.y + ((e.ph | 0) % 3 - 1) * 60 }; } const P = CM.postOf(c, 1, e.tkGen); if (P) { let b = null, bd = P[2] || 1; for (const o of K.sideL(c, 0)) { const d = Math.hypot(o.x - P[0], (o.y - P[1]) * 1.4); if (d < bd) { bd = d; b = o; } } return b ? G.TK.SG.tgtOf(c, b) : { mp: 1, x: P[0], y: P[1] }; } }    
+    const z = c.tk && !e.wo ? CM.go(c, 1, e, isR(e)) : undefined; if (z) { if (z.mp) return z; if (z.tg) return G.TK.SG.tgtOf(c, z.tg); } return c.sgm && G.TK.SG ? G.TK.SG.pick(c, e, pick0) : pick0(c, e); }    
    
    
   const hOn = c => !!(c && c.tk && !c.tk.noHero && !(K.pos && K.pos.tkDummy) && (c.tk.gens || []).some(q => q.kind === 'hero' && !q.downT)), hIn = c => !K.pos || hOn(c), LD = () => (K.pos && !K.pos.tkDummy ? K.pos : H);    
@@ -5936,17 +6095,18 @@ try{(function(){
     if (e.delay > 0 || e.st === 'dead' || e.st === 'hurt' || e.stun > 0) return oni0(e);
     if (e.kt === undefined || G.t % 15 === (e.ph | 0) % 15 || (e.kt && e.kt.alive && !e.kt.alive())) e.kt = pick(c, e);
     const T = e.kt, tU = tkU(c, e);
-    if (tU && !c.done) { if (!e.tkRet && e.hp < e.hpMax * 0.15) e.tkRet = 1; else if (e.tkRet && e.hp >= e.hpMax * 0.8) e.tkRet = 0;    
+    if (e.tkFl > G.t && !e.tkGen) { e.t++; if (e.flash > 0) e.flash--; return MO.flee(c, 1, e, tU ? tU.sp : 1.2); }    
+    if (tU && !c.done) { if (!e.tkRet && e.hp < e.hpMax * (c.cm9 && c.cm9[1] && c.cm9[1].p ? c.cm9[1].p.sol : 0.15) && !MO.allOn(c, 1)) e.tkRet = 1; else if (e.tkRet && e.hp >= e.hpMax * 0.8) e.tkRet = 0;    
       if (e.tkRet) { const B = c.tkEB || (c.tkEB = TKgen.foeBase(c)), dx = B[0] + ((e.ph | 0) % 5 - 2) * 26 - e.x, dy = B[1] + ((e.ph | 0) % 3 - 1) * 22 - e.y, d = Math.hypot(dx, dy); if (c.sgm && G.TK.SG && G.TK.SG.blocked(c, e, B[0], B[1])) e.tkRet = 2;
         if (e.tkRet === 1) { e.t++; if (e.flash > 0) e.flash--; e.kb = 0; if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } if (d > 30) { e.face = Math.sign(dx) || e.face; G.tryMove(e, dx / d * tU.sp, dy / d * tU.sp * 0.75); } else e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.0005); return; } } }
     if (!T) return oni0(e);
     e.t++; if (e.flash > 0) e.flash--;
-    if (T.mp) { if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } const mx = T.x - e.x, my = T.y - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); if (Math.hypot(mx, my) > 8) G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * 1.05 : 0, Math.abs(my) > 6 ? Math.sign(my) * 0.65 : 0); if (T.cross) T.cross(e); return; }    
+    if (T.mp) { if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } const mx = T.x - e.x, my = T.y - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); if (Math.hypot(mx, my) > 8) G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * (e.tkGen ? 2 : 1.05) : 0, Math.abs(my) > 6 ? Math.sign(my) * (e.tkGen ? 1.3 : 0.65) : 0); if (T.cross) T.cross(e); return; }    
     if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     G.enemyDebStep && G.enemyDebStep(e);
     if (T.push) { const r = T.push, sl = e.slot | 0; e.x += (r.x - r.face * (60 + (sl % 2) * 26) - e.x) * 0.25; e.y += (r.y + (sl < 2 ? -14 : 14) - e.y) * 0.25; e.face = r.face; e.st = 'walk'; return; }
     const rg = isR(e), bx = G.bodyX(e), reach = tU ? (rg ? tU.reach : tU.reach + (T.r || 14)) : rg ? 230 : (T.r || 20) + 34 + bx, dx = T.x - e.x, dy = T.y - e.y, dd = Math.hypot(dx, dy * 1.4);
-    const slow = abatisSlow(c, e);
+    const slow = abatisSlow(c, e) * (c.tk && c.sgm && c.sgm.mine === 1 ? webK(c, 0, e) : 1); if (c.tk && tU && e.cd > 0 && ((e.tks && e.tks.as < 1 && Math.random() < 1 / e.tks.as - 1) || (c.fbuf && c.fbuf.spd > 0 && G.t % 3 === 0))) e.cd--;
     let wp = null; if (T.base && e.wpath) { const B = c.M.base; while (e.wi < e.wpath.length) { const q = e.wpath[e.wi]; if (Math.hypot(q[0] - e.x, (q[1] - e.y) * 1.4) < 50 || Math.hypot(e.x - B.x, (e.y - B.y) * 1.4) < Math.hypot(q[0] - B.x, (q[1] - B.y) * 1.4)) e.wi++; else break; } if (e.wi < e.wpath.length) wp = e.wpath[e.wi]; }    
     if (e.st === 'walk' && wp) { const mx = wp[0] - e.x, my = wp[1] - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); e.cd--; const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * sp : 0, Math.abs(my) > 6 ? Math.sign(my) * sp * 0.6 : 0); }
     else if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd--;
@@ -6000,7 +6160,7 @@ try{(function(){
     if (e.wo === 'ladder') { if (e.st === 'dead') return; e.flash = 8; e.hits--; e.hp = Math.max(0, e.hits); if (e.hits <= 0) { e.st = 'dead'; e.t = 0; G.UI.toast('攻城梯被打壞・牆上的忍者跳下來了'); jumpDown(e); } return; }
     if (e.cart && e.cart.st !== 'dead' && e.cart.hp > 0) { const ax = opt && opt.party ? (opt.src ? opt.src.x : e.x - opt.party.face * 50) : H.x; if ((ax - e.cart.x) * e.cart.face > 0) { mult *= 0.15; if (G.t % 20 === 0) G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) - 14, v: '擋', t: 0 }); } }
     const was = e.st; dmg0(e, mult, big, fc, opt);
-    if (e.kz && e.st === 'dead' && was !== 'dead' && K.c && !K.c.done && !e.wo) { const c = K.c; c.rice += Math.round(e.elite ? 60 + (gu('rice') >= 10 ? 50 : 0) : 18); c.kills++; if (e.elite) c.gk += 3; if (Math.random() < 0.14 || (e.elite && gu('loot') >= 3)) c.bags.push({ x: e.x, y: e.y, t: 0 });
+    if (e.kz && e.st === 'dead' && was !== 'dead' && K.c && !K.c.done && !e.wo) { const c = K.c; c.rice += c.tk ? (e.tkSum ? 0 : e.elite ? 12 : 2) : Math.round(e.elite ? 60 + (gu('rice') >= 10 ? 50 : 0) : 18);     c.kills++; if (e.elite) c.gk += 3; if (Math.random() < 0.14 || (e.elite && gu('loot') >= 3)) c.bags.push({ x: e.x, y: e.y, t: 0 });
       if (Math.random() < (e.kzBoss ? 1 : e.elite ? 0.35 : 0.04) * (gu('loot') >= 6 ? 2 : 1) || (gu('loot') >= 10 && (e.kzBoss || e.boss))) c.bags.push({ x: e.x + 12, y: e.y + 4, t: 0, it: rnd(IK) }); }    
   };
 
@@ -6028,14 +6188,14 @@ try{(function(){
   G.BOSS.hurtX = (u, d, e, m) => { if (K.c && K.c.tk && e && e.tks && u.tks) { K.XD = Math.max(1, Math.round(TKS.dmg(e, u.tks) * K.genK() * Math.max(1, Math.min(2.5, m || 1)))); try { return hurtUnit(u, d, e); } finally { K.XD = 0; } } return hurtUnit(u, d, e); };    
   K.vis = k => TKgen.vis(k); K.drawBtns = (B, round) => TKgen.drawBtns(B, round);        
   K.XD = 0;    
-  function hurtUnit(u, d, src) { if (u.hp <= 0) return; const c = K.c; let k = 1; if (u.tks && c && c.tk) d = K.XD ? K.XD : src && src.tks ? TKS.dmg(src, u.tks) * (src.tkGen ? K.genK() : 1) : d * 100 / (100 + (u.tks.def || 0));    
+  function hurtUnit(u, d, src) { if (u.hp <= 0) return; const c = K.c; let k = 1; if (u.tks && c && c.tk) d = K.XD ? K.XD : src && src.tks ? TKS.dmg(src, u) * (src.tkGen ? K.genK() : 1) : d * 100 / (100 + (u.tks.def || 0));    
     if (c) { for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0 && inZ(b, u.x, u.y, 90)) { k = Math.min(k, bamK(b)); }
       const ts = uT('shield', 'A'); if (k === 1 && u.k !== 'shield' && ts) for (const s of c.units) if (s.k === 'shield' && s.hp > 0 && Math.hypot(s.x - u.x, s.y - u.y) < tv(ts, 70, 100, 130, 0)) { k = tv(ts, 0.5, 0.4, 0.3, 1); break; } }
     if (u.tkSh > G.t) k *= 0.6;    
     if (u.inv > 0) return; if (Math.random() < uEv(c, u.k)) { G.NUMS.push({ x: u.x, y: u.y - HH() * S(u.y) - 8, v: '閃', t: 0 }); return; } k *= uDr(c, u.k); if (c && buf(c, 'dr')) k *= 0.7; const L = lvU(u.k);
     const tf = u.k === 'shield' ? uT('shield', 'B') : 0; if (tf) { k *= tv(tf, 0.7, 0.55, 0.45, 1); if (tf >= 6 && src && !src.boss && Math.random() < 0.25) src.stun = Math.max(src.stun || 0, 60); if (tf >= 10 && src && src.st !== 'dead' && !RANGED.has(src.type) && c) G.damageOni(src, 1, false, false, hitOpt(c, src, d * 0.2 / refHp(c), -(src.face || 1), u)); }
     const tq = u.k === 'spear' ? uT('spear', 'A') : 0; if (tq && u.hp < u.hpMax * (tq >= 10 ? 0.6 : 0.3)) k *= tq >= 6 ? 0.33 : 0.5;    
-    u.hp -= d * k; u.fl = 8; if (u.st !== 'atk' && !tf) { u.st = 'hurt'; u.t = 0; }    
+    u.hp -= d * k; if (u.tks && c && c.tk && src) aftHit(src.tks ? src : null, u, d * k); u.fl = 8; if (u.st !== 'atk' && !tf) { u.st = 'hurt'; u.t = 0; }    
     if (u.hp <= 0 && c) { const rp = c.st.find(b => b.k === 'ricepile' && b.hp > 0 && bA(b, 'B') && (b.rev || 0) < (bt(b, 'B') >= 6 ? 2 : 1)); if (rp) { rp.rev = (rp.rev || 0) + 1; u.hp = u.hpMax * (bt(rp, 'B') >= 10 ? 1 : 0.5); u.x = rp.x + R(-30, 30); u.y = rp.y + 26; u.inv = 120; u.st = 'walk'; u.t = 0; healMote(u.x, u.y); VX.ring && VX.ring({ x: u.x, y: u.y, r1: 1, life: 20, col: '150,230,150', lw: 0.1 }); return; } }    
     if (u.hp <= 0) { u.hp = 0; u.st = 'dead'; u.t = 0; } }
   const bamK = b => tv(bt(b, 'A'), 0.5, 0.2, 0.2, Math.max(0.55, 0.7 - 0.02 * bgN('bamboo', b.up)));    
@@ -6051,15 +6211,20 @@ try{(function(){
      
     if ((u.sq && u.sq.ord || 'atk') === 'atk') { let bo = null, bod = 1e9; for (const e of G.E) { if (!e.kz || !e.wo || e.st === 'dead' || e.wo === 'ladder' && !u.U.rg && wallN(e)) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d < bod) { bod = d; bo = e; } } if (bo) return bo; }
     return null; }
+   
+  const noOrd = (c, u) => !!c.tk && !K.ordAll && !!u.sq && !u.sq.tkR && !u.sq.man && !((c.tk.gens || []).find(g => g.n && g.n === u.sq.gen) || {}).ord;
   function stepUnits(c) { const done = c.done;
     for (const u of c.units) { u.t++; if (u.fl > 0) u.fl--; if (u.inv > 0) u.inv--; if (u.alpha < 1 && u.hp > 0) u.alpha = Math.min(1, u.alpha + 0.06);
       if (u.st === 'dead') { u.alpha = Math.max(0, 1 - u.t / 50); continue; }
       if (u.st === 'hurt') { if (u.t > 14) { u.st = 'walk'; u.t = 0; } continue; }
-      if (done) { u.st = 'walk'; continue; }
-      const U = u.U; if (!u.tg || u.tg.st === 'dead' || u.tg.hp <= 0 || (c.tk ? G.t % 30 === (u.j * 7 + (u.sq && u.sq.i || 0) * 3) % 30 : G.t % 20 === (u.j * 5) % 20)) u.tg = targetFor(c, u);    
-      if (c.sgm && u.st === 'walk') { const v = G.TK.SG.via(c, u, u.tg); if (v && v.mp) { u.mv = 1; G.troopWalk(u, v.x, v.y, U.sp); if (v.cross) v.cross(u); continue; } if (v) u.tg = v; }    
+      if (done) { u.st = 'walk'; if (c.mo9 && c.mo9.endT && c.mo9.lose === 0) MO.flee(c, 0, u, 2.2, 500); else u.mv = 0; continue; } if (u.tkFl > G.t) { MO.flee(c, 0, u, u.U.sp); continue; } if (u.frz > 0) { u.frz--; u.mv = 0; continue; }    
+      const U = u.U; if (!u.tg || u.tg.st === 'dead' || u.tg.hp <= 0 || (c.tk ? G.t % 30 === (u.j * 7 + (u.sq && u.sq.i || 0) * 3) % 30 : G.t % 20 === (u.j * 5) % 20)) { u.tg = targetFor(c, u); const bn = c.tk && c.sgm && G.TK.SG.near(c, u, 'banner', 220); if (bn && bn.ge && bn.ge.st !== 'dead' && (u.sq.ord || 'atk') === 'atk') u.tg = bn.ge; }        
+      if (c.tk && !u.tkRet && (u._sal || (noOrd(c, u) && CM.on(c, 0)))) { if (u._cz === undefined || G.t % 15 === (u._cn || 0) % 15) u._cz = (u._sal ? G.TK.SG.salGo(c, u) : CM.go(c, 0, u, U.rg)) || null; const z = u._cz; if (z && z.tg && z.tg.hp > 0 && z.tg.st !== 'dead') u.tg = z.tg; else if (z && z.mp && u.st === 'walk') { u.mv = 1; u.cd--; if (Math.hypot(z.x - u.x, z.y - u.y) > 14) G.troopWalk(u, z.x, z.y, U.sp * mvB(c, u)); else u.mv = 0; continue; } }    
+      if (c.sgm && c.sgm.mine === 1 && noOrd(c, u) && !u._sal && u.st === 'walk' && u.x < G.TK.BAT.LX(c.sgm.sg.lines[0], u.y) - 60) { const p9 = G.TK.SG.genPost(c, u, u.j | 0); if (!p9[2] && !(u.tg && dist(u, u.tg) < 90)) { u.mv = 1; u.cd--; G.troopWalk(u, p9[0], p9[1], U.sp * mvB(c, u)); continue; } }    
       const od = u.sq.ord || 'atk';    
-      if (od === 'back') u.tg = null; else if (u.tg && od !== 'atk') { const ax = od === 'hold' ? u.sq.hx : LD().x, ay = od === 'hold' ? u.sq.hy : LD().y; if (Math.hypot(u.tg.x - ax, (u.tg.y - ay) * 1.4) > (od === 'hold' ? 170 : 230)) u.tg = null; }
+      if (u.tg && c.sgm && noOrd(c, u) && !u._sal && !U.rg && G.TK.SG.outFar(c, u.tg)) u.tg = null;    
+      if (od === 'back') u.tg = null; else if (u.tg && od !== 'atk') { const ax = od === 'hold' ? u.sq.hx : LD().x, ay = od === 'hold' ? u.sq.hy : LD().y; if (Math.hypot(u.tg.x - ax, (u.tg.y - ay) * 1.4) > (od === 'hold' ? 170 : 230)) u.tg = null; }    
+      if (c.sgm && u.st === 'walk') { const v = G.TK.SG.via(c, u, u.tg); if (v && v.mp) { u.mv = 1; G.troopWalk(u, v.x, v.y, U.sp * mvB(c, u)); if (v.cross) v.cross(u); continue; } if (v) u.tg = v; }    
       const e = u.tg, rg = U.rg, reach = e ? (rg ? U.reach * (1 + (towerNear(c, u) ? 0.3 : 0) + (u.k === 'gun' ? tv(uT('gun', 'B'), 0.3, 0.45, 0.45, 0) : 0) + (u.k === 'gun' && bamGun(c, u) < 0.6 ? 0.3 : 0)) : U.reach + G.bodyX(e)) : 0;
       u.spk = spdK(c, u);
       if (u.st === 'walk') { u.cd--;
@@ -6067,12 +6232,13 @@ try{(function(){
            
           const cx = (u.j % 4 - 1.5) * 48, ry = Math.floor(u.j / 4) * 34;    
           let hx = B.x + (c.M.gate ? (u.sq.i % 3 - 1) * 210 + cx : 220 + cx + (Math.floor(u.sq.i / 3) % 3) * 210), hy = B.y + (c.M.gate ? 110 + (u.sq.i % 2) * 80 : 60 + (u.sq.i % 3) * 80) + ry;
-          if (od === 'hold') { hx = u.sq.hx + cx; hy = u.sq.hy + ry - 17; } else if (od === 'follow') { hx = LD().x - (LD().face || 1) * (110 + (u.sq.i % 3) * 60) + cx; hy = LD().y + (u.sq.i % 2 ? 40 : -40) + ry; }
+          if (od === 'hold') { hx = u.sq.hx + cx; hy = u.sq.hy + ry - 17; } else if (od === 'follow') { hx = LD().x - (LD().face || 1) * (110 + (u.sq.i % 3) * 60) + cx; hy = LD().y + (u.sq.i % 2 ? 40 : -40) + ry; } else if (c.tk && od === 'back') { hx = B.x + 70 + cx * 0.8 + (u.sq.i % 3) * 54; hy = B.y + (u.sq.i % 5 - 2) * 48 + ry * 0.6; }     else if (c.sgm && c.sgm.mine === 1) { const q = G.TK.SG.wallPost(c, u.sq.i, u.j | 0); hx = q[0]; hy = q[1]; }
           if ((od === 'back' || (od === 'hold' && Math.hypot(u.sq.hx - c.M.base.x, u.sq.hy - c.M.base.y) < 200)) && Math.hypot(u.x - hx, u.y - hy) < 60) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * (c.tk ? 0.0005 : 0.004));    
-          G.troopWalk(u, hx, hy, U.sp); continue; }
+          if (c.sgm) { const v = G.TK.SG.via(c, u, { x: hx, y: hy }, 1); if (v) { if (v.mp && !v.hold) { u.mv = 1; G.troopWalk(u, v.x, v.y, U.sp * mvB(c, u)); if (v.cross) v.cross(u); } else u.mv = 0; continue; } }    
+          G.troopWalk(u, hx, hy, U.sp * mvB(c, u)); continue; }
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;     } }
-        else { u.mv = 1; const sp = U.sp * (u.spk || 1);    
+        else { u.mv = 1; const sp = U.sp * (u.spk || 1) * mvB(c, u);    
           let ax, ay; const ln = ((u.j | 0) + (u.sq.i | 0)) % 3 - 1;
           if (rg) { const n = Math.max(1, dd), k = reach * 0.85 / n; ax = e.x - dx * k; ay = e.y - dy * k + ln * 14; }
           else { const side = Math.sign(-dx) || -1; ax = e.x + side * Math.max(20, reach * 0.75); ay = e.y + ln * 18; }
@@ -6089,7 +6255,7 @@ try{(function(){
       if (d >= ((!a.mv && !b.mv && a.st === 'walk' && b.st === 'walk') ? 30 : SEP)) continue; const n = d > 0.01 ? [dx / d, dy / d] : [Math.random() - 0.5, Math.random() - 0.5], p = (SEP - d) * 0.25;
       const ax = a.x - n[0] * p, ay = a.y - n[1] * p / 1.4, bx = b.x + n[0] * p, by = b.y + n[1] * p / 1.4; if (SC.walkable(ax, ay)) { a.x = ax; a.y = ay; } if (SC.walkable(bx, by)) { b.x = bx; b.y = by; } } }
   const towerNear = (c, u) => c.st.some(b => b.k === 'tower' && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) < 90);
-  function cdOf(c, u) { const sp = 1 / ((buf(c, 'spd') ? 1.3 : 1) * (buf(c, 'rally') ? 1.3 * cmdK() : 1) * (1 + (ugOf(u.k).spd || 0) / 100 * ugN(c, u.k)) * aspK(c, u)); return Math.round(cdOf0(c, u) * sp); }
+  function cdOf(c, u) { const sp = 1 / ((buf(c, 'spd') ? 1.3 : 1) * (buf(c, 'rally') ? 1.3 * cmdK() : 1) * (1 + (ugOf(u.k).spd || 0) / 100 * ugN(c, u.k)) * aspK(c, u)); return Math.round(cdOf0(c, u) * sp * ((u.tks && u.tks.as) || 1)); }
    
   function aspK(c, u) { let a = (c.buf && c.buf.aspd10 > c.t) ? 1.3 : 1; for (const b of c.st) if (b.k === 'brazier' && b.hp > 0 && bA(b, 'B') && Math.hypot(b.x - u.x, b.y - u.y) < braR(b)) a = Math.max(a, bt(b, 'B') >= 6 ? 1.3 : 1.2);
     if (uT('samurai', 'A') >= 10 && c.units.some(s => s.k === 'samurai' && s.hp > 0 && s !== u && Math.hypot(s.x - u.x, s.y - u.y) < 160)) a *= 1.2; return Math.min(1.6, a); }
@@ -6165,7 +6331,7 @@ try{(function(){
   function breakStruct(c, b) { b.hp = 0; b.dead = G.t; obst(b, false); G.FX.push({ k: 'dust', x: b.x, y: b.y, t: 0, life: 26 }); VX.s2('fx_debris', { x: b.x, y: b.y - 10, k: 1, life: 30 }); if (c) G.UI.toast(DEF[b.k].n + '被打壞了'); }
   function stepStructs(c) { TRN = 0; for (const b of c.st) { if (b.hp <= 0) continue; b.t++; if (b.fl > 0) b.fl--; if (b.inv > 0) b.inv--;
       const gunT = bt(b, 'B');
-      if (b.k === 'tower' && b.t % (gunT ? 110 : 70) === 0) { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.delay <= 0 && !e.wo && (revealed(c, e) || wallN(e)) && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < 440 * bgK('tower', 'rng', b.up) * (gunT >= 10 ? 1.3 : 1)).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
+      if (b.k === 'tower' && b.t % Math.round((gunT ? 110 : 70) * (1 - TVL(0, 'towerCd'))) === 0) { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.delay <= 0 && !e.wo && (revealed(c, e) || wallN(e)) && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < 440 * bgK('tower', 'rng', b.up) * (gunT >= 10 ? 1.3 : 1)).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
         const ta = bt(b, 'A');
         for (let j = 0; j < Math.min(L.length, archN(b)); j++) { const e = L[j]; { const nk = kzImg('tower_back') ? HH() * S(b.y) / 420 : 0, na = archN(b), fx = nk ? b.x - 53 * nk + (j - (na - 1) / 2) * 62 * nk + (Math.sign(e.x - b.x) || 1) * 10 * nk : b.x + (j - 1) * 10, fy = nk ? b.y - 510 * nk - HH() * S(b.y) * 0.3 : b.y - HH() * 1.55 * S(b.y); tracer(fx, fy, e.x, e.y - 20, gunT ? 'gun' : ta ? 'fire' : 'arrow'); } b.shot = G.t; b.aim = Math.sign(e.x - b.x) || 1;
           const pk = gunT ? 2.2 * capM(gunT >= 6 && (e.elite || e.boss) ? 2 : 1) : 1; G.damageOni(e, 1, false, false, hitOpt(c, e, 0.11 * dm(b) * (1 + 0.4 * (b.gar || 0)) * pk, Math.sign(e.x - b.x) || 1, b)); if (ta) e.kzBurn = Math.max(e.kzBurn || 0, 180);
@@ -6181,15 +6347,15 @@ try{(function(){
           if (ta >= 10 && Math.random() < 0.6) { shell(tx + R(-40, 40), ty + R(-15, 15), 70); const q = second(); shell(q[0], q[1], 84); } } }    
       if (b.k === 'oil') oilStep(c, b); }
     for (const f of c.fx) { f.t++; if (f.step && f.t >= 0) f.step(f); if (f.t === f.life && f.done) f.done(); } c.fx = c.fx.filter(f => f.t <= f.life);
-    if (c.t % 60 === 0) for (const b of c.st) if (b.k === 'ricepile' && b.hp > 0) { const r = riceR(b), k = adj(b) * bgK('ricepile', 'heal', b.up) * (bt(b, 'A') >= 10 ? 2 : 1);    
+    if (c.t % 60 === 0) for (const b of c.st) if (b.k === 'ricepile' && b.hp > 0) { const r = riceR(b), k = adj(b) * bgK('ricepile', 'heal', b.up) * (bt(b, 'A') >= 10 ? 2 : 1) * (1 + TVL(0, 'healK'));    
       for (const u of c.units) if (u.hp > 0 && Math.hypot(u.x - b.x, u.y - b.y) < r) { if (u.hp < u.hpMax) healMote(u.x, u.y); u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.01 * k); }
       if (H.hp > 0 && H.hp < H.hpMax && Math.hypot(H.x - b.x, H.y - b.y) < r) { healMote(H.x, H.y); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * k); }    
       if (G.PARTY) for (const P of G.PARTY.list) if (P.st !== 'down' && P.hp < P.hpMax && Math.hypot(P.x - b.x, P.y - b.y) < r) { healMote(P.x, P.y); P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.01 * k); }
       if (Math.hypot(H.x - b.x, H.y - b.y) < r) { if (H.hp < H.hpMax) healMote(H.x, H.y); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.005 * k); } }
   }
-  const canR = b => 120 * bgK('cannon', 'rad', b.up) * (bt(b, 'A') >= 6 ? 1.5 : 1), canD = b => 0.35 * bgK('cannon', 'dmg', b.up) * (bA(b, 'A') ? 0.75 : 1);
+  const canR = b => 120 * bgK('cannon', 'rad', b.up) * (bt(b, 'A') >= 6 ? 1.5 : 1), canD = b => 0.35 * bgK('cannon', 'dmg', b.up) * (bA(b, 'A') ? 0.75 : 1) * (1 + TVL(0, 'cannonDmg'));
   const archN = b => (bt(b, 'B') ? 1 : 2) + (bt(b, 'A') >= 6 ? 1 : 0) + (b.gar || 0);
-  const oilD = b => 0.05 * bgK('oil', 'dmg', b.up), oilCd = b => (bA(b, 'A') ? (bt(b, 'A') >= 6 ? 12 : 20) : 15) * 60, oilR = b => 100 * (bt(b, 'B') >= 6 ? 1.5 : 1), oilL = b => 300 + (bt(b, 'B') >= 10 ? 600 : 0);
+  const fireK = i => (TVL(1 - i, 'fireImm') ? 0 : 1 + TVL(i, 'fireDmg')), oilD = b => 0.05 * bgK('oil', 'dmg', b.up) * fireK(0), oilCd = b => (bA(b, 'A') ? (bt(b, 'A') >= 6 ? 12 : 20) : 15) * 60, oilR = b => 100 * (bt(b, 'B') >= 6 ? 1.5 : 1), oilL = b => 300 + (bt(b, 'B') >= 10 ? 600 : 0);
    
   function oilStep(c, b) { if (b.cd > 0) { b.cd--; return; } const e = G.E.find(q => q.kz && q.st !== 'dead' && !q.wo && q.delay <= 0 && Math.hypot(q.x - b.x, (q.y - b.y) * 1.6) < 46); if (e) ignite(c, b, 0); }
    
@@ -6201,8 +6367,8 @@ try{(function(){
     c.fx.push({ k: 'firez', ours: 1, x, y, t: 0, life, step(f) { if (f.t % 10 === 0) VX.s2('fx_burn', { x: x + R(-r, r) * 0.8, y: y + R(-r, r) * 0.3, k: 0.55, life: 24 });
         if (f.t % 30 === 0) for (const q of G.E) if (q.kz && q.st !== 'dead' && q.wo !== 'ladder' && Math.hypot(q.x - x, (q.y - y) * 1.8) < r) G.damageOni(q, 1, false, false, hitOpt(c, q, dk2, Math.sign(q.x - x) || 1, b)); },
       draw(f) { const a = Math.min(1, (f.life - f.t) / 40) * 0.35; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,120,40,' + a + ')'; ctx.beginPath(); ctx.ellipse(x, y, r, r / 1.8, 0, 0, 6.283); ctx.fill(); ctx.restore(); } }); }
-  function stepBags(c) { for (const b of c.bags) { b.t++; if (!b.got && Math.hypot(LD().x - b.x, (LD().y - b.y) * 1.5) < 42) { if (b.it) { if (c.items.length >= 3) { b.got = 1; c.rice += 100; G.NUMS.push({ x: b.x, y: b.y - 30, v: (ITEM[b.it] || { n: '道具' }).n + '→兵糧 +100', t: 0 }); continue; }     b.got = 1; c.items.push(b.it); G.NUMS.push({ x: b.x, y: b.y - 30, v: ITEM[b.it].n, t: 0 }); continue; }
-      b.got = 1; c.rice += 45; G.NUMS.push({ x: b.x, y: b.y - 30, v: '兵糧 +45', t: 0 }); } }
+  function stepBags(c) { for (const b of c.bags) { b.t++; if (!b.got && Math.hypot(LD().x - b.x, (LD().y - b.y) * 1.5) < 42) { if (b.it) { if (c.items.length >= 3) { b.got = 1; const g9 = c.tk ? 20 : 100; c.rice += g9; G.NUMS.push({ x: b.x, y: b.y - 30, v: (ITEM[b.it] || { n: '道具' }).n + '→兵糧 +' + g9, t: 0 }); continue; }     b.got = 1; c.items.push(b.it); G.NUMS.push({ x: b.x, y: b.y - 30, v: ITEM[b.it].n, t: 0 }); continue; }
+      b.got = 1; const g9 = c.tk ? 10 : 45; c.rice += g9; G.NUMS.push({ x: b.x, y: b.y - 30, v: '兵糧 +' + g9, t: 0 }); } }
     c.bags = c.bags.filter(b => !b.got && b.t < (b.it ? 3600 : 1800)); }
    
   function towerArchers(b) { const un = G.enemyUnit(bt(b, 'B') ? 'ashigun' : 'ashiyumi') || G.enemyUnit('ashiyumi'); if (!un) return; const X = un.act, at = X.attack || X.atk, id = X.idle || X.walk; if (!id) return;
@@ -6224,7 +6390,7 @@ try{(function(){
     for (let j = 0; j < n; j++) { const firing = at && dt < A.dur(at), rec = firing ? at : id, fr = firing ? A.frameAt(at, dt + j * 60) : rec.f[0]; A.draw(un, fr, cx + (j - (n - 1) / 2) * 62 * k, fy - (j % 2) * 4 * k, base * (rec.k || 1), face < 0, 1); } }
   function drawStruct(b) { const D = DEF[b.k], s = b.y; let fi = 0, n = D.s;
     if (b.hp <= 0) { if (b.k === 'brazier') n = 'war_brazier_out'; else fi = 2; }
-    else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = G.t - (b.fireT || -99) < 14 ? 1 : 0; else if (b.hp < b.hpMax * 0.5) fi = 1;
+    else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = 0;   else if (b.hp < b.hpMax * 0.5) fi = 1;
     const a = b.hp <= 0 ? Math.max(0.35, 1 - (G.t - b.dead) / 600) : 1;
     const rc = b.k === 'cannon' && b.hp > 0 ? Math.max(0, 14 - (G.t - (b.fireT || -99))) * 0.5 * -(b.face || 1) : 0;    
     if (b.k === 'oil') n = b.hp > 0 && b.cd > 0 ? 'war_oil_used' : 'war_oil';
@@ -6277,9 +6443,9 @@ try{(function(){
       if (e.bb && e.enc && e.enc.foe && e.hp < e.hpMax) { const w = 64; ctx.fillStyle = 'rgba(10,6,6,.8)'; ctx.fillRect(e.x - w / 2 - 1, y + 5, w + 2, 6); ctx.fillStyle = '#d8503c'; ctx.fillRect(e.x - w / 2, y + 6, w * Math.max(0, e.hp) / e.hpMax, 4); }    
       ctx.restore(); } };
   function drawObj(e) { if (e.alpha <= 0) return; const a = e.alpha; if (e.sgo) return;    
-    if (e.wo === 'ram') VX.draw2(ctx, 'war_ram', e.mv ? Math.floor(G.t / 7) % 6 : 0, e.x, e.y, 1.25, { a, flip: e.face < 0 });
+    if (e.wo === 'ram') VX.draw2(ctx, 'war_ram', e.st === 'dead' ? 5 : e.hp < e.hpMax * 0.5 ? 4 : e.mv ? Math.floor(G.t / 7) % 4 : 0, e.x, e.y, 1.25, { a, flip: e.face < 0 });
     else if (e.wo === 'cart') VX.draw2(ctx, e.st === 'dead' ? 'war_bamboo_cart_destroyed' : 'war_bamboo_cart', e.mv ? Math.floor(G.t / 8) % 4 : 0, e.x, e.y, 1.05, { a, flip: e.face < 0 });
-    else if (e.wo === 'ecannon') { VX.draw2(ctx, 'war_cannon', e.fT > 340 ? 1 : 0, e.x, e.y, 1.05, { a, flip: true }); }
+    else if (e.wo === 'ecannon') { VX.draw2(ctx, 'war_cannon', e.st === 'dead' ? 1 : 0, e.x + (e.fT > 340 ? (e.fT - 340) * 0.3 : 0), e.y, 1.05, { a, flip: true }); }
     else if (e.wo === 'ladder') { if (e.st === 'dead') VX.draw2(ctx, 'war_ladder_b', 0, e.x, e.y + 6, 0.32, { a }); else VX.draw2(ctx, 'war_ladder_a', 0, e.x, e.y, 0.66, { a }); }
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 14; VX.draw2(ctx, e.wo === 'ram' ? 'war_ram' : e.wo === 'cart' ? 'war_bamboo_cart' : e.wo === 'ladder' ? 'war_ladder_a' : 'war_cannon', 0, e.x, e.y, e.wo === 'ram' ? 1.25 : e.wo === 'ladder' ? 0.66 : 1.05, { add: 1, flip: e.wo !== 'ladder' && e.face < 0 }); ctx.restore(); }
     if (e.st !== 'dead' && e.hp < e.hpMax) { const s = S(e.y), w = 54 * s, y = e.y - (e.wo === 'ladder' ? 150 : 80) * s; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); } }
@@ -6413,14 +6579,14 @@ try{(function(){
      
     let J = null, ld = 0; const PG = {}, TC = new Map(), LUT = {}, L = [], TKW = []; let clk = -1, DRY = null;
     const v9 = () => '?v=' + (G.VER || '');
-    let CN9 = 0, NEED = {}, RC = null, J9 = null, ldF = 0, SQ = Promise.resolve();    
+    let CN9 = 0, NEED = {}, RC = null, J9 = null, ldF = 0, SQN = 0; const SQ = [0, 1].concat(G.DEV === 'pc' ? [2] : []).map(() => Promise.resolve()), RQ = {};        
     const slimOff = () => { NEED = {}; WANT = {}; for (const k of Object.keys(PG)) if (PG[k].sub) { const m = PG[k].im; delete PG[k]; if (m && m.close) m.close(); } };
     const load = lite => { if (!lite) { ldF = 1; slimOff(); } if (J) { if (!lite) { page('m0'); page('m1'); } } if (!J9) { J9 = {}; fetch('a/tk/bossfx.json' + v9()).then(r => r.ok ? r.json() : {}).then(j => { J9 = j; J9.$ = 1; }).catch(() => { J9.$ = 1; }); } if (ld) return; ld = 1; fetch('a/tk/fx.json' + v9()).then(r => r.json()).then(j => { J = j; if (ldF) { page('m0'); page('m1'); page('slash0'); } }).catch(() => { ld = 0; }); };
     
 
     function slim(n) { const old = PG[n], set = new Set(NEED[n]), g = { im: null, ok: 0, u: G.t, k: 1, sub: new Map(), set }, url = 'a/tk/fx_' + n + '.webp' + v9(), live = () => NEED[n] && (PG[n] === g || PG[n] === old); if (old) old.nx = g; else PG[n] = g;
       const bl = fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }); bl.catch(() => 0);    
-      SQ = SQ.then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
+      const q9 = SQN++ % SQ.length; SQ[q9] = SQ[q9].then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
         const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; return i; }, () => c); })
         .then(i => { if (!live()) { i.close && i.close(); return; } const o = PG[n]; g.im = i; g.ok = 1; PG[n] = g; if (o && o !== g && o.im && o.im.close) o.im.close(); })).catch(() => { if (PG[n] === g) { delete NEED[n]; delete PG[n]; page(n); } else if (old) old.nx = null; }); return PG[n]; }
      
@@ -6521,14 +6687,14 @@ try{(function(){
      
     const dry = Q => { if (!SC.def) return []; const D0 = DRY, S9 = new Set(); S9.n = {}; DRY = S9; try { for (const q of Q) { if (isHero(q.n)) continue; const s = { x: 0, y: H.y, face: 1 }, t = { x: 200, y: H.y, hp: 1 }; for (let i = 0; i < 3; i++) nat(q, s, t, i, [t], 1); const K0 = kitOf(q); if (K0) for (const sk of K0.sk) { const m = sk.mv && MV[sk.mv]; if (m) m.f(env(q, s, { lv: sk.lv || 1, T: [t, t, t], tg: t, me: 1 }), sk.lv || 1); } } } catch (x) { console.warn('tkfx prep', x); } finally { DRY = D0; }
       const L9 = Object.keys(S9.n).sort((a, b) => S9.n[b] - S9.n[a]).slice(0, G.DEV === 'pc' ? 13 : 9); for (const k of L9) page(k); for (const k of S9) if (!TC.has(k)) TKW.push(k.split('|')); return L9; };    
-    const prep = c => { load(); if (!J || !G.TK.CARDS || !G.TK.CARDS.ok) return false; dry((c.tk.gens || []).filter(x => !x.anon).concat(c.tk.fg || []).map(g => g.kcd || g.ref ? g : { n: g.n })); return true; };
+    const want = L9 => { if (J) for (const n of L9) for (const F of (J.s[n] || [])[3] || []) page(J.s[n][0] + F[0]); }, prep = c => { load(); if (!J || !G.TK.CARDS || !G.TK.CARDS.ok) return false; want(['uSound', 'uAegis', 'fTall', 'uWard', 'aPhase', 'lEmp', 'uShi', 'tHit', 'tIza', 'eWard', 'FI4', 'dMist', 'dBind', 'lWing', 'fRage', 'tpA2']);     dry((c.tk.gens || []).filter(x => !x.anon).concat(c.tk.fg || []).map(g => g.kcd || g.ref ? g : { n: g.n })); return true; };
      
     const loadFor = async names => { load(); const w = async (f, n) => { while (n-- > 0 && !f()) await new Promise(r => setTimeout(r, 60)); return f(); }; await w(() => J && G.TK.CARDS && G.TK.CARDS.ok && PG.m0 && PG.m0.ok, 160); if (!J) return; const L9 = dry(names.map(n => ({ n }))); await w(() => L9.every(k => !PG[k] || PG[k].ok), 160); };
     const prepOk = () => Object.values(PG).every(g => g.ok);
     
 
 
-    const SBK = e => KH(e.y) * Math.max(0.8, Math.min(2.4, e.ratio || e.size || 1)); let useT = -1e9, WANT = {}, wq = [], mobN = 0; const MOBC = ['ktM07', 'ktM04', 'CL1', 'SL6', 'pHit', 'IM1', 'eDust', 'b.star'];    
+    const SBK = e => KH(e.y) * Math.max(0.8, Math.min(2.4, e.ratio || e.size || 1)); let useT = -1e9, WANT = {}, wq = [], mobN = 0, mobT = -1; const MOBC = ['ktM07', 'ktM04', 'CL1', 'SL6', 'pHit', 'IM1', 'eDust', 'b.star'];    
      
     const dryT = T => { const D0 = DRY, S9 = new Set(); S9.n = {}; S9.im = new Set(); DRY = S9; const e = { x: 0, y: H.y, face: 1, size: 1.2 }, o = { x: 0, y: H.y, x1: 300, y1: H.y, r: 1.5, i: 0, n: 3, t: 30, life: 60, at: () => [0, 0] };
       for (const k in T) if (typeof T[k] === 'function') for (let j = 0; j < 6; j++) { o.i = j % 3; o.last = j > 2; try { T[k](env({ n: '' }, e, { me: 1, lv: 1 + j % 3, tot: 1, bk: KH(e.y) * 1.2 }), o); } catch (x) { console.warn('mfx need', k, x); } } DRY = D0; return S9; };
@@ -6536,15 +6702,18 @@ try{(function(){
     const NMX = { 長兄: '鎌鼬長兄', 次兄: '鎌鼬次兄', 三弟: '鎌鼬三弟', 熊靈試影: '熊靈', 爐火試影: '爐火女神', '梟神・夜天梟王': '梟神', '道反之大神・荒魂': '道反之大神', '奧斯林・格雷': '奧斯林', '金狛犬・鏡守': '白虎', '金般若・玉守': '雪', '赤大蛇・劍守': '八岐大蛇', 兀兒德: '赫爾', 薇兒丹蒂: '希格倫', 詩蔻蒂: '赫爾', 大白牛: '封豨', 夔王: '雷獸王' };    
     const ST = { re: 0, dev: 0, get ok() { if (!J) return false; if (ST.dev) return true; let n = 0; for (const k in NEED) { n++; if (!PG[k] || !PG[k].ok) return false; } return n > 0; }, get n() { return L.length; }, get cnt() { return CN9; }, has: n => !!(J && J.s[n]), st: n => (J9 && J9.$st && J9.$st[n]) || null,
       get mem() { let z = 0; for (const k in PG) if (PG[k].im) z += PG[k].im.width * PG[k].im.height * 4; for (const c of TC.values()) z += c.width * c.height * 4; return +(z / 1048576).toFixed(1); }, rec(x) { if (x) { RC = new Set(); return RC; } const r = RC; RC = null; return r; },
-      run(e, lv, fn, o) { useT = G.t; FXP = 1; try { fn(env({ n: NMX[e.name] || e.name }, e, { me: 1, lv, tot: 1, bk: SBK(e), tg: G.BTGT }), o || {}); } catch (x) { console.warn('mfx', x); } FXP = 0; },
+      run(e, lv, fn, o) { if (!J) return; useT = G.t; FXP = 1; try { fn(env({ n: NMX[e.name] || e.name }, e, { me: 1, lv, tot: 1, bk: SBK(e), tg: G.BTGT }), o || {}); } catch (x) { console.warn('mfx', x); } FXP = 0; },
       bx(sh, e, lv, o) { const f = BX[sh]; if (!f) return false; const n0 = CN9; ST.run(e, lv, f, o); if (/^(spark|pre|trail|cue)$/.test(sh)) CN9 = n0; return true; },
-      need(id, T) { if (K.c) return; load(1); useT = G.t; if (!wq.some(q => q[0] === id)) wq.push([id, T]); ST.go(); },
+      need(id, T) { if (K.c) return; if (!RQ[id] || !(WANT[id] || wq.some(q => q[0] === id))) RQ[id] = performance.now(); load(1); useT = G.t; if (!wq.some(q => q[0] === id)) wq.push([id, T]); ST.go(); },
       go() { if (!wq.length || !J || !J9 || !J9.$ || !SC.def) return; for (const [id, T] of wq) { const S9 = new Set((J9[id] || '').split(' ').filter(Boolean)); if (T) { const d = dryT(T); for (const n of d.im) S9.add(n); if (T.$) for (const n of T.$.split(' ')) S9.add(n); for (const k of d) if (!TC.has(k)) TKW.push(k.split('|')); } WANT[id] = S9; } wq = []; setNeed(); },
        
-      get mobOk() { return ST.dev || (ST.ok && !!mobN); }, mobOn: t => { if (ST.dev) return true; const k = 'f:' + t; return WANT[k] ? ST.on(k) : ST.mobOk; },    
+      get mobOk() { return ST.dev || (ST.ok && !!mobN); }, mobOn: t => { if (ST.dev) return true; const k = 'f:' + t; if (!WANT[k] && J && mobT !== G.t) { mobT = G.t; ST.mobs(); } return WANT[k] ? ST.use(k) : ST.mobOk; },    
        
-      rdy: e => { if (ST.dev) return true; if (!J) return false; const c = (e && e.enc) || G.BOSS.enc, id = c && c.id; return id && WANT[id] ? ST.on(id) : ST.ok; },
-      mobs() { if (!J || !J9 || !J9.$ || !SC.def) return load(1); const T = new Set(); for (const e of G.E) if (!e.enc && e.type && e.st !== 'dead' && J9['f:' + e.type]) T.add('f:' + e.type); mobN = T.size; let ch = 0; for (const k of T) if (!WANT[k]) { WANT[k] = new Set(J9[k].split(' ').concat(MOBC)); ch = 1; } if (ch) { for (const k in WANT) if (k[1] === ':' && !T.has(k)) delete WANT[k]; setNeed(); } if (T.size) useT = G.t; },
+      rdy: e => { if (ST.dev) return true; if (!J) return false; const c = (e && e.enc) || G.BOSS.enc, id = c && c.id; return id && (WANT[id] || RQ[id]) ? ST.use(id) : ST.ok; },
+       
+      use: id => ST.on(id) || (!!RQ[id] && !K.c && performance.now() - RQ[id] < 10000),
+      wait: (id, ms) => new Promise(r => { const t0 = performance.now(), f = () => { if (wq.length) try { ST.go(); } catch (x) {} if (ST.on(id) || performance.now() - t0 > (ms || 8000)) r(); else setTimeout(f, 40); }; f(); }),    
+      mobs() { if (!J || !J9 || !J9.$ || !SC.def) return load(1); const T = new Set(); for (const e of G.E) if (!e.enc && e.type && e.st !== 'dead') T.add('f:' + e.type); mobN = T.size; let ch = 0; for (const k of T) if (!WANT[k]) { WANT[k] = new Set((J9[k] || '').split(' ').filter(Boolean).concat(MOBC)); RQ[k] = performance.now(); ch = 1; } if (ch) { for (const k in WANT) if (k[1] === ':' && !T.has(k)) delete WANT[k]; setNeed(); } if (T.size) useT = G.t; },
       free(id) { if (!WANT[id]) return; delete WANT[id]; if (J && !K.c) setNeed(); },
        
       on: (id, w) => { const S9 = WANT[id]; if (!S9) return !!w && wq.some(q => q[0] === id); if (w) return true; if (!J || K.c) return false; for (const n of S9) { const s = J.s[n]; if (s) for (const F of s[3]) { const g = PG[s[0] + F[0]]; if (!g || !g.ok || (g.sub && !g.set.has(F))) return false; } } return true; },
@@ -6589,7 +6758,7 @@ try{(function(){
    
   const foeSees = (c, x, y, r) => G.TK.SG.ours(c).filter(o => o.hp > 0 && !o.eng && Math.hypot(o.x - x, (o.y - y) * 1.4) < r);
   const foePals = () => G.E.filter(e => e.kz && !e.wo && e.st !== 'dead' && e.hp > 0);
-  function foeHit(c, s, o, m) { if (!o || o.hp <= 0) return; K.XD = Math.max(1, Math.round((s.tks && (o.tks || o === H) ? TKS.dmg(s, o === H ? H.tks || {} : o.tks) : 10) * m * (o.tkSh > G.t ? 0.6 : 1) * (s.tkGen && c.units.includes(o) ? K.genK() : 1))); try { G.TK.SG.hurtOurs(c, o, K.XD, s); } catch (x) { console.warn('tk foe hit', x); } finally { K.XD = 0; } }
+  function foeHit(c, s, o, m) { if (!o || o.hp <= 0) return; K.XS = s; K.XD = Math.max(1, Math.round((s.tks && o.tks ? TKS.dmg(s, o) : 10) * m * (o.tkSh > G.t ? 0.6 : 1) * (s.tkGen && c.units.includes(o) ? K.genK() : 1))); try { G.TK.SG.hurtOurs(c, o, K.XD, s); } catch (x) { console.warn('tk foe hit', x); } finally { K.XD = 0; K.XS = null; } }
   function kitCast(c, q, s, k) { try { return kitCast0(c, q, s, k); } finally { FXOFF = false; FXL = 0; FXP = 0; } }
    
   const TOT = { n: [1.3, 1.6, 2.0], u: [2.6, 3.2, 4.0] };    
@@ -6630,9 +6799,10 @@ try{(function(){
   function autoKeys(dir) { const S = G.IN.keys; for (const k of AK) S.delete(k); AK.clear(); if (!dir) return; for (const k of dir) { S.add(k); AK.add(k); } }
   function autoStep(c) { const tk = c.tk; if (!tk.watch || c.done || c.ph === 'prep') { if (AK.size) autoKeys(null); return; }
     if (K.pos && K.pos.tkDummy) { const nx = TKgen.pick(c); if (nx) { tk.swT = 0; TKgen.swap(c, nx); } return; }
-    const u = K.pos || H; if (!u || u.hp <= 0) return autoKeys(null); let tg = null, bd = 1e9;
-    if (u.hp < (u.hpMax || 1) * 0.35 && G.t % 30 === 0 && !(tk.swT > 0)) { const nx = tk.gens.filter(g => !g.anon && !g.on && TKgen.hp(g) > 0.5 && TKgen.unitOf(g)).sort((a, b) => TKgen.hp(b) - TKgen.hp(a))[0]; if (nx) { TKgen.swap(c, nx); return autoKeys(null); } }    
-    for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || (e.delay || 0) > 0) continue; if (e.wo && !(e.sgo || e.wo === 'ram' || e.wo === 'ladder')) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + (e.wo ? 260 : 0); if (d < bd) { bd = d; tg = e; } }
+    const u = K.pos || H; if (!u || u.hp <= 0) return autoKeys(null); let tg = null, bd = 1e9; const q9 = (tk.gens || []).find(g => g.on); if (q9 && (G.t % 15 === 0 || q9._st9 === undefined)) q9._st9 = c.ph === 'wave' && !tk.exp && (q9.ord || 'atk') === 'atk' ? TKgen.station(c, q9, u, tk.gens.indexOf(q9)) : null; const Z9 = q9 && q9._st9;
+    if (u.hp < (u.hpMax || 1) * 0.35 && G.t % 30 === 0 && !(c.gbk && q9 && c.gbk[0][q9.n]) && !(tk.swT > 0)) { const nx = tk.gens.filter(g => !g.anon && !g.on && TKgen.hp(g) > 0.5 && TKgen.unitOf(g)).sort((a, b) => TKgen.hp(b) - TKgen.hp(a))[0]; if (nx) { TKgen.swap(c, nx); return autoKeys(null); } }    
+    for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || (e.delay || 0) > 0) continue; if (e.wo && !(e.sgo || e.wo === 'ram' || e.wo === 'ladder')) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + (e.wo ? 260 : 0); if (Z9 && Math.hypot(e.x - Z9[0], (e.y - Z9[1]) * 1.4) > Z9[2]) continue; if (d < bd) { bd = d; tg = e; } }
+    if (!tg && Z9) { let x = Z9[0], y = Z9[1]; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, u, { x, y }, 1); if (v && v.mp && !v.hold) { x = v.x; y = v.y; if (v.cross) v.cross(u); } } const dx = x - u.x, dy = y - u.y, ks = []; if (Math.hypot(dx, dy) > 40) { if (dx > 14) ks.push('d'); else if (dx < -14) ks.push('a'); if (dy > 12) ks.push('s'); else if (dy < -12) ks.push('w'); } return autoKeys(ks.length ? ks : null); }    
     if (!tg) { const b = c.M.base, d = Math.hypot(b.x - u.x, b.y - u.y); return autoKeys(d > 160 ? [(b.x > u.x ? 'd' : 'a')] : null); }
     let gx = tg.x, gy = tg.y, hold = 0; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, u, tg); if (v && v.mp) { gx = v.x; gy = v.y; hold = v.hold; if (v.cross) v.cross(u); } else if (v) { gx = v.x; gy = v.y; tg = v; } }
     if (hold) gx += (gx > tg.x ? 1 : -1) * 160;    
@@ -6656,17 +6826,17 @@ try{(function(){
   function hkHero() { if (K._hkH) return; K._hkH = 1; const hs0 = G.heroStep; G.heroStep = function () { const c = K.c; if (!K.hAI || !(G.TK.LIVE && G.TK.LIVE.on)) return hs0.apply(this, arguments); const IN = G.IN, sv = { mx: IN.mx, my: IN.my, stick: IN.stick }, sb = BK.map(b => IN[b]), hz = G.hitstop, sl = G.slowT, sh = SC.shake;
       try { heroBrain(c); } catch (x) { console.warn('hero ai', x); } IN.mx = HA.mx; IN.my = HA.my; IN.stick = null; for (const b of BK) IN[b] = false; if (HA.k) IN[HA.k] = true; K.hRun = 1;
       try { return hs0.apply(this, arguments); } finally { K.hRun = 0; IN.mx = sv.mx; IN.my = sv.my; IN.stick = sv.stick; BK.forEach((b, i) => { IN[b] = sb[i]; }); G.hitstop = hz; G.slowT = sl; SC.shake = sh; } }; }    
-  K.autoStep = autoStep; K.hideB = () => !!(K.c && K.c.tk && (K.c.done || K.c.tk.watch));    
+  K.autoStep = autoStep; K.hideB = () => !!(K.c && K.c.tk && (K.c.done || K.c.tk.watch || cmdOn()));    
    
   K.zu = 1; K.zuT = 1; const ZL = [0.72, 1, 1.32];
   K.zoomSet = v => { K.zuT = Math.max(0.55, Math.min(1.6, v)); }; K.zoomI = () => { let i = 0; for (let j = 0; j < 3; j++) if (Math.abs(ZL[j] - K.zuT) < Math.abs(ZL[i] - K.zuT)) i = j; return i; };
   K.zoomStep = d => K.zoomSet(ZL[Math.max(0, Math.min(2, K.zoomI() + d))]); K.zoomNext = () => K.zoomSet(ZL[(K.zoomI() + 1) % 3]);
   function camStep(c) { K.zu += (K.zuT - K.zu) * 0.14; if (K.look && K.look.u <= G.t) K.look = null;
-    if (K.look) { K.camF = K.look; return; } if (!c.tk.watch || c.ph === 'prep') { K.camF = K.hAI ? K.pos : null; return; }
+    if (K.look) { K.camF = K.look; return; } const nog = !!(K.pos && K.pos.tkDummy && !(c.tk.gens || []).some(q => !q.anon && !q.dead));     if ((!c.tk.watch && !nog) || c.ph === 'prep') { K.camF = K.hAI ? K.pos : null; return; }
     if (c._cfT > G.t && K.camF) return; c._cfT = G.t + 24; const mine = c.units.filter(u => u.hp > 0).concat(genU(c), !hIn(c) || H.hp <= 0 ? [] : [H]), foe = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo); let b = null, bs = 0;
     for (const o of mine) { let n = 0, m = 0; for (const e of foe) if (Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < 300) n++; if (!n) continue; for (const u of mine) if (Math.hypot(u.x - o.x, (u.y - o.y) * 1.4) < 300) m++; const s = Math.min(n, m) * 2 + n + m + (K.camF && Math.hypot(K.camF.x - o.x, K.camF.y - o.y) < 260 ? 6 : 0); if (s > bs) { bs = s; b = o; } }
     if (!b && mine.length) { let bd = 1e9; for (const o of mine) for (const e of foe) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < bd) { bd = d; b = o; } } }    
-    if (b) K.camF = { x: b.x, y: b.y - 40 }; }
+    if (b) K.camF = { x: b.x, y: b.y - 40 }; else if (nog) { const W9 = c.sgm && c.sgm.mine === 1 && foe.length ? c.sgm.sg.lines[0].P.filter(q => q.hp > 0).map(q => ({ q, d: Math.min(...foe.map(e => Math.hypot(e.x - q.x, (e.y - q.yc) * 1.4))) })).sort((x9, y9) => x9.d - y9.d)[0] : null; if (W9) K.camF = { x: W9.q.x, y: W9.q.yc - 40 }; else if (mine.length) K.camF = { x: mine.reduce((a9, u) => a9 + u.x, 0) / mine.length, y: mine.reduce((a9, u) => a9 + u.y, 0) / mine.length - 40 }; } }    
    
   const aimList = c => { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); return L; };
   K.locate = () => { const c = K.c, u = (K.pos && !K.pos.tkDummy ? K.pos : H); if (!c) return; const P = K._lcL && K._lcT > G.t ? K._lcL : [], L = aimList(c).filter(e => !P.includes(e)).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)), e = L[0] || (c.sgm && c.sgm.mine === 0 ? c.sgm.sg.base : null); if (!e) return; K._lcL = P.concat([e]).slice(-8); K._lcT = G.t + 300; K.look = { x: e.x, y: e.y - 30, u: G.t + 150 }; K.lookE = e; };
@@ -6680,6 +6850,7 @@ try{(function(){
     let e = null, bd = 1e9; for (const q of G.E) { if (!q.kz || q.st === 'dead' || q.hp <= 0 || (q.delay || 0) > 0 || (q.wo && !q.sgo)) continue; if (GP && Math.hypot(q.x - GP[0], (q.y - GP[1]) * 1.4) > GL) continue; const d = Math.hypot(q.x - P.x, (q.y - P.y) * 1.4) + (q.wo ? 300 : 0) + bias(P, q); if (d < bd) { bd = d; e = q; } }
     P.tkTg = e; let o = null, cross = null; if (!e && GP) o = { x: GP[0], y: GP[1], face: P.face || 1 }; if (e) { o = { x: e.x, y: e.y, face: e.x >= P.x ? 1 : -1 }; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, P, e); if (v && v.mp) { o = { x: v.x, y: v.y, face: e.x >= P.x ? 1 : -1 }; cross = v.cross; } else if (v) o = { x: v.x, y: v.y, face: v.x >= P.x ? 1 : -1 }; } }
     P._an = { o, cross }; P._anT = G.t + 20; if (cross) cross(P); return o; };
+  if (G.PARTY) G.PARTY.tkStay = (P, e) => { const c = K.c; if (!c || !c.tk || c.done || P.ctlU || !(G.TK.LIVE && G.TK.LIVE.on)) return false; const q = (c.tk.gens || []).find(g => g.ref === P), S = q && q.tkP; return !!(S && q.tkL < 1000 && Math.hypot(e.x - S[0], (e.y - S[1]) * 1.4) > Math.max(q.tkL, 60)); };
    
   const oursNear = (c, x, y, r) => { if (H.hp > 0 && hIn(c) && Math.hypot(H.x - x, (H.y - y) * 1.4) < r) return true; if (K.pos && !K.pos.tkDummy && Math.hypot(K.pos.x - x, (K.pos.y - y) * 1.4) < r) return true;
     if (c.units.some(u => u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.4) < r)) return true; for (const q of c.tk.gens) { const r2 = q.ref; if (!r2 || r2 === H) continue; const L = r2.units || [r2]; if (L.some(u => u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.4) < r)) return true; } return false; };
@@ -6689,51 +6860,138 @@ try{(function(){
    
   const TKN = { body: { 輕身: [0.9, 40], 標準: [1, 55], 重甲: [1.15, 70], 巨軀: [1.3, 85], 神格: [1.4, 100] },
     troop: { spear: [400, 30, 30], shield: [600, 20, 60], bow: [300, 35, 15], gun: [300, 55, 15], ninja: [280, 40, 20], samurai: [500, 45, 35] },
-    wild: { n: [300, 10, 20], e: [900, 23, 30], b: [3500, 45, 40] }, per: 1,
+    wild: { n: [300, 10, 20], e: [900, 23, 30], b: [3500, 45, 40] },
     wcls: { swarm: [0.6, 0.7, 0.6], grunt: [1, 1, 1], assault: [0.9, 1.15, 0.9], armor: [1.4, 0.9, 1.8], ranged: [0.75, 1.1, 0.7], spirit: [0.85, 1.2, 0.8], giant: [2.2, 1.5, 1.4] },        
     grow: { spear: [0.06, 0.10, 0.06], shield: [0.15, 0.03, 0.15], bow: [0.04, 0.12, 0.04], gun: [0.03, 0.15, 0.03], ninja: [0.05, 0.08, 0.05], samurai: [0.10, 0.10, 0.06] } };    
+   
+  const TKW = () => (K.c && K.c.tk) || (G.TK.LIVE && G.TK.LIVE.o) || {}, TVL = (i, k) => { const T = TKW().tv; return (T && T[i] && T[i][k]) || 0; }, HXN = {};
   const TKS = K.TKS = {
+     
+    fx(s, i, o) { const W = TKW(), V = (W.tv || [])[i] || HXN, v = k => V[k] || 0, hx = (o.n && TK0().hU(o.n)) || HXN, h = k => hx[k] || 0, k = o.k, ter = W.ter, D9 = W.sg !== undefined || W.S ? (W.sg || W.S) && i === (W.sgSide === 1 ? 0 : 1) : false;    
+      const add = (ter === 'river' || ter === 'harbor' ? v('waterAtk') : 0) + (ter === 'forest' || ter === 'snow' ? v('mtAtk') : 0) + v('allAtk') + v('allAtkM'), wk = i === 1 && !W.ef && !W.exp && TK0().wildK ? TK0().wildK() : 1;    
+      s = Object.assign({}, s, { side: i, hx }); s.dr = (1 - v('allDef')) * (1 - v('foeAtk')); s.rdr = ter === 'desert' ? 1 - v('duneRng') : 1; s.sp = 1 + v('spd');
+      if (o.gen) { s.gen = 1; s.atk = Math.round((s.atk + h('str')) * (1 + add + h('genAtk')) * wk * 10) / 10; s.dr *= (1 - v('genDef') - h('genDefSelf')) * (o.main ? 1 - v('mainDef') : 1); s.big = ((TK0().D.HB[o.n] || {}).b) === '巨軀' ? 1 : 0; }
+      else { s.atk = Math.round(s.atk * (1 + add + v('atk_' + k) + h('atk_' + k) + h('atkU') + (o.yk ? v('ykAtk') : 0)) * wk * 10) / 10; s.hp = Math.round(s.hp * (1 + v('hp_' + k)) * wk); s.dr *= (1 - v('def_' + k) - h('def_' + k) - h('defU')) * (o.yk ? 1 - v('ykDef') : 1); s.rdr *= 1 - v('rdef_' + k); s.sp *= 1 + h('spdU'); s.as = 1 - v('aspd_' + k); s.rg = k === 'yumi' || k === 'teppo' ? 1 : 0; s.yk = o.yk ? 1 : 0; s.big = k === 'kyo' ? 1 : 0; }
+      if (D9) s.dr *= 1 - h('defSiege') - v('defSiegeM'); return s; },
+     
+    yk(y, i) { const Y = (TK0().D.N.mil || {}).yk || {}, B = { yari: 'spear', tate: 'shield', yumi: 'bow', teppo: 'gun', nin: 'ninja', musha: 'samurai' }[y.at], b = B ? TKN.troop[B] : y.at === 'kyo' ? [700, 40, 40] : [320, 45, 15], q = y.t - 1, one = y.t === 3 ? 3 : 1, m = 1 + 0.1 * Math.floor((TK0().year() - 1) / 5); return TKS.fx({ hp: Math.round(b[0] * (Y.hp || [1, 1.6, 3])[q] * one * m), atk: Math.round(b[1] * (Y.atk || [1, 1.6, 2])[q] * (one > 1 ? 1.5 : 1) * m * 10) / 10, def: b[2], tt: y.at }, i, { k: y.at, yk: 1 }); },
     gen(n) { const D = TK0().D, b = D.HB[n] || {}, st = TK0().hs(n) || [60, 60, 60], h = (TK0().S.H || {})[n] || {}, lv = h.lv || 1, bd = TKN.body[b.b] || TKN.body.標準;    
-      return { hp: Math.round(100 * bd[0] * (1 + st[0] * 0.005) + lv * 10), atk: st[1], def: Math.round(bd[1] + st[0] * 0.5 + lv * 0.5), k: 1 + 0.1 * Math.floor(lv / 5), n }; },    
+      return { hp: Math.round((100 * bd[0] * (1 + st[0] * 0.005) + lv * 10) * genHpK()), atk: st[1], def: Math.round(bd[1] + st[0] * 0.5 + lv * 0.5), k: 1 + 0.1 * Math.floor(lv / 5), n }; },    
     troop(k, f, gen) { const T = TKN.troop[k] || TKN.troop.spear, g = TKN.grow[k] || TKN.grow.spear, F = f && TK0().S.F[f], lv = Math.min(5, (F && F.lv && F.lv[TT2[k]]) || 1), ld = gen ? (TK0().hs(gen) || [0])[0] : 0, L = 1 + ld * 0.003, u = lv - 1;    
       return { hp: Math.round(T[0] * (1 + g[0] * u) * L), atk: T[1] * (1 + g[1] * u) * L, def: Math.round(T[2] * (1 + g[2] * u) * L), tt: TT2[k] }; },
     wild(e) { const N = (TK0().D.N.mil || {}).wild || {}, T = (N.t || TKN.wild)[e.boss ? 'b' : e.elite ? 'e' : 'n'] || TKN.wild.n, X = K.c && K.c.tk && K.c.tk.exp,
         m = X && X.wk ? X.wk : 1 + 0.1 * Math.floor((TK0().year() - 1) / 5), C = (N.cls || TKN.wcls)[G.FOES ? G.FOES.classOf(e.type) : 'grunt'] || [1, 1, 1];    
-      return { hp: Math.round(T[0] * C[0] * m), atk: Math.round(T[1] * C[1] * m * 10) / 10, def: Math.round(T[2] * C[2] * Math.sqrt(m)) }; },
+      return { hp: Math.round(T[0] * C[0] * m), atk: Math.round(T[1] * C[1] * m * (1 - TVL(0, 'foeAtk')) * 10) / 10, def: Math.round(T[2] * C[2] * Math.sqrt(m)), side: 1, wild: 1, big: G.FOES && G.FOES.classOf(e.type) === 'giant' ? 1 : 0 }; },
     dmg(a, d) { const A = a.tks || a, B = d.tks || d, bt = ((TK0().D.N.mil || {}).beats) || {}, M = TK0().D.N.mil || {}, cu = A.tt && B.tt ? ((bt[A.tt] || []).includes(B.tt) ? M.counterUp || 1.3 : (bt[B.tt] || []).includes(A.tt) ? M.counterDown || 0.75 : 1) : 1;    
-      return Math.max(1, Math.round((A.atk || 1) * 100 / (100 + (B.def || 0)) * (A.k || 1) * cu * (a.tkAtkB > G.t ? 1.25 : 1))); },
+      const hA = a.tks ? a : null, hD = d.tks ? d : null, X = A.hx || HXN, Z = B.hx || HXN, si = A.side; const c9 = K.c; let m = (B.dr || 1) * (A.rg && B.rdr ? B.rdr : 1), cu2 = cu; if (K.c && K.c.rev && K.c.rev[si] > 0) cu2 = 1 / cu;    
+      if (Z.lowDef && hD && hD.hp < hD.hpMax * 0.3) m *= 1 - Z.lowDef; if (X.vsYk && (B.yk || B.wild)) m *= 1 + X.vsYk; if (X.vsKyo && B.big) m *= 1 + X.vsKyo; if (B.tt === 'rei' && si !== undefined) m *= 1 + TVL(si, 'vs_rei');
+      if (c9 && c9.sgm) { if (hA && si !== undefined && (c9.sgm.mine === 1) === (si === 0)) { const br = si === 0 ? auraK(c9, hA) : G.TK.SG.near(c9, hA, 'brazier', 200) ? 1.2 : 1; m *= br; } if (hD && A.rg && B.side === 1 && G.TK.SG.near(c9, hD, 'bamboo', 120)) m *= 0.7; }    
+      if (hA && si !== undefined && hA.hpMax) { const g = Math.max(0, 1 - hA.hp / hA.hpMax); m *= 1 + g * TVL(si, 'rage'); if (!A.rg && g > 0.8) m *= 1 + TVL(si, 'berserk'); }
+      return Math.max(1, Math.round((A.atk || 1) * 100 / (100 + (B.def || 0)) * (A.k || 1) * cu2 * m * dmgK() * (K.c && K.c.mo9 ? MO.k(K.c, MO.sd(A), a, 'atk') * MO.k(K.c, MO.sd(B), d, 'def') : 1) * (a.tkAtkB > G.t ? 1.25 : 1) * (A.mine ? atkB() : si === 1 ? fB('atk') ? 1.25 : 1 : 1) * (B.mine === 2 ? defB() : B.side === 1 && fB('dr') ? 0.7 : 1))); },    
     put(o, s) { const r = o.hpMax ? Math.max(0, o.hp) / o.hpMax : 1; o.tks = s; o.hpMax = s.hp; o.hp = Math.round(s.hp * r); if (o.atk !== undefined && !o.U) o.atk = Math.max(1, Math.round(s.atk * 10) / 10); },    
      
     sweep(c) { if (!c.tk || G.t % 15) return; const tk = c.tk, ef = tk.ef || null, exp = !!tk.exp;
       const P9 = tk.pk || [0, 0], pw = (s, i) => { if (P9[i]) s.atk = Math.round(s.atk * (1 + P9[i]) * 10) / 10; return s; };    
-      for (const u of c.units) if (!u.tks && u.hp > 0) TKS.put(u, pw(TKS.troop(u.k, TK0().S.pf, u.sq && u.sq.gen), 0));
+      const mk = (s, m) => { s.mine = m; return s; }; for (const u of c.units) if (!u.tks && u.hp > 0) TKS.put(u, mk(TKS.fx(pw(TKS.troop(u.k, TK0().S.pf, u.sq && u.sq.gen), 0), 0, { k: TT2[u.k], n: u.sq && u.sq.gen }), 1), duneIn(c, 0, u, TT2[u.k]));
       for (const e of G.E) { if (e.tks || e.st === 'dead' || e.wo || !(e.kz || e.ally)) continue;
-        if (e.tkGen) { const s = pw(TKS.gen(e.tkGen), 1), B = G.BOSS, enc = B && B.foes && B.foes.find(f => f.units && f.units.includes(e)), n = enc ? enc.units.length || 1 : 1; TKS.put(e, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); }    
-        else if (exp && (!e.tkK || e.tkK === 'yk')) TKS.put(e, TKS.wild(e));     else if (e.kz) TKS.put(e, pw(TKS.troop(e.tkK || 'spear', ef, tk.fl ? tk.fl[e.tkK] || tk.fl._ : null), 1)); }
-      for (const q of tk.gens || []) { const r = q.ref; if (!r || r === H || q.anon) continue; if (r.units) { const s = pw(TKS.gen(q.n), 0), n = r.units.length || 1; for (const u of r.units) if (!u.tks) TKS.put(u, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); } else if (!r.tks) TKS.put(r, pw(TKS.gen(q.n), 0)); }
-      if (!H.tks) { const hq = (tk.gens || []).find(q => q.kind === 'hero'); H.tks = TKS.gen(hq ? hq.n : '蒼真'); } },
+        if (e.tkGen) { const s = TKS.fx(pw(TKS.gen(e.tkGen), 1), 1, { gen: 1, n: e.tkGen, main: (tk.fg[0] || {}).n === e.tkGen }), B = G.BOSS, enc = B && B.foes && B.foes.find(f => f.units && f.units.includes(e)), n = enc ? enc.units.length || 1 : 1; TKS.put(e, Object.assign({}, s, { hp: Math.round(s.hp / n) })); }    
+        else if (exp && (!e.tkK || e.tkK === 'yk')) TKS.put(e, TKS.wild(e));     else if (e.kz) { const L9 = tk.fl ? tk.fl[e.tkK] || tk.fl._ : null; TKS.put(e, TKS.fx(pw(TKS.troop(e.tkK || 'spear', ef, L9), 1), 1, { k: TT2[e.tkK || 'spear'], n: L9 })); duneIn(c, 1, e, TT2[e.tkK || 'spear']); } if (e.tks && e.tks.sp > 1 && !e.bb) e.tkMv = e.tks.sp; }
+      const gx = q => mk(TKS.fx(pw(TKS.gen(q.n), 0), 0, { gen: 1, n: q.n, main: (tk.gens.find(z => !z.anon) || {}).n === q.n }), 2); for (const q of tk.gens || []) { const r = q.ref; if (!r || r === H || q.anon) continue; if (r.units) { const s = gx(q), n = r.units.length || 1; for (const u of r.units) if (!u.tks) TKS.put(u, Object.assign({}, s, { hp: Math.round(s.hp / n) })); } else if (!r.tks) TKS.put(r, gx(q)); }
+      if (!H.tks) { const hq = (tk.gens || []).find(q => q.kind === 'hero'); H.tks = gx(hq || { n: '蒼真' }); } },
     near(x, y, L) { let b = null, bd = 1e9; for (const o of L) { if (!o || !o.tks || o.hp <= 0 || o.st === 'dead') continue; const d = Math.hypot(o.x - x, (o.y - y) * 1.4); if (d < bd) { bd = d; b = o; } } return bd < 700 ? b : null; } };
+   
+  const nmOf = o => (o === H ? (K.c.tk.gens.find(q => q.ref === H) || {}).n : o.tkGen || o.name || (K.c.tk.gens.find(q => q.ref === o || (q.ref && q.ref.units && q.ref.units.includes(o))) || {}).n) || '';
+  const fxAt = (o, im, w, p, x9) => { const X = FXK.env({ n: '' }, o, { me: 1, lv: 1, tot: 1 }); X.b(im, o.x, o.y, w, Object.assign({ rc: p, life: 40, fi: 4, fo: 14 }, x9)); };
+   
+  function preHit(o, d) { const s = o && o.tks, c = K.c; if (!s || !s.gen || !c) return d; if (o._udU > G.t) return 0; if (d < o.hp) return d; const rv = Math.max(TVL(s.side, 'revive'), (s.hx || HXN).reviveG || 0);
+    if (rv && o._rv9 !== c) { o._rv9 = c; o.hp = Math.round(o.hpMax * rv); fxAt(o, 'lWing', 2.2, 'holy'); K.note(nmOf(o) + ' 又站了起來'); return 0; } if ((s.hx || HXN).undying && o._ud9 !== c) { o._ud9 = c; o._udU = G.t + s.hx.undying; o.hp = 1; fxAt(o, 'fRage', 1.6, 'black', { life: 60 }); K.note(nmOf(o) + ' 不肯倒下'); return 0; } return d; }
+   
+  function aftHit(s, o, d) { if (!(d > 0) || !o) return; const S9 = s && s.tks, c = K.c; if (S9 && S9.side !== undefined && s.hp > 0) { const si = S9.side, X = S9.hx || HXN, st = TVL(si, 'steal'); if (st && s.hp < s.hpMax) s.hp = Math.min(s.hpMax, s.hp + d * st);
+        if (o.hp > 0 && o.tks && !o.tks.gen && !o.boss) { const fz = n => { if (o.kz) o.stun = Math.max(o.stun || 0, n); else o.frz = Math.max(o.frz || 0, n); }; if (Math.random() < TVL(si, 'stun') + (X.stunU || 0)) { fz(60); FXK.put('tHit', o.x, o.y - 0.5 * HH(), HH() * 0.9, { life: 18, s0: 0.6 }); } if (Math.random() < (X.stoneU || 0)) { fz(120); fxAt(o, 'eWard', 1.0, 'stone', { life: 90 }); } }
+        const pz = (S9.rg ? TVL(si, 'rangePsn') : TVL(si, 'poison')) + (X.burn || 0); if (pz && o.hp > 0 && o.tks) o.tkPs = { n: 5, v: Math.max((o.tkPs || HXN).v || 0, pz), f: X.burn ? 1 : 0, si }; }
+    const B9 = o.tks; if (B9 && B9.gen && o.hp > 0 && o.hp < o.hpMax * 0.5 && o._gh9 !== c) { const v = TVL(B9.side, 'genHeal'); if (v) { o._gh9 = c; o.hp = Math.min(o.hpMax, o.hp + o.hpMax * v); fxAt(o, 'uShi', 1.6, 'leaf'); } } }
+  K.sideL = (c, i) => sideL(c, i); K.preHit = preHit; K.aftHit = aftHit;
+   
+  function deathStep(c) { const wn = c.wn9 || (c.wn9 = [0, 0]), one = (o, L) => { o._dd9 = 1; const w = 1 - L, Y = ((TK0().D.N.mil || {}).yk || {}).sp || {}; if (o.tks && o.tks.gen) { spAdd(c, w, Y.gen || 15); return; } spAdd(c, w, Y.kill || 1); if (o.tkSum || o.tkSumO) return; if (++wn[w] % 4 === 0) teamDown(c, L, w, o); };
+    for (const e of G.E) if (e.kz && !e.wo && !e._dd9 && (e.st === 'dead' || e.hp <= 0)) one(e, 1); for (const u of c.units) if (!u._dd9 && u.hp <= 0) one(u, 0); }
+  function teamDown(c, L, w, o) { spAdd(c, w, (((TK0().D.N.mil || {}).yk || {}).sp || {}).team || 3); const kh = TVL(w, 'killHeal'); if (kh) for (const u of sideL(c, w)) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * kh);
+    const kf = TVL(w, 'killFood'), fw = (c.tk.fn || [])[w]; if (kf && fw && TK0().S.F[fw]) TK0().S.F[fw].res.food += kf; const p = Math.random;
+    if (p() < TVL(w, 'ghoul')) ykFree(c, w, 'vp_ghoul', o); if (o.tkYk && p() < TVL(w, 'tame')) ykFree(c, w, o.tkYk, o); if (o.tkYk) { const sk = /^skel/.test(o.tkYk) && !o._re9 && TVL(L, 'skelRe'), y = sk && ykDef(o.tkYk); if (y && ykOn(c, L) < 16) ykSpawn(c, L, y, o, sk); return; }    
+    if (p() < TVL(L, 'einher')) ykFree(c, L, 'gd_einherjar_sword', o); else if (p() < TVL(L, 'sandRe')) ykFree(c, L, 'sz_shagui_blade', o); else if (p() < TVL(L, 'skelRaise')) ykFree(c, L, 'skel', o); }
+  const sideL = (c, i) => (i ? G.E.filter(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && e.tks) : c.units.filter(u => u.hp > 0).concat(genU(c), H.hp > 0 && hOn(c) ? [H] : []));
+   
+  function fxStep(c) { if (c.ph !== 'wave' || !c.ready || c.done) return; const F0 = c.f9 || (c.f9 = { t: 0 }), t = F0.t++; if (c.rev) for (const i of [0, 1]) if (c.rev[i] > 0) c.rev[i]--; if (c.fbuf) for (const k in c.fbuf) if (c.fbuf[k] > 0) c.fbuf[k]--;
+    if (F0.h && t % 5 === 0) for (const i of [0, 1]) if (t < F0.h[i]) for (const o of sideL(c, i)) if (o._h9 !== c && o !== H && o !== K.pos) { o._h9 = c; frz9(o, F0.h[i] - t); }    
+    if (t === 2) { F0.h = [0, 0]; const am = c.tk.amb; if (am === 0 || am === 1) { const n = Math.round(180 * (1 + TVL(am, 'ambT')) + TVL(am, 'ambAdd')); F0.h[1 - am] = 15 + n; K.note(am ? '中了埋伏，我軍一時混亂' : '埋伏成功，敵軍混亂'); }
+      for (const i of [0, 1]) { const pn = c.sgm ? 0 : TVL(i, 'pin') * 60; if (pn) F0.h[1 - i] = Math.max(F0.h[1 - i], 15 + pn); } }
+    if (t === 30) for (const i of [0, 1]) { const pg = TVL(i, 'pinGen'); if (pg) { const g = i ? genU(c)[0] : G.E.find(e => e.tkGen && e.hp > 0); if (g) { if (g.kz) g.stun = Math.max(g.stun || 0, pg); else g.frz = pg; fxAt(g, 'dBind', 1.6, 'dark', { life: 90 }); } } for (let n = 0; n < TVL(i, 'shikiSum'); n++) ykFree(c, i, 'doma_ritualist', null); }
+    if (t === 60) for (const i of [0, 1]) if (TVL(i, 'bolt')) { const L = sideL(c, 1 - i).filter(o => !o.tks.gen).sort((a, b) => (i ? b.x - a.x : a.x - b.x)).slice(0, 6); for (const o of L) zap(c, o, 0.35); if (L.length) K.note((i ? '敵方' : '我方') + '落雷，打中前排'); }
+    if (t === 600) for (const i of [0, 1]) if (TVL(i, 'rev')) { (c.rev = c.rev || [0, 0])[i] = 1800; K.note((i ? '敵方' : '我方') + '陰陽逆轉，兵種相剋反過來'); }
+    if (c.sgm && c.sgm.F && c.sgm.F.big && t % 3600 === 1800) for (const i of [0, 1]) if (TVL(i, 'zeus')) { const L = sideL(c, 1 - i), q = L[Math.floor(Math.random() * L.length)]; if (q) for (const o of L) if (Math.hypot(o.x - q.x, (o.y - q.y) * 1.4) < 140) zap(c, o, 0.3); }
+    if (t % 1800 === 900) for (const i of [0, 1]) if (TVL(i, 'chaos')) { const L = sideL(c, 1 - i).filter(o => !o.tks.gen), q = L[Math.floor(Math.random() * L.length)]; if (q) for (const o of L.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y)).slice(0, 4)) { frz9(o, 300); fxAt(o, 'dMist', 1.0, 'dark', { life: 60 }); } }
+    if (t % 60 === 0) for (const i of [0, 1]) { const rg = TVL(i, 'regen') + (c.tk.ter === 'harbor' ? TVL(i, 'harborRegen') : 0) + (i === 0 && c.buf.heal > 0 ? 0.01 : 0), im = TVL(i, 'fireImm'); for (const o of sideL(c, i)) { if (rg) o.hp = Math.min(o.hpMax, o.hp + o.hpMax * rg); const P = o.tkPs; if (P && P.n > 0) { P.n--; if (!(P.f && im)) { o.hp = Math.max(1, o.hp - o.hpMax * P.v); if (o.tks && !o.tks.gen) FXK.put(P.f ? 'b.ember' : 'b.drop', o.x, o.y - 0.7 * HH(), HH() * 0.3, { p: P.f ? 'fire' : 'poison', life: 24, vy: -0.6 }); } } } }
+    for (const q of c.tk.gens || []) { const u = q.ref === H ? H : q.ref && TKgen.unitOf(q), ga = u && u.tks && (u.tks.hx || HXN).genAspd; if (ga && G.t % Math.max(1, Math.round(1 / ga)) === 0) { if (u === H) { if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 1) H.cd[k]--; } else if (u.cd > 0) u.cd--; } }
+    if (G.t % 6 === 0) deathStep(c); spStep(c); if (t % 60 === 30) foeCmd(c); }
+   
+  function duneIn(c, i, o, k) { if (c.sgm || c.tk.exp || c.tk.ter !== 'desert' || (k !== 'musha' && k !== 'nin')) return; const v = TVL(i, 'dune'); if (!v) return; const N = c.du9 || (c.du9 = [{ n: 0 }, { n: 0 }]), q = N[i]; if (q.n++ % 4 === 0) q.on = Math.random() < v; if (!q.on) return;
+    const B = i ? [c.M.base.x, c.M.base.y] : TKgen.foeBase(c), p = (SC.snap && SC.snap(B[0] + R(-60, 60), B[1] + R(-70, 70), 'open', 260)) || B; o.x = p[0]; o.y = p[1]; o.wpath = null; FXK.put('tpA2', p[0], p[1] - 0.5 * HH(), HH() * 1.6, { p: 'sand', life: 30, s0: 0.4 }); if (!q.say) { q.say = 1; K.note((i ? '敵兵' : '我軍') + '從沙地底下繞到後方'); } }
+  const frz9 = (o, n) => { if (o.kz) o.stun = Math.max(o.stun || 0, n); else o.frz = Math.max(o.frz || 0, n); };
+  const zap = (c, o, v) => { o.hp = Math.max(1, o.hp - o.hpMax * v); FXK.put('tIza', o.x, o.y - 1.1 * HH(), HH() * 1.2, { life: 24, s0: 0.8 }); o.flash = 8; };
+
+   
+  const YKN = () => (TK0().D.N.mil || {}).yk || { cost: [30, 50, 90], lim: [99, 4, 2], sp: { start: 30, regen: 2.5, cap: 100 } }, ykDef = k => { const T = TK0().D.YT || {}; for (const r in T) { const y = T[r].find(q => q.k === k); if (y) return y; } return null; };
+  const spCap = i => (YKN().sp.cap || 100) + TVL(i, 'spCap'), spAdd = (c, i, v) => { if (c.sp9) c.sp9[i] = Math.min(spCap(i), c.sp9[i] + v); };
+  const ykCost = (i, y) => Math.round(YKN().cost[y.t - 1] * (1 - Math.min(0.6, TVL(i, 'ykCost'))) * (y.n && y.n.includes('鬼') ? 1 - TVL(i, 'oniCost') : 1));
+  const ykList = (c, i) => { const f = (c.tk.fn || [])[i], T = TK0().D.YT || {}, out = [], S9 = new Set(); if (!f) return out; for (const r in T) if (TK0().regOwner(r) === f) for (const y of T[r]) if (!S9.has(y.k)) { S9.add(y.k); out.push(y); } return out; };
+  const ykOn = (c, i) => (i ? G.E.filter(e => e.tkSum && e.hp > 0 && e.st !== 'dead').length : G.MALLY ? G.MALLY.list.filter(m => m.tkYk && m.hp > 0).length : 0);
+  function ykSpawn(c, i, y, at, re) { const n = y.t === 3 ? 1 : 4, T = TKS.yk(y, i); if (re) T.hp = Math.round(T.hp * re); if (G.ASSET && G.ASSET.enemies && !G.enemyUnit(y.k)) G.ASSET.enemies([y.k]); const o = at || (i ? null : LD()), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y];
+    for (let j = 0; j < n; j++) { const x0 = o ? o.x + (i ? 1 : -1) * (30 + j * 14) : B[0] + (j - 1.5) * 26, y0 = o ? o.y + (j - (n - 1) / 2) * 30 : B[1] + (j % 2 ? 26 : -26), p2 = (SC.snap && SC.snap(x0, y0, 'walk', 260)) || [x0, y0]; let m;
+      if (i) { m = spawnFoe(c, y.k, p2[0], p2[1], { yk9: 1 }); if (!m) continue; m.tkSum = 1; m.tkYk = y.k; m.elite = null; m._re9 = re ? 1 : 0; TKS.put(m, T); m.hp = m.hpMax; if (y.t === 3) m.ratio = (m.ratio || 1) * 1.4; }
+      else { m = G.MALLY.spawn({ map: SC.id, x: p2[0], y: p2[1], u: y.k, lv: c.lv || 20, hpK: 0.3, atkK: 0.35, leash: 4000, mortal: 1, name: '士兵', face: 1, rg: y.at === 'yumi' || y.at === 'teppo', hk: y.t === 3 ? 1.5 : 1 }); m.tkSumO = '召喚'; m._re9 = re ? 1 : 0; m.tkYk = y.k; m.tks = Object.assign({}, T, { mine: 1 }); m.hp = m.hpMax = T.hp; m.atk = T.atk; }
+      FXK.put('tpA2', p2[0], p2[1] - 0.5 * HH(), HH() * 1.7, { p: 'dusk', life: 30, s0: 0.4 }); } return true; }
+  const ykFree = (c, i, k, at) => { const y = ykDef(k); if (y && !c.done && ykOn(c, i) < 16) ykSpawn(c, i, y, at); };
+  function ykCall(c, i, y) { const cost = ykCost(i, y), lim = YKN().lim[y.t - 1], N9 = (c.ykN9 = c.ykN9 || [{}, {}])[i]; if (c.done || c.ph !== 'wave') return '開戰後才能召喚'; if ((c.sp9[i] || 0) < cost) return '靈力不足'; if ((N9[y.t] || 0) >= lim) return '這一級一場最多 ' + lim + ' 隊'; if (ykOn(c, i) >= 16) return '場上妖怪已滿'; c.sp9[i] -= cost; N9[y.t] = (N9[y.t] || 0) + 1; ykSpawn(c, i, y, null); return null; }
+   
+  const ykBest = (c, i) => { const M = (TK0().D.N.mil || {}).beats || {}, n = {}; if (i) for (const u of c.units) { if (u.hp > 0) n[TT2[u.k]] = (n[TT2[u.k]] || 0) + 1; } else for (const e of G.E) if (e.kz && e.tks && e.tks.tt && e.hp > 0) n[e.tks.tt] = (n[e.tks.tt] || 0) + 1; const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return y => (top && (M[y.at] || []).includes(top) ? 1 : 0); };
+  function spStep(c) { const Y = YKN().sp; if (!c.sp9) { const s0 = c.tk.sp0 || [Y.start, Y.start]; c.sp9 = [Math.min(spCap(0), s0[0]), Math.min(spCap(1), s0[1])]; } if (G.t % 12 === 0) for (const i of [0, 1]) spAdd(c, i, (Y.regen || 2.5) / 5);
+    if (G.t % 150 === 0) for (const i of [0, 1]) { if (!i && !c.tk.watch) continue; const L = ykList(c, i), b = ykBest(c, i), Q = L.filter(y => c.sp9[i] >= ykCost(i, y) && ((c.ykN9 || [{}, {}])[i][y.t] || 0) < YKN().lim[y.t - 1]).sort((p, q) => b(q) - b(p) || q.t - p.t); if (!Q.length || (c.sp9[i] < 55 && Math.random() < 0.5)) continue; const y = Q[Math.random() < 0.7 ? 0 : Math.floor(Math.random() * Q.length)]; if (!ykCall(c, i, y)) K.note((i ? '敵方' : '我方') + '召喚 ' + y.n); } }    
+
+   
+  const fB = k => !!(K.c && K.c.fbuf && K.c.fbuf[k] > 0);
+  function foeCmd(c) { const f = c.tk.ef, F = f && TK0().S.F[f]; if (!F || c.tk.exp) return; const L = sideL(c, 1), at = L.filter(e => e.st === 'atk').length; if (L.length < 4 || at < L.length * 0.3) return; const cd = c.fcd9 || (c.fcd9 = {}), b = c.fbuf || (c.fbuf = {}), say = s => K.note('敵軍・' + s), glow = p => { for (const e of L.slice(0, 16)) if (Math.abs(e.x - SC.cam.x) < SC.view().vw / 2) fxAt(e, p === 'gold' ? 'uWard' : 'fTall', 0.95, p); };
+    for (const k in cd) cd[k]--; const q = [['atk', 'geki', '激勵', 200, 45, 'crimson'], ['dr', 'kenshu', '堅守', 200, 60, 'gold']].find(z => !(cd[z[1]] > 0) && !(b[z[0]] > 0)); if (!c.capt2 && F.tech && F.tech['生擒'] > 0 && F.res.food > 2000 && c.tk.mo && c.tk.mo.a < 45) { F.res.food -= 300; c.capt2 = 1; say('生擒'); return; } if (q && F.res.food > 1500) { F.res.food -= q[3]; b[q[0]] = 900; cd[q[1]] = q[4]; say(q[2]); glow(q[5]); return; }
+    const W = c.tk.fwi || [], k = W.find(z => (F.wi || {})[z] > 0 && (z !== 'pill' || L.reduce((a, e) => a + e.hp / e.hpMax, 0) / L.length < 0.6) && !(z === 'sake' && b.atk > 0) && !(z === 'armor' && b.dr > 0)); if (!k || cd.wi > 0) return; W.splice(W.indexOf(k), 1); F.wi[k]--; cd.wi = 12; say(ITEM[k].n);
+    if (k === 'sake') { b.atk = 1200; glow('crimson'); } else if (k === 'armor') { b.dr = 1200; glow('gold'); } else if (k === 'drum') b.spd = 1200; else if (k === 'pill') for (const e of L) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.3); else if (k === 'smoke') c.buf.slow = 720;
+    else if (k === 'powder') { let u0 = null, bn = 0; for (const u of c.units) { if (u.hp <= 0) continue; const n = c.units.filter(z => z.hp > 0 && Math.hypot(z.x - u.x, z.y - u.y) < 150).length; if (n > bn) { bn = n; u0 = u; } } if (u0) { const x = u0.x, y = u0.y; c.fx.push({ k: 'warn', x, y, t: 0, life: 50, done: () => { VX.s2('fx_blast', { x, y, k: 2.2, life: 32 }); SC.shake = 4; for (const u of sideL(c, 0)) if (Math.hypot(u.x - x, (u.y - y) * 1.4) < 160) { if (u === H) G.hurtHero(refHp(c) * 0.3, x); else if (c.units.includes(u)) { K.XD = 260; try { hurtUnit(u, 260, null); } finally { K.XD = 0; } } } } }); } } }
    
   (function hkT() { if (!G.damageOni || !G.hurtHero || !G.PARTY || !G.PARTY.hurt || !G.MALLY || !G.MALLY.hurt) return setTimeout(hkT, 60);
     const on = () => !!(K.c && K.c.tk && G.TK.LIVE && G.TK.LIVE.on), RS = () => G.RPG.S;
-    const unk = (atk, mult, d) => Math.max(1, Math.round((atk || 0) * (mult || 1) * (100 / Math.max(1, refHp(K.c))) * TKN.troop.spear[0] / TKN.per * 100 / (100 + (d.def || 0))));    
-    const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (!on() || !e || !e.tks || e.st === 'dead') return d0.apply(this, arguments);
+    const unk = (atk, mult, d) => Math.max(1, Math.round((atk || 0) * (mult || 1) / Math.max(1, refHp(K.c)) * TKN.troop.spear[0] * 100 / (100 + (d.def || 0))));    
+    const d0 = G.damageOni; let LK9 = 0; G.damageOni = function (e, mult, big, fc, opt) { if (on() && e && (e.sgp || e.sgb) && !e.tks) { let A = opt && ((opt.src && opt.src.tks && opt.src) || (opt.party && opt.party.tks && opt.party)); if (!A && opt && opt.party && opt.party.mally) A = TKS.near(opt.party.x, opt.party.y, G.MALLY.list); if (!A && (!opt || (!opt.party && !opt.src))) A = K.pos && !K.hAI ? K.pos : H; const X = (A && A.tks && A.tks.hx) || HXN; let m = (1 + (X.structDmg || 0) + (e.sgp && e.sgp.g ? X.gateDmg || 0 : 0)); if (e.sgp && !K.EH) { e.flash = 4; G.TK.SG.hit(K.c, e.sgp, A, mult); return; }     return d0.call(this, e, (mult || 1) * m, big, fc, opt); }    
+      if (!on() || !e || !e.tks || e.st === 'dead') return d0.apply(this, arguments);
       let A = opt && (opt.tkA || (opt.src && opt.src.tks && opt.src) || (opt.party && opt.party.tks && opt.party)); if (!A && opt && opt.party && opt.party.mally) A = TKS.near(opt.party.x, opt.party.y, G.MALLY.list.concat(G.BOSS.allies.flatMap(a => a.units || [])));
       const hero = !opt || (!opt.party && !opt.src && !opt.tkA); if (hero) A = (K.pos && !K.hAI && K.pos.tks) || H.tks; let d = A ? TKS.dmg(A, e) : unk(opt && opt.atk, mult, e.tks); const df = e.def, st0 = e.st, t0 = e.t; e.def = 0; if (e.tkSh > G.t) d = Math.max(1, Math.round(d * 0.6));
       if (A && opt) { let mk = opt.tkM || 1; if (!opt.tkM && A._rq === 2 && A.tkAlv && opt.party && opt.party.mally) mk *= [1.6, 1.75, 1.9][A.tkAlv - 1]; if (mk !== 1) d = Math.max(1, Math.round(d * mk)); }
       if (opt && opt.party && opt.party.bb && !opt.tkM) d = Math.max(1, Math.round(d * Math.max(1, Math.min(2.5, mult / 1.2))));    
-      if (A && A.n && e.tkK && e.tkK !== 'yk' && !e.tkGen) d = Math.max(1, Math.round(d * K.genK()));    
+      if (A && (A.n || (A.tks && A.tks.n)) && e.tkK && e.tkK !== 'yk' && !e.tkGen) d = Math.max(1, Math.round(d * K.genK()));    
+      if (e.tkGen) { d = preHit(e, d); if (!d) { e.def = df; return; } } const so = hero ? (K.pos && !K.hAI && K.pos.tks ? K.pos : H) : A && A.tks ? A : null; const X9 = so && so.tks.gen && (so.tks.hx || HXN);
+      if (X9 && !LK9 && !(opt && opt.tkM) && (X9.cleave || X9.dbl)) { const me = this, op = opt; LK9 = 1; try { if (X9.cleave) G.E.filter(q => q !== e && q.kz && !q.wo && q.tks && q.hp > 0 && q.st !== 'dead' && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < 130).sort((p, q) => Math.hypot(p.x - e.x, p.y - e.y) - Math.hypot(q.x - e.x, q.y - e.y)).slice(0, X9.cleave).forEach(q => G.damageOni(q, mult, false, fc, op)); } finally { LK9 = 0; } if (X9.dbl) K.later(6, () => { if (e.hp > 0 && e.st !== 'dead') { LK9 = 1; try { G.damageOni(e, mult, false, fc, op); } finally { LK9 = 0; } } }); }    
+      const hp0 = e.hp;
       try { if (hero) { const S = RS(), a0 = S.atk, c0 = S.crit; S.atk = d; S.crit = -1e9; try { return d0.call(this, e, 1, big, false, opt); } finally { S.atk = a0; S.crit = c0; } }
-        return d0.call(this, e, 1, big, false, Object.assign({}, opt, { party: (opt && opt.party) || { face: (opt && opt.src && opt.src.face) || 1 }, atk: d, crit: -1e9, critD: 100 })); } finally { e.def = df; if (e.tkK && !e.tkGen && !e.bb && e.st === 'hurt') { if (st0 === 'atk') { e.st = 'atk'; e.t = t0; e.kb = (e.kb || 0) * 0.3; } else if (e._hsT > G.t) { e.st = 'walk'; e.t = 0; } else e._hsT = G.t + 30; } } };    
+        return d0.call(this, e, 1, big, false, Object.assign({}, opt, { party: (opt && opt.party) || { face: (opt && opt.src && opt.src.face) || 1 }, atk: d, crit: -1e9, critD: 100 })); } finally { e.def = df; aftHit(so, e, Math.max(0, hp0 - e.hp)); if (e.tkK && !e.tkGen && !e.bb && e.st === 'hurt') { if (st0 === 'atk') { e.st = 'atk'; e.t = t0; e.kb = (e.kb || 0) * 0.3; } else if (e._hsT > G.t) { e.st = 'walk'; e.t = 0; } else e._hsT = G.t + 30; } } };    
     const foeAt = (x, y) => TKS.near(x, y, G.E.filter(o => !o.ally && !o.wo));
-    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (!on() || !H.tks) return hh0.apply(this, arguments); const A = K.XD ? null : foeAt(srcX, H.y), d = K.XD ? K.XD : A ? TKS.dmg(A, H.tks) : unk(atk, 1, H.tks), S = RS(), df = S.def; S.def = 0; try { return hh0.call(this, d, srcX); } finally { S.def = df; } };
-    const ph0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk, srcX, src) { if (on() && P && !G.PARTY.list.includes(P)) return false;     if (!on() || !P || !P.tks) return ph0.apply(this, arguments); const A = (src && src.tks) ? src : foeAt(srcX, P.y), d = K.XD ? K.XD : A ? TKS.dmg(A, P.tks) : unk(atk, 1, P.tks), s = G.PARTY.stats(P.id), k = 1 - (s.def || 0) / ((s.def || 0) + 60); return ph0.call(this, P, d / Math.max(0.05, k), srcX, src); };    
-    const mh0 = G.MALLY.hurt; G.MALLY.hurt = function (s, d, src) { if (!on() || !s || !s.tks) return mh0.apply(this, arguments); const A = src && src.tks ? src : foeAt(s.x, s.y); return mh0.call(this, s, K.XD ? K.XD : A ? TKS.dmg(A, s.tks) : unk(d, 1, s.tks)); }; })();
+    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (!on() || !H.tks) return hh0.apply(this, arguments); const A = K.XD ? K.XS : foeAt(srcX, H.y); let d = K.XD ? K.XD : A ? TKS.dmg(A, H) : unk(atk, 1, H.tks); const S = RS(), df = S.def, h9 = H.hp; if (!(H.inv > 0)) { d = preHit(H, d); if (!d) return; } S.def = 0; try { return hh0.call(this, d, srcX); } finally { S.def = df; aftHit(A && A.tks ? A : null, H, h9 - H.hp); } };
+    const ph0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk, srcX, src) { if (on() && P && !G.PARTY.list.includes(P)) return false;     if (!on() || !P || !P.tks) return ph0.apply(this, arguments); const A = (src && src.tks) ? src : foeAt(srcX, P.y); let d = K.XD ? K.XD : A ? TKS.dmg(A, P) : unk(atk, 1, P.tks); const s = G.PARTY.stats(P.id), k = 1 - (s.def || 0) / ((s.def || 0) + 60), h9 = P.hp; d = preHit(P, d); if (!d) return false; const r9 = ph0.call(this, P, d / Math.max(0.05, k), srcX, src); aftHit(A && A.tks ? A : null, P, h9 - P.hp); return r9; };    
+    const mh0 = G.MALLY.hurt; G.MALLY.hurt = function (s, d, src) { if (!on() || !s || !s.tks) return mh0.apply(this, arguments); const A = src && src.tks ? src : foeAt(s.x, s.y); let d9 = K.XD ? K.XD : A ? TKS.dmg(A, s) : unk(d, 1, s.tks); d9 = preHit(s, d9); if (!d9) return; const h9 = s.hp, r9 = mh0.call(this, s, d9); aftHit(A && A.tks ? A : null, s, h9 - s.hp); return r9; }; })();
    
   function bossKeys(q) { const m = { atk: { k: '__nat', n: atkRg(q) ? '法擊' : '斬', cd: 14 } }, K0 = kitOf(q); if (K0) for (const x of K0.sk) if (!x.hide) m[x.s] = { k: x.s, n: x.n, cd: x.cd, kit: 1, ks: x.s }; return m; }
   K.bossKeys = bossKeys;
    
-  const sumV = o => Object.values(o || {}).reduce((a, v) => a + (v || 0), 0), hpR9 = o => Math.max(0, Math.min(1, o.hp / (o.hpMax || 1))), foeMen = c => (c.foeQ || []).filter(q => !q.gen).length + (c.spawnQ || []).filter(q => !q.gen).length + G.E.reduce((a, e) => a + (e.kz && !e.wo && !e.tkGen && e.st !== 'dead' && e.hp > 0 ? hpR9(e) : 0), 0), myMen = c => c.units.reduce((a, u) => a + (u.hp > 0 ? hpR9(u) : 0), 0) + sumV(c.tk.pool) * 4;    
+  const sumV = o => Object.values(o || {}).reduce((a, v) => a + (v || 0), 0), hpR9 = o => Math.max(0, Math.min(1, o.hp / (o.hpMax || 1))), foeMen = c => (c.foeQ || []).filter(q => !q.gen).length + (c.spawnQ || []).filter(q => !q.gen).length + G.E.reduce((a, e) => a + (e.kz && !e.wo && !e.tkGen && !e.tkSum && e.st !== 'dead' && e.hp > 0 ? hpR9(e) : 0), 0), myMen = c => c.units.reduce((a, u) => a + (u.hp > 0 ? hpR9(u) : 0), 0) + sumV(c.tk.pool) * 4;    
+   
+   
+  function genHpK() { return K.c && K.c.tk && !K.c.tk.exp ? ((TK0().D.N.mil || {}).live || {}).genHp || 1 : 1; }
+  function dmgK() { return K.c && K.c.tk && !K.c.tk.exp ? ((TK0().D.N.mil || {}).live || {}).dmgK || 1 : 1; }
    
   K.genK = () => ((TK0().D.N.mil || {}).live || {}).genK || 1;
   K.command = (c, k, pt) => command(c, k, pt);
@@ -6748,15 +7006,22 @@ try{(function(){
         const K0 = kitOf(q); if (K0 && Math.random() < 0.75) aiCast(c, q, e, K0, foePals(), (x, y, r) => foeSees(c, x, y, r)); } },
      
     morale(c) { if (c.tk.noMo) return;   const tk = c.tk, N = (TK0().D.N.mil || {}).morale || {}, M = tk.mo || (tk.mo = { a: 100, b: 100, A0: myMen(c), B0: foeMen(c) }), my = myMen(c), fo = foeMen(c); M.A0 = Math.max(M.A0, my); M.B0 = Math.max(M.B0, fo);
-      const dn = L => Math.min(N.genMax || 30, (N.gen || 5) * L), f = (n0, n, d) => Math.max(0, 100 - (n0 > 0 ? (1 - n / n0) * 100 * (N.loss || 1.4) : 0) - dn(d)); M.da = (tk.gens || []).reduce((a, q) => a + (q.downs || 0), 0); M.db = tk.fdn || 0; M.a = f(M.A0, my, M.da); M.b = f(M.B0, fo, M.db);
+      const ld = k => (N.lead || []).slice(0, k).reduce((a, v) => a + v, 0), main = (tk.gens || []).find(q => !q.anon), dn = L => Math.min(N.genMax || 30, (N.gen || 5) * L[0]) + ld(L[1]), f = (n0, n, d) => Math.max(0, 100 - (n0 > 0 ? (1 - n / n0) * 100 * (N.loss || 1.4) : 0) - dn(d) - d[2]); const L9 = (c.mo9 || {}).loss || [0, 0]; { const l = (main && main.downs) || 0; M.da = [(tk.gens || []).reduce((a, q) => a + (q.downs || 0), 0) - l, l, L9[0]]; M.db = [(tk.fdn || 0) - (tk.fdl || 0), tk.fdl || 0, L9[1]]; }     M.a = f(M.A0, my, M.da); M.b = f(M.B0, fo, M.db);
       if (M.B0 > 0 && M.b <= 0) return win(c, '敵軍士氣崩潰'); if (M.A0 > 0 && M.a <= 0) return lose(c, '我軍士氣崩潰'); },
      
     ordOf: q => q.ord || K.ordAll || 'atk',
+     
+    station(c, q, u, i) { const B = c.M.base, fr = !q.ord, T = CM.on(c, 0) && c.cm9 && c.cm9[0] && c.cm9[0].task[0];
+      if (fr && c.gbk && c.gbk[0][q.n]) return [B.x + 40 + (i % 3) * 40, B.y + (i % 2 ? 40 : -20), 0];    
+      if (fr) { const p9 = CM.postOf(c, 0, q.n); if (p9) return p9; }    
+      if (fr && c.sgm && c.sgm.mine === 1 && c.ph === 'wave' && !K.ordAll && !MO.allOn(c, 0)) return G.TK.SG.genPost(c, u, i);    
+      if (fr && T && T.k === 'hold') return [T.x + T.dir * 70, T.y + (i % 3 - 1) * 70, T.r + 40];    
+      if (c.tk.exp) return null; const L0 = c.units.filter(z => z.hp > 0 && !z.tkRet), L1 = L0.filter(z => z.sq && z.sq.gen === q.n), L = (L1.length >= 3 ? L1 : L0).sort((a, z) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(z.x - u.x, z.y - u.y)).slice(0, 6); let de = 1e9; for (const e of G.E) if (e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo) de = Math.min(de, Math.hypot(e.x - u.x, (e.y - u.y) * 1.4));
+      if (L.length >= 3 && de > 380) { const [mx, my] = CM.ctr(L); if (Math.hypot(mx - u.x, my - u.y) > 130) return [mx + (u.x > mx ? 60 : -60), my, 240]; } return null; },    
     order(c) { const lead = K.pos && !K.pos.tkDummy ? K.pos : H, B = c.M.base, gs = c.tk.gens || []; gs.forEach((q, i) => { const r = q.ref; if (!r || (r === H && !K.hAI) || q.anon || q.on || r.tkCtl) return; const us = r.units || [r], u = us.find(x => x.hp > 0) || us[0]; if (!u) return; const o = c.ph === 'prep' ? 'prep' : TKgen.ordOf(q); if (o !== q._o) { q._o = o; q.hx = u.x; q.hy = u.y; } let P = null, ls = 4000;
         if (o === 'prep' || o === 'hold') { P = [q.hx, q.hy]; ls = o === 'prep' ? 0 : 260; } else if (o === 'follow') { P = [lead.x - (lead.face || 1) * (90 + (i % 3) * 55), lead.y + (i % 2 ? 42 : -42)]; ls = 260; } else if (o === 'back') { P = [B.x + 60 + (i % 4) * 50, B.y + 40 + (i % 2) * 40]; ls = 0; if (Math.hypot(u.x - P[0], u.y - P[1]) < 80) for (const z of us) if (z.hp > 0) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.01); }
         else if (roamOn(c)) { P = [lead.x + ((i % 2) * 2 - 1) * (90 + (i >> 1) * 40), lead.y + (i % 3 - 1) * 46]; ls = 620; }    
-        else { const L0 = c.units.filter(z => z.hp > 0 && !z.tkRet), L1 = L0.filter(z => z.sq && z.sq.gen === q.n), L = (L1.length >= 3 ? L1 : L0).sort((a, z) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(z.x - u.x, z.y - u.y)).slice(0, 6); let de = 1e9; for (const e of G.E) if (e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo) de = Math.min(de, Math.hypot(e.x - u.x, (e.y - u.y) * 1.4));
-          if (L.length >= 3 && de > 380 && !c.tk.exp) { const mx = L.reduce((a, z) => a + z.x, 0) / L.length, my = L.reduce((a, z) => a + z.y, 0) / L.length; if (Math.hypot(mx - u.x, my - u.y) > 130) { P = [mx + (u.x > mx ? 60 : -60), my]; ls = 240; } } }    
+        else { const z9 = TKgen.station(c, q, u, i); if (z9) { P = [z9[0], z9[1]]; ls = z9[2]; } }
         q.tkP = P; q.tkL = ls; if (!r.units && q.kind !== 'party' && r !== H) { r.noTick = 1; r.leash = ls; if (P) { r.hx = P[0]; r.hy = P[1]; } else { r.hx = r.x; r.hy = r.y; } } }); },
     kindOf(n) { const b = G.TK.D && G.TK.D.HB[n], at = (b && b.at) || ''; if (at === 'hero') return 'hero'; if (/^p_/.test(at)) return 'party';
       if (/^b_/.test(at) && G.BOSS && G.BOSS.DEF[at.slice(2)]) return 'boss'; return 'ally'; },
@@ -6777,9 +7042,9 @@ try{(function(){
         if (st.downT) { if (G.t < st.downT) return; st.downT = 0; if (!TKgen.foeTr(c)) return;    
           const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); T.up.push(g.n); return; }
         if (TKgen.foeAlive(c, g.n) || Q(g.n)) { st.seen = 1; return; } if (!st.seen || c.tkBL > 0) return;
-        st.seen = 0; if (!TKgen.foeTr(c)) { tk.fdn = (tk.fdn || 0) + 1; T.out.push(g.n); return; }
-        st.downT = G.t + 900; tk.fdn = (tk.fdn || 0) + 1; T.dn.push(g.n); });
-      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 再次上陣'); if (T.dn.length) G.UI.toast('擊倒敵將 ' + nm(T.dn)); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
+        st.seen = 0; if (!TKgen.foeTr(c)) { tk.fdn = (tk.fdn || 0) + 1; if (g.n === ((tk.fg || [])[0] || {}).n) tk.fdl = (tk.fdl || 0) + 1; T.out.push(g.n); return; }
+        st.downT = G.t + (g.n === ((tk.fg || [])[0] || {}).n ? MO.wait((tk.fdl || 0) + 1) : 900); tk.fdn = (tk.fdn || 0) + 1; if (g.n === ((tk.fg || [])[0] || {}).n) tk.fdl = (tk.fdl || 0) + 1; T.dn.push(g.n); });
+      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 再次上陣'); const l9 = ((tk.fg || [])[0] || {}).n; if (MO.on(c)) { for (const n of T.dn.concat(T.out)) MO.kill(c, 1, n, n === l9); return; } if (T.dn.length) G.UI.toast('擊倒敵將 ' + nm(T.dn)); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
     init(c) { hkHero(); K.pos = null; HA.t = HA.sk = 0; HA.u = -999; c.tk.t0 = G.t; c.tk.picked = 0; const B = c.M.base, gs = c.tk.gens || [];    
       if (!gs.some(q => !q.anon && TKgen.kindOf(q.n) === 'hero')) { c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; }    
       gs.forEach((q, i) => { if (q.anon) { q.kind = 'anon'; return; } q.kind = q.kind || TKgen.kindOf(q.n);
@@ -6809,7 +7074,7 @@ try{(function(){
         let down = false; if (q.kind === 'hero') down = false;    
         else if (q.kind === 'party') { if (r && r.st === 'down') { down = true; r.down = 0; r.rev = 0; } }
         else if (r && r.units) down = r.units.every(u => u.hp <= 0 || u.st === 'dead'); else if (r) down = r.hp <= 0 || r.st === 'dead';
-        if (down) { const du = r && r.units ? r.units[0] : r; q.dx = du ? du.x : H.x; q.dy = du ? du.y : H.y; q.downT = G.t + 900; q.downs = (q.downs || 0) + 1; if (q.on) { q.on = false; } G.UI.toast(q.n + ' 倒下，15 秒後再上陣'); } });
+        if (down) { const du = r && r.units ? r.units[0] : r; q.dx = du ? du.x : H.x; q.dy = du ? du.y : H.y; q.downs = (q.downs || 0) + 1; q.downT = G.t + (q === gs.find(z => !z.anon) ? MO.wait(q.downs) : 900); if (q.on) { q.on = false; } if (MO.on(c)) MO.kill(c, 0, q.n, q === gs.find(z => !z.anon)); else G.UI.toast(q.n + ' 倒下，15 秒後再上陣'); } });
       for (const q of gs) if (q.downT && q.kind === 'party' && q.ref && q.ref.st === 'down') { q.ref.down = 0; q.ref.rev = 0; } },    
     hp(q) { if (q.anon) return q.teams > 0 ? 1 : 0; if (q.downT) return 0; if (q.kind === 'party' && !q.ref) q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; const r = q.ref; if (!r) return q.dead ? 0 : 1; if (r === H) return H.hp / H.hpMax;
       if (r.units) { let a = 0, m = 0; for (const u of r.units) { a += Math.max(0, u.hp); m += u.hpMax; } return m ? a / m : 0; }
@@ -6821,6 +7086,7 @@ try{(function(){
     pick(c) { const gs = c.tk.gens.filter(g => !g.anon && !g.dead && !g.on && TKgen.hp(g) > 0); if (!c.tk.picked) { const f = c.tk.gens.find(g => !g.anon && !g.dead); if (f && !f.on && TKgen.hp(f) > 0 && TKgen.unitOf(f)) return f; if (G.t - (c.tk.t0 || 0) < 600) return null; }
       return gs.find(g => TKgen.unitOf(g)) || null; },
     swap(c, q) { if (q.anon || q.on || TKgen.hp(q) <= 0 || (c.tk.swT || 0) > 0) return;     const u = TKgen.unitOf(q); if (!u) return;
+      { const o9 = K.pos && !K.pos.tkDummy ? K.pos : H; let b9 = null, d9 = 520; for (const e of G.E) if (e.kz && !e.wo && e.hp > 0 && e.st !== 'dead') { const d = Math.hypot(e.x - o9.x, e.y - o9.y) * (e.tkGen ? 0.5 : 1); if (d < d9) { d9 = d; b9 = e; } } c._keep = b9 ? { e: b9, t: G.t + 480 } : null; }
       for (const g of c.tk.gens) { if (!g.on) continue; g.on = false; if (g.ref && g.ref.units) g.ref.tkCtl = null; else if (g.ref && g.ref !== H) g.ref.tkCtl = null; }
       q.on = true; c.tk.swT = 300; c.tk.picked = 1; c.tk.ibuf = null;
       if (q.kind === 'hero') { K.pos = null; H.inv = Math.max(H.inv || 0, 30); return; }    
@@ -6845,136 +7111,176 @@ try{(function(){
         b.label = m.n.slice(0, 2); round(b, s, s === 'atk', m.wait ? 1 : f, s === 'atk' ? '' : ct[s] ? m.n.slice(0, 4) : '', s === 'ult' && !f, false, ct[s] ? (x, y, w, a) => CD.thumb(ct[s], x, y, w, a) : null); } },    
      
     stance(c) { if (G.t % 20 || !c.tc) return; const th = { keep: 0.4, safe: 0.15, die: 0 }[c.tc.stance] || 0, B = c.M.base;
-      for (const u of c.units) { if (u.hp <= 0) continue; if (!u.tkRet && th && u.hp < u.hpMax * th) { u.tkRet = { sq: u.sq }; u.sq = { ord: 'back', hx: B.x, hy: B.y, k: u.k, i: u.sq.i || 0, gen: u.sq.gen, tkR: 1 }; u.tg = null; }
+      for (const u of c.units) { if (u.hp <= 0) continue; if (!u.tkRet && th && u.hp < u.hpMax * th && !MO.allOn(c, 0) && !(u.tkFl > G.t)) { u.tkRet = { sq: u.sq }; u.sq = { ord: 'back', hx: B.x, hy: B.y, k: u.k, i: u.sq.i || 0, gen: u.sq.gen, tkR: 1 }; u.tg = null; }
         else if (u.tkRet && (u.hp >= u.hpMax * 0.8 || !th)) { u.sq = u.tkRet.sq; u.tkRet = null; } } },
      
     ctl(c) { const u = K.pos; if (!u) return; const q = c.tk.gens.find(g => g.on); if (!q || TKgen.hp(q) <= 0 || u.st === 'dead' || u.hp <= 0) { const nx = TKgen.pick(c); if (q) q.on = false; c.tk.ibuf = null; const d0 = c.tk.noHero ? { x: u.x, y: u.y, hp: 1, hpMax: 1, tkDummy: 1 } : null; K.pos = d0; if (nx) { c.tk.swT = 0; TKgen.swap(c, nx); } if (!K.pos && d0) K.pos = d0; return; }
       if (q.ref === H || !q.ref) { K.pos = null; return; }    
       const IN = G.IN, mx = IN.mx || 0, my = IN.my || 0, km = TKgen.keys(q, u), cd = c.tk.ccd || (c.tk.ccd = {}); let key = null; if (u.tkAlv === undefined && !q.ref.units) { const K0 = kitOf(q); u.tkAlv = K0 && K0.cards ? K0.alv : 0; }
       let ex = null; for (const s of ['m1', 'm2', 'atk', 'c1', 'c2', 'c3', 'skA', 'ult']) { if (IN[s] && km[s] && !km[s].wait && !(cd[s] > G.t)) { if (!key) key = s; else if (!ex && !km[s].dash) ex = s; } } for (const s of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) IN[s] = false;
-      { const bf = c.tk.ibuf; c.tk.ibuf = null; if (c.tc && c.tc.menu) {} else if (!key && bf && bf.q === q && G.t <= bf.t && km[bf.k] && !(cd[bf.k] > G.t)) key = bf.k; if (ex) c.tk.ibuf = { k: ex, q, t: G.t + 10 }; }    
+      { const bf = c.tk.ibuf; c.tk.ibuf = null; if (!key && bf && bf.q === q && G.t <= bf.t && km[bf.k] && !(cd[bf.k] > G.t)) key = bf.k; if (ex) c.tk.ibuf = { k: ex, q, t: G.t + 10 }; }    
       if (key && km[key].dash) { cd[key] = G.t + km[key].cd; dashU(u, km[key].dash, mx, my); return; }
       if (!hOn(c)) { H.x = u.x; H.y = u.y; H.inv = Math.max(H.inv || 0, 30); }
       if (q.ref.units) { const B = G.BOSS; B.ctlIn.vx = mx; B.ctlIn.vy = my; if (key && km[key].kit && !(u.mv && u.mv.k !== '__nat') && !(u.rec > 0)) { if (kitCast(c, q, u, km[key].ks)) cd[key] = G.t + km[key].cd; }    
         else if (key && !u.mv && !(u.rec > 0)) { if (!B.mvOf || B.mvOf(u, km[key].k)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } }     else if (key && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: G.t + 10 }; }
       else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key && km[key].pch) { t.k = km[key].pch; cd[key] = G.t + km[key].cd; } else if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) { cd[key] = 0; if (u._skT > G.t && u._skT - G.t <= 10 && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: u._skT + 1 }; } else cd[key] = (q.kcd || {})[key] || 0; } } },
-    step(c) { const tk = c.tk; if (K.hAI && !(tk.gens || []).some(q => q.on && q.ref === H)) { G.hitstop = 0; G.slowT = 0; } if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.fms = av; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(40, (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }     { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }     if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } if (G.GLR && c.ready && c.ph === 'prep' && G.t % 20 === 0) glKeep(c); if (!c._fxP && c.ready && tk.t0 && G.t - tk.t0 > 20) c._fxP = FXK.prep(c); TKgen.foeStep(c);
-      camStep(c); TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); tk.stN = (tk.stN || 0) + 1; if (tk.stN % 20 === 0) TKgen.order(c); if (tk.stN % 15 === 0 && c.ph === 'wave' && !tk.exp && c.ready && !(c.tkBL > 0 && !tk.mo)) { TKgen.morale(c); if (c.done) return; } TKgen.clean(c); if (c.sgm) G.TK.SG.step(c);
+    step(c) { const tk = c.tk; if (K.hAI && !(tk.gens || []).some(q => q.on && q.ref === H)) { G.hitstop = 0; G.slowT = 0; } if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.fms = av; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(Math.max(40, capMax()), (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }     { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }     if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } if (G.GLR && c.ready && c.ph === 'prep' && G.t % 20 === 0) glKeep(c); if (!c._fxP && c.ready && tk.t0 && G.t - tk.t0 > 20) c._fxP = FXK.prep(c); TKgen.foeStep(c);
+      camStep(c); TKS.sweep(c); buffStep(c); fxStep(c); CM.step(c); MO.step(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); tk.stN = (tk.stN || 0) + 1; if (tk.stN % 20 === 0) TKgen.order(c); if (tk.stN % 15 === 0 && c.ph === 'wave' && !tk.exp && c.ready && !(c.tkBL > 0 && !tk.mo)) { TKgen.morale(c); if (c.done) return; } TKgen.clean(c); if (c.sgm) G.TK.SG.step(c);
       if (tk.stN % 10 === 0) { if (G.NPC.some(n => !n.allyU && !n.tpUnit)) G.NPC = G.NPC.filter(n => n.allyU || n.tpUnit); if (G.AMB && G.AMB.list && G.AMB.list.length) G.AMB.list.length = 0; if (G.LOOT.length) G.LOOT = G.LOOT.filter(l => l.kz); if (G.UI) G.UI.near = null; }    
       if (c.M.auto && G.t % 10 === 0) { for (const L of [G.HUB && G.HUB.marks, G.QST && G.QST.marks]) for (const m of L || []) if (m.x > -9000) { m._tkx = m.x; m.x = -9999; } }    
       if (G.t % 30 === 0 && c.ready && c.ph !== 'prep') { const named = tk.gens.filter(q => !q.anon), gUp = named.some(q => !q.dead && (q.ref === H ? H.hp > 0 && !(c.tk.noHero && !q.on) : TKgen.hp(q) > 0)), tr = c.units.some(u => u.hp > 0) || Object.values(tk.pool || {}).some(v => v > 0);
         const fld = !tk.exp && !c.sgm; if (!gUp && !tr && (fld || !named.some(q => q.downT))) return lose(c, '全軍覆沒');    
         if (fld && c.ph === 'wave') { if (!tk.ft0) tk.ft0 = G.t; if (G.t - tk.ft0 >= FLDT) { const m = tk.mo || { a: 0, b: 1 }; return m.a >= m.b ? win(c, '時間到・我軍士氣較高') : lose(c, '時間到・敵軍士氣較高'); } } }     if (!c.tk.fxp) { c.tk.fxp = 1; FXK.load(); }
        
-      if (c.ph !== 'wave' && c.ph !== 'prep') return; tk.spT = (tk.spT || 0) + 1; if (tk.spT % 40) return;    
+      if (c.ph !== 'wave' && c.ph !== 'prep') return; tk.spT = (tk.spT || 0) + 1; if (tk.spT % Math.max(10, Math.round(40 * (1 - TVL(0, 'spawnCut'))))) return;    
       const alive = c.units.filter(u => u.hp > 0).length; if (alive >= CAP() - 3) return;
-      const GL = tk.gens || [], n0 = GL.length, r0 = tk.rr = ((tk.rr || 0) + 1) % Math.max(1, n0); for (let j = 0; j < n0; j++) { const q = GL[(j + r0) % n0];     if (!(q.teams > 0) || TKgen.hp(q) <= 0) continue;     const sq = dispatch(c, q.k, true); if (sq) { sq.gen = q.n; q.teams--; tk.pool[q.k] = Math.max(0, (tk.pool[q.k] || 0) - 1); tk.out[q.k] = (tk.out[q.k] || 0) + 1; } break; } } };
+      const GL = tk.gens || [], n0 = GL.length, r0 = tk.rr = ((tk.rr || 0) + 1) % Math.max(1, n0); for (let j = 0; j < n0; j++) { const q = GL[(j + r0) % n0];     if (!(q.teams > 0) || TKgen.hp(q) <= 0) continue;     const sq = dispatch(c, q.k, true); if (sq) { sq.gen = q.n; if (c.tk.watch === undefined || q.ord || K.ordAll) { sq.ord = TKgen.ordOf(q); if (sq.ord === 'hold') { const o9 = sqsOf(c).find(z => z !== sq && z.gen === q.n && z.hx); if (o9) { sq.hx = o9.hx; sq.hy = o9.hy; } else { sq.hx = c.M.base.x; sq.hy = c.M.base.y; } } }     q.teams--; tk.pool[q.k] = Math.max(0, (tk.pool[q.k] || 0) - 1); tk.out[q.k] = (tk.out[q.k] || 0) + 1; } break; } } };
    
-  const TKST = [{ k: 'geki', n: '激勵', g: '勵', grp: 'b', cost: 200, cd: 45, buf: 'atk' }, { k: 'kenshu', n: '堅守', g: '堅', grp: 'b', cost: 200, cd: 60, buf: 'dr' }, { k: 'kyuko', n: '急行', g: '急', grp: 'b', cost: 150, cd: 45, buf: 'spd' },
-    { k: 'rain', n: '火矢雨', g: '矢', grp: 't', tech: '火矢雨', cost: 300, ord: 'rain' }, { k: 'drum', n: '太鼓', g: '鼓', grp: 't', tech: '太鼓', cost: 300, ord: 'rally' },
-    { k: 'aid', n: '狼煙援軍', g: '援', grp: 't', tech: '狼煙援軍', cost: 500, ord: 'aid' }, { k: 'volley', n: '大筒齊射', g: '砲', grp: 't', tech: '大筒齊射', cost: 600, ord: 'cannon' }];    
-  const TKL = { pane: null, items: [], tabs: [], ml: [], por: [], menu: null, vp: null, vkey: '', vmax: 0 };
+  const TKST = [{ k: 'geki', n: '激勵', g: '勵', grp: 'b', cost: 200, cd: 45, buf: ['atk'], e: '攻擊 +25%' }, { k: 'kenshu', n: '堅守', g: '堅', grp: 'b', cost: 200, cd: 60, buf: ['dr'], e: '受傷 −30%' }, { k: 'kyuko', n: '急行', g: '急', grp: 'b', cost: 150, cd: 45, buf: ['spd', 'mv'], e: '移動、出手 +30%' },
+    { k: 'rain', n: '火矢雨', g: '矢', grp: 't', tech: '火矢雨', cost: 300, ord: 'rain', e: '範圍射擊著火' }, { k: 'drum', n: '太鼓', g: '鼓', grp: 't', tech: '太鼓', cost: 300, ord: 'rally', e: '攻擊出手 +30%' },
+    { k: 'aid', n: '狼煙援軍', g: '援', grp: 't', tech: '狼煙援軍', cost: 500, ord: 'aid', e: '叫來兩隊兵' }, { k: 'volley', n: '大筒齊射', g: '砲', grp: 't', tech: '大筒齊射', cost: 600, ord: 'cannon', e: '三發砲擊' },
+    { k: 'capt', n: '生擒', g: '擒', grp: 't', tech: '生擒', cost: 300, cd: 9999, e: '俘虜機率三倍', fn: c => { c.capt = 1; return '這一戰俘虜敵將的機率提高'; } },
+    { k: 'hyakki', n: '百鬼召喚', g: '鬼', grp: 't', tech: '百鬼召喚', cost: 800, cd: 9999, e: '三隊妖怪助陣', fn: c => { const T = TK0().D.YT || {}, L = ykList(c, 0).concat(T.C || []).filter(y => y.t < 3), o = LD(); for (let i = 0; i < 3; i++) { const y = L[Math.floor(Math.random() * L.length)]; if (y) ykSpawn(c, 0, y, { x: o.x, y: o.y + (i - 1) * 90 }); } return '三隊妖怪趕來助陣'; } },
+    { k: 'kiu', n: '喚雨', g: '雨', grp: 'f', tech: '水軍', cost: 300, cd: 90, e: '每秒回復 1%', fn: c => { buffOn(c, ['heal'], 1800); for (const u of sideL(c, 0)) u.tkPs = null; return '全軍每秒回復 1% 生命（30 秒），火熄滅'; } },
+    { k: 'kfire', n: '狐火', g: '狐', grp: 'f', tech: '狐火幻術', cost: 300, cd: 90, e: '一區混亂 10 秒', fn: c => { const m = densest(c, 240); if (!m) return 0; let n = 0; for (const o of sideL(c, 1)) if (!o.tks.gen && Math.hypot(o.x - m.x, (o.y - m.y) * 1.4) < 240) { frz9(o, 600); n++; fxAt(o, 'FI4', 0.9, 'ghost', { life: 70 }); } K.look = { x: m.x, y: m.y - 30, u: G.t + 120 }; return n + ' 名敵兵陷入混亂（10 秒）'; } }];    
+  const TKL = { por: [], hd: null };
   const tkRes = () => (TK0() && TK0().S && TK0().S.F[TK0().S.pf] ? TK0().S.F[TK0().S.pf].res : null), TK0 = () => G.TK;
   const tkTech = t => { const S = TK0() && TK0().S, F = S && S.F[S.pf]; return !!(F && F.tech && F.tech[t] > 0); };
-  function tkStrat(c, q) { const R = tkRes(), cd = (c.tc.cd[q.k] || 0); if (cd > 0) return; if (!R || (R.food || 0) < q.cost) return G.UI.toast('糧不足');
-    if (q.buf) { R.food -= q.cost; c.buf[q.buf] = 900; c.tc.cd[q.k] = q.cd * 60; for (const u of c.units) if (u.hp > 0) VX.ring && VX.ring({ x: u.x, y: u.y, r1: 0.8, life: 16, col: '255,200,90', lw: 0.08 }); return G.UI.banner('軍略・' + q.n, ''); }
-    if (ORD[q.ord].aim) { K.aim = { k: 'strat', id: q.ord, n: q.n, tkc: q }; c.tc.menu = false; return; }
-    R.food -= q.cost; order(c, q.ord); c.tc.cd[q.k] = ORD[q.ord].cd * 60; }
-  function tkHud(c) { const tc = c.tc = c.tc || { menu: false, pane: null, atab: 'all', stab: 'b', scr: {}, cd: {}, stance: 'safe', sq: 'free' }, x = ctx, KI = TK0().KIT, ink = '#3a2412';
-    for (const k in tc.cd) if (tc.cd[k] > 0) tc.cd[k]--;
-    TKL.por = []; TKL.ml = []; TKL.items = []; TKL.tabs = []; TKL.pane = null;
+   
+  const tkCd = q => { const S = TK0().S, F = S.F[S.pf], lv = q.tech && F.tech ? F.tech[q.tech] || 1 : 1; return Math.round((q.cd || ORD[q.ord].cd) * 60 * (1 - [0, 0, 0.15, 0.3][Math.min(3, lv)]) * (1 - TVL(0, 'stCd'))); };
+  function tkPay(c, q, fn) { const R = tkRes(); if (!R || (R.food || 0) < q.cost) return G.UI.toast('糧不足'); if (q.ord) c.cdS[q.ord] = 0; fn(); if (q.ord && !(c.cdS[q.ord] > 0)) return; R.food -= q.cost; c.tc.cd[q.k] = tkCd(q); if (q.ord) c.cdS[q.ord] = 0; }
+  function tkStrat(c, q) { if ((c.tc.cd[q.k] || 0) > 0) return; const R = tkRes(); if (!R || (R.food || 0) < q.cost) return G.UI.toast('糧不足');
+    if (q.fn) { if (c.ph !== 'wave') return G.UI.toast('開戰後才能用'); const s = q.fn(c); if (!s) return G.UI.toast('附近沒有敵人'); R.food -= q.cost; c.tc.cd[q.k] = tkCd(q); return G.UI.banner('軍略・' + q.n, s); }
+    if (q.buf) return tkPay(c, q, () => { buffOn(c, q.buf, 900); G.UI.banner('軍略・' + q.n, '全軍' + q.e + '（15 秒）'); });
+    if (ORD[q.ord].aim) { K.aim = { k: 'strat', id: q.ord, n: q.n + '：點選位置', tkc: q };  const V = SC.view(); if (q.ord !== 'aid' && !G.E.some(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && Math.abs(e.x - SC.cam.x) < V.vw / 2 - 30)) { K.locate(); if (K.look) K.look.u = G.t + 480; }     return; }
+    tkPay(c, q, () => order(c, q.ord)); }
+  K.stratK = (c, k) => { const q = TKST.find(z => z.k === k); if (q) tkStrat(c, q); };
+   
+  const BUFD = { atk: { t: '攻擊 +25%', ic: 'icon_st_geki', p: 'crimson', im: 'fTall', w: 0.95 }, dr: { t: '受傷 −30%', ic: 'icon_st_kenshu', p: 'gold', im: 'uWard', w: 1.25 }, spd: { t: '出手 +30%', ic: 'icon_st_kyuko', p: 'wind', im: 'aPhase', w: 1.25 }, rally: { t: '攻擊、出手 +30%', ic: 'icon_st_drum', p: 'amber', im: 'lEmp', w: 1.2 }, heal: { t: '每秒回復 1%', ic: 'icon_st_kiu', p: 'water', im: 'uShi', w: 1.1 } };
+  const ourL = c => { const L = [], V = SC.view(), cx = SC.cam.x, w = V.vw / 2 + 40, see = u => u && u.hp > 0 && u.st !== 'dead' && Math.abs(u.x - cx) < w; for (const q of c.tk.gens || []) { const u = q.ref === H ? (c.tk.noHero && !q.on ? null : H) : q.ref && TKgen.unitOf(q); if (see(u)) L.push(u); } for (const u of c.units) if (see(u)) L.push(u); return L; };
+  function buffOn(c, ks, n) { for (const k of ks) { c.buf[k] = Math.max(c.buf[k] || 0, n); (c.bufM = c.bufM || {})[k] = c.buf[k]; } if (!c.tk) return; const D = BUFD[ks[0]], s = K.pos && !K.pos.tkDummy ? K.pos : H; if (!D) return;
+    const X = FXK.env({ n: '' }, s, { me: 1, lv: 3, tot: 1 }); X.m('uSound', 0.7, 0.8, 2.0, { p: D.p, life: 34, s0: 0.5 }); for (let i = 0; i < 3; i++) X.g('uAegis', s.x, s.y, 7.5, { rc: D.p, wt: i * 10, life: 38, flat: 0.45, s0: 0.15, sd: 18 }); X.shake(3); if (G.AU) G.AU.sfx('heavy');
+    ourL(c).slice(0, 26).forEach(u => X.b(D.im, u.x, u.y, D.w, { rc: D.p, life: 40, wt: 4 + Math.min(20, Math.abs(u.x - s.x) / 26), fi: 4, fo: 14, a: 0.9 })); }
+  function buffStep(c) { if (c.tc) for (const k in c.tc.cd) if (c.tc.cd[k] > 0) c.tc.cd[k]--;    
+    const b = c.buf, mv = b.mv > 0 ? 1.3 : 0, fast = (b.spd > 0 || b.rally > 0) && G.t % 3 === 0; for (const q of c.tk.gens || []) { const u = q.ref === H ? H : q.ref && TKgen.unitOf(q); if (u) u.tkMv = MO.k(c, 0, u, 'spd') * Math.max(mv, 1) * ((u.tks && u.tks.sp) || 1) * (b.slow > 0 ? 0.6 : 1); if (fast && q.kcd) for (const k in q.kcd) if (q.kcd[k] > G.t + 1) q.kcd[k]--; } if (fast) for (const k in H.cd) if (H.cd[k] > 1) H.cd[k]--;    
+    const on = Object.keys(BUFD).filter(k => b[k] > 0); if (!on.length || G.t % 24) return; const X = FXK.env({ n: '' }, H, { me: 0, lv: 1, tot: 1 }); ourL(c).slice(0, 24).forEach((u, i) => { const D = BUFD[on[(i + (G.t / 24 | 0)) % on.length]]; X.g('ngB1', u.x, u.y, 1.15, { p: D.p, life: 34, fi: 10, fo: 14, s0: 1, a: 0.85, at: () => [u.x, u.y] }); }); }
+  function buffHud(c, cx, y, x, KI) { const on = Object.keys(BUFD).filter(k => c.buf[k] > 0); if (!on.length) return; const W = on.map(k => { x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const s = (k === 'spd' && c.buf.mv > 0 ? '移動、' : '') + BUFD[k].t + '　' + Math.ceil(c.buf[k] / 60) + ' 秒'; return [k, s, x.measureText(s).width + 34]; }); let px = cx - W.reduce((a, q) => a + q[2] + 6, -6) / 2;
+    for (const [k, s, w] of W) { x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(px, y, w, 24, 7); x.fill(); const f = Math.min(1, c.buf[k] / ((c.bufM || {})[k] || 900)); x.fillStyle = '#e8c25a'; x.fillRect(px + 4, y + 21, (w - 8) * f, 2); x.fillStyle = '#efe6d2'; x.beginPath(); x.arc(px + 14, y + 10.5, 9.5, 0, 7); x.fill(); KI.icon(BUFD[k].ic, px + 14, y + 10.5, 17); G.txt(s, px + 27, y + 11, 11, '#ffe9b8', 'left', G.FONT_S, 900); px += w + 6; } }
+  function tkHud(c) { const tc = c.tc = c.tc || { team: null, tab: 'ord', scr: {}, cd: {}, stance: 'safe' }, x = ctx, KI = TK0().KIT, ink = '#3a2412';
+    TKL.por = [];
      
-    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 40, x0 = 38 + Math.min(G.SAFE.l, 6), y0 = 10 + G.SAFE.t;         { const ot0 = objText(c); x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const pw = Math.max(gs.length * (sz + 6) - 6, x.measureText(ot0 || '').width, 110) + 16; x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y0 - 6, pw, sz + 46, 10); x.fill(); x.strokeStyle = 'rgba(243,217,138,.28)'; x.lineWidth = 1; G.rr(x0 - 7.5, y0 - 5.5, pw - 1, sz + 45, 10); x.stroke(); }     K.portR = [];        
+    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 40, x0 = 38 + Math.min(G.SAFE.l, 6), y0 = 10 + G.SAFE.t;         { const ot0 = objText(c); x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const pw = Math.max(gs.length * (sz + 6) - 6, x.measureText(ot0 || '').width, 110) + 16; x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y0 - 6, pw, sz + 48, 10); x.fill(); x.strokeStyle = 'rgba(243,217,138,.28)'; x.lineWidth = 1; G.rr(x0 - 7.5, y0 - 5.5, pw - 1, sz + 47, 10); x.stroke(); }     K.portR = [];        
     gs.forEach((q, i) => { if (q.anon) return; const px = x0 + i * (sz + 6), hp = TKgen.hp(q); x.save(); x.globalAlpha = hp > 0 ? 1 : 0.4; TK0().PORT.draw(q.n, px, y0, sz, sz); x.restore();
       { const low = hp > 0 && hp < 0.3 && (G.t % 40) < 20; x.strokeStyle = low ? '#ff5a40' : q.on ? '#e8c25a' : 'rgba(20,14,10,.8)'; x.lineWidth = low ? 3 : q.on ? 2.5 : 1; x.strokeRect(px, y0, sz, sz); }    
       x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, y0 + sz + 1, sz, 4); x.fillStyle = hp < 0.3 ? '#e8684a' : '#7ed06a'; x.fillRect(px, y0 + sz + 1, sz * Math.max(0, hp), 4);
       if (c.tk.swT > 0 && !q.on && hp > 0) { x.fillStyle = 'rgba(10,8,6,.55)'; x.fillRect(px, y0, sz, sz * c.tk.swT / 300); }
       if (q.downT) { x.fillStyle = 'rgba(10,8,6,.6)'; x.fillRect(px, y0, sz, sz); G.txt(String(Math.max(1, Math.ceil((q.downT - G.t) / 60))), px + sz / 2, y0 + sz / 2 + 1, 15, '#f0d896', 'center', G.FONT_S, 900); }    
       btn(px, y0, sz, sz + 6, () => TKgen.swap(c, q)); K.portR.push(BT[BT.length - 1]); });
-    { const cur = gs.find(q => q.on); if (cur) { const hp = TKgen.hp(cur), tx = x0; G.txt(cur.n + '　' + Math.round(hp * 100) + '%', tx, y0 + sz + 16, 11, hp < 0.3 ? '#ff8a7a' : '#f3e8d2', 'left', G.FONT_S, 900); } }    
-    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 31, 11, '#f3e8d2', 'left', G.FONT_S, 900); noteDraw(x0, y0 + sz + 44); }
+    gs.forEach((q, i) => { const px = x0 + i * (sz + 6), on = cmdOn() && tc.team === q.n, by = y0 + sz + 7; KI.fb(px, by, sz, 16, on ? 'rgba(120,40,30,.85)' : 'rgba(18,12,14,.7)', on ? '#f3d98a' : 'rgba(227,194,122,.45)', 4); G.txt(ordName(c, q), px + sz / 2, by + 8.5, 10, on ? '#fff2cc' : '#e8cf94', 'center', G.FONT_S, 900); btn(px - 1, by - 2, sz + 2, 22, () => cmdOpen(c, q.n)); TKL.por.push([q.n, px, y0, sz, sz + 26]); });    
+    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 34, 11, '#f3e8d2', 'left', G.FONT_S, 900); noteDraw(x0, y0 + sz + 48); }
      
-    if (c.tk.mo && c.ph === 'wave' && !c.done) { const M = c.tk.mo, pr = x0 + Math.max(gs.length * (sz + 6) - 6, 110) + 16, gR = G.LW - 104 - G.SAFE.r, w = Math.min(300, gR - pr), cx = (pr + gR) / 2, y = 10 + G.SAFE.t, tw = 44, bw = (w - tw) / 2 - 24; if (bw > 24) {
+    if (c.tk.mo && c.ph === 'wave' && !c.done) { const M = c.tk.mo, pr = x0 + Math.max(gs.length * (sz + 6) - 6, 110) + 16, gR = G.LW - mmW(c) - 16 - G.SAFE.r, w = Math.min(300, gR - pr), cx = (pr + gR) / 2, y = 10 + G.SAFE.t, tw = 44, bw = (w - tw) / 2 - 29; if (bw > 24) {
         x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(cx - w / 2, y, w, 34, 8); x.fill(); const bar = (l, v, col, rt) => { x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(l, y + 7, bw, 8); x.fillStyle = v < 30 ? '#ff7a5a' : col; const q = bw * Math.max(0, Math.min(1, v / 100)); x.fillRect(rt ? l + bw - q : l, y + 7, q, 8); };
-        bar(cx - tw / 2 - bw, M.a, '#6fb0f0', 1); bar(cx + tw / 2, M.b, '#e0664e', 0); G.txt(String(Math.ceil(M.a)), cx - w / 2 + 5, y + 12, 12, '#bfe0ff', 'left', G.FONT, 900); G.txt(String(Math.ceil(M.b)), cx + w / 2 - 5, y + 12, 12, '#ffc0b0', 'right', G.FONT, 900);
+        bar(cx - tw / 2 - bw, M.a, '#6fb0f0', 1); bar(cx + tw / 2, M.b, '#e0664e', 0); if (c.sp9 && !c.tk.exp) for (const i of [0, 1]) { if (!(c.tk.fn || [])[i] || !(c._yl9 || (c._yl9 = [ykList(c, 0).length, ykList(c, 1).length]))[i]) continue; const l = i ? cx + tw / 2 : cx - tw / 2 - bw, q = bw * Math.min(1, c.sp9[i] / spCap(i)); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(l, y + 17, bw, 3); x.fillStyle = '#b48cf0'; x.fillRect(i ? l : l + bw - q, y + 17, q, 3); }     G.txt(String(Math.ceil(M.a)), cx - w / 2 + 5, y + 12, 12, '#bfe0ff', 'left', G.FONT, 900); G.txt(String(Math.ceil(M.b)), cx + w / 2 - 5, y + 12, 12, '#ffc0b0', 'right', G.FONT, 900);
         const s = c.sgm ? Math.max(0, Math.ceil((c.sgm.tmax - c.sgm.t0) / 60)) : c.tk.ft0 ? Math.max(0, Math.ceil((FLDT - (G.t - c.tk.ft0)) / 60)) : FLDT / 60; G.txt(((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'), cx, y + 12, 13, s < 30 ? '#ff9a7a' : '#f0d896', 'center', G.FONT, 900);
-        if (!c._mn || G.t - c._mnT > 20 || G.t < c._mnT) { c._mn = K.men(c); c._mnT = G.t; } G.txt('我軍 ' + c._mn[0] + ' 名', cx - w / 2 + 5, y + 26, 10, '#d8e6f5', 'left', G.FONT_S, 800); G.txt('士氣', cx, y + 26, 10, '#cdbfa6', 'center', G.FONT_S, 800); G.txt('敵軍 ' + c._mn[1] + ' 名', cx + w / 2 - 5, y + 26, 10, '#f5dcd4', 'right', G.FONT_S, 800); } }
-    aimArrow(c, x);
-     
-    const mr = [G.LW - 92 - G.SAFE.r, 40 + G.SAFE.t, 86, 30];
-    if (!KI.h3('ui_title_plate', mr[0], mr[1], mr[2], mr[3])) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(mr[0], mr[1], mr[2], mr[3], 5); x.fill(); }
-    G.txt('軍令', mr[0] + mr[2] / 2, mr[1] + mr[3] / 2 + 1, 13, tc.menu ? '#ffe9a8' : '#f0d896', 'center', G.FONT_S, 900); btn(mr[0], mr[1], mr[2], mr[3], () => { tc.menu = !tc.menu; K.aim = null; c.tk.ibuf = null; if (!tc.menu) tc.pane = null; });
-    if (!tc.menu) { const y2 = mr[1] + 36 + (c.tk.watch !== undefined ? 32 : 0), sm = (bx, t, f, on) => { if (!KI.h3('ui_btn_wood', bx, y2, 41, 28)) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(bx, y2, 41, 28, 5); x.fill(); } G.txt(t, bx + 20.5, y2 + 15, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(bx, y2, 41, 28, f); };    
-      sm(mr[0], ['遠', '中', '近'][K.zoomI()], () => K.zoomNext()); sm(mr[0] + 45, '定位', () => K.locate(), !!K.look); }
-    if (c.tk.watch !== undefined && !tc.menu) { const ar = [mr[0], mr[1] + 36, 86, 28], on = !!c.tk.watch;    
-      if (!KI.h3(on ? 'ui_btn_wood_on' : 'ui_btn_wood', ar[0], ar[1], ar[2], ar[3])) { x.fillStyle = on ? 'rgba(90,60,20,.85)' : 'rgba(18,12,10,.8)'; G.rr(ar[0], ar[1], ar[2], ar[3], 5); x.fill(); }
-      G.txt(on ? '接手' : '自動', ar[0] + ar[2] / 2, ar[1] + ar[3] / 2 + 1, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(ar[0], ar[1], ar[2], ar[3], () => { c.tk.watch = !c.tk.watch; autoKeys(null); }); }
-    if (!tc.menu) return;
-    const tabs = [['act', '行動'], ['strat', '軍略'], ['wi', '道具']].concat(c.sgm && G.TK.SG && G.TK.SG.info ? [['sg', c.sgm.mine === 0 ? '器具' : '城防']] : []);    
-    tabs.forEach(([k, t], i) => { const r = [mr[0] + 4, mr[1] + 34 + i * 30, 78, 26], on = tc.pane === k;
-      if (!KI.h3(on ? 'ui_btn_wood_sel' : 'ui_btn_wood_n', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? 'rgba(150,40,30,.88)' : 'rgba(18,12,10,.78)'; G.rr(r[0], r[1], r[2], r[3], 5); x.fill(); }
-      G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 12, on ? '#7a1e10' : ink, 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => { tc.pane = tc.pane === k ? null : k; }); });
-    if (tc.pane) tkPane(c, tc, x, KI, ink, mr); }
+        if (!c._mn || G.t - c._mnT > 20 || G.t < c._mnT) { c._mn = K.men(c).map((v, i) => Math.ceil(v / 4 * ((c.tk.mk || [])[i] || 1) - 1e-6)); c._mnT = G.t;   } G.txt('我軍 ' + c._mn[0] + ' 隊', cx - w / 2 + 5, y + 26, 10, '#d8e6f5', 'left', G.FONT_S, 800); G.txt('士氣', cx, y + 26, 10, '#cdbfa6', 'center', G.FONT_S, 800); buffHud(c, cx, y + 38, x, KI); G.txt('敵軍 ' + c._mn[1] + ' 隊', cx + w / 2 - 5, y + 26, 10, '#f5dcd4', 'right', G.FONT_S, 800); } }
+    aimArrow(c, x); if (!cmdOn()) MO.draw(c, x);
+    TKL.b0 = BT.length; mapHud(c, tc, x, KI); TKL.b1 = BT.length; if (c.tk.watch && G.UI.B && G.UI.B.atk) { const B = G.UI.B.atk; orb(x, KI, B.x, B.y, 34, '接手', 'icon_st_deleg', 0); btn(B.x - 36, B.y - 36, 72, 72, () => { c.tk.watch = false; autoKeys(null); }); } }    
    
-  function aimArrow(c, x) { if (c.done || c.ph !== 'wave') return; if (!c._aeT || G.t - c._aeT > 15 || G.t < c._aeT) { c._aeT = G.t; const u = K.pos && !K.pos.tkDummy ? K.pos : H, L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); let b = null, bd = 1e9; for (const e of L) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; b = e; } } c._ae = b; }
-    const e = K.lookE && K.look ? K.lookE : c._ae; if (!e || e.st === 'dead') return; const V = SC.view(), sx = (e.x - SC.cam.x + V.vw / 2) * V.Z, sy = (e.y - SC.cam.y + V.vh / 2) * V.Z, m = 30; if (sx > 0 && sx < G.LW && sy > 0 && sy < G.LH) return;
+  const IC2 = {};
+  function ic2(KI, n, cx, cy, s, a) { let q = IC2[n]; if (!q) { const im = IC2['_' + n] || (IC2['_' + n] = Object.assign(new Image(), { src: 'a/tk/ui/' + n + '.webp?v=' + G.VER })); if (!(im.complete && im.naturalWidth)) return false; q = document.createElement('canvas'); q.width = im.naturalWidth; q.height = im.naturalHeight; const g = q.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, q.width, q.height), d = D.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const k = Math.max(0, Math.min(1, ((d[i] + d[i + 1]) / 2 - 40) / 90)); d[i] = Math.round(246 * (1 - k) + 236 * k); d[i + 1] = Math.round(234 * (1 - k) + 186 * k); d[i + 2] = Math.round(208 * (1 - k) + 84 * k); } g.putImageData(D, 0, 0); IC2[n] = q; }
+    x9().save(); x9().globalAlpha *= a === undefined ? 1 : a; x9().drawImage(q, cx - s / 2, cy - s / 2, s, s); x9().restore(); return true; }
+  const x9 = () => ctx;
+  function orb(x, KI, cx, cy, rr, s, ic, on, hv) { x.fillStyle = on || hv ? 'rgba(120,40,30,.88)' : 'rgba(18,12,14,.8)'; x.beginPath(); x.arc(cx, cy, rr, 0, 6.283); x.fill(); x.strokeStyle = on ? '#ffe6a0' : 'rgba(227,194,122,.85)'; x.lineWidth = on || hv ? 2.4 : 1.5; x.beginPath(); x.arc(cx, cy, rr - 2.5, 0, 6.283); x.stroke(); if (!ic || !ic2(KI, ic, cx, cy - 1, rr * 1.3)) G.txt(s[0], cx, cy + 1, 16, '#f3e8d2', 'center', G.FONT_S, 900);
+    if (ic) { x.font = `900 ${9 * G.FS()}px ${G.FONT_S}`; const w = x.measureText(s).width + 8; x.fillStyle = 'rgba(10,7,9,.8)'; G.rr(cx - w / 2, cy + rr - 8, w, 13, 4); x.fill(); G.txt(s, cx, cy + rr - 1, 9, '#f0d896', 'center', G.FONT_S, 900); } }
+   
+  const mmFold = () => !!(TK0().S && TK0().S.mmF), mmW = () => Math.min(200, G.LW * 0.25);
+  const MMC = { im: null, cv: null };
+   
+  function mmRange(c) { const d = SC.def, F = c.sgm && c.sgm.F; return { x0: F ? Math.max(0, F.x0 - 60) : 0, x1: F ? Math.min(d.w, F.x1 + 60) : d.w, y0: Math.max(0, SC.y0 - 30), y1: Math.min(d.h, SC.y1 + 15) }; }
+  function mmBase(c, R, w, h) { const im = SC.img; if (!im || !(im.width > 0)) return null; const k = [w | 0, h | 0, R.x0, R.x1].join(); if (MMC.im !== im || MMC.k !== k) { const s = im.width / SC.def.w, q = document.createElement('canvas'); q.width = Math.round(w * 2); q.height = Math.round(h * 2); const g = q.getContext('2d'); g.drawImage(im, R.x0 * s, R.y0 * s, (R.x1 - R.x0) * s, (R.y1 - R.y0) * s, 0, 0, q.width, q.height); g.fillStyle = 'rgba(20,16,12,.2)'; g.fillRect(0, 0, q.width, q.height); MMC.im = im; MMC.k = k; MMC.cv = q; } return MMC.cv; }
+   
+  function mmDraw(c, x, X0, Y0, w, h, big) { const R = mmRange(c), X = v => X0 + w * (v - R.x0) / (R.x1 - R.x0), Y = v => Y0 + h * Math.max(0.03, Math.min(0.97, (v - R.y0) / (R.y1 - R.y0))), cv = mmBase(c, R, w, h), z = big ? 2.4 : 1; x.save(); x.beginPath(); x.rect(X0, Y0, w, h); x.clip(); x.fillStyle = '#5a4a34'; x.fillRect(X0, Y0, w, h); if (cv) x.drawImage(cv, X0, Y0, w, h);
+    const sq = (o, q, fl) => { x.fillStyle = fl; x.strokeStyle = 'rgba(24,14,8,.9)'; x.lineWidth = 0.8; x.fillRect(X(o.x) - q, Y(o.y) - q, q * 2, q * 2); x.strokeRect(X(o.x) - q, Y(o.y) - q, q * 2, q * 2); }, home = (px, py, fl) => { const q = 4.5 * z; x.fillStyle = fl; x.strokeStyle = '#1e120a'; x.lineWidth = 1; x.beginPath(); x.moveTo(X(px), Y(py) - q); x.lineTo(X(px) + q, Y(py)); x.lineTo(X(px) + q * 0.7, Y(py)); x.lineTo(X(px) + q * 0.7, Y(py) + q * 0.7); x.lineTo(X(px) - q * 0.7, Y(py) + q * 0.7); x.lineTo(X(px) - q * 0.7, Y(py)); x.lineTo(X(px) - q, Y(py)); x.closePath(); x.fill(); x.stroke(); };
+    if (c.sgm) { const sg = c.sgm.sg, LX = TK0().BAT.LX; for (const L of sg.lines) for (const p of L.P) { const a = Math.max(p.top, R.y0), b = Math.min(p.bot, R.y1); if (b <= a) continue; const br = p.hp <= 0, low = !br && p.hp < p.max * 0.35 && (G.t % 40) < 20; x.strokeStyle = br ? 'rgba(255,130,90,.85)' : low ? '#ff5a40' : p.g ? '#e0a040' : '#3a342c'; x.lineWidth = (p.g ? 4 : 3) * (big ? 1.8 : 1); x.setLineDash(br ? [2, 3] : []); x.beginPath(); x.moveTo(X(LX(L, a)), Y(a)); x.lineTo(X(LX(L, b)), Y(b)); x.stroke(); } x.setLineDash([]); for (const b of sg.B) if (b.hp > 0) sq(b, 2 * z, c.sgm.mine === 1 ? '#8fcaff' : '#c4583a'); home(sg.base.x, sg.base.y, c.sgm.mine === 1 ? '#8fcaff' : '#f08a6a'); for (const e of c.sgm.eng || []) if (e.hp > 0 && e.st !== 'dead') sq(e, 2.6 * z, '#ffd24a'); }
+    else if (!c.tk.exp) { home(c.M.base.x, c.M.base.y, '#8fcaff'); const q = c.mmFB || (c.mmFB = TKgen.foeBase(c)); if (q) home(q[0], q[1], '#f08a6a'); }
+    const dots = (L, col) => { x.fillStyle = col; x.beginPath(); for (const o of L) { const px = X(o.x), py = Y(o.y); x.moveTo(px + 1.8 * z, py); x.arc(px, py, 1.8 * z, 0, 6.283); } x.fill(); }; dots(G.E.filter(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && !e.tkGen), '#ff4a38'); dots(c.units.filter(u => u.hp > 0), '#4fb0ff');
+    const face = (n, px, py, ring, on) => { const q = (on ? 7.5 : 6.5) * z, cx = Math.max(X0 + q + 1, Math.min(X0 + w - q - 1, X(px))), cy = Math.max(Y0 + q + 1, Math.min(Y0 + h - q - 1, Y(py))); x.save(); x.beginPath(); x.arc(cx, cy, q, 0, 6.283); x.fillStyle = '#2a1c14'; x.fill(); x.clip(); TK0().PORT.draw(n, cx - q, cy - q, q * 2, q * 2); x.restore(); x.strokeStyle = ring; x.lineWidth = on ? 2 : 1.5; x.beginPath(); x.arc(cx, cy, q, 0, 6.283); x.stroke(); };
+    for (const e of G.E) if (e.tkGen && e.hp > 0 && e.st !== 'dead') face(e.tkGen, e.x, e.y, '#ff4a38'); const gs = (c.tk.gens || []).filter(q => !q.anon && TKgen.hp(q) > 0); gs.sort((a, b) => (a.on ? 1 : 0) - (b.on ? 1 : 0)).forEach(q => { const u = q.ref === H ? H : TKgen.unitOf(q); if (u && u.hp > 0) face(q.n, u.x, u.y, q.on ? '#ffe28a' : '#6fc0ff', q.on); });
+    if (!big) { const V = SC.view(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1.2; const a = Math.max(X0 + 1, X(SC.cam.x - V.vw / 2)), b = Math.min(X0 + w - 1, X(SC.cam.x + V.vw / 2)), t0 = Math.max(Y0 + 1, Y(SC.cam.y - V.vh / 2)), t1 = Math.min(Y0 + h - 1, Y(SC.cam.y + V.vh / 2)); if (b > a && t1 > t0) x.strokeRect(a, t0, b - a, t1 - t0); }
+    x.restore(); return { X, Y, R, ix: px => R.x0 + (px - X0) / w * (R.x1 - R.x0), iy: py => R.y0 + (py - Y0) / h * (R.y1 - R.y0) }; }
+  function mapHud(c, tc, x, KI) { const k = Math.max(1, G.FS()), W = mmW(), X0 = G.LW - W - 10 - G.SAFE.r, T0 = 8 + G.SAFE.t, TH = 25 * k, fd = mmFold(), R = mmRange(c), MH = fd ? 0 : Math.max(52, Math.min(76, W * (R.y1 - R.y0) / (R.x1 - R.x0) * 1.5)), cw = 34, tw = (W - cw) / 2, ty = T0 + TH / 2, HT = TH + (fd ? 3 : MH + 8);
+    if (G.SUMI && G.SUMI.panel) G.SUMI.panel(X0 - 24, T0 - 3, G.LW - X0 + 24, HT + 6, 30); else KI.fb(X0 - 8, T0, W + 18, HT, 'rgba(24,21,18,.9)', null, 0);
+    [['地圖', !fd, () => { TK0().S.mmF = fd ? 0 : 1; }], ['軍令', cmdOn(), () => (cmdOn() ? cmdShut() : cmdOpen(c, null))]].forEach(([s, on, f], i) => { const px = X0 + i * tw; if (on && G.SUMI && G.SUMI.red) G.SUMI.red(px, ty - 10.5 * k, tw - 3, 21 * k); G.txt(s, px + (tw - 3) / 2, ty + 0.5, 13, on ? '#FFF6E0' : '#E6D9BE', 'center', G.FONT_S, 900); if (i === 1 && !on && MO.on(c) && c.ph === 'wave' && !c.done && !MO.why(c, 0)) { x.fillStyle = (G.t % 50) < 32 ? '#ff5a3c' : '#c8321c'; x.beginPath(); x.arc(px + tw - 9, ty - 7 * k, 4, 0, 6.283); x.fill(); } btn(px, T0 - 8, tw, TH + 12, f); });
+    G.txt(['遠', '中', '近'][K.zoomI()], X0 + W - cw / 2, ty + 0.5, 13, '#E8BB60', 'center', G.FONT_S, 900); btn(X0 + W - cw, T0 - 8, cw + 10, TH + 12, () => K.zoomNext());
+    if (!fd) { x.fillStyle = 'rgba(232,187,96,.32)'; x.fillRect(X0, T0 + TH, W, 1); const my = T0 + TH + 4, q = mmDraw(c, x, X0, my, W, MH); btn(X0, my, W, MH, p => { if (!p) return; K.look = { x: q.ix(p.x), y: q.iy(p.y), u: G.t + 150 }; K.lookE = null; }); } }    
+   
+  const ONT = { atk: '前進', hold: '固守', follow: '跟隨', back: '回陣' };
+  const ordName = (c, q) => (c.tkFocus && c.tkFocus.hp > 0 && TKgen.ordOf(q) === 'atk' ? '集中' : ONT[TKgen.ordOf(q)] || '前進');
+   
+  function cmdTeam(c, g, k) { g.ord = k; g._o = null; for (const q of sqsOf(c)) if (q.gen === g.n) { q.ord = k; if (k === 'hold') { const L = c.units.filter(u => u.sq === q && u.hp > 0); q.hx = L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } } G.UI.toast(g.n + '隊：' + ONT[k]); }
+   
+  const cmdOn = () => { const p = TK0().LIVE && TK0().LIVE.pz; return !!(p && p.cmd); }, cmdShut = () => { if (cmdOn()) TK0().LIVE.pz = null; TKL.hd = null; };
+  function cmdOpen(c, team) { const L = TK0().LIVE; if (!L || !L.on || c.done || !c.ready) return; if (!cmdOn()) { L.pz = { cmd: 1 }; if (G.IN) { G.IN.stick = null; G.IN.keys.clear(); } } c.tc.team = team; c.tc.tab = 'ord'; c.tc.msg = ''; K.aim = null; c.tk.ibuf = null; }
+  const cmdTabs = c => [['ord', '命令'], ['strat', '軍略'], ...(ykList(c, 0).length ? [['yk', '召喚']] : []), ...(c.sgm && G.TK.SG && G.TK.SG.info ? [['sg', c.sgm.mine === 0 ? '器具' : '城防']] : []), ['wi', '道具']];
+  const WIE = { drum: '出手 +30%', sake: '攻擊 +25%', armor: '受傷 −30%', pill: '回復三成', smoke: '敵軍變慢', powder: '大爆炸' };
+   
+  function cmdItems(c, tc) { const tm = (c.tk.gens || []).find(q => q.n === tc.team && !q.anon), R = tkRes() || {}, wave = c.ph === 'wave', sec = v => Math.ceil(v / 60) + ' 秒';
+    if (tc.tab === 'ord') { const cur = tm ? TKgen.ordOf(tm) : c.tkFocus && c.tkFocus.hp > 0 && (K.ordAll || 'atk') === 'atk' ? 'focus' : K.ordAll || 'atk'; return [['atk', '前進', 'icon_act_adv'], ['hold', '固守', 'icon_act_hold'], ['follow', '跟隨', 'icon_act_follow'], ...(tm ? [] : [['focus', '集中', 'icon_act_focus']]), ['back', '回陣', 'icon_act_ret'], ...(tm || !MO.on(c) ? [] : [['all', '總攻', 'icon_act_squad']])].map(([k, n, ic]) => ({ n, ic, on: k === 'all' ? MO.allOn(c, 0) : cur === k, no: k === 'all' ? MO.why(c, 0) : '', go: () => { cmdShut(); if (k === 'all') return MO.go(c, 0); if (tm) return cmdTeam(c, tm, k); if (k === 'focus') { K.aim = { k: 'focus', n: '集中：點敵人' }; return; } c.tkFocus = null; K.selSq = null; command(c, k); } })); }
+    if (tc.tab === 'strat') { const L = TKST.map(q => { const lock = q.tech && !tkTech(q.tech), cd = tc.cd[q.k] || 0; return { n: q.n, ic: 'icon_st_' + q.k, e: q.e, c: '糧 ' + q.cost, bad: (R.food || 0) < q.cost, lock, no: lock ? '未研發' : cd > 36000 ? '已用過' : cd > 0 ? sec(cd) : (R.food || 0) < q.cost ? '糧不足' : !wave && q.fn ? '開戰後' : '', go: () => { cmdShut(); tkStrat(c, q); } }; });
+      if (G.TK.LIVE.rb) { const I = G.TK.LIVE.reinInfo(0); L.splice(3, 0, { n: '援兵', ic: 'icon_st_aid', e: I.ok ? I.q.n + ' 隊・' + I.sec + ' 秒到' : '附近的據點', c: I.ok ? '糧 ' + I.cost : '', no: I.ok ? '' : /糧/.test(I.why) ? '糧不足' : /用完/.test(I.why) ? '已用完' : '無可派', go: () => { cmdShut(); const w = G.TK.LIVE.reinCall(0); if (w) G.UI.toast(w); } }); } return L.sort((a, b) => (a.lock ? 1 : 0) - (b.lock ? 1 : 0)); }
+    if (tc.tab === 'yk') { const sp = Math.floor((c.sp9 || [0])[0]), b = ykBest(c, 0), AT = { yari: '槍', tate: '盾', yumi: '弓', teppo: '鐵砲', nin: '忍', musha: '武', rei: '靈', kyo: '巨' }; return ykList(c, 0).sort((p, q) => b(q) - b(p) || q.t - p.t).map(y => { const ct = ykCost(0, y), lim = YKN().lim[y.t - 1], left = lim - (((c.ykN9 || [{}])[0] || {})[y.t] || 0); return { n: y.n, pic: y.k, e: AT[y.at] + '・' + ['一般', '精銳', '強大'][y.t - 1] + (b(y) ? '・剋敵' : ''), c: '靈力 ' + ct + (lim < 99 ? '・剩 ' + left : ''), cp: 1, bad: sp < ct, no: !wave ? '開戰後' : left <= 0 ? '已用完' : sp < ct ? '靈力不足' : '', go: () => { const w = ykCall(c, 0, y); tc.msg = w || y.n + ' 來了'; } }; }); }
+    if (tc.tab === 'sg') { const SG = G.TK.SG, inf = SG.info(c), f0 = inf.fixCd > 0 ? sec(inf.fixCd) : '', L = [inf.atk ? { n: '整備', ic: 'icon_st_work', e: '器具回復 20%', no: f0, go: () => { tc.msg = SG.fix(c) || '器具修好一些了'; } } : { n: '修繕', ic: 'icon_st_work', e: '牆、設施回 15%', c: '木石各 ' + inf.rc, no: f0 || ((inf.res.wood || 0) < inf.rc || (inf.res.stone || 0) < inf.rc ? '木石不足' : ''), go: () => { tc.msg = SG.fix(c) || '城牆修好一些了'; } }];
+      if (!inf.atk) { const w = SG.salWhy(c); L.push({ n: '出城迎擊', ic: 'icon_act_intercept', no: w, go: () => { cmdShut(); const q = SG.sally(c, 0); G.UI.toast(q ? '城門打開，' + q + ' 名士兵出城' : '沒有近戰兵可以派'); } }); }
+      for (const k of inf.I.ks) { const pr = inf.I.price(k); L.push({ n: inf.I.name(k), ic: 'icon_eng_' + k, e: '剩 ' + inf.left + ' 次', c: '金 ' + pr, bad: inf.I.gold < pr, no: !inf.left ? '不能再買' : inf.cd > 0 ? sec(inf.cd) : inf.I.gold < pr ? '金不足' : '', go: () => { tc.msg = SG.buy(c, k) || '買了' + inf.I.name(k); } }); }
+      if (inf.atk) for (const q of SG.engList(c)) L.push({ n: q.n, ic: 'icon_eng_' + q.e.k, e: q.st, bar: q.hp / 100, no: q.dead ? '損毀' : '', info: 1, go: () => {} }); return L; }
+    return (c.items || []).map((it, j) => ({ n: (ITEM[it] || {}).n || it, gl: (ITEM[it] || {}).c, ic: null, e: WIE[it], go: () => { useItem(c, j); tc.msg = '用了' + ((ITEM[it] || {}).n || it); } })); }
+  function cmdDraw(c) { const tc = c.tc, x = ctx, KI = TK0().KIT, H9 = 146 + (G.SAFE.b || 0), y = G.LH - H9, tm = (c.tk.gens || []).find(q => q.n === tc.team && !q.anon), GO = '#F0D896', SB = '#CDBFA2', L0 = 18 + G.SAFE.l, R0 = G.LW - 14 - G.SAFE.r, keep = BT.slice(TKL.b0 || 0, TKL.b1 || 0); BT.length = 0; btn(0, 0, G.LW, G.LH, cmdShut);    
+    x.fillStyle = 'rgba(6,4,4,.36)'; x.beginPath(); x.rect(0, 0, G.LW, G.LH); for (const [, px, py, w, h] of TKL.por) x.rect(px - 3, py - 3, w + 6, h); x.fill('evenodd');
+    if (G.SUMI && G.SUMI.shore) G.SUMI.shore(y + 6); else { x.fillStyle = 'rgba(35,30,26,.96)'; x.fillRect(0, y, G.LW, H9); } x.fillStyle = 'rgba(232,187,96,.4)'; x.fillRect(L0, y + 36, R0 - L0, 1); btn(0, y - 6, G.LW, H9 + 6, () => {});
+    G.txt('指揮', L0, y + 18, 12, SB, 'left', G.FONT_S, 900); G.txt(tm ? tm.n + '隊' : '全軍', L0 + 30, y + 18, 15, '#FFE9A8', 'left', G.FONT_S, 900);
+    for (const [n, px, py, w, h] of TKL.por) { const on = tc.team === n; if (on) { x.strokeStyle = '#ffe28a'; x.lineWidth = 3; x.strokeRect(px - 1, py - 1, w + 2, w + 2); } btn(px - 2, py - 3, w + 4, h + 4, () => { tc.team = on ? null : n; tc.tab = 'ord'; }); }    
+    const TB = cmdTabs(c), tw = Math.min(78, (R0 - 44 - L0 - 118) / TB.length), tx = L0 + 112; TB.forEach(([k, s], i) => { const on = tc.tab === k, px = tx + i * tw; if (on && G.SUMI && G.SUMI.red) G.SUMI.red(px + 2, y + 5, tw - 6, 26); G.txt(s, px + tw / 2 - 1, y + 18.5, 14, on ? '#FFF6E0' : SB, 'center', G.FONT_S, 900); btn(px, y - 2, tw, 37, () => { tc.tab = k; tc.msg = ''; }); });
+    const wd = c.tk.watch !== undefined, xe = tx + TB.length * tw + 8, xr = R0 - 40; { const s = tc.msg || (tc.tab === 'yk' ? '靈力 ' + Math.floor((c.sp9 || [0])[0]) + '／' + spCap(0) : tc.tab === 'strat' ? '糧 ' + ((tkRes() || {}).food || 0) : tc.tab === 'sg' ? '金 ' + Math.round(((tkRes() || {}).gold) || 0) : ''); if (s) G.txt(s, xr - (wd && !c.tk.watch ? 60 : 0), y + 18.5, 12, tc.tab === 'yk' && !tc.msg ? '#d9b8ff' : GO, 'right', G.FONT_S, 900); }
+    if (wd && !c.tk.watch) { orbox(x, xr - 50, y + 6, 46, 24, 6); G.txt('自動', xr - 27, y + 18.5, 12, GO, 'center', G.FONT_S, 900); btn(xr - 54, y - 2, 54, 37, () => { cmdShut(); c.tk.watch = true; autoKeys(null); }); }
+    orbox(x, R0 - 32, y + 5, 32, 26, 6); G.txt('×', R0 - 16, y + 18, 17, GO, 'center', G.FONT_S, 900); btn(R0 - 38, y - 4, 44, 40, cmdShut);
+     
+    const L = cmdItems(c, tc), st = tc.tab === 'ord' && !tm, gp = 10, ch = 92, cy = y + 44, sw = st ? 96 : 0, vw = R0 - L0 - (st ? sw + 16 : 0), n = Math.max(1, L.length), cw = Math.max(tc.tab === 'ord' ? 74 : 118, Math.min(tc.tab === 'ord' ? 112 : 150, (vw - gp * (n - 1)) / n)), tot = n * cw + (n - 1) * gp, mx = Math.max(0, tot - vw), off = tc.scr[tc.tab] = Math.max(0, Math.min(mx, tc.scr[tc.tab] || 0)), x0 = mx > 0 ? L0 - off : L0 + (vw - tot) / 2; TKL.hs = mx > 0 ? { y0: cy - 6, max: mx, tc } : null;
+    if (!L.length) G.txt('這一戰沒有帶道具', G.LW / 2, cy + ch / 2, 14, SB, 'center', G.FONT_S, 900);
+    x.save(); x.beginPath(); x.rect(L0 - 4, cy - 4, vw + 8, ch + 8); x.clip(); L.forEach((q, i) => { const px = x0 + i * (cw + gp); if (px + cw < L0 || px > L0 + vw) return; orbox(x, px, cy, cw, ch, 9, q.on); const mid = px + cw / 2, big = !q.e, iy = cy + (big ? (q.no ? 30 : 36) : 25), is = big ? (q.no ? 38 : 44) : 34; x.save(); if (q.no) x.globalAlpha = 0.42;
+      if (q.pic ? !ykPic(x, q.pic, mid, cy + 46, 44) : !(q.ic && ic2(KI, q.ic, mid, iy, is))) { x.strokeStyle = 'rgba(227,194,122,.8)'; x.lineWidth = 1.4; x.beginPath(); x.arc(mid, iy, is / 2 - 1, 0, 6.283); x.stroke(); G.txt(q.gl || q.n[0], mid, iy + 1, big ? 20 : 16, '#F6EAD0', 'center', G.FONT_S, 900); }
+      G.txt(q.n, mid, cy + (big ? (q.no ? 63 : 74) : 52), Math.min(14, Math.floor((cw - 8) / Math.max(1, q.n.length))), q.on ? '#FFF6E0' : GO, 'center', G.FONT_S, 900); if (q.e) G.txt(q.e, mid, cy + 67, Math.min(11, (cw - 6) / Math.max(1, q.e.length) * 1.15), '#CFE6B4', 'center', G.FONT_S, 800); x.restore();
+      if (q.bar !== undefined && !q.no) { x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(px + 14, cy + 79, cw - 28, 4); x.fillStyle = q.bar > 0.5 ? '#7ed06a' : q.bar > 0.2 ? '#e0b04a' : '#e0503c'; x.fillRect(px + 14, cy + 79, (cw - 28) * q.bar, 4); }
+      else if (q.no) G.txt(q.no, mid, cy + 81, 12, '#FF9A7A', 'center', G.FONT_S, 900); else if (q.c) G.txt(q.c, mid, cy + 81, 11, q.cp ? '#d9b8ff' : '#F3C96A', 'center', G.FONT_S, 900);
+      if (!q.no && !q.info && px + cw / 2 > L0 && px + cw / 2 < L0 + vw) btn(px, cy, cw, ch, p => { if (TKL.hs && p) { TKL.hd = { x: p.x, s: off, f: q.go }; return; } q.go(); }); else if (TKL.hs) btn(px, cy, cw, ch, p => { if (p) TKL.hd = { x: p.x, s: off, f: null }; }); }); x.restore();
+    if (mx > 0) { const bw = vw * vw / tot, bx = L0 + (vw - bw) * off / mx; x.fillStyle = 'rgba(240,216,150,.16)'; x.fillRect(L0, cy + ch + 4, vw, 2); x.fillStyle = 'rgba(240,216,150,.75)'; x.fillRect(bx, cy + ch + 4, bw, 2); }
+    if (st) { const px = R0 - sw, L3 = [['die', '死戰'], ['safe', '穩健'], ['keep', '保全']]; L3.forEach(([k, s], i) => { const by = cy + i * 31.5, on = tc.stance === k; orbox(x, px, by, sw, 28, 6, on); G.txt(s, px + sw / 2, by + 14.5, 14, on ? '#FFF6E0' : GO, 'center', G.FONT_S, 900); btn(px, by - 1, sw, 31, () => { tc.stance = k; }); }); }    
+    BT.push(...keep); }    
+  const orbox = (x, px, py, w, h, q, on) => { x.fillStyle = on ? 'rgba(124,34,22,.92)' : 'rgba(30,24,20,.9)'; G.rr(px, py, w, h, q); x.fill(); x.strokeStyle = on ? '#FFE6A0' : 'rgba(227,194,122,.5)'; x.lineWidth = on ? 2 : 1; G.rr(px + 0.5, py + 0.5, w - 1, h - 1, q); x.stroke(); };
+   
+  { const lp = e => { const r = G.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height }; };
+    window.addEventListener('pointermove', e => { const d = TKL.hd; if (!d || !TKL.hs) return; const p = lp(e), dx = p.x - d.x; if (Math.abs(dx) > 7) d.mv = 1; if (d.mv) TKL.hs.tc.scr[TKL.hs.tc.tab] = Math.max(0, Math.min(TKL.hs.max, d.s - dx)); }, true);
+    window.addEventListener('pointerup', () => { const d = TKL.hd; TKL.hd = null; if (d && !d.mv && d.f && cmdOn()) d.f(); }, true); window.addEventListener('pointercancel', () => { TKL.hd = null; }, true); }
+   
+  function aimArrow(c, x) { if (c.done || c.ph !== 'wave') return; if (c._keep && (c._keep.t < G.t || c._keep.e.st === 'dead' || c._keep.e.hp <= 0)) c._keep = null;     if (!c._aeT || G.t - c._aeT > 15 || G.t < c._aeT) { c._aeT = G.t; const u = K.pos && !K.pos.tkDummy ? K.pos : H, L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); let b = null, bd = 1e9; for (const e of L) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; b = e; } } c._ae = b; }
+    const e = K.lookE && K.look ? K.lookE : c._keep ? c._keep.e : c._ae; if (!e || e.st === 'dead') return; const V = SC.view(), sx = (e.x - SC.cam.x + V.vw / 2) * V.Z, sy = (e.y - SC.cam.y + V.vh / 2) * V.Z, m = 30; if (sx > 0 && sx < G.LW && sy > 0 && sy < G.LH) return;
     const cx = G.LW / 2, cy = G.LH / 2, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m - G.SAFE.l) / Math.max(1, Math.abs(dx)), (cy - m) / Math.max(1, Math.abs(dy))), px = cx + dx * k, py = cy + dy * k, a = Math.atan2(dy, dx), p = 0.7 + 0.3 * Math.sin(G.t * 0.12);
-    x.save(); x.globalAlpha = p; x.translate(px, py); x.rotate(a); x.fillStyle = '#e0503c'; x.strokeStyle = 'rgba(20,8,6,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+    x.save(); x.globalAlpha = p; x.translate(px, py); x.rotate(a); x.fillStyle = '#e0503c'; x.strokeStyle = 'rgba(20,8,6,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore();
+    { const u9 = K.pos && !K.pos.tkDummy ? K.pos : H, ds = Math.round(Math.hypot(e.x - u9.x, e.y - u9.y) / 40), nm = e.tkGen || '', lf = roamOn(c) && c.ex && c.ex.left <= 5; if (nm || lf || !roamOn(c)) { const s9 = (nm ? nm + '　' : '') + ds + ' 步', bx = Math.max(G.SAFE.l + 8, Math.min(G.LW - 8, px - Math.cos(a) * 20)), al = Math.cos(a) > 0.3 ? 'right' : Math.cos(a) < -0.3 ? 'left' : 'center'; G.txt(s9, bx, py - Math.sin(a) * 22, 12, '#ffd9c8', al, G.FONT_S, 900); } } }
    
   function pauseDraw(c) { const x = ctx, T = TK0(), L = T.LIVE, CD = T.CARD, d = G.SAVE.data, w = Math.min(340, G.LW - 40), h = Math.min(250, G.LH - 30), X = (G.LW - w) / 2, Y = (G.LH - h) / 2; BT.length = 0; btn(0, 0, G.LW, G.LH, () => {}); x.fillStyle = 'rgba(8,6,6,.55)'; x.fillRect(0, 0, G.LW, G.LH); CD.paper(X, Y, w, h, 1);
     G.txt('暫停', X + w / 2, Y + 28, 19, '#3a2412', 'center', G.FONT_S, 900); const row = (y, t, L2, cur, f) => { G.txt(t, X + 26, y + 15, 14, '#3a2412', 'left', G.FONT_S, 900); const bw = (w - 130) / L2.length; L2.forEach((s, i) => { const bx = X + 104 + i * bw; CD.btn(bx, y, bw - 5, 30, s, () => f(i), { fs: 13, main: i === cur, noHit: 1 }); btn(bx, y, bw - 5, 30, () => f(i)); }); };
     row(Y + 52, '音樂', ['關', '小', '中', '大'], d.bgm === undefined ? 2 : d.bgm, i => L.vol('bgm', i)); const so = d.sfx === undefined || d.sfx; row(Y + 92, '音效', ['關', '小', '中', '大'], so ? (d.sfxV === undefined ? 1 : d.sfxV) + 1 : 0, i => { L.vol('sfx', i > 0); if (i) L.vol('sfxV', i - 1); });
-    const by = Y + h - 88; if (c._ab) { G.txt('撤退算這一仗輸，確定？', X + w / 2, by + 2, 14, '#b8352a', 'center', G.FONT_S, 900); } else G.txt((c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? '探索' : '野戰'), X + w / 2, by + 2, 13, '#6a4a26', 'center', G.FONT_S, 800);
+    const by = Y + h - 88; if (c._ab) { const e9 = roamOn(c) && c.ex && c.ex.N ? c.ex : null, dn = e9 ? e9.N - (e9.left === undefined ? e9.N : e9.left) : 0, sg9 = e9 ? c.tk.exp.n : 1, st9 = e9 ? Math.min(sg9 - 1, Math.floor(dn / e9.N * sg9)) : 0; G.txt(e9 ? '清除 ' + dn + '／' + e9.N + '　' + (st9 ? '獎勵 ' + st9 + ' 段' : '沒有獎勵') + '　下一段差 ' + Math.max(1, Math.ceil(e9.N * (st9 + 1) / sg9 - 1e-6) - dn) + ' 隻' : '撤退算這一仗輸，確定？', X + w / 2, by + 2, 14, '#b8352a', 'center', G.FONT_S, 900); } else G.txt((c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰'), X + w / 2, by + 2, 13, '#6a4a26', 'center', G.FONT_S, 800);
     const b2 = (w - 66) / 2, y2 = Y + h - 58, bt2 = (bx, t, f, m) => { CD.btn(bx, y2, b2, 38, t, f, { fs: 15, main: m, noHit: 1 }); btn(bx, y2, b2, 38, f); }; bt2(X + 26, c._ab ? '確定撤退' : '撤退', () => { if (!c._ab) { c._ab = 1; return; } L.pz = null; L.abort(); }); bt2(X + 40 + b2, c._ab ? '取消' : '繼續', () => { if (c._ab) { c._ab = 0; return; } L.pause(); }, 1); }
-  function tkPane(c, tc, x, KI, ink, mr) { const cols = 3, cw = 96, ch = 56, gap = 5, pw = cols * cw + (cols - 1) * gap + 20, ph = 58 + 2 * ch + gap + 8, px = mr[0] - pw - 8, py = mr[1];
-    if (!KI.nine('ui_panel_lacquer', px, py, pw, ph, 0.35)) { x.fillStyle = 'rgba(28,16,12,.92)'; G.rr(px, py, pw, ph, 8); x.fill(); }
-    TKL.pane = [px, py, pw, ph]; btn(px, py, pw, ph, () => {}); KI.h3('ui_title_plate', px + 8, py + 6, pw - 16, 24); G.txt({ act: '行動方針', strat: '軍略', wi: '戰前道具', sg: c.sgm && c.sgm.mine === 0 ? '攻城器具' : '城防' }[tc.pane] || '', px + pw / 2, py + 18, 12, '#f0d896', 'center', G.FONT_S, 900);
-    const tabRow = (T, cur, set) => T.forEach(([k, t], i) => { const tw = 66, r = [px + 12 + i * tw, py + 34, tw - 4, 20], on = cur === k; if (!KI.h3(on ? 'ui_tab_on' : 'ui_tab_off', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? '#c9a45c' : 'rgba(255,255,255,.1)'; G.rr(r[0], r[1], r[2], r[3], 4); x.fill(); }
-      G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 11, on ? '#3a2412' : '#cdbfa6', 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => set(k)); });
-    let items = [], info = '', gold = null;
-    if (tc.pane === 'act') { tabRow([['all', '全軍'], ['stance', '戰況'], ['squad', '本隊']], tc.atab, k => { tc.atab = k; });
-      if (tc.atab === 'all') items = [['atk', '前進', '進', 'icon_ord_adv'], ['hold', '固守', '守', 'icon_ord_hold'], ['follow', '跟隨', '隨'], ['focus', '集中', '集', 'icon_ord_focus'], ['back', '全軍撤退', '退', 'icon_ord_ret']].map(([o, n, gl, ic]) => ({ n, gl, ic, sel: (K.ordAll || 'atk') === o, tap: () => { if (o === 'focus') { K.aim = { k: 'focus', n }; tc.menu = false; return; }     K.selSq = null; command(c, o); } }));
-      if (tc.atab === 'all' && G.TK.LIVE && G.TK.LIVE.rb) { const I = G.TK.LIVE.reinInfo(0); items.push({ n: '援兵', gl: '援', sub: I.ok ? I.q.n + '隊・' + I.sec + '秒' : /糧/.test(I.why) ? '糧不足' : /用完/.test(I.why) ? '已用完' : '無可派', dis: !I.ok, tap: () => { const w = G.TK.LIVE.reinCall(0); if (w) G.UI.toast(w); } }); }    
-      else if (tc.atab === 'stance') items = [['die', '死戰', '死'], ['safe', '穩健', '穩'], ['keep', '保全', '保']].map(([k, n, gl]) => ({ n, gl, sel: tc.stance === k, tap: () => { tc.stance = k; } }));
-      else items = [['follow', '跟隨', '隨'], ['free', '自由', '自'], ['stay', '守此地', '駐']].map(([k, n, gl]) => ({ n, gl, sel: tc.sq === k, tap: () => { tc.sq = k; for (const q of sqsOf(c)) if (q.gen === TKgen.cur(c)) { q.ord = k === 'follow' ? 'follow' : k === 'stay' ? 'hold' : 'atk'; if (k === 'stay') { q.hx = LD().x; q.hy = LD().y; } } } })); }
-    else if (tc.pane === 'strat') { tabRow([['b', '基本'], ['t', '高階']], tc.stab, k => { tc.stab = k; }); const R = tkRes(); gold = ['icon_food', R ? R.food || 0 : 0];
-      items = TKST.filter(q => q.grp === tc.stab).map(q => { const lock = q.tech && !tkTech(q.tech), cdv = tc.cd[q.k] || 0; return { n: q.n, gl: q.g, ic: 'icon_st_' + q.k, lock, dis: lock || cdv > 0 || !R || R.food < q.cost, cd: cdv, cost: ['icon_food', q.cost], poor: !R || R.food < q.cost, tap: () => { if (!lock) tkStrat(c, q); } }; }); }
-    else if (tc.pane === 'sg') { const SG = G.TK.SG, inf = SG.info(c); tc.gtab = tc.gtab || 'buy'; tabRow([['buy', inf.atk ? '購買' : '購設'], ['st', inf.atk ? '狀態' : '修繕']], tc.gtab, k => { tc.gtab = k; }); gold = ['icon_gold', Math.round(inf.I.gold || 0)];
-      if (tc.gtab === 'buy') { info = inf.left ? '' : '這一戰已經不能再買'; G.txt(inf.left ? '還可買 ' + inf.left + ' 次' + (inf.cd > 0 ? '・冷卻 ' + Math.ceil(inf.cd / 60) + ' 秒' : '') : '', px + 150, py + 44, 11, '#e8d4a0', 'left', G.FONT_S, 800); items = inf.I.ks.map(k => { const pr = inf.I.price(k); return { n: inf.I.name(k), gl: inf.I.name(k)[0], ic: 'icon_eng_' + k, cost: ['icon_gold', pr], poor: inf.I.gold < pr, dis: !inf.left || inf.I.gold < pr || inf.cd > 0, cd: inf.cd, tap: () => { const w = SG.buy(c, k); G.UI.toast(w || ('購入' + inf.I.name(k))); } }; });
-        }
-      else if (inf.atk) { items = [{ n: '整備', gl: '整', sub: inf.fixCd > 0 ? '冷卻 ' + Math.ceil(inf.fixCd / 60) + ' 秒' : '器具回復 20%', dis: inf.fixCd > 0, cd: inf.fixCd, tap: () => { const w = SG.fix(c); if (w) G.UI.toast(w); } }].concat(SG.engList(c).map(q => ({ n: q.n, gl: q.n[0], ic: 'icon_eng_' + q.e.k, sub: 'Lv' + q.lv + '・' + q.st, bar: q.hp / 100, dis: q.dead, tap: () => {} })));
-        if (items.length === 1) info = '這一戰沒有帶器具'; }
-      else items = [{ n: '修繕', gl: '修', sub: inf.fixCd > 0 ? '冷卻 ' + Math.ceil(inf.fixCd / 60) + ' 秒' : '木石各 ' + inf.rc + '，牆回 15%', dis: inf.fixCd > 0 || (inf.res.wood || 0) < inf.rc || (inf.res.stone || 0) < inf.rc, cd: inf.fixCd, tap: () => { const w = SG.fix(c); if (w) G.UI.toast(w); } }]; }
-    else { items = (c.items || []).map((it, j) => ({ n: (ITEM[it] || {}).n || it, gl: ((ITEM[it] || {}).n || '道')[0], tap: () => useItem(c, j) })); if (!items.length) info = '這一戰沒有帶道具'; }
-    const top = py + 58; if (info) G.txt(info, px + pw / 2, top + 40, 12, '#cdbfa6', 'center', G.FONT_S, 700);
-    if (gold) { KI.icon(gold[0], px + pw - 62, py + 44, 15); G.txt(String(gold[1]), px + pw - 12, py + 44, 11, '#ffd27a', 'right', G.FONT_S, 900); }
-    const vp = [px + 8, top, pw - 16, py + ph - 6 - top], rows = Math.ceil(items.length / cols), hc = rows * (ch + gap) - gap, mx = Math.max(0, hc - vp[3]), key = tc.pane + (tc.pane === 'strat' ? tc.stab : tc.pane === 'act' ? tc.atab : tc.pane === 'sg' ? tc.gtab : '');
-    tc.scr[key] = Math.max(0, Math.min(mx, tc.scr[key] || 0)); const off = tc.scr[key]; TKL.vp = vp; TKL.vkey = key; TKL.vmax = mx; TKL.tc = tc;
-    x.save(); x.beginPath(); x.rect(vp[0], vp[1], vp[2], vp[3]); x.clip();
-    items.forEach((it, i) => { const cx = px + 10 + (i % cols) * (cw + gap), cy = top + Math.floor(i / cols) * (ch + gap) - off; if (cy + ch < vp[1] || cy > vp[1] + vp[3]) return;
-      if (!KI.nine('ui_slot_frame', cx, cy, cw, ch, 0.4)) { x.fillStyle = '#efe6d2'; G.rr(cx, cy, cw, ch, 6); x.fill(); }
-      if (it.sel) { x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; G.rr(cx + 2, cy + 2, cw - 4, ch - 4, 5); x.stroke(); }
-      if (!(it.ic && KI.icon(it.ic, cx + 25, cy + 28, 36))) { KI.fix('ui_crest_disc', cx + 6, cy + 9, 38, 38); x.fillStyle = it.lock ? 'rgba(60,50,40,.85)' : it.sel ? '#9a2a1c' : '#5a2a14'; x.beginPath(); x.arc(cx + 25, cy + 28, 15, 0, 7); x.fill(); G.txt(it.gl, cx + 25, cy + 29, 15, '#f6ecd6', 'center', G.FONT_S, 900); }
-      const two = !!((it.cost || it.sub) && !it.lock), ax = cx + 46, aw = cw - 52, fs = Math.min(13, Math.floor(aw / Math.max(1, it.n.length)));
-      G.txt(it.n, ax + aw / 2, two ? cy + 20 : cy + 29, fs, it.dis && !it.sel ? '#8a7f70' : ink, 'center', G.FONT_S, 900);
-      if (two && it.sub) { G.txt(it.sub, ax + aw / 2, cy + 39, Math.min(10, Math.floor(aw / Math.max(1, it.sub.length)) + 1), '#6a4a26', 'center', G.FONT_S, 800); if (it.bar !== undefined) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(ax, cy + 47, aw, 4); x.fillStyle = it.bar > 0.5 ? '#5a9a3a' : it.bar > 0.2 ? '#c08a2a' : '#b8352a'; x.fillRect(ax, cy + 47, aw * it.bar, 4); } }
-      else if (two) { const t = String(it.cost[1]), w = 14 + t.length * 6.6; KI.icon(it.cost[0], ax + aw / 2 - w / 2 + 6, cy + 39, 12); G.txt(t, ax + aw / 2 + w / 2, cy + 39, 11, it.poor ? '#b8352a' : '#854f0b', 'right', G.FONT_S, 900); }
-      if (it.lock) { x.fillStyle = 'rgba(40,32,26,.5)'; G.rr(cx + 3, cy + 3, cw - 6, ch - 6, 5); x.fill(); KI.icon('ui_slot_lock_icon', cx + 37, cy + 40, 14); }
-      else if (it.dis && !it.sel) { x.fillStyle = 'rgba(60,50,40,.4)'; G.rr(cx + 3, cy + 3, cw - 6, ch - 6, 5); x.fill(); if (it.cd > 0) G.txt(Math.ceil(it.cd / 60) + '″', cx + 25, cy + 29, 13, '#ffe9a8', 'center', G.FONT_S, 900); }
-      if (cy >= vp[1] - 2 && cy + ch <= vp[1] + vp[3] + 2 && !it.lock && !(it.dis && !it.sel)) btn(cx, cy, cw, ch, it.tap); });
-    x.restore();
-    if (mx > 0) { const bh = vp[3] * vp[3] / hc, by = vp[1] + (vp[3] - bh) * off / mx; x.fillStyle = 'rgba(240,216,150,.18)'; G.rr(px + pw - 8, vp[1], 3, vp[3], 2); x.fill(); x.fillStyle = 'rgba(240,216,150,.7)'; G.rr(px + pw - 8, by, 3, bh, 2); x.fill(); } }
+   
+  function ykPic(x, k, cx, by, h) { const un = G.enemyUnit(k); if (!un) { if (G.ASSET && G.ASSET.enemies && !(ykPic.q || (ykPic.q = {}))[k]) { ykPic.q[k] = 1; G.ASSET.enemies([k]); } return false; } const rec = un.act.idle || un.act.walk || Object.values(un.act)[0]; if (!rec) return false; const f = rec.f[0], s = Math.min(h / f[3], 42 / f[2]); x.save(); x.translate(cx, by); try { A.draw(un, f, 0, 0, s, false, 1); } catch (e) {} x.restore(); return true; }
    
   { const PT = new Map(); let pin = null; const on = () => K.c && K.c.tk && !K.c.done && G.mode === 'play' && G.TK.LIVE && G.TK.LIVE.on && !G.TK.LIVE.pz, lp = e => { const r = G.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height }; };
     const onB = p => { const B = G.UI && G.UI.B; if (B && !(K.hideB && K.hideB())) for (const k in B) { const b = B[k]; if (b && b.r && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 6) return true; } return BT.some(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h); };
     window.addEventListener('pointerdown', e => { if (!on() || e.pointerType === 'mouse') return; const p = lp(e); PT.set(e.pointerId, { p, t: performance.now(), b: onB(p) }); if (PT.size === 2) { const [a, b] = [...PT.values()]; if (Math.abs(a.t - b.t) < 250 && !a.b && !b.b) { pin = { d: Math.max(20, Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y)), z: K.zuT }; if (G.IN) G.IN.stick = null; e.stopPropagation(); e.preventDefault(); } } }, true);
     window.addEventListener('pointermove', e => { const q = PT.get(e.pointerId); if (!q) return; q.p = lp(e); if (pin && PT.size >= 2) { const [a, b] = [...PT.values()]; K.zoomSet(pin.z * Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) / pin.d); if (G.IN) G.IN.stick = null; e.stopPropagation(); } }, true);
     const up = e => { if (PT.delete(e.pointerId) && PT.size < 2) pin = null; }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }
-   
-  { let pd = null; const lp = e => { const r = G.cv ? G.cv.getBoundingClientRect() : null; return r ? { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height } : null; };
-    window.addEventListener('pointerdown', e => { const p = lp(e), v = TKL.vp; pd = K.c && K.c.tk && p && v && p.x >= v[0] && p.x <= v[0] + v[2] && p.y >= v[1] && p.y <= v[1] + v[3] ? { id: e.pointerId, y0: p.y, s0: (TKL.tc.scr[TKL.vkey] || 0) } : null; }, true);
-    window.addEventListener('pointermove', e => { if (!pd || pd.id !== e.pointerId) return; const p = lp(e); if (!p) return; const dy = p.y - pd.y0; if (Math.abs(dy) > 6) TKL.tc.scr[TKL.vkey] = Math.max(0, Math.min(TKL.vmax, pd.s0 - dy)); }, true);
-    window.addEventListener('pointerup', () => { pd = null; }, true); }
    
   const BT = []; let lastHud = 0;
    
@@ -6994,7 +7300,7 @@ try{(function(){
   const ONM = { atk: '突襲', hold: '攻擊', follow: '跟隨', back: '撤退' };
   function sqsOf(c) { const L = []; for (const u of c.units) if (u.hp > 0 && !u.sq.tkR && !L.includes(u.sq)) L.push(u.sq); return L; }    
   function command(c, k, pt) { const all = sqsOf(c), T = K.selSq ? [K.selSq] : all; if (!K.selSq) K.ordAll = k; const sn = K.selSq ? UNIT[K.selSq.k].n + K.selSq.i : '全軍';
-    for (const q of T) { q.ord = k; if (k === 'hold') { const L = pt ? null : c.units.filter(u => u.sq === q && u.hp > 0); q.hx = pt ? pt.x : L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = pt ? pt.y : L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } }
+    for (const q of T) { q.ord = k; q.man = K.selSq ? 1 : 0; if (k === 'hold') { const L = pt ? null : c.units.filter(u => u.sq === q && u.hp > 0); q.hx = pt ? pt.x : L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = pt ? pt.y : L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } }
     if (c.tk && !K.selSq) for (const g of c.tk.gens || []) { g.ord = null; g._o = null; }    
     if (pt) VX.ring && VX.ring({ x: pt.x, y: pt.y, r1: 1.2, life: 24, col: '255,214,120', lw: 0.09 });
     G.UI.toast(sn + '：' + (c.tk ? { atk: '前進', hold: '固守', follow: '跟隨', back: '撤退' }[k] : k === 'hold' ? '往指定地點進攻' : ONM[k])); }
@@ -7061,7 +7367,7 @@ try{(function(){
       if (b && bd < 220) { c.tkFocus = b; K.ordAll = 'atk'; for (const q of sqsOf(c)) q.ord = 'atk'; G.UI.toast('全軍集中攻擊：' + (b.elite || b.tkGen || b.name || '敵軍')); }    
       else { K.aim = A; G.UI.toast('沒有點到敵人，請再點一次敵人'); } return; }    
     if (A.k === 'ord') return command(c, 'hold', { x, y });
-    if (A.k === 'strat') return order(c, A.id, { x, y });
+    if (A.k === 'strat') return A.tkc ? (K.look && (K.look.u = G.t + 120), tkPay(c, A.tkc, () => order(c, A.id, { x, y }))) : order(c, A.id, { x, y });
     if (A.k === 'build' && A.id === 'fence') return wallAim(c, A, x, y);
     if (A.k === 'build') { const why = canBuild(c, x, y); if (why) { K.aim = A; return G.UI.toast(why); } const sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, A.id, A.rot); if (!sl.b) c.slots = c.slots.filter(q => q !== sl); unF(); } }
   const unF = () => { if (K.autoF) { K.fold = 0; K.autoF = 0; } };
@@ -7083,6 +7389,7 @@ try{(function(){
   function hud() { BT.length = 0; const c = K.c;
     if (K.menu && K.menu.k === 'bugyo') { if (G.UIV2) { K._late = 1; return; } return bugyoMenu(); }    
     if (!c || SC.id !== c.id) return;
+    if (MO.showing(c)) return MO.draw(c, ctx);    
     if (c.res && c.done && c.res.t > 0) return result(c);    
     const fs = G.FS(), cx = G.LW / 2, top = 46 + G.SAFE.t, bw = 200;
      
@@ -7091,7 +7398,7 @@ try{(function(){
       G.txt(c.M.gate ? '城門' : '本陣', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw * r, 8);
       G.txt('兵糧 ' + c.rice, cx + bw / 2 - 12, top + 13, 11, '#f3d98a', 'left', G.FONT, 800); }
-    if (c.tk) { tkHud(c); aimHud(c); if (G.TK.LIVE && G.TK.LIVE.pz) { K._pz = 1; pauseDraw(c); } return; }    
+    if (c.tk) { tkHud(c); aimHud(c); if (G.TK.LIVE && G.TK.LIVE.pz) { K._pz = 1; G.TK.LIVE.pz.cmd ? cmdDraw(c) : pauseDraw(c); } return; }    
     if (!hot) G.txt(objText(c), cx, top + 13, 12, '#f3e8d2', 'center', G.FONT_S, 900); else if (c.ph === 'wave') G.txt(objText(c), cx, top + 38, 11, '#f3e8d2', 'center', G.FONT_S, 900);    
      
      
@@ -7233,17 +7540,18 @@ try{(function(){
   function densest(c, r) { let best = null, bn = 0; for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.wo || e.delay > 0) continue; let n = 0; for (const q of G.E) if (q.kz && q.st !== 'dead' && !q.wo && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < r) n++; if (n > bn) { bn = n; best = e; } } return best; }
   function hitArea(c, x, y, r, frac, big) { for (const e of G.E) if (e.kz && e.st !== 'dead' && e.wo !== 'ladder' && Math.hypot(e.x - x, (e.y - y) * 1.4) < r) G.damageOni(e, 1, !!big, false, hitOpt(c, e, frac, Math.sign(e.x - x) || 1, null)); }
   const ordCd = k => Math.round(ORD[k].cd * 60 * (1 - 0.05 * gu('cmd')) * (gu('cmd') >= 6 ? 0.8 : 1));
-  function order(c, k, pt) { const O = ORD[k]; if ((c.cdS[k] || 0) > 0) return; if (O.cost && c.rice < oRice(O)) return G.UI.toast('兵糧不足（需要 ' + oRice(O) + '）'); const cdF = () => { c.cdS[k] = ordCd(k); if (O.cost) c.rice -= oRice(O); };
+  function order(c, k, pt) { const O = ORD[k]; if ((c.cdS[k] || 0) > 0) return; const RC = O.cost && !c.tk ? oRice(O) : 0;     if (RC && c.rice < RC) return G.UI.toast('兵糧不足（需要 ' + RC + '）'); const cdF = () => { c.cdS[k] = ordCd(k); c.rice -= RC; };
     if (k === 'fix') { const cost = fixAllCost(c); if (!cost) return G.UI.toast('沒有受損的防禦物'); if (c.rice < cost) return G.UI.toast('兵糧不足（全修需要 ' + cost + '）'); c.rice -= cost;
       for (const b of c.st) if (b.hp > 0 && b.hp < b.hpMax) { b.hp = b.hpMax; b.fl = 10; VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.0, life: 18, col: '150,230,150', lw: 0.08 }); } return G.UI.toast('全部修復（兵糧 −' + cost + '）'); }
     if (k === 'rain') { const e = pt ? null : densest(c, 140); if (!pt && !e) return G.UI.toast('附近沒有敵人'); cdF(); const x = pt ? pt.x : e.x, y = pt ? pt.y : e.y;
       for (let v = 0; v < 3; v++) c.fx.push({ k: 'warn', ours: 1, x, y, t: -v * 18, life: 24, done: () => { for (let a = 0; a < 10; a++) { const tx = x + R(-120, 120), ty = y + R(-40, 40); tracer(tx - 60, ty - 260, tx, ty - 6, 'arrow'); } hitArea(c, x, y, 150, 0.3 * cmdK()); for (const q of G.E) if (q.kz && q.st !== 'dead' && Math.hypot(q.x - x, (q.y - y) * 1.4) < 150) q.kzBurn = Math.max(q.kzBurn || 0, 300); } });
       return G.UI.banner('軍略・火矢雨', '三輪火矢，敵人著火'); }
+    if (k === 'rally' && c.tk) { cdF(); buffOn(c, ['rally'], 900); return G.UI.banner('軍略・太鼓', '全軍攻擊、出手 +30%（15 秒）'); }
     if (k === 'rally') { cdF(); c.buf.rally = Math.round(600 * cmdK()); for (const u of c.units) if (u.hp > 0) VX.ring && VX.ring({ x: u.x, y: u.y, r1: 0.8, life: 16, col: '255,200,90', lw: 0.08 }); VX.ring && VX.ring({ x: H.x, y: H.y, r1: 3, life: 30, col: '255,200,90', lw: 0.08 }); G.AU && G.AU.sfx('heavy'); return G.UI.banner('軍略・太鼓', '全軍攻擊、攻速 +30%（10 秒）'); }
     if (k === 'aid') { cdF(); const A1 = dispatch(c, unlocked('samurai') ? 'samurai' : 'spear', true), A2 = dispatch(c, 'spear', true); if (pt) for (const q of [A1, A2]) if (q) { q.ord = 'hold'; q.hx = pt.x; q.hy = pt.y; }
       VX.s2 && VX.s2('fx_smoke', { x: c.M.base.x, y: c.M.base.y - 40, k: 1.6, life: 50 }); return G.UI.banner('軍略・狼煙援軍', pt ? '援兵趕往指定地點' : '援兵從本陣趕到'); }
     if (k === 'cannon' && pt) { cdF(); const B = c.M.base; VX.s2('fx_muzzle_big', { x: B.x + 50, y: B.y - 30, k: 0.9, life: 16 }); G.AU && G.AU.sfx('heavy');
-      for (let v = 0; v < 3; v++) { const x = pt.x + R(-45, 45), y = pt.y + R(-16, 16); c.fx.push({ k: 'warn', ours: 1, x, y, t: -v * 14, life: 36, done: () => { VX.s2('fx_blast', { x, y, k: 2, life: 30 }); SC.shake = Math.max(SC.shake || 0, 3); hitArea(c, x, y, 150, 0.7 * cmdK(), true); } }); }
+      for (let v = 0; v < 3; v++) { const x = pt.x + R(-45, 45), y = pt.y + R(-16, 16); c.fx.push({ k: 'warn', ours: 1, x, y, t: -v * 14, life: 36, done: () => { VX.s2('fx_blast', { x, y, k: 2, life: 30 }); SC.shake = Math.max(SC.shake || 0, 3); (K.EH = 1, hitArea(c, x, y, 150, 0.7 * cmdK(), true), K.EH = 0); } }); }
       return G.UI.banner('軍略・大筒齊射', '三發砲彈落在指定地點'); }
     if (k === 'ram' && pt) { cdF(); const B = c.M.base, sx = B.x + (c.M.gate ? 0 : 70), sy = B.y + (c.M.gate ? 120 : 40);
       c.fx.push({ k: 'ram', ours: 1, x: sx, y: sy, tx: pt.x, ty: pt.y, t: 0, life: 900, face: pt.x >= sx ? 1 : -1,
@@ -7253,11 +7561,12 @@ try{(function(){
         done: () => { const f = c.fx.find(q => q.k === 'ram'); const x = f ? f.x : pt.x, y = f ? f.y : pt.y; VX.s2('fx_blast', { x, y, k: 1.6, life: 26 }); SC.shake = Math.max(SC.shake || 0, 2); hitArea(c, x, y, 110, 0.6 * cmdK(), true); } });
       return G.UI.banner('軍略・衝車', '衝車沿路撞開敵陣'); } }
   function useItem(c, j) { const it = c.items[j]; if (!it) return; c.items.splice(j, 1); const I = ITEM[it];
-    if (it === 'drum') c.buf.spd = 1200; else if (it === 'sake') c.buf.atk = 1200; else if (it === 'armor') c.buf.dr = 1200;
+    if (it === 'drum' || it === 'sake' || it === 'armor') { const k = { drum: 'spd', sake: 'atk', armor: 'dr' }[it]; if (c.tk) buffOn(c, [k], 1200); else c.buf[k] = 1200; }
     else if (it === 'pill') { for (const u of c.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.3); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.3); }
     else if (it === 'smoke') { for (const e of G.E) if (e.kz && e.st !== 'dead') { e.db = e.db || {}; e.db.slow = 1; e.kzSlow = 720; } VX.s2('fx_smoke', { x: H.x + 200, y: H.y, k: 3, life: 60 }); }
     else if (it === 'powder') { const e = densest(c, 150); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { VX.s2('fx_blast', { x, y, k: 2.4, life: 34 }); SC.shake = 4; hitArea(c, x, y, 170, 0.9, true); } }); } }
     VX.ring && VX.ring({ x: H.x, y: H.y, r1: 2.4, life: 24, col: '255,220,140', lw: 0.08 }); G.UI.banner(I.n, I.d); }
+  K.useItem = j => K.c && useItem(K.c, j);
    
   function tkResult(c) { const md = c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰', ok = c.res.ok, T = TK0(), w = Math.min(340, G.LW - 40), h = 128, X = (G.LW - w) / 2, Y = G.LH * 0.3 - 10; if (!(T.CARD && T.CARD.paper)) return false; T.CARD.paper(X, Y, w, h, 1);
     G.txt(md, X + w / 2, Y + 26, 14, '#6a4a26', 'center', G.FONT_S, 900); G.txt(ok ? '勝利' : '敗北', X + w / 2, Y + 60, 32, ok ? '#a8401c' : '#3a4a6a', 'center', G.FONT_S, 900); if (c.res.why) G.txt(c.res.why, X + w / 2, Y + 98, 14, '#3a2412', 'center', G.FONT_S, 900); return true; }
@@ -7273,7 +7582,7 @@ try{(function(){
     G.txt('獎勵自動收進背包・' + Math.ceil(c.res.t / 60) + ' 秒後回城', x + w / 2, y + 118, 10, '#cfc4b0', 'center', G.FONT, 600); button(x + w - 78, y + 8, 68, 24, '回城', () => { c.res.t = Math.min(c.res.t, 100); }, true); }
   const inR = (r, p) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
   function tap(p) { const sw = !K.menu && (inR(K.swR, p) ? 'r' : inR(K.swP, p) ? 'p' : null);
-    for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { if (sw) { K.swS = { k: sw, f: b.f }; return true; } b.f(); return true; } }    
+    for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { if (sw) { K.swS = { k: sw, f: b.f }; return true; } b.f(p); return true; } }    
     if (sw) { K.swS = { k: sw, f: null }; return true; }
     if (!K.aim && K.c && !K.menu && SC.id === K.c.id && !K.c.done) K.selP = { p };
      
@@ -7365,7 +7674,7 @@ try{(function(){
     G.txt('費用　錢 ' + it.g + '・軍功 ' + it.m, cx + 14, bot - 22, 12, poor ? '#e07a6a' : '#f3d98a', 'left', G.FONT, 800);
     button(cx + cw - 14 - Math.min(110, bw), bot - 38, Math.min(110, bw), 32, '升級', () => { if (!it.ok) return G.UI.toast('尚未開放：' + it.lock); if (d.gold < it.g || (s.gk || 0) < it.m) return G.UI.toast('錢或軍功不足');
       d.gold -= it.g; s.gk -= it.m; const msg = it.up(); G.SAVE.markDirty(); G.UI.toast(msg); }, false, !it.ok || poor); }
-  K.dbg = { early: c => early(c), spawnObj: (c, k, x, y, hp) => spawnObj(c, k, x, y, hp), uB, auraK: u => auraK(K.c, u), bamK, bamGun: u => bamGun(K.c, u), cdOf0: u => cdOf0(K.c, u), slow: e => abatisSlow(K.c, e), pick: e => pick(K.c, e), canR, canD, archN, hurtStruct, hurtUnit, unitHit: (u, e) => unitHit(K.c, u, e), needBr, build: (k, x, y) => { const c = K.c, sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, k); return !!sl.b; }, dispatch: k => dispatch(K.c, k, true) };    
+  K.dbg = { cmdOpen: n => cmdOpen(K.c, n || null), ykN: () => ykList(K.c, 0).length, early: c => early(c), spawnObj: (c, k, x, y, hp) => spawnObj(c, k, x, y, hp), uB, auraK: u => auraK(K.c, u), bamK, bamGun: u => bamGun(K.c, u), cdOf0: u => cdOf0(K.c, u), slow: e => abatisSlow(K.c, e), pick: e => pick(K.c, e), canR, canD, archN, hurtStruct, hurtUnit, unitHit: (u, e) => unitHit(K.c, u, e), needBr, build: (k, x, y) => { const c = K.c, sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, k); return !!sl.b; }, dispatch: k => dispatch(K.c, k, true) };    
   K.late = () => { if (!K._late) return; K._late = 0; if (K.menu && K.menu.k === 'bugyo') bugyoMenu(); };
   function bugyoMenu() { const s = KS(), d = G.RPG.d(), w = Math.min(760, G.LW - 30), h = Math.min(420, G.LH - 24), x = (G.LW - w) / 2, y = (G.LH - h) / 2, tab = K.menu.tab | 0;
     ctx.fillStyle = 'rgba(8,6,8,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); const UV = G.UIV2; if (UV) UV.begin(); try { bugyoBody(s, d, w, h, x, y, tab); } finally { if (UV) UV.end(); } if (K.menu && K.menu.pick) pickBr(x, y, w, h); }    
@@ -7397,6 +7706,7 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("431_tk_kassen.js："+(e&&e.message));console.error("431_tk_kassen.js",e)}
 try{(function(){
+
 
 
 
@@ -7518,6 +7828,10 @@ G.TK = G.TK || {};
 
 
   const AIZ = { war: ['buke', 'teppo', 'ashigaru', 'kaji'], plot: ['kakurezato', 'gakumon', 'rakuichi', 'nanban'], calm: ['rakuichi', 'kokuso', 'shukuba', 'monzen'], guard: ['kokuso', 'ashigaru', 'kawaramachi', 'monzen'] };
+
+  Z.place = function (id, z) { const x = S().X[id], [, miss] = best(x, z); if (!miss.length) return null; const k = miss[0][0]; if (TK.D.N.bld[k].port && !TK.D.S[id].port) return null;
+    const T = [], add = q => { if (q && !T.includes(q)) T.push(q); }; for (const b of x.b || []) if (b && act(b) && z.need[b.k]) { const [i, j] = CG().unkey(b.t); for (const [p, q] of N4) if (CG().can(id, i + p, j + q, k) === true) add(CG().key(i + p, j + q)); } add(CG().best(id, k));
+    for (const t of T) { const n = { k, lv: 1, t }; x.b.push(n); let ok = false; try { ok = Z.active(x, z.id); } finally { x.b.splice(x.b.indexOf(n), 1); } if (ok) return [k, t]; } return null; };
   Z.aiNext = function (f, id, pers) { if (!ZD) return null; const x = S().X[id];
     for (const zid of AIZ[pers] || AIZ.calm) { const z = ZN[zid]; if (!z || Z.active(x, zid)) continue; const [, miss] = best(x, z); if (!miss.length) continue; const k = miss[0][0];
       if (TK.D.N.bld[k].port && !TK.D.S[id].port) continue;
@@ -7606,6 +7920,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -7667,35 +7982,55 @@ G.TK = G.TK || {};
 
 
   const SAY = { calm: ['恕臣直言，', '依臣之見，', ''], war: ['主公！', '機不可失，', ''], plot: ['臣有一計，', '暗中打聽到，', ''], guard: ['為保萬全，', '謹慎起見，', ''] };
-  N.gushin = function () { const s = S(), me = pf(), fs = s.F[me]; if (!fs || !fs.alive) return; const hs = TK.heroesOf(me).filter(n => !TK.isLord(n) && freeH(n)), L = [], used = new Set();
-    const who = si => hs.filter(n => !used.has(n)).sort((a, b) => TK.hs(b)[si] - TK.hs(a)[si])[0];
+  N.gushin = function () { const s = S(), me = pf(), fs = s.F[me]; if (!fs || !fs.alive) return; if (s.GSt === s.t && s.GS) return; const hs = TK.heroesOf(me).filter(n => !TK.isLord(n) && freeH(n)), L = [], used = new Set(); s.gsH = s.gsH || {};
+    const fresh = (k, v, n) => { const h = s.gsH[k]; return !h || h[1] !== v || s.t - h[0] >= (n || 6); };
+
+    const LP = s.gsP = s.gsP || {}, who = (si, at, ex) => { const C = hs.filter(n => !used.has(n) && n !== ex); if (!C.length) return null; const mx = Math.max(1, ...C.map(n => TK.hs(n)[si])), W = C.map(n => { const g = s.t - (LP[n] === undefined ? -99 : LP[n]); return Math.pow(TK.hs(n)[si] / mx, 3) * (at && H(n).at === at ? 1.8 : 1) * (g < 3 ? 0.05 : g < 6 ? 0.2 : g < 10 ? 0.55 : 1.2); }); let v = rnd() * W.reduce((a, b) => a + b, 0); for (let i = 0; i < C.length; i++) if ((v -= W[i]) <= 0) return C[i]; return C[C.length - 1]; };
     const pre = n => { const st = TK.hs(n), a = (H(n) || {}).amb || 50, P = st[1] >= 75 && a >= 55 ? 'war' : st[2] >= 75 ? 'plot' : st[0] >= 70 ? 'guard' : 'calm', A = SAY[P]; return A[Math.floor(rnd() * A.length)]; };
     for (const id of TK.citiesOf(me)) { if (L.length >= 3) break; const x = s.X[id];
-      { const lh = x.lord && H(x.lord); if ((!lh || lh.f !== me || lh.cap) && !x.cap) { const n = who(3); if (n) { used.add(n); L.push({ n, k: 'lord', id, txt: pre(n) + sn(id) + '還沒有城主，臣願前往坐鎮。' }); continue; } } }
+      { const lh = x.lord && H(x.lord); if ((!lh || lh.f !== me || lh.cap) && !x.cap && !Object.keys(s.H).some(q => s.H[q].f === me && s.H[q].mv && s.H[q].mv.lord && s.H[q].mv.to === id)) { const n = who(3); if (n && fresh('lord:' + id + ':', 1)) { used.add(n); L.push({ n, k: 'lord', id, txt: pre(n) + sn(id) + '還沒有城主，臣願前往坐鎮。' }); continue; } } }
       if (x.dev.sec < 50) { const n = who(3); if (n) { used.add(n); L.push({ n, k: 'dev', id, item: 'sec', txt: pre(n) + sn(id) + '治安只剩 ' + x.dev.sec + '，請讓臣去安撫民心。' }); continue; } }
-      if (TK.ZONE && TK.ZONE.ready()) { const z = TK.ZONE.list().find(z2 => !z2.need._adj && !TK.ZONE.active(x, z2.id) && TK.ZONE.miss(x, z2) === 1); if (z && TK.freeSlot(x) >= 0) { const nx = TK.ZONE.aiNext(me, id, 'calm'), k = TK.ZONE.needTxt(x, z); const n = who(3); if (n && nx && nx[1]) { used.add(n); L.push({ n, k: 'zone', id, b: nx[0], tile: nx[1], txt: pre(n) + sn(id) + '只差一棟' + k + '就能成立' + z.n + '，臣願監工。' }); continue; } } } }
-    if (L.length < 3) { const cp = fs.capId, lg = (s.LG || []).filter(e => e.k === 'store' && e.id === cp && e.t >= s.t - 2).pop(), x = cp && s.X[cp];
-      if (lg && x && x.city && TK.freeSlot(x) >= 0 && TK.CG && TK.CG.best) { const tile = TK.CG.best(cp, 'souko'), n = who(3), lost = Object.keys(lg.lost || {}).map(r => TK.RN[r] + ' ' + lg.lost[r]).join('、'); if (tile && n) { used.add(n); L.push({ n, k: 'zone', id: cp, b: 'souko', tile, txt: pre(n) + sn(cp) + '的倉庫放不下，上一回合白白損失' + lost + '。請讓臣加蓋一座倉庫。' }); } } }
-    { const low = TK.heroesOf(me).filter(n => !TK.isLord(n) && H(n).loy < 50).sort((a, b) => H(a).loy - H(b).loy)[0]; if (low && L.length < 3 && fs.res.gold >= 500) { const n = who(4); if (n && n !== low) { used.add(n); L.push({ n, k: 'reward', t: low, txt: pre(n) + low + '近來心有不滿（忠誠 ' + H(low).loy + '），不如賞賜金 500。' }); } } }
-    if (L.length < 3) { const tg = N.weakTarget(); if (tg) { const n = who(0); if (n) { used.add(n); L.push({ n, k: 'march', id: tg[0], from: tg[1], txt: pre(n) + sn(tg[0]) + '守軍只有 ' + tg[2] + ' 隊，正是出兵的好時機。' }); } } }
-    if (L.length < 3) for (const id of TK.citiesOf(me)) { if (L.length >= 3) break; const x = s.X[id], it = ['com', 'agr'].sort((a, b) => x.dev[a] - x.dev[b])[0]; if (x.dev[it] >= TK.devCap(it)) continue; const n = who(3); if (!n) break; used.add(n); L.push({ n, k: 'dev', id, item: it, txt: pre(n) + sn(id) + '的' + TK.DEV[it][0] + '還有發展空間，臣願前往。' }); break; }
+      if (TK.ZONE && TK.ZONE.ready()) { let z = null, nx = null; if (TK.freeSlot(x) >= 0) for (const z2 of TK.ZONE.list()) { if (z2.need._adj || TK.ZONE.active(x, z2.id) || TK.ZONE.miss(x, z2) !== 1) continue; nx = TK.ZONE.place(id, z2); if (nx) { z = z2; break; } }     if (z) { const k = D().N.bld[nx[0]].n; const n = who(3); if (n) { used.add(n); L.push({ n, k: 'zone', id, b: nx[0], tile: nx[1], txt: pre(n) + sn(id) + '只差一棟' + k + '就能成立' + z.n + '，臣願監工。' }); continue; } } } }
+    if (L.length < 3) { const cp = fs.capId, lg = (s.LG || []).filter(e => e.k === 'store' && e.id === cp && e.t >= s.t - 1 && !(e.t <= (s.gsSt === undefined ? -1 : s.gsSt))).pop(), x = cp && s.X[cp];
+      if (lg && x && x.city && !TK.qs(x).some(q => q.k === 'b' && (q.b === 'souko' || (q.i >= 0 && x.b[q.i] && x.b[q.i].k === 'souko'))) && TK.freeSlot(x) >= 0 && TK.CG && TK.CG.best) {     const tile = TK.CG.best(cp, 'souko'), n = who(3), lost = Object.keys(lg.lost || {}).map(r => TK.RN[r] + ' ' + lg.lost[r]).join('、'); if (tile && n) { used.add(n); L.push({ n, k: 'zone', id: cp, b: 'souko', tile, lt: lg.t, txt: pre(n) + sn(cp) + '的倉庫放不下，上一回合白白損失' + lost + '。請讓臣加蓋一座倉庫。' }); } } }
+    if (L.length < 3) for (const g in s.F) { if (L.length >= 3 || g === me || !s.F[g].alive) continue; const r = TK.rel(me, g), al = r.al > s.t, end = al ? r.al : r.tr > s.t ? r.tr : 0, lf = end - s.t; if (!end || lf > 4 || !fresh('renew:' + g + ':', end)) continue; const n = who(4); if (!n) break; used.add(n); L.push({ n, k: 'renew', id: g, v: end, act: al ? 'ally' : 'truce', txt: pre(n) + '與' + fn(g) + '的' + (al ? '同盟' : '停戰') + '剩 ' + lf + ' 回合，' + '是否遣使續約？' }); }
+    if (L.length < 3 && TK.mkSellGain) { const inc = TK.factionIncome(me), r = ['stone', 'iron', 'wood'].filter(q => (fs.res[q] || 0) < 600 && (inc[q] || 0) < 20 && fs.res.gold - TK.mkBuyCost(q, 600) > ((TK.reserve && TK.reserve(me).gold) || 0) + 800).sort((a, b) => (fs.res[a] || 0) - (fs.res[b] || 0))[0]; if (r && fresh('buy:' + r + ':', 1)) { const n = who(3); if (n) { used.add(n); L.push({ n, k: 'buy', id: r, q: 600, txt: pre(n) + TK.RN[r] + '只剩 ' + Math.floor(fs.res[r] || 0) + '，又沒有進項。請准臣以金 ' + TK.mkBuyCost(r, 600) + ' 買進 600。' }); } } }
+
+    { const K9 = s.gsK || {}, spk = n => (TK.hs(n)[1] >= 70 ? '末將' : '屬下'), foeR = new Set(Object.keys(s.X).filter(q => s.X[q].o && s.X[q].o !== me && !(TK.peace && TK.peace(me, s.X[q].o))).map(q => D().S[q].r)), front = q => { const r = D().S[q].r; return foeR.has(r) || (D().R[r].adj || []).some(z => foeR.has(z)); }, mine = TK.sitesOf(me), shuf = A => A.map(v => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+      const P9 = {
+        reward() { const low = TK.heroesOf(me).filter(n => !TK.isLord(n) && H(n).loy < 50).sort((a, b) => H(a).loy - H(b).loy)[0]; if (!low || fs.res.gold < 500) return null; const n = who(4, null, low); return n && { n, k: 'reward', t: low, txt: pre(n) + low + '近來心有不滿（忠誠 ' + H(low).loy + '），不如賞賜金 500。' }; },
+        march() { const tg = N.weakTarget(); if (!tg) return null; const n = who(0, tg[1]); return n && { n, k: 'march', v: tg[2], id: tg[0], from: tg[1], txt: pre(n) + sn(tg[0]) + '守軍只有 ' + tg[2] + ' 隊，正是出兵的好時機。' }; },
+        train() { const id = shuf(TK.citiesOf(me).filter(q => TK.heiei(s.X[q])))[0]; if (!id) return null; const NX = D().N.mil.xpNeed, tr = {}; for (const q of mine) for (const k in s.X[q].tr) tr[k] = (tr[k] || 0) + s.X[q].tr[k]; const k = Object.keys(tr).filter(q => tr[q] > 0 && fs.lv[q] < TK.lvCap(me, q) && fresh('train:' + id + ':' + q, fs.lv[q], 4)).sort((a, b) => tr[b] - tr[a])[0]; if (!k) return null; const n = who(0, id); return n && { n, k: 'train', id, item: k, v: fs.lv[k], txt: pre(n) + TK.ttName(k) + '還在 Lv' + fs.lv[k] + '，再 ' + Math.max(1, Math.round(NX[fs.lv[k]] - fs.xp[k])) + ' 經驗就能升級，' + spk(n) + '願去操練（這次約 +' + TK.trainGain(id, n) + '）。' }; },
+        fort() { const id = shuf(mine.filter(q => front(q) && s.X[q].def && s.X[q].def.lv < TK.defCap(q) && fresh('fort:' + q + ':', s.X[q].def.lv))).sort((a, b) => s.X[a].def.lv - s.X[b].def.lv || s.X[b].city - s.X[a].city)[0], r = ['wood', 'stone', 'gold'].find(q => (fs.res[q] || 0) >= (q === 'gold' ? 2500 : 900)); if (!id || !r) return null; const n = who(2, id); return n && { n, k: 'fort', id, r, v: s.X[id].def.lv, txt: pre(n) + sn(id) + '緊鄰敵境，城防才 Lv' + s.X[id].def.lv + '。請撥' + TK.RN[r] + ' 500，' + spk(n) + '去加固。' }; },
+        visit() { const L9 = Object.keys(s.H).filter(q => !H(q).f && TK.wildKnown(me, q) && TK.wildOk(me, q, 1) === true && fresh('visit:' + q + ':', 1)); const t = shuf(L9)[0]; if (!t || !TK.NEGO) return null; const n = who(4); return n && { n, k: 'visit', id: t, txt: pre(n) + t + '人在' + sn(H(t).at) + '，' + spk(n) + '想去拜訪，勸他來投。' }; },
+        exp() { const EX = TK.EXP; if (!EX) return null; const id = mine.filter(q => EX.yq(q) >= 45 && EX.can(q, 'exp') === true && fresh('exp:' + q + ':', 1, 9)).sort((a, b) => EX.yq(b) - EX.yq(a))[0]; if (!id) return null; const n = who(1, id); return n && { n, k: 'exp', id, yq: EX.yq(id), txt: pre(n) + sn(id) + '一帶妖氣已有 ' + EX.yq(id) + '，請准' + spk(n) + '帶隊清剿。' }; },
+        dev() { if (!fresh('devfill', 1, 3)) return null; for (const id of shuf(TK.citiesOf(me))) { const x = s.X[id], it = ['com', 'agr', 'tec'].filter(q => x.dev[q] !== undefined && x.dev[q] < TK.devCap(q)).sort((a, b) => x.dev[a] - x.dev[b])[0]; if (!it) continue; const n = who(3, id); return n && { n, k: 'dev', id, item: it, fill: 1, txt: pre(n) + sn(id) + '的' + TK.DEV[it][0] + '還有發展空間，' + spk(n) + '願往（約 +' + TK.devGain(x, it, n) + '）。' }; } return null; } };
+      const W9 = { reward: 1.6, march: 1.3, visit: 1.2, exp: 1, train: 1, fort: 1, dev: 0.8 }, ord = Object.keys(P9).map(k => { const g = s.t - (K9[k] === undefined ? -99 : K9[k]); return [rnd() * W9[k] * (g < 3 ? 0.15 : g < 6 ? 0.45 : 1), k]; }).sort((a, b) => b[0] - a[0]);
+      for (const [, k] of ord) { if (L.length >= 3) break; const q = P9[k](); if (q) { used.add(q.n); L.push(q); } } }
     s.GS = L; s.GSt = s.t; };
-  N.weakTarget = function () { const s = S(), me = pf(); let best = null;
+
+  N.gsMark = function () { const s = S(); s.gsSeen = s.t; const M = s.gsH = s.gsH || {}; for (const q of s.GS || []) { M[q.fill ? 'devfill' : gKey(q)] = [s.t, q.v === undefined ? 1 : q.v]; (s.gsP = s.gsP || {})[q.n] = s.t; (s.gsK = s.gsK || {})[q.k] = s.t; if (q.lt !== undefined) s.gsSt = q.lt; } };
+  N.weakTarget = function () { const s = S(), me = pf(), H9 = s.gsH || {}; let best = null;
     for (const id of TK.citiesOf(me)) { const x = s.X[id], my = TK.teams(x.tr); if (my < 15) continue; const r = D().S[id].r, adj = (D().R[r].adj || []).concat([r]);
-      for (const tid in s.X) { const t = s.X[tid]; if (!t.o || t.o === me || TK.allied(me, t.o) || TK.truced(me, t.o) || !adj.includes(D().S[tid].r)) continue; const g = TK.teams(t.tr); if (g * 2 < my && (!best || g < best[2])) best = [tid, id, g]; } }
+      for (const tid in s.X) { const t = s.X[tid]; if (!t.o || t.o === me || TK.allied(me, t.o) || TK.truced(me, t.o) || !adj.includes(D().S[tid].r)) continue; const g = TK.teams(t.tr), h9 = H9['march:' + tid + ':']; if (h9 && s.t - h9[0] < 9 && g > h9[1] * 0.7) continue;     if (g * 2 < my && (!best || g < best[2])) best = [tid, id, g]; } }
     return best; };
   const gKey = q => q.k + ':' + q.id + ':' + (q.item || q.b || q.t || '');
   const freeH = n => { const h = H(n); return !!(h && h.f === pf() && !h.busy && !h.arm && !h.cap && !h.dead && !(h.away > S().t) && !h.learn && !h.sup); };
   N.gKey = gKey; N.freeH = freeH;
 
-  N.recheck = function () { const s = S(); for (const q of s.GS || []) { if (q.done || freeH(q.n)) continue; const si = q.k === 'march' ? 0 : 3, alt = TK.heroesOf(pf()).filter(n => !TK.isLord(n) && freeH(n) && !(s.GS || []).some(o => o !== q && o.n === n && !o.done)).sort((a, b) => TK.hs(b)[si] - TK.hs(a)[si])[0];
+  N.recheck = function () { const s = S(); for (const q of s.GS || []) if (!q.done) { if (q.k === 'visit' && (!H(q.id) || H(q.id).f || H(q.id).tried === s.t)) q.done = H(q.id) && H(q.id).f === pf() ? '已加入' : '已拜訪'; else if (q.k === 'exp' && TK.EXP && TK.EXP.yq(q.id) < q.yq) q.done = '已清剿'; }
+    for (const q of s.GS || []) { if (q.done || freeH(q.n)) continue; const si = { march: 0, train: 0, exp: 1, fort: 2, visit: 4, renew: 4, reward: 4 }[q.k] === undefined ? 3 : { march: 0, train: 0, exp: 1, fort: 2, visit: 4, renew: 4, reward: 4 }[q.k], alt = TK.heroesOf(pf()).filter(n => !TK.isLord(n) && freeH(n) && !(s.GS || []).some(o => o !== q && o.n === n && !o.done)).sort((a, b) => TK.hs(b)[si] - TK.hs(a)[si])[0];
       if (alt) q.n = alt; else q.done = '無人可派'; }
+    for (const q of s.GS || []) if (q.k === 'renew' && !q.done) { const r = TK.rel(pf(), q.id), e9 = r.al > s.t ? r.al : r.tr > s.t ? r.tr : 0; if (e9 !== q.v) q.done = e9 > q.v ? '已續約' : '已失效'; }
     for (const q of s.GS || []) if (q.k === 'march' && !q.done && (s.A || []).some(a => a.f === pf() && a.tgt === q.id)) q.done = '已出陣'; };
   N.run = function (q) { const me = pf(); if (!freeH(q.n)) return '這名家臣已經在忙了';
     if (q.k === 'dev') return TK.dev(me, q.id, q.item, q.n);
     if (q.k === 'zone') return TK.build(me, q.id, 0, q.b, 0, q.tile, q.n);
-    if (q.k === 'reward') return TK.reward(me, q.t, 'g500');
-    if (q.k === 'lord') return TK.setLord(me, q.id, q.n);
+    if (q.k === 'train') return TK.train(me, q.id, q.item, q.n); if (q.k === 'fort') return TK.fortify(me, q.id, q.r, 500, q.n);
+    if (q.k === 'visit') { TK.NEGO.open('hire', { t: q.id, env: q.n }); return 'open'; } if (q.k === 'exp') { TK.UI.V.pnl = { k: 'v2exp', id: q.id, who: q.n, back: { k: 'gushin' } }; return 'open'; }
+    if (q.k === 'reward') return TK.reward(me, q.t, 'g500'); if (q.k === 'buy') return TK.mkBuy(me, q.id, q.q);
+    if (q.k === 'renew') { if (!TK.NEGO) return '無法執行'; TK.NEGO.open('dip', { g: q.id, act: q.act, env: q.n }); return 'open'; }
+    if (q.k === 'lord') { if (H(q.n).at === q.id) return TK.setLord(me, q.id, q.n); const r = TK.moveHero(me, q.n, q.id); if (r === true) H(q.n).mv.lord = 1; return r; }
     if (q.k === 'march') { TK.UI.V.pnl = { k: 'march', tgt: q.id, u: [], from: q.from, back: { k: 'gushin' } }; return 'open'; } return '無法執行'; };
 
 
@@ -7703,7 +8038,7 @@ G.TK = G.TK || {};
 
   N.big = () => { const s = S(), me = pf(); return s ? N.ofTurn(s.t - 1).filter(e => e.imp >= 2 && e.a !== me && e.b !== me).slice(0, 6).map(q => ({ k: 'nw', q })) : []; };
   N.nwCount = () => { const s = S(); return s && s.nwSeen !== s.t ? N.ofTurn(s.t - 1).length : 0; };
-  N.pending = function () { const s = S(); if (!s || s.end || s.gsSeen === s.t || (s.pend || []).length) return null; N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)), sea = Math.max(1, Math.round((D().N.turnsPerYear || 36) / 4)), ur = s.gsUr || (s.gsUr = {}), hot = L.filter(q => (q.k === 'lord' || (q.k === 'dev' && q.item === 'sec' && s.X[q.id].dev.sec < 35)) && !(ur[gKey(q)] > s.t)); s.gsSeen = s.t; if (!L.length || !(hot.length || s.t % sea === 0)) return null; for (const q of hot) ur[gKey(q)] = s.t + 9; return 'gushin'; };
+  N.pending = function () { const s = S(); if (!s || s.end || s.gsSeen === s.t || (s.pend || []).length) return null; N.gushin(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !q.done && !(no[gKey(q)] > s.t)), sea = Math.max(1, Math.round((D().N.turnsPerYear || 36) / 4)), ur = s.gsUr || (s.gsUr = {}), hot = L.filter(q => (q.k === 'lord' || q.k === 'renew' || (q.k === 'dev' && q.item === 'sec' && s.X[q.id].dev.sec < 35)) && !(ur[gKey(q)] > s.t)); s.gsSeen = s.t; if (!L.length || !(hot.length || s.t % sea === 0)) return null; for (const q of hot) ur[gKey(q)] = s.t + 9; return 'gushin'; };
   (function wait() { if (!TK.UI || !TK.UI.ext || !TK.UI.kit) return setTimeout(wait, 100); ui(); })();
   function ui() { const U = TK.UI, X = U.kit, C = X.C, ctx = () => G.ctx;
     const KC = { cap: '#b8352a', fall: '#4a2a5a', move: '#9a5a10', sue: '#3b6d11', awe: '#b8352a', rumor: '#7a7468', dip_ally: '#3a6a9a', dip_truce: '#3b6d11', dip_break: '#b8352a', dip_trade: '#3b6d11', lm: '#854f0b', big: '#6a4a20', field: '#9a3a22', hold: '#5a6a3a' };
@@ -7716,7 +8051,7 @@ G.TK = G.TK || {};
         if (e.r && D().R[e.r]) X.push({ x: x0, y: yy + 2, w: W, h: RH - 6, t: 'nw' + i, f: () => { U.V.pnl = null; U.V.scr = 'world'; TK.MAP.focus([D().R[e.r].xy], 1.6); } }); }));
       if (L.length * RH > hh) { const bh = Math.max(20, hh * hh / (L.length * RH)), by = top + (hh - bh) * (p.sc / Math.max(1, L.length * RH - hh)); ctx().fillStyle = 'rgba(133,79,11,.45)'; ctx().fillRect(x0 + W + 2, by, 3, bh); }
       X.btn(f.x + f.w - 124, f.y + f.h - 44, 110, 34, '知道了', () => { U.V.pnl = null; }, { main: 1, fs: 14 }); if (L.length * RH > hh) { X.btn(f.x + 14, f.y + f.h - 44, 70, 34, '▲', () => { p.sc = Math.max(0, (p.sc || 0) - RH * 3); }, { fs: 13 }); X.btn(f.x + 92, f.y + f.h - 44, 70, 34, '▼', () => { p.sc = (p.sc || 0) + RH * 3; }, { fs: 13 }); } };
-    U.ext.gushin = function (p) { const s = S(); s.gsSeen = s.t; N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !(no[gKey(q)] > s.t) || q.done); if (!L.length) { U.V.pnl = null; return; } const f = X.frame('家臣具申', Math.min(620, G.LW - 30), Math.min(G.LH - 24, 92 + L.length * 86)), x0 = f.x + 14, W = f.w - 28;
+    U.ext.gushin = function (p) { const s = S(); if (s.gsSeen !== s.t) N.gsMark(); N.recheck(); const no = s.gsNo || {}, L = (s.GS || []).filter(q => !(no[gKey(q)] > s.t) || q.done); if (!L.length) { U.V.pnl = null; return; } const f = X.frame('家臣具申', Math.min(620, G.LW - 30), Math.min(G.LH - 24, 92 + L.length * 86)), x0 = f.x + 14, W = f.w - 28;
       L.forEach((q, i) => { const yy = f.y + 42 + i * 86; X.box(x0, yy, W, 78, q.done ? 'rgba(236,228,212,.6)' : 'rgba(255,250,236,.85)', 'rgba(133,79,11,.3)', 6);
         if (TK.PORT && TK.PORT.draw) TK.PORT.draw(q.n, x0 + 8, yy + 7, 64, 64); G.txt(q.n, x0 + 82, yy + 18, 14, C.gold, 'left', G.FONT_S, 900); X.para(q.txt, x0 + 82, yy + 36, W - 82 - 180, 13, q.done ? C.sub : C.ink, 18);
         if (q.done) { G.txt(q.done, x0 + W - 12, yy + 39, 13, q.done === '已准' ? C.ok : C.sub, 'right', G.FONT_S, 900); return; }
@@ -7729,6 +8064,7 @@ G.TK = G.TK || {};
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("434_tk_news.js："+(e&&e.message));console.error("434_tk_news.js",e)}
 try{(function(){
+
 
 
 
@@ -7878,7 +8214,7 @@ G.TK = G.TK || {};
         if (!hei) return CARD.draw(Object.assign(base, { scene: 'drill', main: '兵營尚未建立', mainCol: RED, rows: ks.slice(0, 3).map(k => [tn(k), '須有兵營', RED]), spk: { n: spkOf(id), t: '先為新兵準備落腳的地方。' }, act: ['興建兵營', () => { U.V.pnl = { k: 'city', id }; X.toast('選一塊空地蓋兵營'); }] }));
           const mix = TK.mixOf(f), w = mix[p.uk] || 0, sum = ks.reduce((q, k) => q + (mix[k] || 0), 0), tot = TK.armyTot(f), lim = TK.levyTot(f), cst = TK.recCost(f, x, p.uk);
         return CARD.draw(Object.assign(base, { scene: 'drill', main: tn(p.uk) + '　比重 ' + w + (sum ? '（' + Math.round(w / sum * 100) + '%）' : ''), adj: [() => { mix[p.uk] = Math.max(0, w - 1); }, () => { mix[p.uk] = Math.min(5, w + 1); }, w <= 0 || sum <= w, w >= 5],
-          rows: [['全軍兵力', tot + '／' + lim + ' 隊', tot >= lim ? '#8a5a12' : NAVY], ['這座城每回合', '補 ' + TK.recSpd(f, x) + ' 隊' + (x.rc ? '・上回合 ' + x.rc : '')], ['每隊費用', costTxt(cst)], ['補兵', s.recOff ? '暫停中' : s.recW || '進行中', s.recOff || s.recW ? RED : '#2e7d32']],
+          rows: [['全軍', tot + ' 隊　' + (tot >= lim ? '已滿' : '還能多養 ' + (lim - tot)), tot >= lim ? '#8a5a12' : NAVY], ['這座城', TK.teams(x.tr) + ' 隊　' + (s.recOff ? '補兵暫停中' : s.recW ? s.recW : tot >= lim ? '全軍已滿，不再補' : '下回合補 ' + Math.min(TK.recSpd(f, x), lim - tot)), s.recOff || s.recW ? RED : NAVY], ['每隊費用', costTxt(cst)]],
           tabs2: ks.map(k => [k, tn(k) + (mix[k] || 0)]), tab2: p.uk, onTab2: k => { p.uk = k; },
           spk: { n: spkOf(id), t: s.recOff ? '補兵先停著，省下的錢另作他用。' : tot >= lim ? '兵已經滿了，要再多，得讓百姓多起來。' : '新兵會自己補上，要哪種兵多一些？' },
           act: [s.recOff ? '恢復補兵' : '暫停補兵', () => { s.recOff = s.recOff ? 0 : 1; X.toast(s.recOff ? '全部的城暫停補兵' : '恢復補兵'); }] })); }
@@ -7886,8 +8222,8 @@ G.TK = G.TK || {};
         const capd = lv >= cap; return CARD.draw(Object.assign(base, { scene: 'drill', main: tn(p.uk) + (capd ? '　已達上限' : '操練'), mainCol: capd ? RED : null, rows: [['兵種等級', 'Lv' + lv + '／' + cap + (need != null && !capd ? '　' + s.xp[p.uk] + '／' + need : '')], ['教官', h ? h + '（統率 ' + TK.hs(h)[0] + '）' : '沒有空閒的武將', h ? NAVY : RED, free.length > 1 ? pkTap(p, 'h') : null], ['本回合增加', h ? '+' + TK.trainGain(id, h) + ' 經驗' : '—']],
           pick: heroPk(p, '選擇教官', free, h, [{ t: '統率', w: 56 }, { t: '經驗', w: 60 }], n => [String(TK.hs(n)[0]), ['+' + TK.trainGain(id, n), '#2e7d32']], n => { p.hi = free.indexOf(n); }),
           tabs2: ks.map(k => [k, tn(k)]), tab2: p.uk, onTab2: k => { p.uk = k; },
-          spk: { n: h || spkOf(id), t: capd ? '要先研發兵法，才能再往上練。' : h ? '交給我，這一回合把' + tn(p.uk) + '練起來。' : '城裡沒有空閒的人手。' },
-          act: [h ? '派 ' + h + ' 操練' : '沒有教官', () => { const r = TK.train(f, id, p.uk, h); if (r === true) X.toast(h + ' 開始操練' + tn(p.uk)); else X.toast(r); }, { off: !h || !s.cmd || capd, why: capd ? '已達上限，要先研發兵法' : !h ? '沒有空閒的武將' : '命令不足' }] })); }
+          spk: { n: h || spkOf(id), t: capd ? (cap >= 5 ? '已經練到頂了。' : '要把兵營升到 Lv' + (cap + 1) + '，才能再往上練。') : h ? '交給我，這一回合把' + tn(p.uk) + '練起來。' : '城裡沒有空閒的人手。' },
+          act: [h ? '派 ' + h + ' 操練' : '沒有教官', () => { const r = TK.train(f, id, p.uk, h); if (r === true) X.toast(h + ' 開始操練' + tn(p.uk)); else X.toast(r); }, { off: !h || !s.cmd || capd, why: capd ? (cap >= 5 ? '已達最高等級' : '兵營要先升到 Lv' + (cap + 1)) : !h ? '沒有空閒的武將' : '命令不足' }] })); }
         { const cap = TK.defCap(id), amt = p.amt || 500;     free.sort((a, b) => TK.fortGain(500, b, f) - TK.fortGain(500, a, f));     p.hi = Math.min(p.hi || 0, Math.max(0, free.length - 1)); const h = free[p.hi], full = x.def.lv >= cap;
         return CARD.draw(Object.assign(base, { scene: 'workshop', main: '投入 金 ' + amt, adj: [() => { p.amt = Math.max(100, amt - 100); }, () => { p.amt = Math.min(1000, amt + 100); }, amt <= 100, amt >= 1000],
           rows: [['城防', 'Lv' + x.def.lv + '／' + cap + (full ? '（已達上限）' : '　經驗 ' + x.def.xp + '／' + m.defNeed), full ? RED : NAVY], ['負責人', h ? h + '（智 ' + TK.hs(h)[2] + '・政 ' + TK.hs(h)[3] + '）' : '沒有空閒的武將', h ? NAVY : RED, free.length > 1 ? pkTap(p, 'h') : null], ['經驗增加', h ? '+' + TK.fortGain(amt, h, f) : '—'], ['金', Math.floor(s.res.gold) + ' → ' + Math.floor(s.res.gold - amt), s.res.gold >= amt ? NAVY : RED]],
@@ -7928,11 +8264,11 @@ G.TK = G.TK || {};
      
     U.ext.v2deleg = function (p) { const id = p.id, x = S().X[id], f = pf(); if (!x || x.o !== f || !x.city || x.cap) { U.V.pnl = p.back || null; return; }
       const DS = { '': ['不委任', '由主公親自下令', '城主不會自動開發'], 內政: ['內政', '自動開發農商治技', '以政治高低決定效率'], 軍事: ['軍事', '自動蓋兵營、工坊，築城防', '以統率高低決定效率'], 均衡: ['均衡', '內政、軍事輪流', '兩邊兼顧，各慢一點'] };
-      if (p.dl == null) p.dl = x.dl || ''; const d = DS[p.dl], hs = x.lord ? TK.hs(x.lord) : null;
+      if (p.dl == null) p.dl = x.dl || ''; if (p.kg == null) p.kg = x.dlk || 0; const KG = [0, 500, 1000, 2000, 3000, 5000, 10000], d = DS[p.dl], hs = x.lord ? TK.hs(x.lord) : null;
       return CARD.draw({ scene: 'hall', cul: cul(id), title: '委任方針', seal: '令', sub: M.siteName(id) + '　城主 ' + (x.lord || '未任命'), tabs: TK.DL.map(k => [k || '_', DS[k][0]]), tab: p.dl || '_', onTab: k => { p.dl = k === '_' ? '' : k; }, main: d[0],
-        rows: [['內容', d[1]], ['效率', d[2]], ['城主能力', hs ? '政治 ' + hs[3] + '・統率 ' + hs[0] : '—'], ['目前', DS[x.dl || ''][0], (x.dl || '') === p.dl ? '#2e7d32' : NAVY]],
+        rows: [['內容', d[1]], ['效率', d[2]], ['城主能力', hs ? '政治 ' + hs[3] + '・統率 ' + hs[0] : '—'], ['保留金', p.kg ? '低於 ' + p.kg.toLocaleString() + ' 就停工' : '不保留', NAVY, () => { p.kg = KG[(KG.indexOf(p.kg) + 1) % KG.length]; }], ['目前', DS[x.dl || ''][0], (x.dl || '') === p.dl ? '#2e7d32' : NAVY]],
         spk: x.lord ? { n: x.lord, t: p.dl === '' ? '一切聽從主公吩咐。' : p.dl === '軍事' ? '練兵築城之事，交給屬下。' : p.dl === '內政' ? '田地商市，屬下會好好打理。' : '內外兩事，屬下兼顧。' } : null,
-        back: () => { U.V.pnl = p.back || null; }, act: ['確定', () => { const r = TK.setDeleg(f, id, p.dl); if (r === true) { X.toast(M.siteName(id) + '：' + d[0]); U.V.pnl = p.back || null; } else X.toast(r); }, { off: !!p.dl && !x.lord, why: '要先任命城主' }] }); };
+        back: () => { U.V.pnl = p.back || null; }, act: ['確定', () => { const r = TK.setDeleg(f, id, p.dl); if (r === true) { x.dlk = p.kg; X.toast(M.siteName(id) + '：' + d[0]); U.V.pnl = p.back || null; } else X.toast(r); }, { off: !!p.dl && !x.lord, why: '要先任命城主' }] }); };
 
      
     { const old = U.ext.prop; U.ext.prop = function (p) { const L = S().prop || []; if (!L.length) { U.V.pnl = null; return; } const q = L[0]; if (!q.talked || p.old) return old(p);    
@@ -7980,69 +8316,65 @@ G.TK = G.TK || {};
       const hs = TK.freeHeroes(f).filter(n => S0.H[n].at === p.from && !S0.H[n].learn && !(S0.H[n].away > S0.t)).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]).slice(0, p.tgt ? TK.maxGen(p.tgt) : D().N.mil.maxGen.city), u = [];
       for (const n of hs) { const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; if (!k || !pool[k]) break; const c2 = Math.min(TK.leadTeams(n), pool[k]); u.push({ n, k, c: c2 }); pool[k] -= c2; }
       return { u, keep, hs, have: TK.teams(x.tr) }; }
-    U.ext.v2march = function (p) { const S0 = S(), f = pf(), amb = !!p.reg && !p.tgt, tgt = p.tgt, tx = amb ? { o: null, tr: {} } : S0.X[tgt]; if (!amb && !tx) { U.V.pnl = null; return; }     p.step = p.step || 'from'; p.mode = p.mode || 'def'; if (p.step !== 'from' && (!p.from || !S0.X[p.from] || S0.X[p.from].o !== f)) { p.from = null; p.step = 'from'; p.u = null; }    
-      const r1 = amb ? p.reg : D().S[tgt].r, C0 = TK.sitesOf(f).map(id => { const pa = TK.path(D().S[id].r, r1); return pa ? { id, pa, eta: Math.max(1, TK.eta({ f, path: pa, i: 0 })), spare: Math.max(0, TK.teams(S0.X[id].tr) - keepOf(S0.X[id], 'atk')), gen: TK.freeHeroes(f).filter(n => S0.H[n].at === id).length } : null; }).filter(q => q && q.gen > 0 && q.spare > 0);
-      p.sort = p.sort || 'eta'; C0.sort((a, b) => p.sort === 'eta' ? a.eta - b.eta || b.spare - a.spare : p.sort === 'tr' ? b.spare - a.spare : (TK.BAT.engPrev(b.id).length - TK.BAT.engPrev(a.id).length) || a.eta - b.eta);
-      const back = () => { const pr = { from: null, form: 'from', edit: 'form', eq: 'form', conf: amb ? 'form' : 'eq' }[p.step]; if (pr) p.step = pr; else U.V.pnl = p.back || null; }, tn = amb ? D().R[p.reg].n + '（埋伏）' : M.siteName(tgt), tc = amb ? cul((D().RS[p.reg] || [])[0]) : cul(tgt);
-      if (p.step === 'from') { if (!C0.length) return CARD.draw({ scene: 'march', cul: tc, title: '出發城', seal: '令', sub: tn, main: '沒有可出陣的據點', mainCol: RED, rows: [['武將', '至少 1 名'], ['駐軍', '多於留守']], back, spk: { n: D().FB[pf()].lead, t: '兵將不足，先整備再說。' } });
-        p.fi = Math.max(0, Math.min(p.fi || 0, C0.length - 1)); const q = C0[p.fi], eg = TK.BAT.engPrev(q.id);
-        return CARD.draw({ scene: 'march', cul: cul(q.id), title: '出發城', seal: '令', sub: '目標　' + tn, tabs: [['eta', '抵達'], ['tr', '可派兵'], ['eng', '工坊']], tab: p.sort, onTab: k => { p.sort = k; p.fi = 0; },
-          main: M.siteName(q.id),
-          rows: [...(C0.length > 1 ? [['出發城', M.siteName(q.id), NAVY, pkTap(p, 's')]] : []), ['抵達', q.eta + ' 回合後'], ['可派兵', q.spare + ' 隊'], ['可用武將', q.gen + ' 名'], ['可帶器械', tx.o ? (eg.join('、') || '無（沒有工坊）') : '—']], note: '依「' + { eta: '抵達', tr: '可派兵', eng: '工坊' }[p.sort] + '」排序',
-          pick: sitePk(p, '選擇出發城', C0.map(e => e.id), q.id, [{ t: '抵達', w: 56 }, { t: '可派', w: 50 }, { t: '武將', w: 46 }], id => { const e = C0.find(z => z.id === id); return [e.eta + '回合', String(e.spare), String(e.gen)]; }, id => { p.fi = C0.findIndex(e => e.id === id); }),
-          back, spk: { n: spkOf(q.id), t: eg.length && tx.o ? '若從此城出兵，便能帶上' + eg[0] + '。' : '從這裡出兵，' + q.eta + ' 回合可到。' }, act: ['選定此城', () => { if (p.from !== q.id) p.u = null; p.from = q.id; p.step = 'form'; }] }); }
-      const P0 = plan(p); if (p.mode === 'man' && !p.u) p.u = P0.u.map(q => Object.assign({}, q)); const u = p.mode === 'man' ? p.u : P0.u, tr = TK.unitsTr(u), n = TK.teams(tr), sd = amb ? null : TK.siteSide(tgt), me0 = { f, tr, H: u.map(q => q.n) }, my = amb ? 1 : TK.power(me0, sd), dp = amb ? 0 : TK.power(sd, me0), rt = dp ? my / dp : 9;
-      const fx = S0.X[p.from], freeAt = () => TK.freeHeroes(f).filter(q => S0.H[q].at === p.from && !S0.H[q].learn && !(S0.H[q].away > S0.t)).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]), mg = amb ? D().N.mil.maxGen.city : TK.maxGen(tgt);
-      const usedK = (k, ex) => u.filter((q, i) => q.k === k && i !== ex).reduce((a, q) => a + q.c, 0), leftK = (k, ex) => Math.max(0, (fx.tr[k] || 0) - usedK(k, ex));    
-      if (p.step === 'form') { const man = p.mode === 'man', rows = [['留守', (P0.have - n) + ' 隊', P0.have - n < keepOf(fx, 'atk') ? RED : NAVY], amb ? ['任務', '在這一區埋伏來犯敵軍', NAVY] : ['對守軍', rt >= 9 ? '空城' : rt.toFixed(2) + ' 倍', rt >= 1.2 ? NAVY : RED]];
-        let grid = null; if (man) { grid = u.map((q, i) => ({ t: q.n, v: TK.ttName(q.k) + q.c, f: () => { p.ei = i; p.step = 'edit'; } }));
-          const fr = freeAt().filter(q => !u.some(e => e.n === q)); if (u.length < mg && fr.length) grid.push({ t: '＋ 武將', v: '還可 ' + (mg - u.length), col: NAVY, vcol: SUB, f: () => { const k = Object.keys(fx.tr).filter(k2 => leftK(k2) > 0).sort((a, b) => leftK(b) - leftK(a))[0] || Object.keys(fx.tr)[0]; u.push({ n: fr[0], k, c: Math.min(TK.leadTeams(fr[0]), leftK(k)) }); p.ei = u.length - 1; p.step = 'edit'; } }); }
-        else rows.unshift(['城內原有', P0.have + ' 隊']), rows.push(['武將', u.map(q => q.n + ' ' + TK.ttName(q.k) + q.c).join('、') || '沒有可出陣的武將']);
-        { const wr = wpRow(p, u); if (wr) rows.push(wr); }
-        return CARD.draw({ pick: wpPick(p, u), scene: 'council', cul: cul(p.from), title: '出征編成', seal: '令', sub: M.siteName(p.from) + '　→　' + tn, tabs: [['def', '守城優先'], ['atk', '攻城優先'], ['man', '手動']], tab: p.mode, onTab: k => { p.mode = k; if (k === 'man' && !p.u) p.u = P0.u.map(q => Object.assign({}, q)); },
-          main: '出陣 ' + n + ' 隊', rows, grid, note: man && u.length <= 2 ? '點武將可換人、換兵種、改隊數' : '', back, spk: { n: u[0] ? u[0].n : spkOf(p.from), t: rt < 1 ? '兵力不足，硬攻只怕吃虧。' : '請確認守將與行軍糧秣。' }, act: [amb ? '下一步' : '查看配備', () => { p.step = amb ? 'conf' : 'eq'; }, { off: !n, why: '沒有可出陣的兵' }] }); }
-      if (p.step === 'edit') { const q = u[p.ei]; if (!q) { p.step = 'form'; return; } const lead = TK.leadTeams(q.n), mx = Math.min(lead, leftK(q.k, p.ei)), ks = Object.keys(fx.tr).filter(k => (fx.tr[k] || 0) > 0);
-        q.c = Math.max(0, Math.min(q.c, mx)); const others = freeAt().filter(e => e === q.n || !u.some(o2 => o2.n === e));
-        return CARD.draw({ scene: 'council', cul: cul(p.from), title: '調整隊將', seal: '令', sub: q.n + '　統率 ' + TK.hs(q.n)[0] + '・帶兵上限 ' + lead + ' 隊',
-          main: TK.ttName(q.k) + '　' + q.c + ' 隊', adj: [() => { q.c = Math.max(0, q.c - 1); }, () => { q.c = Math.min(mx, q.c + 1); }, q.c <= 0, q.c >= mx],
-          rows: [['城內' + TK.ttName(q.k), '還剩 ' + (leftK(q.k, p.ei) - q.c) + ' 隊'], ['隊將', others.length > 1 ? q.n : '沒有其他人選', others.length > 1 ? NAVY : SUB, others.length > 1 ? pkTap(p, 'h') : null],
-            ['帶滿', mx + ' 隊', NAVY, () => { q.c = mx; }], ['移出編成', '', RED, () => { u.splice(p.ei, 1); p.step = 'form'; }, RED]],
-          pick: heroPk(p, '選擇隊將', others, q.n, [{ t: '統率', w: 50 }, { t: '帶兵', w: 56 }], n => [String(TK.hs(n)[0]), TK.leadTeams(n) + '隊'], n => { q.n = n; }),
-          tabs2: ks.map(k => [k, TK.ttName(k)]), tab2: q.k, onTab2: k => { q.k = k; q.c = Math.min(TK.leadTeams(q.n), leftK(k, p.ei)); },
-          back: () => { p.step = 'form'; }, spk: { n: q.n, t: q.c >= lead ? '帶滿了，再多就管不動。' : '屬下願領' + TK.ttName(q.k) + q.c + '隊出陣。' }, act: ['完成', () => { if (!q.c) u.splice(p.ei, 1); p.step = 'form'; }] }); }
-      if (p.step === 'eq') { const eg = tx.o ? TK.BAT.engPrev(p.from) : [], E = (D().N.mil.siege || {}).eng || {}, ek = Object.keys(E).filter(k => eg.includes(E[k].n));
-        return CARD.draw({ scene: 'workshop', cul: cul(p.from), title: '攻城器械', seal: '印', sub: M.siteName(p.from), main: eg.length ? '工坊　自動配備' : '這一戰不帶器械', mainCol: eg.length ? NAVY : SUB,
-          rows: (ek.length ? ek.map(k => [E[k].n, X.fit(E[k].d || '攻城用', 160, 14)]) : [['原因', tx.o ? '出發城沒有工坊' : '目標沒有城牆']]).concat([['出發前', '再次確認']]),
-          back, spk: { n: spkOf(p.from), t: eg.length ? '本軍將攜' + eg.join('、') + '出陣。' : '沒有器械，只能靠兵力硬攻。' }, act: ['下一步', () => { p.step = 'conf'; }] }); }
-        { const pa = TK.path(D().S[p.from].r, r1), eta = Math.max(1, TK.eta({ f, path: pa, i: 0 })), food = TK.marchCost(tr), rv = !amb && TK.REIN ? TK.REIN.expect(f, tgt) : 0, fs = S0.F[f], WI = (D().N.warItem || {}).list || {}; if (p.wi === undefined) p.wi = (fs.wiLast || []).filter(k => (fs.wi || {})[k] > 0); const hasWi = Object.keys(fs.wi || {}).some(k => fs.wi[k] > 0);    
-        return CARD.draw({ scene: 'council', cul: cul(p.from), title: '戰前軍議', seal: '令', sub: M.siteName(p.from) + '　→　' + tn, main: '出陣 ' + n + ' 隊・' + eta + ' 回合後抵達',
-          rows: [['兵糧', (food ? '−' + food : '0') + '（剩 ' + Math.floor(fs.res.food - food) + '）', fs.res.food >= food ? NAVY : RED], ['出征糧', '離開領地後可撐 ' + TK.ration(f, fx) + ' 回合'], ...(fx.city ? [['備戰', TK.prepRdy(fx) ? '完成　攻擊 +10%' : TK.prepOn(fx) ? '準備中　剩 ' + (fx.prep.r - S0.t) + ' 回合' : '不備戰，直接出陣', TK.prepRdy(fx) ? '#2e7d32' : NAVY, TK.prepRdy(fx) || TK.prepOn(fx) ? null : () => { U.V.pnl = { k: 'confirm', t: '先備戰再出陣？', sub: '準備 6 回合，這座城暫停開發；之後 12 回合內出陣攻擊 +10%、多帶 2 回合糧', yes: '備戰', f: () => { if (X.res(TK.prep(f, p.from))) X.toast(M.siteName(p.from) + ' 開始備戰'); U.V.pnl = p; }, back: p }; }]] : []), amb ? ['埋伏', D().R[p.reg].n + '・等敵軍經過'] : ['戰力比', rt >= 9 ? '空城' : rt.toFixed(2) + ' 倍', rt >= 1.2 ? NAVY : RED], ['附近可援', rv ? '最多 ' + rv + ' 隊' : '無'], ['道具', p.wi.length ? p.wi.map(k => WI[k].n).join('、') : hasWi ? '不帶（點選）' : '沒有道具', p.wi.length ? '#2e7d32' : SUB, hasWi ? () => { U.V.pnl = { k: 'v2wisel', back: p }; } : null]],
-          back, spk: { n: u[0] ? u[0].n : spkOf(p.from), t: rt >= 1.2 ? '萬事俱備，只待主公一聲令下。' : '敵眾我寡，主公三思。' },
-          act: ['出陣', () => { const u9 = u.map(q => Object.assign({ n: q.n, k: q.k, c: q.c }, wpOf(q.n) ? { w: wpOf(q.n) } : {})), r = amb ? TK.march(f, p.from, null, u9, 'amb', p.reg) : TK.march(f, p.from, tgt, u9, 'atk'); if (r && typeof r === 'object') { if (p.wi && p.wi.length) { r.wi = p.wi.slice(); fs.wiLast = p.wi.slice(); } X.toast((amb ? '部隊出發埋伏：' : '出陣：') + n + ' 隊，' + eta + ' 回合後抵達'); U.V.pnl = null; } else X.toast(String(r)); }, { off: !n || fs.res.food < food || !fs.cmd, why: !n ? '沒有兵' : fs.res.food < food ? '兵糧不足' : '命令不足' }] }); } };
+     
+    const lbox = k => { const W = G.LW, L = G.SAFE.l, R = G.SAFE.r, my = 46 + G.SAFE.t, nar = W < 700; return [8 + L, my, nar ? W - 16 - L - R : Math.round((W - 24 - L - R) * k), G.LH - 52 - G.SAFE.b - my]; };
+     
+    const kvT = (x, y, w, L, rh) => { const c = ctx(); L.forEach(([k, v, col, f], i) => { const yy = y + i * rh; if (f) { c.fillStyle = 'rgba(201,164,92,.2)'; c.fillRect(x - 6, yy + 1, w + 12, rh - 2); } G.txt(k, x, yy + rh / 2, 14, INK, 'left', G.FONT_S, 900); const [t, z] = fitS(v, w * 0.7 - (f ? 12 : 0), 14, 10); G.txt(t, x + w - (f ? 13 : 0), yy + rh / 2, z, col || NAVY, 'right', G.FONT_S, 900); if (f) G.txt('›', x + w, yy + rh / 2 - 1, 16, '#8a5a12', 'right', G.FONT_S, 900); c.strokeStyle = 'rgba(133,79,11,.2)'; c.beginPath(); c.moveTo(x, yy + rh); c.lineTo(x + w, yy + rh); c.stroke(); if (f) X.push({ x: x - 6, y: yy, w: w + 12, h: rh, t: 'kv_' + k, f }); }); };
+     
+    const qty = (x, cy, w, v, mx, set, txt) => { const nw = 58, bw = 28, sw = w - nw - bw * 2 - 18; CARD.btn(x, cy - 14, bw, 28, '−', () => set(Math.max(0, v - 1)), { fs: 15, off: v <= 0 }); X.slider(x + bw + 9, cy - 7, sw - 0, v, Math.max(1, mx), n => set(Math.min(mx, n))); CARD.btn(x + bw + 18 + sw, cy - 14, bw, 28, '＋', () => set(Math.min(mx, v + 1)), { fs: 15, off: v >= mx }); G.txt(txt || String(v), x + w, cy + 1, 15, v ? NAVY : SUB, 'right', G.FONT, 900); };
+    const chips = (x, y, w, L) => { const n = L.length, cw = Math.min(110, (w - (n - 1) * 8) / n); L.forEach(([t, f, off], i) => CARD.btn(x + i * (cw + 8), y, cw, 28, t, f, { fs: 13, off })); };
+    const listBody = (p, n, RH, x, y, w, h, row) => { const c = ctx(), dr = oy => { const r0 = X.reg(); for (let i = 0; i < n; i++) { const yy = y + i * RH - oy; if (yy + RH < y || yy > y + h) continue; X.setReg(r0 && yy >= y - RH * 0.4 && yy + RH <= y + h + RH * 0.4); if (i % 2) { c.fillStyle = 'rgba(120,90,50,.07)'; c.fillRect(x - 6, yy, w + 12, RH); } c.strokeStyle = 'rgba(133,79,11,.18)'; c.beginPath(); c.moveTo(x - 6, yy + RH - .5); c.lineTo(x + w + 6, yy + RH - .5); c.stroke(); row(i, yy, yy + RH / 2); } X.setReg(r0); };
+      if (n * RH <= h || p.pk) { if (n * RH <= h) p.lsc = 0; X.clip(x - 8, y, w + 16, h, () => dr(p.lsc || 0)); } else X.scrollBox(x - 8, y, w + 16, h, n * RH, oy => { p.lsc = oy; dr(oy); }); };
 
      
-    U.ext.v2wisel = function (p) { const fs = S().F[pf()], WI = (D().N.warItem || {}).list || {}, ks = Object.keys(WI), m = p.back || {}, mx = ((D().N.warItem || {}).max || 2) + (TK.ZONE && TK.ZONE.ffn(pf(), 'enhance') ? 1 : 0); m.wi = m.wi || []; if (!ks.includes(p.sel)) p.sel = ks.find(k => (fs.wi || {})[k] > 0) || ks[0];
-      const k = p.sel, d = WI[k], n = (fs.wi || {})[k] || 0, on = m.wi.includes(k);
-      const rows = ks.map(q => { const c = (fs.wi || {})[q] || 0; return { id: q, n: WI[q].n, sub: X.fit(WI[q].d || '', 150, 11), ict: '需', icc: '#8a5a12', v: [[String(c), c ? NAVY : SUB], m.wi.includes(q) ? ['帶', '#2e7d32'] : ['', SUB]] }; });
-      CARD.split({ scene: 'council', cul: 'jp', title: '戰前道具', seal: '令', sub: '最多帶 ' + mx + ' 種', stats: [['已選', m.wi.length + '／' + mx]], head: '道具', cols: [{ t: '持有', w: 56 }, { t: '', w: 50 }], rows, sel: k, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; },
-        detail: d ? (x2, y, w, h) => { G.txt(d.n, x2, y + 14, 18, INK, 'left', G.FONT_S, 900); const c = ctx(); c.font = `800 ${14 * G.FS()}px ${G.FONT_S}`; CARD.lines(d.d || '', w).slice(0, 3).forEach((s2, i) => G.txt(s2, x2, y + 46 + i * 21, 14, NAVY, 'left', G.FONT_S, 800)); CARD.kv(x2, y + h - 54, w, [['持有', n + ' 個'], ['用了才扣', '沒用到不扣']], 26); } : null,
-        hint: m.wi.length ? '帶：' + m.wi.map(q => WI[q].n).join('、') : '不帶道具', backT: '完成', back: () => { U.V.pnl = p.back || null; },
-        act: d ? [on ? '不帶' : '帶', () => { if (on) m.wi = m.wi.filter(q => q !== k); else if (m.wi.length < mx) m.wi.push(k); else X.toast('最多帶 ' + mx + ' 種'); }, { off: !n && !on, why: '沒有這個道具（貿易「軍需」可以買）' }] : null }); };
+    U.ext.v2march = function (p) { const S0 = S(), f = pf(), amb = !!p.reg && !p.tgt, tgt = p.tgt, tx = amb ? { o: null, tr: {} } : S0.X[tgt]; if (!amb && !tx) { U.V.pnl = null; return; }     p.mode = p.mode || 'def'; if (p.from && (!S0.X[p.from] || S0.X[p.from].o !== f)) { p.from = null; p.u = null; }
+      const r1 = amb ? p.reg : D().S[tgt].r, tn = amb ? D().R[p.reg].n + '（埋伏）' : M.siteName(tgt), tc = amb ? cul((D().RS[p.reg] || [])[0]) : cul(tgt), back = () => { U.V.pnl = p.back || null; };
+      const C0 = TK.sitesOf(f).map(id => { const pa = TK.path(D().S[id].r, r1); return pa ? { id, pa, eta: Math.max(1, TK.eta({ f, path: pa, i: 0 })), spare: Math.max(0, TK.teams(S0.X[id].tr) - keepOf(S0.X[id], 'atk')), gen: TK.freeHeroes(f).filter(n => S0.H[n].at === id && !S0.H[n].learn && !(S0.H[n].away > S0.t)).length } : null; }).filter(q => q && q.gen > 0 && q.spare > 0).sort((a, b) => a.eta - b.eta || b.spare - a.spare);
+      if (!C0.length) return CARD.draw({ scene: 'march', cul: tc, title: '出征', seal: '令', sub: tn, main: '沒有可出陣的據點', mainCol: RED, rows: [['武將', '至少 1 名'], ['駐軍', '多於留守']], back, spk: { n: D().FB[pf()].lead, t: '兵將不足，先整備再說。' } });
+      if (!p.from || !C0.some(q => q.id === p.from)) { p.from = C0[0].id; p.u = null; if (p.mode === 'man') p.mode = 'def'; }
+      const P0 = plan(p); if (p.mode === 'man' && !p.u) p.u = P0.u.map(q => Object.assign({}, q)); const u = p.mode === 'man' ? p.u : P0.u, act = u.filter(q => q.c > 0), tr = TK.unitsTr(act), n = TK.teams(tr), sd = amb ? null : TK.siteSide(tgt), me0 = { f, tr, H: act.map(q => q.n) }, my = amb ? 1 : TK.power(me0, sd), dp = amb ? 0 : TK.power(sd, me0), rt = dp ? my / dp : 9;
+      const fx = S0.X[p.from], fs = S0.F[f], mg = amb ? D().N.mil.maxGen.city : TK.maxGen(tgt), usedK = (k, nn) => u.reduce((a, q) => a + (q.k === k && q.n !== nn ? q.c : 0), 0), leftK = (k, nn) => Math.max(0, (fx.tr[k] || 0) - usedK(k, nn)), ks = TK.TT.filter(k => (fx.tr[k] || 0) > 0);
+      const man = () => { if (p.mode !== 'man') { p.u = P0.u.map(q => Object.assign({}, q)); p.mode = 'man'; } return p.u; };    
+      const G0 = TK.freeHeroes(f).filter(q => S0.H[q].at === p.from && !S0.H[q].learn && !(S0.H[q].away > S0.t)).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]), hs = u.map(q => q.n).filter(q => G0.includes(q)).concat(G0.filter(q => !u.some(e => e.n === q)));
+      const pa = TK.path(D().S[p.from].r, r1), eta = Math.max(1, TK.eta({ f, path: pa, i: 0 })), food = TK.marchCost(tr), rv = !amb && TK.REIN ? TK.REIN.expect(f, tgt) : 0, WI = (D().N.warItem || {}).list || {}, own = Object.keys(WI).filter(k => (fs.wi || {})[k] > 0), mx = ((D().N.warItem || {}).max || 2) + (TK.ZONE && TK.ZONE.ffn(f, 'enhance') ? 1 : 0); if (p.wi === undefined) p.wi = (fs.wiLast || []).filter(k => own.includes(k)); p.wi = p.wi.filter(k => own.includes(k));
+      const eg = tx.o ? TK.BAT.engPrev(p.from) : [], R = [['出發城', M.siteName(p.from) + '・' + eta + ' 回合到', NAVY, C0.length > 1 ? pkTap(p, 's') : null], ['出陣', n + ' 隊　留守 ' + (P0.have - n) + ' 隊', P0.have - n < keepOf(fx, 'atk') ? RED : NAVY],
+        amb ? ['任務', '埋伏，等敵軍經過'] : ['戰力', !dp ? '對方是空城' : rt >= 10 ? '敵軍的 10 倍以上' : '敵軍的 ' + rt.toFixed(2) + ' 倍', rt >= 1.2 ? '#2e7d32' : RED], ['兵糧', '−' + food + '（剩 ' + Math.floor(fs.res.food - food).toLocaleString() + '）', fs.res.food >= food ? NAVY : RED]];
+      if (tx.o) R.push(['器械', eg.length ? eg.join('、') : '沒有工坊', eg.length ? NAVY : SUB]); R.push(['道具', p.wi.length ? p.wi.map(k => WI[k].n).join('、') : own.length ? '不帶' : '沒有道具', p.wi.length ? '#2e7d32' : SUB, own.length ? pkTap(p, 'i') : null]);
+      { const wr = wpRow(p, act); if (wr) R.push(wr); } if (fx.city) R.push(['備戰', TK.prepRdy(fx) ? '完成　攻擊 +10%' : TK.prepOn(fx) ? '準備中　剩 ' + (fx.prep.r - S0.t) + ' 回合' : '不備戰', TK.prepRdy(fx) ? '#2e7d32' : SUB, TK.prepRdy(fx) || TK.prepOn(fx) ? null : () => { U.V.pnl = { k: 'confirm', t: '先備戰再出陣？', sub: '準備 6 回合，這座城暫停開發；之後 12 回合內出陣攻擊 +10%、多帶 2 回合糧', yes: '備戰', f: () => { if (X.res(TK.prep(f, p.from))) X.toast(M.siteName(p.from) + ' 開始備戰'); U.V.pnl = p; }, back: p }; }]);
+      const lk = 0.56; CARD.split({ scene: 'council', cul: cul(p.from), title: amb ? '埋伏' : '出征', seal: '征', sub: tn, stats: [['命令', fs.cmd], ...(sd && sd.f ? [['守軍', TK.seen && !TK.seen(r1, f) ? '？' : TK.teams(sd.tr) + ' 隊']] : [])], lwk: lk, sel: 1, det: p.det, onDet: v => { p.det = v; },
+        tabs: [['def', '守城優先'], ['atk', '攻城優先'], ['man', '手動']], tab: p.mode, onTab: k => { if (k === 'man') man(); else { p.mode = k; p.u = null; } },
+        leftBody: (ix, y, iw, hh) => { const rh = Math.max(42, Math.min(50, hh / Math.max(1, Math.min(5, hs.length)))); listBody(p, hs.length, rh, ix, y, iw, hh, (i, yy, cy) => { const h = hs[i], q = u.find(e => e.n === h), on = !!q, lead = TK.leadTeams(h), c = ctx(); c.save(); if (!on) c.globalAlpha = 0.5; TK.PORT.draw(h, ix, cy - 18, 36, 36); c.restore();
+            const nw = Math.max(74, iw * 0.24); { const [t, z] = fitS(h, nw, 15, 10); G.txt(t, ix + 42, cy - 7, z, on ? INK : SUB, 'left', G.FONT_S, 900); } G.txt('可帶 ' + lead + ' 隊', ix + 42, cy + 11, 11, SUB, 'left', G.FONT_S, 800); const kx = ix + 46 + nw, qx = kx + 62, ex = ix + iw - 32;
+            if (on) { const o9 = ks.filter(k => k === q.k || leftK(k, h) > 0); CARD.btn(kx, cy - 14, 56, 28, TK.ttName(q.k), () => { const L9 = man(), z = L9.find(e => e.n === h), nk = o9[(o9.indexOf(z.k) + 1) % o9.length]; z.k = nk; z.c = Math.min(lead, leftK(nk, h)); }, { fs: 13, off: o9.length < 2, why: '城裡只有這種兵' }); const m9 = Math.min(lead, leftK(q.k, h)); qty(qx, cy, ex - 8 - qx, q.c, m9, v => { man().find(e => e.n === h).c = v; }, q.c + ' 隊'); }
+            CARD.btn(ex, cy - 14, 32, 28, on ? '×' : '＋', () => { const L9 = man(), j9 = L9.findIndex(e => e.n === h); if (j9 >= 0) L9.splice(j9, 1); else if (L9.length >= mg) X.toast('最多 ' + mg + ' 名武將'); else { const k = ks.slice().sort((a, b) => leftK(b) - leftK(a))[0]; L9.push({ n: h, k, c: Math.min(lead, leftK(k)) }); } }, { fs: 15 }); }); },
+        rtitle: M.siteName(p.from) + '　→　' + tn, detail: (x, y, w, h) => kvT(x, y, w, R, Math.min(30, h / R.length)),
+        hint: !n ? '沒有可出陣的兵' : fs.res.food < food ? '兵糧不足' : !fs.cmd ? '命令不足' : rv ? '附近可再援 ' + rv + ' 隊' : '', back,
+        act: ['出陣', () => { const u9 = act.map(q => Object.assign({ n: q.n, k: q.k, c: q.c }, wpOf(q.n) ? { w: wpOf(q.n) } : {})), r = amb ? TK.march(f, p.from, null, u9, 'amb', p.reg) : TK.march(f, p.from, tgt, u9, 'atk'); if (r && typeof r === 'object') { if (p.wi.length) r.wi = p.wi.slice(); fs.wiLast = p.wi.slice(); X.toast((amb ? '部隊出發埋伏：' : '出陣：') + n + ' 隊，' + eta + ' 回合後抵達'); U.V.pnl = null; } else X.toast(String(r)); }, { off: !n || fs.res.food < food || !fs.cmd, why: !n ? '沒有兵' : fs.res.food < food ? '兵糧不足' : '命令不足' }] });
+      const Q = p.pk === 's' ? sitePk(p, '選擇出發城', C0.map(e => e.id), p.from, [{ t: '抵達', w: 56 }, { t: '可派', w: 50 }, { t: '武將', w: 46 }], id => { const e = C0.find(z => z.id === id); return [e.eta + '回合', String(e.spare), String(e.gen)]; }, id => { if (id !== p.from) { p.from = id; p.u = null; if (p.mode === 'man') p.mode = 'def'; } p.pk = null; })
+        : p.pk === 'w' ? wpPick(p, act) : p.pk === 'i' ? { p, k: 'i', t: '帶進合戰的道具　' + p.wi.length + '／' + mx, head: '道具', cols: [{ t: '持有', w: 50 }, { t: '', w: 44 }], sel: null, rows: own.map(k => ({ id: k, n: WI[k].n, sub: WI[k].d, ict: WI[k].g, icc: '#8a5a12', v: [String(fs.wi[k]), p.wi.includes(k) ? ['帶', '#2e7d32'] : ['—', SUB]] })), onSel: k => { if (p.wi.includes(k)) p.wi = p.wi.filter(q => q !== k); else if (p.wi.length < mx) p.wi.push(k); else X.toast('最多帶 ' + mx + ' 種'); } } : null;
+      if (Q) CARD.pickBox(Q, ...lbox(lk)); };
 
      
-    U.ext.v2xfer = function (p) { const S0 = S(), f = pf(), id = p.id, x = S0.X[id]; if (!x || x.o !== f) { U.V.pnl = p.back || null; return; } p.tr = p.tr || {};
-      const r0 = D().S[id].r, T = TK.sitesOf(f).filter(q => q !== id && (D().S[q].r === r0 || D().R[r0].adj.includes(D().S[q].r))); if (!T.includes(p.to)) p.to = T[0] || null;
-      const ks = TK.TT.filter(k => (x.tr[k] || 0) > 0); if (!ks.includes(p.uk)) p.uk = ks[0]; const back = () => { U.V.pnl = p.back || null; }, base = { scene: 'march', cul: cul(id), title: '調兵', seal: '令', sub: M.siteName(id) + (p.to ? '　→　' + M.siteName(p.to) : ''), back };
-      if (!T.length || !ks.length) return CARD.draw(Object.assign(base, { main: !T.length ? '附近沒有己方據點' : '城內沒有兵', mainCol: RED, rows: [['條件', '同區或相鄰區']], spk: { n: spkOf(id), t: !T.length ? '附近沒有自家的城，兵調不出去。' : '城裡已經沒有兵可以調了。' } }));
-      const k = p.uk, have = x.tr[k] || 0, cur = p.tr[k] || 0, set = v => { p.tr[k] = Math.max(0, Math.min(have, v)); if (!p.tr[k]) delete p.tr[k]; }, y2 = S0.X[p.to], n = TK.teams(p.tr);
-      const a0 = TK.teams(x.tr), b0 = TK.teams(y2.tr), cap = TK.garCap(y2), u0 = TK.upkeepOf(f); let u1 = u0; if (n) { const t0 = Object.assign({}, x.tr), t1 = Object.assign({}, y2.tr); for (const q in p.tr) { x.tr[q] -= p.tr[q]; y2.tr[q] = (y2.tr[q] || 0) + p.tr[q]; } u1 = TK.upkeepOf(f); x.tr = t0; y2.tr = t1; }
-      const over = Math.max(0, b0 + n - cap);
-      CARD.draw(Object.assign(base, { adj: [() => set(cur - 1), () => set(cur + 1), cur <= 0, cur >= have], main: TK.ttName(k) + '　' + cur + '／' + have + ' 隊',
-        pick: sitePk(p, '選擇目的地', T, p.to, [{ t: '駐軍', w: 50 }, { t: '上限', w: 50 }], q => [String(TK.teams(S0.X[q].tr)), String(TK.garCap(S0.X[q]))], q => { p.to = q; }),
-        rows: [['目的地', M.siteName(p.to), NAVY, T.length > 1 ? pkTap(p, 's') : null], ['原城', a0 + ' → ' + (a0 - n) + ' 隊'], ['目的地駐軍', (b0) + ' → ' + (b0 + n) + '／' + cap, over ? RED : NAVY], ['每回合糧耗', Math.round(u0) + ' → ' + Math.round(u1), u1 > u0 ? RED : NAVY]],
-        grid: null, note: '本次共調 ' + n + ' 隊' + (over ? '・超額 ' + over : ''), tabs2: ks.map(q => [q, TK.ttName(q)]), tab2: k, onTab2: q => { p.uk = q; },
-        spk: { n: spkOf(id), t: !n ? '要調哪一種兵、調幾隊？' : over ? M.siteName(p.to) + '住不下這麼多兵。' : '調去' + M.siteName(p.to) + '，路上不會耽擱。' },
-        act: ['確認調兵', () => { const r = TK.transfer(f, id, p.to, p.tr); if (r === true || (r && typeof r === 'object')) { X.toast('已調動 ' + n + ' 隊到 ' + M.siteName(p.to)); p.tr = {}; } else X.toast(r); }, { off: !n, why: '先選兵種和隊數' }] })); };
+    U.ext.v2xfer = function (p) { const S0 = S(), f = pf(), id = p.id, x = S0.X[id]; if (!x || x.o !== f) { U.V.pnl = p.back || null; return; } p.tr = p.tr || {}; p.in = p.in || {}; p.tab = p.tab || 'out'; p.am = p.am || 'front';
+      const T = TK.linked(f, id), nm = M.siteName(id), back = () => { U.V.pnl = p.back || null; }, base = { scene: 'march', cul: cul(id), title: '調兵', seal: '令', sub: nm, lwk: 0.52, sel: 1, det: p.det, onDet: v => { p.det = v; }, tabs: [['out', '調出'], ['in', '調入'], ['auto', '自動配置']], tab: p.tab, onTab: k => { p.tab = k; p.lsc = 0; U.V.sc = 0; }, back };
+      if (!T.length) return CARD.draw({ scene: 'march', cul: cul(id), title: '調兵', seal: '令', sub: nm, main: '沒有相連的己方據點', mainCol: RED, rows: [['條件', '中間要有自己的據點連著']], back, spk: { n: spkOf(id), t: '附近沒有自家的城，兵調不出去。' } });
+      const now = q => TK.teams(S0.X[q].tr), cap = q => TK.garCap(S0.X[q]), eat = mv => { const B = {}, u0 = TK.upkeepOf(f); for (const [q, tr, s] of mv) { const y = S0.X[q]; if (!B[q]) B[q] = Object.assign({}, y.tr); for (const k in tr) y.tr[k] = (y.tr[k] || 0) + s * tr[k]; } const u1 = TK.upkeepOf(f); for (const q in B) S0.X[q].tr = B[q]; return [Math.round(u0), Math.round(u1)]; };
+      if (p.tab === 'out') { const ks = TK.TT.filter(k => (x.tr[k] || 0) > 0); if (!T.includes(p.to)) p.to = T[0]; for (const k in p.tr) p.tr[k] = Math.min(p.tr[k], x.tr[k] || 0); const n = TK.teams(p.tr), set = (k, v) => { if (v > 0) p.tr[k] = v; else delete p.tr[k]; }, all = r => { p.tr = {}; for (const k of ks) set(k, Math.floor(x.tr[k] * r)); }, up = eat([[id, p.tr, -1], [p.to, p.tr, 1]]), ov = now(p.to) + n - cap(p.to);
+        return CARD.split(Object.assign(base, { leftBody: (ix, y, iw, hh) => { chips(ix, y, iw, [['全部', () => all(1)], ['一半', () => all(0.5)], ['歸零', () => { p.tr = {}; }]]); const y2 = y + 34; listBody(p, ks.length, Math.max(40, Math.min(48, (hh - 34) / Math.max(1, ks.length))), ix, y2, iw, hh - 34, (i, yy, cy) => { const k = ks[i], v = p.tr[k] || 0; G.txt(TK.ttName(k), ix + 4, cy - 7, 16, INK, 'left', G.FONT_S, 900); G.txt('有 ' + x.tr[k] + ' 隊', ix + 4, cy + 11, 11, SUB, 'left', G.FONT_S, 800); qty(ix + 66, cy, iw - 68, v, x.tr[k], q => set(k, q), v + ' 隊'); }); if (!ks.length) G.txt('城內沒有兵', ix + iw / 2, y2 + 40, 14, SUB, 'center', G.FONT_S, 900); },
+          rtitle: nm + ' ' + now(id) + ' → ' + (now(id) - n) + ' 隊', detail: (x2, y, w, h) => { G.txt('調去哪裡', x2, y + 6, 13, SUB, 'left', G.FONT_S, 900); G.txt('駐軍', x2 + w - 66, y + 6, 12, SUB, 'right', G.FONT_S, 900); G.txt('可駐', x2 + w, y + 6, 12, SUB, 'right', G.FONT_S, 900); siteRows(p, T, x2, y + 18, w, h - 18, p.to, q => { p.to = q; }, q => q === p.to && n ? now(q) + '→' + (now(q) + n) : String(now(q)), q => [String(cap(q)), now(q) + (q === p.to ? n : 0) > cap(q) ? RED : SUB]); },
+          hint: ov > 0 ? '超過可駐 ' + ov + ' 隊，糧耗加倍' : n ? '每回合糧耗 ' + up[0] + ' → ' + up[1] : '拉一下要調幾隊，再點目的地',
+          act: [n ? '調 ' + n + ' 隊過去' : '調兵', () => { const r = TK.transfer(f, id, p.to, p.tr); if (r === true) { X.toast(n + ' 隊調到 ' + M.siteName(p.to)); p.tr = {}; } else X.toast(r); }, { off: !n, why: '先選要調幾隊' }] })); }
+      if (p.tab === 'in') { const L = T.filter(q => now(q) > 0).sort((a, b) => now(b) - now(a)), keep = q => (S0.X[q].city ? 10 : 5); for (const q in p.in) if (!L.includes(q)) delete p.in[q]; else p.in[q] = Math.min(p.in[q], now(q)); const n = Object.values(p.in).reduce((a, v) => a + v, 0), all = r => { p.in = {}; for (const q of L) { const v = Math.floor(Math.max(0, now(q) - keep(q)) * r); if (v) p.in[q] = v; } }, mv = Object.keys(p.in).map(q => [q, TK.takeTr(S0.X[q].tr, p.in[q])]), up = eat(mv.flatMap(([q, tr]) => [[q, tr, -1], [id, tr, 1]])), af = now(id) + n;
+        return CARD.split(Object.assign(base, { leftBody: (ix, y, iw, hh) => { chips(ix, y, iw, [['全部調來', () => all(1)], ['各調一半', () => all(0.5)], ['歸零', () => { p.in = {}; }]]); const y2 = y + 34; listBody(p, L.length, 44, ix, y2, iw, hh - 34, (i, yy, cy) => { const q = L[i], v = p.in[q] || 0, nw = Math.max(86, iw * 0.26); { const [t, z] = fitS(M.siteName(q), nw, 15, 10); G.txt(t, ix, cy - 7, z, INK, 'left', G.FONT_S, 900); } G.txt('有 ' + now(q) + ' 隊', ix, cy + 11, 11, SUB, 'left', G.FONT_S, 800); qty(ix + nw + 6, cy, iw - nw - 8, v, now(q), e => { if (e > 0) p.in[q] = e; else delete p.in[q]; }, v + ' 隊'); }); },
+          rtitle: nm, detail: (x2, y, w, h) => CARD.kv(x2, y, w, [['現在', now(id) + ' 隊'], ['調來', '+' + n + ' 隊', n ? '#2e7d32' : SUB], ['之後', af + ' 隊', af > cap(id) ? RED : NAVY], ['可駐', cap(id) + ' 隊'], ['每回合糧耗', up[0] + ' → ' + up[1], up[1] > up[0] ? RED : NAVY]], Math.min(34, h / 5)),
+          hint: af > cap(id) ? '超過可駐 ' + (af - cap(id)) + ' 隊，糧耗加倍' : '全部調來會替每處留守城 10、據點 5 隊', act: [n ? '調來 ' + n + ' 隊' : '調來', () => { let c9 = 0; for (const [q, tr] of mv) if (TK.transfer(f, q, id, tr) === true) c9 += TK.teams(tr); X.toast(c9 + ' 隊調到 ' + nm); p.in = {}; }, { off: !n, why: '先選從哪裡調' }] })); }
+      const A = TK.garPlan(f, id, p.am).sort((a, b) => b.front - a.front || b.to - a.to), mv = A.reduce((a, q) => a + Math.max(0, q.to - q.now), 0), nf = A.filter(q => q.front).length;
+      return CARD.split(Object.assign(base, { leftBody: (ix, y, iw, hh) => { const on = k => p.am === k; [['front', '前線優先'], ['even', '平均分配']].forEach(([k, t], i) => { const cw = 116, bx = ix + i * (cw + 8); CARD.btn(bx, y, cw, 28, t, () => { p.am = k; }, { fs: 13, main: on(k) }); }); const y2 = y + 34; listBody(p, A.length, 36, ix, y2, iw, hh - 34, (i, yy, cy) => { const q = A[i]; if (q.front) { G.txt('前線', ix, cy + 1, 11, RED, 'left', G.FONT_S, 900); } const [t, z] = fitS(M.siteName(q.id), iw * 0.42, 15, 10); G.txt(t, ix + 32, cy + 1, z, INK, 'left', G.FONT_S, 900); G.txt(q.now + ' → ' + q.to, ix + iw - 52, cy + 1, 15, q.to > q.now ? '#2e7d32' : q.to < q.now ? '#8a5a12' : SUB, 'right', G.FONT, 900); G.txt('可駐 ' + q.cap, ix + iw, cy + 1, 11, SUB, 'right', G.FONT_S, 800); }); },
+        rtitle: '相連的 ' + A.length + ' 處', detail: (x2, y, w, h) => CARD.kv(x2, y, w, [['全部兵力', A.reduce((a, q) => a + q.now, 0) + ' 隊'], ['前線', nf + ' 處　' + A.filter(q => q.front).reduce((a, q) => a + q.to, 0) + ' 隊', RED], ['後方', (A.length - nf) + ' 處　' + A.filter(q => !q.front).reduce((a, q) => a + q.to, 0) + ' 隊'], ['要搬動', mv + ' 隊', mv ? '#2e7d32' : SUB]], Math.min(34, h / 4)),
+        hint: mv ? '每處至少留守，不超過可駐' : '現在就是這樣配置', act: ['照這樣配置', () => { const n = TK.garDo(f, A); X.toast('已調動 ' + n + ' 隊'); }, { off: !mv, why: '不用搬動' }] })); };
+     
+    function siteRows(p, L, x, y, w, h, sel, on, v1, v2) { const c = ctx(), RH = 34, vis = Math.max(1, Math.floor((L.length * RH > h ? h - 28 : h) / RH)), mx = Math.max(0, L.length - vis); p.so = Math.max(0, Math.min(mx, p.so || 0)); L.slice(p.so, p.so + vis).forEach((q, i) => { const yy = y + i * RH, s = q === sel; if (s) lacq(x - 6, yy + 1, w + 12, RH - 2, 2, true); else if (i % 2) { c.fillStyle = 'rgba(120,90,50,.08)'; c.fillRect(x - 6, yy + 1, w + 12, RH - 2); } const [t, z] = fitS(M.siteName(q), w - 132, 15, 10), b = v2(q); G.txt(t, x, yy + RH / 2, z, s ? '#f6ecd6' : INK, 'left', G.FONT_S, 900); const [t2, z2] = fitS(v1(q), 76, 15, 10); G.txt(t2, x + w - 50, yy + RH / 2, z2, s ? '#f3d98a' : NAVY, 'right', G.FONT, 900); G.txt(b[0], x + w, yy + RH / 2, 13, s && b[1] !== RED ? '#c9cde0' : s ? '#ff9a8a' : b[1], 'right', G.FONT, 900); X.push({ x: x - 6, y: yy, w: w + 12, h: RH, t: 'site_' + i, f: () => on(q) }); });
+      if (mx) { { const yy = y + h - 24; CARD.btn(x + w / 2 - 74, yy, 66, 24, '▲', () => { p.so = Math.max(0, p.so - vis + 1); }, { fs: 12, off: p.so <= 0 }); CARD.btn(x + w / 2 + 8, yy, 66, 24, '▼', () => { p.so = Math.min(mx, p.so + vis - 1); }, { fs: 12, off: p.so >= mx }); } } }
 
      
     U.ext.v2hmove = function (p) { const S0 = S(), f = pf(), n = p.n, hd = H(n); if (!hd || hd.f !== f) { U.V.pnl = p.back || null; return; }
@@ -8058,27 +8390,20 @@ G.TK = G.TK || {};
         act: ['確認調任', () => { const r = TK.moveHero(f, n, p.to); if (r === true) { X.toast(n + ' 前往 ' + M.siteName(p.to) + '，' + q.t + ' 回合後到任'); U.V.pnl = p.back || null; } else X.toast(r); }, { off: !!why, why }] }); };
 
      
-    U.ext.v2exp = function (p) { const EX = TK.EXP, S0 = S(), f = pf(), id = p.id, trial = p.m === 'trial', rb = EX.rb ? EX.rb(id) : null; if (!S0.X[id]) { U.V.pnl = p.back || null; return; }
-      if (!p.init) { p.init = 1; p.lv = p.lv || Math.min(5, EX.trialLv(id) + 1); p.src = p.src && S0.X[p.src] && S0.X[p.src].o === f ? p.src : EX.srcOf(id); p.bag = 1; p.step = 'form'; p.u = []; const fr = TK.freeHeroes(f).filter(q => !S0.H[q].learn); const src = S0.X[p.src], pool = Object.assign({}, src.tr);
-        for (const q of fr.slice(0, 1)) { const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; p.u.push({ n: q, k: k || 'yari', c: k ? Math.min(5, pool[k]) : 0 }); } }
-      const src = S0.X[p.src], back = () => { if (p.step === 'edit') p.step = 'form'; else if (p.step === 'conf') p.step = 'form'; else U.V.pnl = p.back || null; }, tot = p.u.reduce((a, q) => a + q.c, 0);
-      const title = trial ? '試煉' : rb ? (rb.k === 'yokai' ? '討伐妖怪巢穴' : '討伐賊寨') : '探索', sub = M.siteName(id) + (trial ? '　Lv' + p.lv : ''), n = EX.waves(id, p.m), kk = EX.kOf(id, p.m, p.lv), st = Math.max(1, Math.min(5, Math.round((kk - 0.6) / 0.35)));
-      const base = { scene: 'shrine', cul: cul(id), title, seal: '令', sub, back }, spk0 = p.u[0] ? p.u[0].n : spkOf(p.src);
-      if (p.step === 'edit') { const q = p.u[p.ei]; if (!q) { p.step = 'form'; return; } const left = k => (src.tr[k] || 0) - p.u.filter(e => e !== q && e.k === k).reduce((a, e) => a + e.c, 0), cap = Math.min(left(q.k), q.c + 5 - tot);
-        const ks = TK.TT.filter(k => left(k) > 0 || k === q.k), others = TK.freeHeroes(f).filter(h => !p.u.some(e => e.n === h) && !S0.H[h].learn);
-        return CARD.draw(Object.assign(base, { title: '調整隊將', sub: q.n + '　統率 ' + TK.hs(q.n)[0], adj: [() => { q.c = Math.max(0, q.c - 1); }, () => { q.c = Math.min(cap, q.c + 1); }, q.c <= 0, q.c >= cap], main: TK.ttName(q.k) + '　' + q.c + ' 隊',
-          rows: [['出發城' + TK.ttName(q.k), '還剩 ' + Math.max(0, left(q.k) - q.c) + ' 隊'], ['隊將', others[0] ? q.n : '沒有其他人選', others[0] ? NAVY : SUB, others[0] ? pkTap(p, 'h') : null], ['移出編成', '', RED, () => { p.u.splice(p.ei, 1); p.step = 'form'; }, RED]],
-          pick: heroPk(p, '選擇隊將', [q.n].concat(others).sort((a, b) => TK.hs(b)[0] - TK.hs(a)[0]), q.n, [{ t: '統率', w: 50 }, { t: '武力', w: 50 }], n => [String(TK.hs(n)[0]), String(TK.hs(n)[1])], n => { q.n = n; }),
-          tabs2: ks.map(k => [k, TK.ttName(k)]), tab2: q.k, onTab2: k => { q.k = k; q.c = Math.min(q.c, left(k)); }, spk: { n: q.n, t: tot >= 5 ? '探索最多帶 5 隊，人少才走得快。' : '屬下願領' + TK.ttName(q.k) + q.c + '隊同行。' }, act: ['完成', () => { p.step = 'form'; }] })); }
-      const ok = EX.can(id, p.m), food = p.bag * 300, why = ok !== true ? ok : !p.u.length ? '要選武將' : (S0.F[f].res.food || 0) < food ? '糧不足' : !S0.F[f].cmd ? '命令不足' : null;
-      if (p.step === 'conf') return CARD.draw(Object.assign(base, { title: '出發確認', adj: [() => { p.bag = Math.max(0, p.bag - 1); }, () => { p.bag = Math.min(3, p.bag + 1); }, p.bag <= 0, p.bag >= 3], main: '兵糧袋 ' + p.bag + ' 袋（' + food + '）',
-        rows: [['敵勢', EX.foeTxt(p.m, n) + '　' + '★'.repeat(st) + '☆'.repeat(5 - st), st >= 4 ? RED : NAVY], ['隊伍', p.u.length + ' 將・' + tot + ' 隊'], ['出發城', M.siteName(p.src) + '（駐軍 ' + TK.teams(src.tr) + '）'], ['兵糧', S0.F[f].res.food + ' → ' + (S0.F[f].res.food - food), S0.F[f].res.food >= food ? NAVY : RED]],
-        note: '兵糧袋：戰中補兵、回血用', spk: { n: spk0, t: why ? why + '，還不能出發。' : st >= 4 ? '這一趟凶險，主公要多帶兵糧。' : '準備好了，隨時可以出發。' },
-        act: ['出發', () => { if (why) { X.toast(why); return; } goU(p); }, { off: !!why, why }] }));
-      const grid = p.u.map((q, i) => ({ t: (i ? '' : '★') + q.n, v: TK.ttName(q.k) + ' ' + q.c, col: i ? INK : '#8a5a12', f: () => { p.ei = i; p.step = 'edit'; } })); if (p.u.length < 3) grid.push({ t: '＋ 武將', v: '', col: SUB, f: () => { const h = TK.freeHeroes(f).find(q => !p.u.some(e => e.n === q) && !S0.H[q].learn); if (h) { const k = TK.TT.find(k => (src.tr[k] || 0) - p.u.filter(e => e.k === k).reduce((a, e) => a + e.c, 0) > 0) || 'yari'; p.u.push({ n: h, k, c: 0 }); p.ei = p.u.length - 1; p.step = 'edit'; } else X.toast('沒有空閒的武將'); } });
-      CARD.draw(Object.assign(base, { tabs: trial ? [1, 2, 3, 4, 5].map(i => [i, 'Lv' + i]) : null, tab: p.lv, onTab: i => { if (i > EX.trialLv(id) + 1) X.toast('要先通過 Lv' + (i - 1)); else p.lv = i; }, main: '出陣 ' + p.u.length + ' 將・' + tot + '／5 隊',
-        rows: [['敵勢', EX.foeTxt(p.m, n) + '　' + '★'.repeat(st) + '☆'.repeat(5 - st), st >= 4 ? RED : NAVY], trial ? ['通過紀錄', EX.trialLv(id) ? 'Lv' + EX.trialLv(id) : '尚未通過'] : ['妖氣', String(EX.yq(id))]].concat(wpRow(p, p.u) ? [wpRow(p, p.u)] : []), pick: wpPick(p, p.u),
-        grid, note: '★帶隊　點武將可換人、換兵種、改隊數', spk: { n: spk0, t: ok !== true ? ok : p.m === 'trial' ? '前方' + n + '波敵勢，屬下打頭陣。' : '那一帶約有 ' + EX.foeTxt(p.m, n) + '敵人，屬下打頭陣。' }, act: ['下一步', () => { p.step = 'conf'; }, { off: !p.u.length || ok !== true, why: ok !== true ? ok : '要選武將' }] })); };
+    U.ext.v2exp = function (p) { const EX = TK.EXP, S0 = S(), f = pf(), id = p.id, trial = p.m === 'trial', rb = EX.rb ? EX.rb(id) : null; if (!S0.X[id]) { U.V.pnl = p.back || null; return; } const MXT = 5, MXH = 3;
+      if (!p.init) { p.init = 1; p.lv = p.lv || Math.min(5, EX.trialLv(id) + 1); p.src = p.src && S0.X[p.src] && S0.X[p.src].o === f ? p.src : EX.srcOf(id); p.bag = 1; p.u = []; const pool = S0.X[p.src].tr;
+        for (const q of p.who ? [p.who] : TK.freeHeroes(f).filter(q => !S0.H[q].learn).slice(0, 1)) { const k = Object.keys(pool).sort((a, b) => pool[b] - pool[a])[0]; p.u.push({ n: q, k: k || 'yari', c: k ? Math.min(MXT, pool[k]) : 0 }); } }
+      const src = S0.X[p.src], u = p.u, tot = u.reduce((a, q) => a + q.c, 0), left = (k, nn) => Math.max(0, (src.tr[k] || 0) - u.reduce((a, e) => a + (e.n !== nn && e.k === k ? e.c : 0), 0)), ks = TK.TT.filter(k => (src.tr[k] || 0) > 0);
+      const title = trial ? '試煉' : rb ? (rb.k === 'yokai' ? '討伐妖怪巢穴' : '討伐賊寨') : '探索', n = EX.waves(id, p.m, p.lv), kk = EX.kOf(id, p.m, p.lv), st = Math.max(1, Math.min(5, Math.round((kk - 0.6) / 0.35))), food = p.bag * 300, ok = EX.can(id, p.m), why = ok !== true ? ok : !u.length ? '要選武將' : (S0.F[f].res.food || 0) < food ? '糧不足' : !S0.F[f].cmd ? '命令不足' : null;
+      const all = TK.freeHeroes(f).filter(q => !S0.H[q].learn).sort((a, b) => TK.hs(b)[1] - TK.hs(a)[1]), hs = u.map(q => q.n).concat(all.filter(q => !u.some(e => e.n === q))), R = [['敵勢', EX.foeTxt(p.m, n) + '　' + '★'.repeat(st) + '☆'.repeat(5 - st), st >= 4 ? RED : NAVY], trial ? ['通過紀錄', EX.trialLv(id) ? 'Lv' + EX.trialLv(id) : '尚未通過'] : ['妖氣', String(EX.yq(id))], ['隊伍', u.length + '／' + MXH + ' 將　' + tot + '／' + MXT + ' 隊'], ['出發城', M.siteName(p.src) + '　駐軍 ' + TK.teams(src.tr) + ' 隊'], ['兵糧袋', p.bag ? p.bag + ' 袋（糧 ' + food + '）' : '不帶', NAVY, pkTap(p, 'b')]].concat(wpRow(p, u) ? [wpRow(p, u)] : []);
+      const lk = 0.56; CARD.split({ scene: 'shrine', cul: cul(id), title, seal: trial ? '試' : '探', sub: M.siteName(id), stats: [['命令', S0.F[f].cmd]], lwk: lk, sel: 1, det: p.det, onDet: v => { p.det = v; },
+        tabs: trial ? [1, 2, 3, 4, 5].map(i => [i, 'Lv' + i]) : null, tab: p.lv, onTab: i => { if (i > EX.trialLv(id) + 1) X.toast('要先通過 Lv' + (i - 1)); else p.lv = i; },
+        leftBody: (ix, y, iw, hh) => { const rh = Math.max(42, Math.min(50, hh / Math.max(1, Math.min(5, hs.length)))); listBody(p, hs.length, rh, ix, y, iw, hh, (i, yy, cy) => { const h = hs[i], q = u.find(e => e.n === h), on = !!q, c = ctx(); c.save(); if (!on) c.globalAlpha = 0.5; TK.PORT.draw(h, ix, cy - 18, 36, 36); c.restore();
+            const nw = Math.max(74, iw * 0.24), s2 = TK.hs(h); { const [t, z] = fitS(h, nw, 15, 10); G.txt(t, ix + 42, cy - 7, z, on ? INK : SUB, 'left', G.FONT_S, 900); } G.txt(on && u[0] === q ? '帶隊' : '武 ' + s2[1] + '　統 ' + s2[0], ix + 42, cy + 11, 11, on && u[0] === q ? '#8a5a12' : SUB, 'left', G.FONT_S, 800); const kx = ix + 46 + nw, qx = kx + 62, ex = ix + iw - 32;
+            if (on) { const o9 = ks.filter(k => k === q.k || left(k, h) > 0); CARD.btn(kx, cy - 14, 56, 28, TK.ttName(q.k), () => { q.k = o9[(o9.indexOf(q.k) + 1) % o9.length]; q.c = Math.min(q.c, left(q.k, h)); }, { fs: 13, off: o9.length < 2, why: '城裡只有這種兵' }); qty(qx, cy, ex - 8 - qx, q.c, Math.min(left(q.k, h), q.c + MXT - tot), v => { q.c = v; }, q.c + ' 隊'); }
+            CARD.btn(ex, cy - 14, 32, 28, on ? '×' : '＋', () => { if (on) u.splice(u.indexOf(q), 1); else if (u.length >= MXH) X.toast('最多 ' + MXH + ' 名武將'); else { let fr = MXT - tot; if (!fr && u.length) { const b = u.slice().sort((a, z) => z.c - a.c)[0]; if (b.c > 1) { const g = Math.floor(b.c / 2); b.c -= g; fr = g; } }     const k = ks.slice().sort((a, b) => left(b) - left(a))[0] || 'yari'; u.push({ n: h, k, c: Math.min(fr, left(k)) }); } }, { fs: 15 }); }); },
+        rtitle: M.siteName(p.src) + '　→　' + M.siteName(id), detail: (x, y, w, h) => kvT(x, y, w, R, Math.min(32, h / R.length)), hint: why || (trial ? '' : '帶兵糧袋，戰中可以回血'), back: () => { U.V.pnl = p.back || null; }, act: ['出發', () => goU(p), { off: !!why, why }] });
+      const Q = p.pk === 'w' ? wpPick(p, u) : p.pk === 'b' ? { p, k: 'b', t: '帶幾袋兵糧', head: '兵糧袋', cols: [{ t: '用糧', w: 60 }], sel: p.bag, rows: [0, 1, 2, 3].map(i => ({ id: i, n: i ? i + ' 袋' : '不帶', sub: i ? '戰中可回血 ' + i + ' 次' : '', ict: '糧', icc: '#8a5a12', v: [String(i * 300)] })), onSel: i => { p.bag = i; p.pk = null; } } : null; if (Q) CARD.pickBox(Q, ...lbox(lk)); };
      
     function goU(p) { const s = S(), f = pf(), src = s.X[p.src], tr = {}; for (const q of p.u) { const c = Math.min(q.c, src.tr[q.k] || 0); q.c = c; if (c > 0) { tr[q.k] = (tr[q.k] || 0) + c; src.tr[q.k] -= c; } } TK.addTr(src.tr, {});
       s.F[f].cmd--; s.F[f].res.food -= p.bag * 300; const H0 = p.u.map(q => q.n); H0.forEach(h => { s.H[h].arm = 'exp'; });
@@ -8199,7 +8524,7 @@ G.TK = G.TK || {};
         if (o.right && !low) o.right(rx, my, rw, mh);    
         }
         if (o.rtitle) { const tw = Math.min(rw * 0.8, 340), ty = my + 18; if (U2.draw('u2_title_strip', rx + (rw - tw) / 2 - 20, ty - 20, tw + 40, 40)) {} else { c.fillStyle = 'rgba(14,10,8,.82)'; c.beginPath(); c.moveTo(rx + (rw - tw) / 2, ty - 16); c.lineTo(rx + (rw + tw) / 2, ty - 18); c.lineTo(rx + (rw + tw) / 2 - 18, ty); c.lineTo(rx + (rw + tw) / 2, ty + 17); c.lineTo(rx + (rw - tw) / 2 + 6, ty + 16); c.lineTo(rx + (rw - tw) / 2 - 10, ty); c.closePath(); c.fill(); } G.txt(X.fit(o.rtitle, tw - 30, 17), rx + rw / 2, ty + 1, 17, '#f3e8d2', 'center', G.FONT_S, 900); }
-        if (o.tag) { const tg = [...o.tag].slice(0, 4), tw3 = 30, th3 = tg.length * 22 + 18, tx3 = rx + rw - tw3 - 10, ty3 = my + 8; if (!U2.draw('u2_name_tag', tx3, ty3, tw3, th3)) { c.fillStyle = '#8a2418'; c.fillRect(tx3, ty3, tw3, th3); c.strokeStyle = GOLD; c.lineWidth = 1.4; c.strokeRect(tx3 + 2, ty3 + 2, tw3 - 4, th3 - 4); } tg.forEach((ch, q) => G.txt(ch, tx3 + tw3 / 2, ty3 + 20 + q * 22, 17, '#f6ecd6', 'center', G.FONT_S, 900)); }
+        if (o.tag) { const tg = [...o.tag].slice(0, 7), gp = tg.length > 4 ? 19 : 22, tw3 = 30, th3 = tg.length * gp + 18, tx3 = rx + rw - tw3 - 10, ty3 = my + 8; if (!U2.draw('u2_name_tag', tx3, ty3, tw3, th3)) { c.fillStyle = '#8a2418'; c.fillRect(tx3, ty3, tw3, th3); c.strokeStyle = GOLD; c.lineWidth = 1.4; c.strokeRect(tx3 + 2, ty3 + 2, tw3 - 4, th3 - 4); } tg.forEach((ch, q) => G.txt(ch, tx3 + tw3 / 2, ty3 + 9 + gp / 2 + q * gp, tg.length > 4 ? 15 : 17, '#f6ecd6', 'center', G.FONT_S, 900)); }
         if (!o.bare) frameP(dX, dy, dW, dh, 1); if (o.detail && !o.bare) o.detail(dX + 18, dy + 14, dW - 36, dh - 24);
         if (o.right && low && !o.bare) o.right(dX + dW - 8, my + 34, rx + rw - (dX + dW - 8), mh - 34, 1);    
         if (nar && o.onDet) CARD.btn(rx + 8, my + 6, 74, 28, '‹ 清單', () => o.onDet(false), { fs: 13 }); } };
@@ -8217,10 +8542,10 @@ G.TK = G.TK || {};
       const nW = Object.keys(S0.H).filter(n => { const h = S0.H[n]; return !h.f && !h.cap && !h.dead && h.lv && TK.wildKnown(f, n); }), nC = S0.P.filter(q => q.by === f).map(q => q.n);
       const srt = (a, b) => p.sort === 'lv' ? H(b).lv - H(a).lv || TK.hs(b)[0] - TK.hs(a)[0] : p.sort === 'loy' ? (H(a).loy || 0) - (H(b).loy || 0) : TK.hs(b)[p.sort] - TK.hs(a)[p.sort];
       let L = p.tab === 'wild' ? nW.slice().sort((a, b) => (TK.wildOk(f, b) === true) - (TK.wildOk(f, a) === true) || srt(a, b)) : p.tab === 'cap' ? nC : TK.heroesOf(f).sort((a, b) => (TK.isLord(b) - TK.isLord(a)) || srt(a, b));
-      if (p.at) L = L.filter(n => H(n).at === p.at); if (!L.includes(p.sel)) p.sel = L[0] || null; const n = p.sel, hd = n && H(n), fs = S0.F[f], lc = n && Object.keys(S0.X).find(k => S0.X[k].lord === n);
+      if (p.at && p.tab === 'mine') L = L.filter(n => H(n).at === p.at);     if (!L.includes(p.sel)) p.sel = L[0] || null; const n = p.sel, hd = n && H(n), fs = S0.F[f], lc = n && Object.keys(S0.X).find(k => S0.X[k].lord === n);
       const tag = q => { const h = H(q); return h.cap ? ['被俘', RED] : !h.f ? ['在野', SUB] : TK.isLord(q) ? ['主君', '#8a5a12'] : h.arm ? ['出征中', RED] : h.mv ? ['調任中', '#3a5a8a'] : h.learn ? ['學習中', '#3a5a8a'] : h.busy ? ['已行動', SUB] : null; };
       const stI = q => { const h = H(q); return h.cap ? 'u2_st_capt' : h.away > S0.t ? 'u2_st_away' : h.hurt > S0.t || h.inj ? 'u2_st_hurt' : h.mv ? 'u2_st_move' : h.learn ? 'u2_st_learn' : Object.keys(S0.X).some(k => S0.X[k].lord === q && S0.X[k].dl) ? 'u2_st_deleg' : Object.keys(S0.X).some(k => S0.X[k].lord === q) ? 'u2_st_lordmark' : h.busy ? 'u2_st_busy' : null; };    
-      const rows = L.map(q => { const h = H(q), st = TK.hs(q), tg = tag(q); return { id: q, n: q, stIc: stI(q), sub: M.siteName(h.at) || '', ic: (x, y, s2) => { TK.PORT.draw(q, x, y, s2, s2); const c = ctx(); c.strokeStyle = 'rgba(133,79,11,.6)'; c.strokeRect(x + .5, y + .5, s2 - 1, s2 - 1); },
+      const rows = L.map(q => { const h = H(q), st = TK.hs(q), tg = tag(q), fa = p.tab === 'mine' ? TK.freeIn(q) : 0; return { id: q, n: q, stIc: stI(q), sub: fa ? fa + ' 回合後有空' : M.siteName(h.at) || '', ic: (x, y, s2) => { TK.PORT.draw(q, x, y, s2, s2); const c = ctx(); c.strokeStyle = 'rgba(133,79,11,.6)'; c.strokeRect(x + .5, y + .5, s2 - 1, s2 - 1); },
         v: [String(h.lv), String(st[0]), String(st[1]), p.tab === 'mine' ? (TK.isLord(q) ? ['主君', '#8a5a12'] : tg && tg[0] !== '主君' && p.tab !== 'mine' ? tg : [String(h.loy), h.loy < 50 ? RED : NAVY]) : tg ? tg : '—'] }; });
       const back = () => { U.V.pnl = p.back || null; }, st = n ? TK.hs(n) : null, bo = n ? TK.hsBonus(n) : null;
       let act = null, sec = null, hint = ''; if (n) { if (p.tab === 'mine') { const ld = TK.isLord(n); act = p.at && S0.X[p.at] && S0.X[p.at].city && S0.X[p.at].o === f ? [S0.X[p.at].lord === n ? '委任方針' : '任命為城主', () => { U.V.pnl = S0.X[p.at].lord === n ? (S0.X[p.at].cap ? { k: 'v2citylord', id: p.at, back: p } : { k: 'v2deleg', id: p.at, back: p }) : { k: 'v2lord', id: p.at, pick: n, back: p }; }, { off: !!(hd.arm || hd.cap), why: '出征中' }]    
@@ -8230,10 +8555,10 @@ G.TK = G.TK || {};
         else { const tried = (S0.P.find(q => q.n === n) || {}).tried === S0.t; act = ['登用 ' + Math.round(TK.capRate(f, n) * 100) + '%', () => { const r = TK.judge(n, 'hire'), sc = TK.CL && TK.CL.scene, ld = D().FB[f].lead; if (r === true) { if (!(sc && sc({ f, L: ld, R: n, k: 'cap_ok' }))) X.toast(n + ' 加入我方'); } else if (/拒絕/.test(String(r)) && sc && sc({ f, L: ld, R: n, k: 'cap_ng' })) {} else X.toast(r); }, { off: tried, why: '本回合已經勸過' }];
           sec = ['釋放', () => { if (X.res(TK.judge(n, 'free'))) X.toast('釋放 ' + n); }]; hint = '原屬 ' + ((D().FB[(S0.P.find(q => q.n === n) || {}).f] || {}).n || '—'); } }
       CARD.split({ scene: 'hall', cul: n ? cul(hd.at) : 'jp', title: '人事', seal: '人', sub: '武將名冊', stats: [[p.at ? M.siteName(p.at) : M.siteName(S0.F[f].capId), ''], ['武將', TK.heroesOf(f).length + ' 人']],
-        tabs: [['mine', '我方武將 ' + TK.heroesOf(f).length], ['wild', '在野 ' + nW.length], ['cap', '俘虜 ' + nC.length]], tab: p.tab, onTab: k => { p.tab = k; p.sel = null; p.det = false; },
+        tabs: [['mine', '我方武將 ' + (p.at ? TK.heroesOf(f).filter(q => H(q).at === p.at).length : TK.heroesOf(f).length)], ['wild', '在野 ' + nW.length], ['cap', '俘虜 ' + nC.length]], tab: p.tab, onTab: k => { p.tab = k; p.sel = null; p.det = false; },
         head: '武將', cols: [{ t: '等級', w: 56, sort: 'lv' }, { t: '統率', w: 56, sort: 0 }, { t: '武力', w: 56, sort: 1 }, { t: p.tab === 'mine' ? '忠誠' : '狀態', w: 70, sort: p.tab === 'mine' ? 'loy' : null }], sortK: p.sort, onSort: k => { p.sort = k; },
         rows, sel: n, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: p.tab === 'cap' ? '沒有俘虜' : p.tab === 'wild' ? '沒有已知的在野武將' : '沒有武將',
-        foot: p.at ? '只列在 ' + M.siteName(p.at) + ' 的武將' : '點欄名可以排序',
+        foot: p.at && p.tab === 'mine' ? '只列在 ' + M.siteName(p.at) + ' 的武將' : '點欄名可以排序',
         rtitle: n ? (TK.isLord(n) ? '勢力主' : lc ? M.siteName(lc) + '城主' : tag(n) ? tag(n)[0] : '家臣') + '　Lv ' + hd.lv : null, tag: n,
         bare: (x, y, w, h) => { if (!n) return;    
           const B2 = [['詳細', () => { U.V.pnl = { k: 'v2info', n, L, back: p }; }]].concat(p.tab === 'mine' ? [['比較', () => { U.V.pnl = { k: 'v2cmp', n, back: p }; }]] : []);    
@@ -8376,10 +8701,10 @@ G.TK = G.TK || {};
         rows = TK.MR.map(r => { const d = dlt(r); return { id: r, n: TK.RN[r], subIc: d > 0 ? 'u2_mk_up' : d < 0 ? 'u2_mk_down' : 'u2_mk_flat', sub: d > 0 ? '漲 ' + d : d < 0 ? '跌 ' + (-d) : '持平', ic: (x, y, s2) => ICX(RIC[r], x, y, s2), v: [String(TK.mkPrice(r)), String(Math.floor(fs.res[r] || 0))] }; }); if (!TK.MR.includes(p.sel)) p.sel = TK.MR[0];
         const r = p.sel, bc = TK.mkBuyCost(r, q), sg = TK.mkSellGain(r, q), has = Math.floor(fs.res[r] || 0);
         detail = (x2, y, w, h) => { ICX(RIC[r], x2, y, 40); G.txt(TK.RN[r], x2 + 50, y + 20, 18, INK, 'left', G.FONT_S, 900); G.txt('持有 ' + has, x2 + w, y + 20, 14, NAVY, 'right', G.FONT_S, 900);
-          const c = ctx(), px = x2, py = y + 46, pw = w, ph = Math.max(30, h - 46 - 52), L2 = MK.h.map(v => v[ix(r)] / TK.MBASE[r] * 100); c.strokeStyle = 'rgba(90,74,58,.25)'; c.lineWidth = 1; c.strokeRect(px + .5, py + .5, pw - 1, ph - 1); { const lo0 = Math.min(90, ...L2) - 5, hi0 = Math.max(110, ...L2) + 5, yy = py + ph - (100 - lo0) / (hi0 - lo0) * ph; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(px, yy); c.lineTo(px + pw, yy); c.stroke(); c.setLineDash([]); }
+          const c = ctx(), px = x2, py = y + 46, pw = w, LS = ['b', 's'].map(k => (S0.mkL || {})[r + k]), hasL = LS.some(Boolean), ph = Math.max(30, h - 46 - (hasL ? 74 : 52)), L2 = MK.h.map(v => v[ix(r)] / TK.MBASE[r] * 100); c.strokeStyle = 'rgba(90,74,58,.25)'; c.lineWidth = 1; c.strokeRect(px + .5, py + .5, pw - 1, ph - 1); { const lo0 = Math.min(90, ...L2) - 5, hi0 = Math.max(110, ...L2) + 5, yy = py + ph - (100 - lo0) / (hi0 - lo0) * ph; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(px, yy); c.lineTo(px + pw, yy); c.stroke(); c.setLineDash([]); }
           const lo = Math.min(90, ...L2) - 5, hi = Math.max(110, ...L2) + 5;     if (L2.length > 1) { c.strokeStyle = RCOL[r]; c.lineWidth = 2; c.beginPath(); L2.forEach((v, j) => { const xx = px + pw * j / Math.max(1, L2.length - 1), yy = py + ph - (v - lo) / (hi - lo) * ph; j ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }); c.stroke(); } G.txt('近 ' + MK.h.length + ' 回合', px + pw - 4, py + 10, 11, SUB, 'right');
           const ay = py + ph + 8, d = 30; CARD.slider(x2, ay, d * 2 + 60, d, q, 100, 5000, 100, v => { p.q = v; });
-          CARD.kv(x2 + d * 2 + 76, ay - 6, w - d * 2 - 76, [['買入花費', '金 ' + bc, fs.res.gold >= bc ? NAVY : RED], ['賣出所得', '金 ' + sg, has >= q ? NAVY : SUB]], 22); };
+          CARD.kv(x2 + d * 2 + 76, ay - 6, w - d * 2 - 76, [['買入花費', '金 ' + bc, fs.res.gold >= bc ? NAVY : RED], ['賣出所得', '金 ' + sg, has >= q ? NAVY : SUB], ...(hasL ? [['上次每百', [LS[0] ? '買 ' + LS[0][0] : '', LS[1] ? '賣 ' + LS[1][0] : ''].filter(Boolean).join('　'), SUB]] : [])], 22); };
         act = ['買入 ' + q, () => X.res(TK.mkBuy(me, r, q)), { off: fs.res.gold < bc, why: '金不足' }]; sec = ['賣出 ' + q, () => X.res(TK.mkSell(me, r, q)), { off: has < q, why: TK.RN[r] + '不足' }]; hint = '一次最多 5000；買多會漲、賣多會跌'; }
       else if (p.tab === 'mc') { head = '商品'; cols = [{ t: '等級', w: 60 }, { t: '價格', w: 76 }]; const L = MC ? MC.goods : []; if (!L.find(g => g.n === p.sel)) p.sel = L[0] ? L[0].n : null; empty = MC ? '商品都賣完了' : '這一季沒有商人來';
         rows = L.map(g => { const it = TK.itOf(g.n); return { id: g.n, n: g.n, sub: ST5[it.st] + ' +' + it.v, ic: (x, y, s2) => CARD.itIc(g.n, x, y, s2), v: [[it.r, RK[it.r]], [String(g.price), fs.res.gold >= g.price ? NAVY : RED]] }; });
@@ -8419,8 +8744,8 @@ G.TK = G.TK || {};
         if (e) detail = (x2, y, w, h) => { G.txt('第 ' + TK.year(e.t) + ' 年 ' + sea[TK.season(e.t)], x2, y + 12, 14, SUB, 'left', G.FONT_S, 900); const c = ctx(); c.font = `900 ${16 * G.FS()}px ${G.FONT_S}`; CARD.lines(e.s, w).slice(0, 5).forEach((s2, i) => G.txt(s2, x2, y + 44 + i * 26, 16, INK, 'left', G.FONT_S, 900)); };
         hint = '最近 ' + L.length + ' 件'; }
       else { const ids = TK.sitesOf(me).sort((a, b) => (S0.X[b].city - S0.X[a].city) || (S0.X[b].cap ? 1 : 0) - (S0.X[a].cap ? 1 : 0)), tot = TK.factionIncome(me), up = TK.upkeepOf(me), pay = TK.payOf ? TK.payOf(me) : 0, pe = D().N.mil.payEvery || 3; head = '據點'; cols = [{ t: '金', w: 56 }, { t: '糧', w: 56 }, { t: '駐軍', w: 70 }];
-        if (!ids.includes(p.sel)) p.sel = ids[0] || null; rows = ids.map(id => { const x = S0.X[id], o = TK.siteIncome(id), n = TK.teams(x.tr), cp = TK.garCap(x); return { id, n: M.siteName(id), sub: x.cap ? '主城' : x.city ? '分城' : '據點', ict: x.city ? '城' : '據', icc: x.city ? RED : SUB, v: [o.gold ? String(o.gold) : '—', o.food ? String(o.food) : '—', [n + '／' + cp, n > cp ? RED : NAVY]] }; });
-        const id = p.sel, x = id && S0.X[id]; if (x) { const o = TK.siteIncome(id); detail = (x2, y, w, h) => { CARD.kv(x2, y, w, [['金・糧', (o.gold || 0) + '・' + (o.food || 0)], ['木・石・鐵', (o.wood || 0) + '・' + (o.stone || 0) + '・' + (o.iron || 0)], ['駐軍', TK.teams(x.tr) + '／' + TK.garCap(x) + ' 隊'], ['治安', x.city ? Math.round(x.dev.sec) : '—', x.city && x.dev.sec < 30 ? RED : NAVY]], 28);
+        if (!ids.includes(p.sel)) p.sel = ids[0] || null; rows = ids.map(id => { const x = S0.X[id], o = TK.siteIncome(id), n = TK.teams(x.tr), cp = TK.garCap(x); return { id, n: M.siteName(id), sub: x.cap ? '主城' : x.city ? '分城' : '據點', ict: x.city ? '城' : '據', icc: x.city ? RED : SUB, v: [o.gold ? String(o.gold) : '—', o.food ? String(o.food) : '—', [String(n), n > cp ? RED : NAVY]] }; });
+        const id = p.sel, x = id && S0.X[id]; if (x) { const o = TK.siteIncome(id); detail = (x2, y, w, h) => { CARD.kv(x2, y, w, [['金・糧', (o.gold || 0) + '・' + (o.food || 0)], ['木・石・鐵', (o.wood || 0) + '・' + (o.stone || 0) + '・' + (o.iron || 0)], ['駐軍', TK.teams(x.tr) + ' 隊（可駐 ' + TK.garCap(x) + '）'], ['治安', x.city ? Math.round(x.dev.sec) : '—', x.city && x.dev.sec < 30 ? RED : NAVY]], 28);
             CARD.kv(x2, y + h - 84, w, [['全境收入', '金 +' + tot.gold + '・糧 +' + tot.food, '#2e7d32'], ['駐軍糧耗', '−' + up, RED], ['兵餉／' + pe + ' 回合', '−' + pay, S0.F[me].res.gold < pay ? RED : NAVY]], 28); };
           act = ['前往', () => { U.V.pnl = null; if (U.goRegion) U.goRegion(D().S[id].r); }]; } hint = '糧淨收 ' + ((tot.food - up) >= 0 ? '+' : '') + (tot.food - up); }
       CARD.split({ scene: 'hall', cul: 'jp', title: '情報', seal: '情', sub: { fac: '勢力一覽', rank: '排行', chron: '年表', mine: '我方總覽' }[p.tab], stats: [['第 ' + TK.year(S0.t) + ' 年', sea[TK.season(S0.t)]]],
@@ -8529,7 +8854,7 @@ G.TK = G.TK || {};
           const c = ctx(); c.font = `900 ${16 * G.FS()}px ${G.FONT_S}`; CARD.lines(N.txt(e), w).slice(0, 5).forEach((s2, i) => G.txt(s2, x2, y + 56 + i * 26, 16, e.vis ? INK : SUB, 'left', G.FONT_S, 900)); if (!e.vis) G.txt('傳聞，不一定是真的', x2, y + h - 10, 13, SUB, 'left', G.FONT_S, 900); } : null,
         hint: '共 ' + L.length + ' 則，點消息看內容', act: e && e.r && D().R[e.r] ? ['看地圖', () => { U.V.pnl = null; U.V.scr = 'world'; TK.MAP.focus([D().R[e.r].xy], 1.6); }] : null, backT: '知道了', back: () => { U.V.pnl = null; } }); };
      
-    U.ext.v2gushin = function (p) { const s = S(), N = TK.NEWS; s.gsSeen = s.t; if (!p.ck) { N.recheck(); p.ck = 1; } const no = s.gsNo || {}, L = (s.GS || []).filter(q => !(no[N.gKey(q)] > s.t) || q.done); if (!L.length) { U.V.pnl = p.back || null; return; }
+    U.ext.v2gushin = function (p) { const s = S(), N = TK.NEWS; if (s.gsSeen !== s.t) N.gsMark(); if (!p.ck) { N.recheck(); p.ck = 1; } const no = s.gsNo || {}, L = (s.GS || []).filter(q => !(no[N.gKey(q)] > s.t) || q.done); if (!L.length) { U.V.pnl = p.back || null; return; }
       if (p.sel == null || p.sel >= L.length) p.sel = Math.max(0, L.findIndex(q => !q.done)); const q = L[p.sel];
       const rows = L.map((g, i) => ({ id: i, n: g.n, sub: X.fit(g.txt || '', 150, 11), ic: (x, y, s2) => TK.PORT.draw(g.n, x, y, s2, s2), v: [g.done ? [g.done, g.done === '已准' ? '#2e7d32' : SUB] : ['待決', RED]] }));
       const nx = () => { const j = L.findIndex(o => !o.done); if (j >= 0) p.sel = j; };
@@ -8597,7 +8922,7 @@ G.TK = G.TK || {};
 
      
     U.ext.v2report = function (p) { const S0 = S(), me = pf(), L = p.L || []; if (p.sel == null || p.sel >= L.length) p.sel = L.length ? 0 : null; const e = p.sel != null && L[p.sel], np = S0.P.filter(q => q.by === me).length;
-      const tag = q => { const good = q.win === me || (q.k === 'cap' && q.by === me) || (q.k === 'fall' && q.f !== me) || (q.k === 'awe' && q.a === me); return q.k === 'nw' ? ['報', '#6a4a20'] : q.k === 'awe' ? ['威', good ? '#2e7d32' : RED] : q.k === 'cap' ? ['俘', good ? '#2e7d32' : RED] : q.k === 'fall' ? ['亡', '#8a5a12'] : q.k === 'exp' ? ['探', '#3a5a8a'] : q.k === 'hurt' ? ['傷', RED] : [good ? '勝' : '敗', good ? '#2e7d32' : RED]; };
+      const tag = q => { const good = q.win === me || (q.k === 'cap' && q.by === me) || (q.k === 'fall' && q.f !== me) || (q.k === 'awe' && q.a === me); return q.k === 'nw' ? ['報', '#6a4a20'] : q.k === 'awe' ? ['威', good ? '#2e7d32' : RED] : q.k === 'cap' ? ['俘', good ? '#2e7d32' : RED] : q.k === 'fall' ? ['亡', '#8a5a12'] : q.k === 'exp' ? ['探', '#3a5a8a'] : q.k === 'hurt' ? ['傷', RED] : q.k === 'move' ? ['遷', '#6a4a20'] : q.k === 'aret' ? ['返', '#3a5a8a'] : [good ? '勝' : '敗', good ? '#2e7d32' : RED]; };
       const rows = L.map((q, i) => { const [t, c] = tag(q); return { id: i, n: X.fit(U.repTxt(q), 230, 13), sub: X.fit(U.repSub(q) || '', 230, 11), ict: t, icc: c, v: [] }; });
       const onlyN = L.length && L.every(q => q.k === 'nw'); CARD.split({ scene: 'march', cul: 'jp', title: onlyN ? '天下動向' : '戰報', seal: '報', sub: TK.timeTxt(), stats: [['共', L.length + ' 筆']], head: onlyN ? '消息' : '戰況', cols: [], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '這回合沒有戰事',
         detail: e && e.k === 'exp' && e.gn ? (x2, y, w, h) => { const c = ctx(); G.txt(tag(e)[0], x2 + 16, y + 16, 22, tag(e)[1], 'center', G.FONT_S, 900); G.txt(X.fit((e.m === 'trial' ? '試煉　' : '探索　') + M.siteName(e.id), w - 130, 16), x2 + 40, y + 16, 16, INK, 'left', G.FONT_S, 900); G.txt(e.win ? (e.m === 'trial' ? '通過' : '清除完成') : e.done + '／' + e.n + ' 波', x2 + w, y + 16, 14, e.win ? '#2e7d32' : RED, 'right', G.FONT_S, 900);    
@@ -8613,13 +8938,14 @@ G.TK = G.TK || {};
       const done = () => { U.V.pnl = null; if (TK.WAR) TK.WAR.next(); };
       CARD.split({ scene: 'march', cul: 'jp', title: '戰後結算', seal: r.ok ? '勝' : '敗', sub: Z.md + '　' + Z.at, head: '武將', cols: [{ t: '經驗', w: 90 }], rows, sel: p.sel, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有武將出陣',
         detail: (x, y, w, h) => { G.txt(r.ok ? '勝利' : '敗北', x, y + 16, 24, r.ok ? '#a8401c' : NAVY, 'left', G.FONT_S, 900); G.txt(X.fit(r.why || '', w - 90, 14), x + w, y + 17, 14, INK, 'right', G.FONT_S, 900);
-          let yy = CARD.trio(x, y + 38, w, [['我軍損失', lossA + ' 隊', '剩 ' + Z.n1[0] + ' 隊　' + pct(lossA, Z.n0[0]), lossA ? RED : NAVY], Z.ex ? ['清除', Z.md === '試煉' ? Z.ex[0] + '／' + Z.ex[1] + ' 波' : Math.round(Z.ex[0] / Math.max(1, Z.ex[1]) * 100) + '%', r.kills + ' 隻', NAVY] : ['敵軍損失', lossB + ' 隊', '剩 ' + Z.n1[1] + ' 隊　' + pct(lossB, Z.n0[1]), '#2e7d32']]) + 2; const R = [];
+          let yy = CARD.trio(x, y + 38, w, [['我軍損失', lossA + ' 隊', '剩 ' + Z.n1[0] + ' 隊　' + pct(lossA, Z.n0[0]), lossA ? RED : NAVY], Z.ex ? ['清除', Z.md === '試煉' ? Z.ex[0] + '／' + Z.ex[1] + ' 波' : Z.exN ? Math.round(Z.exN[0] / Math.max(1, Z.exN[1]) * 100) + '%' : Math.round(Z.ex[0] / Math.max(1, Z.ex[1]) * 100) + '%', Z.exN && Z.md !== '試煉' ? Z.exN[0] + '／' + Z.exN[1] + ' 隻' : r.kills + ' 隻', NAVY] : ['敵軍損失', lossB + ' 隊', '剩 ' + Z.n1[1] + ' 隊　' + pct(lossB, Z.n0[1]), '#2e7d32']]) + 2; const R = [];
           if (cp) R.push(['據點', cp.a === me ? '攻下 ' + M.siteName(cp.id) : M.siteName(cp.id) + ' 失守', cp.a === me ? '#2e7d32' : RED]);
-          if (ex) { if (ex.gn.length) R.push(['獲得', ex.gn.join('　')]); ex.it.forEach(n => R.push(['名物', n, '#8a5a12'])); ex.ot.forEach(n => R.push(['其他', n])); ex.nw.forEach(([n, at]) => R.push(['在野武將', n + '（' + M.siteName(at) + '）'])); }
+          if (ex) { if (ex.gn.length) R.push(['獲得', ex.gn.join('　')]); ex.it.forEach(n => R.push(['名物', n, '#8a5a12'])); ex.ot.forEach(n => R.push(['其他', n])); ex.nw.forEach(([n, at]) => R.push(['在野武將', n + '（' + M.siteName(at) + '）'])); if (Z.exN && !r.ok && Z.md !== '試煉') { const [dn, N9] = Z.exN, sg9 = Z.ex[1], st9 = Z.ex[0]; if (st9 < sg9 - 1) R.push(['獎勵', st9 + '／' + sg9 + ' 段　下一段差 ' + Math.max(1, Math.ceil(N9 * (st9 + 1) / sg9 - 1e-6) - dn) + ' 隻']); } if (Z.cost) { const bk = r.rice || 0, gf = ex.gn.map(t => /^糧 \+(\d+)/.exec(t)).filter(Boolean).reduce((a, q) => a + +q[1], 0), nt = bk + gf - Z.cost; R.push(['兵糧', '出發 −' + Z.cost + '　得 +' + (bk + gf) + '　淨 ' + (nt >= 0 ? '+' : '−') + Math.abs(nt), nt >= 0 ? '#2e7d32' : RED]); } if (Z.yq && Z.yq[0] !== Z.yq[1]) R.push(['妖氣', Z.yq[0] + ' → ' + Z.yq[1]]); }
           else { const g = []; if (Z.gold > 0) g.push('金 +' + Z.gold.toLocaleString()); if (Z.food > 0) g.push('糧 +' + Z.food.toLocaleString()); if (g.length) R.push(['戰利品', g.join('　')]); }
-          if (r.got && r.got.length) R.push(['帶回', r.got.join('、')]); if (Z.cap.length) R.push(['俘虜', Z.cap.join('、'), '#2e7d32']); if (Z.lost.length) R.push(['被俘', Z.lost.join('、'), RED]); if (Z.hurt.length) R.push(['負傷', Z.hurt.join('、'), RED]); ot.forEach(t => R.push(['消息', t]));
+          if (r.got && r.got.length) R.push(['帶回', r.got.join('、')]); if (Z.cap.length) R.push(['俘虜', Z.cap.join('、'), '#2e7d32']); if (Z.lost.length) R.push(['被俘', Z.lost.join('、'), RED]); { const h9 = Z.hurt.filter(n => !L.some(q => q[0] === n)); if (h9.length) R.push(['負傷', h9.join('、'), RED]); }     ot.forEach(t => R.push(['消息', t]));
+          const cap = Math.max(3, Math.floor((y + h - yy) / 20)), TL9 = (r.turn || []).slice().sort((a, b) => b.w - a.w).slice(0, Math.max(0, cap - R.length)).sort((a, b) => a.t - b.t); R.unshift(...TL9.map(q => [Math.floor(q.t / 60) + ':' + String(q.t % 60).padStart(2, '0'), q.s, q.i ? RED : '#2e7d32'])); if (R.length > cap) R.length = cap;    
           if (R.length) CARD.kv(x, yy, w, R, Math.max(20, Math.min(28, (y + h - yy) / R.length))); },
-        hint: Z.cap.length ? '俘虜在人事處置' : '', act: Z.cap.length ? ['俘虜處置', () => { U.V.pnl = { k: 'pris', back: p }; }] : null, backT: '繼續', back: done }); };
+        hint: Z.cap.length ? '俘虜在人事處置' : '', act: Z.cap.length ? ['俘虜處置', () => { U.V.pnl = { k: 'pris', back: p }; }] : ex && ex.nw.length ? ['看在野武將', () => { U.V.pnl = { k: 'v2heroes', tab: 'wild', sel: ex.nw[0][0], back: p }; }] : null, backT: '繼續', back: done }); };
 
      
     U.ext.v2exit = function (p) { const S0 = S(), f = pf(), L = p.to || []; if (!L.includes(p.sel)) p.sel = L[0] || null; const r = p.sel, thr = TK.threats ? TK.threats() : [];
@@ -8636,17 +8962,17 @@ G.TK = G.TK || {};
       let L = all.filter(id => p.tab === 'all' || (p.tab === 'over' ? over(id) : p.tab === 'city' ? S0.X[id].city : typ(id) === 'site')); L.sort((a, b) => p.sort === 'n' ? TK.teams(S0.X[b].tr) - TK.teams(S0.X[a].tr) : p.sort === 'cap' ? (TK.garCap(S0.X[b]) - TK.teams(S0.X[b].tr)) - (TK.garCap(S0.X[a]) - TK.teams(S0.X[a].tr)) : (S0.X[b].city - S0.X[a].city));
       if (!L.includes(p.sel)) p.sel = L[0] || null; const id = p.sel, x = id && S0.X[id], np = S0.P.filter(q => q.by === f).length;
       const bic = q => { const X0 = S0.X[q]; return X0.city ? 'bld_castle_' + cul(q) + '_' + Math.min(3, X0.hm || 1) : null; };
-      CARD.split({ scene: 'drill', cul: id ? cul(id) : 'jp', title: '駐軍一覽', seal: '軍', sub: '軍事', stats: [['全軍', TK.armyTot(f) + '／' + TK.levyTot(f) + ' 隊'], ['每 ' + pe + ' 回合兵餉', pay + ' 金', s0.res.gold < pay ? '#ff9a8a' : null]],
+      CARD.split({ scene: 'drill', cul: id ? cul(id) : 'jp', title: '駐軍一覽', seal: '軍', sub: '軍事', stats: [['全軍', TK.armyTot(f) + ' 隊' + (TK.armyTot(f) >= TK.levyTot(f) ? '（已滿）' : '')], ['每 ' + pe + ' 回合兵餉', pay + ' 金', s0.res.gold < pay ? '#ff9a8a' : null]],
         tabs: [['all', '全部 ' + all.length], ['city', '城 ' + all.filter(q => S0.X[q].city).length], ['site', '據點 ' + all.filter(q => !S0.X[q].city).length], ['over', '超額 ' + all.filter(over).length]], tab: p.tab, onTab: k => { p.tab = k; p.sel = null; p.det = false; },
-        head: '領地', cols: [{ t: '城防', w: 58 }, { t: '駐軍', w: 110, sort: 'n' }, { t: '上限', w: 56, sort: 'cap' }], sortK: p.sort, onSort: k => { p.sort = k; },
+        head: '領地', cols: [{ t: '城防', w: 58 }, { t: '駐軍', w: 110, sort: 'n' }, { t: '可駐', w: 56, sort: 'cap' }], sortK: p.sort, onSort: k => { p.sort = k; },
         rows: L.map(q => { const X0 = S0.X[q], n = TK.teams(X0.tr), cap = TK.garCap(X0); return { id: q, n: M.siteName(q), sub: X0.cap ? '主城' : X0.city ? '分城' : '據點 Lv' + (X0.lv || 1), nc: X0.city ? '#8a5a12' : INK, ict: X0.city ? '城' : '據', icc: X0.city ? RED : SUB, v: ['Lv' + (X0.def && X0.def.lv || 1), [String(n), n > cap ? RED : NAVY, n / Math.max(1, cap)], String(cap)] }; }),
-        sel: id, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, foot: np ? '俘虜 ' + np + ' 人待處置' : '點欄名可以排序',
+        sel: id, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, foot: (() => { const go = S0.A.reduce((a, q) => a + (q.f === f ? TK.teams(q.tr) : 0), 0), wd = TK.armyTot(f) - tot - go; return '駐軍 ' + tot + (go ? '＋出征 ' + go : '') + (wd > 0 ? '＋傷兵 ' + wd : '') + (go || wd > 0 ? '＝' + TK.armyTot(f) : '') + ' 隊' + (np ? '　俘虜 ' + np + ' 人' : ''); })(),
         rtitle: id ? M.siteName(id) + '　' + (x.cap ? '主城' : x.city ? '分城' : '據點') : null,
-        detail: (dx, dy, w, h) => { if (!x) return; const n = TK.teams(x.tr), cap = TK.garCap(x), ks = TK.TT.filter(k => x.tr[k]); G.txt('兵種構成', dx, dy + 12, 16, INK, 'left', G.FONT_S, 900); G.txt(n + '／' + cap + ' 隊', dx + w, dy + 12, 16, n > cap ? RED : NAVY, 'right', G.FONT, 900);
+        detail: (dx, dy, w, h) => { if (!x) return; const n = TK.teams(x.tr), cap = TK.garCap(x), ks = TK.TT.filter(k => x.tr[k]); G.txt('兵種構成', dx, dy + 12, 16, INK, 'left', G.FONT_S, 900); G.txt('駐軍 ' + n + ' 隊', dx + w, dy + 12, 16, n > cap ? RED : NAVY, 'right', G.FONT, 900);
           const cw = w / Math.max(3, ks.length), c = ctx(), uy = dy + 30, uh = Math.max(40, h - 110); ks.forEach((k, i) => { const cx = dx + cw * (i + 0.5); if (!(TK.WAR && TK.WAR.unitPic && TK.WAR.unitPic(f, k, cx, uy + uh, uh))) G.txt(TK.ttName(k), cx, uy + uh / 2, 16, SUB, 'center'); G.txt(TK.ttName(k) + ' ' + x.tr[k], cx, uy + uh + 14, 14, NAVY, 'center', G.FONT_S, 900); });
           const COL = ['#1F2F5A', '#2e6b5a', '#8a2418', '#8a5a12', '#4a3a6a', '#3a5a2a']; let bx = dx; ks.forEach((k, i) => { const bw = w * x.tr[k] / Math.max(1, n); c.fillStyle = COL[i % COL.length]; c.fillRect(bx, uy + uh + 28, bw - 2, 8); bx += bw; });
-          G.txt('全境占比 ' + Math.round(n / Math.max(1, tot) * 100) + '%', dx + w * 0.25, dy + h - 8, 13, INK, 'center', G.FONT_S, 900); G.txt(n > cap ? '超額 ' + (n - cap) + ' 隊' : '尚可增駐 ' + (cap - n) + ' 隊', dx + w * 0.72, dy + h - 8, 13, n > cap ? RED : INK, 'center', G.FONT_S, 900); },
-        hint: id ? (x.city ? '軍備可調補兵、訓練、築防；調兵移到鄰近己方據點' : '據點只能調兵') : '', hintIc: 'icon_cmd_gunji',
+          G.txt('全境占比 ' + Math.round(n / Math.max(1, tot) * 100) + '%', dx + w * 0.25, dy + h - 8, 13, INK, 'center', G.FONT_S, 900); G.txt(n > cap ? '超額 ' + (n - cap) + ' 隊' : '還可駐 ' + (cap - n) + ' 隊', dx + w * 0.72, dy + h - 8, 13, n > cap ? RED : INK, 'center', G.FONT_S, 900); },
+        hint: id ? (x.city ? '軍備：補兵、訓練、築防' : '據點只能調兵') : '', hintIc: 'icon_cmd_gunji',
         sec: x && x.city ? ['軍備', () => { U.V.pnl = { k: 'v2arms', id, back: p }; }] : null, act: id ? ['調兵', () => { U.V.pnl = { k: 'v2xfer', id, tr: {}, back: p }; }] : null, back: () => { U.V.pnl = p.back || null; } }); };
      
     U.ext.v2sites = function (p) { const S0 = S(), f = pf(), all = TK.sitesOf(f).sort((a, b) => (S0.X[b].city - S0.X[a].city) || (a < b ? -1 : 1)); p.tab = p.tab || 'all';
@@ -8663,7 +8989,7 @@ G.TK = G.TK || {};
             G.txt('城主　' + (x.lord || '空缺'), dx + ps + 14, dy + 14, 17, x.lord ? INK : RED, 'left', G.FONT_S, 900); G.txt(X.fit((x.cap ? '主城直轄' : x.dl ? '委任：' + x.dl : '尚未委任') + '　Lv ' + x.hm, w - ps - 14, 13), dx + ps + 14, dy + 38, 13, NAVY, 'left', G.FONT_S, 900); }
           else { G.txt('據點 Lv ' + (x.lv || 1), dx, dy + 14, 17, INK, 'left', G.FONT_S, 900); G.txt(X.fit(x.q ? '施工中' : '可升級產出建物或據點等級', w, 13), dx, dy + 38, 13, NAVY, 'left', G.FONT_S, 900); }
           const ty = dy + 64; c.strokeStyle = 'rgba(150,100,50,.55)'; c.beginPath(); c.moveTo(dx, ty); c.lineTo(dx + w, ty); c.stroke();
-          CARD.trio(dx, ty + 8, w, [...(x.city ? [['金錢', '+' + (q0.gold || 0), (x.cap ? '主城' : '分城') + ' Lv' + x.hm, '#2e6b5a'], ['兵糧', '+' + (q0.food || 0), '城防 Lv' + ((x.def && x.def.lv) || 1), '#2e6b5a']] : [['產出', outTxt(q0), '每回合', '#2e6b5a'], ['等級', 'Lv' + (x.lv || 1), '城防 Lv' + ((x.def && x.def.lv) || 1)]]), ['駐軍', TK.teams(x.tr) + ' 隊', '駐軍 ' + Math.round(TK.teams(x.tr) / Math.max(1, TK.garCap(x)) * 100) + '%']]); },
+          CARD.trio(dx, ty + 8, w, [...(x.city ? [['金錢', '+' + (q0.gold || 0), (x.cap ? '主城' : '分城') + ' Lv' + x.hm, '#2e6b5a'], ['兵糧', '+' + (q0.food || 0), '城防 Lv' + ((x.def && x.def.lv) || 1), '#2e6b5a']] : [['產出', outTxt(q0), '每回合', '#2e6b5a'], ['等級', 'Lv' + (x.lv || 1), '城防 Lv' + ((x.def && x.def.lv) || 1)]]), ['駐軍', TK.teams(x.tr) + ' 隊', '可駐 ' + TK.garCap(x)]]); },
         hint: '這 ' + L.length + ' 處合計　金 ' + sum('gold') + '　糧 ' + sum('food') + (sum('wood') ? '　木 ' + sum('wood') : ''), hintIc: 'icon_gold',
         sec: x && x.city && !x.cap ? ['城主詳情', () => { U.V.pnl = { k: 'v2lord', id, back: p }; }] : null, act: id ? [x.city ? '進入內政' : '據點建設', () => { if (U.goRegion) U.goRegion(D().S[id].r, id); U.V.pnl = { k: x.city ? 'city' : 'site', id, back: p }; }] : null, back: () => { U.V.pnl = p.back || null; } }); };
 
@@ -8725,6 +9051,7 @@ try{(function(){
 
 
 
+
 G.TK = G.TK || {};
 (function () {
   const TK = G.TK, SC = G.SC, H = G.H, HH = () => G.HERO_H, SGM = TK.SG = {};
@@ -8740,7 +9067,8 @@ G.TK = G.TK || {};
   (function hkA() { if (!G.ASSET || !G.ASSET.img || !G.ASSET.boot) return setTimeout(hkA, 60); const img0 = G.ASSET.img.bind(G.ASSET);
     G.ASSET.img = (k, src) => img0(k, /^TKB_/.test(k) ? 'a/tk/war/battle_' + k.slice(4) + '.webp' : src);
     const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { try { reg(); } catch (e) { console.warn('tk sg reg', e); } return r; }); try { reg(); } catch (e) {} })();
-  SGM.scene = F => F.big ? 'TKB_' + (TERR.includes(F.sc.slice(7)) ? F.sc.slice(7) : 'plain') : F.sc;
+  SGM.reg = reg;
+  SGM.scene = F => (reg(), F.big) ? 'TKB_' + (TERR.includes(F.sc.slice(7)) ? F.sc.slice(7) : 'plain') : F.sc;
 
 
   SGM.map = function (id, tk) { const S = TK.LIVE.S; if (!S || !S.sg) return null; const F = S.F, sg = S.sg, cy = (F.y0 + F.y1) / 2, hh = F.y1 - F.y0, mine = tk.sgSide, front = sg.lines[0];
@@ -8788,9 +9116,9 @@ G.TK = G.TK || {};
     else { const L = M.eng.filter(e => e.hp > 0 && e.st !== 'dead'); if (!L.length) return '沒有可整備的器具'; for (const e of L) e.hp = Math.min(e.max, e.hp + e.max * 0.2); G.UI.toast('整備：器具回復 20%'); }
     M.cmdCd.fix = CMDCD; return null; };
 
-  function aiCmd(c) { const M = c.sgm, S = M.S, sg = S.sg, ai = 1 - M.mine; if (G.t % 60) return;
+  function aiCmd(c, ai) { const M = c.sgm, S = M.S, sg = S.sg; if (G.t % 60) return;
     if (ai === 1) { const P = sg.lines.flatMap(L => L.P).filter(p => p.hp > 0); if (P.length && P.reduce((a, p) => a + p.hp / p.max, 0) / P.length < 0.5 && !(M.aiFix > G.t)) { const f = S.side[1].f, R = f && TK.S.F[f] && TK.S.F[f].res; if (R && R.wood >= 100 && R.stone >= 100) { R.wood -= 100; R.stone -= 100; for (const p of P) p.hp = Math.min(p.max, p.hp + p.max * 0.15); M.aiFix = G.t + CMDCD; } } }
-    else if (!M.eng.some(e => e.hp > 0 && e.st !== 'dead') && sg.lines.some(L => L.P.every(p => p.hp > 0)) && S.side[0].f) { const I0 = BT().buyInfo(S), k = ['ram', 'catapult', 'ladder'].find(q => I0.ks.includes(q) && I0.gold >= I0.price(q) * 2); if (k && I0.cd <= 0 && I0.n < I0.max) { const n0 = sg.eng.length; if (!BT().buyEng(S, k)) { for (let i = n0; i < sg.eng.length; i++) sg.eng[i] = adoptEng(c, sg.eng[i], i); M.eng = sg.eng; G.UI.toast('敵軍追加了' + I0.name(k)); } } } }
+    else if (!M.eng.some(e => e.hp > 0 && e.st !== 'dead') && sg.lines.some(L => L.P.every(p => p.hp > 0)) && S.side[0].f) { const I0 = BT().buyInfo(S), k = ['ram', 'catapult', 'ladder'].find(q => I0.ks.includes(q) && I0.gold >= I0.price(q) + 200); if (k && I0.cd <= 0 && I0.n < I0.max) { const n0 = sg.eng.length; if (!BT().buyEng(S, k)) { for (let i = n0; i < sg.eng.length; i++) sg.eng[i] = adoptEng(c, sg.eng[i], i); M.eng = sg.eng; G.UI.toast((ai === M.mine ? '我軍' : '敵軍') + '追加了' + I0.name(k)); } } } }
   SGM.engList = function (c) { const M = c && c.sgm; if (!M) return []; const E0 = C().eng;
     return M.eng.map(e => { const dead = e.hp <= 0 || e.st === 'dead', st = e.k === 'cart' && e.used ? '已補給' : dead ? '損毀' : e.st === 'set' ? (e.k === 'ladder' ? '架設中・剩 ' + Math.max(0, e.use || 0) + ' 次' : '架設中') : e.mv ? '前進中' : (e.k === 'ram' || e.k === 'catapult' || e.k === 'cannon') ? '攻擊中' : '待命';
       return { e, n: (E0[e.k] || {}).n || e.k, lv: e.lv || 1, hp: dead ? 0 : Math.round(100 * e.hp / (e.max || 1)), st, dead }; }); };
@@ -8803,10 +9131,14 @@ G.TK = G.TK || {};
     if (p.ge && p.ge.st !== 'dead') { p.ge.hp = 0; p.ge.st = 'dead'; p.ge.t = 0; }
     for (const b of c.sgm.sg.B) if (b.onP === p && b.hp > 0) killB(c, b);
     G.FX.push({ k: 'dust', x: LX(p.L, p.yc), y: p.yc, t: 0, life: 30 }); if (G.VX && G.VX.s2) G.VX.s2('fx_debris', { x: LX(p.L, p.yc), y: p.yc - 20, k: 1.4, life: 34 }); SC.shake = Math.max(SC.shake || 0, 8);
-    G.UI.toast(p.g ? '城門被攻破！' : '城牆出現破口！'); }
+    K().MO.rush(c, c.sgm.mine === 0 ? 0 : 1, p); }
+
+
+  SGM.hit = (c, p, A, mult) => { if (!p || p.hp <= 0) return; const N = C(), S9 = A && A.tks, X = (S9 && S9.hx) || {}, std = SGM.std || (SGM.std = (K().TKS.troop('spear', null, null) || {}).atk || 1), at = Math.min(N.handMax || 3, ((S9 && S9.atk) || std) / std); hurtPiece(c, p, N.wallHp * c.sgm.HPF * (N.wallK || 0.012) * (N.hand || 0.002) * at * Math.max(0.3, Math.min(3, mult || 1)) * 100 / (100 + (p.def || 0)) * (1 + (X.structDmg || 0) + (p.g ? X.gateDmg || 0 : 0))); };
+  const EW = (c, dmg, e) => dmg * (C().wallK || 0.012) * (C().engK || 0.1) * ({ catapult: 1.8, cannon: 1.8 }[e.k] || 1), EB = (c, dmg) => dmg * (c.sgm.mine === 0 ? (C().wallK || 0.012) * 0.4 : 0.25);
   function hurtPiece(c, p, d) { if (p.hp <= 0) return; p.hp -= d; p.fl = 16; if (p.ge) p.ge.hp = Math.max(0, p.hp); if (p.hp <= 0) breach(c, p); }
   function killB(c, b) { b.hp = 0; b.st = 'dead'; if (b.poly) { SC.def.obstacles = SC.def.obstacles.filter(q => q !== b.poly); b.poly = null; } if (b.ge && b.ge.st !== 'dead') { b.ge.hp = 0; b.ge.st = 'dead'; b.ge.t = 0; } if (b.kst && b.kst.hp > 0) I().breakStruct(c, b.kst); }
-  const pieceT = (c, p, y) => { const yy = cl(y, Math.max(p.top + 14, c.sgm.F.y0), Math.min(p.bot - 14, c.sgm.F.y1)); return { x: LX(p.L, yy) - p.hl - 10, y: yy, r: 16, pc: p, alive: () => p.hp > 0, hurt: d => hurtPiece(c, p, d * 0.6) }; };
+  const pieceT = (c, p, y) => { const yy = cl(y, Math.max(p.top + 14, c.sgm.F.y0), Math.min(p.bot - 14, c.sgm.F.y1)); return { x: LX(p.L, yy) - p.hl - 10, y: yy, r: 16, pc: p, alive: () => p.hp > 0, hurt: (d, e) => SGM.hit(c, p, e, 1) }; };
 
 
   function firstLine(sg, x0, x1, y) { let best = null, bd = 1e9; for (const L of sg.lines) { const X = LX(L, y), p = pieceAt(L, y), hl = p && p.hp > 0 ? p.hl : 22, hr = p && p.hp > 0 ? p.hr : 22;
@@ -8814,26 +9146,35 @@ G.TK = G.TK || {};
   const ladOk = p => p.hp > 0 && p.lad && p.lad.es === 'set' && p.lad.st !== 'dead' && p.lad.hp > 0 && p.lad.use > 0;
   function route(c, o, tx, ty, side, rg) { const M = c.sgm, F = M.F; if (rg && Math.hypot(tx - o.x, (ty - o.y) * 1.4) < rg) return null;
     const L = firstLine(M.sg, o.x, tx, o.y); if (!L) return null; const dir = Math.sign(tx - o.x) || 1;
-    let best = null, bp = null, bd = 1e9; for (const p of L.P) { if (!(p.hp <= 0 || (side === 0 && dir > 0 && ladOk(p)))) continue; const lo = Math.max(p.top + 14, F.y0), hi = Math.min(p.bot - 14, F.y1); if (lo > hi) continue;
-      const y = p.hp > 0 ? cl(p.lad.y, lo, hi) : cl(o.y, lo, hi), dd = Math.abs(y - o.y); if (dd < bd) { bd = dd; best = y; bp = p; } }
+    let best = null, bp = null, bd = 1e9; for (const p of L.P) { if (!(p.hp <= 0 || (p.op && (side === 0 || o._sal)) || (side === 0 && dir > 0 && ladOk(p)))) continue; const lo = Math.max(p.top + 14, F.y0), hi = Math.min(p.bot - 14, F.y1); if (lo > hi) continue;
+      const y = p.hp > 0 && !p.op ? cl(p.lad.y, lo, hi) : cl(o.y, lo, hi), dd = Math.abs(y - o.y); if (dd < bd) { bd = dd; best = y; bp = p; } }
     if (best !== null) { const X = LX(L, best), ext = bp.hp > 0 ? (dir > 0 ? bp.hl : bp.hr) : 22;
-      if (bp.hp > 0) { const fx = X - bp.hl - 14, cross = u => { if (Math.hypot(u.x - fx, u.y - best) < 30 && ladOk(bp)) { u.x = X + bp.hr + 40; u.y = best; u._sgok = G.t; u._sgx = u.x; u._sgy = u.y; bp.lad.use -= 0.25; if (bp.lad.use <= 0) { bp.lad.st = 'dead'; bp.lad.es = ''; bp.lad.hp = 0; bp.lad = null; } } };
+      if (bp.hp > 0 && !bp.op) { const fx = X - bp.hl - 14, cross = u => { if (Math.hypot(u.x - fx, u.y - best) < 30 && ladOk(bp)) { u.x = X + bp.hr + 40; u.y = best; u._sgok = G.t; u._sgx = u.x; u._sgy = u.y; bp.lad.use -= 0.25; if (bp.lad.use <= 0) { bp.lad.st = 'dead'; bp.lad.es = ''; bp.lad.hp = 0; bp.lad = null; } } };
         return { mp: 1, x: fx, y: best, cross }; }
       return Math.abs(o.x - X) < 60 + ext && Math.abs(o.y - best) < 12 ? { mp: 1, x: X + dir * (90 + ext), y: best } : { mp: 1, x: X - dir * (40 + ext), y: best }; }
     if (side === 0) return { wall: L }; const X = LX(L, o.y), p = pieceAt(L, o.y), e2 = p ? (dir > 0 ? p.hl : p.hr) : 22; return { mp: 1, x: X - dir * (50 + e2), y: o.y, hold: 1 }; }
   SGM.blocked = (c, o, x, y) => !!firstLine(c.sgm.sg, o.x, x, o.y);
 
-  function wallOf(c, o, L) { let best = null, bd = 1e9; for (const p of L.P) { if (p.hp <= 0) continue; const lo = Math.max(p.top, c.sgm.F.y0), hi = Math.min(p.bot, c.sgm.F.y1); if (lo > hi) continue; const d = Math.abs(cl(o.y, lo, hi) - o.y) - (p.g ? 40 : 0); if (d < bd) { bd = d; best = p; } } return best; }
+  function wallOf(c, o, L) { const at = c.sgm.mine === 0 ? 0 : 1, m9 = c.cm9 && c.cm9[at], pl = m9 && K().CM.on(c, at) && (o._cg === 1 && m9.feint ? m9.feint : m9.plan); if (pl && pl.hp > 0 && pl.L === L && !o.eng) return pl;
+    let best = null, bd = 1e9; for (const p of L.P) { if (p.hp <= 0) continue; const lo = Math.max(p.top, c.sgm.F.y0), hi = Math.min(p.bot, c.sgm.F.y1); if (lo > hi) continue; const d = Math.abs(cl(o.y, lo, hi) - o.y) - (p.g ? 40 : 0); if (d < bd) { bd = d; best = p; } } return best; }
 
-  function wallClamp(c, o) { if (!o || o.hp <= 0) return; const Ls = c.sgm.sg.lines, S = o._sgS || (o._sgS = []);
+  function wallClamp(c, o) { if (!o || o.hp <= 0) return; if (o._sgC !== c) { o._sgC = c; o._sgS = []; o._sgP = null; o._sgok = 0; }     const Ls = c.sgm.sg.lines, S = o._sgS;
     if (o._sgok === G.t) { S.length = 0; o._sgP = null; }
     for (let i = 0; i < Ls.length; i++) { const L = Ls[i], p = pieceAt(L, o.y), X = LX(L, o.y), hl = p ? p.hl : 22, hr = p ? p.hr : 22, sd = o.x < X - hl ? -1 : o.x > X + hr ? 1 : 0;
-      if (!sd) continue; if (S[i] && sd !== S[i] && p && p.hp > 0 && o._sgP) { o.x = o._sgP[0]; o.y = o._sgP[1]; return; } S[i] = sd; }
+      if (!sd) continue; if (S[i] && sd !== S[i] && p && p.hp > 0 && !p.op && o._sgP) { o.x = o._sgP[0]; o.y = o._sgP[1]; return; } S[i] = sd; }
     if (Ls.every((L, i) => { const p = pieceAt(L, o.y), X = LX(L, o.y); return o.x < X - (p ? p.hl : 22) || o.x > X + (p ? p.hr : 22); })) o._sgP = [o.x, o.y]; }
   SGM.clampAll = function (c) { for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead') wallClamp(c, e); for (const u of c.units) wallClamp(c, u); wallClamp(c, H);
     for (const enc of G.BOSS.allies || []) for (const u of enc.units) wallClamp(c, u); if (G.MALLY) for (const s of G.MALLY.list) wallClamp(c, s); };
 
-  SGM.via = function (c, u, tg) { if (!tg) return null; const M = c.sgm, r = route(c, u, tg.x, tg.y, M.mine, u.U && u.U.rg ? u.U.reach * 0.95 : 0); if (!r) return null; if (r.mp) return r;
+  SGM.wallPost = function (c, i, k) { const M = c.sgm, F = M.F, L = M.sg.lines.find((l, n9) => !(M.inner && n9 === 0) && l.P.every(p => p.hp > 0 || p.bot < F.y0 || p.top > F.y1)) || M.sg.lines[M.sg.lines.length - 1], n = 6, y = F.y0 + 40 + (F.y1 - F.y0 - 80) * ((i % n) + 0.5) / n + (k % 4 - 1.5) * 18; return [LX(L, y) + 92 + Math.floor(i / n) * 60 + Math.floor(k / 4) * 30, y]; };
+
+  SGM.genPost = function (c, u, i) { const M = c.sgm, F = M.F, L0 = M.sg.lines[M.inner ? 1 : 0], B = c.M.base, hole = L0.P.find(p => p.hp <= 0 && p.bot > F.y0 && p.top < F.y1); if (c.bhT !== undefined && c.t - c.bhT < 180) return [B.x + 30, B.y + (i % 3 - 1) * 50, 420];
+    if (hole) { const y = cl(hole.yc, F.y0 + 30, F.y1 - 30); return [LX(L0, y) + 110, y + (i % 3 - 1) * 46, 320]; }
+    const g = gateOf(c); if (g && u.x < LX(L0, u.y) + 10) { const y = cl(g.yc, F.y0 + 20, F.y1 - 20), x = LX(L0, y); if (Math.hypot(u.x - x, (u.y - y) * 1.4) < 170) { if (!g.op) openGate(c, g, 90); return [x + 120, y, 0]; } return [x - 90, y, 0]; }
+    const y = cl((g ? g.yc : 862) + [0, 120, -120, 220, -220][i % 5], F.y0 + 40, F.y1 - 40); return [LX(L0, y) + 150, y, g && g.op ? 330 : 210]; };
+  SGM.outFar = (c, z) => c.sgm.mine === 1 && z.x < LX(c.sgm.sg.lines[0], z.y) - 260;
+
+  SGM.via = function (c, u, tg, pt) { if (!tg) return null; const M = c.sgm, r = route(c, u, tg.x, tg.y, M.mine, !pt && u.U && u.U.rg ? u.U.reach * 0.95 : 0); if (pt && r && r.wall) return { hold: 1 }; if (!r) return null; if (r.mp) return r;
     const p = wallOf(c, u, r.wall); return p && p.ge && p.ge.st !== 'dead' ? p.ge : { mp: 1, x: u.x, y: u.y, hold: 1 }; };
 
   if (G.BOSS) G.BOSS.tkHitOK = (e, o) => { const c = K() && K().c; if (!c || !c.sgm || c.done) return true; const P = e._sgP || [e.x, e.y], ox = o.tkU ? o.tkU.x : o.x, oy = o.tkU ? o.tkU.y : o.y;
@@ -8844,13 +9185,50 @@ G.TK = G.TK || {};
 
   const RG = e => (K().isR ? K().isR(e) : /ashiyumi|ashigun|archer|gun|yumi/.test(e.type || ''));
   SGM.pick = function (c, e, pick0) { const M = c.sgm; if (e.wo) return pick0(c, e);
-    if (M.mine === 0) { if (!e.tkDef) e.tkDef = { x: e.x, y: e.y };
+    if (M.mine === 0) { if (!e.tkDef) e.tkDef = { x: e.x, y: e.y }; if (e._sal) { const z = SGM.salGo(c, e); if (z) return z.tg ? tgtOf(c, z.tg) : z; }
       const L = ours(c); let b = null, bd = 1e9; for (const o of L) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.4); if (d < bd) { bd = d; b = o; } }
-      for (const en of M.eng) if (en.hp > 0 && en.st !== 'dead') { const d = Math.hypot(en.x - e.x, (en.y - e.y) * 1.4); if (d < bd) { bd = d; b = en; } }
+      for (const en of M.eng) if (en.hp > 0 && en.st !== 'dead') { const d = Math.hypot(en.x - e.x, (en.y - e.y) * 1.4) - (RG(e) ? 150 : 0);     if (d < bd) { bd = d; b = en; } }
       if (b && bd < (RG(e) ? 300 : 260)) { if (RG(e)) return tgtOf(c, b); const rr = route(c, e, b.x, b.y, 1, 0); if (!rr) return tgtOf(c, b); if (rr.mp && !rr.hold) return rr; }
       return { mp: 1, x: e.tkDef.x, y: e.tkDef.y }; }
     const T = pick0(c, e); if (!T) return T; const r = route(c, e, T.x, T.y, 0, RG(e) ? 220 : 0); if (!r) return T; if (r.mp) return r;
     const p = wallOf(c, e, r.wall); return p ? pieceT(c, p, e.y) : T; };
+
+
+  function openGate(c, p, n) { if (!p || p.hp <= 0) return; if (p.poly) { SC.def.obstacles = SC.def.obstacles.filter(q => q !== p.poly); p.poly = null; } p.op = G.t + n; p.op9 = G.t + n + 600; }
+  function gateStep(c, p) { if (p.hp <= 0) { p.op = 0; return; } if (G.t < p.op) return; const at = o => o.y > p.top - 10 && o.y < p.bot + 10 && Math.abs(o.x - LX(p.L, o.y)) < 80; if (G.t < p.op9 && (ours(c).some(at) || G.E.some(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && at(e)) || [...c.units, ...G.E].some(o => o._sal && o.hp > 0 && o._sal.id === p))) { p.op = G.t + 20; return; } if (ours(c).some(at) || G.E.some(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && at(e))) { p.op = G.t + 20; return; } p.op = 0; addPoly(p); }
+  const gateOf = c => { const L = c.sgm.sg.lines[0]; return L.P.every(p => p.hp > 0) ? L.P.find(p => p.g) : null; }, meleeOf = (c, i) => (i === 0 ? c.units.filter(u => u.hp > 0 && !u.U.rg && !u.tkRet && !u._sal) : G.E.filter(e => e.kz && !e.wo && !e.tkGen && !e.tkSum && e.hp > 0 && e.st !== 'dead' && !RG(e) && !e.tkRet && !e._sal));
+  SGM.salWhy = c => { if (c.sgm.mine !== 1) return '不是守城'; if (c.ph !== 'wave') return '開戰後'; const g = gateOf(c); if (!g) return '城牆已破'; if (g.op) return '城門開著'; if (c.sgm.salT > G.t) return Math.ceil((c.sgm.salT - G.t) / 60) + ' 秒'; return meleeOf(c, 0).length < 3 ? '沒有近戰兵' : ''; };
+
+  SGM.sally = function (c, i, far) { const g = gateOf(c); if (!g || g.op) return 0; const y = cl(g.yc, c.sgm.F.y0 + 20, c.sgm.F.y1 - 20), x = LX(g.L, y), A = meleeOf(c, i), n = Math.min(far || (i === 0 && !(c.tk && c.tk.watch)) ? 12 : 8, Math.max(3, Math.floor(A.length * 0.35))), L = A.filter(o => o.x > x).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n); if (L.length < 3) return 0;
+    for (const o of L) { o._sal = { id: g, u: G.t + (far ? 960 : 540), r: far ? 700 : 340, x, y, hx: o.tkDef ? o.tkDef.x : x + 110 + Math.random() * 60, hy: o.tkDef ? o.tkDef.y : y + (Math.random() - 0.5) * 120 }; o._cz = undefined; if (o.kz) o.kt = undefined; } openGate(c, g, far ? 300 : 540); c.sgm.salT = G.t + 1800; return L.length; };
+
+  SGM.salGo = function (c, o) { const s = o._sal, mine = c.units.includes(o); if (G.t < s.u && o.hp > o.hpMax * 0.35 && !(c.sgm.cap > 0)) { let b = null, bd = 1e9; const see = z => { if (z.x > LX(s.id.L, z.y) + 40 || Math.hypot(z.x - s.x, (z.y - s.y) * 1.4) > (s.r || 340)) return; const d = Math.hypot(z.x - o.x, (z.y - o.y) * 1.4); if (d < bd) { bd = d; b = z; } }; if (mine) { for (const e of G.E) if (e.kz && !e.wo && e.hp > 0 && e.st !== 'dead') see(e); } else { for (const u of ours(c)) see(u); for (const e of c.sgm.eng) if (e.hp > 0 && e.st !== 'dead') see(e); }
+      if (b) { const r = route(c, o, b.x, b.y, 1, 0); return r && r.mp && !r.hold ? r : r ? null : { tg: b }; } s.u = 0; }
+    if (Math.hypot(s.hx - o.x, s.hy - o.y) < 46) { o._sal = null; return null; } const r = route(c, o, s.hx, s.hy, 1, 0); return r && r.mp ? r : { mp: 1, x: s.hx, y: s.hy }; };
+
+
+  SGM.think = function (c, i, m, S, opp, r) { const M = c.sgm, sg = M.sg, F = M.F, C0 = K().CM.ctr(S); if (i === (M.mine === 0 ? 0 : 1)) {
+      const L = sg.lines.find(l => LX(l, C0[1]) > C0[0]); if (!L || L.P.some(p => p.hp <= 0)) { m.plan = m.feint = null; m.task = [null, null, null]; return; }
+      const pl = !i && c.tk.plan; if (pl === 'lure' && !m.lz) { const T9 = m.lt || (m.lt = G.t); if (G.t - T9 > 7200 || r >= 1.35 || opp.length < (m.r0 || (m.r0 = opp.length)) * 0.6) m.lz = 1; else { const X = Math.max(F.x0 + 80, LX(L, C0[1]) - 470); m.task = [0, 1, 2].map(g => ({ k: 'hold', id: 'l', x: X - (g ? 40 : 0), y: cl(C0[1] + [0, 100, -100][g], F.y0 + 60, F.y1 - 60), r: 300, dir: 1 })); m.plan = null; return; } } if (m.lz === 1) { m.lz = 2; m.task = [null, null, null]; }
+      const lq = pl === 'climb' && M.eng.find(e => e.k === 'ladder' && e.hp > 0 && e.st !== 'dead' && e.p && e.p.L === L && e.p.hp > 0), lp = lq && lq.p; if (lp && m.plan !== lp) m.plan = null;
+      const ram = M.eng.some(e => e.k === 'ram' && e.hp > 0 && e.st !== 'dead'), ok = p => p.hp > 0 && !p.t && p.bot > F.y0 + 20 && p.top < F.y1 - 20, dead = m.bad || (m.bad = []), sc = p => p.hp / p.max + (p.g ? (ram ? -0.6 : -0.3) : 0) + Math.abs(cl(p.yc, F.y0, F.y1) - C0[1]) / 900 + (m.int >= 60 ? opp.filter(o => Math.hypot(o.x - LX(L, p.yc), (o.y - p.yc) * 1.4) < 300).length * 0.02 : 0) + (dead.includes(p) ? 1 : 0);
+      if (!m.plan || m.plan.hp <= 0 || m.plan.L !== L) { m.plan = L.P.filter(ok).sort((a, b) => sc(a) - sc(b))[0] || null; { const gp = L.P.find(p => ok(p) && p.g); if (pl === 'gate' && gp) m.plan = gp; if (pl === 'climb' && gp) { const wp = lp || L.P.filter(p => ok(p) && !p.g).sort((a, b) => Math.abs(a.yc - gp.yc) - Math.abs(b.yc - gp.yc))[0]; if (wp) { m.plan = wp; if (!m.fe) { m.fe = G.t; m.feint = gp; } } } } m.pt = G.t; m.ph = m.plan && m.plan.hp; if ((m.p.fei || m.int >= 90) && S.length >= 16 && !m.fe) { m.fe = G.t; m.feint = L.P.filter(p => ok(p) && p !== m.plan).sort((a, b) => Math.abs(b.yc - m.plan.yc) - Math.abs(a.yc - m.plan.yc))[0] || null; } }
+      else if (G.t - m.pt > 720) { if ((m.ph - m.plan.hp) / m.plan.max < 0.05 && m.int >= 55 && !m.plan.g) { dead.push(m.plan); m.plan = null; } m.pt = G.t; m.ph = m.plan && m.plan.hp; }
+      if (m.feint && G.t - m.fe > 1200) m.feint = null; m.esc = M.eng.find(e => (e.k === 'ram' || (e.k === 'ladder' && e.es !== 'set')) && e.hp > 0 && e.st !== 'dead') || null;
+      { const live = M.eng.some(e => e.k !== 'cart' && e.hp > 0 && e.st !== 'dead'), I0 = BT().buyInfo(M.S), can = I0.n < I0.max && I0.ks.some(k => I0.gold >= I0.price(k)); if (live || can) m.no9 = 0; else if (!m.no9) m.no9 = G.t; else if (i === 1 && G.t - m.no9 > m.p.stay * 60 && m.plan && m.plan.hp > m.plan.max * 0.45) return I().win(c, '敵軍攻不進來，退兵了'); }
+      if (!m.bt && m.p.bait && r < 0.95 && G.t - m.t0 > 2400 && m.plan && m.plan.hp > m.plan.max * 0.6) { m.bt = G.t + 900; const X = Math.max(F.x0 + 80, LX(L, C0[1]) - 470); m.task = [0, 1, 2].map(g => ({ k: 'hold', id: 'b', x: X, y: cl(C0[1] + [0, 90, -90][g], F.y0 + 60, F.y1 - 60), r: 260, dir: 1, u: m.bt })); K().note((i ? '敵軍' : '我軍') + '退到弓箭射不到的地方'); }
+      return; }
+
+    const pl = !i && c.tk.plan; if (pl === 'inner' && sg.lines.length > 1) M.inner = 1; if (pl === 'wall') m.bold = -1; else if (pl === 'sally') m.bold = Math.max(0.6, m.p.sal);
+    const L0 = sg.lines[M.inner && sg.lines[1].P.every(p => p.hp > 0) ? 1 : 0], hole = L0.P.find(p => p.hp <= 0 && p.bot > F.y0 && p.top < F.y1), post = (o, x, y) => { o.tkDef = { x, y }; o._ph = 1; }, hit = M.cap > 0 || (M.mine === 1 && c.bhT !== undefined && c.t - c.bhT < 180);
+    if (hit) { if (m.tac !== 'home') { m.tac = 'home'; S.forEach((o, k) => { o._sal = null; post(o, sg.base.x - 60 + (k % 5) * 26, sg.base.y + (k % 7 - 3) * 34); }); } return; }
+    if (hole) { const y = cl(hole.yc, F.y0 + 30, F.y1 - 30), x = LX(L0, y), inn = opp.filter(o => o.x > x + 30).length, L1 = sg.lines[1]; if (inn > S.length * 0.8 && m.tac !== 'back') { m.tac = 'back'; const bx = L1 ? LX(L1, y) + 100 : sg.base.x - 120; S.forEach((o, k) => post(o, bx + (k % 4) * 30, cl((L1 ? 862 : sg.base.y) + (k % 9 - 4) * 40, F.y0 + 20, F.y1 - 20))); } else if (m.tac !== 'plug' && m.tac !== 'back') { m.tac = 'plug'; S.filter(o => o._cg < 2 || S.length < 12).forEach((o, k) => post(o, x + 74 + Math.floor(k / 6) * 34, y + (k % 6 - 2.5) * 30)); } return; }
+    { const lad = L0.P.find(p => p.hp > 0 && p.lad && p.lad.es === 'set' && p.lad.hp > 0); if (lad && m.ld !== lad) { m.ld = lad; const y = cl(lad.lad.y, F.y0 + 30, F.y1 - 30), x = LX(L0, y) + 96; S.filter(o => !o._sal).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 8).forEach((o, k) => post(o, x + Math.floor(k / 4) * 34, y + (k % 4 - 1.5) * 32)); } }
+    if (M.salT > G.t || !(c.ph === 'wave') || M.inner || pl === 'wall') return; const g = gateOf(c); if (!g || g.op) return; const gy = cl(g.yc, F.y0 + 20, F.y1 - 20), gx = LX(g.L, gy), out = opp.filter(o => o.x < LX(g.L, o.y) + 20 && Math.hypot(o.x - gx, (o.y - gy) * 1.4) < 340), eng = M.eng.filter(e => M.mine === 0 && e.hp > 0 && e.st !== 'dead' && Math.hypot(e.x - gx, (e.y - gy) * 1.4) < 300), n = meleeOf(c, i).length, mass = opp.filter(o => o.x < gx + 20 && gx - o.x < 1500).length; if (n < 6) return;
+    const nearG = opp.some(o => o.x < gx + 20 && Math.hypot(o.x - gx, (o.y - gy) * 1.4) < 380); if (nearG) m.idle = G.t; else if (!m.idle) m.idle = G.t; if (mass > 5 && G.t - m.idle > 900 && G.t - m.idle < 1e6 && m.bold >= 0.1 && m.int < 88 && r > 0.45) { m.idle = G.t + 1200; const k = SGM.sally(c, i, 1); if (k) K().note((i ? '敵軍' : '我軍') + '出城追擊'); return; }
+    if (mass > S.length * (m.bold > 0.5 ? 1 : 0.7)) return;
+    const go = m.bold < -0.3 ? r >= 1.5 && out.length > 0 && out.length <= n * 0.6 : r >= 1.15 ? out.length > 0 || eng.length > 0 || (m.bold > 0.5 && opp.some(o => gx - o.x < 620)) : r >= 0.75 && ((out.length > 0 && out.length <= 4) || (eng.length > 0 && out.length <= 5));
+    if (go) { const k = SGM.sally(c, i); if (k) K().note((i ? '敵軍' : '我軍') + '打開城門，派兵出擊'); } };
 
 
   SGM.ours = c => ours(c); SGM.hurtOurs = (c, o, d, src) => hurtOurs(c, o, d, src);
@@ -8859,35 +9237,37 @@ G.TK = G.TK || {};
   function hurtOurs(c, o, d, src) { if (!o || d <= 0) return; if (o === H) return G.hurtHero(d, src ? src.x : H.x);
     if (c.units.includes(o)) return I().hurtUnit(o, d, src); if (G.MALLY && G.MALLY.list.includes(o)) return G.MALLY.hurt(o, d, src); if (G.PARTY && G.PARTY.list.includes(o)) return G.PARTY.hurt(o, d, src ? src.x : o.x, src);
     if (o.eng) { o.hp -= d; o.fl = 10; o.hitT = 14; if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; o.t = 0; } return; }
-    if (o.tkInv > G.t) return; if (K().XD) d = K().XD; else if (src && src.tks && o.tks && K().TKS) d = K().TKS.dmg(src, o.tks); o.hp = Math.max(0, o.hp - d * (o.tkSh > G.t ? 0.6 : 1)); o.flash = 8; }
+    if (o.tkInv > G.t) return; if (K().XD) d = K().XD; else if (src && src.tks && o.tks && K().TKS) d = K().TKS.dmg(src, o); d = K().preHit(o, d * (o.tkSh > G.t ? 0.6 : 1)); if (!d) return; o.hp = Math.max(0, o.hp - d); o.flash = 8; K().aftHit(src && src.tks ? src : null, o, d); }
+  SGM.tgtOf = (c, o) => tgtOf(c, o);
   const tgtOf = (c, o) => ({ get x() { return o.x; }, get y() { return o.y; }, r: 14, u: c.units.includes(o) ? o : null, hero: o === H ? 1 : 0, alive: () => (o === H ? H.hp > 0 : o.hp > 0 && o.st !== 'dead'), hurt: (d, e) => hurtOurs(c, o, d * (o.eng ? 1.5 : 1), e) });
 
 
   SGM.step = function (c) { const M = c.sgm, sg = M.sg, F = M.F; if (c.done) return; M.S.t = G.t; SGM.clampAll(c); if (c.ph === 'prep') return; M.t0++;
-    for (const L of sg.lines) for (const p of L.P) { if (p.fl > 0) p.fl--; if (p.ge) { if (p.ge._px === undefined) { p.ge._px = p.ge.x; p.ge._py = p.ge.y; } p.ge.x = p.ge._px; p.ge.y = p.ge._py; if (p.ge.hp < p.hp) { p.hp = Math.max(0, p.ge.hp); p.fl = 16; } if ((p.ge.st === 'dead' || p.hp <= 0) && p.poly) breach(c, p); } }
+    for (const L of sg.lines) for (const p of L.P) { if (p.fl > 0) p.fl--; if (p.ge) { if (p.ge._px === undefined) { p.ge._px = p.ge.x; p.ge._py = p.ge.y; } p.ge.x = p.ge._px; p.ge.y = p.ge._py; if (p.ge.hp < p.hp) { p.hp = Math.max(0, p.ge.hp); p.fl = 16; } if ((p.ge.st === 'dead' || p.hp <= 0) && (p.poly || p.op)) { p.op = 0; breach(c, p); } } if (p.op) gateStep(c, p); }
     for (const b of sg.B) { if (b.ge) { if (b.ge._px === undefined) { b.ge._px = b.ge.x; b.ge._py = b.ge.y; } b.ge.x = b.ge._px; b.ge.y = b.ge._py; if (b.ge.hp < b.hp) { b.hp = Math.max(0, b.ge.hp); b.fl = 16; } if ((b.ge.st === 'dead' || b.hp <= 0) && b.hp > 0) killB(c, b); else if (b.ge.st === 'dead' && b.poly) killB(c, b); }
       if (b.kst) { b.hp = b.kst.hp > 0 ? b.kst.hp / b.kst.hpMax * b.max : 0; } if (b.fl > 0) b.fl--; }
     if (M.mine === 0) { for (const b of sg.B) bldStep(c, b);
       if (G.t % 20 === 0) { let al = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length; while (c.spawnQ.length && al < (K().cap ? K().cap() : 36)) { const q = c.spawnQ.shift(), r = q.r || c.M.routes[0], x = Array.isArray(r.x) ? R(r.x[0], r.x[1]) : r.x, y = Array.isArray(r.y) ? R(r.y[0], r.y[1]) : r.y; if (I().spawnFoe(c, q.t, x, y, q)) al++; } } }
-    for (const e of M.eng) engStep(c, e); if (M.cmdCd && M.cmdCd.fix > 0) M.cmdCd.fix--; if (sg.buyCd > 0) sg.buyCd--; if (sg.dbuyCd > 0) sg.dbuyCd--; try { aiCmd(c); } catch (x) { console.warn('tk sg ai', x); }
+    for (const e of M.eng) engStep(c, e); if (M.cmdCd && M.cmdCd.fix > 0) M.cmdCd.fix--; if (sg.buyCd > 0) sg.buyCd--; if (sg.dbuyCd > 0) sg.dbuyCd--; try { aiCmd(c, 1 - M.mine); if (c.tk.watch) aiCmd(c, M.mine); } catch (x) { console.warn('tk sg ai', x); }
 
     if (M.mine === 0) { const B = sg.base, near = o => Math.hypot(o.x - B.x, (o.y - B.y) * 1.4) < B.r;
       if (sg.B.some(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot')) M.cap = Math.max(0, M.cap - 1);
-      else { const a = ours(c).some(near), dd = G.E.some(e => e.kz && !e.wo && e.st !== 'dead' && near(e)); if (a && !dd) M.cap++; else if (dd) M.cap = Math.max(0, M.cap - 2); }
+      else { const a = ours(c).some(near), dd = G.E.some(e => e.kz && !e.wo && e.st !== 'dead' && near(e)); M.capR = dd ? 1 : 0; if (a && !dd) M.cap++; else if (dd) M.cap = Math.max(0, M.cap - 2); }
       if (M.cap >= B.need) return I().win(c, '攻陷本丸'); if (M.t0 >= M.tmax) return I().lose(c, '攻城時間到'); }
     else if (M.t0 >= M.tmax) return I().win(c, '守住城池'); };
-  SGM.obj = function (c) { const M = c.sgm; if (c.ph === 'prep') return '布陣（' + Math.ceil(c.T / 60) + ' 秒）'; const s = Math.max(0, Math.ceil((M.tmax - M.t0) / 60)), t = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    if (M.mine === 1) return '守城　剩 ' + t; const left = M.sg.B.filter(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot').length;
-    return '攻城　剩 ' + t + (left ? '・設施 ' + left + ' 座' : '・佔領 ' + Math.round(M.cap / M.sg.base.need * 100) + '%'); };
+  SGM.obj = function (c) { const M = c.sgm; if (c.ph === 'prep') return '布陣（' + Math.ceil(c.T / 60) + ' 秒）'; if (M.mine === 1) return ''; const left = M.sg.B.filter(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot').length;
+    return left ? '設施剩 ' + left + ' 座' : '佔領本丸 ' + Math.round(M.cap / M.sg.base.need * 100) + '%' + (M.capR ? '　敵軍在圈內' : ''); };
 
 
-  function bldStep(c, b) { if (b.hp <= 0) return; b.cd = (b.cd || 0) - 1; const ref = I().refAtk(c) * (b.pw || 1), L = () => ours(c).concat(c.sgm.eng.filter(e => e.hp > 0 && e.st !== 'dead'));
+  SGM.near = function (c, o, k, r) { if (!c || !c.sgm || c.sgm.mine !== 0 || !o) return null; const N = o._nb && o._nb.c === c && G.t - o._nb.t < 15 && G.t >= o._nb.t ? o._nb : (o._nb = { c, t: G.t }); if (N[k] !== undefined) return N[k]; let b0 = null, bd = r; for (const b of c.sgm.sg.B) { if (b.k !== k || b.hp <= 0) continue; const d = Math.hypot(b.x - o.x, (b.y - o.y) * 1.4); if (d < bd) { bd = d; b0 = b; } } return (N[k] = b0); };
+
+  function bldStep(c, b) { if (b.hp <= 0) return; b.cd = (b.cd || 0) - 1; const T1 = (c.tk.tv || [])[1] || {}, T0 = (c.tk.tv || [])[0] || {}, ref = I().refAtk(c) * (b.pw || 1), L = () => ours(c).concat(c.sgm.eng.filter(e => e.hp > 0 && e.st !== 'dead'));
     const near = r => { let best = null, bd = r; for (const o of L()) { const d = Math.hypot(o.x - b.x, (o.y - b.y) * 1.4); if (d < bd) { bd = d; best = o; } } return best; };
-    if (b.k === 'tower' && b.cd <= 0) { const o = near(440); b.cd = 70; if (o) { b.shot = G.t; I().tracer(b.x, b.y - 90, o.x, o.y - 20, 'arrow'); setTimeout(() => hurtOurs(c, o, ref * 0.9, b), 200); } }
-    else if (b.k === 'cannon' && b.cd <= 0) { const o = near(700); b.cd = 360; if (o) { b.shot = G.t; const tx = o.x, ty = o.y; I().tracer(b.x - 30, b.y - 30, tx, ty - 10, 'gun'); setTimeout(() => { if (!c.sgm || c.done) return; G.FX.push({ k: 'dust', x: tx, y: ty, t: 0, life: 24 }); SC.shake = Math.max(SC.shake || 0, 5); for (const q of L()) if (Math.hypot(q.x - tx, (q.y - ty) * 1.4) < 80) hurtOurs(c, q, ref * 4, b); }, 500); } }
-    else if (b.k === 'oil' && b.cd <= 0 && near(70)) { b.cd = 900; b.shot = G.t; G.FX.push({ k: 'dust', x: b.x, y: b.y, t: 0, life: 30 }); if (G.PFXN && G.PFXN.fireField) G.PFXN.fireField(b.x, b.y, 0.8, 90); for (const q of L()) if (Math.hypot(q.x - b.x, (q.y - b.y) * 1.4) < 70) hurtOurs(c, q, ref * 3, b); }
+    if (b.k === 'tower' && b.cd <= 0) { const o = near(440); b.cd = Math.round(70 * (1 - (T1.towerCd || 0))); if (o) { b.shot = G.t; I().tracer(b.x, b.y - 90, o.x, o.y - 20, 'arrow'); K().later(12, () => hurtOurs(c, o, ref * 0.9, b)); } }
+    else if (b.k === 'cannon' && b.cd <= 0) { const o = near(700); b.cd = 360; if (o) { b.shot = G.t; const tx = o.x, ty = o.y; I().tracer(b.x - 30, b.y - 30, tx, ty - 10, 'gun'); K().later(30, () => { if (!c.sgm || c.done) return; G.FX.push({ k: 'dust', x: tx, y: ty, t: 0, life: 24 }); SC.shake = Math.max(SC.shake || 0, 5); for (const q of L()) if (Math.hypot(q.x - tx, (q.y - ty) * 1.4) < 80) hurtOurs(c, q, ref * 4 * (1 + (T1.cannonDmg || 0)), b); }); } }
+    else if (b.k === 'oil' && b.cd <= 0 && near(70)) { b.cd = 900; b.shot = G.t; G.FX.push({ k: 'dust', x: b.x, y: b.y, t: 0, life: 30 }); if (G.PFXN && G.PFXN.fireField) G.PFXN.fireField(b.x, b.y, 0.8, 90); for (const q of L()) if (Math.hypot(q.x - b.x, (q.y - b.y) * 1.4) < 70) if (!T0.fireImm) hurtOurs(c, q, ref * 3 * (1 + (T1.fireDmg || 0)), b); }
     else if ((b.k === 'abatis' || b.k === 'caltrop') && G.t % 60 === 0) { for (const q of L()) if (!q.eng && Math.hypot(q.x - b.x, (q.y - b.y) * 1.4) < 50) hurtOurs(c, q, ref * 0.5, b); }
-    else if ((b.k === 'ricepile' || b.k === 'depot') && G.t % 60 === 0) { const r = b.k === 'ricepile' ? 200 : 300, k = b.k === 'ricepile' ? 0.02 : 0.005; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < r) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * k); } }
+    else if ((b.k === 'ricepile' || b.k === 'depot') && G.t % 60 === 0) { const r = b.k === 'ricepile' ? 200 : 300, k = (b.k === 'ricepile' ? 0.02 * (b.pw || 1) : 0.005) * (1 + (T1.healK || 0)); for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < r) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * k); } }
 
 
   function aheadLine(sg, x, y) { return sg.lines.filter(L => LX(L, y) > x + 10 && L.P.some(p => p.hp > 0)).sort((a, b) => a.x - b.x)[0] || null; }
@@ -8896,7 +9276,7 @@ G.TK = G.TK || {};
   function engStep(c, e) { if (e.es === 'set' && e.hp > 0 && e.st !== 'dead') e.st = 'set';     if (e._px !== undefined) { e.x = e._px; e.y = e._py; } e.kb = 0;
     try { engStep0(c, e); } finally { e._px = e.x; e._py = e.y; } }
   function engStep0(c, e) { e.t = (e.t || 0) + 1; if (e.fl > 0) e.fl--; if (e.hp <= 0 || e.st === 'dead' || e.st === 'set') { e.mv = 0; return; }
-    const M = c.sgm, sg = M.sg, F = M.F, E = C().eng[e.k] || {}, mine = M.mine === 0, epw = (1 + 0.25 * ((e.lv || 1) - 1)) * (e.br ? 1.2 : 1), dmg = (E.dmg || 0) * M.HPF * epw;
+    const M = c.sgm, sg = M.sg, F = M.F, E = C().eng[e.k] || {}, mine = M.mine === 0, tvA = k => ((c.tk.tv || [])[mine ? 0 : 1] || {})[k] || 0, epw = (1 + 0.25 * ((e.lv || 1) - 1)) * (e.br ? 1.2 : 1) * (1 + tvA('engDmg')) * (e.k === 'cannon' ? 1 + tvA('cannonDmg') : 1), dmg = (E.dmg || 0) * M.HPF * epw;
     const side0 = () => mine ? ours(c) : G.E.filter(q => q.kz && !q.wo && q.st !== 'dead');
     if (e.k === 'cart') { const L = side0(); const ax = L.length ? L.reduce((a, u) => a + u.x, 0) / L.length - 160 : e.x; moveEng(c, e, Math.max(F.x0, ax), (F.y0 + F.y1) / 2, E.sp || 0.9);
       if (L.length >= 3 && L.reduce((a, u) => a + u.hp / (u.hpMax || u.max || 1), 0) / L.length < (E.at || 0.55)) { for (const u of L) u.hp = Math.min(u.hpMax || u.max, u.hp + (u.hpMax || u.max) * (E.heal || 0.35) * epw); e.st = 'dead'; e.used = 1; e.hp = 0; G.UI.toast('輜重車：全軍補給'); }
@@ -8904,7 +9284,7 @@ G.TK = G.TK || {};
     if (e.k === 'ram') { let L = sg.lines.filter(l => LX(l, e.y) > e.x + 10 && l.P.some(p => p.g && p.hp > 0)).sort((a, b) => a.x - b.x)[0], g = L && L.P.find(p => p.g && p.hp > 0);
       if (!g) { L = aheadLine(sg, e.x, e.y); if (L) { let bd = 1e9; for (const p of L.P) if (p.hp > 0 && !p.t) { const d = Math.abs(p.yc - e.y); if (d < bd) { bd = d; g = p; } } } }
       if (!g) { e.mv = 0; return; }
-      if (moveEng(c, e, LX(L, g.yc + 40) - (g.hw || 20) - 30, cl(g.yc + 40, F.y0, F.y1), E.sp || 0.7)) { if (--e.cd <= 0) { e.cd = E.cd || 120; e.hitT = 14; hurtPiece(c, g, dmg * (E.wallK || 1)); SC.shake = Math.max(SC.shake || 0, 4); G.FX.push({ k: 'dust', x: LX(L, g.yc), y: g.yc + 20, t: 0, life: 18 }); } } return; }
+      if (moveEng(c, e, LX(L, g.yc + 40) - (g.hw || 20) - 30, cl(g.yc + 40, F.y0, F.y1), E.sp || 0.7)) { if (--e.cd <= 0) { e.cd = E.cd || 120; e.hitT = 14; hurtPiece(c, g, EW(c, dmg, e) * (E.wallK || 1)); SC.shake = Math.max(SC.shake || 0, 4); G.FX.push({ k: 'dust', x: LX(L, g.yc), y: g.yc + 20, t: 0, life: 18 }); } } return; }
     if (e.k === 'ladder') { const L = aheadLine(sg, e.x, e.y); if (!L) { e.mv = 0; return; }
       if (!e.p || e.p.hp <= 0 || (e.p.lad && e.p.lad !== e) || e.p.L !== L) { e.p = null; let bd = 1e9; for (const p of L.P) { if (p.g || p.t || p.hp <= 0 || p.lad) continue; const y = cl(e.y, p.top + 20, p.bot - 20); if (y < F.y0 || y > F.y1) continue; const d = Math.abs(y - e.y); if (d < bd) { bd = d; e.p = p; } } }
       if (!e.p) { e.mv = 0; return; } const ty = cl(e.y, Math.max(e.p.top + 20, F.y0), Math.min(e.p.bot - 20, F.y1));
@@ -8913,8 +9293,8 @@ G.TK = G.TK || {};
         if (!e.tg) { let bd = 1e9; for (const b of sg.B) if (b.hp > 0) { const d = Math.abs(b.x - e.x); if (d < bd) { bd = d; e.tg = b; } } } }
       const t = e.tg; if (!t) { e.mv = 0; return; } const tx = t.L ? LX(t.L, cl(e.y, t.top + 20, t.bot - 20)) : t.x, ty = t.L ? cl(e.y, t.top + 20, t.bot - 20) : t.y;
       if (tx - e.x > (E.rng || 700)) { moveEng(c, e, tx - (E.rng || 700) * 0.9, e.y, E.sp || 0.6); return; } e.mv = 0;
-      if (--e.cd <= 0) { e.cd = E.cd || 240; e.hitT = 20; I().tracer(e.x + 30, e.y - 30, tx, ty - 20, 'gun'); setTimeout(() => { if (!c.sgm || c.done) return; G.FX.push({ k: 'dust', x: tx, y: ty, t: 0, life: 26 }); if (G.VX && G.VX.s2) G.VX.s2('fx_debris', { x: tx, y: ty - 20, k: 1, life: 26 }); SC.shake = Math.max(SC.shake || 0, 5);
-          if (t.L) hurtPiece(c, t, dmg); else { t.hp -= dmg; t.fl = 16; if (t.ge) t.ge.hp = Math.max(0, t.hp); if (t.kst) { t.kst.hp -= dmg * t.kst.hpMax / t.max; if (t.kst.hp <= 0) I().breakStruct(c, t.kst); } if (t.hp <= 0) killB(c, t); } }, 450); } } }
+      if (--e.cd <= 0) { e.cd = E.cd || 240; e.hitT = 20; I().tracer(e.x + 30, e.y - 30, tx, ty - 20, 'gun'); K().later(27, () => { if (!c.sgm || c.done) return; G.FX.push({ k: 'dust', x: tx, y: ty, t: 0, life: 26 }); if (G.VX && G.VX.s2) G.VX.s2('fx_debris', { x: tx, y: ty - 20, k: 1, life: 26 }); SC.shake = Math.max(SC.shake || 0, 5);
+          if (t.L) hurtPiece(c, t, EW(c, dmg, e)); else { const dm9 = EB(c, dmg); t.hp -= dm9; t.fl = 16; if (t.ge) t.ge.hp = Math.max(0, t.hp); if (t.kst) { t.kst.hp -= dm9 * t.kst.hpMax / t.max; if (t.kst.hp <= 0) I().breakStruct(c, t.kst); } if (t.hp <= 0) killB(c, t); } }); } } }
 
 
   const geo = () => { const Z = SC.zoom(), cam = SC.cam; return { k: 1, F: TK.LIVE.S.F, toS: (x, y) => [x, y], fromS: (x, y) => [cam.x + (x - G.LW / 2) / Z, cam.y + (y - G.LH / 2) / Z], depth: y => SC.depth(y) }; };
@@ -9109,6 +9489,7 @@ G.TK = G.TK || {};
     { const LN = cg.lanes(id); LN.seg.forEach(([u0, v0, u1, v1], n) => { if (n % 3 !== 1) return; const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2, t1 = u0 === u1 ? [mu - 0.5, mv] : [mu, mv - 0.5], t2 = u0 === u1 ? [mu + 0.5, mv] : [mu, mv + 0.5];    
       if ([t1, t2].some(([a, b]) => bAt[cg.key(a, b)] !== undefined || H.has(cg.key(a, b)) || cg.terAt(id, a, b))) return; prop(sea === 3 ? 'prop_stone_1' : 'prop_lantern_row', mu, mv, { sc: 0.75 }); }); }
     const bTiles = k2 => (x.b || []).map(b => b && b.k === k2 && b.t && !(b.off > S().t) ? cg.unkey(b.t) : null).filter(Boolean);
+    const hidK = (mx, my) => my < 864 && my > 864 - 300 && Math.abs(mx - 1440) < 300 && my + 26 > 864 - 144 - (300 - Math.abs(mx - 1440)) * 0.5 - 20;    
     const lowSec = x.o && sec < 30, ruin = new Set(lowSec ? HS.filter((h, n) => n % 3 === 1) : []);
     for (let i = 0; i < NN(); i++) for (let j = 0; j < NN(); j++) { const d = cg.d(i, j); if (d <= 1 || WT.has(cg.key(i, j))) continue; const k = cg.key(i, j), [mx, my] = cg.pos(i, j), t = cg.terAt(id, i, j);
       if (t && t !== 'lake') { L.push({ y: my - 1, f: () => put(q, terName(ter, t, i, j, 0, sea), mx, my) }); if (t !== 'hill') continue; }
@@ -9120,14 +9501,14 @@ G.TK = G.TK || {};
         const zid = (l || qq).z, z = ZO.of(zid) || {}, lv = l ? l.lv : 1, [cx2, cy2] = cg.pos(i + 0.5, j + 0.5), [, by2] = cg.pos(i + 1, j + 1), dorm = l && !ZO.active(x, zid), up = TK.qs(x).some(o => o.k === 'lm' && o.z === zid && o.to > 1);
         L.push({ y: by2, f: () => { const n2 = 'city_lm_' + zid + '_' + st + '_' + lv, k1 = Object.keys(z.need || {})[0] || 'ichi';
           if (qq) put(q, 'site_scaffold', cx2, cy2, { sc: 1.9 }); else if (!put(q, n2, cx2, cy2, { al: dorm ? 0.55 : undefined, hits, hk: k })) { put(q, bName(k1, st, Math.max(1, lv * 2 - 1)), cx2, cy2, { sc: 1.75, al: dorm ? 0.55 : undefined }); }
-          if (up) put(q, 'site_scaffold', cx2 + 60, cy2, { al: 0.9 }); const w2 = 300 * q.z, X0 = sx(q, cx2), Y0 = sy(q, cy2); hits.push([[X0 - w2 / 2, Y0 - w2 * 0.6, w2, w2 * 0.75], k]);
+          if (up) put(q, 'site_scaffold', cx2, cy2, { sc: 1.5 }); const w2 = 300 * q.z, X0 = sx(q, cx2), Y0 = sy(q, cy2); hits.push([[X0 - w2 / 2, Y0 - w2 * 0.6, w2, w2 * 0.75], k]);
           if (q.z >= 0.3 || p.sel === k) PL.push(() => plaque(q, cx2, cy2 + 60, z.ln || '', qq ? 0 : lv, qq || up ? 'work' : null, p.sel === k)); } }); continue; }
       if (bi === -3) { const fq = (x.ft || []).find(q => q.t === k), fe = ((D().N.city || {}).feat || {})[fq.id] || [''], fn = 'city_feat_' + fq.id; used.add(k);    
         L.push({ y: my, f: () => { if (ci(fn)) { put(q, fn, mx, my - lift, { hits, hk: k }); fxL(q, fn, mx, my - lift); } else { const w = 200 * q.z, X0 = sx(q, mx), Y0 = sy(q, my + 30 - lift); if (M().feat(fq.id, X0, Y0, w)) hits.push([[X0 - w * 0.4, Y0 - w * 0.55, w * 0.8, w * 0.6], k]); }
           if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, fe[0], 0, null)); } }); continue; }
       if (bi !== undefined) { const qt = bi === -2 ? TK.qTile(x, k) : null, b = bi === -2 ? { k: qt ? qt.b : 'ichi', lv: 1, nw: 1 } : x.b[bi], ing = bi === -2 || !!TK.qBld(x, bi), off = b.off > S().t; used.add(k);
         L.push({ y: my, f: () => { if (b.nw) put(q, 'site_scaffold', mx, my - lift, { hits, hk: k }); else { const fl = b.k === 'minato' && portFlip(id, i, j); put(q, bName(b.k, st, b.lv), mx, my - lift, { hits, hk: k, fl, al: off ? 0.6 : undefined }); if (ing) put(q, 'site_scaffold', mx, my - lift, { al: 0.9 }); }
-          if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + 26, D().N.bld[b.k].n, b.nw ? 0 : b.lv, ing ? 'work' : null, p.sel === k)); } }); continue; }
+          if (q.z >= 0.42 || p.sel === k) PL.push(() => plaque(q, mx, my + (hidK(mx, my) ? -78 : 26), D().N.bld[b.k].n, b.nw ? 0 : b.lv, ing ? 'work' : null, p.sel === k)); } }); continue; }
       if (isR(i, j)) continue;
       if (H.has(k)) { used.add(k); if (ruin.has(k)) { prop('prop_shack', i + 0.1, j + 0.1); prop('prop_refugee', i + 0.3, j - 0.15); continue; }
         const hz = cg.houseType ? cg.houseType(x, i, j) : null, hn = hz && ci('city_house_' + hz + '_' + st + '_' + ht) ? 'city_house_' + hz + '_' + st + '_' + ht : 'city_house_' + st + '_' + ht;    
@@ -9135,7 +9516,7 @@ G.TK = G.TK || {};
       else L.push({ y: my, f: () => put(q, 'lot_stake', mx, my - lift, { hits, hk: k }) }); }
      
     L.push({ y: 864 + 1, f: () => { const r = put(q, 'city_keep_' + st + '_' + Math.max(1, Math.min(5, hm)), 1440, 864);    
-      if (TK.qBld(x, -1)) put(q, 'site_scaffold', 1440 + 150, 864 + 40, { sc: 1.5, al: 0.95 });
+      if (TK.qBld(x, -1)) put(q, 'site_scaffold', 1440, 864 - 60, { sc: 1.62 });    
       if (q.z >= 0.3 || p.sel === CK()) PL.push(() => plaque(q, 1440, 864 + 112, '本丸', hm, TK.qBld(x, -1) ? 'work' : null, true)); p._keepTop = r ? r[1] : sy(q, 600); } });
     LI.push([1440, 760, 2]);
      
@@ -9294,6 +9675,7 @@ G.TK = G.TK || {};
     switch (e.k) { case 'dev': return [e.hn, e.hn + ' 前往開發' + TK.DEV[e.item][0]]; case 'jb': return [e.hn, e.hn + '　' + (e.big ? '大成功　' : '') + e.r]; case 'bst': return [null, B(e.b) + ' 開工']; case 'ust': return [null, B(e.b) + ' 升級到 Lv' + e.to + '，開工'];
       case 'back': return [e.hn, e.hn + ' 歸隊'];
       case 'arrive': return [e.hn, e.hn + ' 調任到任'];
+      case 'rin': return [e.hn, e.hn + ' 來到城裡'];
       case 'done': return [null, RQ(q) + ' 完工']; case 'lord': return [e.hn, e.hn + ' 就任城主']; case 'store': return [null, '倉庫放不下　' + Object.keys(e.lost || {}).map(r => TK.RN[r] + ' ' + e.lost[r]).join('、') + ' 損失']; case 'lordP': return [e.hn, e.hn + ' 依約就任城主']; case 'lordX': return [e.hn, '答應 ' + e.hn + ' 的城主沒兌現，忠誠 −15']; case 'unpaid': return [null, '兵餉發不出來，士兵逃走、治安下降']; case 'rew': return [null, '賞賜百姓　' + TK.RN[e.res] + ' ' + e.c + '，治安 +' + e.g]; case 'rec': return [null, '徵兵　' + TK.ttName(e.tt) + ' ' + e.n + ' 隊'];
       case 'trn': return [e.hn, e.hn + ' 訓練' + TK.ttName(e.tt)]; case 'fort': return [e.hn, e.hn + ' 加強城防' + (e.lv ? '，城防 Lv' + e.lv : '')]; case 'demo': return [null, B(e.b) + ' 拆除'];
       case 'mv': return [null, e.sw ? B(e.b) + '與' + B(e.sw) + '互換位置' : B(e.b) + ' 移建']; case 'clr': return [null, '開墾' + ((CG().TN || {})[e.t] || '') + (e.rr ? '，' + TK.RN[e.rr] + ' +' + e.rv : '')]; case 'lmfn': return [null, e.s]; case 'lmst': return [null, ((TK.ZONE && TK.ZONE.of(e.z)) || {}).ln + ' 開工']; case 'w': return [null, X.repTxt(e.e)];
@@ -9826,14 +10208,11 @@ G.TK = G.TK || {};
         const k0 = r.slots[p.slot], nk = op.k, bad = up ? (!k0 || C.lvOf(n, k0) >= 3) : false;
         CARD.split({ scene: 'hall', cul: cul(n), title: up ? '強化招式' : '替換招式', seal: up ? '強' : '換', sub: n + '　Lv ' + h.lv, head: up ? '選擇要強化的招式' : '選擇要放的格子', rows, sel: p.slot, onSel: i => { p.slot = i; }, det: p.det, onDet: v => { p.det = v; }, lwk: 0.56, noX: 1,
           right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n + '　Lv ' + h.lv,
-          detail: (x2, y, w, hh) => { const fw = Math.min(110, w * 0.34), fh = fw * 1.4; if (up) { if (k0) face(x2, y, fw, fh, { name: C.nm(n, k0), lv: ROM[Math.min(3, C.lvOf(n, k0) + 1)], tag: '強化', fr: 'up', ci: catN(n, k0) }); }
-              else face(x2, y, fw, fh, { name: C.nm(n, nk), lv: '壹', tag: '新招', fr: uk ? 'u' : 'n', ci: catN(n, nk) });
-              const tx = x2 + fw + 14, tw = w - fw - 14; let yy = y + 14;
-              if (up) { if (k0) { yy += wrap(C.nm(n, k0), tx, yy, tw, 16, INK, 1); yy += wrap(C.upTxt(n, k0), tx, yy, tw, 14, NAVY, 3); G.txt('只強化選中的一招', tx, yy + 4, 12, SUB, 'left', G.FONT_S, 800); } }
-              else { yy += wrap((k0 ? C.nm(n, k0) + ' ' + ROM[C.lvOf(n, k0)] + ' → ' : '') + C.nm(n, nk) + ' 壹', tx, yy, tw, 15, INK, 2);
-                const cdA = k0 ? C.cdS(n, k0) : null, cdB = C.cdS(n, nk); if (cdB != null) { G.txt('冷卻 ' + (cdA != null ? cdA + ' 秒 → ' : '') + cdB + ' 秒', tx, yy, 14, NAVY, 'left', G.FONT_S, 900); yy += 22; }
-                { const wt = C.what(n, nk); if (wt) yy += wrap(wt, tx, yy, tw, 14, INK, 2); } yy += wrap('壹 ' + C.lvTxt(n, nk, 1), tx, yy, tw, 13, SUB, 2);
-                if (k0) wrap(C.nm(n, k0) + '保留原等級，戰前可換回', tx, yy, tw, 12, '#8a5a12', 2); } },
+          detail: (x2, y, w, hh) => { const fw = Math.min(124, w * 0.44, (hh - 104) / 1.4), fh = fw * 1.4, tx = x2 + fw + 12, tw = w - fw - 12, lv0 = k0 ? C.lvOf(n, k0) : 0; let yy = y + 14;    
+              if (up) { if (!k0) return; face(x2, y, fw, fh, { name: C.nm(n, k0), lv: ROM[Math.min(3, lv0 + 1)], tag: '強化', fr: 'up', ci: catN(n, k0) }); yy += wrap(C.nm(n, k0), tx, yy, tw, 18, INK, 2) + 4; G.txt(lv0 >= 3 ? ROM[lv0] : ROM[lv0] + ' → ' + ROM[lv0 + 1], tx, yy, 17, RED, 'left', G.FONT_S, 900); yy += 26; if (C.cdS(n, k0) != null) G.txt('冷卻 ' + C.cdS(n, k0) + ' 秒', tx, yy, 14, SUB, 'left', G.FONT_S, 800);
+                yy = y + fh + 20; const ln = (a, s, col) => { G.txt(a, x2, yy, 13, SUB, 'left', G.FONT_S, 800); yy += wrap(s, x2 + 52, yy, w - 52, 16, col, 2, 21) + 7; }; ln('現在', C.lvTxt(n, k0, lv0) || '—', INK); if (lv0 < 3) ln('強化後', C.lvTxt(n, k0, lv0 + 1) || '—', '#2e6b3a'); }
+              else { face(x2, y, fw, fh, { name: C.nm(n, nk), lv: '壹', tag: '新招', fr: uk ? 'u' : 'n', ci: catN(n, nk) }); yy += wrap(C.nm(n, nk), tx, yy, tw, C.nm(n, nk).length > 4 ? 16 : 18, INK, 2) + 4; const cdA = k0 ? C.cdS(n, k0) : null, cdB = C.cdS(n, nk); if (cdB != null) { G.txt('冷卻 ' + (cdA != null && cdA !== cdB ? cdA + '→' : '') + cdB + ' 秒', tx, yy, 14, NAVY, 'left', G.FONT_S, 900); yy += 24; } if (k0) { G.txt('換下', tx, yy, 13, SUB, 'left', G.FONT_S, 800); G.txt(X.fit(C.nm(n, k0) + ' ' + ROM[lv0], tw, 14), tx, yy + 19, 14, '#8a5a12', 'left', G.FONT_S, 900); }
+                yy = y + fh + 20; const wt = C.what(n, nk); if (wt) yy += wrap(wt, x2, yy, w, 15, INK, 2, 20) + 5; yy += wrap(C.lvTxt(n, nk, 1), x2, yy, w, 15, '#2e6b3a', 2, 20) + 5; if (k0 && yy < y + hh - 6) wrap('換下的招保留等級', x2, yy, w, 13, '#8a5a12', 1); } },
           hint: up ? (bad ? (k0 ? '這招已滿級' : '空位不能強化') : C.nm(n, k0) + ' ' + ROM[C.lvOf(n, k0)] + ' → ' + ROM[C.lvOf(n, k0) + 1]) : (k0 ? '換下 ' + C.nm(n, k0) : '放進第 ' + (p.slot + 1) + ' 格'),
           backT: '返回', back: () => { p.step = 0; p.slot = null; },
           act: [up ? '確認強化' : '確認替換', () => { if (res(C.pick(n, o.id, up ? { i: p.i, k: k0 } : { i: p.i, slot: p.slot }))) { toast(n + (up ? ' 強化「' + C.nm(n, k0) + '」' : ' 習得「' + C.nm(n, nk) + '」')); p.step = 0; p.oid = null; } }, { off: bad, why: '這招不能強化' }] });
@@ -9849,8 +10228,9 @@ G.TK = G.TK || {};
       const hint = up ? (op.k ? C.upTxt(n, op.k) : '選一招在裝、未滿級的招式強化') : (C.what(n, op.k) + (C.cdS(n, op.k) != null ? '　冷卻 ' + C.cdS(n, op.k) + ' 秒' : ''));
       CARD.split({ scene: 'hall', cul: cul(n), title: uk ? '習得奧義' : '習得招式', seal: uk ? '奧' : '招', sub: n + '　Lv ' + h.lv + (more ? '　（另有 ' + more + ' 位）' : ''), lwk: 0.66, noX: 1, leftBody, sel: 0, rows: [],
         right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n + '　Lv ' + h.lv,
-        detail: (x2, y, w, hh) => { let yy = y + 10; yy += wrap(optName(n, op), x2, yy, w, 17, INK, 2) + 4; yy += wrap(hint, x2, yy, w, 13, NAVY, 3) + 4;
-          if (!up && op.k) { const c = C.card(n, op.k); for (let i = 1; i <= 3; i++) yy += wrap(ROM[i] + ' ' + C.lvTxt(n, op.k, i), x2, yy, w, 13, SUB, 2); }
+        detail: (x2, y, w, hh) => { let yy = y + 12; yy += wrap(optName(n, op), x2, yy, w, 19, INK, 2) + 6; if (!(up && !op.k)) yy += wrap(hint, x2, yy, w, 15, NAVY, 3, 21) + 6;
+          if (!up && op.k) for (let i = 1; i <= 3; i++) { G.txt(ROM[i], x2, yy, 15, i === 1 ? '#2e6b3a' : SUB, 'left', G.FONT_S, 900); yy += wrap(C.lvTxt(n, op.k, i), x2 + 22, yy, w - 22, 15, i === 1 ? '#2e6b3a' : SUB, 2, 20) + 4; }
+          if (up && !op.k) for (const k of r.slots) { if (!k) continue; const lv = C.lvOf(n, k); G.txt(C.nm(n, k), x2, yy + 4, 16, lv >= 3 ? SUB : INK, 'left', G.FONT_S, 900); G.txt(lv >= 3 ? '已滿級' : ROM[lv] + ' → ' + ROM[lv + 1], x2 + w, yy + 4, 15, lv >= 3 ? SUB : RED, 'right', G.FONT_S, 900); yy += 28; }
           if (!uk && r.slots.every(Boolean) && !up) G.txt('四格已滿：確認後選要換掉哪一招', x2, y + hh - 6, 12, '#8a5a12', 'left', G.FONT_S, 800); },
         hint: up ? '強化' : uk ? '學會後放進奧義格' : '新招', backT: '暫緩', back: () => { S().cards.defer = S().t; U.V.pnl = p.back || null; },
         act: [up ? '選擇強化' : uk ? '確認習得' : '確認', () => {
@@ -10050,7 +10430,7 @@ G.TK = G.TK || {};
   m('B07', '昇天槍', '長槍', '12', 'arc', 7, T3('把前方敵人挑起', '左右各挑一次', '再從上方釘下'), '往上挑刺，讓敵人浮空', (X, L) => { const up = (dx, wt) => X.at(wt, () => { X.m('yrtip', dx, 0.9, 1.9, { rot: -1.2, life: 20, s0: 0.5, gl: 0.2 }); X.m('ktS07', dx, 0.8, 1.6, { wipe: '-y', wd: 4, life: 18, s0: 1 }); X.bits('b.chip', X.x(dx), X.s.y, 4, { up: 2.6, p: 'earth' }); }); up(1.0, 0); X.at(3, () => front(X, 1.3, 1.5, L > 1 ? 0.5 : 1, { stun: 0.4 })); if (L > 1) { up(1.5, 9); X.at(12, () => front(X, 1.7, 1.6, L > 2 ? 0.2 : 0.5, { stun: 0.4 })); } if (L > 2) X.at(20, () => { const T = X.tg; fall(X, 'pSig', 1, { w: 2.4, rot: 1.35 * X.f, o: { lp: 0, rot: 1.35 }, dx: 0.2, T: 9, r: 1.6, W: 0.4, hit: 'b:pLit:2.0:30 b:eBImp:2.0:28', sh: 4 }); }); });
   m('B08', '破浪槍', '長槍', '08', 'dash', 8, T3('槍上帶浪往前刺', '浪更長', '浪頭撞開水花'), '海神的三叉戟，刺出一道浪', (X, L) => { const d = v3(L, 3.4, 4.8, 4.8), S = new Set(); X.c('pWat', fx(X, 0.3 + d / 2), X.s.y - 0.45 * X.h, d, { life: 28, s0: 0.9 }); for (let i = 1; i <= 4; i++) X.at(3 + i * 2, () => X.hit(fx(X, d * i / 4), X.s.y, 1.2, L > 2 ? 0.65 : 1, { once: S, kb: 0.4 })); if (L > 2) X.at(16, () => { X.b('wBurst', fx(X, d), X.s.y, 3.0, { life: 32 }); X.b('wSpl', fx(X, d - 1.2), X.s.y, 2.0, { life: 28 }); X.at(4, () => X.hit(fx(X, d - 0.3), X.s.y, 2.0, 0.4, { kb: 0.8 })); }); });
   m('B09', '槍雨', '長槍', '18', 'circle', 9, T3('落下四支槍', '落下八支槍', '最後一支巨槍落地'), '數不清的長槍從天而降', (X, L) => { const n = v3(L, 4, 8, 8), t = fall(X, 'pSig', n, { w: 2.4, o: { lp: 0 }, rot: 1.3, dx: 0.35, hy: 0.6, T: 11, gap: 3, R: 1.8, r: 1.2, W: L > 2 ? 0.6 : 1, hit: 'b:ktF06:1.3:18:0:silver', end: (x, y) => X.c('pSig', x, y - 0.85 * X.h, 2.4, { rot: 1.3, life: 30, s0: 1, fi: 1 }) }); if (L > 2) X.at(t + 6, () => fall(X, 'pSpear', 1, { w: 3.4, o: { lp: 0 }, rot: 1.35, dx: 0.3, hy: 1.1, T: 11, r: 2.2, W: 0.45, hit: 'b:pGung:3.6:40', sh: 6, h: { kb: 0.8 } })); });
-  m('B10', '槍陣', '長槍', '14', 'ring', 9, T3('四面刺出一圈槍', '刺兩圈', '收槍時光柱圍住四周'), '以自己為中心，槍尖往八方刺出', (X, L) => { const ring = (r, wt, W) => X.at(wt, () => { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, c = Math.cos(a), s9 = Math.sin(a) * 0.45; X.c('pTh', X.s.x + c * r * X.h, X.s.y - 0.4 * X.h + s9 * r * X.h, 1.9, { life: 20, f: c >= 0 ? 1 : -1, rot: Math.atan2(s9, Math.abs(c)), lay: s9 < 0 ? 'g' : 'o' }); } X.at(5, () => X.hit(X.s.x, X.s.y, r + 0.9, W, { kb: 0.5 })); }); ring(1.2, 0, L > 1 ? 0.5 : 1); if (L > 1) ring(2.0, 12, L > 2 ? 0.2 : 0.5); if (L > 2) X.at(26, () => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; X.b('pLit', X.s.x + Math.cos(a) * 2.3 * X.h, X.s.y + Math.sin(a) * 1.0 * X.h, 1.2, { life: 30, wt: i }); } X.at(8, () => X.hit(X.s.x, X.s.y, 3.0, 0.4)); X.shake(4); }); });
+  m('B10', '槍陣', '長槍', '14', 'ring', 9, T3('四面刺出一圈槍', '刺兩圈', '收槍時光柱圍住四周'), '以自己為中心，槍尖往八方刺出', (X, L) => { const ring = (r, wt, W) => X.at(wt, () => { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, c = Math.cos(a), s9 = Math.sin(a) * 0.45; X.c('pTh', X.s.x + c * r * X.h, X.s.y - 0.4 * X.h + s9 * r * X.h, 1.9, { life: 30, fo: 10, f: c >= 0 ? 1 : -1, rot: Math.atan2(s9, Math.abs(c)), lay: s9 < 0 ? 'g' : 'o' }); } X.at(5, () => X.hit(X.s.x, X.s.y, r + 0.9, W, { kb: 0.5 })); }); ring(1.2, 0, L > 1 ? 0.5 : 1); if (L > 1) ring(2.0, 12, L > 2 ? 0.2 : 0.5); if (L > 2) X.at(26, () => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; X.b('pLit', X.s.x + Math.cos(a) * 2.3 * X.h, X.s.y + Math.sin(a) * 1.0 * X.h, 1.2, { life: 30, wt: i }); } X.at(8, () => X.hit(X.s.x, X.s.y, 3.0, 0.4)); X.shake(4); }); });
   m('Bu1', '永恆之槍', '長槍', '18', 'ultS', 32, T3('巨大的神槍從天落下', '衝擊範圍變大', '落地後八方再竄出神光'), '奧丁的永恆之槍，投出去一定會中', (X, L) => { const T = X.tg, w = v3(L, 4.2, 5.4, 5.4); X.g('uSig', T.x, T.y, 3.2, { life: 50, sy: 0.4, s0: 0.3, sd: 16 }); X.gather('b.star', 10, 20, 1.2, { p: 'gold' }); X.at(16, () => { X.c('pSpear', T.x, T.y - 4 * X.h, w, { rot: 1.4, life: 14, s0: 1, fo: 1, gl: 0.5, at: t => [T.x - X.f * (1 - t / 13) * 1.2 * X.h, T.y - (0.9 + 4.6 * (1 - t / 13)) * X.h] }); X.at(13, () => { X.b('pGung', T.x, T.y, w, { life: 48 }); X.g('eSlam', T.x, T.y, w * 0.8, { life: 40 }); X.hit(T.x, T.y, w * 0.55, L > 2 ? 0.65 : 1, { kb: 1, n: 12 }); X.shake(8); }); }); if (L > 2) X.at(44, () => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; X.b('pGr', T.x + Math.cos(a) * 2.2 * X.h, T.y + Math.sin(a) * 1.0 * X.h, 0, { h: 2.6 * X.h, wt: i * 2, life: 28 }); } X.at(10, () => X.hit(T.x, T.y, 3.0, 0.4, { n: 12 })); }); });
   m('Bu2', '千槍亂刺', '長槍', '08', 'ultR', 30, T3('一口氣刺十二下', '刺二十下', '最後一擊打穿整條線'), '槍影密得像一面牆', (X, L) => { const n = v3(L, 12, 20, 20); for (let i = 0; i < n; i++) X.at(i * 2.5, () => { X.m(i % 3 ? 'yrbeam' : 'yrtip', 1.5 + X.rnd(-0.2, 0.3), 0.55 + X.rnd(-0.42, 0.42), 2.6, { wipe: 'x', wd: 3, life: 11, s0: 1, p: i % 2 ? X.p2 : X.p }); if (i % 3 === 0) { X.m('pHit', 2.5, 0.55 + X.rnd(-0.3, 0.3), 1.1, { life: 11, wt: 2 }); front(X, 2.0, 2.0, (L > 2 ? 0.6 : 1) / Math.ceil(n / 3), { n: 10 }); } if (i % 5 === 0) X.shake(2); }); if (L > 2) X.at(n * 2.5 + 8, () => { X.m('ymB2', 1.8, 0.55, 2.4, { wipe: 'x', life: 24 }); X.c('pTrail', fx(X, 3.4), X.s.y - 0.5 * X.h, 6.4, { life: 30, s0: 0.9, gl: 0.4 }); const S = new Set(); for (let i = 1; i <= 5; i++) X.at(i * 2, () => X.hit(fx(X, i * 1.2), X.s.y, 1.5, 0.45, { once: S, kb: 1 })); X.shake(6); }); });
   m('Bu3', '戰乙女之羽', '長槍', '18', 'ultS', 30, T3('六支羽槍落下', '十支羽槍', '光翼張開，再灑下光柱'), '希格倫的羽槍，從天上射向每一個敵人', (X, L) => { const n = v3(L, 6, 10, 10); X.b('lWing', X.s.x, X.s.y - 0.4 * X.h, 2.4, { life: 60 }); const t = fall(X, 'pGem', n, { wt: 10, w: 1.7, rot: 1.0, dx: 0.8, T: 11, gap: 4, R: 2.0, r: 1.3, W: L > 2 ? 0.65 : 1, hit: 'c:ktF09:1.6:16:0:dusk', h: { n: 8 } }); if (L > 2) X.at(t + 10, () => pil(X, 'pLit', 6, { w: 1.9, gap: 3, life: 34, r: 1.5, W: 0.45, hit: 'g:P24:2.0:30:0:gold', sh: 3 })); });
@@ -10474,4 +10854,4 @@ G.TK = G.TK || {};
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("436_tk_skillcards.js："+(e&&e.message));console.error("436_tk_skillcards.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[51,"401_tk_data.js"],[84,"402_tk_map.js"],[279,"403_tk_turn.js"],[490,"404_tk_city.js"],[643,"405_tk_army.js"],[783,"406_tk_war.js"],[1090,"407_tk_port.js"],[1144,"408_tk_kit.js"],[1198,"409_tk_battle.js"],[1638,"410_tk_tech.js"],[1747,"411_tk_ctrl.js"],[2035,"412_tk_hero.js"],[2286,"413_tk_ui.js"],[2979,"414_tk_battle_ui.js"],[3341,"416_tk_hero_ui.js"],[3559,"417_tk_diplo.js"],[3783,"418_tk_diplo_ui.js"],[3964,"420_tk_city_grid.js"],[4257,"421_tk_city_life.js"],[4557,"422_tk_explore.js"],[4692,"423_tk_intel.js"],[4796,"424_tk_rein.js"],[4866,"425_tk_deal.js"],[4968,"426_tk_nego.js"],[5191,"427_tk_wall.js"],[5247,"428_tk_job.js"],[5290,"430_tk_live.js"],[5489,"431_tk_kassen.js"],[7400,"432_tk_zone.js"],[7540,"433_tk_test.js"],[7595,"434_tk_news.js"],[7732,"435_tk_card.js"],[8709,"432_tk_siege.js"],[8937,"419_tk_city_ui.js"],[9587,"436_tk_skillcards.js"]];
+(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[51,"401_tk_data.js"],[84,"402_tk_map.js"],[279,"403_tk_turn.js"],[490,"404_tk_city.js"],[644,"405_tk_army.js"],[784,"406_tk_war.js"],[1106,"407_tk_port.js"],[1160,"408_tk_kit.js"],[1214,"409_tk_battle.js"],[1656,"410_tk_tech.js"],[1765,"411_tk_ctrl.js"],[2053,"412_tk_hero.js"],[2306,"413_tk_ui.js"],[2999,"414_tk_battle_ui.js"],[3369,"416_tk_hero_ui.js"],[3587,"417_tk_diplo.js"],[3811,"418_tk_diplo_ui.js"],[3992,"420_tk_city_grid.js"],[4285,"421_tk_city_life.js"],[4594,"422_tk_explore.js"],[4729,"423_tk_intel.js"],[4833,"424_tk_rein.js"],[4903,"425_tk_deal.js"],[5005,"426_tk_nego.js"],[5231,"427_tk_wall.js"],[5287,"428_tk_job.js"],[5330,"430_tk_live.js"],[5538,"431_tk_kassen.js"],[7709,"432_tk_zone.js"],[7854,"433_tk_test.js"],[7909,"434_tk_news.js"],[8067,"435_tk_card.js"],[9035,"432_tk_siege.js"],[9317,"419_tk_city_ui.js"],[9969,"436_tk_skillcards.js"]];

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/413_tk_ui.js
- * 版本    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
- * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 說明    : 天下爭霸——第 1 批畫面與操作。
  *           選勢力（22 家卡片、讀檔）→ 天下圖 ⇄ 區域圖；頂列（年季回合、命令數、5 種資源、系統）；指令列（內政、人事、外交、軍事、出征、結束回合）；
  *           據點資訊卡（左下）；面板：領地一覽、城（4 項開發、建築格、本丸、城主、委任）、據點（產出建物、據點等級、升分城）、選武將、選建物、武將一覽、系統（存讀檔、回首頁）。
@@ -58,7 +58,7 @@ G.TK = G.TK || {};
     if (!cmp) G.txt(TK.RN[r], x + 24, cy + 0.5, 12, RCOL[r], 'left', G.FONT_S, 900); G.txt(vt, vx, cy + (d ? -5 : 0.5), 12, '#f6ecd6', 'left', G.FONT, 900);
     let vw = (c.font = `900 ${12 * G.FS()}px ${G.FONT}`, c.measureText(vt).width); if (d) { const dt = (d > 0 ? '+' : '') + d; G.txt(dt, vx, cy + 8, 10, d > 0 ? '#a8d888' : '#e8806c', 'left', G.FONT, 900); c.font = `900 ${10 * G.FS()}px ${G.FONT}`; vw = Math.max(vw, c.measureText(dt).width); }
     return vx + vw - x; }
-  U.ext = {}; U.goRegion = (...a) => goRegion(...a);   /* r3.826：435 領地一覽用 */ U.kit = { resChip: (...a) => resChip(...a), frame: (...a) => frame(...a), btn: (...a) => btn(...a), box: (...a) => box(...a), fit: (...a) => fit(...a), clip: (...a) => clip(...a), scrollBox: (...a) => scrollBox(...a), para: (...a) => para(...a), panel: q => panel(q), toast, res, C, reg: () => reg, push: o => { if (reg) B.push(o); }, setReg: v => { reg = v; }, sealBtn: (...a) => sealBtn(...a), secHead: (...a) => secHead(...a), back: () => closePanel(), maxSc: v => { maxSc = v; }, repTxt: e => repTxt(e) };
+  U.ext = {}; U.goRegion = (...a) => goRegion(...a);   /* r3.826：435 領地一覽用 */ U.kit = { resChip: (...a) => resChip(...a), frame: (...a) => frame(...a), btn: (...a) => btn(...a), box: (...a) => box(...a), fit: (...a) => fit(...a), clip: (...a) => clip(...a), scrollBox: (...a) => scrollBox(...a), slider: (...a) => slider(...a), para: (...a) => para(...a), panel: q => panel(q), toast, res, C, reg: () => reg, push: o => { if (reg) B.push(o); }, setReg: v => { reg = v; }, sealBtn: (...a) => sealBtn(...a), secHead: (...a) => secHead(...a), back: () => closePanel(), maxSc: v => { maxSc = v; }, repTxt: e => repTxt(e) };
   U.step = function () { if (V.pnl && V.pnl.k === 'war' && TK.WAR) TK.WAR.step(); };
 
   /* ======================= 繪製 ======================= */
@@ -146,7 +146,7 @@ G.TK = G.TK || {};
     { const ew = 120, ex = W - 10 - Rp - ew, eb = by - 36, cap = fs.capId, x1 = x0 + 4 * (s0 + gap) + s0 / 2 + 10; CARD.btn(ex, eb, ew, 34, '結束回合', endTurn, { main: 1, fs: 15 }); endBadge(ex + ew - 6, eb + 1);
       const xs = V.scr === 'region' ? null : cap, nw = 92; if (xs && ex - nw - 8 > x1) CARD.btn(ex - nw - 8, eb, nw, 34, '進城', () => { V.wsel = null; goRegion(D().S[xs].r, xs); panel({ k: 'city', id: xs }); }, { fs: 15 });
       if (xs) { const X0 = S().X[xs], t = M.siteName(xs) + '　' + (X0.cap ? '主城直轄' : X0.lord ? '城主 ' + X0.lord : '無城主'), sw = Math.min(W * 0.4, 340); if (eb - 50 > H * 0.5) { if (!U2.draw('u2_ink_strip', W - Rp - sw, eb - 48, sw, 40)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(W - Rp - sw, eb - 44, sw, 32); } G.txt(fit(t, sw - 60, 16), W - Rp - sw / 2, eb - 27.5, 16, '#f3e8d2', 'center', G.FONT_S, 900); } } } }
-  function drawHud() { if (TK.U2 && TK.U2.meta && TK.CARD && !U.oldHud) { drawHud2(); drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } return; } const fs = S().F[pf()], f = D().FB[pf()], y = 2 + G.SAFE.t, x0 = 4 + G.SAFE.l, W = G.LW - x0 * 2;
+  function drawHud() { if (TK.U2 && TK.U2.meta && TK.CARD && !U.oldHud) { drawHud2(); drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else if (TK.CL && TK.CL.ronPop && TK.CL.ronPop()) {} else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } return; } const fs = S().F[pf()], f = D().FB[pf()], y = 2 + G.SAFE.t, x0 = 4 + G.SAFE.l, W = G.LW - x0 * 2;
     if (!K.h3('ui_topbar', x0, y, W, 30)) box(x0, y, W, 30, 'rgba(26,15,12,.92)', '#c9a45c');
     M.crest(x0 + 18, y + 15, 11, f.col, M.crestOf(f.id));
     G.txt(TK.timeTxt(), x0 + 38, y + 15.5, 12, '#f0d896', 'left', G.FONT_S, 900);
@@ -165,7 +165,7 @@ G.TK = G.TK || {};
       T2.forEach(([t, n, fn], i) => { const tx = G.SAFE.l + 6, ty = 50 + G.SAFE.t + i * 40, tw = 92; { const c = ctx(); c.fillStyle = 'rgba(14,10,8,.86)'; G.rr(tx, ty, tw, 32, 4); c.fill(); c.strokeStyle = 'rgba(201,164,92,.85)'; c.lineWidth = 1.2; G.rr(tx + .5, ty + .5, tw - 1, 31, 4); c.stroke(); }
         G.txt(t, tx + 12, ty + 16, 14, '#f3e8d2', 'left', G.FONT_S, 900); { const c = ctx(); c.fillStyle = '#b8352a'; c.beginPath(); c.arc(tx + tw - 16, ty + 16, 11, 0, 7); c.fill(); } G.txt(String(n), tx + tw - 16, ty + 16.5, 12, '#fff', 'center', G.FONT, 900);
         if (reg) B.push({ x: tx, y: ty, w: tw, h: 32, t: 'todo_' + t, f: fn }); }); }
-    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } }   /* 434：天下動向 → 家臣具申 */   /* 下回合開頭：先聽差事回報，再選等級特性 */   /* 等級特性待選：先跳選擇 */   /* 開局引導：沒有別的面板、沒有待決戰鬥時才出 */
+    drawWarn(); drawTurnSum(); if (!V.pnl && reg && !(S().pend || []).length) { if ((S().jr || []).length && TK.CL && TK.CL.jobRep && TK.CL.jobRep()) {} else if ((S().tro || []).length) panel({ k: 'troff' }); else if (TK.CARDS && TK.CARDS.autoOpen && TK.CARDS.autoOpen()) panel({ k: 'v2cards' }); else if (TK.CL && TK.CL.ronPop && TK.CL.ronPop()) {} else { const k9 = TK.NEWS && TK.NEWS.pending(); if (k9) panel({ k: k9 }); else guide(); } } }   /* 434：天下動向 → 家臣具申 */   /* 下回合開頭：先聽差事回報，再選等級特性 */   /* 等級特性待選：先跳選擇 */   /* 開局引導：沒有別的面板、沒有待決戰鬥時才出 */
   function endTurn() { endTurn0(); }   /* 沒用完的命令寫在「結束回合」鍵的角標（不再跳確認） */
   function endBadge(x, y) { const n = S().F[pf()].cmd; if (!(n > 0)) return; const c = ctx(); c.fillStyle = '#b8352a'; c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); c.strokeStyle = '#f0d896'; c.lineWidth = 1.5; c.stroke(); G.txt('令' + (n > 9 ? '9+' : n), x, y + 0.5, 9, '#fff', 'center', G.FONT_S, 900); }
   function endTurn0() { if (TK.INTEL && TK.INTEL.check()) return; const t0 = S().t, r0 = Object.assign({}, S().F[pf()].res), ns0 = TK.sitesOf(pf()).length; const ev = TK.next(); V._ec = 1; if (ev) turnSum(t0, r0, ns0); if (!ev) { if (TK.INTEL && TK.INTEL.check()) return; if (S().pend && S().pend.length && TK.WAR) TK.WAR.next(); return; }
@@ -177,7 +177,7 @@ G.TK = G.TK || {};
   function turnSum(t0, r0, ns0) { const f = S().F[pf()], L = [], d = TK.RES.map(r => [r, Math.round(f.res[r] - r0[r])]).filter(q => q[1]);
     L.push(d.length ? d.map(([r, v]) => TK.RN[r] + (v > 0 ? '+' : '') + v).join('　') : '資源沒有變化');
     const mine = new Set(TK.sitesOf(pf())), LG = (S().LG || []).filter(e => e.t >= t0 && mine.has(e.id)), done = LG.filter(e => e.k === 'done').length, lost = LG.filter(e => e.k === 'store').reduce((a, e) => a + Object.values(e.lost || {}).reduce((x, y) => x + y, 0), 0);
-    const L2 = []; if (done) L2.push('完工 ' + done + ' 項'); if (lost) L2.push('倉庫放不下，損失 ' + Math.round(lost)); const ns = mine.size; if (ns !== ns0) L2.push('據點 ' + ns0 + ' → ' + ns); const th = TK.threats ? TK.threats() : []; if (th.length) L2.push('敵軍來襲 ' + th.length + ' 路');
+    const L2 = []; if (done) L2.push('完工 ' + done + ' 項'); if (lost) L2.push('倉庫放不下，損失 ' + Math.round(lost)); { const rn = LG.filter(e => e.k === 'rin').map(e => e.hn); if (rn.length) L2.push(rn.slice(0, 2).join('、') + (rn.length > 2 ? ' 等 ' + rn.length + ' 人' : '') + ' 來到城裡'); } const ns = mine.size; if (ns !== ns0) L2.push('據點 ' + ns0 + ' → ' + ns); const th = TK.threats ? TK.threats() : []; if (th.length) L2.push('敵軍來襲 ' + th.length + ' 路');
     if (TK.storeCap) { const cap = TK.storeCap(pf()), full = ['food', 'wood', 'stone', 'iron'].filter(r => f.res[r] >= cap * 0.9); if (full.length) L2.push(full.map(r => TK.RN[r]).join('、') + '快滿了：可到貿易賣掉、賞賜百姓，或蓋倉庫'); }   /* 倉庫 90% 提醒 */
     if (L2.length) L.push(L2.join('　')); V.tsum = { t: performance.now(), L, n: TK.timeTxt() }; }
   /* 開局引導：第 1～3 回合各一件事（建言、斥候、使者），不要錢 */
@@ -329,7 +329,6 @@ G.TK = G.TK || {};
     if (V.pnl && V.pnl.k === 'hero' && !V.pnl.old && U.ext.v2hero) V.pnl = Object.assign({}, V.pnl, { k: 'v2hero' });   /* r3.826：選武將（監工、研究）改 C 版型 */
     if (V.pnl && V.pnl.k === 'dact' && !V.pnl.old && U.ext.v2dact) V.pnl = { k: 'v2dact', g: V.pnl.g, a: V.pnl.a, back: V.pnl.back || null };   /* r3.826：交涉改 C 版型（條件 → 使者） */
     if (V.pnl && V.pnl.k === 'report' && !V.pnl.old && U.ext.v2report) V.pnl = Object.assign({}, V.pnl, { k: 'v2report' });   /* r3.826：戰報改 C 版型 */
-    if (V.pnl && V.pnl.k === 'wisel' && !V.pnl.old && U.ext.v2wisel) V.pnl = { k: 'v2wisel', back: V.pnl.back || null };   /* r3.826：戰前道具改 C 版型 */
     if (V.pnl && V.pnl.k === 'exit' && !V.pnl.old && U.ext.v2exit) V.pnl = { k: 'v2exit', to: V.pnl.to, from: V.pnl.from, back: V.pnl.back || null };   /* r3.826：跨區出口改 C 版型 */
     if (V.pnl && V.pnl.k === 'dipl' && !V.pnl.old && U.ext.v2dipl) V.pnl = { k: 'v2dipl', sel: V.pnl.sel, back: V.pnl.back || null };   /* r3.826：外交改 C 版型 */
     if (V.pnl && V.pnl.k === 'list' && !V.pnl.old && U.ext.v2sites) V.pnl = { k: 'v2sites', back: V.pnl.back || null };
@@ -639,6 +638,7 @@ G.TK = G.TK || {};
     if (e.k === 'hurt') return '負傷：' + e.n + ' 在戰場上倒下，休養 2 回合';
     if (e.k === 'fall') return fn(e.f) + ' 滅亡';
     if (e.k === 'move') return fn(e.f) + ' 主城失守，遷往 ' + M.siteName(e.to);
+    if (e.k === 'aret') return M.siteName(e.id) + ' 已由友軍占領，' + fn(e.a) + '的部隊返程';
     if (e.k === 'exp') return (e.m === 'trial' ? '試煉' : '探索') + '　' + M.siteName(e.id) + '：' + (e.win ? (e.m === 'trial' ? '通過' : '清除完成') : e.m === 'trial' ? '清掉 ' + e.done + '／' + e.n + ' 波' : '清掉 ' + Math.round(e.done / Math.max(1, e.n) * 100) + '%') + (e.txt && !e.gn ? '　' + e.txt : '');
     return ''; }
   /* r3.825（S-17）：戰報第二行——損失、撤回地點、援軍、敗因（玩家視角） */

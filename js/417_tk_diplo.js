@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 舊版    : r3.820.0  (2026-12-21)　天下爭霸：接上地標、地形、底圖、道路、民居新圖；外交信用與結盟門檻；r3.822：接天下動向（434）
- * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.820：外交信用（守約、毀約、停戰中出兵）、結盟門檻提高、只算交戰中的強鄰
  * 說明    : 天下爭霸——外交與貿易（純邏輯，不碰畫面）。
  *           關係 S.R['甲|乙']＝{ fr 友好度 0–100, al 同盟到第幾回合, tr 停戰到第幾回合, war 最近交戰回合, pt 港口通商, hc 請求出兵冷卻到 }。
  *           同盟、停戰中不能互攻（出征、野戰、電腦選目標都擋）。出征打對方：友好度 −20、通商中止。
@@ -134,8 +134,8 @@ G.TK = G.TK || {};
       else if (v > hi) TK.mkSell(f, r, Math.min(Math.round((v - hi * 0.8) / 100) * 100, r === 'food' ? 5000 : 1000)); } };
   TK.mkBuyCost = (r, q) => Math.round(S().MK.p[r] * q / 100);
   TK.mkSellGain = (r, q) => Math.round(S().MK.p[r] * q / 100 * 0.8);
-  TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
-  TK.mkSell = function (f, r, q) { const fs = S().F[f]; if ((fs.res[r] || 0) < q) return TK.RN[r] + '不足'; fs.res[r] -= q; fs.res.gold += TK.mkSellGain(r, q); S().MK.p[r] = Math.max(BASE[r] * 0.4, S().MK.p[r] * (1 - 0.004 * q / 100)); return true; };
+  TK.mkBuy = function (f, r, q) { const fs = S().F[f], c = TK.mkBuyCost(r, q); if (fs.res.gold < c) return '金不足'; fs.res.gold -= c; fs.res[r] += q; if (f === S().pf) (S().mkL = S().mkL || {})[r + 'b'] = [Math.round(c / q * 100), S().t]; S().MK.p[r] = Math.min(BASE[r] * 2.5, S().MK.p[r] * (1 + 0.004 * q / 100)); return true; };
+  TK.mkSell = function (f, r, q) { const fs = S().F[f]; if ((fs.res[r] || 0) < q) return TK.RN[r] + '不足'; fs.res[r] -= q; if (f === S().pf) (S().mkL = S().mkL || {})[r + 's'] = [Math.round(TK.mkSellGain(r, q) / q * 100), S().t]; fs.res.gold += TK.mkSellGain(r, q); S().MK.p[r] = Math.max(BASE[r] * 0.4, S().MK.p[r] * (1 - 0.004 * q / 100)); return true; };
   function mkTurn() { const s = S(), M = s.MK, se = TK.season(), war = s.A.length;
     for (const r of MR) { let t = BASE[r]; if (r === 'food') t *= se === 2 ? 0.75 : se === 3 ? 1.15 : 1; if (r === 'iron') t *= Math.min(1.5, 1 + war * 0.02);
       M.p[r] = Math.max(BASE[r] * 0.4, Math.min(BASE[r] * 2.5, M.p[r] + (t - M.p[r]) * 0.1 + BASE[r] * (rnd() - 0.5) * 0.06)); }

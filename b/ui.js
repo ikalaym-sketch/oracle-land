@@ -1416,7 +1416,7 @@ try{(function(){
     if (G.mode === 'end') { G.endT++; return; }
     if (G.mode === 'tenka') { G.TK.step(); return; }
     if (G.mode !== 'play') return;
-    if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) return;
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { G.t--; return; }
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();
     G.playT++;
     if (G.DLG.active()) { G.DLG.step(); G.SC.step(); return; }

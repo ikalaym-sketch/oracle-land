@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/409_tk_battle.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
- * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 說明    : 天下爭霸——即時戰鬥模擬（純邏輯，畫面在 414）。士兵行為照本傳合戰（93_kassen）：
  *           ・座標＝據點地圖的像素（sites.json 的 bf：可走範圍），戰場高度取寬度的 30%（置中）。攻方從左、守方從右進場。
  *           ・1 隊＝100 兵＝場上 3 名士兵（各自有血量、目標、冷卻）；每方場上最多 6 隊，其餘後援，整隊倒下才補下一隊（輪流從各將部隊補）。
@@ -99,14 +99,15 @@ G.TK = G.TK || {};
     if (S.sg) { for (const e of S.sg.eng) { const E = SG().eng[e.k]; engLv(S, e); e.max = e.hp = E.hp * (1 + 0.3 * (e.lv - 1)) * (e.br ? 1.2 : 1) * S.side[0].k * (e.r0 || 1); if (e.r0) e.max = e.hp / e.r0; } for (const b of S.sg.B) if (b.r0) b.hp = b.max * b.r0; }
     return S; };
 
+  const wallN = (x, lv) => { const C = SG(); return (C.linesHm || C.lines)[(C.linesHm ? Math.max(1, Math.min(5, x.hm || 1)) : lv) - 1]; };   /* 城牆道數：建場與戰前預覽共用（看本丸 Lv） */
   /* ---------- 攻城：牆、門、設施、本陣、器具 ---------- */
   function buildSiege(S, b, army) { const F = S.F, x = TK.S.X[b.site], C = SG(), lv = cl(x.def.lv, 1, 5), mult = defMult(x), cy = (F.y0 + F.y1) / 2;
     const sg = S.sg = { gw: F.big ? 60 : 50, gs: F.big ? 0.58 : 0.45, lines: [], B: [], eng: [], sty: TK.MAP && TK.MAP.rsty ? TK.MAP.rsty(b.r) : 'jp', tier: lv, mat: MAT[lv - 1], mult };
     /* 牆段：g＝城門（兩側各寬 gw）、t＝凸出段（往攻方凸出 TW，生命 ×1.5）；hl／hr＝左（攻方）／右（守方）側的厚度 */
-    const wh = C.wallHp * mult * (1 + TVs(S, 1, 'wallK') + TVs(S, 1, 'kiwall') + TVs(S, 1, 'wallDef') + (x.o ? TK.polV(x.o, 'joka') : 0))   /* 政策 城郭普請 */, mkP = (L, g, top, bot, t) => { const hp = wh * (L.hk || 1) * (g ? C.gateK * (1 + TVs(S, 1, 'gate')) : t ? 1.5 : 1), yc = (top + bot) / 2, hw = g ? sg.gw : HW;
-      L.P.push({ str: 1, pc: 1, L, g, t: t ? 1 : 0, hw, hl: hw + (t ? TW : 0), hr: hw, top, bot, yc, x: LX(L, yc) - (t ? TW / 2 : 0), y: bot, hp, max: hp, side: 1, lad: null }); };
+    const wb = 1 + TVs(S, 1, 'wallK') + TVs(S, 1, 'kiwall') + TVs(S, 1, 'wallDef') + (x.o ? TK.polV(x.o, 'joka') : 0)   /* 政策 城郭普請 */, wh = C.wallHp * Math.sqrt(mult) * wb,   /* 牆的生命隨城防長得慢一點（器具才不會打太久），擋人靠防禦 */ WD = C.wallArm || [0, 0, 0, 0, 0], mkP = (L, g, top, bot, t) => { const hp = wh * (L.hk || 1) * (g ? C.gateK * (1 + TVs(S, 1, 'gate')) : t ? 1.5 : 1), yc = (top + bot) / 2, hw = g ? sg.gw : HW;
+      L.P.push({ str: 1, pc: 1, L, g, t: t ? 1 : 0, hw, hl: hw + (t ? TW : 0), hr: hw, top, bot, yc, x: LX(L, yc) - (t ? TW / 2 : 0), y: bot, hp, max: hp, side: 1, lad: null, def: Math.round(WD[Math.max(0, Math.min(4, (L.tier || lv) - 1))] * wb * (g ? 1 + TVs(S, 1, 'gate') : 1)) }); };   /* def＝防禦：只擋人的攻擊，器具不管（432 SGM.hit）；加成跟生命同一批 */
     let xs, bx, by;
-    if (F.big) { xs = [2100, 1500, 900].slice(0, (C.linesHm || C.lines)[(C.linesHm ? Math.max(1, Math.min(5, x.hm || 1)) : lv) - 1]).reverse(); bx = 2720; by = 905; }   /* 420 連動：牆數看本丸 Lv（城內幾道牆，合戰就幾道） */
+    if (F.big) { xs = [2100, 1500, 900].slice(0, wallN(x, lv)).reverse(); bx = 2720; by = 905; }   /* 420 連動：牆數看本丸 Lv（城內幾道牆，合戰就幾道） */
     else { const W = F.x1 - F.x0; xs = [F.x0 + W * 0.6]; bx = F.x0 + W * 0.9; by = cy; }
     for (const wx of xs) { const li = sg.lines.length, L = { x: wx, yc: F.big ? 862 : cy, P: [], i: li, tier: Math.min(5, lv + li), hk: Math.pow((TK.D.N.city && TK.D.N.city.wallHpK) || 1.25, li) };   /* 最外道＝城防 Lv，往內每道＋1 階、生命 ×1.25 */   /* 城門兩旁各一個凸出段 */
       if (F.big) { mkP(L, 0, 460, 620); mkP(L, 0, 620, 780, 1); mkP(L, 1, 780, 944); mkP(L, 0, 944, 1104, 1); mkP(L, 0, 1104, 1264); }
@@ -142,9 +143,10 @@ G.TK = G.TK || {};
     Y.sort((p, q) => p - q); for (let i = 0; i + 1 < Y.length; i += 2) if (Y[i] <= cy && cy <= Y[i + 1]) return [Math.min(Y[i], F.y0), Math.max(Y[i + 1], F.y1)];
     return [F.y0, F.y1]; }
   /* 攻城器具：照出發城的工坊等級，每場最多 2 件 */
-  const koboOf = army => { const fx = army && TK.S.X[army.from]; return fx && fx.city ? Math.max(0, ...(fx.b || []).filter(q => q && q.k === 'kobo').map(q => q.lv)) : 0; };
+  const koboOf = army => { if (army && army.kb !== undefined) return army.kb; const fx = army && TK.S.X[army.from]; return fx && fx.city ? Math.max(0, ...(fx.b || []).filter(q => q && q.k === 'kobo').map(q => q.lv)) : 0; };
   function engOf(army, S) { const K = SG().engKobo, kb = Math.min(3, koboOf(army)), L = []; for (let i = kb; i >= 1; i--) for (const k of K[i] || []) if (!L.includes(k)) L.push(k);   /* 本級優先，再補低級的 */
     return L.slice(0, 2 + (S ? TVs(S, 0, 'engN') : 0)); }   /* 攻城大全：3 件 */
+  BT.koboLv = from => koboOf({ from });
   BT.engPrev = from => { if (!SG() || !SG().engKobo) return []; const L = engOf({ from }, null), E = SG().eng || {}; return L.map(k => (E[k] || {}).n || k); };   /* r3.825（S-18）：編成時預覽會帶的器具 */
   /* 器具等級（雲梯改良等，Lv1–3；研到 Lv3＝分支強化 ×1.2）；epw＝傷害、回復倍率 */
   function engLv(S, e) { const v = TVs(S, 0, 'el_' + e.k); e.lv = 1 + Math.min(2, v); e.br = v >= 3 ? 1 : 0; return e; }
@@ -173,7 +175,7 @@ G.TK = G.TK || {};
   /* 開戰面板用：城牆道數、牆種、設施數、器具 */
   const MATN = ['木柵', '木寨', '夯土', '石牆', '石垣'];
   BT.preview = function (pe) { const b = TK.battleOf(pe); if (!b || b.k !== 'siege') return null; const x = TK.S.X[b.site], C = SG(), lv = cl(x.def.lv, 1, 5), big = !!x.city;
-    return { lines: big ? C.lines[lv - 1] : 1, mat: MATN[lv - 1], bld: (big && TK.DFX ? TK.DFX.ready(b.site).length : C.defPri.filter(k => C.defLv[k] <= lv).slice(0, C.slots[lv - 1]).length) + (big ? 2 : 0), eng: engOf(TK.S.A.find(a => a.id === pe.a), { tv: [TK.tvAll(b.A.f)] }).map(k => C.eng[k].n), dmg: x.wall ? Math.round((1 - x.wall.flat().reduce((q, v) => q + v, 0) / Math.max(1, x.wall.flat().length)) * 100) : 0 }; };   /* dmg＝牆傷 % */
+    return { lines: big ? wallN(x, lv) : 1, mat: MATN[lv - 1], bld: (big && TK.DFX ? TK.DFX.ready(b.site).length : C.defPri.filter(k => C.defLv[k] <= lv).slice(0, C.slots[lv - 1]).length) + (big ? 2 : 0), eng: engOf(TK.S.A.find(a => a.id === pe.a), { tv: [TK.tvAll(b.A.f)] }).concat(((TK.S.A.find(a => a.id === pe.a) || {}).eng || []).map(q => q.k)).filter(k => C.eng[k]).map(k => C.eng[k].n),   /* 工坊做的＋上一戰留下、跟著部隊走的 */ dmg: x.wall ? Math.round((1 - x.wall.flat().reduce((q, v) => q + v, 0) / Math.max(1, x.wall.flat().length)) * 100) : 0 }; };   /* dmg＝牆傷 % */
   const pieceAt = (L, y) => L.P.find(p => y >= p.top && y < p.bot) || null;
   /* 能不能通過這一段：破口兩邊都能過；雲梯讓攻方過；守方可以走自己城裡的城門（最外面那道除外，不出城） */
   const passable = (p, u) => p.hp <= 0 || (u.side === 0 && p.lad && p.lad.hp > 0 && p.lad.st === 'set' && p.lad.use > 0) || (u.side === 1 && p.g && p.L.i > 0);

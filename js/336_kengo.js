@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.784.0  (2026-12-17)　一刀齋故事二：夜裡的對話只播一次；中途離開或倒下再來，直接接攔浪人
  * 舊版    : r3.767.0  (2026-12-16)　劍豪傳聞避開：支線／委託進行中、世界事件、世界頭目在這張圖時不出
- * 舊版    : r3.752.0  (2026-12-14)　劍豪再戰改成挑戰頁（DJ.rpage，跟五條大橋再戰同一種畫面）：左已擊敗名單可捲動、右難度／敵人倍率／獎勵／最高紀錄、出戰
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -85,7 +85,7 @@
     for (const k in SIG[id] || {}) { const [g, n] = SIG[id][k].split('.'), t = E[g]; if (t && t[n]) { T[k] = t[n]; if (t.$ && !T.$.includes(t.$)) T.$ += ' ' + t.$; } }
     if (E.kg_ten) TB[id] = T; return T; }
   let lastG = '';   /* 上一位劍豪的圖：換人就放掉 */
-  const V = (e, fn, o) => { const M9 = G.MFX; if (!M9 || !M9.on || !e || !(e.kid || KP9[e.type])) return false; const id = 'kg:' + (e.kid || e.type); if (!M9.on(id)) { if (!M9.on(id, 1)) { if (e.kid) { if (lastG && lastG !== id && M9.free) M9.free(lastG); lastG = id; } M9.need(id, tabOf(e)); } return false; } const f = fn && tabOf(e)[fn]; if (!f) return false; M9.run(e, 2, f, o || {}); return true; };
+  const V = (e, fn, o) => { const M9 = G.MFX; if (!M9 || !M9.on || !e || !(e.kid || KP9[e.type])) return false; const id = 'kg:' + (e.kid || e.type); if (!M9.on(id)) { const w9 = M9.on(id, 1); if (!w9) { if (e.kid) { if (lastG && lastG !== id && M9.free) M9.free(lastG); lastG = id; } M9.need(id, tabOf(e)); } if (!M9.use(id)) return false; } const f = fn && tabOf(e)[fn]; if (!f) return false; M9.run(e, 2, f, o || {}); return true; };
   function arc(e, r, col, o) { o = o || {}; curE = e; const [el] = palOf(e), up = o.a0 !== undefined && o.a1 !== undefined && o.a0 > o.a1, big = o.big || r >= (e.kid === 'kojiro' ? 2.05 : 1.7), k = Math.max(0.85, Math.min(1.9, r / 1.45));
     if (V(e, 'arc', { r, up, big, ox: o.ox, p: o.p, i: (e._arcN = (e._arcN || 0) + 1) })) return;
     const sl = G.SLASHFX && G.SLASHFX.foe && G.SLASHFX.foe(e.x + e.face * K(e.y) * ((o.ox || 0.35) - 0.35), e.y, e.face, { el, k, heavy: big, idx: up ? 1 : 0 });
@@ -322,8 +322,8 @@
     if (!B || !B.bossHP) { const base = (70 + 30 * (Math.min(lv, 100) - 1)) * 3 * HPK * 1.5; return { lv, hp: Math.round(base * D.hp), atk: Math.round((10 + 4 * (lv - 1)) * ATKK * D.atk), sp: D.sp }; }
     const hp = B.bossHP(h, t) * 1.5 * (1 - B.baseMit(lv)) / (1 - B.baseMit(h));
     return { lv, hp: Math.round(hp * D.hp), atk: Math.round(B.bossAtk(h, t) * KATK * D.atk), sp: D.sp }; }
-  KD.start = function (id, o) { o = o || {}; if (KD.on) return; outer(); try { G.BESTIARY && G.BESTIARY.pSee(FILE[id] || 'kg_' + id); } catch (x) {}   /* r3.743.0：決鬥一開始就登錄人物圖鑑（敵方劍豪只用泡泡說話，不會經過對話框） */ const type = 'kg_' + id;
-    (G.QST.load([type]) || Promise.resolve()).then(() => { const P = spec(id, o.di); G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {}
+  KD.start = function (id, o) { o = o || {}; if (KD.on || KD.ld > performance.now()) return; KD.ld = performance.now() + 9000; outer(); V({ kid: id }); try { G.BESTIARY && G.BESTIARY.pSee(FILE[id] || 'kg_' + id); } catch (x) {}   /* r3.743.0：決鬥一開始就登錄人物圖鑑（敵方劍豪只用泡泡說話，不會經過對話框） */ const type = 'kg_' + id;
+    Promise.all([G.QST.load([type]), G.MFX && G.MFX.wait && G.MFX.wait('kg:' + id)]).then(() => { KD.ld = 0; if (KD.on) return; const P = spec(id, o.di); G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {}
       const k = K(H.y), q = (SC.snap && SC.snap(H.x + H.face * k * 3.2, H.y, 'open', 200)) || [H.x + H.face * k * 3.2, H.y];
       const e = G.spawnOni(q[0], q[1], 0, P.lv, type); if (!e) { G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {} return; }
       Object.assign(e, { kid: id, name: NAME[id], hp: P.hp, hpMax: P.hp, stg: P.hp / (270 * DIFF[o.di || 1].hp) * 1.5, atk: P.atk, lv: P.lv, def: G.LVS.def(P.lv), sp: P.sp, noDrop: 1, noExp: 1, _nobar: 1, cd: 50, face: sgn(H.x - q[0]) });

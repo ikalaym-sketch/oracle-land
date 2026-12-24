@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/414_tk_battle_ui.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 城門城樓不再拉長
- * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.821：W.unitPic 給軍事畫面畫兵種站姿
  * 說明    : 天下爭霸——戰鬥畫面。回合結束後，跟玩家有關的仗一場一場跳出「開戰」面板：
  *           雙方勢力、兵力、武將、戰力比 →「觀戰」進即時戰鬥（×1／×2／×4、我方可撤退），或「快進」直接算結果。
  *           戰場底圖：據點地圖（sites.json 的 sc，對到 a/m/ 底圖，可走範圍＝bf）；沒有地圖的用合戰地圖。
@@ -149,11 +149,11 @@ G.TK = G.TK || {};
     WSP[k] = { b: 'wl/', wall: 'wall_' + t, gate: 'gate_' + t, tower: 'tower_' + t, endF: 'wallend_' + t + '_far', endN: 'wallend_' + t + '_near', A: { wall: [[210, 660], [88, 340]], gate: [[260, 836], [138, 516]], tower: [[320, 740], [198, 420]] }, top, wh, ph, px: 0.5, seg: 160 }; }
   const wset = sg => { const w = WSP[sg.sty + sg.tier]; if (!w || w.bad) return null; if (!w.ok) { const ks = ['wall', 'gate', 'tower']; let all = 1;   /* 整套到齊才換，避免半套貼圖半套方塊 */
       for (const k of ks) for (const st of ['_intact', '_breach']) { const im = M().img(w.b + w[k] + st, 'war'); if (!im) all = 0; }
-      for (const k of ['endF', 'endN']) if (!M().img(w.b + w[k], 'war')) all = 0; if (!all) return null; w.ok = 1; } return w; };
+      if (!M().img(w.b + w.gate + '_open', 'war')) all = 0; for (const k of ['endF', 'endN']) if (!M().img(w.b + w[k], 'war')) all = 0; if (!all) return null; w.ok = 1; } return w; };
   function tile(c, g, L, ya, yb, im, A, px) { const LX = BT.LX, N = g.toS(LX(L, yb), yb), Fp = g.toS(LX(L, ya), ya), ax = A[1][0] - A[0][0], ay = A[1][1] - A[0][1], bx = Fp[0] - N[0], by = Fp[1] - N[1], v = px * g.k;
     /* 解 M：M·(ax,ay)＝(bx,by)、M·(0,-1)＝(0,-v) */ const m11 = bx / ax, m21 = (by - v * ay) / ax;   /* 第二欄（垂直）：(0, v) */
     const e = N[0] - m11 * A[0][0], f = N[1] - m21 * A[0][0] - v * A[0][1]; c.save(); c.transform(m11, m21, 0, v, e, f); c.drawImage(im, 0, 0); c.restore(); return P => [m11 * P[0] + e, m21 * P[0] + v * P[1] + f]; }
-  function sprPiece(S, p, g, w, y0, y1) { const c = ctx(), L = p.L, br = p.hp <= 0 ? '_breach' : '_intact', im = n => M().img(w.b + n, 'war'), N = w.seg;
+  function sprPiece(S, p, g, w, y0, y1) { const c = ctx(), L = p.L, br = p.hp <= 0 ? '_breach' : p.op ? '_open' : '_intact',   /* p.op＝城門開著（432 openGate） */ im = n => M().img(w.b + n, 'war'), N = w.seg;
     /* r3.825：每件都照自己的真實長度畫（不再壓進畫面可見的那一截，鏡頭移動不會變形）；遠端超出戰場的整格不畫，近端延伸到畫面外的部分補一般牆段 */
     const P0 = p.top, P1 = p.bot, last = !L.P.some(q => q.bot > p.bot), first = !L.P.some(q => q.top < p.top);
     const run = (a, b2, nmF) => { if (b2 - a < 2) return; const n = Math.max(1, Math.round((b2 - a) / N)); for (let i = 0; i < n; i++) { const ya = a + (b2 - a) * i / n, yb = a + (b2 - a) * (i + 1) / n; if (yb < y0) continue; tile(c, g, L, ya, yb, im(nmF(i)), w.A.wall, w.px); } };
@@ -193,8 +193,8 @@ G.TK = G.TK || {};
       ok = sty !== 'jp' ? art('def_tower_' + sty, x, y, T / 448, 256, 480, o) : x2('war_tower', dead ? 2 : b.hp < b.max * 0.5 ? 1 : 0, x, y, 0, 0, { H: T }); }
     else if (sty !== 'jp' && b.k === 'cannon') ok = art('def_' + b.k + '_' + sty, sx, sy, 1.8 * hpx / 456, 256, 480, o);   /* 依可見寬度（456）縮到 1.8 人寬，和日本炮台一致 */
     else if (b.k === 'bamboo' && sty !== 'jp' && sty !== 'cn') ok = art('def_bamboo_west', sx, sy, 1.0 * hpx / 456, 256, 480, o);
-    if (!ok) { const D = DX2[b.k]; if (D) { const nf = nF(D[0]), anim = b.k === 'brazier' || b.k === 'banner', fi = anim ? Math.floor(S.t / 8) % Math.max(1, nf) : b.k === 'cannon' ? (S.t - (b.shot || -99) < 12 ? 1 : 0) : nf >= 3 ? (dead ? 2 : b.hp < b.max * 0.5 ? 1 : 0) : 0;
-        ok = x2(b.k === 'oil' && b.cd > 0 && b.shot ? 'war_oil_used' : b.k === 'brazier' && dead ? 'war_brazier_out' : D[0], fi, sx, sy, hpx, D[1], nf >= 3 && !anim ? null : o); } }
+    if (!ok) { const D = DX2[b.k]; if (D) { const nf = nF(D[0]), anim = b.k === 'brazier' || b.k === 'banner', fi = anim ? Math.floor(S.t / 8) % Math.max(1, nf) : b.k === 'cannon' ? (dead ? 1 : 0) : nf >= 3 ? (dead ? 2 : b.hp < b.max * 0.5 ? 1 : 0) : 0;
+        ok = x2(b.k === 'oil' && b.cd > 0 && b.shot ? 'war_oil_used' : b.k === 'brazier' && dead ? 'war_brazier_out' : D[0], fi, sx + (b.k === 'cannon' && !dead ? Math.max(0, 12 - (S.t - (b.shot || -99))) * 0.5 * g.k : 0), sy, hpx, D[1], (nf >= 3 && !anim) || b.k === 'cannon' ? null : o); } }
     if (!ok) { const c = ctx(); c.fillStyle = dead ? '#3a332c' : '#7a6248'; c.fillRect(sx - 10, sy - 26, 20, 26); }
     if (!dead && b.hp < b.max) { if (tw) hpBar(tw[0], tw[1] - tw[2] - 8, 30, b.hp / b.max, '#d8503c'); else hpBar(sx, sy - hpx * (b.k === 'camp' ? 2.4 : 1.25), 30, b.hp / b.max, '#d8503c'); }
     if (b.fl > 0 && !dead) { const c = ctx(); c.globalAlpha = b.fl / 30; c.fillStyle = '#fff'; c.beginPath(); c.arc(tw ? tw[0] : sx, tw ? tw[1] - tw[2] * 0.5 : sy - hpx * 0.6, 8, 0, 7); c.fill(); c.globalAlpha = 1; } }
@@ -204,11 +204,11 @@ G.TK = G.TK || {};
     const sh = e.hitT > 0 ? (e.hitT--, Math.sin(e.hitT * 1.7) * 3) : 0;
     /* 器具大小統一以士兵身高 hpx 為單位（ENGZ：h＝高、w＝寬），攻守兩方、購買面板共用 */
     const Z = ENGZ[e.k] || { h: 1 }, fit = (n, fi, x, y, oo) => { const R = X2() && X2().fx && X2().fx[n]; if (!R) return false; const f0 = R.f[0]; return x2(n, fi, x, y, 0, 0, Object.assign({ H: Z.h ? Z.h * hpx : f0[3] * Z.w * hpx / f0[2] }, oo || {})); };
-    if (e.k === 'ram') fit('war_ram', e.mv ? Math.floor(S.t / 7) % 6 : 0, sx + sh, sy, o);
+    if (e.k === 'ram') fit('war_ram', dead ? 5 : e.hp < e.max * 0.5 ? 4 : e.mv ? Math.floor(S.t / 7) % 4 : 0, sx + sh, sy, o);   /* 圖集 0–3 行進、4 半毀、5 殘骸 */
     else if (e.k === 'cart') fit(e.used || dead ? 'war_bamboo_cart_destroyed' : 'war_bamboo_cart', e.mv ? Math.floor(S.t / 8) % 4 : 0, sx, sy, dead && !e.used ? o : null);
     else if (e.k === 'ladder') { if (e.st === 'set' && !dead) x2('war_ladder_a', 0, sx, sy, 0, 0, { H: (WHT[S.sg.tier - 1] + 10) * g.k }); else fit('war_ladder_b', 0, sx, sy + 6 * g.k, o); }   /* 架上牆的雲梯＝牆高 */
     else if (e.k === 'catapult') art('siege_catapult_' + Math.min(3, e.lv), sx + sh, sy, Z.h * hpx / 385, 256, 480, o);
-    else if (e.k === 'cannon') fit('war_cannon', S.t - (e.cd > 280 ? S.t : -99) < 12 ? 1 : 0, sx + sh, sy, Object.assign({ flip: 1 }, o || {}));   /* 攻方大砲：沿用守方炮台圖、鏡像朝右 */
+    else if (e.k === 'cannon') fit('war_cannon', dead ? 1 : 0, sx + (e.hitT > 0 ? -e.hitT * 0.5 * g.k : 0), sy, Object.assign({ flip: 1 }, o || {}));   /* 攻方大砲：沿用守方炮台圖、鏡像朝右 */
     if (!dead && e.hp < e.max) hpBar(sx, sy - hpx * ((ENGZ[e.k] || {}).h || 0.7) - 8, 30, e.hp / e.max, '#5aa0e8'); }
   function drawBase(S, g) { const B = S.sg.base, [sx, sy] = g.toS(B.x, B.y), c = ctx(), col = S.side[1].f ? TK.D.FB[S.side[1].f].col : '#7a7468';
     c.save(); c.globalAlpha = 0.28; c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(sx, sy, B.r * g.k, B.r * g.k * 0.45, 0, 0, 7); c.stroke(); c.restore();
@@ -247,33 +247,41 @@ G.TK = G.TK || {};
   W.lop = p => { const r = ratio(p); return r >= 3 || r <= 0.33; };   /* 懸殊戰 */
   /* 即時合戰打完：先出這一仗的結算（435 v2after），關掉再接下一仗 */
   W.live = (ev, r) => { if (r && r.sum && U().ext.v2after) { U().V.pnl = { k: 'v2after', r, ev: ev || [] }; return; } W.ev.push(...(ev || [])); if (!W.next()) U().V.pnl = null; };
-  W.next = function () { const PP = () => TK.S.pend || [];
+  W.next = function () { const PP = () => TK.S.pend || []; if (TK.pendFix) for (const q of PP().slice()) TK.pendFix(q, W.ev);   /* 前一仗打完城可能易主、變成友軍：先重查 */
     if (TK.S.autoL) { let k = 0; while (PP().length && W.lop(PP()[0]) && k++ < 20) { const q = PP()[0], ev = TK.resolve(q); W.ev.push(...ev); if (PP()[0] === q) TK.S.pend.shift(); } }   /* 勾了「懸殊戰一律自動」：直接結算，最後一起看戰報 */
     const P = PP(); if (P.length) { U().V.pnl = { k: 'battle', p: P[0] }; return true; }
     if (W.ev.length) { U().V.pnl = { k: 'report', L: W.ev.slice() }; W.ev = []; return true; } return false; };
   function sideTxt(sd) { return (sd.f ? TK.D.FB[sd.f].n : '野怪') + '　' + TK.teams(sd.tr) + ' 隊'; }
+  /* 戰前軍議：這一仗打算怎麼打（3 選 1，先幫玩家選好建議的）。開戰後沒有下軍令時，士兵照這個打法走（431 CM.think、432 SGM.think） */
+  W.plans = function (p) { const b = TK.battleOf(p), mine = b.A.f === TK.S.pf, r = ratio(p), pv = b.k === 'siege' ? BT.preview(p) : null, eg = (pv && pv.eng) || [], ram = eg.includes('衝車'), lad = eg.includes('雲梯');
+    if (b.k !== 'siege') return { rec: r >= 1.25 ? 'pincer' : r < 0.8 ? 'hold' : 'front', L: [['front', '正面突破', 'icon_act_adv'], ['pincer', '左右夾擊', 'icon_act_flank'], ['hold', '固守待援', 'icon_act_hold']] };
+    if (mine) return { rec: ram ? 'gate' : lad ? 'climb' : r >= 1.3 ? 'gate' : 'lure', L: [['gate', '強攻城門', 'icon_eng_ram'], ['climb', '架梯登城', 'icon_eng_ladder', lad ? '' : '需要雲梯'], ['lure', '誘敵出城', 'icon_act_feint']] };
+    const two = pv && pv.lines > 1; return { rec: r >= 1.15 ? 'sally' : two && r < 0.6 ? 'inner' : 'wall', L: [['wall', '死守城牆', 'icon_act_hold'], ['sally', '伺機出擊', 'icon_act_intercept'], ['inner', '退守內城', 'icon_act_relief', two ? '' : '只有一道牆']] }; };
+  const SGE = () => ((TK.D.N.mil || {}).siege || {}).eng || {};
+  function planRow(p, x, y, w) { const c = ctx(), P = K().P, Q = p.pq || (p.pq = W.plans(p.p)); if (!p.tac) p.tac = Q.rec; const gp = 10, cw = (w - gp * 2) / 3, ch = 50;
+    Q.L.forEach(([k, n, ic, no], i) => { const px = x + i * (cw + gp), on = p.tac === k; c.fillStyle = on ? 'rgba(150,40,26,.92)' : 'rgba(70,48,28,.10)'; G.rr(px, y, cw, ch, 8); c.fill(); c.strokeStyle = on ? '#e8c25a' : 'rgba(110,78,42,.45)'; c.lineWidth = on ? 2 : 1; G.rr(px + 0.5, y + 0.5, cw - 1, ch - 1, 8); c.stroke();
+      c.save(); if (no) c.globalAlpha = 0.4; if (on) { c.fillStyle = 'rgba(247,236,210,.92)'; c.beginPath(); c.arc(px + 32, y + ch / 2, 19, 0, 7); c.fill(); } K().icon(ic, px + 32, y + ch / 2, 34); G.txt(n, px + 62, y + (no ? 18 : 26), 16, on ? '#fff2d6' : P.ink, 'left', G.FONT_S, 900); c.restore();
+      if (no) G.txt(no, px + 62, y + 37, 11, P.ng, 'left', G.FONT_S, 900); if (k === Q.rec) { c.fillStyle = on ? '#e8c25a' : '#7a5a2a'; G.rr(px + cw - 38, y - 6, 34, 15, 4); c.fill(); G.txt('建議', px + cw - 21, y + 2, 10, on ? '#3a1a0c' : '#fff2d6', 'center', G.FONT_S, 900); }
+      if (!no) U().kit.push({ x: px, y, w: cw, h: ch, t: n, f: () => { p.tac = k; } }); }); }
+  /* 開戰畫面：左我方、右敵方；頭像、兵種圖示、器具與城牆圖示，不寫說明 */
   function pBattle(p) { const h = H(), b = TK.battleOf(p.p); if (!b) { TK.S.pend = TK.S.pend.filter(q => q !== p.p); W.next(); return; }
-    const pf = TK.S.pf, mineA = b.A.f === pf, title = b.k === 'siege' ? (mineA ? '攻城：' : '守城：') + M().siteName(b.site) : (b.amb ? '攔截戰' : '野戰') + '：' + TK.D.R[b.r].n;
-    const f = h.frame(title, Math.min(620, G.LW - 40), 276), c = ctx(), P = K().P;
-    [b.A, b.B].forEach((sd, i) => { const x = f.x + 24 + i * (f.w / 2), y = f.y + 46, col = sd.f ? TK.D.FB[sd.f].col : '#7a7468';
-      M().crest(x + 14, y + 14, 14, col, M().crestOf(sd.f));
-      G.txt(sideTxt(sd), x + 36, y + 8, 13, P.ink, 'left', G.FONT_S, 900);
-      G.txt(i ? (b.k === 'siege' ? '守方' + (sd.def ? '・城防 Lv' + sd.def : '') : '') : '攻方', x + 36, y + 26, 10, P.sub);
-      G.txt(h.fit('武將：' + ((sd.H || []).join('、') || '—'), f.w / 2 - 40, 11), x, y + 50, 11, P.ink);
-      G.txt(h.fit(TK.TT.filter(k => sd.tr[k]).map(k => TK.ttName(k) + sd.tr[k]).join('　') || '—', f.w / 2 - 40, 11), x, y + 70, 11, P.sub); });
-    const pa = TK.power(b.A, b.B), pb = TK.power(b.B, b.A), bx = f.x + 24, bw = f.w - 48, by = f.y + 136;
-    c.fillStyle = 'rgba(30,20,14,.5)'; G.rr(bx, by, bw, 14, 7); c.fill(); c.fillStyle = mineA ? '#5f8f3a' : '#b8352a'; G.rr(bx, by, bw * pa / (pa + pb || 1), 14, 7); c.fill();
-    const my = mineA ? pa : pb, en = mineA ? pb : pa; G.txt('戰力比 ' + (en ? (my / en).toFixed(2) : '∞') + ' 倍', bx + bw / 2, by + 7.5, 10, '#fff', 'center', G.FONT, 900);
-    const pv = BT.preview(p.p); if (pv) G.txt(h.fit('城牆 ' + pv.lines + ' 道（' + pv.mat + (pv.dmg ? '，受損 ' + pv.dmg + '%' : '') + '）・設施 ' + pv.bld + ' 座・攻城器具：' + (pv.eng.join('、') || '無'), bw, 11), bx, by + 30, 11, P.sub);
-    if (b.amb) G.txt((b.amb === 'A') === mineA ? '我方埋伏：開場先攻' : '遭到埋伏：開場 3 秒無法行動', bx, by + 30, 11, (b.amb === 'A') === mineA ? P.ok : P.ng);
-    if (TK.REIN) { const me = mineA ? b.A : b.B, site = b.site || (TK.D.RS[b.r] || [])[0], RC = Object.assign({ calls: 2, food: 30 }, (TK.D.N.mil || {}).rein || {}), L = site ? TK.REIN.cands(me.f, site, b.k === 'siege' && mineA, []).slice(0, RC.calls) : [], off = !!TK.S.noRein;   /* r3.825（S-7）：快進前先寫出會從哪裡調援軍；可關掉 */
-      const t = !L.length ? '援軍：附近沒有可調兵的據點' : off ? '援軍：快進不調援軍（親自操作可在軍令叫援兵）' : '援軍（快進戰力不足時自動調）：' + L.map(q => M().siteName(q.id) + ' ' + q.n + ' 隊').join('、') + '・最多耗糧 ' + L.reduce((a, q) => a + q.n * RC.food, 0);
-      G.txt(h.fit(t, bw - 96, 11), bx, by + 50, 11, P.sub); if (L.length) h.btn(bx + bw - 88, by + 38, 88, 24, off ? '改為自動' : '不調援軍', () => { TK.S.noRein = off ? 0 : 1; }, { fs: 11 }); }
+    const pf = TK.S.pf, mineA = b.A.f === pf, sg = b.k === 'siege', title = sg ? (mineA ? '攻城：' : '守城：') + M().siteName(b.site) : (b.amb ? '攔截戰' : '野戰') + '：' + TK.D.R[b.r].n;
+    const f = h.frame(title, Math.min(620, G.LW - 40), 312), c = ctx(), P = K().P, hw = (f.w - 48 - 24) / 2, pv = sg ? (p.pv || (p.pv = BT.preview(p.p))) : null; (mineA ? [b.A, b.B] : [b.B, b.A]).forEach((sd, i) => { const x = f.x + 24 + i * (hw + 24), y = f.y + 42, col = sd.f ? TK.D.FB[sd.f].col : '#7a7468', def = sg && sd === b.B, L = (sd.H || []).slice(0, 6), s = 42;
+      M().crest(x + 15, y + 14, 15, col, M().crestOf(sd.f)); G.txt(sd.f ? TK.D.FB[sd.f].n : '野武士', x + 38, y + 15, 17, P.ink, 'left', G.FONT_S, 900); G.txt(TK.teams(sd.tr) + ' 隊', x + hw, y + 15, 20, i ? P.ng : '#2f6fb0', 'right', G.FONT_S, 900);
+      L.forEach((n, j) => { const px = x + j * (s + (L.length > 5 ? 4 : 5)), py = y + 36; TK.PORT.draw(n, px, py, s, s); c.strokeStyle = j ? 'rgba(90,60,30,.7)' : '#c9962e'; c.lineWidth = j ? 1 : 2.5; c.strokeRect(px, py, s, s); });   /* 金框＝總大將 */
+      let tx = x; const ty = y + 104; for (const k of TK.TT) if (sd.tr[k]) { c.save(); c.beginPath(); c.rect(tx - 4, ty - 22, 40, 38); c.clip(); try { drawUnit(sprKey(sd.f, k), 'idle', G.t * 16.67, 0, tx + 14, ty + 15, 34, i ? -1 : 1); } catch (e) {} c.restore(); G.txt(String(sd.tr[k]), tx + 31, ty + 4, 14, P.ink, 'left', G.FONT, 900); tx += 58; }   /* 兵種＝那一家的兵本人 */
+      if (pv && !def) (p.eic || (p.eic = [...new Set(pv.eng)].map(n => Object.keys(SGE()).find(k => SGE()[k].n === n)).filter(Boolean))).forEach((k, j) => K().icon('icon_eng_' + k, x + hw - 14 - j * 32, ty, 28));
+      if (def) { K().icon('icon_tech_fortification', x + hw - 42, ty, 28); G.txt('Lv' + (sd.def || 1), x + hw, ty + 1, 13, P.ink, 'right', G.FONT_S, 900); } });
+    const pa = TK.power(b.A, b.B), pb = TK.power(b.B, b.A), my = mineA ? pa : pb, en = mineA ? pb : pa, bx = f.x + 24, bw = f.w - 48, by = f.y + 166; c.fillStyle = '#b8483a'; G.rr(bx, by, bw, 15, 7); c.fill(); c.fillStyle = '#3f7fc4'; G.rr(bx, by, Math.max(14, bw * my / (my + en || 1)), 15, 7); c.fill(); G.txt('戰力 ' + (en ? (my / en).toFixed(1) : '∞') + ' 倍', bx + bw / 2, by + 8, 11, '#fff', 'center', G.FONT_S, 900);
+    if (b.amb) { const me9 = (b.amb === 'A') === mineA; c.fillStyle = me9 ? '#2e7d32' : '#b8352a'; G.rr(bx + (me9 ? 0 : bw - 44), by - 7, 44, 16, 4); c.fill(); G.txt('伏兵', bx + (me9 ? 22 : bw - 22), by + 1.5, 11, '#fff', 'center', G.FONT_S, 900); }
+    planRow(p, bx, f.y + 198, bw); let lx = bx + 22;
+    if (TK.REIN) { const me = mineA ? b.A : b.B, site = b.site || (TK.D.RS[b.r] || [])[0], RC = Object.assign({ calls: 2, food: 30 }, (TK.D.N.mil || {}).rein || {}), L = p.rl || (p.rl = site ? TK.REIN.cands(me.f, site, sg && mineA, []).slice(0, RC.calls) : []), off = !!TK.S.noRein;   /* 快進時戰力不足會自動調援軍：點一下開關 */
+      if (L.length) { const n = L.reduce((a, q) => a + q.n, 0), y = f.y + f.h - 46; c.fillStyle = off ? 'rgba(70,48,28,.10)' : 'rgba(47,111,176,.16)'; G.rr(lx, y, 112, 32, 8); c.fill(); c.strokeStyle = off ? 'rgba(110,78,42,.4)' : '#2f6fb0'; c.lineWidth = 1.5; G.rr(lx, y, 112, 32, 8); c.stroke(); c.save(); if (off) c.globalAlpha = 0.45; K().icon('icon_st_aid', lx + 18, y + 16, 24); G.txt('援軍 ' + n + ' 隊', lx + 34, y + 17, 13, P.ink, 'left', G.FONT_S, 900); c.restore(); U().kit.push({ x: lx, y, w: 112, h: 32, t: '援軍', f: () => { TK.S.noRein = off ? 0 : 1; } }); lx += 122; } }
     const go = ctl => { const S = BT.start(p.p); if (!S) return; if (ctl) TK.CTRL.begin(S); W.cam = 0; W.man = 0; W.fx = null; U().V.pnl = { k: 'war' }; }, cc = TK.CTRL && TK.CTRL.can(b);
     h.btn(f.x + f.w - 372, f.y + f.h - 46, 110, 32, '快進', () => { const ev = TK.resolve(p.p); U().V.pnl = { k: 'report', L: ev, nx: 1 }; }, { fs: 12 });   /* 快進：馬上看這一仗的結果，關掉再接下一仗 */
-    if (W.lop(p.p)) { const lw = Math.max(84, Math.min(150, f.w - 372 - 24 - 10)); h.btn(f.x + 24, f.y + f.h - 46, lw, 32, lw < 140 ? '懸殊戰自動' : '懸殊戰一律自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 }); }   /* r3.826：窄畫面不壓到快進 */
-    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { watch: 1 }); return; } go(false); }, { fs: 12 });   /* 觀戰＝本傳引擎自動作戰（可隨時接手） */
-    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, '親自操作', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }   /* 野戰：本傳引擎合戰（430／431）；攻城、守城暫用舊版 */
+    if (W.lop(p.p)) { const lw = Math.max(84, Math.min(112, f.x + f.w - 372 - 10 - lx)); h.btn(lx, f.y + f.h - 46, lw, 32, '懸殊自動', () => { TK.S.autoL = 1; const ev = TK.resolve(p.p); W.ev.push(...ev); U().V.pnl = null; W.next() || (U().V.pnl = null); }, { fs: 12 }); }   /* r3.826：窄畫面不壓到快進 */
+    h.btn(f.x + f.w - 252, f.y + f.h - 46, 110, 32, '觀戰', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { watch: 1, plan: p.tac }); return; } go(false); }, { fs: 12 });   /* 觀戰＝本傳引擎自動作戰（可隨時接手） */
+    h.sealBtn(f.x + f.w - 132, f.y + f.h - 52, 110, 42, (mineA ? b.A : b.B).H.length ? '親自操作' : '指揮守軍', () => { const L = TK.LIVE; if (L && L.can(p.p)) { U().V.pnl = null; L.fromBattle(p.p, W.live, { plan: p.tac }); return; } if (cc) go(true); else G.UI.toast('這一戰我方沒有武將'); }, 14); }   /* 野戰：本傳引擎合戰（430／431）；攻城、守城暫用舊版 */
 
   /* ---------- 即時戰鬥畫面 ---------- */
   function pWar() { const S = BT.b; if (!S) { U().V.pnl = null; return; } const g = geo(), c = ctx(), h = H(), pf = TK.S.pf;

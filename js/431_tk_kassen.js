@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * Version : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
- * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -107,10 +107,15 @@
   const GK = Object.keys(GU), GMAX = 10, GT = [3, 6, 10], gu = k => Math.min(GMAX, (KS().up || {})[k] || 0);
   const RK = () => gu('start') >= 10 ? 0.7 : 1, uRice = k => Math.round(UNIT[k].cost * RK() * (gu('bar') >= 10 ? 0.8 : 1)), oRice = O => Math.round((O.cost || 0) * RK() * (gu('cmd') >= 10 ? 0.5 : 1));
   const warBuild = c => c.ph !== 'wave' || gu('eng') >= 10;   /* 工兵⑩：開戰中也能建造、修理 */
-  const CAP = () => K.c && K.c.tk ? Math.min(K.c.tk.cap || 40, K.pcap || 40) : 30 + 5 * gu('bar');   /* r3.826：K.pcap＝依裝置速度自動調（每格太慢就降到最少 24） */   /* 天下爭霸：場上上限照天下爭霸（預設 40） */
+  const CAP = () => K.c && K.c.tk ? Math.min(Math.round((K.c.tk.cap || 40) * (1 + (((K.c.tk.tv || [])[0] || {}).fieldCap || 0) / 45)), K.pcap || 60) : 30 + 5 * gu('bar');   /* capMax＝這一戰的上限（大軍編成放寬） */
+  const capMax = () => Math.round((K.c && K.c.tk && K.c.tk.cap || 40) * (1 + TVL(0, 'fieldCap') / 45));   /* r3.826：K.pcap＝依裝置速度自動調（每格太慢就降到最少 24） */   /* 天下爭霸：場上上限照天下爭霸（預設 40） */
   const UMAX = 10, ulv = (c, k) => (c.ulv && c.ulv[k]) || 0, u3 = (f, l) => f(3 * l) + f(3 * l + 1) + f(3 * l + 2), uC0 = l => 30 + 20 * l + 2 * l * l, bC0 = l => 40 + 25 * l + 2 * l * l;
   const uCost = l => Math.round(u3(uC0, l) * RK()), bCost = l => Math.round(u3(bC0, l) * RK()), rCost = l => Math.round((80 + 60 * l) * RK());   /* r3.311.0：兵種／本陣戰中強化改 10 級（每級＝原本 3 級） */
   const buf = (c, k) => !!(c.buf && c.buf[k] > 0);
+  /* 天下爭霸：軍略、道具的加成（全軍＝士兵＋武將）——攻擊在 TKS.dmg 算、受傷在 TKS.dmg（武將）與 hurtUnit（士兵）算 */
+  const atkB = () => { const c = K.c; return c && c.tk ? (buf(c, 'atk') ? 1.25 : 1) * (buf(c, 'rally') ? 1.3 : 1) : 1; }, defB = () => (K.c && K.c.tk && buf(K.c, 'dr') ? 0.7 : 1), mvB = (c, u) => (c.tk ? (c.mo9 && u ? MO.k(c, 0, u, 'spd') : 1) * (buf(c, 'mv') ? 1.3 : 1) * (buf(c, 'slow') ? 0.55 : 1) * ((u && u.tks && u.tks.sp) || 1) * (c.sgm && c.sgm.mine === 0 && u ? webK(c, 1, u) * (G.TK.SG.near(c, u, 'caltrop', 110) || G.TK.SG.near(c, u, 'abatis', 80) ? 0.6 : 1) : 1) : 1);   /* 撒菱、逆茂木：走不快 */
+  /* 蛛網：防守方的設施附近，對方走得慢（每 15 格算一次） */
+  const webK = (c, i, u) => { const w = ((c.tk.tv || [])[i] || {}).web || 0; if (!w) return 1; if (!(u._wbT > G.t)) { u._wbT = G.t + 15; const L = i ? c.sgm.sg.B : c.st; u._wb = L.some(b => b.hp > 0 && b.k !== 'camp' && b.k !== 'depot' && Math.hypot(b.x - u.x, (b.y - u.y) * 1.4) < 140) ? 1 - w : 1; } return u._wb; };
   /* r3.68.0：兵種依定位成長（每戰中級；永久每級 ×2）——hp 血量、atk 攻擊、dr 受傷減免（逐級相乘）、spd 射速、ev 閃避 */
   const UG = { shield: { r: '坦', hp: 8, atk: 2, dr: 3 }, spear: { r: '均衡', hp: 5, atk: 4, dr: 2 }, samurai: { r: '均衡偏攻', hp: 5, atk: 6, dr: 1 }, bow: { r: '遠攻', hp: 3, atk: 6, dr: 1, spd: 1 }, gun: { r: '爆發', hp: 2, atk: 8, dr: 1 }, ninja: { r: '刺客', hp: 3, atk: 5, dr: 0, ev: 1 } };
   const ugN = (c, k) => 3 * ulv(c || {}, k) + 2 * (lvU(k) - 1), ugOf = k => UG[k] || UG.spear;
@@ -132,7 +137,7 @@
     for (const u of c.units) if (u.hp > 0) reU(c, u);
     VX.ring && VX.ring({ x: c.M.base.x, y: c.M.base.y, r1: 1.6, life: 24, col: '255,214,120', lw: 0.08 }); G.UI.toast('軍備升級已套用到這一場'); }
   function reU(c, u) { const hm = refAtk(c) * u.U.hp * HPK * uHp(c, u.k), q = u.hp / u.hpMax; u.hpMax = hm; u.hp = hm * q; u.atkK = u.U.atk * uAtk(c, u.k); u.fl = 6; }
-  const early = c => { const sec = Math.floor(c.T / 60); if (sec > 0 && c.ready) { c.rice += sec; G.UI.toast('提早開打・兵糧 +' + sec); } c.T = 0; };
+  const early = c => { const sec = Math.floor(c.T / 60); if (sec > 0 && c.ready && !c.tk) { c.rice += sec; G.UI.toast('提早開打・兵糧 +' + sec); } c.T = 0; };
   /* 合戰道具（打怪掉落，身上最多 3 個） */
   const ITEM = { drum: { n: '軍太鼓', c: '鼓', col: '#e3b24a', d: '全軍攻速 +30%（20 秒）' }, sake: { n: '鬼神酒', c: '酒', col: '#e0503c', d: '全軍攻擊 +25%（20 秒）' }, pill: { n: '兵糧丸', c: '丸', col: '#7fd36b', d: '全軍與主角回血 30%' },
     armor: { n: '鐵甲符', c: '甲', col: '#9fc0e8', d: '全軍受傷 −30%（20 秒）' }, smoke: { n: '狼煙', c: '煙', col: '#cfc4b0', d: '敵軍全體緩速（12 秒）' }, powder: { n: '火藥桶', c: '火', col: '#ff8a3c', d: '敵人最密集處大爆炸' } };
@@ -160,7 +165,7 @@
 
   /* ---------- 據點與目標 ---------- */
   const baseObj = c => c.baseT || (c.baseT = { base: 1, get x() { return c.M.base.x; }, get y() { return c.M.base.y; }, r: c.M.base.r, alive: () => c.bhp > 0,
-    hurt: (d, src) => { d *= (1 - 0.03 * gu('base')) / (1 + 0.09 * c.blv); c.bhp = Math.max(0, c.bhp - d); c.bflash = 8; c.bhT = c.t; if (c.bhp <= 0 && !c.done) lose(c, c.M.gate ? '城門被攻破' : '本陣被攻破'); } });
+    hurt: (d, src) => { d *= (1 - 0.03 * gu('base')) / (1 + 0.09 * c.blv) / (c.tk && c.sgm ? 1 + TVL(0, 'capNeed') : 1); c.bhp = Math.max(0, c.bhp - d); c.bflash = 8; c.bhT = c.t; if (c.bhp <= 0 && !c.done) lose(c, c.M.gate ? '城門被攻破' : '本陣被攻破'); } });
   const heroT = { hero: 1, get x() { return H.x; }, get y() { return H.y; }, r: 10, alive: () => H.hp > 0, hurt: (d, e) => G.hurtHero(d * 0.8, e ? e.x : H.x) };
   const soldierT = u => ({ x: u.x, y: u.y, r: 14, u, alive: () => u.hp > 0, hurt: (d, e) => hurtUnit(u, d, e) });
   const structT = b => ({ x: b.x, y: b.y, r: b.rot ? 30 : DEF[b.k].hw * HH() + 10, b, alive: () => b.hp > 0, hurt: d => hurtStruct(b, d) });
@@ -179,7 +184,7 @@
     const routes = ents.map(e => { const P = path(e, bp) || [e, bp], wp = P.filter((q, i) => i > 0 && i < P.length - 3 && i % 6 === 0); return { x: [e[0] - 6, e[0] + 6], y: [e[1] - 6, e[1] + 6], w: 1, path: wp.length ? wp : [[(e[0] + bp[0]) / 2, (e[1] + bp[1]) / 2]] }; });
     return { n: d.n || id, p: 4, auto: 1, base: { x: bp[0], y: bp[1], r: 46 }, banner: [bp[0] + 27, bp[1] - 8], ebanner: ents[0], routes, slots: [], human: ['yaribushi', 'ashiyumi'], yokai: ['akaoni'], boss: 'kagemusha', bossN: '敵將' }; }
   K.autoMap = autoMap;
-  K.start = function (w, h) {
+  K.start = function (w, h) { K.ordAll = null; if (K.pcap >= 40) K.pcap = null;   /* 上一場夠順：這一場從這一戰自己的上限開始（大軍編成才放得寬） */
     const id = SC.id, M = MAP[id] || (w.tk && (w.tk.sg && G.TK.SG ? G.TK.SG.map(id, w.tk) : autoMap(id, w.tk.bf))); if (!M) return null;   /* 攻城、守城：432 照天下爭霸的城牆排本陣與出口 */ const d = SC.def, i = w.diff.i, tk = w.tk || null, lv = tk ? tk.lv : G.BAL ? Math.round(((G.RPG.effLv && G.RPG.effLv()) || G.RPG.d().lv) * G.BAL.wmul(w.diff)) : G.RPG.d().lv + w.diff.off;   /* r3.472.0：合戰＝主角有效等級 × 難度倍率 */
     const c = { n: '防衛', k: 'war', war: 1, kz: 1, lv, t: 0, h, w, M, id, diff: i, ph: 'prep', T: 3600, wave: 0, rice: 400 + 80 * gu('start'), bhpMax: 1, ulv: {}, blv: 0, rlv: 0, buf: {}, items: [], cdS: {}, endless: w.mode === 'endless', downs0: G.SAVE.data.flags.downs || 0, downs: 0,
       units: [], st: [], bags: [], fx: [], tk, ekamon: tk ? (tk.ekamon || 3) % 8 : (KS().kamon + 3) % 8, kills: 0, wkill: 0, spawnQ: [], cdU: {}, edit: false, gk: 0 };
@@ -189,7 +194,7 @@
     c.slots = [];   /* r3.307.0：自由建造——建造點改成蓋下去才產生 */
     const all = M.human.concat(M.yokai, [M.boss, 'ninja', 'shikigami'], UK.map(k => UNIT[k].u));
     h.load(all).then(() => { c.ready = 1; });
-    if (tk) { c.T = tk.exp && !tk.exp.trial ? 0 : 600; c.rice = 400; c.foeQ = tkFoeQ(c);
+    if (tk) { c.T = tk.exp && !tk.exp.trial ? 0 : 600; c.rice = 400; c.items = (tk.wi || []).filter(k => ITEM[k]).slice(0, 3);   /* 出征帶的道具 */ c.foeQ = tkFoeQ(c);
       { const b = M.base, sg = tk.sg && G.TK.LIVE.S && G.TK.LIVE.S.sg, L = sg && sg.lines[0]; let x = b.x + (tk.sgSide === 1 ? -90 : 90), y = b.y;   /* 主角站在我方本陣（守城＝牆內、本丸前；攻城、野戰＝本陣前） */
         if (L && tk.sgSide === 1) x = Math.max(G.TK.BAT.LX(L, y) + 140, Math.min(x, b.x - 60)); const p = SC.snap ? SC.snap(x, y, 'open', 200) || SC.snap(x, y, 'walk', 400) : null; if (p) [x, y] = p; H.x = x; H.y = y; SC.cam.x = x; SC.cam.y = y; } if (tk.sg && G.TK.SG) G.TK.SG.setup(c); if (tk.exp) { c.foeQ = []; if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies((tk.exp.yt || []).map(y => y.k).concat(Object.values(TKFOE)));   /* 妖怪圖布陣時先載 */ for (let i = 0; i < (tk.exp.bag || 0) && c.items.length < 3; i++) c.items.push('pill'); } }   /* 探索：兵糧袋＝兵糧丸 */   /* 天下爭霸：布陣 10 秒；敵軍照對方兵力排隊 */
     G.UI.banner(tk ? (tk.title || '野戰') : '合戰　防衛・' + M.n, tk ? (tk.sub || '') : (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒（左下「建」選防禦物，點地圖放置）');
@@ -202,11 +207,11 @@
     if (c.ph === 'wave') return '防衛・' + W + '　守住' + (c.M.gate ? '城門' : '本陣'); return ''; }
   /* 合戰中的提示：頭像列下方一行小字，一次一則；本傳的升級、撿取、任務提示不出現 */
   K.note = function (t, now) { const c = K.c; t = String(t || '').trim(); if (!c || !t || /習得|領悟|學會|經驗|撿|獲得|背包|任務|主線|委託|解鎖|章|升到|升級|存檔|軍功|圖鑑|稱號|無法離開|分身|——|要來了|[！!]$/.test(t)) return; const N = K.NT || (K.NT = { q: [], cur: null }); if ((N.cur && N.cur.t === t) || N.q.includes(t)) return; if (now || /不足|不能|無法|用完|冷卻/.test(t)) { N.cur = { t, u: 100 }; return; } N.q.push(t); if (N.q.length > 3) N.q.shift(); };
-  function noteDraw(x0, y) { const N = K.NT; if (!N) return; if (!N.cur || --N.cur.u <= 0) N.cur = N.q.length ? { t: N.q.shift(), u: 110 } : null; if (!N.cur) return; const a = Math.min(1, N.cur.u / 14), fs = 12; ctx.save(); ctx.globalAlpha = a; ctx.font = `900 ${fs * G.FS()}px ${G.FONT_S}`; const w = Math.min(G.LW * 0.62, ctx.measureText(N.cur.t).width + 18); ctx.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y, w, 21, 6); ctx.fill(); G.txt(N.cur.t, x0, y + 11, fs, '#ffe2a0', 'left', G.FONT_S, 900); ctx.restore(); }
+  function noteDraw(x0, y) { const N = K.NT; if (!N) return; if (!N.cur || --N.cur.u <= 0) N.cur = N.q.length ? { t: N.q.shift(), u: 110 } : null; if (!N.cur) return; const a = Math.min(1, N.cur.u / 14), fs = 12; ctx.save(); ctx.globalAlpha = a; ctx.font = `900 ${fs * G.FS()}px ${G.FONT_S}`; const w = Math.min(G.LW * 0.62, ctx.measureText(N.cur.t).width + (N.cur.at ? 34 : 18)); ctx.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y, w, 21, 6); ctx.fill(); G.txt(N.cur.t, x0, y + 11, fs, N.cur.at ? '#ffb090' : '#ffe2a0', 'left', G.FONT_S, 900); if (N.cur.at) { const q = N.cur.at; ctx.fillStyle = '#ffb090'; ctx.beginPath(); ctx.moveTo(x0 + w - 12, y + 6); ctx.lineTo(x0 + w - 5, y + 10.5); ctx.lineTo(x0 + w - 12, y + 15); ctx.fill(); btn(x0 - 10, y - 6, w + 10, 33, () => { K.look = { x: q.x, y: q.y, u: G.t + 200 }; K.lookE = null; N.cur.u = 1; }); } ctx.restore(); }
   const FLDT = 5 * 60 * 60;   /* 野戰時限（格） */
   function win(c, why) { if (c.done) return; finishK(c, true, why); }
   function lose(c, why) { if (c.done) return; if (c.endless && c.wave > 8) return finishK(c, true, why + '・撐到第 ' + c.wave + ' 波'); finishK(c, false, why); }
-  function finishK(c, ok, why) { if (c.tk) { if (c.done) return; c.rank = ok ? 'win' : ''; c.tkLeft = {}; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) c.tkLeft[e.tkK] = (c.tkLeft[e.tkK] || 0) + (e.tkGen ? 0 : Math.max(0, Math.min(1, e.hp / (e.hpMax || 1))));   /* 結算前先記下場上還活著的敵兵 */ for (const e of G.E) if (e.kz && e.st !== 'dead') { e.st = 'dead'; e.t = 0; e.hp = 0; } c.res = { ok, t: 420, why }; c.done = true; try { autoKeys(null); } catch (x) {} return; }   /* 出口維持封住：原本打完就解開，站在出口旁的人會走回本傳的城裡 */   /* 天下爭霸：不給本傳獎勵、軍功；結果交給 430 */
+  function finishK(c, ok, why) { if (c.tk) { if (c.done) return; c.rank = ok ? 'win' : ''; c.tkLeft = {}; for (const e of G.E) if (e.kz && !e.wo && e.st !== 'dead' && e.tkK) c.tkLeft[e.tkK] = (c.tkLeft[e.tkK] || 0) + (e.tkGen ? 0 : Math.max(0, Math.min(1, e.hp / (e.hpMax || 1))));   /* 結算前先記下場上還活著的敵兵 */ MO.end(c, ok); for (const e of G.E) if (e.kz && e.st !== 'dead' && !(e.tkEnd && ok)) { e.st = 'dead'; e.t = 0; e.hp = 0; } c.res = { ok, t: 420, why }; c.done = true; try { autoKeys(null); } catch (x) {} return; }   /* 出口維持封住：原本打完就解開，站在出口旁的人會走回本傳的城裡 */   /* 天下爭霸：不給本傳獎勵、軍功；結果交給 430 */
     if (ok && !c.done) try { G.JXP && G.JXP.kzWin && G.JXP.kzWin(c); } catch (e) {}   /* r3.797.0：合戰勝利給修行之書 */
     const s = KS(), i = c.diff, pct = c.endless ? 1 : c.bhp / c.bhpMax, mk = [1, 1.5, 2, 3][i] * (c.endless ? 1 + Math.max(0, c.wave - 8) * 0.15 : 1);
     if (c.endless) { s.best = s.best || {}; s.best[c.id] = Math.max(s.best[c.id] || 0, c.wave); }
@@ -230,7 +235,7 @@
     if (c.done) return doneStep(c);
     if (c.tk) TKgen.step(c);   /* 天下爭霸：武將上場、士兵跟著武將補上 */
     c.t++; if (c.bflash > 0) c.bflash--;
-    if (c.t % 60 === 0) { c.rice += Math.round((c.ph === 'wave' ? 10 : 6 * (gu('rice') >= 3 ? 2 : 1)) * (1 + 0.1 * gu('rice')) * (1 + 0.15 * c.rlv)); c.bhp = Math.min(c.bhpMax, c.bhp + c.bhpMax * (0.0005 * gu('base') * (gu('base') >= 10 ? 3 : 1) + 0.0015 * c.blv)); }   // r3.60.0：兵糧所／本陣回血
+    if (c.t % 60 === 0) { if (!c.tk) c.rice += Math.round((c.ph === 'wave' ? 10 : 6 * (gu('rice') >= 3 ? 2 : 1)) * (1 + 0.1 * gu('rice')) * (1 + 0.15 * c.rlv)); c.bhp = Math.min(c.bhpMax, c.bhp + c.bhpMax * (0.0005 * gu('base') * (gu('base') >= 10 ? 3 : 1) + 0.0015 * c.blv)); }   // r3.60.0：兵糧所／本陣回血
     for (const k in c.buf) if (c.buf[k] > 0) c.buf[k]--; for (const k in c.cdS) if (c.cdS[k] > 0) c.cdS[k]--;
     /* 倒下：第 1 次在據點復活（等 10 秒），第 2 次失敗 */
     const dn = (G.SAVE.data.flags.downs || 0) - c.downs0; if (dn > c.downs && c.tk) { c.downs = dn; const hq = c.tk.gens.find(q => q.kind === 'hero'); if (hq) { hq.downT = G.t + 900; hq.downs = (hq.downs || 0) + 1; hq.dx = H.x; hq.dy = H.y; hq.on = false; hq.ref = null; }   /* 天下爭霸：蒼真倒下＝退回本陣重整 15 秒，期間改操作其他武將 */
@@ -253,7 +258,7 @@
       if (e.kzSlow > 0 && --e.kzSlow <= 0 && e.db) e.db.slow = 0;
       if (e.kzPsn > 0 && --e.kzPsn % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.03 * (e.kzPK || 1) * (e.kzPD && Math.random() < 0.5 ? 2 : 1), 1, null)); VX.spark && VX.spark({ x: e.x, y: e.y, z: HH() * 0.4, n: 5, spd: 1.5, col: '120,220,90' }); }
       if (e.kzBleed > 0 && --e.kzBleed % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.04 * dk('abatis') * (e.kzBlK || 1), 1, null)); VX.spark && VX.spark({ x: e.x, y: e.y, z: HH() * 0.4, n: 5, spd: 2, col: '200,30,30' }); }
-      if (e.kzBurn > 0 && --e.kzBurn % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.03 * (e.kzBK || 1), 1, null)); VX.s2('fx_burn', { x: e.x, y: e.y - 20, k: 0.5, life: 24 }); } }
+      if (e.kzBurn > 0 && --e.kzBurn % 60 === 0) { G.damageOni(e, 1, false, false, hitOpt(c, e, 0.03 * (e.kzBK || 1) * (c.tk ? fireK(0) : 1), 1, null)); VX.s2('fx_burn', { x: e.x, y: e.y - 20, k: 0.5, life: 24 }); } }
   }
   const revealed = (c, e) => !c.M.night || Math.hypot(e.x - LD().x, e.y - LD().y) < 150 || Math.hypot(e.x - H.x, e.y - H.y) < 150 || c.st.some(b => b.k === 'brazier' && b.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < braR(b));
   const braR = b => 175 * bgK('brazier', 'rad', b && b.up) * (bt(b, 'A') >= 10 ? 1.5 : 1);
@@ -289,7 +294,7 @@
     else if (kind === 'ecannon' && M.ecannon && !G.E.some(e => e.wo === 'ecannon' && e.st !== 'dead')) spawnObj(c, 'ecannon', M.ecannon[0], M.ecannon[1], refHp(c) * 5);
   }
   /* r3.68.0：每波開始清地面——兵糧袋換成兵糧、道具收進道具欄（滿了丟掉）、打壞的防禦物殘骸移除（建造點空出來）、屍體清掉 */
-  function clearField(c) { let r = 0, n = 0; for (const b of c.bags) { if (b.got) continue; if (b.it) { if (c.items.length < 3) { c.items.push(b.it); n++; } } else r += 45; } c.bags = []; if (r) { c.rice += r; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 40, v: '兵糧 +' + r, t: 0 }); }
+  function clearField(c) { let r = 0, n = 0; for (const b of c.bags) { if (b.got) continue; if (b.it) { if (c.items.length < 3) { c.items.push(b.it); n++; } } else r += c.tk ? 10 : 45; } c.bags = []; if (r) { c.rice += r; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 40, v: '兵糧 +' + r, t: 0 }); }
     for (const sl of c.slots) if (sl.b && sl.b.hp <= 0) { c.st = c.st.filter(q => q !== sl.b); sl.b = null; } c.slots = c.slots.filter(sl => sl.b); c.st = c.st.filter(b => b.hp > 0);
     c.units = c.units.filter(u => u.hp > 0); G.E = G.E.filter(e => !(e.kz && e.st === 'dead' && !e.wo)); if (n) G.UI.toast('撿回合戰道具 ' + n + ' 個'); }
   /* r3.70.0：梯子打壞 → 從這把梯子上牆的忍者跳到城內地面（之後一般兵也打得到） */
@@ -392,7 +397,7 @@
     /* r3.340.0：分批出兵——每批 3／4／5 隻（第 1～3／4～6／7 波起）、同一批走同一條路；場上死光就馬上出下一批，否則每 10 秒一批；場上滿 26 隻（無限 32）先停。一批內每 10 格出 1 隻 */
     if (c.bq && c.bq.length) { if (--c.bqT <= 0) { const q = c.bq.shift(), p = rpt(q.r); spawnFoe(c, q.t, p[0], p[1], q); c.bqT = 6; } }   /* r3.358.0：批內 10→6 格 */
     else if (c.spawnQ.length) { const alive = G.E.filter(e => e.kz && !e.wo && e.st !== 'dead').length;
-      if (alive < Math.min(c.endless ? 40 : 32, c.tk ? (K.pcap || 40) - 4 : 99) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = 300; } }   /* r3.358.0：出兵加快——每批 4／5／6、5 秒一批、場上上限 32（無盡 40） */
+      if (alive < Math.min(c.endless ? 40 : 32, c.tk ? (K.pcap || 40) - 4 : 99) && (alive === 0 || c.qT <= 0)) { const B = c.wave <= 3 ? 4 : c.wave <= 6 ? 5 : 6, L = c.spawnQ.splice(0, B), r = L[0].r; for (const q of L) if (!q.boss && !q.fk) q.r = r; c.bq = L; c.bqT = 0; c.qT = Math.round(300 * (1 - TVL(1, 'spawnCut'))); } }   /* r3.358.0：出兵加快——每批 4／5／6、5 秒一批、場上上限 32（無盡 40） */
     /* 敵大將：陰陽大將召喚紙人 */
     const b = c.bossE; if (b && b.st !== 'dead' && (b.type === 'doma_ritualist' || b.type === 'doma_general') && --b.sumT <= 0) { b.sumT = 480; for (let k = 0; k < 2; k++) spawnFoe(c, 'shikigami', b.x + R(-60, 60), b.y + R(-20, 20)); G.UI.toast('陰陽大將召喚紙人'); }
     if (c.bossE && c.bossE.st === 'dead') { c.gk += 120; if (!c.endless) return win(c, '打倒' + c.M.bossN + '・軍功 +120'); c.bossE = null; G.UI.banner('打倒' + c.M.bossN, '軍功 +120・無限防衛繼續'); }
@@ -408,14 +413,119 @@
     if (!e.tkHold) { e.tkHold = 1; e.hx9 = e.x; e.hy9 = e.y; e.st = 'walk'; e.mv = null; if (e.bb) try { G.BOSS.api.play(e, 'idle', true); } catch (x) {} } e.t++; e.x = e.hx9; e.y = e.hy9; e.kb = 0;
     if (e.bb) e.at += 1000 / 60; else { const u = G.enemyUnit(e.type); if (u && u.act.idle && !u.v2 && !(e._an && e._an.u > G.t + 2)) e._an = { n: 'idle', t0: e._an ? e._an.t0 : G.t, u: G.t + 30 }; }
     const o = K.pos || H; if (c.ready && Math.hypot(o.x - e.x, o.y - e.y) < 460) c.T = 0; return true; };
-  G.oniStep = function (e) { if (!K.c) return oni0(e); if ((e.tkGen || e.tkHold) && prepHold(K.c, e)) return; if (!e.kz || e.bb || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); if (e.xr && !e.xw && !K.c.done) return roamIdle(K.c, e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
+  G.oniStep = function (e) { if (!K.c) return oni0(e); if (e.tkEnd && K.c.done && e.st !== 'dead') return MO.endStep(K.c, e); if ((e.tkGen || e.tkHold) && prepHold(K.c, e)) return; if (!e.kz || e.bb || K.c.done) { if (e.wo) return objStep(e); return oni0(e); } if (e.wo) return objStep(e); if (e.xr && !e.xw && !K.c.done) return roamIdle(K.c, e); K.fm = 1; try { return foeStep(K.c, e); } finally { K.fm = 0; } };
   /* r3.467.0：拒馬門口——主角、士兵照常走過；敵人移動時門口段仍算障礙（只在敵人移動那一刻判斷） */
   const gateHit = (c, x, y) => c.st.some(b => b.gate && b.hp > 0 && b.gpoly && G.inPoly(x, y, b.gpoly));
   { const wk0 = SC.walkable.bind(SC); SC.walkable = function (x, y) { if (K.fm && K.c && !K.c.done && gateHit(K.c, x, y)) return false; return wk0.apply(SC, arguments); }; }
   /* 天下爭霸：兵種照 tkK（異國兵的圖也分得出遠近）；出手間隔、步速、射程、補兵、回本陣都跟我方兵一樣 */
   const tkU = (c, e) => (c && c.tk && e.tkK && !e.tkGen ? UNIT[e.tkK] || null : null), isR = e => { const U = K.c && tkU(K.c, e); if (!U && e.tkGen && !e.bb && K.c && K.c.tk) return e.tkRg === undefined ? (e.tkRg = !!atkRg({ n: e.tkGen })) : e.tkRg; return U ? !!U.rg : RANGED.has(e.type); };
   K.isR = isR;
-  function pick(c, e) { return c.sgm && G.TK.SG ? G.TK.SG.pick(c, e, pick0) : pick0(c, e); }   /* 攻城戰：有牆擋就改走破口／雲梯、打牆，守方守在牆後 */
+  /* ---------- 大將（敵方；我方沒下令或自動作戰時也用同一套）：隔一段時間看一次戰況，把兵分成主攻 0、側翼 1、預備 2 三組下任務。智力越高看得越勤、越會換打法；性格決定愛追還是愛守 ---------- */
+  /* 性格決定大將怎麼打（跟城裡閒聊同一套八種性格 TK.htype）：post 站在主力後方多遠（0＝自己帶頭衝）、ret 自己剩幾成血退回本陣、sol 士兵剩幾成血退、tac 依兵力比 r 選打法、
+   * res 留不留預備隊、foc 盯人（1 找對方武將單挑、2 只圍落單的）、fei 佯攻、bait 假裝撤退引人出來、all 對方士氣剩多少就總攻、sal 守城愛不愛出城、stay 沒器具時撐幾秒才退兵 */
+  const PT = {
+    豪爽: { post: 50, ret: 0.2, sol: 0.1, tac: r => (r < 0.6 ? 'charge' : r >= 1.5 ? 'pincer' : 'front'), res: 0, foc: 1, all: 50, sal: 0.3, stay: 200 },
+    好戰: { post: 0, ret: 0.12, sol: 0, tac: r => (r < 1 ? 'charge' : 'front'), res: 0, foc: 1, all: 50, sal: 0.7, stay: 260 },
+    高傲: { post: 120, ret: 0.2, sol: 0.1, tac: () => 'front', res: 0, foc: 1, all: 50, sal: 0.1, stay: 220 },
+    沉穩: { post: 200, ret: 0.3, sol: 0.15, tac: r => (r >= 1.25 ? 'pincer' : r < 0.7 ? 'hold' : 'front'), res: 1, foc: 2, all: 45, sal: 0, stay: 150 },
+    陰沉: { post: 230, ret: 0.3, sol: 0.15, tac: r => (r < 0.7 ? 'hold' : 'pincer'), res: 1, foc: 2, fei: 1, all: 45, sal: -0.1, stay: 150 },
+    狡猾: { post: 230, ret: 0.35, sol: 0.25, tac: r => (r < 0.8 ? 'hold' : 'pincer'), res: 1, foc: 2, fei: 1, bait: 1, all: 40, sal: 0.2, stay: 120 },
+    溫和: { post: 170, ret: 0.35, sol: 0.35, tac: r => (r < 0.9 ? 'hold' : 'front'), res: 1, foc: 0, all: 35, sal: -0.2, stay: 100 },
+    膽小: { post: 330, ret: 0.5, sol: 0.4, tac: r => (r >= 1.6 ? 'front' : 'hold'), res: 1, foc: 0, all: 25, sal: -0.6, stay: 80 } };
+  const CM = K.CM = {
+    PT,
+    on: (c, i) => !!(c && c.tk && !c.tk.exp && c.ph === 'wave' && !c.done) && (i === 1 || !!c.tk.watch || !K.ordAll),
+    of(c, i) { const M = c.cm9 || (c.cm9 = [null, null]); if (M[i]) return M[i]; const T = G.TK, n = i ? ((c.tk.fg || [])[0] || {}).n : ((c.tk.gens || []).find(q => !q.anon) || {}).n, s = (n && T.hs && T.hs(n)) || [60, 60, 60, 60, 60], ty = (n && T.htype && T.htype(n)) || '沉穩', p = PT[ty] || PT.沉穩;
+      return (M[i] = { n, ty, p, int: s[2], bold: p.sal, at: 0, tac: '', t0: G.t, task: [null, null, null], cnt: 0, id: 0 }); },
+    grp(m, o) { if (o._cm !== m) { o._cm = m; o._cn = m.cnt++; o._cg = [0, 0, 1, 2, 0, 1][Math.floor(o._cn / 4) % 6]; } return o._cg; },
+    ctr: L => [L.reduce((a, o) => a + o.x, 0) / L.length, L.reduce((a, o) => a + o.y, 0) / L.length],
+    step(c) { if (G.t % 15 === 0 && c.tk && !c.tk.exp && c.ph === 'wave' && !c.done) for (const i of [0, 1]) try { CM.lead(c, i); CM.gens(c, i); } catch (x) { console.warn('tk lead', x); }
+      for (const i of [0, 1]) { if (!CM.on(c, i)) continue; const m = CM.of(c, i); if (G.t < m.at && m.at - G.t < 999) continue; m.at = G.t + (m.int >= 85 ? 120 : m.int >= 65 ? 210 : 360); try { CM.think(c, i, m); MO.ai(c, i, m); } catch (x) { console.warn('tk cm', x); } } },
+    /* 總大將站在自己的兵後面指揮，不衝第一線：平常在主力後方（站多後面看性格，好戰的自己帶頭衝）、守城在本丸；總攻、兵剩不到四分之一才親自上陣。
+     * 血少（看性格）退回本陣休息，恢復了再出來；倒下兩次之後就坐鎮本陣。玩家操作的、單獨下了命令的不管 */
+    lead(c, i) { const m = CM.of(c, i), B = i ? TKgen.foeBase(c) : [c.M.base.x + 40, c.M.base.y]; m.post = null; let us = null, dn = 0; if (i) { us = G.E.filter(e => e.tkGen === m.n && e.hp > 0 && e.st !== 'dead'); dn = c.tk.fdl || 0; } else { const q = (c.tk.gens || []).find(g => g.n === m.n); if (!q || (q.on && !c.tk.watch) || q.ord || !q.ref) return; us = q.ref.units || [q.ref]; dn = q.downs || 0; } us = us.filter(u => u.hp > 0); if (!us.length) { m.back = 0; return; } const k = us.reduce((a, u) => a + u.hp / u.hpMax, 0) / us.length;
+      if (!m.back && k < m.p.ret && c.ph === 'wave') { m.back = 1; K.note((i ? '敵方' : '我方') + '總大將 ' + m.n + ' 退回本陣'); } else if (m.back && k > Math.max(0.7, m.p.ret + 0.25)) m.back = 0;
+      if (m.back || dn >= 2) { m.post = [B[0], B[1], m.back ? 0 : 200]; }
+      else if (!MO.allOn(c, i)) { const S = K.sideL(c, i).filter(o => o.tks && !o.tks.gen && !o.tkRet && !(o.tkFl > G.t)); m.s0 = Math.max(m.s0 || 0, S.length); if (m.p.post > 0 && S.length > Math.max(3, m.s0 * (m.p.post > 300 ? 0.1 : 0.25))) { if (c.sgm && i === (c.sgm.mine === 0 ? 1 : 0)) m.post = [B[0] - (i ? 40 : 0), B[1], 260]; else { const A = CM.ctr(S), dir = i ? -1 : 1, x = A[0] - dir * m.p.post; m.post = [i ? Math.min(x, B[0]) : Math.max(x, B[0]), Math.max(SC.y0 + 50, Math.min(SC.y1 - 40, A[1])), 240]; } } }
+      if (i) for (const u of us) { if (u.tkDf === undefined) u.tkDf = u.tkDef || null; u.tkDef = m.post ? { x: m.post[0], y: m.post[1], face: -1 } : u.tkDf; } },
+    /* 每位電腦操作的武將：殘血（幾成看自己的性格）就退回本陣，恢復了再出來；在本陣旁邊、附近沒敵人時慢慢回血。單獨下了命令、玩家操作的不管 */
+    gens(c, i) { const B = i ? TKgen.foeBase(c) : [c.M.base.x + 40, c.M.base.y], K9 = c.gbk || (c.gbk = [{}, {}]), L = {}; if (i) { for (const e of G.E) if (e.tkGen && e.hp > 0 && e.st !== 'dead') (L[e.tkGen] = L[e.tkGen] || []).push(e); } else for (const q of c.tk.gens || []) if (!q.anon && (!q.on || c.tk.watch) && !q.ord && q.ref && !q.downT) { const us = (q.ref.units || [q.ref]).filter(u => u.hp > 0); if (us.length) L[q.n] = us; }
+      const opp = K.sideL(c, 1 - i); for (const n in K9[i]) if (!L[n]) K9[i][n] = 0; for (const n in L) { const us = L[n], u = us[0], k = us.reduce((a, z) => a + z.hp / z.hpMax, 0) / us.length, p = PT[(G.TK.htype && G.TK.htype(n)) || '沉穩'] || PT.沉穩; if (!K9[i][n] && k < p.ret && !MO.allOn(c, i) && !(c.sgm && G.TK.SG.blocked(c, u, B[0], B[1]))) K9[i][n] = 1; else if (K9[i][n] && k > Math.max(0.6, p.ret + 0.25)) K9[i][n] = 0;
+        if (i && u.bb && !(c.cm9 && c.cm9[1] && c.cm9[1].n === n)) for (const z of us) { if (z._df0 === undefined) z._df0 = z.tkDef || null; z.tkDef = K9[i][n] ? { x: B[0], y: B[1], face: -1 } : z._df0; }   /* 頭目類武將靠站位點走 */
+        if (Math.hypot(u.x - B[0], u.y - B[1]) < 190 && !opp.some(z => Math.hypot(z.x - u.x, (z.y - u.y) * 1.4) < 260)) for (const z of us) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.006); } },
+    /* 這位是不是正在後方指揮的總大將：回傳站位 [x, y, 還手範圍] */
+    postOf: (c, i, n) => { const m = c && c.cm9 && c.cm9[i]; return m && m.n === n && m.post ? m.post : null; },
+    think(c, i, m) { const own = K.sideL(c, i).filter(o => !o.tkRet), opp = K.sideL(c, 1 - i), S = own.filter(o => !o.tks.gen); if (!S.length || !opp.length) return; const me = K.men(c), r = (me[i] || 0) / Math.max(1, me[1 - i]); for (const o of S) CM.grp(m, o); m.r = r; if (c.sgm) return G.TK.SG.think(c, i, m, S, opp, r);
+      const A = CM.ctr(S), E = CM.ctr(opp), dir = Math.sign(E[0] - A[0]) || (i ? -1 : 1), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y], ylo = SC.y0 + 46, yhi = SC.y1 - 40, el = G.t - (c.tk.ft0 || G.t);
+      let tac = m.tac; const old = G.t - m.t0 > 720, mo = c.tk.mo ? (i ? c.tk.mo.b - c.tk.mo.a : c.tk.mo.a - c.tk.mo.b) : 0;
+      const pl = !i && c.tk.plan; if (pl && !(pl === 'hold' && (el > 100 * 60 || r >= 1.3 || (c.mo9 && c.mo9.all[0])))) { if (!tac || old || tac !== pl) tac = pl; }   /* 戰前選的戰法；固守待援：約 100 秒後或兵多了就出擊 */
+      else if (!tac || old) { tac = m.p.tac(r); if (tac === 'hold' && el > 200 * 60 && mo < 0) tac = 'front'; }   /* 打法看性格；一直守著、士氣又落後，最後只好出來打 */
+      if (tac !== m.tac) { m.tac = tac; m.t0 = G.t; m.task = [null, null, null]; const id = ++m.id, up = E[1] - ylo > yhi - E[1], ys = up ? ylo : yhi;
+        if (tac === 'pincer') m.task[1] = { k: 'path', id, P: [[A[0] + dir * 40, ys], [E[0] + dir * 150, ys], [E[0] + dir * 150, E[1]]] };
+        if (tac === 'hold') m.task = [0, 1, 2].map(g => ({ k: 'hold', id, x: B[0] + dir * (g === 0 ? 230 : 150), y: Math.max(ylo, Math.min(yhi, B[1] + [0, 90, -90][g])), r: 330, dir })); }
+      if (tac === 'front' || tac === 'pincer') { const G0 = S.filter(o => o._cg === 0); if (!m.p.res) m.res = 1; const hp = G0.length ? G0.reduce((a, o) => a + o.hp / o.hpMax, 0) / G0.length : 0; if (m.res === undefined && G.t - m.t0 < 1500 && hp > 0.62 && r < 1.6) m.task[2] = { k: 'hold', id: 'r', x: A[0] - dir * 190, y: A[1], r: 170, dir }; else if (m.res === undefined) { m.res = 1; m.task[2] = null; } }   /* 預備隊：先跟在後面，主攻撐不住（或打了一陣子）才上 */
+      if (tac === 'charge') { const L = opp.filter(o => o.tks.gen); m.foc = L.length ? { o: L.sort((a, b) => Math.hypot(a.x - A[0], a.y - A[1]) - Math.hypot(b.x - A[0], b.y - A[1]))[0], u: G.t + 420 } : null; }
+      else if (m.p.foc === 1) { let b = null, bd = 520; for (const o of opp) if (o.tks.gen) { const d = Math.hypot(o.x - A[0], (o.y - A[1]) * 1.4); if (d < bd) { bd = d; b = o; } } m.foc = b ? { o: b, u: G.t + 360 } : null; }   /* 豪爽、好戰、高傲：盯著對方武將打 */
+      else if (m.p.foc === 2 && m.int >= 50) { let b = null; for (const o of opp) if (o.tks.gen && Math.hypot(o.x - A[0], (o.y - A[1]) * 1.4) < 620 && opp.filter(z => z !== o && Math.hypot(z.x - o.x, (z.y - o.y) * 1.4) < 240).length <= 2) b = o; m.foc = b ? { o: b, u: G.t + 360 } : null; }   /* 對方武將落單：主攻去圍 */
+      for (const g of own) if (g.tks.gen && g.hp < g.hpMax * 0.35 && opp.filter(z => Math.hypot(z.x - g.x, (z.y - g.y) * 1.4) < 190).length >= 3) { m.task[2] = { k: 'go', id: ++m.id, x: g.x, y: g.y, u: G.t + 300 }; m.res = 1; break; } },   /* 自己的武將被圍：預備隊去救 */
+    /* 這個人現在該去哪：undefined＝照自己的判斷打；{ mp, x, y }＝走到那裡；{ tg }＝指定打誰 */
+    go(c, i, o, rg) { if (!CM.on(c, i) || !o.tks || o.tks.gen || o.tkSum || o.tkSumO) return undefined; const m = CM.of(c, i), g = CM.grp(m, o), T = m.task[g]; if (m.esc && !rg && (g === 0 || o.k === 'shield' || o.tkK === 'shield') && m.esc.hp > 0 && m.esc.st !== 'dead') { const E = m.esc; let b = null, bd = 230; for (const z of K.sideL(c, 1 - i)) { const d = Math.hypot(z.x - E.x, (z.y - E.y) * 1.4); if (d < bd) { bd = d; b = z; } } if (b) return { tg: b }; if (o.k === 'shield' || o.tkK === 'shield') { const n = o._cn % 6; return { mp: 1, x: E.x + 46 + (n % 2) * 26, y: E.y + (Math.floor(n / 2) - 1) * 30 }; } }   /* 護車：盾兵貼著器具走，有人靠近就先打 */ if (m.foc && g === 0 && G.t < m.foc.u && m.foc.o.hp > 0 && m.foc.o.st !== 'dead' && o._cn % 6 < 4 && Math.hypot(m.foc.o.x - o.x, (m.foc.o.y - o.y) * 1.4) < 760) return { tg: m.foc.o };
+      if (!T || (T.u && G.t > T.u)) return undefined; const opp = i ? null : G.E; let nd = 1e9, near = 0; const see = z => { const d = Math.hypot(z.x - o.x, (z.y - o.y) * 1.4); if (d < nd) nd = d; if (T.r && Math.hypot(z.x - T.x, (z.y - T.y) * 1.4) < T.r) near = 1; };
+      if (i) { for (const u of c.units) if (u.hp > 0) see(u); for (const u of genU(c)) see(u); if (H.hp > 0 && hOn(c)) see(H); } else for (const e of opp) if (e.kz && !e.wo && e.hp > 0 && e.st !== 'dead') see(e);
+      if (T.k === 'hold') { if (near || nd < (rg ? 260 : 150)) return undefined; const n = o._cn % 16, x = T.x - T.dir * (n % 4) * 34, y = T.y + (Math.floor(n / 4) - 1.5) * 32; return { mp: 1, x, y }; }
+      if (T.k === 'path') { if (nd < 115) return undefined; if (o._ci !== T.id) { o._ci = T.id; o._cw = 0; } let q = T.P[o._cw]; if (q && Math.hypot(q[0] - o.x, q[1] - o.y) < 85) q = T.P[++o._cw]; return q ? { mp: 1, x: q[0], y: q[1] + (o._cn % 4 - 1.5) * 20 } : undefined; }
+      if (T.k === 'go') { if (nd < 150 || Math.hypot(T.x - o.x, T.y - o.y) < 90) return undefined; return { mp: 1, x: T.x, y: T.y }; } return undefined; } };
+  /* ---------- 戰場轉折：突入（牆破）、擊破敵將、總攻、潰逃；雙方規則一樣，數字在 numbers.json mil.moment ---------- */
+  const MO = K.MO = {
+    N: () => (TK0().D.N.mil || {}).moment || {}, on: c => !!(c && c.tk && !c.tk.exp && MO.N().rush),
+    of: c => c.mo9 || (c.mo9 = { rush: [0, 0], rn: [0, 0], all: [0, 0], used: [0, 0], loss: [0, 0], zone: [], pos: {}, seen: {}, rt: [0, 0], q: [], b: null }),
+    L: (c, i) => K.sideL(c, i).filter(o => o.tks),   /* 剛進場、還沒算好數值的先不管 */
+    sd: t => (t.mine ? 0 : t.side === 1 ? 1 : 0), allOn: (c, i) => !!(c && c.mo9 && c.mo9.all[i] > G.t),
+    /* 倍率：w＝atk 攻擊、spd 步速、def 受傷 */
+    k(c, i, o, w) { const X = c && c.mo9; if (!X) return 1; const N = MO.N(); let m = 1; if (X.all[i] > G.t) m *= N.all[w] || 1; if (w !== 'def' && X.rush[i] > G.t) m *= N.rush[w] || 1; if (w === 'atk' && o && o._hy > G.t) m *= N.kill.atk || 1; if (o && o.tkFl > G.t) m *= w === 'def' ? N.rout.def || 1 : w === 'spd' ? 1.2 : 1; return m; },
+    /* 戰報用的轉折：w 越大越重要，最後挑三件照時間排 */
+    log(c, s, w, i) { const X = MO.of(c); (X.log || (X.log = [])).push({ t: Math.max(0, Math.round((G.t - (X.t0 || G.t)) / 60)), s, w, i }); },
+    top(c) { const X = c && c.mo9; return ((X && X.log) || []).slice().sort((a, b) => b.w - a.w || a.t - b.t).slice(0, 3).sort((a, b) => a.t - b.t); },
+    /* 戰況提示：左上角一行，點了鏡頭跳過去看；同一種 20 秒一次 */
+    warn(c, k, t, x, y) { const X = MO.of(c), W = X.wn || (X.wn = {}); if (W[k] > G.t) return; W[k] = G.t + 1200; const N = K.NT || (K.NT = { q: [], cur: null }); N.cur = { t, u: 200, at: { x, y } }; },
+    watch(c) { const D = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.4), E = MO.L(c, 1); for (const g of MO.L(c, 0)) if (g.tks.gen && g.hp < g.hpMax * 0.4 && !(K.pos === g || (!K.pos && g === H)) && E.filter(z => D(z, g) < 200).length >= 4) { const n = nmOf(g); if (n) { MO.warn(c, 'g' + n, n + ' 被敵軍包圍', g.x, g.y); break; } }
+      if (c.sgm) { const M = c.sgm; if (M.mine === 1) { if (c.bhT !== undefined && c.t - c.bhT < 60) MO.warn(c, 'base', '本陣正被攻擊', c.M.base.x, c.M.base.y); for (const p of M.sg.lines[0].P) if (p.hp > 0 && p.hp < p.max * 0.35) { MO.warn(c, 'wall', (p.g ? '城門' : '城牆') + '快守不住了', G.TK.BAT.LX(p.L, p.yc), p.yc); break; } } else { const e = M.eng.find(q => q.k === 'ram' && q.hp > 0 && q.st !== 'dead' && q.hp < q.hpMax * 0.4); if (e) MO.warn(c, 'ram', '衝車快被打壞了', e.x, e.y); } }
+      else if (c.bhT !== undefined && c.t - c.bhT < 60) MO.warn(c, 'base', '本陣正被攻擊', c.M.base.x, c.M.base.y); },
+    say(c, t, o) { MO.of(c).q.push(Object.assign({ t, u: 110 }, o)); },
+    wait: n => (n < 2 ? 1200 : 2400),   /* 總大將倒下：第一次 20 秒、之後 40 秒才能再上場 */
+    /* 突入：牆或門被打破，攻方十秒內變快變強、守方士氣下降（每場最多算 max 次） */
+    rush(c, i, p) { if (!MO.on(c) || c.ph !== 'wave') return; const X = MO.of(c), N = MO.N().rush; X.rush[i] = G.t + N.t; if (X.rn[i]++ < N.max) X.loss[1 - i] += N.mo; if (X.rn[i] <= N.max) { MO.say(c, '突入', { s: p.g ? '城門攻破' : '城牆攻破', i }); MO.log(c, (i ? '敵軍' : '我軍') + '攻破' + (p.g ? '城門' : '城牆'), 9 - X.rn[i], i); } },
+    /* 擊破武將：附近的自己人士氣大振、對方的兵嚇住 */
+    kill(c, i, n, lead) { if (!MO.on(c)) return; const X = MO.of(c), N = MO.N().kill, w = 1 - i, P = X.pos[i + n]; if (P) { for (const o of MO.L(c, w)) if (Math.hypot(o.x - P.x, (o.y - P.y) * 1.4) < N.r) o._hy = G.t + N.t; for (const o of MO.L(c, i)) if (!o.tks.gen && Math.hypot(o.x - P.x, (o.y - P.y) * 1.4) < N.r * 0.8) { if (i) o.stun = Math.max(o.stun || 0, N.stun); else o.frz = Math.max(o.frz || 0, N.stun); } }
+      const k9 = i + n; X.seen[k9] = (X.seen[k9] || 0) + 1; if (X.seen[k9] === 1) MO.log(c, i ? '擊破' + (lead ? '敵方總大將 ' : '敵將 ') + n : (lead ? '總大將 ' : '') + n + ' 敗退', lead ? 7 : 3, w); if (X.seen[k9] > (lead ? 2 : 1)) return K.note((i ? '擊破敵將 ' : '我方 ') + n + (i ? '' : ' 敗退')); MO.say(c, i ? '擊破' : '敗退', { s: (lead ? '總大將　' : '') + n, i: w, face: n, u: lead ? 130 : 100 }); if (lead) G.slowT = Math.max(G.slowT || 0, 26); },
+    /* 總攻：一場一次。敵軍士氣剩五成以下，或自己快撐不住時才能下令 */
+    why(c, i) { const X = MO.of(c), M = c.tk.mo, N = MO.N().all; if (!MO.on(c) || c.ph !== 'wave' || !M) return '開戰後'; if (X.all[i] > G.t) return Math.ceil((X.all[i] - G.t) / 60) + ' 秒'; if (X.used[i]) return '已用過'; const me = i ? M.b : M.a, op = i ? M.a : M.b; return op <= N.mo || me <= N.low ? '' : '敵士氣 ≤' + N.mo; },
+    go(c, i) { if (MO.why(c, i)) return false; const X = MO.of(c), N = MO.N().all; X.used[i] = 1; X.all[i] = G.t + N.t; MO.say(c, '總攻', { s: i ? '敵軍全軍突擊' : '全軍突擊', i }); MO.log(c, (i ? '敵軍' : '我軍') + '發動總攻', 6, i);
+      if (i) { for (const e of G.E) if (e.kz) { e.tkRet = 0; e.tkFl = 0; } } else { for (const u of c.units) { if (u.tkRet) { u.sq = u.tkRet.sq; u.tkRet = null; } u.tkFl = 0; } if (!c.tk.watch && K.ordAll) command(c, 'atk'); for (const g of c.tk.gens || []) if (g.ord) { g.ord = 'atk'; g._o = null; } for (const q of sqsOf(c)) if (q.ord) q.ord = 'atk'; }
+      const m = CM.of(c, i); m.task = [null, null, null]; m.foc = null; m.res = 1; m.t0 = G.t; if (!c.sgm) m.tac = 'front'; for (const o of MO.L(c, i).slice(0, 10)) G.FX.push({ k: 'dust', x: o.x, y: o.y, t: 0, life: 26 }); return true; },
+    /* 電腦什麼時候總攻：對方士氣掉到門檻、自己還有一戰之力（攻城要先有破口）；快崩潰的猛將會拚最後一擊 */
+    ai(c, i, m) { if (!MO.on(c) || (i === 0 && !c.tk.watch) || MO.why(c, i) || !c.tk.mo) return; const me = i ? c.tk.mo.b : c.tk.mo.a, op = i ? c.tk.mo.a : c.tk.mo.b, hole = !c.sgm || c.sgm.sg.lines.some(L => L.P.some(p => p.hp <= 0)); if (!hole) return; if ((op <= Math.min(MO.N().all.mo, m.p.all) && me >= op - 12 && (m.r || 1) >= 0.7) || (me <= MO.N().all.low && m.p.all >= 50)) MO.go(c, i); },
+    /* 潰逃：士氣低的一方，殘血、被人多打人少、武將又不在身邊的兵會往本陣逃；碰到自己的武將就重整 */
+    step(c) { if (!MO.on(c) || c.ph !== 'wave' || c.done) return; const X = MO.of(c); if (!X.t0) X.t0 = G.t; if (G.t % 30 === 15) MO.watch(c); if (G.t % 10 === 0) for (const i of [0, 1]) for (const o of MO.L(c, i)) if (o.tkGen || o.tks.gen) { const n = i ? o.tkGen : ((c.tk.gens || []).find(q => q.ref === o || (q.ref && q.ref.units && q.ref.units.includes(o))) || {}).n; if (n) X.pos[i + n] = { x: o.x, y: o.y }; }
+      if (G.t % 30 || !c.tk.mo) return; const N = MO.N().rout; for (const i of [0, 1]) { const mo = i ? c.tk.mo.b : c.tk.mo.a; for (const e of i ? G.E : []) if (e.kz && e.tks && !e.bb) { if (e._mv0 === undefined) e._mv0 = e.tkMv || 0; const k = MO.k(c, 1, e, 'spd'); e.tkMv = k === 1 ? e._mv0 : (e._mv0 || 1) * k; }
+        if (X.all[i] > G.t) continue; const own = MO.L(c, i), G9 = own.filter(o => o.tks.gen); for (const o of own) if (o.tkFl > G.t && G9.some(g => Math.hypot(g.x - o.x, (g.y - o.y) * 1.4) < N.gen * 0.7)) o.tkFl = 0;
+        if (mo > N.mo) continue; const opp = MO.L(c, 1 - i), D = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.4); let n = 0;
+        for (const o of own) { if (o.tks.gen || o.tkSum || o.tkSumO || o.eng || o._sal || o.tkRet || o.tkFl > G.t || o._flC > G.t || o.hp > o.hpMax * N.hp) continue; const fo = opp.filter(z => D(z, o) < 220).length; if (!fo || fo < own.filter(z => D(z, o) < 220).length * N.out || G9.some(g => D(g, o) < N.gen)) continue; const B = MO.home(c, i); if (c.sgm && G.TK.SG.blocked && G.TK.SG.blocked(c, o, B[0], B[1])) continue; o.tkFl = G.t + N.t; o._flC = G.t + N.t + 600; n++; for (const z of own) if (z !== o && !z.tks.gen && !z.tkSum && !z.tkSumO && !z.eng && !(z.tkFl > G.t) && !(z._flC > G.t) && D(z, o) < 90 && Math.random() < 0.5) { z.tkFl = G.t + N.t; z._flC = G.t + N.t + 600; n++; } }
+        if (n && !X.rt[i]) { X.rt[i] = 1; MO.say(c, '潰逃', { s: i ? '敵軍開始逃跑' : '我軍開始逃跑', i: 1 - i }); MO.log(c, (i ? '敵軍' : '我軍') + '開始潰逃', 5, 1 - i); } } },
+    home: (c, i) => (i ? c.tkEB || (c.tkEB = TKgen.foeBase(c)) : [c.M.base.x + 60, c.M.base.y]),
+    /* 逃跑中：背對敵人往本陣跑，不還手 */
+    flee(c, i, o, sp, far) { const B = MO.home(c, i), n = o._cn || o.j || 0, dx = B[0] + (far || 0) * (i ? 1 : -1) + (n % 5 - 2) * 26 - o.x, dy = B[1] + (n % 3 - 1) * 24 - o.y, d = Math.hypot(dx, dy); if (o.st === 'atk' || o.st === 'hurt') { o.st = 'walk'; o.t = 0; } o.kb = 0; if (d > 34) { o.mv = 1; o.face = Math.sign(dx) || o.face; G.tryMove(o, dx / d * sp, dy / d * sp * 0.75); if ((o.t || 0) % 22 === 0) G.FX.push({ k: 'dust', x: o.x, y: o.y, t: 0, life: 18 }); } else o.mv = 0; },
+    /* 分出勝負：輸的一方丟下陣地逃走（原本全部同時倒地） */
+    end(c, ok) { if (!MO.on(c)) return false; const X = MO.of(c); X.endT = G.t; X.lose = ok ? 1 : 0; X.q = []; X.b = null; MO.say(c, ok ? '敵軍潰走' : '我軍潰走', { i: ok ? 0 : 1, u: 96 }); if (ok) for (const e of G.E) if (e.kz && !e.wo && !e.bb && e.st !== 'dead' && e.tkK) { e.tkEnd = G.t; e.stun = 0; e.delay = 0; } { const L = ok ? G.E.filter(e => e.tkEnd) : c.units.filter(u => u.hp > 0); if (L.length) { const [x, y] = CM.ctr(L); K.look = { x, y, u: G.t + 130 }; K.lookE = null; } } return true; },
+    endStep(c, e) { const a = G.t - e.tkEnd; e.t++; MO.flee(c, 1, e, 2.3, 600); e.alpha = Math.max(0, Math.min(1, (130 - a) / 40)); if (a > 130) { e.st = 'dead'; e.t = 999; e.hp = 0; } },
+    showing: c => !!(c && c.mo9 && c.done && c.mo9.endT && G.t - c.mo9.endT < 100 && G.t >= c.mo9.endT),
+    /* 橫幅：墨筆一抹（我方朱紅、敵方墨黑），武將的話帶頭像 */
+    draw(c, x) { const X = c.mo9; if (!X) return; if (!X.b || G.t - X.b.at > X.b.u || G.t < X.b.at) { while (X.q.length > 2) X.q.shift(); X.b = X.q.shift() || null; if (X.b) X.b.at = G.t; } const b = X.b; if (!b) return; const a = G.t - b.at, k = Math.max(1, G.FS()), en = Math.min(1, a / 9), out = Math.min(1, Math.max(0, b.u - a) / 12), e3 = 1 - Math.pow(1 - en, 3), f = b.face ? 62 : 0, h = 66, cy = G.LH * 0.33, fz = 30, wt = (x.font = `900 ${fz * k}px ${G.FONT_S}`, x.measureText(b.t).width), ws = b.s ? (x.font = `900 ${15 * k}px ${G.FONT_S}`, x.measureText(b.s).width) : 0, tw = wt + (ws ? 14 + ws : 0), w = f + tw + 96, l = G.LW / 2 - w / 2 + (1 - e3) * 90;
+      x.save(); x.globalAlpha = Math.min(en * 1.4, out); if (x.globalAlpha > 1) x.globalAlpha = 1; x.save(); x.beginPath(); x.rect(l - 10, cy - h, (w + 20) * e3, h * 2); x.clip(); if (G.SUMI && G.SUMI.stroke) G.SUMI.stroke(x, b.i === 0 ? 'red' : 'a', l, cy - h / 2, w, h, 60); else { x.fillStyle = b.i === 0 ? 'rgba(150,30,18,.9)' : 'rgba(24,21,18,.92)'; x.fillRect(l, cy - h / 2, w, h); } x.restore();
+      let tx = l + 56; if (f) { x.save(); x.beginPath(); x.arc(tx + f / 2 - 8, cy, f / 2, 0, 6.283); x.clip(); TK0().PORT.draw(b.face, tx - 8, cy - f / 2, f, f); x.restore(); x.strokeStyle = '#E8BB60'; x.lineWidth = 2; x.beginPath(); x.arc(tx + f / 2 - 8, cy, f / 2, 0, 6.283); x.stroke(); tx += f + 6; }
+      G.txt(b.t, tx, cy + 1, fz, '#FFF2D6', 'left', G.FONT_S, 900); if (b.s) G.txt(b.s, tx + wt + 14, cy + 4, 15, b.i === 0 ? '#FFDFA0' : '#E6C9B8', 'left', G.FONT_S, 900); x.restore(); } };
+  function pick(c, e) { if (c.tk && e.tkGen && !e.bb) { if (c.gbk && c.gbk[1][e.tkGen]) { const B = TKgen.foeBase(c); return { mp: 1, x: B[0], y: B[1] }; } const T9 = !c.sgm && c.cm9 && c.cm9[1] && c.cm9[1].n !== e.tkGen && c.cm9[1].task[0]; if (T9 && T9.k === 'hold') { let b = null, bd = T9.r + 40; for (const o of K.sideL(c, 0)) { const d = Math.hypot(o.x - T9.x, (o.y - T9.y) * 1.4); if (d < bd) { bd = d; b = o; } } return b ? G.TK.SG.tgtOf(c, b) : { mp: 1, x: T9.x + T9.dir * 60, y: T9.y + ((e.ph | 0) % 3 - 1) * 60 }; } const P = CM.postOf(c, 1, e.tkGen); if (P) { let b = null, bd = P[2] || 1; for (const o of K.sideL(c, 0)) { const d = Math.hypot(o.x - P[0], (o.y - P[1]) * 1.4); if (d < bd) { bd = d; b = o; } } return b ? G.TK.SG.tgtOf(c, b) : { mp: 1, x: P[0], y: P[1] }; } }   /* 總大將：守在部隊後面，靠近的才打 */
+    const z = c.tk && !e.wo ? CM.go(c, 1, e, isR(e)) : undefined; if (z) { if (z.mp) return z; if (z.tg) return G.TK.SG.tgtOf(c, z.tg); } return c.sgm && G.TK.SG ? G.TK.SG.pick(c, e, pick0) : pick0(c, e); }   /* 攻城戰：有牆擋就改走破口／雲梯、打牆，守方守在牆後 */
   /* 天下爭霸：敵兵找目標——最近的我方兵、武將都打；同一位武將最多被四名敵兵圍（跟我方士兵打敵將一樣會圍上去）（原本武將靠近敵人才被固定扣血，這裡取代） */
   /* 蒼真在不在場上：操作別的武將時，他本人留在場上由電腦操作（同一個人、同一套招式），不再換成替身 */
   const hOn = c => !!(c && c.tk && !c.tk.noHero && !(K.pos && K.pos.tkDummy) && (c.tk.gens || []).some(q => q.kind === 'hero' && !q.downT)), hIn = c => !K.pos || hOn(c), LD = () => (K.pos && !K.pos.tkDummy ? K.pos : H);   /* LD＝玩家正在操作的人 */
@@ -448,17 +558,18 @@
     if (e.delay > 0 || e.st === 'dead' || e.st === 'hurt' || e.stun > 0) return oni0(e);
     if (e.kt === undefined || G.t % 15 === (e.ph | 0) % 15 || (e.kt && e.kt.alive && !e.kt.alive())) e.kt = pick(c, e);
     const T = e.kt, tU = tkU(c, e);
-    if (tU && !c.done) { if (!e.tkRet && e.hp < e.hpMax * 0.15) e.tkRet = 1; else if (e.tkRet && e.hp >= e.hpMax * 0.8) e.tkRet = 0;   /* 敵兵殘血也會回自己的本陣休息（跟我方「穩健」一樣） */
+    if (e.tkFl > G.t && !e.tkGen) { e.t++; if (e.flash > 0) e.flash--; return MO.flee(c, 1, e, tU ? tU.sp : 1.2); }   /* 潰逃 */
+    if (tU && !c.done) { if (!e.tkRet && e.hp < e.hpMax * (c.cm9 && c.cm9[1] && c.cm9[1].p ? c.cm9[1].p.sol : 0.15) && !MO.allOn(c, 1)) e.tkRet = 1; else if (e.tkRet && e.hp >= e.hpMax * 0.8) e.tkRet = 0;   /* 敵兵殘血也會回自己的本陣休息（跟我方「穩健」一樣） */
       if (e.tkRet) { const B = c.tkEB || (c.tkEB = TKgen.foeBase(c)), dx = B[0] + ((e.ph | 0) % 5 - 2) * 26 - e.x, dy = B[1] + ((e.ph | 0) % 3 - 1) * 22 - e.y, d = Math.hypot(dx, dy); if (c.sgm && G.TK.SG && G.TK.SG.blocked(c, e, B[0], B[1])) e.tkRet = 2;
         if (e.tkRet === 1) { e.t++; if (e.flash > 0) e.flash--; e.kb = 0; if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } if (d > 30) { e.face = Math.sign(dx) || e.face; G.tryMove(e, dx / d * tU.sp, dy / d * tU.sp * 0.75); } else e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.0005); return; } } }
     if (!T) return oni0(e);
     e.t++; if (e.flash > 0) e.flash--;
-    if (T.mp) { if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } const mx = T.x - e.x, my = T.y - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); if (Math.hypot(mx, my) > 8) G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * 1.05 : 0, Math.abs(my) > 6 ? Math.sign(my) * 0.65 : 0); if (T.cross) T.cross(e); return; }   /* 攻城戰：走到破口、雲梯腳、守位 */
+    if (T.mp) { if (e.st === 'atk') { e.st = 'walk'; e.t = 0; } const mx = T.x - e.x, my = T.y - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); if (Math.hypot(mx, my) > 8) G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * (e.tkGen ? 2 : 1.05) : 0, Math.abs(my) > 6 ? Math.sign(my) * (e.tkGen ? 1.3 : 0.65) : 0); if (T.cross) T.cross(e); return; }   /* 攻城戰：走到破口、雲梯腳、守位 */
     if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     G.enemyDebStep && G.enemyDebStep(e);
     if (T.push) { const r = T.push, sl = e.slot | 0; e.x += (r.x - r.face * (60 + (sl % 2) * 26) - e.x) * 0.25; e.y += (r.y + (sl < 2 ? -14 : 14) - e.y) * 0.25; e.face = r.face; e.st = 'walk'; return; }
     const rg = isR(e), bx = G.bodyX(e), reach = tU ? (rg ? tU.reach : tU.reach + (T.r || 14)) : rg ? 230 : (T.r || 20) + 34 + bx, dx = T.x - e.x, dy = T.y - e.y, dd = Math.hypot(dx, dy * 1.4);
-    const slow = abatisSlow(c, e);
+    const slow = abatisSlow(c, e) * (c.tk && c.sgm && c.sgm.mine === 1 ? webK(c, 0, e) : 1); if (c.tk && tU && e.cd > 0 && ((e.tks && e.tks.as < 1 && Math.random() < 1 / e.tks.as - 1) || (c.fbuf && c.fbuf.spd > 0 && G.t % 3 === 0))) e.cd--;
     let wp = null; if (T.base && e.wpath) { const B = c.M.base; while (e.wi < e.wpath.length) { const q = e.wpath[e.wi]; if (Math.hypot(q[0] - e.x, (q[1] - e.y) * 1.4) < 50 || Math.hypot(e.x - B.x, (e.y - B.y) * 1.4) < Math.hypot(q[0] - B.x, (q[1] - B.y) * 1.4)) e.wi++; else break; } if (e.wi < e.wpath.length) wp = e.wpath[e.wi]; }   /* r3.308.0：還沒到本陣前沿路線走 */
     if (e.st === 'walk' && wp) { const mx = wp[0] - e.x, my = wp[1] - e.y; if (Math.abs(mx) > 4) e.face = Math.sign(mx); e.cd--; const sp = (e.sm ? 1.25 : 1.05) * (e.db && e.db.slow ? 0.5 : 1) * slow; G.tryMove(e, Math.abs(mx) > 4 ? Math.sign(mx) * sp : 0, Math.abs(my) > 6 ? Math.sign(my) * sp * 0.6 : 0); }
     else if (e.st === 'walk') { if (Math.abs(dx) > 4) e.face = Math.sign(dx); e.cd--;
@@ -512,7 +623,7 @@
     if (e.wo === 'ladder') { if (e.st === 'dead') return; e.flash = 8; e.hits--; e.hp = Math.max(0, e.hits); if (e.hits <= 0) { e.st = 'dead'; e.t = 0; G.UI.toast('攻城梯被打壞・牆上的忍者跳下來了'); jumpDown(e); } return; }
     if (e.cart && e.cart.st !== 'dead' && e.cart.hp > 0) { const ax = opt && opt.party ? (opt.src ? opt.src.x : e.x - opt.party.face * 50) : H.x; if ((ax - e.cart.x) * e.cart.face > 0) { mult *= 0.15; if (G.t % 20 === 0) G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) - 14, v: '擋', t: 0 }); } }
     const was = e.st; dmg0(e, mult, big, fc, opt);
-    if (e.kz && e.st === 'dead' && was !== 'dead' && K.c && !K.c.done && !e.wo) { const c = K.c; c.rice += Math.round(e.elite ? 60 + (gu('rice') >= 10 ? 50 : 0) : 18); c.kills++; if (e.elite) c.gk += 3; if (Math.random() < 0.14 || (e.elite && gu('loot') >= 3)) c.bags.push({ x: e.x, y: e.y, t: 0 });
+    if (e.kz && e.st === 'dead' && was !== 'dead' && K.c && !K.c.done && !e.wo) { const c = K.c; c.rice += c.tk ? (e.tkSum ? 0 : e.elite ? 12 : 2) : Math.round(e.elite ? 60 + (gu('rice') >= 10 ? 50 : 0) : 18);   /* 天下爭霸：帶回勢力的糧，照敵軍身上帶的口糧算（原本用本傳合戰的兵糧，一場多出上萬） */ c.kills++; if (e.elite) c.gk += 3; if (Math.random() < 0.14 || (e.elite && gu('loot') >= 3)) c.bags.push({ x: e.x, y: e.y, t: 0 });
       if (Math.random() < (e.kzBoss ? 1 : e.elite ? 0.35 : 0.04) * (gu('loot') >= 6 ? 2 : 1) || (gu('loot') >= 10 && (e.kzBoss || e.boss))) c.bags.push({ x: e.x + 12, y: e.y + 4, t: 0, it: rnd(IK) }); }   // r3.60.0：合戰道具
   };
 
@@ -540,14 +651,14 @@
   G.BOSS.hurtX = (u, d, e, m) => { if (K.c && K.c.tk && e && e.tks && u.tks) { K.XD = Math.max(1, Math.round(TKS.dmg(e, u.tks) * K.genK() * Math.max(1, Math.min(2.5, m || 1)))); try { return hurtUnit(u, d, e); } finally { K.XD = 0; } } return hurtUnit(u, d, e); };   /* 頭目的招：照招式輕重乘 1～2.5 倍（雙方一樣） */
   K.vis = k => TKgen.vis(k); K.drawBtns = (B, round) => TKgen.drawBtns(B, round);   /* 04_ui：操作別的武將時的按鍵 */   /* 天下爭霸（430）與測試用：出一隊 */
   K.XD = 0;   /* 敵將用招式卡打我方時：傷害已經照武將數值算好，下面各處不再重算 */
-  function hurtUnit(u, d, src) { if (u.hp <= 0) return; const c = K.c; let k = 1; if (u.tks && c && c.tk) d = K.XD ? K.XD : src && src.tks ? TKS.dmg(src, u.tks) * (src.tkGen ? K.genK() : 1) : d * 100 / (100 + (u.tks.def || 0));   /* 天下爭霸：照攻擊、防禦重算 */
+  function hurtUnit(u, d, src) { if (u.hp <= 0) return; const c = K.c; let k = 1; if (u.tks && c && c.tk) d = K.XD ? K.XD : src && src.tks ? TKS.dmg(src, u) * (src.tkGen ? K.genK() : 1) : d * 100 / (100 + (u.tks.def || 0));   /* 天下爭霸：照攻擊、防禦重算 */
     if (c) { for (const b of c.st) if (b.k === 'bamboo' && b.hp > 0 && inZ(b, u.x, u.y, 90)) { k = Math.min(k, bamK(b)); }
       const ts = uT('shield', 'A'); if (k === 1 && u.k !== 'shield' && ts) for (const s of c.units) if (s.k === 'shield' && s.hp > 0 && Math.hypot(s.x - u.x, s.y - u.y) < tv(ts, 70, 100, 130, 0)) { k = tv(ts, 0.5, 0.4, 0.3, 1); break; } }
     if (u.tkSh > G.t) k *= 0.6;   /* 小雪・加盾 */
     if (u.inv > 0) return; if (Math.random() < uEv(c, u.k)) { G.NUMS.push({ x: u.x, y: u.y - HH() * S(u.y) - 8, v: '閃', t: 0 }); return; } k *= uDr(c, u.k); if (c && buf(c, 'dr')) k *= 0.7; const L = lvU(u.k);
     const tf = u.k === 'shield' ? uT('shield', 'B') : 0; if (tf) { k *= tv(tf, 0.7, 0.55, 0.45, 1); if (tf >= 6 && src && !src.boss && Math.random() < 0.25) src.stun = Math.max(src.stun || 0, 60); if (tf >= 10 && src && src.st !== 'dead' && !RANGED.has(src.type) && c) G.damageOni(src, 1, false, false, hitOpt(c, src, d * 0.2 / refHp(c), -(src.face || 1), u)); }
     const tq = u.k === 'spear' ? uT('spear', 'A') : 0; if (tq && u.hp < u.hpMax * (tq >= 10 ? 0.6 : 0.3)) k *= tq >= 6 ? 0.33 : 0.5;   /* 槍陣不退 */
-    u.hp -= d * k; u.fl = 8; if (u.st !== 'atk' && !tf) { u.st = 'hurt'; u.t = 0; }   /* 不動：不會被打退 */
+    u.hp -= d * k; if (u.tks && c && c.tk && src) aftHit(src.tks ? src : null, u, d * k); u.fl = 8; if (u.st !== 'atk' && !tf) { u.st = 'hurt'; u.t = 0; }   /* 不動：不會被打退 */
     if (u.hp <= 0 && c) { const rp = c.st.find(b => b.k === 'ricepile' && b.hp > 0 && bA(b, 'B') && (b.rev || 0) < (bt(b, 'B') >= 6 ? 2 : 1)); if (rp) { rp.rev = (rp.rev || 0) + 1; u.hp = u.hpMax * (bt(rp, 'B') >= 10 ? 1 : 0.5); u.x = rp.x + R(-30, 30); u.y = rp.y + 26; u.inv = 120; u.st = 'walk'; u.t = 0; healMote(u.x, u.y); VX.ring && VX.ring({ x: u.x, y: u.y, r1: 1, life: 20, col: '150,230,150', lw: 0.1 }); return; } }   /* 兵糧所・急救 */
     if (u.hp <= 0) { u.hp = 0; u.st = 'dead'; u.t = 0; } }
   const bamK = b => tv(bt(b, 'A'), 0.5, 0.2, 0.2, Math.max(0.55, 0.7 - 0.02 * bgN('bamboo', b.up)));   /* 竹束：身後減傷 30%（厚束 50%／80%，⑩四周） */
@@ -563,15 +674,20 @@
     /* r3.301.0：「突擊」時附近沒有敵兵 → 往敵方建築推進（大砲、破城槌、雲梯…；之後的箭樓、城門同規則） */
     if ((u.sq && u.sq.ord || 'atk') === 'atk') { let bo = null, bod = 1e9; for (const e of G.E) { if (!e.kz || !e.wo || e.st === 'dead' || e.wo === 'ladder' && !u.U.rg && wallN(e)) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4); if (d < bod) { bod = d; bo = e; } } if (bo) return bo; }
     return null; }
+  /* 這名士兵有沒有接到玩家的軍令（全軍、或單獨對他那一隊）；沒有的話聽大將的（戰前選的戰法） */
+  const noOrd = (c, u) => !!c.tk && !K.ordAll && !!u.sq && !u.sq.tkR && !u.sq.man && !((c.tk.gens || []).find(g => g.n && g.n === u.sq.gen) || {}).ord;
   function stepUnits(c) { const done = c.done;
     for (const u of c.units) { u.t++; if (u.fl > 0) u.fl--; if (u.inv > 0) u.inv--; if (u.alpha < 1 && u.hp > 0) u.alpha = Math.min(1, u.alpha + 0.06);
       if (u.st === 'dead') { u.alpha = Math.max(0, 1 - u.t / 50); continue; }
       if (u.st === 'hurt') { if (u.t > 14) { u.st = 'walk'; u.t = 0; } continue; }
-      if (done) { u.st = 'walk'; continue; }
-      const U = u.U; if (!u.tg || u.tg.st === 'dead' || u.tg.hp <= 0 || (c.tk ? G.t % 30 === (u.j * 7 + (u.sq && u.sq.i || 0) * 3) % 30 : G.t % 20 === (u.j * 5) % 20)) u.tg = targetFor(c, u);   /* r3.826：天下爭霸每 0.5 秒換一次目標、分 30 批 */
-      if (c.sgm && u.st === 'walk') { const v = G.TK.SG.via(c, u, u.tg); if (v && v.mp) { u.mv = 1; G.troopWalk(u, v.x, v.y, U.sp); if (v.cross) v.cross(u); continue; } if (v) u.tg = v; }   /* 攻城戰：有牆擋 */
+      if (done) { u.st = 'walk'; if (c.mo9 && c.mo9.endT && c.mo9.lose === 0) MO.flee(c, 0, u, 2.2, 500); else u.mv = 0; continue; } if (u.tkFl > G.t) { MO.flee(c, 0, u, u.U.sp); continue; } if (u.frz > 0) { u.frz--; u.mv = 0; continue; }   /* 混亂、麻痺 */
+      const U = u.U; if (!u.tg || u.tg.st === 'dead' || u.tg.hp <= 0 || (c.tk ? G.t % 30 === (u.j * 7 + (u.sq && u.sq.i || 0) * 3) % 30 : G.t % 20 === (u.j * 5) % 20)) { u.tg = targetFor(c, u); const bn = c.tk && c.sgm && G.TK.SG.near(c, u, 'banner', 220); if (bn && bn.ge && bn.ge.st !== 'dead' && (u.sq.ord || 'atk') === 'atk') u.tg = bn.ge; }   /* 敵方大旗：附近的士兵會先打它 */   /* r3.826：天下爭霸每 0.5 秒換一次目標、分 30 批 */
+      if (c.tk && !u.tkRet && (u._sal || (noOrd(c, u) && CM.on(c, 0)))) { if (u._cz === undefined || G.t % 15 === (u._cn || 0) % 15) u._cz = (u._sal ? G.TK.SG.salGo(c, u) : CM.go(c, 0, u, U.rg)) || null; const z = u._cz; if (z && z.tg && z.tg.hp > 0 && z.tg.st !== 'dead') u.tg = z.tg; else if (z && z.mp && u.st === 'walk') { u.mv = 1; u.cd--; if (Math.hypot(z.x - u.x, z.y - u.y) > 14) G.troopWalk(u, z.x, z.y, U.sp * mvB(c, u)); else u.mv = 0; continue; } }   /* 大將的任務、出城 */
+      if (c.sgm && c.sgm.mine === 1 && noOrd(c, u) && !u._sal && u.st === 'walk' && u.x < G.TK.BAT.LX(c.sgm.sg.lines[0], u.y) - 60) { const p9 = G.TK.SG.genPost(c, u, u.j | 0); if (!p9[2] && !(u.tg && dist(u, u.tg) < 90)) { u.mv = 1; u.cd--; G.troopWalk(u, p9[0], p9[1], U.sp * mvB(c, u)); continue; } }   /* 守城時落在牆外的兵：走回城門進城 */
       const od = u.sq.ord || 'atk';   // r3.56.0：指揮——突擊 atk／固守 hold／隨我 follow／撤退 back
-      if (od === 'back') u.tg = null; else if (u.tg && od !== 'atk') { const ax = od === 'hold' ? u.sq.hx : LD().x, ay = od === 'hold' ? u.sq.hy : LD().y; if (Math.hypot(u.tg.x - ax, (u.tg.y - ay) * 1.4) > (od === 'hold' ? 170 : 230)) u.tg = null; }
+      if (u.tg && c.sgm && noOrd(c, u) && !u._sal && !U.rg && G.TK.SG.outFar(c, u.tg)) u.tg = null;   /* 守城沒下令時：不會衝出去追到對方本陣 */
+      if (od === 'back') u.tg = null; else if (u.tg && od !== 'atk') { const ax = od === 'hold' ? u.sq.hx : LD().x, ay = od === 'hold' ? u.sq.hy : LD().y; if (Math.hypot(u.tg.x - ax, (u.tg.y - ay) * 1.4) > (od === 'hold' ? 170 : 230)) u.tg = null; }   /* 先看軍令，再走攻城路線（原本反過來：城戰時固守、跟隨、回陣沒反應） */
+      if (c.sgm && u.st === 'walk') { const v = G.TK.SG.via(c, u, u.tg); if (v && v.mp) { u.mv = 1; G.troopWalk(u, v.x, v.y, U.sp * mvB(c, u)); if (v.cross) v.cross(u); continue; } if (v) u.tg = v; }   /* 攻城戰：有牆擋 */
       const e = u.tg, rg = U.rg, reach = e ? (rg ? U.reach * (1 + (towerNear(c, u) ? 0.3 : 0) + (u.k === 'gun' ? tv(uT('gun', 'B'), 0.3, 0.45, 0.45, 0) : 0) + (u.k === 'gun' && bamGun(c, u) < 0.6 ? 0.3 : 0)) : U.reach + G.bodyX(e)) : 0;
       u.spk = spdK(c, u);
       if (u.st === 'walk') { u.cd--;
@@ -579,12 +695,13 @@
           /* r3.444.0：站位間距 50（橫）／34（縱，×1.4＝48）都大於互推距離，站定後不會被推來推去 */
           const cx = (u.j % 4 - 1.5) * 48, ry = Math.floor(u.j / 4) * 34;   /* 一隊 4～7 人：每排 4 人（間隔 48）、第二排往下 34 */
           let hx = B.x + (c.M.gate ? (u.sq.i % 3 - 1) * 210 + cx : 220 + cx + (Math.floor(u.sq.i / 3) % 3) * 210), hy = B.y + (c.M.gate ? 110 + (u.sq.i % 2) * 80 : 60 + (u.sq.i % 3) * 80) + ry;
-          if (od === 'hold') { hx = u.sq.hx + cx; hy = u.sq.hy + ry - 17; } else if (od === 'follow') { hx = LD().x - (LD().face || 1) * (110 + (u.sq.i % 3) * 60) + cx; hy = LD().y + (u.sq.i % 2 ? 40 : -40) + ry; }
+          if (od === 'hold') { hx = u.sq.hx + cx; hy = u.sq.hy + ry - 17; } else if (od === 'follow') { hx = LD().x - (LD().face || 1) * (110 + (u.sq.i % 3) * 60) + cx; hy = LD().y + (u.sq.i % 2 ? 40 : -40) + ry; } else if (c.tk && od === 'back') { hx = B.x + 70 + cx * 0.8 + (u.sq.i % 3) * 54; hy = B.y + (u.sq.i % 5 - 2) * 48 + ry * 0.6; }   /* 回陣：聚在本陣旁邊（原本散到本陣前六百多遠） */ else if (c.sgm && c.sgm.mine === 1) { const q = G.TK.SG.wallPost(c, u.sq.i, u.j | 0); hx = q[0]; hy = q[1]; }
           if ((od === 'back' || (od === 'hold' && Math.hypot(u.sq.hx - c.M.base.x, u.sq.hy - c.M.base.y) < 200)) && Math.hypot(u.x - hx, u.y - hy) < 60) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * (c.tk ? 0.0005 : 0.004));   /* 攻擊點在本陣附近＝回本陣補血 */
-          G.troopWalk(u, hx, hy, U.sp); continue; }
+          if (c.sgm) { const v = G.TK.SG.via(c, u, { x: hx, y: hy }, 1); if (v) { if (v.mp && !v.hold) { u.mv = 1; G.troopWalk(u, v.x, v.y, U.sp * mvB(c, u)); if (v.cross) v.cross(u); } else u.mv = 0; continue; } }   /* 要去的地方隔著牆：走破口、門、梯子；沒有路就在原地 */
+          G.troopWalk(u, hx, hy, U.sp * mvB(c, u)); continue; }
         const dx = e.x - u.x, dy = e.y - u.y, dd = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 3) u.face = Math.sign(dx);
         if (dd <= reach && Math.abs(dy) < (rg ? 400 : 26 + G.bodyX(e) * 0.3)) { u.mv = 0; if (u.cd <= 0) { u.st = 'atk'; u.t = 0; u.hit = false; const r = unitRec(u, 'attack'); u.atkMs = r ? Math.max(500, A.dur(r)) * (G.enemyUnit(u.U.u) && G.enemyUnit(u.U.u).v2 ? 1 : 1.25) : 1000;   /* r3.298.0：新圖照原速播 */ } }
-        else { u.mv = 1; const sp = U.sp * (u.spk || 1);   /* r3.444.0：直接朝目標走（原本先斜 45° 再橫走＝排成一直線）；近戰在目標左右、上中下分站位，遠程停在射程 85% 處 */
+        else { u.mv = 1; const sp = U.sp * (u.spk || 1) * mvB(c, u);   /* r3.444.0：直接朝目標走（原本先斜 45° 再橫走＝排成一直線）；近戰在目標左右、上中下分站位，遠程停在射程 85% 處 */
           let ax, ay; const ln = ((u.j | 0) + (u.sq.i | 0)) % 3 - 1;
           if (rg) { const n = Math.max(1, dd), k = reach * 0.85 / n; ax = e.x - dx * k; ay = e.y - dy * k + ln * 14; }
           else { const side = Math.sign(-dx) || -1; ax = e.x + side * Math.max(20, reach * 0.75); ay = e.y + ln * 18; }
@@ -601,7 +718,7 @@
       if (d >= ((!a.mv && !b.mv && a.st === 'walk' && b.st === 'walk') ? 30 : SEP)) continue; const n = d > 0.01 ? [dx / d, dy / d] : [Math.random() - 0.5, Math.random() - 0.5], p = (SEP - d) * 0.25;
       const ax = a.x - n[0] * p, ay = a.y - n[1] * p / 1.4, bx = b.x + n[0] * p, by = b.y + n[1] * p / 1.4; if (SC.walkable(ax, ay)) { a.x = ax; a.y = ay; } if (SC.walkable(bx, by)) { b.x = bx; b.y = by; } } }
   const towerNear = (c, u) => c.st.some(b => b.k === 'tower' && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) < 90);
-  function cdOf(c, u) { const sp = 1 / ((buf(c, 'spd') ? 1.3 : 1) * (buf(c, 'rally') ? 1.3 * cmdK() : 1) * (1 + (ugOf(u.k).spd || 0) / 100 * ugN(c, u.k)) * aspK(c, u)); return Math.round(cdOf0(c, u) * sp); }
+  function cdOf(c, u) { const sp = 1 / ((buf(c, 'spd') ? 1.3 : 1) * (buf(c, 'rally') ? 1.3 * cmdK() : 1) * (1 + (ugOf(u.k).spd || 0) / 100 * ugN(c, u.k)) * aspK(c, u)); return Math.round(cdOf0(c, u) * sp * ((u.tks && u.tks.as) || 1)); }
   /* r3.310.0：攻速（烽火 +20／30%、號令⑩ +20%）、移速（烽火⑩、號令⑩ +20%） */
   function aspK(c, u) { let a = (c.buf && c.buf.aspd10 > c.t) ? 1.3 : 1; for (const b of c.st) if (b.k === 'brazier' && b.hp > 0 && bA(b, 'B') && Math.hypot(b.x - u.x, b.y - u.y) < braR(b)) a = Math.max(a, bt(b, 'B') >= 6 ? 1.3 : 1.2);
     if (uT('samurai', 'A') >= 10 && c.units.some(s => s.k === 'samurai' && s.hp > 0 && s !== u && Math.hypot(s.x - u.x, s.y - u.y) < 160)) a *= 1.2; return Math.min(1.6, a); }
@@ -677,7 +794,7 @@
   function breakStruct(c, b) { b.hp = 0; b.dead = G.t; obst(b, false); G.FX.push({ k: 'dust', x: b.x, y: b.y, t: 0, life: 26 }); VX.s2('fx_debris', { x: b.x, y: b.y - 10, k: 1, life: 30 }); if (c) G.UI.toast(DEF[b.k].n + '被打壞了'); }
   function stepStructs(c) { TRN = 0; for (const b of c.st) { if (b.hp <= 0) continue; b.t++; if (b.fl > 0) b.fl--; if (b.inv > 0) b.inv--;
       const gunT = bt(b, 'B');
-      if (b.k === 'tower' && b.t % (gunT ? 110 : 70) === 0) { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.delay <= 0 && !e.wo && (revealed(c, e) || wallN(e)) && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < 440 * bgK('tower', 'rng', b.up) * (gunT >= 10 ? 1.3 : 1)).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
+      if (b.k === 'tower' && b.t % Math.round((gunT ? 110 : 70) * (1 - TVL(0, 'towerCd'))) === 0) { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.delay <= 0 && !e.wo && (revealed(c, e) || wallN(e)) && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < 440 * bgK('tower', 'rng', b.up) * (gunT >= 10 ? 1.3 : 1)).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
         const ta = bt(b, 'A');
         for (let j = 0; j < Math.min(L.length, archN(b)); j++) { const e = L[j]; { const nk = kzImg('tower_back') ? HH() * S(b.y) / 420 : 0, na = archN(b), fx = nk ? b.x - 53 * nk + (j - (na - 1) / 2) * 62 * nk + (Math.sign(e.x - b.x) || 1) * 10 * nk : b.x + (j - 1) * 10, fy = nk ? b.y - 510 * nk - HH() * S(b.y) * 0.3 : b.y - HH() * 1.55 * S(b.y); tracer(fx, fy, e.x, e.y - 20, gunT ? 'gun' : ta ? 'fire' : 'arrow'); } b.shot = G.t; b.aim = Math.sign(e.x - b.x) || 1;
           const pk = gunT ? 2.2 * capM(gunT >= 6 && (e.elite || e.boss) ? 2 : 1) : 1; G.damageOni(e, 1, false, false, hitOpt(c, e, 0.11 * dm(b) * (1 + 0.4 * (b.gar || 0)) * pk, Math.sign(e.x - b.x) || 1, b)); if (ta) e.kzBurn = Math.max(e.kzBurn || 0, 180);
@@ -693,15 +810,15 @@
           if (ta >= 10 && Math.random() < 0.6) { shell(tx + R(-40, 40), ty + R(-15, 15), 70); const q = second(); shell(q[0], q[1], 84); } } }   /* 散彈⑩：60% 二連擊 */
       if (b.k === 'oil') oilStep(c, b); }
     for (const f of c.fx) { f.t++; if (f.step && f.t >= 0) f.step(f); if (f.t === f.life && f.done) f.done(); } c.fx = c.fx.filter(f => f.t <= f.life);
-    if (c.t % 60 === 0) for (const b of c.st) if (b.k === 'ricepile' && b.hp > 0) { const r = riceR(b), k = adj(b) * bgK('ricepile', 'heal', b.up) * (bt(b, 'A') >= 10 ? 2 : 1);   // r3.308.0：回血改由兵糧所（篝火不回血）
+    if (c.t % 60 === 0) for (const b of c.st) if (b.k === 'ricepile' && b.hp > 0) { const r = riceR(b), k = adj(b) * bgK('ricepile', 'heal', b.up) * (bt(b, 'A') >= 10 ? 2 : 1) * (1 + TVL(0, 'healK'));   // r3.308.0：回血改由兵糧所（篝火不回血）
       for (const u of c.units) if (u.hp > 0 && Math.hypot(u.x - b.x, u.y - b.y) < r) { if (u.hp < u.hpMax) healMote(u.x, u.y); u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.01 * k); }
       if (H.hp > 0 && H.hp < H.hpMax && Math.hypot(H.x - b.x, H.y - b.y) < r) { healMote(H.x, H.y); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * k); }   /* r3.301.0：主角、夥伴也回血 */
       if (G.PARTY) for (const P of G.PARTY.list) if (P.st !== 'down' && P.hp < P.hpMax && Math.hypot(P.x - b.x, P.y - b.y) < r) { healMote(P.x, P.y); P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.01 * k); }
       if (Math.hypot(H.x - b.x, H.y - b.y) < r) { if (H.hp < H.hpMax) healMote(H.x, H.y); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.005 * k); } }
   }
-  const canR = b => 120 * bgK('cannon', 'rad', b.up) * (bt(b, 'A') >= 6 ? 1.5 : 1), canD = b => 0.35 * bgK('cannon', 'dmg', b.up) * (bA(b, 'A') ? 0.75 : 1);
+  const canR = b => 120 * bgK('cannon', 'rad', b.up) * (bt(b, 'A') >= 6 ? 1.5 : 1), canD = b => 0.35 * bgK('cannon', 'dmg', b.up) * (bA(b, 'A') ? 0.75 : 1) * (1 + TVL(0, 'cannonDmg'));
   const archN = b => (bt(b, 'B') ? 1 : 2) + (bt(b, 'A') >= 6 ? 1 : 0) + (b.gar || 0);
-  const oilD = b => 0.05 * bgK('oil', 'dmg', b.up), oilCd = b => (bA(b, 'A') ? (bt(b, 'A') >= 6 ? 12 : 20) : 15) * 60, oilR = b => 100 * (bt(b, 'B') >= 6 ? 1.5 : 1), oilL = b => 300 + (bt(b, 'B') >= 10 ? 600 : 0);
+  const fireK = i => (TVL(1 - i, 'fireImm') ? 0 : 1 + TVL(i, 'fireDmg')), oilD = b => 0.05 * bgK('oil', 'dmg', b.up) * fireK(0), oilCd = b => (bA(b, 'A') ? (bt(b, 'A') >= 6 ? 12 : 20) : 15) * 60, oilR = b => 100 * (bt(b, 'B') >= 6 ? 1.5 : 1), oilL = b => 300 + (bt(b, 'B') >= 10 ? 600 : 0);
   /* r3.308.0：油壺——敵人踩到起火（地面燒 5 秒），用掉後重裝；爆壺多一次爆炸擊退 */
   function oilStep(c, b) { if (b.cd > 0) { b.cd--; return; } const e = G.E.find(q => q.kz && q.st !== 'dead' && !q.wo && q.delay <= 0 && Math.hypot(q.x - b.x, (q.y - b.y) * 1.6) < 46); if (e) ignite(c, b, 0); }
   /* r3.310.0：油壺——爆壺（爆炸擊退、⑩50% 再爆）、連壺（引燃旁邊的油壺，最多連 2 個；⑥範圍 ×1.5、⑩多燒 10 秒） */
@@ -713,8 +830,8 @@
     c.fx.push({ k: 'firez', ours: 1, x, y, t: 0, life, step(f) { if (f.t % 10 === 0) VX.s2('fx_burn', { x: x + R(-r, r) * 0.8, y: y + R(-r, r) * 0.3, k: 0.55, life: 24 });
         if (f.t % 30 === 0) for (const q of G.E) if (q.kz && q.st !== 'dead' && q.wo !== 'ladder' && Math.hypot(q.x - x, (q.y - y) * 1.8) < r) G.damageOni(q, 1, false, false, hitOpt(c, q, dk2, Math.sign(q.x - x) || 1, b)); },
       draw(f) { const a = Math.min(1, (f.life - f.t) / 40) * 0.35; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,120,40,' + a + ')'; ctx.beginPath(); ctx.ellipse(x, y, r, r / 1.8, 0, 0, 6.283); ctx.fill(); ctx.restore(); } }); }
-  function stepBags(c) { for (const b of c.bags) { b.t++; if (!b.got && Math.hypot(LD().x - b.x, (LD().y - b.y) * 1.5) < 42) { if (b.it) { if (c.items.length >= 3) { b.got = 1; c.rice += 100; G.NUMS.push({ x: b.x, y: b.y - 30, v: (ITEM[b.it] || { n: '道具' }).n + '→兵糧 +100', t: 0 }); continue; }   /* r3.311.0：道具滿了自動換兵糧 */ b.got = 1; c.items.push(b.it); G.NUMS.push({ x: b.x, y: b.y - 30, v: ITEM[b.it].n, t: 0 }); continue; }
-      b.got = 1; c.rice += 45; G.NUMS.push({ x: b.x, y: b.y - 30, v: '兵糧 +45', t: 0 }); } }
+  function stepBags(c) { for (const b of c.bags) { b.t++; if (!b.got && Math.hypot(LD().x - b.x, (LD().y - b.y) * 1.5) < 42) { if (b.it) { if (c.items.length >= 3) { b.got = 1; const g9 = c.tk ? 20 : 100; c.rice += g9; G.NUMS.push({ x: b.x, y: b.y - 30, v: (ITEM[b.it] || { n: '道具' }).n + '→兵糧 +' + g9, t: 0 }); continue; }   /* r3.311.0：道具滿了自動換兵糧 */ b.got = 1; c.items.push(b.it); G.NUMS.push({ x: b.x, y: b.y - 30, v: ITEM[b.it].n, t: 0 }); continue; }
+      b.got = 1; const g9 = c.tk ? 10 : 45; c.rice += g9; G.NUMS.push({ x: b.x, y: b.y - 30, v: '兵糧 +' + g9, t: 0 }); } }
     c.bags = c.bags.filter(b => !b.got && b.t < (b.it ? 3600 : 1800)); }
   /* r3.59.0：物見櫓上的弓手（射擊時拉弓）、篝火回血光點 */
   function towerArchers(b) { const un = G.enemyUnit(bt(b, 'B') ? 'ashigun' : 'ashiyumi') || G.enemyUnit('ashiyumi'); if (!un) return; const X = un.act, at = X.attack || X.atk, id = X.idle || X.walk; if (!id) return;
@@ -736,7 +853,7 @@
     for (let j = 0; j < n; j++) { const firing = at && dt < A.dur(at), rec = firing ? at : id, fr = firing ? A.frameAt(at, dt + j * 60) : rec.f[0]; A.draw(un, fr, cx + (j - (n - 1) / 2) * 62 * k, fy - (j % 2) * 4 * k, base * (rec.k || 1), face < 0, 1); } }
   function drawStruct(b) { const D = DEF[b.k], s = b.y; let fi = 0, n = D.s;
     if (b.hp <= 0) { if (b.k === 'brazier') n = 'war_brazier_out'; else fi = 2; }
-    else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = G.t - (b.fireT || -99) < 14 ? 1 : 0; else if (b.hp < b.hpMax * 0.5) fi = 1;
+    else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = 0; /* 第 2 張是殘骸：開砲只用後座 */ else if (b.hp < b.hpMax * 0.5) fi = 1;
     const a = b.hp <= 0 ? Math.max(0.35, 1 - (G.t - b.dead) / 600) : 1;
     const rc = b.k === 'cannon' && b.hp > 0 ? Math.max(0, 14 - (G.t - (b.fireT || -99))) * 0.5 * -(b.face || 1) : 0;   // r3.59.0：開砲後座
     if (b.k === 'oil') n = b.hp > 0 && b.cd > 0 ? 'war_oil_used' : 'war_oil';
@@ -789,9 +906,9 @@
       if (e.bb && e.enc && e.enc.foe && e.hp < e.hpMax) { const w = 64; ctx.fillStyle = 'rgba(10,6,6,.8)'; ctx.fillRect(e.x - w / 2 - 1, y + 5, w + 2, 6); ctx.fillStyle = '#d8503c'; ctx.fillRect(e.x - w / 2, y + 6, w * Math.max(0, e.hp) / e.hpMax, 4); }   /* 同時上場的敵方頭目：名字下小血條 */
       ctx.restore(); } };
   function drawObj(e) { if (e.alpha <= 0) return; const a = e.alpha; if (e.sgo) return;   /* 432 的牆段、設施、器具另外畫 */
-    if (e.wo === 'ram') VX.draw2(ctx, 'war_ram', e.mv ? Math.floor(G.t / 7) % 6 : 0, e.x, e.y, 1.25, { a, flip: e.face < 0 });
+    if (e.wo === 'ram') VX.draw2(ctx, 'war_ram', e.st === 'dead' ? 5 : e.hp < e.hpMax * 0.5 ? 4 : e.mv ? Math.floor(G.t / 7) % 4 : 0, e.x, e.y, 1.25, { a, flip: e.face < 0 });
     else if (e.wo === 'cart') VX.draw2(ctx, e.st === 'dead' ? 'war_bamboo_cart_destroyed' : 'war_bamboo_cart', e.mv ? Math.floor(G.t / 8) % 4 : 0, e.x, e.y, 1.05, { a, flip: e.face < 0 });
-    else if (e.wo === 'ecannon') { VX.draw2(ctx, 'war_cannon', e.fT > 340 ? 1 : 0, e.x, e.y, 1.05, { a, flip: true }); }
+    else if (e.wo === 'ecannon') { VX.draw2(ctx, 'war_cannon', e.st === 'dead' ? 1 : 0, e.x + (e.fT > 340 ? (e.fT - 340) * 0.3 : 0), e.y, 1.05, { a, flip: true }); }
     else if (e.wo === 'ladder') { if (e.st === 'dead') VX.draw2(ctx, 'war_ladder_b', 0, e.x, e.y + 6, 0.32, { a }); else VX.draw2(ctx, 'war_ladder_a', 0, e.x, e.y, 0.66, { a }); }
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = e.flash / 14; VX.draw2(ctx, e.wo === 'ram' ? 'war_ram' : e.wo === 'cart' ? 'war_bamboo_cart' : e.wo === 'ladder' ? 'war_ladder_a' : 'war_cannon', 0, e.x, e.y, e.wo === 'ram' ? 1.25 : e.wo === 'ladder' ? 0.66 : 1.05, { add: 1, flip: e.wo !== 'ladder' && e.face < 0 }); ctx.restore(); }
     if (e.st !== 'dead' && e.hp < e.hpMax) { const s = S(e.y), w = 54 * s, y = e.y - (e.wo === 'ladder' ? 150 : 80) * s; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); } }
@@ -925,14 +1042,14 @@
     /* ---- 圖：彩圖分頁，用到才載入；灰階零件照色盤上色一次並快取 ---- */
     let J = null, ld = 0; const PG = {}, TC = new Map(), LUT = {}, L = [], TKW = []; let clk = -1, DRY = null;
     const v9 = () => '?v=' + (G.VER || '');
-    let CN9 = 0, NEED = {}, RC = null, J9 = null, ldF = 0, SQ = Promise.resolve();   /* NEED：劇情頭目只留用到的那幾格圖 {頁: Set(格)}；天下爭霸一律整頁 */
+    let CN9 = 0, NEED = {}, RC = null, J9 = null, ldF = 0, SQN = 0; const SQ = [0, 1].concat(G.DEV === 'pc' ? [2] : []).map(() => Promise.resolve()), RQ = {};   /* SQ：解圖排隊（手機兩排、電腦三排）；RQ：每一組圖什麼時候開始要的 */   /* NEED：劇情頭目只留用到的那幾格圖 {頁: Set(格)}；天下爭霸一律整頁 */
     const slimOff = () => { NEED = {}; WANT = {}; for (const k of Object.keys(PG)) if (PG[k].sub) { const m = PG[k].im; delete PG[k]; if (m && m.close) m.close(); } };
     const load = lite => { if (!lite) { ldF = 1; slimOff(); } if (J) { if (!lite) { page('m0'); page('m1'); } } if (!J9) { J9 = {}; fetch('a/tk/bossfx.json' + v9()).then(r => r.ok ? r.json() : {}).then(j => { J9 = j; J9.$ = 1; }).catch(() => { J9.$ = 1; }); } if (ld) return; ld = 1; fetch('a/tk/fx.json' + v9()).then(r => r.json()).then(j => { J = j; if (ldF) { page('m0'); page('m1'); page('slash0'); } }).catch(() => { ld = 0; }); };
     /* 劇情用：整頁解開後，只把用到的那幾格搬到一張小圖，整頁馬上丟掉（一頁 15MB → 一兩 MB）；一頁一頁排隊解，不會同時吃一堆記憶體。
      * 臨時多要一張圖：舊的小圖先照用，新的做好才換上 */
     function slim(n) { const old = PG[n], set = new Set(NEED[n]), g = { im: null, ok: 0, u: G.t, k: 1, sub: new Map(), set }, url = 'a/tk/fx_' + n + '.webp' + v9(), live = () => NEED[n] && (PG[n] === g || PG[n] === old); if (old) old.nx = g; else PG[n] = g;
       const bl = fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }); bl.catch(() => 0);   /* 下載同時進行，解圖才排隊 */
-      SQ = SQ.then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
+      const q9 = SQN++ % SQ.length; SQ[q9] = SQ[q9].then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
         const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; return i; }, () => c); })
         .then(i => { if (!live()) { i.close && i.close(); return; } const o = PG[n]; g.im = i; g.ok = 1; PG[n] = g; if (o && o !== g && o.im && o.im.close) o.im.close(); })).catch(() => { if (PG[n] === g) { delete NEED[n]; delete PG[n]; page(n); } else if (old) old.nx = null; }); return PG[n]; }
     /* 這一格在圖上的位置；小圖裡沒有這張（少見）→ 加進清單，做好以前先不畫 */
@@ -1033,14 +1150,14 @@
     /* 開戰前：這一場會用到的分頁先載入、灰階零件先上色 */
     const dry = Q => { if (!SC.def) return []; const D0 = DRY, S9 = new Set(); S9.n = {}; DRY = S9; try { for (const q of Q) { if (isHero(q.n)) continue; const s = { x: 0, y: H.y, face: 1 }, t = { x: 200, y: H.y, hp: 1 }; for (let i = 0; i < 3; i++) nat(q, s, t, i, [t], 1); const K0 = kitOf(q); if (K0) for (const sk of K0.sk) { const m = sk.mv && MV[sk.mv]; if (m) m.f(env(q, s, { lv: sk.lv || 1, T: [t, t, t], tg: t, me: 1 }), sk.lv || 1); } } } catch (x) { console.warn('tkfx prep', x); } finally { DRY = D0; }
       const L9 = Object.keys(S9.n).sort((a, b) => S9.n[b] - S9.n[a]).slice(0, G.DEV === 'pc' ? 13 : 9); for (const k of L9) page(k); for (const k of S9) if (!TC.has(k)) TKW.push(k.split('|')); return L9; };   /* 空跑一次，記下用到哪些圖 */
-    const prep = c => { load(); if (!J || !G.TK.CARDS || !G.TK.CARDS.ok) return false; dry((c.tk.gens || []).filter(x => !x.anon).concat(c.tk.fg || []).map(g => g.kcd || g.ref ? g : { n: g.n })); return true; };
+    const want = L9 => { if (J) for (const n of L9) for (const F of (J.s[n] || [])[3] || []) page(J.s[n][0] + F[0]); }, prep = c => { load(); if (!J || !G.TK.CARDS || !G.TK.CARDS.ok) return false; want(['uSound', 'uAegis', 'fTall', 'uWard', 'aPhase', 'lEmp', 'uShi', 'tHit', 'tIza', 'eWard', 'FI4', 'dMist', 'dBind', 'lWing', 'fRage', 'tpA2']);   /* 軍略的圖先載好，第一次放就看得到 */ dry((c.tk.gens || []).filter(x => !x.anon).concat(c.tk.fg || []).map(g => g.kcd || g.ref ? g : { n: g.n })); return true; };
     /* 「出陣準備中」：這幾位會用到的特效圖都到了才進場 */
     const loadFor = async names => { load(); const w = async (f, n) => { while (n-- > 0 && !f()) await new Promise(r => setTimeout(r, 60)); return f(); }; await w(() => J && G.TK.CARDS && G.TK.CARDS.ok && PG.m0 && PG.m0.ok, 160); if (!J) return; const L9 = dry(names.map(n => ({ n }))); await w(() => L9.every(k => !PG[k] || PG[k].ok), 160); };
     const prepOk = () => Object.values(PG).every(g => g.ok);
     /* ================= 劇情模式也用同一套特效（26_boss 的 B.mf 呼叫）=================
      * 只畫畫面：沒給 o.dmg，所以 X.hit／move／pull 都不會有作用；傷害、預警、位移照劇情原本的程式。
      * need(表)：這位頭目會用到的圖先載入（空跑一次）；run(e, lv, fn, o)：畫一次；step：每格推進；久沒用自動放掉圖 */
-    const SBK = e => KH(e.y) * Math.max(0.8, Math.min(2.4, e.ratio || e.size || 1)); let useT = -1e9, WANT = {}, wq = [], mobN = 0; const MOBC = ['ktM07', 'ktM04', 'CL1', 'SL6', 'pHit', 'IM1', 'eDust', 'b.star'];   /* 普攻共用的圖 */
+    const SBK = e => KH(e.y) * Math.max(0.8, Math.min(2.4, e.ratio || e.size || 1)); let useT = -1e9, WANT = {}, wq = [], mobN = 0, mobT = -1; const MOBC = ['ktM07', 'ktM04', 'CL1', 'SL6', 'pHit', 'IM1', 'eDust', 'b.star'];   /* 普攻共用的圖 */
     /* 每位頭目會用到的圖：a/tk/bossfx.json（tools/mk_bossfx.js 把每招都跑一遍記下來的）＋頭目檔自己的 vf 表（空跑一次） */
     const dryT = T => { const D0 = DRY, S9 = new Set(); S9.n = {}; S9.im = new Set(); DRY = S9; const e = { x: 0, y: H.y, face: 1, size: 1.2 }, o = { x: 0, y: H.y, x1: 300, y1: H.y, r: 1.5, i: 0, n: 3, t: 30, life: 60, at: () => [0, 0] };
       for (const k in T) if (typeof T[k] === 'function') for (let j = 0; j < 6; j++) { o.i = j % 3; o.last = j > 2; try { T[k](env({ n: '' }, e, { me: 1, lv: 1 + j % 3, tot: 1, bk: KH(e.y) * 1.2 }), o); } catch (x) { console.warn('mfx need', k, x); } } DRY = D0; return S9; };
@@ -1048,15 +1165,18 @@
     const NMX = { 長兄: '鎌鼬長兄', 次兄: '鎌鼬次兄', 三弟: '鎌鼬三弟', 熊靈試影: '熊靈', 爐火試影: '爐火女神', '梟神・夜天梟王': '梟神', '道反之大神・荒魂': '道反之大神', '奧斯林・格雷': '奧斯林', '金狛犬・鏡守': '白虎', '金般若・玉守': '雪', '赤大蛇・劍守': '八岐大蛇', 兀兒德: '赫爾', 薇兒丹蒂: '希格倫', 詩蔻蒂: '赫爾', 大白牛: '封豨', 夔王: '雷獸王' };   /* 劇情裡的稱呼 → 普攻樣式用哪一位的 */
     const ST = { re: 0, dev: 0, get ok() { if (!J) return false; if (ST.dev) return true; let n = 0; for (const k in NEED) { n++; if (!PG[k] || !PG[k].ok) return false; } return n > 0; }, get n() { return L.length; }, get cnt() { return CN9; }, has: n => !!(J && J.s[n]), st: n => (J9 && J9.$st && J9.$st[n]) || null,
       get mem() { let z = 0; for (const k in PG) if (PG[k].im) z += PG[k].im.width * PG[k].im.height * 4; for (const c of TC.values()) z += c.width * c.height * 4; return +(z / 1048576).toFixed(1); }, rec(x) { if (x) { RC = new Set(); return RC; } const r = RC; RC = null; return r; },
-      run(e, lv, fn, o) { useT = G.t; FXP = 1; try { fn(env({ n: NMX[e.name] || e.name }, e, { me: 1, lv, tot: 1, bk: SBK(e), tg: G.BTGT }), o || {}); } catch (x) { console.warn('mfx', x); } FXP = 0; },
+      run(e, lv, fn, o) { if (!J) return; useT = G.t; FXP = 1; try { fn(env({ n: NMX[e.name] || e.name }, e, { me: 1, lv, tot: 1, bk: SBK(e), tg: G.BTGT }), o || {}); } catch (x) { console.warn('mfx', x); } FXP = 0; },
       bx(sh, e, lv, o) { const f = BX[sh]; if (!f) return false; const n0 = CN9; ST.run(e, lv, f, o); if (/^(spark|pre|trail|cue)$/.test(sh)) CN9 = n0; return true; },
-      need(id, T) { if (K.c) return; load(1); useT = G.t; if (!wq.some(q => q[0] === id)) wq.push([id, T]); ST.go(); },
+      need(id, T) { if (K.c) return; if (!RQ[id] || !(WANT[id] || wq.some(q => q[0] === id))) RQ[id] = performance.now(); load(1); useT = G.t; if (!wq.some(q => q[0] === id)) wq.push([id, T]); ST.go(); },
       go() { if (!wq.length || !J || !J9 || !J9.$ || !SC.def) return; for (const [id, T] of wq) { const S9 = new Set((J9[id] || '').split(' ').filter(Boolean)); if (T) { const d = dryT(T); for (const n of d.im) S9.add(n); if (T.$) for (const n of T.$.split(' ')) S9.add(n); for (const k of d) if (!TC.has(k)) TKW.push(k.split('|')); } WANT[id] = S9; } wq = []; setNeed(); },
       /* 一般妖怪：這張地圖在場的種類，圖沒載過的補上；走了的放掉 */
-      get mobOk() { return ST.dev || (ST.ok && !!mobN); }, mobOn: t => { if (ST.dev) return true; const k = 'f:' + t; return WANT[k] ? ST.on(k) : ST.mobOk; },   /* 看這一種妖怪自己的圖到了沒：新來的還在載入時，其他妖怪照樣用新特效 */
+      get mobOk() { return ST.dev || (ST.ok && !!mobN); }, mobOn: t => { if (ST.dev) return true; const k = 'f:' + t; if (!WANT[k] && J && mobT !== G.t) { mobT = G.t; ST.mobs(); } return WANT[k] ? ST.use(k) : ST.mobOk; },   /* 看這一種妖怪自己的圖到了沒：新來的還在載入時，其他妖怪照樣用新特效 */
       /* 這位頭目（沒給＝場上的頭目）自己的圖到了沒：打到一半叫小怪出來、小怪的圖還在載，頭目的特效不受影響 */
-      rdy: e => { if (ST.dev) return true; if (!J) return false; const c = (e && e.enc) || G.BOSS.enc, id = c && c.id; return id && WANT[id] ? ST.on(id) : ST.ok; },
-      mobs() { if (!J || !J9 || !J9.$ || !SC.def) return load(1); const T = new Set(); for (const e of G.E) if (!e.enc && e.type && e.st !== 'dead' && J9['f:' + e.type]) T.add('f:' + e.type); mobN = T.size; let ch = 0; for (const k of T) if (!WANT[k]) { WANT[k] = new Set(J9[k].split(' ').concat(MOBC)); ch = 1; } if (ch) { for (const k in WANT) if (k[1] === ':' && !T.has(k)) delete WANT[k]; setNeed(); } if (T.size) useT = G.t; },
+      rdy: e => { if (ST.dev) return true; if (!J) return false; const c = (e && e.enc) || G.BOSS.enc, id = c && c.id; return id && (WANT[id] || RQ[id]) ? ST.use(id) : ST.ok; },
+      /* 圖還在路上（開始要的 10 秒內）：照新的畫（到了哪張畫哪張），不拿舊特效頂替；超過 10 秒還沒到（斷線）才用舊的 */
+      use: id => ST.on(id) || (!!RQ[id] && !K.c && performance.now() - RQ[id] < 10000),
+      wait: (id, ms) => new Promise(r => { const t0 = performance.now(), f = () => { if (wq.length) try { ST.go(); } catch (x) {} if (ST.on(id) || performance.now() - t0 > (ms || 8000)) r(); else setTimeout(f, 40); }; f(); }),   /* 開打前等這一組圖到齊 */
+      mobs() { if (!J || !J9 || !J9.$ || !SC.def) return load(1); const T = new Set(); for (const e of G.E) if (!e.enc && e.type && e.st !== 'dead') T.add('f:' + e.type); mobN = T.size; let ch = 0; for (const k of T) if (!WANT[k]) { WANT[k] = new Set((J9[k] || '').split(' ').filter(Boolean).concat(MOBC)); RQ[k] = performance.now(); ch = 1; } if (ch) { for (const k in WANT) if (k[1] === ':' && !T.has(k)) delete WANT[k]; setNeed(); } if (T.size) useT = G.t; },
       free(id) { if (!WANT[id]) return; delete WANT[id]; if (J && !K.c) setNeed(); },
       /* 這一組圖都到了沒（裝備技用）；w＝只問有沒有排進去 */
       on: (id, w) => { const S9 = WANT[id]; if (!S9) return !!w && wq.some(q => q[0] === id); if (w) return true; if (!J || K.c) return false; for (const n of S9) { const s = J.s[n]; if (s) for (const F of s[3]) { const g = PG[s[0] + F[0]]; if (!g || !g.ok || (g.sub && !g.set.has(F))) return false; } } return true; },
@@ -1101,7 +1221,7 @@
   /* 敵將放招用：找我方的人、照武將數值打、敵方的同伴 */
   const foeSees = (c, x, y, r) => G.TK.SG.ours(c).filter(o => o.hp > 0 && !o.eng && Math.hypot(o.x - x, (o.y - y) * 1.4) < r);
   const foePals = () => G.E.filter(e => e.kz && !e.wo && e.st !== 'dead' && e.hp > 0);
-  function foeHit(c, s, o, m) { if (!o || o.hp <= 0) return; K.XD = Math.max(1, Math.round((s.tks && (o.tks || o === H) ? TKS.dmg(s, o === H ? H.tks || {} : o.tks) : 10) * m * (o.tkSh > G.t ? 0.6 : 1) * (s.tkGen && c.units.includes(o) ? K.genK() : 1))); try { G.TK.SG.hurtOurs(c, o, K.XD, s); } catch (x) { console.warn('tk foe hit', x); } finally { K.XD = 0; } }
+  function foeHit(c, s, o, m) { if (!o || o.hp <= 0) return; K.XS = s; K.XD = Math.max(1, Math.round((s.tks && o.tks ? TKS.dmg(s, o) : 10) * m * (o.tkSh > G.t ? 0.6 : 1) * (s.tkGen && c.units.includes(o) ? K.genK() : 1))); try { G.TK.SG.hurtOurs(c, o, K.XD, s); } catch (x) { console.warn('tk foe hit', x); } finally { K.XD = 0; K.XS = null; } }
   function kitCast(c, q, s, k) { try { return kitCast0(c, q, s, k); } finally { FXOFF = false; FXL = 0; FXP = 0; } }
   /* 放一招：找目標 → 做動作 → 0.13 秒後由招式庫（436 MV）放畫面和傷害。自己操作、電腦操作、敵我雙方都走這裡 */
   const TOT = { n: [1.3, 1.6, 2.0], u: [2.6, 3.2, 4.0] };   /* 每一級的總傷害倍率（一般、奧義）；秘傳再多一成五 */
@@ -1142,9 +1262,10 @@
   function autoKeys(dir) { const S = G.IN.keys; for (const k of AK) S.delete(k); AK.clear(); if (!dir) return; for (const k of dir) { S.add(k); AK.add(k); } }
   function autoStep(c) { const tk = c.tk; if (!tk.watch || c.done || c.ph === 'prep') { if (AK.size) autoKeys(null); return; }
     if (K.pos && K.pos.tkDummy) { const nx = TKgen.pick(c); if (nx) { tk.swT = 0; TKgen.swap(c, nx); } return; }
-    const u = K.pos || H; if (!u || u.hp <= 0) return autoKeys(null); let tg = null, bd = 1e9;
-    if (u.hp < (u.hpMax || 1) * 0.35 && G.t % 30 === 0 && !(tk.swT > 0)) { const nx = tk.gens.filter(g => !g.anon && !g.on && TKgen.hp(g) > 0.5 && TKgen.unitOf(g)).sort((a, b) => TKgen.hp(b) - TKgen.hp(a))[0]; if (nx) { TKgen.swap(c, nx); return autoKeys(null); } }   /* 血少：換下一位武將；沒人可換就打到底 */
-    for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || (e.delay || 0) > 0) continue; if (e.wo && !(e.sgo || e.wo === 'ram' || e.wo === 'ladder')) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + (e.wo ? 260 : 0); if (d < bd) { bd = d; tg = e; } }
+    const u = K.pos || H; if (!u || u.hp <= 0) return autoKeys(null); let tg = null, bd = 1e9; const q9 = (tk.gens || []).find(g => g.on); if (q9 && (G.t % 15 === 0 || q9._st9 === undefined)) q9._st9 = c.ph === 'wave' && !tk.exp && (q9.ord || 'atk') === 'atk' ? TKgen.station(c, q9, u, tk.gens.indexOf(q9)) : null; const Z9 = q9 && q9._st9;
+    if (u.hp < (u.hpMax || 1) * 0.35 && G.t % 30 === 0 && !(c.gbk && q9 && c.gbk[0][q9.n]) && !(tk.swT > 0)) { const nx = tk.gens.filter(g => !g.anon && !g.on && TKgen.hp(g) > 0.5 && TKgen.unitOf(g)).sort((a, b) => TKgen.hp(b) - TKgen.hp(a))[0]; if (nx) { TKgen.swap(c, nx); return autoKeys(null); } }   /* 血少：換下一位武將；沒人可換就打到底 */
+    for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.hp <= 0 || (e.delay || 0) > 0) continue; if (e.wo && !(e.sgo || e.wo === 'ram' || e.wo === 'ladder')) continue; const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.4) + (e.wo ? 260 : 0); if (Z9 && Math.hypot(e.x - Z9[0], (e.y - Z9[1]) * 1.4) > Z9[2]) continue; if (d < bd) { bd = d; tg = e; } }
+    if (!tg && Z9) { let x = Z9[0], y = Z9[1]; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, u, { x, y }, 1); if (v && v.mp && !v.hold) { x = v.x; y = v.y; if (v.cross) v.cross(u); } } const dx = x - u.x, dy = y - u.y, ks = []; if (Math.hypot(dx, dy) > 40) { if (dx > 14) ks.push('d'); else if (dx < -14) ks.push('a'); if (dy > 12) ks.push('s'); else if (dy < -12) ks.push('w'); } return autoKeys(ks.length ? ks : null); }   /* 該守的地方附近沒敵人：走回去站好 */
     if (!tg) { const b = c.M.base, d = Math.hypot(b.x - u.x, b.y - u.y); return autoKeys(d > 160 ? [(b.x > u.x ? 'd' : 'a')] : null); }
     let gx = tg.x, gy = tg.y, hold = 0; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, u, tg); if (v && v.mp) { gx = v.x; gy = v.y; hold = v.hold; if (v.cross) v.cross(u); } else if (v) { gx = v.x; gy = v.y; tg = v; } }
     if (hold) gx += (gx > tg.x ? 1 : -1) * 160;   /* 主將守城：站在牆後一段距離，讓弓兵、器具先打 */
@@ -1168,17 +1289,17 @@
   function hkHero() { if (K._hkH) return; K._hkH = 1; const hs0 = G.heroStep; G.heroStep = function () { const c = K.c; if (!K.hAI || !(G.TK.LIVE && G.TK.LIVE.on)) return hs0.apply(this, arguments); const IN = G.IN, sv = { mx: IN.mx, my: IN.my, stick: IN.stick }, sb = BK.map(b => IN[b]), hz = G.hitstop, sl = G.slowT, sh = SC.shake;
       try { heroBrain(c); } catch (x) { console.warn('hero ai', x); } IN.mx = HA.mx; IN.my = HA.my; IN.stick = null; for (const b of BK) IN[b] = false; if (HA.k) IN[HA.k] = true; K.hRun = 1;
       try { return hs0.apply(this, arguments); } finally { K.hRun = 0; IN.mx = sv.mx; IN.my = sv.my; IN.stick = sv.stick; BK.forEach((b, i) => { IN[b] = sb[i]; }); G.hitstop = hz; G.slowT = sl; SC.shake = sh; } }; }   /* 不是玩家在操作：不頓幀、不慢動作、不震畫面 */
-  K.autoStep = autoStep; K.hideB = () => !!(K.c && K.c.tk && (K.c.done || K.c.tk.watch));   /* 自動、觀戰：招式鍵收起來 */
+  K.autoStep = autoStep; K.hideB = () => !!(K.c && K.c.tk && (K.c.done || K.c.tk.watch || cmdOn()));   /* 自動、觀戰：招式鍵收起來 */
   /* 鏡頭：自動、觀戰時跟著交戰人數最多的地方；按「定位」時先看最近的目標 */
   K.zu = 1; K.zuT = 1; const ZL = [0.72, 1, 1.32];
   K.zoomSet = v => { K.zuT = Math.max(0.55, Math.min(1.6, v)); }; K.zoomI = () => { let i = 0; for (let j = 0; j < 3; j++) if (Math.abs(ZL[j] - K.zuT) < Math.abs(ZL[i] - K.zuT)) i = j; return i; };
   K.zoomStep = d => K.zoomSet(ZL[Math.max(0, Math.min(2, K.zoomI() + d))]); K.zoomNext = () => K.zoomSet(ZL[(K.zoomI() + 1) % 3]);
   function camStep(c) { K.zu += (K.zuT - K.zu) * 0.14; if (K.look && K.look.u <= G.t) K.look = null;
-    if (K.look) { K.camF = K.look; return; } if (!c.tk.watch || c.ph === 'prep') { K.camF = K.hAI ? K.pos : null; return; }
+    if (K.look) { K.camF = K.look; return; } const nog = !!(K.pos && K.pos.tkDummy && !(c.tk.gens || []).some(q => !q.anon && !q.dead));   /* 沒有武將的仗：鏡頭跟著戰況最激烈的地方 */ if ((!c.tk.watch && !nog) || c.ph === 'prep') { K.camF = K.hAI ? K.pos : null; return; }
     if (c._cfT > G.t && K.camF) return; c._cfT = G.t + 24; const mine = c.units.filter(u => u.hp > 0).concat(genU(c), !hIn(c) || H.hp <= 0 ? [] : [H]), foe = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo); let b = null, bs = 0;
     for (const o of mine) { let n = 0, m = 0; for (const e of foe) if (Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < 300) n++; if (!n) continue; for (const u of mine) if (Math.hypot(u.x - o.x, (u.y - o.y) * 1.4) < 300) m++; const s = Math.min(n, m) * 2 + n + m + (K.camF && Math.hypot(K.camF.x - o.x, K.camF.y - o.y) < 260 ? 6 : 0); if (s > bs) { bs = s; b = o; } }
     if (!b && mine.length) { let bd = 1e9; for (const o of mine) for (const e of foe) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < bd) { bd = d; b = o; } } }   /* 還沒交戰：看離敵人最近的人 */
-    if (b) K.camF = { x: b.x, y: b.y - 40 }; }
+    if (b) K.camF = { x: b.x, y: b.y - 40 }; else if (nog) { const W9 = c.sgm && c.sgm.mine === 1 && foe.length ? c.sgm.sg.lines[0].P.filter(q => q.hp > 0).map(q => ({ q, d: Math.min(...foe.map(e => Math.hypot(e.x - q.x, (e.y - q.yc) * 1.4))) })).sort((x9, y9) => x9.d - y9.d)[0] : null; if (W9) K.camF = { x: W9.q.x, y: W9.q.yc - 40 }; else if (mine.length) K.camF = { x: mine.reduce((a9, u) => a9 + u.x, 0) / mine.length, y: mine.reduce((a9, u) => a9 + u.y, 0) / mine.length - 40 }; } }   /* 還沒接敵：守城看離敵人最近的那段牆，野戰看我軍 */
   /* 定位：最近的敵人（攻城＝還沒拆的設施、城門） */
   const aimList = c => { const L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); return L; };
   K.locate = () => { const c = K.c, u = (K.pos && !K.pos.tkDummy ? K.pos : H); if (!c) return; const P = K._lcL && K._lcT > G.t ? K._lcL : [], L = aimList(c).filter(e => !P.includes(e)).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)), e = L[0] || (c.sgm && c.sgm.mine === 0 ? c.sgm.sg.base : null); if (!e) return; K._lcL = P.concat([e]).slice(-8); K._lcT = G.t + 300; K.look = { x: e.x, y: e.y - 30, u: G.t + 150 }; K.lookE = e; };
@@ -1192,6 +1313,7 @@
     let e = null, bd = 1e9; for (const q of G.E) { if (!q.kz || q.st === 'dead' || q.hp <= 0 || (q.delay || 0) > 0 || (q.wo && !q.sgo)) continue; if (GP && Math.hypot(q.x - GP[0], (q.y - GP[1]) * 1.4) > GL) continue; const d = Math.hypot(q.x - P.x, (q.y - P.y) * 1.4) + (q.wo ? 300 : 0) + bias(P, q); if (d < bd) { bd = d; e = q; } }
     P.tkTg = e; let o = null, cross = null; if (!e && GP) o = { x: GP[0], y: GP[1], face: P.face || 1 }; if (e) { o = { x: e.x, y: e.y, face: e.x >= P.x ? 1 : -1 }; if (c.sgm && G.TK.SG) { const v = G.TK.SG.via(c, P, e); if (v && v.mp) { o = { x: v.x, y: v.y, face: e.x >= P.x ? 1 : -1 }; cross = v.cross; } else if (v) o = { x: v.x, y: v.y, face: v.x >= P.x ? 1 : -1 }; } }
     P._an = { o, cross }; P._anT = G.t + 20; if (cross) cross(P); return o; };
+  if (G.PARTY) G.PARTY.tkStay = (P, e) => { const c = K.c; if (!c || !c.tk || c.done || P.ctlU || !(G.TK.LIVE && G.TK.LIVE.on)) return false; const q = (c.tk.gens || []).find(g => g.ref === P), S = q && q.tkP; return !!(S && q.tkL < 1000 && Math.hypot(e.x - S[0], (e.y - S[1]) * 1.4) > Math.max(q.tkL, 60)); };
   /* 頭目類武將（26）：友軍站位跟前線點走（同夥伴）；敵方頭目附近 600 內沒有我方的人就不出招（不從地圖另一頭放招）；攻城時守方頭目站在自己的守位 */
   const oursNear = (c, x, y, r) => { if (H.hp > 0 && hIn(c) && Math.hypot(H.x - x, (H.y - y) * 1.4) < r) return true; if (K.pos && !K.pos.tkDummy && Math.hypot(K.pos.x - x, (K.pos.y - y) * 1.4) < r) return true;
     if (c.units.some(u => u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.4) < r)) return true; for (const q of c.tk.gens) { const r2 = q.ref; if (!r2 || r2 === H) continue; const L = r2.units || [r2]; if (L.some(u => u.hp > 0 && Math.hypot(u.x - x, (u.y - y) * 1.4) < r)) return true; } return false; };
@@ -1201,51 +1323,138 @@
   /* ---------- 天下爭霸數值（數值表 v4、武將能力表 v2）：合戰裡所有人的生命、攻擊、防禦照這裡；傷害＝攻擊×100÷(100＋防禦)，招式倍率一律 1 ---------- */
   const TKN = { body: { 輕身: [0.9, 40], 標準: [1, 55], 重甲: [1.15, 70], 巨軀: [1.3, 85], 神格: [1.4, 100] },
     troop: { spear: [400, 30, 30], shield: [600, 20, 60], bow: [300, 35, 15], gun: [300, 55, 15], ninja: [280, 40, 20], samurai: [500, 45, 35] },
-    wild: { n: [300, 10, 20], e: [900, 23, 30], b: [3500, 45, 40] }, per: 1,
+    wild: { n: [300, 10, 20], e: [900, 23, 30], b: [3500, 45, 40] },
     wcls: { swarm: [0.6, 0.7, 0.6], grunt: [1, 1, 1], assault: [0.9, 1.15, 0.9], armor: [1.4, 0.9, 1.8], ranged: [0.75, 1.1, 0.7], spirit: [0.85, 1.2, 0.8], giant: [2.2, 1.5, 1.4] },   /* r3.826：野怪類別：生命、攻擊、防禦倍率 */   /* 每個兵直接用兵種表的整份數值 */
     grow: { spear: [0.06, 0.10, 0.06], shield: [0.15, 0.03, 0.15], bow: [0.04, 0.12, 0.04], gun: [0.03, 0.15, 0.03], ninja: [0.05, 0.08, 0.05], samurai: [0.10, 0.10, 0.06] } };   /* 兵種每升 1 級：生命、攻擊、防禦的加成（照兵種不同） */
+  /* 研發（410）、特性與名物（412）、同伴關係、地形、埋伏的加成：T.tv＝[我方, 敵方] 全軍效果；TK.hU(武將)＝本隊與本人效果。敵我同一套 */
+  const TKW = () => (K.c && K.c.tk) || (G.TK.LIVE && G.TK.LIVE.o) || {}, TVL = (i, k) => { const T = TKW().tv; return (T && T[i] && T[i][k]) || 0; }, HXN = {};
   const TKS = K.TKS = {
+    /* 把加成算進一個人的數值：i 哪一方、o：k 兵種（yari…／rei、kyo）、gen 武將、n 帶隊或本人、main 主將、yk 妖怪兵 */
+    fx(s, i, o) { const W = TKW(), V = (W.tv || [])[i] || HXN, v = k => V[k] || 0, hx = (o.n && TK0().hU(o.n)) || HXN, h = k => hx[k] || 0, k = o.k, ter = W.ter, D9 = W.sg !== undefined || W.S ? (W.sg || W.S) && i === (W.sgSide === 1 ? 0 : 1) : false;   /* D9＝守城的一方 */
+      const add = (ter === 'river' || ter === 'harbor' ? v('waterAtk') : 0) + (ter === 'forest' || ter === 'snow' ? v('mtAtk') : 0) + v('allAtk') + v('allAtkM'), wk = i === 1 && !W.ef && !W.exp && TK0().wildK ? TK0().wildK() : 1;   /* 沒有勢力的守軍：照年份變強 */
+      s = Object.assign({}, s, { side: i, hx }); s.dr = (1 - v('allDef')) * (1 - v('foeAtk')); s.rdr = ter === 'desert' ? 1 - v('duneRng') : 1; s.sp = 1 + v('spd');
+      if (o.gen) { s.gen = 1; s.atk = Math.round((s.atk + h('str')) * (1 + add + h('genAtk')) * wk * 10) / 10; s.dr *= (1 - v('genDef') - h('genDefSelf')) * (o.main ? 1 - v('mainDef') : 1); s.big = ((TK0().D.HB[o.n] || {}).b) === '巨軀' ? 1 : 0; }
+      else { s.atk = Math.round(s.atk * (1 + add + v('atk_' + k) + h('atk_' + k) + h('atkU') + (o.yk ? v('ykAtk') : 0)) * wk * 10) / 10; s.hp = Math.round(s.hp * (1 + v('hp_' + k)) * wk); s.dr *= (1 - v('def_' + k) - h('def_' + k) - h('defU')) * (o.yk ? 1 - v('ykDef') : 1); s.rdr *= 1 - v('rdef_' + k); s.sp *= 1 + h('spdU'); s.as = 1 - v('aspd_' + k); s.rg = k === 'yumi' || k === 'teppo' ? 1 : 0; s.yk = o.yk ? 1 : 0; s.big = k === 'kyo' ? 1 : 0; }
+      if (D9) s.dr *= 1 - h('defSiege') - v('defSiegeM'); return s; },
+    /* 妖怪兵：照屬性、等級（1 一般、2 精銳、3 強大＝一隻抵一隊） */
+    yk(y, i) { const Y = (TK0().D.N.mil || {}).yk || {}, B = { yari: 'spear', tate: 'shield', yumi: 'bow', teppo: 'gun', nin: 'ninja', musha: 'samurai' }[y.at], b = B ? TKN.troop[B] : y.at === 'kyo' ? [700, 40, 40] : [320, 45, 15], q = y.t - 1, one = y.t === 3 ? 3 : 1, m = 1 + 0.1 * Math.floor((TK0().year() - 1) / 5); return TKS.fx({ hp: Math.round(b[0] * (Y.hp || [1, 1.6, 3])[q] * one * m), atk: Math.round(b[1] * (Y.atk || [1, 1.6, 2])[q] * (one > 1 ? 1.5 : 1) * m * 10) / 10, def: b[2], tt: y.at }, i, { k: y.at, yk: 1 }); },
     gen(n) { const D = TK0().D, b = D.HB[n] || {}, st = TK0().hs(n) || [60, 60, 60], h = (TK0().S.H || {})[n] || {}, lv = h.lv || 1, bd = TKN.body[b.b] || TKN.body.標準;   /* 武將：生命＝100×體型×(1＋統率×0.5%)＋等級×2；攻擊＝武力；防禦＝體型基礎＋統率×0.5＋等級×0.5 */
-      return { hp: Math.round(100 * bd[0] * (1 + st[0] * 0.005) + lv * 10), atk: st[1], def: Math.round(bd[1] + st[0] * 0.5 + lv * 0.5), k: 1 + 0.1 * Math.floor(lv / 5), n }; },   /* 每升 1 級生命 +10；每 5 級招式倍率 +0.1 */
+      return { hp: Math.round((100 * bd[0] * (1 + st[0] * 0.005) + lv * 10) * genHpK()), atk: st[1], def: Math.round(bd[1] + st[0] * 0.5 + lv * 0.5), k: 1 + 0.1 * Math.floor(lv / 5), n }; },   /* 每升 1 級生命 +10；每 5 級招式倍率 +0.1 */
     troop(k, f, gen) { const T = TKN.troop[k] || TKN.troop.spear, g = TKN.grow[k] || TKN.grow.spear, F = f && TK0().S.F[f], lv = Math.min(5, (F && F.lv && F.lv[TT2[k]]) || 1), ld = gen ? (TK0().hs(gen) || [0])[0] : 0, L = 1 + ld * 0.003, u = lv - 1;   /* 兵種等級（最多 5）照兵種加成；帶兵武將統率 ×0.3% */
       return { hp: Math.round(T[0] * (1 + g[0] * u) * L), atk: T[1] * (1 + g[1] * u) * L, def: Math.round(T[2] * (1 + g[2] * u) * L), tt: TT2[k] }; },
     wild(e) { const N = (TK0().D.N.mil || {}).wild || {}, T = (N.t || TKN.wild)[e.boss ? 'b' : e.elite ? 'e' : 'n'] || TKN.wild.n, X = K.c && K.c.tk && K.c.tk.exp,
         m = X && X.wk ? X.wk : 1 + 0.1 * Math.floor((TK0().year() - 1) / 5), C = (N.cls || TKN.wcls)[G.FOES ? G.FOES.classOf(e.type) : 'grunt'] || [1, 1, 1];   /* r3.826：野怪＝等級表×怪的類別×強度倍率（年份、妖氣、試煉、巢穴） */
-      return { hp: Math.round(T[0] * C[0] * m), atk: Math.round(T[1] * C[1] * m * 10) / 10, def: Math.round(T[2] * C[2] * Math.sqrt(m)) }; },
+      return { hp: Math.round(T[0] * C[0] * m), atk: Math.round(T[1] * C[1] * m * (1 - TVL(0, 'foeAtk')) * 10) / 10, def: Math.round(T[2] * C[2] * Math.sqrt(m)), side: 1, wild: 1, big: G.FOES && G.FOES.classOf(e.type) === 'giant' ? 1 : 0 }; },
     dmg(a, d) { const A = a.tks || a, B = d.tks || d, bt = ((TK0().D.N.mil || {}).beats) || {}, M = TK0().D.N.mil || {}, cu = A.tt && B.tt ? ((bt[A.tt] || []).includes(B.tt) ? M.counterUp || 1.3 : (bt[B.tt] || []).includes(A.tt) ? M.counterDown || 0.75 : 1) : 1;   /* 兵種克制 ×1.3／×0.75 */
-      return Math.max(1, Math.round((A.atk || 1) * 100 / (100 + (B.def || 0)) * (A.k || 1) * cu * (a.tkAtkB > G.t ? 1.25 : 1))); },
+      const hA = a.tks ? a : null, hD = d.tks ? d : null, X = A.hx || HXN, Z = B.hx || HXN, si = A.side; const c9 = K.c; let m = (B.dr || 1) * (A.rg && B.rdr ? B.rdr : 1), cu2 = cu; if (K.c && K.c.rev && K.c.rev[si] > 0) cu2 = 1 / cu;   /* 陰陽逆轉 */
+      if (Z.lowDef && hD && hD.hp < hD.hpMax * 0.3) m *= 1 - Z.lowDef; if (X.vsYk && (B.yk || B.wild)) m *= 1 + X.vsYk; if (X.vsKyo && B.big) m *= 1 + X.vsKyo; if (B.tt === 'rei' && si !== undefined) m *= 1 + TVL(si, 'vs_rei');
+      if (c9 && c9.sgm) { if (hA && si !== undefined && (c9.sgm.mine === 1) === (si === 0)) { const br = si === 0 ? auraK(c9, hA) : G.TK.SG.near(c9, hA, 'brazier', 200) ? 1.2 : 1; m *= br; } if (hD && A.rg && B.side === 1 && G.TK.SG.near(c9, hD, 'bamboo', 120)) m *= 0.7; }   /* 篝火：附近守兵攻擊 +20%；竹束：身後守兵少受三成箭彈 */
+      if (hA && si !== undefined && hA.hpMax) { const g = Math.max(0, 1 - hA.hp / hA.hpMax); m *= 1 + g * TVL(si, 'rage'); if (!A.rg && g > 0.8) m *= 1 + TVL(si, 'berserk'); }
+      return Math.max(1, Math.round((A.atk || 1) * 100 / (100 + (B.def || 0)) * (A.k || 1) * cu2 * m * dmgK() * (K.c && K.c.mo9 ? MO.k(K.c, MO.sd(A), a, 'atk') * MO.k(K.c, MO.sd(B), d, 'def') : 1) * (a.tkAtkB > G.t ? 1.25 : 1) * (A.mine ? atkB() : si === 1 ? fB('atk') ? 1.25 : 1 : 1) * (B.mine === 2 ? defB() : B.side === 1 && fB('dr') ? 0.7 : 1))); },   /* mine：1 我方士兵、2 我方武將 */
     put(o, s) { const r = o.hpMax ? Math.max(0, o.hp) / o.hpMax : 1; o.tks = s; o.hpMax = s.hp; o.hp = Math.round(s.hp * r); if (o.atk !== undefined && !o.U) o.atk = Math.max(1, Math.round(s.atk * 10) / 10); },   /* 敵人、地圖武將的 atk 也換成天下爭霸（其他直接用 atk 的地方才不會用到本傳的大數字） */
     /* 每 15 格掃一次：還沒套天下爭霸數值的人補上（士兵、敵兵、野怪、武將、夥伴、地圖武將、友軍頭目） */
     sweep(c) { if (!c.tk || G.t % 15) return; const tk = c.tk, ef = tk.ef || null, exp = !!tk.exp;
       const P9 = tk.pk || [0, 0], pw = (s, i) => { if (P9[i]) s.atk = Math.round(s.atk * (1 + P9[i]) * 10) / 10; return s; };   /* 備戰：攻擊 +10% */
-      for (const u of c.units) if (!u.tks && u.hp > 0) TKS.put(u, pw(TKS.troop(u.k, TK0().S.pf, u.sq && u.sq.gen), 0));
+      const mk = (s, m) => { s.mine = m; return s; }; for (const u of c.units) if (!u.tks && u.hp > 0) TKS.put(u, mk(TKS.fx(pw(TKS.troop(u.k, TK0().S.pf, u.sq && u.sq.gen), 0), 0, { k: TT2[u.k], n: u.sq && u.sq.gen }), 1), duneIn(c, 0, u, TT2[u.k]));
       for (const e of G.E) { if (e.tks || e.st === 'dead' || e.wo || !(e.kz || e.ally)) continue;
-        if (e.tkGen) { const s = pw(TKS.gen(e.tkGen), 1), B = G.BOSS, enc = B && B.foes && B.foes.find(f => f.units && f.units.includes(e)), n = enc ? enc.units.length || 1 : 1; TKS.put(e, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); }   /* 頭目好幾個身體：生命平分，不乘倍數 */
-        else if (exp && (!e.tkK || e.tkK === 'yk')) TKS.put(e, TKS.wild(e));   /* r3.826：探索的野怪（tk:'yk'）照野怪表，原本誤套成槍兵數值 */ else if (e.kz) TKS.put(e, pw(TKS.troop(e.tkK || 'spear', ef, tk.fl ? tk.fl[e.tkK] || tk.fl._ : null), 1)); }
-      for (const q of tk.gens || []) { const r = q.ref; if (!r || r === H || q.anon) continue; if (r.units) { const s = pw(TKS.gen(q.n), 0), n = r.units.length || 1; for (const u of r.units) if (!u.tks) TKS.put(u, { hp: Math.round(s.hp / n), atk: s.atk, def: s.def }); } else if (!r.tks) TKS.put(r, pw(TKS.gen(q.n), 0)); }
-      if (!H.tks) { const hq = (tk.gens || []).find(q => q.kind === 'hero'); H.tks = TKS.gen(hq ? hq.n : '蒼真'); } },
+        if (e.tkGen) { const s = TKS.fx(pw(TKS.gen(e.tkGen), 1), 1, { gen: 1, n: e.tkGen, main: (tk.fg[0] || {}).n === e.tkGen }), B = G.BOSS, enc = B && B.foes && B.foes.find(f => f.units && f.units.includes(e)), n = enc ? enc.units.length || 1 : 1; TKS.put(e, Object.assign({}, s, { hp: Math.round(s.hp / n) })); }   /* 頭目好幾個身體：生命平分，不乘倍數 */
+        else if (exp && (!e.tkK || e.tkK === 'yk')) TKS.put(e, TKS.wild(e));   /* r3.826：探索的野怪（tk:'yk'）照野怪表，原本誤套成槍兵數值 */ else if (e.kz) { const L9 = tk.fl ? tk.fl[e.tkK] || tk.fl._ : null; TKS.put(e, TKS.fx(pw(TKS.troop(e.tkK || 'spear', ef, L9), 1), 1, { k: TT2[e.tkK || 'spear'], n: L9 })); duneIn(c, 1, e, TT2[e.tkK || 'spear']); } if (e.tks && e.tks.sp > 1 && !e.bb) e.tkMv = e.tks.sp; }
+      const gx = q => mk(TKS.fx(pw(TKS.gen(q.n), 0), 0, { gen: 1, n: q.n, main: (tk.gens.find(z => !z.anon) || {}).n === q.n }), 2); for (const q of tk.gens || []) { const r = q.ref; if (!r || r === H || q.anon) continue; if (r.units) { const s = gx(q), n = r.units.length || 1; for (const u of r.units) if (!u.tks) TKS.put(u, Object.assign({}, s, { hp: Math.round(s.hp / n) })); } else if (!r.tks) TKS.put(r, gx(q)); }
+      if (!H.tks) { const hq = (tk.gens || []).find(q => q.kind === 'hero'); H.tks = gx(hq || { n: '蒼真' }); } },
     near(x, y, L) { let b = null, bd = 1e9; for (const o of L) { if (!o || !o.tks || o.hp <= 0 || o.st === 'dead') continue; const d = Math.hypot(o.x - x, (o.y - y) * 1.4); if (d < bd) { bd = d; b = o; } } return bd < 700 ? b : null; } };
+  /* ---------- 命中、倒下時的效果（敵我一樣）：吸血、麻痺、石化、中毒、燃燒、復活、死戰、連打…… ---------- */
+  const nmOf = o => (o === H ? (K.c.tk.gens.find(q => q.ref === H) || {}).n : o.tkGen || o.name || (K.c.tk.gens.find(q => q.ref === o || (q.ref && q.ref.units && q.ref.units.includes(o))) || {}).n) || '';
+  const fxAt = (o, im, w, p, x9) => { const X = FXK.env({ n: '' }, o, { me: 1, lv: 1, tot: 1 }); X.b(im, o.x, o.y, w, Object.assign({ rc: p, life: 40, fi: 4, fo: 14 }, x9)); };
+  /* 挨打之前：紙人替命、九命（倒下時以一部分生命站起來，一場一次）；斷首猶戰（再打 10 秒） */
+  function preHit(o, d) { const s = o && o.tks, c = K.c; if (!s || !s.gen || !c) return d; if (o._udU > G.t) return 0; if (d < o.hp) return d; const rv = Math.max(TVL(s.side, 'revive'), (s.hx || HXN).reviveG || 0);
+    if (rv && o._rv9 !== c) { o._rv9 = c; o.hp = Math.round(o.hpMax * rv); fxAt(o, 'lWing', 2.2, 'holy'); K.note(nmOf(o) + ' 又站了起來'); return 0; } if ((s.hx || HXN).undying && o._ud9 !== c) { o._ud9 = c; o._udU = G.t + s.hx.undying; o.hp = 1; fxAt(o, 'fRage', 1.6, 'black', { life: 60 }); K.note(nmOf(o) + ' 不肯倒下'); return 0; } return d; }
+  /* 打中之後：s 出手的人（有 tks 的本人）、o 被打的人 */
+  function aftHit(s, o, d) { if (!(d > 0) || !o) return; const S9 = s && s.tks, c = K.c; if (S9 && S9.side !== undefined && s.hp > 0) { const si = S9.side, X = S9.hx || HXN, st = TVL(si, 'steal'); if (st && s.hp < s.hpMax) s.hp = Math.min(s.hpMax, s.hp + d * st);
+        if (o.hp > 0 && o.tks && !o.tks.gen && !o.boss) { const fz = n => { if (o.kz) o.stun = Math.max(o.stun || 0, n); else o.frz = Math.max(o.frz || 0, n); }; if (Math.random() < TVL(si, 'stun') + (X.stunU || 0)) { fz(60); FXK.put('tHit', o.x, o.y - 0.5 * HH(), HH() * 0.9, { life: 18, s0: 0.6 }); } if (Math.random() < (X.stoneU || 0)) { fz(120); fxAt(o, 'eWard', 1.0, 'stone', { life: 90 }); } }
+        const pz = (S9.rg ? TVL(si, 'rangePsn') : TVL(si, 'poison')) + (X.burn || 0); if (pz && o.hp > 0 && o.tks) o.tkPs = { n: 5, v: Math.max((o.tkPs || HXN).v || 0, pz), f: X.burn ? 1 : 0, si }; }
+    const B9 = o.tks; if (B9 && B9.gen && o.hp > 0 && o.hp < o.hpMax * 0.5 && o._gh9 !== c) { const v = TVL(B9.side, 'genHeal'); if (v) { o._gh9 = c; o.hp = Math.min(o.hpMax, o.hp + o.hpMax * v); fxAt(o, 'uShi', 1.6, 'leaf'); } } }
+  K.sideL = (c, i) => sideL(c, i); K.preHit = preHit; K.aftHit = aftHit;
+  /* 倒下（每 6 格看一次，毒死、燒死也算）：每 4 個兵＝一隊 */
+  function deathStep(c) { const wn = c.wn9 || (c.wn9 = [0, 0]), one = (o, L) => { o._dd9 = 1; const w = 1 - L, Y = ((TK0().D.N.mil || {}).yk || {}).sp || {}; if (o.tks && o.tks.gen) { spAdd(c, w, Y.gen || 15); return; } spAdd(c, w, Y.kill || 1); if (o.tkSum || o.tkSumO) return; if (++wn[w] % 4 === 0) teamDown(c, L, w, o); };
+    for (const e of G.E) if (e.kz && !e.wo && !e._dd9 && (e.st === 'dead' || e.hp <= 0)) one(e, 1); for (const u of c.units) if (!u._dd9 && u.hp <= 0) one(u, 0); }
+  function teamDown(c, L, w, o) { spAdd(c, w, (((TK0().D.N.mil || {}).yk || {}).sp || {}).team || 3); const kh = TVL(w, 'killHeal'); if (kh) for (const u of sideL(c, w)) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * kh);
+    const kf = TVL(w, 'killFood'), fw = (c.tk.fn || [])[w]; if (kf && fw && TK0().S.F[fw]) TK0().S.F[fw].res.food += kf; const p = Math.random;
+    if (p() < TVL(w, 'ghoul')) ykFree(c, w, 'vp_ghoul', o); if (o.tkYk && p() < TVL(w, 'tame')) ykFree(c, w, o.tkYk, o); if (o.tkYk) { const sk = /^skel/.test(o.tkYk) && !o._re9 && TVL(L, 'skelRe'), y = sk && ykDef(o.tkYk); if (y && ykOn(c, L) < 16) ykSpawn(c, L, y, o, sk); return; }   /* 黃泉返：骷髏重組一次 */
+    if (p() < TVL(L, 'einher')) ykFree(c, L, 'gd_einherjar_sword', o); else if (p() < TVL(L, 'sandRe')) ykFree(c, L, 'sz_shagui_blade', o); else if (p() < TVL(L, 'skelRaise')) ykFree(c, L, 'skel', o); }
+  const sideL = (c, i) => (i ? G.E.filter(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && e.tks) : c.units.filter(u => u.hp > 0).concat(genU(c), H.hp > 0 && hOn(c) ? [H] : []));
+  /* 每格：開場效果、每秒回復與中毒、定時的雷與混亂、攻速、靈力 */
+  function fxStep(c) { if (c.ph !== 'wave' || !c.ready || c.done) return; const F0 = c.f9 || (c.f9 = { t: 0 }), t = F0.t++; if (c.rev) for (const i of [0, 1]) if (c.rev[i] > 0) c.rev[i]--; if (c.fbuf) for (const k in c.fbuf) if (c.fbuf[k] > 0) c.fbuf[k]--;
+    if (F0.h && t % 5 === 0) for (const i of [0, 1]) if (t < F0.h[i]) for (const o of sideL(c, i)) if (o._h9 !== c && o !== H && o !== K.pos) { o._h9 = c; frz9(o, F0.h[i] - t); }   /* 定身、中埋伏：這段時間裡上場的都算 */
+    if (t === 2) { F0.h = [0, 0]; const am = c.tk.amb; if (am === 0 || am === 1) { const n = Math.round(180 * (1 + TVL(am, 'ambT')) + TVL(am, 'ambAdd')); F0.h[1 - am] = 15 + n; K.note(am ? '中了埋伏，我軍一時混亂' : '埋伏成功，敵軍混亂'); }
+      for (const i of [0, 1]) { const pn = c.sgm ? 0 : TVL(i, 'pin') * 60; if (pn) F0.h[1 - i] = Math.max(F0.h[1 - i], 15 + pn); } }
+    if (t === 30) for (const i of [0, 1]) { const pg = TVL(i, 'pinGen'); if (pg) { const g = i ? genU(c)[0] : G.E.find(e => e.tkGen && e.hp > 0); if (g) { if (g.kz) g.stun = Math.max(g.stun || 0, pg); else g.frz = pg; fxAt(g, 'dBind', 1.6, 'dark', { life: 90 }); } } for (let n = 0; n < TVL(i, 'shikiSum'); n++) ykFree(c, i, 'doma_ritualist', null); }
+    if (t === 60) for (const i of [0, 1]) if (TVL(i, 'bolt')) { const L = sideL(c, 1 - i).filter(o => !o.tks.gen).sort((a, b) => (i ? b.x - a.x : a.x - b.x)).slice(0, 6); for (const o of L) zap(c, o, 0.35); if (L.length) K.note((i ? '敵方' : '我方') + '落雷，打中前排'); }
+    if (t === 600) for (const i of [0, 1]) if (TVL(i, 'rev')) { (c.rev = c.rev || [0, 0])[i] = 1800; K.note((i ? '敵方' : '我方') + '陰陽逆轉，兵種相剋反過來'); }
+    if (c.sgm && c.sgm.F && c.sgm.F.big && t % 3600 === 1800) for (const i of [0, 1]) if (TVL(i, 'zeus')) { const L = sideL(c, 1 - i), q = L[Math.floor(Math.random() * L.length)]; if (q) for (const o of L) if (Math.hypot(o.x - q.x, (o.y - q.y) * 1.4) < 140) zap(c, o, 0.3); }
+    if (t % 1800 === 900) for (const i of [0, 1]) if (TVL(i, 'chaos')) { const L = sideL(c, 1 - i).filter(o => !o.tks.gen), q = L[Math.floor(Math.random() * L.length)]; if (q) for (const o of L.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y)).slice(0, 4)) { frz9(o, 300); fxAt(o, 'dMist', 1.0, 'dark', { life: 60 }); } }
+    if (t % 60 === 0) for (const i of [0, 1]) { const rg = TVL(i, 'regen') + (c.tk.ter === 'harbor' ? TVL(i, 'harborRegen') : 0) + (i === 0 && c.buf.heal > 0 ? 0.01 : 0), im = TVL(i, 'fireImm'); for (const o of sideL(c, i)) { if (rg) o.hp = Math.min(o.hpMax, o.hp + o.hpMax * rg); const P = o.tkPs; if (P && P.n > 0) { P.n--; if (!(P.f && im)) { o.hp = Math.max(1, o.hp - o.hpMax * P.v); if (o.tks && !o.tks.gen) FXK.put(P.f ? 'b.ember' : 'b.drop', o.x, o.y - 0.7 * HH(), HH() * 0.3, { p: P.f ? 'fire' : 'poison', life: 24, vy: -0.6 }); } } } }
+    for (const q of c.tk.gens || []) { const u = q.ref === H ? H : q.ref && TKgen.unitOf(q), ga = u && u.tks && (u.tks.hx || HXN).genAspd; if (ga && G.t % Math.max(1, Math.round(1 / ga)) === 0) { if (u === H) { if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 1) H.cd[k]--; } else if (u.cd > 0) u.cd--; } }
+    if (G.t % 6 === 0) deathStep(c); spStep(c); if (t % 60 === 30) foeCmd(c); }
+  /* 遁地：荒漠野戰，武者、忍者有機會從對方後面冒出來（剛上場、第一次算數值時） */
+  function duneIn(c, i, o, k) { if (c.sgm || c.tk.exp || c.tk.ter !== 'desert' || (k !== 'musha' && k !== 'nin')) return; const v = TVL(i, 'dune'); if (!v) return; const N = c.du9 || (c.du9 = [{ n: 0 }, { n: 0 }]), q = N[i]; if (q.n++ % 4 === 0) q.on = Math.random() < v; if (!q.on) return;
+    const B = i ? [c.M.base.x, c.M.base.y] : TKgen.foeBase(c), p = (SC.snap && SC.snap(B[0] + R(-60, 60), B[1] + R(-70, 70), 'open', 260)) || B; o.x = p[0]; o.y = p[1]; o.wpath = null; FXK.put('tpA2', p[0], p[1] - 0.5 * HH(), HH() * 1.6, { p: 'sand', life: 30, s0: 0.4 }); if (!q.say) { q.say = 1; K.note((i ? '敵兵' : '我軍') + '從沙地底下繞到後方'); } }
+  const frz9 = (o, n) => { if (o.kz) o.stun = Math.max(o.stun || 0, n); else o.frz = Math.max(o.frz || 0, n); };
+  const zap = (c, o, v) => { o.hp = Math.max(1, o.hp - o.hpMax * v); FXK.put('tIza', o.x, o.y - 1.1 * HH(), HH() * 1.2, { life: 24, s0: 0.8 }); o.flash = 8; };
+
+  /* ---------- 靈力與妖怪兵（a/tk/yokai.json：打下那一區的主城就能召喚；numbers.json mil.yk 費用、上限） ---------- */
+  const YKN = () => (TK0().D.N.mil || {}).yk || { cost: [30, 50, 90], lim: [99, 4, 2], sp: { start: 30, regen: 2.5, cap: 100 } }, ykDef = k => { const T = TK0().D.YT || {}; for (const r in T) { const y = T[r].find(q => q.k === k); if (y) return y; } return null; };
+  const spCap = i => (YKN().sp.cap || 100) + TVL(i, 'spCap'), spAdd = (c, i, v) => { if (c.sp9) c.sp9[i] = Math.min(spCap(i), c.sp9[i] + v); };
+  const ykCost = (i, y) => Math.round(YKN().cost[y.t - 1] * (1 - Math.min(0.6, TVL(i, 'ykCost'))) * (y.n && y.n.includes('鬼') ? 1 - TVL(i, 'oniCost') : 1));
+  const ykList = (c, i) => { const f = (c.tk.fn || [])[i], T = TK0().D.YT || {}, out = [], S9 = new Set(); if (!f) return out; for (const r in T) if (TK0().regOwner(r) === f) for (const y of T[r]) if (!S9.has(y.k)) { S9.add(y.k); out.push(y); } return out; };
+  const ykOn = (c, i) => (i ? G.E.filter(e => e.tkSum && e.hp > 0 && e.st !== 'dead').length : G.MALLY ? G.MALLY.list.filter(m => m.tkYk && m.hp > 0).length : 0);
+  function ykSpawn(c, i, y, at, re) { const n = y.t === 3 ? 1 : 4, T = TKS.yk(y, i); if (re) T.hp = Math.round(T.hp * re); if (G.ASSET && G.ASSET.enemies && !G.enemyUnit(y.k)) G.ASSET.enemies([y.k]); const o = at || (i ? null : LD()), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y];
+    for (let j = 0; j < n; j++) { const x0 = o ? o.x + (i ? 1 : -1) * (30 + j * 14) : B[0] + (j - 1.5) * 26, y0 = o ? o.y + (j - (n - 1) / 2) * 30 : B[1] + (j % 2 ? 26 : -26), p2 = (SC.snap && SC.snap(x0, y0, 'walk', 260)) || [x0, y0]; let m;
+      if (i) { m = spawnFoe(c, y.k, p2[0], p2[1], { yk9: 1 }); if (!m) continue; m.tkSum = 1; m.tkYk = y.k; m.elite = null; m._re9 = re ? 1 : 0; TKS.put(m, T); m.hp = m.hpMax; if (y.t === 3) m.ratio = (m.ratio || 1) * 1.4; }
+      else { m = G.MALLY.spawn({ map: SC.id, x: p2[0], y: p2[1], u: y.k, lv: c.lv || 20, hpK: 0.3, atkK: 0.35, leash: 4000, mortal: 1, name: '士兵', face: 1, rg: y.at === 'yumi' || y.at === 'teppo', hk: y.t === 3 ? 1.5 : 1 }); m.tkSumO = '召喚'; m._re9 = re ? 1 : 0; m.tkYk = y.k; m.tks = Object.assign({}, T, { mine: 1 }); m.hp = m.hpMax = T.hp; m.atk = T.atk; }
+      FXK.put('tpA2', p2[0], p2[1] - 0.5 * HH(), HH() * 1.7, { p: 'dusk', life: 30, s0: 0.4 }); } return true; }
+  const ykFree = (c, i, k, at) => { const y = ykDef(k); if (y && !c.done && ykOn(c, i) < 16) ykSpawn(c, i, y, at); };
+  function ykCall(c, i, y) { const cost = ykCost(i, y), lim = YKN().lim[y.t - 1], N9 = (c.ykN9 = c.ykN9 || [{}, {}])[i]; if (c.done || c.ph !== 'wave') return '開戰後才能召喚'; if ((c.sp9[i] || 0) < cost) return '靈力不足'; if ((N9[y.t] || 0) >= lim) return '這一級一場最多 ' + lim + ' 隊'; if (ykOn(c, i) >= 16) return '場上妖怪已滿'; c.sp9[i] -= cost; N9[y.t] = (N9[y.t] || 0) + 1; ykSpawn(c, i, y, null); return null; }
+  /* 推薦：剋制對方人數最多的兵種 */
+  const ykBest = (c, i) => { const M = (TK0().D.N.mil || {}).beats || {}, n = {}; if (i) for (const u of c.units) { if (u.hp > 0) n[TT2[u.k]] = (n[TT2[u.k]] || 0) + 1; } else for (const e of G.E) if (e.kz && e.tks && e.tks.tt && e.hp > 0) n[e.tks.tt] = (n[e.tks.tt] || 0) + 1; const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return y => (top && (M[y.at] || []).includes(top) ? 1 : 0); };
+  function spStep(c) { const Y = YKN().sp; if (!c.sp9) { const s0 = c.tk.sp0 || [Y.start, Y.start]; c.sp9 = [Math.min(spCap(0), s0[0]), Math.min(spCap(1), s0[1])]; } if (G.t % 12 === 0) for (const i of [0, 1]) spAdd(c, i, (Y.regen || 2.5) / 5);
+    if (G.t % 150 === 0) for (const i of [0, 1]) { if (!i && !c.tk.watch) continue; const L = ykList(c, i), b = ykBest(c, i), Q = L.filter(y => c.sp9[i] >= ykCost(i, y) && ((c.ykN9 || [{}, {}])[i][y.t] || 0) < YKN().lim[y.t - 1]).sort((p, q) => b(q) - b(p) || q.t - p.t); if (!Q.length || (c.sp9[i] < 55 && Math.random() < 0.5)) continue; const y = Q[Math.random() < 0.7 ? 0 : Math.floor(Math.random() * Q.length)]; if (!ykCall(c, i, y)) K.note((i ? '敵方' : '我方') + '召喚 ' + y.n); } }   /* 電腦、觀戰時的我方：靈力夠就召喚，優先選剋制對方的 */
+
+  /* ---------- 敵方的軍略、道具（跟我方同樣的效果；糧、道具從他的勢力扣） ---------- */
+  const fB = k => !!(K.c && K.c.fbuf && K.c.fbuf[k] > 0);
+  function foeCmd(c) { const f = c.tk.ef, F = f && TK0().S.F[f]; if (!F || c.tk.exp) return; const L = sideL(c, 1), at = L.filter(e => e.st === 'atk').length; if (L.length < 4 || at < L.length * 0.3) return; const cd = c.fcd9 || (c.fcd9 = {}), b = c.fbuf || (c.fbuf = {}), say = s => K.note('敵軍・' + s), glow = p => { for (const e of L.slice(0, 16)) if (Math.abs(e.x - SC.cam.x) < SC.view().vw / 2) fxAt(e, p === 'gold' ? 'uWard' : 'fTall', 0.95, p); };
+    for (const k in cd) cd[k]--; const q = [['atk', 'geki', '激勵', 200, 45, 'crimson'], ['dr', 'kenshu', '堅守', 200, 60, 'gold']].find(z => !(cd[z[1]] > 0) && !(b[z[0]] > 0)); if (!c.capt2 && F.tech && F.tech['生擒'] > 0 && F.res.food > 2000 && c.tk.mo && c.tk.mo.a < 45) { F.res.food -= 300; c.capt2 = 1; say('生擒'); return; } if (q && F.res.food > 1500) { F.res.food -= q[3]; b[q[0]] = 900; cd[q[1]] = q[4]; say(q[2]); glow(q[5]); return; }
+    const W = c.tk.fwi || [], k = W.find(z => (F.wi || {})[z] > 0 && (z !== 'pill' || L.reduce((a, e) => a + e.hp / e.hpMax, 0) / L.length < 0.6) && !(z === 'sake' && b.atk > 0) && !(z === 'armor' && b.dr > 0)); if (!k || cd.wi > 0) return; W.splice(W.indexOf(k), 1); F.wi[k]--; cd.wi = 12; say(ITEM[k].n);
+    if (k === 'sake') { b.atk = 1200; glow('crimson'); } else if (k === 'armor') { b.dr = 1200; glow('gold'); } else if (k === 'drum') b.spd = 1200; else if (k === 'pill') for (const e of L) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.3); else if (k === 'smoke') c.buf.slow = 720;
+    else if (k === 'powder') { let u0 = null, bn = 0; for (const u of c.units) { if (u.hp <= 0) continue; const n = c.units.filter(z => z.hp > 0 && Math.hypot(z.x - u.x, z.y - u.y) < 150).length; if (n > bn) { bn = n; u0 = u; } } if (u0) { const x = u0.x, y = u0.y; c.fx.push({ k: 'warn', x, y, t: 0, life: 50, done: () => { VX.s2('fx_blast', { x, y, k: 2.2, life: 32 }); SC.shake = 4; for (const u of sideL(c, 0)) if (Math.hypot(u.x - x, (u.y - y) * 1.4) < 160) { if (u === H) G.hurtHero(refHp(c) * 0.3, x); else if (c.units.includes(u)) { K.XD = 260; try { hurtUnit(u, 260, null); } finally { K.XD = 0; } } } } }); } } }
   /* 傷害一律改照天下爭霸公式（合戰中才生效）：敵人被打、主角被打、夥伴被打、士兵被打、地圖武將被打、友軍頭目被打 */
   (function hkT() { if (!G.damageOni || !G.hurtHero || !G.PARTY || !G.PARTY.hurt || !G.MALLY || !G.MALLY.hurt) return setTimeout(hkT, 60);
     const on = () => !!(K.c && K.c.tk && G.TK.LIVE && G.TK.LIVE.on), RS = () => G.RPG.S;
-    const unk = (atk, mult, d) => Math.max(1, Math.round((atk || 0) * (mult || 1) * (100 / Math.max(1, refHp(K.c))) * TKN.troop.spear[0] / TKN.per * 100 / (100 + (d.def || 0))));   /* 設施、陷阱、持續傷害：照原本「打掉標準敵兵幾成血」換成天下爭霸的血量 */
-    const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (!on() || !e || !e.tks || e.st === 'dead') return d0.apply(this, arguments);
+    const unk = (atk, mult, d) => Math.max(1, Math.round((atk || 0) * (mult || 1) / Math.max(1, refHp(K.c)) * TKN.troop.spear[0] * 100 / (100 + (d.def || 0))));   /* 設施、陷阱、持續傷害：照原本「打掉標準敵兵幾成血」換成天下爭霸的血量 */
+    const d0 = G.damageOni; let LK9 = 0; G.damageOni = function (e, mult, big, fc, opt) { if (on() && e && (e.sgp || e.sgb) && !e.tks) { let A = opt && ((opt.src && opt.src.tks && opt.src) || (opt.party && opt.party.tks && opt.party)); if (!A && opt && opt.party && opt.party.mally) A = TKS.near(opt.party.x, opt.party.y, G.MALLY.list); if (!A && (!opt || (!opt.party && !opt.src))) A = K.pos && !K.hAI ? K.pos : H; const X = (A && A.tks && A.tks.hx) || HXN; let m = (1 + (X.structDmg || 0) + (e.sgp && e.sgp.g ? X.gateDmg || 0 : 0)); if (e.sgp && !K.EH) { e.flash = 4; G.TK.SG.hit(K.c, e.sgp, A, mult); return; }   /* 人打牆：照牆的防禦算；器具、大筒齊射走下面 */ return d0.call(this, e, (mult || 1) * m, big, fc, opt); }   /* 突擊、盤古斧、雷神之鎚：打牆、打門 */
+      if (!on() || !e || !e.tks || e.st === 'dead') return d0.apply(this, arguments);
       let A = opt && (opt.tkA || (opt.src && opt.src.tks && opt.src) || (opt.party && opt.party.tks && opt.party)); if (!A && opt && opt.party && opt.party.mally) A = TKS.near(opt.party.x, opt.party.y, G.MALLY.list.concat(G.BOSS.allies.flatMap(a => a.units || [])));
       const hero = !opt || (!opt.party && !opt.src && !opt.tkA); if (hero) A = (K.pos && !K.hAI && K.pos.tks) || H.tks; let d = A ? TKS.dmg(A, e) : unk(opt && opt.atk, mult, e.tks); const df = e.def, st0 = e.st, t0 = e.t; e.def = 0; if (e.tkSh > G.t) d = Math.max(1, Math.round(d * 0.6));
       if (A && opt) { let mk = opt.tkM || 1; if (!opt.tkM && A._rq === 2 && A.tkAlv && opt.party && opt.party.mally) mk *= [1.6, 1.75, 1.9][A.tkAlv - 1]; if (mk !== 1) d = Math.max(1, Math.round(d * mk)); }
       if (opt && opt.party && opt.party.bb && !opt.tkM) d = Math.max(1, Math.round(d * Math.max(1, Math.min(2.5, mult / 1.2))));   /* 我方頭目的招：同上 */
-      if (A && A.n && e.tkK && e.tkK !== 'yk' && !e.tkGen) d = Math.max(1, Math.round(d * K.genK()));   /* r3.826：招式卡倍率（opt.tkM）；卡制武將普攻第三下＝重擊 1.6／1.75／1.9 */
+      if (A && (A.n || (A.tks && A.tks.n)) && e.tkK && e.tkK !== 'yk' && !e.tkGen) d = Math.max(1, Math.round(d * K.genK()));   /* r3.826：招式卡倍率（opt.tkM）；卡制武將普攻第三下＝重擊 1.6／1.75／1.9 */
+      if (e.tkGen) { d = preHit(e, d); if (!d) { e.def = df; return; } } const so = hero ? (K.pos && !K.hAI && K.pos.tks ? K.pos : H) : A && A.tks ? A : null; const X9 = so && so.tks.gen && (so.tks.hx || HXN);
+      if (X9 && !LK9 && !(opt && opt.tkM) && (X9.cleave || X9.dbl)) { const me = this, op = opt; LK9 = 1; try { if (X9.cleave) G.E.filter(q => q !== e && q.kz && !q.wo && q.tks && q.hp > 0 && q.st !== 'dead' && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < 130).sort((p, q) => Math.hypot(p.x - e.x, p.y - e.y) - Math.hypot(q.x - e.x, q.y - e.y)).slice(0, X9.cleave).forEach(q => G.damageOni(q, mult, false, fc, op)); } finally { LK9 = 0; } if (X9.dbl) K.later(6, () => { if (e.hp > 0 && e.st !== 'dead') { LK9 = 1; try { G.damageOni(e, mult, false, fc, op); } finally { LK9 = 0; } } }); }   /* 草薙劍、八首、荒神：普攻多打附近幾個；二天一流：每下打兩次 */
+      const hp0 = e.hp;
       try { if (hero) { const S = RS(), a0 = S.atk, c0 = S.crit; S.atk = d; S.crit = -1e9; try { return d0.call(this, e, 1, big, false, opt); } finally { S.atk = a0; S.crit = c0; } }
-        return d0.call(this, e, 1, big, false, Object.assign({}, opt, { party: (opt && opt.party) || { face: (opt && opt.src && opt.src.face) || 1 }, atk: d, crit: -1e9, critD: 100 })); } finally { e.def = df; if (e.tkK && !e.tkGen && !e.bb && e.st === 'hurt') { if (st0 === 'atk') { e.st = 'atk'; e.t = t0; e.kb = (e.kb || 0) * 0.3; } else if (e._hsT > G.t) { e.st = 'walk'; e.t = 0; } else e._hsT = G.t + 30; } } };   /* 敵兵揮到一半不會被小傷害打斷、不會被連打到完全出不了手（我方士兵也是這樣） */
+        return d0.call(this, e, 1, big, false, Object.assign({}, opt, { party: (opt && opt.party) || { face: (opt && opt.src && opt.src.face) || 1 }, atk: d, crit: -1e9, critD: 100 })); } finally { e.def = df; aftHit(so, e, Math.max(0, hp0 - e.hp)); if (e.tkK && !e.tkGen && !e.bb && e.st === 'hurt') { if (st0 === 'atk') { e.st = 'atk'; e.t = t0; e.kb = (e.kb || 0) * 0.3; } else if (e._hsT > G.t) { e.st = 'walk'; e.t = 0; } else e._hsT = G.t + 30; } } };   /* 敵兵揮到一半不會被小傷害打斷、不會被連打到完全出不了手（我方士兵也是這樣） */
     const foeAt = (x, y) => TKS.near(x, y, G.E.filter(o => !o.ally && !o.wo));
-    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (!on() || !H.tks) return hh0.apply(this, arguments); const A = K.XD ? null : foeAt(srcX, H.y), d = K.XD ? K.XD : A ? TKS.dmg(A, H.tks) : unk(atk, 1, H.tks), S = RS(), df = S.def; S.def = 0; try { return hh0.call(this, d, srcX); } finally { S.def = df; } };
-    const ph0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk, srcX, src) { if (on() && P && !G.PARTY.list.includes(P)) return false;   /* 剛退場的地圖武將還被當成目標：不算 */ if (!on() || !P || !P.tks) return ph0.apply(this, arguments); const A = (src && src.tks) ? src : foeAt(srcX, P.y), d = K.XD ? K.XD : A ? TKS.dmg(A, P.tks) : unk(atk, 1, P.tks), s = G.PARTY.stats(P.id), k = 1 - (s.def || 0) / ((s.def || 0) + 60); return ph0.call(this, P, d / Math.max(0.05, k), srcX, src); };   /* 夥伴受傷會再扣自己的防禦：先除回去 */
-    const mh0 = G.MALLY.hurt; G.MALLY.hurt = function (s, d, src) { if (!on() || !s || !s.tks) return mh0.apply(this, arguments); const A = src && src.tks ? src : foeAt(s.x, s.y); return mh0.call(this, s, K.XD ? K.XD : A ? TKS.dmg(A, s.tks) : unk(d, 1, s.tks)); }; })();
+    const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (!on() || !H.tks) return hh0.apply(this, arguments); const A = K.XD ? K.XS : foeAt(srcX, H.y); let d = K.XD ? K.XD : A ? TKS.dmg(A, H) : unk(atk, 1, H.tks); const S = RS(), df = S.def, h9 = H.hp; if (!(H.inv > 0)) { d = preHit(H, d); if (!d) return; } S.def = 0; try { return hh0.call(this, d, srcX); } finally { S.def = df; aftHit(A && A.tks ? A : null, H, h9 - H.hp); } };
+    const ph0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk, srcX, src) { if (on() && P && !G.PARTY.list.includes(P)) return false;   /* 剛退場的地圖武將還被當成目標：不算 */ if (!on() || !P || !P.tks) return ph0.apply(this, arguments); const A = (src && src.tks) ? src : foeAt(srcX, P.y); let d = K.XD ? K.XD : A ? TKS.dmg(A, P) : unk(atk, 1, P.tks); const s = G.PARTY.stats(P.id), k = 1 - (s.def || 0) / ((s.def || 0) + 60), h9 = P.hp; d = preHit(P, d); if (!d) return false; const r9 = ph0.call(this, P, d / Math.max(0.05, k), srcX, src); aftHit(A && A.tks ? A : null, P, h9 - P.hp); return r9; };   /* 夥伴受傷會再扣自己的防禦：先除回去 */
+    const mh0 = G.MALLY.hurt; G.MALLY.hurt = function (s, d, src) { if (!on() || !s || !s.tks) return mh0.apply(this, arguments); const A = src && src.tks ? src : foeAt(s.x, s.y); let d9 = K.XD ? K.XD : A ? TKS.dmg(A, s) : unk(d, 1, s.tks); d9 = preHit(s, d9); if (!d9) return; const h9 = s.hp, r9 = mh0.call(this, s, d9); aftHit(A && A.tks ? A : null, s, h9 - s.hp); return r9; }; })();
   /* 頭目類武將的按鍵：斬＝普攻庫三段，其餘＝招式卡 */
   function bossKeys(q) { const m = { atk: { k: '__nat', n: atkRg(q) ? '法擊' : '斬', cd: 14 } }, K0 = kitOf(q); if (K0) for (const x of K0.sk) if (!x.hide) m[x.s] = { k: x.s, n: x.n, cd: x.cd, kit: 1, ks: x.s }; return m; }
   K.bossKeys = bossKeys;
   /* 士氣、備戰加攻用的加總 */
-  const sumV = o => Object.values(o || {}).reduce((a, v) => a + (v || 0), 0), hpR9 = o => Math.max(0, Math.min(1, o.hp / (o.hpMax || 1))), foeMen = c => (c.foeQ || []).filter(q => !q.gen).length + (c.spawnQ || []).filter(q => !q.gen).length + G.E.reduce((a, e) => a + (e.kz && !e.wo && !e.tkGen && e.st !== 'dead' && e.hp > 0 ? hpR9(e) : 0), 0), myMen = c => c.units.reduce((a, u) => a + (u.hp > 0 ? hpR9(u) : 0), 0) + sumV(c.tk.pool) * 4;   /* 兵力照剩餘生命算：一名士兵代表一批兵，受傷＝少了一部分（士氣、人數、戰後損失都用這個；雙方一樣） */
+  const sumV = o => Object.values(o || {}).reduce((a, v) => a + (v || 0), 0), hpR9 = o => Math.max(0, Math.min(1, o.hp / (o.hpMax || 1))), foeMen = c => (c.foeQ || []).filter(q => !q.gen).length + (c.spawnQ || []).filter(q => !q.gen).length + G.E.reduce((a, e) => a + (e.kz && !e.wo && !e.tkGen && !e.tkSum && e.st !== 'dead' && e.hp > 0 ? hpR9(e) : 0), 0), myMen = c => c.units.reduce((a, u) => a + (u.hp > 0 ? hpR9(u) : 0), 0) + sumV(c.tk.pool) * 4;   /* 兵力照剩餘生命算：一名士兵代表一批兵，受傷＝少了一部分（士氣、人數、戰後損失都用這個；雙方一樣） */
+  /* 全部傷害的倍率（mil.live.dmgK；雙方一樣，決定一場打多久）；探索、試煉不打折 */
+  /* 武將生命倍率：數值表是「1 隊＝一個單位、生命 400」對「武將 100 多」，合戰裡一隊是 4 名士兵、每名 400，武將也要跟著放大；探索不放大 */
+  function genHpK() { return K.c && K.c.tk && !K.c.tk.exp ? ((TK0().D.N.mil || {}).live || {}).genHp || 1 : 1; }
+  function dmgK() { return K.c && K.c.tk && !K.c.tk.exp ? ((TK0().D.N.mil || {}).live || {}).dmgK || 1 : 1; }
   /* 武將打士兵的倍率（numbers.json mil.live.genK；雙方一樣）：打武將、打野怪不打折 */
   K.genK = () => ((TK0().D.N.mil || {}).live || {}).genK || 1;
   K.command = (c, k, pt) => command(c, k, pt);
@@ -1260,15 +1469,22 @@
         const K0 = kitOf(q); if (K0 && Math.random() < 0.75) aiCast(c, q, e, K0, foePals(), (x, y, r) => foeSees(c, x, y, r)); } },
     /* 士氣（v5）：兵損 1% 掉 1.4、武將倒下掉 5（最多 30）；歸零就輸，野戰時間到比士氣 */
     morale(c) { if (c.tk.noMo) return; /* 檢查工具用 */ const tk = c.tk, N = (TK0().D.N.mil || {}).morale || {}, M = tk.mo || (tk.mo = { a: 100, b: 100, A0: myMen(c), B0: foeMen(c) }), my = myMen(c), fo = foeMen(c); M.A0 = Math.max(M.A0, my); M.B0 = Math.max(M.B0, fo);
-      const dn = L => Math.min(N.genMax || 30, (N.gen || 5) * L), f = (n0, n, d) => Math.max(0, 100 - (n0 > 0 ? (1 - n / n0) * 100 * (N.loss || 1.4) : 0) - dn(d)); M.da = (tk.gens || []).reduce((a, q) => a + (q.downs || 0), 0); M.db = tk.fdn || 0; M.a = f(M.A0, my, M.da); M.b = f(M.B0, fo, M.db);
+      const ld = k => (N.lead || []).slice(0, k).reduce((a, v) => a + v, 0), main = (tk.gens || []).find(q => !q.anon), dn = L => Math.min(N.genMax || 30, (N.gen || 5) * L[0]) + ld(L[1]), f = (n0, n, d) => Math.max(0, 100 - (n0 > 0 ? (1 - n / n0) * 100 * (N.loss || 1.4) : 0) - dn(d) - d[2]); const L9 = (c.mo9 || {}).loss || [0, 0]; { const l = (main && main.downs) || 0; M.da = [(tk.gens || []).reduce((a, q) => a + (q.downs || 0), 0) - l, l, L9[0]]; M.db = [(tk.fdn || 0) - (tk.fdl || 0), tk.fdl || 0, L9[1]]; }   /* [一般武將倒下幾次, 總大將倒下幾次] */ M.a = f(M.A0, my, M.da); M.b = f(M.B0, fo, M.db);
       if (M.B0 > 0 && M.b <= 0) return win(c, '敵軍士氣崩潰'); if (M.A0 > 0 && M.a <= 0) return lose(c, '我軍士氣崩潰'); },
     /* 軍令管武將：前進＝各自找敵人（互相分開）、固守＝守在原地附近、跟隨＝跟著操作中的武將、撤退＝回本陣休息 */
     ordOf: q => q.ord || K.ordAll || 'atk',
+    /* 「前進」時武將該待的地方 [x, y, 打多遠以內的敵人]；沒有特別要去哪就回 null（自己找敵人打）。自動作戰中操作的那一位也照這個走 */
+    station(c, q, u, i) { const B = c.M.base, fr = !q.ord, T = CM.on(c, 0) && c.cm9 && c.cm9[0] && c.cm9[0].task[0];
+      if (fr && c.gbk && c.gbk[0][q.n]) return [B.x + 40 + (i % 3) * 40, B.y + (i % 2 ? 40 : -20), 0];   /* 殘血：退回本陣 */
+      if (fr) { const p9 = CM.postOf(c, 0, q.n); if (p9) return p9; }   /* 總大將在部隊後面指揮 */
+      if (fr && c.sgm && c.sgm.mine === 1 && c.ph === 'wave' && !K.ordAll && !MO.allOn(c, 0)) return G.TK.SG.genPost(c, u, i);   /* 守城：守在牆後，不會一個人衝到敵軍本陣 */
+      if (fr && T && T.k === 'hold') return [T.x + T.dir * 70, T.y + (i % 3 - 1) * 70, T.r + 40];   /* 大將叫大家守著：武將也一起守 */
+      if (c.tk.exp) return null; const L0 = c.units.filter(z => z.hp > 0 && !z.tkRet), L1 = L0.filter(z => z.sq && z.sq.gen === q.n), L = (L1.length >= 3 ? L1 : L0).sort((a, z) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(z.x - u.x, z.y - u.y)).slice(0, 6); let de = 1e9; for (const e of G.E) if (e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo) de = Math.min(de, Math.hypot(e.x - u.x, (e.y - u.y) * 1.4));
+      if (L.length >= 3 && de > 380) { const [mx, my] = CM.ctr(L); if (Math.hypot(mx - u.x, my - u.y) > 130) return [mx + (u.x > mx ? 60 : -60), my, 240]; } return null; },   /* 還沒接敵：跟自己帶的兵一起走，不會一個人衝到敵陣裡 */
     order(c) { const lead = K.pos && !K.pos.tkDummy ? K.pos : H, B = c.M.base, gs = c.tk.gens || []; gs.forEach((q, i) => { const r = q.ref; if (!r || (r === H && !K.hAI) || q.anon || q.on || r.tkCtl) return; const us = r.units || [r], u = us.find(x => x.hp > 0) || us[0]; if (!u) return; const o = c.ph === 'prep' ? 'prep' : TKgen.ordOf(q); if (o !== q._o) { q._o = o; q.hx = u.x; q.hy = u.y; } let P = null, ls = 4000;
         if (o === 'prep' || o === 'hold') { P = [q.hx, q.hy]; ls = o === 'prep' ? 0 : 260; } else if (o === 'follow') { P = [lead.x - (lead.face || 1) * (90 + (i % 3) * 55), lead.y + (i % 2 ? 42 : -42)]; ls = 260; } else if (o === 'back') { P = [B.x + 60 + (i % 4) * 50, B.y + 40 + (i % 2) * 40]; ls = 0; if (Math.hypot(u.x - P[0], u.y - P[1]) < 80) for (const z of us) if (z.hp > 0) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.01); }
         else if (roamOn(c)) { P = [lead.x + ((i % 2) * 2 - 1) * (90 + (i >> 1) * 40), lead.y + (i % 3 - 1) * 46]; ls = 620; }   /* 探索：在隊伍附近各自找妖怪打，不會一個人跑去地圖另一頭 */
-        else { const L0 = c.units.filter(z => z.hp > 0 && !z.tkRet), L1 = L0.filter(z => z.sq && z.sq.gen === q.n), L = (L1.length >= 3 ? L1 : L0).sort((a, z) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(z.x - u.x, z.y - u.y)).slice(0, 6); let de = 1e9; for (const e of G.E) if (e.kz && e.st !== 'dead' && e.hp > 0 && !e.wo) de = Math.min(de, Math.hypot(e.x - u.x, (e.y - u.y) * 1.4));
-          if (L.length >= 3 && de > 380 && !c.tk.exp) { const mx = L.reduce((a, z) => a + z.x, 0) / L.length, my = L.reduce((a, z) => a + z.y, 0) / L.length; if (Math.hypot(mx - u.x, my - u.y) > 130) { P = [mx + (u.x > mx ? 60 : -60), my]; ls = 240; } } }   /* 前進：還沒接敵時跟自己帶的兵一起走，不會一個人衝到敵陣裡 */
+        else { const z9 = TKgen.station(c, q, u, i); if (z9) { P = [z9[0], z9[1]]; ls = z9[2]; } }
         q.tkP = P; q.tkL = ls; if (!r.units && q.kind !== 'party' && r !== H) { r.noTick = 1; r.leash = ls; if (P) { r.hx = P[0]; r.hy = P[1]; } else { r.hx = r.x; r.hy = r.y; } } }); },
     kindOf(n) { const b = G.TK.D && G.TK.D.HB[n], at = (b && b.at) || ''; if (at === 'hero') return 'hero'; if (/^p_/.test(at)) return 'party';
       if (/^b_/.test(at) && G.BOSS && G.BOSS.DEF[at.slice(2)]) return 'boss'; return 'ally'; },
@@ -1289,9 +1505,9 @@
         if (st.downT) { if (G.t < st.downT) return; st.downT = 0; if (!TKgen.foeTr(c)) return;   /* 兵力打光＝沒有人掩護重整，不再回來 */
           const [x, y] = TKgen.foeAt(c, i); tkGenFoe(c, { t: g.t || 'kagemusha', elite: 1, gen: g.n }, x, y); T.up.push(g.n); return; }
         if (TKgen.foeAlive(c, g.n) || Q(g.n)) { st.seen = 1; return; } if (!st.seen || c.tkBL > 0) return;
-        st.seen = 0; if (!TKgen.foeTr(c)) { tk.fdn = (tk.fdn || 0) + 1; T.out.push(g.n); return; }
-        st.downT = G.t + 900; tk.fdn = (tk.fdn || 0) + 1; T.dn.push(g.n); });
-      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 再次上陣'); if (T.dn.length) G.UI.toast('擊倒敵將 ' + nm(T.dn)); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
+        st.seen = 0; if (!TKgen.foeTr(c)) { tk.fdn = (tk.fdn || 0) + 1; if (g.n === ((tk.fg || [])[0] || {}).n) tk.fdl = (tk.fdl || 0) + 1; T.out.push(g.n); return; }
+        st.downT = G.t + (g.n === ((tk.fg || [])[0] || {}).n ? MO.wait((tk.fdl || 0) + 1) : 900); tk.fdn = (tk.fdn || 0) + 1; if (g.n === ((tk.fg || [])[0] || {}).n) tk.fdl = (tk.fdl || 0) + 1; T.dn.push(g.n); });
+      const nm = L => L.length > 2 ? L.slice(0, 2).join('、') + ' 等 ' + L.length + ' 名' : L.join('、'); if (T.up.length) G.UI.toast('敵將 ' + nm(T.up) + ' 再次上陣'); const l9 = ((tk.fg || [])[0] || {}).n; if (MO.on(c)) { for (const n of T.dn.concat(T.out)) MO.kill(c, 1, n, n === l9); return; } if (T.dn.length) G.UI.toast('擊倒敵將 ' + nm(T.dn)); if (T.out.length) G.UI.toast('敵將 ' + nm(T.out) + ' 敗走'); },
     init(c) { hkHero(); K.pos = null; HA.t = HA.sk = 0; HA.u = -999; c.tk.t0 = G.t; c.tk.picked = 0; const B = c.M.base, gs = c.tk.gens || [];   /* r3.823：上一場操作中的武將不能留到這一場 */
       if (!gs.some(q => !q.anon && TKgen.kindOf(q.n) === 'hero')) { c.tk.noHero = 1; K.pos = { x: H.x, y: H.y, hp: 1, hpMax: 1, tkDummy: 1 }; }   /* 蒼真沒上場：主角藏起來，改操作第一位武將 */
       gs.forEach((q, i) => { if (q.anon) { q.kind = 'anon'; return; } q.kind = q.kind || TKgen.kindOf(q.n);
@@ -1321,7 +1537,7 @@
         let down = false; if (q.kind === 'hero') down = false;   /* 蒼真照倒下次數判斷（step 上方） */
         else if (q.kind === 'party') { if (r && r.st === 'down') { down = true; r.down = 0; r.rev = 0; } }
         else if (r && r.units) down = r.units.every(u => u.hp <= 0 || u.st === 'dead'); else if (r) down = r.hp <= 0 || r.st === 'dead';
-        if (down) { const du = r && r.units ? r.units[0] : r; q.dx = du ? du.x : H.x; q.dy = du ? du.y : H.y; q.downT = G.t + 900; q.downs = (q.downs || 0) + 1; if (q.on) { q.on = false; } G.UI.toast(q.n + ' 倒下，15 秒後再上陣'); } });
+        if (down) { const du = r && r.units ? r.units[0] : r; q.dx = du ? du.x : H.x; q.dy = du ? du.y : H.y; q.downs = (q.downs || 0) + 1; q.downT = G.t + (q === gs.find(z => !z.anon) ? MO.wait(q.downs) : 900); if (q.on) { q.on = false; } if (MO.on(c)) MO.kill(c, 0, q.n, q === gs.find(z => !z.anon)); else G.UI.toast(q.n + ' 倒下，15 秒後再上陣'); } });
       for (const q of gs) if (q.downT && q.kind === 'party' && q.ref && q.ref.st === 'down') { q.ref.down = 0; q.ref.rev = 0; } },   /* 夥伴倒地時不讓本傳規則先站起來 */
     hp(q) { if (q.anon) return q.teams > 0 ? 1 : 0; if (q.downT) return 0; if (q.kind === 'party' && !q.ref) q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; const r = q.ref; if (!r) return q.dead ? 0 : 1; if (r === H) return H.hp / H.hpMax;
       if (r.units) { let a = 0, m = 0; for (const u of r.units) { a += Math.max(0, u.hp); m += u.hpMax; } return m ? a / m : 0; }
@@ -1333,6 +1549,7 @@
     pick(c) { const gs = c.tk.gens.filter(g => !g.anon && !g.dead && !g.on && TKgen.hp(g) > 0); if (!c.tk.picked) { const f = c.tk.gens.find(g => !g.anon && !g.dead); if (f && !f.on && TKgen.hp(f) > 0 && TKgen.unitOf(f)) return f; if (G.t - (c.tk.t0 || 0) < 600) return null; }
       return gs.find(g => TKgen.unitOf(g)) || null; },
     swap(c, q) { if (q.anon || q.on || TKgen.hp(q) <= 0 || (c.tk.swT || 0) > 0) return;   /* r3.824：夥伴也能切換操作 */ const u = TKgen.unitOf(q); if (!u) return;
+      { const o9 = K.pos && !K.pos.tkDummy ? K.pos : H; let b9 = null, d9 = 520; for (const e of G.E) if (e.kz && !e.wo && e.hp > 0 && e.st !== 'dead') { const d = Math.hypot(e.x - o9.x, e.y - o9.y) * (e.tkGen ? 0.5 : 1); if (d < d9) { d9 = d; b9 = e; } } c._keep = b9 ? { e: b9, t: G.t + 480 } : null; }
       for (const g of c.tk.gens) { if (!g.on) continue; g.on = false; if (g.ref && g.ref.units) g.ref.tkCtl = null; else if (g.ref && g.ref !== H) g.ref.tkCtl = null; }
       q.on = true; c.tk.swT = 300; c.tk.picked = 1; c.tk.ibuf = null;
       if (q.kind === 'hero') { K.pos = null; H.inv = Math.max(H.inv || 0, 30); return; }   /* 蒼真本來就在場上：直接接手 */
@@ -1357,136 +1574,176 @@
         b.label = m.n.slice(0, 2); round(b, s, s === 'atk', m.wait ? 1 : f, s === 'atk' ? '' : ct[s] ? m.n.slice(0, 4) : '', s === 'ult' && !f, false, ct[s] ? (x, y, w, a) => CD.thumb(ct[s], x, y, w, a) : null); } },   /* 有招式卡＝卡面小圖＋名字；沒有＝招名前兩個字 */
     /* 戰況：保全＝血量 50% 以下的兵自己退回本陣、穩健＝30%、死戰＝不退（回到 80% 再歸隊） */
     stance(c) { if (G.t % 20 || !c.tc) return; const th = { keep: 0.4, safe: 0.15, die: 0 }[c.tc.stance] || 0, B = c.M.base;
-      for (const u of c.units) { if (u.hp <= 0) continue; if (!u.tkRet && th && u.hp < u.hpMax * th) { u.tkRet = { sq: u.sq }; u.sq = { ord: 'back', hx: B.x, hy: B.y, k: u.k, i: u.sq.i || 0, gen: u.sq.gen, tkR: 1 }; u.tg = null; }
+      for (const u of c.units) { if (u.hp <= 0) continue; if (!u.tkRet && th && u.hp < u.hpMax * th && !MO.allOn(c, 0) && !(u.tkFl > G.t)) { u.tkRet = { sq: u.sq }; u.sq = { ord: 'back', hx: B.x, hy: B.y, k: u.k, i: u.sq.i || 0, gen: u.sq.gen, tkR: 1 }; u.tg = null; }
         else if (u.tkRet && (u.hp >= u.hpMax * 0.8 || !th)) { u.sq = u.tkRet.sq; u.tkRet = null; } } },
     /* 每格：把玩家輸入交給被操作的武將 */
     ctl(c) { const u = K.pos; if (!u) return; const q = c.tk.gens.find(g => g.on); if (!q || TKgen.hp(q) <= 0 || u.st === 'dead' || u.hp <= 0) { const nx = TKgen.pick(c); if (q) q.on = false; c.tk.ibuf = null; const d0 = c.tk.noHero ? { x: u.x, y: u.y, hp: 1, hpMax: 1, tkDummy: 1 } : null; K.pos = d0; if (nx) { c.tk.swT = 0; TKgen.swap(c, nx); } if (!K.pos && d0) K.pos = d0; return; }
       if (q.ref === H || !q.ref) { K.pos = null; return; }   /* r3.823：操作蒼真本人時不走附身 */
       const IN = G.IN, mx = IN.mx || 0, my = IN.my || 0, km = TKgen.keys(q, u), cd = c.tk.ccd || (c.tk.ccd = {}); let key = null; if (u.tkAlv === undefined && !q.ref.units) { const K0 = kitOf(q); u.tkAlv = K0 && K0.cards ? K0.alv : 0; }
       let ex = null; for (const s of ['m1', 'm2', 'atk', 'c1', 'c2', 'c3', 'skA', 'ult']) { if (IN[s] && km[s] && !km[s].wait && !(cd[s] > G.t)) { if (!key) key = s; else if (!ex && !km[s].dash) ex = s; } } for (const s of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) IN[s] = false;
-      { const bf = c.tk.ibuf; c.tk.ibuf = null; if (c.tc && c.tc.menu) {} else if (!key && bf && bf.q === q && G.t <= bf.t && km[bf.k] && !(cd[bf.k] > G.t)) key = bf.k; if (ex) c.tk.ibuf = { k: ex, q, t: G.t + 10 }; }   /* r3.824：收招前按的招先保留約 0.17 秒，收招後補放；同一格按兩鍵，第二鍵也保留 */
+      { const bf = c.tk.ibuf; c.tk.ibuf = null; if (!key && bf && bf.q === q && G.t <= bf.t && km[bf.k] && !(cd[bf.k] > G.t)) key = bf.k; if (ex) c.tk.ibuf = { k: ex, q, t: G.t + 10 }; }   /* r3.824：收招前按的招先保留約 0.17 秒，收招後補放；同一格按兩鍵，第二鍵也保留 */
       if (key && km[key].dash) { cd[key] = G.t + km[key].cd; dashU(u, km[key].dash, mx, my); return; }
       if (!hOn(c)) { H.x = u.x; H.y = u.y; H.inv = Math.max(H.inv || 0, 30); }
       if (q.ref.units) { const B = G.BOSS; B.ctlIn.vx = mx; B.ctlIn.vy = my; if (key && km[key].kit && !(u.mv && u.mv.k !== '__nat') && !(u.rec > 0)) { if (kitCast(c, q, u, km[key].ks)) cd[key] = G.t + km[key].cd; }   /* 招式卡 */
         else if (key && !u.mv && !(u.rec > 0)) { if (!B.mvOf || B.mvOf(u, km[key].k)) { B.ctlIn.k = km[key].k; cd[key] = G.t + km[key].cd; } }   /* r3.826：招式不存在＝不出招也不進冷卻 */ else if (key && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: G.t + 10 }; }
       else { const t = q.ref.tkCtl || (q.ref.tkCtl = { vx: 0, vy: 0, k: null }); t.vx = mx; t.vy = my; if (key && km[key].pch) { t.k = km[key].pch; cd[key] = G.t + km[key].cd; } else if (key === 'atk') t.k = 1; else if (key && km[key].kit) { if (!kitCast(c, q, u, key)) { cd[key] = 0; if (u._skT > G.t && u._skT - G.t <= 10 && !c.tk.ibuf) c.tk.ibuf = { k: key, q, t: u._skT + 1 }; } else cd[key] = (q.kcd || {})[key] || 0; } } },
-    step(c) { const tk = c.tk; if (K.hAI && !(tk.gens || []).some(q => q.on && q.ref === H)) { G.hitstop = 0; G.slowT = 0; } if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.fms = av; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(40, (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }   /* r3.826：每 300 格看一次平均每格時間，太慢就降士兵上限 */ { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }   /* r3.824：集中目標標記 */ if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } if (G.GLR && c.ready && c.ph === 'prep' && G.t % 20 === 0) glKeep(c); if (!c._fxP && c.ready && tk.t0 && G.t - tk.t0 > 20) c._fxP = FXK.prep(c); TKgen.foeStep(c);
-      camStep(c); TKS.sweep(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); tk.stN = (tk.stN || 0) + 1; if (tk.stN % 20 === 0) TKgen.order(c); if (tk.stN % 15 === 0 && c.ph === 'wave' && !tk.exp && c.ready && !(c.tkBL > 0 && !tk.mo)) { TKgen.morale(c); if (c.done) return; } TKgen.clean(c); if (c.sgm) G.TK.SG.step(c);
+    step(c) { const tk = c.tk; if (K.hAI && !(tk.gens || []).some(q => q.on && q.ref === H)) { G.hitstop = 0; G.slowT = 0; } if (tk.swT > 0) tk.swT--; { const now = performance.now(), pf2 = K._pf || (K._pf = { t: now, n: 0, s: 0 }); pf2.s += Math.min(100, now - pf2.t); pf2.t = now; if (++pf2.n >= 300) { const av = pf2.s / pf2.n; K.fms = av; K.pcap = av > 28 ? Math.max(24, (K.pcap || 40) - 4) : av < 18 ? Math.min(Math.max(40, capMax()), (K.pcap || 40) + 2) : (K.pcap || 40); pf2.n = 0; pf2.s = 0; } }   /* r3.826：每 300 格看一次平均每格時間，太慢就降士兵上限 */ { const f = c.tkFocus; if (f && (f.st === 'dead' || f.hp <= 0 || !G.E.includes(f))) c.tkFocus = null; else if (f && G.t % 24 === 0 && VX.ring) VX.ring({ x: f.x, y: f.y, r1: 0.9, life: 22, col: '255,90,60', lw: 0.08 }); }   /* r3.824：集中目標標記 */ if (!tk.ginit && c.ready) { tk.ginit = 1; TKgen.init(c); TKgen.foeInit(c); } if (G.GLR && c.ready && c.ph === 'prep' && G.t % 20 === 0) glKeep(c); if (!c._fxP && c.ready && tk.t0 && G.t - tk.t0 > 20) c._fxP = FXK.prep(c); TKgen.foeStep(c);
+      camStep(c); TKS.sweep(c); buffStep(c); fxStep(c); CM.step(c); MO.step(c); TKgen.revive(c); autoStep(c); TKgen.ctl(c); kitStep(c); TKgen.stance(c); tk.stN = (tk.stN || 0) + 1; if (tk.stN % 20 === 0) TKgen.order(c); if (tk.stN % 15 === 0 && c.ph === 'wave' && !tk.exp && c.ready && !(c.tkBL > 0 && !tk.mo)) { TKgen.morale(c); if (c.done) return; } TKgen.clean(c); if (c.sgm) G.TK.SG.step(c);
       if (tk.stN % 10 === 0) { if (G.NPC.some(n => !n.allyU && !n.tpUnit)) G.NPC = G.NPC.filter(n => n.allyU || n.tpUnit); if (G.AMB && G.AMB.list && G.AMB.list.length) G.AMB.list.length = 0; if (G.LOOT.length) G.LOOT = G.LOOT.filter(l => l.kz); if (G.UI) G.UI.near = null; }   /* 本傳的路人、掉落物、可互動的對象不進合戰 */
       if (c.M.auto && G.t % 10 === 0) { for (const L of [G.HUB && G.HUB.marks, G.QST && G.QST.marks]) for (const m of L || []) if (m.x > -9000) { m._tkx = m.x; m.x = -9999; } }   /* 一般地圖的互動點（傳送光、店家、委託人）合戰中收起 */
       if (G.t % 30 === 0 && c.ready && c.ph !== 'prep') { const named = tk.gens.filter(q => !q.anon), gUp = named.some(q => !q.dead && (q.ref === H ? H.hp > 0 && !(c.tk.noHero && !q.on) : TKgen.hp(q) > 0)), tr = c.units.some(u => u.hp > 0) || Object.values(tk.pool || {}).some(v => v > 0);
         const fld = !tk.exp && !c.sgm; if (!gUp && !tr && (fld || !named.some(q => q.downT))) return lose(c, '全軍覆沒');   /* 野戰：兵與武將同時全倒就輸；其他：重整中的武將還會回來 */
         if (fld && c.ph === 'wave') { if (!tk.ft0) tk.ft0 = G.t; if (G.t - tk.ft0 >= FLDT) { const m = tk.mo || { a: 0, b: 1 }; return m.a >= m.b ? win(c, '時間到・我軍士氣較高') : lose(c, '時間到・敵軍士氣較高'); } } }   /* 野戰限時 5 分鐘 */ if (!c.tk.fxp) { c.tk.fxp = 1; FXK.load(); }
       /* 士兵跟著武將上場：一位武將帶一種兵，場上不滿就從武將的隊裡補（武將倒下，他的兵不再補） */
-      if (c.ph !== 'wave' && c.ph !== 'prep') return; tk.spT = (tk.spT || 0) + 1; if (tk.spT % 40) return;   /* r3.825：自己計數（原本用 G.t % 40：G.t 一格跳兩下時永遠對不上，探索、試煉整場不出兵） */
+      if (c.ph !== 'wave' && c.ph !== 'prep') return; tk.spT = (tk.spT || 0) + 1; if (tk.spT % Math.max(10, Math.round(40 * (1 - TVL(0, 'spawnCut'))))) return;   /* r3.825：自己計數（原本用 G.t % 40：G.t 一格跳兩下時永遠對不上，探索、試煉整場不出兵） */
       const alive = c.units.filter(u => u.hp > 0).length; if (alive >= CAP() - 3) return;
-      const GL = tk.gens || [], n0 = GL.length, r0 = tk.rr = ((tk.rr || 0) + 1) % Math.max(1, n0); for (let j = 0; j < n0; j++) { const q = GL[(j + r0) % n0];   /* r3.825：起點每次只轉一格（原本迴圈裡每看一位就轉一次，兩位武將時永遠看同一位，那位沒帶兵就整場不補兵） */ if (!(q.teams > 0) || TKgen.hp(q) <= 0) continue;   /* 各武將輪流補兵 */ const sq = dispatch(c, q.k, true); if (sq) { sq.gen = q.n; q.teams--; tk.pool[q.k] = Math.max(0, (tk.pool[q.k] || 0) - 1); tk.out[q.k] = (tk.out[q.k] || 0) + 1; } break; } } };
+      const GL = tk.gens || [], n0 = GL.length, r0 = tk.rr = ((tk.rr || 0) + 1) % Math.max(1, n0); for (let j = 0; j < n0; j++) { const q = GL[(j + r0) % n0];   /* r3.825：起點每次只轉一格（原本迴圈裡每看一位就轉一次，兩位武將時永遠看同一位，那位沒帶兵就整場不補兵） */ if (!(q.teams > 0) || TKgen.hp(q) <= 0) continue;   /* 各武將輪流補兵 */ const sq = dispatch(c, q.k, true); if (sq) { sq.gen = q.n; if (c.tk.watch === undefined || q.ord || K.ordAll) { sq.ord = TKgen.ordOf(q); if (sq.ord === 'hold') { const o9 = sqsOf(c).find(z => z !== sq && z.gen === q.n && z.hx); if (o9) { sq.hx = o9.hx; sq.hy = o9.hy; } else { sq.hx = c.M.base.x; sq.hy = c.M.base.y; } } }   /* 新補上來的兵照這一隊目前的命令 */ q.teams--; tk.pool[q.k] = Math.max(0, (tk.pool[q.k] || 0) - 1); tk.out[q.k] = (tk.out[q.k] || 0) + 1; } break; } } };
   /* ---------- 天下爭霸介面（照天下爭霸新設計 411：上方武將頭像列、右上「軍令」名牌 → 木牌 → 漆盒面板三欄卡片，可上下拖曳） ---------- */
-  const TKST = [{ k: 'geki', n: '激勵', g: '勵', grp: 'b', cost: 200, cd: 45, buf: 'atk' }, { k: 'kenshu', n: '堅守', g: '堅', grp: 'b', cost: 200, cd: 60, buf: 'dr' }, { k: 'kyuko', n: '急行', g: '急', grp: 'b', cost: 150, cd: 45, buf: 'spd' },
-    { k: 'rain', n: '火矢雨', g: '矢', grp: 't', tech: '火矢雨', cost: 300, ord: 'rain' }, { k: 'drum', n: '太鼓', g: '鼓', grp: 't', tech: '太鼓', cost: 300, ord: 'rally' },
-    { k: 'aid', n: '狼煙援軍', g: '援', grp: 't', tech: '狼煙援軍', cost: 500, ord: 'aid' }, { k: 'volley', n: '大筒齊射', g: '砲', grp: 't', tech: '大筒齊射', cost: 600, ord: 'cannon' }];   /* 高階＝要研發該科技；花天下爭霸的糧 */
-  const TKL = { pane: null, items: [], tabs: [], ml: [], por: [], menu: null, vp: null, vkey: '', vmax: 0 };
+  const TKST = [{ k: 'geki', n: '激勵', g: '勵', grp: 'b', cost: 200, cd: 45, buf: ['atk'], e: '攻擊 +25%' }, { k: 'kenshu', n: '堅守', g: '堅', grp: 'b', cost: 200, cd: 60, buf: ['dr'], e: '受傷 −30%' }, { k: 'kyuko', n: '急行', g: '急', grp: 'b', cost: 150, cd: 45, buf: ['spd', 'mv'], e: '移動、出手 +30%' },
+    { k: 'rain', n: '火矢雨', g: '矢', grp: 't', tech: '火矢雨', cost: 300, ord: 'rain', e: '範圍射擊著火' }, { k: 'drum', n: '太鼓', g: '鼓', grp: 't', tech: '太鼓', cost: 300, ord: 'rally', e: '攻擊出手 +30%' },
+    { k: 'aid', n: '狼煙援軍', g: '援', grp: 't', tech: '狼煙援軍', cost: 500, ord: 'aid', e: '叫來兩隊兵' }, { k: 'volley', n: '大筒齊射', g: '砲', grp: 't', tech: '大筒齊射', cost: 600, ord: 'cannon', e: '三發砲擊' },
+    { k: 'capt', n: '生擒', g: '擒', grp: 't', tech: '生擒', cost: 300, cd: 9999, e: '俘虜機率三倍', fn: c => { c.capt = 1; return '這一戰俘虜敵將的機率提高'; } },
+    { k: 'hyakki', n: '百鬼召喚', g: '鬼', grp: 't', tech: '百鬼召喚', cost: 800, cd: 9999, e: '三隊妖怪助陣', fn: c => { const T = TK0().D.YT || {}, L = ykList(c, 0).concat(T.C || []).filter(y => y.t < 3), o = LD(); for (let i = 0; i < 3; i++) { const y = L[Math.floor(Math.random() * L.length)]; if (y) ykSpawn(c, 0, y, { x: o.x, y: o.y + (i - 1) * 90 }); } return '三隊妖怪趕來助陣'; } },
+    { k: 'kiu', n: '喚雨', g: '雨', grp: 'f', tech: '水軍', cost: 300, cd: 90, e: '每秒回復 1%', fn: c => { buffOn(c, ['heal'], 1800); for (const u of sideL(c, 0)) u.tkPs = null; return '全軍每秒回復 1% 生命（30 秒），火熄滅'; } },
+    { k: 'kfire', n: '狐火', g: '狐', grp: 'f', tech: '狐火幻術', cost: 300, cd: 90, e: '一區混亂 10 秒', fn: c => { const m = densest(c, 240); if (!m) return 0; let n = 0; for (const o of sideL(c, 1)) if (!o.tks.gen && Math.hypot(o.x - m.x, (o.y - m.y) * 1.4) < 240) { frz9(o, 600); n++; fxAt(o, 'FI4', 0.9, 'ghost', { life: 70 }); } K.look = { x: m.x, y: m.y - 30, u: G.t + 120 }; return n + ' 名敵兵陷入混亂（10 秒）'; } }];   /* 高階＝要研發該科技；花天下爭霸的糧 */
+  const TKL = { por: [], hd: null };
   const tkRes = () => (TK0() && TK0().S && TK0().S.F[TK0().S.pf] ? TK0().S.F[TK0().S.pf].res : null), TK0 = () => G.TK;
   const tkTech = t => { const S = TK0() && TK0().S, F = S && S.F[S.pf]; return !!(F && F.tech && F.tech[t] > 0); };
-  function tkStrat(c, q) { const R = tkRes(), cd = (c.tc.cd[q.k] || 0); if (cd > 0) return; if (!R || (R.food || 0) < q.cost) return G.UI.toast('糧不足');
-    if (q.buf) { R.food -= q.cost; c.buf[q.buf] = 900; c.tc.cd[q.k] = q.cd * 60; for (const u of c.units) if (u.hp > 0) VX.ring && VX.ring({ x: u.x, y: u.y, r1: 0.8, life: 16, col: '255,200,90', lw: 0.08 }); return G.UI.banner('軍略・' + q.n, ''); }
-    if (ORD[q.ord].aim) { K.aim = { k: 'strat', id: q.ord, n: q.n, tkc: q }; c.tc.menu = false; return; }
-    R.food -= q.cost; order(c, q.ord); c.tc.cd[q.k] = ORD[q.ord].cd * 60; }
-  function tkHud(c) { const tc = c.tc = c.tc || { menu: false, pane: null, atab: 'all', stab: 'b', scr: {}, cd: {}, stance: 'safe', sq: 'free' }, x = ctx, KI = TK0().KIT, ink = '#3a2412';
-    for (const k in tc.cd) if (tc.cd[k] > 0) tc.cd[k]--;
-    TKL.por = []; TKL.ml = []; TKL.items = []; TKL.tabs = []; TKL.pane = null;
+  /* 發動一次：真的放出來了才扣糧、進冷卻；研發 Lv2／3 冷卻 −15%／−30% */
+  const tkCd = q => { const S = TK0().S, F = S.F[S.pf], lv = q.tech && F.tech ? F.tech[q.tech] || 1 : 1; return Math.round((q.cd || ORD[q.ord].cd) * 60 * (1 - [0, 0, 0.15, 0.3][Math.min(3, lv)]) * (1 - TVL(0, 'stCd'))); };
+  function tkPay(c, q, fn) { const R = tkRes(); if (!R || (R.food || 0) < q.cost) return G.UI.toast('糧不足'); if (q.ord) c.cdS[q.ord] = 0; fn(); if (q.ord && !(c.cdS[q.ord] > 0)) return; R.food -= q.cost; c.tc.cd[q.k] = tkCd(q); if (q.ord) c.cdS[q.ord] = 0; }
+  function tkStrat(c, q) { if ((c.tc.cd[q.k] || 0) > 0) return; const R = tkRes(); if (!R || (R.food || 0) < q.cost) return G.UI.toast('糧不足');
+    if (q.fn) { if (c.ph !== 'wave') return G.UI.toast('開戰後才能用'); const s = q.fn(c); if (!s) return G.UI.toast('附近沒有敵人'); R.food -= q.cost; c.tc.cd[q.k] = tkCd(q); return G.UI.banner('軍略・' + q.n, s); }
+    if (q.buf) return tkPay(c, q, () => { buffOn(c, q.buf, 900); G.UI.banner('軍略・' + q.n, '全軍' + q.e + '（15 秒）'); });
+    if (ORD[q.ord].aim) { K.aim = { k: 'strat', id: q.ord, n: q.n + '：點選位置', tkc: q };  const V = SC.view(); if (q.ord !== 'aid' && !G.E.some(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && Math.abs(e.x - SC.cam.x) < V.vw / 2 - 30)) { K.locate(); if (K.look) K.look.u = G.t + 480; }   /* 畫面裡沒有敵人：鏡頭先帶過去，才點得到 */ return; }
+    tkPay(c, q, () => order(c, q.ord)); }
+  K.stratK = (c, k) => { const q = TKST.find(z => z.k === k); if (q) tkStrat(c, q); };
+  /* 加成中的樣子：放的當下全軍冒一次、之後每位腳下一圈光，士氣列下面寫剩幾秒 */
+  const BUFD = { atk: { t: '攻擊 +25%', ic: 'icon_st_geki', p: 'crimson', im: 'fTall', w: 0.95 }, dr: { t: '受傷 −30%', ic: 'icon_st_kenshu', p: 'gold', im: 'uWard', w: 1.25 }, spd: { t: '出手 +30%', ic: 'icon_st_kyuko', p: 'wind', im: 'aPhase', w: 1.25 }, rally: { t: '攻擊、出手 +30%', ic: 'icon_st_drum', p: 'amber', im: 'lEmp', w: 1.2 }, heal: { t: '每秒回復 1%', ic: 'icon_st_kiu', p: 'water', im: 'uShi', w: 1.1 } };
+  const ourL = c => { const L = [], V = SC.view(), cx = SC.cam.x, w = V.vw / 2 + 40, see = u => u && u.hp > 0 && u.st !== 'dead' && Math.abs(u.x - cx) < w; for (const q of c.tk.gens || []) { const u = q.ref === H ? (c.tk.noHero && !q.on ? null : H) : q.ref && TKgen.unitOf(q); if (see(u)) L.push(u); } for (const u of c.units) if (see(u)) L.push(u); return L; };
+  function buffOn(c, ks, n) { for (const k of ks) { c.buf[k] = Math.max(c.buf[k] || 0, n); (c.bufM = c.bufM || {})[k] = c.buf[k]; } if (!c.tk) return; const D = BUFD[ks[0]], s = K.pos && !K.pos.tkDummy ? K.pos : H; if (!D) return;
+    const X = FXK.env({ n: '' }, s, { me: 1, lv: 3, tot: 1 }); X.m('uSound', 0.7, 0.8, 2.0, { p: D.p, life: 34, s0: 0.5 }); for (let i = 0; i < 3; i++) X.g('uAegis', s.x, s.y, 7.5, { rc: D.p, wt: i * 10, life: 38, flat: 0.45, s0: 0.15, sd: 18 }); X.shake(3); if (G.AU) G.AU.sfx('heavy');
+    ourL(c).slice(0, 26).forEach(u => X.b(D.im, u.x, u.y, D.w, { rc: D.p, life: 40, wt: 4 + Math.min(20, Math.abs(u.x - s.x) / 26), fi: 4, fo: 14, a: 0.9 })); }
+  function buffStep(c) { if (c.tc) for (const k in c.tc.cd) if (c.tc.cd[k] > 0) c.tc.cd[k]--;   /* 冷卻跟戰鬥時間走（原本跟畫面張數走，卡頓時會變慢） */
+    const b = c.buf, mv = b.mv > 0 ? 1.3 : 0, fast = (b.spd > 0 || b.rally > 0) && G.t % 3 === 0; for (const q of c.tk.gens || []) { const u = q.ref === H ? H : q.ref && TKgen.unitOf(q); if (u) u.tkMv = MO.k(c, 0, u, 'spd') * Math.max(mv, 1) * ((u.tks && u.tks.sp) || 1) * (b.slow > 0 ? 0.6 : 1); if (fast && q.kcd) for (const k in q.kcd) if (q.kcd[k] > G.t + 1) q.kcd[k]--; } if (fast) for (const k in H.cd) if (H.cd[k] > 1) H.cd[k]--;   /* 出手 +30%：武將是招式冷卻變快 */
+    const on = Object.keys(BUFD).filter(k => b[k] > 0); if (!on.length || G.t % 24) return; const X = FXK.env({ n: '' }, H, { me: 0, lv: 1, tot: 1 }); ourL(c).slice(0, 24).forEach((u, i) => { const D = BUFD[on[(i + (G.t / 24 | 0)) % on.length]]; X.g('ngB1', u.x, u.y, 1.15, { p: D.p, life: 34, fi: 10, fo: 14, s0: 1, a: 0.85, at: () => [u.x, u.y] }); }); }
+  function buffHud(c, cx, y, x, KI) { const on = Object.keys(BUFD).filter(k => c.buf[k] > 0); if (!on.length) return; const W = on.map(k => { x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const s = (k === 'spd' && c.buf.mv > 0 ? '移動、' : '') + BUFD[k].t + '　' + Math.ceil(c.buf[k] / 60) + ' 秒'; return [k, s, x.measureText(s).width + 34]; }); let px = cx - W.reduce((a, q) => a + q[2] + 6, -6) / 2;
+    for (const [k, s, w] of W) { x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(px, y, w, 24, 7); x.fill(); const f = Math.min(1, c.buf[k] / ((c.bufM || {})[k] || 900)); x.fillStyle = '#e8c25a'; x.fillRect(px + 4, y + 21, (w - 8) * f, 2); x.fillStyle = '#efe6d2'; x.beginPath(); x.arc(px + 14, y + 10.5, 9.5, 0, 7); x.fill(); KI.icon(BUFD[k].ic, px + 14, y + 10.5, 17); G.txt(s, px + 27, y + 11, 11, '#ffe9b8', 'left', G.FONT_S, 900); px += w + 6; } }
+  function tkHud(c) { const tc = c.tc = c.tc || { team: null, tab: 'ord', scr: {}, cd: {}, stance: 'safe' }, x = ctx, KI = TK0().KIT, ink = '#3a2412';
+    TKL.por = [];
     /* 武將頭像列 */
-    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 40, x0 = 38 + Math.min(G.SAFE.l, 6), y0 = 10 + G.SAFE.t;   /* r3.825：我方武將列放左上（取代本傳的主角面板） */   /* r3.824：位置固定（敵將血條登場／退場不再讓整排跳動） */ { const ot0 = objText(c); x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const pw = Math.max(gs.length * (sz + 6) - 6, x.measureText(ot0 || '').width, 110) + 16; x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y0 - 6, pw, sz + 46, 10); x.fill(); x.strokeStyle = 'rgba(243,217,138,.28)'; x.lineWidth = 1; G.rr(x0 - 7.5, y0 - 5.5, pw - 1, sz + 45, 10); x.stroke(); }   /* 底板：名字、目標字在亂軍上也看得清 */ K.portR = [];   /* 頭目血條＋破防、階段小字的下面 */   /* 敵將是頭目：頭目血條在上方，頭像列往下讓 */
+    const gs = (c.tk.gens || []).filter(q => !q.anon), sz = 40, x0 = 38 + Math.min(G.SAFE.l, 6), y0 = 10 + G.SAFE.t;   /* r3.825：我方武將列放左上（取代本傳的主角面板） */   /* r3.824：位置固定（敵將血條登場／退場不再讓整排跳動） */ { const ot0 = objText(c); x.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const pw = Math.max(gs.length * (sz + 6) - 6, x.measureText(ot0 || '').width, 110) + 16; x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(x0 - 8, y0 - 6, pw, sz + 48, 10); x.fill(); x.strokeStyle = 'rgba(243,217,138,.28)'; x.lineWidth = 1; G.rr(x0 - 7.5, y0 - 5.5, pw - 1, sz + 47, 10); x.stroke(); }   /* 底板：名字、目標字在亂軍上也看得清 */ K.portR = [];   /* 頭目血條＋破防、階段小字的下面 */   /* 敵將是頭目：頭目血條在上方，頭像列往下讓 */
     gs.forEach((q, i) => { if (q.anon) return; const px = x0 + i * (sz + 6), hp = TKgen.hp(q); x.save(); x.globalAlpha = hp > 0 ? 1 : 0.4; TK0().PORT.draw(q.n, px, y0, sz, sz); x.restore();
       { const low = hp > 0 && hp < 0.3 && (G.t % 40) < 20; x.strokeStyle = low ? '#ff5a40' : q.on ? '#e8c25a' : 'rgba(20,14,10,.8)'; x.lineWidth = low ? 3 : q.on ? 2.5 : 1; x.strokeRect(px, y0, sz, sz); }   /* 血少：頭像框閃紅（不再整個畫面變紅） */
       x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(px, y0 + sz + 1, sz, 4); x.fillStyle = hp < 0.3 ? '#e8684a' : '#7ed06a'; x.fillRect(px, y0 + sz + 1, sz * Math.max(0, hp), 4);
       if (c.tk.swT > 0 && !q.on && hp > 0) { x.fillStyle = 'rgba(10,8,6,.55)'; x.fillRect(px, y0, sz, sz * c.tk.swT / 300); }
       if (q.downT) { x.fillStyle = 'rgba(10,8,6,.6)'; x.fillRect(px, y0, sz, sz); G.txt(String(Math.max(1, Math.ceil((q.downT - G.t) / 60))), px + sz / 2, y0 + sz / 2 + 1, 15, '#f0d896', 'center', G.FONT_S, 900); }   /* 重整倒數 */
       btn(px, y0, sz, sz + 6, () => TKgen.swap(c, q)); K.portR.push(BT[BT.length - 1]); });
-    { const cur = gs.find(q => q.on); if (cur) { const hp = TKgen.hp(cur), tx = x0; G.txt(cur.n + '　' + Math.round(hp * 100) + '%', tx, y0 + sz + 16, 11, hp < 0.3 ? '#ff8a7a' : '#f3e8d2', 'left', G.FONT_S, 900); } }   /* 操作中的武將：名字、生命 */
-    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 31, 11, '#f3e8d2', 'left', G.FONT_S, 900); noteDraw(x0, y0 + sz + 44); }
+    gs.forEach((q, i) => { const px = x0 + i * (sz + 6), on = cmdOn() && tc.team === q.n, by = y0 + sz + 7; KI.fb(px, by, sz, 16, on ? 'rgba(120,40,30,.85)' : 'rgba(18,12,14,.7)', on ? '#f3d98a' : 'rgba(227,194,122,.45)', 4); G.txt(ordName(c, q), px + sz / 2, by + 8.5, 10, on ? '#fff2cc' : '#e8cf94', 'center', G.FONT_S, 900); btn(px - 1, by - 2, sz + 2, 22, () => cmdOpen(c, q.n)); TKL.por.push([q.n, px, y0, sz, sz + 26]); });   /* 目前的命令：點一下就打開軍令，只指揮這一隊 */
+    { const ot = objText(c); if (ot) G.txt(ot, x0, y0 + sz + 34, 11, '#f3e8d2', 'left', G.FONT_S, 900); noteDraw(x0, y0 + sz + 48); }
     /* 士氣列：我方（藍）左、敵方（紅）右，中間剩餘時間；下面是剩餘人數 */
-    if (c.tk.mo && c.ph === 'wave' && !c.done) { const M = c.tk.mo, pr = x0 + Math.max(gs.length * (sz + 6) - 6, 110) + 16, gR = G.LW - 104 - G.SAFE.r, w = Math.min(300, gR - pr), cx = (pr + gR) / 2, y = 10 + G.SAFE.t, tw = 44, bw = (w - tw) / 2 - 24; if (bw > 24) {
+    if (c.tk.mo && c.ph === 'wave' && !c.done) { const M = c.tk.mo, pr = x0 + Math.max(gs.length * (sz + 6) - 6, 110) + 16, gR = G.LW - mmW(c) - 16 - G.SAFE.r, w = Math.min(300, gR - pr), cx = (pr + gR) / 2, y = 10 + G.SAFE.t, tw = 44, bw = (w - tw) / 2 - 29; if (bw > 24) {
         x.fillStyle = 'rgba(14,12,10,.72)'; G.rr(cx - w / 2, y, w, 34, 8); x.fill(); const bar = (l, v, col, rt) => { x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(l, y + 7, bw, 8); x.fillStyle = v < 30 ? '#ff7a5a' : col; const q = bw * Math.max(0, Math.min(1, v / 100)); x.fillRect(rt ? l + bw - q : l, y + 7, q, 8); };
-        bar(cx - tw / 2 - bw, M.a, '#6fb0f0', 1); bar(cx + tw / 2, M.b, '#e0664e', 0); G.txt(String(Math.ceil(M.a)), cx - w / 2 + 5, y + 12, 12, '#bfe0ff', 'left', G.FONT, 900); G.txt(String(Math.ceil(M.b)), cx + w / 2 - 5, y + 12, 12, '#ffc0b0', 'right', G.FONT, 900);
+        bar(cx - tw / 2 - bw, M.a, '#6fb0f0', 1); bar(cx + tw / 2, M.b, '#e0664e', 0); if (c.sp9 && !c.tk.exp) for (const i of [0, 1]) { if (!(c.tk.fn || [])[i] || !(c._yl9 || (c._yl9 = [ykList(c, 0).length, ykList(c, 1).length]))[i]) continue; const l = i ? cx + tw / 2 : cx - tw / 2 - bw, q = bw * Math.min(1, c.sp9[i] / spCap(i)); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(l, y + 17, bw, 3); x.fillStyle = '#b48cf0'; x.fillRect(i ? l : l + bw - q, y + 17, q, 3); }   /* 靈力：夠了就能召喚 */ G.txt(String(Math.ceil(M.a)), cx - w / 2 + 5, y + 12, 12, '#bfe0ff', 'left', G.FONT, 900); G.txt(String(Math.ceil(M.b)), cx + w / 2 - 5, y + 12, 12, '#ffc0b0', 'right', G.FONT, 900);
         const s = c.sgm ? Math.max(0, Math.ceil((c.sgm.tmax - c.sgm.t0) / 60)) : c.tk.ft0 ? Math.max(0, Math.ceil((FLDT - (G.t - c.tk.ft0)) / 60)) : FLDT / 60; G.txt(((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'), cx, y + 12, 13, s < 30 ? '#ff9a7a' : '#f0d896', 'center', G.FONT, 900);
-        if (!c._mn || G.t - c._mnT > 20 || G.t < c._mnT) { c._mn = K.men(c); c._mnT = G.t; } G.txt('我軍 ' + c._mn[0] + ' 名', cx - w / 2 + 5, y + 26, 10, '#d8e6f5', 'left', G.FONT_S, 800); G.txt('士氣', cx, y + 26, 10, '#cdbfa6', 'center', G.FONT_S, 800); G.txt('敵軍 ' + c._mn[1] + ' 名', cx + w / 2 - 5, y + 26, 10, '#f5dcd4', 'right', G.FONT_S, 800); } }
-    aimArrow(c, x);
-    /* 軍令名牌 */
-    const mr = [G.LW - 92 - G.SAFE.r, 40 + G.SAFE.t, 86, 30];
-    if (!KI.h3('ui_title_plate', mr[0], mr[1], mr[2], mr[3])) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(mr[0], mr[1], mr[2], mr[3], 5); x.fill(); }
-    G.txt('軍令', mr[0] + mr[2] / 2, mr[1] + mr[3] / 2 + 1, 13, tc.menu ? '#ffe9a8' : '#f0d896', 'center', G.FONT_S, 900); btn(mr[0], mr[1], mr[2], mr[3], () => { tc.menu = !tc.menu; K.aim = null; c.tk.ibuf = null; if (!tc.menu) tc.pane = null; });
-    if (!tc.menu) { const y2 = mr[1] + 36 + (c.tk.watch !== undefined ? 32 : 0), sm = (bx, t, f, on) => { if (!KI.h3('ui_btn_wood', bx, y2, 41, 28)) { x.fillStyle = 'rgba(18,12,10,.8)'; G.rr(bx, y2, 41, 28, 5); x.fill(); } G.txt(t, bx + 20.5, y2 + 15, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(bx, y2, 41, 28, f); };   /* 視距（遠、中、近）、定位（最近的目標；連按換下一個） */
-      sm(mr[0], ['遠', '中', '近'][K.zoomI()], () => K.zoomNext()); sm(mr[0] + 45, '定位', () => K.locate(), !!K.look); }
-    if (c.tk.watch !== undefined && !tc.menu) { const ar = [mr[0], mr[1] + 36, 86, 28], on = !!c.tk.watch;   /* 觀戰：自動作戰；點一下接手（自己操作），再點回到自動 */
-      if (!KI.h3(on ? 'ui_btn_wood_on' : 'ui_btn_wood', ar[0], ar[1], ar[2], ar[3])) { x.fillStyle = on ? 'rgba(90,60,20,.85)' : 'rgba(18,12,10,.8)'; G.rr(ar[0], ar[1], ar[2], ar[3], 5); x.fill(); }
-      G.txt(on ? '接手' : '自動', ar[0] + ar[2] / 2, ar[1] + ar[3] / 2 + 1, 12, on ? '#ffe9a8' : '#e8dcc6', 'center', G.FONT_S, 900); btn(ar[0], ar[1], ar[2], ar[3], () => { c.tk.watch = !c.tk.watch; autoKeys(null); }); }
-    if (!tc.menu) return;
-    const tabs = [['act', '行動'], ['strat', '軍略'], ['wi', '道具']].concat(c.sgm && G.TK.SG && G.TK.SG.info ? [['sg', c.sgm.mine === 0 ? '器具' : '城防']] : []);   /* r3.825：攻城＝器具（購買、整備、狀態）；守城＝城防（購設、修繕） */
-    tabs.forEach(([k, t], i) => { const r = [mr[0] + 4, mr[1] + 34 + i * 30, 78, 26], on = tc.pane === k;
-      if (!KI.h3(on ? 'ui_btn_wood_sel' : 'ui_btn_wood_n', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? 'rgba(150,40,30,.88)' : 'rgba(18,12,10,.78)'; G.rr(r[0], r[1], r[2], r[3], 5); x.fill(); }
-      G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 12, on ? '#7a1e10' : ink, 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => { tc.pane = tc.pane === k ? null : k; }); });
-    if (tc.pane) tkPane(c, tc, x, KI, ink, mr); }
+        if (!c._mn || G.t - c._mnT > 20 || G.t < c._mnT) { c._mn = K.men(c).map((v, i) => Math.ceil(v / 4 * ((c.tk.mk || [])[i] || 1) - 1e-6)); c._mnT = G.t; /* 跟出征、戰報同一個單位：隊 */ } G.txt('我軍 ' + c._mn[0] + ' 隊', cx - w / 2 + 5, y + 26, 10, '#d8e6f5', 'left', G.FONT_S, 800); G.txt('士氣', cx, y + 26, 10, '#cdbfa6', 'center', G.FONT_S, 800); buffHud(c, cx, y + 38, x, KI); G.txt('敵軍 ' + c._mn[1] + ' 隊', cx + w / 2 - 5, y + 26, 10, '#f5dcd4', 'right', G.FONT_S, 800); } }
+    aimArrow(c, x); if (!cmdOn()) MO.draw(c, x);
+    TKL.b0 = BT.length; mapHud(c, tc, x, KI); TKL.b1 = BT.length; if (c.tk.watch && G.UI.B && G.UI.B.atk) { const B = G.UI.B.atk; orb(x, KI, B.x, B.y, 34, '接手', 'icon_st_deleg', 0); btn(B.x - 36, B.y - 36, 72, 72, () => { c.tk.watch = false; autoKeys(null); }); } }   /* 自動作戰中：原本「斬」的位置換成「接手」 */
+  /* 圓鈕：跟招式鈕同一個樣子（深色圓底、金框）；圖示的深褐換成米白、金色保留 */
+  const IC2 = {};
+  function ic2(KI, n, cx, cy, s, a) { let q = IC2[n]; if (!q) { const im = IC2['_' + n] || (IC2['_' + n] = Object.assign(new Image(), { src: 'a/tk/ui/' + n + '.webp?v=' + G.VER })); if (!(im.complete && im.naturalWidth)) return false; q = document.createElement('canvas'); q.width = im.naturalWidth; q.height = im.naturalHeight; const g = q.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, q.width, q.height), d = D.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const k = Math.max(0, Math.min(1, ((d[i] + d[i + 1]) / 2 - 40) / 90)); d[i] = Math.round(246 * (1 - k) + 236 * k); d[i + 1] = Math.round(234 * (1 - k) + 186 * k); d[i + 2] = Math.round(208 * (1 - k) + 84 * k); } g.putImageData(D, 0, 0); IC2[n] = q; }
+    x9().save(); x9().globalAlpha *= a === undefined ? 1 : a; x9().drawImage(q, cx - s / 2, cy - s / 2, s, s); x9().restore(); return true; }
+  const x9 = () => ctx;
+  function orb(x, KI, cx, cy, rr, s, ic, on, hv) { x.fillStyle = on || hv ? 'rgba(120,40,30,.88)' : 'rgba(18,12,14,.8)'; x.beginPath(); x.arc(cx, cy, rr, 0, 6.283); x.fill(); x.strokeStyle = on ? '#ffe6a0' : 'rgba(227,194,122,.85)'; x.lineWidth = on || hv ? 2.4 : 1.5; x.beginPath(); x.arc(cx, cy, rr - 2.5, 0, 6.283); x.stroke(); if (!ic || !ic2(KI, ic, cx, cy - 1, rr * 1.3)) G.txt(s[0], cx, cy + 1, 16, '#f3e8d2', 'center', G.FONT_S, 900);
+    if (ic) { x.font = `900 ${9 * G.FS()}px ${G.FONT_S}`; const w = x.measureText(s).width + 8; x.fillStyle = 'rgba(10,7,9,.8)'; G.rr(cx - w / 2, cy + rr - 8, w, 13, 4); x.fill(); G.txt(s, cx, cy + rr - 1, 9, '#f0d896', 'center', G.FONT_S, 900); } }
+  /* ---------- 右上小地圖（鏡頭、定位、收合都在上面） ---------- */
+  const mmFold = () => !!(TK0().S && TK0().S.mmF), mmW = () => Math.min(200, G.LW * 0.25);
+  const MMC = { im: null, cv: null };
+  /* 畫哪一塊：左右整張（城戰＝戰場範圍），上下只取走得到的帶子 */
+  function mmRange(c) { const d = SC.def, F = c.sgm && c.sgm.F; return { x0: F ? Math.max(0, F.x0 - 60) : 0, x1: F ? Math.min(d.w, F.x1 + 60) : d.w, y0: Math.max(0, SC.y0 - 30), y1: Math.min(d.h, SC.y1 + 15) }; }
+  function mmBase(c, R, w, h) { const im = SC.img; if (!im || !(im.width > 0)) return null; const k = [w | 0, h | 0, R.x0, R.x1].join(); if (MMC.im !== im || MMC.k !== k) { const s = im.width / SC.def.w, q = document.createElement('canvas'); q.width = Math.round(w * 2); q.height = Math.round(h * 2); const g = q.getContext('2d'); g.drawImage(im, R.x0 * s, R.y0 * s, (R.x1 - R.x0) * s, (R.y1 - R.y0) * s, 0, 0, q.width, q.height); g.fillStyle = 'rgba(20,16,12,.2)'; g.fillRect(0, 0, q.width, q.height); MMC.im = im; MMC.k = k; MMC.cv = q; } return MMC.cv; }
+  /* 地圖上的東西：牆門、設施、本丸／本陣、器具、兵、武將頭像；big＝大張 */
+  function mmDraw(c, x, X0, Y0, w, h, big) { const R = mmRange(c), X = v => X0 + w * (v - R.x0) / (R.x1 - R.x0), Y = v => Y0 + h * Math.max(0.03, Math.min(0.97, (v - R.y0) / (R.y1 - R.y0))), cv = mmBase(c, R, w, h), z = big ? 2.4 : 1; x.save(); x.beginPath(); x.rect(X0, Y0, w, h); x.clip(); x.fillStyle = '#5a4a34'; x.fillRect(X0, Y0, w, h); if (cv) x.drawImage(cv, X0, Y0, w, h);
+    const sq = (o, q, fl) => { x.fillStyle = fl; x.strokeStyle = 'rgba(24,14,8,.9)'; x.lineWidth = 0.8; x.fillRect(X(o.x) - q, Y(o.y) - q, q * 2, q * 2); x.strokeRect(X(o.x) - q, Y(o.y) - q, q * 2, q * 2); }, home = (px, py, fl) => { const q = 4.5 * z; x.fillStyle = fl; x.strokeStyle = '#1e120a'; x.lineWidth = 1; x.beginPath(); x.moveTo(X(px), Y(py) - q); x.lineTo(X(px) + q, Y(py)); x.lineTo(X(px) + q * 0.7, Y(py)); x.lineTo(X(px) + q * 0.7, Y(py) + q * 0.7); x.lineTo(X(px) - q * 0.7, Y(py) + q * 0.7); x.lineTo(X(px) - q * 0.7, Y(py)); x.lineTo(X(px) - q, Y(py)); x.closePath(); x.fill(); x.stroke(); };
+    if (c.sgm) { const sg = c.sgm.sg, LX = TK0().BAT.LX; for (const L of sg.lines) for (const p of L.P) { const a = Math.max(p.top, R.y0), b = Math.min(p.bot, R.y1); if (b <= a) continue; const br = p.hp <= 0, low = !br && p.hp < p.max * 0.35 && (G.t % 40) < 20; x.strokeStyle = br ? 'rgba(255,130,90,.85)' : low ? '#ff5a40' : p.g ? '#e0a040' : '#3a342c'; x.lineWidth = (p.g ? 4 : 3) * (big ? 1.8 : 1); x.setLineDash(br ? [2, 3] : []); x.beginPath(); x.moveTo(X(LX(L, a)), Y(a)); x.lineTo(X(LX(L, b)), Y(b)); x.stroke(); } x.setLineDash([]); for (const b of sg.B) if (b.hp > 0) sq(b, 2 * z, c.sgm.mine === 1 ? '#8fcaff' : '#c4583a'); home(sg.base.x, sg.base.y, c.sgm.mine === 1 ? '#8fcaff' : '#f08a6a'); for (const e of c.sgm.eng || []) if (e.hp > 0 && e.st !== 'dead') sq(e, 2.6 * z, '#ffd24a'); }
+    else if (!c.tk.exp) { home(c.M.base.x, c.M.base.y, '#8fcaff'); const q = c.mmFB || (c.mmFB = TKgen.foeBase(c)); if (q) home(q[0], q[1], '#f08a6a'); }
+    const dots = (L, col) => { x.fillStyle = col; x.beginPath(); for (const o of L) { const px = X(o.x), py = Y(o.y); x.moveTo(px + 1.8 * z, py); x.arc(px, py, 1.8 * z, 0, 6.283); } x.fill(); }; dots(G.E.filter(e => e.kz && !e.wo && e.hp > 0 && e.st !== 'dead' && !e.tkGen), '#ff4a38'); dots(c.units.filter(u => u.hp > 0), '#4fb0ff');
+    const face = (n, px, py, ring, on) => { const q = (on ? 7.5 : 6.5) * z, cx = Math.max(X0 + q + 1, Math.min(X0 + w - q - 1, X(px))), cy = Math.max(Y0 + q + 1, Math.min(Y0 + h - q - 1, Y(py))); x.save(); x.beginPath(); x.arc(cx, cy, q, 0, 6.283); x.fillStyle = '#2a1c14'; x.fill(); x.clip(); TK0().PORT.draw(n, cx - q, cy - q, q * 2, q * 2); x.restore(); x.strokeStyle = ring; x.lineWidth = on ? 2 : 1.5; x.beginPath(); x.arc(cx, cy, q, 0, 6.283); x.stroke(); };
+    for (const e of G.E) if (e.tkGen && e.hp > 0 && e.st !== 'dead') face(e.tkGen, e.x, e.y, '#ff4a38'); const gs = (c.tk.gens || []).filter(q => !q.anon && TKgen.hp(q) > 0); gs.sort((a, b) => (a.on ? 1 : 0) - (b.on ? 1 : 0)).forEach(q => { const u = q.ref === H ? H : TKgen.unitOf(q); if (u && u.hp > 0) face(q.n, u.x, u.y, q.on ? '#ffe28a' : '#6fc0ff', q.on); });
+    if (!big) { const V = SC.view(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1.2; const a = Math.max(X0 + 1, X(SC.cam.x - V.vw / 2)), b = Math.min(X0 + w - 1, X(SC.cam.x + V.vw / 2)), t0 = Math.max(Y0 + 1, Y(SC.cam.y - V.vh / 2)), t1 = Math.min(Y0 + h - 1, Y(SC.cam.y + V.vh / 2)); if (b > a && t1 > t0) x.strokeRect(a, t0, b - a, t1 - t0); }
+    x.restore(); return { X, Y, R, ix: px => R.x0 + (px - X0) / w * (R.x1 - R.x0), iy: py => R.y0 + (py - Y0) / h * (R.y1 - R.y0) }; }
+  function mapHud(c, tc, x, KI) { const k = Math.max(1, G.FS()), W = mmW(), X0 = G.LW - W - 10 - G.SAFE.r, T0 = 8 + G.SAFE.t, TH = 25 * k, fd = mmFold(), R = mmRange(c), MH = fd ? 0 : Math.max(52, Math.min(76, W * (R.y1 - R.y0) / (R.x1 - R.x0) * 1.5)), cw = 34, tw = (W - cw) / 2, ty = T0 + TH / 2, HT = TH + (fd ? 3 : MH + 8);
+    if (G.SUMI && G.SUMI.panel) G.SUMI.panel(X0 - 24, T0 - 3, G.LW - X0 + 24, HT + 6, 30); else KI.fb(X0 - 8, T0, W + 18, HT, 'rgba(24,21,18,.9)', null, 0);
+    [['地圖', !fd, () => { TK0().S.mmF = fd ? 0 : 1; }], ['軍令', cmdOn(), () => (cmdOn() ? cmdShut() : cmdOpen(c, null))]].forEach(([s, on, f], i) => { const px = X0 + i * tw; if (on && G.SUMI && G.SUMI.red) G.SUMI.red(px, ty - 10.5 * k, tw - 3, 21 * k); G.txt(s, px + (tw - 3) / 2, ty + 0.5, 13, on ? '#FFF6E0' : '#E6D9BE', 'center', G.FONT_S, 900); if (i === 1 && !on && MO.on(c) && c.ph === 'wave' && !c.done && !MO.why(c, 0)) { x.fillStyle = (G.t % 50) < 32 ? '#ff5a3c' : '#c8321c'; x.beginPath(); x.arc(px + tw - 9, ty - 7 * k, 4, 0, 6.283); x.fill(); } btn(px, T0 - 8, tw, TH + 12, f); });
+    G.txt(['遠', '中', '近'][K.zoomI()], X0 + W - cw / 2, ty + 0.5, 13, '#E8BB60', 'center', G.FONT_S, 900); btn(X0 + W - cw, T0 - 8, cw + 10, TH + 12, () => K.zoomNext());
+    if (!fd) { x.fillStyle = 'rgba(232,187,96,.32)'; x.fillRect(X0, T0 + TH, W, 1); const my = T0 + TH + 4, q = mmDraw(c, x, X0, my, W, MH); btn(X0, my, W, MH, p => { if (!p) return; K.look = { x: q.ix(p.x), y: q.iy(p.y), u: G.t + 150 }; K.lookE = null; }); } }   /* 點地圖＝鏡頭看那裡 */
+  /* ---------- 軍令：全軍，或點頭像下的小牌只指揮一隊 ---------- */
+  const ONT = { atk: '前進', hold: '固守', follow: '跟隨', back: '回陣' };
+  const ordName = (c, q) => (c.tkFocus && c.tkFocus.hp > 0 && TKgen.ordOf(q) === 'atk' ? '集中' : ONT[TKgen.ordOf(q)] || '前進');
+  /* 只指揮一隊：武將和他帶的兵 */
+  function cmdTeam(c, g, k) { g.ord = k; g._o = null; for (const q of sqsOf(c)) if (q.gen === g.n) { q.ord = k; if (k === 'hold') { const L = c.units.filter(u => u.sq === q && u.hp > 0); q.hx = L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } } G.UI.toast(g.n + '隊：' + ONT[k]); }
+  /* 點「軍令」：戰鬥暫停、招式鈕收起，下方拉出一排卡片。對象＝全軍，或點左上頭像選一隊。命令、軍略選完就繼續打；召喚、器具、道具可以連著用 */
+  const cmdOn = () => { const p = TK0().LIVE && TK0().LIVE.pz; return !!(p && p.cmd); }, cmdShut = () => { if (cmdOn()) TK0().LIVE.pz = null; TKL.hd = null; };
+  function cmdOpen(c, team) { const L = TK0().LIVE; if (!L || !L.on || c.done || !c.ready) return; if (!cmdOn()) { L.pz = { cmd: 1 }; if (G.IN) { G.IN.stick = null; G.IN.keys.clear(); } } c.tc.team = team; c.tc.tab = 'ord'; c.tc.msg = ''; K.aim = null; c.tk.ibuf = null; }
+  const cmdTabs = c => [['ord', '命令'], ['strat', '軍略'], ...(ykList(c, 0).length ? [['yk', '召喚']] : []), ...(c.sgm && G.TK.SG && G.TK.SG.info ? [['sg', c.sgm.mine === 0 ? '器具' : '城防']] : []), ['wi', '道具']];
+  const WIE = { drum: '出手 +30%', sake: '攻擊 +25%', armor: '受傷 −30%', pill: '回復三成', smoke: '敵軍變慢', powder: '大爆炸' };
+  /* 這一頁有哪些卡片：n 名稱、ic 圖示、e 效果、c 費用、no 不能用的原因（蓋灰）、go 按下去 */
+  function cmdItems(c, tc) { const tm = (c.tk.gens || []).find(q => q.n === tc.team && !q.anon), R = tkRes() || {}, wave = c.ph === 'wave', sec = v => Math.ceil(v / 60) + ' 秒';
+    if (tc.tab === 'ord') { const cur = tm ? TKgen.ordOf(tm) : c.tkFocus && c.tkFocus.hp > 0 && (K.ordAll || 'atk') === 'atk' ? 'focus' : K.ordAll || 'atk'; return [['atk', '前進', 'icon_act_adv'], ['hold', '固守', 'icon_act_hold'], ['follow', '跟隨', 'icon_act_follow'], ...(tm ? [] : [['focus', '集中', 'icon_act_focus']]), ['back', '回陣', 'icon_act_ret'], ...(tm || !MO.on(c) ? [] : [['all', '總攻', 'icon_act_squad']])].map(([k, n, ic]) => ({ n, ic, on: k === 'all' ? MO.allOn(c, 0) : cur === k, no: k === 'all' ? MO.why(c, 0) : '', go: () => { cmdShut(); if (k === 'all') return MO.go(c, 0); if (tm) return cmdTeam(c, tm, k); if (k === 'focus') { K.aim = { k: 'focus', n: '集中：點敵人' }; return; } c.tkFocus = null; K.selSq = null; command(c, k); } })); }
+    if (tc.tab === 'strat') { const L = TKST.map(q => { const lock = q.tech && !tkTech(q.tech), cd = tc.cd[q.k] || 0; return { n: q.n, ic: 'icon_st_' + q.k, e: q.e, c: '糧 ' + q.cost, bad: (R.food || 0) < q.cost, lock, no: lock ? '未研發' : cd > 36000 ? '已用過' : cd > 0 ? sec(cd) : (R.food || 0) < q.cost ? '糧不足' : !wave && q.fn ? '開戰後' : '', go: () => { cmdShut(); tkStrat(c, q); } }; });
+      if (G.TK.LIVE.rb) { const I = G.TK.LIVE.reinInfo(0); L.splice(3, 0, { n: '援兵', ic: 'icon_st_aid', e: I.ok ? I.q.n + ' 隊・' + I.sec + ' 秒到' : '附近的據點', c: I.ok ? '糧 ' + I.cost : '', no: I.ok ? '' : /糧/.test(I.why) ? '糧不足' : /用完/.test(I.why) ? '已用完' : '無可派', go: () => { cmdShut(); const w = G.TK.LIVE.reinCall(0); if (w) G.UI.toast(w); } }); } return L.sort((a, b) => (a.lock ? 1 : 0) - (b.lock ? 1 : 0)); }
+    if (tc.tab === 'yk') { const sp = Math.floor((c.sp9 || [0])[0]), b = ykBest(c, 0), AT = { yari: '槍', tate: '盾', yumi: '弓', teppo: '鐵砲', nin: '忍', musha: '武', rei: '靈', kyo: '巨' }; return ykList(c, 0).sort((p, q) => b(q) - b(p) || q.t - p.t).map(y => { const ct = ykCost(0, y), lim = YKN().lim[y.t - 1], left = lim - (((c.ykN9 || [{}])[0] || {})[y.t] || 0); return { n: y.n, pic: y.k, e: AT[y.at] + '・' + ['一般', '精銳', '強大'][y.t - 1] + (b(y) ? '・剋敵' : ''), c: '靈力 ' + ct + (lim < 99 ? '・剩 ' + left : ''), cp: 1, bad: sp < ct, no: !wave ? '開戰後' : left <= 0 ? '已用完' : sp < ct ? '靈力不足' : '', go: () => { const w = ykCall(c, 0, y); tc.msg = w || y.n + ' 來了'; } }; }); }
+    if (tc.tab === 'sg') { const SG = G.TK.SG, inf = SG.info(c), f0 = inf.fixCd > 0 ? sec(inf.fixCd) : '', L = [inf.atk ? { n: '整備', ic: 'icon_st_work', e: '器具回復 20%', no: f0, go: () => { tc.msg = SG.fix(c) || '器具修好一些了'; } } : { n: '修繕', ic: 'icon_st_work', e: '牆、設施回 15%', c: '木石各 ' + inf.rc, no: f0 || ((inf.res.wood || 0) < inf.rc || (inf.res.stone || 0) < inf.rc ? '木石不足' : ''), go: () => { tc.msg = SG.fix(c) || '城牆修好一些了'; } }];
+      if (!inf.atk) { const w = SG.salWhy(c); L.push({ n: '出城迎擊', ic: 'icon_act_intercept', no: w, go: () => { cmdShut(); const q = SG.sally(c, 0); G.UI.toast(q ? '城門打開，' + q + ' 名士兵出城' : '沒有近戰兵可以派'); } }); }
+      for (const k of inf.I.ks) { const pr = inf.I.price(k); L.push({ n: inf.I.name(k), ic: 'icon_eng_' + k, e: '剩 ' + inf.left + ' 次', c: '金 ' + pr, bad: inf.I.gold < pr, no: !inf.left ? '不能再買' : inf.cd > 0 ? sec(inf.cd) : inf.I.gold < pr ? '金不足' : '', go: () => { tc.msg = SG.buy(c, k) || '買了' + inf.I.name(k); } }); }
+      if (inf.atk) for (const q of SG.engList(c)) L.push({ n: q.n, ic: 'icon_eng_' + q.e.k, e: q.st, bar: q.hp / 100, no: q.dead ? '損毀' : '', info: 1, go: () => {} }); return L; }
+    return (c.items || []).map((it, j) => ({ n: (ITEM[it] || {}).n || it, gl: (ITEM[it] || {}).c, ic: null, e: WIE[it], go: () => { useItem(c, j); tc.msg = '用了' + ((ITEM[it] || {}).n || it); } })); }
+  function cmdDraw(c) { const tc = c.tc, x = ctx, KI = TK0().KIT, H9 = 146 + (G.SAFE.b || 0), y = G.LH - H9, tm = (c.tk.gens || []).find(q => q.n === tc.team && !q.anon), GO = '#F0D896', SB = '#CDBFA2', L0 = 18 + G.SAFE.l, R0 = G.LW - 14 - G.SAFE.r, keep = BT.slice(TKL.b0 || 0, TKL.b1 || 0); BT.length = 0; btn(0, 0, G.LW, G.LH, cmdShut);   /* 點上面的戰場＝關掉 */
+    x.fillStyle = 'rgba(6,4,4,.36)'; x.beginPath(); x.rect(0, 0, G.LW, G.LH); for (const [, px, py, w, h] of TKL.por) x.rect(px - 3, py - 3, w + 6, h); x.fill('evenodd');
+    if (G.SUMI && G.SUMI.shore) G.SUMI.shore(y + 6); else { x.fillStyle = 'rgba(35,30,26,.96)'; x.fillRect(0, y, G.LW, H9); } x.fillStyle = 'rgba(232,187,96,.4)'; x.fillRect(L0, y + 36, R0 - L0, 1); btn(0, y - 6, G.LW, H9 + 6, () => {});
+    G.txt('指揮', L0, y + 18, 12, SB, 'left', G.FONT_S, 900); G.txt(tm ? tm.n + '隊' : '全軍', L0 + 30, y + 18, 15, '#FFE9A8', 'left', G.FONT_S, 900);
+    for (const [n, px, py, w, h] of TKL.por) { const on = tc.team === n; if (on) { x.strokeStyle = '#ffe28a'; x.lineWidth = 3; x.strokeRect(px - 1, py - 1, w + 2, w + 2); } btn(px - 2, py - 3, w + 4, h + 4, () => { tc.team = on ? null : n; tc.tab = 'ord'; }); }   /* 點頭像換對象，再點一下回到全軍 */
+    const TB = cmdTabs(c), tw = Math.min(78, (R0 - 44 - L0 - 118) / TB.length), tx = L0 + 112; TB.forEach(([k, s], i) => { const on = tc.tab === k, px = tx + i * tw; if (on && G.SUMI && G.SUMI.red) G.SUMI.red(px + 2, y + 5, tw - 6, 26); G.txt(s, px + tw / 2 - 1, y + 18.5, 14, on ? '#FFF6E0' : SB, 'center', G.FONT_S, 900); btn(px, y - 2, tw, 37, () => { tc.tab = k; tc.msg = ''; }); });
+    const wd = c.tk.watch !== undefined, xe = tx + TB.length * tw + 8, xr = R0 - 40; { const s = tc.msg || (tc.tab === 'yk' ? '靈力 ' + Math.floor((c.sp9 || [0])[0]) + '／' + spCap(0) : tc.tab === 'strat' ? '糧 ' + ((tkRes() || {}).food || 0) : tc.tab === 'sg' ? '金 ' + Math.round(((tkRes() || {}).gold) || 0) : ''); if (s) G.txt(s, xr - (wd && !c.tk.watch ? 60 : 0), y + 18.5, 12, tc.tab === 'yk' && !tc.msg ? '#d9b8ff' : GO, 'right', G.FONT_S, 900); }
+    if (wd && !c.tk.watch) { orbox(x, xr - 50, y + 6, 46, 24, 6); G.txt('自動', xr - 27, y + 18.5, 12, GO, 'center', G.FONT_S, 900); btn(xr - 54, y - 2, 54, 37, () => { cmdShut(); c.tk.watch = true; autoKeys(null); }); }
+    orbox(x, R0 - 32, y + 5, 32, 26, 6); G.txt('×', R0 - 16, y + 18, 17, GO, 'center', G.FONT_S, 900); btn(R0 - 38, y - 4, 44, 40, cmdShut);
+    /* 卡片：一排，放不下就左右拖 */
+    const L = cmdItems(c, tc), st = tc.tab === 'ord' && !tm, gp = 10, ch = 92, cy = y + 44, sw = st ? 96 : 0, vw = R0 - L0 - (st ? sw + 16 : 0), n = Math.max(1, L.length), cw = Math.max(tc.tab === 'ord' ? 74 : 118, Math.min(tc.tab === 'ord' ? 112 : 150, (vw - gp * (n - 1)) / n)), tot = n * cw + (n - 1) * gp, mx = Math.max(0, tot - vw), off = tc.scr[tc.tab] = Math.max(0, Math.min(mx, tc.scr[tc.tab] || 0)), x0 = mx > 0 ? L0 - off : L0 + (vw - tot) / 2; TKL.hs = mx > 0 ? { y0: cy - 6, max: mx, tc } : null;
+    if (!L.length) G.txt('這一戰沒有帶道具', G.LW / 2, cy + ch / 2, 14, SB, 'center', G.FONT_S, 900);
+    x.save(); x.beginPath(); x.rect(L0 - 4, cy - 4, vw + 8, ch + 8); x.clip(); L.forEach((q, i) => { const px = x0 + i * (cw + gp); if (px + cw < L0 || px > L0 + vw) return; orbox(x, px, cy, cw, ch, 9, q.on); const mid = px + cw / 2, big = !q.e, iy = cy + (big ? (q.no ? 30 : 36) : 25), is = big ? (q.no ? 38 : 44) : 34; x.save(); if (q.no) x.globalAlpha = 0.42;
+      if (q.pic ? !ykPic(x, q.pic, mid, cy + 46, 44) : !(q.ic && ic2(KI, q.ic, mid, iy, is))) { x.strokeStyle = 'rgba(227,194,122,.8)'; x.lineWidth = 1.4; x.beginPath(); x.arc(mid, iy, is / 2 - 1, 0, 6.283); x.stroke(); G.txt(q.gl || q.n[0], mid, iy + 1, big ? 20 : 16, '#F6EAD0', 'center', G.FONT_S, 900); }
+      G.txt(q.n, mid, cy + (big ? (q.no ? 63 : 74) : 52), Math.min(14, Math.floor((cw - 8) / Math.max(1, q.n.length))), q.on ? '#FFF6E0' : GO, 'center', G.FONT_S, 900); if (q.e) G.txt(q.e, mid, cy + 67, Math.min(11, (cw - 6) / Math.max(1, q.e.length) * 1.15), '#CFE6B4', 'center', G.FONT_S, 800); x.restore();
+      if (q.bar !== undefined && !q.no) { x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(px + 14, cy + 79, cw - 28, 4); x.fillStyle = q.bar > 0.5 ? '#7ed06a' : q.bar > 0.2 ? '#e0b04a' : '#e0503c'; x.fillRect(px + 14, cy + 79, (cw - 28) * q.bar, 4); }
+      else if (q.no) G.txt(q.no, mid, cy + 81, 12, '#FF9A7A', 'center', G.FONT_S, 900); else if (q.c) G.txt(q.c, mid, cy + 81, 11, q.cp ? '#d9b8ff' : '#F3C96A', 'center', G.FONT_S, 900);
+      if (!q.no && !q.info && px + cw / 2 > L0 && px + cw / 2 < L0 + vw) btn(px, cy, cw, ch, p => { if (TKL.hs && p) { TKL.hd = { x: p.x, s: off, f: q.go }; return; } q.go(); }); else if (TKL.hs) btn(px, cy, cw, ch, p => { if (p) TKL.hd = { x: p.x, s: off, f: null }; }); }); x.restore();
+    if (mx > 0) { const bw = vw * vw / tot, bx = L0 + (vw - bw) * off / mx; x.fillStyle = 'rgba(240,216,150,.16)'; x.fillRect(L0, cy + ch + 4, vw, 2); x.fillStyle = 'rgba(240,216,150,.75)'; x.fillRect(bx, cy + ch + 4, bw, 2); }
+    if (st) { const px = R0 - sw, L3 = [['die', '死戰'], ['safe', '穩健'], ['keep', '保全']]; L3.forEach(([k, s], i) => { const by = cy + i * 31.5, on = tc.stance === k; orbox(x, px, by, sw, 28, 6, on); G.txt(s, px + sw / 2, by + 14.5, 14, on ? '#FFF6E0' : GO, 'center', G.FONT_S, 900); btn(px, by - 1, sw, 31, () => { tc.stance = k; }); }); }   /* 士兵剩多少血要退回本陣 */
+    BT.push(...keep); }   /* 右上的地圖、軍令、遠中近照樣能按 */
+  const orbox = (x, px, py, w, h, q, on) => { x.fillStyle = on ? 'rgba(124,34,22,.92)' : 'rgba(30,24,20,.9)'; G.rr(px, py, w, h, q); x.fill(); x.strokeStyle = on ? '#FFE6A0' : 'rgba(227,194,122,.5)'; x.lineWidth = on ? 2 : 1; G.rr(px + 0.5, py + 0.5, w - 1, h - 1, q); x.stroke(); };
+  /* 卡片左右拖：拖了就不算點 */
+  { const lp = e => { const r = G.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height }; };
+    window.addEventListener('pointermove', e => { const d = TKL.hd; if (!d || !TKL.hs) return; const p = lp(e), dx = p.x - d.x; if (Math.abs(dx) > 7) d.mv = 1; if (d.mv) TKL.hs.tc.scr[TKL.hs.tc.tab] = Math.max(0, Math.min(TKL.hs.max, d.s - dx)); }, true);
+    window.addEventListener('pointerup', () => { const d = TKL.hd; TKL.hd = null; if (d && !d.mv && d.f && cmdOn()) d.f(); }, true); window.addEventListener('pointercancel', () => { TKL.hd = null; }, true); }
   /* 畫面外最近的目標：螢幕邊緣箭頭（附近沒有敵人時才出現） */
-  function aimArrow(c, x) { if (c.done || c.ph !== 'wave') return; if (!c._aeT || G.t - c._aeT > 15 || G.t < c._aeT) { c._aeT = G.t; const u = K.pos && !K.pos.tkDummy ? K.pos : H, L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); let b = null, bd = 1e9; for (const e of L) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; b = e; } } c._ae = b; }
-    const e = K.lookE && K.look ? K.lookE : c._ae; if (!e || e.st === 'dead') return; const V = SC.view(), sx = (e.x - SC.cam.x + V.vw / 2) * V.Z, sy = (e.y - SC.cam.y + V.vh / 2) * V.Z, m = 30; if (sx > 0 && sx < G.LW && sy > 0 && sy < G.LH) return;
+  function aimArrow(c, x) { if (c.done || c.ph !== 'wave') return; if (c._keep && (c._keep.t < G.t || c._keep.e.st === 'dead' || c._keep.e.hp <= 0)) c._keep = null;   /* 換將前盯著的敵人：換過去後先指著他 */ if (!c._aeT || G.t - c._aeT > 15 || G.t < c._aeT) { c._aeT = G.t; const u = K.pos && !K.pos.tkDummy ? K.pos : H, L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); let b = null, bd = 1e9; for (const e of L) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; b = e; } } c._ae = b; }
+    const e = K.lookE && K.look ? K.lookE : c._keep ? c._keep.e : c._ae; if (!e || e.st === 'dead') return; const V = SC.view(), sx = (e.x - SC.cam.x + V.vw / 2) * V.Z, sy = (e.y - SC.cam.y + V.vh / 2) * V.Z, m = 30; if (sx > 0 && sx < G.LW && sy > 0 && sy < G.LH) return;
     const cx = G.LW / 2, cy = G.LH / 2, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m - G.SAFE.l) / Math.max(1, Math.abs(dx)), (cy - m) / Math.max(1, Math.abs(dy))), px = cx + dx * k, py = cy + dy * k, a = Math.atan2(dy, dx), p = 0.7 + 0.3 * Math.sin(G.t * 0.12);
-    x.save(); x.globalAlpha = p; x.translate(px, py); x.rotate(a); x.fillStyle = '#e0503c'; x.strokeStyle = 'rgba(20,8,6,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+    x.save(); x.globalAlpha = p; x.translate(px, py); x.rotate(a); x.fillStyle = '#e0503c'; x.strokeStyle = 'rgba(20,8,6,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore();
+    { const u9 = K.pos && !K.pos.tkDummy ? K.pos : H, ds = Math.round(Math.hypot(e.x - u9.x, e.y - u9.y) / 40), nm = e.tkGen || '', lf = roamOn(c) && c.ex && c.ex.left <= 5; if (nm || lf || !roamOn(c)) { const s9 = (nm ? nm + '　' : '') + ds + ' 步', bx = Math.max(G.SAFE.l + 8, Math.min(G.LW - 8, px - Math.cos(a) * 20)), al = Math.cos(a) > 0.3 ? 'right' : Math.cos(a) < -0.3 ? 'left' : 'center'; G.txt(s9, bx, py - Math.sin(a) * 22, 12, '#ffd9c8', al, G.FONT_S, 900); } } }
   /* 暫停面板：音量、撤退、繼續 */
   function pauseDraw(c) { const x = ctx, T = TK0(), L = T.LIVE, CD = T.CARD, d = G.SAVE.data, w = Math.min(340, G.LW - 40), h = Math.min(250, G.LH - 30), X = (G.LW - w) / 2, Y = (G.LH - h) / 2; BT.length = 0; btn(0, 0, G.LW, G.LH, () => {}); x.fillStyle = 'rgba(8,6,6,.55)'; x.fillRect(0, 0, G.LW, G.LH); CD.paper(X, Y, w, h, 1);
     G.txt('暫停', X + w / 2, Y + 28, 19, '#3a2412', 'center', G.FONT_S, 900); const row = (y, t, L2, cur, f) => { G.txt(t, X + 26, y + 15, 14, '#3a2412', 'left', G.FONT_S, 900); const bw = (w - 130) / L2.length; L2.forEach((s, i) => { const bx = X + 104 + i * bw; CD.btn(bx, y, bw - 5, 30, s, () => f(i), { fs: 13, main: i === cur, noHit: 1 }); btn(bx, y, bw - 5, 30, () => f(i)); }); };
     row(Y + 52, '音樂', ['關', '小', '中', '大'], d.bgm === undefined ? 2 : d.bgm, i => L.vol('bgm', i)); const so = d.sfx === undefined || d.sfx; row(Y + 92, '音效', ['關', '小', '中', '大'], so ? (d.sfxV === undefined ? 1 : d.sfxV) + 1 : 0, i => { L.vol('sfx', i > 0); if (i) L.vol('sfxV', i - 1); });
-    const by = Y + h - 88; if (c._ab) { G.txt('撤退算這一仗輸，確定？', X + w / 2, by + 2, 14, '#b8352a', 'center', G.FONT_S, 900); } else G.txt((c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? '探索' : '野戰'), X + w / 2, by + 2, 13, '#6a4a26', 'center', G.FONT_S, 800);
+    const by = Y + h - 88; if (c._ab) { const e9 = roamOn(c) && c.ex && c.ex.N ? c.ex : null, dn = e9 ? e9.N - (e9.left === undefined ? e9.N : e9.left) : 0, sg9 = e9 ? c.tk.exp.n : 1, st9 = e9 ? Math.min(sg9 - 1, Math.floor(dn / e9.N * sg9)) : 0; G.txt(e9 ? '清除 ' + dn + '／' + e9.N + '　' + (st9 ? '獎勵 ' + st9 + ' 段' : '沒有獎勵') + '　下一段差 ' + Math.max(1, Math.ceil(e9.N * (st9 + 1) / sg9 - 1e-6) - dn) + ' 隻' : '撤退算這一仗輸，確定？', X + w / 2, by + 2, 14, '#b8352a', 'center', G.FONT_S, 900); } else G.txt((c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰'), X + w / 2, by + 2, 13, '#6a4a26', 'center', G.FONT_S, 800);
     const b2 = (w - 66) / 2, y2 = Y + h - 58, bt2 = (bx, t, f, m) => { CD.btn(bx, y2, b2, 38, t, f, { fs: 15, main: m, noHit: 1 }); btn(bx, y2, b2, 38, f); }; bt2(X + 26, c._ab ? '確定撤退' : '撤退', () => { if (!c._ab) { c._ab = 1; return; } L.pz = null; L.abort(); }); bt2(X + 40 + b2, c._ab ? '取消' : '繼續', () => { if (c._ab) { c._ab = 0; return; } L.pause(); }, 1); }
-  function tkPane(c, tc, x, KI, ink, mr) { const cols = 3, cw = 96, ch = 56, gap = 5, pw = cols * cw + (cols - 1) * gap + 20, ph = 58 + 2 * ch + gap + 8, px = mr[0] - pw - 8, py = mr[1];
-    if (!KI.nine('ui_panel_lacquer', px, py, pw, ph, 0.35)) { x.fillStyle = 'rgba(28,16,12,.92)'; G.rr(px, py, pw, ph, 8); x.fill(); }
-    TKL.pane = [px, py, pw, ph]; btn(px, py, pw, ph, () => {}); KI.h3('ui_title_plate', px + 8, py + 6, pw - 16, 24); G.txt({ act: '行動方針', strat: '軍略', wi: '戰前道具', sg: c.sgm && c.sgm.mine === 0 ? '攻城器具' : '城防' }[tc.pane] || '', px + pw / 2, py + 18, 12, '#f0d896', 'center', G.FONT_S, 900);
-    const tabRow = (T, cur, set) => T.forEach(([k, t], i) => { const tw = 66, r = [px + 12 + i * tw, py + 34, tw - 4, 20], on = cur === k; if (!KI.h3(on ? 'ui_tab_on' : 'ui_tab_off', r[0], r[1], r[2], r[3])) { x.fillStyle = on ? '#c9a45c' : 'rgba(255,255,255,.1)'; G.rr(r[0], r[1], r[2], r[3], 4); x.fill(); }
-      G.txt(t, r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 11, on ? '#3a2412' : '#cdbfa6', 'center', G.FONT_S, 900); btn(r[0], r[1], r[2], r[3], () => set(k)); });
-    let items = [], info = '', gold = null;
-    if (tc.pane === 'act') { tabRow([['all', '全軍'], ['stance', '戰況'], ['squad', '本隊']], tc.atab, k => { tc.atab = k; });
-      if (tc.atab === 'all') items = [['atk', '前進', '進', 'icon_ord_adv'], ['hold', '固守', '守', 'icon_ord_hold'], ['follow', '跟隨', '隨'], ['focus', '集中', '集', 'icon_ord_focus'], ['back', '全軍撤退', '退', 'icon_ord_ret']].map(([o, n, gl, ic]) => ({ n, gl, ic, sel: (K.ordAll || 'atk') === o, tap: () => { if (o === 'focus') { K.aim = { k: 'focus', n }; tc.menu = false; return; }   /* 集中：點一個敵人，全軍先打他 */ K.selSq = null; command(c, o); } }));
-      if (tc.atab === 'all' && G.TK.LIVE && G.TK.LIVE.rb) { const I = G.TK.LIVE.reinInfo(0); items.push({ n: '援兵', gl: '援', sub: I.ok ? I.q.n + '隊・' + I.sec + '秒' : /糧/.test(I.why) ? '糧不足' : /用完/.test(I.why) ? '已用完' : '無可派', dis: !I.ok, tap: () => { const w = G.TK.LIVE.reinCall(0); if (w) G.UI.toast(w); } }); }   /* r3.825：從附近我方據點調援兵 */
-      else if (tc.atab === 'stance') items = [['die', '死戰', '死'], ['safe', '穩健', '穩'], ['keep', '保全', '保']].map(([k, n, gl]) => ({ n, gl, sel: tc.stance === k, tap: () => { tc.stance = k; } }));
-      else items = [['follow', '跟隨', '隨'], ['free', '自由', '自'], ['stay', '守此地', '駐']].map(([k, n, gl]) => ({ n, gl, sel: tc.sq === k, tap: () => { tc.sq = k; for (const q of sqsOf(c)) if (q.gen === TKgen.cur(c)) { q.ord = k === 'follow' ? 'follow' : k === 'stay' ? 'hold' : 'atk'; if (k === 'stay') { q.hx = LD().x; q.hy = LD().y; } } } })); }
-    else if (tc.pane === 'strat') { tabRow([['b', '基本'], ['t', '高階']], tc.stab, k => { tc.stab = k; }); const R = tkRes(); gold = ['icon_food', R ? R.food || 0 : 0];
-      items = TKST.filter(q => q.grp === tc.stab).map(q => { const lock = q.tech && !tkTech(q.tech), cdv = tc.cd[q.k] || 0; return { n: q.n, gl: q.g, ic: 'icon_st_' + q.k, lock, dis: lock || cdv > 0 || !R || R.food < q.cost, cd: cdv, cost: ['icon_food', q.cost], poor: !R || R.food < q.cost, tap: () => { if (!lock) tkStrat(c, q); } }; }); }
-    else if (tc.pane === 'sg') { const SG = G.TK.SG, inf = SG.info(c); tc.gtab = tc.gtab || 'buy'; tabRow([['buy', inf.atk ? '購買' : '購設'], ['st', inf.atk ? '狀態' : '修繕']], tc.gtab, k => { tc.gtab = k; }); gold = ['icon_gold', Math.round(inf.I.gold || 0)];
-      if (tc.gtab === 'buy') { info = inf.left ? '' : '這一戰已經不能再買'; G.txt(inf.left ? '還可買 ' + inf.left + ' 次' + (inf.cd > 0 ? '・冷卻 ' + Math.ceil(inf.cd / 60) + ' 秒' : '') : '', px + 150, py + 44, 11, '#e8d4a0', 'left', G.FONT_S, 800); items = inf.I.ks.map(k => { const pr = inf.I.price(k); return { n: inf.I.name(k), gl: inf.I.name(k)[0], ic: 'icon_eng_' + k, cost: ['icon_gold', pr], poor: inf.I.gold < pr, dis: !inf.left || inf.I.gold < pr || inf.cd > 0, cd: inf.cd, tap: () => { const w = SG.buy(c, k); G.UI.toast(w || ('購入' + inf.I.name(k))); } }; });
-        }
-      else if (inf.atk) { items = [{ n: '整備', gl: '整', sub: inf.fixCd > 0 ? '冷卻 ' + Math.ceil(inf.fixCd / 60) + ' 秒' : '器具回復 20%', dis: inf.fixCd > 0, cd: inf.fixCd, tap: () => { const w = SG.fix(c); if (w) G.UI.toast(w); } }].concat(SG.engList(c).map(q => ({ n: q.n, gl: q.n[0], ic: 'icon_eng_' + q.e.k, sub: 'Lv' + q.lv + '・' + q.st, bar: q.hp / 100, dis: q.dead, tap: () => {} })));
-        if (items.length === 1) info = '這一戰沒有帶器具'; }
-      else items = [{ n: '修繕', gl: '修', sub: inf.fixCd > 0 ? '冷卻 ' + Math.ceil(inf.fixCd / 60) + ' 秒' : '木石各 ' + inf.rc + '，牆回 15%', dis: inf.fixCd > 0 || (inf.res.wood || 0) < inf.rc || (inf.res.stone || 0) < inf.rc, cd: inf.fixCd, tap: () => { const w = SG.fix(c); if (w) G.UI.toast(w); } }]; }
-    else { items = (c.items || []).map((it, j) => ({ n: (ITEM[it] || {}).n || it, gl: ((ITEM[it] || {}).n || '道')[0], tap: () => useItem(c, j) })); if (!items.length) info = '這一戰沒有帶道具'; }
-    const top = py + 58; if (info) G.txt(info, px + pw / 2, top + 40, 12, '#cdbfa6', 'center', G.FONT_S, 700);
-    if (gold) { KI.icon(gold[0], px + pw - 62, py + 44, 15); G.txt(String(gold[1]), px + pw - 12, py + 44, 11, '#ffd27a', 'right', G.FONT_S, 900); }
-    const vp = [px + 8, top, pw - 16, py + ph - 6 - top], rows = Math.ceil(items.length / cols), hc = rows * (ch + gap) - gap, mx = Math.max(0, hc - vp[3]), key = tc.pane + (tc.pane === 'strat' ? tc.stab : tc.pane === 'act' ? tc.atab : tc.pane === 'sg' ? tc.gtab : '');
-    tc.scr[key] = Math.max(0, Math.min(mx, tc.scr[key] || 0)); const off = tc.scr[key]; TKL.vp = vp; TKL.vkey = key; TKL.vmax = mx; TKL.tc = tc;
-    x.save(); x.beginPath(); x.rect(vp[0], vp[1], vp[2], vp[3]); x.clip();
-    items.forEach((it, i) => { const cx = px + 10 + (i % cols) * (cw + gap), cy = top + Math.floor(i / cols) * (ch + gap) - off; if (cy + ch < vp[1] || cy > vp[1] + vp[3]) return;
-      if (!KI.nine('ui_slot_frame', cx, cy, cw, ch, 0.4)) { x.fillStyle = '#efe6d2'; G.rr(cx, cy, cw, ch, 6); x.fill(); }
-      if (it.sel) { x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; G.rr(cx + 2, cy + 2, cw - 4, ch - 4, 5); x.stroke(); }
-      if (!(it.ic && KI.icon(it.ic, cx + 25, cy + 28, 36))) { KI.fix('ui_crest_disc', cx + 6, cy + 9, 38, 38); x.fillStyle = it.lock ? 'rgba(60,50,40,.85)' : it.sel ? '#9a2a1c' : '#5a2a14'; x.beginPath(); x.arc(cx + 25, cy + 28, 15, 0, 7); x.fill(); G.txt(it.gl, cx + 25, cy + 29, 15, '#f6ecd6', 'center', G.FONT_S, 900); }
-      const two = !!((it.cost || it.sub) && !it.lock), ax = cx + 46, aw = cw - 52, fs = Math.min(13, Math.floor(aw / Math.max(1, it.n.length)));
-      G.txt(it.n, ax + aw / 2, two ? cy + 20 : cy + 29, fs, it.dis && !it.sel ? '#8a7f70' : ink, 'center', G.FONT_S, 900);
-      if (two && it.sub) { G.txt(it.sub, ax + aw / 2, cy + 39, Math.min(10, Math.floor(aw / Math.max(1, it.sub.length)) + 1), '#6a4a26', 'center', G.FONT_S, 800); if (it.bar !== undefined) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(ax, cy + 47, aw, 4); x.fillStyle = it.bar > 0.5 ? '#5a9a3a' : it.bar > 0.2 ? '#c08a2a' : '#b8352a'; x.fillRect(ax, cy + 47, aw * it.bar, 4); } }
-      else if (two) { const t = String(it.cost[1]), w = 14 + t.length * 6.6; KI.icon(it.cost[0], ax + aw / 2 - w / 2 + 6, cy + 39, 12); G.txt(t, ax + aw / 2 + w / 2, cy + 39, 11, it.poor ? '#b8352a' : '#854f0b', 'right', G.FONT_S, 900); }
-      if (it.lock) { x.fillStyle = 'rgba(40,32,26,.5)'; G.rr(cx + 3, cy + 3, cw - 6, ch - 6, 5); x.fill(); KI.icon('ui_slot_lock_icon', cx + 37, cy + 40, 14); }
-      else if (it.dis && !it.sel) { x.fillStyle = 'rgba(60,50,40,.4)'; G.rr(cx + 3, cy + 3, cw - 6, ch - 6, 5); x.fill(); if (it.cd > 0) G.txt(Math.ceil(it.cd / 60) + '″', cx + 25, cy + 29, 13, '#ffe9a8', 'center', G.FONT_S, 900); }
-      if (cy >= vp[1] - 2 && cy + ch <= vp[1] + vp[3] + 2 && !it.lock && !(it.dis && !it.sel)) btn(cx, cy, cw, ch, it.tap); });
-    x.restore();
-    if (mx > 0) { const bh = vp[3] * vp[3] / hc, by = vp[1] + (vp[3] - bh) * off / mx; x.fillStyle = 'rgba(240,216,150,.18)'; G.rr(px + pw - 8, vp[1], 3, vp[3], 2); x.fill(); x.fillStyle = 'rgba(240,216,150,.7)'; G.rr(px + pw - 8, by, 3, bh, 2); x.fill(); } }
+  /* 妖怪小圖：待機（沒有就走路）第一格，貼齊底邊 */
+  function ykPic(x, k, cx, by, h) { const un = G.enemyUnit(k); if (!un) { if (G.ASSET && G.ASSET.enemies && !(ykPic.q || (ykPic.q = {}))[k]) { ykPic.q[k] = 1; G.ASSET.enemies([k]); } return false; } const rec = un.act.idle || un.act.walk || Object.values(un.act)[0]; if (!rec) return false; const f = rec.f[0], s = Math.min(h / f[3], 42 / f[2]); x.save(); x.translate(cx, by); try { A.draw(un, f, 0, 0, s, false, 1); } catch (e) {} x.restore(); return true; }
   /* 雙指縮放：兩指幾乎同時按下、都沒按到按鍵才算（左手搖桿＋右手出招不會誤觸） */
   { const PT = new Map(); let pin = null; const on = () => K.c && K.c.tk && !K.c.done && G.mode === 'play' && G.TK.LIVE && G.TK.LIVE.on && !G.TK.LIVE.pz, lp = e => { const r = G.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height }; };
     const onB = p => { const B = G.UI && G.UI.B; if (B && !(K.hideB && K.hideB())) for (const k in B) { const b = B[k]; if (b && b.r && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 6) return true; } return BT.some(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h); };
     window.addEventListener('pointerdown', e => { if (!on() || e.pointerType === 'mouse') return; const p = lp(e); PT.set(e.pointerId, { p, t: performance.now(), b: onB(p) }); if (PT.size === 2) { const [a, b] = [...PT.values()]; if (Math.abs(a.t - b.t) < 250 && !a.b && !b.b) { pin = { d: Math.max(20, Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y)), z: K.zuT }; if (G.IN) G.IN.stick = null; e.stopPropagation(); e.preventDefault(); } } }, true);
     window.addEventListener('pointermove', e => { const q = PT.get(e.pointerId); if (!q) return; q.p = lp(e); if (pin && PT.size >= 2) { const [a, b] = [...PT.values()]; K.zoomSet(pin.z * Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) / pin.d); if (G.IN) G.IN.stick = null; e.stopPropagation(); } }, true);
     const up = e => { if (PT.delete(e.pointerId) && PT.size < 2) pin = null; }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }
-  /* 面板上下拖曳 */
-  { let pd = null; const lp = e => { const r = G.cv ? G.cv.getBoundingClientRect() : null; return r ? { x: (e.clientX - r.left) * G.LW / r.width, y: (e.clientY - r.top) * G.LH / r.height } : null; };
-    window.addEventListener('pointerdown', e => { const p = lp(e), v = TKL.vp; pd = K.c && K.c.tk && p && v && p.x >= v[0] && p.x <= v[0] + v[2] && p.y >= v[1] && p.y <= v[1] + v[3] ? { id: e.pointerId, y0: p.y, s0: (TKL.tc.scr[TKL.vkey] || 0) } : null; }, true);
-    window.addEventListener('pointermove', e => { if (!pd || pd.id !== e.pointerId) return; const p = lp(e); if (!p) return; const dy = p.y - pd.y0; if (Math.abs(dy) > 6) TKL.tc.scr[TKL.vkey] = Math.max(0, Math.min(TKL.vmax, pd.s0 - dy)); }, true);
-    window.addEventListener('pointerup', () => { pd = null; }, true); }
   /* ---------- HUD ---------- */
   const BT = []; let lastHud = 0;
   /* r3.299.0：士兵走位自然化（合戰、兩岸城共用）——每人站位偏移（每 5 秒微調）、速度 ±15%、跟隨有先有後、直線走向目標、停下距離不同 */
@@ -1506,7 +1763,7 @@
   const ONM = { atk: '突襲', hold: '攻擊', follow: '跟隨', back: '撤退' };
   function sqsOf(c) { const L = []; for (const u of c.units) if (u.hp > 0 && !u.sq.tkR && !L.includes(u.sq)) L.push(u.sq); return L; }   /* tkR＝戰況自己退下的傷兵（不算在隊上） */
   function command(c, k, pt) { const all = sqsOf(c), T = K.selSq ? [K.selSq] : all; if (!K.selSq) K.ordAll = k; const sn = K.selSq ? UNIT[K.selSq.k].n + K.selSq.i : '全軍';
-    for (const q of T) { q.ord = k; if (k === 'hold') { const L = pt ? null : c.units.filter(u => u.sq === q && u.hp > 0); q.hx = pt ? pt.x : L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = pt ? pt.y : L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } }
+    for (const q of T) { q.ord = k; q.man = K.selSq ? 1 : 0; if (k === 'hold') { const L = pt ? null : c.units.filter(u => u.sq === q && u.hp > 0); q.hx = pt ? pt.x : L.length ? L.reduce((a, u) => a + u.x, 0) / L.length : c.M.base.x; q.hy = pt ? pt.y : L.length ? L.reduce((a, u) => a + u.y, 0) / L.length : c.M.base.y; } }
     if (c.tk && !K.selSq) for (const g of c.tk.gens || []) { g.ord = null; g._o = null; }   /* 武將也照全軍的命令 */
     if (pt) VX.ring && VX.ring({ x: pt.x, y: pt.y, r1: 1.2, life: 24, col: '255,214,120', lw: 0.09 });
     G.UI.toast(sn + '：' + (c.tk ? { atk: '前進', hold: '固守', follow: '跟隨', back: '撤退' }[k] : k === 'hold' ? '往指定地點進攻' : ONM[k])); }
@@ -1573,7 +1830,7 @@
       if (b && bd < 220) { c.tkFocus = b; K.ordAll = 'atk'; for (const q of sqsOf(c)) q.ord = 'atk'; G.UI.toast('全軍集中攻擊：' + (b.elite || b.tkGen || b.name || '敵軍')); }   /* r3.824：只留一則提示 */
       else { K.aim = A; G.UI.toast('沒有點到敵人，請再點一次敵人'); } return; }   /* 沒點中：留在選取狀態（按軍令取消） */
     if (A.k === 'ord') return command(c, 'hold', { x, y });
-    if (A.k === 'strat') return order(c, A.id, { x, y });
+    if (A.k === 'strat') return A.tkc ? (K.look && (K.look.u = G.t + 120), tkPay(c, A.tkc, () => order(c, A.id, { x, y }))) : order(c, A.id, { x, y });
     if (A.k === 'build' && A.id === 'fence') return wallAim(c, A, x, y);
     if (A.k === 'build') { const why = canBuild(c, x, y); if (why) { K.aim = A; return G.UI.toast(why); } const sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, A.id, A.rot); if (!sl.b) c.slots = c.slots.filter(q => q !== sl); unF(); } }
   const unF = () => { if (K.autoF) { K.fold = 0; K.autoF = 0; } };
@@ -1595,6 +1852,7 @@
   function hud() { BT.length = 0; const c = K.c;
     if (K.menu && K.menu.k === 'bugyo') { if (G.UIV2) { K._late = 1; return; } return bugyoMenu(); }   /* r3.275.1：軍備視窗改在所有 HUD（小地圖等）之後畫，188 呼叫 K.late() */
     if (!c || SC.id !== c.id) return;
+    if (MO.showing(c)) return MO.draw(c, ctx);   /* 先看潰走，再出戰報 */
     if (c.res && c.done && c.res.t > 0) return result(c);   // r3.56.0：按 ✕ 或 7 秒後關閉（原本一直畫）
     const fs = G.FS(), cx = G.LW / 2, top = 46 + G.SAFE.t, bw = 200;
     /* 據點血量＋兵糧 */
@@ -1603,7 +1861,7 @@
       G.txt(c.M.gate ? '城門' : '本陣', cx - bw / 2 - 62, top + 13, 11, '#e3c27a', 'left', G.FONT_S, 900);
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw, 8); ctx.fillStyle = r > 0.5 ? '#5aa0e8' : r > 0.25 ? '#e3b24a' : '#e0503c'; ctx.fillRect(cx - bw / 2 - 20, top + 9, bw * r, 8);
       G.txt('兵糧 ' + c.rice, cx + bw / 2 - 12, top + 13, 11, '#f3d98a', 'left', G.FONT, 800); }
-    if (c.tk) { tkHud(c); aimHud(c); if (G.TK.LIVE && G.TK.LIVE.pz) { K._pz = 1; pauseDraw(c); } return; }   /* 天下爭霸：新設計的介面，不畫本傳合戰的左下面板 */
+    if (c.tk) { tkHud(c); aimHud(c); if (G.TK.LIVE && G.TK.LIVE.pz) { K._pz = 1; G.TK.LIVE.pz.cmd ? cmdDraw(c) : pauseDraw(c); } return; }   /* 天下爭霸：新設計的介面，不畫本傳合戰的左下面板 */
     if (!hot) G.txt(objText(c), cx, top + 13, 12, '#f3e8d2', 'center', G.FONT_S, 900); else if (c.ph === 'wave') G.txt(objText(c), cx, top + 38, 11, '#f3e8d2', 'center', G.FONT_S, 900);   /* 倒數／波數改在這一行（原本在右上主線） */
     /* r3.60.0：操作面板移到左下（上排指揮、中排出兵／強化、下排軍令＋道具）；開戰／編成／模式放在據點血條下方 */
     /* r3.299.0：左下面板重排——頂端資訊列（兵／糧／強化開關）、指揮、出兵（平均分布、圓鈕加大）、軍令＋道具；整體依螢幕放大（最多 1.12 倍） */
@@ -1745,17 +2003,18 @@
   function densest(c, r) { let best = null, bn = 0; for (const e of G.E) { if (!e.kz || e.st === 'dead' || e.wo || e.delay > 0) continue; let n = 0; for (const q of G.E) if (q.kz && q.st !== 'dead' && !q.wo && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < r) n++; if (n > bn) { bn = n; best = e; } } return best; }
   function hitArea(c, x, y, r, frac, big) { for (const e of G.E) if (e.kz && e.st !== 'dead' && e.wo !== 'ladder' && Math.hypot(e.x - x, (e.y - y) * 1.4) < r) G.damageOni(e, 1, !!big, false, hitOpt(c, e, frac, Math.sign(e.x - x) || 1, null)); }
   const ordCd = k => Math.round(ORD[k].cd * 60 * (1 - 0.05 * gu('cmd')) * (gu('cmd') >= 6 ? 0.8 : 1));
-  function order(c, k, pt) { const O = ORD[k]; if ((c.cdS[k] || 0) > 0) return; if (O.cost && c.rice < oRice(O)) return G.UI.toast('兵糧不足（需要 ' + oRice(O) + '）'); const cdF = () => { c.cdS[k] = ordCd(k); if (O.cost) c.rice -= oRice(O); };
+  function order(c, k, pt) { const O = ORD[k]; if ((c.cdS[k] || 0) > 0) return; const RC = O.cost && !c.tk ? oRice(O) : 0;   /* 天下爭霸的軍略花勢力的糧（tkPay），不再另外扣合戰兵糧 */ if (RC && c.rice < RC) return G.UI.toast('兵糧不足（需要 ' + RC + '）'); const cdF = () => { c.cdS[k] = ordCd(k); c.rice -= RC; };
     if (k === 'fix') { const cost = fixAllCost(c); if (!cost) return G.UI.toast('沒有受損的防禦物'); if (c.rice < cost) return G.UI.toast('兵糧不足（全修需要 ' + cost + '）'); c.rice -= cost;
       for (const b of c.st) if (b.hp > 0 && b.hp < b.hpMax) { b.hp = b.hpMax; b.fl = 10; VX.ring && VX.ring({ x: b.x, y: b.y, r1: 1.0, life: 18, col: '150,230,150', lw: 0.08 }); } return G.UI.toast('全部修復（兵糧 −' + cost + '）'); }
     if (k === 'rain') { const e = pt ? null : densest(c, 140); if (!pt && !e) return G.UI.toast('附近沒有敵人'); cdF(); const x = pt ? pt.x : e.x, y = pt ? pt.y : e.y;
       for (let v = 0; v < 3; v++) c.fx.push({ k: 'warn', ours: 1, x, y, t: -v * 18, life: 24, done: () => { for (let a = 0; a < 10; a++) { const tx = x + R(-120, 120), ty = y + R(-40, 40); tracer(tx - 60, ty - 260, tx, ty - 6, 'arrow'); } hitArea(c, x, y, 150, 0.3 * cmdK()); for (const q of G.E) if (q.kz && q.st !== 'dead' && Math.hypot(q.x - x, (q.y - y) * 1.4) < 150) q.kzBurn = Math.max(q.kzBurn || 0, 300); } });
       return G.UI.banner('軍略・火矢雨', '三輪火矢，敵人著火'); }
+    if (k === 'rally' && c.tk) { cdF(); buffOn(c, ['rally'], 900); return G.UI.banner('軍略・太鼓', '全軍攻擊、出手 +30%（15 秒）'); }
     if (k === 'rally') { cdF(); c.buf.rally = Math.round(600 * cmdK()); for (const u of c.units) if (u.hp > 0) VX.ring && VX.ring({ x: u.x, y: u.y, r1: 0.8, life: 16, col: '255,200,90', lw: 0.08 }); VX.ring && VX.ring({ x: H.x, y: H.y, r1: 3, life: 30, col: '255,200,90', lw: 0.08 }); G.AU && G.AU.sfx('heavy'); return G.UI.banner('軍略・太鼓', '全軍攻擊、攻速 +30%（10 秒）'); }
     if (k === 'aid') { cdF(); const A1 = dispatch(c, unlocked('samurai') ? 'samurai' : 'spear', true), A2 = dispatch(c, 'spear', true); if (pt) for (const q of [A1, A2]) if (q) { q.ord = 'hold'; q.hx = pt.x; q.hy = pt.y; }
       VX.s2 && VX.s2('fx_smoke', { x: c.M.base.x, y: c.M.base.y - 40, k: 1.6, life: 50 }); return G.UI.banner('軍略・狼煙援軍', pt ? '援兵趕往指定地點' : '援兵從本陣趕到'); }
     if (k === 'cannon' && pt) { cdF(); const B = c.M.base; VX.s2('fx_muzzle_big', { x: B.x + 50, y: B.y - 30, k: 0.9, life: 16 }); G.AU && G.AU.sfx('heavy');
-      for (let v = 0; v < 3; v++) { const x = pt.x + R(-45, 45), y = pt.y + R(-16, 16); c.fx.push({ k: 'warn', ours: 1, x, y, t: -v * 14, life: 36, done: () => { VX.s2('fx_blast', { x, y, k: 2, life: 30 }); SC.shake = Math.max(SC.shake || 0, 3); hitArea(c, x, y, 150, 0.7 * cmdK(), true); } }); }
+      for (let v = 0; v < 3; v++) { const x = pt.x + R(-45, 45), y = pt.y + R(-16, 16); c.fx.push({ k: 'warn', ours: 1, x, y, t: -v * 14, life: 36, done: () => { VX.s2('fx_blast', { x, y, k: 2, life: 30 }); SC.shake = Math.max(SC.shake || 0, 3); (K.EH = 1, hitArea(c, x, y, 150, 0.7 * cmdK(), true), K.EH = 0); } }); }
       return G.UI.banner('軍略・大筒齊射', '三發砲彈落在指定地點'); }
     if (k === 'ram' && pt) { cdF(); const B = c.M.base, sx = B.x + (c.M.gate ? 0 : 70), sy = B.y + (c.M.gate ? 120 : 40);
       c.fx.push({ k: 'ram', ours: 1, x: sx, y: sy, tx: pt.x, ty: pt.y, t: 0, life: 900, face: pt.x >= sx ? 1 : -1,
@@ -1765,11 +2024,12 @@
         done: () => { const f = c.fx.find(q => q.k === 'ram'); const x = f ? f.x : pt.x, y = f ? f.y : pt.y; VX.s2('fx_blast', { x, y, k: 1.6, life: 26 }); SC.shake = Math.max(SC.shake || 0, 2); hitArea(c, x, y, 110, 0.6 * cmdK(), true); } });
       return G.UI.banner('軍略・衝車', '衝車沿路撞開敵陣'); } }
   function useItem(c, j) { const it = c.items[j]; if (!it) return; c.items.splice(j, 1); const I = ITEM[it];
-    if (it === 'drum') c.buf.spd = 1200; else if (it === 'sake') c.buf.atk = 1200; else if (it === 'armor') c.buf.dr = 1200;
+    if (it === 'drum' || it === 'sake' || it === 'armor') { const k = { drum: 'spd', sake: 'atk', armor: 'dr' }[it]; if (c.tk) buffOn(c, [k], 1200); else c.buf[k] = 1200; }
     else if (it === 'pill') { for (const u of c.units) if (u.hp > 0) u.hp = Math.min(u.hpMax, u.hp + u.hpMax * 0.3); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.3); }
     else if (it === 'smoke') { for (const e of G.E) if (e.kz && e.st !== 'dead') { e.db = e.db || {}; e.db.slow = 1; e.kzSlow = 720; } VX.s2('fx_smoke', { x: H.x + 200, y: H.y, k: 3, life: 60 }); }
     else if (it === 'powder') { const e = densest(c, 150); if (e) { const x = e.x, y = e.y; c.fx.push({ k: 'warn', ours: 1, x, y, t: 0, life: 30, done: () => { VX.s2('fx_blast', { x, y, k: 2.4, life: 34 }); SC.shake = 4; hitArea(c, x, y, 170, 0.9, true); } }); } }
     VX.ring && VX.ring({ x: H.x, y: H.y, r1: 2.4, life: 24, col: '255,220,140', lw: 0.08 }); G.UI.banner(I.n, I.d); }
+  K.useItem = j => K.c && useItem(K.c, j);
   /* 天下爭霸：勝敗卡（和紙），約 2 秒後換到戰後結算 */
   function tkResult(c) { const md = c.sgm ? (c.sgm.mine === 0 ? '攻城' : '守城') : c.tk.exp ? (c.tk.exp.trial ? '試煉' : '探索') : '野戰', ok = c.res.ok, T = TK0(), w = Math.min(340, G.LW - 40), h = 128, X = (G.LW - w) / 2, Y = G.LH * 0.3 - 10; if (!(T.CARD && T.CARD.paper)) return false; T.CARD.paper(X, Y, w, h, 1);
     G.txt(md, X + w / 2, Y + 26, 14, '#6a4a26', 'center', G.FONT_S, 900); G.txt(ok ? '勝利' : '敗北', X + w / 2, Y + 60, 32, ok ? '#a8401c' : '#3a4a6a', 'center', G.FONT_S, 900); if (c.res.why) G.txt(c.res.why, X + w / 2, Y + 98, 14, '#3a2412', 'center', G.FONT_S, 900); return true; }
@@ -1785,7 +2045,7 @@
     G.txt('獎勵自動收進背包・' + Math.ceil(c.res.t / 60) + ' 秒後回城', x + w / 2, y + 118, 10, '#cfc4b0', 'center', G.FONT, 600); button(x + w - 78, y + 8, 68, 24, '回城', () => { c.res.t = Math.min(c.res.t, 100); }, true); }
   const inR = (r, p) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
   function tap(p) { const sw = !K.menu && (inR(K.swR, p) ? 'r' : inR(K.swP, p) ? 'p' : null);
-    for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { if (sw) { K.swS = { k: sw, f: b.f }; return true; } b.f(); return true; } }   /* r3.308.0：滑動區裡的按鈕放開時才算 */
+    for (let i = BT.length - 1; i >= 0; i--) { const b = BT[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { if (sw) { K.swS = { k: sw, f: b.f }; return true; } b.f(p); return true; } }   /* r3.308.0：滑動區裡的按鈕放開時才算 */
     if (sw) { K.swS = { k: sw, f: null }; return true; }
     if (!K.aim && K.c && !K.menu && SC.id === K.c.id && !K.c.done) K.selP = { p };
     /* r3.307.0：點選位置中——輕點地圖＝指定位置（拖動仍是搖桿移動）；點到主角技能鍵不算 */
@@ -1877,7 +2137,7 @@
     G.txt('費用　錢 ' + it.g + '・軍功 ' + it.m, cx + 14, bot - 22, 12, poor ? '#e07a6a' : '#f3d98a', 'left', G.FONT, 800);
     button(cx + cw - 14 - Math.min(110, bw), bot - 38, Math.min(110, bw), 32, '升級', () => { if (!it.ok) return G.UI.toast('尚未開放：' + it.lock); if (d.gold < it.g || (s.gk || 0) < it.m) return G.UI.toast('錢或軍功不足');
       d.gold -= it.g; s.gk -= it.m; const msg = it.up(); G.SAVE.markDirty(); G.UI.toast(msg); }, false, !it.ok || poor); }
-  K.dbg = { early: c => early(c), spawnObj: (c, k, x, y, hp) => spawnObj(c, k, x, y, hp), uB, auraK: u => auraK(K.c, u), bamK, bamGun: u => bamGun(K.c, u), cdOf0: u => cdOf0(K.c, u), slow: e => abatisSlow(K.c, e), pick: e => pick(K.c, e), canR, canD, archN, hurtStruct, hurtUnit, unitHit: (u, e) => unitHit(K.c, u, e), needBr, build: (k, x, y) => { const c = K.c, sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, k); return !!sl.b; }, dispatch: k => dispatch(K.c, k, true) };   /* 測試用 */
+  K.dbg = { cmdOpen: n => cmdOpen(K.c, n || null), ykN: () => ykList(K.c, 0).length, early: c => early(c), spawnObj: (c, k, x, y, hp) => spawnObj(c, k, x, y, hp), uB, auraK: u => auraK(K.c, u), bamK, bamGun: u => bamGun(K.c, u), cdOf0: u => cdOf0(K.c, u), slow: e => abatisSlow(K.c, e), pick: e => pick(K.c, e), canR, canD, archN, hurtStruct, hurtUnit, unitHit: (u, e) => unitHit(K.c, u, e), needBr, build: (k, x, y) => { const c = K.c, sl = { i: c.slots.length, x, y, b: null }; c.slots.push(sl); build(c, sl, k); return !!sl.b; }, dispatch: k => dispatch(K.c, k, true) };   /* 測試用 */
   K.late = () => { if (!K._late) return; K._late = 0; if (K.menu && K.menu.k === 'bugyo') bugyoMenu(); };
   function bugyoMenu() { const s = KS(), d = G.RPG.d(), w = Math.min(760, G.LW - 30), h = Math.min(420, G.LH - 24), x = (G.LW - w) / 2, y = (G.LH - h) / 2, tab = K.menu.tab | 0;
     ctx.fillStyle = 'rgba(8,6,8,.55)'; ctx.fillRect(0, 0, G.LW, G.LH); const UV = G.UIV2; if (UV) UV.begin(); try { bugyoBody(s, d, w, h, x, y, tab); } finally { if (UV) UV.end(); } if (K.menu && K.menu.pick) pickBr(x, y, w, h); }   /* r3.275.1：軍備改和紙（188 反色） */

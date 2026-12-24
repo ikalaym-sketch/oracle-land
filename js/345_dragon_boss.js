@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/345_dragon_boss.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.747.0  (2026-12-14)　全頭目「震開」（防連續近身，既有粒子招式）；分身決戰（倒下／暴走吸收／復活）；腐化巨龍龍形態（吐息、岩爪、落石、換邊、淵音介入）
@@ -70,7 +71,8 @@
           X.at(T, () => { X.g('dMark', x, o.y, 3.0 * k * h, { p: 'dark', life: 88, lp: 7, fi: 6, fo: 22, s0: 0.5, sd: 10, flat: 0.5, a: 0.8 }); X.b('dBind', x, o.y + up * 0.7 * k, 0, { h: X.rnd(2.0, 2.7) * k, life: 40, s0: 0.7, sd: 8, f: up }); });
           X.at(T + 30, () => X.b('dBind', x + f * 0.5 * k, o.y - up * 0.8 * k, 0, { h: X.rnd(1.7, 2.3) * k, life: 40, s0: 0.7, sd: 8, f: -up })); X.at(T + 58, () => { X.b('dBind', x, o.y + up * 0.2 * k, 0, { h: X.rnd(1.5, 2.1) * k, life: 36, s0: 0.7, sd: 8, f: up }); if (i % 2) X.bits('b.ember', x, o.y, 3, { p: 'dark', sp: 3, up: 2.6, g: 0.4 }); }); }
         for (let i = 0; i < 5; i++) X.at(i * 16, () => X.c('aHowl', o.mx + f * 0.8 * k, o.my, 2.0 * k / X.h, { rc: 'dark', f: -f, life: 24, s0: 0.5, vx: f * 0.05 * k })); } } };
-  const DV = (e, fn, o) => { const M = G.MFX, D = DRB.on; if (!M || !M.on || !e) return false; const k = e.type === 'hk_proxy' ? 'dragon' : e.tw ? 'twins' : 'iwamori', id = 'drg:' + k; if (!M.on(id)) { if (!M.on(id, 1)) M.need(id, DT[k]); return false; } const f = fn && DT[k][fn]; if (!f) return false; M.run(e, 2, f, o || {}); return true; };
+  const DV = (e, fn, o) => { const M = G.MFX, D = DRB.on; if (!M || !M.on || !e) return false; const k = e.type === 'hk_proxy' ? 'dragon' : e.tw ? 'twins' : 'iwamori', id = 'drg:' + k; if (!M.on(id)) { if (!M.on(id, 1)) M.need(id, DT[k]); if (!M.use(id)) return false; } const f = fn && DT[k][fn]; if (!f) return false; M.run(e, 2, f, o || {}); return true; };
+  const LDW = (types, k) => { const M = G.MFX; if (!M || !M.wait) return G.QST.load(types); if (!M.on('drg:' + k, 1)) M.need('drg:' + k, DT[k]); return Promise.all([G.QST.load(types), M.wait('drg:' + k)]); };   /* 圖集和特效圖都到齊才開打 */
   const shake = n => { SC.shake = Math.max(SC.shake || 0, n); };
   /* 蛇頭（交接 1024×512，圖集 hkfx）：掛在施放者身上畫（身前） */
   function snake(e, name, dir, k) { const u = G.enemyUnit('hkfx'); if (!u || !u.fx || !u.fx[name] || !Y()) return; const s = (e._sc || 0.4) * 1.67 * (k || 1), x = e.x + dir * 23 * (e._sc || 0.4), y = e.y - 147 * (e._sc || 0.4);
@@ -139,7 +141,7 @@
     if (C.t === 84) { if (inLane(...C.l1, k * 0.7) || inLane(...C.l2, k * 0.7)) hitHero(a, 2.0, 3, 1); shake(9); if (DV(a, 'fend', { x: C.cx, y: C.y, r: 1.6 })) { DV(b, 'wend', { x: C.cx, y: C.y, r: 1.5 }); for (const j of [-1.8, -0.9, 0.9, 1.8]) DV(j < 0 ? a : b, j < 0 ? 'flane' : 'whit', { x: C.cx + j * k, y: C.y + (j < 0 ? -0.3 : 0.3) * k, w: j < 0 ? 0 : k * 1.8 }); } else efx(a, 'eruption', C.cx, C.y, { g: 1 }, 60); }
     if (C.t > 120) { D.combo = null; for (const e of D.list) { e.bs.cd = 80; } } else for (const e of D.list) runMv(e); }
   DRB.twins = function (o) { if (DRB.on) return; const L = lv(), B = G.BAL, base = (B ? B.bossHP(L, 'ch') : 1e6) * 0.5 * (o.hpK || 1), atk = B ? B.bossAtk(L, 'ch') : 500, k = K(H.y);
-    const types = ['hkb_kakushaku', 'hkb_sagiri', 'hkfx'].concat(o.final ? ['hkb_kakushaku_r', 'hkb_sagiri_r'] : []); return G.QST.load(types).then(() => {   /* 暴走圖集等血量快到才載（省顯示卡記憶體） */
+    const types = ['hkb_kakushaku', 'hkb_sagiri', 'hkfx'].concat(o.final ? ['hkb_kakushaku_r', 'hkb_sagiri_r'] : []); return LDW(types, 'twins').then(() => {   /* 暴走圖集等血量快到才載（省顯示卡記憶體） */
       const xa = Math.min(SC.def.w - 150, H.x + 3.2 * k), list = [];
       for (const [tw, dy] of [['kakushaku', -0.45], ['sagiri', 0.45]]) { const e = mk('hkb_' + tw, xa + (tw === 'sagiri' ? 0.8 * k : 0), H.y + dy * k, { name: TW[tw].n, hp: Math.round(base), atk: Math.round(atk * (tw === 'kakushaku' ? 1.05 : 0.95)), r: tw === 'kakushaku' ? 1.047 : 0.982, floor: o.floor }); if (e) { e.tw = tw; e.bs.cd = 60 + list.length * 40; list.push(e); } }
       DRB.on = { kind: 'twins', list, o, t: 0, allowRage: o.rage !== false, comboCd: 900 }; return DRB.on; }); };
@@ -166,7 +168,7 @@
     const W = d < k * 2.2 ? ['claw', 'claw', 'roar', 'spear'] : ['spear', 'roar', 'spear']; if (!R.armor && !(R.vulT > G.t) && e.hp < e.hpMax * 0.8 && Math.random() < 0.25) W.push('armor', 'armor');
     IW[pick(W)](e, () => { R.cd = Math.round(rnd(45, 80)); }); }
   DRB.iwamori = function (o) { if (DRB.on) return; const L = lv(), B = G.BAL, hp = (B ? B.bossHP(L, 'gd') : 1e6) * 0.5 * (o.hpK || 1), atk = B ? B.bossAtk(L, 'gd') : 600, k = K(H.y);
-    return G.QST.load(['hkb_iwamori']).then(() => { const e = mk('hkb_iwamori', o.x || Math.min(SC.def.w - 150, H.x + 3 * k), o.y || H.y, { name: '腐化巨龍', hp: Math.round(hp), atk: Math.round(atk), r: 1.47 * (o.big || 1), floor: o.floor === undefined ? 0.001 : o.floor });
+    return LDW(['hkb_iwamori'], 'iwamori').then(() => { const e = mk('hkb_iwamori', o.x || Math.min(SC.def.w - 150, H.x + 3 * k), o.y || H.y, { name: '腐化巨龍', hp: Math.round(hp), atk: Math.round(atk), r: 1.47 * (o.big || 1), floor: o.floor === undefined ? 0.001 : o.floor });
       if (e) e.bs.cd = 70; DRB.on = { kind: 'iwamori', list: e ? [e] : [], o, t: 0 }; return DRB.on; }); };
 
   /* ======================= 腐化巨龍・龍形態（第三批・心室） =======================
@@ -216,7 +218,7 @@
     if (wantPush(e) || (L.length >= 7 && Math.hypot(H.x - e.x, H.y - e.y) < K(e.y) * 1.8)) { e.bs.hits = []; DM.claw(D, () => { D.cd = 40; }, 1); return; }
     D.n = (D.n || 0) + 1; const mv = D.n % 5 === 0 ? 'swap' : pick(['breath', 'claw', 'claw', 'rocks', 'roar']); DM[mv](D, () => { D.cd = Math.round(rnd(40, 70)); }); }
   DRB.dragon = function (o) { if (DRB.on) return; const L = lv(), B = G.BAL, hp = (B ? B.bossHP(L, 'gd') : 1e6) * 0.5 * (o.hpK || 1), atk = B ? B.bossAtk(L, 'gd') : 600;
-    return G.QST.load(['hkb_dragon', 'hk_proxy']).then(() => { const D = { kind: 'dragon', side: -1, o, t: 0, list: [], call: [0, 0], cd: 90, head: null, claw: null };
+    return LDW(['hkb_dragon', 'hk_proxy'], 'dragon').then(() => { const D = { kind: 'dragon', side: -1, o, t: 0, list: [], call: [0, 0], cd: 90, head: null, claw: null };
       const w = weak(D), e = mk('hk_proxy', w[0], w[1], { name: '腐化巨龍', hp: Math.round(hp), atk: Math.round(atk), r: 2.4, floor: 0.001 }); if (!e) return null; e.noShadow = 1; D.p = e; D.list = [e];
       dPlay(D, 'head', 'emerge'); D.seq = [{ t: Math.round(1080 / TK), fn: () => dPlay(D, 'head', 'idle') }]; DRB.on = D; return D; }); };
   DRB._DM = DM;   /* 測試用 */

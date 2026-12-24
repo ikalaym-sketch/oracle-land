@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 選項畫面保留最後一句
  * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 舊版    : r3.821.0  (2026-12-21)　天下爭霸：小路不佔格（細路、民居沿路、石板路加成）、軍事畫面改版、對話結尾不留空白；r3.822：接天下動向（434）
- * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發；r3.821：對話最後一句點完直接結束（不再留空白框）
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
  *           小事件：每回合每座我方城 20% 出一件（同城最多 2 件，3 回合沒處理就消失），存在 S.CE[城]＝[{ k, t0, tile, a, b }]；
  *             城內畫面在事件格上冒「！」氣泡，點了開對話演出；選項花資源或派武將判定（看能力，畫面只顯示 有把握／難說／勉強）；
@@ -78,11 +78,20 @@ G.TK = G.TK || {};
     for (const id of TK.citiesOf(pf())) { const x = s.X[id], k = Math.floor(TK.bonus(x, 'loyB') * 2); if (k > 0) heroesAt(id).filter(n => !TK.isLord(n)).sort((a, b) => H(a).loy - H(b).loy).slice(0, k).forEach(n => { H(n).loy = Math.min(TK.loyCap ? TK.loyCap(n) : 100, H(n).loy + 1); }); }   /* 茶屋 */
     if (!J) return; s.CE = s.CE || {};
     for (const id of TK.citiesOf(pf())) { const L = (s.CE[id] || []).filter(e => s.t - e.t0 < 3); s.CE[id] = L; const x = s.X[id]; if (L.length >= 2 || rnd() >= 0.2) continue;
-      const rnT = fs().rnT = fs().rnT || {}, ok = J.ev.filter(e => !L.some(o => o.k === e.k) && !(RON[e.k] && s.t - (rnT[e.k] || -99) < 24) && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;   /* 同一種浪人事件 24 回合內不重複 */
+      const ok = J.ev.filter(e => !L.some(o => o.k === e.k) && !RON[e.k] && TRIG[e.k] && TRIG[e.k](x, id)); if (!ok.length) continue;   /* 浪人、神明、妖怪來訪另外算（ronTurn），不跟四十幾件城內小事搶名額 */
       const wOf = e => (e.w || 1) * (e.k === 'yokai' && bAt(x, 'jinja').length ? 0.3 : 1) * (RON[e.k] === 1 ? (bAt(x, 'shuku').length ? 2.5 : 1) * (1 + 0.5 * bAt(x, 'chaya').length) * (TK.ZONE && TK.ZONE.fn(x, 'ronin2') ? 2 : 1) : 1) * (e.k === 'yokai' && TK.ZONE && TK.ZONE.fn(x, 'yokaiLow') ? 0.4 : 1);   /* 432 本陣、大社 */   /* 社寺壓妖；宿場、茶屋引浪人 */
       let tot = 0; ok.forEach(e => (tot += wOf(e))); let r = rnd() * tot, e = ok[0]; for (const q of ok) { r -= wOf(q); if (r <= 0) { e = q; break; } }
-      if (RON[e.k]) rnT[e.k] = s.t; L.push(make(id, e.k)); }
-    CL.bigTurn(); };
+      L.push(make(id, e.k)); }
+    CL.ronTurn(); CL.bigTurn(); };
+  /* ---------- 在野來訪：每回合全勢力擲一次，來了就在回合開頭直接跳出來（原本混在城內小事裡，只在城裡冒一個氣泡，三回合沒點就消失） ----------
+   * 基本 12%；宿場 Lv1／2／3 +6／10／14%、茶屋每棟 +3%、町的加成 +6%、城主魅力高再加一點，最高 40%；兩次至少隔 3 回合，同一個人 36 回合內不重來。 */
+  CL.ronRate = function (id) { const x = S().X[id], sh = Math.max(0, ...bAt(x, 'shuku').map(b => b.lv || 1)), ld = x.lord && H(x.lord) ? TK.hs(x.lord)[4] : 50; return (sh ? 0.02 + sh * 0.04 : 0) + 0.03 * bAt(x, 'chaya').length + (TK.ZONE && TK.ZONE.fn(x, 'ronin2') ? 0.06 : 0) + Math.max(0, ld - 60) / 1000; };
+  CL.ronTurn = function () { const s = S(), F = fs(), cs = TK.citiesOf(pf()); if (!cs.length || s.t - (F.rnL === undefined ? -9 : F.rnL) < 3) return; const R = cs.map(id => [id, CL.ronRate(id)]).sort((a, b) => b[1] - a[1]), p = Math.min(0.4, 0.12 + R[0][1] + 0.01 * (cs.length - 1)); if (rnd() >= p) return;
+    const rnT = F.rnT = F.rnT || {}, rnP = F.rnP = F.rnP || {}; let tot = 0; const W = R.map(([id, r]) => { const w = 0.05 + r; tot += w; return [id, w]; }); let k = rnd() * tot, id = W[0][0]; for (const [q, w] of W) { k -= w; if (k <= 0) { id = q; break; } }
+    s.CE = s.CE || {}; const L = s.CE[id] = s.CE[id] || [], x = s.X[id]; let ok = J.ev.filter(e => RON[e.k] && !L.some(o => o.k === e.k) && TRIG[e.k] && TRIG[e.k](x, id)); const f2 = ok.filter(e => s.t - (rnT[e.k] || -99) >= 12); if (f2.length) ok = f2; if (!ok.length) return;
+    for (let i = 0; i < 6; i++) { const e = pick(ok), ev = make(id, e.k); if (ev.a && s.t - (rnP[ev.a] || -99) < 36) continue; if (ev.a) rnP[ev.a] = s.t; rnT[e.k] = s.t; F.rnL = s.t; ev.pop = 1; L.push(ev); TK.log(id, { k: 'big', n: (J.EB[e.k] || {}).n + (ev.a ? '：' + ev.a : '') }); return; } };
+  /* 回合開頭：有人來訪就直接開對話；關掉沒回覆的，城裡的氣泡還會留三回合 */
+  CL.ronPop = function () { const s = S(); if (!J) return false; for (const id of TK.citiesOf(pf())) { const L = (s.CE || {})[id] || [], i = L.findIndex(e => e.pop); if (i >= 0) { delete L[i].pop; CL.open({ id, w: 1 }, i); return true; } } return false; };
   /* ---------- 大事件（每回合約 6%，至少隔 6 回合；一區或全國範圍） ---------- */
   const citiesIn = r => (D().RS[r] || []).filter(id => S().X[id].city && S().X[id].o);
   const regs = f => Object.keys(D().R).filter(r => citiesIn(r).length && (!f || f(r)));
@@ -221,7 +230,7 @@ G.TK = G.TK || {};
       else go(null); };
     const menu = pp => { pp.seq = []; pp.i = 0; pp.opts = d.c.map(o0 => { const o = Object.assign({}, o0, { cost: cst(o0.cost) }), t = fill(o.t, v), poor = o.cost && !TK.afford(pf(), o.cost), noH = o.chk && o.chk[0] !== 'luck' && !freeAt(id).length;
       return { t, sub: o.cost ? Object.keys(o.cost).map(k => RN[k] + ' ' + o.cost[k]).join('　') : o.chk && o.chk[0] !== 'luck' ? '派武將' : '', off: poor || noH, why: poor ? '資源不足' : '沒有可派的武將', f: q => choose(q, o) }; }); };
-    openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p); };
+    openTalk({ id, title: d.n, L: L0, R: vis, seq: seqOf(d.o, v), after: menu }, p.w ? null : p); };
   /* 城內畫面上的「！」氣泡（419 呼叫）：回傳要登記的按鈕 */
   CL.bubbles = function (q, p) { const out = [], c = ctx(); CL.active(p.id).forEach((e, n) => { const [i, j] = TK.CG.unkey(e.tile), [mx, my] = TK.CG.pos(i, j), X0 = q.ox + mx * q.z, Y0 = q.oy + (my - (e.tile === TK.CG.CK ? 330 : 150)) * q.z + Math.sin(G.t / 10 + n) * 3; if (X0 < 96 + G.SAFE.l || X0 > G.LW - 140 - G.SAFE.r || Y0 < 60 || Y0 > G.LH - 50) return;   /* r3.825：跑到側邊按鈕、右側武將欄、上下欄底下的不畫不登記（原本蓋住「開發」「城主」鍵） */
       if (!K.fix(S().t - e.t0 >= 2 ? 'ui_bubble_event_late' : 'ui_bubble_event', X0 - 16, Y0 - 17, 32, 36)) { c.save(); c.fillStyle = 'rgba(26,15,12,.9)'; c.beginPath(); c.moveTo(X0 - 6, Y0 + 12); c.lineTo(X0, Y0 + 22); c.lineTo(X0 + 6, Y0 + 12); c.fill(); c.beginPath(); c.arc(X0, Y0, 15, 0, Math.PI * 2); c.fill();
@@ -253,7 +262,7 @@ G.TK = G.TK || {};
     if (K.nine('ui_bubble_say', x0, y0, w, 24, 0.5)) K.fix('ui_bubble_tail', X0 - 6, y0 + 21, 12, 7); else { X.box(x0, y0, w, 22, 'rgba(255,250,236,.95)', '#6a4a20', 10); c.fillStyle = 'rgba(255,250,236,.95)'; c.beginPath(); c.moveTo(X0 - 5, y0 + 21); c.lineTo(X0, y0 + 28); c.lineTo(X0 + 5, y0 + 21); c.fill(); } G.txt(t, x0 + w / 2, y0 + 12, 12, '#2a1d12', 'center', G.FONT_S, 900); };
 
   /* ---------- 武將對話 ---------- */
-  const htype = n => { const s = TK.hs(n), a = (H(n) || {}).amb || 50; return s[1] >= 80 && a >= 60 ? '好戰' : s[1] >= 75 && s[4] >= 60 ? '豪爽' : s[2] >= 80 && a >= 60 ? '狡猾' : a >= 80 ? '高傲' : s[4] < 40 ? '陰沉' : s[1] < 40 && s[0] < 45 ? '膽小' : s[0] >= 70 || s[2] >= 70 ? '沉穩' : '溫和'; };
+  const htype = n => { const s = TK.hs(n), a = (H(n) || {}).amb || 50, L0 = TK.isLord(n) && TK.D.FB[H(n).f].ty; return L0 ? L0 : s[1] >= 80 && a >= 60 ? '好戰' : s[1] >= 75 && s[4] >= 60 ? '豪爽' : s[2] >= 80 && a >= 60 ? '狡猾' : a >= 80 ? '高傲' : s[4] < 40 ? '陰沉' : s[1] < 40 && s[0] < 45 ? '膽小' : s[0] >= 70 || s[2] >= 70 ? '沉穩' : '溫和'; }; TK.htype = htype;   /* 合戰的大將打法也看這個性格（431 CM） */
   function advice(id) { const x = S().X[id], A = J.hero.adv, f = pf(), s = fs(), cg = TK.CG;   /* 回傳 [台詞, 種類]：種類決定「照辦」開哪個畫面 */
     const th = (S().A || []).find(a => a.f !== f && a.mode === 'atk' && S().X[a.tgt] && S().X[a.tgt].o === f); if (th) return [fill(A.threat, { F: fname(th.f), T: M().siteName(th.tgt) }), 'mil'];
     if ((s.res.food || 0) < 1500) return [A.food, 'trade']; if (x.dev.sec < 60) return [A.sec, 'd']; if (x.wall && x.wall.some(L => L.some(q => q < 1))) return [A.wall, 'mil']; if (TK.teams(x.tr) < 3) return [A.troop, 'mil'];
